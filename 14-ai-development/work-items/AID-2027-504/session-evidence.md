@@ -18,7 +18,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: "2026-12-10"
-      last_verification_note: "Records #3859 release-train per-commit verifier, exempt gate, and 17/17 unittest pass; not Owner ratification."
+      last_verification_note: "Records #3859 release-train per-commit verifier, exempt gate, and 26/26 unittest pass; not Owner ratification."
     usage_status: Active
     modification_status: Modified
     supersession:
@@ -54,7 +54,7 @@ document_metadata:
 - **Class**: `CODE`
 - **Date**: `2026-12-10`
 - **Base Branch**: `release/2026-12-10`
-- **Summary**: Implemented per-commit release train fast-track receipt verification (`train_commit_verifier.py`), PR-level exemption manifest gating (`train_exempt_gate.py`), full `unittest` coverage (`17/17` passed), and CI workflow integration (`.github/workflows/fast-track-train-verify.yml`), aligned with `#3858` `aimba.fast_track.receipt.v1` schema.
+- **Summary**: Implemented per-commit release train fast-track receipt verification (`train_commit_verifier.py`), PR-level exemption manifest gating (`train_exempt_gate.py`), full `unittest` coverage (`26/26` passed), and CI workflow integration (`.github/workflows/fast-track-train-verify.yml`), aligned with `#3858` `aimba.fast_track.receipt.v1` schema.
 
 ## Session role / use case
 
@@ -65,7 +65,7 @@ document_metadata:
 
 - **Session ID**: `gemini-3859-2026-12-10`
 - **Operator / Orchestrator**: AIMBA Master Orchestrator
-- **Verification Environment**: `/tmp/wt-ft-3859` (`python3 -m unittest discover -s tests/ci/fast_track -p "test_*.py" -v` -> `17/17` passed, zero third-party dependencies, PEP 420 namespace compliant).
+- **Verification Environment**: `/tmp/wt-ft-3859` (`python3 -m unittest discover -s tests/ci/fast_track -p "test_*.py" -v` -> `26/26` passed, zero third-party dependencies, PEP 420 namespace compliant).
 
 ## Related issues
 

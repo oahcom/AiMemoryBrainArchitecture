@@ -55,6 +55,7 @@ class TestTrainExemptGate(unittest.TestCase):
             pr_number=pr_number,
             head_sha=head_sha,
             base_branch=base_branch,
+            merge_commit_sha=commit_sha,
             expected_patch_id=patch_id,
         )
 
@@ -115,7 +116,7 @@ class TestTrainExemptGate(unittest.TestCase):
         self.assertEqual(parsed["strict_pr_count"], 3)
         self.assertEqual(parsed["skipped_pr_count"], 0)
 
-    def test_multi_commit_pr_fails_closed_if_any_commit_tampered(self) -> None:
+    def test_multi_commit_pr_fails_closed_if_any_commit_unbound(self) -> None:
         target = "release/2026-12-11"
         self._register_valid_fast_track_pr("c_ok", 3001, "h3001", target)
         self.git.commits.append("c_bad")
@@ -130,7 +131,9 @@ class TestTrainExemptGate(unittest.TestCase):
         self.assertEqual(manifest.skipped_pr_count, 0)
         self.assertEqual(manifest.strict_pr_count, 1)
         self.assertEqual(manifest.pr_decisions[0].decision, DECISION_STRICT)
-        self.assertEqual(manifest.pr_decisions[0].reason_code, REASON_L04_DIFF_TAMPERED)
+        # P1-1: a receipt binds exactly one merge commit; the extra commit in the
+        # same PR is therefore an unbound/direct-push commit and fails closed.
+        self.assertEqual(manifest.pr_decisions[0].reason_code, REASON_L04_DIRECT_PUSH)
 
     def test_unbound_direct_push_commit_forces_strict_review(self) -> None:
         target = "release/2026-12-11"

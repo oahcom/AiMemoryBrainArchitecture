@@ -100,7 +100,7 @@ implementation:
   status: IMPLEMENTED
   summary: >-
     Added per-commit fast-track receipt verification, fail-closed PR exemption
-    aggregation, 17 focused unit tests, and the release-train GitHub Actions
+    aggregation, 26 focused unit tests, and the release-train GitHub Actions
     workflow. Historical or unverifiable changes remain subject to strict
     Owner review; this work does not assert train-wide release approval.
   files_changed:
@@ -113,7 +113,7 @@ implementation:
     - "14-ai-development/work-items/AID-2027-504/prompt-v1.md"
     - "14-ai-development/work-items/AID-2027-504/session-evidence.md"
   tests:
-    - "PYTHONPATH=. python3 -m unittest discover -s tests/ci/fast_track -p 'test_*.py' -v (17 tests passed)"
+    - "PYTHONPATH=. python3 -m unittest discover -s tests/ci/fast_track -p 'test_*.py' -v (26 tests passed)"
     - "python3 scripts/ci/check_work_item_manifest_schema.py --all-manifests --schema-driven --strict"
     - "python3 scripts/ci/check_work_item_documentation_links.py --baseline 88ec0983d2d39b085fe346dda07566c610d26a84"
     - "python3 scripts/check_document_management.py --require-changed 88ec0983d2d39b085fe346dda07566c610d26a84"

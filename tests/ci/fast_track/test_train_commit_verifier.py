@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
 import json
+import subprocess
+import tempfile
 from typing import Any
 import unittest
 
@@ -19,6 +21,7 @@ from scripts.ci.fast_track.train_commit_verifier import (
     REASON_L07_REPO_MISMATCH,
     REASON_VERIFIED,
     SCHEMA_VERSION_V1,
+    SubprocessGitClient,
     TrainCommitVerifier,
     build_receipt_ref,
     compute_payload_sha256,
@@ -74,8 +77,18 @@ def _make_signed_receipt_json(
         acks
         if acks is not None
         else [
-            {"owner": "@alice", "head_sha": head_sha, "approved": True},
-            {"login": "@bob", "head_sha": head_sha, "approved": True},
+            {
+                "owner": "@alice",
+                "head_sha": head_sha,
+                "approved": True,
+                "owner_session_id": "11111111-1111-4111-8111-111111111111",
+            },
+            {
+                "login": "@bob",
+                "head_sha": head_sha,
+                "approved": True,
+                "owner_session_id": "22222222-2222-4222-8222-222222222222",
+            },
         ]
     )
     payload_dict: dict[str, Any] = {
@@ -131,9 +144,20 @@ class TestTrainCommitVerifier(unittest.TestCase):
         self.git.receipts[build_receipt_ref(101, head)] = _make_signed_receipt_json(
             pr_number=101,
             head_sha=head,
+            merge_commit_sha=commit,
             acks=[
-                {"actor": "@alice", "head_sha": head, "approved": True},
-                "@bob",
+                {
+                    "actor": "@alice",
+                    "head_sha": head,
+                    "approved": True,
+                    "owner_session_id": "11111111-1111-4111-8111-111111111111",
+                },
+                {
+                    "owner": "@bob",
+                    "head_sha": head,
+                    "approved": True,
+                    "owner_session_id": "22222222-2222-4222-8222-222222222222",
+                },
             ],
         )
 
@@ -176,6 +200,7 @@ class TestTrainCommitVerifier(unittest.TestCase):
         self.git.receipts[build_receipt_ref(301, head)] = _make_signed_receipt_json(
             pr_number=301,
             head_sha=head,
+            merge_commit_sha=commit,
             expected_patch_id="original-patch-id",
         )
 
@@ -277,10 +302,21 @@ class TestTrainCommitVerifier(unittest.TestCase):
             pr_number=601,
             head_sha=head,
             expected_patch_id="patch-id-601",
+            merge_commit_sha=commit,
             required_owners=("@alice", "@bob"),
             acks=[
-                {"reviewer": "@alice", "head_sha": head, "approved": True},
-                {"reviewer": "@bob", "head_sha": head, "approved": False},
+                {
+                    "reviewer": "@alice",
+                    "head_sha": head,
+                    "approved": True,
+                    "owner_session_id": "11111111-1111-4111-8111-111111111111",
+                },
+                {
+                    "reviewer": "@bob",
+                    "head_sha": head,
+                    "approved": False,
+                    "owner_session_id": "22222222-2222-4222-8222-222222222222",
+                },
             ],
         )
 
@@ -300,8 +336,16 @@ class TestTrainCommitVerifier(unittest.TestCase):
             pr_number=901,
             head_sha=head,
             expected_patch_id="patch-id-901",
+            merge_commit_sha=commit,
             required_owners=("owner:I",),
-            acks=[{"owner": "I", "head_sha": head, "approved": True}],
+            acks=[
+                {
+                    "owner": "I",
+                    "head_sha": head,
+                    "approved": True,
+                    "owner_session_id": "11111111-1111-4111-8111-111111111111",
+                }
+            ],
         )
 
         result = self.verifier.verify_commit(commit, "release/2026-12-11")
@@ -320,13 +364,129 @@ class TestTrainCommitVerifier(unittest.TestCase):
             pr_number=902,
             head_sha=head,
             expected_patch_id="patch-id-902",
+            merge_commit_sha=commit,
             required_owners=("@Owner:I",),
-            acks=[{"reviewer": "i", "head_sha": head, "approved": True}],
+            acks=[
+                {
+                    "reviewer": "i",
+                    "head_sha": head,
+                    "approved": True,
+                    "owner_session_id": "11111111-1111-4111-8111-111111111111",
+                }
+            ],
         )
 
         result = self.verifier.verify_commit(commit, "release/2026-12-11")
         self.assertTrue(result.verified)
         self.assertEqual(result.reason_code, REASON_VERIFIED)
+
+    def test_p1_1_receipt_bound_to_other_merge_commit_rejected(self) -> None:
+        commit = "c_merge_mismatch"
+        head = "h903"
+        self.git.commits = [commit]
+        self.git.prs_by_commit[commit] = [
+            PullRequestInfo(pr_number=903, head_sha=head, merged_by_id=TEST_ACTOR_ID)
+        ]
+        self.git.patch_ids[commit] = "patch-id-903"
+        self.git.receipts[build_receipt_ref(903, head)] = _make_signed_receipt_json(
+            pr_number=903,
+            head_sha=head,
+            merge_commit_sha="9" * 40,
+            expected_patch_id="patch-id-903",
+        )
+
+        result = self.verifier.verify_commit(commit, "release/2026-12-11")
+        self.assertFalse(result.verified)
+        self.assertEqual(result.reason_code, REASON_L04_DIRECT_PUSH)
+
+    def test_p1_1_receipt_without_merge_commit_binding_rejected(self) -> None:
+        commit = "c_merge_empty"
+        head = "h904"
+        self.git.commits = [commit]
+        self.git.prs_by_commit[commit] = [
+            PullRequestInfo(pr_number=904, head_sha=head, merged_by_id=TEST_ACTOR_ID)
+        ]
+        self.git.patch_ids[commit] = "patch-id-904"
+        self.git.receipts[build_receipt_ref(904, head)] = _make_signed_receipt_json(
+            pr_number=904,
+            head_sha=head,
+            merge_commit_sha="",
+            expected_patch_id="patch-id-904",
+        )
+
+        result = self.verifier.verify_commit(commit, "release/2026-12-11")
+        self.assertFalse(result.verified)
+        self.assertEqual(result.reason_code, REASON_L04_DIRECT_PUSH)
+
+    def test_p1_6_bare_string_ack_does_not_cover_owner(self) -> None:
+        commit = "c_string_ack"
+        head = "h905"
+        self.git.commits = [commit]
+        self.git.prs_by_commit[commit] = [
+            PullRequestInfo(pr_number=905, head_sha=head, merged_by_id=TEST_ACTOR_ID)
+        ]
+        self.git.patch_ids[commit] = "patch-id-905"
+        self.git.receipts[build_receipt_ref(905, head)] = _make_signed_receipt_json(
+            pr_number=905,
+            head_sha=head,
+            merge_commit_sha=commit,
+            expected_patch_id="patch-id-905",
+            required_owners=("@alice",),
+            acks=["@alice"],
+        )
+
+        result = self.verifier.verify_commit(commit, "release/2026-12-11")
+        self.assertFalse(result.verified)
+        self.assertEqual(result.reason_code, REASON_L01_OWNER_INCOMPLETE)
+
+    def test_p1_6_ack_without_owner_session_id_not_approved(self) -> None:
+        commit = "c_no_sid"
+        head = "h906"
+        self.git.commits = [commit]
+        self.git.prs_by_commit[commit] = [
+            PullRequestInfo(pr_number=906, head_sha=head, merged_by_id=TEST_ACTOR_ID)
+        ]
+        self.git.patch_ids[commit] = "patch-id-906"
+        self.git.receipts[build_receipt_ref(906, head)] = _make_signed_receipt_json(
+            pr_number=906,
+            head_sha=head,
+            merge_commit_sha=commit,
+            expected_patch_id="patch-id-906",
+            required_owners=("@alice",),
+            acks=[{"owner": "@alice", "head_sha": head, "approved": True}],
+        )
+
+        result = self.verifier.verify_commit(commit, "release/2026-12-11")
+        self.assertFalse(result.verified)
+        self.assertEqual(result.reason_code, REASON_L01_OWNER_INCOMPLETE)
+
+    def test_p1_6_ack_head_sha_mismatch_not_approved(self) -> None:
+        commit = "c_ack_sha"
+        head = "h907"
+        self.git.commits = [commit]
+        self.git.prs_by_commit[commit] = [
+            PullRequestInfo(pr_number=907, head_sha=head, merged_by_id=TEST_ACTOR_ID)
+        ]
+        self.git.patch_ids[commit] = "patch-id-907"
+        self.git.receipts[build_receipt_ref(907, head)] = _make_signed_receipt_json(
+            pr_number=907,
+            head_sha=head,
+            merge_commit_sha=commit,
+            expected_patch_id="patch-id-907",
+            required_owners=("@alice",),
+            acks=[
+                {
+                    "owner": "@alice",
+                    "head_sha": "9" * 40,
+                    "approved": True,
+                    "owner_session_id": "11111111-1111-4111-8111-111111111111",
+                }
+            ],
+        )
+
+        result = self.verifier.verify_commit(commit, "release/2026-12-11")
+        self.assertFalse(result.verified)
+        self.assertEqual(result.reason_code, REASON_L01_OWNER_INCOMPLETE)
 
     def test_l07_cross_train_branch_replay_rejected(self) -> None:
         commit = "c_replay"
@@ -340,6 +500,7 @@ class TestTrainCommitVerifier(unittest.TestCase):
             pr_number=701,
             head_sha=head,
             base_branch="release/2026-12-10",
+            merge_commit_sha=commit,
             expected_patch_id="patch-id-701",
         )
 
@@ -359,6 +520,7 @@ class TestTrainCommitVerifier(unittest.TestCase):
             pr_number=702,
             head_sha=head,
             repo="other-org/other-repo",
+            merge_commit_sha=commit,
             expected_patch_id="patch-id-702",
         )
 
@@ -377,6 +539,7 @@ class TestTrainCommitVerifier(unittest.TestCase):
         self.git.receipts[build_receipt_ref(801, head)] = _make_signed_receipt_json(
             pr_number=801,
             head_sha=head,
+            merge_commit_sha=commit,
             expected_patch_id="patch-id-801",
             expires_at=(FIXED_NOW - timedelta(seconds=1)).isoformat(),
         )
@@ -385,6 +548,61 @@ class TestTrainCommitVerifier(unittest.TestCase):
         self.assertFalse(result.verified)
         self.assertEqual(result.reason_code, REASON_L07_RECEIPT_EXPIRED)
 
+
+class SubprocessGitClientReceiptRefTest(unittest.TestCase):
+    """P0-1: the receipt ref stores a JSON blob at receipt.json, not a commit object."""
+
+    HEAD_SHA = "a" * 40
+
+    @staticmethod
+    def _git(repo: str, *args: str, input_text: str | None = None) -> str:
+        proc = subprocess.run(
+            ["git", "-C", repo, *args],
+            input=input_text,
+            check=True,
+            text=True,
+            capture_output=True,
+        )
+        return proc.stdout
+
+    def _init_repo(self, repo: str) -> None:
+        self._git(repo, "init", "-q")
+        self._git(repo, "config", "user.email", "t@example.com")
+        self._git(repo, "config", "user.name", "T")
+
+    def test_read_receipt_ref_returns_blob_json(self) -> None:
+        with tempfile.TemporaryDirectory() as repo:
+            self._init_repo(repo)
+            receipt_json = _make_signed_receipt_json(
+                pr_number=900,
+                head_sha=self.HEAD_SHA,
+                merge_commit_sha="b" * 40,
+                expected_patch_id="patch-id-900",
+            )
+            blob = self._git(repo, "hash-object", "-w", "--stdin", input_text=receipt_json).strip()
+            tree = self._git(
+                repo, "mktree", input_text="100644 blob %s\treceipt.json\n" % blob
+            ).strip()
+            commit = self._git(repo, "commit-tree", tree, "-m", "receipt").strip()
+            ref_name = build_receipt_ref(900, self.HEAD_SHA)
+            self._git(repo, "update-ref", ref_name, commit)
+
+            client = SubprocessGitClient(repo_dir=repo)
+            raw = client.read_receipt_ref(ref_name)
+            self.assertIsNotNone(raw)
+            self.assertEqual(json.loads(raw), json.loads(receipt_json))
+
+    def test_read_receipt_ref_missing_or_non_blob_returns_none(self) -> None:
+        with tempfile.TemporaryDirectory() as repo:
+            self._init_repo(repo)
+            self._git(repo, "commit", "--allow-empty", "-q", "-m", "c")
+            commit = self._git(repo, "rev-parse", "HEAD").strip()
+            ref_name = build_receipt_ref(901, self.HEAD_SHA)
+            self._git(repo, "update-ref", ref_name, commit)
+
+            client = SubprocessGitClient(repo_dir=repo)
+            self.assertIsNone(client.read_receipt_ref(ref_name))
+            self.assertIsNone(client.read_receipt_ref(build_receipt_ref(902, self.HEAD_SHA)))
 
 if __name__ == "__main__":
     unittest.main()

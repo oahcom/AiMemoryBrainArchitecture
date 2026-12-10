@@ -77,30 +77,35 @@ def _normalize_owners(owners: Sequence[str]) -> tuple[str, ...]:
 def extract_approved_ack_owners(
     acks: Sequence[Any], expected_head_sha: str
 ) -> tuple[str, ...]:
+    """Return owners from ACK records that satisfy L-01/L-02.
+
+    Only mapping ACK records are accepted. Each record must carry an owner
+    identifier, a head_sha equal to the receipt head_sha, a non-empty
+    owner_session_id, and approved is True. Anything else is not an approval
+    and therefore cannot cover a required owner.
+    """
     approved: list[str] = []
     seen: set[str] = set()
     for ack in acks:
-        if isinstance(ack, str):
-            owner = _normalize_owner(ack)
-            if owner and owner not in seen:
-                seen.add(owner)
-                approved.append(owner)
+        if not isinstance(ack, Mapping):
             continue
-        if isinstance(ack, Mapping):
-            if "approved" in ack and not bool(ack["approved"]):
-                continue
-            ack_head = str(ack.get("head_sha") or "").strip()
-            if ack_head and ack_head != expected_head_sha:
-                continue
-            owner = ""
-            for key in ("owner", "login", "actor", "reviewer"):
-                candidate = ack.get(key)
-                if candidate is not None and str(candidate).strip():
-                    owner = _normalize_owner(str(candidate))
-                    break
-            if owner and owner not in seen:
-                seen.add(owner)
-                approved.append(owner)
+        if ack.get("approved") is not True:
+            continue
+        ack_head = ack.get("head_sha")
+        if not isinstance(ack_head, str) or ack_head.lower() != expected_head_sha.lower():
+            continue
+        owner_session_id = ack.get("owner_session_id")
+        if not isinstance(owner_session_id, str) or not owner_session_id.strip():
+            continue
+        owner = ""
+        for key in ("owner", "login", "actor", "reviewer"):
+            candidate = ack.get(key)
+            if isinstance(candidate, str) and candidate.strip():
+                owner = _normalize_owner(candidate)
+                break
+        if owner and owner not in seen:
+            seen.add(owner)
+            approved.append(owner)
     return tuple(approved)
 
 
@@ -332,8 +337,10 @@ class SubprocessGitClient:
         return str(merged_by.get("id") or "")
 
     def read_receipt_ref(self, ref_name: str) -> str | None:
-        proc = self._run(["git", "show", ref_name], check=False)
-        if proc.returncode != 0:
+        proc = self._run(
+            ["git", "show", f"{ref_name}:receipt.json"], check=False
+        )
+        if proc.returncode != 0 or not proc.stdout.strip():
             return None
         return proc.stdout
 
@@ -517,6 +524,21 @@ class TrainCommitVerifier:
                 detail=(
                     f"Receipt identity ({receipt.pr_number}, {receipt.head_sha}) does not "
                     f"match PR ({pr.pr_number}, {pr.head_sha})."
+                ),
+                head_sha=pr.head_sha,
+                target_branch=target_branch,
+                receipt_ref=receipt_ref,
+            )
+
+        if receipt.merge_commit_sha.lower() != commit_sha.lower():
+            return CommitVerificationResult(
+                commit_sha=commit_sha,
+                pr_number=pr.pr_number,
+                verified=False,
+                reason_code=REASON_L04_DIRECT_PUSH,
+                detail=(
+                    f"Receipt merge_commit_sha={receipt.merge_commit_sha!r} does not match "
+                    f"scanned commit {commit_sha!r}; receipt replay or direct push."
                 ),
                 head_sha=pr.head_sha,
                 target_branch=target_branch,
