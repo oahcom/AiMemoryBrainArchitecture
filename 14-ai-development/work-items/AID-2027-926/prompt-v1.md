@@ -5,6 +5,6 @@ Track BV Work Item backfill and compliance fix for PR #3709 (Issue #3602) on oah
    - 05-memory-runtime/embedding-and-reranker-inference-backend-contract.md
    - docs/en/05-memory-runtime/embedding-and-reranker-inference-backend-contract.md
    - docs/zh-CN/05-memory-runtime/embedding-and-reranker-inference-backend-contract.md
-3. Claim independent 1-to-1 Work Item AID-2027-902 via scripts/ci/claim_work_item.py and add its 3-file bundle (manifest.yaml, prompt-v1.md, session-evidence.md).
+3. Claim independent 1-to-1 Work Item AID-2027-926 via scripts/ci/claim_work_item.py and add its 3-file bundle (manifest.yaml, prompt-v1.md, session-evidence.md).
 4. Strictly preserve 0 changes to crates/** and 14-ai-development/work-items/INDEX.md.
 5. Verify all 8 local CI gates pass with 0 self-violations, push via SSH remote, and update PR #3709 body.
