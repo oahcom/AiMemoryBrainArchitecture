@@ -526,7 +526,7 @@ E 消费 D 的语义操作，不发明传输 schema：RegisterProducerClass、Re
 Fragment Issue 因追踪范围合并至 Umbrella #1868 而关闭，
 不构成其验收条件已经实现或验证的证据。
 
-Fragment Issue 的 CLOSED 状态不得被解释为：
+Fragment Issue 的 CLOSED 状态 MUST NOT 被解释为：
 实现验收、运行时一致性通过，或允许绕过尚未解决的 Owner 权限边界。
 
 ### 1. #637 —— 精确暂存载荷绑定
@@ -558,7 +558,7 @@ D 保留规范提交权威。
 E 保留编译阶段输出权威。
 
 如果所需 B 映射或 Owner 契约尚未批准，
-候选必须保持阻塞；E 不得自行发明规范映射。
+候选必须保持阻塞；E MUST NOT 自行发明规范映射。
 
 ### 3. #1123 —— 规范提交和 Context 交付之前的准入
 
@@ -568,7 +568,7 @@ Compiler admission/publication MUST 先于首次规范 Memory 提交。
 适用准入门通过之前，
 直接 write_revision 路径 MUST NOT 创建规范版本。
 
-Context 构建和交付只能消费已经满足所需准入、
+Context 构建和交付 MUST 仅消费已经满足所需准入、
 授权、提交和 Forget-fence 条件的规范版本。
 
 独立的 direct-Claim 入站路径需要单独明确批准的
