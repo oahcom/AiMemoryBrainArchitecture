@@ -79,7 +79,7 @@ documentation:
 session_evidence:
   - role: implementation_authoring
     issue_refs:
-      - "#3197"
+      - "#1865"
     implementing_ai_session: "6b161711-fc50-83ec-8ed3-7d4c2155b9cc"
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-087/prompt-v1.md"
     executed_prompt_sha256: "17755fca41bb083f0287e72d285ef2a789c42fbd89e090b1ba92b9ba3a738d5a"
@@ -89,8 +89,7 @@ session_evidence:
     session_evidence_ref: "14-ai-development/work-items/AID-2027-087/session-evidence.md"
   - role: implementation_convergence
     issue_refs:
-      - "#3197"
-      - "#3849"
+      - "#1865"
     implementing_ai_session: "6b196b36-c854-83ee-b16b-04d869d3a85b"
     so_mcp_job_id: "cgj_7ef15384-a0e8-4292-b8c7-75225279cb8d"
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-087/executed-prompt-6b196b36.source.txt"
