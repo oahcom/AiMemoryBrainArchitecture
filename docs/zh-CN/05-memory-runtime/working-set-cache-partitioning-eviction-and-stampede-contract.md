@@ -35,11 +35,11 @@ document_metadata:
 
 <!-- BILINGUAL-MANIFEST: COMPLETE -->
 - Source: [05-memory-runtime/working-set-cache-partitioning-eviction-and-stampede-contract.md](../../../05-memory-runtime/working-set-cache-partitioning-eviction-and-stampede-contract.md)
-- Source revision: d2683638e5d9e9c3055a5ed6b79d5316badb9316
+- Source revision: c3c21e61cd6b3cabb2fb3aa650edb37df518bc51
 
 ## 1. 范围与规范性权威
 
-本规范契约用于闭环 `SR19-03`，定义四类隔离缓存配额、绑定安全上下文的复合缓存键、S3-FIFO/W-TinyLFU 抗扫描淘汰、Singleflight 击穿隔离以及无锁热路径 Epoch/Fence 校验。计划在 Stage-2 回链的锚点：`05-memory-runtime/working-set-and-cache.md`（L54、L120、L128、L144）。
+本规范契约用于闭环 `SR19-03`，定义四类隔离缓存配额、绑定安全上下文的复合缓存键、S3-FIFO/W-TinyLFU 抗扫描淘汰、Singleflight 击穿隔离以及无锁热路径 Epoch/Fence 校验。计划在 Stage-2 回链的锚点：`05-memory-runtime/working-set-and-cache.md`（配额隔离、安全绑定缓存键、淘汰与围栏校验章节）。
 
 ## 2. 四类隔离缓存配额与超大对象旁路
 

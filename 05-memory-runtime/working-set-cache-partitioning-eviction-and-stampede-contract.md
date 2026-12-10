@@ -36,7 +36,7 @@ document_metadata:
 
 ## 1. Scope and Normative Authority
 
-This normative contract resolves `SR19-03` by specifying four-family isolated cache quotas, composite security-bound cache keys, S3-FIFO/W-TinyLFU scan-resistant eviction, singleflight stampede isolation, and lock-free hot-path Epoch/Fence validation. Planned Stage-2 back-link anchor: `05-memory-runtime/working-set-and-cache.md` (L54, L120, L128, L144).
+This normative contract resolves `SR19-03` by specifying four-family isolated cache quotas, composite security-bound cache keys, S3-FIFO/W-TinyLFU scan-resistant eviction, singleflight stampede isolation, and lock-free hot-path Epoch/Fence validation. Planned Stage-2 back-link anchor: `05-memory-runtime/working-set-and-cache.md` (Quota Isolation, Security-Bound Cache Keys, Eviction & Fence Validation sections).
 
 ## 2. Four-Family Isolated Cache Quotas and Oversized Bypass
 
