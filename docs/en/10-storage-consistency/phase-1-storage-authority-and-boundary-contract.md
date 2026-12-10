@@ -44,7 +44,7 @@ document_metadata:
 ---
 
 - Source: [Normative source specification](../../../10-storage-consistency/phase-1-storage-authority-and-boundary-contract.md)
-- Source revision: 75c76732ee8bb2bb3286daf0e1148e44bf3c8830
+- Source revision: 4e9018ec3af66010db7a8ddc0d64fd0342fb052a
 
 # Phase 1 Storage Authority Split and Boundary Contract
 
@@ -59,9 +59,9 @@ document_metadata:
 
 On approval, this contract would become the single authoritative home for Phase 1 persistence-boundary obligations previously scattered across domain and compiler specifications; until then the existing specifications named below remain controlling:
 
-1. `02-domain-model` owns pure domain meaning, identity, invariants, and backend-neutral port semantics; it does not own persistence-engine mechanics.
-2. `04-memory-compiler` owns Event ingress meaning, `Accepted` semantics, nine-state processing lifecycle, and compiler intent; it does not own durable persistence mechanics.
-3. `10-storage-consistency` owns Phase 1 single-node durability invariants, atomic write-set obligations, recovery handoffs, and authoritative Forget/Tombstone persistence projection.
+1. `02-domain-model` owns pure domain meaning, identity, invariants, and backend-neutral port semantics. Persistence-engine mechanics leave its ownership only when this contract is approved and separately supersedes the relevant decision; until then the approved Phase 1 SQLite adapter decision in `02-domain-model/phase-1-sqlite-adapter-contract.md` remains the controlling statement of that boundary.
+2. `04-memory-compiler` owns Event ingress meaning, `Accepted` semantics, nine-state processing lifecycle, and compiler intent. Durable persistence mechanics leave its ownership only when this contract is approved; until then `04-memory-compiler/phase-1-event-store-contract.md` remains the controlling statement of them.
+3. On approval, `10-storage-consistency` would own Phase 1 single-node durability invariants, atomic write-set obligations, recovery handoffs, and authoritative Forget/Tombstone persistence projection; until then those obligations remain with the specifications that currently state them.
 4. `03-memory-brain` and Runtime orchestration own application composition and the Memory Store facade boundary; a facade is not a second persistence authority.
 
 A conflict between a persistence mechanism and an owning domain decision MUST be resolved in favor of the domain authority, and storage MUST fail closed until reconciled.
