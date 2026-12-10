@@ -79,14 +79,15 @@ H 到 E 的交接 MUST 保留 Event Store 已定义的双字段唯一键 `(produ
 - **阶段 1（认证与签名校验）：** 解析 Layer-09 `#2915` `crypto_profile_id`（未知/不可用返回 `CRYPTO_PROFILE_UNAVAILABLE`）。校验版本化带长度前缀规范信封签名；`kid` MUST 存在且绑定所选 Profile 密钥集。强制生命周期策略（`ACTIVE` 放行；`RETIRING` 仅限 #2915 授权窗口；`REVOKED`/未知/陈旧/验签失败返回 `SIGNATURE_INVALID`）。
 - **阶段 2（Key 与熵预检）：** 按 §3 校验精确调用方 Key 字节与可信 `key_profile`；失败返回 `IDEMPOTENCY_KEY_INVALID` 且零 Ledger 访问。
 - **阶段 3（租户与 `ScopeContext` 绑定）：** 将全部 8 项 Layer-04 输入绑定为六元组，并确保规范作用域经校验、去重与确定性排序。缺失/不可信作用域或权威/`tool_ref` 失配 MUST Fail-Closed 拒绝（`SCOPE_INVALID` 或 `SCOPE_DENIED`）且零 Ledger 访问。
-- **阶段 4（权威 Ledger 线性化读写）：** 按精确六元组访问权威 Ledger；首次预留/回执为单一原子线性化点并绑定不可变载荷摘要：
-| Ledger 观测状态 | 返回结果 | 状态变更 |
+- **阶段 4（权威 Ledger 线性化读写）：** 阶段 3 绑定完成后，在检查任何重放或 Ledger 状态前重新验证当前 Scope Authorization；授权被拒绝、撤销或状态不确定时 MUST Fail-Closed 返回 `SCOPE_DENIED`，不得披露任何回执。随后按精确六元组访问权威 Ledger，并严格按以下优先级依序判定。首次预留/回执仍为绑定不可变载荷摘要的单一原子线性化点：
+| 判定顺序 / Ledger 观测状态 | 返回结果 | 状态变更 / 必须行为 |
 |---|---|---|
-| 无记录且无墓碑，处于允许窗口内 | 原子预留六元组 + 摘要并签发首个回执 | 单次原子插入/提交。 |
-| 已存在同六元组 + 同摘要（窗口内） | 返回原回执与策略安全状态 | 只读；无重复副作用。 |
-| 已存在同六元组 + 不同摘要 | `IDEMPOTENCY_CONFLICT` | 只读；原记录不变。 |
-| 已存在记录超出保留下界 | `IDEMPOTENCY_WINDOW_EXPIRED` | 只读；严禁重新追加。 |
-| 命中 Forget 墓碑 | `FORGOTTEN_TOMBSTONE` | 只读；非披露拒绝。 |
+| 1. Scope Authorization 被拒绝、已撤销或状态不确定 | `SCOPE_DENIED` | 在披露回执或返回重放结果前 Fail-Closed；零 Ledger 状态写入。 |
+| 2. 权威 Forget 墓碑命中该身份 | `FORGOTTEN_TOMBSTONE` | 授权通过后的最高优先级 Ledger 结果；覆盖任何历史回执、保留期结果及摘要比较；只读且非披露。 |
+| 3. 持久化 pruned-key 墓碑命中该身份/Key | `IDEMPOTENCY_WINDOW_EXPIRED`（pruned-key conflict） | 在考虑新时间戳、新 `event_id` 或摘要前拒绝；永久禁止 Key 重用；只读，严禁重新追加。 |
+| 4. 存在活跃 Key，且其原始 `commit_watermark` 低于 `commit_watermark_floor`，或其已证明的 `origin_timestamp_utc` 低于 `origin_timestamp_utc_floor` | `IDEMPOTENCY_WINDOW_EXPIRED` | 在摘要比较前同时校验两个保留下界坐标；只读，严禁重新追加。 |
+| 5. 活跃 Key 同时通过两个保留下界校验 | 摘要相同：返回原回执与策略安全状态；摘要不同：`IDEMPOTENCY_CONFLICT` | 只读；无重复副作用；原记录不变。 |
+| 6. 不存在活跃、Forget 或 pruned-key 记录，且已证明时间戳与下一个分配的 `commit_watermark` 均满足各自下界 | 原子预留六元组 + 摘要并签发首个回执 | 单次原子插入/提交；任一保留下界校验失败均返回 `IDEMPOTENCY_WINDOW_EXPIRED` 且不得追加。 |
 
 ## 5. 确定性错误映射与负向 Fail-Closed 向量（N-01..N-08）
 每条向量均须断言精确错误码且 Ledger 写计数保持为 0；阶段 1–3 MUST 额外断言从未以写模式打开 Ledger。

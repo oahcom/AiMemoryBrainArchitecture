@@ -79,14 +79,15 @@ Stages 1–4 MUST execute serially in exact order; Stages 1–3 MUST complete wi
 - **Stage 1 (Auth & Signature):** Resolve Layer-09 `#2915` `crypto_profile_id` (`CRYPTO_PROFILE_UNAVAILABLE` if unknown/unavailable). Verify signature over versioned length-delimited canonical envelope; `kid` MUST be present and bound to the profile key set. Enforce lifecycle (`ACTIVE` valid; `RETIRING` only within #2915 window; `REVOKED`/unknown/stale/invalid -> `SIGNATURE_INVALID`).
 - **Stage 2 (Key & Entropy Pre-Check):** Validate §3 exact caller-key bytes and trusted `key_profile`; failure returns `IDEMPOTENCY_KEY_INVALID` with zero ledger access.
 - **Stage 3 (Tenant & `ScopeContext` Binding):** Bind all 8 Layer-04 inputs into the 6-field tuple with validated, deduplicated, deterministically ordered canonical scopes. Missing/untrusted scope or authority/`tool_ref` mismatch MUST fail closed (`SCOPE_INVALID` or `SCOPE_DENIED`) with zero ledger access.
-- **Stage 4 (Authoritative Ledger Linearization):** Consult authoritative ledger by exact 6-field tuple; initial reservation/receipt is one atomic linearization point with immutable payload digest:
-| Ledger observation | Result | Mutation |
+- **Stage 4 (Authoritative Ledger Linearization):** After Stage 3 binding, re-check current Scope Authorization before consulting replay or ledger state; denied or indeterminate authorization MUST fail closed (`SCOPE_DENIED`) without returning any receipt. Then consult the authoritative ledger by the exact 6-field tuple and apply the following strict decision precedence. The initial reservation/receipt remains one atomic linearization point with immutable payload digest:
+| Decision order / ledger observation | Result | Mutation / required behavior |
 |---|---|---|
-| No record & no tombstone; within allowed window | Atomically reserve tuple + digest; issue first receipt | One atomic insert/commit. |
-| Existing tuple + same digest (within horizon) | Return original receipt + policy-safe status | Read-only; no duplicate effect. |
-| Existing tuple + different digest | `IDEMPOTENCY_CONFLICT` | Read-only; original unchanged. |
-| Existing record outside retention lower bound | `IDEMPOTENCY_WINDOW_EXPIRED` | Read-only; never re-append. |
-| Forget tombstone matches identity | `FORGOTTEN_TOMBSTONE` | Read-only; non-disclosing. |
+| 1. Scope Authorization is denied, revoked, or indeterminate | `SCOPE_DENIED` | Fail closed before any receipt disclosure or replay result; no ledger state write. |
+| 2. An authoritative Forget tombstone matches the identity | `FORGOTTEN_TOMBSTONE` | Highest-priority ledger outcome after authorization; overrides every historical receipt, retention outcome, and digest comparison; read-only and non-disclosing. |
+| 3. A durable pruned-key tombstone matches the identity/key | `IDEMPOTENCY_WINDOW_EXPIRED` (pruned-key conflict) | Reject before considering a fresh timestamp, new `event_id`, or digest; permanently prohibit key reuse; read-only, never re-append. |
+| 4. An active key exists and either its original `commit_watermark` is below `commit_watermark_floor` or its attested `origin_timestamp_utc` is below `origin_timestamp_utc_floor` | `IDEMPOTENCY_WINDOW_EXPIRED` | Evaluate both retention lower-bound coordinates before digest comparison; read-only, never re-append. |
+| 5. An active key passes both retention lower bounds | Same digest: return original receipt + policy-safe status; different digest: `IDEMPOTENCY_CONFLICT` | Read-only; no duplicate effect; original record unchanged. |
+| 6. No active, forgotten, or pruned-key record exists, and the attested timestamp plus next allocated `commit_watermark` satisfy their respective floors | Atomically reserve tuple + digest and issue first receipt | One atomic insert/commit; no append if either floor check fails (`IDEMPOTENCY_WINDOW_EXPIRED`). |
 
 ## 5. Deterministic Error Mapping & Negative Fail-Closed Vectors (N-01..N-08)
 Every vector asserts the exact error code and unchanged ledger write count (0); Stages 1–3 MUST additionally assert the ledger was never opened for mutation.
