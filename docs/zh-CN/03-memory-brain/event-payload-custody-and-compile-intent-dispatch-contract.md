@@ -1,7 +1,46 @@
+---
+document_metadata:
+  steward: "Architecture Governance"
+  domain: memory-brain
+  role: design-specification
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: null
+      decision_date: null
+      approved_version: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference: []
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: null
+      last_verification_note: "03-memory-brain/event-payload-custody-and-compile-intent-dispatch-contract.md 的中文双语镜像（Issue #3740 / SR24-04）。"
+    usage_status: Active
+    modification_status: Modified
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: Non-Canonical
+    canonical_conflict_status: None
+    normative_status: Normative
+  bilingual_counterpart:
+    source: "03-memory-brain/event-payload-custody-and-compile-intent-dispatch-contract.md"
+    en: "docs/en/03-memory-brain/event-payload-custody-and-compile-intent-dispatch-contract.md"
+    zh-CN: null
+---
 # 事件摄入载荷字节托管、SHA-256 完整性、编译意图租约与启动回填契约（SR24-04）
 
 - 源规范：[`03-memory-brain/event-payload-custody-and-compile-intent-dispatch-contract.md`](../../../03-memory-brain/event-payload-custody-and-compile-intent-dispatch-contract.md)
-- 源版本：6c1aa95f22bb5d890d6bddafe3514e8d6856ebc5
+- 源版本：0b99adde087476f6016f29ec7b2e87e2b0d6c598
 
 ## 1. 范围、非重叠边界与不变量
 - **关联 Issue / 赛道**：`#3740`（`SR24-04`，Owner D 主责；Owner E/G/H/I 会签）。

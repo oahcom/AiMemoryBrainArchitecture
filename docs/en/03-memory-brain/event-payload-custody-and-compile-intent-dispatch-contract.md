@@ -1,7 +1,46 @@
+---
+document_metadata:
+  steward: "Architecture Governance"
+  domain: memory-brain
+  role: design-specification
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: null
+      decision_date: null
+      approved_version: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference: []
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: null
+      last_verification_note: "English bilingual mirror of 03-memory-brain/event-payload-custody-and-compile-intent-dispatch-contract.md for Issue #3740 (SR24-04)."
+    usage_status: Active
+    modification_status: Modified
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: Non-Canonical
+    canonical_conflict_status: None
+    normative_status: Normative
+  bilingual_counterpart:
+    source: "03-memory-brain/event-payload-custody-and-compile-intent-dispatch-contract.md"
+    en: null
+    zh-CN: "docs/zh-CN/03-memory-brain/event-payload-custody-and-compile-intent-dispatch-contract.md"
+---
 # Event Ingestion Payload-Byte Custody, SHA-256 Integrity, Compile-Intent Lease, and Startup Backfill Contract (SR24-04)
 
 - Source: [`03-memory-brain/event-payload-custody-and-compile-intent-dispatch-contract.md`](../../../03-memory-brain/event-payload-custody-and-compile-intent-dispatch-contract.md)
-- Source revision: 6c1aa95f22bb5d890d6bddafe3514e8d6856ebc5
+- Source revision: 0b99adde087476f6016f29ec7b2e87e2b0d6c598
 
 ## 1. Scope, Non-Overlap, and Invariants
 - **Issue / Track**: `#3740` (`SR24-04`, Owner D; co-sign Owners E/G/H/I).

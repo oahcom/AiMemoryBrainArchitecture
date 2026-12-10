@@ -1,12 +1,50 @@
 ---
-title: "Event Ingestion Payload-Byte Custody, SHA-256 Integrity, Compile-Intent Lease, and Startup Backfill Contract (SR24-04)"
-domain: memory-brain
-status: normative
-version: "1.0.0"
-owner: "Owner D"
-last_updated: "2026-12-10"
+document_metadata:
+  steward: "Architecture Governance"
+  domain: memory-brain
+  role: design-specification
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: null
+      decision_date: null
+      approved_version: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference: []
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: null
+      last_verification_note: "Draft/Candidate Stage 1 normative design specification for Issue #3740 (SR24-04); Owner acceptance and executable verification remain pending."
+    usage_status: Active
+    modification_status: Modified
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: Candidate
+    canonical_scope: "Normative design contract for event ingestion payload-byte custody, SHA-256 integrity, compile-intent fenced leasing, and startup backfill (Issue #3740 / Wave SR24-04)"
+    canonical_scope_id: "memory-brain/event-payload-custody-compile-intent-dispatch"
+    canonical_scope_keywords:
+      - "event-payload-custody"
+      - "sha256-integrity"
+      - "compile-intent-lease"
+      - "sr24-04"
+      - "issue-3740"
+    canonical_conflict_status: None
+    canonical_conflict_resolution: null
+    normative_status: Normative
+  bilingual_counterpart:
+    en: "docs/en/03-memory-brain/event-payload-custody-and-compile-intent-dispatch-contract.md"
+    zh-CN: "docs/zh-CN/03-memory-brain/event-payload-custody-and-compile-intent-dispatch-contract.md"
 ---
-
 # Event Ingestion Payload-Byte Custody, SHA-256 Integrity, Compile-Intent Lease, and Startup Backfill Contract (SR24-04)
 
 ## 1. Scope, Non-Overlap, and Invariants
