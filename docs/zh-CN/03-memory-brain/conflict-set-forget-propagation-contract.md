@@ -52,13 +52,13 @@ document_metadata:
 - 版本：1.0.0-draft
 - 状态：**Draft / 规范性架构目标**
 - 源规范：[规范性原文](../../../03-memory-brain/conflict-set-forget-propagation-contract.md)
-- 源版本：a469935023dcd058daaea7f71bce1304aaa23ba9
+- 源版本：766cd7b9450aebf482effb3035a5b01c21735fd6
 - 范围：逻辑权威、ConflictSet 语义、Intent/Lease 与 Forget T1 传播；不声称实现已符合。
 - Issue：#3248 与 #3118 的逻辑权威部分。
 
 ## 1. 目的与权威边界
 
-本契约收敛 #3248 与 #3118 跟踪的逻辑缺口。Owner D 是 `CanonicalCommitCursor`、`ForgetFence`、`ConflictSet` 状态及转换、逻辑 `Intent/Lease` 的唯一权威。Owner I 仍拥有授权与 `PermissionEpoch` 权威；不得发行或拥有 Forget 围栏、规范提交游标、ConflictSet 决策或逻辑租约结果。存储适配器仅持久化并执行 D 发行的值，严禁自行铸造、重解释、降低或独立推进这些值。存储回执只证明本地持久性。
+本契约收敛 #3248 与 #3118 跟踪的逻辑缺口。Owner D 是 `CanonicalCommitCursor`、`ForgetFence`、`ConflictSet` 状态及转换、逻辑 `Intent/Lease` 的唯一权威。Owner I 仍是授权、`PermissionEpoch`、全局政策及 Global Forget Completion 的权威；不得发行或拥有 Forget 围栏、规范提交游标、ConflictSet 决策或逻辑租约结果。存储适配器仅持久化并执行 D 发行的值，严禁自行铸造、重解释、降低或独立推进这些值。存储回执只证明本地持久性。
 
 ForgetFence 权威边界已由 AID-2026-089（PR #1232，合并提交 d914e8a1f8a1ba24c21c41a9249489d544388185）确立：D 是 ForgetOperation 身份／状态及 ForgetFence Generation／Cursor 的唯一逻辑签发方；Storage 本地 Fence 行是源自 D、可重建的投影；I 负责授权、全局政策与 Global Forget Completion。canonical-memory-store.md §17 中历史性的 Owner-I Fence 归属表述已在本 PR 基线之前被取代；当前 §17 不赋予 I Fence 签发权。本 PR 不修改 canonical-memory-store.md 或 memory-lifecycle-manager.md；这两个文件均保持不变。memory-lifecycle-manager.md 中现存的失效相对链接明确延期，因为修复必须同步协调 scripts/ci 基线变更，超出本 PR 范围。
 
@@ -114,18 +114,17 @@ D 发行并拥有持久单调逻辑租约时钟。每个 `PENDING` 认领截止�
 
 ## 5. Forget T1 同步传播
 
-T1 是逻辑线性化与即时可见性边界。在参与的本地数据库事务内，以下效果集合必须具备失败原子性：
+T1 是逻辑线性化与即时可见性边界，而不是 Memory 的终态生命周期转换。在参与的本地数据库事务内，以下效果集合必须具备失败原子性：
 
 1. 为精确目标安装/读取 D 发行的 `ForgetFence`（D4）。
-2. 投影 `Forgotten` 生命周期状态、将目标载荷标记为 tombstone，并擦除受影响的 ConflictSet 聚合载荷/按 §4 使其决策失效（D1）。
+2. 将 D 发行的抑制围栏应用于读取路径，将目标载荷标记为 tombstone，擦除受影响的 ConflictSet 聚合载荷并按 §4 使其决策失效，同时在 D1 中失效源或目标为该 Forget 目标的全部规范 `TypedSupersedes` 边并保留无关边；T1 不得将 Memory 生命周期状态转换为 `Forgotten`（D1）。
 3. 清除目标 FTS5 内容并重建受影响词项索引（D2）。
 4. 当向量索引表与当前 SQLite 数据库同库部署时，失效目标向量索引行（`invalidate_vector_index`，D3）；当 D3 为独立分离的向量分片时（遵循 `10-storage-consistency/five-domain-physical-consistency-and-lock-order.md`），严禁构造跨文件伪原子 UOW，也不得将同库缺少 `vector_documents` 表视为 D3 已完成删除——必须在同一 `brain.sqlite` 事务内持久化 D 发行的 `ForgetFence` 以及绑定同一围栏代次的分离 D3 物理清理债务（Outbox）。D2 FTS5 清除必须先于此 D3 失效/债务移交。
-5. 失效源或目标为已遗忘对象的全部 `TypedSupersedes` 边；保留无关边（D5）。
-6. 将绑定同一围栏代次的持久 T2 清理任务及分离 D3 物理清理债务入队或刷新（D5）。
+5. 将绑定同一围栏代次的持久 T2 清理任务及分离 D3 物理清理债务入队或刷新（D5）。
 
-首次执行与每次幂等重入必须按全局逻辑顺序 `D4 → D1 → D2 → D3 → D5` 执行完全相同的效果集合：围栏、本地生命周期/载荷投影、FTS5 清除、向量索引失效或分离 D3 清理债务移交，最后执行其余关系/清理效果。特别是，首次执行与重入时 D2 FTS5 清除均必须先于任何 D3 向量失效或分离 D3 清理债务移交。重入不得发行新围栏或推进 D 权威，但必须按相同顺序修复任何缺失的投影、FTS5 清除、索引失效、聚合擦除、关系边失效及清理债务。已有围栏不证明这些效果已完成。任一必需效果失败都必须回滚本地事务并保持全局读取/准入围栏有效，不得报告 T1 完成。
+首次执行与每次幂等重入必须按全局逻辑顺序 `D4 → D1 → D2 → D3 → D5` 执行完全相同的效果集合：安装围栏；执行 D1 抑制、载荷/聚合擦除及规范 `TypedSupersedes` 边失效；清除 FTS5；执行向量索引失效或分离 D3 清理债务移交；最后执行 D5 载体/清理效果。首次执行与重入时，D2 FTS5 清除均必须先于任何 D3 向量失效或分离 D3 清理债务移交。重入不得发行新围栏或推进 D 权威，但必须按相同顺序修复任何缺失的抑制/载荷投影、FTS5 清除、索引失效、聚合擦除、规范关系边失效及清理债务。已有围栏不证明这些效果已完成。任一必需效果失败都必须回滚本地事务并保持全局读取/准入围栏有效，不得报告 T1 完成。
 
-T1 在单文件 `brain.sqlite` 边界内建立逻辑不可见性（含分离 D3 的 fail-closed D 围栏过滤）与持久清理债务。T2 执行有界物理回收（WAL checkpoint、截断、VACUUM 或后端等价操作），并驱动分离 D3 物理删除直至收到分片显式确认并记录可验证完成。T2 与分离 D3 物理清理可以异步；其待完成期间，普通读取、搜索、导出、Context 构建与派生发布均不得暴露已遗忘内容。物理回收成功绝不能替代 T1 围栏，同库缺少向量表也绝不能被报告为分离 D3 清理完成。
+T1 通过 D 发行的围栏、载荷 tombstone、聚合擦除及规范关系边失效建立即时逻辑不可见性；它不会将 Memory 生命周期状态设为 `Forgotten`。只有在 I 提供适用的治理完成标准后，才可发生 `memory-lifecycle-manager.md` §7 所规定的独立、经 I 授权的规范生命周期转换，将状态变为 `Forgotten`。T2 执行有界物理回收（WAL checkpoint、截断、VACUUM 或后端等价操作），并驱动分离 D3 物理删除直至收到分片显式确认并记录可验证完成。T2 与分离 D3 物理清理可以异步；其待完成期间，普通读取、搜索、导出、Context 构建与派生发布均不得暴露受抑制内容。物理回收成功绝不能替代 T1 围栏，同库缺少向量表也绝不能被报告为分离 D3 清理完成。
 
 ## 6. TypedSupersedes 与检索规则
 
@@ -139,20 +138,20 @@ T1 在单文件 `brain.sqlite` 边界内建立逻辑不可见性（含分离 D3 
 |---|---|---|
 | F-01 | 已有 D 围栏但仍残留向量行（同库或分离 D3） | 同库表：T1 成功前，重入必须在 T1 事务内删除该残留行。分离 D3：重入必须核验/刷新持久 D 围栏与分离 D3 清理债务，不得将缺表当作 D3 清理证明；D3 检索保持 fail-closed 围栏直至确认物理删除。 |
 | F-02 | ConflictSet 含已遗忘成员 | 擦除聚合载荷、使决策失效并重新评估剩余成员。 |
-| F-03 | TypedSupersedes 边指向已遗忘端点 | 失效该边及派生遍历，保留无关边。 |
+| F-03 | 规范 `TypedSupersedes` 边的源或目标匹配 Forget 目标 | D1 在 T1 事务中失效规范关系边；派生遍历/索引投影保持 fail-closed；保留无关规范关系边。 |
 | F-04 | 旧 `Adjudicated`/`Closed` 无法无歧义映射 | 返回 `INVALID_CONFLICT_STATE`，不得猜测转换。 |
 | F-05 | 租约持有者使用陈旧 `lease_epoch` 提交 | 返回 `LEASE_FENCED`，游标与规范数据不变。 |
-| F-06 | 围栏写入成功但投影/擦除失败 | 事务回滚、可见性继续围栏；重试修复全部效果。 |
-| F-07 | 完整 T1 后重复相同请求 | 返回相同围栏，不推进权威，全部效果保持幂等。 |
+| F-06 | 围栏写入成功但载荷/聚合抑制或清除失败 | 事务回滚、可见性继续围栏；生命周期状态不得提前变为 `Forgotten`；重试修复全部 T1 效果。 |
+| F-07 | 完整 T1 后、I 提供治理完成标准前重复相同请求 | 返回相同围栏，不推进权威，全部 T1 效果保持幂等；Memory 生命周期状态不得提前变为 `Forgotten`。 |
 | F-08 | 注入跨租户成员或关系 | 变更前拒绝，不泄露跨范围数据。 |
 
 ## 9. 七问工程门禁（Q1-Q7）
 
 | 门禁 | 必须回答/提供的证据 |
 |---|---|
-| Q1 权威 | D 独占游标、围栏、ConflictSet 决策及逻辑 Intent/Lease；I 仅拥有权限 epoch。 |
+| Q1 权威 | D 独占游标、围栏、ConflictSet 决策及逻辑 Intent/Lease；I 负责授权、PermissionEpoch、全局政策及 Global Forget Completion。 |
 | Q2 状态空间 | 仅有一套规范 ConflictSet 枚举和 Intent/Lease 状态机；存储编码只是投影。 |
-| Q3 原子边界 | T1 本地效果（D1/D2/D4、同库向量行及持久分离 D3 清理债务）在单文件 `brain.sqlite` 内具备事务失败原子性；分离 D3 物理清理在 fail-closed D 围栏后异步完成，严禁跨文件伪原子。 |
+| Q3 原子边界 | T1 本地效果（D1 抑制/载荷/聚合/规范 TypedSupersedes 更新、D2、D4、同库向量行及持久分离 D3 清理债务）在单文件 `brain.sqlite` 内具备事务失败原子性；分离 D3 物理清理在 fail-closed D 围栏后异步完成，严禁跨文件伪原子。 |
 | Q4 失败闭合 | 未知状态、陈旧租约或传播不完整均不得开放可见性。 |
 | Q5 幂等性 | 首次执行和重入执行相同必需效果集合；重入不发行新围栏。 |
 | Q6 证明 | 状态转换表、读回证据、崩溃矩阵与 F-01…F-08 负向测试。 |
