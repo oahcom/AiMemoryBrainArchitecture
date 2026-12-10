@@ -254,7 +254,8 @@
         },
         "matrix_rule_id": {
           "type": "string",
-          "minLength": 1
+          "minLength": 1,
+          "description": "Identifier of the matched path-prefix rule from scripts/ci/config/release-owners.json; not an identifier from responsibility-matrix.md."
         }
       }
     },
@@ -310,7 +311,9 @@
           }
         },
         "matrix_revision_sha": {
-          "$ref": "#/$defs/Sha1"
+          "$ref": "#/$defs/Sha1",
+          "const": "eae0b46a381549b10994f5dfdf0803dc393285df",
+          "description": "Sole meaning: Git blob SHA of the exact scripts/ci/config/release-owners.json configuration version used for path-to-Owner mapping. MUST equal the blob SHA identified by owner_mapping_source.config_path at owner_mapping_source.base_commit_sha; it never identifies responsibility-matrix.md."
         },
         "diff_manifest_digest": {
           "$ref": "#/$defs/Sha256"
@@ -334,15 +337,19 @@
           ],
           "properties": {
             "config_path": {
-              "const": "scripts/ci/config/release-owners.json"
+              "const": "scripts/ci/config/release-owners.json",
+              "description": "The only normative path-to-Owner mapping and longest-prefix-wins precedence source."
             },
             "base_commit_sha": {
-              "const": "88ec0983d2d39b085fe346dda07566c610d26a84"
+              "const": "88ec0983d2d39b085fe346dda07566c610d26a84",
+              "description": "Exact target release base commit containing the pinned release-owners.json configuration."
             },
             "file_sha256": {
-              "const": "697ab999028bac1b72aac96f5691848721443d78b83d4bf5153c09d69b3da87c"
+              "const": "697ab999028bac1b72aac96f5691848721443d78b83d4bf5153c09d69b3da87c",
+              "description": "SHA-256 of the raw UTF-8 bytes at config_path for base_commit_sha."
             }
-          }
+          },
+          "description": "One-to-one provenance for matrix_revision_sha: identifies the exact authoritative path-mapping configuration whose Git blob SHA is matrix_revision_sha. responsibility-matrix.md is informational/non-authoritative and is not a valid mapping source."
         }
       }
     },
