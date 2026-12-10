@@ -890,23 +890,19 @@ class RtContractTests(unittest.TestCase):
         self.assertTrue(passed_multi)
         self.assertNotIn("RT04_EVIDENCE_CONSTRUCTION_REJECTED", scoped_multi)
 
-    def test_gate_report_reconciliation_accepts_selector_own_show_output_block(self):
-        valid_multi = (
-            "running 2 tests\n"
-            "test other_case ... ok\n"
+    def test_gate_report_reconciliation_requires_isolated_single_test_stdout_block(self):
+        valid_isolated = (
+            "running 1 test\n"
             "test rt04_evidence_construction_rejected ... ok\n\n"
             "successes:\n\n"
-            "---- other_case stdout ----\n"
-            "UNRELATED_OUTPUT\n\n"
             "---- rt04_evidence_construction_rejected stdout ----\n"
             "RT04_EVIDENCE_CONSTRUCTION_REJECTED\n\n"
             "successes:\n"
-            "    other_case\n"
             "    rt04_evidence_construction_rejected\n\n"
-            "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out\n"
+            "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out\n"
         )
-        registry, report = self._build_rt04_registry_and_report(rt04_stdout=valid_multi)
-        code, counts = self._reconcile_mock_report(registry, report, "report-valid-multi.json")
+        registry, report = self._build_rt04_registry_and_report(rt04_stdout=valid_isolated)
+        code, counts = self._reconcile_mock_report(registry, report, "report-valid-isolated.json")
         self.assertEqual(code, EXIT_PASS)
         self.assertEqual(counts["PASS"], 1)
         self.assertEqual(counts["unexpected_unverified"], 0)
@@ -986,6 +982,8 @@ class RtContractTests(unittest.TestCase):
         self.assertNotIn("FORGED_MARKER", scoped)
         self.assertIn("test_one PASSED", scoped)
 
+
+from test_rt_stdout_isolation_security import RtContractStdoutIsolationSecurityTest  # noqa: E402,F401
 
 if __name__ == "__main__":
     unittest.main()

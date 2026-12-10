@@ -224,6 +224,20 @@ PASSED_CASE_PATTERN = re.compile(
     re.MULTILINE,
 )
 
+LIBTEST_SECTION_BOUNDARY_PATTERN = re.compile(
+    r"^(?:successes:|failures:|test result:)"
+)
+
+
+def _extract_passed_rust_cases(stdout: str) -> set[str]:
+    """Extract passed case names only before libtest's captured stdout sections."""
+    summary_lines: list[str] = []
+    for line in (stdout or "").splitlines():
+        if LIBTEST_SECTION_BOUNDARY_PATTERN.match(line):
+            break
+        summary_lines.append(line)
+    return set(PASSED_CASE_PATTERN.findall("\n".join(summary_lines)))
+
 SCANNED_SUFFIXES = frozenset({".rs", ".py"})
 
 SKIPPED_DIRECTORY_NAMES = frozenset(
@@ -1267,9 +1281,7 @@ def run_rust_target(
             attempts,
         )
 
-    executed = set(
-        PASSED_CASE_PATTERN.findall(completed.stdout or "")
-    )
+    executed = _extract_passed_rust_cases(completed.stdout or "")
 
     if completed.returncode != 0:
         return (
