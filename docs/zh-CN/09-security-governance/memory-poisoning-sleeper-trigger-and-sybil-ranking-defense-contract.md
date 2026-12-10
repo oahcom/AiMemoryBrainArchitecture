@@ -1,23 +1,24 @@
 ---
 document_metadata:
   domain: security-governance
-  role: normative-standard
-  steward: "Owner I"
+  role: design-specification
+  steward: 'Owner I (Primary: Security/Isolation), Owner F (Memory Runtime), Owner D (Memory Brain), Owner C (Agent Integration)'
   lifecycle:
     approval:
-      decision_status: Draft
+      decision_status: Under-Review
       approver: null
       decision_date: null
       approved_version: null
       approval_scope:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
-      evidence_reference: []
+      evidence_reference:
+        - 'Issue #3448'
       revocation: null
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: null
+      last_verification_note: 'Pure-Arch Stage-1 normative contract resolving Issue #3448; runtime conformance remains OPEN/Unverified.'
     usage_status: Active
     modification_status: Pending-Reapproval
     supersession:
@@ -30,7 +31,16 @@ document_metadata:
       archival_reference: null
   authority:
     canonical_status: Non-Canonical
+    canonical_scope: Memory poisoning admission quarantine, Sybil cluster flood defense, sleeper-trigger hold, and cascading lineage rollback contract (SEC15-03 / C-DEC-002).
+    canonical_scope_id: security-governance/memory-poisoning-sleeper-sybil-defense
+    canonical_scope_keywords:
+      - memory-poisoning
+      - sleeper-trigger
+      - sybil-defense
+      - sec15-03
+      - c-dec-002
     canonical_conflict_status: None
+    canonical_conflict_resolution: null
     normative_status: Normative
   bilingual_counterpart:
     source: 09-security-governance/memory-poisoning-sleeper-trigger-and-sybil-ranking-defense-contract.md
@@ -39,7 +49,7 @@ document_metadata:
 ---
 
 - Source: [Normative source specification](../../../09-security-governance/memory-poisoning-sleeper-trigger-and-sybil-ranking-defense-contract.md)
-- 源版本：6414cd84e95e946059221a5c080e600275a15116
+- 源版本：ca981582e429e1cedfa375511e2b85e59705cd47
 
 # 记忆投毒、休眠触发与 Sybil 排名劫持防线契约（SEC15-03）
 
