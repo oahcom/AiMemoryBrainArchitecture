@@ -80,7 +80,7 @@ Aligned with `03-memory-brain/forget-fence-operation-and-publication-gate.md` §
 | `ABSENT` | `REGISTERED` | Valid `ACTIVE` registry entry + durable `RegistrationReceipt` |
 | `REGISTERED` | `QUEUED`, `TERMINAL` | Enqueue for execution, or immediate post-fence suppression with no-publish proof |
 | `QUEUED` | `LEASED`, `TERMINAL` | Lease acquisition strictly increments `attempt_id` (`current_attempt_id + 1`); or Auto-Fence Purge (`PURGED_WITH_PROOF`) |
-| `LEASED` | `RUNNING`, `QUEUED`, `TERMINAL` | Active lease + `now_utc <= max_total_work_ttl_ms`; expiry/failure returns to `QUEUED` (or parks in DLQ while `BARRIER_OPEN`) |
+| `LEASED` | `RUNNING`, `QUEUED`, `TERMINAL` | Active lease + `now_utc <= work_created_at_utc + max_total_work_ttl_ms`; expiry/failure returns to `QUEUED` (or parks in DLQ while `BARRIER_OPEN`) |
 | `RUNNING` | `STAGED`, `QUEUED`, `TERMINAL` | Private artifact staged, or retry/DLQ parking on timeout/failure, or fenced purge |
 | `STAGED` | `DEPENDENCY_REGISTERED`, `QUEUED`, `TERMINAL` | Complete dependency lineage persisted durably before publish gate |
 | `DEPENDENCY_REGISTERED` | `PUBLISH_PENDING`, `QUEUED`, `TERMINAL` | Ready for atomic 3-factor publish gate, or fenced quarantine/purge |

@@ -49,7 +49,7 @@ document_metadata:
 
 # Producer Barrier Registry, DLQ Governance, and Late-Derivative Reconciliation Contract (`SR20-01`)
 
-- Source revision: 81529fff0ec098c13b4ebe755a9e5f3b506ad4b0
+- Source revision: 36a138c9bced066536da4f0d47c03cc623d36c14
 - Source: [Canonical root contract](../../../03-memory-brain/producer-barrier-registry-dlq-and-late-derivative-contract.md).
 - Chinese counterpart: [生产者屏障注册表、DLQ 治理与迟到派生对账契约](../../zh-CN/03-memory-brain/producer-barrier-registry-dlq-and-late-derivative-contract.md)
 - Status: `Under-Review` / `Unverified` (Pure-Architecture Stage-1 Normative Contract for Issue `#3468` / `SR20-01`; complements `03-memory-brain/forget-fence-operation-and-publication-gate.md` L54/L71/L105/L125/L159–189 with zero file collision, never touches `#3254`, consumes `SR19-02` `#3456` `authoritative_forget_fence_generation`, binds to `I-16`, `I-20`, `I-22`, `I-23`, `I-24`, `GOV-DOC-001`/`GOV-DOC-002`, introduces no `I-25` and 0 crate bindings; no tenth Owner outside Owners A–I).
@@ -57,7 +57,7 @@ document_metadata:
 
 ## 1. Authoritative `ProducerClass` Registry Completeness & Fail-Closed Admission
 
-Every producer emitting canonical or derivative memory writes MUST register an Owner I-attested `ProducerClassRegistryEntry`:
+Every producer capable of emitting canonical or derivative memory writes MUST register a durable `ProducerClassRegistryEntry` attested by Owner I before admission:
 
 | Field | Type / Domain | Normative Constraint | Steward |
 |---|---|---|---|
@@ -70,7 +70,7 @@ Every producer emitting canonical or derivative memory writes MUST register an O
 | `dlq_channel_id` | Opaque channel ID | Mandatory durable DLQ binding for barrier accounting | Owner E |
 | `attestation_signature` | Cryptographic signature | Owner I attestation over canonical entry digest | Owner I |
 
-- **Fail-Closed Admission (`Owner G` / Storage Boundary)**: Unregistered, `RETIRED`, or unattested producer writes MUST be rejected fail-closed (`ERR_UNREGISTERED_OR_RETIRED_PRODUCER`) with zero visible mutation.
+- **Fail-Closed Admission (`Owner G` / Storage Boundary)**: Any write or publish attempt from an unregistered, `RETIRED`, or unattested producer class MUST be rejected fail-closed (`ERR_UNREGISTERED_OR_RETIRED_PRODUCER`) with zero visible mutation.
 - **Registry Completeness Gate (`I-20`)**: Missing `ACTIVE`/`DRAINING` in-flight inventory, unreachable classes, or `registry_epoch` drift holds the barrier in `BLOCKED_REGISTRY_INCOMPLETE` and blocks closure.
 
 ## 2. 10-State `ProducerWork` Legal Transition Matrix & Lease Fencing
@@ -82,7 +82,7 @@ Aligned with `03-memory-brain/forget-fence-operation-and-publication-gate.md` §
 | `ABSENT` | `REGISTERED` | Valid `ACTIVE` registry entry + durable `RegistrationReceipt` |
 | `REGISTERED` | `QUEUED`, `TERMINAL` | Enqueue for execution, or post-fence suppression with no-publish proof |
 | `QUEUED` | `LEASED`, `TERMINAL` | Lease acquisition strictly increments `attempt_id`; or Auto-Fence Purge (`PURGED_WITH_PROOF`) |
-| `LEASED` | `RUNNING`, `QUEUED`, `TERMINAL` | Active lease + `now_utc <= max_total_work_ttl_ms`; expiry/failure retries via `QUEUED` or parks in DLQ (`BARRIER_OPEN`) |
+| `LEASED` | `RUNNING`, `QUEUED`, `TERMINAL` | Active lease + `now_utc <= work_created_at_utc + max_total_work_ttl_ms`; expiry/failure retries via `QUEUED` or parks in DLQ (`BARRIER_OPEN`) |
 | `RUNNING` | `STAGED`, `QUEUED`, `TERMINAL` | Private artifact staged, retry/DLQ parking, or fenced purge |
 | `STAGED` | `DEPENDENCY_REGISTERED`, `QUEUED`, `TERMINAL` | Complete dependency lineage persisted durably before publish gate |
 | `DEPENDENCY_REGISTERED` | `PUBLISH_PENDING`, `QUEUED`, `TERMINAL` | Ready for atomic 3-factor publish gate, or fenced quarantine/purge |

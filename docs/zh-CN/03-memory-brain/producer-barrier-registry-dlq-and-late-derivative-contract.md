@@ -50,7 +50,7 @@ document_metadata:
 # 生产者屏障注册表、DLQ 治理与迟到派生对账契约（`SR20-01`）
 
 - 源规范：[根级完整规范文档](../../../03-memory-brain/producer-barrier-registry-dlq-and-late-derivative-contract.md)
-- 源文件版本：81529fff0ec098c13b4ebe755a9e5f3b506ad4b0
+- 源文件版本：36a138c9bced066536da4f0d47c03cc623d36c14
 - 英文对应：[Producer Barrier Registry, DLQ Governance, and Late-Derivative Reconciliation Contract](../../en/03-memory-brain/producer-barrier-registry-dlq-and-late-derivative-contract.md)
 - 状态：`Under-Review` / `Unverified`（面向 Issue `#3468` / `SR20-01` 的 Stage-1 Pure-Arch 规范契约；零文件冲突补齐 `03-memory-brain/forget-fence-operation-and-publication-gate.md` L54/L71/L105/L125/L159–189 缺口，绝不触碰 `#3254`，消费 `SR19-02` `#3456` 的 `authoritative_forget_fence_generation`，严格绑定既有 `I-16`、`I-20`、`I-22`、`I-23`、`I-24` 与 `GOV-DOC-001`/`GOV-DOC-002`，明确严禁新增 `I-25` 且 0 物理 crate 绑定；Owners A–I 之外不存在第十个 Owner）。
 - 跨层纪元隔离：`attempt_id` 严格限定为单条 `ProducerWork` 的执行栅栏令牌，严禁与 `barrier_epoch`、`fencing_epoch`、`authoritative_forget_fence_generation`、`PermissionEpoch` 或 `CanonicalCommitCursor` 混用、转换或数值比较。
@@ -82,7 +82,7 @@ document_metadata:
 | `ABSENT` | `REGISTERED` | 有效 `ACTIVE` 注册条目 + 持久化 `RegistrationReceipt` |
 | `REGISTERED` | `QUEUED`、`TERMINAL` | 入队等待执行，或围栏后立即抑制并留存未发布证明 |
 | `QUEUED` | `LEASED`、`TERMINAL` | 获取租约时严格单调递增 `attempt_id`；或走自动围栏清理（`PURGED_WITH_PROOF`） |
-| `LEASED` | `RUNNING`、`QUEUED`、`TERMINAL` | 有效租约且 `now_utc <= max_total_work_ttl_ms`；过期/失败退回 `QUEUED` 或转入 DLQ（保持 `BARRIER_OPEN`） |
+| `LEASED` | `RUNNING`、`QUEUED`、`TERMINAL` | 有效租约且 `now_utc <= work_created_at_utc + max_total_work_ttl_ms`；过期/失败退回 `QUEUED` 或转入 DLQ（保持 `BARRIER_OPEN`） |
 | `RUNNING` | `STAGED`、`QUEUED`、`TERMINAL` | 私有产物暂存，或超时/失败重试及 DLQ 托管，或围栏清理 |
 | `STAGED` | `DEPENDENCY_REGISTERED`、`QUEUED`、`TERMINAL` | 发布门禁前完成全部依赖谱系持久化登记 |
 | `DEPENDENCY_REGISTERED` | `PUBLISH_PENDING`、`QUEUED`、`TERMINAL` | 就绪进入三要素原子发布门禁，或围栏隔离/清理 |
