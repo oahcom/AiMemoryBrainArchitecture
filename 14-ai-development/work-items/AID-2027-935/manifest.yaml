@@ -62,7 +62,7 @@ implementation:
 session_evidence:
   - role: "Worker session for Issue #3475 (PR #3613) and AID-2027-935 registration."
     issue_refs:
-      - "#3475"
+      - '#1865'
     implementing_ai_session: NOT_AVAILABLE
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-935/prompt-v1.md"
     executed_prompt_sha256: "2a2fb22d80f137bf0374ff9509ced3ecda3b5a5588d3ba1bfa09782eadd347b2"
