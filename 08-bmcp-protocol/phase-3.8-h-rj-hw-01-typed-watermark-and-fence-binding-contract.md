@@ -1,44 +1,3 @@
----
-document_metadata:
-  domain: protocol
-  role: design-specification
-  steward: "Architecture Governance"
-  lifecycle:
-    approval:
-      decision_status: Draft
-      approver: null
-      decision_date: null
-      approved_version: null
-      approval_scope:
-        type: Full-document
-      approval_applicability: Not-Applicable-To-Current-Version
-      evidence_reference:
-        - "Issue #25"
-        - "Issue #3122"
-    evidence_verification:
-      verification_status: Unverified
-      last_verified_date: null
-      last_verification_note: "Issue #3122: archived historical derivation record (Non-SSOT); no Owner approval or implementation conformance is claimed."
-    usage_status: Archived
-    modification_status: Unchanged
-    archival:
-      archived_date: "2026-12-09"
-      archival_reason: "Issue #3122: archived historical H-RJ-HW-01 derivation record (Non-SSOT); active requirements live in 05-memory-runtime/ and 08-bmcp-protocol/ Normative SSOT."
-  authority:
-    canonical_status: Non-Canonical
-    canonical_scope: null
-    canonical_scope_id: null
-    canonical_conflict_status: None
-    normative_status: Informative
----
-<!-- BEGIN:ISSUE_3122_C2_PHASE38_TOP -->
-> **Issue #3122 Commit 2 导航索引指针（Non-SSOT / Derivation Archive）**
-> 本文件保留历史推导细节，不重复定义规范。权威契约请单向引用：
-> - **逻辑 `bmcp://` 与 MCP 传输 SSOT**：`08-bmcp-protocol/mcp-transport-and-memory-read-contract.md`
-> - **Typed Watermark 与 Fence 消费 SSOT**：`05-memory-runtime/`（`#3121` 运行时水位与围栏规范）
-> - **协议版本生命周期与 Grant SSOT**：`08-bmcp-protocol/version-lifecycle-state-machine.md`
-<!-- END:ISSUE_3122_C2_PHASE38_TOP -->
-
 # Phase 3.8 H-RJ-HW-01 — Typed Watermark and Fence Binding Contract
 # Phase 3.8 H-RJ-HW-01 — 类型化高水位与 Fence 绑定契约
 
@@ -2865,7 +2824,3 @@ R6 完成后，才能评估 Storage 同版本映射条件。
 三方所需材料齐备后，必须针对精确修复 HEAD 重新执行完整验证。
 
 ---
-
-<!-- BEGIN:ISSUE_3122_C2_PHASE38_BOTTOM -->
-**SSOT 导航尾注（Issue #3122 Commit 2）**：Typed Watermark 消费权威归属 `05-memory-runtime/`，协议信封与 `bmcp://` URI 权威归属 `08-bmcp-protocol/mcp-transport-and-memory-read-contract.md`，全仓错误码权威归属 `01`（`#3116`）。
-<!-- END:ISSUE_3122_C2_PHASE38_BOTTOM -->
