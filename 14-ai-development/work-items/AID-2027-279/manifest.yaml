@@ -70,3 +70,15 @@ session_evidence:
     session_evidence_ref: "14-ai-development/work-items/AID-2027-279/session-evidence.md"
 prompt_file: "14-ai-development/work-items/AID-2027-279/prompt-v1.md"
 prompt_sha256: "78fd22d685cda751c3b529d4f8b35762d2986570650cb572f785a54d9d47e0f1"
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-279/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-279/prompt-v1.md"
+  blocker_reason: "Independent cold-start reviews and Owner acceptance are pending."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
