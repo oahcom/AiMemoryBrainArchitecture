@@ -7,14 +7,14 @@ risk_rationale: >-
   bilingual mirrors and AID-2027-856 work-item bundle; modifies zero Rust crates,
   runtime code, or CI workflows.
 status: IMPLEMENTED
-id_status: PROVISIONAL
+id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: USER-PRINCIPAL-DELEGATED
 acceptance_authority: NOT_ASSIGNED
 attribution: "user-authorized operator (delegated by account owner)"
 date: "2026-12-10"
 repository: oahcom/AiMemoryBrainArchitecture
-base_branch: release/2026-12-10
+base_branch: release/2026-12-11
 base_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
 prompt_file: "14-ai-development/work-items/AID-2027-856/prompt-v1.md"
 prompt_sha256: "2c909ab0be4c1aca35cc7da96459ca342d7803abc856363567f92cf3bbe23abb"
@@ -66,7 +66,7 @@ documentation:
 session_evidence:
   - role: implementation_authoring
     issue_refs:
-      - "Issue #3655"
+      - "#1866"
     implementing_ai_session: "NOT_EXPOSED_BY_PLATFORM"
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-856/prompt-v1.md"
     executed_prompt_sha256: "2c909ab0be4c1aca35cc7da96459ca342d7803abc856363567f92cf3bbe23abb"
