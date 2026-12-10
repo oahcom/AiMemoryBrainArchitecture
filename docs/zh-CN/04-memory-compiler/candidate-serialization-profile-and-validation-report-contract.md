@@ -39,7 +39,7 @@ document_metadata:
 ---
 
 - 源规范：[04-memory-compiler/candidate-serialization-profile-and-validation-report-contract.md](../../../04-memory-compiler/candidate-serialization-profile-and-validation-report-contract.md)
-- 源版本：ec412c567ec2555c0231f6fd647673e284a64be9
+- 源版本：fb0fc217854ba81085bab7c478adbfdcaaf6ac6a
 
 # 候选记忆序列化 Profile（JCS/Unicode）与 16 类零回显脱敏 ValidationReport 契约（CM15-04）
 
@@ -53,7 +53,7 @@ document_metadata:
   - 仅接受合法的无 BOM UTF-8。凡包含 UTF-8 BOM、孤立代理项（lone surrogates）、重复对象键、非有限数（`NaN`、`Infinity`、`-Infinity`）、超出 IEEE 754 安全整数范围 `[-(2^53 - 1), 2^53 - 1]` 的整数，或 JSON 嵌套深度超过 `32`（`[TO_VALIDATE]`）的输入，一律硬拒绝。
 - **双轨 Unicode 保真与冻结规范化配置（`I-05`）**：
   - `surface_form_raw`：按码点精确保留原始 UTF-8；严禁隐式 NFKC/NFKD/NFD 重写。
-  - `normalized_form_versioned`：`{ text, norm_profile, unicode_version, uts39_profile, intrinsic_confusable_flag, namespace_collision_flag, confusable_flag }`，所有参数在 v1 注册表中规范冻结：
+  - `normalized_form_versioned`：`{ text, norm_profile, unicode_version, uts39_profile, intrinsic_confusable_flag }`（严格上下文无关且参与摘要），所有参数在 v1 注册表中规范冻结：
     - **权威版本注册表（`v1`）**：
       - `norm_profile`：严格冻结为 `"aimba.unicode.nfc.v1"`（仅允许 Unicode UAX #15 **NFC**；`v1` 严禁 NFD/NFKC/NFKD）。
       - `unicode_version`：严格锚定为 **`"15.1.0"`**（Unicode Standard `15.1.0`，UAX #15 NFC 表）。
@@ -62,10 +62,10 @@ document_metadata:
     - **确定性两段式 `confusable_flag` 推导**：将上下文无关字符策略检测与命名空间相关碰撞检测严格拆分为两个纯函数：
       1. `intrinsic_confusable_flag = intrinsic_confusable(nfc_text, unicode_version="15.1.0", uts39_profile="aimba.uts39.v15.1.0.moderately-restrictive")`：当且仅当 `nfc_text` (a) 违反基于 Unicode `15.1.0` `Identifier_Status=Allowed` 与 `Script_Extensions` 评估的 UTS #39 §5.2 **Moderately Restrictive** 混合脚本规则，或 (b) 包含任意 `Default_Ignorable_Code_Point` 或 Bidi 覆盖/隔离控制符（`U+202A..U+202E`、`U+2066..U+2069`）时为 `true`；否则为 `false`。
       2. `namespace_collision_flag = namespace_skeleton_collision(nfc_text, namespace_id, canonical_identifier_set, unicode_version="15.1.0")`：当 `namespace_id` 非空时，基于 Unicode `15.1.0` `confusables.txt` 计算 UTS #39 §4 `skeleton(nfc_text)`，当且仅当在预排序的 NFC `canonical_identifier_set(namespace_id)` 中存在 `existing_id` 满足 `skeleton(nfc_text) == skeleton(existing_id)` 且 `nfc_text != existing_id` 时为 `true`；若 `namespace_id` 为空或无碰撞则为 `false`。
-      3. 最终标志：`confusable_flag = intrinsic_confusable_flag OR namespace_collision_flag`。严禁启发式或模型猜测取值。
+      3. **摘要隔离与上下文分离**：`contextual_confusable_assessment = { namespace_id, namespace_snapshot_version, namespace_collision_flag, confusable_flag }`（其中 `confusable_flag = intrinsic_confusable_flag OR namespace_collision_flag`）作为独立版本化的上下文校验结果输出于 `ValidationReport` / 准入元数据中，**严格排除在 `normalized_form_versioned` 与 `canonical_candidate_digest` 之外**。因此，变更 `canonical_identifier_set(namespace_id)` 绝不会改变 `canonical_candidate_digest`。严禁启发式或模型猜测取值。
     - **底层摘要算法及规范化前后输入参与规则**：两类摘要均采用 **SHA-256**（精确 32 字节原始二进制输出；内部元数据序列化格式为 `"sha256:" || lowercase_hex(32 bytes)`）：
       1. `raw_surface_digest = SHA-256(b"aimba.cm.raw-surface.v1\x00" || surface_form_raw_utf8_bytes)`：基于规范化前原始 UTF-8 字节计算，仅用于溯源（`I-05`）、字节跨度校验与无损往返审计。
-      2. `canonical_candidate_digest = SHA-256(b"aimba.cm.canonical-candidate.v1\x00" || jcs_canonical_utf8_bytes)`：基于 RFC 8785 JCS UTF-8 规范字节流计算，其中每个双轨文本字段仅以**规范化后**的 `normalized_form_versioned` 元组参与（排除未规范化 `surface_form_raw` 差异及 `raw_surface_digest`）。因此，NFC 等价输入（如 `U+00E9` 与 `U+0065 U+0301`）必须产生唯一确定的 `canonical_candidate_digest`，同时无损保留 `surface_form_raw` 与 `raw_surface_digest`。
+      2. `canonical_candidate_digest = SHA-256(b"aimba.cm.canonical-candidate.v1\x00" || jcs_canonical_utf8_bytes)`：基于 RFC 8785 JCS UTF-8 规范字节流计算，其中每个双轨文本字段仅以严格上下文无关的**规范化后** `normalized_form_versioned` 元组（`{ text, norm_profile, unicode_version, uts39_profile, intrinsic_confusable_flag }`）参与，严格排除未规范化 `surface_form_raw` 差异、`raw_surface_digest` 以及可变 `contextual_confusable_assessment`。因此，NFC 等价输入（如 `U+00E9` 与 `U+0065 U+0301`）必须独立于可变命名空间状态产生唯一确定的 `canonical_candidate_digest`，同时无损保留 `surface_form_raw` 与 `raw_surface_digest`。
 - **规范集合排序契约（在 RFC 8785 保留数组顺序之上）**：
   - 由于 RFC 8785 仅按 UTF-16 码元顺序排序对象键而原样保留数组顺序，`CandidateEnvelope`（`compiler-overview.md` §6.2）及其嵌套结构中的每个 JSON 数组均规范分类为 `@order: preserved`（原样保留输入顺序，严禁重排）或 `@order: canonical-set`（在 JCS 输出与 `canonical_candidate_digest` 计算前递归规范化并确定性排序）：
 
@@ -85,9 +85,9 @@ document_metadata:
 | `propositions[*].ordered_arguments[]` | `@order: preserved` | N/A（原样保留） | 原样保留 |
 | `preserved_unknown_metadata.**[*]` | `@order: preserved`（默认） | 除非存在已锚定描述符，否则 N/A | 原样保留 |
 
-  - **确定性排序键元组编码与 Tie-Breaking**：对 `@order: canonical-set`，每个排序键分量均冠以 1 字节类型标签以保证混合/可空字段具备全序关系：
-    - `0x00` = 缺失字段；`0x01` = JSON `null`；`0x02` = 布尔值（`0x00` false < `0x01` true）；`0x03` = RFC 8785 有限数值（按数值升序；`-0` 归一化为 `0`）；`0x04` = NFC UTF-8 字符串（`u32_be(utf8_byte_len) || utf8_bytes`，按无符号字节字典序比较）。
-    - 复合元组逐分量字典序比较。当主排序键元组相等时，严格按元素完整 RFC 8785 JCS UTF-8 字节流（`jcs_bytes`）的无符号字节升序执行 tie-breaking。严禁依赖运行时哈希表遍历顺序或不稳定排序。
+  - **确定性排序键元组编码与 Tie-Breaking**：对 `@order: canonical-set`，每个排序键分量（标量或结构化值）均冠以 1 字节类型标签以建立统一全序关系（`0x00 < 0x01 < 0x02 < 0x03 < 0x04 < 0x05`）：
+    - `0x00` = 缺失字段（0 字节载荷）；`0x01` = JSON `null`（0 字节载荷）；`0x02` = 布尔值（`0x00` false < `0x01` true）；`0x03` = RFC 8785 有限数值（按数值升序；`-0` 归一化为 `0`）；`0x04` = NFC UTF-8 字符串（`u32_be(utf8_byte_len) || utf8_bytes`，按无符号字节字典序比较）；`0x05` = 结构化 JSON 对象或数组（含 `relation_proposals[]` / `evidence_drafts[]` 中的类型化引用分量 `subject_ref`、`object_ref`、`source_ref`），经递归规范化（NFC 字符串、§2 集合排序及 RFC 8785 JCS 键排序）后编码为 `u32_be(len(jcs_utf8_bytes)) || jcs_utf8_bytes` 并按无符号字节字典序比较。
+    - 复合元组逐分量字典序比较：先比较 1 字节 `type_tag`（`0x00..0x05`），再按上述类型对应载荷顺序比较。当主排序键元组相等时，严格按元素完整 RFC 8785 JCS UTF-8 字节流（`jcs_bytes`）的无符号字节升序执行 tie-breaking。严禁依赖运行时哈希表遍历顺序或不稳定排序。
   - **重复元素处理**：`dedup-exact` 对完整 `jcs_bytes` 字节级完全相同的元素去重；`reject-duplicate-id` 及键冲突规则一律硬拒绝（`MALFORMED_SOURCE/DUPLICATE_CANONICAL_KEY`）。
 - **前向兼容扩展袋（`preserved_unknown_metadata`，`I-16`）**：
   - `preserved_unknown_metadata` 不可变且必须参与 `canonical_candidate_digest` 计算；严禁静默丢弃未知字段。
@@ -135,8 +135,8 @@ document_metadata:
 | 门禁编号 | 验证目标 | 规范通过标准与可证伪测试向量 |
 | --- | --- | --- |
 | `GATE-CM-SER-01` | `aimba.cm.candidate-ser.v1.jcs` 硬拒绝项 | 拒绝 UTF-8 BOM（`EF BB BF`）、孤立代理项（`\uD800`）、重复对象键、`NaN`/`Inf`、超出 `[-(2^53-1), 2^53-1]` 的整数、未知 `norm_profile`、`unicode_version != "15.1.0"`、未注册扩展描述符及嵌套深度 `> 32`（`[TO_VALIDATE]`）。 |
-| `GATE-CM-SER-02` | 冻结 Unicode `15.1.0` 与摘要确定性（`I-05`） | 输入对 `"caf\u00e9"`（NFC）与 `"cafe\u0301"`（NFD）须保留不同的 `surface_form_raw` 与 `raw_surface_digest`，同时产出字节级完全一致的 `canonical_candidate_digest`。输入 `"p\u0430ypal"`（西里尔 `U+0430` 混排拉丁字母）须产出 `intrinsic_confusable_flag=true` 与 `confusable_flag=true`；Bidi 覆盖符 `U+202E` 须产出 `intrinsic_confusable_flag=true`。 |
-| `GATE-CM-SER-03` | 全量集合排序与扩展袋（`I-16`） | 反转 `scope_refs[]` 或 `unresolved_questions[]`（`@order: canonical-set`）须产出字节级完全一致的 `canonical_candidate_digest`；反转 `provenance_draft.stage_chain[]` 或 `preserved_unknown_metadata.ext_list[]`（`@order: preserved`）须产出不同的 `canonical_candidate_digest`；冲突重复的 `proposition_id` 须以 `MALFORMED_SOURCE/DUPLICATE_CANONICAL_KEY` 拒绝。 |
+| `GATE-CM-SER-02` | 冻结 Unicode `15.1.0` 与摘要确定性（`I-05`） | 输入对 `"caf\u00e9"`（NFC）与 `"cafe\u0301"`（NFD）须保留不同的 `surface_form_raw` 与 `raw_surface_digest`，同时产出字节级完全一致的 `canonical_candidate_digest`。输入 `"p\u0430ypal"`（西里尔 `U+0430` 混排拉丁字母）须产出 `intrinsic_confusable_flag=true` 与 `confusable_flag=true`；Bidi 覆盖符 `U+202E` 须产出 `intrinsic_confusable_flag=true`。向 `canonical_identifier_set(namespace_id)` 写入骨架碰撞标识须使 `contextual_confusable_assessment.namespace_collision_flag` 翻转（`false -> true`），同时保持 `canonical_candidate_digest` 字节级完全不变。 |
+| `GATE-CM-SER-03` | 全量集合排序与扩展袋（`I-16`） | 反转 `scope_refs[]`、`relation_proposals[]`、`evidence_drafts[]` 或 `unresolved_questions[]`（`@order: canonical-set`）须产出字节级完全一致的 `canonical_candidate_digest`；反转 `provenance_draft.stage_chain[]` 或 `preserved_unknown_metadata.ext_list[]`（`@order: preserved`）须产出不同的 `canonical_candidate_digest`；冲突重复的 `proposition_id` 须以 `MALFORMED_SOURCE/DUPLICATE_CANONICAL_KEY` 拒绝。排序键比较器一致性向量须严格满足 `missing (0x00) < null (0x01) < false (0x02) < true (0x02) < -1 (0x03) < 0 (0x03) < 1 (0x03) < "a" (0x04) < {"id":"r1","kind":"entity"} (0x05) < {"id":"r2","kind":"entity"} (0x05)`。 |
 | `GATE-CM-SER-04` | 16 类错误码对齐 | 与 `compiler-overview.md:316` 100% 1:1 对齐；零并行顶层错误码；全部序列化/Unicode/重复键/扩展/深度错误严格嵌套为子原因。 |
-| `GATE-CM-SER-05` | 零回显脱敏与 `scfp1:` 域隔离 HMAC（`I-12`/`I-13`，§20.3） | 强制 `redacted_for_caller_scope: true`；零原始载荷片段回显；零裸 SHA-256 输出；相同 32 字节 `raw_digest_bytes` 在 `caller_scope_id="scope-a"` 与 `"scope-b"` 下须产出不同 `scfp1:<kv>:<64-hex>`；缺失 `K_scope` 须 fail-closed（`digest_fingerprint: null` / `RETRYABLE_DEPENDENCY_UNAVAILABLE`）。 |
+| `GATE-CM-SER-05` | 零回显脱敏与 `scfp1:` 域隔离 HMAC（`I-12`/`I-13`，§20.3） | 强制 `redacted_for_caller_scope: true`；零原始载荷片段回显；零裸 SHA-256 输出；相同 32 字节 `raw_digest_bytes` 在 `caller_scope_id="scope-a"` 与 `"scope-b"` 下须产出不同 `scfp1:<kv>:<64-hex>`；缺失 `K_scope` 须 fail-closed（`digest_fingerprint: null` / `RETRYABLE_DEPENDENCY_UNAVAILABLE`）。**标准已知答案向量（KAT）**：测试 `K_scope=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef`（32B）、`key_version_id="kv1"`、`caller_scope_id="scope-a"`、`digest_kind="canonical_candidate_digest"`、`raw_digest_bytes=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855`（`SHA-256(b"")`，32B）必须序列化为精确 119 字节 `M=0000001f61696d62612e76616c69646174696f6e2e66696e6765727072696e742e7631000000036b76310000000773636f70652d610000001a63616e6f6e6963616c5f63616e6469646174655f64696765737400000020e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855`，并产出精确 `digest_fingerprint="scfp1:kv1:03c03ce5ed2c2ea54765a74757f3ea97fea1611650aa75483af60615b0d24702"`。 |
 | `GATE-CM-SER-06` | 双语一致性（`I-23`/`I-24`） | `docs/en/` 与 `docs/zh-CN/` 的语义、标识符、元数据键（`archival_reason`）及 `Source revision` / `源版本` blob SHA 100% 一致。 |
