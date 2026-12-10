@@ -50,9 +50,9 @@ document_metadata:
 # Index Watermark Contiguity, Consumer Conformance Matrix, and RYW ForgetFence Contract (`SR18-02`)
 
 - Source: [Canonical root contract](../../../03-memory-brain/index-watermark-contiguity-and-consumer-conformance-contract.md)
-- Source revision: 0a1715cb9b2e5e8ac245445eef563a6ecffa975b
+- Source revision: `7f9b734e0199e42facb91c71615b28c8a24d0f7b`
 - Chinese counterpart: [索引水位线连续性（无空洞推进）、消费者合规矩阵与 RYW 围栏契约](../../zh-CN/03-memory-brain/index-watermark-contiguity-and-consumer-conformance-contract.md)
-- Status: `Under-Review` / `Unverified` (Pure-Architecture Stage-1 Normative Contract for Issue `#3440` / `SR18-02`; complements `03-memory-brain/commit-cursor-semantics.md` while preserving §2/§3/§6/§7/§8 ownership and typed-cursor invariants; zero overlap with `#3411`, `#3374`, and `#3254`; binds strictly to `I-01`, `I-13`, `I-16`, `I-20`, `I-23`/`I-24`, and `GOV-DOC-001`/`GOV-DOC-002`; does **not** introduce `I-25`).
+- Status: `Under-Review` / `Unverified` (Pure-Architecture Stage-1 Normative Contract for Issue `#3440` / `SR18-02`; complements `03-memory-brain/commit-cursor-semantics.md` while preserving §2/§3/§6/§7/§8 ownership and typed-cursor invariants; zero overlap with `#3411`, `#3374`, and `#3254`; binds strictly to `I-01`, `I-13`, `I-16`, `I-20`, `I-23`/`I-24`, and `GOV-DOC-001`/`GOV-DOC-002`; does **not** introduce `traceability-invariant`).
 
 ## 1. Partition Watermark State Machine (`IndexWatermark`) and Ownership
 
