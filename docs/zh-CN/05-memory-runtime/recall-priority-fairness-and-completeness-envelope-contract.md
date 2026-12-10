@@ -39,7 +39,7 @@ document_metadata:
 ---
 
 - 源规范：[05-memory-runtime/recall-priority-fairness-and-completeness-envelope-contract.md](../../../05-memory-runtime/recall-priority-fairness-and-completeness-envelope-contract.md)
-- 源版本：9abff0c946110039cc5244871cf6f1113cb18846
+- 源版本：9b33229c8d75248c674fd35cf02a3dd47ad5ac1d
 
 # Recall 优先级分级（P0..P3）、公平队列赤字配额、早停边际收益与真实完整性/遗漏信封契约（Wave SR24-03）
 
@@ -158,10 +158,10 @@ early_stop_marginal_gain_contract:
   late_result_cache_write_permitted: false
 ```
 
-- **跨通道归一化与效用计算**：边际收益必须（MUST）严格在由 `SR19-04 (#3458)` 定义的统一 `[0.0, 1.0]` 融合相关性评分域（`score_normalization_domain: SR19_04_FUSED_NORMALIZED_0_1`）内，仅针对已去重、已授权且通过围栏复核的候选计算；严禁（MUST NOT）跨通道直接比较未归一化的原始单通道分数（如 BM25 与余弦相似度）。对融合流中新准入的第 $i$ 条候选，记 $u_i \in [0.0, 1.0]$ 为其归一化去重效用贡献（重复项或已覆盖等价证据取 $u_i = 0.0$），累计效用 $U(k) = \sum_{i=1}^{k} u_i$。在滑动窗口 $W =$ `marginal_gain_window_candidates [TO_VALIDATE]` 上，第 $k \ge W$ 步的归一化边际收益定义为 $\Delta G(k) = rac{U(k) - U(k - W)}{W} \in [0.0, 1.0]$。
-- **确定性评估与终止规则**：仅当以下三项条件同时成立时，才允许（MAY）触发 `MARGINAL_GAIN_BELOW_THRESHOLD` 以终止可选/次级候选扩展：（1）`mandatory_channels_completed == true`，（2）已评估候选总数 $k \ge \max(	ext{min\_evaluated\_candidates}, W)$（`[TO_VALIDATE]`），且（3）严格不等式 $\Delta G(k) < 	ext{min\_marginal\_gain\_threshold}$（`[TO_VALIDATE]`）成立。
+- **跨通道归一化与效用计算**：边际收益必须（MUST）严格在由 `SR19-04 (#3458)` 定义的统一 `[0.0, 1.0]` 融合相关性评分域（`score_normalization_domain: SR19_04_FUSED_NORMALIZED_0_1`）内，仅针对已去重、已授权且通过围栏复核的候选计算；严禁（MUST NOT）跨通道直接比较未归一化的原始单通道分数（如 BM25 与余弦相似度）。对融合流中新准入的第 $i$ 条候选，记 $u_i \in [0.0, 1.0]$ 为其归一化去重效用贡献（重复项或已覆盖等价证据取 $u_i = 0.0$），累计效用 $U(k) = \sum_{i=1}^{k} u_i$。在滑动窗口 $W =$ `marginal_gain_window_candidates [TO_VALIDATE]` 上，第 $k \ge W$ 步的归一化边际收益定义为 $\Delta G(k) = \frac{U(k) - U(k - W)}{W} \in [0.0, 1.0]$。
+- **确定性评估与终止规则**：仅当以下三项条件同时成立时，才允许（MAY）触发 `MARGINAL_GAIN_BELOW_THRESHOLD` 以终止可选/次级候选扩展：（1）`mandatory_channels_completed == true`，（2）已评估候选总数 $k \ge \max(\text{min\_evaluated\_candidates}, W)$（`[TO_VALIDATE]`），且（3）严格不等式 $\Delta G(k) < \text{min\_marginal\_gain\_threshold}$（`[TO_VALIDATE]`）成立。
 - **确定性边界与决胜优先级**：
-  - **边界规则**：当 $\Delta G(k) == 	ext{min\_marginal\_gain\_threshold}$ 时，严禁（MUST NOT）触发早停（仅严格 `<` 不等式生效）。
+  - **边界规则**：当 $\Delta G(k) == \text{min\_marginal\_gain\_threshold}$ 时，严禁（MUST NOT）触发早停（仅严格 `<` 不等式生效）。
   - **同分候选决胜**：窗口评估前，归一化得分相同的候选必须（MUST）按 `(normalized_score DESC, canonical_commit_cursor DESC, memory_id ASC)` 确定性排序。
   - **原因优先级**：同一检查点同时满足多项停止条件时，`early_stop_reason` 必须（MUST）按严格优先级确定性裁决：`FENCE_OR_REVOCATION_PREEMPTED > CALLER_CANCELLED > DEADLINE_EXPIRED > BUDGET_EXHAUSTED > MARGINAL_GAIN_BELOW_THRESHOLD > SUFFICIENCY_CRITERIA_MET > NONE_NATURAL_COMPLETION`。
 - **强制非完结联动**：只要 `early_stop_reason != NONE_NATURAL_COMPLETION`，响应严禁（MUST NOT）输出 `completeness_verdict = COMPLETE`。
@@ -219,7 +219,7 @@ completeness_and_omission_envelope:
 | `GATE-SR24-03-02` | **DRR 跨 Principal 赤字公平性**：以 10x 噪声邻域主体与守规主体并发；噪声邻域必须（MUST）优先触发 `ERR_RT_FAIR_SHARE_THROTTLED`，守规方必须（MUST）获得公平保障，且流队列排空后赤字必须（MUST）立即归零。 | `I-13`, `I-22` |
 | `GATE-SR24-03-03` | **5 阶过载降载顺序与黑盒防泄露探测**：跨 `P0..P3` 施加持续 CoDel 驻留压力；降载必须（MUST）严格按 Step 1 -> Step 2 -> Step 3 -> Step 4 -> Step 5 执行，黑盒探测必须（MUST）证实 `429`/`503` 响应中零跨租户 Principal ID、受保护 Scope 名、全局队列深度与未授权计数泄露。 | `I-13`, `I-22` |
 | `GATE-SR24-03-04` | **准入后零静默丢弃混沌**：在签发 `SchedulerLease` 后注入下游通道崩溃与工作协程中止；100% 持租请求必须（MUST）到达显式终态（`ERR_RT_POST_ADMISSION_ABORTED` 或强类型部分/取消结果），静默丢弃率 0%，且显式携带 `NON_DURABLE_READ_ADMISSION`。 | `I-06` |
-| `GATE-SR24-03-05` | **确定性边际收益早停、`top-k full` != `COMPLETE` 与 `SR24-06` 统一信封校验**：（a）在 `SR19_04_FUSED_NORMALIZED_0_1` 确定性归一化候选流上，必须（MUST）验证当 `mandatory_channels_completed == false` 或精确相等 $\Delta G(k) == 	ext{min\_marginal\_gain\_threshold}$ 时绝不早停，在 $k \ge \max(	ext{min\_evaluated\_candidates}, W)$ 且严格满足 $\Delta G(k) < 	ext{min\_marginal\_gain\_threshold}$ 时确定性触发早停，并按精确优先级裁决并发停止条件；（b）在填满 `top_k` 的同时注入遗漏通道、耗尽预算维度、水位滞后（`cursor_lag_commits > 0`）或边际收益早停；运行时严禁（MUST NEVER）输出 `COMPLETE`（否则必须（MUST）通过 `ERR_RT_ENVELOPE_INVARIANT_VIOLATION` 阻断），且 Schema 校验必须（MUST）完全匹配与 `SR24-06` 共用的 6 态 `completeness_verdict` 枚举与双维滞后字段。 | `I-15`, `I-22` |
+| `GATE-SR24-03-05` | **确定性边际收益早停、`top-k full` != `COMPLETE` 与 `SR24-06` 统一信封校验**：（a）在 `SR19_04_FUSED_NORMALIZED_0_1` 确定性归一化候选流上，必须（MUST）验证当 `mandatory_channels_completed == false` 或精确相等 $\Delta G(k) == \text{min\_marginal\_gain\_threshold}$ 时绝不早停，在 $k \ge \max(\text{min\_evaluated\_candidates}, W)$ 且严格满足 $\Delta G(k) < \text{min\_marginal\_gain\_threshold}$ 时确定性触发早停，并按精确优先级裁决并发停止条件；（b）在填满 `top_k` 的同时注入遗漏通道、耗尽预算维度、水位滞后（`cursor_lag_commits > 0`）或边际收益早停；运行时严禁（MUST NEVER）输出 `COMPLETE`（否则必须（MUST）通过 `ERR_RT_ENVELOPE_INVARIANT_VIOLATION` 阻断），且 Schema 校验必须（MUST）完全匹配与 `SR24-06` 共用的 6 态 `completeness_verdict` 枚举与双维滞后字段。 | `I-15`, `I-22` |
 | `GATE-SR24-03-06` | **高优先级/合并刷新围栏不变量与双语一致**：在 `P0` 执行与 `STEP_3_COALESCE_KEY_SAFE_REFRESH` 期间推进 `PermissionEpoch` 或 `ForgetFenceGeneration`；运行时必须（MUST）立即抑制受限条目或 fail-closed（`ERR_RT_FENCE_UNVERIFIABLE`），且 CI 必须（MUST）验证 EN/zh-CN 语义、标识符、RFC 2119 词元与 `Source revision` 100% 一致。 | `I-13`, `I-20`, `I-22`, `I-23`, `I-24` |
 
 ## 9. 可观测性与隐私边界
