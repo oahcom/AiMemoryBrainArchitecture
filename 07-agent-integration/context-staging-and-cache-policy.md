@@ -5,7 +5,7 @@ document_metadata:
   steward: "USER-PRINCIPAL-DELEGATED"
   lifecycle:
     approval:
-      decision_status: "Approved"
+      decision_status: "Under-Review"
       approver: "USER-PRINCIPAL-DELEGATED"
       decision_date: "2026-12-02"
       approved_version:
@@ -13,7 +13,7 @@ document_metadata:
         value: "5d44c243eaf20a508bad366b243eaede8016a3a7966f7c8b2a326ea51b33bff7"
       approval_scope:
         type: "Full-document"
-      approval_applicability: "Applicable-To-Current-Version"
+      approval_applicability: "Not-Applicable-To-Current-Version"
       evidence_reference:
         - "Owner stage/degradation direction, 2026-12-01"
         - "Owner C/G/H joint design-direction approval 2026-12-02 (invariants approved; OPEN implementation details & verification remain Unverified)"
@@ -21,9 +21,9 @@ document_metadata:
     evidence_verification:
       verification_status: "Unverified"
       last_verified_date: null
-      last_verification_note: "Owner direction recorded; no implementation or independent verification."
+      last_verification_note: "Historical owner direction only; current revision remains Draft/Informative and has no implementation or independent verification."
     usage_status: "Active"
-    modification_status: "Modified"
+    modification_status: "Pending-Reapproval"
     supersession:
       supersedes: []
       supersession_reason: null
@@ -349,6 +349,40 @@ The approval status remains Draft, the verification status remains Unverified, t
 This document records a proposed agent-integration design. It does not claim implementation, independent verification, approval, or canonical authority.
 
 The protocol index currently declares `canonical current version: NOT DECLARED` (`08-bmcp-protocol/protocol-index.md:114`). Nothing in this document changes that declaration or establishes BMCP 1.2.17 as canonical.
+## 12. Provider-specific CacheCostProfile baselines
+
+`CacheCostProfile` is a versioned, provider/model-specific input to cost estimation. Its minimum shape is:
+
+```yaml
+CacheCostProfile:
+  provider: "<provider>"
+  model_family: "<exact model family/revision>"
+  profile_version: 1
+  write_multiplier: null # number or null
+  read_multiplier: null # number or null
+  min_prefix_tokens: null # integer or null
+  ttl_seconds: null # integer or null
+  cost_basis: "provider_token_price | local_compute"
+  source_url: "<provider/runtime documentation>"
+  verified_at: "<date>"
 ```
 
-### 2. `07-agent-integration/context-staging-and-cache-policy.zh-CN.md` (中文)
+`null` means the provider/runtime does not publish a stable value for that field or the value is deployment-configured. It MUST NOT be silently replaced with zero, one, or another provider's value. A monetary comparison is valid only when the profile has comparable provider-token-price coefficients and a pinned model/revision.
+
+| Baseline | `write_multiplier` | `read_multiplier` | `min_prefix_tokens` | `ttl_seconds` | Interpretation |
+|---|---:|---:|---:|---:|---|
+| Anthropic, general 5-minute cache baseline | 1.25 | 0.1 | null (model-dependent) | 300 | Model-specific cache-hit rates may be 0.05 or 0.025; use the exact model price page before cost claims. One-hour writes use a separate 2.0 profile and 3600-second TTL. |
+| OpenAI GPT-5.6+ Responses API default | 1.25 | 0.1 | 1024 visible input tokens | 1800 | The 12-hour option is a separate 2.5 write profile; some models have 0.05 reads. Use the exact model pricing page. |
+| vLLM Automatic Prefix Caching | null | null | null (engine block-size/config dependent) | null (engine eviction policy) | Local compute reuse, not provider token-price multipliers. Do not invent a monetary multiplier or fixed TTL. |
+
+**CANDIDATE:** The expected normalized provider-token cost for a reusable prefix may be estimated as `C/B = H·r + (1-H)·w`, where `H` is observed hit probability, `r` is the profile's read multiplier, `w` is its write multiplier, and `B` is the uncached input-token price. This equation is not applicable to vLLM's local compute profile without a separately measured compute/memory cost model.
+
+**CANDIDATE:** Cache profiles MUST be pinned to provider, exact model family/revision, API mode, profile version, source, and verification date. If a required coefficient, minimum prefix, or TTL is unknown, mark the estimate `UNVERIFIED`; do not silently borrow another provider's values. Recompute baselines when provider documentation or model revisions change.
+
+**CANDIDATE:** Cache reuse is an optimization only. It does not change `ContextVersion`, grant authorization, satisfy ForgetFence currentness, or prove delivery/Applied. A cache entry must be isolated and invalidated according to Section 12 of `inference-boundary-model.md`.
+
+Sources (provider documentation; values above are baselines, not universal model guarantees):
+
+- Anthropic: https://platform.claude.ai/docs/en/about-claude/pricing
+- OpenAI: https://developers.openai.com/api/docs/guides/prompt-caching
+- vLLM: https://docs.vllm.ai/en/stable/features/automatic_prefix_caching/

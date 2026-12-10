@@ -433,3 +433,28 @@ Brain may modify only the explicitly managed memory region under the contract. S
 ### 11. Change control
 
 This document and `applied-evidence-contract.md` change as a paired normative set. The English source and both `docs/en/` and `docs/zh-CN/` mirrors must be updated in the same change set. Formal Owner acceptance, cryptographic-profile approval, and runtime conformance evidence remain separately tracked and are not implied by this design.
+
+## 12. Multi-turn tool use and KV-prefix isolation
+
+A logical Agent turn may contain multiple inference requests and multiple tool invocations. The turn boundary, inference request, and tool invocation are separate identity domains:
+
+- `turn_boundary_id` identifies one logical Agent turn and remains stable across that turn's inference requests.
+- `inference_request_id` identifies exactly one submitted inference invocation. It is unique per invocation and MUST NOT be reused for a later request, retry, or tool result.
+- `tool_call_epoch` is a monotonically increasing per-turn sequence allocated to each tool invocation. Parallel tool calls receive distinct epochs; the tool result carries the epoch allocated to its invocation.
+- `tool_call_id` correlates one tool call with its result. It is not an idempotency key, authority, or permission token.
+
+**CANDIDATE:** A tool result is input to a subsequent inference request in the same `turn_boundary_id`, but that subsequent request receives a new `inference_request_id`. A tool call or tool result does not itself create an Applied fact.
+
+**CANDIDATE:** Tool side effects use the operation owner's idempotency identity and complete canonical declaration. Same identity/same declaration resolves to the original outcome without repeating the side effect. Same identity/different declaration fails with `REPLAY_DECLARATION_MISMATCH`; it MUST NOT be treated as a duplicate or retried as a new effect. MCP request IDs, trace IDs, `turn_boundary_id`, `inference_request_id`, and `tool_call_id` MUST NOT substitute for the owner-defined idempotency identity.
+
+**CANDIDATE:** `kv_prefix_isolation_scope` identifies the security and execution scope within which cached KV prefix state may be reused. The default is request-local (no cross-request reuse). A broader scope is permitted only when the provider/runtime explicitly supports it and the cache key binds, at minimum, provider, model/revision, deployment/region, authenticated tenant/principal scope, Agent/session, ContextVersion, applicable policy/permission epoch, tool-schema version/digest, and the exact rendered prefix identity.
+
+**CANDIDATE:** A cache hit requires exact prefix equality under the selected provider/runtime matching rules. Cache reuse MUST NOT cross tenant/principal or regional isolation boundaries. Context/session change, permission or policy epoch change, Forget/revocation, tool-schema change, model/deployment revision change, or prefix mutation invalidates the prior scope unless an owner-approved profile proves safe reuse. Cache keys are not authorization evidence and do not prove Applied.
+
+**OPEN / NOT IMPLEMENTED:** The current workspace does not expose `turn_boundary_id`, `tool_call_epoch`, or `kv_prefix_isolation_scope` as Agent Integration/BMCP contract fields. Provider-specific cache matching and runtime isolation behavior remain deployment/provider-bound and require conformance evidence.
+
+## 13. Bug-05 state-view authority crosswalk
+
+The lifecycle table and transition graph in `8 describe owner facts and delivery transitions. They are not a second definition of the Bug-05 derived observation state machine. The sole read-only eight-state derived view is defined by `applied-evidence-contract.md`: `DeliveryIntended`, `Dispatched`, `Received`, `Verified`, `Applied`, `ApplyFailed`, `Unknown`, and `SupersededByNewerVersion`. `TerminalConflict` is an overlay marker, not an ordinary ninth state.
+
+An implementation or reader MUST NOT merge the owner-fact lifecycle in this document with the derived observation view, infer `Applied` from `Accepted`, or infer `Rejected` from timeout. The Applied Evidence contract controls the derived projection; this document controls the inference boundary facts and request identity semantics.

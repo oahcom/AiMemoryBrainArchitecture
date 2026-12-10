@@ -5,7 +5,7 @@ document_metadata:
   steward: "USER-PRINCIPAL-DELEGATED"
   lifecycle:
     approval:
-      decision_status: "Approved"
+      decision_status: "Under-Review"
       approver: "USER-PRINCIPAL-DELEGATED"
       decision_date: "2026-12-02"
       approved_version:
@@ -13,7 +13,7 @@ document_metadata:
         value: "6ae56b41252ee5b42a662be6cb9d76b39672fca67ed2f06413597a473eab1207"
       approval_scope:
         type: "Full-document"
-      approval_applicability: "Applicable-To-Current-Version"
+      approval_applicability: "Not-Applicable-To-Current-Version"
       evidence_reference:
         - "Owner Architecture Ruling 2026-12-01 (PR #2078 BMCP 1.2.17 baseline)"
         - "Owner C & Owner H joint design-stage approval 2026-12-02 (unverified)"
@@ -23,7 +23,7 @@ document_metadata:
       last_verified_date: null
       last_verification_note: "Unverified; the paired zh-CN translation is a complete draft awaiting independent semantic review and Owner confirmation."
     usage_status: "Active"
-    modification_status: "Modified"
+    modification_status: "Pending-Reapproval"
     supersession:
       supersedes: []
       supersession_reason: null
@@ -283,3 +283,21 @@ The crate now exposes a `ContextDeliveryAdapter` trait and `InMemoryContextDeliv
 | Reconnected | Restore the in-memory connection flag and report the last successfully applied version (or `None`) |
 
 **NOT IMPLEMENTED:** real transport; per-runtime Agent integration; a durable delivery ledger; durable session state; automatic retry/re-delivery; production reconciliation or attestation. Reconnect is a deterministic in-memory state transition, not proof of remote Agent state. This implementation does not translate provider-specific runtime objects or claim delivery outside its own process memory.
+
+## 16. Rejected negotiation and the no-capability boundary
+
+The current implementation enum contains `Tier1`, `Tier2`, and `Tier3`; it does not contain `Tier0`. For architecture discussions, Tier 0 may describe the **unnegotiated/no-capability condition**, but it is not a negotiated capability, must not be serialized as `CapabilityTier::Tier0`, and grants no operation. The concrete representation remains `state != Accepted` with `effective_tier = None`.
+
+The following terms are distinct:
+
+- `requested_tier`: the caller's minimum/requested capability; it is not proof of adapter support.
+- `negotiated_tier`: the tier agreed by protocol negotiation; it is absent when negotiation is rejected.
+- `effective_tier`: the tier whose conformance evidence is currently valid and whose operations may be authorized.
+- `degradation`: a diagnostic record explaining a capability loss or proposed lower tier; it is not itself an effective capability or authorization grant.
+- `state`: the negotiation/conformance outcome. `Rejected` is not a low-capability success state.
+
+**CANDIDATE semantic requirement:** `Rejected` MUST expose `negotiated_tier = None` and `effective_tier = None`. No capability operation may be authorized from a rejected session. A Tier 3 degradation value may be retained as diagnostic context only; it MUST NOT be copied into `effective_tier`, interpreted as an accepted Tier 3 session, or used to grant Tier 3 operations. Tier 3 is valid only after its own explicit negotiation and conformance evidence succeeds.
+
+**VERIFIED implementation discrepancy:** In the current `crates/agent-integration/src/negotiation.rs`, both `complete_conformance(None)` and `reject()` set `effective_tier = Some(Tier3)` while setting the session state to `Rejected`; the response has no negotiated tier. The current authorization path also checks accepted state and conformance evidence, so this accessor inconsistency alone does not establish an operation-authorization bypass. It is nevertheless a contract mismatch: a public `effective_tier()` read reports a capability for a rejected session. The existing tests assert Rejected and `negotiated_tier = None`, but do not assert `effective_tier = None`.
+
+**Implementation status:** NOT CONFORMANT to the semantic requirement above. The implementation fix and regression test belong to downstream `oahcom/AiMemoryBrain#24`; this architecture-only repository must not change `crates/**`. Required downstream assertions: rejected state; no negotiated/effective tier; no authorized operations; a diagnostic degradation record cannot authorize Tier 3.

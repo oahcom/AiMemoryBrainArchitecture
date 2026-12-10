@@ -5,7 +5,7 @@ document_metadata:
   steward: "USER-PRINCIPAL-DELEGATED"
   lifecycle:
     approval:
-      decision_status: "Approved"
+      decision_status: "Under-Review"
       approver: "USER-PRINCIPAL-DELEGATED"
       decision_date: "2026-12-02"
       approved_version:
@@ -13,7 +13,7 @@ document_metadata:
         value: "4c64bc07cbc60c46ac49ed84256101d4c891c423122842a0da35cc61f1f0cd77"
       approval_scope:
         type: "Full-document"
-      approval_applicability: "Applicable-To-Current-Version"
+      approval_applicability: "Not-Applicable-To-Current-Version"
       evidence_reference:
         - "Owner stage/degradation direction, 2026-12-01"
         - "Owner C/G/H joint design-direction approval 2026-12-02 (invariants approved; OPEN implementation details & verification remain Unverified)"
@@ -21,9 +21,9 @@ document_metadata:
     evidence_verification:
       verification_status: "Unverified"
       last_verified_date: null
-      last_verification_note: "Owner direction recorded; no implementation or independent verification."
+      last_verification_note: "Historical owner direction only; current revision remains Draft/Informative and has no implementation or independent verification."
     usage_status: "Active"
-    modification_status: "Modified"
+    modification_status: "Pending-Reapproval"
     supersession:
       supersedes: []
       supersession_reason: null
@@ -383,3 +383,41 @@ canonical current version: NOT DECLARED
 本文与英文版本构成成对设计文档。后续修改必须保持两种语言的状态标记、context_version 递增规则、Stage 迁移条件、Cache Policy Tiers 操作边界、预算优先级、公式和非声明事项一致。
 
 中文术语可以保留英文原文，但不得通过翻译改变 CANDIDATE、TO_VALIDATE、OPEN 和 UNVERIFIED 的含义及其权威边界。
+
+## 12. Provider 特定 CacheCostProfile 基线
+
+`CacheCostProfile` 是用于成本估算的、按 provider/model 版本化的输入。其最小结构为：
+
+```yaml
+CacheCostProfile:
+  provider: "<provider>"
+  model_family: "<exact model family/revision>"
+  profile_version: 1
+  write_multiplier: null # number or null
+  read_multiplier: null # number or null
+  min_prefix_tokens: null # integer or null
+  ttl_seconds: null # integer or null
+  cost_basis: "provider_token_price | local_compute"
+  source_url: "<provider/runtime documentation>"
+  verified_at: "<date>"
+```
+
+`null` 表示 provider/runtime 未公布该字段的稳定值，或该值由部署配置决定。不得静默将其替换为零、一或其他 provider 的值。只有 profile 具有可比较的 provider-token-price 系数，并且精确 model/revision 已固定时，才允许进行货币成本比较。
+
+| 基线 | `write_multiplier` | `read_multiplier` | `min_prefix_tokens` | `ttl_seconds` | 解释 |
+|---|---:|---:|---:|---:|---|
+| Anthropic，一般 5 分钟 cache 基线 | 1.25 | 0.1 | null（依赖 model） | 300 | 某些 model 的 cache-hit rate 可能为 0.05 或 0.025；作出成本声明前必须查阅精确 model 定价页。1 小时写入属于独立的 2.0 profile 和 3600 秒 TTL。 |
+| OpenAI GPT-5.6+ Responses API 默认值 | 1.25 | 0.1 | 1024 个可见输入 token | 1800 | 12 小时选项属于独立的 2.5 写入 profile；部分 model 的读取系数为 0.05。必须使用精确 model 定价页。 |
+| vLLM Automatic Prefix Caching | null | null | null（依赖 engine block-size/config） | null（由 engine eviction policy 决定） | 属于本地计算复用，不是 provider token-price multiplier。不得虚构货币系数或固定 TTL。 |
+
+**CANDIDATE：** 对于可复用 prefix，其预期归一化 provider-token 成本可以估算为 `C/B = H·r + (1-H)·w`，其中 `H` 是观测到的命中概率，`r` 是 profile 的读取系数，`w` 是写入系数，`B` 是未缓存输入 token 价格。对于 vLLM 本地计算 profile，若没有单独测量的计算/内存成本模型，则不得使用该公式。
+
+**CANDIDATE：** Cache profile 必须绑定 provider、精确 model family/revision、API mode、profile version、来源和验证日期。如果必需系数、最小 prefix 或 TTL 未知，估算必须标记为 `UNVERIFIED`；不得静默借用其他 provider 的值。provider 文档或 model revision 变化时必须重新核验基线。
+
+**CANDIDATE：** Cache reuse 仅是优化，不改变 `ContextVersion`，不授予授权，不满足 ForgetFence currentness，也不能证明 delivery/Applied。缓存条目必须按照 `inference-boundary-model.md` 第 12 节规定进行隔离和失效处理。
+
+来源（provider 官方文档；以上数值是基线，不是所有 model 的通用保证）：
+
+- Anthropic：https://platform.claude.ai/docs/en/about-claude/pricing
+- OpenAI：https://developers.openai.com/api/docs/guides/prompt-caching
+- vLLM：https://docs.vllm.ai/en/stable/features/automatic_prefix_caching/
