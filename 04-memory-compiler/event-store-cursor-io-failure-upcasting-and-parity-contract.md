@@ -46,15 +46,15 @@ document_metadata:
 
 ## 2. Five-Tuple `CanonicalCommitCursor` Handoff
 - Handoff from Event Store to `05-memory-runtime` MUST emit the full 5-tuple `CanonicalCommitCursor = (authority_identity, epoch_or_incarnation, tenant_id, shard_id, sequence)` aligned with `03-memory-brain/commit-cursor-semantics.md`.
-- Raw scalar `commit_watermark` handoff is FORBIDDEN (Phase 1 single-partition sequence numbers serve ONLY as the `sequence` component). Cross-partition cursor comparisons MUST deterministically return `CROSS_PARTITION_CURSOR_NOT_COMPARABLE`.
+- **Alignment with `phase-1-event-store-contract.md` §5**: Supersedes bare scalar `commit_watermark` handoff; raw scalar `commit_watermark` handoff is FORBIDDEN, and Phase 1 single-partition monotonic `commit_watermark` maps strictly to the `sequence` component of `CanonicalCommitCursor`. Cross-partition cursor comparisons MUST deterministically return `CROSS_PARTITION_CURSOR_NOT_COMPARABLE`.
 
 ## 3. `STORAGE_IO_FAILURE` Transition, Upcasting & Outbox/Late-Event Guards
-- **Append Failure FSM**: Register transition `DEDUP_CHECKED -> APPEND_FAILED` and canonical error code `STORAGE_IO_FAILURE` for durable storage write errors.
-- **Schema Version Proof & Pure Upcasting**: Extend the event signature proof tuple to include `schema_version`. Schema evolution MUST run through a pure-function read-only **Upcaster Chain** at read/replay time; in-place mutation of persisted historical events is strictly FORBIDDEN.
-- **Startup Outbox Forget Guard (`I-20`)**: Startup Outbox backfill MUST filter strictly on `NOT forgotten AND state == Pending` so forgotten historical events CANNOT be resurrected.
+- **Append Failure FSM (`phase-1-event-store-contract.md` §2.2 Alignment)**: Register `DEDUP_CHECKED -> APPEND_FAILED` (`STORAGE_IO_FAILURE`) for durable storage I/O errors alongside `RECEIVED -> APPEND_FAILED` (`STORAGE_BUSY_RETRYABLE`); both transitions MUST atomically roll back with `0` receipt and `0` cursor advance.
+- **Schema Version Proof & Pure Upcasting**: Extend the §1 immutable submission proof tuple by appending `schema_version` (without altering idempotency key derivation). Schema evolution MUST run through a pure-function read-only **Upcaster Chain** at read/replay time; in-place mutation of persisted historical events is strictly FORBIDDEN.
+- **Startup Outbox Forget Guard (`I-20`)**: Aligning with `FORGOTTEN_TOMBSTONE` precedence, startup Outbox backfill MUST filter strictly on `NOT forgotten AND state == Pending` so forgotten historical events CANNOT be resurrected.
 - **Pruned Idempotency Replay vs Fresh Late-Arriving Ambient Events (`I-15`)**:
-  - Replays of already-pruned idempotency keys MUST be rejected with `IDEMPOTENCY_WINDOW_EXPIRED`.
-  - Fresh late-arriving ambient events (no prior idempotency key) MUST be accepted and explicitly tagged with staleness using `event_time` vs `recorded_time` (aligning with `01-system-architecture/data-flows.md`).
+  - Replays of already-pruned `(producer_actor_ref, idempotency_key)` keys MUST be rejected with `IDEMPOTENCY_WINDOW_EXPIRED`.
+  - Fresh late-arriving ambient events (previously unseen key with valid fresh attestation) MUST be accepted and explicitly tagged with staleness using `event_time` vs `recorded_time` (aligning with `01-system-architecture/data-flows.md`).
 
 ## 4. Bilingual Mirror Parity Closure (`I-23`/`I-24`)
 - Redundant mirror duplicates (`docs/en/04-memory-compiler/phase-1-event-store-contract-zh-CN.md` and `docs/zh-CN/04-memory-compiler/phase-1-event-store-contract-zh-CN.md`) MUST be retired.
