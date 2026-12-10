@@ -17,7 +17,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "闭合 MR-OPEN-02/03/04 的 Draft/Candidate 拟议规范目标；尚未证明运行时实现或一致性测试。"
+      last_verification_note: "Issue #3378 的 Draft/Candidate 规范性设计契约与可证伪验收门禁（MR-OPEN-02/03/04 设计前提）；不替代或直接关闭 05-memory-runtime/README.md 中的可执行验证测试闭环。"
     usage_status: Active
     modification_status: Modified
     supersession:
@@ -30,7 +30,7 @@ document_metadata:
       archival_reference: null
   authority:
     canonical_status: Candidate
-    canonical_scope: "Fence-aware multi-channel retrieval completeness, RRF score-safe early stop, hedged fan-out, and untrusted query rewrite sandbox contract (MR-OPEN-02/03/04)"
+    canonical_scope: "Normative design contract and falsifiable acceptance gates for fence-aware retrieval completeness, RRF score-safe early stop, hedged fan-out, and untrusted query rewrite sandbox (Issue #3378; does not close README executable tests)"
     canonical_scope_id: "memory-runtime/retrieval-completeness-early-stop-untrusted-rewrite"
     canonical_scope_keywords:
       - retrieval-completeness
@@ -52,8 +52,8 @@ document_metadata:
 - 版本：1.0.0-draft
 - 状态：**Draft / Candidate**（拟议规范性架构目标；合入并通过 Owner 批准前非最终 SSOT）
 - 源规范：[规范性原文](../../../05-memory-runtime/retrieval-completeness-early-stop-and-untrusted-rewrite-contract.md)
-- 源版本：43196be8e1df99858a8650e8dd44078796cd9db5
-- 范围：闭合 Issue #3378 中 `MR-OPEN-02`、`MR-OPEN-03` 与 `MR-OPEN-04` 的纯架构契约；零 Rust/CI 改动、零新增 `I-25`、与 #3339（SR15-05 激活与延迟预算）严格正交，且零触碰 #3046/#3245/#3357 锁定文件。
+- 源版本：a258264b6790958bb329d07db6ba96379b1d9203
+- 范围：交付 Issue #3378 的规范性设计契约与可证伪验收门禁（作为 `MR-OPEN-02/03/04` 的设计前提，不宣称直接替代或关闭 `05-memory-runtime/README.md` 中的可执行验证测试闭环）；零 Rust/CI 改动、零新增 `I-25`、与 #3339 严格正交，且零触碰 #3046/#3245/#3357 锁定文件。
 
 ## 1. 权威边界与规范基线
 
@@ -68,9 +68,9 @@ document_metadata:
 
 ## 3. RRF 分数安全早停与对冲扇出（`MR-OPEN-03`）
 
-1. **RRF 融合基线**：多通道融合以 $k = 60$ 的 Reciprocal Rank Fusion 为基线：$\text{RRF}(d) = \sum_{c \in C} \frac{w_c}{60 + r_c(d)}$，仅作用于已授权且经规范重验的候选（$w_c > 0$，默认 $w_c = 1$）。
+1. **RRF 融合基线**：多通道融合以常数 $k_{\text{rrf}} = 60$（明确区分于 Top-$K$ 截断名次 $d_K$）的 Reciprocal Rank Fusion 为基线：$\text{RRF}(d) = \sum_{c \in C} \frac{w_c}{60 + r_c(d)}$，仅作用于已授权且经规范重验的候选（$w_c > 0$，默认 $w_c = 1$）。
 2. **严格早停二分法**：
-   - **`SCORE_SAFE_PRUNED`**：运行时**仅当**单调排名上界严格数学证明 $U_{\text{unseen}} < \text{RRF}(d_k)$ 时可以（MAY）提前终止剩余通道扫描并仍发出 `complete`，其中 $d_k$ 为当前第 $k$ 名已授权候选，$U_{\text{unseen}} = \sum_{c \in C_{\text{pending}}} \frac{w_c}{60 + r_{c,\text{next}}}$。边界相等（$U_{\text{unseen}} = \text{RRF}(d_k)$）或缺失通道上界时严禁（MUST NOT）触发 `SCORE_SAFE_PRUNED`。
+   - **`SCORE_SAFE_PRUNED`**：运行时**仅当** $|D_{\text{seen}}| \ge K$ 且单调排名上界严格证明 $\max(U_{\text{unseen}}, \max_{d' \in \text{seen}\setminus\text{Top-}K} U(d')) < \text{RRF}_{\text{lb}}(d_K)$ 时可以（MAY）提前终止剩余通道扫描并仍发出 `complete`，其中 $\text{RRF}_{\text{lb}}(d_K)$ 为当前第 $K$ 名已授权候选 $d_K$ 的已观测下界分数，$U_{\text{unseen}} = \sum_{c \in C_{\text{pending}}} \frac{w_c}{60 + r_{c,\text{next}}}$，对任一已部分命中但暂不在 Top-$K$ 的候选 $d' \in \text{seen}\setminus\text{Top-}K$ 有 $U(d') = s_{\text{partial}}(d') + \sum_{c \in C_{\text{pending}} \setminus C_{\text{seen}}(d')} \frac{w_c}{60 + r_{c,\text{next}}}$。当 $|D_{\text{seen}}| < K$（零命中或不足 $K$ 条授权候选）时，除非全部待扫描通道已穷尽或证明为空（$U_{\text{unseen}} = 0$），否则严禁（MUST NOT）触发 `SCORE_SAFE_PRUNED`。边界相等、存在部分命中候选 $d'$ 使 $U(d') \ge \text{RRF}_{\text{lb}}(d_K)$ 或缺失通道上界时严禁（MUST NOT）触发 `SCORE_SAFE_PRUNED`。
    - **`HEURISTIC_EARLY_STOP`**：任何因截止时间、候选预算、边际收益启发式或缺失上界导致的提前终止严禁（MUST NOT）发出 `complete` 或 `empty_complete`，必须（MUST）将完备性降级为 `partial` 或 `degraded` 并附带显式遗漏原因（零静默截断）。
 3. **有预算约束的对冲扇出与 `hedge_rate_breaker`**：运行时对幂等只读通道在超过自适应尾延迟阈值 `t_hedge` 后可以（MAY）最多发出一个次级对冲请求。全局 `hedge_rate_breaker` 在滚动对冲比例超过配置上限（默认 `<= 5%`）时必须（MUST）熔断并抑制新对冲，防止放大雪崩。所有对冲副本必须（MUST）继承完全一致的调用方 `Scope`、`PermissionEpoch` 与 `ForgetFence`，并在胜者提交后立即取消落败的在途副本。
 
@@ -84,7 +84,7 @@ document_metadata:
 | `degraded` | 必需通道报错或落后于围栏且无规范回退，或故障下触发非安全启发式中止 | 仅 `HEURISTIC_EARLY_STOP` | 绝不提升为 `partial` 或 `complete` |
 | `partial` | 截止时间、候选/证据预算或启发式截断遗漏了至少一个健康通道或尾部 | 仅 `HEURISTIC_EARLY_STOP` | 保留有效围栏快照；绝不发出 `complete` |
 | `empty_complete` | 全部必需通道有效完成（或证明零授权命中）且零遗漏 | 无或已证明零命中上界 | 当命中均被鉴权/`ForgetFence` 隐藏时不可区分 |
-| `complete` | 全部必需通道穷尽或严格证明 $U_{\text{unseen}} < \text{RRF}(d_k)$ 且存在 >= 1 条授权结果 | 仅 `SCORE_SAFE_PRUNED` | 要求 `VALID` 围栏与序列化前最终复核 |
+| `complete` | 全部必需通道穷尽或严格证明 $|D_{\text{seen}}| \ge K$ 且 $\max(U_{\text{unseen}}, \max_{d' \in \text{seen}\setminus\text{Top-}K} U(d')) < \text{RRF}_{\text{lb}}(d_K)$ 且存在 >= 1 条授权结果 | 仅 `SCORE_SAFE_PRUNED` | 要求 `VALID` 围栏与序列化前最终复核 |
 
 2. **零存在性预言机脱敏**：因权限拒绝或 `ForgetFence` 被抑制的记录、边或通道严禁（MUST NOT）计入或命名于 `omitted_channels`、遗漏计数、告警码或可区分的错误/时序差异中。若所有底层命中均被拒绝或遗忘且必需通道正常完成，运行时必须（MUST）返回 `empty_complete` 与空 `omitted_channels`。
 
@@ -96,8 +96,8 @@ document_metadata:
 | `AV-MR02-02` | MR-OPEN-02 | 改写器输出 `N_max > 4` 子查询或 `R_len > 2.0x` | 拒绝提案；`REWRITE_FALLBACK_ORIGINAL` |
 | `AV-MR02-03` | MR-OPEN-02 | 改写器丢弃或篡改任一 `preserved_anchors` 令牌 | 拒绝提案；`REWRITE_FALLBACK_ORIGINAL` |
 | `AV-MR02-04` | MR-OPEN-02 | 输入携带 `untrusted_taint = true` 或改写器超时 | 自动旁路（`REWRITE_BYPASSED_TAINT`）或回退原始查询 |
-| `AV-MR03-01` | MR-OPEN-03 | 待扫描通道严格满足 $U_{\text{unseen}} < \text{RRF}(d_k)$ | 允许 `SCORE_SAFE_PRUNED`；允许 `complete` |
-| `AV-MR03-02` | MR-OPEN-03 | 边界相等 $U_{\text{unseen}} = \text{RRF}(d_k)$ | 禁止 `SCORE_SAFE_PRUNED`；继续扫描或降级 |
+| `AV-MR03-01` | MR-OPEN-03 | $|D_{\text{seen}}| \ge K$ 且待扫描通道及全部部分命中候选 $d'$ 严格满足 $\max(U_{\text{unseen}}, \max_{d' \in \text{seen}\setminus\text{Top-}K} U(d')) < \text{RRF}_{\text{lb}}(d_K)$ | 允许 `SCORE_SAFE_PRUNED`；允许 `complete` |
+| `AV-MR03-02` | MR-OPEN-03 | 边界相等、存在部分命中候选 $d' \notin \text{Top-}K$ 满足 $U(d') \ge \text{RRF}_{\text{lb}}(d_K)$（即便 $U_{\text{unseen}} < \text{RRF}_{\text{lb}}(d_K)$），或 $|D_{\text{seen}}| < K$ 且待扫描通道非空 | 禁止 `SCORE_SAFE_PRUNED`；继续扫描或降级 |
 | `AV-MR03-03` | MR-OPEN-03 | 在上界证明完成前触发截止时间或候选预算 | 归类 `HEURISTIC_EARLY_STOP`；强制 `partial` 或 `degraded` |
 | `AV-MR03-04` | MR-OPEN-03 | 待扫描通道缺乏单调排名上界 | 禁止 `SCORE_SAFE_PRUNED`；早停时绝不发出 `complete` |
 | `AV-MR03-05` | MR-OPEN-03 | 滚动对冲比例超过 `hedge_rate_breaker` 上限 | 触发熔断器；抑制次级对冲且不影响主请求 |

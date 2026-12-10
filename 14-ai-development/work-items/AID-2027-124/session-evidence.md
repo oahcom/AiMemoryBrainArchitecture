@@ -44,7 +44,7 @@ document_metadata:
 ---
 # Session Evidence
 ## Work item
-AID-2027-124 — PR #3402 (Tracks #3378; canonical Session Evidence umbrella #1869) for `05-memory-runtime`: fence-aware retrieval completeness, RRF score-safe early stop, hedged fan-out, and untrusted query rewrite sandbox closing `MR-OPEN-02/03/04`.
+AID-2027-124 — PR #3402 (Tracks #3378; canonical Session Evidence umbrella #1869) for `05-memory-runtime`: normative design contract and falsifiable acceptance gates for fence-aware retrieval completeness, RRF score-safe early stop, hedged fan-out, and untrusted query rewrite sandbox (not closing README executable verification tests).
 ## Session role / use case
 AI-assisted authoring of the standalone Draft / Candidate architecture specification (EN source + EN/ZH mirrors), atomic AID-2027-124 claim registration, local validator execution, and PR #3402 metadata binding. Does not claim independent review, Owner approval, or remote CI completion.
 ## Session identity
@@ -52,6 +52,6 @@ implementing_ai_session: 4f8a2c1d-7b3e-4a91-9c52-8e1d6f3a0b47
 ## Actual AI input
 Captured verbatim in `14-ai-development/work-items/AID-2027-124/prompt-v1.md` (SHA-256 `a0167252985532bb4ed984c832ed8d0d5e6144beff80ceea1c66692257f4240e`, 1022 bytes, blob `28c0cbdbf8b072f8df186a515c72f5f5288d4967`).
 ## AI-visible output
-- Base: `release/2026-12-10` @ `base_commit_sha` `02bf5297dc20f1aa3518d8e0979ee76b69497e4e`; root spec blob SHA `43196be8e1df99858a8650e8dd44078796cd9db5`.
+- Base: `release/2026-12-10` @ `base_commit_sha` `7989c9405a6c6cbe37863dda5f9047b7b83750c9`; root spec blob SHA `a258264b6790958bb329d07db6ba96379b1d9203`.
 - Claim: `AID-2027-124` registered on A/B authorities for PR #3402 (`Tracks #3378.`; canonical Session Evidence umbrella `#1869` `LEGACY_UNDECLARED`).
 - Scope: 6 files only; zero `crates/**`, `INDEX.md`, or `#3046`/`#3245`/`#3357` edits; no remote CI pass or review approval claimed.

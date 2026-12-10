@@ -2,7 +2,7 @@ work_item_id: AID-2027-124
 title: "Fence-aware retrieval completeness, score-safe early stop, and untrusted query rewrite sandbox contract (#3378)"
 class: DOC
 risk: UNASSESSED
-risk_rationale: "Draft/Candidate pure architecture specification closing MR-OPEN-02/03/04; zero Rust/CI changes and no human Owner risk assessment recorded."
+risk_rationale: "Draft/Candidate normative design contract and falsifiable acceptance gates for Issue #3378 (does not replace/close README executable tests for MR-OPEN-02/03/04); zero Rust/CI changes and no human Owner risk assessment recorded."
 status: IN_PROGRESS
 id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
@@ -12,10 +12,10 @@ attribution: "User-authorized AI-assisted authoring of Issue #3378 architecture 
 date: "2026-12-10"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-10
-base_commit_sha: "02bf5297dc20f1aa3518d8e0979ee76b69497e4e"
+base_commit_sha: "7989c9405a6c6cbe37863dda5f9047b7b83750c9"
 pull_request: 3402
 scope:
-  objective: "Deliver standalone zero-collision Draft/Candidate contract for 05-memory-runtime closing MR-OPEN-02/03/04 with 14 adversarial vectors."
+  objective: "Deliver standalone zero-collision Draft/Candidate normative design contract and 14 falsifiable acceptance gates for Issue #3378 (MR-OPEN-02/03/04 design prerequisites; not closing README executable tests)."
   in_scope:
     - "05-memory-runtime/retrieval-completeness-early-stop-and-untrusted-rewrite-contract.md"
     - "docs/en/05-memory-runtime/retrieval-completeness-early-stop-and-untrusted-rewrite-contract.md"
@@ -35,7 +35,7 @@ evidence:
 documentation:
   - path: "05-memory-runtime/retrieval-completeness-early-stop-and-untrusted-rewrite-contract.md"
     relationship: design
-    blob_sha: "43196be8e1df99858a8650e8dd44078796cd9db5"
+    blob_sha: "a258264b6790958bb329d07db6ba96379b1d9203"
   - path: "docs/en/05-memory-runtime/retrieval-completeness-early-stop-and-untrusted-rewrite-contract.md"
     relationship: design
   - path: "docs/zh-CN/05-memory-runtime/retrieval-completeness-early-stop-and-untrusted-rewrite-contract.md"

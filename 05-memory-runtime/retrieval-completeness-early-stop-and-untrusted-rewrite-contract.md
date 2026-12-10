@@ -17,7 +17,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "Draft/Candidate normative architecture target closing MR-OPEN-02/03/04; runtime implementation and conformance tests have not been demonstrated."
+      last_verification_note: "Draft/Candidate normative design contract and falsifiable acceptance gates for Issue #3378 (MR-OPEN-02/03/04 design prerequisites); does not replace or close executable verification tests in 05-memory-runtime/README.md."
     usage_status: Active
     modification_status: Modified
     supersession:
@@ -30,7 +30,7 @@ document_metadata:
       archival_reference: null
   authority:
     canonical_status: Candidate
-    canonical_scope: "Fence-aware multi-channel retrieval completeness, RRF score-safe early stop, hedged fan-out, and untrusted query rewrite sandbox contract (MR-OPEN-02/03/04)"
+    canonical_scope: "Normative design contract and falsifiable acceptance gates for fence-aware retrieval completeness, RRF score-safe early stop, hedged fan-out, and untrusted query rewrite sandbox (Issue #3378; does not close README executable tests)"
     canonical_scope_id: "memory-runtime/retrieval-completeness-early-stop-untrusted-rewrite"
     canonical_scope_keywords:
       - retrieval-completeness
@@ -52,7 +52,7 @@ document_metadata:
 - Version: 1.0.0-draft
 - Status: **Draft / Candidate** (proposed normative architecture target; not final SSOT until merged and Owner-approved)
 - Canonical source: `05-memory-runtime/retrieval-completeness-early-stop-and-untrusted-rewrite-contract.md`
-- Scope: pure architecture contract closing `MR-OPEN-02`, `MR-OPEN-03`, and `MR-OPEN-04` for Issue #3378; zero Rust/CI changes, zero new `I-25`, orthogonal to #3339 (SR15-05 activation/latency budgets), and zero edits to files locked by #3046/#3245/#3357.
+- Scope: normative design contract and falsifiable acceptance gates for Issue #3378 (design prerequisites for `MR-OPEN-02/03/04`, not replacing or closing executable verification test closures in `05-memory-runtime/README.md`); zero Rust/CI changes, zero new `I-25`, orthogonal to #3339, and zero edits to files locked by #3046/#3245/#3357.
 
 ## 1. Authority Boundaries and Grounding
 
@@ -67,9 +67,9 @@ document_metadata:
 
 ## 3. RRF Score-Safe Early Stop and Hedged Fan-Out (`MR-OPEN-03`)
 
-1. **RRF Fusion Baseline**: Multi-channel fusion uses Reciprocal Rank Fusion with $k = 60$: $\text{RRF}(d) = \sum_{c \in C} \frac{w_c}{60 + r_c(d)}$ over authorized canonical-valid candidates ($w_c > 0$, default $w_c = 1$).
+1. **RRF Fusion Baseline**: Multi-channel fusion uses Reciprocal Rank Fusion with constant $k_{\text{rrf}} = 60$ (distinct from Top-$K$ cutoff rank $d_K$): $\text{RRF}(d) = \sum_{c \in C} \frac{w_c}{60 + r_c(d)}$ over authorized canonical-valid candidates ($w_c > 0$, default $w_c = 1$).
 2. **Strict Early-Stop Dichotomy**:
-   - **`SCORE_SAFE_PRUNED`**: Runtime MAY terminate remaining channel scans and still emit `complete` **ONLY** when a sound monotone rank upper bound proves $U_{\text{unseen}} < \text{RRF}(d_k)$, where $d_k$ is the current $k$-th ranked authorized candidate and $U_{\text{unseen}} = \sum_{c \in C_{\text{pending}}} \frac{w_c}{60 + r_{c,\text{next}}}$. A tie ($U_{\text{unseen}} = \text{RRF}(d_k)$) or missing channel bound MUST NOT trigger `SCORE_SAFE_PRUNED`.
+   - **`SCORE_SAFE_PRUNED`**: Runtime MAY terminate remaining channel scans and still emit `complete` **ONLY** when $|D_{\text{seen}}| \ge K$ and a sound monotone rank upper bound proves $\max(U_{\text{unseen}}, \max_{d' \in \text{seen}\setminus\text{Top-}K} U(d')) < \text{RRF}_{\text{lb}}(d_K)$, where $\text{RRF}_{\text{lb}}(d_K)$ is the current observed lower-bound score of the $K$-th ranked authorized candidate $d_K$, $U_{\text{unseen}} = \sum_{c \in C_{\text{pending}}} \frac{w_c}{60 + r_{c,\text{next}}}$, and for each partially-seen candidate $d' \in \text{seen}\setminus\text{Top-}K$, $U(d') = s_{\text{partial}}(d') + \sum_{c \in C_{\text{pending}} \setminus C_{\text{seen}}(d')} \frac{w_c}{60 + r_{c,\text{next}}}$. When $|D_{\text{seen}}| < K$ (zero or fewer than $K$ authorized hits), `SCORE_SAFE_PRUNED` MUST NOT fire unless all pending channels are exhausted or proven empty ($U_{\text{unseen}} = 0$). A tie, any partially-seen $d'$ with $U(d') \ge \text{RRF}_{\text{lb}}(d_K)$, or a missing channel bound MUST NOT trigger `SCORE_SAFE_PRUNED`.
    - **`HEURISTIC_EARLY_STOP`**: Any termination caused by deadline, candidate budget, marginal-gain heuristic, or missing bound MUST NOT emit `complete` or `empty_complete`; it MUST downgrade completeness to `partial` or `degraded` with explicit omission reasons (zero silent truncation).
 3. **Budgeted Hedged Fan-Out and `hedge_rate_breaker`**: Runtime MAY issue at most one secondary hedged request per idempotent read-only channel after adaptive tail threshold `t_hedge`. A global `hedge_rate_breaker` MUST trip and suppress new hedges whenever the rolling hedged-request ratio exceeds the configured ceiling (default `<= 5%`) to prevent amplification storms. Every hedged replica MUST inherit the exact caller `Scope`, `PermissionEpoch`, and `ForgetFence` and cancel the losing in-flight replica immediately upon winner commit.
 
@@ -83,7 +83,7 @@ document_metadata:
 | `degraded` | Required channel errored/lagged beyond fence without canonical fallback, or unsafe heuristic abort under fault | `HEURISTIC_EARLY_STOP` only | Never promotes to `partial` or `complete` |
 | `partial` | Deadline, candidate/evidence budget, or heuristic cutoff omitted at least one healthy channel/tail | `HEURISTIC_EARLY_STOP` only | Preserves valid fence snapshot; never emits `complete` |
 | `empty_complete` | All required channels completed validly (or proved zero authorized matches) with zero omissions | None or proven zero-match bound | Indistinguishable when matches were hidden by auth/`ForgetFence` |
-| `complete` | All required channels exhausted or strictly proved $U_{\text{unseen}} < \text{RRF}(d_k)$ with >= 1 authorized result | `SCORE_SAFE_PRUNED` only | Requires `VALID` fence and final pre-serialization recheck |
+| `complete` | All required channels exhausted or strictly proved $|D_{\text{seen}}| \ge K$ and $\max(U_{\text{unseen}}, \max_{d' \in \text{seen}\setminus\text{Top-}K} U(d')) < \text{RRF}_{\text{lb}}(d_K)$ with >= 1 authorized result | `SCORE_SAFE_PRUNED` only | Requires `VALID` fence and final pre-serialization recheck |
 
 2. **Zero Existence-Oracle Sanitization**: Records, edges, or channels suppressed by authorization denial or `ForgetFence` MUST NOT be counted or named in `omitted_channels`, omission counts, warning codes, or distinguishable error/timing signals. If all underlying matches are denied or forgotten while required channels succeed, Runtime MUST return `empty_complete` with empty `omitted_channels`.
 
@@ -95,8 +95,8 @@ document_metadata:
 | `AV-MR02-02` | MR-OPEN-02 | Rewriter outputs `N_max > 4` sub-queries or `R_len > 2.0x` | Reject proposal; `REWRITE_FALLBACK_ORIGINAL` |
 | `AV-MR02-03` | MR-OPEN-02 | Rewriter drops or alters any `preserved_anchors` token | Reject proposal; `REWRITE_FALLBACK_ORIGINAL` |
 | `AV-MR02-04` | MR-OPEN-02 | Input carries `untrusted_taint = true` or rewriter times out | Auto-bypass (`REWRITE_BYPASSED_TAINT`) or fallback to original |
-| `AV-MR03-01` | MR-OPEN-03 | Strict proof $U_{\text{unseen}} < \text{RRF}(d_k)$ holds across pending channels | Permit `SCORE_SAFE_PRUNED`; allow `complete` |
-| `AV-MR03-02` | MR-OPEN-03 | Boundary tie $U_{\text{unseen}} = \text{RRF}(d_k)$ | Forbid `SCORE_SAFE_PRUNED`; continue scan or downgrade |
+| `AV-MR03-01` | MR-OPEN-03 | $|D_{\text{seen}}| \ge K$ and strict proof $\max(U_{\text{unseen}}, \max_{d' \in \text{seen}\setminus\text{Top-}K} U(d')) < \text{RRF}_{\text{lb}}(d_K)$ holds across all pending channels and partially-seen $d'$ | Permit `SCORE_SAFE_PRUNED`; allow `complete` |
+| `AV-MR03-02` | MR-OPEN-03 | Boundary tie, partially-seen $d' \notin \text{Top-}K$ with $U(d') \ge \text{RRF}_{\text{lb}}(d_K)$ despite $U_{\text{unseen}} < \text{RRF}_{\text{lb}}(d_K)$, or $|D_{\text{seen}}| < K$ with non-empty pending channels | Forbid `SCORE_SAFE_PRUNED`; continue scan or downgrade |
 | `AV-MR03-03` | MR-OPEN-03 | Deadline or candidate budget reached before bound proof | Classify `HEURISTIC_EARLY_STOP`; force `partial` or `degraded` |
 | `AV-MR03-04` | MR-OPEN-03 | Pending channel lacks monotone rank upper bound | Forbid `SCORE_SAFE_PRUNED`; never emit `complete` on early stop |
 | `AV-MR03-05` | MR-OPEN-03 | Rolling hedge ratio exceeds `hedge_rate_breaker` ceiling | Trip breaker; suppress secondary hedges without failing primary |
