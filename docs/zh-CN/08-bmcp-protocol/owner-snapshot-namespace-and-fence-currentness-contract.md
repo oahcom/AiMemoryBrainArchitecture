@@ -199,7 +199,7 @@ D ProducerWork Registration Ledger Namespace 必须继续依照 NS-PR-01..05 及
 
 本节的六步 canonicalization 算法**仅适用于 NS-PR-01..05 定义的 D ProducerWork Registration Ledger Namespace**，即第 3.1 节第 3 项所述的 D 命名空间。不得将该算法应用于 Owner Snapshot Namespace 或 H Idempotency Namespace。
 
-Owner Snapshot Namespace 由其所属 Owner/Authority 在第 3.1 节规定的 Owner Snapshot 捕获/发布边界解析和验证。H Idempotency Namespace，包括其完整八维身份元组，由 H 幂等契约定义并约束（`docs/en/08-bmcp-protocol/h-idempotency-namespace-and-replay-boundary-contract.md`）。本节不定义、不规范化，也不改变这两种标识符。除 D ProducerWork Registration Ledger Namespace 之外的任何命名空间标识符，均必须遵循其自身所属契约的标识符规则。
+Owner Snapshot Namespace 由其所属 Owner/Authority 在第 3.1 节规定的 Owner Snapshot 捕获/发布边界解析和验证。H Idempotency Namespace，包括其唯一六字段身份元组（`tenant_id`、`owner_id`、`namespace`、`operation_type`、`idempotency_key`、`schema_major`），由 H 幂等契约定义并约束（`docs/en/08-bmcp-protocol/h-idempotency-namespace-and-replay-boundary-contract.md`）。本节不定义、不规范化，也不改变这两种标识符。除 D ProducerWork Registration Ledger Namespace 之外的任何命名空间标识符，均必须遵循其自身所属契约的标识符规则。
 
 仅对 D ProducerWork Registration Ledger Namespace，标识符必须严格按以下六步顺序规范化。百分号解码必须先于规范化与大小写折叠；对仍处于编码态的段执行规范化或折叠属禁止行为。
 
