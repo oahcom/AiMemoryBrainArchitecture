@@ -52,7 +52,7 @@ document_metadata:
 
 - Decision ID: ADR-3091-LAYER-TOPOLOGY-001
 - Related issue: #3091
-- Status: Normative target selected; Owner ratification and coordinated governance update pending (Under-Review).
+- Status: Proposed normative target; Path A is the target selected by this ADR, with Owner ratification and coordinated governance update pending (Under-Review). This ADR becomes binding only when approved; until then the executable layer map and validator remain authoritative.
 - Decision: Select Path A (assign `agent-integration` to `L4` alongside `memory-runtime` while preserving the V3 target dependency); reject Path B.
 
 ## 1. Problem statement and authority precedence
