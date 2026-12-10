@@ -88,7 +88,7 @@ Informative provenance record only. Does not constitute Product Owner or Archite
 
 - Effective timestamp: 2026-12-10T11:34:00Z
 - Parent Umbrella: `#1872` (`LEGACY_UNDECLARED | N/A`)
-- Related issue(s): `#2621`, `#1872`
+- Related issue(s): `#1872` (Refs `#2621`)
 
 - Disposition: IMPLEMENTED for P0 Issue `#2621` standalone Pure-Arch contract and `AID-2027-328` registration.
 - Reviewer identity: `NOT_ASSIGNED`.
