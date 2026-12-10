@@ -17,7 +17,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: null
+      last_verification_note: "Candidate pure-architecture consolidation plan for Issue #3092; pinned to Root blob d7a990fbb49232df2cbe3ca5c8b9a79f7efd16ed; implementation verification pending."
     usage_status: Active
     modification_status: Pending-Reapproval
     supersession:
@@ -39,7 +39,7 @@ document_metadata:
 ---
 
 - Source: [04-memory-compiler/phase3-micro-addenda-consolidation-and-bmcp-slimming-plan.md](../../../04-memory-compiler/phase3-micro-addenda-consolidation-and-bmcp-slimming-plan.md)
-- Source revision: 8be6f5c427aa6c72f1332206a7725bdf86440585
+- Source revision: d7a990fbb49232df2cbe3ca5c8b9a79f7efd16ed
 
 # Phase-3.* Micro-Addenda Consolidation & 08-BMCP Normative Slimming Contract (#3092)
 
