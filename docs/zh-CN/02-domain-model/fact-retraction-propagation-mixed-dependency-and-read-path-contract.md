@@ -1,3 +1,42 @@
+---
+document_metadata:
+  domain: domain-model
+  role: design-specification
+  steward: "Owner B"
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: null
+      decision_date: null
+      approved_version: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference: []
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: "2026-12-10"
+      last_verification_note: "GOV-DOC-002 document_metadata backfill for Stage 1 normative contract."
+    usage_status: Active
+    modification_status: Modified
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: Non-Canonical
+    canonical_conflict_status: None
+    normative_status: Normative
+  bilingual_counterpart:
+    source: "02-domain-model/fact-retraction-propagation-mixed-dependency-and-read-path-contract.md"
+    en: "docs/en/02-domain-model/fact-retraction-propagation-mixed-dependency-and-read-path-contract.md"
+    zh-CN: null
+---
 # FactRevision 撤回传播、混合依赖语义与读路径行为契约（CM19-01）
 
 - 源规范：[`02-domain-model/fact-retraction-propagation-mixed-dependency-and-read-path-contract.md`](../../../02-domain-model/fact-retraction-propagation-mixed-dependency-and-read-path-contract.md)
