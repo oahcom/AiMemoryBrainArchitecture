@@ -348,8 +348,10 @@ def validate_relation_vocabulary_contract(
             f"scope_isolation_proof references unregistered or ambiguous predicate_id: {bound_predicate_id}"
         )
     bound_entry = matches[0]
-    if bound_entry["lifecycle_state"] == "RETIRED" and operation == "WRITE":
-        raise ValueError(f"writes using RETIRED predicate {bound_predicate_id} are denied")
+    if operation == "WRITE" and not write_is_admitted(contract["entries"], bound_predicate_id):
+        raise ValueError(
+            f"writes using {bound_entry['lifecycle_state']} predicate {bound_predicate_id} are denied"
+        )
     if proof["source_tenant_ref"] != proof["target_tenant_ref"]:
         raise ValueError("cross-tenant relation edges are unconditionally denied")
     if proof["source_scope_ref"] != proof["target_scope_ref"]:
@@ -460,8 +462,15 @@ def test_gate_cm18_01_01_schema_and_registry_vocabulary() -> None:
     retired_contract = valid_contract()
     retired_contract["entries"] = [valid_entry(lifecycle_state="RETIRED")]
     validate_relation_vocabulary_contract(retired_contract, predicate_id="core:part_of", operation="READ")
-    with pytest.raises(ValueError, match="RETIRED"):
-        validate_relation_vocabulary_contract(retired_contract, predicate_id="core:part_of", operation="WRITE")
+    for state, admitted in (("ACTIVE", True), ("DEPRECATED", True), ("CANDIDATE", False), ("RETIRED", False)):
+        state_contract = valid_contract()
+        state_contract["entries"] = [valid_entry(lifecycle_state=state)]
+        assert write_is_admitted(state_contract["entries"], "core:part_of") is admitted
+        if admitted:
+            validate_relation_vocabulary_contract(state_contract, predicate_id="core:part_of", operation="WRITE")
+        else:
+            with pytest.raises(ValueError, match=state):
+                validate_relation_vocabulary_contract(state_contract, predicate_id="core:part_of", operation="WRITE")
 
     entry = contract["entries"][0]
     assert entry["predicate_id"] == "core:part_of"
