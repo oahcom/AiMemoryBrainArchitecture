@@ -43,7 +43,7 @@ document_metadata:
     zh-CN: null
 ---
 
-- Source: [Canonical specification](../../../10-storage-consistency/phase-1-eventstore-outbox-and-watermark-contract.md)
+- Source: [Normative source specification](../../../10-storage-consistency/phase-1-eventstore-outbox-and-watermark-contract.md)
 - Source revision: f6a279636fc6f3e27b1c99ee562ccfbad7f047bd
 
 # Phase 1 EventStore 持久化托管、Outbox 原子性与水位交接契约

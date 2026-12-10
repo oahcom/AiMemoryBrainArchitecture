@@ -43,7 +43,7 @@ document_metadata:
     zh-CN: "docs/zh-CN/10-storage-consistency/phase-1-eventstore-outbox-and-watermark-contract.md"
 ---
 
-- Source: [Canonical specification](../../../10-storage-consistency/phase-1-eventstore-outbox-and-watermark-contract.md)
+- Source: [Normative source specification](../../../10-storage-consistency/phase-1-eventstore-outbox-and-watermark-contract.md)
 - Source revision: f6a279636fc6f3e27b1c99ee562ccfbad7f047bd
 
 # Phase 1 EventStore Durable Custody, Outbox Atomicity, and Watermark Handoff Contract
