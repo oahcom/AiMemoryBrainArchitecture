@@ -24,7 +24,7 @@ document_metadata:
 
 # 核心不变量形式化验证与确定性仿真测试（DST）契约
 
-- **关联 Issue / 工作项**：`#3369`（`PG2-06`，`0 crates/**`，`0 scripts/ci/**`）｜`Draft` / `Non-Canonical` / `Normative`（不宣称任何不变量当前已达 `PROVEN`）
+- **关联 Issue / 工作项**：`#3369`（`PG2-06`，`0 crates/**`，仅含 `scripts/ci/check_repository_hygiene.py` 单路径白名单放行 `00-governance/schemas/verification-evidence-envelope.schema.yaml`）｜`Draft` / `Non-Canonical` / `Normative`（不宣称任何不变量当前已达 `PROVEN`）
 - **治理总入口**：[`layer-12-testing-and-acceptance-governance.md`](layer-12-testing-and-acceptance-governance.md)｜**证据信封 Schema**：[`verification-evidence-envelope.schema.yaml`](../00-governance/schemas/verification-evidence-envelope.schema.yaml)
 - **英文对等件**：[`core-invariants-formal-verification-and-dst-contract.md`](core-invariants-formal-verification-and-dst-contract.md)
 - **不变量范围边界**：严格限定在 [`00-governance/architecture-invariants.md`](../00-governance/architecture-invariants.md) 已批准的 24 条架构不变量（`I-01`..`I-24`）内，不新增任何不变量编号。
@@ -65,4 +65,4 @@ document_metadata:
 ## 4. 非声明边界（Non-Claims）
 
 - 本文件为依据 Issue `#3369`（`PG2-06`）起草的 `Draft` / `Non-Canonical` / `Normative` 架构契约，不构成人工 Owner 签批。
-- 本 PR 严守 `0 crates/**` 与 `0 scripts/ci/**` 红线，不宣称任何 `TLA+`/`Quint` 模型或 Rust DST 框架已完成执行并达成 `PASS` 或 `PROVEN`，且严格维持既有 24 条已批准架构不变量（`I-01`..`I-24`）。
+- 本 PR 严守 `0 crates/**` 红线，在 `scripts/ci/**` 仅包含 `scripts/ci/check_repository_hygiene.py` 单路径白名单放行（仅放行 `00-governance/schemas/verification-evidence-envelope.schema.yaml`，无其他 CI 脚本或工作流变更），不宣称任何 `TLA+`/`Quint` 模型或 Rust DST 框架已完成执行并达成 `PASS` 或 `PROVEN`，且严格维持既有 24 条已批准架构不变量（`I-01`..`I-24`）。

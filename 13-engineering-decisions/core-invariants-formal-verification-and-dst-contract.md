@@ -24,7 +24,7 @@ document_metadata:
 
 # Core Invariants Formal Verification and Deterministic Simulation Testing (DST) Contract
 
-- **Issue / Work Item**: `#3369` (`PG2-06`, `0 crates/**`, `0 scripts/ci/**`) | `Draft` / `Non-Canonical` / `Normative` (does not claim any invariant is currently `PROVEN`)
+- **Issue / Work Item**: `#3369` (`PG2-06`, `0 crates/**`, single exact-path allowlist entry in `scripts/ci/check_repository_hygiene.py` for `00-governance/schemas/verification-evidence-envelope.schema.yaml`) | `Draft` / `Non-Canonical` / `Normative` (does not claim any invariant is currently `PROVEN`)
 - **Governance Anchor**: [`layer-12-testing-and-acceptance-governance.en.md`](layer-12-testing-and-acceptance-governance.en.md) | **Evidence Schema**: [`verification-evidence-envelope.schema.yaml`](../00-governance/schemas/verification-evidence-envelope.schema.yaml)
 - **Chinese Counterpart**: [`core-invariants-formal-verification-and-dst-contract.zh-CN.md`](core-invariants-formal-verification-and-dst-contract.zh-CN.md)
 - **Invariant Scope Boundary**: Strictly operates within the 24 approved architecture invariants (`I-01`..`I-24`) defined in [`00-governance/architecture-invariants.md`](../00-governance/architecture-invariants.md); introduces zero new invariant IDs.
@@ -65,4 +65,4 @@ The six core concurrency, boundary, and lifecycle invariants below (`I-07`, `I-1
 ## 4. Non-Claims
 
 - This document is a `Draft` / `Non-Canonical` / `Normative` architecture contract created under Issue `#3369` (`PG2-06`); it does not claim human Owner ratification.
-- This PR modifies `0 crates/**` and `0 scripts/ci/**`, does not claim that any `TLA+`/`Quint` model or Rust DST harness has yet executed to `PASS` or `PROVEN`, and preserves the exact 24 approved invariants (`I-01`..`I-24`).
+- This PR modifies `0 crates/**` and touches only a single exact-path allowlist entry in `scripts/ci/check_repository_hygiene.py` (admitting `00-governance/schemas/verification-evidence-envelope.schema.yaml`, with zero other `scripts/ci/**` or workflow changes), does not claim that any `TLA+`/`Quint` model or Rust DST harness has yet executed to `PASS` or `PROVEN`, and preserves the exact 24 approved invariants (`I-01`..`I-24`).
