@@ -49,23 +49,55 @@ document_metadata:
 
 # Three-Tier Envelope Encryption, WORM/Litestream Cryptographic Erasure, L0–L3 Encrypted Retrieval, and TEE RATS Attestation Contract (`SEC12-05`)
 
-- Source specification: [Canonical root contract](../../../09-security-governance/envelope-encryption-worm-crypto-erasure-and-rats-contract.md)
-- Source revision: 7b37578b2c7489c599be3850c37c09d364c3dabd
+- Source: [Normative Root Specification](../../../09-security-governance/envelope-encryption-worm-crypto-erasure-and-rats-contract.md)
+- Source revision: 8abdf6e2cd4fadcb0d9cdf93d67f5bb28deaff55
 - Chinese counterpart: [三层信封加密、WORM/Litestream 密码学擦除、L0–L3 密态检索与 TEE RATS 远程证明契约](../../zh-CN/09-security-governance/envelope-encryption-worm-crypto-erasure-and-rats-contract.md)
-- Status: `Under-Review` / `Unverified` (Pure-Architecture Normative Contract for Issue `#3333` / `SEC12-05`; binds only to `I-13`, `I-20`, and `GOV-DOC-001`/`GOV-DOC-002`; does not introduce `I-25`).
 
-## 1. Zero-Collision Scope and Trust Root
+> **Status**: `Under-Review` / `Unverified` (Pure-Architecture Normative Contract for Issue `#3333` / `SEC12-05`)
+> **Authority & Invariants**: Advances `ADR-TEC-010` from `CANDIDATE` to an engineering-actionable Pure-Arch contract coordinated with `ADR-TEC-002`, `SEC12-01`, `SEC12-02`, and `SEC9-06`. Strictly binds to existing canonical invariants `I-13` and `I-20` plus `GOV-DOC-001`/`GOV-DOC-002`; does **not** introduce `I-25` (anti-rollback and anti-resurrection remain governed under `I-20` and `ADR-TEC-010`).
 
-This standalone normative contract advances `ADR-TEC-010` without modifying concurrent hot files (`ADR-TEC-010.{md,en.md}`, `ADR-TEC-002.{md,en.md}`, `forget-retention-backup-and-erasure-policy.md`, `storage-physical-consistency-contract.md` deferred for mechanical folding). Deployments MUST enforce `tombstone_retention_ttl > max_backup_retention_ttl + max_offline_witness_sync_lease_ms` and `max_backup_retention_ttl >= dek_rup_grace_ttl`, and sign all control-plane artifacts under `AIMBA-TRUST-CHAIN` (RFC 8785 JCS + `Ed25519 | EcdsaP256Fixed` raw 64-byte encoding; ASN.1 DER rejected with `NON_CANONICAL_SIGNATURE_ENCODING`).
+## 1. Zero-Collision Scope and Deferred Upstream Folding
 
-## 2. Three-Tier Envelope Encryption and WORM Cryptographic Erasure
+To maintain zero file collision with concurrent release-train PRs, this standalone contract is normative immediately; mechanical upstream folding into `13-engineering-decisions/adr/ADR-TEC-010.{md,en.md}`, `13-engineering-decisions/adr/ADR-TEC-002.{md,en.md}` (including restoring non-null `bilingual_counterpart` metadata), `09-security-governance/forget-retention-backup-and-erasure-policy.md` (§8/§10/§17), and `10-storage-consistency/storage-physical-consistency-contract.md` (§6.3) is explicitly deferred until active PRs settle.
 
-- **Key Hierarchy (NIST SP 800-57 Rev. 5 §5.2)**: Encryption and signing keys are strictly separated (`KEY_PURPOSE_VIOLATION`). `L0 Root KMK` (FIPS 140-3 L3 HSM / Secure Enclave / TPM 2.0, non-exportable) → `L1 Tenant KEK` (`OUP <= 365d`) → `L2 Epoch/Subject DEK` (`AES-256-GCM` / `XChaCha20-Poly1305`; `max_encrypt_ops <= 2^30`, `max_bytes <= 32 GiB`, `max_oup_age <= 30d` / `<= 7d` high-sensitivity; exhaustion returns `DEK_OUP_EXHAUSTED` and advances `crypto_epoch`).
-- **Canonical AAD (`EnvelopeCiphertextHeader`)**: D1, D4, D5 Blob, and Litestream LTX/WAL segments MUST bind `JCS({tenant_id, partition_id, object_kind, object_id, crypto_epoch, dek_id, key_version})`; mismatch fails with `AEAD_AUTH_FAILED`.
-- **WORM Split & `KeyDestructionReceipt`**: Per-subject/per-memory DEK or tenant KEK destruction with a signed `KeyDestructionReceipt` (`erasure_standard: "NIST-SP-800-88-Rev2-CE"`, `zero_escrow_attested: true`) enables `PhysicalErasureComplete`. Shared `partition_epoch` DEKs covering live memories MUST remain `ApprovedRetentionException` until physical expiry.
+## 2. Unified Anti-Resurrection Inequality and Trust Root (`AIMBA-TRUST-CHAIN`)
 
-## 3. L0–L3 Encrypted Retrieval, RATS Protocol, and Verification Gates (`K-01`–`K-08`)
+1. **Four-Term TTL Inequality (unified with `SEC12-01`)**: Every deployment MUST enforce `tombstone_retention_ttl > max_backup_retention_ttl + max_offline_witness_sync_lease_ms` and `max_backup_retention_ttl >= dek_rup_grace_ttl`. Any configuration violating either bound is fail-closed rejected at admission.
+2. **Single Runtime Signing Root**: All encryption, key-destruction, and attestation control-plane artifacts MUST reuse `AIMBA-TRUST-CHAIN`: RFC 8785 JCS canonicalization plus `Ed25519` or `EcdsaP256Fixed` fixed 64-byte raw `(r || s)` signatures. ASN.1 DER signatures are strictly forbidden (`NON_CANONICAL_SIGNATURE_ENCODING`).
 
-- **Retrieval Tiers**: `L0` (local plaintext, banned in multi-tenant cloud), `L1` (payload envelope encryption), `L2` (Approximate DCPE, `1.05x–1.3x` latency, `1%–5%` recall drop, distance-ordering leakage disclosed), `L3` (Intel TDX / AMD SEV-SNP TEE, `1.1x–1.5x` latency, lossless recall; pure ORAM/HE rejected as default).
-- **RATS Background-Check (`RatsAttestationResult`, `ttl_seconds <= 300`)**: Binds 32-byte `challenge_nonce` (`<= 60s`) and ephemeral `X25519`/`P-256` key into `REPORTDATA`/`REPORT_DATA`; KMS requires `debug_disabled == true`, non-`Revoked`/non-`OutOfDate` TCB, and allowlisted measurements, releasing keys only via HPKE (RFC 9180).
-- **Gates `K-01`–`K-08`**: Reject cross-tenant ciphertext substitution (`K-01`), DEK OUP overflow (`K-02`), key purpose misuse or ASN.1 DER (`K-03`), shared-DEK WORM `PhysicalErasureComplete` claims (`K-04`), debug/revoked/replayed/mismatched RATS quotes (`K-05`/`K-06`), and 4-term TTL or `bilingual_counterpart: null` violations (`K-07`/`K-08`).
+## 3. Three-Tier Envelope Encryption Hierarchy (NIST SP 800-57 Rev. 5 §5.2)
+
+Encryption keys and signing keys MUST be strictly separated; cross-purpose use MUST fail closed with `KEY_PURPOSE_VIOLATION`.
+
+| Tier | Key Role | Custody & Hard Usage Bounds |
+|---|---|---|
+| `L0 Root KMK` | Root Key Management Key | FIPS 140-3 Level 3 HSM / Secure Enclave / TPM 2.0; strictly non-exportable |
+| `L1 Tenant KEK` | Tenant Key Encryption Key | Wraps `L2` DEKs per tenant; originator usage period `OUP <= 365d` |
+| `L2 Epoch/Subject DEK` | Data Encryption Key | `AES-256-GCM` or `XChaCha20-Poly1305`; `max_encrypt_ops <= 2^30`, `max_bytes <= 32 GiB`, `max_oup_age <= 30d` (`<= 7d` high-sensitivity); exhaustion returns `DEK_OUP_EXHAUSTED` and forces `crypto_epoch` advancement |
+
+- **Client-Side Envelope & Canonical AAD (`EnvelopeCiphertextHeader`)**: Before writing D1, D4, D5 Blob payloads or uploading continuous PITR archive segments to WORM/object storage, clients MUST encrypt with an `L2` DEK and bind canonical AAD `JCS({tenant_id, partition_id, object_kind, object_id, crypto_epoch, dek_id, key_version})`. Any ciphertext/header substitution across tenants or objects MUST fail with `AEAD_AUTH_FAILED`.
+
+## 4. WORM / Litestream Cryptographic Erasure Split and `KeyDestructionReceipt`
+
+- **Eligible for `PhysicalErasureComplete`**: Only when a per-subject or per-memory DEK (or whole-tenant KEK) is irreversibly destroyed and backed by a signed `KeyDestructionReceipt` (`schema_version: "aimba.sec12-05.key-destruction-receipt/1.0.0"`, `erasure_standard: "NIST-SP-800-88-Rev2-CE"`, `zero_escrow_attested: true`, `crypto_epoch`, `destroyed_key_id`, `destroyed_at`, `witness_ref`, `signature_alg: Ed25519 | EcdsaP256Fixed`) may CEV promote WORM backup erasure to `PhysicalErasureComplete`.
+- **Shared-DEK Prohibition**: WORM backups encrypted under a shared `partition_epoch` DEK that still protects live memories MUST NOT claim `PhysicalErasureComplete`; they MUST remain `ApprovedRetentionException` until WORM retention expiry and physical deletion.
+
+## 5. Four-Tier Encrypted Retrieval (`L0–L3`) and RFC 9334 RATS Attestation
+
+| Profile | Mechanism | Quantitative Envelope & Security Disclosure |
+|---|---|---|
+| `L0` | Controlled local plaintext | Prohibited for multi-tenant cloud deployments |
+| `L1` | Payload/body envelope encryption | Content protected at rest; index/metadata leakage explicitly disclosed |
+| `L2` | Approximate DCPE encrypted index | Latency `1.05x–1.3x`, recall drop `1%–5%`; distance-ordering leakage explicitly disclosed |
+| `L3` | Hardware TEE (`Intel TDX` DCAP Quote / `AMD SEV-SNP` Firmware ABI) | Latency `1.1x–1.5x`, lossless recall; pure ORAM/HE explicitly rejected as default path |
+
+- **RFC 9334 RATS Background-Check Protocol (`RatsAttestationResult`, `ttl_seconds <= 300`)**: Verifier issues a 32-byte `challenge_nonce` (freshness `<= 60s`). The TEE binds `challenge_nonce` and its ephemeral public key (`X25519` or `P-256`) into hardware `REPORTDATA` / `REPORT_DATA`. KMS MUST verify `debug_disabled == true`, `tcb_status` not `Revoked` or `OutOfDate`, and allowlisted measurements before encapsulating keys via HPKE (RFC 9180) to the attested ephemeral key.
+
+## 6. Falsifiable Red-Team and CI Verification Gates (`K-01`–`K-08`)
+
+1. **`K-01` (Ciphertext Substitution)**: Substituting tenant A ciphertext/`wrapped_dek` into tenant B MUST return `AEAD_AUTH_FAILED`.
+2. **`K-02` (DEK OUP Exhaustion)**: Exceeding `2^30` ops or `32 GiB` on one DEK MUST return `DEK_OUP_EXHAUSTED` and force `crypto_epoch` increment.
+3. **`K-03` (Purpose Misuse & DER Rejection)**: Using an encryption key to sign or submitting ASN.1 DER signatures MUST return `KEY_PURPOSE_VIOLATION` / `NON_CANONICAL_SIGNATURE_ENCODING`.
+4. **`K-04` (WORM False Physical Erasure)**: Attempting `PhysicalErasureComplete` on an active shared `partition_epoch` DEK MUST fail closed and retain `ApprovedRetentionException`.
+5. **`K-05`/`K-06` (RATS Debug/TCB/Replay Denial)**: `debug_disabled == false`, `tcb_status == Revoked`, replayed `challenge_nonce`, or `REPORTDATA` mismatch MUST cause KMS fail-closed key denial.
+6. **`K-07`/`K-08` (TTL Inequality & Bilingual Parity)**: Violating the 4-term TTL inequality or leaving `ADR-TEC-010`/`ADR-TEC-002` `bilingual_counterpart` as `null` once folded MUST fail CI (`GOV-DOC-001`/`GOV-DOC-002`).

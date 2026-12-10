@@ -71,7 +71,7 @@ Encryption keys and signing keys MUST be strictly separated; cross-purpose use M
 | `L1 Tenant KEK` | Tenant Key Encryption Key | Wraps `L2` DEKs per tenant; originator usage period `OUP <= 365d` |
 | `L2 Epoch/Subject DEK` | Data Encryption Key | `AES-256-GCM` or `XChaCha20-Poly1305`; `max_encrypt_ops <= 2^30`, `max_bytes <= 32 GiB`, `max_oup_age <= 30d` (`<= 7d` high-sensitivity); exhaustion returns `DEK_OUP_EXHAUSTED` and forces `crypto_epoch` advancement |
 
-- **Client-Side Envelope & Canonical AAD (`EnvelopeCiphertextHeader`)**: Before writing D1, D4, D5 Blob payloads or uploading Litestream LTX/WAL PITR archive segments to WORM/object storage, clients MUST encrypt with an `L2` DEK and bind canonical AAD `JCS({tenant_id, partition_id, object_kind, object_id, crypto_epoch, dek_id, key_version})`. Any ciphertext/header substitution across tenants or objects MUST fail with `AEAD_AUTH_FAILED`.
+- **Client-Side Envelope & Canonical AAD (`EnvelopeCiphertextHeader`)**: Before writing D1, D4, D5 Blob payloads or uploading continuous PITR archive segments to WORM/object storage, clients MUST encrypt with an `L2` DEK and bind canonical AAD `JCS({tenant_id, partition_id, object_kind, object_id, crypto_epoch, dek_id, key_version})`. Any ciphertext/header substitution across tenants or objects MUST fail with `AEAD_AUTH_FAILED`.
 
 ## 4. WORM / Litestream Cryptographic Erasure Split and `KeyDestructionReceipt`
 
