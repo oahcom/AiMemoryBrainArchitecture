@@ -44,7 +44,7 @@ document_metadata:
 ---
 # Idempotency Namespace and Receipt Verification Closure Contract
 - Source: [`04-memory-compiler/idempotency-namespace-and-receipt-verification-closure-contract.md`](../../../04-memory-compiler/idempotency-namespace-and-receipt-verification-closure-contract.md)
-- Source revision: 63831be11320c31ba4720996d92b587d6d482698
+- Source revision: 5a690159937b3d8b19d72d4258155327853aa51d
 
 - Contract ID: `H-IDEMPOTENCY-SSOT-001` (v1.0.0) | **Draft / Candidate** closure companion for Issue `#3119`. Does not supersede `04-memory-compiler/accepted-receipt-and-idempotency-contract.md` pending formal Owner E approval with Owner B/H/I co-sign, consolidation, and ratification. Digest profile `aimba:idempotency-request-digest:v1` and H/E retention reconciliation are specified in the sibling companion `04-memory-compiler/idempotency-digest-and-retention-reconciliation-contract.md` (`H-IDEMPOTENCY-DIGEST-RETENTION-001`).
 - Ownership: H owns protocol idempotency identity/replay disposition; E owns compiler/accepted-receipt evidence; B owns typed scope semantics; I owns identity, authorization, retention, and global Forget; Storage owns durable atomicity.
