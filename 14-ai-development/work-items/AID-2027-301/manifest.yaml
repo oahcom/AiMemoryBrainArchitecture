@@ -6,8 +6,10 @@ risk_rationale: >-
   Adds standalone pure-architecture contract and 1:1 EN/ZH mirrors for Issue
   #3064 plus 3-file AID-2027-301 bundle on release/2026-12-10. Zero edits to
   crates/**, scripts/**, .github/workflows/**, or INDEX.md.
-status: IN_PROGRESS
-id_status: PROVISIONAL
+status: CLAIMED
+id_status: CLAIMED
+pull_request: 3693
+branch: docs/purearch-3064-witness-acceptance-matrix
 sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: NOT_ASSIGNED
 acceptance_authority: NOT_ASSIGNED
@@ -68,7 +70,7 @@ session_evidence:
     executed_prompt_sha256: "97e22cb1df3fe574877c7982dec4aff043da4e31f3b3829c6201c927dffeb698"
     executed_prompt_bytes: 656
     executed_prompt_provenance: VERIFIED
-    session_reference_status: NOT_RECORDED
+    session_reference_status: NOT_AVAILABLE
     session_evidence_ref: "14-ai-development/work-items/AID-2027-301/session-evidence.md"
 prompt_file: "14-ai-development/work-items/AID-2027-301/prompt-v1.md"
 prompt_sha256: "97e22cb1df3fe574877c7982dec4aff043da4e31f3b3829c6201c927dffeb698"

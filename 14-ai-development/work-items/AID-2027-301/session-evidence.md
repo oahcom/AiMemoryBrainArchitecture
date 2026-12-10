@@ -2,7 +2,7 @@
 document_metadata:
   domain: ai-development
   role: work-record
-  steward: NOT_ASSIGNED
+  steward: "Architecture Governance"
   lifecycle:
     approval:
       decision_status: Draft
@@ -50,10 +50,10 @@ document_metadata:
 AID-2027-301 — Standalone pure-architecture contract and 1:1 bilingual mirrors for Issue #3064 (`docs/purearch-3064-witness-acceptance-matrix`) targeting `release/2026-12-10`.
 
 ## Session role / use case
-AI-assisted pure-architecture authoring, 1:1 EN/ZH mirror synchronization (`Source revision: 09a1186106f52fca64738f248fc178fda87a4626`), `AID-2027-301` claim registration, and local 4-gate verification.
+AI-assisted pure-architecture authoring, 1:1 EN/ZH mirror synchronization (`Source revision: d0667b25893f60bc9894e0b1b7fcb1ff2f5262b0`), `AID-2027-301` claim registration, and local 4-gate verification.
 
 ## Session identity
-implementing_ai_session: NOT_AVAILABLE (`session_reference_status: NOT_RECORDED`).
+implementing_ai_session: NOT_AVAILABLE (`session_reference_status: NOT_AVAILABLE`).
 
 ## Actual AI input
 Archived verbatim in `14-ai-development/work-items/AID-2027-301/prompt-v1.md` (SHA-256 `97e22cb1df3fe574877c7982dec4aff043da4e31f3b3829c6201c927dffeb698`, 656 bytes).

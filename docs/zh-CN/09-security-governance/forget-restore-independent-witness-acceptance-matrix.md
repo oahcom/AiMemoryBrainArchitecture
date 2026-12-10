@@ -29,7 +29,7 @@ document_metadata:
       archival_reason: null
       archival_reference: null
   authority:
-    canonical_status: Non-Canonical
+    canonical_status: Candidate
     canonical_scope: "Pure-architecture Forget/Restore independent Witness gap mapping and repeatable acceptance matrix for Issue #3064"
     canonical_scope_id: "security-governance/forget-restore-independent-witness-acceptance-matrix"
     canonical_scope_keywords:
@@ -40,15 +40,17 @@ document_metadata:
       - "acceptance-matrix"
     canonical_conflict_status: None
     canonical_conflict_resolution: null
-    normative_status: Informative
+    normative_status: Normative
   bilingual_counterpart:
     source: "09-security-governance/forget-restore-independent-witness-acceptance-matrix.md"
+    en: "docs/en/09-security-governance/forget-restore-independent-witness-acceptance-matrix.md"
+    zh-CN: null
 ---
 
 # Forget / Restore 独立 Witness 实现差距映射与恢复验收矩阵
 
 - 源规范：[09-security-governance/forget-restore-independent-witness-acceptance-matrix.md](../../../09-security-governance/forget-restore-independent-witness-acceptance-matrix.md)
-- 源版本：09a1186106f52fca64738f248fc178fda87a4626
+- 源版本：d0667b25893f60bc9894e0b1b7fcb1ff2f5262b0
 - English mirror：[EN](../../en/09-security-governance/forget-restore-independent-witness-acceptance-matrix.md)
 
 
