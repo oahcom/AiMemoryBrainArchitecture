@@ -62,6 +62,12 @@ jobs:
           -s scripts/ci
           -p "test_check_rt_contract.py" -v
 
+      - name: Run RT stdout isolation security tests
+        run: >-
+          python -m unittest discover
+          -s scripts/ci
+          -p "test_rt_stdout_isolation_security.py" -v
+
       - name: Run RT-01..RT-20 gate registry
         env:
           # Same pin as crate-layering below: both jobs grade the same file.

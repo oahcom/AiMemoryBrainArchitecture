@@ -50,7 +50,7 @@ document_metadata:
 **负责人：** Session G  
 **相关：** INT-P1-01、INT-P1-05、C review P2-05/P2-06
 
-需求 ID `CV-01`..`CV-48` 是本文档中 48 处 MUST 出现位置的稳定引用。它们仅为标签；规范文本未作更改。其他文档应当引用 `CV-nn`，而不是章节编号，因为章节编号可能发生变化。
+需求 ID `CV-01`..`CV-48` 是本文档中 48 处 MUST 出现位置的稳定引用。它们仅为标签；规范文本未作更改。其他文档应当（SHOULD）引用 `CV-nn`，而不是章节编号，因为章节编号可能发生变化。
 
 ## 1. 保证
 
@@ -128,7 +128,7 @@ applied_version 字段仅是一个便利性投影。权威的应用历史按 Con
 
 语义扩展：adapter_id、agent_instance_id、agent_context_session_id、inference_request_id、capability_epoch/tier、applied_coverage、managed_region_hash、final_request_hash 或隐私安全的 attestation ref、boundary_id/timestamp、correlation_id、forget_clear_state 和 application authorization epoch。
 
-Applied 要求适配器明确确认：精确的目标版本已完整物化到受控管理区域中，并且该区域属于提交给推理运行时的最终请求。**CV-01、CV-02** — 如果适配器无法观察该最终请求边界，它必须报告 Unknown 或更低能力；不得声称达到 Tier 1。除非 H/C 定义了规范化、捕获和关联方式，否则摘要并不足够。
+Applied 要求适配器明确确认：精确的目标版本已完整物化到受控管理区域中，并且该区域属于提交给推理运行时的最终请求。**CV-01、CV-02** — 如果适配器无法观察该最终请求边界，它必须（MUST）报告 Unknown 或更低能力；不得（MUST NOT）声称达到 Tier 1。除非 H/C 定义了规范化、捕获和关联方式，否则摘要并不足够。
 
 ## 7. 快照与增量
 
@@ -234,7 +234,7 @@ G 的生产者工作注册必须先于排队、租约分配、受保护源数据
 Addendum 已合并到本节。其规范性要求不是一个
 独立且相互竞争的协议。
 
-**CV-03** — 配对的 EN/ZH 文档必须与本节保持同步。
+**CV-03** — 配对的 EN/ZH 文档必须（MUST）与本节保持同步。
 如果发生文本漂移，在配对文档得到
 修正之前，以本根级章节为准。
 
@@ -248,10 +248,10 @@ Addendum 和 AID-2026-014 R5 修正。
 并创建一个不可变的 ContextVersion。
 
 **CV-04** — 引用 ClaimRevision、
-FactRevision 或派生工件的 ContextVersion 必须绑定精确的
+FactRevision 或派生工件的 ContextVersion 必须（MUST）绑定精确的
 不可变修订引用以及适用的 ForgetFenceCursor。
 
-**CV-05** — G 不得以当前 Claim head 替代
+**CV-05** — G 不得（MUST NOT）以当前 Claim head 替代
 已固定的 ClaimRevisionRef。
 
 #### 2. 必需的受保护排序
@@ -276,7 +276,7 @@ FactRevision 或派生工件的 ContextVersion 必须绑定精确的
 #### 3. T17 — 栅栏优先
 
 **CV-06** — 如果 Forget Fence 在线性化顺序上先于 Producer
-Admission，则不得准入受影响的工作。
+Admission，则不得（MUST NOT）准入受影响的工作。
 
 任何暂存、规范提交、发布意图、
 E 发布或 Storage 可见性转换
@@ -285,29 +285,29 @@ E 发布或 Storage 可见性转换
 #### 4. T18 — 参与者优先
 
 **CV-07** — 一旦 Producer Admission 成功线性化，
-就必须将该确切操作持久记录
+就必须（MUST）将该确切操作持久记录
 为权威参与者。
 
 **CV-08** — 成功的 Producer Admission 与对
-该确切已准入参与者的持久记录，必须在权威的串行化
+该确切已准入参与者的持久记录，必须（MUST）在权威的串行化
 Fence/Admission 边界下构成一个不可分割的
 操作。
 
 **CV-09** — 后续 Forget Fence 在该屏障能够持久可见地看到已准入
-参与者记录之前，不得线性化或完成
+参与者记录之前，不得（MUST NOT）线性化或完成
 其参与者屏障评估。
 
-**CV-10** — 参与者记录失败必须阻止 Admission
+**CV-10** — 参与者记录失败必须（MUST）阻止 Admission
 报告成功。
 
-**CV-11** — Fence 不得忽略参与者记录尚未完成或仍未解决的
+**CV-11** — Fence 不得（MUST NOT）忽略参与者记录尚未完成或仍未解决的
 已准入操作。
 
-**CV-12** — UNKNOWN 必须保持非终态。
+**CV-12** — UNKNOWN 必须（MUST）保持非终态。
 
-**CV-13** — 恢复必须使用原始 Operation 身份。
+**CV-13** — 恢复必须（MUST）使用原始 Operation 身份。
 
-**CV-14** — Fence 必须为每个已准入参与者
+**CV-14** — Fence 必须（MUST）为每个已准入参与者
 记录可审计的完成或抑制处置。
 
 D memory-versioning.md §16.1 中的六组件受保护发布失败
@@ -316,38 +316,38 @@ G ContextVersion 提交具有规范效力。
 
 **CV-15** — 在相应的参与者屏障
 和 Storage 可见性条件得到解决之前，
-G 不得提交或暴露 ContextVersion。
+G 不得（MUST NOT）提交或暴露 ContextVersion。
 
-**CV-16** — 后续 Forget Fence 不得悄然跳过、
+**CV-16** — 后续 Forget Fence 不得（MUST NOT）悄然跳过、
 擦除或错误分类该参与者。
 
-**CV-17** — Fence/Admission 屏障必须核算
+**CV-17** — Fence/Admission 屏障必须（MUST）核算
 该参与者，并保留其精确身份、
 依赖闭包和可审计处置。
 
 **CV-18** — 最终完成或抑制决策
-必须遵循已声明的 Forget 策略。
+必须（MUST）遵循已声明的 Forget 策略。
 
 **CV-19** — 在权威结果得到解决之前，
-UNKNOWN 必须保持非终态。
+UNKNOWN 必须（MUST）保持非终态。
 
 #### 第二阶段 Admission 拒绝与受保护 ContextVersion 可见性
 
-**CV-20** — 当 PublicationParticipant Admission 未能针对权威 ForgetFence/Admission 排序锚点成功线性化时，G 不得将相应 ContextVersion 提交或发布为该次发布的可见结果。
+**CV-20** — 当 PublicationParticipant Admission 未能针对权威 ForgetFence/Admission 排序锚点成功线性化时，G 不得（MUST NOT）将相应 ContextVersion 提交或发布为该次发布的可见结果。
 
-**CV-21** — 不得将成功的 Producer Admission 视为 PublicationParticipant Admission 成功的证据。**CV-22** — 在提交或发布相应的可见 ContextVersion 之前，G 必须独立确立与适用的 StorageVisibilityParticipantRef 和发布元组身份绑定的确切 PublicationParticipant 已成功完成第二阶段 Admission。
+**CV-21** — 不得（MUST NOT）将成功的 Producer Admission 视为 PublicationParticipant Admission 成功的证据。**CV-22** — 在提交或发布相应的可见 ContextVersion 之前，G 必须（MUST）独立确立与适用的 StorageVisibilityParticipantRef 和发布元组身份绑定的确切 PublicationParticipant 已成功完成第二阶段 Admission。
 
-**CV-23** — 对于任何已经提交、且引用了一个第二阶段 Admission 未成功发生的发布对象的 ContextVersion，必须应用 D memory-versioning.md §16.1 中 Forget 终态 × 组件处置矩阵所规定的适用终态处置；该矩阵涵盖七个逻辑组件的四种 Forget 终态。**CV-24, CV-25, CV-26** — 相应 G Context Commit 的处置必须与适用的 Forget 终态一致：在 Failed 和 Cancelled 状态下，G 不得提交 ContextVersion；在 CompletedWithPolicyException 状态下，只有当该例外已获得具名批准且满足所有适用前置条件时，G 才可以提交 ContextVersion；在 Completed 状态下，G 必须在提交 ContextVersion 之前满足完整完成要求。**CV-27** — 不得仅仅因为其规范提交此前已成功，就将该 ContextVersion 保留或暴露为成功的可见发布。
+**CV-23** — 对于任何已经提交、且引用了一个第二阶段 Admission 未成功发生的发布对象的 ContextVersion，必须（MUST）应用 D memory-versioning.md §16.1 中 Forget 终态 × 组件处置矩阵所规定的适用终态处置；该矩阵涵盖七个逻辑组件的四种 Forget 终态。**CV-24, CV-25, CV-26** — 相应 G Context Commit 的处置必须（MUST）与适用的 Forget 终态一致：在 Failed 和 Cancelled 状态下，G 不得（MUST NOT）提交 ContextVersion；在 CompletedWithPolicyException 状态下，只有当该例外已获得具名批准且满足所有适用前置条件时，G 才可以（MAY）提交 ContextVersion；在 Completed 状态下，G 必须（MUST）在提交 ContextVersion 之前满足完整完成要求。**CV-27** — 不得（MUST NOT）仅仅因为其规范提交此前已成功，就将该 ContextVersion 保留或暴露为成功的可见发布。
 
-**CV-28** — 在每次读取时，恢复和重放都必须重新评估权威的第二阶段 Admission 证据、ForgetFence 处置和 Storage 可见性结果。**CV-29** — 历史 ContextVersion 提交不得赋予永久可见性，不得绕过后续 ForgetFence 处置，也不得替代所要求的第二阶段 Admission 成功。**CV-30** — 缺失、冲突或 UNKNOWN 证据必须以失败关闭方式处理。**CV-31** — 在权威终态结果和经授权的可见性条件得到证明之前，相应 ContextVersion 必须保持不可见。
+**CV-28** — 在每次读取时，恢复和重放都必须（MUST）重新评估权威的第二阶段 Admission 证据、ForgetFence 处置和 Storage 可见性结果。**CV-29** — 历史 ContextVersion 提交不得（MUST NOT）赋予永久可见性，不得绕过后续 ForgetFence 处置，也不得替代所要求的第二阶段 Admission 成功。**CV-30** — 缺失、冲突或 UNKNOWN 证据必须（MUST）以失败关闭方式处理。**CV-31** — 在权威终态结果和经授权的可见性条件得到证明之前，相应 ContextVersion 必须（MUST）保持不可见。
 
-**CV-32** — 在提交、恢复、重放和读取时的可见性评估全过程中，G 必须保留精确的发布身份，以及该身份与相应 Producer participant、PublicationParticipant、规范依赖闭包和 Forget 终态处置之间的关系。
+**CV-32** — 在提交、恢复、重放和读取时的可见性评估全过程中，G 必须（MUST）保留精确的发布身份，以及该身份与相应 Producer participant、PublicationParticipant、规范依赖闭包和 Forget 终态处置之间的关系。
 
-**CV-33** — 这些要求是 §16.1 下的实现符合性门禁，不得将其解释为改变 §13.3 中定义的准入排序或参与者优先要求。
+**CV-33** — 这些要求是 §16.1 下的实现符合性门禁，不得（MUST NOT）将其解释为改变 §13.3 中定义的准入排序或参与者优先要求。
 
 #### 5. G 受保护提交要求
 
-**CV-34** — G 必须：
+**CV-34** — G 必须（MUST）：
 
 - 重新验证当前 I 授权。
 - 重新验证适用的 D Forget Fence。
@@ -359,7 +359,7 @@ UNKNOWN 必须保持非终态。
   不可变的 ContextVersion。
 - 只有在权威提交结果得到确认后才发布。
 
-**CV-35** — G 不得仅依据本地预检查，
+**CV-35** — G 不得（MUST NOT）仅依据本地预检查，
 随后再执行独立且不受保护的 head 更新，
 就暴露新的 ContextVersion。
 
@@ -368,41 +368,41 @@ UNKNOWN 必须保持非终态。
 在后续 Forget 发生之前提交的 ContextVersion
 并不授予永久访问权限。
 
-**CV-36** — 历史上下文读取和重放必须
+**CV-36** — 历史上下文读取和重放必须（MUST）
 重新评估当前授权和 Forget
 抑制状态。
 
-**CV-37** — 被遗忘的 ClaimRevision 不得
+**CV-37** — 被遗忘的 ClaimRevision 不得（MUST NOT）
 通过现有 FactRevision 或历史
 ContextVersion 泄露。
 
 #### 7. UNKNOWN 与恢复
 
 **CV-38** — UNKNOWN 提交或确认丢失
-必须保持非终态。
+必须（MUST）保持非终态。
 
-**CV-39** — 恢复必须解决同一个操作和
+**CV-39** — 恢复必须（MUST）解决同一个操作和
 确切的 ContextVersion 身份。
 
 任何重试都不得创建重复的可见
 ContextVersion 状态。
 
-**CV-40** — 恢复必须协调 Fence、Admission、
+**CV-40** — 恢复必须（MUST）协调 Fence、Admission、
 依赖注册、规范提交、
 E 发布、Storage 可见性和 G 状态。
 
-**CV-41** — 恢复不得根据缺失的证据
+**CV-41** — 恢复不得（MUST NOT）根据缺失的证据
 臆造成功的终态。
 
 #### 8. 物理实现门禁
 
-**CV-42** — 在启用公共可见性之前，必须由 D 和 Storage/
+**CV-42** — 在启用公共可见性之前，必须（MUST）由 D 和 Storage/
 Consistency 规定并独立证明跨越
 G 可见性与 D 最终门禁的物理事务/CAS 或等效的
 可恢复 prepare/commit 实现。
 
 **CV-43** — 在该证明存在之前，G 可以私下暂存，
-但不得暴露工件、推进
+但不得（MUST NOT）暴露工件、推进
 公共 head 或发送投递。
 
 这是一个实现符合性门禁，
@@ -453,7 +453,7 @@ Full Applied 要求满足 C 的最终请求谓词，并且 H 证据记录绑定�
 
 ### 14.1 上下文失效矩阵
 
-该矩阵区分逻辑可用性与不可变审计记录的保留。**CV-44** — “Invalidate”（失效）意味着该对象不得用于规划、投递、重放或应用受保护内容；这并不意味着历史记录会被物理删除。
+该矩阵区分逻辑可用性与不可变审计记录的保留。**CV-44** — “Invalidate”（失效）意味着该对象不得（MUST NOT）用于规划、投递、重放或应用受保护内容；这并不意味着历史记录会被物理删除。
 
 | 触发条件 | ContextEntry | ContextVersion / Snapshot | Delta | Delivery / Pending Delivery | Applied Context Reference |
 |---|---|---|---|---|---|
@@ -468,13 +468,13 @@ Full Applied 要求满足 C 的最终请求谓词，并且 H 证据记录绑定�
 规则：
 1. Forget 抑制和权限拒绝在协调工作之前生效；任何读取/规划/编辑/快照/delta/重放/投递/应用路径都不得等待新的 ContextVersion。
 2. 规范取代和 Scope 变更需要精确的所有者解析；G 不得臆造后继身份或扩大 Scope。
-3. Context Remove 只改变 G 的成员关系。**CV-45** — 它不得创建 D ForgetOperation、推进 D ForgetFence，或被报告为规范删除。
+3. Context Remove 只改变 G 的成员关系。**CV-45** — 它不得（MUST NOT）创建 D ForgetOperation、推进 D ForgetFence，或被报告为规范删除。
 4. 历史 ContextVersion、ChangeSet、Delivery 和 ACK 记录只能按照 I 策略保留，并且不得保留可重构的已遗忘明文。
 5. 新的安全 ContextVersion 是一个新的不可变版本，具有新的序列号、提交时观察到的 parent=head、经过重新授权的精确引用、当前类型化权威向量以及新的依赖/发布回执。绝不修改旧版本或重置序列号。
 
 ### 14.2 投递状态机与证据
 
-逻辑 DeliveryId 标识一次期望投递。DeliveryAttemptId 标识一次传输/应用尝试。**CV-46** — 重试可以复用 DeliveryId，但每当创建新的尝试时，必须使用不同的尝试身份。每次实际推理调用都需要一个新的 InferenceRequestId。
+逻辑 DeliveryId 标识一次期望投递。DeliveryAttemptId 标识一次传输/应用尝试。**CV-46** — 重试可以复用 DeliveryId，但每当创建新的尝试时，必须（MUST）使用不同的尝试身份。每次实际推理调用都需要一个新的 InferenceRequestId。
 
 | 状态 | 进入条件/最低证据 | 允许的后续状态 | 禁止的解释 |
 |---|---|---|---|
@@ -486,7 +486,7 @@ Full Applied 要求满足 C 的最终请求谓词，并且 H 证据记录绑定�
 | Superseded | 更新的 Context 目标、ForgetFence、权限撤销、Scope/能力变更在有效应用之前使该尝试失效 | 该尝试为终态；从当前安全版本创建新的投递 | 不得返回 Prepared/Delivered/Applied-current |
 | Unknown | 超时、崩溃、Adapter 离线、ACK 丢失或证据不足；需要查询/协调 | 只有有效证据证明应用发生在失效之前且所有排序均可证明时才可变为 Applied；否则协调后变为 Rejected/Expired/Superseded | 绝不代表成功；不得存在当前 Applied 指针 |
 
-状态转换按每次尝试分别进行，并在审计日志中保持单调。只有当经过认证的事件时间/序列及权威排序证明其发生在 Expired、Superseded、ForgetFence 或撤销之前时，才接受迟到的 ACK 作为历史证据。如果无法证明排序，则保留 Unknown 并阻止当前用途。**CV-47** — 旧目标的迟到 ACK 不得覆盖 Context head、当前 Applied 引用或较新尝试的状态。
+状态转换按每次尝试分别进行，并在审计日志中保持单调。只有当经过认证的事件时间/序列及权威排序证明其发生在 Expired、Superseded、ForgetFence 或撤销之前时，才接受迟到的 ACK 作为历史证据。如果无法证明排序，则保留 Unknown 并阻止当前用途。**CV-47** — 旧目标的迟到 ACK 不得（MUST NOT）覆盖 Context head、当前 Applied 引用或较新尝试的状态。
 
 ### 14.3 Applied 证据映射（G 消费 C/H；不定义其线格式）
 
@@ -530,25 +530,25 @@ Applied 是不可变的历史观察结果，而不是永久授权租约。当发
 - Delivery ACK 幂等性以经过认证的 Adapter 实例 + DeliveryId + AttemptId + ACK 身份为作用域。相同身份/相同摘要返回先前结果；相同身份/不同摘要则构成冲突/安全信号。
 - 重复 ACK 不会创建新的 Applied 记录，也不会改变当前指针。
 - 每次成功提交的 ChangeSet 都使 Context head 前进一次。过期的 BaseVersion 返回冲突，并要求重新读取/规划；不执行隐式合并。
-- 派生自规范内容的工件，其 G head/version 可见性转换仍受 D 的依赖注册和 PublishDerivedIfFenceCurrent 语义约束。**CV-48** — 物理事务/可恢复实现受 §13.3 作为从属约束进行治理：排序是规范性的且已 DECIDED，而物理实现仍然是一个实现符合性门禁，D 和 Storage/Consistency 必须在启用公共可见性之前予以规定并独立证明。在该证明存在之前，必须私下暂存，不得发布/发送。§13.3 控制这种关系；本小节不将其重新表述为尚未解决的规范性选择。
+- 派生自规范内容的工件，其 G head/version 可见性转换仍受 D 的依赖注册和 PublishDerivedIfFenceCurrent 语义约束。**CV-48** — 物理事务/可恢复实现受 §13.3 作为从属约束进行治理：排序是规范性的且已 DECIDED，而物理实现仍然是一个实现符合性门禁，D 和 Storage/Consistency 必须（MUST）在启用公共可见性之前予以规定并独立证明。在该证明存在之前，必须私下暂存，不得发布/发送。§13.3 控制这种关系；本小节不将其重新表述为尚未解决的规范性选择。
 
 ### 14.6 ChangeSet 准入与事务完整性
 
-准入和提交完整性是两项独立要求。通过入口准入不得被视为事务、版本图或投递状态完整或有效的证明。
-- 在 `commit_change_set` 入口处，准入必须在任何提交副作用发生之前，验证经过认证的 Principal 以及适用的 Context/操作权威性。该检查不得替代事务或版本图验证。Enforcement: **not yet enforced**。
-- 在事务边界处，提交 ChangeSet 必须以原子方式持久化已提交记录、不可变的 TargetVersion 及其父级关系，以及 Context-head 转换。失败或过期的提交不得留下部分提交状态。Enforcement: **not yet enforced**。
-- 在投递状态机中，ACK 必须根据经过认证的 Adapter 实例、DeliveryId、AttemptId 和 ACK 身份进行验证；ACK 处理必须保持幂等性，并且不得自行创建新的 Applied 记录或推进 Context head。Enforcement: §14.5。
+准入和提交完整性是两项独立要求。通过入口准入不得（MUST NOT）被视为事务、版本图或投递状态完整或有效的证明。
+- 在 `commit_change_set` 入口处，准入必须（MUST）在任何提交副作用发生之前，验证经过认证的 Principal 以及适用的 Context/操作权威性。该检查不得（MUST NOT）替代事务或版本图验证。Enforcement: **not yet enforced**。
+- 在事务边界处，提交 ChangeSet 必须（MUST）以原子方式持久化已提交记录、不可变的 TargetVersion 及其父级关系，以及 Context-head 转换。失败或过期的提交不得（MUST NOT）留下部分提交状态。Enforcement: **not yet enforced**。
+- 在投递状态机中，ACK 必须（MUST）根据经过认证的 Adapter 实例、DeliveryId、AttemptId 和 ACK 身份进行验证；ACK 处理必须（MUST）保持幂等性，并且不得（MUST NOT）自行创建新的 Applied 记录或推进 Context head。Enforcement: §14.5。
 
 ### 14.7 Phase 1 核心 MVCC 契约收敛（Issue #3010）
 
 本小节冻结 `06-memory-context` 的最小完备 Phase 1 Local-first MVCC 契约，并与 `01-system-architecture/system-boundaries.md`、`03-memory-brain/commit-cursor-semantics.md`、`05-memory-runtime/working-set-and-cache.md` 及 `07-agent-integration/applied-evidence-contract.md` 严格对齐：
 
 - **冻结的 SHA-256（`ContextSnapshotCanonicalization-V1`）：** 规范级 Canonicalization Profile 由 §14.7.1 冻结；传输/线格式编码仍为 CANDIDATE。摘要采用精确的域分离规范字节和已提交 Entry 顺序计算 SHA-256。已否决的无序 FNV-1a 草案继续保持 Superseded。Delta 应用 MUST 验证 `Exact Base Snapshot -> Apply Ordered Operations -> Exact Target Snapshot -> Recompute SHA-256`；G 快照摘要与 H/C 托管区域摘要保持为独立摘要域。
-- **局部幂等键与可续期心跳租约：** 唯一逻辑幂等作用域收敛为 `(principal, context_id, operation_family, caller_key)`。禁止跨 Context 全局唯一索引 `(principal, caller_key)`，允许不同会话/Context 独立使用局部递增键（如 `turn-001`）而不产生误拒；每次查询必须先认证 Principal 并完成 `context_id` 授权校验，严禁跨 Context 泄露或串扰。进行中的预留采用 Storage 权威时钟控制的**可续期心跳租约**，绑定 `(owner_id, lease_id, reservation_epoch)`，具备有界初始租约与有界单次续租上限。仅当前未过期且精确匹配 `(owner_id, lease_id, reservation_epoch)` 的活跃 owner 可原子执行 heartbeat 续租、commit 或 abort；接管仅允许在租约过期后执行，并分配新 `owner_id`/`lease_id` 且递增 `reservation_epoch`。过期、被接管或已 abort 的陈旧 owner 绝不可提交。续租不得重置 `outcome_recorded_at` 或 `committed_outcome_recorded_at` 保留时间锚点。 Lease 等待必须有界并 fail-closed；最大等待时间、重试预算、初始/最大退避、乘数和 jitter 是 §14.7.3 定义的实现可配置 CANDIDATE 参数。耗尽预算时返回冲突/重试错误，绝不返回未提交快照。
-- **显式提交不变量：** 除 Genesis 为唯一无 Parent 例外，每次提交必须原子强制 `Parent.context_id == Child.context_id`、`Child.sequence == Parent.sequence + 1`，并执行 Entry 级 Scope 包含校验：`context.effective_scope ⊆ entry.scope_refs`；校验必须基于完整类型化身份的规范 `ScopeRef`（严禁字符串前缀匹配）。
-- **Scope 来源与 V1 绑定：** `ContextCandidate.scope_refs` 是准入阶段从 `memory_version_id` 精确标识的不可变规范 `MemoryVersion` 中相关 Claim 所携带的 ScopeRef 解析得到的投影；调用方提供的 Scope 标签/提示及可变 `Memory` 记录均不具权威性。准入阶段必须针对该固定版本解析并校验这些引用；提交阶段必须按同一 `memory_version_id` 重新解析，并验证候选投影未发生变化。已提交的 `ContextEntryVersion` 通过既有 `memory_version_id` 绑定该不可变来源；冻结的 V1 16 字段结构有意不内联 `scope_refs`。读取方/协调方必须解析同一固定 `MemoryVersion` 以恢复 Entry Scope 集合，然后再执行 `context.effective_scope ⊆ entry.scope_refs`。将 `scope_refs` 加入序列化/规范化 Entry 会改变 V1 profile，严格禁止；任何此类结构变更都必须另行版本化（例如 V2），不得静默修改 V1。
+- **局部幂等键与可续期心跳租约：** 唯一逻辑幂等作用域收敛为 `(principal, context_id, operation_family, caller_key)`。禁止跨 Context 全局唯一索引 `(principal, caller_key)`，允许不同会话/Context 独立使用局部递增键（如 `turn-001`）而不产生误拒；每次查询必须（MUST）先认证 Principal 并完成 `context_id` 授权校验，严禁跨 Context 泄露或串扰。进行中的预留采用 Storage 权威时钟控制的**可续期心跳租约**，绑定 `(owner_id, lease_id, reservation_epoch)`，具备有界初始租约与有界单次续租上限。仅当前未过期且精确匹配 `(owner_id, lease_id, reservation_epoch)` 的活跃 owner 可原子执行 heartbeat 续租、commit 或 abort；接管仅允许在租约过期后执行，并分配新 `owner_id`/`lease_id` 且递增 `reservation_epoch`。过期、被接管或已 abort 的陈旧 owner MUST never commit。续租 MUST NOT 重置 `outcome_recorded_at` 或 `committed_outcome_recorded_at` 保留时间锚点。Lease 等待必须有界并 fail-closed；最大等待时间、重试预算、初始/最大退避、乘数和 jitter 是 §14.7.3 定义的实现可配置 CANDIDATE 参数。耗尽预算时返回冲突/重试错误，绝不返回未提交快照。
+- **显式提交不变量：** 除 Genesis 为唯一无 Parent 例外，每次提交必须（MUST）原子强制 `Parent.context_id == Child.context_id`、`Child.sequence == Parent.sequence + 1`，并执行 Entry 级 Scope 包含校验：`context.effective_scope ⊆ entry.scope_refs`；校验必须（MUST）基于完整类型化身份的规范 `ScopeRef`（严禁字符串前缀匹配）。
+- **Scope 来源与 V1 绑定：** `ContextCandidate.scope_refs` 是准入阶段从 `memory_version_id` 精确标识的不可变规范 `MemoryVersion` 中相关 Claim 所携带的 ScopeRef 解析得到的投影；调用方提供的 Scope 标签/提示及可变 `Memory` 记录均不具权威性。准入阶段必须（MUST）针对该固定版本解析并校验这些引用；提交阶段必须（MUST）按同一 `memory_version_id` 重新解析，并验证候选投影未发生变化。已提交的 `ContextEntryVersion` 通过既有 `memory_version_id` 绑定该不可变来源；冻结的 V1 16 字段结构有意不内联 `scope_refs`。读取方/协调方必须（MUST）解析同一固定 `MemoryVersion` 以恢复 Entry Scope 集合，然后再执行 `context.effective_scope ⊆ entry.scope_refs`。将 `scope_refs` 加入序列化/规范化 Entry 会改变 V1 profile，严格禁止；任何此类结构变更都必须另行版本化（例如 V2），不得静默修改 V1。
 - **统一 `ContextReadFence`：** 类型化 fence 为 `ContextReadFence { consistency_mode, context_id, context_session_id, session_generation, min_context_sequence, commit_receipt_ref, permission_epoch, forget_fence_cursor }`；RYW 必须提供 `commit_receipt_ref`，`min_context_sequence` 必须从已验证回执派生。已认证 Session 身份、原子 Session `MonotonicReads` high-water 模型及 fail-closed 规则由 §14.7.2 规范性定义。I `permission_epoch` 与 D `forget_fence_cursor` 仍分别验证为不透明值；禁止跨权威 cursor 比较、算术或合并。
-- **截断状态标记：** 每个渲染的上下文区域或内容片段必须绑定显式状态标记：`FULL`（完整内容；满足其他 C/H/I/D 证据条件时允许 Full Applied）、`COMPACTED`（保真压缩表示；不自动等同于 `FULL`）、`TRUNCATED`（内容被截断；禁止 Full Applied）或 `OMITTED`（内容未提供/省略；禁止 Full Applied）。不得仅以单一全局布尔值掩盖局部截断。
+- **截断状态标记：** 每个渲染的上下文区域或内容片段必须绑定显式状态标记：`FULL`（完整内容；满足其他 C/H/I/D 证据条件时允许 Full Applied）、`COMPACTED`（保真压缩表示；不自动等同于 `FULL`）、`TRUNCATED`（内容被截断；禁止 Full Applied）或 `OMITTED`（内容未提供/省略；禁止 Full Applied）。不得（MUST NOT）仅以单一全局布尔值掩盖局部截断。
 - **Local-first 与 Phase 2 边界：** Local-first 持久化仅确立 Stored/Materialized 状态，不构成 Applied 或绕过 D/I 权威；离线或无法验证最新 D/I 权威时，暂存内容保持私有/隔离且不可对外服务。未实现的高级规划能力——**Requirement Graph**、**Overflow Planner** 与 **Compact 保真优化器**——明确划归 **Phase 2**。
 
 #### 14.7.1 冻结的 `ContextSnapshotCanonicalization-V1` 字节规范
@@ -565,7 +565,7 @@ Applied 是不可变的历史观察结果，而不是永久授权租约。当发
 
 本节定义规范性的 V1 快照规范化与摘要契约。当前 `memory-context` 实现尚未符合本契约。
 
-**当前实现（旧版）：** 当前已发布的 `snapshot_hash` 实现按 `entry_id` 对条目排序，使用 `serde_json` 序列化排序后的集合，并计算 FNV-1a 64 位摘要。其输出和顺序语义不得被表述为或解释为符合规范的 V1 SHA-256 摘要。
+**当前实现（旧版）：** 当前已发布的 `snapshot_hash` 实现按 `entry_id` 对条目排序，使用 `serde_json` 序列化排序后的集合，并计算 FNV-1a 64 位摘要。其输出和顺序语义不得（MUST NOT）被表述为或解释为符合规范的 V1 SHA-256 摘要。
 
 **规范取代关系：** 旧版与顺序无关的 FNV-1a 行为，作为规范目标，已由本节规定的有序、域分离 SHA-256 V1 契约取代。此取代关系不表示运行时实现已经完成迁移。
 
@@ -605,8 +605,8 @@ Applied 是不可变的历史观察结果，而不是永久授权租约。当发
 | 10 | `committed_at` | `String` | `0x01` String | 必需、非空 |
 | 11 | `actor_ref` | `ActorRef` | `0x41` 对象：`actor_id: OpaqueId` String | 必需、非空 |
 | 12 | `reason` | `String` | `0x01` String | 必需、非空 |
-| 13 | `entry_count` | `usize`，规范化为 `u64` | `0x03` u64 | 必需；必须可表示为 `u64` |
-| 14 | `budget_summary` | `ContextBudgetSummary` | `0x42` 对象：`entry_count: usize`、`rendered_bytes: usize`，均规范化为 `0x03` u64 | 必需、非空；两值均须可表示为 `u64` |
+| 13 | `entry_count` | `usize`，规范化为 `u64` | `0x03` u64 | 必需；必须（MUST）可表示为 `u64` |
+| 14 | `budget_summary` | `ContextBudgetSummary` | `0x42` 对象：`entry_count: usize`、`rendered_bytes: usize`，均规范化为 `0x03` u64 | 必需、非空；两值均须（MUST）可表示为 `u64` |
 | 15 | `entries` | 已提交的 `Vec<ContextEntryVersion>` | `0x06` Array，元素为 `0x45` 对象 | 必需、非空；严格保持已提交 Vec 顺序 |
 
 `ContextVersion.snapshot_ref` 与 `ContextVersion.snapshot_hash` 被有意排除在规范投影之外；它们是外部定位符/摘要字段，纳入任一字段都会产生自引用。除此之外，不省略任何 `ContextVersion` 字段。
@@ -628,11 +628,11 @@ Applied 是不可变的历史观察结果，而不是永久授权租约。当发
 | 11 | `evidence_refs` | `Vec<OpaqueId>` | `0x06` String 数组 | 必需、非空；保持 Vec 顺序 |
 | 12 | `epistemic_qualifiers` | `Vec<String>` | `0x06` String 数组 | 必需、非空；保持 Vec 顺序 |
 | 13 | `content_hash` | `String` | `0x01` String | 必需、非空 |
-| 14 | `rendered_bytes` | `usize`，规范化为 `u64` | `0x03` u64 | 必需；必须可表示为 `u64` |
+| 14 | `rendered_bytes` | `usize`，规范化为 `u64` | `0x03` u64 | 必需；必须（MUST）可表示为 `u64` |
 | 15 | `valid_time` | `Option<TimeValue>` | Null 或 `TimeValue` Map（`0x07`） | 槽必需；值可空 |
 | 16 | `temporal_ref` | `Option<TemporalRef>` | Null 或 `0x54` 对象 | 槽必需；值可空 |
 
-**嵌套对象与枚举布局：** `CanonicalWatermark`（`0x57`）恰好依次包含 `source: String`、`partition: String`、`revision: u64`。`canonical_watermarks` Vec 必须保持已提交顺序；`validate_watermarks` 会拒绝空白 source/partition 及重复 `(source, partition)`，但不会排序。`ActorRef`（`0x41`）恰好包含 `actor_id: OpaqueId`（String）。`ContextBudgetSummary`（`0x42`）恰好包含 `entry_count: usize`、`rendered_bytes: usize`（规范编码均为 `u64`）。`TemporalRef`（`0x54`）恰好按顺序包含 `occurred_at: TimeValue`、`valid_time: TimeValue`。`TimeValue` 是仅含一个成员的 Map：`Instant` -> String；`Interval` -> 含 `end`、`start` 两个成员的 Map（按原始 UTF-8 键顺序），值均为 String；`Unknown` -> Null。`EntryState` 与 `ContextTier` 使用精确 Rust variant 名称作为 String，不使用序号。`OpaqueId`、`ContextVersionId`、`ChangeSetId` 都是 String newtype。`usize` 必须范围检查并规范化为无符号 64 位，以保证跨架构 Profile 一致；`i32 priority` 符号扩展为 `i64`。这些 struct 不含浮点或布尔字段。所有数组严格保持 Vec 顺序；尤其不得对 `entries` 或 `canonical_watermarks` 排序。仅 Map 按原始 UTF-8 键字节排序。 字符串 MUST 是有效 UTF-8，并按原始字节参与哈希。V1 不执行任何 Unicode 规范化：禁止 NFC/NFD 转换、大小写折叠、trim、空白改写或换行转换。无效 UTF-8、整数溢出、重复 Map 键或声明的 entry_count 与实际 Entry 数量不一致时 MUST fail-closed。
+**嵌套对象与枚举布局：** `CanonicalWatermark`（`0x57`）恰好依次包含 `source: String`、`partition: String`、`revision: u64`。`canonical_watermarks` Vec 必须（MUST）保持已提交顺序；`validate_watermarks` 会拒绝空白 source/partition 及重复 `(source, partition)`，但不会排序。`ActorRef`（`0x41`）恰好包含 `actor_id: OpaqueId`（String）。`ContextBudgetSummary`（`0x42`）恰好包含 `entry_count: usize`、`rendered_bytes: usize`（规范编码均为 `u64`）。`TemporalRef`（`0x54`）恰好按顺序包含 `occurred_at: TimeValue`、`valid_time: TimeValue`。`TimeValue` 是仅含一个成员的 Map：`Instant` -> String；`Interval` -> 含 `end`、`start` 两个成员的 Map（按原始 UTF-8 键顺序），值均为 String；`Unknown` -> Null。`EntryState` 与 `ContextTier` 使用精确 Rust variant 名称作为 String，不使用序号。`OpaqueId`、`ContextVersionId`、`ChangeSetId` 都是 String newtype。`usize` 必须范围检查并规范化为无符号 64 位，以保证跨架构 Profile 一致；`i32 priority` 符号扩展为 `i64`。这些 struct 不含浮点或布尔字段。所有数组严格保持 Vec 顺序；尤其不得对 `entries` 或 `canonical_watermarks` 排序。仅 Map 按原始 UTF-8 键字节排序。 字符串 MUST 是有效 UTF-8，并按原始字节参与哈希。V1 不执行任何 Unicode 规范化：禁止 NFC/NFD 转换、大小写折叠、trim、空白改写或换行转换。无效 UTF-8、整数溢出、重复 Map 键或声明的 entry_count 与实际 Entry 数量不一致时 MUST fail-closed。
 
 **全部 28 个已废弃 Entry 投影名称的对照矩阵：** 这是一个包含 28 行的处置矩阵，并不表示 Rust 模型具有 28 个 Entry 字段槽。每个历史名称均映射到其权威 Rust 来源及 V1 编码；不存在对应字段的名称明确标记为不编码。规范 V1 投影仍严格为 15 个 Snapshot 字段加上实际 `ContextEntryVersion` 的 16 个字段（共 31 个槽位）。不得合成不存在的字段。
 
@@ -680,7 +680,7 @@ Applied 是不可变的历史观察结果，而不是永久授权租约。当发
 **版本演进：** V1 字段集合、顺序、对象标记、类型标签、整数位宽、枚举标签、null/presence 规则、域前缀、UTF-8 处理及数组/Map 规则均不可变。任何语义或字节变化都必须使用独立的 `ContextSnapshotCanonicalization-V2` 和新域前缀。V2 MUST NOT 重写、重新标记或使 V1 历史失效。读取方 MUST 按存储的 Profile ID 选择验证器，保留历史快照的精确 V1 验证能力，并拒绝未知 Profile；禁止猜测 Profile、静默降级或用 V2 重算 V1 字节。
 #### 14.7.2 可信 `ContextReadFence` 与 Session `MonotonicReads`
 
-`ContextReadFence` 是权威一致性请求，不是客户端断言。`RYW` MUST 携带权威 G 提交边界签发的不透明 `commit_receipt_ref`。可信回执至少绑定 `receipt_id`、issuer/key ID、已认证 `principal_id`、`context_id`、`context_session_id`、`session_generation`、`context_version_id`、已提交 `sequence`、`committed_change_set_id` 和提交结果，并由可信签发方签名或等效完整性机制认证。G MUST 验证签发者/签名、提交结果、撤销/当前性规则和请求绑定；`min_context_sequence` 只能从已验证回执的 sequence 派生。客户端自报 cursor/sequence/version ID 或未验证回执对象绝非证明，MUST NOT 满足 RYW。缺失、伪造、过期、不匹配或无法验证的回执必须拒绝。
+`ContextReadFence` 是权威一致性请求，不是客户端断言。`RYW` MUST 携带权威 G 提交边界签发的不透明 `commit_receipt_ref`。可信回执至少绑定 `receipt_id`、issuer/key ID、已认证 `principal_id`、`context_id`、`context_session_id`、`session_generation`、`context_version_id`、已提交 `sequence`、`committed_change_set_id` 和提交结果，并由可信签发方签名或等效完整性机制认证。G MUST 验证签发者/签名、提交结果、撤销/当前性规则和请求绑定；`min_context_sequence` 只能从已验证回执的 sequence 派生。客户端自报 cursor/sequence/version ID 或未验证回执对象绝非证明，MUST NOT 满足 RYW。缺失、伪造、过期、不匹配或无法验证的回执必须（MUST）拒绝该回执。
 
 对于每次 RYW 读取，G MUST 在返回候选版本之前，将已验证回执作为实际权威候选 `ContextVersion` 的强制下界栅栏。G MUST 首先验证 `commit_receipt_ref`，并从中提取经过认证的 `context_id`、已提交的 `context_version_id` 和已提交的 `sequence`，作为 `min_context_sequence`；随后 MUST 解析并验证候选版本权威记录中的 `context_id`、`version_id` 和 `sequence`，包括三者之间的一致性。候选版本 MUST 属于回执绑定的 `context_id`，且 MUST 满足 `candidate.sequence >= min_context_sequence`。当 `candidate.sequence == min_context_sequence` 时，`candidate.version_id` MUST 与回执绑定的已提交 `context_version_id` 完全一致。当 `candidate.sequence > min_context_sequence` 时，只有在同一 Context 内权威验证候选版本自身的身份和 sequence 后才具备返回资格；回执绑定的 version ID 不得授权替换为其他 Context 或内部字段不一致的版本。候选版本低于下界、Context/version/sequence 任一不匹配，或无法完成回执/候选版本的权威验证时，MUST fail-closed：G MUST 拒绝读取，MUST NOT 返回较旧候选、缓存快照或任何回退快照。
 
@@ -691,10 +691,10 @@ RYW 下界的验收场景具有规范效力：
 
 Context Session 身份为可信 Runtime/H 签发并由 I 授权的元组 `(tenant_id, principal_id, context_id, context_session_id, session_generation)`，不得由任意请求字段自报。它遵循 `05-memory-runtime/working-set-and-cache.md` §6 每 Runtime Session 独立命名空间边界；Agent、Agent Instance、Task、Session、Environment 之间不得隐式共享。新的 session generation 建立新命名空间；Session 关闭时退役其命名空间和 high-water 状态。
 
-对于 `MonotonicReads`，G MUST 按完整 Session 身份维护权威 high-water 记录，至少包含 `(high_water_sequence, high_water_context_version_id, updated_at)`。该水位仅是 G 的逐 Context sequence，绝不与 I `PermissionEpoch` 或 D `ForgetFenceCursor` 比较、合并或替代。每次读取 MUST 验证 Session/Context 授权，通过 I 验证 permission epoch、通过 D 验证 Forget fence，并读取权威不可变 ContextVersion。G MUST 在单个线性化事务/临界区内锁定或 CAS high-water：候选 sequence 低于现有水位则拒绝；否则原子推进到 `max(existing, candidate)` 并绑定精确 version ID。仅事务成功提交后才能返回快照。并发读取必须在同一 Session 键上原子串行推进；CAS 竞争失败者只可在有限预算内重读/重试，绝不可返回更低 sequence。Session generation 不符、Context 未授权或 version ID/sequence 不一致均硬拒绝。
+对于 `MonotonicReads`，G MUST 按完整 Session 身份维护权威 high-water 记录，至少包含 `(high_water_sequence, high_water_context_version_id, updated_at)`。该水位仅是 G 的逐 Context sequence，绝不（MUST NOT）与 I `PermissionEpoch` 或 D `ForgetFenceCursor` 比较、合并或替代。每次读取 MUST 验证 Session/Context 授权，通过 I 验证 permission epoch、通过 D 验证 Forget fence，并读取权威的不可变 ContextVersion。G MUST 在单个线性化事务/临界区内锁定或 CAS high-water：候选 sequence 低于现有水位则拒绝；否则原子推进到 `max(existing, candidate)` 并绑定精确 version ID。除非该事务成功提交，否则 MUST NOT 返回快照。并发读取因此会在同一 Session 键上串行化；CAS 竞争失败者 MUST 在有限预算内重读/重试，且 MUST 保证绝不返回更低 sequence。Session generation 不符、Context 未授权或 version ID/sequence 不一致均硬拒绝。
 
 **Fail-closed：** 无法验证提交回执、建立可信 Session 身份、读取/原子推进 high-water 或获得 I/D 权威验证时，MUST 拒绝读取，MUST NOT 返回缓存、陈旧、未验证或低水位快照。RYW 和 MonotonicReads 均不得降级服务；禁止跨权威 cursor 算术或合并。
 
 #### 14.7.3 有界 Lease 等待策略（参数为 CANDIDATE）
 
-Lease 等待始终有界并 fail-closed。`max_wait_duration`、`retry_budget`、`initial_backoff`、`backoff_multiplier`、`max_backoff` 和 jitter 策略是实现可配置的 CANDIDATE 参数，而非跨实现语义常量。实现 MUST 设置有限值，同时执行时间截止和尝试次数预算；退避/jitter 不得超过上限。任一预算耗尽 MUST 返回冲突/可重试错误（例如 `LEASE_WAIT_TIMEOUT`），MUST NOT 返回未提交快照、报告成功、绕过 Lease 或削弱 owner/epoch fencing。具体参数可因部署而异，但 fail-closed 上界不可移除。
+Lease 等待始终有界并 fail-closed。`max_wait_duration`、`retry_budget`、`initial_backoff`、`backoff_multiplier`、`max_backoff` 和 jitter 策略是实现可配置的 CANDIDATE 参数，而非跨实现语义常量。实现 MUST 设置有限值，同时执行时间截止和尝试次数预算；退避/jitter MUST 保持在配置的最大值以内。任一预算耗尽 MUST 返回冲突/可重试错误（例如 `LEASE_WAIT_TIMEOUT`），MUST NOT 返回未提交快照、报告成功、绕过 Lease 或削弱 owner/epoch fencing。具体参数可因部署而异，但 fail-closed 上界不可移除。

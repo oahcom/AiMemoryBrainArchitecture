@@ -1,0 +1,136 @@
+work_item_id: AID-2027-080
+title: "Register PR #3195 Session Evidence for Issue #3193 (five-domain physical consistency & BMCP historical schema retirement)"
+class: DOC
+risk: UNASSESSED
+risk_rationale: >-
+  This Work Item adds 6 bilingual Draft architecture specifications under
+  08-bmcp-protocol/ and 10-storage-consistency/ (plus docs/en and docs/zh-CN
+  mirrors) and its provenance bundle under 14-ai-development/work-items/AID-2027-080/.
+  It modifies zero Rust crates, runtime code, or CI validators.
+status: IN_PROGRESS
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: >-
+  User-authorized compliant replacement PR #3195 (Closes #3193, Refs #1867, #1873).
+  Session 6b189c4a-cb3c-83e8-8e0e-fb8731f12889 is the original authoring session
+  associated with the 6 Draft architecture specifications, which are derived
+  from 62b0bd97d5 and structurally degraded in e8bdde8d (with lossless BMCP/storage
+  normative invariants subsequently restored in ebf7240); compliant packaging,
+  work-item provenance registration, and verification of replacement PR #3195 were completed
+  by an independent replacement-packaging worker session (recorded as a separate
+  session_evidence entry below with prompt-v1.md).
+
+date: "2026-12-09"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: release/2026-12-09
+
+scope:
+  objective: >-
+    Deliver compliant replacement PR #3195 (Closes #3193, Refs #1867, #1873)
+    delivering the 6 bilingual Draft architecture specifications (decision_status: Draft),
+    derived from 62b0bd97d5 and structurally degraded in e8bdde8d (with lossless
+    BMCP/storage normative invariants subsequently restored in ebf7240), with complete
+    Session Evidence provenance and without editing Issue #3193.
+  in_scope:
+    - "08-bmcp-protocol/historical-schema-retirement-and-validator-governance.md (+ EN/ZH mirrors)"
+    - "10-storage-consistency/five-domain-physical-consistency-and-lock-order.md (+ EN/ZH mirrors)"
+    - "14-ai-development/work-items/AID-2027-080/{manifest.yaml,prompt-v1.md,session-evidence.md}"
+  out_of_scope:
+    - "Editing Issue #3193 after creation, or referencing undeclared Issue 3132 in PR #3195 body, commit messages, or manifest issue_refs."
+    - "Modifying crates/**, scripts/ci/**, or release/2026-12-09. The 6 specifications are derived from 62b0bd97d5 and structurally degraded in e8bdde8d (with lossless BMCP/storage normative invariants subsequently restored in ebf7240); exact byte identity is not asserted."
+  acceptance_criteria:
+    - "Local GOV-DOC-002 incremental metadata, bilingual docs, source revision pointers, and work-item registry checks pass."
+    - "All 6 Required CI gates and Session Evidence gate pass on PR #3195."
+    - "2/2 independent cold-start ChatGPT reviews (account=auto) return APPROVE with verify_review_evidence PASS."
+
+evidence:
+  record: "14-ai-development/work-items/AID-2027-080/session-evidence.md"
+  prompt: "14-ai-development/work-items/AID-2027-080/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2027-080/session-evidence.md"
+  implementation: NOT_APPLICABLE
+
+documentation:
+  - path: "08-bmcp-protocol/historical-schema-retirement-and-validator-governance.md"
+    relationship: reference
+  - path: "docs/en/08-bmcp-protocol/historical-schema-retirement-and-validator-governance.md"
+    relationship: reference
+  - path: "docs/zh-CN/08-bmcp-protocol/historical-schema-retirement-and-validator-governance.md"
+    relationship: reference
+  - path: "10-storage-consistency/five-domain-physical-consistency-and-lock-order.md"
+    relationship: reference
+  - path: "docs/en/10-storage-consistency/five-domain-physical-consistency-and-lock-order.md"
+    relationship: reference
+  - path: "docs/zh-CN/10-storage-consistency/five-domain-physical-consistency-and-lock-order.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-080/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-080/session-evidence-packaging.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-080/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-080/prompt-original-authoring.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-080/manifest.yaml"
+    relationship: evidence
+
+implementation:
+  status: NOT_APPLICABLE
+  summary: >-
+    Pure architecture documentation and Session Evidence provenance registration
+    for PR #3195 (Closes #3193, Refs #1867, #1873).
+  files_changed: []
+  tests:
+    - "Local Work Item registry, GOV-DOC-002, bilingual docs, and source revision pointer checks."
+    - "GitHub-backed Session Evidence and 6 Required CI gates on PR #3195."
+
+session_evidence:
+  - role: "Original authoring session for the 6 Draft architecture specifications derived from 62b0bd97d5 and structurally degraded in e8bdde8d (with lossless BMCP/storage normative invariants subsequently restored in ebf7240); Issue #3193, #1867, #1873; no independent approval."
+    issue_refs:
+      - "#3193"
+      - "#1867"
+      - "#1873"
+    implementing_ai_session: "6b189c4a-cb3c-83e8-8e0e-fb8731f12889"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-080/prompt-original-authoring.md"
+    prompt_file_blob_sha: "af4d1a0e18e5573f0bfce38d0dcc2c1ebf7da063"
+    executed_prompt_sha256: "f2f3da97a583fcb362a6c04cd043d4939e43d04bdb9c34f1224d708ac1b7b53c"
+    executed_prompt_bytes: 950
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-080/session-evidence.md"
+  - role: "Independent replacement-packaging worker session executing PR #3195 compliant packaging, Issue #3193 creation, structural complexity degradation of the 6 Draft specifications (derived from 62b0bd97d5), AID-2027-080 provenance registration, and verification; no independent approval."
+    issue_refs:
+      - "#3193"
+      - "#1867"
+      - "#1873"
+    implementing_ai_session: "NOT_EXPOSED_BY_PLATFORM"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-080/prompt-v1.md"
+    prompt_file_blob_sha: "d3fcd229133826be7f48a072fa057f6e3c3d9ae9"
+    executed_prompt_sha256: "ba480f86c999d4ea7f6f587abe77f8b3c9f36093426f4c79ab22caad9edeb298"
+    executed_prompt_bytes: 1613
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-080/session-evidence-packaging.md"
+
+prompt_file: "14-ai-development/work-items/AID-2027-080/prompt-v1.md"
+prompt_sha256: "ba480f86c999d4ea7f6f587abe77f8b3c9f36093426f4c79ab22caad9edeb298"
+prompt_bytes: 1613
+prompt_file_blob_sha: "d3fcd229133826be7f48a072fa057f6e3c3d9ae9"
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "NOT_APPLICABLE — pure documentation and evidence registration."
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-080/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-080/prompt-v1.md"
+  blocker_reason: "In-tree manifest retains review.status: PENDING and reviewed_head_sha: null; live 2/2 independent cold-start review verdicts and Owner acceptance are bound to the final frozen HEAD commit SHA externally via AIMBA_REVIEW_EVIDENCE."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
