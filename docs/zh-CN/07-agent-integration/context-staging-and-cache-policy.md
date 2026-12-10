@@ -56,7 +56,7 @@ document_metadata:
 **Context Staging and Cache Policy**
 
 - 源规范：[规范性原文](../../../07-agent-integration/context-staging-and-cache-policy.md)
-- 源版本： 6651c6dabf313a6139acde55e36d7e47e7f7ba3a
+- 源版本： ce9b5c4cdd949e0c3e2546c957164ba082671cd3
 - 对应英文：[Context Staging and Cache Policy](../../en/07-agent-integration/context-staging-and-cache-policy.md)
 <!-- bilingual-pair: ../../en/07-agent-integration/context-staging-and-cache-policy.md -->
 

@@ -45,6 +45,9 @@ document_metadata:
     canonical_conflict_status: "None"
     canonical_conflict_resolution: null
     normative_status: "Normative"
+  bilingual_counterpart:
+    en: "docs/en/07-agent-integration/context-staging-and-cache-policy.md"
+    zh-CN: "docs/zh-CN/07-agent-integration/context-staging-and-cache-policy.md"
 ---
 
 # Context Staging and Cache Policy

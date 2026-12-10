@@ -116,22 +116,18 @@ Adapter 必须识别精确的 managed region。如果 Agent 无法隔离该区�
 
 ## 5. Delivery、receipt、acceptance、application
 
-投递生命周期语义与 `06-memory-context/context-versioning.md` §14.2 唯一权威状态机 1-to-1 对齐（Issue #3144）。旧术语 `Delivered` 已废止并由 `Dispatched` 取代。
-
-| 状态 / 标记 | 含义 | 证据 |
+| State/term | Meaning | Evidence |
 |---|---|---|
-| `Prepared` | Brain 已生成并私下暂存 delivery artifact | Brain `DeliveryIntent` + 可见性门禁 |
-| `Dispatched` | Transport 已将 artifact 交给 Adapter endpoint（取代旧 `Delivered`） | H 传输交接记录 |
-| `Received` | Adapter 针对完整 `(delivery_id, attempt_id, context_version_id)` 三元组确认收到 | Adapter receipt |
-| `Accepted` | Adapter 已验证 scope、version、capability、budget、operations 且经 G 独立边界校验 | Adapter acceptance + G 校验 |
-| `Applied` | 精确 target version 已在 inference boundary 的 managed region 物化（`coverage = FULL` / `COMPLETE`） | 经 G 验证的 C `AppliedAttestation` |
-| `Rejected` | Adapter/边界以类型化原因拒绝 artifact | 经认证拒绝记录 |
-| `Expired` | 在 Full `Applied` 前依据 validity policy 过期 | Brain 过期记录 |
-| `Superseded` | 更新的权威 version/ForgetFence/撤销使待处理尝试过时 | Brain context/delivery 记录 |
-| `Unknown` | 非终态不确定性（超时、崩溃、离线、ACK 丢失、证据不全）；fail-closed | 待对账；绝非成功 |
-| `TerminalConflict` | 同一三元组出现互斥终态事实时的只读 fail-closed 覆写 | 冻结直至审计并以新 `attempt_id` 重试 |
+| Prepared | Brain 已生成 delivery artifact | Brain delivery record |
+| Delivered | Transport 已将 artifact 交给 Adapter endpoint | Transport result |
+| Received | Adapter 确认收到 artifact | Adapter receipt |
+| Accepted | Adapter 已验证 scope、version、capability、budget、operations | Adapter acceptance |
+| Applied | 精确 target version 已在 inference boundary 的 managed region 中物化 | Adapter attestation |
+| Rejected | Adapter 以 typed reason 拒绝 artifact | Adapter rejection |
+| Expired | 根据 validity policy，artifact 已不再符合资格 | Brain delivery state |
+| Superseded | 更新的权威 version 使该 delivery 过时 | Brain context/delivery record |
 
-`Dispatched` 不等于 `Received`；`Received` 不等于 `Accepted`；`Accepted` 不等于 `Applied`。
+Delivered 不等于 Received；Received 不等于 Accepted；Accepted 不等于 Applied。
 
 Adapter MUST NOT 仅因为收到、解析、排队、缓存、追加到未使用的 template，或将 update 转发到上游，就报告 Applied；除非已确认该内容确实在 boundary 处物化到 managed region。
 
@@ -174,41 +170,34 @@ Full Applied 必须使用精确的 `agent-integration/managed-region/v1+sha-256`
 ~~~mermaid
 stateDiagram-v2
   [*] --> Prepared
-  Prepared --> Dispatched: transport handoff
-  Dispatched --> Received: Adapter receipt
-  Dispatched --> Expired: TTL elapsed
+  Prepared --> Delivered: transport handoff
+  Delivered --> Received: Adapter receipt
+  Delivered --> Expired: TTL elapsed
   Received --> Accepted: validation succeeds
   Received --> Rejected: validation fails
   Accepted --> Applied: applied at inference boundary
   Accepted --> Rejected: pre-apply condition invalid
   Prepared --> Superseded: newer version
-  Dispatched --> Superseded: newer version
+  Delivered --> Superseded: newer version
   Received --> Superseded: newer version
   Accepted --> Superseded: newer version before apply
-  Dispatched --> Unknown: timeout or lost ACK
-  Received --> Unknown: timeout or lost ACK
-  Accepted --> Unknown: timeout or lost ACK
-  Unknown --> Applied: verified causally ordered proof
-  Unknown --> Rejected: verified rejection
-  Unknown --> Expired: reconciled expired evidence (TTL elapsed)
-  Unknown --> Superseded: invalidated before apply
   Rejected --> [*]
   Applied --> [*]
   Expired --> [*]
   Superseded --> [*]
 ~~~
 
-规范转换由 `06-memory-context/context-versioning.md` §14.2 统一治理。终态为 `Applied`、`Rejected`、`Expired` 与 `Superseded`；`Unknown` 为非终态不确定性（fail-closed），`TerminalConflict` 为同一 `(delivery_id, attempt_id, context_version_id)` 出现互斥终态事实时的只读 fail-closed 覆写。终态失败后的重试必须（MUST）使用新的 `attempt_id`（或针对新目标的新 `delivery_id`）。
+终态 delivery states 为 Applied、Rejected、Expired 和 Superseded。终态失败后的 retry 使用新的 delivery identity，除非 protocol semantics 明确定义了 retry identity。
 
 Transitions：
-- `Prepared` 到 `Dispatched`：transport 确认 handoff（取代旧 `Delivered`）。
-- `Dispatched` 到 `Received`：Adapter 针对完整三元组返回 receipt。
-- `Received` 到 `Accepted`：scope/schema/capability/base/budget validation 通过。
-- `Received`/`Accepted` 到 `Rejected`：validation 或应用前条件失败。
-- `Accepted` 到 `Applied`：精确 target version 在 inference boundary 以经验证的 Full 覆盖物化。
-- 待处理状态到 `Superseded`：更新的权威 version、`ForgetFence` 或撤销使尝试失效。
-- 待处理状态到 `Expired`：validity policy 在 Full `Applied` 前到期。
-- 待处理状态到 `Unknown`：超时、崩溃、Adapter 离线或 ACK 丢失；仅在收到经验证且因果序可证的终态证明后收敛。
+- Prepared to Delivered：transport 确认 handoff。
+- Delivered to Received：Adapter 针对 delivery ID 返回 receipt。
+- Received to Accepted：scope/schema/capability/base/budget validation 通过。
+- Received to Rejected：validation 失败。
+- Accepted to Applied：精确 target version 在 inference boundary 物化。
+- Accepted to Rejected：应用前条件变为无效。
+- Pending state to Superseded：更新的权威 version 使 artifact 失效。
+- Pending state to Expired：validity policy 在应用前到期。
 
 Timeout 既不是 Applied，也不是 Rejected。记录 pending/unknown transport outcome，并按 delivery ID/version 进行 reconciliation。
 

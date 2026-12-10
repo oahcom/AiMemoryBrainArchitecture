@@ -116,22 +116,18 @@ Adapter must identify the exact managed region. If the Agent cannot isolate it, 
 
 ## 5. Delivery, receipt, acceptance, application
 
-Delivery lifecycle semantics align 1-to-1 with the sole authoritative state machine in `06-memory-context/context-versioning.md` §14.2 (Issue #3144). Legacy `Delivered` is retired and replaced by `Dispatched`.
-
-| State/marker | Meaning | Evidence |
+| State/term | Meaning | Evidence |
 |---|---|---|
-| `Prepared` | Brain produced and privately staged a delivery artifact | Brain `DeliveryIntent` + visibility gate |
-| `Dispatched` | Transport handed artifact to Adapter endpoint (supersedes legacy `Delivered`) | H transport handoff record |
-| `Received` | Adapter confirms artifact receipt for complete `(delivery_id, attempt_id, context_version_id)` tuple | Adapter receipt |
-| `Accepted` | Adapter validated scope, version, capability, budget, operations + G independent boundary validation | Adapter acceptance + G validation |
-| `Applied` | Exact target version materialized in managed region at an inference boundary (`coverage = FULL` / `COMPLETE`) | C `AppliedAttestation` verified by G |
-| `Rejected` | Adapter/boundary declines artifact with typed reason | Authenticated rejection |
-| `Expired` | Artifact no longer eligible under validity policy before Full `Applied` | Brain expiry record |
-| `Superseded` | Newer authoritative version/fence/revocation makes pending attempt obsolete | Brain context/delivery record |
-| `Unknown` | Non-terminal uncertainty (timeout, crash, offline, lost ACK, incomplete evidence); fail-closed | Reconciliation pending; never success |
-| `TerminalConflict` | Read-only fail-closed override when mutually exclusive terminal facts exist for the same tuple | Frozen until audit + fresh `attempt_id` |
+| Prepared | Brain produced a delivery artifact | Brain delivery record |
+| Delivered | Transport handed artifact to Adapter endpoint | Transport result |
+| Received | Adapter confirms artifact receipt | Adapter receipt |
+| Accepted | Adapter validated scope, version, capability, budget, operations | Adapter acceptance |
+| Applied | Exact target version materialized in managed region at an inference boundary | Adapter attestation |
+| Rejected | Adapter declines artifact with typed reason | Adapter rejection |
+| Expired | Artifact no longer eligible under validity policy | Brain delivery state |
+| Superseded | Newer authoritative version makes delivery obsolete | Brain context/delivery record |
 
-`Dispatched` is not `Received`; `Received` is not `Accepted`; `Accepted` is not `Applied`.
+Delivered is not Received; Received is not Accepted; Accepted is not Applied.
 
 Adapter MUST NOT report Applied merely because it received, parsed, queued, cached, appended to an unused template, or forwarded an update upstream without confirmation of actual managed-region materialization at the boundary.
 
@@ -174,41 +170,34 @@ Full Applied requires the exact `agent-integration/managed-region/v1+sha-256` ca
 ~~~mermaid
 stateDiagram-v2
   [*] --> Prepared
-  Prepared --> Dispatched: transport handoff
-  Dispatched --> Received: Adapter receipt
-  Dispatched --> Expired: TTL elapsed
+  Prepared --> Delivered: transport handoff
+  Delivered --> Received: Adapter receipt
+  Delivered --> Expired: TTL elapsed
   Received --> Accepted: validation succeeds
   Received --> Rejected: validation fails
   Accepted --> Applied: applied at inference boundary
   Accepted --> Rejected: pre-apply condition invalid
   Prepared --> Superseded: newer version
-  Dispatched --> Superseded: newer version
+  Delivered --> Superseded: newer version
   Received --> Superseded: newer version
   Accepted --> Superseded: newer version before apply
-  Dispatched --> Unknown: timeout or lost ACK
-  Received --> Unknown: timeout or lost ACK
-  Accepted --> Unknown: timeout or lost ACK
-  Unknown --> Applied: verified causally ordered proof
-  Unknown --> Rejected: verified rejection
-  Unknown --> Expired: reconciled expired evidence (TTL elapsed)
-  Unknown --> Superseded: invalidated before apply
   Rejected --> [*]
   Applied --> [*]
   Expired --> [*]
   Superseded --> [*]
 ~~~
 
-Normative transitions are governed by `06-memory-context/context-versioning.md` §14.2. Terminal delivery states are `Applied`, `Rejected`, `Expired`, and `Superseded`; `Unknown` is non-terminal uncertainty (fail-closed) and `TerminalConflict` is a read-only fail-closed override on mutually exclusive terminal facts for the same `(delivery_id, attempt_id, context_version_id)`. A retry after terminal failure MUST use a distinct `attempt_id` (or new `delivery_id` for a new target).
+Terminal delivery states are Applied, Rejected, Expired, and Superseded. A retry after terminal failure uses a new delivery identity unless protocol semantics explicitly define retry identity.
 
 Transitions:
-- `Prepared` to `Dispatched`: transport confirms handoff (supersedes legacy `Delivered`).
-- `Dispatched` to `Received`: Adapter receipt for complete tuple.
-- `Received` to `Accepted`: scope/schema/capability/base/budget validation passes.
-- `Received`/`Accepted` to `Rejected`: validation or pre-application condition fails.
-- `Accepted` to `Applied`: exact target version is materialized at an inference boundary with verified Full coverage.
-- Pending state to `Superseded`: newer authoritative version, `ForgetFence`, or revocation invalidates attempt.
-- Pending state to `Expired`: validity policy elapses before Full `Applied`.
-- Pending state to `Unknown`: timeout, crash, offline Adapter, or lost ACK; converges only on verified causally ordered terminal proof.
+- Prepared to Delivered: transport confirms handoff.
+- Delivered to Received: Adapter receipt for delivery ID.
+- Received to Accepted: scope/schema/capability/base/budget validation passes.
+- Received to Rejected: validation fails.
+- Accepted to Applied: exact target version is materialized at an inference boundary.
+- Accepted to Rejected: pre-application condition becomes invalid.
+- Pending state to Superseded: newer authoritative version invalidates artifact.
+- Pending state to Expired: validity policy elapses before application.
 
 Timeout is not Applied or Rejected. Record pending/unknown transport outcome and reconcile by delivery ID/version.
 

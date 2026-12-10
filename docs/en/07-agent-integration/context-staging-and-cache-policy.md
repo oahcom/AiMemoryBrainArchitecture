@@ -51,7 +51,7 @@ document_metadata:
 ---
 
 - Source: [Normative source specification](../../../07-agent-integration/context-staging-and-cache-policy.md)
-- Source revision: 6651c6dabf313a6139acde55e36d7e47e7f7ba3a
+- Source revision: ce9b5c4cdd949e0c3e2546c957164ba082671cd3
 - Chinese counterpart: [上下文分级退化与缓存策略档位](../../zh-CN/07-agent-integration/context-staging-and-cache-policy.md)
 <!-- bilingual-pair: ../../zh-CN/07-agent-integration/context-staging-and-cache-policy.md -->
 

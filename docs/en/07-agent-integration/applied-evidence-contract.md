@@ -320,7 +320,7 @@ An AppliedAttestation must bind, at minimum, the tuple above plus context identi
 
 ### 4. Eight-state read-only derived observation view
 
-The following eight values are a read-only derived observation view mapped 1-to-1 to the sole authoritative Delivery Lifecycle State Machine in `06-memory-context/context-versioning.md` §14.2 (Issue #3144: `DeliveryIntended`→`Prepared`, `Dispatched`→`Dispatched`, `Received`→`Received`, `Verified`→`Accepted`, `Applied`→`Applied`, `ApplyFailed`→`Rejected`, `Unknown`→`Unknown`, `SupersededByNewerVersion`→cross-version relation on historical `Applied` / `Superseded` for pending attempts, plus `TerminalConflict` override). It is not a separate write-side state machine; each view is reconstructed from immutable owner facts and G's verification record.
+The following eight values are a derived observation view, not a new authoritative write-side state machine. Each view is reconstructed from immutable owner facts and G's verification record.
 
 | Derived view | Sole source fact / trigger | Identity and meaning | Permitted next observation |
 |---|---|---|---|
