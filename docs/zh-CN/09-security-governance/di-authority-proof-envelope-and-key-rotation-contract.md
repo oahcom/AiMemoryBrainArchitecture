@@ -48,7 +48,7 @@ document_metadata:
 # D/I 权威证明信封与密钥轮换契约（#3220 A1）
 
 - 源规范：[根目录 D/I 权威证明信封与密钥轮换契约](../../../09-security-governance/di-authority-proof-envelope-and-key-rotation-contract.md)
-- 源版本： 4b0966c7f24b7b8a2e20731692b960d6160c99e9
+- 源版本： 038f936c32e87908173958e6925be6b35911f220
 
 > **契约状态：** 候选纯架构规范（`Draft`、`Unverified`、`Non-Canonical`、`Informative`）；待 Owner D/I 批准。外部运行时实现与跨语言验证不在本仓范围（`NOT RUN`）。
 
@@ -62,14 +62,14 @@ Issue `#3220` A1 定义 Owner D（`d_fence_generation`、`d_commit_cursor`）与
 `AIMBA-SIGNED-PAYLOAD || 0x00 || u32_be(len(hdr)) || hdr || u64_be(len(payload)) || payload`
 
 - **规范化：** `hdr` 与 `payload` 为采用 UTF-16 码元字典序键排序的 UTF-8 **RFC 8785（JCS）** 字节串（对齐 `#3146`）。实现不得（MUST NOT）以区域排序、Unicode 标量值排序或保留空白的 JSON 替代。
-- **组合线缆信封结构：** 外层 JSON 对象必须（MUST）严格仅含 `{"payload": <canonical_jcs_object>, "signatures": {"owner_d": {"protected": <hdr_d_jcs_object>, "signature": <base64url_no_pad>}, "owner_i": {"protected": <hdr_i_jcs_object>, "signature": <base64url_no_pad>}}}`。每个嵌套签名对象（`owner_d`、`owner_i`）必须（MUST）严格仅含 `protected` 与 `signature`，不得（MUST NOT）重复携带各自 `payload` 或任何额外/未知字段。重复键或未知顶层/嵌套字段均必须（MUST）fail-closed（`AUTHORIZATION_INDETERMINATE`）。
+- **组合线缆信封结构（规范信封双权威特化）：** 本契约定义 `principal-actor-and-authorization-contract.md#canonical-signed-payload-and-signature-envelope`（第 6 项）的规范双签特化形态。外层 JSON 对象必须（MUST）严格仅含 `{"payload": <base64url_no_pad(payload_bytes)>, "signatures": {"owner_d": {"protected": <base64url_no_pad(hdr_d)>, "signature": <base64url_no_pad(sig_d)>}, "owner_i": {"protected": <base64url_no_pad(hdr_i)>, "signature": <base64url_no_pad(sig_i)>}}}`。其中 `payload` 必须（MUST）为规范 UTF-8 RFC 8785 JCS 字节串 `payload_bytes` 的无填充规范 base64url 编码；每个嵌套签名对象（`owner_d`、`owner_i`）必须（MUST）严格仅含 `protected`（各自规范 UTF-8 JCS 保护头 `hdr_d` / `hdr_i` 的无填充规范 base64url 编码）与 `signature`（原始签名字节的无填充规范 base64url 编码），不得（MUST NOT）重复携带各自 `payload` 或任何额外/未知字段。校验器必须（MUST）直接解码精确 base64url 字节而不得重新序列化 JSON，对非规范 base64url、重复键或未知顶层/嵌套字段一律必须（MUST）fail-closed（`AUTHORIZATION_INDETERMINATE`）。
 - **双权威独立性与域绑定：** Owner D（`d_fence_generation`、`d_commit_cursor`）与 Owner I（`i_permission_epoch`）必须（MUST）持有互异签发者身份（`d_issuer_id != i_issuer_id`）及独立密钥（`d_kid`、`i_kid`）；单一签发者不得（MUST NOT）同时背书两域。`signatures.owner_d` 必须（MUST）经 `IssuerTrustRegistry` 解析至 `payload.d_issuer_id`（`authority_domain = "owner_d"`、`hdr_d.kid = d_kid`）并规范背书 `d_fence_generation` 与 `d_commit_cursor`；`signatures.owner_i` 必须（MUST）经 `IssuerTrustRegistry` 解析至 `payload.i_issuer_id`（`authority_domain = "owner_i"`、`hdr_i.kid = i_kid`）并规范背书 `i_permission_epoch`。`signatures.owner_d` 与 `signatures.owner_i` 必须（MUST）各自使用 `AIMBA-SIGNED-PAYLOAD || 0x00 || u32_be(len(hdr_x)) || hdr_x || u64_be(len(payload)) || payload` 与严格仅含 `alg`、`kid`、`typ`（`"AIMBA-TRUST-CHAIN"`）和 `v`（`1`）的独立 JCS `protected` 头（对齐 `principal-actor-and-authorization-contract.md#canonical-signed-payload-and-signature-envelope`）对完全相同的规范 JCS `payload` 字节独立签名。任一签名缺失、过期、被撤销或跨域替代均必须（MUST）fail-closed（`AUTHORIZATION_INDETERMINATE`）。
 - **精确 `uint64` 线缆编码：** `d_fence_generation`、`i_permission_epoch` 与 `d_commit_cursor` 必须（MUST）编码为匹配 `^(0|[1-9][0-9]*)$` 且范围在 `0..=18446744073709551615` 的 JSON 字符串（受检十进制转换，避免 RFC 8785 §3.1 `2^53 - 1` 精度损失）。实现必须（MUST）拒绝原始 JSON 数字、除 `"0"` 外的前导零、正负号、空白、小数、指数或溢出。未知授权影响字段必须（MUST）拒绝。
 
 ## 3. 确定性 JCS 向量（跨语言 `NOT RUN`）
 
 - **UTF-16 排序判别向量：** `{"😀":2,"":1}` —— `U+1F600`（`0xD83D 0xDE00`）排在 `U+E000`（`0xE000`）之前；标量值排序不符合规范。
-- **双签输入构造（跨语言 `NOT RUN`）：** 给定规范 UTF-8 JCS `payload_bytes`（无尾换行）及双方各自的规范 UTF-8 JCS 保护头 `hdr_d = jcs(signatures.owner_d.protected)` 与 `hdr_i = jcs(signatures.owner_i.protected)`（各自严格仅含 `{alg, kid, typ: "AIMBA-TRUST-CHAIN", v: 1}`），两份独立签名输入分别为：
+- **双签输入构造（跨语言 `NOT RUN`）：** 给定解码后的 `payload_bytes = base64url_no_pad_decode(envelope.payload)` 及双方各自的解码保护头 `hdr_d = base64url_no_pad_decode(envelope.signatures.owner_d.protected)` 与 `hdr_i = base64url_no_pad_decode(envelope.signatures.owner_i.protected)`（均校验为无尾换行的精确规范 UTF-8 RFC 8785 JCS 字节串，且保护头严格仅含 `{alg, kid, typ: "AIMBA-TRUST-CHAIN", v: 1}`），两份独立签名输入分别为：
   - `signing_input_d = AIMBA-SIGNED-PAYLOAD || 0x00 || u32_be(len(hdr_d)) || hdr_d || u64_be(len(payload_bytes)) || payload_bytes`
   - `signing_input_i = AIMBA-SIGNED-PAYLOAD || 0x00 || u32_be(len(hdr_i)) || hdr_i || u64_be(len(payload_bytes)) || payload_bytes`
 - **规范 D/I 证明载荷（精确 UTF-8 JCS `payload_bytes`，无尾换行）与已核验 SHA-256：**
@@ -85,9 +85,9 @@ Issue `#3220` A1 定义 Owner D（`d_fence_generation`、`d_commit_cursor`）与
 
 ## 5. 密钥轮换宽限期裁定、时间边界、离线撤销与信任根防回滚
 
-- **Phase 1 密钥宽限期裁定：** 任何轮换重叠窗口均必须（MUST）具备已注册的起止宽限边界。在该有界重叠窗口内，未撤销旧密钥仅在同时满足以下两项条件时可（MAY）用于历史归档/恢复链重放验证：（1）验证落在已注册轮换重叠起止宽限边界内；（2）凭证签名的 `not_before`/`not_after` 有效窗口覆盖该历史操作时间戳；任何超出已注册宽限边界的旧密钥验证，或针对已过期/尚未生效历史凭证的验证，均必须（MUST）fail-closed 拒绝（`AUTHORIZATION_INDETERMINATE`）。旧密钥不得（MUST NOT）签发、颁发或授权新的实时受保护请求（强制使用当前活跃密钥与 `i_permission_epoch`）。撤销严格优先于宽限期：已撤销密钥必须（MUST）立即拒绝，宽限期不得（MUST NOT）延长撤销密钥权限或绕过过期 `i_permission_epoch`。本裁决已与 `scope-and-revocation-policy.md`（§16–§17）及 `principal-actor-and-authorization-contract.md`（要素 3–4）同步对齐。
+- **Phase 1 密钥宽限期裁定：** 任何轮换重叠窗口均必须（MUST）具备已注册的起止宽限边界。在该有界重叠窗口内，未撤销旧密钥仅在同时满足以下两项条件时可（MAY）用于历史归档/恢复链重放验证：（1）验证落在已注册轮换重叠起止宽限边界内；（2）凭证签名的 `not_before`/`not_after` 有效窗口覆盖该历史操作时间戳；任何超出已注册宽限边界的旧密钥验证，或针对已过期/尚未生效历史凭证的验证，均必须（MUST）fail-closed 拒绝（`AUTHORIZATION_INDETERMINATE`）。旧密钥不得（MUST NOT）签发、颁发或授权新的实时受保护请求（强制使用当前活跃密钥与 `i_permission_epoch`）。撤销严格优先于宽限期：已撤销密钥必须（MUST）立即拒绝，宽限期不得（MUST NOT）延长撤销密钥权限或绕过过期 `i_permission_epoch`。规范前向对齐说明：本契约作为候选规范冻结上述历史重放宽限边界与凭证有效窗口要求；基线文档 `scope-and-revocation-policy.md`（§16–§17）与 `principal-actor-and-authorization-contract.md`（要素 3–4）的对应同步由独立关联变更跟进，以保持 0-overlap 收敛。
 - **时间边界与离线撤销：** 要求采用 `uint64` UTC Unix 秒、`not_before < not_after`、有限 `max_clock_skew` 及受检 `uint64` 时间算术（溢出必须失败封闭为 `AUTHORIZATION_INDETERMINATE`）；超界偏差或不可信时钟回退必须（MUST）fail-closed，时钟校正不得（MUST NOT）延长密钥或 Nonce 保留窗口。断网校验器不得（MUST NOT）凭过期撤销态或宽限密钥授权新实时请求；恢复须经认证连续撤销高水位对齐（断序/回退返回 `POLICY_UNAVAILABLE`）。
-- **信任根防回滚：** `IssuerTrustRegistry` 必须（MUST）携带与注册表摘要绑定的签名单调递增 `trust_root_version`；消费方必须（MUST）拒绝更低版本、同版本摘要分叉或无签名版本跃迁。消费方必须（MUST）跨进程重启、故障恢复与状态还原（restore）持久化保存最高已认证的 `(trust_root_version, registry_digest)` 高水位元组，并在接受任何权威证明前以该持久高水位校验所呈现的注册表；高水位缺失、损坏、不可读、低版本或同版本分叉均必须（MUST）fail-closed（`POLICY_UNAVAILABLE`）。
+- **信任根防回滚：** `IssuerTrustRegistry` 必须（MUST）携带与注册表摘要绑定的签名单调递增 `trust_root_version`；消费方必须（MUST）拒绝更低版本、同版本摘要分叉或无签名版本跃迁。消费方必须（MUST）在严格独立于被还原状态回滚域之外的抗回滚权威存储/独立信任边界中维护最高已认证的 `(trust_root_version, registry_digest)` 高水位锚点（防止快照与本地高水位一并回滚），并在启动、故障恢复及状态还原（restore）后执行经认证的高水位对账，通过后方可接受任何权威证明；独立高水位锚点缺失、损坏、不可读、未认证、低版本或同版本分叉均必须（MUST）fail-closed（`POLICY_UNAVAILABLE`）。
 
 ## 6. 可机检边界矩阵（`V1`–`V14`，状态：`NOT RUN`）
 
@@ -103,7 +103,7 @@ Issue `#3220` A1 定义 Owner D（`d_fence_generation`、`d_commit_cursor`）与
 | `V8` | 仍处于轮换宽限期内的已撤销密钥 | `REJECTED`（撤销严格优先于宽限期） |
 | `V9` | 非法时间边界（`not_before >= not_after`）、超界 `max_clock_skew` 或 `uint64` 溢出 | `REJECTED`（`AUTHORIZATION_INDETERMINATE`） |
 | `V10` | 断网校验器持过期或断序撤销状态处理实时请求 | `REJECTED`（`POLICY_UNAVAILABLE`） |
-| `V11` | `trust_root_version` 回退、同版本摘要分叉、无签名跃迁、跨重启/恢复/还原相对持久高水位回滚，或持久高水位缺失/损坏/不可读 | `REJECTED`（`POLICY_UNAVAILABLE`；拒绝信任根回滚） |
+| `V11` | `trust_root_version` 回退、同版本摘要分叉、无签名跃迁、跨重启/恢复/还原或快照与本地状态联合回滚（相对还原回滚域外的独立抗回滚高水位权威），或独立高水位锚点缺失/损坏/不可读/未认证 | `REJECTED`（`POLICY_UNAVAILABLE`；拒绝信任根回滚） |
 | `V12` | 线性化前持久 Nonce 存储不可用 | `REJECTED`（`AUTHORIZATION_INDETERMINATE`；零受保护副作用） |
 | `V13` | 缺失 `owner_d` 或 `owner_i` 签名 | `REJECTED`（`AUTHORIZATION_INDETERMINATE`；双签缺一不可） |
 | `V14` | 跨域替代（`d_issuer_id == i_issuer_id` 或共用密钥） | `REJECTED`（`AUTHORIZATION_INDETERMINATE`） |

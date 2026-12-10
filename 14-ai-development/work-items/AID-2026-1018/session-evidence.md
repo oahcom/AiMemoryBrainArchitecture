@@ -51,7 +51,7 @@ document_metadata:
 ## Session role / use case
 
 - Role: `implementation_authoring`
-- Scope: Authoring, linear rebase onto `release/2026-12-10`, and work-item evidence registration for PR #3437 (`docs/09-security-3220-di-authority-proof-envelope`) adding the pure-architecture D/I Authority Proof Envelope and Key Rotation Contract and synchronizing related `09-security-governance` bilingual mirrors for Issue #3220.
+- Scope: Authoring, linear rebase onto `release/2026-12-10`, 0-overlap convergence, and work-item evidence registration for PR #3437 (`docs/09-security-3220-di-authority-proof-envelope`) adding the pure-architecture D/I Authority Proof Envelope and Key Rotation Contract across canonical root and EN/zh-CN mirrors for Issue #3220 (6 files total).
 
 ## Session identity
 
@@ -80,7 +80,7 @@ implementing_ai_session: NOT_EXPOSED_BY_PLATFORM
 
 ## AI-visible output
 
-- Added and synchronized 9 architecture documentation files under `09-security-governance/`, `docs/en/09-security-governance/`, and `docs/zh-CN/09-security-governance/` (`di-authority-proof-envelope-and-key-rotation-contract.md`, `principal-actor-and-authorization-contract.md`, `scope-and-revocation-policy.md`).
+- Added 3 architecture documentation files under `09-security-governance/`, `docs/en/09-security-governance/`, and `docs/zh-CN/09-security-governance/` (`di-authority-proof-envelope-and-key-rotation-contract.md`; 6-file 0-overlap scope after stripping overlapping baseline policy files).
 - Claimed `AID-2026-1018` via `scripts/ci/claim_work_item.py` (A authority `refs/heads/aid-claims/AID-2026-1018` and B projection `refs/heads/work-item-claims`).
 - Registered `14-ai-development/work-items/AID-2026-1018/manifest.yaml`, `14-ai-development/work-items/AID-2026-1018/prompt-v1.md`, and `14-ai-development/work-items/AID-2026-1018/session-evidence.md` (`14-ai-development/work-items/INDEX.md` intentionally untouched).
 

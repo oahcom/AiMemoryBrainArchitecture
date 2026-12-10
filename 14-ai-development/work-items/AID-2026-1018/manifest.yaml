@@ -3,11 +3,11 @@ title: "PR #3437: Add pure-arch D/I authority proof envelope and key rotation co
 class: DOC
 risk: R1
 risk_rationale: >-
-  Pure-architecture bilingual documentation addition and synchronization under
-  09-security-governance/** and docs/{en,zh-CN}/09-security-governance/** plus
-  the three CI-mandated procedural evidence files under
-  14-ai-development/work-items/AID-2026-1018/. Zero changes to crates/**, *.rs,
-  Cargo.*, or 14-ai-development/work-items/INDEX.md.
+  Pure-architecture bilingual documentation addition for
+  di-authority-proof-envelope-and-key-rotation-contract.md (root, EN, zh-CN)
+  plus the three CI-mandated procedural evidence files under
+  14-ai-development/work-items/AID-2026-1018/ (6 files total, 0-overlap scope).
+  Zero changes to crates/**, *.rs, Cargo.*, or 14-ai-development/work-items/INDEX.md.
 status: IMPLEMENTED
 id_status: PROVISIONAL
 sponsor: USER-PRINCIPAL-DELEGATED
@@ -30,9 +30,8 @@ prompt_provenance: NOT_VERIFIED
 scope:
   objective: >-
     Add the pure-architecture D/I Authority Proof Envelope and Key Rotation
-    Contract and synchronize principal-actor authorization and scope/revocation
-    policies across canonical root and EN/zh-CN mirrors for Issue #3220 / PR #3437,
-    and register AID-2026-1018 session evidence.
+    Contract across canonical root and EN/zh-CN mirrors for Issue #3220 / PR #3437
+    (6-file 0-overlap scope), and register AID-2026-1018 session evidence.
   in_scope:
     - "09-security-governance/di-authority-proof-envelope-and-key-rotation-contract.md"
     - "docs/en/09-security-governance/di-authority-proof-envelope-and-key-rotation-contract.md"
@@ -85,9 +84,9 @@ implementation:
   status: IMPLEMENTED
   summary: >-
     Added the pure-architecture D/I Authority Proof Envelope and Key Rotation
-    Contract and synchronized principal-actor authorization and scope/revocation
-    policies across canonical root and EN/zh-CN mirrors for Issue #3220, and
-    registered AID-2026-1018 work-item evidence.
+    Contract across canonical root and EN/zh-CN mirrors (3 documentation files)
+    and registered AID-2026-1018 work-item evidence (3 evidence files) for
+    Issue #3220 within the 6-file 0-overlap scope.
   files_changed:
     - "09-security-governance/di-authority-proof-envelope-and-key-rotation-contract.md"
     - "docs/en/09-security-governance/di-authority-proof-envelope-and-key-rotation-contract.md"
