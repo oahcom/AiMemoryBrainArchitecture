@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2027-128
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: 3404
+  pull_request_number: null
+  source_branch: feat/issue-3404-static-signing-key-registry-revocation
+  created_at: "2026-12-10T04:52:50Z"
+  expires_at: "2026-12-24T04:52:50Z"
+  nonce: "405d63065bf17b218ea7ee12fc50006a"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2027-128/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2027-128
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
