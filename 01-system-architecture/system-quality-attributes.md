@@ -13,7 +13,7 @@ document_metadata:
         value: "78159db9a1ce423e0ba83e139052d733f43b89fb91489f5c677f77d44e96149b"
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
         - "14-ai-development/work-items/AID-2026-200/evidence.md"
       revocation: null
@@ -22,7 +22,7 @@ document_metadata:
       last_verified_date: "2026-11-27"
       last_verification_note: "GOV-DOC-002 classification of a normative root that carried no front-matter: records domain, role and the status the document states in its own body (Status: DECIDED quality priorities and measurement principles). Claims no canonical authority (canonical_status stays Non-Canonical) and records no Owner approval. Pre-metadata content blob: 4350733173d29451a8ea4aa6a544de46526b4fd7."
     usage_status: Active
-    modification_status: Modified
+    modification_status: Pending-Reapproval
     supersession:
       supersedes: []
       supersession_reason: null
@@ -186,7 +186,17 @@ Measure CPU, RAM, disk IO, storage growth, GPU/VRAM, and network independently. 
 
 **CANDIDATE:** Resource budgets enforced at admission, compilation scheduling, retrieval candidate expansion, context token/byte planning, and cache sizing.
 
-**TO_VALIDATE:** Feasibility and throughput of model-assisted compilation on target 12–16 GB VRAM systems; no claim is made before benchmark.
+**TO_VALIDATE:** Empirical throughput and latency of model-assisted compilation across `HW-LOCAL-12G` (`QA-05a`), `HW-LOCAL-16G` (`QA-05b`), and `HW-LOCAL-UMA-24G` (`QA-05c`); no empirical performance claim is made before benchmark.
+
+### 8.1 Local compilation hardware profiles and QA-05a/b/c envelope (`COG-20261209-03` / `GATE-COMP-02`)
+
+Model-assisted compilation (`04-memory-compiler/extraction-and-normalization.md` §7) binds the three local hardware profiles to measurable memory ceilings and the four frozen GPU degradation states (`S0_NORMAL`, `S1_BATCH_THROTTLED`, `S2_CPU_TIER1_ONLY`, `S3_DETERMINISTIC_SAFE`). Architectural ceilings and state transitions are **DECIDED**; empirical throughput and latency targets remain **TO_VALIDATE** under §4.1 benchmark declarations:
+
+| Hardware profile | QA-05 budget | Memory envelope | Compiler resource ceiling | Degradation expectation |
+|---|---|---|---|---|
+| `HW-LOCAL-12G` | `QA-05a` | Discrete 12 GB VRAM GPU + host RAM | Compiler VRAM `<= 6.0 GiB`, Tier 2 max batch `<= 2`, Tier 1 CPU (`<= 205M` params) `<= 1.0 GiB` RAM | Operates in `S0_NORMAL` / `S1_BATCH_THROTTLED` under steady load; steps proactively to `S2_CPU_TIER1_ONLY` on burst or foreground GPU contention. |
+| `HW-LOCAL-16G` | `QA-05b` | Discrete 16 GB VRAM GPU + host RAM | Compiler VRAM `<= 10.0 GiB`, Tier 2 max batch `<= 4`, Tier 1 CPU (`<= 205M` params) `<= 1.5 GiB` RAM | Sustains `S0_NORMAL` across standard single-user and burst batches; steps to `S1_BATCH_THROTTLED` under heavy backlog and `S2_CPU_TIER1_ONLY` / `S3_DETERMINISTIC_SAFE` on hard VRAM/fault pressure. |
+| `HW-LOCAL-UMA-24G` | `QA-05c` | Unified Memory Architecture (24 GB shared CPU+GPU RAM) | Combined compiler CPU+GPU working set `<= 8.0 GiB` (GPU/UMA `<= 6.0 GiB`, Tier 1 CPU `<= 1.0 GiB`), Tier 2 max batch `<= 2` | Monitors **combined host+GPU memory pressure** for `S1_BATCH_THROTTLED` / `S2_CPU_TIER1_ONLY` and escalates directly to `S3_DETERMINISTIC_SAFE` on unified-memory swap/pressure breach. |
 
 ## 9. Observability requirements
 
@@ -238,7 +248,9 @@ Logs, metrics, and traces are not substitutes for domain Evidence or Provenance.
 | QA-02 | TO_VALIDATE | High | Establish p50/p95/p99 targets for Recall and Context application on declared hardware. |
 | QA-03 | OPEN | High | Define RTO/RPO and audit availability requirements for intended deployment modes. |
 | QA-04 | TO_VALIDATE | High | Measure useful-memory precision/recall and Agent-level utility versus simple retrieval baselines. |
-| QA-05 | TO_VALIDATE | Medium | Determine resource envelope for model-assisted compilation on local GPU profiles. |
+| QA-05a | TO_VALIDATE | Medium | Validate `HW-LOCAL-12G` (`<= 6.0 GiB` VRAM, batch `<= 2`) throughput and `S0_NORMAL` -> `S3_DETERMINISTIC_SAFE` transitions (`GATE-COMP-02`). |
+| QA-05b | TO_VALIDATE | Medium | Validate `HW-LOCAL-16G` (`<= 10.0 GiB` VRAM, batch `<= 4`) throughput and four-state degradation envelope (`GATE-COMP-02`). |
+| QA-05c | TO_VALIDATE | Medium | Validate `HW-LOCAL-UMA-24G` (`<= 8.0 GiB` combined CPU+GPU) unified-memory pressure handling and fail-safe degradation (`GATE-COMP-02`). |
 | QA-06 | OPEN | Medium | Define evaluation label adjudication and confidence interval methodology. |
 | QA-07 | OPEN | Medium | Define Forget completion and backup/replica residual reporting. |
 | QA-08 | OPEN | Medium | Define Adapter tier conformance coverage and compatibility support window. |
