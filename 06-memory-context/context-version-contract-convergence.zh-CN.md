@@ -35,7 +35,7 @@ document_metadata:
   steward: "Architecture Governance"
   bilingual_counterpart:
     source: null
-    en: "06-memory-context/context-version-contract-convergence.md"
+    en: null
     zh-CN: null
 ---
 
