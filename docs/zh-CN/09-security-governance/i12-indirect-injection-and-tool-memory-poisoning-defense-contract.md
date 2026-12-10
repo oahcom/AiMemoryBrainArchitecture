@@ -48,6 +48,9 @@ document_metadata:
 ---
 # I-12 纵深加固：MCP Tool Poisoning/Rug-Pull 钉扎、Consolidation 污点上界继承铁律与多模态净室回执契约
 
+- 源规范：[规范性原文](../../../09-security-governance/i12-indirect-injection-and-tool-memory-poisoning-defense-contract.md)
+- 源版本: b3905a92081637c6cb87bea7ed589d642ee12fdd
+
 > **范围与隔离声明**：本文为细化不变量 `I-12`（记忆为不可信数据而非可执行指令）及闭合 Issue `#3385`（SEC13-06）的独立零碰撞增补规范。本文与 `#3331`（SEC12-03）严格正交，零触碰 `#3243`/`#3181`/`#3245`/`#3239`，零 `crates/**` 与 CI 修改，不新增第 25 条不变量。
 
 ## 1. 权威基线与威胁面
@@ -81,7 +84,7 @@ document_metadata:
 
 1. **TOFU 契约钉扎与 Rug-Pull 阻断**：运行时 MUST 基于首次信任（TOFU）钉扎 `tool_schema_digest`。重连或 `tools/list_changed` 检测到任意单字节（含零宽字符）漂移 MUST 触发 `ERR_MCP_TOOL_RUG_PULL_DRIFT` 并阻断执行。
 2. **命名空间隔离与劫持整机隔离**：工具 MUST 在 `server_namespace::tool_name` 隔离下执行。跨 Server 描述引用扫描命中跨服务指令注入 MUST 触发 `SHADOWING_VIOLATION` 并隔离整台 Server。
-3. **外部工具输出隔离提取**：外部 MCP 工具返回值默认标记为 `T3`，并进入隔离上下文提取后再持久化。
+3. **外部工具输出隔离提取**：外部 MCP 工具返回值必须 (MUST) 默认标记为 `T3`，并进入隔离上下文提取后再持久化。
 
 ## 5. 多模态净室归一化门禁
 

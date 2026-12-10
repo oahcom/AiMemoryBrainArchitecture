@@ -48,6 +48,9 @@ document_metadata:
 ---
 # I-12 Defense-in-Depth: MCP Tool Poisoning/Rug-Pull Pinning, Consolidation Taint Supremum, and Multimodal Clean-Room Receipt Contract
 
+- Source: [Normative source specification](../../../09-security-governance/i12-indirect-injection-and-tool-memory-poisoning-defense-contract.md)
+- Source revision: b3905a92081637c6cb87bea7ed589d642ee12fdd
+
 > **Scope & Isolation Notice**: This document is a standalone zero-collision addendum refining invariant `I-12` (memory is untrusted data, never executable instructions) for Issue `#3385` (SEC13-06). It is strictly orthogonal to `#3331` (SEC12-03), leaves `#3243`/`#3181`/`#3245`/`#3239` untouched, introduces zero `crates/**` or CI edits, and adds no 25th invariant.
 
 ## 1. Authoritative Baseline and Threat Surface

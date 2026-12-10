@@ -48,6 +48,9 @@ document_metadata:
 ---
 # Phase-2 外部身份联邦与自动化 KMS 密钥轮换状态机契约
 
+- 源规范：[规范性原文](../../../09-security-governance/phase2-federation-and-kms-rotation-contract.md)
+- 源版本: db2f8edafba134189a1b8b399e8b27c4b3afb4e0
+
 > **范围与隔离声明**：本文为闭合 `DG-OPEN-03`（`09-security-governance/README.md`）及 Issue `#3382`（SEC13-02）的独立 **Phase-2 扩展（零 Phase-1 反流）**增补规范。本文与 `#3333`（SEC12-05）及 `#3243` 严格正交，零 `crates/**` 与 CI 修改，严格保持 24 条规范不变量（`I-01`–`I-24`），不新增第 25 条不变量。
 
 ## 1. 权威基线与缺口闭合

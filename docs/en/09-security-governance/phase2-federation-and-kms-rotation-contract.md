@@ -48,6 +48,9 @@ document_metadata:
 ---
 # Phase-2 External Federation and Automated KMS Key Rotation Contract
 
+- Source: [Normative source specification](../../../09-security-governance/phase2-federation-and-kms-rotation-contract.md)
+- Source revision: db2f8edafba134189a1b8b399e8b27c4b3afb4e0
+
 > **Scope & Isolation Notice**: This document is a standalone **Phase-2 Extension (Zero Phase-1 Backflow)** addendum closing `DG-OPEN-03` (`09-security-governance/README.md`) for Issue `#3382` (SEC13-02). It is strictly orthogonal to `#3333` (SEC12-05) and `#3243`, introduces zero `crates/**` or CI edits, and preserves the 24 canonical invariants (`I-01`–`I-24`) without adding a 25th invariant.
 
 ## 1. Authoritative Baseline and Gap Closure

@@ -13,7 +13,7 @@ date: "2026-12-10"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-10
 base_commit_sha: "f57ed70c859b0d061adc09b797e630a065c19847"
-pull_request: null
+pull_request: 3573
 scope:
   objective: "Deliver standalone zero-collision Pure-Arch contracts for SEC13-02 (#3382) and SEC13-06 (#3385) with 1:1:1 bilingual mirrors."
   in_scope:
