@@ -8,6 +8,7 @@ runtime semantic gates.
 from __future__ import annotations
 
 import json
+import time
 from pathlib import Path
 
 import pytest
@@ -168,15 +169,16 @@ def symmetric_types_match(entry: dict) -> bool:
 def valid_grant_verification(
     *,
     permitted_operation: str = "READ",
-    issued_at_epoch_ms: int = 1_699_999_000_000,
-    expires_at_epoch_ms: int = 1_700_003_600_000,
+    issued_at_epoch_ms: int | None = None,
+    expires_at_epoch_ms: int | None = None,
 ) -> dict:
+    now_ms = int(time.time() * 1000)
     return {
         "issuer_ref": "policy-engine:aimba-authz-v1",
         "principal_ref": "principal:agent-reader-01",
         "permitted_operation": permitted_operation,
-        "issued_at_epoch_ms": issued_at_epoch_ms,
-        "expires_at_epoch_ms": expires_at_epoch_ms,
+        "issued_at_epoch_ms": (now_ms - 60_000) if issued_at_epoch_ms is None else issued_at_epoch_ms,
+        "expires_at_epoch_ms": (now_ms + 3_600_000) if expires_at_epoch_ms is None else expires_at_epoch_ms,
         "decision_freshness_verified": True,
         "revocation_checked": True,
         "revoked": False,
@@ -188,7 +190,7 @@ def validate_relation_vocabulary_contract(
     predicate_id: str,
     *,
     operation: str = "READ",
-    now_epoch_ms: int = 1_700_000_000_000,
+    now_epoch_ms: int | None = None,
 ) -> None:
     """Authoritative contract validation entry point combining JSON Schema and semantic invariants."""
     VALIDATOR.validate(contract)
@@ -235,9 +237,14 @@ def validate_relation_vocabulary_contract(
             or not isinstance(verification, dict)
         ):
             raise ValueError("cross-scope relation requires verified explicit sharing authorization proof")
+        effective_now_ms = int(time.time() * 1000) if now_epoch_ms is None else now_epoch_ms
+        if not isinstance(effective_now_ms, int) or isinstance(effective_now_ms, bool) or effective_now_ms <= 0:
+            raise ValueError("now_epoch_ms must be a positive integer epoch timestamp")
         if verification["issued_at_epoch_ms"] >= verification["expires_at_epoch_ms"]:
             raise ValueError("explicit sharing grant validity window is inverted")
-        if now_epoch_ms >= verification["expires_at_epoch_ms"]:
+        if verification["issued_at_epoch_ms"] > effective_now_ms:
+            raise ValueError("explicit sharing grant is not yet valid")
+        if effective_now_ms >= verification["expires_at_epoch_ms"]:
             raise ValueError("explicit sharing grant is expired")
         if verification["permitted_operation"] != operation:
             raise ValueError("explicit sharing grant operation mismatch")
@@ -483,16 +490,17 @@ def test_gate_cm18_01_05_scope_proof_and_all_budgets_are_bounded() -> None:
     )
     validate_relation_vocabulary_contract(cross_scope_ok, predicate_id="core:part_of", operation="READ")
 
-    # P1-02: Expired, revoked, or operation-mismatched explicit sharing grants fail closed.
+    # P1-02: Expired (including stale post-2023 grants under default wall clock), revoked, or operation-mismatched grants fail closed.
     expired_grant = valid_contract()
     expired_grant["entries"][0]["cross_scope_policy"] = "EXPLICIT_SHARED_AUTH_ONLY"
     expired_grant["edge_policy"]["scope_isolation_proof"].update(
         {
             "target_scope_ref": "scope-b",
             "cross_scope_authorized": True,
-            "explicit_sharing_grant_ref": "share-grant-exp",
+            "explicit_sharing_grant_ref": "share-grant-exp-2025",
             "explicit_sharing_grant_verification": valid_grant_verification(
-                expires_at_epoch_ms=1_699_999_500_000
+                issued_at_epoch_ms=1_749_990_000_000,
+                expires_at_epoch_ms=1_750_000_000_000,
             ),
         }
     )
