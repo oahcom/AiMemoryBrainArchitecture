@@ -52,7 +52,7 @@ document_metadata:
 # Storage Row Ownership, Physical Atomicity, SC-13 Restore, and Profile Promotion Contract
 
 - Source: [Normative source specification](../../../10-storage-consistency/storage-ownership-atomicity-sc13-and-profile-promotion-contract.md)
-- Source revision: 42dca9795772565a7b5ab926dac14efec61ed1c0
+- Source revision: c0f615ebd34200be1372536ea1b3109430f29ff3
 - Chinese counterpart: [存储行所有权、物理原子性、SC-13 恢复与配置晋升契约](../../zh-CN/10-storage-consistency/storage-ownership-atomicity-sc13-and-profile-promotion-contract.md)
 
 **Authority & Scope:** Companion normative architecture specification under `10-storage-consistency/` closing the architectural definition boundary of Issue `#3102` (`CF-005`, `CF-007`, `CF-014`, `#1867`). This document complements `storage-physical-consistency-contract.md` without modifying or superseding it (Stage-2 back-link is deferred to avoid concurrent edit overlap with open PR `#3867`). It operates strictly within existing invariants `I-01`–`I-24`, introduces no new invariant, and binds no implementation crates or engine-specific physical file artifacts. It does not promote any Candidate or Draft contract to Approved, close implementation evidence, or claim backend conformance.
@@ -63,9 +63,9 @@ The logical owner of a row or state transition is determined by the domain fact 
 
 | Record or fact | Sole logical authority | Storage responsibility | Prohibited interpretation |
 |---|---|---|---|
-| Canonical identity, lifecycle, `CanonicalCommitCursor`, `ForgetFence`, and target-set lineage | Owner D | Persist the D-issued values atomically with the relevant physical write set; expose only after durable commit. | Storage MUST NOT mint, increment, repair, reinterpret, or independently advance D identity, cursor, or fence values. |
+| Canonical identity, lifecycle, `CanonicalCommitCursor`, `ForgetFence`, target-set lineage, Producer Admission ledger, and Producer Registration receipt | Owner D | Persist the D-issued values atomically with the relevant physical write set; expose only after durable commit. | Storage MUST NOT mint, increment, repair, reinterpret, or independently advance D identity, cursor, producer-admission, or fence values. |
 | Authorization, revocation, and `PermissionEpoch` | Owner I | Persist or validate the exact I-issued epoch/reference required by the operation and bind it to the durable receipt. | A Storage-local flag, D cursor, or backup metadata MUST NOT substitute for I authorization. |
-| Compiler/admission and accepted receipt | Owner E | Persist only the E-owned state and agreed physical intent/receipt records. | A physical receipt MUST NOT promote compiler, canonical, or publication state. |
+| Compiler execution state/evidence and durable ingress `AcceptedReceipt` | Owner E | Persist only the E-owned compiler state and agreed physical intent/ingress-receipt records. | A physical receipt MUST NOT promote compiler, canonical, producer-admission, or publication state. |
 | Context and delivery projection | Owner G | Persist the agreed G-owned physical records and preserve their transaction boundary. | Storage success MUST NOT be interpreted as Delivered or Applied. |
 | Atomic transaction, durable commit-log position, checkpoint, visibility pointer, and storage receipt | Storage execution role | Enforce atomicity, durability ordering, hidden-before-commit visibility, and deterministic recovery evidence. | Storage metadata MUST NOT become a domain authority or a substitute for Owner-issued proof. |
 
@@ -102,4 +102,4 @@ Storage Forget assurance remains a separate four-level ladder: L1 Logical Suppre
 
 ## 4. Acceptance Boundary and Non-Claims
 
-This contract closes only the architecture-definition scope of Issue `#3102` (`CF-005` navigation alignment, `CF-007` D/Storage ownership & SC-13 restore/failover boundary, and `CF-014` Phase 1 vs. Phase 2+ L4 architecture promotion gates). Backend conformance, crash/power-loss tests, restore execution, physical artifact purge, and L4 key-destruction evidence remain separate verification gates and MUST remain unverified until independently demonstrated.
+This Stage-1 companion contract closes the architecture-definition scope of Issue `#3102` (`CF-005` navigation alignment via `10-storage-consistency/README.md`, `CF-007` D/Storage ownership & SC-13 restore/failover boundary, and `CF-014` Phase 1 vs. Phase 2+ L4 architecture promotion gates) with zero concurrent edit overlap against open PR `#3867`. Integration with `storage-physical-consistency-contract.md` is anchored immediately through the authoritative layer index `10-storage-consistency/README.md`; a non-substantive Stage-2 back-link inside `storage-physical-consistency-contract.md` is explicitly deferred until PR `#3867` merges. Backend conformance, crash/power-loss tests, restore execution, physical artifact purge, and L4 key-destruction evidence remain separate verification gates and MUST remain unverified until independently demonstrated.

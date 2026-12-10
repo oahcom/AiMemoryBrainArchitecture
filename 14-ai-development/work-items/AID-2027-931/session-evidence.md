@@ -63,7 +63,7 @@ implementing_ai_session: NOT_AVAILABLE
 
 ## Actual AI input
 
-Archived verbatim in `14-ai-development/work-items/AID-2027-931/prompt-v1.md` (SHA-256 `ba9f795449b97cdf3d6e9ed1463c48bb56cb5afb898023cdc7e1021b376d8593`, 658 bytes).
+Archived verbatim in `14-ai-development/work-items/AID-2027-931/prompt-v1.md` (SHA-256 `d97f3c169c4f48241116e993331c728e5690d5911b808d8078ca03cee8bd0f6f`, 616 bytes, git blob `dde4cc600eb1bbfe9701b7679d90a027f4bedee0`). Exact final PR head commit SHA is bound in the PR #3291 body and git commit history (cannot be embedded self-referentially inside a tracked file).
 
 ## AI-visible output
 

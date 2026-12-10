@@ -52,7 +52,7 @@ document_metadata:
 # 存储行所有权、物理原子性、SC-13 恢复与配置晋升契约
 
 - 源规范：[规范性原文](../../../10-storage-consistency/storage-ownership-atomicity-sc13-and-profile-promotion-contract.md)
-- 源版本：42dca9795772565a7b5ab926dac14efec61ed1c0
+- 源版本：c0f615ebd34200be1372536ea1b3109430f29ff3
 - 英文镜像：[Storage Row Ownership, Physical Atomicity, SC-13 Restore, and Profile Promotion Contract](../../en/10-storage-consistency/storage-ownership-atomicity-sc13-and-profile-promotion-contract.md)
 
 **权威与范围：** 本文件为 `10-storage-consistency/` 下的配套规范性架构契约，用于收口 Issue `#3102`（`CF-005`、`CF-007`、`CF-014`、`#1867`）的架构定义边界。本文件补充 `storage-physical-consistency-contract.md` 而不修改或取代后者（Stage-2 反向链接延后处理，以避免与在途 PR `#3867` 发生并发编辑碰撞）。本文件严格运行在现有不变量 `I-01`–`I-24` 之内，不引入新不变量，且不绑定任何实现 crate 或引擎专属物理文件制品。本文件不将任何 Candidate 或 Draft 契约晋升为 Approved，不关闭实现证据门禁，也不主张后端符合性。
@@ -63,9 +63,9 @@ document_metadata:
 
 | 记录或事实 | 唯一逻辑权威 | Storage 职责 | 禁止的解释 |
 |---|---|---|---|
-| 规范身份、生命周期、`CanonicalCommitCursor`、`ForgetFence` 与目标集谱系 | Owner D | 将 D 签发的值与对应物理写入集原子持久化；仅在持久提交后对外暴露。 | Storage MUST NOT 铸造、递增、修复、重解释或独立推进 D 的身份、游标或围栏值。 |
+| 规范身份、生命周期、`CanonicalCommitCursor`、`ForgetFence`、目标集谱系、Producer Admission 台账与 Producer Registration 回执 | Owner D | 将 D 签发的值与对应物理写入集原子持久化；仅在持久提交后对外暴露。 | Storage MUST NOT 铸造、递增、修复、重解释或独立推进 D 的身份、游标、生产者准入或围栏值。 |
 | 授权、撤销与 `PermissionEpoch` | Owner I | 持久化或校验操作所需的精确 I 签发 epoch/引用，并将其绑定至持久回执。 | Storage 本地标记、D 游标或备份元数据 MUST NOT 替代 I 授权。 |
-| 编译器/准入与已接受回执 | Owner E | 仅持久化 E 拥有的状态及约定的物理意图/回执记录。 | 物理回执 MUST NOT 推进编译器、规范层或发布状态。 |
+| 编译器执行状态/证据与持久入口 `AcceptedReceipt` | Owner E | 仅持久化 E 拥有的编译器状态及约定的物理意图/入口回执记录。 | 物理回执 MUST NOT 推进编译器、规范层、生产者准入或发布状态。 |
 | 上下文与投递投影 | Owner G | 持久化约定的 G 拥有物理记录并保持其事务边界。 | Storage 成功 MUST NOT 被解释为 Delivered 或 Applied。 |
 | 原子事务、持久提交日志位置、检查点、可见性指针与存储回执 | Storage 执行角色 | 强制执行原子性、持久化顺序、提交前隐藏可见性与确定性恢复证据。 | Storage 元数据 MUST NOT 成为领域权威或替代 Owner 签发证明。 |
 
@@ -102,4 +102,4 @@ Storage Forget 保证等级维持独立的四级阶梯：L1 逻辑抑制、L2 �
 
 ## 4. 验收边界与不主张事项
 
-本契约仅收口 Issue `#3102` 的架构定义范围（`CF-005` 导航对齐、`CF-007` D/Storage 所有权与 SC-13 恢复/故障转移边界，以及 `CF-014` Phase 1 与 Phase 2+ L4 架构晋升门禁）。后端符合性、崩溃/断电测试、恢复执行、物理制品清除与 L4 密钥销毁证据属于独立验证门禁，在获得独立证明前 MUST 保持未验证状态。
+本 Stage-1 配套契约收口 Issue `#3102` 的架构定义范围（通过 `10-storage-consistency/README.md` 完成 `CF-005` 导航对齐、`CF-007` D/Storage 所有权与 SC-13 恢复/故障转移边界，以及 `CF-014` Phase 1 与 Phase 2+ L4 架构晋升门禁），且与在途 PR `#3867` 零并发编辑重叠。与 `storage-physical-consistency-contract.md` 的集成已通过权威层索引 `10-storage-consistency/README.md` 即时锚定；`storage-physical-consistency-contract.md` 内部的非实质性 Stage-2 反向链接明确延后至 PR `#3867` 合入后补充。后端符合性、崩溃/断电测试、恢复执行、物理制品清除与 L4 密钥销毁证据属于独立验证门禁，在获得独立证明前 MUST 保持未验证状态。
