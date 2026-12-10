@@ -69,11 +69,8 @@ The exact task prompt is archived verbatim in `14-ai-development/work-items/AID-
 
 - Aligned PR `#3828` branch `docs/issue-3771-stage1-contract` against `origin/release/2026-12-11` (`88ec0983d2d39b085fe346dda07566c610d26a84`), preserving all 6 non-overlapping delivered path(s):
 - `09-security-governance/phase1-policy-domain-permission-epoch-monotonicity-contract.md`
-- `09-security-governance/threat-model-and-adversarial-test-plan.md`
 - `docs/en/09-security-governance/phase1-policy-domain-permission-epoch-monotonicity-contract.md`
-- `docs/en/09-security-governance/threat-model-and-adversarial-test-plan.md`
 - `docs/zh-CN/09-security-governance/phase1-policy-domain-permission-epoch-monotonicity-contract.md`
-- `docs/zh-CN/09-security-governance/threat-model-and-adversarial-test-plan.md`
 - Claimed `AID-2027-920` via `refs/heads/aid-claims/AID-2027-920` + `origin/work-item-claims` projection bound to PR `#3828` (Refs `#3771`).
 - Preserved strict boundary: 0 changes to `crates/**` and `14-ai-development/work-items/INDEX.md`.
 

@@ -18,11 +18,8 @@ scope:
   objective: 'Deliver PR #3828 (docs(security-governance): close SEC20-04 Phase 1 epoch monotonicity contract & TM-07/ADV-10 backlink (#3771)) with 1-to-1 Work Item AID-2027-920 traceability.'
   in_scope:
     - 09-security-governance/phase1-policy-domain-permission-epoch-monotonicity-contract.md
-    - 09-security-governance/threat-model-and-adversarial-test-plan.md
     - docs/en/09-security-governance/phase1-policy-domain-permission-epoch-monotonicity-contract.md
-    - docs/en/09-security-governance/threat-model-and-adversarial-test-plan.md
     - docs/zh-CN/09-security-governance/phase1-policy-domain-permission-epoch-monotonicity-contract.md
-    - docs/zh-CN/09-security-governance/threat-model-and-adversarial-test-plan.md
     - 14-ai-development/work-items/AID-2027-920/manifest.yaml
     - 14-ai-development/work-items/AID-2027-920/prompt-v1.md
     - 14-ai-development/work-items/AID-2027-920/session-evidence.md
@@ -40,15 +37,9 @@ evidence:
 documentation:
   - path: 09-security-governance/phase1-policy-domain-permission-epoch-monotonicity-contract.md
     relationship: design
-  - path: 09-security-governance/threat-model-and-adversarial-test-plan.md
-    relationship: design
   - path: docs/en/09-security-governance/phase1-policy-domain-permission-epoch-monotonicity-contract.md
     relationship: reference
-  - path: docs/en/09-security-governance/threat-model-and-adversarial-test-plan.md
-    relationship: reference
   - path: docs/zh-CN/09-security-governance/phase1-policy-domain-permission-epoch-monotonicity-contract.md
-    relationship: reference
-  - path: docs/zh-CN/09-security-governance/threat-model-and-adversarial-test-plan.md
     relationship: reference
   - path: 14-ai-development/work-items/AID-2027-920/manifest.yaml
     relationship: evidence
@@ -61,11 +52,8 @@ implementation:
   summary: 'docs(security-governance): close SEC20-04 Phase 1 epoch monotonicity contract & TM-07/ADV-10 backlink (#3771) plus 1-to-1 AID-2027-920 Work Item bundle.'
   files_changed:
     - 09-security-governance/phase1-policy-domain-permission-epoch-monotonicity-contract.md
-    - 09-security-governance/threat-model-and-adversarial-test-plan.md
     - docs/en/09-security-governance/phase1-policy-domain-permission-epoch-monotonicity-contract.md
-    - docs/en/09-security-governance/threat-model-and-adversarial-test-plan.md
     - docs/zh-CN/09-security-governance/phase1-policy-domain-permission-epoch-monotonicity-contract.md
-    - docs/zh-CN/09-security-governance/threat-model-and-adversarial-test-plan.md
   tests:
     - python3 scripts/ci/check_work_item_manifest_schema.py --tree HEAD --baseline 14-ai-development/reports/work-item-manifest-ac4-baseline.json
     - python3 scripts/ci/check_work_item_documentation_links.py --root . --tree HEAD --baseline 88ec0983d2d39b085fe346dda07566c610d26a84

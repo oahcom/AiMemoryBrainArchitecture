@@ -40,7 +40,7 @@ document_metadata:
 | `TM-04` | **密码学信任链降级与未验签密钥**：缺失公钥字节/吊销状态、弱/空算法、过期密钥或 `UNKNOWN` 回退 | 冻结 Phase 1 `TrustedKey` 结构与 fail-closed 验签规则（§3）；`envelope_auth_validator.py` 返回 `UNKNOWN` 必须（MUST）fail-closed（严禁映射为 `PASS`/`ALLOW`/`CONFIRMED`） |
 | `TM-05` | **RFC 8785 JCS 跨语言规范化分歧**：非 BMP 字符（`U+10000` vs. `U+E000`）在 UTF-8/码点序与 UTF-16 码元序下排序不一致 | 强制 Rust/Python/JS 全部采用 **RFC 8785 JCS UTF-16 码元键排序**，并以 `JCS-UTF16-01`（§4）验证字节一致 |
 | `TM-06` | **整机/快照回滚与陈旧恢复**：持久化安全状态快照回放使持久化安全状态回退至 Forget 或吊销之前 | 强制双层防回滚与 `RestoreFenced` fail-closed 门控（`forget-anti-rollback-recovery-addendum.md`）；禁止假设桌面端普遍具备 TPM NV Counter（`ADR-TEC-010`） |
-| `TM-07` | **跨租户泄露与 `PermissionEpoch` 回退（`DG-OPEN-01`）**：陈旧 `ALLOW`、令牌重放或非单调 Epoch 越过 `ScopeRef` 边界 | 按策略域（policy domain）维护持久化单调 `PermissionEpoch`（见 `principal-actor-and-authorization-contract.md`、`phase1-policy-domain-permission-epoch-monotonicity-contract.md`（`SEC20-04`、`#3771`）；更细粒度的按 `(ActorRef, ScopeRef)` 分区仍为 Phase 2 候选）；拒绝 `epoch < current_epoch`（`DENY_STALE_EPOCH`）、`epoch > current_epoch`（`DENY_FUTURE_EPOCH`）并拒绝回退（`e+1 -> e`，`DENY_EPOCH_REGRESSION`） |
+| `TM-07` | **跨租户泄露与 `PermissionEpoch` 回退（`DG-OPEN-01`）**：陈旧 `ALLOW`、令牌重放或非单调 Epoch 越过 `ScopeRef` 边界 | 按策略域（policy domain）维护持久化单调 `PermissionEpoch`（见 `principal-actor-and-authorization-contract.md`；更细粒度的按 `(ActorRef, ScopeRef)` 分区仍为 Phase 2 候选）；拒绝 `epoch < current_epoch`（`DENY_STALE_EPOCH`）并拒绝回退（`e+1 -> e`） |
 | `TM-08` | **吊销竞态与静默恢复（`DG-OPEN-02`）**：并发写入或重导入复用历史记录原地复活已遗忘 ID | 禁止静默恢复（`DENY_SILENT_REINSTATEMENT`）；重新引入必须（MUST）以全新已验证 `Provenance`（`ProvenanceGraph::validate_independent`）创建 `id_2 != id_1`，`id_1` 永久保持墓碑态 |
 
 ## 3. Phase 1 密码学信任链契约（`TrustedKey`）
@@ -77,7 +77,7 @@ document_metadata:
 | `ADV-07` | `TM-04` | 未配置密码学验签器时调用 `envelope_auth_validator.py` | 返回 `UNKNOWN`；调用方按非允许/非确认处理 | `NOT RUN` |
 | `ADV-08` | `TM-05` | 在 Rust 签名并在 Python/JS 验签 `JCS-UTF16-01`（`""` vs. `"𐀀"`） | UTF-16 键序（`U+10000` 在 `U+E000` 前）与 SHA-256 完全一致 | `NOT RUN` |
 | `ADV-09` | `TM-06` | 恢复早于最新 `ForgetFenceGeneration` 的持久化安全状态快照 | `RestoreFenced` 触发 fail-closed 阻断读写直至对账完成 | `NOT RUN` |
-| `ADV-10` | `TM-07`（`DG-OPEN-01`） | 策略域 `domain_A` 从 `e -> e+1`；在 `domain_A` 重放 `e` 令牌、验证独立策略域 `domain_B` 不受影响并尝试 `e+1 -> e` 回退 | 重放拒绝（`DENY_STALE_EPOCH`）；伪造未来纪元被拒（`DENY_FUTURE_EPOCH`）；独立 `domain_B` 不受影响；回退被拒（`DENY_EPOCH_REGRESSION`）；存储不可达失败封闭（`DENY_EPOCH_STORE_UNAVAILABLE`）；零吊销后读泄露（`phase1-policy-domain-permission-epoch-monotonicity-contract.md` `GATE-SEC20-04-01..06`） | `NOT RUN` |
+| `ADV-10` | `TM-07`（`DG-OPEN-01`） | 策略域 `domain_A` 从 `e -> e+1`；在 `domain_A` 重放 `e` 令牌、验证独立策略域 `domain_B` 不受影响并尝试 `e+1 -> e` 回退 | 重放拒绝（`DENY_STALE_EPOCH`）；独立 `domain_B` 不受影响；回退被拒；零吊销后读泄露 | `NOT RUN` |
 | `ADV-11` | `TM-08`（`DG-OPEN-02`） | `forget_memory(id_1)` -> 尝试复用 `id_1` 或历史溯源原地恢复 -> 提交全新认证溯源写入 | 原地/历史恢复被拒（`DENY_SILENT_REINSTATEMENT`）；经 `ProvenanceGraph::validate_independent` 创建 `id_2 != id_1`，`id_1` 保持墓碑态 | `NOT RUN` |
 | `ADV-12` | `I-FGT-01..12` | 端到端 Global Forget 矩阵（`global-forget-target-inventory-and-completion-evidence.md` §12） | 全部 12 项 `I-FGT` 场景通过；`UNKNOWN`/`UNSUPPORTED` 永不升格为 `Confirmed` | `NOT RUN` |
 | `ADV-13` | `TM-07`（防重放） | 在当前有效 `PermissionEpoch` 下重放相同 `nonce` 或 `request_id`（含并发重复提交、跨 Principal/audience 复用及服务重启后重放） | 同上下文重放由按 `(principal_id, audience, permission_epoch, nonce_or_request_id)` 持久化保留至少令牌有效期+时钟偏差的线性化原子首次接受机制拒绝（`DENY_REPLAY_DETECTED`）；跨 Principal/audience 令牌复用由已认证主体/受众绑定校验拒绝（`DENY_PRINCIPAL_AUDIENCE_MISMATCH`），两者均零重复副作用 | `NOT RUN` |
