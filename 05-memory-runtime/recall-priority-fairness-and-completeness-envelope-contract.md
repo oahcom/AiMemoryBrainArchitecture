@@ -26,7 +26,7 @@ document_metadata:
       effective_date: null
     archival:
       archived_date: null
-      archival_reason: null
+      archived_reason: null
       archival_reference: null
   authority:
     canonical_status: Non-Canonical
@@ -42,7 +42,7 @@ document_metadata:
 
 ## 1. Scope, Ownership, Authority Boundaries, Invariants & Non-Overlap
 
-- **Scope**: Closes `#3739` (`Wave SR24-03`) by freezing the field-level Memory Runtime specification for Brain-owned Recall priority classification (`P0..P3`), Deficit Round-Robin (DRR) fair-queueing and 5-step overload shedding, deterministic early-stop marginal-gain termination, and the truthful `CompletenessAndOmissionEnvelope`. All uncalibrated numeric thresholds are explicitly tagged `[TO_VALIDATE]` (`I-22`).
+- **Scope**: Closes `#3739` (`Wave SR24-03`) by freezing the field-level Memory Runtime specification for Brain-owned Recall priority classification (`P0..P3`), Weighted Deficit Round-Robin (WDRR) fair-queueing and 5-step overload shedding, deterministic early-stop marginal-gain termination, and the truthful `CompletenessAndOmissionEnvelope`. All uncalibrated numeric thresholds are explicitly tagged `[TO_VALIDATE]` (`I-22`).
 - **Owners & Co-Signers**:
   - Primary Owner: `Owner F` (Memory Runtime).
   - Co-Signers: `Owner D` (Canonical Store & sole logical `ForgetFenceGeneration`/`ForgetFenceCursor` issuer), `Owner G` (Context Engine consumer of `CompletenessAndOmissionEnvelope`), `Owner H` (BMCP wire/HTTP error mapping & `Retry-After` transport), and `Owner I` (Identity, Scope, `PermissionEpoch`, `p0_eligibility_grant`, and `P3` warmup authorization).
@@ -54,7 +54,7 @@ document_metadata:
 - **Zero-Overlap Delegation Boundaries**:
   - `SR16-06 (#3378)`: owns early-stop/query-rewrite sandbox execution and loop guardrails; this contract owns runtime scheduler marginal-gain stopping criteria and truthful completeness reporting.
   - `SR19-04 (#3458)`: owns multi-channel fan-out, graph traversal budgets, and RRF fusion; this contract consumes fused normalized scores and per-channel budget exhaustion signals into `budget_exhausted_dimensions[]`.
-  - `SR20-04 (#3471)`: owns multi-tenant quotas and bulkheads; this contract enforces per-`(authenticated_principal, scope_partition_hash)` DRR fairness inside admitted Recall capacity.
+  - `SR20-04 (#3471)`: owns multi-tenant quotas and bulkheads; this contract enforces per-`(authenticated_principal, scope_partition_hash)` WDRR fairness inside admitted Recall capacity.
   - `SR22-05 (#3528)`: owns physical queue isolation between Ingress and Recall; this contract defines logical `P0..P3` admission and fair-queueing within the Recall scheduler and enforces `durability_semantics: NON_DURABLE_READ_ADMISSION`.
 - **Cross-Contract Field Unification (`SR24-06`)**: This contract and `SR24-06` MUST share the exact 6-state closed `completeness_verdict` enumeration and the exact dual-dimensional lag fields `cursor_lag_commits` and `estimated_lag_ms` (`I-15`).
 - **Linked Invariants**: `I-06`, `I-12`, `I-13`, `I-15`, `I-20`, `I-22`, `I-23`, `I-24`.
@@ -74,44 +74,57 @@ document_metadata:
 
 | Class | Normative Role | Authorization Prerequisite | Overload Protection Tier |
 | --- | --- | --- | --- |
-| `P0` | Safety-critical or decision-critical explicit Recall | Valid, non-expired, scope-bound Owner I `p0_eligibility_grant` verified against current `PermissionEpoch` | Protected by `p0_reserved_capacity_ratio [TO_VALIDATE]`; shed only under catastrophic failure |
-| `P1` | Interactive bounded Recall | Authenticated principal + valid Scope/Permission (`I-13`) | Fair-shared via DRR; noisy neighbors throttled at Step 4 before global Step 5 shedding |
+| `P0` | Safety-critical or decision-critical explicit Recall | Valid, non-expired, scope-bound Owner I `p0_eligibility_grant` verified against current `PermissionEpoch` and within `p0_max_inflight_per_principal [TO_VALIDATE]` | Protected by `p0_reserved_capacity_ratio [TO_VALIDATE]`; shed only under catastrophic failure |
+| `P1` | Interactive bounded Recall | Authenticated principal + valid Scope/Permission (`I-13`) | Fair-shared via WDRR; noisy neighbors throttled at Step 4 before global Step 5 shedding |
 | `P2` | Background or proactive refresh | Authenticated principal + valid Scope/Permission (`I-13`) | Shed at Step 2 (`STEP_2_SHED_P2_BACKGROUND`) |
 | `P3` | Maintenance-like cache warmup | Explicit separate Owner I `p3_warmup_authorization_grant` | Shed first at Step 1 (`STEP_1_SHED_P3_WARMUP`) |
 
-### 3.2 Admission Classification Schema & Deterministic Clamping Rules
+### 3.2 Admission Classification Schema & Deterministic Classification Decision Function
 
 ```yaml
 recall_admission_classification:
   request_id: "uuid-v7"
+  request_kind: "EXPLICIT_RECALL | BACKGROUND_REFRESH | CACHE_WARMUP"
   authenticated_principal: "opaque-owner-i-principal-id"
   scope_partition_hash: "sha256-normalized-scope-partition"
   caller_urgency_hint: "NONE | LOW | NORMAL | HIGH | CRITICAL"   # Untrusted hint (I-12)
   p0_eligibility_grant: "optional-signed-owner-i-grant"
   p3_warmup_authorization_grant: "optional-signed-owner-i-grant"
+  p0_max_inflight_per_principal: "[TO_VALIDATE]"
   effective_class: "P0 | P1 | P2 | P3"
-  downgrade_reason: "NONE | UNTRUSTED_URGENCY_CLAMPED | P0_GRANT_EXPIRED_OR_INVALID | P0_GRANT_SCOPE_MISMATCH"
+  downgrade_reason: "NONE | UNTRUSTED_URGENCY_CLAMPED | P0_GRANT_EXPIRED_OR_INVALID | P0_GRANT_SCOPE_MISMATCH | P0_CAP_EXCEEDED"
   security_relaxation_permitted: false                            # Hard invariant (I-13, I-20)
   permission_epoch: "owner-i-permission-epoch"
   forget_fence_generation: "owner-d-forget-fence-generation"
   forget_fence_cursor: "owner-d-forget-fence-cursor"
 ```
 
+- **Deterministic Ordered Classification Function**: Every admitted request MUST be classified by evaluating the following ordered branches top-to-bottom (first match wins; missing `caller_urgency_hint` defaults to `NONE`; missing or unrecognized `request_kind` defaults to `EXPLICIT_RECALL` with `caller_urgency_hint` clamped to `NORMAL`):
+  1. **Branch 1 (`CACHE_WARMUP`)**: If `request_kind == CACHE_WARMUP`, verify `p3_warmup_authorization_grant` via Owner I. If valid -> `effective_class = P3`, `downgrade_reason = NONE`. Otherwise MUST hard-reject with `ERR_RT_P3_WARMUP_UNAUTHORIZED` (`403`) without disclosing cache hit ratios or key existence.
+  2. **Branch 2 (`BACKGROUND_REFRESH`)**: If `request_kind == BACKGROUND_REFRESH` -> `effective_class = P2`, `downgrade_reason = NONE`. Any `caller_urgency_hint` (including `CRITICAL`) MUST NOT elevate `BACKGROUND_REFRESH` above `P2`.
+  3. **Branch 3 (`EXPLICIT_RECALL` requesting `P0` or `caller_urgency_hint == CRITICAL`)**:
+     - If `p0_eligibility_grant` is absent -> MUST clamp to `effective_class = P1`, `downgrade_reason = UNTRUSTED_URGENCY_CLAMPED`.
+     - Else if `p0_eligibility_grant` fails Owner I signature/expiry/`PermissionEpoch` validation -> MUST clamp to `effective_class = P1`, `downgrade_reason = P0_GRANT_EXPIRED_OR_INVALID`.
+     - Else if `p0_eligibility_grant` scope does not match `scope_partition_hash` -> MUST clamp to `effective_class = P1`, `downgrade_reason = P0_GRANT_SCOPE_MISMATCH`.
+     - Else if the principal's active in-flight `P0` count is $\ge$ `p0_max_inflight_per_principal [TO_VALIDATE]` -> MUST clamp to `effective_class = P1`, `downgrade_reason = P0_CAP_EXCEEDED`.
+     - Else -> `effective_class = P0`, `downgrade_reason = NONE`.
+  4. **Branch 4 (Default `EXPLICIT_RECALL`)**: All other valid `EXPLICIT_RECALL` requests -> `effective_class = P1`, `downgrade_reason = NONE`.
 - **Untrusted Urgency Clamping (`I-12`)**: `caller_urgency_hint` MUST be treated strictly as an untrusted hint. Memory text or caller labels MUST NEVER acquire scheduling or policy authority.
-- **Deterministic `P0` Downgrade**: Any request claiming `P0` or `caller_urgency_hint = CRITICAL` without a valid, scope-matched Owner I `p0_eligibility_grant` MUST be deterministically clamped to `effective_class <= P1` with `downgrade_reason = UNTRUSTED_URGENCY_CLAMPED` (or `P0_GRANT_EXPIRED_OR_INVALID` / `P0_GRANT_SCOPE_MISMATCH` when a presented grant fails validation).
-- **Separate `P3` Warmup Gate**: Any `P3` warmup request lacking a valid Owner I `p3_warmup_authorization_grant` MUST be hard-rejected with `ERR_RT_P3_WARMUP_UNAUTHORIZED` (`403`) without disclosing cache hit ratios or key existence.
 - **Auth Fail-Closed**: If Owner I authentication, `PermissionEpoch`, or grant verification is unavailable, admission MUST fail closed with `ERR_RT_ADMISSION_AUTH_UNAVAILABLE` (`503`).
 - **Zero Security Relaxation (`I-13`, `I-20`)**: `security_relaxation_permitted` MUST ALWAYS be `false`. Elevating priority to `P0` MUST NEVER bypass or weaken Scope-before-Candidate enforcement, `PermissionEpoch` checks, `ForgetFenceGeneration`/`ForgetFenceCursor` suppression, or evidence/consistency gates; high-impact `P0` classification MAY tighten evidence or consistency requirements, never relax them.
 
-## 4. `scheduler_fairness_and_overload_contract` (DRR Fair-Queueing & 5-Step Shedding Ladder)
+## 4. `scheduler_fairness_and_overload_contract` (WDRR Fair-Queueing & 5-Step Shedding Ladder)
 
-### 4.1 DRR Flow Accounting & CoDel Sojourn Parameters
+### 4.1 WDRR Flow Accounting, Anti-Starvation Floor, Tie-Breaking & CoDel Sojourn Parameters
 
 ```yaml
 scheduler_fairness_and_overload_contract:
-  flow_key: "(authenticated_principal, scope_partition_hash)"
-  quantum_cost_units: "[TO_VALIDATE]"
-  max_deficit_cap_units: "[TO_VALIDATE]"
+  flow_key: "(authenticated_principal, scope_partition_hash, effective_class)"
+  quantum_cost_units_by_class: { P0: "[TO_VALIDATE]", P1: "[TO_VALIDATE]", P2: "[TO_VALIDATE]", P3: "[TO_VALIDATE]" }
+  max_deficit_cap_units_by_class: { P0: "[TO_VALIDATE]", P1: "[TO_VALIDATE]", P2: "[TO_VALIDATE]", P3: "[TO_VALIDATE]" }
+  max_single_request_cost_units: "[TO_VALIDATE]"
+  min_service_share_ratio_by_class: { P1: "[TO_VALIDATE]", P2: "[TO_VALIDATE]", P3: "[TO_VALIDATE]" }
+  max_starvation_rounds_by_class: { P1: "[TO_VALIDATE]", P2: "[TO_VALIDATE]", P3: "[TO_VALIDATE]" }
   reset_deficit_on_empty: true
   codel_target_sojourn_ms: "[TO_VALIDATE]"
   codel_interval_ms: "[TO_VALIDATE]"
@@ -122,8 +135,12 @@ scheduler_fairness_and_overload_contract:
   durability_semantics: "NON_DURABLE_READ_ADMISSION"   # Hard invariant (I-06)
 ```
 
-- **DRR Deficit Accounting**: The Recall scheduler MUST maintain per-`(authenticated_principal, scope_partition_hash)` DRR queues. In each service round, active flows receive `quantum_cost_units [TO_VALIDATE]` capped at `max_deficit_cap_units [TO_VALIDATE]`.
-- **Anti-Hoarding Reset**: Whenever a flow queue becomes empty, its accumulated deficit counter MUST immediately reset to `0` (`reset_deficit_on_empty: true`) to prevent idle credit hoarding and subsequent burst starvation of peer principals.
+- **Weighted DRR (WDRR) Deficit Accounting**: The Recall scheduler MUST maintain per-`(authenticated_principal, scope_partition_hash, effective_class)` WDRR queues with class quanta $Q_c =$ `quantum_cost_units_by_class[c] [TO_VALIDATE]` satisfying strict monotonicity $Q_{P0} \ge Q_{P1} \ge Q_{P2} \ge Q_{P3} > 0$ and per-class deficit caps $D_{\max,c} =$ `max_deficit_cap_units_by_class[c] [TO_VALIDATE]` ($D_{\max,c} \ge Q_c \ge \text{max\_single\_request\_cost\_units}$). On each active service round for queue $q$ of class $c$:
+  1. Credit replenishment: $D_q \leftarrow \min(D_q + Q_c, D_{\max,c})$.
+  2. Dispatch loop: while queue $q$ is non-empty and head request cost $\text{cost}(r) \le D_q$, dequeue $r$, issue a `SchedulerLease`, and update $D_q \leftarrow D_q - \text{cost}(r)$.
+  3. Anti-hoarding reset: whenever queue $q$ becomes empty, its deficit MUST immediately reset to $D_q \leftarrow 0$ (`reset_deficit_on_empty: true`) to prevent idle credit hoarding and subsequent burst starvation of peer principals.
+- **Deterministic Anti-Starvation Floor**: Every active non-shed priority class $c \in \{P1, P2, P3\}$ MUST be protected by `min_service_share_ratio_by_class[c] [TO_VALIDATE]` and `max_starvation_rounds_by_class[c] [TO_VALIDATE]`. Whenever aggregate Recall capacity is available and class $c$ is not actively shed by §4.2, a non-empty queue in class $c$ that reaches `max_starvation_rounds_by_class[c]` consecutive unserviced rounds MUST receive a guaranteed dispatch slot in the next scheduling round.
+- **Deterministic Scheduler Tie-Breaking**: When multiple active queues within the same priority class are simultaneously eligible for dispatch, the scheduler MUST order them deterministically by `(round_eligibility_seq ASC, enqueue_monotonic_seq ASC, authenticated_principal ASC, scope_partition_hash ASC, request_id ASC)`; non-deterministic hash-map iteration order is FORBIDDEN.
 - **CoDel Standing-Backlog Detection**: Overload transitions MUST use queue sojourn time (`codel_target_sojourn_ms [TO_VALIDATE]` over `codel_interval_ms [TO_VALIDATE]`) rather than instantaneous queue length alone so benign short bursts are distinguished from sustained overload.
 
 ### 4.2 Strict 5-Step Overload Shedding Ladder
@@ -133,7 +150,7 @@ Under sustained pressure, the scheduler MUST apply overload controls in the foll
 1. `STEP_1_SHED_P3_WARMUP`: Reject or defer all `P3` cache warmup requests with `ERR_RT_OVERLOADED_SHED` (`503`).
 2. `STEP_2_SHED_P2_BACKGROUND`: Reject or defer `P2` background/proactive refresh requests with `ERR_RT_OVERLOADED_SHED` (`503`).
 3. `STEP_3_COALESCE_KEY_SAFE_REFRESH`: Coalesce identical in-flight refresh work ONLY when all nine key components match exactly: `(authenticated_principal, normalized_scope_set, environment, permission_epoch, forget_fence_generation, forget_fence_cursor, query_fingerprint, retrieval_config_version, required_canonical_fence)`. Coalesced execution MUST NOT mix authorization contexts; cancelling one waiter MUST NOT cancel shared work still needed by other authorized waiters; per-waiter authorization and fence revalidation MUST still run before disclosure (`I-13`, `I-20`).
-4. `STEP_4_FAIR_SHARE_P1_NOISY_NEIGHBOR_THROTTLE`: Throttle individual `P1` flows exceeding their DRR fair share with `ERR_RT_FAIR_SHARE_THROTTLED` (`429`) while preserving compliant `P1` flows and `p0_reserved_capacity_ratio [TO_VALIDATE]`.
+4. `STEP_4_FAIR_SHARE_P1_NOISY_NEIGHBOR_THROTTLE`: Throttle individual `P1` flows exceeding their WDRR fair share with `ERR_RT_FAIR_SHARE_THROTTLED` (`429`) while preserving compliant `P1` flows and `p0_reserved_capacity_ratio [TO_VALIDATE]`.
 5. `STEP_5_TYPED_OVERLOAD_WITH_METADATA_FREE_RETRY_AFTER`: When aggregate interactive capacity remains saturated, reject excess requests with `ERR_RT_OVERLOADED_SHED` (`503`) carrying jittered `retry_after_ms [TO_VALIDATE]`.
 
 ### 4.3 Zero-Leakage Overload & Post-Admission Non-Drop Invariants
@@ -148,6 +165,7 @@ Under sustained pressure, the scheduler MUST apply overload controls in the foll
 early_stop_marginal_gain_contract:
   early_stop_reason: "NONE_NATURAL_COMPLETION | DEADLINE_EXPIRED | BUDGET_EXHAUSTED | MARGINAL_GAIN_BELOW_THRESHOLD | SUFFICIENCY_CRITERIA_MET | CALLER_CANCELLED | FENCE_OR_REVOCATION_PREEMPTED"
   score_normalization_domain: "SR19_04_FUSED_NORMALIZED_0_1"
+  utility_precision_mode: "IEEE754_F64_SEQUENTIAL_ORDER"
   min_evaluated_candidates: "[TO_VALIDATE]"
   marginal_gain_window_candidates: "[TO_VALIDATE]"
   min_marginal_gain_threshold: "[TO_VALIDATE]"
@@ -155,7 +173,7 @@ early_stop_marginal_gain_contract:
   late_result_cache_write_permitted: false
 ```
 
-- **Cross-Channel Normalization & Utility Calculation**: Marginal gain MUST be computed strictly over deduplicated, authorized, fence-verified candidates projected into the unified `[0.0, 1.0]` fused relevance score domain defined by `SR19-04 (#3458)` (`score_normalization_domain: SR19_04_FUSED_NORMALIZED_0_1`); raw unnormalized per-channel scores (e.g., BM25 vs cosine similarity) MUST NOT be compared directly across channels. For each newly admitted candidate $i$ in the fused stream, let $u_i \in [0.0, 1.0]$ denote its normalized deduplicated utility contribution ($u_i = 0.0$ for duplicates or already-covered evidence equivalents) and cumulative utility $U(k) = \sum_{i=1}^{k} u_i$. Over a trailing window $W =$ `marginal_gain_window_candidates [TO_VALIDATE]`, the normalized marginal gain at step $k \ge W$ is $\Delta G(k) = \frac{U(k) - U(k - W)}{W} \in [0.0, 1.0]$.
+- **Cross-Channel Normalization & Closed-Form Utility Calculation**: Marginal gain MUST be computed strictly over deduplicated, authorized, fence-verified candidates projected into the unified `[0.0, 1.0]` fused relevance score domain defined by `SR19-04 (#3458)` (`score_normalization_domain: SR19_04_FUSED_NORMALIZED_0_1`); raw unnormalized per-channel scores (e.g., BM25 vs cosine similarity) MUST NOT be compared directly across channels. After applying the deterministic candidate tie-breaker below, each evaluated candidate $i \in \{1, \dots, k\}$ has normalized fused score $s_i \in [0.0, 1.0]$ and deterministic novelty indicator $n_i \in \{0, 1\}$, where $n_i = 1$ iff neither candidate $i$'s canonical `memory_id` nor its `evidence_equivalence_key` has appeared in $\{1, \dots, i-1\}$, and $n_i = 0$ otherwise. Its closed-form utility contribution is $u_i = s_i \cdot n_i \in [0.0, 1.0]$, cumulative utility is $U(0) = 0.0$ and $U(k) = \sum_{i=1}^{k} u_i$ accumulated sequentially in IEEE-754 `f64` (`utility_precision_mode: IEEE754_F64_SEQUENTIAL_ORDER`). Over trailing window $W =$ `marginal_gain_window_candidates [TO_VALIDATE]` ($W \ge 1$), the normalized marginal gain at step $k \ge W$ is $\Delta G(k) = \frac{U(k) - U(k - W)}{W} \in [0.0, 1.0]$.
 - **Deterministic Evaluation & Termination Rule**: `MARGINAL_GAIN_BELOW_THRESHOLD` MAY trigger early stop of optional/secondary candidate expansion ONLY when ALL three conditions hold simultaneously: (1) `mandatory_channels_completed == true`, (2) total evaluated candidates $k \ge \max(\text{min\_evaluated\_candidates}, W)$ (`[TO_VALIDATE]`), and (3) strict inequality $\Delta G(k) < \text{min\_marginal\_gain\_threshold}$ (`[TO_VALIDATE]`).
 - **Deterministic Boundary & Tie-Breaking Precedence**:
   - **Boundary Rule**: When $\Delta G(k) == \text{min\_marginal\_gain\_threshold}$, early stop MUST NOT trigger (strict `<` inequality only).
@@ -170,6 +188,7 @@ early_stop_marginal_gain_contract:
 completeness_and_omission_envelope:
   completeness_verdict: "COMPLETE | PARTIAL_BUDGET | PARTIAL_DEADLINE | PARTIAL_CHANNEL_FAILURE | PARTIAL_STALE_WATERMARK | DEGRADED_NON_GPU"
   top_k_filled_is_not_complete_enforced: true
+  allow_p0_partial_envelope: false
   early_stop_reason: "NONE_NATURAL_COMPLETION | DEADLINE_EXPIRED | BUDGET_EXHAUSTED | MARGINAL_GAIN_BELOW_THRESHOLD | SUFFICIENCY_CRITERIA_MET | CALLER_CANCELLED | FENCE_OR_REVOCATION_PREEMPTED"
   required_channels: ["channel_id"]
   executed_channels: ["channel_id"]
@@ -186,6 +205,16 @@ completeness_and_omission_envelope:
       estimated_lag_ms: 0
 ```
 
+### 6.1 Priority-Dependent Completeness & Omission Policy
+
+| Effective Class | Default Incomplete Behavior | Permitted `PARTIAL_*` / `DEGRADED_NON_GPU` Semantics |
+| --- | --- | --- |
+| `P0` | **Fail-Closed**: MUST return `ERR_RT_P0_INCOMPLETE_FAIL_CLOSED` (`503`), `ERR_RT_STRICT_WATERMARK_TIMEOUT`, or `ERR_RT_FENCE_UNVERIFIABLE` whenever any mandatory channel is omitted, budget/deadline expires, or required canonical fence is unmet (`allow_p0_partial_envelope: false` default) | `PARTIAL_*` or `DEGRADED_NON_GPU` is permitted ONLY with explicit policy-authorized `allow_p0_partial_envelope = true` AND full `omitted_channels[]` / `budget_exhausted_dimensions[]` / `stale_channel_lags[]` reporting; MUST NEVER emit `COMPLETE` when incomplete |
+| `P1` | Truthful partial envelope permitted once mandatory channel accounting is complete | MAY emit `PARTIAL_*` or `DEGRADED_NON_GPU` with itemized `omitted_channels[]`, `budget_exhausted_dimensions[]`, `stale_channel_lags[]`, and `early_stop_reason`; if zero required channels execute, MUST fail closed with `ERR_RT_POST_ADMISSION_ABORTED` |
+| `P2` / `P3` | Truthful partial envelope or overload shed (`STEP_1` / `STEP_2`) | MAY emit `PARTIAL_*` or `DEGRADED_NON_GPU` under resource caps or early stop with full machine-readable omission accounting; MUST NEVER emit `COMPLETE` when any channel or candidate was skipped, pruned, or shed |
+
+### 6.2 Completeness Invariants
+
 - **Closed 6-State Verdict Enumeration (Unified with `SR24-06`)**: `completeness_verdict` MUST take exactly one value from `{COMPLETE, PARTIAL_BUDGET, PARTIAL_DEADLINE, PARTIAL_CHANNEL_FAILURE, PARTIAL_STALE_WATERMARK, DEGRADED_NON_GPU}`. Any fail-closed security, authorization, or canonical-fence failure MUST return a typed fail-closed error envelope and MUST NOT be disguised as `PARTIAL_*` or `DEGRADED_NON_GPU`.
 - **Top-k Full Is Not Completeness**: `top_k_filled_is_not_complete_enforced` MUST be `true`. Returning `top_k` candidates MUST NOT by itself permit `COMPLETE`.
 - **Strict Non-Complete Invariant**: If ANY of `omitted_channels[]`, `budget_exhausted_dimensions[]`, or `stale_channel_lags[]` is non-empty, OR if `early_stop_reason != NONE_NATURAL_COMPLETION`, emitting `completeness_verdict = COMPLETE` is strictly FORBIDDEN; any violation MUST fail closed internally with `ERR_RT_ENVELOPE_INVARIANT_VIOLATION` (`500`).
@@ -201,9 +230,10 @@ Exact wire/HTTP status mappings remain under `Owner H` authority; the following 
 | --- | --- | --- |
 | `ERR_RT_ADMISSION_AUTH_UNAVAILABLE` | `503` | `Owner I` authentication or `PermissionEpoch` unreachable -> fail-closed bounded retry, zero policy-detail disclosure |
 | `ERR_RT_P3_WARMUP_UNAUTHORIZED` | `403` | Unauthorized `P3` cache warmup request -> hard reject, zero cache hit-rate or key disclosure |
+| `ERR_RT_P0_INCOMPLETE_FAIL_CLOSED` | `503` | `P0` request encountered mandatory omission, budget exhaustion, or deadline expiry with `allow_p0_partial_envelope: false` -> fail-closed reject |
 | `ERR_RT_OVERLOADED_SHED` | `503` | Overload shedding ladder Step 1, Step 2, or Step 5 triggered -> mandatory jittered `retry_after_ms [TO_VALIDATE]`, zero cross-tenant metadata |
-| `ERR_RT_FAIR_SHARE_THROTTLED` | `429` | Overload ladder Step 4 single-Principal DRR fair-share exceeded -> mandatory jittered `retry_after_ms [TO_VALIDATE]`, zero peer metadata |
-| `ERR_RT_POST_ADMISSION_ABORTED` | `503` | Unrecoverable internal error after `SchedulerLease` issuance -> explicit terminal error, zero silent drop |
+| `ERR_RT_FAIR_SHARE_THROTTLED` | `429` | Overload ladder Step 4 single-Principal WDRR fair-share exceeded -> mandatory jittered `retry_after_ms [TO_VALIDATE]`, zero peer metadata |
+| `ERR_RT_POST_ADMISSION_ABORTED` | `503` | Unrecoverable internal error or zero-channel execution after `SchedulerLease` issuance -> explicit terminal error, zero silent drop |
 | `ERR_RT_FENCE_UNVERIFIABLE` | `503` | Unable to revalidate `Owner D` `ForgetFence` or `Owner I` `PermissionEpoch` before serialization -> fail-closed block |
 | `ERR_RT_STRICT_WATERMARK_TIMEOUT` | `504`/`503` | `STRICT` request deadline expired before watermark caught up to `required_canonical_fence` -> fail-closed reject |
 | `ERR_RT_ENVELOPE_INVARIANT_VIOLATION` | `500` | Internal attempt to emit `COMPLETE` while omissions, budget exhaustion, stale lag, or non-natural early stop exist -> internal assertion block |
@@ -212,15 +242,15 @@ Exact wire/HTTP status mappings remain under `Owner H` authority; the following 
 
 | Gate ID | Verification Target & Falsification Criterion | Linked Invariants |
 | --- | --- | --- |
-| `GATE-SR24-03-01` | **Untrusted `P0` Spoofing Clamping & Zero Starvation**: Inject 95% spoofed `CRITICAL` urgency hints without valid Owner I grants alongside legitimate granted `P0` requests; MUST clamp 100% of spoofed requests to `effective_class <= P1` (`UNTRUSTED_URGENCY_CLAMPED`) with zero starvation of legitimate `P0`. | `I-12`, `I-13` |
-| `GATE-SR24-03-02` | **DRR Cross-Principal Deficit Fairness**: Run a 10x noisy-neighbor principal against compliant principals; noisy neighbor MUST be throttled first (`ERR_RT_FAIR_SHARE_THROTTLED`), compliant principals MUST preserve fair share, and emptied flow queues MUST reset deficit to `0`. | `I-13`, `I-22` |
+| `GATE-SR24-03-01` | **Deterministic `P0..P3` Classification, Spoofing Clamping & Zero Starvation**: Inject 95% spoofed `CRITICAL` urgency hints without valid Owner I grants, expired/scope-mismatched grants, and `P0` cap-exceeded bursts alongside legitimate granted `P0` requests; MUST deterministically classify per §3.2 (`UNTRUSTED_URGENCY_CLAMPED`, `P0_GRANT_EXPIRED_OR_INVALID`, `P0_GRANT_SCOPE_MISMATCH`, `P0_CAP_EXCEEDED`), reject unauthorized `P3` with `ERR_RT_P3_WARMUP_UNAUTHORIZED`, and guarantee zero starvation of legitimate `P0`. | `I-12`, `I-13` |
+| `GATE-SR24-03-02` | **WDRR Cross-Principal Deficit Fairness, Anti-Starvation & Tie-Breaking**: Run a 10x noisy-neighbor principal against compliant principals across `P1..P3`; noisy neighbor MUST be throttled first (`ERR_RT_FAIR_SHARE_THROTTLED`), compliant principals MUST preserve WDRR fair share, emptied queues MUST reset deficit to `0`, non-shed lower-priority queues MUST be serviced within `max_starvation_rounds_by_class[c]`, and equal-priority ties MUST resolve identically to §4.1. | `I-13`, `I-22` |
 | `GATE-SR24-03-03` | **5-Step Overload Ladder & Zero-Leakage Black-Box Probe**: Drive sustained CoDel sojourn pressure across `P0..P3`; shedding MUST execute strictly in order Step 1 -> Step 2 -> Step 3 -> Step 4 -> Step 5, and black-box response inspection MUST prove zero cross-tenant Principal IDs, protected Scope names, global queue depths, or unauthorized counts in `429`/`503` payloads. | `I-13`, `I-22` |
-| `GATE-SR24-03-04` | **Post-Admission Zero Silent-Drop Chaos**: Inject downstream channel crashes and worker aborts after `SchedulerLease` issuance; 100% of leased requests MUST reach an explicit terminal outcome (`ERR_RT_POST_ADMISSION_ABORTED` or typed partial/cancel), with 0% silent drops and explicit `NON_DURABLE_READ_ADMISSION` semantics. | `I-06` |
-| `GATE-SR24-03-05` | **Deterministic Marginal-Gain Stopping, `top-k full` != `COMPLETE` & Unified `SR24-06` Envelope Validation**: (a) On a deterministic normalized candidate stream in `SR19_04_FUSED_NORMALIZED_0_1`, MUST verify that early stop never triggers while `mandatory_channels_completed == false` or at exact equality $\Delta G(k) == \text{min\_marginal\_gain\_threshold}$, triggers deterministically on strict $\Delta G(k) < \text{min\_marginal\_gain\_threshold}$ after $k \ge \max(\text{min\_evaluated\_candidates}, W)$, and resolves simultaneous stop conditions by exact precedence; (b) fill `top_k` results while injecting an omitted channel, exhausted budget dimension, stale watermark lag (`cursor_lag_commits > 0`), or marginal-gain early stop; runtime MUST NEVER emit `COMPLETE` (or MUST block via `ERR_RT_ENVELOPE_INVARIANT_VIOLATION`), and schema validation MUST match the 6-state `completeness_verdict` enum and dual-dimensional lag fields shared with `SR24-06`. | `I-15`, `I-22` |
+| `GATE-SR24-03-04` | **Post-Admission Zero Silent-Drop & `P0` Fail-Closed Chaos**: Inject downstream channel crashes and budget/deadline exhaustion after `SchedulerLease` issuance; 100% of leased requests MUST reach an explicit terminal outcome with 0% silent drops and `NON_DURABLE_READ_ADMISSION` semantics, and `P0` requests with `allow_p0_partial_envelope: false` MUST fail closed with `ERR_RT_P0_INCOMPLETE_FAIL_CLOSED`. | `I-06`, `I-13` |
+| `GATE-SR24-03-05` | **Executable Marginal-Gain Numerical Fixtures, `top-k full` != `COMPLETE` & Unified `SR24-06` Envelope Validation**: Using fixed parameters $W = 4$, `min_evaluated_candidates = 4`, `min_marginal_gain_threshold = 0.05`, `mandatory_channels_completed = true` in `SR19_04_FUSED_NORMALIZED_0_1`: (a) **Trigger fixture** — unique candidates ($n_i = 1$) with $s = [0.90, 0.70, 0.40, 0.20, 0.06, 0.04, 0.04, 0.04]$ give $U(7) = 2.34, \Delta G(7) = 0.085 \ge 0.05$ (continue) and $U(8) = 2.38, \Delta G(8) = (2.38 - 2.20)/4 = 0.045 < 0.05$, so runtime MUST stop at $k = 8$ with `MARGINAL_GAIN_BELOW_THRESHOLD` and `completeness_verdict != COMPLETE`; (b) **Equality boundary fixture** — setting $s_8 = 0.06$ gives $\Delta G(8) = (2.40 - 2.20)/4 = 0.050 == 0.05$, so runtime MUST NOT stop (strict `<`); (c) **Duplicate novelty fixture** — setting $s_8 = 0.80$ with duplicate `memory_id` of $i = 1$ ($n_8 = 0, u_8 = 0.0$) gives $\Delta G(8) = (2.34 - 2.20)/4 = 0.035 < 0.05$, so runtime MUST stop at $k = 8$; (d) **Mandatory-channel & `top-k full` guard** — with `mandatory_channels_completed = false` on fixture (a), early stop MUST NOT trigger; filling `top_k` alongside any omission, budget exhaustion, stale lag (`cursor_lag_commits > 0`), or early stop MUST NEVER emit `COMPLETE` (else `ERR_RT_ENVELOPE_INVARIANT_VIOLATION`), and schema validation MUST match the 6-state `completeness_verdict` enum and dual-dimensional lag fields shared with `SR24-06`. | `I-15`, `I-22` |
 | `GATE-SR24-03-06` | **High-Priority / Coalesced Refresh Fence Invariant & Bilingual Parity**: Advance `PermissionEpoch` or `ForgetFenceGeneration` during `P0` execution and `STEP_3_COALESCE_KEY_SAFE_REFRESH`; runtime MUST immediately suppress fenced/revoked items or fail closed (`ERR_RT_FENCE_UNVERIFIABLE`), and CI MUST verify EN/zh-CN semantic, identifier, RFC 2119 token, and `Source revision` parity. | `I-13`, `I-20`, `I-22`, `I-23`, `I-24` |
 
 ## 9. Observability & Privacy Boundaries
 
-- Metrics MUST record queue depth, CoDel sojourn time, downgrade counts (`UNTRUSTED_URGENCY_CLAMPED`), DRR throttling counts, shedding step activations, early-stop reasons, and `completeness_verdict` distributions by coarse priority/reason class only.
+- Metrics MUST record queue depth, CoDel sojourn time, downgrade counts (`UNTRUSTED_URGENCY_CLAMPED`), WDRR throttling counts, shedding step activations, early-stop reasons, and `completeness_verdict` distributions by coarse priority/reason class only.
 - Principal IDs, `request_id`, and `scope_partition_hash` MAY appear in restricted traces only and MUST NOT be used as high-cardinality metric labels.
 - Logs, metrics, traces, and error envelopes MUST exclude raw Memory text, raw Evidence payloads, protected Scope names, and unauthorized candidate counts.
