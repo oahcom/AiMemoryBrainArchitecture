@@ -1,0 +1,142 @@
+work_item_id: AID-2027-076
+title: "Implement DM-14 historical-archive approval-retirement exemption and register PR #3055 evidence (Issue #3039)"
+class: DOC
+risk: UNASSESSED
+risk_rationale: >-
+  PR #3055 changes the Python document-management governance checker and its
+  regression tests, the architecture document-management policy, and six
+  historical-archive documents, alongside the Work Item evidence artifacts.
+  It does not change Rust source or runtime behavior. The DM-14 CI gate behavior
+  is intentionally narrowed only for the documented machine-stamped status
+  retirement case. No human Owner risk assessment has been recorded.
+status: IMPLEMENTED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: >-
+  User-authorized PR #3055 implementation and Work Item evidence record for
+  Issue #3039. Worker session 6b161711-fc50-83ec-8ed3-7d4c2155b9cc is recorded
+  verbatim below; this record does not claim independent review or Owner approval.
+
+date: "2026-12-09"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: release/2026-12-09
+
+scope:
+  objective: >-
+    Implement the narrowly-scoped DM-14 exception in PR #3055 so historical-
+    archive content remains frozen except for exact machine-stamped
+    decision_status: Approved retirements to Under-Review or Draft, while
+    preserving all other source lines; update the six affected historical-
+    archive documents and register the matching AID-2027-076 evidence bundle
+    for Issue #3039.
+  in_scope:
+    - "Add the DM-14 machine-approval-retirement predicate and regression coverage in the document-management checker and its test suite."
+    - "Update the architecture document-management policy and six EN/ZH historical-archive documents to record the approved retirement state."
+    - "Maintain the AID-2027-076 manifest, prompt snapshot, and session-evidence bundle for PR #3055 / Issue #3039."
+  out_of_scope:
+    - "Editing Issue #3039 body or comments."
+    - "Modifying crates/** or weakening unrelated CI gates."
+    - "Changing files outside the verified PR #3055 change set."
+  acceptance_criteria:
+    - "DM-14 accepts only exact, single-line machine-stamped Approved-to-Under-Review/Draft retirements when all other lines are byte-identical."
+    - "Regression tests cover the exact allowed transition and reject trailing content or mismatched indentation."
+    - "The architecture policy and all six affected EN/ZH historical-archive documents reflect the retirement."
+    - "AID-2027-076 remains bound to PR #3055 and Issue #3039 with the recorded worker session and evidence references."
+
+evidence:
+  record: "14-ai-development/work-items/AID-2027-076/session-evidence.md"
+  prompt: "14-ai-development/work-items/AID-2027-076/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2027-076/session-evidence.md"
+  implementation: IMPLEMENTED — PR #3055 contains the DM-14 checker, regression-test, policy, and six-document remediation; see implementation.files_changed.
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2027-076/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-076/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-076/manifest.yaml"
+    relationship: evidence
+  - path: "04-memory-compiler/phase-3.6-joint-producer-publication-decision.md"
+    relationship: design
+  - path: "04-memory-compiler/phase-3.6-joint-producer-publication-decision.zh-CN.md"
+    relationship: design
+  - path: "04-memory-compiler/phase-3.6.2-jf10-cross-authority-recovery-protocol.md"
+    relationship: design
+  - path: "04-memory-compiler/phase-3.6.2-jf10-cross-authority-recovery-protocol.zh-CN.md"
+    relationship: design
+  - path: "04-memory-compiler/phase-3.8-e-publication-orchestration-retry-recovery-contract.md"
+    relationship: design
+  - path: "04-memory-compiler/phase-3.8-e-publication-orchestration-retry-recovery-contract.zh-CN.md"
+    relationship: design
+  - path: "00-governance/architecture-document-management-policy.md"
+    relationship: normative
+  - path: "scripts/check_document_management.py"
+    relationship: code
+  - path: "scripts/test_check_document_management.py"
+    relationship: code
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    Added the narrowly-scoped _is_machine_approval_retirement() exception to
+    the DM-14 historical-archive freeze gate. It permits only exact single-line
+    decision_status: Approved to Under-Review or Draft retirements for the
+    documented machine-stamped approvers, with identical indentation and every
+    other line byte-identical. Added adversarial regression coverage, updated
+    the architecture document-management policy, and retired the stale
+    machine-stamped approval status in six EN/ZH historical-archive documents.
+    The same PR also carries the AID-2027-076 prompt, session-evidence, and
+    manifest registration artifacts.
+  files_changed:
+    - "00-governance/architecture-document-management-policy.md"
+    - "04-memory-compiler/phase-3.6-joint-producer-publication-decision.md"
+    - "04-memory-compiler/phase-3.6-joint-producer-publication-decision.zh-CN.md"
+    - "04-memory-compiler/phase-3.6.2-jf10-cross-authority-recovery-protocol.md"
+    - "04-memory-compiler/phase-3.6.2-jf10-cross-authority-recovery-protocol.zh-CN.md"
+    - "04-memory-compiler/phase-3.8-e-publication-orchestration-retry-recovery-contract.md"
+    - "04-memory-compiler/phase-3.8-e-publication-orchestration-retry-recovery-contract.zh-CN.md"
+    - "14-ai-development/work-items/AID-2027-076/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-076/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-076/session-evidence.md"
+    - "scripts/check_document_management.py"
+    - "scripts/test_check_document_management.py"
+  tests:
+    - "PASS: python3 scripts/test_check_document_management.py — 444/444; 0 skipped."
+    - "PASS: python3 scripts/ci/check_work_item_manifest_schema.py --tree HEAD --baseline 14-ai-development/reports/work-item-manifest-ac4-baseline.json — exit 0; 0 new manifest noncompliance; 0 regressions."
+    - "PASS: python3 scripts/ci/check_work_item_documentation_links.py --root . --tree HEAD --baseline origin/release/2026-12-09 — enforced=1; grandfathered=452; violations=0."
+
+session_evidence:
+  - role: "AI-assisted PR #3055 session evidence registration for Issue #3039; no independent approval."
+    issue_refs:
+      - "#3039"
+    implementing_ai_session: "6b161711-fc50-83ec-8ed3-7d4c2155b9cc"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-076/prompt-v1.md"
+    executed_prompt_sha256: "550f8bf592a166e373b089a8978cb9aff72336e18ef130ae75835999d83efe74"
+    executed_prompt_bytes: 706
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-076/session-evidence.md"
+
+prompt_file: "14-ai-development/work-items/AID-2027-076/prompt-v1.md"
+prompt_sha256: "550f8bf592a166e373b089a8978cb9aff72336e18ef130ae75835999d83efe74"
+prompt_bytes: 706
+prompt_file_blob_sha: "3644fc4f8f2474159eef3400d0a7882820006435"
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: NOT_VERIFIED
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "PR #3055 implementation is represented by its verified commit diff; recorded worker session 6b161711-fc50-83ec-8ed3-7d4c2155b9cc is the session-evidence registration session, not an independent reviewer."
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-076/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-076/prompt-v1.md"
+  blocker_reason: "Independent review and Owner acceptance are not claimed by this Work Item record."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
