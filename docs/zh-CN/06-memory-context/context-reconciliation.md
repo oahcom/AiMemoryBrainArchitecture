@@ -226,4 +226,4 @@ Snapshot 与 Delta 均须校验精确版本、摘要、Scope、当前 `Permissio
 
 状态：**CONTRACT SPECIFIED / IMPLEMENTATION AND EXECUTION NOT VERIFIED**（契约已规范化 / 实现与执行未验证）。本更新仅定义 G 侧状态与证据预期，不证明 Adapter 行为、D/Storage 原子性、C 最终边界可观测性、F 抑制、I 策略闭环、物理擦除或全局 Forget 完成。
 
-- **CM19-05 规范性配套契约（`#3765`）**：字段级 11 类漂移优先级矩阵、可恢复 CAS-Rebase 协调 Saga 检查点信封、`G-CON-01..07` 线性化谓词与 `GATE-CM19-05-01..06` 详见 [context-reconciliation-saga-drift-classification-and-cvi-conformance-contract.md](context-reconciliation-saga-drift-classification-and-cvi-conformance-contract.md)。
+- **CM19-05 规范性配套契约（`#3765`）**：字段级 11 类漂移优先级矩阵、可恢复 CAS-Rebase 协调 Saga 检查点信封、`G-CON-01..07` 线性化谓词与 `GATE-CM19-05-01..06` 详见 `06-memory-context/context-reconciliation-saga-drift-classification-and-cvi-conformance-contract.md`。
