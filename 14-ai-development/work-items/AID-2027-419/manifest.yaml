@@ -79,7 +79,7 @@ implementation:
 session_evidence:
   - role: "AI-assisted Pure-Arch specification authoring and local gate verification for Issue #3484; no Owner approval or independent review asserted."
     issue_refs:
-      - "#3484"
+      - "#1872"
     implementing_ai_session: "c_1235f532b961e8ac"
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-419/prompt-v1.md"
     executed_prompt_sha256: "feb32319866c6959da12e7d0d9a90d5370cd6daa299bd6405dff35be6e1c7ca9"
