@@ -16,7 +16,7 @@ document_metadata:
       revocation: null
     evidence_verification:
       verification_status: Unverified
-      last_verified_date: "2026-12-10"
+      last_verified_date: null
       last_verification_note: "Authored for Issue #2914 (Bug-08); pending independent cold-start review and Owner acceptance."
     usage_status: Active
     modification_status: Modified
@@ -29,7 +29,7 @@ document_metadata:
       archival_reason: null
       archival_reference: null
   authority:
-    canonical_status: Canonical
+    canonical_status: Candidate
     canonical_scope: "Prepare-Hidden Cross-Authority Recovery and Compiler State Machine Convergence Contract"
     canonical_scope_id: "memory-compiler/prepare-hidden-recovery-and-compiler-state-convergence-contract"
     canonical_scope_keywords:

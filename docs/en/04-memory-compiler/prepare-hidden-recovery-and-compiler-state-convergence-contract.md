@@ -16,8 +16,8 @@ document_metadata:
       revocation: null
     evidence_verification:
       verification_status: Unverified
-      last_verified_date: "2026-12-10"
-      last_verification_note: "English mirror aligned 1:1 to canonical root blob 97366b55b188bba2abae0907f45bc5036f89dd2b for Issue #2914 (Bug-08)."
+      last_verified_date: null
+      last_verification_note: "English mirror aligned 1:1 to canonical root blob 08d27116428cbe9e94445d8ca67b554a84b7e906 for Issue #2914 (Bug-08)."
     usage_status: Active
     modification_status: Modified
     supersession:
@@ -49,7 +49,7 @@ document_metadata:
 # Prepare-Hidden Cross-Authority Recovery and Compiler State Machine Convergence Contract
 
 - Source: [`04-memory-compiler/prepare-hidden-recovery-and-compiler-state-convergence-contract.md`](../../../04-memory-compiler/prepare-hidden-recovery-and-compiler-state-convergence-contract.md)
-- Source revision: 97366b55b188bba2abae0907f45bc5036f89dd2b
+- Source revision: 08d27116428cbe9e94445d8ca67b554a84b7e906
 - Chinese counterpart: [Prepare-Hidden 跨权威恢复与编译器状态机收敛契约](../../zh-CN/04-memory-compiler/prepare-hidden-recovery-and-compiler-state-convergence-contract.md)
 - **Status:** CANDIDATE architecture convergence specification for Issue `#2914` (`Bug-08`, Execution Layer `L2`, Parent Umbrella `#1868`, Linked Umbrellas `#1867`, `#1869`).
 - **Owner:** Owner E (Memory Compiler) leads compiler state convergence; Owner D holds sole normative commit, cursor, and `ForgetFence` logical authority.

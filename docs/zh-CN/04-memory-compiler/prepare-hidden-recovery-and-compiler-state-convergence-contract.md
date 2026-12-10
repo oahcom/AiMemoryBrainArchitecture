@@ -16,8 +16,8 @@ document_metadata:
       revocation: null
     evidence_verification:
       verification_status: Unverified
-      last_verified_date: "2026-12-10"
-      last_verification_note: "简体中文镜像与根目录规范正本 Blob 97366b55b188bba2abae0907f45bc5036f89dd2b 保持 1:1 对齐（Issue #2914 / Bug-08）。"
+      last_verified_date: null
+      last_verification_note: "简体中文镜像与根目录规范正本 Blob 08d27116428cbe9e94445d8ca67b554a84b7e906 保持 1:1 对齐（Issue #2914 / Bug-08）。"
     usage_status: Active
     modification_status: Modified
     supersession:
@@ -49,7 +49,7 @@ document_metadata:
 # Prepare-Hidden 跨权威恢复与编译器状态机收敛契约
 
 - Source: [`04-memory-compiler/prepare-hidden-recovery-and-compiler-state-convergence-contract.md`](../../../04-memory-compiler/prepare-hidden-recovery-and-compiler-state-convergence-contract.md)
-- Source revision: 97366b55b188bba2abae0907f45bc5036f89dd2b
+- Source revision: 08d27116428cbe9e94445d8ca67b554a84b7e906
 - 对应英文：[Prepare-Hidden Cross-Authority Recovery and Compiler State Machine Convergence Contract](../../en/04-memory-compiler/prepare-hidden-recovery-and-compiler-state-convergence-contract.md)
 - **状态：** Issue `#2914`（`Bug-08`，执行层 `L2`，父级 Umbrella `#1868`，关联 Umbrella `#1867`、`#1869`）的 CANDIDATE 架构收敛规范。
 - **Owner：** Owner E（Memory Compiler）主导编译器状态收敛；Owner D 持有唯一规范提交、游标与 `ForgetFence` 逻辑权威。
