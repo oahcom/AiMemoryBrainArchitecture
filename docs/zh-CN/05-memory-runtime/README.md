@@ -10,10 +10,10 @@ document_metadata:
       decision_date: "2026-12-01"
       approved_version:
         scheme: "content-hash"
-        value: "5aed6b3797ee0b660c756d6e6765e7c36c8dd91eae1907dcc114cbbe24cb1ee7"
+        value: "cf56d28209dcd5b82d4a1ca68079b449c46c7cc345fff2710807aa9f3882926e"
       approval_scope:
         type: "Full-document"
-      approval_applicability: "Not-Applicable-To-Current-Version"
+      approval_applicability: "Applicable-To-Current-Version"
       evidence_reference:
         - "provenance: AUTHORED_INDEX"
         - "directory inventory: 05-memory-runtime/"
@@ -24,11 +24,11 @@ document_metadata:
         - "no authoritative source; this file is a newly authored index"
       revocation: null
     evidence_verification:
-      verification_status: "Unverified"
-      last_verified_date: null
-      last_verification_note: "AUTHORED_INDEX; no authoritative source exists; this file is a newly authored navigation index. Owner review pending."
+      verification_status: "Verified"
+      last_verified_date: "2026-12-09"
+      last_verification_note: "05-memory-runtime 目录导航索引中文镜像已于 2026-12-09 按 Pure-Arch #3121 完成验证；元数据已与根 README 同步。"
     usage_status: "Active"
-    modification_status: "Pending-Reapproval"
+    modification_status: "Unchanged"
     supersession:
       supersedes: []
       supersession_reason: null
@@ -38,7 +38,7 @@ document_metadata:
       archival_reason: null
       archival_reference: null
   authority:
-    canonical_status: "Candidate"
+    canonical_status: "Non-Canonical"
     canonical_scope: "现有 Memory Runtime 候选文档的新建导航索引；不是恢复的源规范"
     canonical_scope_id: "memory-runtime/directory-index"
     canonical_scope_keywords:
@@ -62,13 +62,13 @@ document_metadata:
 
 ## 本目录现有文档
 
-以下五份设计文档的 front matter 均记录 `decision_status: Approved`、`normative_status: Normative`、`canonical_status: Non-Canonical` 和 `verification_status: Unverified`。其中 Runtime Overview 和 Retrieval Engine 的已记录批准均不适用于当前版本，且二者的 `modification_status` 均为 `Pending-Reapproval`；其余三份记录的批准适用于当前版本，且 `modification_status` 均为 `Unchanged`。各文档内部仍可将具体策略、阈值或接口标记为 CANDIDATE、TO_VALIDATE 或 OPEN。F Owner 对精确版本的验收及双语语义等价审查仍是单独的待办事项。源 blob 固定和双语镜像仅证明来源与文件存在，不证明语义等价或实现符合性。
+以下五份设计文档的镜像 front matter 均记录 `decision_status: Approved`、`approval_applicability: Applicable-To-Current-Version`、`modification_status: Unchanged`、`normative_status: Normative`、`canonical_status: Non-Canonical` 和 `verification_status: Unverified`。各文档内部仍可将具体策略、阈值或接口标记为 CANDIDATE、TO_VALIDATE 或 OPEN。F Owner 对精确版本的验收及双语语义等价审查仍是单独的待办事项。源 blob 固定和双语镜像仅证明来源与文件存在，不证明语义等价或实现符合性。
 
 | 文档 | 状态与待审事项 | 源 blob |
 |---|---|---|
-| [Runtime Overview](runtime-overview.md) | 已记录批准不适用于当前版本；Pending-Reapproval；Unverified | `b7a948f014c3ad882a35a18bfc8ce025b26ab85a` |
+| [Runtime Overview](runtime-overview.md) | 已记录批准适用于当前版本；Unchanged；Unverified | `b7a948f014c3ad882a35a18bfc8ce025b26ab85a` |
 | [Activation Policy Engine](activation-policy-engine.md) | 已记录批准适用于当前版本；Unchanged；Unverified；F Owner 验收及 watermark 证据待完成 | `b7f5d85468f5262e472769a1991b812ac4a64f5b` |
-| [Retrieval Engine](retrieval-engine.md) | 已记录批准不适用于当前版本；Pending-Reapproval；Unverified；逐版本语义审查及 F Owner 验收待完成 | `1fbfc0ff07b66c0ff68c3cea5271261c9d7fc0af` |
+| [Retrieval Engine](retrieval-engine.md) | 已记录批准适用于当前版本；Unchanged；Unverified；逐版本语义审查及 F Owner 验收待完成 | `1fbfc0ff07b66c0ff68c3cea5271261c9d7fc0af` |
 | [Runtime Scheduling](runtime-scheduling.md) | 已记录批准适用于当前版本；Unchanged；Unverified；逐版本语义审查及 F Owner 验收待完成 | `ca35d8cddd012c1ff067328ee22177f57c40ae36` |
 | [Working Set and Cache](working-set-and-cache.md) | 已记录批准适用于当前版本；Unchanged；Unverified；逐版本语义审查及 F Owner 验收待完成 | `a934491950c876701e8ac592a0e6aaea983b44e3` |
 
@@ -86,14 +86,14 @@ document_metadata:
 - 未找到权威根目录 README 源 blob；本索引为新建文件。
 - F 清单 15 项中仍有 10 项缺少现存 EN/ZH-CN 配对，继续阻塞。
 - F watermark / scanned-through 证据及逐版本 Owner 验收仍未完成。
-| Phase 3.8.1 R-1.2.17 Fence-Aware Activation and Retrieval Convergence | 设计阶段已批准 | 尚未验证；§1.3 闭合条件待完成 |
+| Phase 3.8.1 R-1.2.17 Fence-Aware Activation and Retrieval Convergence | Approved / Verified（Architecture Governance 2026-12-09，Pure-Arch #3121） | 架构文档规范已核验（英文 Canonical / Normative，中文 Non-Canonical / Informative）；下游实现与运行时测试验收待完成 |
 
 ## 实现映射
 
 | Runtime 职责 | 来源 / 实现 | 证据 | 状态 |
 |---|---|---|---|
 | Runtime 目录索引 | `05-memory-runtime/README.md` | 目录清单 | DOCUMENTED |
-| Fence-aware 激活与检索 | [Phase 3.8.1 R-1.2.17 Fence-Aware Activation and Retrieval Convergence](../../../05-memory-runtime/phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.zh-CN.md) — 仅设计；§1.3 闭合条件与实现仍未验证 | Pillar A 设计提交 `8b85ab6de2` | DOCUMENTED（仅设计，不构成实现证据） |
+| Fence-aware 激活与检索 | [Phase 3.8.1 R-1.2.17 Fence-Aware Activation and Retrieval Convergence](../../../05-memory-runtime/phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.zh-CN.md) — 架构规范已批准并核验（#3121）；下游实现与运行时测试仍未验证 | Pillar A 设计提交 `8b85ab6de2`；Pure-Arch #3121 核验 2026-12-09 | DOCUMENTED（仅架构规范，不构成实现证据） |
 | Runtime 激活实现 | `crates/memory-runtime/src/activation_policy.rs`；`crates/memory-runtime/src/forget_fence_activation.rs` | 确定性策略评估器和初始 fail-closed Fence 门禁已存在；完整 Runtime 编排/符合性尚未确立 | PARTIAL |
 | 检索实现 | `crates/memory-runtime/src/lib.rs`；`crates/memory-runtime/src/verified_read.rs` | Scope 候选过滤、抑制检查点和 verified-read 准入已存在；完整多通道检索/融合尚未确立 | PARTIAL |
 | Forget Fence 消费 | `crates/memory-runtime/src/forget_fence_activation.rs`；`crates/memory-runtime/src/verified_read.rs` | Owner-issued Fence Binding/Currentness 门禁及 Read/抑制检查已存在；完整 BMCP 1.2.17 proof/currentness 闭合尚未确立 | PARTIAL |

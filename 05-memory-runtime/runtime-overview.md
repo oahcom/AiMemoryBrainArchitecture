@@ -15,10 +15,10 @@ document_metadata:
       decision_date: "2026-12-01"
       approved_version:
         scheme: content-hash
-        value: "cd20c8069baa8084e37083559115ba71ec3a11eb42889b490b7db986de9912c3"
+        value: "34c554a3c0aa9477d20c62a3d1c9e49adc6c594ebd985dd049aa79595aec57f0"
       approval_scope:
         type: Full-document
-      approval_applicability: Not-Applicable-To-Current-Version
+      approval_applicability: Applicable-To-Current-Version
       evidence_reference:
         - "14-ai-development/work-items/AID-2026-140/manifest.yaml"
       revocation: null
@@ -27,7 +27,7 @@ document_metadata:
       last_verified_date: "2026-11-26"
       last_verification_note: "Source blob provenance and mirror pairing were checked; semantic parity was reviewed at heading and cross-reference level only."
     usage_status: Active
-    modification_status: Pending-Reapproval
+    modification_status: Unchanged
     supersession:
       supersedes: []
       supersession_reason: null
@@ -335,3 +335,11 @@ Until the required approvals and evidence are recorded, all cross-owner interfac
 | Canonical read and storage commit primitives consumed by Runtime | CRATES/Storage | Owner Ruling 2026-12-01; `crates/memory-store/`; `crates/memory-storage/` |
 | Context budget and delivery primitives consumed by Runtime | CRATES/Context | Owner Ruling 2026-12-01; `crates/memory-context/` |
 | Entry-document consistency and governance metadata | ARCH_DOC | Owner Ruling 2026-12-01; `scripts/check_bilingual_docs.py` |
+
+<!-- BEGIN:3121_NORMATIVE_POINTER -->
+## Normative Reference: Fence-Aware Runtime Convergence (#3121)
+
+- **Authoritative Contract**: [`05-memory-runtime/phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.md`](./phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.md) ([中文镜像](./phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.zh-CN.md))
+- **Mandatory Invariants**: 6-state bounded-retry pipeline (`REQUEST_ACCEPTED -> WORKING_SET_RETURNED`), monotonic `(fence_epoch, watermark)`, cache read/backfill anti-resurrection (`entry.fence_epoch >= resolved_fence_epoch`), deterministic tie-breaker `(score_desc, memory_id_asc, version_seq_desc)`, and fail-closed `#3116` error codes (`WATERMARK_UNAVAILABLE`, `STALE_FENCE`, `NOT_FOUND_OR_DENIED`, `AUTH_FAILED`; no silent `[]`).
+- **Applies To**: `05-memory-runtime/runtime-overview.md`
+<!-- END:3121_NORMATIVE_POINTER -->

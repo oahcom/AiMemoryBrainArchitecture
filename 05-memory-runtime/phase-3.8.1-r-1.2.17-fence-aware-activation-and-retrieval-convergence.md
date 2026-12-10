@@ -5,26 +5,34 @@ document_metadata:
   steward: "USER-PRINCIPAL-DELEGATED"
   lifecycle:
     approval:
-      decision_status: "Under-Review"
-      approver: "USER-PRINCIPAL-DELEGATED"
-      decision_date: "2026-12-02"
+      decision_status: "Approved"
+      approver: "Architecture Governance"
+      decision_date: "2026-12-09"
       approved_version:
         scheme: "content-hash"
-        value: "da8512553f03a2cfff9cd5b6e44016b8a4f1ec69890978271c9ddf9527b8cd07"
+        value: "d67c3d985126cf5a7a525fb6b3363de0952d692ab090aa30c7cc8be96f108f43"
       approval_scope:
         type: "Full-document"
-      approval_applicability: "Not-Applicable-To-Current-Version"
+      approval_applicability: "Applicable-To-Current-Version"
       evidence_reference:
         - "Owner F/R design-stage approval 2026-12-02 (sections 3.1-3.6 & 4.1-4.4 approved; implementation unverified)"
       revocation: null
     evidence_verification:
-      verification_status: "Unverified"
-      last_verified_date: "2026-12-01"
-      last_verification_note: "Owner F/R design-stage approval completed 2026-12-02 (§1.3 closure conditions and implementation remain pending/Unverified)."
+      verification_status: "Verified"
+      last_verified_date: "2026-12-09"
+      last_verification_note: "Architecture specification verified under Pure-Arch #3121 on 2026-12-09 (Owner F/R design-stage approval completed 2026-12-02; deterministic fence-aware convergence contract §1.4 bound to #3116 32-code SSOT)."
     usage_status: "Active"
-    modification_status: "Pending-Reapproval"
+    modification_status: "Unchanged"
   authority:
-    canonical_status: "Non-Canonical"
+    canonical_status: "Canonical"
+    canonical_scope: "Fence-aware activation and retrieval convergence normative contract for Memory Runtime"
+    canonical_scope_id: "memory-runtime/fence-aware-activation-and-retrieval-convergence"
+    canonical_scope_keywords:
+      - "fence-aware"
+      - "activation-convergence"
+      - "retrieval-convergence"
+      - "forget-fence"
+      - "working-set-cache"
     normative_status: "Normative"
     canonical_conflict_status: "None"
 ---
@@ -54,7 +62,7 @@ The current root directory inventory contains eight files:
 
 The directory contains five core Runtime design specifications, one navigation index, and one bilingual Phase 3.8.1-R amendment pair.
 
-The current metadata of the core specifications records Approved / Canonical / Normative status, with evidence verification still Unverified. The current Phase 3.8.1-R amendment records Under-Review / Non-Canonical / Normative status, with implementation and closure evidence still Unverified. The metadata retains a historical design-stage approval record dated 2026-12-02 for the previous content-hash version identified by `approved_version`; that historical record does not apply to the current version.
+The current metadata of the five core specifications records Approved / Canonical / Normative status (applicable to the current version, `Unchanged`), with implementation evidence verification still Unverified. For this Phase 3.8.1-R amendment, the pure-architecture specification was approved by Architecture Governance on 2026-12-09 and completed Pure-Arch #3121 architecture verification (`Approved / Verified`, applicable to the current `approved_version`; the English primary document is `Canonical / Normative`, and the Chinese sidecar translation is `Non-Canonical / Informative`; the metadata also retains the historical 2026-12-02 Owner F/R design-stage approval in `evidence_reference`). Downstream code implementation and runtime test acceptance remain incomplete (see §1.3, §5.1, and §5.4).
 
 These metadata states must not be conflated:
 
@@ -67,7 +75,7 @@ The directory index requires a separate consistency correction: its existing des
 
 ### 1.2 Lifecycle and normative interpretation
 
-This amendment is **Under-Review / Unverified / Non-Canonical**. The metadata retains a historical design-stage approval record dated 2026-12-02 for the previous content-hash version identified by `approved_version`; that historical record does not apply to this current version. The §1.3 closure conditions and implementation remain pending/Unverified. Its normative status describes the requirements this amendment proposes for runtime behavior; it does not make this document a canonical authority over BMCP or D-owned state.
+As a pure-architecture specification, this English primary document is **Approved / Verified / Canonical / Normative** (approved by Architecture Governance on 2026-12-09 under Pure-Arch #3121 for the current `approved_version`; its Chinese sidecar translation is **Approved / Verified / Non-Canonical / Informative**). Downstream code implementation and runtime test acceptance remain incomplete (see §1.3, §5.1, and §5.4). Its canonical and normative status governs Memory Runtime's consumer-side convergence contract; it does not make this document a canonical authority over BMCP or D-owned state.
 
 The key words **MUST**, **MUST NOT**, **SHOULD**, **SHOULD NOT**, and **MAY** are to be interpreted as normative requirement levels:
 
@@ -76,7 +84,7 @@ The key words **MUST**, **MUST NOT**, **SHOULD**, **SHOULD NOT**, and **MAY** ar
 - **MAY** identifies a permitted option.
 - **NOT STATED** means that the supplied authoritative baseline or cited runtime source does not state the relevant requirement. It is not permission to infer, weaken, or silently fill the requirement.
 
-No Owner approver or approval date applicable to the current version is supplied. The approver and decision date retained in the metadata refer only to the previous content-hash version identified by `approved_version` and do not establish approval of the current version. No implementation verification is supplied. This document MUST NOT be described as approved, certified, verified, implemented, or accepted by an Owner.
+Architecture Governance approval (`2026-12-09`) and Pure-Arch #3121 architecture verification in the metadata apply strictly to the current pure-architecture specification identified by `approved_version`. No downstream implementation verification, schema conformance, or runtime test acceptance is supplied. This document MUST NOT be described as implemented, runtime-certified, or accepted for downstream code/test conformance (see §1.3, §5.1, and §5.4).
 
 ### 1.3 Closure conditions for repository landing
 
@@ -114,6 +122,35 @@ The following are future downstream acceptance conditions, not repository-landin
    - `restore_reconciles_fence_before_working_set_repopulation`.
 
 These future conditions remain mandatory for their respective downstream acceptance claims, but their absence does not block repository landing of this documentation-only PR. This section does not assert that any downstream artefact, Owner approval, test, or acceptance result currently exists.
+
+<!-- BEGIN:3121_FENCE_AWARE_CONTRACT -->
+### 1.4 Deterministic Fence-Aware Activation & Retrieval Convergence Contract (#3121)
+
+#### 1.4.1 Six-State & Bounded-Retry State Machine
+
+1. **Normative State Progression**: `REQUEST_ACCEPTED -> FENCE_RESOLVED -> WATERMARK_BOUND -> CANDIDATES_FETCHED -> FENCE_VERIFIED -> WORKING_SET_RETURNED`.
+2. **Bounded Retry & Monotonicity**: When `FENCE_VERIFIED` fails or `fence_epoch` advances during pagination, the runtime MUST execute bounded retries (capped by explicit `max_retries`) while keeping `(fence_epoch, watermark)` strictly monotonic and non-regressing.
+3. **Fail-Closed Termination**: If `max_retries` is exhausted or a valid `watermark` is missing at any stage, the runtime MUST fail closed with `STALE_FENCE` or `WATERMARK_UNAVAILABLE`, and MUST NOT silently degrade or return an empty list `[]`.
+
+#### 1.4.2 Cache Read-Path & Backfill Anti-Resurrection Invariants
+
+1. **Read-Path Check**: Every working-set cache hit MUST satisfy `entry.fence_epoch >= resolved_fence_epoch`. Stale entries MUST be treated as a cache miss and immediately evicted.
+2. **Backfill Prohibition**: Responses carrying a lower `fence_epoch` MUST NOT populate, backfill, or refresh the local working-set cache, preventing resurrection of forgotten or revoked memories.
+
+#### 1.4.3 Deterministic Total Order for `WORKING_SET_RETURNED`
+
+Returned working-set entries MUST be ordered by `(score_desc, memory_id_asc, version_seq_desc)`.
+
+#### 1.4.4 Negative Fail-Closed Acceptance Vectors (Bound to `#3116` 32-Code SSOT)
+
+| Vector ID | Trigger Condition | Expected Error Code | Additional Invariant |
+| :--- | :--- | :--- | :--- |
+| RT-01 | Unauthenticated request or credential invalid before `FENCE_RESOLVED` | `AUTH_FAILED` | Terminate immediately; no watermark or cache access |
+| RT-02 | Missing watermark or upstream returns unavailable `watermark` | `WATERMARK_UNAVAILABLE` | Must NOT return `[]` or stale cache |
+| RT-03 | `FENCE_VERIFIED` failure or pagination fence advance exhausts `max_retries` | `STALE_FENCE` | Must NOT backfill local working-set cache |
+| RT-04 | Target unauthorized, Forget-masked, or physically absent | `NOT_FOUND_OR_DENIED` | Isomorphic non-disclosing result per `#3123` |
+<!-- END:3121_FENCE_AWARE_CONTRACT -->
+
 ## 2. Scope
 
 ### 2.1 Inherited BMCP 1.2.17 obligations and current runtime carriers
@@ -556,7 +593,7 @@ A bounded retry MAY be used to obtain missing authoritative state, provided the 
 This amendment is limited to F's runtime consumption and enforcement of Forget Fence state. It makes none of the following claims:
 
 1. **No implementation claim.** It does not claim that BMCP 1.2.17, this amendment, or any listed runtime behavior has been implemented in any repository, branch, binary, service, or deployment.
-2. **No current-version Owner approval claim.** It does not claim that the current version has been approved by Owner D, Owner F, Owner H, or any other Owner. The `approver` and `decision_date` retained in the metadata correspond only to the previous content-hash version identified by `approved_version` and do not apply to the current version; no approver or approval date applicable to the current version is supplied.
+2. **No downstream cross-Owner implementation acceptance claim.** While the pure-architecture specification was approved by Architecture Governance on 2026-12-09 and verified under Pure-Arch #3121 for the current `approved_version` (English primary: `Canonical / Normative`; Chinese sidecar: `Non-Canonical / Informative`), this document does not claim downstream implementation acceptance or cross-Owner sign-off by Owner D, Owner E, Owner H, or Owner I for code, schema, or runtime conformance (see §1.3, §5.1, and §5.4).
 3. **No replacement of normative authority.** It does not supersede, amend, or replace the normative authority in `08-bmcp-protocol/`. Where the runtime consumer behavior depends on D-owned semantics, the applicable BMCP and D-owner contracts remain authoritative.
 4. **No test-conformance claim.** It does not claim that runtime tests, schema tests, integration tests, or repository gates cover or pass the requirements in this document.
 5. **No D issuance claim.** It does not claim that D has issued `forgetFenceCurrentnessProof`, accepted the proposed proof structure, confirmed its signature semantics, or exposed the required currentness query.
@@ -581,4 +618,5 @@ Any required fact not supplied by the applicable authority remains `NOT_SUPPLIED
 
 | Date | Source | Change |
 |---|---|---|
-| 2026-12-01 | BMCP 1.2.17 | Initial Phase 3.8.1-R runtime-side amendment defining F's normative consumption and enforcement of D-authoritative `ForgetFenceGeneration` and `forgetFenceCurrentnessProof` across activation, retrieval, scheduling, Working Set, and cache paths. Current version: Under-Review; Unverified; Non-Canonical. The metadata retains a historical design-stage approval record dated 2026-12-02 for the previous content-hash version identified by `approved_version`; it does not apply to the current version. §1.3 closure conditions and implementation remain unverified. |
+| 2026-12-01 | BMCP 1.2.17 | Initial Phase 3.8.1-R runtime-side amendment defining F's normative consumption and enforcement of D-authoritative `ForgetFenceGeneration` and `forgetFenceCurrentnessProof` across activation, retrieval, scheduling, Working Set, and cache paths (Owner F/R design-stage approval 2026-12-02). |
+| 2026-12-09 | Pure-Arch #3121 | Pure-architecture specification approved by Architecture Governance and architecture-verified under #3121 for the current `approved_version` (English primary: `Canonical / Normative`; Chinese sidecar: `Non-Canonical / Informative`), adding §1.4 deterministic fence-aware convergence contract bound to #3116 32-code SSOT. Downstream code implementation and runtime test acceptance remain incomplete (see §1.3, §5.1, and §5.4). |
