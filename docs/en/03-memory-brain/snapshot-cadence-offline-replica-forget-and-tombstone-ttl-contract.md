@@ -50,7 +50,7 @@ document_metadata:
 # Snapshot Cadence, Anti-Resurrection Tombstone TTL, and Offline Replica Forget Disposition Contract (`SR19-02` / `DF-04`)
 
 - Source: [Root contract](../../../03-memory-brain/snapshot-cadence-offline-replica-forget-and-tombstone-ttl-contract.md)
-- Source revision: d370fdf9739aa27f4ccbfa600425c368c8ddd724
+- Source revision: 1b6a5037b84a0845acc7fc749081f41d5a1ca0b8
 - Chinese counterpart: [快照节奏、防复活 Tombstone TTL 与离线副本遗忘处置契约](../../zh-CN/03-memory-brain/snapshot-cadence-offline-replica-forget-and-tombstone-ttl-contract.md)
 - Status: `Draft` / `Non-Canonical` / `Unverified` (Pure-Architecture Stage-1 Companion Contract for Issue `#3456` / `SR19-02`; pending joint Owner D / Owner I ratification)
 - Authority & Boundaries: Proposes closure for the four explicit `OPEN` / `PENDING` items across `03-memory-brain/canonical-memory-store.md`, `03-memory-brain/memory-lifecycle-manager.md`, and `01-system-architecture/data-flows.md` (`DF-04`) via a zero-collision Stage-1 companion contract (deferred Stage-2 back-links; zero touch on `#3254`). Exports the monotonic 64-bit `authoritative_forget_fence_generation` to `SR19-01`/`SR19-03`/`SR19-06` and explicitly inherits `I-16` idempotency keyed by `ForgetOperation ID` with monotonic fence installation. Strictly binds to canonical invariants `I-16`, `I-20`, `I-22`, and `GOV-DOC-001`/`GOV-DOC-002`; does **not** introduce `I-25`.
@@ -60,6 +60,7 @@ document_metadata:
 - **Proposed Hard Retention Inequality (Pending Joint Owner D/I Ratification)**: `tombstone_retention_ttl >= max_backup_retention_ttl + safety_margin`, where `safety_margin >= 7d [TO_VALIDATE]` (default `30d + 7d = 37d [TO_VALIDATE]`). Configurations violating this bound MUST be statically rejected at admission.
 - **Owner I Unknown/Unbounded Backup Quarantine**: Preserving Owner I anti-rollback policy, any unknown, unbounded, non-positive, or unattested `max_backup_retention_ttl` ceiling MUST fail closed and enter quarantine (`QUARANTINE_FAIL_STOP` / `RestoreFenced`); restore activation MUST remain blocked until an attested finite positive bound is verified.
 - **Restore Fence Filtering (`RESTORE_FENCE_FILTERING`)**: Any backup snapshot whose timestamp precedes `now_utc - tombstone_retention_ttl` MUST be `FAIL_CLOSED` rejected from direct mounting so forgotten records can never resurrect.
+- **No Early Tombstone Garbage Collection (`NO_EARLY_TOMBSTONE_GC`)**: `ttl_expires_at_utc` is measured in UTC seconds from `erased_at_utc` (`ttl_expires_at_utc = erased_at_utc + tombstone_retention_ttl`). A canonical `Tombstone` or its required restore-fence / `MinimalAuditTombstone` projection MUST NOT be garbage-collected while `now_utc < ttl_expires_at_utc` or while any retained backup snapshot or un-converged offline replica replay path could still reintroduce the forgotten record; attempted early GC MUST fail closed (`ERR_TOMBSTONE_TTL_ACTIVE`).
 
 ## 2. Dual-Trigger Logical Snapshot Cadence and `I-22` RTO Binding
 
@@ -79,7 +80,7 @@ document_metadata:
 
 `MinimalAuditTombstone` is a **zero-plaintext audit summary projection** derived from — and strictly distinct from, never replacing or shrinking — the frozen canonical `Tombstone` record in `03-memory-brain/canonical-memory-store.md` §9 (which retains `partition_id`, `target_type`, `forget_operation_id`, `target_set_digest`, `i_permission_epoch`, and related governance fields). `MinimalAuditTombstone` MUST store **only** domain-separated salted HMAC-SHA256 digests and non-sensitive audit metadata: `{ tombstone_digest, tenant_id_hash, authoritative_forget_fence_generation, erased_at_utc, ttl_expires_at_utc }`. Storing plaintext content, summaries, vector embeddings, or raw PII is strictly forbidden (`I-20`).
 
-## 5. Falsifiable Acceptance Gates (`GATE-SR19-02-01`..`06`)
+## 5. Falsifiable Acceptance Gates (`GATE-SR19-02-01`..`07`)
 
 1. **`GATE-SR19-02-01`**: Any configuration with `tombstone_retention_ttl < max_backup_retention_ttl + 7d [TO_VALIDATE]` or unknown/unbounded/non-positive `max_backup_retention_ttl` is statically rejected or quarantined fail-closed.
 2. **`GATE-SR19-02-02`**: Restoring an expired backup triggers `FAIL_CLOSED`; restoring an in-window backup achieves forgotten-ID resurrection rate `= 0`.
@@ -87,3 +88,4 @@ document_metadata:
 4. **`GATE-SR19-02-04`**: Serialization scan of `MinimalAuditTombstone` confirms zero plaintext PII, content, summaries, or vector embeddings while preserving canonical §9 `Tombstone` compatibility.
 5. **`GATE-SR19-02-05`**: Under the reproducible baseline profile (`10000` commits, `1 GiB` snapshot, `100000` objects, `4` workers, `3000` IOPS), cold/crash recovery satisfies `target_rto_upper_bound <= 300s [TO_VALIDATE]` (`I-22`).
 6. **`GATE-SR19-02-06`**: `docs/en/` and `docs/zh-CN/` mirrors pass bilingual parity and anchor integrity checks (`GOV-DOC-001`/`GOV-DOC-002`).
+7. **`GATE-SR19-02-07`**: Attempting to garbage-collect a canonical `Tombstone` or its restore-fence / `MinimalAuditTombstone` projection before `now_utc >= ttl_expires_at_utc` (or while an in-window backup or un-converged offline replica replay path remains) is rejected fail-closed with `ERR_TOMBSTONE_TTL_ACTIVE` 100% of the time.
