@@ -17,7 +17,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "Issue #3142（ADR-TEC-001..010 与 ADR-RUN-001..004 裁决收口）的规范性架构契约；运行时实现与 Owner 批复单独追踪。"
+      last_verification_note: "已核验与 13-engineering-decisions/adr-tec-001-010-and-adr-run-001-004-adjudication-contract.md@8f8c6dbf6ae3a078ea595944e9bcb2b2f05a9c1c 的 1:1 对等。"
     usage_status: Active
     modification_status: Modified
     supersession:

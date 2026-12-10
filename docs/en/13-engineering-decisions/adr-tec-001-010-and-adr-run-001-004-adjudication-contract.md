@@ -17,7 +17,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "Normative architecture consolidation contract for Issue #3142 (ADR-TEC-001..010 and ADR-RUN-001..004 adjudication); runtime implementation and Owner ratification are tracked separately."
+      last_verification_note: "Verified 1:1 parity against 13-engineering-decisions/adr-tec-001-010-and-adr-run-001-004-adjudication-contract.md@8f8c6dbf6ae3a078ea595944e9bcb2b2f05a9c1c."
     usage_status: Active
     modification_status: Modified
     supersession:
