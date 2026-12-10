@@ -44,14 +44,14 @@ document_metadata:
 ---
 
 - Source: [Normative source specification](../../../10-storage-consistency/phase-1-eventstore-outbox-and-watermark-contract.md)
-- Source revision: f6a279636fc6f3e27b1c99ee562ccfbad7f047bd
+- Source revision: c89a08b8e952959599745a4db19e71b84ab12560
 
 # Phase 1 EventStore 持久化托管、Outbox 原子性与水位交接契约
 
 - 规范 ID：STOR-OUTBOX-WM-001
 - 版本：1.0
 - 关联 Issue：#3091
-- 状态：规范性设计，Under-Review，等待正式批准。
+- 状态：规范性设计提案，Under-Review，等待正式批准。下文规范性语句仅在本契约获批并从 `Candidate` 晋升后具有约束力；在此之前，此处列出的既有规范文档保持控制力。
 - 范围：EventStore 原子追加写集合、持久化编译意图 Outbox、幂等启动回填及提交水位可见性交接。
 - 非声明：本文不选型具体存储引擎，不定义表结构，不替代 `04-memory-compiler` 的逻辑状态机权威。
 
@@ -61,7 +61,7 @@ document_metadata:
 
 界定本契约的 Phase 1 存储权威分工，由 `10-storage-consistency/phase-1-storage-authority-and-boundary-contract.md`（`STOR-AUTH-BOUNDARY-001`）定义。该文档是此分工的 `Candidate` 权威；本契约只细化其在 EventStore 写集合上的义务，不得被解读为该分工本身的第二权威。 该文档 §5 将持久化机制委托给 `10-storage-consistency`；本契约即 EventStore 写集合机制的控制性表述，不构成第二份同级权威。
 
-本契约治理已接纳追加操作的持久化落盘。一次成功的新追加必须在单一事务提交单元内原子持久化：
+在获批后，本契约治理已接纳追加操作的持久化落盘。一次成功的新追加必须在单一事务提交单元内原子持久化：
 
 - 不可变事件信封及其声明的载荷引用与摘要；
 - 经认证的幂等身份与持久化去重记录；

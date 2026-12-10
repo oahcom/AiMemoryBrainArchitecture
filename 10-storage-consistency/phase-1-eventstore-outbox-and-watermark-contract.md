@@ -52,7 +52,7 @@ document_metadata:
 - Document ID: STOR-OUTBOX-WM-001
 - Version: 1.0
 - Related issue: #3091
-- Status: Normative design; Under-Review pending formal approval.
+- Status: Normative design proposal; Under-Review pending formal approval. The normative statements below become binding only when this contract is approved and promoted from `Candidate`; until then the existing normative documents named here remain controlling.
 - Scope: Atomic EventStore append write set, durable compile-intent outbox, idempotent startup backfill, and commit-watermark visibility handoff.
 - Non-claim: This document does not select a storage engine, define table schemas, or replace `04-memory-compiler` logical state-machine authority.
 
@@ -62,7 +62,7 @@ document_metadata:
 
 The Phase 1 storage authority split that frames this contract is defined by `10-storage-consistency/phase-1-storage-authority-and-boundary-contract.md` (`STOR-AUTH-BOUNDARY-001`). That document is the `Candidate` authority for the split; this contract elaborates its EventStore write-set obligations and MUST NOT be read as a second authority for the split itself. Where that document's §5 delegates a persistence mechanism to `10-storage-consistency`, this contract is the controlling statement of the EventStore write-set mechanism and does not create a second co-equal authority.
 
-This contract governs the durable realization of an accepted append. A successful new append MUST atomically persist, within one transactional commit unit:
+On approval, this contract governs the durable realization of an accepted append. A successful new append MUST atomically persist, within one transactional commit unit:
 
 - the immutable event envelope and its declared payload reference and digest;
 - the authenticated idempotency identity and durable deduplication record;
