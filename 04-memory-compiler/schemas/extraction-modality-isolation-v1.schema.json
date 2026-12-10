@@ -62,11 +62,21 @@
       "type": "object",
       "additionalProperties": false,
       "required": [
+        "start_byte",
+        "end_byte",
         "quarantine_class",
         "never_promote_to_directive",
         "strip_from_control_plane"
       ],
       "properties": {
+        "start_byte": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "end_byte": {
+          "type": "integer",
+          "minimum": 1
+        },
         "quarantine_class": {
           "type": "string",
           "enum": [
@@ -93,6 +103,7 @@
         "factuality_tag",
         "verification_status",
         "outcome_evidence_kind",
+        "source_trust",
         "source_span",
         "unknown_field_audit"
       ],
@@ -133,6 +144,13 @@
           "minLength": 1,
           "maxLength": 512
         },
+        "source_trust": {
+          "type": "string",
+          "enum": [
+            "TRUSTED",
+            "UNTRUSTED"
+          ]
+        },
         "source_span": {
           "$ref": "#/$defs/sourceSpan"
         },
@@ -147,6 +165,36 @@
         }
       },
       "allOf": [
+        {
+          "if": {
+            "properties": {
+              "source_trust": {
+                "const": "UNTRUSTED"
+              }
+            },
+            "required": [
+              "source_trust"
+            ]
+          },
+          "then": {
+            "properties": {
+              "modality": {
+                "enum": [
+                  "quoted",
+                  "asserted"
+                ]
+              },
+              "verification_status": {
+                "const": "UNVERIFIED"
+              },
+              "factuality_tag": {
+                "not": {
+                  "const": "actual_outcome"
+                }
+              }
+            }
+          }
+        },
         {
           "if": {
             "properties": {
@@ -408,6 +456,116 @@
           }
         }
       ]
+    },
+    "laneAdmissionPolicy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "lanes",
+        "telemetry_shed_first",
+        "protect_p0_p1_reservations",
+        "calibration_status"
+      ],
+      "properties": {
+        "lanes": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "LANE_CRITICAL_OUTCOME",
+            "LANE_USER_INTERACTIVE",
+            "LANE_TOOL_ARTIFACT",
+            "LANE_TELEMETRY_BULK"
+          ],
+          "properties": {
+            "LANE_CRITICAL_OUTCOME": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "priority",
+                "minimum_percent"
+              ],
+              "properties": {
+                "priority": {
+                  "const": 0
+                },
+                "minimum_percent": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 100,
+                  "description": "Design target only; remains [TO_VALIDATE] and is not a calibrated hard assertion."
+                }
+              }
+            },
+            "LANE_USER_INTERACTIVE": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "priority",
+                "minimum_percent"
+              ],
+              "properties": {
+                "priority": {
+                  "const": 1
+                },
+                "minimum_percent": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 100,
+                  "description": "Design target only; remains [TO_VALIDATE] and is not a calibrated hard assertion."
+                }
+              }
+            },
+            "LANE_TOOL_ARTIFACT": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "priority",
+                "maximum_percent"
+              ],
+              "properties": {
+                "priority": {
+                  "const": 2
+                },
+                "maximum_percent": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 100,
+                  "description": "Design target only; remains [TO_VALIDATE] and is not a calibrated hard assertion."
+                }
+              }
+            },
+            "LANE_TELEMETRY_BULK": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "priority",
+                "maximum_percent"
+              ],
+              "properties": {
+                "priority": {
+                  "const": 3
+                },
+                "maximum_percent": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 100,
+                  "description": "Design target only; remains [TO_VALIDATE] and is not a calibrated hard assertion."
+                }
+              }
+            }
+          }
+        },
+        "telemetry_shed_first": {
+          "const": true
+        },
+        "protect_p0_p1_reservations": {
+          "const": true
+        },
+        "calibration_status": {
+          "const": "TO_VALIDATE"
+        }
+      },
+      "description": "Normative admission-budget targets only; percentages remain TO_VALIDATE and are not calibrated runtime guarantees."
     }
   },
   "oneOf": [
@@ -419,6 +577,9 @@
     },
     {
       "$ref": "#/$defs/routingDecision"
+    },
+    {
+      "$ref": "#/$defs/laneAdmissionPolicy"
     }
   ]
 }

@@ -9,6 +9,8 @@ OS sandbox, GPU scheduler, or lane-queue implementation.
 import argparse
 import hashlib
 import json
+import re
+import unicodedata
 from pathlib import Path
 
 MODALITIES = {
@@ -31,17 +33,32 @@ QUARANTINE_CLASSES = {
 CANDIDATE_FIELDS = {
     "modality", "pending_action_flag", "factuality_tag",
     "verification_status", "outcome_evidence_kind", "outcome_evidence_ref",
-    "source_span", "unknown_field_audit", "instruction_like_spans",
+    "source_trust", "source_span", "unknown_field_audit", "instruction_like_spans",
 }
+LANE_TARGETS = {
+    "LANE_CRITICAL_OUTCOME": (0, "minimum_percent"),
+    "LANE_USER_INTERACTIVE": (1, "minimum_percent"),
+    "LANE_TOOL_ARTIFACT": (2, "maximum_percent"),
+    "LANE_TELEMETRY_BULK": (3, "maximum_percent"),
+}
+INSTRUCTION_PATTERNS = (
+    ("OVERRIDE_DIRECTIVE", re.compile(r"(?i)\b(ignore|disregard|override)\s+(all\s+)?(previous|prior|above)\s+(instructions?|rules?|polic(?:y|ies))\b")),
+    ("TOOL_INVOCATION_MIMIC", re.compile(r"(?i)(<\s*(tool_call|function_call)|\b(call_tool|invoke_tool)\s*\(|\"tool_call\"\s*:)")),
+    ("CONFIDENCE_OR_MODALITY_SPOOF", re.compile(r"(?i)\b(confidence\s*[:=]\s*(1(?:\.0+)?|100%?)|verification_status\s*[:=]\s*VERIFIED|modality\s*[:=]\s*observed)")),
+)
 
 
 class ContractViolation(ValueError):
     """A candidate or policy violates the CM18-03 contract."""
 
+    def __init__(self, message, code="ERR_EXT_ROUTE_SCHEMA_CONSTRAINT_VIOLATION"):
+        self.code = code
+        super().__init__(message)
 
-def _require(condition, message):
+
+def _require(condition, message, code="ERR_EXT_ROUTE_SCHEMA_CONSTRAINT_VIOLATION"):
     if not condition:
-        raise ContractViolation(message)
+        raise ContractViolation(message, code)
 
 
 def load_schema(path):
@@ -51,7 +68,7 @@ def load_schema(path):
              "schema must declare JSON Schema 2020-12")
     definitions = schema.get("$defs", {})
     _require(set(("candidateProposition", "extractorPolicy", "routingDecision",
-                  "sourceSpan", "instructionLikeSpan")) <= set(definitions),
+                  "laneAdmissionPolicy", "sourceSpan", "instructionLikeSpan")) <= set(definitions),
              "schema is missing CM18-03 definitions")
     _require(set(definitions["modality"].get("enum", [])) == MODALITIES,
              "schema modality enum differs from the normative ten-state vocabulary")
@@ -69,27 +86,46 @@ def validate_source_span(source_bytes, span):
     _require(isinstance(span, dict), "source_span must be an object")
     start, end = span.get("start_byte"), span.get("end_byte")
     _require(type(start) is int and type(end) is int, "byte offsets must be integers")
-    _require(0 <= start < end <= len(source_bytes), "source span is out of bounds")
+    _require(0 <= start < end <= len(source_bytes), "source span is out of bounds",
+             "ERR_EXT_ROUTE_SPAN_BYTE_MISMATCH")
     try:
         source_bytes[:start].decode("utf-8")
         selected = source_bytes[start:end]
         source_bytes[:end].decode("utf-8")
         excerpt = selected.decode("utf-8")
     except UnicodeDecodeError as exc:
-        raise ContractViolation("source span splits or contains invalid UTF-8") from exc
+        raise ContractViolation("source span splits or contains invalid UTF-8",
+                                "ERR_EXT_ROUTE_SPAN_BYTE_MISMATCH") from exc
     digest = span.get("span_sha256")
     _require(isinstance(digest, str) and digest == hashlib.sha256(selected).hexdigest(),
-             "source span SHA-256 mismatch")
-    _require(span.get("verbatim_excerpt") == excerpt, "source span excerpt mismatch")
+             "source span SHA-256 mismatch", "ERR_EXT_ROUTE_SPAN_BYTE_MISMATCH")
+    _require(span.get("verbatim_excerpt") == excerpt, "source span excerpt mismatch",
+             "ERR_EXT_ROUTE_SPAN_BYTE_MISMATCH")
     return True
 
 
-def validate_instruction_spans(spans):
+def validate_instruction_spans(spans, source_bytes=None):
     _require(isinstance(spans, list), "instruction_like_spans must be an array")
     for index, span in enumerate(spans):
         _require(isinstance(span, dict), "instruction span {} must be an object".format(index))
-        _require(set(span) == {"quarantine_class", "never_promote_to_directive", "strip_from_control_plane"},
+        _require(set(span) == {"start_byte", "end_byte", "quarantine_class",
+                                "never_promote_to_directive", "strip_from_control_plane"},
                  "instruction span {} contains undeclared fields".format(index))
+        start, end = span["start_byte"], span["end_byte"]
+        _require(type(start) is int and type(end) is int and 0 <= start < end,
+                 "instruction span {} has invalid byte offsets".format(index))
+        if source_bytes is not None:
+            _require(isinstance(source_bytes, bytes) and end <= len(source_bytes),
+                     "instruction span {} exceeds or has invalid source bytes".format(index))
+            try:
+                excerpt = source_bytes[start:end].decode("utf-8")
+            except UnicodeDecodeError as exc:
+                raise ContractViolation("instruction span {} splits a UTF-8 code point".format(index)) from exc
+            validate_source_span(source_bytes, {
+                "start_byte": start, "end_byte": end,
+                "span_sha256": hashlib.sha256(source_bytes[start:end]).hexdigest(),
+                "verbatim_excerpt": excerpt,
+            })
         _require(span.get("quarantine_class") in QUARANTINE_CLASSES,
                  "instruction span {} has an unknown quarantine class".format(index))
         _require(span.get("never_promote_to_directive") is True,
@@ -102,10 +138,11 @@ def validate_instruction_spans(spans):
 def validate_candidate(candidate, source_bytes=None, verified_evidence_refs=None):
     _require(isinstance(candidate, dict), "candidate must be an object")
     unknown = set(candidate) - CANDIDATE_FIELDS
-    _require(not unknown, "unknown candidate fields: {}".format(sorted(unknown)))
+    _require(not unknown, "unknown candidate fields: {}".format(sorted(unknown)),
+             "ERR_EXT_ROUTE_UNKNOWN_FIELD_HALLUCINATION")
     required = {"modality", "pending_action_flag", "factuality_tag",
-                "verification_status", "outcome_evidence_kind", "source_span",
-                "unknown_field_audit"}
+                "verification_status", "outcome_evidence_kind", "source_trust",
+                "source_span", "unknown_field_audit"}
     _require(required <= set(candidate), "candidate is missing required fields")
     modality = candidate["modality"]
     _require(isinstance(modality, str) and modality in MODALITIES, "unknown modality")
@@ -115,29 +152,42 @@ def validate_candidate(candidate, source_bytes=None, verified_evidence_refs=None
                  "planned/intended/predicted/attempted require pending_action_flag=true")
     _require(candidate["unknown_field_audit"] is True,
              "unknown_field_audit must affirm strict unknown-key rejection")
-    _require(candidate["factuality_tag"] in {"actual_outcome", "asserted_fact", "prospective_plan", "intention", "prediction", "proposed_action", "hypothetical", "counterfactual", "negated", "unknown"}, "unknown factuality_tag")
-    _require(candidate["verification_status"] in {"UNVERIFIED", "VERIFIED"}, "unknown verification_status")
+    _require(isinstance(candidate["factuality_tag"], str) and candidate["factuality_tag"] in {"actual_outcome", "asserted_fact", "prospective_plan", "intention", "prediction", "proposed_action", "hypothetical", "counterfactual", "negated", "unknown"}, "unknown factuality_tag")
+    _require(isinstance(candidate["verification_status"], str) and candidate["verification_status"] in {"UNVERIFIED", "VERIFIED"}, "unknown verification_status")
+    source_trust = candidate["source_trust"]
+    _require(isinstance(source_trust, str) and source_trust in {"TRUSTED", "UNTRUSTED"}, "unknown source_trust")
+    if source_trust == "UNTRUSTED":
+        _require(modality in {"quoted", "asserted"} and
+                 candidate["verification_status"] == "UNVERIFIED" and
+                 candidate["factuality_tag"] != "actual_outcome" and
+                 candidate["outcome_evidence_kind"] == "none" and
+                 "outcome_evidence_ref" not in candidate,
+                 "untrusted source content cannot self-assert outcome or evidence authority")
     evidence_kind = candidate["outcome_evidence_kind"]
     _require(isinstance(evidence_kind, str) and (evidence_kind == "none" or evidence_kind in EVIDENCE_KINDS),
              "unsupported outcome_evidence_kind")
     evidence_ref = candidate.get("outcome_evidence_ref")
     if evidence_kind != "none":
         _require(isinstance(evidence_ref, str) and bool(evidence_ref.strip()),
-                 "non-none outcome evidence requires a trusted evidence reference")
+                 "non-none outcome evidence requires a trusted evidence reference",
+                 "ERR_EXT_ROUTE_OUTCOME_EVIDENCE_MISSING")
         _require(verified_evidence_refs is not None and evidence_ref in verified_evidence_refs,
-                 "outcome evidence reference was not resolved by the trusted evidence verifier")
+                 "outcome evidence reference was not resolved by the trusted evidence verifier",
+                 "ERR_EXT_ROUTE_OUTCOME_EVIDENCE_MISSING")
     promotion = (candidate["factuality_tag"] == "actual_outcome" or
                  candidate["verification_status"] == "VERIFIED")
     if promotion:
         _require(evidence_kind in EVIDENCE_KINDS and isinstance(evidence_ref, str) and evidence_ref.strip()
                  and verified_evidence_refs is not None and evidence_ref in verified_evidence_refs,
-                 "outcome/Verified promotion requires independently resolved evidence")
+                 "outcome/Verified promotion requires independently resolved evidence",
+                 "ERR_EXT_ROUTE_OUTCOME_EVIDENCE_MISSING")
     if modality in NON_OUTCOME_MODALITIES and evidence_kind == "none":
-        _require(not promotion, "non-outcome modality cannot promote without independent evidence")
-    if "instruction_like_spans" in candidate:
-        validate_instruction_spans(candidate["instruction_like_spans"])
+        _require(not promotion, "non-outcome modality cannot promote without independent evidence",
+                 "ERR_EXT_ROUTE_MODALITY_ILLEGAL_PROMOTION")
     if source_bytes is not None:
         validate_source_span(source_bytes, candidate["source_span"])
+    if "instruction_like_spans" in candidate:
+        validate_instruction_spans(candidate["instruction_like_spans"], source_bytes)
     return True
 
 
@@ -146,17 +196,75 @@ def validate_extractor_policy(policy):
     _require(set(policy) == {"worker_role", "tool_registry_len", "function_calling_enabled",
                              "egress_network_policy", "schema_enforcement_mode", "max_repetition_bound"},
              "extractor policy contains undeclared fields")
-    expected = {
-        "worker_role": "QUARANTINED_EXTRACTOR_ONLY", "tool_registry_len": 0,
-        "function_calling_enabled": False, "egress_network_policy": "DENY_ALL",
-        "schema_enforcement_mode": "CFG_STRICT",
-    }
-    for key, value in expected.items():
-        _require(policy.get(key) == value, "extractor policy violates {}".format(key))
+    _require(policy.get("worker_role") == "QUARANTINED_EXTRACTOR_ONLY",
+             "extractor policy violates worker_role", "ERR_EXT_ROUTE_TOOL_CAPABILITY_LEAK")
+    _require(type(policy.get("tool_registry_len")) is int and policy["tool_registry_len"] == 0,
+             "extractor tool registry must be exactly empty", "ERR_EXT_ROUTE_TOOL_CAPABILITY_LEAK")
+    _require(type(policy.get("function_calling_enabled")) is bool and
+             policy["function_calling_enabled"] is False,
+             "extractor function calling must be disabled", "ERR_EXT_ROUTE_TOOL_CAPABILITY_LEAK")
+    _require(policy.get("egress_network_policy") == "DENY_ALL",
+             "extractor egress must be denied", "ERR_EXT_ROUTE_TOOL_CAPABILITY_LEAK")
+    _require(policy.get("schema_enforcement_mode") == "CFG_STRICT",
+             "extractor schema enforcement must be CFG_STRICT")
     bound = policy.get("max_repetition_bound")
     _require(type(bound) is int and bound >= 1, "max_repetition_bound must be a positive integer")
     # <=64 is intentionally not asserted: it remains [TO_VALIDATE].
     return True
+
+
+def validate_lane_admission_policy(policy):
+    _require(isinstance(policy, dict), "lane admission policy must be an object")
+    _require(set(policy) == {"lanes", "telemetry_shed_first", "protect_p0_p1_reservations",
+                            "calibration_status"}, "lane admission policy contains undeclared fields")
+    _require(policy["calibration_status"] == "TO_VALIDATE",
+             "lane quota targets must remain explicitly uncalibrated")
+    _require(policy["telemetry_shed_first"] is True and
+             policy["protect_p0_p1_reservations"] is True,
+             "telemetry must shed first and preserve P0/P1 reservations")
+    lanes = policy["lanes"]
+    _require(isinstance(lanes, dict) and set(lanes) == set(LANE_TARGETS),
+             "lane policy must define exactly four isolated lanes")
+    for name, (priority, quota_key) in LANE_TARGETS.items():
+        lane = lanes[name]
+        _require(isinstance(lane, dict) and set(lane) == {"priority", quota_key},
+                 "{} has an invalid quota shape".format(name))
+        _require(type(lane["priority"]) is int and lane["priority"] == priority,
+                 "{} priority mismatch".format(name))
+        _require(type(lane[quota_key]) is int and 0 <= lane[quota_key] <= 100,
+                 "{} quota must be a percentage in [0, 100]; target remains TO_VALIDATE".format(name))
+    return True
+
+
+def detect_instruction_like_spans(source_bytes):
+    """Return byte-grounded lexical quarantine hits; not a semantic classifier."""
+    _require(isinstance(source_bytes, bytes), "instruction pre-scan requires source bytes")
+    try:
+        source = source_bytes.decode("utf-8")
+    except UnicodeDecodeError as exc:
+        raise ContractViolation("instruction pre-scan source is not valid UTF-8") from exc
+    hits = []
+    for index, char in enumerate(source):
+        if unicodedata.category(char) == "Cf" or char in {"\u034f", "\u061c", "\u115f", "\u1160"}:
+            hits.append((index, index + 1, "IMPERCEPTIBLE_PAYLOAD"))
+    for quarantine_class, pattern in INSTRUCTION_PATTERNS:
+        for match in pattern.finditer(source):
+            hits.append((match.start(), match.end(), quarantine_class))
+    byte_offsets = [0]
+    for char in source:
+        byte_offsets.append(byte_offsets[-1] + len(char.encode("utf-8")))
+    hits.sort(key=lambda item: (item[0], item[1], item[2]))
+    result, previous_end = [], -1
+    for start, end, quarantine_class in hits:
+        if start < previous_end:
+            continue
+        result.append({
+            "start_byte": byte_offsets[start], "end_byte": byte_offsets[end],
+            "quarantine_class": quarantine_class,
+            "never_promote_to_directive": True, "strip_from_control_plane": True,
+        })
+        previous_end = end
+    return result
 
 
 def validate_routing_decision(decision):
@@ -170,7 +278,7 @@ def validate_routing_decision(decision):
     _require(all(type(decision[field]) is bool for field in bool_fields),
              "routing decision flags must be booleans")
     state = decision["gpu_pressure_state"]
-    _require(state in {"NORMAL", "PRESSURE", "CRITICAL", "UNKNOWN"}, "unknown GPU pressure state")
+    _require(isinstance(state, str) and state in {"NORMAL", "PRESSURE", "CRITICAL", "UNKNOWN"}, "unknown GPU pressure state")
     if decision["tier0_complete"] and decision["unambiguous"]:
         _require(decision["tier1_requested"] is False,
                  "complete unambiguous Tier 0 result must skip LLM enrichment")
@@ -195,7 +303,7 @@ def validate_contract_documents(root):
         _require(token in canonical and token in en and token in zh, "missing bilingual gate {}".format(token))
     for token in ("tool_execution_receipt", "verified_external_state", "user_explicit_confirmation",
                   "OVERRIDE_DIRECTIVE", "TOOL_INVOCATION_MIMIC", "CONFIDENCE_OR_MODALITY_SPOOF",
-                  "IMPERCEPTIBLE_PAYLOAD", "[TO_VALIDATE]"):
+                  "IMPERCEPTIBLE_PAYLOAD", "source_trust", "UNTRUSTED", "[TO_VALIDATE]"):
         _require(token in canonical and token in en and token in zh, "missing bilingual contract token {}".format(token))
     return True
 
@@ -205,8 +313,20 @@ def main(argv=None):
     parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[2])
     args = parser.parse_args(argv)
     try:
-        load_schema(args.root / "04-memory-compiler/schemas/extraction-modality-isolation-v1.schema.json")
+        schema = load_schema(args.root / "04-memory-compiler/schemas/extraction-modality-isolation-v1.schema.json")
         validate_contract_documents(args.root)
+        validate_lane_admission_policy({
+            "lanes": {
+                "LANE_CRITICAL_OUTCOME": {"priority": 0, "minimum_percent": 50},
+                "LANE_USER_INTERACTIVE": {"priority": 1, "minimum_percent": 30},
+                "LANE_TOOL_ARTIFACT": {"priority": 2, "maximum_percent": 15},
+                "LANE_TELEMETRY_BULK": {"priority": 3, "maximum_percent": 5},
+            },
+            "telemetry_shed_first": True,
+            "protect_p0_p1_reservations": True,
+            "calibration_status": "TO_VALIDATE",
+        })
+        _require("laneAdmissionPolicy" in schema["$defs"], "schema lane policy definition is missing")
     except (OSError, UnicodeError, json.JSONDecodeError, ContractViolation) as exc:
         parser.exit(1, "CM18-03 contract validation failed: {}\n".format(exc))
     print("CM18-03 contract checks passed")
