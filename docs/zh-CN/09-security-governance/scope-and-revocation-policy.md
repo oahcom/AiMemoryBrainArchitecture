@@ -49,7 +49,7 @@ document_metadata:
 
 - Owner：Session I
 - 源规范：[规范性原文](../../../09-security-governance/scope-and-revocation-policy.md)
-- 源版本：e037993db0583c31a21dfade6cc29277e206a63b
+- 源版本：16b4385e58694a63c294749f51c54139bd84d5cd
 - ActorRef / ScopeRef 强类型及引用语义以已合入的 `crates/memory-domain`、`crates/memory-authorization` 实现为权威基准。
 - Epoch 必须单调递增；授权判定只能使用当前有效 Epoch。RevocationPending、Revoked、Expired、Unknown 均不得授权受保护操作。
 - **DECIDED（Phase 1）：** 已注册密钥/算法版本校验，以及可撤销、有明确边界的旧密钥重叠/宽限与撤销处理均为必需门禁。
@@ -362,6 +362,8 @@ Phase 1 中，单对象未授权查询与对象不存在查询必须返回相同
 | 严格模式（`allow_partial_projection = false`） | 要求 Owner-I 策略层证明整个请求父 Scope 策略边界内的完整子树授权覆盖，且该证明独立于当前存储中是否存在隐藏成员；无论当前是否存在未授权子 Scope 或隐藏 Claim，均无法证明完整子树授权时必须无条件 fail-closed。 | 不返回任何部分对象或存在性提示；无论是否存在隐藏成员，均返回相同的 `SCOPE_DENIED`。 | `SCOPE_DENIED`（未证明完整子树授权时）/ `OK`（仅在证明完整 Scope 授权后返回规范完整范围结果） |
 | 上下文不可验证（缺失/有歧义的 `ScopeSet`、高水位不确定或 Claim-to-target 绑定无法证明） | 在序列化前中止。 | 抑制引用或中止查询；无法证明授权绑定即为拒绝。 | `SCOPE_DENIED` |
 
+**Strict mode 下 Owner-I 完整子树证明。** 对于 `allow_partial_projection = false`，Owner I 必须（MUST）仅依据权威 Owner-I Scope DAG 拓扑及策略/撤销元数据判定完整子树覆盖；不得（MUST NOT）读取、探测、枚举或推断隐藏资源成员当前是否存在。证明必须覆盖请求父 Scope 边界本身及 DAG 中从该边界可达的每个后代 Scope 节点；对于多父 DAG，所有适用父路径均必须明确判定为 `Allow`；任一可达节点或路径存在显式 `Deny`、缺失 `Allow`、撤销或未决多父歧义，均必须无条件返回 `SCOPE_DENIED`。每次判定必须将同一可验证快照中的 `scope_registry_revision`、`policy_revision` 与 `PermissionEpoch` 原子绑定；任一版本/Epoch 偏移或快照无法验证，均必须 Fail-closed 返回 `SCOPE_DENIED`。可审计的 Owner-I 策略决策记录必须包含请求父 Scope 边界、布尔值 `full_subtree_coverage_proven`、`scope_registry_revision`、`policy_revision` 和 `permission_epoch`；不得包含任何隐藏子资源标识或存在性计数。
+
 **非规范 MemoryVersion 投影与 #1191 依赖。**
 
 - **Option B（收敛路径 3）：** 当读取者仅获准访问某个 `MemoryVersion` 中 Claim 的真子集时，必须返回明确标记为非规范且按 Scope 隔离的投影，其中包含 `is_canonical: false`、绑定到 `(authorized_scope_set, permission_epoch, visible_claim_revision_refs)` 的独立 `projection_id`，以及严格基于过滤后可见成员及其派生投影重新计算的 `projection_digest`。
@@ -531,6 +533,8 @@ For Phase 1, unauthorized and non-existent single-item queries MUST return the s
 | Default Phase 1 mode (scrubbed partial projection) | Compute the Owner-I-authorized visible ClaimRevision subset before constructing aggregate references, summaries, counts, or cursors. Silently exclude unauthorized child Scopes and hidden Claims. | Scrub `total_count`, `returned_count`, `has_more`, `next_cursor`, `truncated`, `entity_refs`, `relation_refs`, `source_refs`, `provenance_refs`, summaries, and `content_digest` so every field reflects only the authorized subset. Cursors MUST NOT encode offsets, sequence IDs, or gaps that reveal hidden items. | `OK`; mark the result explicitly non-canonical whenever any member was filtered. |
 | Strict mode (`allow_partial_projection = false`) | Require Owner-I policy-layer proof of full-subtree authorization over the entire requested parent-Scope policy boundary, independent of stored hidden-member presence; if full-subtree authorization cannot be proven, fail closed unconditionally regardless of whether any unauthorized child Scope or hidden Claim currently exists. | Emit zero partial items and zero existence hints; return identical `SCOPE_DENIED` whether hidden members exist or not. | `SCOPE_DENIED` (when full-subtree authorization is absent) / `OK` (canonical full-scope result only when full-subtree authorization is proven) |
 | Unverifiable context (missing/ambiguous `ScopeSet`, uncertain high-water mark, or unprovable Claim-to-target binding) | Abort before serialization. | Suppress the reference or abort the query; inability to prove authorization is denial. | `SCOPE_DENIED` |
+
+**Strict-mode Owner-I full-subtree proof.** For `allow_partial_projection = false`, Owner I MUST determine full-subtree coverage solely from authoritative Owner-I Scope DAG topology and policy/revocation metadata; it MUST NOT read, probe, enumerate, or infer whether hidden resource members currently exist. The proof MUST cover the requested parent Scope boundary itself and every descendant Scope node reachable from it in the DAG. For a multi-parent DAG, every applicable parent path MUST resolve explicitly to `Allow`; an explicit `Deny`, missing `Allow`, revocation, or unresolved multi-parent ambiguity at any reachable node or path MUST unconditionally return `SCOPE_DENIED`. Each decision MUST atomically bind `scope_registry_revision`, `policy_revision`, and `PermissionEpoch` from one verifiable snapshot; any revision/epoch drift or unverifiable snapshot MUST fail closed with `SCOPE_DENIED`. The auditable Owner-I policy decision record MUST include the requested parent Scope boundary, the boolean `full_subtree_coverage_proven`, `scope_registry_revision`, `policy_revision`, and `permission_epoch`; it MUST NOT include hidden child-resource identifiers or existence counts.
 
 **Non-canonical MemoryVersion projection and #1191 dependency.**
 
