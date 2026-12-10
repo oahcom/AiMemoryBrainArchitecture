@@ -1,0 +1,48 @@
+work_item_id: AID-2027-422
+title: "ci(work-items): pin exact-SHA exemptions for immutable broken AID claim refs (Option B)"
+class: INFRA
+risk: UNASSESSED
+risk_rationale: >-
+  Pins exact 40-char tip SHAs for five immutable broken refs/heads/aid-claims/*
+  entries (AID-2027-171, AID-2027-210, AID-2027-211, AID-2027-215 in
+  scripts/ci/baselines/aid-claim-orphan-refs.txt and AID-2027-201 in
+  scripts/ci/check_work_item_uniqueness.py) blocked by Ruleset 28372909.
+  Does not generalize exemptions, does not modify crates/** or
+  14-ai-development/work-items/INDEX.md. No human Owner risk assessment is recorded.
+status: IN_PROGRESS
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: >-
+  User-authorized Option B exact-SHA baseline exemption for Work-item claim
+  uniqueness targeting release/2026-12-10.
+
+date: "2026-12-10"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: release/2026-12-10
+
+scope:
+  objective: >-
+    Unblock Work-item claim uniqueness (CLAIM_INVALID) on release/2026-12-10
+    by pinning exact 40-char tip SHAs for immutable broken aid-claims refs
+    under Ruleset 28372909 without generalizing exemptions.
+  in_scope:
+    - "scripts/ci/baselines/aid-claim-orphan-refs.txt"
+    - "scripts/ci/check_work_item_uniqueness.py"
+    - "14-ai-development/work-items/AID-2027-422/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-422/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-422/session-evidence.md"
+  out_of_scope:
+    - "Modifying crates/**, 00-governance/**, or 14-ai-development/work-items/INDEX.md."
+    - "Generalizing claim exemption rules or weakening fail-closed checks for new AIDs."
+    - "Merging PRs directly or modifying main / Ruleset 28372909."
+  acceptance_criteria:
+    - "scripts/ci/check_work_item_uniqueness.py exits 0 with CLAIM_INVALID = 0 against origin/work-item-claims."
+    - "AID-2027-422 has a create-only A claim ref and origin/work-item-claims projection bound to this PR."
+    - "All 4 local work-item/session/schema/uniqueness checks pass on HEAD."
+
+evidence:
+  record: "14-ai-development/work-items/AID-2027-422/session-evidence.md"
+  prompt: "14-ai-development/work-items/AID-2027-422/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2027-422/session-evidence.md"
