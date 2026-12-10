@@ -44,7 +44,7 @@ document_metadata:
 - Status: Draft (Pending Owner B / Owner I / Owner E / Owner A joint sign-off)
 - Owner: Memory Domain Model (Owner B)
 - Source: [02-domain-model/authority-boundary-and-fact-claim-freeze-addendum.md](../../../02-domain-model/authority-boundary-and-fact-claim-freeze-addendum.md)
-- Source revision: 8d2393e7e7f3af7bff7b49331d82a697f4b4611a
+- Source revision: 5ce75915bac8788f7321c82d769e69d4d9b86b31
 - Tracks: #3103, Umbrella #1866, Forward-Revert #3085 (of #3041), Conflict CF-006
 - Scope: Pure logical domain semantics and cross-owner port boundaries; defines zero physical storage DDL, wire encoding, or implementation claims.
 
@@ -57,7 +57,7 @@ PR #3041 was forward-reverted by #3085 because it lacked joint Owner B and Owner
 1. **Owner B (Domain Model) Authority**: Owns logical entity identities, domain-model invariant definitions (`I-02`, `I-03`, `I-04`, `I-06`, `I-14`, `I-15`, `I-21`), `Claim`/`Fact` separation, and `ScopeRef` structural taxonomy. Owner B does not authorize physical storage schemas or runtime policy enforcement rules.
 2. **Owner I (Access & Scope Governance) Authority**: Owns permission evaluation, cross-scope authorization, principal-to-actor binding, and revocation approval gates. Any cross-scope read, promotion, or revocation MUST fail closed unless Owner I's policy contract explicitly permits it.
 3. **Owner E (Memory Compiler / Ingestion) Authority**: Owns event ingestion, extraction orchestration, and gap-free watermark handoff into logical domain objects. Owner E MUST NOT mutate `Fact` attestation state directly or synthesize unverified `Fact` objects bypassing `ClaimRevisionRef` lineage.
-4. **Scope Hierarchy Invariant**: Every `ScopeRef` forms a strict acyclic containment hierarchy (`Global > Tenant/Workspace > Project/Space > Session/Agent`). Child scopes inherit restriction ceilings from ancestor scopes; widening visibility across sibling or ancestor boundaries requires an explicit Owner I grant recorded in `Provenance`.
+4. **Scope Hierarchy Invariant**: `ScopeRef` validity is defined by the closed eight-kind `ScopeKind` enumeration and the complete 8x8 parent-child DAG of `scope-and-permission-model.md` §17; `Tenant` is not a `ScopeKind` and binds through the `Environment` scope. A valid parent-child edge expresses structural namespace containment only and MUST NOT transfer or broaden authorization: ancestor `Allow` grants never cascade to child scopes, and any cross-scope read, promotion, or revocation remains an explicit Owner I policy decision recorded in `Provenance`.
 
 ## 3. Verifiable B / I / E Joint Acceptance Matrix
 
@@ -66,7 +66,7 @@ PR #3041 was forward-reverted by #3085 because it lacked joint Owner B and Owner
 | `BIE-01` | Port Authority Split | No owner redefines another owner's authoritative entity or policy port | Owner B + Owner A | Cross-spec boundary review |
 | `BIE-02` | Scope Containment | Acyclic `ScopeRef` containment; fail-closed default on missing scope | Owner B + Owner I | Scope hierarchy invariant check |
 | `BIE-03` | Revocation Authority | Only authorized Owner I principals may trigger `Fact`/`Claim` revocation | Owner I + Owner B | Revocation gate contract check |
-| `BIE-04` | Ingestion Handoff | Owner E emits `Event` and pre-normative `CandidateProposition` only; never fabricates normative `ClaimRevision` and never bypasses `Fact` attestation | Owner E + Owner B | Compiler handoff contract check |
+| `BIE-04` | Ingestion Handoff | Owner E emits `Event` and a pre-normative `CandidateProposition` admitted only through the `CandidateEnvelope` claim-candidate path in `core-entities.md`; never fabricates normative `ClaimRevision` and never bypasses `Fact` attestation | Owner E + Owner B | Compiler handoff contract check |
 | `BIE-05` | CF-006 Identity Split | `Claim` (proposition) and `Fact` (attestation) maintain distinct `I1` IDs | Owner B + Owner A | CF-006 identity separation audit |
 | `BIE-06` | Non-Overclaim Rule | Logical freeze makes zero assertion of downstream DDL/API/Wire completion | Owner B + Owner E + Owner I | Pure-arch & prose audit |
 
