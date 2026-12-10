@@ -17,7 +17,7 @@ document_metadata:
       revocation: null
     evidence_verification:
       verification_status: Unverified
-      last_verified_date: "2026-12-10"
+      last_verified_date: null
       last_verification_note: "Records Issue #3339 (SR15-05) pure-arch contract delivery and AID-2027-279 registration; not Owner ratification."
     usage_status: Active
     modification_status: Modified

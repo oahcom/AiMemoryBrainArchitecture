@@ -15,7 +15,8 @@ acceptance_authority: NOT_ASSIGNED
 attribution: "User-authorized pure-architecture contract delivery for Issue #3339 targeting release/2026-12-10."
 date: "2026-12-10"
 repository: oahcom/AiMemoryBrainArchitecture
-base_branch: release/2026-12-10
+base_branch: release/2026-12-11
+base_commit_sha: 88ec0983d2d39b085fe346dda07566c610d26a84
 scope:
   objective: "Specify Reference Profile Tier-1 five-path latency budgets, relative remaining_budget_ms propagation, BackpressureSignal/DegradationReason enums, and activation Temperature Scaling + asymmetric hysteresis deadband for Issue #3339."
   in_scope:
@@ -47,13 +48,11 @@ documentation:
     relationship: reference
   - path: "14-ai-development/work-items/AID-2027-279/session-evidence.md"
     relationship: evidence
+    blob_sha: "be372f85d080b5760431ec50cf59e93b3dcdaba2"
 implementation:
-  status: IMPLEMENTED
+  status: NOT_APPLICABLE
   summary: "Standalone SR15-05 pure-architecture contract and 1:1 EN/ZH mirrors for Issue #3339 plus AID-2027-279 bundle."
-  files_changed:
-    - "05-memory-runtime/end-to-end-dataflow-latency-budget-and-activation-hysteresis-contract.md"
-    - "docs/en/05-memory-runtime/end-to-end-dataflow-latency-budget-and-activation-hysteresis-contract.md"
-    - "docs/zh-CN/05-memory-runtime/end-to-end-dataflow-latency-budget-and-activation-hysteresis-contract.md"
+  files_changed: []
   tests:
     - "python3 scripts/test_check_document_management.py"
     - "python3 scripts/check_source_revision_pointers.py"
