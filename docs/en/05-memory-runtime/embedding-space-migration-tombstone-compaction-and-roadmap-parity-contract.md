@@ -25,7 +25,7 @@ document_metadata:
 ---
 
 - Source: [Normative source specification](../../../05-memory-runtime/embedding-space-migration-tombstone-compaction-and-roadmap-parity-contract.md)
-- Source revision: 991cc3b045baf44e989e874a6e4cd5fe65cc20b9
+- Source revision: 64e4357103964789cae377dcad2662754a3e9b92
 
 # Embedding Space Migration, Dual-Space Deduplication, Tombstone Compaction & Roadmap Parity Contract (SR11-04)
 
@@ -42,7 +42,7 @@ document_metadata:
 
 ## 3. Background Re-Embedding Backfill & `ForgetFence` Admission
 - **Insert-Only `revision_guard`**: Background re-embedding workers writing into a target `EmbeddingSpaceSpec` MUST execute insert-only writes guarded by `revision_guard` so stale backfill tasks cannot overwrite newer revisions.
-- **`ForgetFence` Pre-Admission Gate (`I-20`)**: Every backfill record MUST pass `ForgetFence` verification before vector insertion; tombstoned or forgotten memories MUST be dropped and never materialized into the new space.
+- **Atomic `ForgetFence` Publication Gate (`I-20`)**: Local `ForgetFence` pre-checks are defense-in-depth only and MUST NOT be used as a check-then-write publication gate. Backfill vectors MUST remain private/staged until committed at a single atomic/linearizable visibility boundary via Owner D's `PublishDerivedIfFenceCurrent` semantic primitive, which validates the complete dependency set, active work/attempt identity, latest applicable `ForgetFence`, and Owner I's current `PermissionEpoch` atomically with visibility; any stale/fenced, revoked, or ambiguous outcome MUST fail closed (dropped/quarantined and never materialized as visible in the target space).
 
 ## 4. HNSW/ANN `tombstone_ratio` Tiered Compaction
 - **Tiered Thresholds**: Vector index segments MUST continuously track `tombstone_ratio = deleted_nodes / total_nodes` and enforce three deterministic compaction tiers:

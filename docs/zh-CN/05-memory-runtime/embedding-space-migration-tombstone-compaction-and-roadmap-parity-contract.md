@@ -25,7 +25,7 @@ document_metadata:
 ---
 
 - Source: [Normative source specification](../../../05-memory-runtime/embedding-space-migration-tombstone-compaction-and-roadmap-parity-contract.md)
-- Source revision: 991cc3b045baf44e989e874a6e4cd5fe65cc20b9
+- Source revision: 64e4357103964789cae377dcad2662754a3e9b92
 
 # 跨模型向量空间迁移、双空间去重、墓碑压缩分级与路线图对等契约（SR11-04）
 
@@ -42,7 +42,7 @@ document_metadata:
 
 ## 3. 后台重嵌回填与 `ForgetFence` 准入门禁
 - **仅插入 `revision_guard`**：向目标 `EmbeddingSpaceSpec` 写入的后台重嵌任务 MUST 采用受 `revision_guard` 保护的仅插入写入，防止陈旧回填倒灌覆盖更新修订。
-- **`ForgetFence` 前置拦截（`I-20`）**：每条回填记录在向量写入前 MUST 通过 `ForgetFence` 校验；已墓碑化或已遗忘记忆 MUST 丢弃且严禁落入新向量空间。
+- **原子 `ForgetFence` 发布门禁（`I-20`）**：本地 `ForgetFence` 预检查仅为纵深防御，严禁作为先检后写（check-then-write）的发布门禁。回填向量 MUST 保持私有/暂存状态，直至通过 Owner D 的 `PublishDerivedIfFenceCurrent` 语义原语在单一原子/可线性化可见性边界上提交——该原语将完整依赖集合、活动工作/尝试身份、最新适用 `ForgetFence` 以及 Owner I 当前的 `PermissionEpoch` 与可见性切换原子绑定；任何陈旧/被围栏拦截、权限已撤销或结果不明确的情况 MUST 失败关闭（丢弃/隔离且严禁在目标空间中变为可见）。
 
 ## 4. HNSW/ANN `tombstone_ratio` 分级压缩阶梯
 - **三级阈值**：向量索引段 MUST 持续追踪 `tombstone_ratio = deleted_nodes / total_nodes`，并执行三级确定性压缩：
