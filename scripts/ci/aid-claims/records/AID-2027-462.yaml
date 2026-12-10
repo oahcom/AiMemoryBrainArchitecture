@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2027-462
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: 3741
+  pull_request_number: 3805
+  source_branch: arch/issue-3741-storage-corruption-quarantine-shadow-rebuild
+  created_at: "2026-12-10T10:13:06Z"
+  expires_at: "2026-12-24T10:13:06Z"
+  nonce: "07227f64fee4fc0d1080ad277fe77888"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2027-462/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2027-462
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
