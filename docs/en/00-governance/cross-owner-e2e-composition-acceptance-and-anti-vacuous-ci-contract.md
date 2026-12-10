@@ -48,7 +48,7 @@ document_metadata:
 ---
 
 - Source: [Canonical root contract](../../../00-governance/cross-owner-e2e-composition-acceptance-and-anti-vacuous-ci-contract.md)
-- Source revision: dabb74e52fef72fbb1b67c093d113fa81b53224b
+- Source revision: 942a8b8e22736f5550d75004ebc95853d390f9b0
 - Chinese counterpart: [跨 Owner E2E 组合验收包、防 CI 空过证明与分阶段晋升状态机契约](../../zh-CN/00-governance/cross-owner-e2e-composition-acceptance-and-anti-vacuous-ci-contract.md)
 - Status: `Under-Review` / `Unverified` (Stage-1 Pure-Arch contract for Issue `#3633` / `PG6-05`; binds `I-05`, `I-10`, `I-13`, `I-16`, `I-20`, `I-22`, `I-23`, `I-24`; no `I-25`).
 
@@ -123,9 +123,9 @@ The bundle is the immutable, commit-pinned envelope for cross-owner acceptance. 
 | `trust_root_id` / `trust_root_digest_sha256` | non-empty versioned URI + `^[0-9a-f]{64}$` | Pinned governance trust-root version and SHA-256 digest containing the authoritative `owner_role -> signer_identity` key map and revocation/rotation schedule. |
 | `envelope_format` | enum `DSSE-v1` | Mandatory Dead Simple Signing Envelope v1 wrapper (`payloadType = "application/vnd.amba.pg6-05.signoff+json"`). |
 | `signature_alg` | enum `Ed25519 \| ECDSA-P256-SHA256` | Approved asymmetric cryptographic algorithm (RFC 8032 pure Ed25519 with SHA-512, or ECDSA over P-256 with SHA-256); `none` or unsigned records fail closed. |
-| `signature_value` | non-empty base64url DSSE signature | Computed over DSSE-v1 Pre-Authentication Encoding `PAE("application/vnd.amba.pg6-05.signoff+json", jcs_bytes)` where `jcs_bytes` is the RFC 8785 (JCS) UTF-8 serialization of `{domain_context: "amba.pg6-05.signoff.v1", bundle_id, owner_role, signoff_role, decision, signed_at_utc, target_commit_sha, git_tree_digest_sha256, affected_spec_blobs_digest_sha256, ci_proof_digest_sha256, bundle_content_digest_sha256, trust_root_id, trust_root_digest_sha256}`. |
+| `signature_value` | non-empty standard Base64 (RFC 4648 §4) DSSE-v1 signature | Computed over DSSE-v1 Pre-Authentication Encoding `PAE("application/vnd.amba.pg6-05.signoff+json", jcs_bytes)` where `jcs_bytes` is the RFC 8785 (JCS) UTF-8 serialization of `{domain_context: "amba.pg6-05.signoff.v1", bundle_id, owner_role, signoff_role, decision, signed_at_utc, target_commit_sha, git_tree_digest_sha256, affected_spec_blobs_digest_sha256, ci_proof_digest_sha256, bundle_content_digest_sha256, trust_root_id, trust_root_digest_sha256}`. |
 
-- **Signature Verification & Trust-Root Lifecycle (Fail-Closed)**: A verifier MUST resolve `trust_root_id` and verify its digest matches `trust_root_digest_sha256`, confirm `signer_identity` is bound to `owner_role` and neither revoked nor expired at `signed_at_utc` under key-rotation/revocation rules, recompute `ci_proof_digest_sha256` and `bundle_content_digest_sha256` via RFC 8785 (JCS), and verify `signature_value` over the exact DSSE-v1 `PAE(...)` bytes using `signature_alg`. Untrusted, rotated-out, or revoked keys, invalid signatures, or any commit/tree/blob/proof/bundle digest mismatch fail closed (`ERR_ACCEPT_E2E_UNILATERAL_SIGNOFF` / `ERR_ACCEPT_E2E_STALE_COMMIT_SHA`).
+- **Signature Verification & Trust-Root Lifecycle (Fail-Closed)**: A verifier MUST resolve `trust_root_id` and verify its digest matches `trust_root_digest_sha256`, confirm `signer_identity` is bound to `owner_role` and neither revoked nor expired at `signed_at_utc` under key-rotation/revocation rules, recompute `ci_proof_digest_sha256` and `bundle_content_digest_sha256` via RFC 8785 (JCS), and decode `signature_value` (standard Base64, RFC 4648 §4) to verify it over the exact DSSE-v1 `PAE(...)` bytes using `signature_alg`. Untrusted, rotated-out, or revoked keys, invalid signatures, or any commit/tree/blob/proof/bundle digest mismatch fail closed (`ERR_ACCEPT_E2E_UNILATERAL_SIGNOFF` / `ERR_ACCEPT_E2E_STALE_COMMIT_SHA`).
 - Missing, duplicated, conflicting, revoked, expired, or unsigned sign-offs block graduation. No quorum, silence, `ABSTAIN`, or a producer-only declaration can be interpreted as acceptance.
 
 ### 1.3 Issue-close guard
@@ -145,6 +145,11 @@ The proof MUST be wrapped in a signed in-toto Attestation Statement v1 (`_type =
 | `subject_commit_sha` | `^[0-9a-f]{40}$` | Must equal bundle `target_commit_sha`; mismatch is stale. |
 | `ci_run_id` / `ci_run_attempt` | non-empty run ID + integer `>= 1` | Immutable CI execution identity and attempt number bound to `subject_commit_sha`. |
 | `verifier_id` | non-empty trusted verifier URI | Independent VSA verifier identity trusted by the consumer policy; untrusted or self-asserted verifiers fail closed. |
+| `verifier_trust_root_id` / `verifier_trust_root_digest_sha256` | non-empty versioned URI + `^[0-9a-f]{64}$` | Pinned independent verifier trust-root version and SHA-256 digest containing the authoritative `verifier_id -> verifier_signer_identity` key/certificate-chain map and revocation/rotation schedule (independent of owner sign-off trust roots). |
+| `verifier_signer_identity` | non-empty key ID / workload URI | Trusted cryptographic key identifier or verified workload certificate chain mapped to `verifier_id` in the verifier trust root. |
+| `envelope_format` | enum `DSSE-v1` | Mandatory Dead Simple Signing Envelope v1 wrapper (`payloadType = "application/vnd.in-toto+json"`) encapsulating the UTF-8 in-toto Statement v1 payload. |
+| `signature_alg` | enum `Ed25519 \| ECDSA-P256-SHA256` | Approved asymmetric cryptographic algorithm (RFC 8032 pure Ed25519 with SHA-512, or ECDSA over P-256 with SHA-256); `none` or unsigned statements fail closed. |
+| `signature_value` | non-empty standard Base64 (RFC 4648 §4) DSSE-v1 signature | Computed over DSSE-v1 Pre-Authentication Encoding `PAE("application/vnd.in-toto+json", statement_bytes)` where `statement_bytes` is the exact UTF-8 in-toto Statement v1 JSON binding `subject` (`subject_commit_sha`), `predicateType`, and `predicate` (including `policy_digest_sha256`, `test_execution_log_digest_sha256`, `canary_defect_patch_digest_sha256`, and `canary_detection_log_digest_sha256`). |
 | `policy_uri` / `policy_digest_sha256` | URI + `^[0-9a-f]{64}$` | Pinned verification policy URI and SHA-256 digest used to evaluate `verificationResult = "PASSED"`. |
 | `test_execution_log_digest_sha256` | `^[0-9a-f]{64}$` | SHA-256 digest of the raw test-runner transcript backing `executed_test_count`, `skipped_test_count`, and vector quotas. |
 | `fresh_execution_attestation` | boolean; MUST be `true` | Proves a new execution for this subject, not a copied report. |
@@ -162,6 +167,8 @@ The proof MUST be wrapped in a signed in-toto Attestation Statement v1 (`_type =
 | `canary_run_id` / `canary_detection_log_digest_sha256` | non-empty run ID + `^[0-9a-f]{64}$` | Isolated canary CI run identity and failure-transcript SHA-256 proving the gate observed and rejected the defect. |
 | `evidence_generated_at_utc` | RFC 3339 UTC timestamp | Trusted generation time; malformed, future, or unverifiable time fails closed. |
 | `max_evidence_age_hours` | integer; `72` `[TO_VALIDATE]` | Proposed maximum evidence age, measured at verification time. |
+
+- **Proof Attestation Verification & Verifier Trust-Root Lifecycle (Fail-Closed)**: Independently of owner sign-offs, a verifier MUST resolve `verifier_trust_root_id` and verify its SHA-256 digest matches `verifier_trust_root_digest_sha256`; authenticate `verifier_id` and `verifier_signer_identity` (including any X.509 certificate chain) against that trust root and confirm neither revocation nor expiry at `evidence_generated_at_utc`; decode `signature_value` (standard Base64, RFC 4648 §4) and verify it over `PAE("application/vnd.in-toto+json", statement_bytes)` using `signature_alg`; and confirm `statement_bytes` parses as an in-toto Statement v1 whose `subject` matches `subject_commit_sha` and whose `predicate` matches all `AntiVacuousCiProofPredicateV1` fields and evidence digests (`policy_digest_sha256`, `test_execution_log_digest_sha256`, `canary_defect_patch_digest_sha256`, `canary_detection_log_digest_sha256`). Untrusted, rotated-out, or revoked verifier keys/certificates, invalid DSSE signatures, or any subject/predicate/evidence-digest mismatch fail closed (`ERR_ACCEPT_E2E_SPEC_ONLY_EVIDENCE` / `ERR_ACCEPT_E2E_STALE_COMMIT_SHA`).
 
 ### 2.2 Predicate evaluation
 
