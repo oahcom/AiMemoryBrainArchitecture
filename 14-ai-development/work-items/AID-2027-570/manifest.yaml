@@ -52,6 +52,7 @@ evidence:
 documentation:
   - path: "09-security-governance/memory-egress-taint-flow-and-exfiltration-barrier-contract.md"
     relationship: design
+    blob_sha: "2b54e6ef30833d9db3a1920bc4f8312a2ca74bd2"
   - path: "docs/en/09-security-governance/memory-egress-taint-flow-and-exfiltration-barrier-contract.md"
     relationship: reference
   - path: "docs/zh-CN/09-security-governance/memory-egress-taint-flow-and-exfiltration-barrier-contract.md"
