@@ -1,3 +1,3 @@
 Register atomic Work Item ID AID-2027-184 and Session Evidence bundle for oahcom/AiMemoryBrainArchitecture PR #3466 (docs(pg2-06): converge Layer-12 testing governance, formal/DST contract, and evidence envelope (#3369)) on arch/pg2-06-issue-3369 targeting release/2026-12-10 (umbrella #1865).
-Populate 14-ai-development/work-items/AID-2027-184/manifest.yaml, 14-ai-development/work-items/AID-2027-184/prompt-v1.md, 14-ai-development/work-items/AID-2027-184/session-evidence.md without editing existing docs, crates/**, or adding I-25.
+Populate 14-ai-development/work-items/AID-2027-184/manifest.yaml, 14-ai-development/work-items/AID-2027-184/prompt-v1.md, 14-ai-development/work-items/AID-2027-184/session-evidence.md without editing existing docs, crates/**, or adding new architecture invariants beyond I-01..I-24.
 Verify session_evidence.validate, check_work_item_registry.py, and check_session_identity.py --preflight pass.

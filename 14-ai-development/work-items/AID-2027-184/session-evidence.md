@@ -50,8 +50,8 @@ AI-assisted registration of `AID-2027-184`, provenance authoring, and local vali
 ## Session identity
 implementing_ai_session: 1f0dd379-d5aa-4716-83d3-6f1067358ad4
 ## Actual AI input
-Captured verbatim in `14-ai-development/work-items/AID-2027-184/prompt-v1.md` (SHA-256 `c66df3aed441a616e43300f796ed255a80fecdf282e6a686af4ae0ec50b87467`, 647 bytes, blob `63fa6ec89db4fae75922e8eb486911db3d5c126a`).
+Captured verbatim in `14-ai-development/work-items/AID-2027-184/prompt-v1.md` (SHA-256 `90e51d5c82f85bd448cf780e188b715d8f46c37af762082c0eca9cc9dd32a60b`, 688 bytes, blob `503d211bbd4028785be5b9d6b1b5ae7ced6f1862`).
 ## AI-visible output
 - Base: `release/2026-12-10` @ `3f63f546a4313f268290abcd1398d328d57a6cdd`.
 - Claim: `AID-2027-184` on `refs/heads/aid-claims/AID-2027-184` for PR #3466 (umbrella `#1865` `LEGACY_UNDECLARED`).
-- Scope: 3 `AID-2027-184` provenance files only; zero edits to existing docs, `crates/**`, or `I-25`.
+- Scope: 3 `AID-2027-184` provenance files only; zero edits to existing docs, `crates/**`, or new invariants beyond `I-01..I-24`.

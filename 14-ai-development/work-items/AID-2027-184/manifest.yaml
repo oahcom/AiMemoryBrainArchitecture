@@ -2,7 +2,7 @@ work_item_id: AID-2027-184
 title: "docs(pg2-06): converge Layer-12 testing governance, formal/DST contract, and evidence envelope (#3369)"
 class: DOC
 risk: UNASSESSED
-risk_rationale: "Pure-architecture PR #3466 Session Evidence registration (no crates/**, no I-25)."
+risk_rationale: "Pure-architecture PR #3466 Session Evidence registration (no crates/**, I-01..I-24 only)."
 status: IN_PROGRESS
 id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
@@ -35,7 +35,7 @@ scope:
     - "14-ai-development/work-items/AID-2027-184/prompt-v1.md"
     - "14-ai-development/work-items/AID-2027-184/session-evidence.md"
   out_of_scope:
-    - "Modifying crates/**, CI workflows, existing PR docs, or adding I-25."
+    - "Modifying crates/**, CI workflows, existing PR docs, or adding new architecture invariants beyond I-01..I-24."
   acceptance_criteria:
     - "AID-2027-184 claimed and bound to PR #3466 (umbrella #1865); local validators PASS."
 evidence:
@@ -100,15 +100,15 @@ session_evidence:
         - "#1865"
     implementing_ai_session: "1f0dd379-d5aa-4716-83d3-6f1067358ad4"
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-184/prompt-v1.md"
-    executed_prompt_sha256: "c66df3aed441a616e43300f796ed255a80fecdf282e6a686af4ae0ec50b87467"
-    executed_prompt_bytes: 647
+    executed_prompt_sha256: "90e51d5c82f85bd448cf780e188b715d8f46c37af762082c0eca9cc9dd32a60b"
+    executed_prompt_bytes: 688
     executed_prompt_provenance: VERIFIED
     session_reference_status: RECORDED
     session_evidence_ref: "14-ai-development/work-items/AID-2027-184/session-evidence.md"
 prompt_file: "14-ai-development/work-items/AID-2027-184/prompt-v1.md"
-prompt_sha256: "c66df3aed441a616e43300f796ed255a80fecdf282e6a686af4ae0ec50b87467"
-prompt_bytes: 647
-prompt_file_blob_sha: "63fa6ec89db4fae75922e8eb486911db3d5c126a"
+prompt_sha256: "90e51d5c82f85bd448cf780e188b715d8f46c37af762082c0eca9cc9dd32a60b"
+prompt_bytes: 688
+prompt_file_blob_sha: "503d211bbd4028785be5b9d6b1b5ae7ced6f1862"
 prompt_file_commit_sha: null
 prompt_commit_trace_initial_registration: true
 prompt_status: EXECUTED
