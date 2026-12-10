@@ -44,7 +44,7 @@ document_metadata:
 ---
 
 - Source: [Normative source specification](../../../10-storage-consistency/phase-1-eventstore-outbox-and-watermark-contract.md)
-- Source revision: ed9731bf94e514ea31ecbfded47b940372457f8b
+- Source revision: 904c2946acad44dfc7c584bd41f49e15b7a2eab2
 
 # Phase 1 EventStore 持久化托管、Outbox 原子性与水位交接契约
 
@@ -59,7 +59,7 @@ document_metadata:
 
 `04-memory-compiler/phase-1-event-store-contract.md` 仍是 EventStore 接入生命周期及九种逻辑结果（`Received`、`Dedup Checked`、`Durably Appended`、`Receipt Issued`、`Duplicate Replayed`、`Idempotency Conflict`、`Append Failed`、`Idempotency Window Expired`、`Forgotten Tombstone`）的唯一权威。
 
-界定本契约的 Phase 1 存储权威分工，由 `10-storage-consistency/phase-1-storage-authority-and-boundary-contract.md`（`STOR-AUTH-BOUNDARY-001`）定义。该文档是此分工的 `Candidate` 权威；本契约只细化其在 EventStore 写集合上的义务，不得被解读为该分工本身的第二权威。 该文档 §5 将持久化机制委托给 `10-storage-consistency`；本契约即 EventStore 写集合机制的控制性表述，不构成第二份同级权威。
+界定本契约的 Phase 1 存储权威分工，由 `10-storage-consistency/phase-1-storage-authority-and-boundary-contract.md`（`STOR-AUTH-BOUNDARY-001`）定义。该文档是此分工的 `Candidate` 权威；本契约只细化其在 EventStore 写集合上的义务，不得被解读为该分工本身的第二权威。 该文档 §5 将持久化机制委托给 `10-storage-consistency`；本契约仅在获批并单独作出获准的替代裁定后，才表述 EventStore 写集合机制。在此之前以既有文档为准，机制上的分歧必须向其 fail-closed；本契约既不构成第二份同级权威，也不在 `lifecycle.supersession.supersedes` 中记录任何内容——后者保持为空，因为没有任何文档被替代或撤回。本契约不替代 `02-domain-model/phase-1-sqlite-adapter-contract.md` 或 `04-memory-compiler/phase-1-event-store-contract.md`，其已批准的裁定继续有效。
 
 在获批后，本契约治理已接纳追加操作的持久化落盘。一次成功的新追加必须在单一事务提交单元内原子持久化：
 
