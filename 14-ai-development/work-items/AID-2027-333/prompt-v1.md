@@ -1,6 +1,6 @@
-Converge oahcom/AiMemoryBrainArchitecture PR #3432 (Issue #3091) onto active release branch release/2026-12-10:
+Converge oahcom/AiMemoryBrainArchitecture PR #3432 (Issue #3091) onto active release branch release/2026-12-11:
 
-1. Sync branch arch/pr3253-s4-adr-3091-layer-topology onto latest origin/release/2026-12-10 in /home/ubuntu/.worktrees/wt-trackt-3432 with 0 conflicts, preserving exactly the 3 bilingual documentation files:
+1. Sync branch arch/pr3253-s4-adr-3091-layer-topology onto latest origin/release/2026-12-11 in /home/ubuntu/.worktrees/wt-trackt-3432 with 0 conflicts, preserving exactly the 3 bilingual documentation files:
    - 13-engineering-decisions/issue-3091-layer-topology-reconciliation-adr.md
    - docs/en/13-engineering-decisions/issue-3091-layer-topology-reconciliation-adr.md
    - docs/zh-CN/13-engineering-decisions/issue-3091-layer-topology-reconciliation-adr.md

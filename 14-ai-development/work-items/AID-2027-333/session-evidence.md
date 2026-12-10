@@ -50,11 +50,11 @@ document_metadata:
 
 ## Work item
 
-AID-2027-333 — Add ADR-3091 logical layer topology reconciliation and DEP-UP-04 retirement predicates (PR #3432, Issue #3091 S4/4) targeting `release/2026-12-10`.
+AID-2027-333 — Add ADR-3091 logical layer topology reconciliation and DEP-UP-04 retirement predicates (PR #3432, Issue #3091 S4/4) targeting `release/2026-12-11`.
 
 ## Session role / use case
 
-AI-assisted baseline sync onto `origin/release/2026-12-10`, atomic `AID-2027-333` claim registration, 1-to-1 Work Item 3-file bundle creation, local gate verification, and PR `#3432` traceability update. This record does not claim independent review, Owner ratification, or `AIMBA_REVIEW_EVIDENCE`.
+AI-assisted baseline sync onto `origin/release/2026-12-11`, atomic `AID-2027-333` claim registration, 1-to-1 Work Item 3-file bundle creation, local gate verification, and PR `#3432` traceability update. This record does not claim independent review, Owner ratification, or `AIMBA_REVIEW_EVIDENCE`.
 
 ## Session identity
 
@@ -69,10 +69,10 @@ The exact convergence task prompt is archived verbatim in `14-ai-development/wor
 
 ## AI-visible output
 
-- Synced PR `#3432` (`arch/pr3253-s4-adr-3091-layer-topology`) cleanly onto `origin/release/2026-12-10` with 0 merge conflicts in `/home/ubuntu/.worktrees/wt-trackt-3432`.
+- Synced PR `#3432` (`arch/pr3253-s4-adr-3091-layer-topology`) cleanly onto `origin/release/2026-12-11` with 0 merge conflicts in `/home/ubuntu/.worktrees/wt-trackt-3432`.
 - Verified strict 0 file overlap against all 228 live `OPEN` PRs in `oahcom/AiMemoryBrainArchitecture`.
 - Claimed `AID-2027-333` atomically via `scripts/ci/claim_work_item.py` (`refs/heads/aid-claims/AID-2027-333` + `origin/work-item-claims` projection bound to PR `#3432`).
-- Added the 3-file `AID-2027-333` Work Item bundle (`manifest.yaml`, `prompt-v1.md`, `session-evidence.md`) explicitly declaring all 3 external documentation files (`13-engineering-decisions/issue-3091-layer-topology-reconciliation-adr.md`, `docs/en/13-engineering-decisions/issue-3091-layer-topology-reconciliation-adr.md`, `docs/zh-CN/13-engineering-decisions/issue-3091-layer-topology-reconciliation-adr.md`); 6 changed files total vs `origin/release/2026-12-10` (0 changes to `crates/**` or `14-ai-development/work-items/INDEX.md`).
+- Added the 3-file `AID-2027-333` Work Item bundle (`manifest.yaml`, `prompt-v1.md`, `session-evidence.md`) explicitly declaring all 3 external documentation files (`13-engineering-decisions/issue-3091-layer-topology-reconciliation-adr.md`, `docs/en/13-engineering-decisions/issue-3091-layer-topology-reconciliation-adr.md`, `docs/zh-CN/13-engineering-decisions/issue-3091-layer-topology-reconciliation-adr.md`); 6 changed files total vs `origin/release/2026-12-11` (0 changes to `crates/**` or `14-ai-development/work-items/INDEX.md`).
 - No reviewer UUIDs, independent cold-start reviews, approvals, `AIMBA_REVIEW_EVIDENCE`, or final platform CI conclusions are claimed in this evidence snapshot; those gates are verified separately on the exact pushed 40-character HEAD SHA.
 
 ## Verification boundary
