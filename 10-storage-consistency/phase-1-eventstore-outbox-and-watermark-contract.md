@@ -60,7 +60,7 @@ document_metadata:
 
 `04-memory-compiler/phase-1-event-store-contract.md` remains the sole authority for the EventStore ingress lifecycle and its nine logical outcomes (`Received`, `Dedup Checked`, `Durably Appended`, `Receipt Issued`, `Duplicate Replayed`, `Idempotency Conflict`, `Append Failed`, `Idempotency Window Expired`, and `Forgotten Tombstone`).
 
-The Phase 1 storage authority split that frames this contract is defined by `10-storage-consistency/phase-1-storage-authority-and-boundary-contract.md` (`STOR-AUTH-BOUNDARY-001`). That document is the `Candidate` authority for the split; this contract elaborates its EventStore write-set obligations and MUST NOT be read as a second authority for the split itself.
+The Phase 1 storage authority split that frames this contract is defined by `10-storage-consistency/phase-1-storage-authority-and-boundary-contract.md` (`STOR-AUTH-BOUNDARY-001`). That document is the `Candidate` authority for the split; this contract elaborates its EventStore write-set obligations and MUST NOT be read as a second authority for the split itself. Where that document's §5 delegates a persistence mechanism to `10-storage-consistency`, this contract is the controlling statement of the EventStore write-set mechanism and does not create a second co-equal authority.
 
 This contract governs the durable realization of an accepted append. A successful new append MUST atomically persist, within one transactional commit unit:
 
