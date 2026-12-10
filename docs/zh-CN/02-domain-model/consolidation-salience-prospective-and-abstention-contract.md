@@ -44,7 +44,7 @@ document_metadata:
 # 离线巩固、非破坏性显著性衰减、前瞻记忆触发与元认知拒答契约
 
 - 源规范：[规范性原文](../../../02-domain-model/consolidation-salience-prospective-and-abstention-contract.md)
-- 源版本：9e63a18b66d72ac83da6ab2585ce38aec87153ff
+- 源版本：862ff6eb6fdd078e9989b023dbb48645ba4707c0
 - 英文镜像：[Offline Consolidation, Non-Destructive Salience Decay, Prospective Trigger, and Metacognitive Abstention Contract](../../en/02-domain-model/consolidation-salience-prospective-and-abstention-contract.md)
 
 ## 1. 目的、范围与所有权
@@ -138,7 +138,7 @@ Armed -> Fired | Expired | Cancelled | Superseded
 
 ## 5. 溯源 DAG 单调非增支持度传播
 
-1. **GRADE `strength_tier` 对接**：派生支持度等级必须（MUST）绑定至 `epistemic-and-temporal-semantics.md` 已冻结的 GRADE `strength_tier` 分类（`HIGH > MODERATE > LOW > VERY_LOW`），闭合 `relationships-and-provenance.md` 的 `TO_VALIDATE` 缺口。
+1. **GRADE `strength_tier` 对接**：派生支持度等级必须（MUST）绑定至 `epistemic-and-temporal-semantics.md` 已冻结的 GRADE `strength_tier` 分类（`HIGH > MODERATE > LOW > INSUFFICIENT`），闭合 `relationships-and-provenance.md` 的 `TO_VALIDATE` 缺口。
 2. **单调非增传播规则**：对溯源 DAG 中父节点集合为 $P(v)$ 的任意派生节点 $v$，其传播支持度等级严禁（MUST NOT）超过支撑父节点的保守上界：
    $$\text{grade}(v) \le \text{conservative\_bound}(\{\text{grade}(p) : p \in P(v)\})$$
    任何综合、巩固或摘要边均不得凭空产出高于底层已验证证据的 GRADE 等级（`I-05`、`I-06`）。
@@ -161,7 +161,7 @@ Armed -> Fired | Expired | Cancelled | Superseded
 | `epistemic_sufficiency` | `SUFFICIENT \| PARTIAL_QUALIFIED \| INSUFFICIENT_ABSTAIN \| CONFLICT_ABSTAIN \| STALE_INDEX_ABSTAIN` | 封闭五态认识论充分性分类 |
 | `abstention_reason_codes[]` | `array<string>` | 结构化机器可读原因码（当 `epistemic_sufficiency != SUFFICIENT` 时强制非空） |
 | `independent_support_count` | `uint32` | 经溯源 DAG 去重后的底层独立原始证据数（第 5 节） |
-| `highest_grade_tier` | `HIGH \| MODERATE \| LOW \| VERY_LOW \| NONE` | 存活且未被围栏屏蔽的支撑证据中的最高已验证 GRADE 等级 |
+| `highest_grade_tier` | `HIGH \| MODERATE \| LOW \| INSUFFICIENT` | 存活且未被围栏屏蔽的支撑证据中的最高已验证 GRADE 等级 |
 | `contradicting_evidence_count` | `uint32` | 活跃未决冲突证据根数量（`I-14`） |
 | `required_evidence_gaps[]` | `array<string>` | 达到 `SUFFICIENT` 所需的缺失谓词/作用域显式清单 |
 
@@ -169,8 +169,8 @@ Armed -> Fired | Expired | Cancelled | Superseded
 
 ### 6.3 `ContextSnapshotCanonicalization-V1` 字节零改动冻结
 
-- `ContextSnapshotCanonicalization-V1` 线协议与哈希规范化字节**严格冻结**（允许变动 `0` 字节）。
-- 所有 `SalienceProfile`、`ProspectiveTrigger` 与 `AbstentionEnvelope` 元数据绑定必须（MUST）仅预留于 **`V2` 演进槽**（`context-versioning.md` §14.7.1），严禁（MUST NOT）改变任何 `V1` 固定 SHA-256 测试向量。
+- `ContextSnapshotCanonicalization-V1`（`context-versioning.md` §14.7.1）为规范性规范化剖面，其规范摘要字节**严格冻结**（允许变动 `0` 字节）；传输/线协议编码仍保持实现级 `CANDIDATE`（`context-versioning.md` §14.7.1）。
+- 所有 `SalienceProfile`、`ProspectiveTrigger` 与 `AbstentionEnvelope` 元数据绑定必须（MUST）仅预留于独立版本化的 **`V2` 演进剖面**（`context-versioning.md` §14.7），严禁（MUST NOT）改变任何 `ContextSnapshotCanonicalization-V1`（§14.7.1）规范字节序列或固定 SHA-256 测试向量。
 
 ## 7. 可证伪验收门禁（`Gate-CM13-04-A` 至 `Gate-CM13-04-C`）
 

@@ -44,7 +44,7 @@ document_metadata:
 # Offline Consolidation, Non-Destructive Salience Decay, Prospective Trigger, and Metacognitive Abstention Contract
 
 - Source: [Normative source specification](../../../02-domain-model/consolidation-salience-prospective-and-abstention-contract.md)
-- Source revision: 9e63a18b66d72ac83da6ab2585ce38aec87153ff
+- Source revision: 862ff6eb6fdd078e9989b023dbb48645ba4707c0
 - Chinese counterpart: [离线巩固、非破坏性显著性衰减、前瞻记忆触发与元认知拒答契约](../../zh-CN/02-domain-model/consolidation-salience-prospective-and-abstention-contract.md)
 
 ## 1. Purpose, Scope, and Ownership
@@ -138,7 +138,7 @@ Armed -> Fired | Expired | Cancelled | Superseded
 
 ## 5. Provenance DAG Monotonic Non-Increasing Support Propagation
 
-1. **GRADE `strength_tier` Binding**: Derived support strength MUST bind to the frozen GRADE `strength_tier` taxonomy (`HIGH > MODERATE > LOW > VERY_LOW`) defined in `epistemic-and-temporal-semantics.md`, closing the `TO_VALIDATE` gap in `relationships-and-provenance.md`.
+1. **GRADE `strength_tier` Binding**: Derived support strength MUST bind to the frozen GRADE `strength_tier` taxonomy (`HIGH > MODERATE > LOW > INSUFFICIENT`) defined in `epistemic-and-temporal-semantics.md`, closing the `TO_VALIDATE` gap in `relationships-and-provenance.md`.
 2. **Monotonic Non-Increasing Propagation Rule**: For any derived node $v$ with parent set $P(v)$ in the provenance DAG, its propagated support grade MUST NOT exceed the conservative upper bound of its supporting parents:
    $$\text{grade}(v) \le \text{conservative\_bound}(\{\text{grade}(p) : p \in P(v)\})$$
    No synthesis, consolidation, or summarization edge may fabricate a higher GRADE tier than its underlying verified evidence (`I-05`, `I-06`).
@@ -161,7 +161,7 @@ This schema is the **single authoritative definition** shared across CM13-03 (`#
 | `epistemic_sufficiency` | `SUFFICIENT \| PARTIAL_QUALIFIED \| INSUFFICIENT_ABSTAIN \| CONFLICT_ABSTAIN \| STALE_INDEX_ABSTAIN` | Closed five-state epistemic sufficiency classification |
 | `abstention_reason_codes[]` | `array<string>` | Structured machine-readable reason codes (non-empty whenever `epistemic_sufficiency != SUFFICIENT`) |
 | `independent_support_count` | `uint32` | Deduplicated root primary-source count from the provenance DAG (Section 5) |
-| `highest_grade_tier` | `HIGH \| MODERATE \| LOW \| VERY_LOW \| NONE` | Highest verified GRADE tier among surviving non-fenced supporting evidence |
+| `highest_grade_tier` | `HIGH \| MODERATE \| LOW \| INSUFFICIENT` | Highest verified GRADE tier among surviving non-fenced supporting evidence |
 | `contradicting_evidence_count` | `uint32` | Count of active unresolved contradicting evidence roots (`I-14`) |
 | `required_evidence_gaps[]` | `array<string>` | Explicit list of missing predicates/scopes required to reach `SUFFICIENT` |
 
@@ -169,8 +169,8 @@ This schema is the **single authoritative definition** shared across CM13-03 (`#
 
 ### 6.3 `ContextSnapshotCanonicalization-V1` Byte-Freeze
 
-- `ContextSnapshotCanonicalization-V1` wire and hash-canonicalization bytes are **strictly frozen** (`0` byte changes permitted).
-- All `SalienceProfile`, `ProspectiveTrigger`, and `AbstentionEnvelope` metadata bindings MUST be reserved exclusively inside the **`V2` evolution slot** (`context-versioning.md` §14.7.1) and MUST NOT alter any `V1` SHA-256 test vector.
+- `ContextSnapshotCanonicalization-V1` (`context-versioning.md` §14.7.1) is the normative canonicalization profile whose canonical digest bytes are **strictly frozen** (`0` byte changes permitted); transport/wire encoding remains implementation-level `CANDIDATE` (`context-versioning.md` §14.7.1).
+- All `SalienceProfile`, `ProspectiveTrigger`, and `AbstentionEnvelope` metadata bindings MUST be reserved exclusively for a separately versioned **`V2` evolution profile** (`context-versioning.md` §14.7) and MUST NOT alter any `ContextSnapshotCanonicalization-V1` (§14.7.1) canonical byte sequence or SHA-256 test vector.
 
 ## 7. Falsifiable Acceptance Gates (`Gate-CM13-04-A` through `Gate-CM13-04-C`)
 

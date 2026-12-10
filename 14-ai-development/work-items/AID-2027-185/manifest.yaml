@@ -38,7 +38,7 @@ evidence:
 documentation:
   - path: "02-domain-model/consolidation-salience-prospective-and-abstention-contract.md"
     relationship: design
-    blob_sha: "9e63a18b66d72ac83da6ab2585ce38aec87153ff"
+    blob_sha: "862ff6eb6fdd078e9989b023dbb48645ba4707c0"
   - path: "06-memory-context/multi-slot-budget-u-layout-and-surgical-edit-contract.md"
     relationship: design
     blob_sha: "2bfe2bd960ef97e158fc7211e0b415bc757d0573"
