@@ -43,7 +43,7 @@ document_metadata:
 # Extraction Modality Isolation and Deterministic Routing Contract (CM18-03)
 
 - Source: [`04-memory-compiler/extraction-modality-isolation-and-deterministic-routing-contract.md`](../../../04-memory-compiler/extraction-modality-isolation-and-deterministic-routing-contract.md)
-- Source revision: dbd1fa67577f3b8881584281af34749c908d60f4
+- Source revision: 8334a51f6edd06a310743af73fa550177428d096
 
 
 ## 1. Scope, Non-Overlap, and Invariants
@@ -52,6 +52,7 @@ document_metadata:
 - **Explicit Non-Overlap**: `CanonicalSourceSpan` multimodal encoding and GPU hysteresis implementation remain with `CM16-02 (#3491)`; consolidation and `ConflictSet` resolution remain with `CM17-04 (#3540)`; the 12–16 GB VRAM envelope aligns with `CM18-06 (#3661)`. Stage 2 edits to `extraction-and-normalization.md` and `compiler-overview.md` are deferred until their overlapping work is integrated.
 - **Governing Invariants**: `I-05`, `I-06`, `I-12`, `I-13`, `I-22`, `I-23`, `I-24`.
 - **Calibration Rule**: Coverage, grammar repetition, VRAM, and lane percentages below are `[TO_VALIDATE]`; they are design targets, not calibrated runtime guarantees.
+- **Schema**: The language-neutral JSON Schema Draft 2020-12 is embedded in §8 of the canonical source and is validated by the CM18-03 contract checker.
 
 ## 2. ExtractionModalityLatticeAndAntiPromotionV1
 1. **Closed ten-state modality vocabulary**: Every candidate has exactly one `modality` from `asserted | observed | planned | intended | predicted | attempted | hypothetical | questioned | quoted | unknown`, plus `pending_action_flag`. The first four pending-action modalities (`planned`, `intended`, `predicted`, `attempted`) MUST set `pending_action_flag: true`. Do not replace, alias, or silently collapse these values.
@@ -69,7 +70,7 @@ document_metadata:
 ## 4. DeterministicFirstRoutingAndLaneQuotaV1
 1. **Tier 0 before models**: Run deterministic structured-receipt parsing, bounded regex/AST extraction, and hidden/invisible-character injection pre-scan first. The target is `>= 0.90 [TO_VALIDATE]` coverage for structured/semi-structured intake. If Tier 0 output is complete and unambiguous, skip LLM enrichment.
 2. **Conditional Tier 1**: Invoke a local SLM only when semantic enrichment is needed AND the authoritative `CM16-02` GPU pressure state is `NORMAL`. On pressure, retain Tier 0 IR unchanged, set `enrichment_deferred: true`, and do not queue or silently retry Tier 1 until the owning GPU state machine permits it.
-3. **Four isolated logical lanes**: `LANE_CRITICAL_OUTCOME` P0 `>= 50% [TO_VALIDATE]`; `LANE_USER_INTERACTIVE` P1 `>= 30% [TO_VALIDATE]`; `LANE_TOOL_ARTIFACT` P2 `<= 15% [TO_VALIDATE]`; `LANE_TELEMETRY_BULK` P3 `<= 5% [TO_VALIDATE]`. The schema records these exact targets with `calibration_status: TO_VALIDATE`; they are admission-budget targets, not calibrated runtime guarantees or additive capacity claims. Telemetry is shed first under overload (`ERR_EXT_ROUTE_TELEMETRY_SHED`) and MUST NOT consume reserved P0/P1 capacity. Quota exhaustion is explicit (`ERR_EXT_ROUTE_LANE_QUOTA_EXHAUSTED`); it must not silently downgrade critical work.
+3. **Four isolated logical lanes**: `LANE_CRITICAL_OUTCOME` P0 `>= 50% [TO_VALIDATE]`; `LANE_USER_INTERACTIVE` P1 `>= 30% [TO_VALIDATE]`; `LANE_TOOL_ARTIFACT` P2 `<= 15% [TO_VALIDATE]`; `LANE_TELEMETRY_BULK` P3 `<= 5% [TO_VALIDATE]`. The schema fixes the four lane identities, priority order, percentage field shapes, and `calibration_status: TO_VALIDATE`; numeric percentages remain design targets, not calibrated runtime guarantees or additive capacity claims. Telemetry is shed first under overload (`ERR_EXT_ROUTE_TELEMETRY_SHED`) and MUST NOT consume reserved P0/P1 capacity. Quota exhaustion is explicit (`ERR_EXT_ROUTE_LANE_QUOTA_EXHAUSTED`); it must not silently downgrade critical work.
 
 ## 5. Normative Error Codes
 - `ERR_EXT_ROUTE_MODALITY_ILLEGAL_PROMOTION`: Non-outcome modality promoted without independently verified outcome evidence.
@@ -91,5 +92,5 @@ document_metadata:
 - `GATE-CM18-03-06`: No new invariant is introduced; every uncalibrated numeric threshold remains `[TO_VALIDATE]`; EN/ZH mirrors track this canonical source revision.
 
 ## 7. Schema and Validation Boundary
-- The language-neutral JSON Schema is embedded in §8 of the canonical source; deterministic cross-field and source-byte checks are in `scripts/ci/check_cm18_03_contract.py`.
+- Structural candidate, source-trust, extractor, routing, and four-lane quota shapes are defined by the machine-readable JSON Schema embedded in §8 of the canonical source; deterministic cross-field, byte-grounding, lexical quarantine, and lane-admission checks are in `scripts/ci/check_cm18_03_contract.py`.
 - These artifacts validate the contract shape and fail-closed predicates; they do not claim to implement a production extractor, operating-system sandbox, GPU scheduler, or runtime lane queue. Those runtime integrations remain separate implementation work.
