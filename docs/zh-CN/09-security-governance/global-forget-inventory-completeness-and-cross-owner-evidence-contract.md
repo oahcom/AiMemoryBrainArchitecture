@@ -23,7 +23,7 @@ document_metadata:
 # 全局遗忘清单完备性、影子消费者隔离与六域跨 Owner 符合性证据契约（SEC17-04）
 
 - 源规范：[规范性原文](../../../09-security-governance/global-forget-inventory-completeness-and-cross-owner-evidence-contract.md)
-- 源版本：e3aa2815131537454c1141fe170be4a2783b61ac
+- 源版本：773b077c9141eccfc5ceeccee5554b068cf3477c
 - 对应英文：[Global Forget Inventory Completeness, Shadow Consumer Isolation, and Six-Owner Conformance Evidence Contract](../../en/09-security-governance/global-forget-inventory-completeness-and-cross-owner-evidence-contract.md)
 
 - **范围与非声明**：针对 Issue `#3499`（`SEC17-04`，闭合 `INT-P0-03` 与六域 `Cross-Module Interface Mapping & Sign-off Matrix` 证据缺口，基线 `release/2026-12-10`）的候选纯架构规范（`Draft`）。严格锚定既有不变量 `I-05`、`I-13`、`I-20`、`I-23` 与 `I-24`，不得（MUST NOT）引入新不变量编号（如 `I-25`）。本规范不修改 `crates/**` 或 CI 脚本，亦不宣称已获 Owner 批准或已部署运行期强制实现。
@@ -32,14 +32,14 @@ document_metadata:
 
 ## 1. 标准对标与审计锚点
 
-- **审计锚点**：闭合 `09-security-governance/global-forget-target-inventory-and-completion-evidence.md` 中的 `CANDIDATE` / `INT-P0-03 OPEN` 及 `Cross-Module Interface Mapping & Sign-off Matrix`（`PENDING | REQUIRED`，同时勘误 `G` 与 `Storage` 行的权威 Owner 归属漂移），并为 `03-memory-brain/forget-fence-operation-and-publication-gate.md`（§3.3 InstallForgetFence、§8 E / Storage / I interface mapping、§10 Decision status and unresolved owners、§7 D / E / Storage OPEN Decision Register）的 `BLOCKED_REGISTRY_INCOMPLETE` 建立确定性集合对账公式。Stage 2 对上述两份既有文件的最小回链留待零冲突后续提交执行。
+- **审计锚点**：闭合 `09-security-governance/global-forget-target-inventory-and-completion-evidence.md` 中的 `CANDIDATE` / `INT-P0-03 OPEN` 及 `Cross-Module Interface Mapping & Sign-off Matrix`（`PENDING | REQUIRED`，同时勘误 `G` 与 `Storage` 行的权威 Owner 归属漂移），并为 `03-memory-brain/forget-fence-operation-and-publication-gate.md`（§3.3 InstallForgetFence、§8 E / Storage / I interface mapping、§10 Decision status and unresolved owners、§7 D / E / Storage OPEN Decision Register）的 `BLOCKED_REGISTRY_INCOMPLETE` 建立确定性集合对账公式。本 PR 已同步补齐对上述两份既有文件的最小 Stage-2 回链。
 - **外部一手标准**：对齐 NIST Privacy Framework 1.1（`ID.IM-P1..P8` 数据生态全量清单、`GV.DE-P4` 可验证审计）、GDPR Art. 17(2) & Art. 19（CJEU C-129/21）与 UK ICO Right to Erasure（向下游接收方传播擦除并留存备份/派生证据）、NIST SP 800-88 Rev. 2（2025 年 9 月密码学擦除与验证）及 SLSA v1.0 Provenance / in-toto Attestation（封闭世界完备性与单调失败封闭解析）。
 
 ## 2. 封闭世界清单注册表（`GlobalProducerAndRecipientInventoryRegistry`）
 
 - **双签权威**：每份清单快照必须（MUST）同时携带 `Owner I` 与 `Owner A` 的有效签名。单方签名、缺失签名或非单调的 `target_inventory_version` 必须（MUST）失败封闭拒绝，且不得（MUST NOT）激活。
-- **必填字段**：`target_inventory_version`（严格单调 `u64`）、`inventory_manifest_digest`（RFC 8785 JCS SHA-256）、`d_registry_digest`、`i_global_inventory_digest`、`targets[]`（绑定 `target_id`、`owner_id in {A..I}`、`state in {ACTIVE, DRAINING, DECOMMISSIONED_VERIFIED}`、`scope_capability`）及 `ReconciliationProof`。
-- **确定性集合差对账**：令 $P_I$ 为 `Owner I` 全局清单中的活跃/排空目标集，$P_D$ 为 `Owner D` 注册的生产者集。计算 $\Delta_{\text{missing\_in\_d}} = P_I \setminus P_D$ 与 $\Delta_{\text{unattested\_in\_i}} = P_D \setminus P_I$。若任一集合差非空或目标属性失配，`Owner D` 发布门禁与 `Owner I` 全局协调器必须（MUST）立即同时转入失败封闭状态 `BLOCKED_REGISTRY_INCOMPLETE`。缺失字段绝不可（MUST NEVER）将 `DENY` 放宽为 `ALLOW`。
+- **必填字段**：`target_inventory_version`（严格单调 `u64`）、`inventory_manifest_digest`（RFC 8785 JCS SHA-256）、`d_registry_digest`、`i_global_inventory_digest`、`targets[]`（绑定 `target_id`、`target_role in {PRODUCER, DERIVED_STORE, EXTERNAL_RECIPIENT}`、`owner_id in {A..I}`、`state in {ACTIVE, DRAINING, DECOMMISSIONED_VERIFIED}`、`scope_capability`）及 `ReconciliationProof`。
+- **确定性集合差对账**：令 $P_I = \{t \in \text{Owner I 活跃/排空目标} \mid t.\text{target\_role} = \text{PRODUCER}\}$ 为 `Owner I` 全局清单中的生产者子集（显式排除由 `Owner H` 向下游传播擦除的 `EXTERNAL_RECIPIENT` 合法外部接收方），$P_D$ 为 `Owner D` 注册的生产者集。计算 $\Delta_{\text{missing\_in\_d}} = P_I \setminus P_D$ 与 $\Delta_{\text{unattested\_in\_i}} = P_D \setminus P_I$。若任一集合差非空或目标属性失配，`Owner D` 发布门禁与 `Owner I` 全局协调器必须（MUST）立即同时转入失败封闭状态 `BLOCKED_REGISTRY_INCOMPLETE`。缺失字段绝不可（MUST NEVER）将 `DENY` 放宽为 `ALLOW`。
 
 ## 3. 影子消费者准入与隔离规则（`ShadowConsumerDetectionAndQuarantineRule`）
 
@@ -53,12 +53,12 @@ document_metadata:
 
 | 域（Domain） | 权威 Owner 归属 | 机器可验强制证据字段 |
 |---|---|---|
-| **D（Memory Brain / ForgetFence）** | `Owner D` | `d_registry_digest`、`fence_publication_seq`、`acked_producer_count`、`dlq_residual_count == 0`、`wal_tombstone_lsn` |
+| **D（Memory Brain / ForgetFence）** | `Owner D` | `d_registry_digest`、`fence_publication_seq`、`acked_producer_count`、`dlq_residual_count == 0`、`tombstone_commit_watermark` |
 | **E（Memory Compiler）** | `Owner E` | `compiler_pipeline_ids[]`、`inflight_compile_fence_gen >= forget_fence_generation`、`candidate_staging_residual_count == 0`、`lineage_tombstone_propagated == true`（`I-05`） |
 | **F（Memory Runtime）** | `Owner F` | `index_shard_ids[]`、`working_set_cache_invalidation_epoch`、`post_fence_query_probe_hits == 0`、`tombstone_filter_watermark >= forget_fence_generation` |
 | **G（Storage / Context）** | `Owner G` | `context_store_partitions[]`、`replay_buffer_cutoff_generation >= forget_fence_generation`、`derived_context_residual_count == 0`、`policy_boundary_enforcement_digest` |
 | **H（BMCP Protocol / Integration）** | `Owner H` | `notified_adapter_and_recipient_ids[]`、`bmcp_forget_ack_digests[]`、`downstream_export_pause_fence_gen >= forget_fence_generation` |
-| **Storage（持久化 / 冷备 / 备份层）** | `Owner G` + `Owner D` + `Owner I` 联合归属（零第 10 Owner） | `sanitization_method`（`CRYPTO_ERASE \| COMPACTION_PURGE \| PHYSICAL_DESTROY`，对齐 NIST SP 800-88r2）、`crypto_shred_key_ids[]`、`compaction_watermark_lsn >= wal_tombstone_lsn`、`backup_tier_retention_fence_gen`、`verification_mode` 及联合签名 |
+| **Storage（持久化 / 冷备 / 备份层）** | `Owner G` + `Owner D` + `Owner I` 联合归属（零第 10 Owner） | `sanitization_method`（`CRYPTO_ERASE \| COMPACTION_PURGE \| PHYSICAL_DESTROY`，对齐 NIST SP 800-88r2）、`crypto_shred_key_ids[]`、`compaction_purge_watermark >= tombstone_commit_watermark`、`backup_tier_retention_fence_gen`、`verification_mode` 及联合签名 |
 
 ## 5. 六条可证伪红队 CI 与符合性门禁
 

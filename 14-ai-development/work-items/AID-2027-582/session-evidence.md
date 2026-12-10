@@ -62,11 +62,11 @@ implementing_ai_session: NOT_AVAILABLE
 
 ## Actual AI input
 
-Archived verbatim in `14-ai-development/work-items/AID-2027-582/prompt-v1.md` (SHA-256 `42ef07778d1a2bbb92f9d8103ab6c659b4b8fba66fb47f7a3fc0b1886a6a7821`, 1105 bytes).
+Archived verbatim in `14-ai-development/work-items/AID-2027-582/prompt-v1.md` (SHA-256 `8957c758e3ab1941e16096bb2821e218d25ec7a17b3e51a01789dcc866d475d7`, 1105 bytes).
 
 ## AI-visible output
 
-- Authored standalone pure-architecture contract `09-security-governance/global-forget-inventory-completeness-and-cross-owner-evidence-contract.md` and 1:1 mirrors `docs/en/09-security-governance/global-forget-inventory-completeness-and-cross-owner-evidence-contract.md` and `docs/zh-CN/09-security-governance/global-forget-inventory-completeness-and-cross-owner-evidence-contract.md` with `Source revision` pinned to `3066a71405f72612db6111918150279a228d51b9`.
+- Authored standalone pure-architecture contract `09-security-governance/global-forget-inventory-completeness-and-cross-owner-evidence-contract.md` and 1:1 mirrors `docs/en/09-security-governance/global-forget-inventory-completeness-and-cross-owner-evidence-contract.md` and `docs/zh-CN/09-security-governance/global-forget-inventory-completeness-and-cross-owner-evidence-contract.md` with `Source revision` pinned to `773b077c9141eccfc5ceeccee5554b068cf3477c`.
 - Claimed `AID-2027-582` atomically via `scripts/ci/claim_work_item.py` and added the 3-file Work Item bundle (`manifest.yaml`, `prompt-v1.md`, `session-evidence.md`).
 - Verified zero file overlap with existing open PRs and zero edits to `crates/**` or `14-ai-development/work-items/INDEX.md`.
 
