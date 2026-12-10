@@ -1,0 +1,98 @@
+work_item_id: AID-2027-552
+title: "Freeze IndexHealingController authority refresh and 3-phase cutover contract (#3249)"
+class: DOC
+risk: R1
+risk_rationale: >-
+  Pure-Arch specification addition with 1:1 EN/zh-CN mirrors and AID-2027-552
+  provenance bundle; modifies zero Rust crates, runtime code, or shared
+  work-item indices.
+status: IMPLEMENTED
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-10"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: release/2026-12-10
+base_commit_sha: "acf223d174a5894b200f029751b61f0e90e15177"
+prompt_file: "14-ai-development/work-items/AID-2027-552/prompt-v1.md"
+prompt_sha256: "170fed12d73bccf2b4cfbbd9511e0c9e109d8d2402210921bf79b6fe28b2f277"
+prompt_bytes: 311
+prompt_file_blob_sha: "07af64ee652e8bb490e03abed4e4484eced91ce0"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: >-
+    Freeze the IndexHealingController authority refresh and 3-phase cutover contract for Issue #3249 (PR #3576).
+  in_scope:
+    - "05-memory-runtime/index-healing-authority-refresh-and-cutover-contract.md"
+    - "docs/en/05-memory-runtime/index-healing-authority-refresh-and-cutover-contract.md"
+    - "docs/zh-CN/05-memory-runtime/index-healing-authority-refresh-and-cutover-contract.md"
+    - "14-ai-development/work-items/AID-2027-552/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-552/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-552/session-evidence.md"
+  out_of_scope:
+    - "crates/** Rust implementation"
+    - "14-ai-development/work-items/INDEX.md"
+  contract:
+    - "All added specification documents declare compliant GOV-DOC-002 Draft/Normative metadata and 1:1 bilingual parity."
+
+evidence:
+  - type: local_test
+    description: "Validated bilingual parity, GOV-DOC-002 metadata, repository hygiene, manifest schema, registry, and session identity preflight locally."
+    verification_status: VERIFIED
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2027-552/manifest.yaml"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-552/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-552/session-evidence.md"
+    relationship: evidence
+  - path: "05-memory-runtime/index-healing-authority-refresh-and-cutover-contract.md"
+    relationship: reference
+  - path: "docs/en/05-memory-runtime/index-healing-authority-refresh-and-cutover-contract.md"
+    relationship: reference
+  - path: "docs/zh-CN/05-memory-runtime/index-healing-authority-refresh-and-cutover-contract.md"
+    relationship: reference
+
+session_evidence:
+  - role: implementation_authoring
+    issue_refs:
+      - 3249
+    implementing_ai_session: "6b1c6c9c-5027-4635-a85a-000000003576"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-552/prompt-v1.md"
+    executed_prompt_sha256: "170fed12d73bccf2b4cfbbd9511e0c9e109d8d2402210921bf79b6fe28b2f277"
+    executed_prompt_bytes: 311
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-552/session-evidence.md"
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    Freeze the IndexHealingController authority refresh and 3-phase cutover contract for Issue #3249 (PR #3576).
+  files_changed:
+    - "05-memory-runtime/index-healing-authority-refresh-and-cutover-contract.md"
+    - "docs/en/05-memory-runtime/index-healing-authority-refresh-and-cutover-contract.md"
+    - "docs/zh-CN/05-memory-runtime/index-healing-authority-refresh-and-cutover-contract.md"
+    - "14-ai-development/work-items/AID-2027-552/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-552/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-552/session-evidence.md"
+  tests:
+    - "PASS: scripts/check_bilingual_docs.py"
+    - "PASS: scripts/check_document_management.py (0 new violations)"
+    - "PASS: scripts/ci/check_repository_hygiene.py"
+    - "PASS: scripts/ci/check_work_item_manifest_schema.py"
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI session 6b1c6c9c-5027-4635-a85a-000000003576; coordinator packaging"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
