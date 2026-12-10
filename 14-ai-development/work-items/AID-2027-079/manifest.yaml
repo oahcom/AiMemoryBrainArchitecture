@@ -16,8 +16,8 @@ acceptance_authority: NOT_ASSIGNED
 attribution: "user-authorized operator (delegated by account owner)"
 date: "2026-12-09"
 repository: oahcom/AiMemoryBrainArchitecture
-base_branch: release/2026-12-09
-base_commit_sha: "5dd3778303cdde9f59add7840b835cb4f4d0170d"
+base_branch: release/2026-12-10
+base_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
 working_branch: docs/issue-2826-opencode-guardrails-f01-f02
 tracking_issue: 2826
 pull_request: 3157

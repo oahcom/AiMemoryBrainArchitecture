@@ -22,7 +22,7 @@ document_metadata:
       revocation: null
     evidence_verification:
       verification_status: "Unverified"
-      last_verified_date: "2026-12-09"
+      last_verified_date: null
       last_verification_note: "Historical owner ratification in Issue #3107#issuecomment-7533570737 remains recorded for the prior approved body. The current body is modified in PR #3157; approval is not applicable to this version, which remains unverified pending reapproval."
     usage_status: "Active"
     modification_status: "Pending-Reapproval"
