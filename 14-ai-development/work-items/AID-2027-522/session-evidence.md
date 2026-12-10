@@ -50,7 +50,7 @@ document_metadata:
 
 ## Work item
 
-AID-2027-522 — 1-to-1 Work Item registration and evidence-bundle completion for PR #3351 (`Refs #3119`, Split 3/3 from `#3255`: Layer-04 idempotency request-digest JCS profile and H/E retention reconciliation) targeting `release/2026-12-10`.
+AID-2027-522 — 1-to-1 Work Item registration and evidence-bundle completion for PR #3351 (`Refs #3119`, Split 3/3 from `#3255`: Layer-04 idempotency request-digest JCS profile and H/E retention reconciliation) targeting `release/2026-12-11`.
 
 ## Session role / use case
 
@@ -70,7 +70,7 @@ The exact convergence task prompt is archived verbatim in `14-ai-development/wor
 
 ## AI-visible output
 
-- Verified PR `#3351` (`docs/w1-t3-pr3-idempotency-digest-retention-ssot`) is synced with `origin/release/2026-12-10` (`behind_by == 0`, `MERGEABLE`) and has strict 0 file overlap against all 290 live `OPEN` PRs targeting `release/2026-12-10`.
+- Verified PR `#3351` (`docs/w1-t3-pr3-idempotency-digest-retention-ssot`) is synced with `origin/release/2026-12-11` (`behind_by == 0`, `MERGEABLE`) and has strict 0 file overlap against all 290 live `OPEN` PRs targeting `release/2026-12-11`.
 - Claimed `AID-2027-522` atomically via `scripts/ci/claim_work_item.py` (`refs/heads/aid-claims/AID-2027-522` + `origin/work-item-claims` projection bound to PR `#3351`).
 - Preserved the 3 Layer-04 documentation files (`04-memory-compiler/idempotency-digest-and-retention-reconciliation-contract.md` and its `docs/en/` and `docs/zh-CN/` mirrors) and added only the 3 `AID-2027-522` Work Item bundle files (6 files total; 0 changes to `crates/**`, `14-ai-development/work-items/INDEX.md`, or Issue `#3119`).
 - No reviewer UUIDs, independent cold-start reviews, approvals, `AIMBA_REVIEW_EVIDENCE`, or final platform CI conclusions are claimed in this evidence snapshot; those gates are verified separately on the exact pushed 40-character HEAD SHA.
