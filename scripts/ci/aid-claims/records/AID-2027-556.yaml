@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2027-556
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: 3439
+  pull_request_number: 3593
+  source_branch: arch/issue-3439-sr18-01-dual-plane-backpressure-latency-isolation
+  created_at: "2026-12-10T11:42:36Z"
+  expires_at: "2026-12-24T11:42:36Z"
+  nonce: "d3c7e72ea3bd59ea2b5c97345359517a"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2027-556/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2027-556
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
