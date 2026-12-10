@@ -5,7 +5,7 @@ registry:
   canonical_path: 14-ai-development/work-items/registry/work-item-claims.yaml
   policy: atomic-single-owner
   created_at: '2026-11-28T04:53:18Z'
-  updated_at: '2026-12-10T11:25:19Z'
+  updated_at: '2026-12-10T11:25:45Z'
 claims:
 - work_item_id: AID-2026-001
   status: MERGED
@@ -13138,6 +13138,23 @@ claims:
   - type: aid-claim-ref
     reference: refs/heads/aid-claims/AID-2027-526
     description: A create-only claim 500bd0439b80915f9a1faab028b7101ee0b0cdac projected into the ledger; the ledger does not allocate
+- work_item_id: AID-2027-527
+  status: CLAIMED
+  repository: oahcom/AiMemoryBrainArchitecture
+  pull_request: 3561
+  owner_work_item: AID-2027-527
+  claimed_at: '2026-12-10T11:25:45Z'
+  updated_at: '2026-12-10T11:25:45Z'
+  head_sha: null
+  merge_commit_sha: null
+  reservation:
+    method: migration
+    ref: refs/heads/aid-claims/AID-2027-527
+    ref_commit_sha: c6e343d4cb46ac4bc824584c22f88ea2e28ec10d
+  evidence:
+  - type: aid-claim-ref
+    reference: refs/heads/aid-claims/AID-2027-527
+    description: A create-only claim c6e343d4cb46ac4bc824584c22f88ea2e28ec10d projected into the ledger; the ledger does not allocate
 - work_item_id: AID-2027-550
   status: CLAIMED
   repository: oahcom/AiMemoryBrainArchitecture
