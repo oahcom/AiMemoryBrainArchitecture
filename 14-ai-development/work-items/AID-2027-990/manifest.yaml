@@ -57,7 +57,7 @@ documentation:
   - path: 14-ai-development/work-items/AID-2027-990/session-evidence.md
     relationship: evidence
 implementation:
-  status: IMPLEMENTED
+  status: NOT_APPLICABLE
   summary: 'fix(work-items): batch forward-fix 10 manifest base_commit_sha/rebase_base_sha
     pointers (#3864) plus 1-to-1 AID-2027-990 Work Item bundle.'
   files_changed:
