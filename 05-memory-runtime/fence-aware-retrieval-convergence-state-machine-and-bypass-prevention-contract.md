@@ -158,6 +158,7 @@ promotion_gate:
       - "signed_commit_sha"
       - "decision"
       - "signed_at_utc"
+      - "verification_method"
       - "gate_evidence_bundle_sha256"
   owner_attestations: # array<object>, minItems: 4, maxItems: 4, uniqueKey: owner_role
     - owner_role: { enum: ["Owner F", "Owner I", "Owner D", "Owner G"] }
@@ -170,6 +171,7 @@ promotion_gate:
       gate_evidence_bundle_sha256: "<string: ^[0-9a-f]{64}$>"
       payload_sha256: "<string: ^[0-9a-f]{64}$>" # SHA-256 of JCS(signed_payload_fields)
       verification_method: { enum: ["signed_git_attestation", "verified_provenance_receipt"] }
+      signer_identity_ref: "<string: key_id_fingerprint OR canonical_oidc(issuer,subject,audience)>"
       signature_or_receipt_ref: "<string: immutable-dsse-or-receipt-uri>"
       signature_sha256: "<string: ^[0-9a-f]{64}$>"
   gate_evidence_records: # array<object>, minItems: 6, maxItems: 6, uniqueKey: gate_id
@@ -184,10 +186,10 @@ promotion_gate:
 **Mandatory Machine Verification Rules (Fail-Closed):**
 1. **Closed Schema & Uniqueness**: Verify `silent_promotion_prohibited == true`, `target_commit_sha` matches `^[0-9a-f]{40}$` and resolves to the candidate revision of `target_artifact` with digest `target_artifact_blob_sha256`; verify `owner_attestations` has exactly 4 records with unique `owner_role` values forming a bijection with `required_owners`, and `gate_evidence_records` has exactly 6 records with unique `gate_id` values forming a bijection with `required_gates`.
 2. **Gate Evidence Integrity & Bundle Digest**: Verify every `gate_evidence_records[j]` has `evaluated_commit_sha == target_commit_sha`, `verdict == "PASS"`, and a resolvable immutable `evidence_ref` matching `evidence_sha256`; compute `gate_evidence_bundle_sha256` as SHA-256 over the RFC 8785 (JCS) serialization of `gate_evidence_records` sorted by `gate_id`.
-3. **Trust Anchor & Role Binding**: Resolve `trust_anchor_ref` (pinned at `target_commit_sha` or an immutable governance root hash) and `role_binding_authority` (verifying `role_binding_digest_sha256`) to confirm each `principal_id` is authorized for its claimed `owner_role` and mapped to an active verification key or OIDC identity.
-4. **Canonical Payload Reconstruction**: For each of the 4 `owner_attestations`, verify `signed_commit_sha == target_commit_sha`, `decision == "APPROVE"`, and `gate_evidence_bundle_sha256` equals the digest computed in Step 2; reconstruct the exact 11-field `signed_payload_fields` object in RFC 8785 (JCS) canonical form and verify its SHA-256 equals `payload_sha256`.
-5. **Cryptographic Signature / Provenance Verification**: Verify `signature_or_receipt_ref` (digest matching `signature_sha256`) cryptographically against `trust_anchor_ref` under `verification_method` and `payload_type` over the exact `payload_sha256` subject digest; signatures covering only a raw commit SHA or a subset of `signed_payload_fields` MUST be rejected.
-6. **Fail-Closed Rejection**: If any check in Steps 1–5 fails (missing, duplicate, unauthorized, tampered, unverified, non-`APPROVE`, non-`PASS`, or mismatched SHA/digest), promotion MUST return `FAIL_CLOSED_REJECT` and status MUST remain `CANDIDATE`.
+3. **Trust Anchor, Unique Signer Identity & Method Binding**: Resolve `trust_anchor_ref` (pinned at `target_commit_sha` or an immutable governance root hash) and `role_binding_authority` (verifying `role_binding_digest_sha256`) to confirm `(owner_role, principal_id)` resolves to **exactly one** active authorized signing identity and its allowed `verification_method` (`signed_git_attestation` -> exact signing key ID/fingerprint; `verified_provenance_receipt` -> exact OIDC `(issuer, subject, audience)` tuple). Any unresolvable, revoked, method-mismatched, or multi-mapped binding MUST `FAIL_CLOSED_REJECT`.
+4. **Canonical Payload Reconstruction**: For each of the 4 `owner_attestations`, verify `signed_commit_sha == target_commit_sha`, `decision == "APPROVE"`, and `gate_evidence_bundle_sha256` equals the digest computed in Step 2; reconstruct the exact 12-field `signed_payload_fields` object (including `verification_method`) in RFC 8785 (JCS) canonical form and verify its SHA-256 equals `payload_sha256`.
+5. **Cryptographic Signature & Strict Signer-Identity Equivalence**: Verify `signature_or_receipt_ref` (digest matching `signature_sha256`) cryptographically against `trust_anchor_ref` under `verification_method` and `payload_type` over the exact `payload_sha256` subject digest, AND extract the actual verified signer identity from the signature/receipt (`key_id` for `signed_git_attestation`, or verified OIDC `(issuer, subject, audience)` for `verified_provenance_receipt`). The verifier MUST enforce exact field-by-field equality `actual_verified_signer == signer_identity_ref == resolved_step3_identity_for(owner_role, principal_id)`. Signatures by any other trusted principal, signatures with mismatched `verification_method`, or signatures covering only a raw commit SHA or partial field subset MUST be rejected.
+6. **Fail-Closed Rejection**: If any check in Steps 1–5 fails (missing, duplicate, unauthorized, multi-mapped, signer-identity mismatch, method mismatch, tampered, unverified, non-`APPROVE`, non-`PASS`, or mismatched SHA/digest), promotion MUST return `FAIL_CLOSED_REJECT` and status MUST remain `CANDIDATE`.
 
 ## 4. `UniversalVisibilityPredicateContract`
 

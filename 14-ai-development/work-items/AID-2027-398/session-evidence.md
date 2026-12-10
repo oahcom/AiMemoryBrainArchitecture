@@ -52,7 +52,7 @@ AID-2027-398 — Pure-architecture contract for Issue `#3498` (`SEC17-03`: fence
 
 ## Session role / use case
 
-AI-assisted pure-architecture contract authoring, 1:1 EN/ZH bilingual mirroring with exact `Source revision` blob SHA (`f568b7bd4b922069df25e9ab8fa03ec69b455747`), and `AID-2027-398` Work Item registration.
+AI-assisted pure-architecture contract authoring, 1:1 EN/ZH bilingual mirroring with exact `Source revision` blob SHA (`58c9087a2b415e39baa830f349a217836b6d82dd`), and `AID-2027-398` Work Item registration.
 
 ## Session identity
 
@@ -66,7 +66,7 @@ Archived verbatim in `14-ai-development/work-items/AID-2027-398/prompt-v1.md` (S
 
 ## AI-visible output
 
-- Added `05-memory-runtime/fence-aware-retrieval-convergence-state-machine-and-bypass-prevention-contract.md`, `docs/en/05-memory-runtime/fence-aware-retrieval-convergence-state-machine-and-bypass-prevention-contract.md`, and `docs/zh-CN/05-memory-runtime/fence-aware-retrieval-convergence-state-machine-and-bypass-prevention-contract.md` with exact `Source revision` `f568b7bd4b922069df25e9ab8fa03ec69b455747` and aligned RFC 2119 keywords.
+- Added `05-memory-runtime/fence-aware-retrieval-convergence-state-machine-and-bypass-prevention-contract.md`, `docs/en/05-memory-runtime/fence-aware-retrieval-convergence-state-machine-and-bypass-prevention-contract.md`, and `docs/zh-CN/05-memory-runtime/fence-aware-retrieval-convergence-state-machine-and-bypass-prevention-contract.md` with exact `Source revision` `58c9087a2b415e39baa830f349a217836b6d82dd` and aligned RFC 2119 keywords.
 - Claimed `AID-2027-398` via `scripts/ci/claim_work_item.py` and added the 3-file Work Item bundle (6 files total, zero edits to `crates/**`, `05-memory-runtime/phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.md`, `03-memory-brain/forget-fence-operation-and-publication-gate.md`, or `INDEX.md`).
 
 ## Verification boundary

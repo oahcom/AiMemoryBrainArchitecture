@@ -49,7 +49,7 @@ document_metadata:
 ---
 
 - Source: [规范源文档](../../../05-memory-runtime/fence-aware-retrieval-convergence-state-machine-and-bypass-prevention-contract.md)
-- Source revision: f568b7bd4b922069df25e9ab8fa03ec69b455747
+- Source revision: 58c9087a2b415e39baa830f349a217836b6d82dd
 
 # SEC17-03 围栏感知检索收敛状态机、全局可见性谓词与多通道绕过防御契约
 
@@ -161,6 +161,7 @@ promotion_gate:
       - "signed_commit_sha"
       - "decision"
       - "signed_at_utc"
+      - "verification_method"
       - "gate_evidence_bundle_sha256"
   owner_attestations: # array<object>, minItems: 4, maxItems: 4, uniqueKey: owner_role
     - owner_role: { enum: ["Owner F", "Owner I", "Owner D", "Owner G"] }
@@ -173,6 +174,7 @@ promotion_gate:
       gate_evidence_bundle_sha256: "<string: ^[0-9a-f]{64}$>"
       payload_sha256: "<string: ^[0-9a-f]{64}$>" # JCS(signed_payload_fields) 的 SHA-256
       verification_method: { enum: ["signed_git_attestation", "verified_provenance_receipt"] }
+      signer_identity_ref: "<string: key_id_fingerprint OR canonical_oidc(issuer,subject,audience)>"
       signature_or_receipt_ref: "<string: immutable-dsse-or-receipt-uri>"
       signature_sha256: "<string: ^[0-9a-f]{64}$>"
   gate_evidence_records: # array<object>, minItems: 6, maxItems: 6, uniqueKey: gate_id
@@ -187,10 +189,10 @@ promotion_gate:
 **强制机器校验规则（失败封闭）：**
 1. **封闭 Schema 与唯一性校验**：校验 `silent_promotion_prohibited == true`，`target_commit_sha` 满足 `^[0-9a-f]{40}$` 并解析到摘要为 `target_artifact_blob_sha256` 的 `target_artifact` 候选版本；校验 `owner_attestations` 精确为 4 条且 `owner_role` 唯一并与 `required_owners` 构成双射，`gate_evidence_records` 精确为 6 条且 `gate_id` 唯一并与 `required_gates` 构成双射。
 2. **门禁证据完整性与包摘要**：校验全部 `gate_evidence_records[j]` 满足 `evaluated_commit_sha == target_commit_sha`、`verdict == "PASS"` 且不可变 `evidence_ref` 可解析并匹配 `evidence_sha256`；按 `gate_id` 排序后对 `gate_evidence_records` 执行 RFC 8785（JCS）规范化序列化并计算其 SHA-256 作为 `gate_evidence_bundle_sha256`。
-3. **可信验证根与角色绑定**：解析 `trust_anchor_ref`（固定于 `target_commit_sha` 或不可变治理根哈希）及 `role_binding_authority`（核验 `role_binding_digest_sha256`），确认每个 `principal_id` 已被授权担任对应 `owner_role` 且映射到有效验签公钥或 OIDC 身份。
-4. **规范化载荷重构**：对全部 4 条 `owner_attestations`，校验 `signed_commit_sha == target_commit_sha`、`decision == "APPROVE"` 且 `gate_evidence_bundle_sha256` 等于第 2 步计算值；按 RFC 8785（JCS）重构精确的 11 字段 `signed_payload_fields` 对象并校验其 SHA-256 等于 `payload_sha256`。
-5. **密码学签名/溯源凭证验真**：基于 `trust_anchor_ref`，按 `verification_method` 与 `payload_type` 对 `signature_or_receipt_ref`（且其摘要匹配 `signature_sha256`）执行密码学验签/验真，确认被签署主体摘要严格等于 `payload_sha256`；仅签署裸 commit SHA 或部分字段的签名 MUST 被拒绝。
-6. **失败封闭拒绝**：第 1–5 步中任一校验失败（缺失、重复、无权、篡改、未通过验真、非 `APPROVE`、非 `PASS` 或 SHA/摘要不匹配），晋升操作 MUST 返回 `FAIL_CLOSED_REJECT` 且状态 MUST 维持 `CANDIDATE`。
+3. **可信验证根、唯一签名身份与验证方式绑定**：解析 `trust_anchor_ref`（固定于 `target_commit_sha` 或不可变治理根哈希）及 `role_binding_authority`（核验 `role_binding_digest_sha256`），确认 `(owner_role, principal_id)` 解析到**唯一一个**有效授权签名身份及其允许的 `verification_method`（`signed_git_attestation` 对应精确签名密钥 ID/指纹；`verified_provenance_receipt` 对应精确 OIDC `(issuer, subject, audience)` 三元组）。任何无法解析、已吊销、验证方式不匹配或存在多重映射的绑定均 MUST `FAIL_CLOSED_REJECT`。
+4. **规范化载荷重构**：对全部 4 条 `owner_attestations`，校验 `signed_commit_sha == target_commit_sha`、`decision == "APPROVE"` 且 `gate_evidence_bundle_sha256` 等于第 2 步计算值；按 RFC 8785（JCS）重构精确的 12 字段 `signed_payload_fields` 对象（含 `verification_method`）并校验其 SHA-256 等于 `payload_sha256`。
+5. **密码学验签与严格签名者身份等同性**：基于 `trust_anchor_ref`，按 `verification_method` 与 `payload_type` 对 `signature_or_receipt_ref`（且其摘要匹配 `signature_sha256`）执行密码学验签/验真，确认被签署主体摘要严格等于 `payload_sha256`，并从签名/凭证中提取实际通过验签的签名者身份（`signed_git_attestation` 提取 `key_id`；`verified_provenance_receipt` 提取经验证的 OIDC `(issuer, subject, audience)`）。验证器 MUST 强制逐项相等：`actual_verified_signer == signer_identity_ref == resolved_step3_identity_for(owner_role, principal_id)`。任何其他受信任主体的签名、`verification_method` 不匹配的签名、或仅签署裸 commit SHA / 部分字段子集的签名均 MUST 被拒绝。
+6. **失败封闭拒绝**：第 1–5 步中任一校验失败（缺失、重复、无权、多重映射、签名者身份不匹配、验证方式不匹配、篡改、未通过验真、非 `APPROVE`、非 `PASS` 或 SHA/摘要不匹配），晋升操作 MUST 返回 `FAIL_CLOSED_REJECT` 且状态 MUST 维持 `CANDIDATE`。
 
 ## 4. `UniversalVisibilityPredicateContract` 全局可见性谓词契约
 
