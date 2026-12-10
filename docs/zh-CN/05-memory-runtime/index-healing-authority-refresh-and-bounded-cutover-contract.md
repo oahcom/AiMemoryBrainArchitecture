@@ -31,7 +31,7 @@ document_metadata:
 ---
 
 - Source: [Canonical specification](../../../05-memory-runtime/index-healing-authority-refresh-and-bounded-cutover-contract.md)
-- Source revision: e0a34590e280666343bc696085057312cde8b5e4
+- Source revision: 56cf226eba1addac1fa91859777d3d265126525f
 
 # Index Healing 权威刷新与有界切换契约
 

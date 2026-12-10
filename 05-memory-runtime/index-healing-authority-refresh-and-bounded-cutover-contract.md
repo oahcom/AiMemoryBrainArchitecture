@@ -24,10 +24,14 @@ document_metadata:
     canonical_status: "Canonical"
     canonical_scope: "Index Healing Authority Refresh and Bounded Cutover Contract"
     canonical_scope_id: "memory-runtime/index-healing-authority-refresh-and-bounded-cutover-contract"
+    canonical_scope_keywords:
+      - "index-healing"
+      - "authority-refresh"
+      - "bounded-cutover"
+      - "quarantine"
     canonical_conflict_status: "None"
     normative_status: "Normative"
   bilingual_counterpart:
-    source: "05-memory-runtime/index-healing-authority-refresh-and-bounded-cutover-contract.md"
     en: "docs/en/05-memory-runtime/index-healing-authority-refresh-and-bounded-cutover-contract.md"
     zh-CN: "docs/zh-CN/05-memory-runtime/index-healing-authority-refresh-and-bounded-cutover-contract.md"
 ---

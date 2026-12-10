@@ -28,12 +28,11 @@ document_metadata:
     normative_status: "Normative"
   bilingual_counterpart:
     source: "05-memory-runtime/index-healing-authority-refresh-and-bounded-cutover-contract.md"
-    en: "docs/en/05-memory-runtime/index-healing-authority-refresh-and-bounded-cutover-contract.md"
     zh-CN: "docs/zh-CN/05-memory-runtime/index-healing-authority-refresh-and-bounded-cutover-contract.md"
 ---
 
 - Source: [Canonical specification](../../../05-memory-runtime/index-healing-authority-refresh-and-bounded-cutover-contract.md)
-- Source revision: e0a34590e280666343bc696085057312cde8b5e4
+- Source revision: 56cf226eba1addac1fa91859777d3d265126525f
 
 # Index Healing Authority Refresh and Bounded Cutover Contract
 

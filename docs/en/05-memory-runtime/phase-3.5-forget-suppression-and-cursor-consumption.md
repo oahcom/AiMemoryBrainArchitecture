@@ -23,17 +23,16 @@ document_metadata:
   authority:
     canonical_status: "Non-Canonical"
     canonical_scope: "Phase 3.5 — Forget Suppression and Typed Cursor Consumption Contract"
-    canonical_scope_id: "memory-runtime/phase-3.5-forget-suppression-and-cursor-consumption"
+    canonical_scope_id: "memory-runtime/phase-3-5-forget-suppression-and-cursor-consumption"
     canonical_conflict_status: "None"
     normative_status: "Normative"
   bilingual_counterpart:
     source: "05-memory-runtime/phase-3.5-forget-suppression-and-cursor-consumption.md"
-    en: "docs/en/05-memory-runtime/phase-3.5-forget-suppression-and-cursor-consumption.md"
     zh-CN: "docs/zh-CN/05-memory-runtime/phase-3.5-forget-suppression-and-cursor-consumption.md"
 ---
 
 - Source: [Canonical specification](../../../05-memory-runtime/phase-3.5-forget-suppression-and-cursor-consumption.md)
-- Source revision: 8c1b9c2cea1adaea23241f16ceead3935f0ffd4b
+- Source revision: a7192b28ea042b0ed8b1caa00996d17d60765b76
 
 # Phase 3.5 — Forget Suppression and Typed Cursor Consumption Contract
 
