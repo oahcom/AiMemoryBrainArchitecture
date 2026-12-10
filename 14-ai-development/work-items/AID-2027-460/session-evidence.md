@@ -48,6 +48,7 @@ document_metadata:
 
 ## Work item
 
+- Parent umbrella: `#1870`
 AID-2027-460 — Stage 1 pure-architecture specification for Issue `#3765` (`CM19-05`) targeting `release/2026-12-10` at base commit `acf223d174a5894b200f029751b61f0e90e15177`.
 
 ## Session role / use case
