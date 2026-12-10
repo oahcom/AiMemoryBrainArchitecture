@@ -44,7 +44,7 @@ document_metadata:
 ---
 
 - Source: [Normative source specification](../../../10-storage-consistency/phase-1-storage-authority-and-boundary-contract.md)
-- Source revision: 4e9018ec3af66010db7a8ddc0d64fd0342fb052a
+- Source revision: 863b38c18035626dfeb41cbb56d10e3e2af4dbcf
 
 # Phase 1 存储权威分工与边界契约
 
@@ -60,7 +60,7 @@ document_metadata:
 在获批后，本契约将成为此前散落在领域层与编译器规范中的 Phase 1 持久化边界义务的唯一权威归属；在此之前，下文列出的既有规范保持控制力：
 
 1. `02-domain-model` 拥有纯领域含义、身份、不变量及引擎无关 Port 语义。持久化引擎机制仅在本契约获批并单独替代相关裁定后才脱离其归属；在此之前，`02-domain-model/phase-1-sqlite-adapter-contract.md` 中已批准的 Phase 1 SQLite 适配器裁定仍为该边界的控制性表述。
-2. `04-memory-compiler` 拥有 Event 接入含义、`Accepted` 语义、九态处理生命周期与编译意图。持久化提交机制仅在本契约获批后才脱离其归属；在此之前，`04-memory-compiler/phase-1-event-store-contract.md` 仍为其控制性表述。
+2. `04-memory-compiler` 拥有 Event 接入含义、`Accepted` 语义、九态处理生命周期与编译意图。持久化提交机制仅在本契约获批并单独替代相关裁定后才脱离其归属；在此之前，`04-memory-compiler/phase-1-event-store-contract.md` 仍为其控制性表述。
 3. 获批后，`10-storage-consistency` 将拥有 Phase 1 单节点持久性不变量、原子写集合义务、恢复交接及权威 Forget/Tombstone 持久化投影；在此之前，这些义务仍由当前表述它们的规范承载。
 4. `03-memory-brain` 与 Runtime 编排拥有应用组合与 Memory Store Facade 边界；Facade 不是第二持久化权威。
 
