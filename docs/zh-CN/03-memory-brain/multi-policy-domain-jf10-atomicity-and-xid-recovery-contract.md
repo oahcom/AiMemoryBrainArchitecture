@@ -1,0 +1,111 @@
+---
+document_metadata:
+  domain: memory-brain
+  role: design-specification
+  steward: NOT_ASSIGNED
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: null
+      decision_date: null
+      approved_version: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference:
+        - "14-ai-development/work-items/AID-2027-127/manifest.yaml"
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: "2026-12-10"
+      last_verification_note: "03-memory-brain/multi-policy-domain-jf10-atomicity-and-xid-recovery-contract.md 的中文镜像（blob 4de99e49c41e3647acc553fed41bfe9f179f9a4c）；门禁 GATE-SR-MPD-01..06 当前为 SPECIFIED / NOT RUN。"
+    usage_status: Active
+    modification_status: Modified
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: Candidate
+    canonical_scope: "多 PolicyDomain JF-10 非阻塞确定性原子协议与 Storage Prepared-XID 崩溃恢复契约中文镜像（Issue #3410 / SR17-01）。"
+    canonical_scope_id: "memory-brain/multi-policy-domain-jf10-atomicity-and-xid-recovery-contract-zh-cn"
+    canonical_scope_keywords:
+      - "multi-policy-domain"
+      - "jf-10"
+      - "prepared-xid"
+      - "crash-recovery"
+      - "sr17-01"
+    canonical_conflict_status: None
+    canonical_conflict_resolution: null
+    normative_status: Normative
+  bilingual_counterpart:
+    source: "03-memory-brain/multi-policy-domain-jf10-atomicity-and-xid-recovery-contract.md"
+    en: "docs/en/03-memory-brain/multi-policy-domain-jf10-atomicity-and-xid-recovery-contract.md"
+---
+> 源文件：`03-memory-brain/multi-policy-domain-jf10-atomicity-and-xid-recovery-contract.md`
+> 源文件版本：`4de99e49c41e3647acc553fed41bfe9f179f9a4c`
+
+# 多 PolicyDomain JF-10 非阻塞确定性原子协议与 Storage Prepared-XID 崩溃恢复契约
+
+**状态**：Candidate（Stage 1 纯架构规范） | **Issue**：`#3410`（`SR17-01`） | **Work Item**：`AID-2027-127` | **伞单**：`#1867`
+**不变量**：`I-13`、`I-16`、`I-20`、`I-23`、`I-24`（零 `I-25`） | **责任主体**：Owner D（唯一栅栏与屏障封口）、Owner I（多 PolicyDomain 隔离）、Owner A（跨后端恢复）；严禁在 Owners A-I 之外新增第十 Owner。
+
+## 1. 范围与权责边界
+
+本契约收口跨 `PolicyDomain` 的 `JF-10` 遗忘栅栏原子协议与 `Storage` Prepared-XID 崩溃恢复边界，且不跨越 `PolicyDomain` 边界持有分布式物理数据库锁。本规范约束协议状态机、恢复台账模式、确定性 Fail-Closed 反例断言及验收门禁（`GATE-SR-MPD-01`..`06`）。运行时实现细节、`crates/**` 目录结构及 `03-memory-brain/forget-fence-operation-and-publication-gate.md` 的 Stage 2 反向指针不在 Stage 1 范围内。
+
+- **Owner D** MUST 作为唯一权威分配单调递增 `fence_epoch`、签发 `global_op_id` 并原子封口 `BarrierDecisionProof`（`SEALED_COMMIT` 或 `SEALED_ABORT`）。
+- **Owner I** MUST 强制执行严格 `PolicyDomain` 隔离，确保单个目标域挂起或失败 MUST NOT 通过物理锁阻塞无关域。
+- **Owner A** MUST 严格依据 `StoragePreparedXidRecoveryLedger` 与经校验的 `BarrierDecisionProof` 执行确定性跨后端崩溃恢复，不得引入第十 Owner。
+
+## 2. 五阶段非阻塞确定性协议
+
+跨域 `JF-10` 执行 MUST 遵循以下五个单调阶段：
+
+1. **`INTENT_REGISTERED`**：Owner D 分配单调 `fence_epoch`、`global_op_id` 以及确定性分域标识 `xid_i = SHA256(fence_epoch || policy_domain_id_i || intent_digest)[0..32]`（32 位 ASCII 十六进制字符，`<= 64` 字节）。
+2. **`DOMAIN_FENCED_PREPARED`**：各参与 `PolicyDomain` 执行本地 ACID 短事务，将意图持久化至 `StoragePreparedXidRecoveryLedger` 并激活逻辑栅栏掩码，随后立即释放本地物理数据库锁。Owner D MUST NOT 跨物理域持有数据库锁。
+3. **`BARRIER_QUORUM_SEALED`**：全部参与域确认 `DOMAIN_FENCED_PREPARED` 后，唯一 Owner D 原子持久化 `BarrierDecisionProof(SEALED_COMMIT, fence_epoch)` 作为逻辑原子点。任意域拒绝、校验失败或租约超时 MUST 触发 Owner D 在任何物理擦除前封口 `SEALED_ABORT`。
+4. **`COMMIT_PROPAGATING -> CONVERGED_COMMITTED | ABORT_COMPENSATED`**：各域仅凭经校验的 `BarrierDecisionProof` 幂等收敛至 `COMMITTED` 或 `ABORTED`，并清理残留后端句柄。
+5. **`IN_DOUBT_QUARANTINED`**：当 `lock_lease_expires_at` 过期或 Owner D 不可达且缺少经校验的 `BarrierDecisionProof` 时，参与域 MUST 将条目转入 `IN_DOUBT_QUARANTINED`（Fail-Closed），且 MUST NOT 静默回滚或静默释放逻辑栅栏。
+
+## 3. `StoragePreparedXidRecoveryLedger` 契约与后端映射
+
+| 字段 | 类型 / 约束 | 规范要求 |
+| :--- | :--- | :--- |
+| `xid_id` | `TEXT PK`（`<= 64` ASCII 十六进制；PG `< 200` B） | 确定性 `xid_i`；跨重启幂等写入主键 |
+| `global_op_id` | `TEXT NOT NULL` | 关联全部参与 `PolicyDomain` 的台账条目 |
+| `fence_epoch` | `INTEGER NOT NULL` | 仅由 Owner D 签发的严格单调纪元 |
+| `policy_domain_id` | `TEXT NOT NULL` | 目标域标识；绑定参与 `xid_i` 派生 |
+| `intent_digest` | `TEXT NOT NULL`（64 位 SHA-256） | 每次重放/恢复均校验；不匹配 MUST 返回 `DIGEST_MISMATCH` |
+| `storage_backend_kind` | 枚举（`SQLITE_WAL`、`SQLITE_JOURNAL`、`POSTGRES_LEDGER`、`POSTGRES_NATIVE_2PC`） | 选择确定性后端恢复路径 |
+| `backend_tx_handle` | `TEXT NULL` | `POSTGRES_NATIVE_2PC` 记录 `pg_prepared_xacts.gid`；SQLite 为 `NULL` |
+| `state` | 枚举（`INTENT_REGISTERED`、`PREPARED_INTENT`、`IN_DOUBT_QUARANTINED`、`COMMITTED`、`ABORTED`） | 终态（`COMMITTED`、`ABORTED`）不可变 |
+| `lock_lease_expires_at` | 时间戳（默认 `<= 5,000 ms`；硬上限 `30,000 ms`） | 限定存疑检测窗口；MUST NOT 超过硬上限 |
+| `fence_decision_proof` | `TEXT NULL` | 来自 Owner D 的可验证 `BarrierDecisionProof` |
+| `recovery_attempt_count` | `INTEGER NOT NULL DEFAULT 0` | 单调递增重试计数，用于观测与有界退避 |
+| `in_doubt_quarantine_reason` | `TEXT NULL` | 进入 `IN_DOUBT_QUARANTINED` 时必填非空诊断原因 |
+
+- `SQLITE_WAL` 与 `SQLITE_JOURNAL` 后端 MUST 采用台账驱动的本地 ACID 事务且令 `backend_tx_handle = NULL`，MUST NOT 依赖 XA/2PC 原语。
+- `POSTGRES_LEDGER` MUST 走纯台账路径；`POSTGRES_NATIVE_2PC` MAY 将 `backend_tx_handle` 绑定至 `pg_prepared_xacts.gid`（`< 200` 字节），且 MUST 在 Owner D 恢复后的 `<= 1` 个恢复周期内对账清理 `pg_prepared_xacts`，解除 `xmin` 水位与 `VACUUM` 阻塞。
+
+## 4. 确定性 Fail-Closed 反例断言
+
+- **无重复 GID 失败**：携带相同 `xid_id` 与匹配 `intent_digest` 重启恢复 MUST 保持幂等，MUST NOT 因重复 GID 报错。
+- **无静默摘要篡改**：以相同 `xid_id` 提交不同 `intent_digest` MUST 确定性拒绝并返回 `DIGEST_MISMATCH`。
+- **无静默逃逸隔离**：清扫器或重启流程在无经校验 `BarrierDecisionProof` 时 MUST NOT 释放逻辑栅栏或擦除/提交 `PREPARED_INTENT` 条目。
+- **无可见性撕裂或复活**：`BarrierDecisionProof(SEALED_COMMIT)` 封口后，任意参与域在崩溃恢复后 MUST NOT 出现已遗忘记录复活（`I-16`、`I-20`）。
+
+## 5. 验收门禁（`GATE-SR-MPD-01`..`06`，状态：`SPECIFIED / NOT RUN`）
+
+| 门禁编号 | 故障 / 场景 | 确定性通过断言 | 不变量 |
+| :--- | :--- | :--- | :--- |
+| `GATE-SR-MPD-01` | 3 域执行时 Domain C 在 Phase 2 挂起 | Owner D 封口 `SEALED_ABORT`；Domain A/B P99 延迟增量 `< 15%`；0 次物理锁阻塞 | `I-13` |
+| `GATE-SR-MPD-02` | PostgreSQL `PREPARE` + `SIGKILL` + 同 XID 重启 | 0 次重复 GID 错误；收敛后 `pg_prepared_xacts` 残留为 0 | `I-16` |
+| `GATE-SR-MPD-03` | SQLite WAL 多库在 Phase 2 后崩溃 | 基于台账 + `BarrierDecisionProof` 幂等收敛；0 次可见性撕裂或复活 | `I-16`、`I-20` |
+| `GATE-SR-MPD-04` | Owner D 失联 `> 3x lock_lease_expires_at` + 清扫器运行 | 100% 条目转入 `IN_DOUBT_QUARANTINED`；0 次静默释放或回滚 | `I-16`、`I-20` |
+| `GATE-SR-MPD-05` | 相同 `xid_id` 重放篡改后的 `intent_digest` | 100% 拒绝并返回 `DIGEST_MISMATCH`；台账记录未被改写 | `I-16` |
+| `GATE-SR-MPD-06` | Owner D 恢复后清理 + 双语文档一致性校验 | `<= 1` 周期清零 `pg_prepared_xacts` 解除 `xmin`/`VACUUM` 阻塞；`docs/{en,zh-CN}/` 100% 对齐 | `I-23`、`I-24` |

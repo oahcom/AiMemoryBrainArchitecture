@@ -1,0 +1,111 @@
+---
+document_metadata:
+  domain: memory-brain
+  role: design-specification
+  steward: NOT_ASSIGNED
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: null
+      decision_date: null
+      approved_version: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference:
+        - "14-ai-development/work-items/AID-2027-127/manifest.yaml"
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: "2026-12-10"
+      last_verification_note: "English mirror of 03-memory-brain/multi-policy-domain-jf10-atomicity-and-xid-recovery-contract.md at blob 4de99e49c41e3647acc553fed41bfe9f179f9a4c; gates GATE-SR-MPD-01..06 are SPECIFIED / NOT RUN."
+    usage_status: Active
+    modification_status: Modified
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: Candidate
+    canonical_scope: "English mirror of multi-PolicyDomain JF-10 non-blocking atomicity and Storage Prepared-XID crash recovery contract (Issue #3410 / SR17-01)."
+    canonical_scope_id: "memory-brain/multi-policy-domain-jf10-atomicity-and-xid-recovery-contract-en"
+    canonical_scope_keywords:
+      - "multi-policy-domain"
+      - "jf-10"
+      - "prepared-xid"
+      - "crash-recovery"
+      - "sr17-01"
+    canonical_conflict_status: None
+    canonical_conflict_resolution: null
+    normative_status: Normative
+  bilingual_counterpart:
+    source: "03-memory-brain/multi-policy-domain-jf10-atomicity-and-xid-recovery-contract.md"
+    zh-CN: "docs/zh-CN/03-memory-brain/multi-policy-domain-jf10-atomicity-and-xid-recovery-contract.md"
+---
+> Source: `03-memory-brain/multi-policy-domain-jf10-atomicity-and-xid-recovery-contract.md`
+> Source revision: `4de99e49c41e3647acc553fed41bfe9f179f9a4c`
+
+# Multi-PolicyDomain JF-10 Non-Blocking Atomicity and Storage Prepared-XID Crash Recovery Contract
+
+**Status**: Candidate (Stage 1 Pure Architecture Specification) | **Issue**: `#3410` (`SR17-01`) | **Work Item**: `AID-2027-127` | **Umbrella**: `#1867`
+**Invariants**: `I-13`, `I-16`, `I-20`, `I-23`, `I-24` (zero `I-25`) | **Owners**: Owner D (sole fence & barrier seal), Owner I (multi-PolicyDomain isolation), Owner A (cross-backend recovery); no tenth Owner outside Owners A-I.
+
+## 1. Scope and Authority Boundaries
+
+This contract closes cross-`PolicyDomain` `JF-10` forget-fence atomicity and `Storage` Prepared-XID crash recovery without holding distributed physical database locks across `PolicyDomain` boundaries. It governs normative protocol states, ledger schema, fail-closed negative assertions, and verification gates (`GATE-SR-MPD-01`..`06`). Runtime implementation details, `crates/**` layout, and Stage 2 back-pointers in `03-memory-brain/forget-fence-operation-and-publication-gate.md` remain out of scope for Stage 1.
+
+- **Owner D** MUST be the sole authority that allocates monotonic `fence_epoch`, issues `global_op_id`, and seals `BarrierDecisionProof` (`SEALED_COMMIT` or `SEALED_ABORT`).
+- **Owner I** MUST enforce strict `PolicyDomain` isolation so a hung or failed target domain MUST NOT stall unrelated domains via physical locks.
+- **Owner A** MUST execute deterministic cross-backend crash recovery strictly from `StoragePreparedXidRecoveryLedger` and verified `BarrierDecisionProof` without inventing a tenth Owner.
+
+## 2. Five-Phase Non-Blocking Deterministic Protocol
+
+Cross-domain `JF-10` execution MUST follow five monotonic phases:
+
+1. **`INTENT_REGISTERED`**: Owner D allocates monotonic `fence_epoch`, `global_op_id`, and deterministic per-domain identifier `xid_i = SHA256(fence_epoch || policy_domain_id_i || intent_digest)[0..32]` (32 ASCII hex chars, `<= 64` bytes).
+2. **`DOMAIN_FENCED_PREPARED`**: Each participating `PolicyDomain` executes a local ACID short transaction that persists the intent row into `StoragePreparedXidRecoveryLedger` and activates its logical fence mask, then releases local physical DB locks immediately. Owner D MUST NOT hold physical database locks across domains.
+3. **`BARRIER_QUORUM_SEALED`**: Once all participating domains acknowledge `DOMAIN_FENCED_PREPARED`, sole Owner D atomically persists `BarrierDecisionProof(SEALED_COMMIT, fence_epoch)` as the logical atomicity point. Any domain rejection, validation error, or lease timeout MUST cause Owner D to seal `SEALED_ABORT` before any physical erasure begins.
+4. **`COMMIT_PROPAGATING -> CONVERGED_COMMITTED | ABORT_COMPENSATED`**: Each domain converges idempotently solely upon verifying `BarrierDecisionProof`, advancing state to `COMMITTED` or `ABORTED` and clearing residual backend handles.
+5. **`IN_DOUBT_QUARANTINED`**: On `lock_lease_expires_at` expiry or Owner D outage without a verified `BarrierDecisionProof`, the domain MUST transition the entry to `IN_DOUBT_QUARANTINED` (fail-closed) and MUST NOT silently roll back or silently release the logical fence.
+
+## 3. `StoragePreparedXidRecoveryLedger` Contract and Backend Mapping
+
+| Field | Type / Constraint | Normative Rule |
+| :--- | :--- | :--- |
+| `xid_id` | `TEXT PK` (`<= 64` ASCII hex; PG `< 200` B) | Deterministic `xid_i`; idempotent upsert key across restarts |
+| `global_op_id` | `TEXT NOT NULL` | Correlates all participating `PolicyDomain` entries |
+| `fence_epoch` | `INTEGER NOT NULL` | Strictly monotonic epoch issued solely by Owner D |
+| `policy_domain_id` | `TEXT NOT NULL` | Target domain scope; bound into `xid_i` derivation |
+| `intent_digest` | `TEXT NOT NULL` (64-char SHA-256) | Verified on every replay/recovery; mismatch MUST fail `DIGEST_MISMATCH` |
+| `storage_backend_kind` | Enum (`SQLITE_WAL`, `SQLITE_JOURNAL`, `POSTGRES_LEDGER`, `POSTGRES_NATIVE_2PC`) | Selects deterministic backend recovery path |
+| `backend_tx_handle` | `TEXT NULL` | `pg_prepared_xacts.gid` for `POSTGRES_NATIVE_2PC`; `NULL` for SQLite |
+| `state` | Enum (`INTENT_REGISTERED`, `PREPARED_INTENT`, `IN_DOUBT_QUARANTINED`, `COMMITTED`, `ABORTED`) | Terminal states (`COMMITTED`, `ABORTED`) are immutable |
+| `lock_lease_expires_at` | Timestamp (`<= 5,000 ms` default; hard cap `30,000 ms`) | Bounds in-doubt detection; MUST NOT exceed hard cap |
+| `fence_decision_proof` | `TEXT NULL` | Signed/verifiable `BarrierDecisionProof` from Owner D |
+| `recovery_attempt_count` | `INTEGER NOT NULL DEFAULT 0` | Monotonic retry counter for observability and bounded backoff |
+| `in_doubt_quarantine_reason` | `TEXT NULL` | Mandatory non-empty diagnostic reason when `IN_DOUBT_QUARANTINED` |
+
+- `SQLITE_WAL` and `SQLITE_JOURNAL` backends MUST use ledger-driven local ACID transactions with `backend_tx_handle = NULL` and MUST NOT depend on XA/2PC primitives.
+- `POSTGRES_LEDGER` MUST follow the ledger-only path; `POSTGRES_NATIVE_2PC` MAY bind `backend_tx_handle` to `pg_prepared_xacts.gid` (`< 200` bytes) and MUST reconcile or clear `pg_prepared_xacts` within `<= 1` recovery cycle after Owner D returns so `xmin` horizon and `VACUUM` are unblocked.
+
+## 4. Fail-Closed Negative Assertions
+
+- **No Duplicate-GID Failure**: Restarting recovery with the same `xid_id` and matching `intent_digest` MUST be idempotent and MUST NOT fail with duplicate-GID errors.
+- **No Silent Digest Mutation**: Re-submitting an existing `xid_id` with a different `intent_digest` MUST be rejected deterministically with `DIGEST_MISMATCH`.
+- **No Silent Quarantine Escape**: Sweeper or restart routines MUST NOT release a logical fence or erase/commit a `PREPARED_INTENT` entry without a verified `BarrierDecisionProof`.
+- **No Visibility Tear or Resurrection**: Once `BarrierDecisionProof(SEALED_COMMIT)` is sealed, forgotten records MUST NOT resurrect across crash recovery in any participating domain (`I-16`, `I-20`).
+
+## 5. Verification Gates (`GATE-SR-MPD-01`..`06`, Status: `SPECIFIED / NOT RUN`)
+
+| Gate ID | Fault / Scenario | Deterministic Pass Assertion | Invariants |
+| :--- | :--- | :--- | :--- |
+| `GATE-SR-MPD-01` | 3-domain hang on Domain C during Phase 2 | Owner D seals `SEALED_ABORT`; Domains A/B P99 latency delta `< 15%`; 0 physical lock stalls | `I-13` |
+| `GATE-SR-MPD-02` | PostgreSQL `PREPARE` + `SIGKILL` + same-XID restart | 0 duplicate-GID errors; 0 residual `pg_prepared_xacts` rows after convergence | `I-16` |
+| `GATE-SR-MPD-03` | SQLite WAL multi-DB crash after Phase 2 | Idempotent convergence via ledger + `BarrierDecisionProof`; 0 visibility tears or resurrections | `I-16`, `I-20` |
+| `GATE-SR-MPD-04` | Owner D outage `> 3x lock_lease_expires_at` + sweeper | 100% entries enter `IN_DOUBT_QUARANTINED`; 0 silent fence releases or rollbacks | `I-16`, `I-20` |
+| `GATE-SR-MPD-05` | Replay same `xid_id` with mutated `intent_digest` | 100% rejected with `DIGEST_MISMATCH`; ledger row unchanged | `I-16` |
+| `GATE-SR-MPD-06` | Post-Owner-D recovery + bilingual doc parity check | `<= 1` cycle clears `pg_prepared_xacts` unblocking `xmin`/`VACUUM`; `docs/{en,zh-CN}/` 100% parity | `I-23`, `I-24` |
