@@ -61,7 +61,7 @@ implementation:
 session_evidence:
   - role: "Pre-governance Work Item backfill session for PR #3606 (Issue #3440)."
     issue_refs:
-      - "#3440"
+      - "#1867"
     implementing_ai_session: NOT_AVAILABLE
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-559/prompt-v1.md"
     executed_prompt_sha256: "94444bf8f9eab1d9d27281294275e5069e89533286a099c742a698ff42e7ae88"
