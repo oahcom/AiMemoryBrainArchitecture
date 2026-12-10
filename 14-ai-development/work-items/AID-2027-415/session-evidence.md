@@ -58,7 +58,7 @@ AI-assisted architecture specification authoring, EN/ZH-CN bilingual mirror sync
 
 implementing_ai_session: NOT_AVAILABLE
 
-- `session_reference_status`: `NOT_RECORDED`.
+- `session_reference_status`: `NOT_AVAILABLE`.
 
 ## Actual AI input
 
@@ -67,7 +67,7 @@ The exact Stage 1 task prompt is archived verbatim in `14-ai-development/work-it
 ## AI-visible output
 
 - Created isolated branch `arch/issue-3737-commit-cursor-contiguity-contract` from `origin/release/2026-12-10` (`acf223d174a5894b200f029751b61f0e90e15177`).
-- Authored `03-memory-brain/commit-cursor-contiguity-and-consumer-conformance-contract.md` (blob `e782c5594b2827c01cc6fc320ad464cee3a6e373`) and synchronized `docs/en/03-memory-brain/commit-cursor-contiguity-and-consumer-conformance-contract.md` and `docs/zh-CN/03-memory-brain/commit-cursor-contiguity-and-consumer-conformance-contract.md` with 1:1:1 RFC 2119 parity.
+- Authored `03-memory-brain/commit-cursor-contiguity-and-consumer-conformance-contract.md` (blob `688c64e17f5b50628c8390c61c0f7fb702938af2`) and synchronized `docs/en/03-memory-brain/commit-cursor-contiguity-and-consumer-conformance-contract.md` and `docs/zh-CN/03-memory-brain/commit-cursor-contiguity-and-consumer-conformance-contract.md` with 1:1:1 RFC 2119 parity.
 - Added the 3-file `AID-2027-415` bundle (6 files total; 0 modifications to `crates/**`, `scripts/**`, `00-governance/**`, or `14-ai-development/work-items/INDEX.md`).
 
 ## Verification boundary
