@@ -23,7 +23,7 @@ document_metadata:
 # 全局遗忘清单完备性、影子消费者隔离与六域跨 Owner 符合性证据契约（SEC17-04）
 
 - 源规范：[规范性原文](../../../09-security-governance/global-forget-inventory-completeness-and-cross-owner-evidence-contract.md)
-- 源版本：773b077c9141eccfc5ceeccee5554b068cf3477c
+- 源版本：4ab2a24b65e6784bf42f5fe09627bd6dfd500858
 - 对应英文：[Global Forget Inventory Completeness, Shadow Consumer Isolation, and Six-Owner Conformance Evidence Contract](../../en/09-security-governance/global-forget-inventory-completeness-and-cross-owner-evidence-contract.md)
 
 - **范围与非声明**：针对 Issue `#3499`（`SEC17-04`，闭合 `INT-P0-03` 与六域 `Cross-Module Interface Mapping & Sign-off Matrix` 证据缺口，基线 `release/2026-12-10`）的候选纯架构规范（`Draft`）。严格锚定既有不变量 `I-05`、`I-13`、`I-20`、`I-23` 与 `I-24`，不得（MUST NOT）引入新不变量编号（如 `I-25`）。本规范不修改 `crates/**` 或 CI 脚本，亦不宣称已获 Owner 批准或已部署运行期强制实现。
