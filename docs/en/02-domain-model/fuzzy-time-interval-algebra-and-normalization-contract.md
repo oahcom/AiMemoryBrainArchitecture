@@ -50,7 +50,8 @@ document_metadata:
 # Fuzzy Time Interval Algebra, 3-Valued Allen Logic, and Compile-Time Normalization Contract (`CM17-01`)
 
 - Source specification: [Canonical root contract](../../../02-domain-model/fuzzy-time-interval-algebra-and-normalization-contract.md)
-- Source revision: 7e57cbcb42fa39fc0440341395ef6e48d3b70537
+- Source: [02-domain-model/fuzzy-time-interval-algebra-and-normalization-contract.md](../../../02-domain-model/fuzzy-time-interval-algebra-and-normalization-contract.md)
+- Source revision: 7947ebe1c2a3a41d68b15819a276debc0b0c08b0
 - Chinese counterpart: [模糊时间区间代数、三值 Allen 逻辑与编译期归一化契约](../../zh-CN/02-domain-model/fuzzy-time-interval-algebra-and-normalization-contract.md)
 - Status: `Under-Review` / `Unverified` (Stage-1 Pure-Arch Contract for Issue `#3536` / `CM17-01`; delegates `AS_OF`/`BELIEF_DIFF` to `CM15-06 #3422`; binds to `I-01`, `I-02`, `I-12`, `I-14`, `I-16`, `I-22`, `I-23`, `I-24`; no `I-25`).
 
