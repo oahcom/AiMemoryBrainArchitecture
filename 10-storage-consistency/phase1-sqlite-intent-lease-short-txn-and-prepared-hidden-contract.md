@@ -50,7 +50,7 @@ document_metadata:
 # Phase-1 SQLite Intent Lease, Short-Transaction, and `PREPARED_HIDDEN` Visibility Contract (`SR20-05`)
 
 > **Status**: `Under-Review` / `Unverified` (Pure-Architecture Stage-1 Normative Contract for Issue `#3472` / `SR20-05`)
-> **Authority & Boundaries**: Complements `10-storage-consistency/storage-physical-consistency-contract.md` (deferred Stage-2 back-link for zero file collision) with zero overlap against `SR18-04` (`#3442` WAL/fsync), `SR19-05` (`#3459` recovery fencing), and `SR19-06` (`#3460` FTS5). Strictly binds to canonical invariants `I-13`, `I-16`, `I-20`, `I-22`, and `GOV-DOC-001`/`GOV-DOC-002`; does **not** introduce `I-25`. `lease_fencing_token` is scoped strictly to the Phase-1 local `storage_fencing_clock` and MUST NEVER be conflated with distributed `fencing_epoch` or `barrier_epoch`.
+> **Authority & Boundaries**: Complements `10-storage-consistency/storage-physical-consistency-contract.md` (deferred Stage-2 back-link for zero file collision) with zero overlap against `SR18-04` (`#3442` WAL/fsync), `SR19-05` (`#3459` recovery fencing), and `SR19-06` (`#3460` FTS5). Strictly binds to canonical invariants `I-13`, `I-16`, `I-20`, `I-22`, and `GOV-DOC-001`/`GOV-DOC-002`; does **not** introduce `I-25`. `lease_fencing_token` is scoped strictly to the Phase-1 local `storage_fencing_clock` and MUST NOT be conflated with distributed `fencing_epoch` or `barrier_epoch`.
 
 ## 1. `BEGIN IMMEDIATE` & Lock-Free Coordination Discipline
 
@@ -75,7 +75,7 @@ Multi-step or externally coordinated writes MUST split into two short `BEGIN IMM
 ## 4. Orphan Reconciler & `OPEN-STORAGE-01` Authority Boundary
 
 - **Expired Orphan Fencing**: A background reconciler detects intents with `now_utc > lease_expires_at_utc` in `PREPARED_HIDDEN` or `COMMIT_PENDING`, atomically increments `storage_fencing_clock.highest_fencing_token` to `T' > T`, transitions the orphan to `ABORTED_CLEANED`, and reclaims hidden rows so any delayed holder of `T` receives `ERR_STALE_FENCING_TOKEN`.
-- **`OPEN-STORAGE-01` Strict Boundary**: Owner G physical intent/visibility receipts record storage persistence state ONLY and MUST NEVER advance Owner D (canonical/forget), Owner E (compiler), or Owner I (authorization/erasure) semantic state machines.
+- **`OPEN-STORAGE-01` Strict Boundary**: Owner G physical intent/visibility receipts record storage persistence state ONLY and MUST NOT advance Owner D (canonical/forget), Owner E (compiler), or Owner I (authorization/erasure) semantic state machines.
 
 ## 5. Falsifiable Acceptance Gates (`GATE-SR20-05-01`..`06`)
 
