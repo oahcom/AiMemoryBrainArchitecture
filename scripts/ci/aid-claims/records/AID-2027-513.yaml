@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2027-513
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: 3121
+  pull_request_number: null
+  source_branch: docs/purearch-3121-v2
+  created_at: "2026-12-10T10:35:41Z"
+  expires_at: "2026-12-24T10:35:41Z"
+  nonce: "1224e150673ecf9a8533b8141938a1a1"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2027-513/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2027-513
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
