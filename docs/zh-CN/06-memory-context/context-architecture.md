@@ -5,7 +5,7 @@ document_metadata:
   steward: "Architecture Governance"
   lifecycle:
     approval:
-      decision_status: Approved
+      decision_status: Under-Review
       approver: USER-PRINCIPAL-DELEGATED
       decision_date: "2026-12-03"
       approved_version:
