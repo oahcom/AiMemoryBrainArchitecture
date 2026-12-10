@@ -28,7 +28,7 @@ document_metadata:
 
 ## Context
 
-本地规范持久化与容灾布局需要在低运维开销下同时满足三项硬约束：(1) 权威数据与事务 Outbox 原子提交；(2) 事件溯源日志在 Schema 跨版本演进后仍可 100% 确定性重放（对齐 `I-03`）；(3) 异步 WAL 容灾归档必须诚实声明 `RPO > 0` 与单写者脑裂边界（对齐 `I-19`），并严格遵守 `ARCHITECTURE_ROADMAP.md` 治理红线——不得将仍处于 `CANDIDATE` 状态的技术组件表述为已批准要求。
+本地规范持久化与容灾布局需要在低运维开销下同时满足三项硬约束：(1) 权威数据与事务 Outbox 原子提交；(2) 事件溯源日志在 Schema 跨版本演进后仍可 100% 确定性重放（对齐 `I-05`、`I-14`）；(3) 异步 WAL 容灾归档必须诚实声明 `RPO > 0` 与单写者脑裂边界（对齐 `I-16`、`I-17`），并严格遵守 `ARCHITECTURE_ROADMAP.md` 治理红线——不得将仍处于 `CANDIDATE` 状态的技术组件表述为已批准要求。
 
 ## Decision
 
@@ -37,7 +37,7 @@ document_metadata:
 - **Phase 1 本地单节点候选布局（`PROPOSED / CANDIDATE`）**：拟采用内容寻址本地文件与元数据索引（登记表 `RECOMMENDED`）、事务 Outbox 加租约认领的幂等 Worker（`CANDIDATE`），以及可选的异步 WAL PITR 候选方案（例如 Litestream v0.5，`CANDIDATE`，明确 `RPO > 0`）。SQLite Outbox 原子边界与四大 SQLite 生产事故硬防线（WAL `64/256 MiB`、`max_read_snapshot_ttl = 30s`、`busy_timeout = 5000`、`SQLITE_BUSY_SNAPSHOT(517)` 完整回滚、`SQLITE_FULL` 切入 `READ_ONLY_DEGRADED`）统一遵循 `ADR-TEC-001`。
 - **Phase 2 演进候选布局（`CANDIDATE`）**：PostgreSQL CDC / 持久消息队列仅为 Phase 2 待 Owner 评审的候选，并非既定选择；后端选型仍保持开放，遵循 Storage 候选契约 §2.3。
 
-### 1. 事件溯源纯函数 Schema Upcasting 契约（对齐 `I-03`）
+### 1. 事件溯源纯函数 Schema Upcasting 契约（对齐 `I-05`、`I-14`）
 
 为确保历史事件日志在 Schema 长期演进中保持不可变性与 100% 可重放性，所有持久化事件必须遵循以下不可变信封与读取期纯函数升版契约：
 
@@ -58,7 +58,7 @@ document_metadata:
    - **未知版本 Fail-Closed**：遇到未注册或断链的 `(event_type, schema_version)` 时，必须立即返回 `UPCAST_UNSUPPORTED` 并阻断消费/重放，严禁静默丢弃未知字段或以隐式默认值吞错。
    - **确定性断言**：在相同 `upcaster_registry_digest` 下，对任意历史语料（如 `v1 -> v3`）执行两次独立重放，产出状态哈希必须 100% 一致。
 
-### 2. Outbox 毒丸快速隔离与 DLQ 重放风暴熔断边界（对齐 `I-19`）
+### 2. Outbox 毒丸快速隔离与 DLQ 重放风暴熔断边界（对齐 `I-16`、`I-17`）
 
 在事务 Outbox 持久化与投递层建立以下故障安全边界（完整编译器投递状态机细则由 `04-memory-compiler/compiler-state-and-producer-admission.md` 承接）：
 
@@ -76,7 +76,7 @@ document_metadata:
 
 - **否决**：双写独立队列（缺乏与主事务库的原子性，易产生幽灵任务或状态漂移）。
 - **否决**：将 Litestream 等异步 WAL 复制候选方案宣称为零丢失 HA（违背异步 WAL 复制的物理事实）。
-- **否决**：原地覆写历史事件表进行 Schema 迁移（破坏 `I-03` 不可变审计与可重放性，且回滚不可逆）。
+- **否决**：原地覆写历史事件表进行 Schema 迁移（破坏 `I-05`/`I-14` 不可变溯源审计与确定性重放性，且回滚不可逆）。
 - **否决**：对 `POISON_*` 载荷执行常规指数退避重试或无配额批量重放 DLQ（易引发 Outbox 队列饥饿与正常写入通道级联雪崩）。
 
 ## Consequences

@@ -28,7 +28,7 @@ document_metadata:
 
 ## Context
 
-Local canonical persistence and disaster recovery must satisfy three hard constraints with low operational overhead: (1) atomic commits spanning authoritative records and the transactional outbox; (2) 100% deterministic event-sourcing replay across schema evolution (aligned with `I-03`); and (3) honest `RPO > 0` and single-writer split-brain boundaries for asynchronous WAL archiving (aligned with `I-19`), while strictly obeying the `ARCHITECTURE_ROADMAP.md` governance rule prohibiting `CANDIDATE` items from being presented as approved requirements.
+Local canonical persistence and disaster recovery must satisfy three hard constraints with low operational overhead: (1) atomic commits spanning authoritative records and the transactional outbox; (2) 100% deterministic event-sourcing replay across schema evolution (aligned with `I-05`, `I-14`); and (3) honest `RPO > 0` and single-writer split-brain boundaries for asynchronous WAL archiving (aligned with `I-16`, `I-17`), while strictly obeying the `ARCHITECTURE_ROADMAP.md` governance rule prohibiting `CANDIDATE` items from being presented as approved requirements.
 
 ## Decision
 
@@ -37,7 +37,7 @@ In strict compliance with `ARCHITECTURE_ROADMAP.md` (L383/L756) and register §6
 - **Phase 1 Local Single-Node Candidate Layout (`PROPOSED / CANDIDATE`)**: Proposes content-addressed local files with metadata indexing (register `RECOMMENDED`), a transactional outbox with lease-claimed idempotent workers (`CANDIDATE`), and an optional asynchronous WAL PITR candidate (e.g. Litestream v0.5, `CANDIDATE`, explicit `RPO > 0`). SQLite Outbox atomicity and the four SQLite production failure guardrails (WAL `64/256 MiB`, `max_read_snapshot_ttl = 30s`, `busy_timeout = 5000`, full rollback on `SQLITE_BUSY_SNAPSHOT(517)`, and `READ_ONLY_DEGRADED` on `SQLITE_FULL`) uniformly follow `ADR-TEC-001`.
 - **Phase 2 Evolution Candidate Layout (`CANDIDATE`)**: PostgreSQL CDC / a durable message queue remain Phase 2 candidates pending Owner review, not settled choices; backend selection remains open under Storage candidate contract §2.3.
 
-### 1. Event-Sourcing Pure-Function Schema Upcasting Contract (Aligned with `I-03`)
+### 1. Event-Sourcing Pure-Function Schema Upcasting Contract (Aligned with `I-05`, `I-14`)
 
 To guarantee immutability and 100% deterministic replay as event schemas evolve, all persisted events must obey the following immutable envelope and read-time pure upcasting contract:
 
@@ -58,7 +58,7 @@ To guarantee immutability and 100% deterministic replay as event schemas evolve,
    - **Unknown-Version Fail-Closed**: Encountering an unregistered or broken `(event_type, schema_version)` chain must immediately fail closed with `UPCAST_UNSUPPORTED` and halt consumption/replay; silently dropping unknown fields or substituting implicit defaults is prohibited.
    - **Determinism Assertion**: Under the same `upcaster_registry_digest`, two independent replays of any historical corpus (e.g. `v1 -> v3`) must produce 100% identical state hashes.
 
-### 2. Outbox Poison-Pill Isolation and DLQ Replay-Storm Breaker Boundary (Aligned with `I-19`)
+### 2. Outbox Poison-Pill Isolation and DLQ Replay-Storm Breaker Boundary (Aligned with `I-16`, `I-17`)
 
 The transactional outbox persistence and delivery boundary enforces the following fail-safe controls (detailed compiler delivery state machines are owned by `04-memory-compiler/compiler-state-and-producer-admission.md`):
 
@@ -76,7 +76,7 @@ If the Owner approves enabling an asynchronous WAL archiving candidate (e.g. Lit
 
 - **Rejected:** Dual-writing an external queue (non-atomic with the primary store, producing ghost jobs or state drift).
 - **Rejected:** Marketing asynchronous WAL replication candidates such as Litestream as zero-loss HA (contradicts async WAL shipping physics).
-- **Rejected:** In-place mutation of historical event tables for schema migration (breaks `I-03` immutable auditability and deterministic replay, and makes rollback irreversible).
+- **Rejected:** In-place mutation of historical event tables for schema migration (breaks `I-05`/`I-14` immutable provenance auditability and deterministic replay, and makes rollback irreversible).
 - **Rejected:** Applying standard exponential backoff to `POISON_*` payloads or unthrottled batch DLQ replays (causes outbox starvation and cascading write-path collapse).
 
 ## Consequences

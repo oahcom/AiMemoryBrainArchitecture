@@ -66,7 +66,7 @@ If the Owner approves evolving from Phase 1 (SQLite) to Phase 2 (e.g. PostgreSQL
 4. **`G3` Fenced Cutover**: Drain the old writer, advance the authoritative fence monotonically to `fence_epoch = E + 1` in the target store, and verify 100% rejection of stale writes carrying `<= E`; hard cutover targets are `RTO <= 30s` and `RPO = 0`.
 5. **`G4` 72h Soak & Reverse Sync**: Maintain at least a `72h` soak window with active reverse incremental sync back to the origin store; any rollback within the window must advance the fence monotonically to `fence_epoch = E + 2` before switching back (reusing prior epochs is prohibited); reverse sync may be disabled only after `72h` with zero P0/P1 consistency anomalies.
 
-### 4. Four SQLite Production Failure Guardrails (Aligned with `I-03`, `I-19`)
+### 4. Four SQLite Production Failure Guardrails (Aligned with `I-14`, `I-16`, `I-17`, `I-20`)
 
 This section establishes the repository's single authoritative anchor for production SQLite WAL size, read-snapshot TTL, and lock-handling thresholds (to be honored uniformly across storage, compiler, and runtime specifications):
 
@@ -80,7 +80,7 @@ This section establishes the repository's single authoritative anchor for produc
 3. **Replication RPO and Split-Brain Guardrail**:
    - If Phase 1 enables an asynchronous WAL replication candidate (such as the Litestream `CANDIDATE` option in `ADR-TEC-002`), it must declare an explicit non-zero RPO target (normal `<= 10s` / degraded `<= 60s`) and enforce a single-writer `writer_lease_epoch` fence; dual-primary writes to the same WAL are strictly prohibited.
 4. **Disk-Exhaustion Guardrail (`SQLITE_FULL`)**:
-   - When free volume space falls `< 10%` or any operation catches `SQLITE_FULL`, the node must immediately transition into `READ_ONLY_DEGRADED` mode: rejecting routine writes while permitting only local cleanup, erasure-metadata reclamation, and read-only diagnostics, preventing crash-restart startup loops on a full disk.
+   - When free volume space falls `< 10%` or any operation catches `SQLITE_FULL`, the node must immediately transition into `READ_ONLY_DEGRADED` mode: rejecting routine writes while permitting only local cleanup, erasure-metadata reclamation, and read-only diagnostics, preventing crash-restart startup loops on a full disk. Aligned with the `AuditAndErasureLedger` contract in `ADR-TEC-009`, when the primary data volume is physically exhausted, safety-audit and erasure-proof writes must route to a dedicated reserved safety partition or an independent durable audit channel (isolated from primary-store disk quota); if even that independent audit channel is unwritable, the system must **fail closed** and block all writes and sensitive operations—silently dropping safety-audit events is strictly prohibited.
 
 ## Considered Options
 
