@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2027-626
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: 3477
+  pull_request_number: 3648
+  source_branch: arch/issue-3477-pg5-03-region-registry-attestation-visibility
+  created_at: "2026-12-10T14:45:26Z"
+  expires_at: "2026-12-24T14:45:26Z"
+  nonce: "b8fa02325fdd491c6c7e0e1f7af9a04e"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2027-626/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2027-626
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
