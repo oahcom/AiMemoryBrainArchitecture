@@ -1,7 +1,7 @@
 # 认识论校准、声明恢复与双时态查询契约（CM18-02）
 
 - 源规范：[`02-domain-model/epistemic-calibration-reinstatement-and-bitemporal-query-contract.md`](../../../02-domain-model/epistemic-calibration-reinstatement-and-bitemporal-query-contract.md)
-- 源版本：361289c5bc62a0f4dcc4b4169bea5efb6710bf71
+- 源版本：60872b9ffa0f11159f2cffe774f72c4a9278b236
 
 ## 1. 范围、非重叠边界与不变量
 - **关联 Issue / 赛道**：`#3657`（`CM18-02`），主责 **Owner B（Domain Model）**；联合会签 `Owner A, D, E, F, G, I`。
@@ -9,7 +9,7 @@
 - **Stage 2 后续衔接**：既有重叠 PR 合入后，在 `02-domain-model/epistemic-and-temporal-semantics.md` 与 `02-domain-model/core-entities.md` 中补充最小反链。
 - **显式非重叠边界**：模糊时间区间代数与三值 Allen 逻辑委托 `CM17-01 (#3536)`；安全/密码学层擦除与防静默复活证明委托 `SEC19-06 (#3586)`。零 `crates/**` 改动，严禁引入 `I-25`。
 - **约束不变量**：`I-04`、`I-05`、`I-14`、`I-15`、`I-22`、`I-23`、`I-24`；与 `COG-20261209-01`（`OWNER-DECISION-FACT-RETRACTION-001`、权限单调性、无 `[t2, t3)` 时间渗漏）保持一致。
-- **校准规则（`I-22`）**：所有未实测统计阈值与时间窗口上限均显式标注 `[TO_VALIDATE]`。
+- **经验阈值规则**：所有未实测统计阈值与时间窗口上限均显式标注 `[TO_VALIDATE]`，待可复现实证测量验证（遵循 `I-22` 实证测量纪律）。
 
 ## 2. MethodQualifiedConfidenceCalibrationContractV1
 1. **分数与方法限定**：
@@ -33,11 +33,11 @@
    - 原已撤回记录永久保持不可变终态 `RETRACTED`；原地修改或反撤回必须 fail-closed 触发 `ERR_EPI_TEMP_INPLACE_REINSTATEMENT_FORBIDDEN`。
 2. **必填恢复血缘字段与 `COG-20261209-01` 映射**：
    - 每条 `AppendOnlyClaimReinstatementLineageV1` 血缘记录必须携带 `retraction_record_id`、`lineage_relation: REINSTATES_AFTER_RETRACTION`、`reinstatement_reason_code`、非空 `new_evidence_refs`、重新评估的 `reassessed_confidence_ref`（严禁复用旧置信度）、`authorized_by`（满足权限单调性 `>=` 原撤回权限）以及经验证的 `forget_fence_clearance_ref`（证明目标声明不属于任何生效 ForgetFence 域）。
-   - **规范关系映射（`02-domain-model/epistemic-and-temporal-semantics.md` §2.1）**：本契约原样保留 `ReinstatementLink` 的规范边关系 `SUPERSEDES_RETRACTION`，不替代或冲突该关系。每条携带 `lineage_relation: REINSTATES_AFTER_RETRACTION` 的 `AppendOnlyClaimReinstatementLineageV1` 记录必须与指向同一不可变 `retraction_record_id` 及新版本 `reinstated_claim_id` 的 `ReinstatementLink(relation = SUPERSEDES_RETRACTION)` 建立 1:1 绑定。
+   - **规范关系映射（`02-domain-model/epistemic-and-temporal-semantics.md` §2.1）**：本契约原样保留 `ReinstatementLink` 的规范边关系 `SUPERSEDES_RETRACTION`，不替代或冲突该关系。每条携带 `lineage_relation: REINSTATES_AFTER_RETRACTION` 的 `AppendOnlyClaimReinstatementLineageV1` 记录必须与指向同一不可变 `retraction_record_id` 及新版本 `reinstated_claim_id` 的 `ReinstatementLink(relation = SUPERSEDES_RETRACTION)` 建立 1:1 绑定。针对同一 `retraction_record_id`，同一时刻至多允许一条生效的 `ReinstatementLink(SUPERSEDES_RETRACTION)` 取代该撤回记录（由单调 `transaction_time` / 乐观并发串行化；针对同一 `retraction_record_id` 的并发竞争恢复必须 fail-closed 触发 `ERR_EPI_TEMP_REINSTATEMENT_CYCLE_OR_DEPTH_EXCEEDED`）。
 3. **防震荡、环路与 ForgetFence 守卫**：
    - 连续撤回-恢复震荡深度必须满足 `max_reinstatement_hops <= 3 [TO_VALIDATE]`；血缘环路或超深必须 fail-closed 触发 `ERR_EPI_TEMP_REINSTATEMENT_CYCLE_OR_DEPTH_EXCEEDED`。
    - 任何指向 ForgetFence 覆盖域的恢复——或缺失/未通过 `forget_fence_clearance_ref` 非归属核验的恢复——必须无条件 fail-closed 触发 `ERR_EPI_TEMP_FORGET_FENCE_REINSTATEMENT_DENIED`（对 ForgetFence 覆盖域严禁任何绕过或豁免；密码学防复活证明委托 `SEC19-06 (#3586)`）。
-   - 恢复必须遵守 `OWNER-DECISION-FACT-RETRACTION-001`（禁止自动复活 `FactOutcome::Revoked`）且不得造成 `[t2, t3)` 时间渗漏。
+   - 令 `t2` 为 `prior_retracted_claim_id` 的撤回 `transaction_time`，`t3`（`t3 > t2`）为授权恢复 `reinstated_claim_id` 的 `transaction_time`。`reinstated_claim_id` 必须设置 `tx_from == t3`（严禁回填至 `[t2, t3)`），其 `valid_time` 区间不得渗漏至 `[t2, t3)` 期间的历史时点查询。恢复同时必须遵守 `OWNER-DECISION-FACT-RETRACTION-001`（禁止自动复活 `FactOutcome::Revoked`）。
 
 ## 4. FourAxisBitemporalQueryContractV1
 1. **四条正交半开时间轴**：
@@ -45,6 +45,7 @@
    - `transaction_time` 作为第四轴由系统单调维护，严禁回写过去或指定未来事务时间。
 2. **双时态审计求值语义**：
    - 历史时点审计查询按 `B(T1, T2) = { c | c.tx_from <= T2 < c.tx_to AND c.valid_from <= T1 < c.valid_to AND NOT RetractedBy(c, T2) }` 求值。
+   - `ReinstatementLink(SUPERSEDES_RETRACTION)` 永不清除 `T2 >= t2` 时的 `RetractedBy(prior_retracted_claim_id, T2)`：对任意位于 `[t2, t3)` 内的 `T2`，`prior_retracted_claim_id` 被 `RetractedBy` 排除，而 `reinstated_claim_id` 因 `T2 < reinstated_claim_id.tx_from == t3` 被排除（保证已撤回状态确定性重放且零 `[t2, t3)` 渗漏）；对 `T2 >= t3`，当 `reinstated_claim_id.valid_from <= T1 < reinstated_claim_id.valid_to` 且 `NOT RetractedBy(reinstated_claim_id, T2)` 时，`B(T1, T2)` 观测到 `reinstated_claim_id`。
 3. **防轴混用与水位线守卫**：
    - 严禁以 `recorded_time` 替代 `known_by_t2`（触发 `ERR_EPI_TEMP_AXIS_CONFLATION_DETECTED`）；满足 `recorded_time < T2 < tx_from` 的迟到写入不得出现在 `B(T1, T2)` 中。
    - 满足 `known_by_t2 > current_tx_watermark` 的未来事务时间查询必须 fail-closed 触发 `ERR_EPI_TEMP_FUTURE_TX_TIME_FORBIDDEN`。
@@ -63,9 +64,9 @@
 ## 6. 可证伪验收门禁（`GATE-CM18-02-01..06`）
 - `GATE-CM18-02-01`：异构 `method_ref` 或 `calibration_population` 聚合必须返回 `ERR_EPI_TEMP_CROSS_METHOD_AGGREGATION_FORBIDDEN`。
 - `GATE-CM18-02-02`：未校准、过期或样本不足记录进入概率决策必须触发 `ERR_EPI_TEMP_UNCALIBRATED_CONFIDENCE_REJECTED` 或 `ERR_EPI_TEMP_CALIBRATION_STALE_OR_UNDERPOWERED`。
-- `GATE-CM18-02-03`：原地修改 `RETRACTED` 触发 `ERR_EPI_TEMP_INPLACE_REINSTATEMENT_FORBIDDEN`；合法恢复必须创建新 ID（`reinstated_claim_id != prior_retracted_claim_id`）、保留原记录不可变 `RETRACTED` 状态、将 `lineage_relation: REINSTATES_AFTER_RETRACTION` 与 `ReinstatementLink(SUPERSEDES_RETRACTION)` 1:1 绑定、附带非空 `new_evidence_refs` 与新 `reassessed_confidence_ref`、强制执行跳数/环路守卫，并无条件拒绝 ForgetFence 覆盖域恢复（`ERR_EPI_TEMP_FORGET_FENCE_REINSTATEMENT_DENIED`）。
+- `GATE-CM18-02-03`：原地修改 `RETRACTED` 触发 `ERR_EPI_TEMP_INPLACE_REINSTATEMENT_FORBIDDEN`；合法恢复必须创建新 ID（`reinstated_claim_id != prior_retracted_claim_id`）、保留原记录不可变 `RETRACTED` 状态、将 `lineage_relation: REINSTATES_AFTER_RETRACTION` 与 `ReinstatementLink(SUPERSEDES_RETRACTION)` 1:1 绑定、附带非空 `new_evidence_refs` 与新 `reassessed_confidence_ref`、强制执行跳数/环路守卫，无条件拒绝 ForgetFence 覆盖域恢复（`ERR_EPI_TEMP_FORGET_FENCE_REINSTATEMENT_DENIED`），并证明任意 `T2` 位于 `[t2, t3)` 时的时点查询 `B(T1, T2)` 均观测到已撤回状态（零 `reinstated_claim_id` 渗漏），而 `T2 >= t3` 观测到 `reinstated_claim_id` 且 `prior_retracted_claim_id` 永久保持 `RETRACTED`。
 - `GATE-CM18-02-04`：注入 `recorded_time < T2 < tx_from` 的迟到写入不得出现在 `B(T1, T2)` 中；未来 `known_by_t2 > current_tx_watermark` 触发 `ERR_EPI_TEMP_FUTURE_TX_TIME_FORBIDDEN`；时间轴混用触发 `ERR_EPI_TEMP_AXIS_CONFLATION_DETECTED`。
-- `GATE-CM18-02-05`：全量未实测阈值标注 `[TO_VALIDATE]`（`I-22`），零 `I-25`、零 `crates/**` 改动。
+- `GATE-CM18-02-05`：全量未实测阈值标注 `[TO_VALIDATE]` 待可复现实证测量验证（遵循 `I-22` 纪律），零 `I-25`、零 `crates/**` 改动。
 - `GATE-CM18-02-06`：`docs/{en,zh-CN}/` 双语镜像（含精确源版本指针）与 `CM17-01 (#3536)` / `SEC19-06 (#3586)` 委托边界 100% 对齐（`I-23`、`I-24`）。
 
 ## 7. 一手外部标准参考
