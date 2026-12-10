@@ -52,24 +52,24 @@ document_metadata:
 
 ## 2. 记忆污点流格与标签（MemoryTaintLatticeAndLabel）
 - 每条检索记忆与衍生回合产物均携带二维标签 `(confidentiality_scope_set, integrity_trust_class)`，其中 `integrity_trust_class` 满足严格全序：`UNTRUSTED_MEMORY_DATA < USER_DIRECT_INPUT < SYSTEM_POLICY`。
-- **聚合语义**：任意由输入 `{x_1, ..., x_n}` 衍生的回合输出或工具调用 `T`，其合成标签必须按 `L(T) = (Union(C(x_i)), min(I(x_i)))` 计算。
-- **禁止自证安全（`I-12`、`I-18`）**：运行时策略引擎必须忽略模型输出内部自声明的安全标记、信任声明或降密指令。
+- **聚合语义**：任意由输入 `{x_1, ..., x_n}` 衍生的回合输出或工具调用 `T`，其合成标签必须（MUST）按 `L(T) = (Union(C(x_i)), min(I(x_i)))` 计算。
+- **禁止自证安全（`I-12`、`I-18`）**：运行时策略引擎必须（MUST）忽略模型输出内部自声明的安全标记、信任声明或降密指令。
 
 ## 3. 出站工具参数策略门禁（EgressToolArgumentPolicyGate）
-- 所有工具汇聚点必须注册至四个封闭 `sink_risk_class` 等级之一：`READ_ONLY_LOCAL`、`SCOPED_MEMORY_WRITE`、`EXTERNAL_NETWORK_EGRESS`、`PRIVILEGED_EXECUTION`。未注册汇聚点默认失败关闭归类为 `PRIVILEGED_EXECUTION`。
-- **失败关闭规则**：当 `L(T)` 包含 `UNTRUSTED_MEMORY_DATA` 或受限保密作用域并流向 `EXTERNAL_NETWORK_EGRESS` 或 `PRIVILEGED_EXECUTION` 时，门禁必须返回 `DENY_FAIL_CLOSED`，除非满足其一：
+- 所有工具汇聚点必须（MUST）注册至四个封闭 `sink_risk_class` 等级之一：`READ_ONLY_LOCAL`、`SCOPED_MEMORY_WRITE`、`EXTERNAL_NETWORK_EGRESS`、`PRIVILEGED_EXECUTION`。未注册汇聚点默认失败关闭归类为 `PRIVILEGED_EXECUTION`。
+- **失败关闭规则**：当 `L(T)` 包含 `UNTRUSTED_MEMORY_DATA` 或受限保密作用域并流向 `EXTERNAL_NETWORK_EGRESS` 或 `PRIVILEGED_EXECUTION` 时，门禁必须（MUST）返回 `DENY_FAIL_CLOSED`，除非满足其一：
   1. 存在已签名静态策略白名单明确授权该精确汇聚点与作用域转移；或
   2. 获得与 `argument_digest_sha256` 密码学绑定的新鲜主体确认（工具参数发生任意 1 字节变更即作废确认并中止执行）。
 
 ## 4. Markdown 与 URL 外泄净化器契约
-- 在渲染或传输包含受污染记忆数据的模型输出前，出站净化器必须剥离或中和：
+- 在渲染或传输包含受污染记忆数据的模型输出前，出站净化器必须（MUST）剥离或中和：
   - 外部 Markdown 图片 `![...](...)` 与 Markdown 引用式链接定义；
   - 原始 HTML 媒体或主动拉取标签（`<img>`、`<audio>`、`<video>`、`<iframe>`、`<link>`）；
   - 非白名单 URL、未锚定查询参数外泄载荷、开放重定向链及客户端自动预取提示。
 
 ## 5. 跨作用域回写防火墙（CrossScopeWriteBackFirewall）
-- 任何由受污染回合生成的记忆回写、蒸馏或摘要必须满足 `target_scope_ref subseteq Intersection(AuthorizedOriginScopes)`。
-- 回写过程的保密标签必须单调不降级，且 `UNTRUSTED_MEMORY_DATA` 完整性污点必须在摘要与衍生记忆产物中持续保留，除非经授权信任根显式重验证。
+- 任何由受污染回合生成的记忆回写、蒸馏或摘要必须（MUST）满足 `target_scope_ref subseteq Intersection(AuthorizedOriginScopes)`。
+- 回写过程的保密标签必须（MUST）单调不降级，且 `UNTRUSTED_MEMORY_DATA` 完整性污点必须（MUST）在摘要与衍生记忆产物中持续保留，除非经授权信任根显式重验证。
 
 ## 6. 可证伪验证门禁
 - `GATE-SEC16-03-01`：验证 `L(T) = (Union(C(x_i)), min(I(x_i)))` 忽略模型自声明安全标签。
