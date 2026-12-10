@@ -49,7 +49,7 @@ document_metadata:
 
 # Index Watermark Contiguity, Consumer Conformance Matrix, and RYW ForgetFence Contract (`SR18-02`)
 
-- Source specification: [Canonical root contract](../../../03-memory-brain/index-watermark-contiguity-and-consumer-conformance-contract.md)
+- Source: [Canonical root contract](../../../03-memory-brain/index-watermark-contiguity-and-consumer-conformance-contract.md)
 - Source revision: d8809bf8050c86f5ad9860485ee691d903c6ad30
 - Chinese counterpart: [索引水位线连续性（无空洞推进）、消费者合规矩阵与 RYW 围栏契约](../../zh-CN/03-memory-brain/index-watermark-contiguity-and-consumer-conformance-contract.md)
 - Status: `Under-Review` / `Unverified` (Pure-Architecture Stage-1 Normative Contract for Issue `#3440` / `SR18-02`; binds to `I-01`, `I-13`, `I-16`, `I-20`, `GOV-DOC-001`/`002`; does not introduce `I-25`).

@@ -57,12 +57,12 @@ document_metadata:
 ## 1. `IndexWatermark` 状态机与严禁空洞跳过铁律
 
 - 主键为 `(scope_key, index_channel_id, partition_id)`，包含 `highest_contiguous_cursor`（对外可见水位唯一依据，严禁以 `max(applied_cursor)` 推进）、`highest_observed_applied_cursor`（仅诊断追踪）、`in_flight_gaps`（`OPEN | RESOLVED_APPLIED | RESOLVED_TOMBSTONE | TIMED_OUT`）、`max_gap_wait_ms`、`forget_fence_cursor` 与 `watermark_health`（`HEALTHY | GAP_WAITING | STALLED_GAP | REBUILDING`）。
-- 严禁因超时跳过未闭环空洞；空洞仅允许通过缺失事件幂等应用或 `Owner D` 签发的 `ABORTED / NO_OP` 墓碑关闭，超时必须切入 `STALLED_GAP` 并触发全量或区间 `REBUILDING`。
+- 绝不得（MUST NEVER）因超时跳过未闭环空洞；空洞仅允许通过缺失事件幂等应用或 `Owner D` 签发的 `ABORTED / NO_OP` 墓碑关闭，超时必须切入 `STALLED_GAP` 并触发全量或区间 `REBUILDING`。
 
 ## 2. E / F / G 消费者合规矩阵与 RYW 围栏裁决
 
-- `Owner E`、`Owner F`、`Owner G` 下游消费者强制满足五项硬合规：检查点原子持久化、`highest_contiguous_cursor` 单调不回退、`I-16` 重复重放结果等价、`I-20` 遗忘事件优先应用且不滞后、`I-13` 严禁跨 `scope_key` 共享空洞或复用游标。
-- **ForgetFence 硬拒收红线**：无论 `ryw_mode` 为 `STRICT_RYW` 还是 `BOUNDED_WAIT_OR_STALE_FLAG`，只要 `partition.forget_fence_cursor < active_forget_fence`，读请求必须立即返回 `REJECTED_FORGET_FENCE`（Fail-Closed），严禁降级 `STALE_FLAG` 返回旧结果。
+- `Owner E`、`Owner F`、`Owner G` 下游消费者必须（MUST）强制满足五项硬合规：检查点原子持久化、`highest_contiguous_cursor` 单调不回退、`I-16` 重复重放结果等价、`I-20` 遗忘事件优先应用且不滞后、`I-13` 严禁跨 `scope_key` 共享空洞或复用游标。
+- **ForgetFence 硬拒收红线**：无论 `ryw_mode` 为 `STRICT_RYW` 还是 `BOUNDED_WAIT_OR_STALE_FLAG`，只要 `partition.forget_fence_cursor < active_forget_fence`，读请求必须（MUST）立即返回 `REJECTED_FORGET_FENCE`（Fail-Closed），严禁降级 `STALE_FLAG` 返回旧结果。
 
 ## 3. 可证伪验收门禁（`GATE-SR-WMK-01`..`06`）
 
