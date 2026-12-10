@@ -48,7 +48,7 @@ document_metadata:
 # D/I 权威证明信封与密钥轮换契约（#3220 A1）
 
 - 源规范：[根目录 D/I 权威证明信封与密钥轮换契约](../../../09-security-governance/di-authority-proof-envelope-and-key-rotation-contract.md)
-- 源版本： fc8c9a54c4367115ee0f2de9ee792bbc45e753f2
+- 源版本： 4b0966c7f24b7b8a2e20731692b960d6160c99e9
 
 > **契约状态：** 候选纯架构规范（`Draft`、`Unverified`、`Non-Canonical`、`Informative`）；待 Owner D/I 批准。外部运行时实现与跨语言验证不在本仓范围（`NOT RUN`）。
 
@@ -85,7 +85,7 @@ Issue `#3220` A1 定义 Owner D（`d_fence_generation`、`d_commit_cursor`）与
 
 ## 5. 密钥轮换宽限期裁定、时间边界、离线撤销与信任根防回滚
 
-- **Phase 1 密钥宽限期裁定：** 轮换重叠窗口内，未撤销旧密钥仅可（MAY）用于历史归档/恢复链重放验证，不得（MUST NOT）签发、颁发或授权新的实时受保护请求（强制使用当前活跃密钥与 `i_permission_epoch`）。撤销严格优先于宽限期：已撤销密钥必须（MUST）立即拒绝，宽限期不得（MUST NOT）延长撤销密钥权限或绕过过期 `i_permission_epoch`。本裁决已与 `scope-and-revocation-policy.md`（§16–§17）及 `principal-actor-and-authorization-contract.md`（要素 3–4）同步对齐。
+- **Phase 1 密钥宽限期裁定：** 任何轮换重叠窗口均必须（MUST）具备已注册的起止宽限边界。在该有界重叠窗口内，未撤销旧密钥仅在同时满足以下两项条件时可（MAY）用于历史归档/恢复链重放验证：（1）验证落在已注册轮换重叠起止宽限边界内；（2）凭证签名的 `not_before`/`not_after` 有效窗口覆盖该历史操作时间戳；任何超出已注册宽限边界的旧密钥验证，或针对已过期/尚未生效历史凭证的验证，均必须（MUST）fail-closed 拒绝（`AUTHORIZATION_INDETERMINATE`）。旧密钥不得（MUST NOT）签发、颁发或授权新的实时受保护请求（强制使用当前活跃密钥与 `i_permission_epoch`）。撤销严格优先于宽限期：已撤销密钥必须（MUST）立即拒绝，宽限期不得（MUST NOT）延长撤销密钥权限或绕过过期 `i_permission_epoch`。本裁决已与 `scope-and-revocation-policy.md`（§16–§17）及 `principal-actor-and-authorization-contract.md`（要素 3–4）同步对齐。
 - **时间边界与离线撤销：** 要求采用 `uint64` UTC Unix 秒、`not_before < not_after`、有限 `max_clock_skew` 及受检 `uint64` 时间算术（溢出必须失败封闭为 `AUTHORIZATION_INDETERMINATE`）；超界偏差或不可信时钟回退必须（MUST）fail-closed，时钟校正不得（MUST NOT）延长密钥或 Nonce 保留窗口。断网校验器不得（MUST NOT）凭过期撤销态或宽限密钥授权新实时请求；恢复须经认证连续撤销高水位对齐（断序/回退返回 `POLICY_UNAVAILABLE`）。
 - **信任根防回滚：** `IssuerTrustRegistry` 必须（MUST）携带与注册表摘要绑定的签名单调递增 `trust_root_version`；消费方必须（MUST）拒绝更低版本、同版本摘要分叉或无签名版本跃迁。消费方必须（MUST）跨进程重启、故障恢复与状态还原（restore）持久化保存最高已认证的 `(trust_root_version, registry_digest)` 高水位元组，并在接受任何权威证明前以该持久高水位校验所呈现的注册表；高水位缺失、损坏、不可读、低版本或同版本分叉均必须（MUST）fail-closed（`POLICY_UNAVAILABLE`）。
 
@@ -99,7 +99,7 @@ Issue `#3220` A1 定义 Owner D（`d_fence_generation`、`d_commit_cursor`）与
 | `V4` | 互换、合并或跨维度比较 `d_fence_generation` / `i_permission_epoch` / `d_commit_cursor` | `REJECTED`（禁止跨维度数值强转） |
 | `V5` | 重放 `(d_issuer_id, i_issuer_id, principal_id, audience, action, nonce)` 元组 | `REJECTED`（`AUTHORIZATION_INDETERMINATE`） |
 | `V6` | 未撤销宽限密钥用于新的实时受保护请求 | `REJECTED`（强制活跃密钥与当前 `i_permission_epoch`） |
-| `V7` | 未撤销宽限密钥用于历史归档/恢复重放 | `VERIFIED`（仅限历史重放） |
+| `V7` | 未撤销宽限密钥用于历史归档/恢复重放：(a) 处于已注册轮换重叠起止宽限边界内且凭证签名 `not_before`/`not_after` 有效窗口覆盖历史操作时间戳；对比 (b) 凭证已过期、尚未生效或超出已注册宽限边界 | (a) `VERIFIED`（仅限历史重放）；(b) `REJECTED`（`AUTHORIZATION_INDETERMINATE`） |
 | `V8` | 仍处于轮换宽限期内的已撤销密钥 | `REJECTED`（撤销严格优先于宽限期） |
 | `V9` | 非法时间边界（`not_before >= not_after`）、超界 `max_clock_skew` 或 `uint64` 溢出 | `REJECTED`（`AUTHORIZATION_INDETERMINATE`） |
 | `V10` | 断网校验器持过期或断序撤销状态处理实时请求 | `REJECTED`（`POLICY_UNAVAILABLE`） |

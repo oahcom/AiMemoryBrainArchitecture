@@ -48,7 +48,7 @@ document_metadata:
 # D/I Authority Proof Envelope and Key Rotation Contract (#3220 A1)
 
 - Source: [Root D/I Authority Proof Envelope and Key Rotation Contract](../../../09-security-governance/di-authority-proof-envelope-and-key-rotation-contract.md)
-- Source revision: fc8c9a54c4367115ee0f2de9ee792bbc45e753f2
+- Source revision: 4b0966c7f24b7b8a2e20731692b960d6160c99e9
 
 > **Contract Status:** Candidate pure-architecture specification (`Draft`, `Unverified`, `Non-Canonical`, `Informative`); Owner D/I ratification pending. External runtime implementation and cross-language verification remain out of scope (`NOT RUN`).
 
@@ -85,7 +85,7 @@ Wire proofs MUST reuse the signed-payload framing (`principal-actor-and-authoriz
 
 ## 5. Key Rotation Grace Ruling, Time Bounds, Offline Revocation & Trust-Root Anti-Rollback
 
-- **Phase 1 Key-Grace Ruling:** During rotation overlap, an unrevoked old key MAY verify historical archive/recovery replay only; it MUST NOT sign, issue, or authorize new live protected requests (active key + current `i_permission_epoch` mandatory). Revocation strictly overrides grace: a revoked key MUST be rejected immediately, and grace MUST NOT extend revoked permissions or bypass stale `i_permission_epoch`. This ruling is synchronized with `scope-and-revocation-policy.md` (§16–§17) and `principal-actor-and-authorization-contract.md` (Elements 3–4).
+- **Phase 1 Key-Grace Ruling:** Any rotation overlap MUST have a registered start and end grace boundary. During that bounded overlap, an unrevoked old key MAY verify historical archive/recovery replay only when BOTH: (1) verification occurs inside the registered rotation-overlap start/end grace boundary, and (2) the credential's signed `not_before`/`not_after` validity interval covers the historical operation timestamp; any old-key verification outside the registered grace boundary, or for an expired or not-yet-valid historical credential, MUST fail closed (`AUTHORIZATION_INDETERMINATE`). An old key MUST NOT sign, issue, or authorize new live protected requests (active key + current `i_permission_epoch` mandatory). Revocation strictly overrides grace: a revoked key MUST be rejected immediately, and grace MUST NOT extend revoked permissions or bypass stale `i_permission_epoch`. This ruling is synchronized with `scope-and-revocation-policy.md` (§16–§17) and `principal-actor-and-authorization-contract.md` (Elements 3–4).
 - **Time Bounds & Offline Revocation:** Require `uint64` UTC Unix seconds with `not_before < not_after`, finite `max_clock_skew`, and checked `uint64` time arithmetic (overflow fails closed as `AUTHORIZATION_INDETERMINATE`); exceeded skew or untrusted clock rollback MUST fail closed, and clock adjustment MUST NOT extend key/nonce windows. Disconnected verifiers MUST NOT authorize new protected requests from stale revocation state or grace keys; recovery requires authenticated continuous revocation high-water alignment (`POLICY_UNAVAILABLE` on gap/rollback).
 - **Trust-Root Anti-Rollback:** `IssuerTrustRegistry` MUST carry a signed, monotonically increasing `trust_root_version` bound to the registry digest; consumers MUST reject lower versions, same-version digest forks, or unsigned jumps. Consumers MUST durably persist the highest authenticated `(trust_root_version, registry_digest)` high-water tuple across process restart, crash recovery, and state restoration, and MUST validate every presented registry against that durable high-water tuple before accepting any authority proof; missing, corrupted, unreadable, lower-version, or forked high-water state MUST fail closed (`POLICY_UNAVAILABLE`).
 
@@ -99,7 +99,7 @@ Wire proofs MUST reuse the signed-payload framing (`principal-actor-and-authoriz
 | `V4` | Swapped, collapsed, or cross-compared `d_fence_generation` / `i_permission_epoch` / `d_commit_cursor` | `REJECTED` (no numeric coercion across dimensions) |
 | `V5` | Replayed `(d_issuer_id, i_issuer_id, principal_id, audience, action, nonce)` tuple | `REJECTED` (`AUTHORIZATION_INDETERMINATE`) |
 | `V6` | Unrevoked grace key presented on new live protected request | `REJECTED` (active key + current `i_permission_epoch` mandatory) |
-| `V7` | Unrevoked grace key presented on historical archive/recovery replay | `VERIFIED` (historical replay only) |
+| `V7` | Unrevoked grace key on historical archive/recovery replay: (a) inside registered rotation-overlap start/end grace boundary with credential signed `not_before`/`not_after` covering the historical operation timestamp; vs. (b) expired credential, not-yet-valid credential, or verification outside the registered grace boundary | (a) `VERIFIED` (historical replay only); (b) `REJECTED` (`AUTHORIZATION_INDETERMINATE`) |
 | `V8` | Revoked key still within rotation grace window | `REJECTED` (revocation strictly overrides grace) |
 | `V9` | Invalid time bounds (`not_before >= not_after`), exceeded `max_clock_skew`, or `uint64` overflow | `REJECTED` (`AUTHORIZATION_INDETERMINATE`) |
 | `V10` | Disconnected verifier with stale/gapped revocation state on live request | `REJECTED` (`POLICY_UNAVAILABLE`) |
