@@ -1,0 +1,95 @@
+---
+document_metadata:
+  steward: "Architecture Governance"
+  domain: security-governance
+  role: design-specification
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: "Architecture Governance"
+      decision_date: "2026-12-10"
+      approved_version:
+        scheme: content-hash
+        value: "pending-ratification"
+      approval_scope:
+        type: Full-document
+      approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference:
+        - "https://github.com/oahcom/AiMemoryBrainArchitecture/issues/3401"
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: "2026-12-10"
+      last_verification_note: "Issue #3401 PG3-06 纯架构三层发布列车、审查证据 Schema 与基线提示词去 Rust 化清单中文镜像。"
+    usage_status: Active
+    modification_status: Pending-Reapproval
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: Non-Canonical
+    canonical_conflict_status: None
+    normative_status: Normative
+  bilingual_counterpart:
+    source: "00-governance/pure-arch-release-train-and-review-evidence-contract.md"
+    en: "docs/en/00-governance/pure-arch-release-train-and-review-evidence-contract.md"
+    zh-CN: null
+---
+# 纯架构三层发布列车、双轮冷启动审查证据与基线提示词对齐契约
+
+- 源规范：[规范性原文](../../../00-governance/pure-arch-release-train-and-review-evidence-contract.md)
+- 源版本：93fa6e3b81883a0055e2340ce60c22d5a4769d5c
+- 英文镜像：[Pure-Architecture Release Train, Cold-Start Review Evidence, and Baseline Prompt Alignment Contract](../../en/00-governance/pure-arch-release-train-and-review-evidence-contract.md)
+
+**权威与范围：** 本契约位于 `00-governance/`，追踪 Issue #3401（关联 #1865）。**Owner A（Architecture Authority）** 与 **`META_GOV`（Release Governance）** 共同主责；高危 **Forget / Fence / Auth** 域变更 MUST 具备独立的 **Owner D + Owner I** 联合双批。本契约严格保持 24 条架构不变量（`I-01`–`I-24`）。
+
+## 1. 权威标准对标
+
+1. **SLSA v1.0–v1.2 Source Track 与 in-toto Statement v1：** 绑定精确提交摘要的双人审查溯源（`SLSA_SOURCE_TWO_PARTY_REVIEWED`）。
+2. **NIST SP 800-218（SSDF v1.1）与 SP 800-218A：** `PS.1.1`、`PS.2.1`、`PW.7.1` 与 `PW.7.2` 独立同行评审与发布门禁校验。
+3. **发布工程与 GitHub Rulesets：** 三层发布列车（`Topic PR -> release/YYYY-MM-DD -> main`）、分支保护与产物证明。
+
+## 2. 三仓职责物理隔离边界
+
+| 仓库 | 规范角色 | 允许清单（Allowlist） | 禁止清单（Denylist） |
+|---|---|---|---|
+| `oahcom/AiMemoryBrainArchitecture` | 纯架构规范与 `I-01`–`I-24` | `00-governance/`–`14-ai-development/`、`docs/{en,zh-CN}/`、治理校验器 | `crates/**`、`.rs` 文件、业务 `.py`、任何第 25 条不变量 |
+| `oahcom/AiMemoryBrain` | Rust/Python 运行时实现 | `crates/**`、运行时测试、锁定上游规范 SHA | 未锁定规范漂移、擅改上游不变量 |
+| `oahcom/aimba-release-train` | 只读编排与门禁执行器 | 发布列车脚本、证据校验器 | 修改规范文件或绕过 `Owner A` 签字 |
+
+`oahcom/AiMemoryBrainArchitecture` 中的变更 MUST NOT 新增 `crates/**`、`.rs` 源码或第 25 条架构不变量。
+
+## 3. `.ai/BASELINE_PROMPT.md` 去 Rust 化精确修订清单
+
+为消除 `.ai/BASELINE_PROMPT.md` 中残留的代码仓条款且不与在途 PR 碰撞，合入后对齐阶段 MUST 按以下逐行清单修订：
+1. **移除必选 CI Rust 检查：** 将 `rust-workspace-test` 与 `crate-layering` 替换为纯架构双语、元数据（`GOV-DOC-001/002`）与 `pure_arch_policy` 门禁。
+2. **移除 `14 Rust crates` 范围：** 将 `14 Rust crates map 1:1 to 14 spec layers` 替换为 §2 定义的三仓隔离边界（通过不可变 SHA 引用 `oahcom/AiMemoryBrain`）。
+3. **移除 `<1000`-line prod files 条款：** 将 `<1000` 行生产文件检查替换为纯架构 Schema、双语对等与零占位符门禁。
+
+## 4. 三层发布列车与 1-CST-Day 跨午夜窗口谓词
+
+1. **严格单向晋升：** 变更 MUST 严格沿 `Topic PR -> release/YYYY-MM-DD -> main` 晋升；普通 Topic PR MUST NOT 直接合入 `main`。
+2. **1-CST-Day 滚动窗口：** 以 `Asia/Shanghai (UTC+08:00)` 权威服务端日期 $D_{\text{today}}$ 为准，发布列车分支 `release/YYYY-MM-DD`（$D_{\text{branch}}$）合法当且仅当：
+   $$\text{ValidTrainBranch}(D_{\text{branch}}, D_{\text{today}}) \iff (D_{\text{branch}} \le D_{\text{today}}) \land (D_{\text{today}} - D_{\text{branch}} \le 1\text{d})$$
+   未来日期分支（$D_{\text{branch}} > D_{\text{today}}$）、超窗过期分支（$D_{\text{today}} - D_{\text{branch}} > 1\text{d}$）或权威时钟不可达时，门禁 MUST 触发 fail-closed。
+
+## 5. `AIMBA_REVIEW_EVIDENCE` 与 `AIMBA_RELEASE_APPROVAL` 契约
+
+1. **`AIMBA_REVIEW_EVIDENCE`（JSON Schema Draft 2020-12 / in-toto Statement v1）：** 每个 `ready-for-release` PR MUST 记录 `author_session_uuid`（$u_0$）与连续两次冷启动 `reviewer_session_uuid`（$u_1, u_2$），满足 $|\{u_0, u_1, u_2\}| = 3$、`cold_start_verified == true`、`p0_count == 0`、`p1_count == 0` 与 `verdict == CLEAN_PASS`。证据 MUST 绑定精确 `PR.head.sha` 与 `PR.merge_base`；任意新推送或 merge-base 漂移 MUST 使既有证据自动失活。
+2. **`AIMBA_RELEASE_APPROVAL`：** 发布签字 MUST 携带 `decision == "AIMBA_RELEASE_APPROVAL: APPROVE"`、`signed_sha == train_head_sha`，并覆盖全部受影响 `Owner B–I` 域及 `Owner A / META_GOV`。凡 diff 触及 **Forget / Fence / Auth** 域，MUST 强制 `dual_sign_required: true`，且要求独立的 `Owner D` 与 `Owner I`（`actor_handle` 与 `session_uuid` 均互异）联合双批。
+
+## 6. 可证伪治理门禁（`GATE-GOV-RT-01..06`）
+
+| 门禁编号 | 验证目标 | 通过条件 |
+|---|---|---|
+| `GATE-GOV-RT-01` | 纯架构仓洁净度 | 零 `crates/**`、零 `.rs`、零第 25 条不变量、`.ai/BASELINE_PROMPT.md` 清单完备 |
+| `GATE-GOV-RT-02` | 三层列车路由 | 零普通 Topic PR 直合 `main` |
+| `GATE-GOV-RT-03` | 1-CST-Day 滚动窗口守卫 | 未来或过期 `release/*` 分支触发 fail-closed |
+| `GATE-GOV-RT-04` | 冷启动双审 Schema | `|{u_0, u_1, u_2}| == 3`、`cold_start_verified == true`、`p0_count == 0`、`p1_count == 0` |
+| `GATE-GOV-RT-05` | 精确 SHA 与 merge-base 绑定 | 任意 `head_sha` 或 `merge_base` 变更均使既有审查证据失活 |
+| `GATE-GOV-RT-06` | `AIMBA_RELEASE_APPROVAL` 与 D/I 双批 | 全量 `Owner B–I` 覆盖；Forget/Fence/Auth 强制独立 `Owner D + Owner I` |
