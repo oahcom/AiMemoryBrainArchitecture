@@ -112,6 +112,7 @@ ORPHAN_BASELINE = "scripts/ci/baselines/aid-claim-orphan-refs.txt"
 # whose record carries legacy lowercase status: claimed.
 LEGACY_LOWERCASE_CLAIMED_BASELINE: dict[str, str] = {
     "AID-2027-201": "bcdc260a9e1281533e4cf3f8ca861bf27d926cb5",
+    "AID-2027-902": "f7ba1fe9e0fd1045f45d9ef6a8c825ac0e299bda",
 }
 
 
