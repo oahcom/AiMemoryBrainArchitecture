@@ -186,7 +186,7 @@ CanonicalSourceSpan {
   span_id: OpaqueId
   root_source_digest: Sha256Digest            // 64 lowercase hex chars (SHA-256 of immutable root source)
   derived_artifact_refs: DerivedArtifactRef[] // ordered provenance chain for OCR/ASR/frame/chunk derivatives
-  forget_cascade_key: OpaqueId                // stable D/I Forget Fence and erasure cascade linkage key
+  forget_cascade_key: OpaqueId                // CANDIDATE opaque lineage handle (bound via D Dependency Registration; D/I ForgetFenceCursor mapping OPEN)
   locator: SourceLocator                      // closed tagged union of exactly four modality variants
 }
 
@@ -225,7 +225,7 @@ SourceLocator =
    - `Media`: `start_ms < end_ms <= duration_ms`, non-empty `track_id`, and optional `(frame_start, frame_end)` follows strict **both-or-neither** presence with `frame_start < frame_end`.
    - `Stream`: non-empty `stream_id` and `partition_key`, inclusive sequence bounds `seq_start <= seq_end` (`seq_start == seq_end` denotes a valid single-event locator), optional `(event_time_start_utc, event_time_end_utc)` follows strict **both-or-neither** presence with `event_time_start_utc <= event_time_end_utc`, and valid SHA-256 `chunk_digest` matching the immutable stream segment.
    - Partial presence of any optional bound pair or any locator variant outside `{Text, Image, Media, Stream}` **MUST** fail closed with `SPAN_LOCATOR_INVALID`.
-4. **Derivative provenance and Forget linkage:** Derived artifacts (OCR text, ASR transcripts, extracted frames, normalized chunks) **MUST NOT** replace root source bytes; each derivative inherits `forget_cascade_key` so D/I Forget Fence and erasure cascades deterministically locate and suppress/purge dependent spans without re-reading erased payloads.
+4. **Derivative provenance and Forget linkage:** Derived artifacts (OCR text, ASR transcripts, extracted frames, normalized chunks) **MUST NOT** replace root source bytes; each derivative inherits `forget_cascade_key` as an opaque Compiler-layer lineage handle (`CANDIDATE` pending D/I approval under `04-memory-compiler/forget-fence-and-derived-registration.md` and `01-system-architecture/forget-fence-and-completion-contract.md`). Stage `I` validates presence/non-emptiness only; authoritative Forget cascade and erasure enforcement remains governed by D Dependency Registration (source/version/scope/lineage digest/receipts) and `ForgetFenceCursor`, and presence of `forget_cascade_key` alone does **NOT** constitute or substitute for D/I Forget Fence enforcement.
 5. **Fail-closed behavior:** Unresolvable `root_source_digest`, root or derivative digest mismatch, broken derivative chain, missing/empty `forget_cascade_key`, unknown locator variant, or out-of-bounds/malformed locator **MUST** fail closed in Stage `I` with deterministic error codes (`SPAN_SOURCE_UNRESOLVABLE`, `SPAN_DIGEST_MISMATCH`, `SPAN_DERIVATIVE_CHAIN_BROKEN`, `SPAN_FORGET_KEY_MISSING`, `SPAN_LOCATOR_INVALID`, `SPAN_LOCATOR_OUT_OF_BOUNDS`). Affected proposals are discarded and never advance to `Normalized Candidate IR`.
 
 ## 7. Extraction stage pipeline (stage-local state)
@@ -367,7 +367,7 @@ D domain types and Fact/Claim ADR; B epistemic/temporal/scope semantics; C/H sou
 - OPEN: B schema-freeze/consumer acceptance; D transaction/currentness and migration/compatibility; I exact attestor authorization/retention/Forget mapping; and all cross-owner consumer contracts. CandidateProposition remains deliberately neutral.
 - OPEN: C's final Observation versus Outcome mapping and Task/Plan revision semantics.
 - DECIDED (contract) / TO_VALIDATE (empirical benchmarks): §7 deterministic-first routing (`Tier 0 -> Tier 1 CPU <=205M -> Tier 2 batched constrained GPU`), four frozen GPU degradation states (`S0_NORMAL`, `S1_BATCH_THROTTLED`, `S2_CPU_TIER1_ONLY`, `S3_DETERMINISTIC_SAFE`), three hardware profiles (`HW-LOCAL-12G`, `HW-LOCAL-16G`, `HW-LOCAL-UMA-24G` / `QA-05a/b/c`), and §6.2 plan-to-outcome non-promotion (`GATE-COMP-01` / `AF-04-PLAN-NO-PROMOTE`).
-- DECIDED (contract) / TO_VALIDATE (wire serialization): §6.4 `CanonicalSourceSpan` polymorphic contract (`Text`, `Image`, `Media`, `Stream`) with SHA-256 `root_source_digest`, `derived_artifact_refs`, and `forget_cascade_key` (`GATE-COMP-03`).
+- DECIDED (contract) / TO_VALIDATE (wire serialization) / OPEN (D/I Forget mapping): §6.4 `CanonicalSourceSpan` polymorphic contract (`Text`, `Image`, `Media`, `Stream`) with SHA-256 `root_source_digest` and `derived_artifact_refs` (`GATE-COMP-03`); `forget_cascade_key` authoritative mapping to D Dependency Registration and `ForgetFenceCursor` remains `CANDIDATE / OPEN`.
 - TO_VALIDATE: modality classifier quality, entity/time extraction accuracy, multilingual prompt-injection detection, and empirical local-model throughput/latency under §4.1 benchmark declarations.
 
 ## 19. Durable ingress and Forget enforcement addendum
