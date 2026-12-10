@@ -107,31 +107,13 @@ implementation:
   tests: []
 
 session_evidence:
-  - role: "AI-authored work-item specification and independent architecture review; not runtime implementation."
+  - role: implementation_authoring
     issue_refs:
-      - "#3048"
-    implementing_ai_session: NOT_AVAILABLE
+      - "#1865"
+    implementing_ai_session: "NOT_EXPOSED_BY_PLATFORM"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-067/prompt-v1.md"
+    executed_prompt_sha256: "787207d57b3e237d2d507521bb0a28a44d63b90718975f668addeff9e0385e32"
+    executed_prompt_bytes: 5264
+    executed_prompt_provenance: VERIFIED
     session_reference_status: NOT_RECORDED
     session_evidence_ref: "14-ai-development/work-items/AID-2027-067/session-evidence.md"
-
-prompt_file: "14-ai-development/work-items/AID-2027-067/prompt-v1.md"
-prompt_sha256: "787207d57b3e237d2d507521bb0a28a44d63b90718975f668addeff9e0385e32"
-prompt_bytes: 5264
-prompt_file_blob_sha: "8b893f6edeeab75f5f2e66773d572b1aac386674"
-prompt_file_commit_sha: null
-prompt_commit_trace_initial_registration: true
-prompt_status: PREPARED_NOT_EXECUTED
-prompt_provenance: NOT_VERIFIED
-
-review:
-  required: true
-  status: PENDING
-  implementation_identity: "NOT_STARTED (documentation-only contract registration; no runtime implementation)"
-  reviewer_identity: "Pending independent two-account cold-start 6-dimension architecture review on PR #3049"
-  evidence_refs:
-    - "14-ai-development/work-items/AID-2027-067/session-evidence.md"
-    - "14-ai-development/work-items/AID-2027-067/prompt-v1.md"
-  blocker_reason: null
-  exception_ref: null
-  reviewed_base_sha: null
-  reviewed_head_sha: null
