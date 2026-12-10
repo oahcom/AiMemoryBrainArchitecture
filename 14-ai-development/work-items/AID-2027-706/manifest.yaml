@@ -8,7 +8,7 @@ risk_rationale: >-
   pointer compliance across its 3 documentation files plus 3 Work Item files.
   Does not modify crates/**, scripts/**, 00-governance/**, or INDEX.md.
 status: IN_PROGRESS
-id_status: PROVISIONAL
+id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: NOT_ASSIGNED
 acceptance_authority: NOT_ASSIGNED
@@ -18,7 +18,8 @@ attribution: >-
 
 date: "2026-12-10"
 repository: oahcom/AiMemoryBrainArchitecture
-base_branch: release/2026-12-10
+base_branch: release/2026-12-11
+base_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
 
 scope:
   objective: >-
@@ -82,7 +83,7 @@ implementation:
 session_evidence:
   - role: "Worker session for AID-2027-706 registration and PR #3665 compliance convergence."
     issue_refs:
-      - "#3490"
+      - '#1865'
     implementing_ai_session: NOT_AVAILABLE
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-706/prompt-v1.md"
     executed_prompt_sha256: "9896db1f5a24d3a64ee44057507fcc06036291311b19efb17733cd87ef554bc3"
