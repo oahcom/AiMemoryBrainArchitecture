@@ -55,6 +55,7 @@ AID-2027-415 — Issue `#3737` Stage 1 standalone Draft/Candidate architecture c
 AI-assisted architecture specification authoring, EN/ZH-CN bilingual mirror synchronization, Work Item evidence-bundle creation, and local GOV-DOC-001/002 validation for Issue `#3737`.
 
 ## Session identity
+- Effective timestamp: 2026-12-10T11:52:11Z
 
 implementing_ai_session: NOT_AVAILABLE
 
