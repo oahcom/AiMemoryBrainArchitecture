@@ -48,7 +48,7 @@ document_metadata:
 # D/I 权威证明信封与密钥轮换契约（#3220 A1）
 
 - 源规范：[根目录 D/I 权威证明信封与密钥轮换契约](../../../09-security-governance/di-authority-proof-envelope-and-key-rotation-contract.md)
-- 源版本：04d9117863eb4df7e49e0b1355bc6fa18ff20e72
+- 源版本： bda0886e564607f4b32ce3f1a29f0afe6cc806f0
 
 > **契约状态：** 候选纯架构规范（`Draft`、`Unverified`、`Non-Canonical`、`Informative`）；待 Owner D/I 批准。外部运行时实现与跨语言验证不在本仓范围（`NOT RUN`）。
 
@@ -77,12 +77,12 @@ Issue `#3220` A1 定义 Owner D（`d_fence_generation`、`d_commit_cursor`）与
 ## 4. 三项独立单调维度与持久 Nonce 防重放
 
 - **正交维度：** `d_fence_generation`（D Forget 栅栏）、`i_permission_epoch`（I 权限/撤销纪元）与 `d_commit_cursor`（D 提交顺序）不得（MUST NOT）合并为泛化 `epoch`、联动递增或跨域比较。
-- **持久 Nonce 去重：** 去重键为带类型与长度前缀的 `(d_issuer_id, i_issuer_id, principal_id, audience, action, nonce)`。接收记录必须（MUST）在提交/披露线性化前原子持久化，并保留至 `trusted_now >= proof.not_after + max_clock_skew`；记录不得（MUST NOT）提前清除。重放命中、持久化失败或顺序不确定均必须（MUST）fail-closed（`AUTHORIZATION_INDETERMINATE`）。
+- **持久 Nonce 去重：** 去重键按 `0x01 || u8(tag) || u32_be(len(val)) || val_utf8`（tag `1..6`）编码 `(d_issuer_id, i_issuer_id, principal_id, audience, action, nonce)`，其中 `action` 必须（MUST）绑定自已签名 JCS `payload`（`payload.action`，或在受众作用域下为 `payload.audience`；严禁采信未认证调用方声明）。时间戳（`not_before`、`not_after`、`max_clock_skew`、`trusted_now`）为 `uint64` UTC Unix 秒；接收记录必须（MUST）在提交/披露线性化前原子持久化，并保留至 `trusted_now >= proof.not_after.checked_add(max_clock_skew)`（算术溢出必须失败封闭为 `AUTHORIZATION_INDETERMINATE`）；记录不得（MUST NOT）提前清除。重放命中、持久化失败或顺序不确定均必须（MUST）fail-closed（`AUTHORIZATION_INDETERMINATE`）。
 
 ## 5. 密钥轮换宽限期裁定、时间边界、离线撤销与信任根防回滚
 
-- **Phase 1 密钥宽限期裁定：** 轮换重叠窗口内，未撤销旧密钥仅可（MAY）用于历史归档/恢复链重放验证，不得（MUST NOT）签发、颁发或授权新的实时受保护请求（强制使用当前活跃密钥与 `i_permission_epoch`）。撤销严格优先于宽限期：已撤销密钥必须（MUST）立即拒绝，宽限期不得（MUST NOT）延长撤销密钥权限或绕过过期 `i_permission_epoch`。在后续合入同步对齐 `scope-and-revocation-policy.md` 与 `principal-actor-and-authorization-contract.md` 的历史宽限表述前，冲突必须（MUST）按本最严规则 fail-closed 裁定。
-- **时间边界与离线撤销：** 要求 `not_before < not_after` 且具备有限 `max_clock_skew`；超界偏差或不可信时钟回退必须（MUST）fail-closed，时钟校正不得（MUST NOT）延长密钥或 Nonce 保留窗口。断网校验器不得（MUST NOT）凭过期撤销态或宽限密钥授权新实时请求；恢复须经认证连续撤销高水位对齐（断序/回退返回 `POLICY_UNAVAILABLE`）。
+- **Phase 1 密钥宽限期裁定：** 轮换重叠窗口内，未撤销旧密钥仅可（MAY）用于历史归档/恢复链重放验证，不得（MUST NOT）签发、颁发或授权新的实时受保护请求（强制使用当前活跃密钥与 `i_permission_epoch`）。撤销严格优先于宽限期：已撤销密钥必须（MUST）立即拒绝，宽限期不得（MUST NOT）延长撤销密钥权限或绕过过期 `i_permission_epoch`。本裁决已与 `scope-and-revocation-policy.md`（§16–§17）及 `principal-actor-and-authorization-contract.md`（要素 3–4）同步对齐。
+- **时间边界与离线撤销：** 要求采用 `uint64` UTC Unix 秒、`not_before < not_after`、有限 `max_clock_skew` 及受检 `uint64` 时间算术（溢出必须失败封闭为 `AUTHORIZATION_INDETERMINATE`）；超界偏差或不可信时钟回退必须（MUST）fail-closed，时钟校正不得（MUST NOT）延长密钥或 Nonce 保留窗口。断网校验器不得（MUST NOT）凭过期撤销态或宽限密钥授权新实时请求；恢复须经认证连续撤销高水位对齐（断序/回退返回 `POLICY_UNAVAILABLE`）。
 - **信任根防回滚：** `IssuerTrustRegistry` 必须（MUST）携带与注册表摘要绑定的签名单调递增 `trust_root_version`；消费方必须（MUST）拒绝更低版本、同版本摘要分叉或无签名版本跃迁。
 
 ## 6. 可机检边界矩阵（`V1`–`V14`，状态：`NOT RUN`）
