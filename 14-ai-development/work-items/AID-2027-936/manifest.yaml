@@ -10,7 +10,7 @@ id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: NOT_ASSIGNED
 acceptance_authority: NOT_ASSIGNED
-attribution: "User-authorized delivery for Issue #3419 (PR #3614) targeting release/2026-12-10."
+attribution: "User-authorized delivery for Issue #3419 (PR #3614) targeting release/2026-12-11."
 date: "2026-12-10"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-11
@@ -36,6 +36,7 @@ evidence:
 documentation:
   - path: "04-memory-compiler/compiler-queue-lanes-deterministic-first-routing-and-backlog-recovery-contract.md"
     relationship: design
+    blob_sha: "5bcd055319c13bc961ebd0ef937cecf435ed6f56"
   - path: "docs/en/04-memory-compiler/compiler-queue-lanes-deterministic-first-routing-and-backlog-recovery-contract.md"
     relationship: reference
   - path: "docs/zh-CN/04-memory-compiler/compiler-queue-lanes-deterministic-first-routing-and-backlog-recovery-contract.md"
@@ -47,12 +48,9 @@ documentation:
   - path: "14-ai-development/work-items/AID-2027-936/session-evidence.md"
     relationship: evidence
 implementation:
-  status: IMPLEMENTED
+  status: NOT_APPLICABLE
   summary: "Scoped delivery for Issue #3419 (PR #3614) plus AID-2027-936 bundle."
-  files_changed:
-    - "04-memory-compiler/compiler-queue-lanes-deterministic-first-routing-and-backlog-recovery-contract.md"
-    - "docs/en/04-memory-compiler/compiler-queue-lanes-deterministic-first-routing-and-backlog-recovery-contract.md"
-    - "docs/zh-CN/04-memory-compiler/compiler-queue-lanes-deterministic-first-routing-and-backlog-recovery-contract.md"
+  files_changed: []
   tests:
     - "python3 scripts/check_document_management.py --require-changed origin/release/2026-12-10"
     - "python3 scripts/check_source_revision_pointers.py"
