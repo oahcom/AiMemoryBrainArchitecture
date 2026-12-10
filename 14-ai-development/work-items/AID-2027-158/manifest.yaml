@@ -4,7 +4,7 @@ class: DOC
 risk: UNASSESSED
 risk_rationale: "Stage 1 pure-architecture specification for Issue #3407 (SEC14-04); zero edits to crates/**, CI gates, INDEX.md, or baseline files."
 status: IN_PROGRESS
-id_status: PROVISIONAL
+id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: NOT_ASSIGNED
 acceptance_authority: NOT_ASSIGNED

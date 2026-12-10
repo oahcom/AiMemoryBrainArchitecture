@@ -51,7 +51,7 @@ document_metadata:
 # Partial-Scope 投影域分离摘要、无状态 AEAD 游标与抗侧信道防御契约（SEC14-04）
 
 - 源规范：[规范性原文](../../../09-security-governance/partial-scope-projection-digest-and-side-channel-defense-contract.md)
-- 源版本：5f0df3f116d334ef969b187c7fc8c71297d3766a
+- 源版本: 5f0df3f116d334ef969b187c7fc8c71297d3766a
 
 ## 1. 范围、锚定基线与非目标
 
