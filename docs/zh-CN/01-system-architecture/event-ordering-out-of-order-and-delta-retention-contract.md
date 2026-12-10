@@ -47,7 +47,7 @@ document_metadata:
   steward: "Owner A (Primary: System Architecture / Release Governance), Owner D, Owner E, Owner G"
 ---
 - 源规范：[`01-system-architecture/event-ordering-out-of-order-and-delta-retention-contract.md`](../../../01-system-architecture/event-ordering-out-of-order-and-delta-retention-contract.md)
-- 源版本：b39f59f2a696edc2a5d6c6842822f45797045cad
+- 源版本：6125a2f07fea167417bb32063bebac3551490b06
 
 # 按源事件全序、乱序观测与增量/快照保留契约（`SR19-01` / `DF-01`、`DF-03`）
 
@@ -58,16 +58,17 @@ document_metadata:
 
 - **按源全序键与上下文版本权威序列（`I-15`、`I-17`）**：在每个 `source_stream_key` 内，`(source_stream_key, source_seq)` 唯一，事件仅按 `(source_stream_key, source_seq, idempotency_key)` 决定全序；每个源流独立推进自己的 `committed_source_seq` 水位，且与上下文版本权威序列及 `Applied` 游标严格区分。不推导跨源全局序列或基于时间戳的排序。该键与 `event_time`、`observed_time` 及 `valid_time` 严格解耦，从而使跨源时钟偏移无法扰动提交顺序或时间有效性语义（`I-15`）。每个上下文版本具有唯一的权威序列，面向同一上下文版本的并发更新、补偿编译或旁路重算 MUST 通过显式并发控制串行化或裁决（`I-17`）。
 - **乱序与序列缺口恢复状态机**：
-  - **先校验重放身份与序列唯一性，再执行排序（`I-16`）**：相同 `(source_stream_key, source_seq, idempotency_key)` 且 `payload_digest` 相同的精确重放 MUST 作为幂等空操作；若使用不同的 `idempotency_key` 或不同的 `payload_digest` 复用已被占用的 `(source_stream_key, source_seq)`，MUST 在任何游标或编译副作用发生前失败封闭并返回 `ERR_IDEMPOTENCY_PAYLOAD_CONFLICT`（`I-16`）。
+  - **先校验重放身份与序列唯一性，再执行排序（`I-16`）**：相同 `(source_stream_key, source_seq, idempotency_key)` 且 `payload_digest` 相同的精确重放作为幂等空操作；若使用不同的 `idempotency_key` 或不同的 `payload_digest` 复用已被占用的 `(source_stream_key, source_seq)`，MUST 在任何游标或编译副作用发生前失败封闭并返回 `ERR_IDEMPOTENCY_PAYLOAD_CONFLICT`（`I-16`）。
   - **`IN_ORDER`**：当 `source_seq == committed_source_seq + 1` 时，立即单调推进 `committed_source_seq` 水位。
-  - **`GAP_WAIT` / `BOUNDED_LATE_REORDER`**：当 `source_seq > committed_source_seq + 1` 时，进入 `GAP_WAIT` 缓冲缺口且不得推进 `committed_source_seq`；若缺口在 `allowed_lateness_ms [TO_VALIDATE]` 窗口内闭合，则按全序键重排缓冲事件，`committed_source_seq` 仅沿新形成的连续前缀单调推进（绝不越过仍开放的缺口），随后发出确定性补偿编译事件。此前未见过且 `source_seq <= committed_source_seq` 的元组同样属于迟到事件，不得据此回退水位：若其仍处于相同允许迟到窗口内，MUST 发出确定性补偿编译事件，同时保持 `committed_source_seq` 与 `Applied` 不变。上述两条路径均不得静默丢弃已接受事件。
-  - **`EXCESSIVELY_LATE_SIDE_PATH`**：超过 `allowed_lateness_ms [TO_VALIDATE]` 仍未闭合的缺口，或在该窗口之外到达且序号不大于已提交水位的此前未见事件，MUST 持久化写入隔离旁路审计流并触发受上下文版本显式并发控制串行化的异步重算（`I-17`）。MUST NOT 静默丢弃，且 MUST NOT 回退 `committed_source_seq`、上下文版本权威序列或 `Applied` 游标。
+  - **`GAP_WAIT` / `BOUNDED_LATE_REORDER`**：当 `source_seq > committed_source_seq + 1` 时，进入 `GAP_WAIT` 缓冲缺口且不得推进 `committed_source_seq`；若缺口在 `allowed_lateness_ms`（规范默认值 `5000 ms`；允许覆写区间 `1000..60000 ms`，缺失或非法配置以 `ERR_INVALID_LATENESS_CONFIG` 失败封闭）窗口内闭合，则按全序键重排缓冲事件，`committed_source_seq` 仅沿新形成的连续前缀单调推进（绝不越过仍开放的缺口），随后发出确定性补偿编译事件。此前未见过且 `source_seq <= committed_source_seq` 的元组同样属于迟到事件，不得据此回退水位：若其仍处于相同允许迟到窗口内，MUST 发出确定性补偿编译事件，同时保持 `committed_source_seq` 与 `Applied` 不变。上述两条路径均不得静默丢弃已接受事件。
+  - **`EXCESSIVELY_LATE_SIDE_PATH`**：超过 `allowed_lateness_ms` 仍未闭合的缺口，或在该窗口之外到达且序号不大于已提交水位的此前未见事件，MUST 持久化写入隔离旁路审计流并触发受上下文版本显式并发控制串行化的异步重算（`I-17`）。MUST NOT 静默丢弃，且 MUST NOT 回退 `committed_source_seq`、上下文版本权威序列或 `Applied` 游标（`I-16`）。
+- **原子提交与持久 Outbox 崩溃恢复协议（`I-16`）**：事件落盘、`(source_stream_key, source_seq, idempotency_key)` 与 `payload_digest` 持久化、推进 `committed_source_seq`、发出补偿编译事件与更新 `Applied` 游标，MUST 在同一原子事务内完成，或采用持久 Outbox 两阶段协议（事件、幂等键/摘要、`committed_source_seq` 与 Outbox 意图原子提交；崩溃恢复按幂等元组重放待处理 Outbox 条目后再推进 `Applied`，绝不回退 `committed_source_seq`）。
 
 ## 2. 双下界 + 硬上界增量保留
 
 - **强制全量快照前置条件**：除非已存在覆盖被淘汰范围的已验证可读全量快照，否则 FORBIDDEN 淘汰或压缩任何增量范围（`ERR_DELTA_EVICTION_NO_VERIFIED_SNAPSHOT` 失败封闭）。
-- **保留下界（`AND` 逻辑）**：仅当已验证快照前置条件成立 **且** **同时**满足以下两个条件时，方允许压缩/裁剪上下文编译器增量历史：`age >= min_delta_retention_hours`（默认 `24h [TO_VALIDATE]`；生产 HA `72h [TO_VALIDATE]`）**且** `retained_versions >= min_delta_versions`（`min_delta_versions >= 128 [TO_VALIDATE]`）。
-- **保留硬上界（`OR` 逻辑）**：为防止无界磁盘耗尽，每当**任一**条件成立时 MUST 触发强制裁剪：`age >= max_delta_retention_hours`（`168h [TO_VALIDATE]`）**或** `delta_chain_bytes >= max_delta_chain_bytes [TO_VALIDATE]`。
+- **保留下界（`AND` 逻辑）**：仅当已验证快照前置条件成立 **且** **同时**满足以下两个条件时，方允许压缩/裁剪上下文编译器增量历史：`age >= min_delta_retention_hours`（规范默认 `24h`；生产 HA `72h`）**且** `retained_versions >= min_delta_versions`（`min_delta_versions >= 128`）；下界配置缺失或非法（`<= 0` 小时或 `< 128` 版本）时 MUST 以 `ERR_INVALID_RETENTION_CONFIG` 失败封闭并禁止裁剪。
+- **保留硬上界（`OR` 逻辑）**：为防止无界磁盘耗尽，每当**任一**条件成立时 MUST 触发强制裁剪：`age >= max_delta_retention_hours`（`168h`）**或** `delta_chain_bytes >= max_delta_chain_bytes`（规范默认 `64 MiB` / `67108864` 字节）；上界配置缺失或非法时 MUST 以 `ERR_INVALID_RETENTION_CONFIG` 失败封闭。
 - **上界优先级与缺失快照处理**：硬上界覆盖下界的 age/version 条件，但绝不覆盖强制已验证快照前置条件。触发硬上界时 MUST 启动强制快照/淘汰流程；若不存在已验证且可读的覆盖快照，则 MUST 以 `ERR_DELTA_EVICTION_NO_VERIFIED_SNAPSHOT` 失败封闭、保留现有增量，并实施有界生产者准入/背压，防止增量链继续无界增长。覆盖快照验证通过后，即使尚未满足下界 age/version 条件，也可执行硬上界强制裁剪。
 
 ## 3. 确定性 `FALLBACK_FULL_SNAPSHOT` 优先级矩阵
@@ -76,14 +77,14 @@ document_metadata:
 |---|---|---|
 | 1（最高） | `FORGET_FENCE_CROSSED` / `FORGET_FENCE_AUTHORITY_UNKNOWN` | **通用快照释放屏障（`I-20`）**：快照选择/准备与快照内容释放严格分离；对**两种**状态均适用——在当前适用的 `authoritative_forget_fence_generation` 确立并对快照内容强制执行前，MUST NOT 释放任何快照内容（凡无法确立强制执行时均失败封闭）。当 `client_forget_fence_generation < authoritative_forget_fence_generation`（`FORGET_FENCE_CROSSED`）时，MUST 无条件选择全量快照（覆盖增量保留窗口），并在释放前按该已确立代次对快照内容执行过滤与强制约束。当 `authoritative_forget_fence_generation` 为 `UNKNOWN`/`UNAVAILABLE`（`FORGET_FENCE_AUTHORITY_UNKNOWN`）时，MUST 失败封闭并拒绝或延迟交付，在当前适用代次确立并强制执行前不得释放快照内容。 |
 | 2 | `DELTA_HISTORY_EVICTED` | 请求的客户端游标早于最旧保留增量版本 |
-| 3 | `DELTA_BYTE_RATIO_EXCEEDED` | 累计增量链大小 / 全量快照大小超过 `0.75 [TO_VALIDATE]` |
+| 3 | `DELTA_BYTE_RATIO_EXCEEDED` | 累计增量链大小 / 全量快照大小超过 `0.75`（比值配置缺失或非法时以强制全量快照失败封闭） |
 | 4 | `DELTA_CHAIN_INTEGRITY_GAP` | 沿增量链检测到序列缺口或校验和不匹配 |
 
 ## 4. 可证伪验收门禁（`GATE-SR19-01-01`..`06`）
 
 1. **`GATE-SR19-01-01`**：在缺口开启的乱序事件、序号不大于已提交水位的此前未见迟到事件、超窗事件、重复重放以及同序号冲突 `idempotency_key` 或冲突摘要注入（`ERR_IDEMPOTENCY_PAYLOAD_CONFLICT`）下，`committed_source_seq`、上下文版本权威序列与 `Applied` 在并发更新下均不得回退（`I-16`、`I-17`）；每个已接受事件均须重排/补偿或持久化旁路，零静默丢弃。
 2. **`GATE-SR19-01-02`**：跨源时钟漂移（`±5 min`）对按源全序或 `valid_time` 语义零影响（`I-15`）。
-3. **`GATE-SR19-01-03`**：边界裁剪回归验证 `AND` 下界（`127` 对比 `128 [TO_VALIDATE]` 版本）、`OR` 硬上界（`168h [TO_VALIDATE]` 上限），以及缺失快照时失败封闭、保留增量并实施有界准入/背压。
+3. **`GATE-SR19-01-03`**：边界裁剪回归验证 `AND` 下界（`127` 对比 `128` 版本）、`OR` 硬上界（`168h` 上限），以及缺失快照时失败封闭、保留增量并实施有界准入/背压。
 4. **`GATE-SR19-01-04`**：在 `ForgetFence` 推进后，过期客户端游标 100% 选择 `FALLBACK_FULL_SNAPSHOT(FORGET_FENCE_CROSSED)`，且仅在当前适用 `ForgetFence` 代次确立并对快照内容强制执行后方释放快照内容；当 `authoritative_forget_fence_generation` 为 `UNKNOWN`/`UNAVAILABLE` 时，请求 100% 以 `FORGET_FENCE_AUTHORITY_UNKNOWN` 失败封闭（在当前适用栅栏确立并强制执行前拒绝/延迟释放快照内容）（`I-20`）。
-5. **`GATE-SR19-01-05`**：增量字节比 `> 0.75 [TO_VALIDATE]` 与完整性缺口注入确定性地回退至全量快照。
+5. **`GATE-SR19-01-05`**：增量字节比 `> 0.75` 与完整性缺口注入确定性地回退至全量快照。
 6. **`GATE-SR19-01-06`**：`docs/en/` 与 `docs/zh-CN/` 镜像满足 `I-23` 同一变更集双语覆盖及 `I-24` 语义/稳定标识符/决策状态/源版本一致性，并通过锚点完整性校验（`GOV-DOC-001`/`GOV-DOC-002`）。
