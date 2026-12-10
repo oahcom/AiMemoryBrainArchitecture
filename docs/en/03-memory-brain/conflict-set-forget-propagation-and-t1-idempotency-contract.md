@@ -34,7 +34,7 @@ document_metadata:
 ---
 
 - Source: [Canonical specification](../../../03-memory-brain/conflict-set-forget-propagation-and-t1-idempotency-contract.md)
-- Source revision: e3bded5ff796aef7a90c6d55344b3486fd72aa2e
+- Source revision: 2dbd1f757e97f618543c5b46f5295afc8255bdf9
 
 # ConflictSet/TypedSupersedes Forget Propagation and Forget T1 Idempotent Re-entry Contract
 
@@ -77,7 +77,7 @@ Conflict structures and supersession edges carry derived references to protected
 
 When any `Claim`/`Memory` referenced by a `ConflictSet` or serving as an endpoint of a `TypedSupersedes` edge is covered by an authoritative `ForgetFence`/Tombstone:
 
-1. **Aggregate payload erasure**: within the T1 synchronous invalidation boundary, the forgotten member's content, summary, excerpt, and identifying metadata MUST be purged from the `ConflictSet` aggregate.
+1. **Aggregate payload erasure**: within the T1 synchronous invalidation boundary, the forgotten member's content, summary, excerpt, and identifying metadata MUST become irretrievable through every governed read path from the `ConflictSet` aggregate, and a durable per-resource invalidation record MUST be written; physical removal of the underlying durable payload follows the logical/physical separation in §4.1 and MUST NOT be assumed atomic across stores.
 2. **`TypedSupersedes` edge invalidation**: any `TypedSupersedes` edge whose source or target is covered by an authoritative Forget Tombstone MUST be invalidated and excluded from lineage traversal, retrieval, and conflict resolution.
 3. **Deterministic adjudication invalidation and state transition (all prior states)**:
    - **Fewer than 2 active non-forgotten members remain** (from any prior state `open`, `resolved`, or `accepted_coexistence`, including an initially `open` two-member set reduced to a singleton): any prior adjudication MUST be invalidated and the `ConflictSet` MUST be retired without disclosing the forgotten member.
@@ -88,20 +88,26 @@ When any `Claim`/`Memory` referenced by a `ConflictSet` or serving as an endpoin
 
 ## 4. Forget T1 synchronous invalidation and idempotent re-entry parity
 
-Forget T1 defines one complete logical synchronous invalidation set that MUST execute atomically within the T1 commit boundary:
+Forget T1 defines one complete logical synchronous invalidation set whose logical outcomes — `(a)`, `(b)`, and `(d)` — MUST execute atomically within the T1 commit boundary; the cross-resource physical erasure in `(c)` is explicitly outside that atomic boundary and is governed by §4.1:
 
 - (a) forgotten lifecycle projection for the covered target(s); this projection establishes logical invisibility and fence suppression only and MUST NOT prematurely drive the canonical `Memory` into the terminal `Forgotten` state during T1 — the terminal transition is executed independently only after the Owner I global completion criteria are met (`09-security-governance/global-forget-target-inventory-and-completion-evidence.md`, global completion evidence vector);
-- (b) synchronous purge of primary and derived persistence artifacts, including `ConflictSet` member/aggregate erasure and `TypedSupersedes` edge invalidation;
-- (c) synchronous invalidation of derived vector and search index entries covering the forgotten target(s);
+- (b) durable per-resource invalidation records for every affected logical resource — `ConflictSet` member/aggregate, `TypedSupersedes` edges, primary records, and derived vector and search index entries — together with the read-suppression state that makes each of them unreadable from the T1 commit boundary onward;
+- (c) physical erasure of those resources, which MUST NOT be claimed as part of the T1 atomic boundary: it executes under explicit per-resource transaction boundaries with idempotent replay, failure recovery, and verifiable completion, and MUST NOT assume a single cross-store transaction over independent stores (§4.1; `10-storage-consistency/storage-physical-consistency-contract.md` SC-17);
 - (d) durable enqueueing of asynchronous downstream cleanup intent.
 
 **Full-Parity Re-entry Invariant:** An idempotent re-entry into Forget T1 under an already-recorded `ForgetFence` MUST execute the exact same complete synchronous invalidation set `(a)–(d)` as a first-time T1 execution. A re-entry path MUST NOT skip synchronous vector/derived index invalidation or `ConflictSet`/`TypedSupersedes` erasure on the assumption that an earlier execution already completed them.
+
+### 4.1 Logical invisibility versus cross-resource physical deletion
+
+T1's atomic guarantee covers exactly three outcomes: logical invisibility, `ForgetFence`/`RestoreFenced` read suppression, and durable cleanup-intent enqueueing, together with the durable per-resource invalidation records of `(b)`. It does not assert a cross-store single-transaction commit over independent stores: `10-storage-consistency/storage-physical-consistency-contract.md` SC-17 still records the cross-resource GID/COC coordination protocol as not frozen and not proven, and this contract MUST NOT assume that protocol or any equivalent implicit atomicity.
+
+Physical deletion of `ConflictSet` aggregate payload, `TypedSupersedes` edges, primary records, and vector/search index entries therefore MUST execute under explicit per-resource transaction boundaries and MUST satisfy, for each affected resource: stable participant identity, durable prepare and terminal records, deterministic replay, and a single accepted terminal-decision authority. When any of these is missing, unverifiable, or the resource cannot be reached, that resource MUST remain logically suppressed and MUST be reported as incomplete rather than as completed. Verifiable completion means every affected resource exposes a queryable terminal record; partial execution MUST NOT be represented as successful completion, consistent with the Owner I global completion evidence contract.
 
 ## 5. Normative invariants (`CSFP-I01`–`CSFP-I07`) and negative vectors
 
 - `CSFP-I01`: `{open, resolved, accepted_coexistence}` is the sole authoritative `ConflictSet` state enum; legacy labels map strictly via authoritative evidence or fail closed.
 - `CSFP-I02`: All `ConflictSet` and `TypedSupersedes` operations enforce `ForgetFence`, `PermissionEpoch`, and `RestoreFenced` fail-closed, with commit-time revalidation linearized against `ForgetFence` installation.
-- `CSFP-I03`: Forgotten members leave zero recoverable payload, summary, or metadata in `ConflictSet` aggregates.
+- `CSFP-I03`: Forgotten members leave zero recoverable payload, summary, or metadata reachable through any governed read path from the T1 boundary; completed physical erasure is evidenced by a per-resource terminal record (§4.1, SC-17) and is never inferred from a cross-store transaction.
 - `CSFP-I04`: Any `TypedSupersedes` edge touching a forgotten endpoint is invalidated and excluded from traversal.
 - `CSFP-I05`: Forgetting a decisive member invalidates prior `resolved`/`accepted_coexistence` adjudications; any affected `ConflictSet` (whether `open`, `resolved`, or `accepted_coexistence`) with fewer than two remaining active non-forgotten members is retired without leakage.
 - `CSFP-I06`: Forget T1 idempotent re-entry executes the full synchronous invalidation set, including vector/derived index invalidation, with zero skipped steps.
@@ -111,11 +117,12 @@ Forget T1 defines one complete logical synchronous invalidation set that MUST ex
 |---|---|---|
 | `CSFP-NEG-01` | Persistence layer emits unrecognized token or ambiguous `Adjudicated`/`Closed` record lacking authoritative disambiguation evidence | Fail closed; reject unmapped or ambiguous state token |
 | `CSFP-NEG-02` | Read/write `ConflictSet` while `RestoreFenced` or `ForgetFence` authority is missing | Fail closed; zero read or mutation |
-| `CSFP-NEG-03` | Forget covers a decisive (or unevidenced non-decisive) member of a `resolved` or `accepted_coexistence` `ConflictSet` | Purge aggregate payload, invalidate prior ruling (MUST NOT retain `resolved`/`accepted_coexistence`), transition to `open` (`>= 2` active) or retire (`< 2` active) without leaking forgotten member |
+| `CSFP-NEG-03` | Forget covers a decisive (or unevidenced non-decisive) member of a `resolved` or `accepted_coexistence` `ConflictSet` | Make the aggregate payload irretrievable at T1, invalidate the prior ruling (MUST NOT retain `resolved`/`accepted_coexistence`), transition to `open` (`>= 2` active) or retire (`< 2` active) without leaking the forgotten member, and complete physical purge under §4.1 |
 | `CSFP-NEG-04` | Forget covers source or target of `TypedSupersedes` | Invalidate edge and exclude from lineage/retrieval |
-| `CSFP-NEG-05` | Forget T1 idempotent re-entry with residual out-of-band vector index entry | Execute full `(a)–(d)` set and synchronously invalidate residual vector index entry |
+| `CSFP-NEG-05` | Forget T1 idempotent re-entry with residual out-of-band vector index entry | Execute full `(a)–(d)` set, logically suppress the residual vector index entry at T1, and complete its physical deletion under §4.1 |
 | `CSFP-NEG-06` | Re-entry path attempts to skip index invalidation because fence already exists | Rejected as contract violation (`CSFP-I06`) |
-| `CSFP-NEG-07` | Forget covers one member of an initially `open` two-member `ConflictSet` | Purge aggregate payload and retire the resulting singleton set without leaking forgotten member (`CSFP-I05`) |
+| `CSFP-NEG-07` | Forget covers one member of an initially `open` two-member `ConflictSet` | Make the aggregate payload irretrievable at T1, retire the resulting singleton set without leaking the forgotten member (`CSFP-I05`), and complete physical purge under §4.1 |
+| `CSFP-NEG-09` | Implementation reports global forget completion while a per-resource physical deletion is missing, failed, or lacks a terminal record | Reject as false completion; the resource stays logically suppressed and the outcome is incomplete (`CSFP-I03`, §4.1, SC-17) |
 | `CSFP-NEG-08` | Concurrent adjudication computed on pre-fence snapshot races with authoritative `ForgetFence` installation | Reject or retry fail-closed at commit-time revalidation; zero post-fence commit (`CSFP-I02`, `CSFP-I07`) |
 
 ## 6. Change control and non-goals

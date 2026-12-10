@@ -34,7 +34,7 @@ document_metadata:
 ---
 
 - Source: [Canonical specification](../../../03-memory-brain/conflict-set-forget-propagation-and-t1-idempotency-contract.md)
-- Source revision: e3bded5ff796aef7a90c6d55344b3486fd72aa2e
+- Source revision: 2dbd1f757e97f618543c5b46f5295afc8255bdf9
 
 # ConflictSet/TypedSupersedes 遗忘传播与 Forget T1 幂等重入契约
 
@@ -77,7 +77,7 @@ document_metadata:
 
 当 `ConflictSet` 引用的任一 `Claim`/`Memory` 或 `TypedSupersedes` 边的任一端点被权威 `ForgetFence`/Tombstone 覆盖时：
 
-1. **聚合载荷擦除**：在 T1 同步失效边界内，必须从 `ConflictSet` 聚合体中清除已遗忘成员的内容、摘要、摘录与标识性元数据。
+1. **聚合载荷擦除**：在 T1 同步失效边界内，已遗忘成员的内容、摘要、摘录与标识性元数据必须从 `ConflictSet` 聚合体的所有受治理读取路径上变为不可取回，并必须写入持久的按资源失效记录；底层持久载荷的物理删除遵循第 4.1 节的逻辑/物理分离，且不得假定跨存储的原子性。
 2. **`TypedSupersedes` 边失效**：凡源端或目标端被权威 Forget Tombstone 覆盖的 `TypedSupersedes` 边，均必须失效并从谱系遍历、检索与冲突消解中排除。
 3. **确定性裁决作废与状态迁移（覆盖全部既有状态）**：
    - **剩余活跃未遗忘成员不足两条**（无论原处于 `open`、`resolved` 或 `accepted_coexistence`，包括原处于 `open` 状态的两成员集合退化为单成员）：原裁决（若有）必须作废，该 `ConflictSet` 必须清理退场且不泄露已遗忘成员信息。
@@ -88,20 +88,26 @@ document_metadata:
 
 ## 4. Forget T1 同步失效集合与幂等重入等价性
 
-Forget T1 定义单一完整的逻辑同步失效集合，必须在 T1 提交边界内原子执行：
+Forget T1 定义单一完整的逻辑同步失效集合，其逻辑结果 `（a）`、`（b）`、`（d）` 必须在 T1 提交边界内原子执行；`（c）` 中的跨资源物理擦除明确不在此原子边界内，由第 4.1 节管辖：
 
 - （a）对覆盖目标执行遗忘生命周期投影；该投影仅建立逻辑不可见与围栏抑制，不得在 T1 阶段将规范 `Memory` 提前置为终态 `Forgotten`——终态转换须在 Owner I 全局完成标准达成后独立执行（见 `09-security-governance/global-forget-target-inventory-and-completion-evidence.md` 的全局完成证据向量）；
-- （b）同步清除主持久化制品与派生制品，包含 `ConflictSet` 成员/聚合擦除与 `TypedSupersedes` 边失效；
-- （c）同步失效覆盖遗忘目标的派生向量索引与检索索引条目；
+- （b）为每个受影响逻辑资源——`ConflictSet` 成员/聚合体、`TypedSupersedes` 边、主记录，以及派生向量索引与检索索引条目——写入持久的按资源失效记录，并建立自 T1 提交边界起使其不可读取的读取抑制状态；
+- （c）对这些资源的物理擦除，不得声称属于 T1 原子边界：其必须在显式的按资源事务边界下执行，具备幂等重放、失败恢复与可验证完成，且不得假定跨独立存储的单一事务（第 4.1 节；`10-storage-consistency/storage-physical-consistency-contract.md` SC-17）；
 - （d）持久化入队异步下游清理意图。
 
 **全量等价重入不变量：** 在既有 `ForgetFence` 下幂等重入 Forget T1 时，必须执行与首次 T1 执行完全等价的完整同步失效集合 `（a）–（d）`。重入分支不得假定先前执行已完成而跳过同步向量/派生索引失效或 `ConflictSet`/`TypedSupersedes` 擦除。
+
+### 4.1 逻辑不可见性与跨资源物理删除
+
+T1 的原子保证仅覆盖三类结果：逻辑不可见、`ForgetFence`/`RestoreFenced` 读取抑制，以及持久的清理意图入队，外加 `（b）` 的按资源持久失效记录。它不主张对独立存储的跨库单事务提交：`10-storage-consistency/storage-physical-consistency-contract.md` 的 SC-17 仍将跨资源 GID/COC 协调协议记录为未冻结、未证明，本契约不得假定该协议或任何等价的隐式原子性。
+
+因此，`ConflictSet` 聚合载荷、`TypedSupersedes` 边、主记录以及向量/检索索引条目的物理删除，必须在显式的按资源事务边界下执行，并对每个受影响资源满足：参与者身份稳定、持久的 prepare 与终态记录、确定性重放，以及单一已接受的终态裁决权威。上述任一项缺失、不可验证，或资源不可达时，该资源必须保持逻辑抑制状态，并必须报告为未完成而非已完成。可验证完成意味着每个受影响资源都暴露可查询的终态记录；部分执行不得表示为成功完成，与 Owner I 全局完成证据契约保持一致。
 
 ## 5. 规范不变量（`CSFP-I01`–`CSFP-I07`）与负向向量
 
 - `CSFP-I01`：`{open, resolved, accepted_coexistence}` 为 `ConflictSet` 唯一权威状态枚举；遗留标签严格依据权威证据映射，否则 fail-closed 拒绝。
 - `CSFP-I02`：所有 `ConflictSet` 与 `TypedSupersedes` 操作均对 `ForgetFence`、`PermissionEpoch` 与 `RestoreFenced` 执行 fail-closed 门控，并与 `ForgetFence` 安装线性化且在提交边界重校验。
-- `CSFP-I03`：已遗忘成员在 `ConflictSet` 聚合体中不留任何可恢复载荷、摘要或元数据。
+- `CSFP-I03`：已遗忘成员的内容、摘要与元数据在自 T1 边界起的任何受治理读取路径上均不可取回；物理擦除的完成由按资源终态记录证明（第 4.1 节，SC-17），绝不从跨库事务推断。
 - `CSFP-I04`：凡触及已遗忘端点的 `TypedSupersedes` 边均失效并排除出遍历路径。
 - `CSFP-I05`：遗忘决定性成员将作废既有的 `resolved`/`accepted_coexistence` 裁决；任何受影响 `ConflictSet`（无论原为 `open`、`resolved` 或 `accepted_coexistence`）在剩余活跃未遗忘成员不足两条时均清理退场且零泄露。
 - `CSFP-I06`：Forget T1 幂等重入执行完整同步失效集合（含向量/派生索引失效），零跳步。
@@ -111,12 +117,13 @@ Forget T1 定义单一完整的逻辑同步失效集合，必须在 T1 提交边
 |---|---|---|
 | `CSFP-NEG-01` | 持久化层返回未识别状态或缺少权威消歧证据的 `Adjudicated`/`Closed` 记录 | fail-closed；拒绝未映射或歧义状态标记 |
 | `CSFP-NEG-02` | `RestoreFenced` 或 `ForgetFence` 权威缺失时读写 `ConflictSet` | fail-closed；零读取且零变更 |
-| `CSFP-NEG-03` | 遗忘覆盖 `resolved` 或 `accepted_coexistence` 状态 `ConflictSet` 的决定性成员（或缺少非决定性证据） | 擦除聚合载荷，作废原裁决（不得保留 `resolved`/`accepted_coexistence`），按剩余活跃成员迁移至 `open`（`>= 2`）或退场（`< 2`）且零泄露 |
+| `CSFP-NEG-03` | 遗忘覆盖 `resolved` 或 `accepted_coexistence` 状态 `ConflictSet` 的决定性成员（或缺少非决定性证据） | 在 T1 使聚合载荷不可取回，作废原裁决（不得保留 `resolved`/`accepted_coexistence`），按剩余活跃成员迁移至 `open`（`>= 2`）或退场（`< 2`）且零泄露，并按第 4.1 节完成物理清除 |
 | `CSFP-NEG-04` | 遗忘覆盖 `TypedSupersedes` 源端或目标端 | 边失效并从谱系/检索中排除 |
-| `CSFP-NEG-05` | 存在带外遗留向量索引条目时触发 Forget T1 幂等重入 | 执行完整 `（a）–（d）` 集合并同步失效遗留向量索引条目 |
+| `CSFP-NEG-05` | 存在带外遗留向量索引条目时触发 Forget T1 幂等重入 | 执行完整 `（a）–（d）` 集合，在 T1 逻辑抑制遗留向量索引条目，并按第 4.1 节完成其物理删除 |
 | `CSFP-NEG-06` | 重入分支因围栏已存在而企图跳过索引失效 | 按违反 `CSFP-I06` 契约拒绝 |
-| `CSFP-NEG-07` | 遗忘覆盖原处于 `open` 状态的两成员 `ConflictSet` 之一 | 擦除聚合载荷并使退化后的单成员集合清理退场且零泄露（`CSFP-I05`） |
+| `CSFP-NEG-07` | 遗忘覆盖原处于 `open` 状态的两成员 `ConflictSet` 之一 | 在 T1 使聚合载荷不可取回，使退化后的单成员集合清理退场且零泄露（`CSFP-I05`），并按第 4.1 节完成物理清除 |
 | `CSFP-NEG-08` | 基于围栏前快照的并发裁决与权威 `ForgetFence` 安装发生竞态 | 在提交边界重校验 fail-closed 拒绝或重试；零围栏后提交（`CSFP-I02`、`CSFP-I07`） |
+| `CSFP-NEG-09` | 实现宣告全局遗忘完成，但某个按资源物理删除缺失、失败或缺少终态记录 | 按虚假完成拒绝；该资源保持逻辑抑制，结论为未完成（`CSFP-I03`、第 4.1 节、SC-17） |
 
 ## 6. 变更控制与非目标
 
