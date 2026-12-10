@@ -49,7 +49,7 @@ document_metadata:
 # 离线 Adapter 重连隔离与迟到 ACK 契约
 
 - 源规范：[规范性原文](../../../07-agent-integration/offline-adapter-reconnect-and-late-ack-contract.md)
-- 源文件版本：6d141c5a693c8c6341bd024a28a5cf579b2a35d6
+- 源文件版本：a2c852c71b657855e2cb81a7e9b81ac773468e43
 
 - 文档 ID：G-OFFLINE-RECONNECT-001；版本 0.1.0。
 - 状态：**Draft / Candidate / Informative / Non-Canonical**。仅为待审查架构约束提案；不代表 Owner 批准、实现声明或 Wire Schema 冻结。
@@ -106,7 +106,7 @@ BLOCKED 是隔离终态，直到执行 §4 的显式管理员恢复。任何迁�
 | 崩溃 / 恢复位置 | 必需恢复行为 |
 |---|---|
 | H Reconciliation Attestation 持久签发前崩溃，包括 Attesting 期间或提交结果不确定时。 | 恢复时必须针对精确规范 `fence_scope_key` 回读权威 D 高水位 `(fence_scope_key, fence_generation, fencing_token)` 与 H 持久化证明；丢弃易失进度，保留隔离/审计证据，结果不确定一律维持 `QuarantinedOnReconnect`（严禁静默晋升为 `Ready`/`Active`），从 VerifyingD 重启并依次重跑 D、I、G。 |
-| Attestation 持久签发后崩溃。 | 仅在重新执行 D 高水位 CAS 且证明仍当前后，幂等重放同一不可变 Attestation。CAS 失败/不可用时立即回到 QuarantinedOnReconnect 并从 D 重启。 |
+| Attestation 持久签发后崩溃。 | 仅在针对精确规范 `fence_scope_key` 执行只读权威 D 高水位回读与 `(fence_scope_key, fence_generation, fencing_token)` 当前性核验（非第二次 CAS）证明仍当前后，才可幂等重放同一不可变 Attestation。D 高水位陈旧、失配或不可用时立即回到 QuarantinedOnReconnect 并从 D 重启。 |
 | 任何未闭环对账状态下重启。 | 恢复持久化隔离；不得根据进程启动、传输可用、缓存 ACK 或历史 ALLOW 推断 Active。 |
 | 请求恢复 BLOCKED。 | 经认证管理员人工检查受阻快照、核验当前 D/I/G 权威，并将操作者身份、原因码和精确受阻快照写入只追加审计证据。之后仅转入 QuarantinedOnReconnect，并重新执行 D→I→G。 |
 

@@ -14,7 +14,7 @@ acceptance_authority: NOT_ASSIGNED
 attribution: "AI-assisted governance evidence registration and Session Evidence CI remediation"
 date: "2026-12-10"
 repository: oahcom/AiMemoryBrainArchitecture
-base_branch: release/2026-12-10
+base_branch: release/2026-12-11
 base_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
 prompt_file: "14-ai-development/work-items/AID-2027-324/prompt-v1.md"
 prompt_sha256: "92138bb1ec3db16d0c04b5741f82874bc6ad3a587423363c233db1a61467864f"

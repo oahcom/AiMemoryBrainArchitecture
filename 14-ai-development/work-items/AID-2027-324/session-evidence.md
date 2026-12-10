@@ -52,7 +52,7 @@ document_metadata:
 - Role: `governance_evidence_registration_and_ci_remediation`
 - Repository: `oahcom/AiMemoryBrainArchitecture`
 - Work item: `AID-2027-324`
-- Target branch: `release/2026-12-10`
+- Target branch: `release/2026-12-11`
 - Base commit: `88ec0983d2d39b085fe346dda07566c610d26a84`
 - Worker branch: `arch/w2-t4-issue-3224-offline-reconnect`
 - Related declared AI-assisted issue: `#3224`

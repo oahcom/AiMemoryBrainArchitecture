@@ -49,7 +49,7 @@ document_metadata:
 # Reconciliation Attestation 与离线重连协议契约
 
 - 源规范：[规范性原文](../../../08-bmcp-protocol/reconciliation-attestation-and-reconnect-contract.md)
-- 源文件版本：7d66c85acef35d374cc3c8de7ea83e0b8262a5ce
+- 源文件版本：0a17b261007de53154d540a70d7ad11522f1793c
 
 - 文档 ID：H-RECONCILIATION-ATTESTATION-001；版本 0.1.0。
 - 状态：**Draft / Candidate / Informative / Non-Canonical**。仅为 H 侧架构提案；不代表 Owner 批准、BMCP Wire Schema 已采纳、实现或生产符合性。
@@ -154,7 +154,7 @@ G §2 `RejectedD` 完备性闭合映射（针对 D 权威不可用与目标不�
 
 - Attestation 持久签发前崩溃，必须丢弃在途验证进度。H MUST 保持隔离并从 VerifyingD 重启，然后重新执行 I 和 G。
 - 若崩溃、超时或传输故障导致 Attesting 提交结果不确定，恢复时必须针对精确规范 `fence_scope_key` 回读权威 D 高水位 `(fence_scope_key, fence_generation, fencing_token)` 与 H 持久化证明。若提交确认缺失、存在歧义或与当前 D 高水位不匹配，H MUST 维持 `QuarantinedOnReconnect` 并从 `VerifyingD` 重启，严禁静默晋升为 `Ready` 或 `Active`。
-- Attestation 经确认持久签发后，重启仅可重放精确不可变 Attestation，且必须先重新执行 D 高水位 CAS 证明仍当前。CAS 失败/不可用时返回 QuarantinedOnReconnect。
+- Attestation 经确认持久签发后，重启仅可重放精确不可变 Attestation，且必须先针对精确规范 `fence_scope_key` 执行只读权威 D 高水位回读与 `(fence_scope_key, fence_generation, fencing_token)` 当前性核验（非第二次 CAS）证明仍当前。D 高水位陈旧、失配或不可用时返回 QuarantinedOnReconnect。
 - 相同 attestation_id 且规范证据相同的重放返回原不可变 Attestation。同一身份但证据不同属于完整性冲突：保留两个 Digest 的审计证据，不得覆盖。
 - H Attestation 幂等性独立于 H 请求幂等命名空间、G Delivery 身份、G Applied 唯一性、D Fence 命名空间和 I PermissionEpoch。不得用其中任何身份替代。
 - 已持久化 Attestation 是此前成功检查的证据，不是永久授权。每次重连/重放仍必须检查当前 D 和 I。
@@ -172,8 +172,8 @@ G §2 `RejectedD` 完备性闭合映射（针对 D 权威不可用与目标不�
 | H07 | G AppliedAttestation 格式错误、伪造或签名无效。 | RejectedG；精确映射第 6 行。 |
 | H08 | Reconciliation Attestation 伪造或签发后被修改。 | 完整性拒绝；保持隔离并保留审计证据。 |
 | H09 | Attestation 签发前崩溃。 | 从 D 重启；不得从最后一个内存阶段恢复。 |
-| H10 | Attestation 签发后崩溃且 D CAS 仍当前。 | 幂等重放精确不可变 Attestation。 |
-| H11 | Attestation 签发后崩溃且 D CAS 陈旧/不可用。 | 隔离并从 D 重启。 |
+| H10 | Attestation 签发后崩溃且针对 `(fence_scope_key, fence_generation, fencing_token)` 的权威 D 高水位回读仍当前。 | 幂等重放精确不可变 Attestation（只读核验，非第二次 CAS）。 |
+| H11 | Attestation 签发后崩溃且针对 `(fence_scope_key, fence_generation, fencing_token)` 的权威 D 高水位回读陈旧、失配或不可用。 | 隔离并从 D 重启。 |
 | H12 | 试图用 H Attestation 或 ACK 替代 G Applied、D Proof 或 I Authorization。 | 拒绝权威替代；不推进状态。 |
 | H13 | Attesting 提交边界并发交错推进 D `fence_generation`（`N -> N+1`）或 `#3223` `fencing_token`，或 `#3223` 线性化权威不可用 / 崩溃导致提交结果不确定。 | 在 `#3223` 唯一串行权威下原子条件提交 Fail-Closed 拒绝；不持久化/签发 Attestation；恢复时回读权威 D 高水位与 H 持久化证明，存在任何不确定性一律维持 `QuarantinedOnReconnect`（严禁静默晋升为 `Ready`/`Active`）并从 VerifyingD 重启；普通读取后写入或进程内锁判定为不合规。 |
 | H14 | D Proof 或高水位状态携带来自不同 `fence_scope_key` 的相等或更高 `fence_generation`，或缺失规范 `ForgetFenceCursor` 字段。 | Fail-Closed 进入 RejectedD（按 §5 闭合映射第 2 行输出 `D_TARGET_INAPPLICABLE`）；严禁跨作用域代际比较；不持久化/签发 Attestation。 |

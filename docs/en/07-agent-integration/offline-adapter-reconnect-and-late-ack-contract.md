@@ -49,7 +49,7 @@ document_metadata:
 # Offline Adapter Reconnect Isolation and Late-ACK Contract
 
 - Source: [Normative source specification](../../../07-agent-integration/offline-adapter-reconnect-and-late-ack-contract.md)
-- Source revision: 6d141c5a693c8c6341bd024a28a5cf579b2a35d6
+- Source revision: a2c852c71b657855e2cb81a7e9b81ac773468e43
 
 - Document ID: G-OFFLINE-RECONNECT-001; version 0.1.0.
 - Status: **Draft / Candidate / Informative / Non-Canonical**. Proposed architecture constraints only; no Owner approval, implementation claim or wire-schema freeze is asserted.
@@ -106,7 +106,7 @@ The three rejection states are distinct internal states, not Wire Codes. A failu
 | Crash / recovery point | Required recovery |
 |---|---|
 | Crash before H Reconciliation Attestation is durably issued, including during Attesting or when commit outcome is uncertain. | Re-read authoritative D high-water `(fence_scope_key, fence_generation, fencing_token)` for the exact canonical `fence_scope_key` and H durable attestation proof; discard volatile progress, preserve quarantine/audit evidence, remain in `QuarantinedOnReconnect` on any uncertainty (never silently promoting to `Ready`/`Active`), restart at VerifyingD and rerun D, I and G in order. |
-| Crash after attestation is durably issued. | Replay only the same immutable attestation after a fresh D high-water CAS proves it current. Failed/unavailable CAS immediately re-enters QuarantinedOnReconnect and restarts at D. |
+| Crash after attestation is durably issued. | Replay only the same immutable attestation after a fresh read-only authoritative D high-water re-read and currentness verification on `(fence_scope_key, fence_generation, fencing_token)` for the exact canonical `fence_scope_key` proves it current (not a second CAS). Stale, mismatched, or unavailable D high-water immediately re-enters QuarantinedOnReconnect and restarts at D. |
 | Restart with any unclosed reconciliation state. | Restore durable isolation; never infer Active from process start, transport availability, cached ACK or prior ALLOW. |
 | BLOCKED recovery request. | Authenticated administrator manually inspects the blocked snapshot, verifies current D/I/G authorities, and records operator identity, reason code and exact blocked snapshot in append-only audit evidence. Then transition only to QuarantinedOnReconnect and rerun D→I→G. |
 
