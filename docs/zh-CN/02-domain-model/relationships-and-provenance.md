@@ -182,6 +182,7 @@ Forget 依赖发现 MUST 遍历这些引用及其已登记的派生对象。
 - **保留 `forget_dependency_index_refs`：** `LineageCompactionCheckpoint` MUST 在压缩、检查点持久化及崩溃恢复全程完整保留 `forget_dependency_index_refs`。压缩 MUST NOT 丢弃、弱化或切断 Forget 依赖引用。
 - **检查点必需契约与确定性重建：** 每个 `LineageCompactionCheckpoint` MUST 持久化 `checkpoint_id`、`target_ref`、`covered_provenance_refs`、精确的 `canonical_source_identities`（`Set<CanonicalSourceIdentity>`）、精确的 `canonical_source_version_identities`（`Set<CanonicalSourceVersionIdentity>` 及其受治理的 profile/映射版本）、精确的 `provenance_ancestor_closure_refs`（覆盖压缩派生链的权威 Provenance 祖先可达性闭包）、`forget_dependency_index_refs`、`integrity_digest` 与 `created_at`。给定相同的前置检查点与规范 Provenance 记录，重建 MUST 具备确定性，在加载与恢复时校验 `integrity_digest`，并完整复现 §6 全部三个排除维度（规范来源身份、规范来源版本身份与共同 Provenance 祖先）上的精确 `A2-4` 成对独立性判定。
 - **成员无法证明时 Fail-Closed：** 凡无法证明精确 `Set<CanonicalSourceIdentity>` 成员集合、`canonical_source_version_identities`/profile 映射、权威 Provenance 祖先闭包、`forget_dependency_index_refs` 或检查点完整性（缺失、损坏、截断或无法验证），操作 MUST fail-closed（`FAIL_CLOSED`），阻止压缩提交、将 `A2-4` 独立性资格保持为 `UNKNOWN`（MUST NOT 提升为独立支持）、拒绝任何不安全的 Forget 排除或来源独立性假设，并要求从权威规范 Provenance 记录确定性重建。
+- **授权 Forget 擦除与隐私安全检查点治理（§6/§9 协调契约）：** `CanonicalSourceIdentity.normalized_key` 在持久化进入检查点前 MUST 经 Owner I 的保留/隐私策略进行隐私分类；原始个人标识（如电子邮箱、私有消息 ID 或原始外部账户句柄）MUST NOT 原样持久化于不可变 `LineageCompactionCheckpoint` 中，而 MUST 替换为策略允许的非内容不透明/假名化谱系键，或排除出不可变压缩。允许保留的非内容 tombstone 元数据（`checkpoint_id`、`erasure_epoch`、`forget_operation_id`、`invalidated_member_count`，以及经授权且策略允许的非内容谱系键）与可擦除字段（任何携带或关联可擦除个人身份的 `normalized_key`、`canonical_source_version_identities`、`provenance_ancestor_closure_refs` 或 `forget_dependency_index_refs` 条目）明确分离。当授权 Forget 操作擦除持久化检查点覆盖的任一成员时，Forget 事务 MUST 原子完成：（1）擦除或以 tombstone 替换受影响的检查点成员；（2）在同一原子边界内重算 `integrity_digest` 并更新/裁剪 `forget_dependency_index_refs`——若无法确定性重建剩余未擦除成员，则将检查点标记为 `ERASED_INVALIDATED`；（3）若检查点擦除/失效或依赖索引更新失败，Forget 完成状态 MUST fail-closed（MUST NOT 报告 Forget `COMPLETED`）。任何下游消费者遇到 `ERASED_INVALIDATED` 或 tombstone 脱敏检查点时，MUST 将受影响的 `A2-4` 成对独立性判定保持为 `UNKNOWN`（MUST NOT 将已擦除/脱敏成员提升为独立支持，亦 MUST NOT 重建已遗忘内容）。
 
 ## 6. Evidence Strength 与独立性
 
@@ -227,7 +228,7 @@ Provenance 边必须与目标 Version 原子提交，或通过 Transactional Out
 
 Forget 可以删除/去标识化来源 Payload、摘录、Provenance 元数据、派生 Memory、Relation、Index、Cache、Context 和 Backup。关系图用于发现依赖，但不得仅为了证明删除而继续保留被禁止的个人内容。
 
-**DECIDED：** 血缘元数据与删除审计元数据必须和来源内容分开治理。需要擦除时，只能保留不能重建已遗忘内容且被策略允许的 Tombstone 元数据。
+**DECIDED：** 血缘元数据与删除审计元数据必须和来源内容分开治理。需要擦除时，只能保留不能重建已遗忘内容且被策略允许的 Tombstone 元数据。 当授权 Forget 与已持久化的 `LineageCompactionCheckpoint` 存在交集时，检查点原子擦除/失效、`integrity_digest` 与 `forget_dependency_index_refs` 更新、Forget 完成状态 fail-closed 及下游 `UNKNOWN` 独立性保持 MUST 遵循 §5B。
 
 ## 10. 安全、性能与验收
 
