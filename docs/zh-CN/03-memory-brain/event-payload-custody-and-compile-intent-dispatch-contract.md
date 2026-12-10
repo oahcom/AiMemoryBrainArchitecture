@@ -40,7 +40,7 @@ document_metadata:
 # 事件摄入载荷字节托管、SHA-256 完整性、编译意图租约与启动回填契约（SR24-04）
 
 - 源规范：[`03-memory-brain/event-payload-custody-and-compile-intent-dispatch-contract.md`](../../../03-memory-brain/event-payload-custody-and-compile-intent-dispatch-contract.md)
-- 源版本: 0b99adde087476f6016f29ec7b2e87e2b0d6c598
+- 源版本: 77ec91f76464d7297963df06d56d5dbf6aaf7f0a
 
 ## 1. 范围、非重叠边界与不变量
 - **关联 Issue / 赛道**：`#3740`（`SR24-04`，Owner D 主责；Owner E/G/H/I 会签）。
@@ -55,7 +55,7 @@ document_metadata:
 
 ## 3. `CompileIntentLeaseRecord`（多进程围栏调度租约）
 1. **原子落盘**：`Event` 与初始 `CompileIntent`（`PENDING`、`attempt_seq=0`、`fence_epoch=0`）在单本地 ACID 事务内原子提交，强制 `UNIQUE(event_id)`。
-2. **排他围栏认领**：多进程通过 `FOR UPDATE SKIP LOCKED`（PG）或 `BEGIN IMMEDIATE` + 条件 CAS（SQLite）认领 `PENDING` 或过期 `LEASED` 行，原子递增 `attempt_seq` 与 `fence_epoch`，写入 `worker_lease_id` 与 `lease_expires_at_utc [TO_VALIDATE]`（心跳间隔与 `max_attempts` 标 `[TO_VALIDATE]`）。
+2. **排他围栏认领**：多进程通过非阻塞排他行认领或立即串行事务 + 条件 CAS认领 `PENDING` 或过期 `LEASED` 行，原子递增 `attempt_seq` 与 `fence_epoch`，写入 `worker_lease_id` 与 `lease_expires_at_utc [TO_VALIDATE]`（心跳间隔与 `max_attempts` 标 `[TO_VALIDATE]`）。
 3. **陈旧写者隔离与终态不可逆**：心跳与完成提交 MUST 校验 `(intent_id, worker_lease_id, fence_epoch)`，旧纪元返 `ERR_SR2404_STALE_FENCE_EPOCH`；终态（`COMPLETED`/`QUARANTINED`/`SUPPRESSED_FORGOTTEN`/`EXHAUSTED_HANDOFF`）不可回退（`I-06`、`I-16`）。
 
 ## 4. `StartupBackfillLedgerRecord`（崩溃安全启动回填与 `ForgetFence` 过滤）

@@ -40,7 +40,7 @@ document_metadata:
 # Event Ingestion Payload-Byte Custody, SHA-256 Integrity, Compile-Intent Lease, and Startup Backfill Contract (SR24-04)
 
 - Source: [`03-memory-brain/event-payload-custody-and-compile-intent-dispatch-contract.md`](../../../03-memory-brain/event-payload-custody-and-compile-intent-dispatch-contract.md)
-- Source revision: 0b99adde087476f6016f29ec7b2e87e2b0d6c598
+- Source revision: 77ec91f76464d7297963df06d56d5dbf6aaf7f0a
 
 ## 1. Scope, Non-Overlap, and Invariants
 - **Issue / Track**: `#3740` (`SR24-04`, Owner D; co-sign Owners E/G/H/I).
@@ -55,7 +55,7 @@ document_metadata:
 
 ## 3. `CompileIntentLeaseRecord` (Fenced Multi-Process Dispatch Lease)
 1. **Atomic Seed**: `Event` and initial `CompileIntent` (`PENDING`, `attempt_seq=0`, `fence_epoch=0`) commit in a single local ACID transaction with `UNIQUE(event_id)`.
-2. **Exclusive Fenced Claiming**: Multi-process workers claim `PENDING` or expired `LEASED` rows via `FOR UPDATE SKIP LOCKED` (PostgreSQL) or `BEGIN IMMEDIATE` + conditional CAS (SQLite), atomically incrementing `attempt_seq` and `fence_epoch`, and setting `worker_lease_id` and `lease_expires_at_utc [TO_VALIDATE]` (`heartbeat_interval_ms [TO_VALIDATE]`, `max_attempts [TO_VALIDATE]`).
+2. **Exclusive Fenced Claiming**: Multi-process workers claim `PENDING` or expired `LEASED` rows via non-blocking exclusive row-claim or immediate serialized transaction + conditional CAS, atomically incrementing `attempt_seq` and `fence_epoch`, and setting `worker_lease_id` and `lease_expires_at_utc [TO_VALIDATE]` (`heartbeat_interval_ms [TO_VALIDATE]`, `max_attempts [TO_VALIDATE]`).
 3. **Stale-Worker Fencing & Terminal Immutability**: Heartbeats and completions MUST match `(intent_id, worker_lease_id, fence_epoch)`; stale epochs fail closed with `ERR_SR2404_STALE_FENCE_EPOCH`. Terminal states (`COMPLETED`, `QUARANTINED`, `SUPPRESSED_FORGOTTEN`, `EXHAUSTED_HANDOFF`) are irreversible (`I-06`, `I-16`).
 
 ## 4. `StartupBackfillLedgerRecord` (Crash-Safe Backfill & ForgetFence Filter)
