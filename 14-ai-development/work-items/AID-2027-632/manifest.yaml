@@ -14,8 +14,9 @@ acceptance_authority: NOT_ASSIGNED
 attribution: "User-authorized pure-architecture contract delivery for Issue #3528 (PR #3692) targeting release/2026-12-10."
 date: "2026-12-10"
 repository: oahcom/AiMemoryBrainArchitecture
-base_branch: release/2026-12-10
+base_branch: release/2026-12-11
 base_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
+pull_request: 3692
 scope:
   objective: "Deliver standalone pure-architecture contract and 1:1 EN/ZH bilingual mirrors for Issue #3528 (PR #3692) bound 1-to-1 to AID-2027-632."
   in_scope:
@@ -37,6 +38,7 @@ evidence:
 documentation:
   - path: "01-system-architecture/ingress-recall-queue-isolation-and-cross-flow-retry-contract.md"
     relationship: design
+    blob_sha: "ba082eaa76e1f27845b592cfdb563f65161e4d7e"
   - path: "docs/en/01-system-architecture/ingress-recall-queue-isolation-and-cross-flow-retry-contract.md"
     relationship: reference
   - path: "docs/zh-CN/01-system-architecture/ingress-recall-queue-isolation-and-cross-flow-retry-contract.md"
@@ -48,14 +50,11 @@ documentation:
   - path: "14-ai-development/work-items/AID-2027-632/session-evidence.md"
     relationship: evidence
 implementation:
-  status: IMPLEMENTED
+  status: NOT_APPLICABLE
   summary: "Standalone pure-architecture contract and 1:1 EN/ZH mirrors for Issue #3528 (PR #3692) plus AID-2027-632 bundle."
-  files_changed:
-    - "01-system-architecture/ingress-recall-queue-isolation-and-cross-flow-retry-contract.md"
-    - "docs/en/01-system-architecture/ingress-recall-queue-isolation-and-cross-flow-retry-contract.md"
-    - "docs/zh-CN/01-system-architecture/ingress-recall-queue-isolation-and-cross-flow-retry-contract.md"
+  files_changed: []
   tests:
-    - "python3 scripts/check_document_management.py --require-changed origin/release/2026-12-10"
+    - "python3 scripts/check_document_management.py --require-changed origin/release/2026-12-11"
     - "python3 scripts/check_source_revision_pointers.py"
     - "python3 scripts/check_bilingual_docs.py"
     - "python3 scripts/ci/check_work_item_documentation_links.py --tree HEAD"

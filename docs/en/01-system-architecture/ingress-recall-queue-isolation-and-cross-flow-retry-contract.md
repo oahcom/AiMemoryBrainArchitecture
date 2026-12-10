@@ -52,7 +52,7 @@ document_metadata:
 
 - Source: [Canonical root contract](../../../01-system-architecture/ingress-recall-queue-isolation-and-cross-flow-retry-contract.md)
 - Source: [01-system-architecture/ingress-recall-queue-isolation-and-cross-flow-retry-contract.md](../../../01-system-architecture/ingress-recall-queue-isolation-and-cross-flow-retry-contract.md)
-- Source revision: e787b1338a0163de8ddcbba480263f3c7a9ad41f
+- Source revision: ba082eaa76e1f27845b592cfdb563f65161e4d7e
 - Chinese counterpart: [写入/召回队列隔离（DF-02）与跨流有界重试/元数据信封契约](../../zh-CN/01-system-architecture/ingress-recall-queue-isolation-and-cross-flow-retry-contract.md)
 - Status: `Under-Review` / `Unverified` (Stage-1 Pure-Arch Contract for Issue `#3528` / `SR22-05`, closing `DF-02`; binds to `I-13`, `I-16`, `I-20`, `I-22`, `I-23`, `I-24`; no `I-25`).
 

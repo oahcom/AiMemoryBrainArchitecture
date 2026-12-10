@@ -51,7 +51,7 @@ document_metadata:
 # 写入/召回队列隔离（`DF-02`）与跨流有界重试/元数据信封契约（`SR22-05`）
 
 - 源规范：[根级完整规范文档](../../../01-system-architecture/ingress-recall-queue-isolation-and-cross-flow-retry-contract.md)
-- 源文件版本：e787b1338a0163de8ddcbba480263f3c7a9ad41f
+- 源文件版本：ba082eaa76e1f27845b592cfdb563f65161e4d7e
 - 英文对应：[Ingress/Recall Queue Isolation (DF-02) and Cross-Flow Bounded Retry / Metadata Envelope Contract](../../en/01-system-architecture/ingress-recall-queue-isolation-and-cross-flow-retry-contract.md)
 - 状态：`Under-Review` / `Unverified`（面向 Issue `#3528` / `SR22-05`、闭合 `DF-02` 的 Stage-1 Pure-Arch 规范契约；绑定 `I-13`、`I-16`、`I-20`、`I-22`、`I-23`、`I-24`，严禁新增 `I-25`）。
 

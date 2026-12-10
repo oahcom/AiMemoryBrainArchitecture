@@ -29,7 +29,7 @@ document_metadata:
       archival_reason: null
       archival_reference: null
   authority:
-    canonical_status: "Canonical"
+    canonical_status: "Candidate"
     canonical_scope: "4-tier bulkhead queue isolation (DF-02), 10-field W3C CrossFlowMetadataEnvelope, and single-layer Full-Jitter deadline-clamped bounded retry contract"
     canonical_scope_id: "architecture/ingress-recall-queue-isolation-cross-flow-retry"
     canonical_scope_keywords:
