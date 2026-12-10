@@ -1,0 +1,110 @@
+work_item_id: AID-2027-081
+title: "Register PR #3181 Session Evidence for Umbrella Issue #1872 (09-security-governance threat model and audit/exception specs)"
+class: DOC
+risk: R1
+risk_rationale: >-
+  This Work Item adds only provenance records and PR description references
+  for PR #3181 (Refs #1872). It does not change runtime behavior, Rust
+  code, CI validators, or any Issue body. Assessed R1 (documentation and
+  provenance records only).
+status: IMPLEMENTED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: USER-PRINCIPAL-DELEGATED
+attribution: >-
+  User-authorized evidence-only registration for PR #3181 (Refs #1872).
+  Worker session 6b18f64a-9aa0-83ee-8e42-f59abdae77c9 is recorded verbatim below.
+
+date: "2026-12-09"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: release/2026-12-09
+
+scope:
+  objective: >-
+    Resolve PR #3181's Session Evidence blockers by binding PR #3181 to
+    pre-policy Umbrella Issue #1872 and registering a dedicated officially
+    claimed AID work item (AID-2027-081) with matching session-evidence
+    records without editing any referenced Issue body.
+  in_scope:
+    - "Create the minimal AID-2027-081 manifest, prompt snapshot, and session-evidence bundle."
+    - "Bind PR #3181 and its #1872 mapping row to AID-2027-081 and its session-evidence file."
+  out_of_scope:
+    - "Editing Issue 3146, Issue #1872, Issue 2915, Issue 3101, or Issue 3064 body or comments."
+    - "Modifying crates/**, scripts/ci/**, .github/**, or any files outside AID-2027-081."
+    - "Weakening any CI gate or modifying the six audited 09-security-governance contract files."
+  acceptance_criteria:
+    - "AID-2027-081 has an official A claim and B projection bound to PR #3181."
+    - "Manifest and session evidence map to Umbrella Issue #1872 with recorded worker session 6b18f64a-9aa0-83ee-8e42-f59abdae77c9."
+    - "Session Evidence, Work item ID claim, Work-item claim uniqueness, and Work Item registry validator pass on PR #3181."
+
+evidence:
+  record: "14-ai-development/work-items/AID-2027-081/session-evidence.md"
+  prompt: "14-ai-development/work-items/AID-2027-081/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2027-081/session-evidence.md"
+  implementation: NOT_APPLICABLE
+
+documentation:
+  - path: "09-security-governance/threat-model-and-adversarial-test-plan.md"
+    relationship: reference
+  - path: "docs/en/09-security-governance/threat-model-and-adversarial-test-plan.md"
+    relationship: reference
+  - path: "docs/zh-CN/09-security-governance/threat-model-and-adversarial-test-plan.md"
+    relationship: reference
+  - path: "09-security-governance/audit-and-exception-governance.md"
+    relationship: reference
+  - path: "docs/en/09-security-governance/audit-and-exception-governance.md"
+    relationship: reference
+  - path: "docs/zh-CN/09-security-governance/audit-and-exception-governance.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-081/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-081/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-081/manifest.yaml"
+    relationship: evidence
+
+implementation:
+  status: NOT_APPLICABLE
+  summary: >-
+    Evidence registration only. The 6-file 09-security-governance bilingual
+    threat-model and audit-and-exception specifications are already present
+    in commit 1874acb65c381743d67d25ded434f49233b80362 on PR #3181.
+  files_changed: []
+  tests:
+    - "Local Work Item registry, GOV-DOC-002, and bilingual docs validation."
+    - "GitHub-backed Session Evidence validation for PR #3181."
+
+session_evidence:
+  - role: "AI-assisted Work Item evidence registration, baseline consistency audit, and subsequent Worker documentation convergence for PR #3181; no independent review or Owner approval."
+    issue_refs:
+      - "#1872"
+    implementing_ai_session: "6b18f64a-9aa0-83ee-8e42-f59abdae77c9"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-081/prompt-v1.md"
+    executed_prompt_sha256: "3e24135df5ebdfe2777f2c3ba187eb4b86d8ce8c12f05e8261eb78db3f2cd0a9"
+    executed_prompt_bytes: 986
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: RECORDED
+    session_reference_note: "Task-supplied Worker session reference (6b18f64a-9aa0-83ee-8e42-f59abdae77c9) recorded verbatim; platform ownership unverified (SESSION_OWNERSHIP_UNKNOWN); reviewer separation governed by AIMBA_REVIEW_EVIDENCE."
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-081/session-evidence.md"
+prompt_file: "14-ai-development/work-items/AID-2027-081/prompt-v1.md"
+prompt_sha256: "3e24135df5ebdfe2777f2c3ba187eb4b86d8ce8c12f05e8261eb78db3f2cd0a9"
+prompt_bytes: 986
+prompt_file_blob_sha: "67d6f663fd0adddfb8e9a22227aa5d8944903099"
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "worker-session:6b18f64a-9aa0-83ee-8e42-f59abdae77c9"
+  reviewer_identity: "independent-dual-chatgpt-reviewers (distinct from worker 6b18f64a-9aa0-83ee-8e42-f59abdae77c9; recorded in PR #3181 AIMBA_REVIEW_EVIDENCE)"
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-081/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-081/prompt-v1.md"
+  blocker_reason: "Awaiting post-push independent dual-review AIMBA_REVIEW_EVIDENCE on the latest HEAD SHA."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
