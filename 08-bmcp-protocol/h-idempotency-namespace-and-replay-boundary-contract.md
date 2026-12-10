@@ -111,7 +111,7 @@ The complete and exclusive lookup identity is HIdempotencyIdentity = (tenant_id,
 The first accepted request binds the full namespace tuple to one immutable request digest and exact final request boundary. Digest algorithm, canonical serialization, volatile transport-field treatment and profile negotiation remain owned by the applicable C/H contract and must be pinned consistently; this proposal does not define a competing digest profile. A retry must reproduce the same semantic digest. Changed semantic payload requires a new logical operation and new key.
 
 
-### 3.6 Normative six-field identity and deterministic isolation mapping (Owner ruling #3324)
+### 3.4 Normative six-field identity and deterministic isolation mapping (Owner ruling #3324)
 
 The sole normative H lookup primary key is:
 
@@ -134,7 +134,7 @@ Isolation invariants: (1) different tenant_id values MUST never collide; (2) dif
 
 The protocol-domain discriminator is fixed by the BMCP contract family, and key-profile is a validation profile, not an additional tuple dimension. Neither may be used to reintroduce a competing tuple. The canonical tuple encoding MUST be versioned, length-delimited, and unambiguous; concatenation with ambiguous delimiters is forbidden.
 
-### 3.7 Key, conflict, tombstone and receipt-signature profile
+### 3.5 Key, conflict, tombstone and receipt-signature profile
 
 The H key MUST be UUIDv7/UUIDv4 (RFC 9562) or unpadded URL-safe Base64 with ASCII length 22–128 and at least 128 bits of CSPRNG entropy. Same six-tuple and same request_digest_sha256 resolves to the original receipt; same six-tuple and different digest MUST return IDEMPOTENCY_PAYLOAD_CONFLICT (HTTP 422 or equivalent BMCP error) without modifying the original receipt. A different six-tuple is isolated, not a conflict against the other tuple.
 
@@ -164,7 +164,7 @@ C final request boundary, CSubmitOutcome and G Applied linearization remain inde
 
 ## 6. Durable receipt and immutability
 
-Candidate minimum receipt fields (vocabulary only; not a frozen schema):
+Normative receipt fields (the 1.0.0 JSON Schema is authoritative; this YAML is an illustrative projection):
 
 ~~~yaml
 receipt_schema: bmcp.h-idempotency-receipt/1.0.0

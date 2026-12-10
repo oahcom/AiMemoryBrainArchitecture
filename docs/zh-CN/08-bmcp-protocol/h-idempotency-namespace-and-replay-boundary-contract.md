@@ -138,14 +138,14 @@ document_metadata:
 
 **跨 tenant/scope 和跨 authority 隔离是硬性不变量。** 相同裸 Key、request digest、operation kind、principal 或 tool 均不能建立不同 `tenant_ref` 或 `authority_ref` 之间的身份关系。隔离判定在元组构造时进行，并且在权威 ledger 查找时再次执行；其位置必须早于 Duplicate 分类、回执检索、重放披露或任何操作副作用。`tenant_ref` 或 `authority_ref` 任一不匹配，都意味着不同命名空间，MUST NOT 被视为另一命名空间的 Duplicate、Conflict，也不得被当作检查另一命名空间回执的许可。Scope 别名必须先由责任 authority 解析为相同的规范 tenant/scope 身份；未经证明的别名不具有等价性。
 
-### 3.4 Request digest 绑定
+### 3.3 Request digest 绑定
 
 首次接受将完整 namespace 元组绑定到一个不可变 request digest 和精确 final request boundary。Digest 算法、规范序列化、volatile transport 字段处理和 profile 协商由适用 C/H 合同拥有，必须一致 pin；本文不创建竞争的 digest profile。重试必须复现相同语义 digest。语义 payload 变化必须创建新逻辑操作和新 Key。
 
 权威 H ledger MUST 在确认完整元组精确相等之后才比较 request digest。同一完整元组下 digest 不匹配属于 §7 定义的 Conflict。不同元组下 digest 匹配不构成 Duplicate，也 MUST NOT 导致跨命名空间回执披露。
 
 
-### 3.6 Owner 裁决：规范六字段身份与确定性隔离映射
+### 3.4 Owner 裁决：规范六字段身份与确定性隔离映射
 
 H 层唯一规范查找主键为：
 
@@ -168,7 +168,7 @@ HIdempotencyIdentity = (tenant_id, owner_id, namespace, operation_type, idempote
 
 protocol-domain discriminator 由 BMCP 契约族固定，key-profile 是校验配置而非额外元组维度。二者均不得用于重新引入竞争元组。规范元组编码必须版本化、长度分隔且无歧义；禁止使用存在歧义的分隔符拼接。
 
-### 3.7 Key、冲突、墓碑与收据签名配置
+### 3.5 Key、冲突、墓碑与收据签名配置
 
 H key 必须采用 UUIDv7/UUIDv4（RFC 9562），或 ASCII 长度 22–128 且至少具有 128 位 CSPRNG 熵的无填充 URL-safe Base64。六元组相同且 request_digest_sha256 相同，必须解析到原收据；六元组相同但 digest 不同，必须返回 IDEMPOTENCY_PAYLOAD_CONFLICT（HTTP 422 或等价 BMCP 错误），不得修改原收据。六元组不同属于隔离的独立身份，不得与另一元组发生冲突比较。
 
@@ -332,6 +332,6 @@ PASS/FAIL 必须针对精确文档版本和证据记录。DOCUMENTED_ONLY 可通
 
 ## 12. 当前处置
 
-**Owner 裁决 #3324——规范子集。** §§3.6–3.7 的 H 六字段身份、确定性隔离映射、Key 语法/熵下限、PG1-04 收据签名、不可变墓碑及同 Key 不同 digest 冲突语义现为规范要求，并取代此前所有竞争元组/签名配置。剩余 EVIDENCE_REQUIRED 检查点仅涉及生产实现与跨 Owner 符合性；本文不声称生产 signer、I issuer 状态执行、D currentness 执行、Storage 保留/压缩或跨 Owner 接受已完成。
+**Owner 裁决 #3324——规范子集。** §§3.4–3.5 的 H 六字段身份、确定性隔离映射、Key 语法/熵下限、PG1-04 收据签名、不可变墓碑及同 Key 不同 digest 冲突语义现为规范要求，并取代此前所有竞争元组/签名配置。剩余 EVIDENCE_REQUIRED 检查点仅涉及生产实现与跨 Owner 符合性；本文不声称生产 signer、I issuer 状态执行、D currentness 执行、Storage 保留/压缩或跨 Owner 接受已完成。
 
 Owner 裁决 #3324 将命名空间组成、规范长度分隔编码、principal/tool 身份维度、admission-relative 重放期限、永久不可复用索引、过期身份拒绝及未定义期限时 fail-closed 行为确立为本 Issue 的规范要求。这是新的 #3324 架构契约，不表示这些变更此前已属于 BMCP 1.2.17 基线。
