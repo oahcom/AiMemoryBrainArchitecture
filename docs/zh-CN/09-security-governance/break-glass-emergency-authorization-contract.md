@@ -45,7 +45,7 @@ document_metadata:
   bilingual_counterpart:
     source: "09-security-governance/break-glass-emergency-authorization-contract.md"
 ---
-- 源版本：d36d73f456831d6d737cacdee866feefb2198211
+- 源版本：fde1138028dad5660bce0f730ed7b40401dcfabb
 - 源规范：[规范源文件](../../../09-security-governance/break-glass-emergency-authorization-contract.md)
 
 # Break-Glass 紧急授权契约
@@ -84,7 +84,7 @@ Break-Glass grant 是短时、明确、仅适用于单次操作的人类/管理�
 序列化前，必须拒绝数组中的任何重复完整规范对象（包括经 RFC 8785 JCS 规范化后相同的对象）；不得静默去重。每个数组均按完整复合键排序：
 
 1. **`approvers`：** 按 `(issuer_id, security_domain, principal_id)` 升序；各字段使用精确 wire 值并按无符号 UTF-8 字节比较；键相同时，再按完整 `PrincipalRef` 对象的 RFC 8785 JCS UTF-8 字节无符号字典序决胜。
-2. **`scope_set`：** 按 [Scope and Permission Model](../../../02-domain-model/scope-and-permission-model.md) 定义的 Owner B 规范 Scope 身份三元组 `(scope_id, scope_kind, namespace_key)` 升序；各字段使用精确 wire 值并按无符号 UTF-8 字节比较；键相同时，再按完整规范化 `ScopeRef` 对象的 RFC 8785 JCS UTF-8 字节无符号字典序决胜。
+2. **`scope_set`：** 按 [Scope and Permission Model](../../../02-domain-model/scope-and-permission-model.md) 定义的 Owner B 规范 Scope 身份三元组 `(scope_id, scope_kind, namespace_key)` 升序；各字段使用精确 wire 值并按无符号 UTF-8 字节比较；序列化前必须拒绝任何重复的 `(scope_id, scope_kind, namespace_key)` 身份三元组，即使非身份元数据不同亦不得接受。
 3. **`obligations`：** 按每项义务条目（无论是规范义务标识串如 `"Audit"`、`"NotifySecurity"`、`"Review"`、`"RevokeAfterUse"`，还是结构化义务对象）的完整规范 RFC 8785 JCS UTF-8 字节无符号字典序升序排列。
 
 所有字节比较均与区域设置无关、区分大小写、不执行 Unicode 规范化；相同前缀时较短字节串在前。完整复合排序键必须具有单射性：若两个元素的完整排序键仍相同，必须拒绝数组并 fail-closed。禁止依赖实现定义的 map、set、区域设置、插入顺序或合并重复项。
@@ -114,7 +114,7 @@ Break-Glass grant 是短时、明确、仅适用于单次操作的人类/管理�
 7. **原因、义务与可审计性：** 原因格式及四项强制义务必须齐全，且激活、使用、到期与终止的持久化审计记录写入能力必须可用（审计持久化不可用或不确定时 fail-closed 拒绝）。
 8. **审批人与签名证明：** 在第 4 步撤销校验之后，quorum、活跃人类角色绑定、已注册密钥归属、`canonical_grant_digest` 及每份 `attestation_digest` 密码学签名均必须一对一验证通过。
 9. **精确绑定：** principal、operation、resource、audience 和 scope 必须完全匹配；禁止委派和常规自动化。
-10. **单次使用与持久化审计提交：** nonce 消耗与强制激活/使用审计记录的持久化落盘，必须与受保护提交/披露操作原子性一起提交（或在受保护操作前完成持久化落盘）；Grant 到期与终止同样必须按 [Scope and Revocation Policy §15](../../../09-security-governance/scope-and-revocation-policy.md#15-capability-propagation-and-break-glass-boundary) 发出持久化审计记录。若持久化审计写入或条件提交失败，必须 fail-closed 拒绝/中止受保护操作且不得消耗 nonce；重复或不确定的 nonce 或审计提交状态均拒绝。
+10. **单次使用与持久化审计提交：** 对于共享原子事务边界的受保护状态提交，nonce 消耗、强制激活/使用审计记录的持久化落盘与受保护提交必须作为单一原子条件事务执行（若持久化审计写入或事务中止，则受保护变更与 nonce 消耗均不生效）。对于非事务性或外部披露边界，必须在跨越披露边界前先完成持久化激活/使用审计落盘与持久化 nonce 消耗：若在 nonce 消耗前持久化审计失败，则 fail-closed 中止且不消耗 nonce 亦不披露；一旦 nonce 已持久化标记为已消耗/执行中，即使下游失败或崩溃亦绝不得回滚或复用（必须申请新的 Grant 与新 nonce）。重复或不确定的 nonce 或审计提交状态一律 fail-closed 拒绝，且 Grant 到期与终止同样必须按 [Scope and Revocation Policy §15](../../../09-security-governance/scope-and-revocation-policy.md#15-capability-propagation-and-break-glass-boundary) 发出持久化审计记录。
 
 所有不可用、格式错误、过期、含糊或不确定的安全证据均必须 fail-closed。先前的 ALLOW、缓存条目或本地快照不能替代当前权威状态。
 
@@ -129,7 +129,7 @@ Grant 在以下最早时点自动失效：自记录激活（`issued_at_secs`）�
 | 情况 | 预期结果 |
 |---|---|
 | 缺少/额外载荷字段、已签字段变更、证明域分隔符不匹配、JCS 重复对象或数组顺序非规范 | 拒绝；`SIGNATURE_INVALID`。 |
-| 预检审计通道不可用，或提交边界处持久化审计记录落盘失败/不确定 | fail-closed 拒绝/中止受保护操作，且不得消耗 nonce。 |
+| 预检审计通道不可用，或在 nonce 消耗前/原子提交内持久化审计记录落盘失败 | fail-closed 拒绝/中止且不执行受保护操作（原子中止不消耗 nonce；披露前已持久化消耗的 nonce 永不复用）。 |
 | 审批人重复、证明缺失/未列出或密钥属于其他审批人 | 拒绝；`BREAK_GLASS_APPROVER_UNVERIFIED`。 |
 | 缺少强制义务或原因无效 | 拒绝；`GRANT_INVALID`。 |
 | Grant 过期、Epoch 过期、issuer/key 或审批人角色已撤销 | 拒绝；不得执行受保护操作。 |
