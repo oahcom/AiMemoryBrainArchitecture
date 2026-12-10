@@ -91,7 +91,7 @@ ScopeRef 必须解析为权威、带版本的注册表条目，包含：
 - 每个展开的 Evidence/Provenance 引用；
 - 返回的任何派生聚合或摘要。
 
-调用方不得通过图计数、排名影响、错误详情或时间侧信道推断其无权访问的端点。F 必须在候选发出前完成过滤；事后过滤不充分。
+Phase 1 必须防止通过图计数、排名影响、错误码或规范响应体结构泄露对象是否存在。F 必须在候选发出前完成过滤；事后过滤不充分。常数时间执行与时序侧信道防护延后至 Phase 2+，不属于 Phase 1 要求。
 
 ### 2.2 Scope DAG 祖先 Deny 上限（Phase 1）
 
@@ -334,6 +334,14 @@ Break-glass 不得在其明确操作/资源/Scope/受众绑定之外授权，不
 #### 15.1 部分 Scope 投影与防侧漏
 
 本小节是 Issue #3123 下部分 Scope 读取与集合投影的唯一规范性权威源。它纳入 Owner 选择的 #1128 Option B（收敛路径 3），并记录 #1191 Option C 的依赖边界。独立 addendum 已被取代；历史追溯说明与负向测试向量由 Issue #3123 记录。
+
+**负向 Fail-closed 验证向量**
+
+| 验证向量 | Phase 1 必须满足的结果 |
+|---|---|
+| 未授权与不存在的 Entity 查询 | 均返回完全相同的 `NOT_FOUND_OR_DENIED` 错误码及规范响应体结构。 |
+| 混合 Scope 集合查询 | 未授权对象的计数、游标或排名泄露均为零。 |
+| 投影上下文无法验证 | 以 `SCOPE_DENIED` Fail-closed；不得扩大至 Tenant 或 Global Scope。 |
 
 **单对象防侧漏。** 调用方按标识查询单个目标对象（Memory、MemoryVersion、Claim、Entity、Relation 或 Provenance 工件）时，边界必须在披露任何目标元数据前应用以下决策表：
 

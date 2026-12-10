@@ -89,7 +89,7 @@ Cross-scope relation traversal requires independent authorization of:
 - every expanded evidence/provenance reference;
 - any derived aggregate or summary returned.
 
-A caller cannot infer an inaccessible endpoint from a graph count, ranking effect, error detail or timing side channel. F must filter before candidate emission; post-filtering is insufficient.
+Phase 1 MUST prevent existence leakage through graph counts, ranking effects, error codes, or canonical response-body structure. F must filter before candidate emission; post-filtering is insufficient. Constant-time execution and timing-side-channel resistance are deferred to Phase 2+ and are not Phase 1 requirements.
 
 ### 2.2 Scope DAG Ancestor Deny Ceiling (Phase 1)
 
@@ -337,6 +337,14 @@ Break-glass MUST NOT authorize outside its explicit action/resource/Scope/audien
 #### 15.1 Partial-scope projection and anti-leakage
 
 This subsection is the sole normative authority for partial-scope reads and collection projection under Issue #3123. It incorporates Owner-selected #1128 Option B (convergence path 3) and records the #1191 Option C dependency boundary. The standalone addendum is superseded; historical traceability and negative vectors remain recorded under Issue #3123.
+
+**Negative Fail-Closed Verification Vectors**
+
+| Vector | Required Phase 1 result |
+|---|---|
+| Unauthorized vs. non-existent entity lookup | Return identical `NOT_FOUND_OR_DENIED` codes and identical canonical response-body structure. |
+| Mixed-scope collection query | Zero unauthorized count, cursor, or ranking leakage. |
+| Unverifiable projection context | Fail closed with `SCOPE_DENIED`; do not widen to Tenant or Global Scope. |
 
 **Single-item anti-leakage.** When a caller queries a single target item (Memory, MemoryVersion, Claim, Entity, Relation, or provenance artifact) by identifier, the boundary MUST apply this decision table before disclosing any target metadata:
 
