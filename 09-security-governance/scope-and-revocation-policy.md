@@ -345,6 +345,7 @@ This subsection is the sole normative authority for partial-scope reads and coll
 | Unauthorized vs. non-existent entity lookup | Return identical `NOT_FOUND_OR_DENIED` codes and identical canonical response-body structure. |
 | Mixed-scope collection query | Zero unauthorized count, cursor, or ranking leakage. |
 | Unverifiable projection context | Fail closed with `SCOPE_DENIED`; do not widen to Tenant or Global Scope. |
+| Strict mode (`allow_partial_projection = false`) with vs. without hidden members | Decision depends strictly on Owner-I full-subtree Scope authorization, never on hidden-member presence; the same caller without full-subtree authorization receives identical `SCOPE_DENIED` whether hidden items exist or not. |
 
 **Single-item anti-leakage.** When a caller queries a single target item (Memory, MemoryVersion, Claim, Entity, Relation, or provenance artifact) by identifier, the boundary MUST apply this decision table before disclosing any target metadata:
 
@@ -362,7 +363,7 @@ For Phase 1, unauthorized and non-existent single-item queries MUST return the s
 | Query mode | Required handling before serialization | Metadata, counts, cursors and digests | Verdict |
 |---|---|---|---|
 | Default Phase 1 mode (scrubbed partial projection) | Compute the Owner-I-authorized visible ClaimRevision subset before constructing aggregate references, summaries, counts, or cursors. Silently exclude unauthorized child Scopes and hidden Claims. | Scrub `total_count`, `returned_count`, `has_more`, `next_cursor`, `truncated`, `entity_refs`, `relation_refs`, `source_refs`, `provenance_refs`, summaries, and `content_digest` so every field reflects only the authorized subset. Cursors MUST NOT encode offsets, sequence IDs, or gaps that reveal hidden items. | `OK`; mark the result explicitly non-canonical whenever any member was filtered. |
-| Strict mode (`allow_partial_projection = false`) | Detect any unauthorized child Scope or hidden Claim within the requested parent-Scope boundary. | Emit zero partial items and zero hints identifying which child Scope failed. | `SCOPE_DENIED` |
+| Strict mode (`allow_partial_projection = false`) | Require Owner-I policy-layer proof of full-subtree authorization over the entire requested parent-Scope policy boundary, independent of stored hidden-member presence; if full-subtree authorization cannot be proven, fail closed unconditionally regardless of whether any unauthorized child Scope or hidden Claim currently exists. | Emit zero partial items and zero existence hints; return identical `SCOPE_DENIED` whether hidden members exist or not. | `SCOPE_DENIED` (when full-subtree authorization is absent) / `OK` (canonical full-scope result only when full-subtree authorization is proven) |
 | Unverifiable context (missing/ambiguous `ScopeSet`, uncertain high-water mark, or unprovable Claim-to-target binding) | Abort before serialization. | Suppress the reference or abort the query; inability to prove authorization is denial. | `SCOPE_DENIED` |
 
 **Non-canonical MemoryVersion projection and #1191 dependency.**
