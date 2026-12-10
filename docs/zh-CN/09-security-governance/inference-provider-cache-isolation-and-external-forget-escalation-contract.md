@@ -49,7 +49,7 @@ document_metadata:
 ---
 
 - Source: [Normative source specification](../../../09-security-governance/inference-provider-cache-isolation-and-external-forget-escalation-contract.md)
-- 源版本：dfa0f823478de11bd5686bdf213a56230e4e3af9
+- 源版本：cfaca00b741059d0d4c3451cde6992ba232e878c
 
 # 推理供应商 KV-Cache 分区隔离、ZDR 准入与外部遗忘升级契约（SEC15-05）
 

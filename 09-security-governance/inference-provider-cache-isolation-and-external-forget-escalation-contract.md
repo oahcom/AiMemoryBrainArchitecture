@@ -30,7 +30,7 @@ document_metadata:
       archival_reason: null
       archival_reference: null
   authority:
-    canonical_status: Canonical
+    canonical_status: "Candidate"
     canonical_scope: External inference provider prompt/KV-cache isolation, ZDR admission gating under C-DEC-003, and external forget escalation contract (SEC15-05).
     canonical_scope_id: security-governance/inference-provider-cache-isolation-external-forget
     canonical_scope_keywords:
@@ -59,7 +59,7 @@ document_metadata:
 
 ## 2. ProviderCacheIsolationPolicy
 - `cross_tenant_prefix_sharing = FORBIDDEN` across all external inference gateways.
-- **Opaque 4-Tuple Cache Salt**: Every cacheable prompt request MUST derive `cache_salt = HMAC-SHA256(gateway_secret, tenant_id || '|' || scope_fingerprint || '|' || permission_epoch || '|' || forget_fence_generation)`. Plaintext `tenant_id` or raw scope identifiers MUST NEVER be transmitted in provider cache keys.
+- **Opaque 4-Tuple Cache Salt**: Every cacheable prompt request MUST derive `cache_salt = HMAC-SHA256(gateway_secret, tenant_id || '|' || scope_fingerprint || '|' || permission_epoch || '|' || forget_fence_generation)`. Plaintext `tenant_id` or raw scope identifiers MUST NOT be transmitted in provider cache keys.
 - **Mandatory Bypass (`cache_control_directive = BYPASS_NO_STORE`)**: Enforced whenever any of the following holds:
   1. Payload classification is `HIGH_SENSITIVITY`;
   2. `now_utc < last_forget_fence_commit_utc + max_kv_cache_ttl_sec`;
@@ -83,7 +83,7 @@ document_metadata:
   - Maximum retry window `72h`, after which `UNREACHABLE_RETRYING` transitions to `ESCALATED_SLA_BREACH` alerting **Owner I**;
   - `7d` post-`DELIVERY_ACKED` without provider erasure proof escalates to `ESCALATED_SLA_BREACH`;
   - Formal subject/controller disclosure `<= 30d` (aligned with GDPR Art. 17(2)/19).
-- **ExternalForgetResidualRiskDisclosure**: Emits `statement_code = ADAPTER_CLEARED_NOT_PROVIDER_ERASED` with `provider_physical_erasure_verified = false` unless the state reaches `ERASURE_ATTESTED`. A provider HTTP 200 withdrawal response MUST NEVER be treated as physical erasure proof.
+- **ExternalForgetResidualRiskDisclosure**: Emits `statement_code = ADAPTER_CLEARED_NOT_PROVIDER_ERASED` with `provider_physical_erasure_verified = false` unless the state reaches `ERASURE_ATTESTED`. A provider HTTP 200 withdrawal response MUST NOT be treated as physical erasure proof.
 
 ## 5. Falsifiable Verification Gates
 - `GATE-SEC15-EXT-01`: Verify `cache_salt` uses 4-tuple HMAC-SHA256 with zero plaintext `tenant_id` and blocks cross-tenant prefix sharing.
