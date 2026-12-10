@@ -379,6 +379,8 @@ def validate_relation_vocabulary_contract(
             raise ValueError("live revocation snapshot timestamp is in the future")
         if effective_now_ms - live_checked_at_ms > max_staleness:
             raise ValueError("live revocation snapshot is stale")
+        if live_checked_at_ms < verification["issued_at_epoch_ms"]:
+            raise ValueError("live revocation snapshot precedes grant issuance")
         if is_revoked:
             raise ValueError("explicit sharing grant was revoked after issuance")
 
@@ -872,32 +874,18 @@ def test_gate_cm18_01_07_revocation_freshness_key_lifecycle_and_conformance_vect
     with pytest.raises(ValueError, match="live authoritative revocation lookup is required"):
         validate_relation_vocabulary_contract(contract, predicate_id="core:part_of", now_epoch_ms=now_ms)
     with pytest.raises(ValueError, match="live revocation lookup unavailable"):
-        validate_relation_vocabulary_contract(
-            contract, predicate_id="core:part_of", now_epoch_ms=now_ms,
-            live_revocation_lookup=lambda _g, _t: (_ for _ in ()).throw(RuntimeError("store offline")),
-        )
+        validate_relation_vocabulary_contract(contract, predicate_id="core:part_of", now_epoch_ms=now_ms, live_revocation_lookup=lambda _g, _t: (_ for _ in ()).throw(RuntimeError("store offline")))
     with pytest.raises(ValueError, match="unverifiable result"):
-        validate_relation_vocabulary_contract(
-            contract, predicate_id="core:part_of", now_epoch_ms=now_ms, live_revocation_lookup=lambda _g, _t: None  # type: ignore[arg-type,return-value]
-        )
+        validate_relation_vocabulary_contract(contract, predicate_id="core:part_of", now_epoch_ms=now_ms, live_revocation_lookup=lambda _g, _t: None)  # type: ignore[arg-type,return-value]
+    with pytest.raises(ValueError, match="precedes grant issuance"):
+        validate_relation_vocabulary_contract(contract, predicate_id="core:part_of", now_epoch_ms=now_ms, live_revocation_lookup=make_live_revocation_lookup(snapshot_age_ms=20_000))
     with pytest.raises(ValueError, match="live revocation snapshot is stale"):
-        validate_relation_vocabulary_contract(
-            contract, predicate_id="core:part_of", now_epoch_ms=now_ms, live_revocation_lookup=make_live_revocation_lookup(snapshot_age_ms=45_000)
-        )
+        validate_relation_vocabulary_contract(contract, predicate_id="core:part_of", now_epoch_ms=now_ms, live_revocation_lookup=make_live_revocation_lookup(snapshot_age_ms=45_000))
     with pytest.raises(ValueError, match="live revocation snapshot timestamp is in the future"):
-        validate_relation_vocabulary_contract(
-            contract, predicate_id="core:part_of", now_epoch_ms=now_ms, live_revocation_lookup=make_live_revocation_lookup(snapshot_age_ms=-5_000)
-        )
-    validate_relation_vocabulary_contract(
-        contract, predicate_id="core:part_of", now_epoch_ms=now_ms, live_revocation_lookup=make_live_revocation_lookup()
-    )
+        validate_relation_vocabulary_contract(contract, predicate_id="core:part_of", now_epoch_ms=now_ms, live_revocation_lookup=make_live_revocation_lookup(snapshot_age_ms=-5_000))
+    validate_relation_vocabulary_contract(contract, predicate_id="core:part_of", now_epoch_ms=now_ms, live_revocation_lookup=make_live_revocation_lookup())
     with pytest.raises(ValueError, match="revoked after issuance"):
-        validate_relation_vocabulary_contract(
-            contract,
-            predicate_id="core:part_of",
-            now_epoch_ms=now_ms,
-            live_revocation_lookup=make_live_revocation_lookup(frozenset({"share-grant-001"})),
-        )
+        validate_relation_vocabulary_contract(contract, predicate_id="core:part_of", now_epoch_ms=now_ms, live_revocation_lookup=make_live_revocation_lookup(frozenset({"share-grant-001"})))
 
     # 2. Stale revocation check exceeds max_revocation_staleness_ms -> fail closed.
     stale_rec = valid_grant_verification(
