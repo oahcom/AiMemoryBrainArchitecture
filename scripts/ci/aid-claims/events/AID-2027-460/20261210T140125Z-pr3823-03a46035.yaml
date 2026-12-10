@@ -1,0 +1,12 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261210T140125Z-pr3823-03a46035
+work_item_id: AID-2027-460
+actor: oahcom
+created_at: '2026-12-10T14:01:25Z'
+reason: 'Bind AID-2027-460 claim to PR #3823'
+related_pr: 3823
+claim_ref_sha: 1553da137530c84f819cf443376a23e55f356f73
+issue_number: 3765
+source_branch: docs/issue-3765-stage1-contract
+repository: oahcom/AiMemoryBrainArchitecture
