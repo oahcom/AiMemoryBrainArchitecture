@@ -32,6 +32,7 @@ This ledger provides the single authoritative mapping between `RT-01`–`RT-20` 
   - `PROVEN`: Locatable tests and source at the baseline SHA cover every V3 frozen invariant for the gate with zero tautologies, zero false-green markers, zero skips, and zero production-path bypasses.
   - `PARTIAL`: Real tests or static gates pass for part of the contract, but at least one V3 invariant retains an explicit gap or deferred Rust-side debt.
   - `UNVERIFIED`: Existing tests rely on tautologies or never invoke the production transition under test, providing no independent contract proof regardless of exit code `0`.
+- **DOC-TEST-001 BLOCKED crosswalk (fail-closed)**: Full block with no valid evidence → `UNVERIFIED`; partial block with reviewable partial evidence → `PARTIAL`; complete proof → `PROVEN`; reproducible counterexample → `FAIL`. Invalid/tautological evidence without a counterexample remains `UNVERIFIED`. Every non-`PROVEN` state MUST retain `coverage_complete: false`.
 - **Freshness & anti-false-green rules**: All 20 rows below bind to baseline `5dd3778303cdde9f59add7840b835cb4f4d0170d`. Any PR modifying referenced tests, implementations, registries, checkers, or workflows must refresh affected rows in the same PR. Exit code `0`, `SkipTest`, missing `case_names`, or over-broad stdout markers (such as `rt_18_catalog_parity.rs:996`) never count as `PROVEN`.
 
 ## 2. RT-01–RT-20 Single-Source Evidence Matrix
