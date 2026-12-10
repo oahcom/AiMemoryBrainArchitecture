@@ -155,9 +155,13 @@ def validate_instruction_spans(spans, source_bytes=None):
     return True
 
 
-def validate_candidate(candidate, source_bytes=None, verified_evidence_refs=None):
+def validate_candidate(candidate, source_bytes=None, verified_evidence_refs=None,
+                       authoritative_source_trust=None):
     _require(isinstance(source_bytes, bytes), "immutable source bytes are required for candidate validation",
              "ERR_EXT_ROUTE_SPAN_BYTE_MISMATCH")
+    _require(isinstance(authoritative_source_trust, str) and authoritative_source_trust in {"TRUSTED", "UNTRUSTED"},
+             "host-supplied authoritative_source_trust is required",
+             "ERR_EXT_ROUTE_INSTRUCTION_SPAN_UNQUARANTINED")
     _require(isinstance(candidate, dict), "candidate must be an object")
     unknown = set(candidate) - CANDIDATE_FIELDS
     _require(not unknown, "unknown candidate fields: {}".format(sorted(unknown)),
@@ -178,6 +182,9 @@ def validate_candidate(candidate, source_bytes=None, verified_evidence_refs=None
     _require(isinstance(candidate["verification_status"], str) and candidate["verification_status"] in {"UNVERIFIED", "VERIFIED"}, "unknown verification_status")
     source_trust = candidate["source_trust"]
     _require(isinstance(source_trust, str) and source_trust in {"TRUSTED", "UNTRUSTED"}, "unknown source_trust")
+    _require(source_trust == authoritative_source_trust,
+             "candidate source_trust cannot override host-supplied authoritative_source_trust",
+             "ERR_EXT_ROUTE_INSTRUCTION_SPAN_UNQUARANTINED")
     if source_trust == "UNTRUSTED":
         _require(modality in {"quoted", "asserted"} and
                  candidate["verification_status"] == "UNVERIFIED" and
@@ -337,6 +344,9 @@ def validate_routing_decision(decision):
     required = {"tier0_executed", "tier0_complete", "unambiguous", "tier1_requested",
                 "semantic_enrichment_needed", "gpu_pressure_state", "tier0_ir_retained",
                 "enrichment_deferred"}
+    unknown = set(decision) - required
+    _require(not unknown, "unknown routing decision fields: {}".format(sorted(unknown)),
+             "ERR_EXT_ROUTE_UNKNOWN_FIELD_HALLUCINATION")
     _require(required <= set(decision), "routing decision is incomplete")
     _require(decision["tier0_executed"] is True, "Tier 0 must execute before model routing")
     bool_fields = required - {"gpu_pressure_state"}

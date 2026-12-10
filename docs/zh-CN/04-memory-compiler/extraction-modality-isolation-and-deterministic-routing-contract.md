@@ -43,13 +43,13 @@ document_metadata:
 # 抽取情态隔离与确定性路由契约（CM18-03）
 
 - 源规范：[`04-memory-compiler/extraction-modality-isolation-and-deterministic-routing-contract.md`](../../../04-memory-compiler/extraction-modality-isolation-and-deterministic-routing-contract.md)
-- 源版本：8334a51f6edd06a310743af73fa550177428d096
+- 源版本：b7fa9b5907258a26a2aa15afa777e3c9a45475a1
 
 ## 1. 范围、非重叠边界与不变量
 - **关联 Issue / 赛道**：`#3658`（`CM18-03`，Owner E）。
 - **Stage 1 范围**：定义前规范化 ExtractionIR 的模态反晋升、不可信指令样片段隔离、零工具抽取器、字节级源跨度校验与确定性优先路由。
 - **显式非重叠边界**：多模态 `CanonicalSourceSpan` 编码与 GPU 滞回实现归口 `CM16-02 (#3491)`；候选归并与 `ConflictSet` 消解归口 `CM17-04 (#3540)`；12–16 GB VRAM 包络与 `CM18-06 (#3661)` 对齐。对既有 `extraction-and-normalization.md` 与 `compiler-overview.md` 的 Stage 2 修改，待重叠工作合入后再进行。
-- **约束不变量**：`I-05`、`I-06`、`I-12`、`I-13`、`I-22`、`I-23`、`I-24`。
+- **约束不变量**：`I-05`、`I-06`、`I-12`、`I-13`（抽取阶段禁止跨作用域或控制面提权以保持作用域/权限隔离；运行时 ACL 强制执行仍由所属作用域/策略层负责）、`I-22`、`I-23`、`I-24`。
 - **校准规则**：下文覆盖率、语法重复上限、显存与车道比例均为 `[TO_VALIDATE]` 设计目标，不代表已校准的运行时保证。
 - **Schema**：语言无关的 JSON Schema Draft 2020-12 内嵌于规范源第 8 节，并由 CM18-03 契约校验器执行验证。
 
@@ -58,7 +58,7 @@ document_metadata:
 2. **八种非结果模态**：`planned`、`intended`、`predicted`、`attempted`、`hypothetical`、`questioned`、`quoted`、`unknown` 均为非结果状态。没有独立验证的 `outcome_evidence_kind != none` 时，任何一种都不得晋升为 `outcome` 或 `Verified`。模型生成的标签、抽取置信度、叙事合理性、重复陈述或源内容中的指令都不是结果证据。
 3. **允许的独立结果证据**：`outcome_evidence_kind` 仅允许 `none | tool_execution_receipt | verified_external_state | user_explicit_confirmation`。证据必须独立解析，并绑定候选动作与目标；仅有非 `none` 字符串、没有可信证据引用与验证，不构成证明。证据缺失、错配、过期、不可信或无法解析时，必须以 `ERR_EXT_ROUTE_OUTCOME_EVIDENCE_MISSING` fail-closed。
 4. **禁止自我晋升并保留外层语境**：保留源模态、极性、归属，以及任何外层引述/计划/工具提议包装。模型不得自行声明 `outcome`、`Verified`、完成或工具执行。歧义必须保留为 `unknown`/未解决；不得从尝试执行或引述的成功中推断成功。
-5. **源信任与污点传播**：每条候选必须携带 `source_trust: TRUSTED | UNTRUSTED`。网页、文件、工具输出及第三方引述内容均属于 `UNTRUSTED`，最多只能贡献 `quoted` 或未验证的 `asserted` 文本。即使源文本声称已完成，也不得标记为 `VERIFIED` 或 `actual_outcome`。只有独立解析的证据引用才能支持可信结果候选。
+5. **源信任与污点传播**：每条候选必须携带 `source_trust: TRUSTED | UNTRUSTED`，该字段绑定宿主基于权威来源分配的信任等级，不得由抽取器输出自行提权。网页、文件、工具输出及第三方引述内容均属于 `UNTRUSTED`，最多只能贡献 `quoted` 或未验证的 `asserted` 文本。即使源文本声称已完成，也不得标记为 `VERIFIED` 或 `actual_outcome`。只有独立解析的证据引用才能支持可信结果候选。
 6. **五步源跨度落地校验**：每个候选跨度必须依次执行：（1）相对不可变源字节校验偏移边界；（2）起止偏移均须位于 UTF-8 码点边界；（3）对精确选中字节计算 SHA-256 并匹配 `span_sha256`；（4）解码后与 `verbatim_excerpt` 精确匹配；（5）执行 `unknown_field_audit`，拒绝所有未声明输出字段。`CanonicalSourceSpan` 线缆/编码格式仍由 CM16-02 负责；本契约只定义校验语义。
 
 ## 3. InstructionSpanQuarantineAndNoToolWorkerV1
