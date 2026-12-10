@@ -50,6 +50,9 @@ document_metadata:
 
 > **契约状态：** 候选 / 待 Owner 裁决（`Draft`、`Unverified`、`Non-Canonical`、`Informative`）。本规范在 Pure-Arch 边界下定义 Issue #3459（`SR19-05`）的 Phase 2+ 跨库拆仓提交恢复架构，不声称任何运行时实现，且严守既有规范不变量集合 `I-01`–`I-24`（严禁新增 `I-25`）。
 
+- 源规范：[规范性原文](../../../10-storage-consistency/split-commit-fencing-epoch-and-compensation-recovery-contract.md)
+- 源版本: 48c8057b6e88fef4ae5db64a481fe005b7cafeb7
+
 ## 1. 范围、锚点对齐与两阶段零冲突交付边界
 
 本契约收敛以下锚点中识别的 Phase 2+ 跨库拆仓提交缺口（`SC-5D-04`）：

@@ -50,6 +50,9 @@ document_metadata:
 
 > **Contract status:** Candidate / pending Owner ratification (`Draft`, `Unverified`, `Non-Canonical`, `Informative`). This specification defines the Phase 2+ split-store recovery architecture for Issue #3459 (`SR19-05`) under the Pure-Arch boundary. It asserts zero runtime implementation and introduces zero new invariants beyond the canonical set `I-01`–`I-24`.
 
+- Source: [Normative source specification](../../../10-storage-consistency/split-commit-fencing-epoch-and-compensation-recovery-contract.md)
+- Source revision: 48c8057b6e88fef4ae5db64a481fe005b7cafeb7
+
 ## 1. Scope, Anchor Alignment, and Two-Stage Delivery Boundary
 
 This contract closes the Phase 2+ cross-store split-commit gap (`SC-5D-04`) identified in:
