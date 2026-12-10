@@ -51,7 +51,7 @@ document_metadata:
 
 - Source specification: [Canonical root contract](../../../02-domain-model/formal-scope-composition-algebra-contract.md)
 - Source: [02-domain-model/formal-scope-composition-algebra-contract.md](../../../02-domain-model/formal-scope-composition-algebra-contract.md)
-- Source revision: 7a828d2a1b1b29b0c9ae7979ec181485f44f60f3
+- Source revision: 3787e8e53468c0e55f93bb66bef8853af17a6af7
 - Chinese counterpart: [形式化 Scope 组合半格代数与共享作用域 I-20 隔离契约](../../zh-CN/02-domain-model/formal-scope-composition-algebra-contract.md)
 - Status: `Under-Review` / `Unverified` (Stage-1 Pure-Arch Contract for Issue `#3539` / `CM17-03`; binds to `I-13`, `I-20`, `I-22`, `I-23`, `I-24`; no `I-25`).
 

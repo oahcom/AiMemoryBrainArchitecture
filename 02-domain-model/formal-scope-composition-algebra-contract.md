@@ -29,7 +29,7 @@ document_metadata:
       archival_reason: null
       archival_reference: null
   authority:
-    canonical_status: "Canonical"
+    canonical_status: "Candidate"
     canonical_scope: "Bounded narrowing-only meet-semilattice ScopeTuple algebra, intersection-only multi-owner I-20 quarantine, and strict ScopeRef != Grant separation"
     canonical_scope_id: "domain-model/formal-scope-composition-algebra"
     canonical_scope_keywords:
