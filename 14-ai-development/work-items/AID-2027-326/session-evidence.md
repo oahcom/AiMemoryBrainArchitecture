@@ -50,12 +50,13 @@ document_metadata:
 AID-2027-326 — Standalone pure-architecture contract and 1:1 bilingual mirrors for Issue #3118 (`docs/purearch-3118-sqlite-intent-lease-fencing`) targeting `release/2026-12-10`.
 
 ## Session role / use case
-AI-assisted pure-architecture authoring, 1:1 EN/ZH mirror synchronization (`Source revision: 4a9974be220bb1e49773457acd98497528d5f5bf`), `AID-2027-326` claim registration, and local 4-gate verification.
+AI-assisted pure-architecture authoring, 1:1 EN/ZH mirror synchronization (`Source revision: fe5d59d6dc7c13b98db2cff6eb1c7fb97b65915c`), `AID-2027-326` claim registration, and local 4-gate verification.
 
 ## Session identity
-implementing_ai_session: gemini-c_c6169f6cafdc10a1
+implementing_ai_session: NOT_EXPOSED_BY_PLATFORM
 
-- `session_reference_status`: `RECORDED`.
+- `session_reference_status`: `NOT_RECORDED`.
+- Original Gemini conversation label (non-UUID, preserved for audit reference without fabricating a UUID): `gemini-c_c6169f6cafdc10a1`.
 
 ## Actual AI input
 Archived verbatim in `14-ai-development/work-items/AID-2027-326/prompt-v1.md` (SHA-256 `53774da46fb0ea3d0c0d2ab3551820a1face87271e498d32b9fae32d68260341`, 676 bytes).
