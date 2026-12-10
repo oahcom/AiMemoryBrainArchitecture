@@ -38,7 +38,7 @@ document_metadata:
     zh-CN: "docs/zh-CN/06-memory-context/task-requirement-graph-and-marginal-coverage-budget-contract.md"
 ---
 - Source: [`06-memory-context/task-requirement-graph-and-marginal-coverage-budget-contract.md`](../../../06-memory-context/task-requirement-graph-and-marginal-coverage-budget-contract.md)
-- Source revision: b400f42a1f2eca48bfef67354f7961ca11ae810c
+- Source revision: 8fda90ff371ac55e1df6192f1176528e8be4d2a8
 
 # Task Requirement Graph, Hard-Filtered Submodular Marginal Coverage & Cross-Tokenizer Budget Contract (`CM17-05`)
 
@@ -55,25 +55,25 @@ document_metadata:
 
 ## 2. `HardFilteredSubmodularCoverageOptimizerContract`
 
-- **Stage A — Non-Bypassable Hard Filter**: Rejects candidates failing `AUTHZ_DENIED_I13`, `FORGOTTEN_I20`, `STALE_TEMPORAL`, `ENV_MISMATCH`, or `INTEGRITY_FAIL` strictly before any utility scoring.
-- **Stage B — Budgeted Submodular Marginal Utility**: Greedy selection maximizing $\Delta F(e \mid S) / \text{cost}(e)$ with explicit penalties for redundancy, latency, compaction distortion, and uncertainty hiding (all weights `[TO_VALIDATE]`) plus deterministic tie-breaking.
-- **Explicit Sufficiency Reporting**: When mandatory floors cannot fit, emits `SUFFICIENCY_INCOMPLETE` + `unmet_requirements[]` + `OverflowPlan`; silently truncating `I-14` `CONFLICT_DISCLOSURE` nodes is strictly forbidden.
+- **Stage A — Non-Bypassable Hard Filter & Cost Guard**: MUST reject candidates failing `AUTHZ_DENIED_I13`, `FORGOTTEN_I20`, `STALE_TEMPORAL`, `ENV_MISMATCH`, or `INTEGRITY_FAIL`, and MUST fail-closed reject any candidate with `cost(e) <= 0`, `NaN`, `Inf`, or missing byte/token cost (`ERR_INVALID_CANDIDATE_COST`) strictly before Stage B scoring.
+- **Stage B — Formal Submodular Coverage, Dependency Gating & Tie-Breaking**: Define monotone submodular coverage $F(S) = \sum_{r \in V} w_r \cdot \text{eff\_cov}_r(S) - \Phi_{\text{pen}}(S)$ with $\text{cov}_r(S) = \min(1, \sum_{e \in S} c(e,r))$, prerequisite-gated dependency floor $\text{eff\_cov}_u(S) = \text{cov}_u(S)$ iff $\forall v \in \text{deps}(u),\; \text{eff\_cov}_v(S) \ge \text{min\_coverage\_floor}_v$ else $0$, and penalty $\Phi_{\text{pen}}(S)$ for redundancy, latency, compaction distortion, and uncertainty hiding (all weights `[TO_VALIDATE]`). Greedy selection maximizes $\Delta F(e \mid S) / \text{cost}(e)$ and MUST break ties deterministically in ascending lexicographic order of `(priority_tier_rank, -p0_conflict_floor_gain, cost(e), canonical_candidate_id)`.
+- **Explicit Sufficiency Reporting**: When mandatory or dependency-gated floors cannot fit, MUST emit `SUFFICIENCY_INCOMPLETE` + `unmet_requirements[]` + `OverflowPlan`; silently truncating `I-14` `CONFLICT_DISCLOSURE` nodes is strictly FORBIDDEN.
 
 ## 3. `CrossTokenizerBudgetAccountingContract` (`Owner G` <-> `Owner H`)
 
-- **Dual-Track Accounting**: Tracks both `canonical_byte_budget` and `effective_token_ceiling` parameterized by `adapter_tokenizer_profile_id`, `reconciliation_mode` (`EXACT_PREFLIGHT_API | LOCAL_BPE_ESTIMATE | BYTE_RATIO_FALLBACK`), and `tokenizer_variance_safety_margin_pct [TO_VALIDATE]`.
+- **Dual-Track Reconciliation & Fail-Closed Profile Guard**: Tracks `canonical_byte_budget` ($B_{\text{canon}}$) and `effective_token_ceiling` ($T_{\text{eff}}$) as a hard conjunction $\sum_{e \in S} \text{bytes}(e) \le B_{\text{canon}} \land \sum_{e \in S} \text{tokens}_{\text{mode}}(e) \le T_{\text{eff}}$ parameterized by `adapter_tokenizer_profile_id` and $m_{\text{var}} = \text{tokenizer\_variance\_safety\_margin\_pct} / 100$ (`[TO_VALIDATE]`). Mode formulas: `EXACT_PREFLIGHT_API` uses $T_{\text{eff}} = \lfloor T_{\text{exact}}(1 - m_{\text{var}}) \rfloor$; `LOCAL_BPE_ESTIMATE` uses $T_{\text{eff}} = \lfloor T_{\text{bpe}}(1 - m_{\text{var}}) \rfloor$; `BYTE_RATIO_FALLBACK` uses $T_{\text{eff}} = \lfloor (B_{\text{canon}} / \rho_{\min})(1 - m_{\text{var}}) \rfloor$ (`\rho_{\min}` `[TO_VALIDATE]`). Unregistered or null `adapter_tokenizer_profile_id` MUST fail closed (`ERR_UNKNOWN_TOKENIZER_PROFILE`); preflight unavailability MUST degrade strictly `EXACT_PREFLIGHT_API -> LOCAL_BPE_ESTIMATE -> BYTE_RATIO_FALLBACK` with audit emission.
 - **Fixed L1–L5 Deterministic Degradation Order**:
   1. `L1`: Drop redundant `P3_BACKGROUND` items.
   2. `L2`: Trim verbose `P2_EVIDENCE_ANCHOR` excerpts while preserving provenance handles.
   3. `L3`: Invoke surgical compaction (delegated to `CM16-04`).
   4. `L4`: Emit `OverflowPlan` for deferrable `P1_CORE_GOAL` facets.
-  5. `L5`: Hard fail-closed stop — never drop `P0_MANDATORY` or `I-14` `CONFLICT_DISCLOSURE`.
+  5. `L5`: Hard fail-closed stop (`ERR_MANDATORY_BUDGET_EXHAUSTED`) triggered whenever L1–L4 are exhausted or `BYTE_RATIO_FALLBACK` still cannot fit `P0_MANDATORY` or `I-14` `CONFLICT_DISCLOSURE` within $(B_{\text{canon}}, T_{\text{eff}})$ — MUST NOT drop `P0_MANDATORY` or `CONFLICT_DISCLOSURE`.
 
 ## 4. Falsifiable Acceptance Gates (`GATE-CM17-05-01`..`06`)
 
 1. **`GATE-CM17-05-01`**: `TaskRequirementGraph` rejects cycles and validates canonical `Owner F`/`Owner C` <-> `Owner G` schema boundaries.
 2. **`GATE-CM17-05-02`**: Stage A hard filter blocks 100% of `I-13`/`I-20`/stale/env-mismatched candidates before Stage B scoring.
-3. **`GATE-CM17-05-03`**: Stage B greedy submodular selection is deterministic under ties and emits `SUFFICIENCY_INCOMPLETE` + `unmet_requirements[]` + `OverflowPlan` when floors cannot be met.
+3. **`GATE-CM17-05-03`**: Stage B enforces formal $F(S)$ with prerequisite-gated dependency floors, fail-closed `ERR_INVALID_CANDIDATE_COST` on `cost(e) <= 0`/invalid cost, deterministic 4-key tie-breaking `(priority_tier_rank, -p0_conflict_floor_gain, cost(e), canonical_candidate_id)`, and emits `SUFFICIENCY_INCOMPLETE` + `unmet_requirements[]` + `OverflowPlan` when floors cannot be met.
 4. **`GATE-CM17-05-04`**: `CONFLICT_DISCLOSURE` (`I-14`) is never silently truncated across L1–L5 degradation.
-5. **`GATE-CM17-05-05`**: Dual-track byte/token budget accounting enforces `adapter_tokenizer_profile_id` and safety margin (`[TO_VALIDATE]`, `I-22`) across `G <-> H`.
+5. **`GATE-CM17-05-05`**: Dual-track byte/token budget accounting enforces `adapter_tokenizer_profile_id` (`ERR_UNKNOWN_TOKENIZER_PROFILE`), mode reconciliation formulas, fallback chain, and safety margin (`[TO_VALIDATE]`, `I-22`) across `G <-> H`.
 6. **`GATE-CM17-05-06`**: Bilingual `docs/en/` & `docs/zh-CN/` parity (`I-23`/`I-24`) and Stage 1 zero-collision standalone creation pass 100%.
