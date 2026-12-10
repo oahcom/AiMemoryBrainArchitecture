@@ -3217,6 +3217,30 @@ def _has_frontmatter(text: str) -> bool:
     return any(lines[i].strip() in ("---", "...") for i in range(1, len(lines)))
 
 
+def _frontmatter_preamble(text: str) -> list[str] | None:
+    """Return LF-normalized opening delimiter, all frontmatter lines preceding
+    `document_metadata:`, the `document_metadata:` line, and the closing
+    delimiter; or None if no valid single-block frontmatter exists."""
+    lines = _lf(text).split("\n")
+    if not lines or lines[0].strip() != "---":
+        return None
+    closing = next(
+        (i for i in range(1, len(lines)) if lines[i].strip() in ("---", "...")),
+        None,
+    )
+    if closing is None:
+        return None
+    block = lines[1:closing]
+    starts = [
+        i for i, line in enumerate(block)
+        if line.lstrip().startswith(GOVERNED_ENTRY + ":")
+    ]
+    if len(starts) != 1:
+        return None
+    start = starts[0]
+    return [lines[0], *block[:start + 1], lines[closing]]
+
+
 def _merge_base_regular_file(root: Path, merge_base: str, rel: str) -> bool | None:
     """Return True if `rel` is a regular file blob at `merge_base`, False if
     absent or non-regular (e.g. symlink/tree), or None if git fails."""
@@ -3342,6 +3366,10 @@ def _is_frontmatter_metadata_repair(root: Path, merge_base: str, rel: str) -> bo
     if base_text is None or head_text is None:
         return False
     if not _has_frontmatter(base_text) or not _has_frontmatter(head_text):
+        return False
+    base_preamble = _frontmatter_preamble(base_text)
+    head_preamble = _frontmatter_preamble(head_text)
+    if base_preamble is None or base_preamble != head_preamble:
         return False
     if _lf(body_text(base_text)) != _lf(body_text(head_text)):
         return False

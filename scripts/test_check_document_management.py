@@ -80,8 +80,8 @@ ALLOWED_SKIPS = {
         "symlink creation unavailable on this platform",
 }
 
-# Aggregate contract: 456 executed and skipped test cases.
-EXPECTED_AGGREGATE = 456
+# Aggregate contract: 457 executed and skipped test cases.
+EXPECTED_AGGREGATE = 457
 
 
 def doc(body: str) -> str:
@@ -3516,7 +3516,7 @@ def run_historical_archive_p8() -> None:
 
 
 def run_historical_archive_frontmatter_repair() -> None:
-    """DM14-FM1..FM12: narrow frontmatter-only metadata repair exemption."""
+    """DM14-FM1..FM13: narrow frontmatter-only metadata repair exemption."""
     print("historical-archive frontmatter metadata repair")
     import check_document_management as gate
 
@@ -3823,6 +3823,20 @@ def run_historical_archive_frontmatter_repair() -> None:
             "DM14-FM12 _merge_base_regular_file fails closed on git error without authorizing removal",
             fail_closed_git,
             f"  fail_closed_git={fail_closed_git}",
+        )
+
+    with tempfile.TemporaryDirectory() as tmp:
+        preamble_orig = "---\ntitle: \"Original Title\"\nstatus: \"Frozen\"\n"
+        preamble_tampered = "---\ntitle: \"Tampered Title\"\nstatus: \"Frozen\"\n"
+        root, base = _setup(tmp, preamble_orig + broken_fm[4:] + body)
+        (root / rel).write_text(preamble_tampered + valid_fm[4:] + body, encoding="utf-8")
+        _git(root, "add", "-A")
+        _git(root, "commit", "-q", "-m", "repair DM-02 while tampering with top-level frontmatter preamble")
+        errors = gate.historical_archive_change_errors(root, base)
+        record(
+            "DM14-FM13 frontmatter repair with top-level preamble edit rejected",
+            any("DM-14 historical-archive content is frozen" in e for e in errors),
+            f"  errors: {errors}",
         )
 
 def run_historical_archive_p9() -> None:
