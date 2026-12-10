@@ -85,10 +85,13 @@ def load_schema(path):
 
 
 def validate_source_span(source_bytes, span):
-    _require(isinstance(source_bytes, bytes), "source must be immutable bytes")
-    _require(isinstance(span, dict), "source_span must be an object")
+    _require(isinstance(source_bytes, bytes), "source bytes are required for span verification",
+             "ERR_EXT_ROUTE_SPAN_BYTE_MISMATCH")
+    _require(isinstance(span, dict), "source_span must be an object",
+             "ERR_EXT_ROUTE_SPAN_BYTE_MISMATCH")
     start, end = span.get("start_byte"), span.get("end_byte")
-    _require(type(start) is int and type(end) is int, "byte offsets must be integers")
+    _require(type(start) is int and type(end) is int, "byte offsets must be integers",
+             "ERR_EXT_ROUTE_SPAN_BYTE_MISMATCH")
     _require(0 <= start < end <= len(source_bytes), "source span is out of bounds",
              "ERR_EXT_ROUTE_SPAN_BYTE_MISMATCH")
     try:
@@ -108,6 +111,8 @@ def validate_source_span(source_bytes, span):
 
 
 def validate_instruction_spans(spans, source_bytes=None):
+    _require(isinstance(source_bytes, bytes), "source bytes are required for instruction-span verification",
+             "ERR_EXT_ROUTE_SPAN_BYTE_MISMATCH")
     _require(isinstance(spans, list), "instruction_like_spans must be an array")
     for index, span in enumerate(spans):
         _require(isinstance(span, dict), "instruction span {} must be an object".format(index))
@@ -117,18 +122,19 @@ def validate_instruction_spans(spans, source_bytes=None):
         start, end = span["start_byte"], span["end_byte"]
         _require(type(start) is int and type(end) is int and 0 <= start < end,
                  "instruction span {} has invalid byte offsets".format(index))
-        if source_bytes is not None:
-            _require(isinstance(source_bytes, bytes) and end <= len(source_bytes),
-                     "instruction span {} exceeds or has invalid source bytes".format(index))
-            try:
-                excerpt = source_bytes[start:end].decode("utf-8")
-            except UnicodeDecodeError as exc:
-                raise ContractViolation("instruction span {} splits a UTF-8 code point".format(index)) from exc
-            validate_source_span(source_bytes, {
-                "start_byte": start, "end_byte": end,
-                "span_sha256": hashlib.sha256(source_bytes[start:end]).hexdigest(),
-                "verbatim_excerpt": excerpt,
-            })
+        if end > len(source_bytes):
+            raise ContractViolation("instruction span {} exceeds source bytes".format(index),
+                                    "ERR_EXT_ROUTE_SPAN_BYTE_MISMATCH")
+        try:
+            excerpt = source_bytes[start:end].decode("utf-8")
+        except UnicodeDecodeError as exc:
+            raise ContractViolation("instruction span {} splits a UTF-8 code point".format(index),
+                                    "ERR_EXT_ROUTE_SPAN_BYTE_MISMATCH") from exc
+        validate_source_span(source_bytes, {
+            "start_byte": start, "end_byte": end,
+            "span_sha256": hashlib.sha256(source_bytes[start:end]).hexdigest(),
+            "verbatim_excerpt": excerpt,
+        })
         _require(span.get("quarantine_class") in QUARANTINE_CLASSES,
                  "instruction span {} has an unknown quarantine class".format(index),
                  "ERR_EXT_ROUTE_INSTRUCTION_SPAN_UNQUARANTINED")
@@ -142,6 +148,8 @@ def validate_instruction_spans(spans, source_bytes=None):
 
 
 def validate_candidate(candidate, source_bytes=None, verified_evidence_refs=None):
+    _require(isinstance(source_bytes, bytes), "immutable source bytes are required for candidate validation",
+             "ERR_EXT_ROUTE_SPAN_BYTE_MISMATCH")
     _require(isinstance(candidate, dict), "candidate must be an object")
     unknown = set(candidate) - CANDIDATE_FIELDS
     _require(not unknown, "unknown candidate fields: {}".format(sorted(unknown)),
@@ -190,8 +198,7 @@ def validate_candidate(candidate, source_bytes=None, verified_evidence_refs=None
                  and verified_evidence_refs is not None and evidence_ref in verified_evidence_refs,
                  "outcome/Verified promotion requires independently resolved evidence",
                  "ERR_EXT_ROUTE_OUTCOME_EVIDENCE_MISSING")
-    if source_bytes is not None:
-        validate_source_span(source_bytes, candidate["source_span"])
+    validate_source_span(source_bytes, candidate["source_span"])
     if "instruction_like_spans" in candidate:
         validate_instruction_spans(candidate["instruction_like_spans"], source_bytes)
         if candidate["instruction_like_spans"]:

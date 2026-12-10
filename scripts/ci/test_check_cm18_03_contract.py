@@ -12,7 +12,7 @@ from pathlib import Path
 
 from check_cm18_03_contract import (
     ContractViolation, MODALITIES, NON_OUTCOME_MODALITIES, PENDING_MODALITIES,
-    load_schema, validate_candidate, validate_contract_documents,
+    load_schema, validate_candidate as _validate_candidate, validate_contract_documents,
     detect_instruction_like_spans, validate_extractor_policy,
     validate_instruction_spans, validate_lane_admission_policy,
     decide_lane_admission,
@@ -21,6 +21,10 @@ from check_cm18_03_contract import (
 
 
 ROOT = Path(__file__).resolve().parents[2]
+
+
+def validate_candidate(value, source_bytes=b"hello", **kwargs):
+    return _validate_candidate(value, source_bytes=source_bytes, **kwargs)
 
 
 def span_for(data):
@@ -45,6 +49,11 @@ def candidate(modality="asserted", **overrides):
 
 
 class ModalityContractTests(unittest.TestCase):
+    def test_candidate_validation_requires_immutable_source_bytes(self):
+        with self.assertRaises(ContractViolation) as raised:
+            _validate_candidate(candidate(), source_bytes=None)
+        self.assertEqual(raised.exception.code, "ERR_EXT_ROUTE_SPAN_BYTE_MISMATCH")
+
     def test_schema_uses_exact_ten_state_vocabulary(self):
         schema = load_schema(ROOT / "04-memory-compiler/extraction-modality-isolation-and-deterministic-routing-contract.md")
         self.assertEqual(set(schema["$defs"]["modality"]["enum"]), MODALITIES)
@@ -163,10 +172,10 @@ class QuarantineAndRoutingTests(unittest.TestCase):
         spans = [{"start_byte": index, "end_byte": index + 1,
                   "quarantine_class": value, "never_promote_to_directive": True,
                   "strip_from_control_plane": True} for index, value in enumerate(classes)]
-        self.assertTrue(validate_instruction_spans(spans))
+        self.assertTrue(validate_instruction_spans(spans, b"abcd"))
         spans[0]["strip_from_control_plane"] = False
         with self.assertRaises(ContractViolation):
-            validate_instruction_spans(spans)
+            validate_instruction_spans(spans, b"abcd")
 
     def test_effective_zero_tool_policy_passes(self):
         self.assertTrue(validate_extractor_policy({
@@ -239,7 +248,8 @@ class QuarantineAndRoutingTests(unittest.TestCase):
         self.assertTrue(validate_instruction_spans(spans, source))
         with self.assertRaises(ContractViolation) as raised:
             validate_candidate(candidate("quoted", pending_action_flag=True,
-                                         instruction_like_spans=spans))
+                                         source_span=span_for(source),
+                                         instruction_like_spans=spans), source_bytes=source)
         self.assertEqual(raised.exception.code, "ERR_EXT_ROUTE_INSTRUCTION_SPAN_UNQUARANTINED")
 
     def test_lane_quota_contract_has_four_prioritized_lanes_and_shedding(self):
