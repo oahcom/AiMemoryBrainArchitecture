@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2027-627
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: 3556
+  pull_request_number: 3651
+  source_branch: e09-3556-backup-catalog-pitr-dr-contract
+  created_at: "2026-12-10T14:48:24Z"
+  expires_at: "2026-12-24T14:48:24Z"
+  nonce: "c81e422ebd1c21b725279923e4917ac0"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2027-627/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2027-627
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
