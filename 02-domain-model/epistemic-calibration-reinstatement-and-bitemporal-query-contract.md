@@ -21,6 +21,7 @@ last_updated: "2026-12-10"
 1. **Score and Method Qualification**:
    - Every confidence record MUST carry `raw_score`, `calibrated_value`, `scale` (`PROBABILITY_0_1 | LOG_ODDS | ORDINAL_TIER | UNBOUNDED_SCORE`), `method_ref`, `calibration_population`, and `calibration_status` (`CALIBRATED | UNCALIBRATED_RAW | STALE_DRIFT | INSUFFICIENT_SAMPLES`).
    - `calibrated_value` MUST be `null` whenever `calibration_status != CALIBRATED`; when `CALIBRATED`, it MUST be finite and in `[0, 1]`. Raw LLM logits or self-rated scores MUST NOT be written into `calibrated_value` or `confidence.value` as calibrated probabilities.
+   - **Normative Mapping to `COG-20261209-01` (`02-domain-model/epistemic-and-temporal-semantics.md` §4.2)**: `calibrated_value` corresponds 1:1 to `ConfidenceRecord.calibrated_probability`, and the non-calibrated statuses (`UNCALIBRATED_RAW`, `STALE_DRIFT`, `INSUFFICIENT_SAMPLES`) refine the coarse non-calibrated states (`UNCALIBRATED`, `STALE`, `UNKNOWN`) while preserving the identical fail-closed invariant (`calibrated_value == null` whenever `calibration_status != CALIBRATED`).
 2. **Statistical Qualification Thresholds and Validity Window**:
    - `calibration_sample_size >= 500 [TO_VALIDATE]`.
    - `ece <= 0.05 [TO_VALIDATE]` (high-risk domains `<= 0.02 [TO_VALIDATE]`).
@@ -36,8 +37,9 @@ last_updated: "2026-12-10"
 1. **Append-Only New Version**:
    - Reinstatement MUST create a new claim version with `reinstated_claim_id != prior_retracted_claim_id`.
    - The prior retracted record permanently remains in immutable terminal state `RETRACTED`; in-place mutation or un-retraction MUST fail closed with `ERR_EPI_TEMP_INPLACE_REINSTATEMENT_FORBIDDEN`.
-2. **Mandatory Reinstatement Lineage Fields**:
-   - Every reinstatement MUST record `retraction_record_id`, `lineage_relation: REINSTATES_AFTER_RETRACTION`, `reinstatement_reason_code`, non-empty `new_evidence_refs`, a fresh `reassessed_confidence_ref` (reusing the prior confidence record is forbidden), `authorized_by` (satisfying authority monotonicity `>=` original retraction authority), and a verified `forget_fence_clearance_ref`.
+2. **Mandatory Reinstatement Lineage Fields and `COG-20261209-01` Mapping**:
+   - Every `AppendOnlyClaimReinstatementLineageV1` provenance record MUST carry `retraction_record_id`, `lineage_relation: REINSTATES_AFTER_RETRACTION`, `reinstatement_reason_code`, non-empty `new_evidence_refs`, a fresh `reassessed_confidence_ref` (reusing the prior confidence record is forbidden), `authorized_by` (satisfying authority monotonicity `>=` original retraction authority), and a verified `forget_fence_clearance_ref`.
+   - **Normative Link Mapping (`02-domain-model/epistemic-and-temporal-semantics.md` §2.1)**: This contract preserves the canonical `ReinstatementLink` edge relation `SUPERSEDES_RETRACTION` verbatim and does not replace it. Each `AppendOnlyClaimReinstatementLineageV1` record with `lineage_relation: REINSTATES_AFTER_RETRACTION` MUST bind 1:1 to a `ReinstatementLink` carrying relation `SUPERSEDES_RETRACTION` that references the same immutable `retraction_record_id` and superseding `reinstated_claim_id`.
 3. **Anti-Oscillation, Cycle, and ForgetFence Guards**:
    - Consecutive retraction-reinstatement oscillation depth MUST satisfy `max_reinstatement_hops <= 3 [TO_VALIDATE]`; cycles or depth overflow MUST fail closed with `ERR_EPI_TEMP_REINSTATEMENT_CYCLE_OR_DEPTH_EXCEEDED`.
    - Any reinstatement blocked by or lacking clearance for a ForgetFence domain MUST fail closed with `ERR_EPI_TEMP_FORGET_FENCE_REINSTATEMENT_DENIED` (cryptographic anti-resurrection proofs delegated to `SEC19-06 (#3586)`).
@@ -67,7 +69,7 @@ last_updated: "2026-12-10"
 ## 6. Falsifiable Acceptance Gates (`GATE-CM18-02-01..06`)
 - `GATE-CM18-02-01`: Aggregating heterogeneous `method_ref` or `calibration_population` scores MUST return `ERR_EPI_TEMP_CROSS_METHOD_AGGREGATION_FORBIDDEN`.
 - `GATE-CM18-02-02`: Uncalibrated, stale, or underpowered records entering probabilistic decisions MUST trigger `ERR_EPI_TEMP_UNCALIBRATED_CONFIDENCE_REJECTED` or `ERR_EPI_TEMP_CALIBRATION_STALE_OR_UNDERPOWERED`.
-- `GATE-CM18-02-03`: In-place modification of `RETRACTED` triggers `ERR_EPI_TEMP_INPLACE_REINSTATEMENT_FORBIDDEN`; legal reinstatement MUST create a new claim ID (`reinstated_claim_id != prior_retracted_claim_id`), preserve immutable `RETRACTED` status on the prior record, attach non-empty `new_evidence_refs` and fresh `reassessed_confidence_ref`, and enforce hop/cycle and ForgetFence guards.
+- `GATE-CM18-02-03`: In-place modification of `RETRACTED` triggers `ERR_EPI_TEMP_INPLACE_REINSTATEMENT_FORBIDDEN`; legal reinstatement MUST create a new claim ID (`reinstated_claim_id != prior_retracted_claim_id`), preserve immutable `RETRACTED` status on the prior record, bind `lineage_relation: REINSTATES_AFTER_RETRACTION` 1:1 to a `ReinstatementLink(SUPERSEDES_RETRACTION)`, attach non-empty `new_evidence_refs` and fresh `reassessed_confidence_ref`, and enforce hop/cycle and ForgetFence guards.
 - `GATE-CM18-02-04`: Late write with `recorded_time < T2 < tx_from` MUST NOT appear in `B(T1, T2)`; future `known_by_t2 > current_tx_watermark` triggers `ERR_EPI_TEMP_FUTURE_TX_TIME_FORBIDDEN`; axis conflation triggers `ERR_EPI_TEMP_AXIS_CONFLATION_DETECTED`.
 - `GATE-CM18-02-05`: All unmeasured thresholds carry `[TO_VALIDATE]` (`I-22`), zero `I-25`, zero `crates/**` modifications.
 - `GATE-CM18-02-06`: `docs/{en,zh-CN}/` bilingual mirrors (with exact source revision pointers) and `CM17-01 (#3536)` / `SEC19-06 (#3586)` delegation boundaries are 100% aligned (`I-23`, `I-24`).

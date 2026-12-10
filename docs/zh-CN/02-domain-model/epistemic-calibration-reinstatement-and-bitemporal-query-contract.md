@@ -1,7 +1,7 @@
 # 认识论校准、声明恢复与双时态查询契约（CM18-02）
 
 - 源规范：[`02-domain-model/epistemic-calibration-reinstatement-and-bitemporal-query-contract.md`](../../../02-domain-model/epistemic-calibration-reinstatement-and-bitemporal-query-contract.md)
-- 源版本：fb25602c0820cfdda7377da3291d91ddb835c807
+- 源版本：48782aba662290be85729c536dcc83a42f5ba9c9
 
 ## 1. 范围、非重叠边界与不变量
 - **关联 Issue / 赛道**：`#3657`（`CM18-02`），主责 **Owner B（Domain Model）**；联合会签 `Owner A, D, E, F, G, I`。
@@ -15,6 +15,7 @@
 1. **分数与方法限定**：
    - 每条置信度记录必须携带 `raw_score`、`calibrated_value`、`scale`（`PROBABILITY_0_1 | LOG_ODDS | ORDINAL_TIER | UNBOUNDED_SCORE`）、`method_ref`、`calibration_population` 与 `calibration_status`（`CALIBRATED | UNCALIBRATED_RAW | STALE_DRIFT | INSUFFICIENT_SAMPLES`）。
    - 非 `CALIBRATED` 状态下 `calibrated_value` 必须强制为 `null`；处于 `CALIBRATED` 状态时必须为 `[0, 1]` 内有限值。严禁将 LLM 原始 logit 或自评分数直接写入 `calibrated_value` 或 `confidence.value` 作为已校准概率。
+   - **与 `COG-20261209-01`（`02-domain-model/epistemic-and-temporal-semantics.md` §4.2）的规范映射**：`calibrated_value` 与 `ConfidenceRecord.calibrated_probability` 构成 1:1 对应；非校准状态（`UNCALIBRATED_RAW`、`STALE_DRIFT`、`INSUFFICIENT_SAMPLES`）细化原有粗粒度非校准状态（`UNCALIBRATED`、`STALE`、`UNKNOWN`），并保持完全一致的 fail-closed 不变量（`calibration_status != CALIBRATED` 时 `calibrated_value == null`）。
 2. **统计校准阈值与有效期窗口**：
    - `calibration_sample_size >= 500 [TO_VALIDATE]`。
    - `ece <= 0.05 [TO_VALIDATE]`（高风险域 `<= 0.02 [TO_VALIDATE]`）。
@@ -30,8 +31,9 @@
 1. **强制追加式新版本**：
    - 恢复必须创建新声明版本且满足 `reinstated_claim_id != prior_retracted_claim_id`。
    - 原已撤回记录永久保持不可变终态 `RETRACTED`；原地修改或反撤回必须 fail-closed 触发 `ERR_EPI_TEMP_INPLACE_REINSTATEMENT_FORBIDDEN`。
-2. **必填恢复血缘字段**：
-   - 每次恢复必须记录 `retraction_record_id`、`lineage_relation: REINSTATES_AFTER_RETRACTION`、`reinstatement_reason_code`、非空 `new_evidence_refs`、重新评估的 `reassessed_confidence_ref`（严禁复用旧置信度）、`authorized_by`（满足权限单调性 `>=` 原撤回权限）以及经验证的 `forget_fence_clearance_ref`。
+2. **必填恢复血缘字段与 `COG-20261209-01` 映射**：
+   - 每条 `AppendOnlyClaimReinstatementLineageV1` 血缘记录必须携带 `retraction_record_id`、`lineage_relation: REINSTATES_AFTER_RETRACTION`、`reinstatement_reason_code`、非空 `new_evidence_refs`、重新评估的 `reassessed_confidence_ref`（严禁复用旧置信度）、`authorized_by`（满足权限单调性 `>=` 原撤回权限）以及经验证的 `forget_fence_clearance_ref`。
+   - **规范关系映射（`02-domain-model/epistemic-and-temporal-semantics.md` §2.1）**：本契约原样保留 `ReinstatementLink` 的规范边关系 `SUPERSEDES_RETRACTION`，不替代或冲突该关系。每条携带 `lineage_relation: REINSTATES_AFTER_RETRACTION` 的 `AppendOnlyClaimReinstatementLineageV1` 记录必须与指向同一不可变 `retraction_record_id` 及新版本 `reinstated_claim_id` 的 `ReinstatementLink(relation = SUPERSEDES_RETRACTION)` 建立 1:1 绑定。
 3. **防震荡、环路与 ForgetFence 守卫**：
    - 连续撤回-恢复震荡深度必须满足 `max_reinstatement_hops <= 3 [TO_VALIDATE]`；血缘环路或超深必须 fail-closed 触发 `ERR_EPI_TEMP_REINSTATEMENT_CYCLE_OR_DEPTH_EXCEEDED`。
    - 任何涉及 ForgetFence 保护域且无合法放行的恢复必须 fail-closed 触发 `ERR_EPI_TEMP_FORGET_FENCE_REINSTATEMENT_DENIED`（密码学防复活证明委托 `SEC19-06 (#3586)`）。
@@ -61,7 +63,7 @@
 ## 6. 可证伪验收门禁（`GATE-CM18-02-01..06`）
 - `GATE-CM18-02-01`：异构 `method_ref` 或 `calibration_population` 聚合必须返回 `ERR_EPI_TEMP_CROSS_METHOD_AGGREGATION_FORBIDDEN`。
 - `GATE-CM18-02-02`：未校准、过期或样本不足记录进入概率决策必须触发 `ERR_EPI_TEMP_UNCALIBRATED_CONFIDENCE_REJECTED` 或 `ERR_EPI_TEMP_CALIBRATION_STALE_OR_UNDERPOWERED`。
-- `GATE-CM18-02-03`：原地修改 `RETRACTED` 触发 `ERR_EPI_TEMP_INPLACE_REINSTATEMENT_FORBIDDEN`；合法恢复必须创建新 ID（`reinstated_claim_id != prior_retracted_claim_id`）、保留原记录不可变 `RETRACTED` 状态、附带非空 `new_evidence_refs` 与新 `reassessed_confidence_ref`，并强制执行跳数/环路与 ForgetFence 守卫。
+- `GATE-CM18-02-03`：原地修改 `RETRACTED` 触发 `ERR_EPI_TEMP_INPLACE_REINSTATEMENT_FORBIDDEN`；合法恢复必须创建新 ID（`reinstated_claim_id != prior_retracted_claim_id`）、保留原记录不可变 `RETRACTED` 状态、将 `lineage_relation: REINSTATES_AFTER_RETRACTION` 与 `ReinstatementLink(SUPERSEDES_RETRACTION)` 1:1 绑定、附带非空 `new_evidence_refs` 与新 `reassessed_confidence_ref`，并强制执行跳数/环路与 ForgetFence 守卫。
 - `GATE-CM18-02-04`：注入 `recorded_time < T2 < tx_from` 的迟到写入不得出现在 `B(T1, T2)` 中；未来 `known_by_t2 > current_tx_watermark` 触发 `ERR_EPI_TEMP_FUTURE_TX_TIME_FORBIDDEN`；时间轴混用触发 `ERR_EPI_TEMP_AXIS_CONFLATION_DETECTED`。
 - `GATE-CM18-02-05`：全量未实测阈值标注 `[TO_VALIDATE]`（`I-22`），零 `I-25`、零 `crates/**` 改动。
 - `GATE-CM18-02-06`：`docs/{en,zh-CN}/` 双语镜像（含精确源版本指针）与 `CM17-01 (#3536)` / `SEC19-06 (#3586)` 委托边界 100% 对齐（`I-23`、`I-24`）。
