@@ -17,7 +17,7 @@ attribution: "user-authorized operator (delegated by account owner)"
 date: "2026-12-09"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-09
-base_commit_sha: "7f2da211c037c83510501eeecd507e78a28eded0"
+base_commit_sha: "4b4ffc98863cb029d2baf84351d9f786102f3e40"
 prompt_id: "AID-2027-087-PROMPT"
 prompt_version: "v1"
 prompt_file: "14-ai-development/work-items/AID-2027-087/prompt-v1.md"

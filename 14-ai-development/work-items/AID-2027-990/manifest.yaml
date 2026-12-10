@@ -22,7 +22,6 @@ scope:
     pointers (#3864)) with 1-to-1 Work Item AID-2027-990 traceability.'
   in_scope:
   - 14-ai-development/work-items/AID-2027-085/manifest.yaml
-  - 14-ai-development/work-items/AID-2027-087/manifest.yaml
   - 14-ai-development/work-items/AID-2027-088/manifest.yaml
   - 14-ai-development/work-items/AID-2027-091/manifest.yaml
   - 14-ai-development/work-items/AID-2027-096/manifest.yaml
@@ -62,7 +61,6 @@ implementation:
     pointers (#3864) plus 1-to-1 AID-2027-990 Work Item bundle.'
   files_changed:
   - 14-ai-development/work-items/AID-2027-085/manifest.yaml
-  - 14-ai-development/work-items/AID-2027-087/manifest.yaml
   - 14-ai-development/work-items/AID-2027-088/manifest.yaml
   - 14-ai-development/work-items/AID-2027-091/manifest.yaml
   - 14-ai-development/work-items/AID-2027-096/manifest.yaml
