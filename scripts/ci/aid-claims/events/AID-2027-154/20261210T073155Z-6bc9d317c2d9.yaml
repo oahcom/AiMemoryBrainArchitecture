@@ -1,0 +1,13 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261210T073155Z-6bc9d317c2d9
+work_item_id: AID-2027-154
+actor: oahcom
+created_at: '2026-12-10T07:31:55Z'
+reason: 'Bind Stage 1 pure-architecture PR #3564 for Issue #3409 to existing immutable
+  claim AID-2027-154'
+related_pr: 3564
+claim_ref_sha: cdec723cd079050a6b45856d644c35ad82742ea3
+issue_number: 3409
+source_branch: docs/sec14-06-issue-3409-closed-world-producer-inventory
+repository: oahcom/AiMemoryBrainArchitecture
