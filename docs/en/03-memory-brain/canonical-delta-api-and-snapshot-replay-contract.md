@@ -49,130 +49,56 @@ document_metadata:
 
 # Canonical Delta API, Consistent Snapshot Bootstrap Handshake, and IndexWatermark Gap-Healing Contract
 
-- Version: 1.0.0-draft
-- Status: **Draft / Candidate** (proposed normative architecture contract; not final SSOT until merged and accepted by Owners D, F, and E)
-- Source: [Normative source specification](../../../03-memory-brain/canonical-delta-api-and-snapshot-replay-contract.md)
-- Source revision: d7734af0bd9f714f15ccbe2e6703bd6f6380dc20
-- Tracking issue: `#3411` (`SR17-02`)
-- Stage 1 zero-collision boundary: introduces this standalone contract and its EN/ZH-CN mirrors only; Stage 2 minimal cross-reference pointer updates to `03-memory-brain/commit-cursor-semantics.md` (L54, L65–72, L83–95) and `05-memory-runtime/retrieval-engine.md` (§11, L125–132, L166) are deferred to a follow-up PR after in-flight PRs merge. Orthogonal to `SR15-01` (`#3335`, read-only consumption of `min_retained_cursor`) and `CM14-05` (`#3394`). Zero modifications to `crates/**`, `14-ai-development/work-items/INDEX.md`, or CI workflows.
+- Version: 1.0.0-draft | Status: **Draft / Candidate** (not final SSOT until accepted by Owners D, F, E) | Issue: `#3411` (`SR17-02`)
+- Source: [Normative source specification](../../../03-memory-brain/canonical-delta-api-and-snapshot-replay-contract.md) | Source revision: 44eccb4f8563805a8bf0b20877ca1b4930887718
+- Stage 1 boundary: standalone contract + EN/ZH-CN mirrors only; Stage 2 pointer updates (`03-memory-brain/commit-cursor-semantics.md` L54, L65–72, L83–95; `05-memory-runtime/retrieval-engine.md` §11, L125–132, L166) are deferred. Orthogonal to `SR15-01` (`#3335`, read-only `min_retained_cursor`) and `CM14-05` (`#3394`). Zero edits to `crates/**` or `INDEX.md`.
 
 ## 1. Purpose, Invariants, and Ownership
-
-This specification closes the `OPEN: canonical delta API, watermark granularity` contract gap between Memory Brain (Owner D), Derived Indexing (Owner E), and Memory Runtime (Owner F) by defining: (a) a bounded, integrity-checked `CanonicalDeltaRead` API preserving the exact five-tuple `CanonicalCommitCursor`; (b) a four-phase `SnapshotBootstrapHandshake` with bounded GC-protection leases; and (c) a six-tuple `IndexWatermark` with a deterministic lag and gap-healing state machine.
-
-- **Invariants enforced:**
-  - `I-16`: State-changing retries and snapshot-to-delta replay MUST be idempotent, enforcing strict exclusive replay (`sequence > base_cursor.sequence`) and `commit_digest` verification.
-  - `I-20`: Forgetting and retention governance MUST cover all derived records and secondary representations; `reset to latest` log-skipping is permanently prohibited, and read-through overlays and snapshot rebuilds MUST apply `DELETE`, `TOMBSTONE`, and `POLICY_REVOKE` masking to prevent resurrection.
-  - `I-22`: Performance, read-through quota, and gap-healing latency thresholds MUST be validated through reproducible measurement on declared hardware and workloads.
-  - `I-23` / `I-24`: Root, EN, and ZH-CN specifications MUST maintain semantic parity, stable-identifier parity, matching decision status, and traceable source blob revisions; no `I-25` is introduced.
-- **Ownership boundary:** Owner D is the sole canonical authority for `CanonicalCommitCursor`, `CanonicalDeltaRead`, and snapshot pin leases; Owner F owns `IndexWatermark`, lag/gap-healing transitions, and retrieval read-through degradation policy; Owner E consumes `CanonicalDeltaRead` and `SnapshotBootstrapHandshake` for derived index projection without redefining canonical order.
+Closes `OPEN: canonical delta API, watermark granularity` across Memory Brain (Owner D: canonical `CanonicalCommitCursor`, `CanonicalDeltaRead`, snapshot pin leases), Derived Indexing (Owner E: consumer projection without redefining order), and Memory Runtime (Owner F: `IndexWatermark`, gap-healing, read-through policy).
+- `I-16`: Retries and snapshot-to-delta replay MUST be idempotent (`sequence > base_cursor.sequence`) with `commit_digest` verification.
+- `I-20`: Retention/forget MUST cover derived records; `reset to latest` is banned; overlays/rebuilds MUST apply `DELETE`/`TOMBSTONE`/`POLICY_REVOKE` masking.
+- `I-22`: Thresholds MUST be validated reproducibly; `I-23`/`I-24`: Root/EN/ZH-CN MUST keep semantic, identifier, status, and blob-revision parity (no `I-25`).
 
 ## 2. CanonicalCommitCursor Preservation and CanonicalDeltaRead API
+`CanonicalCommitCursor = (authority_identity, epoch_or_incarnation, tenant_id, shard_id, sequence)` (`commit-cursor-semantics.md:65`). Implementations MUST NOT alter arity or compare cursors across differing `(authority_identity, epoch_or_incarnation, tenant_id, shard_id)` prefixes; integrity uses `commit_digest: bytes32`.
 
-### 2.1 Five-Tuple Cursor Preservation and Integrity Digest
-
-`CanonicalCommitCursor` MUST preserve the exact five-tuple defined in `03-memory-brain/commit-cursor-semantics.md:65`:
-
-```text
-CanonicalCommitCursor = (
-  authority_identity,
-  epoch_or_incarnation,
-  tenant_id,
-  shard_id,
-  sequence
-)
-```
-
-Implementations MUST NOT alter the arity of `CanonicalCommitCursor` and MUST NOT perform scalar comparison or synthetic ordering across cursors whose `(authority_identity, epoch_or_incarnation, tenant_id, shard_id)` prefix differs. Integrity verification is carried separately via `commit_digest: bytes32` on each `CanonicalCommitRecord` and response header.
-
-### 2.2 `CanonicalDeltaReadRequest` and `CanonicalDeltaReadResponse`
-
-| Field | Direction | Type / Bounds | Normative Semantics |
+| Field | Dir | Type / Bounds | Normative Semantics |
 |---|---|---|---|
-| `after_cursor` | Request | `CanonicalCommitCursor` | Strict exclusive lower bound; server MUST return only commits with `sequence > after_cursor.sequence` within the exact matching partition prefix. |
-| `up_to_sequence` | Request | `Optional<u64>` | Optional inclusive upper bound; if present and `< after_cursor.sequence`, server MUST reject as invalid range. |
-| `max_commits` | Request | `u32` (default `512`, hard cap `2048`) | Upper bound on returned commit records per call; requests exceeding `2048` MUST be clamped or rejected fail-closed. |
-| `max_bytes` | Request | `u64` (default `4 MiB`, hard cap `16 MiB`) | Soft/hard payload byte budget. If the first eligible commit at `after_cursor.sequence + 1` alone exceeds `max_bytes`, the server MUST still return that single commit and set response flag `SINGLE_COMMIT_EXCEEDS_MAX_BYTES` to guarantee forward progress without head-of-line deadlock. |
-| `caller_role` | Request | `INDEX_CONSUMER \| RETRIEVAL_READ_THROUGH \| GAP_HEALER` | Governs priority queuing, quota accounting, and telemetry attribution; MUST NOT weaken partition or digest checks. |
-| `deadline_ms` | Request | `u32` (finite, `> 0`) | Explicit finite request budget in milliseconds; zero or non-finite values MUST be rejected before read execution. |
-| `records[]` | Response | `List<CanonicalCommitRecord>` | Strictly ascending by `sequence`; each record MUST carry its five-tuple `cursor`, `commit_digest: bytes32`, mutation payload, and `DELETE`/`TOMBSTONE`/`POLICY_REVOKE` markers. |
-| `next_cursor` | Response | `CanonicalCommitCursor` | Cursor of the last record in `records[]` (or `after_cursor` if empty). |
-| `min_retained_cursor` | Response | `CanonicalCommitCursor` | Read-only retention floor sourced from `SR15-01` compaction metadata. |
-| `has_more` / `flags` | Response | `bool` / `Set<Flag>` | Indicates remaining commits beyond `next_cursor`; includes `SINGLE_COMMIT_EXCEEDS_MAX_BYTES` when the oversized-commit exemption fires. |
+| `after_cursor` | Req | `CanonicalCommitCursor` | Exclusive lower bound; server MUST return only `sequence > after_cursor.sequence` in matching prefix. |
+| `up_to_sequence` | Req | `Optional<u64>` | Inclusive upper bound; if `< after_cursor.sequence`, server MUST reject. |
+| `max_commits` / `max_bytes` | Req | `u32` (`512`, cap `2048`) / `u64` (`4 MiB`, cap `16 MiB`) | Exceeding `2048` MUST clamp or fail closed. If commit at `after_cursor.sequence + 1` alone exceeds `max_bytes`, server MUST return that single commit with `SINGLE_COMMIT_EXCEEDS_MAX_BYTES` to prevent HoL deadlock. |
+| `caller_role` / `deadline_ms` | Req | `INDEX_CONSUMER \| RETRIEVAL_READ_THROUGH \| GAP_HEALER` / `u32 > 0` | Controls queuing/quota; MUST NOT weaken partition/digest checks. Non-positive `deadline_ms` MUST be rejected. |
+| `records[]` / `next_cursor` | Resp | `List<CanonicalCommitRecord>` / `CanonicalCommitCursor` | Ascending `sequence`; each record MUST carry `cursor`, `commit_digest`, payload, and `DELETE`/`TOMBSTONE`/`POLICY_REVOKE` markers. |
+| `min_retained_cursor` / `has_more` / `flags` | Resp | `CanonicalCommitCursor` / `bool` / `Set<Flag>` | Read-only `SR15-01` floor; remaining-commit indicator and `SINGLE_COMMIT_EXCEEDS_MAX_BYTES`. |
 
-### 2.3 Strongly Typed Error Contract
-
-Every failure from `CanonicalDeltaRead` MUST return one of the following typed errors (silent truncation or implicit cursor reset is forbidden):
-
-| Error Code | Trigger Condition | Mandatory Consumer Action |
-|---|---|---|
-| `HISTORY_COMPACTED` | `after_cursor.sequence + 1 < min_retained_cursor.sequence` (compaction reclaimed required history). Response MUST include `min_retained_cursor`. | MUST transition to `BOOTSTRAPPING` and execute `SnapshotBootstrapHandshake`. `reset to latest` MUST NOT be executed. |
-| `GAP_DETECTED` | Consumer or server detects missing committed sequence `[expected, observed - 1]` within the same partition. | MUST enter `GAP_HEALING` and request exact-range backfill via `GAP_HEALER`. |
-| `EPOCH_MISMATCH` | `after_cursor.epoch_or_incarnation` does not match the active partition authority epoch. | MUST halt incremental replay, re-anchor authority metadata, and re-bootstrap if continuity cannot be proven. |
-| `CURSOR_DIGEST_MISMATCH` | Supplied expected `commit_digest` disagrees with the canonical record digest at the matching cursor. | MUST fail closed, quarantine the divergent consumer state, and emit an integrity alert. |
-| `PARTITION_MISMATCH` | Request attempts cross-tenant, cross-shard, or cross-authority comparison or range read. | MUST reject immediately without exposing foreign partition cursors or counts. |
-| `FUTURE_CURSOR` | `after_cursor.sequence` exceeds the partition's durably committed head sequence. | MUST fail closed; consumer MUST NOT fabricate commits or advance watermark. |
+Every `CanonicalDeltaRead` failure MUST return one typed error (no silent truncation or implicit reset):
+- `HISTORY_COMPACTED` (`after_cursor.sequence + 1 < min_retained_cursor.sequence`, includes `min_retained_cursor`): consumer MUST enter `BOOTSTRAPPING` and run `SnapshotBootstrapHandshake`; `reset to latest` MUST NOT run.
+- `GAP_DETECTED` (missing `[expected, observed - 1]`): MUST enter `GAP_HEALING` via `GAP_HEALER`.
+- `EPOCH_MISMATCH`: MUST halt replay, re-anchor authority, and re-bootstrap if continuity is unproven.
+- `CURSOR_DIGEST_MISMATCH` / `PARTITION_MISMATCH` / `FUTURE_CURSOR`: MUST fail closed (quarantine divergent state / reject cross-partition without leaking counts / never fabricate commits).
 
 ## 3. Four-Phase `SnapshotBootstrapHandshake` Protocol
+1. **`BeginSnapshotBootstrap`**: Owner D freezes partition snapshot and returns `(snapshot_id, base_cursor, coverage_version, snapshot_pin_expires_at)` with monotonic `coverage_version` and finite `snapshot_pin_ttl_ms` lease.
+2. **`ReadSnapshotChunk`**: Consumer streams deterministic chunks, verifies digests, and keeps `TOMBSTONE`/`POLICY_REVOKE` markers; expiry returns `SNAPSHOT_PIN_EXPIRED` and releases lease.
+3. **`CommitSnapshotBaseline`**: After manifest digest check, consumer atomically publishes `coverage_version`, sets `IndexWatermark.applied_through = base_cursor`, and releases lease; partial state MUST NOT become visible early.
+4. **`ExclusiveDeltaReplay`**: Consumer resumes `CanonicalDeltaRead` with `after_cursor = base_cursor` (`sequence > base_cursor.sequence`); `reset to latest` MUST NOT be permitted in any phase.
 
-When a consumer initializes a new index partition, encounters `HISTORY_COMPACTED`, or exhausts gap-healing retries, it MUST execute the four-phase `SnapshotBootstrapHandshake` in strict order:
+## 4. Six-Tuple `IndexWatermark`, Gap-Healing, and Read-Through Policy
+Owner F MUST maintain `IndexWatermark = (index_id, partition_id, applied_through: CanonicalCommitCursor, coverage_version: u64, schema_version: u32, gap_state: HEALTHY | LAGGING | GAP_HEALING | BOOTSTRAPPING | DEGRADED_STALE)` per `(index_id, partition_id)`. It MUST NOT be compared across partitions or treated as Forget proof.
+- **`HEALTHY` / `LAGGING` / `BOOTSTRAPPING` / `DEGRADED_STALE`**: Contiguous within SLO / contiguous catch-up / paused during handshake / SLO breached and surfaced to callers.
+- **`GAP_HEALING`**: On observing `k + 1` while `k` is missing, consumer MUST pin `applied_through` at `k - 1`, buffer `k + 1..` in a bounded reorder buffer, and backfill via `GAP_HEALER`; on backfill failure, timeout, `HISTORY_COMPACTED`, or buffer overflow, consumer MUST escalate to `BOOTSTRAPPING` and MUST NOT skip gaps or tombstones.
+- **Read-through**: In `STRICT_CONSISTENT`, Runtime MAY execute bounded `RETRIEVAL_READ_THROUGH` and MUST apply `DELETE`/`TOMBSTONE`/`POLICY_REVOKE` masking (`I-20`), or fail closed with `INDEX_STALE_RETRYABLE` on budget exhaustion. In `BOUNDED_STALE_ALLOWED`, Runtime MAY serve stale results only with `freshness_status = DEGRADED_STALE`, `served_cursor = applied_through`, and `lag_commits`; a lagging index MUST NEVER masquerade as `FRESH`.
 
-1. **`BeginSnapshotBootstrap`**: Owner D atomically freezes a consistent point-in-time snapshot within the target partition and returns `(snapshot_id, base_cursor, coverage_version, snapshot_pin_expires_at)`. `base_cursor` is a valid five-tuple `CanonicalCommitCursor`, `coverage_version` is strictly monotonic per `(index_id, partition_id)`, and `snapshot_pin_expires_at` is derived from a finite `snapshot_pin_ttl_ms` lease (modeled on CockroachDB `gc_protect_expires_after`) that protects snapshot history from cold compaction without allowing a stalled consumer to block GC indefinitely.
-2. **`ReadSnapshotChunk`**: The consumer streams snapshot chunks in deterministic key order, verifying each chunk's cryptographic digest and retaining active `TOMBSTONE`/`POLICY_REVOKE` suppression markers. If `snapshot_pin_expires_at` elapses before completion, the server MUST return `SNAPSHOT_PIN_EXPIRED` and immediately release the GC-protection lease.
-3. **`CommitSnapshotBaseline`**: After verifying the manifest digest across all chunks, the consumer atomically publishes the new `coverage_version`, sets `IndexWatermark.applied_through = base_cursor`, and explicitly releases the snapshot pin lease. Partial snapshot state MUST NOT become query-visible prior to atomic commit.
-4. **`ExclusiveDeltaReplay`**: The consumer resumes `CanonicalDeltaRead` using `after_cursor = base_cursor`, strictly replaying commits with `sequence > base_cursor.sequence` (never `>=`). Any `reset to latest` shortcut MUST NOT be permitted in any phase of the handshake.
-
-## 4. Six-Tuple `IndexWatermark` and Lag / Gap-Healing State Machine
-
-### 4.1 Six-Tuple Structure
-
-Owner F MUST maintain `IndexWatermark` per `(index_id, partition_id)` as a six-tuple:
-
-```text
-IndexWatermark = (
-  index_id,
-  partition_id,
-  applied_through: CanonicalCommitCursor,
-  coverage_version: u64,
-  schema_version: u32,
-  gap_state: HEALTHY | LAGGING | GAP_HEALING | BOOTSTRAPPING | DEGRADED_STALE
-)
-```
-
-`IndexWatermark` is a single-partition freshness and contiguous-prefix signal only; it MUST NOT be compared across partitions or treated as proof of Forget completion.
-
-### 4.2 State Transitions and HoL Gap-Healing Rules
-
-- **`HEALTHY`**: `applied_through` is contiguous and within the configured freshness lag threshold.
-- **`LAGGING`**: `applied_through` is contiguous but behind the partition commit head; normal `INDEX_CONSUMER` delta catch-up proceeds within bounded `max_commits` / `max_bytes`.
-- **`GAP_HEALING`**: Entered immediately upon observing out-of-order commit `k + 1` while `k` is missing. The consumer MUST pin `applied_through` at `k - 1`, stage `k + 1..` inside a bounded reorder buffer, and issue exact-range `GAP_HEALER` reads for the missing interval. If the missing interval is healed within the configured retry and buffer window, the consumer folds buffered commits in strict sequence order and advances `applied_through`. If backfill fails, times out, hits `HISTORY_COMPACTED`, or exceeds the reorder buffer bound, the consumer MUST escalate to `BOOTSTRAPPING` and MUST NOT skip the gap or bypass tombstones.
-- **`BOOTSTRAPPING`**: Executing `SnapshotBootstrapHandshake`; incremental watermark advancement is paused until `CommitSnapshotBaseline` succeeds.
-- **`DEGRADED_STALE`**: Lag or healing has exceeded the retrieval freshness SLO; state is explicitly propagated to retrieval callers.
-
-### 4.3 Retrieval Read-Through Overlay and Honest Degradation Policy
-
-- **`STRICT_CONSISTENT` mode**: When `applied_through` lags the required read cursor, Runtime MAY perform a bounded canonical delta read-through (`caller_role = RETRIEVAL_READ_THROUGH`) within `max_commits`, `max_bytes`, and `deadline_ms`. The read-through overlay MUST apply `DELETE`, `TOMBSTONE`, and `POLICY_REVOKE` records to mask stale index hits before candidate emission (`I-20`). If the read-through budget or deadline is exceeded, Runtime MUST fail closed with `INDEX_STALE_RETRYABLE`.
-- **`BOUNDED_STALE_ALLOWED` mode**: Runtime MAY return candidates from a lagging index only if it explicitly populates `freshness_status = DEGRADED_STALE`, `served_cursor = applied_through`, and `lag_commits`. A lagging or healing index MUST NEVER masquerade as `FRESH`.
-
-## 5. Falsifiable Stress and Chaos Acceptance Gates (`GATE-SR-DELTA-01`..`06`)
-
-All six gates below are **`SPECIFIED / NOT RUN`** in this Stage 1 pure-architecture contract; no implementation or benchmark pass is claimed.
-
-| Gate ID | Verification Scenario | Falsifiable Pass Criterion |
+## 5. Falsifiable Acceptance Gates (`GATE-SR-DELTA-01`..`06`, `SPECIFIED / NOT RUN`)
+| Gate | Scenario | Falsifiable Pass Criterion |
 |---|---|---|
-| `GATE-SR-DELTA-01` | Bounded throttling & oversized-commit anti-deadlock: inject 100,000 backlogged commits including a 6 MiB single commit under 64 concurrent consumers (`max_bytes = 4 MiB`, `max_commits = 512`). | 100% of normal batches enforce both `max_commits` and `max_bytes` ceilings; the 6 MiB commit is delivered via `SINGLE_COMMIT_EXCEEDS_MAX_BYTES` with zero HoL deadlock and zero OOM. |
-| `GATE-SR-DELTA-02` | Snapshot-to-delta switchover zero-loss / zero-resurrection: execute `SnapshotBootstrapHandshake` under 2,000 TPS concurrent `UPSERT` and `DELETE`/`TOMBSTONE` mutations. | Exclusive replay starts strictly at `base_cursor.sequence + 1`; converged index is bit-exact with canonical state with zero lost events, zero time-travel overwrites, and zero tombstone resurrection (`I-16`, `I-20`). |
-| `GATE-SR-DELTA-03` | Cold-compaction truncation & `reset to latest` prohibition: advance `min_retained_cursor` past consumer cursor; separately stall a snapshot consumer past `snapshot_pin_expires_at`. | 100% of truncated delta reads return `HISTORY_COMPACTED` with `min_retained_cursor`; 100% of `reset to latest` attempts are rejected; expired snapshot consumers receive `SNAPSHOT_PIN_EXPIRED` and GC resumes immediately. |
-| `GATE-SR-DELTA-04` | Epoch transition, cross-partition, & digest tampering interception: inject `epoch_or_incarnation` bumps, cross-`tenant_id`/`shard_id` cursors, future sequences, and mutated `commit_digest`. | 100% of injected faults fail closed with `EPOCH_MISMATCH`, `PARTITION_MISMATCH`, `FUTURE_CURSOR`, or `CURSOR_DIGEST_MISMATCH` respectively. |
-| `GATE-SR-DELTA-05` | Gap HoL self-healing & bounded escalation: drop commit `k` while delivering `k+1..k+50`; test both in-window backfill recovery and out-of-window exhaustion. | `applied_through` stays pinned at `k - 1` throughout; in-window backfill heals contiguously; out-of-window exhaustion escalates to `BOOTSTRAPPING` with zero gap-skipping. |
-| `GATE-SR-DELTA-06` | Read-through masking, honest degradation, & bilingual parity: verify `TOMBSTONE`/`POLICY_REVOKE` overlay masking, `STRICT_CONSISTENT` fail-closed `INDEX_STALE_RETRYABLE`, `BOUNDED_STALE_ALLOWED` explicit `DEGRADED_STALE`, and EN/ZH-CN parity. | 100% tombstone/revoke masking, 0% silent `FRESH` masquerade, 100% fail-closed on strict budget exhaustion, and 100% `docs/{en,zh-CN}/` structural and semantic parity (`I-20`, `I-23`, `I-24`). |
+| `GATE-SR-DELTA-01` | 100k backlog + 6 MiB commit (`max_bytes=4 MiB`, `max_commits=512`, 64 consumers) | 100% normal batches obey caps; 6 MiB commit delivered via `SINGLE_COMMIT_EXCEEDS_MAX_BYTES`, 0 HoL deadlock/OOM. |
+| `GATE-SR-DELTA-02` | `SnapshotBootstrapHandshake` under 2,000 TPS `UPSERT` + `DELETE`/`TOMBSTONE` | Replay starts at `base_cursor.sequence + 1`; bit-exact convergence, 0 lost events, 0 tombstone resurrection. |
+| `GATE-SR-DELTA-03` | `min_retained_cursor` truncation + stalled snapshot past `snapshot_pin_expires_at` | 100% `HISTORY_COMPACTED` with floor; 100% `reset to latest` rejected; 100% `SNAPSHOT_PIN_EXPIRED` + GC resume. |
+| `GATE-SR-DELTA-04` | Injected epoch bumps, cross-partition cursors, future seqs, tampered `commit_digest` | 100% fail closed with `EPOCH_MISMATCH`, `PARTITION_MISMATCH`, `FUTURE_CURSOR`, `CURSOR_DIGEST_MISMATCH`. |
+| `GATE-SR-DELTA-05` | Drop commit `k`, deliver `k+1..k+50` (in-window vs exhausted) | `applied_through` pinned at `k - 1`; in-window heals contiguously; exhausted escalates to `BOOTSTRAPPING`. |
+| `GATE-SR-DELTA-06` | Read-through masking, honest degradation, EN/ZH-CN parity | 100% tombstone/revoke masking, 0% silent `FRESH`, 100% strict `INDEX_STALE_RETRYABLE`, 100% parity. |
 
 ## 6. Authoritative Primary References
-
-- [PostgreSQL Streaming Replication Protocol (`SNAPSHOT 'export'`)](https://www.postgresql.org/docs/current/protocol-replication.html) and [System Administration Functions](https://www.postgresql.org/docs/current/functions-admin.html)
-- [CockroachDB `CREATE CHANGEFEED`](https://docs.cockroachlabs.com/docs/stable/create-changefeed) and [Technical Advisory a104309](https://docs.cockroachlabs.com/docs/advisories/a104309)
-- [Debezium DDD-3 — Incremental Snapshots (DBLog)](https://github.com/debezium/debezium-design-documents/blob/main/DDD-3.md)
-- [FoundationDB Read/Write Path & MVCC Window](https://apple.github.io/foundationdb/read-write-path.html)
-- [Apache Kafka Consumer Configurations 4.1](https://kafka.apache.org/41/configuration/consumer-configs/)
-- [etcd v3.6 Watch & Compaction API](https://etcd.io/docs/v3.6/learning/api/)
-- [SQLite WAL Mode](https://www.sqlite.org/wal.html) and [SQLite Session Extension](https://www.sqlite.org/sessionintro.html)
+- [PostgreSQL Streaming Replication](https://www.postgresql.org/docs/current/protocol-replication.html) | [Admin Functions](https://www.postgresql.org/docs/current/functions-admin.html) | [CockroachDB `CREATE CHANGEFEED`](https://docs.cockroachlabs.com/docs/stable/create-changefeed) & [a104309](https://docs.cockroachlabs.com/docs/advisories/a104309)
+- [Debezium DDD-3](https://github.com/debezium/debezium-design-documents/blob/main/DDD-3.md) | [FoundationDB Read/Write](https://apple.github.io/foundationdb/read-write-path.html) | [Kafka 4.1 Consumer](https://kafka.apache.org/41/configuration/consumer-configs/) | [etcd v3.6 API](https://etcd.io/docs/v3.6/learning/api/) | [SQLite WAL](https://www.sqlite.org/wal.html) & [Session](https://www.sqlite.org/sessionintro.html)
