@@ -7,6 +7,7 @@ import os
 import pwd
 import shutil
 import signal
+import socket
 import stat
 import subprocess
 import sys
@@ -97,6 +98,17 @@ def main():
         if os.geteuid() == 0:
             os.fchown(ready_fd, parent_uid, parent_gid)
     except OSError: fail()
+    liveness_sock, liveness_fd, sock_path = None, None, cfg.get("parent_liveness_sock")
+    if sock_path:
+        try:
+            liveness_sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+            liveness_sock.connect(sock_path)
+            os.unlink(sock_path)
+            if not stat.S_ISSOCK(os.fstat(liveness_sock.fileno()).st_mode): fail()
+            liveness_fd = liveness_sock.fileno()
+        except OSError: fail()
+    elif cfg.get("parent_liveness_stdin"):
+        liveness_fd = 0
     libc = ctypes.CDLL(None, use_errno=True)
     libc.mount.argtypes = [ctypes.c_char_p, ctypes.c_char_p, ctypes.c_char_p, ctypes.c_ulong, ctypes.c_char_p]
     libc.mount.restype = ctypes.c_int
@@ -167,6 +179,11 @@ def main():
             if not stat.S_ISFIFO(os.fstat(0).st_mode): fail()
             if select.select([0], [], [], 0)[0]: fail()
         except OSError: fail()
+    elif liveness_fd is not None:
+        try:
+            if not stat.S_ISSOCK(os.fstat(liveness_fd).st_mode): fail()
+            if select.select([liveness_fd], [], [], 0)[0]: fail()
+        except OSError: fail()
     if libc.prctl(PR_SET_NO_NEW_PRIVS, 1, 0, 0, 0) != 0 or libc.prctl(PR_GET_NO_NEW_PRIVS, 0, 0, 0, 0) != 1: fail()
     if os.getpid() != 1: fail()
     try:
@@ -199,8 +216,8 @@ def main():
         remaining = deadline - time.monotonic()
         if remaining <= 0:
             reap(124, f"CANDIDATE_TIMEOUT: exceeded {timeout_s}s\n")
-        if cfg.get("parent_liveness_stdin"):
-            if select.select([0], [], [], min(0.05, remaining))[0]:
+        if liveness_fd is not None:
+            if select.select([liveness_fd], [], [], min(0.05, remaining))[0]:
                 reap(2, "ISOLATION_UNAVAILABLE\n")
         else:
             time.sleep(min(0.05, remaining))
@@ -404,6 +421,8 @@ def run_isolated_candidate(repo_dir: Path, base_sha: str, head_sha: str, command
     root_st = os.lstat(temp_root)
     marker_dir = Path(tempfile.mkdtemp(prefix="candidate_iso_meta_", dir="/tmp"))
     marker_st = os.lstat(marker_dir)
+    liveness_fds: tuple[int, int] | None = None
+    liveness_srv: socket.socket | None = None
     try:
         os.chmod(temp_root, 0o755); os.chmod(marker_dir, 0o700)
         src, scratch = temp_root / "src", temp_root / "scratch"
@@ -427,6 +446,12 @@ def run_isolated_candidate(repo_dir: Path, base_sha: str, head_sha: str, command
             mask_targets = _mask_targets(Path(repo_dir), src, scratch, mask_env, marker_dir=marker_dir)
         except ValueError:
             return CandidateResult(2, "", f"{ISOLATION_UNAVAILABLE_TOKEN}\n")
+        liveness_sock_path: Path | None = (marker_dir / "liveness.sock") if (runner is None and use_sudo) else None
+        if liveness_sock_path is not None:
+            liveness_srv = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+            liveness_srv.bind(str(liveness_sock_path)); os.chmod(liveness_sock_path, 0o600); liveness_srv.listen(1)
+        elif runner is None:
+            liveness_fds = os.pipe()
         cfg = {
             "parent_ns": {n: _read_ns(n) for n in ("net", "pid", "mnt", "ipc")},
             "target_uid": uid, "target_gid": gid, "parent_uid": os.getuid(), "parent_gid": os.getgid(),
@@ -436,13 +461,13 @@ def run_isolated_candidate(repo_dir: Path, base_sha: str, head_sha: str, command
             "mask_targets": mask_targets,
             "preserve_ro_targets": _preserve_ro_targets(mask_targets),
             "env": env, "ready_marker": str(marker),
-            "parent_liveness_stdin": runner is None,
+            "parent_liveness_stdin": liveness_fds is not None,
+            "parent_liveness_sock": str(liveness_sock_path) if liveness_sock_path is not None else None,
         }
         fd = os.open(config, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
         with os.fdopen(fd, "w", encoding="utf-8") as fh: json.dump(cfg, fh)
         wrapped = _build_isolation_command(command, config_path=config, timeout_s=timeout_s, use_sudo=use_sudo, is_root=is_root)
         _, outer = _compute_timeouts(timeout_s)
-        liveness_fds: tuple[int, int] | None = os.pipe() if runner is None else None
         try:
             run_kwargs: dict[str, object] = {"cwd": str(src), "env": env, "capture_output": True, "text": True, "check": False, "timeout": outer}
             if liveness_fds is not None:
@@ -460,7 +485,10 @@ def run_isolated_candidate(repo_dir: Path, base_sha: str, head_sha: str, command
             return CandidateResult(2, "", f"{ISOLATION_UNAVAILABLE_TOKEN}\n")
         return CandidateResult(proc.returncode, proc.stdout, proc.stderr)
     finally:
-        if "liveness_fds" in locals() and liveness_fds is not None:
+        if liveness_srv is not None:
+            try: liveness_srv.close()
+            except OSError: pass
+        if liveness_fds is not None:
             for lfd in liveness_fds:
                 try: os.close(lfd)
                 except OSError: pass

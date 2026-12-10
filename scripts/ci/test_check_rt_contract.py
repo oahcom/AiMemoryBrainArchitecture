@@ -883,12 +883,42 @@ class RtContractTests(unittest.TestCase):
             "test other_case ... ok\n"
             "test rt04_evidence_construction_rejected ... ok\n"
             "RT04_EVIDENCE_CONSTRUCTION_REJECTED\n"
+            "test result: ok. 2 passed; 0 failed; 0 ignored\n"
         )
         scoped_multi, passed_multi = _scope_test_output(
             "rt_04.rs", "rt04_evidence_construction_rejected", unscoped_multi
         )
         self.assertTrue(passed_multi)
         self.assertNotIn("RT04_EVIDENCE_CONSTRUCTION_REJECTED", scoped_multi)
+
+        truncated_no_footer = (
+            "running 1 test\n"
+            "test rt04_evidence_construction_rejected ... ok\n"
+        )
+        self.assertEqual(
+            _scope_test_output("rt_04.rs", "rt04_evidence_construction_rejected", truncated_no_footer),
+            ("", False),
+        )
+
+        count_mismatch_spoof = (
+            "running 1 test\n"
+            "test other_case ... ok\n"
+            "test rt04_evidence_construction_rejected ... ok\n"
+            "test result: ok. 1 passed; 0 failed; 0 ignored\n"
+        )
+        self.assertEqual(
+            _scope_test_output("rt_04.rs", "rt04_evidence_construction_rejected", count_mismatch_spoof),
+            ("", False),
+        )
+
+        zero_tests_target_wide = (
+            "running 0 tests\n\n"
+            "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out\n"
+        )
+        self.assertEqual(
+            _scope_test_output("rt_08_history_ordering.rs", None, zero_tests_target_wide),
+            ("", False),
+        )
 
     def test_gate_report_reconciliation_requires_isolated_single_test_stdout_block(self):
         valid_isolated = (

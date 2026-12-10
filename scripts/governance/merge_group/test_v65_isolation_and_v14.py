@@ -448,19 +448,180 @@ class CandidateIsolationHardeningTests(unittest.TestCase):
         ])
         r_fd3, w_fd3 = os.pipe()
         try:
-            mon = subprocess.Popen([sys.executable, "-c", live_monitor], stdin=r_fd3, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
-            os.close(r_fd3); r_fd3 = -1
-            assert mon.stdout is not None
-            grandchild_pid = int(mon.stdout.readline().strip())
-            # Simulate parent death AFTER candidate startup
-            os.close(w_fd3); w_fd3 = -1
-            rc = mon.wait(timeout=5)
-            self.assertEqual(rc, ISOLATION_UNAVAILABLE_EXIT_CODE)
-            with self.assertRaises(ProcessLookupError):
-                os.kill(grandchild_pid, 0)
+            with subprocess.Popen([sys.executable, "-c", live_monitor], stdin=r_fd3, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True) as mon:
+                os.close(r_fd3); r_fd3 = -1
+                assert mon.stdout is not None
+                grandchild_pid = int(mon.stdout.readline().strip())
+                # Simulate parent death AFTER candidate startup
+                os.close(w_fd3); w_fd3 = -1
+                rc = mon.wait(timeout=5)
+                self.assertEqual(rc, ISOLATION_UNAVAILABLE_EXIT_CODE)
+                with self.assertRaises(ProcessLookupError):
+                    os.kill(grandchild_pid, 0)
         finally:
             if r_fd3 >= 0: os.close(r_fd3)
             if w_fd3 >= 0: os.close(w_fd3)
+
+    def test_use_sudo_unix_socket_liveness_immune_to_use_pty_and_no_locals_probe(self) -> None:
+        import inspect
+        import json
+        import select
+        import socket
+        import stat
+        import time
+        from unittest import mock
+        import candidate_isolation as ci
+        from candidate_isolation import _WRAPPER_SCRIPT, _build_isolation_command, _mask_targets, _preserve_ro_targets, _read_ns, export_readonly_source, run_isolated_candidate
+
+        src = inspect.getsource(run_isolated_candidate)
+        self.assertNotIn('"liveness_fds" in locals()', src)
+
+        # 1. Exercise run_isolated_candidate() real code paths for both use_sudo=True and use_sudo=False
+        with tempfile.TemporaryDirectory(dir="/tmp") as td:
+            repo = Path(td) / "repo"
+            repo.mkdir()
+            sha = _init_repo(repo)
+            observed: dict[str, object] = {}
+            orig_run = subprocess.run
+
+            def _fake_sudo_run(cmd, **kwargs):
+                if cmd and cmd[0] == "git":
+                    return orig_run(cmd, **kwargs)
+                cfg_path = Path(cmd[cmd.index(_WRAPPER_SCRIPT) + 1])
+                cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
+                observed["sudo_cmd"] = cmd
+                observed["sudo_kwargs"] = kwargs
+                observed["sudo_cfg"] = cfg
+                sock_path = cfg["parent_liveness_sock"]
+                self.assertIsNotNone(sock_path)
+                self.assertFalse(cfg["parent_liveness_stdin"])
+                self.assertNotIn("stdin", kwargs)
+                st = os.stat(sock_path)
+                self.assertTrue(stat.S_ISSOCK(st.st_mode))
+                self.assertEqual(stat.S_IMODE(st.st_mode), 0o600)
+                cli = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+                cli.connect(sock_path)
+                self.assertEqual(select.select([cli], [], [], 0)[0], [])
+                observed["sudo_cli"] = cli
+                Path(cfg["ready_marker"]).write_text("READY\n", encoding="utf-8")
+                return subprocess.CompletedProcess(cmd, 0, "SUDO_PATH_OK\n", "")
+
+            with mock.patch.object(ci, "_can_passwordless_sudo", return_value=True),                  mock.patch.object(ci.os, "geteuid", return_value=1000),                  mock.patch.object(ci.subprocess, "run", side_effect=_fake_sudo_run):
+                res_sudo = run_isolated_candidate(repo, sha, sha, ["true"], timeout_s=5.0)
+            self.assertEqual(res_sudo.returncode, 0)
+            self.assertEqual(res_sudo.stdout, "SUDO_PATH_OK\n")
+            self.assertEqual(observed["sudo_cmd"][:2], ["sudo", "-n"])
+            # After run_isolated_candidate returns, liveness_srv must be closed -> cli sees EOF/reset
+            cli = observed["sudo_cli"]
+            try:
+                self.assertEqual(select.select([cli], [], [], 1.0)[0], [cli])
+            finally:
+                cli.close()
+
+            def _fake_nosudo_run(cmd, **kwargs):
+                if cmd and cmd[0] == "git":
+                    return orig_run(cmd, **kwargs)
+                cfg_path = Path(cmd[cmd.index(_WRAPPER_SCRIPT) + 1])
+                cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
+                observed["nosudo_cfg"] = cfg
+                stdin_fd = kwargs.get("stdin")
+                self.assertIsInstance(stdin_fd, int)
+                self.assertTrue(cfg["parent_liveness_stdin"])
+                self.assertIsNone(cfg["parent_liveness_sock"])
+                self.assertTrue(stat.S_ISFIFO(os.fstat(stdin_fd).st_mode))
+                self.assertEqual(select.select([stdin_fd], [], [], 0)[0], [])
+                Path(cfg["ready_marker"]).write_text("READY\n", encoding="utf-8")
+                return subprocess.CompletedProcess(cmd, 0, "NOSUDO_PATH_OK\n", "")
+
+            with mock.patch.object(ci, "_can_passwordless_sudo", return_value=False),                  mock.patch.object(ci.os, "geteuid", return_value=1000),                  mock.patch.object(ci.subprocess, "run", side_effect=_fake_nosudo_run):
+                res_nosudo = run_isolated_candidate(repo, sha, sha, ["true"], timeout_s=5.0)
+            self.assertEqual(res_nosudo.returncode, 0)
+            self.assertEqual(res_nosudo.stdout, "NOSUDO_PATH_OK\n")
+
+            if sys.platform != "linux":
+                return
+
+            # 2. Live end-to-end execution of real _WRAPPER_SCRIPT for both stdin-pipe and AF_UNIX-socket paths
+            live_stdin = run_isolated_candidate(repo, sha, sha, [sys.executable, "-c", "print('STDIN_LIVE_OK')"], timeout_s=15.0)
+            if live_stdin.returncode == ISOLATION_UNAVAILABLE_EXIT_CODE and ISOLATION_UNAVAILABLE_TOKEN in live_stdin.stderr:
+                self.skipTest("unprivileged user+mount+pid+net namespace unavailable on this host")
+            self.assertEqual(live_stdin.returncode, 0, msg=live_stdin.stderr)
+            self.assertIn("STDIN_LIVE_OK", live_stdin.stdout)
+
+            def _prepare_wrapper_run(case_dir: Path, cmd: list[str]) -> tuple[list[str], Path, Path, socket.socket]:
+                src_dir = case_dir / "src"
+                scratch_dir = case_dir / "scratch"
+                meta_dir = case_dir / "meta"
+                src_dir.mkdir(); scratch_dir.mkdir(mode=0o755); meta_dir.mkdir(mode=0o700)
+                export_readonly_source(repo, sha, src_dir)
+                sock_path = meta_dir / "liveness.sock"
+                srv = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+                srv.bind(str(sock_path)); os.chmod(sock_path, 0o600); srv.listen(1)
+                marker = meta_dir / "ready"
+                cfg_path = meta_dir / "config.json"
+                mask_targets = _mask_targets(repo, src_dir, scratch_dir, os.environ, marker_dir=meta_dir)
+                env = ci.build_sanitized_env(os.environ, sha, sha, scratch_dir / "home", scratch_dir / "tmp")
+                cfg = {
+                    "parent_ns": {n: _read_ns(n) for n in ("net", "pid", "mnt", "ipc")},
+                    "target_uid": os.getuid(), "target_gid": os.getgid(),
+                    "parent_uid": os.getuid(), "parent_gid": os.getgid(),
+                    "drop_privs": False, "timeout_s": 10.0,
+                    "src_dir": str(src_dir), "scratch_dir": str(scratch_dir),
+                    "work_dir": str(scratch_dir / "work"),
+                    "mask_targets": mask_targets, "preserve_ro_targets": _preserve_ro_targets(mask_targets),
+                    "env": env, "ready_marker": str(marker),
+                    "parent_liveness_stdin": False, "parent_liveness_sock": str(sock_path),
+                }
+                cfg_path.write_text(json.dumps(cfg), encoding="utf-8")
+                wrapped = _build_isolation_command(cmd, config_path=cfg_path, timeout_s=10.0, use_sudo=False, is_root=False)
+                return wrapped, marker, sock_path, srv
+
+            # Case A: live parent socket + non-FIFO stdin (DEVNULL, simulating sudo Defaults use_pty) -> passes
+            case_a = Path(tempfile.mkdtemp(prefix="iso_sock_a_", dir="/tmp"))
+            try:
+                wrapped_a, marker_a, sock_a, srv_a = _prepare_wrapper_run(case_a, [sys.executable, "-c", "print('WRAPPER_SOCK_OK')"])
+                try:
+                    proc_a = subprocess.run(wrapped_a, stdin=subprocess.DEVNULL, capture_output=True, text=True, check=False, timeout=15)
+                finally:
+                    srv_a.close()
+                self.assertEqual(proc_a.returncode, 0, msg=proc_a.stderr)
+                self.assertIn("WRAPPER_SOCK_OK", proc_a.stdout)
+                self.assertFalse(sock_a.exists())
+                self.assertTrue(ci._read_ready_marker(marker_a))
+            finally:
+                ci._cleanup_readonly_tree(case_a)
+
+            # Case B: parent closes listening socket mid-run -> real _WRAPPER_SCRIPT reaps with exit 2
+            case_b = Path(tempfile.mkdtemp(prefix="iso_sock_b_", dir="/tmp"))
+            try:
+                wrapped_b, marker_b, _sock_b, srv_b = _prepare_wrapper_run(case_b, [sys.executable, "-c", "import time; time.sleep(30)"])
+                try:
+                    with subprocess.Popen(wrapped_b, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True) as proc_b:
+                        deadline = time.monotonic() + 10.0
+                        while not ci._read_ready_marker(marker_b) and time.monotonic() < deadline:
+                            time.sleep(0.05)
+                        self.assertTrue(ci._read_ready_marker(marker_b))
+                        srv_b.close()
+                        _out_b, err_b = proc_b.communicate(timeout=10)
+                        self.assertEqual(proc_b.returncode, ISOLATION_UNAVAILABLE_EXIT_CODE)
+                        self.assertIn(ISOLATION_UNAVAILABLE_TOKEN, err_b)
+                finally:
+                    srv_b.close()
+            finally:
+                ci._cleanup_readonly_tree(case_b)
+
+            # Case C: parent closes listening socket before _WRAPPER_SCRIPT connects -> fails closed exit 2
+            case_c = Path(tempfile.mkdtemp(prefix="iso_sock_c_", dir="/tmp"))
+            try:
+                wrapped_c, marker_c, _sock_c, srv_c = _prepare_wrapper_run(case_c, [sys.executable, "-c", "print('SHOULD_NOT_RUN')"])
+                srv_c.close()
+                proc_c = subprocess.run(wrapped_c, stdin=subprocess.DEVNULL, capture_output=True, text=True, check=False, timeout=15)
+                self.assertEqual(proc_c.returncode, ISOLATION_UNAVAILABLE_EXIT_CODE)
+                self.assertIn(ISOLATION_UNAVAILABLE_TOKEN, proc_c.stderr)
+                self.assertNotIn("SHOULD_NOT_RUN", proc_c.stdout)
+                self.assertFalse(ci._read_ready_marker(marker_c))
+            finally:
+                ci._cleanup_readonly_tree(case_c)
 
     def test_tree_readonly_uses_other_traversal_and_preserves_execute(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

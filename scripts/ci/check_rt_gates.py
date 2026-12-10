@@ -233,8 +233,8 @@ LIBTEST_RUNNING_COUNT_PATTERN = re.compile(
 )
 
 LIBTEST_OK_RESULT_COUNT_PATTERN = re.compile(
-    r"^test result:[ \t]+ok\.[ \t]+(\d+)[ \t]+passed;[ \t]+0[ \t]+failed;"
-    r"[ \t]+(\d+)[ \t]+ignored(?:;[ \t]+(\d+)[ \t]+measured)?\b"
+    r"^test result:[ \t]+ok\.[ \t]+(\d+)[ \t]+passed;[ \t]+0[ \t]+failed"
+    r"(?:;[ \t]+(\d+)[ \t]+ignored(?:;[ \t]+(\d+)[ \t]+measured)?)?\b"
 )
 
 
@@ -275,7 +275,7 @@ def _extract_passed_rust_cases(stdout: str) -> set[str]:
     if not footer:
         return set()
     passed_count = int(footer.group(1))
-    ignored_count = int(footer.group(2))
+    ignored_count = int(footer.group(2) or 0)
     measured_count = int(footer.group(3) or 0)
     if passed_count != len(unique_cases):
         return set()

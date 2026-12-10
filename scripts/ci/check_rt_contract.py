@@ -44,10 +44,18 @@ EXIT_REGISTRY_ERROR = 3
 
 TAIL_LINES = 12
 
+_CI_DIR = str(Path(__file__).resolve().parent)
+if _CI_DIR not in sys.path:
+    sys.path.insert(0, _CI_DIR)
+
+from check_rt_gates import (  # noqa: E402
+    LIBTEST_SECTION_BOUNDARY_PATTERN as _RUST_SECTION_BOUNDARY_RE,
+    PASSED_CASE_PATTERN as _RUST_TEST_OK_RE,
+    _extract_passed_rust_cases,
+)
+
 VALID_ID = re.compile(r"^RT-(0[1-9]|1[0-9]|20)$")
-_RUST_TEST_OK_RE = re.compile(r"^test\s+(\S+)\s+\.\.\.\s+ok$")
 _RUST_STDOUT_HEADER_RE = re.compile(r"^----\s+(\S+)\s+stdout\s+----$")
-_RUST_SECTION_BOUNDARY_RE = re.compile(r"^(?:successes:|failures:|test result:)")
 
 SCHEMA_VERSION = 1
 
@@ -396,7 +404,7 @@ def evaluate_gate(gate, repo_root, exclusions, timeout):
         cmd_target, cmd_selector, stdout
     )
 
-    if cmd_selector and not selector_passed:
+    if (cmd_selector or (cmd_target and cmd_target.endswith(".rs"))) and not selector_passed:
         return _unverified(
             gate,
             "expected contract command selector did not pass in stdout",
@@ -488,10 +496,16 @@ def _rust_name_matches_selector(name, selector):
 
 def _scope_test_output(target, selector, stdout):
     """Return (scoped_stdout, selector_passed) strictly from stdout."""
-    if not target or not selector:
+    if not target:
         return stdout, True
 
     if target.endswith(".rs"):
+        passed_names = _extract_passed_rust_cases(stdout)
+        if not passed_names:
+            return "", False
+        if not selector:
+            return stdout, True
+
         lines = stdout.splitlines()
         boundary_idx = len(lines)
         for idx, line in enumerate(lines):
@@ -499,16 +513,11 @@ def _scope_test_output(target, selector, stdout):
                 boundary_idx = idx
                 break
 
-        matching_result_lines = []
-        passed_names = set()
-        for line in lines[:boundary_idx]:
-            match = _RUST_TEST_OK_RE.match(line)
-            if not match:
-                continue
-            passed_names.add(match.group(1))
-            if _rust_name_matches_selector(match.group(1), selector):
-                matching_result_lines.append(line)
-
+        matching_result_lines = [
+            f"test {name} ... ok"
+            for name in sorted(passed_names)
+            if _rust_name_matches_selector(name, selector)
+        ]
         if not matching_result_lines:
             return "", False
 
@@ -555,6 +564,9 @@ def _scope_test_output(target, selector, stdout):
 
         return "\n".join(matching_result_lines), True
 
+    if not selector:
+        return stdout, True
+
     if target.endswith(".py"):
         selector_re = re.compile(
             r"::" + re.escape(selector) + r"(?:\[[^\]]*\])?\s+PASSED\b"
@@ -573,13 +585,7 @@ def _selector_passed_in_output(target, selector, output):
 
 
 def _rust_passed_test_count(stdout):
-    count = 0
-    for line in stdout.splitlines():
-        if _RUST_SECTION_BOUNDARY_RE.match(line):
-            break
-        if _RUST_TEST_OK_RE.match(line):
-            count += 1
-    return count
+    return len(_extract_passed_rust_cases(stdout))
 
 
 def reconcile_gate_report(
