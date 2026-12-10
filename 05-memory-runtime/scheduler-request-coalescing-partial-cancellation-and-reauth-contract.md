@@ -61,7 +61,7 @@ This specification closes the field-level contract gaps in `05-memory-runtime/ru
 - **Invariants enforced:**
   - `I-12`: Memory content is untrusted data and never acquires system/developer instruction authority; caller-supplied hints and coalesced payloads MUST NOT bypass authenticated policy evaluation.
   - `I-13`: Scope and permission are explicit and independently enforced with Agent, task, session, and environment isolation; logs, metrics, and error envelopes MUST NOT leak raw Memory/Evidence payloads or unauthorized filtered counts.
-  - `I-16`: Retries and coalescing of state-neutral protocol operations MUST preserve idempotency; only `read_only: true` and `idempotent: true` recall requests MAY coalesce.
+  - `I-16`: Retries of state-changing protocol operations are idempotent under their defined idempotency scope; accordingly, state-changing operations MUST NOT coalesce, and only `read_only: true` and `idempotent: true` recall requests MAY coalesce under §2.
   - `I-20`: Forgetting and retention governance cover derived records and secondary representations; in-flight `ForgetFence` advancement or revocation MUST preemptively suppress results and lock `cache_write_barrier`.
 
 ## 2. `coalescing_key_envelope` (9-Tuple Authorization-Safe Key)

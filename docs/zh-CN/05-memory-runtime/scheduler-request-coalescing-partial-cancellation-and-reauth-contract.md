@@ -52,7 +52,7 @@ document_metadata:
 - 版本：1.0.0-draft
 - 状态：**Draft / Candidate**（拟议规范性架构契约；合入并通过 Owner F、D、G、H、I 验收前非最终 SSOT）
 - 源规范：[规范性原文](../../../05-memory-runtime/scheduler-request-coalescing-partial-cancellation-and-reauth-contract.md)
-- 源版本: 11a9f1d00ac87c019d82004444466e6148e9c885
+- 源版本: cba85325b61a3f54b1ef0916a38e308ddc8147d0
 - 追踪 Issue：`#3738`（`Wave SR24-02`，Owner F；会签 D / G / H / I）
 - 阶段 1 零碰撞边界：仅新增本独立契约及其 EN/ZH-CN 双语镜像；阶段 2 对 `05-memory-runtime/runtime-scheduling.md` 的最小交叉引用更新滞后至后续小 PR 完成。与 `SR19-03`（`#3457`）、`SR20-04`（`#3471`）、`SR22-04`（`#3527`）正交无重叠。严禁修改 `crates/**`、`scripts/**`、`00-governance/**` 或 `14-ai-development/work-items/INDEX.md`。
 
@@ -63,7 +63,7 @@ document_metadata:
 - **强制执行的不变量：**
   - `I-12`：记忆内容属于不可信数据，永不获得系统/开发者指令权威；调用方提示与合并载荷 MUST NOT 绕过已鉴权策略评估。
   - `I-13`：作用域与权限显式独立执行并保持 Agent、任务、会话与环境隔离；日志、指标与错误体 MUST NOT 泄露原始 Memory/Evidence 载荷或未授权过滤计数。
-  - `I-16`：状态中性协议操作的重试与合并 MUST 保持幂等性；仅 `read_only: true` 且 `idempotent: true` 的召回请求 MAY 参与合并。
+  - `I-16`：状态变更协议操作的重试在其既定幂等域内保持幂等；据此，状态变更操作 MUST NOT 参与合并，仅 `read_only: true` 且 `idempotent: true` 的召回请求 MAY 按 §2 参与合并。
   - `I-20`：遗忘与保留治理覆盖派生记录与二级表示；在途 `ForgetFence` 推进或权限吊销 MUST 抢占抑制结果并锁死 `cache_write_barrier`。
 
 ## 2. `coalescing_key_envelope`（9 元组授权安全合并键）
