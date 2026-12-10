@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2027-855
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: null
+  pull_request_number: 3748
+  source_branch: docs/issue-3631-pg6-04-h-rj-hw-01-storage-joinproof-ledger
+  created_at: "2026-12-10T15:27:20Z"
+  expires_at: "2026-12-24T15:27:20Z"
+  nonce: "2e5a5f22ab1f9deda906f7b7e4226a56"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2027-855/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2027-855
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
