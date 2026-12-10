@@ -146,8 +146,9 @@ Witness 身份与 high-water mark、适用时的 TTL 参数及备份目录证据
   随后分别查询独立 D 证据与 Witness 状态，不得从同一恢复快照重建两侧证据。
 - **旧备份恢复 fixture：** 保留 N snapshot，并在尝试恢复前独立记录 N+1；
   同时覆盖整台本地主机镜像被回滚的测试用例。
-- **TTL fixture：** 测试相等、小于、缺失、无界、零值及负数备份保留参数，
-  并测试缺少备份目录证据的情况；所有无效输入均必须拒绝激活。
+- **TTL fixture：** 测试缺失、无界、零值及负数备份保留参数，并测试缺少备份目录
+  证据的情况（在 Owner I 保留证据要求下，所有此类无效输入均 MUST 拒绝激活）；
+  并——*待 Owner D 与 Owner I 联合批准后*（**待 D/I 联合验收（Pending Joint D/I Ratification）**）——测试相等与小于（`tombstone_retention_ttl <= max_backup_retention_ttl`）用例拒绝激活。
 - **证据完整性：** 保留不可变测试输入和输出，使重新执行能够复现相同 fixture、
   校验裁决和失败分类。
 - **Active 状态 oracle：** 任何失败项尚未解决时，断言受保护读取、发布、索引、
@@ -162,5 +163,6 @@ Witness 身份与 high-water mark、适用时的 TTL 参数及备份目录证据
 
 - **隔离验证：** 在裁决完成前，候选数据 MUST 保持不可服务状态；
   进程重启、重试或本地水位相等 MUST NOT 自动解除隔离。
-- **裁决边界：** 只有经验证的 D 权威证据与独立 Witness 证据完成对账，
-  且适用 TTL 边界已通过强校验后，才允许进入后续 Active 裁决。
+- **裁决边界：** 只有经验证的 D 权威证据与独立 Witness 证据完成对账，且已建立
+  有限、正数且有证据的备份保留边界（并在 Owner D 与 Owner I 联合批准后通过
+  `tombstone_retention_ttl > max_backup_retention_ttl` 严格校验；**待 D/I 联合验收（Pending Joint D/I Ratification）**）后，才允许进入后续 Active 裁决。
