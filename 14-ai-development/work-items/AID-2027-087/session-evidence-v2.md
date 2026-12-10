@@ -2,7 +2,7 @@
 document_metadata:
   domain: ai-development
   role: work-record
-  steward: NOT_ASSIGNED
+  steward: "Architecture Governance"
   lifecycle:
     approval:
       decision_status: Draft
