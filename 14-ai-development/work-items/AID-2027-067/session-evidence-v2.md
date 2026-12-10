@@ -62,3 +62,17 @@ document_metadata:
 
 ## Append-only note
 - Historical `14-ai-development/work-items/AID-2027-067/session-evidence.md` is preserved unchanged in accordance with `DM-14`.
+
+## Actual AI input
+- Executed prompt snapshot recorded verbatim in `prompt-v1.md` (SHA-256 and byte length verified in `manifest.yaml`).
+- Inputs constrained to repository documentation and governance specifications on `release/2026-12-11` (`88ec0983d2d39b085fe346dda07566c610d26a84`).
+
+## Substantive AI output
+- Converged architecture specification documentation and 1-to-1 `AID-*` governance provenance bundle without modifying `crates/**` or `14-ai-development/work-items/INDEX.md`.
+
+## Verification and review
+- Local automated gates executed: `check_pr_body_path_claims.py`, `check_document_management.py --require-changed`, `check_source_revision_pointers.py`, `check_test_reachability.py`, and `scripts.governance.session_evidence.validate`.
+- Independent human/CI review and release-train merge remain pending.
+
+## Limitations and caveats
+- No runtime Rust code changes or runtime execution claims are made in this documentation/governance PR.
