@@ -1,0 +1,104 @@
+work_item_id: AID-2027-585
+title: "Quote #1196/#1208 step names and isolate #1208 execution in bilingual-docs (#1875) (PR #3154)"
+class: GOVERNANCE
+risk: LOW
+risk_rationale: >-
+  Register independent 1-to-1 Work Item 3-file bundle and ensure BILINGUAL-MANIFEST: COMPLETE for PR #3154 (#1875).
+  Does not modify crates/**, main, or 14-ai-development/work-items/INDEX.md.
+  No human Owner risk assessment is recorded.
+status: IN_PROGRESS
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: Architecture Governance
+acceptance_authority: Architecture Governance
+attribution: >-
+  User-authorized Track BO Work Item registration and convergence for
+  PR #3154 targeting release/2026-12-10.
+
+date: "2026-12-10"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: release/2026-12-10
+
+scope:
+  objective: >-
+    Register independent 1-to-1 Work Item 3-file bundle and ensure BILINGUAL-MANIFEST: COMPLETE for PR #3154 (#1875).
+  in_scope:
+    - ".github/workflows/bilingual-docs.yml"
+    - "tests/test_ac3_fail_closed_fixtures.py"
+    - "14-ai-development/work-items/AID-2027-585/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-585/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-585/session-evidence.md"
+  out_of_scope:
+    - "Modifying crates/**, main, or 14-ai-development/work-items/INDEX.md."
+    - "Merging PR #3154 or asserting Owner acceptance."
+  acceptance_criteria:
+    - "AID-2027-585 has a create-only A claim ref and origin/work-item-claims projection bound to PR #3154."
+    - "All scoped files changed by PR #3154 are explicitly declared in manifest.yaml and pass local validators with 0 violations."
+    - "PR #3154 targets release/2026-12-10 and binds AID-2027-585 in the PR body."
+
+evidence:
+  record: "14-ai-development/work-items/AID-2027-585/session-evidence.md"
+  prompt: "14-ai-development/work-items/AID-2027-585/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2027-585/session-evidence.md"
+  implementation: NOT_APPLICABLE
+
+documentation:
+  - path: ".github/workflows/bilingual-docs.yml"
+    relationship: implementation
+  - path: "tests/test_ac3_fail_closed_fixtures.py"
+    relationship: implementation
+  - path: "14-ai-development/work-items/AID-2027-585/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-585/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-585/session-evidence.md"
+    relationship: evidence
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    Register independent 1-to-1 Work Item 3-file bundle and ensure BILINGUAL-MANIFEST: COMPLETE for PR #3154 (#1875).
+  files_changed:
+    - ".github/workflows/bilingual-docs.yml"
+    - "tests/test_ac3_fail_closed_fixtures.py"
+  tests:
+    - "python3 scripts/check_document_management.py"
+    - "python3 scripts/check_bilingual_docs.py"
+    - "python3 scripts/check_source_revision_pointers.py"
+    - "python3 scripts/ci/check_work_item_manifest_schema.py --tree HEAD --baseline 14-ai-development/reports/work-item-manifest-ac4-baseline.json"
+    - "python3 scripts/ci/check_repository_hygiene.py"
+    - "pytest tests/test_ac3_fail_closed_fixtures.py -q"
+
+session_evidence:
+  - role: "Worker session for PR #3154 convergence and AID-2027-585 1-to-1 Work Item registration."
+    issue_refs:
+      - "#1875"
+    implementing_ai_session: a3eb09fe-a0f2-402f-9ef1-7c9355bed680
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-585/prompt-v1.md"
+    executed_prompt_sha256: "a3a2312624918cb3d5083252f22cd7daac0c89ae95c3a5ec22b5eb57ad9c25ea"
+    executed_prompt_bytes: 1037
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-585/session-evidence.md"
+
+prompt_file: "14-ai-development/work-items/AID-2027-585/prompt-v1.md"
+prompt_sha256: "a3a2312624918cb3d5083252f22cd7daac0c89ae95c3a5ec22b5eb57ad9c25ea"
+prompt_bytes: 1037
+prompt_file_blob_sha: "25d6d69ac234ae448e39ab0d598dcef10800404a"
+prompt_file_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: a3eb09fe-a0f2-402f-9ef1-7c9355bed680
+  reviewer_identity: Architecture Governance
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-585/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-585/prompt-v1.md"
+  blocker_reason: "Independent cold-start reviews and Owner acceptance are not claimed by this Work Item; no reviewer UUID or approval is fabricated."
+  exception_ref: null
+  reviewed_base_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
+  reviewed_head_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
