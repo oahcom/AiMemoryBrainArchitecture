@@ -38,13 +38,55 @@ document_metadata:
       - "issue-3856"
       - "pr-3866"
     canonical_conflict_status: None
+    canonical_conflict_resolution: null
+    normative_status: Informative
+  bilingual_counterpart:
+    en: null
+    zh-CN: null
 ---
+# Session Evidence
 
-# Session Evidence — AID-2027-923 (PR #3866)
+## Work item
 
-- **Work Item**: `AID-2027-923`
-- **Pull Request**: `#3866` (branch `docs/issue-3856-pre-release-owner-ack-contract`, base `release/2026-12-11`, base commit `88ec0983d2d39b085fe346dda07566c610d26a84`)
-- **Original Issue**: `#3856` (retained via `Closes #3856` in PR body; Issue body unmodified per governance rule)
-- **Pre-Policy Umbrella Issue**: `#1872` (`LEGACY_UNDECLARED | N/A`)
-- **Prompt Snapshot**: `14-ai-development/work-items/AID-2027-923/prompt-v1.md` (SHA-256: `42ff6ec97fbf63deb361b68fcf9b735fdfb0764938ad899c5525d9824f5afaab`, bytes: `981`)
-- **Verification**: All official local CI validators and live `scripts.governance.session_evidence.validate` executed against `HEAD` with 0 self-violations.
+AID-2027-923 — docs(governance): define pre-release owner acknowledgement contract (#3856)
+
+## Session role / use case
+
+AI-assisted Work Item provenance registration and metadata alignment for PR `#3866` (Refs `#3856`, parent umbrella `#1872`), claiming `AID-2027-923` via `refs/heads/aid-claims/AID-2027-923` with `origin/work-item-claims` projection, and authoring the 3-file Work Item bundle (`manifest.yaml`, `prompt-v1.md`, `session-evidence.md`). This record does not claim independent review, Owner ratification, or `AIMBA_REVIEW_EVIDENCE`.
+
+## Session identity
+
+implementing_ai_session: NOT_AVAILABLE
+
+- `session_reference_status`: `NOT_RECORDED`.
+- No unrelated session or conversation UUID is substituted.
+
+## Actual AI input
+
+The exact task prompt is archived verbatim in `14-ai-development/work-items/AID-2027-923/prompt-v1.md` (SHA-256 `2914e4aa0b3d698bc08c8e7cfcfff5ac106956b01efeb8d839f6fad883add281`, 957 bytes).
+
+## AI-visible output
+
+- Aligned PR `#3866` branch `docs/issue-3856-pre-release-owner-ack-contract` against `origin/release/2026-12-11` (`88ec0983d2d39b085fe346dda07566c610d26a84`), preserving all 4 non-overlapping delivered path(s):
+- `00-governance/pre-release-owner-acknowledgement-contract.md`
+- `00-governance/schemas/pre-release-owner-acknowledgement.schema.json`
+- `docs/en/00-governance/pre-release-owner-acknowledgement-contract.md`
+- `docs/zh-CN/00-governance/pre-release-owner-acknowledgement-contract.md`
+- Claimed `AID-2027-923` via `refs/heads/aid-claims/AID-2027-923` + `origin/work-item-claims` projection bound to PR `#3866` (Refs `#3856`).
+- Preserved strict boundary: 0 changes to `crates/**` and `14-ai-development/work-items/INDEX.md`.
+
+## Verification boundary
+
+This Work Item covers the 4 PR path(s) and the 3 `AID-2027-923` Work Item files (7 files total). It does not modify `crates/**` or `14-ai-development/work-items/INDEX.md`.
+
+## Acceptance and authority
+
+Informative provenance record only. Does not constitute Product Owner or Architecture Governance approval, independent review, or merge authorization.
+
+## Final disposition
+
+- Effective timestamp: 2026-12-10T20:30:00Z
+- Related issue(s): #1872
+- Disposition: IMPLEMENTED for PR `#3866` (Refs `#3856`, umbrella `#1872`) and `AID-2027-923` registration.
+- Reviewer identity: NOT_ASSIGNED.
+- Owner approval: NOT_RECORDED.
