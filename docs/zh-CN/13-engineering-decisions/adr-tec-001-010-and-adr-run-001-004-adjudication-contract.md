@@ -47,13 +47,13 @@ document_metadata:
     zh-CN: null
 ---
 
-- Source revision: 8f8c6dbf6ae3a078ea595944e9bcb2b2f05a9c1c
+- 源规范: [13-engineering-decisions/adr-tec-001-010-and-adr-run-001-004-adjudication-contract.md](../../../13-engineering-decisions/adr-tec-001-010-and-adr-run-001-004-adjudication-contract.md)
+- 源版本: 8f8c6dbf6ae3a078ea595944e9bcb2b2f05a9c1c
+
 # `ADR-TEC-001..010` 2026 生产级选型基线与 `ADR-RUN-001..004` 裁决收口契约
 
 - 版本：1.0.0-draft
 - 状态：**Draft / 规范性架构目标**
-- 源规范：[规范性原文](../../../13-engineering-decisions/adr-tec-001-010-and-adr-run-001-004-adjudication-contract.md)
-- 源版本：8f8c6dbf6ae3a078ea595944e9bcb2b2f05a9c1c
 - 范围：在已合入 PR `#3179`（`defe85172e`）基础上收口 Issue `#3142` 的纯架构规范；零修改 `crates/**`、`decision-register.md` 或 `INDEX.md`。
 
 ## 1. 基线锚点与残余收口范围
