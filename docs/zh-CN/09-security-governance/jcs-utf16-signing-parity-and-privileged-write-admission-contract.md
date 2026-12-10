@@ -18,7 +18,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "Issue #3773（SEC20-06）的 Stage 1 候选架构契约；待 Owner 裁决与运行时核验。"
+      last_verification_note: "Issue #3773（SEC20-06）的 Stage 1 候选架构契约；待 Owner 裁决与运行时核验（已锁定 Root blob b103b2668b579d60e1600a4fc1894ca57455d4a6）。"
     usage_status: Active
     modification_status: Modified
     supersession:

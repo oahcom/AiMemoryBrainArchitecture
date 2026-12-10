@@ -18,7 +18,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "Stage 1 candidate architecture contract for Issue #3773 (SEC20-06); Owner adjudication and runtime verification pending."
+      last_verification_note: "Stage 1 candidate architecture contract for Issue #3773 (SEC20-06); Owner adjudication and runtime verification pending (Root blob b103b2668b579d60e1600a4fc1894ca57455d4a6)."
     usage_status: Active
     modification_status: Modified
     supersession:
