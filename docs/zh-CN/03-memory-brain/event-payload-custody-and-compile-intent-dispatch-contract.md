@@ -40,7 +40,7 @@ document_metadata:
 # 事件摄入载荷字节托管、SHA-256 完整性、编译意图租约与启动回填契约（SR24-04）
 
 - 源规范：[`03-memory-brain/event-payload-custody-and-compile-intent-dispatch-contract.md`](../../../03-memory-brain/event-payload-custody-and-compile-intent-dispatch-contract.md)
-- 源版本：0b99adde087476f6016f29ec7b2e87e2b0d6c598
+- 源版本: 0b99adde087476f6016f29ec7b2e87e2b0d6c598
 
 ## 1. 范围、非重叠边界与不变量
 - **关联 Issue / 赛道**：`#3740`（`SR24-04`，Owner D 主责；Owner E/G/H/I 会签）。
@@ -50,16 +50,16 @@ document_metadata:
 - **校准规则**：所有未校准载荷字节上限、租约 TTL、心跳间隔与 `max_attempts` 均标注 `[TO_VALIDATE]`。
 
 ## 2. `EventPayloadCustodyEnvelope`（不可变字节托管与复算）
-1. **必填字段**：`event_id`、`(producer_actor_ref, idempotency_key)`、`scope_ref`、`custody_mode`（`INLINE_IMMUTABLE_BYTES | EXTERNAL_CAS_REF`）、`payload_ref`、`payload_sha256`（Brain 独立复算冻结）、可选 `declared_payload_sha256`（提供时必全等）、`payload_byte_len`（上限 `[TO_VALIDATE]`）、`media_type`、可空 `event_time_utc`（严禁用 `recorded_at_utc` 静默填充，`I-15`）、`recorded_at_utc`、`custody_state`（`VERIFIED | QUARANTINED_CORRUPT`）。
-2. **派发前复算**：派发给 Compiler 前必须重读托管字节并复算 `SHA-256` 与字节长；任一失配立即转 `QUARANTINED_CORRUPT` / `QUARANTINED`，零派发（`I-04`、`I-05`）。
+1. **必填字段**：`event_id`、`(producer_actor_ref, idempotency_key)`、`scope_ref`、`custody_mode`（`INLINE_IMMUTABLE_BYTES | EXTERNAL_CAS_REF`）、`payload_ref`、`payload_sha256`（Brain 独立复算冻结）、可选 `declared_payload_sha256`（提供时 MUST 全等）、`payload_byte_len`（上限 `[TO_VALIDATE]`）、`media_type`、可空 `event_time_utc`（MUST NEVER 用 `recorded_at_utc` 静默填充，`I-15`）、`recorded_at_utc`、`custody_state`（`VERIFIED | QUARANTINED_CORRUPT`）。
+2. **派发前复算**：派发给 Compiler 前 MUST 重读托管字节并复算 `SHA-256` 与字节长；任一失配立即转 `QUARANTINED_CORRUPT` / `QUARANTINED`，零派发（`I-04`、`I-05`）。
 
 ## 3. `CompileIntentLeaseRecord`（多进程围栏调度租约）
 1. **原子落盘**：`Event` 与初始 `CompileIntent`（`PENDING`、`attempt_seq=0`、`fence_epoch=0`）在单本地 ACID 事务内原子提交，强制 `UNIQUE(event_id)`。
 2. **排他围栏认领**：多进程通过 `FOR UPDATE SKIP LOCKED`（PG）或 `BEGIN IMMEDIATE` + 条件 CAS（SQLite）认领 `PENDING` 或过期 `LEASED` 行，原子递增 `attempt_seq` 与 `fence_epoch`，写入 `worker_lease_id` 与 `lease_expires_at_utc [TO_VALIDATE]`（心跳间隔与 `max_attempts` 标 `[TO_VALIDATE]`）。
-3. **陈旧写者隔离与终态不可逆**：心跳与完成提交必须校验 `(intent_id, worker_lease_id, fence_epoch)`，旧纪元返 `ERR_SR2404_STALE_FENCE_EPOCH`；终态（`COMPLETED`/`QUARANTINED`/`SUPPRESSED_FORGOTTEN`/`EXHAUSTED_HANDOFF`）不可回退（`I-06`、`I-16`）。
+3. **陈旧写者隔离与终态不可逆**：心跳与完成提交 MUST 校验 `(intent_id, worker_lease_id, fence_epoch)`，旧纪元返 `ERR_SR2404_STALE_FENCE_EPOCH`；终态（`COMPLETED`/`QUARANTINED`/`SUPPRESSED_FORGOTTEN`/`EXHAUSTED_HANDOFF`）不可回退（`I-06`、`I-16`）。
 
 ## 4. `StartupBackfillLedgerRecord`（崩溃安全启动回填与 `ForgetFence` 过滤）
-1. **强制遗忘围栏门控**：启动进入常规派发前必须获取 D 权威 `ForgetFenceCursor`，不可达直接 fail-closed 中止（`ERR_SR2404_FORGET_FENCE_UNAVAILABLE`，`I-20`）。
+1. **强制遗忘围栏门控**：启动进入常规派发前 MUST 获取 D 权威 `ForgetFenceCursor`，不可达直接 fail-closed 中止（`ERR_SR2404_FORGET_FENCE_UNAVAILABLE`，`I-20`）。
 2. **幂等对账**：孤儿 `Accepted` 事件与过期 `LEASED` 行先经 `ForgetFence` 过滤（命中置 `SUPPRESSED_FORGOTTEN`；未命中且通过载荷复算者按 `ON CONFLICT (event_id) DO NOTHING` 补齐 `PENDING`），写入不可变回填审计账本。
 
 ## 5. Fail-Closed 规范错误码
