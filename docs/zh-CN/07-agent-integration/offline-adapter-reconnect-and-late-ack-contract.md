@@ -49,7 +49,7 @@ document_metadata:
 # 离线 Adapter 重连隔离与迟到 ACK 契约
 
 - 源规范：[规范性原文](../../../07-agent-integration/offline-adapter-reconnect-and-late-ack-contract.md)
-- 源文件版本：4e19c078ccbf1b694714256906646f821514be07
+- 源文件版本：9fef5f48ea10fd0f739fc2545b6dbbad3567c886
 
 - 文档 ID：G-OFFLINE-RECONNECT-001；版本 0.1.0。
 - 状态：**Draft / Candidate / Informative / Non-Canonical**。仅为待审查架构约束提案；不代表 Owner 批准、实现声明或 Wire Schema 冻结。
@@ -83,7 +83,7 @@ BLOCKED 是隔离终态，直到执行 §4 的显式管理员恢复。任何迁�
 | VerifyingI | D 验证成功。 | 获取当前 I 授权、Issuer/Key 状态和 PermissionEpoch；成功进入 G。 |
 | VerifyingG | I 验证成功。 | 验证 G Delivery 身份、精确 ContextVersion/DeliveryAttempt，以及声明 Applied 时的不可变 AppliedAttestation；成功进入对账。 |
 | Reconciling | D、I、G 检查成功。 | 对账待处理 Delivery 与 ACK 证据，不改变 Owner 真值；离开前执行一次权威 D 高水位预提交检查点读取（非 CAS；最终原子条件提交在 Attesting 执行）。 |
-| Attesting | 对账完成且 Reconciling 权威 D 高水位预提交检查点读取通过。 | 通过 `#3223` 唯一跨进程线性化权威（单调 `fencing_token` + 五域锁序 `D4 -> D1 -> D2 -> D3 -> D5`）以原子条件谓词 `(fence_generation, fencing_token)` 执行唯一强制原子条件提交 CAS 与 H Reconciliation Attestation 持久提交（禁止普通读取后写入或进程内锁）；仅获权威提交确认后 H 才可持久化并签发 Reconciliation Attestation，权威不可用或提交结果不确定时一律 Fail-Closed 维持 `QuarantinedOnReconnect`（严禁静默晋升为 `Ready`/`Active`）。 |
+| Attesting | 对账完成且 Reconciling 权威 D 高水位预提交检查点读取通过。 | 通过 `#3223` 唯一跨进程线性化权威（单调 `fencing_token` + 五域锁序 `D4 -> D1 -> D2 -> D3 -> D5`）以绑定精确规范 `fence_scope_key` 的原子条件谓词 `(fence_scope_key, fence_generation, fencing_token)` 执行唯一强制原子条件提交 CAS 与 H Reconciliation Attestation 持久提交（禁止普通读取后写入或进程内锁）；仅获权威提交确认后 H 才可持久化并签发 Reconciliation Attestation，权威不可用或提交结果不确定时一律 Fail-Closed 维持 `QuarantinedOnReconnect`（严禁静默晋升为 `Ready`/`Active`）。 |
 | RejectedD | D Proof 无效、陈旧、不可用或目标不适用。 | 保持隔离并记录 D 失败；仅经隔离状态重新执行完整 D→I→G。 |
 | RejectedI | I 授权陈旧/撤销或 I 状态不确定。 | 保持隔离并记录 I 失败；仅经隔离状态重新执行完整 D→I→G。 |
 | RejectedG | G 证据无效、能力/契约不兼容或 AppliedAttestation 无效。 | 保持隔离并记录 G 失败；仅经隔离状态重新执行完整 D→I→G。 |
@@ -104,7 +104,7 @@ BLOCKED 是隔离终态，直到执行 §4 的显式管理员恢复。任何迁�
 
 | 崩溃 / 恢复位置 | 必需恢复行为 |
 |---|---|
-| H Reconciliation Attestation 持久签发前崩溃，包括 Attesting 期间或提交结果不确定时。 | 恢复时必须回读权威 D 高水位 `(fence_generation, fencing_token)` 与 H 持久化证明；丢弃易失进度，保留隔离/审计证据，结果不确定一律维持 `QuarantinedOnReconnect`（严禁静默晋升为 `Ready`/`Active`），从 VerifyingD 重启并依次重跑 D、I、G。 |
+| H Reconciliation Attestation 持久签发前崩溃，包括 Attesting 期间或提交结果不确定时。 | 恢复时必须针对精确规范 `fence_scope_key` 回读权威 D 高水位 `(fence_scope_key, fence_generation, fencing_token)` 与 H 持久化证明；丢弃易失进度，保留隔离/审计证据，结果不确定一律维持 `QuarantinedOnReconnect`（严禁静默晋升为 `Ready`/`Active`），从 VerifyingD 重启并依次重跑 D、I、G。 |
 | Attestation 持久签发后崩溃。 | 仅在重新执行 D 高水位 CAS 且证明仍当前后，幂等重放同一不可变 Attestation。CAS 失败/不可用时立即回到 QuarantinedOnReconnect 并从 D 重启。 |
 | 任何未闭环对账状态下重启。 | 恢复持久化隔离；不得根据进程启动、传输可用、缓存 ACK 或历史 ALLOW 推断 Active。 |
 | 请求恢复 BLOCKED。 | 经认证管理员人工检查受阻快照、核验当前 D/I/G 权威，并将操作者身份、原因码和精确受阻快照写入只追加审计证据。之后仅转入 QuarantinedOnReconnect，并重新执行 D→I→G。 |
