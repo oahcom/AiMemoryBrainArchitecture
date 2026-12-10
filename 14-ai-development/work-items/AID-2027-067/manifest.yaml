@@ -110,8 +110,8 @@ session_evidence:
   - role: "AI-authored work-item specification and independent architecture review; not runtime implementation."
     issue_refs:
       - "#3048"
-    implementing_ai_session: "6b17df08-308c-83ec-83cd-99f8389029b0"
-    session_reference_status: RECORDED
+    implementing_ai_session: NOT_AVAILABLE
+    session_reference_status: NOT_RECORDED
     session_evidence_ref: "14-ai-development/work-items/AID-2027-067/session-evidence.md"
 
 prompt_file: "14-ai-development/work-items/AID-2027-067/prompt-v1.md"
