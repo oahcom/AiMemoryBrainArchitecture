@@ -12718,3 +12718,37 @@ claims:
   - type: aid-claim-ref
     reference: refs/heads/aid-claims/AID-2027-473
     description: A create-only claim 292556d867f007fe4a40468edebaaf78f372881a projected into the ledger; the ledger does not allocate
+- work_item_id: AID-2027-211
+  status: CLAIMED
+  repository: oahcom/AiMemoryBrainArchitecture
+  pull_request: 3641
+  owner_work_item: AID-2027-211
+  claimed_at: '2026-12-10T10:29:17Z'
+  updated_at: '2026-12-10T10:29:17Z'
+  head_sha: null
+  merge_commit_sha: null
+  reservation:
+    method: migration
+    ref: refs/heads/aid-claims/AID-2027-211
+    ref_commit_sha: 0701f33f6528db08603a55f7c4b035bb9f123576
+  evidence:
+  - type: aid-claim-ref
+    reference: refs/heads/aid-claims/AID-2027-211
+    description: A create-only claim 0701f33f6528db08603a55f7c4b035bb9f123576 projected into the ledger; the ledger does not allocate
+- work_item_id: AID-2027-216
+  status: CLAIMED
+  repository: oahcom/AiMemoryBrainArchitecture
+  pull_request: 3743
+  owner_work_item: AID-2027-216
+  claimed_at: '2026-12-10T09:46:06Z'
+  updated_at: '2026-12-10T10:29:17Z'
+  head_sha: null
+  merge_commit_sha: null
+  reservation:
+    method: migration
+    ref: refs/heads/aid-claims/AID-2027-216
+    ref_commit_sha: a0dbf566f74dfe74522910cf13285aa68787d253
+  evidence:
+  - type: aid-claim-ref
+    reference: refs/heads/aid-claims/AID-2027-216
+    description: A create-only claim a0dbf566f74dfe74522910cf13285aa68787d253 projected into the ledger; the ledger does not allocate
