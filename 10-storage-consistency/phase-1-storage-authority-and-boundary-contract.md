@@ -40,7 +40,7 @@ document_metadata:
       - storage-port
       - system-boundaries-mapping
     canonical_conflict_status: None
-    normative_status: Normative
+    normative_status: Informative
   bilingual_counterpart:
     source: null
     en: "docs/en/10-storage-consistency/phase-1-storage-authority-and-boundary-contract.md"
@@ -52,7 +52,7 @@ document_metadata:
 - Document ID: STOR-AUTH-BOUNDARY-001
 - Version: 1.0
 - Related issue: #3091
-- Status: Normative design proposal; Under-Review pending formal approval. The normative statements below become binding only when this contract is approved and promoted from `Candidate`; until then the existing normative documents named here remain controlling.
+- Status: Informative design proposal; Under-Review pending formal approval. This document is classified `Informative` and carries no binding force while `Candidate`; the obligations below become binding only when this contract is approved and promoted, at which point a separate governance update changes its classification to `Normative` and `Canonical`. Until then the existing normative documents named here remain controlling.
 - Scope: Phase 1 Local-first single-node storage authority split, backend-neutral persistence profile invariants, Storage Port adapter obligations, and cross-layer supersession mapping.
 - Non-claim: This document does not select a storage engine, specify DDL, or assert runtime, power-loss, media-erasure, or production conformance.
 
@@ -68,6 +68,8 @@ On approval, this contract would become the single authoritative home for Phase 
 A conflict between a persistence mechanism and an owning domain decision MUST be resolved in favor of the domain authority, and storage MUST fail closed until reconciled.
 
 ## 2. Non-interchangeable state vocabulary
+
+This table is an interpretive cross-reference index, not a definition: it records how each term must not be read and adds no meaning of its own. The definitions are owned by `04-memory-compiler/phase-1-event-store-contract.md` and the other cited documents; where this index and an owning definition differ, the owning definition controls and this contract MUST fail closed.
 
 | Term | Logical meaning | Must not be interpreted as |
 |---|---|---|

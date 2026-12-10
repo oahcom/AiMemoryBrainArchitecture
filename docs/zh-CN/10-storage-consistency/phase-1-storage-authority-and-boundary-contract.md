@@ -36,7 +36,7 @@ document_metadata:
       - storage-port
       - system-boundaries-mapping
     canonical_conflict_status: None
-    normative_status: Normative
+    normative_status: Informative
   bilingual_counterpart:
     source: "10-storage-consistency/phase-1-storage-authority-and-boundary-contract.md"
     en: "docs/en/10-storage-consistency/phase-1-storage-authority-and-boundary-contract.md"
@@ -44,14 +44,14 @@ document_metadata:
 ---
 
 - Source: [Normative source specification](../../../10-storage-consistency/phase-1-storage-authority-and-boundary-contract.md)
-- Source revision: 863b38c18035626dfeb41cbb56d10e3e2af4dbcf
+- Source revision: 64ddafb48bbbd7e11f4fe3b843e209e10085d444
 
 # Phase 1 存储权威分工与边界契约
 
 - 规范 ID：STOR-AUTH-BOUNDARY-001
 - 版本：1.0
 - 关联 Issue：#3091
-- 状态：规范性设计提案，Under-Review，等待正式批准。下文规范性语句仅在本契约获批并从 `Candidate` 晋升后具有约束力；在此之前，此处列出的既有规范文档保持控制力。
+- 状态：信息性设计提案，Under-Review，等待正式批准。本文件分类为 `Informative`，在 `Candidate` 期间不具有约束力；下文义务仅在本契约获批并晋升后生效，届时由单独的治理变更将其分类改为 `Normative` 与 `Canonical`。在此之前，此处列出的既有规范文档保持控制力。
 - 范围：Phase 1 Local-first 单节点存储权威分工、引擎无关持久化配置不变量、Storage Port 适配器义务及跨层替代映射。
 - 非声明：本文不选型具体存储引擎，不定义 DDL，不宣称运行时、断电、介质擦除或生产符合性。
 
@@ -67,6 +67,8 @@ document_metadata:
 持久化机制与所属领域裁定发生冲突时，必须以领域权威为准，且存储层必须在契约重新对齐前 fail-closed。
 
 ## 2. 不可互换的状态词汇
+
+本表为解释性交叉引用索引，而非定义：它只记录各术语不得被如何解读，本身不新增含义。定义由 `04-memory-compiler/phase-1-event-store-contract.md` 及其他被引用文档拥有；当本索引与拥有方的定义不一致时，以拥有方定义为准，且本契约必须 fail-closed。
 
 | 术语 | 逻辑含义 | 严禁解读为 |
 |---|---|---|
