@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2027-112
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: 3039
+  pull_request_number: 3060
+  source_branch: fix/gov-doc-002-wave5-unlocked-provenance
+  created_at: "2026-12-10T00:44:36Z"
+  expires_at: "2026-12-24T00:44:36Z"
+  nonce: "cab5846fe570a077a9e2ef88ee0c5179"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2027-112/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2027-112
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
