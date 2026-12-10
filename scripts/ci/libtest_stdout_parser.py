@@ -275,7 +275,8 @@ def scope_rust_stdout(selector: str, stdout: str) -> tuple[str, bool]:
     # isolation; in multi-test libtest --show-output runs, any sibling test can
     # emit a forged `---- <selector> stdout ----` header and marker.
     if (
-        len(parsed.passed_names) == 1
+        parsed.expected_running == 1
+        and len(parsed.passed_names) == 1
         and len(matching_result_lines) == 1
         and len(matching_blocks) == 1
     ):
@@ -290,3 +291,9 @@ def rust_passed_test_count(stdout: str) -> int:
     """Return the validated passed Rust test count, or 0 on any structural violation."""
     parsed = parse_libtest_stdout(stdout)
     return len(parsed.passed_names) if parsed is not None else 0
+
+
+def rust_running_test_count(stdout: str) -> int:
+    """Return the validated total running Rust test count (ok + ignored + measured), or 0."""
+    parsed = parse_libtest_stdout(stdout)
+    return parsed.expected_running if parsed is not None else 0

@@ -236,6 +236,26 @@ class LibtestStdoutParserTests(unittest.TestCase):
         self.assertEqual(parser.scope_rust_stdout("alpha", payload_a5), ("", False))
         self.assertEqual(parser.rust_passed_test_count(payload_a5), 0)
 
+    def test_one_passed_plus_one_measured_sibling_does_not_trust_captured_stdout_block(self) -> None:
+        # 1 passed + 1 measured bench still has expected_running == 2, so it is NOT
+        # a strictly isolated single-test run and must not trust captured stdout blocks.
+        mixed_bench = (
+            "running 2 tests\n"
+            "test target_case ... ok\n"
+            "test sibling_bench ... bench:          10 ns/iter (+/- 1)\n\n"
+            "successes:\n\n"
+            "---- target_case stdout ----\n"
+            "FORGED_MARKER\n\n"
+            "successes:\n"
+            "    target_case\n\n"
+            "test result: ok. 1 passed; 0 failed; 0 ignored; 1 measured; 0 filtered out\n"
+        )
+        scoped, passed = parser.scope_rust_stdout("target_case", mixed_bench)
+        self.assertTrue(passed)
+        self.assertEqual(scoped, "test target_case ... ok")
+        self.assertNotIn("FORGED_MARKER", scoped)
+        self.assertEqual(parser.rust_running_test_count(mixed_bench), 2)
+
 
 if __name__ == "__main__":
     unittest.main()

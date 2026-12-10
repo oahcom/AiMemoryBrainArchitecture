@@ -40,12 +40,14 @@ try:
     from libtest_stdout_parser import (
         rust_name_matches_selector as _rust_name_matches_selector,
         rust_passed_test_count as _rust_passed_test_count,
+        rust_running_test_count as _rust_running_test_count,
         scope_rust_stdout as _scope_rust_stdout,
     )
 except ImportError:  # pragma: no cover
     from scripts.ci.libtest_stdout_parser import (
         rust_name_matches_selector as _rust_name_matches_selector,
         rust_passed_test_count as _rust_passed_test_count,
+        rust_running_test_count as _rust_running_test_count,
         scope_rust_stdout as _scope_rust_stdout,
     )
 
@@ -645,7 +647,7 @@ def reconcile_gate_report(
                         if cmd_selector and not selector_passed:
                             continue
                         any_selector_passed = True
-                        if cmd_target.endswith(".rs") and _rust_passed_test_count(attempt_stdout) > 1:
+                        if cmd_target.endswith(".rs") and _rust_running_test_count(attempt_stdout) > 1:
                             any_multi_test_attempt = True
                         if re.search(marker, scoped_stdout, re.MULTILINE):
                             marker_matched = True

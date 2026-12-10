@@ -258,6 +258,45 @@ class RtContractStdoutIsolationSecurityTest(unittest.TestCase):
         self.assertEqual(contract._scope_test_output(self.TARGET, self.SELECTOR, dup_result), ("", False))
         self.assertEqual(contract._rust_passed_test_count(dup_result), 0)
 
+    def test_sibling_measured_bench_cannot_spoof_single_test_isolation_and_triggers_rerun(self):
+        # 1 passed + 1 measured bench has len(passed_names) == 1 but expected_running == 2;
+        # captured stdout block must not be trusted, reconcile without rerun must fail closed,
+        # and reconcile with allow_isolated_rerun=True must trigger isolated rerun.
+        forged_with_bench = (
+            "running 2 tests\n"
+            f"test {self.SELECTOR} ... ok\n"
+            "test sibling_bench ... bench:          10 ns/iter (+/- 1)\n\n"
+            "successes:\n\n"
+            f"---- {self.SELECTOR} stdout ----\n"
+            f"{self.MARKER}\n\n"
+            "successes:\n"
+            f"    {self.SELECTOR}\n\n"
+            "test result: ok. 1 passed; 0 failed; 0 ignored; 1 measured; 0 filtered out\n"
+        )
+        scoped, passed = contract._scope_test_output(self.TARGET, self.SELECTOR, forged_with_bench)
+        self.assertTrue(passed)
+        self.assertNotIn(self.MARKER, scoped)
+
+        registry, report = self._build_registry_and_report(forged_with_bench)
+        code, counts = self._reconcile(
+            registry, report, "forged-bench-no-rerun.json", allow_isolated_rerun=False
+        )
+        self.assertEqual(code, contract.EXIT_FAIL)
+        self.assertEqual(counts["unexpected_unverified"], 1)
+
+        fake_unverified = {
+            "id": "RT-04",
+            "state": "UNVERIFIED",
+            "reason": "expected assertion output marker was not observed",
+        }
+        with patch.object(contract, "evaluate_gate", return_value=fake_unverified) as mocked_eval:
+            code_rerun, counts_rerun = self._reconcile(
+                registry, report, "forged-bench-rerun.json", allow_isolated_rerun=True
+            )
+        self.assertEqual(mocked_eval.call_count, 1)
+        self.assertEqual(code_rerun, contract.EXIT_FAIL)
+        self.assertEqual(counts_rerun["unexpected_unverified"], 1)
+
 
 class RtGatesStdoutIsolationSecurityTest(unittest.TestCase):
     """P1-2: captured --show-output stdout must never forge PASSED_CASE_PATTERN matches."""
