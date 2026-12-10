@@ -13,7 +13,7 @@ date: "2026-12-10"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-10
 base_commit_sha: "f57ed70c859b0d061adc09b797e630a065c19847"
-pull_request: null
+pull_request: 3565
 scope:
   objective: "Deliver standalone zero-collision Draft/Candidate pure-architecture contracts and falsifiable gates for Issues #3399 (PG3-04), #3400 (PG3-05), and #3401 (PG3-06)."
   in_scope:
