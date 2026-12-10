@@ -17,7 +17,7 @@ base_branch: release/2026-12-10
 base_commit_sha: "acf223d174a5894b200f029751b61f0e90e15177"
 prompt_file: "14-ai-development/work-items/AID-2027-408/prompt-v1.md"
 prompt_sha256: "eb012211397390df87a41fdf657ca1a1bb00d9c1f7188fdd78565fd233b224fe"
-L65
+prompt_bytes: 1465
 prompt_file_blob_sha: "e8e9eae81e778088f6e1b2ce70171faf056ad9a9"
 prompt_file_commit_sha: null
 prompt_commit_trace_initial_registration: true
@@ -60,7 +60,7 @@ session_evidence:
     implementing_ai_session: "3386d978-6c4e-4d0c-806f-21db9d304e65"
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-408/prompt-v1.md"
     executed_prompt_sha256: "eb012211397390df87a41fdf657ca1a1bb00d9c1f7188fdd78565fd233b224fe"
-L65
+    executed_prompt_bytes: 1465
     executed_prompt_provenance: VERIFIED
     session_reference_status: RECORDED
     session_evidence_ref: "14-ai-development/work-items/AID-2027-408/session-evidence.md"
