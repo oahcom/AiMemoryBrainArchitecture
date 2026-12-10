@@ -62,12 +62,13 @@ implementing_ai_session: NOT_AVAILABLE
 
 ## Actual AI input
 
-Archived verbatim in `14-ai-development/work-items/AID-2027-422/prompt-v1.md` (SHA-256 `46f1f6c58863d0751bc9159e82c69ebb8cf590a7f60e2335aa92787744deb8b8`).
+- Initial prompt archived verbatim in `14-ai-development/work-items/AID-2027-422/prompt-v1.md` (SHA-256 `46f1f6c58863d0751bc9159e82c69ebb8cf590a7f60e2335aa92787744deb8b8`, 1489 bytes).
+- Follow-up authorization for `AID-2027-902` (`f7ba1fe9e0fd1045f45d9ef6a8c825ac0e299bda`) archived verbatim in `14-ai-development/work-items/AID-2027-422/prompt-v2.md` (SHA-256 `15155f7451a248d057c3940a195654116cfb1ed670f52d25182a6ef1acb9c28b`, 984 bytes).
 
 ## AI-visible output
 
 - Added exact 40-char tip SHAs for `AID-2027-171` (`0d1c772152abd62f31653935ac68a89414adcc31`), `AID-2027-172` (`6fa97de22dc43dd732334e9c682315a53b9a7335`), `AID-2027-210` (`0701f33f6528db08603a55f7c4b035bb9f123576`), `AID-2027-211` (`0701f33f6528db08603a55f7c4b035bb9f123576`), and `AID-2027-215` (`acf223d174a5894b200f029751b61f0e90e15177`) to `scripts/ci/baselines/aid-claim-orphan-refs.txt`.
-- Added exact-SHA `LEGACY_LOWERCASE_CLAIMED_BASELINE` exemption for `AID-2027-201` (`bcdc260a9e1281533e4cf3f8ca861bf27d926cb5`) in `scripts/ci/check_work_item_uniqueness.py`.
+- Added exact-SHA `LEGACY_LOWERCASE_CLAIMED_BASELINE` exemptions for `AID-2027-201` (`bcdc260a9e1281533e4cf3f8ca861bf27d926cb5`) and `AID-2027-902` (`f7ba1fe9e0fd1045f45d9ef6a8c825ac0e299bda`) in `scripts/ci/check_work_item_uniqueness.py`.
 - Added `LegacyLowercaseClaimedBaselineTests` unit tests in `scripts/ci/test_work_item_uniqueness.py`.
 - Verified `check_work_item_uniqueness.py` passes with `CLAIM_INVALID = 0` and exit code `0`.
 

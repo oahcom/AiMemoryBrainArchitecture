@@ -3,10 +3,10 @@ title: "ci(work-items): pin exact-SHA exemptions for immutable broken AID claim 
 class: INFRA
 risk: UNASSESSED
 risk_rationale: >-
-  Pins exact 40-char tip SHAs for six immutable broken refs/heads/aid-claims/*
+  Pins exact 40-char tip SHAs for seven newly added immutable broken refs/heads/aid-claims/*
   entries (AID-2027-171, AID-2027-172, AID-2027-210, AID-2027-211, AID-2027-215
-  in scripts/ci/baselines/aid-claim-orphan-refs.txt and AID-2027-201 in
-  scripts/ci/check_work_item_uniqueness.py) blocked by Ruleset 28372909, plus
+  in scripts/ci/baselines/aid-claim-orphan-refs.txt alongside existing AID-2027-020/063,
+  and AID-2027-201 + AID-2027-902 in scripts/ci/check_work_item_uniqueness.py) blocked by Ruleset 28372909, plus
   unit tests in scripts/ci/test_work_item_uniqueness.py.
   Does not generalize exemptions, does not modify crates/** or
   14-ai-development/work-items/INDEX.md. No human Owner risk assessment is recorded.
@@ -34,6 +34,7 @@ scope:
     - "scripts/ci/test_work_item_uniqueness.py"
     - "14-ai-development/work-items/AID-2027-422/manifest.yaml"
     - "14-ai-development/work-items/AID-2027-422/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-422/prompt-v2.md"
     - "14-ai-development/work-items/AID-2027-422/session-evidence.md"
   out_of_scope:
     - "Modifying crates/**, 00-governance/**, or 14-ai-development/work-items/INDEX.md."
@@ -66,6 +67,15 @@ session_evidence:
     executed_prompt_provenance: "VERIFIED"
     session_reference_status: NOT_RECORDED
     session_evidence_ref: "14-ai-development/work-items/AID-2027-422/session-evidence.md"
+  - role: implementation_followup_aid_2027_902
+    issue_refs: []
+    implementing_ai_session: "NOT_AVAILABLE"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-422/prompt-v2.md"
+    executed_prompt_sha256: "15155f7451a248d057c3940a195654116cfb1ed670f52d25182a6ef1acb9c28b"
+    executed_prompt_bytes: 984
+    executed_prompt_provenance: "VERIFIED"
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-422/session-evidence.md"
 
 implementation:
   status: IMPLEMENTED
@@ -73,7 +83,7 @@ implementation:
     Pinned exact 40-char tip SHAs for immutable broken aid-claims refs
     (AID-2027-171, AID-2027-172, AID-2027-210, AID-2027-211, AID-2027-215) in
     scripts/ci/baselines/aid-claim-orphan-refs.txt, added exact-SHA
-    LEGACY_LOWERCASE_CLAIMED_BASELINE exemption for AID-2027-201 in
+    LEGACY_LOWERCASE_CLAIMED_BASELINE exemptions for AID-2027-201 and AID-2027-902 in
     scripts/ci/check_work_item_uniqueness.py, and added unit tests in
     scripts/ci/test_work_item_uniqueness.py.
   files_changed:
@@ -82,6 +92,7 @@ implementation:
     - "scripts/ci/test_work_item_uniqueness.py"
     - "14-ai-development/work-items/AID-2027-422/manifest.yaml"
     - "14-ai-development/work-items/AID-2027-422/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-422/prompt-v2.md"
     - "14-ai-development/work-items/AID-2027-422/session-evidence.md"
   tests:
     - "python3 -m unittest scripts/ci/test_work_item_uniqueness.py -k LegacyLowercaseClaimedBaselineTests"

@@ -2043,5 +2043,30 @@ class LegacyLowercaseClaimedBaselineTests(unittest.TestCase):
             )
 
 
+    def test_pinned_aid_2027_902_lowercase_claimed_ref_is_accepted(self):
+        with tempfile.TemporaryDirectory() as temp:
+            repo, _ = init_repo(Path(temp))
+            work_item_id = "AID-2027-902"
+            sha = self.lowercase_claimed_tip(repo, work_item_id)
+            records, problems = self.read_records(
+                repo, work_item_id, sha, {work_item_id: sha}
+            )
+            self.assertEqual(problems, [])
+            self.assertEqual(records[work_item_id]["status"], "CLAIMED")
+
+    def test_wrong_sha_for_aid_2027_902_lowercase_claimed_ref_is_rejected(self):
+        with tempfile.TemporaryDirectory() as temp:
+            repo, _ = init_repo(Path(temp))
+            work_item_id = "AID-2027-902"
+            sha = self.lowercase_claimed_tip(repo, work_item_id)
+            records, problems = self.read_records(
+                repo, work_item_id, sha, {work_item_id: "1" * 40}
+            )
+            self.assertEqual(records, {})
+            self.assertTrue(
+                any("unknown status 'claimed'" in p for p in problems), problems
+            )
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
