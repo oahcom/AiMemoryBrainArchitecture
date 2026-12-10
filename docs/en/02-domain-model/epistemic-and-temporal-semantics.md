@@ -44,8 +44,8 @@ document_metadata:
 
 - Document ID: DOMAIN-EPISTEMIC-TEMPORAL-001
 - Version: 1.0
-- Source: [Normative source specification](../../../02-domain-model/epistemic-and-temporal-semantics.md) (sole content authority)
-- Source revision: ff664dbb7394a9677197a79b29418f39e13e57c7
+- Source: [Normative source specification](../../../02-domain-model/epistemic-and-temporal-semantics.md) (bilingual source-revision authority; GOV-DOC-002 canonical_status remains Non-Canonical until Owner approval)
+- Source revision: fdadd1d4e2bda61bbcbd922e6c001ed71d04fec0
 - Chinese counterpart: [认知与时间语义](../../zh-CN/02-domain-model/epistemic-and-temporal-semantics.md)
 - Status: Core distinctions DECIDED; `COG-20261209-01` (Issue `#3197`, pending approval and separate runtime verification)
 - Owner: Memory Domain Model (MB-01; Owner B)

@@ -1,7 +1,7 @@
 ## 1. Task identity / 任务标识
 
 - **Work Item ID:** `AID-2027-087`
-- **Prompt ID / version:** `AID-2027-087-PROMPT` / `v1` (recorded prompt artifact; not asserted as a byte-identical execution capture)
+- **Prompt ID / version:** `AID-2027-087-PROMPT` / `v1` (includes verbatim `so-mcp` execution prompt for session `6b196b36-c854-83ee-b16b-04d869d3a85b` / job `cgj_7ef15384-a0e8-4292-b8c7-75225279cb8d`)
 - **Accountable Owner:** Owner B — Memory Domain Model (`MB-01`)
 - **Implementer:** original authoring session recorded in the manifest as `6b161711-fc50-83ec-8ed3-7d4c2155b9cc`; independent reviewer(s): separate cold-start sessions, pending assignment
 - **Repository / branch:** `oahcom/AiMemoryBrainArchitecture` / `feat/issue-3197-epistemic-temporal-semantics`
@@ -23,7 +23,7 @@
 - **Bilingual mirrors:** `docs/en/02-domain-model/epistemic-and-temporal-semantics.md` and `docs/zh-CN/02-domain-model/epistemic-and-temporal-semantics.md`; their synchronized source revision is recorded in the documents themselves.
 - **Governing standard:** `14-ai-development/ai-development-standard.md` at release baseline `4b4ffc98863cb029d2baf84351d9f786102f3e40` (blob `4d30ef52adceaf2d1cabbd1d7279aef832d2b043`), especially §§3.2, 5.1–5.3, 5.2, and 7.
 - **Required prompts:** `prompts/global-project-developer.md` (blob `897f598d864b1d0d737359c33bbf4250aac8601d`), `prompts/global-bilingual-documentation.md` (blob `7371e58d5ea57930a789591b81ef8066fe25987b`), and `prompts/B/owner-charter.md` (blob `02f4f31d011d7573c3b7140a9183797c0a6bc076`), all read from the synchronized release baseline.
-- **Evidence limitation:** The original transport-level prompt bytes and stable source permalink are unavailable. This file is a structured record derived from the available task/PR materials; it is not represented as the exact original executed payload. Its provenance therefore remains `NOT_VERIFIED` and its status `RECONSTRUCTED_NOT_FROZEN`.
+- **Verified execution prompt provenance:** Recovered verbatim from durable `so-mcp` SQLite receipt for final PR `#3214` convergence session `6b196b36-c854-83ee-b16b-04d869d3a85b` (job `cgj_7ef15384-a0e8-4292-b8c7-75225279cb8d`, `1411` UTF-8 bytes, `sha256: 9da951e28856f410ecb11d700903de51de37814982ba9835737bd1a73259c181`). Earlier 2026-12-07 authoring session `6b161711-fc50-83ec-8ed3-7d4c2155b9cc` is preserved as historical context.
 
 ## 4. Constraints and execution guidance / 约束与执行指导
 
@@ -70,3 +70,21 @@ Stop and escalate if the latest release baseline changes during the operation, t
 - **Decision Owner:** Owner B for Memory Domain Model semantics; Owner A for Release Train Stage 2 promotion/sign-off.
 - **Tracking route:** Issue `#3197` and PR `#3214`; record all evidence in the three AID-2027-087 files and GitHub's later review workflow.
 - **Resume condition:** The conflict is resolved by the relevant authority, the scope remains authorized, and the exact baseline/head and required evidence are available. No merge or release promotion is authorized by this prompt.
+
+
+## 6. Verbatim Execution Prompt Capture (`6b196b36-c854-83ee-b16b-04d869d3a85b`)
+
+- **Job ID:** `cgj_7ef15384-a0e8-4292-b8c7-75225279cb8d` (`2026-12-09T14:55:32Z`, `acct4`)
+- **Verbatim Prompt SHA-256:** `9da951e28856f410ecb11d700903de51de37814982ba9835737bd1a73259c181` (`1411` UTF-8 bytes)
+
+```text
+IMPORTANT: Inspect ALL_TOOLS immediately and directly use your available GitHub / remote VM / session orchestration MCP tools to read source, PR and CI state and execute on the remote node.
+
+On `vm-43-ubuntu`, in an isolated clone at `/var/tmp/aimba-pr3214-final` (NEVER touch the dirty main worktree, NEVER modify `crates/**`, NEVER modify `14-ai-development/work-items/INDEX.md`, NEVER modify `prompt-v1.md`, NEVER edit any Issue body):
+1. Clone `oahcom/AiMemoryBrainArchitecture` into `/var/tmp/aimba-pr3214-final`, checkout `feat/issue-3197-epistemic-temporal-semantics`, fetch and merge latest `origin/release/2026-12-09` (ensure `INDEX.md` has zero diff vs `origin/release/2026-12-09`).
+2. In `14-ai-development/work-items/AID-2027-087/manifest.yaml`, under `documentation:`, add:
+   - `path: "docs/en/02-domain-model/epistemic-and-temporal-semantics.md"`, `relationship: reference`
+   - `path: "docs/zh-CN/02-domain-model/epistemic-and-temporal-semantics.md"`, `relationship: reference`
+3. Commit, verify `git diff --name-only origin/release/2026-12-09...HEAD` has ONLY the 6 authorized files (zero `INDEX.md`, zero `crates/**`), verify `behind_by == 0`, and push `feat/issue-3197-epistemic-temporal-semantics` to `origin`.
+4. Do NOT merge PR #3214 or post `AIMBA_REVIEW_EVIDENCE` yet. Report the exact new 40-char `HEAD_SHA`, merged base SHA, changed file list, `behind_by == 0`, and `isDraft == false`.
+```

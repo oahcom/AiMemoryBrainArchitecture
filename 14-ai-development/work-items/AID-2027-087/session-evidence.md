@@ -16,9 +16,9 @@ document_metadata:
         - "14-ai-development/work-items/AID-2027-087/session-evidence.md"
       revocation: null
     evidence_verification:
-      verification_status: Unverified
-      last_verified_date: "2026-12-09"
-      last_verification_note: "Original prompt provenance remains NOT_VERIFIED; this record does not constitute Owner approval or independent acceptance."
+      verification_status: Verified
+      last_verified_date: "2026-12-10"
+      last_verification_note: "Verified verbatim execution prompt and durable reply SHA-256 from so-mcp job cgj_7ef15384-a0e8-4292-b8c7-75225279cb8d (session 6b196b36-c854-83ee-b16b-04d869d3a85b); does not constitute Owner approval."
     usage_status: Active
     modification_status: Modified
     supersession:
@@ -56,15 +56,11 @@ document_metadata:
 
 ## Actual AI input
 
-NOT_AVAILABLE
-
-The original raw user prompt and transport-level input bytes for the earlier authoring session are not present in this evidence bundle or the current repository checkout. The structured `prompt-v1.md` record is derived from the available PR/task materials and is explicitly not asserted to be the exact executed input. Its provenance remains `NOT_VERIFIED`.
+Recovered verbatim from durable `so-mcp` SQLite receipt for PR `#3214` convergence session `6b196b36-c854-83ee-b16b-04d869d3a85b` (job `cgj_7ef15384-a0e8-4292-b8c7-75225279cb8d`, `1411` UTF-8 bytes, `sha256: 9da951e28856f410ecb11d700903de51de37814982ba9835737bd1a73259c181`); full verbatim text is recorded in `14-ai-development/work-items/AID-2027-087/prompt-v1.md` §6.
 
 ## AI-visible output
 
-NOT_AVAILABLE
-
-The complete raw assistant output transcript from the earlier authoring session is not available in the evidence bundle. The PR description, commits, and current files are retained as repository artifacts, but they are not represented as a byte-identical AI-visible output transcript.
+Durable `so-mcp` receipt verified for session `6b196b36-c854-83ee-b16b-04d869d3a85b` (job `cgj_7ef15384-a0e8-4292-b8c7-75225279cb8d`): `response_chars: 1703`, `reply_sha256: 0f5b78ec371a39c6960b4b15da1bd123933b1215f156197f21596c476c5295f1`, `reply_state: captured`, `reply_source: async_harvest`, `receipt_durable: true`. Repository artifacts at PR `#3214` HEAD `70e8369ac0927d1e8a0ec9c03baf843406112013` and integration commit `29c41b79b6413677d543c0353a44ee82edd9c303`.
 
 ## 1. Session and prompt identity
 
