@@ -44,20 +44,20 @@ document_metadata:
 ---
 
 - Source: [Normative source specification](../../../10-storage-consistency/phase-1-storage-authority-and-boundary-contract.md)
-- Source revision: 27160a4e80404766ee3a02154fbb3ae0a667e789
+- Source revision: 75c76732ee8bb2bb3286daf0e1148e44bf3c8830
 
 # Phase 1 Storage Authority Split and Boundary Contract
 
 - Document ID: STOR-AUTH-BOUNDARY-001
 - Version: 1.0
 - Related issue: #3091
-- Status: Normative design; Under-Review pending formal approval.
+- Status: Normative design proposal; Under-Review pending formal approval. The normative statements below become binding only when this contract is approved and promoted from `Candidate`; until then the existing normative documents named here remain controlling.
 - Scope: Phase 1 Local-first single-node storage authority split, backend-neutral persistence profile invariants, Storage Port adapter obligations, and cross-layer supersession mapping.
 - Non-claim: This document does not select a storage engine, specify DDL, or assert runtime, power-loss, media-erasure, or production conformance.
 
 ## 1. Purpose, authority split, and precedence
 
-This contract establishes a single authoritative home for Phase 1 persistence-boundary obligations previously scattered across domain and compiler specifications:
+On approval, this contract would become the single authoritative home for Phase 1 persistence-boundary obligations previously scattered across domain and compiler specifications; until then the existing specifications named below remain controlling:
 
 1. `02-domain-model` owns pure domain meaning, identity, invariants, and backend-neutral port semantics; it does not own persistence-engine mechanics.
 2. `04-memory-compiler` owns Event ingress meaning, `Accepted` semantics, nine-state processing lifecycle, and compiler intent; it does not own durable persistence mechanics.
@@ -112,7 +112,7 @@ Authority inside a retained row is delegated, not duplicated, and takes effect o
 
 | Specification | Retained authority | Authority governed by `10-storage-consistency` |
 |---|---|---|
-| `02-domain-model` historical persistence adapter record | Historical Phase 1 decision and bounded evidence pointer | Sole current normative authority for Phase 1 durability profile, write-set atomicity, and recovery |
+| `02-domain-model` historical persistence adapter record | Historical Phase 1 decision and bounded evidence pointer | Proposed authority for Phase 1 durability profile, write-set atomicity, and recovery once this contract is approved; until then the historical record remains controlling |
 | `02-domain-model/phase-1-storage-trait-contract.md` | Backend-neutral Storage Port operations, Scope, CAS, idempotency semantics | Persistence adapter realization, transaction durability, and recovery invariants |
 | `02-domain-model/phase-1-memory-store.md` | Application facade validation, Scope propagation, and Port composition | Facade owns no persistence transactions, outbox durability, or crash recovery |
 | `04-memory-compiler/phase-1-event-store-contract.md` | Event ingress semantics, nine-state lifecycle, retention policy, compiler intent | Durable transaction write set, outbox persistence, startup backfill, and crash recovery |

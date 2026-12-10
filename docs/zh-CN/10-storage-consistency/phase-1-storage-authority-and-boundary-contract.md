@@ -44,20 +44,20 @@ document_metadata:
 ---
 
 - Source: [Normative source specification](../../../10-storage-consistency/phase-1-storage-authority-and-boundary-contract.md)
-- Source revision: 27160a4e80404766ee3a02154fbb3ae0a667e789
+- Source revision: 75c76732ee8bb2bb3286daf0e1148e44bf3c8830
 
 # Phase 1 存储权威分工与边界契约
 
 - 规范 ID：STOR-AUTH-BOUNDARY-001
 - 版本：1.0
 - 关联 Issue：#3091
-- 状态：规范性设计，Under-Review，等待正式批准。
+- 状态：规范性设计提案，Under-Review，等待正式批准。下文规范性语句仅在本契约获批并从 `Candidate` 晋升后具有约束力；在此之前，此处列出的既有规范文档保持控制力。
 - 范围：Phase 1 Local-first 单节点存储权威分工、引擎无关持久化配置不变量、Storage Port 适配器义务及跨层替代映射。
 - 非声明：本文不选型具体存储引擎，不定义 DDL，不宣称运行时、断电、介质擦除或生产符合性。
 
 ## 1. 目的、权威分工与优先级
 
-本契约为此前散落在领域层与编译器规范中的 Phase 1 持久化边界义务建立唯一权威归属：
+在获批后，本契约将成为此前散落在领域层与编译器规范中的 Phase 1 持久化边界义务的唯一权威归属；在此之前，下文列出的既有规范保持控制力：
 
 1. `02-domain-model` 拥有纯领域含义、身份、不变量及引擎无关 Port 语义；不拥有持久化引擎机制。
 2. `04-memory-compiler` 拥有 Event 接入含义、`Accepted` 语义、九态处理生命周期与编译意图；不拥有持久化提交机制。
@@ -112,7 +112,7 @@ Storage Port 保持引擎无关契约；任何实现该 Port 的持久化适配�
 
 | 既有规范 | 保留权威 | 由 `10-storage-consistency` 治理的权威 |
 |---|---|---|
-| `02-domain-model` 历史持久化适配器记录 | 历史 Phase 1 决策与有限证据指针 | Phase 1 持久性配置、写集合原子性与恢复义务的唯一当前规范权威 |
+| `02-domain-model` 历史持久化适配器记录 | 历史 Phase 1 决策与有限证据指针 | 本契约获批后对 Phase 1 持久性配置、写集合原子性与恢复义务的拟议权威；在此之前由历史记录保持控制力 |
 | `02-domain-model/phase-1-storage-trait-contract.md` | 引擎无关 Storage Port 操作、Scope、CAS 与幂等语义 | 持久化适配器实现义务、事务持久性与恢复不变量 |
 | `02-domain-model/phase-1-memory-store.md` | 应用 Facade 校验、Scope 传播与 Port 组合 | Facade 不拥有持久化事务、Outbox 持久性或崩溃恢复 |
 | `04-memory-compiler/phase-1-event-store-contract.md` | Event 接入语义、九态生命周期、保留策略与编译意图 | 持久化事务写集合、Outbox 持久化、启动回填与崩溃恢复 |
