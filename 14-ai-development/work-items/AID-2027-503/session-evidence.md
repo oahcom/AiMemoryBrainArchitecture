@@ -127,3 +127,34 @@ At the latest GitHub check-runs read, 31 check runs existed: 30 were `queued`, a
 The current local worktree carries the manifest evidence update that records the observed PR, the 19-test isolated result, and the 61-test combined result. This execution committed and pushed that update together with the cross-track parity fixes to `feat/fast-track-3858`. The only non-green gate is the pre-existing repository-wide document-management baseline (nine errors in unrelated `04-memory-compiler/phase-1-event-store-contract*.md` files); the changed paths themselves report zero errors.
 
 No `__init__.py`, `__pycache__`, or `.pyc` files are present. No Owner approvals, independent cold-start reviews, live automerge, or merge authorization are claimed.
+## Session role / use case
+
+AI-assisted implementation, cross-track parity verification, and local governance gate convergence for Issue `#3858` (Umbrella `#3855`) targeting `release/2026-12-11` (`88ec0983d2d39b085fe346dda07566c610d26a84`). Informative provenance only; does not claim independent cold-start review or Owner ratification.
+
+## Session identity
+
+implementing_ai_session: NOT_AVAILABLE
+
+- `session_reference_status`: `NOT_RECORDED`.
+
+## Actual AI input
+
+The task prompt is archived in `14-ai-development/work-items/AID-2027-503/prompt-v1.md` (checksums and byte length recorded in `14-ai-development/work-items/AID-2027-503/manifest.yaml`).
+
+## AI-visible output
+
+- Serial `release/*` automerge engine (`scripts/ci/fast_track/automerge_engine.py`), HMAC-SHA256 receipt signer (`scripts/ci/fast_track/receipt_signer.py`), unit tests (`tests/ci/fast_track/test_automerge_engine.py`, `tests/ci/fast_track/test_receipt_signer.py`), serialized workflow (`.github/workflows/fast-track-automerge.yml`), and `AID-2027-503` work-item provenance files.
+
+## Verification boundary
+
+Strictly scoped to the 8 files of `AID-2027-503` for Issue `#3858`. Does not modify `crates/**`, `14-ai-development/work-items/INDEX.md`, or unrelated repository files.
+
+## Acceptance and authority
+
+Informative provenance record only. Does not constitute Owner ratification, independent review, or merge authorization.
+
+## Final disposition
+
+- Disposition: IMPLEMENTED for Issue `#3858` and `AID-2027-503`.
+- Reviewer identity: `NOT_ASSIGNED`.
+- Owner approval: `NOT_RECORDED`.
