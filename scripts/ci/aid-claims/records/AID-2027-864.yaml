@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2027-864
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: null
+  pull_request_number: 3759
+  source_branch: arch/cm18-06-attention-cost-audit-slo-3661
+  created_at: "2026-12-10T16:44:04Z"
+  expires_at: "2026-12-24T16:44:04Z"
+  nonce: "cc0cdb122ae3f9a9de2fdb6df9c8734a"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2027-864/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2027-864
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
