@@ -49,7 +49,7 @@ document_metadata:
 # Reconciliation Attestation 与离线重连协议契约
 
 - 源规范：[规范性原文](../../../08-bmcp-protocol/reconciliation-attestation-and-reconnect-contract.md)
-- 源文件版本：916f46983e8378bd145b9ee5f3d94dafc23e5695
+- 源文件版本：7d66c85acef35d374cc3c8de7ea83e0b8262a5ce
 
 - 文档 ID：H-RECONCILIATION-ATTESTATION-001；版本 0.1.0。
 - 状态：**Draft / Candidate / Informative / Non-Canonical**。仅为 H 侧架构提案；不代表 Owner 批准、BMCP Wire Schema 已采纳、实现或生产符合性。
@@ -100,7 +100,7 @@ H MUST 实现 G 配套契约定义的精确顺序：
 | fence_scope_key | 来自 `ForgetFenceCursor = (fence_scope_key, forget_operation_id, fence_generation, target_set_digest)` 的精确规范 D 作用域分区键，`fence_generation` 仅在该精确键内单调递增；H 不得签发该键，严禁跨不同 `fence_scope_key` 比较代际。 |
 | fence_namespace_ref、fence_generation | D 所有的命名空间容器引用（不可替代 `fence_scope_key`）及绑定到该精确 `fence_scope_key` 的已验证代际。 |
 | forget_operation_id、target_set_digest | Proof 覆盖的精确 D ForgetOperation 和完整目标集绑定。 |
-| fencing_token | 由 `#3223` 唯一跨进程线性化权威签发的单调递增串行令牌（H 不得自行签发），与 `fence_scope_key` 和 `fence_generation` 共同构成原子条件提交谓词 `(fence_scope_key, fence_generation, fencing_token)`。 |
+| fencing_token | 受前置依赖 `#3187` 约束、由 `#3187` / `#3223` 唯一跨进程线性化权威签发的单调递增串行令牌（H 不得自行签发），与 `fence_scope_key` 和 `fence_generation` 共同构成原子条件提交谓词 `(fence_scope_key, fence_generation, fencing_token)`，且与 Phase 2+ 协调者任期 `fencing_epoch` 严格不可互换、不可同域比较。 |
 | i_authorization_decision_ref、permission_epoch | 当前 I 决定及 PermissionEpoch 的引用；H 不签发。 |
 | g_applied_attestation_ref | 对账结果声称 Applied 时引用 G 所有的 AppliedAttestation；缺失不得解释为 Applied。 |
 | reconciliation_result_digest | 按协商配置对规范对账证据集计算的 Digest。 |
@@ -119,6 +119,8 @@ Attestation 必须不可变并绑定完整语义元组。不得包含已 Forget 
 | Attesting 持久提交（唯一强制原子条件提交 CAS） | D–H 条件提交必须参与 `#3223` 唯一跨进程线性化权威（单调 `fencing_token` + 五域锁序 `D4 -> D1 -> D2 -> D3 -> D5`），以绑定精确规范 `fence_scope_key` 的 `(fence_scope_key, fence_generation, fencing_token)` 为原子条件谓词，由唯一串行权威在提交点原子校验确认；禁止以普通读取后写入或进程内锁宣称 CAS 成功。 | 条件谓词失配、`#3223` 权威不可用或提交结果不确定时，均须 Fail-Closed 拒绝持久提交，不得持久化/签发任何 Attestation；保持或退回 QuarantinedOnReconnect 并从 VerifyingD 重启。 |
 
 当前 `fence_generation` 或 `fencing_token` 更高、更低、未知或不可用均不得规范化为成功。在离开 Reconciling 与 Attesting 原子条件提交边界之间交错发生的任何 D `fence_generation` 推进或 `fencing_token` 推进，均必须中止条件提交。崩溃或提交结果不确定时，恢复必须针对精确规范 `fence_scope_key` 回读权威 D 高水位 `(fence_scope_key, fence_generation, fencing_token)` 与 H 持久化证明；结果不确定一律维持 `QuarantinedOnReconnect` 并从 `VerifyingD` 重启，严禁静默晋升为 `Ready` 或 `Active`。TTL、本地时间戳、缓存 Fence、G Watermark 和 I PermissionEpoch 均不能替代以 `#3223` 为锚点的 D–H 条件提交 CAS。
+
+**显式 `#3187` 前置依赖与 `fencing_epoch` / `fencing_token` 权威边界：** Issue `#3187`（`fencing_token`）是本契约 D–H 条件提交 CAS 的显式前置规范顺序依赖，须先于下游消费/落地本契约前确立（不得仅引用 `#3223` 而省略 `#3187`）。`fencing_epoch`（定义于 `10-storage-consistency/five-domain-physical-consistency-and-lock-order.md` §2.5，系 Phase 2+ 分离式 D1/D4 提交恢复中由线性化租约权威分配、持久化且严格单调递增的协调者任期 epoch，仅在协调者故障切换时推进、绑定于 D1/D4 协调者任期，并在 D1/D4 `commit`/`visibility_transition`/`compensation`/`abort` 事务内原子校验 `presented_fencing_epoch == store_accepted_epoch`）与单调 `fencing_token`（由 `#3187` / `#3223` 唯一跨进程线性化权威推进、绑定于 D–H 对账 Attestation 尝试，并在 Attesting 原子条件提交 CAS 谓词 `(fence_scope_key, fence_generation, fencing_token)` 与崩溃恢复高水位回读中校验的跨进程串行令牌）分属完全独立的权威域、生命周期阶段与比较域。二者**严格不可互换、不可同域比较（non-interchangeable / non-comparable across domains）**：任一方均不得替代、转换为另一方，或与另一方（及 `fence_generation`、`disconnect_epoch`）进行跨域数值比较。
 
 ## 5. 唯一 D/I/G 拒绝映射——单一事实源
 
@@ -180,4 +182,4 @@ G §2 `RejectedD` 完备性闭合映射（针对 D 权威不可用与目标不�
 
 机检验收要求：六行核心 #3224 映射与两行 G §2 `RejectedD` 闭合映射完整；Wire Code 精确属于候选 #3116 集合，Logical Error 精确属于 Domain I 13 项建议列表（且明确标定在正式规范确立前为暂定候选）；Structured Reason 精确固定；指定内部状态标识明确为内部专用；无歧义备选项；两个 D 高水位边界语义明确区分（Reconciling 权威预提交检查点读取，以及锚定 `#3223` 唯一跨进程线性化权威、单调 `fencing_token`、五域锁序 `D4 -> D1 -> D2 -> D3 -> D5` 与绑定精确规范 `fence_scope_key` 的原子条件谓词 `(fence_scope_key, fence_generation, fencing_token)` 的唯一强制 Attesting 原子条件提交 CAS）；崩溃/提交不确定 Fail-Closed 恢复完整；Attestation 身份不可变；幂等规则完整。
 
-线性化边界委托与非声明：H 不自建第二套存储锁，而是严格委托并依赖 `#3223` 的跨进程串行域与单调 `fencing_token`（遵循五域锁序 `D4 -> D1 -> D2 -> D3 -> D5`）实现 D–H 线性化边界；若该权威不可用或提交结果不确定，则 Fail-Closed 拒绝提交并维持 `QuarantinedOnReconnect`。仅为架构文档：不声称实现、密码算法选择、已部署 Wire Schema、精确 Head CI 成功、Owner 批准、生产符合性或激活。规范边界：#3223、#3116、01-system-architecture/forget-fence-and-completion-contract.md、07-agent-integration/applied-evidence-contract.md、09-security-governance/principal-actor-and-authorization-contract.md、09-security-governance/scope-and-revocation-policy.md、08-bmcp-protocol/owner-snapshot-namespace-and-fence-currentness-contract.md 和 10-storage-consistency/five-domain-physical-consistency-and-lock-order.md。
+线性化边界委托与非声明：H 不自建第二套存储锁，而是严格依赖前置契约 `#3187`（`fencing_token`）并委托 `#3187` / `#3223` 的跨进程串行域与单调 `fencing_token`（遵循五域锁序 `D4 -> D1 -> D2 -> D3 -> D5`，与 Phase 2+ 协调者任期 `fencing_epoch` 严格独立且不可互换、不可同域比较）实现 D–H 线性化边界；若该权威不可用或提交结果不确定，则 Fail-Closed 拒绝提交并维持 `QuarantinedOnReconnect`。仅为架构文档：不声称实现、密码算法选择、已部署 Wire Schema、精确 Head CI 成功、Owner 批准、生产符合性或激活。规范边界：#3187（`fencing_token` 前置依赖）、#3223、#3116、01-system-architecture/forget-fence-and-completion-contract.md、07-agent-integration/applied-evidence-contract.md、09-security-governance/principal-actor-and-authorization-contract.md、09-security-governance/scope-and-revocation-policy.md、08-bmcp-protocol/owner-snapshot-namespace-and-fence-currentness-contract.md 和 10-storage-consistency/five-domain-physical-consistency-and-lock-order.md。
