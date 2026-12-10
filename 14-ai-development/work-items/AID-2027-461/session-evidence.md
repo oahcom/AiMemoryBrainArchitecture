@@ -49,7 +49,7 @@ document_metadata:
 ## Work item
 
 - Parent umbrella: `#1865`
-AID-2027-461 — Stage 1 pure-architecture specification for Issue `#3766` (`CM19-06`) targeting `release/2026-12-10` at base commit `acf223d174a5894b200f029751b61f0e90e15177`.
+AID-2027-461 — Stage 1 pure-architecture specification for Issue `#3766` (`CM19-06`) targeting `release/2026-12-11` at base commit `88ec0983d2d39b085fe346dda07566c610d26a84`.
 
 ## Session role / use case
 
@@ -66,7 +66,7 @@ Archived verbatim in `14-ai-development/work-items/AID-2027-461/prompt-v1.md` (S
 
 ## AI-visible output
 
-- Created `01-system-architecture/cross-component-failure-isolation-telemetry-push-pull-and-boundary-conformance-contract.md` (blob `94c37892af81eca99e2b98d5522e4b7f94de26c2`) plus synchronized `docs/en/01-system-architecture/cross-component-failure-isolation-telemetry-push-pull-and-boundary-conformance-contract.md` and `docs/zh-CN/01-system-architecture/cross-component-failure-isolation-telemetry-push-pull-and-boundary-conformance-contract.md` mirrors with 1:1:1 heading and RFC 2119 verb parity.
+- Created `01-system-architecture/cross-component-failure-isolation-telemetry-push-pull-and-boundary-conformance-contract.md` (blob `b9bdb058f816bc01164e6064be9bdeeb1b1a2873`) plus synchronized `docs/en/01-system-architecture/cross-component-failure-isolation-telemetry-push-pull-and-boundary-conformance-contract.md` and `docs/zh-CN/01-system-architecture/cross-component-failure-isolation-telemetry-push-pull-and-boundary-conformance-contract.md` mirrors with 1:1:1 heading and RFC 2119 verb parity.
 - Created `14-ai-development/work-items/AID-2027-461/manifest.yaml`, `14-ai-development/work-items/AID-2027-461/prompt-v1.md`, and `14-ai-development/work-items/AID-2027-461/session-evidence.md` for atomically claimed `AID-2027-461` (strictly 6 exclusive new files; zero changes to existing files or `crates/**`).
 
 ## Verification boundary

@@ -18,7 +18,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "Issue #3766（CM19-06）的 Stage 1 候选架构契约；待 Owner 裁决与运行时核验（已锁定 Root blob 17adddd59452dbffe9fc31b86e9bb6a5079a5196）。"
+      last_verification_note: "Issue #3766（CM19-06）的 Stage 1 候选架构契约；待 Owner 裁决与运行时核验（已锁定 Root blob b9bdb058f816bc01164e6064be9bdeeb1b1a2873）。"
     usage_status: Active
     modification_status: Modified
     supersession:
@@ -49,14 +49,14 @@ document_metadata:
 # 跨组件七轴故障隔离、Push-First/有界 Pull 遥测与 A-DEV-01 边界一致性契约
 
 - 源规范：[规范性原文](../../../01-system-architecture/cross-component-failure-isolation-telemetry-push-pull-and-boundary-conformance-contract.md)
-- 源版本：17adddd59452dbffe9fc31b86e9bb6a5079a5196
+- 源版本：b9bdb058f816bc01164e6064be9bdeeb1b1a2873
 - 责任人：Owner A（主责，System Architecture/Release Governance）；Owner C/D/E/F/G/H/I（跨域联审）
 - 状态：**CANDIDATE（Stage 1 架构契约）** — 追踪 Issue `#3766`（`CM19-06`）；关联不变量 `I-01`、`I-03`、`I-06`、`I-07`、`I-10`、`I-12`、`I-13`、`I-15`、`I-16`、`I-17`、`I-18`、`I-22`、`I-23`、`I-24`。
 - 基线锚点：`01-system-architecture/system-boundaries.md`、`01-system-architecture/system-overview.md`、`01-system-architecture/component-interactions.md`。
 
 ## 1. 范围、非重叠边界与基线锚点
 
-本 Stage 1 纯架构契约在基线 `origin/release/2026-12-10` 上收口 Issue `#3766`（`CM19-06`，关联不变量 `I-01`、`I-03`、`I-06`、`I-07`、`I-10`、`I-12`、`I-13`、`I-15`、`I-16`、`I-17`、`I-18`、`I-22`、`I-23`、`I-24`）的规范层缺口。本契约严格保留 24 条核心架构不变量（`I-01`–`I-24`）以及 `system-boundaries.md §3.5` 定义的三层架构权威边界：规范性架构语义仅驻留于 `01`–`10` 与 `13` 域，`crates/**` 具有零架构权威（`rust-impl-out-of-scope`）。
+本 Stage 1 纯架构契约在基线 `origin/release/2026-12-11` 上收口 Issue `#3766`（`CM19-06`，关联不变量 `I-01`、`I-03`、`I-06`、`I-07`、`I-10`、`I-12`、`I-13`、`I-15`、`I-16`、`I-17`、`I-18`、`I-22`、`I-23`、`I-24`）的规范层缺口。本契约严格保留 24 条核心架构不变量（`I-01`–`I-24`）以及 `system-boundaries.md §3.5` 定义的三层架构权威边界：规范性架构语义仅驻留于 `01`–`10` 与 `13` 域，`crates/**` 具有零架构权威（`rust-impl-out-of-scope`）。
 
 - **严格非重叠边界**：本契约不重复 `CM16-05`（`#3494` 主动预激活 / `DF-06`）、`CM16-06`（`#3495` 工作负载语料库与消融）或 `CM18-06`（`#3661` 注意力成本与 SLO 分级），专攻形式化以下三类契约：
   1. `system-boundaries.md §6` 与 `SB-03`：Push-First 遥测、有界 Pull/Heartbeat 活性、严格字段白名单与防内省黑名单；
@@ -89,7 +89,7 @@ document_metadata:
   1. `liveness_probe`：在心跳静默后核验 Adapter 可达性与新鲜度；
   2. `sequence_gap_reconciliation`：在检测到 `stream_seq` 缺口后请求有界缺失遥测序列区间；
   3. `reconnect_applied_version_sync`：在传输重连后对账 Adapter 最近已确认的 `applied_context_version`。
-- 任何缺失 `pull_purpose` 或超出 `{liveness_probe, sequence_gap_reconciliation, reconnect_applied_version_sync}` 范围的拉取请求必须 (MUST) Fail-Closed 且不得 (MUST NOT) 执行。
+- 任何缺失 `pull_purpose` 或超出 `{liveness_probe, sequence_gap_reconciliation, reconnect_applied_version_sync}` 范围的拉取请求必须 (MUST) 返回 `ERR_CM19_06_INTROSPECTION_FORBIDDEN` Fail-Closed、写入可审计安全拒绝记录，且不得 (MUST NOT) 执行。
 
 #### 3.1.2 有界速率、退避、心跳与载荷参数（`I-22`）
 
@@ -103,7 +103,7 @@ document_metadata:
 | `pull_backoff_max_ms` | 按失败或限流 Pull | 正有限毫秒数；必须 (MUST) 满足 `pull_backoff_max_ms >= pull_backoff_base_ms` | `[TO_VALIDATE]` |
 | `heartbeat_interval_ms` | 按活跃 Adapter 流 | 正有限毫秒数；标称活性心跳发射周期 | `[TO_VALIDATE]` |
 | `heartbeat_timeout_ms` | 按活跃 Adapter 流 | 正有限毫秒数；必须 (MUST) 满足 `heartbeat_timeout_ms > heartbeat_interval_ms` | `[TO_VALIDATE]` |
-| `max_pull_payload_bytes` | 按单次 Pull 响应信封 | 正有限字节上限；超长载荷必须 (MUST) Fail-Closed 拒绝 | `[TO_VALIDATE]` |
+| `max_pull_payload_bytes` | 按单次 Pull 响应信封 | 正有限原始线字节上限，在解析/反序列化之前强制执行；超长载荷必须 (MUST) 返回 `ERR_CM19_06_PULL_RATE_LIMIT_EXCEEDED` Fail-Closed 拒绝，且不得 (MUST NOT) 截断后接收 | `[TO_VALIDATE]` |
 | `max_gap_reconcile_window` | 按单次 `sequence_gap_reconciliation` 调用 | 正有限序列跨度上限；超出窗口的缺口触发有界快照对账 | `[TO_VALIDATE]` |
 
 #### 3.1.3 严格字段白名单与防内省黑名单
@@ -125,14 +125,14 @@ document_metadata:
 
 #### 3.1.4 严格单调 `stream_seq` 排序与活性状态机
 
-每条 `(adapter_instance_id, stream_id)` 流必须 (MUST) 维护严格单调递增的 `stream_seq` 高水位标记（`high_water_seq`）：
+每条 `(adapter_instance_id, stream_id)` 流必须 (MUST) 维护严格单调递增的无符号 64 位 `stream_seq` 高水位标记（`high_water_seq`）。在 Adapter 重启或重连且无法保证序列连续性时，Adapter 必须 (MUST) 分配新的 `stream_id`，且不得 (MUST NOT) 在既有 `stream_id` 上重置 `stream_seq`：
 
 1. **顺序推进（`packet.stream_seq == high_water_seq + 1`）**：接收遥测、推进 `high_water_seq`、刷新 `last_heartbeat_ts`，并维持活性状态 `HEALTHY`。
 2. **过期/重复/乱序包（`packet.stream_seq <= high_water_seq`）**：必须 (MUST) 将数据包标记为 `OUT_OF_ORDER_IGNORED`，且不得 (MUST NOT) 覆盖或回退更新的观测状态或 `applied_context_version`。
-3. **序列缺口（`packet.stream_seq > high_water_seq + 1`）**：必须 (MUST) 将流标记为 `GAP_INCOMPLETE`，不得 (MUST NOT) 伪造中间事件或结果，并在 `max_gap_reconcile_window` `[TO_VALIDATE]` 范围内触发有界 `sequence_gap_reconciliation`。
+3. **序列缺口（`packet.stream_seq > high_water_seq + 1`）**：必须 (MUST) 将流标记为 `GAP_INCOMPLETE`，不得 (MUST NOT) 伪造中间事件或结果，并在 `packet.stream_seq - high_water_seq - 1 <= max_gap_reconcile_window` `[TO_VALIDATE]` 范围内触发有界 `sequence_gap_reconciliation`。若缺口超出 `max_gap_reconcile_window`，流必须 (MUST) 迁移至 `GAP_INCOMPLETE -> SNAPSHOT_RECONCILING`，仅在收到满足 `snapshot_seq > high_water_seq`、携带经核验的 `applied_context_version` 与 `environment_delta_digest` 且完全符合 `allowed_pull_fields[]` 与 `max_pull_payload_bytes` 的有界快照后方可 (MAY) 恢复至 `HEALTHY`；若快照对账失败或超时，流必须 (MUST) Fail-Closed（维持 `GAP_INCOMPLETE` / 超时后迁移至 `HEARTBEAT_STALE` 或 `ENVIRONMENT_OBSERVATION_STALE`），且不得 (MUST NOT) 推进 `high_water_seq` 或伪造缺失事件。
 4. **心跳超时（`now - last_heartbeat_ts > heartbeat_timeout_ms`）**：
    - 对 Agent Adapter 流，必须 (MUST) 将活性状态迁移至 `HEARTBEAT_STALE` 并暂停依赖最新状态的假设。
-   - 对 Environment Adapter 流，必须 (MUST) 将活性状态迁移至 `ENVIRONMENT_OBSERVATION_STALE`，不得 (MUST NOT) 凭过期快照或 `pending_action_refs` 虚构新鲜世界态，且对声明 `live_freshness_required=true` 的任何调用方必须 (MUST) 返回 `ERR_CM19_06_ENV_STATE_STALE`。
+   - 对 Environment Adapter 流，必须 (MUST) 将活性状态迁移至 `ENVIRONMENT_OBSERVATION_STALE`，不得 (MUST NOT) 凭过期快照或 `pending_action_refs` 虚构新鲜世界态，且对声明 `live_freshness_required=true` 或在新鲜度敏感写/裁决路径上缺省该参数的任何调用方必须 (MUST) 返回 `ERR_CM19_06_ENV_STATE_STALE`（默认 Fail-Closed；暴露过期观测必须显式声明 `live_freshness_required=false`）。
 
 ### 3.2 `SevenAxisFailureIsolationMatrixContract`（闭合 `§9` 与 `component-interactions.md §4`）
 
@@ -152,7 +152,8 @@ document_metadata:
 
 - **`AXIS-07-GOVERNANCE` 无条件 Fail-Closed**：`AXIS-07-GOVERNANCE` 必须 (MUST) 强制 `fail_closed_mandatory: true` 且 `allowed_degradation: []`。任何受保护的读、写、发布或变更在遭遇 Governance 不可用或拒绝时，必须 (MUST) 返回 `ERR_CM19_06_GOVERNANCE_FAIL_CLOSED` 并产生可审计拒绝记录，且零受保护内容泄漏。
 - **`AXIS-03-INDEX-CACHE` 围栏/纪元优先**：当派生索引或缓存滞后于 Owner D 的 `ForgetFence` 或 Owner I 的 `PermissionEpoch`（或违反 `system-boundaries.md §16.1 B3 / FC-04`）时，受影响检索路径必须 (MUST) Fail-Closed，而非返回过期或可能已被遗忘/撤销的候选。
-- **`AXIS-05-ENV-ADAPTER` 新鲜度优先**：当请求声明 `live_freshness_required=true` 且对应 Environment Adapter 处于 `ENVIRONMENT_OBSERVATION_STALE` 状态时，该请求必须 (MUST) 返回 `ERR_CM19_06_ENV_STATE_STALE` Fail-Closed。
+- **`AXIS-05-ENV-ADAPTER` 新鲜度优先**：当请求声明 `live_freshness_required=true`——或在新鲜度敏感写/裁决路径上省略 `live_freshness_required`（默认 Fail-Closed）——且对应 Environment Adapter 处于 `ENVIRONMENT_OBSERVATION_STALE` 状态时，该请求必须 (MUST) 返回 `ERR_CM19_06_ENV_STATE_STALE` Fail-Closed。
+- **多轴复合故障优先级**：当同一请求路径上并发触发两条及以上故障轴时，必须 (MUST) 按最严 Fail-Closed 策略优先裁决，顺序为：(1) `AXIS-07-GOVERNANCE` 无条件 Fail-Closed（`ERR_CM19_06_GOVERNANCE_FAIL_CLOSED`），(2) 条件 Fail-Closed 轴（`AXIS-03-INDEX-CACHE` 围栏/纪元违例或 `AXIS-05-ENV-ADAPTER` 新鲜度违例），(3) 局部降级轴（`AXIS-01`、`AXIS-02`、`AXIS-04`、`AXIS-06`）。同一路径上的局部 `Partial` 或 `AcceptedPending` 降级不得 (MUST NOT) 掩盖或覆盖并发的 Fail-Closed 拒绝。
 - **与 `component-interactions.md §4.1–§4.9` 及 `§7` 对齐**：每条轴的故障必须 (MUST) 确定性映射至 §7 结果分类（`Rejected`、`RetryableUnavailable`、`AcceptedPending`、`Partial`、`Conflict`、`Expired`、`Superseded`、`Applied`），并保留持久化幂等键与关联元数据（`§8`）。
 
 ### 3.3 `BoundaryAcceptanceAndADEV01ConformanceContract`（闭合 `§10` 9 条准则与规范层 `A-DEV-01`）
@@ -197,9 +198,9 @@ document_metadata:
 
 | 错误码 | 触发条件 | 故障模式 / 轴 / 向量 |
 |---|---|---|
-| `ERR_CM19_06_INTROSPECTION_FORBIDDEN` | Pull 请求指向 `forbidden_introspection_fields[]` 中任意字段或 `allowed_pull_fields[]` 之外字段 | `FM-01` / `§3.1.3` / `GATE-CM19-06-01` |
+| `ERR_CM19_06_INTROSPECTION_FORBIDDEN` | Pull 请求缺失/使用未列举 `pull_purpose`，或指向 `forbidden_introspection_fields[]` 中任意字段或 `allowed_pull_fields[]` 之外字段 | `FM-01` / `§3.1.1`、`§3.1.3` / `GATE-CM19-06-01` |
 | `ERR_CM19_06_PULL_RATE_LIMIT_EXCEEDED` | Pull 请求超过 `max_pull_rate_per_min`、`max_pull_burst` 或 `max_pull_payload_bytes`（`[TO_VALIDATE]`） | `FM-01` / `§3.1.2` / `GATE-CM19-06-01` |
-| `ERR_CM19_06_ENV_STATE_STALE` | 请求声明 `live_freshness_required=true` 且对应 Environment Adapter 处于 `ENVIRONMENT_OBSERVATION_STALE` | `FM-03` / `AXIS-05-ENV-ADAPTER` / `GATE-CM19-06-03` |
+| `ERR_CM19_06_ENV_STATE_STALE` | 请求声明 `live_freshness_required=true`（或在新鲜度敏感写/裁决路径上缺省该参数）且对应 Environment Adapter 处于 `ENVIRONMENT_OBSERVATION_STALE` | `FM-03` / `AXIS-05-ENV-ADAPTER` / `GATE-CM19-06-03` |
 | `ERR_CM19_06_DIRECT_CANONICAL_WRITE_DENIED` | 未授权调用方或 Context 编辑尝试绕过 Brain 契约直接修改 Canonical Memory | `BA-01`、`BA-06` / `GATE-CM19-06-05` |
 | `ERR_CM19_06_PROSPECTIVE_PROMOTION_DENIED` | 前瞻 `plan`/`intent`/`pending_action_refs` 在无结果证据情况下尝试升格为已完成结果 | `FM-01` / `BA-02` / `GATE-CM19-06-05` |
 | `ERR_CM19_06_UNTRUSTED_DATA_ELEVATION` | 外部文本、遥测或召回记忆尝试从数据提权为 system/developer 指令权威（`I-12`） | `BA-03` / `GATE-CM19-06-05` |
@@ -211,7 +212,7 @@ document_metadata:
 1. **`GATE-CM19-06-01`（有界 Pull 与防内省 Fail-Closed）**：向 Pull 接口请求任意黑名单/非白名单内省字段、未列举的 `pull_purpose`，或超过 `max_pull_rate_per_min` / `max_pull_burst` / `max_pull_payload_bytes`，必须 (MUST) 100% 触发 Fail-Closed 拒绝（`ERR_CM19_06_INTROSPECTION_FORBIDDEN` 或 `ERR_CM19_06_PULL_RATE_LIMIT_EXCEEDED`）并写入审计日志。
 2. **`GATE-CM19-06-02`（LLM 与 Compiler 故障不阻塞 Event 持久化）**：混沌切断 `AXIS-01-LLM` 与 `AXIS-02-COMPILER` 依赖时，同步 Event Ingress 持久化接受率必须 (MUST) 100% 保持不受阻塞（`AcceptedPending`），零已接受事件丢失，且恢复后可完整重放编译。
 3. **`GATE-CM19-06-03`（环境过期态非伪造）**：混沌切断 `AXIS-05-ENV-ADAPTER` 超过 `heartbeat_timeout_ms` `[TO_VALIDATE]` 时，Brain 必须 (MUST) 100% 暴露 `ENVIRONMENT_OBSERVATION_STALE` 且零虚构新鲜世界态；任何声明 `live_freshness_required=true` 的请求必须 (MUST) 100% 返回 `ERR_CM19_06_ENV_STATE_STALE`。
-4. **`GATE-CM19-06-04`（Skill Library 隔离与 Governance 无条件 Fail-Closed）**：混沌切断 `AXIS-06-SKILL-LIBRARY` 时，Canonical Read/Write 与 Retrieval 必须 (MUST) 100% 保持可用且零自动技能执行；混沌切断 `AXIS-07-GOVERNANCE` 时，所有受保护读、写、发布与变更必须 (MUST) 100% 返回 `ERR_CM19_06_GOVERNANCE_FAIL_CLOSED` Fail-Closed。
+4. **`GATE-CM19-06-04`（Skill Library 隔离、Governance 无条件 Fail-Closed 与多轴优先级）**：混沌切断 `AXIS-06-SKILL-LIBRARY` 时，Canonical Read/Write 与 Retrieval 必须 (MUST) 100% 保持可用且零自动技能执行；混沌切断 `AXIS-07-GOVERNANCE` 时——无论单独发生或与任一降级轴（`AXIS-01`/`02`/`04`/`06`）并发——所有受保护读、写、发布与变更必须 (MUST) 100% 返回 `ERR_CM19_06_GOVERNANCE_FAIL_CLOSED` Fail-Closed。
 5. **`GATE-CM19-06-05`（边界验收向量与 `A-DEV-01` Owner 对齐）**：`BA-01..BA-09` 全部 9 组边界验收正/负向向量必须 (MUST) 100% 通过，并与权威 Owner `A–I` 责任矩阵（`A-DEV-01`）零偏差、零第十 Owner。
 6. **`GATE-CM19-06-06`（三语一致性与 `I-22` 校准卫生）**：Stage 1 根规范及其 `docs/en/` 与 `docs/zh-CN/` 镜像必须 (MUST) 满足 `I-23`/`I-24`（1:1:1 标题与 RFC 2119 规范动词一致且锁定源版本），所有定量速率/突发/退避/心跳/载荷阈值必须 (MUST) 按 `I-22` 保持 `[TO_VALIDATE]` 标记。
 

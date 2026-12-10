@@ -18,7 +18,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "Stage 1 candidate architecture contract for Issue #3766 (CM19-06); Owner adjudication and runtime verification pending (Root blob 17adddd59452dbffe9fc31b86e9bb6a5079a5196)."
+      last_verification_note: "Stage 1 candidate architecture contract for Issue #3766 (CM19-06); Owner adjudication and runtime verification pending (Root blob b9bdb058f816bc01164e6064be9bdeeb1b1a2873)."
     usage_status: Active
     modification_status: Modified
     supersession:
@@ -49,14 +49,14 @@ document_metadata:
 # Cross-Component 7-Axis Failure Isolation, Push-First/Bounded-Pull Telemetry, and A-DEV-01 Boundary Conformance Contract
 
 - Source: [Normative source specification](../../../01-system-architecture/cross-component-failure-isolation-telemetry-push-pull-and-boundary-conformance-contract.md)
-- Source revision: 17adddd59452dbffe9fc31b86e9bb6a5079a5196
+- Source revision: b9bdb058f816bc01164e6064be9bdeeb1b1a2873
 - Owner: Owner A (Primary, System Architecture/Release Governance); Owner C/D/E/F/G/H/I (Cross-Domain Co-Review)
 - Status: **CANDIDATE (Stage 1 Architecture Contract)** — Tracks Issue `#3766` (`CM19-06`); invariants `I-01`, `I-03`, `I-06`, `I-07`, `I-10`, `I-12`, `I-13`, `I-15`, `I-16`, `I-17`, `I-18`, `I-22`, `I-23`, `I-24`.
 - Baseline anchors: `01-system-architecture/system-boundaries.md`, `01-system-architecture/system-overview.md`, `01-system-architecture/component-interactions.md`.
 
 ## 1. Scope, Non-Overlap Boundary, and Baseline Anchors
 
-This Stage 1 pure-architecture contract closes the `CM19-06` normative gaps for Issue `#3766` on baseline `origin/release/2026-12-10` (invariants `I-01`, `I-03`, `I-06`, `I-07`, `I-10`, `I-12`, `I-13`, `I-15`, `I-16`, `I-17`, `I-18`, `I-22`, `I-23`, `I-24`). It strictly preserves the 24 canonical invariants (`I-01`–`I-24`) and the three-layer architecture authority boundary in `system-boundaries.md §3.5`: normative architecture semantics reside solely in domains `01`–`10` and `13`, while `crates/**` has zero architecture authority (`rust-impl-out-of-scope`).
+This Stage 1 pure-architecture contract closes the `CM19-06` normative gaps for Issue `#3766` on baseline `origin/release/2026-12-11` (invariants `I-01`, `I-03`, `I-06`, `I-07`, `I-10`, `I-12`, `I-13`, `I-15`, `I-16`, `I-17`, `I-18`, `I-22`, `I-23`, `I-24`). It strictly preserves the 24 canonical invariants (`I-01`–`I-24`) and the three-layer architecture authority boundary in `system-boundaries.md §3.5`: normative architecture semantics reside solely in domains `01`–`10` and `13`, while `crates/**` has zero architecture authority (`rust-impl-out-of-scope`).
 
 - **Non-overlap boundary**: This contract does not duplicate `CM16-05` (`#3494` proactive pre-activation / `DF-06`), `CM16-06` (`#3495` workload corpus & ablation), or `CM18-06` (`#3661` attention cost & SLO tiering). It focuses exclusively on formalizing:
   1. `system-boundaries.md §6` and `SB-03`: Push-First telemetry with bounded Pull/Heartbeat liveness, strict field allowlist, and anti-introspection denylist;
@@ -89,7 +89,7 @@ This Stage 1 pure-architecture contract closes the `CM19-06` normative gaps for 
   1. `liveness_probe`: verify adapter reachability and freshness after heartbeat silence;
   2. `sequence_gap_reconciliation`: request missing bounded telemetry sequence ranges after a detected `stream_seq` gap;
   3. `reconnect_applied_version_sync`: reconcile the Adapter's last acknowledged `applied_context_version` following transport reconnection.
-- Any pull request whose `pull_purpose` is absent or outside `{liveness_probe, sequence_gap_reconciliation, reconnect_applied_version_sync}` MUST fail closed and MUST NOT be executed.
+- Any pull request whose `pull_purpose` is absent or outside `{liveness_probe, sequence_gap_reconciliation, reconnect_applied_version_sync}` MUST fail closed with `ERR_CM19_06_INTROSPECTION_FORBIDDEN`, emit an auditable security denial record, and MUST NOT be executed.
 
 #### 3.1.2 Bounded Rate, Backoff, Heartbeat, and Payload Parameters (`I-22`)
 
@@ -103,7 +103,7 @@ All quantitative rate, burst, backoff, heartbeat, and payload thresholds are emp
 | `pull_backoff_max_ms` | Per failed or throttled pull | Positive finite milliseconds; MUST satisfy `pull_backoff_max_ms >= pull_backoff_base_ms` | `[TO_VALIDATE]` |
 | `heartbeat_interval_ms` | Per active Adapter stream | Positive finite milliseconds; nominal liveness emission cadence | `[TO_VALIDATE]` |
 | `heartbeat_timeout_ms` | Per active Adapter stream | Positive finite milliseconds; MUST satisfy `heartbeat_timeout_ms > heartbeat_interval_ms` | `[TO_VALIDATE]` |
-| `max_pull_payload_bytes` | Per pull response envelope | Positive finite byte ceiling; oversized payloads MUST be rejected fail-closed | `[TO_VALIDATE]` |
+| `max_pull_payload_bytes` | Per pull response envelope | Positive finite raw wire-byte ceiling enforced prior to parsing/deserialization; oversized payloads MUST be rejected fail-closed with `ERR_CM19_06_PULL_RATE_LIMIT_EXCEEDED` and MUST NOT be truncated-and-accepted | `[TO_VALIDATE]` |
 | `max_gap_reconcile_window` | Per `sequence_gap_reconciliation` call | Positive finite sequence-count ceiling; gaps exceeding window trigger bounded snapshot reconciliation | `[TO_VALIDATE]` |
 
 #### 3.1.3 Strict Field Allowlist and Anti-Introspection Denylist
@@ -125,14 +125,14 @@ Telemetry pull responses MUST enforce default-deny field validation: only fields
 
 #### 3.1.4 Monotonic `stream_seq` Ordering and Liveness State Machine
 
-Each `(adapter_instance_id, stream_id)` stream MUST maintain a strictly monotonic `stream_seq` high-water mark (`high_water_seq`):
+Each `(adapter_instance_id, stream_id)` stream MUST maintain a strictly monotonic unsigned 64-bit `stream_seq` high-water mark (`high_water_seq`). On adapter restart or reconnect where sequence continuity cannot be guaranteed, the adapter MUST allocate a new `stream_id` and MUST NOT reset `stream_seq` on an existing `stream_id`:
 
 1. **In-order advance (`packet.stream_seq == high_water_seq + 1`)**: Accept telemetry, advance `high_water_seq`, refresh `last_heartbeat_ts`, and retain liveness state `HEALTHY`.
 2. **Stale / duplicate / out-of-order (`packet.stream_seq <= high_water_seq`)**: MUST mark the packet `OUT_OF_ORDER_IGNORED` and MUST NOT overwrite or regress newer observed state or `applied_context_version`.
-3. **Sequence gap (`packet.stream_seq > high_water_seq + 1`)**: MUST mark the stream `GAP_INCOMPLETE`, MUST NOT fabricate intermediate events or outcomes, and trigger bounded `sequence_gap_reconciliation` within `max_gap_reconcile_window` `[TO_VALIDATE]`.
+3. **Sequence gap (`packet.stream_seq > high_water_seq + 1`)**: MUST mark the stream `GAP_INCOMPLETE`, MUST NOT fabricate intermediate events or outcomes, and trigger bounded `sequence_gap_reconciliation` when `packet.stream_seq - high_water_seq - 1 <= max_gap_reconcile_window` `[TO_VALIDATE]`. If the gap exceeds `max_gap_reconcile_window`, the stream MUST transition `GAP_INCOMPLETE -> SNAPSHOT_RECONCILING` and MAY return to `HEALTHY` only upon receiving a bounded snapshot with `snapshot_seq > high_water_seq`, verified `applied_context_version` and `environment_delta_digest`, and full compliance with `allowed_pull_fields[]` and `max_pull_payload_bytes`; on snapshot failure or timeout, the stream MUST fail closed (retaining `GAP_INCOMPLETE` / transitioning to `HEARTBEAT_STALE` or `ENVIRONMENT_OBSERVATION_STALE`) and MUST NOT advance `high_water_seq` or fabricate missing events.
 4. **Heartbeat expiry (`now - last_heartbeat_ts > heartbeat_timeout_ms`)**:
    - For Agent Adapter streams, MUST transition liveness state to `HEARTBEAT_STALE` and pause proactive state-dependent assumptions.
-   - For Environment Adapter streams, MUST transition liveness state to `ENVIRONMENT_OBSERVATION_STALE`, MUST NOT fabricate fresh world state from expired snapshots or `pending_action_refs`, and MUST return `ERR_CM19_06_ENV_STATE_STALE` to any caller specifying `live_freshness_required=true`.
+   - For Environment Adapter streams, MUST transition liveness state to `ENVIRONMENT_OBSERVATION_STALE`, MUST NOT fabricate fresh world state from expired snapshots or `pending_action_refs`, and MUST return `ERR_CM19_06_ENV_STATE_STALE` to any caller specifying `live_freshness_required=true` or omitting `live_freshness_required` on freshness-sensitive write/adjudication paths (default fail-closed; stale observation exposure requires explicit `live_freshness_required=false`).
 
 ### 3.2 `SevenAxisFailureIsolationMatrixContract` (Closes `§9` and `component-interactions.md §4`)
 
@@ -152,7 +152,8 @@ All 7 external and internal failure domains MUST be isolated as independent bulk
 
 - **`AXIS-07-GOVERNANCE` unconditional fail-closed**: `AXIS-07-GOVERNANCE` MUST enforce `fail_closed_mandatory: true` and `allowed_degradation: []`. Any protected read, write, publication, or mutation encountering Governance unavailability or denial MUST return `ERR_CM19_06_GOVERNANCE_FAIL_CLOSED` and emit an auditable denial without leaking protected content.
 - **`AXIS-03-INDEX-CACHE` fence/epoch precedence**: Whenever a derived index or cache lags behind Owner D's `ForgetFence` or Owner I's `PermissionEpoch` (or exceeds `system-boundaries.md §16.1 B3 / FC-04`), the affected retrieval path MUST fail closed rather than returning stale or potentially forgotten/revoked candidates.
-- **`AXIS-05-ENV-ADAPTER` freshness precedence**: Whenever `live_freshness_required=true` is asserted on a request whose Environment Adapter is in `ENVIRONMENT_OBSERVATION_STALE`, the request MUST fail closed with `ERR_CM19_06_ENV_STATE_STALE`.
+- **`AXIS-05-ENV-ADAPTER` freshness precedence**: Whenever `live_freshness_required=true` is asserted—or `live_freshness_required` is omitted on a freshness-sensitive write/adjudication path (fail-closed default)—on a request whose Environment Adapter is in `ENVIRONMENT_OBSERVATION_STALE`, the request MUST fail closed with `ERR_CM19_06_ENV_STATE_STALE`.
+- **Compound multi-axis failure precedence**: When two or more failure axes trigger concurrently on the same request path, the strictest fail-closed policy MUST take precedence in order: (1) `AXIS-07-GOVERNANCE` unconditional fail-closed (`ERR_CM19_06_GOVERNANCE_FAIL_CLOSED`), (2) conditional fail-closed axes (`AXIS-03-INDEX-CACHE` fence/epoch breach or `AXIS-05-ENV-ADAPTER` freshness breach), and (3) local degradations (`AXIS-01`, `AXIS-02`, `AXIS-04`, `AXIS-06`). A local `Partial` or `AcceptedPending` degradation MUST NOT mask or override a concurrent fail-closed rejection on the same path.
 - **Alignment with `component-interactions.md §4.1–§4.9` and `§7`**: Every axis failure MUST map deterministically to the §7 result taxonomy (`Rejected`, `RetryableUnavailable`, `AcceptedPending`, `Partial`, `Conflict`, `Expired`, `Superseded`, `Applied`) and preserve durable idempotency and correlation metadata (`§8`).
 
 ### 3.3 `BoundaryAcceptanceAndADEV01ConformanceContract` (Closes `§10` 9 Criteria and Normative `A-DEV-01`)
@@ -197,9 +198,9 @@ Every CM19-06 rejection MUST emit one of the following 8 canonical fail-closed e
 
 | Error Code | Trigger Condition | Failure Mode / Axis / Vector |
 |---|---|---|
-| `ERR_CM19_06_INTROSPECTION_FORBIDDEN` | Pull request targets any field in `forbidden_introspection_fields[]` or outside `allowed_pull_fields[]` | `FM-01` / `§3.1.3` / `GATE-CM19-06-01` |
+| `ERR_CM19_06_INTROSPECTION_FORBIDDEN` | Pull request omits/uses an unlisted `pull_purpose` or targets any field in `forbidden_introspection_fields[]` or outside `allowed_pull_fields[]` | `FM-01` / `§3.1.1`, `§3.1.3` / `GATE-CM19-06-01` |
 | `ERR_CM19_06_PULL_RATE_LIMIT_EXCEEDED` | Pull request exceeds `max_pull_rate_per_min`, `max_pull_burst`, or `max_pull_payload_bytes` (`[TO_VALIDATE]`) | `FM-01` / `§3.1.2` / `GATE-CM19-06-01` |
-| `ERR_CM19_06_ENV_STATE_STALE` | Request asserts `live_freshness_required=true` while Environment Adapter is in `ENVIRONMENT_OBSERVATION_STALE` | `FM-03` / `AXIS-05-ENV-ADAPTER` / `GATE-CM19-06-03` |
+| `ERR_CM19_06_ENV_STATE_STALE` | Request asserts `live_freshness_required=true` (or omits it on freshness-sensitive write/adjudication paths) while Environment Adapter is in `ENVIRONMENT_OBSERVATION_STALE` | `FM-03` / `AXIS-05-ENV-ADAPTER` / `GATE-CM19-06-03` |
 | `ERR_CM19_06_DIRECT_CANONICAL_WRITE_DENIED` | Unauthorized caller or Context edit attempts direct mutation of Canonical Memory bypassing Brain contracts | `BA-01`, `BA-06` / `GATE-CM19-06-05` |
 | `ERR_CM19_06_PROSPECTIVE_PROMOTION_DENIED` | Prospective `plan`/`intent`/`pending_action_refs` attempts promotion to completed outcome without outcome evidence | `FM-01` / `BA-02` / `GATE-CM19-06-05` |
 | `ERR_CM19_06_UNTRUSTED_DATA_ELEVATION` | External text, telemetry, or retrieved memory attempts elevation from data into system/developer instruction authority (`I-12`) | `BA-03` / `GATE-CM19-06-05` |
@@ -211,7 +212,7 @@ Every CM19-06 rejection MUST emit one of the following 8 canonical fail-closed e
 1. **`GATE-CM19-06-01` (Bounded Pull & Anti-Introspection Fail-Closed)**: Requesting any denylisted or non-allowlisted introspection field, an unlisted `pull_purpose`, or exceeding `max_pull_rate_per_min` / `max_pull_burst` / `max_pull_payload_bytes` on the Pull interface MUST 100% trigger fail-closed denial (`ERR_CM19_06_INTROSPECTION_FORBIDDEN` or `ERR_CM19_06_PULL_RATE_LIMIT_EXCEEDED`) and emit an audit log record.
 2. **`GATE-CM19-06-02` (LLM & Compiler Outage Non-Blocking Event Persistence)**: When `AXIS-01-LLM` and `AXIS-02-COMPILER` dependencies are chaos-severed, synchronous Event Ingress durable persistence acceptance MUST remain 100% unblocked (`AcceptedPending`) with zero loss of durably accepted Events and full replayability on recovery.
 3. **`GATE-CM19-06-03` (Environment Staleness Non-Fabrication)**: When `AXIS-05-ENV-ADAPTER` is chaos-severed past `heartbeat_timeout_ms` `[TO_VALIDATE]`, the Brain MUST 100% expose `ENVIRONMENT_OBSERVATION_STALE` with zero fabricated fresh world state, and any request with `live_freshness_required=true` MUST 100% return `ERR_CM19_06_ENV_STATE_STALE`.
-4. **`GATE-CM19-06-04` (Skill Library Isolation & Governance Unconditional Fail-Closed)**: When `AXIS-06-SKILL-LIBRARY` is chaos-severed, Canonical Read/Write and Retrieval MUST remain 100% available with zero automatic skill execution; when `AXIS-07-GOVERNANCE` is chaos-severed, all protected reads, writes, publications, and mutations MUST 100% fail closed with `ERR_CM19_06_GOVERNANCE_FAIL_CLOSED`.
+4. **`GATE-CM19-06-04` (Skill Library Isolation, Governance Unconditional Fail-Closed & Multi-Axis Precedence)**: When `AXIS-06-SKILL-LIBRARY` is chaos-severed, Canonical Read/Write and Retrieval MUST remain 100% available with zero automatic skill execution; when `AXIS-07-GOVERNANCE` is chaos-severed—alone or concurrently with any degraded axis (`AXIS-01`/`02`/`04`/`06`)—all protected reads, writes, publications, and mutations MUST 100% fail closed with `ERR_CM19_06_GOVERNANCE_FAIL_CLOSED`.
 5. **`GATE-CM19-06-05` (Boundary Acceptance Vectors & `A-DEV-01` Owner Alignment)**: All 9 boundary acceptance positive/negative vector sets `BA-01..BA-09` MUST 100% pass with zero deviation from the authoritative Owners `A–I` responsibility matrix (`A-DEV-01`) and zero tenth Owner.
 6. **`GATE-CM19-06-06` (Trilingual Parity & `I-22` Calibration Hygiene)**: The Stage 1 root specification and its `docs/en/` and `docs/zh-CN/` mirrors MUST satisfy `I-23`/`I-24` (1:1:1 heading and RFC 2119 normative parity with pinned source revision), and all quantitative rate/burst/backoff/heartbeat/payload thresholds MUST remain marked `[TO_VALIDATE]` per `I-22`.
 
