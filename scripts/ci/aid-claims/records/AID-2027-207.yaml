@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2027-207
+status: CLAIMED
+
+claim:
+  principal: oahcom0831-design
+  actor: oahcom0831-design
+  issue_number: 2621
+  pull_request_number: null
+  source_branch: feat/issue-2621-v3-appendix-d-authority-convergence
+  created_at: "2026-12-10T08:43:18Z"
+  expires_at: "2026-12-24T08:43:18Z"
+  nonce: "e2ca0e731fab51dc19d0cd0ad13746b1"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2027-207/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2027-207
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
