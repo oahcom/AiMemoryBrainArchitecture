@@ -35,6 +35,7 @@ evidence:
   implementation: NOT_APPLICABLE
 documentation:
   - path: "05-memory-runtime/embedding-space-migration-tombstone-compaction-and-roadmap-parity-contract.md"
+    blob_sha: "64e4357103964789cae377dcad2662754a3e9b92"
     relationship: design
   - path: "docs/en/05-memory-runtime/embedding-space-migration-tombstone-compaction-and-roadmap-parity-contract.md"
     relationship: reference

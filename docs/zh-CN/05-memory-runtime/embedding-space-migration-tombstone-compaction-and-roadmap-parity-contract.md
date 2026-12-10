@@ -37,12 +37,12 @@ document_metadata:
 
 ## 2. `EmbeddingSpaceSpec` 与原子 `alias_epoch` 切换
 - **必选规范**：每个向量索引分区 MUST 声明不可变 `EmbeddingSpaceSpec`，包含 `embedding_space_id`、`model_digest`、`dimension`、`distance_metric` 与单调递增的 `alias_epoch`。
-- **双空间并行检索与去重**：跨模型蓝绿或双空间迁移期间，候选集合在最终排序前 MUST 按 `(memory_id, memory_version_id)` 去重。严禁将不同 `EmbeddingSpaceSpec` 空间的原始余弦分数直接相加；融合 MUST 采用倒数排名融合（RRF）或校准分位融合。
+- **双空间并行检索与去重**：跨模型蓝绿或双空间迁移期间，候选集合在最终排序前 MUST 按 `(memory_id, memory_version_id)` 去重。严禁（MUST NOT）将不同 `EmbeddingSpaceSpec` 空间的原始余弦分数直接相加；融合 MUST 采用倒数排名融合（RRF）或校准分位融合。
 - **查询缓存键绑定（§12）**：检索查询缓存键 MUST 绑定 `alias_epoch`（连同租户/Scope 与围栏参数），确保原子切换 `alias_epoch` 后旧空间缓存命中率为 `0%`。
 
 ## 3. 后台重嵌回填与 `ForgetFence` 准入门禁
 - **仅插入 `revision_guard`**：向目标 `EmbeddingSpaceSpec` 写入的后台重嵌任务 MUST 采用受 `revision_guard` 保护的仅插入写入，防止陈旧回填倒灌覆盖更新修订。
-- **原子 `ForgetFence` 发布门禁（`I-20`）**：本地 `ForgetFence` 预检查仅为纵深防御，严禁作为先检后写（check-then-write）的发布门禁。回填向量 MUST 保持私有/暂存状态，直至通过 Owner D 的 `PublishDerivedIfFenceCurrent` 语义原语在单一原子/可线性化可见性边界上提交——该原语将完整依赖集合、活动工作/尝试身份、最新适用 `ForgetFence` 以及 Owner I 当前的 `PermissionEpoch` 与可见性切换原子绑定；任何陈旧/被围栏拦截、权限已撤销或结果不明确的情况 MUST 失败关闭（丢弃/隔离且严禁在目标空间中变为可见）。
+- **原子 `ForgetFence` 发布门禁（`I-20`）**：本地 `ForgetFence` 预检查仅为纵深防御，严禁（MUST NOT）作为先检后写（check-then-write）的发布门禁。回填向量 MUST 保持私有/暂存状态，直至通过 Owner D 的 `PublishDerivedIfFenceCurrent` 语义原语在单一原子/可线性化可见性边界上提交——该原语将完整依赖集合、活动工作/尝试身份、最新适用 `ForgetFence` 以及 Owner I 当前的 `PermissionEpoch` 与可见性切换原子绑定；任何陈旧/被围栏拦截、权限已撤销或结果不明确的情况 MUST 失败关闭（丢弃/隔离且严禁在目标空间中变为可见）。
 
 ## 4. HNSW/ANN `tombstone_ratio` 分级压缩阶梯
 - **三级阈值**：向量索引段 MUST 持续追踪 `tombstone_ratio = deleted_nodes / total_nodes`，并执行三级确定性压缩：

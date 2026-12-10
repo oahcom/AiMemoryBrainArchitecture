@@ -17,7 +17,7 @@ document_metadata:
       revocation: null
     evidence_verification:
       verification_status: Unverified
-      last_verified_date: "2026-12-10"
+      last_verified_date: null
       last_verification_note: "Records 1-to-1 AID-2027-562 backfill and local validator verification for PR #3684 (Issue #3275)."
     usage_status: Active
     modification_status: Modified
@@ -50,7 +50,7 @@ document_metadata:
 AID-2027-562 — Backfill 1-to-1 Work Item bundle for PR #3684 (Issue #3275, branch `e01-3275-embedding-space-migration-tombstone-contract`) targeting `release/2026-12-10`.
 
 ## Session role / use case
-AI-assisted 1-to-1 Work Item registration (`AID-2027-562`), bilingual mirror pointer verification (`Source revision: ec89bbdd0141d5bdabf4a4286feb3b3e5966d2ca`), and local CI validator verification for PR #3684.
+AI-assisted 1-to-1 Work Item registration (`AID-2027-562`), bilingual mirror pointer verification (`Source revision: 64e4357103964789cae377dcad2662754a3e9b92`), and local CI validator verification for PR #3684.
 
 ## Session identity
 implementing_ai_session: NOT_AVAILABLE (`session_reference_status: NOT_RECORDED`).
