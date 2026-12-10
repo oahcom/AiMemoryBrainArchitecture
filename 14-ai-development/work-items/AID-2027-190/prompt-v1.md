@@ -1,7 +1,7 @@
 # Prompt Snapshot — AID-2027-190 (PR #3429 / Issue #3091)
 
 ## Task
-Backfill the independent 1-to-1 work-item bundle (`manifest.yaml`, `prompt-v1.md`, `session-evidence.md`) for PR #3429 (`Freeze Phase 1 storage authority split and 01 §14-§16 mapping (#3091, split 1/4 from #3253)`) on `release/2026-12-10`, without touching `14-ai-development/work-items/INDEX.md`, `crates/**`, or any baseline files.
+Backfill the independent 1-to-1 work-item bundle (`manifest.yaml`, `prompt-v1.md`, `session-evidence.md`) for PR #3429 (`Freeze Phase 1 storage authority split and 01 §14-§16 mapping (#3091, split 1/4 from #3253)`) on `release/2026-12-11`, without touching `14-ai-development/work-items/INDEX.md`, `crates/**`, or any baseline files.
 
 ## Declared Business Documentation
 - `10-storage-consistency/phase-1-storage-authority-and-boundary-contract.md`

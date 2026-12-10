@@ -1,3 +1,5 @@
+# `release/2026-12-11` resolves to `88ec0983d2d39b085fe346dda07566c610d26a84`, the same commit as
+# `release/2026-12-10`; the PR targets the current release train branch.
 work_item_id: AID-2027-190
 title: "Freeze Phase 1 storage authority split and 01 §14-§16 mapping (#3091, split 1/4 from #3253)"
 class: DOC
@@ -11,7 +13,7 @@ acceptance_authority: NOT_ASSIGNED
 attribution: "User-authorized Track L 1-to-1 work-item backfill for PR #3429 (Issue #3091)."
 date: "2026-12-10"
 repository: oahcom/AiMemoryBrainArchitecture
-base_branch: release/2026-12-10
+base_branch: release/2026-12-11
 base_commit_sha: acf223d174a5894b200f029751b61f0e90e15177
 pull_request: 3429
 scope:
