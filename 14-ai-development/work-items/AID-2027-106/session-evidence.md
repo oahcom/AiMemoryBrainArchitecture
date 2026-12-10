@@ -11,17 +11,13 @@ implementing_ai_session: 6b19694a-bc90-83e8-ab2a-bb29063bfe5f
 
 ## Actual AI input
 
-The complete user instruction supplied in this active conversation is preserved verbatim in `14-ai-development/work-items/AID-2027-106/prompt-v1.md`. That file is the prompt snapshot hashed and byte-counted in the manifest. Its provenance is the actual user message visible in this conversation, while the session ID and account association are independently corroborated by the session registry lookup.
+The complete user instruction supplied in this active conversation is preserved verbatim in `14-ai-development/work-items/AID-2027-106/prompt-v1.md`. That file is the prompt snapshot hashed and byte-counted in the manifest. The digest and byte count establish file integrity only; they do not establish that the recorded session executed exactly these bytes, which is why the manifest records `executed_prompt_provenance: NOT_VERIFIED`. The session ID and account association are separately corroborated by the session registry lookup.
 
 ## AI-visible output
 
-The following progress response was emitted visibly in this conversation before the final result:
+No assistant output is asserted in this record. The orchestration transcript read for the recorded session returned a resource-limit error, so no emitted turn of this conversation could be retrieved or corroborated. An earlier draft of this record quoted an in-turn progress message; that quotation has been withdrawn, because a local recollection of the turn that the session transcript cannot corroborate is not evidence.
 
-> The live PR metadata confirms the target branch and exact starting SHA. The failure is not a CI regression: the PR body has no `Related issue(s):` declaration, and its changed-file set lacks a work-item evidence directory. I also confirmed the supplied ChatGPT session ID is present in the session registry under `acct1`; I’m checking the repository’s required evidence schema before making the branch change.
-
-**Evidence limitation:** This quoted in-turn progress update was recorded locally during the turn. It could not be independently verified against the harvested orchestration session transcript because that transcript was unavailable through the orchestration read interface; the quotation is therefore a local record, not transcript-verified evidence.
-
-No final assistant response existed when this evidence snapshot was assembled. Tool results are recorded separately in the manifest and Git/CI verification, not represented as user-visible assistant output.
+Tool results are recorded separately in the manifest and in the Git/CI verification described above, and are not represented as user-visible assistant output.
 
 ## Provenance limitations
 

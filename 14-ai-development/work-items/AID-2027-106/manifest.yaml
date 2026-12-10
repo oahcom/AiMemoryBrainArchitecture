@@ -2,7 +2,7 @@ work_item_id: AID-2027-106
 title: 'Register PR #3187 production read-path architecture delivery and session evidence'
 class: DOC/ARCHITECTURE
 risk: R1
-risk_rationale: 'This Work Item registers the documentation-only architecture delivery already present in PR #3187 and adds its governance evidence bundle. The follow-up commit changes only this manifest, the exact prompt snapshot, and the session evidence record. No executable code or runtime behavior changes.'
+risk_rationale: 'This Work Item registers the documentation-only architecture delivery in PR #3187 and adds its governance evidence bundle. The registration commit itself edits this manifest and the session evidence record; the three normative contract documents it registers are documentation only. No executable code, scripts, CI workflows, or runtime behavior changes.'
 status: IN_PROGRESS
 id_status: CLAIMED
 sponsor: NOT_ASSIGNED
@@ -18,7 +18,7 @@ prompt_sha256: caaae2aa30879f84e0038bcd24d6f4758f4c62f5ce401833ec9c5cd4b87238d8
 prompt_file_blob_sha: 0e47e242d04c6e8b31d6cfff8b14b04735562d46
 prompt_commit_trace_initial_registration: true
 scope:
-  objective: 'Register PR #3187 and its Issue #3223 production read-path authority and restore-fence architecture contract under the uniquely claimed Work Item ID. Preserve the three normative documents already changed by PR #3187; add only the Work Item manifest, exact prompt snapshot, and session evidence record in this registration change.'
+  objective: 'Register PR #3187 and its Issue #3223 production read-path authority and restore-fence architecture contract under the uniquely claimed Work Item ID. The registered change set comprises the three normative documents together with this Work Item manifest, the exact prompt snapshot, and the session evidence record.'
   in_scope:
     - 08-bmcp-protocol/production-read-path-authority-and-restore-fence-gating-contract.md
     - docs/en/08-bmcp-protocol/production-read-path-authority-and-restore-fence-gating-contract.md
@@ -29,11 +29,11 @@ scope:
   out_of_scope:
     - No changes to crates/** or executable implementation.
     - No changes to scripts/** or .github/workflows/**.
-    - No changes to the three normative architecture contract documents in this evidence-registration follow-up.
+    - No changes to the three normative contract documents beyond the corrections recorded in implementation.summary.
     - No changes to /home/ubuntu/AiMemoryBrainArchitecture or production services.
 evidence:
   - type: pr_state
-    description: 'PR #3187 was verified open on docs/3129-production-read-path-authority-gating at HEAD 1413bd54de29963bd8826ca42c6bff1847202021, targeting release/2026-12-09 at base commit 3bb398e6f0df16377dda100061e5544ecfb274d5.'
+    description: 'PR #3187 was verified open on docs/3129-production-read-path-authority-gating at HEAD 1413bd54de29963bd8826ca42c6bff1847202021, targeting release/2026-12-09 at base commit 3bb398e6f0df16377dda100061e5544ecfb274d5. This entry is a point-in-time registration record; the PR head and base have advanced since that observation and are not re-asserted here.'
     verification_status: VERIFIED
   - type: issue_state
     description: 'Issue #3223 was verified open; its title and body identify the production read-path authority and RESTORE_FENCED architecture contract and explicitly link PR #3187.'
@@ -63,7 +63,7 @@ session_evidence:
     executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-106/prompt-v1.md
     executed_prompt_sha256: caaae2aa30879f84e0038bcd24d6f4758f4c62f5ce401833ec9c5cd4b87238d8
     executed_prompt_bytes: 2527
-    executed_prompt_provenance: VERIFIED
+    executed_prompt_provenance: NOT_VERIFIED
     session_reference_status: RECORDED
     session_evidence_ref: 14-ai-development/work-items/AID-2027-106/session-evidence.md
 implementation:
