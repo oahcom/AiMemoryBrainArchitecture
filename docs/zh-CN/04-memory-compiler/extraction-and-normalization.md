@@ -47,7 +47,7 @@ document_metadata:
 - 历史源分支：`session-e-memory-compiler-2026-11-16`（仅记录来源）。
 - 历史源 Blob：`c18780403de2d1dbcf471bdb8abdaa009a4a78e1`。
 - 源规范：[`04-memory-compiler/extraction-and-normalization.md`](../../../04-memory-compiler/extraction-and-normalization.md)；`release/2026-12-08` 观测快照 `d53fea4e74cbb71e5f9f8bbebf2ad49b4c3cf742` 来源 Blob：`96ff9830cdb20131368b9d90f55f91f0f862580d`（历史 Stage-A 根 Blob：`53403e2a5d8728638084eed50a4087f1d12c6713`）；本文与英文文件均为该根源文件的非规范语言镜像。
-- Source revision：1f387979f00640f88859f7f6a9e61c20227950ce
+- Source revision：deadeb40da7f588dda72a4c8023185b3fbf3d9df
 - 冻结基线配对提取规范来源：英文 Blob `e6aad4b7504fa61fd0feb8b1da7aa8801103bc60`；简体中文 Blob `8dd0b5b29ecd37ceac6750c4ad8fa07c1c46cb4c`（main `c58878fce24528a0842b4f8887c93ddbf465b566`）。
 - 状态：认知、时间、Scope 和 Trust 约束已 DECIDED；Extraction IR/模型路由为 CANDIDATE；准确率/成本为 TO_VALIDATE
 - Owner：Memory Compiler / MC-02
@@ -173,6 +173,7 @@ MetaEventWrapper {
 - 缺失、`null`、已过期/已遗忘、Scope 不匹配、缺失/无法验证因果序、早于计划时间的执行回执或无法解析的 `execution_evidence_ref` 严格视为**非证据（non-evidence）**，**MUST NOT** 凭借 `extraction_confidence`、叙事上下文、重复提及或 `discourse_owner` 自述而被提升。
 - 当言语行为包裹内层命题（例如转述、计划声明、工具提议或引述）时，`meta_event_wrapper` **MUST** 保留外层包裹，防止内层子句被解包为独立的已完成结果。
 - 阶段 `I` 确定性校验以 fail-closed 方式强制执行该规则：任何违反禁止提升规则的模型辅助或规则提案都 **MUST** 被拒绝（或降级为其前瞻/非结果类别），返回结构化错误 `PLAN_TO_OUTCOME_PROMOTION_REJECTED`，并计入 `false_outcome_promotion_blocked_count`。
+- **规范性对应证明与程序性记忆隔离配套契约（`CM19-04`）：** 可信接入结果例外路径的字段级证明 Schema 与封闭 7 态 `proposition_observation_alignment_verdict`（`StageIOutcomeCorrespondenceContract`），以及程序性记忆非执行隔离（`ProceduralMemoryDescriptorContract`）与版本固定的非授权技能引用（`NonAuthoritativeSkillReferenceContract`），由 [`04-memory-compiler/procedural-memory-outcome-correspondence-and-skill-reference-isolation-contract.md`](./procedural-memory-outcome-correspondence-and-skill-reference-isolation-contract.md) 规范性定义。
 
 这不是 Claim 或 Fact Schema，而是 Compiler IR。Option A + I1 已获批准作为语义方向，但 CandidateProposition 继续保持中立，不实例化 Canonical Identity，也不冻结任何公共 Schema。B Schema Freeze/Consumer Acceptance 仍为 OPEN；D 不可变 Revision Transaction/Currentness 和 Migration/Compatibility 仍为 OPEN；I 精确 Attestor Authorization、Retention 和 Forget Mapping 仍为 OPEN。精确 B/D/I/Storage/H Consumer Contract 完成版本 Pin 和审查前，E 不得将字段映射到 Canonical Record。IR 中任何字段名都不能冻结公共 Schema 语义。
 
@@ -298,7 +299,7 @@ flowchart TD
 8. Scope/Environment Binding 继承自可信 Envelope Metadata，绝不能从 Source Text 生成。
 9. Instruction-like Content 始终是惰性数据，不能触发 Tool、Permission Change 或 Pipeline Policy Change。
 10. Confidence、Trust、Evidence Strength 和 Relevance 必须保持独立维度。
-11. 不变量追踪：本规范强制落实 `I-01`、`I-03`、`I-05`、`I-15`、`I-20`、`I-22`、`I-23`、`I-24` 及质量约束 `QA-05`（`QA-05a/b/c`）。
+11. 不变量追踪：本规范强制落实 `I-01`、`I-03`、`I-04`、`I-05`、`I-06`、`I-12`、`I-14`、`I-15`、`I-20`、`I-22`、`I-23`、`I-24` 及质量约束 `QA-05`（`QA-05a/b/c`）。
 
 ## 9. 幂等性
 

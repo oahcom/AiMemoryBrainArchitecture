@@ -47,7 +47,7 @@ document_metadata:
 - Historical source branch: `session-e-memory-compiler-2026-11-16` (provenance only).
 - Historical source blob: `c18780403de2d1dbcf471bdb8abdaa009a4a78e1`.
 - Source: [`04-memory-compiler/extraction-and-normalization.md`](../../../04-memory-compiler/extraction-and-normalization.md); observed `release/2026-12-08` snapshot `d53fea4e74cbb71e5f9f8bbebf2ad49b4c3cf742` source Blob: `96ff9830cdb20131368b9d90f55f91f0f862580d` (historical Stage-A root Blob: `53403e2a5d8728638084eed50a4087f1d12c6713`). This file and the ZH-CN file are Non-Canonical language mirrors.
-- Source revision: 1f387979f00640f88859f7f6a9e61c20227950ce
+- Source revision: deadeb40da7f588dda72a4c8023185b3fbf3d9df
 - Frozen-base paired extraction source: EN Blob `e6aad4b7504fa61fd0feb8b1da7aa8801103bc60`; ZH-CN Blob `8dd0b5b29ecd37ceac6750c4ad8fa07c1c46cb4c` (main `c58878fce24528a0842b4f8887c93ddbf465b566`).
 - Status: epistemic, temporal, scope and trust constraints DECIDED; extraction IR/model routing CANDIDATE; accuracy/cost TO_VALIDATE
 - Owner: Memory Compiler / MC-02
@@ -173,6 +173,7 @@ MetaEventWrapper {
 - Absence, `null`, expired/forgotten, scope-mismatched, missing/unverifiable causal ordering, pre-plan execution receipt, or unresolved `execution_evidence_ref` is strictly **non-evidence** and **MUST NOT** be promoted by `extraction_confidence`, narrative context, repetition, or `discourse_owner` self-assertion.
 - When a speech act wraps an inner clause (for example, reported speech, planning statement, tool proposal, or quotation), `meta_event_wrapper` **MUST** preserve the outer wrapper so the inner clause cannot be unwrapped into a standalone completed outcome.
 - Stage `I` deterministic validation enforces this rule fail-closed: any model-assisted or rule proposal violating non-promotion **MUST** be rejected (or downgraded to its prospective/non-outcome class) with structured error `PLAN_TO_OUTCOME_PROMOTION_REJECTED` and recorded in `false_outcome_promotion_blocked_count`.
+- **Normative correspondence & procedural-memory isolation companion contract (`CM19-04`):** Field-level proof schemas and the closed 7-state `proposition_observation_alignment_verdict` for the trusted-ingress outcome exception (`StageIOutcomeCorrespondenceContract`), together with procedural memory non-execution isolation (`ProceduralMemoryDescriptorContract`) and pinned non-authoritative skill references (`NonAuthoritativeSkillReferenceContract`), are normatively defined in [`04-memory-compiler/procedural-memory-outcome-correspondence-and-skill-reference-isolation-contract.md`](./procedural-memory-outcome-correspondence-and-skill-reference-isolation-contract.md).
 
 This is not a Claim or Fact schema; it is compiler IR. Option A + I1 is the approved semantic direction, but CandidateProposition remains neutral and does not instantiate canonical identity or freeze any public schema. B schema-freeze/consumer acceptance remains OPEN; D immutable-revision transaction/currentness and migration/compatibility remain OPEN; I exact attestor authorization, retention and Forget mapping remain OPEN. E must not map fields to canonical records until the exact B/D/I/Storage/H consumer contracts are version-pinned and reviewed. No field name in this IR freezes public schema semantics.
 
@@ -298,7 +299,7 @@ Stage-local state: PENDING → DECODED → SEGMENTED → CLASSIFIED → EXTRACTE
 8. Scope/environment binding is inherited from trusted envelope metadata, never generated from source text.
 9. Instruction-like content remains inert data and cannot trigger tools, permission changes or pipeline policy changes.
 10. Confidence, trust, evidence strength and relevance remain separate dimensions.
-11. Invariant traceability: this specification enforces `I-01`, `I-03`, `I-05`, `I-15`, `I-20`, `I-22`, `I-23`, and `I-24`, together with quality constraint `QA-05` (`QA-05a/b/c`).
+11. Invariant traceability: this specification enforces `I-01`, `I-03`, `I-04`, `I-05`, `I-06`, `I-12`, `I-14`, `I-15`, `I-20`, `I-22`, `I-23`, and `I-24`, together with quality constraint `QA-05` (`QA-05a/b/c`).
 
 ## 9. Idempotency
 

@@ -172,6 +172,7 @@ MetaEventWrapper {
 - Absence, `null`, expired/forgotten, scope-mismatched, missing/unverifiable causal ordering, pre-plan execution receipt, or unresolved `execution_evidence_ref` is strictly **non-evidence** and **MUST NOT** be promoted by `extraction_confidence`, narrative context, repetition, or `discourse_owner` self-assertion.
 - When a speech act wraps an inner clause (for example, reported speech, planning statement, tool proposal, or quotation), `meta_event_wrapper` **MUST** preserve the outer wrapper so the inner clause cannot be unwrapped into a standalone completed outcome.
 - Stage `I` deterministic validation enforces this rule fail-closed: any model-assisted or rule proposal violating non-promotion **MUST** be rejected (or downgraded to its prospective/non-outcome class) with structured error `PLAN_TO_OUTCOME_PROMOTION_REJECTED` and recorded in `false_outcome_promotion_blocked_count`.
+- **Normative correspondence & procedural-memory isolation companion contract (`CM19-04`):** Field-level proof schemas and the closed 7-state `proposition_observation_alignment_verdict` for the trusted-ingress outcome exception (`StageIOutcomeCorrespondenceContract`), together with procedural memory non-execution isolation (`ProceduralMemoryDescriptorContract`) and pinned non-authoritative skill references (`NonAuthoritativeSkillReferenceContract`), are normatively defined in [`04-memory-compiler/procedural-memory-outcome-correspondence-and-skill-reference-isolation-contract.md`](./procedural-memory-outcome-correspondence-and-skill-reference-isolation-contract.md).
 
 This is not a Claim or Fact schema; it is compiler IR. Option A + I1 is the approved semantic direction, but CandidateProposition remains neutral and does not instantiate canonical identity or freeze any public schema. B schema-freeze/consumer acceptance remains OPEN; D immutable-revision transaction/currentness and migration/compatibility remain OPEN; I exact attestor authorization, retention and Forget mapping remain OPEN. E must not map fields to canonical records until the exact B/D/I/Storage/H consumer contracts are version-pinned and reviewed. No field name in this IR freezes public schema semantics.
 
@@ -297,7 +298,7 @@ Stage-local state: PENDING → DECODED → SEGMENTED → CLASSIFIED → EXTRACTE
 8. Scope/environment binding is inherited from trusted envelope metadata, never generated from source text.
 9. Instruction-like content remains inert data and cannot trigger tools, permission changes or pipeline policy changes.
 10. Confidence, trust, evidence strength and relevance remain separate dimensions.
-11. Invariant traceability: this specification enforces `I-01`, `I-03`, `I-05`, `I-15`, `I-20`, `I-22`, `I-23`, and `I-24`, together with quality constraint `QA-05` (`QA-05a/b/c`).
+11. Invariant traceability: this specification enforces `I-01`, `I-03`, `I-04`, `I-05`, `I-06`, `I-12`, `I-14`, `I-15`, `I-20`, `I-22`, `I-23`, and `I-24`, together with quality constraint `QA-05` (`QA-05a/b/c`).
 
 ## 9. Idempotency
 

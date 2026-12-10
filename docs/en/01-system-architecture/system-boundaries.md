@@ -41,7 +41,7 @@ document_metadata:
 - Document ID: SYS-BOUNDARIES-001
 - Version: 1.0
 - Source: [Normative source specification](../../../01-system-architecture/system-boundaries.md)
-- Source revision: 4a08c1877947ba431dd99c73f20ccd8b431e1fd2
+- Source revision: ba7601192d4d22f2d6979fe0264638001b5b904f
 - Chinese counterpart: [系统边界](../../zh-CN/01-system-architecture/system-boundaries.md)
 - Status: DECIDED where explicitly identified; CANDIDATE/OPEN items remain non-normative
 
@@ -120,7 +120,7 @@ Environment Adapter has a separate contract. It may emit observations with sourc
 
 ### 3.4 Skill Library boundary
 
-A skill is executable capability/procedure; a memory is descriptive retained knowledge. A memory may reference a skill identifier/version as a recommendation or historical association, but this reference never authorizes execution. Agent decides whether to invoke a skill under its own policy.
+A skill is executable capability/procedure; a memory is descriptive retained knowledge. A memory may reference a skill identifier/version as a recommendation or historical association, but this reference never authorizes execution. Agent decides whether to invoke a skill under its own policy. Compiler-layer machine-checkable isolation for procedural memory (`ProceduralMemoryDescriptorContract`: `executable_authority: "NEVER"`, `dispatchable_by_brain: false`, `auto_execution_prohibited: true`, and `embedded_command_like_spans`) and pinned non-authoritative skill references (`NonAuthoritativeSkillReferenceContract`: `authorizes_execution: false`, floating `latest` FORBIDDEN) is normatively enforced in [`04-memory-compiler/procedural-memory-outcome-correspondence-and-skill-reference-isolation-contract.md`](../04-memory-compiler/procedural-memory-outcome-correspondence-and-skill-reference-isolation-contract.md) (`CM19-04`).
 
 
 ### 3.5 Architecture authority and implementation boundary

@@ -41,7 +41,7 @@ document_metadata:
 - 文档 ID：SYS-BOUNDARIES-001
 - 版本：1.0
 - 源规范：[规范性原文](../../../01-system-architecture/system-boundaries.md)
-- 源版本：4a08c1877947ba431dd99c73f20ccd8b431e1fd2
+- 源版本：ba7601192d4d22f2d6979fe0264638001b5b904f
 - 对应英文：[System Boundaries](../../en/01-system-architecture/system-boundaries.md)
 - 状态：明确标记的部分为 DECIDED；CANDIDATE/OPEN 项仍不具规范约束力
 
@@ -120,7 +120,7 @@ Environment Adapter 遵循独立契约。它可以提交带有来源身份、Env
 
 ### 3.4 Skill Library 边界
 
-Skill 是可执行能力/流程；Memory 是描述性、持久化的知识。记忆可以将某个 Skill ID/Version 作为建议或历史关联，但该引用绝不授权执行。是否调用 Skill，仍由 Agent 根据自身策略决定。
+Skill 是可执行能力/流程；Memory 是描述性、持久化的知识。记忆可以将某个 Skill ID/Version 作为建议或历史关联，但该引用绝不授权执行。是否调用 Skill，仍由 Agent 根据自身策略决定。编译器层对程序性记忆的可机检非执行隔离（`ProceduralMemoryDescriptorContract`：`executable_authority: "NEVER"`、`dispatchable_by_brain: false`、`auto_execution_prohibited: true` 及 `embedded_command_like_spans`）与版本固定的非授权技能引用（`NonAuthoritativeSkillReferenceContract`：`authorizes_execution: false`，浮动 `latest` FORBIDDEN）由 [`04-memory-compiler/procedural-memory-outcome-correspondence-and-skill-reference-isolation-contract.md`](../04-memory-compiler/procedural-memory-outcome-correspondence-and-skill-reference-isolation-contract.md)（`CM19-04`）规范性强制执行。
 
 
 ### 3.5 架构权威与实现边界
