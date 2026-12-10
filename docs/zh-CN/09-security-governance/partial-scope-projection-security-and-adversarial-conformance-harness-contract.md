@@ -1,33 +1,58 @@
 ---
-title: 部分作用域投影防预言机安全与对抗符合性测试集契约
-status: Active
-owner: Owner I
-version: 1.0.0
-last_updated: 2026-12-10
-domain: security-governance
-role: normative-standard
-lifecycle:
-  archival:
-    archived_date: null
-    archival_reason: null
-    archival_reference: null
-authority:
-  canonical_status: Non-Canonical
-  canonical_conflict_status: None
-  normative_status: Normative
-bilingual_counterpart:
-  source: 09-security-governance/partial-scope-projection-security-and-adversarial-conformance-harness-contract.md
-  en: docs/en/09-security-governance/partial-scope-projection-security-and-adversarial-conformance-harness-contract.md
-  zh-CN: docs/zh-CN/09-security-governance/partial-scope-projection-security-and-adversarial-conformance-harness-contract.md
+document_metadata:
+  domain: security-governance
+  role: normative-standard
+  steward: NOT_ASSIGNED
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: null
+      decision_date: null
+      approved_version: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference:
+        - "14-ai-development/work-items/AID-2027-624/session-evidence.md"
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: "2026-12-10"
+      last_verification_note: "Normative contract for SEC17-05 (Issue #3500 / PR #3646); independent review and Owner ratification pending."
+    usage_status: Active
+    modification_status: Unchanged
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: Non-Canonical
+    canonical_scope: "Security governance contract: SEC17-05 partial-scope projection anti-oracle security and adversarial conformance harness"
+    canonical_scope_id: "security-governance/sec17-05-partial-scope-projection"
+    canonical_scope_keywords:
+      - "partial-scope-projection"
+      - "anti-oracle"
+      - "sec17-05"
+      - "issue-3500"
+    canonical_conflict_status: None
+    canonical_conflict_resolution: null
+    normative_status: Normative
+  bilingual_counterpart:
+    source: "09-security-governance/partial-scope-projection-security-and-adversarial-conformance-harness-contract.md"
+    en: "docs/en/09-security-governance/partial-scope-projection-security-and-adversarial-conformance-harness-contract.md"
 ---
 
 - Source: [规范源文档](../../../09-security-governance/partial-scope-projection-security-and-adversarial-conformance-harness-contract.md)
-- Source revision: bff6665c5354371936aa36c0320c1594c0df06ef
+- Source revision: e6747fce2cb77ab0cae6d348c63327470d042a54
 
 # 部分作用域投影防预言机安全与对抗符合性测试集契约（SEC17-05）
 
 ## 1. 范围、归属与零重叠边界
-- **收口目标**：Stage 1 零碰撞独立契约，封堵 `09-security-governance/partial-scope-projection-addendum.md` 的四类部分作用域投影预言机侧信道，并形式化 `ADV-10..ADV-14` 以解锁 `09-security-governance/threat-model-and-adversarial-test-plan.md`（L25、L43–44、L67、L80–81、L90–91）中的 `MO-2` 阻塞。
+- **收口目标**：Stage 1 零碰撞独立契约，封堵 `09-security-governance/partial-scope-projection-addendum.md` 的四类部分作用域投影预言机侧信道，并形式化 `ADV-10..ADV-14` 以解锁 `09-security-governance/threat-model-and-adversarial-test-plan.md`（部分作用域投影与 `MO-2` 防预言机缺口）中的 `MO-2` 阻塞。
 - **零重叠边界**：不重复 `SEC15-03`（`#3448` 记忆投毒/女巫攻击）与 `SEC16-03`（`#3486` 出口污点流格）。
 - **责任归属**：**Owner I**（主责）、**Owner B**（领域模型）、**Owner F**（记忆运行时）、**Owner G**（存储/上下文）。
 - **锚定不变量**：`I-12`、`I-13`、`I-20`、`I-22`（全部时延阈值标 `TO_VALIDATE`）、`I-23`、`I-24`。

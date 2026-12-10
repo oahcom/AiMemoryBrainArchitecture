@@ -1,30 +1,56 @@
 ---
-title: Partial-Scope Projection Anti-Oracle Security & Adversarial Conformance Harness Contract
-status: Active
-owner: Owner I
-version: 1.0.0
-last_updated: 2026-12-10
-domain: security-governance
-role: normative-standard
-lifecycle:
-  archival:
-    archived_date: null
-    archival_reason: null
-    archival_reference: null
-authority:
-  canonical_status: Non-Canonical
-  canonical_conflict_status: None
-  normative_status: Normative
-bilingual_counterpart:
-  source: 09-security-governance/partial-scope-projection-security-and-adversarial-conformance-harness-contract.md
-  en: docs/en/09-security-governance/partial-scope-projection-security-and-adversarial-conformance-harness-contract.md
-  zh-CN: docs/zh-CN/09-security-governance/partial-scope-projection-security-and-adversarial-conformance-harness-contract.md
+document_metadata:
+  domain: security-governance
+  role: normative-standard
+  steward: NOT_ASSIGNED
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: null
+      decision_date: null
+      approved_version: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference:
+        - "14-ai-development/work-items/AID-2027-624/session-evidence.md"
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: "2026-12-10"
+      last_verification_note: "Normative contract for SEC17-05 (Issue #3500 / PR #3646); independent review and Owner ratification pending."
+    usage_status: Active
+    modification_status: Unchanged
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: Non-Canonical
+    canonical_scope: "Security governance contract: SEC17-05 partial-scope projection anti-oracle security and adversarial conformance harness"
+    canonical_scope_id: "security-governance/sec17-05-partial-scope-projection"
+    canonical_scope_keywords:
+      - "partial-scope-projection"
+      - "anti-oracle"
+      - "sec17-05"
+      - "issue-3500"
+    canonical_conflict_status: None
+    canonical_conflict_resolution: null
+    normative_status: Normative
+  bilingual_counterpart:
+    source: null
+    en: "docs/en/09-security-governance/partial-scope-projection-security-and-adversarial-conformance-harness-contract.md"
+    zh-CN: "docs/zh-CN/09-security-governance/partial-scope-projection-security-and-adversarial-conformance-harness-contract.md"
 ---
 
 # Partial-Scope Projection Anti-Oracle Security & Adversarial Conformance Harness Contract (SEC17-05)
 
 ## 1. Scope, Authority & Zero-Overlap Boundaries
-- **Closure**: Stage 1 zero-collision normative contract closing the 4 partial-scope projection oracle side-channels in `09-security-governance/partial-scope-projection-addendum.md` and formalizing `ADV-10..ADV-14` to unblock `MO-2` in `09-security-governance/threat-model-and-adversarial-test-plan.md` (L25, L43–44, L67, L80–81, L90–91).
+- **Closure**: Stage 1 zero-collision normative contract closing the 4 partial-scope projection oracle side-channels in `09-security-governance/partial-scope-projection-addendum.md` and formalizing `ADV-10..ADV-14` to unblock `MO-2` in `09-security-governance/threat-model-and-adversarial-test-plan.md` (partial-scope projection and `MO-2` anti-oracle gaps).
 - **Zero-Overlap Boundaries**: Distinct from `SEC15-03` (`#3448` memory poisoning/Sybil) and `SEC16-03` (`#3486` egress taint lattice).
 - **Owners**: **Owner I** (primary), **Owner B** (Domain Model), **Owner F** (Memory Runtime), **Owner G** (Storage/Context).
 - **Invariants**: `I-12`, `I-13`, `I-20`, `I-22` (all timing targets marked `TO_VALIDATE`), `I-23`, `I-24`.
