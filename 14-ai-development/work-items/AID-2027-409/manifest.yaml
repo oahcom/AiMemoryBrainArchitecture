@@ -64,7 +64,7 @@ implementation:
 session_evidence:
   - role: 'Worker session for AID-2027-409 registration and PR #3350 Layer-04 convergence.'
     issue_refs:
-      - '#1865'
+      - "#1865"
     implementing_ai_session: NOT_EXPOSED_BY_PLATFORM
     executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-409/prompt-v1.md
     executed_prompt_sha256: 67864d6fe5ffe66cd254c1e4a048a9021ca1e915046e7d69f5d4cb80a6b5e864
