@@ -51,6 +51,7 @@ document_metadata:
   - `CLASS_2_COARSE_NETWORK`: coarse CIDR/region only (no exact client IP or raw `Host` header).
   - `CLASS_3_SAFE_OPERATIONAL`: error codes, latency buckets, status enums.
 - **Pipeline Controls**:
+  - **Default-Deny Telemetry Allowlist**: Symmetric with Support Bundle (`unclassified_file_count == 0`), `STRUCTURED_LOGS`, `OTEL_TRACES`, and `PROMETHEUS_METRICS` MUST enforce an explicit schema allowlist (`unclassified_attribute_count == 0`); any unrecognized OTel attribute or unclassified telemetry field MUST be rejected fail-closed (`ERR_OBS_UNCLASSIFIED_TELEMETRY_FIELD`, `0` emitted).
   - `otel_baggage_allowlist`: strict allowlist blocking unauthorized `baggage` injection/routing (mitigating `CVE-2026-25528`).
   - `otlp_tls_verify_mode: STRICT_MTLS_OR_PINNED_CA`: empty cert/CA configuration MUST fail closed at startup (mitigating `CVE-2026-112006`).
   - Uncalibrated bounds (all `[TO_VALIDATE]`, `I-22`): per-label cardinality cap `5000`, `epoch_salt_rotation_window_hours: 24`, `observability_max_retention_days: 14`.
@@ -66,11 +67,11 @@ document_metadata:
 - Must cover all 5 mandatory channels: `STRUCTURED_LOGS | OTEL_TRACES | PROMETHEUS_METRICS | CRASH_DUMPS | SUPPORT_BUNDLES`.
 - Each channel attestation MUST bind `ForgetOperationId`, `TargetId`, `scope`, `authoritative_forget_fence_generation`, `inventory_epoch`, watermark/timestamp, `retention_disposition`, policy version digest, `epoch_salt` destruction/rotation proof, zero-hit scan signature, and authoritative issuer identity/signature.
 - `audit_minimization_completion_marker` MUST NOT be emitted if any of the 5 channels is `MISSING`, `PENDING`, or `UNKNOWN`, and verifier checks MUST reject stale `authoritative_forget_fence_generation` or `inventory_epoch`.
-- **Fail-Closed Error Codes**: `ERR_OBS_FORBIDDEN_FIELD_DETECTED`, `ERR_OBS_SALT_SHRED_UNVERIFIED`, `ERR_OBS_HIGH_CARDINALITY_PII_LABEL`, `ERR_OBS_UNVERIFIED_SUPPORT_BUNDLE`, `ERR_OBS_PIPELINE_TLS_OR_BAGGAGE_VIOLATION`, `ERR_OBS_CHANNEL_ATTESTATION_MISSING`, `ERR_OBS_UNAUTHORIZED_EXPORT`.
+- **Fail-Closed Error Codes**: `ERR_OBS_FORBIDDEN_FIELD_DETECTED`, `ERR_OBS_SALT_SHRED_UNVERIFIED`, `ERR_OBS_HIGH_CARDINALITY_PII_LABEL`, `ERR_OBS_UNVERIFIED_SUPPORT_BUNDLE`, `ERR_OBS_PIPELINE_TLS_OR_BAGGAGE_VIOLATION`, `ERR_OBS_CHANNEL_ATTESTATION_MISSING`, `ERR_OBS_UNAUTHORIZED_EXPORT`, `ERR_OBS_UNCLASSIFIED_TELEMETRY_FIELD`.
 
 ## 4. Falsifiable Red-Team Verification Gates (`GATE-SEC18-04-01`..`06`)
 
-- `GATE-SEC18-04-01`: Injecting `gen_ai.input.messages` or raw memory text into logs/spans returns `ERR_OBS_FORBIDDEN_FIELD_DETECTED`.
+- `GATE-SEC18-04-01`: Injecting `gen_ai.input.messages` or raw memory text into logs/spans returns `ERR_OBS_FORBIDDEN_FIELD_DETECTED`; unrecognized OTel attributes or unclassified telemetry fields fail closed with `ERR_OBS_UNCLASSIFIED_TELEMETRY_FIELD`.
 - `GATE-SEC18-04-02`: Malicious `baggage` headers or empty OTLP CA config fail closed with `ERR_OBS_PIPELINE_TLS_OR_BAGGAGE_VIOLATION`.
 - `GATE-SEC18-04-03`: Unblinded user/tenant IDs or over-cardinality Prometheus labels return `ERR_OBS_HIGH_CARDINALITY_PII_LABEL`.
 - `GATE-SEC18-04-04`: Support bundles with unclassified files, high-entropy secrets, or plaintext export return `ERR_OBS_UNVERIFIED_SUPPORT_BUNDLE`.
