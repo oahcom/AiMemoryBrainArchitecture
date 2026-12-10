@@ -48,12 +48,12 @@ document_metadata:
 
 <!-- BILINGUAL-MANIFEST: COMPLETE -->
 - Source: [00-governance/approval-expiry-and-exclusion-honesty-governance-contract.md](../../../00-governance/approval-expiry-and-exclusion-honesty-governance-contract.md)
-- Source revision: de384a2668f641e6d493001d7bbc9fc516dcf692
+- Source revision: 94a2fa95e8dd985c4282ad3e89c7b138a761abde
 
 - Contract ID: GOV-APR-001 (tracks Issue `#3423` / `PG4-01`)
-- Status: **NORMATIVE — ZERO-COLLISION STAGE-1 CONTRACT**
+- Status: **NORMATIVE — ZERO-COLLISION STAGE-1 CONTRACT** (`canonical_status: Non-Canonical` pending Stage-2 owner ratification)
 - Owner: A — Principal Integration / Architecture Governance
-- Upstream Folding (Stage 2 Deferred): `00-governance/architecture-document-management-policy.md` (L106, L199-201, L243-255, L282)
+- Upstream Folding (Stage 2 Deferred): `00-governance/architecture-document-management-policy.md` (approval-lifecycle, DM-14 exclusion, and ratification sections)
 
 ## 1. DM-14 Exclusion Honesty Governance
 
@@ -65,21 +65,22 @@ Every entry in `00-governance/document-scope-registry.yaml` under `excluded` MUS
 4. `THIRD_PARTY_STANDARD_EXCERPT`: verbatim excerpt from an external standard body.
 5. `REGULATORY_LEGAL_VERBATIM`: verbatim statutory or legal text whose bytes cannot be altered.
 
-Each exclusion record MUST carry all eight required fields: `exclusion_id` (`EXC-YYYY-NNNN`), `target_path` (exact path or single-directory prefix; wildcard `**` is FORBIDDEN), `exclusion_category`, `rationale_en`, `rationale_zh`, `expiry_date` (`<= 90` days from `granted_at`, except `HISTORICAL_IMMUTABLE_ARCHIVE` and `REGULATORY_LEGAL_VERBATIM` which MUST carry an annual `review_milestone`), `compensating_control`, `approving_owner` (named human steward), and `granted_at` (RFC 3339 UTC). Lazy or evasive rationales (`not done yet`, `wip`, `todo`, `tbd`, `temporary`, `暂未完成`) are strictly FORBIDDEN.
+Each exclusion record MUST carry all nine required fields: `exclusion_id` (`EXC-YYYY-NNNN`), `target_path` (exact path or single-directory prefix; wildcard `**` is FORBIDDEN), `exclusion_category`, `rationale_en`, `rationale_zh`, `expiry_date` (`<= 90` days from `granted_at`, except `HISTORICAL_IMMUTABLE_ARCHIVE` and `REGULATORY_LEGAL_VERBATIM` which MUST carry an annual `review_milestone`), `compensating_control`, `approving_owner` (named human steward), and `granted_at` (RFC 3339 UTC). Lazy or evasive rationales (`not done yet`, `wip`, `todo`, `tbd`, `temporary`, `暂未完成`) are strictly FORBIDDEN.
 
-Exclusion coverage MUST obey a monotonic ratchet: `R_ceiling = min(R_baseline, 5.0%)` of repository Markdown files. Any PR whose exclusion ratio exceeds `R_ceiling` MUST fail closed.
+Exclusion coverage MUST obey a monotonic ratchet defined over governed documents: `R_current = active_exclusions / total_governed_docs <= R_ceiling = min(R_baseline, 5.0%)`. Any PR whose `active_exclusions / total_governed_docs` ratio exceeds `R_ceiling` MUST fail closed.
 
 ## 2. Pending-Reapproval Severity Matrix and Release-Train Blocking
 
 When a governed document changes after prior ratification, `reapproval_severity` MUST be classified into exactly one of three tiers alongside `stale_age_days`:
 
-| `reapproval_severity` | Normative Scope Change | `stale_age_days` Threshold | Release-Train Effect |
+| `reapproval_severity` | Normative Scope Change | `stale_age_days` Threshold | Release-Train / Promotion Effect |
 | --- | --- | --- | --- |
 | `COSMETIC_NON_NORMATIVE` | Typos, punctuation, formatting only | `<= 30` days warning | Non-blocking |
 | `CLARIFICATION` | Non-breaking examples or explanatory prose | `> 14` days warning | Escalate to Steward |
-| `NORMATIVE_BREAKING` | Any edit touching RFC 2119 keywords, tables, gates, or `canonical_status` | `> 14` days or crossing freeze | `RELEASE_TRAIN_BLOCKING` |
+| `NORMATIVE_BREAKING` (`Canonical`) | Any edit touching RFC 2119 keywords, tables, gates, or `canonical_status` | `> 14` days or crossing freeze | `RELEASE_TRAIN_BLOCKING` |
+| `NORMATIVE_BREAKING` (`Candidate`) | Any edit touching RFC 2119 keywords, tables, gates, or `canonical_status` | `> 30` days | `PROMOTION_BLOCKED` |
 
-Any edit touching RFC 2119 normative tokens, contract tables, gate definitions, or `canonical_status` MUST automatically elevate `reapproval_severity` to `NORMATIVE_BREAKING`. For `Canonical` documents, `NORMATIVE_BREAKING` with `stale_age_days > 14` or crossing a release freeze boundary MUST trigger `RELEASE_TRAIN_BLOCKING` while preserving Layer-3 binding force without silent waiver.
+Any edit touching RFC 2119 normative tokens, contract tables, gate definitions, or `canonical_status` MUST automatically elevate `reapproval_severity` to `NORMATIVE_BREAKING`. For `Canonical` documents, `NORMATIVE_BREAKING` with `stale_age_days > 14` or crossing a release freeze boundary MUST trigger `RELEASE_TRAIN_BLOCKING` while preserving Layer-3 binding force without silent waiver. For `Candidate` documents, `NORMATIVE_BREAKING` with `stale_age_days > 30` MUST trigger `PROMOTION_BLOCKED` until owner re-ratification completes.
 
 ## 3. Orthogonal Machine Verification vs. Owner Ratification
 
@@ -94,11 +95,11 @@ Automated bots, CI workflows, and merge scripts MUST NEVER write `owner_ratified
 
 | Gate ID | Verification Rule | Failure Disposition |
 | --- | --- | --- |
-| `GATE-GOV-APR-01` | Every exclusion entry uses the 5-value enum, valid `EXC-YYYY-NNNN`, and bans `**` wildcards. | Hard fail |
+| `GATE-GOV-APR-01` | Every exclusion entry uses the 5-value enum, all 9 required fields, valid `EXC-YYYY-NNNN`, and bans `**` wildcards. | Hard fail |
 | `GATE-GOV-APR-02` | Rejects lazy rationale phrases and enforces `expiry_date <= 90d` or annual `review_milestone`. | Hard fail |
-| `GATE-GOV-APR-03` | Enforces exclusion ratchet `R_current <= min(R_baseline, 5.0%)`. | Hard fail |
+| `GATE-GOV-APR-03` | Enforces exclusion ratchet `active_exclusions / total_governed_docs <= min(R_baseline, 5.0%)`. | Hard fail |
 | `GATE-GOV-APR-04` | Auto-elevates RFC 2119/table/gate/`canonical_status` edits to `NORMATIVE_BREAKING`. | Hard fail |
-| `GATE-GOV-APR-05` | Blocks release promotion when `Canonical` + `NORMATIVE_BREAKING` exceeds 14d or freeze. | `RELEASE_TRAIN_BLOCKING` |
+| `GATE-GOV-APR-05` | Blocks release promotion when `Canonical` + `NORMATIVE_BREAKING` exceeds 14d or freeze (`RELEASE_TRAIN_BLOCKING`) and blocks promotion when `Candidate` + `NORMATIVE_BREAKING` exceeds 30d (`PROMOTION_BLOCKED`). | `RELEASE_TRAIN_BLOCKING` / `PROMOTION_BLOCKED` |
 | `GATE-GOV-APR-06` | Rejects any bot/CI identity writing `owner_ratified = RATIFIED` or conflating verification axes. | Hard fail |
 
 Invariant boundary: top-level architectural invariants remain strictly frozen at `I-01..I-24`, prohibiting any unregistered 25th invariant ID.
