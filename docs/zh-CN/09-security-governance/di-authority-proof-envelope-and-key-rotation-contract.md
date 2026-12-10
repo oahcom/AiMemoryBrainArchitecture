@@ -1,0 +1,97 @@
+---
+document_metadata:
+  domain: security-governance
+  role: design-specification
+  steward: "Owner I (Security & Governance); Co-sign: Owner D (Memory Brain)"
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: null
+      decision_date: null
+      approved_version: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference:
+        - "Issue #3220 A1: D/I 权威证明信封与密钥轮换契约（自 PR #3243 原子拆包）"
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: null
+      last_verification_note: "候选纯架构 #3220 A1 契约的非规范中文镜像；零物理实现绑定。"
+    usage_status: Active
+    modification_status: Modified
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: Non-Canonical
+    canonical_scope: "security-governance/di-authority-proof-envelope-and-key-rotation-contract bilingual mirror"
+    canonical_scope_id: "security-governance/di-authority-proof-envelope-and-key-rotation-contract"
+    canonical_scope_keywords:
+      - issuer
+      - jcs
+      - key-rotation
+      - bilingual-mirror
+    canonical_conflict_status: None
+    canonical_conflict_resolution: null
+    normative_status: Informative
+  bilingual_counterpart:
+    source: "09-security-governance/di-authority-proof-envelope-and-key-rotation-contract.md"
+---
+
+# D/I 权威证明信封与密钥轮换契约（#3220 A1）
+
+- 源规范：[根目录 D/I 权威证明信封与密钥轮换契约](../../../09-security-governance/di-authority-proof-envelope-and-key-rotation-contract.md)
+- 源版本：04d9117863eb4df7e49e0b1355bc6fa18ff20e72
+
+> **契约状态：** 候选纯架构规范（`Draft`、`Unverified`、`Non-Canonical`、`Informative`）；待 Owner D/I 批准。外部运行时实现与跨语言验证不在本仓范围（`NOT RUN`）。
+
+## 1. 目标与逻辑契约缺口边界
+
+Issue `#3220` A1 定义 Owner D（`d_fence_generation`、`d_commit_cursor`）与 Owner I（`i_permission_epoch`）之间的跨进程密码学权威证明边界。存储本地游标递增、本地 `MAX+1` 自签发 D 代际、本地水位读取、纯内存签发者注册表、不可序列化的本地授权凭证及本地 HMAC 恢复锚点均不足以作为跨进程权威证明。本地 `MAX+1` 自签发必须（MUST）废除；Storage 必须（MUST）消费经认证的 D 签发代际与 I 签发权限纪元。
+
+## 2. 跨进程签名证明信封与双权威独立签名
+
+线缆证明必须（MUST）复用既有签名载荷帧格式（`principal-actor-and-authorization-contract.md#canonical-signed-payload-and-signature-envelope`）：
+`AIMBA-SIGNED-PAYLOAD || 0x00 || u32_be(len(hdr)) || hdr || u64_be(len(payload)) || payload`
+
+- **规范化：** `hdr` 与 `payload` 为采用 UTF-16 码元字典序键排序的 UTF-8 **RFC 8785（JCS）** 字节串（对齐 `#3146`）。实现不得（MUST NOT）以区域排序、Unicode 标量值排序或保留空白的 JSON 替代。
+- **双权威独立性：** Owner D（`d_fence_generation`、`d_commit_cursor`）与 Owner I（`i_permission_epoch`）必须（MUST）持有互异签发者身份（`d_issuer_id != i_issuer_id`）及独立密钥（`d_kid`、`i_kid`）；单一签发者不得（MUST NOT）同时背书两域。`signatures.owner_d` 与 `signatures.owner_i` 必须（MUST）各自使用独立 JCS `protected` 头（`authority_domain`、`issuer_id`、`kid`、`alg`、`endorsed_fields`）对完全相同的规范 JCS `payload` 字节独立签名。任一签名缺失、过期、被撤销或跨域替代均必须（MUST）fail-closed（`AUTHORIZATION_INDETERMINATE`）。
+- **精确 `uint64` 线缆编码：** `d_fence_generation`、`i_permission_epoch` 与 `d_commit_cursor` 必须（MUST）编码为匹配 `^(0|[1-9][0-9]*)$` 且范围在 `0..=18446744073709551615` 的 JSON 字符串（受检十进制转换，避免 RFC 8785 §3.1 `2^53 - 1` 精度损失）。实现必须（MUST）拒绝原始 JSON 数字、除 `"0"` 外的前导零、正负号、空白、小数、指数或溢出。未知授权影响字段必须（MUST）拒绝。
+
+## 3. 确定性 JCS 向量（跨语言 `NOT RUN`）
+
+- **UTF-16 排序判别向量：** `{"😀":2,"":1}` —— `U+1F600`（`0xD83D 0xDE00`）排在 `U+E000`（`0xE000`）之前；标量值排序不符合规范。
+- **规范 D/I 证明载荷（精确 UTF-8 JCS 字节，无尾换行）与已核验 SHA-256：**
+  - 基线（`73 / 12 / 9`）：`{"audience":"memory.write","d_commit_cursor":"73","d_fence_generation":"12","d_issuer_id":"issuer-owner-d","i_issuer_id":"issuer-owner-i","i_permission_epoch":"9","nonce":"nonce-0000000000000001","principal_id":"principal-42","scope_digest":"sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","subject":"AIMBA-DI-AUTHORITY-PROOF","version":1}` -> `86051430b9a17bf3ce4762658c7ab2022f9ec358698f31e8d51430910d931cb8`
+  - `2^53 - 1`（三计数器均为 `9007199254740991`）：`41348e842748e72f1ac184b5472988ddbb97cc84858143be43e8b816964017d5`
+  - `2^53`（三计数器均为 `9007199254740992`）：`d5c06d6d5dabfe75879fa530e8991f45d5c8088cb50bd784acafb56a53c2524e`
+  - `2^64 - 1`（三计数器均为 `18446744073709551615`）：`49d0407b6e0dad58888f7d824a088f5724d32b61c902b849ad4b688d450954ac`
+
+## 4. 三项独立单调维度与持久 Nonce 防重放
+
+- **正交维度：** `d_fence_generation`（D Forget 栅栏）、`i_permission_epoch`（I 权限/撤销纪元）与 `d_commit_cursor`（D 提交顺序）不得（MUST NOT）合并为泛化 `epoch`、联动递增或跨域比较。
+- **持久 Nonce 去重：** 去重键为带类型与长度前缀的 `(d_issuer_id, i_issuer_id, principal_id, audience, action, nonce)`。接收记录必须（MUST）在提交/披露线性化前原子持久化，并保留至 `trusted_now >= proof.not_after + max_clock_skew`；记录不得（MUST NOT）提前清除。重放命中、持久化失败或顺序不确定均必须（MUST）fail-closed（`AUTHORIZATION_INDETERMINATE`）。
+
+## 5. 密钥轮换宽限期裁定、时间边界、离线撤销与信任根防回滚
+
+- **Phase 1 密钥宽限期裁定：** 轮换重叠窗口内，未撤销旧密钥仅可（MAY）用于历史归档/恢复链重放验证，不得（MUST NOT）签发、颁发或授权新的实时受保护请求（强制使用当前活跃密钥与 `i_permission_epoch`）。撤销严格优先于宽限期：已撤销密钥必须（MUST）立即拒绝，宽限期不得（MUST NOT）延长撤销密钥权限或绕过过期 `i_permission_epoch`。在后续合入同步对齐 `scope-and-revocation-policy.md` 与 `principal-actor-and-authorization-contract.md` 的历史宽限表述前，冲突必须（MUST）按本最严规则 fail-closed 裁定。
+- **时间边界与离线撤销：** 要求 `not_before < not_after` 且具备有限 `max_clock_skew`；超界偏差或不可信时钟回退必须（MUST）fail-closed，时钟校正不得（MUST NOT）延长密钥或 Nonce 保留窗口。断网校验器不得（MUST NOT）凭过期撤销态或宽限密钥授权新实时请求；恢复须经认证连续撤销高水位对齐（断序/回退返回 `POLICY_UNAVAILABLE`）。
+- **信任根防回滚：** `IssuerTrustRegistry` 必须（MUST）携带与注册表摘要绑定的签名单调递增 `trust_root_version`；消费方必须（MUST）拒绝更低版本、同版本摘要分叉或无签名版本跃迁。
+
+## 6. 可机检边界矩阵（`V1`–`V14`，状态：`NOT RUN`）
+
+| 用例 | 场景 | 预期 Fail-Closed 结果 |
+|---|---|---|
+| `V1` / `V2` | 共享 JCS 载荷的有效 D+I 双签 / 伪造签名 | `UNBOUND -> VERIFIED`（仅单次绑定请求） / `REJECTED`（`AUTHORIZATION_INDETERMINATE`） |
+| `V3` / `V4` | Storage 本地 `MAX+1` 自签发 D 代际 / 三维度互换或合并 | `REJECTED`（强制 D 签名代际；禁止跨维度数值强转） |
+| `V5` / `V12` | Nonce 元组重放 / 线性化前持久 Nonce 存储不可用 | `REJECTED`（`AUTHORIZATION_INDETERMINATE`；零受保护副作用） |
+| `V6` / `V7` / `V8` | 未撤销宽限密钥用于实时请求 / 历史重放 / 宽限期内密钥已撤销 | `REJECTED`（实时） / `VERIFIED`（仅重放） / `REJECTED`（撤销优先） |
+| `V9` / `V10` / `V11` | 时间边界异常或偏差超界 / 离线撤销流断序 / `trust_root_version` 回滚或分叉 | `REJECTED`（`AUTHORIZATION_INDETERMINATE` / `POLICY_UNAVAILABLE` / 拒绝信任根回滚） |
+| `V13` / `V14` | 缺失 `owner_d` 或 `owner_i` 签名 / 跨权威替代（`d_issuer_id == i_issuer_id`） | `REJECTED`（`AUTHORIZATION_INDETERMINATE`；强制独立 D/I 双签） |
