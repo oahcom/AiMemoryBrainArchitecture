@@ -72,7 +72,7 @@ documentation:
 session_evidence:
   - role: implementation_authoring
     issue_refs:
-      - "Issue #3603"
+      - "#1867"
     implementing_ai_session: "NOT_EXPOSED_BY_PLATFORM"
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-811/prompt-v1.md"
     executed_prompt_sha256: "f4a2b27305e09d33deefbc69b73b680f7b3ff34bceec66dbcfe284053e33d5a2"
