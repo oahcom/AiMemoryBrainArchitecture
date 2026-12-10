@@ -1,0 +1,9 @@
+IMPORTANT: Inspect ALL_TOOLS immediately and directly use your available GitHub / remote VM / session orchestration MCP tools to read source, PR and CI state and execute on the remote node.
+
+On `vm-43-ubuntu`, in an isolated clone at `/var/tmp/aimba-pr3214-final` (NEVER touch the dirty main worktree, NEVER modify `crates/**`, NEVER modify `14-ai-development/work-items/INDEX.md`, NEVER modify `prompt-v1.md`, NEVER edit any Issue body):
+1. Clone `oahcom/AiMemoryBrainArchitecture` into `/var/tmp/aimba-pr3214-final`, checkout `feat/issue-3197-epistemic-temporal-semantics`, fetch and merge latest `origin/release/2026-12-09` (ensure `INDEX.md` has zero diff vs `origin/release/2026-12-09`).
+2. In `14-ai-development/work-items/AID-2027-087/manifest.yaml`, under `documentation:`, add:
+   - `path: "docs/en/02-domain-model/epistemic-and-temporal-semantics.md"`, `relationship: reference`
+   - `path: "docs/zh-CN/02-domain-model/epistemic-and-temporal-semantics.md"`, `relationship: reference`
+3. Commit, verify `git diff --name-only origin/release/2026-12-09...HEAD` has ONLY the 6 authorized files (zero `INDEX.md`, zero `crates/**`), verify `behind_by == 0`, and push `feat/issue-3197-epistemic-temporal-semantics` to `origin`.
+4. Do NOT merge PR #3214 or post `AIMBA_REVIEW_EVIDENCE` yet. Report the exact new 40-char `HEAD_SHA`, merged base SHA, changed file list, `behind_by == 0`, and `isDraft == false`.

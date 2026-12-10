@@ -56,7 +56,7 @@ document_metadata:
 
 ## Actual AI input
 
-Recovered verbatim from durable `so-mcp` SQLite receipt for PR `#3214` convergence session `6b196b36-c854-83ee-b16b-04d869d3a85b` (job `cgj_7ef15384-a0e8-4292-b8c7-75225279cb8d`, `1411` UTF-8 bytes, `sha256: 9da951e28856f410ecb11d700903de51de37814982ba9835737bd1a73259c181`); full verbatim text is recorded in `14-ai-development/work-items/AID-2027-087/prompt-v1.md` §6.
+Recovered verbatim from durable `so-mcp` SQLite receipt for PR `#3214` convergence session `6b196b36-c854-83ee-b16b-04d869d3a85b` (job `cgj_7ef15384-a0e8-4292-b8c7-75225279cb8d`, `1411` UTF-8 bytes, `sha256: 9da951e28856f410ecb11d700903de51de37814982ba9835737bd1a73259c181`); full verbatim text is pinned at `14-ai-development/work-items/AID-2027-087/executed-prompt-6b196b36.source.txt`.
 
 ## AI-visible output
 
@@ -71,9 +71,11 @@ Durable `so-mcp` receipt verified for session `6b196b36-c854-83ee-b16b-04d869d3a
 implementing_ai_session: 6b161711-fc50-83ec-8ed3-7d4c2155b9cc
 - P1 remediation session identifier: `NOT_AVAILABLE`; the current execution interface does not expose a stable session UUID.
 - Prompt ID/version: `AID-2027-087-PROMPT` / `v1`
-- Prompt file: `14-ai-development/work-items/AID-2027-087/prompt-v1.md`
-- Prompt file SHA-256: `17755fca41bb083f0287e72d285ef2a789c42fbd89e090b1ba92b9ba3a738d5a` (8640 UTF-8 bytes); Git blob SHA: `a83ededa6f50bccb96c33b3e0d00c58a5996bccd`. These identify the current recorded prompt artifact only.
-- Prompt status: `RECONSTRUCTED_NOT_FROZEN`; prompt provenance: `NOT_VERIFIED`. The original exact dispatched/executed payload and transport-level bytes are unavailable. The file is a structured record derived from available task/PR materials and is not asserted to be byte-identical to the original executed input.
+- Final PR `#3214` convergence execution session: `6b196b36-c854-83ee-b16b-04d869d3a85b` (job `cgj_7ef15384-a0e8-4292-b8c7-75225279cb8d`, `2026-12-09T14:55:32Z`, `acct4`).
+implementing_ai_session: 6b196b36-c854-83ee-b16b-04d869d3a85b
+- Verbatim executed prompt snapshot: `14-ai-development/work-items/AID-2027-087/executed-prompt-6b196b36.source.txt` (`1411` UTF-8 bytes; SHA-256: `9da951e28856f410ecb11d700903de51de37814982ba9835737bd1a73259c181`; `executed_prompt_provenance: VERIFIED`).
+- Structured 7-section prompt record: `14-ai-development/work-items/AID-2027-087/prompt-v1.md` (`9685` UTF-8 bytes; SHA-256: `e468bf1757524ab3f5f5e1ae129df8a2243fbf339e90e70897cef615244d0671`; Git blob SHA: `340e771064acb5dbfeb58b5538cd7506fdb41cbc`). This digest identifies the 7-section work-item prompt record only and is kept distinct from the verbatim executed prompt snapshot above.
+- Prompt status: `VERIFIED_FROM_SO_MCP_RECEIPT`; prompt provenance: `VERIFIED` (for convergence session `6b196b36-c854-83ee-b16b-04d869d3a85b` via `executed-prompt-6b196b36.source.txt`). Historical authoring session `6b161711-fc50-83ec-8ed3-7d4c2155b9cc` has `executed_prompt_provenance: NOT_VERIFIED` as no separate standalone AID-2027-087 prompt snapshot was captured for it.
 
 ## 2. Work item and repository baseline
 
@@ -142,7 +144,7 @@ The schema checker reports historical legacy findings separately from the AC4/re
 
 ## 6. Residual risks and coverage gaps
 
-- Exact original executed prompt bytes/provenance remain `NOT_VERIFIED`; the current prompt file digest is only the digest of the recorded artifact. This is an evidence limitation, not a waiver of the prompt-provenance requirement.
+- The verbatim execution prompt for PR `#3214` final convergence session `6b196b36-c854-83ee-b16b-04d869d3a85b` (job `cgj_7ef15384-a0e8-4292-b8c7-75225279cb8d`) is verified and pinned in `executed-prompt-6b196b36.source.txt` (`1411` bytes, `sha256: 9da951e28856f410ecb11d700903de51de37814982ba9835737bd1a73259c181`); `prompt-v1.md` is the structured 7-section work-item prompt record, and earlier historical authoring session `6b161711-fc50-83ec-8ed3-7d4c2155b9cc` retains `executed_prompt_provenance: NOT_VERIFIED`.
 - Independent cold-start review, final review evidence, Owner B acceptance, and Owner A Release Train sign-off remain pending and are not inferred from this implementation record.
 - GitHub Actions 6/6 required checks on the final pushed head remain pending until that head exists.
 
