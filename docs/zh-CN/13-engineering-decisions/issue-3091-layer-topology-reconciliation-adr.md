@@ -45,7 +45,7 @@ document_metadata:
 ---
 
 - Source: [Normative source specification](../../../13-engineering-decisions/issue-3091-layer-topology-reconciliation-adr.md)
-- Source revision: 99ca24d4f0bcf0f0ab1e59392efafafd761a5404
+- Source revision: ff747e741e21eb2a344a9fe8727d01d96d0d6373
 
 # ADR-3091 — 逻辑分层拓扑收敛（`agent-integration` 与 `memory-runtime`）
 
@@ -116,4 +116,4 @@ Issue `#3091` 指出 `agent-integration` 处于 `L3` 而 `memory-runtime` 处于
 对本 ADR 的任何规范性修订均必须同步更新中英文镜像。本 ADR 不修改实现代码、CI 分层映射、校验器、工作项索引或 V3 冻结文档，亦不重新分配存储所有权（由 `10-storage-consistency` 治理）。
 
 本议题拆分出的三份 Phase 1 存储契约闭合了本决策的跨契约拓扑：`STOR-AUTH-BOUNDARY-001`（`10-storage-consistency/phase-1-storage-authority-and-boundary-contract.md`，存储权威分工的 `Candidate` 权威）、`STOR-OUTBOX-WM-001`（`10-storage-consistency/phase-1-eventstore-outbox-and-watermark-contract.md`）与 `STOR-FORGET-REC-001`（`10-storage-consistency/phase-1-forget-projection-and-recovery-contract.md`）。本 ADR 仅裁定分层拓扑，不得被解读为存储权威。上述三份契约均不替代 `02-domain-model/phase-1-sqlite-adapter-contract.md` 或 `04-memory-compiler/phase-1-event-store-contract.md`，亦不得在缺少单独批准的替代裁定的情况下晋升为 `Canonical`。
-三份契约分别通过 PR #3429、#3430、#3431 引入，尚不存在于目标分支；因此本 ADR 记录次序依赖：在这些文档进入目标分支之前，三者与本 ADR 均不得被视为可独立合入或具备仓库级权威，任何无法解析的引用必须 fail-closed。
+三份契约分别通过 PR #3429、#3430、#3431 引入，尚不存在于目标分支；因此本 ADR 记录的是落地次序依赖，而非评审门槛：本 ADR 与三份契约均可按原样评审并获批，但在这些文档进入目标分支之前，均不得作为仓库级权威合入；任何无法解析的引用必须在合入时 fail-closed。
