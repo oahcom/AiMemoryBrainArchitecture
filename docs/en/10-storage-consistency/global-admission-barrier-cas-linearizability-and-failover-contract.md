@@ -49,7 +49,7 @@ document_metadata:
 
 # Global Admission Barrier CAS, Linearizability, and Failover Contract (`SR20-06`)
 
-- Source specification: [Canonical root contract](../../../10-storage-consistency/global-admission-barrier-cas-linearizability-and-failover-contract.md)
+- Source: [Canonical root contract](../../../10-storage-consistency/global-admission-barrier-cas-linearizability-and-failover-contract.md)
 - Source revision: 2b6ca998b949f71643dd1bd4256a08bd57c050bd
 - Chinese counterpart: [全局准入屏障 CAS、线性一致性与故障切换契约](../../zh-CN/10-storage-consistency/global-admission-barrier-cas-linearizability-and-failover-contract.md)
 - Status: `Under-Review` / `Unverified` (Pure-Architecture Stage-1 Normative Contract for Issue `#3473` / `SR20-06`; binds to `I-13`, `I-16`, `I-20`, `I-22`, `GOV-DOC-001`/`002`; does not introduce `I-25`; `barrier_epoch` ≠ `fencing_epoch` ≠ `authoritative_forget_fence_generation`).
