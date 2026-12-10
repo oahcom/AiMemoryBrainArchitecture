@@ -121,11 +121,11 @@ Issue `#3116` (`OPEN`) owns the 27-symbol cross-module error-code registry in `0
 | `BG-V01` / `BG-V02` | Forged `PrincipalRef` without valid attestation / approver lacks active role | `SIGNATURE_INVALID` (`BREAK_GLASS_APPROVER_UNVERIFIED`) / `AUTH_FAILED` (`BREAK_GLASS_APPROVER_ROLE_DENIED`) |
 | `BG-V03` / `BG-V04` | Mid-window grant revocation / mid-window approver revocation or demotion | `GRANT_INVALID` (`BREAK_GLASS_REVOKED`) / `GRANT_INVALID` (`BREAK_GLASS_APPROVER_REVOKED`) |
 | `BG-V05` / `BG-V06` | Single-use `nonce` replay / anti-replay store unavailable or indeterminate | `IDEMPOTENCY_CONFLICT` (`BREAK_GLASS_NONCE_REPLAYED`) / `GRANT_REVOCATION_UNAVAILABLE` (`BREAK_GLASS_REPLAY_STATE_UNCERTAIN`) |
-| `BG-V07` / `BG-V08` | Store in `RESTORE_FENCED` or `QUARANTINED` / target covered by `ForgetFence` | `STALE_FENCE` (`BREAK_GLASS_BLOCKED_BY_RESTORE_FENCE`/`_QUARANTINE`) / `FORGOTTEN_TOMBSTONE` (`BREAK_GLASS_FORGET_FENCE_DENIED`) |
+| `BG-V07` / `BG-V08` | Store in `RESTORE_FENCED` or `QUARANTINED` / target covered by `ForgetFence` | `STALE_FENCE` (`BREAK_GLASS_BLOCKED_BY_RESTORE_FENCE`, `BREAK_GLASS_BLOCKED_BY_QUARANTINE`) / `FORGOTTEN_TOMBSTONE` (`BREAK_GLASS_FORGET_FENCE_DENIED`) |
 | `BG-V09` / `BG-V10` | Mismatched tenant, stale epoch, or uncertain HWM / missing mandatory obligation | `SCOPE_DENIED` (`BREAK_GLASS_TENANT_MISMATCH`) / `GRANT_INVALID` (`BREAK_GLASS_EPOCH_STALE`, `BREAK_GLASS_MISSING_OBLIGATION`) / `GRANT_REVOCATION_UNAVAILABLE` (`BREAK_GLASS_AUTHORITY_UNCERTAIN`) |
 | `BG-V11`–`BG-V14` | Post-sign field tampering, cross-tenant or cross-resource transplant, or 1-to-1 approver binding violation | `SIGNATURE_INVALID` (`BREAK_GLASS_APPROVER_UNVERIFIED`) |
 | `BG-V15`–`BG-V17` | Post-sign attestation metadata tampering (`signed_at_secs`, `role_claim_ref`, or `algorithm_version`) | `SIGNATURE_INVALID` (`BREAK_GLASS_APPROVER_UNVERIFIED`) |
-| `BG-V18` | Any Step 1–9 precondition (`RESTORE_FENCED`/`QUARANTINED`, `ForgetFence`, Authority/HWM, `PermissionEpoch`, mid-window revocation/approver cascade, or TTL) drifts before final commit/external-disclosure CAS | `DENY`; atomic comparison fails with zero protected mutation/disclosure and no nonce consumption |
+| `BG-V18` | Any Step 1–9 precondition (`RESTORE_FENCED`/`QUARANTINED`, `ForgetFence`, Authority/HWM, `PermissionEpoch`, mid-window revocation/approver cascade, or TTL) drifts before final commit/external-disclosure CAS | `CAS_CONFLICT_ABORT` (or the drifting Step 1–9 `#3116` code: `STALE_FENCE` / `FORGOTTEN_TOMBSTONE` / `GRANT_REVOCATION_UNAVAILABLE` / `GRANT_INVALID`, preserving its domain-local `BREAK_GLASS_*` `reason_code`); atomic comparison fails with zero protected mutation/disclosure and no nonce consumption |
 
 ## 6. LIFO Rollback & Non-Goals
 

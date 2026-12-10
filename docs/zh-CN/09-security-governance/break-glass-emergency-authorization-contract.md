@@ -47,7 +47,7 @@ document_metadata:
 # Break-Glass 紧急授权契约
 
 - 源规范：[根目录 Break-Glass 紧急授权契约](../../../09-security-governance/break-glass-emergency-authorization-contract.md)
-- 源版本：0bb22c326a8bdcb9d09e31317fafc366ae3beca1
+- 源版本：f573b53e3387b44893b73458cbc88ab2703c34ae
 - **追踪：** `#3247`（自 `#3251` 原子拆包；与 `#3259` 在 `scope-and-revocation-policy.md` 零重叠）
 - **范围边界：** 纯架构契约（`0` 改动 `crates/**`、`scripts/ci/**`、`.github/workflows/**`、`INDEX.md`）。
 
@@ -119,11 +119,11 @@ document_metadata:
 | `BG-V01` / `BG-V02` | 无有效签名的伪造 `PrincipalRef` / 审批人缺少活跃角色 | `SIGNATURE_INVALID`（`BREAK_GLASS_APPROVER_UNVERIFIED`） / `AUTH_FAILED`（`BREAK_GLASS_APPROVER_ROLE_DENIED`） |
 | `BG-V03` / `BG-V04` | 窗口内授权被撤销 / 窗口内审批人被撤销或降级 | `GRANT_INVALID`（`BREAK_GLASS_REVOKED`） / `GRANT_INVALID`（`BREAK_GLASS_APPROVER_REVOKED`） |
 | `BG-V05` / `BG-V06` | 单次 `nonce` 重放 / 防重放存储不可用或状态不确定 | `IDEMPOTENCY_CONFLICT`（`BREAK_GLASS_NONCE_REPLAYED`） / `GRANT_REVOCATION_UNAVAILABLE`（`BREAK_GLASS_REPLAY_STATE_UNCERTAIN`） |
-| `BG-V07` / `BG-V08` | 存储处于 `RESTORE_FENCED` 或 `QUARANTINED` / 目标受 `ForgetFence` 覆盖 | `STALE_FENCE`（`BREAK_GLASS_BLOCKED_BY_RESTORE_FENCE`/`_QUARANTINE`） / `FORGOTTEN_TOMBSTONE`（`BREAK_GLASS_FORGET_FENCE_DENIED`） |
+| `BG-V07` / `BG-V08` | 存储处于 `RESTORE_FENCED` 或 `QUARANTINED` / 目标受 `ForgetFence` 覆盖 | `STALE_FENCE`（`BREAK_GLASS_BLOCKED_BY_RESTORE_FENCE`、`BREAK_GLASS_BLOCKED_BY_QUARANTINE`） / `FORGOTTEN_TOMBSTONE`（`BREAK_GLASS_FORGET_FENCE_DENIED`） |
 | `BG-V09` / `BG-V10` | 租户不匹配、Epoch 过期或 HWM 不确定 / 缺失强制义务 | `SCOPE_DENIED`（`BREAK_GLASS_TENANT_MISMATCH`） / `GRANT_INVALID`（`BREAK_GLASS_EPOCH_STALE`、`BREAK_GLASS_MISSING_OBLIGATION`） / `GRANT_REVOCATION_UNAVAILABLE`（`BREAK_GLASS_AUTHORITY_UNCERTAIN`） |
 | `BG-V11`–`BG-V14` | 签后字段篡改、跨租户或跨资源移植、1 对 1 审批人绑定破坏 | `SIGNATURE_INVALID`（`BREAK_GLASS_APPROVER_UNVERIFIED`） |
 | `BG-V15`–`BG-V17` | 签后证明元数据篡改（`signed_at_secs`、`role_claim_ref` 或 `algorithm_version`） | `SIGNATURE_INVALID`（`BREAK_GLASS_APPROVER_UNVERIFIED`） |
-| `BG-V18` | 最终提交/外部披露 CAS 前 Steps 1–9 任一前置条件（`RESTORE_FENCED`/`QUARANTINED`、`ForgetFence`、Authority/HWM、`PermissionEpoch`、窗口内撤销/审批人级联或 TTL）漂移 | `DENY`；原子比较失败且零受保护变更/披露、Nonce 不消费 |
+| `BG-V18` | 最终提交/外部披露 CAS 前 Steps 1–9 任一前置条件（`RESTORE_FENCED`/`QUARANTINED`、`ForgetFence`、Authority/HWM、`PermissionEpoch`、窗口内撤销/审批人级联或 TTL）漂移 | `CAS_CONFLICT_ABORT`（或对应漂移的 Step 1–9 `#3116` 错误码：`STALE_FENCE` / `FORGOTTEN_TOMBSTONE` / `GRANT_REVOCATION_UNAVAILABLE` / `GRANT_INVALID`，并保留其域内 `BREAK_GLASS_*` `reason_code`）；原子比较失败且零受保护变更/披露、Nonce 不消费 |
 
 ## 6. LIFO 回滚与非目标
 
