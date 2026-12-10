@@ -49,7 +49,7 @@ document_metadata:
 # Reconciliation Attestation 与离线重连协议契约
 
 - 源规范：[规范性原文](../../../08-bmcp-protocol/reconciliation-attestation-and-reconnect-contract.md)
-- 源文件版本：30e95da8a1f09802af6ecfaa9938fd21a12fc2b2
+- 源文件版本：7cece03d7d5c74fa164106ae3f81651af15d42d1
 
 - 文档 ID：H-RECONCILIATION-ATTESTATION-001；版本 0.1.0。
 - 状态：**Draft / Candidate / Informative / Non-Canonical**。仅为 H 侧架构提案；不代表 Owner 批准、BMCP Wire Schema 已采纳、实现或生产符合性。
@@ -110,12 +110,12 @@ Attestation 必须不可变并绑定完整语义元组。不得包含已 Forget 
 
 ## 4. D 高水位 CAS 与 Attestation 线性化
 
-仅在验证 D 当前性 Proof 后，才能捕获 D 权威 `fence_generation` 及 `#3223` 单调 `fencing_token`。H 不自建第二套跨进程存储锁或事务协议，而是严格委托并参与 `#3223` 定义的唯一跨进程线性化权威（单调 `fencing_token` + 全局五域锁序 `D4 -> D1 -> D2 -> D3 -> D5`，见 `10-storage-consistency/five-domain-physical-consistency-and-lock-order.md:67-75`）。H 强制执行两个清晰边界，并在持久提交点彻底消除读取后写入的 TOCTOU 窗口：
+仅在验证 D 当前性 Proof 后，才能捕获 D 权威 `fence_generation` 及 `#3223` 单调 `fencing_token`。H 不自建第二套跨进程存储锁或事务协议，而是严格委托并参与 `#3223` 定义的唯一跨进程线性化权威（单调 `fencing_token` + 全局五域锁序 `D4 -> D1 -> D2 -> D3 -> D5`，见 `10-storage-consistency/five-domain-physical-consistency-and-lock-order.md:67-75`）。H 强制执行两个语义明确区分的 D 高水位边界——离开 Reconciling 时的早失败权威预提交检查点读取（明确不是 CAS 或串行化屏障），以及在 Attesting 持久提交点消除 TOCTOU 窗口的唯一强制原子条件提交 CAS：
 
 | 边界 | 必需线性化 / 条件提交语义 | 失败动作 |
 |---|---|---|
-| 离开 Reconciling | 在单次权威 D 读取中，捕获的 `(fence_generation, fencing_token)` 在 `#3223` 线性化域内等于 D 当前权威值。 | 对账结果失效并返回 QuarantinedOnReconnect。 |
-| Attesting 持久提交 | D–H 条件提交必须参与 `#3223` 唯一跨进程线性化权威（单调 `fencing_token` + 五域锁序 `D4 -> D1 -> D2 -> D3 -> D5`），以 `(fence_generation, fencing_token)` 为原子条件谓词，由唯一串行权威在提交点原子校验确认；禁止以普通读取后写入或进程内锁宣称 CAS 成功。 | 条件谓词失配、`#3223` 权威不可用或提交结果不确定时，均须 Fail-Closed 拒绝持久提交，不得持久化/签发任何 Attestation；保持或退回 QuarantinedOnReconnect 并从 VerifyingD 重启。 |
+| 离开 Reconciling（权威预提交检查点读取——非 CAS） | 在单次权威 D 读取中，核验捕获的 `(fence_generation, fencing_token)` 在 `#3223` 线性化域内仍等于 D 当前权威值。该边界仅为早失败检查点读取，不构成原子 CAS 或阻断并发 D 推进的跨进程串行化屏障。 | 对账结果失效并返回 QuarantinedOnReconnect。 |
+| Attesting 持久提交（唯一强制原子条件提交 CAS） | D–H 条件提交必须参与 `#3223` 唯一跨进程线性化权威（单调 `fencing_token` + 五域锁序 `D4 -> D1 -> D2 -> D3 -> D5`），以 `(fence_generation, fencing_token)` 为原子条件谓词，由唯一串行权威在提交点原子校验确认；禁止以普通读取后写入或进程内锁宣称 CAS 成功。 | 条件谓词失配、`#3223` 权威不可用或提交结果不确定时，均须 Fail-Closed 拒绝持久提交，不得持久化/签发任何 Attestation；保持或退回 QuarantinedOnReconnect 并从 VerifyingD 重启。 |
 
 当前 `fence_generation` 或 `fencing_token` 更高、更低、未知或不可用均不得规范化为成功。在离开 Reconciling 与 Attesting 原子条件提交边界之间交错发生的任何 D `fence_generation` 推进或 `fencing_token` 推进，均必须中止条件提交。崩溃或提交结果不确定时，恢复必须回读权威 D 高水位 `(fence_generation, fencing_token)` 与 H 持久化证明；结果不确定一律维持 `QuarantinedOnReconnect` 并从 `VerifyingD` 重启，严禁静默晋升为 `Ready` 或 `Active`。TTL、本地时间戳、缓存 Fence、G Watermark 和 I PermissionEpoch 均不能替代以 `#3223` 为锚点的 D–H 条件提交 CAS。
 
@@ -176,6 +176,6 @@ G §2 `RejectedD` 完备性闭合映射（针对 D 权威不可用与目标不�
 
 ## 8. 一致性与非声明
 
-机检验收要求：六行核心 #3224 映射与两行 G §2 `RejectedD` 闭合映射完整；Wire Code 精确属于 #3116 注册表，Logical Error 精确属于 I 注册表；Structured Reason 精确固定；指定内部状态标识明确为内部专用；无歧义备选项；两个 D CAS 边界锚定 `#3223` 唯一跨进程线性化权威（单调 `fencing_token` + 五域锁序 `D4 -> D1 -> D2 -> D3 -> D5`）及原子条件谓词 `(fence_generation, fencing_token)`；崩溃/提交不确定 Fail-Closed 恢复完整；Attestation 身份不可变；幂等规则完整。
+机检验收要求：六行核心 #3224 映射与两行 G §2 `RejectedD` 闭合映射完整；Wire Code 精确属于 #3116 注册表，Logical Error 精确属于 I 注册表；Structured Reason 精确固定；指定内部状态标识明确为内部专用；无歧义备选项；两个 D 高水位边界语义明确区分（Reconciling 权威预提交检查点读取，以及锚定 `#3223` 唯一跨进程线性化权威、单调 `fencing_token`、五域锁序 `D4 -> D1 -> D2 -> D3 -> D5` 与原子条件谓词 `(fence_generation, fencing_token)` 的唯一强制 Attesting 原子条件提交 CAS）；崩溃/提交不确定 Fail-Closed 恢复完整；Attestation 身份不可变；幂等规则完整。
 
 线性化边界委托与非声明：H 不自建第二套存储锁，而是严格委托并依赖 `#3223` 的跨进程串行域与单调 `fencing_token`（遵循五域锁序 `D4 -> D1 -> D2 -> D3 -> D5`）实现 D–H 线性化边界；若该权威不可用或提交结果不确定，则 Fail-Closed 拒绝提交并维持 `QuarantinedOnReconnect`。仅为架构文档：不声称实现、密码算法选择、已部署 Wire Schema、精确 Head CI 成功、Owner 批准、生产符合性或激活。规范边界：#3223、#3116、01-system-architecture/forget-fence-and-completion-contract.md、07-agent-integration/applied-evidence-contract.md、09-security-governance/principal-actor-and-authorization-contract.md、09-security-governance/scope-and-revocation-policy.md、08-bmcp-protocol/owner-snapshot-namespace-and-fence-currentness-contract.md 和 10-storage-consistency/five-domain-physical-consistency-and-lock-order.md。
