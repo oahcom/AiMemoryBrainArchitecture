@@ -71,7 +71,7 @@ session_evidence:
     session_evidence_ref: 14-ai-development/work-items/AID-2027-106/session-evidence.md
 implementation:
   status: NOT_APPLICABLE
-  summary: 'Documentation-only architecture delivery and governance evidence registration. The three normative contract documents are patched for error-classification uniqueness, the Step 1/Step 2 SQLite connection lifecycle, and narrowed session-evidence attribution. This change also includes the Work Item manifest, exact prompt snapshot, and session evidence record. No Rust, scripts, CI workflows, or runtime code changes.'
+  summary: 'Documentation-only architecture delivery and governance evidence registration. The three normative contract documents separate read-only concurrent snapshots from private chunk staging and a short final publication fence; long I/O no longer spans an exclusive lock, and stale-version conflicts use explicit idempotent retry or fail-closed rejection. This change also includes the Work Item manifest, exact prompt snapshot, and session evidence record. No Rust, scripts, CI workflows, or runtime code changes.'
   files_changed:
     - 08-bmcp-protocol/production-read-path-authority-and-restore-fence-gating-contract.md
     - docs/en/08-bmcp-protocol/production-read-path-authority-and-restore-fence-gating-contract.md
