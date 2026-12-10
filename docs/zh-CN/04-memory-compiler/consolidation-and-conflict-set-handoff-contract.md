@@ -38,7 +38,7 @@ document_metadata:
     zh-CN: null
 ---
 - 源规范：[`04-memory-compiler/consolidation-and-conflict-set-handoff-contract.md`](../../../04-memory-compiler/consolidation-and-conflict-set-handoff-contract.md)
-- 源版本：caa92679ecb2df734d536a9c90d03f64275aebb8
+- 源版本：87c892b2d6fb6500b05bfa42c5444cf274493d8c
 
 # 编译器整合候选合成、中性 `ConflictSet` 移交与 4 检查点 `I-20` 门禁契约（`CM17-04`）
 
@@ -70,7 +70,7 @@ document_metadata:
   2. `PRE_CLUSTER`：在候选聚类前立即重新校验 `d_forget_fence_cursor`。
   3. `PRE_SYNTHESIS_COMMIT`：在暂存合成输出前，针对 Owner D 生产者屏障原子校验 `ForgetFence` 与 `RegisterDerivedDependency`。
   4. `PRE_D_HANDOFF`：在 `CandidateConflictProposal` 可见前，通过与 `InstallForgetFence` 可线性化的 Owner D 最终发布/移交门禁。
-  任何栅栏命中（`FORGET_FENCE_HIT`）、`UNKNOWN`/`UNAVAILABLE` 栅栏权威状态（`FORGET_FENCE_AUTHORITY_UNKNOWN`）、已关闭的 D 侧屏障（`PRODUCER_BARRIER_CLOSED`）或未校验的依赖登记（`DEPENDENCY_REGISTRATION_FAILED`）MUST 失败封闭并执行 `ABORT_IMMEDIATELY_AND_STRIP_AFFECTED_CANDIDATES`，且在日志、摘要或提案中零遗忘内容回显。
+  任何栅栏命中（`FORGET_FENCE_HIT`）、`UNKNOWN`/`UNAVAILABLE` 栅栏权威状态（`FORGET_FENCE_AUTHORITY_UNKNOWN`）、已关闭的 D 侧屏障（`PRODUCER_BARRIER_CLOSED`）或未校验的依赖登记（`DEPENDENCY_REGISTRATION_FAILED`）MUST 失败封闭并执行 `ABORT_IMMEDIATELY_AND_STRIP_AFFECTED_CANDIDATES`，且在日志、摘要或提案中零遗忘内容回显。 上述失败错误码直接映射至 Owner D 规范处置状态：`FORGET_FENCE_HIT` -> `FORGOTTEN_TOMBSTONE`，`PRODUCER_BARRIER_CLOSED` / `DEPENDENCY_REGISTRATION_FAILED` -> `SUPPRESSED_NO_PUBLICATION`，`FORGET_FENCE_AUTHORITY_UNKNOWN` -> `AUTHORITY_UNAVAILABLE_FAIL_CLOSED`。
 - **幂等与窗口重放规则（`I-16`、`I-22`）**：
   - 确定性 `idempotency_key` 与 `consolidation_candidate_id` MUST 基于 `(scope_id, window_id, canonical_sorted(source_episodic_candidate_refs[]), input_episodes_digest, clustering_policy_version, schema_version)` 通过 `RFC8785-JCS+SHA256` 计算。
   - 输入 MUST 在哈希或聚类前按 `(source_event_ts, episodic_candidate_id)` 字典序排序，确保重放顺序绝不改变候选 ID。

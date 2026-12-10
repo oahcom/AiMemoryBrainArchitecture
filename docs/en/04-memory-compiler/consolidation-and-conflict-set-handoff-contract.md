@@ -38,7 +38,7 @@ document_metadata:
     zh-CN: "docs/zh-CN/04-memory-compiler/consolidation-and-conflict-set-handoff-contract.md"
 ---
 - Source: [`04-memory-compiler/consolidation-and-conflict-set-handoff-contract.md`](../../../04-memory-compiler/consolidation-and-conflict-set-handoff-contract.md)
-- Source revision: caa92679ecb2df734d536a9c90d03f64275aebb8
+- Source revision: 87c892b2d6fb6500b05bfa42c5444cf274493d8c
 
 # Compiler Consolidation Candidate Synthesis, Neutral `ConflictSet` Handoff & 4-Checkpoint `I-20` Gate Contract (`CM17-04`)
 
@@ -70,7 +70,7 @@ document_metadata:
   2. `PRE_CLUSTER`: re-verify `d_forget_fence_cursor` immediately before candidate clustering.
   3. `PRE_SYNTHESIS_COMMIT`: atomically verify `ForgetFence` and `RegisterDerivedDependency` against Owner D's Producer Barrier before staging synthesis outputs.
   4. `PRE_D_HANDOFF`: pass Owner D's final Publication/Handoff Gate linearizable with `InstallForgetFence` before `CandidateConflictProposal` visibility.
-  Any fence hit (`FORGET_FENCE_HIT`), `UNKNOWN`/`UNAVAILABLE` fence authority (`FORGET_FENCE_AUTHORITY_UNKNOWN`), closed D-side barrier (`PRODUCER_BARRIER_CLOSED`), or unverified dependency registration (`DEPENDENCY_REGISTRATION_FAILED`) MUST fail closed and execute `ABORT_IMMEDIATELY_AND_STRIP_AFFECTED_CANDIDATES` with zero forgotten-content echo in logs, summaries, or proposals.
+  Any fence hit (`FORGET_FENCE_HIT`), `UNKNOWN`/`UNAVAILABLE` fence authority (`FORGET_FENCE_AUTHORITY_UNKNOWN`), closed D-side barrier (`PRODUCER_BARRIER_CLOSED`), or unverified dependency registration (`DEPENDENCY_REGISTRATION_FAILED`) MUST fail closed and execute `ABORT_IMMEDIATELY_AND_STRIP_AFFECTED_CANDIDATES` with zero forgotten-content echo in logs, summaries, or proposals. These failure codes map directly to Owner D's canonical dispositions: `FORGET_FENCE_HIT` -> `FORGOTTEN_TOMBSTONE`, `PRODUCER_BARRIER_CLOSED` / `DEPENDENCY_REGISTRATION_FAILED` -> `SUPPRESSED_NO_PUBLICATION`, and `FORGET_FENCE_AUTHORITY_UNKNOWN` -> `AUTHORITY_UNAVAILABLE_FAIL_CLOSED`.
 - **Idempotency & Window Replay Rules (`I-16`, `I-22`)**:
   - Deterministic `idempotency_key` and `consolidation_candidate_id` MUST be computed via `RFC8785-JCS+SHA256` over `(scope_id, window_id, canonical_sorted(source_episodic_candidate_refs[]), input_episodes_digest, clustering_policy_version, schema_version)`.
   - Inputs MUST be sorted lexicographically by `(source_event_ts, episodic_candidate_id)` before hashing or clustering so replay ordering never alters candidate IDs.
