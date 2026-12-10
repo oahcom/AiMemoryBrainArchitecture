@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2027-154
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: 3409
+  pull_request_number: null
+  source_branch: docs/sec14-06-issue-3409-closed-world-producer-inventory
+  created_at: "2026-12-10T07:10:20Z"
+  expires_at: "2026-12-24T07:10:20Z"
+  nonce: "9b494f553e58432fc8ec6bbd9cd74e2a"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2027-154/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2027-154
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
