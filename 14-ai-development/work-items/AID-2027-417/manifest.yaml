@@ -15,11 +15,11 @@ accountable_owner: NOT_ASSIGNED
 acceptance_authority: NOT_ASSIGNED
 attribution: >-
   Stage 1 standalone architecture specification and 1-to-1 Work Item
-  registration for Issue #3739 targeting release/2026-12-10.
+  registration for Issue #3739 targeting release/2026-12-11.
 
 date: "2026-12-10"
 repository: oahcom/AiMemoryBrainArchitecture
-base_branch: release/2026-12-10
+base_branch: release/2026-12-11
 pull_request: 3778
 branch: arch/issue-3739-recall-priority-fairness-completeness-contract
 
@@ -73,7 +73,7 @@ implementation:
     - "python3 scripts/check_source_revision_pointers.py"
     - "python3 scripts/check_bilingual_docs.py"
     - "python3 scripts/ci/check_work_item_documentation_links.py --tree HEAD"
-    - "python3 scripts/check_document_management.py --require-changed origin/release/2026-12-10"
+    - "python3 scripts/check_document_management.py --require-changed origin/release/2026-12-11"
 
 session_evidence:
   - role: "Worker session for Issue #3739 (under Parent Umbrella #1866) Stage 1 contract authoring (including early-stop marginal-gain contract) and AID-2027-417 registration."
