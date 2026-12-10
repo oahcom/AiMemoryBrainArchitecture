@@ -1,0 +1,81 @@
+work_item_id: AID-2027-186
+title: "Canonical path map, dual-track authority ruling, PR #89 correction successor & per-contract bilingual parity closure (#3105)"
+class: DOC
+risk: UNASSESSED
+risk_rationale: "Draft zero-collision governance contract for Issue #3105 (CF-001..CF-004, CF-015); zero Rust/CI changes and no human Owner risk assessment recorded."
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: "User-authorized AI-assisted authoring of Issue #3105 governance specification and AID-2027-186 provenance bundle."
+date: "2026-12-10"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: release/2026-12-10
+base_commit_sha: "f57ed70c859b0d061adc09b797e630a065c19847"
+pull_request: 3520
+scope:
+  objective: "Deliver standalone zero-collision Draft governance contract for Issue #3105 (CF-001, CF-002, CF-003, CF-004, CF-015)."
+  in_scope:
+    - "00-governance/canonical-path-map-and-bilingual-parity-contract.md"
+    - "docs/en/00-governance/canonical-path-map-and-bilingual-parity-contract.md"
+    - "docs/zh-CN/00-governance/canonical-path-map-and-bilingual-parity-contract.md"
+    - "14-ai-development/work-items/AID-2027-186/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-186/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-186/session-evidence.md"
+  out_of_scope:
+    - "Modifying crates/**, CI workflows, INDEX.md, decision-register.md, or architecture-invariants.md; adding I-25."
+  acceptance_criteria:
+    - "1:1:1 heading tree (6 headings) and RFC 2119 (MUST=2) parity across Root/EN/ZH mirrors; Source revision pinned; AID-2027-186 provenance bundle complete; all local validators EXIT=0."
+evidence:
+  record: "14-ai-development/work-items/AID-2027-186/session-evidence.md"
+  prompt: "14-ai-development/work-items/AID-2027-186/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2027-186/session-evidence.md"
+  implementation: NOT_APPLICABLE
+documentation:
+  - path: "00-governance/canonical-path-map-and-bilingual-parity-contract.md"
+    relationship: design
+    blob_sha: "908defba0eb5096e5ec2faf8f4c7da8fbeecfbb2"
+  - path: "docs/en/00-governance/canonical-path-map-and-bilingual-parity-contract.md"
+    relationship: design
+  - path: "docs/zh-CN/00-governance/canonical-path-map-and-bilingual-parity-contract.md"
+    relationship: design
+  - path: "14-ai-development/work-items/AID-2027-186/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-186/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-186/session-evidence.md"
+    relationship: evidence
+implementation:
+  status: NOT_APPLICABLE
+  summary: "Pure architecture governance specification PR; no Rust code, runtime behavior, or remote CI pass is claimed."
+  files_changed: []
+  tests:
+    - "Local bilingual, source-revision, repository-hygiene, document-management, and session-evidence validators."
+session_evidence:
+  - role: "Worker session for Issue #3105 governance specification authoring and AID-2027-186 provenance registration."
+    issue_refs:
+      - "#1865"
+    implementing_ai_session: "c4b9e201-7f3a-4c8d-9a12-8e4f5a2b3c10"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-186/prompt-v1.md"
+    executed_prompt_sha256: "2707f0b6ca0f54cf08b223f06a9dc6fde1da725d027943ef6b3c97bcc666ae8b"
+    executed_prompt_bytes: 701
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-186/session-evidence.md"
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "c4b9e201-7f3a-4c8d-9a12-8e4f5a2b3c10"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-186/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-186/prompt-v1.md"
+  blocker_reason: "Independent cold-start reviews and Owner acceptance are not claimed by this Work Item; no reviewer UUID or approval is fabricated."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+prompt_file: "14-ai-development/work-items/AID-2027-186/prompt-v1.md"
+prompt_sha256: "2707f0b6ca0f54cf08b223f06a9dc6fde1da725d027943ef6b3c97bcc666ae8b"
+prompt_bytes: 701
+prompt_file_blob_sha: "61210ba05c7f6739f33b2b0cb9083450c858353c"
