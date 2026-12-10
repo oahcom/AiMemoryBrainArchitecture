@@ -17,7 +17,7 @@ document_metadata:
       revocation: null
     evidence_verification:
       verification_status: Unverified
-      last_verified_date: "2026-12-09"
+      last_verified_date: null
       last_verification_note: "Execution provenance recorded; does not constitute Owner approval or independent acceptance."
     usage_status: Active
     modification_status: Modified
