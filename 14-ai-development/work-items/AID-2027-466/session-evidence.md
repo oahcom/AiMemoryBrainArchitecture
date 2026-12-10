@@ -70,7 +70,14 @@ Archived verbatim in `14-ai-development/work-items/AID-2027-466/prompt-v1.md` (S
 
 ## Local Gate Verification Evidence
 
-- Executed all 6 local repository governance validators on the exact PR tree against `origin/release/2026-12-11` (`88ec0983d2d39b085fe346dda07566c610d26a84`): `scripts/check_source_revision_pointers.py`, `scripts/ci/check_markdown_link_integrity.py`, `scripts/ci/check_line_endings.py`, `scripts/check_bilingual_docs.py`, `scripts/ci/check_repository_hygiene.py`, and `scripts/ci/check_manifest_parse.py` — all exited `0` with `0` violations.
+- **Validated Content Commit (Head SHA)**: `c2b6f73019ed008b761b691964aff5c9d94eb10e` (base `origin/release/2026-12-11` at `88ec0983d2d39b085fe346dda07566c610d26a84`, `behind_by = 0`, `git status --short`: clean worktree; this follow-up commit updates only this `session-evidence.md` provenance record without modifying any normative contract or manifest file).
+- **Per-Validator Results on `c2b6f73019ed008b761b691964aff5c9d94eb10e`**:
+  1. `python3 scripts/check_source_revision_pointers.py` — exit `0` (`POINTERS=68, ACCURATE=62, STALE=0, UNRESOLVED=0, BAD=0`; EN/zh-CN pinned to `1285b09b5a8014ae25378174f132eb0d62ec3083`).
+  2. `python3 scripts/ci/check_markdown_link_integrity.py` — exit `0` (`PASS`, 4 pre-existing dangling references, 0 new).
+  3. `python3 scripts/ci/check_line_endings.py` — exit `0` (`3937 files inspected, 1 binary skipped, 0 violations`).
+  4. `BASE_SHA=88ec0983d2d39b085fe346dda07566c610d26a84 HEAD_SHA=c2b6f73019ed008b761b691964aff5c9d94eb10e PR_BODY="BILINGUAL-MANIFEST: COMPLETE" python3 scripts/check_bilingual_docs.py` — exit `0` (`PASS`, 6 changed paths inspected, 0 new gaps).
+  5. `python3 scripts/ci/check_repository_hygiene.py --base 88ec0983d2d39b085fe346dda07566c610d26a84 --head c2b6f73019ed008b761b691964aff5c9d94eb10e` — exit `0` (`PASS`, `review_contract_violation_count=0`, `6 new path(s) checked`).
+  6. `python3 scripts/ci/check_manifest_parse.py` — exit `0` (`473 manifests found, 473 parsed, 0 failed`).
 - Platform GitHub Actions CI checks remain authoritative for merge admission and are not claimed as passed by local checks alone.
 
 ## Verification boundary
