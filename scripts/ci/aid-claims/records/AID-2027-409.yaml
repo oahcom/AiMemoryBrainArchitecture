@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2027-409
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: null
+  pull_request_number: 3350
+  source_branch: docs/w1-t3-pr2-idempotency-namespace-l08-sync
+  created_at: "2026-12-10T09:36:04Z"
+  expires_at: "2026-12-24T09:36:04Z"
+  nonce: "94e635bf6684d231f444a35b988a8e22"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2027-409/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2027-409
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
