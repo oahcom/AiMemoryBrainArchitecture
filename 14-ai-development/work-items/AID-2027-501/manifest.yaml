@@ -10,7 +10,7 @@ risk_rationale: >-
   zero crates/** Rust code, and creates no scripts/ci/fast_track/__init__.py.
   No human Owner risk assessment is recorded.
 status: IN_PROGRESS
-id_status: PROVISIONAL
+id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: NOT_ASSIGNED
 acceptance_authority: NOT_ASSIGNED
@@ -22,7 +22,8 @@ attribution: >-
 
 date: "2026-12-10"
 repository: oahcom/AiMemoryBrainArchitecture
-base_branch: release/2026-12-10
+base_branch: release/2026-12-11
+base_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
 
 scope:
   objective: >-
@@ -35,9 +36,6 @@ scope:
     - "00-governance/release-fast-track-preapproval-contract.md"
     - "docs/en/00-governance/release-fast-track-preapproval-contract.md"
     - "docs/zh-CN/00-governance/release-fast-track-preapproval-contract.md"
-    - "scripts/ci/fast_track/schemas/owner_ack.v1.schema.json"
-    - "scripts/ci/fast_track/schemas/fast_track_ack_verdict.v1.schema.json"
-    - "scripts/ci/fast_track/schemas/fast_track_receipt.v1.schema.json"
     - "14-ai-development/work-items/AID-2027-501/manifest.yaml"
     - "14-ai-development/work-items/AID-2027-501/prompt-v1.md"
     - "14-ai-development/work-items/AID-2027-501/session-evidence.md"
@@ -64,12 +62,6 @@ documentation:
     relationship: reference
   - path: "docs/zh-CN/00-governance/release-fast-track-preapproval-contract.md"
     relationship: reference
-  - path: "scripts/ci/fast_track/schemas/owner_ack.v1.schema.json"
-    relationship: design
-  - path: "scripts/ci/fast_track/schemas/fast_track_ack_verdict.v1.schema.json"
-    relationship: design
-  - path: "scripts/ci/fast_track/schemas/fast_track_receipt.v1.schema.json"
-    relationship: design
   - path: "14-ai-development/work-items/AID-2027-501/manifest.yaml"
     relationship: evidence
   - path: "14-ai-development/work-items/AID-2027-501/prompt-v1.md"
@@ -88,9 +80,6 @@ implementation:
     - "00-governance/release-fast-track-preapproval-contract.md"
     - "docs/en/00-governance/release-fast-track-preapproval-contract.md"
     - "docs/zh-CN/00-governance/release-fast-track-preapproval-contract.md"
-    - "scripts/ci/fast_track/schemas/owner_ack.v1.schema.json"
-    - "scripts/ci/fast_track/schemas/fast_track_ack_verdict.v1.schema.json"
-    - "scripts/ci/fast_track/schemas/fast_track_receipt.v1.schema.json"
   tests:
     - "jsonschema Draft 2020-12 meta-schema + real #3857/#3858/#3859 object validation"
     - "python3 scripts/check_source_revision_pointers.py"
@@ -101,9 +90,7 @@ implementation:
 session_evidence:
   - role: "Track 1 unified specification authoring and ChatGPT dual-engine adversarial review (session 6b1ac80c-f094-83e8-ba81-4e92b4f57130) for Issue #3856."
     issue_refs:
-      - "#1873"
-      - "#3855"
-      - "#3856"
+      - '#1865'
     implementing_ai_session: NOT_AVAILABLE
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-501/prompt-v1.md"
     executed_prompt_sha256: "2237fa962494a9c033c57d19676c5f2a2e6be1f8eef11a880bbd3aba11c46ea9"

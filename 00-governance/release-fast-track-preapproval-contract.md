@@ -57,9 +57,9 @@ document_metadata:
 - **Aligned Contracts**: `#3401` (Three-Layer Release Train State Machine & Review Evidence), `#3423` (Approval Expiry, Reapproval Severity Matrix & Human/Machine Attestation Separation), `#2829` (Mandatory PR–Issue Binding & Lifecycle Sync)
 - **Baseline Anchor**: `origin/release/2026-12-10` @ `88ec0983d2d39b085fe346dda07566c610d26a84`
 - **Machine-Readable Schemas (Draft 2020-12)**:
-  - `scripts/ci/fast_track/schemas/owner_ack.v1.schema.json` (`<!-- AIMBA_OWNER_ACK {...} -->`)
-  - `scripts/ci/fast_track/schemas/fast_track_ack_verdict.v1.schema.json` (`fast_track_ack_verdict.v1`)
-  - `scripts/ci/fast_track/schemas/fast_track_receipt.v1.schema.json` (`aimba.fast_track.receipt.v1`)
+  - `owner_ack.v1.schema.json` (Appendix 6.1) (`<!-- AIMBA_OWNER_ACK {...} -->`)
+  - `fast_track_ack_verdict.v1.schema.json` (Appendix 6.2) (`fast_track_ack_verdict.v1`)
+  - `fast_track_receipt.v1.schema.json` (Appendix 6.3) (`aimba.fast_track.receipt.v1`)
 
 ---
 
@@ -131,11 +131,11 @@ No label or Issue metadata may ever subtract an Owner derived from changed file 
 
 ## 4. Machine-Readable Contracts (`#3857`, `#3858`, `#3859`)
 
-All three JSON contracts are frozen in JSON Schema Draft 2020-12 under `scripts/ci/fast_track/schemas/` (PEP 420 namespace package; no `__init__.py`).
+All three JSON contracts are frozen in JSON Schema Draft 2020-12 under `Normative Appendix §6 (embedded JSON Schemas)` (PEP 420 namespace package; no `__init__.py`).
 
 ### 4.1 Single-Owner ACK Payload (`<!-- AIMBA_OWNER_ACK {...} -->`)
 
-- **Schema**: `scripts/ci/fast_track/schemas/owner_ack.v1.schema.json`
+- **Schema**: `owner_ack.v1.schema.json` (Appendix 6.1)
 - **Dual Controlled Transport Channels (`L-02`)**:
   1. `cross_account_approved_review`: Native GitHub `APPROVED` PR review (latest non-dismissed review on exact `commit_id == head_sha`) by a GitHub account distinct from `pr_author`, `worker_login`, and `committer_login`, containing `<!-- AIMBA_OWNER_ACK {...} -->`;
   2. `shared_account_ratchet_comment`: Non-minimized (`is_minimized == false`) PR issue comment posted under a shared account, strictly gated by `SessionIdentityRatchetContext` requiring non-empty producer session IDs (`worker_session_id` / `author_session_id` / `committer_session_id`), a valid 36-char canonical UUID `owner_session_id` distinct from all producer/retired/other-owner sessions, and an allowed `owner_role` (`owner`, `architect`, `owner:<a-i>` — strictly forbidding `worker`, `author`, `committer`).
@@ -145,13 +145,13 @@ All three JSON contracts are frozen in JSON Schema Draft 2020-12 under `scripts/
 
 ### 4.2 Full-Owner Verdict (`fast_track_ack_verdict.v1`)
 
-- **Schema**: `scripts/ci/fast_track/schemas/fast_track_ack_verdict.v1.schema.json`
+- **Schema**: `fast_track_ack_verdict.v1.schema.json` (Appendix 6.2)
 - **Key Fields**: `schema_version` (`"fast_track_ack_verdict.v1"`), `fast_track_status` (`"ELIGIBLE" | "FALLBACK_TO_TRAIN_STRICT_REVIEW"`), `eligible`, `fast_track_eligible`, `repo`, `pr_number`, `head_sha`, `bound_head_sha`, `required_owners` (`owner:A`..`owner:I`), `approved_owners`, `missing_owners`, `vetoed_by_changes_requested`, `semantic_patch_hash`, `ack_ttl_hours` (default `168`), `evaluated_at`, `acks`, `approved_records`, `failures`.
 - **Idempotent PR Status Comment Marker**: `<!-- AIMBA_FAST_TRACK_STATUS_COMMENT -->` reporting `FAST_TRACK_STATUS`, `MISSING_OWNERS`, `BOUND_HEAD_SHA`, `REQUIRED_OWNERS`, `APPROVED_OWNERS`, optional `SEMANTIC_PATCH_HASH`, and `DIAGNOSTICS`.
 
 ### 4.3 Signed Release Receipt (`aimba.fast_track.receipt.v1`)
 
-- **Schema**: `scripts/ci/fast_track/schemas/fast_track_receipt.v1.schema.json`
+- **Schema**: `fast_track_receipt.v1.schema.json` (Appendix 6.3)
 - **Persistence Ref**: `refs/fast-track/receipts/<pr_number>-<head_sha>` (controlled ref written exclusively by `#3858` after CAS merge).
 - **Canonical Digest & HMAC Signing (`L-06`)**:
   - `payload_sha256 = SHA-256(canonical_json_bytes(payload_without_hashes))` (`sort_keys=True, separators=(",", ":"), ensure_ascii=False`);
@@ -191,7 +191,7 @@ Only commits passing ALL 6 checks achieve `verified=True` (`FAST_TRACK_VERIFIED`
 
 ## 7. Falsifiable Conformance Gates (`GATE-GOV-FT-01` – `GATE-GOV-FT-07`)
 
-- **`GATE-GOV-FT-01`**: All three JSON Schemas in `scripts/ci/fast_track/schemas/` validate as Draft 2020-12 and accept 100% of real outputs from `#3857`, `#3858`, and `#3859` while rejecting malformed/forged payloads.
+- **`GATE-GOV-FT-01`**: All three JSON Schemas in `Normative Appendix §6 (embedded JSON Schemas)` validate as Draft 2020-12 and accept 100% of real outputs from `#3857`, `#3858`, and `#3859` while rejecting malformed/forged payloads.
 - **`GATE-GOV-FT-02` (`L-01`)**: Unmapped paths, `crates/` paths, empty file lists, or missing rename `previous_filename` owners fail closed (`PathResolutionError` / `FALLBACK_TO_TRAIN_STRICT_REVIEW`).
 - **`GATE-GOV-FT-03` (`L-02`)**: PR-body ACKs, minimized comments, self-approval, forbidden roles (`worker`/`author`/`committer`), and colliding/retired session UUIDs are rejected.
 - **`GATE-GOV-FT-04` (`L-03`/`L-05`)**: Any `head_sha` mismatch, `semantic_patch_hash` drift, or active `CHANGES_REQUESTED` veto invalidates fast-track eligibility.

@@ -60,9 +60,9 @@ document_metadata:
 - **对齐契约**：`#3401`（三层发布列车状态机与评审凭证）、`#3423`（审批有效期、重审分级矩阵与人机凭证分离）、`#2829`（PR–Issue 强制绑定与生命周期同步）
 - **基线锚点**：`origin/release/2026-12-10` @ `88ec0983d2d39b085fe346dda07566c610d26a84`
 - **机读 JSON Schema（Draft 2020-12）**：
-  - `scripts/ci/fast_track/schemas/owner_ack.v1.schema.json`（`<!-- AIMBA_OWNER_ACK {...} -->`）
-  - `scripts/ci/fast_track/schemas/fast_track_ack_verdict.v1.schema.json`（`fast_track_ack_verdict.v1`）
-  - `scripts/ci/fast_track/schemas/fast_track_receipt.v1.schema.json`（`aimba.fast_track.receipt.v1`）
+  - `owner_ack.v1.schema.json` (Appendix 6.1)（`<!-- AIMBA_OWNER_ACK {...} -->`）
+  - `fast_track_ack_verdict.v1.schema.json` (Appendix 6.2)（`fast_track_ack_verdict.v1`）
+  - `fast_track_receipt.v1.schema.json` (Appendix 6.3)（`aimba.fast_track.receipt.v1`）
 
 ---
 
@@ -134,11 +134,11 @@ required_owners = sort_unique(PathOwners ∪ HighRiskOverlays ∪ LabelOwners)
 
 ## 4. 机读接口契约（`#3857`、`#3858`、`#3859`）
 
-三份 JSON Schema 均冻结为 Draft 2020-12，位于 `scripts/ci/fast_track/schemas/`（PEP 420 命名空间包，不创建 `__init__.py`）。
+三份 JSON Schema 均冻结为 Draft 2020-12，位于 `Normative Appendix §6 (embedded JSON Schemas)`（PEP 420 命名空间包，不创建 `__init__.py`）。
 
 ### 4.1 单 Owner 承认载荷（`<!-- AIMBA_OWNER_ACK {...} -->`）
 
-- **Schema**：`scripts/ci/fast_track/schemas/owner_ack.v1.schema.json`
+- **Schema**：`owner_ack.v1.schema.json` (Appendix 6.1)
 - **双受控传输通道（`L-02`）**：
   1. `cross_account_approved_review`：与 `pr_author`/`worker_login`/`committer_login` 不同的 GitHub 账号提交的原生 `APPROVED` PR Review（最新未撤销且 `commit_id == head_sha`），内嵌 `<!-- AIMBA_OWNER_ACK {...} -->`；
   2. `shared_account_ratchet_comment`：共享账号下的非折叠（`is_minimized == false`）PR 评论，严格受 `SessionIdentityRatchetContext` 门控：必须存在非空生产方会话 ID（`worker_session_id` / `author_session_id` / `committer_session_id`）、合法 36 位标准 UUID `owner_session_id`（与所有生产方/退役/其他 Owner 会话互斥），以及允许的 `owner_role`（`owner`、`architect`、`owner:<a-i>`，严禁 `worker`/`author`/`committer`）。
@@ -148,13 +148,13 @@ required_owners = sort_unique(PathOwners ∪ HighRiskOverlays ∪ LabelOwners)
 
 ### 4.2 全量 Owner 判定结果（`fast_track_ack_verdict.v1`）
 
-- **Schema**：`scripts/ci/fast_track/schemas/fast_track_ack_verdict.v1.schema.json`
+- **Schema**：`fast_track_ack_verdict.v1.schema.json` (Appendix 6.2)
 - **核心字段**：`schema_version`（`"fast_track_ack_verdict.v1"`）、`fast_track_status`（`"ELIGIBLE" | "FALLBACK_TO_TRAIN_STRICT_REVIEW"`）、`eligible`、`fast_track_eligible`、`repo`、`pr_number`、`head_sha`、`bound_head_sha`、`required_owners`（`owner:A`..`owner:I`）、`approved_owners`、`missing_owners`、`vetoed_by_changes_requested`、`semantic_patch_hash`、`ack_ttl_hours`（默认 `168`）、`evaluated_at`、`acks`、`approved_records`、`failures`。
 - **幂等 PR 状态评论标记**：`<!-- AIMBA_FAST_TRACK_STATUS_COMMENT -->`，输出 `FAST_TRACK_STATUS`、`MISSING_OWNERS`、`BOUND_HEAD_SHA`、`REQUIRED_OWNERS`、`APPROVED_OWNERS`、可选 `SEMANTIC_PATCH_HASH` 与 `DIAGNOSTICS`。
 
 ### 4.3 签名发布回执（`aimba.fast_track.receipt.v1`）
 
-- **Schema**：`scripts/ci/fast_track/schemas/fast_track_receipt.v1.schema.json`
+- **Schema**：`fast_track_receipt.v1.schema.json` (Appendix 6.3)
 - **持久化引用**：`refs/fast-track/receipts/<pr_number>-<head_sha>`（仅由 `#3858` 在 CAS 合入后写入）。
 - **规范摘要与 HMAC 签名（`L-06`）**：
   - `payload_sha256 = SHA-256(canonical_json_bytes(payload_without_hashes))`（`sort_keys=True, separators=(",", ":"), ensure_ascii=False`）；
@@ -194,7 +194,7 @@ required_owners = sort_unique(PathOwners ∪ HighRiskOverlays ∪ LabelOwners)
 
 ## 7. 可证伪一致性门禁（`GATE-GOV-FT-01` – `GATE-GOV-FT-07`）
 
-- **`GATE-GOV-FT-01`**：`scripts/ci/fast_track/schemas/` 下三份 JSON Schema 全部通过 Draft 2020-12 元校验，100% 接受 `#3857`/`#3858`/`#3859` 真实输出并拒绝畸形/伪造载荷。
+- **`GATE-GOV-FT-01`**：`Normative Appendix §6 (embedded JSON Schemas)` 下三份 JSON Schema 全部通过 Draft 2020-12 元校验，100% 接受 `#3857`/`#3858`/`#3859` 真实输出并拒绝畸形/伪造载荷。
 - **`GATE-GOV-FT-02`（`L-01`）**：未映射路径、`crates/` 路径、空文件集或重命名漏算 `previous_filename` 必须 Fail-Closed。
 - **`GATE-GOV-FT-03`（`L-02`）**：PR 正文 ACK、折叠评论、自写自批、禁用角色（`worker`/`author`/`committer`）及冲突/退役会话 UUID 必须拒绝。
 - **`GATE-GOV-FT-04`（`L-03`/`L-05`）**：任何 `head_sha` 失配、`semantic_patch_hash` 漂移或未解 `CHANGES_REQUESTED` 必须使快车道资格失效。
