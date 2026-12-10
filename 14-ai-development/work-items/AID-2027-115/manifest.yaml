@@ -1,0 +1,128 @@
+work_item_id: AID-2027-115
+title: "Bind PR #3244 storage anti-rollback/erasure and SQLite schema migration contracts to a dedicated Work Item"
+class: DOC
+risk: UNASSESSED
+risk_rationale: >-
+  This Work Item records scope and session provenance for the six existing
+  bilingual storage/consistency architecture contract deliverables in PR #3244
+  and brings the PR into compliance with the Session Evidence and Work Item
+  claim gates. It does not modify runtime code, Rust crates, CI validators,
+  or any referenced Issue body. No human Owner risk assessment is recorded.
+status: IN_PROGRESS
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: >-
+  User-authorized Session Evidence and branch-freshness remediation for PR #3244.
+  The recorded prior Worker session (6b1960a0-1994-83ee-8c86-addfb82791dc)
+  authored the six storage/consistency architecture contract deliverables; this
+  remediation registers AID-2027-115, synchronizes release/2026-12-10, and
+  fixes PR description Session Evidence bindings without modifying those six
+  deliverables.
+
+date: "2026-12-10"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: release/2026-12-10
+
+scope:
+  objective: >-
+    Establish a dedicated, officially claimed Work Item (AID-2027-115) for PR #3244,
+    synchronize PR #3244 with origin/release/2026-12-10 (behind_by=0), and bind
+    its six existing storage/consistency contract deliverables to an accurate
+    Session Evidence record without editing any referenced GitHub Issue body or
+    modifying the six existing architecture deliverable files.
+  in_scope:
+    - "PR #3244 deliverable: 10-storage-consistency/offline-anti-rollback-erasure-and-durability-contract.md."
+    - "PR #3244 deliverable: 10-storage-consistency/sqlite-schema-versioning-and-fail-closed-migration-contract.md."
+    - "PR #3244 deliverable: docs/en/10-storage-consistency/offline-anti-rollback-erasure-and-durability-contract.md."
+    - "PR #3244 deliverable: docs/en/10-storage-consistency/sqlite-schema-versioning-and-fail-closed-migration-contract.md."
+    - "PR #3244 deliverable: docs/zh-CN/10-storage-consistency/offline-anti-rollback-erasure-and-durability-contract.md."
+    - "PR #3244 deliverable: docs/zh-CN/10-storage-consistency/sqlite-schema-versioning-and-fail-closed-migration-contract.md."
+    - "Create the AID-2027-115 manifest, immutable prompt snapshot, and session-evidence record."
+    - "Bind PR #3244 to AID-2027-115 and its session-evidence file in the PR description."
+  out_of_scope:
+    - "Editing Issue #3143 or Issue #3225 bodies or comments."
+    - "Modifying crates/** or 14-ai-development/work-items/INDEX.md."
+    - "Modifying the six pre-existing storage/consistency contract deliverables."
+    - "Changing runtime code, CI gates, governance policy, or unrelated documentation."
+  acceptance_criteria:
+    - "AID-2027-115 has a create-only A claim ref and an origin/work-item-claims projection bound to PR #3244."
+    - "The manifest covers all six architecture deliverable paths changed by PR #3244 and binds the PR number and base branch."
+    - "PR #3244 is synchronized with origin/release/2026-12-10 (behind_by=0)."
+    - "GOV-DOC-001, Bilingual docs coverage, Repository hygiene, and Session Evidence pass on the final PR head."
+    - "No Issue body, crates/**, INDEX.md, or existing architecture deliverable is modified by this remediation commit."
+
+evidence:
+  record: "14-ai-development/work-items/AID-2027-115/session-evidence.md"
+  prompt: "14-ai-development/work-items/AID-2027-115/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2027-115/session-evidence.md"
+  implementation: NOT_APPLICABLE
+
+documentation:
+  - path: "10-storage-consistency/offline-anti-rollback-erasure-and-durability-contract.md"
+    relationship: design
+  - path: "10-storage-consistency/sqlite-schema-versioning-and-fail-closed-migration-contract.md"
+    relationship: design
+  - path: "docs/en/10-storage-consistency/offline-anti-rollback-erasure-and-durability-contract.md"
+    relationship: design
+  - path: "docs/en/10-storage-consistency/sqlite-schema-versioning-and-fail-closed-migration-contract.md"
+    relationship: design
+  - path: "docs/zh-CN/10-storage-consistency/offline-anti-rollback-erasure-and-durability-contract.md"
+    relationship: design
+  - path: "docs/zh-CN/10-storage-consistency/sqlite-schema-versioning-and-fail-closed-migration-contract.md"
+    relationship: design
+  - path: "14-ai-development/work-items/AID-2027-115/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-115/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-115/session-evidence.md"
+    relationship: evidence
+
+implementation:
+  status: NOT_APPLICABLE
+  summary: >-
+    Provenance registration and branch-freshness synchronization only. The six
+    storage/consistency contract deliverables are pre-existing PR #3244 content
+    and are covered by this Work Item without modification. No runtime or Rust
+    implementation is claimed.
+  files_changed: []
+  tests:
+    - "GOV-DOC-001 structural checks (scripts/check_bilingual_docs.py)."
+    - "Bilingual docs coverage ratchet (scripts/ci/gate_ratchet.py)."
+    - "Repository hygiene (scripts/ci/check_repository_hygiene.py)."
+    - "Session Evidence validator (scripts.governance.session_evidence.validate)."
+
+session_evidence:
+  - role: "Authoring worker session recorded on PR #3244 for the six storage/consistency architecture deliverables, paired with user-authorized Session Evidence remediation on vm-43-ubuntu."
+    issue_refs:
+      - "#3225"
+    implementing_ai_session: "6b1960a0-1994-83ee-8c86-addfb82791dc"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-115/prompt-v1.md"
+    executed_prompt_sha256: "19d54e25340dee63c3ae626139faa0f76504069ffc5aaa6145e2ad3426054885"
+    executed_prompt_bytes: 1605
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-115/session-evidence.md"
+
+prompt_file: "14-ai-development/work-items/AID-2027-115/prompt-v1.md"
+prompt_sha256: "19d54e25340dee63c3ae626139faa0f76504069ffc5aaa6145e2ad3426054885"
+prompt_bytes: 1605
+prompt_file_blob_sha: "6dfbfc9c124d62d074ef5fc99984a6ac4b6a2ba4"
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "6b1960a0-1994-83ee-8c86-addfb82791dc (prior authoring worker recorded on PR #3244); Session Evidence remediation executed on vm-43-ubuntu."
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-115/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-115/prompt-v1.md"
+  blocker_reason: "Independent cold-start reviews and Owner acceptance are not claimed by this Work Item; no reviewer UUID or approval is fabricated."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
