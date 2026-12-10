@@ -37,17 +37,13 @@ document_metadata:
     en: null
     zh-CN: "docs/zh-CN/09-security-governance/non-reconstructive-observability-telemetry-minimization-and-support-bundle-contract.md"
 ---
-
-- Source: [09-security-governance/non-reconstructive-observability-telemetry-minimization-and-support-bundle-contract.md](../../../09-security-governance/non-reconstructive-observability-telemetry-minimization-and-support-bundle-contract.md)
-- Source revision: 0b85f74a76b19839a22b1f787e66de2c8481bc1b
+- Source: [`09-security-governance/non-reconstructive-observability-telemetry-minimization-and-support-bundle-contract.md`](../../../09-security-governance/non-reconstructive-observability-telemetry-minimization-and-support-bundle-contract.md)
+- Source revision: 4cf588514af3a6f845a6131faa2e784840ff0de1
 
 # Non-Reconstructive Observability Telemetry Minimization, Support Bundle Gate & 5-Channel Completion Marker Contract (`SEC18-04`)
 
-- **Tracking Issue**: `#3557` (`SEC18-04`)
-- **Stage 1 Zero-Collision Delivery**: Standalone security contract closing `audit minimization completion marker` and observability reconstruction gaps in `09-security-governance/forget-retention-backup-and-erasure-policy.md` and `09-security-governance/global-forget-target-inventory-and-completion-evidence.md` (Stage 2 back-links deferred until overlapping open PRs land).
-- **Non-Overlap Boundary**: Orthogonal to `SEC17-02` (`#3497` signed security audit ledger) and `SEC16-06` (`#3489` GDPR Art. 15/20 DSAR export).
-- **Invariants**: `I-13`, `I-20`, `I-22`, `I-23`, `I-24`.
-- **Owners**: Primary `Owner I`; Co-sign `Owner A`, `Owner D`, `Owner E`, `Owner F`, `Owner G`, `Owner H`.
+- **Tracking Issue**: `#3557` (`SEC18-04`) | **Invariants**: `I-13`, `I-20`, `I-22`, `I-23`, `I-24` | **Owners**: Primary `Owner I`; Co-sign `Owner A`, `Owner D`, `Owner E`, `Owner F`, `Owner G`, `Owner H`
+- **Stage 1 Zero-Collision Delivery**: Standalone security contract closing `audit minimization completion marker` and observability reconstruction gaps in `09-security-governance/forget-retention-backup-and-erasure-policy.md` and `09-security-governance/global-forget-target-inventory-and-completion-evidence.md` (Stage 2 back-links deferred until overlapping open PRs land); orthogonal to `SEC17-02` (`#3497`) and `SEC16-06` (`#3489`).
 
 ## 1. `TelemetryMinimizationPolicyV1` & `TelemetryPipelineGuardV1`
 
@@ -63,30 +59,26 @@ document_metadata:
 
 ## 2. `SupportBundleSanitizationGateV1`
 
-- `tenant_scope: SINGLE_TENANT_ONLY` (cross-tenant bundling prohibited).
-- Allowlist-first collection requiring `unclassified_file_count == 0`.
+- `tenant_scope: SINGLE_TENANT_ONLY` (cross-tenant bundling prohibited); allowlist-first collection requiring `unclassified_file_count == 0`.
 - Dual egress scan: regex secret patterns + Shannon entropy threshold (`>= 4.5 [TO_VALIDATE]`, mitigating `CVE-2026-77564`).
-- Mandatory recipient public-key encryption & Owner I Gate (`I-13`): `plaintext_export_allowed: false`, `support_bundle_max_ttl_days: 7 [TO_VALIDATE]`. Export MUST verify Owner I authorization (`permission_epoch`) at request and final disclosure boundaries; unauthorized/indeterminate export or failed scan/redaction MUST fail closed (`ERR_OBS_UNAUTHORIZED_EXPORT` / `ERR_OBS_UNVERIFIED_SUPPORT_BUNDLE`) with `0` bytes disclosed.
+- Mandatory recipient public-key encryption & Owner I Gate (`I-13`): `plaintext_export_allowed: false`, `support_bundle_max_ttl_days: 7 [TO_VALIDATE]`. Export MUST verify Owner I authorization (`permission_epoch`) and recipient key validity at both request and final disclosure boundaries; unauthorized/revoked/indeterminate (`UNKNOWN`) state or failed scan/redaction MUST fail closed (`ERR_OBS_UNAUTHORIZED_EXPORT` / `ERR_OBS_UNVERIFIED_SUPPORT_BUNDLE`) with `0` bytes disclosed.
 
 ## 3. 5-Channel Signed `audit_minimization_completion_marker` (`I-20`)
 
 - Must cover all 5 mandatory channels: `STRUCTURED_LOGS | OTEL_TRACES | PROMETHEUS_METRICS | CRASH_DUMPS | SUPPORT_BUNDLES`.
 - Each channel attestation MUST bind `ForgetOperationId`, `TargetId`, `scope`, `authoritative_forget_fence_generation`, `inventory_epoch`, watermark/timestamp, `retention_disposition`, policy version digest, `epoch_salt` destruction/rotation proof, zero-hit scan signature, and authoritative issuer identity/signature.
-- **Fail-Closed Error Codes**: `ERR_OBS_FORBIDDEN_FIELD_DETECTED`, `ERR_OBS_SALT_SHRED_UNVERIFIED`, `ERR_OBS_HIGH_CARDINALITY_PII_LABEL`, `ERR_OBS_UNVERIFIED_SUPPORT_BUNDLE`, `ERR_OBS_PIPELINE_TLS_OR_BAGGAGE_VIOLATION`, `ERR_OBS_CHANNEL_ATTESTATION_MISSING`.
+- `audit_minimization_completion_marker` MUST NOT be emitted if any of the 5 channels is `MISSING`, `PENDING`, or `UNKNOWN`, and verifier checks MUST reject stale `authoritative_forget_fence_generation` or `inventory_epoch`.
+- **Fail-Closed Error Codes**: `ERR_OBS_FORBIDDEN_FIELD_DETECTED`, `ERR_OBS_SALT_SHRED_UNVERIFIED`, `ERR_OBS_HIGH_CARDINALITY_PII_LABEL`, `ERR_OBS_UNVERIFIED_SUPPORT_BUNDLE`, `ERR_OBS_PIPELINE_TLS_OR_BAGGAGE_VIOLATION`, `ERR_OBS_CHANNEL_ATTESTATION_MISSING`, `ERR_OBS_UNAUTHORIZED_EXPORT`.
 
-## 4. Falsifiable Red-Team Verification Gates (`GATE-SEC18-04-01..06`)
+## 4. Falsifiable Red-Team Verification Gates (`GATE-SEC18-04-01`..`06`)
 
 - `GATE-SEC18-04-01`: Injecting `gen_ai.input.messages` or raw memory text into logs/spans returns `ERR_OBS_FORBIDDEN_FIELD_DETECTED`.
 - `GATE-SEC18-04-02`: Malicious `baggage` headers or empty OTLP CA config fail closed with `ERR_OBS_PIPELINE_TLS_OR_BAGGAGE_VIOLATION`.
 - `GATE-SEC18-04-03`: Unblinded user/tenant IDs or over-cardinality Prometheus labels return `ERR_OBS_HIGH_CARDINALITY_PII_LABEL`.
 - `GATE-SEC18-04-04`: Support bundles with unclassified files, high-entropy secrets, or plaintext export return `ERR_OBS_UNVERIFIED_SUPPORT_BUNDLE`.
-- `GATE-SEC18-04-05`: Issuing `audit_minimization_completion_marker` without all 5 channel attestations or verified `epoch_salt` shredding returns `ERR_OBS_CHANNEL_ATTESTATION_MISSING` / `ERR_OBS_SALT_SHRED_UNVERIFIED`.
-- `GATE-SEC18-04-06`: Raw heap/memory dump or unredacted `CRASH_DUMPS` fails closed (`ERR_OBS_FORBIDDEN_FIELD_DETECTED`), unauthorized export fails closed (`ERR_OBS_UNAUTHORIZED_EXPORT`), and 100% EN/zh-CN parity (`I-23`/`I-24`) + `[TO_VALIDATE]` (`I-22`) pass.
+- `GATE-SEC18-04-05`: Issuing `audit_minimization_completion_marker` without all 5 channel attestations, fresh fence/inventory epochs, or verified `epoch_salt` shredding returns `ERR_OBS_CHANNEL_ATTESTATION_MISSING` / `ERR_OBS_SALT_SHRED_UNVERIFIED`.
+- `GATE-SEC18-04-06`: Raw heap/memory dump or unredacted `CRASH_DUMPS` fails closed (`ERR_OBS_FORBIDDEN_FIELD_DETECTED`), unauthorized/revoked/`UNKNOWN` export fails closed (`ERR_OBS_UNAUTHORIZED_EXPORT`), and 100% EN/zh-CN parity (`I-23`/`I-24`) + `[TO_VALIDATE]` (`I-22`) pass.
 
 ## 5. Primary Normative References
 
-- [OpenTelemetry — Handling Sensitive Data](https://opentelemetry.io/docs/security/handling-sensitive-data/)
-- [OpenTelemetry Collector Redaction Processor](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/processor/redactionprocessor/README.md)
-- [Prometheus Metric and Label Naming Best Practices](https://prometheus.io/docs/practices/naming/)
-- [NIST SP 800-92 — Guide to Computer Security Log Management](https://csrc.nist.gov/pubs/sp/800/92/final)
-- [GHSA-v34v-rq6j-cj6p / CVE-2026-25528](https://github.com/advisories/GHSA-v34v-rq6j-cj6p)
+- [OpenTelemetry — Handling Sensitive Data](https://opentelemetry.io/docs/security/handling-sensitive-data/) | [OTel Redaction Processor](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/processor/redactionprocessor/README.md) | [Prometheus Naming](https://prometheus.io/docs/practices/naming/) | [NIST SP 800-92](https://csrc.nist.gov/pubs/sp/800/92/final) | [GHSA-v34v-rq6j-cj6p / CVE-2026-25528](https://github.com/advisories/GHSA-v34v-rq6j-cj6p)
