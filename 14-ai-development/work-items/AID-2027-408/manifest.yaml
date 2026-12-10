@@ -11,13 +11,14 @@ acceptance_authority: NOT_ASSIGNED
 attribution: "AI-assisted Stage 1 architecture specification under explicit user authorization"
 date: "2026-12-10"
 repository: oahcom/AiMemoryBrainArchitecture
-pull_request: null
+pull_request: 3795
+branch: feat/pg7-01-adapter-reconnect-fence-first-retry-3723
 base_branch: release/2026-12-10
 base_commit_sha: "acf223d174a5894b200f029751b61f0e90e15177"
 prompt_file: "14-ai-development/work-items/AID-2027-408/prompt-v1.md"
-prompt_sha256: "436f20949a6bedfedad41ff43a6e35f20369b9484b76a227ae88b6f4dcf09911"
-prompt_bytes: 1478
-prompt_file_blob_sha: "039b8ee71a52bf76f2717d841ba6b76cf67dcb14"
+prompt_sha256: "eb012211397390df87a41fdf657ca1a1bb00d9c1f7188fdd78565fd233b224fe"
+L65
+prompt_file_blob_sha: "e8e9eae81e778088f6e1b2ce70171faf056ad9a9"
 prompt_file_commit_sha: null
 prompt_commit_trace_initial_registration: true
 prompt_status: EXECUTED
@@ -58,8 +59,8 @@ session_evidence:
       - "#1873"
     implementing_ai_session: "3386d978-6c4e-4d0c-806f-21db9d304e65"
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-408/prompt-v1.md"
-    executed_prompt_sha256: "436f20949a6bedfedad41ff43a6e35f20369b9484b76a227ae88b6f4dcf09911"
-    executed_prompt_bytes: 1478
+    executed_prompt_sha256: "eb012211397390df87a41fdf657ca1a1bb00d9c1f7188fdd78565fd233b224fe"
+L65
     executed_prompt_provenance: VERIFIED
     session_reference_status: RECORDED
     session_evidence_ref: "14-ai-development/work-items/AID-2027-408/session-evidence.md"

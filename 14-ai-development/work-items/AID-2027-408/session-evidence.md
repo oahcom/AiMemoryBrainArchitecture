@@ -55,6 +55,7 @@ AID-2027-408 — Stage 1 pure-architecture specification for Issue `#3723` (`PG7
 Lead architecture authoring of the trilingual Stage 1 companion specification for Issue `#3723` (`PG7-01`, `AID-2027-408`). Does not claim independent review or Owner approval.
 
 ## Session identity
+- Effective timestamp: 2026-12-10T13:06:21Z
 
 implementing_ai_session: 3386d978-6c4e-4d0c-806f-21db9d304e65
 session_reference_status: RECORDED
