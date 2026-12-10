@@ -49,7 +49,7 @@ document_metadata:
 
 # Canonical Version Layout, CAS Contention, and As-Of Pagination Contract (`SR20-02`)
 
-- Source specification: [Canonical root contract](../../../03-memory-brain/canonical-version-layout-cas-contention-and-asof-pagination-contract.md)
+- Source: [Canonical root contract](../../../03-memory-brain/canonical-version-layout-cas-contention-and-asof-pagination-contract.md)
 - Source revision: ac6c903321dbcc11b1b59e46904b136a5fe83c6c
 - Chinese counterpart: [规范版本物理布局、CAS 竞争退避与 As-Of 游标分页契约](../../zh-CN/03-memory-brain/canonical-version-layout-cas-contention-and-asof-pagination-contract.md)
 - Status: `Under-Review` / `Unverified` (Pure-Architecture Stage-1 Normative Contract for Issue `#3469` / `SR20-02`; binds to `I-04`, `I-05`, `I-15`, `I-16`, `I-22`, `GOV-DOC-001`/`002`; does not introduce `I-25`).
