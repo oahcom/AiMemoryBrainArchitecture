@@ -1620,11 +1620,13 @@ Vector Index 不得绕过统一写事务协调器，也不得通过独立连接�
 - baseline 未登记不等于代码不存在依赖。
 - 历史 baseline 不等于当前 baseline。
 
-当前审查基准：
+当前可复现 `release/2026-12-09` 审查实测基准：
 
-`40afc35eb83761aa0f64dac893198bb064542a49`
+`e79da3c732b4161564c0b482b62dc3da96e72ef7`
 
-指定 commit 的 `scripts/ci/crate_layers.json` 实测：
+历史 `origin/main` 对照基准：`40afc35eb83761aa0f64dac893198bb064542a49`（保留作历史对照，不再标为当前审查基准）。
+
+指定 commit（`e79da3c732b4161564c0b482b62dc3da96e72ef7`）的 `scripts/ci/crate_layers.json` 只读实测（复现命令：`git show e79da3c732b4161564c0b482b62dc3da96e72ef7:scripts/ci/crate_layers.json`，读取 `rules_version` 与 `baseline.declared_normal_edges` / `declared_optional_edges` / `dev_edges` / `known_violations`）：
 
 | 项目 | 数量 |
 |---|---:|
@@ -1632,6 +1634,7 @@ Vector Index 不得绕过统一写事务协调器，也不得通过独立连接�
 | `declared_normal_edges` | 38 |
 | `declared_optional_edges` | 0 |
 | `dev_edges` | 19 |
+| `known_violations` | 0 |
 
 历史对账基线 `origin/main @ c70edbf8e6`（2026-12-02）仍作为历史证据保留，不得再作为当前状态引用。
 
@@ -1764,11 +1767,11 @@ Vector Index 不得绕过统一写事务协调器，也不得通过独立连接�
 
 ## D.6 基线与镜像差异
 
-当前基线：
+当前可复现实测基线：
 
-`origin/main @ 40afc35eb83761aa0f64dac893198bb064542a49`
+`release/2026-12-09 @ e79da3c732b4161564c0b482b62dc3da96e72ef7`（历史对照：`origin/main @ 40afc35eb83761aa0f64dac893198bb064542a49`）
 
-实测为：
+实测为（`rules_version=4`，`known_violations=0`）：
 
 - 38 normal
 - 0 optional
