@@ -44,7 +44,7 @@ document_metadata:
 ---
 # 幂等命名空间与回执校验收敛契约
 - Source: [`04-memory-compiler/idempotency-namespace-and-receipt-verification-closure-contract.md`](../../../04-memory-compiler/idempotency-namespace-and-receipt-verification-closure-contract.md)
-- Source revision: 5a690159937b3d8b19d72d4258155327853aa51d
+- Source revision: a70a971f17d002e100e71889b9b9a61a32356194
 
 - 契约 ID：`H-IDEMPOTENCY-SSOT-001`（v1.0.0）| 面向 Issue `#3119` 的 **Draft / Candidate** 收敛配套文档。在获得 Owner E 正式批准与 Owner B/H/I 会签、整合及批准确认前，不替代或覆盖 `04-memory-compiler/accepted-receipt-and-idempotency-contract.md`。请求摘要 Profile `aimba:idempotency-request-digest:v1` 与 H/E 保留域对账见配套文档 `04-memory-compiler/idempotency-digest-and-retention-reconciliation-contract.md`（`H-IDEMPOTENCY-DIGEST-RETENTION-001`）。
 - 权责边界：H 负责协议层幂等身份与重放处置；E 负责编译器与已接收回执证据；B 负责带类型作用域语义；I 负责身份、授权、保留与全局 Forget；Storage 负责持久化原子性。
