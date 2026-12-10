@@ -60,7 +60,7 @@ document_metadata:
 - 归属：user-authorized operator (delegated by account owner)；代理登记，非自然人 Owner 签署
 - Canonical 源文件：[10-storage-consistency/storage-physical-consistency-contract.md](../../../10-storage-consistency/storage-physical-consistency-contract.md)
 - 源规范：[10-storage-consistency/storage-physical-consistency-contract.md](../../../10-storage-consistency/storage-physical-consistency-contract.md)
-- 源版本： bb8caa0299730c34c8f5e2637ffdea22a6ac28cb
+- 源版本： 03ba5c97f667115970d948444d12a7a48b13f718
 - English mirror：[EN](../../en/10-storage-consistency/storage-physical-consistency-contract.md)
 
 
@@ -589,7 +589,7 @@ Bug-02 仅定义架构级预算与权责。Bug-04 负责具体游标协议；Bug
 | 授权、撤销与 PermissionEpoch | Owner I | 持久化或验证操作所需的精确 I 签发 epoch/引用，并将其绑定到持久回执。 | Storage 本地标志、D cursor 或备份元数据 MUST NOT 替代 I 授权。 |
 | Compiler/admission 与 accepted receipt | Owner E | 仅持久化 E 所有的状态及已约定的物理 intent/receipt 记录。 | 物理回执 MUST NOT 提升 compiler、canonical 或 publication 状态。 |
 | Context 与 delivery projection | Owner G | 持久化已约定的 G 所有物理记录并保留其事务边界。 | Storage 成功 MUST NOT 被解释为 Delivered 或 Applied。 |
-| 物理事务、WAL 位置、checkpoint、visibility pointer 与 storage receipt | Storage 执行角色 | 强制原子性、耐久顺序、提交前隐藏可见性以及确定性恢复证据。 | 物理元数据 MUST NOT 成为领域权威或替代 Owner 签发的证明。 |
+| 原子事务、持久化提交日志位置、checkpoint、visibility pointer 与 storage receipt | Storage 执行角色 | 强制原子性、耐久顺序、提交前隐藏可见性以及确定性恢复证据。 | 存储元数据 MUST NOT 成为领域权威或替代 Owner 签发的证明。 |
 
 事务 MUST 包含所属领域已接受写集契约要求的全部物理记录，包括不可变 payload、受保护的 head/pointer 更新、Owner 签发的 identity 引用、幂等结果、持久回执及所需 outbox/intent 行。所有这些记录 MUST 在声明的资源边界内原子提交。若写集跨越多个资源，则它不是一个 ACID 事务：必须另行接受协调器协议、持久参与者决议、幂等重放以及终态前保持隐藏的可见性门禁。缺少这些条件时，操作 MUST 保持 UNKNOWN 且隐藏。
 
@@ -607,11 +607,11 @@ Restore manifest、artifact digest、tenant/namespace、target scope、schema ge
 
 | 维度 | Phase 1 Local-first | Phase 2+ 服务器配置 |
 |---|---|---|
-| 物理引擎 | 单个本地 `brain.sqlite` 文件、SQLite WAL 和单一 `SqliteUnitOfWork` writer 边界。 | PostgreSQL 或其他服务器引擎仅为候选；本文档不选择任何引擎。 |
+| 持久化拓扑 | 单个本地单节点事务存储、持久化提交日志与单一串行写工作单元边界。 | 服务端或多节点引擎仅为候选；本文档不选择任何引擎。 |
 | 原子性 | 每个声明的单资源写集使用一个短本地事务；需要对账时使用持久 intent/lease 记录及后续 visibility flip。 | 必须针对相同 Owner 契约证明所选引擎的事务范围、隔离性、耐久性、故障转移和恢复语义。 |
-| 禁止假设 | SQLite 写事务打开期间不得等待网络/协调器；不得声称跨资源 ACID。 | 选择 PostgreSQL 本身不代表具备分布式共识、跨存储原子性或全局权威。 |
+| 禁止假设 | 本地写事务打开期间不得等待网络/协调器；不得声称跨资源 ACID。 | 选择服务端引擎本身不代表具备分布式共识、跨存储原子性或全局权威。 |
 | 晋升门禁 | Phase 1 配置仍是基线设计目标；运行时符合性需要单独的可复现证据。 | 生产使用前必须具备明确架构决策、适用的 Owner D/E/I 边界评审、迁移/回滚计划、崩溃/故障转移证据及独立验收。 |
 
-物理 Forget 保证是独立等级体系：L1 Logical Suppression、L2 Index Erasure、L3 SQLite Artifact Purge、L4 Media-Level Irrecoverability。明文 SQLite MUST NOT 声称达到 L4。L4 要求经过验证的加密设计，并证明所有相关密钥均已不可逆销毁；仅删除数据库、WAL、SHM、Journal、备份或索引文件并不足够。配置或文档声明不构成任何保证等级已实现的证据。
+存储 Forget 保证是独立等级体系：L1 Logical Suppression、L2 Index Erasure、L3 Storage Artifact Purge、L4 Media-Level Irrecoverability。未加密存储制品 MUST NOT 声称达到 L4。L4 要求经过验证的加密设计，并证明所有相关密钥均已不可逆销毁；仅删除主存储、持久化提交日志、辅助制品、备份或索引文件并不足够。配置或文档声明不构成任何保证等级已实现的证据。
 
 **验收边界：** 本补充仅收敛 D/Storage 所有权、SC-13 和 Phase 1/Phase 2+ 配置要求中的架构定义部分。后端符合性、崩溃/断电测试、Restore 执行、物理清除及 L4 密钥销毁证据仍是独立门禁；在经过独立证明前 MUST 保持未验证状态。

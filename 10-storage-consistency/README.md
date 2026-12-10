@@ -94,10 +94,10 @@ The L1–L4 terms are physical Forget-assurance levels, not approval states for 
 |---|---|---|
 | L1 — Logical Suppression | Affected content is denied through logical read/publication gates. | Contractually specified; runtime conformance is not established by this index. |
 | L2 — Index Erasure | Applicable derived-index representations are erased or rendered unrecoverable under their contract. | No independent implementation evidence is asserted here. |
-| L3 — SQLite Artifact Purge | Controlled SQLite database, WAL, SHM and Journal artifacts are purged within the declared scope. | No physical purge evidence is asserted here. |
-| L4 — Media-Level Irrecoverability | Verified encryption plus destruction of the relevant keys makes the media contents irrecoverable. | NOT ESTABLISHED. Plaintext SQLite and file deletion MUST NOT claim L4. |
+| L3 — Storage Artifact Purge | Controlled primary store, durable commit-log, and auxiliary persistence artifacts are purged within the declared scope. | No physical purge evidence is asserted here. |
+| L4 — Media-Level Irrecoverability | Verified encryption plus destruction of the relevant keys makes the media contents irrecoverable. | NOT ESTABLISHED. Unencrypted storage artifacts and file deletion MUST NOT claim L4. |
 
-Phase 1 is the single-file Local-first SQLite profile described by the physical contract. Phase 2+ PostgreSQL or another server profile is not implicitly selected by the existence of a document; it requires the explicit profile-promotion gates in the physical contract. Owner D retains logical CanonicalCommitCursor and ForgetFence authority; Owner I retains authorization and PermissionEpoch authority; Storage is limited to physical persistence, atomicity, visibility and evidence.
+Phase 1 is the single-node Local-first embedded profile described by the consistency contract. A Phase 2+ multi-node or server-backed profile is not implicitly selected by the existence of a document; it requires the explicit profile-promotion gates in the consistency contract. Owner D retains logical CanonicalCommitCursor and ForgetFence authority; Owner I retains authorization and PermissionEpoch authority; Storage is limited to durable persistence, atomicity, visibility and evidence.
 
 ## Historical material and authority precedence
 

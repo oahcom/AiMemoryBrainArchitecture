@@ -94,10 +94,10 @@ L1–L4 是 Forget 物理保证等级，不是本组文档的审批状态：
 |---|---|---|
 | L1 — Logical Suppression（逻辑抑制） | 通过逻辑读取/发布门禁拒绝访问受影响内容。 | 已在契约中规定；本索引不证明运行时符合性。 |
 | L2 — Index Erasure（索引擦除） | 按其契约擦除适用的派生索引表示，或使其不可恢复。 | 本索引不主张存在独立实现证据。 |
-| L3 — SQLite Artifact Purge（SQLite 制品清除） | 在声明范围内清除受控 SQLite 数据库、WAL、SHM 和 Journal 制品。 | 本索引不主张存在物理清除证据。 |
-| L4 — Media-Level Irrecoverability（介质级不可恢复） | 通过经过验证的加密及相关密钥销毁，使介质内容不可恢复。 | 尚未建立。明文 SQLite 和文件删除 MUST NOT 声称达到 L4。 |
+| L3 — Storage Artifact Purge（存储制品清除） | 在声明范围内清除受控主存储、持久化提交日志及辅助持久化制品。 | 本索引不主张存在物理清除证据。 |
+| L4 — Media-Level Irrecoverability（介质级不可恢复） | 通过经过验证的加密及相关密钥销毁，使介质内容不可恢复。 | 尚未建立。未加密存储制品和文件删除 MUST NOT 声称达到 L4。 |
 
-Phase 1 是物理契约所述的单文件 Local-first SQLite 配置。不能仅因存在文档就视为已选择 Phase 2+ PostgreSQL 或其他服务器配置；晋升必须满足物理契约规定的明确门禁。Owner D 保留逻辑 CanonicalCommitCursor 与 ForgetFence 权威；Owner I 保留授权与 PermissionEpoch 权威；Storage 仅负责物理持久化、原子性、可见性和证据。
+Phase 1 是一致性契约所述的单节点 Local-first 嵌入式配置。不能仅因存在文档就视为已选择 Phase 2+ 多节点或服务端配置；晋升必须满足一致性契约规定的明确门禁。Owner D 保留逻辑 CanonicalCommitCursor 与 ForgetFence 权威；Owner I 保留授权与 PermissionEpoch 权威；Storage 仅负责持久化落盘、原子性、可见性和证据。
 
 ## 历史材料与权威优先级
 
