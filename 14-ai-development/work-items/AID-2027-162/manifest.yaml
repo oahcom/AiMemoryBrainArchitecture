@@ -28,15 +28,9 @@ scope:
     files in PR #3352 (Issue #3247) and register the compliant 1-to-1 Work Item bundle
     AID-2027-162 explicitly declaring all 9 business documentation paths.
   in_scope:
-    - "09-security-governance/README.md"
     - "09-security-governance/break-glass-emergency-authorization-contract.md"
-    - "09-security-governance/principal-actor-and-authorization-contract.md"
-    - "docs/en/09-security-governance/README.md"
     - "docs/en/09-security-governance/break-glass-emergency-authorization-contract.md"
-    - "docs/en/09-security-governance/principal-actor-and-authorization-contract.md"
-    - "docs/zh-CN/09-security-governance/README.md"
     - "docs/zh-CN/09-security-governance/break-glass-emergency-authorization-contract.md"
-    - "docs/zh-CN/09-security-governance/principal-actor-and-authorization-contract.md"
     - "14-ai-development/work-items/AID-2027-162/manifest.yaml"
     - "14-ai-development/work-items/AID-2027-162/prompt-v1.md"
     - "14-ai-development/work-items/AID-2027-162/session-evidence.md"
@@ -55,23 +49,11 @@ evidence:
   implementation: NOT_APPLICABLE
 
 documentation:
-  - path: "09-security-governance/README.md"
-    relationship: design
   - path: "09-security-governance/break-glass-emergency-authorization-contract.md"
     relationship: design
-  - path: "09-security-governance/principal-actor-and-authorization-contract.md"
-    relationship: design
-  - path: "docs/en/09-security-governance/README.md"
-    relationship: reference
   - path: "docs/en/09-security-governance/break-glass-emergency-authorization-contract.md"
     relationship: reference
-  - path: "docs/en/09-security-governance/principal-actor-and-authorization-contract.md"
-    relationship: reference
-  - path: "docs/zh-CN/09-security-governance/README.md"
-    relationship: reference
   - path: "docs/zh-CN/09-security-governance/break-glass-emergency-authorization-contract.md"
-    relationship: reference
-  - path: "docs/zh-CN/09-security-governance/principal-actor-and-authorization-contract.md"
     relationship: reference
   - path: "14-ai-development/work-items/AID-2027-162/manifest.yaml"
     relationship: evidence
@@ -86,15 +68,9 @@ implementation:
     Documentation-only Break-Glass emergency authorization contract across 9
     trilingual security-governance files plus 3 AID-2027-162 Work Item bundle files.
   files_changed:
-    - "09-security-governance/README.md"
     - "09-security-governance/break-glass-emergency-authorization-contract.md"
-    - "09-security-governance/principal-actor-and-authorization-contract.md"
-    - "docs/en/09-security-governance/README.md"
     - "docs/en/09-security-governance/break-glass-emergency-authorization-contract.md"
-    - "docs/en/09-security-governance/principal-actor-and-authorization-contract.md"
-    - "docs/zh-CN/09-security-governance/README.md"
     - "docs/zh-CN/09-security-governance/break-glass-emergency-authorization-contract.md"
-    - "docs/zh-CN/09-security-governance/principal-actor-and-authorization-contract.md"
   tests:
     - "python3 scripts/ci/check_work_item_documentation_links.py --tree HEAD"
     - "python3 scripts/ci/check_work_item_manifest_schema.py 14-ai-development/work-items/AID-2027-162/manifest.yaml"

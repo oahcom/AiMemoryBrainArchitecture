@@ -49,9 +49,6 @@ document_metadata:
 
 # Security, Identity & Governance
 
-- Source: [Root Security, Identity & Governance README](../../../09-security-governance/README.md)
-- Source revision: 542193c8c8b57e8d27414218e684305828ce4aab
-
 This is the bounded canonical entry point for the restored I-domain source set.
 
 ## Scope of this recovery
@@ -67,7 +64,6 @@ Each of the five documents declares `canonical_status: Canonical` in its own fro
 - [Principal, ActorRef and Authorization Contract](principal-actor-and-authorization-contract.md)
 - [Scope and Revocation Policy](scope-and-revocation-policy.md)
 - [Security, Identity & Governance Overview](security-and-identity-overview.md)
-- [Break-Glass Emergency Authorization Contract](break-glass-emergency-authorization-contract.md)
 
 ## Authority boundaries that remain controlling
 

@@ -168,10 +168,6 @@ Rules:
 7. Delegation never transfers ownership or data subject rights.
 8. Human/admin break-glass is a separate, short-lived, reasoned and audited path; it is not implicit superuser access.
 
-### Break-Glass approver attestation and continuing qualification
-
-Break-Glass approval MUST be supported by at least two distinct, authenticated human approvers (none equal to the requester) holding the active Break-Glass Approver role in `(tenant_id, policy_domain)`, each providing a cryptographic attestation over the canonical grant digest with a registered non-revoked key. Approver identity, role, key, and revocation status MUST be revalidated at every protected operation; revocation or demotion of either approver invalidates the grant at the current PermissionEpoch. See [Break-Glass Emergency Authorization Contract](break-glass-emergency-authorization-contract.md#part-i-break-glass-emergency-authorization-contract).
-
 ## 4. Authorization decision contract
 
 A decision request contains:

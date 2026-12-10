@@ -43,8 +43,6 @@ document_metadata:
 - Owner: Session I
 - Document role: informative bilingual architecture mirror.
 - Canonical authority: [Root Principal, ActorRef and Authorization Contract](../../../09-security-governance/principal-actor-and-authorization-contract.md).
-- Source: [Root Principal, ActorRef and Authorization Contract](../../../09-security-governance/principal-actor-and-authorization-contract.md)
-- Source revision: d670442a54315913c0aaa7cd8fbc130b86ad372d
 
 ## 1. Authority and decision status
 
@@ -236,10 +234,6 @@ Rules:
 6. Expiry or uncertainty about chain validity blocks the operation.
 7. Delegation never transfers ownership or data-subject rights.
 8. Human/administrator break-glass is a separate, short-lived, reasoned and audited path. It is not implicit superuser access.
-
-### Break-Glass approver attestation and continuing qualification
-
-Break-Glass approval MUST be supported by at least two distinct, authenticated human approvers (none equal to the requester) holding the active Break-Glass Approver role in `(tenant_id, policy_domain)`, each providing a cryptographic attestation over the canonical grant digest with a registered non-revoked key. Approver identity, role, key, and revocation status MUST be revalidated at every protected operation; revocation or demotion of either approver invalidates the grant at the current PermissionEpoch. See [Break-Glass Emergency Authorization Contract](break-glass-emergency-authorization-contract.md#part-i-break-glass-emergency-authorization-contract).
 
 ## 5. Authorization decision contract
 

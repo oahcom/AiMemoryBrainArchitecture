@@ -65,7 +65,6 @@ Each of the five documents declares `canonical_status: Canonical` in its own fro
 - [Principal, ActorRef and Authorization Contract](principal-actor-and-authorization-contract.md)
 - [Scope and Revocation Policy](scope-and-revocation-policy.md)
 - [Security, Identity & Governance Overview](security-and-identity-overview.md)
-- [Break-Glass Emergency Authorization Contract](break-glass-emergency-authorization-contract.md)
 
 ## Authority boundaries that remain controlling
 
