@@ -18,7 +18,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "Issue #3770（SEC20-03）的 Stage 1 候选架构契约；待 Owner 裁决与运行时核验。"
+      last_verification_note: "面向 Issue #3770 的中文镜像（锁定 Root blob SHA 4712eac345126ca7f9cab36bbacd95319800c070）；待 Owner 裁决与运行时核验。"
     usage_status: Active
     modification_status: Modified
     supersession:
@@ -49,7 +49,7 @@ document_metadata:
 # Scope DAG 祖先 Deny 穷举天花板、发射前过滤与 D/I 联合 TTL 批准契约
 
 - 源规范：[规范性原文](../../../09-security-governance/scope-dag-ancestor-deny-ceiling-and-ttl-ratification-contract.md)
-- 源版本：4712eac345126ca7f9cab36bbacd95319800c070
+- 源版本: 4712eac345126ca7f9cab36bbacd95319800c070
 - 责任人：Owner I（主责，Security/Auth/Isolation）；Owner B/D/F（跨域联审）
 - 状态：**CANDIDATE（Stage 1 架构契约）** — 追踪 Issue `#3770`（`SEC20-03`）；关联不变量 `I-13`、`I-20`、`I-22`、`I-23`、`I-24`。
 - 基线锚点：`09-security-governance/scope-and-revocation-policy.md`、`09-security-governance/forget-anti-rollback-recovery-addendum.md`。
@@ -76,13 +76,13 @@ document_metadata:
 
 ### 3.1 `ScopeDagAncestorDenyEvaluatorContractV1`
 
-必须 (MUST) 强制 `EXHAUSTIVE_ANCESTOR_CLOSURE` 与 `short_circuit_on_allow: false`：在菱形或多父 DAG 中，即使某一条祖先路径返回 `Allow`，仍必须 (MUST) 遍历所有祖先闭包，任意祖先命中 `Deny` 即全局裁决 `Deny`（对齐 AWS SCP / Cedar forbid-overrides）。
+必须 (MUST) 强制 `EXHAUSTIVE_ANCESTOR_CLOSURE` 与 `short_circuit_on_allow: false`：在菱形或多父 DAG 中，即使某一条祖先路径返回 `Allow`，仍必须 (MUST) 遍历所有祖先闭包，任意祖先命中 `Deny` 即必须 (MUST) 全局裁决 `Deny`（对齐 AWS SCP / Cedar forbid-overrides）。
 
-必须 (MUST) 强制三色标记环检测与有界遍历：`max_dag_depth [TO_VALIDATE]`、`max_ancestor_nodes [TO_VALIDATE]`（`I-22`）；命中环或越界即 Fail-Closed 返回 `ERR_DAG_CYCLE_OR_DEPTH_EXCEEDED`。
+必须 (MUST) 强制三色标记环检测与有界遍历：`max_dag_depth [TO_VALIDATE]`、`max_ancestor_nodes [TO_VALIDATE]`（`I-22`）；命中环或越界即必须 (MUST) Fail-Closed 返回 `ERR_DAG_CYCLE_OR_DEPTH_EXCEEDED`。
 
 ### 3.2 `PreEmissionGraphAuthFilterContractV1`
 
-必须 (MUST) 强制 `PRE_EXPANSION_AND_PRE_RANKING`：在图邻接展开、打分排序与上下文组装之前执行作用域过滤。
+必须 (MUST) 强制 `PRE_EXPANSION_AND_PRE_RANKING`：作用域过滤必须 (MUST) 在图邻接展开、打分排序与上下文组装之前执行。
 
 严禁 (MUST NOT) 向调用方暴露 `filtered_count`、被拒节点 ID 或区分「不存在 vs 无权访问」的差异错误码，阻断存在性推断侧信道（`I-13`）。
 
