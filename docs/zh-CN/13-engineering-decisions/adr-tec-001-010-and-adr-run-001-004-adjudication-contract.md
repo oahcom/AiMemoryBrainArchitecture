@@ -48,7 +48,7 @@ document_metadata:
 ---
 
 - 源规范: [13-engineering-decisions/adr-tec-001-010-and-adr-run-001-004-adjudication-contract.md](../../../13-engineering-decisions/adr-tec-001-010-and-adr-run-001-004-adjudication-contract.md)
-- 源版本: 8f8c6dbf6ae3a078ea595944e9bcb2b2f05a9c1c
+- 源版本: c7d73b032ce87b70da3ceb199f09a899c517e49d
 
 # `ADR-TEC-001..010` 2026 生产级选型基线与 `ADR-RUN-001..004` 裁决收口契约
 
@@ -66,10 +66,10 @@ document_metadata:
 
 | ADR | 领域 | Phase 1（Local-First） | Phase 2（Cloud-Native） | 规范性护栏 |
 |---|---|---|---|---|
-| `ADR-TEC-001` | 主事务数据库 | SQLite WAL + 同库 Transactional Outbox | PostgreSQL | MUST NOT 将 Turso/libSQL 作为核心依赖（Rust 引擎仍处 beta 且存在 2026-10 收购风险）。 |
+| `ADR-TEC-001` | 主事务数据库 | 嵌入式事务存储 + 同库 Transactional Outbox | PostgreSQL | MUST NOT 将 Turso/libSQL 作为核心依赖（Rust 引擎仍处 beta 且存在 2026-10 收购风险）。 |
 | `ADR-TEC-002` | 持久化与容灾 | 单事务原子落盘 + 租约认领 Outbox + Litestream v0.5 | Postgres CDC + 持久消息队列 | MUST 将 Litestream v0.5 界定为异步 PITR 容灾，MUST NOT 宣称零丢失 HA。 |
-| `ADR-TEC-003` | 词法搜索 | SQLite FTS5（同库强事务一致） | Tantivy（Rust） | MUST 保持与规范提交的事务一致性。 |
-| `ADR-TEC-004` | 向量与时序图谱 | FTS5 + LanceDB（>10万）/ sqlite-vec（<10万）+ SQLite 双时态递归 CTE | pgvectorscale 或 Qdrant 1.20+ + Graphiti + HippoRAG 2 PPR | MUST NOT 依赖上游 KuzuDB（已于 2025-10-10 正式归档只读）。 |
+| `ADR-TEC-003` | 词法搜索 | 嵌入式全文索引（同库强事务一致） | Tantivy（Rust） | MUST 保持与规范提交的事务一致性。 |
+| `ADR-TEC-004` | 向量与时序图谱 | 嵌入式全文索引 + 嵌入式向量索引（按规模分层）+ 嵌入式双时态递归 CTE | pgvectorscale 或 Qdrant 1.20+ + Graphiti + HippoRAG 2 PPR | MUST NOT 依赖上游 KuzuDB（已于 2025-10-10 正式归档只读）。 |
 | `ADR-TEC-005` | Embedding 与 Reranker | ONNX Runtime（`Qwen3-Embedding-0.6B/4B`、`Qwen3-Reranker-0.6B` / `BGE-Reranker-v2-M3`） | 同左 + 仅核心高频切片启用 ColBERTv2 | SHOULD 将 ColBERTv2 严格限定于高频核心切片。 |
 | `ADR-TEC-006` | 本地生成推理 | `llama.cpp`（GBNF）在 12–16GB VRAM 运行 `Qwen3-14B / 30B-A3B / 8B (Q4)` | `vLLM`（XGrammar / llguidance） | MUST 强制执行语法约束的结构化抽取。 |
 | `ADR-TEC-007` | BMCP 与 A2A | MCP 2026-07-28 无状态 Streamable HTTP + `server/discover` + `io.modelcontextprotocol/tasks` | A2A v1.0.0 跨 Agent 边界 | MUST 使用显式 Handle；MUST NOT 依赖隐式会话粘滞。 |

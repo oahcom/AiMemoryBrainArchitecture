@@ -52,7 +52,7 @@ document_metadata:
 - Version: 1.0.0-draft
 - Status: **Draft / Normative architecture target**
 - Source: [Normative source specification](../../../13-engineering-decisions/adr-tec-001-010-and-adr-run-001-004-adjudication-contract.md)
-- Source revision: 8f8c6dbf6ae3a078ea595944e9bcb2b2f05a9c1c
+- Source revision: c7d73b032ce87b70da3ceb199f09a899c517e49d
 - Scope: pure architecture specification closing Issue `#3142` on top of merged PR `#3179` (`defe85172e`); zero edits to `crates/**`, `decision-register.md`, or `INDEX.md`.
 
 ## 1. Baseline Anchor and Residual Closure Scope
@@ -65,10 +65,10 @@ document_metadata:
 
 | ADR | Domain | Phase 1 (Local-First) | Phase 2 (Cloud-Native) | Normative Guardrail |
 |---|---|---|---|---|
-| `ADR-TEC-001` | Primary DB | SQLite WAL + same-DB Transactional Outbox | PostgreSQL | MUST NOT adopt Turso/libSQL as core dependency (beta Rust engine / Oct 2026 acquisition risk). |
+| `ADR-TEC-001` | Primary DB | Embedded Transactional Store + same-DB Transactional Outbox | PostgreSQL | MUST NOT adopt Turso/libSQL as core dependency (beta Rust engine / Oct 2026 acquisition risk). |
 | `ADR-TEC-002` | Persistence & DR | Single-TX atomic write + lease-claimed Outbox + Litestream v0.5 | Postgres CDC + durable queue | MUST classify Litestream v0.5 as async PITR DR, MUST NOT claim zero-loss HA. |
-| `ADR-TEC-003` | Lexical Search | SQLite FTS5 (same-DB transactional consistency) | Tantivy (Rust) | MUST preserve transactional parity with canonical commit. |
-| `ADR-TEC-004` | Vector & Graph | FTS5 + LanceDB (>100k) / sqlite-vec (<100k) + SQLite bitemporal CTE | pgvectorscale or Qdrant 1.20+ + Graphiti + HippoRAG 2 PPR | MUST NOT depend on upstream KuzuDB (archived read-only on 2025-10-10). |
+| `ADR-TEC-003` | Lexical Search | Embedded Full-Text Index (same-DB transactional consistency) | Tantivy (Rust) | MUST preserve transactional parity with canonical commit. |
+| `ADR-TEC-004` | Vector & Graph | Embedded Full-Text Index + Embedded Vector Index (tiered by cardinality) + Embedded Bitemporal CTE | pgvectorscale or Qdrant 1.20+ + Graphiti + HippoRAG 2 PPR | MUST NOT depend on upstream KuzuDB (archived read-only on 2025-10-10). |
 | `ADR-TEC-005` | Embed & Rerank | ONNX Runtime (`Qwen3-Embedding-0.6B/4B`, `Qwen3-Reranker-0.6B` / `BGE-Reranker-v2-M3`) | Same + ColBERTv2 on hot slices only | SHOULD bound ColBERTv2 strictly to high-frequency slices. |
 | `ADR-TEC-006` | Local GenAI | `llama.cpp` (GBNF) running `Qwen3-14B / 30B-A3B / 8B (Q4)` in 12–16GB VRAM | `vLLM` (XGrammar / llguidance) | MUST enforce grammar-constrained structured extraction. |
 | `ADR-TEC-007` | BMCP & A2A | MCP 2026-07-28 stateless Streamable HTTP + `server/discover` + `io.modelcontextprotocol/tasks` | A2A v1.0.0 cross-agent boundary | MUST use explicit handles; MUST NOT rely on implicit session stickiness. |
