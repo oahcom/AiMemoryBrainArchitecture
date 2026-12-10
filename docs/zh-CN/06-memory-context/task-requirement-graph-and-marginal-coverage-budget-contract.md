@@ -38,7 +38,7 @@ document_metadata:
     zh-CN: null
 ---
 - 源规范：[`06-memory-context/task-requirement-graph-and-marginal-coverage-budget-contract.md`](../../../06-memory-context/task-requirement-graph-and-marginal-coverage-budget-contract.md)
-- 源版本：8fda90ff371ac55e1df6192f1176528e8be4d2a8
+- 源版本：6db622d22f176bce03a2ac9998886078d0256fdb
 
 # 任务需求图、硬过滤次模边际覆盖与跨分词器预算契约（`CM17-05`）
 
@@ -56,18 +56,18 @@ document_metadata:
 ## 2. `HardFilteredSubmodularCoverageOptimizerContract`
 
 - **阶段 A — 不可绕过硬过滤与成本守卫**：在阶段 B 打分前，必须（MUST）100% 拦截触发 `AUTHZ_DENIED_I13`、`FORGOTTEN_I20`、`STALE_TEMPORAL`、`ENV_MISMATCH` 或 `INTEGRITY_FAIL` 的候选，且必须（MUST）对 `cost(e) <= 0`、`NaN`、`Inf` 或缺失字节/Token 成本的候选执行失败封闭拒绝（`ERR_INVALID_CANDIDATE_COST`）。
-- **阶段 B — 形式化次模覆盖、依赖门控与确定性平局决胜**：定义单调次模覆盖函数 $F(S) = \sum_{r \in V} w_r \cdot \text{eff\_cov}_r(S) - \Phi_{\text{pen}}(S)$，其中 $\text{cov}_r(S) = \min(1, \sum_{e \in S} c(e,r))$，依赖覆盖下限组合规则为：当且仅当 $\forall v \in \text{deps}(u),\; \text{eff\_cov}_v(S) \ge \text{min\_coverage\_floor}_v$ 时 $\text{eff\_cov}_u(S) = \text{cov}_u(S)$，否则为 $0$；$\Phi_{\text{pen}}(S)$ 聚合冗余、延迟、压缩失真与不确定性隐藏惩罚（所有权重标 `[TO_VALIDATE]`）。贪心选择最大化 $\Delta F(e \mid S) / \text{cost}(e)$，并列时必须（MUST）按 `(priority_tier_rank, -p0_conflict_floor_gain, cost(e), canonical_candidate_id)` 升序字典序执行确定性平局决胜。
+- **阶段 B — 依赖门控覆盖目标与确定性平局决胜**：定义依赖门控覆盖目标函数 $F(S) = \sum_{r \in V} w_r \cdot \text{eff\_cov}_r(S) - \Phi_{\text{pen}}(S)$，其中 $\text{cov}_r(S) = \min(1, \sum_{e \in S} c(e,r))$，依赖覆盖下限组合规则为：当且仅当 $\forall v \in \text{deps}(u),\; \text{eff\_cov}_v(S) \ge \text{min\_coverage\_floor}_v$ 时 $\text{eff\_cov}_u(S) = \text{cov}_u(S)$，否则为 $0$（注：前置阈值门控会引入非次模互补跃迁，故阶段 B 执行受约束依赖门控贪心启发式而不再宣称次模 $(1-1/e)$ 近似保证）；$\Phi_{\text{pen}}(S)$ 聚合冗余、延迟、压缩失真与不确定性隐藏惩罚（所有权重标 `[TO_VALIDATE]`）。贪心选择最大化 $\Delta F(e \mid S) / \text{cost}(e)$，并列时必须（MUST）按 `(priority_tier_rank, -p0_conflict_floor_gain, cost(e), canonical_candidate_id)` 升序字典序执行确定性平局决胜。
 - **显式充分性报告**：当必选或依赖门控底线无法装入时，必须（MUST）显式输出 `SUFFICIENCY_INCOMPLETE` + `unmet_requirements[]` + `OverflowPlan`；严禁（FORBIDDEN）静默截断 `I-14` `CONFLICT_DISCLOSURE` 节点。
 
 ## 3. `CrossTokenizerBudgetAccountingContract`（`Owner G` <-> `Owner H`）
 
-- **双轨对账公式与未知分词器失败封闭守卫**：同步强制硬合取约束 $\sum_{e \in S} \text{bytes}(e) \le B_{\text{canon}} \land \sum_{e \in S} \text{tokens}_{\text{mode}}(e) \le T_{\text{eff}}$，由 `adapter_tokenizer_profile_id` 与 $m_{\text{var}} = \text{tokenizer\_variance\_safety\_margin\_pct} / 100$（`[TO_VALIDATE]`）参数化。三种模式对账公式：`EXACT_PREFLIGHT_API` 采用 $T_{\text{eff}} = \lfloor T_{\text{exact}}(1 - m_{\text{var}}) \rfloor$；`LOCAL_BPE_ESTIMATE` 采用 $T_{\text{eff}} = \lfloor T_{\text{bpe}}(1 - m_{\text{var}}) \rfloor$；`BYTE_RATIO_FALLBACK` 采用 $T_{\text{eff}} = \lfloor (B_{\text{canon}} / \rho_{\min})(1 - m_{\text{var}}) \rfloor$（$\rho_{\min}$ 标 `[TO_VALIDATE]`）。未注册或空的 `adapter_tokenizer_profile_id` 必须（MUST）失败封闭拒绝（`ERR_UNKNOWN_TOKENIZER_PROFILE`）；preflight 不可用时必须（MUST）严格沿 `EXACT_PREFLIGHT_API -> LOCAL_BPE_ESTIMATE -> BYTE_RATIO_FALLBACK` 降级并输出审计记录。
+- **双轨对账公式与未知分词器失败封闭守卫**：同步强制硬合取约束 $\sum_{e \in S} \text{bytes}(e) \le B_{\text{canon}} \land \sum_{e \in S} \text{tokens}_{\text{mode}}(e) \le T_{\text{eff}}$，由 `adapter_tokenizer_profile_id` 与 $m_{\text{var}} = \text{tokenizer\_variance\_safety\_margin\_pct} / 100$（`[TO_VALIDATE]`）参数化。三种模式对账公式：`EXACT_PREFLIGHT_API` 采用 $T_{\text{eff}} = \lfloor T_{\text{exact}}(1 - m_{\text{var}}) \rfloor$；`LOCAL_BPE_ESTIMATE` 采用 $T_{\text{eff}} = \lfloor T_{\text{bpe}}(1 - m_{\text{var}}) \rfloor$；`BYTE_RATIO_FALLBACK` 采用 $T_{\text{eff}} = \lfloor (B_{\text{canon}} / \rho_{\min})(1 - m_{\text{var}}) \rfloor$（$\rho_{\min}$ 标 `[TO_VALIDATE]`）。未注册或空的 `adapter_tokenizer_profile_id` 必须（MUST）失败封闭拒绝（`ERR_UNKNOWN_TOKENIZER_PROFILE`），且 `\rho_{\min} <= 0`、非有限值、`m_var < 0` 或 `m_var >= 1` 必须（MUST）以 `ERR_INVALID_BUDGET_PARAMETER` 失败封闭拒绝。各模式必须（MUST）仅从当前激活计数器读取 `tokens_mode(e)`（`EXACT_PREFLIGHT_API` 服务端 preflight、`LOCAL_BPE_ESTIMATE` 本地 BPE 或 `BYTE_RATIO_FALLBACK` 规范 UTF-8 `bytes(e)/\rho_{\min}`），每次发生模式降级切换时必须（MUST）对 `S` 全量重算 `\sum tokens_mode(e)` 与 `T_eff`，且 preflight 不可用时必须（MUST）严格沿 `EXACT_PREFLIGHT_API -> LOCAL_BPE_ESTIMATE -> BYTE_RATIO_FALLBACK` 降级并输出审计记录。
 - **固定 L1–L5 确定性降级序**：
   1. `L1`：丢弃冗余 `P3_BACKGROUND` 项。
   2. `L2`：裁剪冗长 `P2_EVIDENCE_ANCHOR` 摘录但保留溯源句柄。
   3. `L3`：调用外科手术式压缩（委托 `CM16-04`）。
   4. `L4`：为可延后 `P1_CORE_GOAL` 面向输出 `OverflowPlan`。
-  5. `L5`：硬失败封闭停止（`ERR_MANDATORY_BUDGET_EXHAUSTED`）——当 L1–L4 耗尽或即便在 `BYTE_RATIO_FALLBACK` 下仍无法在 $(B_{\text{canon}}, T_{\text{eff}})$ 内装入 `P0_MANDATORY` 或 `I-14` `CONFLICT_DISCLOSURE` 时触发，不得（MUST NOT）丢弃 `P0_MANDATORY` 或 `CONFLICT_DISCLOSURE`。
+  5. `L5`：硬失败封闭停止（`ERR_MANDATORY_BUDGET_EXHAUSTED`）——仅当 L1–L4 确定性降级序已耗尽且在当前计数模式（含 `BYTE_RATIO_FALLBACK`）下仍无法于 $(B_{\text{canon}}, T_{\text{eff}})$ 内装入 `P0_MANDATORY` 或 `I-14` `CONFLICT_DISCLOSURE` 时触发，不得（MUST NOT）丢弃 `P0_MANDATORY` 或 `CONFLICT_DISCLOSURE`。
 
 ## 4. 可证伪验收门禁（`GATE-CM17-05-01`..`06`）
 
