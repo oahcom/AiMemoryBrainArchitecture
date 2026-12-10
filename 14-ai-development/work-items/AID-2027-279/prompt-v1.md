@@ -1,0 +1,1 @@
+Track Q pure-architecture closure for Issue #3339 (SR15-05) on release/2026-12-10: author standalone end-to-end five-path latency budget, relative timeout propagation, backpressure/degradation enums, and activation calibration hysteresis contract with 1:1 EN/ZH bilingual mirrors, exact Source revision blob SHA, and AID-2027-279 registration, without editing crates/** or INDEX.md.
