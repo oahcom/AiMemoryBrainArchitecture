@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2027-580
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: null
+  pull_request_number: 3549
+  source_branch: fix/pr3086-candidate-isolation-race
+  created_at: "2026-12-10T12:42:58Z"
+  expires_at: "2026-12-24T12:42:58Z"
+  nonce: "83460f346b2d2151da06c376a11a74f1"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2027-580/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2027-580
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
