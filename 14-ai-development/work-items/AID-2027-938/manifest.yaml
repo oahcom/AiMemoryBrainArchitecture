@@ -13,7 +13,7 @@ acceptance_authority: NOT_ASSIGNED
 attribution: "User-authorized delivery for Issue #3478 (PR #3620) targeting release/2026-12-10."
 date: "2026-12-10"
 repository: oahcom/AiMemoryBrainArchitecture
-base_branch: release/2026-12-10
+base_branch: release/2026-12-11
 base_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
 scope:
   objective: "Deliver scoped change for Issue #3478 (PR #3620) bound 1-to-1 to AID-2027-938."
