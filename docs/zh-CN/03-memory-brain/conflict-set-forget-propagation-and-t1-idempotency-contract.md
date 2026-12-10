@@ -33,7 +33,7 @@ document_metadata:
 ---
 
 - Source: [Canonical specification](../../../03-memory-brain/conflict-set-forget-propagation-and-t1-idempotency-contract.md)
-- Source revision: eae4b70e7321af09c6adae6aed78a533e7ac2ebb
+- Source revision: 317ca83c18299abe1b06c48f5d8fd20ddbf3b068
 
 # ConflictSet/TypedSupersedes 遗忘传播与 Forget T1 幂等重入契约
 
@@ -76,9 +76,10 @@ document_metadata:
 
 1. **聚合载荷擦除**：在 T1 同步失效边界内，必须从 `ConflictSet` 聚合体中清除已遗忘成员的内容、摘要、摘录与标识性元数据。
 2. **`TypedSupersedes` 边失效**：凡源端或目标端被权威 Forget Tombstone 覆盖的 `TypedSupersedes` 边，均必须失效并从谱系遍历、检索与冲突消解中排除。
-3. **裁决作废与基数归一化（覆盖全部既有状态）**：
-   - 若受影响 `ConflictSet` 原处于 `resolved` 或 `accepted_coexistence`，且被遗忘成员对原裁决起决定性作用，或导致剩余活跃未遗忘成员少于两条，则原裁决必须作废，且不得继续保持权威效用。
-   - 无论受影响 `ConflictSet` 原处于何种状态（`open`、`resolved` 或 `accepted_coexistence`），均必须原子执行基数归一化：若仍剩余两条及以上活跃未遗忘冲突成员，该集合必须保持或回退至 `open` 重新裁决；若剩余活跃未遗忘成员不足两条（包括原处于 `open` 状态的两成员集合退化为单成员），该 `ConflictSet` 必须清理退场且不泄露已遗忘成员信息。
+3. **确定性裁决作废与状态迁移（覆盖全部既有状态）**：
+   - **剩余活跃未遗忘成员不足两条**（无论原处于 `open`、`resolved` 或 `accepted_coexistence`，包括原处于 `open` 状态的两成员集合退化为单成员）：原裁决（若有）必须作废，该 `ConflictSet` 必须清理退场且不泄露已遗忘成员信息。
+   - **仍剩余两条及以上活跃未遗忘成员，且原处于 `open`，或原处于 `resolved`/`accepted_coexistence` 且原裁决已作废**（被遗忘成员起决定性作用，或缺少明确证明原裁决继续有效的权威证据）：已作废裁决不得继续保留为 `resolved` 或 `accepted_coexistence`，该集合必须保持或迁移至 `open` 重新裁决。
+   - **仍剩余两条及以上活跃未遗忘成员，且原处于 `resolved` 或 `accepted_coexistence` 并具备明确权威非决定性证据**：仅当权威裁决证据明确证明被遗忘成员非决定性且原裁决在清除全部已遗忘成员数据后仍有效时，方可保留原 `resolved` 或 `accepted_coexistence` 状态；证据缺失或存在歧义时必须 fail-closed 作废原裁决并迁移至 `open`。
 
 ## 4. Forget T1 同步失效集合与幂等重入等价性
 
@@ -105,7 +106,7 @@ Forget T1 定义单一完整的逻辑同步失效集合，必须在 T1 提交边
 |---|---|---|
 | `CSFP-NEG-01` | 持久化层返回未识别状态或缺少权威消歧证据的 `Adjudicated`/`Closed` 记录 | fail-closed；拒绝未映射或歧义状态标记 |
 | `CSFP-NEG-02` | `RestoreFenced` 或 `ForgetFence` 权威缺失时读写 `ConflictSet` | fail-closed；零读取且零变更 |
-| `CSFP-NEG-03` | 遗忘覆盖 `resolved` 状态 `ConflictSet` 成员 | 擦除聚合载荷，作废原裁决，按剩余活跃成员重开（`>= 2`）或退场（`< 2`）且零泄露 |
+| `CSFP-NEG-03` | 遗忘覆盖 `resolved` 或 `accepted_coexistence` 状态 `ConflictSet` 的决定性成员（或缺少非决定性证据） | 擦除聚合载荷，作废原裁决（不得保留 `resolved`/`accepted_coexistence`），按剩余活跃成员迁移至 `open`（`>= 2`）或退场（`< 2`）且零泄露 |
 | `CSFP-NEG-04` | 遗忘覆盖 `TypedSupersedes` 源端或目标端 | 边失效并从谱系/检索中排除 |
 | `CSFP-NEG-05` | 存在带外遗留向量索引条目时触发 Forget T1 幂等重入 | 执行完整 `（a）–（d）` 集合并同步失效遗留向量索引条目 |
 | `CSFP-NEG-06` | 重入分支因围栏已存在而企图跳过索引失效 | 按违反 `CSFP-I06` 契约拒绝 |

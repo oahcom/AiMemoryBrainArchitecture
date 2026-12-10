@@ -33,7 +33,7 @@ document_metadata:
 ---
 
 - Source: [Canonical specification](../../../03-memory-brain/conflict-set-forget-propagation-and-t1-idempotency-contract.md)
-- Source revision: eae4b70e7321af09c6adae6aed78a533e7ac2ebb
+- Source revision: 317ca83c18299abe1b06c48f5d8fd20ddbf3b068
 
 # ConflictSet/TypedSupersedes Forget Propagation and Forget T1 Idempotent Re-entry Contract
 
@@ -76,9 +76,10 @@ When any `Claim`/`Memory` referenced by a `ConflictSet` or serving as an endpoin
 
 1. **Aggregate payload erasure**: within the T1 synchronous invalidation boundary, the forgotten member's content, summary, excerpt, and identifying metadata MUST be purged from the `ConflictSet` aggregate.
 2. **`TypedSupersedes` edge invalidation**: any `TypedSupersedes` edge whose source or target is covered by an authoritative Forget Tombstone MUST be invalidated and excluded from lineage traversal, retrieval, and conflict resolution.
-3. **Adjudication invalidation and cardinality normalization (all prior states)**:
-   - If the affected `ConflictSet` was in `resolved` or `accepted_coexistence` and the forgotten member was decisive to the ruling or reduces remaining active non-forgotten members below two, the prior adjudication MUST be invalidated and MUST NOT remain authoritative.
-   - Regardless of prior state (`open`, `resolved`, or `accepted_coexistence`), cardinality normalization MUST apply atomically: if two or more active non-forgotten conflicting members remain, the set MUST remain or transition to `open` for fresh adjudication; if fewer than two active non-forgotten members remain (including an initially `open` two-member set reduced to a singleton), the `ConflictSet` MUST be retired without disclosing the forgotten member.
+3. **Deterministic adjudication invalidation and state transition (all prior states)**:
+   - **Fewer than 2 active non-forgotten members remain** (from any prior state `open`, `resolved`, or `accepted_coexistence`, including an initially `open` two-member set reduced to a singleton): any prior adjudication MUST be invalidated and the `ConflictSet` MUST be retired without disclosing the forgotten member.
+   - **2+ active non-forgotten members remain and prior state was `open`, OR prior state was `resolved`/`accepted_coexistence` and the prior adjudication is invalidated** (because the forgotten member was decisive, or authoritative evidence does not explicitly establish continued validity): the invalidated adjudication MUST NOT be retained as `resolved` or `accepted_coexistence`, and the set MUST remain in or transition to `open` for fresh adjudication.
+   - **2+ active non-forgotten members remain and prior state was `resolved` or `accepted_coexistence` with explicit authoritative non-decisiveness evidence**: the prior `resolved` or `accepted_coexistence` state MAY be retained solely when authoritative adjudication evidence explicitly establishes that the forgotten member was non-decisive and the ruling remains valid after purging all forgotten-member data; missing or ambiguous evidence MUST fail closed by invalidating the ruling and transitioning to `open`.
 
 ## 4. Forget T1 synchronous invalidation and idempotent re-entry parity
 
@@ -105,7 +106,7 @@ Forget T1 defines one complete logical synchronous invalidation set that MUST ex
 |---|---|---|
 | `CSFP-NEG-01` | Persistence layer emits unrecognized token or ambiguous `Adjudicated`/`Closed` record lacking authoritative disambiguation evidence | Fail closed; reject unmapped or ambiguous state token |
 | `CSFP-NEG-02` | Read/write `ConflictSet` while `RestoreFenced` or `ForgetFence` authority is missing | Fail closed; zero read or mutation |
-| `CSFP-NEG-03` | Forget covers a member of a `resolved` `ConflictSet` | Purge aggregate payload, invalidate prior ruling, re-open (`>= 2` active) or retire (`< 2` active) without leaking forgotten member |
+| `CSFP-NEG-03` | Forget covers a decisive (or unevidenced non-decisive) member of a `resolved` or `accepted_coexistence` `ConflictSet` | Purge aggregate payload, invalidate prior ruling (MUST NOT retain `resolved`/`accepted_coexistence`), transition to `open` (`>= 2` active) or retire (`< 2` active) without leaking forgotten member |
 | `CSFP-NEG-04` | Forget covers source or target of `TypedSupersedes` | Invalidate edge and exclude from lineage/retrieval |
 | `CSFP-NEG-05` | Forget T1 idempotent re-entry with residual out-of-band vector index entry | Execute full `(a)–(d)` set and synchronously invalidate residual vector index entry |
 | `CSFP-NEG-06` | Re-entry path attempts to skip index invalidation because fence already exists | Rejected as contract violation (`CSFP-I06`) |
