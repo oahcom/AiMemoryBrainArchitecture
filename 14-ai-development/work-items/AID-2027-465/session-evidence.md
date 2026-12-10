@@ -48,7 +48,7 @@ document_metadata:
 
 ## Work item
 
-AID-2027-465 — Stage 1 pure-architecture specification for Issue `#3768` (`SEC20-01`) targeting `release/2026-12-10` at base commit `acf223d174a5894b200f029751b61f0e90e15177`.
+AID-2027-465 — Stage 1 pure-architecture specification for Issue `#3768` (`SEC20-01`). Current PR `#3825` target: `release/2026-12-11` at base commit `88ec0983d2d39b085fe346dda07566c610d26a84` (originally authored against historical baseline `release/2026-12-10` at `acf223d174a5894b200f029751b61f0e90e15177`, preserved verbatim in `prompt-v1.md`).
 
 ## Session role / use case
 
