@@ -92,10 +92,9 @@ review:
   implementation_identity: NOT_AVAILABLE
   reviewer_identity: NOT_ASSIGNED
   evidence_refs:
-  - 14-ai-development/work-items/AID-2027-602/session-evidence.md
-  - 14-ai-development/work-items/AID-2027-602/prompt-v1.md
-  blocker_reason: Independent cold-start reviews and Owner acceptance are not claimed
-    by this Work Item.
+    - 14-ai-development/work-items/AID-2027-602/session-evidence.md
+    - 14-ai-development/work-items/AID-2027-602/prompt-v1.md
+  blocker_reason: Independent cold-start reviews and Owner acceptance are not claimed by this Work Item.
   exception_ref: null
   reviewed_base_sha: null
   reviewed_head_sha: null
