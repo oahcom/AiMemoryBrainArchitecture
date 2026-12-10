@@ -84,7 +84,7 @@ Because this repository has no `CODEOWNERS` or `.github/CODEOWNERS` file, `path_
    - `G`: `06-memory-context`
    - `H`: `08-bmcp-protocol`
    - `I`: `00-governance`, `09-security-governance`, `10-storage-consistency`, `14-ai-development`, `.github`, `scripts`, `tests`, `.governance`
-2. **Localized Docs Normalization**: `docs/en/<layer>/...` and `docs/zh-CN/<layer>/...` strip the `docs/{en,zh-CN}/` prefix and resolve by `<layer>`.
+2. **Localized Docs Normalization**: `docs/en/<top-level-dir>/...` and `docs/zh-CN/<top-level-dir>/...` strip the `docs/{en,zh-CN}/` prefix and then resolve through the same authoritative top-level directory matrix above. A bare layer letter (`docs/en/B/...`) is not a resolvable top-level segment and fails closed.
 3. **Rename Dual-Path Check**: Renamed files evaluate both `filename` and `previous_filename`.
 4. **High-Risk Domain Overlays**:
    - Paths matching `forget`, `fence`, or `auth` domains overlay `D` + `I`.
@@ -98,7 +98,7 @@ Since Owners `A`–`I` operate as independent AI sessions that often comment thr
 ### Required Format
 
 ```markdown
-<!-- AIMBA_OWNER_ACK {"repo":"oahcom/AiMemoryBrainArchitecture","pr_number":3861,"head_sha":"0123456789abcdef0123456789abcdef01234567","owner_id":"I","owner_session_id":"550e8400-e29b-41d4-a716-446655440000","ack_timestamp":"2026-12-10T16:30:00Z"} -->
+<!-- AIMBA_OWNER_ACK {"repo":"oahcom/AiMemoryBrainArchitecture","pr_number":3861,"head_sha":"0123456789abcdef0123456789abcdef01234567","owner":"I","owner_role":"owner:I","owner_session_id":"550e8400-e29b-41d4-a716-446655440000","ack_timestamp":"2026-12-10T16:30:00Z","semantic_patch_hash":"9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"} -->
 ```
 
 ### Three-Layer Anti-Forgery Rules (`L-02` / `L-03` / `L-04`)
@@ -106,21 +106,24 @@ Since Owners `A`–`I` operate as independent AI sessions that often comment thr
 1. **Exact Binding**:
    - `repo` and `pr_number` must match the target repository and PR.
    - `head_sha` must be the exact 40-character lowercase hex SHA of the current PR `HEAD`.
-   - `owner_id` must be a single letter in `A`–`I` belonging to `required_owners`.
+   - `owner` must be a single letter in `A`–`I` belonging to `required_owners` (the `owner:A`..`owner:I` form is accepted too).
+   - `owner_role` (or its alias `role`) is mandatory and must be a non-producer role; it is matched against `allowed_roles_by_owner[<owner>]` when that Owner has an explicit allow-list, otherwise against the default `{owner, architect, owner:<owner>}` set.
    - `owner_session_id` must be a valid UUID.
-   - `ack_timestamp` must be UTC ISO-8601 (`Z` or `+00:00`), not earlier than `head_commit_timestamp`, and within allowed clock skew (`<= now + 5m`).
+   - `ack_timestamp` must be UTC ISO-8601 (`Z` or `+00:00`), not earlier than `head_commit_timestamp`, within allowed clock skew (`<= now + 5m`), and within `ack_ttl_hours`.
+   - `semantic_patch_hash` (64 lowercase hex) is mandatory whenever the validator computes the diff hash, i.e. when the CI path reads the PR diff.
 2. **`SessionIdentityRatchetContext` Mutual Exclusion**:
-   - `owner_session_id` must be strictly different from `worker_session_id`, `author_session_id`, and all `committer_session_ids` on the PR.
-   - `owner_session_id` must not appear in `retired_session_ids`, and if bound in `session_role_bindings`, must match `owner:<owner_id>`.
-   - When multiple Owners are required, each `owner_id` must use a **distinct** `owner_session_id` (one AI session cannot sign for two Owners).
+   - `owner_session_id` must be strictly different from `worker_session_id`, `author_session_id`, and `committer_session_id` on the PR.
+   - `owner_session_id` must not appear in `retired_session_ids`, and the declared `owner_role` must satisfy `allowed_roles_by_owner` / the default role set for that `owner`.
+   - When multiple Owners are required, each `owner` must use a **distinct** `owner_session_id` (one AI session cannot sign for two Owners).
 3. **Comment Integrity**:
    - ACKs inside the PR description (`pr_body`) or minimized comments (`is_minimized: true`) are rejected.
+   - An `AIMBA_OWNER_ACK` block whose JSON is undecodable, lacks `owner`, or carries any key outside `owner_ack.v1.schema.json` is reported as `malformed_owner_ack_payload` instead of being silently ignored.
 
 ## 4. Distinct-Account Native GitHub `APPROVED` Review
 
 If a human or separate bot account (strictly distinct from `pr_author_login` and all PR committers) submits a native GitHub `APPROVED` review:
 
-- It is accepted for its mapped `owner_id` **only if** `review.commit_id == head_sha` and its latest review state is `APPROVED` (not subsequently `DISMISSED` or overridden by `CHANGES_REQUESTED`).
+- It is accepted for its mapped `owner` **only if** `review.commit_id == head_sha` and its latest review state is `APPROVED` (not subsequently `DISMISSED` or overridden by `CHANGES_REQUESTED`).
 - Any unresolved `CHANGES_REQUESTED` review blocks fast-track regardless of `AIMBA_OWNER_ACK` comments.
 
 ## 5. Automatic Invalidation on Conflict Resolution or New Push

@@ -48,7 +48,7 @@ document_metadata:
 ---
 
 - Source: [owner-ack-guidance-v1.en.md](owner-ack-guidance-v1.en.md)
-- Source revision: 8dec06c6c8b3ff0831f904e6a355f35b7abf6c39
+- Source revision: cc2e29df708712c7605da5645e432f55cf7bb7da
 
 # AIMBA 快车道 Owner 签认与 Agent 渐进引导规范（v1）
 
@@ -87,7 +87,7 @@ document_metadata:
    - `G`：`06-memory-context`
    - `H`：`08-bmcp-protocol`
    - `I`：`00-governance`、`09-security-governance`、`10-storage-consistency`、`14-ai-development`、`.github`、`scripts`、`tests`、`.governance`
-2. **双语文档路径归一化**：`docs/en/<layer>/...` 与 `docs/zh-CN/<layer>/...` 先剥离 `docs/{en,zh-CN}/` 前缀，再按 `<layer>` 映射。
+2. **双语文档路径归一化**：`docs/en/<顶层目录>/...` 与 `docs/zh-CN/<顶层目录>/...` 先剥离 `docs/{en,zh-CN}/` 前缀，再按上述权威顶层目录矩阵映射；裸层级字母路径（如 `docs/en/B/...`）不是可解析的顶层段，一律 fail-closed。
 3. **重命名双路径校验**：重命名文件必须同时校验 `filename` 与 `previous_filename`。
 4. **高危域联动叠加**：
    - 命中 `forget`、`fence`、`auth` 域路径时，强制叠加 `D` + `I`。
@@ -101,7 +101,7 @@ document_metadata:
 ### 标准格式
 
 ```markdown
-<!-- AIMBA_OWNER_ACK {"repo":"oahcom/AiMemoryBrainArchitecture","pr_number":3861,"head_sha":"0123456789abcdef0123456789abcdef01234567","owner_id":"I","owner_session_id":"550e8400-e29b-41d4-a716-446655440000","ack_timestamp":"2026-12-10T16:30:00Z"} -->
+<!-- AIMBA_OWNER_ACK {"repo":"oahcom/AiMemoryBrainArchitecture","pr_number":3861,"head_sha":"0123456789abcdef0123456789abcdef01234567","owner":"I","owner_role":"owner:I","owner_session_id":"550e8400-e29b-41d4-a716-446655440000","ack_timestamp":"2026-12-10T16:30:00Z","semantic_patch_hash":"9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"} -->
 ```
 
 ### 三重防伪校验规则（`L-02` / `L-03` / `L-04`）
@@ -109,21 +109,24 @@ document_metadata:
 1. **精确字段绑定**：
    - `repo` 与 `pr_number` 必须与目标仓库及 PR 编号一致。
    - `head_sha` 必须精确匹配当前 PR `HEAD` 的 40 位小写十六进制 SHA。
-   - `owner_id` 必须为 `A`–`I` 之一且属于 `required_owners`。
+   - `owner` 必须为 `A`–`I` 之一且属于 `required_owners`（亦接受 `owner:A`..`owner:I` 形式）。
+   - `owner_role`（或其别名 `role`）为必填且不得为生产者角色；该 Owner 若在 `allowed_roles_by_owner[<owner>]` 中配置了显式白名单，则必须命中该白名单，否则按默认 `{owner, architect, owner:<owner>}` 判定。
    - `owner_session_id` 必须为合法 UUID。
-   - `ack_timestamp` 必须为 UTC ISO-8601 时间戳（`Z` 或 `+00:00`），不得早于 `head_commit_timestamp`，且不得超前当前时间超过容忍时钟偏移（`<= now + 5m`）。
+   - `ack_timestamp` 必须为 UTC ISO-8601 时间戳（`Z` 或 `+00:00`），不得早于 `head_commit_timestamp`，不得超前当前时间超过容忍时钟偏移（`<= now + 5m`），且须在 `ack_ttl_hours` 内。
+   - `semantic_patch_hash`（64 位小写十六进制）在校验器计算 diff 哈希时（即 CI 路径读取 PR diff 时）为必填。
 2. **`SessionIdentityRatchetContext` 严格互异**：
-   - `owner_session_id` 必须严格不同于 PR 的 `worker_session_id`、`author_session_id` 及所有提交的 `committer_session_ids`。
-   - `owner_session_id` 不得出现在 `retired_session_ids` 中；若在 `session_role_bindings` 中存在绑定记录，必须匹配 `owner:<owner_id>`。
-   - 当存在多个必选 Owner 时，各 `owner_id` 的 `owner_session_id` 必须**两两互异**（单会话不得冒充多个 Owner）。
+   - `owner_session_id` 必须严格不同于 PR 的 `worker_session_id`、`author_session_id` 及 `committer_session_id`。
+   - `owner_session_id` 不得出现在 `retired_session_ids` 中；声明的 `owner_role` 必须满足该 `owner` 的 `allowed_roles_by_owner` 或默认角色集。
+   - 当存在多个必选 Owner 时，各 `owner` 的 `owner_session_id` 必须**两两互异**（单会话不得冒充多个 Owner）。
 3. **评论来源隔离**：
    - 写在 PR 描述（`pr_body`）中的签认块或已被折叠（`is_minimized: true`）的评论一律拒收。
+   - `AIMBA_OWNER_ACK` 块若 JSON 无法解析、缺少 `owner`，或携带 `owner_ack.v1.schema.json` 之外的任何键，一律记录 `malformed_owner_ack_payload` 诊断，不再静默忽略。
 
 ## 4. 异账号 GitHub 原生 `APPROVED` Review 采信
 
 若存在非 PR 作者且非 PR 提交者的独立 GitHub 账号提交原生 `APPROVED` Review：
 
-- 仅当 `review.commit_id == head_sha` 且该账号最新状态仍为 `APPROVED`（未被 `DISMISSED` 或后续 `CHANGES_REQUESTED` 覆盖）时，采信其对应映射的 `owner_id`。
+- 仅当 `review.commit_id == head_sha` 且该账号最新状态仍为 `APPROVED`（未被 `DISMISSED` 或后续 `CHANGES_REQUESTED` 覆盖）时，采信其对应映射的 `owner`。
 - 任何未解决的 `CHANGES_REQUESTED` 均直接一票否决快车道，不受 `AIMBA_OWNER_ACK` 评论豁免。
 
 ## 5. 解冲突或新 Push 后旧 ACK 自动失效
