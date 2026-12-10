@@ -54,7 +54,7 @@ document_metadata:
 - 文档 ID：D-FORGET-GATE-001
 - 版本：1.0（拆分式双语伴随文档）
 - 源分支：session-d-memory-brain-2026-11-16
-- 源文件版本：cb2c00c1c86bc438c2f4bff3c5352467e9cb2b08
+- 源文件版本：a5dbc96242210ccfe04848f6202dd530e7d1cea8
 - 源规范：[完整的根级源文件](../../../03-memory-brain/forget-fence-operation-and-publication-gate.md)
 - 英文对应：[Forget Fence Operation and Publication Gate](../../en/03-memory-brain/forget-fence-operation-and-publication-gate.md)
 - 状态：D 语义契约为 DECIDED；E/Storage 执行、I 授权新鲜度和跨模块 Conformance 仍为 OPEN
@@ -65,7 +65,7 @@ document_metadata:
 
 `03-memory-brain/forget-fence-operation-and-publication-gate.md`
 
-在历史源文件版本 `f333d17d520658ec07ad95c85f99fbdaef384a66`（提交 `bb79adc92cf186bbd3acc7c081b1dff6561b1422`）下，该根级 canonical source artifact 曾为 80,203 字节、626 行（`wc -l`）。这是历史快照，并非当前源文件版本；当前源文件版本为 `cb2c00c1c86bc438c2f4bff3c5352467e9cb2b08`（见上方“源文件版本”）。在早期审查基线提交 `40afc35eb83761aa0f64dac893198bb064542a49` 中，Blob `807b9f4c9e5656ce767c5c55f0e5945e48ff159f` 曾为 77,668 字节、626 行。其 metadata 声明 `canonical_status: Canonical`、`normative_status: Informative`。它包含完整且未拆分的源正文，包括原始操作契约、Phase 3.6 线性化与证明材料，以及 Phase 3.6.2 JF-10 / COC Owner 决议。
+在历史源文件版本 `f333d17d520658ec07ad95c85f99fbdaef384a66`（提交 `bb79adc92cf186bbd3acc7c081b1dff6561b1422`）下，该根级 canonical source artifact 曾为 80,203 字节、626 行（`wc -l`）。这是历史快照，并非当前源文件版本；当前源文件版本为 `a5dbc96242210ccfe04848f6202dd530e7d1cea8`（见上方“源文件版本”）。在早期审查基线提交 `40afc35eb83761aa0f64dac893198bb064542a49` 中，Blob `807b9f4c9e5656ce767c5c55f0e5945e48ff159f` 曾为 77,668 字节、626 行。其 metadata 声明 `canonical_status: Canonical`、`normative_status: Informative`。它包含完整且未拆分的源正文，包括原始操作契约、Phase 3.6 线性化与证明材料，以及 Phase 3.6.2 JF-10 / COC Owner 决议。
 
 下方链接的四份文档是该完整 canonical source artifact 的双语拆分阅读派生件。它们将源材料组织为并行阅读的四个部分，不替代根级 canonical source artifact，也不独立建立新的 canonical authority。
 
