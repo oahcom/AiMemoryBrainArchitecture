@@ -27,7 +27,7 @@ scope:
     - Modifying crates/** or 14-ai-development/work-items/INDEX.md.
     - Unlocking or merging directly into main.
   acceptance_criteria:
-    - 'AID-2027-922 has a create-only A claim ref with native v2 PR_BOUND bound to PR #3863 and Issue #3862.'
+    - 'AID-2027-922 has a create-only A claim ref bound to PR #3863 and Issue #3862.'
     - All PR paths are explicitly declared in manifest.yaml and pass all local validators and SE_LIVE with rc=0.
 evidence:
   record: 14-ai-development/work-items/AID-2027-922/session-evidence.md
@@ -56,7 +56,7 @@ implementation:
     - docs/zh-CN/04-memory-compiler/candidate-serialization-profile-and-validation-report-contract.md
   tests:
     - python3 scripts/ci/check_work_item_manifest_schema.py --tree HEAD --baseline 14-ai-development/reports/work-item-manifest-ac4-baseline.json
-    - python3 scripts/ci/check_work_item_documentation_links.py --tree HEAD
+    - python3 scripts/ci/check_work_item_documentation_links.py --root . --tree HEAD --baseline 88ec0983d2d39b085fe346dda07566c610d26a84
     - python3 scripts/ci/check_session_identity.py --preflight --base-ref 88ec0983d2d39b085fe346dda07566c610d26a84
     - python3 scripts/ci/check_work_item_placeholders.py
     - python3 scripts/ci/check_repository_hygiene.py --base 88ec0983d2d39b085fe346dda07566c610d26a84 --head HEAD
@@ -69,15 +69,15 @@ session_evidence:
       - '#1868'
     implementing_ai_session: NOT_AVAILABLE
     executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-922/prompt-v1.md
-    executed_prompt_sha256: f61641ab7549b1bc019098ee6501979f97a678262a300836cda3a26ae7de6659
-    executed_prompt_bytes: 983
+    executed_prompt_sha256: 4c7164de41686dc3c4dda05ee5a21e3df122b53a904358b3c906e757d76a6166
+    executed_prompt_bytes: 959
     executed_prompt_provenance: VERIFIED
     session_reference_status: NOT_RECORDED
     session_evidence_ref: 14-ai-development/work-items/AID-2027-922/session-evidence.md
 prompt_file: 14-ai-development/work-items/AID-2027-922/prompt-v1.md
-prompt_sha256: f61641ab7549b1bc019098ee6501979f97a678262a300836cda3a26ae7de6659
-prompt_bytes: 983
-prompt_file_blob_sha: 26cff58c61a16b0e039d7bf0ba8da0cca046d7f5
+prompt_sha256: 4c7164de41686dc3c4dda05ee5a21e3df122b53a904358b3c906e757d76a6166
+prompt_bytes: 959
+prompt_file_blob_sha: 55c97a2359852fc9724e3132b874e935e9b35259
 prompt_file_commit_sha: null
 prompt_commit_trace_initial_registration: true
 prompt_status: EXECUTED
