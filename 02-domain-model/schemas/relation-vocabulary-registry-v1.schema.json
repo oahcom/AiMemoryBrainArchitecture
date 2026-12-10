@@ -283,6 +283,7 @@
       "type": "object",
       "additionalProperties": false,
       "required": [
+        "predicate_id",
         "source_tenant_ref",
         "target_tenant_ref",
         "source_scope_ref",
@@ -290,6 +291,9 @@
         "authorization_decision_ref"
       ],
       "properties": {
+        "predicate_id": {
+          "$ref": "#/$defs/predicateId"
+        },
         "source_tenant_ref": {
           "type": "string",
           "minLength": 1

@@ -91,6 +91,7 @@ def valid_contract() -> dict:
             "inverse_traversal_mode": "DERIVED_AT_QUERY_TIME",
             "max_derived_inverse_fanout": 500,
             "scope_isolation_proof": {
+                "predicate_id": "core:part_of",
                 "source_tenant_ref": "tenant-a",
                 "target_tenant_ref": "tenant-a",
                 "source_scope_ref": "scope-a",
@@ -162,7 +163,9 @@ def symmetric_types_match(entry: dict) -> bool:
     ) == set(direction["target_types"])
 
 
-def validate_relation_vocabulary_contract(contract: dict) -> None:
+def validate_relation_vocabulary_contract(
+    contract: dict, predicate_id: str | None = None
+) -> None:
     """Authoritative contract validation entry point combining JSON Schema and semantic invariants."""
     VALIDATOR.validate(contract)
     if not registry_bindings_are_unique(contract["entries"]):
@@ -175,15 +178,26 @@ def validate_relation_vocabulary_contract(contract: dict) -> None:
     if contract["edge_policy"]["materialized_predicates"] and not materialization_is_registry_approved(contract):
         raise ValueError("materialized predicate is not registry-approved")
     proof = contract["edge_policy"]["scope_isolation_proof"]
+    bound_predicate_id = proof["predicate_id"]
+    if predicate_id is not None and predicate_id != bound_predicate_id:
+        raise ValueError("scope_isolation_proof predicate_id mismatch")
+    matches = [
+        entry
+        for entry in contract["entries"]
+        if entry["predicate_id"] == bound_predicate_id
+    ]
+    if len(matches) != 1:
+        raise ValueError(
+            f"scope_isolation_proof references unregistered or ambiguous predicate_id: {bound_predicate_id}"
+        )
+    bound_entry = matches[0]
     if proof["source_tenant_ref"] != proof["target_tenant_ref"]:
         raise ValueError("cross-tenant relation edges are unconditionally denied")
     if proof["source_scope_ref"] != proof["target_scope_ref"]:
-        allows_shared = any(
-            entry["cross_scope_policy"] == "EXPLICIT_SHARED_AUTH_ONLY"
-            for entry in contract["entries"]
-        )
-        if not allows_shared:
-            raise ValueError("cross-scope relation denied under DENY_CROSS_SCOPE")
+        if bound_entry["cross_scope_policy"] != "EXPLICIT_SHARED_AUTH_ONLY":
+            raise ValueError(
+                f"cross-scope relation denied for {bound_predicate_id} under DENY_CROSS_SCOPE"
+            )
         if not proof.get("cross_scope_authorized") or not proof.get("explicit_sharing_grant_ref"):
             raise ValueError("cross-scope relation requires explicit sharing authorization proof")
 
@@ -261,10 +275,11 @@ def test_gate_cm18_01_02_canonical_single_edge_and_inverse_query() -> None:
     symmetric["algebraic_properties"]["symmetric"] = True
     symmetric["canonical_direction"]["target_types"] = ["Account"]
     contract["entries"] = [symmetric]
+    contract["edge_policy"]["scope_isolation_proof"]["predicate_id"] = "core:related_to"
     with pytest.raises(ValueError, match="symmetric predicate"):
-        validate_relation_vocabulary_contract(contract)
+        validate_relation_vocabulary_contract(contract, predicate_id="core:related_to")
     symmetric["canonical_direction"]["target_types"] = ["Entity"]
-    validate_relation_vocabulary_contract(contract)
+    validate_relation_vocabulary_contract(contract, predicate_id="core:related_to")
 
     # The canonical orientation is an ordered pair, not two stored rows.
     source_id, target_id = sorted(("node-z", "node-a"))
@@ -389,7 +404,36 @@ def test_gate_cm18_01_05_scope_proof_and_all_budgets_are_bounded() -> None:
             "explicit_sharing_grant_ref": "share-grant-001",
         }
     )
-    validate_relation_vocabulary_contract(cross_scope_ok)
+    validate_relation_vocabulary_contract(cross_scope_ok, predicate_id="core:part_of")
+
+    # Mixed-policy registry: DENY_CROSS_SCOPE predicate MUST NOT inherit EXPLICIT_SHARED_AUTH_ONLY from another entry.
+    mixed = valid_contract()
+    shareable = valid_entry(predicate_id="core:shareable")
+    shareable["registry_identity"]["relation_type"] = "shareable"
+    shareable["cross_scope_policy"] = "EXPLICIT_SHARED_AUTH_ONLY"
+    private_only = valid_entry(predicate_id="core:private_only")
+    private_only["registry_identity"]["relation_type"] = "private_only"
+    private_only["cross_scope_policy"] = "DENY_CROSS_SCOPE"
+    mixed["entries"] = [shareable, private_only]
+    mixed["edge_policy"]["scope_isolation_proof"].update(
+        {
+            "predicate_id": "core:private_only",
+            "target_scope_ref": "scope-b",
+            "cross_scope_authorized": True,
+            "explicit_sharing_grant_ref": "share-grant-002",
+        }
+    )
+    with pytest.raises(ValueError, match="DENY_CROSS_SCOPE"):
+        validate_relation_vocabulary_contract(mixed, predicate_id="core:private_only")
+
+    mixed["edge_policy"]["scope_isolation_proof"]["predicate_id"] = "core:shareable"
+    validate_relation_vocabulary_contract(mixed, predicate_id="core:shareable")
+
+    # Unregistered predicate in scope_isolation_proof fails closed.
+    unregistered_proof = valid_contract()
+    unregistered_proof["edge_policy"]["scope_isolation_proof"]["predicate_id"] = "core:nonexistent"
+    with pytest.raises(ValueError, match="unregistered or ambiguous"):
+        validate_relation_vocabulary_contract(unregistered_proof)
 
     budgets = {
         "max_derived_inverse_fanout": contract["edge_policy"][

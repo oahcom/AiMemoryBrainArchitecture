@@ -46,7 +46,7 @@ document_metadata:
 # 关系词表治理与溯源 DAG 契约（CM18-01）
 
 - 源规范：[`02-domain-model/relation-vocabulary-governance-and-provenance-dag-contract.md`](../../../02-domain-model/relation-vocabulary-governance-and-provenance-dag-contract.md)
-- 源版本：39dd4d75568114ad2f53cd8b9167011bbd7e9341
+- 源版本：ba380b265de17a064504eb7dfd94d1aafa1c8f88
 
 ## 1. 范围、非重叠边界与不变量
 - **关联 Issue / 赛道**：`#3655`（`CM18-01`、`INT-P1-06`，Owner B）。
@@ -89,7 +89,7 @@ document_metadata:
    - `max_derived_inverse_fanout`：`500 [TO_VALIDATE]`（单跳查询）。
 4. **端点授权与 Scope 证明**：
    - 正向或逆向遍历前，读取方都必须同时获得两个端点引用及固定词表条目的授权。授权检查必须先于结果计数、扇出披露以及节点/边存在性差异的暴露。
-   - `scope_isolation_proof` 必须绑定两个端点的租户与 Scope 引用，并携带双端授权决策的 `authorization_decision_ref`。跨租户边一律无条件拒绝。在默认 `DENY_CROSS_SCOPE` 下拒绝跨 Scope 关系边；在 `EXPLICIT_SHARED_AUTH_ONLY` 下，同租户跨 Scope 边还必须同时提供 `cross_scope_authorized: true` 与可验证的 `explicit_sharing_grant_ref`。调用方拥有一端访问权不代表拥有另一端访问权；证明缺失、过期或不可验证时，必须以 `ERR_REL_PROV_CROSS_TENANT_OR_SCOPE_DENIED` fail-closed。
+   - `scope_isolation_proof` 必须绑定精确的 `predicate_id`、两个端点的租户与 Scope 引用，并携带双端授权决策的 `authorization_decision_ref`；逐谓词 `cross_scope_policy` 仅针对该绑定词表条目判定，严禁跨谓词继承或串用。跨租户边一律无条件拒绝。在默认 `DENY_CROSS_SCOPE` 下拒绝跨 Scope 关系边；在 `EXPLICIT_SHARED_AUTH_ONLY` 下，同租户跨 Scope 边还必须同时提供 `cross_scope_authorized: true` 与可验证的 `explicit_sharing_grant_ref`。调用方拥有一端访问权不代表拥有另一端访问权；证明缺失、过期或不可验证时，必须以 `ERR_REL_PROV_CROSS_TENANT_OR_SCOPE_DENIED` fail-closed。
    - 逆向视图是同一规范边的查询投影，不是第二个谓词或可独立变更的事实。对称边只存储一次，按字典序较小的 `node_id` 作为 source；当 `irreflexive=true` 时拒绝自环。
 
 ## 4. ProvenanceDagAcyclicityAndCycleGuardV1

@@ -46,7 +46,7 @@ document_metadata:
 # Relation Vocabulary Governance and Provenance DAG Contract (CM18-01)
 
 - Source: [`02-domain-model/relation-vocabulary-governance-and-provenance-dag-contract.md`](../../../02-domain-model/relation-vocabulary-governance-and-provenance-dag-contract.md)
-- Source revision: 39dd4d75568114ad2f53cd8b9167011bbd7e9341
+- Source revision: ba380b265de17a064504eb7dfd94d1aafa1c8f88
 
 ## 1. Scope, Non-Overlap, and Invariants
 - **Issue / Track**: `#3655` (`CM18-01`, `INT-P1-06`, Owner B).
@@ -89,7 +89,7 @@ document_metadata:
    - `max_derived_inverse_fanout`: `500 [TO_VALIDATE]` per query hop.
 4. **Endpoint Authorization and Scope Proof**:
    - Before either forward or inverse traversal, the reader MUST be authorized for both endpoint references and the pinned registry entry. Authorization MUST precede result counts, fanout disclosure, and node/edge existence distinctions.
-   - `scope_isolation_proof` MUST bind both endpoint tenant and scope references and carry an `authorization_decision_ref` for the dual-endpoint authorization decision. Cross-tenant edges are unconditionally denied. Under default `DENY_CROSS_SCOPE`, cross-scope relation edges are denied; under `EXPLICIT_SHARED_AUTH_ONLY`, same-tenant cross-scope edges additionally require `cross_scope_authorized: true` and a verifiable `explicit_sharing_grant_ref`. A caller's access to one endpoint MUST NOT imply access to the other; missing, expired, or unverifiable proof fails closed with `ERR_REL_PROV_CROSS_TENANT_OR_SCOPE_DENIED`.
+   - `scope_isolation_proof` MUST bind the exact `predicate_id`, both endpoint tenant and scope references, and carry an `authorization_decision_ref` for the dual-endpoint authorization decision; per-predicate `cross_scope_policy` is evaluated strictly against that bound registry entry and MUST NOT be inherited across other predicates. Cross-tenant edges are unconditionally denied. Under default `DENY_CROSS_SCOPE`, cross-scope relation edges are denied; under `EXPLICIT_SHARED_AUTH_ONLY`, same-tenant cross-scope edges additionally require `cross_scope_authorized: true` and a verifiable `explicit_sharing_grant_ref`. A caller's access to one endpoint MUST NOT imply access to the other; missing, expired, or unverifiable proof fails closed with `ERR_REL_PROV_CROSS_TENANT_OR_SCOPE_DENIED`.
    - The reverse view is a query projection of the same canonical edge, not a second predicate or independently mutable fact. Symmetric edges are stored once using the lexicographically smaller `node_id` as source; a self-edge is rejected when `irreflexive=true`.
 
 ## 4. ProvenanceDagAcyclicityAndCycleGuardV1
