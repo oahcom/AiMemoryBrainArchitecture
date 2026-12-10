@@ -41,9 +41,9 @@ document_metadata:
     canonical_conflict_status: None
     normative_status: Normative
   bilingual_counterpart:
-    source: null
-    en: null
-    zh-CN: null
+    source: "13-engineering-decisions/layer-12-conformance-and-rt-traceability-convergence.md"
+    en: "13-engineering-decisions/layer-12-conformance-and-rt-traceability-convergence.en.md"
+    zh-CN: "13-engineering-decisions/layer-12-conformance-and-rt-traceability-convergence.md"
 ---
 # Layer-12 Conformance Root, Verdict Crosswalk, and `I-01`–`I-24` ↔ `RT-01..RT-20` Traceability Convergence (`#3112`)
 
@@ -54,7 +54,7 @@ document_metadata:
 
 ## 1. Unified Layer-12 Acceptance Matrix Index (4-Source Convergence)
 
-To eliminate the four-way split across governance, engineering decisions, adversarial matrices, and Layer-12 mirrors (`#3112`), this governed specification under `13-engineering-decisions/` serves as the **canonical Layer-12 convergence index**, binding all four acceptance artifacts under a single traceability model:
+To eliminate the four-way split across governance, engineering decisions, adversarial matrices, and Layer-12 mirrors (`#3112`), this English document is the bilingual mirror of the Chinese canonical source at `13-engineering-decisions/layer-12-conformance-and-rt-traceability-convergence.md`. The Chinese source alone is Canonical; this mirror preserves semantic parity and does not establish a second authority.
 
 | Artifact | Role in Layer-12 | Authority / Scope |
 |---|---|---|
@@ -68,14 +68,14 @@ To eliminate the four-way split across governance, engineering decisions, advers
 
 ## 2. Unified Verdict State Machine Crosswalk (`DOC-TEST-001` ↔ `rt-evidence-ledger` ↔ `rt_contract.json`)
 
-Every test suite (`TC-01`–`TC-12`) and regression gate (`RT-01`–`RT-20`) MUST obey the following unique, fail-closed state mapping:
+Every test suite (`TC-01`–`TC-12`) and regression gate (`RT-01`–`RT-20`) MUST obey the following unique, fail-closed state mapping. A full block with no evidence is `UNVERIFIED`; a partial block with reviewable partial evidence is `PARTIAL`; complete proof is `PROVEN`; and a reproducible counterexample is `FAIL`. Every state other than `PROVEN` MUST retain `coverage_complete: false`:
 
 | `DOC-TEST-001` State | `rt-evidence-ledger` Tier | `rt_contract.json` Status | Normative Transition & Closure Rule |
 |---|---|---|---|
 | `TO_VALIDATE` | `UNVERIFIED` | `coverage_complete: false` (`UNVERIFIED`) | Candidate design or unreviewed contract; MUST NOT be reported as executed or `PROVEN` |
 | `NOT_RUN` | `UNVERIFIED` | `coverage_complete: false` (`UNVERIFIED`) | Executable suite exists or is planned, but no exact-head run artifact exists |
-| `BLOCKED` | `PARTIAL` | `coverage_complete: false` (`UNVERIFIED`) | Upstream contract or `crates/**` dependency absent causing partial/full block; deterministically mapped to `PARTIAL` with explicit gap note |
-| `FAIL` | `UNVERIFIED` (blocks promotion) | `FAIL` (CI gate failure) | Reproducible counterexample or tautology detected (`RT-08` tautology treated as `UNVERIFIED`) |
+| `BLOCKED` (full block; no evidence) | `UNVERIFIED` | `coverage_complete: false` (`UNVERIFIED`) | Required dependency is absent and no valid partial proof exists; do not infer coverage or quality |\n| `BLOCKED` (partial block; partial evidence) | `PARTIAL` | `coverage_complete: false` (`UNVERIFIED`) | Reviewable partial proof exists, but at least one required dependency/path remains blocked; record the gap explicitly |
+| `FAIL` (reproducible counterexample) | `FAIL` | `FAIL` (CI gate failure) | A reproducible counterexample exists; invalid/tautological evidence without a counterexample remains `UNVERIFIED` (e.g. `RT-08`) |
 | `PASS` (partial suite) | `PARTIAL` | `coverage_complete: false` (`UNVERIFIED`) | Local/unit tests pass, but >=1 V3/Layer invariant or production-path proof remains open |
 | `PASS` (full invariant closure) | `PROVEN` | `coverage_complete: true` (`PASS`) | Exact-head `test result: ok.` + zero skips + zero production bypasses across all mapped invariants |
 
