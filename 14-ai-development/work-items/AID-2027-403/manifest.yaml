@@ -1,0 +1,108 @@
+work_item_id: AID-2027-403
+title: "Pure-Arch Phase 2+ Model-First metamodel, formal verification & anti-cheat gates contract (Issue #3151)"
+class: DOC
+risk: UNASSESSED
+risk_rationale: >-
+  Standalone Phase 2+ pure-architecture specification and 1:1 EN/zh-CN mirrors
+  for Issue #3151 bound 1-to-1 to AID-2027-403. Zero crates/**, scripts/**,
+  00-governance/**, or INDEX.md changes. No human Owner risk assessment recorded.
+status: IN_PROGRESS
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: >-
+  User-authorized Track S C3 pure-architecture contract and 1-to-1 Work Item
+  registration for Issue #3151 targeting release/2026-12-10.
+
+date: "2026-12-10"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: release/2026-12-10
+
+scope:
+  objective: >-
+    Define the Phase 2+ pure-architecture contract for Model-First metamodeling
+    (CALM/LikeC4), locked-invariant formal verification (Alloy 6/Quint/Quint Connect),
+    invariants_manifest.toml, and five Anti-Cheat Verification Gates for Issue #3151.
+  in_scope:
+    - "01-system-architecture/model-first-metamodel-formal-verification-and-anti-cheat-contract.md"
+    - "docs/en/01-system-architecture/model-first-metamodel-formal-verification-and-anti-cheat-contract.md"
+    - "docs/zh-CN/01-system-architecture/model-first-metamodel-formal-verification-and-anti-cheat-contract.md"
+    - "14-ai-development/work-items/AID-2027-403/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-403/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-403/session-evidence.md"
+  out_of_scope:
+    - "Modifying crates/**, scripts/**, 00-governance/**, or 14-ai-development/work-items/INDEX.md."
+    - "Implementing Rust/SQLite WAL turmoil DST harness (delegated to oahcom/AiMemoryBrain#42)."
+  acceptance_criteria:
+    - "AID-2027-403 has a create-only A claim ref and origin/work-item-claims projection bound to Issue #3151."
+    - "Root contract and 1:1 EN/zh-CN mirrors pass all 4 local validators with 0 new violations and <= +500 net lines."
+
+evidence:
+  record: "14-ai-development/work-items/AID-2027-403/session-evidence.md"
+  prompt: "14-ai-development/work-items/AID-2027-403/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2027-403/session-evidence.md"
+  implementation: NOT_APPLICABLE
+
+documentation:
+  - path: "01-system-architecture/model-first-metamodel-formal-verification-and-anti-cheat-contract.md"
+    relationship: design
+  - path: "docs/en/01-system-architecture/model-first-metamodel-formal-verification-and-anti-cheat-contract.md"
+    relationship: reference
+  - path: "docs/zh-CN/01-system-architecture/model-first-metamodel-formal-verification-and-anti-cheat-contract.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-403/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-403/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-403/session-evidence.md"
+    relationship: evidence
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    Standalone Phase 2+ pure-architecture contract plus 1:1 EN/zh-CN mirrors
+    and 3-file AID-2027-403 Work Item bundle for Issue #3151. No Rust or CI code modified.
+  files_changed:
+    - "01-system-architecture/model-first-metamodel-formal-verification-and-anti-cheat-contract.md"
+    - "docs/en/01-system-architecture/model-first-metamodel-formal-verification-and-anti-cheat-contract.md"
+    - "docs/zh-CN/01-system-architecture/model-first-metamodel-formal-verification-and-anti-cheat-contract.md"
+  tests:
+    - "python3 scripts/test_check_document_management.py"
+    - "python3 scripts/check_source_revision_pointers.py"
+    - "python3 scripts/check_bilingual_docs.py"
+    - "python3 scripts/ci/check_work_item_documentation_links.py --tree HEAD"
+
+session_evidence:
+  - role: "Worker session for Track S C3 pure-architecture contract authoring and AID-2027-403 registration for Issue #3151."
+    issue_refs:
+      - "#3151"
+    implementing_ai_session: NOT_AVAILABLE
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-403/prompt-v1.md"
+    executed_prompt_sha256: "74cef4241c0fc79521b7b7138d1480e4882efb42ec7aed4a54f7f27148428e55"
+    executed_prompt_bytes: 779
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-403/session-evidence.md"
+
+prompt_file: "14-ai-development/work-items/AID-2027-403/prompt-v1.md"
+prompt_sha256: "74cef4241c0fc79521b7b7138d1480e4882efb42ec7aed4a54f7f27148428e55"
+prompt_bytes: 779
+prompt_file_blob_sha: "8dbee458f5e4f05f4c02504b747287a9fa509542"
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-403/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-403/prompt-v1.md"
+  blocker_reason: "Independent cold-start reviews and Owner acceptance are not claimed by this Work Item; no reviewer UUID or approval is fabricated."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
