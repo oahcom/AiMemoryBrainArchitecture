@@ -1013,6 +1013,5 @@ class RustShowOutputTest(unittest.TestCase):
         self.assertIn(self.CASES[0], detail)
 
 
-
 if __name__ == "__main__":
     unittest.main()

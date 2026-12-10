@@ -239,7 +239,12 @@ LIBTEST_OK_RESULT_COUNT_PATTERN = re.compile(
 
 
 def _extract_passed_rust_cases(stdout: str) -> set[str]:
-    """Extract passed case names only when libtest header, summary, and footer agree."""
+    """Extract passed case names only when libtest header, summary, and footer agree.
+
+    Closes captured --show-output spoofing and direct stdout injection during normal
+    stable libtest runs (in-process std::process::exit(0) harness hijacking is out of
+    scope of a stdout parser, equivalent to deleting assertions in the test binary).
+    """
     lines = (stdout or "").splitlines()
     summary_lines: list[str] = []
     for line in lines:
