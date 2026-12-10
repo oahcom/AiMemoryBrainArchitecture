@@ -370,10 +370,16 @@ No new implementation or runtime test result is asserted by this addendum.
 | D | Forget 请求标识、范围及传播确认 | D Owner | 请求/确认追踪记录及失败测试 | PENDING | REQUIRED |
 | E | Forget 状态转换及生命周期完成报告 | E Owner | 状态转换追踪记录及生命周期测试 | PENDING | REQUIRED |
 | F | Forget 向 Context 和派生表示的传播 | F Owner | Context 失效追踪记录及回归测试 | PENDING | REQUIRED |
-| G | Forget 在治理和策略边界上的强制执行 | G Owner | 策略决策记录及执行测试 | PENDING | REQUIRED |
+| G | Storage / Context（存储 / 上下文） | Owner G | 上下文分区、重放缓冲区截断代次、派生上下文残留和策略边界摘要 | PENDING | REQUIRED |
 | H | Forget 经集成接口向下游传播 | H Owner | 集成确认追踪记录及端到端测试 | PENDING | REQUIRED |
-| Storage | 规范数据删除、派生索引清理及持久化验证 | Storage Owner | 删除回执、一致性检查及恢复测试 | PENDING | REQUIRED |
+| Storage execution evidence (not an Owner) | Owners G + D + I joint | 加密擦除/压缩清除/物理销毁方法、密钥销毁、压缩水位、备份层 Fence 和联合验证证据 | PENDING | REQUIRED |
 
+
+
+
+### SEC17-04 清单完备性与跨 Owner 证据
+
+D/I 封闭世界注册表对账、影子消费者隔离、G/Storage 权威归属更正及六域 DSSE 载荷契约，详见[全局遗忘清单完备性与跨 Owner 证据契约](global-forget-inventory-completeness-and-cross-owner-evidence-contract.md)。上方旧矩阵必须按该契约解释；物理 Storage 执行是由 Owner G、D、I 联合治理的证据角色，不是独立 Owner。
 
 ## Bug-07 收敛——共享 Forget 元数据与防回滚记录
 

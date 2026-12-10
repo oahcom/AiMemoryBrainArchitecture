@@ -361,10 +361,16 @@ This addendum supplements the existing architecture contract without superseding
 | D | Forget request identity, scope, and propagation acknowledgment | D Owner | Request/acknowledgment trace and failure tests | PENDING | REQUIRED |
 | E | Forget state transition and lifecycle completion reporting | E Owner | State-transition trace and lifecycle tests | PENDING | REQUIRED |
 | F | Forget propagation to context and derived representations | F Owner | Context invalidation trace and regression tests | PENDING | REQUIRED |
-| G | Forget enforcement at governance and policy boundaries | G Owner | Policy decision records and enforcement tests | PENDING | REQUIRED |
+| G | Storage / Context | Owner G | Context partitions, replay-buffer cutoff generation, derived-context residuals and policy-boundary digest | PENDING | REQUIRED |
 | H | Forget propagation through integration and downstream interfaces | H Owner | Integration acknowledgment trace and E2E tests | PENDING | REQUIRED |
-| Storage | Canonical deletion, derived-index cleanup, and persistence verification | Storage Owner | Deletion receipts, consistency checks, and recovery tests | PENDING | REQUIRED |
+| Storage execution evidence (not an Owner) | Owners G + D + I jointly | Sanitization method, key destruction, compaction watermark, backup-tier fence and joint verification evidence | PENDING | REQUIRED |
 
+
+
+
+### SEC17-04 completeness and cross-owner evidence
+
+The closed-world D/I registry reconciliation, shadow-consumer quarantine, corrected G/Storage authority mapping and six-domain DSSE payload contract are specified in [`global-forget-inventory-completeness-and-cross-owner-evidence-contract.md`](global-forget-inventory-completeness-and-cross-owner-evidence-contract.md). The legacy matrix above is interpreted using that contract; physical Storage execution is evidence jointly governed by Owners G, D and I, never an independent Owner.
 
 ## Bug-07 convergence — shared Forget metadata and anti-rollback record
 

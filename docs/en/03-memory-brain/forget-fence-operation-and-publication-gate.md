@@ -159,3 +159,8 @@ Part 4 covers:
 **Important:** DECIDED describes D-owned domain semantics only. It does not assert that Storage atomicity is implemented, that E/F/G/H/I enforcement is complete, that JF-10 is production-ready, or that Forget is globally or physically complete.
 
 > **Design-Stage Approval Boundary (2026-12-02):** This approval establishes the architecture contract and ownership boundaries only. It does not assert implementation conformance, runtime verification, storage transaction/CAS proof, authorization freshness, or global erasure completion. CR-P1-01 and JF-10 remain implementation-level OPEN until independently evidenced and accepted by the responsible owners.
+
+
+## SEC17-04 global registry and shadow-consumer gate
+
+The D admission/publication boundary MUST consume the jointly signed Owner I + Owner A `GlobalProducerAndRecipientInventoryRegistry` version and digest pins. Any D/I set drift, stale pin, unregistered/retired consumer or indeterminate reconciliation blocks admission/publication with `BLOCKED_REGISTRY_INCOMPLETE` or `ERR_UNREGISTERED_FORGET_TARGET`; runtime shadow detection revokes the capability lease and freezes the overlapping Scope. See [`global-forget-inventory-completeness-and-cross-owner-evidence-contract.md`](../09-security-governance/global-forget-inventory-completeness-and-cross-owner-evidence-contract.md). D remains the sole issuer and advancer of `ForgetFence`; this cross-owner registry does not transfer Fence authority to I.

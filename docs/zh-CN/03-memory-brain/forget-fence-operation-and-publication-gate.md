@@ -159,3 +159,8 @@ document_metadata:
 **重要说明：** DECIDED 仅指 D 拥有的领域语义。它不表示 Storage 原子性已实现、E/F/G/H/I 执行已完成、JF-10 已可用于生产，或 Forget 已在全局/物理层面完成。
 
 > **Design-Stage Approval Boundary (2026-12-02):** This approval establishes the architecture contract and ownership boundaries only. It does not assert implementation conformance, runtime verification, storage transaction/CAS proof, authorization freshness, or global erasure completion. CR-P1-01 and JF-10 remain implementation-level OPEN until independently evidenced and accepted by the responsible owners.
+
+
+## SEC17-04 全局清单与影子消费者门禁
+
+D 准入/发布边界 MUST 使用由 Owner I + Owner A 联合签名的 `GlobalProducerAndRecipientInventoryRegistry` 版本和摘要钉选值。任何 D/I 集合漂移、钉选过期、消费者未注册/已退役或对账不确定，均以 `BLOCKED_REGISTRY_INCOMPLETE` 或 `ERR_UNREGISTERED_FORGET_TARGET` 阻断准入/发布；运行时影子检测必须撤销能力租约并冻结重叠 Scope。详见[全局遗忘清单完备性与跨 Owner 证据契约](../09-security-governance/global-forget-inventory-completeness-and-cross-owner-evidence-contract.md)。D 仍是 `ForgetFence` 的唯一签发与推进者；该跨 Owner 注册表不会将 Fence 权限转移给 I。

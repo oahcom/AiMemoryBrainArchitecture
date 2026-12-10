@@ -88,6 +88,8 @@ Each of the five documents declares `canonical_status: Canonical` in its own fro
 
 ## Canonical I documents
 
+- [SEC17-04 全局遗忘清单完备性、影子消费者隔离与六域证据契约](global-forget-inventory-completeness-and-cross-owner-evidence-contract.md)
+
 - [Global Forget Target Inventory and Completion Evidence Contract](global-forget-target-inventory-and-completion-evidence.md)
 - [Forget, Retention, Backup and Physical Erasure Policy](forget-retention-backup-and-erasure-policy.md)
 - [Principal, ActorRef and Authorization Contract](principal-actor-and-authorization-contract.md)
