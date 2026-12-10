@@ -58,9 +58,10 @@ AI-assisted Work Item claim registration (`AID-2027-522`), evidence-bundle creat
 
 ## Session identity
 
-implementing_ai_session: NOT_AVAILABLE
+implementing_ai_session: NOT_EXPOSED_BY_PLATFORM
 
 - `session_reference_status`: `NOT_RECORDED`.
+- Platform runtime note: remediation pass executed in Gemini session `gemini-c_bbf754b3b063a782` (recorded informatively; `NOT_EXPOSED_BY_PLATFORM` / `NOT_RECORDED` used per `check_session_identity.py`).
 - Neither the original split commit (`9c08e7cf201eaae07e1a7848bd9d5de897e82b0f`) nor this registration runtime exposed a verified ChatGPT conversation UUID for PR `#3351`; original commit provenance `commit:d86a9833f70b8e29d2865e872c1a3cf7bd6e7d3b` is preserved without fabricating a conversation UUID.
 
 ## Actual AI input
