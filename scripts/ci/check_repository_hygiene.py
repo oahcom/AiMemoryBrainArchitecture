@@ -361,6 +361,12 @@ WORK_ITEM_REGISTRY_SCHEMA_RE = re.compile(
     r"00-governance/schemas/work-item-registry\.schema\.json"
 )
 
+# PG2-06 (#3369): canonical Verification Evidence Envelope schema.
+# Exact path only; sibling YAML files under 00-governance/schemas/ remain refused.
+VERIFICATION_EVIDENCE_ENVELOPE_SCHEMA_RE = re.compile(
+    r"00-governance/schemas/verification-evidence-envelope\.schema\.yaml"
+)
+
 # D21: the registry migration program's two non-Markdown artifacts. Each is an
 # exact path, not a directory pattern: a second JSON under
 # registry-adjudications/ or a second YAML under registry-migration/ must stay
@@ -573,6 +579,9 @@ def is_allowed_new_path(path):
         return True
 
     if WORK_ITEM_REGISTRY_SCHEMA_RE.fullmatch(path):
+        return True
+
+    if VERIFICATION_EVIDENCE_ENVELOPE_SCHEMA_RE.fullmatch(path):
         return True
 
     if REGISTRY_ADJUDICATION_SCHEMA_RE.fullmatch(path):
