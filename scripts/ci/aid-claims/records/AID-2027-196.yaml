@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2027-196
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: null
+  pull_request_number: 3569
+  source_branch: arch/issue-3398-namespace-canonicalization-security-contract
+  created_at: "2026-12-10T08:27:03Z"
+  expires_at: "2026-12-24T08:27:03Z"
+  nonce: "e85a3fdef0506337a9a3292d18712adb"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2027-196/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2027-196
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
