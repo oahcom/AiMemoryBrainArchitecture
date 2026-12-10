@@ -61,3 +61,4 @@ document_metadata:
 
 - Delivered standalone Stage 1 pure-architecture normative specification `09-security-governance/partial-scope-projection-digest-and-side-channel-defense-contract.md` with synchronized EN (`docs/en/09-security-governance/partial-scope-projection-digest-and-side-channel-defense-contract.md`) and ZH-CN (`docs/zh-CN/09-security-governance/partial-scope-projection-digest-and-side-channel-defense-contract.md`) mirrors for Issue `#3407` (`SEC14-04`).
 - Completed `AID-2027-158` 3-piece work-item bundle (`manifest.yaml`, `prompt-v1.md`, `session-evidence.md`) with verified `archival_reason` / `archival_reference` metadata keys and zero edits to `crates/**` or `14-ai-development/work-items/INDEX.md`.
+- Session role / use case: Primary implementation session for Issue #3407 (SEC14-04)
