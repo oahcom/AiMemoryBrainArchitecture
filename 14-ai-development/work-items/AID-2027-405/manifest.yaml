@@ -25,12 +25,19 @@ evidence:
   session: "14-ai-development/work-items/AID-2027-405/session-evidence.md"
   implementation: NOT_APPLICABLE
 documentation:
-  - {path: "05-memory-runtime/fence-aware-retrieval-and-cache-convergence-contract.md", relationship: design, blob_sha: "56e35a186b48048baafae98b83a15d96eecc3e2d"}
-  - {path: "docs/en/05-memory-runtime/fence-aware-retrieval-and-cache-convergence-contract.md", relationship: reference}
-  - {path: "docs/zh-CN/05-memory-runtime/fence-aware-retrieval-and-cache-convergence-contract.md", relationship: reference}
-  - {path: "14-ai-development/work-items/AID-2027-405/manifest.yaml", relationship: evidence}
-  - {path: "14-ai-development/work-items/AID-2027-405/prompt-v1.md", relationship: reference}
-  - {path: "14-ai-development/work-items/AID-2027-405/session-evidence.md", relationship: evidence}
+  - path: "05-memory-runtime/fence-aware-retrieval-and-cache-convergence-contract.md"
+    relationship: design
+    blob_sha: "56e35a186b48048baafae98b83a15d96eecc3e2d"
+  - path: "docs/en/05-memory-runtime/fence-aware-retrieval-and-cache-convergence-contract.md"
+    relationship: reference
+  - path: "docs/zh-CN/05-memory-runtime/fence-aware-retrieval-and-cache-convergence-contract.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-405/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-405/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-405/session-evidence.md"
+    relationship: evidence
 implementation:
   status: NOT_APPLICABLE
   summary: "Standalone fence-aware retrieval and cache convergence contract, 1:1 bilingual mirrors, and AID-2027-405 Work Item bundle for PR #3386."
