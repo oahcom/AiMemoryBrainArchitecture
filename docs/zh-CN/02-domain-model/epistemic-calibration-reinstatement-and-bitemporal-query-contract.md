@@ -1,57 +1,76 @@
 # 认识论校准、声明恢复与双时态查询契约（CM18-02）
 
 - 源规范：[`02-domain-model/epistemic-calibration-reinstatement-and-bitemporal-query-contract.md`](../../../02-domain-model/epistemic-calibration-reinstatement-and-bitemporal-query-contract.md)
-- 源版本：74d8f09521995ee550b500a7a4337fc1c0851eae
+- 源版本：fb25602c0820cfdda7377da3291d91ddb835c807
 
 ## 1. 范围、非重叠边界与不变量
-- **关联 Issue / 赛道**：`#3657`（`CM18-02`，Owner B）。
-- **Stage 1 范围**：定义方法限定认识论置信度校准、仅追加声明恢复血缘以及四轴双时态查询语义的独立规范契约。
-- **显式非重叠边界**：模糊时间区间与三值 Allen 代数归口 `CM17-01 (#3536)`；密码学擦除与反复活证明归口 `SEC19-06 (#3586)`。
-- **约束不变量**：`I-04`、`I-05`、`I-14`、`I-15`、`I-22`、`I-23`、`I-24`。
-- **校准规则**：所有未校准统计与时间窗口阈值均标注 `[TO_VALIDATE]`。
+- **关联 Issue / 赛道**：`#3657`（`CM18-02`），主责 **Owner B（Domain Model）**；联合会签 `Owner A, D, E, F, G, I`。
+- **Stage 1 范围**：独立规范契约，闭环 `02-domain-model/epistemic-and-temporal-semantics.md` 审计发现的 4 类认知与审计故障：未校准原始分误作概率、原地反撤回破坏审计血缘、四轴时间混用污染历史视图、以及跨异构方法盲目聚合掩盖冲突。
+- **Stage 2 后续衔接**：既有重叠 PR 合入后，在 `02-domain-model/epistemic-and-temporal-semantics.md` 与 `02-domain-model/core-entities.md` 中补充最小反链。
+- **显式非重叠边界**：模糊时间区间代数与三值 Allen 逻辑委托 `CM17-01 (#3536)`；安全/密码学层擦除与防静默复活证明委托 `SEC19-06 (#3586)`。零 `crates/**` 改动，严禁引入 `I-25`。
+- **约束不变量**：`I-04`、`I-05`、`I-14`、`I-15`、`I-22`、`I-23`、`I-24`；与 `COG-20261209-01`（`OWNER-DECISION-FACT-RETRACTION-001`、权限单调性、无 `[t2, t3)` 时间渗漏）保持一致。
+- **校准规则（`I-22`）**：所有未实测统计阈值与时间窗口上限均显式标注 `[TO_VALIDATE]`。
 
 ## 2. MethodQualifiedConfidenceCalibrationContractV1
 1. **分数与方法限定**：
-   - 每个认识论分数携带 `raw_score`、`calibrated_value`（非 `CALIBRATED` 状态必须为 `null`）、`scale`（`PROBABILITY_0_1 | LOG_ODDS | ORDINAL_TIER | UNBOUNDED_SCORE`）、`method_ref` 与 `calibration_population`。
-   - `calibration_status` 状态集：`CALIBRATED | UNCALIBRATED_RAW | STALE_DRIFT | INSUFFICIENT_SAMPLES`。
-2. **统计校准阈值**：
+   - 每条置信度记录必须携带 `raw_score`、`calibrated_value`、`scale`（`PROBABILITY_0_1 | LOG_ODDS | ORDINAL_TIER | UNBOUNDED_SCORE`）、`method_ref`、`calibration_population` 与 `calibration_status`（`CALIBRATED | UNCALIBRATED_RAW | STALE_DRIFT | INSUFFICIENT_SAMPLES`）。
+   - 非 `CALIBRATED` 状态下 `calibrated_value` 必须强制为 `null`；处于 `CALIBRATED` 状态时必须为 `[0, 1]` 内有限值。严禁将 LLM 原始 logit 或自评分数直接写入 `calibrated_value` 或 `confidence.value` 作为已校准概率。
+2. **统计校准阈值与有效期窗口**：
    - `calibration_sample_size >= 500 [TO_VALIDATE]`。
    - `ece <= 0.05 [TO_VALIDATE]`（高风险域 `<= 0.02 [TO_VALIDATE]`）。
    - `mce <= 0.10 [TO_VALIDATE]`；`brier_score <= 0.15 [TO_VALIDATE]`。
    - `valid_until <= 90d [TO_VALIDATE]`（自校准时间戳起算）。
-3. **禁止跨方法聚合**：
+   - 任何未校准、过期、样本不足或指标超阈的记录进入概率决策时，必须 fail-closed 返回 `ERR_EPI_TEMP_UNCALIBRATED_CONFIDENCE_REJECTED` 或 `ERR_EPI_TEMP_CALIBRATION_STALE_OR_UNDERPOWERED`。
+3. **禁止跨方法盲目聚合守卫**：
    - `aggregation_compatibility_key = hash(scale, method_ref, calibration_population)`。
-   - 跨不同 `aggregation_compatibility_key` 的合并或平均必须 fail-closed 拒绝。
+   - 检测到 `distinct(aggregation_compatibility_key) > 1` 时，算术平均或跨方法盲目聚合必须 fail-closed 返回 `ERR_EPI_TEMP_CROSS_METHOD_AGGREGATION_FORBIDDEN`。
+   - 调用方必须改为透传保留冲突可见性的分方法证据向量（`I-04`、`I-14`），或走显式注册的元校准器。
 
 ## 3. AppendOnlyClaimReinstatementLineageV1
-1. **仅追加恢复**：
-   - 严禁原地修改或直接复活已撤回声明。
-   - 恢复必须创建新声明且满足 `reinstated_claim_id != prior_retracted_claim_id`，通过 `REINSTATES_AFTER_RETRACTION` 建立血缘。
-2. **证据、重评与遗忘围栏放行**：
-   - 恢复必须附带非空 `new_evidence_refs`、新的 `reassessed_confidence_ref` 以及已验证的 `forget_fence_clearance_ref`。
-   - 血缘链长度满足 `max_reinstatement_hops <= 3 [TO_VALIDATE]`，环路必须 fail-closed 拒绝。
+1. **强制追加式新版本**：
+   - 恢复必须创建新声明版本且满足 `reinstated_claim_id != prior_retracted_claim_id`。
+   - 原已撤回记录永久保持不可变终态 `RETRACTED`；原地修改或反撤回必须 fail-closed 触发 `ERR_EPI_TEMP_INPLACE_REINSTATEMENT_FORBIDDEN`。
+2. **必填恢复血缘字段**：
+   - 每次恢复必须记录 `retraction_record_id`、`lineage_relation: REINSTATES_AFTER_RETRACTION`、`reinstatement_reason_code`、非空 `new_evidence_refs`、重新评估的 `reassessed_confidence_ref`（严禁复用旧置信度）、`authorized_by`（满足权限单调性 `>=` 原撤回权限）以及经验证的 `forget_fence_clearance_ref`。
+3. **防震荡、环路与 ForgetFence 守卫**：
+   - 连续撤回-恢复震荡深度必须满足 `max_reinstatement_hops <= 3 [TO_VALIDATE]`；血缘环路或超深必须 fail-closed 触发 `ERR_EPI_TEMP_REINSTATEMENT_CYCLE_OR_DEPTH_EXCEEDED`。
+   - 任何涉及 ForgetFence 保护域且无合法放行的恢复必须 fail-closed 触发 `ERR_EPI_TEMP_FORGET_FENCE_REINSTATEMENT_DENIED`（密码学防复活证明委托 `SEC19-06 (#3586)`）。
+   - 恢复必须遵守 `OWNER-DECISION-FACT-RETRACTION-001`（禁止自动复活 `FactOutcome::Revoked`）且不得造成 `[t2, t3)` 时间渗漏。
 
 ## 4. FourAxisBitemporalQueryContractV1
-1. **四正交时间轴**：
-   - `event_time`、`valid_time`、`recorded_time`、`transaction_time` 严禁混用；所有区间采用半开 `[start, end)` 语义。
-2. **双时态时点查询公式**：
-   - `B(T1, T2)` 选择同时满足 `valid_start <= T1 < valid_end` 与 `tx_start <= T2 < tx_end` 的声明，且 `T2 <= current_tx_now + clock_skew_tolerance_ms`。
-   - 超出 `clock_skew_tolerance_ms: 5000 [TO_VALIDATE]` 的未来 `transaction_time` 查询必须 fail-closed 拒绝。
+1. **四条正交半开时间轴**：
+   - 严格区分 `event_time`、`valid_time`（`[valid_from, valid_to)`）、`recorded_time` 与 `transaction_time`（`[tx_from, tx_to)`）；所有区间采用左闭右开 `[start, end)` 语义。
+   - `transaction_time` 作为第四轴由系统单调维护，严禁回写过去或指定未来事务时间。
+2. **双时态审计求值语义**：
+   - 历史时点审计查询按 `B(T1, T2) = { c | c.tx_from <= T2 < c.tx_to AND c.valid_from <= T1 < c.valid_to AND NOT RetractedBy(c, T2) }` 求值。
+3. **防轴混用与水位线守卫**：
+   - 严禁以 `recorded_time` 替代 `known_by_t2`（触发 `ERR_EPI_TEMP_AXIS_CONFLATION_DETECTED`）；满足 `recorded_time < T2 < tx_from` 的迟到写入不得出现在 `B(T1, T2)` 中。
+   - 满足 `known_by_t2 > current_tx_watermark` 的未来事务时间查询必须 fail-closed 触发 `ERR_EPI_TEMP_FUTURE_TX_TIME_FORBIDDEN`。
+   - 时钟偏差诊断容忍上限：`clock_skew_tolerance_ms: 5000 [TO_VALIDATE]`（严禁据此放行 `known_by_t2 > current_tx_watermark` 查询）。
 
-## 5. 规范错误码
-- `ERR_EPI_TEMP_UNCALIBRATED_CONFIDENCE_REJECTED`：需要已校准概率时提供了非 `CALIBRATED` 分数，或未校准时 `calibrated_value` 非空。
-- `ERR_EPI_TEMP_CROSS_METHOD_AGGREGATION_FORBIDDEN`：跨不匹配的 `aggregation_compatibility_key` 聚合。
-- `ERR_EPI_TEMP_CALIBRATION_STALE_OR_UNDERPOWERED`：校准过期（`valid_until`）、样本量不足或 ECE/MCE/Brier 超阈。
-- `ERR_EPI_TEMP_INPLACE_REINSTATEMENT_FORBIDDEN`：尝试原地修改或反撤回既有声明 ID。
-- `ERR_EPI_TEMP_REINSTATEMENT_CYCLE_OR_DEPTH_EXCEEDED`：恢复引入血缘环或超出 `max_reinstatement_hops`。
-- `ERR_EPI_TEMP_FORGET_FENCE_REINSTATEMENT_DENIED`：缺失或未通过 `forget_fence_clearance_ref`。
-- `ERR_EPI_TEMP_FUTURE_TX_TIME_FORBIDDEN`：查询指定了超出时钟偏差容忍的未来 `transaction_time`。
-- `ERR_EPI_TEMP_AXIS_CONFLATION_DETECTED`：查询谓词混用不同时间轴。
+## 5. 规范 Fail-Closed 错误码
+- `ERR_EPI_TEMP_UNCALIBRATED_CONFIDENCE_REJECTED`：需要已校准概率时传入非 `CALIBRATED` 分数，或 `calibration_status != CALIBRATED` 时 `calibrated_value` 非空。
+- `ERR_EPI_TEMP_CROSS_METHOD_AGGREGATION_FORBIDDEN`：跨 `distinct(aggregation_compatibility_key) > 1` 发起聚合。
+- `ERR_EPI_TEMP_CALIBRATION_STALE_OR_UNDERPOWERED`：校准过期（`valid_until`）、`calibration_sample_size < 500 [TO_VALIDATE]` 或 ECE/MCE/Brier 超阈。
+- `ERR_EPI_TEMP_INPLACE_REINSTATEMENT_FORBIDDEN`：尝试原地修改或反撤回既有 `RETRACTED` 声明 ID。
+- `ERR_EPI_TEMP_REINSTATEMENT_CYCLE_OR_DEPTH_EXCEEDED`：恢复引入血缘环路或超过 `max_reinstatement_hops <= 3 [TO_VALIDATE]`。
+- `ERR_EPI_TEMP_FORGET_FENCE_REINSTATEMENT_DENIED`：涉及 ForgetFence 域但缺少有效 `forget_fence_clearance_ref`。
+- `ERR_EPI_TEMP_FUTURE_TX_TIME_FORBIDDEN`：查询指定 `known_by_t2 > current_tx_watermark` 或尝试写入未来 `transaction_time`。
+- `ERR_EPI_TEMP_AXIS_CONFLATION_DETECTED`：查询或写入混用不同时间轴（例如以 `recorded_time` 替代 `known_by_t2`）。
 
-## 6. 验证门禁
-- `GATE-CM18-02-01`：`calibrated_value` 空值约束与 ECE/MCE/Brier/样本量/`valid_until` 强制测试。
-- `GATE-CM18-02-02`：`aggregation_compatibility_key` 不匹配 fail-closed 拒绝测试。
-- `GATE-CM18-02-03`：仅追加 `REINSTATES_AFTER_RETRACTION` 血缘与原地修改拒绝测试。
-- `GATE-CM18-02-04`：`forget_fence_clearance_ref` 与 `max_reinstatement_hops` 环路/深度保护测试。
-- `GATE-CM18-02-05`：半开区间 `[start, end)` 与 `B(T1, T2)` 双时态求值测试。
-- `GATE-CM18-02-06`：未来 `transaction_time`（`clock_skew_tolerance_ms`）与轴混用 fail-closed 测试。
+## 6. 可证伪验收门禁（`GATE-CM18-02-01..06`）
+- `GATE-CM18-02-01`：异构 `method_ref` 或 `calibration_population` 聚合必须返回 `ERR_EPI_TEMP_CROSS_METHOD_AGGREGATION_FORBIDDEN`。
+- `GATE-CM18-02-02`：未校准、过期或样本不足记录进入概率决策必须触发 `ERR_EPI_TEMP_UNCALIBRATED_CONFIDENCE_REJECTED` 或 `ERR_EPI_TEMP_CALIBRATION_STALE_OR_UNDERPOWERED`。
+- `GATE-CM18-02-03`：原地修改 `RETRACTED` 触发 `ERR_EPI_TEMP_INPLACE_REINSTATEMENT_FORBIDDEN`；合法恢复必须创建新 ID（`reinstated_claim_id != prior_retracted_claim_id`）、保留原记录不可变 `RETRACTED` 状态、附带非空 `new_evidence_refs` 与新 `reassessed_confidence_ref`，并强制执行跳数/环路与 ForgetFence 守卫。
+- `GATE-CM18-02-04`：注入 `recorded_time < T2 < tx_from` 的迟到写入不得出现在 `B(T1, T2)` 中；未来 `known_by_t2 > current_tx_watermark` 触发 `ERR_EPI_TEMP_FUTURE_TX_TIME_FORBIDDEN`；时间轴混用触发 `ERR_EPI_TEMP_AXIS_CONFLATION_DETECTED`。
+- `GATE-CM18-02-05`：全量未实测阈值标注 `[TO_VALIDATE]`（`I-22`），零 `I-25`、零 `crates/**` 改动。
+- `GATE-CM18-02-06`：`docs/{en,zh-CN}/` 双语镜像（含精确源版本指针）与 `CM17-01 (#3536)` / `SEC19-06 (#3586)` 委托边界 100% 对齐（`I-23`、`I-24`）。
+
+## 7. 一手外部标准参考
+- [Guo et al. (2017) — On Calibration of Modern Neural Networks (PMLR 70)](https://proceedings.mlr.press/v70/guo17a/guo17a.pdf)
+- [Gneiting & Raftery (2007) — Strictly Proper Scoring Rules (JASA)](https://sites.stat.washington.edu/raftery/Research/PDF/Gneiting2007jasa.pdf)
+- [Brier (1950) — Verification of Forecasts Expressed in Terms of Probability](https://journals.ametsoc.org/view/journals/mwre/78/1/1520-0493_1950_078_0001_vofeit_2_0_co_2.xml)
+- [Kulkarni & Michels (2012) — Temporal Features in SQL:2011 (ACM SIGMOD Record)](https://sigmodrecord.org/2012/09/30/temporal-features-in-sql2011/)
+- [Time in XTDB — Bitemporality](https://docs.xtdb.com/about/time-in-xtdb.html)
+- [Datomic Information Model](https://docs.datomic.com/datomic-overview.html)
+- [W3C PROV-O](https://www.w3.org/TR/prov-o/)

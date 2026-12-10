@@ -1,57 +1,76 @@
 # Epistemic Calibration, Reinstatement, and Bitemporal Query Contract (CM18-02)
 
 - Source: [`02-domain-model/epistemic-calibration-reinstatement-and-bitemporal-query-contract.md`](../../../02-domain-model/epistemic-calibration-reinstatement-and-bitemporal-query-contract.md)
-- Source revision: 74d8f09521995ee550b500a7a4337fc1c0851eae
+- Source revision: fb25602c0820cfdda7377da3291d91ddb835c807
 
 ## 1. Scope, Non-Overlap, and Invariants
-- **Issue / Track**: `#3657` (`CM18-02`, Owner B).
-- **Stage 1 Scope**: Normative standalone contract for method-qualified epistemic confidence calibration, append-only claim reinstatement lineage, and four-axis bitemporal query semantics.
-- **Explicit Non-Overlap**: Delegates fuzzy temporal intervals and 3-valued Allen algebra to `CM17-01 (#3536)`; delegates cryptographic erasure and anti-resurrection proofs to `SEC19-06 (#3586)`.
-- **Governing Invariants**: `I-04`, `I-05`, `I-14`, `I-15`, `I-22`, `I-23`, `I-24`.
-- **Calibration Rule**: All uncalibrated statistical and window thresholds are tagged `[TO_VALIDATE]`.
+- **Issue / Track**: `#3657` (`CM18-02`), primary owner **Owner B (Domain Model)**; co-signers `Owner A, D, E, F, G, I`.
+- **Stage 1 Scope**: Standalone normative contract closing four epistemic and audit failure modes identified in `02-domain-model/epistemic-and-temporal-semantics.md`: raw uncalibrated scores treated as probabilities, in-place un-retraction destroying audit lineage, four-axis temporal conflation polluting historical views, and blind cross-method score aggregation masking conflict.
+- **Stage 2 Follow-Up**: Minimal cross-links into `02-domain-model/epistemic-and-temporal-semantics.md` and `02-domain-model/core-entities.md` after overlapping PRs merge.
+- **Explicit Non-Overlap**: Fuzzy temporal interval algebra and 3-valued Allen logic are delegated to `CM17-01 (#3536)`; cryptographic erasure and anti-resurrection security proofs are delegated to `SEC19-06 (#3586)`. Zero `crates/**` modifications and zero `I-25` introduction.
+- **Governing Invariants**: `I-04`, `I-05`, `I-14`, `I-15`, `I-22`, `I-23`, `I-24`; aligned with `COG-20261209-01` (`OWNER-DECISION-FACT-RETRACTION-001`, authority monotonicity, no `[t2, t3)` bleed).
+- **Calibration Rule (`I-22`)**: All unmeasured statistical thresholds and window caps are explicitly tagged `[TO_VALIDATE]`.
 
 ## 2. MethodQualifiedConfidenceCalibrationContractV1
-1. **Score & Method Qualification**:
-   - Every epistemic score carries `raw_score`, `calibrated_value` (MUST be `null` unless `calibration_status == CALIBRATED`), `scale` (`PROBABILITY_0_1 | LOG_ODDS | ORDINAL_TIER | UNBOUNDED_SCORE`), `method_ref`, and `calibration_population`.
-   - `calibration_status` transitions across `CALIBRATED | UNCALIBRATED_RAW | STALE_DRIFT | INSUFFICIENT_SAMPLES`.
-2. **Statistical Qualification Thresholds**:
+1. **Score and Method Qualification**:
+   - Every confidence record MUST carry `raw_score`, `calibrated_value`, `scale` (`PROBABILITY_0_1 | LOG_ODDS | ORDINAL_TIER | UNBOUNDED_SCORE`), `method_ref`, `calibration_population`, and `calibration_status` (`CALIBRATED | UNCALIBRATED_RAW | STALE_DRIFT | INSUFFICIENT_SAMPLES`).
+   - `calibrated_value` MUST be `null` whenever `calibration_status != CALIBRATED`; when `CALIBRATED`, it MUST be finite and in `[0, 1]`. Raw LLM logits or self-rated scores MUST NOT be written into `calibrated_value` or `confidence.value` as calibrated probabilities.
+2. **Statistical Qualification Thresholds and Validity Window**:
    - `calibration_sample_size >= 500 [TO_VALIDATE]`.
    - `ece <= 0.05 [TO_VALIDATE]` (high-risk domains `<= 0.02 [TO_VALIDATE]`).
    - `mce <= 0.10 [TO_VALIDATE]`; `brier_score <= 0.15 [TO_VALIDATE]`.
    - `valid_until <= 90d [TO_VALIDATE]` from calibration timestamp.
-3. **Cross-Method Aggregation Ban**:
+   - Any uncalibrated, expired, underpowered, or threshold-breaching record entering a probabilistic decision MUST fail closed with `ERR_EPI_TEMP_UNCALIBRATED_CONFIDENCE_REJECTED` or `ERR_EPI_TEMP_CALIBRATION_STALE_OR_UNDERPOWERED`.
+3. **Cross-Method Blind Aggregation Guard**:
    - `aggregation_compatibility_key = hash(scale, method_ref, calibration_population)`.
-   - Combining or averaging scores with differing `aggregation_compatibility_key` values MUST fail closed.
+   - When `distinct(aggregation_compatibility_key) > 1`, arithmetic averaging or blind cross-method aggregation MUST fail closed with `ERR_EPI_TEMP_CROSS_METHOD_AGGREGATION_FORBIDDEN`.
+   - Callers MUST instead pass through a structured per-method evidence vector preserving conflict visibility (`I-04`, `I-14`) or invoke an explicitly registered meta-calibrator.
 
 ## 3. AppendOnlyClaimReinstatementLineageV1
-1. **Append-Only Reinstatement**:
-   - In-place mutation or resurrection of a retracted claim is strictly forbidden.
-   - Reinstatement MUST create a new claim with `reinstated_claim_id != prior_retracted_claim_id`, linked via `REINSTATES_AFTER_RETRACTION`.
-2. **Evidence, Reassessment, and Forget-Fence Clearance**:
-   - Reinstatement MUST attach non-empty `new_evidence_refs`, a fresh `reassessed_confidence_ref`, and a verified `forget_fence_clearance_ref`.
-   - `max_reinstatement_hops <= 3 [TO_VALIDATE]` along any lineage chain; cycles MUST be rejected fail-closed.
+1. **Append-Only New Version**:
+   - Reinstatement MUST create a new claim version with `reinstated_claim_id != prior_retracted_claim_id`.
+   - The prior retracted record permanently remains in immutable terminal state `RETRACTED`; in-place mutation or un-retraction MUST fail closed with `ERR_EPI_TEMP_INPLACE_REINSTATEMENT_FORBIDDEN`.
+2. **Mandatory Reinstatement Lineage Fields**:
+   - Every reinstatement MUST record `retraction_record_id`, `lineage_relation: REINSTATES_AFTER_RETRACTION`, `reinstatement_reason_code`, non-empty `new_evidence_refs`, a fresh `reassessed_confidence_ref` (reusing the prior confidence record is forbidden), `authorized_by` (satisfying authority monotonicity `>=` original retraction authority), and a verified `forget_fence_clearance_ref`.
+3. **Anti-Oscillation, Cycle, and ForgetFence Guards**:
+   - Consecutive retraction-reinstatement oscillation depth MUST satisfy `max_reinstatement_hops <= 3 [TO_VALIDATE]`; cycles or depth overflow MUST fail closed with `ERR_EPI_TEMP_REINSTATEMENT_CYCLE_OR_DEPTH_EXCEEDED`.
+   - Any reinstatement blocked by or lacking clearance for a ForgetFence domain MUST fail closed with `ERR_EPI_TEMP_FORGET_FENCE_REINSTATEMENT_DENIED` (cryptographic anti-resurrection proofs delegated to `SEC19-06 (#3586)`).
+   - Reinstatement MUST preserve `OWNER-DECISION-FACT-RETRACTION-001` (no automatic `FactOutcome::Revoked` resurrection) and MUST NOT cause `[t2, t3)` temporal bleed.
 
 ## 4. FourAxisBitemporalQueryContractV1
-1. **Four Orthogonal Axes**:
-   - `event_time`, `valid_time`, `recorded_time`, and `transaction_time` MUST never be conflated; all intervals use half-open `[start, end)` semantics.
-2. **Bitemporal As-Of Query Formula**:
-   - `B(T1, T2)` selects claims where `valid_time` contains `T1` (`valid_start <= T1 < valid_end`) and `transaction_time` contains `T2` (`tx_start <= T2 < tx_end`), with `T2 <= current_tx_now + clock_skew_tolerance_ms`.
-   - Future `transaction_time` queries beyond `clock_skew_tolerance_ms: 5000 [TO_VALIDATE]` MUST fail closed.
+1. **Four Orthogonal Half-Open Time Axes**:
+   - `event_time`, `valid_time` (`[valid_from, valid_to)`), `recorded_time`, and `transaction_time` (`[tx_from, tx_to)`) MUST remain strictly distinct; all intervals use half-open `[start, end)` semantics.
+   - `transaction_time` is monotonically system-maintained; backdating into the past or specifying future transaction timestamps is forbidden.
+2. **Bitemporal Audit Evaluation Semantics**:
+   - Historical as-of audit queries evaluate `B(T1, T2) = { c | c.tx_from <= T2 < c.tx_to AND c.valid_from <= T1 < c.valid_to AND NOT RetractedBy(c, T2) }`.
+3. **Anti-Conflation and Watermark Guards**:
+   - Substituting `recorded_time` for `known_by_t2` (transaction time) is forbidden (`ERR_EPI_TEMP_AXIS_CONFLATION_DETECTED`); late-arriving writes with `recorded_time < T2 < tx_from` MUST NOT appear in `B(T1, T2)`.
+   - Queries with `known_by_t2 > current_tx_watermark` MUST fail closed with `ERR_EPI_TEMP_FUTURE_TX_TIME_FORBIDDEN`.
+   - Clock skew diagnostic bound: `clock_skew_tolerance_ms: 5000 [TO_VALIDATE]` (never authorizes querying `known_by_t2 > current_tx_watermark`).
 
-## 5. Normative Error Codes
-- `ERR_EPI_TEMP_UNCALIBRATED_CONFIDENCE_REJECTED`: Non-`CALIBRATED` score presented where calibrated probability is required, or non-null `calibrated_value` when uncalibrated.
-- `ERR_EPI_TEMP_CROSS_METHOD_AGGREGATION_FORBIDDEN`: Aggregation attempted across mismatched `aggregation_compatibility_key`.
-- `ERR_EPI_TEMP_CALIBRATION_STALE_OR_UNDERPOWERED`: Calibration expired (`valid_until`), sample size `< 500`, or ECE/MCE/Brier threshold exceeded.
-- `ERR_EPI_TEMP_INPLACE_REINSTATEMENT_FORBIDDEN`: Attempt to mutate or un-retract an existing claim ID in place.
-- `ERR_EPI_TEMP_REINSTATEMENT_CYCLE_OR_DEPTH_EXCEEDED`: Reinstatement introduces a lineage cycle or exceeds `max_reinstatement_hops`.
-- `ERR_EPI_TEMP_FORGET_FENCE_REINSTATEMENT_DENIED`: Missing or failed `forget_fence_clearance_ref`.
-- `ERR_EPI_TEMP_FUTURE_TX_TIME_FORBIDDEN`: Query specifies `transaction_time` beyond allowed clock skew.
-- `ERR_EPI_TEMP_AXIS_CONFLATION_DETECTED`: Predicate conflates distinct temporal axes.
+## 5. Normative Fail-Closed Error Codes
+- `ERR_EPI_TEMP_UNCALIBRATED_CONFIDENCE_REJECTED`: Non-`CALIBRATED` score used where calibrated probability is required, or non-null `calibrated_value` when `calibration_status != CALIBRATED`.
+- `ERR_EPI_TEMP_CROSS_METHOD_AGGREGATION_FORBIDDEN`: Aggregation attempted across `distinct(aggregation_compatibility_key) > 1`.
+- `ERR_EPI_TEMP_CALIBRATION_STALE_OR_UNDERPOWERED`: Calibration expired (`valid_until`), `calibration_sample_size < 500 [TO_VALIDATE]`, or ECE/MCE/Brier threshold breached.
+- `ERR_EPI_TEMP_INPLACE_REINSTATEMENT_FORBIDDEN`: Attempt to mutate or un-retract an existing `RETRACTED` claim ID in place.
+- `ERR_EPI_TEMP_REINSTATEMENT_CYCLE_OR_DEPTH_EXCEEDED`: Reinstatement introduces a lineage cycle or exceeds `max_reinstatement_hops <= 3 [TO_VALIDATE]`.
+- `ERR_EPI_TEMP_FORGET_FENCE_REINSTATEMENT_DENIED`: Reinstatement touches a ForgetFence domain without valid `forget_fence_clearance_ref`.
+- `ERR_EPI_TEMP_FUTURE_TX_TIME_FORBIDDEN`: Query specifies `known_by_t2 > current_tx_watermark` or attempts future `transaction_time` assignment.
+- `ERR_EPI_TEMP_AXIS_CONFLATION_DETECTED`: Query or write conflates distinct temporal axes (e.g., substituting `recorded_time` for `known_by_t2`).
 
-## 6. Verification Gates
-- `GATE-CM18-02-01`: `calibrated_value` nullability and ECE/MCE/Brier/sample-size/`valid_until` enforcement tests.
-- `GATE-CM18-02-02`: `aggregation_compatibility_key` mismatch fail-closed rejection tests.
-- `GATE-CM18-02-03`: Append-only `REINSTATES_AFTER_RETRACTION` lineage and in-place mutation rejection tests.
-- `GATE-CM18-02-04`: `forget_fence_clearance_ref` and `max_reinstatement_hops` cycle/depth guard tests.
-- `GATE-CM18-02-05`: Half-open `[start, end)` `B(T1, T2)` bitemporal query evaluation tests.
-- `GATE-CM18-02-06`: Future `transaction_time` (`clock_skew_tolerance_ms`) and axis-conflation fail-closed tests.
+## 6. Falsifiable Acceptance Gates (`GATE-CM18-02-01..06`)
+- `GATE-CM18-02-01`: Aggregating heterogeneous `method_ref` or `calibration_population` scores MUST return `ERR_EPI_TEMP_CROSS_METHOD_AGGREGATION_FORBIDDEN`.
+- `GATE-CM18-02-02`: Uncalibrated, stale, or underpowered records entering probabilistic decisions MUST trigger `ERR_EPI_TEMP_UNCALIBRATED_CONFIDENCE_REJECTED` or `ERR_EPI_TEMP_CALIBRATION_STALE_OR_UNDERPOWERED`.
+- `GATE-CM18-02-03`: In-place modification of `RETRACTED` triggers `ERR_EPI_TEMP_INPLACE_REINSTATEMENT_FORBIDDEN`; legal reinstatement MUST create a new claim ID (`reinstated_claim_id != prior_retracted_claim_id`), preserve immutable `RETRACTED` status on the prior record, attach non-empty `new_evidence_refs` and fresh `reassessed_confidence_ref`, and enforce hop/cycle and ForgetFence guards.
+- `GATE-CM18-02-04`: Late write with `recorded_time < T2 < tx_from` MUST NOT appear in `B(T1, T2)`; future `known_by_t2 > current_tx_watermark` triggers `ERR_EPI_TEMP_FUTURE_TX_TIME_FORBIDDEN`; axis conflation triggers `ERR_EPI_TEMP_AXIS_CONFLATION_DETECTED`.
+- `GATE-CM18-02-05`: All unmeasured thresholds carry `[TO_VALIDATE]` (`I-22`), zero `I-25`, zero `crates/**` modifications.
+- `GATE-CM18-02-06`: `docs/{en,zh-CN}/` bilingual mirrors (with exact source revision pointers) and `CM17-01 (#3536)` / `SEC19-06 (#3586)` delegation boundaries are 100% aligned (`I-23`, `I-24`).
+
+## 7. Primary External Standards References
+- [Guo et al. (2017) — On Calibration of Modern Neural Networks (PMLR 70)](https://proceedings.mlr.press/v70/guo17a/guo17a.pdf)
+- [Gneiting & Raftery (2007) — Strictly Proper Scoring Rules (JASA)](https://sites.stat.washington.edu/raftery/Research/PDF/Gneiting2007jasa.pdf)
+- [Brier (1950) — Verification of Forecasts Expressed in Terms of Probability](https://journals.ametsoc.org/view/journals/mwre/78/1/1520-0493_1950_078_0001_vofeit_2_0_co_2.xml)
+- [Kulkarni & Michels (2012) — Temporal Features in SQL:2011 (ACM SIGMOD Record)](https://sigmodrecord.org/2012/09/30/temporal-features-in-sql2011/)
+- [Time in XTDB — Bitemporality](https://docs.xtdb.com/about/time-in-xtdb.html)
+- [Datomic Information Model](https://docs.datomic.com/datomic-overview.html)
+- [W3C PROV-O](https://www.w3.org/TR/prov-o/)
