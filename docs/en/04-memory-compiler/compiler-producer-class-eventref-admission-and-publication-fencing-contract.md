@@ -49,7 +49,7 @@ document_metadata:
 # Compiler ProducerClass Registration (OPEN-D-CLASS-01), EventRef-Only Admission, and Publication Fencing Contract
 
 - Source: [Normative Source](../../../04-memory-compiler/compiler-producer-class-eventref-admission-and-publication-fencing-contract.md)
-- Source revision: 71ad0d796db5f56d01b1a3932bfbb83c8eb1b873
+- Source revision: 1e5403cd3d9d1353a0b4b5acf6f55564ef862451
 - Owner: Owner E (Primary, Memory Compiler); Owner D/G/H/I (Cross-Domain Co-Review)
 - Status: **CANDIDATE (Stage 1 Architecture Contract)** — Tracks Issue `#3763` (`CM19-03`); invariants `I-05`, `I-13`, `I-16`, `I-20`, `I-22`, `I-23`, `I-24`.
 - Baseline anchors: `04-memory-compiler/compiler-state-and-producer-admission.md`, `04-memory-compiler/accepted-receipt-and-idempotency-contract.md`.

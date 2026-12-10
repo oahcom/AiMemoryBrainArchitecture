@@ -49,7 +49,7 @@ document_metadata:
 # 编译器 ProducerClass 注册（OPEN-D-CLASS-01）、EventRef-Only 准入与发布围栏契约
 
 - 源规范：[规范性原文](../../../04-memory-compiler/compiler-producer-class-eventref-admission-and-publication-fencing-contract.md)
-- 源版本：71ad0d796db5f56d01b1a3932bfbb83c8eb1b873
+- 源版本：1e5403cd3d9d1353a0b4b5acf6f55564ef862451
 - 责任人：Owner E（主责，Memory Compiler）；Owner D/G/H/I（跨域联审）
 - 状态：**CANDIDATE（Stage 1 架构契约）** — 追踪 Issue `#3763`（`CM19-03`）；关联不变量 `I-05`、`I-13`、`I-16`、`I-20`、`I-22`、`I-23`、`I-24`。
 - 基线锚点：`04-memory-compiler/compiler-state-and-producer-admission.md`、`04-memory-compiler/accepted-receipt-and-idempotency-contract.md`。
