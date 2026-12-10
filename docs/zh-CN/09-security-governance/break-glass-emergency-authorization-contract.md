@@ -45,7 +45,7 @@ document_metadata:
   bilingual_counterpart:
     source: "09-security-governance/break-glass-emergency-authorization-contract.md"
 ---
-- 源版本：38e8ea3a7c09de34141932cf0eb5a75df3c881d7
+- 源版本：28bb7f1a3e4d9f1a4bc03c132f40dd583eabda61
 - 源规范：[规范源文件](../../../09-security-governance/break-glass-emergency-authorization-contract.md)
 
 # Break-Glass 紧急授权契约
@@ -108,28 +108,28 @@ Break-Glass grant 是短时、明确、仅适用于单次操作的人类/管理�
 1. **系统状态：** `RESTORE_FENCED` 或 `QUARANTINED` 立即阻断。
 2. **ForgetFence：** Owner D 对目标或其血缘的有效 Fence（或 ForgetFence 状态不可用/不确定）立即阻断，早于任何 Epoch 或 Grant 评估。
 3. **权威连续性：** 策略权威及连续的 `PermissionEpoch` 高水位必须可用且确定。
-4. **撤销与 Epoch 有效性：** Grant、issuer/key、`PermissionEpoch` 及每位审批人的有效角色在当前权威高水位上均须有效。
+4. **撤销与 Epoch 有效性：** Grant、issuer/key、`PermissionEpoch`、每位审批人的有效角色以及每位审批人的已注册签名密钥在当前权威高水位上均须未被撤销且保持有效。
 5. **租户/策略域：** Grant 租户和策略域必须与已认证上下文完全一致。
 6. **有效期：** `issued_at_secs <= now < expires_at_secs`；时长必须大于零且不超过 900 秒；时钟偏差必须满足策略。
 7. **原因、义务与可审计性：** 原因格式及四项强制义务必须齐全，且激活/使用的持久化审计记录写入能力必须可用（审计持久化不可用或不确定时 fail-closed 拒绝）。
-8. **审批人与签名证明：** quorum、人类角色、已注册且未撤销密钥、`canonical_grant_digest` 及每份 `attestation_digest` 签名均必须一对一验证通过。
+8. **审批人与签名证明：** 在第 4 步撤销校验之后，quorum、活跃人类角色绑定、已注册密钥归属、`canonical_grant_digest` 及每份 `attestation_digest` 密码学签名均必须一对一验证通过。
 9. **精确绑定：** principal、operation、resource、audience 和 scope 必须完全匹配；禁止委派和常规自动化。
-10. **单次使用：** nonce 消耗必须与同一原子条件提交/披露操作绑定。条件提交失败不得消耗 nonce；重复或不确定的 nonce 状态均拒绝。
+10. **单次使用与持久化审计提交：** nonce 消耗与强制激活/使用审计记录的持久化落盘，必须与受保护提交/披露操作原子性一起提交（或在受保护操作前完成持久化落盘）。若持久化审计写入或条件提交失败，必须 fail-closed 拒绝/中止受保护操作且不得消耗 nonce；重复或不确定的 nonce 或审计提交状态均拒绝。
 
 所有不可用、格式错误、过期、含糊或不确定的安全证据均必须 fail-closed。先前的 ALLOW、缓存条目或本地快照不能替代当前权威状态。
 
 ## 5. 撤销与决策优先级
 
-Grant 在以下最早时点失效：900 秒上限、声明的到期时间、凭证到期、策略到期、会话到期或 Scope 到期。Grant、issuer/key、PermissionEpoch 或任一审批人的有效角色被撤销时，Grant 立即失效。必须履行 `RevokeAfterUse`。
+Grant 在以下最早时点失效：900 秒上限、声明的到期时间、凭证到期、策略到期、会话到期或 Scope 到期。Grant、issuer/key、PermissionEpoch，或任一审批人的有效角色或已注册签名密钥被撤销时，Grant 立即失效。必须履行 `RevokeAfterUse`。
 
-决策优先级与 §4 严格一致：Restore/Quarantine Fence（第 1 步）→ ForgetFence（第 2 步）→ 权威连续性与 Grant/issuer/审批人撤销及 Epoch 有效性（第 3–4 步）→ 租户/策略域、有效期、原因/义务/可审计性、审批人证明与精确绑定（第 5–9 步）→ 原子 nonce 消耗（第 10 步）。后续的正向条件不得覆盖先前拒绝。
+决策优先级与 §4 严格一致：Restore/Quarantine Fence（第 1 步）→ ForgetFence（第 2 步）→ 权威连续性与 Grant/issuer/审批人角色/审批人密钥撤销及 Epoch 有效性（第 3–4 步）→ 租户/策略域、有效期、原因/义务/可审计性、审批人证明与精确绑定（第 5–9 步）→ 原子 nonce 消耗与持久化审计提交（第 10 步）。后续的正向条件不得覆盖先前拒绝。
 
 ## 6. Fail-Closed 负向向量
 
 | 情况 | 预期结果 |
 |---|---|
 | 缺少/额外载荷字段、已签字段变更、证明域分隔符不匹配、JCS 重复对象或数组顺序非规范 | 拒绝；`SIGNATURE_INVALID`。 |
-| 审计持久化不可用或不确定 | 在执行受保护操作前 fail-closed 拒绝。 |
+| 预检审计通道不可用，或提交边界处持久化审计记录落盘失败/不确定 | fail-closed 拒绝/中止受保护操作，且不得消耗 nonce。 |
 | 审批人重复、证明缺失/未列出或密钥属于其他审批人 | 拒绝；`BREAK_GLASS_APPROVER_UNVERIFIED`。 |
 | 缺少强制义务或原因无效 | 拒绝；`GRANT_INVALID`。 |
 | Grant 过期、Epoch 过期、issuer/key 或审批人角色已撤销 | 拒绝；不得执行受保护操作。 |

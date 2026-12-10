@@ -106,28 +106,28 @@ Every protected operation MUST perform all checks in this single authoritative o
 1. **System state:** `RESTORE_FENCED` or `QUARANTINED` blocks immediately.
 2. **ForgetFence:** an active Owner D fence on the target or its lineage (or unavailable/uncertain ForgetFence state) blocks immediately before any epoch or grant evaluation.
 3. **Authority continuity:** policy authority and continuous `PermissionEpoch` high-water mark MUST be available and certain.
-4. **Revocation and epoch validity:** grant, issuer/key, `PermissionEpoch`, and every approver's active role MUST remain valid at the current authoritative high-water mark.
+4. **Revocation and epoch validity:** grant, issuer/key, `PermissionEpoch`, every approver's active role, and every approver's registered signing key MUST remain non-revoked and valid at the current authoritative high-water mark.
 5. **Tenant/domain:** grant tenant and policy domain MUST exactly match the authenticated context.
 6. **Lifetime:** `issued_at_secs <= now < expires_at_secs`; duration MUST be positive and at most 900 seconds; clock skew MUST satisfy policy.
 7. **Reason, obligations, and auditability:** reason format and all four mandatory obligations MUST be present, and durable audit-record persistence for activation/use MUST be available (unavailable or uncertain audit persistence fails closed).
-8. **Approvers and attestations:** quorum, active-human role, registered non-revoked keys, `canonical_grant_digest`, and every `attestation_digest` signature MUST verify one-to-one.
+8. **Approvers and attestations:** quorum, active-human role binding, registered-key ownership, `canonical_grant_digest`, and every `attestation_digest` cryptographic signature MUST verify one-to-one (following Step 4 revocation checks).
 9. **Exact binding:** principal, operation, resource, audience and scope MUST match exactly; delegation and routine automation are forbidden.
-10. **Single use:** nonce consumption MUST be part of the same atomic conditional commit/disclosure operation. Failed conditional commits MUST NOT consume it; duplicate or uncertain nonce state denies.
+10. **Single use and durable audit commit:** nonce consumption and durable persistence of the mandatory activation/use audit record MUST be committed atomically with (or durably persisted prior to) the protected commit/disclosure operation. If durable audit persistence or the conditional commit fails, the protected operation MUST be denied/aborted and MUST NOT consume the nonce; duplicate or uncertain nonce or audit-commit state denies fail-closed.
 
 All unavailable, malformed, stale, ambiguous or indeterminate security evidence MUST fail closed. An earlier ALLOW, cache entry or local snapshot cannot substitute for current authority.
 
 ## 5. Revocation and decision precedence
 
-A grant expires at the earliest of its 900-second ceiling, declared expiry, credential expiry, policy expiry, session expiry or scope expiry. Revocation of the grant, its issuer/key, the permission epoch, or either approver's active role immediately invalidates the grant. `RevokeAfterUse` is mandatory.
+A grant expires at the earliest of its 900-second ceiling, declared expiry, credential expiry, policy expiry, session expiry or scope expiry. Revocation of the grant, its issuer/key, the permission epoch, or any approver's active role or registered signing key immediately invalidates the grant. `RevokeAfterUse` is mandatory.
 
-Decision precedence strictly matches §4: restore/quarantine fence (Step 1) → ForgetFence (Step 2) → authority continuity and grant/issuer/approver revocation & epoch validity (Steps 3–4) → tenant/domain, lifetime, reason/obligations/auditability, approver attestations, and exact binding (Steps 5–9) → atomic nonce consumption (Step 10). No later positive condition overrides an earlier denial.
+Decision precedence strictly matches §4: restore/quarantine fence (Step 1) → ForgetFence (Step 2) → authority continuity and grant/issuer/approver-role/approver-key revocation & epoch validity (Steps 3–4) → tenant/domain, lifetime, reason/obligations/auditability, approver attestations, and exact binding (Steps 5–9) → atomic nonce consumption and durable audit commit (Step 10). No later positive condition overrides an earlier denial.
 
 ## 6. Negative fail-closed vectors
 
 | Case | Expected result |
 |---|---|
 | Missing/extra payload field, changed signed field, attestation domain-separator mismatch, duplicate JCS object, or non-canonical array order | Deny; `SIGNATURE_INVALID`. |
-| Audit persistence unavailable or uncertain | Deny fail-closed before protected execution. |
+| Audit sink unavailable preflight, or durable audit-record persistence fails/uncertain at the commit boundary | Deny/abort protected execution fail-closed; MUST NOT consume nonce. |
 | Duplicate approver, missing/unlisted attestation, or key belonging to another approver | Deny; `BREAK_GLASS_APPROVER_UNVERIFIED`. |
 | Missing mandatory obligation or invalid reason | Deny; `GRANT_INVALID`. |
 | Expired grant, stale epoch, revoked issuer/key or revoked approver role | Deny; no protected operation. |
