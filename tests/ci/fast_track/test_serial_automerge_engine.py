@@ -3,16 +3,55 @@
 from __future__ import annotations
 
 from datetime import datetime, timezone
+import json
+import os
+from pathlib import Path
+import subprocess
+import tempfile
+import types
 import unittest
+from unittest import mock
 
 from scripts.ci.fast_track.receipt_signer import verify_fast_track_receipt
 from scripts.ci.fast_track.serial_automerge_engine import (
     ACK_VERDICT_SCHEMA_VERSION,
     AutomergeError,
     CasShaMismatchError,
+    GitHubRestTransport,
     REQUIRED_CI_CHECKS,
     execute_serial_automerge,
+    main,
 )
+
+def _make_repo_diffs() -> tuple[str, str]:
+    """Return (diff-tree diff without index lines, `git diff` with index lines)."""
+    with tempfile.TemporaryDirectory() as td:
+        def git(*args: str) -> subprocess.CompletedProcess[str]:
+            return subprocess.run(
+                ["git", "-C", td, *args], check=True, text=True, capture_output=True
+            )
+
+        git("init", "-q")
+        git("config", "user.email", "t@example.com")
+        git("config", "user.name", "T")
+        Path(td, "a.txt").write_text("one\n", encoding="utf-8")
+        git("add", "-A")
+        git("commit", "-q", "-m", "c1")
+        Path(td, "a.txt").write_text("two\n", encoding="utf-8")
+        git("commit", "-q", "-am", "c2")
+        diff_tree = git("diff-tree", "--no-commit-id", "-p", "--binary", "HEAD").stdout
+        diff_index = git("diff", "HEAD^", "HEAD").stdout
+        return diff_tree, diff_index
+
+def _patch_id_of(diff_text: str) -> str:
+    proc = subprocess.run(
+        ["git", "patch-id", "--stable"],
+        input=diff_text,
+        text=True,
+        capture_output=True,
+        check=True,
+    )
+    return proc.stdout.split()[0]
 
 
 class MockFastTrackTransport:
@@ -235,6 +274,129 @@ class SerialAutomergeEngineTest(unittest.TestCase):
             )
         self.assertEqual(ctx.exception.code, "L03_CAS_SHA_MISMATCH")
         self.assertEqual(len(transport.persisted_refs), 0)
+
+    def test_compute_expected_patch_id_matches_git_patch_id_stable(self) -> None:
+        diff_tree, diff_index = _make_repo_diffs()
+        expected = _patch_id_of(diff_tree)
+        self.assertEqual(len(expected), 40)
+
+        transport = GitHubRestTransport(token="test-token")
+        transport._request = lambda *a, **k: ("", diff_tree)  # type: ignore[assignment]
+        self.assertEqual(
+            transport.compute_expected_patch_id(
+                self.REPO, self.PR_NUMBER, base_sha=self.BASE_SHA, head_sha=self.HEAD_SHA
+            ),
+            expected,
+        )
+
+        # REST PR diffs carry `index` lines; git patch-id --stable must ignore them.
+        transport._request = lambda *a, **k: ("", diff_index)  # type: ignore[assignment]
+        self.assertEqual(_patch_id_of(diff_index), expected)
+        self.assertEqual(
+            transport.compute_expected_patch_id(
+                self.REPO, self.PR_NUMBER, base_sha=self.BASE_SHA, head_sha=self.HEAD_SHA
+            ),
+            expected,
+        )
+
+    def test_compute_expected_patch_id_fails_closed_on_nonzero_exit(self) -> None:
+        transport = GitHubRestTransport(token="test-token")
+        transport._request = lambda *a, **k: ("", "diff --git a/x b/x\n")  # type: ignore[assignment]
+        failed = subprocess.CompletedProcess(args=[], returncode=1, stdout="", stderr="boom")
+        with mock.patch(
+            "scripts.ci.fast_track.serial_automerge_engine.subprocess.run",
+            return_value=failed,
+        ):
+            with self.assertRaises(AutomergeError) as ctx:
+                transport.compute_expected_patch_id(
+                    self.REPO, self.PR_NUMBER, base_sha=self.BASE_SHA, head_sha=self.HEAD_SHA
+                )
+        self.assertEqual(ctx.exception.code, "PATCH_ID_COMPUTE_FAILED")
+
+    def test_compute_expected_patch_id_fails_closed_on_empty_or_invalid_output(self) -> None:
+        transport = GitHubRestTransport(token="test-token")
+        transport._request = lambda *a, **k: ("", "diff --git a/x b/x\n")  # type: ignore[assignment]
+        for stdout in ("", "   \n", "not-a-sha deadbeef\n"):
+            fake = subprocess.CompletedProcess(args=[], returncode=0, stdout=stdout, stderr="")
+            with mock.patch(
+                "scripts.ci.fast_track.serial_automerge_engine.subprocess.run",
+                return_value=fake,
+            ):
+                with self.assertRaises(AutomergeError) as ctx:
+                    transport.compute_expected_patch_id(
+                        self.REPO, self.PR_NUMBER, base_sha=self.BASE_SHA, head_sha=self.HEAD_SHA
+                    )
+            self.assertEqual(ctx.exception.code, "PATCH_ID_COMPUTE_FAILED")
+
+    def _run_main_with_env(self, env: dict[str, str]) -> str:
+        captured: dict = {}
+        fake_result = types.SimpleNamespace(
+            repo=self.REPO,
+            pr_number=self.PR_NUMBER,
+            base_branch="release/2026-12-10",
+            head_sha=self.HEAD_SHA,
+            merge_commit_sha=self.MERGE_SHA,
+            expected_patch_id="c" * 40,
+            receipt_ref="refs/fast-track/receipts/x",
+            receipt_commit_sha="d" * 40,
+            receipt=types.SimpleNamespace(payload_sha256="e" * 64),
+        )
+
+        def fake_execute(**kwargs):
+            captured.update(kwargs)
+            return fake_result
+
+        with tempfile.TemporaryDirectory() as td:
+            verdict_path = os.path.join(td, "verdict.json")
+            with open(verdict_path, "w", encoding="utf-8") as fh:
+                json.dump({"schema_version": ACK_VERDICT_SCHEMA_VERSION}, fh)
+            with mock.patch.dict(os.environ, env, clear=False), mock.patch(
+                "scripts.ci.fast_track.serial_automerge_engine.GitHubRestTransport",
+                return_value=object(),
+            ), mock.patch(
+                "scripts.ci.fast_track.serial_automerge_engine.execute_serial_automerge",
+                side_effect=fake_execute,
+            ):
+                rc = main(
+                    [
+                        "--repo",
+                        self.REPO,
+                        "--pr-number",
+                        str(self.PR_NUMBER),
+                        "--verdict-path",
+                        verdict_path,
+                        "--worker-session-id",
+                        "worker-3858",
+                        "--automerge-actor-id",
+                        "github-actions[bot]",
+                    ]
+                )
+        self.assertEqual(rc, 0)
+        return captured["hmac_secret"]
+
+    def test_main_prefers_fast_track_hmac_secret(self) -> None:
+        secret = self._run_main_with_env(
+            {
+                "FAST_TRACK_HMAC_SECRET": "primary-secret",
+                "FAST_TRACK_RECEIPT_HMAC_SECRET": "legacy-secret",
+            }
+        )
+        self.assertEqual(secret, "primary-secret")
+
+    def test_main_falls_back_to_legacy_hmac_secret(self) -> None:
+        secret = self._run_main_with_env(
+            {
+                "FAST_TRACK_HMAC_SECRET": "",
+                "FAST_TRACK_RECEIPT_HMAC_SECRET": "legacy-secret",
+            }
+        )
+        self.assertEqual(secret, "legacy-secret")
+
+    def test_main_defaults_to_empty_hmac_secret(self) -> None:
+        secret = self._run_main_with_env(
+            {"FAST_TRACK_HMAC_SECRET": "", "FAST_TRACK_RECEIPT_HMAC_SECRET": ""}
+        )
+        self.assertEqual(secret, "")
 
     def test_hold_label_blocks_merge(self) -> None:
         transport = MockFastTrackTransport(

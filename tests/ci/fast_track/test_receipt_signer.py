@@ -103,6 +103,30 @@ class ReceiptSignerTest(unittest.TestCase):
             )
         self.assertEqual(ctx.exception.code, "OWNER_COVERAGE_INCOMPLETE")
 
+    def test_owner_prefix_required_owner_matches_bare_ack_owner(self) -> None:
+        receipt = self._sign_valid(
+            required_owners=["owner:I"],
+            acks=[{"owner": "I", "head_sha": self.HEAD_SHA, "approved": True}],
+        )
+        verified = verify_fast_track_receipt(
+            receipt.to_json(),
+            secret=self.SECRET,
+            now=datetime(2026, 12, 10, 12, 0, 0, tzinfo=timezone.utc),
+        )
+        self.assertEqual(verified.pr_number, 3858)
+
+    def test_owner_prefix_normalization_is_case_and_at_sign_insensitive(self) -> None:
+        receipt = self._sign_valid(
+            required_owners=["@Owner:I"],
+            acks=[{"login": "i", "head_sha": self.HEAD_SHA, "approved": True}],
+        )
+        verified = verify_fast_track_receipt(
+            receipt.to_json(),
+            secret=self.SECRET,
+            now=datetime(2026, 12, 10, 12, 0, 0, tzinfo=timezone.utc),
+        )
+        self.assertEqual(verified.pr_number, 3858)
+
     def test_l07_expired_receipt_rejected(self) -> None:
         receipt = self._sign_valid()
         with self.assertRaises(ReceiptVerificationError) as ctx:

@@ -6,10 +6,10 @@ import argparse
 import base64
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
-import hashlib
 import json
 import os
 from pathlib import Path
+import subprocess
 import sys
 from typing import Any, Mapping, Protocol, Sequence
 import urllib.error
@@ -253,13 +253,25 @@ class GitHubRestTransport:
             f"/repos/{repo}/pulls/{pr_number}",
             accept="application/vnd.github.v3.diff",
         )
-        normalized_lines = [
-            line
-            for line in str(diff_text).splitlines()
-            if not line.startswith("index ")
-        ]
-        canonical_diff = "\n".join(normalized_lines).encode("utf-8")
-        return hashlib.sha256(canonical_diff).hexdigest()[:40]
+        proc = subprocess.run(
+            ["git", "patch-id", "--stable"],
+            input=str(diff_text),
+            text=True,
+            capture_output=True,
+            check=False,
+        )
+        if proc.returncode != 0:
+            raise AutomergeError(
+                "PATCH_ID_COMPUTE_FAILED",
+                f"git patch-id --stable exited {proc.returncode}: {proc.stderr.strip()}",
+            )
+        for token in proc.stdout.split():
+            if SHA40_RE.fullmatch(token):
+                return token.lower()
+        raise AutomergeError(
+            "PATCH_ID_COMPUTE_FAILED",
+            f"git patch-id --stable produced no 40-char hex patch id: {proc.stdout!r}",
+        )
 
     def persist_receipt_ref(
         self,
@@ -548,7 +560,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     github_token = os.environ.get("GITHUB_TOKEN", "")
-    hmac_secret = os.environ.get("FAST_TRACK_RECEIPT_HMAC_SECRET", "")
+    hmac_secret = os.environ.get("FAST_TRACK_HMAC_SECRET") or os.environ.get(
+        "FAST_TRACK_RECEIPT_HMAC_SECRET", ""
+    )
     with open(args.verdict_path, "r", encoding="utf-8") as fh:
         verdict = json.load(fh)
 

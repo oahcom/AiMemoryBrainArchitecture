@@ -62,7 +62,7 @@ jobs:
         env:
           PYTHONPATH: .
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          FAST_TRACK_RECEIPT_HMAC_SECRET: ${{ secrets.FAST_TRACK_RECEIPT_HMAC_SECRET }}
+          FAST_TRACK_HMAC_SECRET: ${{ secrets.FAST_TRACK_HMAC_SECRET }}
         run: |
           python3 -m scripts.ci.fast_track.serial_automerge_engine \
             --repo "${{ inputs.repo }}" \

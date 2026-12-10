@@ -108,7 +108,8 @@ def _validate_non_empty_str(value: str, field_name: str) -> str:
 
 
 def _normalize_owner(owner: str) -> str:
-    return owner.strip().lstrip("@").lower()
+    s = owner.strip().lstrip("@").lower()
+    return s[6:] if s.startswith("owner:") else s
 
 
 def _extract_ack_owner(ack: Any) -> str:
