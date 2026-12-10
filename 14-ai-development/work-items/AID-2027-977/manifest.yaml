@@ -10,10 +10,19 @@ id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: NOT_ASSIGNED
 acceptance_authority: "Pending independent review and release-train merge on release/2026-12-11"
+attribution: "User-authorized AI-assisted Work Item registration for PR #3184 (AID-2027-977)."
 date: "2026-12-11"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-11
 base_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
+prompt_file: "14-ai-development/work-items/AID-2027-977/prompt-v1.md"
+prompt_sha256: "7a563ad86d81adc5f405d72462d9f7c0db9f52fa674e36c718d7b93f38484427"
+prompt_bytes: 889
+prompt_file_blob_sha: "6f7f4971f6973827f7491fb74478859d5597e26b"
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
 
 scope:
   objective: >-
@@ -74,3 +83,16 @@ session_evidence:
     executed_prompt_provenance: VERIFIED
     session_reference_status: NOT_RECORDED
     session_evidence_ref: "14-ai-development/work-items/AID-2027-977/session-evidence.md"
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-977/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-977/prompt-v1.md"
+  blocker_reason: "Independent cold-start reviews and Owner acceptance are pending."
+  exception_ref: null
+  reviewed_base_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
+  reviewed_head_sha: null
