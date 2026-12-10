@@ -1,0 +1,93 @@
+work_item_id: AID-2027-989
+title: 'fix(aid-2026-345): re-pin R-09 carrier citations after 搂12 line shift'
+class: DOC
+risk: UNASSESSED
+risk_rationale: 'Backfills 1-to-1 Work Item AID-2027-989 for PR #3869 (no linked issue);
+  zero edits to crates/** or INDEX.md. No human Owner risk assessment is recorded.'
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: 'Track CE3 1-to-1 Work Item registration for PR #3869 (no linked issue)
+  targeting release/2026-12-10.'
+date: '2026-12-10'
+repository: oahcom/AiMemoryBrainArchitecture
+pull_request: 3869
+base_branch: release/2026-12-10
+base_commit_sha: 88ec0983d2d39b085fe346dda07566c610d26a84
+scope:
+  objective: 'Deliver PR #3869 (fix(aid-2026-345): re-pin R-09 carrier citations after
+    搂12 line shift) with 1-to-1 Work Item AID-2027-989 traceability.'
+  in_scope:
+  - 14-ai-development/work-items/AID-2026-345/carrier-data.yaml
+  - 14-ai-development/work-items/AID-2027-989/manifest.yaml
+  - 14-ai-development/work-items/AID-2027-989/prompt-v1.md
+  - 14-ai-development/work-items/AID-2027-989/session-evidence.md
+  out_of_scope:
+  - Modifying crates/** or 14-ai-development/work-items/INDEX.md.
+  - Unlocking or merging directly into main.
+  acceptance_criteria:
+  - 'AID-2027-989 has a create-only A claim ref and origin/work-item-claims projection
+    bound to PR #3869.'
+  - All PR paths are explicitly declared in manifest.yaml and pass local validators
+    with 0 self-violations.
+evidence:
+  record: 14-ai-development/work-items/AID-2027-989/session-evidence.md
+  prompt: 14-ai-development/work-items/AID-2027-989/prompt-v1.md
+  session: 14-ai-development/work-items/AID-2027-989/session-evidence.md
+  implementation: NOT_APPLICABLE
+documentation:
+  - path: 14-ai-development/README.md
+    relationship: reference
+  - path: 14-ai-development/work-items/AID-2027-989/manifest.yaml
+    relationship: evidence
+  - path: 14-ai-development/work-items/AID-2027-989/prompt-v1.md
+    relationship: reference
+  - path: 14-ai-development/work-items/AID-2027-989/session-evidence.md
+    relationship: evidence
+implementation:
+  status: IMPLEMENTED
+  summary: 'fix(aid-2026-345): re-pin R-09 carrier citations after 搂12 line shift
+    plus 1-to-1 AID-2027-989 Work Item bundle.'
+  files_changed:
+  - 14-ai-development/work-items/AID-2026-345/carrier-data.yaml
+  tests:
+  - python3 scripts/ci/check_work_item_manifest_schema.py --tree HEAD --baseline 14-ai-development/reports/work-item-manifest-ac4-baseline.json
+  - python3 scripts/ci/check_work_item_documentation_links.py --root . --tree HEAD
+    --baseline 88ec0983d2d39b085fe346dda07566c610d26a84
+  - python3 scripts/ci/check_session_identity.py --preflight --base-ref 88ec0983d2d39b085fe346dda07566c610d26a84
+  - python3 scripts/ci/check_work_item_placeholders.py --root .
+  - python3 scripts/ci/check_repository_hygiene.py --base 88ec0983d2d39b085fe346dda07566c610d26a84
+    --head HEAD
+  - python3 scripts/check_bilingual_docs.py
+session_evidence:
+- role: 'Worker session for PR #3869 (no linked issue) and AID-2027-989 registration.'
+  issue_refs: []
+  implementing_ai_session: NOT_AVAILABLE
+  executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-989/prompt-v1.md
+  executed_prompt_sha256: eb2ea16c8ca74a8a57c6268e9c87b8948360615fac3cd7f57428ce1af789f45b
+  executed_prompt_bytes: 705
+  executed_prompt_provenance: VERIFIED
+  session_reference_status: NOT_RECORDED
+  session_evidence_ref: 14-ai-development/work-items/AID-2027-989/session-evidence.md
+prompt_file: 14-ai-development/work-items/AID-2027-989/prompt-v1.md
+prompt_sha256: eb2ea16c8ca74a8a57c6268e9c87b8948360615fac3cd7f57428ce1af789f45b
+prompt_bytes: 705
+prompt_file_blob_sha: b584ecca044b58c12d6d0e7183398c2b6b9c8a48
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - 14-ai-development/work-items/AID-2027-989/session-evidence.md
+    - 14-ai-development/work-items/AID-2027-989/prompt-v1.md
+  blocker_reason: Independent cold-start reviews and Owner acceptance are not claimed by this Work Item.
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
