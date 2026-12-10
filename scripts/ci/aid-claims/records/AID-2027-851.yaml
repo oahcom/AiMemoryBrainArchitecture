@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2027-851
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: null
+  pull_request_number: 3736
+  source_branch: docs/issue-3604-sr23-05-canonical-read-snapshot-suppression-contract
+  created_at: "2026-12-10T14:34:19Z"
+  expires_at: "2026-12-24T14:34:19Z"
+  nonce: "07876a7deaa8eb59c0858dfb30813035"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2027-851/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2027-851
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
