@@ -87,12 +87,16 @@ class TestCandidateIsolationFailClosed(unittest.TestCase):
             config_path = pathlib.Path(command[command.index("-c") + 2])
             config = __import__("json").loads(config_path.read_text(encoding="utf-8"))
             pathlib.Path(config["ready_marker"]).write_text("READY\n", encoding="utf-8")
-            return subprocess.CompletedProcess(
-                args=args[0] if args else [],
-                returncode=0,
-                stdout="",
-                stderr="",
-            )
+
+            class _FakePopen:
+                returncode = 0
+                stdout = None
+                stderr = None
+
+                def communicate(self, timeout=None):
+                    return ("", "")
+
+            return _FakePopen()
 
         with tempfile.TemporaryDirectory() as tmpdir:
             repo_dir = Path(tmpdir)
@@ -101,7 +105,7 @@ class TestCandidateIsolationFailClosed(unittest.TestCase):
                     candidate_isolation, "export_readonly_source", side_effect=fake_export
                 ),
                 mock.patch.object(
-                    subprocess, "run", side_effect=fake_exec_runner
+                    subprocess, "Popen", side_effect=fake_exec_runner
                 ),
                 mock.patch.object(
                     candidate_isolation,

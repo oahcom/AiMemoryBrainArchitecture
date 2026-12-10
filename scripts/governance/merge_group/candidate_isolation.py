@@ -161,7 +161,9 @@ def main():
     if libc.prctl(PR_SET_PDEATHSIG, signal.SIGKILL, 0, 0, 0) != 0: fail()
     pdeathsig = ctypes.c_int(0)
     if libc.prctl(PR_GET_PDEATHSIG, ctypes.addressof(pdeathsig), 0, 0, 0) != 0 or pdeathsig.value != signal.SIGKILL: fail()
-    if os.getppid() != expected_ppid: fail()
+    # Inside a new PID namespace (unshare --pid --fork), PID 1 always has ppid == 0;
+    # cross-PID-ns parent death relies on the parent_liveness_stdin FIFO guard below.
+    if expected_ppid > 0 and os.getppid() != expected_ppid: fail()
     if cfg.get("parent_liveness_stdin"):
         try:
             if not stat.S_ISFIFO(os.fstat(0).st_mode): fail()
@@ -399,11 +401,13 @@ def _build_isolation_command(command: Sequence[str], *, config_path: Path, timeo
 
 def run_isolated_candidate(repo_dir: Path, base_sha: str, head_sha: str, command: Sequence[str], source_env: Mapping[str, str] | None = None, runner: Callable[..., subprocess.CompletedProcess[str]] | None = None, timeout_s: float = DEFAULT_CANDIDATE_TIMEOUT_S) -> CandidateResult:
     if not command: raise ValueError("command must not be empty")
-    env_source, exec_runner = os.environ if source_env is None else source_env, subprocess.run if runner is None else runner
+    env_source = os.environ if source_env is None else source_env
     temp_root = Path(tempfile.mkdtemp(prefix="candidate_iso_", dir="/tmp"))
     root_st = os.lstat(temp_root)
     marker_dir = Path(tempfile.mkdtemp(prefix="candidate_iso_meta_", dir="/tmp"))
     marker_st = os.lstat(marker_dir)
+    liveness_r: int | None = None
+    liveness_w: int | None = None
     try:
         os.chmod(temp_root, 0o755); os.chmod(marker_dir, 0o700)
         src, scratch = temp_root / "src", temp_root / "scratch"
@@ -442,26 +446,67 @@ def run_isolated_candidate(repo_dir: Path, base_sha: str, head_sha: str, command
         with os.fdopen(fd, "w", encoding="utf-8") as fh: json.dump(cfg, fh)
         wrapped = _build_isolation_command(command, config_path=config, timeout_s=timeout_s, use_sudo=use_sudo, is_root=is_root)
         _, outer = _compute_timeouts(timeout_s)
-        liveness_fds: tuple[int, int] | None = os.pipe() if runner is None else None
-        try:
-            run_kwargs: dict[str, object] = {"cwd": str(src), "env": env, "capture_output": True, "text": True, "check": False, "timeout": outer}
-            if liveness_fds is not None:
-                run_kwargs["stdin"] = liveness_fds[0]
-            proc = exec_runner(wrapped, **run_kwargs)
-        except subprocess.TimeoutExpired:
+        if runner is not None:
+            try:
+                proc = runner(wrapped, cwd=str(src), env=env, capture_output=True, text=True, check=False, timeout=outer)
+            except subprocess.TimeoutExpired:
+                if not _read_ready_marker(marker):
+                    return CandidateResult(2, "", f"{ISOLATION_UNAVAILABLE_TOKEN}\n")
+                return CandidateResult(124, "", f"CANDIDATE_TIMEOUT: outer timeout exceeded {outer}s\n")
+            except OSError as exc:
+                if exc.errno in (errno.EPERM, errno.ENOSYS, errno.ENOENT):
+                    return CandidateResult(2, "", f"{ISOLATION_UNAVAILABLE_TOKEN}\n")
+                raise
             if not _read_ready_marker(marker):
                 return CandidateResult(2, "", f"{ISOLATION_UNAVAILABLE_TOKEN}\n")
-            return CandidateResult(124, "", f"CANDIDATE_TIMEOUT: outer timeout exceeded {outer}s\n")
+            return CandidateResult(proc.returncode, proc.stdout, proc.stderr)
+
+        liveness_r, liveness_w = os.pipe()
+        try:
+            popen = subprocess.Popen(
+                wrapped,
+                cwd=str(src),
+                env=env,
+                stdin=liveness_r,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                text=True,
+            )
         except OSError as exc:
             if exc.errno in (errno.EPERM, errno.ENOSYS, errno.ENOENT):
                 return CandidateResult(2, "", f"{ISOLATION_UNAVAILABLE_TOKEN}\n")
             raise
+        os.close(liveness_r)
+        liveness_r = None
+        try:
+            stdout, stderr = popen.communicate(timeout=outer)
+        except subprocess.TimeoutExpired:
+            if liveness_w is not None:
+                try: os.close(liveness_w)
+                except OSError: pass
+                liveness_w = None
+            try:
+                popen.kill()
+            except (PermissionError, ProcessLookupError, OSError):
+                pass
+            try:
+                popen.communicate(timeout=5)
+            except (subprocess.TimeoutExpired, OSError):
+                pass
+            finally:
+                for stream in (popen.stdout, popen.stderr):
+                    if stream is not None:
+                        try: stream.close()
+                        except OSError: pass
+            if not _read_ready_marker(marker):
+                return CandidateResult(2, "", f"{ISOLATION_UNAVAILABLE_TOKEN}\n")
+            return CandidateResult(124, "", f"CANDIDATE_TIMEOUT: outer timeout exceeded {outer}s\n")
         if not _read_ready_marker(marker):
             return CandidateResult(2, "", f"{ISOLATION_UNAVAILABLE_TOKEN}\n")
-        return CandidateResult(proc.returncode, proc.stdout, proc.stderr)
+        return CandidateResult(popen.returncode, stdout, stderr)
     finally:
-        if "liveness_fds" in locals() and liveness_fds is not None:
-            for lfd in liveness_fds:
+        for lfd in (liveness_r, liveness_w):
+            if lfd is not None:
                 try: os.close(lfd)
                 except OSError: pass
         _cleanup_readonly_tree(marker_dir, marker_st.st_dev, marker_st.st_ino)

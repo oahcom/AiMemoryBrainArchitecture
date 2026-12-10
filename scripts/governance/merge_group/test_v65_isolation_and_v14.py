@@ -375,7 +375,7 @@ class CandidateIsolationHardeningTests(unittest.TestCase):
         first_pdeath_idx = _WRAPPER_SCRIPT.index("libc.prctl(PR_SET_PDEATHSIG, signal.SIGKILL, 0, 0, 0)")
         post_pdeath_idx = _WRAPPER_SCRIPT.rindex("libc.prctl(PR_SET_PDEATHSIG, signal.SIGKILL, 0, 0, 0)")
         pdeath_get_idx = _WRAPPER_SCRIPT.index("libc.prctl(PR_GET_PDEATHSIG, ctypes.addressof(pdeathsig), 0, 0, 0)")
-        ppid_guard_idx = _WRAPPER_SCRIPT.index("if os.getppid() != expected_ppid: fail()")
+        ppid_guard_idx = _WRAPPER_SCRIPT.index("if expected_ppid > 0 and os.getppid() != expected_ppid: fail()")
         pipe_guard_idx = _WRAPPER_SCRIPT.index("if select.select([0], [], [], 0)[0]: fail()")
         self.assertEqual(_WRAPPER_SCRIPT.count("PR_SET_PDEATHSIG, signal.SIGKILL"), 2)
         self.assertLess(first_pdeath_idx, setuid_idx)
@@ -461,6 +461,135 @@ class CandidateIsolationHardeningTests(unittest.TestCase):
         finally:
             if r_fd3 >= 0: os.close(r_fd3)
             if w_fd3 >= 0: os.close(w_fd3)
+
+    def test_real_subprocess_timeout_closes_liveness_pipe_and_returns_124_without_hanging(self) -> None:
+        import time
+
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            repo = base / "repo"
+            repo.mkdir()
+            sha = _init_repo(repo)
+            eof_marker = base / "eof_reaped"
+            grandchild_pid_file = base / "grandchild.pid"
+
+            # Real subprocess that holds stdout/stderr open via a grandchild and only
+            # exits (and reaps the grandchild) once its stdin liveness FIFO reaches EOF.
+            stuck_wrapper = "\n".join([
+                "import json, os, select, signal, stat, subprocess, sys",
+                "cfg = json.loads(open(sys.argv[1], encoding='utf-8').read())",
+                "assert cfg.get('parent_liveness_stdin') is True",
+                "assert stat.S_ISFIFO(os.fstat(0).st_mode)",
+                "with open(cfg['ready_marker'], 'w', encoding='utf-8') as fh: fh.write('READY\\n')",
+                "sys.stdout.write('stuck stdout\\n'); sys.stdout.flush()",
+                "sys.stderr.write('stuck stderr\\n'); sys.stderr.flush()",
+                "grandchild = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(30)'], stdin=subprocess.DEVNULL)",
+                f"with open({str(grandchild_pid_file)!r}, 'w', encoding='utf-8') as fh: fh.write(str(grandchild.pid))",
+                "if select.select([0], [], [], 10.0)[0]:",
+                "    os.read(0, 1)",
+                f"    with open({str(eof_marker)!r}, 'w', encoding='utf-8') as fh: fh.write('EOF_REAPED')",
+                "    grandchild.kill()",
+                "    grandchild.wait()",
+                "    raise SystemExit(2)",
+                "grandchild.kill()",
+                "grandchild.wait()",
+                "raise SystemExit(99)",
+            ])
+
+            real_popen = subprocess.Popen
+
+            class _NoOpKillPopen(real_popen):  # type: ignore[misc,valid-type]
+                def kill(self) -> None:
+                    # Do not SIGKILL the direct child so exit depends strictly on closing liveness_w.
+                    return None
+
+            def _fake_build(command: object, *, config_path: Path, **_kwargs: object) -> list[str]:
+                return [sys.executable, "-c", stuck_wrapper, str(config_path)]
+
+            started = time.monotonic()
+            with (
+                mock.patch("candidate_isolation._can_passwordless_sudo", return_value=False),
+                mock.patch("candidate_isolation._compute_timeouts", return_value=(1, 0.4)),
+                mock.patch("candidate_isolation._build_isolation_command", side_effect=_fake_build),
+                mock.patch("candidate_isolation.subprocess.Popen", _NoOpKillPopen),
+            ):
+                res = run_isolated_candidate(repo, sha, sha, ["echo", "ignored"], timeout_s=1.0)
+            elapsed = time.monotonic() - started
+
+            self.assertEqual(res.returncode, 124, msg=res.stderr)
+            self.assertIn("CANDIDATE_TIMEOUT", res.stderr)
+            self.assertLess(elapsed, 4.0, msg=f"timeout cleanup hung too long: {elapsed:.2f}s")
+            self.assertEqual(eof_marker.read_text(encoding="utf-8"), "EOF_REAPED")
+            grandchild_pid = int(grandchild_pid_file.read_text(encoding="utf-8").strip())
+            with self.assertRaises(ProcessLookupError):
+                os.kill(grandchild_pid, 0)
+
+    def test_real_subprocess_timeout_eperm_on_kill_still_returns_124_after_ready(self) -> None:
+        import time
+
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            repo = base / "repo"
+            repo.mkdir()
+            sha = _init_repo(repo)
+
+            def _make_wrapper(write_ready: bool) -> str:
+                lines = [
+                    "import json, os, select, stat, sys",
+                    "cfg = json.loads(open(sys.argv[1], encoding='utf-8').read())",
+                    "assert stat.S_ISFIFO(os.fstat(0).st_mode)",
+                ]
+                if write_ready:
+                    lines.append("with open(cfg['ready_marker'], 'w', encoding='utf-8') as fh: fh.write('READY\\n')")
+                lines.extend([
+                    "if select.select([0], [], [], 10.0)[0]:",
+                    "    os.read(0, 1)",
+                    "    raise SystemExit(2)",
+                    "raise SystemExit(99)",
+                ])
+                return "\n".join(lines)
+
+            real_popen = subprocess.Popen
+            kill_calls: list[int] = []
+
+            class _EpermKillPopen(real_popen):  # type: ignore[misc,valid-type]
+                def kill(self) -> None:
+                    kill_calls.append(self.pid)
+                    raise PermissionError(errno.EPERM, os.strerror(errno.EPERM))
+
+            # Post-ready timeout + EPERM on proc.kill() must still return 124, not 2.
+            started = time.monotonic()
+            with (
+                mock.patch("candidate_isolation._can_passwordless_sudo", return_value=False),
+                mock.patch("candidate_isolation._compute_timeouts", return_value=(1, 0.4)),
+                mock.patch(
+                    "candidate_isolation._build_isolation_command",
+                    side_effect=lambda _cmd, *, config_path, **_kw: [sys.executable, "-c", _make_wrapper(True), str(config_path)],
+                ),
+                mock.patch("candidate_isolation.subprocess.Popen", _EpermKillPopen),
+            ):
+                res = run_isolated_candidate(repo, sha, sha, ["echo", "ignored"], timeout_s=1.0)
+            elapsed = time.monotonic() - started
+            self.assertEqual(len(kill_calls), 1)
+            self.assertEqual(res.returncode, 124, msg=res.stderr)
+            self.assertIn("CANDIDATE_TIMEOUT", res.stderr)
+            self.assertNotIn(ISOLATION_UNAVAILABLE_TOKEN, res.stderr)
+            self.assertLess(elapsed, 4.0)
+
+            # Pre-ready timeout + EPERM on proc.kill() must still fail closed with 2.
+            with (
+                mock.patch("candidate_isolation._can_passwordless_sudo", return_value=False),
+                mock.patch("candidate_isolation._compute_timeouts", return_value=(1, 0.4)),
+                mock.patch(
+                    "candidate_isolation._build_isolation_command",
+                    side_effect=lambda _cmd, *, config_path, **_kw: [sys.executable, "-c", _make_wrapper(False), str(config_path)],
+                ),
+                mock.patch("candidate_isolation.subprocess.Popen", _EpermKillPopen),
+            ):
+                res_pre = run_isolated_candidate(repo, sha, sha, ["echo", "ignored"], timeout_s=1.0)
+            self.assertEqual(len(kill_calls), 2)
+            self.assertEqual(res_pre.returncode, ISOLATION_UNAVAILABLE_EXIT_CODE)
+            self.assertIn(ISOLATION_UNAVAILABLE_TOKEN, res_pre.stderr)
 
     def test_tree_readonly_uses_other_traversal_and_preserves_execute(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
