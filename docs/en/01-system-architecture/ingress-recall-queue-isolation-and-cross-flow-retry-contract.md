@@ -50,7 +50,7 @@ document_metadata:
 
 # Ingress/Recall Queue Isolation (`DF-02`) and Cross-Flow Bounded Retry / Metadata Envelope Contract (`SR22-05`)
 
-- Source specification: [Canonical root contract](../../../01-system-architecture/ingress-recall-queue-isolation-and-cross-flow-retry-contract.md)
+- Source: [Canonical root contract](../../../01-system-architecture/ingress-recall-queue-isolation-and-cross-flow-retry-contract.md)
 - Source: [01-system-architecture/ingress-recall-queue-isolation-and-cross-flow-retry-contract.md](../../../01-system-architecture/ingress-recall-queue-isolation-and-cross-flow-retry-contract.md)
 - Source revision: e787b1338a0163de8ddcbba480263f3c7a9ad41f
 - Chinese counterpart: [写入/召回队列隔离（DF-02）与跨流有界重试/元数据信封契约](../../zh-CN/01-system-architecture/ingress-recall-queue-isolation-and-cross-flow-retry-contract.md)
