@@ -1,6 +1,6 @@
 ---
 language: zh-CN
-source_revision: 9e11a8ebc49fbe680cdfb4141bad3d51b516d7c1
+source_revision: e5e245c50a7bcff17787cf4e79706e2924194b67
 document_metadata:
   domain: security-governance
   role: design-specification
@@ -110,7 +110,7 @@ document_metadata:
 
 双密码学认证批准信封（`owner_d_ratification_envelope` 与 `owner_i_ratification_envelope`，绑定当前生效的 `effective_version` 与规范 `policy_digest_sha256`）MUST 严格遵循 RFC 8785 JCS 规范签名载荷与签名信封契约（`principal-actor-and-authorization-contract.md` `#canonical-signed-payload-and-signature-envelope`）：每个信封 MUST 仅包含 `protected`、`payload` 与 `signature` 三个无填充规范 base64url 字符串（拒绝重复/未知字段及非规范编码）；`protected` MUST 为 JCS 规范化 JSON 且仅包含 `alg`、`kid`、`typ: "AIMBA-TRUST-CHAIN"` 与 `v: 1`；签名输入 MUST 为 `ASCII "AIMBA-SIGNED-PAYLOAD" || 0x00 || u32_be(len(protected_jcs)) || protected_jcs || u64_be(len(payload_jcs)) || payload_jcs`，并采用 `alg` 对应的唯一已注册规范签名输出编码。
 
-两个信封均 MUST 通过 `#security-trust-chain-verification-contract` 的全部七要素验证（要素 1–7）：（1）终止于生效信任锚的信任根验证，（2）身份-授权绑定（`signer_principal_id` 绑定互异的 `Owner D` / `Owner I` 角色、`issuer_id`、`audience`、`action`、`scope_ref`），（3）密钥版本与算法版本控制（处于有效期或有界宽限期内的 `kid`/`key_version`、白名单 `alg`、禁止降级），（4）吊销与旧密钥处理（在当前吊销状态与 `PermissionEpoch` 下未吊销；吊销立即覆盖宽限期），（5）证据时效窗口（`signed_at_utc`、`not_before_utc`、`expires_at_utc` 相对可信时间处于配置的最大龄期与未来偏移界限内），（6）防重放保护（绑定 `issuer_id`/`signer_principal_id`/`audience`/`action`/`effective_version` 的唯一 `ratification_nonce`，在权威防重放状态中原子校验并记为首次使用；重复/重放 nonce 或防重放状态不可用 MUST 拒绝），以及（7）验证服务可用性与失败关闭门禁（信任/密钥/吊销/防重放服务超时、不可达、过期或不确定 MUST 拒绝）。仅数学签名有效 MUST NOT 视为充分条件；缺失、单方或 `effective_version` 不匹配的收据 MUST 返回 `ERR_TTL_RATIFICATION_PENDING`，而任何规范化、签名、信任链、时效性、防重放或验证可用性失败均 MUST 失败关闭并返回 `ERR_TTL_RATIFICATION_SIGNATURE_INVALID`（`I-20`）。
+两个信封均 MUST 通过 `#security-trust-chain-verification-contract` 的全部七要素验证（要素 1–7）：（1）终止于生效信任锚的信任根验证，（2）身份-授权绑定（`signer_principal_id` 绑定互异的 `Owner D` / `Owner I` 角色、`issuer_id`、`audience`、`action`、`scope_ref`），（3）密钥版本与算法版本控制（处于有效期或有界宽限期内的 `kid`/`key_version`、白名单 `alg`、禁止降级），（4）吊销与旧密钥处理（在当前吊销状态与 `PermissionEpoch` 下未吊销；吊销立即覆盖宽限期），（5）证据时效窗口（`signed_at_utc`、`not_before_utc`、`expires_at_utc` 相对可信时间处于配置的最大龄期与未来偏移界限内），（6）防重放保护（两阶段生命周期：每个信封绑定 `issuer_id`/`signer_principal_id`/`audience`/`action`/`effective_version` 的唯一 `ratification_nonce`，MUST 在联合批准收据准入并持久化至权威持久化批准注册表时原子校验并仅消费一次，拒绝重复或并发重放注册以及防重放状态不可用；后续恢复或快照导入尝试——包括重复恢复与中断恢复后的重试——MUST NOT 再次消费注册 `ratification_nonce`，而 MUST 在恢复线性化点失败关闭地重新校验已注册收据的生效 `effective_version`、信任锚/密钥/吊销状态、有效期与 TTL 不等式），以及（7）验证服务可用性与失败关闭门禁（信任/密钥/吊销/防重放服务超时、不可达、过期或不确定 MUST 拒绝）。仅数学签名有效 MUST NOT 视为充分条件；缺失、单方或 `effective_version` 不匹配的收据 MUST 返回 `ERR_TTL_RATIFICATION_PENDING`，而任何规范化、签名、信任链、时效性、防重放或验证可用性失败均 MUST 失败关闭并返回 `ERR_TTL_RATIFICATION_SIGNATURE_INVALID`（`I-20`）。
 
 | 字段 | 类型 / 取值 | 规范要求 |
 | --- | --- | --- |
@@ -138,7 +138,7 @@ document_metadata:
 2. **`GATE-SEC20-03-02`**：注入含环或超深/超节点数 DAG 时，100% 失败关闭并返回 `ERR_DAG_CYCLE_OR_DEPTH_EXCEEDED`。
 3. **`GATE-SEC20-03-03`**：未授权节点在图扩展与排序前被剔除，调用方响应及调用方可见日志零 `filtered_count`、零被拒 ID 且零差异错误码泄露；在相同调用方权限的隔离热缓存与冷缓存夹具下，针对不存在端点与祖先被拒端点的双样本分布检验（Mann-Whitney U / Kolmogorov-Smirnov，显著性水平 `alpha [TO_VALIDATE]`，样本量 `N >= timing_min_samples [TO_VALIDATE]`）MUST 在 `timing_normalization_budget_ms [TO_VALIDATE]` 内通过且中位数与 p95 延迟差 `<= timing_max_delta_ms [TO_VALIDATE]`。
 4. **`GATE-SEC20-03-04`**：防复活不等式边界向量 100% 生效：`tombstone = backup + clock_margin + gc_margin - 1` 拒绝并返回 `ERR_TTL_INEQUALITY_VIOLATION`；精确边界（`==`）与边界加一（`+ 1`）仅在全部 D/I 批准与签名校验通过时放行；余量求和 `u64` 溢出或非正/无界 TTL 失败关闭并返回 `ERR_TTL_INEQUALITY_VIOLATION`。
-5. **`GATE-SEC20-03-05`**：缺失/单方/版本不匹配的 D/I 批准返回 `ERR_TTL_RATIFICATION_PENDING`；非规范 JCS/base64url 信封、未知/重复信封字段、非法 `typ`/`v`、非注册签名编码、不受信任锚点、错误/相同 Owner 主体、已吊销/过期密钥、禁用算法、摘要不匹配、过期/未来时间戳、重放 `ratification_nonce` 或信任/密钥/吊销/防重放服务不可用 100% 失败关闭并返回 `ERR_TTL_RATIFICATION_SIGNATURE_INVALID`。
+5. **`GATE-SEC20-03-05`**：缺失/单方/版本不匹配的 D/I 批准返回 `ERR_TTL_RATIFICATION_PENDING`；非规范 JCS/base64url 信封、未知/重复信封字段、非法 `typ`/`v`、非注册签名编码、不受信任锚点、错误/相同 Owner 主体、已吊销/过期密钥、禁用算法、摘要不匹配、过期/未来时间戳、`ratification_nonce` 重复或并发重放注册或信任/密钥/吊销/防重放服务不可用 100% 失败关闭并返回 `ERR_TTL_RATIFICATION_SIGNATURE_INVALID`；首次注册原子持久化收据，后续重复恢复或中断/失败恢复后的重试基于已注册生效收据放行而不重复消费注册 nonce，同时在实时吊销、过期、版本或 TTL 不等式检查失败时仍失败关闭。
 6. **`GATE-SEC20-03-06`**：Root、EN、ZH-CN 规范、RFC 2119 动词、错误码与 `[TO_VALIDATE]` 标记达成 100% 对齐（`I-23`/`I-24`）。
 
 ## 5. 外部权威参考
