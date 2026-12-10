@@ -56,10 +56,10 @@ document_metadata:
 
 ## 1. 增量历史保留视界与全量快照回退阈值
 
-- 按 `scope_key`（`I-13`）实施双下界与字节上限（`min_delta_retention_commits`、`min_delta_retention_window_s`、`max_delta_log_bytes`、`max_pin_lease_s`，均标 `TO_VALIDATE` `I-22`）；硬不变量 `compacted_through_version <= latest_snapshot_version`，越界返回 `ERR_DELTA_HISTORY_COMPACTED`。
-- 三条款回退谓词（`requested_version <= compacted_through_version` OR `lag_commits > snapshot_fallback_commit_threshold` OR `delta_bytes > snapshot_bytes * crossover_ratio`）；仅收到 `SNAPSHOT_APPLIED_ACK` 后推进 `Applied`（`I-10`）；分块幂等返回码为 `ACK_DUPLICATE_OK`、`ERR_SNAPSHOT_CHUNK_CORRUPT`、`ERR_SNAPSHOT_SESSION_EXPIRED`（`I-16`）。
+- 按 `scope_key`（`I-13`）实施双下界与字节上限（`min_delta_retention_commits`、`min_delta_retention_window_s`、`max_delta_log_bytes`、`max_pin_lease_s`，均标 `TO_VALIDATE` `I-22`）；硬不变量 `compacted_through_version <= latest_snapshot_version` MUST 无条件成立，越界 MUST 返回 `ERR_DELTA_HISTORY_COMPACTED`。
+- 满足任一条件时消费端 MUST 切换三条款回退谓词（`requested_version <= compacted_through_version` OR `lag_commits > snapshot_fallback_commit_threshold` OR `delta_bytes > snapshot_bytes * crossover_ratio`）；版本空洞 MUST NEVER 静默推进 `Applied`，仅收到 `SNAPSHOT_APPLIED_ACK` 后推进 `Applied`（`I-10`）；分块幂等返回码为 `ACK_DUPLICATE_OK`、`ERR_SNAPSHOT_CHUNK_CORRUPT`、`ERR_SNAPSHOT_SESSION_EXPIRED`（`I-16`）。
 
 ## 2. 围栏保真快照压缩与可证伪验收门禁（`GATE-SR21-02-01`..`06`）
 
-- 封存强制 `scrub_verified == true`，将 `(scope_key, snapshot_commit_cursor, authoritative_forget_fence_generation, permission_epoch_floor)` 绑定进 `manifest_sha256`，安装侧低于本地围栏代次返回 `ERR_STALE_FORGET_FENCE`（`I-20`）。
+- 封存强制 `scrub_verified == true`，将 `(scope_key, snapshot_commit_cursor, authoritative_forget_fence_generation, permission_epoch_floor)` 绑定进 `manifest_sha256`，安装侧低于本地围栏代次 MUST Fail-Closed 返回 `ERR_STALE_FORGET_FENCE`（`I-20`）。
 - `GATE-SR21-02-01..06` 验证压缩安全不变量、越界拒绝与 `I-10`、三条款回退与 `TO_VALIDATE`、分块幂等码、预清洗与 `ERR_STALE_FORGET_FENCE`，以及 `I-23`/`I-24` 双语对等。

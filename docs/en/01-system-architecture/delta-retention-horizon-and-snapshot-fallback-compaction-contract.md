@@ -57,10 +57,10 @@ document_metadata:
 
 ## 1. Delta Retention Horizon & Full-Snapshot Fallback
 
-- Per-`scope_key` (`I-13`) bounds (`min_delta_retention_commits`, `min_delta_retention_window_s`, `max_delta_log_bytes`, `max_pin_lease_s`, all `TO_VALIDATE` `I-22`); invariant `compacted_through_version <= latest_snapshot_version`; out-of-horizon fetches return `ERR_DELTA_HISTORY_COMPACTED`.
-- 3-clause fallback (`requested_version <= compacted_through_version` OR `lag_commits > snapshot_fallback_commit_threshold` OR `delta_bytes > snapshot_bytes * crossover_ratio`); `Applied` advances only on `SNAPSHOT_APPLIED_ACK` (`I-10`); chunk codes `ACK_DUPLICATE_OK`, `ERR_SNAPSHOT_CHUNK_CORRUPT`, `ERR_SNAPSHOT_SESSION_EXPIRED` (`I-16`).
+- Per-`scope_key` (`I-13`) bounds (`min_delta_retention_commits`, `min_delta_retention_window_s`, `max_delta_log_bytes`, `max_pin_lease_s`, all `TO_VALIDATE` `I-22`); invariant `compacted_through_version <= latest_snapshot_version` MUST hold unconditionally; out-of-horizon fetches MUST return `ERR_DELTA_HISTORY_COMPACTED`.
+- Consumers MUST switch to 3-clause fallback (`requested_version <= compacted_through_version` OR `lag_commits > snapshot_fallback_commit_threshold` OR `delta_bytes > snapshot_bytes * crossover_ratio`); version gaps MUST NEVER silently advance `Applied`, which advances only on `SNAPSHOT_APPLIED_ACK` (`I-10`); chunk codes `ACK_DUPLICATE_OK`, `ERR_SNAPSHOT_CHUNK_CORRUPT`, `ERR_SNAPSHOT_SESSION_EXPIRED` (`I-16`).
 
 ## 2. Fence-Preserving Compaction & Acceptance Gates (`GATE-SR21-02-01`..`06`)
 
-- Requires `scrub_verified == true`, binds `(scope_key, snapshot_commit_cursor, authoritative_forget_fence_generation, permission_epoch_floor)` into `manifest_sha256`, and rejects stale installs via `ERR_STALE_FORGET_FENCE` (`I-20`).
+- Requires `scrub_verified == true`, binds `(scope_key, snapshot_commit_cursor, authoritative_forget_fence_generation, permission_epoch_floor)` into `manifest_sha256`, and stale installs MUST fail closed via `ERR_STALE_FORGET_FENCE` (`I-20`).
 - `GATE-SR21-02-01..06` verify compaction safety, `ERR_DELTA_HISTORY_COMPACTED` + `I-10`, 3-clause `TO_VALIDATE` fallback, `I-16` chunk codes, `I-20` scrub/`ERR_STALE_FORGET_FENCE`, and `I-23`/`I-24` parity.
