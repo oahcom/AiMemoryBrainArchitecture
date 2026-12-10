@@ -52,7 +52,7 @@ document_metadata:
 - **强制 `preservation_envelope`（与建议性 `summary_text` 严格分离）**：
   - `source_canonical_version_refs[]`（`I-07` 非权威溯源）
   - `epistemic_class` 格：`HYPOTHESIS < PLAN < ASSERTION < VERIFIED_OUTCOME`，强制 `MIN_LATTICE` 不提级上限（`I-06`）
-  - `conflict_sets[]`：必须完整保留所有活跃冲突分支（每组活跃冲突 `>= 2` 分支，`I-14`）
+  - `conflict_sets[]`：MUST 完整保留所有活跃冲突分支（每组活跃冲突 `>= 2` 分支，`I-14`）
   - `valid_time_interval`、`event_time_bounds`、`record_time_watermark`（`I-15`）
   - `uncertainty_band`
 - **确定性提交前校验器**：$O(|S|+|C|)$ 校验器 fail-closed 拒绝并返回 `COMPACTION_VALIDATION_FAILED`（`CONFLICT_BRANCH_DROPPED | EPISTEMIC_CLASS_PROMOTED | TEMPORAL_QUALIFIER_STRIPPED | UNCERTAINTY_BAND_COLLAPSED | PROVENANCE_REF_MISSING`）。
@@ -60,7 +60,7 @@ document_metadata:
 ## 2. `NoOpAndDuplicateAddAlgebra`
 
 - **规范等价键**：$K(e) = (\text{canonical\_ref}, \text{canonical\_version\_id}, \text{render\_profile\_id}, \text{scope\_projection\_digest})$。
-- **零版本抖动幂等（`I-16`）**：批内去重、基态重复 `Add` 与自抵消 `Add+Remove` 批操作必须返回 `NO_OP_UNCHANGED` 且 `delta_context_version == 0`，同时持久化 `(principal, context_id, operation_family, caller_key)` 幂等账本。
+- **零版本抖动幂等（`I-16`）**：批内去重、基态重复 `Add` 与自抵消 `Add+Remove` 批操作 MUST 返回 `NO_OP_UNCHANGED` 且 `delta_context_version == 0`，同时持久化 `(principal, context_id, operation_family, caller_key)` 幂等账本。
 
 ## 3. `ContextWriterContentionAndLeaseWaitContract`（`§14.7.3`）
 
