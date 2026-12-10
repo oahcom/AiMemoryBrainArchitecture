@@ -1,0 +1,6 @@
+Prepare oahcom/AiMemoryBrainArchitecture PR #3724 (Issue #3489, SEC16-06 Subject Export, Multi-Party PII Redaction & Zero-Plaintext DSSE Audit Contract) on release/2026-12-10 for independent cold-start review:
+
+1. Claim independent 1-to-1 Work Item ID AID-2027-571 via scripts/ci/claim_work_item.py bound to PR #3724 and Issue #3489.
+2. Remediate GOV-DOC-002 DM-01 missing document_metadata frontmatter on 09-security-governance/subject-export-third-party-redaction-and-audit-bundle-privacy-contract.md, docs/en/09-security-governance/subject-export-third-party-redaction-and-audit-bundle-privacy-contract.md, and docs/zh-CN/09-security-governance/subject-export-third-party-redaction-and-audit-bundle-privacy-contract.md, and re-pin mirror Source revision pointers to the updated canonical blob SHA.
+3. Add only the 3-file Work Item bundle (14-ai-development/work-items/AID-2027-571/manifest.yaml, 14-ai-development/work-items/AID-2027-571/prompt-v1.md, 14-ai-development/work-items/AID-2027-571/session-evidence.md) explicitly declaring all changed documentation paths.
+4. Never modify main, crates/**, 14-ai-development/work-items/INDEX.md, or unrelated files. Run all local manifest, documentation-link, session-identity, placeholder, bilingual, and repository-hygiene gates before pushing.
