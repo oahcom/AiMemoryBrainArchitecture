@@ -49,7 +49,7 @@ document_metadata:
 
 <!-- BILINGUAL-MANIFEST: COMPLETE -->
 - 源规范：[00-governance/pre-release-owner-acknowledgement-contract.md](../../../00-governance/pre-release-owner-acknowledgement-contract.md)
-- 源版本：48a483686c38912a20220bb9aa828d93c7f7b903
+- 源版本：a81fb0b99faa6cc5501401a970fa18c9a762c5d0
 
 # 发布前 Owner 承认与发布列车快车道契约
 
@@ -106,7 +106,7 @@ Owner 到路径的规范权威来自仓库当前已批准的 Owner A–I 责任�
 
 ### 3.3 变更路径归属来源
 
-解析器必须依据固定版本的 Owner A–I 责任矩阵，对 PR 完整差异中的每条路径进行分类：
+解析器必须仅使用固定版本的 `release-owners.json` 路径前缀表分类 PR 完整差异中的每条路径。匹配前将仓库相对路径规范化为正斜杠。采用“最长前缀优先”：较短祖先前缀被更长前缀覆盖；同一最长匹配前缀所声明的全部 Owner 必须单调并集。重命名必须分别解析旧路径和新路径；复制必须分别解析源路径和目标路径。重复前缀存在冲突来源记录、前缀格式错误、规范化存在歧义或路径未映射，均为硬失败；不得依据责任矩阵、文件名或最近目录猜测。
 
 - 新增或修改文件贡献新路径。
 - 删除文件贡献旧路径。
@@ -130,7 +130,11 @@ Owner 到路径的规范权威来自仓库当前已批准的 Owner A–I 责任�
 
 变更同时属于多个类别时，必须应用全部叠加规则。若分类器无法判断某个变更路径或语义变更是否属于高危类别，则 PR 不具备快车道资格，必须进入严格 Owner 复审。
 
+对于 `META_GOV`，权威身份与授权记录必须存在于 `release-owners.json` 或受控主 Owner 注册表中，并绑定不可变 Owner 身份、授权 steward 及有效期。当前固定基线的 `release-owners.json` 不包含 `META_GOV` 注册记录。因此，凡 Issue 声明、路径映射或高危叠加要求 `META_GOV` 的 PR，在批准注册记录存在且经过独立核验前，必须 Fail-Closed 拒绝快车道，并退回完整发布列车严格审查。标签、推断身份、责任矩阵行或 worker 声明均不得隐式授权 `META_GOV`。
+
 ### 3.5 解析输出与 Fail-Closed 条件
+
+`input_digest` 必须按 RFC 8785 对规范 JSON 计算 SHA-256，且输入必须恰好包括：(1) 关联 Issue 元数据快照，含 Issue 编号、状态、标签及结构化归属元数据；(2) `diff_manifest_digest`；(3) 固定 Owner 映射配置身份，即目标 base commit SHA 与 `scripts/ci/config/release-owners.json` 原始文件 SHA-256；(4) 高危域规则集标识符及不可变版本。不得将时间戳、无序集合、显示名称或环境默认值纳入摘要。任一输入缺失均使解析不具备资格。
 
 解析器必须生成确定性解析记录，包含 Issue Owner 集合、逐路径 Owner 映射、高危叠加、排序后的最终 `required_owners`、矩阵版本、输入摘要及判定结果。最终集合不得为空。
 
@@ -180,9 +184,11 @@ Owner 到路径的规范权威来自仓库当前已批准的 Owner A–I 责任�
 
 - `attestation_id`、Schema 版本、仓库、PR 编号、关联 Issue 编号、目标 release 分支、精确 `head_sha` 与 `content_diff_digest`；
 - 精确排序的 `required_owners` 与 `acked_owners` 数组；
-- 每份已接受承认的承认 ID、Owner ID、签名主体身份及精确 SHA；
+- 每份已接受承认的承认 ID、Owner ID、签名主体不可变 user ID、签名者 `session_uuid` 及精确 SHA；
 - 固定的 Owner 矩阵版本及 Required-Owner 解析摘要；
 - 必选检查配置摘要及逐项检查快照（名称、结论、完成时间及检查所针对的 HEAD SHA）；
+- `required_checks_policy_ref` 与 `required_checks_policy_digest`：本次决策所用权威必选检查策略快照的不可变引用及 SHA-256；二者必填，且摘要必须等于 `required_check_config_digest`。
+- 每个 `RequiredCheck` 必须绑定 `check_run_id`、受信任的 `app_id`（GitHub Actions 为 `15368`）、`status: COMPLETED`、`conclusion: SUCCESS`、完成时间及精确检查 HEAD SHA。检查缺失、run ID 缺失、应用 ID 不受信任/不匹配、状态非 COMPLETED 或结论非 SUCCESS，均必须 Fail-Closed。权威来源是决策时从 GitHub branch-protection 必选状态检查配置及适用的活动仓库 rulesets API 读取的目标分支实时策略；必须对完整返回策略快照规范化并计算摘要。Workflow 清单或 PR 上观察到的 Check Runs 均不是权威必选检查策略。API 来源不可用或无法固定时，禁止快车道。
 - 验证摘要（PASS/FAIL、已验证 SHA、验证器身份、策略摘要及未解决错误清单）；
 - `attestation_stage` 与 `merge_commit_sha`（仅合入前允许为空；合入后必须提供）；
 - 签发时间、过期时间、签发者身份、密钥 ID、签名算法及签名。
