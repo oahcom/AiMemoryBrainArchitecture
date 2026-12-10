@@ -1,4 +1,4 @@
-work_item_id: AID-2027-143
+work_item_id: AID-2027-170
 title: "CM14-03 compiler stage immutable envelope & recompile fence + CM15-06 bitemporal belief query & conflict metrics contracts (#3391, #3422)"
 class: DOC
 risk: UNASSESSED
@@ -8,7 +8,7 @@ id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: NOT_ASSIGNED
 acceptance_authority: NOT_ASSIGNED
-attribution: "User-authorized AI-assisted authoring of Issues #3391 and #3422 pure-architecture specifications and AID-2027-143 provenance bundle."
+attribution: "User-authorized AI-assisted authoring of Issues #3391 and #3422 pure-architecture specifications and AID-2027-170 provenance bundle."
 date: "2026-12-10"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-10
@@ -23,17 +23,17 @@ scope:
     - "02-domain-model/bitemporal-belief-query-and-conflict-metrics-contract.md"
     - "docs/en/02-domain-model/bitemporal-belief-query-and-conflict-metrics-contract.md"
     - "docs/zh-CN/02-domain-model/bitemporal-belief-query-and-conflict-metrics-contract.md"
-    - "14-ai-development/work-items/AID-2027-143/manifest.yaml"
-    - "14-ai-development/work-items/AID-2027-143/prompt-v1.md"
-    - "14-ai-development/work-items/AID-2027-143/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-170/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-170/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-170/session-evidence.md"
   out_of_scope:
     - "Modifying crates/**, CI workflows, README.md, epistemic-and-temporal-semantics.md, decision-register.md, architecture-invariants.md, or 14-ai-development/work-items/INDEX.md; introducing invariants beyond I-01..I-24."
   acceptance_criteria:
-    - "1:1:1 heading tree and RFC 2119 verb parity across root/EN/ZH mirrors covering GATE-MC-STAGE-01..06 and GATE-CM-TMP-01..06; AID-2027-143 claimed and bound; all local governance and session-evidence validators EXIT=0."
+    - "1:1:1 heading tree and RFC 2119 verb parity across root/EN/ZH mirrors covering GATE-MC-STAGE-01..06 and GATE-CM-TMP-01..06; AID-2027-170 claimed and bound; all local governance and session-evidence validators EXIT=0."
 evidence:
-  record: "14-ai-development/work-items/AID-2027-143/session-evidence.md"
-  prompt: "14-ai-development/work-items/AID-2027-143/prompt-v1.md"
-  session: "14-ai-development/work-items/AID-2027-143/session-evidence.md"
+  record: "14-ai-development/work-items/AID-2027-170/session-evidence.md"
+  prompt: "14-ai-development/work-items/AID-2027-170/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2027-170/session-evidence.md"
   implementation: NOT_APPLICABLE
 documentation:
   - path: "04-memory-compiler/compiler-stage-immutable-envelope-and-recompile-fence-contract.md"
@@ -50,11 +50,11 @@ documentation:
     relationship: design
   - path: "docs/zh-CN/02-domain-model/bitemporal-belief-query-and-conflict-metrics-contract.md"
     relationship: design
-  - path: "14-ai-development/work-items/AID-2027-143/manifest.yaml"
+  - path: "14-ai-development/work-items/AID-2027-170/manifest.yaml"
     relationship: evidence
-  - path: "14-ai-development/work-items/AID-2027-143/prompt-v1.md"
+  - path: "14-ai-development/work-items/AID-2027-170/prompt-v1.md"
     relationship: reference
-  - path: "14-ai-development/work-items/AID-2027-143/session-evidence.md"
+  - path: "14-ai-development/work-items/AID-2027-170/session-evidence.md"
     relationship: evidence
 implementation:
   status: NOT_APPLICABLE
@@ -63,20 +63,20 @@ implementation:
   tests:
     - "Local line-endings, markdown-link-integrity, fence-issuer, bilingual-docs, repository-hygiene, source-revision-pointers, GOV-DOC-002 document-management, pure_arch_policy, work-item schema/placeholder/registry, and session-evidence validators."
 session_evidence:
-  - role: "Worker session for Issues #3391 (CM14-03) and #3422 (CM15-06) architecture specification authoring and AID-2027-143 provenance registration."
+  - role: "Worker session for Issues #3391 (CM14-03) and #3422 (CM15-06) architecture specification authoring and AID-2027-170 provenance registration."
     issue_refs:
       - "#1866"
     implementing_ai_session: "9c4e7b2a-3d81-4f6a-b51e-2a7c8d9e4f13"
-    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-143/prompt-v1.md"
-    executed_prompt_sha256: "3a5f987ee5585d0c1c11beed95ad27c09da4a38fff9cd1d7a30ff1dbad762340"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-170/prompt-v1.md"
+    executed_prompt_sha256: "6f2a349e2561f2c4350386def3da264c82b2c7b2cfd3c356ac8d6b33f03f85ee"
     executed_prompt_bytes: 1127
     executed_prompt_provenance: VERIFIED
     session_reference_status: RECORDED
-    session_evidence_ref: "14-ai-development/work-items/AID-2027-143/session-evidence.md"
-prompt_file: "14-ai-development/work-items/AID-2027-143/prompt-v1.md"
-prompt_sha256: "3a5f987ee5585d0c1c11beed95ad27c09da4a38fff9cd1d7a30ff1dbad762340"
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-170/session-evidence.md"
+prompt_file: "14-ai-development/work-items/AID-2027-170/prompt-v1.md"
+prompt_sha256: "6f2a349e2561f2c4350386def3da264c82b2c7b2cfd3c356ac8d6b33f03f85ee"
 prompt_bytes: 1127
-prompt_file_blob_sha: "4acbced13faf9f9ecf070b086e0f4d76c3eaf480"
+prompt_file_blob_sha: "2c4414e960a97d2fb99b85728dd658cbe9b66672"
 prompt_file_commit_sha: null
 prompt_commit_trace_initial_registration: true
 prompt_status: EXECUTED
@@ -87,8 +87,8 @@ review:
   implementation_identity: "9c4e7b2a-3d81-4f6a-b51e-2a7c8d9e4f13"
   reviewer_identity: NOT_ASSIGNED
   evidence_refs:
-    - "14-ai-development/work-items/AID-2027-143/session-evidence.md"
-    - "14-ai-development/work-items/AID-2027-143/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-170/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-170/prompt-v1.md"
   blocker_reason: "Independent cold-start reviews, remote CI completion, and Owner approval remain pending."
   exception_ref: null
   reviewed_base_sha: null
