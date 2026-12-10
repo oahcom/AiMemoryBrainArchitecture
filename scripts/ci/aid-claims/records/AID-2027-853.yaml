@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2027-853
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: null
+  pull_request_number: 3746
+  source_branch: docs/issue-3629-pg6-02-c-h-operation-registry-mcp-binding
+  created_at: "2026-12-10T14:58:18Z"
+  expires_at: "2026-12-24T14:58:18Z"
+  nonce: "97be2db8200b37723a08d5c4a698f5ce"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2027-853/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2027-853
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
