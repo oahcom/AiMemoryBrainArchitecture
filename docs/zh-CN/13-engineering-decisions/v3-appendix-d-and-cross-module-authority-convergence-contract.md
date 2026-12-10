@@ -51,10 +51,10 @@ document_metadata:
 | B（V3 要求） | 12 | `memory-event-store-sqlite -> memory-storage-sqlite` | `SUPERSEDED` | 严格限定于共享 `SqliteUnitOfWork` handle，不授权任意 Storage 职责。 |
 | B（V3 要求） | 13 | `memory-runtime -> memory-store` | `SUPERSEDED` | baseline 与 Cargo normal dependency 已对齐。 |
 | C（历史） | 14 | `agent-integration -> memory-context` | `SUPERSEDED` | 允许访问已验证上下文边界；MUST NOT 绕过 `memory-runtime` 或直连 SQLite。 |
-| C（历史） | 15 | `memory-compiler -> memory-storage` | `SUPERSEDED` | baseline 与 Cargo 均不存在；严禁重新引入。 |
+| C（历史） | 15 | `memory-compiler -> memory-storage` | `SUPERSEDED` | baseline 与 Cargo 均不存在；MUST NOT 重新引入。 |
 | C（历史） | 16 | `memory-runtime -> memory-storage` | `SUPERSEDED` | 已通过 `9f3f3e8ae7` 迁至 `memory-store`；legacy 盲区消除。 |
 | 非冲突项 | — | `memory-compiler -> memory-event-store-sqlite` | `RATCHET_RETAINED` | 不计入 16 项；`DEP-ADAPTER-02` 棘轮 MUST 持续保留。 |
-| `BR-06` | — | `architecture-freeze-v3-contract.md` §A.6 | `SOURCE_VERIFICATION_OPEN` | 保留 `BR-06` 编号，严禁将其他 BR 改配给 `BR-06`；原始红队正文待原文核验。 |
+| `BR-06` | — | `architecture-freeze-v3-contract.md` §A.6 | `SOURCE_VERIFICATION_OPEN` | 保留 `BR-06` 编号，MUST NOT 将其他 BR 改配给 `BR-06`；原始红队正文待原文核验。 |
 
 ## 3. `01`–`10` 与 `13` 规范权威边界及 Task-10（`A11`/`A12`）护栏
 
@@ -77,4 +77,4 @@ document_metadata:
 | `#1872` | `OPEN` | `0/11` | `RT-06`、`RT-14..16` 待崩溃擦除审计与 `VerifiedReadAuthority` 接线仍为 `PARTIAL`。 |
 | `#1873` | `OPEN` | `0/4` | `RT-15`、`RT-16`、`RT-18` 待 `OutputTaintPolicy`/`EffectParity` 运行时证明仍为 `PARTIAL`。 |
 | `#1874` | `CLOSED` | `0/9` | GitHub 已关闭；`nt10.rs` 3 处 `unsupported` 桩归口 `RT-20`/`#3147`/`#3634` 追踪。 |
-| `#1875` | `OPEN` | `0/71` | 非阻塞 P2 治理/文档积压单；仅凭逐项一手实证方可勾选。 |
+| `#1875` | `OPEN` | `0/71` | 非阻塞 P2 治理/文档积压单；MUST 仅凭逐项一手实证方可勾选。 |
