@@ -54,7 +54,7 @@ session_evidence:
     session_reference_status: NOT_RECORDED
     session_evidence_ref: "14-ai-development/work-items/AID-2027-332/session-evidence.md"
 prompt_file: "14-ai-development/work-items/AID-2027-332/prompt-v1.md"
-prompt_sha256: "a2240dd3790fd3c4c108f91587c31e047a068e4c9eb0255574b836f2666f3964"
+prompt_sha256: "be29e74d77fc4b376e1194a8fa29d547e959b53e6cb2d0475ea8f0a903b96fbf"
 prompt_bytes: 1310
 prompt_file_blob_sha: "a26ce68daaf7aeccfcc2335702707d187e2d574e"
 prompt_file_commit_sha: null
