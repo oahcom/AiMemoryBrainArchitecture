@@ -45,7 +45,7 @@ document_metadata:
 - 文档 ID：SYS-DATA-FLOWS-001
 - 版本：1.0
 - 源规范：[规范性原文](../../../01-system-architecture/data-flows.md)
-- 源版本： 6a7d913a56de59efacb65499748f91ca49023483
+- 源版本： 02ee935df46edff91306aedea861783ca22f5a58
 - 对应英文：[System Data Flows](../../en/01-system-architecture/data-flows.md)
 - 状态：所有权和语义边界为 DECIDED；调度/传输选择为 CANDIDATE；量化目标为 TO_VALIDATE
 
@@ -315,7 +315,7 @@ flowchart TD
 | DF-03 | OPEN | 定义 Delta 保留窗口和 Snapshot 压缩策略。 |
 | DF-04 | OPEN | 定义离线副本和不可变备份的 Forget 完成语义。 |
 | DF-05 | TO_VALIDATE | 为接收、Recall、Sync 和 Forget 制定 p50/p95/p99 预算。 |
-| DF-06 | OPEN | 定义哪些风险类别要求同步 Preflight Recall。 |
+| DF-06 | DECIDED | 要求同步 Preflight Recall 的风险类别（`RISK_L2_CONFLICT_OR_SENSITIVE`、`RISK_L3_IRREVERSIBLE_EXTERNAL`、未声明动作及 Fail-Closed `RISK_L1_MUTATION_REVERSIBLE` 护栏）已在 `05-memory-runtime/preflight-recall-risk-taxonomy-and-preactivation-staleness-contract.md` 中定义（`SR23-04` / Issue `#3603`；运行时一致性与 `[TO_VALIDATE]` 预算仍为 OPEN）。 |
 
 ## 13. 决策摘要
 
