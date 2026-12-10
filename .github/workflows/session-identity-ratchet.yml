@@ -12,8 +12,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: session-identity-ratchet-${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha || github.sha }}
-  cancel-in-progress: true
+  group: session-identity-ratchet-${{ github.event_name }}-${{ github.event.pull_request.number || github.event.merge_group.head_sha || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   session-identity-preflight:
