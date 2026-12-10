@@ -39,7 +39,7 @@ document_metadata:
 ---
 
 - 源规范：[07-agent-integration/telemetry-operational-bounds-otel-crosswalk-and-redaction-contract.md](../../../07-agent-integration/telemetry-operational-bounds-otel-crosswalk-and-redaction-contract.md)
-- 源版本：ba1f9797b1577f4704b632e8ca85a88781d0e247
+- 源版本：a66d3388d1b265009d3774ebb96ec0012961839d
 
 # 遥测运行限额、OTel GenAI 映射、导出前脱敏与 `I-06` 认识论护栏契约（`PG4-04`）
 
@@ -68,7 +68,7 @@ document_metadata:
 ## 3. `I-06` 认识论互斥与导出前 `Redaction Gate`
 
 1. **单一互斥枚举**：`epistemic_class ∈ {PLAN, PENDING_ACTION, OBSERVATION, CONFIRMED_OUTCOME}`：
-   - `PENDING_ACTION`：必须（MUST）携带 `submission_ack_id` 与 `action_intent_digest`，不得（MUST NOT）携带 `verified_outcome_digest` 或 `VERIFIED_SUCCESS/FAILURE`，且绝不得（MUST NEVER）因 OTel `SpanStatus=OK/UNSET` 隐式升格。
+   - `PENDING_ACTION`：必须（MUST）携带 `submission_ack_id` 与 `action_intent_digest`，不得（MUST NOT）携带 `verified_outcome_digest` 或 `VERIFIED_SUCCESS/FAILURE`，且绝不得（MUST NOT）因 OTel `SpanStatus=OK/UNSET` 隐式升格。
    - `CONFIRMED_OUTCOME`：必须（MUST）同时携带 `verified_outcome_digest` 与非空 `verification_source`，缺失则强制降级为 `OBSERVATION` 并标注 `epistemic_downgraded_reason=MISSING_VERIFICATION_EVIDENCE`。
 2. **导出前零明文脱敏（`I-12`、`I-13`）**：默认禁止导出原始记忆明文、完整 `gen_ai.input/output.messages`、密钥与 PII；导出前 `Redaction Gate` 必须（MUST）剔除跨 Scope 原始标识并置位 `redaction_applied=true` 与 `redaction_policy_version`，无法安全替换时 Fail-Closed 丢弃敏感字段。
 

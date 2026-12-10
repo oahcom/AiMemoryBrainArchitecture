@@ -65,7 +65,7 @@ document_metadata:
 ## 3. `I-06` Epistemic Mutual Exclusion & Pre-Export `Redaction Gate`
 
 1. **Single Exclusive Enum**: `epistemic_class ∈ {PLAN, PENDING_ACTION, OBSERVATION, CONFIRMED_OUTCOME}`:
-   - `PENDING_ACTION`: MUST carry `submission_ack_id` and `action_intent_digest`; MUST NOT carry `verified_outcome_digest` or `VERIFIED_SUCCESS/FAILURE`, and MUST NEVER be implicitly upgraded by OTel `SpanStatus=OK/UNSET`.
+   - `PENDING_ACTION`: MUST carry `submission_ack_id` and `action_intent_digest`; MUST NOT carry `verified_outcome_digest` or `VERIFIED_SUCCESS/FAILURE`, and MUST NOT be implicitly upgraded by OTel `SpanStatus=OK/UNSET`.
    - `CONFIRMED_OUTCOME`: MUST carry both `verified_outcome_digest` and non-empty `verification_source`; absence forces downgrade to `OBSERVATION` with `epistemic_downgraded_reason=MISSING_VERIFICATION_EVIDENCE`.
 2. **Pre-Export Zero-Plaintext Redaction (`I-12`, `I-13`)**: Exporting raw memory plaintext, full `gen_ai.input/output.messages`, secrets, or PII is prohibited by default. The pre-export `Redaction Gate` MUST strip raw cross-scope identifiers, set `redaction_applied=true` and `redaction_policy_version`, and fail closed (drop sensitive fields) if safe replacement cannot be guaranteed.
 
