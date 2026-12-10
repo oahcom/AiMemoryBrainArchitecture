@@ -81,7 +81,7 @@ ALLOWED_SKIPS = {
 }
 
 # Aggregate contract: 457 executed and skipped test cases.
-EXPECTED_AGGREGATE = 460
+EXPECTED_AGGREGATE = 464
 
 
 def doc(body: str) -> str:
@@ -3886,6 +3886,72 @@ def run_historical_archive_frontmatter_repair() -> None:
         errors = gate.historical_archive_change_errors(root, base)
         record(
             "DM14-FM16 path-traversal bilingual_counterpart (DM-01) cannot authorize deletion during DM-02 repair",
+            any("DM-14 historical-archive content is frozen" in e for e in errors),
+            f"  errors: {errors}",
+        )
+
+    with tempfile.TemporaryDirectory() as tmp:
+        postamble_orig = "extra_top: \"original\"\n---\n"
+        postamble_tampered = "extra_top: \"tampered\"\n---\n"
+        root, base = _setup(tmp, broken_fm[:-4] + postamble_orig + body)
+        (root / rel).write_text(valid_fm[:-4] + postamble_tampered + body, encoding="utf-8")
+        _git(root, "add", "-A")
+        _git(root, "commit", "-q", "-m", "repair DM-02 while tampering with top-level frontmatter postamble")
+        errors = gate.historical_archive_change_errors(root, base)
+        record(
+            "DM14-FM17 frontmatter repair with top-level postamble edit rejected",
+            any("DM-14 historical-archive content is frozen" in e for e in errors),
+            f"  errors: {errors}",
+        )
+
+    with tempfile.TemporaryDirectory() as tmp:
+        non_str_reason_bc = (
+            "  bilingual_counterpart:\n"
+            "    source: \"NO_AUTHORITATIVE_SOURCE\"\n"
+            "    source_absence_reason:\n"
+            "      - \"not-a-string\"\n"
+        )
+        root, base = _setup(tmp, broken_fm[:-4] + non_str_reason_bc + "---\n" + body)
+        (root / rel).write_text(valid_fm + body, encoding="utf-8")
+        _git(root, "add", "-A")
+        _git(root, "commit", "-q", "-m", "drop bilingual_counterpart with non-string source_absence_reason")
+        errors = gate.historical_archive_change_errors(root, base)
+        record(
+            "DM14-FM18 non-string source_absence_reason (DM-01) fails closed without authorizing deletion",
+            any("DM-14 historical-archive content is frozen" in e for e in errors),
+            f"  errors: {errors}",
+        )
+
+    with tempfile.TemporaryDirectory() as tmp:
+        unknown_plus_selfref_bc = (
+            "  bilingual_counterpart:\n"
+            f"    source: \"{rel}\"\n"
+            "    extra_note: \"unknown\"\n"
+        )
+        root, base = _setup(tmp, broken_fm[:-4] + unknown_plus_selfref_bc + "---\n" + body)
+        (root / rel).write_text(valid_fm + body, encoding="utf-8")
+        _git(root, "add", "-A")
+        _git(root, "commit", "-q", "-m", "drop bilingual_counterpart with unknown key and DM-12 self-ref")
+        errors = gate.historical_archive_change_errors(root, base)
+        record(
+            "DM14-FM19 unknown key combined with DM-12 self-ref fails closed without authorizing deletion",
+            any("DM-14 historical-archive content is frozen" in e for e in errors),
+            f"  errors: {errors}",
+        )
+
+    with tempfile.TemporaryDirectory() as tmp:
+        traversal_plus_selfref_bc = (
+            "  bilingual_counterpart:\n"
+            f"    source: \"{rel}\"\n"
+            "    en: \"../escape.md\"\n"
+        )
+        root, base = _setup(tmp, broken_fm[:-4] + traversal_plus_selfref_bc + "---\n" + body)
+        (root / rel).write_text(valid_fm + body, encoding="utf-8")
+        _git(root, "add", "-A")
+        _git(root, "commit", "-q", "-m", "drop bilingual_counterpart with traversal and DM-12 self-ref")
+        errors = gate.historical_archive_change_errors(root, base)
+        record(
+            "DM14-FM20 path-traversal combined with DM-12 self-ref fails closed without authorizing deletion",
             any("DM-14 historical-archive content is frozen" in e for e in errors),
             f"  errors: {errors}",
         )
