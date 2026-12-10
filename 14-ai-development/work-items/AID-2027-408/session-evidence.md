@@ -69,11 +69,11 @@ session_reference_status: RECORDED
 
 ## Actual AI input
 
-Archived verbatim in `14-ai-development/work-items/AID-2027-408/prompt-v1.md` (SHA-256 `eb012211397390df87a41fdf657ca1a1bb00d9c1f7188fdd78565fd233b224fe`, 1478 bytes).
+Archived verbatim in `14-ai-development/work-items/AID-2027-408/prompt-v1.md` (SHA-256 `eb012211397390df87a41fdf657ca1a1bb00d9c1f7188fdd78565fd233b224fe`, 1465 bytes).
 
 ## AI-visible output
 
-- Created `07-agent-integration/adapter-reconnect-fence-first-and-retry-provenance-contract.md` (blob `40bc035032650fd4a36eca9b9cd4c2c9311ba17d`) plus synchronized `docs/en/07-agent-integration/adapter-reconnect-fence-first-and-retry-provenance-contract.md` and `docs/zh-CN/07-agent-integration/adapter-reconnect-fence-first-and-retry-provenance-contract.md` mirrors with 1:1:1 heading and RFC 2119 verb parity.
+- Created `07-agent-integration/adapter-reconnect-fence-first-and-retry-provenance-contract.md` (blob `300341ed35082f97ce2a952586e34523e8c359fa`) plus synchronized `docs/en/07-agent-integration/adapter-reconnect-fence-first-and-retry-provenance-contract.md` and `docs/zh-CN/07-agent-integration/adapter-reconnect-fence-first-and-retry-provenance-contract.md` mirrors with 1:1:1 heading and RFC 2119 verb parity.
 - Created `14-ai-development/work-items/AID-2027-408/manifest.yaml`, `14-ai-development/work-items/AID-2027-408/prompt-v1.md`, and `14-ai-development/work-items/AID-2027-408/session-evidence.md` for atomically claimed `AID-2027-408` (strictly 6 exclusive new files; zero changes to existing files or `crates/**`).
 
 ## Verification boundary

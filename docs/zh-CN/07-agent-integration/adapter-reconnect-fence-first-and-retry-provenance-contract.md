@@ -49,7 +49,7 @@ document_metadata:
 # 适配器先围栏重连对账、重启完整性引导、推理边界重试血缘与部分应用拒收契约
 
 - 源规范：[规范性原文](../../../07-agent-integration/adapter-reconnect-fence-first-and-retry-provenance-contract.md)
-- 源版本：40bc035032650fd4a36eca9b9cd4c2c9311ba17d
+- 源版本：300341ed35082f97ce2a952586e34523e8c359fa
 - 责任人：Owner C（主责，Agent 集成）；Owner G / H / D / I（跨域联审）
 - 状态：**CANDIDATE（Stage 1 架构契约）** — 追踪 Issue `#3723`（`Wave PG7-01`）；同域政策前伞单 `#1873`；不变量 `I-09`、`I-10`、`I-11`、`I-13`、`I-17`、`I-18`、`I-20`、`I-22`、`I-23`、`I-24`。
 - 基线锚点：`07-agent-integration/inference-boundary-model.md`（L152、L209、L211–240）、`07-agent-integration/applied-evidence-contract.md`（L55–125）、`07-agent-integration/agent-integration-overview.md`（L291–292、L408、L530–533）、`07-agent-integration/delivery-replay-and-currentness.md`。
@@ -68,7 +68,7 @@ document_metadata:
 ## 2. `adapter-reconnect-bootstrap/v1`（先围栏重连与重启完整性引导）
 
 1. **强制单向引导状态机**：每个重连或重启的适配器必须（MUST）严格按 `AUTHENTICATED -> FENCE_ENFORCED -> STATE_VERIFIED | UNTRUSTED -> DELTA_RECONCILE | FORCED_FULL_SNAPSHOT` 推进。未进入 `FENCE_ENFORCED` 前严禁服务任何读、上下文组装或提交请求，触发时必须（MUST）失败封闭并返回 `ERR_RECONNECT_FENCE_NOT_ENFORCED`。
-2. **对齐的 `ForgetFence` 新鲜度字段**：适配器必须（MUST）校验与 `delivery-replay-and-currentness.md` 一致的四字段 `ForgetFence` 新鲜度集合——`forget_fence_currentness_proof_ref`、`forget_fence_currentness_proof_digest`、`forget_fence_namespace_ref`、`target_set_digest` 与 `forget_fence_generation_high_water`——并叠加 `permission_epoch` 校验。任一证明缺失或代次滞后必须（MUST）失败封闭并返回 `ERR_RECONNECT_FORGET_FENCE_UNMET` 或 `ERR_RECONNECT_PERMISSION_EPOCH_STALE`。
+2. **对齐的 `ForgetFence` 新鲜度字段**：适配器必须（MUST）校验与 `delivery-replay-and-currentness.md` 一致的四字段 `ForgetFence` 新鲜度集合——`forget_fence_currentness_proof_ref`、`forget_fence_currentness_proof_digest`、`forget_fence_namespace_ref` 与 `forget_fence_generation_high_water`——并叠加 `permission_epoch` 校验。任一证明缺失或代次滞后必须（MUST）失败封闭并返回 `ERR_RECONNECT_FORGET_FENCE_UNMET` 或 `ERR_RECONNECT_PERMISSION_EPOCH_STALE`。
 3. **重启本地状态完整性核验**：持久化本地适配器状态在重启引导阶段必须（MUST）通过带密钥 MAC 校验（`state_integrity_mac`）。任一 MAC 校验失败或摘要篡改必须（MUST）将本地状态标记为 `UNTRUSTED`、清空本地缓存、返回 `ERR_RESTART_STATE_INTEGRITY_FAILED` 并强制执行 `FORCED_FULL_SNAPSHOT`。
 4. **离线保留窗口硬上限（`I-22` `[TO_VALIDATE]`）**：`max_offline_retention_seconds` `[TO_VALIDATE]` 与 `max_stale_use_window_seconds` `[TO_VALIDATE]` 必须（MUST）约束离线缓存复用；超出任一窗口必须（MUST）撤销离线复用资格并返回 `ERR_OFFLINE_CACHE_RETENTION_EXPIRED`。
 

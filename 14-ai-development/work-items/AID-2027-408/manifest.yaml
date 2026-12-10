@@ -48,7 +48,7 @@ evidence:
 documentation:
   - path: "07-agent-integration/adapter-reconnect-fence-first-and-retry-provenance-contract.md"
     relationship: design
-    blob_sha: "40bc035032650fd4a36eca9b9cd4c2c9311ba17d"
+    blob_sha: "300341ed35082f97ce2a952586e34523e8c359fa"
   - path: "docs/en/07-agent-integration/adapter-reconnect-fence-first-and-retry-provenance-contract.md"
     relationship: reference
   - path: "docs/zh-CN/07-agent-integration/adapter-reconnect-fence-first-and-retry-provenance-contract.md"

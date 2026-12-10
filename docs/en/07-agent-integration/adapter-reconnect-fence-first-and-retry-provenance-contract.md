@@ -49,7 +49,7 @@ document_metadata:
 # Adapter Reconnect Fence-First Reconciliation, Restart Integrity Bootstrap, Inference-Boundary Retry Provenance, and Partial-Application Rejection Contract
 
 - Source: [Normative source specification](../../../07-agent-integration/adapter-reconnect-fence-first-and-retry-provenance-contract.md)
-- Source revision: 40bc035032650fd4a36eca9b9cd4c2c9311ba17d
+- Source revision: 300341ed35082f97ce2a952586e34523e8c359fa
 - Owner: Owner C (Primary, Agent Integration); Owner G / H / D / I (Cross-Domain Co-Review)
 - Status: **CANDIDATE (Stage 1 Architecture Contract)** — Tracks Issue `#3723` (`Wave PG7-01`); umbrella `#1873`; invariants `I-09`, `I-10`, `I-11`, `I-13`, `I-17`, `I-18`, `I-20`, `I-22`, `I-23`, `I-24`.
 - Baseline anchors: `07-agent-integration/inference-boundary-model.md` (L152, L209, L211–240), `07-agent-integration/applied-evidence-contract.md` (L55–125), `07-agent-integration/agent-integration-overview.md` (L291–292, L408, L530–533), `07-agent-integration/delivery-replay-and-currentness.md`.
@@ -68,7 +68,7 @@ To preserve zero file collision with concurrent open PRs, minimal back-link edit
 ## 2. `adapter-reconnect-bootstrap/v1` (Fence-First Reconnect and Restart Integrity Bootstrap)
 
 1. **Mandatory One-Way Bootstrap FSM**: Every reconnecting or restarting adapter MUST progress strictly through `AUTHENTICATED -> FENCE_ENFORCED -> STATE_VERIFIED | UNTRUSTED -> DELTA_RECONCILE | FORCED_FULL_SNAPSHOT`. Serving any read, context assembly, or commit request before entering `FENCE_ENFORCED` is strictly forbidden and MUST fail closed with `ERR_RECONNECT_FENCE_NOT_ENFORCED`.
-2. **Aligned `ForgetFence` Currentness Fields**: Adapters MUST validate the exact four-field `ForgetFence` currentness bundle aligned with `delivery-replay-and-currentness.md`—`forget_fence_currentness_proof_ref`, `forget_fence_currentness_proof_digest`, `forget_fence_namespace_ref`, `target_set_digest`, and `forget_fence_generation_high_water`—together with `permission_epoch`. Any missing proof or stale generation MUST fail closed with `ERR_RECONNECT_FORGET_FENCE_UNMET` or `ERR_RECONNECT_PERMISSION_EPOCH_STALE`.
+2. **Aligned `ForgetFence` Currentness Fields**: Adapters MUST validate the exact four-field `ForgetFence` currentness bundle aligned with `delivery-replay-and-currentness.md`—`forget_fence_currentness_proof_ref`, `forget_fence_currentness_proof_digest`, `forget_fence_namespace_ref`, and `forget_fence_generation_high_water`—together with `permission_epoch`. Any missing proof or stale generation MUST fail closed with `ERR_RECONNECT_FORGET_FENCE_UNMET` or `ERR_RECONNECT_PERMISSION_EPOCH_STALE`.
 3. **Restart Local-State Integrity Verification**: Persisted local adapter state MUST pass keyed MAC verification (`state_integrity_mac`) during restart bootstrap. Any MAC failure or digest tampering MUST mark local state `UNTRUSTED`, purge the local cache, return `ERR_RESTART_STATE_INTEGRITY_FAILED`, and force `FORCED_FULL_SNAPSHOT`.
 4. **Offline Retention Window Ceiling (`I-22` `[TO_VALIDATE]`)**: `max_offline_retention_seconds` `[TO_VALIDATE]` and `max_stale_use_window_seconds` `[TO_VALIDATE]` MUST bound offline cache reuse; exceeding either window MUST revoke offline reuse eligibility and return `ERR_OFFLINE_CACHE_RETENTION_EXPIRED`.
 
