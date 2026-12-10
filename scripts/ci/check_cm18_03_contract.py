@@ -325,18 +325,23 @@ def detect_instruction_like_spans(source_bytes):
     byte_offsets = [0]
     for char in source:
         byte_offsets.append(byte_offsets[-1] + len(char.encode("utf-8")))
-    hits.sort(key=lambda item: (item[0], item[1], item[2]))
-    result, previous_end = [], -1
+    hits.sort(key=lambda item: (item[2], item[0], item[1]))
+    merged = []
     for start, end, quarantine_class in hits:
-        if start < previous_end:
-            continue
-        result.append({
+        if merged and merged[-1][2] == quarantine_class and start < merged[-1][1]:
+            prev_start, prev_end, _ = merged[-1]
+            merged[-1] = (prev_start, max(prev_end, end), quarantine_class)
+        else:
+            merged.append((start, end, quarantine_class))
+    merged.sort(key=lambda item: (item[0], item[1], item[2]))
+    return [
+        {
             "start_byte": byte_offsets[start], "end_byte": byte_offsets[end],
             "quarantine_class": quarantine_class,
             "never_promote_to_directive": True, "strip_from_control_plane": True,
-        })
-        previous_end = end
-    return result
+        }
+        for start, end, quarantine_class in merged
+    ]
 
 
 def validate_routing_decision(decision):

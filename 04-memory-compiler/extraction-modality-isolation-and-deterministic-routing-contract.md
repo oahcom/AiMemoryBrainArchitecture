@@ -532,16 +532,6 @@ The following normative schema is embedded here so that the schema, its bilingua
               },
               "gpu_pressure_state": {
                 "const": "NORMAL"
-              },
-              "tier0_complete": {
-                "not": {
-                  "const": true
-                }
-              },
-              "unambiguous": {
-                "not": {
-                  "const": true
-                }
               }
             }
           }

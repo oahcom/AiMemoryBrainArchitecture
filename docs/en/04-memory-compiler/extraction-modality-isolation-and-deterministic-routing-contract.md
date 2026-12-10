@@ -43,7 +43,7 @@ document_metadata:
 # Extraction Modality Isolation and Deterministic Routing Contract (CM18-03)
 
 - Source: [`04-memory-compiler/extraction-modality-isolation-and-deterministic-routing-contract.md`](../../../04-memory-compiler/extraction-modality-isolation-and-deterministic-routing-contract.md)
-- Source revision: b7fa9b5907258a26a2aa15afa777e3c9a45475a1
+- Source revision: 84903af39886a37bae66b6758f035057d5091796
 
 
 ## 1. Scope, Non-Overlap, and Invariants

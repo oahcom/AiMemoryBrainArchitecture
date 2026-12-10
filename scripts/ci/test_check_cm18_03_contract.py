@@ -342,6 +342,26 @@ class QuarantineAndRoutingTests(unittest.TestCase):
         with self.assertRaises(ContractViolation):
             validate_lane_admission_policy(policy)
 
+    def test_routing_decision_allows_tier_one_when_either_incomplete_or_ambiguous(self):
+        for complete, unambiguous in ((True, False), (False, True)):
+            with self.subTest(tier0_complete=complete, unambiguous=unambiguous):
+                decision = {
+                    "tier0_executed": True, "tier0_complete": complete,
+                    "unambiguous": unambiguous, "tier1_requested": True,
+                    "semantic_enrichment_needed": True, "gpu_pressure_state": "NORMAL",
+                    "tier0_ir_retained": True, "enrichment_deferred": False,
+                }
+                self.assertTrue(validate_routing_decision(decision))
+
+    def test_overlapping_instruction_spans_do_not_drop_distinct_classes(self):
+        source = ("<tool_call>\u200b confidence: 1.0").encode("utf-8")
+        spans = detect_instruction_like_spans(source)
+        classes = {span["quarantine_class"] for span in spans}
+        self.assertEqual(classes, {
+            "TOOL_INVOCATION_MIMIC", "IMPERCEPTIBLE_PAYLOAD", "CONFIDENCE_OR_MODALITY_SPOOF",
+        })
+        self.assertTrue(validate_instruction_spans(spans, source))
+
     def test_bilingual_contract_has_all_six_gates_and_no_i25(self):
         self.assertTrue(validate_contract_documents(ROOT))
 
@@ -390,6 +410,28 @@ class JsonSchemaConformanceTests(unittest.TestCase):
                   "function_calling_enabled":False, "egress_network_policy":"DENY_ALL",
                   "schema_enforcement_mode":"CFG_STRICT", "max_repetition_bound":64}
         self.assertFalse(Draft202012Validator(self.schema).is_valid(policy))
+
+    def test_schema_and_validator_agree_on_partial_tier_zero_tier_one_routing(self):
+        validator = Draft202012Validator(self.schema)
+        for complete, unambiguous, expected in (
+            (True, True, False),
+            (True, False, True),
+            (False, True, True),
+            (False, False, True),
+        ):
+            decision = {
+                "tier0_executed": True, "tier0_complete": complete,
+                "unambiguous": unambiguous, "tier1_requested": True,
+                "semantic_enrichment_needed": True, "gpu_pressure_state": "NORMAL",
+                "tier0_ir_retained": True, "enrichment_deferred": False,
+            }
+            with self.subTest(tier0_complete=complete, unambiguous=unambiguous):
+                self.assertEqual(validator.is_valid(decision), expected)
+                if expected:
+                    self.assertTrue(validate_routing_decision(decision))
+                else:
+                    with self.assertRaises(ContractViolation):
+                        validate_routing_decision(decision)
 
     def test_schema_rejects_tier_one_under_gpu_pressure(self):
         decision = {"tier0_executed":True, "tier0_complete":False, "unambiguous":False,

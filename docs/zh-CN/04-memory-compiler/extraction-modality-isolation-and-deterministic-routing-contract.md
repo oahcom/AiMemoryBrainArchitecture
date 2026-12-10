@@ -43,7 +43,7 @@ document_metadata:
 # 抽取情态隔离与确定性路由契约（CM18-03）
 
 - 源规范：[`04-memory-compiler/extraction-modality-isolation-and-deterministic-routing-contract.md`](../../../04-memory-compiler/extraction-modality-isolation-and-deterministic-routing-contract.md)
-- 源版本：b7fa9b5907258a26a2aa15afa777e3c9a45475a1
+- 源版本：84903af39886a37bae66b6758f035057d5091796
 
 ## 1. 范围、非重叠边界与不变量
 - **关联 Issue / 赛道**：`#3658`（`CM18-03`，Owner E）。
