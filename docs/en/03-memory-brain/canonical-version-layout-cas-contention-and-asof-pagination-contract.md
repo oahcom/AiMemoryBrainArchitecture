@@ -50,20 +50,20 @@ document_metadata:
 # Canonical Version Layout, CAS Contention, and As-Of Pagination Contract (`SR20-02`)
 
 - Source: [Canonical root contract](../../../03-memory-brain/canonical-version-layout-cas-contention-and-asof-pagination-contract.md)
-- Source revision: ac6c903321dbcc11b1b59e46904b136a5fe83c6c
+- Source revision: 6433a2ba90730ea56c80d41d1eb8f150669c6ff4
 - Chinese counterpart: [规范版本物理布局、CAS 竞争退避与 As-Of 游标分页契约](../../zh-CN/03-memory-brain/canonical-version-layout-cas-contention-and-asof-pagination-contract.md)
 - Status: `Under-Review` / `Unverified` (Pure-Architecture Stage-1 Normative Contract for Issue `#3469` / `SR20-02`; binds to `I-04`, `I-05`, `I-15`, `I-16`, `I-22`, `GOV-DOC-001`/`002`; does not introduce `I-25`).
 
 ## 1. Dual-Table Layout, Single-ACID Commit & CAS Coalescing
 
-- Split immutable `memory_versions_append_only` (5-axis time separation `I-15`) from compact `memory_current_projection` (`<= 2,048 B`/row; SQLite zero overflow page; PG `fillfactor = 80`, HOT `>= 85%`).
+- Split immutable `memory_versions_append_only` (5-axis time separation `I-15`) from compact `memory_current_projection` (`<= 2,048 B`/row; projection rows MUST produce zero overflow pages with `fillfactor = 80` and in-page update ratio `>= 85%`).
 - Every commit runs in one 4-step local ACID txn (CAS projection -> append version -> `memory_outbox_events` with `idempotency_key` -> return tuple; zero external RPC/inference).
 - `CAS_VERSION_CONFLICT` uses Full Jitter (`T_base=10ms`, `T_cap=320ms`, `K_max=5`, `T_total <= 1,000ms` -> `CAS_RETRY_EXHAUSTED`); Owner E micro-batch coalescing caps at `<= 50 ms` and `<= 16` candidates while preserving all `evidence_refs`.
 
 ## 2. Outbox Backpressure, Keyset As-Of Pagination & Lazy `ContentRef`
 
 - Linked to `SR18-01` (`#3439`): `L0 Normal` (`<1k/<5s/<1GB`), `L1 Warn` (`BACKPRESSURE_ADVISORY`), `L2 Throttle` (`>=10k/30s/5GB`, `OUTBOX_LAG_THROTTLED`), `L3 Shed` (`>=50k/180s/15GB` or inactive `>30m`, `OUTBOX_SATURATED`).
-- `scope_id`-first indexes; `OFFSET` forbidden (`INVALID_PAGINATION_MODE`); keyset cursor `(snapshot_commit_seq, sort_axis_value, memory_id, version_id)` with `commit_seq <= snapshot_commit_seq`, `page_size <= 200`, chain walk `<= 1,000`.
+- Composite indexes MUST lead with `scope_id`; `OFFSET` is forbidden and MUST return `INVALID_PAGINATION_MODE`; keyset cursor `(snapshot_commit_seq, sort_axis_value, memory_id, version_id)` with `commit_seq <= snapshot_commit_seq`, `page_size <= 200`, chain walk `<= 1,000`.
 - Lazy `ContentRef` dereference caps at `<= 16` items & `<= 1 MiB` (`EVIDENCE_BUDGET_EXCEEDED`, `EVIDENCE_AUTHZ_DENIED`).
 
 ## 3. Falsifiable Acceptance Gates (`GATE-SR20-02-01`..`06`)

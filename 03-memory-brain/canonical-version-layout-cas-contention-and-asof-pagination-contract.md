@@ -56,7 +56,7 @@ document_metadata:
 
 Canonical storage separates immutable history from hot mutable heads across two tables (`I-04`, `I-15`):
 - **`memory_versions_append_only`**: Strictly immutable append-only rows preserving the full 5-axis temporal separation (`I-15`).
-- **`memory_current_projection`**: Compact head pointer row capped at `<= 2,048 B` per row (`I-22`). Phase-1 SQLite MUST produce zero overflow pages for projection rows; Phase-2 PostgreSQL MUST set `fillfactor = 80` and maintain HOT update ratio `>= 85%`.
+- **`memory_current_projection`**: Compact head pointer row capped at `<= 2,048 B` per row (`I-22`). Projection rows MUST avoid overflow pages and maintain compact in-page update density (`fillfactor = 80`, in-page update ratio `>= 85%`).
 - **4-Step Single Local ACID Transaction**: Every canonical commit executes strictly within one local database transaction with **zero external RPC or inference calls**: (1) CAS-update `memory_current_projection` on expected version, (2) append immutable row into `memory_versions_append_only`, (3) insert `memory_outbox_events` with `idempotency_key` (`I-16`), and (4) return the committed `(memory_id, version_id, commit_seq)` tuple.
 
 ## 2. CAS Contention, Full Jitter Backoff & Owner E Write Coalescing
@@ -66,7 +66,7 @@ Canonical storage separates immutable history from hot mutable heads across two 
 
 ## 3. 4-Level Outbox Lag Backpressure (Linked to `SR18-01` / `#3439`)
 
-| Level | Threshold Trigger (Pending Rows / Lag / WAL-Queue Bytes) | Mandatory System Action / Error Code |
+| Level | Threshold Trigger (Pending Rows / Lag / Log-Queue Bytes) | Mandatory System Action / Error Code |
 |---|---|---|
 | `L0 Normal` | `< 1k` rows AND `< 5 s` AND `< 1 GB` | Normal admission |
 | `L1 Warn` | `>= 1k` rows OR `>= 5 s` OR `>= 1 GB` | Emit `BACKPRESSURE_ADVISORY` telemetry |
@@ -81,7 +81,7 @@ Canonical storage separates immutable history from hot mutable heads across two 
 
 ## 5. Falsifiable Acceptance Gates (`GATE-SR20-02-01`..`06`)
 
-- `GATE-SR20-02-01`: `memory_current_projection` rows stay `<= 2,048 B` (SQLite zero overflow pages; PG `fillfactor = 80`, HOT `>= 85%`) and 4-step txn executes zero external RPCs.
+- `GATE-SR20-02-01`: `memory_current_projection` rows stay `<= 2,048 B` (zero overflow pages; `fillfactor = 80`, in-page update ratio `>= 85%`) and 4-step txn executes zero external RPCs.
 - `GATE-SR20-02-02`: Concurrent writers trigger `CAS_VERSION_CONFLICT`, obey Full Jitter (`10 ms`..`320 ms`, `K_max = 5`, `T_total <= 1,000 ms` -> `CAS_RETRY_EXHAUSTED`), and Owner E coalescing (`<= 50 ms`, `<= 16`) preserves 100% of `evidence_refs`.
 - `GATE-SR20-02-03`: Outbox lag transitions deterministically across `L0..L3` (`BACKPRESSURE_ADVISORY`, `OUTBOX_LAG_THROTTLED`, `OUTBOX_SATURATED`).
 - `GATE-SR20-02-04`: `OFFSET` queries return `INVALID_PAGINATION_MODE`; keyset as-of cursors (`commit_seq <= snapshot_commit_seq`) return duplicate-free pages under concurrent writes with `page_size <= 200` and chain walk `<= 1,000`.
