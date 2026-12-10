@@ -91,6 +91,16 @@ Cross-scope relation traversal requires independent authorization of:
 
 A caller cannot infer an inaccessible endpoint from a graph count, ranking effect, error detail or timing side channel. F must filter before candidate emission; post-filtering is insufficient.
 
+### 2.2 Scope DAG Ancestor Deny Ceiling (Phase 1)
+
+Consistent with the structural DAG boundary and no-implicit-inheritance rule in `02-domain-model/scope-and-permission-model.md` (§17.1–§17.2), structural parent-child edges never implicitly cascade an ancestor `Allow` downward; ungranted operations fail closed with `SCOPE_DENIED`.
+
+**Explicit Ancestor Deny Ceiling:** Any explicit `Deny` on any ancestor Scope along any valid ancestor path in the Scope DAG — including multi-parent DAG diamonds — unconditionally takes precedence over any explicit `Allow` on a descendant or sibling Scope and MUST reject the operation fail-closed with `SCOPE_DENIED`.
+
+| Case ID | Scenario | Ancestor / DAG Input | Expected Outcome | Required Error Code |
+|---|---|---|---|---|
+| `DAG-TT-07` | Ancestor `Deny` ceiling over descendant explicit `Allow` (single-path and multi-parent DAG) | `Environment(Deny) -> Project(Allow) -> Task(Allow)` (and multi-parent DAGs where any valid ancestor path carries an explicit `Deny` while another ancestor or descendant carries an explicit `Allow`) | `REJECTED` | `SCOPE_DENIED` |
+
 ## 3. Reauthorization matrix
 
 | Stage | Reauthorization required | Revocation effect |
@@ -129,13 +139,16 @@ No system can retract bytes already disclosed to a recipient. For already-disclo
 ### 4.1 Epoch propagation
 
 Each policy domain publishes an ordered epoch/invalidation stream. Consumers store the highest contiguous applied epoch. A gap, missing event, unknown epoch, offline state or failed subscriber is not equivalent to current state. The consumer must:
-1. stop protected reads/writes/delivery;
+1. stop protected reads/writes/delivery requiring the affected `(policy_domain, issuer)` pair (multi-domain operations MUST stop if any required domain is uncertain; operations confined to independently healthy domains MAY continue);
 2. synchronously obtain authoritative current policy/epoch and affected fence state;
-3. invalidate local decision/cache/lease state;
+3. invalidate local decision/cache/lease state bound to the affected `(policy_domain, issuer)` pair;
 4. resume only after successful reconciliation.
 
-A stale cache entry cannot be used just because its TTL has not expired. TTL is a maximum lifetime, not revocation proof.
+**Bounded resynchronization.** Any transition into an uncertain epoch state (including a stream gap, missing event, unknown epoch, offline state, disconnection, or failed subscriber) starts one monotonic resynchronization deadline of **5 seconds** for the affected `(policy_domain, issuer)` pair. The consumer MAY make at most **3** authoritative resynchronization attempts within that single deadline, with exponential backoff capped at **1 second**; subsequent uncertain-state transitions, reconnects, and retries MUST NOT reset or extend the deadline. Each successful response MUST authenticate the same issuer and policy domain and prove a complete, contiguous event view through the returned authoritative high-water mark, including current policy and affected fence state. A response that is stale, incomplete, mismatched or unavailable does not restore freshness. No protected operation requiring that domain may execute while its resynchronization is pending. The deadline is a hard upper bound, not a target for unbounded retries.
 
+**Domain-isolated degradation and recovery.** Resynchronization state, retry budget, degradation and recovery MUST be keyed independently by `(policy_domain, issuer)`. Expiry of one domain's deadline MUST NOT open a global circuit breaker, invalidate healthy domains, or block operations whose required policy domains remain fresh. An operation that requires multiple domains MUST be rejected if any one of its required domains is degraded; unrelated operations confined to healthy domains MAY continue. A degraded domain returns to healthy only after its own authoritative response confirms a fresh epoch and a complete contiguous event view through the authoritative high-water mark, with the affected fence state reconciled. Recovery MUST NOT be inferred from another domain's epoch, reconnect signal, cache TTL or global health flag.
+
+A stale cache entry cannot be used just because its TTL has not expired. TTL is a maximum lifetime, not revocation proof.
 ### 4.2 Leases
 
 A decision lease is bound to principal, actor, action, resource class/ID, ownership/applicability scopes, audience, purpose, policy version, PermissionEpoch and expiry. Leases are short-lived and non-transferable. High-risk operations require online check at commit/disclosure. Offline mode may serve only explicitly classified non-sensitive data under an approved bounded-staleness policy; it cannot claim current authorization for protected Memory or confirm Forget completion.
@@ -175,6 +188,7 @@ Fail closed for:
 - missing required Scope binding;
 - policy service unavailable for protected access;
 - unknown/stale PermissionEpoch or unresolved stream gap;
+- PermissionEpoch resynchronization deadline expired, authority unavailable, or authoritative state remained stale/incomplete;
 - missing or stale ForgetFence;
 - unverified delegation or external recipient;
 - Evidence/Provenance target not independently authorized;
@@ -196,6 +210,20 @@ After an authorized (`VALIDATED`) protected operation executes, the authorizatio
 |---|---|---|---|
 | `SP-NEG-04` | Request passes scope and permission checks (`VALIDATED` path) but mandatory audit sink returns I/O error | `REJECTED` | `AUDIT_UNAVAILABLE`; fail-closed, zero silent allow, zero downstream execution. |
 | `SP-NEG-05` | Request fails with `SCOPE_DENIED` (`REJECTED` path) and subsequent audit sink returns I/O error | `REJECTED` | Preserves original `SCOPE_DENIED` code (not masked) AND increments mandatory `scope_audit_write_failure_total` alert/metric. |
+
+### 6.2 PermissionEpoch resynchronization failure and domain isolation
+
+If the §4.1 resynchronization deadline expires, the authority is unavailable, or the returned epoch/event view remains stale, incomplete, non-contiguous or issuer/domain-mismatched, the consumer MUST reject every protected operation requiring that policy domain before execution with the deterministic error code `PERMISSION_EPOCH_RESYNC_FAILED`. The rejection MUST NOT be converted to ALLOW, treated as a cache miss, deferred into an unbounded wait, or retried after the deadline. The rejection remains scoped to the affected `(policy_domain, issuer)`; independent healthy domains MUST remain usable as specified in §4.1.
+
+The boundary MUST emit an observable structured resynchronization-failure event/metric `permission_epoch_resync_failure_total`, recording the affected policy domain and issuer, failure cause (`timeout`, `authority_unavailable`, `stale_or_incomplete`, or `issuer_domain_mismatch`), elapsed time and observed/authoritative high-water marks when available. The event MUST NOT include protected payload content. The denial decision MUST follow §6.1's pre-execution audit ordering and error-preservation rules: an audit-sink failure MUST NOT mask `PERMISSION_EPOCH_RESYNC_FAILED`; the applicable audit-write failure metric MUST still be incremented. No protected side effect may begin before the required pre-execution audit write succeeds.
+
+Recovery is permitted only for the failed domain after its own authoritative fresh epoch, issuer/domain binding, contiguous high-water mark and affected fence state have been verified and local decisions, caches and leases bound to the prior epoch have been invalidated. Recovery in one domain MUST NOT clear or satisfy another domain's degraded state.
+
+| Vector ID | Fault / Negative Input | Expected Boundary Outcome | Required Error Code & Observable Effect |
+|---|---|---|---|
+| `SP-NEG-06` | A required policy-domain stream disconnects and three resynchronization attempts fail to establish a contiguous authoritative view before the 5-second deadline | `REJECTED` before protected execution | `PERMISSION_EPOCH_RESYNC_FAILED`; no protected side effect; emit `permission_epoch_resync_failure_total` with `timeout` cause; no unbounded wait or fail-open. |
+| `SP-NEG-07` | Domain A's resynchronization deadline expires while independent Domain B retains a fresh authoritative contiguous view | Reject only operations requiring Domain A; Domain B operations continue | `PERMISSION_EPOCH_RESYNC_FAILED` for Domain A; no global circuit-breaker transition or false-positive degradation of Domain B. |
+| `SP-NEG-08` | Domain A reconnects but its view is stale/incomplete, or Domain B is fresh while A remains stale; later A's own authoritative view becomes fresh and contiguous | Keep A rejected until A is verified; then recover A only | No recovery from reconnect or B's epoch; clear A's degradation only after A's authoritative epoch/high-water mark and fence are verified and A-bound cache/lease state is invalidated. |
 
 ## 7. Adversarial cases
 
