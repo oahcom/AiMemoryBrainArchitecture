@@ -44,7 +44,7 @@ document_metadata:
 ---
 
 - Source: [Canonical specification](../../../10-storage-consistency/phase-1-storage-authority-and-boundary-contract.md)
-- Source revision: c43661c61d5087b53f962f816a03ac95f0151ea9
+- Source revision: b6ae5cc84a16311c15a43283cad799d83d7968af
 
 # Phase 1 存储权威分工与边界契约
 
@@ -106,7 +106,9 @@ Storage Port 保持引擎无关契约；任何实现该 Port 的持久化适配�
 
 本 PR 不修改既有规范文件；权威边界按如下划分：
 
-本契约以 `Candidate` 身份发布，作为权威分区而非既有规范文档的替代物。它不替代、不重发，也不保留 `02-domain-model/phase-1-sqlite-adapter-contract.md` 或 `04-memory-compiler/phase-1-event-store-contract.md`（`E-PHASE1-EVENT-STORE-001`）的第二份副本：下文保留行所列权威仍各自在原文档中生效，直至另一项单独批准的替代裁定将其迁移。晋升为 `Canonical` 同样取决于该项裁定。
+本契约以 `Candidate` 身份发布，作为权威分区而非既有规范文档的替代物。
+
+保留行内部的权威属于委托而非复制。当既有规范的表述描述的是持久化机制而非领域或接入含义时，本契约是该机制的控制性表述，旧表述必须被读作理由说明，而不是并行的同级权威；当表述描述的是含义时，由既有规范控制，本契约不得重述。机制层面的表面分歧在重新对齐前必须 fail-closed 到本契约规则。该委托写在此处，而不写入 `lifecycle.supersession.supersedes`；后者保持为空，因为没有任何文档被替代或撤回。它不替代、不重发，也不保留 `02-domain-model/phase-1-sqlite-adapter-contract.md` 或 `04-memory-compiler/phase-1-event-store-contract.md`（`E-PHASE1-EVENT-STORE-001`）的第二份副本：下文保留行所列权威仍各自在原文档中生效，直至另一项单独批准的替代裁定将其迁移。晋升为 `Canonical` 同样取决于该项裁定。
 
 | 既有规范 | 保留权威 | 由 `10-storage-consistency` 治理的权威 |
 |---|---|---|

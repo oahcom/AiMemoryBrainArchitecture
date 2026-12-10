@@ -107,7 +107,9 @@ The Storage Port remains a backend-neutral contract; any conforming persistence 
 
 Existing specifications remain untouched in this PR; authority boundaries are partitioned as follows:
 
-This contract is published as a `Candidate` authority partition, not as a replacement for an existing normative document. It does not supersede, re-issue, or keep a second copy of `02-domain-model/phase-1-sqlite-adapter-contract.md` or `04-memory-compiler/phase-1-event-store-contract.md` (`E-PHASE1-EVENT-STORE-001`): every row retained below stays in force in its own document until a separate, approved supersession decision moves it. Promotion to `Canonical` is deferred to that decision.
+This contract is published as a `Candidate` authority partition, not as a replacement for an existing normative document.
+
+Authority inside a retained row is delegated, not duplicated. Where an existing specification's wording describes a persistence mechanism rather than domain or ingress meaning, this contract is the controlling statement of that mechanism, and the older wording MUST be read as rationale rather than as a second co-equal authority; where the wording describes meaning, the existing specification controls and this contract MUST NOT restate it. An apparent disagreement about a mechanism MUST fail closed to this contract's rules until reconciled. This delegation is expressed here, not in `lifecycle.supersession.supersedes`, which stays empty because no document is replaced or withdrawn. It does not supersede, re-issue, or keep a second copy of `02-domain-model/phase-1-sqlite-adapter-contract.md` or `04-memory-compiler/phase-1-event-store-contract.md` (`E-PHASE1-EVENT-STORE-001`): every row retained below stays in force in its own document until a separate, approved supersession decision moves it. Promotion to `Canonical` is deferred to that decision.
 
 | Specification | Retained authority | Authority governed by `10-storage-consistency` |
 |---|---|---|
