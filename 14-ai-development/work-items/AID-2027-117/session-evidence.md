@@ -17,7 +17,7 @@ document_metadata:
       revocation: null
     evidence_verification:
       verification_status: Unverified
-      last_verified_date: "2026-12-10"
+      last_verified_date: null
       last_verification_note: "This record captures the remediation worker's provenance and local validation outputs; it is not Owner approval or independent acceptance."
     usage_status: Active
     modification_status: Modified
@@ -58,7 +58,7 @@ AI-assisted repository verification, atomic AID-2027-117 claim allocation (A aut
 
 ## Session identity
 
-implementing_ai_session: NOT_EXPOSED_BY_PLATFORM
+implementing_ai_session: NOT_RECORDED
 
 - `session_reference_status`: `NOT_RECORDED`
 - Attribution boundary: the executing agent platform does not expose a native session UUID for this remediation session; no synthetic UUID is fabricated. Independent cold-start review sessions will be recorded separately in the PR `#3371` `AIMBA_REVIEW_EVIDENCE` comment after CI turns green on the frozen HEAD SHA.
@@ -69,7 +69,7 @@ The structured task prompt for this Work Item is stored verbatim in `14-ai-devel
 
 ## AI-visible output
 
-- Rebased branch `docs/3230-forget-operation-two-layer-orthogonality` cleanly onto `origin/release/2026-12-10` (`88ec0983d2d39b085fe346dda07566c610d26a84`) with zero conflicts (`behind_by == 0`).
+- Rebased branch `docs/3230-forget-operation-two-layer-orthogonality` cleanly onto `origin/release/2026-12-11` (`88ec0983d2d39b085fe346dda07566c610d26a84`) with zero conflicts (`behind_by == 0`).
 - Atomically claimed `AID-2027-117` via `scripts/ci/claim_work_item.py` (A authority `refs/heads/aid-claims/AID-2027-117` and B projection `origin/work-item-claims`), bound to PR `#3371`.
 - Added only the three `AID-2027-117` evidence files (`manifest.yaml`, `prompt-v1.md`, `session-evidence.md`), preserving all 9 architecture specification files and leaving `crates/**`, `*.rs`, `Cargo.*`, and `14-ai-development/work-items/INDEX.md` untouched.
 

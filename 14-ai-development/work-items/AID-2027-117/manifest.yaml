@@ -8,14 +8,14 @@ risk_rationale: >-
   plus AID-2027-117 session evidence registration. Zero changes to crates/**,
   *.rs, Cargo.*, or branch protection.
 status: IMPLEMENTED
-id_status: PROVISIONAL
+id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: NOT_ASSIGNED
 acceptance_authority: NOT_ASSIGNED
 attribution: "user-authorized operator (delegated by account owner)"
 date: "2026-12-10"
 repository: oahcom/AiMemoryBrainArchitecture
-base_branch: release/2026-12-10
+base_branch: release/2026-12-11
 base_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
 prompt_id: "AID-2027-117-PROMPT"
 prompt_version: "v1"
@@ -62,7 +62,7 @@ evidence:
   record: "14-ai-development/work-items/AID-2027-117/session-evidence.md"
   prompt: "14-ai-development/work-items/AID-2027-117/prompt-v1.md"
   session: "14-ai-development/work-items/AID-2027-117/session-evidence.md"
-  implementation: "01-system-architecture/forget-fence-and-completion-contract.md"
+  implementation: NOT_APPLICABLE
 
 documentation:
   - path: "01-system-architecture/forget-fence-and-completion-contract.md"
@@ -94,7 +94,7 @@ session_evidence:
   - role: implementation_authoring
     issue_refs:
       - "#3230"
-    implementing_ai_session: "NOT_EXPOSED_BY_PLATFORM"
+    implementing_ai_session: NOT_RECORDED
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-117/prompt-v1.md"
     executed_prompt_sha256: "9afb2bc4c999913086902393c61a37bb012ced5a5a2b9da8215ab7f09a997696"
     executed_prompt_bytes: 3835
@@ -103,32 +103,20 @@ session_evidence:
     session_evidence_ref: "14-ai-development/work-items/AID-2027-117/session-evidence.md"
 
 implementation:
-  status: IMPLEMENTED
+  status: NOT_APPLICABLE
   summary: >-
     Unified authoritative two-layer D/I ForgetOperation state machine mapping
     (§7.1 with FG-MAP-NEG-01..04), aligned MemoryLifecycle/ForgetOperation
     orthogonality wording (§6), and added cross-layer alignment notes (§3, §21)
     across canonical and bilingual mirrors, plus AID-2027-117 session evidence.
-  files_changed:
-    - "01-system-architecture/forget-fence-and-completion-contract.md"
-    - "03-memory-brain/memory-lifecycle-manager.md"
-    - "09-security-governance/forget-retention-backup-and-erasure-policy.md"
-    - "docs/en/01-system-architecture/forget-fence-and-completion-contract.md"
-    - "docs/en/03-memory-brain/memory-lifecycle-manager.md"
-    - "docs/en/09-security-governance/forget-retention-backup-and-erasure-policy.md"
-    - "docs/zh-CN/01-system-architecture/forget-fence-and-completion-contract.md"
-    - "docs/zh-CN/03-memory-brain/memory-lifecycle-manager.md"
-    - "docs/zh-CN/09-security-governance/forget-retention-backup-and-erasure-policy.md"
-    - "14-ai-development/work-items/AID-2027-117/manifest.yaml"
-    - "14-ai-development/work-items/AID-2027-117/prompt-v1.md"
-    - "14-ai-development/work-items/AID-2027-117/session-evidence.md"
+  files_changed: []
   tests:
     - "Local governance validators (session_evidence.validate, check_session_identity --preflight, check_work_item_manifest_schema, check_work_item_documentation_links, check_repository_hygiene, pure_arch_policy, check_bilingual_docs, check_source_revision_pointers)."
 
 review:
   required: true
   status: PENDING
-  implementation_identity: "NOT_EXPOSED_BY_PLATFORM"
+  implementation_identity: NOT_AVAILABLE
   reviewer_identity: NOT_ASSIGNED
   evidence_refs:
     - "14-ai-development/work-items/AID-2027-117/session-evidence.md"

@@ -52,7 +52,7 @@ document_metadata:
 - Document ID: D-FORGET-CONTRACT-001
 - Version: 1.0
 - Source branch: main
-- Source revision: bde90b3d322509a6c1d5e15d7f5db8b29d230723
+- Source revision: a1ad178dd0ae190ff0dc855b13daa7c6f7aa61a9
 - Historical source branch head: 6b654d5cffaeb71b01f2b0750daa0abc14eb64b3 (provenance only)
 - Source: [01-system-architecture/forget-fence-and-completion-contract.md](../../../01-system-architecture/forget-fence-and-completion-contract.md); this English file and the Chinese counterpart are mirrors.
 - Chinese counterpart: [Canonical Forget Fence 与完成契约](../../zh-CN/01-system-architecture/forget-fence-and-completion-contract.md)
@@ -166,9 +166,9 @@ When an enrolled delivery adapter remains offline or unreachable beyond the poli
    - post-revocation `PermissionEpoch`,
    - forget operation identifier and `ForgetFenceGeneration`, and
    - residual risk statement together with review and reconnection conditions.
-4. **D closed-world deadlock-escape transition**: Upon validating I's approved residual exception reference, D permits a monotonic transition from any non-terminal incomplete state (`discovered`, `suppression_requested`, `suppression_confirmed`, `failed`, or `unknown`) to `excepted`. Under the same `fence_generation`, subsequent failed retries MUST NEVER regress `excepted` back to `discovered`, `suppression_requested`, `suppression_confirmed`, `failed`, or `unknown`, nor clear the residual exception reference.
+4. **D closed-world deadlock-escape transition**: Upon validating I's approved residual exception reference, D permits a monotonic transition from any non-terminal incomplete state (`discovered`, `suppression_requested`, `suppression_confirmed`, `failed`, or `unknown`) to `excepted`. Under the same `fence_generation`, subsequent failed retries MUST NOT regress `excepted` back to `discovered`, `suppression_requested`, `suppression_confirmed`, `failed`, or `unknown`, nor clear the residual exception reference.
 5. **Reconnect fence-out and TOCTOU closure (H/I/D split)**:
-   - **H ingress enforcement**: H's BMCP ingress boundary rejects stale credentials, stale `PermissionEpoch` requests (`epoch < revocation_permission_epoch`), and late `Applied` ACKs. Late `Applied` ACKs are archived strictly as historical evidence and MUST NEVER restore target state or roll back the fence.
+   - **H ingress enforcement**: H's BMCP ingress boundary rejects stale credentials, stale `PermissionEpoch` requests (`epoch < revocation_permission_epoch`), and late `Applied` ACKs. Late `Applied` ACKs are archived strictly as historical evidence and MUST NOT restore target state or roll back the fence.
    - **Post-reauthentication isolation**: Even after the device re-authenticates with fresh I credentials, H maintains ingress isolation and blocks the adapter from reusing stale local managed-zone caches, Snapshots, or Deltas over normal sync or context channels.
    - **Reconciliation and authoritative verification**: The device MUST fetch the latest D `ForgetFenceCursor`, purge its stale local managed zone, and submit a Reconciliation Attestation bound to the complete authoritative `ForgetFenceCursor`, including the exact `fence_scope_key` and target-set digest. `fence_generation` comparison is valid only within the identical `fence_scope_key` and target range; comparing generations across scopes MUST NOT be used as reconciliation-completion evidence. **I and D authoritatively verify** the complete cursor identity and that the attested generation does not lag behind the current authoritative cursor within that same scope. Any scope/target mismatch, missing cursor field, or unverifiable binding MUST fail closed; if a newer in-scope fence generation advanced in the interim, H keeps the adapter isolated and requires re-reconciliation, closing the TOCTOU race.
    - **Isolation lift and audit**: Only after authoritative I/D verification succeeds does H lift ingress isolation and append a reconnect-closure audit record to both D and I.
@@ -181,7 +181,7 @@ D's multi-store cleanup barrier uses exactly the five logical domains defined by
 
 Each Forget/Restore operation MUST freeze its exact participant set at operation admission. That set MUST include the required D1–D5 participants and all enrolled delivery adapters assigned to D5 for that operation; it MUST NOT be reduced or silently changed during retries or recovery. Every required participant MUST provide valid, identity- and operation-bound completion evidence. If any required participant or evidence is missing, invalid, unresolved, or outside the frozen participant set, the overall operation MUST NOT be reported complete (fail-closed).
 
-- Completing cleanup in the primary canonical store alone MUST NEVER declare the multi-store cleanup barrier complete.
+- Completing cleanup in the primary canonical store alone MUST NOT declare the multi-store cleanup barrier complete.
 - D's multi-store cleanup barrier is satisfied for a given `fence_generation` only when every enrolled required storage domain has persistently recorded either:
   - `cleanup_confirmed`—attested by the owning storage domain under `10-storage-consistency` that all required domain cleanup obligations for the forgotten target are satisfied and no forgotten data remains visible or retained across its canonical state or derived projections; or
   - a valid I-approved `excepted` reference (including §5.1 offline adapter liveness escape, without restricting I's policy authority to approve exceptions for other scenarios).
