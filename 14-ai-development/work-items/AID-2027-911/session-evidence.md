@@ -17,7 +17,7 @@ document_metadata:
       revocation: null
     evidence_verification:
       verification_status: Unverified
-      last_verified_date: "2026-12-10"
+      last_verified_date: null
       last_verification_note: "Records Track BV 1-to-1 Work Item AID-2027-911 registration and provenance backfill for PR #3733 (Issue #3581); not Owner ratification or independent acceptance."
     usage_status: Active
     modification_status: Unchanged
