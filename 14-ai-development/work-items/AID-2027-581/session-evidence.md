@@ -17,7 +17,7 @@ document_metadata:
       revocation: null
     evidence_verification:
       verification_status: Unverified
-      last_verified_date: "2026-12-10"
+      last_verified_date: null
       last_verification_note: "Records Track BO convergence and AID-2027-581 1-to-1 Work Item registration for PR #3627; not Owner ratification or independent acceptance."
     usage_status: Active
     modification_status: Modified
@@ -48,7 +48,7 @@ document_metadata:
 
 ## Work item
 
-AID-2027-581 — Add SR19-06 FTS5 physical erasure, tokenization & conformance contract (#3460) (PR `#3627`, branch `docs/issue-3460-sr19-06-fts5-physical-erasure-tokenization-contract` targeting `release/2026-12-10`).
+AID-2027-581 — Add SR19-06 FTS5 physical erasure, tokenization & conformance contract (#3460) (PR `#3627`, branch `docs/issue-3460-sr19-06-fts5-physical-erasure-tokenization-contract` targeting `release/2026-12-11`).
 
 ## Session role / use case
 
@@ -83,6 +83,6 @@ Informative provenance record only. Does not constitute Product Owner or Archite
 
 ## Final disposition
 
-- Disposition: IMPLEMENTED for Track BO convergence and `AID-2027-581` 1-to-1 Work Item registration.
+- Disposition: IN_PROGRESS for Track BO convergence and `AID-2027-581` 1-to-1 Work Item registration.
 - Reviewer identity: `NOT_ASSIGNED`.
-- Owner approval: `NOT_RECORDED`.
+- Owner approval: `NOT_ASSIGNED`.

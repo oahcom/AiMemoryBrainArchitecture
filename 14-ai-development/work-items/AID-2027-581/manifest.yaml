@@ -7,17 +7,19 @@ risk_rationale: >-
   Does not modify crates/**, main, or 14-ai-development/work-items/INDEX.md.
   No human Owner risk assessment is recorded.
 status: IN_PROGRESS
-id_status: PROVISIONAL
+id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: NOT_ASSIGNED
 acceptance_authority: NOT_ASSIGNED
 attribution: >-
   User-authorized Track BO Work Item registration and convergence for
-  PR #3627 targeting release/2026-12-10.
+  PR #3627 targeting release/2026-12-11.
 
 date: "2026-12-10"
 repository: oahcom/AiMemoryBrainArchitecture
-base_branch: release/2026-12-10
+base_branch: release/2026-12-11
+base_commit_sha: 88ec0983d2d39b085fe346dda07566c610d26a84
+pull_request: 3627
 
 scope:
   objective: >-
@@ -35,7 +37,7 @@ scope:
   acceptance_criteria:
     - "AID-2027-581 has a create-only A claim ref and origin/work-item-claims projection bound to PR #3627."
     - "All scoped files changed by PR #3627 are explicitly declared in manifest.yaml and pass local validators with 0 violations."
-    - "PR #3627 targets release/2026-12-10 and binds AID-2027-581 in the PR body."
+    - "PR #3627 targets release/2026-12-11 and binds AID-2027-581 in the PR body."
 
 evidence:
   record: "14-ai-development/work-items/AID-2027-581/session-evidence.md"
@@ -58,13 +60,10 @@ documentation:
     relationship: evidence
 
 implementation:
-  status: IMPLEMENTED
+  status: NOT_APPLICABLE
   summary: >-
     Apply verified Track BK patch and register independent 1-to-1 Work Item for PR #3627 (#3460).
-  files_changed:
-    - "10-storage-consistency/fts5-physical-erasure-tokenization-and-conformance-contract.md"
-    - "docs/en/10-storage-consistency/fts5-physical-erasure-tokenization-and-conformance-contract.md"
-    - "docs/zh-CN/10-storage-consistency/fts5-physical-erasure-tokenization-and-conformance-contract.md"
+  files_changed: []
   tests:
     - "python3 scripts/check_document_management.py"
     - "python3 scripts/check_bilingual_docs.py"
