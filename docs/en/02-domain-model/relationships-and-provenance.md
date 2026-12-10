@@ -20,7 +20,7 @@ document_metadata:
     evidence_verification:
       verification_status: Verified
       last_verified_date: "2026-11-27"
-      last_verification_note: "GOV-DOC-002 classification of a mirror that carried no front-matter: records domain, role, status and the canonical source path only (basis, the document's own statement: Status: Core semantics DECIDED). Claims no canonical authority and does not verify semantic parity with the source. Pre-metadata content blob: c9e352fcb3ca9914e7ed52bedfe6e475a60c306b."
+      last_verification_note: "GOV-DOC-002 classification of a mirror that carried no front-matter: records domain, role, status and the canonical source path only (basis, the document's own statement: Status: Core semantics DECIDED). Claims no canonical authority and does not verify semantic parity with the source. Pre-metadata content blob: 062a5e0aa80e854d86ac938c1b436301ea0beb42."
     usage_status: Active
     modification_status: Pending-Reapproval
     supersession:
@@ -45,7 +45,7 @@ document_metadata:
 - Document ID: DOMAIN-REL-PROV-001
 - Version: 1.0
 - Source: [Normative source specification](../../../02-domain-model/relationships-and-provenance.md)
-- Source revision: 6bdf7d9412785bae01a6ab4ede38ea5a98260973
+- Source revision: 062a5e0aa80e854d86ac938c1b436301ea0beb42
 - Chinese counterpart: [关系与来源链模型](../../zh-CN/02-domain-model/relationships-and-provenance.md)
 - Status: Core semantics, two-tier SemVer relation vocabulary, GRADE `EvidenceStrengthTier` orthogonality, and exact non-probabilistic lineage compaction DECIDED (Phase 1 / `COG-20261209-02`); full canonical graph representation/persistence/traversal OPEN (Phase 2)
 - Owner: Memory Domain Model, with Evidence & Provenance and Entity/Relationship Managers executing the contracts
