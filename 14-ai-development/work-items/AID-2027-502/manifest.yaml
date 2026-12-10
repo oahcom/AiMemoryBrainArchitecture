@@ -1,0 +1,92 @@
+work_item_id: AID-2027-502
+title: "CI Full Owner ACK Validator & Path-to-Owner Resolver (Issue #3857)"
+class: CODE
+date: "2026-12-10"
+risk: UNASSESSED
+risk_rationale: "Initial registration for #3857 CI Full Owner ACK Validator & Path-to-Owner Resolver; targets release/2026-12-10 without modifying main or crates/**, pending independent Owner I review."
+status: IN_PROGRESS
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution:
+  ai_assisted: true
+  primary_model: "gemini"
+  execution_role: "worker"
+  human_sponsor: "USER-PRINCIPAL-DELEGATED"
+repository: "oahcom/AiMemoryBrainArchitecture"
+base_branch: "release/2026-12-10"
+related_issues:
+  - issue: "#1873"
+    linkage_status: "LEGACY_UNDECLARED"
+    notes: "N/A"
+  - issue: "#3857"
+    linkage_status: "PR_BOUND"
+    notes: "CI Full Owner ACK Validator & Path-to-Owner Resolver (Refs #3855)"
+scope:
+  in_scope:
+    - "scripts/ci/fast_track/path_owner_resolver.py"
+    - "scripts/ci/fast_track/owner_ack_validator.py"
+    - "tests/ci/fast_track/test_path_owner_resolver.py"
+    - "tests/ci/fast_track/test_owner_ack_validator.py"
+    - ".github/workflows/fast-track-owner-ack.yml"
+    - "14-ai-development/work-items/AID-2027-502/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-502/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-502/session-evidence.md"
+  out_of_scope:
+    - "crates/**"
+    - "main"
+evidence:
+  commands:
+    - "python3 -m unittest tests.ci.fast_track.test_path_owner_resolver tests.ci.fast_track.test_owner_ack_validator -v"
+  summary: "23/23 unit tests passed (OK) under PEP 420 zero-collision namespace layout with stdlib-only dependencies."
+  artifacts:
+    - "14-ai-development/work-items/AID-2027-502/session-evidence.md"
+documentation:
+  - path: "14-ai-development/work-items/AID-2027-502/prompt-v1.md"
+    relationship: "reference"
+  - path: "14-ai-development/work-items/AID-2027-502/session-evidence.md"
+    relationship: "evidence"
+implementation:
+  status: IMPLEMENTED
+  summary: "Implemented PEP 420 zero-collision Path-to-Owner Resolver with real AIMBA directory matrix, dual-channel Owner ACK Validator (cross-account APPROVED review and shared-account UUID SessionIdentityRatchetContext), 23 stdlib unittest cases, and release/** GitHub Actions workflow aligned with #3858 output schema."
+  files_changed:
+    - "scripts/ci/fast_track/path_owner_resolver.py"
+    - "scripts/ci/fast_track/owner_ack_validator.py"
+    - "tests/ci/fast_track/test_path_owner_resolver.py"
+    - "tests/ci/fast_track/test_owner_ack_validator.py"
+    - ".github/workflows/fast-track-owner-ack.yml"
+  tests:
+    - "tests/ci/fast_track/test_path_owner_resolver.py"
+    - "tests/ci/fast_track/test_owner_ack_validator.py"
+session_evidence:
+  - role: "AI-assisted implementation and verification for Issue #3857."
+    issue_refs:
+      - "#1873"
+      - "#3857"
+    implementing_ai_session: NOT_AVAILABLE
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-502/prompt-v1.md"
+    executed_prompt_sha256: "b55f911cf67fcc3bf69facf04d363ef6f5fc8ff655da1749a2cdb4902fccc642"
+    executed_prompt_bytes: 2397
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-502/session-evidence.md"
+prompt_file: "14-ai-development/work-items/AID-2027-502/prompt-v1.md"
+prompt_sha256: "b55f911cf67fcc3bf69facf04d363ef6f5fc8ff655da1749a2cdb4902fccc642"
+prompt_bytes: 2397
+prompt_file_blob_sha: "14c8ead27cd35296470ec71a397587f2bad59ab8"
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "gemini-worker-aid-2027-502"
+  reviewer_identity: null
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-502/session-evidence.md"
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
