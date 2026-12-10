@@ -43,6 +43,8 @@ document_metadata:
 - Owner：Session I
 - 文档角色：Informative 双语架构镜像。
 - Canonical 权威来源：[根目录 Principal、ActorRef 与授权契约](../../../09-security-governance/principal-actor-and-authorization-contract.md)。
+- 源规范：[根目录 Principal、ActorRef 与授权契约](../../../09-security-governance/principal-actor-and-authorization-contract.md)
+- 源版本：d670442a54315913c0aaa7cd8fbc130b86ad372d
 
 ## 1. 权威来源与决策状态
 
@@ -234,6 +236,10 @@ DelegationGrant 是授予方 Principal 向受托方 Principal 发出的、经过
 6. 过期或无法确认委派链有效性时，必须阻止操作。
 7. 委派永远不转移对象所有权或数据主体权利。
 8. 人工/管理员 break-glass 是独立、短期、有理由且可审计的路径，不是隐式超级用户权限。
+
+### Break-Glass 审批人证明与持续适格性
+
+Break-Glass 审批必须（MUST）由至少两名互异且非请求者的已认证人类审批人支持，二人均须在 `(tenant_id, policy_domain)` 内持有活跃 Break-Glass Approver 角色，并使用已注册未撤销密钥对规范授权摘要提供密码学证明。每次受保护操作均必须（MUST）重新核验审批人身份、角色、密钥与撤销状态；任一审批人被撤销或降级均在当前 PermissionEpoch 立即使授权失效。详见[Break-Glass 紧急授权契约](break-glass-emergency-authorization-contract.md#part-i-break-glass-emergency-authorization-contract)。
 
 ## 5. 授权决策契约
 

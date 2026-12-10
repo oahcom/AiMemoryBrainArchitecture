@@ -48,6 +48,9 @@ document_metadata:
 ---
 # 安全、身份与治理
 
+- 源规范：[根目录安全、身份与治理 README](../../../09-security-governance/README.md)
+- 源版本：542193c8c8b57e8d27414218e684305828ce4aab
+
 ## 中文镜像状态
 
 本页是 I 域安全治理文档的受限导航根。此中文镜像提供导航摘要；下方英文正文为原文逐字保留，完整中文逐段译文及语义一致性尚未完成独立审核。因此本镜像仅为 Informative，不构成中文规范性政策。
@@ -70,6 +73,7 @@ AID-2026-109 仅恢复由 F4、F6、F7 缺口映射出的五份政策/契约文�
 - [Principal、ActorRef 与授权契约](principal-actor-and-authorization-contract.md)
 - [Scope 与撤销政策](scope-and-revocation-policy.md)
 - [安全与身份概览](security-and-identity-overview.md)
+- [Break-Glass 紧急授权契约](break-glass-emergency-authorization-contract.md)
 
 ---
 
