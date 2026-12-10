@@ -1,0 +1,188 @@
+#!/usr/bin/env python3
+"""Unit tests for the shared strict libtest stdout state-machine parser."""
+
+from __future__ import annotations
+
+import sys
+import unittest
+from pathlib import Path
+
+CI_DIR = Path(__file__).resolve().parent
+if str(CI_DIR) not in sys.path:
+    sys.path.insert(0, str(CI_DIR))
+
+import libtest_stdout_parser as parser  # noqa: E402
+
+
+class LibtestStdoutParserTests(unittest.TestCase):
+    def test_valid_single_test_with_show_output_and_successes_list(self) -> None:
+        stdout = (
+            "   Compiling sample v0.1.0\n"
+            "    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.12s\n"
+            "     Running tests/rt_04.rs (target/debug/deps/rt_04-abc)\n\n"
+            "running 1 test\n"
+            "test rt04_case ... ok\n\n"
+            "successes:\n\n"
+            "---- rt04_case stdout ----\n"
+            "RT04_MARKER\n\n"
+            "successes:\n"
+            "    rt04_case\n\n"
+            "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n"
+        )
+        parsed = parser.parse_libtest_stdout(stdout)
+        self.assertIsNotNone(parsed)
+        assert parsed is not None
+        self.assertEqual(parsed.expected_running, 1)
+        self.assertEqual(parsed.passed_names, ("rt04_case",))
+        self.assertEqual(parsed.ignored_count, 0)
+        self.assertEqual(parsed.measured_count, 0)
+        self.assertIn("RT04_MARKER", "\n".join(parsed.stdout_blocks["rt04_case"]))
+        self.assertEqual(parser.extract_passed_rust_cases(stdout), {"rt04_case"})
+        self.assertEqual(parser.rust_passed_test_count(stdout), 1)
+
+        scoped, passed = parser.scope_rust_stdout("rt04_case", stdout)
+        self.assertTrue(passed)
+        self.assertIn("test rt04_case ... ok", scoped)
+        self.assertIn("RT04_MARKER", scoped)
+
+    def test_valid_mixed_ok_ignored_and_bench_counts_match_running(self) -> None:
+        stdout = (
+            "running 3 tests\n"
+            "test case_ok ... ok\n"
+            "test case_ign ... ignored\n"
+            "test case_bench ... bench:          10 ns/iter (+/- 1)\n\n"
+            "test result: ok. 1 passed; 0 failed; 1 ignored; 1 measured; 0 filtered out\n"
+        )
+        parsed = parser.parse_libtest_stdout(stdout)
+        self.assertIsNotNone(parsed)
+        assert parsed is not None
+        self.assertEqual(parsed.passed_names, ("case_ok",))
+        self.assertEqual(parsed.ignored_count, 1)
+        self.assertEqual(parsed.measured_count, 1)
+        self.assertEqual(parser.extract_passed_rust_cases(stdout), {"case_ok"})
+
+    def test_rejects_forbidden_tokens_before_running_header(self) -> None:
+        for prefix in (
+            "test pre_case ... ok\n",
+            "successes:\n",
+            "failures:\n",
+            "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out\n",
+            "---- pre_case stdout ----\n",
+        ):
+            with self.subTest(prefix=prefix.strip()):
+                stdout = (
+                    prefix
+                    + "running 1 test\n"
+                    + "test real_case ... ok\n\n"
+                    + "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out\n"
+                )
+                self.assertIsNone(parser.parse_libtest_stdout(stdout))
+                self.assertEqual(parser.extract_passed_rust_cases(stdout), set())
+                self.assertEqual(parser.scope_rust_stdout("real_case", stdout), ("", False))
+                self.assertEqual(parser.rust_passed_test_count(stdout), 0)
+
+    def test_rejects_non_status_line_in_summary_section(self) -> None:
+        stdout = (
+            "running 1 test\n"
+            "test real_case ... ok\n"
+            "STRAY_UNATTRIBUTED_LINE\n"
+            "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out\n"
+        )
+        self.assertIsNone(parser.parse_libtest_stdout(stdout))
+
+    def test_rejects_duplicate_case_name_or_count_mismatch(self) -> None:
+        dup_case = (
+            "running 2 tests\n"
+            "test dup ... ok\n"
+            "test dup ... ok\n\n"
+            "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out\n"
+        )
+        self.assertIsNone(parser.parse_libtest_stdout(dup_case))
+
+        mismatch = (
+            "running 2 tests\n"
+            "test only_one ... ok\n\n"
+            "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out\n"
+        )
+        self.assertIsNone(parser.parse_libtest_stdout(mismatch))
+
+    def test_rejects_unknown_or_duplicate_stdout_block_and_unknown_successes_member(self) -> None:
+        unknown_block = (
+            "running 1 test\n"
+            "test real_case ... ok\n\n"
+            "successes:\n\n"
+            "---- ghost_case stdout ----\n"
+            "MARKER\n\n"
+            "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out\n"
+        )
+        self.assertIsNone(parser.parse_libtest_stdout(unknown_block))
+
+        dup_block = (
+            "running 1 test\n"
+            "test real_case ... ok\n\n"
+            "successes:\n\n"
+            "---- real_case stdout ----\n"
+            "a\n\n"
+            "---- real_case stdout ----\n"
+            "b\n\n"
+            "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out\n"
+        )
+        self.assertIsNone(parser.parse_libtest_stdout(dup_block))
+
+        unknown_member = (
+            "running 1 test\n"
+            "test real_case ... ok\n\n"
+            "successes:\n"
+            "    real_case\n"
+            "    ghost_case\n\n"
+            "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out\n"
+        )
+        self.assertIsNone(parser.parse_libtest_stdout(unknown_member))
+
+    def test_rejects_trailing_content_and_duplicate_footer_and_failures(self) -> None:
+        trailing = (
+            "running 1 test\n"
+            "test real_case ... ok\n\n"
+            "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out\n"
+            "extra noise\n"
+        )
+        self.assertIsNone(parser.parse_libtest_stdout(trailing))
+
+        dup_footer = (
+            "running 1 test\n"
+            "test real_case ... ok\n\n"
+            "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out\n"
+            "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out\n"
+        )
+        self.assertIsNone(parser.parse_libtest_stdout(dup_footer))
+
+        failed = (
+            "running 1 test\n"
+            "test bad_case ... FAILED\n\n"
+            "failures:\n"
+            "    bad_case\n\n"
+            "test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out\n"
+        )
+        self.assertIsNone(parser.parse_libtest_stdout(failed))
+
+    def test_multi_test_does_not_trust_captured_stdout_blocks_for_selector(self) -> None:
+        multi = (
+            "running 2 tests\n"
+            "test alpha ... ok\n"
+            "test beta ... ok\n\n"
+            "successes:\n\n"
+            "---- beta stdout ----\n"
+            "SECRET_MARKER\n\n"
+            "successes:\n"
+            "    alpha\n"
+            "    beta\n\n"
+            "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out\n"
+        )
+        scoped, passed = parser.scope_rust_stdout("beta", multi)
+        self.assertTrue(passed)
+        self.assertEqual(scoped, "test beta ... ok")
+        self.assertNotIn("SECRET_MARKER", scoped)
+
+
+if __name__ == "__main__":
+    unittest.main()
