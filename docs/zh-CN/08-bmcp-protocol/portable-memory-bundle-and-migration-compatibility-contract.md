@@ -16,7 +16,7 @@ document_metadata:
       revocation: null
     evidence_verification:
       verification_status: Unverified
-      last_verified_date: "2026-12-10"
+      last_verified_date: null
       last_verification_note: "PG4-05 便携式记忆包与版本迁移兼容性契约（Issue #3427）中文镜像。"
     usage_status: Active
     modification_status: Modified
@@ -48,7 +48,7 @@ document_metadata:
 ---
 
 - Source: [规范源文档](../../../08-bmcp-protocol/portable-memory-bundle-and-migration-compatibility-contract.md)
-- Source revision: 8926b55cf684f6dbd5dccfe821ff4ea377baa751
+- Source revision: 9c11298ae4c05334112c84070155d06d7625bc97
 
 # 便携式记忆包与版本迁移兼容性契约（PG4-05）
 

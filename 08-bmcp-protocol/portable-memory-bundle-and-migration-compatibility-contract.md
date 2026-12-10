@@ -16,7 +16,7 @@ document_metadata:
       revocation: null
     evidence_verification:
       verification_status: Unverified
-      last_verified_date: "2026-12-10"
+      last_verified_date: null
       last_verification_note: "Standalone pure-architecture contract for PG4-05 (Issue #3427); runtime implementation tracked separately."
     usage_status: Active
     modification_status: Modified

@@ -18,7 +18,7 @@ document_metadata:
       revocation: null
     evidence_verification:
       verification_status: Unverified
-      last_verified_date: "2026-12-10"
+      last_verified_date: null
       last_verification_note: "Session evidence for PR #3609 (AID-2027-970)."
     usage_status: Active
     modification_status: Unchanged
@@ -55,7 +55,7 @@ Worker session for PR #3609 (`AID-2027-970`), delivering Pure-Arch specification
 
 ## Session identity
 
-- `implementing_ai_session`: `0d2df98c-423e-4adb-abaa-7b7fa430d8d3`
+implementing_ai_session: 0d2df98c-423e-4adb-abaa-7b7fa430d8d3
 
 ## Actual AI input
 

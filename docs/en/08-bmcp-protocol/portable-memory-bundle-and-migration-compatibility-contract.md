@@ -16,7 +16,7 @@ document_metadata:
       revocation: null
     evidence_verification:
       verification_status: Unverified
-      last_verified_date: "2026-12-10"
+      last_verified_date: null
       last_verification_note: "English mirror of PG4-05 portable memory bundle contract (Issue #3427)."
     usage_status: Active
     modification_status: Modified
@@ -48,7 +48,7 @@ document_metadata:
 ---
 
 - Source: [Normative source specification](../../../08-bmcp-protocol/portable-memory-bundle-and-migration-compatibility-contract.md)
-- Source revision: 8926b55cf684f6dbd5dccfe821ff4ea377baa751
+- Source revision: 9c11298ae4c05334112c84070155d06d7625bc97
 
 # Portable Memory Bundle & Migration Compatibility Contract (PG4-05)
 
