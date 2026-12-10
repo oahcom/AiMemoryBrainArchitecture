@@ -8,14 +8,14 @@ document_metadata:
       decision_status: Draft
     evidence_verification:
       verification_status: Unverified
-      last_verification_note: "Candidate Layer-12 testing and acceptance governance contract for Issue #3112; awaiting Owner A and Owners B-I ratification."
+      last_verification_note: "PG2-06 (#3369) convergence over #3112: elevated normative_status to Normative to eliminate DOC-TEST-001 authority inversion, converged 3 orthogonal axes (Axis 3 -> UNVERIFIED/TESTED/DST_CHECKED/PROVEN), bound AV-01..AV-06 anti-vacuous redlines to verification-evidence-envelope.schema.yaml and formal/DST contract; awaiting Owner A and Owners B-I ratification."
     usage_status: Active
-    modification_status: Unchanged
+    modification_status: Modified
   authority:
     canonical_status: Non-Canonical
     canonical_scope: "Layer-12 testing and acceptance entry, three-axis verdict state machine, and 01-10 routing index"
     canonical_conflict_status: None
-    normative_status: Informative
+    normative_status: Normative
   bilingual_counterpart:
     source: null
     en: null
@@ -24,8 +24,9 @@ document_metadata:
 
 # Layer-12 Candidate Architecture Contract: Testing & Acceptance Governance Entry, Three-Axis Verdict State Machine, and 01–10 Routing Index
 
-- **Issue / Status**: `#3112` (parent `#2620`, `0 crates/**`) | `Draft` / `Non-Canonical` / `Informative` (claims no test as `PASS` or `PROVEN`)
+- **Issue / Status**: `#3369` (`PG2-06`, extending `#3112` / parent `#2620`, `0 crates/**`) | `Draft` / `Non-Canonical` / `Normative` (resolves prior `Informative` vs `DOC-TEST-001` `Normative` authority inversion; claims no test as `PASS` or `PROVEN`)
 - **Single Source of Truth**: Live `RT-01..RT-20` coverage verdicts, audit baseline SHA, and Rust debt reside exclusively in [`rt-evidence-ledger.en.md`](rt-evidence-ledger.en.md), `scripts/ci/rt_gates.json`, and `scripts/ci/rt_contract.json`; this document omits per-RT status copies and gate commands to prevent dual-source drift.
+- **Evidence Schema & Formal/DST Contract**: [`verification-evidence-envelope.schema.yaml`](../00-governance/schemas/verification-evidence-envelope.schema.yaml) | [`core-invariants-formal-verification-and-dst-contract.md`](core-invariants-formal-verification-and-dst-contract.md)
 - **Coordinator / Chinese Counterpart**: Owner A (cross-module integration); final adjudication remains with domain Owners B–I | [`layer-12-testing-and-acceptance-governance.md`](layer-12-testing-and-acceptance-governance.md)
 
 ## 1. Authoritative Layer-12 Entry and Four-Asset Precedence Index
@@ -39,8 +40,15 @@ Because the repository root does not yet host `12-testing-and-acceptance/` and `
 | **L12-2 RT Evidence Ledger** | `13-engineering-decisions/rt-evidence-ledger.{md,en.md}` | Single authoritative ledger for `RT-01..RT-20` coverage verdicts, baseline SHA, and open Rust debt |
 | **L12-3 Adversarial Matrix** | `docs/architecture-convergence/ARCH-CONVERGENCE-001-ADVERSARIAL-TEST-MATRIX.md` | Cross-layer fault-injection and adversarial scenario catalog (`Draft`/`Unverified`) feeding `DOC-TEST-001` |
 | **L12-4 Storage Acceptance Record** | `00-governance/implementation-evidence/2026-11-26-a-i-storage-acceptance-matrix.md` | Historical storage evidence `work-record`; not a normative approval or live pass claim |
+| **L12-5 Formal & DST Contract** | `13-engineering-decisions/core-invariants-formal-verification-and-dst-contract.{md,zh-CN.md}` | Dual-key `TLA+`/`Quint` and DST verification contract for the 6 core invariants (`I-07`/`I-10`/`I-12`/`I-16`/`I-17`/`I-20`) |
+| **L12-6 Evidence Envelope Schema** | `00-governance/schemas/verification-evidence-envelope.schema.yaml` | Machine-verifiable `in-toto Statement v1` + `SLSA v1.0` evidence schema reusing PG2-03 `DSSE-v1 + RFC 8785 JCS + Ed25519` |
 
-After Owner A and Architecture Governance ratify this contract, an independent authorized CI PR will register `12-testing-and-acceptance/` in `NORMATIVE_ROOTS` and converge `DOC-TEST-001`.
+### 1.1 Eliminating `DOC-TEST-001` Authority Inversion and Three-Stage Migration Path
+
+Previously, this governance entry carried `normative_status: Informative` while downstream `DOC-TEST-001` carried `Normative` (with `NO_AUTHORITATIVE_SOURCE`), creating an authority inversion. This revision elevates this entry to `normative_status: Normative` (keeping `Draft`/`Non-Canonical` pending ratification) and establishes a three-stage migration path for `DOC-TEST-001`:
+1. **Stage 1 (this PR, zero code edits)**: Elevate this entry to `Normative`, converge the three orthogonal axes, bind `AV-01..AV-06` anti-vacuous redlines to `verification-evidence-envelope.schema.yaml`; legacy `DOC-TEST-001` remains in place and is interpreted fail-closed through Section 2's mapping.
+2. **Stage 2 (post-Owner A & Architecture Governance ratification)**: An independent authorized CI PR registers `12-testing-and-acceptance/` in `NORMATIVE_ROOTS`, establishes the normative root, and retires `NO_AUTHORITATIVE_SOURCE` on `DOC-TEST-001`.
+3. **Stage 3 (body convergence)**: Migrate `DOC-TEST-001` body enumerations to the three orthogonal axes and `verification-evidence-envelope.schema.yaml`, with automated `AV-01..AV-06` enforcement landed by a separately authorized CI PR.
 
 ## 2. Unified Three-Axis Verdict State Machine & Integrity Invariants
 
@@ -49,12 +57,25 @@ To eliminate divergence across `DOC-TEST-001`, `rt-evidence-ledger.en.md`, `rt_c
 | Axis | Allowed Values | Source Contract | Adjudication & Promotion Redlines |
 |---|---|---|---|
 | **Axis 1: Design Readiness** | `TO_VALIDATE` / `DESIGN_FROZEN` | `DOC-TEST-001` | Orthogonal to Axis 2: `TO_VALIDATE` permits Axis 2 to independently record `PASS`, but MUST NEVER permit Axis 3 promotion to `PROVEN`; transition from `TO_VALIDATE` to `DESIGN_FROZEN` requires domain Owner and Architecture Governance approval bound to an exact 40-char spec commit SHA |
-| **Axis 2: Execution Result** | `NOT_RUN` / `BLOCKED` / `FAIL` / `PASS` | `DOC-TEST-001` + `rt_gates.json` | Deterministic mapping (current `check_rt_gates.py` -> Axis 2): `PASSED` (exit 0 and all matched cases executed) -> `PASS`; `FAILED` (recorded run failed) -> `FAIL`; `PATH_MISSING` (no candidate test file) -> `BLOCKED`; `NOT_RUNNABLE` (current checker conflates missing matched cases and discovered-but-unexecuted cases, incl. `exit 0` with `0` tests or `SkipTest`, without distinguishing causes) fails closed uniformly -> `BLOCKED`; `NOT_RUN` applies only when no `check_rt_gates.py` execution has been invoked for the target SHA (every non-`PASS` state fails closed with non-zero exit in CI). **Current CI baseline** records `commit_sha` (`UNKNOWN` permitted if Git SHA is unreadable), command, exit `0`, and matched-case execution; **Target Governance** (deferred to a separately authorized CI PR) additionally enforces non-`UNKNOWN` 40-char SHA, deterministic fixtures, and `test result: ok.` verification |
-| **Axis 3: V3 Coverage Verdict** | `UNVERIFIED` / `PARTIAL` / `PROVEN` | `rt-evidence-ledger.en.md` (human-readable verdict & debt map) + `rt_contract.json` (machine-verifiable coverage contract; `rt_gates.json` owns test path & case registration only) | Promotion to `PROVEN` is permitted ONLY when `Axis 1 == DESIGN_FROZEN`, `Axis 2 == PASS`, and `coverage_complete == true` (zero tautology, zero skips, zero production-path bypass) |
+| **Axis 2: Execution & Evidence Integrity** | `NOT_RUN` / `BLOCKED` / `FAIL` / `PASS` | `DOC-TEST-001` + `rt_gates.json` + `verification-evidence-envelope.schema.yaml` | Deterministic mapping: `PASSED` (exit 0, all matched cases executed, and `AV-01..AV-06` all pass) -> `PASS`; `FAILED` -> `FAIL`; `PATH_MISSING`, `NOT_RUNNABLE` (including 0-test exit 0 or `SkipTest`), and `UNKNOWN`/non-40-hex commit SHA **MUST be distinguished as separate failure causes while failing closed uniformly to `BLOCKED`**; `NOT_RUN` applies only when no execution has been invoked for the target SHA. Any violation of `AV-01..AV-06` forces Axis 2 to `BLOCKED` |
+| **Axis 3: Proof Depth** | `UNVERIFIED` / `TESTED` / `DST_CHECKED` / `PROVEN` | `rt-evidence-ledger.en.md` + `rt_contract.json` + `core-invariants-formal-verification-and-dst-contract.md` | **Transitional Mapping**: legacy `PARTIAL` in existing ledgers maps to `TESTED` (unit/integration tests only, without DST or formal proof). **Dual-Key Redline**: regular tests alone cap at `TESTED`; DST alone caps at `DST_CHECKED`; promotion to `PROVEN` is permitted ONLY when `Axis 1 == DESIGN_FROZEN`, `Axis 2 == PASS` (`AV-01..AV-06` all true), AND both zero-counterexample `TLA+`/`Quint` formal proof and zero-violation DST evidence exist |
 
-1. **CI Green != `PROVEN`**: `check_rt_gates.py` reporting `PASSED` establishes only Axis 2; whenever `rt_contract.json` has `coverage_complete: false`, Axis 3 MUST remain `PARTIAL`/`UNVERIFIED`.
-2. **40-Char SHA Staleness Rule (Target Governance)**: Every `PASS`/`PROVEN` claim MUST pin an exact 40-char `Last verified` SHA; when a PR modifies referenced specs, tests, or implementations without refreshing it, the entry is semantically stale (`UNVERIFIED`) and MUST NOT be cited as active coverage proof (note: automated CI staleness-downgrade enforcement is not yet implemented in current scripts and is deferred to a future authorized CI PR).
-3. **Evidence Redaction**: Acceptance logs and artifacts MUST obey the Layer-11 Zero-Leakage Redaction Redline (zero credentials or forgotten plaintext).
+1. **CI Green != `PROVEN`**: `check_rt_gates.py` reporting `PASSED` establishes only Axis 2; whenever `rt_contract.json` has `coverage_complete: false` or lacks dual-key formal + DST evidence, Axis 3 MUST remain `UNVERIFIED`/`TESTED`/`DST_CHECKED`.
+2. **40-Char SHA Staleness Rule (`AV-03` / `AV-06`)**: Every `PASS`/`PROVEN` claim MUST pin exact 40-char `subject_commit_sha` and `spec_commit_sha`; when a PR modifies referenced specs, tests, or implementations without refreshing them, the entry is forcibly invalidated and downgraded to `UNVERIFIED` (note: automated CI staleness-downgrade enforcement is deferred to a future authorized CI PR).
+3. **Evidence Redaction**: Acceptance logs and evidence envelopes MUST obey the Layer-11 Zero-Leakage Redaction Redline (`redaction_verified: true`), with zero credentials or forgotten plaintext.
+
+### 2.1 Six Anti-Vacuous-Pass Redlines (`AV-01..AV-06`)
+
+The six redlines below map 1:1 to `anti_vacuous_checks` in [`verification-evidence-envelope.schema.yaml`](../00-governance/schemas/verification-evidence-envelope.schema.yaml); **any single violation fails closed, forcing Axis 2 to `BLOCKED` and forbidding Axis 3 promotion**:
+
+| Redline ID | Forbidden Vacuous-Pass Pattern | Machine-Verifiable Field Constraint (`verification-evidence-envelope.schema.yaml`) | Violation Verdict |
+|---|---|---|---|
+| **AV-01** | Forbids 0-test exit-0 pass | `AV-01_nonzero_executed_tests == true` and `executed_test_count >= 1` | Fail-Closed -> `BLOCKED` |
+| **AV-02** | Forbids `SkipTest`, conditional skip, or `#[ignore]` as pass | `AV-02_zero_skipped_tests == true` and `skipped_test_count == 0` | Fail-Closed -> `BLOCKED` |
+| **AV-03** | Forbids `UNKNOWN`, abbreviated SHA, or branch names in place of exact commit SHA | `AV-03_exact_40hex_commit_sha == true` and `subject_commit_sha` matches `^[0-9a-f]{40}$` | Fail-Closed -> `BLOCKED` |
+| **AV-04** | Forbids 0-assertion tests; mandates negative test cases and Stateright-style `sometimes` reachability witnesses | `AV-04_assertions_negative_and_reachability_witnesses == true` and `assertion_count >= 1`, `negative_witness_count >= 1`, `reachability_witness_count >= 1` | Fail-Closed -> `BLOCKED` |
+| **AV-05** | Forbids production-boundary bypass or mocking out core invariant checks | `AV-05_no_production_boundary_bypass == true` and `production_boundary_bypass_detected == false` | Fail-Closed -> `BLOCKED` |
+| **AV-06** | Forbids reusing historical evidence bound to a stale `spec_commit_sha` | `AV-06_spec_commit_sha_fresh == true` and `spec_sha_fresh == true` | Fail-Closed -> `BLOCKED` (prior verdict downgraded to `UNVERIFIED`) |
 
 ## 3. Static Layer 01–10 <-> Layer-12 Routing Index
 
@@ -72,5 +93,5 @@ The table below delivers **only a static domain-level (Layer 01–10) ownership 
 | **01/04/10** Compiler Storage Decoupling & 14-Crate (+`brain-bench`) Graph/Stress Convergence (`B2`/`B5`/`FC-02/03/06/07`) | A / D / E | `TC-12` + layering/graph gates | `RT-19`, `RT-20` + `crate-layering` |
 
 ## 4. Non-Claims
-- This document is a `Draft` / `Non-Canonical` / `Informative` candidate contract; it does not claim human Owner ratification or registration of `12-testing-and-acceptance/` in `NORMATIVE_ROOTS`.
+- This document is a `Draft` / `Non-Canonical` / `Normative` candidate contract; it does not claim human Owner ratification or registration of `12-testing-and-acceptance/` in `NORMATIVE_ROOTS`.
 - This PR strictly observes `0 crates/**`, `0 scripts/ci/**`, and `0 .github/**`, makes zero changes to Rust tests or CI scripts, and claims no `RT` as `PROVEN`, no completed `DOC-TEST-001` body migration, and no per-invariant (`I-01..I-24`) bidirectional coverage matrix.
