@@ -45,6 +45,6 @@ document_metadata:
     source: "09-security-governance/partial-scope-projection-addendum.md"
 ---
 
-- 源版本：fe67e933e46e160221c2e771742a408ea8a2b19d
+- 源版本：8228d9188219173f05be715984494ae8377fe1b8
 - 源规范：[规范性原文](../../../09-security-governance/partial-scope-projection-addendum.md)
 非规范性 / 已被取代。本部分 Scope 投影规范以 [《Scope and Revocation Policy》§15.1](scope-and-revocation-policy.md#partial-scope-projection-and-anti-leakage) 为唯一权威；历史背景由 Issue #3123 跟踪；本墓碑不增加平行规范要求。
