@@ -79,7 +79,7 @@ implementation:
 session_evidence:
   - role: "Worker session for Track S branch synchronization and AID-2027-401 Work Item registration on PR #3611."
     issue_refs:
-      - "#3092"
+      - "#1868"
     implementing_ai_session: NOT_AVAILABLE
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-401/prompt-v1.md"
     executed_prompt_sha256: "5790448d51a8383cef1e1a90a5ea69f7d046cbf571c796d7373d8c88ddb55752"
