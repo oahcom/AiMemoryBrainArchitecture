@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2027-938
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: 3478
+  pull_request_number: 3620
+  source_branch: e08-3478-owner-snapshot-key-revocation-contract
+  created_at: "2026-12-10T16:39:02Z"
+  expires_at: "2026-12-24T16:39:02Z"
+  nonce: "79da15172a076d78f8dee3959bfaaf5c"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2027-938/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2027-938
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
