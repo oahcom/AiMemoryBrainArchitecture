@@ -18,7 +18,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: "2026-12-10"
-      last_verification_note: "Records Stage 1 standalone architecture contract authoring and AID-2027-417 Work Item registration for Issue #3739; not Owner ratification."
+      last_verification_note: "Records Stage 1 standalone architecture contract authoring (including early-stop marginal-gain decision contract and GATE-SR24-03-07, root blob d7dced53094022009f9df019922b6779705fdfb7) and AID-2027-417 Work Item registration for Issue #3739 (Parent Umbrella #1866); not Owner ratification."
     usage_status: Active
     modification_status: Modified
     supersession:
@@ -48,7 +48,7 @@ document_metadata:
 
 ## Work item
 
-AID-2027-417 — Issue `#3739` Stage 1 standalone Draft/Candidate architecture contract targeting `release/2026-12-10`.
+AID-2027-417 — Issue `#3739` (Parent Umbrella `#1866`) Stage 1 standalone Draft/Candidate architecture contract targeting `release/2026-12-10`.
 
 ## Session role / use case
 
@@ -56,9 +56,10 @@ AI-assisted architecture specification authoring, EN/ZH-CN bilingual mirror sync
 
 ## Session identity
 
-implementing_ai_session: NOT_AVAILABLE
+implementing_ai_session: d092b100-ebc7-404a-8bc2-373cb8b37581
 
-- `session_reference_status`: `NOT_RECORDED`.
+- `session_reference_status`: `RECORDED`.
+- Traceability alignment: Parent Umbrella `#1866` (pre-`2026-12-01` umbrella reference in `issue_refs`) and Summary/Tracking Issue `#3739` (Wave SR24-03).
 
 ## Actual AI input
 
@@ -67,7 +68,7 @@ The exact Stage 1 task prompt is archived verbatim in `14-ai-development/work-it
 ## AI-visible output
 
 - Created isolated branch `arch/issue-3739-recall-priority-fairness-completeness-contract` from `origin/release/2026-12-10` (`acf223d174a5894b200f029751b61f0e90e15177`).
-- Authored `05-memory-runtime/recall-priority-fairness-and-completeness-envelope-contract.md` (blob `a927b9371c3e63fe9b286e8b0f03a6285e05c911`) and synchronized `docs/en/05-memory-runtime/recall-priority-fairness-and-completeness-envelope-contract.md` and `docs/zh-CN/05-memory-runtime/recall-priority-fairness-and-completeness-envelope-contract.md` with 1:1:1 RFC 2119 parity.
+- Authored `05-memory-runtime/recall-priority-fairness-and-completeness-envelope-contract.md` (blob `d7dced53094022009f9df019922b6779705fdfb7`) and synchronized `docs/en/05-memory-runtime/recall-priority-fairness-and-completeness-envelope-contract.md` and `docs/zh-CN/05-memory-runtime/recall-priority-fairness-and-completeness-envelope-contract.md` with 1:1:1 RFC 2119 parity.
 - Added the 3-file `AID-2027-417` bundle (6 files total; 0 modifications to `crates/**`, `scripts/**`, `00-governance/**`, or `14-ai-development/work-items/INDEX.md`).
 
 ## Verification boundary
