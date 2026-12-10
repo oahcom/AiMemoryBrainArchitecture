@@ -50,7 +50,7 @@ document_metadata:
 # Index Watermark Contiguity, Consumer Conformance Matrix, and RYW ForgetFence Contract (`SR18-02`)
 
 > **Status**: `Under-Review` / `Unverified` (Pure-Architecture Stage-1 Normative Contract for Issue `#3440` / `SR18-02`)
-> **Authority & Boundaries**: Complements `03-memory-brain/commit-cursor-semantics.md` (deferred Stage-2 back-link for zero file collision) while preserving its §2/§3/§6/§7/§8 ownership and typed-cursor invariants, with zero overlap against `#3411` (event log schema evolution), `#3374` (global ForgetFence propagation), and `#3254`. Strictly binds to canonical invariants `I-01`, `I-13`, `I-16`, `I-20`, `I-23`/`I-24`, and `GOV-DOC-001`/`GOV-DOC-002`; does **not** introduce `I-25`.
+> **Authority & Boundaries**: Complements `03-memory-brain/commit-cursor-semantics.md` (deferred Stage-2 back-link for zero file collision) while preserving its §2/§3/§6/§7/§8 ownership and typed-cursor invariants, with zero overlap against `#3411` (event log schema evolution), `#3374` (global ForgetFence propagation), and `#3254`. Strictly binds to canonical invariants `I-01`, `I-13`, `I-16`, `I-20`, `I-23`/`I-24`, and `GOV-DOC-001`/`GOV-DOC-002`; does **not** introduce `traceability-invariant`.
 
 ## 1. Partition Watermark State Machine (`IndexWatermark`) and Ownership
 
