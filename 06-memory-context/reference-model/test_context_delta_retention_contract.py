@@ -13,7 +13,7 @@ from pathlib import Path
 import re
 import unittest
 
-from jsonschema import Draft202012Validator
+from jsonschema import Draft202012Validator, ValidationError
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -28,6 +28,12 @@ if SCHEMA_MATCH is None:
     raise RuntimeError("CM18-05 JSON Schema block missing from canonical contract")
 SCHEMA = json.loads(SCHEMA_MATCH.group(1))
 VALIDATOR = Draft202012Validator(SCHEMA)
+APPLIED_LEDGER_SCHEMA = {
+    "$schema": SCHEMA["$schema"],
+    "$ref": "#/$defs/appliedLedgerRecord",
+    "$defs": SCHEMA["$defs"],
+}
+APPLIED_LEDGER_VALIDATOR = Draft202012Validator(APPLIED_LEDGER_SCHEMA)
 SHA = "a" * 64
 
 
@@ -177,6 +183,15 @@ def validate_contract_envelope(envelope):
     VALIDATOR.validate(envelope)
 
 
+def validate_applied_ledger_record(record):
+    """Validate a complete durable record against the embedded schema and I-JSON."""
+    reject_non_ijson_values(record)
+    try:
+        APPLIED_LEDGER_VALIDATOR.validate(record)
+    except ValidationError as exc:
+        raise ValueError("appliedLedgerRecord schema validation failed") from exc
+
+
 def _digest_projection(projection):
     """Deterministic test oracle for fence sensitivity (not a JCS implementation)."""
     reject_non_ijson_values(projection)
@@ -264,6 +279,9 @@ class LedgerProtocolModel:
                 and all(left[field] == right[field] for field in fields))
 
     def append_and_ack(self, record, *, adapter_ack=None, expected=None, fsync_ok=True):
+        # Full-tree I-JSON and the contract's complete appliedLedgerRecord schema
+        # are mandatory before any append/fsync/watermark/receipt side effect.
+        validate_applied_ledger_record(record)
         if adapter_ack is None:
             raise ValueError("ERR_CTX_VER_ADAPTER_ACK_INVALID: missing authenticated Adapter ACK")
         if not isinstance(expected, dict) or "forget_fence_cursor" not in expected:
@@ -366,6 +384,7 @@ class LedgerProtocolModel:
         previous_digest = None
         previous_seq = 0
         for record in complete:
+            validate_applied_ledger_record(record)
             if record["ledger_seq"] != previous_seq + 1:
                 raise ValueError("ledger sequence discontinuity")
             if record["prev_record_digest"] != previous_digest:
@@ -608,6 +627,46 @@ class CM18_05SemanticTests(unittest.TestCase):
                 self.assertEqual(model.events[-1], "ledger_durable_commit_receipt") if defect in ("duplicate_seq", "skipped_seq") else self.assertEqual(model.events, [])
                 self.assertEqual(len(model.durable_records), 1 if defect in ("duplicate_seq", "skipped_seq") else 0)
                 self.assertEqual(len(model.receipts), 1 if defect in ("duplicate_seq", "skipped_seq") else 0)
+
+    def test_append_rejects_non_schema_and_non_ijson_records_without_side_effects(self):
+        mutations = (
+            ("unexpected_field", lambda r: r.update(unexpected_field="nope")),
+            ("apply_mode", lambda r: r.update(apply_mode="NOT_A_SCHEMA_ENUM")),
+            ("ledger_seq_bool", lambda r: r.update(ledger_seq=True)),
+            ("cursor_generation_unsafe", lambda r: r["forget_fence_cursor"].update(generation=2**53)),
+            ("epoch_generation_unsafe", lambda r: r["forget_fence_epoch"].update(generation=2**53)),
+            ("permission_epoch_unsafe", lambda r: r.update(permission_capability_epoch=2**53)),
+        )
+        for defect, mutate in mutations:
+            with self.subTest(defect=defect):
+                record = ledger_record()
+                mutate(record)
+                record["record_digest"] = record_digest(record)
+                model = self._model()
+                with self.assertRaises((ValueError, UnicodeEncodeError)):
+                    model.append_and_ack(
+                        record, adapter_ack=self._valid_ack(record), expected=self._expected(record)
+                    )
+                self.assertEqual(model.durable_records, [])
+                self.assertEqual(model.applied_by_session, {})
+                self.assertEqual(model.receipts, [])
+                self.assertEqual(model.ack_evidence, {})
+                self.assertEqual(model.events, [])
+
+    def test_recovery_rejects_schema_and_ijson_invalid_complete_records(self):
+        mutations = (
+            ("ledger_seq_bool", lambda r: r.update(ledger_seq=True)),
+            ("generation_unsafe", lambda r: r["forget_fence_cursor"].update(generation=2**53)),
+            ("unexpected_field", lambda r: r.update(unexpected_field="nope")),
+            ("nested_non_finite", lambda r: r.update(protected_zone_integrity_ref=float("inf"))),
+        )
+        for defect, mutate in mutations:
+            with self.subTest(defect=defect):
+                record = ledger_record()
+                mutate(record)
+                record["record_digest"] = record_digest(record)
+                with self.assertRaises((ValueError, UnicodeEncodeError)):
+                    LedgerProtocolModel.recover([record])
 
     def test_authenticated_ack_requires_independent_verifier_and_fsync_failure_is_closed(self):
         record=ledger_record(); ack=self._valid_ack(record); expected=self._expected(record)
