@@ -43,7 +43,7 @@ document_metadata:
 - Document ID: SYS-ARCH-001
 - Version: 1.0
 - Source: [Normative source specification](../../../01-system-architecture/system-architecture-specification.md)
-- Source revision: e964dccd486da9c6fdccf068ad1477db54c3ab06
+- Source revision: d1cefbddadba784cc786a9415ca7f8db2fcbc7c6
 - Chinese counterpart: [系统架构规范](../../zh-CN/01-system-architecture/system-architecture-specification.md)
 - Status: DECIDED baseline with explicitly marked candidates and validation items
 
@@ -212,22 +212,39 @@ Quantitative targets are **OPEN** until representative workloads and hardware ba
 
 > Pure-architecture governance rule (`GOV-DOC-002`): `document_metadata:` only permits top-level keys `domain`, `role`, `lifecycle`, `authority`, `bilingual_counterpart`, `steward`. Any `Draft + DECIDED` combination or unauthorized `Non-Canonical + Normative` combination MUST fail closed and MUST be treated as `Non-Normative` (`Informative`).
 >
+> **Closed Enum Domains (Total Space = 3 × 5 × 3 × 2 = 90 Tuples, 0 Undefined Cells)**:
+> - `DocumentStatus` (`usage_status`) ∈ `{Active, Superseded, Deprecated}`
+> - `DecisionStatus` (`decision_status`) ∈ `{Draft, Under-Review, Approved, Deprecated, Rejected}`
+> - `CanonicalStatus` (`canonical_status`) ∈ `{Canonical, Candidate, Non-Canonical}`
+> - `Normativity` (`normative_status`) ∈ `{Normative, Informative}`
+>
 > **Bilingual Mirror Exception (`GOV-DOC-002 DM-12`)**: Registered bilingual mirrors under `docs/{en,zh-CN}/` declaring `bilingual_counterpart.source` MUST retain `canonical_status: Non-Canonical` while inheriting the root canonical document's `normative_status` (for example, `Normative`) to satisfy `DM-12` metadata parity. Outside `docs/{en,zh-CN}/` bilingual mirrors governed by `DM-12`, `Non-Canonical + Normative` remains strictly illegal and MUST fail closed as `Non-Normative` (`Informative`).
 
 | usage_status | decision_status | canonical_status | normative_status | Compatibility | Fail-Closed Rule |
 | --- | --- | --- | --- | --- | --- |
-| Active | Draft | Non-Canonical | Informative | LEGAL | Allowed working draft |
-| Active | Draft | Canonical | Normative | ILLEGAL | Fail-Closed -> Non-Normative |
-| Active | Draft | Non-Canonical | Normative | ILLEGAL | Fail-Closed -> Non-Normative |
-| Active | Under-Review | Non-Canonical | Informative | LEGAL | Allowed review candidate |
-| Active | Under-Review | Canonical | Normative | ILLEGAL | Fail-Closed -> Non-Normative |
-| Active | Approved | Canonical | Normative | LEGAL | Canonical normative spec |
-| Active | Approved | Non-Canonical | Informative | LEGAL | Standalone informative spec / non-normative mirror |
+| Active | Draft | Non-Canonical / Candidate | Informative | LEGAL | Allowed working draft or unratified candidate |
+| Active | Draft | Canonical | Any (`Normative` / `Informative`) | ILLEGAL | Fail-Closed -> Non-Normative (unapproved draft MUST NOT claim `Canonical`) |
+| Active | Draft | Any | Normative | ILLEGAL | Fail-Closed -> Non-Normative (unapproved draft MUST NOT claim `Normative`) |
+| Active | Under-Review | Non-Canonical / Candidate | Informative | LEGAL | Allowed review candidate awaiting Owner ratification |
+| Active | Under-Review | Canonical | Any (`Normative` / `Informative`) | ILLEGAL | Fail-Closed -> Non-Normative (unratified doc MUST NOT claim `Canonical`) |
+| Active | Under-Review | Any | Normative | ILLEGAL | Fail-Closed -> Non-Normative (unratified doc MUST NOT claim `Normative`) |
+| Active | Approved | Canonical | Normative | LEGAL | Canonical normative specification |
+| Active | Approved | Canonical | Informative | LEGAL | Canonical informative reference document |
+| Active | Approved | Non-Canonical | Informative | LEGAL | Standalone informative spec or non-normative mirror |
 | Active | Approved | Non-Canonical | Normative | LEGAL (DM-12 Exception) | `docs/{en,zh-CN}/` bilingual mirror inheriting root `normative_status` per `GOV-DOC-002 DM-12` |
 | Active | Approved | Non-Canonical | Normative | ILLEGAL (Non-Mirror) | Fail-Closed -> Non-Normative (forbids `Non-Canonical + Normative` outside `GOV-DOC-002 DM-12` bilingual mirrors) |
-| Superseded | Approved / Deprecated | Non-Canonical | Informative | LEGAL | Archived stub; `Normative` forbidden |
-| Deprecated | Deprecated | Non-Canonical | Informative | LEGAL | Retired spec; `Normative` forbidden |
+| Active | Approved | Candidate | Any (`Normative` / `Informative`) | ILLEGAL | Fail-Closed -> Non-Normative (approved doc MUST resolve `Candidate` to `Canonical` or `Non-Canonical`) |
+| Active | Deprecated / Rejected | Any | Any | ILLEGAL | Fail-Closed -> Non-Normative (`Active` usage conflicts with `Deprecated`/`Rejected` decision) |
+| Superseded | Approved / Deprecated | Non-Canonical | Informative | LEGAL | Archived superseded stub; `Canonical`, `Candidate`, and `Normative` forbidden |
+| Superseded | Any | Canonical / Candidate | Any | ILLEGAL | Fail-Closed -> Non-Normative (superseded doc MUST be `Non-Canonical`) |
+| Superseded | Any | Any | Normative | ILLEGAL | Fail-Closed -> Non-Normative (superseded doc MUST be `Informative`) |
+| Superseded | Draft / Under-Review / Rejected | Non-Canonical | Informative | ILLEGAL | Fail-Closed -> Non-Normative (superseded doc MUST have `Approved` or `Deprecated` decision status) |
+| Deprecated | Deprecated / Rejected | Non-Canonical | Informative | LEGAL | Retired or rejected archive; `Canonical`, `Candidate`, and `Normative` forbidden |
+| Deprecated | Any | Canonical / Candidate | Any | ILLEGAL | Fail-Closed -> Non-Normative (deprecated doc MUST be `Non-Canonical`) |
+| Deprecated | Any | Any | Normative | ILLEGAL | Fail-Closed -> Non-Normative (deprecated doc MUST be `Informative`) |
+| Deprecated | Draft / Under-Review / Approved | Non-Canonical | Informative | ILLEGAL | Fail-Closed -> Non-Normative (deprecated doc MUST have `Deprecated` or `Rejected` decision status) |
 | Any | Draft + DECIDED (mixed) | Any | Any | ILLEGAL | Fail-Closed -> Non-Normative (forbids `Draft + DECIDED`) |
+| Any other tuple / undeclared enum | Any | Any | Any | ILLEGAL | Default Fail-Closed -> Non-Normative (`Informative`); 0 undefined cells permitted |
 <!-- END PURE-ARCH-3116-C1:METADATA-MATRIX -->
 
 <!-- BEGIN PURE-ARCH-3116-C1:ERROR-REGISTRY -->
