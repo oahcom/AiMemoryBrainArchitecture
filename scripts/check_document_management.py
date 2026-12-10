@@ -3217,6 +3217,118 @@ def _has_frontmatter(text: str) -> bool:
     return any(lines[i].strip() in ("---", "...") for i in range(1, len(lines)))
 
 
+def _merge_base_regular_file(root: Path, merge_base: str, rel: str) -> bool | None:
+    """Return True if `rel` is a regular file blob at `merge_base`, False if
+    absent or non-regular (e.g. symlink/tree), or None if git fails."""
+    out = git(root, "ls-tree", "-z", merge_base, "--", rel, nul=True)
+    if out is None:
+        return None
+    if not out:
+        return False
+    entry = out.split("\0", 1)[0]
+    header, _, path = entry.partition("\t")
+    parts = header.split()
+    if len(parts) < 2 or path != rel:
+        return False
+    mode, obj_type = parts[0], parts[1]
+    return obj_type == "blob" and mode in ("100644", "100755")
+
+
+def _is_invalid_bilingual_counterpart(
+    root: Path, merge_base: str, rel: str, meta: dict
+) -> bool:
+    """Return True only when `meta['bilingual_counterpart']` is a falsifiably
+    invalid DM-12 declaration on `rel` at `merge_base`.
+
+    Used by `_is_frontmatter_metadata_repair` so a valid `bilingual_counterpart`
+    block can never be silently stripped while repairing another frontmatter
+    field (such as `archival.archived_reason`).
+    """
+    if "bilingual_counterpart" not in meta:
+        return False
+    node = meta["bilingual_counterpart"]
+    if node is None:
+        return False
+    if not isinstance(node, dict):
+        return True
+    if unknown_keys(node, BILINGUAL_KEYS, "bilingual_counterpart"):
+        return True
+
+    lang_prefix = {
+        "en": "docs/en/",
+        "zh-CN": "docs/zh-CN/",
+    }
+    mirror_prefixes = tuple(lang_prefix.values())
+    path_errors: list[str] = []
+
+    raw_source = node.get("source")
+    absence_reason = node.get("source_absence_reason")
+    paths_to_verify: list[str] = []
+
+    if raw_source == NO_AUTHORITATIVE_SOURCE:
+        if not isinstance(absence_reason, str) or not absence_reason.strip():
+            return True
+        if not rel.startswith(mirror_prefixes):
+            return True
+    else:
+        if absence_reason is not None:
+            return True
+        if raw_source is not None:
+            source_rel = rel_path(
+                raw_source, f"{rel}: bilingual_counterpart.source", path_errors
+            )
+            if source_rel is None or path_errors:
+                return True
+            if source_rel == rel:
+                return True
+            if source_rel.startswith(mirror_prefixes):
+                return True
+            if not rel.startswith(mirror_prefixes):
+                return True
+            paths_to_verify.append(source_rel)
+
+    mirrors = node.get("mirrors", [])
+    if not isinstance(mirrors, list):
+        return True
+
+    seen: set[str] = set()
+    candidates: list[tuple[str, object, str | None]] = [
+        (lang, node.get(lang), expected_prefix)
+        for lang, expected_prefix in lang_prefix.items()
+    ]
+    for index, value in enumerate(mirrors):
+        candidates.append((f"mirrors[{index}]", value, None))
+
+    for field, value, expected_prefix in candidates:
+        if value is None:
+            continue
+        target_rel = rel_path(
+            value, f"{rel}: bilingual_counterpart.{field}", path_errors
+        )
+        if target_rel is None or path_errors:
+            return True
+        if target_rel == rel:
+            return True
+        if target_rel in seen:
+            return True
+        seen.add(target_rel)
+        if expected_prefix is not None:
+            if not target_rel.startswith(expected_prefix):
+                return True
+        elif not target_rel.startswith(mirror_prefixes):
+            return True
+        paths_to_verify.append(target_rel)
+
+    for target_rel in paths_to_verify:
+        exists = _merge_base_regular_file(root, merge_base, target_rel)
+        if exists is False:
+            return True
+        if exists is None:
+            return False
+
+    return False
+
+
 def _is_frontmatter_metadata_repair(root: Path, merge_base: str, rel: str) -> bool:
     """Allow repairing invalid frontmatter metadata on an existing historical-archive
     document only when its body is byte-identical after LF normalization, base
@@ -3238,10 +3350,17 @@ def _is_frontmatter_metadata_repair(root: Path, merge_base: str, rel: str) -> bo
     head_errors, head_meta = check_document(root / rel, head_text, schema_root)
     if base_meta is None or head_meta is None:
         return False
-    if not base_errors or head_errors:
+    invalid_bilingual = _is_invalid_bilingual_counterpart(
+        root, merge_base, rel, base_meta
+    )
+    if (not base_errors and not invalid_bilingual) or head_errors:
         return False
     normalized = dict(base_meta)
-    if "bilingual_counterpart" in normalized and "bilingual_counterpart" not in head_meta:
+    if (
+        invalid_bilingual
+        and "bilingual_counterpart" in normalized
+        and "bilingual_counterpart" not in head_meta
+    ):
         normalized.pop("bilingual_counterpart")
     base_lc = normalized.get("lifecycle")
     if isinstance(base_lc, dict):

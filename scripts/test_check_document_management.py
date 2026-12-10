@@ -80,8 +80,8 @@ ALLOWED_SKIPS = {
         "symlink creation unavailable on this platform",
 }
 
-# Aggregate contract: 444 executed and skipped test cases.
-EXPECTED_AGGREGATE = 450
+# Aggregate contract: 454 executed and skipped test cases.
+EXPECTED_AGGREGATE = 454
 
 
 def doc(body: str) -> str:
@@ -3516,7 +3516,7 @@ def run_historical_archive_p8() -> None:
 
 
 def run_historical_archive_frontmatter_repair() -> None:
-    """DM14-FM1..FM6: narrow frontmatter-only metadata repair exemption."""
+    """DM14-FM1..FM10: narrow frontmatter-only metadata repair exemption."""
     print("historical-archive frontmatter metadata repair")
     import check_document_management as gate
 
@@ -3647,6 +3647,112 @@ def run_historical_archive_frontmatter_repair() -> None:
         errors = gate.historical_archive_change_errors(root, base)
         record(
             "DM14-FM6 frontmatter repair with supersession edit rejected",
+            any("DM-14 historical-archive content is frozen" in e for e in errors),
+            f"  errors: {errors}",
+        )
+
+    valid_bc = (
+        "  bilingual_counterpart:\n"
+        "    en: \"docs/en/04-memory-compiler/phase-1-event-store-contract.md\"\n"
+        "    zh-CN: \"docs/zh-CN/04-memory-compiler/phase-1-event-store-contract.md\"\n"
+    )
+    valid_fm_with_valid_bc = valid_fm[:-4] + valid_bc + "---\n"
+    broken_fm_with_valid_bc = broken_fm[:-4] + valid_bc + "---\n"
+
+    invalid_bc = (
+        "  bilingual_counterpart:\n"
+        "    source: \"04-memory-compiler/phase-1-event-store-contract.md\"\n"
+        "    en: \"04-memory-compiler/phase-1-event-store-contract.md\"\n"
+        "    zh-CN: \"04-memory-compiler/phase-1-event-store-contract-zh-CN.md\"\n"
+        "    mirrors: []\n"
+    )
+    rel_zh = "04-memory-compiler/phase-1-event-store-contract-zh-CN.md"
+    valid_fm_with_invalid_bc = valid_fm[:-4] + invalid_bc + "---\n"
+    broken_fm_with_invalid_bc = (
+        broken_fm.replace("archival_reference: null", "archived_reference: null")[:-4]
+        + invalid_bc
+        + "---\n"
+    )
+
+    def _add_valid_mirrors(root: Path) -> None:
+        for mirror_rel in (
+            "docs/en/04-memory-compiler/phase-1-event-store-contract.md",
+            "docs/zh-CN/04-memory-compiler/phase-1-event-store-contract.md",
+        ):
+            mirror_path = root / mirror_rel
+            mirror_path.parent.mkdir(parents=True, exist_ok=True)
+            mirror_path.write_text("# Mirror\n", encoding="utf-8")
+
+    with tempfile.TemporaryDirectory() as tmp:
+        root = _historical_archive_repo(tmp, ["AID-2026-001"])
+        _add_valid_mirrors(root)
+        target = root / rel
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(broken_fm_with_valid_bc + body, encoding="utf-8")
+        _seed_archive_git(root)
+        base = _git(root, "rev-parse", "HEAD")
+        target.write_text(valid_fm + body, encoding="utf-8")
+        _git(root, "add", "-A")
+        _git(root, "commit", "-q", "-m", "repair DM-02 while silently dropping valid bilingual_counterpart")
+        errors = gate.historical_archive_change_errors(root, base)
+        record(
+            "DM14-FM7 silent deletion of valid bilingual_counterpart during DM-02 repair rejected",
+            any("DM-14 historical-archive content is frozen" in e for e in errors),
+            f"  errors: {errors}",
+        )
+
+    with tempfile.TemporaryDirectory() as tmp:
+        root = _historical_archive_repo(tmp, ["AID-2026-001"])
+        for doc_rel in (rel, rel_zh):
+            target = root / doc_rel
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(broken_fm_with_invalid_bc + body, encoding="utf-8")
+        _seed_archive_git(root)
+        base = _git(root, "rev-parse", "HEAD")
+        for doc_rel in (rel, rel_zh):
+            (root / doc_rel).write_text(valid_fm + body, encoding="utf-8")
+        _git(root, "add", "-A")
+        _git(root, "commit", "-q", "-m", "repair dual-doc invalid DM-12 bilingual_counterpart and DM-02 keys")
+        errors = gate.historical_archive_change_errors(root, base)
+        record(
+            "DM14-FM8 real dual-doc invalid DM-12 bilingual_counterpart repair allowed",
+            errors == [],
+            f"  errors: {errors}",
+        )
+
+    with tempfile.TemporaryDirectory() as tmp:
+        root = _historical_archive_repo(tmp, ["AID-2026-001"])
+        for doc_rel in (rel, rel_zh):
+            target = root / doc_rel
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(valid_fm_with_invalid_bc + body, encoding="utf-8")
+        _seed_archive_git(root)
+        base = _git(root, "rev-parse", "HEAD")
+        for doc_rel in (rel, rel_zh):
+            (root / doc_rel).write_text(valid_fm + body, encoding="utf-8")
+        _git(root, "add", "-A")
+        _git(root, "commit", "-q", "-m", "repair pure invalid DM-12 bilingual_counterpart without DM-02 error")
+        errors = gate.historical_archive_change_errors(root, base)
+        record(
+            "DM14-FM9 pure dual-doc invalid DM-12 bilingual_counterpart repair allowed",
+            errors == [],
+            f"  errors: {errors}",
+        )
+
+    with tempfile.TemporaryDirectory() as tmp:
+        root = _historical_archive_repo(tmp, ["AID-2026-001"])
+        _add_valid_mirrors(root)
+        target = root / rel
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(valid_fm_with_valid_bc + body, encoding="utf-8")
+        _seed_archive_git(root)
+        base = _git(root, "rev-parse", "HEAD")
+        target.write_text(valid_fm + body, encoding="utf-8")
+        _git(root, "add", "-A")
+        _git(root, "commit", "-q", "-m", "delete valid bilingual_counterpart alone")
+        errors = gate.historical_archive_change_errors(root, base)
+        record(
+            "DM14-FM10 deleting valid bilingual_counterpart alone rejected",
             any("DM-14 historical-archive content is frozen" in e for e in errors),
             f"  errors: {errors}",
         )
