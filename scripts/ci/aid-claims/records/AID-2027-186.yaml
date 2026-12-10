@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2027-186
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: 1873
+  pull_request_number: null
+  source_branch: docs/pg2-01-3364-bmcp-registry-crosswalk
+  created_at: "2026-12-10T08:10:25Z"
+  expires_at: "2026-12-24T08:10:25Z"
+  nonce: "b726342625aa573acca6e9b6c0b87990"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2027-186/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2027-186
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
