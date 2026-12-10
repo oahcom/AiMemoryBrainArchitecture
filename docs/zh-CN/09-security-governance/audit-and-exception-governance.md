@@ -46,8 +46,8 @@ document_metadata:
 
 ### 1.2 审计台账写入不可用（Fail-Closed 契约）
 
-- **提交前落盘门禁（`AUDIT_UNAVAILABLE`）**：所有保护态 `ALLOW` 裁决、长期记忆特权写入（`TM-01`）、`PermissionEpoch` 演进（`DG-OPEN-01`）、密钥轮换/吊销、Forget 完成声明以及 `PolicyException` 审批/激活，必须（MUST）在状态提交或返回成功前将经签名的审计记录持久化落盘至仅追加台账。若审计台账不可用、不可写或持久化校验失败，操作必须（MUST）以 `AUDIT_UNAVAILABLE` fail-closed 中止，不得（MUST NOT）提交未审计状态或静默降级为尽力而为/纯内存日志。
-- **严格保持 `DENY` 不变**：审计台账写入不可用绝对不得（MUST NEVER）将 `DENY`（或 `UNKNOWN` / `Reopened`）裁决转为 `ALLOW`（或 `Confirmed` / `Completed`）；执行层必须（MUST）保持 `DENY` 拒绝结果不变，并 fail-closed 上报 `AUDIT_UNAVAILABLE`。
+- **提交前落盘门禁（`AUDIT_UNAVAILABLE`）**：所有保护态 `ALLOW` 裁决、长期记忆特权写入（`TM-01`）、`PermissionEpoch` 演进（`DG-OPEN-01`）、正常密钥轮换（`ACTIVE`/`GRACE`/`RETIRED`）、Forget 完成声明以及 `PolicyException` 审批/激活，必须（MUST）在状态提交或返回成功前将经签名的审计记录持久化落盘至仅追加台账。若审计台账不可用、不可写或持久化校验失败，操作必须（MUST）以 `AUDIT_UNAVAILABLE` fail-closed 中止，不得（MUST NOT）提交未审计状态或静默降级为尽力而为/纯内存日志。
+- **严格保持 `DENY` 与紧急吊销不被阻塞**：审计台账写入不可用绝对不得（MUST NEVER）将 `DENY`（或 `UNKNOWN` / `Reopened`）裁决转为 `ALLOW`（或 `Confirmed` / `Completed`），且不得（MUST NOT）阻塞紧急安全吊销（`REVOKED`）。执行层必须（MUST）保持 `DENY` 拒绝结果不变；对于紧急 `REVOKED`，必须（MUST）立即在独立持久化 `TrustedKey` 安全控制权威中落盘单调吊销墓碑（在后续验签中立即执行 `DENY_KEY_REVOKED`，审计恢复后绝不恢复 `ACTIVE`）并将不可变签名吊销审计记录入队待对账，同时 fail-closed 上报 `AUDIT_UNAVAILABLE`。
 - **有界重试与幂等边界**：瞬态审计写入失败可（MAY）在有界重试预算内按不可变 `(event_id, canonical_digest)` 键重试，确保幂等去重既不篡改签名载荷/时间戳，也不产生重复逻辑台账记录；一旦有界重试预算耗尽，调用方必须（MUST）以 `AUDIT_UNAVAILABLE` fail-closed 失败返回。
 
 ## 2. `PolicyException` 审计扩展与 Fail-Closed 生命周期
@@ -79,7 +79,7 @@ document_metadata:
 | `AUD-EXC-05` | 适配器返回 `UNSUPPORTED` 或 `UNKNOWN` 且无有效 `PolicyException` | 目标保持 `Unknown`；阻断完成判定 | `NOT RUN` |
 | `AUD-EXC-06` | 为 Forget / 吊销 / 拒绝产出审计记录 | 含 RFC 8785 JCS 摘要、`signer_key_id`、`key_version`，且零已遗忘明文/机密 | `NOT RUN` |
 | `AUD-EXC-07` | 保护态 `ALLOW`、特权写入（`TM-01`）或 `PolicyException` 激活期间审计台账不可用 | 在状态提交前以 `AUDIT_UNAVAILABLE` fail-closed 中止；有界重试按不可变 `(event_id, canonical_digest)` 幂等去重 | `NOT RUN` |
-| `AUD-EXC-08` | `DENY` 裁决期间审计台账不可用 | 裁决严格保持 `DENY`（不得（MUST NOT）转为 `ALLOW`），并 fail-closed 上报 `AUDIT_UNAVAILABLE` | `NOT RUN` |
+| `AUD-EXC-08` | `DENY` 裁决期间或紧急密钥吊销（`REVOKED`）及随后验签期间审计台账不可用 | `DENY` 严格保持 `DENY`（不得（MUST NOT）转为 `ALLOW`）；紧急 `REVOKED` 在独立权威落盘单调墓碑并立即执行 `DENY_KEY_REVOKED`（恢复后绝不恢复 `ACTIVE`），将不可变签名吊销审计记录入队待对账，并 fail-closed 上报 `AUDIT_UNAVAILABLE` | `NOT RUN` |
 | `AUD-EXC-09` | 正常轮换（`ACTIVE -> GRACE -> RETIRED`）后的历史审计验签对比篡改攻击（无效/未知/`REVOKED` 密钥签名、超切点 `RETIRED` 密钥伪造记录——即 `sequence_number > retired_at_ledger_sequence` 且回填 `recorded_at_utc <= retired_at` 插入后续 Witness 检查点台账、或超切点 `RETIRED` 密钥伪造检查点——即 `checkpoint_seq > retired_at_checkpoint_seq` 且回填 `signed_at_utc <= retired_at`）、记录删除、截断、重排、分叉、旧版有效签名检查点重放或相同 `checkpoint_seq` 冲突根歧义 | 正常轮换 `RETIRED` 密钥签署的历史记录（`sequence_number <= retired_at_ledger_sequence`、`recorded_at_utc` 落于 `[not_before, retired_at]` 且证明包含于经认证退役前 Witness 检查点）与历史检查点（`checkpoint_seq <= retired_at_checkpoint_seq`、`covered_ledger_sequence <= retired_at_ledger_sequence`、`signed_at_utc` 落于 `[not_before, retired_at]`）通过校验；回填/超切点 `RETIRED` 密钥记录或检查点签名、`REVOKED`/未知/超窗签名者、篡改、哈希链/序号断裂、最新检查点防重放失败或根摘要不匹配均 Fail-Closed 拒绝（`DENY_AUDIT_CONTINUITY_VIOLATION`） | `NOT RUN` |
 
 **责任 Owner**：审计与 `PolicyException` 策略 -> Owner I / Architecture Owner（`PROPOSED` / `Draft`）；审计签名与密钥吊销执行 -> `CRATES/memory-authorization`（`OPEN`，阻塞 `MO-2`）；法律保留/留存审批 -> Legal / Privacy Officer 与 Risk Owner。
