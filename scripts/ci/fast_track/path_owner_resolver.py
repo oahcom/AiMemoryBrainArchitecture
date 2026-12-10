@@ -91,14 +91,13 @@ HIGH_RISK_OVERLAY_RULES: tuple[tuple[str, re.Pattern[str], frozenset[str]], ...]
     (
         "governance_fast_track_ratchet_receipt",
         re.compile(
-            r"(?:^|[/._-])(fast[-_]?track|ratchet|receipt)(?:$|[/._-])",
+            r"(?:^|[/._-])(fast[-_]?track|session[-_]?identity|ratchet|receipt)(?:$|[/._-])",
             re.IGNORECASE,
         ),
         frozenset({"I"}),
     ),
 )
 
-_LAYER_SEGMENT_RE = re.compile(r"^([A-I])(?:$|[-_].+)")
 _OWNER_LABEL_RE = re.compile(r"^owner:([A-I])$")
 
 
@@ -192,16 +191,10 @@ def _resolve_base_layer_owner(norm_path: str) -> str:
     if top_segment in DIRECTORY_TO_OWNER and top_segment not in ROOT_FILE_OWNERS:
         return DIRECTORY_TO_OWNER[top_segment]
 
-    match = _LAYER_SEGMENT_RE.match(top_segment)
-    if not match:
-        raise PathResolutionError(
-            f"Unmapped path '{norm_path}': top segment '{top_segment}' does not match layers A-I."
-        )
-
-    layer = match.group(1)
-    if layer not in LAYER_TO_OWNER:
-        raise PathResolutionError(f"Unknown layer '{layer}' for path '{norm_path}'.")
-    return LAYER_TO_OWNER[layer]
+    raise PathResolutionError(
+        f"Unmapped path '{norm_path}': top segment '{top_segment}' is not in "
+        "DIRECTORY_TO_OWNER (no layer-prefix fallback is permitted)."
+    )
 
 
 def _resolve_overlay_owners(norm_path: str) -> tuple[frozenset[str], tuple[str, ...]]:

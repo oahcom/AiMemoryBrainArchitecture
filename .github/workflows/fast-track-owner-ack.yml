@@ -37,22 +37,12 @@ jobs:
       github.event_name != 'issue_comment' ||
       github.event.issue.pull_request != null
     steps:
-      - name: Check out repository
-        uses: actions/checkout@v4
-
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
 
-      - name: Run Fast-Track unit tests
-        run: |
-          python3 -m unittest \
-            tests.ci.fast_track.test_path_owner_resolver \
-            tests.ci.fast_track.test_owner_ack_validator \
-            -v
-
-      - name: Resolve PR number and check target branch
+      - name: Resolve PR number, base commit and target branch
         id: pr_meta
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -81,12 +71,31 @@ jobs:
 
           pr_number = pr["number"] if pr else ""
           base_ref = pr["base"]["ref"] if pr else ""
+          base_sha = pr["base"]["sha"] if pr else ""
           is_release = base_ref.startswith("release/")
 
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
               out.write(f"pr_number={pr_number}\n")
+              out.write(f"base_sha={base_sha}\n")
               out.write(f"is_release={'true' if is_release else 'false'}\n")
           EOF
+
+      # Trusted-code checkout (P1-7): the PR base commit is checked out, never the
+      # PR head. A PR therefore cannot rewrite owner_ack_validator.py or
+      # path_owner_resolver.py to declare itself ELIGIBLE; every PR change,
+      # comment and review is read through the GitHub API instead.
+      - name: Check out the base commit only
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.pr_meta.outputs.base_sha || github.sha }}
+          persist-credentials: false
+
+      - name: Run Fast-Track unit tests
+        run: |
+          python3 -m unittest \
+            tests.ci.fast_track.test_path_owner_resolver \
+            tests.ci.fast_track.test_owner_ack_validator \
+            -v
 
       - name: Run Owner ACK validator and update idempotent PR status comment
         if: steps.pr_meta.outputs.is_release == 'true' && steps.pr_meta.outputs.pr_number != ''

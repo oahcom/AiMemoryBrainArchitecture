@@ -12,6 +12,16 @@ Implements:
   unresolved CHANGES_REQUESTED veto, and ACK_TTL_HOURS (default 168h) expiration.
 - compute_semantic_patch_hash(diff_text) & detect_semantic_diff_drift(...) for L-05.
 - CLI entry point outputting fast_track_ack_verdict.v1 JSON and idempotent PR status Markdown.
+
+Fail-closed GitHub transport (P1-2): every list endpoint follows the `Link: rel="next"`
+pagination chain and PR `files` collection is cross-checked against the PR's declared
+`changed_files` count (plus the hard 3000-file GitHub cap), so an Owner can never be
+silently dropped because a PR exceeds one page of results.
+
+Governed ratchet context (P1-3): the CI path loads `SessionIdentityRatchetContext` from
+`.governance/session-ratchet.yaml` when that governed file exists, otherwise from the
+`AID-*/session-evidence.md` files touched by the PR plus commit/event identities, and
+passes `allowed_roles_by_owner` through to the validator.
 """
 
 from __future__ import annotations
@@ -25,8 +35,15 @@ import os
 import re
 import sys
 from typing import Any, Mapping, Sequence
+from urllib.parse import quote
+import urllib.error
 import urllib.request
 import uuid
+
+try:  # Optional: governed ratchet YAML is parsed strictly if PyYAML is present.
+    import yaml as _yaml
+except ImportError:  # pragma: no cover - exercised only on stdlib-only runners.
+    _yaml = None
 
 from scripts.ci.fast_track.path_owner_resolver import (
     PathResolutionError,
@@ -47,6 +64,46 @@ _ACK_BLOCK_RE = re.compile(
 _OWNER_NORM_RE = re.compile(r"^(?:owner:)?([A-I])$")
 _HUNK_HEADER_RE = re.compile(r"^@@ -\d+(?:,\d+)? \+\d+(?:,\d+)? @@(.*)$")
 _FORBIDDEN_OWNER_ROLES: frozenset[str] = frozenset({"worker", "author", "committer"})
+_LINK_NEXT_RE = re.compile(r'<([^>]+)>\s*;\s*rel="next"')
+_EVIDENCE_SESSION_RE = re.compile(
+    r"^\s*(?:-\s*)?implementing_ai_session\s*[:：]\s*"
+    r"([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})\s*$",
+    re.MULTILINE,
+)
+
+# GitHub hard-caps a PR's `files` listing at 3000 entries; beyond that the API
+# truncates silently, so hitting the cap must fall back rather than pass.
+PR_FILES_MAX = 3000
+PER_PAGE = 100
+_GOVERNED_RATCHET_PATH = ".governance/session-ratchet.yaml"
+
+# Every key defined by scripts/ci/fast_track/schemas/owner_ack.v1.schema.json.
+# Anything else inside a `<!-- AIMBA_OWNER_ACK {...} -->` block is a malformed
+# payload and must surface as a diagnostic instead of being skipped (P1-4).
+_KNOWN_ACK_KEYS: frozenset[str] = frozenset(
+    {
+        "schema_version",
+        "owner",
+        "repo",
+        "pr_number",
+        "head_sha",
+        "owner_session_id",
+        "owner_role",
+        "role",
+        "verdict",
+        "approved",
+        "owner_login",
+        "ack_timestamp",
+        "semantic_patch_hash",
+        "rationale",
+        "evidence_refs",
+    }
+)
+ACK_CLOCK_SKEW = timedelta(minutes=5)
+
+
+class GitHubContextError(RuntimeError):
+    """Fail-closed error raised when GitHub context cannot be trusted in full."""
 
 
 def _is_valid_uuid(value: str) -> bool:
@@ -178,20 +235,28 @@ def detect_semantic_diff_drift(expected_hash: str, diff_text: str) -> tuple[bool
     return actual_hash != expected_hash.strip().lower(), actual_hash
 
 
-def _extract_ack_payloads(body: str) -> list[dict[str, Any]]:
-    """Extract JSON dicts from <!-- AIMBA_OWNER_ACK {...} --> blocks."""
+def _extract_ack_payloads(body: str) -> tuple[list[dict[str, Any]], list[str]]:
+    """Extract JSON dicts from <!-- AIMBA_OWNER_ACK {...} --> blocks.
+
+    Returns (payloads, malformed_diagnostics). A block that cannot be decoded is
+    reported as a diagnostic instead of being silently ignored (P1-4).
+    """
     if not isinstance(body, str) or not body:
-        return []
+        return [], []
     payloads: list[dict[str, Any]] = []
+    malformed: list[str] = []
     for match in _ACK_BLOCK_RE.finditer(body):
         raw_json = match.group(1)
         try:
             parsed = json.loads(raw_json)
         except json.JSONDecodeError:
+            malformed.append("malformed_owner_ack_payload:invalid_json")
             continue
-        if isinstance(parsed, dict):
-            payloads.append(parsed)
-    return payloads
+        if not isinstance(parsed, dict):
+            malformed.append("malformed_owner_ack_payload:not_a_json_object")
+            continue
+        payloads.append(parsed)
+    return payloads, malformed
 
 
 def _active_reviews_by_reviewer(
@@ -296,7 +361,9 @@ def validate_owner_acks(
     for login_norm, review in approved_reviews.items():
         body = str(review.get("body") or "")
         submitted = review.get("submitted_at") or review.get("created_at")
-        for payload in _extract_ack_payloads(body):
+        payloads, malformed = _extract_ack_payloads(body)
+        failures.extend(malformed)
+        for payload in payloads:
             candidates.append(
                 ("review", login_norm, str(submitted) if submitted else None, payload)
             )
@@ -315,7 +382,9 @@ def validate_owner_acks(
             continue
         created = comment.get("created_at") or comment.get("updated_at")
         body = str(comment.get("body") or "")
-        for payload in _extract_ack_payloads(body):
+        payloads, malformed = _extract_ack_payloads(body)
+        failures.extend(malformed)
+        for payload in payloads:
             candidates.append(
                 ("comment", login_norm, str(created) if created else None, payload)
             )
@@ -328,8 +397,21 @@ def validate_owner_acks(
     used_owner_session_ids: dict[str, str] = {}
 
     for source_kind, author_login_norm, fallback_ts, payload in candidates:
+        unknown_keys = sorted(set(payload) - _KNOWN_ACK_KEYS)
+        if unknown_keys:
+            failures.append(
+                "malformed_owner_ack_payload:unknown_keys:" + ",".join(unknown_keys)
+            )
+            continue
+
         owner = _normalize_owner_id(payload.get("owner"))
-        if not owner or owner not in norm_required:
+        if not owner:
+            failures.append(
+                "malformed_owner_ack_payload:missing_or_invalid_owner:"
+                f"{source_kind}:{author_login_norm}"
+            )
+            continue
+        if owner not in norm_required:
             continue
 
         is_shared_account = author_login_norm in shared_logins
@@ -375,6 +457,10 @@ def validate_owner_acks(
             ack_dt = parse_iso_timestamp(str(raw_ts))
         except ValueError:
             failures.append(f"owner:{owner}:invalid_ack_timestamp")
+            continue
+
+        if ack_dt > eval_now + ACK_CLOCK_SKEW:
+            failures.append(f"owner:{owner}:ack_timestamp_in_future")
             continue
 
         if ack_dt < head_commit_dt:
@@ -529,11 +615,53 @@ def _github_api_get_text(url: str, token: str, accept: str) -> str:
         return resp.read().decode("utf-8", errors="replace")
 
 
+def _github_api_paginate(
+    url: str,
+    token: str,
+    *,
+    max_items: int = 10_000,
+    max_pages: int = 100,
+) -> list[Any]:
+    """Collect every page of a GitHub list endpoint by following `Link: rel="next"`.
+
+    Fail-closed (GitHubContextError) when the payload is not a JSON list, when the
+    page chain exceeds `max_pages`, or when the collection exceeds `max_items`.
+    """
+    headers = {
+        "Accept": "application/vnd.github+json",
+        "Authorization": f"Bearer {token}",
+        "X-GitHub-Api-Version": "2022-11-28",
+        "User-Agent": "aimba-fast-track-owner-ack-validator",
+    }
+    items: list[Any] = []
+    next_url: str | None = url
+    pages = 0
+    while next_url:
+        pages += 1
+        if pages > max_pages:
+            raise GitHubContextError(f"github_pagination_page_limit_exceeded:{max_pages}")
+        req = urllib.request.Request(next_url, headers=headers, method="GET")
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            raw = resp.read().decode("utf-8")
+            link_header = resp.headers.get("Link", "") if resp.headers else ""
+        payload = json.loads(raw) if raw else []
+        if not isinstance(payload, list):
+            raise GitHubContextError("github_pagination_payload_not_a_list")
+        items.extend(payload)
+        if len(items) > max_items:
+            raise GitHubContextError(f"github_pagination_item_limit_exceeded:{max_items}")
+        match = _LINK_NEXT_RE.search(link_header)
+        next_url = match.group(1) if match else None
+    return items
+
+
 def _upsert_idempotent_comment(
     repo: str, pr_number: int, token: str, body_markdown: str
 ) -> None:
-    comments_url = f"https://api.github.com/repos/{repo}/issues/{pr_number}/comments?per_page=100"
-    existing = _github_api_request(comments_url, token) or []
+    comments_url = (
+        f"https://api.github.com/repos/{repo}/issues/{pr_number}/comments?per_page={PER_PAGE}"
+    )
+    existing = _github_api_paginate(comments_url, token)
     target_comment_id = None
     for comment in existing:
         if IDEMPOTENT_COMMENT_MARKER in str(comment.get("body", "")):
@@ -547,18 +675,223 @@ def _upsert_idempotent_comment(
         _github_api_request(post_url, token, method="POST", payload={"body": body_markdown})
 
 
+def _parse_session_ratchet_yaml(text: str) -> dict[str, Any]:
+    """Parse the governed session-ratchet YAML into a plain mapping.
+
+    PyYAML is used when available; otherwise only the documented subset is
+    accepted (`key: scalar`, inline `[a, b]` lists and one nested mapping level).
+    Anything outside that subset raises GitHubContextError (fail-closed).
+    """
+    if _yaml is not None:
+        try:
+            parsed = _yaml.safe_load(text) or {}
+        except Exception as exc:  # noqa: BLE001 - surfaced as a diagnostic.
+            raise GitHubContextError(
+                f"unparsable_session_ratchet_yaml:{type(exc).__name__}"
+            ) from exc
+        if not isinstance(parsed, dict):
+            raise GitHubContextError("session_ratchet_yaml_not_a_mapping")
+        return parsed
+
+    data: dict[str, Any] = {}
+    nested: dict[str, Any] | None = None
+    for raw_line in text.replace("\r\n", "\n").split("\n"):
+        line = raw_line.split("#", 1)[0].rstrip()
+        if not line.strip():
+            continue
+        indent = len(line) - len(line.lstrip(" "))
+        key, sep, value = line.strip().partition(":")
+        if not sep or not key.strip():
+            raise GitHubContextError(
+                f"unsupported_session_ratchet_yaml_line:{line.strip()!r}"
+            )
+        key = key.strip()
+        value = value.strip()
+        if indent == 0:
+            nested = None
+            if value:
+                data[key] = _yaml_scalar(value)
+            else:
+                nested = {}
+                data[key] = nested
+        elif nested is not None:
+            nested[key] = _yaml_scalar(value)
+        else:
+            raise GitHubContextError(
+                f"unsupported_session_ratchet_yaml_line:{line.strip()!r}"
+            )
+    return data
+
+
+def _yaml_scalar(value: str) -> Any:
+    raw = value.strip()
+    if raw.startswith("[") and raw.endswith("]"):
+        inner = raw[1:-1].strip()
+        return [_yaml_scalar(part) for part in inner.split(",")] if inner else []
+    if raw in ("", "null", "Null", "NULL", "~"):
+        return None
+    if len(raw) >= 2 and raw[0] == raw[-1] and raw[0] in "\"'":
+        return raw[1:-1]
+    return raw
+
+
+def _fetch_governed_ratchet_context(
+    repo: str, token: str, ref: str
+) -> dict[str, Any] | None:
+    """Load `.governance/session-ratchet.yaml` at `ref`, or None when absent."""
+    url = (
+        f"https://api.github.com/repos/{repo}/contents/"
+        f"{quote(_GOVERNED_RATCHET_PATH)}?ref={ref}"
+    )
+    try:
+        raw = _github_api_get_text(url, token, "application/vnd.github.raw")
+    except urllib.error.HTTPError as exc:
+        if exc.code == 404:
+            return None
+        raise GitHubContextError(f"session_ratchet_fetch_failed:HTTP_{exc.code}") from exc
+    parsed = _parse_session_ratchet_yaml(raw)
+    return _ratchet_context_dict(parsed)
+
+
+def _ratchet_context_dict(raw: Mapping[str, Any]) -> dict[str, Any]:
+    """Normalize a governed ratchet mapping into SessionIdentityRatchetContext kwargs."""
+    allowed_raw = raw.get("allowed_roles_by_owner") or {}
+    if not isinstance(allowed_raw, Mapping):
+        raise GitHubContextError("allowed_roles_by_owner_not_a_mapping")
+    allowed_roles_by_owner: dict[str, list[str]] = {}
+    for owner, roles in allowed_raw.items():
+        if isinstance(roles, str):
+            roles = [roles]
+        if not isinstance(roles, Sequence):
+            raise GitHubContextError("allowed_roles_by_owner_entry_not_a_list")
+        allowed_roles_by_owner[str(owner)] = [str(role) for role in roles]
+
+    def _sessions(key: str) -> list[str]:
+        value = raw.get(key)
+        if value is None:
+            return []
+        if isinstance(value, str):
+            value = [value]
+        if not isinstance(value, Sequence):
+            raise GitHubContextError(f"{key}_not_a_list")
+        return [str(item).strip() for item in value if str(item).strip()]
+
+    return {
+        "worker_session_id": _first(raw.get("worker_session_id")),
+        "author_session_id": _first(raw.get("author_session_id")),
+        "committer_session_id": _first(raw.get("committer_session_id")),
+        "worker_login": _first(raw.get("worker_login")),
+        "committer_login": _first(raw.get("committer_login")),
+        "retired_session_ids": _sessions("retired_session_ids"),
+        "allowed_roles_by_owner": allowed_roles_by_owner,
+    }
+
+
+def _first(value: Any) -> str | None:
+    if isinstance(value, str) and value.strip():
+        return value.strip()
+    return None
+
+
+def _load_ratchet_context_from_github(
+    repo: str,
+    token: str,
+    *,
+    head_sha: str,
+    changed_files: Sequence[Mapping[str, Any]],
+) -> dict[str, Any]:
+    """Build ratchet context from governed sources, never from PR free text (P1-3).
+
+    Precedence: `.governance/session-ratchet.yaml` at `head_sha` when it exists,
+    else the `session-evidence.md` files this PR touches (`implementing_ai_session`
+    lines). `allowed_roles_by_owner` only ever comes from the governed YAML; the
+    evidence fallback keeps the validator's documented default role set.
+    """
+    governed = _fetch_governed_ratchet_context(repo, token, head_sha)
+    if governed is not None:
+        return governed
+
+    producer_sessions: list[str] = []
+    for entry in changed_files:
+        filename = str(entry.get("filename") or "")
+        if not filename.endswith("/session-evidence.md"):
+            continue
+        if not _is_aid_session_evidence_path(filename):
+            continue
+        contents_url = (
+            f"https://api.github.com/repos/{repo}/contents/"
+            f"{quote(filename)}?ref={head_sha}"
+        )
+        try:
+            evidence = _github_api_get_text(
+                contents_url, token, "application/vnd.github.raw"
+            )
+        except urllib.error.HTTPError as exc:
+            raise GitHubContextError(
+                f"session_evidence_fetch_failed:{filename}:HTTP_{exc.code}"
+            ) from exc
+        for session in _EVIDENCE_SESSION_RE.findall(evidence):
+            cleaned = session.strip()
+            if cleaned and cleaned.lower() not in {s.lower() for s in producer_sessions}:
+                producer_sessions.append(cleaned)
+
+    return {
+        "worker_session_id": producer_sessions[0] if producer_sessions else None,
+        "author_session_id": (
+            producer_sessions[1] if len(producer_sessions) > 1 else None
+        ),
+        "committer_session_id": (
+            producer_sessions[2] if len(producer_sessions) > 2 else None
+        ),
+        "worker_login": None,
+        "committer_login": None,
+        "retired_session_ids": [],
+        "allowed_roles_by_owner": {},
+    }
+
+
+def _is_aid_session_evidence_path(filename: str) -> bool:
+    """Accept only work-item evidence paths (`AID-*` or work-items/<AID-*>/...)."""
+    parts = filename.split("/")
+    if len(parts) < 2 or parts[-1] != "session-evidence.md":
+        return False
+    if any(part in ("", ".", "..") for part in parts):
+        return False
+    for index, part in enumerate(parts[:-1]):
+        if part.startswith("AID-"):
+            return True
+        if part == "work-items" and index + 1 < len(parts):
+            return parts[index + 1].startswith("AID-")
+    return False
+
+
 def _load_context_from_github(repo: str, pr_number: int, token: str) -> dict[str, Any]:
     base = f"https://api.github.com/repos/{repo}/pulls/{pr_number}"
     pr_data = _github_api_request(base, token)
-    files_data = _github_api_request(f"{base}/files?per_page=100", token) or []
-    reviews_data = _github_api_request(f"{base}/reviews?per_page=100", token) or []
-    comments_data = (
-        _github_api_request(
-            f"https://api.github.com/repos/{repo}/issues/{pr_number}/comments?per_page=100",
-            token,
-        )
-        or []
+    files_data = _github_api_paginate(
+        f"{base}/files?per_page={PER_PAGE}", token, max_items=PR_FILES_MAX
     )
+    reviews_data = _github_api_paginate(f"{base}/reviews?per_page={PER_PAGE}", token)
+    comments_data = _github_api_paginate(
+        f"https://api.github.com/repos/{repo}/issues/{pr_number}/comments"
+        f"?per_page={PER_PAGE}",
+        token,
+    )
+
+    declared_files = pr_data.get("changed_files")
+    if isinstance(declared_files, int) and declared_files > PR_FILES_MAX:
+        # GitHub truncates a PR's `files` listing at 3000 entries: refuse to
+        # treat a capped collection as a complete Owner set.
+        raise GitHubContextError(
+            f"changed_files_exceed_github_pr_files_cap:{PR_FILES_MAX}"
+        )
+    if isinstance(declared_files, int) and declared_files != len(files_data):
+        # Pagination truncation must never look complete.
+        raise GitHubContextError(
+            "changed_files_count_mismatch:"
+            f"declared={declared_files}:loaded={len(files_data)}"
+        )
+
     head_sha = pr_data["head"]["sha"]
     commit_data = _github_api_request(
         f"https://api.github.com/repos/{repo}/commits/{head_sha}", token
@@ -566,25 +899,46 @@ def _load_context_from_github(repo: str, pr_number: int, token: str) -> dict[str
     head_commit_ts = commit_data["commit"]["committer"]["date"]
     diff_text = _github_api_get_text(base, token, "application/vnd.github.v3.diff")
 
+    nested_changed_files = [
+        {
+            "filename": f["filename"],
+            "previous_filename": f.get("previous_filename"),
+            "status": f.get("status"),
+        }
+        for f in files_data
+    ]
+
+    commit_author = commit_data.get("author") or {}
+    commit_committer = commit_data.get("committer") or {}
+    pr_author = (pr_data.get("user") or {}).get("login") or ""
+
+    ratchet_context = _load_ratchet_context_from_github(
+        repo,
+        token,
+        head_sha=head_sha,
+        changed_files=nested_changed_files,
+    )
+    ratchet_context["worker_login"] = (
+        commit_author.get("login") if isinstance(commit_author, Mapping) else None
+    )
+    ratchet_context["committer_login"] = (
+        commit_committer.get("login") if isinstance(commit_committer, Mapping) else None
+    )
+
     return {
         "repo": repo,
         "pr_number": pr_number,
         "head_sha": head_sha,
         "head_commit_timestamp": head_commit_ts,
-        "pr_author": pr_data["user"]["login"],
+        "pr_author": pr_author,
         "pr_labels": [lbl["name"] for lbl in pr_data.get("labels", []) if "name" in lbl],
-        "changed_files": [
-            {
-                "filename": f["filename"],
-                "previous_filename": f.get("previous_filename"),
-                "status": f.get("status"),
-            }
-            for f in files_data
-        ],
+        "changed_files": nested_changed_files,
         "reviews": reviews_data,
         "comments": comments_data,
         "diff_text": diff_text,
+        "ratchet_context": ratchet_context,
     }
+
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -610,6 +964,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     token = os.environ.get("GITHUB_TOKEN", "")
+    context_error: str | None = None
     if args.input_json:
         with open(args.input_json, "r", encoding="utf-8") as fh:
             data = json.load(fh)
@@ -632,7 +987,31 @@ def main(argv: Sequence[str] | None = None) -> int:
                 )
             )
             return 0
-        data = _load_context_from_github(args.repo, pr_num, token)
+        try:
+            data = _load_context_from_github(args.repo, pr_num, token)
+        except GitHubContextError as exc:
+            context_error = f"github_context_error:{exc}"
+            data = {}
+
+    if context_error is not None:
+        fallback = {
+            "schema_version": VERDICT_SCHEMA_VERSION,
+            "fast_track_status": STATUS_FALLBACK,
+            "eligible": False,
+            "fast_track_eligible": False,
+            "repo": args.repo,
+            "pr_number": args.pr_number,
+            "failures": [context_error],
+        }
+        fallback_json = json.dumps(fallback, indent=2, sort_keys=True)
+        if args.output_json:
+            with open(args.output_json, "w", encoding="utf-8") as fh:
+                fh.write(fallback_json + "\n")
+        if args.output_markdown:
+            with open(args.output_markdown, "w", encoding="utf-8") as fh:
+                fh.write(render_status_markdown(fallback))
+        print(fallback_json)
+        return 1 if args.strict else 0
 
     pr_labels = data.get("pr_labels") or []
     is_fast_track_pr = "fast-track" in pr_labels or bool(data.get("fast_track_opted_in", False))
@@ -649,6 +1028,16 @@ def main(argv: Sequence[str] | None = None) -> int:
         path_failures = [f"path_resolution_error:{exc}"]
 
     ratchet_raw = data.get("ratchet_context") or {}
+    allowed_roles_raw = ratchet_raw.get("allowed_roles_by_owner") or {}
+    allowed_roles_by_owner: dict[str, frozenset[str]] = {}
+    if isinstance(allowed_roles_raw, Mapping):
+        for owner_key, roles in allowed_roles_raw.items():
+            if isinstance(roles, str):
+                roles = [roles]
+            if isinstance(roles, Sequence):
+                allowed_roles_by_owner[str(owner_key)] = frozenset(
+                    str(role) for role in roles
+                )
     ratchet_ctx = SessionIdentityRatchetContext(
         worker_session_id=ratchet_raw.get("worker_session_id"),
         author_session_id=ratchet_raw.get("author_session_id"),
@@ -656,6 +1045,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         worker_login=ratchet_raw.get("worker_login"),
         committer_login=ratchet_raw.get("committer_login"),
         retired_session_ids=frozenset(ratchet_raw.get("retired_session_ids") or ()),
+        allowed_roles_by_owner=allowed_roles_by_owner,
     )
 
     verdict = validate_owner_acks(
