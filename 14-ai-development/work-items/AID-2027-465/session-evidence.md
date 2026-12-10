@@ -65,7 +65,7 @@ Archived verbatim in `14-ai-development/work-items/AID-2027-465/prompt-v1.md` (S
 
 ## AI-visible output
 
-- Created `09-security-governance/phase1-stateless-authorization-enforcement-and-conformance-contract.md` (blob `19e58ece4103fc19acfc3fc13fab00be892629ab`) plus synchronized `docs/en/09-security-governance/phase1-stateless-authorization-enforcement-and-conformance-contract.md` and `docs/zh-CN/09-security-governance/phase1-stateless-authorization-enforcement-and-conformance-contract.md` mirrors with 1:1:1 heading and RFC 2119 verb parity.
+- Created `09-security-governance/phase1-stateless-authorization-enforcement-and-conformance-contract.md` (blob `e2e57dd7fb56c74fadb0bcd704cdcbfff165009a`) plus synchronized `docs/en/09-security-governance/phase1-stateless-authorization-enforcement-and-conformance-contract.md` and `docs/zh-CN/09-security-governance/phase1-stateless-authorization-enforcement-and-conformance-contract.md` mirrors with 1:1:1 heading and RFC 2119 verb parity.
 - Created `14-ai-development/work-items/AID-2027-465/manifest.yaml`, `14-ai-development/work-items/AID-2027-465/prompt-v1.md`, and `14-ai-development/work-items/AID-2027-465/session-evidence.md` for atomically claimed `AID-2027-465` (strictly 6 exclusive new files; zero changes to existing files or `crates/**`).
 
 ## Verification boundary
