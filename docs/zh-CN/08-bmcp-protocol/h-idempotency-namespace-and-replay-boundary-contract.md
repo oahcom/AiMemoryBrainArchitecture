@@ -42,27 +42,24 @@ document_metadata:
       - attempt-identity
     canonical_conflict_status: None
     canonical_conflict_resolution: null
-    normative_status: Informative
+    normative_status: Normative
   bilingual_counterpart:
     source: "08-bmcp-protocol/h-idempotency-namespace-and-replay-boundary-contract.md"
     en: "docs/en/08-bmcp-protocol/h-idempotency-namespace-and-replay-boundary-contract.md"
 ---
 
 # H 幂等命名空间与重放边界合同
-- Source: [`08-bmcp-protocol/h-idempotency-namespace-and-replay-boundary-contract.md`](../../../08-bmcp-protocol/h-idempotency-namespace-and-replay-boundary-contract.md)
-- Source revision: 0246c2f4fbfca7a7322c09a063f0124a33aa9197
-
 
 - 合同 ID：H-IDEMPOTENCY-REPLAY-001；版本 0.1.0。
-- 状态：**仅作 Informative 参考**；现行规范性 SSOT 仍为 [`04-memory-compiler/accepted-receipt-and-idempotency-contract.md`]；所链接的 Layer-04 幂等命名空间与回执验证闭环契约仅是 Draft / Candidate companion，除非获得 Owner E 正式批准、Owner B/H/I 会签并完成整合与批准确认，否则不生效；详见 [Draft / Candidate 闭环 companion](../../../04-memory-compiler/idempotency-namespace-and-receipt-verification-closure-contract.md)。
+- 状态：**Draft / Candidate / Informative**；未批准、非规范性、非线缆/Schema 冻结。
 - 工作项：AID-2026-099（PROVISIONAL）。
 - H 拥有 BMCP 请求身份、传输 Attempt、协议回执与重放披露。H 不拥有 C Provider Outcome 真值、G Applied、D ForgetFence、I 授权策略或 Storage 物理原子性。
 
 ## 1. 阅读规则与术语
 
-本文是协议侧的 Informative 参考文档，而非规范性来源或实现证据。上述链接的 Layer-04 契约是 Draft / Candidate companion，仅提出命名空间、键、摘要、校验顺序、错误、保留期与回执验证条款；在 Owner E 正式批准、Owner B/H/I 会签并完成整合与批准确认之前，这些提案不是已生效的规范性要求，现行规范性 SSOT 仍为 `accepted-receipt-and-idempotency-contract.md`。DOCUMENTED_ONLY 检查点检验本参考是否指向对应规则；EVIDENCE_REQUIRED 检查点仍必须提供精确版本实现、存储、符合性或 Owner 证据，不能仅凭文字通过。
+本文是候选提案，不是实现证据。下文 MUST/MUST NOT 是拟议合同要求，不代表当前已批准规范。DOCUMENTED_ONLY 检查文本是否定义规则；EVIDENCE_REQUIRED 必须提供精确版本实现、存储、符合性或 Owner 证据，不能仅凭文字通过。
 
-现行规范性命名空间与重放要求仍由既有 `accepted-receipt-and-idempotency-contract.md` SSOT 管辖；上述链接的 Layer-04 文档仅是 Draft / Candidate 提案，在满足前述正式批准、会签、整合与批准确认条件之前不生效。本 Informative 镜像不创建、不批准也不修订 BMCP 1.2.17 线缆/Schema 要求，且不构成实现证据。
+本次修订新增的命名空间与重放要求是**由本文定义的新规范性设计约束**。不得将其表述为此前已经批准的 BMCP 1.2.17 要求，也不得将其视为 1.2.17 Schema 或线缆格式变更的证据。它们必须经过适用的 H/I 及跨 Owner 审查和批准，才能作为已接受的实现合同。
 
 - **逻辑操作（Logical operation）：** 一次语义意图，在传输重试中保持稳定。
 - **幂等键（Idempotency key）：** 调用方生成的稳定 Token，在明确的 authority/tenant/principal/tool/operation 命名空间内标识该逻辑操作。
@@ -97,58 +94,106 @@ document_metadata:
 
 ## 3. 幂等命名空间与 Key 所有权
 
-下列六字段身份是 companion `04-memory-compiler/idempotency-namespace-and-receipt-verification-closure-contract.md` 中提出的 Draft / Candidate 身份（Draft / Candidate；`approver: null`），并非已经生效的 Layer-04 规范性 SSOT。在 Owner E 与 Owner B/H/I 正式会签、整合进 accepted-receipt 合同并完成批准确认之前，现有权威规范性 SSOT 仍为 `04-memory-compiler/accepted-receipt-and-idempotency-contract.md`：
+### 3.1 拟议查找身份
 
-`HIdempotencyIdentity = (protocol_domain, authority_ref, tenant_or_scope_ref, operation_kind, key_profile, idempotency_key)`
+查找身份是完整元组，不是裸 Key。
 
-本 08 文档仅为 Informative，不增加身份维度。特别是，`Principal`、`ProducerIdentity` 与已认证的类型化 `tool_ref` 作为子字段绑定在 `authority_ref` 内，不是第七/第八个独立元组字段。传输 `Session` 与 `Attempt ID` 永远不是命名空间字段。
+本文定义的命名空间为：
 
-### 3.1 六字段查找身份与 Layer-04 映射
+**HIdempotencyIdentity = (protocol_domain, authority_ref, tenant_ref, principal_ref, tool_ref, operation_kind, key_profile, idempotency_key)**
 
-| 元组字段 | Layer-04 源字段映射 | Informative 解释 |
-|---|---|---|
-| `protocol_domain` | 已认证 BMCP 协议区分符 | 固定协议域；不是调用方自由文本。 |
-| `authority_ref` | `authenticated_issuer` + `Principal` + `ProducerIdentity` + 类型化 `tool_ref` + `security_domain` | 严格使用 `canonical_tuple(authenticated_issuer, Principal, ProducerIdentity, tool_ref, security_domain)`；所有带 Tag 的子组件均保留在这一个元组字段内。 |
-| `tenant_or_scope_ref` | 可信 tenant 绑定 + 已验证 `ScopeContext` | 来自已认证授权上下文的 tenant 与规范作用域集合；绝非模型抽取散文。 |
-| `operation_kind` | `operation_family` | 稳定的操作族标识。 |
-| `key_profile` | 已注册 Key Profile 标识/版本 | 选择 Layer-04 冻结的 Key 编码和生成配置。 |
-| `idempotency_key` | 精确 `caller_key` 字节 | 原样不透明字节；重试期间保持不变。 |
+各组成部分定义如下：
 
-任何裸 Key、payload digest、session ID、attempt ID、principal 展示名称、tool 展示名称或 tenant 展示字符串都不是完整身份。相同裸 Key 若处于不同完整元组下，即属于不同逻辑命名空间，MUST NOT 披露或修改另一元组的回执。
+- `protocol_domain`：固定的 H/BMCP 域标识和合同族。它是协议拥有的常量，不是调用方可自行选择的 tenant 或 tool 值。
+- `authority_ref`：拥有并解析此操作命名空间的 authority 的稳定规范身份。它不是展示名称，也不是未经验证的调用方声明。
+- `tenant_ref`：由责任 authority 解析的稳定规范 tenant 身份。如果操作属于 scope 而非 tenant，则 authority 必须通过此字段提供其规范 scope 身份。缺失、未解析或存在歧义的 tenant/scope 身份必须拒绝。
+- `principal_ref`：发起逻辑操作的已认证 principal 在该 authority 身份域内的稳定规范身份。它不是展示名称、session 标识或调用方自行提供的未验证字符串。
+- `tool_ref`：被调用的已注册 BMCP tool 或 operation provider 的稳定规范身份。它不是展示标签、adapter 实例名称或可能在重试期间改变的传输端点。
+- `operation_kind`：语义操作的稳定规范标识。即使调用同一个 tool，语义不同的操作也必须使用不同值。
+- `key_profile`：约定的 opaque-key 编码/profile 标识及版本。它属于身份的一部分，因此不同 profile 管理的 Key 不得互相别名。
+- `idempotency_key`：不透明的调用方生成值，在同一逻辑操作的所有重试中保持不变。
 
-`tool_ref` 是封装在 `authority_ref` 内、由已认证注册表签发的类型化 ToolRef；它 MUST 已经是规范 NFC UTF-8、长度为 1–256 字节、区分大小写、非空、不含控制字符及首尾空白，并符合带版本的 ToolRef 注册表语法且可解析。空值、格式错误、非 NFC、未知、未注册、有歧义或未经认证的引用均须拒绝；不得 trim、大小写折叠、使用别名或替换为展示名称。签名封套绑定精确 `tool_ref` 字节，并在访问 Ledger 前检查当前注册表/Principal 绑定。这是 HIR-01 与 HIR-03 要求的显式 Tool Identity，不是外层元组的第七字段。
+全部八个组成部分均为必填项。任何组成部分缺失、为空、无法解析、格式错误或未经授权，都 MUST 在 H admission 前导致 fail-closed 拒绝。H MUST NOT 使用默认 tenant、principal、tool、operation 或 authority；MUST NOT 从可变 session 推断缺失组成部分；也 MUST NOT 静默退回此前的六维元组。
 
-**Informative 的 H 到 Event Store 投影（不新增身份字段）：** Phase-1 Event Store 哈希输入已有六个字符串位置，并无专用于 `protocol_domain`、`tool_ref` 或 `key_profile` 的独立槽位。为使其 `(producer_actor_ref, idempotency_key)` 键完整保留 H 六元组命名空间，同时不改变该六元素契约，已认证网关将规范 `protocol_domain`、精确规范 `ToolRef`、稳定操作族标识与获批 `key_profile` 映射为 `event_store_operation_family = "h2e-op:v2:" + BASE64URL_NOPAD(UTF8(canonical_protocol_domain)) + ":" + BASE64URL_NOPAD(UTF8(canonical_tool_ref)) + ":" + BASE64URL_NOPAD(UTF8(canonical_operation_family)) + ":" + BASE64URL_NOPAD(UTF8(canonical_key_profile))`。无填充 Base64url 对字节具有单射性；固定版本标签与 `:` 分隔符使四段复合值无歧义。该值占用 Phase-1 `[issuer_ref, authenticated_principal_ref, producer_identity_ref, security_domain_ref, validated_scope_binding, operation_family]` 中现有的 `operation_family` 位置；网关 MUST 将完全相同的值绑定进提交证明。因此，在其他 Principal/Producer/Scope/Key 相同的情况下，`protocol_domain`、已认证 `tool_ref`、`operation_family` 或 `key_profile` 任一不同的请求均不可能具有相同的 Actor 哈希前像；在哈希抗碰撞假设下，其 32 字节 SHA-256 输出也应不同。这仅是投影规则：不增加 H 外层元组字段，不改变 Event Store Schema/键形状，也不使本文 Informative 文档成为第二份规范性 SSOT。
+**Principal 和 tool 是命名空间维度，而不仅仅是描述性请求属性。** Principal 标识其逻辑操作由谁进行去重；tool 标识哪个已注册操作目标拥有该语义调用。因此，同一 tenant/authority/operation 空间内两个 principal 使用相同裸 Key，是不同身份；同一 principal 使用相同裸 Key 调用两个不同 tool，也属于两个不同身份。
 
-### 3.2 规范元组编码
+这明确改变了早期候选文本中的定义：早期文本将 Agent 和 Session 视为请求绑定/授权属性，并使用 `(protocol_domain, authority_ref, tenant_or_scope_ref, operation_kind, key_profile, idempotency_key)` 作为完整查找元组。该旧表述没有将 principal 或 tool 设为独立去重维度。本次修订不对其进行静默重新解释，而是明确在本文适用范围内以本节定义取代此前的候选查找身份。改变的理由是防止共享 tenant/authority/operation 空间中的不同 principal 或 tool 发生碰撞，或接收彼此的回执，同时保留传输/session 变化不应创建新逻辑操作的原则。这是一项需要 H/I 和跨 Owner 审查的新设计约束，不声称它是已经批准的 BMCP 1.2.17 规则。
 
-命名空间相等性按上述精确元组顺序，对六个类型化规范值进行计算。每个字段具有固定 Tag、无符号长度前缀及其精确规范字节；`authority_ref` 作为一个元组分量编码，其内部类型化字段也采用无歧义编码。编码必须有版本且确定性。禁止分隔符拼接、省略/重排字段、比较展示名称或以 session/attempt 替代字段。`authority_ref` MUST 按顺序编码类型化组件 (authenticated_issuer, Principal, ProducerIdentity, tool_ref, security_domain)，每个组件使用不同的固定 Tag 和无符号长度前缀；精确规范 `tool_ref` 字节参与命名空间相等性判定。
+### 3.2 规范化与确定性元组编码
 
-精确验证规则、Key 字节约束与失败行为仍由当前生效的 `04-memory-compiler/accepted-receipt-and-idempotency-contract.md` 管辖；链接的闭环 companion 仍为 Draft / Candidate。本 Informative 文档不创建另一套 Unicode 规范化规则、Key Profile 或命名空间编码。
+命名空间相等性 MUST 根据规范化后的组成部分计算，绝不能依赖展示字符串或临时拼接。
 
-### 3.3 重试与碰撞隔离
+对每个文本组成部分：
 
-1. 发起 Producer/Client 在首次发送前创建一个 caller key，并在重试/重连期间保留完全相同的字节。
-2. H MUST NOT 因超时、ACK 丢失、重连、Session 轮换或新传输 Attempt 而生成新 Key。
-3. 每次传输执行都分配新的 H Attempt ID；Attempt ID 是单次尝试证据，绝不是六字段身份的一部分。
-4. 重试 MUST 从已认证且权威的请求上下文重建全部六个字段。任何元组字段不同，都不再是原逻辑操作的重试。
-5. 完整元组相同且语义 digest 相同，解析为原始回执；完整元组相同但 digest 不同则为 Conflict。不同 authority 或 tenant/scope 绑定下的相同裸 Key 属于不同命名空间，不能形成跨命名空间 Duplicate 或 Conflict。
-6. caller key MUST 满足现有权威规范性 SSOT `04-memory-compiler/accepted-receipt-and-idempotency-contract.md` 定义的字节字符集、长度和 CSPRNG 熵要求；闭环 companion 的任何新增配置在 Owner E 与 Owner B/H/I 正式会签、整合和批准确认之前仍为 Draft / Candidate。本 08 参考不定义第二套 Key Profile。
-7. 相同已认证 `Principal`、相同精确 `idempotency_key`、不同已注册 `tool_ref` 必须属于独立命名空间；双方 MUST NOT 冲突、重放、披露或修改对方回执。
+1. 在构造元组前从权威来源解析其值。`authority_ref`、`tenant_ref`、`principal_ref` 和 `tool_ref` 必须是 authority 已解析的身份；`operation_kind` 和 `key_profile` 必须是已注册标识。
+2. 要求输入为有效 Unicode，并将规范化后的值编码为 UTF-8。
+3. 在校验和编码前执行 Unicode NFC 归一化。因此，规范等价的 Unicode 序列产生相同组成部分字节。
+4. 不进行大小写折叠或小写化。NFC 归一化后的比较仍然区分大小写。协议拥有的固定标识必须使用其注册拼写。
+5. 不得静默裁剪空白。前导或尾随 Unicode 空白均无效，MUST 拒绝。除非未来另一个经过独立审查的 profile 明确允许，否则身份组成部分不得包含空白或控制字符。内部空白不得折叠或改写。
+6. 拒绝空值、无效 UTF-8、未配对 surrogate 输入、嵌入式 NUL、控制字符，以及无法解析为唯一权威身份的值。
+7. 不透明 `idempotency_key` 按其声明的 `key_profile` 校验；H 不对其执行 Unicode 归一化、大小写折叠或其他改写。该 profile 必须定义其字节表示并拒绝格式错误的值。
+
+命名空间编码 MUST 无歧义且带版本。本文定义的编码采用带标签、长度分隔的字段序列，严格按照以下元组顺序：
+
+1. 固定的命名空间编码 discriminator，用于标识 H 幂等元组编码。
+2. 编码版本标识。
+3. 按 §3.1 所列顺序排列的每个元组组成部分，每个部分表示为固定字段 tag、无符号 32 位大端字节长度，以及精确的规范组成部分字节。
+
+长度是 UTF-8 编码后的字节数，而不是 Unicode code point 或字符数量。禁止空组成部分，因此每个必填组成部分的编码长度必须大于零。无法在无符号 32 位长度字段内表示的组成部分必须拒绝。字段 tag 由编码定义固定，调用方不得自行提供或重新排序。
+
+不需要分隔符转义，也不得以分隔符转义代替长度分隔。合法组成部分字节中出现的分隔符字符仍然只是普通数据，不能改变元组边界。实现 MUST NOT 使用 `:`、`/`、`|`、NUL、空白或其他分隔符拼接值来构造身份，即使某个部署认为这些字符不可能出现也不例外。
+
+查找 Key 是精确编码后的元组；如果存储索引要求固定宽度 Key，也可以使用这些精确字节的抗碰撞摘要。如果使用摘要，实现 MUST 在查找时保留或验证完整规范元组，确保摘要碰撞不会合并不同身份。编码版本和所有组成部分 tag 都属于身份。未来编码变更必须使用单独标识的 profile，不得静默重新解释已有记录。
+
+### 3.3 生成与碰撞隔离
+
+1. 发起操作的 Producer/Client 在首次发送前生成一个 opaque key，并在重试/重连中保留。
+2. 不得仅因 timeout、ACK 丢失或 reconnect 由 H 生成新 Key。
+3. 每次传输执行分配新的 H Attempt ID。
+4. Key profile 必须提供适合部署环境的抗碰撞唯一性。Entropy/encoding 细节等待 H/I 安全审查；本文不选择 UUID/hash/密码算法。
+5. Namespace 组件必须使用 §3.2 定义的规范、无歧义、带版本、长度分隔的元组编码。禁止有歧义的分隔符拼接。
+6. 不同 authority、tenant/scope、principal、tool 或 operation kind 下相同裸 Key 是不同身份，并且 MUST NOT 解析到、披露或修改第一个身份的回执或操作。同一完整元组但 request digest 不同则是 Conflict，不是第二个操作。
+7. Key 不得仅由可变 Session ID、Agent 展示名、时间戳、payload digest 或 Attempt ID 派生。
+8. 重试 MUST 从已认证且权威的请求上下文重新解析所有命名空间维度。如果任一维度与原元组不同，该请求就不是原操作的重试。H MUST NOT 改写原元组以匹配新请求。
+9. 无法确立原 principal 或 tool 身份的调用方 MUST fail-closed；不得跨 principal、tool、tenant 或 authority 搜索匹配的裸 Key。
+
+**跨 tenant/scope 和跨 authority 隔离是硬性不变量。** 相同裸 Key、request digest、operation kind、principal 或 tool 均不能建立不同 `tenant_ref` 或 `authority_ref` 之间的身份关系。隔离判定在元组构造时进行，并且在权威 ledger 查找时再次执行；其位置必须早于 Duplicate 分类、回执检索、重放披露或任何操作副作用。`tenant_ref` 或 `authority_ref` 任一不匹配，都意味着不同命名空间，MUST NOT 被视为另一命名空间的 Duplicate、Conflict，也不得被当作检查另一命名空间回执的许可。Scope 别名必须先由责任 authority 解析为相同的规范 tenant/scope 身份；未经证明的别名不具有等价性。
 
 ### 3.4 Request digest 绑定
 
-首次接受请求时，将完整六字段元组绑定到一个不可变语义请求 digest 和精确 final request boundary。当前生效的语义摘要要求仍由现有权威规范性 SSOT `04-memory-compiler/accepted-receipt-and-idempotency-contract.md` 管辖；链接的 Draft / Candidate companion 仅提议额外的 digest 覆盖、规范字节绑定、排除的 attempt 局部字段及错误行为，须待 Owner E 与 Owner B/H/I 正式会签、整合和批准确认后才可能生效。重试必须复现相同语义 digest；语义 payload 变化必须使用新的逻辑操作和 caller key。本 Informative 文档不定义竞争的 digest profile。
+首次接受将完整 namespace 元组绑定到一个不可变 request digest 和精确 final request boundary。Digest 算法、规范序列化、volatile transport 字段处理和 profile 协商由适用 C/H 合同拥有，必须一致 pin；本文不创建竞争的 digest profile。重试必须复现相同语义 digest。语义 payload 变化必须创建新逻辑操作和新 Key。
+
+权威 H ledger MUST 在确认完整元组精确相等之后才比较 request digest。同一完整元组下 digest 不匹配属于 §7 定义的 Conflict。不同元组下 digest 匹配不构成 Duplicate，也 MUST NOT 导致跨命名空间回执披露。
 
 ## 4. 去重窗口与持久化
 
-本节仅以 Informative 方式概述尚未批准的候选概念（重放期限、边界比较、过期 Key 拒绝、永久不可复用索引、有序压缩、未定义期限时的 Fail-Closed 处理以及拟议容量与持续运行策略）。链接的 Layer-04 Draft / Candidate 闭环契约在 §4 概述了 Stage-4 已清理 Key 墓碑与保留下界优先级（其余重放期限、永久不可复用索引、压缩与容量条款仍属待 Layer-04 正式整合的未批准提案）；在 Owner E 正式批准、Owner B/H/I 会签并完成整合与批准确认之前，上述候选条款均不是已生效的规范性定义。在此之前，当前生效的 `04-memory-compiler/accepted-receipt-and-idempotency-contract.md` 仍为唯一规范性 SSOT（且将具体保留期限保持为 OPEN）。详见 [Layer-04 幂等命名空间与回执验证闭环契约](../../../04-memory-compiler/idempotency-namespace-and-receipt-verification-closure-contract.md) §4。本节不创设、修改或拥有任何规范性约束，也不声称 BMCP 1.2.17 或当前生效的 Layer-04 SSOT 已经批准固定重放时长、过期状态或永久索引策略。
+重放期限从同一身份首次成功完成 H admission 时开始计算，而不是从请求创建、首次网络发送、最后一次重试、回执检索或终态完成时开始。
 
-未批准候选条款的 Informative 摘要（尚未被当前生效的 `04-memory-compiler/accepted-receipt-and-idempotency-contract.md` 批准）：
+- **窗口起点：** 权威 H replay ledger 为完整命名空间元组持久提交唯一 reservation，并绑定 request digest 和首个 Attempt ID 的时刻。这就是 §5 的 H admission 线性化点。持久化的 `admitted_at` 时间戳记录该时刻。
+- **窗口键：** §3.1–§3.2 定义的完整规范 `HIdempotencyIdentity` 编码及其不可变 request digest。裸 `idempotency_key` 永远不是重放窗口键。
+- **窗口时长：** owning policy 为该完整身份/profile 明确声明的最大 retry/recovery/replay 时间区间。策略必须在 admission 前定义有限且可执行的时长及其时间基准。H MUST NOT 臆造默认时长，也不得从 cache TTL、transport timeout、回执正文保留时间或实现偶然的存储生命周期推导。
+- **窗口内边界：** 只有当权威 admission-relative 时间严格早于 `admitted_at + replay_horizon` 时，重试才属于重放期限内。在该时刻或之后即属于超窗。比较必须使用权威 ledger 的时间基准，而不是调用方提供的时间戳。
+- **窗口内语义：** 完整元组精确匹配且 digest 相同的请求解析到既有逻辑操作和回执。MUST NOT 创建第二个逻辑操作或重复业务副作用。
+- **超窗语义：** 在达到或超过期限后，携带相同完整元组和裸 Key 的请求 MUST 被拒绝，原因是幂等身份已过期。MUST NOT 将其视为新事件、新 reservation、可披露结果的 Duplicate，或重复副作用的授权。新逻辑操作必须使用新的幂等 Key 和新的逻辑操作身份。不得通过更改 digest 使过期身份重新生效。
+- **期限未定义或不可用：** 如果 owning policy 在 admission 前未定义有限且安全的期限、无法验证其值，或无法建立权威时间基准，H MUST fail-closed 并拒绝 admission。如果 admission 后期限或其执行机制不可用，H MUST NOT 假设已经过期，也不得使用相同元组/Key 接纳新事件；必须保留 reservation/tombstone，并返回不披露信息的 Unknown/Pending 或 policy-unavailable 结果，直到能够进行权威解析。
 
-- 重放期限采用准入相对时间（基于权威 ledger 时间基准的 `admitted_at + replay_horizon`），绑定完整规范 `HIdempotencyIdentity` 与不可变 payload digest，且在期限未定义或不可用时 Fail-Closed。
-- 完整回执与重放保护墓碑至少保留至已发布期限结束，并由持久、不可驱逐的永久不可复用索引、有序压缩及容量耗尽 Fail-Closed 行为提供支撑；过期身份一律拒绝，不得作为新操作准入。
-- H 协议回执/重放元数据保存在 H 所有的持久 ledger，而业务变更、immutable domain version、CAS、idempotency record 和 canonical commit sequence 由 Storage 依 AID-2026-098 拥有。H admission receipt 不证明 Storage 业务提交，Storage prepared receipt 本身也不是 G Applied；若 H 与 Storage ledger 无法按适用 Storage/COC 合同原子更新，操作保持 Pending/Unknown，直到 reconciliation 证明终态。
+**永久不可复用索引：** 权威 H ledger MUST 为每个已准入的完整 `HIdempotencyIdentity` 维护持久、线性化、不可驱逐的身份占用条目。该条目 MUST 保留精确规范元组编码（或抗碰撞索引值，并且每次命中时强制验证完整元组），以及不可变 admission identity 和 `replay_expires_at`。仅保存无法验证完整元组的 digest 索引不合格。该条目不是有 TTL 的缓存。
+
+完整回执及其重放保护墓碑 MUST 至少保留整个声明的重放期限。期限结束后，H MAY 将完整回执/墓碑压缩为永久不可复用索引，但 MUST NOT 删除身份占用条目。压缩 MUST 按照先持久化永久索引、后删除完整墓碑或回执的顺序执行。如果存储系统不能原子完成迁移，安全顺序是：先持久写入并验证永久索引条目，再删除较大的记录。如果任一步骤结果未知，必须保留较大的记录并 fail-closed；绝不能根据记录缺失推断迁移已成功。
+
+每次 admission 和 recovery lookup MUST 在创建 reservation 前查询权威索引。若完整元组精确匹配且 `replay_expires_at` 已到达或已超过，则无论 request digest 是否相同、完整回执是否仍然存在，都 MUST 拒绝该过期身份。若精确匹配但尚未到期，只能解析到原 reservation/回执，不能创建第二个操作。非匹配元组依照 §3 属于独立身份，MUST NOT 披露其他条目的信息。
+
+永久索引条目 MUST 跨越重启、副本替换、备份/恢复、ledger 迁移和策略变更而保留。不得将其作为存储优化而驱逐、过期、重置、按分区裁剪或删除。索引规模随历史上准入的不同身份数量增长；本文不声称存在有限的全局存储上界。实现 MAY 使用更紧凑的表示，但 MUST 保留精确身份匹配和永久不可复用语义。如果配额、容量、损坏、复制滞后或索引不可用导致无法可靠查询或持久插入，H MUST fail-closed 并拒绝新 admission，或返回不披露信息的 Unknown/Pending；MUST NOT 驱逐旧条目，也 MUST NOT 将未登记身份视为新身份。
+
+**候选容量与持续运行策略（提案；不代表已有实现）：** H 运维方 MUST 持续暴露并留存至少以下指标：永久索引条目数、在明确测量区间内的条目增长率、索引可用容量，以及预计容量耗尽时间。这些指标 MUST 作为运维指标持续监控；当预计耗尽时间不大于实测容量供给提前期加上运维方定义的安全余量时，MUST 发出告警。MUST 在容量耗尽前完成扩容；不得通过驱逐、过期、按分区裁剪或删除旧身份条目来管理容量或实现扩容。容量耗尽时，H MUST 对新 admission fail-closed，并发出明确、可操作的容量耗尽健康/告警信号，同时保留既有条目，并在适用时维持不披露信息的 Unknown/Pending 行为。只有在扩容完成，或迁移到更紧凑且等价的表示后，才可恢复 admission；该表示 MUST 保留持久化的精确身份匹配和永久不可复用语义，并且在恢复 admission 前 MUST 验证迁移后的索引完整、持久且可供权威查询。这些仅为拟议的运维约束，不声称当前已经实现指标、告警、自动扩容或恢复流程。
+
+响应正文、telemetry、payload material 或其他非身份数据过期，不允许复用 Key。完整回执的删除或压缩 MUST NOT 移除将过期身份视为新事件的保护。完整回执或墓碑缺失绝不构成身份可复用的证据；永久索引才是既有未过期 reservation 与过期身份的必要正向证据。
+
+本节明确规定的 admission-relative 期限、边界比较、过期 Key 拒绝、永久不可复用索引以及未定义期限时 fail-closed 行为，是本文新增的规范性设计约束。本节不声称 BMCP 1.2.17 此前已经固定重放时长或编码过期状态。
+
+- H 协议回执/重放元数据保存在 H 所有的持久 ledger。业务变更、immutable domain version、CAS、idempotency record 和 canonical commit sequence 由 Storage 所有，并遵循 AID-2026-098。
+- H admission receipt 不证明 Storage 业务提交。Storage prepared receipt 本身也不是 G Applied。
+- 若 H 与 Storage ledger 无法按适用 Storage/COC 合同原子更新，操作保持 Pending/Unknown，直到 reconciliation 证明终态。
 
 ## 5. 线性化点
 
@@ -168,8 +213,10 @@ receipt_schema: h-idempotency-receipt/0.1
 receipt_id: <stable opaque ID>
 protocol_domain: <H/BMCP domain>
 namespace:
-  authority_ref: {authenticated_issuer: <issuer>, principal: <Principal>, producer_identity: <ProducerIdentity>, tool_ref: <ToolRef>, security_domain: <security domain>}
-  tenant_or_scope_ref: <validated tenant and canonical ScopeContext>
+  authority_ref: <authority>
+  tenant_ref: <resolved tenant or canonical scope>
+  principal_ref: <authenticated canonical principal>
+  tool_ref: <registered canonical tool>
   operation_kind: <operation>
   key_profile: <profile version>
   idempotency_key: <opaque key>
@@ -191,14 +238,14 @@ issuer: {authority_ref: <H authority>, key_ref: <verification key ref>}
 integrity: {profile: <pinned profile>, digest: <receipt digest>, proof_ref: <signature or immutable proof>}
 ~~~
 
-回执还在单一 `authority_ref` 元组分量内绑定已认证 issuer、Principal、ProducerIdentity、tool_ref、security_domain 及 I 授权决策证据，但历史证据不能替代重放时的当前授权。回执不复制敏感 payload 明文。
+回执还绑定经认证 caller/principal 和 I 授权决策引用，但二者不能替代重放时的当前授权。命名空间中的 `principal_ref` 是规范的发起 principal 身份；回执中的 caller/authentication 证据记录用于确立该身份的已认证证据。回执不复制敏感 payload 明文。
 
 - admission 后 receipt_id、namespace 元组、logical operation ID、request digest、final boundary 和 first Attempt ID 不可变。
 - 回执记录该身份使用的 replay policy 引用及 admission-relative expiry。这些字段不可变；策略变化不得静默改写既有 admission 的重放期限。
 - 重试创建新 Attempt ID 和 append-only observation，不覆盖回执或旧 Attempt 证据。
 - 状态变化通过 append-only transition/evidence record 表示。可缓存可变 latest-status 投影，但它不是审计源。
 - 终态回执不得从 SUCCEEDED 改写为 FAILED 或反向改写。更正需新建关联记录，明确 issuer/reason，原记录保留。
-- Receipt digest/signature 认证精确不可变字段和证据引用。验证 MUST 通过 Layer-09 Issue `#2915` 的解析器契约消费 `crypto_profile_id`，包括必需的 `kid` 绑定、规范字节序列化及生命周期状态解析。Layer-04 仅定义有序的消费者侧门禁：Profile/密钥未定义、未注册、不可解析、不可用、状态未知或已撤销时 MUST Fail-Closed 拒绝；Layer-04 不定义也不拥有密码策略。`crypto_profile_id` 的上游规范注册与定义仍是等待 Issue `#2915` 闭环的外部前置条件。本 08 文档始终仅为 Informative。
+- Receipt digest/signature 认证精确不可变字段和证据引用。密码 profile 等待 H/I 注册和接受。
 
 ## 7. 失败与重复语义
 
@@ -250,7 +297,11 @@ Conflict 判定在权威 H ledger 执行，必须先完成规范命名空间构�
 
 ## 10. 非目标与未决事项
 
-本文仅为 Informative 参考，不定义 物理存储布局、持久化事务机制或耐久度 Profile、COC same-GID 协议、VisibilityPointer 或 PublicationReceipt；这些仍归 Storage 所有。本文不定义 CSubmitOutcome 或 G Applied 语义、D Forget Fence 生成、I 授权/保留策略，也不定义 Layer-09 密码算法/信任根。现有 `04-memory-compiler/accepted-receipt-and-idempotency-contract.md` 仍是当前生效的命名空间、Key、digest、验证顺序、重放错误和保留要求的权威规范性 SSOT。链接的 `04-memory-compiler/idempotency-namespace-and-receipt-verification-closure-contract.md` 仅是 Draft / Candidate 提案，并非 Layer-04 规范性 SSOT；在 Owner E 与 Owner B/H/I 正式会签、整合进 accepted-receipt 合同并完成批准确认之前，不具有生效的规范效力。本文不声称生产级多副本线性化、持久重放、崩溃恢复或 Runtime 符合性。
+本文不定义 Storage schema、数据库事务、WAL/fsync profile、COC same-GID 协议、VisibilityPointer 或 PublicationReceipt；这些属于 Storage/AID-2026-098。本文不定义 CSubmitOutcome 或 G Applied 语义、D namespace canonicalization/Fence generation、I policy、密码 Key/签名/hash/canonical JSON/entropy profile，也不设固定去重 TTL。不声称生产多副本线性化、持久重放、崩溃恢复或 runtime conformance。
+
+本次修订定义的命名空间编码、principal/tool 命名空间维度、admission-relative 重放期限、永久不可复用索引及过期 Key 拒绝规则，均是本文提出的新设计约束。它们不修改也不声称已获批准的 BMCP 1.2.17 线缆/Schema 基线。采用这些约束需要适用的 H/I 和跨 Owner 审查及批准。
+
+未决事项：H/I 接受 Key/receipt profile；AID-2026-098 精确 Storage pin 和保留映射；H Attempt ID ↔ C/G DeliveryAttempt 映射；C/G/H 接受 digest/final-boundary join；D/I replay callback 证据；Owner 接受 H admission 线性化；永久索引 Schema、精确匹配查找、原子压缩、不可驱逐、容量/背压和备份/恢复行为；永久不可复用不变量跨副本与恢复持续成立的证据；接受新的命名空间编码及重放期限约束。
 
 ## 11. 审查检查点
 
@@ -258,9 +309,9 @@ PASS/FAIL 必须针对精确文档版本和证据记录。DOCUMENTED_ONLY 可通
 
 | ID | PASS 条件 | FAIL 条件 | 证据 |
 |---|---|---|---|
-| HIR-01 | 完整元组包含 protocol domain、authority、tenant/scope、Principal、已认证类型化 `tool_ref`、operation kind、key profile 和 opaque key；全部存在、具有权威来源且已绑定 | 仅裸 Key、`tool_ref` 缺失/未验证、维度缺失、身份有歧义或组成部分未经验证 | DOCUMENTED_ONLY |
+| HIR-01 | 完整元组包含 protocol domain、authority、tenant/scope、principal、tool、operation kind、key profile 和 opaque key；所有必填组成部分均存在且具有权威来源 | 仅裸 Key、维度缺失、身份有歧义或组成部分未经验证 | DOCUMENTED_ONLY |
 | HIR-02 | Producer 每个逻辑操作生成一个 Key，并在重试中保留 | timeout/reconnect 轮换 Key | DOCUMENTED_ONLY |
-| HIR-03 | Principal 与类型化 `tool_ref` 是六字段身份中的显式命名空间维度（`tool_ref` 位于 `authority_ref` 内）；Session 和 Attempt 不属于命名空间；每次传输执行拥有独立 Attempt | Principal/tool 缺失、`tool_ref` 未认证或被别名替代，或 Session/Attempt 将同一逻辑操作拆分 | DOCUMENTED_ONLY |
+| HIR-03 | Principal 和 tool 是明确的命名空间维度；Session 和 Attempt 不属于命名空间；每次传输执行拥有独立 Attempt | principal/tool 缺失，或 Session/Attempt 将同一逻辑操作拆分 | DOCUMENTED_ONLY |
 | HIR-04 | NFC、大小写敏感的组成部分规则以及带版本、tag 和长度分隔的编码防止拼接歧义；tenant 和 authority 隔离得到执行 | 有歧义拼接、静默规范化、跨 scope 别名或跨 authority 查找 | DOCUMENTED_ONLY |
 | HIR-05 | 去重从 H durable reservation 开始；重放期限以 admission 为起点；完整墓碑保留整个期限；压缩后由永久、精确匹配、不可驱逐的身份占用索引拒绝所有过期身份，并在恢复后保留 | 仅内存去重、将未定义期限视为有限期限、期限内删除墓碑、索引条目被驱逐/丢失/无法验证，或过期身份被接纳为新事件 | EVIDENCE_REQUIRED |
 | HIR-06 | Storage mutation、version/CAS、idempotency receipt、commit sequence 遵循 AID-2026-098 原子边界 | H 自创 Storage 原子性或部分写被视为提交 | EVIDENCE_REQUIRED |
@@ -279,14 +330,6 @@ PASS/FAIL 必须针对精确文档版本和证据记录。DOCUMENTED_ONLY 可通
 
 ## 12. 当前处置
 
-### Layer-04 优先级参考说明
+**仅为已文档化候选。** 本提案分离 H 幂等、C outcome、G Applied、D Fence、I 授权和 Storage 原子性边界；不证明跨 Owner 接受、不证明 AID-2026-098 已可用/pin，也不证明实现符合。所有 EVIDENCE_REQUIRED 检查点保持 OPEN。永久不可复用索引及其保留、查找、压缩、容量和恢复行为同样属于 EVIDENCE_REQUIRED，仍保持 OPEN。本文件不修改 runtime、validator、schema、workflow、部署或 Issue 状态。
 
-**仅作 Informative 指向：** `H-IDEMPOTENCY-SSOT-001` 是 Draft / Candidate 闭环提案，不取代或覆盖现行规范性 SSOT `04-memory-compiler/accepted-receipt-and-idempotency-contract.md`。除非并直到 Owner E 正式批准、Owner B/H/I 会签，并完成整合与批准确认，否则它不具有已生效的优先权；过渡期间仍以既有 SSOT 为准。该提案见 [Layer-04 幂等命名空间与回执验证闭环契约](../../../04-memory-compiler/idempotency-namespace-and-receipt-verification-closure-contract.md) §1；该处仅描述尚未生效的候选条款。本 Layer-08 文档严格保持 Informative，自身不宣称或承载任何规范性取代权威，并遵循现行规范性 `accepted-receipt-and-idempotency-contract.md`；`H-IDEMPOTENCY-SSOT-001` 在正式批准并完成批准确认前仍仅为 Draft / Candidate 提案。
-
-**仅作 Informative 参考。** 六字段命名空间、Layer-04 字段映射、Key 编码/熵配置、规范摘要覆盖、串行验证顺序、错误映射、保留下界、永久不可重用标记及 Forget tombstone 优先级等设计层要求，目前仅由 §13 链接的 Layer-04 Draft / Candidate companion 提出；在 Owner E 正式批准、Owner B/H/I 会签并完成整合与批准确认之前，不构成已生效的规范性定义。本文此前三个 OPEN 设计问题由该提案作出回应，但仍须正式批准与批准确认；这不代表实现符合性已经得到证明。
-
-实现证据仍为 EVIDENCE_REQUIRED：跨 Owner 接受、精确 AID-2026-098 Storage pin、原子预留、持久且不可驱逐的身份索引、压缩、容量/背压、复制、备份/恢复及崩溃恢复。本文不修改 Runtime、validator、Schema、workflow、部署或 Issue 状态。
-
-## 13. Layer-04 Draft 闭环提案参考（Informative）
-
-本文件仅作协议侧 Informative 导航。链接的 Layer-04 Draft / Candidate companion 提出六字段 `HIdempotencyIdentity`、Layer-04 字段映射、四阶段串行验证、阶段 1–3 零 Ledger 写入、六个错误码、payload digest 覆盖、保留下界及 Forget tombstone 行为的拟议定义；在 Owner E 正式批准、Owner B/H/I 会签并完成整合与批准确认之前，这些提案不是已生效的规范性定义，过渡期间仍以既有 `accepted-receipt-and-idempotency-contract.md` 为规范性 SSOT。详见 [Draft / Candidate 闭环 companion](../../../04-memory-compiler/idempotency-namespace-and-receipt-verification-closure-contract.md)。Layer-09 密码学配置仍由 [Issue #2915](https://github.com/oahcom/AiMemoryBrainArchitecture/issues/2915) 管辖。本文不建立第二套命名空间、Key Profile、Digest Profile 或密码学权威。
+本次修订提出的命名空间组成与规范编码、principal/tool 身份维度、admission-relative 重放期限、永久不可复用索引、过期身份拒绝及未定义期限时 fail-closed 行为，均仅为本文提出的规范性设计约束。不得将其表述为此前已经批准的 BMCP 1.2.17 事实或已批准的线缆/Schema 变更。

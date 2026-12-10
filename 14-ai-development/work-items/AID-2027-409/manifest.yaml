@@ -19,9 +19,6 @@ scope:
     - "04-memory-compiler/idempotency-namespace-and-receipt-verification-closure-contract.md"
     - "docs/en/04-memory-compiler/idempotency-namespace-and-receipt-verification-closure-contract.md"
     - "docs/zh-CN/04-memory-compiler/idempotency-namespace-and-receipt-verification-closure-contract.md"
-    - "08-bmcp-protocol/h-idempotency-namespace-and-replay-boundary-contract.md"
-    - "docs/en/08-bmcp-protocol/h-idempotency-namespace-and-replay-boundary-contract.md"
-    - "docs/zh-CN/08-bmcp-protocol/h-idempotency-namespace-and-replay-boundary-contract.md"
     - "14-ai-development/work-items/AID-2027-409/manifest.yaml"
     - "14-ai-development/work-items/AID-2027-409/prompt-v1.md"
     - "14-ai-development/work-items/AID-2027-409/session-evidence.md"
@@ -39,9 +36,6 @@ documentation:
   - {path: "04-memory-compiler/idempotency-namespace-and-receipt-verification-closure-contract.md", relationship: design}
   - {path: "docs/en/04-memory-compiler/idempotency-namespace-and-receipt-verification-closure-contract.md", relationship: reference}
   - {path: "docs/zh-CN/04-memory-compiler/idempotency-namespace-and-receipt-verification-closure-contract.md", relationship: reference}
-  - {path: "08-bmcp-protocol/h-idempotency-namespace-and-replay-boundary-contract.md", relationship: design}
-  - {path: "docs/en/08-bmcp-protocol/h-idempotency-namespace-and-replay-boundary-contract.md", relationship: reference}
-  - {path: "docs/zh-CN/08-bmcp-protocol/h-idempotency-namespace-and-replay-boundary-contract.md", relationship: reference}
   - {path: "14-ai-development/work-items/AID-2027-409/manifest.yaml", relationship: evidence}
   - {path: "14-ai-development/work-items/AID-2027-409/prompt-v1.md", relationship: reference}
   - {path: "14-ai-development/work-items/AID-2027-409/session-evidence.md", relationship: evidence}
@@ -52,9 +46,6 @@ implementation:
     - "04-memory-compiler/idempotency-namespace-and-receipt-verification-closure-contract.md"
     - "docs/en/04-memory-compiler/idempotency-namespace-and-receipt-verification-closure-contract.md"
     - "docs/zh-CN/04-memory-compiler/idempotency-namespace-and-receipt-verification-closure-contract.md"
-    - "08-bmcp-protocol/h-idempotency-namespace-and-replay-boundary-contract.md"
-    - "docs/en/08-bmcp-protocol/h-idempotency-namespace-and-replay-boundary-contract.md"
-    - "docs/zh-CN/08-bmcp-protocol/h-idempotency-namespace-and-replay-boundary-contract.md"
   tests: ["python3 scripts/ci/check_work_item_documentation_links.py --tree HEAD", "python3 scripts/check_bilingual_docs.py", "python3 scripts/check_source_revision_pointers.py"]
 session_evidence:
   - role: "Worker session for AID-2027-409 registration and PR #3350 convergence."
