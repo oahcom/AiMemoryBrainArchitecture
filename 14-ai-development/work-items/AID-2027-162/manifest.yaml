@@ -9,7 +9,8 @@ risk_rationale: >-
   modify crates/**, scope-and-revocation-policy.md, or 14-ai-development/work-items/INDEX.md.
   No human Owner risk assessment is recorded.
 status: IN_PROGRESS
-id_status: PROVISIONAL
+id_status: CLAIMED
+base_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
 sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: NOT_ASSIGNED
 acceptance_authority: NOT_ASSIGNED
