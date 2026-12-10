@@ -225,7 +225,7 @@ Status: CANDIDATE
 
 ### 精确修订版本与可见性引用
 
-G 所拥有的、引用 Claim、Fact 或派生工件的 ContextVersion 记录，MUST 绑定精确的不可变修订版本引用以及适用的 ForgetFenceCursor；不得使用不断变化的当前 Claim 头版本替代固定的 ClaimRevisionRef。
+G 所拥有的、引用 Claim、Fact 或派生工件的 ContextVersion 记录，MUST 绑定精确的不可变修订版本引用以及适用的 ForgetFenceCursor；MUST NOT 使用不断变化的当前 Claim 头版本替代固定的 ClaimRevisionRef。
 
 ### 受保护的提交与发布
 
