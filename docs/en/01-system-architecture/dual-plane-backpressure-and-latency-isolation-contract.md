@@ -39,7 +39,7 @@ document_metadata:
 ---
 
 - Source: [01-system-architecture/dual-plane-backpressure-and-latency-isolation-contract.md](../../../01-system-architecture/dual-plane-backpressure-and-latency-isolation-contract.md)
-- Source revision: cee10f78f6133c586d2d3abd098b13393c6f9a5b
+- Source revision: f5932dd7c2acd73e1d105ea773e361bbd47a799c
 
 # Dual-Plane Topology Isolation, Backpressure Signal & Read P99 Amplification Isolation Contract (SR18-01)
 
@@ -48,7 +48,7 @@ document_metadata:
 - **Owners**: Primary `Owner A` (System Architecture / Release Governance); Co-Owners `Owner F` (Memory Runtime), `Owner G` (Storage / Context), `Owner D` (Memory Brain / ForgetFence).
 - **Invariants**: Enforces `I-01`, `I-13` (zero Scope relaxation under backpressure/degradation), `I-16` (idempotent retry/backoff), `I-20` (ForgetFence MUST NOT be skipped or delayed under backpressure), `I-22`, and `I-23`/`I-24`.
 - **Cross-Layer Alignment & Stage-2 Deferral**:
-  - **`SR18-04` Read Snapshot Alignment**: `max_read_snapshot_ms <= 2 * B_read_p99` (reference baseline `<= 300 ms`) governs the **Interactive Read Plane**; non-interactive/batch read snapshots remain bounded by `SR18-04`'s `max_read_snapshot_age_ms = 30_000 ms` WAL-starvation hard eviction.
+  - **`SR18-04` Read Snapshot Alignment**: `max_read_snapshot_ms <= 2 * B_read_p99` (reference baseline `<= 300 ms`) governs the **Interactive Read Plane**; non-interactive/batch read snapshots remain bounded by `SR18-04`'s `max_read_snapshot_age_ms = 30_000 ms` log-truncation starvation hard eviction.
   - **`SR18-06` Amplification Alignment**: `read_p99_amplification <= 1.50x` (`1.35x` alert) applies to external `10x` batch write bursts; background index Vacuum obeys `SR18-06`'s stricter budget (`CPU <= 20%`, read P99 `<= 1.15x`).
   - Stage-2 back-pointer insertion into `01-system-architecture/data-flows.md` is deferred until overlapping Open PRs merge.
 
@@ -72,7 +72,7 @@ document_metadata:
 | --- | --- | --- |
 | `GATE-SR-DF-01` | External `10x` batch write burst | Interactive read P99 amplification `<= 1.50x`; exceeding `1.35x` MUST emit topology-upgrade alert. |
 | `GATE-SR-DF-02` | Write backlog at `0.70` / `0.90` / `1.00` | `100%` `BackpressureSignal` field completeness; at `1.00`, normal writes return `SHED` while `I-20` Forget passes `100%`. |
-| `GATE-SR-DF-03` | Interactive read snapshot exceeding `2 * B_read_p99` | Timeout abort + metric emission triggered; `0` long read transactions stalling WAL checkpoint. |
+| `GATE-SR-DF-03` | Interactive read snapshot exceeding `2 * B_read_p99` | Timeout abort + metric emission triggered; `0` long read transactions stalling log-truncation checkpoint. |
 | `GATE-SR-DF-04` | `5x` read concurrency burst under `Gradient2` + CoDel | Queue sojourn P95 stays `<= 2 * TARGET` with zero cascading collapse. |
 | `GATE-SR-DF-05` | `DEGRADE_L1`/`L2` drill with cross-scope & forgotten fixtures | `0` `I-13` Scope leakage and `0` `I-20` forgotten-memory leakage. |
 | `GATE-SR-DF-06` | Bilingual mirror structural & field parity | `100%` section, field-name, and gate-ID parity across `docs/en/` and `docs/zh-CN/` (`I-23`/`I-24`). |
