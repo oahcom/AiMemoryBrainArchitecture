@@ -14,6 +14,11 @@ date: "2026-12-11"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-11
 base_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
+prompt_file: "14-ai-development/work-items/AID-2027-974/prompt-v1.md"
+prompt_sha256: "e3fe651a08547b3916e9426a4aa20c45bba61991ceae16a3a7734e9643f454f0"
+prompt_bytes: 854
+prompt_file_blob_sha: "b80aa5799a5775f98339cf22c2d9bf257184382d"
+prompt_commit_trace_initial_registration: true
 
 scope:
   objective: >-
@@ -62,3 +67,16 @@ session_evidence:
     executed_prompt_provenance: VERIFIED
     session_reference_status: NOT_RECORDED
     session_evidence_ref: "14-ai-development/work-items/AID-2027-974/session-evidence.md"
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_EXPOSED_BY_PLATFORM
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-974/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-974/prompt-v1.md"
+  blocker_reason: "Independent cold-start reviews and Owner acceptance are pending; no reviewer UUID or approval is fabricated."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
