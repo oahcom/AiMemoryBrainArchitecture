@@ -69,7 +69,7 @@ This contract defines one fail-closed decision boundary for the sequence:
 
 This contract does not authorize a person, worker, bot, or ordinary GitHub merge action to self-merge. It does not replace required CI, branch protection, release-train approval, independent cold-start review, security freeze controls, or the human ratification rules in GOV-DOC-002 / the related #3423 contract. It does not grant a free-text comment the status of an attestation.
 
-The normative authority for owner-to-path assignment is the repository's currently ratified Owner A–I responsibility matrix and governance owner register. This document deliberately does not invent or duplicate that matrix. A resolver MUST identify and pin the exact matrix revision used for a decision. If that authoritative mapping cannot be read, is stale, is contradictory, or does not classify a changed path, fast-track eligibility MUST be denied.
+The sole normative authority for Owner A–I path-prefix assignment is `scripts/ci/config/release-owners.json` from the target release branch base commit. Every decision MUST bind the exact base commit SHA and the SHA-256 digest of the raw UTF-8 file bytes; the pinned baseline for this contract is base commit `88ec0983d2d39b085fe346dda07566c610d26a84`, Git blob `eae0b46a381549b10994f5dfdf0803dc393285df`, SHA-256 `2492d7d0ccd193850569e4818eda33721834ef32986b4af9a64dccd8c07b00b7`. The resolver MUST reject a missing file, base mismatch, digest mismatch, unreadable or malformed JSON, duplicate/conflicting prefix declarations, and any path with no matching prefix. `01-system-architecture/responsibility-matrix.md` is only a capability-to-Owner crosswalk; its current metadata is `Under-Review` / `Pending-Reapproval`, and it MUST NOT be used as a path-prefix table or substitute for `release-owners.json`.
 
 ## 2. Terms and immutable inputs
 
@@ -105,7 +105,7 @@ The accepted identifiers are `A` through `I` and `META_GOV`. An unknown, malform
 
 ### 3.3 Changed-path ownership source
 
-The resolver MUST classify every path in the PR's complete diff against the pinned Owner A–I responsibility matrix:
+The resolver MUST classify every path in the complete PR diff using only the pinned `release-owners.json` path-prefix table. Normalize repository-relative paths to forward slashes before matching. Apply longest-prefix-wins: shorter ancestor prefixes are superseded; all owners attached to the exact longest matching prefix are unioned monotonically. Evaluate both old and new paths for renames, and each source/destination path for copies. A duplicate prefix with conflicting source records, malformed prefix, ambiguous normalization, or unmapped path is a hard failure; never guess from the responsibility matrix, filename, or nearest directory.
 
 - Added or modified files contribute their new path.
 - Deleted files contribute their old path.
@@ -129,7 +129,11 @@ High-risk classification is additive and cannot be disabled by labels or path ma
 
 If a change belongs to more than one class, all overlays apply. If the classifier cannot determine whether a changed path or semantic change belongs to a high-risk class, the PR is ineligible for fast-track and MUST receive strict owner review.
 
+For `META_GOV`, the authoritative identity and authorization record MUST exist in `release-owners.json` or the controlled master Owner registry and MUST bind the immutable owner identity, authorized stewards, and validity interval. The pinned base `release-owners.json` currently contains no `META_GOV` registration. Therefore any PR whose Issue declaration, path mapping, or high-risk overlay requires `META_GOV` MUST fail closed for fast-track until an approved registration is present and independently verified; it MUST return to the full strict release-train review. No label, inferred identity, responsibility-matrix row, or worker assertion can implicitly authorize `META_GOV`.
+
 ### 3.5 Resolution output and fail-closed cases
+
+The `input_digest` MUST be SHA-256 over RFC 8785 canonical JSON of exactly these inputs: (1) the linked Issue metadata snapshot, including Issue number, state, labels, and structured ownership metadata; (2) `diff_manifest_digest`; (3) the fixed Owner mapping configuration identity consisting of target base commit SHA plus raw-file SHA-256 of `scripts/ci/config/release-owners.json`; and (4) the high-risk-domain rule-set identifier and immutable version. No timestamps, unordered collections, display names, or ambient defaults may enter the digest. Missing any input makes resolution ineligible.
 
 The resolver MUST emit a deterministic resolution record containing the Issue owner set, per-path owner map, high-risk overlays, sorted final `required_owners`, matrix revision, input digest, and a verdict. The final set MUST be non-empty.
 
@@ -179,9 +183,11 @@ The controlled governance service MUST create a signed aggregate only after it i
 
 - `attestation_id`, schema version, repository, PR number, linked Issue number, target release branch, exact `head_sha`, and `content_diff_digest`;
 - exact sorted `required_owners` and `acked_owners` arrays;
-- the acknowledgement IDs, owner IDs, signer identities, and exact SHA for every accepted acknowledgement;
+- the acknowledgement IDs, owner IDs, signer immutable user IDs, signer `session_uuid` values, and exact SHA for every accepted acknowledgement;
 - the pinned owner-matrix revision and Required-Owner resolution digest;
 - the required-check configuration digest and a per-check snapshot (name, conclusion, completion time, and checked head SHA);
+- `required_checks_policy_ref` and `required_checks_policy_digest`: the immutable reference and SHA-256 of the exact authoritative required-check policy snapshot used for this decision; both are mandatory and the digest MUST equal `required_check_config_digest`.
+- Each `RequiredCheck` MUST bind `check_run_id`, trusted `app_id` (GitHub Actions is `15368`), `status: COMPLETED`, `conclusion: SUCCESS`, completion time, and exact checked HEAD SHA. Any missing check, missing run ID, untrusted/mismatched app ID, non-COMPLETED status, or non-SUCCESS conclusion MUST fail closed. The authoritative source is the target branch's live GitHub branch-protection required-status-check configuration plus applicable active repository rulesets, read from GitHub's protection/ruleset APIs at decision time; canonicalize and hash the complete returned policy snapshot. A workflow inventory or check runs observed on a PR is not an authoritative required-check policy. If the API source is unavailable or cannot be pinned, fast-track is forbidden.
 - a validation summary (PASS/FAIL, validated SHA, validator identity, policy digest, and unresolved-error list);
 - `attestation_stage` and `merge_commit_sha` (null only before merge; mandatory after the controlled merge);
 - issuance time, expiry time, issuer identity, key ID, signature algorithm, and signature.
