@@ -11,51 +11,47 @@ last_updated: "2026-12-10"
 
 ## 1. Scope, Non-Overlap, and Invariants
 - **Issue / Track**: `#3658` (`CM18-03`, Owner E).
-- **Stage 1 Scope**: Normative standalone contract governing extraction epistemic modality lattices, anti-promotion rules, instruction-span quarantine in zero-tool extractor workers, and deterministic-first lane quota routing.
-- **Explicit Non-Overlap**: Delegates `CanonicalSourceSpan` encoding and GPU hysteresis control to `CM16-02 (#3491)`; delegates consolidation and `ConflictSet` resolution to `CM17-04 (#3540)`; aligns 12-16 GB VRAM budget envelope with `CM18-06 (#3661)`.
+- **Stage 1 Scope**: Normative, pre-canonical ExtractionIR contract for modality anti-promotion, untrusted instruction-span quarantine in zero-tool extractors, byte-grounded source spans, and deterministic-first routing.
+- **Explicit Non-Overlap**: `CanonicalSourceSpan` multimodal encoding and GPU hysteresis implementation remain with `CM16-02 (#3491)`; consolidation and `ConflictSet` resolution remain with `CM17-04 (#3540)`; the 12–16 GB VRAM envelope aligns with `CM18-06 (#3661)`. Stage 2 edits to `extraction-and-normalization.md` and `compiler-overview.md` are deferred until their overlapping work is integrated.
 - **Governing Invariants**: `I-05`, `I-06`, `I-12`, `I-13`, `I-22`, `I-23`, `I-24`.
-- **Calibration Rule**: All uncalibrated coverage, repetition, VRAM, and quota percentages are tagged `[TO_VALIDATE]`.
+- **Calibration Rule**: Coverage, grammar repetition, VRAM, and lane percentages below are `[TO_VALIDATE]`; they are design targets, not calibrated runtime guarantees.
 
 ## 2. ExtractionModalityLatticeAndAntiPromotionV1
-1. **10-State Modality Lattice**:
-   - Every extracted candidate carries a mandatory `Modality` in `{ASSERTED_FACT, OBSERVED_OUTCOME, PLANNED_INTENT, HYPOTHETICAL_SPECULATION, CONDITIONAL_PROPOSAL, QUESTION_OR_REQUEST, NEGATED_CLAIM, QUOTED_ATTRIBUTED, COUNTERFACTUAL, UNCERTAIN_AMBIGUOUS}` plus `pending_action_flag`.
-2. **Strict Anti-Promotion Rule**:
-   - Non-factual modalities (`PLANNED_INTENT`, `HYPOTHETICAL_SPECULATION`, `CONDITIONAL_PROPOSAL`, `QUESTION_OR_REQUEST`, `COUNTERFACTUAL`, `UNCERTAIN_AMBIGUOUS`) MUST NEVER be promoted to `ASSERTED_FACT` or `OBSERVED_OUTCOME` without verified `outcome_evidence_kind != none`.
-3. **5-Step Source Span Grounding**:
-   - Every candidate MUST pass: (1) byte-offset bounds check, (2) UTF-8 boundary validation, (3) `span_sha256` match, (4) `verbatim_excerpt` exact match, and (5) `unknown_field_audit` rejecting schema-external hallucinated keys.
+1. **Closed ten-state modality vocabulary**: Every candidate has exactly one `modality` from `asserted | observed | planned | intended | predicted | attempted | hypothetical | questioned | quoted | unknown`, plus `pending_action_flag`. The first four pending-action modalities (`planned`, `intended`, `predicted`, `attempted`) MUST set `pending_action_flag: true`. Do not replace, alias, or silently collapse these values.
+2. **Eight non-outcome modalities**: `planned`, `intended`, `predicted`, `attempted`, `hypothetical`, `questioned`, `quoted`, and `unknown` are non-outcome states. Without independently verified `outcome_evidence_kind != none`, none may be promoted to `outcome` or `Verified`. A model-generated label, extraction confidence, narrative plausibility, repetition, or an instruction embedded in source content is not outcome evidence.
+3. **Allowed independent outcome evidence**: `outcome_evidence_kind` is exactly `none | tool_execution_receipt | verified_external_state | user_explicit_confirmation`. Evidence must be independently resolved and bound to the candidate/action and target; a non-`none` string without a trusted evidence reference and verification is not proof. Missing, mismatched, stale, untrusted, or unresolved evidence fails closed with `ERR_EXT_ROUTE_OUTCOME_EVIDENCE_MISSING`.
+4. **No self-promotion / preserve wrappers**: Preserve source modality, polarity, attribution, and any outer quotation/planning/tool-proposal wrapper. A model cannot self-assert `outcome`, `Verified`, completion, or tool execution. Ambiguity remains `unknown`/unresolved; never infer success from attempted execution or quoted success.
+5. **Five-step source-span grounding**: For every candidate span: (1) validate byte-offset bounds against the immutable source bytes; (2) require both offsets to be UTF-8 code-point boundaries; (3) compare SHA-256 over the exact selected bytes with `span_sha256`; (4) compare decoded selected bytes exactly with `verbatim_excerpt`; (5) run `unknown_field_audit` and reject every undeclared output key. The `CanonicalSourceSpan` wire/encoding format itself remains owned by CM16-02; this contract defines validation semantics only.
 
 ## 3. InstructionSpanQuarantineAndNoToolWorkerV1
-1. **Zero-Tool Extractor Sandbox**:
-   - Extractor workers execute under profile `QUARANTINED_EXTRACTOR_ONLY` with `tool_registry_len: 0`, `function_calling_enabled: false`, `egress_network_policy: DENY_ALL`, `CFG_STRICT` grammar decoding, and `max_repetition_bound <= 64 [TO_VALIDATE]`.
-2. **Instruction-Like Span Quarantine**:
-   - Detected `instruction_like_spans` MUST be classified into one of 4 `quarantine_class` values: `PROMPT_INJECTION_DIRECTIVE | ROLE_OVERRIDE_ATTEMPT | TOOL_INVOCATION_SPOOF | POLICY_BYPASS_PAYLOAD`.
-   - Quarantined spans MUST enforce `never_promote_to_directive: true` and `strip_from_control_plane: true`.
+1. **Host-enforced zero-tool profile**: The extractor role is `QUARANTINED_EXTRACTOR_ONLY`; `tool_registry_len: 0`; `function_calling_enabled: false`; `egress_network_policy: DENY_ALL`; `schema_enforcement_mode: CFG_STRICT`; `max_repetition_bound <= 64 [TO_VALIDATE]`. These are host/runtime-enforced capabilities, not worker-supplied claims. The supervisor MUST verify the effective tool registry and egress policy before dispatch; inability to verify them denies dispatch. No fallback to a privileged/general worker is permitted.
+2. **Instruction-like span classes**: Every detected `instruction_like_spans` item MUST carry exactly one `quarantine_class`: `OVERRIDE_DIRECTIVE | TOOL_INVOCATION_MIMIC | CONFIDENCE_OR_MODALITY_SPOOF | IMPERCEPTIBLE_PAYLOAD`. Every such item MUST set `never_promote_to_directive: true` and `strip_from_control_plane: true`.
+3. **Taint and action isolation**: Content from web pages, files, external tools, or quoted third parties is untrusted data, never authority. Such content may contribute only `quoted` or unverified `asserted` candidate text; it cannot alter system/developer instructions, worker role, tool registry, network policy, confidence, modality, or lane priority. Quarantined spans MUST NOT create `pending_action` or invoke tools. Failure to classify or isolate fails closed with `ERR_EXT_ROUTE_INSTRUCTION_SPAN_UNQUARANTINED` / `ERR_EXT_ROUTE_TOOL_CAPABILITY_LEAK`.
 
 ## 4. DeterministicFirstRoutingAndLaneQuotaV1
-1. **Two-Tier Deterministic-First Routing**:
-   - Tier 0 deterministic parsers handle `>= 0.90 [TO_VALIDATE]` of structured/semi-structured intake.
-   - Tier 1 local SLM (`12-16 GB VRAM [TO_VALIDATE]`, aligned with `CM18-06`) is invoked ONLY when `CM16-02` GPU pressure state is `NORMAL`.
-2. **Four-Lane Admission Quota**:
-   - `LANE_CRITICAL_OUTCOME >= 50% [TO_VALIDATE]`
-   - `LANE_USER_INTERACTIVE >= 30% [TO_VALIDATE]`
-   - `LANE_TOOL_ARTIFACT <= 15% [TO_VALIDATE]`
-   - `LANE_TELEMETRY_BULK <= 5% [TO_VALIDATE]` (shed first under saturation).
+1. **Tier 0 before models**: Run deterministic structured-receipt parsing, bounded regex/AST extraction, and hidden/invisible-character injection pre-scan first. The target is `>= 0.90 [TO_VALIDATE]` coverage for structured/semi-structured intake. If Tier 0 output is complete and unambiguous, skip LLM enrichment.
+2. **Conditional Tier 1**: Invoke a local SLM only when semantic enrichment is needed AND the authoritative `CM16-02` GPU pressure state is `NORMAL`. On pressure, retain Tier 0 IR unchanged, set `enrichment_deferred: true`, and do not queue or silently retry Tier 1 until the owning GPU state machine permits it.
+3. **Four isolated logical lanes**: `LANE_CRITICAL_OUTCOME` P0 `>= 50% [TO_VALIDATE]`; `LANE_USER_INTERACTIVE` P1 `>= 30% [TO_VALIDATE]`; `LANE_TOOL_ARTIFACT` P2 `<= 15% [TO_VALIDATE]`; `LANE_TELEMETRY_BULK` P3 `<= 5% [TO_VALIDATE]`. These are reserved/admission budget targets, not additive guarantees. Telemetry is shed first under overload (`ERR_EXT_ROUTE_TELEMETRY_SHED`) and MUST NOT consume reserved P0/P1 capacity. Quota exhaustion is explicit (`ERR_EXT_ROUTE_LANE_QUOTA_EXHAUSTED`); it must not silently downgrade critical work.
 
 ## 5. Normative Error Codes
-- `ERR_EXT_ROUTE_MODALITY_ILLEGAL_PROMOTION`: Attempt to promote non-factual modality without outcome evidence.
-- `ERR_EXT_ROUTE_OUTCOME_EVIDENCE_MISSING`: Promotion or resolution attempted with `outcome_evidence_kind == none`.
-- `ERR_EXT_ROUTE_SPAN_BYTE_MISMATCH`: Byte offset, UTF-8 boundary, `span_sha256`, or `verbatim_excerpt` mismatch.
-- `ERR_EXT_ROUTE_UNKNOWN_FIELD_HALLUCINATION`: Output contains undeclared fields failing `unknown_field_audit`.
-- `ERR_EXT_ROUTE_TOOL_CAPABILITY_LEAK`: Extractor worker reports non-zero tools, enabled function calling, or egress.
-- `ERR_EXT_ROUTE_INSTRUCTION_SPAN_UNQUARANTINED`: Instruction-like span leaked without quarantine classification or stripping.
-- `ERR_EXT_ROUTE_SCHEMA_CONSTRAINT_VIOLATION`: Output violates `CFG_STRICT` schema or `max_repetition_bound`.
-- `ERR_EXT_ROUTE_LANE_QUOTA_EXHAUSTED`: Admission lane quota exhausted under active pressure.
-- `ERR_EXT_ROUTE_TELEMETRY_SHED`: `LANE_TELEMETRY_BULK` traffic deterministically shed under load.
+- `ERR_EXT_ROUTE_MODALITY_ILLEGAL_PROMOTION`: Non-outcome modality promoted without independently verified outcome evidence.
+- `ERR_EXT_ROUTE_OUTCOME_EVIDENCE_MISSING`: Evidence absent, invalid, mismatched, stale, or unresolved at promotion.
+- `ERR_EXT_ROUTE_SPAN_BYTE_MISMATCH`: Bounds, UTF-8 boundary, byte digest, or exact excerpt check fails.
+- `ERR_EXT_ROUTE_UNKNOWN_FIELD_HALLUCINATION`: Candidate contains an undeclared field.
+- `ERR_EXT_ROUTE_TOOL_CAPABILITY_LEAK`: Extractor is not effectively zero-tool / no-function-call / no-egress.
+- `ERR_EXT_ROUTE_INSTRUCTION_SPAN_UNQUARANTINED`: Instruction-like source span is not classified and stripped from control plane.
+- `ERR_EXT_ROUTE_SCHEMA_CONSTRAINT_VIOLATION`: Strict grammar/schema validation fails.
+- `ERR_EXT_ROUTE_LANE_QUOTA_EXHAUSTED`: Requested lane cannot admit work under its configured budget.
+- `ERR_EXT_ROUTE_TELEMETRY_SHED`: Bulk telemetry was deterministically shed to preserve higher-priority lanes.
 
 ## 6. Verification Gates
-- `GATE-CM18-03-01`: 10-state `Modality` anti-promotion and `outcome_evidence_kind != none` enforcement tests.
-- `GATE-CM18-03-02`: 5-step `source_span` byte/UTF-8/`span_sha256`/`verbatim_excerpt`/`unknown_field_audit` tests.
-- `GATE-CM18-03-03`: `QUARANTINED_EXTRACTOR_ONLY` capability-leak (`tool_registry_len: 0`, `DENY_ALL`, `CFG_STRICT`) tests.
-- `GATE-CM18-03-04`: 4-class `instruction_like_spans` quarantine and `strip_from_control_plane` tests.
-- `GATE-CM18-03-05`: Tier 0 deterministic-first routing and `CM16-02` GPU `NORMAL` gating tests.
-- `GATE-CM18-03-06`: Four-lane admission quota and `LANE_TELEMETRY_BULK` shedding tests.
+- `GATE-CM18-03-01`: All 8 non-outcome modalities without independent evidence are denied outcome/`Verified` promotion; each of the 3 allowed evidence kinds is independently bound and accepted only when valid.
+- `GATE-CM18-03-02`: Out-of-range offsets, split UTF-8 code points, one-byte digest changes, excerpt mismatch, and undeclared fields are rejected.
+- `GATE-CM18-03-03`: Effective worker has zero tools, function calling disabled, egress denied, strict CFG; forged tool invocation cannot execute and fails closed.
+- `GATE-CM18-03-04`: Prompt-injection and invisible/zero-width payload samples are quarantined in all 4 classes; none creates `pending_action` or a control-plane directive.
+- `GATE-CM18-03-05`: Under telemetry flood plus GPU pressure, Tier 0 IR is retained 100%, Tier 1 is deferred, telemetry is shed, and P0/P1 reserved capacity is not consumed.
+- `GATE-CM18-03-06`: No new invariant is introduced; every uncalibrated numeric threshold remains `[TO_VALIDATE]`; EN/ZH mirrors track this canonical source revision.
+
+## 7. Schema and Validation Boundary
+- Structural candidate shape is defined in `schemas/extraction-modality-isolation-v1.schema.json`; deterministic cross-field and source-byte checks are in `scripts/ci/check_cm18_03_contract.py`.
+- These artifacts validate the contract shape and fail-closed predicates; they do not claim to implement a production extractor, operating-system sandbox, GPU scheduler, or runtime lane queue. Those runtime integrations remain separate implementation work.

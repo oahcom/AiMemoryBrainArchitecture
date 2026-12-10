@@ -1,0 +1,424 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.aimemorybrainarchitecture.invalid/extraction-modality-isolation/1.0.0",
+  "title": "Extraction Modality Isolation and Deterministic Routing v1",
+  "description": "Strict structural schema for pre-canonical ExtractionIR CM18-03. Runtime trust, source-byte verification, sandbox enforcement and cross-field promotion rules are additionally enforced by the deterministic validator.",
+  "$defs": {
+    "modality": {
+      "type": "string",
+      "enum": [
+        "asserted",
+        "observed",
+        "planned",
+        "intended",
+        "predicted",
+        "attempted",
+        "hypothetical",
+        "questioned",
+        "quoted",
+        "unknown"
+      ]
+    },
+    "outcomeEvidenceKind": {
+      "type": "string",
+      "enum": [
+        "none",
+        "tool_execution_receipt",
+        "verified_external_state",
+        "user_explicit_confirmation"
+      ]
+    },
+    "digest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "sourceSpan": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "start_byte",
+        "end_byte",
+        "span_sha256",
+        "verbatim_excerpt"
+      ],
+      "properties": {
+        "start_byte": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "end_byte": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "span_sha256": {
+          "$ref": "#/$defs/digest"
+        },
+        "verbatim_excerpt": {
+          "type": "string"
+        }
+      }
+    },
+    "instructionLikeSpan": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "quarantine_class",
+        "never_promote_to_directive",
+        "strip_from_control_plane"
+      ],
+      "properties": {
+        "quarantine_class": {
+          "type": "string",
+          "enum": [
+            "OVERRIDE_DIRECTIVE",
+            "TOOL_INVOCATION_MIMIC",
+            "CONFIDENCE_OR_MODALITY_SPOOF",
+            "IMPERCEPTIBLE_PAYLOAD"
+          ]
+        },
+        "never_promote_to_directive": {
+          "const": true
+        },
+        "strip_from_control_plane": {
+          "const": true
+        }
+      }
+    },
+    "candidateProposition": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "modality",
+        "pending_action_flag",
+        "factuality_tag",
+        "verification_status",
+        "outcome_evidence_kind",
+        "source_span",
+        "unknown_field_audit"
+      ],
+      "properties": {
+        "modality": {
+          "$ref": "#/$defs/modality"
+        },
+        "pending_action_flag": {
+          "type": "boolean"
+        },
+        "factuality_tag": {
+          "type": "string",
+          "enum": [
+            "actual_outcome",
+            "asserted_fact",
+            "prospective_plan",
+            "intention",
+            "prediction",
+            "proposed_action",
+            "hypothetical",
+            "counterfactual",
+            "negated",
+            "unknown"
+          ]
+        },
+        "verification_status": {
+          "type": "string",
+          "enum": [
+            "UNVERIFIED",
+            "VERIFIED"
+          ]
+        },
+        "outcome_evidence_kind": {
+          "$ref": "#/$defs/outcomeEvidenceKind"
+        },
+        "outcome_evidence_ref": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "source_span": {
+          "$ref": "#/$defs/sourceSpan"
+        },
+        "unknown_field_audit": {
+          "const": true
+        },
+        "instruction_like_spans": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/instructionLikeSpan"
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "modality": {
+                "enum": [
+                  "planned",
+                  "intended",
+                  "predicted",
+                  "attempted"
+                ]
+              }
+            },
+            "required": [
+              "modality"
+            ]
+          },
+          "then": {
+            "properties": {
+              "pending_action_flag": {
+                "const": true
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "factuality_tag": {
+                "const": "actual_outcome"
+              }
+            },
+            "required": [
+              "factuality_tag"
+            ]
+          },
+          "then": {
+            "properties": {
+              "outcome_evidence_kind": {
+                "enum": [
+                  "tool_execution_receipt",
+                  "verified_external_state",
+                  "user_explicit_confirmation"
+                ]
+              }
+            },
+            "required": [
+              "outcome_evidence_ref"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "verification_status": {
+                "const": "VERIFIED"
+              }
+            },
+            "required": [
+              "verification_status"
+            ]
+          },
+          "then": {
+            "properties": {
+              "outcome_evidence_kind": {
+                "enum": [
+                  "tool_execution_receipt",
+                  "verified_external_state",
+                  "user_explicit_confirmation"
+                ]
+              }
+            },
+            "required": [
+              "outcome_evidence_ref"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "outcome_evidence_kind": {
+                "enum": [
+                  "tool_execution_receipt",
+                  "verified_external_state",
+                  "user_explicit_confirmation"
+                ]
+              }
+            },
+            "required": [
+              "outcome_evidence_kind"
+            ]
+          },
+          "then": {
+            "required": [
+              "outcome_evidence_ref"
+            ]
+          }
+        }
+      ]
+    },
+    "extractorPolicy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "worker_role",
+        "tool_registry_len",
+        "function_calling_enabled",
+        "egress_network_policy",
+        "schema_enforcement_mode",
+        "max_repetition_bound"
+      ],
+      "properties": {
+        "worker_role": {
+          "const": "QUARANTINED_EXTRACTOR_ONLY"
+        },
+        "tool_registry_len": {
+          "const": 0
+        },
+        "function_calling_enabled": {
+          "const": false
+        },
+        "egress_network_policy": {
+          "const": "DENY_ALL"
+        },
+        "schema_enforcement_mode": {
+          "const": "CFG_STRICT"
+        },
+        "max_repetition_bound": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Target <=64 [TO_VALIDATE]; not a calibrated hard limit in this schema."
+        }
+      }
+    },
+    "routingDecision": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "tier0_executed",
+        "tier0_complete",
+        "unambiguous",
+        "tier1_requested",
+        "semantic_enrichment_needed",
+        "gpu_pressure_state",
+        "tier0_ir_retained",
+        "enrichment_deferred"
+      ],
+      "properties": {
+        "tier0_executed": {
+          "const": true
+        },
+        "tier0_complete": {
+          "type": "boolean"
+        },
+        "unambiguous": {
+          "type": "boolean"
+        },
+        "tier1_requested": {
+          "type": "boolean"
+        },
+        "semantic_enrichment_needed": {
+          "type": "boolean"
+        },
+        "gpu_pressure_state": {
+          "type": "string",
+          "enum": [
+            "NORMAL",
+            "PRESSURE",
+            "CRITICAL",
+            "UNKNOWN"
+          ]
+        },
+        "tier0_ir_retained": {
+          "type": "boolean"
+        },
+        "enrichment_deferred": {
+          "type": "boolean"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "tier0_complete": {
+                "const": true
+              },
+              "unambiguous": {
+                "const": true
+              }
+            },
+            "required": [
+              "tier0_complete",
+              "unambiguous"
+            ]
+          },
+          "then": {
+            "properties": {
+              "tier1_requested": {
+                "const": false
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "tier1_requested": {
+                "const": true
+              }
+            },
+            "required": [
+              "tier1_requested"
+            ]
+          },
+          "then": {
+            "properties": {
+              "semantic_enrichment_needed": {
+                "const": true
+              },
+              "gpu_pressure_state": {
+                "const": "NORMAL"
+              },
+              "tier0_complete": {
+                "not": {
+                  "const": true
+                }
+              },
+              "unambiguous": {
+                "not": {
+                  "const": true
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "gpu_pressure_state": {
+                "enum": [
+                  "PRESSURE",
+                  "CRITICAL",
+                  "UNKNOWN"
+                ]
+              }
+            },
+            "required": [
+              "gpu_pressure_state"
+            ]
+          },
+          "then": {
+            "properties": {
+              "tier0_ir_retained": {
+                "const": true
+              },
+              "enrichment_deferred": {
+                "const": true
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  "oneOf": [
+    {
+      "$ref": "#/$defs/candidateProposition"
+    },
+    {
+      "$ref": "#/$defs/extractorPolicy"
+    },
+    {
+      "$ref": "#/$defs/routingDecision"
+    }
+  ]
+}
