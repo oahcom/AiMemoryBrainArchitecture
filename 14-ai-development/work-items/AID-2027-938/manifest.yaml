@@ -10,7 +10,7 @@ id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: NOT_ASSIGNED
 acceptance_authority: NOT_ASSIGNED
-attribution: "User-authorized delivery for Issue #3478 (PR #3620) targeting release/2026-12-10."
+attribution: "User-authorized delivery for Issue #3478 (PR #3620) targeting release/2026-12-11."
 date: "2026-12-10"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-11
@@ -36,6 +36,7 @@ evidence:
 documentation:
   - path: "08-bmcp-protocol/owner-snapshot-key-revocation-and-dh-currentness-query-contract.md"
     relationship: design
+    blob_sha: "49b71e47cc08181e9433d0a4f8a4d5632978ae34"
   - path: "docs/en/08-bmcp-protocol/owner-snapshot-key-revocation-and-dh-currentness-query-contract.md"
     relationship: reference
   - path: "docs/zh-CN/08-bmcp-protocol/owner-snapshot-key-revocation-and-dh-currentness-query-contract.md"
@@ -47,12 +48,9 @@ documentation:
   - path: "14-ai-development/work-items/AID-2027-938/session-evidence.md"
     relationship: evidence
 implementation:
-  status: IMPLEMENTED
+  status: NOT_APPLICABLE
   summary: "Scoped delivery for Issue #3478 (PR #3620) plus AID-2027-938 bundle."
-  files_changed:
-    - "08-bmcp-protocol/owner-snapshot-key-revocation-and-dh-currentness-query-contract.md"
-    - "docs/en/08-bmcp-protocol/owner-snapshot-key-revocation-and-dh-currentness-query-contract.md"
-    - "docs/zh-CN/08-bmcp-protocol/owner-snapshot-key-revocation-and-dh-currentness-query-contract.md"
+  files_changed: []
   tests:
     - "python3 scripts/check_document_management.py --require-changed origin/release/2026-12-10"
     - "python3 scripts/check_source_revision_pointers.py"

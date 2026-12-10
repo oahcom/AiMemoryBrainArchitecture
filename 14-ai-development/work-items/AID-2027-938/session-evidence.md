@@ -17,7 +17,7 @@ document_metadata:
       revocation: null
     evidence_verification:
       verification_status: Unverified
-      last_verified_date: "2026-12-10"
+      last_verified_date: null
       last_verification_note: "Records Issue #3478 (PR #3620) delivery and AID-2027-938 registration; not Owner ratification."
     usage_status: Active
     modification_status: Modified
@@ -48,7 +48,7 @@ document_metadata:
 
 ## Work item
 
-AID-2027-938 — Deliverable for Issue `#3478` (PR `#3620`) targeting `release/2026-12-10`.
+AID-2027-938 — Deliverable for Issue `#3478` (PR `#3620`) targeting `release/2026-12-11`.
 
 ## Session role / use case
 
