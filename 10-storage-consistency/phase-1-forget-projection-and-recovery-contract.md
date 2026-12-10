@@ -60,7 +60,7 @@ document_metadata:
 
 Domain D remains the sole issuer of logical `ForgetFence` and `CanonicalCommitCursor` authority; Owner I remains the independent authorization and anti-rollback authority. Storage persists and validates their authoritative references and maintains local projections; Storage MUST NOT mint, advance, repair, or independently adjudicate D or I authority.
 
-The Phase 1 storage authority split that frames this contract is defined by `10-storage-consistency/phase-1-storage-authority-and-boundary-contract.md` (`STOR-AUTH-BOUNDARY-001`). That document is the `Candidate` authority for the split; this contract elaborates its Forget/Tombstone projection and recovery obligations and MUST NOT be read as a second authority for the split itself.
+The Phase 1 storage authority split that frames this contract is defined by `10-storage-consistency/phase-1-storage-authority-and-boundary-contract.md` (`STOR-AUTH-BOUNDARY-001`). That document is the `Candidate` authority for the split; this contract elaborates its Forget/Tombstone projection and recovery obligations and MUST NOT be read as a second authority for the split itself. Where that document's §5 delegates a persistence mechanism to `10-storage-consistency`, this contract is the controlling statement of the Forget/Tombstone projection and recovery mechanisms and does not create a second co-equal authority.
 
 Persistence obligations:
 
