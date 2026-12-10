@@ -48,7 +48,7 @@ document_metadata:
 
 # Phase 2 分片 PermissionEpoch、高扇出撤销传播与脑裂隔离/单调重连契约（SEC16-05）
 
-> **契约状态：** 候选 / 待 Owner 裁决（`Draft`、`Unverified`、`Non-Canonical`、`Informative`）。本规范在 Pure-Arch 边界下定义 Issue #3488（`SEC16-05`）的 Phase 2 `PermissionEpoch` 分片拓扑、高扇出撤销传播与脑裂隔离/单调重连架构，不声称任何运行时实现，且严守既有规范不变量集合 `I-01`–`I-24`（严禁新增 `I-25`）。
+> **契约状态：** 候选 / 待 Owner 裁决（`Draft`、`Unverified`、`Non-Canonical`、`Informative`）。本规范在 Pure-Arch 边界下定义 Issue #3488（`SEC16-05`）的 Phase 2 `PermissionEpoch` 分片拓扑、高扇出撤销传播与脑裂隔离/单调重连架构，不声称任何运行时实现，且严守既有规范不变量集合 `I-01`–`I-24`。
 
 ## 1. 范围、锚点对齐与去重边界
 
@@ -65,14 +65,14 @@ document_metadata:
 
 ## 2. `PartitionedPermissionEpochKey` 与零降级迁移
 
-1. **确定性分片元组：** 每个 Phase 2 权限纪元证明必须绑定签名元组：
+1. **确定性分片元组：** 每个 Phase 2 权限纪元证明 MUST 绑定签名元组：
    $$\big(\text{tenant\_partition\_id},\ \text{policy\_domain\_id},\ \text{partition\_epoch}: \text{u64},\ \text{global\_security\_floor\_epoch}: \text{u64},\ \text{epoch\_signature},\ \text{key\_id}\big)$$
    其中 `policy_domain_id` $\in \{\text{MEMORY\_BRAIN\_D},\ \text{RUNTIME\_EXEC\_F},\ \text{STORAGE\_CTX\_G},\ \text{AUTH\_CONTROL\_I}\}$。
 2. **跨层纪元正交性：** `PartitionedPermissionEpochKey` 严格保持与 `authoritative_forget_fence_generation`（Owner D）及 `barrier_epoch`（Owner G）正交，互不可替代。
 3. **Phase 1 零降级切流：**
    - 从 Phase 1 全局标量最大值 $E_{\text{p1\_max}}$ 切流时，全部分片初始值及全局安全下界均设为 $\text{global\_security\_floor\_epoch} = E_{\text{p1\_max}} + 1$。
-   - 一旦启用 Phase 2 分片，任何低于 `global_security_floor_epoch` 的旧 Phase 1 标量令牌均须 Fail-Closed 返回 `DENY_EPOCH_DOWNGRADE`。
-   - 任何 `(tenant_partition_id, policy_domain_id)` 与目标请求不匹配的跨分片重放均须 Fail-Closed 返回 `DENY_PARTITION_MISMATCH`。
+   - 一旦启用 Phase 2 分片，任何低于 `global_security_floor_epoch` 的旧 Phase 1 标量令牌 MUST Fail-Closed 返回 `DENY_EPOCH_DOWNGRADE`。
+   - 任何 `(tenant_partition_id, policy_domain_id)` 与目标请求不匹配的跨分片重放 MUST Fail-Closed 返回 `DENY_PARTITION_MISMATCH`。
 
 ## 3. `HighFanoutRevocationPropagationContract`
 
@@ -89,7 +89,7 @@ document_metadata:
    - `p99_propagation_ms`：`TO_VALIDATE`（升级前须绑定可复现硬件/拓扑实测基线）。
    - `max_fanout_branching_factor`：`TO_VALIDATE`。
    - `watermark_lease_ttl_ms`：`TO_VALIDATE`。
-   - **联合租约封顶（对齐 `SEC16-01`）：** 当 `SEC16-01` 决策租约启用时，验证器强制执行：
+   - **联合租约封顶（对齐 `SEC16-01`）：** 当 `SEC16-01` 决策租约启用时，验证器 MUST 执行：
      $$\text{effective\_lease\_ttl\_ms} \le \min(\text{decision\_lease\_ttl\_ms}, \text{watermark\_lease\_ttl\_ms})$$
 
 ## 4. `SplitBrainQuarantineAndRejoinFSM`（四态验证器状态机）

@@ -49,7 +49,7 @@ document_metadata:
 
 # Phase 2 Partitioned PermissionEpoch, High-Fanout Revocation Propagation, and Split-Brain Quarantine/Rejoin Contract (SEC16-05)
 
-> **Contract status:** Candidate / pending Owner ratification (`Draft`, `Unverified`, `Non-Canonical`, `Informative`). This specification defines the Phase 2 partitioned `PermissionEpoch`, high-fanout revocation propagation, and split-brain quarantine/rejoin architecture for Issue #3488 (`SEC16-05`) under the Pure-Arch boundary. It asserts zero runtime implementation and strictly preserves the canonical invariant set `I-01`–`I-24` (zero `I-25`).
+> **Contract status:** Candidate / pending Owner ratification (`Draft`, `Unverified`, `Non-Canonical`, `Informative`). This specification defines the Phase 2 partitioned `PermissionEpoch`, high-fanout revocation propagation, and split-brain quarantine/rejoin architecture for Issue #3488 (`SEC16-05`) under the Pure-Arch boundary. It asserts zero runtime implementation and strictly preserves the canonical invariant set `I-01`–`I-24`.
 
 ## 1. Scope, Anchor Alignment, and Deduplication Boundary
 

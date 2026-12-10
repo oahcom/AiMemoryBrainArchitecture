@@ -57,6 +57,7 @@ AID-2027-420 — Stage 1 zero-collision Pure-Arch delivery for Issue #3488 (`SEC
 AI-assisted Pure-Arch specification authoring, 1:1 EN/ZH bilingual mirror alignment, work-item provenance registration, and local CI gate verification on branch `docs/sec16-05-phase2-epoch-partitioning-3488` targeting `release/2026-12-10`.
 
 ## Session identity
+- Effective timestamp: 2026-12-10T13:06:21Z
 
 implementing_ai_session: c_1235f532b961e8ac
 
