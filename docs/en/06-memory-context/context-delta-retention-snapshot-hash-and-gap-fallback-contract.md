@@ -22,13 +22,13 @@ document_metadata:
 # Context Delta Retention, Snapshot Hash, and Gap Fallback Contract (CM18-05)
 
 - Source: [`06-memory-context/context-delta-retention-snapshot-hash-and-gap-fallback-contract.md`](../../../06-memory-context/context-delta-retention-snapshot-hash-and-gap-fallback-contract.md)
-- Source revision: 835ae6ffeaf56be37fb989e9aaccd36a0de4ab50
+- Source revision: c6bfa3c80953cba5b7f8e1a9126964c59c71e2a1
 ## 1. Scope, Non-Overlap, and Invariants
 - **Issue / Track**: `#3660` (`CM18-05`, `DF-03`, `MG-OPEN-04`, Owner G).
 - **Stage 1 Scope**: Normative standalone contract for context delta retention windows, gap-triggered snapshot fallback, canonical snapshot hashing graduation (`aimba-ctx-snap-sha256-jcs-v1`), and durable applied-state audit ledgers.
 - **Explicit Non-Overlap**: Delegates compaction and writer contention to `CM16-04 (#3493)`; delegates offline reconnect choreography to `CM17-06 (#3542)`; aligns JCS canonicalization with `PG6-03 (#3630)`.
 - **Stage 2 Boundary**: After overlapping work is integrated, add only minimal backlinks from `06-memory-context/context-versioning.md`, `06-memory-context/README.md`, and `01-system-architecture/data-flows.md`; Stage 1 does not edit those files.
-- **Architecture Redlines**: No `crates/**` changes and no new invariant `I-25`.
+- **Architecture Redlines**: No `crates/**` changes and no new invariants beyond `I-01..I-24`.
 - **Governing Invariants**: `I-07`, `I-08`, `I-09`, `I-10`, `I-17`, `I-18`, `I-20`, `I-22`, `I-23`, `I-24`.
 - **Calibration Rule**: All uncalibrated retention counts, horizons, ratios, budgets, and golden-vector counts are tagged `[TO_VALIDATE]`.
 
@@ -91,7 +91,7 @@ document_metadata:
 - `GATE-CM18-05-02`: A cached snapshot with a mismatched fence scope/target-set digest or lower generation within the same scope produces `ERR_CTX_VER_FENCE_STALE` (I-20); no cross-scope numeric comparison is allowed.
 - `GATE-CM18-05-03`: Exact inclusion/exclusion fields, I-JSON/JCS invalid-input rejection including `-0.0`, same-scope `forget_fence_epoch.generation + 1` hash sensitivity, and every `GRAD-01..05` cross-runtime golden-vector requirement pass.
 - `GATE-CM18-05-04`: Durable Applied ledger validates the independent authenticated Adapter ACK and its complete I-10/I-18 application evidence before append, distinguishes it from the post-fsync Ledger Durable Commit Receipt, enforces immutable ACK idempotency/conflict, then enforces `FSYNC_BEFORE_APPLIED_ACK`, hash-chain tamper detection, and crash/tail recovery; validation failure blocks ledger append and watermark advancement (I-10/I-18).
-- `GATE-CM18-05-05`: Explicit non-overlap with `CM16-04`/`CM17-06`/`PG6-03`, zero `I-25`, and zero `crates/**` changes.
+- `GATE-CM18-05-05`: Explicit non-overlap with `CM16-04`/`CM17-06`/`PG6-03`, strictly `I-01..I-24`, and zero `crates/**` changes.
 - `GATE-CM18-05-06`: EN/ZH mirrors are 100% aligned and Stage 2 minimal-backlink targets are identified; Stage 2 edits wait for the overlapping PRs to integrate (I-22/I-23/I-24).
 
 ## 7. Structured Schema and Conformance Tests

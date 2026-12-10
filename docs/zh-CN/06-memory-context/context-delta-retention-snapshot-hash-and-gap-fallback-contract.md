@@ -22,13 +22,13 @@ document_metadata:
 # 上下文增量留存、快照哈希与断层回退契约（CM18-05）
 
 - 源规范：[`06-memory-context/context-delta-retention-snapshot-hash-and-gap-fallback-contract.md`](../../../06-memory-context/context-delta-retention-snapshot-hash-and-gap-fallback-contract.md)
-- 源版本： 835ae6ffeaf56be37fb989e9aaccd36a0de4ab50
+- 源版本： c6bfa3c80953cba5b7f8e1a9126964c59c71e2a1
 ## 1. 范围、非重叠边界与不变量
 - **关联 Issue / 赛道**：`#3660`（`CM18-05`、`DF-03`、`MG-OPEN-04`，Owner G）。
 - **Stage 1 范围**：定义上下文增量留存窗口、断层触发全量快照回退、规范快照哈希毕业标准（`aimba-ctx-snap-sha256-jcs-v1`）以及持久化应用审计台账的独立规范契约。
 - **显式非重叠边界**：压缩与写者竞争归口 `CM16-04 (#3493)`；离线重连编排归口 `CM17-06 (#3542)`；JCS 规范化与 `PG6-03 (#3630)` 对齐。
 - **Stage 2 边界**：重叠工作合入后，仅从 `06-memory-context/context-versioning.md`、`06-memory-context/README.md` 和 `01-system-architecture/data-flows.md` 添加最小反向链接；Stage 1 不修改这些文件。
-- **架构红线**：不修改 `crates/**`，不新增不变量 `I-25`。
+- **架构红线**：不修改 `crates/**`，严格遵循 `I-01..I-24`。
 - **约束不变量**：`I-07`、`I-08`、`I-09`、`I-10`、`I-17`、`I-18`、`I-20`、`I-22`、`I-23`、`I-24`。
 - **校准规则**：所有未校准留存计数、时间窗口、比例、预算与黄金向量数量均标注 `[TO_VALIDATE]`。
 
@@ -85,7 +85,7 @@ document_metadata:
 - `GATE-CM18-05-02`：围栏作用域/目标集摘要不匹配，或同一作用域内代数较低的缓存快照必须产生 `ERR_CTX_VER_FENCE_STALE`（I-20）；不得跨作用域进行数值比较。
 - `GATE-CM18-05-03`：包含/排除字段准确，拒绝包括 `-0.0` 在内的 I-JSON/JCS 非法输入，同一作用域内 `forget_fence_epoch.generation + 1` 必须改变哈希，并满足全部 `GRAD-01..05` 跨运行时黄金向量要求。
 - `GATE-CM18-05-04`：持久化 Applied 台账强制 `FSYNC_BEFORE_APPLIED_ACK`、哈希链防篡改及崩溃/尾部恢复；校验失败必须阻止 ACK 与水位推进（I-10/I-18）。
-- `GATE-CM18-05-05`：明确与 `CM16-04`/`CM17-06`/`PG6-03` 零重叠，零 `I-25`，零 `crates/**` 变更。
+- `GATE-CM18-05-05`：明确与 `CM16-04`/`CM17-06`/`PG6-03` 零重叠，严格遵循 `I-01..I-24`，零 `crates/**` 变更。
 - `GATE-CM18-05-06`：EN/ZH 镜像 100% 对齐，并明确 Stage 2 最小反链目标；Stage 2 修改须等待重叠 PR 合入（I-22/I-23/I-24）。
 
 ## 7. 结构化 Schema 与符合性测试
