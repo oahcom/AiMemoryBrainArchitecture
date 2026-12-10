@@ -42,7 +42,7 @@ document_metadata:
 - 文档 ID：SYS-QA-001
 - 版本：1.0
 - 源规范：[规范性原文](../../../01-system-architecture/system-quality-attributes.md)
-- 源版本： a9b4846aad492f635f7913b6883debde223320ba
+- 源版本： 9dd9929e8fd1dd15563002bd3b05fea01b4ecea7
 - 对应英文：[System Quality Attributes](../../en/01-system-architecture/system-quality-attributes.md)
 - 状态：质量优先级和测量原则为 DECIDED；架构策略为 CANDIDATE；量化目标为 TO_VALIDATE
 
@@ -262,7 +262,17 @@ Adapter 必须声明自身限制；Brain 不得暗示超出该能力等级的保
 
 **CANDIDATE：** 在接收控制、Compiler 调度、Retrieval 候选扩展、Context Token/字节规划和缓存大小等边界实施资源预算。
 
-**TO_VALIDATE：** 在目标 12–16 GB VRAM 系统上，模型辅助 Compilation 的可行性和吞吐能力。基准测试前不作任何性能声明。
+**TO_VALIDATE：** `HW-LOCAL-12G`（`QA-05a`）、`HW-LOCAL-16G`（`QA-05b`）与 `HW-LOCAL-UMA-24G`（`QA-05c`）上模型辅助 Compilation 的实测吞吐与延迟；基准测试前不作任何实测性能声明。
+
+### 8.1 本地编译硬件配置档与 QA-05a/b/c 资源包络（`COG-20261209-03` / `GATE-COMP-02`）
+
+模型辅助编译（`04-memory-compiler/extraction-and-normalization.md` §7）将三档本地硬件配置绑定至可测量的内存上限与四个冻结 GPU 降级状态（`S0_NORMAL`、`S1_BATCH_THROTTLED`、`S2_CPU_TIER1_ONLY`、`S3_DETERMINISTIC_SAFE`）。架构资源上限与状态迁移已 **DECIDED**；实测吞吐与延迟目标按 §4.1 基准声明保持 **TO_VALIDATE**：
+
+| 硬件配置档 | QA-05 预算 | 内存规格 | Compiler 资源上限 | 降级预期 |
+|---|---|---|---|---|
+| `HW-LOCAL-12G` | `QA-05a` | 12 GB 独立 VRAM GPU + 主机 RAM | Compiler VRAM `<= 6.0 GiB`，Tier 2 最大批大小 `<= 2`，Tier 1 CPU（`<= 205M` 参数）`<= 1.0 GiB` RAM | 稳态运行于 `S0_NORMAL` / `S1_BATCH_THROTTLED`；突发负载或前台 GPU 争抢时主动退至 `S2_CPU_TIER1_ONLY`。 |
+| `HW-LOCAL-16G` | `QA-05b` | 16 GB 独立 VRAM GPU + 主机 RAM | Compiler VRAM `<= 10.0 GiB`，Tier 2 最大批大小 `<= 4`，Tier 1 CPU（`<= 205M` 参数）`<= 1.5 GiB` RAM | 常规单用户与突发批处理稳定维持 `S0_NORMAL`；高积压时进入 `S1_BATCH_THROTTLED`，硬 VRAM/故障压力下退至 `S2_CPU_TIER1_ONLY` / `S3_DETERMINISTIC_SAFE`。 |
+| `HW-LOCAL-UMA-24G` | `QA-05c` | 统一内存架构（24 GB CPU+GPU 共享内存） | Compiler 合计 CPU+GPU 工作集 `<= 8.0 GiB`（GPU/UMA `<= 6.0 GiB`，Tier 1 CPU `<= 1.0 GiB`），Tier 2 最大批大小 `<= 2` | 依据**主机+GPU 联合内存压力**触发 `S1_BATCH_THROTTLED` / `S2_CPU_TIER1_ONLY`，触及统一内存 Swap/压力阈值时直切 `S3_DETERMINISTIC_SAFE`。 |
 
 ## 9. 可观测性要求
 
@@ -314,7 +324,9 @@ Adapter 必须声明自身限制；Brain 不得暗示超出该能力等级的保
 | QA-02 | TO_VALIDATE | 高 | 在声明的硬件上建立 Recall 和 Context 应用的 p50/p95/p99 目标。 |
 | QA-03 | OPEN | 高 | 为目标部署模式定义 RTO/RPO 和审计可用性要求。 |
 | QA-04 | CONTRACT_CLOSED (EXECUTION TO_VALIDATE) | 高 | 五项消融基线（`B0`..`B4`）、成对聚类 BCa Bootstrap（`B=10000`、`S>=3`）与 BH FDR（`q=0.05`）已在 §4.6 与 `G-04`/`G-05` 规范闭合；实测实用价值在执行前仍为 `TO_VALIDATE`。 |
-| QA-05 | TO_VALIDATE | 中 | 确定本地 GPU 配置下模型辅助 Compilation 的资源范围。 |
+| QA-05a | TO_VALIDATE | 中 | 验证 `HW-LOCAL-12G`（`<= 6.0 GiB` VRAM，批大小 `<= 2`）实测吞吐与 `S0_NORMAL` -> `S3_DETERMINISTIC_SAFE` 迁移（`GATE-COMP-02`）。 |
+| QA-05b | TO_VALIDATE | 中 | 验证 `HW-LOCAL-16G`（`<= 10.0 GiB` VRAM，批大小 `<= 4`）实测吞吐与四态降级包络（`GATE-COMP-02`）。 |
+| QA-05c | TO_VALIDATE | 中 | 验证 `HW-LOCAL-UMA-24G`（`<= 8.0 GiB` CPU+GPU 联合工作集）统一内存压力处理与安全降级（`GATE-COMP-02`）。 |
 | QA-06 | CONTRACT_CLOSED (EXECUTION TO_VALIDATE) | 中 | Tier A 确定性校验、Tier B 跨家族多裁判仲裁（`>=2` 家族、位置交换、`>=200` 人工金标、`kappa>=0.70`、`alpha>=0.80`）、BCa 置信区间与 `G-01`..`G-06` 不可补偿发布门禁已在 §4.5–§4.7 规范闭合；执行仍为 `TO_VALIDATE`。 |
 | QA-07 | OPEN | 中 | 定义 Forget 完成和备份/副本残余项报告。 |
 | QA-08 | OPEN | 中 | 定义 Adapter 等级的一致性覆盖范围和兼容性支持周期。 |
