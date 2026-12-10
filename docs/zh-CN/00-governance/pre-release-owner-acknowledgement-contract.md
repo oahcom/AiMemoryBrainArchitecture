@@ -44,12 +44,12 @@ document_metadata:
   bilingual_counterpart:
     source: "00-governance/pre-release-owner-acknowledgement-contract.md"
     en: "docs/en/00-governance/pre-release-owner-acknowledgement-contract.md"
-    zh-CN: null
+    zh-CN: "docs/zh-CN/00-governance/pre-release-owner-acknowledgement-contract.md"
 ---
 
 <!-- BILINGUAL-MANIFEST: COMPLETE -->
 - 源规范：[00-governance/pre-release-owner-acknowledgement-contract.md](../../../00-governance/pre-release-owner-acknowledgement-contract.md)
-- 源版本：58b5c5bfd957e99a478426f3fbac24faf40fd24a
+- 源版本：decdbb86847f23cdc701654afb73f1ff790894c4
 
 # 发布前 Owner 承认与发布列车快车道契约
 
@@ -160,7 +160,7 @@ Owner A–I 路径到 Owner 的映射及路径前缀优先级的唯一规范权�
 | `owner_id` | `A`–`I` 或 `META_GOV` 之一。 |
 | `ack_principal` | 经认证的人类主体：GitHub login、不可变 GitHub user ID 与 session UUID。 |
 | `pr_author` | 用于防止自我批准的 PR 作者身份快照。 |
-| `execution_worker` | 执行 worker 主体及 session 身份。 |
+| `execution_worker` | 经认证的执行 worker 人类主体，包含不可变 GitHub user ID 与 session UUID；必须复用与 `ack_principal` 相同的 `Principal` 身份结构。 |
 | `issued_at`、`expires_at` | RFC 3339 时间戳；过期时间必须晚于签发时间，且不超过中央治理的承认 TTL。 |
 | `verdict` | 固定为 `APPROVE`；其他判定不能满足完整性。 |
 | `evidence_ids` | 一个或多个不可变证据标识符。 |
@@ -170,7 +170,7 @@ Owner A–I 路径到 Owner 的映射及路径前缀优先级的唯一规范权�
 
 只有在受控通道验证主体于签发时确为该 Owner 的授权 steward，并验证规范载荷上的签名后，承认才有效。验证器必须比较不可变身份，不得比较显示名称。
 
-承认主体必须同时区别于 PR 作者和执行 worker。执行 worker 的人类主体及 session 身份也必须被记录；worker 身份变更会使承认失效。同一人类主体、账户、session 或 worker 不得仅通过更改显示 Owner 标签来满足多个 Owner 槽位。
+承认主体必须同时区别于 PR 作者和执行 worker。执行 worker 必须使用与 `ack_principal` 相同的不可变身份元组（`github_user_id`、`session_uuid`）记录。验证器必须比较不可变的 `github_user_id` 与 `session_uuid`，以执行作者/worker 分离及 Owner 槽位隔离；不得将 `github_login` 或显示名称作为身份键。即使 `owner_id` 标签不同，只要不同 Owner 槽位出现相同不可变人类身份或 session，也必须拒绝。worker 身份变更会使承认失效。同一人类主体、账户、session 或 worker 不得仅通过更改显示 Owner 标签来满足多个 Owner 槽位。
 
 自由文本 `AIMBA_OWNER_ACK` 评论、PR 正文声明、标签、未签名 JSON 附件、bot 生成的批准或 worker 编写的证据均不具权威性，必须拒绝。受控通道必须强制执行角色授权、session 身份棘轮、防重放及签名验证。
 
@@ -253,7 +253,7 @@ Owner A–I 路径到 Owner 的映射及路径前缀优先级的唯一规范权�
 | 编号 | 攻击路径 | 强制防御 | 正 / 反例验收 |
 | --- | --- | --- | --- |
 | L-01 | 仅声明一个 Issue 标签，却修改其他域或高危路径，从而少报 Owner。 | 重新计算 Issue 声明、全部差异路径与叠加规则的并集；未映射路径 Fail-Closed。 | PASS：独立要求的 A + E + D + I 全部出现。FAIL：路径映射缺失或漏掉 I，阻断快车道。 |
-| L-02 | Worker 伪造 Owner 评论，或一个主体占据多个 Owner 槽位。 | 受控签名、授权查询、不可变身份比较，以及作者/worker 分离。 | PASS：不同且获授权的主体与 session 签名。FAIL：worker 自批、bot 评论、主体重复或载荷未签名。 |
+| L-02 | Worker 伪造 Owner 评论，或一个主体占据多个 Owner 槽位。 | 受控签名、授权查询、不可变 `github_user_id` 与 `session_uuid` 比较，以及作者/worker 分离。 | PASS：不同且获授权的主体与 session 签名。FAIL：worker 自批、bot 评论、不同 Owner 槽位复用相同不可变人类 ID 或 session（即使 `owner_id` 标签不同），或载荷未签名。 |
 | L-03 | 批准后推送新 commit（TOCTOU）。 | 每份 ACK 和聚合凭证绑定精确 40 位 SHA；合入采用预期 SHA CAS。 | PASS：精确 SHA 未变化。FAIL：哪怕一位 SHA 漂移或 force-push。 |
 | L-04 | 未授权 commit 直接进入 release 分支，或隐藏手动冲突编辑。 | 单 PR / 单合入 commit 覆盖；仅受控引擎合入；列车核验精确合入 SHA。 | PASS：凭证覆盖精确 PR 合入 commit。FAIL：相邻 commit、直接推送或未列出的冲突编辑。 |
 | L-05 | 将实质修改藏在 release 基线同步中。 | 比较完整路径集合与规范差异摘要；即使证明为纯基线同步，也须明确重新确认当前 SHA。 | PASS：无冲突且差异相同，重新确认后通过。FAIL：任一冲突或 blob 变化要求完整重新承认。 |
@@ -267,7 +267,7 @@ Owner A–I 路径到 Owner 的映射及路径前缀优先级的唯一规范权�
 | V-01 完整覆盖 | 必需 Owner 为 `[A, D, I, META_GOV]`；四份不同主体的有效承认绑定同一 SHA；全部检查成功。 | 在第 7 节所有条件成立时具备资格。 |
 | V-02 缺少一个 Owner | 必需 Owner 为 `[A, D, I]`；承认为 `[A, D]`。 | 拒绝：Owner 集合不完整。 |
 | V-03 SHA 漂移 | ACK HEAD SHA 与当前 PR HEAD 有一位十六进制字符不同。 | 拒绝：承认过期。 |
-| V-04 自我批准 | ACK 主体等于 PR 作者或执行 worker。 | 拒绝：身份冲突。 |
+| V-04 自我批准 / 跨槽位身份冲突 | ACK 主体的不可变 `github_user_id` 或 `session_uuid` 与 PR 作者或执行 worker 匹配，或不同 Owner 槽位的承认复用相同不可变人类身份/session。 | 拒绝：身份冲突；即使 `owner_id` 标签不同，跨 Owner 槽位复用也必须拒绝。 |
 | V-05 范围扩大 | 在 A/D/I 承认后，新差异路径映射到 Owner E。 | 重新计算集合；实质性变更后要求 E 及完整集合重新承认。 |
 | V-06 未映射路径 | 某条变更路径无法依据 `release-owners.json` 得到唯一 Owner 集合。 | 拒绝：Owner 解析不完整。 |
 | V-07 过期 / 重放 | ACK 已过期，或签发于另一个 release 分支。 | 拒绝：过期或目标不匹配。 |
