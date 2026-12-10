@@ -1,23 +1,24 @@
 ---
 document_metadata:
   domain: security-governance
-  role: normative-standard
-  steward: "Owner I"
+  role: design-specification
+  steward: 'Owner I (Primary: Security/Isolation), Owner F (Memory Runtime), Owner D (Memory Brain), Owner C (Agent Integration)'
   lifecycle:
     approval:
-      decision_status: Draft
+      decision_status: Under-Review
       approver: null
       decision_date: null
       approved_version: null
       approval_scope:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
-      evidence_reference: []
+      evidence_reference:
+        - 'Issue #3450'
       revocation: null
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: null
+      last_verification_note: 'Pure-Arch Stage-1 normative contract resolving Issue #3450; runtime conformance remains OPEN/Unverified.'
     usage_status: Active
     modification_status: Pending-Reapproval
     supersession:
@@ -29,8 +30,17 @@ document_metadata:
       archival_reason: null
       archival_reference: null
   authority:
-    canonical_status: Non-Canonical
+    canonical_status: Canonical
+    canonical_scope: External inference provider prompt/KV-cache isolation, ZDR admission gating under C-DEC-003, and external forget escalation contract (SEC15-05).
+    canonical_scope_id: security-governance/inference-provider-cache-isolation-external-forget
+    canonical_scope_keywords:
+      - kv-cache-isolation
+      - zdr-admission
+      - external-forget
+      - sec15-05
+      - c-dec-003
     canonical_conflict_status: None
+    canonical_conflict_resolution: null
     normative_status: Normative
   bilingual_counterpart:
     source: null

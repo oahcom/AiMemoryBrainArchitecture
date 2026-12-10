@@ -1,23 +1,24 @@
 ---
 document_metadata:
   domain: security-governance
-  role: normative-standard
-  steward: "Owner I"
+  role: design-specification
+  steward: 'Owner I (Primary: Security/Isolation), Owner F (Memory Runtime), Owner D (Memory Brain), Owner C (Agent Integration)'
   lifecycle:
     approval:
-      decision_status: Draft
+      decision_status: Under-Review
       approver: null
       decision_date: null
       approved_version: null
       approval_scope:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
-      evidence_reference: []
+      evidence_reference:
+        - 'Issue #3450'
       revocation: null
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: null
+      last_verification_note: 'Pure-Arch Stage-1 normative contract resolving Issue #3450; runtime conformance remains OPEN/Unverified.'
     usage_status: Active
     modification_status: Pending-Reapproval
     supersession:
@@ -30,7 +31,16 @@ document_metadata:
       archival_reference: null
   authority:
     canonical_status: Non-Canonical
+    canonical_scope: External inference provider prompt/KV-cache isolation, ZDR admission gating under C-DEC-003, and external forget escalation contract (SEC15-05).
+    canonical_scope_id: security-governance/inference-provider-cache-isolation-external-forget
+    canonical_scope_keywords:
+      - kv-cache-isolation
+      - zdr-admission
+      - external-forget
+      - sec15-05
+      - c-dec-003
     canonical_conflict_status: None
+    canonical_conflict_resolution: null
     normative_status: Normative
   bilingual_counterpart:
     source: 09-security-governance/inference-provider-cache-isolation-and-external-forget-escalation-contract.md
@@ -39,7 +49,7 @@ document_metadata:
 ---
 
 - Source: [Normative source specification](../../../09-security-governance/inference-provider-cache-isolation-and-external-forget-escalation-contract.md)
-- 源版本：10b52b1ddf8d5111fcc7bba2eaa2ba9ffed81659
+- 源版本：dfa0f823478de11bd5686bdf213a56230e4e3af9
 
 # 推理供应商 KV-Cache 分区隔离、ZDR 准入与外部遗忘升级契约（SEC15-05）
 
