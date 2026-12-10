@@ -49,7 +49,7 @@ document_metadata:
 
 <!-- BILINGUAL-MANIFEST: COMPLETE -->
 - 源规范：[00-governance/pre-release-owner-acknowledgement-contract.md](../../../00-governance/pre-release-owner-acknowledgement-contract.md)
-- 源版本：decdbb86847f23cdc701654afb73f1ff790894c4
+- 源版本：5d67f6ebd6abc09563bb8393e523477ba7544366
 
 # 发布前 Owner 承认与发布列车快车道契约
 
@@ -170,7 +170,7 @@ Owner A–I 路径到 Owner 的映射及路径前缀优先级的唯一规范权�
 
 只有在受控通道验证主体于签发时确为该 Owner 的授权 steward，并验证规范载荷上的签名后，承认才有效。验证器必须比较不可变身份，不得比较显示名称。
 
-承认主体必须同时区别于 PR 作者和执行 worker。执行 worker 必须使用与 `ack_principal` 相同的不可变身份元组（`github_user_id`、`session_uuid`）记录。验证器必须比较不可变的 `github_user_id` 与 `session_uuid`，以执行作者/worker 分离及 Owner 槽位隔离；不得将 `github_login` 或显示名称作为身份键。即使 `owner_id` 标签不同，只要不同 Owner 槽位出现相同不可变人类身份或 session，也必须拒绝。worker 身份变更会使承认失效。同一人类主体、账户、session 或 worker 不得仅通过更改显示 Owner 标签来满足多个 Owner 槽位。
+承认主体必须同时区别于 PR 作者和执行 worker。执行 worker 必须使用与 `ack_principal` 相同的不可变身份元组（`github_user_id`、`session_uuid`）记录。验证器必须比较 `ack_principal.github_user_id` 与 `pr_author.github_user_id`；并在承认主体、`execution_worker` 及各 Owner 槽位的承认之间比较不可变的 `github_user_id` 与 `session_uuid`。不得将 `github_login` 或显示名称作为身份键。即使 `owner_id` 标签不同，只要不同 Owner 槽位出现相同不可变人类身份或 session，也必须拒绝。worker 身份变更会使承认失效。同一人类主体、账户、session 或 worker 不得仅通过更改显示 Owner 标签来满足多个 Owner 槽位。
 
 自由文本 `AIMBA_OWNER_ACK` 评论、PR 正文声明、标签、未签名 JSON 附件、bot 生成的批准或 worker 编写的证据均不具权威性，必须拒绝。受控通道必须强制执行角色授权、session 身份棘轮、防重放及签名验证。
 
@@ -267,7 +267,7 @@ Owner A–I 路径到 Owner 的映射及路径前缀优先级的唯一规范权�
 | V-01 完整覆盖 | 必需 Owner 为 `[A, D, I, META_GOV]`；四份不同主体的有效承认绑定同一 SHA；全部检查成功。 | 在第 7 节所有条件成立时具备资格。 |
 | V-02 缺少一个 Owner | 必需 Owner 为 `[A, D, I]`；承认为 `[A, D]`。 | 拒绝：Owner 集合不完整。 |
 | V-03 SHA 漂移 | ACK HEAD SHA 与当前 PR HEAD 有一位十六进制字符不同。 | 拒绝：承认过期。 |
-| V-04 自我批准 / 跨槽位身份冲突 | ACK 主体的不可变 `github_user_id` 或 `session_uuid` 与 PR 作者或执行 worker 匹配，或不同 Owner 槽位的承认复用相同不可变人类身份/session。 | 拒绝：身份冲突；即使 `owner_id` 标签不同，跨 Owner 槽位复用也必须拒绝。 |
+| V-04 自我批准 / 跨槽位身份冲突 | ACK 主体的不可变 `github_user_id` 与 PR 作者的不可变 `github_user_id` 匹配，或其不可变 `github_user_id` / `session_uuid` 与执行 worker 匹配，或不同 Owner 槽位的承认复用相同不可变人类身份/session。 | 拒绝：身份冲突；即使 `owner_id` 标签不同，跨 Owner 槽位复用也必须拒绝。 |
 | V-05 范围扩大 | 在 A/D/I 承认后，新差异路径映射到 Owner E。 | 重新计算集合；实质性变更后要求 E 及完整集合重新承认。 |
 | V-06 未映射路径 | 某条变更路径无法依据 `release-owners.json` 得到唯一 Owner 集合。 | 拒绝：Owner 解析不完整。 |
 | V-07 过期 / 重放 | ACK 已过期，或签发于另一个 release 分支。 | 拒绝：过期或目标不匹配。 |
