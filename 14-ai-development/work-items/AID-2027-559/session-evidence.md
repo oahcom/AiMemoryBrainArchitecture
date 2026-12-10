@@ -32,6 +32,14 @@ document_metadata:
 ## Work item
 AID-2027-559 — Pre-governance 1-to-1 Work Item registration and bundle backfill for PR #3606 (Issue #3440) targeting `release/2026-12-10`.
 
+- Parent Umbrella: #1867 (Refs #3440)
+
+## Traceability
+
+| Related Issue | Issue AI-assisted work | Evidence refs for this Issue |
+| --- | --- | --- |
+| #1867 | LEGACY_UNDECLARED | N/A |
+
 ## Session role / use case
 AI-assisted pre-governance remediation: sync PR #3606 onto `origin/release/2026-12-10`, claim `AID-2027-559` via `scripts/ci/claim_work_item.py`, author the compliant 3-file Work Item bundle, and verify all local governance gates. Does not claim independent review, Owner ratification, or `AIMBA_REVIEW_EVIDENCE`.
 
