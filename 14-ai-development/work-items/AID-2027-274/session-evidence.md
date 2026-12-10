@@ -67,6 +67,13 @@ implementing_ai_session: NOT_EXPOSED_BY_PLATFORM
 
 The exact task prompt is archived verbatim in `14-ai-development/work-items/AID-2027-274/prompt-v1.md` (SHA-256 `6575bbb37d85d1e9578c3da0bca6348b2ac6fa5937c49c585435e5ab77de4194`, 1990 bytes).
 
+## Execution deviations from immutable `prompt-v1.md`
+
+`14-ai-development/work-items/AID-2027-274/prompt-v1.md` is preserved verbatim as the immutable historical input; subsequent Owner rulings authorized two explicit execution deviations reflected in the final revision:
+
+1. **Release-train base roll-forward**: The target base branch rolled forward from `origin/release/2026-12-10` to `origin/release/2026-12-11` (`88ec0983d2d39b085fe346dda07566c610d26a84`) to track the daily release train.
+2. **Pre-closure supersession deferral**: Instead of activating `lifecycle.supersession.supersedes` immediately, frontmatter `lifecycle.supersession.supersedes` remains `[]` (`effective_date: null`) pending closure of predecessor Issues `#3118` and `#3121`, while retaining the 1:1 pre-closure clause traceability ledger in body §6/§6.1.
+
 ## AI-visible output
 
 - Synced `docs/purearch-3125` with `origin/release/2026-12-11`.
