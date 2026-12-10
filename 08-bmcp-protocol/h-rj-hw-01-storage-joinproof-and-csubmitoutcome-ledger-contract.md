@@ -103,7 +103,7 @@ This contract inherits the tri-state evaluation rules of `phase-3.8` (`VALID`, `
 | `forget_fence_generation_high_water` | `u64` | D-authoritative high-water fence generation consumed for monotonicity comparison (`I-20`). Missing or non-`u64` fails closed. | `ERR_RJ_LEDGER_PROOF_FIELD_MISSING` / `ERR_RJ_LEDGER_CURSOR_TYPE_DRIFT` |
 | `cursor_profile` | `enum` | MUST equal literal `"MONOTONIC_EPOCH_SEQ_U64"`. | `ERR_RJ_LEDGER_CURSOR_TYPE_DRIFT` |
 | `cursor_tuple` | `[u64; 5]` | Strict 5-tuple `(epoch_id, partition_id, sequence_no, commit_lsn, fence_gen)` where every element is a strict `u64` ordered lexicographically. | `ERR_RJ_LEDGER_PROOF_FIELD_MISSING` (arity/missing) / `ERR_RJ_LEDGER_CURSOR_TYPE_DRIFT` (non-`u64`) |
-| `merkle_inclusion_proof` | `object` | RFC 9162 inclusion proof containing `tree_size: u64`, `leaf_index: u64`, `leaf_hash: hex64`, `audit_path: Vec<hex64>`, `root_hash: hex64`. | `ERR_RJ_LEDGER_PROOF_FIELD_MISSING` (missing) / `ERR_RJ_LEDGER_MERKLE_PROOF_INVALID` (proof invalid) |
+| `merkle_inclusion_proof` | `object` | RFC 9162 inclusion proof containing `transparency_log_id: string`, `tree_size: u64`, `leaf_index: u64`, `leaf_hash: hex64`, `audit_path: Vec<hex64>`, `root_hash: hex64`, `sth_signature: bytes`, and `sth_key_id: string`. | `ERR_RJ_LEDGER_PROOF_FIELD_MISSING` (missing) / `ERR_RJ_LEDGER_TRUST_ROOT_INVALID` (STH sig/key) / `ERR_RJ_LEDGER_MERKLE_PROOF_INVALID` (proof/leaf mismatch) |
 
 ### 2.2 Fail-Closed Parsing and Mapping Rules
 
@@ -132,12 +132,14 @@ Production resolution MUST execute the following five steps in strict sequential
    - Reconstruct the DSSE Pre-Authentication Encoding (`DSSEv1 <SP> LEN(type) <SP> type <SP> LEN(body) <SP> body`) and verify the signature against the pinned **H Production Trust Root**.
    - Independently authenticate the resolved immutable `CSubmitOutcome` `1.0.1` record against C-owned `issuer_authority_ref` and `sequence_namespace_ref` (never substituting H's signing namespace for C) and enforce exact field equality per `phase-3.8.26`: `c_outcome_record_ref == record_ref`, `c_outcome_record_sequence == record_sequence`, `c_outcome_payload_digest == payload_digest`, `final_request_boundary_id == FinalRequestBoundaryRef`, and (when present) `ActualInferenceRequestId == inference_request_id`.
    - Any untrusted root, revoked key, invalid PAE signature, or namespace substitution MUST fail with `ERR_RJ_LEDGER_TRUST_ROOT_INVALID`.
-2. **Step 2 — RFC 9162 Merkle Inclusion Proof Verification**:
-   - Verify the RFC 9162 Merkle inclusion proof linking the `CSubmitOutcome` ledger leaf hash to the authenticated Signed Tree Head (STH).
-   - Any malformed proof, out-of-range `leaf_index >= tree_size`, or root hash mismatch MUST fail with `ERR_RJ_LEDGER_MERKLE_PROOF_INVALID`.
+2. **Step 2 — Authenticated STH & Deterministic RFC 9162 Merkle Inclusion Proof Verification**:
+   - **STH Authentication**: Verify `sth_signature` over the canonical STH payload `(transparency_log_id, tree_size, root_hash, sth_timestamp_ms)` against an independently pinned transparency-log trust configuration (`transparency_log_id` -> pinned `sth_trust_root_pubkeys` with explicit key-rotation overlap and revocation checks; H Production Trust Root DSSE keys MUST NOT substitute for transparency-log STH keys). Any invalid STH signature, untrusted/substituted log key, or revoked log key MUST fail with `ERR_RJ_LEDGER_TRUST_ROOT_INVALID`.
+   - **Deterministic Leaf Construction & Record Binding**: Recompute the RFC 9162 leaf hash directly from the Step-1 authenticated `CSubmitOutcome` record as `expected_leaf_hash = SHA256(0x00 || canonical_jcs({c_outcome_record_ref, c_outcome_record_sequence, c_outcome_payload_digest, final_request_boundary_id, issuer_authority_ref, sequence_namespace_ref}))` and require `expected_leaf_hash == merkle_inclusion_proof.leaf_hash` verbatim before running the RFC 9162 audit path against `root_hash`.
+   - Any leaf-to-record mismatch (including a valid inclusion proof for a different record), malformed audit path, out-of-range `leaf_index >= tree_size`, or root hash mismatch MUST fail with `ERR_RJ_LEDGER_MERKLE_PROOF_INVALID`.
 3. **Step 3 — Cross-Checkpoint Consistency Proof Verification**:
-   - Verify the RFC 9162 Merkle consistency proof between the verifier's last durably anchored STH checkpoint and the current STH to prove append-only log continuity and prevent split-view equivocation.
-   - Any consistency failure or tree-size rollback MUST fail with `ERR_RJ_LEDGER_MERKLE_PROOF_INVALID`.
+   - **Initial Checkpoint Establishment**: The verifier MUST initialize its WAL-fsynced checkpoint store from an out-of-band pinned genesis/bootstrap STH checkpoint bound to `transparency_log_id` (Trust-On-First-Use / unanchored STH acceptance is forbidden; missing bootstrap checkpoint returns `UNKNOWN` and fails closed).
+   - Verify the RFC 9162 Merkle consistency proof between the verifier's last durably anchored STH checkpoint and the current authenticated STH (re-validating key continuity across rotations) to prove append-only log continuity and prevent split-view equivocation.
+   - Any consistency failure, tree-size rollback, or split-view discrepancy MUST fail with `ERR_RJ_LEDGER_MERKLE_PROOF_INVALID`.
 4. **Step 4 — WAL-fsync Persisted Anti-Replay Ledger Commit**:
    - Atomically append and `fsync` the verified ledger receipt tuple `(c_outcome_record_ref, c_outcome_payload_digest, reservation_id, sth_tree_size)` to the durable anti-replay WAL ledger before returning `LEDGER_VERIFIED`.
    - Any previously committed credential re-submitted as a new apply, or any conflicting digest for an existing `c_outcome_record_ref`, MUST fail with `ERR_RJ_LEDGER_REPLAY_DETECTED` (`I-16`).
@@ -173,13 +175,15 @@ Canonical state flow:
 1. **Durable Tombstone Write**: Transitioning to `EXPIRED_ABORTED` MUST persist a WAL-fsynced tombstone keyed by `(reservation_id, idempotency_key, applied_forget_fence_gen)` before releasing any lock or returning abort status.
 2. **Late-Arrival Rejection**: Any late or retried delivery targeting a tombstoned `EXPIRED_ABORTED` reservation MUST be rejected immediately with `ERR_RJ_LEDGER_RESERVATION_SPLIT_BRAIN`; resurrecting or re-opening an `EXPIRED_ABORTED` reservation is strictly forbidden.
 3. **No Unauthorized Promotion**: `TRANSPORT_ACKED` is a non-authoritative transport signal, not a terminal application state; attempting `TRANSPORT_ACKED -> FULL_APPLIED` MUST fail with `ERR_RJ_LEDGER_PROMOTION_VIOLATION`.
+4. **Tombstone Retention Safety Invariant**: `tombstone_retention_ms` is a **strict minimum retention floor**, never an unconstrained deletion permission. Tombstones MUST be retained across restarts and WAL recovery for at least `max_bounded_redelivery_horizon_ms` (`tombstone_retention_ms >= max_bounded_redelivery_horizon_ms`), and any delivery arriving past the authenticated reservation expiry horizon MUST be rejected fail-closed; if no authenticated bounded redelivery horizon is enforced, tombstones MUST be retained indefinitely so late redeliveries can never be misclassified as fresh reservations.
 
 ### 4.3 Uncalibrated Timing and Window Parameters (`I-22`)
 
 All runtime timing thresholds remain explicitly uncalibrated in Stage 1 and MUST carry `[TO_VALIDATE]` (`I-22`):
 - `reservation_ttl_ms`: `[TO_VALIDATE]`
 - `reconcile_window_ms`: `[TO_VALIDATE]`
-- `tombstone_retention_ms`: `[TO_VALIDATE]`
+- `max_bounded_redelivery_horizon_ms`: `[TO_VALIDATE]`
+- `tombstone_retention_ms`: `[TO_VALIDATE]` (minimum retention floor `>= max_bounded_redelivery_horizon_ms`; indefinite if unbounded)
 - `wal_fsync_timeout_ms`: `[TO_VALIDATE]`
 - `max_reconcile_attempts`: `[TO_VALIDATE]`
 
@@ -194,8 +198,8 @@ All runtime timing thresholds remain explicitly uncalibrated in Stage 1 and MUST
 | `ERR_RJ_LEDGER_CURSOR_TYPE_DRIFT` | `cursor_profile != "MONOTONIC_EPOCH_SEQ_U64"` or any `u64` field carries a non-`u64` type (string/float/signed/bool). | `INVALID` | Reject without implicit coercion. |
 | `ERR_RJ_LEDGER_FENCE_REGRESSION` | `applied_forget_fence_gen < forget_fence_generation_high_water` (`I-20`). | `INVALID` | Block stale/regressed recovery join. |
 | `ERR_RJ_LEDGER_DEV_RESOLVER_FORBIDDEN` | Production config/profile binds or invokes `InMemoryInjectedCSubmitOutcomeResolver`. | `INVALID` | Refuse startup and block production request path. |
-| `ERR_RJ_LEDGER_TRUST_ROOT_INVALID` | DSSE PAE signature invalid, H Production Trust Root mismatch, revoked key, or C/H issuer namespace substitution. | `INVALID` | Reject receipt; do not advance reservation state. |
-| `ERR_RJ_LEDGER_MERKLE_PROOF_INVALID` | RFC 9162 Merkle inclusion proof or cross-checkpoint consistency proof fails verification. | `INVALID` | Reject receipt; flag potential log equivocation. |
+| `ERR_RJ_LEDGER_TRUST_ROOT_INVALID` | DSSE PAE signature invalid, H Production Trust Root mismatch, invalid STH signature, untrusted/substituted/revoked transparency-log key, or C/H issuer namespace substitution. | `INVALID` | Reject receipt; do not advance reservation state. |
+| `ERR_RJ_LEDGER_MERKLE_PROOF_INVALID` | Deterministic `leaf_hash` does not match authenticated `CSubmitOutcome` record (including valid proof for a different record), RFC 9162 inclusion proof fails, or cross-checkpoint consistency proof fails. | `INVALID` | Reject receipt; flag potential log equivocation. |
 | `ERR_RJ_LEDGER_REPLAY_DETECTED` | Duplicate/replayed committed `CSubmitOutcome` credential or conflicting digest in WAL-fsync anti-replay ledger (`I-16`). | `INVALID` | Reject duplicate apply; emit audit record. |
 | `ERR_RJ_LEDGER_PROMOTION_VIOLATION` | Attempted `TRANSPORT_ACKED -> FULL_APPLIED` or promotion lacking WAL-fsynced `LEDGER_VERIFIED` + explicit Adapter ack (`I-10`/`I-18`). | `INVALID` | Block state transition; preserve current state. |
 | `ERR_RJ_LEDGER_RESERVATION_SPLIT_BRAIN` | Late redelivery, retry, or state transition targeting a tombstoned `EXPIRED_ABORTED` reservation. | `INVALID` | Reject fail-closed; preserve tombstone immutability. |
@@ -209,7 +213,7 @@ All runtime timing thresholds remain explicitly uncalibrated in Stage 1 and MUST
 | `GATE-PG6-04-01` | Crosswalk version & manifest digest lock | Mutate `crosswalk_manifest_sha256`, omit a required proof field, or pass a non-`u64` cursor element. | MUST fail closed with `ERR_RJ_LEDGER_MANIFEST_MISMATCH`, `ERR_RJ_LEDGER_PROOF_FIELD_MISSING`, or `ERR_RJ_LEDGER_CURSOR_TYPE_DRIFT`. | `I-20` |
 | `GATE-PG6-04-02` | `ForgetFence` monotonic anti-regression | Inject `applied_forget_fence_gen < forget_fence_generation_high_water`. | MUST fail closed with `ERR_RJ_LEDGER_FENCE_REGRESSION`. | `I-20` |
 | `GATE-PG6-04-03` | Production ban on in-memory resolver | Reference `InMemoryInjectedCSubmitOutcomeResolver` in a production configuration or profile. | MUST block fail-closed with `ERR_RJ_LEDGER_DEV_RESOLVER_FORBIDDEN`. | `I-10`, `I-16` |
-| `GATE-PG6-04-04` | DSSE + Merkle + WAL anti-replay ledger | Corrupt DSSE PAE signature, break RFC 9162 inclusion/consistency proof, or replay a committed credential. | MUST fail closed with `ERR_RJ_LEDGER_TRUST_ROOT_INVALID`, `ERR_RJ_LEDGER_MERKLE_PROOF_INVALID`, or `ERR_RJ_LEDGER_REPLAY_DETECTED`. | `I-16` |
+| `GATE-PG6-04-04` | DSSE + STH + Merkle leaf binding + WAL ledger | Corrupt DSSE PAE or STH signature, supply untrusted/substituted log key, attach valid inclusion proof for a different record or mismatched `leaf_hash`, break RFC 9162 consistency proof, or replay a committed credential. | MUST fail closed with `ERR_RJ_LEDGER_TRUST_ROOT_INVALID`, `ERR_RJ_LEDGER_MERKLE_PROOF_INVALID`, or `ERR_RJ_LEDGER_REPLAY_DETECTED`. | `I-16` |
 | `GATE-PG6-04-05` | Promotion guard & split-brain tombstone | Attempt `TRANSPORT_ACKED -> FULL_APPLIED` or redeliver to an `EXPIRED_ABORTED` tombstone. | MUST fail closed with `ERR_RJ_LEDGER_PROMOTION_VIOLATION` or `ERR_RJ_LEDGER_RESERVATION_SPLIT_BRAIN`. | `I-10`, `I-16`, `I-18` |
 | `GATE-PG6-04-06` | Bilingual parity & `[TO_VALIDATE]` compliance | Run bilingual mirror, source-revision pointer, hygiene, link, and line-ending checks; audit all timing thresholds. | `docs/en/` and `docs/zh-CN/` mirrors match source blob SHA and semantics; all uncalibrated timing parameters carry `[TO_VALIDATE]`. | `I-22`, `I-23`, `I-24` |
 
