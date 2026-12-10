@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2027-145
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: 3414
+  pull_request_number: null
+  source_branch: feat/issue-3414-scheduler-budget-fairness-vram-offload
+  created_at: "2026-12-10T06:57:27Z"
+  expires_at: "2026-12-24T06:57:27Z"
+  nonce: "2cca78b4b3295b5de17bfb9c2c1e8412"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2027-145/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2027-145
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
