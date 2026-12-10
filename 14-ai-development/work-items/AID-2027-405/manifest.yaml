@@ -38,7 +38,8 @@ implementation:
   tests: ["python3 scripts/ci/check_work_item_documentation_links.py --tree HEAD", "python3 scripts/check_bilingual_docs.py", "python3 scripts/check_source_revision_pointers.py"]
 session_evidence:
   - role: "Worker session for AID-2027-405 registration and PR #3386 overlap decoupling."
-    issue_refs: ["#3121"]
+    issue_refs:
+      - "#1869"
     implementing_ai_session: NOT_RECORDED
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-405/prompt-v1.md"
     executed_prompt_sha256: "b00b39009af9d763a129211300e5b946d21a1d8d0f7d9171b785635cfee5a2bd"
