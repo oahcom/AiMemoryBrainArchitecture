@@ -59,6 +59,15 @@ session_evidence:
     session_reference_status: NOT_RECORDED
     session_evidence_ref: "14-ai-development/work-items/AID-2027-883/session-evidence.md"
 
+prompt_file: "14-ai-development/work-items/AID-2027-883/prompt-v1.md"
+prompt_sha256: "71132b645a55c49bf2cb180ca316dfc77d7ca7d50a7b02b65c00923a342929eb"
+prompt_bytes: 817
+prompt_file_blob_sha: "d3a54c20601488fa802dfd2339bae613db309bb4"
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+
 implementation:
   status: IMPLEMENTED
   summary: >-
