@@ -80,6 +80,15 @@ def reap(code, message=None):
     if message: sys.stderr.write(message); sys.stderr.flush()
     os._exit(code)
 
+def _check_parent_liveness_stdin(cfg):
+    try:
+        st_mode = os.fstat(0).st_mode
+        if not (stat.S_ISFIFO(st_mode) or (cfg.get("use_sudo") and os.isatty(0))): return False
+        if select.select([0], [], [], 0)[0]: return False
+        return True
+    except OSError:
+        return False
+
 def main():
     if len(sys.argv) < 3: fail()
     cfg_path, cmd = sys.argv[1], sys.argv[2:]
@@ -159,12 +168,7 @@ def main():
     if libc.prctl(PR_SET_PDEATHSIG, signal.SIGKILL, 0, 0, 0) != 0: fail()
     pdeathsig = ctypes.c_int(0)
     if libc.prctl(PR_GET_PDEATHSIG, ctypes.addressof(pdeathsig), 0, 0, 0) != 0 or pdeathsig.value != signal.SIGKILL: fail()
-    if cfg.get("parent_liveness_stdin"):
-        try:
-            st_mode = os.fstat(0).st_mode
-            if not (stat.S_ISFIFO(st_mode) or (cfg.get("use_sudo") and stat.S_ISCHR(st_mode))): fail()
-            if select.select([0], [], [], 0)[0]: fail()
-        except OSError: fail()
+    if cfg.get("parent_liveness_stdin") and not _check_parent_liveness_stdin(cfg): fail()
     if libc.prctl(PR_SET_NO_NEW_PRIVS, 1, 0, 0, 0) != 0 or libc.prctl(PR_GET_NO_NEW_PRIVS, 0, 0, 0, 0) != 1: fail()
     if os.getpid() != 1: fail()
     try:

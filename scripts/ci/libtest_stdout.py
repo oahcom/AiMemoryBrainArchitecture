@@ -39,19 +39,20 @@ def rust_name_matches_selector(name: str, selector: str) -> bool:
     return name == selector or name.endswith("::" + selector)
 
 
-def extract_passed_rust_cases(stdout: str) -> set[str]:
-    """Extract passed case names only when libtest header, summary, and footer agree.
+def _parse_rust_libtest(stdout: str) -> tuple[set[str], int, int] | None:
+    """Parse libtest stdout and return (passed_names, running_idx, boundary_idx) if valid.
 
     Closes captured --show-output spoofing and direct stdout injection during normal
     stable libtest runs (in-process std::process::exit(0) harness hijacking is out of
     scope of a stdout parser, equivalent to deleting assertions in the test binary).
     """
     lines = (stdout or "").splitlines()
-    summary_lines: list[str] = []
-    for line in lines:
+    boundary_idx = len(lines)
+    for idx, line in enumerate(lines):
         if LIBTEST_SECTION_BOUNDARY_PATTERN.match(line):
+            boundary_idx = idx
             break
-        summary_lines.append(line)
+    summary_lines = lines[:boundary_idx]
 
     running_hits = [
         (idx, int(m.group(1)))
@@ -59,7 +60,7 @@ def extract_passed_rust_cases(stdout: str) -> set[str]:
         if (m := LIBTEST_RUNNING_COUNT_PATTERN.match(line))
     ]
     if len(running_hits) != 1:
-        return set()
+        return None
     running_idx, expected_running = running_hits[0]
 
     matched_cases = PASSED_CASE_PATTERN.findall(
@@ -67,22 +68,28 @@ def extract_passed_rust_cases(stdout: str) -> set[str]:
     )
     unique_cases = set(matched_cases)
     if len(unique_cases) != len(matched_cases) or len(unique_cases) > expected_running:
-        return set()
+        return None
 
     non_empty = [line for line in lines if line.strip()]
     if not non_empty:
-        return set()
+        return None
     footer = LIBTEST_OK_RESULT_COUNT_PATTERN.match(non_empty[-1])
     if not footer:
-        return set()
+        return None
     passed_count = int(footer.group(1))
     ignored_count = int(footer.group(2) or 0)
     measured_count = int(footer.group(3) or 0)
     if passed_count != len(unique_cases):
-        return set()
+        return None
     if passed_count + ignored_count + measured_count != expected_running:
-        return set()
-    return unique_cases
+        return None
+    return unique_cases, running_idx, boundary_idx
+
+
+def extract_passed_rust_cases(stdout: str) -> set[str]:
+    """Extract passed case names only when libtest header, summary, and footer agree."""
+    parsed = _parse_rust_libtest(stdout)
+    return parsed[0] if parsed is not None else set()
 
 
 def _parse_successes_blocks(
@@ -122,21 +129,16 @@ def scope_test_output(
         return stdout, True
 
     if target.endswith(".rs"):
-        passed_names = extract_passed_rust_cases(stdout)
-        if not passed_names:
+        parsed = _parse_rust_libtest(stdout)
+        if parsed is None or not parsed[0]:
             return "", False
+        passed_names, running_idx, boundary_idx = parsed
 
         lines = (stdout or "").splitlines()
-        boundary_idx = len(lines)
-        for idx, line in enumerate(lines):
-            if LIBTEST_SECTION_BOUNDARY_PATTERN.match(line):
-                boundary_idx = idx
-                break
-
         result_lines: list[tuple[str, str]] = []
-        for line in lines[:boundary_idx]:
+        for line in lines[running_idx + 1 : boundary_idx]:
             match = PASSED_CASE_PATTERN.match(line)
-            if match:
+            if match and match.group(1) in passed_names:
                 result_lines.append((match.group(1), line))
 
         all_blocks = _parse_successes_blocks(lines, boundary_idx)

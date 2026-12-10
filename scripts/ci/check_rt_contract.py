@@ -26,6 +26,7 @@ SQLite integration-test resource contention.
 
 import argparse
 import concurrent.futures
+import importlib.util
 import json
 import os
 import re
@@ -36,13 +37,14 @@ import sys
 import threading
 from pathlib import Path
 
-_CI_DIR = str(Path(__file__).resolve().parent)
-if _CI_DIR not in sys.path:
-    sys.path.insert(0, _CI_DIR)
-from libtest_stdout import (  # noqa: E402
-    extract_passed_rust_cases,
-    scope_test_output as _scope_test_output,
+_LIBTEST_SPEC = importlib.util.spec_from_file_location(
+    "_amba_ci_libtest_stdout", Path(__file__).resolve().parent / "libtest_stdout.py"
 )
+assert _LIBTEST_SPEC is not None and _LIBTEST_SPEC.loader is not None
+_libtest_stdout = importlib.util.module_from_spec(_LIBTEST_SPEC)
+_LIBTEST_SPEC.loader.exec_module(_libtest_stdout)
+extract_passed_rust_cases = _libtest_stdout.extract_passed_rust_cases
+_scope_test_output = _libtest_stdout.scope_test_output
 
 
 EXIT_PASS = 0

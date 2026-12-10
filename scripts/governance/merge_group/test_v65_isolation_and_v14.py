@@ -375,9 +375,11 @@ class CandidateIsolationHardeningTests(unittest.TestCase):
         first_pdeath_idx = _WRAPPER_SCRIPT.index("libc.prctl(PR_SET_PDEATHSIG, signal.SIGKILL, 0, 0, 0)")
         post_pdeath_idx = _WRAPPER_SCRIPT.rindex("libc.prctl(PR_SET_PDEATHSIG, signal.SIGKILL, 0, 0, 0)")
         pdeath_get_idx = _WRAPPER_SCRIPT.index("libc.prctl(PR_GET_PDEATHSIG, ctypes.addressof(pdeathsig), 0, 0, 0)")
-        pty_guard_idx = _WRAPPER_SCRIPT.index('stat.S_ISFIFO(st_mode) or (cfg.get("use_sudo") and stat.S_ISCHR(st_mode))')
-        pipe_guard_idx = _WRAPPER_SCRIPT.index("if select.select([0], [], [], 0)[0]: fail()")
+        liveness_call_idx = _WRAPPER_SCRIPT.index('if cfg.get("parent_liveness_stdin") and not _check_parent_liveness_stdin(cfg): fail()')
         loop_oserror_idx = _WRAPPER_SCRIPT.rindex("except OSError:")
+        self.assertIn('stat.S_ISFIFO(st_mode) or (cfg.get("use_sudo") and os.isatty(0))', _WRAPPER_SCRIPT)
+        self.assertNotIn("stat.S_ISCHR", _WRAPPER_SCRIPT)
+        self.assertIn("if select.select([0], [], [], 0)[0]: return False", _WRAPPER_SCRIPT)
         self.assertEqual(_WRAPPER_SCRIPT.count("PR_SET_PDEATHSIG, signal.SIGKILL"), 2)
         self.assertNotIn("expected_ppid", _WRAPPER_SCRIPT)
         self.assertNotIn("import struct", _WRAPPER_SCRIPT)
@@ -385,9 +387,8 @@ class CandidateIsolationHardeningTests(unittest.TestCase):
         self.assertGreater(post_pdeath_idx, setuid_idx)
         self.assertGreater(post_pdeath_idx, capset_idx)
         self.assertGreater(pdeath_get_idx, post_pdeath_idx)
-        self.assertGreater(pty_guard_idx, post_pdeath_idx)
-        self.assertGreater(pipe_guard_idx, post_pdeath_idx)
-        self.assertGreater(loop_oserror_idx, pipe_guard_idx)
+        self.assertGreater(liveness_call_idx, post_pdeath_idx)
+        self.assertGreater(loop_oserror_idx, liveness_call_idx)
         self.assertIn("stdin=subprocess.DEVNULL", _WRAPPER_SCRIPT)
         self.assertIn("reap(2, \"ISOLATION_UNAVAILABLE\\n\")", _WRAPPER_SCRIPT)
 
@@ -520,29 +521,31 @@ class CandidateIsolationHardeningTests(unittest.TestCase):
     def test_wrapper_stdin_liveness_accepts_pty_only_under_use_sudo_and_handles_oserror(self) -> None:
         if sys.platform != "linux":
             self.skipTest("PTY liveness test is Linux-specific")
-        check_snippet = "\n".join([
-            "import json, os, select, stat, sys",
-            "cfg = json.loads(sys.argv[1])",
+        harness = "\n".join([
+            "import json, os, sys",
+            "sys.path.insert(0, sys.argv[1])",
+            "from candidate_isolation import _WRAPPER_SCRIPT",
+            "ns = {'__name__': '_wrapper_probe'}",
+            "exec(compile(_WRAPPER_SCRIPT, '<wrapper>', 'exec'), ns)",
+            "cfg = json.loads(sys.argv[2])",
             "if cfg.get('close_stdin'): os.close(0)",
-            "try:",
-            "    st_mode = os.fstat(0).st_mode",
-            "    if not (stat.S_ISFIFO(st_mode) or (cfg.get('use_sudo') and stat.S_ISCHR(st_mode))): raise SystemExit(2)",
-            "    if select.select([0], [], [], 0)[0]: raise SystemExit(2)",
-            "except OSError:",
-            "    raise SystemExit(2)",
+            "if not ns['_check_parent_liveness_stdin'](cfg): raise SystemExit(2)",
             "print('OK')",
         ])
+        mod_dir = str(Path(__file__).resolve().parent)
         master_fd, slave_fd = os.openpty()
         try:
-            ok_sudo = subprocess.run([sys.executable, "-c", check_snippet, '{"use_sudo": true}'], stdin=slave_fd, capture_output=True, text=True, check=False, timeout=5)
+            ok_sudo = subprocess.run([sys.executable, "-c", harness, mod_dir, '{"use_sudo": true}'], stdin=slave_fd, capture_output=True, text=True, check=False, timeout=5)
             self.assertEqual(ok_sudo.returncode, 0, msg=ok_sudo.stderr)
             self.assertIn("OK", ok_sudo.stdout)
-            deny_nosudo = subprocess.run([sys.executable, "-c", check_snippet, '{"use_sudo": false}'], stdin=slave_fd, capture_output=True, text=True, check=False, timeout=5)
+            deny_nosudo = subprocess.run([sys.executable, "-c", harness, mod_dir, '{"use_sudo": false}'], stdin=slave_fd, capture_output=True, text=True, check=False, timeout=5)
             self.assertEqual(deny_nosudo.returncode, ISOLATION_UNAVAILABLE_EXIT_CODE)
-            oserror_closed = subprocess.run([sys.executable, "-c", check_snippet, '{"use_sudo": true, "close_stdin": true}'], stdin=slave_fd, capture_output=True, text=True, check=False, timeout=5)
+            deny_devnull = subprocess.run([sys.executable, "-c", harness, mod_dir, '{"use_sudo": true}'], stdin=subprocess.DEVNULL, capture_output=True, text=True, check=False, timeout=5)
+            self.assertEqual(deny_devnull.returncode, ISOLATION_UNAVAILABLE_EXIT_CODE)
+            oserror_closed = subprocess.run([sys.executable, "-c", harness, mod_dir, '{"use_sudo": true, "close_stdin": true}'], stdin=slave_fd, capture_output=True, text=True, check=False, timeout=5)
             self.assertEqual(oserror_closed.returncode, ISOLATION_UNAVAILABLE_EXIT_CODE)
             os.close(master_fd); master_fd = -1
-            eof_sudo = subprocess.run([sys.executable, "-c", check_snippet, '{"use_sudo": true}'], stdin=slave_fd, capture_output=True, text=True, check=False, timeout=5)
+            eof_sudo = subprocess.run([sys.executable, "-c", harness, mod_dir, '{"use_sudo": true}'], stdin=slave_fd, capture_output=True, text=True, check=False, timeout=5)
             self.assertEqual(eof_sudo.returncode, ISOLATION_UNAVAILABLE_EXIT_CODE)
         finally:
             if master_fd >= 0: os.close(master_fd)

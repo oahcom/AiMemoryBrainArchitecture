@@ -88,6 +88,7 @@ from __future__ import annotations
 import argparse
 import ast
 import datetime
+import importlib.util
 import json
 import os
 import re
@@ -219,10 +220,11 @@ RUST_TEST_PATTERN = re.compile(
 
 # libtest prints one line per executed case: `test <name> ... ok`. Only those
 # lines prove a case actually ran; a zero-test `exit 0` proves nothing.
-_CI_DIR = str(Path(__file__).resolve().parent)
-if _CI_DIR not in sys.path:
-    sys.path.insert(0, _CI_DIR)
-from libtest_stdout import PASSED_CASE_PATTERN, extract_passed_rust_cases as _extract_passed_rust_cases  # noqa: E402
+_LIBTEST_SPEC = importlib.util.spec_from_file_location("_amba_ci_libtest_stdout", Path(__file__).resolve().parent / "libtest_stdout.py")
+assert _LIBTEST_SPEC is not None and _LIBTEST_SPEC.loader is not None
+_libtest_stdout = importlib.util.module_from_spec(_LIBTEST_SPEC)
+_LIBTEST_SPEC.loader.exec_module(_libtest_stdout)
+PASSED_CASE_PATTERN, _extract_passed_rust_cases = _libtest_stdout.PASSED_CASE_PATTERN, _libtest_stdout.extract_passed_rust_cases
 
 SCANNED_SUFFIXES = frozenset({".rs", ".py"})
 

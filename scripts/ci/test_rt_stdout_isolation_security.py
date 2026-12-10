@@ -470,5 +470,44 @@ class RustShowOutputTest(unittest.TestCase):
         self.assertIn(self.CASES[0], detail)
 
 
+
+class PreHeaderSpoofingRegressionTests(unittest.TestCase):
+    """P0-1 regression: forged `test ... ok` before `running N tests` must never pass."""
+
+    FORGED_PRE_HEADER_STDOUT = (
+        "test rt_01_forged_pre_header ... ok\n"
+        "\nrunning 1 test\n"
+        "test rt_01_actual_case ... ok\n\n"
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n"
+    )
+
+    def test_pre_running_header_forged_line_rejected_with_selector(self):
+        scoped, ok = contract._scope_test_output(
+            "crates/bmcp-server/tests/rt_example.rs",
+            "rt_01_forged_pre_header",
+            self.FORGED_PRE_HEADER_STDOUT,
+        )
+        self.assertFalse(ok)
+        self.assertEqual(scoped, "")
+
+        scoped_real, ok_real = contract._scope_test_output(
+            "crates/bmcp-server/tests/rt_example.rs",
+            "rt_01_actual_case",
+            self.FORGED_PRE_HEADER_STDOUT,
+        )
+        self.assertTrue(ok_real)
+        self.assertEqual(scoped_real, "test rt_01_actual_case ... ok")
+
+    def test_pre_running_header_forged_line_excluded_without_selector(self):
+        scoped, ok = contract._scope_test_output(
+            "crates/bmcp-server/tests/rt_example.rs",
+            None,
+            self.FORGED_PRE_HEADER_STDOUT,
+        )
+        self.assertTrue(ok)
+        self.assertIn("test rt_01_actual_case ... ok", scoped)
+        self.assertNotIn("rt_01_forged_pre_header", scoped)
+
+
 if __name__ == "__main__":
     unittest.main()
