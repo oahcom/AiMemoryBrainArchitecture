@@ -48,7 +48,7 @@ document_metadata:
 ---
 
 - 源规范：[根级完整规范文档](../../../00-governance/cross-owner-e2e-composition-acceptance-and-anti-vacuous-ci-contract.md)
-- 源文件版本：942a8b8e22736f5550d75004ebc95853d390f9b0
+- 源文件版本：2fea76155eeb710315ae75d056479d38514ea82f
 - 英文对应：[Cross-Owner E2E Composition Acceptance Bundle, Anti-Vacuous CI Proof, and Staged Graduation Contract](../../en/00-governance/cross-owner-e2e-composition-acceptance-and-anti-vacuous-ci-contract.md)
 - 状态：`Under-Review` / `Unverified`（面向 Issue `#3633` / `PG6-05` 的 Stage-1 Pure-Arch 规范契约；绑定 `I-05`、`I-10`、`I-13`、`I-16`、`I-20`、`I-22`、`I-23`、`I-24`，严禁新增 `I-25`）。
 
@@ -113,7 +113,8 @@ document_metadata:
 | `owner_role` | 枚举 `Owner A`..`Owner I` | 规范责任 Owner；`governance_arbiter` 必须为 `Owner A` 且严禁出现在生产/消费集合中。 |
 | `signoff_role` | 枚举 `producer \| consumer \| governance_arbiter` | 必须与 `signoffs` 中的所属槽位一致。 |
 | `decision` | 枚举 `ACCEPT \| REJECT` | 严禁 `ABSTAIN`（`ERR_ACCEPT_E2E_INVALID_OWNER_OR_INVARIANT`）；`REJECT` 触发 `BLOCKED`。 |
-| `signed_at_utc` | RFC 3339 UTC 时间戳 | 可信签收时间；格式错误、缺失或未来时间均失败关闭。 |
+| `signed_at_utc` | RFC 3339 UTC 时间戳 | 签收方声明时间；不得单独作为时序依据，且必须在允许时钟偏差内与 `timestamp_attestation` 一致。 |
+| `timestamp_attestation` | RFC 3161 TSA 令牌或签名透明日志包含证明 | 绑定至 `signature_value` 并锚定于 `trust_root_id` 的独立可验证时间戳，用于确立权威签收时序并防止倒签。 |
 | `target_commit_sha` | `^[0-9a-f]{40}$` | 必须与 Bundle 的 `target_commit_sha` 精确一致。 |
 | `git_tree_digest_sha256` | `^[0-9a-f]{64}$` | 必须与 Bundle 的 `git_tree_digest_sha256` 精确一致。 |
 | `affected_spec_blobs_digest_sha256` | `^[0-9a-f]{64}$` | 对按路径规范排序后的 `affected_spec_blobs` 计算的 SHA-256；不可跨修改转用。 |
@@ -125,7 +126,7 @@ document_metadata:
 | `signature_alg` | 枚举 `Ed25519 \| ECDSA-P256-SHA256` | 已批准的非对称密码学签名算法（RFC 8032 纯 Ed25519 配 SHA-512，或 P-256 上 ECDSA 配 SHA-256）；`none` 或未签名记录失败关闭。 |
 | `signature_value` | 非空标准 Base64（RFC 4648 §4）DSSE-v1 签名 | 对 DSSE-v1 预认证编码 `PAE("application/vnd.amba.pg6-05.signoff+json", jcs_bytes)` 计算签名，其中 `jcs_bytes` 为 `{domain_context: "amba.pg6-05.signoff.v1", bundle_id, owner_role, signoff_role, decision, signed_at_utc, target_commit_sha, git_tree_digest_sha256, affected_spec_blobs_digest_sha256, ci_proof_digest_sha256, bundle_content_digest_sha256, trust_root_id, trust_root_digest_sha256}` 的 RFC 8785（JCS）UTF-8 序列化字节。 |
 
-- **签名验真与信任根生命周期（Fail-Closed）**：验证器必须解析 `trust_root_id` 并校验其摘要匹配 `trust_root_digest_sha256`，确认 `signer_identity` 绑定至 `owner_role` 且在 `signed_at_utc` 时刻未按密钥轮换/吊销规则失效或吊销，依 RFC 8785（JCS）重算 `ci_proof_digest_sha256` 与 `bundle_content_digest_sha256`，并将 `signature_value` 按标准 Base64（RFC 4648 §4）解码后，依 `signature_alg` 对精确 DSSE-v1 `PAE(...)` 字节校验签名。不可信、已轮换出或已吊销密钥、无效签名或任一 commit/tree/blob/proof/bundle 摘要失配均失败关闭（`ERR_ACCEPT_E2E_UNILATERAL_SIGNOFF` / `ERR_ACCEPT_E2E_STALE_COMMIT_SHA`）。
+- **签名验真与信任根生命周期（Fail-Closed）**：验证器必须解析 `trust_root_id` 并校验其摘要匹配 `trust_root_digest_sha256`，依据 `trust_root_id` 校验绑定于 `signature_value` 的 `timestamp_attestation` 以确立权威签收时间（严禁仅凭签收方自报的 `signed_at_utc` 判定时序）；在验证时刻检查当前吊销清单：晋升前发生的任何密钥泄露或即时吊销均追溯失效该签收；计划内密钥轮换或到期仅在独立验证的 `timestamp_attestation` 早于轮换截止时间且密钥未被标记泄露时允许历史签收；确认 `signer_identity` 绑定至 `owner_role`，依 RFC 8785（JCS）重算 `ci_proof_digest_sha256` 与 `bundle_content_digest_sha256`，并将 `signature_value` 按标准 Base64（RFC 4648 §4）解码后，依 `signature_alg` 对精确 DSSE-v1 `PAE(...)` 字节校验签名。不可信、已轮换出或已吊销密钥、无效签名或任一 commit/tree/blob/proof/bundle 摘要失配均失败关闭（`ERR_ACCEPT_E2E_UNILATERAL_SIGNOFF` / `ERR_ACCEPT_E2E_STALE_COMMIT_SHA`）。
 - 缺失、重复、冲突、撤销、过期或未签名的签收均阻断晋升。不得把法定人数、沉默、`ABSTAIN` 或生产方单方声明解释为验收。
 
 ### 1.3 Issue 关闭守卫
@@ -165,10 +166,11 @@ document_metadata:
 | `canary_detected` | 布尔值；必须为 `true` | 必需门禁实际检测并拒绝注入缺陷。 |
 | `canary_defect_id` / `canary_defect_patch_digest_sha256` | 非空 ID + `^[0-9a-f]{64}$` | 被注入金丝雀缺陷的唯一标识与补丁 SHA-256，防止未经验证的布尔自声明。 |
 | `canary_run_id` / `canary_detection_log_digest_sha256` | 非空运行 ID + `^[0-9a-f]{64}$` | 隔离金丝雀 CI 运行身份与检出失败日志 SHA-256，证明门禁实际捕获并拒绝该缺陷。 |
-| `evidence_generated_at_utc` | RFC 3339 UTC 时间戳 | 可信生成时间；格式错误、未来时间或无法验证均失败。 |
+| `evidence_generated_at_utc` | RFC 3339 UTC 时间戳 | 验证者声明生成时间；必须与 `proof_timestamp_attestation` 一致，且不得单独确立时序。 |
+| `proof_timestamp_attestation` | RFC 3161 TSA 令牌或签名透明日志包含证明 | 绑定至 `signature_value` 并锚定于 `verifier_trust_root_id` 的独立可验证时间戳，防止吊销后倒签 CI 证明。 |
 | `max_evidence_age_hours` | 整数；`72` `[TO_VALIDATE]` | 候选证据最大时效，以验证时刻计算。 |
 
-- **证明验真与验证者信任根生命周期（Fail-Closed）**：验证器必须独立于 Owner 签收解析 `verifier_trust_root_id` 并校验其 SHA-256 摘要匹配 `verifier_trust_root_digest_sha256`；依据该信任根认证 `verifier_id` 与 `verifier_signer_identity`（含任何 X.509 证书链）并确认其在 `evidence_generated_at_utc` 时刻未吊销且未过期；将 `signature_value` 按标准 Base64（RFC 4648 §4）解码并依 `signature_alg` 对精确 `PAE("application/vnd.in-toto+json", statement_bytes)` 字节验签；同时确认 `statement_bytes` 解析为有效 in-toto Statement v1，其 `subject` 匹配 `subject_commit_sha` 且 `predicate` 匹配全部 `AntiVacuousCiProofPredicateV1` 字段与证据摘要（`policy_digest_sha256`、`test_execution_log_digest_sha256`、`canary_defect_patch_digest_sha256`、`canary_detection_log_digest_sha256`）。不可信、已轮换出或已吊销的验证者密钥/证书、无效 DSSE 签名或任一 subject/predicate/证据摘要失配均失败关闭（`ERR_ACCEPT_E2E_SPEC_ONLY_EVIDENCE` / `ERR_ACCEPT_E2E_STALE_COMMIT_SHA`）。
+- **证明验真与验证者信任根生命周期（Fail-Closed）**：验证器必须独立于 Owner 签收解析 `verifier_trust_root_id` 并校验其 SHA-256 摘要匹配 `verifier_trust_root_digest_sha256`；依据 `verifier_trust_root_id` 校验绑定于 `signature_value` 的 `proof_timestamp_attestation` 以确立权威签名时间（严禁仅凭 `evidence_generated_at_utc` 判定时序）；在验证时刻依据当前信任根认证 `verifier_id` 与 `verifier_signer_identity`（含任何 X.509 证书链）：晋升前发生的任何泄露或即时吊销均追溯失效该证明；计划内轮换或到期仅在 `proof_timestamp_attestation` 早于截止时间且密钥未泄露时允许历史证明；将 `signature_value` 按标准 Base64（RFC 4648 §4）解码并依 `signature_alg` 对精确 `PAE("application/vnd.in-toto+json", statement_bytes)` 字节验签；同时确认 `statement_bytes` 解析为有效 in-toto Statement v1，其 `subject` 匹配 `subject_commit_sha` 且 `predicate` 匹配全部 `AntiVacuousCiProofPredicateV1` 字段与证据摘要（`policy_digest_sha256`、`test_execution_log_digest_sha256`、`canary_defect_patch_digest_sha256`、`canary_detection_log_digest_sha256`）。不可信、已轮换出或已吊销的验证者密钥/证书、无效 DSSE 签名或任一 subject/predicate/证据摘要失配均失败关闭（`ERR_ACCEPT_E2E_SPEC_ONLY_EVIDENCE` / `ERR_ACCEPT_E2E_STALE_COMMIT_SHA`）。
 
 ### 2.2 谓词求值
 
