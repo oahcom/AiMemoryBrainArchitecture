@@ -78,3 +78,40 @@ document_metadata:
 - Verified zero edits to `00-governance/document-scope-registry.yaml` and `14-ai-development/prompts/global/gemini-l0-orchestrator-contract-v1.{en,zh-CN}.md` (PR `#3157` isolation preserved).
 - Verified zero edits to `crates/**`, `.github/PULL_REQUEST_TEMPLATE.md`, and all pre-existing files.
 - Verified alignment with `L-01`–`L-07` fail-closed rules, `AIMBA_OWNER_ACK` 40-char `head_sha` binding, and `SessionIdentityRatchetContext` mutual exclusion.
+## Work item
+
+`AID-2027-505` — Pure-additive bilingual Owner ACK guidance (`14-ai-development/prompts/fast-track/owner-ack-guidance-v1.{en,zh-CN}.md`) for Issue `#3861` (Umbrella `#3855`) targeting `release/2026-12-11`.
+
+- Related issue(s): `#1865` (`LEGACY_UNDECLARED | N/A`), `#3861` (`PR_BOUND`).
+
+## Session role / use case
+
+AI-assisted drafting, bilingual synchronization, and local governance gate verification for Issue `#3861` (Umbrella `#3855`) targeting `release/2026-12-11` (`88ec0983d2d39b085fe346dda07566c610d26a84`). Informative provenance only; does not claim independent cold-start review or Owner ratification.
+
+## Session identity
+
+implementing_ai_session: NOT_AVAILABLE
+
+- `session_reference_status`: `NOT_RECORDED`.
+
+## Actual AI input
+
+The task prompt is archived in `14-ai-development/work-items/AID-2027-505/prompt-v1.md` (SHA-256 `ac0b625cb3f526cb42f91c8dc341e0f8d2ce13fbc2fc38a7cbd50c37f78d74c7`, 371 bytes).
+
+## AI-visible output
+
+- Delivered `14-ai-development/prompts/fast-track/owner-ack-guidance-v1.en.md`, `14-ai-development/prompts/fast-track/owner-ack-guidance-v1.zh-CN.md`, and the 3 `AID-2027-505` provenance files (`manifest.yaml`, `prompt-v1.md`, `session-evidence.md`).
+
+## Verification boundary
+
+Strictly scoped to the 5 additive files of `AID-2027-505` for Issue `#3861`. Does not modify `crates/**`, `00-governance/document-scope-registry.yaml`, `14-ai-development/work-items/INDEX.md`, or unrelated repository files.
+
+## Acceptance and authority
+
+Informative provenance record only. Does not constitute Owner ratification, independent review, or merge authorization.
+
+## Final disposition
+
+- Disposition: IMPLEMENTED for Issue `#3861` and `AID-2027-505`.
+- Reviewer identity: `NOT_ASSIGNED`.
+- Owner approval: `NOT_RECORDED`.
