@@ -29,7 +29,7 @@ document_metadata:
       archival_reason: null
       archival_reference: null
   authority:
-    canonical_status: "Canonical"
+    canonical_status: "Non-Canonical"
     canonical_scope: "Joint D/I anti-resurrection tombstone TTL invariant, dual-trigger snapshot cadence bound to I-22 RTO, tri-state offline replica forget completion (DF-04), and zero-plaintext MinimalAuditTombstone"
     canonical_scope_id: "memory-brain/snapshot-cadence-offline-replica-forget-tombstone-ttl"
     canonical_scope_keywords:

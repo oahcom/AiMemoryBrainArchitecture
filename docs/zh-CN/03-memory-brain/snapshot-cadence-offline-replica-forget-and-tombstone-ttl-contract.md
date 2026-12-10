@@ -50,19 +50,19 @@ document_metadata:
 # 权威快照节奏、防复活 Tombstone TTL 与离线副本遗忘完成契约（`SR19-02` / `DF-04`）
 
 - 源规范：[根级完整规范文档](../../../03-memory-brain/snapshot-cadence-offline-replica-forget-and-tombstone-ttl-contract.md)
-- 源文件版本：7ba9d5422f8aa820d13eb8602f1f77dc8d98f038
+- 源文件版本：d72639111adfc71d7a7b31d6fa9824401424b565
 - 英文对应：[Canonical Snapshot Cadence, Anti-Resurrection Tombstone TTL, and Offline Replica Forget Completion Contract](../../en/03-memory-brain/snapshot-cadence-offline-replica-forget-and-tombstone-ttl-contract.md)
 - 状态：`Under-Review` / `Unverified`（面向 Issue `#3456` / `SR19-02` 的 Stage-1 Pure-Arch 规范契约；绑定既有 `I-16`、`I-20`、`I-22` 与 `GOV-DOC-001`/`002`，严禁新增 `I-25`）。
 
 ## 1. 防复活 Tombstone TTL 与双触发逻辑快照节奏
 
-- **Tombstone TTL 硬约束（`I-20`）**：强制 `tombstone_retention_ttl >= max_backup_retention_ttl + safety_margin`（`safety_margin >= 7d`，默认 `30d + 7d = 37d`）；早于 `now_utc - tombstone_retention_ttl` 的超龄备份在 `RESTORE_FENCE_FILTERING` 下必须（MUST）`FAIL_CLOSED` 拒绝直接挂载。
-- **双触发快照节奏（`I-22`）**：`max_commits_between_snapshots = 10000` **或** `max_snapshot_interval_sec = 3600` 先到先触发，并绑定 6 元组 `I-22` RTO 基准（commit 回放速率、快照大小、对象数、并发度、介质 IOPS、目标 RTO 上限）。
+- **Tombstone TTL 硬约束（`I-20`）**：违反 `tombstone_retention_ttl >= max_backup_retention_ttl + safety_margin`（`safety_margin >= 7d`，默认 `30d + 7d = 37d`）的配置必须（MUST）在准入阶段静态拒绝；早于 `now_utc - tombstone_retention_ttl` 的超龄备份在 `RESTORE_FENCE_FILTERING` 下必须（MUST）`FAIL_CLOSED` 拒绝直接挂载。
+- **双触发快照节奏（`I-22`）**：`max_commits_between_snapshots = 10000` **或** `max_snapshot_interval_sec = 3600` 先到先触发，且快照节奏参数必须（MUST）按 6 元组 `I-22` RTO 基准（commit 回放速率、快照大小、对象数、并发度、介质 IOPS、目标 RTO 上限）定容。
 
 ## 2. 三态离线遗忘完成语义（`DF-04`）与零明文 `MinimalAuditTombstone`
 
-- **三态语义**：`ONLINE_ACKED`（在线副本租约内确认物理擦除）、`OFFLINE_LEASE_EXPIRED_FENCED`（离线租约超时围栏封禁，重连读路径必须 `FAIL_CLOSED` 返回 `ERR_FENCE_GENERATION_STALE` 直至 `local_applied_fence_generation >= authoritative_forget_fence_generation`）、`IMMUTABLE_BACKUP_REPLAY_FILTERED`（不可变冷备禁就地改写，恢复时通过 `MinimalAuditTombstone` 过滤阻断复活）。
-- **零明文 `MinimalAuditTombstone`**：仅保留域隔离加盐 HMAC-SHA256 摘要与元数据（`tombstone_digest`、`tenant_id_hash`、`authoritative_forget_fence_generation`、`erased_at_utc`、`ttl_expires_at_utc`），硬禁存储原文、摘要、向量嵌入或原始 PII。
+- **三态语义**：`ONLINE_ACKED`（在线副本租约内确认物理擦除）、`OFFLINE_LEASE_EXPIRED_FENCED`（离线租约超时围栏封禁，重连读路径必须（MUST）`FAIL_CLOSED` 返回 `ERR_FENCE_GENERATION_STALE` 直至 `local_applied_fence_generation >= authoritative_forget_fence_generation`）、`IMMUTABLE_BACKUP_REPLAY_FILTERED`（不可变冷备禁就地改写，恢复时必须（MUST）通过 `MinimalAuditTombstone` 过滤阻断复活）。
+- **零明文 `MinimalAuditTombstone`**：必须（MUST）仅保留域隔离加盐 HMAC-SHA256 摘要与元数据（`tombstone_digest`、`tenant_id_hash`、`authoritative_forget_fence_generation`、`erased_at_utc`、`ttl_expires_at_utc`），硬禁存储原文、摘要、向量嵌入或原始 PII。
 
 ## 3. 可证伪验收门禁（`GATE-SR19-02-01`..`06`）
 
