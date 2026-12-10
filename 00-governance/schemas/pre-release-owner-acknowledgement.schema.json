@@ -269,7 +269,9 @@
         "matrix_revision_sha",
         "diff_manifest_digest",
         "resolution_digest",
-        "verdict"
+        "verdict",
+        "input_digest",
+        "owner_mapping_source"
       ],
       "properties": {
         "issue_owner_ids": {
@@ -277,7 +279,8 @@
           "uniqueItems": true,
           "items": {
             "$ref": "#/$defs/OwnerId"
-          }
+          },
+          "minItems": 1
         },
         "path_owner_entries": {
           "type": "array",
@@ -317,6 +320,29 @@
         },
         "verdict": {
           "const": "PASS"
+        },
+        "input_digest": {
+          "$ref": "#/$defs/Sha256"
+        },
+        "owner_mapping_source": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "config_path",
+            "base_commit_sha",
+            "file_sha256"
+          ],
+          "properties": {
+            "config_path": {
+              "const": "scripts/ci/config/release-owners.json"
+            },
+            "base_commit_sha": {
+              "const": "88ec0983d2d39b085fe346dda07566c610d26a84"
+            },
+            "file_sha256": {
+              "const": "13cc134ace5451b382a03cfb49fd8a8cb651a9c299ff6923fb198e8e3325a7e7"
+            }
+          }
         }
       }
     },
@@ -325,6 +351,9 @@
       "additionalProperties": false,
       "required": [
         "check_name",
+        "check_run_id",
+        "app_id",
+        "status",
         "conclusion",
         "completed_at",
         "checked_head_sha"
@@ -335,13 +364,7 @@
           "minLength": 1
         },
         "conclusion": {
-          "enum": [
-            "SUCCESS",
-            "FAILURE",
-            "CANCELLED",
-            "SKIPPED",
-            "PENDING"
-          ]
+          "const": "SUCCESS"
         },
         "completed_at": {
           "type": "string",
@@ -349,6 +372,18 @@
         },
         "checked_head_sha": {
           "$ref": "#/$defs/Sha1"
+        },
+        "check_run_id": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "app_id": {
+          "type": "integer",
+          "const": 15368,
+          "description": "Trusted GitHub Actions application identity."
+        },
+        "status": {
+          "const": "COMPLETED"
         }
       }
     },
@@ -421,7 +456,8 @@
         "owner_id",
         "ack_head_sha",
         "principal_user_id",
-        "ack_blob_digest"
+        "ack_blob_digest",
+        "session_uuid"
       ],
       "properties": {
         "ack_id": {
@@ -439,6 +475,9 @@
         },
         "ack_blob_digest": {
           "$ref": "#/$defs/Sha256"
+        },
+        "session_uuid": {
+          "$ref": "#/$defs/Uuid"
         }
       }
     },
@@ -466,7 +505,9 @@
         "merge_commit_sha",
         "issued_at",
         "expires_at",
-        "authorization"
+        "authorization",
+        "required_checks_policy_ref",
+        "required_checks_policy_digest"
       ],
       "properties": {
         "schema_version": {
@@ -565,6 +606,13 @@
         },
         "authorization": {
           "$ref": "#/$defs/Signature"
+        },
+        "required_checks_policy_ref": {
+          "type": "string",
+          "minLength": 1
+        },
+        "required_checks_policy_digest": {
+          "$ref": "#/$defs/Sha256"
         }
       },
       "allOf": [
