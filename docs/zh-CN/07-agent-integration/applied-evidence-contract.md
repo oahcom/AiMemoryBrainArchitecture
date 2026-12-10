@@ -84,11 +84,11 @@ region_registry_id: "agent-integration/context-region-registry"
 region_registry_version: 1
 region_inventory: "<完整、有序且经过认证的 region/fragment inventory>"
 snapshot_digest:
-  digest_alg: "<已批准的规范摘要配置>"
+  algorithm_profile: "<已批准的规范摘要配置>"
   value: "<精确规范有序快照字节的摘要>"
 managed_region_id: "brain-managed-memory"
 managed_region_digest:
-  digest_alg: "agent-integration/managed-region/v1+sha-256"
+  algorithm_profile: "agent-integration/managed-region/v1+sha-256"
   value: "<64 位小写十六进制字符>"
 coverage: "COMPLETE"
 agent_instance_id: "<Agent 实例>"
@@ -107,7 +107,7 @@ verification:
   verified_at: "<UTC 时间戳>"
 ~~~
 
-受管区域摘要算法已由 AE-02-01A 固定为精确 profile `agent-integration/managed-region/v1+sha-256` 下的 SHA-256；签名套件、密钥生命周期、签发者信任和传输编码仍由 I/H 安全及协议规范确定。在这些独立配置被固定且可独立验证前，该 attestation 仍属于 CANDIDATE，不得视为已验证 Applied 证明。Attestation 必须将所有身份字段绑定到 DeliveryIntent/Attempt，并将两个 digest 分别绑定到精确 ContextVersion 和实际托管推理区域。仅数字版本号不足以证明身份。
+精确密码算法、密钥生命周期和传输编码仍由 I/H 安全及协议规范确定。在这些配置被固定且可独立验证前，该证据属于 CANDIDATE，不得视为已验证 Applied 证明。Attestation 必须将所有身份字段绑定到 DeliveryIntent/Attempt，并将两个 digest 分别绑定到精确 ContextVersion 和实际托管推理区域。仅数字版本号不足以证明身份。
 
 ## 证据权威与落点
 - C/H 在 Adapter/推理边界证据源生成并保留不可变 Attestation。
@@ -178,15 +178,13 @@ G 在投影 Applied 前验证：Delivery ID 和 Attempt ID；Context ID/Session/
 
 ### AE-02-01C — profile 兼容性、旧 digest 拒绝与迁移
 
-Profile 是精确的一对值：`digest_alg = agent-integration/managed-region/v1+sha-256`，以及按 AE-02-01A 计算的 digest。Verifier 必须要求同一 AppliedAttestation 中同时存在 profile 标识符和 digest，按逐字节精确相等验证标识符，重建 AE-02-01A canonical bytes、重新计算 SHA-256，并验证经过认证的 attestation 将 profile 标识符和 digest 绑定到同一 delivery attempt 与 snapshot。缺少 profile 的 digest、缺少 digest 的 profile、位于认证 attestation 之外的 profile/digest，或任何 profile 不匹配，均必须拒绝。`UnknownProfile` 是针对该证据的终止性 fail-closed 验证结果；不得猜测 profile、降级或回退到旧算法。
+Profile 是精确的一对值：`algorithm_profile = agent-integration/managed-region/v1+sha-256`，以及按 AE-02-01A 计算的 digest。Verifier 必须要求同一 AppliedAttestation 中同时存在 profile 标识符和 digest，按逐字节精确相等验证标识符，重建 AE-02-01A canonical bytes、重新计算 SHA-256，并验证经过认证的 attestation 将 profile 标识符和 digest 绑定到同一 delivery attempt 与 snapshot。缺少 profile 的 digest、缺少 digest 的 profile、位于认证 attestation 之外的 profile/digest，或任何 profile 不匹配，均必须拒绝。`UnknownProfile` 是针对该证据的终止性 fail-closed 验证结果；不得猜测 profile、降级或回退到旧算法。
 
-未版本化旧 digest 指任何没有显式 `digest_alg` 的 digest 记录/API 值，不论其十六进制长度或哈希函数为何。它包括当前物化指纹（FNV-1a、16 位小写十六进制字符），以及任何对调用方提供的原始字节计算的未版本化 SHA-256 值。即使数值偶然与 v1 digest 相同，两者也都不是 v1 证据。旧值仅可由明确声明独立旧契约的 legacy consumer 读取；绝不得将其重新标记、升级、比较为等价，或接受为 `agent-integration/managed-region/v1+sha-256` 证据。
+未版本化旧 digest 指任何没有显式 `algorithm_profile` 的 digest 记录/API 值，不论其十六进制长度或哈希函数为何。它包括当前物化指纹（FNV-1a、16 位小写十六进制字符），以及任何对调用方提供的原始字节计算的未版本化 SHA-256 值。即使数值偶然与 v1 digest 相同，两者也都不是 v1 证据。旧值仅可由明确声明独立旧契约的 legacy consumer 读取；绝不得将其重新标记、升级、比较为等价，或接受为 `agent-integration/managed-region/v1+sha-256` 证据。
 
-二者用途不同。`materialize_managed_region` / `calculate_region_digest` 当前生成的是对分隔符拼接元数据计算的内部 FNV-1a 物化指纹；架构允许的唯一用途是进程内本地 cache bucket key；该值必须留在进程边界内，不得序列化、导出、写入 BMCP wire，或包含在对外 `AppliedAttestation` 结构体中。它不是 Applied digest、跨 authority 证明，也不能替代 AE-02-01A。`applied_attestation.rs` 中的 `managed_region_digest(bytes)` 和 `verify_managed_region_digest` 当前仅对调用方传入的确切字节计算/验证 SHA-256；它们不会构造或验证 AE-02-01A canonical bytes，也不接受或强制 profile 标识符。当前 attestation authentication payload 也没有绑定 algorithm-profile 字段。因此，当前 crate 实现对于 v1 canonicalizer、profile-aware verification 和经过认证的 profile binding 均为 **OPEN / NOT_IMPLEMENTED**。这是实现缺口，不是放宽或推迟规范性 v1 契约；不得将任何当前 API 调用或现有 digest 值描述为符合 v1。
+二者用途不同。`materialize_managed_region` / `calculate_region_digest` 当前生成的是对分隔符拼接元数据计算的内部 FNV-1a 物化指纹；它只是本地变更/指纹辅助值，不是 Applied digest、跨 authority 证明，也不能替代 AE-02-01A。`applied_attestation.rs` 中的 `managed_region_digest(bytes)` 和 `verify_managed_region_digest` 当前仅对调用方传入的确切字节计算/验证 SHA-256；它们不会构造或验证 AE-02-01A canonical bytes，也不接受或强制 profile 标识符。当前 attestation authentication payload 也没有绑定 algorithm-profile 字段。因此，当前 crate 实现对于 v1 canonicalizer、profile-aware verification 和经过认证的 profile binding 均为 **OPEN / NOT_IMPLEMENTED**。这是实现缺口，不是放宽或推迟规范性 v1 契约；不得将任何当前 API 调用或现有 digest 值描述为符合 v1。
 
 证据分类的迁移是显式且单向的：只有 producer/verifier 双方均实现 AE-02-01A–AE-02-01D、要求精确 profile+digest 配对并对该配对进行认证后，才可产生或接受 v1 证据。在此之前，实现状态保持 `NOT_IMPLEMENTED`，不得使用此 profile 成立 Full Applied。现有未版本化记录继续作为 legacy/历史记录，不得回填或重新解释为 v1。若 canonical bytes、registry 标识符、coverage 语义或认证 profile binding 发生任何变化，必须使用新的 profile 版本；实现必须拒绝未知版本，不得静默互操作。
-
-**字段名称映射（规范性）。** `AppliedAttestation` 的规范语义字段名为 `digest_alg`，其值必须精确等于 `agent-integration/managed-region/v1+sha-256`。BMCP `AppliedDeliveryEvidence.digest_profile` wire 属性是一对一承载字段，必须携带完全相同的 profile 标识符。这两个名称不代表不同算法，也不得解释为独立的 profile 协商。缺失值、`p0`、未知值或 attestation 与 BMCP 承载字段不一致时，必须拒绝。该映射不会将任何未版本化旧摘要升级为 v1。
 
 ### AE-02-01D — 封闭 region inventory 与确定性 coverage 结果
 
@@ -274,7 +272,7 @@ Verifier 必须依据完整 inventory 和精确 request 字节应用以下规则
 APPLIED-EVIDENCE-02 是架构修订，不是实现完成或 Owner 验收证明。此前的 `approved_version` hash 仅作为历史 pin 保留；修改后的正文尚未获得精确版本的重新批准。
 
 ## 权威边界
-C 拥有推理边界事实；H 拥有协议传输/回执；G 拥有期望 Context 和 Delivery 投影；I 拥有身份/信任/密钥策略；D 拥有 ForgetFence 权威。此决议不增加 G 生命周期状态、不定义 BMCP Wire 值、不选择签名套件或密钥生命周期，也不授权实施。此处已记录合并收敛后的 #1124/#1135/#1150 架构处置；未解决的跨 Owner 验收、H wire ACK、provider mapping 和最终请求证据仍由 #1871 跟踪为 OPEN / UNKNOWN。不修改 Runtime/产品代码、测试、Schema、Validator、Workflow、部署或生产状态。
+C 拥有推理边界事实；H 拥有协议传输/回执；G 拥有期望 Context 和 Delivery 投影；I 拥有身份/信任/密钥策略；D 拥有 ForgetFence 权威。此决议不增加 G 生命周期状态、不定义 BMCP Wire 值、不选择密码算法，也不授权实施。此处已记录合并收敛后的 #1124/#1135/#1150 架构处置；未解决的跨 Owner 验收、H wire ACK、provider mapping 和最终请求证据仍由 #1871 跟踪为 OPEN / UNKNOWN。不修改 Runtime/产品代码、测试、Schema、Validator、Workflow、部署或生产状态。
 
 ## Bug-05 cross-owner Applied evidence addendum
 
@@ -391,7 +389,7 @@ AppliedAttestation 至少绑定上述三元组，以及 Context 身份/Session�
 - JF-10 高级扩展不纳入本契约，仍属于 Phase 2 候选。
 - 不涉及 BMCP 协议版本生命周期或 Bug-06；本契约只处理 ContextVersion 与投递尝试。
 - 跨权威事务提交成功（Bug-08 范围）不是 Applied 证据。记忆写入提交只证明持久化，不证明 Agent 在推理时使用了该版本。
-- 本文不选择 Wire 枚举、签名套件、密钥生命周期、Runtime 实现、测试框架、部署或生产行为，也不声称这些事项已完成。
+- 本文不选择 Wire 枚举、密码学算法、密钥生命周期、Runtime 实现、测试框架、部署或生产行为，也不声称这些事项已完成。
 - 不得用八态派生视图替代任何来源 Owner 的原始事实存储。
 
 ### 10. 变更控制与追溯

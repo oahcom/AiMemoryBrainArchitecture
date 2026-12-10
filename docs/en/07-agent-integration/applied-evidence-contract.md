@@ -84,11 +84,11 @@ region_registry_id: "agent-integration/context-region-registry"
 region_registry_version: 1
 region_inventory: "<complete ordered authenticated region and fragment inventory>"
 snapshot_digest:
-  digest_alg: "<approved canonical digest profile>"
+  algorithm_profile: "<approved canonical digest profile>"
   value: "<digest of exact canonical ordered snapshot bytes>"
 managed_region_id: "brain-managed-memory"
 managed_region_digest:
-  digest_alg: "agent-integration/managed-region/v1+sha-256"
+  algorithm_profile: "agent-integration/managed-region/v1+sha-256"
   value: "<64 lowercase hexadecimal characters>"
 coverage: "COMPLETE"
 agent_instance_id: "<Agent instance>"
@@ -107,7 +107,7 @@ verification:
   verified_at: "<UTC timestamp>"
 ~~~
 
-The managed-region digest algorithm is fixed by AE-02-01A: SHA-256 under the exact profile `agent-integration/managed-region/v1+sha-256`. The signature suite, key lifecycle, issuer trust, and transport encoding remain subject to I/H security and protocol specifications. Until those separate profiles are pinned and independently verifiable, the attestation remains CANDIDATE and cannot be treated as verified Applied proof. The attestation binds all identity fields to the DeliveryIntent/Attempt and binds both digests to the exact ContextVersion and actual managed inference region. Numeric version alone is insufficient.
+The exact cryptographic algorithm, key lifecycle and transport encoding remain subject to I/H security and protocol specifications. Until those profiles are pinned and independently verifiable, evidence is CANDIDATE and cannot be treated as verified Applied proof. The attestation binds all identity fields to the DeliveryIntent/Attempt and binds both digests to the exact ContextVersion and actual managed inference region. Numeric version alone is insufficient.
 
 ## Evidence authority and location
 - C/H produce and retain the immutable attestation at the Adapter/inference-boundary evidence source.
@@ -178,15 +178,13 @@ Any missing, extra, duplicate, overlapping, reordered, truncated, unverifiable, 
 
 ### AE-02-01C — profile compatibility, legacy rejection, and migration
 
-The profile is the exact pair `digest_alg = agent-integration/managed-region/v1+sha-256` and the digest computed by AE-02-01A. A verifier MUST require the profile identifier and digest together in the same AppliedAttestation, validate the identifier by exact byte-for-byte equality, reconstruct the AE-02-01A canonical bytes, recompute SHA-256, and verify that the authenticated attestation binds both the profile identifier and digest to the same delivery attempt and snapshot. A digest without a profile, a profile without a digest, a profile/digest carried outside the authenticated attestation, or any profile mismatch MUST be rejected. `UnknownProfile` is a terminal fail-closed verification result for that evidence; it MUST NOT trigger profile guessing, downgrade, or fallback to a legacy calculation.
+The profile is the exact pair `algorithm_profile = agent-integration/managed-region/v1+sha-256` and the digest computed by AE-02-01A. A verifier MUST require the profile identifier and digest together in the same AppliedAttestation, validate the identifier by exact byte-for-byte equality, reconstruct the AE-02-01A canonical bytes, recompute SHA-256, and verify that the authenticated attestation binds both the profile identifier and digest to the same delivery attempt and snapshot. A digest without a profile, a profile without a digest, a profile/digest carried outside the authenticated attestation, or any profile mismatch MUST be rejected. `UnknownProfile` is a terminal fail-closed verification result for that evidence; it MUST NOT trigger profile guessing, downgrade, or fallback to a legacy calculation.
 
-An unversioned legacy digest means any digest record/API value that has no explicit `digest_alg`, regardless of its hexadecimal length or hash function. This includes the current materialization fingerprint (FNV-1a, 16 lowercase hexadecimal characters) and any unversioned SHA-256 value computed over caller-supplied raw bytes. Neither is v1 evidence, even if a value happens to match a v1 digest. Legacy values MAY remain readable only by an explicitly legacy consumer under its separately declared legacy contract; they MUST NOT be relabeled, upgraded, compared as equivalent, or accepted as `agent-integration/managed-region/v1+sha-256` evidence.
+An unversioned legacy digest means any digest record/API value that has no explicit `algorithm_profile`, regardless of its hexadecimal length or hash function. This includes the current materialization fingerprint (FNV-1a, 16 lowercase hexadecimal characters) and any unversioned SHA-256 value computed over caller-supplied raw bytes. Neither is v1 evidence, even if a value happens to match a v1 digest. Legacy values MAY remain readable only by an explicitly legacy consumer under its separately declared legacy contract; they MUST NOT be relabeled, upgraded, compared as equivalent, or accepted as `agent-integration/managed-region/v1+sha-256` evidence.
 
-The purposes are distinct. `materialize_managed_region` / `calculate_region_digest` currently produce an internal FNV-1a materialization fingerprint over delimiter-concatenated metadata; its only permitted architectural use is a process-local cache bucket key. It MUST remain inside the process boundary and MUST NOT be serialized, exported, written to BMCP wire, or included in the external `AppliedAttestation` structure. It is not an Applied digest, cross-authority proof, or substitute for AE-02-01A. `managed_region_digest(bytes)` and `verify_managed_region_digest` in `applied_attestation.rs` currently compute/verify SHA-256 over exactly the bytes supplied by the caller; they do not construct or validate AE-02-01A canonical bytes and do not accept or enforce a profile identifier. The current attestation authentication payload also does not bind an algorithm-profile field. Therefore the current crate implementation is **OPEN / NOT_IMPLEMENTED** for the v1 canonicalizer, profile-aware verification, and authenticated profile binding. This is an implementation gap, not a relaxation or deferral of the normative v1 contract; no current API call or existing digest value may be represented as v1-conformant.
+The purposes are distinct. `materialize_managed_region` / `calculate_region_digest` currently produce an internal FNV-1a materialization fingerprint over delimiter-concatenated metadata; it is a local change/fingerprint aid, not an Applied digest, cross-authority proof, or substitute for AE-02-01A. `managed_region_digest(bytes)` and `verify_managed_region_digest` in `applied_attestation.rs` currently compute/verify SHA-256 over exactly the bytes supplied by the caller; they do not construct or validate AE-02-01A canonical bytes and do not accept or enforce a profile identifier. The current attestation authentication payload also does not bind an algorithm-profile field. Therefore the current crate implementation is **OPEN / NOT_IMPLEMENTED** for the v1 canonicalizer, profile-aware verification, and authenticated profile binding. This is an implementation gap, not a relaxation or deferral of the normative v1 contract; no current API call or existing digest value may be represented as v1-conformant.
 
 Migration is explicit and one-way for evidence classification: a producer/verifier pair may emit or accept v1 evidence only after both implement AE-02-01A–AE-02-01D, require the exact profile+digest pair, and authenticate that pair. Until then, the implementation remains `NOT_IMPLEMENTED` and cannot establish Full Applied using this profile. Existing unversioned records remain legacy/historical and are not backfilled or reinterpreted as v1. A new profile version is required for any change to canonical bytes, registry identifiers, coverage semantics, or authenticated profile binding; implementations MUST reject unknown versions rather than silently interoperate.
-
-**Field-name crosswalk (normative).** `digest_alg` is the canonical semantic field name in `AppliedAttestation`; its value MUST be exactly `agent-integration/managed-region/v1+sha-256`. The BMCP `AppliedDeliveryEvidence.digest_profile` wire property is a one-to-one carrier for that same profile identifier and MUST carry the identical value. These names do not select different algorithms and MUST NOT be interpreted as independent profile negotiation. A missing value, `p0`, an unknown value, or a mismatch between the attestation and BMCP carrier is rejected. No unversioned legacy digest is upgraded by this mapping.
 
 ### AE-02-01D — closed region inventory and deterministic coverage outcomes
 
@@ -274,7 +272,7 @@ This refinement preserves, and does not narrow, architecture invariants I-07, I-
 APPLIED-EVIDENCE-02 is an architecture refinement, not proof of implementation or owner acceptance. The prior `approved_version` hash remains a historical pin; this modified text has not received exact-version re-approval.
 
 ## Authority boundary
-C owns inference-boundary truth; H owns protocol transport/receipt; G owns desired Context and delivery projection; I owns identity/trust/key policy; D owns ForgetFence authority. This decision does not add a G lifecycle state, define BMCP wire values, select a signature suite or key lifecycle, or authorize implementation. The consolidated #1124/#1135/#1150 architecture dispositions are recorded here; unresolved cross-owner acceptance, H wire ACK, provider mapping and final-request evidence remain OPEN / UNKNOWN under #1871. No runtime/product code, tests, schemas, validators, workflows, deployment or production state is changed.
+C owns inference-boundary truth; H owns protocol transport/receipt; G owns desired Context and delivery projection; I owns identity/trust/key policy; D owns ForgetFence authority. This decision does not add a G lifecycle state, define BMCP wire values, select a cryptographic algorithm or authorize implementation. The consolidated #1124/#1135/#1150 architecture dispositions are recorded here; unresolved cross-owner acceptance, H wire ACK, provider mapping and final-request evidence remain OPEN / UNKNOWN under #1871. No runtime/product code, tests, schemas, validators, workflows, deployment or production state is changed.
 
 ## Bug-05 cross-owner Applied evidence addendum
 
@@ -391,7 +389,7 @@ These seven criteria are mandatory Phase 1 deliverables. The table specifies arc
 - JF-10 advanced extensions are excluded from this contract and remain Phase 2 candidates.
 - BMCP protocol-version lifecycle and Bug-06 are excluded. This contract concerns ContextVersion and delivery attempts only.
 - Cross-authority transaction commit success (Bug-08 scope) is not Applied evidence. A committed memory write proves persistence, not that an Agent used the version at inference.
-- No wire enum, signature suite, key lifecycle, runtime implementation, test harness, deployment, or production behavior is selected or asserted here.
+- No wire enum, cryptographic algorithm, key lifecycle, runtime implementation, test harness, deployment, or production behavior is selected or asserted here.
 - No source owner's original-fact store is replaced by the eight-state derived view.
 
 ### 10. Change control and traceability

@@ -433,28 +433,3 @@ Brain 只能按契约修改明确指定的受管 Memory 区域。System/Develope
 ### 11. 变更控制
 
 本文与 `applied-evidence-contract.md` 必须作为配套规范共同变更。英文源文档与 `docs/en/`、`docs/zh-CN/` 镜像必须在同一变更集中更新。正式 Owner 验收、密码学配置审批和 Runtime 符合性证据仍须独立跟踪，本文不暗示其已完成。
-
-## 12. 多轮工具调用与 KV 前缀隔离
-
-一个逻辑 Agent turn 可以包含多个 inference request 和多次 tool invocation。turn boundary、inference request 与 tool invocation 属于不同的身份域：
-
-- `turn_boundary_id` 标识一个逻辑 Agent turn，并在该 turn 的多个 inference request 之间保持稳定。
-- `inference_request_id` 精确标识一次已提交的 inference invocation。每次 invocation 都必须唯一；不得被后续 request、retry 或 tool result 复用。
-- `tool_call_epoch` 是 turn 内单调递增的序号，为每次 tool invocation 分配。并行 tool call 必须取得不同 epoch；tool result 携带其 invocation 对应的 epoch。
-- `tool_call_id` 将一次 tool call 与其 result 关联起来。它不是幂等键、authority 或 permission token。
-
-**CANDIDATE：** tool result 是同一 `turn_boundary_id` 中后续 inference request 的输入，但该后续 request 必须分配新的 `inference_request_id`。tool call 或 tool result 本身不会创建 Applied 原始事实。
-
-**CANDIDATE：** tool side effect 使用 operation owner 定义的幂等身份和完整 canonical declaration。身份与 declaration 相同的请求解析到原始结果，不重复执行副作用。身份相同但 declaration 不同则以 `REPLAY_DECLARATION_MISMATCH` 失败；不得视为 duplicate，也不得作为新效果重试。MCP request ID、trace ID、`turn_boundary_id`、`inference_request_id` 和 `tool_call_id` 均不得替代 owner 定义的幂等身份。
-
-**CANDIDATE：** `kv_prefix_isolation_scope` 标识允许复用缓存 KV prefix state 的安全与执行范围。默认范围为 request-local（不跨 request 复用）。只有 provider/runtime 明确支持更大范围，且 cache key 至少绑定 provider、model/revision、deployment/region、已认证 tenant/principal scope、Agent/session、ContextVersion、适用的 policy/permission epoch、tool-schema version/digest，以及精确渲染 prefix identity 时，才允许扩大范围。
-
-**CANDIDATE：** cache hit 必须依据所选 provider/runtime 的匹配规则实现 prefix 精确相等。KV cache 不得跨 tenant/principal 或 regional isolation boundary 复用。Context/session 变化、permission 或 policy epoch 变化、Forget/revocation、tool-schema 变化、model/deployment revision 变化或 prefix 内容变化都会使原 scope 失效，除非 owner 批准的 profile 证明可以安全复用。cache key 不是授权证据，也不能证明 Applied。
-
-**OPEN / NOT IMPLEMENTED：** 当前工作区尚未将 `turn_boundary_id`、`tool_call_epoch` 或 `kv_prefix_isolation_scope` 暴露为 Agent Integration/BMCP 契约字段。provider 特定的缓存匹配与 runtime 隔离行为仍取决于部署/provider，并需要符合性证据。
-
-## 13. Bug-05 状态视图权威映射
-
-`8 的生命周期表和迁移图描述 owner facts 与 delivery transitions，不是 Bug-05 派生观察状态机的第二套定义。唯一的只读派生八态视图由 `applied-evidence-contract.md` 定义：`DeliveryIntended`、`Dispatched`、`Received`、`Verified`、`Applied`、`ApplyFailed`、`Unknown` 和 `SupersededByNewerVersion`。`TerminalConflict` 是覆盖标记，不是普通的第九个状态。
-
-实现或读者不得将本文的 owner-fact lifecycle 与派生观察视图合并，不得从 `Accepted` 推断 `Applied`，也不得从 timeout 推断 `Rejected`。派生 projection 以 Applied Evidence 契约为准；本文负责推理边界事实与 request identity 语义.
