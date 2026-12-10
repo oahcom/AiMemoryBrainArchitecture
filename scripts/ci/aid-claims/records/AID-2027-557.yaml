@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2027-557
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: 3417
+  pull_request_number: 3598
+  source_branch: arch/issue-3417-cm15-01-resolution-lifecycle-typed-identity-contract
+  created_at: "2026-12-10T11:43:49Z"
+  expires_at: "2026-12-24T11:43:49Z"
+  nonce: "8b19da3b7f6f5ddda3a73636fa656dfb"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2027-557/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2027-557
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
