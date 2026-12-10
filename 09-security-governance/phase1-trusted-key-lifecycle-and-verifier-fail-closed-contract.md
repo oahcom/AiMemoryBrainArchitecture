@@ -110,7 +110,7 @@ Default `rotation_grace_window` duration and `clock_skew_tolerance` ceilings MUS
 
 ### 3.3 `FailClosedVerifierOutcomeContractV1`
 
-Any missing key, algorithm mismatch, malformed signature encoding, out-of-bounds time window, or unreachable revocation source MUST map to `UNKNOWN -> FAIL_CLOSED_DENY` (P0 canonical error code `DENY_VERIFIER_UNKNOWN`).
+Forbidden or mismatched algorithms MUST fail closed with `ERR_SEC20_02_ALGORITHM_FORBIDDEN` (`DENY_INVALID_ALGORITHM`), whereas any missing/untrusted key, malformed signature encoding, out-of-bounds time window, or unreachable revocation source MUST map to `UNKNOWN -> FAIL_CLOSED_DENY` (P0 canonical error code `DENY_VERIFIER_UNKNOWN`, compatible with `DENY_UNTRUSTED_KEY`).
 
 Silent degradation, verification bypass, or returning ambiguous booleans MUST NOT occur.
 

@@ -18,7 +18,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "English mirror for Issue #3769 pinned to root blob 8624ff8094ef115347408f0da2bda169fcfbf0b0; Owner adjudication and runtime verification pending."
+      last_verification_note: "English mirror for Issue #3769 pinned to root blob 1285b09b5a8014ae25378174f132eb0d62ec3083; Owner adjudication and runtime verification pending."
     usage_status: Active
     modification_status: Modified
     supersession:
@@ -49,7 +49,7 @@ document_metadata:
 # Phase 1 TrustedKey Immutable Lifecycle, Algorithm Allowlist, and Fail-Closed Verifier Contract
 
 - Source: [Normative source specification](../../../09-security-governance/phase1-trusted-key-lifecycle-and-verifier-fail-closed-contract.md)
-- Source revision: 8624ff8094ef115347408f0da2bda169fcfbf0b0
+- Source revision: 1285b09b5a8014ae25378174f132eb0d62ec3083
 - Owner: Owner I (Primary, Security/Auth/Isolation); Owner A/D/H (Cross-Domain Co-Review)
 - Status: **CANDIDATE (Stage 1 Architecture Contract)** — Tracks Issue `#3769` (`SEC20-02`); invariants `I-13`, `I-22`, `I-23`, `I-24`.
 - Baseline anchors: `09-security-governance/threat-model-and-adversarial-test-plan.md`, `09-security-governance/audit-and-exception-governance.md`.
@@ -112,7 +112,7 @@ Default `rotation_grace_window` duration and `clock_skew_tolerance` ceilings MUS
 
 ### 3.3 `FailClosedVerifierOutcomeContractV1`
 
-Any missing key, algorithm mismatch, malformed signature encoding, out-of-bounds time window, or unreachable revocation source MUST map to `UNKNOWN -> FAIL_CLOSED_DENY` (P0 canonical error code `DENY_VERIFIER_UNKNOWN`).
+Forbidden or mismatched algorithms MUST fail closed with `ERR_SEC20_02_ALGORITHM_FORBIDDEN` (`DENY_INVALID_ALGORITHM`), whereas any missing/untrusted key, malformed signature encoding, out-of-bounds time window, or unreachable revocation source MUST map to `UNKNOWN -> FAIL_CLOSED_DENY` (P0 canonical error code `DENY_VERIFIER_UNKNOWN`, compatible with `DENY_UNTRUSTED_KEY`).
 
 Silent degradation, verification bypass, or returning ambiguous booleans MUST NOT occur.
 

@@ -18,7 +18,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "面向 Issue #3769 的中文镜像（锁定 Root blob SHA 8624ff8094ef115347408f0da2bda169fcfbf0b0）；待 Owner 裁决与运行时核验。"
+      last_verification_note: "面向 Issue #3769 的中文镜像（锁定 Root blob SHA 1285b09b5a8014ae25378174f132eb0d62ec3083）；待 Owner 裁决与运行时核验。"
     usage_status: Active
     modification_status: Modified
     supersession:
@@ -49,7 +49,7 @@ document_metadata:
 # Phase 1 TrustedKey 不可变生命周期、算法白名单与 Fail-Closed 验签器契约
 
 - 源规范：[规范性原文](../../../09-security-governance/phase1-trusted-key-lifecycle-and-verifier-fail-closed-contract.md)
-- 源版本: 8624ff8094ef115347408f0da2bda169fcfbf0b0
+- 源版本: 1285b09b5a8014ae25378174f132eb0d62ec3083
 - 责任人：Owner I（主责，Security/Auth/Isolation）；Owner A/D/H（跨域联审）
 - 状态：**CANDIDATE（Stage 1 架构契约）** — 追踪 Issue `#3769`（`SEC20-02`）；关联不变量 `I-13`、`I-22`、`I-23`、`I-24`。
 - 基线锚点：`09-security-governance/threat-model-and-adversarial-test-plan.md`、`09-security-governance/audit-and-exception-governance.md`。
@@ -112,7 +112,7 @@ document_metadata:
 
 ### 3.3 `FailClosedVerifierOutcomeContractV1`
 
-任何密钥缺失、算法不匹配、签名编码畸形、时间窗越界或吊销源不可达，均必须 (MUST) 映射到 `UNKNOWN -> FAIL_CLOSED_DENY`（P0 规范错误码 `DENY_VERIFIER_UNKNOWN`）。
+禁用或不匹配的算法必须 (MUST) Fail-Closed 返回 `ERR_SEC20_02_ALGORITHM_FORBIDDEN`（`DENY_INVALID_ALGORITHM`），而任何密钥缺失/不可信、签名编码畸形、时间窗越界或吊销源不可达均必须 (MUST) 映射到 `UNKNOWN -> FAIL_CLOSED_DENY`（P0 规范错误码 `DENY_VERIFIER_UNKNOWN`，兼容 `DENY_UNTRUSTED_KEY`）。
 
 严禁 (MUST NOT) 静默降级、跳过验签或返回模糊布尔值。
 

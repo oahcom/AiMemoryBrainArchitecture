@@ -48,7 +48,7 @@ evidence:
 documentation:
   - path: "09-security-governance/phase1-trusted-key-lifecycle-and-verifier-fail-closed-contract.md"
     relationship: design
-    blob_sha: "8624ff8094ef115347408f0da2bda169fcfbf0b0"
+    blob_sha: "1285b09b5a8014ae25378174f132eb0d62ec3083"
   - path: "docs/en/09-security-governance/phase1-trusted-key-lifecycle-and-verifier-fail-closed-contract.md"
     relationship: reference
   - path: "docs/zh-CN/09-security-governance/phase1-trusted-key-lifecycle-and-verifier-fail-closed-contract.md"

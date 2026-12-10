@@ -65,7 +65,7 @@ Archived verbatim in `14-ai-development/work-items/AID-2027-466/prompt-v1.md` (S
 
 ## AI-visible output
 
-- Created `09-security-governance/phase1-trusted-key-lifecycle-and-verifier-fail-closed-contract.md` (blob `8624ff8094ef115347408f0da2bda169fcfbf0b0`) plus synchronized `docs/en/09-security-governance/phase1-trusted-key-lifecycle-and-verifier-fail-closed-contract.md` and `docs/zh-CN/09-security-governance/phase1-trusted-key-lifecycle-and-verifier-fail-closed-contract.md` mirrors with 1:1:1 heading, field table, state transition table, error-code compatibility table, and RFC 2119 verb parity.
+- Created `09-security-governance/phase1-trusted-key-lifecycle-and-verifier-fail-closed-contract.md` (blob `1285b09b5a8014ae25378174f132eb0d62ec3083`) plus synchronized `docs/en/09-security-governance/phase1-trusted-key-lifecycle-and-verifier-fail-closed-contract.md` and `docs/zh-CN/09-security-governance/phase1-trusted-key-lifecycle-and-verifier-fail-closed-contract.md` mirrors with 1:1:1 heading, field table, state transition table, error-code compatibility table, and RFC 2119 verb parity.
 - Created `14-ai-development/work-items/AID-2027-466/manifest.yaml`, `14-ai-development/work-items/AID-2027-466/prompt-v1.md`, and `14-ai-development/work-items/AID-2027-466/session-evidence.md` for atomically claimed `AID-2027-466` (strictly 6 exclusive new files; zero changes to existing files or `crates/**`).
 
 ## Local Gate Verification Evidence
