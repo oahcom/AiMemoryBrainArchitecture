@@ -45,12 +45,12 @@ document_metadata:
   bilingual_counterpart:
     source: "09-security-governance/scope-and-revocation-policy.md"
 ---
-
 # Scope and Revocation Policy
 
 - Owner: Session I
 - Source: [Normative source specification](../../../09-security-governance/scope-and-revocation-policy.md)
 - Source revision: 9d3caf99582d2fa02e0862f0528419473b742526
+- Status: **DECIDED (Phase 1):** Revocation semantics, monotonic `PermissionEpoch` advancement and propagation, boundary-specific reauthorization matrix, and prohibition of silent reinstatement. External recipient proof and end-to-end enforcement evidence remain **OPEN**; these evidence gaps do not change or downgrade the DECIDED Phase 1 semantics.
 - Related: INT-P0-02, INT-P1-03, INT-X-03, INT-X-04.
 
 ## 1. Scope is a domain boundary, not a grant
