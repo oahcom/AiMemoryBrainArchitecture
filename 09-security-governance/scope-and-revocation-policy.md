@@ -91,6 +91,16 @@ Cross-scope relation traversal requires independent authorization of:
 
 A caller cannot infer an inaccessible endpoint from a graph count, ranking effect, error detail or timing side channel. F must filter before candidate emission; post-filtering is insufficient.
 
+### 2.2 Scope DAG Ancestor Deny Ceiling (Phase 1)
+
+Consistent with the structural DAG boundary and no-implicit-inheritance rule in `02-domain-model/scope-and-permission-model.md` (§17.1–§17.2), structural parent-child edges never implicitly cascade an ancestor `Allow` downward; ungranted operations fail closed with `SCOPE_DENIED`.
+
+**Explicit Ancestor Deny Ceiling:** Any explicit `Deny` on any ancestor Scope along any valid ancestor path in the Scope DAG — including multi-parent DAG diamonds — unconditionally takes precedence over any explicit `Allow` on a descendant or sibling Scope and MUST reject the operation fail-closed with `SCOPE_DENIED`.
+
+| Case ID | Scenario | Ancestor / DAG Input | Expected Outcome | Required Error Code |
+|---|---|---|---|---|
+| `DAG-TT-07` | Ancestor `Deny` ceiling over descendant explicit `Allow` (single-path and multi-parent DAG) | `Environment(Deny) -> Project(Allow) -> Task(Allow)` (and multi-parent DAGs where any valid ancestor path carries an explicit `Deny` while another ancestor or descendant carries an explicit `Allow`) | `REJECTED` | `SCOPE_DENIED` |
+
 ## 3. Reauthorization matrix
 
 | Stage | Reauthorization required | Revocation effect |
