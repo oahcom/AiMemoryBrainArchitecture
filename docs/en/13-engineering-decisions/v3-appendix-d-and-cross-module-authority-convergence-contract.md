@@ -27,7 +27,7 @@ document_metadata:
 - Owner: A — Architecture Authority + Cross-Module Governance
 - Pinned release baseline: `origin/release/2026-12-10` (`acf223d174a5894b200f029751b61f0e90e15177`)
 - Source: [13-engineering-decisions/v3-appendix-d-and-cross-module-authority-convergence-contract.md](../../../13-engineering-decisions/v3-appendix-d-and-cross-module-authority-convergence-contract.md)
-- Source revision: d1235a349a84e3d9b7961cc408337907f8570e6f
+- Source revision: 916f8619352e8adccca189f95d1960733a85a173
 - Chinese counterpart: [V3 附录 D 16 项处置与跨模块规范权威收敛契约（#2621）](../../zh-CN/13-engineering-decisions/v3-appendix-d-and-cross-module-authority-convergence-contract.md)
 
 ## 1. Scope and Zero-Collision Boundary
@@ -51,7 +51,7 @@ Merged PR `#3168` (`6f0a4b814d082638fdfc6394874e96f1e7e052c5`) closed baseline-p
 | B (V3 req) | 11 | `memory-compiler -> memory-store` | `SUPERSEDED` | Normal baseline & Cargo normal dep aligned. |
 | B (V3 req) | 12 | `memory-event-store-sqlite -> memory-storage-sqlite` | `SUPERSEDED` | Scoped strictly to shared `SqliteUnitOfWork` handle only. |
 | B (V3 req) | 13 | `memory-runtime -> memory-store` | `SUPERSEDED` | Normal baseline & Cargo normal dep aligned. |
-| C (Legacy) | 14 | `agent-integration -> memory-context` | `SUPERSEDED` | Permitted for verified context boundary; MUST NOT bypass `memory-runtime` or touch SQLite. |
+| C (Legacy) | 14 | `agent-integration -> memory-context` | `SUPERSEDED` | Permitted for verified context boundary; MUST NOT bypass `memory-runtime` or touch physical storage. |
 | C (Legacy) | 15 | `memory-compiler -> memory-storage` | `SUPERSEDED` | Absent in baseline & Cargo; MUST NOT be re-introduced. |
 | C (Legacy) | 16 | `memory-runtime -> memory-storage` | `SUPERSEDED` | Migrated to `memory-store` (`9f3f3e8ae7`); legacy blind spot eliminated. |
 | Non-conflict | — | `memory-compiler -> memory-event-store-sqlite` | `RATCHET_RETAINED` | Excluded from 16 items; `DEP-ADAPTER-02` ratchet MUST remain active. |

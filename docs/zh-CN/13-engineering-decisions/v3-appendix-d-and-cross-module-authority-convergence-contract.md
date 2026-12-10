@@ -8,7 +8,7 @@ document_metadata:
       decision_status: Draft
     evidence_verification:
       verification_status: Unverified
-      last_verification_note: "面向 Issue #2621 的中文镜像（锁定 Root blob SHA d1235a349a84e3d9b7961cc408337907f8570e6f）；待 Owner 裁决与运行时核验。"
+      last_verification_note: "面向 Issue #2621 的中文镜像（锁定 Root blob SHA 916f8619352e8adccca189f95d1960733a85a173）；待 Owner 裁决与运行时核验。"
     usage_status: Active
     modification_status: Unchanged
   authority:
@@ -27,7 +27,7 @@ document_metadata:
 - Owner：A — Architecture Authority + 跨模块治理
 - 锚定发布基线：`origin/release/2026-12-10`（`acf223d174a5894b200f029751b61f0e90e15177`）
 - 源规范：[13-engineering-decisions/v3-appendix-d-and-cross-module-authority-convergence-contract.md](../../../13-engineering-decisions/v3-appendix-d-and-cross-module-authority-convergence-contract.md)
-- 源版本：d1235a349a84e3d9b7961cc408337907f8570e6f
+- 源版本：916f8619352e8adccca189f95d1960733a85a173
 - 对应英文：[V3 Appendix D 16-Item Disposition & Cross-Module Authority Convergence Contract (#2621)](../../en/13-engineering-decisions/v3-appendix-d-and-cross-module-authority-convergence-contract.md)
 
 ## 1. 范围与零碰撞边界
@@ -38,20 +38,20 @@ document_metadata:
 
 | 分组 | # | 依赖边 / 条目 | 规范裁决 | 约束规则 |
 |---|---|---|---|---|
-| A（规则） | 1 | `agent-integration -> memory-runtime` | `SUPERSEDED`（仅规则） | 保留 `rules_version: 4` 中 `DEP-UP-04` 唯一 exception；严禁宣称 Cargo 生产依赖已实现。 |
-| B（V3 要求） | 2 | `bmcp-server -> memory-authorization` | `RETAIN_V3` | 当前仅 dev-dependency；保留 V3 目标，不得将 dev 依赖升格为生产证明。 |
+| A（规则） | 1 | `agent-integration -> memory-runtime` | `SUPERSEDED`（仅规则） | 保留 `rules_version: 4` 中 `DEP-UP-04` 唯一 exception；切勿宣称 Cargo 生产依赖已实现。 |
+| B（V3 要求） | 2 | `bmcp-server -> memory-authorization` | `RETAIN_V3` | 当前仅 dev-dependency；保留 V3 目标，不可将 dev 依赖升格为生产证明。 |
 | B（V3 要求） | 3 | `bmcp-server -> memory-domain` | `SUPERSEDED` | baseline 与 Cargo normal dependency 已对齐。 |
 | B（V3 要求） | 4 | `bmcp-server -> memory-event-store` | `RETAIN_V3` | 未登记/未声明；保留 V3 目标待工程阶段落地。 |
 | B（V3 要求） | 5 | `bmcp-server -> memory-event-store-sqlite` | `RETAIN_V3` | 未登记/未声明；保留 V3 目标待工程阶段落地。 |
 | B（V3 要求） | 6 | `bmcp-server -> memory-runtime` | `RETAIN_V3` | 当前仅 dev-dependency；生产读路径接入 `VerifiedReadAuthority` 必需。 |
-| B（V3 要求） | 7 | `bmcp-server -> memory-storage` | `RETAIN_V3` | 当前仅 dev-dependency；保留 V3 目标，不得提前篡改 baseline。 |
+| B（V3 要求） | 7 | `bmcp-server -> memory-storage` | `RETAIN_V3` | 当前仅 dev-dependency；保留 V3 目标，不可提前篡改 baseline。 |
 | B（V3 要求） | 8 | `bmcp-server -> memory-storage-sqlite` | `SUPERSEDED` | baseline 与 Cargo normal dependency 已对齐。 |
 | B（V3 要求） | 9 | `bmcp-server -> memory-store` | `SUPERSEDED` | baseline 与 Cargo normal dependency 已对齐。 |
 | B（V3 要求） | 10 | `memory-compiler -> memory-authorization` | `RETAIN_V3` | 未登记/未声明；保留 V3 目标待工程阶段落地。 |
 | B（V3 要求） | 11 | `memory-compiler -> memory-store` | `SUPERSEDED` | baseline 与 Cargo normal dependency 已对齐。 |
 | B（V3 要求） | 12 | `memory-event-store-sqlite -> memory-storage-sqlite` | `SUPERSEDED` | 严格限定于共享 `SqliteUnitOfWork` handle，不授权任意 Storage 职责。 |
 | B（V3 要求） | 13 | `memory-runtime -> memory-store` | `SUPERSEDED` | baseline 与 Cargo normal dependency 已对齐。 |
-| C（历史） | 14 | `agent-integration -> memory-context` | `SUPERSEDED` | 允许访问已验证上下文边界；MUST NOT 绕过 `memory-runtime` 或直连 SQLite。 |
+| C（历史） | 14 | `agent-integration -> memory-context` | `SUPERSEDED` | 允许访问已验证上下文边界；MUST NOT 绕过 `memory-runtime` 或直连物理存储。 |
 | C（历史） | 15 | `memory-compiler -> memory-storage` | `SUPERSEDED` | baseline 与 Cargo 均不存在；MUST NOT 重新引入。 |
 | C（历史） | 16 | `memory-runtime -> memory-storage` | `SUPERSEDED` | 已通过 `9f3f3e8ae7` 迁至 `memory-store`；legacy 盲区消除。 |
 | 非冲突项 | — | `memory-compiler -> memory-event-store-sqlite` | `RATCHET_RETAINED` | 不计入 16 项；`DEP-ADAPTER-02` 棘轮 MUST 持续保留。 |
@@ -72,7 +72,7 @@ document_metadata:
 | `#1866` | `OPEN` | `0/45` | `RT-04` 已 `PROVEN`；`RT-05`/`RT-17` 待接入 `VerifiedReadAuthority` 仍为 `PARTIAL`。 |
 | `#1867` | `OPEN` | `0/11` | `RT-01..03`、`RT-12..14` 待 `AdmissionLedgerPort` 与在线 Forget 接线仍为 `PARTIAL`。 |
 | `#1868` | `OPEN` | `0/8` | `04-memory-compiler` 旧规范冲突已被 V3 取代；`RT-19` 解冻复核待完成。 |
-| `#1869` | `OPEN` | `0/8` | `RT-05..07`、`RT-17` 仍为 `PARTIAL`；无运行时实证不得勾选完成。 |
+| `#1869` | `OPEN` | `0/8` | `RT-05..07`、`RT-17` 仍为 `PARTIAL`；无运行时实证切勿勾选完成。 |
 | `#1870` | `OPEN` | `0/15` | `06-memory-context` 旧冲突已被 V3 取代；`RT-08` `UNVERIFIED`，`RT-09..11` `PARTIAL`。 |
 | `#1871` | `OPEN` | `0/6` | `07-agent-integration` 旧冲突已被 V3 取代；`RT-09..11` 端到端证明待补。 |
 | `#1872` | `OPEN` | `0/11` | `RT-06`、`RT-14..16` 待崩溃擦除审计与 `VerifiedReadAuthority` 接线仍为 `PARTIAL`。 |

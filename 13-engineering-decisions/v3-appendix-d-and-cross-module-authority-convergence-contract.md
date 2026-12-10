@@ -58,7 +58,7 @@ Merged PR `#3168` (`6f0a4b814d082638fdfc6394874e96f1e7e052c5`) closed baseline-p
 | B (V3 req) | 11 | `memory-compiler -> memory-store` | `SUPERSEDED` | Normal baseline & Cargo normal dep aligned. |
 | B (V3 req) | 12 | `memory-event-store-sqlite -> memory-storage-sqlite` | `SUPERSEDED` | Scoped strictly to shared `SqliteUnitOfWork` handle only. |
 | B (V3 req) | 13 | `memory-runtime -> memory-store` | `SUPERSEDED` | Normal baseline & Cargo normal dep aligned. |
-| C (Legacy) | 14 | `agent-integration -> memory-context` | `SUPERSEDED` | Permitted for verified context boundary; MUST NOT bypass `memory-runtime` or touch SQLite. |
+| C (Legacy) | 14 | `agent-integration -> memory-context` | `SUPERSEDED` | Permitted for verified context boundary; MUST NOT bypass `memory-runtime` or touch physical storage. |
 | C (Legacy) | 15 | `memory-compiler -> memory-storage` | `SUPERSEDED` | Absent in baseline & Cargo; MUST NOT be re-introduced. |
 | C (Legacy) | 16 | `memory-runtime -> memory-storage` | `SUPERSEDED` | Migrated to `memory-store` (`9f3f3e8ae7`); legacy blind spot eliminated. |
 | Non-conflict | — | `memory-compiler -> memory-event-store-sqlite` | `RATCHET_RETAINED` | Excluded from 16 items; `DEP-ADAPTER-02` ratchet MUST remain active. |
