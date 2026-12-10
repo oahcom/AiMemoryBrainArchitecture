@@ -74,7 +74,7 @@ implementation:
 session_evidence:
   - role: "Worker session for AID-2027-522 Work Item registration and evidence-bundle completion on PR #3351."
     issue_refs:
-      - "#3119"
+      - "#1865"
     implementing_ai_session: NOT_EXPOSED_BY_PLATFORM
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-522/prompt-v1.md"
     executed_prompt_sha256: "9d3e0fccba8270784f6a8d246689e06e825491ee1df3f861b12690cf5a62f236"
