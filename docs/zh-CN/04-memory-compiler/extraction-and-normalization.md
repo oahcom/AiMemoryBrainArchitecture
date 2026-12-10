@@ -47,7 +47,7 @@ document_metadata:
 - 历史源分支：`session-e-memory-compiler-2026-11-16`（仅记录来源）。
 - 历史源 Blob：`c18780403de2d1dbcf471bdb8abdaa009a4a78e1`。
 - 规范根源文件：[`04-memory-compiler/extraction-and-normalization.md`](../../../04-memory-compiler/extraction-and-normalization.md)；`release/2026-12-08` 观测快照 `d53fea4e74cbb71e5f9f8bbebf2ad49b4c3cf742` 来源 Blob：`96ff9830cdb20131368b9d90f55f91f0f862580d`（历史 Stage-A 根 Blob：`53403e2a5d8728638084eed50a4087f1d12c6713`）；本文与英文文件均为该根源文件的非规范语言镜像。
-- Source revision：`b6589319c48686888f29a1061056f498998725ab`
+- Source revision：`3640f1f078b8cd860d80a3c9be9755f8c5d34e8f`
 - 冻结基线配对提取规范来源：英文 Blob `e6aad4b7504fa61fd0feb8b1da7aa8801103bc60`；简体中文 Blob `8dd0b5b29ecd37ceac6750c4ad8fa07c1c46cb4c`（main `c58878fce24528a0842b4f8887c93ddbf465b566`）。
 - 状态：认知、时间、Scope 和 Trust 约束已 DECIDED；Extraction IR/模型路由为 CANDIDATE；准确率/成本为 TO_VALIDATE
 - Owner：Memory Compiler / MC-02
@@ -187,7 +187,7 @@ CanonicalSourceSpan {
   span_id: OpaqueId
   root_source_digest: Sha256Digest            // 64 位小写十六进制 SHA-256（不可变根来源身份）
   derived_artifact_refs: DerivedArtifactRef[] // 有序派生血缘链（OCR/ASR/抽帧/分块等派生物）
-  forget_cascade_key: OpaqueId                // 稳定的 D/I Forget Fence 与擦除级联关联键
+  forget_cascade_key: OpaqueId                // CANDIDATE 不透明血缘关联句柄（经 D 依赖登记绑定；与 D/I ForgetFenceCursor 的权威映射 OPEN）
   locator: SourceLocator                      // 严格封闭的四变体标签联合体
 }
 
@@ -226,7 +226,7 @@ SourceLocator =
    - `Media`：`start_ms < end_ms <= duration_ms`，`track_id` 非空，可选 `(frame_start, frame_end)` 严格遵循**成对出现或同时省略**且 `frame_start < frame_end`。
    - `Stream`：`stream_id` 与 `partition_key` 非空，闭区间序号边界 `seq_start <= seq_end`（`seq_start == seq_end` 表示合法的单事件定位器），可选 `(event_time_start_utc, event_time_end_utc)` 严格遵循**成对出现或同时省略**且 `event_time_start_utc <= event_time_end_utc`，且 `chunk_digest` 为匹配不可变流分片的有效 SHA-256。
    - 任何可选边界对仅填一半，或不属于 `{Text, Image, Media, Stream}` 的定位器变体，均 **MUST** 以 `SPAN_LOCATOR_INVALID` fail-closed 拒绝。
-4. **派生血缘与 Forget 级联：** 派生物（OCR 文本、ASR 转写、视频抽帧、规范化分块）**MUST NOT** 替代原始根字节；每个派生物继承 `forget_cascade_key`，使 D/I Forget Fence 与擦除级联无需重读已擦除载荷即可确定性定位并抑制/清除所有依赖 Span。
+4. **派生血缘与 Forget 级联：** 派生物（OCR 文本、ASR 转写、视频抽帧、规范化分块）**MUST NOT** 替代原始根字节；每个派生物继承 `forget_cascade_key` 作为 Compiler 层不透明血缘关联句柄（在 `04-memory-compiler/forget-fence-and-derived-registration.md` 与 `01-system-architecture/forget-fence-and-completion-contract.md` 完成 D/I 权威映射批准前保持 `CANDIDATE`）。阶段 `I` 仅校验该字段非空存在；权威 Forget 级联与擦除执行仍由 D 依赖登记（来源/版本/Scope/血缘摘要/回执）与 `ForgetFenceCursor` 管辖，仅存在 `forget_cascade_key` **不得** 构成或替代 D/I Forget Fence 强制执行。
 5. **Fail-Closed 行为：** 遇到无法解析的 `root_source_digest`、根或派生物摘要不匹配、派生链断裂、缺失/空白 `forget_cascade_key`、未知定位器变体或越界/非法定位器时，阶段 `I` **MUST** 以确定性错误码 fail-closed（`SPAN_SOURCE_UNRESOLVABLE`、`SPAN_DIGEST_MISMATCH`、`SPAN_DERIVATIVE_CHAIN_BROKEN`、`SPAN_FORGET_KEY_MISSING`、`SPAN_LOCATOR_INVALID`、`SPAN_LOCATOR_OUT_OF_BOUNDS`），丢弃受影响提案，绝不推进至 `Normalized Candidate IR`。
 
 ## 7. 抽取阶段流水线（阶段局部状态）
@@ -368,7 +368,7 @@ D Domain Type 和 Fact/Claim ADR；B Epistemic/Temporal/Scope Semantics；C/H So
 - OPEN：B Schema Freeze/Consumer Acceptance；D Transaction/Currentness 和 Migration/Compatibility；I 精确 Attestor Authorization/Retention/Forget Mapping；以及所有跨 Owner Consumer Contract。CandidateProposition 刻意保持中立。
 - OPEN：C 最终 Observation/Outcome Mapping 和 Task/Plan Revision Semantics。
 - DECIDED（契约）/ TO_VALIDATE（实测基准）：§7 确定性优先路由（`Tier 0 -> Tier 1 CPU <=205M -> Tier 2 批处理受限 GPU`）、四个冻结 GPU 降级状态（`S0_NORMAL`、`S1_BATCH_THROTTLED`、`S2_CPU_TIER1_ONLY`、`S3_DETERMINISTIC_SAFE`）、三档硬件配置（`HW-LOCAL-12G`、`HW-LOCAL-16G`、`HW-LOCAL-UMA-24G` / `QA-05a/b/c`），以及 §6.2 计划禁止提升为结果规则（`GATE-COMP-01` / `AF-04-PLAN-NO-PROMOTE`）。
-- DECIDED（契约）/ TO_VALIDATE（线协议编码）：§6.4 `CanonicalSourceSpan` 多态契约（`Text`、`Image`、`Media`、`Stream`）及 SHA-256 `root_source_digest`、`derived_artifact_refs` 与 `forget_cascade_key`（`GATE-COMP-03`）。
+- DECIDED（契约）/ TO_VALIDATE（线协议编码）/ OPEN（D/I Forget 映射）：§6.4 `CanonicalSourceSpan` 多态契约（`Text`、`Image`、`Media`、`Stream`）及 SHA-256 `root_source_digest`、`derived_artifact_refs`（`GATE-COMP-03`）；`forget_cascade_key` 与 D 依赖登记及 `ForgetFenceCursor` 的权威映射保持 `CANDIDATE / OPEN`。
 - TO_VALIDATE：Modality Classifier 质量、Entity/Time Extraction Accuracy、多语言 Prompt Injection Detection，以及按 §4.1 基准声明执行的本地模型实测吞吐与延迟。
 
 ## 19. Durable Ingress 与 Forget Enforcement 补充
