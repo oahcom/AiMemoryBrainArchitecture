@@ -67,15 +67,6 @@ session_evidence:
     executed_prompt_provenance: "VERIFIED"
     session_reference_status: NOT_RECORDED
     session_evidence_ref: "14-ai-development/work-items/AID-2027-422/session-evidence.md"
-  - role: implementation_followup_aid_2027_902
-    issue_refs: []
-    implementing_ai_session: "NOT_AVAILABLE"
-    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-422/prompt-v2.md"
-    executed_prompt_sha256: "15155f7451a248d057c3940a195654116cfb1ed670f52d25182a6ef1acb9c28b"
-    executed_prompt_bytes: 984
-    executed_prompt_provenance: "VERIFIED"
-    session_reference_status: NOT_RECORDED
-    session_evidence_ref: "14-ai-development/work-items/AID-2027-422/session-evidence.md"
 
 implementation:
   status: IMPLEMENTED
