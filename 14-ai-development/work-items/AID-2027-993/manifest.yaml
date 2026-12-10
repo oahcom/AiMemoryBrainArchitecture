@@ -27,23 +27,15 @@ scope:
     to AID-2027-993 with complete manifest, prompt snapshot, and session-evidence
     files on release/2026-12-11.
   in_scope:
+    - "08-bmcp-protocol/phase-3.8-h-rj-hw-01-fence-state-version-issuer-binding-addendum.md"
+    - "docs/en/08-bmcp-protocol/phase-3.8-h-rj-hw-01-fence-state-version-issuer-binding-addendum.md"
+    - "docs/zh-CN/08-bmcp-protocol/phase-3.8-h-rj-hw-01-fence-state-version-issuer-binding-addendum.md"
     - "08-bmcp-protocol/h-idempotency-namespace-and-replay-boundary-contract.md"
     - "08-bmcp-protocol/owner-snapshot-namespace-and-fence-currentness-contract.md"
-    - "08-bmcp-protocol/phase-3.8-h-rj-hw-01-typed-watermark-and-fence-binding-contract-part-1.md"
-    - "08-bmcp-protocol/phase-3.8-h-rj-hw-01-typed-watermark-and-fence-binding-contract-part-2.md"
-    - "08-bmcp-protocol/phase-3.8-h-rj-hw-01-typed-watermark-and-fence-binding-contract.md"
     - "docs/en/08-bmcp-protocol/h-idempotency-namespace-and-replay-boundary-contract.md"
     - "docs/en/08-bmcp-protocol/owner-snapshot-namespace-and-fence-currentness-contract.md"
-    - "docs/en/08-bmcp-protocol/phase-3.8-h-rj-hw-01-typed-watermark-and-fence-binding-contract-part-1.md"
-    - "docs/en/08-bmcp-protocol/phase-3.8-h-rj-hw-01-typed-watermark-and-fence-binding-contract-part-2.md"
-    - "docs/en/08-bmcp-protocol/phase-3.8-h-rj-hw-01-typed-watermark-and-fence-binding-contract.md"
     - "docs/zh-CN/08-bmcp-protocol/h-idempotency-namespace-and-replay-boundary-contract.md"
     - "docs/zh-CN/08-bmcp-protocol/owner-snapshot-namespace-and-fence-currentness-contract.md"
-    - "docs/zh-CN/08-bmcp-protocol/phase-3.8-h-rj-hw-01-typed-watermark-and-fence-binding-contract-part-1.md"
-    - "docs/zh-CN/08-bmcp-protocol/phase-3.8-h-rj-hw-01-typed-watermark-and-fence-binding-contract-part-2.md"
-    - "docs/zh-CN/08-bmcp-protocol/phase-3.8-h-rj-hw-01-typed-watermark-and-fence-binding-contract.md"
-    - "scripts/bilingual-baseline.txt"
-    - "scripts/ci/baselines/bilingual-docs.txt"
     - "14-ai-development/work-items/AID-2027-993/manifest.yaml"
     - "14-ai-development/work-items/AID-2027-993/prompt-v1.md"
     - "14-ai-development/work-items/AID-2027-993/session-evidence.md"
@@ -62,39 +54,23 @@ evidence:
   implementation: NOT_APPLICABLE
 
 documentation:
+  - path: "08-bmcp-protocol/phase-3.8-h-rj-hw-01-fence-state-version-issuer-binding-addendum.md"
+    relationship: reference
+  - path: "docs/en/08-bmcp-protocol/phase-3.8-h-rj-hw-01-fence-state-version-issuer-binding-addendum.md"
+    relationship: reference
+  - path: "docs/zh-CN/08-bmcp-protocol/phase-3.8-h-rj-hw-01-fence-state-version-issuer-binding-addendum.md"
+    relationship: reference
   - path: "08-bmcp-protocol/h-idempotency-namespace-and-replay-boundary-contract.md"
     relationship: design
   - path: "08-bmcp-protocol/owner-snapshot-namespace-and-fence-currentness-contract.md"
-    relationship: design
-  - path: "08-bmcp-protocol/phase-3.8-h-rj-hw-01-typed-watermark-and-fence-binding-contract-part-1.md"
-    relationship: design
-  - path: "08-bmcp-protocol/phase-3.8-h-rj-hw-01-typed-watermark-and-fence-binding-contract-part-2.md"
-    relationship: design
-  - path: "08-bmcp-protocol/phase-3.8-h-rj-hw-01-typed-watermark-and-fence-binding-contract.md"
     relationship: design
   - path: "docs/en/08-bmcp-protocol/h-idempotency-namespace-and-replay-boundary-contract.md"
     relationship: reference
   - path: "docs/en/08-bmcp-protocol/owner-snapshot-namespace-and-fence-currentness-contract.md"
     relationship: reference
-  - path: "docs/en/08-bmcp-protocol/phase-3.8-h-rj-hw-01-typed-watermark-and-fence-binding-contract-part-1.md"
-    relationship: reference
-  - path: "docs/en/08-bmcp-protocol/phase-3.8-h-rj-hw-01-typed-watermark-and-fence-binding-contract-part-2.md"
-    relationship: reference
-  - path: "docs/en/08-bmcp-protocol/phase-3.8-h-rj-hw-01-typed-watermark-and-fence-binding-contract.md"
-    relationship: reference
   - path: "docs/zh-CN/08-bmcp-protocol/h-idempotency-namespace-and-replay-boundary-contract.md"
     relationship: reference
   - path: "docs/zh-CN/08-bmcp-protocol/owner-snapshot-namespace-and-fence-currentness-contract.md"
-    relationship: reference
-  - path: "docs/zh-CN/08-bmcp-protocol/phase-3.8-h-rj-hw-01-typed-watermark-and-fence-binding-contract-part-1.md"
-    relationship: reference
-  - path: "docs/zh-CN/08-bmcp-protocol/phase-3.8-h-rj-hw-01-typed-watermark-and-fence-binding-contract-part-2.md"
-    relationship: reference
-  - path: "docs/zh-CN/08-bmcp-protocol/phase-3.8-h-rj-hw-01-typed-watermark-and-fence-binding-contract.md"
-    relationship: reference
-  - path: "scripts/bilingual-baseline.txt"
-    relationship: reference
-  - path: "scripts/ci/baselines/bilingual-docs.txt"
     relationship: reference
   - path: "14-ai-development/work-items/AID-2027-993/manifest.yaml"
     relationship: evidence
@@ -112,21 +88,10 @@ implementation:
   files_changed:
     - "08-bmcp-protocol/h-idempotency-namespace-and-replay-boundary-contract.md"
     - "08-bmcp-protocol/owner-snapshot-namespace-and-fence-currentness-contract.md"
-    - "08-bmcp-protocol/phase-3.8-h-rj-hw-01-typed-watermark-and-fence-binding-contract-part-1.md"
-    - "08-bmcp-protocol/phase-3.8-h-rj-hw-01-typed-watermark-and-fence-binding-contract-part-2.md"
-    - "08-bmcp-protocol/phase-3.8-h-rj-hw-01-typed-watermark-and-fence-binding-contract.md"
     - "docs/en/08-bmcp-protocol/h-idempotency-namespace-and-replay-boundary-contract.md"
     - "docs/en/08-bmcp-protocol/owner-snapshot-namespace-and-fence-currentness-contract.md"
-    - "docs/en/08-bmcp-protocol/phase-3.8-h-rj-hw-01-typed-watermark-and-fence-binding-contract-part-1.md"
-    - "docs/en/08-bmcp-protocol/phase-3.8-h-rj-hw-01-typed-watermark-and-fence-binding-contract-part-2.md"
-    - "docs/en/08-bmcp-protocol/phase-3.8-h-rj-hw-01-typed-watermark-and-fence-binding-contract.md"
     - "docs/zh-CN/08-bmcp-protocol/h-idempotency-namespace-and-replay-boundary-contract.md"
     - "docs/zh-CN/08-bmcp-protocol/owner-snapshot-namespace-and-fence-currentness-contract.md"
-    - "docs/zh-CN/08-bmcp-protocol/phase-3.8-h-rj-hw-01-typed-watermark-and-fence-binding-contract-part-1.md"
-    - "docs/zh-CN/08-bmcp-protocol/phase-3.8-h-rj-hw-01-typed-watermark-and-fence-binding-contract-part-2.md"
-    - "docs/zh-CN/08-bmcp-protocol/phase-3.8-h-rj-hw-01-typed-watermark-and-fence-binding-contract.md"
-    - "scripts/bilingual-baseline.txt"
-    - "scripts/ci/baselines/bilingual-docs.txt"
   tests:
     - "python3 scripts/check_bilingual_docs.py"
     - "python3 scripts/check_document_management.py --require-changed origin/release/2026-12-11"
