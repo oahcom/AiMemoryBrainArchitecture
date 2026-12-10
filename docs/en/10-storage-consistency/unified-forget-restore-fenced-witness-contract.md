@@ -52,7 +52,7 @@ document_metadata:
 - Version: 1.0.0-draft
 - Status: **Draft / Normative architecture target**
 - Source: [Normative source specification](../../../10-storage-consistency/unified-forget-restore-fenced-witness-contract.md)
-- Source revision: e46f928dbb52e11ef4f81bae1d316614cca960e0
+- Source revision: 95ee9cd0796b9e15f76687f3c7e062448e868df0
 - Scope: pure architecture convergence; no Rust code or runtime conformance is claimed (§10 registers all unfreeze-deferred work).
 
 ## 1. Authority Boundaries and End-to-End Chain
