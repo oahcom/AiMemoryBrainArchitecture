@@ -57,7 +57,7 @@ document_metadata:
 
 状态：OPEN = 已记录方向但验收证据不全；PARTIAL = 有部分组成/文档证据但仍缺必要接受门；BLOCKED = 明确前置条件或权威证据阻塞；VERIFIED 仅在所有验收条件及所需 Owner 接受均有证据时使用。本表不将任何项目标为 VERIFIED。
 
-六种状态必须分开：Direction Approved、Owner Accepted、Normative Source Effective、Implementation Authorized、Implementation Verified、Production Conformant。
+六种状态必须（MUST）分开：Direction Approved、Owner Accepted、Normative Source Effective、Implementation Authorized、Implementation Verified、Production Conformant。
 
 ## 决策清单
 
