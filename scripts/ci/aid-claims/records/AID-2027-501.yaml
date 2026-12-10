@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2027-501
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: 3856
+  pull_request_number: 3868
+  source_branch: feat/fast-track-3856
+  created_at: "2026-12-10T20:54:37Z"
+  expires_at: "2026-12-24T20:54:37Z"
+  nonce: "4754e0410bf0a6215ebce0d209ce7689"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2027-501/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2027-501
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
