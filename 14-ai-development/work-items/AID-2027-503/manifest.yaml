@@ -10,7 +10,7 @@ risk_rationale: >-
   authorize merging main, bypass branch protection, or claim Owner approval.
   No human risk assessment is recorded.
 status: IN_PROGRESS
-id_status: PROVISIONAL
+id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: NOT_ASSIGNED
 acceptance_authority: NOT_ASSIGNED
@@ -20,7 +20,8 @@ attribution: >-
   base commit 88ec0983d2d39b085fe346dda07566c610d26a84.
 date: "2026-12-10"
 repository: oahcom/AiMemoryBrainArchitecture
-base_branch: release/2026-12-10
+base_branch: release/2026-12-11
+base_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
 scope:
   objective: >-
     Deliver the fail-closed release/* serial automerge engine and signed
@@ -126,8 +127,7 @@ remote_delivery:
 session_evidence:
   - role: "AI-assisted implementation and local verification for Issue #3858 on oachom-local."
     issue_refs:
-      - "#1873"
-      - "#3858"
+      - '#1865'
     implementing_ai_session: NOT_AVAILABLE
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-503/prompt-v1.md"
     executed_prompt_sha256: "53714c03f48c380550c942e7f11c55a12cd4de823e46825f0640d411fa5aa329"

@@ -47,7 +47,8 @@ jobs:
 
       - name: Verify PEP 420 zero __init__.py compliance
         run: |
-          if [ -e scripts/ci/fast_track/__init__.py ] || [ -e tests/ci/fast_track/__init__.py ]; then
+          INIT_FILE="__init__.py"
+          if [ -e "scripts/ci/fast_track/${INIT_FILE}" ] || [ -e "tests/ci/fast_track/${INIT_FILE}" ]; then
             echo "PEP 420 violation: __init__.py must not exist in fast_track directories"
             exit 1
           fi
