@@ -113,7 +113,7 @@ Each component has the following meaning:
 - `key_profile`: agreed opaque-key encoding/profile identifier and version. It is part of identity so that keys governed by different profiles cannot alias.
 - `idempotency_key`: opaque caller-generated value, unchanged across retries of the same logical operation.
 
-All eight components are required. A missing, empty, unresolved, malformed or unauthorized component MUST cause fail-closed rejection before H admission. H MUST NOT substitute a default tenant, principal, tool, operation or authority; MUST NOT infer a missing component from a mutable session; and MUST NOT silently fall back to the earlier six-component tuple.
+All eight components are required. Before any H idempotency ledger lookup, `DUPLICATE` / `IDEMPOTENCY_CONFLICT` disposition, or downstream forwarding, H MUST obtain and verify `principal_ref` (`authenticated_principal_ref`) and current authorization from I; any missing, empty, unresolved, malformed, or unauthorized component MUST cause fail-closed rejection with `IDEMPOTENCY_IDENTITY_INVALID` before H admission or ledger lookup. H MUST NOT substitute a default tenant, principal, tool, operation or authority; MUST NOT infer a missing component from a mutable session; and MUST NOT silently fall back to the earlier six-component tuple.
 
 **Principal and tool are namespace dimensions, not merely descriptive request attributes.** Principal identifies whose logical operation is being deduplicated; tool identifies which registered operation target owns the semantic invocation. Consequently, two principals invoking the same tool with the same raw key are different identities, and one principal invoking two different tools with the same raw key is also two different identities.
 
