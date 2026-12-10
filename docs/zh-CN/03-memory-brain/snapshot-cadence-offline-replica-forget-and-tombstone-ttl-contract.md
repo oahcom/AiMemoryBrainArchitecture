@@ -56,7 +56,7 @@ document_metadata:
 
 ## 1. 防复活 Tombstone TTL 与双触发逻辑快照节奏
 
-- **Tombstone TTL 硬约束（`I-20`）**：强制 `tombstone_retention_ttl >= max_backup_retention_ttl + safety_margin`（`safety_margin >= 7d`，默认 `30d + 7d = 37d`）；早于 `now_utc - tombstone_retention_ttl` 的超龄备份在 `RESTORE_FENCE_FILTERING` 下必须 `FAIL_CLOSED` 拒绝直接挂载。
+- **Tombstone TTL 硬约束（`I-20`）**：强制 `tombstone_retention_ttl >= max_backup_retention_ttl + safety_margin`（`safety_margin >= 7d`，默认 `30d + 7d = 37d`）；早于 `now_utc - tombstone_retention_ttl` 的超龄备份在 `RESTORE_FENCE_FILTERING` 下必须（MUST）`FAIL_CLOSED` 拒绝直接挂载。
 - **双触发快照节奏（`I-22`）**：`max_commits_between_snapshots = 10000` **或** `max_snapshot_interval_sec = 3600` 先到先触发，并绑定 6 元组 `I-22` RTO 基准（commit 回放速率、快照大小、对象数、并发度、介质 IOPS、目标 RTO 上限）。
 
 ## 2. 三态离线遗忘完成语义（`DF-04`）与零明文 `MinimalAuditTombstone`

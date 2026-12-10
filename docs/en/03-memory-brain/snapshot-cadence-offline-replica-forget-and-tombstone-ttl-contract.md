@@ -49,7 +49,7 @@ document_metadata:
 
 # Canonical Snapshot Cadence, Anti-Resurrection Tombstone TTL, and Offline Replica Forget Completion Contract (`SR19-02` / `DF-04`)
 
-- Source specification: [Canonical root contract](../../../03-memory-brain/snapshot-cadence-offline-replica-forget-and-tombstone-ttl-contract.md)
+- Source: [Canonical root contract](../../../03-memory-brain/snapshot-cadence-offline-replica-forget-and-tombstone-ttl-contract.md)
 - Source revision: 7ba9d5422f8aa820d13eb8602f1f77dc8d98f038
 - Chinese counterpart: [权威快照节奏、防复活 Tombstone TTL 与离线副本遗忘完成契约](../../zh-CN/03-memory-brain/snapshot-cadence-offline-replica-forget-and-tombstone-ttl-contract.md)
 - Status: `Under-Review` / `Unverified` (Pure-Architecture Stage-1 Normative Contract for Issue `#3456` / `SR19-02`; binds to `I-16`, `I-20`, `I-22`, `GOV-DOC-001`/`002`; does not introduce `I-25`).
