@@ -56,8 +56,8 @@ Lead architecture authoring of the trilingual Stage 1 companion specification fo
 
 ## Session identity
 
-- implementing_ai_session: 3386d978-6c4e-4d0c-806f-21db9d304e65
-- session_reference_status: RECORDED
+implementing_ai_session: 3386d978-6c4e-4d0c-806f-21db9d304e65
+session_reference_status: RECORDED
 
 ## Issue and historical session mapping
 
