@@ -240,7 +240,7 @@ Owner A–I 路径到 Owner 的映射及路径前缀优先级的唯一规范权�
 - 任一必需 Owner 缺失或未解决；
 - 路径未由权威 `release-owners.json` 配置映射，或 Owner 映射存在歧义；
 - 手动解决冲突，或同步后内容发生变化；
-- SHA、差异摘要、Issue、矩阵、策略、merge-base 或必选检查快照漂移；
+- SHA、差异摘要、Issue、`release-owners.json` 配置版本（`matrix_revision_sha`）、策略、merge-base 或必选检查快照漂移；
 - `CHANGES_REQUESTED`、`hold`、`do-not-merge`、安全冻结或发布冻结；
 - 必选检查缺失、待处理、取消、过期或失败；
 - 直接推送、手动合入，或合入 commit 并非由受控合入引擎签发；
