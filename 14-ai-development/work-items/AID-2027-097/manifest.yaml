@@ -12,6 +12,7 @@ attribution: "User-authorized pure-architecture documentation delivery for Issue
 date: "2026-12-09"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-10
+pull_request: 3235
 base_commit_sha: "7989c9405a6c6cbe37863dda5f9047b7b83750c9"
 root_protocol_blob_sha: "9b0cf2c02149ef37ca4ec15eb8002ec1e2eab03c"
 scope:
