@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2027-178
+status: CLAIMED
+
+claim:
+  principal: oahcom0831-design
+  actor: oahcom0831-design
+  issue_number: null
+  pull_request_number: 3503
+  source_branch: manual
+  created_at: "2026-12-10T07:55:20Z"
+  expires_at: "2026-12-24T07:55:20Z"
+  nonce: "2a77a2e67739f118220717d77dbbcab1"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2027-178/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2027-178
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
