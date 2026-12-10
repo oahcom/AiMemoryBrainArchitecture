@@ -74,7 +74,8 @@ Every test suite (`TC-01`–`TC-12`) and regression gate (`RT-01`–`RT-20`) MUS
 |---|---|---|---|
 | `TO_VALIDATE` | `UNVERIFIED` | `coverage_complete: false` (`UNVERIFIED`) | Candidate design or unreviewed contract; MUST NOT be reported as executed or `PROVEN` |
 | `NOT_RUN` | `UNVERIFIED` | `coverage_complete: false` (`UNVERIFIED`) | Executable suite exists or is planned, but no exact-head run artifact exists |
-| `BLOCKED` (full block; no evidence) | `UNVERIFIED` | `coverage_complete: false` (`UNVERIFIED`) | Required dependency is absent and no valid partial proof exists; do not infer coverage or quality |\n| `BLOCKED` (partial block; partial evidence) | `PARTIAL` | `coverage_complete: false` (`UNVERIFIED`) | Reviewable partial proof exists, but at least one required dependency/path remains blocked; record the gap explicitly |
+| `BLOCKED` (full block; no evidence) | `UNVERIFIED` | `coverage_complete: false` (`UNVERIFIED`) | Required dependency is absent and no valid partial proof exists; do not infer coverage or quality |
+| `BLOCKED` (partial block; partial evidence) | `PARTIAL` | `coverage_complete: false` (`UNVERIFIED`) | Reviewable partial proof exists, but at least one required dependency/path remains blocked; record the gap explicitly |
 | `FAIL` (reproducible counterexample) | `FAIL` | `FAIL` (CI gate failure) | A reproducible counterexample exists; invalid/tautological evidence without a counterexample remains `UNVERIFIED` (e.g. `RT-08`) |
 | `PASS` (partial suite) | `PARTIAL` | `coverage_complete: false` (`UNVERIFIED`) | Local/unit tests pass, but >=1 V3/Layer invariant or production-path proof remains open |
 | `PASS` (full invariant closure) | `PROVEN` | `coverage_complete: true` (`PASS`) | Exact-head `test result: ok.` + zero skips + zero production bypasses across all mapped invariants |
