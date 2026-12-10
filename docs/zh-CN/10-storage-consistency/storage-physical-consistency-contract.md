@@ -60,7 +60,7 @@ document_metadata:
 - 归属：user-authorized operator (delegated by account owner)；代理登记，非自然人 Owner 签署
 - Canonical 源文件：[10-storage-consistency/storage-physical-consistency-contract.md](../../../10-storage-consistency/storage-physical-consistency-contract.md)
 - 源规范：[10-storage-consistency/storage-physical-consistency-contract.md](../../../10-storage-consistency/storage-physical-consistency-contract.md)
-- 源版本： f1b1818677e464a2d88b94ba244c71163d3a27c0
+- 源版本：1a25480d639404b4775c14cdfc571245c00a5728
 - English mirror：[EN](../../en/10-storage-consistency/storage-physical-consistency-contract.md)
 
 
@@ -574,46 +574,3 @@ Owner A–I 之外不存在 Storage/Consistency Owner。物理存储执行方依
 Owner F 仅只读消费不可变 IndexWatermark 推进事件。上游发布者（Owner D 负责规范提交进度，Owner E 负责已接收事件/派生生产进度）单向发布不可变、单调推进事件。生产者不得读取 F 的内部水位状态，F 不得回调或门控上游发布。
 
 Bug-02 仅定义架构级预算与权责。Bug-04 负责具体游标协议；Bug-07 负责具体遗忘控制面；Bug-08 负责具体跨权威事务与崩溃恢复。本责任划分不修改 Bug-08 自身契约，也不授权修改 §15.8 所列 Prepare-Hidden/Bug-08 非目标；Prepare-Hidden 的现行权威规则仅见 §2.4.1–§2.4.2。本节不规定实现算法、Schema、后端参数或代码。
-
-## Issue #3102 收敛——D/Storage 所有权、SC-13 与后端晋升门禁
-
-本节是规范性架构澄清，不会将本文档的 Candidate 状态提升为 Approved，也不关闭实现证据要求或声称后端符合性。
-
-### 逻辑行所有权与物理原子性
-
-一行记录或状态转换的逻辑所有者由其所表达的领域事实决定，而不是由恰好持久化它的数据库文件、表名、适配器或事务决定。必须遵守以下所有权划分：
-
-| 记录或事实 | 唯一逻辑权威 | Storage 职责 | 禁止的解释 |
-|---|---|---|---|
-| Canonical identity、生命周期、CanonicalCommitCursor、ForgetFence 与 target-set lineage | Owner D | 将 D 签发的值与相关物理写集合并原子持久化；仅在持久提交后暴露。 | Storage MUST NOT 签发、递增、修复、重新解释或独立推进 D identity、cursor 或 fence 值。 |
-| 授权、撤销与 PermissionEpoch | Owner I | 持久化或验证操作所需的精确 I 签发 epoch/引用，并将其绑定到持久回执。 | Storage 本地标志、D cursor 或备份元数据 MUST NOT 替代 I 授权。 |
-| Compiler/admission 与 accepted receipt | Owner E | 仅持久化 E 所有的状态及已约定的物理 intent/receipt 记录。 | 物理回执 MUST NOT 提升 compiler、canonical 或 publication 状态。 |
-| Context 与 delivery projection | Owner G | 持久化已约定的 G 所有物理记录并保留其事务边界。 | Storage 成功 MUST NOT 被解释为 Delivered 或 Applied。 |
-| 原子事务、持久化提交日志位置、checkpoint、visibility pointer 与 storage receipt | Storage 执行角色 | 强制原子性、耐久顺序、提交前隐藏可见性以及确定性恢复证据。 | 存储元数据 MUST NOT 成为领域权威或替代 Owner 签发的证明。 |
-
-事务 MUST 包含所属领域已接受写集契约要求的全部物理记录，包括不可变 payload、受保护的 head/pointer 更新、Owner 签发的 identity 引用、幂等结果、持久回执及所需 outbox/intent 行。所有这些记录 MUST 在声明的资源边界内原子提交。若写集跨越多个资源，则它不是一个 ACID 事务：必须另行接受协调器协议、持久参与者决议、幂等重放以及终态前保持隐藏的可见性门禁。缺少这些条件时，操作 MUST 保持 UNKNOWN 且隐藏。
-
-Storage 适配器 MUST NOT 仅因存储某行就声称拥有该行。表位置和适配器边界属于物理实现选择，不能转移 D/E/G/I 领域权威。权威证明缺失或含糊、CAS 失败、部分写入或提交结果不确定时，受影响操作 MUST 保持未发布并 fail-closed。
-
-### SC-13 Restore 权威与崩溃/故障转移边界
-
-SC-13 Restore 激活前 MUST 使用两个相互独立的当前权威锚点：(1) Owner D 的权威 ForgetFence generation、target-set digest 及 lineage/high-water proof；(2) Owner I 独立的 PermissionEpoch/revocation anchor 与 lineage proof。备份内嵌值仅作为比较证据。任一锚点都不得从备份、Storage 本地序列、另一 Owner 的值或本地重建的最大值推导。
-
-Restore manifest、artifact digest、tenant/namespace、target scope、schema generation、D anchor、I anchor 和解析后的激活路径 MUST 标识同一个精确 Restore artifact。缺失、过期、超前于权威、冲突、不可验证或跨 lineage 的值，路径替换或部分激活 MUST 导致拒绝或隔离 Restore。激活必须与已验证的路径/元数据绑定原子完成。激活前后，普通读取、检索、索引、编译、发布、交付和 canonical mutation 均 MUST 保持阻断，直到两个权威 lineage 及所有必需投影均完成对账，并且 catch-up proof 绑定精确 artifact、scope、D/I high-water、已应用范围及零未解决目标。
-
-发生进程崩溃、主机重启或协调器故障转移后，后继者 MUST 保留 deny/visibility barrier、隔离过期 lease 持有者、解析原始 operation identity 与持久终态决议、重新读取 D 和 I 两个锚点、对账所有受影响投影，并在释放 barrier 前验证 catch-up proof。超时、缺少确认、lease 过期、本地行缺失或参与者部分成功均不构成 ABORT 或 COMMIT 证明。任一权威或恢复切点不可用或含糊时，必须保持 UNKNOWN、inactive/hidden 并 fail-closed。恢复 MUST NOT 签发替代 operation identity 或降低权威 high-water。
-
-### Phase 1 / Phase 2+ 物理配置与保证等级晋升
-
-| 维度 | Phase 1 Local-first | Phase 2+ 服务器配置（PostgreSQL 候选边界） |
-|---|---|---|
-| 持久化拓扑 | 单个本地单节点事务存储、持久化提交日志与单一串行写工作单元边界。 | 服务端或多节点引擎（特指 Phase 2+ PostgreSQL server profile）仅为候选边界；本文档仅定义候选晋升门禁，不构成提前选型或批准。 |
-| 原子性 | 每个声明的单资源写集使用一个短本地事务；需要对账时使用持久 intent/lease 记录及后续 visibility flip。 | 必须针对相同 Owner 契约证明候选引擎的事务范围、隔离性、耐久性、故障转移和恢复语义。 |
-| 禁止假设 | 本地写事务打开期间不得等待网络/协调器；不得声称跨资源 ACID。 | 采用 PostgreSQL 或其他服务端引擎本身不代表具备分布式共识、跨存储原子性、全局权威或提前选型批准。 |
-| 晋升门禁 | Phase 1 配置仍是基线设计目标；运行时符合性需要单独的可复现证据。 | 生产使用前必须具备经 Owner 批准的 L4 架构晋升决策（ADR）、适用的 Owner D/E/G/I 边界评审、迁移/回滚计划、崩溃/故障转移与 SC-13 Restore 证据及独立验收。 |
-
-**Phase 2+ PostgreSQL server profile 候选边界与 L4 架构晋升前置条件（CF-014）：** Phase 2+ PostgreSQL server profile 严格限定为架构候选边界；定义上述候选门禁不构成对 PostgreSQL 或任何其他服务端引擎的提前选型、背书或批准。将任一 Phase 2+ PostgreSQL server profile 晋升至 L4 架构验收必须同时满足以下前置条件：（1）由 Owner 正式批准的架构决策记录（ADR），明确部署拓扑、租户隔离与非目标边界；（2）Owner D、E、G、I 边界评审签核，确认不向 Storage 转移领域权威或 ForgetFence/PermissionEpoch 签发权；（3）针对相同 Owner 契约提供可复现的事务隔离性、WAL/提交日志耐久性、崩溃/故障转移与 SC-13 双锚点 Restore 符合性证据；（4）经验证的迁移与回滚手册，保证提交前隐藏（hidden-before-commit）可见性；（5）若宣称达到 L4 介质级不可恢复性（Media-Level Irrecoverability），必须提供经验证的加密与不可逆密钥销毁设计及独立证据。
-
-存储 Forget 保证是独立等级体系：L1 Logical Suppression、L2 Index Erasure、L3 Storage Artifact Purge、L4 Media-Level Irrecoverability。未加密存储制品 MUST NOT 声称达到 L4。L4 要求经过验证的加密设计，并证明所有相关密钥均已不可逆销毁；仅删除主存储、持久化提交日志、辅助制品、备份或索引文件并不足够。配置或文档声明不构成任何保证等级已实现的证据。
-
-**验收边界：** 本补充仅收敛 D/Storage 所有权、SC-13 和 Phase 1/Phase 2+ 配置要求中的架构定义部分。后端符合性、崩溃/断电测试、Restore 执行、物理清除及 L4 密钥销毁证据仍是独立门禁；在经过独立证明前 MUST 保持未验证状态。
