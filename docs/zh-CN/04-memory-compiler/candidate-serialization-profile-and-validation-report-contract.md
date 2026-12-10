@@ -39,7 +39,7 @@ document_metadata:
 ---
 
 - 源规范：[04-memory-compiler/candidate-serialization-profile-and-validation-report-contract.md](../../../04-memory-compiler/candidate-serialization-profile-and-validation-report-contract.md)
-- 源版本：6ecdce6cbd862a63b7c497bec8aacbe3cdbd2607
+- 源版本：4451f93d471252ced1a80b3beaacd92f804a525b
 
 # 候选记忆序列化 Profile（JCS/Unicode）与 16 类零回显脱敏 ValidationReport 契约（CM15-04）
 
@@ -57,10 +57,10 @@ document_metadata:
     - **权威版本注册表（`v1`）**：
       - `norm_profile`：严格冻结为 `"aimba.unicode.nfc.v1"`（仅允许 Unicode UAX #15 **NFC**；`v1` 严禁 NFD/NFKC/NFKD）。
       - `unicode_version`：严格锚定为 **`"15.1.0"`**（Unicode Standard `15.1.0`，UAX #15 NFC 表）。
-      - `uts39_profile`：严格锚定为 **`"aimba.uts39.v15.1.0.moderately-restrictive"`**（对应 Unicode `15.1.0` 的 UTS #39 Revision `30` 数据文件 `confusables.txt`、`IdentifierStatus.txt` 与 `IdentifierType.txt`）。
+      - `uts39_profile`：严格锚定为 **`"aimba.uts39.v15.1.0.moderately-restrictive"`**（对应 Unicode `15.1.0` 的 UTS #39 Revision `28` 数据文件 `confusables.txt`、`IdentifierStatus.txt` 与 `IdentifierType.txt`；严格绑定 UAX #31 Table 5 Recommended Scripts / UTS #39 默认标识符配置，严禁任何实现自定义脚本或字符例外）。
       - **版本兼容性与升级规则**：严禁静默回退至宿主机 OS locale/ICU 默认值。未来升级 Unicode 版本必须分配新版本 profile ID（如 `aimba.unicode.nfc.v2`）并执行显式重规范化；在不同 `unicode_version` 下规范化的产物严禁静默视为等价。任何未知 `norm_profile` 或与 v1 注册表不匹配的 `unicode_version`/`uts39_profile` 一律 fail-closed 硬拒绝（`SERIALIZATION_PROFILE_UNSUPPORTED/UNKNOWN_PROFILE` 或 `SERIALIZATION_PROFILE_UNSUPPORTED/UNSUPPORTED_UNICODE_VERSION`）。
     - **确定性两段式 `confusable_flag` 推导**：将上下文无关字符策略检测与命名空间相关碰撞检测严格拆分为两个纯函数：
-      1. `intrinsic_confusable_flag = intrinsic_confusable(nfc_text, unicode_version="15.1.0", uts39_profile="aimba.uts39.v15.1.0.moderately-restrictive")`：当且仅当 `nfc_text` (a) 违反基于 Unicode `15.1.0` `Identifier_Status=Allowed` 与 `Script_Extensions` 评估的 UTS #39 §5.2 **Moderately Restrictive** 混合脚本规则，或 (b) 包含任意 `Default_Ignorable_Code_Point` 或 Bidi 覆盖/隔离控制符（`U+202A..U+202E`、`U+2066..U+2069`）时为 `true`；否则为 `false`。
+      1. `intrinsic_confusable_flag = intrinsic_confusable(nfc_text, unicode_version="15.1.0", uts39_profile="aimba.uts39.v15.1.0.moderately-restrictive")`：当且仅当 `nfc_text` (a) 违反严格基于 Unicode `15.1.0` `Identifier_Status=Allowed`、`Script_Extensions` 以及 UAX #31 Table 5 Recommended Scripts / 默认标识符配置（**零实现自定义例外**）评估的 UTS #39 Revision `28` §5.2 **Moderately Restrictive** 混合脚本规则，或 (b) 包含任意 `Default_Ignorable_Code_Point` 或 Bidi 覆盖/隔离控制符（`U+202A..U+202E`、`U+2066..U+2069`）时为 `true`；否则为 `false`。
       2. `namespace_collision_flag = namespace_skeleton_collision(nfc_text, namespace_id, canonical_identifier_set, unicode_version="15.1.0")`：当 `namespace_id` 非空时，基于 Unicode `15.1.0` `confusables.txt` 计算 UTS #39 §4 `skeleton(nfc_text)`，当且仅当在预排序的 NFC `canonical_identifier_set(namespace_id)` 中存在 `existing_id` 满足 `skeleton(nfc_text) == skeleton(existing_id)` 且 `nfc_text != existing_id` 时为 `true`；若 `namespace_id` 为空或无碰撞则为 `false`。
       3. **摘要隔离与上下文分离**：`contextual_confusable_assessment = { namespace_id, namespace_snapshot_version, namespace_collision_flag, confusable_flag }`（其中 `confusable_flag = intrinsic_confusable_flag OR namespace_collision_flag`）作为独立版本化的上下文校验结果输出于 `ValidationReport` / 准入元数据中，**严格排除在 `normalized_form_versioned` 与 `canonical_candidate_digest` 之外**。因此，变更 `canonical_identifier_set(namespace_id)` 绝不会改变 `canonical_candidate_digest`。严禁启发式或模型猜测取值。
     - **底层摘要算法及规范化前后输入参与规则**：两类摘要均采用 **SHA-256**（精确 32 字节原始二进制输出；内部元数据序列化格式为 `"sha256:" || lowercase_hex(32 bytes)`）：
@@ -134,7 +134,7 @@ document_metadata:
 ## 4. 可证伪验收门禁（`GATE-CM-SER-01..06`）与一致性断言
 | 门禁编号 | 验证目标 | 规范通过标准与可证伪测试向量 |
 | --- | --- | --- |
-| `GATE-CM-SER-01` | `aimba.cm.candidate-ser.v1.jcs` 硬拒绝项 | 拒绝 UTF-8 BOM（`EF BB BF`）、孤立代理项（`\uD800`）、重复对象键、`NaN`/`Inf`、超出 `[-(2^53-1), 2^53-1]` 的整数、未知 `norm_profile`、`unicode_version != "15.1.0"`、未注册扩展描述符及嵌套深度 `> 32`（`[TO_VALIDATE]`）。 |
+| `GATE-CM-SER-01` | `aimba.cm.candidate-ser.v1.jcs` 硬拒绝项 | 拒绝 UTF-8 BOM（`EF BB BF`）、孤立代理项（`\uD800`）、重复对象键、`NaN`/`Inf`、超出 `[-(2^53-1), 2^53-1]` 的整数、未知 `norm_profile`、`unicode_version != "15.1.0"`、`uts39_profile != "aimba.uts39.v15.1.0.moderately-restrictive"`（`SERIALIZATION_PROFILE_UNSUPPORTED/UNKNOWN_PROFILE`）、未注册扩展描述符及嵌套深度 `> 32`（`[TO_VALIDATE]`）。 |
 | `GATE-CM-SER-02` | 冻结 Unicode `15.1.0` 与摘要确定性（`I-05`） | 输入对 `"caf\u00e9"`（NFC）与 `"cafe\u0301"`（NFD）须保留不同的 `surface_form_raw` 与 `raw_surface_digest`，同时产出字节级完全一致的 `canonical_candidate_digest`。输入 `"p\u0430ypal"`（西里尔 `U+0430` 混排拉丁字母）须产出 `intrinsic_confusable_flag=true` 与 `confusable_flag=true`；Bidi 覆盖符 `U+202E` 须产出 `intrinsic_confusable_flag=true`。向 `canonical_identifier_set(namespace_id)` 写入骨架碰撞标识须使 `contextual_confusable_assessment.namespace_collision_flag` 翻转（`false -> true`），同时保持 `canonical_candidate_digest` 字节级完全不变。 |
 | `GATE-CM-SER-03` | 全量集合排序与扩展袋（`I-16`） | 反转 `scope_refs[]`、`relation_proposals[]`、`evidence_drafts[]` 或 `unresolved_questions[]`（`@order: canonical-set`）须产出字节级完全一致的 `canonical_candidate_digest`；反转 `provenance_draft.stage_chain[]` 或 `preserved_unknown_metadata.ext_list[]`（`@order: preserved`）须产出不同的 `canonical_candidate_digest`；冲突重复的 `proposition_id` 须以 `MALFORMED_SOURCE/DUPLICATE_CANONICAL_KEY` 拒绝。排序键比较器一致性向量须在全部六类标签（`0x00..0x05`）上断言逐字节编码相等与严格无符号字节升序字典序：`missing (00) < null (01) < false (0200) < true (0201) < -1e308 (03001e330c7a14375f) < -1.5 (034007ffffffffffff) < -1 (03400fffffffffffff) < -0.0 == 0.0 (038000000000000000) < 0.5 (03bfe0000000000000) < 1 == 1.0 == 1e0 (03bff0000000000000) < 1e308 (03ffe1ccf385ebc8a0) < "a" (040000000161) < {"id":"r1","kind":"entity"} (050000001b7b226964223a227231222c226b696e64223a22656e74697479227d) < {"id":"r2","kind":"entity"} (050000001b7b226964223a227232222c226b696e64223a22656e74697479227d)`。 |
 | `GATE-CM-SER-04` | 16 类错误码对齐 | 与 `compiler-overview.md:316` 100% 1:1 对齐；零并行顶层错误码；全部序列化/Unicode/重复键/扩展/深度错误严格嵌套为子原因。 |
