@@ -37,7 +37,7 @@ related_issues:
     evidence: N/A
   - issue: "#3861"
     linkage: PR_BOUND
-    evidence: "PR_BODY_3861.md (Closes #3861, Refs #3855)"
+    evidence: "GitHub PR #3873 body (Closes #3861, Refs #3855)"
 evidence:
   record: "14-ai-development/work-items/AID-2027-505/manifest.yaml"
   prompt: "14-ai-development/work-items/AID-2027-505/prompt-v1.md"
@@ -86,7 +86,7 @@ review:
   reviewer_identity: NOT_ASSIGNED
   evidence_refs:
     - "14-ai-development/work-items/AID-2027-505/session-evidence.md"
-  blocker_reason: "Awaiting independent Owner I review on release/2026-12-10 PR"
+  blocker_reason: "Awaiting independent Owner I review on release/2026-12-11 PR #3873"
   exception_ref: null
   reviewed_base_sha: null
   reviewed_head_sha: null

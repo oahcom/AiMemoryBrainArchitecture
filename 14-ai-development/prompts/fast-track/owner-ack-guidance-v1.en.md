@@ -51,6 +51,8 @@ document_metadata:
 
 This normative standard defines when a pull request qualifies for the AIMBA `release/*` fast-track lane, when it must fall back 100% to the legacy strict-review path, and how independent AI Owner sessions (`A`–`I`) issue tamper-proof acknowledgements (`AIMBA_OWNER_ACK`) or native GitHub `APPROVED` reviews.
 
+> **Implementation Status Note**: The fast-track enforcement components referenced below—`owner_ack.v1.schema.json` (Issue `#3856`), `path_owner_resolver.py` (Issue `#3857`), and `receipt_signer.py` (Issue `#3858`)—are planned sibling deliverables under Umbrella `#3855` (`#3856`–`#3859`) and are not yet landed in this repository tree. Until those components are merged and enabled, all PRs follow the 100% legacy review path.
+
 ## 1. Eligibility & 100% Legacy Fallback Rules
 
 A PR is eligible for fast-track self-merge into `release/*` and release-train receipt verification **only** when **all** of the following hold:
@@ -72,7 +74,7 @@ Fast-track **immediately fails closed** and falls back 100% to the standard lega
 
 ## 2. Authoritative Directory Mapping & Overlays (No `CODEOWNERS`)
 
-Because this repository has no `CODEOWNERS` or `.github/CODEOWNERS` file, `path_owner_resolver.py` computes `required_owners` from the union of:
+Because this repository has no `CODEOWNERS` or `.github/CODEOWNERS` file, the planned `path_owner_resolver.py` component (Issue `#3857`, not yet landed in this repository) computes `required_owners` from the union of:
 
 1. **Base Layer Matrix**:
    - `A`: `01-system-architecture`, `11-roadmap-and-phases`, `12-testing-and-acceptance`, `13-engineering-decisions`, `ARCHITECTURE_ROADMAP.md`
@@ -117,7 +119,7 @@ Since Owners `A`–`I` operate as independent AI sessions that often comment thr
    - When multiple Owners are required, each `owner` must use a **distinct** `owner_session_id` (one AI session cannot sign for two Owners).
 3. **Comment Integrity**:
    - ACKs inside the PR description (`pr_body`) or minimized comments (`is_minimized: true`) are rejected.
-   - An `AIMBA_OWNER_ACK` block whose JSON is undecodable, lacks `owner`, or carries any key outside `owner_ack.v1.schema.json` is reported as `malformed_owner_ack_payload` instead of being silently ignored.
+   - An `AIMBA_OWNER_ACK` block whose JSON is undecodable, lacks `owner`, or carries any key outside the planned `owner_ack.v1.schema.json` contract (Issue `#3856`, not yet landed in this repository) is reported as `malformed_owner_ack_payload` instead of being silently ignored.
 
 ## 4. Distinct-Account Native GitHub `APPROVED` Review
 
@@ -128,7 +130,7 @@ If a human or separate bot account (strictly distinct from `pr_author_login` and
 
 ## 5. Automatic Invalidation on Conflict Resolution or New Push
 
-Any new commit pushed to the PR branch—including rebase, merge-conflict resolution, or post-review fixups—changes `head_sha`. Because every `AIMBA_OWNER_ACK` and native `APPROVED` review is bound to an exact 40-character `head_sha`, **all prior ACKs automatically become invalid** upon a new push. The responsible Owner session(s) must re-inspect the updated diff and issue fresh `AIMBA_OWNER_ACK` comments bound to the new `head_sha` before `receipt_signer.py` can issue a `FastTrackReceipt`.
+Any new commit pushed to the PR branch—including rebase, merge-conflict resolution, or post-review fixups—changes `head_sha`. Because every `AIMBA_OWNER_ACK` and native `APPROVED` review is bound to an exact 40-character `head_sha`, **all prior ACKs automatically become invalid** upon a new push. The responsible Owner session(s) must re-inspect the updated diff and issue fresh `AIMBA_OWNER_ACK` comments bound to the new `head_sha` before the planned `receipt_signer.py` component (Issue `#3858`, not yet landed in this repository) can issue a `FastTrackReceipt`.
 
 ## 6. Non-Collision Boundary
 

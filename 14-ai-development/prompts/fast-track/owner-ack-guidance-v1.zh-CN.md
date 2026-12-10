@@ -48,11 +48,13 @@ document_metadata:
 ---
 
 - Source: [owner-ack-guidance-v1.en.md](owner-ack-guidance-v1.en.md)
-- Source revision: effd87ce24b224bcf19dba65c4b67d0131d0e1fe
+- Source revision: 4279a7e3aa0ac9884f2fd9cd501ea7f44216bfca
 
 # AIMBA 快车道 Owner 签认与 Agent 渐进引导规范（v1）
 
 本规范定义 Pull Request 何时适用 AIMBA `release/*` 快车道、何时必须 100% 回落既有严格审查老路，以及独立 AI Owner 会话（`A`–`I`）如何签发防伪结构化承认块（`AIMBA_OWNER_ACK`）或异账号 GitHub 原生 `APPROVED` Review。
+
+> **实现状态说明**：下文提及的快车道执行与契约组件——`owner_ack.v1.schema.json`（Issue `#3856`）、`path_owner_resolver.py`（Issue `#3857`）与 `receipt_signer.py`（Issue `#3858`）——均为总需求 Umbrella `#3855`（`#3856`–`#3859`）下的规划兄弟交付件，尚未合入当前仓库目录树；在相关组件合入并启用前，所有 PR 一律走 100% 既有严格审查老路。
 
 ## 1. 适用条件与 100% 回落老路规则
 
@@ -75,7 +77,7 @@ document_metadata:
 
 ## 2. 权威目录映射矩阵与高危联动（无 `CODEOWNERS`）
 
-由于仓库不存在 `CODEOWNERS` 或 `.github/CODEOWNERS`，`path_owner_resolver.py` 按以下规则取并集计算 `required_owners`：
+由于仓库不存在 `CODEOWNERS` 或 `.github/CODEOWNERS`，规划中的 `path_owner_resolver.py` 组件（Issue `#3857`，尚未合入当前仓库）按以下规则取并集计算 `required_owners`：
 
 1. **基础层级矩阵**：
    - `A`：`01-system-architecture`、`11-roadmap-and-phases`、`12-testing-and-acceptance`、`13-engineering-decisions`、`ARCHITECTURE_ROADMAP.md`
@@ -120,7 +122,7 @@ document_metadata:
    - 当存在多个必选 Owner 时，各 `owner` 的 `owner_session_id` 必须**两两互异**（单会话不得冒充多个 Owner）。
 3. **评论来源隔离**：
    - 写在 PR 描述（`pr_body`）中的签认块或已被折叠（`is_minimized: true`）的评论一律拒收。
-   - `AIMBA_OWNER_ACK` 块若 JSON 无法解析、缺少 `owner`，或携带 `owner_ack.v1.schema.json` 之外的任何键，一律记录 `malformed_owner_ack_payload` 诊断，不再静默忽略。
+   - `AIMBA_OWNER_ACK` 块若 JSON 无法解析、缺少 `owner`，或携带规划中的 `owner_ack.v1.schema.json` 契约（Issue `#3856`，尚未合入当前仓库）之外的任何键，一律记录 `malformed_owner_ack_payload` 诊断，不再静默忽略。
 
 ## 4. 异账号 GitHub 原生 `APPROVED` Review 采信
 
@@ -131,7 +133,7 @@ document_metadata:
 
 ## 5. 解冲突或新 Push 后旧 ACK 自动失效
 
-PR 分支发生任何新提交（包括 rebase、解冲突或审查后修补）都会改变 `head_sha`。由于所有 `AIMBA_OWNER_ACK` 与原生 `APPROVED` Review 均强绑定精确 40 位 `head_sha`，**新 push 后所有旧 ACK 自动失效**。相关 Owner 会话必须重新核验最新 diff，并针对新 `head_sha` 重新签发 `AIMBA_OWNER_ACK`，`receipt_signer.py` 方可签发 `FastTrackReceipt`。
+PR 分支发生任何新提交（包括 rebase、解冲突或审查后修补）都会改变 `head_sha`。由于所有 `AIMBA_OWNER_ACK` 与原生 `APPROVED` Review 均强绑定精确 40 位 `head_sha`，**新 push 后所有旧 ACK 自动失效**。相关 Owner 会话必须重新核验最新 diff，并针对新 `head_sha` 重新签发 `AIMBA_OWNER_ACK`，规划中的 `receipt_signer.py` 组件（Issue `#3858`，尚未合入当前仓库）方可签发 `FastTrackReceipt`。
 
 ## 6. 防碰撞边界
 

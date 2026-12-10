@@ -51,7 +51,7 @@ document_metadata:
 
 - Work Item ID: `AID-2027-505`
 - Class: `DOC`
-- Base Branch: `release/2026-12-10`
+- Base Branch: `release/2026-12-11`
 - Date: `2026-12-10`
 - Prompt File: `14-ai-development/work-items/AID-2027-505/prompt-v1.md`
 - Prompt SHA-256: `ac0b625cb3f526cb42f91c8dc341e0f8d2ce13fbc2fc38a7cbd50c37f78d74c7`
@@ -63,7 +63,7 @@ document_metadata:
 | Issue | Binding Status | Evidence |
 | :--- | :--- | :--- |
 | `#1873` | `LEGACY_UNDECLARED \| N/A` | Historical baseline reference; no new session declaration required |
-| `#3861` | `PR_BOUND` | `PR_BODY_3861.md` (`Closes #3861`, `Refs #3855`) |
+| `#3861` | `PR_BOUND` | GitHub PR `#3873` body (`Closes #3861`, `Refs #3855`) |
 
 ## Delivered Artifacts (Pure Additive)
 
