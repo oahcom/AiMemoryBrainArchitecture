@@ -48,7 +48,7 @@ document_metadata:
 # Session Evidence — AID-2027-108 (PR #3258 / Issue #3227)
 
 ## Session role / use case
-- Role: `implementation_authoring` for Issue `#3227` (`10-storage-consistency`), PR `#3258`, base `release/2026-12-10` (`e479371c0e43739b67888350b859726e9da7cef6`).
+- Role: `implementation_authoring` for Issue `#3227` (`10-storage-consistency`), PR `#3258`, base `release/2026-12-10` (`02bf5297dc20f1aa3518d8e0979ee76b69497e4e`).
 
 ## Session identity
 implementing_ai_session: 6b19760a-27ac-83ee-bdf8-e4ccef104887
@@ -62,7 +62,7 @@ implementing_ai_session: 6b19760a-27ac-83ee-bdf8-e4ccef104887
 ## Provenance disambiguation and remediation
 - **Implementation worker (`6b19760a-27ac-83ee-bdf8-e4ccef104887`)**: Matched in read-only SQLite task records as Wave 2 `W2-T5` for `#3227` (created `2026-12-09T15:38:44Z`, send ended `OUTCOME_UNKNOWN` at `16:11:14Z`; initial commit `5ac8ced9a8dc81ce224306fc5db0dd4f29564404` at `16:10:58Z`, PR `#3258` at `16:13:08Z`); missing transcript prevents claiming a complete verified execution trace.
 - **Disqualified stale UUID (`6b161711-fc50-83ec-8ed3-7d4c2155b9cc`)**: Belongs to PR `#3030` / Issue `#3029`; retained in unchanged `prompt-v1.md:19` only as a historical literal, not authoritative attribution.
-- **Provenance correction (`6b19a455-2030-83e8-bf80-1b85f14dd285`, `2026-12-09T18:56:18Z`) & 2026-12-10 remediation**: Re-anchored to `release/2026-12-10` (`e479371c0e43739b67888350b859726e9da7cef6`), reconciled `Draft / Candidate` status, clarified per-attempt `busy_timeout` vs `five-domain-physical-consistency-and-lock-order.md` `5s baseline`, compacted net diff `<= +495`, and pinned root blob `ea3855f3002cab30390cf2e9418aee64b68f9fe5` (`51` RFC 2119 modals, `SE-01`–`SE-14`).
+- **Provenance correction (`6b19a455-2030-83e8-bf80-1b85f14dd285`, `2026-12-09T18:56:18Z`) & 2026-12-10 remediation**: Re-anchored to `release/2026-12-10` (`02bf5297dc20f1aa3518d8e0979ee76b69497e4e`), reconciled `Draft / Candidate` status, clarified per-attempt `busy_timeout` vs `five-domain-physical-consistency-and-lock-order.md` `5s baseline`, compacted net diff `<= +495`, and pinned root blob `ea3855f3002cab30390cf2e9418aee64b68f9fe5` (`51` RFC 2119 modals, `SE-01`–`SE-14`).
 
 ## Local validation (2026-12-10)
 - Original worker 7-gate claim is retained as historical reported output (`OUTCOME_UNKNOWN`).
