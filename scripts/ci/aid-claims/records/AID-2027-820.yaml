@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2027-820
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: 3539
+  pull_request_number: 3695
+  source_branch: docs/issue-3539-cm17-03-formal-scope-composition-algebra-contract
+  created_at: "2026-12-10T14:19:00Z"
+  expires_at: "2026-12-24T14:19:00Z"
+  nonce: "05cc315359ce4404f697ac6e571c790d"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2027-820/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2027-820
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
