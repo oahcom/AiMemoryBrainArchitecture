@@ -45,7 +45,7 @@ document_metadata:
 ---
 
 - Source: [Normative source specification](../../../13-engineering-decisions/issue-3091-layer-topology-reconciliation-adr.md)
-- Source revision: 2853a2f8be4cd6fb94cad0b99d439036a351159e
+- Source revision: 99ca24d4f0bcf0f0ab1e59392efafafd761a5404
 
 # ADR-3091 — Logical Layer Topology Reconciliation (`agent-integration` and `memory-runtime`)
 
@@ -115,4 +115,4 @@ Any partial edit (layer-map-only, validator-only, or deleting the exception with
 
 Any normative revision to this ADR MUST ship with synchronized English and Chinese mirrors. This ADR does not modify implementation code, CI layer maps, validators, work-item indexes, or V3 freeze documents, and does not reassign storage ownership (governed by `10-storage-consistency`).
 
-The three Phase 1 storage contracts split from this issue close the cross-contract topology for this decision: `STOR-AUTH-BOUNDARY-001` (`10-storage-consistency/phase-1-storage-authority-and-boundary-contract.md`, the `Candidate` authority for the storage authority split), `STOR-OUTBOX-WM-001` (`10-storage-consistency/phase-1-eventstore-outbox-and-watermark-contract.md`), and `STOR-FORGET-REC-001` (`10-storage-consistency/phase-1-forget-projection-and-recovery-contract.md`). This ADR adjudicates layer topology only and MUST NOT be read as a storage authority. None of the three contracts supersedes `02-domain-model/phase-1-sqlite-adapter-contract.md` or `04-memory-compiler/phase-1-event-store-contract.md`, and none may be promoted to `Canonical` without a separate, approved supersession decision.
+The three Phase 1 storage contracts split from this issue close the cross-contract topology for this decision: `STOR-AUTH-BOUNDARY-001` (`10-storage-consistency/phase-1-storage-authority-and-boundary-contract.md`, the `Candidate` authority for the storage authority split), `STOR-OUTBOX-WM-001` (`10-storage-consistency/phase-1-eventstore-outbox-and-watermark-contract.md`), and `STOR-FORGET-REC-001` (`10-storage-consistency/phase-1-forget-projection-and-recovery-contract.md`). This ADR adjudicates layer topology only and MUST NOT be read as a storage authority. None of the three contracts supersedes `02-domain-model/phase-1-sqlite-adapter-contract.md` or `04-memory-compiler/phase-1-event-store-contract.md`, and none may be promoted to `Canonical` without a separate, approved supersession decision. All three contracts land through PRs #3429, #3430 and #3431 and are not yet present in the target branch; this ADR therefore records an ordering dependency: none of them, and not this ADR itself, may be treated as independently mergeable or as a repository-level authority until those documents exist in the target branch, and any unresolvable reference MUST fail closed.
