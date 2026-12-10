@@ -47,7 +47,7 @@ document_metadata:
 # Break-Glass 紧急授权契约
 
 - 源规范：[根目录 Break-Glass 紧急授权契约](../../../09-security-governance/break-glass-emergency-authorization-contract.md)
-- 源版本：f573b53e3387b44893b73458cbc88ab2703c34ae
+- 源版本：8f18b3e7a6daa16f0ddcac6b3366ec2d78512708
 - **追踪：** `#3247`（自 `#3251` 原子拆包；与 `#3259` 在 `scope-and-revocation-policy.md` 零重叠）
 - **范围边界：** 纯架构契约（`0` 改动 `crates/**`、`scripts/ci/**`、`.github/workflows/**`、`INDEX.md`）。
 
@@ -86,7 +86,7 @@ document_metadata:
 - **最小权限 / 禁止通配符范围边界：** `scope_set` 必须（MUST）是有限、非空、显式枚举且唯一的精确 `(resource, operation)` 对，并与授权中的 `resource`、`operation` 完全一致；禁止 `*`、`**`、glob/前缀模式、`all`、隐式默认值以及任何通配符或间接扩张。该授权仅允许该精确操作对执行一次、消费一个 Nonce，且不得委派；更广泛工作必须走常规授权或另行审批的授权。
 
 - **第一层授权摘要（`BreakGlassGrantSigningPayloadV1`）：** 使用 **RFC 8785 JCS（UTF-8）** 序列化全部授权边界字段（`schema_version="BreakGlassGrantSigningPayloadV1"`、`grant_ref`、`tenant_id`、`policy_domain`、`principal`、`operation`、`resource`、`audience`、排序去重后的 `scope_set`、`permission_epoch`、`revocation_handle`、`nonce`、完整结构化 `reason` 对象（包括必需的类型化 `reason.incident_ref`、`reason.reason_code` 与 `reason.explanation`）、`approvers`（须在按 `(issuer_id, security_domain, principal_id)` 排序前显式拒绝任何重复的 `(issuer_id, security_domain, principal_id)` 三元组，即便附加/描述性元数据不同亦须 fail-closed 拒绝，严禁静默去重或将单一审批人重复计入法定人数）、`issued_at_secs`、`expires_at_secs`、排序去重后的 `obligations`；排除 `approver_attestations`），计算 `canonical_grant_digest = SHA-256("aimba.break_glass.grant.v1\x00" || JCS_UTF8(payload))`。`reason.incident_ref` 因而必须作为 `reason` 的组成部分进入序列化并由 `canonical_grant_digest` 作密码学绑定；缺失或多余字段必须（MUST）fail-closed。
-- **第二层审批证明摘要（`ApproverAttestationSigningPayloadV1`）：** 每位审批人必须（MUST）使用已注册未撤销密钥对 `SHA-256("aimba.break_glass.attestation.v1\x00" || JCS_UTF8(payload))` 签名，载荷包含 `schema_version="ApproverAttestationSigningPayloadV1"`、`canonical_grant_digest`、`approver_id`、`approver_key_id`、`algorithm_version`、`role_claim_ref` 与 `signed_at_secs`（排除签名本身）。核验必须（MUST）强制执行 `approvers` <-> `approver_attestations` 严格 1 对 1 绑定；重复、未列明审批人或密钥/元数据篡改必须（MUST）以 `SIGNATURE_INVALID`（`BREAK_GLASS_APPROVER_UNVERIFIED`）fail-closed。
+- **第二层审批证明摘要（`ApproverAttestationSigningPayloadV1`）：** 每位审批人必须（MUST）使用已注册未撤销密钥对 `SHA-256("aimba.break_glass.attestation.v1\x00" || JCS_UTF8(payload))` 签名，载荷包含 `schema_version="ApproverAttestationSigningPayloadV1"`、`canonical_grant_digest`、`approver_id`、`approver_key_id`、`algorithm_version`、`role_claim_ref` 与 `signed_at_secs`（排除签名本身）。每个 `approver_id` 必须（MUST）无歧义解析为其规范 `(issuer_id, security_domain, principal_id)` 三元组；核验必须（MUST）基于该规范三元组强制执行 `approvers` <-> `approver_attestations` 严格 1 对 1 绑定，重复、未列明审批人或密钥/元数据篡改必须（MUST）以 `SIGNATURE_INVALID`（`BREAK_GLASS_APPROVER_UNVERIFIED`）fail-closed。
 
 ## 3. 确定性 10 步 Fail-Closed 校验顺序与原子 CAS 线性化
 
@@ -112,7 +112,7 @@ document_metadata:
 
 ## 5. `#3116` 目标错误码对齐与负面测试向量（`BG-V01..BG-V18`）
 
-开放 Issue `#3116` 负责 `01-system-architecture/system-architecture-specification.md` 中的 27 符号跨模块错误码表；本契约不新增顶层错误码，并将 21 个域内 `BREAK_GLASS_*` 审计 `reason_code` 与 `#3116` 目标码 1 对 1 绑定：
+**待决外部依赖（`#3116`）：** 开放 Issue `#3116`（`OPEN`，当前版本尚未合入 `01-system-architecture/system-architecture-specification.md`）负责目标 27 符号跨模块错误码表。因此，本契约**不**宣称已通过已合入 `#3116` 注册表的符合性验证；本契约不新增顶层错误码，仅给出 21 个域内 `BREAK_GLASS_*` 审计 `reason_code` 的暂定 1 对 1 目标映射，待 `#3116` 合入时最终对账：
 
 | 向量编号 | 对抗 / 故障场景 | 预期 `#3116` `error_code`（`reason_code`） |
 |---|---|---|

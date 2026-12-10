@@ -47,7 +47,7 @@ document_metadata:
 # Break-Glass Emergency Authorization Contract
 
 - Source: [Root Break-Glass Emergency Authorization Contract](../../../09-security-governance/break-glass-emergency-authorization-contract.md)
-- Source revision: f573b53e3387b44893b73458cbc88ab2703c34ae
+- Source revision: 8f18b3e7a6daa16f0ddcac6b3366ec2d78512708
 - **Tracks:** `#3247` (atomic split from `#3251`; zero overlap with `#3259` on `scope-and-revocation-policy.md`)
 - **Scope Boundary:** Pure-architecture contract (`0` edits to `crates/**`, `scripts/ci/**`, `.github/workflows/**`, `INDEX.md`).
 
@@ -86,7 +86,7 @@ Every `BreakGlassGrant` MUST bind all 17 fields below (missing, empty, or malfor
 - **Least-Privilege / No-Wildcard Scope Bound:** `scope_set` MUST be a finite, non-empty, explicitly enumerated singleton exact `(resource, operation)` pair matching the grant’s `resource` and `operation`; `*`, `**`, glob/prefix patterns, `all`, implicit defaults, and any wildcard or indirect expansion are forbidden. The grant authorizes only that exact pair for one invocation, one nonce consumption, and no delegation; broader work requires ordinary authorization or a separately approved grant.
 
 - **First-Layer Grant Digest (`BreakGlassGrantSigningPayloadV1`):** Serialize all authorization-boundary fields (`schema_version="BreakGlassGrantSigningPayloadV1"`, `grant_ref`, `tenant_id`, `policy_domain`, `principal`, `operation`, `resource`, `audience`, sorted deduplicated `scope_set`, `permission_epoch`, `revocation_handle`, `nonce`, the complete structured `reason` object (including required typed `reason.incident_ref`, `reason.reason_code`, and `reason.explanation`), `approvers` (after explicitly rejecting any duplicate `(issuer_id, security_domain, principal_id)` tuple—even when auxiliary/descriptive metadata differs—before sorting by `(issuer_id, security_domain, principal_id)`, so no single approver can be silently deduplicated or double-counted toward quorum), `issued_at_secs`, `expires_at_secs`, sorted deduplicated `obligations`; excluding `approver_attestations`) via **RFC 8785 JCS (UTF-8)** and hash as `canonical_grant_digest = SHA-256("aimba.break_glass.grant.v1\x00" || JCS_UTF8(payload))`. `reason.incident_ref` MUST therefore be serialized as part of `reason` and cryptographically bound by `canonical_grant_digest`; missing or extra fields MUST fail closed.
-- **Second-Layer Attestation Digest (`ApproverAttestationSigningPayloadV1`):** Each approver MUST sign `SHA-256("aimba.break_glass.attestation.v1\x00" || JCS_UTF8(payload))` over `schema_version="ApproverAttestationSigningPayloadV1"`, `canonical_grant_digest`, `approver_id`, `approver_key_id`, `algorithm_version`, `role_claim_ref`, and `signed_at_secs` (excluding signature). Verification MUST enforce exact 1-to-1 `approvers` <-> `approver_attestations` binding; duplicates, unlisted approvers, or key/metadata tampering MUST fail closed with `SIGNATURE_INVALID` (`BREAK_GLASS_APPROVER_UNVERIFIED`).
+- **Second-Layer Attestation Digest (`ApproverAttestationSigningPayloadV1`):** Each approver MUST sign `SHA-256("aimba.break_glass.attestation.v1\x00" || JCS_UTF8(payload))` over `schema_version="ApproverAttestationSigningPayloadV1"`, `canonical_grant_digest`, `approver_id`, `approver_key_id`, `algorithm_version`, `role_claim_ref`, and `signed_at_secs` (excluding signature). Each `approver_id` MUST resolve unambiguously to its canonical `(issuer_id, security_domain, principal_id)` tuple; verification MUST enforce exact 1-to-1 `approvers` <-> `approver_attestations` binding on that canonical tuple, and duplicates, unlisted approvers, or key/metadata tampering MUST fail closed with `SIGNATURE_INVALID` (`BREAK_GLASS_APPROVER_UNVERIFIED`).
 
 ## 3. Deterministic 10-Step Fail-Closed Validation & Atomic CAS Linearization
 
@@ -112,7 +112,7 @@ Every protected Break-Glass operation MUST execute all 10 checks in strict order
 
 ## 5. `#3116` Target Error-Code Alignment & Negative Test Vectors (`BG-V01..BG-V18`)
 
-Issue `#3116` (`OPEN`) owns the 27-symbol cross-module error-code registry in `01-system-architecture/system-architecture-specification.md`; this contract introduces zero new top-level codes and pairs 21 domain-local `BREAK_GLASS_*` audit `reason_code` values 1-to-1 with target `#3116` codes:
+**Pending External Dependency (`#3116`):** Issue `#3116` (`OPEN`, not yet merged into `01-system-architecture/system-architecture-specification.md` at this revision) owns the target 27-symbol cross-module error-code registry. Accordingly, this contract does **not** claim verified conformance against a merged `#3116` registry; it introduces zero new top-level codes and specifies provisional 1-to-1 target pairings of 21 domain-local `BREAK_GLASS_*` audit `reason_code` values subject to reconciliation when `#3116` lands:
 
 | Vector ID | Adversarial / Fault Scenario | Expected `#3116` `error_code` (`reason_code`) |
 |---|---|---|
