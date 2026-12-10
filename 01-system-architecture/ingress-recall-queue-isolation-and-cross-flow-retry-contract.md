@@ -51,7 +51,7 @@ document_metadata:
 # Ingress/Recall Queue Isolation (`DF-02`) and Cross-Flow Bounded Retry / Metadata Envelope Contract (`SR22-05`)
 
 > **Status**: `Under-Review` / `Unverified` (Pure-Architecture Stage-1 Normative Contract for Issue `#3528` / `SR22-05`, closing `DF-02`)
-> **Authority & Boundaries**: Complements `01-system-architecture/data-flows.md` (L44, L72, L235, L255, L305 `DF-02`) via deferred Stage-2 back-link for zero file collision. Strictly binds to `I-13`, `I-16`, `I-20`, `I-22`, `I-23`, `I-24`; does **not** introduce `I-25`.
+> **Authority & Boundaries**: Complements `01-system-architecture/data-flows.md` (§System Data Flows, §2 Event Ingestion versus Runtime Recall, §7 Data-flow identifiers and envelope metadata, §8 Backpressure, retries, and idempotency, §12 Open questions `DF-02`) via deferred Stage-2 back-link for zero file collision. Strictly binds to `I-13`, `I-16`, `I-20`, `I-22`, `I-23`, `I-24`; does **not** introduce `I-25`.
 
 ## 1. `IngressRecallQueueIsolationContract` (Closes `DF-02`)
 
@@ -59,13 +59,13 @@ document_metadata:
 - **`PHASE_1_LOGICAL` Bulkhead Isolation**: Enforces strict logical bulkheads across all four classes and reserves a **non-borrowable minimum quota** for `CONTROL_SAFETY_FORGET` so ingress/compile bursts can never starve safety or forget operations (`I-20`).
 - **Deterministic `PHASE_2_PHYSICAL` Escalation**: Physical queue/worker splitting activates via deterministic triggers (all thresholds tagged `TO_VALIDATE`, `I-22`) and permits **Manual De-escalation Only** once split.
 
-## 2. `CrossFlowMetadataEnvelope` (Data Flows L235)
+## 2. `CrossFlowMetadataEnvelope` (Data Flows §7)
 
 Every cross-hop request MUST propagate 10 mandatory fields fail-closed:
 - `traceparent` (W3C Trace Context v00), `request_id`, `idempotency_key` (`I-16`), `tenant_id`, `scope_id` (`I-13`), `flow_class`, `deadline_utc`, `attempt_number`, `origin_owner`, and `forget_fence_floor` (`I-20`).
 - Any hop missing any required field MUST fail closed immediately.
 
-## 3. `BoundedRetryAndTimeoutContract` (Data Flows L255)
+## 3. `BoundedRetryAndTimeoutContract` (Data Flows §8)
 
 - **Full-Jitter & Deadline Clamping**: Retries apply Full-Jitter exponential backoff clamped strictly by `retry_delay + min_hop_rtt < remaining_deadline`; any retry violating this inequality MUST abort immediately.
 - **Per-Client & Safety Budgets**: Per-client `retry_ratio_cap` (`TO_VALIDATE`), with an isolated safety retry budget for `CONTROL_SAFETY_FORGET`.
