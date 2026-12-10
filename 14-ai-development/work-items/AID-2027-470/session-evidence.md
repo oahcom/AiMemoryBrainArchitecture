@@ -18,7 +18,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "Stage 1 candidate authoring evidence for Issue #3773 (SEC20-06); Owner review pending."
+      last_verification_note: "Stage 1 + Stage 2 candidate authoring evidence for Issue #3773 (SEC20-06); Owner review pending."
     usage_status: Active
     modification_status: Modified
     supersession:
@@ -49,11 +49,11 @@ document_metadata:
 ## Work item
 
 - Parent umbrella: `#1872`
-AID-2027-470 — Stage 1 pure-architecture specification for Issue `#3773` (`SEC20-06`) targeting `release/2026-12-10` at base commit `acf223d174a5894b200f029751b61f0e90e15177`.
+AID-2027-470 — Stage 1 + Stage 2 pure-architecture specification for Issue `#3773` (`SEC20-06`) targeting `release/2026-12-11` at base commit `88ec0983d2d39b085fe346dda07566c610d26a84`.
 
 ## Session role / use case
 
-Lead architecture authoring of the trilingual `SEC20-06` contract (`AID-2027-470`). Does not claim independent review or Owner approval.
+Lead architecture authoring and Stage 2 threat-model backlink convergence of the trilingual `SEC20-06` contract (`AID-2027-470`). Does not claim independent review or Owner approval.
 
 ## Session identity
 
@@ -62,16 +62,18 @@ implementing_ai_session: NOT_AVAILABLE
 
 ## Actual AI input
 
-Archived verbatim in `14-ai-development/work-items/AID-2027-470/prompt-v1.md` (SHA-256 `c9447902ac8f7529d297c6874202210e056d7c6cd917b962e1ab3409fa58d178`, 1279 bytes).
+- Stage 1 prompt archived verbatim in `14-ai-development/work-items/AID-2027-470/prompt-v1.md` (SHA-256 `c9447902ac8f7529d297c6874202210e056d7c6cd917b962e1ab3409fa58d178`, 1279 bytes).
+- Stage 2 convergence prompt archived verbatim in `14-ai-development/work-items/AID-2027-470/prompt-v2.md` (SHA-256 `f8d3e066303671c56c321e2f1564eb99651c3434a71c6027cfd2455fa432f0a4`, 1801 bytes).
 
 ## AI-visible output
 
-- Created `09-security-governance/jcs-utf16-signing-parity-and-privileged-write-admission-contract.md` (blob `b103b2668b579d60e1600a4fc1894ca57455d4a6`) plus synchronized `docs/en/09-security-governance/jcs-utf16-signing-parity-and-privileged-write-admission-contract.md` and `docs/zh-CN/09-security-governance/jcs-utf16-signing-parity-and-privileged-write-admission-contract.md` mirrors with 1:1:1 heading and RFC 2119 verb parity.
-- Created `14-ai-development/work-items/AID-2027-470/manifest.yaml`, `14-ai-development/work-items/AID-2027-470/prompt-v1.md`, and `14-ai-development/work-items/AID-2027-470/session-evidence.md` for atomically claimed `AID-2027-470` (strictly 6 exclusive new files; zero changes to existing files or `crates/**`).
+- Expanded `09-security-governance/jcs-utf16-signing-parity-and-privileged-write-admission-contract.md` (blob `7f9f47e33b520e1808d04ef9c9a0a72bd7947d65`) plus synchronized `docs/en/09-security-governance/jcs-utf16-signing-parity-and-privileged-write-admission-contract.md` and `docs/zh-CN/09-security-governance/jcs-utf16-signing-parity-and-privileged-write-admission-contract.md` mirrors with 1:1:1 heading and RFC 2119 verb parity and exact `Source revision` / `源版本` pin.
+- Added minimal Stage 2 backlinks (`TM-01`, `TM-02`, `TM-05`, `JCS-UTF16-01`, `ADV-01..03`, `ADV-08`) in `09-security-governance/threat-model-and-adversarial-test-plan.md`, `docs/en/09-security-governance/threat-model-and-adversarial-test-plan.md`, and `docs/zh-CN/09-security-governance/threat-model-and-adversarial-test-plan.md`.
+- Updated `14-ai-development/work-items/AID-2027-470/manifest.yaml`, `14-ai-development/work-items/AID-2027-470/prompt-v2.md`, and `14-ai-development/work-items/AID-2027-470/session-evidence.md` (strictly 10 scoped files; zero changes to `crates/**`).
 
 ## Verification boundary
 
-Covers only the 6 newly created files for `AID-2027-470`. Runtime and Rust enforcement tests are `NOT RUN` (`rust-impl-out-of-scope`).
+Covers only the 10 scoped files for `AID-2027-470`. Runtime and Rust enforcement tests are `NOT RUN` (`rust-impl-out-of-scope`).
 
 ## Acceptance and authority
 
@@ -79,4 +81,4 @@ Informative provenance record only; does not constitute Owner approval, independ
 
 ## Final disposition
 
-- Disposition: `IN_PROGRESS` (Stage 1 candidate specification submitted for independent review).
+- Disposition: `IN_PROGRESS` (Stage 1 + Stage 2 candidate specification submitted for independent review).
