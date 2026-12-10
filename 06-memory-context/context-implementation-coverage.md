@@ -265,5 +265,5 @@ These are separate facts, authorities, and acceptance predicates. Passing one do
 
 - **Upstream Contract Reference**: Aligns coverage tracking with the converged Fence-Checked MVCC execution state machine (`BASE_SNAPSHOT_LOADED -> BUDGET_EVALUATED -> EDITS_STAGED -> RECONCILED -> VERSION_COMMITTED`, terminal `ABORTED`) defined in `context-version-contract-convergence.md`.
 - **Canonical Error Mapping**: Coverage rows MUST track `#3116` canonical codes (`STALE_FENCE`, `BUDGET_EXCEEDED`, `RECONCILE_UNRESOLVABLE_CONFLICT`, `RECONCILE_CONFLICT_RETRY`, `VERSION_CONFLICT`) and zero-side-effect abort invariants (`No-Emit / No-Partial-Index / No-Leak-Lock`).
-- **Scope Boundary**: Pure-architecture coverage index only; implementation gaps and cross-layer non-equivalence items remain governed by `#3061` with zero modifications to `crates/**`.
+- **Scope Boundary**: Pure-architecture coverage index only; implementation gaps and cross-layer non-equivalence items remain governed by `#3061` with zero modifications to implementation code.
 <!-- END_ISSUE_3125_C2_CONTRACT -->

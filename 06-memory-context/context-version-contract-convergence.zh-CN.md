@@ -549,7 +549,7 @@ Byte-constrained selection 和 hard-constraint admission 仍为 `IMPL-UNVERIFIED
 ### 1. 执行状态机
 - **正常路径（Happy Path）**：`BASE_SNAPSHOT_LOADED -> BUDGET_EVALUATED -> EDITS_STAGED -> RECONCILED -> VERSION_COMMITTED`。
 - **双版本号追踪**：`caller_base_ver` 自请求 `INIT` 起保持不可变；每次有界重试均重新加载 `attempt_head_ver` 与 `attempt_fence_epoch`。
-- **终态中止**：任何校验失败、重试耗尽或 `COMMIT_OUTCOME_UNKNOWN` 均直接进入 `ABORTED` 终态，严禁对未知提交结果触发 `r+1` 自动重试（必须通过 WAL 与幂等回执核实）。
+- **终态中止**：任何校验失败、重试耗尽或 `COMMIT_OUTCOME_UNKNOWN` 均直接进入 `ABORTED` 终态，严禁对未知提交结果触发 `r+1` 自动重试（必须通过持久化提交日志与幂等回执核实）。
 
 ### 2. 防复活原子提交校验
 - 在 `EDITS_STAGED`、`RECONCILED` 以及单写者 `VERSION_COMMITTED` 事务内，引擎必须强制执行 `no_forgotten_ref` 校验（禁止引用、重插或 Pin 任何 `forgotten_at_epoch <= current_fence_epoch` 的条目）。

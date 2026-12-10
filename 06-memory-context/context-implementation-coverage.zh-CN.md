@@ -267,5 +267,5 @@ Superseded by: ## Implementation mapping
 
 - **上游契约引用**：覆盖率追踪对齐 `context-version-contract-convergence.md` 收敛后的 Fence-Checked MVCC 执行状态机（`BASE_SNAPSHOT_LOADED -> BUDGET_EVALUATED -> EDITS_STAGED -> RECONCILED -> VERSION_COMMITTED` 及终态 `ABORTED`）。
 - **规范错误码映射**：覆盖率条目必须追踪 `#3116` 规范错误码（`STALE_FENCE`、`BUDGET_EXCEEDED`、`RECONCILE_UNRESOLVABLE_CONFLICT`、`RECONCILE_CONFLICT_RETRY`、`VERSION_CONFLICT`）及中止零副作用不变量（`No-Emit / No-Partial-Index / No-Leak-Lock`）。
-- **范围边界**：仅作纯架构覆盖率索引对齐；具体实现差距与跨层非等价项仍归口 `#3061`，严禁修改 `crates/**`。
+- **范围边界**：仅作纯架构覆盖率索引对齐；具体实现差距与跨层非等价项仍归口 `#3061`，严禁修改实现代码。
 <!-- END_ISSUE_3125_C2_CONTRACT -->

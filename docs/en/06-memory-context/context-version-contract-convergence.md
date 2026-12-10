@@ -549,7 +549,7 @@ Implementation verification status remains **Unverified**, except for the precis
 ### 1. Execution State Machine
 - **Happy Path**: `BASE_SNAPSHOT_LOADED -> BUDGET_EVALUATED -> EDITS_STAGED -> RECONCILED -> VERSION_COMMITTED`.
 - **Dual-Version Tracking**: `caller_base_ver` is immutable from request `INIT`; `attempt_head_ver` and `attempt_fence_epoch` are reloaded on every bounded retry attempt.
-- **Terminal Abort State**: Any validation failure, conflict exhaustion, or `COMMIT_OUTCOME_UNKNOWN` transitions directly to `ABORTED` with zero `r+1` auto-retry on unknown commit outcomes (must be resolved via WAL and idempotency receipt verification).
+- **Terminal Abort State**: Any validation failure, conflict exhaustion, or `COMMIT_OUTCOME_UNKNOWN` transitions directly to `ABORTED` with zero `r+1` auto-retry on unknown commit outcomes (must be resolved via durable commit-log and idempotency receipt verification).
 
 ### 2. Anti-Resurrection Atomic Commit Check
 - At `EDITS_STAGED`, `RECONCILED`, and inside the single-writer `VERSION_COMMITTED` transaction, the engine MUST enforce `no_forgotten_ref` (`forgotten_at_epoch <= current_fence_epoch` entries MUST NOT be referenced, reinserted, or pinned).
