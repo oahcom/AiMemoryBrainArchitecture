@@ -79,16 +79,16 @@ implementation:
     --head HEAD
   - python3 scripts/check_bilingual_docs.py
 session_evidence:
-- role: 'Worker session for PR #3865 (Issue #3864) and AID-2027-990 registration.'
-  issue_refs:
-  - '#3864'
-  implementing_ai_session: NOT_AVAILABLE
-  executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-990/prompt-v1.md
-  executed_prompt_sha256: 87be0104b22224dcd7753c951a3006bb22eac35300f0b14b57a96902507ea761
-  executed_prompt_bytes: 1247
-  executed_prompt_provenance: VERIFIED
-  session_reference_status: NOT_RECORDED
-  session_evidence_ref: 14-ai-development/work-items/AID-2027-990/session-evidence.md
+  - role: 'Worker session for PR #3865 (Issue #3864) and AID-2027-990 registration.'
+    issue_refs:
+      - "#1865"
+    implementing_ai_session: NOT_AVAILABLE
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-990/prompt-v1.md
+    executed_prompt_sha256: 87be0104b22224dcd7753c951a3006bb22eac35300f0b14b57a96902507ea761
+    executed_prompt_bytes: 1247
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: 14-ai-development/work-items/AID-2027-990/session-evidence.md
 prompt_file: 14-ai-development/work-items/AID-2027-990/prompt-v1.md
 prompt_sha256: 87be0104b22224dcd7753c951a3006bb22eac35300f0b14b57a96902507ea761
 prompt_bytes: 1247
