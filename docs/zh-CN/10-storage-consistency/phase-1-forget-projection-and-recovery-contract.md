@@ -36,7 +36,7 @@ document_metadata:
       - unknown-preservation
       - fail-closed-matrix
     canonical_conflict_status: None
-    normative_status: Normative
+    normative_status: Informative
   bilingual_counterpart:
     source: "10-storage-consistency/phase-1-forget-projection-and-recovery-contract.md"
     en: "docs/en/10-storage-consistency/phase-1-forget-projection-and-recovery-contract.md"
@@ -44,14 +44,14 @@ document_metadata:
 ---
 
 - Source: [Normative source specification](../../../10-storage-consistency/phase-1-forget-projection-and-recovery-contract.md)
-- Source revision: 93ca69308856c68fe5f6e970dfa790494082fdaa
+- Source revision: bad79c3f806f16a3028e6d80fdb4b6b5a73fb8b8
 
 # Phase 1 Forget 投影、崩溃恢复与 Fail-Closed 处置契约
 
 - 规范 ID：STOR-FORGET-REC-001
 - 版本：1.0
 - 关联 Issue：#3091
-- 状态：规范性设计提案，Under-Review，等待正式批准。下文规范性语句仅在本契约获批并从 `Candidate` 晋升后具有约束力；在此之前，此处列出的既有规范文档保持控制力。
+- 状态：信息性设计提案，Under-Review，等待正式批准。本文件分类为 `Informative`，在 `Candidate` 期间不具有约束力；下文义务仅在本契约获批并晋升后生效，届时由单独的治理变更将其分类改为 `Normative` 与 `Canonical`。在此之前，此处列出的既有规范文档保持控制力。
 - 范围：权威 Forget/Tombstone 持久化投影、崩溃切点恢复、`Unknown` 状态保持与 fail-closed 错误处置。
 - 非声明：本文不选型具体存储引擎，不新造公共线协议错误码，不宣称介质级密码学擦除或生产符合性。
 

@@ -40,7 +40,7 @@ document_metadata:
       - unknown-preservation
       - fail-closed-matrix
     canonical_conflict_status: None
-    normative_status: Normative
+    normative_status: Informative
   bilingual_counterpart:
     source: null
     en: "docs/en/10-storage-consistency/phase-1-forget-projection-and-recovery-contract.md"
@@ -52,7 +52,7 @@ document_metadata:
 - Document ID: STOR-FORGET-REC-001
 - Version: 1.0
 - Related issue: #3091
-- Status: Normative design proposal; Under-Review pending formal approval. The normative statements below become binding only when this contract is approved and promoted from `Candidate`; until then the existing normative documents named here remain controlling.
+- Status: Informative design proposal; Under-Review pending formal approval. This document is classified `Informative` and carries no binding force while `Candidate`; the obligations below become binding only when this contract is approved and promoted, at which point a separate governance update changes its classification to `Normative` and `Canonical`. Until then the existing normative documents named here remain controlling.
 - Scope: Authoritative Forget/Tombstone persistence projection, crash-cut recovery, `Unknown` state preservation, and fail-closed error disposition.
 - Non-claim: This document does not select a storage engine, invent public wire error codes, or claim media-level cryptographic erasure or production conformance.
 
