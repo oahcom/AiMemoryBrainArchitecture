@@ -67,7 +67,7 @@ The exact Stage 1 task prompt is archived verbatim in `14-ai-development/work-it
 ## AI-visible output
 
 - Created isolated branch `arch/issue-3738-scheduler-coalescing-reauth-contract` from `origin/release/2026-12-10` (`acf223d174a5894b200f029751b61f0e90e15177`).
-- Authored `05-memory-runtime/scheduler-request-coalescing-partial-cancellation-and-reauth-contract.md` (blob `69f061d0d3ea4868dc55fcb49078392dc05f31b9`) and synchronized `docs/en/05-memory-runtime/scheduler-request-coalescing-partial-cancellation-and-reauth-contract.md` and `docs/zh-CN/05-memory-runtime/scheduler-request-coalescing-partial-cancellation-and-reauth-contract.md` with 1:1:1 RFC 2119 parity.
+- Authored `05-memory-runtime/scheduler-request-coalescing-partial-cancellation-and-reauth-contract.md` (blob `11a9f1d00ac87c019d82004444466e6148e9c885`) and synchronized `docs/en/05-memory-runtime/scheduler-request-coalescing-partial-cancellation-and-reauth-contract.md` and `docs/zh-CN/05-memory-runtime/scheduler-request-coalescing-partial-cancellation-and-reauth-contract.md` with 1:1:1 RFC 2119 parity.
 - Added the 3-file `AID-2027-416` bundle (6 files total; 0 modifications to `crates/**`, `scripts/**`, `00-governance/**`, or `14-ai-development/work-items/INDEX.md`).
 
 ## Verification boundary
