@@ -48,7 +48,7 @@ document_metadata:
 
 ## Work item
 
-AID-2027-933 — Deliverable for Issue `#3456` (PR `#3610`) targeting `release/2026-12-10`.
+AID-2027-933 — Deliverable for Issue `#3456` (PR `#3610`) targeting `release/2026-12-11`.
 
 - Parent Umbrella: #1867 (Refs #3456)
 
@@ -56,6 +56,7 @@ AID-2027-933 — Deliverable for Issue `#3456` (PR `#3610`) targeting `release/2
 
 | Related Issue | Issue AI-assisted work | Evidence refs for this Issue |
 | --- | --- | --- |
+| #3456 | YES | 14-ai-development/work-items/AID-2027-933/session-evidence.md |
 | #1867 | LEGACY_UNDECLARED | N/A |
 
 ## Session role / use case
@@ -71,7 +72,7 @@ implementing_ai_session: NOT_AVAILABLE
 
 ## Actual AI input
 
-Archived verbatim in `14-ai-development/work-items/AID-2027-933/prompt-v1.md` (SHA-256 `feabef86c92c6e81d46c9819f6c20f7273983d34e4e873035d655f7e531f4a57`, 669 bytes).
+Archived verbatim in `14-ai-development/work-items/AID-2027-933/prompt-v1.md` (SHA-256 `955e4c591bfdb108071edd96dd8392017243bc5853ad520ae2e0361745ef445e`, 669 bytes).
 
 ## AI-visible output
 
