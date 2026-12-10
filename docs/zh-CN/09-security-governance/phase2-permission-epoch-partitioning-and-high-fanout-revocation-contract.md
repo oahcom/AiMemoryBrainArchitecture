@@ -50,6 +50,8 @@ document_metadata:
 
 > **契约状态：** 候选 / 待 Owner 裁决（`Draft`、`Unverified`、`Non-Canonical`、`Informative`）。本规范在 Pure-Arch 边界下定义 Issue #3488（`SEC16-05`）的 Phase 2 `PermissionEpoch` 分片拓扑、高扇出撤销传播与脑裂隔离/单调重连架构，不声称任何运行时实现，且严守既有规范不变量集合 `I-01`–`I-24`。
 
+- 源版本: a1cb563017451fc28be7e2516c153337d9cd5519
+
 ## 1. 范围、锚点对齐与去重边界
 
 本契约收敛以下既有锚点中留作 Phase 2 候选的缺口：
