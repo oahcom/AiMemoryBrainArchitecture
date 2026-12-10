@@ -1,34 +1,51 @@
 ---
-title: 推理供应商 KV-Cache 分区隔离、ZDR 准入与外部遗忘升级契约
-status: Active
-owner: Owner I
-version: 1.0.0
-last_updated: 2026-12-10
-domain: security-governance
-role: normative-standard
-lifecycle:
-  archival:
-    archived_date: null
-    archival_reason: null
-    archival_reference: null
-authority:
-  canonical_status: Non-Canonical
-  canonical_conflict_status: None
-  normative_status: Normative
-bilingual_counterpart:
-  source: 09-security-governance/inference-provider-cache-isolation-and-external-forget-escalation-contract.md
-  en: docs/en/09-security-governance/inference-provider-cache-isolation-and-external-forget-escalation-contract.md
-  zh-CN: docs/zh-CN/09-security-governance/inference-provider-cache-isolation-and-external-forget-escalation-contract.md
+document_metadata:
+  domain: security-governance
+  role: normative-standard
+  steward: "Owner I"
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: null
+      decision_date: null
+      approved_version: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference: []
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: null
+      last_verification_note: null
+    usage_status: Active
+    modification_status: Pending-Reapproval
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: Non-Canonical
+    canonical_conflict_status: None
+    normative_status: Normative
+  bilingual_counterpart:
+    source: 09-security-governance/inference-provider-cache-isolation-and-external-forget-escalation-contract.md
+    en: docs/en/09-security-governance/inference-provider-cache-isolation-and-external-forget-escalation-contract.md
+    zh-CN: null
 ---
 
 - Source: [Normative source specification](../../../09-security-governance/inference-provider-cache-isolation-and-external-forget-escalation-contract.md)
-- Source revision: ec15a75eb77bbef805b1287d0f873f5c25f02151
+- 源版本：10b52b1ddf8d5111fcc7bba2eaa2ba9ffed81659
 
 # 推理供应商 KV-Cache 分区隔离、ZDR 准入与外部遗忘升级契约（SEC15-05）
 
 ## 1. 范围、权威性与零重叠边界
 - **闭环目标**：本文件为 Stage 1 零碰撞规范契约，闭环 `SEC15-05`（`#3450`），规范外部推理供应商提示词/KV-Cache 分区隔离、`C-DEC-003` 下的零数据留存（ZDR）出站准入门禁，以及适配器清空后的外部遗忘升级状态机与残余风险披露。
-- **延后 Stage 2 反向索引**：合并后反向索引将接入 `09-security-governance/forget-retention-backup-and-erasure-policy.md`（L112、L188–198）、`09-security-governance/global-forget-target-inventory-and-completion-evidence.md`（L198–208）及 `13-engineering-decisions/decision-register.md`（L153 `C-DEC-003`）。
+- **延后 Stage 2 反向索引**：合并后反向索引将接入 `09-security-governance/forget-retention-backup-and-erasure-policy.md`（§4、§9）、`09-security-governance/global-forget-target-inventory-and-completion-evidence.md`（§8）及 `13-engineering-decisions/decision-register.md`（§5 `C-DEC-003`）。
 - **零重叠边界**：不与 `#3405`、`#3383`、`#3386` 重叠。
 - **责任人**：**Owner I**（安全与隔离，主责）；**Owner C**（代理集成）、**Owner H**（协议与出站网关）、**Owner D**（记忆核心）。
 - **绑定不变量**：`I-13`、`I-16`、`I-18`、`I-20`、`I-23`、`I-24`。

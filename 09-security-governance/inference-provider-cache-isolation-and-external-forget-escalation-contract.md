@@ -1,31 +1,48 @@
 ---
-title: Inference Provider KV-Cache Partitioning, ZDR Admission & External Forget Escalation Contract
-status: Active
-owner: Owner I
-version: 1.0.0
-last_updated: 2026-12-10
-domain: security-governance
-role: normative-standard
-lifecycle:
-  archival:
-    archived_date: null
-    archival_reason: null
-    archival_reference: null
-authority:
-  canonical_status: Non-Canonical
-  canonical_conflict_status: None
-  normative_status: Normative
-bilingual_counterpart:
-  source: 09-security-governance/inference-provider-cache-isolation-and-external-forget-escalation-contract.md
-  en: docs/en/09-security-governance/inference-provider-cache-isolation-and-external-forget-escalation-contract.md
-  zh-CN: docs/zh-CN/09-security-governance/inference-provider-cache-isolation-and-external-forget-escalation-contract.md
+document_metadata:
+  domain: security-governance
+  role: normative-standard
+  steward: "Owner I"
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: null
+      decision_date: null
+      approved_version: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference: []
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: null
+      last_verification_note: null
+    usage_status: Active
+    modification_status: Pending-Reapproval
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: Non-Canonical
+    canonical_conflict_status: None
+    normative_status: Normative
+  bilingual_counterpart:
+    source: null
+    en: docs/en/09-security-governance/inference-provider-cache-isolation-and-external-forget-escalation-contract.md
+    zh-CN: docs/zh-CN/09-security-governance/inference-provider-cache-isolation-and-external-forget-escalation-contract.md
 ---
 
 # Inference Provider KV-Cache Partitioning, ZDR Admission & External Forget Escalation Contract (SEC15-05)
 
 ## 1. Scope, Authority & Zero-Overlap Boundaries
 - **Closure**: Stage 1 zero-collision normative contract closing `SEC15-05` (`#3450`) by governing external inference-provider prompt/KV-cache isolation, Zero Data Retention (ZDR) admission gating under `C-DEC-003`, and post-adapter external forget escalation with residual-risk disclosure.
-- **Deferred Stage 2 Backlinks**: Post-merge index backlinks will connect `09-security-governance/forget-retention-backup-and-erasure-policy.md` (L112, L188–198), `09-security-governance/global-forget-target-inventory-and-completion-evidence.md` (L198–208), and `13-engineering-decisions/decision-register.md` (L153 `C-DEC-003`).
+- **Deferred Stage 2 Backlinks**: Post-merge index backlinks will connect `09-security-governance/forget-retention-backup-and-erasure-policy.md` (§4, §9), `09-security-governance/global-forget-target-inventory-and-completion-evidence.md` (§8), and `13-engineering-decisions/decision-register.md` (§5 `C-DEC-003`).
 - **Zero-Overlap Boundaries**: Does not overlap with `#3405`, `#3383`, or `#3386`.
 - **Owners**: **Owner I** (Security / Isolation, primary); **Owner C** (Agent Integration), **Owner H** (Protocol / Egress Gateway), **Owner D** (Memory Brain).
 - **Invariants Bound**: `I-13`, `I-16`, `I-18`, `I-20`, `I-23`, `I-24`.
