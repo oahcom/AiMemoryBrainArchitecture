@@ -63,7 +63,7 @@ implementation:
 session_evidence:
   - role: "Worker session for Issue #3556 (PR #3651) pure-architecture contract and AID-2027-627 registration."
     issue_refs:
-      - "#3556"
+      - "#1865"
     implementing_ai_session: NOT_AVAILABLE
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-627/prompt-v1.md"
     executed_prompt_sha256: "dc93d9cc6664c8740e31372efb793683876cfeec0325d0b561ec53007b08dbfd"
