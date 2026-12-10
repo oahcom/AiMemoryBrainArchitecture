@@ -12,7 +12,7 @@ attribution: 'Track BV 1-to-1 Work Item registration for PR #3731 (Issue #3493) 
 date: '2026-12-10'
 repository: oahcom/AiMemoryBrainArchitecture
 pull_request: 3731
-base_branch: release/2026-12-10
+base_branch: release/2026-12-11
 base_commit_sha: 88ec0983d2d39b085fe346dda07566c610d26a84
 scope:
   objective: 'Deliver PR #3731 (docs(memory-context): add CM16-04 surgical compaction fidelity, NoOp/Add algebra & context-writer contention contract (#3493)) with 1-to-1 Work Item AID-2027-910 traceability.'
@@ -48,12 +48,9 @@ documentation:
   - path: 14-ai-development/work-items/AID-2027-910/session-evidence.md
     relationship: evidence
 implementation:
-  status: IMPLEMENTED
+  status: NOT_APPLICABLE
   summary: 'docs(memory-context): add CM16-04 surgical compaction fidelity, NoOp/Add algebra & context-writer contention contract (#3493) plus 1-to-1 AID-2027-910 Work Item bundle.'
-  files_changed:
-    - 06-memory-context/surgical-compaction-fidelity-and-context-writer-contention-contract.md
-    - docs/en/06-memory-context/surgical-compaction-fidelity-and-context-writer-contention-contract.md
-    - docs/zh-CN/06-memory-context/surgical-compaction-fidelity-and-context-writer-contention-contract.md
+  files_changed: []
   tests:
     - python3 scripts/ci/check_work_item_manifest_schema.py --tree HEAD --baseline 14-ai-development/reports/work-item-manifest-ac4-baseline.json
     - python3 scripts/ci/check_work_item_documentation_links.py --tree HEAD
