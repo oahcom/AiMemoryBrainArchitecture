@@ -1,7 +1,45 @@
+---
+document_metadata:
+  domain: "domain-model"
+  role: "design-specification"
+  lifecycle:
+    approval:
+      decision_status: "Under-Review"
+      approver: null
+      decision_date: null
+      approved_version: null
+      approval_scope:
+        type: "Full-document"
+      approval_applicability: "Not-Applicable-To-Current-Version"
+      evidence_reference:
+        - "Issue #3657 (CM18-02)：认识论校准、声明恢复与双时态查询契约中文镜像"
+      revocation: null
+    evidence_verification:
+      verification_status: "Unverified"
+      last_verified_date: null
+      last_verification_note: "面向 Issue #3657（CM18-02）的纯架构规范契约中文镜像；运行时验证仍为 OPEN/Unverified。"
+    usage_status: "Active"
+    modification_status: "Pending-Reapproval"
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: "Non-Canonical"
+    canonical_scope: "认识论方法限定置信度校准、非原地声明恢复与四轴双时态查询契约"
+    canonical_conflict_status: "None"
+    normative_status: "Normative"
+  bilingual_counterpart:
+    source: "02-domain-model/epistemic-calibration-reinstatement-and-bitemporal-query-contract.md"
+    en: "docs/en/02-domain-model/epistemic-calibration-reinstatement-and-bitemporal-query-contract.md"
+    zh-CN: null
+  steward: "Owner B（主责：领域模型）、Owner A、Owner D、Owner E、Owner F、Owner G、Owner I"
+---
+
 # 认识论校准、声明恢复与双时态查询契约（CM18-02）
 
 - 源规范：[`02-domain-model/epistemic-calibration-reinstatement-and-bitemporal-query-contract.md`](../../../02-domain-model/epistemic-calibration-reinstatement-and-bitemporal-query-contract.md)
-- 源版本：60872b9ffa0f11159f2cffe774f72c4a9278b236
+- 源版本：c04b66eb1c8732326280e01d3314efe3226a630b
 
 ## 1. 范围、非重叠边界与不变量
 - **关联 Issue / 赛道**：`#3657`（`CM18-02`），主责 **Owner B（Domain Model）**；联合会签 `Owner A, D, E, F, G, I`。

@@ -1,10 +1,39 @@
 ---
-title: "Epistemic Calibration, Reinstatement, and Bitemporal Query Contract (CM18-02)"
-domain: domain-model
-status: normative
-version: "1.0.0"
-owner: "Owner B"
-last_updated: "2026-12-10"
+document_metadata:
+  domain: "domain-model"
+  role: "design-specification"
+  lifecycle:
+    approval:
+      decision_status: "Under-Review"
+      approver: null
+      decision_date: null
+      approved_version: null
+      approval_scope:
+        type: "Full-document"
+      approval_applicability: "Not-Applicable-To-Current-Version"
+      evidence_reference:
+        - "Issue #3657 (CM18-02): Epistemic calibration, reinstatement, and bitemporal query contract"
+      revocation: null
+    evidence_verification:
+      verification_status: "Unverified"
+      last_verified_date: null
+      last_verification_note: "Pure-Arch Stage-1 normative contract resolving Issue #3657 (CM18-02); runtime conformance remains OPEN/Unverified."
+    usage_status: "Active"
+    modification_status: "Pending-Reapproval"
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: "Non-Canonical"
+    canonical_scope: "Method-qualified epistemic confidence calibration, non-destructive reinstatement, and four-axis bitemporal query contract"
+    canonical_conflict_status: "None"
+    normative_status: "Normative"
+  bilingual_counterpart:
+    source: null
+    en: "docs/en/02-domain-model/epistemic-calibration-reinstatement-and-bitemporal-query-contract.md"
+    zh-CN: "docs/zh-CN/02-domain-model/epistemic-calibration-reinstatement-and-bitemporal-query-contract.md"
+  steward: "Owner B (Primary: Domain Model), Owner A, Owner D, Owner E, Owner F, Owner G, Owner I"
 ---
 
 # Epistemic Calibration, Reinstatement, and Bitemporal Query Contract (CM18-02)

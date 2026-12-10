@@ -1,7 +1,45 @@
+---
+document_metadata:
+  domain: "domain-model"
+  role: "design-specification"
+  lifecycle:
+    approval:
+      decision_status: "Under-Review"
+      approver: null
+      decision_date: null
+      approved_version: null
+      approval_scope:
+        type: "Full-document"
+      approval_applicability: "Not-Applicable-To-Current-Version"
+      evidence_reference:
+        - "Issue #3657 (CM18-02): English mirror of epistemic calibration, reinstatement, and bitemporal query contract"
+      revocation: null
+    evidence_verification:
+      verification_status: "Unverified"
+      last_verified_date: null
+      last_verification_note: "English mirror for Issue #3657 (CM18-02); runtime verification remains OPEN/Unverified."
+    usage_status: "Active"
+    modification_status: "Pending-Reapproval"
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: "Non-Canonical"
+    canonical_scope: "Method-qualified epistemic confidence calibration, non-destructive reinstatement, and four-axis bitemporal query contract"
+    canonical_conflict_status: "None"
+    normative_status: "Normative"
+  bilingual_counterpart:
+    source: "02-domain-model/epistemic-calibration-reinstatement-and-bitemporal-query-contract.md"
+    en: null
+    zh-CN: "docs/zh-CN/02-domain-model/epistemic-calibration-reinstatement-and-bitemporal-query-contract.md"
+  steward: "Owner B (Primary: Domain Model), Owner A, Owner D, Owner E, Owner F, Owner G, Owner I"
+---
+
 # Epistemic Calibration, Reinstatement, and Bitemporal Query Contract (CM18-02)
 
 - Source: [`02-domain-model/epistemic-calibration-reinstatement-and-bitemporal-query-contract.md`](../../../02-domain-model/epistemic-calibration-reinstatement-and-bitemporal-query-contract.md)
-- Source revision: 60872b9ffa0f11159f2cffe774f72c4a9278b236
+- Source revision: c04b66eb1c8732326280e01d3314efe3226a630b
 
 ## 1. Scope, Non-Overlap, and Invariants
 - **Issue / Track**: `#3657` (`CM18-02`), primary owner **Owner B (Domain Model)**; co-signers `Owner A, D, E, F, G, I`.
