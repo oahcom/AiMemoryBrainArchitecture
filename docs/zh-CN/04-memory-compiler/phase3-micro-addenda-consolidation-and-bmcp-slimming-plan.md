@@ -17,7 +17,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: null
+      last_verification_note: "对照根规范（blob 8be6f5c427aa6c72f1332206a7725bdf86440585）核验双语结构与 RFC 2119 模态词 1:1:1 守恒，覆盖 Issue #3092 纯架构收敛范围。"
     usage_status: Active
     modification_status: Pending-Reapproval
     supersession:
@@ -38,8 +38,8 @@ document_metadata:
     zh-CN: null
 ---
 
-- 源规范：[04-memory-compiler/phase3-micro-addenda-consolidation-and-bmcp-slimming-plan.md](../../../04-memory-compiler/phase3-micro-addenda-consolidation-and-bmcp-slimming-plan.md)
-- 源版本：8be6f5c427aa6c72f1332206a7725bdf86440585
+- 源规范: [04-memory-compiler/phase3-micro-addenda-consolidation-and-bmcp-slimming-plan.md](../../../04-memory-compiler/phase3-micro-addenda-consolidation-and-bmcp-slimming-plan.md)
+- 源版本: 8be6f5c427aa6c72f1332206a7725bdf86440585
 
 # `phase-3.*` 微型增补收敛与 `08-bmcp-protocol` 规范瘦身契约（#3092）
 
