@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2027-516
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: 3341
+  pull_request_number: 3534
+  source_branch: arch/issue-3341-cm13-01-cognitive-ontology-bitemporal-conflictset
+  created_at: "2026-12-10T10:51:53Z"
+  expires_at: "2026-12-24T10:51:53Z"
+  nonce: "b3bc1b9ad9c1a2e15796e71e80d88b59"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2027-516/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2027-516
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
