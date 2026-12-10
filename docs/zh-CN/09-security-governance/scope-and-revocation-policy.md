@@ -49,7 +49,7 @@ document_metadata:
 
 - Owner：Session I
 - 源规范：[规范性原文](../../../09-security-governance/scope-and-revocation-policy.md)
-- 源版本：0232e7da2f76a0e2d38a45f8fdf95861b55e0350
+- 源版本：51b15fe7abfa551e467e325177dee5433154e836
 - 状态：**DECIDED — Phase 1 Scope、撤销、Epoch 与授权语义；端到端强制执行符合性仍为 TO_VALIDATE**。
 - ActorRef / ScopeRef 强类型及引用语义以已合入的 `crates/memory-domain`、`crates/memory-authorization` 实现为权威基准。
 - Epoch 必须单调递增；授权判定只能使用当前有效 Epoch。RevocationPending、Revoked、Expired、Unknown 均不得授权受保护操作。
@@ -92,6 +92,16 @@ ScopeRef 必须解析为权威、带版本的注册表条目，包含：
 - 返回的任何派生聚合或摘要。
 
 调用方不得通过图计数、排名影响、错误详情或时间侧信道推断其无权访问的端点。F 必须在候选发出前完成过滤；事后过滤不充分。
+
+### 2.2 Scope DAG 祖先 Deny 上限（Phase 1）
+
+与 `02-domain-model/scope-and-permission-model.md`（§17.1–§17.2）的结构性 DAG 边界及禁止隐式权限继承规则一致，结构性父子边绝不向下隐式级联祖先 `Allow`；未获授权的操作默认以 `SCOPE_DENIED` fail-closed 拒绝。
+
+**显式祖先 Deny 上限：** Scope DAG 中任意有效祖先路径（含多父 DAG 菱形结构）上任一祖先 Scope 的显式 `Deny`，均无条件优先于子级或兄弟 Scope 上的显式 `Allow`，且 MUST 以 `SCOPE_DENIED` fail-closed 拒绝该操作。
+
+| 用例 ID | 场景 | 祖先 / DAG 输入 | 预期结果 | 必需错误码 |
+|---|---|---|---|---|
+| `DAG-TT-07` | 祖先 `Deny` 上限优先于子级显式 `Allow`（单路径及多父 DAG） | `Environment(Deny) -> Project(Allow) -> Task(Allow)`（以及多父 DAG 中任一有效祖先路径存在显式 `Deny`、同时另一祖先或子级存在显式 `Allow` 的情形） | `REJECTED` | `SCOPE_DENIED` |
 
 ## 3. 重新授权矩阵
 
@@ -393,6 +403,16 @@ Cross-scope relation traversal requires independent authorization of:
 - any derived aggregate or summary returned.
 
 A caller cannot infer an inaccessible endpoint from a graph count, ranking effect, error detail or timing side channel. F must filter before candidate emission; post-filtering is insufficient.
+
+### 2.2 Scope DAG Ancestor Deny Ceiling (Phase 1)
+
+Consistent with the structural DAG boundary and no-implicit-inheritance rule in `02-domain-model/scope-and-permission-model.md` (§17.1–§17.2), structural parent-child edges never implicitly cascade an ancestor `Allow` downward; ungranted operations fail closed with `SCOPE_DENIED`.
+
+**Explicit Ancestor Deny Ceiling:** Any explicit `Deny` on any ancestor Scope along any valid ancestor path in the Scope DAG — including multi-parent DAG diamonds — unconditionally takes precedence over any explicit `Allow` on a descendant or sibling Scope and MUST reject the operation fail-closed with `SCOPE_DENIED`.
+
+| Case ID | Scenario | Ancestor / DAG Input | Expected Outcome | Required Error Code |
+|---|---|---|---|---|
+| `DAG-TT-07` | Ancestor `Deny` ceiling over descendant explicit `Allow` (single-path and multi-parent DAG) | `Environment(Deny) -> Project(Allow) -> Task(Allow)` (and multi-parent DAGs where any valid ancestor path carries an explicit `Deny` while another ancestor or descendant carries an explicit `Allow`) | `REJECTED` | `SCOPE_DENIED` |
 
 ## 3. Reauthorization matrix
 
