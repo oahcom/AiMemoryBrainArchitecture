@@ -98,7 +98,6 @@ session_evidence:
   - role: "Worker session for PR #3466 (AID-2027-184)."
     issue_refs:
       - "#1865"
-      - "#3369"
       - "#3215"
     implementing_ai_session: "1f0dd379-d5aa-4716-83d3-6f1067358ad4"
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-184/prompt-v1.md"
