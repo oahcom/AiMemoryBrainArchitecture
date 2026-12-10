@@ -16,9 +16,9 @@ document_metadata:
         - "14-ai-development/work-items/AID-2027-087/session-evidence.md"
       revocation: null
     evidence_verification:
-      verification_status: Verified
-      last_verified_date: "2026-12-10"
-      last_verification_note: "Verified verbatim execution prompt and durable reply SHA-256 from so-mcp job cgj_7ef15384-a0e8-4292-b8c7-75225279cb8d (session 6b196b36-c854-83ee-b16b-04d869d3a85b); does not constitute Owner approval."
+      verification_status: Unverified
+      last_verified_date: "2026-12-09"
+      last_verification_note: "Original prompt provenance remains NOT_VERIFIED; this record does not constitute Owner approval or independent acceptance."
     usage_status: Active
     modification_status: Modified
     supersession:
@@ -56,11 +56,15 @@ document_metadata:
 
 ## Actual AI input
 
-Recovered verbatim from durable `so-mcp` SQLite receipt for PR `#3214` convergence session `6b196b36-c854-83ee-b16b-04d869d3a85b` (job `cgj_7ef15384-a0e8-4292-b8c7-75225279cb8d`, `1411` UTF-8 bytes, `sha256: 9da951e28856f410ecb11d700903de51de37814982ba9835737bd1a73259c181`); full verbatim text is pinned at `14-ai-development/work-items/AID-2027-087/executed-prompt-6b196b36.source.txt`.
+NOT_AVAILABLE
+
+The original raw user prompt and transport-level input bytes for the earlier authoring session are not present in this evidence bundle or the current repository checkout. The structured `prompt-v1.md` record is derived from the available PR/task materials and is explicitly not asserted to be the exact executed input. Its provenance remains `NOT_VERIFIED`.
 
 ## AI-visible output
 
-Durable `so-mcp` receipt verified for session `6b196b36-c854-83ee-b16b-04d869d3a85b` (job `cgj_7ef15384-a0e8-4292-b8c7-75225279cb8d`): `response_chars: 1703`, `reply_sha256: 0f5b78ec371a39c6960b4b15da1bd123933b1215f156197f21596c476c5295f1`, `reply_state: captured`, `reply_source: async_harvest`, `receipt_durable: true`. Repository artifacts at PR `#3214` HEAD `70e8369ac0927d1e8a0ec9c03baf843406112013` and integration commit `29c41b79b6413677d543c0353a44ee82edd9c303`.
+NOT_AVAILABLE
+
+The complete raw assistant output transcript from the earlier authoring session is not available in the evidence bundle. The PR description, commits, and current files are retained as repository artifacts, but they are not represented as a byte-identical AI-visible output transcript.
 
 ## 1. Session and prompt identity
 
@@ -71,11 +75,9 @@ Durable `so-mcp` receipt verified for session `6b196b36-c854-83ee-b16b-04d869d3a
 implementing_ai_session: 6b161711-fc50-83ec-8ed3-7d4c2155b9cc
 - P1 remediation session identifier: `NOT_AVAILABLE`; the current execution interface does not expose a stable session UUID.
 - Prompt ID/version: `AID-2027-087-PROMPT` / `v1`
-- Final PR `#3214` convergence execution session: `6b196b36-c854-83ee-b16b-04d869d3a85b` (job `cgj_7ef15384-a0e8-4292-b8c7-75225279cb8d`, `2026-12-09T14:55:32Z`, `acct4`).
-implementing_ai_session: 6b196b36-c854-83ee-b16b-04d869d3a85b
-- Verbatim executed prompt snapshot: `14-ai-development/work-items/AID-2027-087/executed-prompt-6b196b36.source.txt` (`1411` UTF-8 bytes; SHA-256: `9da951e28856f410ecb11d700903de51de37814982ba9835737bd1a73259c181`; `executed_prompt_provenance: VERIFIED`).
-- Structured 7-section prompt record: `14-ai-development/work-items/AID-2027-087/prompt-v1.md` (`9685` UTF-8 bytes; SHA-256: `e468bf1757524ab3f5f5e1ae129df8a2243fbf339e90e70897cef615244d0671`; Git blob SHA: `340e771064acb5dbfeb58b5538cd7506fdb41cbc`). This digest identifies the 7-section work-item prompt record only and is kept distinct from the verbatim executed prompt snapshot above.
-- Prompt status: `VERIFIED_FROM_SO_MCP_RECEIPT`; prompt provenance: `VERIFIED` (for convergence session `6b196b36-c854-83ee-b16b-04d869d3a85b` via `executed-prompt-6b196b36.source.txt`). Historical authoring session `6b161711-fc50-83ec-8ed3-7d4c2155b9cc` has `executed_prompt_provenance: NOT_VERIFIED` as no separate standalone AID-2027-087 prompt snapshot was captured for it.
+- Prompt file: `14-ai-development/work-items/AID-2027-087/prompt-v1.md`
+- Prompt file SHA-256: `17755fca41bb083f0287e72d285ef2a789c42fbd89e090b1ba92b9ba3a738d5a` (8640 UTF-8 bytes); Git blob SHA: `a83ededa6f50bccb96c33b3e0d00c58a5996bccd`. These identify the current recorded prompt artifact only.
+- Prompt status: `RECONSTRUCTED_NOT_FROZEN`; prompt provenance: `NOT_VERIFIED`. The original exact dispatched/executed payload and transport-level bytes are unavailable. The file is a structured record derived from available task/PR materials and is not asserted to be byte-identical to the original executed input.
 
 ## 2. Work item and repository baseline
 
@@ -144,7 +146,7 @@ The schema checker reports historical legacy findings separately from the AC4/re
 
 ## 6. Residual risks and coverage gaps
 
-- The verbatim execution prompt for PR `#3214` final convergence session `6b196b36-c854-83ee-b16b-04d869d3a85b` (job `cgj_7ef15384-a0e8-4292-b8c7-75225279cb8d`) is verified and pinned in `executed-prompt-6b196b36.source.txt` (`1411` bytes, `sha256: 9da951e28856f410ecb11d700903de51de37814982ba9835737bd1a73259c181`); `prompt-v1.md` is the structured 7-section work-item prompt record, and earlier historical authoring session `6b161711-fc50-83ec-8ed3-7d4c2155b9cc` retains `executed_prompt_provenance: NOT_VERIFIED`.
+- Exact original executed prompt bytes/provenance remain `NOT_VERIFIED`; the current prompt file digest is only the digest of the recorded artifact. This is an evidence limitation, not a waiver of the prompt-provenance requirement.
 - Independent cold-start review, final review evidence, Owner B acceptance, and Owner A Release Train sign-off remain pending and are not inferred from this implementation record.
 - GitHub Actions 6/6 required checks on the final pushed head remain pending until that head exists.
 

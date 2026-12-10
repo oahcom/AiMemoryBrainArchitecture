@@ -21,13 +21,13 @@ base_commit_sha: "4b4ffc98863cb029d2baf84351d9f786102f3e40"
 prompt_id: "AID-2027-087-PROMPT"
 prompt_version: "v1"
 prompt_file: "14-ai-development/work-items/AID-2027-087/prompt-v1.md"
-prompt_sha256: "e468bf1757524ab3f5f5e1ae129df8a2243fbf339e90e70897cef615244d0671"
-prompt_bytes: 9685
-prompt_file_blob_sha: "340e771064acb5dbfeb58b5538cd7506fdb41cbc"
+prompt_sha256: "17755fca41bb083f0287e72d285ef2a789c42fbd89e090b1ba92b9ba3a738d5a"
+prompt_bytes: 8640
+prompt_file_blob_sha: "a83ededa6f50bccb96c33b3e0d00c58a5996bccd"
 prompt_file_commit_sha: null
 prompt_commit_trace_initial_registration: true
-prompt_status: VERIFIED_FROM_SO_MCP_RECEIPT
-prompt_provenance: VERIFIED
+prompt_status: RECONSTRUCTED_NOT_FROZEN
+prompt_provenance: NOT_VERIFIED
 
 scope:
   objective: >-
@@ -41,6 +41,7 @@ scope:
     - "14-ai-development/work-items/AID-2027-087/manifest.yaml"
     - "14-ai-development/work-items/AID-2027-087/prompt-v1.md"
     - "14-ai-development/work-items/AID-2027-087/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-087/session-evidence-v2.md"
     - "14-ai-development/work-items/AID-2027-087/executed-prompt-6b196b36.source.txt"
   out_of_scope:
     - "14-ai-development/work-items/INDEX.md"
@@ -70,6 +71,8 @@ documentation:
     relationship: reference
   - path: "14-ai-development/work-items/AID-2027-087/session-evidence.md"
     relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-087/session-evidence-v2.md"
+    relationship: evidence
   - path: "14-ai-development/work-items/AID-2027-087/executed-prompt-6b196b36.source.txt"
     relationship: evidence
 
@@ -79,8 +82,8 @@ session_evidence:
       - "#3197"
     implementing_ai_session: "6b161711-fc50-83ec-8ed3-7d4c2155b9cc"
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-087/prompt-v1.md"
-    executed_prompt_sha256: "e468bf1757524ab3f5f5e1ae129df8a2243fbf339e90e70897cef615244d0671"
-    executed_prompt_bytes: 9685
+    executed_prompt_sha256: "17755fca41bb083f0287e72d285ef2a789c42fbd89e090b1ba92b9ba3a738d5a"
+    executed_prompt_bytes: 8640
     executed_prompt_provenance: NOT_VERIFIED
     session_reference_status: RECORDED
     session_evidence_ref: "14-ai-development/work-items/AID-2027-087/session-evidence.md"
@@ -95,7 +98,7 @@ session_evidence:
     executed_prompt_bytes: 1411
     executed_prompt_provenance: VERIFIED
     session_reference_status: RECORDED
-    session_evidence_ref: "14-ai-development/work-items/AID-2027-087/session-evidence.md"
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-087/session-evidence-v2.md"
 
 implementation:
   status: IMPLEMENTED
@@ -112,6 +115,7 @@ implementation:
     - "14-ai-development/work-items/AID-2027-087/manifest.yaml"
     - "14-ai-development/work-items/AID-2027-087/prompt-v1.md"
     - "14-ai-development/work-items/AID-2027-087/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-087/session-evidence-v2.md"
     - "14-ai-development/work-items/AID-2027-087/executed-prompt-6b196b36.source.txt"
   tests:
     - "PASS: git diff --check."
