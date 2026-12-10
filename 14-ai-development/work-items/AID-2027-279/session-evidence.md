@@ -2,7 +2,7 @@
 document_metadata:
   domain: ai-development
   role: work-record
-  steward: NOT_ASSIGNED
+  steward: "Architecture Governance"
   lifecycle:
     approval:
       decision_status: Draft
@@ -58,7 +58,7 @@ AI-assisted pure-architecture contract authoring, 1:1 EN/ZH bilingual mirroring 
 
 implementing_ai_session: NOT_AVAILABLE
 
-- `session_reference_status`: `NOT_RECORDED`.
+- `session_reference_status`: `NOT_AVAILABLE`.
 
 ## Actual AI input
 

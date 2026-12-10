@@ -5,8 +5,10 @@ risk: UNASSESSED
 risk_rationale: >-
   Adds standalone normative memory-runtime architecture contract and 1:1 EN/ZH mirrors
   for Issue #3339 with zero overlap against in-flight PRs and zero edits to crates/** or INDEX.md.
-status: IN_PROGRESS
-id_status: PROVISIONAL
+status: CLAIMED
+id_status: CLAIMED
+pull_request: 3715
+branch: arch/issue-3339-sr15-05-dataflow-latency-budget-activation-hysteresis
 sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: NOT_ASSIGNED
 acceptance_authority: NOT_ASSIGNED
@@ -66,10 +68,16 @@ session_evidence:
     executed_prompt_sha256: "78fd22d685cda751c3b529d4f8b35762d2986570650cb572f785a54d9d47e0f1"
     executed_prompt_bytes: 383
     executed_prompt_provenance: VERIFIED
-    session_reference_status: NOT_RECORDED
+    session_reference_status: NOT_AVAILABLE
     session_evidence_ref: "14-ai-development/work-items/AID-2027-279/session-evidence.md"
 prompt_file: "14-ai-development/work-items/AID-2027-279/prompt-v1.md"
 prompt_sha256: "78fd22d685cda751c3b529d4f8b35762d2986570650cb572f785a54d9d47e0f1"
+prompt_bytes: 383
+prompt_file_blob_sha: "7460ced6b2b4c3cca63b5993132bccf8c5bbecea"
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
 review:
   required: true
   status: PENDING
