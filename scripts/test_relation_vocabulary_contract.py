@@ -66,8 +66,6 @@ def valid_entry(
         "cross_scope_policy": "DENY_CROSS_SCOPE",
         "conflict_group_id": "entity-containment",
         "allow_explicit_materialization": False,
-        "min_deprecation_window_days": 90,
-        "max_extension_predicates_per_namespace": 128,
     }
 
 
@@ -82,9 +80,14 @@ def valid_contract() -> dict:
             ],
             "retired_write_allowed": False,
         },
+        "governance_caps": {
+            "min_deprecation_window_days": 90,
+            "max_extension_predicates_per_namespace": 128,
+        },
         "entries": [valid_entry()],
         "edge_policy": {
-            "storage_mode": "CANONICAL_SINGLE_EDGE",
+            "default_storage_mode": "CANONICAL_SINGLE_EDGE",
+            "materialized_predicates": [],
             "inverse_traversal_mode": "DERIVED_AT_QUERY_TIME",
             "max_derived_inverse_fanout": 500,
             "scope_isolation_proof": {
@@ -92,6 +95,7 @@ def valid_contract() -> dict:
                 "target_tenant_ref": "tenant-a",
                 "source_scope_ref": "scope-a",
                 "target_scope_ref": "scope-a",
+                "authorization_decision_ref": "authz-decision-001",
             },
         },
         "provenance_policy": {
@@ -132,12 +136,30 @@ def registry_bindings_are_unique(entries: list[dict]) -> bool:
 
 def materialization_is_registry_approved(contract: dict) -> bool:
     policy = contract["edge_policy"]
-    matches = [
-        entry
-        for entry in contract["entries"]
-        if entry["predicate_id"] == policy.get("materialized_predicate_id")
-    ]
-    return len(matches) == 1 and matches[0]["allow_explicit_materialization"] is True
+    for materialization in policy["materialized_predicates"]:
+        matches = [
+            entry
+            for entry in contract["entries"]
+            if entry["predicate_id"] == materialization["predicate_id"]
+        ]
+        if len(matches) != 1 or matches[0]["allow_explicit_materialization"] is not True:
+            return False
+    return bool(policy["materialized_predicates"])
+
+
+def write_is_admitted(entries: list[dict], predicate_id: str) -> bool:
+    matches = [entry for entry in entries if entry["predicate_id"] == predicate_id]
+    return len(matches) == 1 and matches[0]["lifecycle_state"] in {
+        "ACTIVE",
+        "DEPRECATED",
+    }
+
+
+def symmetric_types_match(entry: dict) -> bool:
+    direction = entry["canonical_direction"]
+    return not entry["algebraic_properties"]["symmetric"] or set(
+        direction["source_types"]
+    ) == set(direction["target_types"])
 
 
 def test_gate_cm18_01_01_schema_and_registry_vocabulary() -> None:
@@ -157,6 +179,10 @@ def test_gate_cm18_01_01_schema_and_registry_vocabulary() -> None:
     assert entry["registry_identity"]["namespace"] == "aimba.core.rel"
     assert entry["registry_identity"]["relation_type"] == "part_of"
     assert entry["registry_identity"]["semver"] == "1.0.0"
+    assert write_is_admitted(contract["entries"], "core:part_of")
+    assert not write_is_admitted(contract["entries"], "core:missing")
+    retired = valid_entry(lifecycle_state="RETIRED")
+    assert not write_is_admitted([retired], "core:part_of")
 
     extension = valid_entry(
         predicate_id="ext.acme_pack:owns",
@@ -195,13 +221,16 @@ def test_gate_cm18_01_01_schema_and_registry_vocabulary() -> None:
 def test_gate_cm18_01_02_canonical_single_edge_and_inverse_query() -> None:
     contract = valid_contract()
     policy = contract["edge_policy"]
-    assert policy["storage_mode"] == "CANONICAL_SINGLE_EDGE"
+    assert policy["default_storage_mode"] == "CANONICAL_SINGLE_EDGE"
     assert policy["inverse_traversal_mode"] == "DERIVED_AT_QUERY_TIME"
-    assert "paired_edge_tx_invariant" not in policy
-    assert "materialized_predicate_id" not in policy
+    assert policy["materialized_predicates"] == []
 
     symmetric = valid_entry(predicate_id="core:related_to")
     symmetric["algebraic_properties"]["symmetric"] = True
+    assert symmetric_types_match(symmetric)
+    symmetric["canonical_direction"]["target_types"] = ["Account"]
+    assert not symmetric_types_match(symmetric)
+    symmetric["canonical_direction"]["target_types"] = ["Entity"]
     contract["entries"] = [symmetric]
     VALIDATOR.validate(contract)
 
@@ -214,12 +243,16 @@ def test_gate_cm18_01_02_canonical_single_edge_and_inverse_query() -> None:
 def test_gate_cm18_01_03_materialized_inverse_requires_atomic_pair() -> None:
     contract = valid_contract()
     policy = contract["edge_policy"]
-    policy["storage_mode"] = "PAIRED_MATERIALIZED_EDGE"
-    policy["materialized_predicate_id"] = "core:part_of"
+    policy["materialized_predicates"] = [
+        {
+            "predicate_id": "core:part_of",
+            "storage_mode": "PAIRED_MATERIALIZED_EDGE",
+        }
+    ]
     with pytest.raises(ValidationError):
         VALIDATOR.validate(contract)
 
-    policy["paired_edge_tx_invariant"] = {
+    policy["materialized_predicates"][0]["paired_edge_tx_invariant"] = {
         "atomic_tx_group_id": "tx-group-001",
         "forget_cascade_coupled": True,
     }
@@ -228,12 +261,18 @@ def test_gate_cm18_01_03_materialized_inverse_requires_atomic_pair() -> None:
     contract["entries"][0]["allow_explicit_materialization"] = True
     assert materialization_is_registry_approved(contract)
 
-    policy["paired_edge_tx_invariant"]["forget_cascade_coupled"] = False
+    policy["materialized_predicates"][0]["paired_edge_tx_invariant"][
+        "forget_cascade_coupled"
+    ] = False
     with pytest.raises(ValidationError):
         VALIDATOR.validate(contract)
 
-    policy["paired_edge_tx_invariant"]["forget_cascade_coupled"] = True
-    policy["paired_edge_tx_invariant"].pop("atomic_tx_group_id")
+    policy["materialized_predicates"][0]["paired_edge_tx_invariant"][
+        "forget_cascade_coupled"
+    ] = True
+    policy["materialized_predicates"][0]["paired_edge_tx_invariant"].pop(
+        "atomic_tx_group_id"
+    )
     with pytest.raises(ValidationError):
         VALIDATOR.validate(contract)
 
@@ -314,7 +353,7 @@ def test_gate_cm18_01_05_scope_proof_and_all_budgets_are_bounded() -> None:
         "max_extension_predicates_per_namespace",
     ):
         assert (
-            schema_defs["relationVocabularyEntry"]["properties"][name][
+            schema_defs["governanceCaps"]["properties"][name][
                 "x-calibration-status"
             ]
             == "TO_VALIDATE"

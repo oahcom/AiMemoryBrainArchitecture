@@ -73,6 +73,7 @@ document_metadata:
 5. **Direction and Algebraic Semantics**:
    - `canonical_direction` MUST declare non-empty `source_types`, `target_types`, and `forward_label`; endpoint types are checked against both actual endpoints before write and before inverse projection.
    - `algebraic_properties` MUST declare `symmetric`, `irreflexive`, `transitive`, and `functional`. `PROVENANCE_LINEAGE` MUST set `symmetric=false` and `irreflexive=true`. `DOMAIN_RELATION` may contain cycles where its registered semantics permit them.
+   - For `symmetric=true`, `source_types` and `target_types` MUST be equal sets. `functional=true` means at most one target per canonical source within the same Scope and overlapping valid-time interval; it does not imply inverse-functionality. `transitive=true` declares a logical query entailment and MUST NOT silently materialize transitive closure edges.
    - A `conflict_group_id` groups mutually exclusive predicates. Conflict detection MUST use the registered group plus canonical endpoint identity, scope, and overlapping valid-time interval; a conflicting write MUST produce an auditable conflict and MUST NOT silently overwrite another relation.
 
 ## 3. CanonicalDirectedEdgeAndInversePolicyV1
@@ -86,7 +87,7 @@ document_metadata:
    - `max_derived_inverse_fanout`: `500 [TO_VALIDATE]` per query hop.
 4. **Endpoint Authorization and Scope Proof**:
    - Before either forward or inverse traversal, the reader MUST be authorized for both endpoint references and the pinned registry entry. Authorization MUST precede result counts, fanout disclosure, and node/edge existence distinctions.
-   - `scope_isolation_proof` MUST bind both endpoint tenant and scope references. Cross-tenant edges are always denied. `DENY_CROSS_SCOPE` denies cross-scope relation edges; a caller's access to one endpoint MUST NOT imply access to the other. Missing or unverifiable proof fails closed with `ERR_REL_PROV_CROSS_TENANT_OR_SCOPE_DENIED`.
+   - `scope_isolation_proof` MUST bind both endpoint tenant and scope references and carry an `authorization_decision_ref` for the dual-endpoint authorization decision. Cross-tenant edges are always denied. `DENY_CROSS_SCOPE` denies cross-scope relation edges; a caller's access to one endpoint MUST NOT imply access to the other. Missing or unverifiable proof fails closed with `ERR_REL_PROV_CROSS_TENANT_OR_SCOPE_DENIED`.
    - The reverse view is a query projection of the same canonical edge, not a second predicate or independently mutable fact. Symmetric edges are stored once using the lexicographically smaller `node_id` as source; a self-edge is rejected when `irreflexive=true`.
 
 ## 4. ProvenanceDagAcyclicityAndCycleGuardV1

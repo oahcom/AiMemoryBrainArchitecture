@@ -8,6 +8,7 @@
   "required": [
     "registry_version",
     "lifecycle_policy",
+    "governance_caps",
     "entries",
     "edge_policy",
     "provenance_policy",
@@ -42,22 +43,39 @@
       "items": {
         "$ref": "#/$defs/errorCode"
       }
+    },
+    "governance_caps": {
+      "$ref": "#/$defs/governanceCaps"
     }
   },
   "$defs": {
     "lifecyclePolicy": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["allowed_transitions", "retired_write_allowed"],
+      "required": [
+        "allowed_transitions",
+        "retired_write_allowed"
+      ],
       "properties": {
         "allowed_transitions": {
           "const": [
-            ["CANDIDATE", "ACTIVE"],
-            ["ACTIVE", "DEPRECATED"],
-            ["DEPRECATED", "RETIRED"]
+            [
+              "CANDIDATE",
+              "ACTIVE"
+            ],
+            [
+              "ACTIVE",
+              "DEPRECATED"
+            ],
+            [
+              "DEPRECATED",
+              "RETIRED"
+            ]
           ]
         },
-        "retired_write_allowed": { "const": false }
+        "retired_write_allowed": {
+          "const": false
+        }
       }
     },
     "semver": {
@@ -79,9 +97,7 @@
         "canonical_direction",
         "algebraic_properties",
         "cross_scope_policy",
-        "allow_explicit_materialization",
-        "min_deprecation_window_days",
-        "max_extension_predicates_per_namespace"
+        "allow_explicit_materialization"
       ],
       "properties": {
         "predicate_id": {
@@ -196,16 +212,6 @@
         "allow_explicit_materialization": {
           "type": "boolean",
           "default": false
-        },
-        "min_deprecation_window_days": {
-          "type": "integer",
-          "minimum": 0,
-          "x-calibration-status": "TO_VALIDATE"
-        },
-        "max_extension_predicates_per_namespace": {
-          "type": "integer",
-          "minimum": 1,
-          "x-calibration-status": "TO_VALIDATE"
         }
       },
       "allOf": [
@@ -274,7 +280,8 @@
         "source_tenant_ref",
         "target_tenant_ref",
         "source_scope_ref",
-        "target_scope_ref"
+        "target_scope_ref",
+        "authorization_decision_ref"
       ],
       "properties": {
         "source_tenant_ref": {
@@ -320,18 +327,13 @@
       "type": "object",
       "additionalProperties": false,
       "required": [
-        "storage_mode",
+        "default_storage_mode",
         "inverse_traversal_mode",
         "max_derived_inverse_fanout",
-        "scope_isolation_proof"
+        "scope_isolation_proof",
+        "materialized_predicates"
       ],
       "properties": {
-        "storage_mode": {
-          "enum": [
-            "CANONICAL_SINGLE_EDGE",
-            "PAIRED_MATERIALIZED_EDGE"
-          ]
-        },
         "inverse_traversal_mode": {
           "const": "DERIVED_AT_QUERY_TIME"
         },
@@ -343,61 +345,34 @@
         "scope_isolation_proof": {
           "$ref": "#/$defs/scopeIsolationProof"
         },
-        "materialized_predicate_id": {
-          "$ref": "#/$defs/predicateId"
+        "default_storage_mode": {
+          "const": "CANONICAL_SINGLE_EDGE"
         },
-        "paired_edge_tx_invariant": {
-          "$ref": "#/$defs/pairedEdgeTxInvariant"
-        }
-      },
-      "allOf": [
-        {
-          "if": {
+        "materialized_predicates": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "predicate_id",
+              "storage_mode",
+              "paired_edge_tx_invariant"
+            ],
             "properties": {
+              "predicate_id": {
+                "$ref": "#/$defs/predicateId"
+              },
               "storage_mode": {
                 "const": "PAIRED_MATERIALIZED_EDGE"
+              },
+              "paired_edge_tx_invariant": {
+                "$ref": "#/$defs/pairedEdgeTxInvariant"
               }
-            },
-            "required": [
-              "storage_mode"
-            ]
-          },
-          "then": {
-            "required": [
-              "materialized_predicate_id",
-              "paired_edge_tx_invariant"
-            ]
-          }
-        },
-        {
-          "if": {
-            "properties": {
-              "storage_mode": {
-                "const": "CANONICAL_SINGLE_EDGE"
-              }
-            },
-            "required": [
-              "storage_mode"
-            ]
-          },
-          "then": {
-            "not": {
-              "anyOf": [
-                {
-                  "required": [
-                    "materialized_predicate_id"
-                  ]
-                },
-                {
-                  "required": [
-                    "paired_edge_tx_invariant"
-                  ]
-                }
-              ]
             }
           }
         }
-      ]
+      }
     },
     "provenancePolicy": {
       "type": "object",
@@ -476,6 +451,26 @@
         "ERR_REL_PROV_CROSS_TENANT_OR_SCOPE_DENIED",
         "ERR_REL_PROV_CORRUPTED_CYCLE_QUARANTINED"
       ]
+    },
+    "governanceCaps": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "min_deprecation_window_days",
+        "max_extension_predicates_per_namespace"
+      ],
+      "properties": {
+        "min_deprecation_window_days": {
+          "type": "integer",
+          "minimum": 0,
+          "x-calibration-status": "TO_VALIDATE"
+        },
+        "max_extension_predicates_per_namespace": {
+          "type": "integer",
+          "minimum": 1,
+          "x-calibration-status": "TO_VALIDATE"
+        }
+      }
     }
   }
 }
