@@ -1,0 +1,106 @@
+work_item_id: AID-2027-820
+title: "docs(domain-model): add CM17-03 formal scope composition meet-semilattice & I-20 quarantine contract (#3539)"
+class: DOC
+risk: R1
+risk_rationale: >-
+  Pure-architecture documentation contract PR #3695 (Issue #3539) with 1:1
+  bilingual mirrors and AID-2027-820 work-item bundle; modifies zero Rust crates,
+  runtime code, or CI workflows.
+status: IMPLEMENTED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-10"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: release/2026-12-10
+base_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
+prompt_file: "14-ai-development/work-items/AID-2027-820/prompt-v1.md"
+prompt_sha256: "c83de4e46f6bd37b277307b059ab7aa049e2d0b34e0e33358c84295ca8f2bc0d"
+prompt_bytes: 802
+prompt_file_blob_sha: "d860153c3a75179407a2c138f97a2ce993851720"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: >-
+    Deliver pure-architecture contract documentation for Issue #3539 (PR #3695)
+    with bilingual EN/zh-CN mirrors and 1-to-1 Work Item AID-2027-820 traceability.
+  in_scope:
+    - "02-domain-model/formal-scope-composition-algebra-contract.md"
+    - "docs/en/02-domain-model/formal-scope-composition-algebra-contract.md"
+    - "docs/zh-CN/02-domain-model/formal-scope-composition-algebra-contract.md"
+    - "14-ai-development/work-items/AID-2027-820/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-820/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-820/session-evidence.md"
+  out_of_scope:
+    - "crates/** Rust workspace code"
+    - "14-ai-development/work-items/INDEX.md"
+    - "main branch or branch protection rules"
+  contract:
+    - "All changed Markdown files carry valid GOV-DOC-002 metadata and bilateral EN/zh-CN parity."
+    - "Work Item AID-2027-820 3-piece bundle passes manifest schema, link, placeholder, and session-identity preflight checks."
+
+evidence:
+  - type: local_test
+    description: "Validated manifest schema, work-item documentation links, session identity preflight, placeholders, repository hygiene, bilingual docs, source revision pointers, and document management locally."
+    verification_status: VERIFIED
+
+documentation:
+  - path: "02-domain-model/formal-scope-composition-algebra-contract.md"
+    relationship: normative
+  - path: "docs/en/02-domain-model/formal-scope-composition-algebra-contract.md"
+    relationship: reference
+  - path: "docs/zh-CN/02-domain-model/formal-scope-composition-algebra-contract.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-820/manifest.yaml"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-820/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-820/session-evidence.md"
+    relationship: evidence
+
+session_evidence:
+  - role: implementation_authoring
+    issue_refs:
+      - "Issue #3539"
+    implementing_ai_session: "NOT_EXPOSED_BY_PLATFORM"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-820/prompt-v1.md"
+    executed_prompt_sha256: "c83de4e46f6bd37b277307b059ab7aa049e2d0b34e0e33358c84295ca8f2bc0d"
+    executed_prompt_bytes: 802
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-820/session-evidence.md"
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    Completed AID-2027-820 3-piece Work Item bundle and release/2026-12-10 rebase for
+    PR #3695 (Issue #3539).
+  files_changed:
+    - "02-domain-model/formal-scope-composition-algebra-contract.md"
+    - "docs/en/02-domain-model/formal-scope-composition-algebra-contract.md"
+    - "docs/zh-CN/02-domain-model/formal-scope-composition-algebra-contract.md"
+    - "14-ai-development/work-items/AID-2027-820/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-820/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-820/session-evidence.md"
+  tests:
+    - "PASS: check_work_item_manifest_schema.py"
+    - "PASS: check_work_item_documentation_links.py"
+    - "PASS: check_session_identity.py --preflight"
+    - "PASS: check_work_item_placeholders.py"
+    - "PASS: check_repository_hygiene.py"
+    - "PASS: check_bilingual_docs.py"
+    - "PASS: check_source_revision_pointers.py"
+    - "PASS: check_document_management.py"
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "Gemini App RMC coordinator mechanical packaging (AID-2027-820)"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
