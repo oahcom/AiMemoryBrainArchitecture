@@ -1,0 +1,76 @@
+work_item_id: AID-2027-977
+title: "docs(08-bmcp-protocol): align MCP 2026-07-28 stateless & A2A v1.0.0 guardrails, disambiguate 1.2.17/1.3.0 axes, and specify 19-type validator matrix (#3145)"
+class: DOC/ARCH
+risk: R1
+risk_rationale: >-
+  Documentation and architecture specification convergence on PR #3184.
+  Zero runtime Rust code changes; assessed as R1.
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: "Pending independent review and release-train merge on release/2026-12-11"
+date: "2026-12-11"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: release/2026-12-11
+base_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
+
+scope:
+  objective: >-
+    Converge architecture specification documentation and 1-to-1 governance
+    work-item provenance bundle (AID-2027-977) for PR #3184.
+  in_scope:
+    - "Deliver architecture documentation updates for PR #3184."
+    - "Provide complete 1-to-1 AID-2027-977 3-piece governance bundle."
+  out_of_scope:
+    - "Modifying crates/** or runtime Rust implementation."
+    - "Modifying 14-ai-development/work-items/INDEX.md."
+  acceptance_criteria:
+    - "All document management, path claims, source pointer, reachability, and session evidence checks pass."
+
+evidence:
+  record: "14-ai-development/work-items/AID-2027-977/session-evidence.md"
+  prompt: "14-ai-development/work-items/AID-2027-977/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2027-977/session-evidence.md"
+
+documentation:
+  - path: "08-bmcp-protocol/mcp-transport-and-memory-read-contract.en.md"
+    relationship: normative
+  - path: "08-bmcp-protocol/mcp-transport-and-memory-read-contract.md"
+    relationship: normative
+  - path: "08-bmcp-protocol/protocol-index.md"
+    relationship: normative
+  - path: "08-bmcp-protocol/protocol-index.zh-CN.md"
+    relationship: normative
+  - path: "08-bmcp-protocol/version-lifecycle-state-machine.md"
+    relationship: normative
+  - path: "docs/en/08-bmcp-protocol/protocol-index.md"
+    relationship: normative
+  - path: "docs/en/08-bmcp-protocol/version-lifecycle-state-machine.md"
+    relationship: normative
+  - path: "docs/zh-CN/08-bmcp-protocol/protocol-index.md"
+    relationship: normative
+  - path: "docs/zh-CN/08-bmcp-protocol/version-lifecycle-state-machine.md"
+    relationship: normative
+  - path: "14-ai-development/work-items/AID-2027-977/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-977/prompt-v1.md"
+    relationship: reference
+
+implementation:
+  status: NOT_STARTED
+  summary: "Documentation-only architecture PR #3184."
+  files_changed: []
+  tests: []
+
+session_evidence:
+  - role: implementation_authoring
+    issue_refs:
+      - "#1865"
+    implementing_ai_session: "NOT_EXPOSED_BY_PLATFORM"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-977/prompt-v1.md"
+    executed_prompt_sha256: "7a563ad86d81adc5f405d72462d9f7c0db9f52fa674e36c718d7b93f38484427"
+    executed_prompt_bytes: 889
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-977/session-evidence.md"
