@@ -22,7 +22,7 @@ document_metadata:
       last_verified_date: "2026-11-27"
       last_verification_note: "GOV-DOC-002 classification of a mirror that carried no front-matter: records domain, role, status and the canonical source path only (basis, the document's own statement: Status: Separation and isolation DECIDED). Claims no canonical authority and does not verify semantic parity with the source. Pre-metadata content blob: 4ae2b40d11aba5db1ce7009ebe8198f75bfc9741."
     usage_status: Active
-    modification_status: Modified
+    modification_status: Pending-Reapproval
     supersession:
       supersedes: []
       supersession_reason: null
@@ -45,9 +45,9 @@ document_metadata:
 - Document ID: DOMAIN-SCOPE-PERMISSION-001
 - Version: 1.0
 - Source: [Normative source specification](../../../02-domain-model/scope-and-permission-model.md)
-- Source revision: 9c7a75390e2778fde07fbb6c1e38f46b0fec5b00
+- Source revision: 52b2076592d6f178783a2809b03b4caa1918b6f3
 - Chinese counterpart: [Scope 与 Permission 模型](../../zh-CN/02-domain-model/scope-and-permission-model.md)
-- Status: Separation and isolation DECIDED; policy language and inheritance edge cases OPEN
+- Status: Separation and isolation, non-credential `ScopeRef` semantics, single ownership, and no implicit inheritance DECIDED (aligned with `09-security-governance` and invariant `I-13`); policy language and role/attribute model, issuer federation and external I/H Owner ratification OPEN
 - Owner: Domain Model defines semantics; Scope, Permission & Governance Engine enforces them
 
 ## 1. Purpose
@@ -112,32 +112,43 @@ Display names, task titles, Agent labels, and world names are never safe unique 
 
 ### 5.1 Principal, Scope and Memory ownership
 
-**DECIDED domain binding contract; authoritative identity and authorization binding remains dependent on I/H.**
+**DECIDED domain contract:** This section defines Owner B's domain-side Scope binding, Memory ownership and applicability semantics only. It does not define Principal security identity, caller authentication, authorization evaluation, or authentication-denial enforcement.
 
-1. **Principal identity.** A Principal is an authenticated security subject identified within an issuer namespace. A Principal identity MUST be established by the trusted I/H identity and caller-authentication contracts. A payload field, Agent label, `ActorRef`, `scope_id`, or matching display name MUST NOT establish Principal identity.
+**Informative cross-references (owner domain delegation):**
+- Principal security identity, ActorRef-related authorization semantics, issuer trust, delegation and authorization decisions belong to Owner I's governance domain (informative pointer: `09-security-governance/principal-actor-and-authorization-contract.md`; its approval, canonical and normative status is governed solely by its own metadata).
+- Transport-authenticated caller identity and unauthenticated-caller rejection belong to Owner H's protocol domain (informative pointer: `08-bmcp-protocol/mcp-transport-and-memory-read-contract.md`; its approval, canonical and normative status is governed solely by its own metadata).
+- These pointers are informative only; this document does not assert or upgrade the approval, canonical or normative status of referenced documents, nor does it independently redefine, extend or ratify their requirements.
 
-2. **Actor and workload identity.** An Actor is the Agent, workload, component, or process attributed with performing an operation. An Actor may act on behalf of a Principal, but the two identities MUST remain distinct whenever their authority differs. `ActorRef` is attribution/provenance metadata; it is not a Principal credential, an ownership grant, or a Permission decision. Delegated or acting-for relationships require authoritative I/H binding and MUST NOT be inferred from an Actor identifier.
+1. **Principal reference boundary.** Principal identity and the criteria by which a security subject is established belong exclusively to Owner I's identity and authorization domain. This section does not define Principal as a security subject, prescribe its authentication requirements, or establish its issuer, credential or delegation semantics. A Scope reference, ownership designation, Actor label or payload value is not, by itself, a domain-level ownership binding or authorization grant.
 
-3. **Scope identity.** A Scope is a stable namespace/applicability identity determined by its opaque `scope_id`, registered `scope_kind`, and namespace discriminator. Scope identity is not Principal identity. `owner_ref` and `parent_scope_id` are structural references, not proof of authentication, ownership authority, or permission inheritance.
+2. **Actor and workload attribution.** At the domain-model level, an Actor denotes the Agent, workload, component or process attributed with performing an operation. Actor attribution and Principal identity are separate concepts. `ActorRef` and its stable typed-reference semantics follow Owner B's domain reference contract, while security-subject and authorization assertions belong to Owner I's domain. This section does not establish security identity from Actor attribution or define authentication, acting-for or delegation authority.
 
-4. **Single Memory ownership boundary.** Each canonical Memory MUST have exactly one designated ownership Scope among its declared Scope references. The ownership role MUST be explicitly resolved by the applicable resource contract; an absent or ambiguous ownership designation MUST be rejected rather than inferred. Other Scope references express applicability or contextual constraints and MUST NOT silently become additional owners. This is a semantic binding rule, not approval of a new physical storage field or DDL.
+3. **Scope identity.** A Scope is a stable namespace/applicability identity determined by its opaque `scope_id`, registered `scope_kind` and namespace discriminator. Scope identity is not Principal identity. `owner_ref` and `parent_scope_id` are structural domain references; they do not, by themselves, establish Principal identity, ownership authority, grants or Permission inheritance.
+
+4. **Single Memory ownership boundary.** Each canonical Memory MUST have exactly one designated ownership Scope among its declared Scope references. The ownership role MUST be explicitly resolved by the applicable domain/resource contract. An absent or ambiguous ownership designation MUST remain unresolved and MUST NOT be inferred. Other Scope references express applicability or contextual constraints and MUST NOT silently become additional owners. This is a semantic domain-binding rule, not approval of a new physical storage field or DDL.
 
 5. **Scope-kind interpretation.**
-   - User Scope identifies a user namespace; its binding to an authenticated Principal depends on I/H authority.
-   - Project Scope identifies a project namespace; project ownership and administration authority depend on the applicable governance/issuer policy.
-   - Agent and Agent Instance Scopes identify workload namespaces. Their existence or activity does not, by itself, make an Agent or workload the owner of canonical Memory.
+   - User Scope identifies a user namespace; this section does not define or establish its binding to an authenticated Principal.
+   - Project Scope identifies a project namespace; project ownership and administration authority belong to the applicable governance domain.
+   - Agent and Agent Instance Scopes identify workload namespaces. Their existence or activity does not, by itself, designate an Agent or workload as the owner of canonical Memory.
    - Task, Session and Environment Scopes qualify applicability and context; they do not become Memory owners merely by appearing in `scope_refs`.
-   - System Scope identifies Brain-governed operational metadata; its authority is not delegated to an Agent by namespace membership.
+   - System Scope identifies Brain-governed operational metadata; namespace membership alone does not designate an Agent as its owner.
 
-6. **No implicit inheritance.** Parent/child Scope references do not automatically transfer ownership, membership, grants, or Permission. A child Scope cannot broaden access beyond its explicit authority. Cross-Scope references and sharing require independently validated source-side authority and target-side authorization.
+6. **No implicit inheritance.** Parent/child Scope relationships carry no implicit ownership, membership, grant, or Permission inheritance. Parent/child relationships MUST NOT transfer or broaden authorization, preventing privilege bleed-through. A child Scope cannot broaden the domain applicability, ownership boundary, or access beyond its explicit authority. Cross-Scope references and sharing MUST preserve the applicable source-side ownership and target-side domain bindings and require independently validated source-side authority and target-side authorization under Owner I's domain.
 
-7. **Sharing does not transfer ownership.** Sharing requires an explicit grant, source-owner authorization, recipient Scope, declared purpose/operations, and applicable expiry, revocation and audit controls. A grant changes permitted access only; it does not change the canonical Memory ownership Scope.
+7. **Sharing does not transfer ownership.** Sharing requires an explicitly designated source ownership Scope, recipient Scope, declared purpose/operations and the applicable grant and lifecycle references. Sharing does not change the canonical Memory ownership Scope. Grant issuance, authorization, expiry, revocation and audit enforcement remain governed within their respective governance and security domains.
 
-8. **Fail closed.** If the authenticated Principal, ownership Scope, required Scope binding, or applicable I/H authorization cannot be established, the operation MUST be denied or remain unresolved. No Agent, Adapter, Project label, or payload assertion may fill the gap by inference.
+8. **Domain binding completeness.** Every canonical Memory MUST have an explicitly resolvable ownership Scope. Every action/resource class MUST explicitly declare its required domain Scope dimensions. Required dimensions MUST NOT be inferred from the required Scope set. Every Scope binding MUST carry its applicable provenance and validity information. An absent, ambiguous, incompatible or otherwise unresolved required domain Scope binding MUST remain unresolved and MUST NOT be treated as a valid domain binding. This rule concerns domain-model validation only; authentication state, Principal establishment and denial of unauthenticated callers are governed exclusively within Owners I and H's domains.
 
-**OPEN:** The complete parent/child Scope algebra, multi-owner Scope semantics, issuer federation, Principal/workload/delegation binding, and cross-owner acceptance remain outside this document's authority until accepted by the relevant I/H Owners.
+**Phase 1 / Phase 2 boundary:** Phase 1 defines the minimal domain Scope and DAG structural contract in §17, together with the single ownership Scope and explicit required-dimension rules above. Full multi-owner Scope semantics and issuer federation remain Phase 2 evolution items. Principal security identity, transport authentication, authorization enforcement and delegation semantics are not redefined or deferred by this section; ownership of their definitions remains with Owners I and H, respectively.
 
-**DECIDED:** Required dimensions MUST be explicitly declared by each action/resource class and MUST NOT be inferred from the required scope set. Every scope binding MUST carry provenance and validity. A scope declaration from an unauthenticated source MUST result in DENY; identity asserted by a payload MUST NOT substitute for authenticated binding.
+**DECIDED (domain scope binding):** Required domain Scope dimensions MUST be explicitly declared by each action/resource class and MUST NOT be inferred from the required Scope set. Every domain Scope binding MUST carry provenance and validity. Missing or ambiguous required domain Scope bindings MUST remain unresolved and MUST NOT be accepted as valid domain bindings. This decision does not establish an authentication-denial rule or replace Owner I's security or Owner H's transport specifications.
+
+**DECIDED — Non-credential `ScopeRef` semantics:** A caller-supplied `ScopeRef` identifies the target domain namespace only and MUST NOT be treated as proof of authentication or authorization.
+
+**Informative Cross-Reference (Port-Boundary Credential Enforcement):** Runtime validation of authenticated `Principal`, `Capability`, and applicable `Delegation` credentials across core subsystem boundary ports (EventStore, Storage, Context, Compiler, and Runtime/MCM) and fail-closed `DENY` enforcement for missing, unverified, or mismatched authority credentials are owned and governed exclusively by `09-security-governance` (Owner I; see `09-security-governance/principal-actor-and-authorization-contract.md` §1.2, `09-security-governance/scope-and-revocation-policy.md` §§3, 6, and invariant `I-13`) and `08-bmcp-protocol` (Owner H).
+
+**DECIDED — Scope inheritance and ownership:** Parent/child Scope relationships carry no implicit permission inheritance and MUST NOT transfer or broaden authorization. Every canonical Memory asset MUST belong to exactly one explicit ownership Scope. Multi-party collaboration MUST use explicit Governance grants rather than ambiguous multi-owner Scopes.
 
 ### Example: same Agent, separate worlds
 
@@ -160,18 +171,9 @@ Canonical action vocabulary should include:
 - scope.share / scope.manage
 - audit.read
 
-**CANDIDATE:** combine role/attribute rules with explicit grants and deny overrides. Exact policy language is OPEN. Default deny applies to ungranted operations.
+**Informative Cross-Reference (Runtime Evaluation, Enforcement & Revocation):** Runtime policy evaluation verdicts (including default-deny handling, explicit grant resolution, ancestor deny ceilings, and revocation semantics) are owned and governed exclusively by `09-security-governance` (Owner I; see `09-security-governance/scope-and-revocation-policy.md` and `09-security-governance/principal-actor-and-authorization-contract.md`), not issued as normative requirements by `02-domain-model`. Full policy DSL syntax is deferred to Phase 2.
 
-Check permission:
-1. At ingress before accepting scoped data.
-2. At canonical read before returning content.
-3. At each Evidence/source dereference.
-4. Before mutation and lifecycle transitions.
-5. Before activation/context delivery.
-6. During export, sharing, Forget, and audit.
-7. On async worker execution, re-checking current authorization.
-
-Prior authorization of a queued item does not guarantee permission when it executes.
+Conceptually, runtime permission enforcement and revocation re-checks across ingress, canonical read, Evidence/source dereference, mutation and lifecycle transitions, activation/context delivery, export/sharing/Forget/audit, and asynchronous worker re-execution are governed by `09-security-governance` (Owner I; see `09-security-governance/scope-and-revocation-policy.md` §3–§5). Prior authorization of a queued item does not by itself constitute a domain-model guarantee of execution-time permission.
 
 ## 7. Scope vs Permission examples
 
@@ -196,36 +198,29 @@ Domain validation separately returns unresolved scope, incompatible parent, miss
 
 ```mermaid
 flowchart TD
- A[Ingress, read, mutation] --> B[Authenticate actor]
- B --> C[Resolve typed Scope references]
- C --> D{Scopes valid and compatible?}
- D -->|No| E[Reject scope error]
- D -->|Yes| F[Load current Permission policy]
- F --> G{Action allowed?}
- G -->|No| H[Reject without protected disclosure]
- G -->|Yes| I[Execute with scope filters]
- I --> J[Audit decision and outcome]
+ A[Operation with declared ScopeContext] --> B[Resolve typed Scope references]
+ B --> C{Scopes valid and DAG-compatible?}
+ C -->|No| D[Domain structural rejection]
+ C -->|Yes| E[Hand off validated ScopeContext to Owner H/I authorization & execution gate]
 ```
 
-Every asynchronous operation repeats authorization at execution. Scope resolution and permission evaluation must not collapse into an implicit tenant-ID check.
+**Informative Cross-Reference (Authentication, Policy Evaluation & Execution Gating):** Actor authentication, runtime policy loading, Allow/Deny evaluation, pre-execution and post-execution authorization decision auditing, audit-sink failure handling, and runtime execution gating are owned exclusively by `08-bmcp-protocol` (Owner H) and `09-security-governance` (Owner I; see `09-security-governance/scope-and-revocation-policy.md` §6 and §6.1). Within the `02-domain-model` boundary, every operation requires explicitly resolved typed Scope references, and scope resolution MUST NOT collapse into an implicit tenant-ID check.
 
 ## 10. Data ownership and consistency
 
 Memory ownership is assigned to exactly one explicitly designated ownership Scope, not inferred directly from the identity of the Actor that created or modified it. User-originated information may be associated with a User Scope, but the authenticated Principal-to-Scope binding is authoritative only when established through I/H. Project assets are governed by the applicable project authority policy. Agent and Agent Instance Scopes identify workload namespaces and do not automatically own canonical Memory. Task, Session and Environment Scopes qualify applicability unless explicitly designated by an authoritative resource contract. Brain retains responsibility for its canonical identity/version and managed Context authority. Environment Adapters provide observations, not retention authority. Evidence sources may have stricter policies than derived Memory.
 
-Canonical assets preserve their designated ownership Scope separately from applicability references. Grants are separately governed and versioned; revocation affects future operations and triggers context/index/cache reconciliation without rewriting historical ownership. Sharing never silently transfers ownership. Parent Scope references do not establish implicit membership, permission inheritance or owner authority.
-
-Canonical assets store ownership/applicability scope. Grants are separately managed/versioned by Governance. Revocation affects future operations and triggers context/index/cache reconciliation; it does not rewrite historical ownership.
+Canonical assets preserve their designated ownership Scope separately from applicability references. Grants are separately governed and versioned, and historical ownership is never rewritten by grant changes. Sharing never silently transfers ownership. Parent Scope references do not establish implicit membership, permission inheritance, or owner authority. **Informative Cross-Reference (Revocation & Cache Reconciliation):** Runtime revocation enforcement, cross-request authorization-decision caching, and downstream data/context/index cache reconciliation are governed exclusively by `09-security-governance` (Owner I; see `09-security-governance/scope-and-revocation-policy.md` §14 and §16 below) and enforced by Brain/MCM runtime components.
 
 ## 11. Concurrency, idempotency, failure
 
-Scope/grant mutations are versioned. Operations include policy/grant version in decision context. Long-running jobs re-check before irreversible stages. If policy changes mid-operation, worker pauses/fails closed and records resumable state.
+Scope and grant definitions are versioned, and operations carry declared scope and policy/grant version context. Idempotency keys are scoped by actor, operation, resource, and relevant scope.
 
-Idempotency keys are scoped by actor, operation, resource, and relevant scope. Permission service failure must fail closed for protected reads/writes. **OPEN:** whether bounded cached decisions can be used and what revocation guarantees they require.
+**Informative Cross-Reference (Runtime Re-Check, Failure & Authorization Caching):** Fail-closed invalidation of cached authorization decisions upon grant/authorization revocation, `PermissionEpoch` increment, or Forget Fence activation (ensuring stale cached decisions cannot authorize writes or protected reads), together with long-running job permission re-checks, mid-operation worker pause/fail-closed behavior, permission-service fail-closed handling, cross-request authorization caching, decision-lease revocation binding, cache TTLs, and revocation SLAs, are owned exclusively by `09-security-governance` (Owner I; see `09-security-governance/scope-and-revocation-policy.md` §§3, 4.1, 6, 14 and invariant `I-13`) and `08-bmcp-protocol` (Owner H), and enforced by runtime/MCM components, as noted in §16.
 
 ## 12. Security and isolation constraints
 
-- Default deny.
+- **Informative Cross-Reference (Default-Deny Policy Evaluation):** Default-deny runtime authorization evaluation and explicit grant resolution are owned exclusively by Owner I in `09-security-governance/scope-and-revocation-policy.md` (see §6 above).
 - Never infer scope from display strings or model-generated text.
 - No implicit cross-user/environment joins.
 - Apply scope filters before ranking, aggregation, and result counts that could leak data.
@@ -233,31 +228,91 @@ Idempotency keys are scoped by actor, operation, resource, and relevant scope. P
 - Agent-provided scope claims are untrusted until authenticated/resolved by Adapter/Gateway.
 - Memory content cannot modify policy or grant itself access.
 - Logs/metrics avoid protected content and identifiers.
-- Revocation/Forget invalidates relevant contexts, working sets, caches, and projections.
+- **Informative Cross-Reference (Revocation & Forget Propagation):** Runtime invalidation of contexts, working sets, caches, projections, and cross-request authorization decisions upon Revocation or Forget is governed exclusively by Owner I in `09-security-governance/scope-and-revocation-policy.md` §14 and enforced by runtime/MCM.
 
 ## 13. Performance and acceptance
 
-Measure authorization latency p50/p95/p99, scope resolution cost, policy cache hit/miss, revocation propagation lag, and adversarial leakage tests. Unauthorized disclosure target is zero; performance cannot be gained by omitting filters.
+Measure scope resolution cost and adversarial structural-isolation tests within the domain boundary. Runtime authorization latency, policy-cache/lease hit-miss metrics, revocation propagation SLAs, async worker permission re-checks, and policy-service fail-closed acceptance criteria are governed exclusively by `09-security-governance` (Owner I; see `09-security-governance/scope-and-revocation-policy.md` §14). Unauthorized disclosure target is zero; performance cannot be gained by omitting scope filters.
 
 Acceptance:
 - Same Agent across two Environment Scopes cannot cross-read environment claims.
 - Permission denial blocks otherwise valid in-scope operation.
 - Permission in one scope does not authorize another.
 - Evidence access is checked independently from Memory access.
-- Revoked grants block future reads and trigger context reconciliation.
-- Async workers re-check permission.
 - Ambiguous scope is rejected, not guessed.
 - Scope composition cannot broaden access implicitly.
 - Scope closure blocks ordinary writes.
-- Policy service failure follows fail-closed behavior.
 
 ## 14. Open decisions and interfaces
 
-- **OPEN:** Formal scope algebra for parent/child and multi-owner scopes.
-- **OPEN:** Policy language and role/attribute model.
-- **OPEN:** Cached authorization semantics and revocation SLA.
-- **DECIDED:** default-deny with explicit sharing grants and policy obligations; closed scope-kind enumeration; declared required dimensions; binding provenance and validity with DENY on unauthenticated scope claims.
+- **Phase 2 Deferred:** multi-owner scope algebra beyond the Phase 1 8-ScopeKind DAG structural contract (§17).
+- **Phase 2 Deferred:** full permission policy DSL and role/attribute language.
+- **Delegated to Owner I (`09-security-governance`) and Owner H (`08-bmcp-protocol`):** runtime port-boundary credential validation (`Principal`/`Capability`/`Delegation`) and fail-closed `DENY` enforcement, cached authorization fail-closed invalidation on revocation, `PermissionEpoch` increment, or Forget Fence activation, concrete cache TTLs, decision-lease mechanics, and revocation propagation SLAs (see `09-security-governance/principal-actor-and-authorization-contract.md` §1.2, `09-security-governance/scope-and-revocation-policy.md` §§3, 4.1, 6, 14, and invariant `I-13`).
+- **DECIDED:** explicit sharing grants and policy obligations (runtime default-deny evaluation is delegated to Owner I); closed scope-kind enumeration; declared required dimensions; binding provenance and validity with unresolved-state semantics for missing or ambiguous required domain Scope bindings (unauthenticated-caller transport enforcement is delegated to Owners I and H).
+- **DECIDED:** `ScopeRef` identifies the target domain namespace only and MUST NOT be treated as proof of authentication or authorization.
+- **DECIDED:** parent/child Scopes have no implicit permission inheritance and MUST NOT transfer or broaden authorization; each canonical Memory asset has exactly one explicit ownership Scope; multi-party collaboration requires explicit Governance grants.
 - Governance defines grant lifecycle, revocation, audit, retention.
 - BMCP/Adapter defines authenticated actor and scope claims; Agent labels are not trusted identity.
 - Compiler attaches source/environment scopes to Event/Evidence/Claim proposals.
 - Runtime/MCM enforces scope filtering before activation and context delivery.
+## 15. Anti-Regression Scope Lock (#3041 -> #3085)
+
+PR #3041 attempted to close port-boundary authority binding and scope hierarchy semantics under #1866, but overreached beyond `02-domain-model` authority by coupling domain definitions to downstream implementation and protocol concerns; Owner B and Chief A rejected it and forward-reverted it via PR #3085 (#3084). To prevent regression, this specification explicitly enforces the exclusions frozen in `02-domain-model/phase-1-domain-model-freeze.md` (lines 60–69) as Out-of-Scope for `02-domain-model`:
+
+- Concrete ID generation algorithms (e.g., UUIDv7 remains outside domain-layer freeze).
+- BMCP binary wire format (`02-domain-model` excludes domain-layer coupling to BMCP binary wire framing; this does not conflict with `08-bmcp-protocol` freezing logical `bmcp://` URI and MCP transport boundaries in #3122).
+- SQLite DDL and physical table layouts.
+- Vector or graph index structures.
+- LLM or embedding providers.
+- Physical Forget and media-erasure semantics.
+- Permission policy DSL / policy language syntax (deferred to Phase 2).
+- Distributed multi-node consensus or multi-authority federation (deferred to Phase 2).
+
+## 16. `ScopeContext` Domain Boundary (Runtime Port Flow Delegated)
+
+Within the `02-domain-model` authority boundary, every scoped domain operation requires an explicit, structurally valid `ScopeContext` carrying a registered closed `ScopeKind` and acyclic parent-child bindings (§17).
+
+- **Mandatory Domain Invariant (`03-memory-brain` Boundary):** `03-memory-brain` MUST NOT implicitly infer, default, or fabricate a missing or ambiguous `ScopeContext`. Requests lacking a structurally valid `ScopeContext` cannot enter domain execution.
+- **Informative Cross-Reference (Runtime Port Flow, Caching, and Pre-Audit Blocking):** Inbound port runtime state-machine execution flow, cross-request authorization cache / decision-lease adjudication, and pre-execution audit-blocking enforcement rules lie outside `02-domain-model` authority and are delegated exclusively to `09-security-governance` (Owner I; see `09-security-governance/scope-and-revocation-policy.md`) and `08-bmcp-protocol` (Owner H; see `08-bmcp-protocol/mcp-transport-and-memory-read-contract.md`).
+
+## 17. 8-ScopeKind Closed Enumeration and Structural DAG Constraints
+
+`ScopeKind` is a closed 8-kind enumeration: `User`, `Project`, `Agent`, `Agent Instance`, `Task`, `Session`, `Environment`, and `System`. `Tenant` is NOT a `ScopeKind` and binds strictly through `Environment` (`tenant_or_project_scope_id`).
+
+### 17.1 Complete 8x8 Allowed Parent-Child DAG Edge Table
+
+Rows represent the **Parent `ScopeKind`** and columns represent the **Child `ScopeKind`**. Every cell is explicitly defined (0 undefined cells); any edge marked `Forbidden` MUST be rejected with `SCOPE_INVALID`.
+
+| Parent \ Child | User | Project | Agent | Agent Instance | Task | Session | Environment | System |
+|---|---|---|---|---|---|---|---|---|
+| **User** | Forbidden | Allowed | Allowed | Forbidden | Allowed | Allowed | Forbidden | Forbidden |
+| **Project** | Forbidden | Forbidden | Allowed | Forbidden | Allowed | Allowed | Forbidden | Forbidden |
+| **Agent** | Forbidden | Forbidden | Forbidden | Allowed | Allowed | Allowed | Forbidden | Forbidden |
+| **Agent Instance** | Forbidden | Forbidden | Forbidden | Forbidden | Allowed | Allowed | Forbidden | Forbidden |
+| **Task** | Forbidden | Forbidden | Forbidden | Forbidden | Allowed | Allowed | Forbidden | Forbidden |
+| **Session** | Forbidden | Forbidden | Forbidden | Forbidden | Forbidden | Forbidden | Forbidden | Forbidden |
+| **Environment** | Allowed | Allowed | Allowed | Allowed | Allowed | Allowed | Forbidden | Forbidden |
+| **System** | Forbidden | Forbidden | Forbidden | Forbidden | Forbidden | Forbidden | Allowed | Forbidden |
+
+*Same-kind `Task -> Task` edges are permitted strictly between **distinct `scope_id` instances** (`parent_scope_id != child_scope_id`). Any same-instance self-reference (`scope_id == parent_scope_id`) or transitive cycle (`A -> ... -> A`) is strictly forbidden across all kinds and MUST fail closed with `SCOPE_CYCLE_DETECTED`.*
+
+### 17.2 Structural Rejection Constraints and No-Implicit-Inheritance Boundary
+
+- **Structural Rejections (Owned by `02-domain-model`):** Any cycle or self-reference in parent-child resolution MUST be rejected structurally with `SCOPE_CYCLE_DETECTED`. Any `Forbidden` parent-child edge, missing required `Environment` dimension, or unregistered `ScopeKind` (including a raw `Tenant` kind) MUST be rejected structurally with `SCOPE_INVALID`.
+- **DECIDED — No Implicit Parent/Child Permission Inheritance:** A valid parent-child DAG edge in §17.1 expresses structural namespace containment only and MUST NOT transfer or broaden authorization. Ancestor `Allow` grants MUST NOT implicitly cascade downward to child Scopes; any authorization across parent/child Scopes requires explicit policy/grant evaluation under `09-security-governance` (Owner I) consistent with §5.1 and invariant `I-13`.
+- **Informative Cross-Reference (Runtime Policy Evaluation):** Runtime policy evaluation rules (including default-deny semantics, explicit grant resolution, and ancestor deny ceilings) are owned exclusively by `09-security-governance` (Owner I; see `09-security-governance/scope-and-revocation-policy.md`), subject to the no-implicit-inheritance boundary above.
+
+### 17.3 Informative Reference to Runtime Authorization Evaluation
+
+Runtime authorization evaluation truth tables and verdicts are owned and maintained exclusively in `09-security-governance/scope-and-revocation-policy.md` (Owner I), and MUST NOT introduce implicit ancestor-to-child `Allow` inheritance across §17.1 DAG edges. Pure domain structural validation cases (unregistered `ScopeKind`, `Forbidden` parent-child edge, and parent-chain cycle or self-reference detection) are captured in §17.1 and §18.1 (`SP-NEG-01`, `SP-NEG-03`).
+
+## 18. Pure Domain Structural Negative Vectors (Audit-Sink Failure Rules Delegated)
+
+**Informative Cross-Reference (Audit-Sink I/O Failure Handling & Alert Metrics):** Runtime audit-sink I/O failure handling order, audit-unavailability error codes, and operational alert/metric definitions lie outside `02-domain-model` authority and are delegated exclusively to `09-security-governance` (Owner I; see `09-security-governance/scope-and-revocation-policy.md` §6 and `09-security-governance/principal-actor-and-authorization-contract.md`). `02-domain-model` issues no normative requirements for runtime audit-sink error handling or observability metric names.
+
+### 18.1 Pure Domain Structural Negative Vectors
+
+| Vector ID | Structural Fault / Negative Input | Expected Structural Outcome |
+|---|---|---|
+| `SP-NEG-01` | Unregistered `ScopeKind` (e.g., raw `Tenant`), missing required `Environment` dimension, or `Forbidden` parent-child edge (`Session -> Task`) | Structurally rejected (`SCOPE_INVALID`); invalid scope fails structural validation prior to entering domain scope-resolution output (runtime downstream execution blocking is delegated to Owner I/H). |
+| `SP-NEG-03` | Cyclic `parent_scope_id` chain (`T1 -> T2 -> T1`) or same-ID self-reference (`T1 -> T1`) | Structurally rejected (`SCOPE_CYCLE_DETECTED`); traversal halts immediately without infinite recursion. |
