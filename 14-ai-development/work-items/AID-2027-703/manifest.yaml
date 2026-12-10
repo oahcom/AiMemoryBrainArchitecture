@@ -82,7 +82,7 @@ implementation:
 session_evidence:
   - role: "Worker session for AID-2027-703 registration and PR #3662 compliance convergence."
     issue_refs:
-      - "#3458"
+      - "#1865"
     implementing_ai_session: NOT_AVAILABLE
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-703/prompt-v1.md"
     executed_prompt_sha256: "3bbeaa47710f7d7ab2339db310015387dd92a906e4ec948d90649da273a9d902"
