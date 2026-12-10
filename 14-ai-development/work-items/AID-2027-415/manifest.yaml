@@ -78,7 +78,7 @@ implementation:
 session_evidence:
   - role: "Worker session for Issue #3737 Stage 1 contract authoring and AID-2027-415 registration."
     issue_refs:
-      - "#3737"
+      - "#1867"
     implementing_ai_session: NOT_AVAILABLE
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-415/prompt-v1.md"
     executed_prompt_sha256: "c569d7e3c0470af03a419b742363b01445344e63220b5dd7d76f603a96d6e499"
