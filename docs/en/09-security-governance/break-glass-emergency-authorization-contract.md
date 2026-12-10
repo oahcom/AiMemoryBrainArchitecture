@@ -23,7 +23,7 @@ document_metadata:
     usage_status: Active
     modification_status: Modified
     supersession:
-      supersedes:
+      supersedes: []
       supersession_reason: "Establishes the Break-Glass emergency authorization contract (#3247)."
       effective_date: "2026-12-09"
     archival:
@@ -45,7 +45,7 @@ document_metadata:
   bilingual_counterpart:
     source: "09-security-governance/break-glass-emergency-authorization-contract.md"
 ---
-- Source revision: 887308e53caf60a6e5ab84b9940818e8b4165e86
+- Source revision: 9113265fb77a62cd5ee72b59f294baf71a19947c
 - Source: [canonical source](../../../09-security-governance/break-glass-emergency-authorization-contract.md)
 
 # Break-Glass Emergency Authorization Contract

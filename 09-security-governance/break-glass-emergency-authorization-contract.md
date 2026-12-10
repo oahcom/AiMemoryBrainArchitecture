@@ -23,7 +23,7 @@ document_metadata:
     usage_status: Active
     modification_status: Modified
     supersession:
-      supersedes:
+      supersedes: []
       supersession_reason: "Establishes the Break-Glass emergency authorization contract (#3247)."
       effective_date: "2026-12-09"
     archival:
