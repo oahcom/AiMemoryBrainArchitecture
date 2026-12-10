@@ -17,7 +17,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "Issue #3277（PR #3590）中文镜像；已锁定 Root blob aafe2487bff87a4607684f92c90d2a1de34e69d9。"
+      last_verification_note: "Issue #3277（PR #3590）中文镜像；已锁定 Root blob 13e85a2b7dc97da228d2e10789fc9794bddea523。"
     usage_status: Active
     modification_status: Pending-Reapproval
     supersession:
@@ -39,7 +39,7 @@ document_metadata:
 ---
 
 - 源规范：[01-system-architecture/adr-ssot-vocabulary-and-production-storage-guardrails-contract.md](../../../01-system-architecture/adr-ssot-vocabulary-and-production-storage-guardrails-contract.md)
-- 源版本：aafe2487bff87a4607684f92c90d2a1de34e69d9
+- 源版本：13e85a2b7dc97da228d2e10789fc9794bddea523
 
 # ADR SSOT 词汇统一、跨 ADR 冲突消解与四大生产存储事故护栏契约（SR11-06）
 
@@ -58,7 +58,7 @@ document_metadata:
 - **端侧 12–16 GB VRAM 联合配额（`ADR-TEC-005` + `ADR-TEC-006`）**：废除各自独占显存假设，执行联合显存预算：Embedding/Reranker `<= 2.5 GB`，生成模型含 KV Cache `<= 9.5 GB`，任一超限必须确定性触发 CPU 卸载。
 
 ## 4. 四大生产存储事故护栏（`SQLiteDurabilityProfile-V1`）
-1. **日志截断检查点饥饿防线**：强制 `Read-Tx TTL <= 2000 ms`、`journal_size_limit = 64 MiB`，并在启用 PITR 时由 Litestream 担任单一 Checkpointer 仲裁者。
+1. **日志截断检查点饥饿与 WAL 增长防线**：强制 `Read-Tx TTL <= 2000 ms`、启用 PITR 时由 Litestream 担任单一 Checkpointer 仲裁者，并区分两层 WAL 上限：检查点后保留截断上限（`journal_size_limit = 64 MiB`）与活跃写路径瞬态 WAL 硬上限（`<= 128 MiB`），通过写路径准入控制、单事务写载荷预算（`<= 16 MiB`）及超限前确定性背压/拒绝写入加以强制。
 2. **持久化刷盘 `EIO`（`flushgate`）故障闭合防线**：发生任意持久化存储刷盘 `EIO` 错误时，存储引擎必须立即转入 `QUARANTINED`/`PANIC` 并拒绝后续写入，严禁静默重试。
 3. **HNSW/ANN 内存隔离防线**：向量索引构建与查询缓冲必须运行在独立 cgroup 内存硬限内，防止整机 OOM Kill 级联扩散。
 4. **写路径锁与 DDL 防线**：所有写事务必须使用 `BEGIN IMMEDIATE`（严禁写路径使用 `BEGIN DEFERRED` 锁升级），并强制有界 `ddl_lock_timeout_ms` 上限。
@@ -68,6 +68,6 @@ document_metadata:
 | --- | --- | --- |
 | `CI-SR11-06-ADR-VOCAB-BILINGUAL` | `ADR-TEC-001..010` 与登记表静态检查 | `0` 处非法 `PROPOSED`、`0` 处 `bilingual_counterpart: null`、`0` 处小写 RFC 2119 `must` 违例。 |
 | `CI-SR11-06-FLUSH-QUARANTINE` | 故障注入（`dm-flakey` / 模拟 `EIO`） | 持久化存储刷盘 `EIO` 后存储引擎立即进入 `QUARANTINED` 拒绝后续写入，`0` 次静默重试。 |
-| `CI-SR11-06-LOG-STARVATION` | 长读事务压测 | 超过 `2000 ms` TTL 的读事务自动中止，写前日志文件体积稳定受限于 `<= 64 MiB`。 |
+| `CI-SR11-06-LOG-STARVATION` | 长读事务与超大写事务压测 | 超过 `2000 ms` TTL 的读事务自动中止且检查点后 WAL 截断至 `<= 64 MiB`；超大或突发写事务触发确定性写准入拒绝/背压，瞬态 WAL 严禁超过 `128 MiB`。 |
 | `CI-SR11-06-HNSW-CGROUP-ISOLATION` | 独立 cgroup 内存硬限下的向量索引构建与查询内存压测 | OOM 严格隔离在向量工作 cgroup 内，宿主机与存储引擎 `0` 次 OOM Kill。 |
 | `CI-SR11-06-WRITE-LOCK-DDL` | 写路径事务与 DDL 锁竞争静态及运行时测试 | `0` 条 `BEGIN DEFERRED` 写升级路径（`100%` 使用 `BEGIN IMMEDIATE`），且 DDL 锁等待在 `<= ddl_lock_timeout_ms` 内确定性中止。 |

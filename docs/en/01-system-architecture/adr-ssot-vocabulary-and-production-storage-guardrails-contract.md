@@ -17,7 +17,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "English mirror for #3277 (PR #3590); verified against root blob aafe2487bff87a4607684f92c90d2a1de34e69d9."
+      last_verification_note: "English mirror for #3277 (PR #3590); verified against root blob 13e85a2b7dc97da228d2e10789fc9794bddea523."
     usage_status: Active
     modification_status: Pending-Reapproval
     supersession:
@@ -39,7 +39,7 @@ document_metadata:
 ---
 
 - Source: [01-system-architecture/adr-ssot-vocabulary-and-production-storage-guardrails-contract.md](../../../01-system-architecture/adr-ssot-vocabulary-and-production-storage-guardrails-contract.md)
-- Source revision: aafe2487bff87a4607684f92c90d2a1de34e69d9
+- Source revision: 13e85a2b7dc97da228d2e10789fc9794bddea523
 
 # ADR SSOT Vocabulary Convergence, Cross-ADR Conflict Resolution & Four Production Storage Guardrails Contract (SR11-06)
 
@@ -58,7 +58,7 @@ document_metadata:
 - **Joint 12–16 GB Edge VRAM Budget (`ADR-TEC-005` + `ADR-TEC-006`)**: Replaces independent exclusive-VRAM assumptions with a joint allocation envelope: Embedding/Reranker `<= 2.5 GB`, generation model + KV cache `<= 9.5 GB`; exceeding either ceiling MUST deterministically trigger CPU offload.
 
 ## 4. Four Production Storage Incident Guardrails (`SQLiteDurabilityProfile-V1`)
-1. **Log-Truncation Checkpoint Starvation Guard**: Enforce `Read-Tx TTL <= 2000 ms`, `journal_size_limit = 64 MiB`, and single-checkpointer arbitration (Litestream exclusive checkpointer when PITR is enabled).
+1. **Log-Truncation Checkpoint Starvation & WAL Growth Guard**: Enforce `Read-Tx TTL <= 2000 ms`, single-checkpointer arbitration (Litestream exclusive checkpointer when PITR is enabled), and two distinct WAL ceilings: post-checkpoint retained WAL truncation (`journal_size_limit = 64 MiB`) plus a hard active transient WAL ceiling (`<= 128 MiB`) enforced via writer admission control, per-transaction write payload budget (`<= 16 MiB`), and deterministic write backpressure/rejection before exceeding the hard transient budget.
 2. **Durable-Flush `EIO` (`flushgate`) Fail-Closed Guard**: On any durable storage flush `EIO` failure, the storage engine MUST immediately transition to `QUARANTINED`/`PANIC` and reject all subsequent writes; silent retry is strictly FORBIDDEN.
 3. **HNSW/ANN Memory Isolation Guard**: Vector index builders and query buffers MUST run under an isolated cgroup hard memory ceiling to prevent host OOM Kill propagation.
 4. **Write-Path Lock & DDL Guard**: All write transactions MUST use `BEGIN IMMEDIATE` (forbidding `BEGIN DEFERRED` write upgrades) and enforce a bounded `ddl_lock_timeout_ms` ceiling.
@@ -68,6 +68,6 @@ document_metadata:
 | --- | --- | --- |
 | `CI-SR11-06-ADR-VOCAB-BILINGUAL` | Static lint across `ADR-TEC-001..010` & register | `0` occurrences of `PROPOSED`, `0` `bilingual_counterpart: null`, `0` lowercase RFC 2119 `must` violations. |
 | `CI-SR11-06-FLUSH-QUARANTINE` | Fault injection (`dm-flakey` / simulated `EIO`) | Storage engine enters `QUARANTINED` immediately on durable storage flush `EIO`, rejecting writes with `0` silent retries. |
-| `CI-SR11-06-LOG-STARVATION` | Long-running read transaction stress test | Read transactions exceeding `2000 ms` TTL auto-abort and write-ahead log size stays `<= 64 MiB`. |
+| `CI-SR11-06-LOG-STARVATION` | Long-running read transaction & oversized write transaction stress test | Read transactions exceeding `2000 ms` TTL auto-abort with post-checkpoint WAL truncated to `<= 64 MiB`; oversized or burst writes trigger deterministic writer admission rejection/backpressure so transient WAL never exceeds `128 MiB`. |
 | `CI-SR11-06-HNSW-CGROUP-ISOLATION` | Memory-pressure test on vector index build/query under isolated cgroup hard limit | OOM containment remains strictly within the vector worker cgroup with `0` host or storage-engine OOM kills. |
 | `CI-SR11-06-WRITE-LOCK-DDL` | Static and runtime write-path transaction & DDL lock contention test | `0` `BEGIN DEFERRED` write-upgrade paths (`100%` `BEGIN IMMEDIATE`) and DDL lock waits deterministically abort within `<= ddl_lock_timeout_ms`. |
