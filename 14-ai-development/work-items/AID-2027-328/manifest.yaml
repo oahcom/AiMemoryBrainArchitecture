@@ -79,7 +79,7 @@ implementation:
 session_evidence:
   - role: "Worker session for Track O P0 Issue #2621 standalone Pure-Arch contract and AID-2027-328 registration."
     issue_refs:
-      - "#2621"
+      - "#1872"
     implementing_ai_session: NOT_AVAILABLE
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-328/prompt-v1.md"
     executed_prompt_sha256: "673c7c1fb4d66e9c7067f7839afc0018f63afc9a35c8f393199f0139931bfb62"
