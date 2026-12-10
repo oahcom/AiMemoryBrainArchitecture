@@ -1,28 +1,41 @@
 ---
-title: MCP Streamable HTTP 安全与多代理 MemoryReadPort 隔离契约
-status: Active
-owner: Owner H
-version: 1.0.0
-last_updated: 2026-12-10
-domain: protocol
-role: normative-standard
-lifecycle:
-  archival:
-    archived_date: null
-    archival_reason: null
-    archival_reference: null
-authority:
-  canonical_status: Non-Canonical
-  canonical_conflict_status: None
-  normative_status: Normative
-bilingual_counterpart:
-  source: 08-bmcp-protocol/mcp-streamable-http-security-and-memory-read-isolation-contract.md
-  en: docs/en/08-bmcp-protocol/mcp-streamable-http-security-and-memory-read-isolation-contract.md
-  zh-CN: docs/zh-CN/08-bmcp-protocol/mcp-streamable-http-security-and-memory-read-isolation-contract.md
+document_metadata:
+  domain: protocol
+  role: normative-standard
+  steward: "Owner H"
+  bilingual_counterpart:
+    source: "08-bmcp-protocol/mcp-streamable-http-security-and-memory-read-isolation-contract.md"
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: null
+      decision_date: null
+      approved_version: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference:
+        - "Issue #3475"
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: null
+      last_verification_note: "Proposed normative text pending owner ratification."
+    usage_status: Active
+    modification_status: Modified
+    supersession:
+      supersedes: []
+      supersession_reason: null
+  authority:
+    canonical_status: Non-Canonical
+    canonical_scope: null
+    canonical_scope_id: null
+    canonical_conflict_status: None
+    canonical_conflict_resolution: null
+    normative_status: Normative
 ---
 
 - Source: [规范源文档](../../../08-bmcp-protocol/mcp-streamable-http-security-and-memory-read-isolation-contract.md)
-- Source revision: 15a77d7d7a7fa89b9cc9c8771de058f10f999a45
+- Source revision: 27cdff279b309f27fff1b481141fefa37254b8ed
 
 # MCP Streamable HTTP 安全与多代理 MemoryReadPort 隔离契约（PG5-01）
 
@@ -40,11 +53,11 @@ bilingual_counterpart:
 | 门禁 2 — `Host` | 与配置的 `Host` 白名单精确匹配。 | HTTP `403 Forbidden` |
 | 门禁 3 — `Origin` | 与 `Origin` 白名单精确匹配（防 DNS 重绑定攻击）。 | HTTP `403 Forbidden` |
 | 门禁 4 — 鉴权 | 每请求校验 `Authorization: Bearer` OAuth 2.1 及 RFC 8707 `aud` 精确匹配；严禁查询参数令牌与上游令牌透传。 | HTTP `401` / `403` |
-| 门禁 5 — 协议头 | 无状态校验 MCP `2026-07-28` 派发前头体一致性（对齐 `mcp-transport-and-memory-read-contract.md` §2.2.1）：`Content-Type: application/json`、`Accept`（同时含 `application/json` 与 `text/event-stream`），且对 Request Object 校验 `MCP-Protocol-Version` == `_meta["io.modelcontextprotocol/protocolVersion"]`、`Mcp-Method` == `method`，以及 `tools/call`、`prompts/get`、`resources/read` 的 `Mcp-Name` == `params.name`/`params.uri`（若为 Base64 哨兵编码须先解码）。 | Request 头缺失/畸形/头体不一致返回 HTTP `400` + JSON-RPC `-32020 HeaderMismatch`（Notification 不触发）；畸形 JSON-RPC 信封返回 `-32600 Invalid Request` |
+| 门禁 5 — 协议头 | 对齐 `08-bmcp-protocol/mcp-transport-and-memory-read-contract.en.md` §2.2.1：**（a）HTTP 内容协商（同时适用于 Request 与 Notification）**：`Content-Type: application/json` 及 `Accept`（同时含 `application/json` 与 `text/event-stream`）；**（b）JSON-RPC 分类与结构校验**：在元数据头校验前优先完成 JSON 解析（`-32700`）与 Request/Notification/禁止消息类型判定（`-32600 Invalid Request`）；**（c）3 项 Request Object 标准元数据头（仅限 Request Object）**：`MCP-Protocol-Version` == `_meta["io.modelcontextprotocol/protocolVersion"]`、`Mcp-Method` == `method`，以及 `tools/call`、`prompts/get`、`resources/read` 的 `Mcp-Name` == `params.name`/`params.uri`（若为 Base64 哨兵编码须先解码）。 | 解析与结构错误判定优先（`-32700` / `-32600 Invalid Request`）；HTTP 内容协商失败返回 HTTP 错误状态（`415`/`406`/`400`，Notification POST 可返回空体或无 `id` 错误对象，绝不触发 `-32020`）；Request Object 元数据头缺失/畸形/不一致返回 HTTP `400` + `-32020 HeaderMismatch`（Notification 省略此 3 头绝不得（MUST NOT）触发 `-32020`，合法接收返回 HTTP `202 Accepted`） |
 | 门禁 6 — 会话绑定 | `Mcp-Session-Id`（`>= 128-bit` CSPRNG，可见 ASCII `0x21..0x7E`）与 `(principal_id, tenant_or_scope_ref, agent_id)` 密码学绑定。 | HTTP `401` / `403` |
 
 ## 3. 多代理 `isolation_envelope` 与 SSE 续传
-- **正交隔离信封**：每次请求与流均携带不可变 `isolation_envelope`：`{ principal_id, tenant_or_scope_ref, agent_id, task_id, env_id, session_id, i_permission_epoch, authoritative_forget_fence_generation }`。
+- **正交隔离信封与可信认证上下文绑定（`I-13`）**：每次请求与流均携带不可变 `isolation_envelope`：`{ principal_id, tenant_or_scope_ref, agent_id, task_id, env_id, session_id, i_permission_epoch, authoritative_forget_fence_generation }`。`isolation_envelope` 的主体与作用域字段必须（MUST）唯一源自可信传输/OAuth 2.1/会话认证上下文（门禁 4 与门禁 6）；严禁（MUST NEVER）由 JSON-RPC `params`/`_meta` 伪造或覆盖主体、租户或 scope，且派发前必须（MUST）校验其与实际授权上下文的一致性，不一致即故障闭锁拒收（`I-13`）。
 - **严禁混同**：`i_permission_epoch`（Owner I）与 `authoritative_forget_fence_generation`（Owner D）严格正交，绝不得（MUST NEVER）合并、互相替代或相互推导。
 - **SSE `Last-Event-ID` 闭锁续传**：通过 `Last-Event-ID` 续传 SSE 流时必须（MUST）校验 `i_permission_epoch` 与 `authoritative_forget_fence_generation`；任一计数器推进必须（MUST）故障闭锁返回 HTTP `410 Gone` + `RESYNC_REQUIRED`，且进行中的活跃流必须（MUST）立即中断。
 
@@ -58,7 +71,7 @@ bilingual_counterpart:
 | :--- | :--- |
 | `GATE-PG5-01-01` | 非回环明文 HTTP、非白名单 `Host` 或失配 `Origin` 被阻断（`403`/拒连）且实证 `0` 次分发。 |
 | `GATE-PG5-01-02` | 缺失/无效 OAuth 2.1 Bearer、RFC 8707 `aud` 不符、URL 查询令牌或上游令牌透传返回 `401`/`403` 且 `0` 次分发。 |
-| `GATE-PG5-01-03` | 缺失或失配的 MCP `2026-07-28` Request 协议头（`MCP-Protocol-Version`、`Mcp-Method`、`Mcp-Name`、`Content-Type`、`Accept`）在派发前返回 `-32020 HeaderMismatch`，畸形 JSON-RPC 信封返回 `-32600 Invalid Request`；弱熵（`<128-bit`）、非 `0x21..0x7E` 或跨代理 `Mcp-Session-Id` 被拒收。 |
+| `GATE-PG5-01-03` | 内容协商失败（`Content-Type`、`Accept`）在 HTTP 传输层拒绝 Request 与 Notification（Notification 绝不返回 `-32020`）；`-32700`/`-32600` 判定优先于元数据头校验；Request Object 标准元数据头（`MCP-Protocol-Version`、`Mcp-Method`、`Mcp-Name`）缺失/失配返回 HTTP `400` + `-32020 HeaderMismatch` 而省略它们的 Notification 绝不触发 `-32020`；弱熵（`<128-bit`）、非 `0x21..0x7E` 或跨代理 `Mcp-Session-Id` 被拒收。 |
 | `GATE-PG5-01-04` | `isolation_envelope` 完整保留 8 字段且 `i_permission_epoch` 与 `authoritative_forget_fence_generation` 严格正交；跨代理/跨任务缓存或会话复用被拒收（`I-23`）。 |
 | `GATE-PG5-01-05` | 任一推进 `i_permission_epoch` 或 `authoritative_forget_fence_generation` 均使 SSE `Last-Event-ID` 续传返回 HTTP `410 Gone` + `RESYNC_REQUIRED`，并立即中断活跃流。 |
 | `GATE-PG5-01-06` | `MemoryReadPort` 拒收伪造/过期 HMAC 游标，强制 `MAX_PAGE_SIZE = 100` 与 `MAX_PAYLOAD_BYTES = 1048576`，且恒定输出 `data_trust_class: "UNTRUSTED_MEMORY_DATA"`、`instruction_authority: "NONE"`、`bmcp_applied: false`。 |
