@@ -1,0 +1,4 @@
+Author the standalone zero-collision Pure-Arch governance contract for Issue #2620 (RT-01..RT-20 V3 contract coverage audit and evidence ledger governance) targeting release/2026-12-10:
+1. Create 13-engineering-decisions/rt-01-20-v3-contract-coverage-audit-and-evidence-ledger-contract.md and its docs/en/ and docs/zh-CN/ mirrors with 1:1:1 heading tree and RFC 2119 parity, pinned to the exact root blob SHA.
+2. Cover all 20 RT gates (RT-01..RT-20) against architecture-freeze-v3-contract.md (OD-01..OD-04, BR-01..BR-07, NT-01..NT-10), high-risk gate findings, fail-closed PROVEN/PARTIAL/UNVERIFIED rules, evidence ledger refresh rules, and #1865-#1874 Umbrella remediation mappings without modifying crates/**, rt-evidence-ledger.md, or adding I-25.
+3. Register AID-2027-206 provenance bundle (manifest.yaml, prompt-v1.md, session-evidence.md) and pass all local governance validators.
