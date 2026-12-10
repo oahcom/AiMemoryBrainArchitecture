@@ -44,7 +44,7 @@ document_metadata:
 ---
 
 - Source: [Normative source specification](../../../10-storage-consistency/phase-1-eventstore-outbox-and-watermark-contract.md)
-- Source revision: d592af03881c3b8ed3611651cad37ad684aa2615
+- Source revision: 5ebaa199bbec567e0a44f0e3714e97b9dd3b4ee4
 
 # Phase 1 EventStore Durable Custody, Outbox Atomicity, and Watermark Handoff Contract
 
@@ -61,7 +61,7 @@ document_metadata:
 
 The Phase 1 storage authority split that frames this contract is defined by `10-storage-consistency/phase-1-storage-authority-and-boundary-contract.md` (`STOR-AUTH-BOUNDARY-001`). That document is the `Candidate` authority for the split; this contract elaborates its EventStore write-set obligations and MUST NOT be read as a second authority for the split itself. Where that document's §5 delegates a persistence mechanism to `10-storage-consistency`, this contract would state the EventStore write-set mechanism only on approval and only after a separate approved supersession decision; until then the existing documents control, a mechanism disagreement MUST fail closed to them, and this contract neither creates a second co-equal authority nor records anything in `lifecycle.supersession.supersedes`, which stays empty because no document is replaced or withdrawn. It does not supersede `02-domain-model/phase-1-sqlite-adapter-contract.md` or `04-memory-compiler/phase-1-event-store-contract.md`: the approved `02` decision remains in force, and `04` keeps its existing normative content until it is separately approved or revised.
 
-`STOR-AUTH-BOUNDARY-001` is introduced by PR #3429 and is not yet present in the target branch. This contract therefore records an explicit ordering dependency: it MUST NOT be approved, promoted, or treated as independently mergeable before that document exists in the target branch; if the reference cannot be resolved at review or merge time, this contract MUST fail closed rather than infer the split.
+`STOR-AUTH-BOUNDARY-001` is introduced by PR #3429 and is not yet present in the target branch. This contract therefore records a landing-order dependency, not a review gate: the text may be reviewed and approved as written, but it MUST NOT be merged ahead of PR #3429, MUST NOT be promoted to `Canonical` before that document exists in the target branch, and MUST fail closed if the reference cannot be resolved at merge time rather than infer the split.
 
 On approval, this contract governs the durable realization of an accepted append. A successful new append MUST atomically persist, within one transactional commit unit:
 
