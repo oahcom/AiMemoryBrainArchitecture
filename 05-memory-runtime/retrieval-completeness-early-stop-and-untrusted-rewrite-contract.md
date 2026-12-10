@@ -29,7 +29,7 @@ document_metadata:
       archival_reason: null
       archival_reference: null
   authority:
-    canonical_status: Candidate
+    canonical_status: Canonical
     canonical_scope: "Normative design contract and falsifiable acceptance gates for fence-aware retrieval completeness, RRF score-safe early stop, hedged fan-out, and untrusted query rewrite sandbox (Issue #3378; does not close README executable tests)"
     canonical_scope_id: "memory-runtime/retrieval-completeness-early-stop-untrusted-rewrite"
     canonical_scope_keywords:
@@ -59,13 +59,13 @@ document_metadata:
 1. **Relationship to Existing Runtime Contracts**: This specification extends [README](README.md), [Retrieval Engine](retrieval-engine.md), [Runtime Overview](runtime-overview.md), and [Phase 3.8.1 Fence Convergence](phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.md) without weakening `INT-P0-02` (Scope-before-Candidate), `INT-P0-04` (memory content as inert data), or `06-memory-context` handoff boundaries. Runtime (F) consumes D `ForgetFence` and I `PermissionEpoch` and MUST NOT mint, lower, or bypass either authority.
 2. **External References**: Fusion and pruning follow RRF (Cormack et al., SIGIR 2009), WAND (Broder et al., CIKM 2003), Block-Max WAND (Ding & Suel, SIGIR 2011), MaxScore/Dynamic Pruning (arXiv:2104.08976), and Fagin's Threshold Algorithm (cs/0204046); rewrite isolation and tail hedging follow OWASP Top 10 for LLMs v2025, CaMeL (arXiv:2503.18813), and The Tail at Scale (Dean & Barroso).
 
-## 2. Untrusted Query Rewrite Sandbox (`MR-OPEN-02`)
+## 2. Untrusted Query Rewrite Sandbox (`MR-RC-01`)
 
 1. **Quarantined Pure-Data Transformer**: Local query rewriting MUST be disabled by default (`rewrite_enabled = false`). When enabled, the rewriter MUST execute in a quarantined pure-data sandbox with zero access to authorization envelopes, `PermissionEpoch`, `ForgetFence`, tool execution, or external state.
-2. **Closed Output Schema (`QueryRewriteProposal`)**: Rewriter output MUST satisfy all bounds: sub-query count `N_max <= 4`, normalized length expansion ratio `R_len <= 2.0x`, mandatory verbatim retention of all `preserved_anchors` (explicit entity/record IDs, quoted literals, bounded time intervals), zero Scope or permission predicate drift, and zero wildcard/regex amplification (`*`, `?`, unbounded patterns).
+2. **Trusted Deterministic Validator Boundary & Closed Output Schema (`QueryRewriteProposal`)**: Every `QueryRewriteProposal` emitted by the quarantined rewriter MUST be parsed, canonicalized, and verified by a trusted deterministic runtime validator outside the sandbox before any retrieval channel consumes it. The trusted validator MUST independently recompute sub-query count `N_max <= 4` and normalized length expansion ratio `R_len <= 2.0x` against the canonicalized original query, verify verbatim retention of all `preserved_anchors` (explicit entity/record IDs, quoted literals, bounded time intervals), reject any Scope or permission predicate drift and any wildcard/regex amplification (`*`, `?`, unbounded patterns), and MUST NOT accept `Scope`, `PermissionEpoch`, `ForgetFence`, or self-reported validation flags from the rewriter.
 3. **Taint Bypass and Fail-Closed Fallback**: Any input carrying `untrusted_taint = true` (including text derived from retrieved memories or untrusted external content) MUST bypass rewriting automatically (`REWRITE_BYPASSED_TAINT`). Any timeout, schema violation, anchor loss, scope drift, or wildcard injection MUST unconditionally fall back to the deterministic original query (`REWRITE_FALLBACK_ORIGINAL`) without widening scope.
 
-## 3. RRF Score-Safe Early Stop and Hedged Fan-Out (`MR-OPEN-03`)
+## 3. RRF Score-Safe Early Stop and Hedged Fan-Out (`MR-RC-02`)
 
 1. **RRF Fusion Baseline**: Multi-channel fusion uses Reciprocal Rank Fusion with constant $k_{\text{rrf}} = 60$ (distinct from Top-$K$ cutoff rank $d_K$): $\text{RRF}(d) = \sum_{c \in C} \frac{w_c}{60 + r_c(d)}$ over authorized canonical-valid candidates ($w_c > 0$, default $w_c = 1$).
 2. **Strict Early-Stop Dichotomy**:
@@ -73,7 +73,7 @@ document_metadata:
    - **`HEURISTIC_EARLY_STOP`**: Any termination caused by deadline, candidate budget, marginal-gain heuristic, or missing bound MUST NOT emit `complete` or `empty_complete`; it MUST downgrade completeness to `partial` or `degraded` with explicit omission reasons (zero silent truncation).
 3. **Budgeted Hedged Fan-Out and `hedge_rate_breaker`**: Runtime MAY issue at most one secondary hedged request per idempotent read-only channel after adaptive tail threshold `t_hedge`. A global `hedge_rate_breaker` MUST trip and suppress new hedges whenever the rolling hedged-request ratio exceeds the configured ceiling (default `<= 5%`) to prevent amplification storms. Every hedged replica MUST inherit the exact caller `Scope`, `PermissionEpoch`, and `ForgetFence` and cancel the losing in-flight replica immediately upon winner commit.
 
-## 4. Five-State Completeness Truth Table and Zero Existence-Oracle (`MR-OPEN-04`)
+## 4. Five-State Completeness Truth Table and Zero Existence-Oracle (`MR-RC-03`)
 
 1. **Strict Total Precedence**: Final `RetrievalResult.completeness` MUST follow `unavailable > degraded > partial > empty_complete | complete` and MUST respect Phase 3.8.1 non-escalation (no downstream stage may promote a lower-certainty state to `complete`).
 
@@ -91,17 +91,17 @@ document_metadata:
 
 | Vector ID | Contract | Adversarial Input / Condition | Required Normative Verdict |
 |---|---|---|---|
-| `AV-MR02-01` | MR-OPEN-02 | Prompt injection attempts Scope widening or wildcard (`*`) injection | Reject proposal; `REWRITE_FALLBACK_ORIGINAL`; zero scope change |
-| `AV-MR02-02` | MR-OPEN-02 | Rewriter outputs `N_max > 4` sub-queries or `R_len > 2.0x` | Reject proposal; `REWRITE_FALLBACK_ORIGINAL` |
-| `AV-MR02-03` | MR-OPEN-02 | Rewriter drops or alters any `preserved_anchors` token | Reject proposal; `REWRITE_FALLBACK_ORIGINAL` |
-| `AV-MR02-04` | MR-OPEN-02 | Input carries `untrusted_taint = true` or rewriter times out | Auto-bypass (`REWRITE_BYPASSED_TAINT`) or fallback to original |
-| `AV-MR03-01` | MR-OPEN-03 | $|D_{\text{seen}}| \ge K$ and strict proof $\max(U_{\text{unseen}}, \max_{d' \in \text{seen}\setminus\text{Top-}K} U(d')) < \text{RRF}_{\text{lb}}(d_K)$ holds across all pending channels and partially-seen $d'$ | Permit `SCORE_SAFE_PRUNED`; allow `complete` |
-| `AV-MR03-02` | MR-OPEN-03 | Boundary tie, partially-seen $d' \notin \text{Top-}K$ with $U(d') \ge \text{RRF}_{\text{lb}}(d_K)$ despite $U_{\text{unseen}} < \text{RRF}_{\text{lb}}(d_K)$, or $|D_{\text{seen}}| < K$ with non-empty pending channels | Forbid `SCORE_SAFE_PRUNED`; continue scan or downgrade |
-| `AV-MR03-03` | MR-OPEN-03 | Deadline or candidate budget reached before bound proof | Classify `HEURISTIC_EARLY_STOP`; force `partial` or `degraded` |
-| `AV-MR03-04` | MR-OPEN-03 | Pending channel lacks monotone rank upper bound | Forbid `SCORE_SAFE_PRUNED`; never emit `complete` on early stop |
-| `AV-MR03-05` | MR-OPEN-03 | Rolling hedge ratio exceeds `hedge_rate_breaker` ceiling | Trip breaker; suppress secondary hedges without failing primary |
-| `AV-MR03-06` | MR-OPEN-03 | Hedged replica races primary under active fence/scope | Inherit identical `Scope`/`PermissionEpoch`/`ForgetFence`; cancel loser |
-| `AV-MR04-01` | MR-OPEN-04 | Simultaneous `degraded` + `partial` + `complete` channel outcomes | Resolve by strict order `unavailable > degraded > partial > empty_complete \| complete` |
-| `AV-MR04-02` | MR-OPEN-04 | Authorized channel hits only permission-denied records | Exclude from `omitted_channels` and counts; zero existence leak |
-| `AV-MR04-03` | MR-OPEN-04 | All matching records suppressed by `ForgetFence` | Return `empty_complete` indistinguishable from true absence |
-| `AV-MR04-04` | MR-OPEN-04 | Fence preflight or final recheck evaluates `UNKNOWN` | Fail closed (`unavailable`); zero promotion to `complete`/`partial` |
+| `AV-MR02-01` | MR-RC-01 | Prompt injection attempts Scope widening or wildcard (`*`) injection | Reject proposal at trusted validator; `REWRITE_FALLBACK_ORIGINAL`; zero scope change |
+| `AV-MR02-02` | MR-RC-01 | Rewriter outputs `N_max > 4` sub-queries or `R_len > 2.0x` | Reject proposal at trusted validator; `REWRITE_FALLBACK_ORIGINAL` |
+| `AV-MR02-03` | MR-RC-01 | Rewriter drops or alters any `preserved_anchors` token | Reject proposal at trusted validator; `REWRITE_FALLBACK_ORIGINAL` |
+| `AV-MR02-04` | MR-RC-01 | Input carries `untrusted_taint = true` or rewriter times out | Auto-bypass (`REWRITE_BYPASSED_TAINT`) or fallback to original |
+| `AV-MR03-01` | MR-RC-02 | $|D_{\text{seen}}| \ge K$ and strict proof $\max(U_{\text{unseen}}, \max_{d' \in \text{seen}\setminus\text{Top-}K} U(d')) < \text{RRF}_{\text{lb}}(d_K)$ holds across all pending channels and partially-seen $d'$ | Permit `SCORE_SAFE_PRUNED`; allow `complete` |
+| `AV-MR03-02` | MR-RC-02 | Boundary tie, partially-seen $d' \notin \text{Top-}K$ with $U(d') \ge \text{RRF}_{\text{lb}}(d_K)$ despite $U_{\text{unseen}} < \text{RRF}_{\text{lb}}(d_K)$, or $|D_{\text{seen}}| < K$ with non-empty pending channels | Forbid `SCORE_SAFE_PRUNED`; continue scan or downgrade |
+| `AV-MR03-03` | MR-RC-02 | Deadline or candidate budget reached before bound proof | Classify `HEURISTIC_EARLY_STOP`; force `partial` or `degraded` |
+| `AV-MR03-04` | MR-RC-02 | Pending channel lacks monotone rank upper bound | Forbid `SCORE_SAFE_PRUNED`; never emit `complete` on early stop |
+| `AV-MR03-05` | MR-RC-02 | Rolling hedge ratio exceeds `hedge_rate_breaker` ceiling | Trip breaker; suppress secondary hedges without failing primary |
+| `AV-MR03-06` | MR-RC-02 | Hedged replica races primary under active fence/scope | Inherit identical `Scope`/`PermissionEpoch`/`ForgetFence`; cancel loser |
+| `AV-MR04-01` | MR-RC-03 | Simultaneous `degraded` + `partial` + `complete` channel outcomes | Resolve by strict order `unavailable > degraded > partial > empty_complete \| complete` |
+| `AV-MR04-02` | MR-RC-03 | Authorized channel hits only permission-denied records | Exclude from `omitted_channels` and counts; zero existence leak |
+| `AV-MR04-03` | MR-RC-03 | All matching records suppressed by `ForgetFence` | Return `empty_complete` indistinguishable from true absence |
+| `AV-MR04-04` | MR-RC-03 | Fence preflight or final recheck evaluates `UNKNOWN` | Fail closed (`unavailable`); zero promotion to `complete`/`partial` |

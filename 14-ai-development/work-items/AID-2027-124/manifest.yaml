@@ -35,7 +35,7 @@ evidence:
 documentation:
   - path: "05-memory-runtime/retrieval-completeness-early-stop-and-untrusted-rewrite-contract.md"
     relationship: design
-    blob_sha: "a258264b6790958bb329d07db6ba96379b1d9203"
+    blob_sha: "bd7e91a85d8f5378e4eea0be21d083c676a37824"
   - path: "docs/en/05-memory-runtime/retrieval-completeness-early-stop-and-untrusted-rewrite-contract.md"
     relationship: design
   - path: "docs/zh-CN/05-memory-runtime/retrieval-completeness-early-stop-and-untrusted-rewrite-contract.md"
@@ -55,6 +55,7 @@ implementation:
 session_evidence:
   - role: "Worker session for Issue #3378 architecture specification authoring and AID-2027-124 provenance registration."
     issue_refs:
+      - "#3378"
       - "#1869"
     implementing_ai_session: "4f8a2c1d-7b3e-4a91-9c52-8e1d6f3a0b47"
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-124/prompt-v1.md"
