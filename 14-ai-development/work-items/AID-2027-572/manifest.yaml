@@ -52,6 +52,7 @@ evidence:
 documentation:
   - path: "06-memory-context/task-requirement-graph-and-marginal-coverage-budget-contract.md"
     relationship: design
+    blob_sha: "5301172799d1328f51b620f59fda85ac98d404b7"
   - path: "docs/en/06-memory-context/task-requirement-graph-and-marginal-coverage-budget-contract.md"
     relationship: reference
   - path: "docs/zh-CN/06-memory-context/task-requirement-graph-and-marginal-coverage-budget-contract.md"
