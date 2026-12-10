@@ -328,7 +328,49 @@ ActorRef / ScopeRef 强类型及 Epoch 单调性校验以已合入的 `crates/me
 
 Break-glass 是独立、短期的人类/管理员路径，不得视为隐式超级用户访问或 Fail-closed 要求的豁免。每次授权必须满足七项条件：自记录激活起最长 15 分钟；非空理由码；可验证审批证据；激活、使用、到期和终止记录可审计；明确限制操作、资源、所有权/适用性 Scope 和受众；激活时记录适用 PermissionEpoch 并在每次受保护操作检查其当前有效性；在最长时限或任何更早的凭据、策略、Session 或 Scope 到期时自动失效。
 
-Break-glass 不得在其明确操作/资源/Scope/受众绑定之外授权，不得绕过 Issuer 验证、身份绑定、Epoch 连续性、撤销检查、ForgetFence 检查或任何 Fail-closed 条件。策略权威不可用、高水位不确定或撤销状态无法验证时，必须阻断受保护 Break-glass 操作。Break-glass 不得隐式授予 `delegate`、验证下游委派或延长/恢复已撤销授予方权限；下游委派必须独立满足第 13 节。Break-glass 不得用于常规自动化、计划任务、后台重试、普通 Adapter 操作或周期性服务授权。自动化操作必须使用可独立验证的 Principal、Scope 和授权；过期 Break-glass 记录不得复用为长期权限。
+Break-glass 不得在其明确操作/资源/Scope/受众绑定之外授权，不得绕过 Issuer 验证、身份绑定、Epoch 连续性、撤销检查、ForgetFence 检查或任何 Fail-closed 条件。策略权威不可用、高水位不确定或撤销状态无法验证时，必须阻断受保护 Break-glass 操作。Break-glass 不得隐式授予 `delegate`、验证下游委派或延长/恢复已撤销授予方权限；下游委派必须独立满足第 13 节。Break-glass 不得用于常规自动化、计划任务、后台重试、普通 Adapter 操作或周期性服务授权。自动化操作必须使用可独立验证的 Principal、Scope 和授权；过期 Break-glass 记录不得复用为长期权限。 Break-Glass Grant Schema、双审批人签名证明、审批人持续资质校验及校验序由 Issue #3247 独立管理。
+
+<a id="partial-scope-projection-and-anti-leakage"></a>
+#### 15.1 部分 Scope 投影与防侧漏
+
+本小节是 Issue #3123 下部分 Scope 读取与集合投影的唯一规范性权威源。它纳入 Owner 选择的 #1128 Option B（收敛路径 3），并记录 #1191 Option C 的依赖边界。独立 addendum 已被取代；历史追溯说明与负向测试向量由 Issue #3123 记录。
+
+**单对象防侧漏。** 调用方按标识查询单个目标对象（Memory、MemoryVersion、Claim、Entity、Relation 或 Provenance 工件）时，边界必须在披露任何目标元数据前应用以下决策表：
+
+| 目标状态 | 调用方授权状态 | 必须返回的错误码 | 规范响应体结构 |
+|---|---|---|---|
+| 目标存在 | 已获授权访问目标及所有披露字段 | `OK` | 已授权负载（完整 Scope 访问时为规范对象；部分 Scope 访问时必须明确标记为非规范投影） |
+| 目标存在 | 未授权、Scope 拒绝、已撤销或被隐藏 | `NOT_FOUND_OR_DENIED` | 规范错误信封；资源元数据、Owner、Scope 与存在性提示均为零 |
+| 目标不存在 | 不适用 | `NOT_FOUND_OR_DENIED` | 与未授权情形逐字节结构相同的规范错误信封 |
+| 目标状态或投影上下文无法验证 | 无法验证或高水位不确定 | `SCOPE_DENIED` | Fail-closed 拒绝；绝不得扩大到 Tenant 或全局 Scope |
+
+Phase 1 中，单对象未授权查询与对象不存在查询必须返回相同错误码及完全相同的规范响应体结构。常数时间执行与时序侧信道防护明确不属于本阶段范围。
+
+**混合权限集合投影。** 对于跨越同时包含已授权与未授权子 Scope 或 Claim 的父 Scope 的集合、搜索、检索、变更馈送或 Context 组装，边界必须在序列化前应用以下规则：
+
+| 查询模式 | 序列化前必须执行的处理 | 元数据、计数、游标与摘要 | 裁决 |
+|---|---|---|---|
+| Phase 1 默认模式（清洗后的部分投影） | 在构造任何聚合引用、摘要、计数或游标前，先计算 Owner I 授权可见的 ClaimRevision 子集；静默排除未授权子 Scope 与隐藏 Claim。 | 清洗 `total_count`、`returned_count`、`has_more`、`next_cursor`、`truncated`、`entity_refs`、`relation_refs`、`source_refs`、`provenance_refs`、摘要及 `content_digest`，使每个字段仅反映授权子集。游标不得编码偏移量、序列 ID 或可揭示隐藏对象的间隙。 | `OK`；只要过滤了任何成员，就必须明确标记为非规范投影。 |
+| 严格模式（`allow_partial_projection = false`） | 检测请求父 Scope 边界内是否存在任何未授权子 Scope 或隐藏 Claim。 | 不得返回任何部分对象，也不得返回指出哪个子 Scope 失败的提示。 | `SCOPE_DENIED` |
+| 上下文不可验证（缺失/有歧义的 `ScopeSet`、高水位不确定或 Claim-to-target 绑定无法证明） | 在序列化前中止。 | 抑制引用或中止查询；无法证明授权绑定即为拒绝。 | `SCOPE_DENIED` |
+
+**非规范 MemoryVersion 投影与 #1191 依赖。**
+
+- **Option B（收敛路径 3）：** 当读取者仅获准访问某个 `MemoryVersion` 中 Claim 的真子集时，必须返回明确标记为非规范且按 Scope 隔离的投影，其中包含 `is_canonical: false`、绑定到 `(authorized_scope_set, permission_epoch, visible_claim_revision_refs)` 的独立 `projection_id`，以及严格基于过滤后可见成员及其派生投影重新计算的 `projection_digest`。
+- **规范不可变性：** 规范 `MemoryVersion` 保持不可变。其规范 `memory_version_id`（可能成为规范摘要探针）及完整规范 `content_digest` 不得复制到投影、用作投影的 `projection_digest`，或披露给部分 Scope 读取者。
+- **#1191 Option C 依赖：** `claim_revision_refs` 是权威成员关系；`entity_refs`、`relation_refs`、`source_refs` 和 `provenance_refs` 是确定性派生投影。聚合引用只能从 Owner I 授权可见的 ClaimRevision 子集派生，绝不得从规范数组复制。本条记录依赖关系，不表示 #1191 已实现或关闭。
+- **派生目标独立授权：** ClaimRevision 可见不代表其引用目标自动获准披露。每个输出的 Entity、Relation、Source 或 Provenance 引用必须同时满足：与 Owner I 授权可见 ClaimRevision 的绑定可验证，且目标本身通过 Owner I 独立授权。任一检查失败时，必须抑制该引用，不得泄漏目标身份或元数据。绑定或目标授权无法验证（包括高水位不确定或 Provenance 不可验证）时，必须以 `SCOPE_DENIED` Fail-closed。
+- **选择器不是授权：** 调用方提供的 `ScopeSet` 仅是投影选择器。披露边界必须将其与 Owner I 授权结果求交并验证；它绝不得扩大访问权限。
+
+**Phase 1 领域模型冻结边界。** 本契约不得引入或暗示以下任何内容：
+
+| Phase 1 冻结非目标 | 必须遵守的边界 |
+|---|---|
+| Policy DSL | 不冻结 Policy DSL 或语法；使用固定类型契约与确定性错误码。 |
+| 分布式多域共识 | 不引入分布式共识；Phase 1 保持 Local-first，使用单节点单调递增的 `PermissionEpoch` 与本地控制高水位。 |
+| ID 算法、Wire Format 或 SQLite DDL | `OpaqueId`、投影标识和 Nonce 保持算法无关的逻辑契约；不冻结 Wire Encoding 或 DDL。 |
+| 物理 Forget 语义 | 逻辑 `ForgetFence` 仍由 Owner D 负责；物理擦除与见证要求仍由 Owner I 既有契约负责。 |
+
 
 <a id="credential-freshness-key-rollover-anti-replay"></a>
 ## 16. 凭据新鲜度、密钥轮换与防重放

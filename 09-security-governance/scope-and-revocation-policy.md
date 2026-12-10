@@ -330,7 +330,49 @@ Revocation MUST propagate through three independent paths: (1) Adapter capabilit
 
 Break-glass is a separate, short-lived human/admin path and MUST NOT be treated as implicit superuser access or exemption from fail-closed requirements. Each authorization MUST satisfy all seven conditions: maximum duration of 15 minutes from recorded activation; a non-empty reason code; verifiable approval evidence; auditable activation, use, expiry and termination records; explicit restrictions on actions, resources, ownership/applicability scopes and audience; recording of the applicable PermissionEpoch at activation and checking its current validity at every protected operation; and automatic expiry at the maximum duration or any earlier bound credential, policy, session or scope expiry.
 
-Break-glass MUST NOT authorize outside its explicit action/resource/Scope/audience bindings, bypass issuer verification, identity binding, epoch continuity, revocation checks, ForgetFence checks or any fail-closed condition. An unavailable policy authority, uncertain high-water mark or unverifiable revocation state MUST block protected Break-glass operations. Break-glass MUST NOT implicitly grant `delegate`, validate downstream delegation, or extend/reinstate revoked grantor authority; downstream delegation MUST independently satisfy Section 13. Break-glass MUST NOT be used for routine automation, scheduled jobs, background retries, ordinary Adapter operation or recurring service authorization. Automated operations MUST use independently verifiable Principal, scope and authorization; an expired Break-glass record MUST NOT be reused as standing permission.
+Break-glass MUST NOT authorize outside its explicit action/resource/Scope/audience bindings, bypass issuer verification, identity binding, epoch continuity, revocation checks, ForgetFence checks or any fail-closed condition. An unavailable policy authority, uncertain high-water mark or unverifiable revocation state MUST block protected Break-glass operations. Break-glass MUST NOT implicitly grant `delegate`, validate downstream delegation, or extend/reinstate revoked grantor authority; downstream delegation MUST independently satisfy Section 13. Break-glass MUST NOT be used for routine automation, scheduled jobs, background retries, ordinary Adapter operation or recurring service authorization. Automated operations MUST use independently verifiable Principal, scope and authorization; an expired Break-glass record MUST NOT be reused as standing permission. The detailed Break-Glass grant schema, dual-approver attestations, continuing approver qualification and validation sequence are governed separately under Issue #3247.
+
+
+<a id="partial-scope-projection-and-anti-leakage"></a>
+#### 15.1 Partial-scope projection and anti-leakage
+
+This subsection is the sole normative authority for partial-scope reads and collection projection under Issue #3123. It incorporates Owner-selected #1128 Option B (convergence path 3) and records the #1191 Option C dependency boundary. The standalone addendum is superseded; historical traceability and negative vectors remain recorded under Issue #3123.
+
+**Single-item anti-leakage.** When a caller queries a single target item (Memory, MemoryVersion, Claim, Entity, Relation, or provenance artifact) by identifier, the boundary MUST apply this decision table before disclosing any target metadata:
+
+| Target state | Caller authorization | Required error code | Canonical response body shape |
+|---|---|---|---|
+| Target exists | Authorized for target and every disclosed field | `OK` | Authorized payload (canonical for full-scope access; explicitly non-canonical projection for partial-scope access) |
+| Target exists | Unauthorized, scope-denied, revoked, or hidden | `NOT_FOUND_OR_DENIED` | Canonical error envelope with zero resource metadata and zero owner, scope, or existence hints |
+| Target does not exist | Not applicable | `NOT_FOUND_OR_DENIED` | Byte-structurally identical canonical error envelope to the unauthorized case |
+| Target state or projection context cannot be verified | Unverifiable or uncertain high-water mark | `SCOPE_DENIED` | Fail-closed denial; MUST NOT widen to tenant or global scope |
+
+For Phase 1, unauthorized and non-existent single-item queries MUST return the same error code and identical canonical response-body structure. Constant-time execution and timing-side-channel resistance are explicitly out of scope.
+
+**Mixed-permission collection projection.** For a collection, search, retrieval, change feed, or Context assembly spanning a parent Scope with authorized and unauthorized child Scopes or Claims, the boundary MUST apply the following rules before serialization:
+
+| Query mode | Required handling before serialization | Metadata, counts, cursors and digests | Verdict |
+|---|---|---|---|
+| Default Phase 1 mode (scrubbed partial projection) | Compute the Owner-I-authorized visible ClaimRevision subset before constructing aggregate references, summaries, counts, or cursors. Silently exclude unauthorized child Scopes and hidden Claims. | Scrub `total_count`, `returned_count`, `has_more`, `next_cursor`, `truncated`, `entity_refs`, `relation_refs`, `source_refs`, `provenance_refs`, summaries, and `content_digest` so every field reflects only the authorized subset. Cursors MUST NOT encode offsets, sequence IDs, or gaps that reveal hidden items. | `OK`; mark the result explicitly non-canonical whenever any member was filtered. |
+| Strict mode (`allow_partial_projection = false`) | Detect any unauthorized child Scope or hidden Claim within the requested parent-Scope boundary. | Emit zero partial items and zero hints identifying which child Scope failed. | `SCOPE_DENIED` |
+| Unverifiable context (missing/ambiguous `ScopeSet`, uncertain high-water mark, or unprovable Claim-to-target binding) | Abort before serialization. | Suppress the reference or abort the query; inability to prove authorization is denial. | `SCOPE_DENIED` |
+
+**Non-canonical MemoryVersion projection and #1191 dependency.**
+
+- **Option B (convergence path 3):** When a reader is authorized for only a proper subset of Claims in a `MemoryVersion`, return an explicitly non-canonical, Scope-specific projection with `is_canonical: false`, an independent `projection_id` bound to `(authorized_scope_set, permission_epoch, visible_claim_revision_refs)`, and a recomputed `projection_digest` calculated strictly over the filtered visible membership and its derived projections.
+- **Canonical immutability:** The canonical `MemoryVersion` remains immutable. Its canonical `memory_version_id` (when it could act as a canonical-digest oracle) and full canonical `content_digest` MUST NOT be copied into the projection, used as its `projection_digest`, or disclosed to a partial-scope reader.
+- **#1191 Option C dependency:** `claim_revision_refs` is authoritative membership; `entity_refs`, `relation_refs`, `source_refs`, and `provenance_refs` are deterministic derived projections. Derive aggregate references only from the Owner-I-authorized visible ClaimRevision subset; never copy them from canonical arrays. This records the dependency and does not claim #1191 implementation or closure.
+- **Independent target authorization:** A visible ClaimRevision does not authorize its referenced targets. Every emitted Entity, Relation, Source, or Provenance reference MUST have both a verifiable binding to an Owner-I-authorized visible ClaimRevision and independent Owner I authorization for the target. If either check fails, suppress the reference without target identity or metadata leakage. If binding or target authorization is unverifiable (including uncertain high-water mark or unverifiable provenance), fail closed with `SCOPE_DENIED`.
+- **Selector is not authorization:** A caller-supplied `ScopeSet` is only a projection selector. Intersect it with and validate it against an Owner I authorization result at the disclosure boundary. It MUST NEVER widen access.
+
+**Phase 1 domain-model freeze boundary.** This contract MUST NOT introduce or imply any of the following:
+
+| Phase 1 freeze non-goal | Required boundary |
+|---|---|
+| Policy DSL | No policy DSL or grammar is frozen; use fixed typed contracts and deterministic error codes. |
+| Distributed multi-domain consensus | No distributed consensus is introduced; Phase 1 remains Local-first with single-node monotonic `PermissionEpoch` and local control high-water marks. |
+| ID algorithm, wire format, or SQLite DDL | `OpaqueId`, projection identifiers and nonce remain algorithm-agnostic logical contracts; no wire encoding or DDL is frozen. |
+| Physical Forget semantics | Logical `ForgetFence` remains under Owner D; physical erasure and witness requirements remain under existing Owner I contracts. |
 
 
 <a id="credential-freshness-key-rollover-anti-replay"></a>
