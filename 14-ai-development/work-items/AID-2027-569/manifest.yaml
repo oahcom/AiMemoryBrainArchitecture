@@ -52,6 +52,7 @@ evidence:
 documentation:
   - path: "04-memory-compiler/recompile-child-work-identity-and-receipt-retention-contract.md"
     relationship: design
+    blob_sha: "53842d5e84f8771903b57badb836bea4937fc4f1"
   - path: "docs/en/04-memory-compiler/recompile-child-work-identity-and-receipt-retention-contract.md"
     relationship: reference
   - path: "docs/zh-CN/04-memory-compiler/recompile-child-work-identity-and-receipt-retention-contract.md"
