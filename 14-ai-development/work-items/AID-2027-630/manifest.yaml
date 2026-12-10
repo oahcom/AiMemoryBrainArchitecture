@@ -14,8 +14,9 @@ acceptance_authority: NOT_ASSIGNED
 attribution: "User-authorized pure-architecture contract delivery for Issue #3501 (PR #3690) targeting release/2026-12-10."
 date: "2026-12-10"
 repository: oahcom/AiMemoryBrainArchitecture
-base_branch: release/2026-12-10
+base_branch: release/2026-12-11
 base_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
+pull_request: 3690
 scope:
   objective: "Deliver standalone pure-architecture contract and 1:1 EN/ZH bilingual mirrors for Issue #3501 (PR #3690) bound 1-to-1 to AID-2027-630."
   in_scope:
@@ -48,14 +49,11 @@ documentation:
   - path: "14-ai-development/work-items/AID-2027-630/session-evidence.md"
     relationship: evidence
 implementation:
-  status: IMPLEMENTED
+  status: NOT_APPLICABLE
   summary: "Standalone pure-architecture contract and 1:1 EN/ZH mirrors for Issue #3501 (PR #3690) plus AID-2027-630 bundle."
-  files_changed:
-    - "09-security-governance/policy-exception-breakglass-dual-control-and-expiry-contract.md"
-    - "docs/en/09-security-governance/policy-exception-breakglass-dual-control-and-expiry-contract.md"
-    - "docs/zh-CN/09-security-governance/policy-exception-breakglass-dual-control-and-expiry-contract.md"
+  files_changed: []
   tests:
-    - "python3 scripts/check_document_management.py --require-changed origin/release/2026-12-10"
+    - "python3 scripts/check_document_management.py --require-changed origin/release/2026-12-11"
     - "python3 scripts/check_source_revision_pointers.py"
     - "python3 scripts/check_bilingual_docs.py"
     - "python3 scripts/ci/check_work_item_documentation_links.py --tree HEAD"
