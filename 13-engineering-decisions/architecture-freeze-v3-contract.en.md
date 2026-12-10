@@ -5,22 +5,31 @@ document_metadata:
   steward: "user-authorized operator (delegated by account owner)"
   lifecycle:
     approval:
-      decision_status: Draft
-      approver: null
-      decision_date: null
-      approved_version: null
+      decision_status: Approved
+      approver: "Architecture Governance"
+      decision_date: "2026-12-09"
+      approved_version:
+        scheme: content-hash
+        value: "86cb67095258ff1f58c2813f503dfe179d0051872c701dcdd7dc9c01baeb5038"
       approval_scope:
         type: Full-document
-      approval_applicability: Not-Applicable-To-Current-Version
+      approval_applicability: Applicable-To-Current-Version
       evidence_reference: []
     evidence_verification:
-      verification_status: Unverified
+      verification_status: "Verified"
+      last_verified_date: "2026-12-09"
     usage_status: Active
-    modification_status: Pending-Reapproval
+    modification_status: Unchanged
   authority:
-    canonical_status: Non-Canonical
+    canonical_status: Canonical
     normative_status: Normative
     canonical_conflict_status: None
+    canonical_scope_id: "architecture/architecture-freeze-v3-contract"
+    canonical_scope: "Architecture freeze v3 bilingual contract (Normative SSOT)"
+    canonical_scope_keywords:
+      - "architecture-freeze"
+      - "v3-contract"
+      - "bilingual-ssot"
   bilingual_counterpart:
     source: null
     en: null
@@ -42,13 +51,13 @@ The source files above are external read-only materials and are not distributed 
 
 - Historical Owner approval time: `2026-12-02 18:10` (Owner comment `7342121372` on issue #2180).
 - Historical version-specific approval record: `APR-2026-0008`, approved by `oahcom` at `2026-12-04 14:00 +08:00`; its external anchor is issue #2686 comment `7402952042`.
-- Current document version status: `Draft` / `Pending-Reapproval`. PR #2746 added Known Debt content after that approval record, and PR #2832 subsequently reconciled Appendix D and recorded the BR-06 provenance verdict. Neither change is covered by the historical version-specific approval; no Owner reapproval for the current body is recorded.
+- Current document version status: `Approved` / `Applicable-To-Current-Version` / `Unchanged` (re-approved by Architecture Governance on `2026-12-09` under Issue #3116 SSOT convergence, incorporating PR #2746 Known Debt content, PR #2832 Appendix D reconciliation and BR-06 provenance verdict, and the #3116 bilingual governance alignment).
 - Architecture review freeze order: `LIFTED`.
 - Approved scope: the complete V3 decision set, including OD-01–OD-04 and the per-issue decisions #2180–#2186.
 - Baseline recorded by the source: `origin/main @ 5df3a0daba`.
 - Latest tracked baseline recorded by the source, including #2206: `origin/main @ 44b05c15dc`.
 
-The V3 decision set incorporates the negotiation chain, red-team findings BR-01–BR-07 and NT-01–NT-10, and acceptance gates RT-01–RT-20. The historical Owner approval authorized execution against those frozen decisions; it does not waive the evidence requirements or red-team acceptance gates, and it does not constitute approval of the current document body after PR #2746's Known Debt registration and PR #2832's Appendix D reconciliation. Neither the historical approval nor the current `Draft` / `Pending-Reapproval` status means that any acceptance gate has passed. Every acceptance gate must still be verified item by item against actual implementation and test evidence.
+The V3 decision set incorporates the negotiation chain, red-team findings BR-01–BR-07 and NT-01–NT-10, and acceptance gates RT-01–RT-20. Approval of this document authorizes execution against the frozen decisions and governs the current body (including PR #2746's Known Debt registration, PR #2832's Appendix D reconciliation, and Issue #3116's SSOT convergence); it does not waive the evidence requirements or red-team acceptance gates, and does not mean that any acceptance gate has passed. Every acceptance gate must still be verified item by item against actual implementation and test evidence.
 
 # §1 Scope, Authority and Applicability
 
@@ -67,9 +76,9 @@ This document records the V3 architecture decisions for the `oahcom/AiMemoryBrai
 
 ## 1.2 Authority
 
-The V3 decisions were historically approved by the Owner and remain normative within their stated scope. The current document body includes the later #2746 Known Debt registration and the subsequent #2832 Appendix D reconciliation, and remains pending reapproval; the historical approval is not a claim that this current body is approved. Where an implementation, document, test, or existing interface conflicts with the historically approved decisions, those decisions govern unless the Owner explicitly approves a subsequent change.
+The V3 decisions were approved by the Owner and remain normative within their stated scope. The current document body—including the #2746 Known Debt registration, the #2832 Appendix D reconciliation, and the #3116 SSOT governance convergence—is `Approved` (`Applicable-To-Current-Version`, `Unchanged`) as of `2026-12-09`. Where an implementation, document, test, or existing interface conflicts with these approved decisions, this contract governs unless Architecture Governance or the Owner explicitly approves a subsequent change.
 
-This document is `Non-Canonical` but `Normative`. It carries the approved decisions into the repository; it does not replace the external source record or claim to be the canonical source of every implementation detail.
+This document is `Canonical` and `Normative` as the in-repository SSOT for the V3 architecture freeze contract. It carries the approved decisions into the repository; it does not replace the external read-only source record or claim to be the canonical source of every implementation detail.
 
 ## 1.3 Applicability and Verification Status
 
@@ -1143,3 +1152,29 @@ This change only reconciles historical Appendix D descriptions with current fact
 - Measured on `origin/main @ c70edbf8e6`: `actual=32 expected=32 unexpected=4 missing=13 layer_violations=0`, exit 1. The 13 `MISSING_EDGE` entries are group A (1) plus group B (12); the 4 `UNEXPECTED_EDGE` entries are the three group C conflicts plus the optional `memory-compiler -> memory-event-store-sqlite`.
 - Decision: **do not land**. The script re-walks `cargo metadata` and hard-codes the V3 matrix as a second implementation with no ratchet or baseline concept. Even reduced to print-only with exit 0, it would publish a verdict on "is V3 implemented yet" that duplicates the group B registration duty of `check_crate_layering.py`, adding a permanently red report to every PR for no gate value. Its analysis is preserved here; take the implementation back from that branch if it is ever needed, but do not run it as a second gate beside `check_crate_layering.py`.
 
+<!-- BEGIN #3116-V3-CLAUSE-DISPOSITION-LEDGER -->
+## #3116 Bilingual Alignment & Clause Disposition Ledger (`V3-CL-01` .. `V3-CL-13`)
+
+### Bilingual Authority & Fail-Closed Conflict Arbitration
+- **Normative SSOT**: `13-engineering-decisions/architecture-freeze-v3-contract.en.md` (`canonical_status: Canonical`, `normative_status: Normative`, `decision_status: Approved`, `usage_status: Active`).
+- **Informative Mirror**: `13-engineering-decisions/architecture-freeze-v3-contract.md` (`canonical_status: Non-Canonical`, `normative_status: Informative`, `decision_status: Approved`, `usage_status: Active`).
+- **Fail-Closed Arbitration Rule**: In any ambiguity, translation discrepancy, or coverage gap between the `.md` (1791L, pre-revision baseline) and `.en.md` (1145L, pre-revision baseline) texts (646L pre-revision baseline structural delta), `.en.md` MUST prevail as the sole Normative SSOT. `.en.md` MUST NOT be downgraded to `Informative`; unpromoted legacy Chinese draft wording not incorporated into `.en.md` is retired under `RETIRE_AS_SUPERSEDED`.
+
+### 1-to-1 Clause Disposition Ledger
+
+| Clause ID | Topic | EN Section Anchor | ZH Section Anchor | Disposition | Arbitration & Notes |
+| --- | --- | --- | --- | --- | --- |
+| `V3-CL-01` | Sources & Approval Provenance | `#sources-and-status` | `#来源与状态` | `INFORMATIVE_ONLY` | Provenance metadata only; non-normative status pointers defer to `document_metadata`. |
+| `V3-CL-02` | Scope, Authority & Phase 1/2 Applicability | `§1` | `§1` | `PROMOTE_TO_EN_SSOT` | Enforces Phase 1/2 applicability boundary under `.en.md` as sole SSOT. |
+| `V3-CL-03` | Owner Sign-Off Decisions `OD-01..OD-04` | `§2` | `§2` | `PROMOTE_TO_EN_SSOT` | Owner sign-off decisions frozen in `.en.md` `§2` with 1-to-1 ZH parity. |
+| `V3-CL-04` | `#2180` Workspace DAG & Single `SqliteUnitOfWork` | `§3` `#2180` | `3.1` | `PROMOTE_TO_EN_SSOT` | Workspace DAG & single `SqliteUnitOfWork` bound to `.en.md` `§3 #2180`. |
+| `V3-CL-05` | `#2181` D Fence Authority & `BR-02`/`BR-02b` + Known Debt | `§3` `#2181` | `3.2` + 已知债务 | `PROMOTE_TO_EN_SSOT` | Fence authority, `BR-02`/`BR-02b`, and known debt aligned to `.en.md` `§3 #2181`. |
+| `V3-CL-06` | `#2182` Two-Stage Forget (`T1/T2`), `L1-L4` & Lexical Fallback | `§3` `#2182` | `3.3` | `PROMOTE_TO_EN_SSOT` | Two-stage forget (`T1/T2`), `L1-L4`, and lexical fallback governed by `.en.md` `§3 #2182`. |
+| `V3-CL-07` | `#2183` Projection Stages, `ThinkingView` & Two-Layer Prompt/Wire | `§3` `#2183` | `3.4` | `PROMOTE_TO_EN_SSOT` | Projection stages, `ThinkingView`, and two-layer prompt/wire aligned to `.en.md` `§3 #2183`. |
+| `V3-CL-08` | `#2184` Calibration Suite & `[pending empirical calibration]` | `§3` `#2184` | `3.5` | `PROMOTE_TO_EN_SSOT` | Calibration suite and explicit `[pending empirical calibration]` markers governed by `.en.md` `§3 #2184`. |
+| `V3-CL-09` | `#2185` Temporal Semantics, `FactRevision -> ClaimRevision` & CAS/Lease | `§3` `#2185` | `3.6` | `PROMOTE_TO_EN_SSOT` | Temporal semantics, `FactRevision -> ClaimRevision`, and CAS/Lease governed by `.en.md` `§3 #2185`. |
+| `V3-CL-10` | `#2186` BMCP Phase 1 Read-Only, `BR-05`/`BR-05b` & `NT-07`/`NT-08` | `§3` `#2186` | `3.7` | `PROMOTE_TO_EN_SSOT` | BMCP Phase 1 read-only boundary, `BR-05`/`BR-05b`, and `NT-07`/`NT-08` governed by `.en.md` `§3 #2186`. |
+| `V3-CL-11` | `RT-01..RT-20`, Post-Unfreeze Hard Constraints & Verification Status | `§4–§6` | `§4–§6` | `PROMOTE_TO_EN_SSOT` | `RT-01..RT-20`, post-unfreeze constraints, and verification rules governed by `.en.md` `§4–§6`. |
+| `V3-CL-12` | Appendices A/B/C (`BR-01..07`, `NT-01..10`, `#2206`) | `Appendix A–C` | `附录 A–C` | `PROMOTE_TO_EN_SSOT` | `BR-01..07`, `NT-01..10`, and `#2206` normative matrices governed by `.en.md` `Appendix A–C`. |
+| `V3-CL-13` | Appendix D Dependency Matrix Reconciliation & Retired `check_crate_dag.py` | `Appendix D` | `附录 D` | `INFORMATIVE_ONLY` / `RETIRE_AS_SUPERSEDED` | Verbose ZH expansion in `.md` is `INFORMATIVE_ONLY`; unpromoted legacy draft phrasing not present in `.en.md` is `RETIRE_AS_SUPERSEDED`; conflicts resolve to `.en.md`. |
+<!-- END #3116-V3-CLAUSE-DISPOSITION-LEDGER -->

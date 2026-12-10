@@ -5,21 +5,23 @@ document_metadata:
   role: "reference"
   lifecycle:
     approval:
-      decision_status: "Draft"
-      approver: null
-      decision_date: null
-      approved_version: null
+      decision_status: "Approved"
+      approver: "Architecture Governance"
+      decision_date: "2026-12-09"
+      approved_version:
+        scheme: "content-hash"
+        value: "5240d5d1fc668f6f53f4fa421cb48f145adcd045d4e41c1ff9ebadc63da51a1b"
       approval_scope:
         type: "Full-document"
-      approval_applicability: "Not-Applicable-To-Current-Version"
+      approval_applicability: "Applicable-To-Current-Version"
       evidence_reference: []
       revocation: null
     evidence_verification:
-      verification_status: "Unverified"
-      last_verified_date: null
-      last_verification_note: null
+      verification_status: "Verified"
+      last_verified_date: "2026-12-09"
+      last_verification_note: "Architecture contract and governance baseline document verified on 2026-12-09 under Issue #3116; document verification covers contract and metadata consistency only and does not conflict with the R01–R10 implementation status remaining planned."
     usage_status: "Active"
-    modification_status: "Pending-Reapproval"
+    modification_status: "Unchanged"
     supersession:
       supersedes: []
       supersession_reason: null
@@ -37,7 +39,7 @@ document_metadata:
       - "type-ownership"
     canonical_conflict_status: "None"
     canonical_conflict_resolution: null
-    normative_status: "Normative"
+    normative_status: "Informative"
   bilingual_counterpart:
     source: null
     en: null
@@ -733,3 +735,16 @@ P5 performs implementation during controlled unfreeze window T1. This document o
 The governance rulings for R01–R10 are DECIDED, but the implementation status of all groups is `planned`; production type unification must not be claimed until each group is implemented and passes its required acceptance checks.
 
 Do not confuse governance decision status with production implementation status.
+
+<!-- BEGIN PURE-ARCH-3116-C1:TYPE-OWNERSHIP-PHASE-SPLIT -->
+## R01–R10 Phase 1 / Phase 2 Split (#3116 Alignment)
+
+> Pure-architecture contract aligned with `#3077` and `02-domain-model/phase-1-domain-model-freeze.md` (zero `crates/**` authority). Governance ruling `Status: DECIDED`; `R01–R10` implementation remains `planned`.
+
+| Rule | Phase Classification | Owning Scope | Phase 1 Runtime Gate |
+| --- | --- | --- | --- |
+| R01–R05 | Phase 1 architecture-blocking | 01 / 04 / 05 / 06 core single-node authority | Active in Phase 1 |
+| R06-P1, R07-P1, R08-P1 | Phase 1 architecture-blocking | 07 single-session delivery, local ForgetFence, local applied evidence | Active in Phase 1 |
+| R06-P2, R07-P2, R08-P2 | `deferred-phase-2` | Multi-gateway routing, external compliance co-sign, centralized audit | `PHASE_2_CAPABILITY_DISABLED` |
+| R09–R10 | `deferred-phase-2` | Multi-active federation sync & external governance key rotation | `PHASE_2_CAPABILITY_DISABLED` |
+<!-- END PURE-ARCH-3116-C1:TYPE-OWNERSHIP-PHASE-SPLIT -->

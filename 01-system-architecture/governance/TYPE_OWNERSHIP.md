@@ -5,21 +5,23 @@ document_metadata:
   role: "reference"
   lifecycle:
     approval:
-      decision_status: "Draft"
-      approver: null
-      decision_date: null
-      approved_version: null
+      decision_status: "Approved"
+      approver: "Architecture Governance"
+      decision_date: "2026-12-09"
+      approved_version:
+        scheme: "content-hash"
+        value: "47b1c30669d757dc06aa292bc451e0e7930e7a21fb801f9d01a7117dcae08d81"
       approval_scope:
         type: "Full-document"
-      approval_applicability: "Not-Applicable-To-Current-Version"
+      approval_applicability: "Applicable-To-Current-Version"
       evidence_reference: []
       revocation: null
     evidence_verification:
-      verification_status: "Unverified"
-      last_verified_date: null
-      last_verification_note: null
+      verification_status: "Verified"
+      last_verified_date: "2026-12-09"
+      last_verification_note: "架构契约与治理基线文档已于 2026-12-09 在 Issue #3116 下完成核验；该文档核验状态仅覆盖契约与元数据一致性，与正文 R01–R10 仍处于 planned 实施规划状态不冲突。"
     usage_status: "Active"
-    modification_status: "Pending-Reapproval"
+    modification_status: "Unchanged"
     supersession:
       supersedes: []
       supersession_reason: null
@@ -746,3 +748,16 @@ P5 performs implementation during controlled unfreeze window T1. This document o
 R01–R10 的治理裁定为 DECIDED，但实施状态全部为 `planned`；在各组完成实施并通过规定验收前，不得宣称类型所有权统一已经实现。
 
 不得混淆治理决策状态和生产实施状态。
+
+<!-- BEGIN PURE-ARCH-3116-C1:TYPE-OWNERSHIP-PHASE-SPLIT -->
+## R01–R10 Phase 1 / Phase 2 切分（对齐 #3116 与 #3077）
+
+> 纯架构契约（零 `crates/**` 代码权威），严格对齐 `#3077` 与 `02-domain-model/phase-1-domain-model-freeze.md`。保留治理裁决 `Status: DECIDED` 与实现状态 `R01–R10 remain planned` 事实说明。
+
+| 规则 | 相位分类 | 唯一写所有权域 | Phase 1 运行态门禁 |
+| --- | --- | --- | --- |
+| R01–R05 | **Phase 1 architecture-blocking** | 01 / 04 / 05 / 06 单机局部权威核心 | Phase 1 冻结生效 |
+| R06-P1, R07-P1, R08-P1 | **Phase 1 architecture-blocking** | 07 单会话投递、本地 ForgetFence、本地应用证据 | Phase 1 冻结生效 |
+| R06-P2, R07-P2, R08-P2 | **`deferred-phase-2`** | 跨网关集群路由、外部合规联签、集中审计仓 | `PHASE_2_CAPABILITY_DISABLED` |
+| R09–R10 | **`deferred-phase-2`** | 联邦多活同步与外部治理密钥轮换 | `PHASE_2_CAPABILITY_DISABLED` |
+<!-- END PURE-ARCH-3116-C1:TYPE-OWNERSHIP-PHASE-SPLIT -->

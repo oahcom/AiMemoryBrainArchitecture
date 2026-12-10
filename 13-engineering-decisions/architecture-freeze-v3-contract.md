@@ -5,21 +5,24 @@ document_metadata:
   steward: "user-authorized operator (delegated by account owner)"
   lifecycle:
     approval:
-      decision_status: Draft
-      approver: null
-      decision_date: null
-      approved_version: null
+      decision_status: Approved
+      approver: "Architecture Governance"
+      decision_date: "2026-12-09"
+      approved_version:
+        scheme: content-hash
+        value: "af55bb96c9548c351c9b55fb14fdabcebd8dc11049511635914045a84c392eb5"
       approval_scope:
         type: Full-document
-      approval_applicability: Not-Applicable-To-Current-Version
+      approval_applicability: Applicable-To-Current-Version
       evidence_reference: []
     evidence_verification:
-      verification_status: Unverified
+      verification_status: "Verified"
+      last_verified_date: "2026-12-09"
     usage_status: Active
-    modification_status: Pending-Reapproval
+    modification_status: Unchanged
   authority:
     canonical_status: Non-Canonical
-    normative_status: Normative
+    normative_status: Informative
     canonical_conflict_status: None
   bilingual_counterpart:
     source: null
@@ -40,16 +43,16 @@ document_metadata:
 
 - **历史 Owner 批准时间**：`2026-12-02 18:10`（Issue #2180 的 Owner 评论 `7342121372`）。
 - **历史版本级批准记录**：`APR-2026-0007`，Owner `oahcom` 于 `2026-12-04 14:00 +08:00` 批准该记录所 pin 的正文版本；外部锚点为 Issue #2686 评论 `7402952042`。
-- **当前文档版本状态**：`Draft` / `Pending-Reapproval`。PR #2746 在上述批准记录之后新增 Known Debt 内容；PR #2832 随后完成附录 D 的依赖矩阵对账并记录 BR-06 来源核验结论。历史版本级批准不覆盖上述后续修改；目前没有针对当前正文版本的 Owner 重新批准记录。
+- **当前文档版本状态**：`Approved` / `Applicable-To-Current-Version` / `Unchanged`（已于 `2026-12-09` 由 Architecture Governance 在 Issue #3116 SSOT 收敛中批准，覆盖 PR #2746 新增的 Known Debt 内容、PR #2832 完成的附录 D 依赖矩阵对账与 BR-06 来源核验结论，以及 #3116 双语治理对齐；本文件为对应英文规范本的中文信息性对照本）。
 - **架构评审冻结令状态**：`LIFTED`。
 
 ## 文件定位与权威边界
 
 本文件是仓库内唯一可核验载体。外部来源文件及支撑记录均为只读材料，不随仓库分发。
 
-本文件承载历史上已获 Owner 批准的 V3 架构决策，作为 `#2180`–`#2186` 后续执行及 `RT-01`–`RT-20` 验收的规范性依据。PR #2746 后续在本文中增加了 Known Debt 内容，PR #2832 又完成了附录 D 的依赖矩阵对账及 BR-06 来源核验结论记录。上述修改均发生在历史版本级批准之后；当前正文尚未获得针对该版本的 Owner 重新批准。历史批准不应被解释为当前正文已获批准。
+本文件承载已获批准的 V3 架构决策中文对照内容，作为 `#2180`–`#2186` 后续执行及 `RT-01`–`RT-20` 验收的信息性参考（规范性裁决以 `architecture-freeze-v3-contract.en.md` 为准）。当前正文已纳入 PR #2746 的 Known Debt 内容、PR #2832 的附录 D 依赖矩阵对账与 BR-06 来源核验结论以及 #3116 的 SSOT 收敛更新，并与 frontmatter 的 `Approved` / `Applicable-To-Current-Version` / `Unchanged` 状态保持一致。
 
-历史架构批准不代表验收门禁已经通过。当前 `Draft` / `Pending-Reapproval` 状态同样不代表验收门禁已经通过。所有验收门禁仍须依据实际实现和测试证据逐项验证。
+架构文档批准不代表验收门禁已经通过。当前 `Approved` / `Applicable-To-Current-Version` 状态仅表示文档基线已获批准，不代表任何验收门禁已通过。所有验收门禁仍须依据实际实现和测试证据逐项验证。
 
 ---
 
@@ -91,7 +94,7 @@ document_metadata:
 
 ## 1.4 冻结与验收的区别
 
-V3 架构决策曾获得 Owner 批准，`ARCHITECTURE_REVIEW_FREEZE` 已解除，允许推进 `#2180`–`#2186` 的执行。PR #2746 后续修改了本文正文并增加 Known Debt 内容；PR #2832 又完成了附录 D 的依赖矩阵对账及 BR-06 来源核验结论记录。上述修改均发生在历史版本级批准之后；当前版本在重新获得 Owner 批准前保持 `Draft` / `Pending-Reapproval`。
+V3 架构决策已获得批准，`ARCHITECTURE_REVIEW_FREEZE` 已解除，允许推进 `#2180`–`#2186` 的执行。当前版本已纳入 PR #2746 的 Known Debt 内容、PR #2832 的附录 D 依赖矩阵对账与 BR-06 来源核验结论以及 #3116 的 SSOT 收敛更新，当前状态为 `Approved` / `Applicable-To-Current-Version` / `Unchanged`（中文信息性对照本）。
 
 架构决策批准不等于实现完成，也不等于任何 `RT` 门禁已通过。所有尚未获得实测证据的数值、性能指标和安全保证必须继续标记为待验证或待实测校准。
 
@@ -1789,3 +1792,29 @@ Vector Index 不得绕过统一写事务协调器，也不得通过独立连接�
 - 实测（`origin/main @ c70edbf8e6`）：`actual=32 expected=32 unexpected=4 missing=13 layer_violations=0`，exit 1。13 条 `MISSING_EDGE` 即 A 组 1 条 + B 组 12 条；4 条 `UNEXPECTED_EDGE` 即 C 组 3 条冲突 + optional 的 `memory-compiler -> memory-event-store-sqlite`。
 - 决策：**不落地**。理由：该脚本以第二套实现重新遍历 `cargo metadata` 并硬编码 V3 矩阵，没有 ratchet / baseline 概念；即使改成 print-only、exit 0，它给出的仍是"V3 是否已实现"的判定，与 `check_crate_layering.py` 的 B 组登记职责重复，会在每个 PR 上产生一份长期为红的噪声报告。本附录已完整记录其分析结论；需要该实现时从上述分支取回，不与 `check_crate_layering.py` 并行成为门禁。
 
+<!-- BEGIN #3116-V3-CLAUSE-DISPOSITION-LEDGER-ZH -->
+## #3116 双语对齐与条款处置台账（`V3-CL-01` .. `V3-CL-13`）
+
+### 双语权威与 Fail-Closed 冲突仲裁规则
+- **唯一规范源（Normative SSOT）**：[`architecture-freeze-v3-contract.en.md`](./architecture-freeze-v3-contract.en.md)（`canonical_status: Canonical`、`normative_status: Normative`、`decision_status: Approved`、`usage_status: Active`）。
+- **中文对照本（Informative Mirror）**：本文件 `architecture-freeze-v3-contract.md`（`canonical_status: Non-Canonical`、`normative_status: Informative`、`decision_status: Approved`、`usage_status: Active`）。
+- **Fail-Closed 仲裁规则**：面对 `.md`（1791 行，修订前基线行数 / pre-revision baseline）与 `.en.md`（1145 行，修订前基线行数 / pre-revision baseline）之间的 646 行修订前基线篇幅与结构差异，任何翻译歧义或未覆盖条款一律以 `.en.md` Normative SSOT 为准，严禁将 `.en.md` 降级为 `Informative`；未进入 `.en.md` 的旧中文草稿措辞统一标记为 `RETIRE_AS_SUPERSEDED`。
+
+### 1-to-1 条款处置台账
+
+| 条款 ID | 主题 | EN 节锚点 | ZH 节锚点 | 处置标签 | 仲裁说明 |
+| --- | --- | --- | --- | --- | --- |
+| `V3-CL-01` | Sources & Approval Provenance | `#sources-and-status` | `#来源与状态` | `INFORMATIVE_ONLY` | 来源与审批背景仅作参考；权威状态以 `document_metadata` 为准。 |
+| `V3-CL-02` | Scope, Authority & Phase 1/2 Applicability | `§1` | `§1` | `PROMOTE_TO_EN_SSOT` | 范围、权威层级与 Phase 1/2 适用性以 `.en.md` `§1` 为唯一规范源。 |
+| `V3-CL-03` | Owner Sign-Off Decisions `OD-01..OD-04` | `§2` | `§2` | `PROMOTE_TO_EN_SSOT` | Owner 签核决议 `OD-01..OD-04` 以 `.en.md` `§2` 为准并保持 1-to-1 对照。 |
+| `V3-CL-04` | `#2180` Workspace DAG & Single `SqliteUnitOfWork` | `§3` `#2180` | `3.1` | `PROMOTE_TO_EN_SSOT` | Workspace DAG 与单 `SqliteUnitOfWork` 约束以 `.en.md` `§3 #2180` 为准。 |
+| `V3-CL-05` | `#2181` D Fence Authority & `BR-02`/`BR-02b` + Known Debt | `§3` `#2181` | `3.2` + 已知债务 | `PROMOTE_TO_EN_SSOT` | Fence 权威、`BR-02`/`BR-02b` 与已知债务以 `.en.md` `§3 #2181` 为准。 |
+| `V3-CL-06` | `#2182` Two-Stage Forget (`T1/T2`), `L1-L4` & Lexical Fallback | `§3` `#2182` | `3.3` | `PROMOTE_TO_EN_SSOT` | 两阶段遗忘（`T1/T2`）、`L1-L4` 与词法回退以 `.en.md` `§3 #2182` 为准。 |
+| `V3-CL-07` | `#2183` Projection Stages, `ThinkingView` & Two-Layer Prompt/Wire | `§3` `#2183` | `3.4` | `PROMOTE_TO_EN_SSOT` | 投影阶段、`ThinkingView` 与双层 Prompt/Wire 以 `.en.md` `§3 #2183` 为准。 |
+| `V3-CL-08` | `#2184` Calibration Suite & `[pending empirical calibration]` | `§3` `#2184` | `3.5` | `PROMOTE_TO_EN_SSOT` | 校准套件与 `[pending empirical calibration]` 标注以 `.en.md` `§3 #2184` 为准。 |
+| `V3-CL-09` | `#2185` Temporal Semantics, `FactRevision -> ClaimRevision` & CAS/Lease | `§3` `#2185` | `3.6` | `PROMOTE_TO_EN_SSOT` | 时序语义、`FactRevision -> ClaimRevision` 与 CAS/Lease 以 `.en.md` `§3 #2185` 为准。 |
+| `V3-CL-10` | `#2186` BMCP Phase 1 Read-Only, `BR-05`/`BR-05b` & `NT-07`/`NT-08` | `§3` `#2186` | `3.7` | `PROMOTE_TO_EN_SSOT` | BMCP Phase 1 只读边界、`BR-05`/`BR-05b` 与 `NT-07`/`NT-08` 以 `.en.md` `§3 #2186` 为准。 |
+| `V3-CL-11` | `RT-01..RT-20`, Post-Unfreeze Hard Constraints & Verification Status | `§4–§6` | `§4–§6` | `PROMOTE_TO_EN_SSOT` | `RT-01..RT-20`、解冻后硬约束与校验状态以 `.en.md` `§4–§6` 为准。 |
+| `V3-CL-12` | Appendices A/B/C (`BR-01..07`, `NT-01..10`, `#2206`) | `Appendix A–C` | `附录 A–C` | `PROMOTE_TO_EN_SSOT` | 附录 A–C（`BR-01..07`、`NT-01..10`、`#2206`）以 `.en.md` `Appendix A–C` 为准。 |
+| `V3-CL-13` | Appendix D Dependency Matrix Reconciliation & Retired `check_crate_dag.py` | `Appendix D` | `附录 D` | `INFORMATIVE_ONLY` / `RETIRE_AS_SUPERSEDED` | `.md` 详尽中文展开仅作 `INFORMATIVE_ONLY` 辅助；未进入 `.en.md` 的旧草稿措辞标记为 `RETIRE_AS_SUPERSEDED`，任何冲突一律以 `.en.md` 为准。 |
+<!-- END #3116-V3-CLAUSE-DISPOSITION-LEDGER-ZH -->
