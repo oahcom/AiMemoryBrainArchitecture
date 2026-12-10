@@ -57,14 +57,14 @@ PR #3041 was forward-reverted by #3085 because it lacked joint Owner B and Owner
 3. **Owner E (Memory Compiler / Ingestion) Authority**: Owns event ingestion, extraction orchestration, and gap-free watermark handoff into logical domain objects. Owner E MUST NOT mutate `Fact` attestation state directly or synthesize unverified `Fact` objects bypassing `ClaimRevisionRef` lineage.
 4. **Scope Hierarchy Invariant**: `ScopeRef` validity is defined by the closed eight-kind `ScopeKind` enumeration and the complete 8x8 parent-child DAG of `scope-and-permission-model.md` §17; `Tenant` is not a `ScopeKind` and binds through the `Environment` scope. A valid parent-child edge expresses structural namespace containment only and MUST NOT transfer or broaden authorization: ancestor `Allow` grants never cascade to child scopes, and any cross-scope read, promotion, or revocation remains an explicit Owner I policy decision recorded as an Owner I `AuthorizationDecisionRef`. Domain `Provenance` records object derivation lineage only and NEVER carries authorization decisions.
 
-## 3. Verifiable B / I / E Joint Acceptance Matrix
+## 3. Verifiable B / I / E / A Joint Acceptance Matrix
 
 | Gate ID | Domain / Boundary | Normative Requirement | Joint Sign-off | Verification Evidence |
 | --- | --- | --- | --- | --- |
 | `BIE-01` | Port Authority Split | No owner redefines another owner's authoritative entity or policy port | Owner B + Owner A | Cross-spec boundary review |
 | `BIE-02` | Scope Containment | Acyclic `ScopeRef` containment; fail-closed default on missing scope | Owner B + Owner I | Scope hierarchy invariant check |
 | `BIE-03` | Revocation Authority | Only authorized Owner I principals may trigger `Fact`/`Claim` revocation | Owner I + Owner B | Revocation gate contract check |
-| `BIE-04` | Ingestion Handoff | Owner E emits `Event` and a pre-normative `CandidateProposition` (compiler IR only, per `14-ai-development/adr/OWNER-DECISION-FACT-CLAIM-001.md`, not a canonical entity) which MUST enter through the `CandidateEnvelope` Claim-candidate admission contract in `core-entities.md`; its concrete field/type schema is deferred to a joint Owner B / Owner E specification, and it MUST NEVER be treated as an admitted `Claim` or `ClaimRevision`. The compiler never fabricates normative `ClaimRevision` and never bypasses `Fact` attestation | Owner E + Owner B | Compiler handoff contract check |
+| `BIE-04` | Ingestion Handoff | Owner E emits `Event` and a private, pre-canonical `CandidateProposition` (compiler IR per `14-ai-development/adr/OWNER-DECISION-FACT-CLAIM-001.md`, never a canonical entity). It stays non-authoritative and outside canonical admission until a joint Owner B / Owner E consumer-contract specification approves the mapping; only then may it enter through the `CandidateEnvelope` Claim-candidate admission contract in `core-entities.md`. The compiler never fabricates normative `ClaimRevision`, never bypasses `Fact` attestation, and never treats `CandidateProposition` as an admitted `Claim` or `ClaimRevision`; the mapped candidate's field/type schema is deferred to that joint specification | Owner E + Owner B | Compiler handoff contract check |
 | `BIE-05` | CF-006 Identity Split | `Claim` (proposition) and `Fact` (attestation) maintain distinct `I1` IDs | Owner B + Owner A | CF-006 identity separation audit |
 | `BIE-06` | Non-Overclaim Rule | Logical freeze makes zero assertion of downstream DDL/API/Wire completion | Owner B + Owner E + Owner I | Pure-arch & prose audit |
 
@@ -73,7 +73,7 @@ PR #3041 was forward-reverted by #3085 because it lacked joint Owner B and Owner
 ### 4.1 Phase 1 Logical Inheritance Boundary
 - **Claim (Proposition Identity)**: Represents a versioned epistemic assertion (`Claim` + immutable `ClaimRevision`). Confidence changes or new supporting evidence produce a new `ClaimRevision`; a `Verified` Claim NEVER auto-promotes to a `Fact`.
 - **Fact (Governed Attestation)**: Represents an independently governed attestation (`Fact` + immutable `FactRevision`) referencing one or more exact `ClaimRevisionRef` identifiers under `I1` stable identity.
-- **No Direct Evidence Bypass**: `FactRevision` inherits evidentiary grounding strictly through its referenced `ClaimRevisionRef` chain; direct `FactRevision -> EvidenceRef` shortcuts are prohibited.
+- **No Direct Evidence Bypass**: `FactRevision` binds exact `ClaimRevisionRef` and exact `EvidenceLinkRef` values; `EvidenceRef` remains reachable exclusively through `EvidenceLink`, so direct `FactRevision -> EvidenceRef` shortcuts are prohibited and existing `EvidenceLink` semantics are never reduced.
 
 ### 4.2 Downstream Schema / DDL / API / Wire Freeze Preconditions (Not Yet Implemented)
 This addendum freezes **logical semantics only** and explicitly does **not** claim that downstream physical DDL, physical-storage adapters, API payloads, or wire codecs are implemented. Downstream layers may freeze only after:
