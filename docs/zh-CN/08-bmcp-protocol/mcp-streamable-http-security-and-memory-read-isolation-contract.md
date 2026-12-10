@@ -35,7 +35,7 @@ document_metadata:
 ---
 
 - Source: [规范源文档](../../../08-bmcp-protocol/mcp-streamable-http-security-and-memory-read-isolation-contract.md)
-- Source revision: 27cdff279b309f27fff1b481141fefa37254b8ed
+- Source revision: 74add6bfd3939ea6e22fe1915bc0bd0448bbf16d
 
 # MCP Streamable HTTP 安全与多代理 MemoryReadPort 隔离契约（PG5-01）
 
@@ -57,8 +57,8 @@ document_metadata:
 | 门禁 6 — 会话绑定 | `Mcp-Session-Id`（`>= 128-bit` CSPRNG，可见 ASCII `0x21..0x7E`）与 `(principal_id, tenant_or_scope_ref, agent_id)` 密码学绑定。 | HTTP `401` / `403` |
 
 ## 3. 多代理 `isolation_envelope` 与 SSE 续传
-- **正交隔离信封与可信认证上下文绑定（`I-13`）**：每次请求与流均携带不可变 `isolation_envelope`：`{ principal_id, tenant_or_scope_ref, agent_id, task_id, env_id, session_id, i_permission_epoch, authoritative_forget_fence_generation }`。`isolation_envelope` 的主体与作用域字段必须（MUST）唯一源自可信传输/OAuth 2.1/会话认证上下文（门禁 4 与门禁 6）；严禁（MUST NEVER）由 JSON-RPC `params`/`_meta` 伪造或覆盖主体、租户或 scope，且派发前必须（MUST）校验其与实际授权上下文的一致性，不一致即故障闭锁拒收（`I-13`）。
-- **严禁混同**：`i_permission_epoch`（Owner I）与 `authoritative_forget_fence_generation`（Owner D）严格正交，绝不得（MUST NEVER）合并、互相替代或相互推导。
+- **正交隔离信封与可信认证上下文绑定（`I-13`）**：每次请求与流均携带不可变 `isolation_envelope`：`{ principal_id, tenant_or_scope_ref, agent_id, task_id, env_id, session_id, i_permission_epoch, authoritative_forget_fence_generation }`。`isolation_envelope` 的主体与作用域字段必须（MUST）唯一源自可信传输/OAuth 2.1/会话认证上下文（门禁 4 与门禁 6）；严禁（MUST NOT）由 JSON-RPC `params`/`_meta` 伪造或覆盖主体、租户或 scope，且派发前必须（MUST）校验其与实际授权上下文的一致性，不一致即故障闭锁拒收（`I-13`）。
+- **严禁混同**：`i_permission_epoch`（Owner I）与 `authoritative_forget_fence_generation`（Owner D）严格正交，绝不得（MUST NOT）合并、互相替代或相互推导。
 - **SSE `Last-Event-ID` 闭锁续传**：通过 `Last-Event-ID` 续传 SSE 流时必须（MUST）校验 `i_permission_epoch` 与 `authoritative_forget_fence_generation`；任一计数器推进必须（MUST）故障闭锁返回 HTTP `410 Gone` + `RESYNC_REQUIRED`，且进行中的活跃流必须（MUST）立即中断。
 
 ## 4. `MemoryReadPort` 分页与非可信数据边界

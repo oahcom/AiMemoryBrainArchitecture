@@ -35,7 +35,7 @@ document_metadata:
 ---
 
 - Source: [Normative source specification](../../../08-bmcp-protocol/mcp-streamable-http-security-and-memory-read-isolation-contract.md)
-- Source revision: 27cdff279b309f27fff1b481141fefa37254b8ed
+- Source revision: 74add6bfd3939ea6e22fe1915bc0bd0448bbf16d
 
 # MCP Streamable HTTP Security & Multi-Agent MemoryReadPort Isolation Contract (PG5-01)
 
@@ -57,8 +57,8 @@ Every Streamable HTTP request MUST pass all 6 ordered gates before JSON-RPC disp
 | Gate 6 — Session | `Mcp-Session-Id` (`>= 128-bit` CSPRNG, visible ASCII `0x21..0x7E`) cryptographically bound to `(principal_id, tenant_or_scope_ref, agent_id)`. | HTTP `401` / `403` |
 
 ## 3. Multi-Agent `isolation_envelope` & SSE Resume
-- **Orthogonal Envelope Fields & Trusted Auth Binding (`I-13`)**: Every request and stream carries an immutable `isolation_envelope` containing `{ principal_id, tenant_or_scope_ref, agent_id, task_id, env_id, session_id, i_permission_epoch, authoritative_forget_fence_generation }`. All identity and scope fields in `isolation_envelope` MUST be derived exclusively from the authenticated transport/OAuth 2.1/session context (Gates 4 & 6); JSON-RPC `params`/`_meta` MUST NEVER spoof or override principal, tenant, or scope, and any inconsistency with the authoritative authorization context MUST fail closed pre-dispatch (`I-13`).
-- **Non-Conflation Rule**: `i_permission_epoch` (Owner I) and `authoritative_forget_fence_generation` (Owner D) are strictly orthogonal and MUST NEVER be merged, substituted, or inferred from one another.
+- **Orthogonal Envelope Fields & Trusted Auth Binding (`I-13`)**: Every request and stream carries an immutable `isolation_envelope` containing `{ principal_id, tenant_or_scope_ref, agent_id, task_id, env_id, session_id, i_permission_epoch, authoritative_forget_fence_generation }`. All identity and scope fields in `isolation_envelope` MUST be derived exclusively from the authenticated transport/OAuth 2.1/session context (Gates 4 & 6); JSON-RPC `params`/`_meta` MUST NOT spoof or override principal, tenant, or scope, and any inconsistency with the authoritative authorization context MUST fail closed pre-dispatch (`I-13`).
+- **Non-Conflation Rule**: `i_permission_epoch` (Owner I) and `authoritative_forget_fence_generation` (Owner D) are strictly orthogonal and MUST NOT be merged, substituted, or inferred from one another.
 - **SSE `Last-Event-ID` Fail-Closed Resume**: Resuming an SSE stream via `Last-Event-ID` MUST verify both `i_permission_epoch` and `authoritative_forget_fence_generation`. Any advance in either counter MUST fail closed with HTTP `410 Gone` + `RESYNC_REQUIRED`, and any active stream MUST abort mid-stream upon epoch or fence advance.
 
 ## 4. `MemoryReadPort` Paging & Untrusted Data Boundary
