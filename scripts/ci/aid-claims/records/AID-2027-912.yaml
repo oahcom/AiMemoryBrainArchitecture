@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2027-912
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: 3542
+  pull_request_number: 3735
+  source_branch: arch/issue-3542-cm17-06-authoritative-watermark-reconnect
+  created_at: "2026-12-10T18:03:09Z"
+  expires_at: "2026-12-24T18:03:09Z"
+  nonce: "8527c9e47eb1cfe05a8218b1d6c57d01"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2027-912/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2027-912
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
