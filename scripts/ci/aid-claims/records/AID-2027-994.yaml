@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2027-994
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: null
+  pull_request_number: 3632
+  source_branch: docs/issue-3468-sr20-01-producer-barrier-registry-dlq-contract
+  created_at: "2026-12-10T20:04:33Z"
+  expires_at: "2026-12-24T20:04:33Z"
+  nonce: "f753e774675036df1e053ecc604acc7b"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2027-994/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2027-994
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
