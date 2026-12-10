@@ -56,6 +56,7 @@ AID-2027-402 — Pure-Arch companion contract for Issue #3449 (SEC15-04, Phase 2
 AI-assisted Pure-Arch specification authoring, 1:1 EN/ZH bilingual mirror generation, atomic `AID-2027-402` claim registration, and local governance gate verification. Does not claim independent review or Owner ratification.
 
 ## Session identity
+- Effective timestamp: 2026-12-10T13:06:21Z
 
 implementing_ai_session: 658816a7-90fe-4b30-a2f3-78127ccd6fb5
 
