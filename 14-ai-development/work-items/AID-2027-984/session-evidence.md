@@ -49,26 +49,26 @@ document_metadata:
 
 ## Work item
 
-AID-2027-984 — Pre-governance 1-to-1 Work Item registration and bundle backfill for PR #3590 (Issue #3277) targeting `release/2026-12-10`.
+AID-2027-984 — Pre-governance 1-to-1 Work Item registration and bundle backfill for PR #3590 (Issue #3277) currently targeting `release/2026-12-11` (`88ec0983d2d39b085fe346dda07566c610d26a84`; initially backfilled against `release/2026-12-10`).
 
 ## Session role / use case
 
-AI-assisted pre-governance remediation: rebase PR #3590 (`arch/issue-3277-sr11-06-adr-ssot-and-production-storage-guardrails`) onto `origin/release/2026-12-10`, claim `AID-2027-984` via `scripts/ci/claim_work_item.py`, author the compliant 3-file Work Item bundle (`manifest.yaml`, `prompt-v1.md`, `session-evidence.md`), and verify all 5 local governance prechecks. This record does not claim independent review, Owner ratification, or `AIMBA_REVIEW_EVIDENCE`.
+AI-assisted pre-governance remediation: rebase PR #3590 (`arch/issue-3277-sr11-06-adr-ssot-and-production-storage-guardrails`) onto `origin/release/2026-12-11` (initially backfilled on `origin/release/2026-12-10`), claim `AID-2027-984` via `scripts/ci/claim_work_item.py`, author the compliant 3-file Work Item bundle (`manifest.yaml`, `prompt-v1.md`, `session-evidence.md`), and verify all 5 local governance prechecks. This record does not claim independent review, Owner ratification, or `AIMBA_REVIEW_EVIDENCE`.
 
 ## Session identity
 
 implementing_ai_session: d538fb3d-fc8b-4b66-86a7-c1a2a37f28bd
 
-- `session_reference_status`: `NOT_RECORDED`.
-- Neither the original PR branch nor this pre-governance backfill runtime exposed a verified ChatGPT conversation UUID for PR #3590. No unrelated session or conversation UUID is substituted.
+- `session_reference_status`: `RECORDED` (matches `manifest.yaml` for recorded implementing session identity `d538fb3d-fc8b-4b66-86a7-c1a2a37f28bd`).
+- External upstream ChatGPT conversation-reference UUID from the original pre-governance PR branch is unavailable (`executed_prompt_provenance: NOT_AVAILABLE`); no unrelated conversation UUID is substituted.
 
 ## Actual AI input
 
-The exact pre-governance backfill task prompt is archived verbatim in `14-ai-development/work-items/AID-2027-984/prompt-v1.md` (SHA-256 `db6452b39ebc6f886c07da6ac4cf860a721e363cabec44831e174ef89ced717e`, 1362 bytes).
+The exact historical pre-governance backfill task prompt (targeting `release/2026-12-10` prior to base-branch re-alignment to `release/2026-12-11`) is archived verbatim in `14-ai-development/work-items/AID-2027-984/prompt-v1.md` (SHA-256 `aef516ad5130f4cc683eb43c5e9f792a7db7c32fb8691f0930a380e73f347f01`, 1362 bytes).
 
 ## AI-visible output
 
-- Rebased PR #3590 (`arch/issue-3277-sr11-06-adr-ssot-and-production-storage-guardrails`) cleanly onto `origin/release/2026-12-10` (`behind_by == 0`, 0 conflicts).
+- Rebased PR #3590 (`arch/issue-3277-sr11-06-adr-ssot-and-production-storage-guardrails`) cleanly onto `origin/release/2026-12-11` (`88ec0983d2d39b085fe346dda07566c610d26a84`, `behind_by == 0`, 0 conflicts).
 - Claimed `AID-2027-984` atomically via `scripts/ci/claim_work_item.py` (`refs/heads/aid-claims/AID-2027-984` + `origin/work-item-claims` projection bound to PR #3590 and Issue #3277).
 - Added the 3-file `AID-2027-984` Work Item bundle alongside the 3 zero-overlap Pure-Arch documentation files (6 files total; 0 changes to `crates/**`, `14-ai-development/work-items/INDEX.md`, or `main`).
 - Verified all 5 local governance checks (`check_work_item_manifest_schema.py`, `check_work_item_documentation_links.py`, `check_session_identity.py --preflight`, `check_work_item_placeholders.py`, `precheck_pr_body.py`) with 0 new violations.

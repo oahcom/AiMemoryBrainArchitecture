@@ -43,10 +43,10 @@ document_metadata:
 ## 1. Scope & Stage-2 Deferral
 - **Scope**: Establishes the normative SSOT rules resolving `#3277` (`SR11-06`): unifying `ADR-TEC-001..010` and `decision-register` status vocabulary and bilingual metadata, eliminating cross-ADR conflicts, and codifying four production storage incident guardrails for `SQLiteDurabilityProfile-V1`.
 - **Invariants**: Enforces `I-01`..`I-24` explicit ADR traceability (specifically `I-01`, `I-13`, `I-16`, `I-20`, `I-22`, `I-23`/`I-24`).
-- **Stage-2 Deferral**: Direct back-edits to existing `13-engineering-decisions/adr/ADR-TEC-001..010.{md,en.md}`, `decision-register.{md,en.md}`, and `10-storage-consistency/storage-physical-consistency-contract.md` are deferred to Stage 2 to maintain zero file collision with in-flight PRs.
+- **Stage-2 Deferral & Transitional Applicability**: Direct back-edits to existing `13-engineering-decisions/adr/ADR-TEC-001..010.{md,en.md}`, `decision-register.{md,en.md}`, and `10-storage-consistency/storage-physical-consistency-contract.md` are deferred to Stage 2 to maintain zero file collision with in-flight PRs. Newly authored ADR and register entries MUST comply with this contract immediately upon merge; pre-existing `PROPOSED` entries in `ADR-TEC-001..010` and `decision-register` remain temporarily grandfathered during Stage 1 until the Stage-2 back-edit PR completes, at which point `CI-SR11-06-ADR-VOCAB-BILINGUAL` enforces full compliance across all records.
 
 ## 2. ADR SSOT Vocabulary & Bilingual Metadata Rules
-- **Canonical Status Vocabulary**: `PROPOSED` is retired and FORBIDDEN across `ADR-TEC-001..010` and `decision-register`; unratified entries MUST use the official `CANDIDATE` status matching `decision-register`.
+- **Canonical Status Vocabulary**: `PROPOSED` is retired and FORBIDDEN for all new ADR/register entries immediately and across existing `ADR-TEC-001..010` and `decision-register` upon completion of the Stage-2 back-edit PR (per §1 Transitional Applicability); unratified entries MUST use the official `CANDIDATE` status matching `decision-register`.
 - **Reciprocal Bilingual Parity (`I-23`/`I-24`)**: Every ADR and register file MUST declare non-null reciprocal `bilingual_counterpart` paths, explicit mappings to `00-governance/architecture-invariants.md` (`I-01..I-24`), and uppercase RFC 2119 normative keywords (`MUST`, `MUST NOT`, `SHOULD`; zero lowercase `must` violations such as `ADR-TEC-003`).
 
 ## 3. Cross-ADR Conflict Resolution
@@ -66,3 +66,5 @@ document_metadata:
 | `CI-SR11-06-ADR-VOCAB-BILINGUAL` | Static lint across `ADR-TEC-001..010` & register | `0` occurrences of `PROPOSED`, `0` `bilingual_counterpart: null`, `0` lowercase RFC 2119 `must` violations. |
 | `CI-SR11-06-FLUSH-QUARANTINE` | Fault injection (`dm-flakey` / simulated `EIO`) | Storage engine enters `QUARANTINED` immediately on durable storage flush `EIO`, rejecting writes with `0` silent retries. |
 | `CI-SR11-06-LOG-STARVATION` | Long-running read transaction stress test | Read transactions exceeding `2000 ms` TTL auto-abort and write-ahead log size stays `<= 64 MiB`. |
+| `CI-SR11-06-HNSW-CGROUP-ISOLATION` | Memory-pressure test on vector index build/query under isolated cgroup hard limit | OOM containment remains strictly within the vector worker cgroup with `0` host or storage-engine OOM kills. |
+| `CI-SR11-06-WRITE-LOCK-DDL` | Static and runtime write-path transaction & DDL lock contention test | `0` `BEGIN DEFERRED` write-upgrade paths (`100%` `BEGIN IMMEDIATE`) and DDL lock waits deterministically abort within `<= ddl_lock_timeout_ms`. |

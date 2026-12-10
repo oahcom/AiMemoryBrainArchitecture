@@ -5,7 +5,7 @@ risk: UNASSESSED
 risk_rationale: >-
   Documentation-only Pure-Arch normative contract (1 canonical document + 1:1
   EN and zh-CN mirrors) and 1-to-1 Work Item registration (AID-2027-984) for PR #3590
-  (Issue #3277) targeting release/2026-12-10. Does not modify crates/**,
+  (Issue #3277) targeting release/2026-12-11. Does not modify crates/**,
   14-ai-development/work-items/INDEX.md, or main. No human Owner risk
   assessment is recorded.
 status: CLAIMED
@@ -17,7 +17,7 @@ accountable_owner: NOT_ASSIGNED
 acceptance_authority: NOT_ASSIGNED
 attribution: >-
   Pre-governance AID-* 3-piece bundle backfill for zero-overlap PR #3590
-  (Issue #3277) targeting release/2026-12-10.
+  (Issue #3277) targeting release/2026-12-11.
 
 date: "2026-12-10"
 repository: oahcom/AiMemoryBrainArchitecture
@@ -26,7 +26,7 @@ base_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
 
 scope:
   objective: >-
-    Sync PR #3590 onto latest origin/release/2026-12-10 and register 1-to-1
+    Sync PR #3590 onto latest origin/release/2026-12-11 and register 1-to-1
     Work Item AID-2027-984 with compliant manifest.yaml, prompt-v1.md, and
     session-evidence.md covering all 3 changed documentation files.
   in_scope:
@@ -43,7 +43,7 @@ scope:
   acceptance_criteria:
     - "AID-2027-984 has a create-only A claim ref and origin/work-item-claims projection bound to PR #3590."
     - "All 3 documentation paths changed by PR #3590 are explicitly declared in manifest.yaml and pass local schema, link, session-identity, placeholder, and PR-body precheck validators with 0 new violations."
-    - "PR #3590 targets release/2026-12-10 with behind_by == 0, Closes #3277, and explicit per-line changed paths in the PR body."
+    - "PR #3590 targets release/2026-12-11 with behind_by == 0, Closes #3277, and explicit per-line changed paths in the PR body."
 
 evidence:
   record: "14-ai-development/work-items/AID-2027-984/session-evidence.md"
@@ -79,7 +79,7 @@ implementation:
     - "python3 scripts/ci/check_work_item_documentation_links.py"
     - "python3 scripts/ci/check_session_identity.py --preflight"
     - "python3 scripts/ci/check_work_item_placeholders.py"
-    - "python3 scripts/ci/precheck_pr_body.py --body <pr_body> --work-item AID-2027-984 --pull-request 3590 --base-ref origin/release/2026-12-10"
+    - "python3 scripts/ci/precheck_pr_body.py --body <pr_body> --work-item AID-2027-984 --pull-request 3590 --base-ref origin/release/2026-12-11"
 
 prompt_file: "14-ai-development/work-items/AID-2027-984/prompt-v1.md"
 prompt_sha256: "aef516ad5130f4cc683eb43c5e9f792a7db7c32fb8691f0930a380e73f347f01"
