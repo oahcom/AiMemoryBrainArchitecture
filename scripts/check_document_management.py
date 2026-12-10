@@ -3275,8 +3275,6 @@ def _is_invalid_bilingual_counterpart(
         return False
     if not isinstance(node, dict):
         return True
-    if unknown_keys(node, BILINGUAL_KEYS, "bilingual_counterpart"):
-        return True
 
     lang_prefix = {
         "en": "docs/en/",

@@ -81,7 +81,7 @@ ALLOWED_SKIPS = {
 }
 
 # Aggregate contract: 457 executed and skipped test cases.
-EXPECTED_AGGREGATE = 457
+EXPECTED_AGGREGATE = 458
 
 
 def doc(body: str) -> str:
@@ -3835,6 +3835,28 @@ def run_historical_archive_frontmatter_repair() -> None:
         errors = gate.historical_archive_change_errors(root, base)
         record(
             "DM14-FM13 frontmatter repair with top-level preamble edit rejected",
+            any("DM-14 historical-archive content is frozen" in e for e in errors),
+            f"  errors: {errors}",
+        )
+
+    with tempfile.TemporaryDirectory() as tmp:
+        root = _historical_archive_repo(tmp, ["AID-2026-001"])
+        _add_valid_mirrors(root)
+        valid_bc_with_unknown_key = valid_bc + "    extra_note: \"harmless\"\n"
+        target = root / rel
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(
+            broken_fm[:-4] + valid_bc_with_unknown_key + "---\n" + body,
+            encoding="utf-8",
+        )
+        _seed_archive_git(root)
+        base = _git(root, "rev-parse", "HEAD")
+        target.write_text(valid_fm + body, encoding="utf-8")
+        _git(root, "add", "-A")
+        _git(root, "commit", "-q", "-m", "drop valid bilingual_counterpart with unknown key during DM-02 repair")
+        errors = gate.historical_archive_change_errors(root, base)
+        record(
+            "DM14-FM14 valid bilingual_counterpart with DM-02 unknown key cannot be deleted during DM-02 repair",
             any("DM-14 historical-archive content is frozen" in e for e in errors),
             f"  errors: {errors}",
         )
