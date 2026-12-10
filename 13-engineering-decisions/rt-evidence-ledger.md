@@ -32,6 +32,7 @@ document_metadata:
   - `PROVEN`：基线 SHA 上可定位的测试与源码完整覆盖该 RT 全部 V3 冻结不变量，无同义反复、无假绿标记、无跳测、无生产路径绕过。
   - `PARTIAL`：存在有效部分测试或静态门禁，但至少一项 V3 冻结不变量仍有明确缺口或待解冻 Rust 侧债务。
   - `UNVERIFIED`：现有测试仅含同义反复或未触及被测生产转换，无论进程退出码是否为 `0` 均不构成独立契约证明。
+- **DOC-TEST-001 BLOCKED 映射（Fail-Closed）**：完全阻塞且无有效证明 → `UNVERIFIED`；部分阻塞但存在可复核的部分证明 → `PARTIAL`；完整证明 → `PROVEN`；可复现失败反例 → `FAIL`。仅无效/同义反复证据而无反例仍为 `UNVERIFIED`。所有非 `PROVEN` 状态必须保持 `coverage_complete: false`。
 - **保鲜与反假绿规则**：下方全部 20 条记录统一绑定基线 `5dd3778303cdde9f59add7840b835cb4f4d0170d`；任何改动引用测试、实现、注册表、checker 或 workflow 的 PR 必须在同 PR 内刷新对应条目。退出码 `0`、`SkipTest`、缺失 `case_names` 或超范围 stdout 标记（如 `rt_18_catalog_parity.rs:996`）均不得折算为 `PROVEN`。
 
 ## 2. RT-01–RT-20 单一权威证据矩阵
