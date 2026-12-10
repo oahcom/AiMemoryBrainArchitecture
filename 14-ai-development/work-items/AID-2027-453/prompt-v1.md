@@ -1,0 +1,3 @@
+Author zero-collision Pure-Arch Stage-1 contract for Issue #3726 (PG7-03) targeting release/2026-12-10 in oahcom/AiMemoryBrainArchitecture:
+1. Add canonical `08-bmcp-protocol/recovery-cutoff-and-prepared-participant-equivalence-contract.md` and 1:1 EN/zh-CN mirrors `docs/en/08-bmcp-protocol/recovery-cutoff-and-prepared-participant-equivalence-contract.md` / `docs/zh-CN/08-bmcp-protocol/recovery-cutoff-and-prepared-participant-equivalence-contract.md` pinned to canonical blob SHA; zero crates/**, zero I-25.
+2. Register `AID-2027-453` provenance bundle (`manifest.yaml`, `prompt-v1.md`, `session-evidence.md`) under pre-policy umbrella `#1872` and pass all local governance + session_evidence gates.
