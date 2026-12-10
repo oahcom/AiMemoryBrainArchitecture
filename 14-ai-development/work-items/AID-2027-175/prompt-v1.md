@@ -1,0 +1,6 @@
+Deliver a 100% zero-collision Pure-Arch PR for Issue #3346 (CM13-06: Cognitive Memory 6D Evaluation Benchmark Gates, Dual-Domain Snapshot Hash V1 SHA-256 + RFC 8785 JCS, and Authority Parity Contract) targeting release/2026-12-10:
+
+1. Create standalone Canonical/Normative specification 01-system-architecture/cognitive-eval-and-dual-snapshot-hash-contract.md and 1:1:1 bilingual mirrors under docs/en/ and docs/zh-CN/ with exact Source revision blob SHA pointers, strictly preserving the 24 frozen invariants (I-01..I-24), and zero edits to locked/shared files or crates/**.
+2. Cover all #3346 requirements: QA-01/04/05/06 closure, 4-way baseline, 6-dimensional cognitive memory evaluation matrix with zero-tolerance hard gates, dual-domain snapshot hash canonicalization (V1 binary SHA-256 vs. RFC8785-JCS-1.0 aimba-eval-snapshot/jcs-v1), Fail-closed authority rules (FC-1..FC-4), and Gate-CM13-06-A/B/C.
+3. Claim AID-2027-175 via scripts/ci/claim_work_item_id.py and create 14-ai-development/work-items/AID-2027-175/{manifest.yaml,prompt-v1.md,session-evidence.md}.
+4. Pass all local validators and session_evidence.validate, push branch feat/cm13-06-cognitive-eval-dual-snapshot-hash, open PR via Windows gh.exe, and backfill pull_request into manifest.yaml.
