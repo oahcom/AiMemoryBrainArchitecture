@@ -24,12 +24,19 @@ evidence:
   session: "14-ai-development/work-items/AID-2027-332/session-evidence.md"
   implementation: NOT_APPLICABLE
 documentation:
-  - {path: "10-storage-consistency/phase-1-forget-projection-and-recovery-contract.md", relationship: design, blob_sha: "16d7fba456176dda13912c76debdbe587515ea0d"}
-  - {path: "docs/en/10-storage-consistency/phase-1-forget-projection-and-recovery-contract.md", relationship: reference}
-  - {path: "docs/zh-CN/10-storage-consistency/phase-1-forget-projection-and-recovery-contract.md", relationship: reference}
-  - {path: "14-ai-development/work-items/AID-2027-332/manifest.yaml", relationship: evidence}
-  - {path: "14-ai-development/work-items/AID-2027-332/prompt-v1.md", relationship: reference}
-  - {path: "14-ai-development/work-items/AID-2027-332/session-evidence.md", relationship: evidence}
+  - path: "10-storage-consistency/phase-1-forget-projection-and-recovery-contract.md"
+    relationship: design
+    blob_sha: "16d7fba456176dda13912c76debdbe587515ea0d"
+  - path: "docs/en/10-storage-consistency/phase-1-forget-projection-and-recovery-contract.md"
+    relationship: reference
+  - path: "docs/zh-CN/10-storage-consistency/phase-1-forget-projection-and-recovery-contract.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-332/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-332/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-332/session-evidence.md"
+    relationship: evidence
 implementation:
   status: NOT_APPLICABLE
   summary: "Documentation-only pure-architecture contract convergence across 3 zero-overlap bilingual files plus 3 AID-2027-332 Work Item bundle files. No runtime or Rust code modified."
@@ -37,7 +44,8 @@ implementation:
   tests: ["python3 scripts/ci/check_work_item_documentation_links.py --tree HEAD", "python3 scripts/check_bilingual_docs.py", "python3 scripts/test_check_document_management.py"]
 session_evidence:
   - role: "Worker session for Track T B2b baseline sync and AID-2027-332 registration on PR #3431."
-    issue_refs: ["#3091"]
+    issue_refs:
+      - "#1865"
     implementing_ai_session: NOT_RECORDED
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-332/prompt-v1.md"
     executed_prompt_sha256: "a2240dd3790fd3c4c108f91587c31e047a068e4c9eb0255574b836f2666f3964"
