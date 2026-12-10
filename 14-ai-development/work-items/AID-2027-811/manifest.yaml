@@ -30,9 +30,6 @@ scope:
     - "05-memory-runtime/preflight-recall-risk-taxonomy-and-preactivation-staleness-contract.md"
     - "docs/en/05-memory-runtime/preflight-recall-risk-taxonomy-and-preactivation-staleness-contract.md"
     - "docs/zh-CN/05-memory-runtime/preflight-recall-risk-taxonomy-and-preactivation-staleness-contract.md"
-    - "01-system-architecture/data-flows.md"
-    - "docs/en/01-system-architecture/data-flows.md"
-    - "docs/zh-CN/01-system-architecture/data-flows.md"
     - "14-ai-development/work-items/AID-2027-811/manifest.yaml"
     - "14-ai-development/work-items/AID-2027-811/prompt-v1.md"
     - "14-ai-development/work-items/AID-2027-811/session-evidence.md"
@@ -55,12 +52,6 @@ documentation:
   - path: "docs/en/05-memory-runtime/preflight-recall-risk-taxonomy-and-preactivation-staleness-contract.md"
     relationship: reference
   - path: "docs/zh-CN/05-memory-runtime/preflight-recall-risk-taxonomy-and-preactivation-staleness-contract.md"
-    relationship: reference
-  - path: "01-system-architecture/data-flows.md"
-    relationship: normative
-  - path: "docs/en/01-system-architecture/data-flows.md"
-    relationship: reference
-  - path: "docs/zh-CN/01-system-architecture/data-flows.md"
     relationship: reference
   - path: "14-ai-development/work-items/AID-2027-811/manifest.yaml"
     relationship: reference
@@ -90,9 +81,6 @@ implementation:
     - "05-memory-runtime/preflight-recall-risk-taxonomy-and-preactivation-staleness-contract.md"
     - "docs/en/05-memory-runtime/preflight-recall-risk-taxonomy-and-preactivation-staleness-contract.md"
     - "docs/zh-CN/05-memory-runtime/preflight-recall-risk-taxonomy-and-preactivation-staleness-contract.md"
-    - "01-system-architecture/data-flows.md"
-    - "docs/en/01-system-architecture/data-flows.md"
-    - "docs/zh-CN/01-system-architecture/data-flows.md"
     - "14-ai-development/work-items/AID-2027-811/manifest.yaml"
     - "14-ai-development/work-items/AID-2027-811/prompt-v1.md"
     - "14-ai-development/work-items/AID-2027-811/session-evidence.md"

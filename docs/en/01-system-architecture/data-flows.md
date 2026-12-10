@@ -45,7 +45,7 @@ document_metadata:
 - Document ID: SYS-DATA-FLOWS-001
 - Version: 1.0
 - Source: [Normative source specification](../../../01-system-architecture/data-flows.md)
-- Source revision: 02ee935df46edff91306aedea861783ca22f5a58
+- Source revision: 6a7d913a56de59efacb65499748f91ca49023483
 - Chinese counterpart: [系统数据流](../../zh-CN/01-system-architecture/data-flows.md)
 - Status: DECIDED for ownership and semantic boundaries; CANDIDATE for scheduling/transport choices; TO_VALIDATE for quantitative targets
 
@@ -315,7 +315,7 @@ No numerical SLO is fixed until workload, hardware, data size, and Adapter tier 
 | DF-03 | OPEN | Define delta retention window and snapshot compaction policy. |
 | DF-04 | OPEN | Define Forget completion semantics for offline replicas and immutable backups. |
 | DF-05 | TO_VALIDATE | Set p50/p95/p99 budgets for acceptance, recall, sync, and forgetting. |
-| DF-06 | DECIDED | Risk classes requiring synchronous preflight Recall (`RISK_L2_CONFLICT_OR_SENSITIVE`, `RISK_L3_IRREVERSIBLE_EXTERNAL`, undeclared actions, and fail-closed `RISK_L1_MUTATION_REVERSIBLE` guard) are defined in `05-memory-runtime/preflight-recall-risk-taxonomy-and-preactivation-staleness-contract.md` (`SR23-04` / Issue `#3603`; runtime conformance and `[TO_VALIDATE]` budgets remain OPEN). |
+| DF-06 | OPEN | Define which risk classes require synchronous preflight Recall. |
 
 ## 13. Decision summary
 
