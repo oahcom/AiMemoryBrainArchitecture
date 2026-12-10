@@ -49,8 +49,9 @@ document_metadata:
 
 # Delta Retention Horizon, Full-Snapshot Fallback Threshold, and Fence-Preserving Snapshot Compaction Contract (`SR21-02`)
 
-- Source specification: [Canonical root contract](../../../01-system-architecture/delta-retention-horizon-and-snapshot-fallback-compaction-contract.md)
-- Source revision: 4e0622333c3a82ee15f0f672df3a463206bdbd15
+- Source: [Canonical root contract](../../../01-system-architecture/delta-retention-horizon-and-snapshot-fallback-compaction-contract.md)
+- Source: [01-system-architecture/delta-retention-horizon-and-snapshot-fallback-compaction-contract.md](../../../01-system-architecture/delta-retention-horizon-and-snapshot-fallback-compaction-contract.md)
+- Source revision: 3b0ff2b0d170bc3ccfc24fe88c674f42440799e1
 - Chinese counterpart: [增量历史保留视界、全量快照回退阈值与围栏保真快照压缩契约](../../zh-CN/01-system-architecture/delta-retention-horizon-and-snapshot-fallback-compaction-contract.md)
 - Status: `Under-Review` / `Unverified` (Stage-1 Pure-Arch Contract for Issue `#3515` / `SR21-02`, closing `DF-03`; binds to `I-10`, `I-13`, `I-16`, `I-20`, `I-22`, `I-23`, `I-24`; no `I-25`).
 
