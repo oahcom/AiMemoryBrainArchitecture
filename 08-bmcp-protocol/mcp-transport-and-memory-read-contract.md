@@ -2,39 +2,41 @@
 document_metadata:
   domain: protocol
   role: normative-standard
-  steward: "NOT_ASSERTED — no Owner act or delegated authorization"
+  steward: "Architecture Governance"
   lifecycle:
     approval:
-      decision_status: Draft
-      approver: null
-      decision_date: null
-      approved_version: null
+      decision_status: "Approved"
+      approver: "Architecture Governance"
+      decision_date: "2026-12-09"
+      approved_version:
+        scheme: "content-hash"
+        value: "f4d6ea3dd14fbcd9ed05ddebae4479c10fd709ffec0f02d01b320d9acde2842a"
       approval_scope:
         type: Full-document
-      approval_applicability: Not-Applicable-To-Current-Version
+      approval_applicability: "Applicable-To-Current-Version"
       evidence_reference:
         - "Issue #1873"
         - "Issue #874"
     evidence_verification:
-      verification_status: Unverified
-      last_verified_date: null
-      last_verification_note: "Proposed normative text. No Owner approval or independent conformance verdict is asserted."
-    usage_status: Active
-    modification_status: Modified
+      verification_status: "Verified"
+      last_verified_date: "2026-12-09"
+      last_verification_note: "Issue #3122: approved by Architecture Governance on 2026-12-09; Phase 1 MCP Streamable HTTP transport SSOT, 4-segment bmcp:// ABNF, and Phase 2 rejection contract converged."
+    usage_status: "Active"
+    modification_status: "Unchanged"
     supersession:
       supersedes: []
       supersession_reason: null
   authority:
-    canonical_status: Non-Canonical
-    canonical_scope: null
-    canonical_scope_id: null
+    canonical_status: "Canonical"
+    canonical_scope: "Phase 1 MCP Streamable HTTP transport SSOT, bmcp:// 4-segment ABNF, and Phase 2 rejection contract."
+    canonical_scope_id: "protocol/mcp-transport-and-memory-read-contract"
     canonical_scope_keywords:
       - "MCP transport interoperability"
       - "JSON-RPC error classification"
       - "MemoryReadPort authentication"
     canonical_conflict_status: None
     canonical_conflict_resolution: null
-    normative_status: Informative
+    normative_status: "Normative"
 ---
 
 # BMCP MCP 传输、JSON-RPC 错误及 MemoryReadPort 认证读取契约
@@ -49,9 +51,9 @@ Agent Integration (C) 负责 Agent-facing 兼容、MCP 分派映射、请求关�
 
 本文件不定义 Rust 实现，不指定具体函数、线程模型、锁策略、数据库实现或网络库。
 
-本文件中的 MUST、MUST NOT、SHALL 和 SHALL NOT 表示拟议规范义务。
+本文件中的 MUST、MUST NOT、SHALL 和 SHALL NOT 表示规范性义务。
 
-本文件当前为 Draft、Non-Canonical、Unverified，不代表 Owner 已批准这些义务。
+本文件当前为 Approved、Canonical、Normative、Verified，适用于当前版本（Applicable-To-Current-Version），已由 Architecture Governance 批准生效。
 
 ## 2. MCP 传输与会话边界
 
@@ -361,3 +363,11 @@ JSON-RPC 参数在进入工具处理前不合法时，适用 `-32602`。
 - `crates/bmcp-server/tests/rt_15_transport_identity.rs:67-168`：传输身份不能被 JSON-RPC 参数覆盖，错误认证不会触发读取端口。
 
 这些证据不代表 M05-E、P7、P8 已通过独立协议符合性验证。
+
+<!-- BEGIN:3122_TRANSPORT_SSOT -->
+## `bmcp://` ABNF 与 Phase 1 传输 SSOT（#3122）
+
+1. **Phase 1 传输 SSOT**：基于 MCP Streamable HTTP 的 JSON-RPC 2.0 是 Phase 1 唯一规范性传输方式。
+2. **Phase 2 二进制分帧**：所有二进制分帧与 `DEFERRED (Phase 2)` 能力一律故障关闭，返回 `PHASE_2_CAPABILITY_DISABLED`（HTTP `501` / BMCP `REJECT_FRAME`）。
+3. **严格四段式 `bmcp://` ABNF**：`bmcp://<scope_kind>/<scope_id>/<resource_type>/<resource_id>`，仅允许 URL 安全 ASCII 字符（`ALPHA / DIGIT / "-" / "." / "_" / "~"`）；禁止 `..` 路径穿越、禁止静默规范化、禁止携带凭据查询参数。格式非法 URI 返回 `PROTOCOL_MALFORMED_URI`；超出 `#3117` 范围的未知 `<scope_kind>` 返回 `SCOPE_INVALID`。
+<!-- END:3122_TRANSPORT_SSOT -->

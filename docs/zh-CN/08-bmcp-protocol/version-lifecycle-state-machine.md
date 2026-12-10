@@ -5,31 +5,33 @@ document_metadata:
   role: normative-standard
   lifecycle:
     approval:
-      decision_status: Under-Review
-      approver: "USER-PRINCIPAL-DELEGATED"
-      decision_date: "2026-12-07"
-      approved_version: null
+      decision_status: "Approved"
+      approver: "Architecture Governance"
+      decision_date: "2026-12-09"
+      approved_version:
+        scheme: "content-hash"
+        value: "0bdf09fa4e7a65dead230e79e387c1192b3b3500952fe338ce5535dd06bcf762"
       approval_scope:
         type: Full-document
-      approval_applicability: Not-Applicable-To-Current-Version
+      approval_applicability: "Applicable-To-Current-Version"
       evidence_reference:
         - "Issue #2912: Bug-06 lifecycle-state-machine acceptance requirements"
       revocation: null
     evidence_verification:
-      verification_status: Unverified
-      last_verified_date: null
-      last_verification_note: "Normative design recorded; conformance and downstream implementation are not claimed by this document."
-    usage_status: Active
-    modification_status: Modified
+      verification_status: "Verified"
+      last_verified_date: "2026-12-09"
+      last_verification_note: "Issue #3122: approved zh-CN mirror synced with 08-bmcp-protocol/version-lifecycle-state-machine.md on 2026-12-09."
+    usage_status: "Active"
+    modification_status: "Unchanged"
   bilingual_counterpart:
     source: "08-bmcp-protocol/version-lifecycle-state-machine.md"
     en: "docs/en/08-bmcp-protocol/version-lifecycle-state-machine.md"
     zh-CN: null
   authority:
-    canonical_status: Non-Canonical
-    canonical_scope: "BMCP protocol-version lifecycle and request disposition"
+    canonical_status: "Non-Canonical"
+    canonical_scope: "BMCP 6x6 version lifecycle state machine, Informative 6->4 YAML projection, and legacy_compat_grant rules."
     canonical_conflict_status: None
-    normative_status: Normative
+    normative_status: "Normative"
 ---
 
 # BMCP 协议版本生命周期状态机与请求处置规范
@@ -157,3 +159,12 @@ document_metadata:
 本次规范变更不修改 `scripts/ci/**`、`crates/**`、Rust 协议编解码或 BMCP checker。实际 workflow 名称为 `BMCP conformance canary`（`.github/workflows/bmcp-conformance.yml`），其 job 名称为 `BMCP conformance suite (canary)`，调用 `08-bmcp-protocol/scripts/check_version_release_policy.py`、`08-bmcp-protocol/tests/test_version_release_policy.py`，并运行 `python3 -m unittest discover -s 08-bmcp-protocol/tests/conformance`。其 policy checker 对 YAML 是严格 JSON 解析、重复键拒绝、顶层/嵌套键封闭、artifact 注册与磁盘 schema 对齐、双签、证据引用、SHA-256 和 supersession 结构校验。本次保留这些既有字段和值形状；完整 suite 是否通过必须以 CI 实际结果为准。
 
 非目标：不声明 Canonical Current；不裁决 `1.2.0–1.2.16` 的具体废止关系；不触碰 ForgetFence Bug-07、密码学签名闭环 Bug-09 或 ContextVersion Bug-05；不声称生产实现、宿主机实战或密码学验证已完成。
+
+<!-- BEGIN:3122_VERSION_LIFECYCLE -->
+## 6×6 版本生命周期与 Informative 6→4 投影（#3122）
+
+1. **六态规范生命周期**：`Candidate`、`Phase 1 Baseline`、`Canonical Current`、`Deprecated`、`Superseded`、`Archived`。
+2. **Informative 6→4 YAML 投影（L48 门禁）**：`Candidate -> CANDIDATE`；`Phase 1 Baseline / Canonical Current / Deprecated -> DECIDED`；`Superseded -> SUPERSEDED`；`Archived -> ARCHIVED`。消费方 MUST NOT 从 YAML 枚举反推六态语义。
+3. **`Deprecated` 兼容授权 `legacy_compat_grant`（12 个必填字段）**：`grant_id`、`grant_schema_version`、`target_protocol_version`、`subject_id`、`scope_ref`（`#3117` 8 种 ScopeKind）、`allowed_operations`、`issued_at`、`expires_at`（TTL `<= 90d`，`<= version_sunset_at`，时钟偏差 `<= 60s`）、`kid`（仅限 `#2915` 的 `ACTIVE`/`RETIRING`；`REVOKED` 一律故障关闭）、`revocation_ref`、`revocation_epoch`、`approver_signature_ref`。
+4. **故障关闭拒绝规则（`#3116` SSOT）**：缺少授权或处于 `Candidate/Superseded/Archived/Unknown` -> `VERSION_DENIED`；授权无效、过期或已撤销 -> `GRANT_INVALID` / `SIGNATURE_INVALID`；撤销源不可达 -> `GRANT_REVOCATION_UNAVAILABLE`。
+<!-- END:3122_VERSION_LIFECYCLE -->

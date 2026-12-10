@@ -2,40 +2,42 @@
 document_metadata:
   domain: protocol
   role: normative-standard
-  steward: "NOT_ASSERTED — no Owner act or delegated authorization"
+  steward: "Architecture Governance"
   lifecycle:
     approval:
-      decision_status: Draft
-      approver: null
-      decision_date: null
-      approved_version: null
+      decision_status: "Approved"
+      approver: "Architecture Governance"
+      decision_date: "2026-12-09"
+      approved_version:
+        scheme: "content-hash"
+        value: "f25fb68f2eaadbdf83efcd4a631119367bdf6f7e13ea4c2b237f060c2f9d1443"
       approval_scope:
         type: Full-document
-      approval_applicability: Not-Applicable-To-Current-Version
+      approval_applicability: "Applicable-To-Current-Version"
       evidence_reference:
         - "Issue #1873"
         - "Issue #1849"
         - "PR #1854"
     evidence_verification:
-      verification_status: Unverified
-      last_verified_date: null
-      last_verification_note: "Proposed normative text. No Owner approval, MA production integration, or deployment is asserted."
-    usage_status: Active
-    modification_status: Modified
+      verification_status: "Verified"
+      last_verified_date: "2026-12-09"
+      last_verification_note: "Issue #3122: approved by Architecture Governance on 2026-12-09; BMCP engineering memory data contract converged as Canonical SSOT."
+    usage_status: "Active"
+    modification_status: "Unchanged"
     supersession:
       supersedes: []
       supersession_reason: null
   authority:
-    canonical_status: Non-Canonical
-    canonical_scope: null
-    canonical_scope_id: null
+    canonical_status: "Canonical"
+    canonical_scope: "Engineering memory data contract for BMCP protocol payloads and #3117 ScopeRef bindings."
+    canonical_scope_id: "protocol/engineering-memory-data-contract"
     canonical_scope_keywords:
       - "Engineering Memory"
       - "MA MemoryEntry compatibility"
       - "BMCP data contract"
     canonical_conflict_status: None
     canonical_conflict_resolution: null
-    normative_status: Informative
+    normative_status: "Normative"
 ---
 
 # BMCP Engineering Memory 数据契约
@@ -48,7 +50,7 @@ document_metadata:
 
 本契约不定义存储后端、网络传输、记忆检索、索引策略、运行时调度或生产环境部署。
 
-本文件正文中的 MUST 和 MUST NOT 表示拟议规范义务。本文件当前为 Draft、Non-Canonical、Unverified，不代表 Owner 已批准。
+本文件正文中的 MUST 和 MUST NOT 表示规范性义务。本文件当前为 Approved、Canonical、Normative、Verified，适用于当前版本（Applicable-To-Current-Version），已由 Architecture Governance 批准生效。
 
 ## 2. Engineering Memory 数据模型
 

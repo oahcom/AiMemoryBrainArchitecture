@@ -8,13 +8,25 @@ document_metadata:
       decision_status: Draft
     evidence_verification:
       verification_status: Unverified
-    usage_status: Active
-    modification_status: Modified
+    usage_status: Archived
+    modification_status: Unchanged
+    archival:
+      archived_date: "2026-12-09"
+      archival_reason: "Issue #3122: archived historical schema non-empty audit record; active requirements live in 08-bmcp-protocol Normative SSOT."
   authority:
     canonical_status: Non-Canonical
     normative_status: Informative
     canonical_conflict_status: None
 ---
+<!-- BEGIN:ISSUE_3122_C2_AUDIT_ARCHIVE_ZH -->
+> **Informative 审计归档声明（Issue #3122 Commit 2）**
+> - **文档地位**：`Informative` / `Archived` / `Non-Canonical`（历史 schema 非空审计记录，不具规范性权威）。
+> - **Normative SSOT 指向**：
+>   - `08-bmcp-protocol/mcp-transport-and-memory-read-contract.md`（`bmcp://` 与 MCP Streamable HTTP 传输 SSOT）
+>   - `08-bmcp-protocol/engineering-memory-data-contract.md`（工程内存数据契约）
+>   - `08-bmcp-protocol/version-lifecycle-state-machine.md`（6×6 生命周期与 L48 硬门禁）
+<!-- END:ISSUE_3122_C2_AUDIT_ARCHIVE_ZH -->
+
 # Schema 非空约束审计
 
 **审计基线：** `main`，提交 `f3ddeb76`（2026-11-22）。范围：`08-bmcp-protocol/schemas/` 目录下全部直接子级 `*.json`；共 **32** 个文件。

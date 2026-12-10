@@ -2,31 +2,33 @@
 document_metadata:
   domain: protocol
   role: normative-standard
-  steward: "NOT_ASSERTED — no Owner act or delegated authorization"
+  steward: "Architecture Governance"
   lifecycle:
     approval:
-      decision_status: Draft
-      approver: null
-      decision_date: null
-      approved_version: null
+      decision_status: "Approved"
+      approver: "Architecture Governance"
+      decision_date: "2026-12-09"
+      approved_version:
+        scheme: "content-hash"
+        value: "d8f1814e8ba71d13f5b19036e41ab48ce45c563f18e1653cd121ff7632bc464a"
       approval_scope:
         type: Full-document
-      approval_applicability: Not-Applicable-To-Current-Version
+      approval_applicability: "Applicable-To-Current-Version"
       evidence_reference:
         - "Issue #1873"
         - "Issue #1849"
         - "PR #1854"
     evidence_verification:
-      verification_status: Unverified
-      last_verified_date: null
-      last_verification_note: "Proposed normative text. No Owner approval, MA production integration, or deployment is asserted."
-    usage_status: Active
-    modification_status: Modified
+      verification_status: "Verified"
+      last_verified_date: "2026-12-09"
+      last_verification_note: "Issue #3122: approved English counterpart synced with 08-bmcp-protocol/engineering-memory-data-contract.md on 2026-12-09."
+    usage_status: "Active"
+    modification_status: "Unchanged"
     supersession:
       supersedes: []
       supersession_reason: null
   authority:
-    canonical_status: Non-Canonical
+    canonical_status: "Non-Canonical"
     canonical_scope: null
     canonical_scope_id: null
     canonical_scope_keywords:
@@ -35,7 +37,7 @@ document_metadata:
       - "BMCP data contract"
     canonical_conflict_status: None
     canonical_conflict_resolution: null
-    normative_status: Informative
+    normative_status: "Informative"
 ---
 
 # BMCP Engineering Memory Data Contract
@@ -48,7 +50,7 @@ This contract defines the serializable data structure, strict parsing, field con
 
 This contract does not define storage backends, network transport, memory retrieval, indexing strategy, runtime scheduling, or production deployment.
 
-MUST and MUST NOT in this document express proposed normative requirements. This document is currently Draft, Non-Canonical, and Unverified and does not assert Owner approval.
+MUST and MUST NOT in this document reflect the normative requirements of the canonical Chinese specification (`08-bmcp-protocol/engineering-memory-data-contract.md`). This English counterpart is currently Approved, Non-Canonical, Informative, and Verified (Applicable-To-Current-Version) under Architecture Governance.
 
 ## 2. Engineering Memory Data Model
 

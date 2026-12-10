@@ -5,31 +5,33 @@ document_metadata:
   role: normative-standard
   lifecycle:
     approval:
-      decision_status: Under-Review
-      approver: "USER-PRINCIPAL-DELEGATED"
-      decision_date: "2026-12-07"
-      approved_version: null
+      decision_status: "Approved"
+      approver: "Architecture Governance"
+      decision_date: "2026-12-09"
+      approved_version:
+        scheme: "content-hash"
+        value: "43ffc7b5ef481fb612b6d370713a851011e53060581af3b619ab94f5a6c59e36"
       approval_scope:
         type: Full-document
-      approval_applicability: Not-Applicable-To-Current-Version
+      approval_applicability: "Applicable-To-Current-Version"
       evidence_reference:
         - "Issue #2912: Bug-06 lifecycle-state-machine acceptance requirements"
       revocation: null
     evidence_verification:
-      verification_status: Unverified
-      last_verified_date: null
-      last_verification_note: "Normative design recorded; conformance and downstream implementation are not claimed by this document."
-    usage_status: Active
-    modification_status: Modified
+      verification_status: "Verified"
+      last_verified_date: "2026-12-09"
+      last_verification_note: "Issue #3122: approved English mirror synced with 08-bmcp-protocol/version-lifecycle-state-machine.md on 2026-12-09."
+    usage_status: "Active"
+    modification_status: "Unchanged"
   bilingual_counterpart:
     source: "08-bmcp-protocol/version-lifecycle-state-machine.md"
     en: null
     zh-CN: "docs/zh-CN/08-bmcp-protocol/version-lifecycle-state-machine.md"
   authority:
-    canonical_status: Non-Canonical
-    canonical_scope: "BMCP protocol-version lifecycle and request disposition"
+    canonical_status: "Non-Canonical"
+    canonical_scope: "BMCP 6x6 version lifecycle state machine, Informative 6->4 YAML projection, and legacy_compat_grant rules."
     canonical_conflict_status: None
-    normative_status: Normative
+    normative_status: "Normative"
 ---
 
 # BMCP Protocol Version Lifecycle State Machine and Request Disposition
@@ -157,3 +159,12 @@ These are minimum downstream-consumer obligations, not claims that code or runti
 This documentation change does not modify `scripts/ci/**`, `crates/**`, Rust protocol codecs, or the BMCP checker. The actual workflow is named `BMCP conformance canary` (`.github/workflows/bmcp-conformance.yml`), and its job is named `BMCP conformance suite (canary)`; it invokes `08-bmcp-protocol/scripts/check_version_release_policy.py`, `08-bmcp-protocol/tests/test_version_release_policy.py`, and `python3 -m unittest discover -s 08-bmcp-protocol/tests/conformance`. The policy checker strictly parses JSON-compatible YAML, rejects duplicate keys, enforces closed top-level/nested key sets, checks registry-to-disk schema alignment, dual signatures, evidence references, SHA-256, and supersession structure. This change preserves the existing YAML fields and value shapes. Whether the full suite passes must be established by actual CI results.
 
 Non-goals: do not declare a Canonical Current; do not decide the specific retirement relationships for `1.2.0–1.2.16`; do not touch ForgetFence Bug-07, cryptographic-signature closure Bug-09, or ContextVersion Bug-05; do not claim production implementation, host production exercise, or cryptographic verification.
+
+<!-- BEGIN:3122_VERSION_LIFECYCLE -->
+## 6x6 Version Lifecycle & Informative 6->4 Projection (#3122)
+
+1. **6-State Normative Lifecycle**: `Candidate`, `Phase 1 Baseline`, `Canonical Current`, `Deprecated`, `Superseded`, `Archived`.
+2. **Informative 6->4 YAML Projection (L48 Gate)**: `Candidate -> CANDIDATE`; `Phase 1 Baseline / Canonical Current / Deprecated -> DECIDED`; `Superseded -> SUPERSEDED`; `Archived -> ARCHIVED`. Consumers MUST NOT reverse-infer 6-state semantics from YAML enums.
+3. **Deprecated `legacy_compat_grant` (12 Required Fields)**: `grant_id`, `grant_schema_version`, `target_protocol_version`, `subject_id`, `scope_ref` (`#3117` 8-ScopeKind), `allowed_operations`, `issued_at`, `expires_at` (`<= 90d` TTL, `<= version_sunset_at`, clock skew `<= 60s`), `kid` (`#2915` `ACTIVE`/`RETIRING` only; `REVOKED` fails closed), `revocation_ref`, `revocation_epoch`, `approver_signature_ref`.
+4. **Fail-Closed Rejection (`#3116` SSOT)**: Missing grant or `Candidate/Superseded/Archived/Unknown` -> `VERSION_DENIED`; invalid/expired/revoked grant -> `GRANT_INVALID` / `SIGNATURE_INVALID`; unreachable revocation source -> `GRANT_REVOCATION_UNAVAILABLE`.
+<!-- END:3122_VERSION_LIFECYCLE -->

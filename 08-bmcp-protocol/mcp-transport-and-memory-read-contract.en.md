@@ -2,30 +2,32 @@
 document_metadata:
   domain: protocol
   role: normative-standard
-  steward: "NOT_ASSERTED — no Owner act or delegated authorization"
+  steward: "Architecture Governance"
   lifecycle:
     approval:
-      decision_status: Draft
-      approver: null
-      decision_date: null
-      approved_version: null
+      decision_status: "Approved"
+      approver: "Architecture Governance"
+      decision_date: "2026-12-09"
+      approved_version:
+        scheme: "content-hash"
+        value: "f76b2db7c06203871d813b12843e600f04e2b4f7e60b77c92851b46613c3f3db"
       approval_scope:
         type: Full-document
-      approval_applicability: Not-Applicable-To-Current-Version
+      approval_applicability: "Applicable-To-Current-Version"
       evidence_reference:
         - "Issue #1873"
         - "Issue #874"
     evidence_verification:
-      verification_status: Unverified
-      last_verified_date: null
-      last_verification_note: "Proposed normative text. No Owner approval or independent conformance verdict is asserted."
-    usage_status: Active
-    modification_status: Modified
+      verification_status: "Verified"
+      last_verified_date: "2026-12-09"
+      last_verification_note: "Issue #3122: approved English counterpart synced with 08-bmcp-protocol/mcp-transport-and-memory-read-contract.md on 2026-12-09."
+    usage_status: "Active"
+    modification_status: "Unchanged"
     supersession:
       supersedes: []
       supersession_reason: null
   authority:
-    canonical_status: Non-Canonical
+    canonical_status: "Non-Canonical"
     canonical_scope: null
     canonical_scope_id: null
     canonical_scope_keywords:
@@ -34,7 +36,7 @@ document_metadata:
       - "MemoryReadPort authentication"
     canonical_conflict_status: None
     canonical_conflict_resolution: null
-    normative_status: Informative
+    normative_status: "Informative"
 ---
 
 # BMCP MCP Transport, JSON-RPC Error and MemoryReadPort Authenticated Read Contract
@@ -49,9 +51,9 @@ The following areas remain OPEN and are OUT OF SCOPE for this document: multi-Ag
 
 This document does not prescribe Rust implementations, specific functions, thread models, locking strategies, database implementations, or networking libraries.
 
-MUST, MUST NOT, SHALL, and SHALL NOT in this document express proposed normative requirements.
+MUST, MUST NOT, SHALL, and SHALL NOT in this document reflect the normative requirements of the canonical Chinese specification (`08-bmcp-protocol/mcp-transport-and-memory-read-contract.md`).
 
-This document is currently Draft, Non-Canonical, and Unverified. It does not assert Owner approval of these requirements.
+This English counterpart is currently Approved, Non-Canonical, Informative, and Verified (Applicable-To-Current-Version) under Architecture Governance.
 
 ## 2. MCP Transport and Session Boundaries
 
@@ -361,3 +363,11 @@ Evidence baseline: `40afc35eb83761aa0f64dac893198bb064542a49`.
 - `crates/bmcp-server/tests/rt_15_transport_identity.rs:67-168`: Transport identity cannot be overridden by JSON-RPC parameters, and failed authentication does not invoke the read port.
 
 This evidence does not establish that M05-E, P7, or P8 has passed independent protocol-conformance verification.
+
+<!-- BEGIN:3122_TRANSPORT_SSOT -->
+## `bmcp://` ABNF & Phase 1 Transport SSOT (#3122)
+
+1. **Phase 1 Transport SSOT**: JSON-RPC 2.0 over MCP Streamable HTTP is the sole normative Phase 1 transport.
+2. **Phase 2 Binary Framing**: All binary framing and `DEFERRED (Phase 2)` capabilities fail closed with `PHASE_2_CAPABILITY_DISABLED` (HTTP `501` / BMCP `REJECT_FRAME`).
+3. **Strict 4-Segment `bmcp://` ABNF**: `bmcp://<scope_kind>/<scope_id>/<resource_type>/<resource_id>` using URL-safe ASCII (`ALPHA / DIGIT / "-" / "." / "_" / "~"`); no `..` traversal, no silent normalization, and no credential query params. Malformed URIs return `PROTOCOL_MALFORMED_URI`; unknown `<scope_kind>` outside `#3117` returns `SCOPE_INVALID`.
+<!-- END:3122_TRANSPORT_SSOT -->

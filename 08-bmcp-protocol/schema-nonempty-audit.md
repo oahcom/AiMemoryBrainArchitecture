@@ -8,13 +8,25 @@ document_metadata:
       decision_status: Draft
     evidence_verification:
       verification_status: Unverified
-    usage_status: Active
-    modification_status: Modified
+    usage_status: Archived
+    modification_status: Unchanged
+    archival:
+      archived_date: "2026-12-09"
+      archival_reason: "Issue #3122: archived historical schema non-empty audit record; active requirements live in 08-bmcp-protocol Normative SSOT."
   authority:
     canonical_status: Non-Canonical
     normative_status: Informative
     canonical_conflict_status: None
 ---
+<!-- BEGIN:ISSUE_3122_C2_AUDIT_ARCHIVE_EN -->
+> **Informative Audit Archive Notice (Issue #3122 Commit 2)**
+> - **Status**: `Informative` / `Archived` / `Non-Canonical` (historical schema non-empty audit record; non-normative).
+> - **Normative SSOT Pointers**:
+>   - `08-bmcp-protocol/mcp-transport-and-memory-read-contract.en.md` (`bmcp://` URI & MCP Streamable HTTP transport SSOT)
+>   - `08-bmcp-protocol/engineering-memory-data-contract.en.md` (engineering memory data contract)
+>   - `08-bmcp-protocol/version-lifecycle-state-machine.md` (6x6 lifecycle & L48 gate)
+<!-- END:ISSUE_3122_C2_AUDIT_ARCHIVE_EN -->
+
 # Schema non-empty constraint audit
 
 **Audit baseline:** `main` at `f3ddeb76` (2026-11-22). Scope: every direct-child `*.json` in `08-bmcp-protocol/schemas/`; **32** files were present.
