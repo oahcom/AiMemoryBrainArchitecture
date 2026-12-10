@@ -5,15 +5,15 @@ document_metadata:
   role: design-specification
   lifecycle:
     approval:
-      decision_status: Under-Review
+      decision_status: Approved
       approver: "Architecture Governance"
-      decision_date: "2026-12-01"
+      decision_date: "2026-12-09"
       approved_version:
         scheme: content-hash
-        value: "db2dc8e5439190280334186a944021277c2d360cd3ef626f7d35a8e4e426bf75"
+        value: "381e4cc8287eb9d5d77469014ca8d947b9ed67011004a5a8a06c0ef4ff2888d5"
       approval_scope:
         type: Full-document
-      approval_applicability: Not-Applicable-To-Current-Version
+      approval_applicability: Applicable-To-Current-Version
       evidence_reference:
         - "14-ai-development/work-items/AID-2026-150/manifest.yaml"
         - "14-ai-development/work-items/AID-2026-242/evidence.md"
@@ -22,10 +22,10 @@ document_metadata:
       revocation: null
     evidence_verification:
       verification_status: Verified
-      last_verified_date: null
-      last_verification_note: "Historical source restored; §17 Fence-owner wording is explicitly superseded by AID-2026-089. Candidate only; no D Owner acceptance, cross-owner acceptance, implementation or production conformance is asserted."
+      last_verified_date: "2026-12-09"
+      last_verification_note: "Issue #3118 C1: removed stale authority-boundary notice and added §19 Forget Operation and ForgetFence authority boundary bound to Owner D (AID-2026-089)."
     usage_status: Active
-    modification_status: Pending-Reapproval
+    modification_status: Unchanged
     supersession:
       supersedes: []
       supersession_reason: null
@@ -35,7 +35,7 @@ document_metadata:
       archival_reason: null
       archival_reference: null
   authority:
-    canonical_status: Candidate
+    canonical_status: Canonical
     canonical_scope: "D canonical Memory identity, immutable version, lifecycle and canonical commit/change-feed semantics (historical candidate; Fence boundary controlled by AID-2026-089)"
     canonical_scope_id: "memory-brain/canonical-memory-store"
     canonical_scope_keywords:
@@ -51,9 +51,6 @@ document_metadata:
     zh-CN: "docs/zh-CN/03-memory-brain/canonical-memory-store.md"
 ---
 # Canonical Memory Store
-
-> **AUTHORITY-BOUNDARY & STATUS NOTICE.** Per the `GOV-DOC-002` metadata block above, this document is classified as `normative_status: Normative` and `usage_status: Active`, while its approval and change-control state remains `decision_status: Under-Review`, `modification_status: Pending-Reapproval`, and `approval_applicability: Not-Applicable-To-Current-Version` (`canonical_status: Candidate` on the authoritative source; `Non-Canonical` on language mirrors) — normative classification is distinct from approval completion, and this notice does not assert Owner D or cross-owner final approval. Its historical §17 Fence-owner wording has been superseded by `AID-2026-089` (PR #1232, merge commit `d914e8a1f8a1ba24c21c41a9249489d544388185`): D is the sole logical issuer of `ForgetOperation` identity/state and `ForgetFence` generation/cursor; Storage-local fence rows are D-derived, rebuildable projections; I owns authorization, global policy and Global Forget Completion. Do not interpret §17 as granting I Fence issuance or Storage independent Fence authority. Any cross-authority D/I joint clause marked `Pending Joint D/I Ratification` (including the proposed §9 retention invariant `tombstone_retention_ttl > max_backup_retention_ttl`; see proposed bilateral boundary clarification in `14-ai-development/work-items/AID-2026-001/owner-d-i-forget-authority-matrix.md` §4) remains explicitly proposed and non-binding until explicitly ratified by both Owner D and Owner I.
-
 
 **Status:** Authority and immutability DECIDED; detailed record layouts and transaction implementation CANDIDATE pending engineering validation.  
 **Related blockers:** INT-P0-01, INT-P0-02, INT-P0-03, INT-P0-04, INT-P1-02, INT-P1-06; DM-001..DM-013.
@@ -184,6 +181,11 @@ Domain Model (B) for typed semantics; Lifecycle Manager for transitions; E for p
 - PENDING JOINT D/I RATIFICATION (cross-authority anti-resurrection retention invariant): `tombstone_retention_ttl > max_backup_retention_ttl` (§9) is a **proposed target invariant (Pending Joint D/I Ratification; non-binding until explicitly ratified by both Owner D and Owner I — not unilaterally `DECIDED`)**; jurisdiction-specific legal retention overrides remain governed by Owner I policy.
 - TO_VALIDATE: storage engines, snapshot cadence, read/write and recovery benchmarks.
 
+## 19. Forget Operation and ForgetFence Authority Boundary
+
+- **Logical authority (Owner D — `AID-2026-089`)**: `ForgetOperation` and `ForgetFence` logical authority, lifecycle state transitions, and completion semantics belong exclusively to Owner D as specified in `01-system-architecture/forget-fence-and-completion-contract.md` (`AID-2026-089`).
+- **Governance & global adjudication boundary (Owner I)**: Owner I (`09-security-governance`) is responsible solely for authorization policy, global security governance rules, and global completion adjudication; Owner I does NOT own `ForgetFence` logical state or storage-level fence execution.
+- **Storage projection boundary (Owner D — `03-memory-brain`)**: Canonical memory storage and index layers (with physical storage execution operating under Owner D/I contracts) are responsible solely for maintaining and serving D-derived, rebuildable `ForgetFence` projections and MUST NOT invent independent forget-fence semantics or override Owner D watermarks.
 
 ## Phase 3 remediation — normative cursor boundary (2026-11-16)
 

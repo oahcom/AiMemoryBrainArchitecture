@@ -5,15 +5,15 @@ document_metadata:
   role: design-specification
   lifecycle:
     approval:
-      decision_status: Under-Review
+      decision_status: Approved
       approver: "Architecture Governance"
-      decision_date: "2026-12-01"
+      decision_date: "2026-12-09"
       approved_version:
         scheme: content-hash
-        value: "2a0e3919a713de72ed5a5c2f807f8ed259fbb70ffe8ec3dc58faed0cb62038d7"
+        value: "3b3f02b57f00f713cee787a80044ad5bf5024b82bceb749b68b230fd116f0dc2"
       approval_scope:
         type: Full-document
-      approval_applicability: Not-Applicable-To-Current-Version
+      approval_applicability: Applicable-To-Current-Version
       evidence_reference:
         - "14-ai-development/work-items/AID-2026-150/manifest.yaml"
         - "14-ai-development/work-items/AID-2026-242/evidence.md"
@@ -22,10 +22,10 @@ document_metadata:
       revocation: null
     evidence_verification:
       verification_status: Verified
-      last_verified_date: null
-      last_verification_note: "Historical source restored; §17 Fence-owner wording is explicitly superseded by AID-2026-089. Candidate only; no D Owner acceptance, cross-owner acceptance, implementation or production conformance is asserted."
+      last_verified_date: "2026-12-09"
+      last_verification_note: "Issue #3118 C1: removed stale authority-boundary notice and added §19 Forget Operation and ForgetFence authority boundary bound to Owner D (AID-2026-089)."
     usage_status: Active
-    modification_status: Pending-Reapproval
+    modification_status: Unchanged
     supersession:
       supersedes: []
       supersession_reason: null
@@ -51,8 +51,6 @@ document_metadata:
     en: "docs/en/03-memory-brain/canonical-memory-store.md"
 ---
 # Canonical Memory Store（权威记忆存储）
-
-> **权威边界与状态声明。** 依据上方 `GOV-DOC-002` 元数据块，本文档分类为 `normative_status: Normative` 与 `usage_status: Active`，其审批与变更控制状态仍为 `decision_status: Under-Review`、`modification_status: Pending-Reapproval` 及 `approval_applicability: Not-Applicable-To-Current-Version`（权威源文档为 `canonical_status: Candidate`，语言镜像为 `Non-Canonical`）——规范分类与审批完成状态相互独立，本声明不宣称已完成 Owner D 或跨 Owner 最终批准。其历史 §17 中关于 Fence 归属的表述已由 `AID-2026-089`（PR #1232，合并提交 `d914e8a1f8a1ba24c21c41a9249489d544388185`）替代：D 是 `ForgetOperation` 身份／状态及 `ForgetFence` Generation／Cursor 的唯一逻辑签发权威；Storage 本地 Fence 行只能是源自 D、可重建的投影；I 负责授权、全局政策及 Global Forget Completion。不得将 §17 解读为 I 拥有 Fence 签发权，或 Storage 拥有独立 Fence 权威。凡标注为 `Pending Joint D/I Ratification` 的跨权威 D/I 联合条款（包括 §9 中提议的保留期不变量 `tombstone_retention_ttl > max_backup_retention_ttl`；参见 `14-ai-development/work-items/AID-2026-001/owner-d-i-forget-authority-matrix.md` 第 4 节的提议双边边界澄清）均明确处于提议态，在 Owner D 与 Owner I 双方明确批准前不具规范约束力。
 
 ## 1. 目的
 
@@ -175,6 +173,12 @@ Canonical Transaction 边界包含 Identity/Version 行、Current Pointer、Comm
 - DECIDED（Phase 1 D 域非可重建 Tombstone 字段集合）：已冻结非可重建 Tombstone 字段集合（§9）。
 - 待 D/I 联合验收（Pending Joint D/I Ratification，跨权威防复活保留期不变量）：`tombstone_retention_ttl > max_backup_retention_ttl`（§9）为**提议目标不变量（待 D/I 联合验收（Pending Joint D/I Ratification）；在 Owner D 与 Owner I 双方明确批准前不具约束力，不由 Owner D 单方面宣称 `DECIDED`）**；特定法域的法定保留期覆盖规则仍由 Owner I 策略治理。
 - TO_VALIDATE：Storage Engine、Snapshot 周期、读写和恢复基准。
+
+## 19. Forget Operation 与 ForgetFence 权威边界
+
+- **逻辑权威（Owner D — `AID-2026-089`）**：`ForgetOperation` 与 `ForgetFence` 的逻辑权威、生命周期状态流转及完成语义唯一归属 Owner D，遵循 `01-system-architecture/forget-fence-and-completion-contract.md`（`AID-2026-089`）。
+- **治理与全局裁决边界（Owner I）**：Owner I（`09-security-governance`）仅负责授权策略、全局安全治理规则与全局完成判定，不拥有 `ForgetFence` 逻辑状态或存储层围栏执行权。
+- **存储投影边界（Owner D — `03-memory-brain`）**：规范记忆存储与索引层（其物理存储执行在 Owner D/I 契约下运行）仅负责维护并提供由 Owner D 派生的可重建 `ForgetFence` 投影，严禁自创独立遗忘围栏语义或覆盖 Owner D 水位。
 
 ## Phase 3 整改 — 规范 Cursor 边界
 

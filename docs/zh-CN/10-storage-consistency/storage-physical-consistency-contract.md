@@ -5,25 +5,25 @@ document_metadata:
   steward: "user-authorized operator (delegated by account owner)"
   lifecycle:
     approval:
-      decision_status: Under-Review
+      decision_status: Approved
       approver: "Architecture Governance"
-      decision_date: "2026-12-01"
+      decision_date: "2026-12-09"
       approved_version:
         scheme: content-hash
-        value: "ef022d49c310e0dbead1cf298649fe59257fdb4f29a8cdc10704a4dd734f2f7a"
+        value: "ea9fbb5997b8455fddc9c6fa731d5611968d51be62d19fdc396716f20873b663"
       approval_scope:
         type: Full-document
-      approval_applicability: Not-Applicable-To-Current-Version
+      approval_applicability: Applicable-To-Current-Version
       evidence_reference:
         - "14-ai-development/work-items/AID-2026-098/manifest.yaml"
         - "14-ai-development/work-items/AID-2026-098/evidence.md"
       revocation: null
     evidence_verification:
       verification_status: Verified
-      last_verified_date: "2026-11-26"
-      last_verification_note: "Candidate contract text only; no backend conformance, crash-recovery, power-loss, restore or production durability evidence is claimed."
+      last_verified_date: "2026-12-09"
+      last_verification_note: "Issue #3118 C2: Approved Phase 1 SQLiteDurabilityProfile-V1 Intent/Lease fencing contract closure (OPEN-STORAGE-01); no runtime backend conformance, crash-recovery, power-loss, restore or production durability evidence is claimed."
     usage_status: Active
-    modification_status: Pending-Reapproval
+    modification_status: Unchanged
     supersession:
       supersedes: []
       supersession_reason: null
@@ -50,13 +50,13 @@ document_metadata:
     en: "docs/en/10-storage-consistency/storage-physical-consistency-contract.md"
     zh-CN: null
 ---
-# Storage 物理一致性合同——候选规范
+# Storage 物理一致性合同
 
 - 工作项：AID-2026-098（PROVISIONAL）
 - 版本：0.1.0-draft
 - 日期：2026-11-26
-- 状态：**Candidate / Normative; Pending Re-approval（候选 / 规范性；待重新批准）**
-- 权威说明：本文仍为待重新批准的候选规范。`SQLiteDurabilityProfile-V1` 仅为 Phase 1 设计冻结；本文不宣称运行时实现符合性、崩溃/断电证据或生产级持久性。
+- 状态：**Approved / Non-Canonical（镜像）/ Normative；Applicable-To-Current-Version（已批准 / 非规范源镜像 / 规范性；适用于当前版本）**
+- 权威说明：已批准 / 非规范源（镜像）/ 规范性（`Applicable-To-Current-Version`）。`SQLiteDurabilityProfile-V1` 仅为 Phase 1 设计冻结；本文不宣称运行时实现符合性、崩溃/断电证据或生产级持久性。
 - 归属：user-authorized operator (delegated by account owner)；代理登记，非自然人 Owner 签署
 - Canonical 源文件：[10-storage-consistency/storage-physical-consistency-contract.md](../../../10-storage-consistency/storage-physical-consistency-contract.md)
 - 源规范：[10-storage-consistency/storage-physical-consistency-contract.md](../../../10-storage-consistency/storage-physical-consistency-contract.md)
@@ -574,3 +574,36 @@ Owner A–I 之外不存在 Storage/Consistency Owner。物理存储执行方依
 Owner F 仅只读消费不可变 IndexWatermark 推进事件。上游发布者（Owner D 负责规范提交进度，Owner E 负责已接收事件/派生生产进度）单向发布不可变、单调推进事件。生产者不得读取 F 的内部水位状态，F 不得回调或门控上游发布。
 
 Bug-02 仅定义架构级预算与权责。Bug-04 负责具体游标协议；Bug-07 负责具体遗忘控制面；Bug-08 负责具体跨权威事务与崩溃恢复。本责任划分不修改 Bug-08 自身契约，也不授权修改 §15.8 所列 Prepare-Hidden/Bug-08 非目标；Prepare-Hidden 的现行权威规则仅见 §2.4.1–§2.4.2。本节不规定实现算法、Schema、后端参数或代码。
+
+## Phase 1 SQLiteDurabilityProfile-V1 Intent/Lease 围栏契约（OPEN-STORAGE-01 收口）
+
+本节围绕 Phase 1 `SQLiteDurabilityProfile-V1` 闭合 `OPEN-STORAGE-01` 边界，将单写者 SQLite 物理持久性绑定至与 `#3116` 对齐的显式 Intent/Lease 围栏状态机。
+
+### 1. 单写者 `BEGIN IMMEDIATE` 短事务与租约围栏边界
+
+- **单写者 `BEGIN IMMEDIATE` 短事务**：所有变更性物理存储事务必须通过 `BEGIN IMMEDIATE` 前置获取单写者锁，仅在有界短事务窗口内执行本地 WAL 写入，严禁跨越网络 I/O、RPC 调用或外部租约续期持锁。
+- **单调租约围栏**：每次写事务在提交 Intent 前必须校验 `(lease_id, lease_epoch)` 与持久化围栏的一致性；若持久化围栏纪元大于调用方 `lease_epoch`，必须立即中止并返回 `LEASE_EPOCH_STALE`。
+
+### 2. 四态 Intent 日志生命周期
+
+所有受围栏保护的物理变更必须严格遵循带分支终态的四态 Intent 日志流转（`INIT -> INTENT_WRITTEN -> COMMITTED`、`INIT -> INTENT_WRITTEN -> ABORTED` 或 `INIT -> ABORTED`）：
+
+1. `INIT`：在进入 `BEGIN IMMEDIATE` 临界区前分配包含幂等键与 `lease_epoch` 的预执行 Intent 槽位。
+2. `INTENT_WRITTEN`：在 `BEGIN IMMEDIATE` 内与目标状态变更原子落盘（或先于目标变更落盘）的持久化 Intent 记录，用于确定性崩溃恢复。
+3. `COMMITTED`：WAL 提交被持久化确认后的终态。
+4. `ABORTED`：显式回滚、围栏拒绝或提交前崩溃对账清理后的终态。
+
+终态（`COMMITTED`、`ABORTED`）均为不可变终态且互不流转（严禁 `COMMITTED <-> ABORTED` 相互转换）；合法提交路径不得回退或绕过 `INTENT_WRITTEN`。
+
+### 3. 确定性结果码（对齐 `#3116` 32 码体系）
+
+| 触发条件 | 确定性结果码 | 强制存储行为 |
+| :--- | :--- | :--- |
+| 调用方 `lease_epoch` 已被持久化围栏超越 | `LEASE_EPOCH_STALE` | 变更前直接拒绝；严禁推进状态 |
+| 重放命中既有 `COMMITTED` Intent 记录 | `ALREADY_COMMITTED` | 幂等返回已存提交回执；严禁重复写入 |
+| `SQLITE_BUSY` 或锁竞争处于重试预算内 | `STORAGE_BUSY_RETRYABLE` | 干净中止当前尝试；允许调用方凭原 Intent 键重试 |
+| 提交 `COMMIT` 后发生 I/O 故障或连接中断 | `COMMIT_OUTCOME_UNKNOWN` | 强制先对账 Intent 日志再决定后续动作；严禁盲目重试 |
+
+### 4. 显式范围排除
+
+- **本收口明确排除**：`#3081`（E 域 JF-10 审批措辞与 D/I 留存不变量）、`#3064`（Forget/Restore 独立 Witness 验收矩阵）与 `#2914` 均不在 `#3118` Commit 2 范围内，严禁在本契约中越界修改。

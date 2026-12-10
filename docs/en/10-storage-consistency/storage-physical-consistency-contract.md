@@ -5,25 +5,25 @@ document_metadata:
   steward: "user-authorized operator (delegated by account owner)"
   lifecycle:
     approval:
-      decision_status: Under-Review
+      decision_status: Approved
       approver: "Architecture Governance"
-      decision_date: "2026-12-01"
+      decision_date: "2026-12-09"
       approved_version:
         scheme: content-hash
-        value: "8a0ff86256168e2234e4c5a855f1171801da80a5f2de00605a138fde752e9dc6"
+        value: "4ec73269ece35483d118ed38e3baa373f8e17bd97341b08889cf84c5ce1e67dc"
       approval_scope:
         type: Full-document
-      approval_applicability: Not-Applicable-To-Current-Version
+      approval_applicability: Applicable-To-Current-Version
       evidence_reference:
         - "14-ai-development/work-items/AID-2026-098/manifest.yaml"
         - "14-ai-development/work-items/AID-2026-098/evidence.md"
       revocation: null
     evidence_verification:
       verification_status: Verified
-      last_verified_date: "2026-11-26"
-      last_verification_note: "Candidate contract text only; no backend conformance, crash-recovery, power-loss, restore or production durability evidence is claimed."
+      last_verified_date: "2026-12-09"
+      last_verification_note: "Issue #3118 C2: Approved Phase 1 SQLiteDurabilityProfile-V1 Intent/Lease fencing contract closure (OPEN-STORAGE-01); no runtime backend conformance, crash-recovery, power-loss, restore or production durability evidence is claimed."
     usage_status: Active
-    modification_status: Pending-Reapproval
+    modification_status: Unchanged
     supersession:
       supersedes: []
       supersession_reason: null
@@ -50,12 +50,12 @@ document_metadata:
     en: null
     zh-CN: "docs/zh-CN/10-storage-consistency/storage-physical-consistency-contract.md"
 ---
-# Storage Physical Consistency Contract — Candidate
+# Storage Physical Consistency Contract
 
 - Source: [10-storage-consistency/storage-physical-consistency-contract.md](../../../10-storage-consistency/storage-physical-consistency-contract.md)
 - Source revision: 1a25480d639404b4775c14cdfc571245c00a5728
-- Status: **Candidate / Normative; Pending Re-approval**
-- Authority note: this remains a Candidate contract pending re-approval. `SQLiteDurabilityProfile-V1` is a Phase 1 design freeze only; this document does not claim runtime implementation conformance, crash/power-loss evidence, or production durability.
+- Status: **Approved / Non-Canonical (Mirror) / Normative; Applicable-To-Current-Version**
+- Authority note: Approved / Non-Canonical (Mirror) / Normative (`Applicable-To-Current-Version`). `SQLiteDurabilityProfile-V1` is a Phase 1 design freeze only; this document does not claim runtime implementation conformance, crash/power-loss evidence, or production durability.
 
 ## 1. Purpose, status and vocabulary
 
@@ -573,3 +573,36 @@ No Storage/Consistency Owner exists outside Owners A–I. A physical storage exe
 Owner F is a read-only consumer of immutable IndexWatermark-advancement events. Upstream publishers (Owner D for canonical commit progression and Owner E for accepted-event/derivative-production progression) publish one-way immutable monotonic events. No producer may read F's internal watermark state, and F cannot callback into or gate upstream publication.
 
 Bug-02 defines only architecture-level budgets and ownership. Bug-04 owns concrete cursor protocol details; Bug-07 owns concrete Forget control-plane details; Bug-08 owns concrete cross-authority transaction and crash-recovery details. This allocation does not amend Bug-08's own contracts or authorize changes to the §15.8 Prepare-Hidden/Bug-08 non-goal; the active Prepare-Hidden rules are exclusively §§2.4.1–2.4.2. No implementation algorithm, schema, backend parameter, or code is specified here.
+
+## Phase 1 SQLiteDurabilityProfile-V1 Intent/Lease Fencing Contract (OPEN-STORAGE-01 Closure)
+
+This section closes `OPEN-STORAGE-01` for Phase 1 `SQLiteDurabilityProfile-V1` by binding physical single-writer SQLite durability to an explicit Intent/Lease fencing state machine aligned with `#3116`.
+
+### 1. Single-Writer Short Transaction and Lease Fencing Boundary
+
+- **Single-writer `BEGIN IMMEDIATE` short transactions**: Every mutating physical storage transaction MUST acquire the single-writer lock up front via `BEGIN IMMEDIATE`, execute strictly in-memory/local WAL writes within bounded short-transaction duration, and MUST NOT hold write locks across network I/O, RPC calls, or external lease renewal.
+- **Monotonic lease fencing**: Every write transaction MUST present an active `(lease_id, lease_epoch)` token verified against the durable lease fence prior to intent commit. If the stored fence epoch exceeds the caller `lease_epoch`, the write MUST abort immediately with `LEASE_EPOCH_STALE`.
+
+### 2. Four-State Intent Log Lifecycle
+
+Every fenced physical mutation MUST record durability progress through a strict four-state Intent log with branching terminal transitions (`INIT -> INTENT_WRITTEN -> COMMITTED`, `INIT -> INTENT_WRITTEN -> ABORTED`, or `INIT -> ABORTED`):
+
+1. `INIT`: Pre-execution intent slot allocated with idempotency key and `lease_epoch` before entering the `BEGIN IMMEDIATE` critical section.
+2. `INTENT_WRITTEN`: Durable intent record written inside `BEGIN IMMEDIATE` prior to or atomically with target state mutation; enables deterministic crash recovery.
+3. `COMMITTED`: Terminal success state once WAL commit is durably acknowledged.
+4. `ABORTED`: Terminal failure state recorded on explicit rollback, fence rejection, or unrecovered pre-commit crash reconciliation.
+
+Terminal states (`COMMITTED`, `ABORTED`) are immutable and mutually exclusive (no transition is permitted between `COMMITTED` and `ABORTED`); transitions MUST NOT regress or bypass `INTENT_WRITTEN` when committing a mutation.
+
+### 3. Deterministic Outcome Codes (`#3116` 32-Code Alignment)
+
+| Condition | Deterministic Code | Required Storage Behavior |
+| :--- | :--- | :--- |
+| Caller `lease_epoch` superseded by durable fence | `LEASE_EPOCH_STALE` | Reject write before mutation; never advance state |
+| Replay matches an existing `COMMITTED` intent record | `ALREADY_COMMITTED` | Return stored commit receipt idempotently; never re-apply |
+| `SQLITE_BUSY` or lock contention within retry budget | `STORAGE_BUSY_RETRYABLE` | Abort current attempt cleanly; caller may retry with same intent key |
+| I/O failure or connection drop after `COMMIT` submission | `COMMIT_OUTCOME_UNKNOWN` | Require intent-log reconciliation before retry; never blind-retry |
+
+### 4. Explicit Scope Exclusions
+
+- **Excluded from `#3118` Commit 2**: `#3081` (Domain E JF-10 approval wording & D/I retention invariant), `#3064` (Forget/Restore independent Witness acceptance matrix), and `#2914` are explicitly out of scope and MUST NOT be modified by this contract closure.
