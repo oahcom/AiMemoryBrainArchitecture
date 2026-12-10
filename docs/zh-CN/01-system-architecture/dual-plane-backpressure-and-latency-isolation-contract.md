@@ -46,7 +46,7 @@ document_metadata:
 ## 1. 范围、责任方、不变量与跨层对齐
 - **范围**：闭环 `#3439`（`SR18-01`）在 `01-system-architecture/data-flows.md` 中的工程契约缺口，定义读写双平面分级拓扑隔离、写入积压硬上限与规范 `BackpressureSignal` 及读平面自适应并发控制；与 `#3377`、`#3414`、`#3419` 零重叠。
 - **责任方**：主责 `Owner A`（System Architecture / Release Governance）；联审 `Owner F`（Memory Runtime）、`Owner G`（Storage / Context）、`Owner D`（Memory Brain / ForgetFence）。
-- **不变量**：强制满足 `I-01`、`I-13`（背压与降级期间 Scope 隔离零妥协）、`I-16`（幂等重试与退避安全）、`I-20`（严禁在背压下跳过或延迟遗忘围栏）、`I-22` 及 `I-23`/`I-24`。
+- **不变量**：强制满足 `I-01`、`I-13`（背压与降级期间 Scope 隔离零妥协）、`I-16`（幂等重试与退避安全）、`I-20`（ForgetFence MUST NOT 在背压下跳过或延迟）、`I-22` 及 `I-23`/`I-24`。
 - **跨层口径对齐与阶段二延后**：
   - **与 `SR18-04` 读快照时长分层对齐**：`max_read_snapshot_ms <= 2 * B_read_p99`（参考基线 `<= 300 ms`）仅适用于**交互式读平面**；非交互式/批量读快照由 `SR18-04` 的 `max_read_snapshot_age_ms = 30_000 ms` 统一防日志截断饥饿硬驱逐兜底。
   - **与 `SR18-06` 读 P99 放大预算分层对齐**：`read_p99_amplification <= 1.50x`（`1.35x` 告警）针对外部 `10x` 批量写入洪峰；后台索引 Vacuum 须遵守 `SR18-06` 更严格预算（`CPU <= 20%`、读 P99 增幅 `<= 1.15x`）。
@@ -65,12 +65,12 @@ document_metadata:
 
 ## 4. 读平面自适应并发控制与分级降级
 - **自适应管控**：采用 `Gradient2` 并发限制器配合 CoDel 主动队列管理（`TARGET = min(5 ms, 0.10 * B_read_p95)`，`INTERVAL = 100 ms`），交互式读快照上限 `max_read_snapshot_ms <= 2 * B_read_p99`。
-- **分级降级**：`DEGRADE_L1` 裁剪重排与多路召回深度；`DEGRADE_L2` 快速返回词法最小集；任何降级均严禁削弱 `I-13` Scope 鉴权与 `I-20` ForgetFence 过滤。
+- **分级降级**：`DEGRADE_L1` 裁剪重排与多路召回深度；`DEGRADE_L2` 快速返回词法最小集；任何降级均不得（ MAY ）削弱 `I-13` Scope 鉴权与 `I-20` ForgetFence 过滤。
 
 ## 5. 可证伪验收门禁（`GATE-SR-DF-01..06`）
 | 门禁编号 | 验证场景 | 通过判据 |
 | --- | --- | --- |
-| `GATE-SR-DF-01` | 外部 `10x` 批量写入洪峰 | 交互式读 P99 放大倍率 `<= 1.50x`；超过 `1.35x` 必须产出拓扑升级告警事件。 |
+| `GATE-SR-DF-01` | 外部 `10x` 批量写入洪峰 | 交互式读 P99 放大倍率 `<= 1.50x`；超过 `1.35x` MUST 产出拓扑升级告警事件。 |
 | `GATE-SR-DF-02` | 写积压触及 `0.70` / `0.90` / `1.00` 水位 | `BackpressureSignal` 字段完整率 `100%`；`1.00` 水位普通写入返回 `SHED`，`I-20` Forget `100%` 放行。 |
 | `GATE-SR-DF-03` | 交互式读快照超过 `2 * B_read_p99` | 触发超时中止与指标上报，`0` 个长读事务拖死日志截断检查点。 |
 | `GATE-SR-DF-04` | `Gradient2` + CoDel 下 `5x` 突发读并发 | 队列 sojourn P95 控制在 `<= 2 * TARGET` 内且无级联雪崩。 |
