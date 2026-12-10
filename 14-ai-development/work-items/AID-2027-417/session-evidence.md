@@ -18,7 +18,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: "2026-12-10"
-      last_verification_note: "Records Stage 1 standalone architecture contract authoring (including early-stop marginal-gain decision contract and GATE-SR24-03-01..06, root blob f78e0c90113245002265b003c3d26b47bdf65406) and AID-2027-417 Work Item registration for Issue #3739 (Parent Umbrella #1866); not Owner ratification."
+      last_verification_note: "Records Stage 1 standalone architecture contract authoring (including early-stop marginal-gain decision contract and GATE-SR24-03-01..06, root blob 1abc840393019ec103d109b4c2761debd170b920) and AID-2027-417 Work Item registration for Issue #3739 (Parent Umbrella #1866); not Owner ratification."
     usage_status: Active
     modification_status: Modified
     supersession:
@@ -68,7 +68,7 @@ The exact Stage 1 task prompt is archived verbatim in `14-ai-development/work-it
 ## AI-visible output
 
 - Created isolated branch `arch/issue-3739-recall-priority-fairness-completeness-contract` rebased onto `origin/release/2026-12-11` (`88ec0983d2d39b085fe346dda07566c610d26a84`).
-- Authored `05-memory-runtime/recall-priority-fairness-and-completeness-envelope-contract.md` (blob `f78e0c90113245002265b003c3d26b47bdf65406`) and synchronized `docs/en/05-memory-runtime/recall-priority-fairness-and-completeness-envelope-contract.md` and `docs/zh-CN/05-memory-runtime/recall-priority-fairness-and-completeness-envelope-contract.md` with 1:1:1 RFC 2119 parity.
+- Authored `05-memory-runtime/recall-priority-fairness-and-completeness-envelope-contract.md` (blob `1abc840393019ec103d109b4c2761debd170b920`) and synchronized `docs/en/05-memory-runtime/recall-priority-fairness-and-completeness-envelope-contract.md` and `docs/zh-CN/05-memory-runtime/recall-priority-fairness-and-completeness-envelope-contract.md` with 1:1:1 RFC 2119 parity.
 - Added the 3-file `AID-2027-417` bundle (6 files total; 0 modifications to `crates/**`, `scripts/**`, `00-governance/**`, or `14-ai-development/work-items/INDEX.md`).
 
 ## Verification boundary
