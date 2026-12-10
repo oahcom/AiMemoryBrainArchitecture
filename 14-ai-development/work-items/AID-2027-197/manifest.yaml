@@ -21,8 +21,6 @@ scope:
     - 13-engineering-decisions/layer-12-conformance-and-rt-traceability-convergence.md
     - 13-engineering-decisions/rt-evidence-ledger.en.md
     - 13-engineering-decisions/rt-evidence-ledger.md
-    - docs/en/12-testing-and-acceptance/cross-module-conformance-guide.md
-    - docs/zh-CN/12-testing-and-acceptance/cross-module-conformance-guide.md
     - 14-ai-development/work-items/AID-2027-197/manifest.yaml
     - 14-ai-development/work-items/AID-2027-197/prompt-v1.md
     - 14-ai-development/work-items/AID-2027-197/session-evidence.md
@@ -45,10 +43,6 @@ documentation:
     relationship: design
   - path: 13-engineering-decisions/rt-evidence-ledger.en.md
     relationship: design
-  - path: docs/en/12-testing-and-acceptance/cross-module-conformance-guide.md
-    relationship: design
-  - path: docs/zh-CN/12-testing-and-acceptance/cross-module-conformance-guide.md
-    relationship: design
   - path: 14-ai-development/work-items/AID-2027-197/manifest.yaml
     relationship: evidence
   - path: 14-ai-development/work-items/AID-2027-197/prompt-v1.md
@@ -63,8 +57,6 @@ implementation:
     - 13-engineering-decisions/layer-12-conformance-and-rt-traceability-convergence.md
     - 13-engineering-decisions/rt-evidence-ledger.en.md
     - 13-engineering-decisions/rt-evidence-ledger.md
-    - docs/en/12-testing-and-acceptance/cross-module-conformance-guide.md
-    - docs/zh-CN/12-testing-and-acceptance/cross-module-conformance-guide.md
   tests:
     - Local check_bilingual_docs.py, check_repository_hygiene.py, and scripts.governance.session_evidence.validate.
 session_evidence:

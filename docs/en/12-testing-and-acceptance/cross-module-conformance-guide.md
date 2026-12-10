@@ -133,6 +133,3 @@ A design review, document diff, or green static lint is not sufficient for concu
 5. Run representative performance/resource benchmarks after correctness-critical behavior stabilizes.
 
 See the [A owner branch conformance plan](https://github.com/oahcom/AiMemoryBrainArchitecture/blob/session-a-integration-2026-11-16/reviews/integration/cross-module-conformance-plan.md) for the detailed test catalogue.
-
-- Layer-12 convergence source: `13-engineering-decisions/layer-12-conformance-and-rt-traceability-convergence.md`
-- Layer-12 convergence source blob SHA: `b03f76942e45643c74cfb623579c219e224cdaba`

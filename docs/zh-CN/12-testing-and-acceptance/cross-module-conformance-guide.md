@@ -133,6 +133,3 @@ PASS 必须具备：
 5. 正确性关键行为稳定后，再执行代表性性能/资源 Benchmark。
 
 详细测试目录见 [A Owner 分支 Conformance Plan](https://github.com/oahcom/AiMemoryBrainArchitecture/blob/session-a-integration-2026-11-16/reviews/integration/cross-module-conformance-plan.md)。
-
-- Layer-12 收敛源文件：`13-engineering-decisions/layer-12-conformance-and-rt-traceability-convergence.md`
-- Layer-12 收敛源文件 Blob SHA：`b03f76942e45643c74cfb623579c219e224cdaba`
