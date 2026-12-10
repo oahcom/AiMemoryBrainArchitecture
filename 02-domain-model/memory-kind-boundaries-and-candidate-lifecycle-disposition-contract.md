@@ -50,7 +50,7 @@ document_metadata:
 # Memory Kind Boundaries, Candidate Rejection Disposition, and Consolidated Stage Contract (`CM16-01`)
 
 > **Status**: `Under-Review` / `Unverified` (Pure-Architecture Stage-1 Normative Contract for Issue `#3490` / `CM16-01`)
-> **Authority & Boundaries**: Complements `02-domain-model/core-entities.md` (L85, L257) and `02-domain-model/lifecycle-model.md` (L44, L88, L183–184) via deferred Stage-2 back-links for zero file collision. Strictly binds to `I-04`, `I-05`, `I-06`, `I-12`, `I-14`, `I-23`, `I-24`; does **not** introduce `I-25`.
+> **Authority & Boundaries**: Complements `02-domain-model/core-entities.md` and `02-domain-model/lifecycle-model.md` via deferred Stage-2 back-links for zero file collision. Strictly binds to `I-04`, `I-05`, `I-06`, `I-12`, `I-14`, `I-23`, `I-24`; does **not** introduce `I-25`.
 
 ## 1. `MemoryKindRegistryContract`
 
@@ -60,7 +60,7 @@ document_metadata:
 
 ## 2. `CandidateRejectionDispositionContract`
 
-- Honors `lifecycle-model.md` L88 (no silent `Rejected` injection into core `LifecycleState`) while prohibiting `Candidate -> Archived` pollution.
+- Honors `lifecycle-model.md` (no silent `Rejected` injection into core `LifecycleState`) while prohibiting `Candidate -> Archived` pollution.
 - Introduces a segregated `CandidateDispositionLedger` persisting `CandidateDispositionRecord`:
   - `disposition_code ∈ {DISPOSITION_REJECTED_QUARANTINED, DISPOSITION_POLICY_DENIED, DISPOSITION_CONFLICT_HELD, DISPOSITION_EXPIRED}`
   - `recall_index_eligibility: "NEVER_INDEXED"` (immutable constant)
