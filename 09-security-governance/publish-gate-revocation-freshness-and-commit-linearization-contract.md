@@ -29,7 +29,7 @@ document_metadata:
       archival_reason: null
       archival_reference: null
   authority:
-    canonical_status: "Canonical"
+    canonical_status: "Candidate"
     canonical_scope: "Cryptographic revocation freshness proof envelope and atomic visibility commit linearization closing CR-P1-01 and PublishDerivedIfFenceCurrent TOCTOU"
     canonical_scope_id: "security-governance/publish-gate-revocation-freshness-linearization"
     canonical_scope_keywords:

@@ -50,7 +50,7 @@ document_metadata:
 # 发布门禁撤销新鲜度与提交线性化契约（`SEC17-01` / `CR-P1-01`）
 
 - 源规范：[根级完整规范文档](../../../09-security-governance/publish-gate-revocation-freshness-and-commit-linearization-contract.md)
-- 源文件版本：6360f4535e5a93fff71113c087bcbc7467af1f0e
+- 源文件版本：208f448758f75e101ece5b574fbb7d80717cdd36
 - 英文对应：[Publish Gate Revocation Freshness and Commit Linearization Contract](../../en/09-security-governance/publish-gate-revocation-freshness-and-commit-linearization-contract.md)
 - 状态：`Under-Review` / `Unverified`（面向 Issue `#3496` 的 Stage-1 纯架构契约；绑定 `I-13`、`I-16`、`I-20`、`I-22`、`I-23`、`I-24`，不引入 `I-25`；协同 `03-memory-brain/forget-fence-operation-and-publication-gate.md`，不重复 `SEC16-01`/`SEC16-02`/`SR20-01`）。
 ## 1. `AuthoritativeFreshnessProofEnvelope`
