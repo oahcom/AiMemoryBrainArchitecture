@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2027-987
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: 3499
+  pull_request_number: 3624
+  source_branch: docs/issue-3499-sec17-04-forget-inventory-evidence
+  created_at: "2026-12-10T18:53:43Z"
+  expires_at: "2026-12-24T18:53:43Z"
+  nonce: "e34bcea21c3329ee6b0f35c562785397"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2027-987/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2027-987
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
