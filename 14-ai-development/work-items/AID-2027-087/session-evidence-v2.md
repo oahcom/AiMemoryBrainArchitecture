@@ -56,7 +56,7 @@ document_metadata:
 
 ## Actual AI input
 
-Recovered verbatim from durable `so-mcp` SQLite receipt for PR `#3214` final convergence session `6b196b36-c854-83ee-b16b-04d869d3a85b` (job `cgj_7ef15384-a0e8-4292-b8c7-75225279cb8d`, `2026-12-09T14:55:32Z`, `acct4`), pinned byte-for-byte in `14-ai-development/work-items/AID-2027-087/executed-prompt-6b196b36.source.txt` (`1411` UTF-8 bytes, `sha256: 9da951e28856f410ecb11d700903de51de37814982ba9835737bd1a73259c181`).
+Recovered from durable `so-mcp` SQLite receipt for PR `#3214` final convergence session `6b196b36-c854-83ee-b16b-04d869d3a85b` (job `cgj_7ef15384-a0e8-4292-b8c7-75225279cb8d`, `2026-12-09T14:55:32Z`, `acct4`, raw `so-mcp` prompt `1411` UTF-8 bytes, `sha256: 9da951e28856f410ecb11d700903de51de37814982ba9835737bd1a73259c181`). Sanitized to remove internal orchestration directives, hostname, and temporary local path, and pinned in `14-ai-development/work-items/AID-2027-087/executed-prompt-6b196b36.source.txt` (`1278` UTF-8 bytes, `sha256: cc6f3f3da4e8b5f63a17754a8d1ac47d7c08c76ee47b67ee88d870e017e9b5b0`).
 
 ## AI-visible output
 
@@ -70,7 +70,7 @@ Durable `so-mcp` receipt verified for session `6b196b36-c854-83ee-b16b-04d869d3a
 
 implementing_ai_session: 6b196b36-c854-83ee-b16b-04d869d3a85b
 - Job ID: `cgj_7ef15384-a0e8-4292-b8c7-75225279cb8d` (`2026-12-09T14:55:32Z`, `acct4`)
-- Verbatim executed prompt snapshot: `14-ai-development/work-items/AID-2027-087/executed-prompt-6b196b36.source.txt` (`1411` UTF-8 bytes; SHA-256: `9da951e28856f410ecb11d700903de51de37814982ba9835737bd1a73259c181`; `executed_prompt_provenance: VERIFIED`).
+- Sanitized executed prompt snapshot: `14-ai-development/work-items/AID-2027-087/executed-prompt-6b196b36.source.txt` (`1278` UTF-8 bytes; SHA-256: `cc6f3f3da4e8b5f63a17754a8d1ac47d7c08c76ee47b67ee88d870e017e9b5b0`; raw `so-mcp` receipt SHA-256: `9da951e28856f410ecb11d700903de51de37814982ba9835737bd1a73259c181` / `1411` bytes; `executed_prompt_provenance: VERIFIED`).
 - Frozen 7-section work-item prompt record: `14-ai-development/work-items/AID-2027-087/prompt-v1.md` (`8640` UTF-8 bytes; SHA-256: `17755fca41bb083f0287e72d285ef2a789c42fbd89e090b1ba92b9ba3a738d5a`; Git blob SHA: `a83ededa6f50bccb96c33b3e0d00c58a5996bccd`; untouched per DM-14).
 
 ## 2. Governance boundary
