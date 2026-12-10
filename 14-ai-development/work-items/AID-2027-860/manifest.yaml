@@ -4,8 +4,11 @@ class: DOC
 risk: R1
 risk_rationale: >-
   Pure-architecture documentation contract PR #3753 (Issue #3658) with 1:1
-  bilingual mirrors and AID-2027-860 work-item bundle; modifies zero Rust crates,
-  runtime code, or CI workflows.
+  bilingual mirrors, AID-2027-860 work-item bundle, standalone read-only
+  contract validator/tests (scripts/ci/check_cm18_03_contract.py and
+  scripts/ci/test_check_cm18_03_contract.py), and a dedicated standalone
+  contract workflow (.github/workflows/cm18-03-contract.yml); modifies zero
+  Rust crates (0 crates/**), runtime code, or existing CI workflows.
 status: IMPLEMENTED
 id_status: PROVISIONAL
 sponsor: USER-PRINCIPAL-DELEGATED
@@ -105,6 +108,9 @@ implementation:
     - "PASS: check_bilingual_docs.py"
     - "PASS: check_source_revision_pointers.py"
     - "PASS: check_document_management.py"
+    - "PASS: check_line_endings.py"
+    - "PASS: check_cm18_03_contract.py"
+    - "PASS: test_check_cm18_03_contract.py"
 
 review:
   required: true
