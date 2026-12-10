@@ -5,7 +5,7 @@ document_metadata:
   role: "guide"
   lifecycle:
     approval:
-      decision_status: "Approved"
+      decision_status: "Under-Review"
       approver: "Architecture Governance"
       decision_date: "2026-12-01"
       approved_version:
@@ -62,7 +62,7 @@ document_metadata:
 
 ## Documents in this directory
 
-All five design documents carry `decision_status: Approved`, `approval_applicability: Applicable-To-Current-Version`, `modification_status: Unchanged`, `normative_status: Normative`, `canonical_status: Non-Canonical`, and `verification_status: Unverified` in their mirror front matter. Individual sections may still contain CANDIDATE, TO_VALIDATE, or OPEN items. F Owner exact-version acceptance and bilingual semantic-parity review remain separate pending items. Source-blob pins and bilingual mirrors establish provenance and availability, not semantic parity or implementation conformance.
+All five design documents carry `decision_status: Under-Review`, `approval_applicability: Applicable-To-Current-Version`, `modification_status: Unchanged`, `normative_status: Normative`, `canonical_status: Non-Canonical`, and `verification_status: Unverified` in their mirror front matter. Historical approval records and source-blob pins are retained as provenance only; they do not reinstate an Approved decision. Individual sections may still contain CANDIDATE, TO_VALIDATE, or OPEN items. F Owner exact-version acceptance and bilingual semantic-parity review remain separate pending items. Source-blob pins and bilingual mirrors establish provenance and availability, not semantic parity or implementation conformance.
 
 | Document | Status and pending review | Source blob |
 |---|---|---|
