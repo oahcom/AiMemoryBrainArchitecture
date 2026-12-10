@@ -83,14 +83,14 @@ session_evidence:
     implementing_ai_session: "c_1235f532b961e8ac"
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-420/prompt-v1.md"
     executed_prompt_sha256: "607ce851c0374a3bc954f2a51f243ec333d4c36bef520e11e9c41f36b79e774b"
-I67
+    executed_prompt_bytes: 1167
     executed_prompt_provenance: VERIFIED
     session_reference_status: RECORDED
     session_reference_note: "Recorded executing AI session c_1235f532b961e8ac verbatim; independent reviewer separation governed post-push."
     session_evidence_ref: "14-ai-development/work-items/AID-2027-420/session-evidence.md"
 prompt_file: "14-ai-development/work-items/AID-2027-420/prompt-v1.md"
 prompt_sha256: "607ce851c0374a3bc954f2a51f243ec333d4c36bef520e11e9c41f36b79e774b"
-I67
+prompt_bytes: 1167
 prompt_file_blob_sha: "d5daed8bb99c94e8e2bca492a6fa765dcb772262"
 prompt_file_commit_sha: null
 prompt_commit_trace_initial_registration: true
