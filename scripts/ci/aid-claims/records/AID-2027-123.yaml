@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2027-123
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: 3376
+  pull_request_number: 3392
+  source_branch: feat/issue-3376-forget-fence-producer-admission-gate
+  created_at: "2026-12-10T01:28:07Z"
+  expires_at: "2026-12-24T01:28:07Z"
+  nonce: "608cec08727bb4b8f79657914305088f"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2027-123/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2027-123
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
