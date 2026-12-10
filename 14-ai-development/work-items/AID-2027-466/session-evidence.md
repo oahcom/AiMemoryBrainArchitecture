@@ -65,8 +65,13 @@ Archived verbatim in `14-ai-development/work-items/AID-2027-466/prompt-v1.md` (S
 
 ## AI-visible output
 
-- Created `09-security-governance/phase1-trusted-key-lifecycle-and-verifier-fail-closed-contract.md` (blob `e884de9abd51a86000de896bb1f06cbcbf39023f`) plus synchronized `docs/en/09-security-governance/phase1-trusted-key-lifecycle-and-verifier-fail-closed-contract.md` and `docs/zh-CN/09-security-governance/phase1-trusted-key-lifecycle-and-verifier-fail-closed-contract.md` mirrors with 1:1:1 heading, state transition table, and RFC 2119 verb parity.
+- Created `09-security-governance/phase1-trusted-key-lifecycle-and-verifier-fail-closed-contract.md` (blob `8624ff8094ef115347408f0da2bda169fcfbf0b0`) plus synchronized `docs/en/09-security-governance/phase1-trusted-key-lifecycle-and-verifier-fail-closed-contract.md` and `docs/zh-CN/09-security-governance/phase1-trusted-key-lifecycle-and-verifier-fail-closed-contract.md` mirrors with 1:1:1 heading, field table, state transition table, error-code compatibility table, and RFC 2119 verb parity.
 - Created `14-ai-development/work-items/AID-2027-466/manifest.yaml`, `14-ai-development/work-items/AID-2027-466/prompt-v1.md`, and `14-ai-development/work-items/AID-2027-466/session-evidence.md` for atomically claimed `AID-2027-466` (strictly 6 exclusive new files; zero changes to existing files or `crates/**`).
+
+## Local Gate Verification Evidence
+
+- Executed all 6 local repository governance validators on the exact PR tree against `origin/release/2026-12-11` (`88ec0983d2d39b085fe346dda07566c610d26a84`): `scripts/check_source_revision_pointers.py`, `scripts/ci/check_markdown_link_integrity.py`, `scripts/ci/check_line_endings.py`, `scripts/check_bilingual_docs.py`, `scripts/ci/check_repository_hygiene.py`, and `scripts/ci/check_manifest_parse.py` — all exited `0` with `0` violations.
+- Platform GitHub Actions CI checks remain authoritative for merge admission and are not claimed as passed by local checks alone.
 
 ## Verification boundary
 
@@ -74,7 +79,7 @@ Covers only the 6 newly created files for `AID-2027-466`. Runtime and Rust enfor
 
 ## Acceptance and authority
 
-Informative provenance record only; does not constitute Owner approval, independent review, or merge authorization.
+Informative provenance record only; does not constitute Owner approval, independent review, or merge authorization. `accountable_owner: NOT_ASSIGNED` and `acceptance_authority: NOT_ASSIGNED` in `manifest.yaml` are intentionally preserved per repository governance (`Work Item registry validator`) until human Owner I sign-off.
 
 ## Final disposition
 

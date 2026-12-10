@@ -38,7 +38,7 @@ scope:
     - "All pre-existing baseline files touched by open PRs (deferred for post-merge folding)"
   acceptance_criteria:
     - "Strictly 6 exclusive new files with zero collision against all open PRs."
-    - "Root, EN, and ZH-CN specs achieve 1:1:1 heading, state transition table, and RFC 2119 verb parity with exact source_revision pin."
+    - "Root, EN, and ZH-CN specs achieve 1:1:1 heading, state transition table, error-code compatibility table, and RFC 2119 verb parity with exact source_revision pin."
     - "All local governance, bilingual, source-revision, hygiene, and work-item validators pass with EXIT=0."
 evidence:
   record: "14-ai-development/work-items/AID-2027-466/session-evidence.md"
@@ -48,7 +48,7 @@ evidence:
 documentation:
   - path: "09-security-governance/phase1-trusted-key-lifecycle-and-verifier-fail-closed-contract.md"
     relationship: design
-    blob_sha: "e884de9abd51a86000de896bb1f06cbcbf39023f"
+    blob_sha: "8624ff8094ef115347408f0da2bda169fcfbf0b0"
   - path: "docs/en/09-security-governance/phase1-trusted-key-lifecycle-and-verifier-fail-closed-contract.md"
     relationship: reference
   - path: "docs/zh-CN/09-security-governance/phase1-trusted-key-lifecycle-and-verifier-fail-closed-contract.md"
