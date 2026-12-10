@@ -30,7 +30,7 @@ document_metadata:
       archival_reason: null
       archival_reference: null
   authority:
-    canonical_status: Canonical
+    canonical_status: Candidate
     canonical_scope: "Phase 1 storage authority split, logical durability profile, and 01 §14-§16 boundary mapping"
     canonical_scope_id: "consistency-recovery/phase-1-storage-authority-and-boundary"
     canonical_scope_keywords:
@@ -106,6 +106,8 @@ The Storage Port remains a backend-neutral contract; any conforming persistence 
 ## 5. Supersession and `01 §14–§16` authority mapping
 
 Existing specifications remain untouched in this PR; authority boundaries are partitioned as follows:
+
+This contract is published as a `Candidate` authority partition, not as a replacement for an existing normative document. It does not supersede, re-issue, or keep a second copy of `02-domain-model/phase-1-sqlite-adapter-contract.md` or `04-memory-compiler/phase-1-event-store-contract.md` (`E-PHASE1-EVENT-STORE-001`): every row retained below stays in force in its own document until a separate, approved supersession decision moves it. Promotion to `Canonical` is deferred to that decision.
 
 | Specification | Retained authority | Authority governed by `10-storage-consistency` |
 |---|---|---|

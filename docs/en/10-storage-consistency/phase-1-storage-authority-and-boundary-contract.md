@@ -21,9 +21,20 @@ document_metadata:
       last_verification_note: "Pure logical Phase 1 storage-authority contract; engine bindings and runtime conformance are not asserted."
     usage_status: Active
     modification_status: Modified
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
   authority:
-    canonical_status: Non-Canonical
+    canonical_status: Candidate
     canonical_scope: "Phase 1 storage authority split, logical durability profile, and 01 §14-§16 boundary mapping"
+    canonical_scope_id: "consistency-recovery/phase-1-storage-authority-and-boundary"
+    canonical_scope_keywords:
+      - phase-1-storage
+      - authority-split
+      - durability-boundary
+      - storage-port
+      - system-boundaries-mapping
     canonical_conflict_status: None
     normative_status: Normative
   bilingual_counterpart:
@@ -33,7 +44,7 @@ document_metadata:
 ---
 
 - Source: [Canonical specification](../../../10-storage-consistency/phase-1-storage-authority-and-boundary-contract.md)
-- Source revision: a8babdf27276571f1c8c51d1ebc3f55a5e03a6b1
+- Source revision: c43661c61d5087b53f962f816a03ac95f0151ea9
 
 # Phase 1 Storage Authority Split and Boundary Contract
 
@@ -94,6 +105,8 @@ The Storage Port remains a backend-neutral contract; any conforming persistence 
 ## 5. Supersession and `01 §14–§16` authority mapping
 
 Existing specifications remain untouched in this PR; authority boundaries are partitioned as follows:
+
+This contract is published as a `Candidate` authority partition, not as a replacement for an existing normative document. It does not supersede, re-issue, or keep a second copy of `02-domain-model/phase-1-sqlite-adapter-contract.md` or `04-memory-compiler/phase-1-event-store-contract.md` (`E-PHASE1-EVENT-STORE-001`): every row retained below stays in force in its own document until a separate, approved supersession decision moves it. Promotion to `Canonical` is deferred to that decision.
 
 | Specification | Retained authority | Authority governed by `10-storage-consistency` |
 |---|---|---|

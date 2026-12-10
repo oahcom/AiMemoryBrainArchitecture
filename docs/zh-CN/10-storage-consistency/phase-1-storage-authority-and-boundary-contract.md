@@ -21,9 +21,20 @@ document_metadata:
       last_verification_note: "Phase 1 纯逻辑存储权威边界规范；不绑定具体存储引擎，不宣称运行时或生产符合性。"
     usage_status: Active
     modification_status: Modified
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
   authority:
-    canonical_status: Non-Canonical
+    canonical_status: Candidate
     canonical_scope: "Phase 1 存储权威分工、逻辑持久性配置与 01 §14-§16 边界映射"
+    canonical_scope_id: "consistency-recovery/phase-1-storage-authority-and-boundary"
+    canonical_scope_keywords:
+      - phase-1-storage
+      - authority-split
+      - durability-boundary
+      - storage-port
+      - system-boundaries-mapping
     canonical_conflict_status: None
     normative_status: Normative
   bilingual_counterpart:
@@ -33,7 +44,7 @@ document_metadata:
 ---
 
 - Source: [Canonical specification](../../../10-storage-consistency/phase-1-storage-authority-and-boundary-contract.md)
-- Source revision: a8babdf27276571f1c8c51d1ebc3f55a5e03a6b1
+- Source revision: c43661c61d5087b53f962f816a03ac95f0151ea9
 
 # Phase 1 存储权威分工与边界契约
 
@@ -94,6 +105,8 @@ Storage Port 保持引擎无关契约；任何实现该 Port 的持久化适配�
 ## 5. 替代关系与 `01 §14–§16` 权威映射
 
 本 PR 不修改既有规范文件；权威边界按如下划分：
+
+本契约以 `Candidate` 身份发布，作为权威分区而非既有规范文档的替代物。它不替代、不重发，也不保留 `02-domain-model/phase-1-sqlite-adapter-contract.md` 或 `04-memory-compiler/phase-1-event-store-contract.md`（`E-PHASE1-EVENT-STORE-001`）的第二份副本：下文保留行所列权威仍各自在原文档中生效，直至另一项单独批准的替代裁定将其迁移。晋升为 `Canonical` 同样取决于该项裁定。
 
 | 既有规范 | 保留权威 | 由 `10-storage-consistency` 治理的权威 |
 |---|---|---|
