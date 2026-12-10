@@ -52,7 +52,7 @@ document_metadata:
 - 版本：1.0.0-draft
 - 状态：**Draft / 规范性架构目标**
 - 源规范：[规范性原文](../../../03-memory-brain/conflict-set-forget-propagation-contract.md)
-- 源版本：766cd7b9450aebf482effb3035a5b01c21735fd6
+- 源版本：fd89a0e9a937c1fecf760bd2006d0fa3341b0624
 - 范围：逻辑权威、ConflictSet 语义、Intent/Lease 与 Forget T1 传播；不声称实现已符合。
 - Issue：#3248 与 #3118 的逻辑权威部分。
 
@@ -66,19 +66,21 @@ ForgetFence 权威边界已由 AID-2026-089（PR #1232，合并提交 d914e8a1f8
 
 ## 2. 逻辑 Intent/Lease 状态机
 
-Owner D 定义并裁决完整逻辑状态机。Owner E 只能将 D 授权的转换适配为 SQLite compare-and-swap（CAS），严禁复制、分叉或独立裁决第二套逻辑状态机。`lease_epoch` 仅在单个不可变 `intent_id` 范围内有效；首次租约前从 0 开始，每次成功获取租约严格递增 1。
+Owner D 仅定义并裁决由 D 所拥有的规范提交/发布 Intent 与 Lease 状态机。Owner E 继续拥有编译器工作状态，包括 compiler work items、attempts、执行租约、重试、DLQ 与 replay 状态；`AttemptId`、`LeaseId` 和 `DerivationRunId` 仍是 E 所有的执行身份。对于适用的规范 Intent/Lease 转换，E 只能适配 D 授权的转换，严禁复制、分叉或独立裁决 D 的规范状态机。下文的 `lease_epoch` 仅属于一个不可变的 D 所有规范 `intent_id`，首次租约前从 0 开始，每次成功获取 D 所有的租约严格递增 1。
 
 | 起始状态 | 目标状态 | 唯一权威与守卫条件 |
 |---|---|---|
 | `PENDING` | `LEASED(epoch)` | D 授予首次合格租约；持久化 epoch 1 与 D 发行的逻辑租约截止时间。 |
 | `PENDING` | `ABORTED` | D 在恢复期间显式中止孤儿意图，或按授权取消请求中止。 |
 | `PENDING` | `EXPIRED` | D 恢复流程仅在持久化的待认领截止时间加宽限窗口之后，才可使孤儿意图过期。 |
-| `LEASED(epoch)` | `COMMITTED` | D 通过原子 CAS 接受提交；必须匹配 `intent_id`、状态、精确 `lease_epoch`、`request_digest`，且 D 逻辑时间严格早于租约截止时间。 |
+| `LEASED(epoch)` | `COMMITTED` | D 通过原子 CAS 接受提交；必须匹配 `intent_id`、状态、精确 `lease_epoch`、`request_digest`、绑定的 I 发行授权决策引用及绑定的 `PermissionEpoch`；并且必须在同一提交线性化边界独立重新验证 I 授权对精确 actor/scope/operation 仍然有效且为当前授权，同时确认绑定的 PermissionEpoch 仍为当前值，且 D 逻辑时间仍严格早于租约截止时间。未知、过期、已撤销或无法验证的 I 状态必须 fail-closed。 |
 | `LEASED(epoch)` | `ABORTED` | D 显式中止当前尝试；持有者不得自行宣称该转换。 |
 | `LEASED(epoch)` | `EXPIRED` | D 恢复流程仅在租约截止时间加宽限窗口之后，才可标记该尝试过期。 |
 | `EXPIRED` | `LEASED(epoch+1)` | D 仅在先前截止时间加宽限之后授予新租约；新 epoch 必须严格大于已过期 epoch。 |
 | `EXPIRED` | `ABORTED` | D 显式终止已过期意图；之后不得重新获取租约。 |
 | `COMMITTED` 或 `ABORTED` | — | 终态；不允许任何后续转换。 |
+
+每个规范提交 Intent 都必须绑定一个 I 发行的授权决策引用，以及该授权决策获准时所依据的 PermissionEpoch。在 `LEASED(epoch) → COMMITTED` 线性化边界，D 必须针对精确的 actor、scope、operation 与 request digest，独立重新验证 I 当前授权决策及 PermissionEpoch；如果先前有效的决策或缓存 epoch 已过期、被撤销、状态未知或无法验证，则不得继续使用。D 租约有效性与 I 授权有效性是彼此独立的强制守卫；其中一个成功绝不代表另一个也成功。
 
 只有精确持久读回确认相同 intent、摘要、提交身份与 epoch 后，重复提交才返回 `ALREADY_COMMITTED`。陈旧 epoch 必须确定性返回 `LEASE_FENCED`；epoch 匹配但已超过截止时间时返回 `LEASE_EXPIRED`；其他所有非法转换返回 `INVALID_INTENT_TRANSITION`。即使调用方重试，`COMMITTED` 与 `ABORTED` 仍为终态。
 
@@ -114,15 +116,15 @@ D 发行并拥有持久单调逻辑租约时钟。每个 `PENDING` 认领截止�
 
 ## 5. Forget T1 同步传播
 
-T1 是逻辑线性化与即时可见性边界，而不是 Memory 的终态生命周期转换。在参与的本地数据库事务内，以下效果集合必须具备失败原子性：
+T1 包含两个耐久边界：首先，D4 记录 Forget 请求的权威源事件托管与幂等证据，随后由 D1 持久提交 D 发行的 ForgetFence，作为逻辑线性化点；其次，只有在该 Fence 提交成功后，才启动一个独立、可回滚的本地投影事务来应用其余 T1 效果。Phase 1 中 D1、D2 与 D4 在 `brain.sqlite` 内的物理共置，并不要求所有 T1 效果都共用一个 `SqliteUnitOfWork`：D4 托管证据与 D1 ForgetFence 持久化在投影之前的耐久边界提交，其余 T1 投影则在后续可回滚的 `SqliteUnitOfWork` 中执行；该后续工作单元的回滚绝不得撤销已经提交的 D1 ForgetFence。强制效果顺序如下：
 
-1. 为精确目标安装/读取 D 发行的 `ForgetFence`（D4）。
-2. 将 D 发行的抑制围栏应用于读取路径，将目标载荷标记为 tombstone，擦除受影响的 ConflictSet 聚合载荷并按 §4 使其决策失效，同时在 D1 中失效源或目标为该 Forget 目标的全部规范 `TypedSupersedes` 边并保留无关边；T1 不得将 Memory 生命周期状态转换为 `Forgotten`（D1）。
+1. 在 D4 中记录/确认 Forget 请求的权威源事件托管与幂等证据；D4 仅承担事件/审计证据职责，严禁安装、持久化、发行或推进 ForgetFence。
+2. 在启动任何可回滚的 T1 投影之前，必须先在 D1 边界持久提交/读取 D 发行的 ForgetFence。该提交成功后，才将围栏应用于读取路径、将目标载荷标记为 tombstone、擦除受影响的 ConflictSet 聚合载荷并按 §4 使其决策失效，同时在 D1 中失效源或目标为该 Forget 目标的全部规范 `TypedSupersedes` 边并保留无关边；T1 不得将 Memory 生命周期状态转换为 `Forgotten`（D1）。
 3. 清除目标 FTS5 内容并重建受影响词项索引（D2）。
 4. 当向量索引表与当前 SQLite 数据库同库部署时，失效目标向量索引行（`invalidate_vector_index`，D3）；当 D3 为独立分离的向量分片时（遵循 `10-storage-consistency/five-domain-physical-consistency-and-lock-order.md`），严禁构造跨文件伪原子 UOW，也不得将同库缺少 `vector_documents` 表视为 D3 已完成删除——必须在同一 `brain.sqlite` 事务内持久化 D 发行的 `ForgetFence` 以及绑定同一围栏代次的分离 D3 物理清理债务（Outbox）。D2 FTS5 清除必须先于此 D3 失效/债务移交。
 5. 将绑定同一围栏代次的持久 T2 清理任务及分离 D3 物理清理债务入队或刷新（D5）。
 
-首次执行与每次幂等重入必须按全局逻辑顺序 `D4 → D1 → D2 → D3 → D5` 执行完全相同的效果集合：安装围栏；执行 D1 抑制、载荷/聚合擦除及规范 `TypedSupersedes` 边失效；清除 FTS5；执行向量索引失效或分离 D3 清理债务移交；最后执行 D5 载体/清理效果。首次执行与重入时，D2 FTS5 清除均必须先于任何 D3 向量失效或分离 D3 清理债务移交。重入不得发行新围栏或推进 D 权威，但必须按相同顺序修复任何缺失的抑制/载荷投影、FTS5 清除、索引失效、聚合擦除、规范关系边失效及清理债务。已有围栏不证明这些效果已完成。任一必需效果失败都必须回滚本地事务并保持全局读取/准入围栏有效，不得报告 T1 完成。
+首次执行与每次幂等重入都必须保持全局逻辑顺序 `D4 → D1 → D2 → D3 → D5`：D4 源事件托管/幂等证据；D1 持久提交 ForgetFence，随后执行 D1 抑制、载荷/聚合擦除及规范 `TypedSupersedes` 边失效；D2 FTS5 清除；D3 向量索引失效或分离 D3 清理债务移交；最后执行 D5 载体/清理效果。D2 FTS5 清除必须先于任何 D3 向量失效或分离 D3 清理债务移交。重入不得发行新围栏或推进 D 权威，但必须按相同顺序修复缺失效果。若任何必需的 Phase 2 投影效果失败，只回滚可回滚的投影事务；此前已提交的 D1 Fence 必须继续保持持久且有效，所有读取/准入路径都必须继续以 fail-closed 方式执行该 Fence。此类失败不得报告 T1 已完成。对于 D1 与 D4 独立提交的 Phase 2+ 部署，必须保留相同的稳定操作身份与请求摘要，使用规定的 fencing-epoch 恢复机制，在不回滚已成功提交存储的前提下重试失败存储，并在 D1 与 D4 持有相匹配的耐久结果之前保持操作未完成且所有受影响可见性均为 fail-closed。不得根据单侧提交推断 D5 已对外可见或清理已完成。
 
 T1 通过 D 发行的围栏、载荷 tombstone、聚合擦除及规范关系边失效建立即时逻辑不可见性；它不会将 Memory 生命周期状态设为 `Forgotten`。只有在 I 提供适用的治理完成标准后，才可发生 `memory-lifecycle-manager.md` §7 所规定的独立、经 I 授权的规范生命周期转换，将状态变为 `Forgotten`。T2 执行有界物理回收（WAL checkpoint、截断、VACUUM 或后端等价操作），并驱动分离 D3 物理删除直至收到分片显式确认并记录可验证完成。T2 与分离 D3 物理清理可以异步；其待完成期间，普通读取、搜索、导出、Context 构建与派生发布均不得暴露受抑制内容。物理回收成功绝不能替代 T1 围栏，同库缺少向量表也绝不能被报告为分离 D3 清理完成。
 
