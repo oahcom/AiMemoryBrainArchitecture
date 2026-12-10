@@ -78,7 +78,7 @@ session_evidence:
   - role: "Worker session for Issue #3248 replacement PR (AID-2027-512)."
     issue_refs:
       - "#3248"
-    implementing_ai_session: "conversation:6b19fe26-aabc-83e8-972b-2ded10266e7a"
+    implementing_ai_session: "6b19fe26-aabc-83e8-972b-2ded10266e7a"
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-512/prompt-v1.md"
     executed_prompt_sha256: "c150bb02db33e51c29a47cbaf57fbcc7d6a800328cf8cd82fa35cd753c1f297c"
     executed_prompt_bytes: 545
@@ -98,7 +98,7 @@ prompt_provenance: VERIFIED
 review:
   required: true
   status: PENDING
-  implementation_identity: "conversation:6b19fe26-aabc-83e8-972b-2ded10266e7a"
+  implementation_identity: "6b19fe26-aabc-83e8-972b-2ded10266e7a"
   reviewer_identity: NOT_ASSIGNED
   evidence_refs:
     - "14-ai-development/work-items/AID-2027-512/session-evidence.md"

@@ -56,7 +56,7 @@ AI-assisted atomic `AID-2027-512` claim registration, Work Item evidence-bundle 
 
 ## Session identity
 
-implementing_ai_session: conversation:6b19fe26-aabc-83e8-972b-2ded10266e7a
+implementing_ai_session: 6b19fe26-aabc-83e8-972b-2ded10266e7a
 
 - `session_reference_status`: `RECORDED`.
 
