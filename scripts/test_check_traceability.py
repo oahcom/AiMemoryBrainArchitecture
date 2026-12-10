@@ -8,6 +8,7 @@ import json
 import subprocess
 import sys
 import tempfile
+import time
 import typing
 import unittest
 from pathlib import Path
@@ -202,6 +203,19 @@ class TraceabilityTests(TraceabilityTestBase):
             with self.subTest(source=source):
                 self.assertEqual(strip_yaml_comment(source), expected)
 
+    def test_strip_yaml_comment_unterminated_escape_and_multiline_parity(self) -> None:
+        cases = (
+            ('"foo # bar\\', '"foo # bar\\'),
+            ('"foo # bar\\\\\\', '"foo # bar\\\\\\'),
+            ('"foo # bar\\\\" # trailing', '"foo # bar\\\\"'),
+            ("a: b # comment\nnext: c", "a: b"),
+            ('a: "foo\\\n# not comment" # real\nnext: c', 'a: "foo\\\n# not comment"'),
+            ("'it''s # x' # trailing\nnext: c", "'it''s # x'"),
+        )
+        for source, expected in cases:
+            with self.subTest(source=source):
+                self.assertEqual(strip_yaml_comment(source), expected)
+
     def test_manifest_quoted_scalar_with_comment_matches_yaml(self) -> None:
         manifest = self.root / "14-ai-development/work-items" / AID / "manifest.yaml"
         manifest.write_text(
@@ -262,6 +276,32 @@ class TraceabilityTests(TraceabilityTestBase):
                 with self.assertRaises(ValueError):
                     _load_yaml_doc_and_node(text, "manifest")
                 self.assertFalse(manifest_identity_is_valid(text, AID))
+
+    def test_yaml_alias_bomb_fails_closed_quickly(self) -> None:
+        lines = [
+            f"work_item_id: {AID}",
+            'title: "Valid title"',
+            'date: "2026-12-01"',
+            "l0: &l0 [x, x]",
+        ]
+        for level in range(1, 26):
+            lines.append(f"l{level}: &l{level} [*l{level - 1}, *l{level - 1}]")
+        bomb_text = "\n".join(lines) + "\n"
+
+        started = time.monotonic()
+        with self.assertRaisesRegex(ValueError, "node expansion exceeds maximum"):
+            _load_yaml_doc_and_node(bomb_text, "manifest")
+        self.assertFalse(manifest_identity_is_valid(bomb_text, AID))
+        elapsed = time.monotonic() - started
+        self.assertLess(elapsed, 1.0)
+
+        small_alias_text = (
+            f"work_item_id: {AID}\n"
+            'base_title: &base_title "Valid title"\n'
+            "title: *base_title\n"
+            'date: "2026-12-01"\n'
+        )
+        self.assertTrue(manifest_identity_is_valid(small_alias_text, AID))
 
     def test_stage0_top_level_block_title_uses_decoded_yaml_value(self) -> None:
         manifest = self.manifest_path()

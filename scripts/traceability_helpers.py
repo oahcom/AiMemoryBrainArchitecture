@@ -21,9 +21,11 @@ MANIFEST_IDENTITY_KEYS = {
 MANIFEST_TRACEABILITY_KEYS = MANIFEST_IDENTITY_KEYS | {
     "tracking_issue", "base_commit_sha",
 }
+_MAX_YAML_EXPANDED_NODES = 10_000
 
 _YAML_COMMENT_TOKEN_RE = re.compile(
-    r'"(?:\\.|[^"\\])*(?:"|$)|\'(?:\'\'|[^\'])*(?:\'|$)|(?<![^\s])#.*$'
+    r'"(?:\\.|[^"\\])*(?:"|\\?\Z)|\'(?:\'\'|[^\'])*(?:\'|\Z)|(?<!\S)#',
+    re.DOTALL,
 )
 _FENCE_RE = re.compile(r"^[ \t]{0,3}```")
 _HTML_COMMENT_RE = re.compile(r"<!--.*?(-->|$)")
@@ -32,7 +34,7 @@ _HTML_COMMENT_RE = re.compile(r"<!--.*?(-->|$)")
 def strip_yaml_comment(value: str) -> str:
     """Remove a YAML comment while preserving hashes inside quoted scalars."""
     for match in _YAML_COMMENT_TOKEN_RE.finditer(value):
-        if match.group(0).startswith("#"):
+        if match.group(0) == "#":
             return value[:match.start()].rstrip()
     return value.rstrip()
 
@@ -162,19 +164,21 @@ def _load_yaml_doc_and_node(text: str, context: str):
         root_node = node_loader.get_single_node()
         if root_node is None:
             return None, None
-        pending, seen = [(root_node, 1)], {}
+        pending, expanded_nodes = [(root_node, 1)], 1
         while pending:
             node, depth = pending.pop()
             if depth > 100:
                 raise ValueError(f"{context} YAML nesting exceeds maximum depth 100")
-            if seen.get(id(node), 0) >= depth:
-                continue
-            seen[id(node)] = depth
             children = (
                 [child for pair in node.value for child in pair]
                 if isinstance(node, MappingNode)
                 else node.value if isinstance(node, SequenceNode) else ()
             )
+            expanded_nodes += len(children)
+            if expanded_nodes > _MAX_YAML_EXPANDED_NODES:
+                raise ValueError(
+                    f"{context} YAML node expansion exceeds maximum {_MAX_YAML_EXPANDED_NODES}"
+                )
             pending.extend((child, depth + 1) for child in children)
         document = data_loader.get_single_data()
         return document, root_node
