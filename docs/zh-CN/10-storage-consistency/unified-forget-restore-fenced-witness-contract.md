@@ -107,7 +107,7 @@ trait RestoreParticipant: Send + Sync {
 2. 规范语义 `request_digest` 仅覆盖不可变操作语义（`tenant_scope`、`DomainId`、`ForgetOperationId`/`RestoreId`、`IdempotencyToken` 及目标/清单/状态摘要），**不包含**单次任期 `CoordinatorEpoch`。相同身份 + 相同语义摘要绝不重复执行状态副作用：同 `CoordinatorEpoch` 返回原始持久化回执；发生协调器故障切换并携带严格更新的 `CoordinatorEpoch` 重放时（含 `abort_restore` 与 `release_restore_abort_gate`），参与者须校验单调 `CoordinatorEpoch` 围栏（对过期协调器返回 `STALE_COORDINATOR`），不得返回 `IDEMPOTENCY_CONFLICT`，而应保留原始执行摘要与结果并重新签发/重绑定携带当前 `CoordinatorEpoch` 的持久化 `ParticipantReceipt`。相同身份 + 变更语义摘要返回 `IDEMPOTENCY_CONFLICT`。`resolve_forget` / `resolve_restore` 严格只读，绝不新建操作或推进围栏。
 3. 参与者**仅在**持久化读回 intent/projection/receipt 后方可回报成功。超时、断连或丢失 ACK 均为 `PARTICIPANT_STATE_UNKNOWN`——**严禁**静默吞错、视为成功或视为中止。
 4. `activate_restore` 仅记录就绪，严禁（MUST NOT）打开可见性。可见性**仅能**在持久化 `COMMIT`、五个激活回执、最终 Witness 验证以及持久化 `READY` + Witness seal 读回全部完成后，通过幂等 `release_restore_gate`（或等价持久化 `READY` 观测边界校验）释放。
-5. 幂等 `abort_restore` 与 `release_restore_abort_gate` **仅允许**在阶段 1–3 执行（阶段 4 持久化 `COMMIT` 后严禁/MUST NOT 调用）；每次调用必须（MUST）绑定 `RestoreId`、`CoordinatorEpoch` 与 `state_digest`。`abort_restore` 仅丢弃私有暂存、证明原线上映像完好并持久化读回 `RestoreSafeAbortReceipt`，同时保持参与者本地门关闭；仅当五份持久化 `RestoreSafeAbortReceipt`、Witness 一致性核验与持久化提交前中止决策全部读回后，协调器方可在全局准入屏障维持 `DENY` 的前提下向 D1–D5 派发幂等 `release_restore_abort_gate`（未知 ACK 必须通过同一身份的只读 `resolve_restore` 解析）。
+5. 幂等 `abort_restore` 与 `release_restore_abort_gate` **仅允许**在阶段 1–3 执行（阶段 4 持久化 `COMMIT` 后严禁调用）；每次调用必须（MUST）绑定 `RestoreId`、`CoordinatorEpoch` 与 `state_digest`。`abort_restore` 仅丢弃私有暂存、证明原线上映像完好并持久化读回 `RestoreSafeAbortReceipt`，同时保持参与者本地门关闭；仅当五份持久化 `RestoreSafeAbortReceipt`、Witness 一致性核验与持久化提交前中止决策全部读回后，协调器方可在全局准入屏障维持 `DENY` 的前提下向 D1–D5 派发幂等 `release_restore_abort_gate`（未知 ACK 必须（MUST）通过同一身份的只读 `resolve_restore` 解析）。
 
 ### 3.1 确定性错误分类与闭合失败转换
 
@@ -117,7 +117,7 @@ trait RestoreParticipant: Send + Sync {
 |---|---|---|
 | `INVALID_REQUEST`、`UNKNOWN_DOMAIN`、`MISSING_REQUIRED_PARTICIPANT`、`DUPLICATE_REQUIRED_PARTICIPANT`、`UNAUTHENTICATED_ISSUER` | 请求格式非法、D1–D5 注册非法或发行方证明无效 | 产生副作用前拒绝；保持任何既有门关闭 |
 | `STALE_COORDINATOR` | `CoordinatorEpoch` 低于已持久化代次 | 拒绝过期协调器；保持全门关闭；零修改 |
-| `IDEMPOTENCY_CONFLICT` | 同一 `ForgetOperationId` 或 `RestoreId` 以不同语义 `request_digest` 重提 | 产生任何状态修改前拒绝冲突请求；必须（MUST）原样保留原始持久化操作记录、回执、阶段/终态、fence 与所有已关闭门不变（若原操作处于非终态，则仍可按既有状态机规则以原始 `request_digest` 恢复/完成；若原操作已处于 `ABORTED_ROLLBACK_DETECTED` 等终态，则必须（MUST）永久保持终态且绝不得恢复、完成或解除）；冲突请求本身严禁（MUST NOT）将非终态操作升级为 `ABORTED_ROLLBACK_DETECTED` |
+| `IDEMPOTENCY_CONFLICT` | 同一 `ForgetOperationId` 或 `RestoreId` 以不同语义 `request_digest` 重提 | 产生任何状态修改前拒绝冲突请求；必须（MUST）原样保留原始持久化操作记录、回执、阶段/终态、fence 与所有已关闭门不变（若原操作处于非终态，则仍可按既有状态机规则以原始 `request_digest` 恢复/完成；若原操作已处于 `ABORTED_ROLLBACK_DETECTED` 等终态，则必须（MUST）永久保持终态且 MUST NOT 恢复、完成或解除）；冲突请求本身严禁（MUST NOT）将非终态操作升级为 `ABORTED_ROLLBACK_DETECTED` |
 | `FENCE_REGRESSION`、`FENCE_CONFLICT`、`INTEGRITY_FAILURE` | 同一 `fence_scope_key` 下更低的 `fence_generation`（`FENCE_REGRESSION`）、相同 fence 对但目标/权威状态变更或 Witness/权威 fence 分叉（`FENCE_CONFLICT`），或规范摘要不匹配、schema 完整性不匹配、无效 MAC/签名（`INTEGRITY_FAILURE`） | 进入终态 `ABORTED_ROLLBACK_DETECTED`（与 §5.2 终态触发条件严格 1:1 对齐）；保留取证证据；拒绝所有受保护访问 |
 | `PARTICIPANT_UNAVAILABLE`、`WITNESS_UNAVAILABLE`、`PARTICIPANT_STATE_UNKNOWN`、`DURABILITY_FAILURE` | 参与者/Witness 不可达、超时、未知 ACK 或读回失败 | 进入 `DEGRADED_FENCED`；保持全局屏障与全门关闭；使用同身份有界重试（`resolve_*`）后升级人工介入 |
 | `RESTORE_VALIDATION_FAILED` | 暂存映像或权威投影未通过阶段 2/3 校验 | 仅在证明安全后清理私有暂存；保持线上门关闭直至安全中止或新谱系 |
