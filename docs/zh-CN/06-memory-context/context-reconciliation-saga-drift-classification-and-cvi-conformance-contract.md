@@ -228,4 +228,4 @@ document_metadata:
 ### 5.4 一致性处置声明
 
 - **当前状态**：`CONTRACT SPECIFIED / IMPLEMENTATION AND EXECUTION NOT VERIFIED`（契约已规范化 / 实现与执行未验证）。
-- 本文档冻结 `CM19-05`（`#3765`）的 Stage-1 规范契约，不宣称 `G-CF-01..20`、`#1144`、`#1151` 或下游 Rust crate 实现已执行或通过验证。面向 `06-memory-context/context-version-immutability-decision.md`（及其 `docs/en/` 与 `docs/zh-CN/` 镜像）的 Stage-2 最小回链已同步落地，不改变既有 `Unverified` / `NOT RUN` 诚实性声明；`06-memory-context/context-reconciliation.md` 因历史双语镜像尚未建立（`GOV-DOC-001`），其最小回链延后处理。
+- 本文档冻结 `CM19-05`（`#3765`）的 Stage-1 规范契约，不宣称 `G-CF-01..20`、`#1144`、`#1151` 或下游 Rust crate 实现已执行或通过验证。面向 `06-memory-context/context-reconciliation.md` 与 `06-memory-context/context-version-immutability-decision.md`（及其 `docs/en/` 与 `docs/zh-CN/` 镜像）的双目标 Stage-2 最小回链均已同步落地，不改变既有 `Unverified` / `NOT RUN` 诚实性声明。

@@ -253,3 +253,5 @@ These are normative design fixtures, not executed test results. A PASS requires 
 ### 9.6 Conformance disposition
 
 Status: **CONTRACT SPECIFIED / IMPLEMENTATION AND EXECUTION NOT VERIFIED**. This update defines G-side state and evidence expectations. It does not prove Adapter behavior, D/Storage atomicity, C final-boundary observability, F suppression, I policy closure, physical erasure or global Forget completion.
+
+- **CM19-05 Normative Companion Contract (`#3765`)**: Field-level 11-class drift priority matrix, resumable CAS-rebase saga checkpoint envelope, `G-CON-01..07` linearization predicates, and `GATE-CM19-05-01..06` are specified in [context-reconciliation-saga-drift-classification-and-cvi-conformance-contract.md](context-reconciliation-saga-drift-classification-and-cvi-conformance-contract.md).
