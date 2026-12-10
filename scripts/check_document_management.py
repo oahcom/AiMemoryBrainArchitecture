@@ -3220,13 +3220,13 @@ def _has_frontmatter(text: str) -> bool:
 def _merge_base_regular_file(root: Path, merge_base: str, rel: str) -> bool | None:
     """Return True if `rel` is a regular file blob at `merge_base`, False if
     absent or non-regular (e.g. symlink/tree), or None if git fails."""
-    out = git(root, "ls-tree", "-z", merge_base, "--", rel, nul=True)
+    out = git(root, "ls-tree", "-z", merge_base, "--", f":(literal){rel}", nul=True)
     if out is None:
         return None
-    if not out:
+    entries = [e for e in out.split("\0") if e]
+    if len(entries) != 1:
         return False
-    entry = out.split("\0", 1)[0]
-    header, _, path = entry.partition("\t")
+    header, _, path = entries[0].partition("\t")
     parts = header.split()
     if len(parts) < 2 or path != rel:
         return False

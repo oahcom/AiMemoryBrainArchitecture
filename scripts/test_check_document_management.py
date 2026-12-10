@@ -80,8 +80,8 @@ ALLOWED_SKIPS = {
         "symlink creation unavailable on this platform",
 }
 
-# Aggregate contract: 454 executed and skipped test cases.
-EXPECTED_AGGREGATE = 454
+# Aggregate contract: 456 executed and skipped test cases.
+EXPECTED_AGGREGATE = 456
 
 
 def doc(body: str) -> str:
@@ -3516,7 +3516,7 @@ def run_historical_archive_p8() -> None:
 
 
 def run_historical_archive_frontmatter_repair() -> None:
-    """DM14-FM1..FM10: narrow frontmatter-only metadata repair exemption."""
+    """DM14-FM1..FM12: narrow frontmatter-only metadata repair exemption."""
     print("historical-archive frontmatter metadata repair")
     import check_document_management as gate
 
@@ -3675,13 +3675,24 @@ def run_historical_archive_frontmatter_repair() -> None:
     )
 
     def _add_valid_mirrors(root: Path) -> None:
-        for mirror_rel in (
-            "docs/en/04-memory-compiler/phase-1-event-store-contract.md",
-            "docs/zh-CN/04-memory-compiler/phase-1-event-store-contract.md",
+        mirror_bc = (
+            "  bilingual_counterpart:\n"
+            f"    source: \"{rel}\"\n"
+            "    en: \"docs/en/04-memory-compiler/phase-1-event-store-contract.md\"\n"
+            "    zh-CN: \"docs/zh-CN/04-memory-compiler/phase-1-event-store-contract.md\"\n"
+        )
+        for mirror_rel, self_field in (
+            ("docs/en/04-memory-compiler/phase-1-event-store-contract.md", "en"),
+            ("docs/zh-CN/04-memory-compiler/phase-1-event-store-contract.md", "zh-CN"),
         ):
+            sibling_lines = [
+                line for line in mirror_bc.splitlines(keepends=True)
+                if not line.lstrip().startswith(f"{self_field}:")
+            ]
+            mirror_fm = valid_fm[:-4] + "".join(sibling_lines) + "---\n"
             mirror_path = root / mirror_rel
             mirror_path.parent.mkdir(parents=True, exist_ok=True)
-            mirror_path.write_text("# Mirror\n", encoding="utf-8")
+            mirror_path.write_text(mirror_fm + body, encoding="utf-8")
 
     with tempfile.TemporaryDirectory() as tmp:
         root = _historical_archive_repo(tmp, ["AID-2026-001"])
@@ -3755,6 +3766,63 @@ def run_historical_archive_frontmatter_repair() -> None:
             "DM14-FM10 deleting valid bilingual_counterpart alone rejected",
             any("DM-14 historical-archive content is frozen" in e for e in errors),
             f"  errors: {errors}",
+        )
+
+    with tempfile.TemporaryDirectory() as tmp:
+        root = _historical_archive_repo(tmp, ["AID-2026-001"])
+        star_en = "docs/en/04-memory-compiler/phase-1-event-store-*.md"
+        decoy_en = "docs/en/04-memory-compiler/phase-1-event-store-00.md"
+        for p_rel in (star_en, decoy_en):
+            p = root / p_rel
+            p.parent.mkdir(parents=True, exist_ok=True)
+            p.write_text("# Mirror\n", encoding="utf-8")
+        star_bc = (
+            "  bilingual_counterpart:\n"
+            f"    en: \"{star_en}\"\n"
+        )
+        target = root / rel
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(broken_fm[:-4] + star_bc + "---\n" + body, encoding="utf-8")
+        _seed_archive_git(root)
+        base = _git(root, "rev-parse", "HEAD")
+        target.write_text(valid_fm + body, encoding="utf-8")
+        _git(root, "add", "-A")
+        _git(root, "commit", "-q", "-m", "drop valid wildcard-named bilingual_counterpart during DM-02 repair")
+        errors = gate.historical_archive_change_errors(root, base)
+        record(
+            "DM14-FM11 literal pathspec prevents wildcard counterpart misclassification during DM-02 repair",
+            any("DM-14 historical-archive content is frozen" in e for e in errors),
+            f"  errors: {errors}",
+        )
+
+    with tempfile.TemporaryDirectory() as tmp:
+        root = _historical_archive_repo(tmp, ["AID-2026-001"])
+        _add_valid_mirrors(root)
+        target = root / rel
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(valid_fm_with_valid_bc + body, encoding="utf-8")
+        _seed_archive_git(root)
+        _, parsed_meta = gate.check_document(target, valid_fm_with_valid_bc + body, root)
+        fail_closed_git = (
+            gate._merge_base_regular_file(
+                root,
+                "0000000000000000000000000000000000000000",
+                "docs/en/04-memory-compiler/phase-1-event-store-contract.md",
+            )
+            is None
+            and parsed_meta is not None
+            and gate._is_invalid_bilingual_counterpart(
+                root,
+                "0000000000000000000000000000000000000000",
+                rel,
+                parsed_meta,
+            )
+            is False
+        )
+        record(
+            "DM14-FM12 _merge_base_regular_file fails closed on git error without authorizing removal",
+            fail_closed_git,
+            f"  fail_closed_git={fail_closed_git}",
         )
 
 def run_historical_archive_p9() -> None:
