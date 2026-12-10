@@ -56,10 +56,10 @@ document_metadata:
 
 ## 1. `MemoryKindRegistryContract` & `CandidateRejectionDispositionContract`
 
-- Freezes 5 core `memory_kind` values + regex `^ext\.(owner-[a-i])\.[a-z][a-z0-9-]{2,48}$` (`ERR_UNREGISTERED_MEMORY_KIND`), `execution_authority == DATA_ONLY_NON_EXECUTABLE` (`I-12`), `untrusted_memory_data:procedural-description`, and `fact_promotion_policy == PROHIBITED` for `preference`/`procedural-description`/`goal`/`intent`/`plan` (`I-06`).
+- MUST freeze 5 core `memory_kind` values + regex `^ext\.(owner-[a-i])\.[a-z][a-z0-9-]{2,48}$` (`ERR_UNREGISTERED_MEMORY_KIND`); every kind MUST carry `execution_authority == DATA_ONLY_NON_EXECUTABLE` (`I-12`), `procedural-description` MUST carry `untrusted_memory_data:procedural-description` and MUST NEVER enter instruction slots, and `fact_promotion_policy == PROHIBITED` for `preference`/`procedural-description`/`goal`/`intent`/`plan` (`I-06`).
 - Segregated `CandidateDispositionLedger` records rejected candidates with `recall_index_eligibility: "NEVER_INDEXED"`, `AUDIT_AND_FORENSICS_ONLY`, `retention_ttl_seconds <= 365d`, and `IMMUTABLE_RESUBMIT_AS_NEW_CANDIDATE` (forbidding `Candidate -> Archived`).
 
 ## 2. `ConsolidationStageContract` & Acceptance Gates (`GATE-CM16-01-01`..`06`)
 
-- Orthogonal immutable derivation metadata (`NONE | EVALUATING_TRANSIENT | MATERIALIZED_DERIVED | SUPERSEDED_DERIVED | REVOKED_DERIVED`), non-empty `derived_from_refs[]`, `FORBIDDEN_IMMUTABLE_SOURCES`, reversible policies, and preserved `unresolved_conflict_refs[]` (`I-05`, `I-14`).
+- Orthogonal immutable derivation metadata (`NONE | EVALUATING_TRANSIENT | MATERIALIZED_DERIVED | SUPERSEDED_DERIVED | REVOKED_DERIVED`), non-empty `derived_from_refs[]`, `FORBIDDEN_IMMUTABLE_SOURCES`, reversible policies, and MUST preserve `unresolved_conflict_refs[]` (`I-05`, `I-14`).
 - `GATE-CM16-01-01..06` verify kind registry, `I-12` non-executable ceiling, `I-06` promotion ban, `NEVER_INDEXED` disposition isolation, `I-05`/`I-14` consolidation provenance, and `I-23`/`I-24` bilingual parity.

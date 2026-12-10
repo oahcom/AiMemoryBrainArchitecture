@@ -56,10 +56,10 @@ document_metadata:
 
 ## 1. `MemoryKindRegistryContract` 与 `CandidateRejectionDispositionContract`
 
-- 冻结 5 个核心 `memory_kind` 及扩展正则 `^ext\.(owner-[a-i])\.[a-z][a-z0-9-]{2,48}$`（未注册返回 `ERR_UNREGISTERED_MEMORY_KIND`）；全类别锁定 `execution_authority == DATA_ONLY_NON_EXECUTABLE`（`I-12`）、`procedural-description` 强制携带 `untrusted_memory_data:procedural-description`，禁止 `preference`/`procedural-description`/`goal`/`intent`/`plan` 晋升为事实（`I-06`）。
+- MUST 冻结 5 个核心 `memory_kind` 及扩展正则 `^ext\.(owner-[a-i])\.[a-z][a-z0-9-]{2,48}$`（未注册返回 `ERR_UNREGISTERED_MEMORY_KIND`）；全类别 MUST 锁定 `execution_authority == DATA_ONLY_NON_EXECUTABLE`（`I-12`）、`procedural-description` MUST 强制携带 `untrusted_memory_data:procedural-description` 且 MUST 禁止进入指令槽位，禁止 `preference`/`procedural-description`/`goal`/`intent`/`plan` 晋升为事实（`I-06`）。
 - 通过独立 `CandidateDispositionLedger` 记录被拒候选（`NEVER_INDEXED`、`AUDIT_AND_FORENSICS_ONLY`、`retention_ttl_seconds <= 365d`、`IMMUTABLE_RESUBMIT_AS_NEW_CANDIDATE`），严禁污染 `LifecycleState::Archived`。
 
 ## 2. `ConsolidationStageContract` 与可证伪验收门禁（`GATE-CM16-01-01`..`06`）
 
-- `Consolidated` 规范为正交不可变派生元数据（`NONE..REVOKED_DERIVED`），强制非空 `derived_from_refs[]`、`FORBIDDEN_IMMUTABLE_SOURCES`、可逆策略及保留全部 `unresolved_conflict_refs[]`（`I-05`、`I-14`）。
+- `Consolidated` 规范为正交不可变派生元数据（`NONE..REVOKED_DERIVED`），强制非空 `derived_from_refs[]`、`FORBIDDEN_IMMUTABLE_SOURCES`、可逆策略及 MUST 保留全部 `unresolved_conflict_refs[]`（`I-05`、`I-14`）。
 - `GATE-CM16-01-01..06` 验证类别注册表、`I-12` 非执行边界、`I-06` 禁止晋升、`NEVER_INDEXED` 隔离、`I-05`/`I-14` 整合血缘与 `I-23`/`I-24` 双语对等。
