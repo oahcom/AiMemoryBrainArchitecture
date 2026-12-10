@@ -18,7 +18,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "Issue #3769（SEC20-02）的 Stage 1 候选架构契约；待 Owner 裁决与运行时核验。"
+      last_verification_note: "面向 Issue #3769 的中文镜像（锁定 Root blob SHA 616a7e7c14c0150a270227d7e2494635c3a403b8）；待 Owner 裁决与运行时核验。"
     usage_status: Active
     modification_status: Modified
     supersession:
@@ -49,7 +49,7 @@ document_metadata:
 # Phase 1 TrustedKey 不可变生命周期、算法白名单与 Fail-Closed 验签器契约
 
 - 源规范：[规范性原文](../../../09-security-governance/phase1-trusted-key-lifecycle-and-verifier-fail-closed-contract.md)
-- 源版本：616a7e7c14c0150a270227d7e2494635c3a403b8
+- 源版本: 616a7e7c14c0150a270227d7e2494635c3a403b8
 - 责任人：Owner I（主责，Security/Auth/Isolation）；Owner A/D/H（跨域联审）
 - 状态：**CANDIDATE（Stage 1 架构契约）** — 追踪 Issue `#3769`（`SEC20-02`）；关联不变量 `I-13`、`I-22`、`I-23`、`I-24`。
 - 基线锚点：`09-security-governance/threat-model-and-adversarial-test-plan.md`。
@@ -82,7 +82,7 @@ document_metadata:
 
 ### 3.2 `TrustedKeyLifecycleTransitionContractV1`
 
-合法状态迁移必须 (MUST) 为 `ACTIVE -> GRACE -> RETIRED | REVOKED`；终态 `REVOKED` 必须 (MUST) 不可逆且无条件覆盖未来 `not_after` 时间戳。
+合法状态迁移必须 (MUST) 为 `ACTIVE -> GRACE -> RETIRED | REVOKED`；终态 `REVOKED` 必须 (MUST) 不可逆且必须 (MUST) 无条件覆盖未来 `not_after` 时间戳。
 
 必须 (MUST) 显式分离两种验签用途：`LIVE_CREDENTIAL`（仅接受 `ACTIVE` 与受限 `GRACE` 窗口，必须 (MUST) 拒绝 `RETIRED`/`REVOKED`）与 `HISTORICAL_AUDIT`（允许 (MAY) 在有效历史时间窗内使用 `RETIRED` 密钥校验审计存证，但仍必须 (MUST) 遵守吊销时间线）。未标定的 `GRACE` 默认时长与时钟偏斜容忍上限必须 (MUST) 标注 `[TO_VALIDATE]`（`I-22`）。
 
