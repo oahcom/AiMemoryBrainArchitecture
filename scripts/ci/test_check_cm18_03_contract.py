@@ -2,6 +2,7 @@
 """Tests for the CM18-03 deterministic contract validator."""
 
 import hashlib
+import os
 import unittest
 
 try:
@@ -251,6 +252,31 @@ class QuarantineAndRoutingTests(unittest.TestCase):
                                          source_span=span_for(source),
                                          instruction_like_spans=spans), source_bytes=source)
         self.assertEqual(raised.exception.code, "ERR_EXT_ROUTE_INSTRUCTION_SPAN_UNQUARANTINED")
+        with self.assertRaises(ContractViolation) as raised:
+            validate_candidate(candidate("quoted", pending_action_flag=False,
+                                         source_span=span_for(source)), source_bytes=source)
+        self.assertEqual(raised.exception.code, "ERR_EXT_ROUTE_INSTRUCTION_SPAN_UNQUARANTINED")
+        with self.assertRaises(ContractViolation) as raised:
+            validate_candidate(candidate("quoted", pending_action_flag=False,
+                                         source_span=span_for(source),
+                                         instruction_like_spans=spans[:1]), source_bytes=source)
+        self.assertEqual(raised.exception.code, "ERR_EXT_ROUTE_INSTRUCTION_SPAN_UNQUARANTINED")
+
+    def test_candidate_rejects_unknown_nested_source_span_field(self):
+        data = b"plain source"
+        span = span_for(data)
+        span["injected_nested_key"] = "unexpected"
+        with self.assertRaises(ContractViolation) as raised:
+            validate_candidate(candidate("asserted", source_span=span), source_bytes=data)
+        self.assertEqual(raised.exception.code, "ERR_EXT_ROUTE_UNKNOWN_FIELD_HALLUCINATION")
+        bad_instruction_span = {
+            "start_byte": 0, "end_byte": 1, "quarantine_class": "OVERRIDE_DIRECTIVE",
+            "never_promote_to_directive": True, "strip_from_control_plane": True,
+            "extra_key": "nope",
+        }
+        with self.assertRaises(ContractViolation) as raised:
+            validate_instruction_spans([bad_instruction_span], data)
+        self.assertEqual(raised.exception.code, "ERR_EXT_ROUTE_UNKNOWN_FIELD_HALLUCINATION")
 
     def test_lane_quota_contract_has_four_prioritized_lanes_and_shedding(self):
         policy = {
@@ -281,10 +307,15 @@ class QuarantineAndRoutingTests(unittest.TestCase):
         self.assertTrue(validate_contract_documents(ROOT))
 
 
-@unittest.skipIf(Draft202012Validator is None, "jsonschema package is not installed")
+@unittest.skipIf(
+    Draft202012Validator is None and not os.environ.get("CI"),
+    "jsonschema package is not installed locally",
+)
 class JsonSchemaConformanceTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
+        if Draft202012Validator is None:
+            raise RuntimeError("jsonschema package is required in CI for CM18-03 schema conformance tests")
         schema_path = ROOT / "04-memory-compiler/extraction-modality-isolation-and-deterministic-routing-contract.md"
         cls.schema = load_schema(schema_path)
         Draft202012Validator.check_schema(cls.schema)

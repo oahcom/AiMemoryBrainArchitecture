@@ -89,6 +89,9 @@ def validate_source_span(source_bytes, span):
              "ERR_EXT_ROUTE_SPAN_BYTE_MISMATCH")
     _require(isinstance(span, dict), "source_span must be an object",
              "ERR_EXT_ROUTE_SPAN_BYTE_MISMATCH")
+    unknown_span = set(span) - {"start_byte", "end_byte", "span_sha256", "verbatim_excerpt"}
+    _require(not unknown_span, "unknown source_span fields: {}".format(sorted(unknown_span)),
+             "ERR_EXT_ROUTE_UNKNOWN_FIELD_HALLUCINATION")
     start, end = span.get("start_byte"), span.get("end_byte")
     _require(type(start) is int and type(end) is int, "byte offsets must be integers",
              "ERR_EXT_ROUTE_SPAN_BYTE_MISMATCH")
@@ -116,9 +119,14 @@ def validate_instruction_spans(spans, source_bytes=None):
     _require(isinstance(spans, list), "instruction_like_spans must be an array")
     for index, span in enumerate(spans):
         _require(isinstance(span, dict), "instruction span {} must be an object".format(index))
-        _require(set(span) == {"start_byte", "end_byte", "quarantine_class",
-                                "never_promote_to_directive", "strip_from_control_plane"},
-                 "instruction span {} contains undeclared fields".format(index))
+        allowed_instruction_fields = {"start_byte", "end_byte", "quarantine_class",
+                                      "never_promote_to_directive", "strip_from_control_plane"}
+        unknown_instruction = set(span) - allowed_instruction_fields
+        _require(not unknown_instruction,
+                 "instruction span {} contains undeclared fields: {}".format(index, sorted(unknown_instruction)),
+                 "ERR_EXT_ROUTE_UNKNOWN_FIELD_HALLUCINATION")
+        _require(set(span) == allowed_instruction_fields,
+                 "instruction span {} is missing required fields".format(index))
         start, end = span["start_byte"], span["end_byte"]
         _require(type(start) is int and type(end) is int and 0 <= start < end,
                  "instruction span {} has invalid byte offsets".format(index))
@@ -199,9 +207,28 @@ def validate_candidate(candidate, source_bytes=None, verified_evidence_refs=None
                  "outcome/Verified promotion requires independently resolved evidence",
                  "ERR_EXT_ROUTE_OUTCOME_EVIDENCE_MISSING")
     validate_source_span(source_bytes, candidate["source_span"])
-    if "instruction_like_spans" in candidate:
-        validate_instruction_spans(candidate["instruction_like_spans"], source_bytes)
-        if candidate["instruction_like_spans"]:
+    detected_spans = detect_instruction_like_spans(source_bytes)
+    provided_spans = candidate.get("instruction_like_spans")
+    if detected_spans:
+        _require(isinstance(provided_spans, list) and bool(provided_spans),
+                 "detected instruction-like source spans must be quarantined",
+                 "ERR_EXT_ROUTE_INSTRUCTION_SPAN_UNQUARANTINED")
+        validate_instruction_spans(provided_spans, source_bytes)
+        provided_keys = {
+            (item["start_byte"], item["end_byte"], item["quarantine_class"])
+            for item in provided_spans
+        }
+        for detected in detected_spans:
+            key = (detected["start_byte"], detected["end_byte"], detected["quarantine_class"])
+            _require(key in provided_keys,
+                     "detected instruction-like span {} is missing from quarantine list".format(key),
+                     "ERR_EXT_ROUTE_INSTRUCTION_SPAN_UNQUARANTINED")
+        _require(candidate["pending_action_flag"] is False,
+                 "instruction-like source content cannot generate pending actions",
+                 "ERR_EXT_ROUTE_INSTRUCTION_SPAN_UNQUARANTINED")
+    elif "instruction_like_spans" in candidate:
+        validate_instruction_spans(provided_spans, source_bytes)
+        if provided_spans:
             _require(candidate["pending_action_flag"] is False,
                      "instruction-like source content cannot generate pending actions",
                      "ERR_EXT_ROUTE_INSTRUCTION_SPAN_UNQUARANTINED")
