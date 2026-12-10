@@ -1,0 +1,3 @@
+Author zero-collision Pure-Arch Stage-1 contract for Issue #3723 (PG7-01) targeting release/2026-12-10 in oahcom/AiMemoryBrainArchitecture:
+1. Add canonical `07-agent-integration/adapter-reconnect-fence-first-and-retry-provenance-contract.md` and 1:1 EN/zh-CN mirrors `docs/en/07-agent-integration/adapter-reconnect-fence-first-and-retry-provenance-contract.md` / `docs/zh-CN/07-agent-integration/adapter-reconnect-fence-first-and-retry-provenance-contract.md` pinned to canonical blob SHA; zero crates/**, zero I-25.
+2. Register `AID-2027-451` provenance bundle (`manifest.yaml`, `prompt-v1.md`, `session-evidence.md`) under pre-policy umbrella `#1872` and pass all local governance + session_evidence gates.

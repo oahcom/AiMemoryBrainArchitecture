@@ -1,0 +1,100 @@
+work_item_id: AID-2027-451
+title: "PG7-01 Pure-Arch Stage-1 contract for Issue #3723"
+class: DOC
+risk: UNASSESSED
+risk_rationale: >-
+  Adds a zero-collision Pure-Arch Stage-1 contract and 1:1 EN/zh-CN mirrors
+  for Issue #3723 (PG7-01) targeting release/2026-12-10. Zero crates/**,
+  zero scripts/**, zero I-25, zero INDEX.md edits.
+status: IN_PROGRESS
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: >-
+  User-authorized Pure-Arch Stage-1 authoring and Work Item registration for
+  Issue #3723 (PG7-01) targeting release/2026-12-10.
+date: "2026-12-10"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: release/2026-12-10
+scope:
+  objective: >-
+    Deliver a zero-collision Pure-Arch Stage-1 contract with 1:1 EN/zh-CN
+    mirrors for Issue #3723 (PG7-01) under Parent Umbrella #1872 bound to AID-2027-451.
+  in_scope:
+    - "07-agent-integration/adapter-reconnect-fence-first-and-retry-provenance-contract.md"
+    - "docs/en/07-agent-integration/adapter-reconnect-fence-first-and-retry-provenance-contract.md"
+    - "docs/zh-CN/07-agent-integration/adapter-reconnect-fence-first-and-retry-provenance-contract.md"
+    - "14-ai-development/work-items/AID-2027-451/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-451/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-451/session-evidence.md"
+  out_of_scope:
+    - "Modifying crates/**, scripts/**, or 14-ai-development/work-items/INDEX.md."
+    - "Adding I-25 or modifying existing invariant counts."
+  acceptance_criteria:
+    - "Canonical, EN, and zh-CN docs pass bilingual, source-revision, and GOV-DOC-002 checks."
+    - "All 7 local governance gates and session_evidence.validate pass."
+evidence:
+  record: "14-ai-development/work-items/AID-2027-451/session-evidence.md"
+  prompt: "14-ai-development/work-items/AID-2027-451/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2027-451/session-evidence.md"
+  implementation: NOT_APPLICABLE
+documentation:
+  - path: "07-agent-integration/adapter-reconnect-fence-first-and-retry-provenance-contract.md"
+    relationship: design
+  - path: "docs/en/07-agent-integration/adapter-reconnect-fence-first-and-retry-provenance-contract.md"
+    relationship: reference
+  - path: "docs/zh-CN/07-agent-integration/adapter-reconnect-fence-first-and-retry-provenance-contract.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-451/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-451/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-451/session-evidence.md"
+    relationship: evidence
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    Documentation-only Pure-Arch Stage-1 contract (3 bilingual docs + 3 AID-2027-451
+    provenance files) for Issue #3723 (PG7-01). Zero runtime code modified.
+  files_changed:
+    - "07-agent-integration/adapter-reconnect-fence-first-and-retry-provenance-contract.md"
+    - "docs/en/07-agent-integration/adapter-reconnect-fence-first-and-retry-provenance-contract.md"
+    - "docs/zh-CN/07-agent-integration/adapter-reconnect-fence-first-and-retry-provenance-contract.md"
+  tests:
+    - "python3 scripts/check_bilingual_docs.py"
+    - "python3 scripts/check_source_revision_pointers.py"
+    - "python3 scripts/ci/check_repository_hygiene.py"
+    - "python3 scripts/ci/pure_arch_guard.py"
+    - "python3 -m scripts.governance.session_evidence.validate"
+session_evidence:
+  - role: "Worker session for Issue #3723 (PG7-01) Pure-Arch Stage-1 contract and AID-2027-451 registration."
+    issue_refs:
+      - "#1872"
+    implementing_ai_session: NOT_AVAILABLE
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-451/prompt-v1.md"
+    executed_prompt_sha256: "f27b3507ba19969e06da4862358dacce93b01cc283662301fbddfc16da2fe99a"
+    executed_prompt_bytes: 710
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-451/session-evidence.md"
+prompt_file: "14-ai-development/work-items/AID-2027-451/prompt-v1.md"
+prompt_sha256: "f27b3507ba19969e06da4862358dacce93b01cc283662301fbddfc16da2fe99a"
+prompt_bytes: 710
+prompt_file_blob_sha: "d5a3eb8a9770bb41af87233860d95786943cc753"
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-451/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-451/prompt-v1.md"
+  blocker_reason: "Independent cold-start reviews and Owner acceptance are not claimed by this Work Item."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
