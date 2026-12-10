@@ -6,21 +6,14 @@ document_metadata:
 
   lifecycle:
     approval:
-      decision_status: Approved
-      approver: "Architecture Governance"
-      decision_date: "2026-12-09"
-      approved_version:
-        scheme: content-hash
-        value: "db39b17dd4e9d2ddc965015360304d6e33563b576c73bea5f07129cf9171aeea"
-      approval_scope:
-        type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      decision_status: Draft
+      approver: null
     evidence_verification:
       verification_status: Verified
       last_verified_date: "2026-12-09"
       last_verification_note: "第 6 节已按 origin/release/2026-12-09 基线 5dd3778303cdde9f59add7840b835cb4f4d0170d 重新核验；六项契约与实现状态仅为源码行级证据，不表示运行时已符合规范。"
     usage_status: Active
-    modification_status: Unchanged
+    modification_status: Modified
 
   authority:
     canonical_status: Non-Canonical
@@ -261,11 +254,3 @@ Superseded by: ## Implementation mapping
 5. Adapter 收到 ACK **≠** Agent 已 Applied（实际应用）变更。
 
 这些是不同的事实、权威归属和验收谓词。通过其中一项，不代表、授权、证明或替代另一项。
-
-<!-- BEGIN_ISSUE_3125_C2_CONTRACT -->
-## Commit 1 MVCC 契约覆盖率对齐（Issue #3125 Commit 2）
-
-- **上游契约引用**：覆盖率追踪对齐 `context-version-contract-convergence.md` 收敛后的 Fence-Checked MVCC 执行状态机（`BASE_SNAPSHOT_LOADED -> BUDGET_EVALUATED -> EDITS_STAGED -> RECONCILED -> VERSION_COMMITTED` 及终态 `ABORTED`）。
-- **规范错误码映射**：覆盖率条目必须追踪 `#3116` 规范错误码（`STALE_FENCE`、`BUDGET_EXCEEDED`、`RECONCILE_UNRESOLVABLE_CONFLICT`、`RECONCILE_CONFLICT_RETRY`、`VERSION_CONFLICT`）及中止零副作用不变量（`No-Emit / No-Partial-Index / No-Leak-Lock`）。
-- **范围边界**：仅作纯架构覆盖率索引对齐；具体实现差距与跨层非等价项仍归口 `#3061`，严禁修改实现代码。
-<!-- END_ISSUE_3125_C2_CONTRACT -->

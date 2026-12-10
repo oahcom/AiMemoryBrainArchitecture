@@ -4,32 +4,48 @@ document_metadata:
   role: normative-standard
   lifecycle:
     approval:
-      decision_status: Approved
-      approver: "Architecture Governance"
-      decision_date: "2026-12-09"
-      approved_version:
-        scheme: content-hash
-        value: "c6b169a628d0141c74228d7ff9808dd67e8b17b3b40bff27fa2d94f4bfaf377c"
+      decision_status: Draft
+      approver: null
+      decision_date: null
+      approved_version: null
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference: []
+      revocation: null
     evidence_verification:
-      verification_status: Verified
-      last_verified_date: "2026-12-09"
+      verification_status: Unverified
+      last_verified_date: null
       last_verification_note: "Normative architecture convergence only; baseline implementation evidence is scoped explicitly in Section 6.6; PR CI reran only the baseline-listed tests whose exact names appear in the CI log, and no test absent from that log is claimed as CI-verified."
     usage_status: Active
-    modification_status: Unchanged
+    modification_status: Modified
+    supersession:
+      supersedes:
+        - "06-memory-context/phase-3.6-applied-forget-reconciliation-contract.md"
+        - "06-memory-context/phase-3.6.2-g-jf10-coc-bridge-applied-evidence-acceptance.md"
+        - "06-memory-context/phase-3.6.3-g-coc-durable-protocol-applied-boundary-acceptance.md"
+        - "06-memory-context/phase-3.6.4-g-prepared-participant-gid-applied-acceptance.md"
+        - "06-memory-context/phase-3.6.5-g-restore-reconciliation-consumer-acceptance.md"
+        - "06-memory-context/phase-3.7-g-local-lifecycle-producer-derivative-queue-recall-context-restore.md"
+        - "06-memory-context/phase-3.8.18-g-exact-review-h-unified-1.2.14-csubmitoutcome-1.0.1-fullpath.md"
+        - "06-memory-context/phase-3.8.22-g-applied-persistence-idempotency-crash-restore-contract.md"
+        - "06-memory-context/phase-3.8.22-g-applied-persistence-idempotency-crash-restore-contract.zh-CN.md"
+        - "06-memory-context/phase-3.8.23-g-1.2.17-forget-fence-currentness-consumer-convergence.md"
+        - "06-memory-context/phase-3.8.23-g-1.2.17-forget-fence-currentness-consumer-convergence.zh-CN.md"
+        - "06-memory-context/phase-3.8.4-g-c-provider-outcome-consumer-review.md"
+        - "06-memory-context/phase-3.8.5-g-storage-logical-serialization-topology-impact-review.md"
+        - "06-memory-context/phase-3.8.6-g-review-storage-serialization-anchor.md"
+      supersession_reason: "Fold and declare the 14 historical-archive phase-3.*.md addenda under 06-memory-context into this convergence contract without modifying the content-frozen archive files (GOV-DOC-001 / DM-02 / DM-14)."
+      effective_date: "2026-12-10"
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
   authority:
-    canonical_status: Canonical
-    canonical_scope: "Authoritative contract convergence for ContextVersion, ContextEntryVersion, ChangeSet lineage, authorization bindings, idempotency, and fence-checked MVCC execution."
-    canonical_scope_id: "memory-context/context-version-contract-convergence"
-    canonical_scope_keywords:
-      - memory-context
-      - context-versioning
-      - contract-convergence
-      - fence-checked-mvcc
+    canonical_status: Non-Canonical
     normative_status: Normative
     canonical_conflict_status: None
+    canonical_conflict_resolution: null
   steward: "Architecture Governance"
   bilingual_counterpart:
     source: null
@@ -578,4 +594,21 @@ Implementation verification status remains **Unverified**, except for the precis
 ### 5. Zero-Side-Effect Abort & Prohibited Semantics
 - Every transition to `ABORTED` MUST guarantee `No-Emit / No-Partial-Index / No-Leak-Lock`.
 - Implicit Last-Write-Wins (LWW) and silent auto-rebase are strictly **PROHIBITED**.
+
+### 6. Folded Historical-Archive Phase-3 Addenda (GOV-DOC-001 / DM-02 / DM-14)
+- Pursuant to `00-governance/document-scope-registry.yaml` (`historical-archive`, `DM-14` content freeze), the following 14 `06-memory-context/phase-3.*.md` files remain unmodified in-place as immutable historical records and are formally declared/folded under `lifecycle.supersession.supersedes`:
+  - `06-memory-context/phase-3.6-applied-forget-reconciliation-contract.md`
+  - `06-memory-context/phase-3.6.2-g-jf10-coc-bridge-applied-evidence-acceptance.md`
+  - `06-memory-context/phase-3.6.3-g-coc-durable-protocol-applied-boundary-acceptance.md`
+  - `06-memory-context/phase-3.6.4-g-prepared-participant-gid-applied-acceptance.md`
+  - `06-memory-context/phase-3.6.5-g-restore-reconciliation-consumer-acceptance.md`
+  - `06-memory-context/phase-3.7-g-local-lifecycle-producer-derivative-queue-recall-context-restore.md`
+  - `06-memory-context/phase-3.8.18-g-exact-review-h-unified-1.2.14-csubmitoutcome-1.0.1-fullpath.md`
+  - `06-memory-context/phase-3.8.22-g-applied-persistence-idempotency-crash-restore-contract.md`
+  - `06-memory-context/phase-3.8.22-g-applied-persistence-idempotency-crash-restore-contract.zh-CN.md`
+  - `06-memory-context/phase-3.8.23-g-1.2.17-forget-fence-currentness-consumer-convergence.md`
+  - `06-memory-context/phase-3.8.23-g-1.2.17-forget-fence-currentness-consumer-convergence.zh-CN.md`
+  - `06-memory-context/phase-3.8.4-g-c-provider-outcome-consumer-review.md`
+  - `06-memory-context/phase-3.8.5-g-storage-logical-serialization-topology-impact-review.md`
+  - `06-memory-context/phase-3.8.6-g-review-storage-serialization-anchor.md`
 <!-- END_ISSUE_3125_C1_CONTRACT -->

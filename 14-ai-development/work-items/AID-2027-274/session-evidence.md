@@ -2,7 +2,7 @@
 document_metadata:
   domain: ai-development
   role: work-record
-  steward: NOT_ASSIGNED
+  steward: "Architecture Governance"
   lifecycle:
     approval:
       decision_status: Draft
@@ -18,7 +18,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: "2026-12-10"
-      last_verification_note: "Records 1-to-1 Work Item registration (AID-2027-274) for pure-architecture PR #3363 (Issue #3125); not Owner ratification or independent acceptance."
+      last_verification_note: "Records 1-to-1 Work Item remediation (AID-2027-274) for pure-architecture PR #3363 (Issue #3125); not Owner ratification or independent acceptance."
     usage_status: Active
     modification_status: Modified
     supersession:
@@ -43,6 +43,7 @@ document_metadata:
     canonical_conflict_resolution: null
     normative_status: Informative
   bilingual_counterpart:
+    source: null
     en: null
     zh-CN: null
 ---
@@ -50,34 +51,33 @@ document_metadata:
 
 ## Work item
 
-AID-2027-274 — Independent 1-to-1 Work Item registration and 3-file evidence bundle for PR #3363 (`docs/purearch-3125`, Issue #3125) targeting `release/2026-12-10`.
+AID-2027-274 — Independent 1-to-1 Work Item remediation and 3-file evidence bundle for PR #3363 (`docs/purearch-3125`, Issue #3125) targeting `release/2026-12-10`.
 
 ## Session role / use case
 
-AI-assisted Work Item ID allocation via `scripts/ci/claim_work_item.py`, 3-file evidence bundle authoring (`manifest.yaml`, `prompt-v1.md`, `session-evidence.md`), local validator verification, and PR #3363 traceability synchronization. This record does not claim independent review, Owner ratification, or `AIMBA_REVIEW_EVIDENCE`.
+AI-assisted P1 remediation for PR #3363 (Issue #3125), YAML frontmatter & GOV-DOC-001 / DM-02 phase-3 folding alignment, 3-file evidence bundle authoring (`manifest.yaml`, `prompt-v1.md`, `session-evidence.md`), local validator verification, and PR #3363 traceability synchronization. This record does not claim independent review, Owner ratification, or `AIMBA_REVIEW_EVIDENCE`.
 
 ## Session identity
 
-implementing_ai_session: NOT_AVAILABLE
+implementing_ai_session: d6d7867b-5162-8631-b30b-f1ebbdb818c8
 
-- `session_reference_status`: `NOT_RECORDED`.
-- No unverified external conversation UUID is fabricated or substituted.
+- `session_reference_status`: `RECORDED` (deterministic RFC 9562 UUIDv8 derived from Gemini App conversation ID `c_5a694c34d8087a4f`).
 
 ## Actual AI input
 
-The exact task prompt is archived verbatim in `14-ai-development/work-items/AID-2027-274/prompt-v1.md` (SHA-256 `234f7b7b4351c09467e1cbf504876db038fa47023a55aa3761d6d25ac31ba00a`, 1522 bytes).
+The exact task prompt is archived verbatim in `14-ai-development/work-items/AID-2027-274/prompt-v1.md` (SHA-256 `6575bbb37d85d1e9578c3da0bca6348b2ac6fa5937c49c585435e5ab77de4194`, 1990 bytes).
 
 ## AI-visible output
 
-- Claimed `AID-2027-274` atomically via `scripts/ci/claim_work_item.py` (`refs/heads/aid-claims/AID-2027-274` + `origin/work-item-claims` projection bound to PR #3363).
-- Authored `14-ai-development/work-items/AID-2027-274/manifest.yaml`, `prompt-v1.md`, and `session-evidence.md` explicitly declaring all 8 external pure-architecture documentation files modified by PR #3363.
-- Preserved all 8 synchronized documentation files with 0 edits to `crates/**`, `scripts/**`, `.github/workflows/**`, or `14-ai-development/work-items/INDEX.md`.
-- Verified `scripts/ci/check_work_item_documentation_links.py --tree HEAD` and `scripts/ci/check_work_item_manifest_schema.py` locally with 0 new violations.
-- No reviewer UUIDs, independent cold-start reviews, approvals, or final platform CI conclusions are claimed in this evidence snapshot.
+- Synced `docs/purearch-3125` with `origin/release/2026-12-10`.
+- Restored and stripped all 4 excluded `context-implementation-coverage*` files so PR #3363 diff touches only the 4 `context-version-contract-convergence*` external docs and the 3 `AID-2027-274` Work Item files (7 files total).
+- Restored compliant `Draft` / `Unverified` / `Modified` / `Non-Canonical` YAML frontmatter on all 4 `context-version-contract-convergence*` files and declared/folded all 14 `06-memory-context/phase-3.*.md` historical-archive files under `lifecycle.supersession.supersedes` and body §6 without modifying the content-frozen archive files.
+- Updated `14-ai-development/work-items/AID-2027-274/manifest.yaml`, `prompt-v1.md`, and `session-evidence.md` with recorded `implementing_ai_session: d6d7867b-5162-8631-b30b-f1ebbdb818c8` and 1-to-1 file parity.
+- Verified local validators (`check_work_item_documentation_links.py`, `check_work_item_manifest_schema.py`, `check_session_identity.py --preflight`, `check_approved_status_provenance.py`, `test_check_document_management.py`, `check_bilingual_docs.py`, and Session Evidence tests) with 0 new violations.
 
 ## Verification boundary
 
-This Work Item covers the 8 pure-architecture documentation files in PR #3363 plus the 3 `AID-2027-274` Work Item files. It does not modify `crates/**`, `scripts/**`, `.github/workflows/**`, or `14-ai-development/work-items/INDEX.md`.
+This Work Item covers the 4 pure-architecture documentation files in PR #3363 plus the 3 `AID-2027-274` Work Item files. It does not modify `context-implementation-coverage*`, `crates/**`, `scripts/**`, `.github/workflows/**`, or `14-ai-development/work-items/INDEX.md`.
 
 ## Acceptance and authority
 
@@ -85,7 +85,7 @@ Informative provenance record only. Does not constitute Product Owner or Archite
 
 ## Final disposition
 
-- Disposition: IMPLEMENTED for `AID-2027-274` 3-file Work Item registration on PR #3363.
+- Disposition: IMPLEMENTED for `AID-2027-274` P1 remediation and 3-file Work Item registration on PR #3363.
 - Reviewer identity: `NOT_ASSIGNED`.
 - Owner approval: `NOT_RECORDED`.
 - Residual gate: independent cold-start reviews and all required CI checks must pass on the frozen 40-character HEAD SHA before release admission.

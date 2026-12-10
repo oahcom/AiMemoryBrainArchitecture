@@ -6,21 +6,14 @@ document_metadata:
 
   lifecycle:
     approval:
-      decision_status: Approved
-      approver: "Architecture Governance"
-      decision_date: "2026-12-09"
-      approved_version:
-        scheme: content-hash
-        value: "42b1b8fefdd0e29696f1bec813d6ca715a94adfc7bd33c54c50bee0ea2909b00"
-      approval_scope:
-        type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      decision_status: Draft
+      approver: null
     evidence_verification:
       verification_status: Verified
       last_verified_date: "2026-12-09"
       last_verification_note: "Section 6 was re-audited against origin/release/2026-12-09 at 5dd3778303cdde9f59add7840b835cb4f4d0170d; the six contract-to-implementation statuses are source-line evidence only and do not claim runtime conformance."
     usage_status: Active
-    modification_status: Unchanged
+    modification_status: Modified
 
   authority:
     canonical_status: Non-Canonical
@@ -259,11 +252,3 @@ The following distinctions are mandatory and MUST NOT be collapsed across layers
 5. Adapter receiving ACK **≠** Agent having Applied the change.
 
 These are separate facts, authorities, and acceptance predicates. Passing one does not imply, authorize, attest, or substitute for another.
-
-<!-- BEGIN_ISSUE_3125_C2_CONTRACT -->
-## Commit 1 MVCC Contract Coverage Alignment (Issue #3125 Commit 2)
-
-- **Upstream Contract Reference**: Aligns coverage tracking with the converged Fence-Checked MVCC execution state machine (`BASE_SNAPSHOT_LOADED -> BUDGET_EVALUATED -> EDITS_STAGED -> RECONCILED -> VERSION_COMMITTED`, terminal `ABORTED`) defined in `context-version-contract-convergence.md`.
-- **Canonical Error Mapping**: Coverage rows MUST track `#3116` canonical codes (`STALE_FENCE`, `BUDGET_EXCEEDED`, `RECONCILE_UNRESOLVABLE_CONFLICT`, `RECONCILE_CONFLICT_RETRY`, `VERSION_CONFLICT`) and zero-side-effect abort invariants (`No-Emit / No-Partial-Index / No-Leak-Lock`).
-- **Scope Boundary**: Pure-architecture coverage index only; implementation gaps and cross-layer non-equivalence items remain governed by `#3061` with zero modifications to implementation code.
-<!-- END_ISSUE_3125_C2_CONTRACT -->

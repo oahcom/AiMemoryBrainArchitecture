@@ -4,25 +4,48 @@ document_metadata:
   role: normative-standard
   lifecycle:
     approval:
-      decision_status: Approved
-      approver: "Architecture Governance"
-      decision_date: "2026-12-09"
-      approved_version:
-        scheme: content-hash
-        value: "37d5e11032b35737e78fcb38d21211c3b4e9d1009cd0901a07284a997e8da565"
+      decision_status: Draft
+      approver: null
+      decision_date: null
+      approved_version: null
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference: []
+      revocation: null
     evidence_verification:
-      verification_status: Verified
-      last_verified_date: "2026-12-09"
+      verification_status: Unverified
+      last_verified_date: null
       last_verification_note: "仅完成规范架构收敛；§6.6 明确限定保留的基线实现证据范围；PR CI 仅重跑了 CI 日志中明确出现名称的基线登记测试，日志中未出现的测试不声明为经 CI 验证。"
     usage_status: Active
-    modification_status: Unchanged
+    modification_status: Modified
+    supersession:
+      supersedes:
+        - "06-memory-context/phase-3.6-applied-forget-reconciliation-contract.md"
+        - "06-memory-context/phase-3.6.2-g-jf10-coc-bridge-applied-evidence-acceptance.md"
+        - "06-memory-context/phase-3.6.3-g-coc-durable-protocol-applied-boundary-acceptance.md"
+        - "06-memory-context/phase-3.6.4-g-prepared-participant-gid-applied-acceptance.md"
+        - "06-memory-context/phase-3.6.5-g-restore-reconciliation-consumer-acceptance.md"
+        - "06-memory-context/phase-3.7-g-local-lifecycle-producer-derivative-queue-recall-context-restore.md"
+        - "06-memory-context/phase-3.8.18-g-exact-review-h-unified-1.2.14-csubmitoutcome-1.0.1-fullpath.md"
+        - "06-memory-context/phase-3.8.22-g-applied-persistence-idempotency-crash-restore-contract.md"
+        - "06-memory-context/phase-3.8.22-g-applied-persistence-idempotency-crash-restore-contract.zh-CN.md"
+        - "06-memory-context/phase-3.8.23-g-1.2.17-forget-fence-currentness-consumer-convergence.md"
+        - "06-memory-context/phase-3.8.23-g-1.2.17-forget-fence-currentness-consumer-convergence.zh-CN.md"
+        - "06-memory-context/phase-3.8.4-g-c-provider-outcome-consumer-review.md"
+        - "06-memory-context/phase-3.8.5-g-storage-logical-serialization-topology-impact-review.md"
+        - "06-memory-context/phase-3.8.6-g-review-storage-serialization-anchor.md"
+      supersession_reason: "依据 GOV-DOC-001 / DM-02 / DM-14 规则，在不修改历史归档冻结文件的前提下，将 06-memory-context 下 14 份 phase-3.*.md 历史增补文件折叠并声明归并于本收敛契约。"
+      effective_date: "2026-12-10"
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
   authority:
     canonical_status: Non-Canonical
     normative_status: Normative
     canonical_conflict_status: None
+    canonical_conflict_resolution: null
   steward: "Architecture Governance"
   bilingual_counterpart:
     source: "06-memory-context/context-version-contract-convergence.md"
@@ -571,4 +594,21 @@ Byte-constrained selection 和 hard-constraint admission 仍为 `IMPL-UNVERIFIED
 ### 5. 中止零副作用与禁止语义
 - 任何进入 `ABORTED` 的路径必须强制保证 `No-Emit / No-Partial-Index / No-Leak-Lock`。
 - 严禁隐式 Last-Write-Wins (LWW) 或静默 auto-rebase。
+
+### 6. 已折叠历史归档 Phase-3 增补文件声明（GOV-DOC-001 / DM-02 / DM-14）
+- 依据 `00-governance/document-scope-registry.yaml`（`historical-archive`，`DM-14` 内容冻结），以下 14 份 `06-memory-context/phase-3.*.md` 文件作为不可变历史记录保持原地未修改，并在 `lifecycle.supersession.supersedes` 中正式声明折叠归并：
+  - `06-memory-context/phase-3.6-applied-forget-reconciliation-contract.md`
+  - `06-memory-context/phase-3.6.2-g-jf10-coc-bridge-applied-evidence-acceptance.md`
+  - `06-memory-context/phase-3.6.3-g-coc-durable-protocol-applied-boundary-acceptance.md`
+  - `06-memory-context/phase-3.6.4-g-prepared-participant-gid-applied-acceptance.md`
+  - `06-memory-context/phase-3.6.5-g-restore-reconciliation-consumer-acceptance.md`
+  - `06-memory-context/phase-3.7-g-local-lifecycle-producer-derivative-queue-recall-context-restore.md`
+  - `06-memory-context/phase-3.8.18-g-exact-review-h-unified-1.2.14-csubmitoutcome-1.0.1-fullpath.md`
+  - `06-memory-context/phase-3.8.22-g-applied-persistence-idempotency-crash-restore-contract.md`
+  - `06-memory-context/phase-3.8.22-g-applied-persistence-idempotency-crash-restore-contract.zh-CN.md`
+  - `06-memory-context/phase-3.8.23-g-1.2.17-forget-fence-currentness-consumer-convergence.md`
+  - `06-memory-context/phase-3.8.23-g-1.2.17-forget-fence-currentness-consumer-convergence.zh-CN.md`
+  - `06-memory-context/phase-3.8.4-g-c-provider-outcome-consumer-review.md`
+  - `06-memory-context/phase-3.8.5-g-storage-logical-serialization-topology-impact-review.md`
+  - `06-memory-context/phase-3.8.6-g-review-storage-serialization-anchor.md`
 <!-- END_ISSUE_3125_C1_CONTRACT -->
