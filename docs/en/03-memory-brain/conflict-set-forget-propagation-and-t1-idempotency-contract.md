@@ -34,7 +34,7 @@ document_metadata:
 ---
 
 - Source: [Canonical specification](../../../03-memory-brain/conflict-set-forget-propagation-and-t1-idempotency-contract.md)
-- Source revision: 0eaf07726a79a0cf70a4fd4f4c79d2ccf040bd0b
+- Source revision: 25e04499074ebe269e5d68a9befaa1093ef5db42
 
 # ConflictSet/TypedSupersedes Forget Propagation and Forget T1 Idempotent Re-entry Contract
 
@@ -90,10 +90,10 @@ When any `Claim`/`Memory` referenced by a `ConflictSet` or serving as an endpoin
 
 ## 4. Forget T1 synchronous invalidation and idempotent re-entry parity
 
-Forget T1 defines one complete logical synchronous invalidation set whose logical outcomes — `(a)`, `(b)`, and `(d)` — MUST execute atomically within the T1 commit boundary; the cross-resource physical erasure in `(c)` is explicitly outside that atomic boundary and is governed by §4.1:
+Forget T1 defines one complete logical synchronous invalidation set whose logical outcomes — `(a)`, `(b)`, and `(d)` — MUST execute atomically within the T1 commit boundary, which for `(b)` means suppression plus the committed per-resource invalidation obligation (§4.2); the cross-resource physical erasure in `(c)` is explicitly outside that atomic boundary and is governed by §4.1:
 
 - (a) forgotten lifecycle projection for the covered target(s); this projection establishes logical invisibility and fence suppression only and MUST NOT prematurely drive the canonical `Memory` into the terminal `Forgotten` state during T1 — the terminal transition is executed independently only after the Owner I global completion criteria are met (`09-security-governance/global-forget-target-inventory-and-completion-evidence.md`, global completion evidence vector);
-- (b) durable per-resource invalidation records for every affected logical resource — `ConflictSet` member/aggregate, `TypedSupersedes` edges, primary records, and derived vector and search index entries — together with the read-suppression state that makes each of them unreadable from the T1 commit boundary onward;
+- (b) read-suppression state and the durable per-resource invalidation obligation for every affected logical resource — `ConflictSet` member/aggregate, `TypedSupersedes` edges, primary records, and derived vector and search index entries. At the linearization point the atomic outcome is unreadability: the covering `ForgetFence` is authoritative, so each of those resources is suppressed for every governed read from the T1 commit boundary onward, and the obligation to record its invalidation is committed with the fence. The per-resource invalidation records themselves are written after the linearization point under §4.2 and MUST be durable, monotonic, idempotent and replayable; their completion is erasure progress evidence and never the visibility mechanism a reader depends on;
 - (c) physical erasure of those resources, which MUST NOT be claimed as part of the T1 atomic boundary: it executes under explicit per-resource transaction boundaries with idempotent replay, failure recovery, and verifiable completion, and MUST NOT assume a single cross-store transaction over independent stores (§4.1; `10-storage-consistency/storage-physical-consistency-contract.md` SC-17);
 - (d) durable enqueueing of asynchronous downstream cleanup intent.
 
@@ -111,7 +111,7 @@ T1's logical atomicity is a fence-mediated visibility guarantee, not a multi-sto
 
 1. **Before the linearization point**, a governed read, write, adjudication, or traversal MAY observe the pre-fence state; every such operation MUST revalidate at its own commit/visibility boundary and MUST NOT commit after the fence becomes authoritative (`CSFP-I07`).
 2. **At and after the linearization point**, every governed read path MUST resolve the covering `ForgetFence` and the suppression state for the affected resources before returning state, so no reader can observe a covered member, aggregate payload, edge, or index entry between the fence installation and the completion of its per-resource invalidation record. A resource whose invalidation record or suppression state cannot be read MUST fail closed, never expose pre-fence data.
-3. **Per-resource invalidation records and physical deletion are post-fence, durable, monotonic, and idempotent.** Their completion order across independent stores is unconstrained, and a crash part-way through leaves the fence authoritative with the cleanup intent durable, so recovery MUST replay the outstanding resources to terminal records without reverting completed ones.
+3. **The per-resource invalidation records of `(b)` and the physical deletion of `(c)` are written post-fence, durably, monotonically and idempotently.** Their completion order across independent stores is unconstrained, and a crash part-way through leaves the fence authoritative with the cleanup intent durable, so recovery MUST replay the outstanding records and deletions to terminal records without reverting completed ones. Record completion is erasure-progress evidence only; visibility for every reader was already decided at the linearization point by the fence and suppression resolution in step 2.
 4. **No governed read may depend on a cross-store transaction.** The atomicity a reader relies on is the fence plus suppression resolution in step 2; the physical records in step 3 are evidence of erasure progress, not a visibility mechanism.
 
 A T1 execution that crashes before the linearization point MUST leave no post-fence observation, and one that crashes after it MUST leave the target logically suppressed and reported as incomplete until every resource holds a terminal record.
