@@ -44,14 +44,14 @@ document_metadata:
 ---
 
 - Source: [Normative source specification](../../../10-storage-consistency/phase-1-forget-projection-and-recovery-contract.md)
-- Source revision: b5f5d1ba4592a097882aec94c5997d9f31946731
+- Source revision: 93ca69308856c68fe5f6e970dfa790494082fdaa
 
 # Phase 1 Forget Projection, Crash Recovery, and Fail-Closed Disposition Contract
 
 - Document ID: STOR-FORGET-REC-001
 - Version: 1.0
 - Related issue: #3091
-- Status: Normative design; Under-Review pending formal approval.
+- Status: Normative design proposal; Under-Review pending formal approval. The normative statements below become binding only when this contract is approved and promoted from `Candidate`; until then the existing normative documents named here remain controlling.
 - Scope: Authoritative Forget/Tombstone persistence projection, crash-cut recovery, `Unknown` state preservation, and fail-closed error disposition.
 - Non-claim: This document does not select a storage engine, invent public wire error codes, or claim media-level cryptographic erasure or production conformance.
 
