@@ -3,7 +3,7 @@ title: "Context Reconciliation Resumable Saga, 11-Class Drift Matrix, G-CON-01..
 class: DOC
 risk: R1
 risk_rationale: "Stage 1 pure-architecture specification for Issue #3765 (CM19-05); strictly 6 exclusive new files, zero baseline or crates/** edits."
-status: IN_PROGRESS
+status: CLAIMED
 id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: NOT_ASSIGNED

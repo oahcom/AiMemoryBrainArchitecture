@@ -18,7 +18,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "Issue #3765（CM19-05）的 Stage 1 候选架构契约；待 Owner 裁决与运行时核验。"
+      last_verification_note: "Issue #3765（CM19-05）的 Stage 1 候选架构契约；待 Owner 裁决与运行时核验（已锁定 Root blob 3db5dc71453e2105a164729282e9f71806325f80）。"
     usage_status: Active
     modification_status: Modified
     supersession:
