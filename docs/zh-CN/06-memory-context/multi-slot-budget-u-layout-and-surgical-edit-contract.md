@@ -60,7 +60,7 @@ document_metadata:
 
 - **主责 Owner**：**Owner G**（Memory Context）。
 - **协同 Owner**：**Owner H**（前缀缓存与协议投递边界）、**Owner F**（检索充分性与边际增益）、**Owner A**（`ATTENTION-COST-001` 领域边界）。
-- **唯一 `AbstentionEnvelope` 跨层仲裁**：当触发 `Insufficiency-Abstain Escalation` 时，本契约必须（MUST）直接发射由 **CM13-04**（`#3344`，定义于 `02-domain-model/consolidation-salience-prospective-and-abstention-contract.md`）独占的唯一规范 `AbstentionEnvelope` Schema，严禁另造重复拒答 Schema。
+- **唯一 `AbstentionEnvelope` 跨层仲裁**：当触发 `Insufficiency-Abstain Escalation` 时，本契约必须（MUST）直接发射由 **CM13-04**（`#3344`，定义于 `02-domain-model/consolidation-salience-prospective-and-abstention-contract.md`）独占的唯一规范 `AbstentionEnvelope` Schema，严禁（MUST NOT）另造重复拒答 Schema。
 - **不变量预算**：本契约严格遵守既有 24 条架构不变量（`I-01` 至 `I-24`），**零新增**顶层不变量。全部规范性要求均锚定 `I-07`、`I-08`、`I-14`、`I-19`、`I-20`、`I-23` 与 `I-24`。
 - **零碰撞交付边界**：为避免与在途上下文及治理 PR（`#3242`、`#3363`、`#3388`）发生并发合并冲突，对 `06-memory-context/{context-budget-and-sufficiency,context-edit-operations,context-manager,context-reconciliation}.md`、`01-system-architecture/ATTENTION-COST-001.*` 与 `07-agent-integration/context-staging-and-cache-policy.md` 的原地索引与对账同步延后至合入后收口。
 
@@ -103,7 +103,7 @@ $$B_{\text{total}} = B_{\text{P0\_anchor}} + B_{\text{P1\_task}} + B_{\text{P2\_
 - **内容**：置于提示词头部的 P0 核心锚点、稳定身份/策略框架与高耐久规范锚点。
 - **边界封口**：以 `prefix_boundary_entry_id` 封界，并绑定单调递增的 `prefix_epoch` 与密码学 `zone_a_prefix_hash`。
 - **不可变规则**：在当前 `prefix_epoch` 锁定后，严禁（MUST NOT）对 Zone A 执行插入、删除、原地编辑或重排，除非满足以下两项条件之一：
-  1. **强制安全/治理失效（最高优先级）**：Zone A 中任一条目命中 `ForgetFence` 推进（`I-20`）、`PermissionEpoch` 撤销（`I-13`）或 `Redact` 指令。此时必须（MUST）无视重算成本立即失效 Zone A，单调递增 `prefix_epoch`，并向暂存/适配层下发 `PREFIX_CACHE_INVALIDATE` 指令。
+  1. **强制安全/治理失效（最高优先级）**：Zone A 中任一条目命中 `ForgetFence` 推进（`I-20`）、`PermissionEpoch` 撤销（`I-13`）或 `Redact` 指令。此时必须（MUST）无视重算成本立即失效 Zone A，必须（MUST）单调递增 `prefix_epoch`，并必须（MUST）向暂存/适配层下发 `PREFIX_CACHE_INVALIDATE` 指令。
   2. **新鲜度收益达标重排**：未触发任何安全围栏，且预期新鲜度收益严格超过加权重算惩罚：
      $$\Delta U_{\text{freshness}} > \alpha \cdot P_{\text{recompute}}$$
      其中 $P_{\text{recompute}}$ 由 `invalidation_cost_tokens` 参数化，$\alpha > 0$ 为策略配置的缓存稳定性权重。
@@ -113,7 +113,7 @@ $$B_{\text{total}} = B_{\text{P0\_anchor}} + B_{\text{P1\_task}} + B_{\text{P2\_
 - **内容与 U 型排序**：追加在 `prefix_boundary_entry_id` 之后的所有条目均位于 Zone B，必须（MUST）遵循 U 型显著性排序：
   - **中段（低权重区）**：`P2_ext` 背景上下文、压缩摘要与瞬态 `tool_scratch` 条目。
   - **近因尾段（最高当前轮显著性）**：本轮高优 `P1_task` 已验证证据、活跃 `conflict_markers`（`I-14`）以及 `AbstentionEnvelope` / 认识论限定指令。
-- **零爆炸半径保证**：严格在 Zone B 内执行追加、裁剪、压缩或重排必须（MUST）对 Zone A 产生 **0 字节**改动，并完全保持 `zone_a_prefix_hash` 不变。
+- **零爆炸半径保证**：严格在 Zone B 内执行追加、裁剪、压缩或重排必须（MUST）对 Zone A 产生 **0 字节**改动，并必须（MUST）完全保持 `zone_a_prefix_hash` 不变。
 
 ## 4. 外科手术式上下文编辑原语（`I-07`、`I-08`、`I-19`、`I-20`）
 
@@ -122,7 +122,7 @@ $$B_{\text{total}} = B_{\text{P0\_anchor}} + B_{\text{P1\_task}} + B_{\text{P2\_
 | 原语 | 允许作用域 | 对规范记忆的影响（`I-07`/`I-08`） | 强制安全围栏 |
 |---|---|---|---|
 | `Prune` | Zone B（或达标重排时的 Zone A） | **无**（`0` 写入；绝不触发 Forget） | 仅清理低价值上下文条目以回收 Token 预算；在上下文增量审计中记录被裁剪条目 ID |
-| `Compress` | Zone B（或经批准重排时的 Zone A） | **无**（`0` 写入） | 必须保留 `source_memory_version_refs`、`expansion_handle` 与 `conflict_markers`（`I-19`）；必须输出 `CompactionFidelityReceipt` |
+| `Compress` | Zone B（或经批准重排时的 Zone A） | **无**（`0` 写入） | 必须（MUST）保留 `source_memory_version_refs`、`expansion_handle` 与 `conflict_markers`（`I-19`）；必须（MUST）输出 `CompactionFidelityReceipt` |
 | `Redact` | Zone A 或 Zone B（一等原语） | 不直接改写规范记忆；执行经授权的掩码抑制 | 确定性掩码替换；若目标命中 Zone A，必须（MUST）推进 `prefix_epoch` 并发射 `PREFIX_CACHE_INVALIDATE`（`I-20`） |
 | `Replace` | Zone B（或经批准重排时的 Zone A） | **无**（`0` 写入） | 严禁覆写或吞并任何未决 `conflict_markers`（`I-14`）；必须引用替代源 `source_memory_version_refs` |
 
@@ -142,7 +142,7 @@ $$B_{\text{total}} = B_{\text{P0\_anchor}} + B_{\text{P1\_task}} + B_{\text{P2\_
 
 ## 5. 治理与跨文档收敛边界
 
-1. **`ATTENTION-COST-001` 领域边界**：`01-system-architecture/ATTENTION-COST-001.{en,zh-CN}.md` 评估的是研发工单/任务上下文切换成本，严禁（MUST NOT）与本规范及 `06-memory-context/context-budget-and-sufficiency.md` 治理的推理期 LLM 注意力与 Token 预算混淆。`ATTENTION-COST-001` 内部关于 `AC8` 状态宣称与章节号引用（`§5` vs. `§6`）的矛盾必须显式消解，且不得暗示其覆盖推理期 LLM 注意力预算。
+1. **`ATTENTION-COST-001` 领域边界**：`01-system-architecture/ATTENTION-COST-001.{en,zh-CN}.md` 评估的是研发工单/任务上下文切换成本，严禁（MUST NOT）与本规范及 `06-memory-context/context-budget-and-sufficiency.md` 治理的推理期 LLM 注意力与 Token 预算混淆。`ATTENTION-COST-001` 内部关于 `AC8` 状态宣称与章节号引用（`§5` vs. `§6`）的矛盾必须（MUST）显式消解，且不得暗示其覆盖推理期 LLM 注意力预算。
 2. **`context-manager.md` 流程取代关系**：13 步编排流程（`§10.3`）规范性取代旧版 11 步流程（`§3`），在投递暂存前显式插入充分性停机条件评估（第 2.2 节）与 Zone A `prefix_epoch` / `ForgetFence` 门控（第 3.1 节）。
 3. **暂存与缓存策略交接**：`07-agent-integration/context-staging-and-cache-policy.md` 必须（MUST）消费 Zone A 因 `ForgetFence` / `PermissionEpoch` / `Redact` 发射的 `prefix_epoch` 与 `PREFIX_CACHE_INVALIDATE`，并拒绝复用绑定于已过期 `prefix_epoch` 的缓存前缀。
 

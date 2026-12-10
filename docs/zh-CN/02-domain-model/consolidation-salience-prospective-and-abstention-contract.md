@@ -142,7 +142,7 @@ Armed -> Fired | Expired | Cancelled | Superseded
 2. **单调非增传播规则**：对溯源 DAG 中父节点集合为 $P(v)$ 的任意派生节点 $v$，其传播支持度等级严禁（MUST NOT）超过支撑父节点的保守上界：
    $$\text{grade}(v) \le \text{conservative\_bound}(\{\text{grade}(p) : p \in P(v)\})$$
    任何综合、巩固或摘要边均不得凭空产出高于底层已验证证据的 GRADE 等级（`I-05`、`I-06`）。
-3. **同源钻石 DAG 去重**：`independent_support_count` 必须（MUST）基于溯源 DAG 中可达的去重底层原始 `Evidence` / 源实体集合计算，严禁按入边条数计数。若 `1` 条底层原始证据经 `k >= 2` 条派生路径汇聚至同一派生主张（钻石 DAG），`independent_support_count` 必须等于 `1`。
+3. **同源钻石 DAG 去重**：`independent_support_count` 必须（MUST）基于溯源 DAG 中可达的去重底层原始 `Evidence` / 源实体集合计算，严禁按入边条数计数。若 `1` 条底层原始证据经 `k >= 2` 条派生路径汇聚至同一派生主张（钻石 DAG），`independent_support_count` 必须（MUST）等于 `1`。
 
 ## 6. 唯一规范 `AbstentionEnvelope` Schema 与 `V1` 字节冻结
 
@@ -165,12 +165,12 @@ Armed -> Fired | Expired | Cancelled | Superseded
 | `contradicting_evidence_count` | `uint32` | 活跃未决冲突证据根数量（`I-14`） |
 | `required_evidence_gaps[]` | `array<string>` | 达到 `SUFFICIENT` 所需的缺失谓词/作用域显式清单 |
 
-- **防过度拒答围栏**：拒答判定必须（MUST）由确定性证据谓词（`independent_support_count`、`highest_grade_tier`、`contradicting_evidence_count`、`required_evidence_gaps` 与新鲜度围栏）驱动，严禁外包给未校准的 LLM 自由自报。当全部必需谓词满足且无阻断冲突或过期时，`epistemic_sufficiency` 必须判定为 `SUFFICIENT`（`0` 过度拒答）。
+- **防过度拒答围栏**：拒答判定必须（MUST）由确定性证据谓词（`independent_support_count`、`highest_grade_tier`、`contradicting_evidence_count`、`required_evidence_gaps` 与新鲜度围栏）驱动，严禁外包给未校准的 LLM 自由自报。当全部必需谓词满足且无阻断冲突或过期时，`epistemic_sufficiency` 必须（MUST）判定为 `SUFFICIENT`（`0` 过度拒答）。
 
 ### 6.3 `ContextSnapshotCanonicalization-V1` 字节零改动冻结
 
 - `ContextSnapshotCanonicalization-V1` 线协议与哈希规范化字节**严格冻结**（允许变动 `0` 字节）。
-- 所有 `SalienceProfile`、`ProspectiveTrigger` 与 `AbstentionEnvelope` 元数据绑定必须（MUST）仅预留于 **`V2` 演进槽**（`context-versioning.md` §14.7.1），严禁改变任何 `V1` 固定 SHA-256 测试向量。
+- 所有 `SalienceProfile`、`ProspectiveTrigger` 与 `AbstentionEnvelope` 元数据绑定必须（MUST）仅预留于 **`V2` 演进槽**（`context-versioning.md` §14.7.1），严禁（MUST NOT）改变任何 `V1` 固定 SHA-256 测试向量。
 
 ## 7. 可证伪验收门禁（`Gate-CM13-04-A` 至 `Gate-CM13-04-C`）
 
