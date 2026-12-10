@@ -34,7 +34,7 @@ document_metadata:
 ---
 
 - Source: [Canonical specification](../../../03-memory-brain/conflict-set-forget-propagation-and-t1-idempotency-contract.md)
-- Source revision: 2dbd1f757e97f618543c5b46f5295afc8255bdf9
+- Source revision: 1b895f74c1a27697c265913e609ab47127cc3824
 
 # ConflictSet/TypedSupersedes 遗忘传播与 Forget T1 幂等重入契约
 
@@ -95,7 +95,7 @@ Forget T1 定义单一完整的逻辑同步失效集合，其逻辑结果 `（a�
 - （c）对这些资源的物理擦除，不得声称属于 T1 原子边界：其必须在显式的按资源事务边界下执行，具备幂等重放、失败恢复与可验证完成，且不得假定跨独立存储的单一事务（第 4.1 节；`10-storage-consistency/storage-physical-consistency-contract.md` SC-17）；
 - （d）持久化入队异步下游清理意图。
 
-**全量等价重入不变量：** 在既有 `ForgetFence` 下幂等重入 Forget T1 时，必须执行与首次 T1 执行完全等价的完整同步失效集合 `（a）–（d）`。重入分支不得假定先前执行已完成而跳过同步向量/派生索引失效或 `ConflictSet`/`TypedSupersedes` 擦除。
+**全量等价重入不变量：** 在既有 `ForgetFence` 下幂等重入 Forget T1 时，必须重放与首次 T1 执行完全相同的原子逻辑集合 `（a）`、`（b）`、`（d）`，并必须独立重驱第 4.1 节的物理擦除路径 `（c）`，直至每个受影响资源都具备终态记录。重入分支不得跳过向量/派生索引条目、`ConflictSet` 成员或 `TypedSupersedes` 边的逻辑失效，不得跳过对未完成物理删除的重驱，也不得将 `（c）` 视为 T1 原子事务的一部分。
 
 ### 4.1 逻辑不可见性与跨资源物理删除
 
@@ -119,8 +119,8 @@ T1 的原子保证仅覆盖三类结果：逻辑不可见、`ForgetFence`/`Resto
 | `CSFP-NEG-02` | `RestoreFenced` 或 `ForgetFence` 权威缺失时读写 `ConflictSet` | fail-closed；零读取且零变更 |
 | `CSFP-NEG-03` | 遗忘覆盖 `resolved` 或 `accepted_coexistence` 状态 `ConflictSet` 的决定性成员（或缺少非决定性证据） | 在 T1 使聚合载荷不可取回，作废原裁决（不得保留 `resolved`/`accepted_coexistence`），按剩余活跃成员迁移至 `open`（`>= 2`）或退场（`< 2`）且零泄露，并按第 4.1 节完成物理清除 |
 | `CSFP-NEG-04` | 遗忘覆盖 `TypedSupersedes` 源端或目标端 | 边失效并从谱系/检索中排除 |
-| `CSFP-NEG-05` | 存在带外遗留向量索引条目时触发 Forget T1 幂等重入 | 执行完整 `（a）–（d）` 集合，在 T1 逻辑抑制遗留向量索引条目，并按第 4.1 节完成其物理删除 |
-| `CSFP-NEG-06` | 重入分支因围栏已存在而企图跳过索引失效 | 按违反 `CSFP-I06` 契约拒绝 |
+| `CSFP-NEG-05` | 存在带外遗留向量索引条目时触发 Forget T1 幂等重入 | 重放原子逻辑集合 `（a）`、`（b）`、`（d）`，在 T1 逻辑抑制遗留向量索引条目，并按第 4.1 节重驱其物理删除直至终态记录 |
+| `CSFP-NEG-06` | 重入分支因围栏已存在而企图跳过逻辑索引失效或物理删除重驱 | 按违反 `CSFP-I06` 契约拒绝 |
 | `CSFP-NEG-07` | 遗忘覆盖原处于 `open` 状态的两成员 `ConflictSet` 之一 | 在 T1 使聚合载荷不可取回，使退化后的单成员集合清理退场且零泄露（`CSFP-I05`），并按第 4.1 节完成物理清除 |
 | `CSFP-NEG-08` | 基于围栏前快照的并发裁决与权威 `ForgetFence` 安装发生竞态 | 在提交边界重校验 fail-closed 拒绝或重试；零围栏后提交（`CSFP-I02`、`CSFP-I07`） |
 | `CSFP-NEG-09` | 实现宣告全局遗忘完成，但某个按资源物理删除缺失、失败或缺少终态记录 | 按虚假完成拒绝；该资源保持逻辑抑制，结论为未完成（`CSFP-I03`、第 4.1 节、SC-17） |
