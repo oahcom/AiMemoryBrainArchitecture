@@ -49,70 +49,86 @@ document_metadata:
 
 # Producer Barrier Registry, DLQ Governance, and Late-Derivative Reconciliation Contract (`SR20-01`)
 
-- Source revision: 9f8f689ebcbb1928b0207b80e4976fb03d3a167e
+- Source revision: ccb0a8e9f1e2ba901306de988b207d8dcee8f42b
 - Source: [Canonical root contract](../../../03-memory-brain/producer-barrier-registry-dlq-and-late-derivative-contract.md).
 - Chinese counterpart: [生产者屏障注册表、DLQ 治理与迟到派生对账契约](../../zh-CN/03-memory-brain/producer-barrier-registry-dlq-and-late-derivative-contract.md)
-- Status: `Under-Review` / `Unverified` (Pure-Architecture Stage-1 Normative Contract for Issue `#3468` / `SR20-01`; complements `03-memory-brain/forget-fence-operation-and-publication-gate.md` L54/L71/L105/L125/L159–189 with zero file collision, never touches `#3254`, consumes `SR19-02` `#3456` `authoritative_forget_fence_generation`, binds to `I-16`, `I-20`, `I-22`, `I-23`, `I-24`, `GOV-DOC-001`/`GOV-DOC-002`, introduces no `I-25` and 0 crate bindings; no tenth Owner outside Owners A–I).
-- Cross-layer epoch isolation: `attempt_id` is strictly scoped to one `ProducerWork` unit and MUST NEVER be conflated, cast, or numerically compared with `barrier_epoch`, `fencing_epoch`, `authoritative_forget_fence_generation`, `PermissionEpoch`, or `CanonicalCommitCursor`.
+- Status: `Under-Review` / `Unverified` (Pure-Architecture Stage-1 Normative Contract for Issue `#3468` / `SR20-01`; complements `03-memory-brain/forget-fence-operation-and-publication-gate.md` L54/L71/L105/L125/L159–189 via a zero-collision Stage-1 standalone contract, never touches `#3254`, consumes `SR19-02` `#3456` `authoritative_forget_fence_generation`, strictly binds to canonical invariants `I-16` idempotent state-changing protocol retries, `I-20` forget/retention governance over derivatives and secondary representations, `I-22` no unmeasured runtime performance/SLA claims with lease/TTL/redrive parameters as configurable safety bounds, `I-23`/`I-24`, and `GOV-DOC-001`/`GOV-DOC-002`; introduces **no `I-25`** and **0** physical Rust/crate line bindings; no tenth Owner exists outside Owners A–I).
+- Cross-layer epoch isolation: `attempt_id` is strictly scoped to a single `ProducerWork` unit and MUST NEVER be conflated, cast, or numerically compared with `barrier_epoch`, `fencing_epoch`, `authoritative_forget_fence_generation`, `PermissionEpoch`, or `CanonicalCommitCursor`.
 
 ## 1. Authoritative `ProducerClass` Registry Completeness & Fail-Closed Admission
 
-Every producer capable of emitting canonical or derivative memory writes MUST register a durable `ProducerClassRegistryEntry` attested by Owner I before admission:
+Every producer capable of emitting canonical or derivative memory writes MUST register a durable `ProducerClassRegistryEntry` attested by Owner I before admission.
 
 | Field | Type / Domain | Normative Constraint | Steward |
 |---|---|---|---|
 | `producer_class_id` | Opaque stable ID | Globally unique per producer class | Owner D |
 | `owner_lane` | Enum (`Owner A`..`Owner I`) | Bound to authenticated module owner | Owner D / I |
 | `registry_epoch` | Monotonic uint64 | Incremented on every registry mutation | Owner D |
-| `status` | `{ACTIVE, DRAINING, RETIRED}` | Only `ACTIVE` admits new work; `DRAINING` drains in-flight only | Owner D |
+| `status` | `{ACTIVE, DRAINING, RETIRED}` | Lifecycle state mapped to §3.1/§4 below | Owner D |
 | `max_lease_duration_ms` | Positive uint64 | Hard cap for any single lease grant or renewal | Owner E / D |
 | `heartbeat_timeout_ms` | Positive uint64 | MUST satisfy `heartbeat_timeout_ms <= max_lease_duration_ms / 3` | Owner E / D |
 | `dlq_channel_id` | Opaque channel ID | Mandatory durable DLQ binding for barrier accounting | Owner E |
 | `attestation_signature` | Cryptographic signature | Owner I attestation over canonical entry digest | Owner I |
 
+- **Compatibility Mapping to `forget-fence-operation-and-publication-gate.md` §3.1/§4**:
+  - `ACTIVE` maps 1:1 to `ENABLED` (admits new work and participates in barrier inventory).
+  - `DRAINING` maps to `DISABLED` or `QUARANTINED` while in-flight or DLQ work remains (blocks new admission; existing work stays in barrier accounting until `TERMINAL`).
+  - `RETIRED` maps to terminal `DISABLED` after all in-flight and DLQ items reach `TERMINAL` (zero remaining work; permanently denied admission/publication).
 - **Fail-Closed Admission (`Owner G` / Storage Boundary)**: Any write or publish attempt from an unregistered, `RETIRED`, or unattested producer class MUST be rejected fail-closed (`ERR_UNREGISTERED_OR_RETIRED_PRODUCER`) with zero visible mutation.
-- **Registry Completeness Gate (`I-20`)**: Missing `ACTIVE`/`DRAINING` in-flight inventory, unreachable classes, or `registry_epoch` drift holds the barrier in `BLOCKED_REGISTRY_INCOMPLETE` and blocks closure.
+- **Registry Completeness Gate (`I-20`)**: During a ForgetFence barrier drain, if any `ACTIVE` or `DRAINING` producer class fails to report its in-flight inventory, is unreachable, or exhibits `registry_epoch` drift against the barrier snapshot, the barrier MUST remain in `BLOCKED_REGISTRY_INCOMPLETE` and MUST NOT close.
 
 ## 2. 10-State `ProducerWork` Legal Transition Matrix & Lease Fencing
 
-Aligned with `03-memory-brain/forget-fence-operation-and-publication-gate.md` §4, each `ProducerWork` item traverses 10 states (`ABSENT`, `REGISTERED`, `QUEUED`, `LEASED`, `RUNNING`, `STAGED`, `DEPENDENCY_REGISTERED`, `PUBLISH_PENDING`, `PUBLISHED`, `TERMINAL`):
+Aligned with `03-memory-brain/forget-fence-operation-and-publication-gate.md` §4, each `ProducerWork` item traverses a deterministic 10-state lifecycle: `ABSENT`, `REGISTERED`, `QUEUED`, `LEASED`, `RUNNING`, `STAGED`, `DEPENDENCY_REGISTERED`, `PUBLISH_PENDING`, `PUBLISHED`, and `TERMINAL`.
 
 | Current State | Allowed Next State(s) | Guard & Fencing Semantics |
 |---|---|---|
 | `ABSENT` | `REGISTERED` | Valid `ACTIVE` registry entry + durable `RegistrationReceipt` persisting immutable `work_created_at_utc` |
-| `REGISTERED` | `QUEUED`, `TERMINAL` | Enqueue for execution, or post-fence suppression with no-publish proof |
-| `QUEUED` | `LEASED`, `TERMINAL` | Lease acquisition strictly increments `attempt_id`; or Auto-Fence Purge (`PURGED_WITH_PROOF`) |
-| `LEASED` | `RUNNING`, `QUEUED`, `TERMINAL` | Active lease + `now_utc <= work_created_at_utc + max_total_work_ttl_ms`; expiry/failure retries via `QUEUED` or parks in DLQ (`BARRIER_OPEN`) |
-| `RUNNING` | `STAGED`, `QUEUED`, `TERMINAL` | Private artifact staged, retry/DLQ parking, or fenced purge |
-| `STAGED` | `DEPENDENCY_REGISTERED`, `QUEUED`, `TERMINAL` | Complete dependency lineage persisted durably before publish gate |
-| `DEPENDENCY_REGISTERED` | `PUBLISH_PENDING`, `QUEUED`, `TERMINAL` | Ready for atomic 3-factor publish gate, or fenced quarantine/purge |
-| `PUBLISH_PENDING` | `PUBLISHED`, `QUEUED`, `TERMINAL` | Commits `PUBLISHED` iff all 3 atomic fencing predicates pass; else fail-closed |
-| `PUBLISHED` | `TERMINAL` | Durable visibility receipt recorded and barrier accounting completed |
-| `TERMINAL` | *(none)* | Strictly absorbing; reactivation is forbidden |
+| `REGISTERED` | `QUEUED`, `TERMINAL` | Enqueue for execution, or post-fence suppression to `TERMINAL` only with durable no-publication proof |
+| `QUEUED` | `LEASED`, `TERMINAL` | Lease acquisition strictly increments `attempt_id` (`current_attempt_id + 1`); or fenced purge (`PURGED_WITH_PROOF`) with durable no-publication proof |
+| `LEASED` | `RUNNING`, `QUEUED`, `TERMINAL` | Active lease + `now_utc <= work_created_at_utc + max_total_work_ttl_ms`; expiry/failure retries via `QUEUED` or parks in DLQ (`BARRIER_OPEN`); `TERMINAL` requires durable no-publication proof |
+| `RUNNING` | `STAGED`, `QUEUED`, `TERMINAL` | Private artifact staged, retry/DLQ parking, or fenced purge with durable no-publication proof |
+| `STAGED` | `DEPENDENCY_REGISTERED`, `QUEUED`, `TERMINAL` | Complete dependency lineage persisted durably before publish gate, or fenced purge with durable no-publication proof |
+| `DEPENDENCY_REGISTERED` | `PUBLISH_PENDING`, `QUEUED`, `TERMINAL` | Ready for atomic publish gate, or fenced quarantine/purge with durable no-publication proof |
+| `PUBLISH_PENDING` | `PUBLISHED`, `QUEUED`, `TERMINAL` | Commits `PUBLISHED` iff §3.6 prerequisites and all 3 fencing predicates pass atomically; `TERMINAL` without publish requires durable no-publication proof |
+| `PUBLISHED` | `TERMINAL` | Durable `PublicationReceipt` and `ProducerWorkTerminalReceipt` recorded and barrier accounting completed |
+| `TERMINAL` | *(none)* | Strictly absorbing; any reactivation attempt is forbidden |
 
-- **Monotonic `attempt_id`, Immutable `work_created_at_utc` & Outer TTL Cap (`I-22`)**: `work_created_at_utc` (UTC timestamp, millisecond precision) is generated once by Owner D upon initial `ABSENT -> REGISTERED` admission, persisted durably in the `ProducerWork` ledger record and `RegistrationReceipt`, and bound immutably to the logical `ProducerWorkItemId` across all retries, lease renewals, DLQ parking, and redrives (never reassigned by later attempts). Entering `LEASED` monotonically increments `attempt_id`. Renewals extend `lease_expires_at_utc` by at most `max_lease_duration_ms` and NEVER reset `work_created_at_utc` or `now_utc <= work_created_at_utc + max_total_work_ttl_ms`.
-- **Illegal Transition Rejection**: Any unlisted cross-state jump, illegal backward regression, or `TERMINAL` reactivation fails closed (`ERR_ILLEGAL_WORK_TRANSITION` / `ERR_TERMINAL_REACTIVATION_FORBIDDEN`).
-- **3-Factor Atomic Publish Gate (`PUBLISH_PENDING -> PUBLISHED`)**: Commits iff `attempt_id == current_attempt_id` ∧ `now_utc <= lease_expires_at_utc` ∧ `fence_generation_seen >= authoritative_forget_fence_generation`; any violation aborts fail-closed with `ERR_STALE_ATTEMPT_FENCED` and zero-byte contamination (`I-16`, `I-20`).
+- **Uniform Terminal Evidence Rule (aligned with §3.7 & §4)**: Every non-publish transition into `TERMINAL` (suppression, quarantine, or Auto-Fence Purge) MUST persist a durable `ProducerWorkTerminalReceipt` plus durable no-publication proof (proving no staged artifact became visible and no further attempt can publish). The `PUBLISHED -> TERMINAL` path MUST persist both `PublicationReceipt` and `ProducerWorkTerminalReceipt`.
+- **Monotonic `attempt_id`, Immutable `work_created_at_utc` & Outer TTL Cap**: `work_created_at_utc` (UTC timestamp, millisecond precision) is generated once by Owner D upon initial `ABSENT -> REGISTERED` admission, persisted durably in the `ProducerWork` ledger record and `RegistrationReceipt`, and bound immutably to the logical `ProducerWorkItemId` across all retries, lease renewals, DLQ parking, and redrives (never reassigned by later attempts). Entering `LEASED` MUST monotonically increment `attempt_id` for that `ProducerWork` unit. Lease renewals extend `lease_expires_at_utc` by at most `max_lease_duration_ms` and MUST NEVER reset `work_created_at_utc` or the hard outer cap `now_utc <= work_created_at_utc + max_total_work_ttl_ms`. (Per `I-22`, these bounds are safety invariants, not unmeasured performance claims.)
+- **Illegal Transition Rejection**: Any unlisted cross-state jump, backward regression outside explicit retry paths, or reactivation from `TERMINAL` MUST be rejected fail-closed (`ERR_ILLEGAL_WORK_TRANSITION` / `ERR_TERMINAL_REACTIVATION_FORBIDDEN`).
+- **3-Factor Atomic Publish Gate (`PUBLISH_PENDING -> PUBLISHED`, additive to §3.6)**: In addition to—and never replacing—all existing prerequisites in `03-memory-brain/forget-fence-operation-and-publication-gate.md` §3.6 (valid `RegistrationReceipt`, complete durable `DependencyRegistrationReceipt`, current Owner I `PermissionEpoch` and authorization decision, and single linearizable fence-plus-visibility commit), publication commits if and only if all three attempt-fencing predicates also hold atomically at that same linearizable boundary:
+  1. `attempt_id == current_attempt_id`,
+  2. `now_utc <= lease_expires_at_utc`, and
+  3. `fence_generation_seen >= authoritative_forget_fence_generation`.
+  Any violation MUST abort fail-closed and return `ERR_STALE_ATTEMPT_FENCED` with zero-byte visible contamination and idempotent stale-retry rejection (`I-16`, `I-20`).
 
 ## 3. DLQ `BARRIER_OPEN` Retention & Dual-Path Drain
 
-Dead-lettered work carries `dlq_status ∈ {NONE, ENQUEUED_DLQ, REDRIVING, PURGED_WITH_PROOF}` orthogonal to the 10-state lifecycle:
-- **Mandatory `BARRIER_OPEN` Invariant**: Any item in `ENQUEUED_DLQ` or `REDRIVING` MUST NOT enter `TERMINAL` and MUST hold `BARRIER_OPEN` to prevent Ghost Publication.
+Dead-lettered work carries an explicit `dlq_status ∈ {NONE, ENQUEUED_DLQ, REDRIVING, PURGED_WITH_PROOF}` orthogonal to the 10-state lifecycle.
+
+- **Mandatory `BARRIER_OPEN` Invariant (`I-20`)**: Any `ProducerWork` with `dlq_status ∈ {ENQUEUED_DLQ, REDRIVING}` is strictly forbidden from transitioning to `TERMINAL` and MUST hold the ForgetFence barrier in `BARRIER_OPEN`, preventing Ghost Publication.
 - **Exactly Two Legal Exit Paths**:
-  1. **Auto-Fence Purge (`I-20`)**: When `fence_generation_seen < authoritative_forget_fence_generation` or covered by a forget scope, automated purge destroys payload with verifiable digest proof (`PURGED_WITH_PROOF`) and idempotently transitions to `TERMINAL`.
-  2. **Rate-Limited Redrive**: Controlled redrive (`REDRIVING`) re-enqueues into `QUEUED -> LEASED` with a strictly newer `attempt_id`, refreshes `fence_generation_seen`, and re-runs the full §2 3-factor publish gate.
+  1. **Auto-Fence Purge (`I-16`, `I-20`)**: When `fence_generation_seen < authoritative_forget_fence_generation` or the work lineage falls under an active forget scope, the automated sweeper idempotently purges the payload, persists a verifiable digest proof and durable no-publication proof, sets `dlq_status = PURGED_WITH_PROOF`, releases the DLQ barrier hold, and transitions `ProducerWork -> TERMINAL`.
+  2. **Rate-Limited Redrive (`I-16`, `I-20`)**: Controlled operator/scheduler redrive transitions `ENQUEUED_DLQ -> REDRIVING`, re-enqueues the work into `QUEUED -> LEASED` with a strictly newer monotonic `attempt_id`, refreshes `fence_generation_seen`, and re-executes the full §2 publish gate (including §3.6 prerequisites):
+     - **On Redrive Publish Success**: Atomically with the `PUBLISHED` commit, persist a durable `RedriveCompletionReceipt`, transition `dlq_status: REDRIVING -> NONE`, release the DLQ barrier hold, and permit `PUBLISHED -> TERMINAL`.
+     - **On Redrive Fenced/Suppressed**: Follow Auto-Fence Purge (`REDRIVING -> PURGED_WITH_PROOF -> TERMINAL`) with durable no-publication proof.
+     - **On Redrive Failure/Timeout**: Transition `dlq_status: REDRIVING -> ENQUEUED_DLQ` while maintaining `BARRIER_OPEN`.
 
 ## 4. Immutable 6-State `BarrierReconciliationReceipt` Hash Chain & `LATE_DERIVATIVE` Reopen
 
-Aligned with `03-memory-brain/forget-fence-operation-and-publication-gate.md` §3.9, `BarrierReconciliationReceipt` defines 6 `reconciliation_status` values (`DRAINED`, `OPEN_WORK`, `OPEN_DEPENDENCY`, `REGISTRY_GAP`, `LATE_DERIVATIVE`, `UNKNOWN`) paired with `barrier_effective_state ∈ {BARRIER_OPEN, BLOCKED_REGISTRY_INCOMPLETE, BARRIER_DRAINED, BARRIER_REOPENED, BARRIER_CLOSED_REVERIFIED}`:
-- **Append-Only Immutability (`I-16`)**: Historical `receipt_version = k` (including `DRAINED`) is NEVER overwritten or downgraded in place.
-- **Monotonic Reopen Chain (`k -> k + 1 -> k + 2`)**: Upon detecting a post-closure `LATE_DERIVATIVE`, Owner D atomically appends `k + 1` (`prev_receipt_hash = hash(receipt_k)`, `reconciliation_status = LATE_DERIVATIVE`, `barrier_effective_state = BARRIER_REOPENED`), monotonically advances `authoritative_forget_fence_generation`, and triggers compensating purge; only after full re-verification across all `ACTIVE`/`DRAINING` classes and DLQs may Owner D append `k + 2` (`DRAINED` / `BARRIER_CLOSED_REVERIFIED`).
+Aligned with `03-memory-brain/forget-fence-operation-and-publication-gate.md` §3.9, `BarrierReconciliationReceipt` exposes 6 normative `reconciliation_status` values (`DRAINED`, `OPEN_WORK`, `OPEN_DEPENDENCY`, `REGISTRY_GAP`, `LATE_DERIVATIVE`, `UNKNOWN`) paired with `barrier_effective_state ∈ {BARRIER_OPEN, BLOCKED_REGISTRY_INCOMPLETE, BARRIER_DRAINED, BARRIER_REOPENED, BARRIER_CLOSED_REVERIFIED}`.
+
+- **Append-Only Immutability & Idempotent Reconciliation (`I-16`, `I-20`)**: A historical receipt at `receipt_version = k` (including `reconciliation_status = DRAINED`) MUST NEVER be overwritten, mutated, or downgraded in place. Re-running reconciliation on an identical checkpoint idempotently returns the same receipt (`I-16`).
+- **Monotonic Reopen Chain (`k -> k + 1 -> k + 2`)**:
+  1. **Detection (`k + 1`)**: If a `LATE_DERIVATIVE` artifact is detected after barrier closure at `receipt_version = k`, Owner D MUST atomically append `receipt_version = k + 1` linked via `prev_receipt_hash = hash(receipt_k)` with `reconciliation_status = LATE_DERIVATIVE` and `barrier_effective_state = BARRIER_REOPENED`, monotonically advance `authoritative_forget_fence_generation`, and trigger compensating quarantine/purge (`I-20`).
+  2. **Re-Closure (`k + 2`)**: Only after compensating cleanup completes and full re-verification passes across all `ACTIVE`/`DRAINING` producer classes and DLQ channels may Owner D append `receipt_version = k + 2` (`prev_receipt_hash = hash(receipt_{k+1})`, `reconciliation_status = DRAINED`, `barrier_effective_state = BARRIER_CLOSED_REVERIFIED`).
 
 ## 5. Falsifiable Acceptance Gates (`GATE-SR20-01-01`..`06`)
 
-- **`GATE-SR20-01-01`**: Unreachable/`registry_epoch`-drifted `ACTIVE`/`DRAINING` class or unregistered/`RETIRED` shadow producer holds `BLOCKED_REGISTRY_INCOMPLETE` 100% and fails closed at Owner G.
-- **`GATE-SR20-01-02`**: Expired lease, stale `attempt_id = N < current_attempt_id`, or `fence_generation_seen < authoritative_forget_fence_generation` returns `ERR_STALE_ATTEMPT_FENCED` 100% with zero-byte contamination.
-- **`GATE-SR20-01-03`**: Illegal 10-state cross-state/backward transitions and `TERMINAL` reactivation are rejected 100%; lease renewals never exceed `max_total_work_ttl_ms` (`I-22`), and `heartbeat_timeout_ms > max_lease_duration_ms / 3` fails registry validation.
-- **`GATE-SR20-01-04`**: Unpurged `ENQUEUED_DLQ`/`REDRIVING` items block `DRAINED` (`BARRIER_OPEN`) 100%; Auto-Fence Purge (`PURGED_WITH_PROOF -> TERMINAL`) drains idempotently to zero, and Redrive enforces a fresh `attempt_id` through the 3-factor gate.
-- **`GATE-SR20-01-05`**: Post-closure `LATE_DERIVATIVE` preserves `receipt_version = k` verbatim, appends `k + 1` (`LATE_DERIVATIVE` / `BARRIER_REOPENED`) with advanced `authoritative_forget_fence_generation`, and appends `k + 2` on re-closure.
-- **`GATE-SR20-01-06`**: Pure-architecture compliance (0 `crates/**`/code/CI script edits, 0 `I-25`) and 1:1 `docs/{en,zh-CN}/` bilingual parity (`I-23`/`I-24`, `GOV-DOC-001`/`GOV-DOC-002`) pass 100%.
+- **`GATE-SR20-01-01`**: If any `ACTIVE`/`DRAINING` producer class is unreachable or exhibits `registry_epoch` drift, or if an unregistered/`RETIRED` shadow producer attempts a write/publish, the barrier holds `BLOCKED_REGISTRY_INCOMPLETE` 100% of the time and Owner G rejects fail-closed.
+- **`GATE-SR20-01-02`**: A late commit from an expired lease, a stale `attempt_id = N < current_attempt_id`, or `fence_generation_seen < authoritative_forget_fence_generation` returns `ERR_STALE_ATTEMPT_FENCED` 100% of the time with zero-byte contamination, while preserving all §3.6 dependency, registration, and Owner I `PermissionEpoch` checks.
+- **`GATE-SR20-01-03`**: Illegal cross-state/backward jumps across the 10-state `ProducerWork` machine, `TERMINAL` transitions lacking durable no-publication/visibility proof, and `TERMINAL` reactivation are rejected 100% of the time; lease renewals never reset `work_created_at_utc` or exceed `work_created_at_utc + max_total_work_ttl_ms`, and `heartbeat_timeout_ms > max_lease_duration_ms / 3` fails registry validation.
+- **`GATE-SR20-01-04`**: Any unpurged `ENQUEUED_DLQ` or `REDRIVING` item blocks `DRAINED` (`BARRIER_OPEN`) 100% of the time; Auto-Fence Purge (`PURGED_WITH_PROOF -> TERMINAL`) drains idempotently to zero; successful Redrive with fresh `attempt_id` clears `REDRIVING -> NONE` with durable `RedriveCompletionReceipt` to release the barrier, while failed Redrive returns to `ENQUEUED_DLQ` (`BARRIER_OPEN`).
+- **`GATE-SR20-01-05`**: Injecting `LATE_DERIVATIVE` post-closure preserves `receipt_version = k` verbatim, appends `k + 1` (`LATE_DERIVATIVE` / `BARRIER_REOPENED`) with incremented `authoritative_forget_fence_generation`, and appends `k + 2` upon re-verification.
+- **`GATE-SR20-01-06`**: Pure-architecture compliance (0 `crates/**`/code/CI script edits, 0 `I-25` references, accurate `I-16`/`I-20`/`I-22` bindings) and 1:1 `docs/{en,zh-CN}/` bilingual parity (`I-23`/`I-24`, `GOV-DOC-001`/`GOV-DOC-002`) pass 100%.
