@@ -50,7 +50,7 @@ document_metadata:
 - Document ID: DOMAIN-BELIEF-REVISION-001
 - Version: 0.1
 - Source: [Normative source specification](../../../02-domain-model/belief-revision-and-evidence-retraction-protocol.md)
-- Source revision: cd411530b7c2d3d4bb23d23d1b8659a8ae86c6c1
+- Source revision: b2599dff95439325116f0fff3f22dab8a5b6de5f
 - Chinese counterpart: [形式化信仰修正与证据撤回三段式零泄漏协议](../../zh-CN/02-domain-model/belief-revision-and-evidence-retraction-protocol.md)
 - Status: Draft (Phase 2+ / Research Reserve; Issue #3148)
 - Owner: Memory Domain Model (Owner B) with Memory Brain (Owner D) coordination
@@ -85,6 +85,13 @@ All three fields MUST use the same tenant binding and authority-issued sequence.
 **Phase 2+ Contract Mapping**: Stage 1 source retraction explicitly anchors to `Evidence.availability_state = RETRACTED` in `core-entities.md`, where `REVOKED` and `SUPERSEDED` serve strictly as retraction-cause metadata (never a separate `E.status` field) and `tx_end` is a Phase 2+ bitemporal extension field. `SUPPRESSED` (read-time visibility fence) and `QUARANTINED` (async-rebuild isolation) MUST NOT replace the frozen Phase 1 Fact aggregate lifecycle states (`ACTIVE | UNSUPPORTED | REASSESSMENT_REQUIRED | INVALIDATED`) in `phase-1-domain-model-freeze.md`: when all support environments are invalidated, the affected Fact aggregate MUST transition via per-Fact CAS to `UNSUPPORTED`; when partial support survives, it MUST obey `REASSESSMENT_REQUIRED` non-visibility until reassessment and aggregate CAS commit complete.
 
 **GRADE Aggregation Boundary**: `EvidenceAssessment.strength_tier` remains the GRADE tier of an individual evidence assessment/link. A derived node’s GRADE tier is recomputed from its surviving support environments and effective trust cap; this protocol does not rewrite or collapse the underlying per-link `EvidenceAssessment.strength_tier`.
+
+## 3.1 Contract Closure (definitional)
+- Support-environment canonical form: a `support_env` is the lexicographically sorted tuple of its `EvidenceLink` SHA-256 identifiers; duplicate identifiers merge, and a tuple that properly contains another tuple is not minimal. Replacement support equals the minimal disjunctive normal form over surviving environments, and minimality is decided by a set-inclusion test on canonical tuples.
+- Deterministic compaction: canonicalise (sort, deduplicate, drop non-minimal tuples) and compare the resulting set with the pre-compaction set; compaction commits only when the two canonical sets are equal, so logical equivalence is decided by equality of canonical forms. Compaction is idempotent, serialised per Fact by the `aggregate_revision` CAS, and the node stays `QUARANTINED` until that CAS commits; each pass appends one audit row `(fact_id, aggregate_revision, before_digest, after_digest, reason, actor)`.
+- Trust arithmetic: `provenance_cap` and `content_epistemic` range over rationals in `[0, 1]` with quantum `10^-6`; `r_eff = min(provenance_cap, content_epistemic)`.
+- Lattice merge: node state joins by `max` over `TenantEpoch` per node type; the join is idempotent, commutative and associative, and `verified_at_epoch` advances only through the join.
+- Gate I/O: the MemTX Action Gate and the DCM implication guard take `(action, fact_id, read_epoch, attestation)` and return `allow` or `deny(reason)`; a missing or unverifiable input returns `deny`.
 
 ## 4. Six Machine-Checkable Core Invariants
 | ID | Invariant | Normative Requirement |

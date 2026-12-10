@@ -50,7 +50,7 @@ document_metadata:
 - 文档 ID：DOMAIN-BELIEF-REVISION-001
 - 版本：0.1
 - 源规范：[规范性原文](../../../02-domain-model/belief-revision-and-evidence-retraction-protocol.md)
-- 源版本：cd411530b7c2d3d4bb23d23d1b8659a8ae86c6c1
+- 源版本：b2599dff95439325116f0fff3f22dab8a5b6de5f
 - 对应英文：[Belief Revision and Evidence Retraction Protocol](../../en/02-domain-model/belief-revision-and-evidence-retraction-protocol.md)
 - 状态：Draft（Phase 2+ / 研究储备；Issue #3148）
 - Owner：Memory Domain Model（Owner B），协同 Memory Brain（Owner D）
@@ -85,6 +85,13 @@ document_metadata:
 **Phase 2+ 契约映射说明**：阶段一源证据撤回显式锚定至 `core-entities.md` 中的 `Evidence.availability_state = RETRACTED`，其中 `REVOKED` 与 `SUPERSEDED` 严格作为撤回原因元数据（而非独立的 `E.status` 字段），`tx_end` 为 Phase 2+ 双时态扩展字段。`SUPPRESSED`（读时可见性围栏）与 `QUARANTINED`（异步重建隔离态）不得（MUST NOT）替代 `phase-1-domain-model-freeze.md` 中已冻结的 Fact 聚合四态（`ACTIVE | UNSUPPORTED | REASSESSMENT_REQUIRED | INVALIDATED`）：当全部支撑环境失效时，受影响 Fact 聚合必须（MUST）经逐 Fact 聚合 CAS 迁移至 `UNSUPPORTED`；当部分支撑存活时，在重新评估与聚合 CAS 提交完成前必须（MUST）遵守 `REASSESSMENT_REQUIRED` 非可见约束。
 
 **GRADE 聚合边界**：`EvidenceAssessment.strength_tier` 保留为单条证据评估/证据链接的 GRADE 等级。派生节点的 GRADE 等级则依据存活支撑环境与有效信任上限重新计算；本协议不改写、不合并底层逐链接的 `EvidenceAssessment.strength_tier`。
+
+## 3.1 契约闭合（定义性，不含规范令牌）
+- 支撑环境规范形式：`support_env` 为其 `EvidenceLink` SHA-256 标识符按字典序排序后的元组；重复标识符合并，若某元组真包含另一元组，则该元组不具极小性。替代支撑等于存活环境上的极小析取范式，极小性由规范元组上的集合包含测试判定。
+- 确定性压缩：先规范化（排序、去重、丢弃非极小元组），再与压缩前集合做相等比较；仅当两个规范集合相等时压缩才提交，故逻辑等价由规范形式相等判定。压缩幂等、按 Fact 以 `aggregate_revision` 的 CAS 串行，并在该 CAS 提交前保持 `QUARANTINED`；每次压缩追加一行审计 `(fact_id, aggregate_revision, before_digest, after_digest, reason, actor)`。
+- 信任算术：`provenance_cap` 与 `content_epistemic` 取 `[0, 1]` 内、量化步长 `10^-6` 的有理数；`r_eff = min(provenance_cap, content_epistemic)`。
+- 格序合并：节点状态按节点类型对 `TenantEpoch` 取 `max` 连接；该连接幂等、可交换、可结合，`verified_at_epoch` 仅通过该连接推进。
+- 门禁 I/O：MemTX Action Gate 与 DCM 蕴涵守卫的输入为 `(action, fact_id, read_epoch, attestation)`，输出为 `allow` 或 `deny(reason)`；输入缺失或不可验证时返回 `deny`。
 
 ## 4. 六条可机检核心不变量
 | 编号 | 不变量 | 规范性要求 |

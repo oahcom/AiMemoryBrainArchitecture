@@ -81,6 +81,13 @@ All three fields MUST use the same tenant binding and authority-issued sequence.
 
 **GRADE Aggregation Boundary**: `EvidenceAssessment.strength_tier` remains the GRADE tier of an individual evidence assessment/link. A derived node’s GRADE tier is recomputed from its surviving support environments and effective trust cap; this protocol does not rewrite or collapse the underlying per-link `EvidenceAssessment.strength_tier`.
 
+## 3.1 Contract Closure (definitional)
+- Support-environment canonical form: a `support_env` is the lexicographically sorted tuple of its `EvidenceLink` SHA-256 identifiers; duplicate identifiers merge, and a tuple that properly contains another tuple is not minimal. Replacement support equals the minimal disjunctive normal form over surviving environments, and minimality is decided by a set-inclusion test on canonical tuples.
+- Deterministic compaction: canonicalise (sort, deduplicate, drop non-minimal tuples) and compare the resulting set with the pre-compaction set; compaction commits only when the two canonical sets are equal, so logical equivalence is decided by equality of canonical forms. Compaction is idempotent, serialised per Fact by the `aggregate_revision` CAS, and the node stays `QUARANTINED` until that CAS commits; each pass appends one audit row `(fact_id, aggregate_revision, before_digest, after_digest, reason, actor)`.
+- Trust arithmetic: `provenance_cap` and `content_epistemic` range over rationals in `[0, 1]` with quantum `10^-6`; `r_eff = min(provenance_cap, content_epistemic)`.
+- Lattice merge: node state joins by `max` over `TenantEpoch` per node type; the join is idempotent, commutative and associative, and `verified_at_epoch` advances only through the join.
+- Gate I/O: the MemTX Action Gate and the DCM implication guard take `(action, fact_id, read_epoch, attestation)` and return `allow` or `deny(reason)`; a missing or unverifiable input returns `deny`.
+
 ## 4. Six Machine-Checkable Core Invariants
 | ID | Invariant | Normative Requirement |
 |---|---|---|
