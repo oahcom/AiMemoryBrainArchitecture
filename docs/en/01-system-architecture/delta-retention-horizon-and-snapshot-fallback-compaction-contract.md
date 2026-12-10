@@ -51,14 +51,14 @@ document_metadata:
 
 - Source: [Canonical root contract](../../../01-system-architecture/delta-retention-horizon-and-snapshot-fallback-compaction-contract.md)
 - Source: [01-system-architecture/delta-retention-horizon-and-snapshot-fallback-compaction-contract.md](../../../01-system-architecture/delta-retention-horizon-and-snapshot-fallback-compaction-contract.md)
-- Source revision: 3b0ff2b0d170bc3ccfc24fe88c674f42440799e1
+- Source revision: 18dc2fde143ecd2f0e59382e7620807ea56da258
 - Chinese counterpart: [增量历史保留视界、全量快照回退阈值与围栏保真快照压缩契约](../../zh-CN/01-system-architecture/delta-retention-horizon-and-snapshot-fallback-compaction-contract.md)
 - Status: `Under-Review` / `Unverified` (Stage-1 Pure-Arch Contract for Issue `#3515` / `SR21-02`, closing `DF-03`; binds to `I-10`, `I-13`, `I-16`, `I-20`, `I-22`, `I-23`, `I-24`; no `I-25`).
 
 ## 1. Delta Retention Horizon & Full-Snapshot Fallback
 
 - Per-`scope_key` (`I-13`) bounds (`min_delta_retention_commits`, `min_delta_retention_window_s`, `max_delta_log_bytes`, `max_pin_lease_s`, all `TO_VALIDATE` `I-22`); invariant `compacted_through_version <= latest_snapshot_version` MUST hold unconditionally; out-of-horizon fetches MUST return `ERR_DELTA_HISTORY_COMPACTED`.
-- Consumers MUST switch to 3-clause fallback (`requested_version <= compacted_through_version` OR `lag_commits > snapshot_fallback_commit_threshold` OR `delta_bytes > snapshot_bytes * crossover_ratio`); version gaps MUST NEVER silently advance `Applied`, which advances only on `SNAPSHOT_APPLIED_ACK` (`I-10`); chunk codes `ACK_DUPLICATE_OK`, `ERR_SNAPSHOT_CHUNK_CORRUPT`, `ERR_SNAPSHOT_SESSION_EXPIRED` (`I-16`).
+- Consumers MUST switch to 3-clause fallback (`requested_version <= compacted_through_version` OR `lag_commits > snapshot_fallback_commit_threshold` OR `delta_bytes > snapshot_bytes * crossover_ratio`); version gaps MUST NOT silently advance `Applied`, which advances only on `SNAPSHOT_APPLIED_ACK` (`I-10`); chunk codes `ACK_DUPLICATE_OK`, `ERR_SNAPSHOT_CHUNK_CORRUPT`, `ERR_SNAPSHOT_SESSION_EXPIRED` (`I-16`).
 
 ## 2. Fence-Preserving Compaction & Acceptance Gates (`GATE-SR21-02-01`..`06`)
 

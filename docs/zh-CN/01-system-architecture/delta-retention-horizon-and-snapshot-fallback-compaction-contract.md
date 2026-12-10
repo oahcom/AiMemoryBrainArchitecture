@@ -50,14 +50,14 @@ document_metadata:
 # 增量历史保留视界、全量快照回退阈值与围栏保真快照压缩契约（`SR21-02`）
 
 - 源规范：[根级完整规范文档](../../../01-system-architecture/delta-retention-horizon-and-snapshot-fallback-compaction-contract.md)
-- 源文件版本：3b0ff2b0d170bc3ccfc24fe88c674f42440799e1
+- 源文件版本：18dc2fde143ecd2f0e59382e7620807ea56da258
 - 英文对应：[Delta Retention Horizon, Full-Snapshot Fallback Threshold, and Fence-Preserving Snapshot Compaction Contract](../../en/01-system-architecture/delta-retention-horizon-and-snapshot-fallback-compaction-contract.md)
 - 状态：`Under-Review` / `Unverified`（面向 Issue `#3515` / `SR21-02`、闭合 `DF-03` 的 Stage-1 Pure-Arch 规范契约；绑定 `I-10`、`I-13`、`I-16`、`I-20`、`I-22`、`I-23`、`I-24`，严禁新增 `I-25`）。
 
 ## 1. 增量历史保留视界与全量快照回退阈值
 
 - 按 `scope_key`（`I-13`）实施双下界与字节上限（`min_delta_retention_commits`、`min_delta_retention_window_s`、`max_delta_log_bytes`、`max_pin_lease_s`，均标 `TO_VALIDATE` `I-22`）；硬不变量 `compacted_through_version <= latest_snapshot_version` MUST 无条件成立，越界 MUST 返回 `ERR_DELTA_HISTORY_COMPACTED`。
-- 满足任一条件时消费端 MUST 切换三条款回退谓词（`requested_version <= compacted_through_version` OR `lag_commits > snapshot_fallback_commit_threshold` OR `delta_bytes > snapshot_bytes * crossover_ratio`）；版本空洞 MUST NEVER 静默推进 `Applied`，仅收到 `SNAPSHOT_APPLIED_ACK` 后推进 `Applied`（`I-10`）；分块幂等返回码为 `ACK_DUPLICATE_OK`、`ERR_SNAPSHOT_CHUNK_CORRUPT`、`ERR_SNAPSHOT_SESSION_EXPIRED`（`I-16`）。
+- 满足任一条件时消费端 MUST 切换三条款回退谓词（`requested_version <= compacted_through_version` OR `lag_commits > snapshot_fallback_commit_threshold` OR `delta_bytes > snapshot_bytes * crossover_ratio`）；版本空洞 MUST NOT 静默推进 `Applied`，仅收到 `SNAPSHOT_APPLIED_ACK` 后推进 `Applied`（`I-10`）；分块幂等返回码为 `ACK_DUPLICATE_OK`、`ERR_SNAPSHOT_CHUNK_CORRUPT`、`ERR_SNAPSHOT_SESSION_EXPIRED`（`I-16`）。
 
 ## 2. 围栏保真快照压缩与可证伪验收门禁（`GATE-SR21-02-01`..`06`）
 

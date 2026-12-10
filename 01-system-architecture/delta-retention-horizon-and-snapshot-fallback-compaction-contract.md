@@ -29,7 +29,7 @@ document_metadata:
       archival_reason: null
       archival_reference: null
   authority:
-    canonical_status: "Canonical"
+    canonical_status: "Candidate"
     canonical_scope: "Per-scope delta retention bounds, 3-clause deterministic full-snapshot fallback, resumable chunk codes, and fence-preserving snapshot compaction"
     canonical_scope_id: "architecture/delta-retention-horizon-snapshot-fallback-compaction"
     canonical_scope_keywords:
@@ -64,7 +64,7 @@ document_metadata:
   1. `requested_version <= compacted_through_version`, OR
   2. `lag_commits > snapshot_fallback_commit_threshold` (`TO_VALIDATE`), OR
   3. `delta_bytes > snapshot_bytes * crossover_ratio` (`TO_VALIDATE`).
-- **No Silent `Applied` Advancement (`I-10`)**: Version gaps MUST NEVER silently advance `Applied`; `Applied` advances ONLY upon durable receipt of explicit `SNAPSHOT_APPLIED_ACK`.
+- **No Silent `Applied` Advancement (`I-10`)**: Version gaps MUST NOT silently advance `Applied`; `Applied` advances ONLY upon durable receipt of explicit `SNAPSHOT_APPLIED_ACK`.
 - **Resumable Chunk Idempotency (`I-16`)**: Chunked snapshot transfer uses deterministic status codes `ACK_DUPLICATE_OK`, `ERR_SNAPSHOT_CHUNK_CORRUPT`, and `ERR_SNAPSHOT_SESSION_EXPIRED`.
 
 ## 3. `FencePreservingSnapshotCompactionContract` (`I-20`)
