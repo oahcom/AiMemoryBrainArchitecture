@@ -1,0 +1,137 @@
+work_item_id: AID-2027-503
+title: "release/* serial automerge engine and signed receipt persistence (#3858)"
+class: CODE
+risk: UNASSESSED
+risk_rationale: >-
+  Adds a standard-library serial automerge engine, HMAC-SHA256 receipt
+  signer/verifier, unit tests, and a GitHub Actions workflow for controlled
+  release/* PRs. The implementation is fail-closed on required CI, mergeability,
+  blocking labels, and verified-head compare-and-swap. It does not itself
+  authorize merging main, bypass branch protection, or claim Owner approval.
+  No human risk assessment is recorded.
+status: IN_PROGRESS
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: >-
+  User-authorized implementation and local delivery preparation for Issue
+  #3858 (Parent Umbrella #3855), targeting release/2026-12-10 at the verified
+  base commit 88ec0983d2d39b085fe346dda07566c610d26a84.
+
+date: "2026-12-10"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: release/2026-12-10
+
+scope:
+  objective: >-
+    Deliver the fail-closed release/* serial automerge engine and signed
+    Pre-Approved Release Attestation receipt persistence requested by Issue
+    #3858, with standard-library tests, serialized workflow, and a complete
+    AID-2027-503 provenance bundle.
+  in_scope:
+    - "scripts/ci/fast_track/receipt_signer.py"
+    - "scripts/ci/fast_track/serial_automerge_engine.py"
+    - "tests/ci/fast_track/test_receipt_signer.py"
+    - "tests/ci/fast_track/test_serial_automerge_engine.py"
+    - ".github/workflows/fast-track-automerge.yml"
+    - "14-ai-development/work-items/AID-2027-503/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-503/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-503/session-evidence.md"
+  out_of_scope:
+    - "Merging any pull request or changing protected branch settings."
+    - "Targeting main, using an administrative merge bypass, or weakening required checks."
+    - "Creating __init__.py files or converting PEP 420 namespace packages to regular packages."
+    - "Claiming Owner approval, independent review, or platform CI results not observed in this task."
+  acceptance_criteria:
+    - "Receipt signing and verification enforce canonical payload integrity, HMAC-SHA256, owner coverage, release branch format, and expiry."
+    - "The automerge engine rejects missing or unsuccessful required checks, draft or non-mergeable PRs, blocking labels, and stale-head CAS conflicts."
+    - "The GitHub Actions workflow serializes work by base branch and does not cancel an in-progress run."
+    - "The fast-track unittest suite passes all 11 tests."
+    - "The Work Item manifest, documentation-link, and document-management gates pass on the exact candidate tree."
+
+related_issues:
+  - issue: "#1873"
+    linkage: LEGACY_UNDECLARED
+    evidence: N/A
+  - issue: "#3858"
+    linkage: PR_BOUND
+    evidence: "Primary implementation scope; delivery PR binds this Work Item"
+
+evidence:
+  record: "14-ai-development/work-items/AID-2027-503/session-evidence.md"
+  prompt: "14-ai-development/work-items/AID-2027-503/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2027-503/session-evidence.md"
+  implementation: NOT_APPLICABLE
+
+documentation:
+  - path: "scripts/ci/fast_track/receipt_signer.py"
+    relationship: implementation
+  - path: "scripts/ci/fast_track/serial_automerge_engine.py"
+    relationship: implementation
+  - path: "tests/ci/fast_track/test_receipt_signer.py"
+    relationship: code
+  - path: "tests/ci/fast_track/test_serial_automerge_engine.py"
+    relationship: code
+  - path: ".github/workflows/fast-track-automerge.yml"
+    relationship: implementation
+  - path: "14-ai-development/work-items/AID-2027-503/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-503/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-503/session-evidence.md"
+    relationship: evidence
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    Implements the fast-track receipt signer/verifier, serial CAS automerge
+    engine, 11 standard-library unit tests, and GitHub Actions workflow. The
+    Work Item records the exact baseline and does not claim live merge or
+    approval outcomes.
+  files_changed:
+    - "scripts/ci/fast_track/receipt_signer.py"
+    - "scripts/ci/fast_track/serial_automerge_engine.py"
+    - "tests/ci/fast_track/test_receipt_signer.py"
+    - "tests/ci/fast_track/test_serial_automerge_engine.py"
+    - ".github/workflows/fast-track-automerge.yml"
+  tests:
+    - "PYTHONPATH=. python3 -m unittest discover -s tests/ci/fast_track -p 'test_*.py' -v"
+    - "python3 scripts/ci/check_work_item_manifest_schema.py --workspace --strict"
+    - "python3 scripts/ci/check_work_item_documentation_links.py --baseline 88ec0983d2d39b085fe346dda07566c610d26a84"
+    - "python3 scripts/check_document_management.py --require-changed 88ec0983d2d39b085fe346dda07566c610d26a84"
+
+session_evidence:
+  - role: "AI-assisted implementation and local verification for Issue #3858 on oachom-local."
+    issue_refs:
+      - "#1873"
+      - "#3858"
+    implementing_ai_session: NOT_AVAILABLE
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-503/prompt-v1.md"
+    executed_prompt_sha256: "53714c03f48c380550c942e7f11c55a12cd4de823e46825f0640d411fa5aa329"
+    executed_prompt_bytes: 2479
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-503/session-evidence.md"
+
+prompt_file: "14-ai-development/work-items/AID-2027-503/prompt-v1.md"
+prompt_sha256: "53714c03f48c380550c942e7f11c55a12cd4de823e46825f0640d411fa5aa329"
+prompt_bytes: 2479
+prompt_file_blob_sha: "a9b08d379d077ebc92b3c6010e69f90f9b0e3da8"
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: NOT_VERIFIED
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-503/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-503/prompt-v1.md"
+  blocker_reason: "Independent cold-start reviews and Owner approvals are not claimed by this Work Item; no reviewer UUID or approval is fabricated."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
