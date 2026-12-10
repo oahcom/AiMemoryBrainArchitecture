@@ -966,6 +966,7 @@
       "execution_evidence"
     ],
     "properties": {
+      "execution_evidence": { "type": "object" },
       "adjudication": {
         "properties": {
           "tier_b": {
