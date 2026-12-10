@@ -59,7 +59,7 @@ AI-assisted Pure-Arch specification authoring, 1:1 EN/ZH bilingual mirror alignm
 ## Session identity
 - Effective timestamp: 2026-12-10T13:06:21Z
 
-implementing_ai_session: c_1235f532b961e8ac
+implementing_ai_session: 732117ac-9845-427e-9eaf-22e30e698f5f
 
 This session identifier is recorded verbatim with `session_reference_status: RECORDED`. Independent reviewer separation and Owner ratification are tracked separately via post-push PR review evidence.
 

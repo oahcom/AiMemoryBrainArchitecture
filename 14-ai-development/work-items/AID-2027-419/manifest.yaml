@@ -81,13 +81,13 @@ session_evidence:
   - role: "AI-assisted Pure-Arch specification authoring and local gate verification for Issue #3484; no Owner approval or independent review asserted."
     issue_refs:
       - "#1872"
-    implementing_ai_session: "c_1235f532b961e8ac"
+    implementing_ai_session: "732117ac-9845-427e-9eaf-22e30e698f5f"
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-419/prompt-v1.md"
     executed_prompt_sha256: "feb32319866c6959da12e7d0d9a90d5370cd6daa299bd6405dff35be6e1c7ca9"
     executed_prompt_bytes: 1069
     executed_prompt_provenance: VERIFIED
     session_reference_status: RECORDED
-    session_reference_note: "Recorded executing AI session c_1235f532b961e8ac verbatim; independent reviewer separation governed post-push."
+    session_reference_note: "Recorded executing AI session 732117ac-9845-427e-9eaf-22e30e698f5f verbatim; independent reviewer separation governed post-push."
     session_evidence_ref: "14-ai-development/work-items/AID-2027-419/session-evidence.md"
 prompt_file: "14-ai-development/work-items/AID-2027-419/prompt-v1.md"
 prompt_sha256: "feb32319866c6959da12e7d0d9a90d5370cd6daa299bd6405dff35be6e1c7ca9"
@@ -101,7 +101,7 @@ prompt_provenance: VERIFIED
 review:
   required: true
   status: PENDING
-  implementation_identity: "ai-session:c_1235f532b961e8ac"
+  implementation_identity: "ai-session:732117ac-9845-427e-9eaf-22e30e698f5f"
   reviewer_identity: "pending-independent-dual-review"
   evidence_refs:
     - "14-ai-development/work-items/AID-2027-419/session-evidence.md"
