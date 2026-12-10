@@ -49,7 +49,7 @@ document_metadata:
 
 # Producer Barrier Registry, DLQ Governance, and Late-Derivative Reconciliation Contract (`SR20-01`)
 
-- Source revision: 36a138c9bced066536da4f0d47c03cc623d36c14
+- Source revision: 9f8f689ebcbb1928b0207b80e4976fb03d3a167e
 - Source: [Canonical root contract](../../../03-memory-brain/producer-barrier-registry-dlq-and-late-derivative-contract.md).
 - Chinese counterpart: [生产者屏障注册表、DLQ 治理与迟到派生对账契约](../../zh-CN/03-memory-brain/producer-barrier-registry-dlq-and-late-derivative-contract.md)
 - Status: `Under-Review` / `Unverified` (Pure-Architecture Stage-1 Normative Contract for Issue `#3468` / `SR20-01`; complements `03-memory-brain/forget-fence-operation-and-publication-gate.md` L54/L71/L105/L125/L159–189 with zero file collision, never touches `#3254`, consumes `SR19-02` `#3456` `authoritative_forget_fence_generation`, binds to `I-16`, `I-20`, `I-22`, `I-23`, `I-24`, `GOV-DOC-001`/`GOV-DOC-002`, introduces no `I-25` and 0 crate bindings; no tenth Owner outside Owners A–I).
@@ -79,7 +79,7 @@ Aligned with `03-memory-brain/forget-fence-operation-and-publication-gate.md` §
 
 | Current State | Allowed Next State(s) | Guard & Fencing Semantics |
 |---|---|---|
-| `ABSENT` | `REGISTERED` | Valid `ACTIVE` registry entry + durable `RegistrationReceipt` |
+| `ABSENT` | `REGISTERED` | Valid `ACTIVE` registry entry + durable `RegistrationReceipt` persisting immutable `work_created_at_utc` |
 | `REGISTERED` | `QUEUED`, `TERMINAL` | Enqueue for execution, or post-fence suppression with no-publish proof |
 | `QUEUED` | `LEASED`, `TERMINAL` | Lease acquisition strictly increments `attempt_id`; or Auto-Fence Purge (`PURGED_WITH_PROOF`) |
 | `LEASED` | `RUNNING`, `QUEUED`, `TERMINAL` | Active lease + `now_utc <= work_created_at_utc + max_total_work_ttl_ms`; expiry/failure retries via `QUEUED` or parks in DLQ (`BARRIER_OPEN`) |
@@ -90,7 +90,7 @@ Aligned with `03-memory-brain/forget-fence-operation-and-publication-gate.md` §
 | `PUBLISHED` | `TERMINAL` | Durable visibility receipt recorded and barrier accounting completed |
 | `TERMINAL` | *(none)* | Strictly absorbing; reactivation is forbidden |
 
-- **Monotonic `attempt_id` & Outer TTL Cap (`I-22`)**: Entering `LEASED` monotonically increments `attempt_id`. Renewals extend `lease_expires_at_utc` by at most `max_lease_duration_ms` and NEVER reset `max_total_work_ttl_ms`.
+- **Monotonic `attempt_id`, Immutable `work_created_at_utc` & Outer TTL Cap (`I-22`)**: `work_created_at_utc` (UTC timestamp, millisecond precision) is generated once by Owner D upon initial `ABSENT -> REGISTERED` admission, persisted durably in the `ProducerWork` ledger record and `RegistrationReceipt`, and bound immutably to the logical `ProducerWorkItemId` across all retries, lease renewals, DLQ parking, and redrives (never reassigned by later attempts). Entering `LEASED` monotonically increments `attempt_id`. Renewals extend `lease_expires_at_utc` by at most `max_lease_duration_ms` and NEVER reset `work_created_at_utc` or `now_utc <= work_created_at_utc + max_total_work_ttl_ms`.
 - **Illegal Transition Rejection**: Any unlisted cross-state jump, illegal backward regression, or `TERMINAL` reactivation fails closed (`ERR_ILLEGAL_WORK_TRANSITION` / `ERR_TERMINAL_REACTIVATION_FORBIDDEN`).
 - **3-Factor Atomic Publish Gate (`PUBLISH_PENDING -> PUBLISHED`)**: Commits iff `attempt_id == current_attempt_id` ∧ `now_utc <= lease_expires_at_utc` ∧ `fence_generation_seen >= authoritative_forget_fence_generation`; any violation aborts fail-closed with `ERR_STALE_ATTEMPT_FENCED` and zero-byte contamination (`I-16`, `I-20`).
 

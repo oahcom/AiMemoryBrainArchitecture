@@ -77,7 +77,7 @@ Aligned with `03-memory-brain/forget-fence-operation-and-publication-gate.md` §
 
 | Current State | Allowed Next State(s) | Guard & Fencing Semantics |
 |---|---|---|
-| `ABSENT` | `REGISTERED` | Valid `ACTIVE` registry entry + durable `RegistrationReceipt` |
+| `ABSENT` | `REGISTERED` | Valid `ACTIVE` registry entry + durable `RegistrationReceipt` persisting immutable `work_created_at_utc` |
 | `REGISTERED` | `QUEUED`, `TERMINAL` | Enqueue for execution, or immediate post-fence suppression with no-publish proof |
 | `QUEUED` | `LEASED`, `TERMINAL` | Lease acquisition strictly increments `attempt_id` (`current_attempt_id + 1`); or Auto-Fence Purge (`PURGED_WITH_PROOF`) |
 | `LEASED` | `RUNNING`, `QUEUED`, `TERMINAL` | Active lease + `now_utc <= work_created_at_utc + max_total_work_ttl_ms`; expiry/failure returns to `QUEUED` (or parks in DLQ while `BARRIER_OPEN`) |
@@ -88,7 +88,7 @@ Aligned with `03-memory-brain/forget-fence-operation-and-publication-gate.md` §
 | `PUBLISHED` | `TERMINAL` | Durable visibility receipt recorded and barrier accounting completed |
 | `TERMINAL` | *(none)* | Strictly absorbing; any reactivation attempt is forbidden |
 
-- **Monotonic `attempt_id` & Outer TTL Cap (`I-22`)**: Entering `LEASED` MUST monotonically increment `attempt_id` for that `ProducerWork` unit. Lease renewals extend `lease_expires_at_utc` by at most `max_lease_duration_ms` and MUST NEVER reset `max_total_work_ttl_ms`.
+- **Monotonic `attempt_id`, Immutable `work_created_at_utc` & Outer TTL Cap (`I-22`)**: `work_created_at_utc` (UTC timestamp, millisecond precision) is generated once by Owner D upon initial `ABSENT -> REGISTERED` admission, persisted durably in the `ProducerWork` ledger record and `RegistrationReceipt`, and bound immutably to the logical `ProducerWorkItemId` across all retries, lease renewals, DLQ parking, and redrives (never reassigned by later attempts). Entering `LEASED` MUST monotonically increment `attempt_id` for that `ProducerWork` unit. Lease renewals extend `lease_expires_at_utc` by at most `max_lease_duration_ms` and MUST NEVER reset `work_created_at_utc` or the hard outer cap `now_utc <= work_created_at_utc + max_total_work_ttl_ms`.
 - **Illegal Transition Rejection**: Any unlisted cross-state jump, backward regression outside explicit retry paths, or reactivation from `TERMINAL` MUST be rejected fail-closed (`ERR_ILLEGAL_WORK_TRANSITION` / `ERR_TERMINAL_REACTIVATION_FORBIDDEN`).
 - **3-Factor Atomic Publish Gate (`PUBLISH_PENDING -> PUBLISHED`)**: Publication commits if and only if all three predicates hold atomically at one linearizable boundary:
   1. `attempt_id == current_attempt_id`,

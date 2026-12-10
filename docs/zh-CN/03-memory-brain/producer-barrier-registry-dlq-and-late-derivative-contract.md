@@ -50,7 +50,7 @@ document_metadata:
 # 生产者屏障注册表、DLQ 治理与迟到派生对账契约（`SR20-01`）
 
 - 源规范：[根级完整规范文档](../../../03-memory-brain/producer-barrier-registry-dlq-and-late-derivative-contract.md)
-- 源文件版本：36a138c9bced066536da4f0d47c03cc623d36c14
+- 源文件版本：9f8f689ebcbb1928b0207b80e4976fb03d3a167e
 - 英文对应：[Producer Barrier Registry, DLQ Governance, and Late-Derivative Reconciliation Contract](../../en/03-memory-brain/producer-barrier-registry-dlq-and-late-derivative-contract.md)
 - 状态：`Under-Review` / `Unverified`（面向 Issue `#3468` / `SR20-01` 的 Stage-1 Pure-Arch 规范契约；零文件冲突补齐 `03-memory-brain/forget-fence-operation-and-publication-gate.md` L54/L71/L105/L125/L159–189 缺口，绝不触碰 `#3254`，消费 `SR19-02` `#3456` 的 `authoritative_forget_fence_generation`，严格绑定既有 `I-16`、`I-20`、`I-22`、`I-23`、`I-24` 与 `GOV-DOC-001`/`GOV-DOC-002`，明确严禁新增 `I-25` 且 0 物理 crate 绑定；Owners A–I 之外不存在第十个 Owner）。
 - 跨层纪元隔离：`attempt_id` 严格限定为单条 `ProducerWork` 的执行栅栏令牌，严禁与 `barrier_epoch`、`fencing_epoch`、`authoritative_forget_fence_generation`、`PermissionEpoch` 或 `CanonicalCommitCursor` 混用、转换或数值比较。
@@ -79,7 +79,7 @@ document_metadata:
 
 | 当前状态 | 允许迁移目标状态 | 守卫与 Fencing 语义 |
 |---|---|---|
-| `ABSENT` | `REGISTERED` | 有效 `ACTIVE` 注册条目 + 持久化 `RegistrationReceipt` |
+| `ABSENT` | `REGISTERED` | 有效 `ACTIVE` 注册条目 + 持久化 `RegistrationReceipt`（记录不可变 `work_created_at_utc`） |
 | `REGISTERED` | `QUEUED`、`TERMINAL` | 入队等待执行，或围栏后立即抑制并留存未发布证明 |
 | `QUEUED` | `LEASED`、`TERMINAL` | 获取租约时严格单调递增 `attempt_id`；或走自动围栏清理（`PURGED_WITH_PROOF`） |
 | `LEASED` | `RUNNING`、`QUEUED`、`TERMINAL` | 有效租约且 `now_utc <= work_created_at_utc + max_total_work_ttl_ms`；过期/失败退回 `QUEUED` 或转入 DLQ（保持 `BARRIER_OPEN`） |
@@ -90,7 +90,7 @@ document_metadata:
 | `PUBLISHED` | `TERMINAL` | 持久化可见性回执落盘并完成屏障核算 |
 | `TERMINAL` | *（无）* | 严格吸收态，禁止任何形式再激活 |
 
-- **单调 `attempt_id` 与总存活封顶（`I-22`）**：每次进入 `LEASED` 必须单调递增该 `ProducerWork` 的 `attempt_id`；续租单次最多延长 `max_lease_duration_ms`，且绝不得重置总存活硬上限 `max_total_work_ttl_ms`。
+- **单调 `attempt_id`、不可变 `work_created_at_utc` 与总存活封顶（`I-22`）**：`work_created_at_utc`（毫秒精度 UTC 时间戳）由 Owner D 在首次 `ABSENT -> REGISTERED` 准入时生成一次，持久化落盘于 `ProducerWork` 台账记录与 `RegistrationReceipt`，并不可变地绑定至逻辑 `ProducerWorkItemId`，跨所有重试、续租、DLQ 托管与 Redrive 保持不变（严禁由后续 attempt 重新赋值）。每次进入 `LEASED` 必须单调递增该 `ProducerWork` 的 `attempt_id`；续租单次最多延长 `max_lease_duration_ms`，且绝不得重置 `work_created_at_utc` 或总存活硬上限 `now_utc <= work_created_at_utc + max_total_work_ttl_ms`。
 - **非法迁移拒收**：任何未列明的跨态跳变、非法逆向回退或 `TERMINAL` 再激活一律 100% 失败封闭拒绝（`ERR_ILLEGAL_WORK_TRANSITION` / `ERR_TERMINAL_REACTIVATION_FORBIDDEN`）。
 - **三要素原子发布门禁（`PUBLISH_PENDING -> PUBLISHED`）**：仅当 `attempt_id == current_attempt_id` ∧ `now_utc <= lease_expires_at_utc` ∧ `fence_generation_seen >= authoritative_forget_fence_generation` 在同一线性化边界原子成立时方可提交；违例一律中止并返回 `ERR_STALE_ATTEMPT_FENCED`，零字节可见污染（`I-16`、`I-20`）。
 
