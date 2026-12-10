@@ -57,9 +57,9 @@ AI-assisted architecture specification authoring, EN/ZH-CN bilingual mirror sync
 ## Session identity
 - Effective timestamp: 2026-12-10T11:52:11Z
 
-implementing_ai_session: NOT_AVAILABLE
+implementing_ai_session: 4fee0bfb-12bc-4fb4-846c-002e45d2bbdd
 
-- `session_reference_status`: `NOT_AVAILABLE`.
+- `session_reference_status`: `RECORDED`.
 
 ## Actual AI input
 

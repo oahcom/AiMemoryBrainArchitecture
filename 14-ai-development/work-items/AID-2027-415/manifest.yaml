@@ -79,12 +79,12 @@ session_evidence:
   - role: "Worker session for Issue #3737 Stage 1 contract authoring and AID-2027-415 registration."
     issue_refs:
       - "#1867"
-    implementing_ai_session: NOT_AVAILABLE
+    implementing_ai_session: 4fee0bfb-12bc-4fb4-846c-002e45d2bbdd
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-415/prompt-v1.md"
     executed_prompt_sha256: "c569d7e3c0470af03a419b742363b01445344e63220b5dd7d76f603a96d6e499"
     executed_prompt_bytes: 360
     executed_prompt_provenance: VERIFIED
-    session_reference_status: NOT_AVAILABLE
+    session_reference_status: RECORDED
     session_evidence_ref: "14-ai-development/work-items/AID-2027-415/session-evidence.md"
 
 prompt_file: "14-ai-development/work-items/AID-2027-415/prompt-v1.md"
@@ -99,7 +99,7 @@ prompt_provenance: VERIFIED
 review:
   required: true
   status: PENDING
-  implementation_identity: NOT_AVAILABLE
+  implementation_identity: 4fee0bfb-12bc-4fb4-846c-002e45d2bbdd
   reviewer_identity: NOT_ASSIGNED
   evidence_refs:
     - "14-ai-development/work-items/AID-2027-415/session-evidence.md"
