@@ -96,7 +96,7 @@ implementation:
 session_evidence:
   - role: "Track 3 implementation packaging, local gate verification, and ChatGPT dual-engine blueprint review (session 6b1ac871-98c8-83e8-8993-4eacbab12be8) for Issue #3857."
     issue_refs:
-      - "#1865"
+      - '#1865'
     implementing_ai_session: NOT_AVAILABLE
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-502/prompt-v1.md"
     executed_prompt_sha256: "2ff0294758fe764d00fc639ddf7a50f119a744e7d4e54a330de336da64615aa9"
