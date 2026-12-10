@@ -53,6 +53,12 @@ document_metadata:
 - Pull Request: `#3796`
 - Base branch: `origin/release/2026-12-10` (`acf223d174a5894b200f029751b61f0e90e15177`)
 
+## Session role / use case
+- Author and align Stage 1 pure-architecture contract and 1:1 EN/ZH-CN bilingual mirrors for Issue #3740 (PR #3796, `AID-2027-471`).
+
+## Actual AI input
+- `14-ai-development/work-items/AID-2027-471/prompt-v1.md` and Issue `#3740` requirements.
+
 ## AI-visible output
 - Added GOV-DOC-001/002 `document_metadata` frontmatter to `03-memory-brain/event-payload-custody-and-compile-intent-dispatch-contract.md` (blob `0b99adde087476f6016f29ec7b2e87e2b0d6c598`) and synchronized 1:1 EN/ZH-CN bilingual mirrors (`docs/en/03-memory-brain/event-payload-custody-and-compile-intent-dispatch-contract.md`, `docs/zh-CN/03-memory-brain/event-payload-custody-and-compile-intent-dispatch-contract.md`) with pinned `Source revision`.
 - Claimed `AID-2027-471` via `scripts/ci/claim_work_item.py --id AID-2027-471 --pull-request 3796 --issue 3740` (A authority + B projection verified).
