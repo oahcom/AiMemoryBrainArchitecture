@@ -17,7 +17,7 @@ document_metadata:
       revocation: null
     evidence_verification:
       verification_status: Unverified
-      last_verified_date: "2026-12-10"
+      last_verified_date: null
       last_verification_note: "Normative contract for SEC17-05 (Issue #3500 / PR #3646); independent review and Owner ratification pending."
     usage_status: Active
     modification_status: Unchanged
@@ -47,7 +47,7 @@ document_metadata:
 ---
 
 - Source: [Normative source specification](../../../09-security-governance/partial-scope-projection-security-and-adversarial-conformance-harness-contract.md)
-- Source revision: e6747fce2cb77ab0cae6d348c63327470d042a54
+- Source revision: d51dc8b1182f0a0a19d5ff75089598deed460949
 
 # Partial-Scope Projection Anti-Oracle Security & Adversarial Conformance Harness Contract (SEC17-05)
 
