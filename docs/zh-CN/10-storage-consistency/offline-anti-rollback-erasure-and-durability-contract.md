@@ -86,8 +86,8 @@ document_metadata:
 
 | 协议分歧 | 规范性架构决议 |
 |---|---|
-| `CommitReceipt` 14 字段与 4 字段缺口 | 规范 `CommitReceipt` 冻结 14 个必需非空字段：`(1) receipt_id`、`(2) operation_id`、`(3) tenant_id`、`(4) partition_id`、`(5) epoch`、`(6) commit_watermark`、`(7) sub_seq`、`(8) d_fence_generation`、`(9) request_digest`、`(10) payload_digest`、`(11) state_root_digest`、`(12) committed_at_ms`、`(13) issuer_id`、`(14) authority_signature`。4 字段最小结构严格限于内部非权威投影，MUST NOT 跨越外部或恢复边界。 |
-| `CommitSequence` 5 元组偏序与标量 `u64` | 跨分区排序采用 5 元组 `(tenant_id, partition_id, epoch, commit_watermark, sub_seq)`；标量 `u64` 仅在单一 `(tenant_id, partition_id, epoch)` 作用域内有效，MUST NOT 跨分区或跨纪元比较。 |
+| `Storage Durable Commit Receipt` 14 字段与 4 字段缺口 | 拟议 `Storage Durable Commit Receipt`（区别于 `storage-physical-consistency-contract.md` §4.2 中 Owner D 规范逻辑 `CommitReceipt` 的存储层回执；待 Owner D/I 联合批准）规定 14 个必需非空字段：`(1) receipt_id`、`(2) operation_id`、`(3) tenant_id`、`(4) partition_id`、`(5) epoch`、`(6) commit_watermark`、`(7) sub_seq`、`(8) d_fence_generation`、`(9) request_digest`、`(10) payload_digest`、`(11) state_root_digest`、`(12) committed_at_ms`、`(13) issuer_id`、`(14) authority_signature`。4 字段最小结构严格限于内部非权威投影，MUST NOT 跨越外部或恢复边界。 |
+| `CommitSequence` 5 元组偏序与标量 `u64` | 拟议跨分区排序（待 Owner D/I 联合批准）采用 5 元组 `(tenant_id, partition_id, epoch, commit_watermark, sub_seq)`；标量 `u64` 仅在单一 `(tenant_id, partition_id, epoch)` 作用域内有效，MUST NOT 跨分区或跨纪元比较。 |
 | 跨进程 HWM 载体竞争与锁序 | 禁止裸读-改-写文件 CAS。Phase 1 优先采用统一单存储写事务（无额外外部锁）；若使用外部意图记录互斥锁，MUST 严格在主存储写事务边界之前获取（绝不可逆序），出错/退出时释放，并在对外服务前通过纪元 CAS 前滚恢复。 |
 | 单 UoW 豁免收敛 | 新增单 UoW 豁免 MUST NOT 被允许，全部 Phase 1 D1/D2/D4 写入 MUST 收敛至统一单 UoW 提交边界。 |
 
@@ -102,15 +102,15 @@ document_metadata:
 | `COMMITTED_LOCAL` | `409 Conflict` 且 `N_wit,last <= server_size <= N_local` | `COMMITTED_LOCAL` | 拉取 Witness 最新签名检查点，校验签名/origin 以及 `N_wit,last` 至 `server_size` 与 `server_size` 至 `N_local` 的一致性证明后重试追赶；失配则 Fail-Closed 转入 `QUARANTINE_FAIL_STOP`。 |
 | `COMMITTED_LOCAL` / `WITNESSED` | 硬件根缺失/重置；离线租约过期/撤销/不可验证；回滚/分叉；无效证明或 Witness `422`；Witness 检查点或确认缺失/过期/未绑定；重试耗尽（`WITNESS_RECONCILIATION_RETRY_EXHAUSTED`）；或保留上限无效。 | `QUARANTINE_FAIL_STOP` = 规范 `QUARANTINED`（断言 `RestoreFenced`） | 立即 Fail-Closed；阻断恢复激活、受保护读写、发布、索引重建、投递、同步与导出，直至明确经 Owner D / Owner I 权威指导恢复；禁止自动解除围栏；永不满足全局 Forget 完成。 |
 
-### 4.3 可证伪验收标准（`SC-04`–`SC-18` 闭环矩阵）
+### 4.3 可证伪验收标准（`SC-OAR-01`–`SC-OAR-08` 闭环矩阵）
 
 | 检查点 | 故障 / 验证场景 | 可证伪通过标准 | 状态 |
 |---|---|---|---|
-| `SC-04` | 双域提交与 14 字段 `CommitReceipt` 边界 | 每次对外提交均输出全部 14 个冻结字段；恢复/BMCP 边界拒绝 4 字段投影。 | `NOT RUN` |
-| `SC-05` | 跨分区 `CommitSequence` 比较 | 5 元组偏序对跨分区/跨纪元标量 `u64` 比较执行 Fail-Closed 拒绝。 | `NOT RUN` |
-| `SC-06` | 多进程争用下的并发 HWM 推进与锁序 | 严格外锁先于提交边界（或单存储 UoW）实现零更新丢失、零撕裂记录、零 AB-BA 死锁。 | `NOT RUN` |
-| `SC-10` | 写入 `DurableIntentRecord` 后或 $K_{\text{seal}}$ 棘轮后提交前崩溃（离线 Scenario B） | 重启经纪元 CAS 幂等前滚且不重复棘轮，实现零永久死锁、零数据复活。 | `NOT RUN` |
-| `SC-12` | 联网对账：`409` 追赶 vs. Witness 回滚（`server_size < N_wit,last`）vs. `422` 分叉 | 仅 `N_wit,last <= server_size <= N_local` 且证明有效时收敛；Witness 回滚、`server_size > N_local` 或 `422` 一律进入 `QUARANTINE_FAIL_STOP`。 | `NOT RUN` |
-| `SC-13` | 旧备份 $B$ 的 Rebound 恢复 + 独立 D/Witness 与保留 TTL 门禁 | 经 $S_{\text{cur}}$ 过滤的备份 $B$ 剔除已穿刺闭包；缺少独立 D/Witness 证明或 TTL 无效/无界时候选保持 `QUARANTINE_FAIL_STOP`。 | `NOT RUN` |
-| `SC-17` | LinEra 完备谱系 PPRF 穿刺 + D1/D2/D3/D5 `ProjectionOwner::prove_erased` | 被穿刺源及全部派生闭包不可解密；缺失谱系 Fail-Closed；各投影输出可验 `ErasureProofReceipt`。 | `NOT RUN` |
-| `SC-18` | 单 UoW 豁免零增长与 Phase-1 UoW 收敛 | 零新增单 UoW 豁免；全部 Phase-1 D1/D2/D4 变更收敛至统一单 UoW 边界。 | `NOT RUN` |
+| `SC-OAR-01` | 双域提交与 14 字段 `CommitReceipt` 边界 | 每次对外存储提交均输出全部 14 个拟议回执字段；恢复/BMCP 边界拒绝 4 字段投影。 | `NOT RUN` |
+| `SC-OAR-02` | 跨分区 `CommitSequence` 比较 | 5 元组偏序对跨分区/跨纪元标量 `u64` 比较执行 Fail-Closed 拒绝。 | `NOT RUN` |
+| `SC-OAR-03` | 多进程争用下的并发 HWM 推进与锁序 | 严格外锁先于提交边界（或单存储 UoW）实现零更新丢失、零撕裂记录、零 AB-BA 死锁。 | `NOT RUN` |
+| `SC-OAR-04` | 写入 `DurableIntentRecord` 后或 $K_{\text{seal}}$ 棘轮后提交前崩溃（离线 Scenario B） | 重启经纪元 CAS 幂等前滚且不重复棘轮，实现零永久死锁、零数据复活。 | `NOT RUN` |
+| `SC-OAR-05` | 联网对账：`409` 追赶 vs. Witness 回滚（`server_size < N_wit,last`）vs. `422` 分叉 | 仅 `N_wit,last <= server_size <= N_local` 且证明有效时收敛；Witness 回滚、`server_size > N_local` 或 `422` 一律进入 `QUARANTINE_FAIL_STOP`。 | `NOT RUN` |
+| `SC-OAR-06` | 旧备份 $B$ 的 Rebound 恢复 + 独立 D/Witness 与保留 TTL 门禁 | 经 $S_{\text{cur}}$ 过滤的备份 $B$ 剔除已穿刺闭包；缺少独立 D/Witness 证明或 TTL 无效/无界时候选保持 `QUARANTINE_FAIL_STOP`。 | `NOT RUN` |
+| `SC-OAR-07` | LinEra 完备谱系 PPRF 穿刺 + D1/D2/D3/D5 `ProjectionOwner::prove_erased` | 被穿刺源及全部派生闭包不可解密；缺失谱系 Fail-Closed；各投影输出可验 `ErasureProofReceipt`。 | `NOT RUN` |
+| `SC-OAR-08` | 单 UoW 豁免零增长与 Phase-1 UoW 收敛 | 零新增单 UoW 豁免；全部 Phase-1 D1/D2/D4 变更收敛至统一单 UoW 边界。 | `NOT RUN` |
