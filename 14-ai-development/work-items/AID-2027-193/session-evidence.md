@@ -58,7 +58,7 @@ AI-assisted Work Item ID allocation via `scripts/ci/claim_work_item.py`, 3-file 
 
 ## Session identity
 
-implementing_ai_session: NOT_AVAILABLE
+implementing_ai_session: NOT_EXPOSED_BY_PLATFORM
 
 - `session_reference_status`: `NOT_RECORDED`.
 - No unverified external conversation UUID is fabricated or substituted.

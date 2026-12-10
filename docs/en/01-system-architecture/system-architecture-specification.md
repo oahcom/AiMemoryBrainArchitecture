@@ -12,14 +12,14 @@ document_metadata:
         value: "6139865ce610f00d322ab07dea58ac91c60d6b9ac122be869b6774da07ea4287"
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference: []
     evidence_verification:
       verification_status: "Verified"
       last_verified_date: "2026-12-09"
       last_verification_note: "Verified on 2026-12-09 under Issue #3116 architecture SSOT convergence; approved English bilingual mirror synchronized with the canonical system architecture specification."
     usage_status: Active
-    modification_status: Unchanged
+    modification_status: Pending-Reapproval
   authority:
     canonical_status: Non-Canonical
     canonical_scope: "System architecture specification"

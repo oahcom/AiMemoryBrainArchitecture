@@ -97,7 +97,7 @@ session_evidence:
   - role: "Worker session for AID-2027-193 3-file Work Item registration on PR #3359 (Issue #3116)."
     issue_refs:
       - "#3116"
-    implementing_ai_session: NOT_AVAILABLE
+    implementing_ai_session: NOT_EXPOSED_BY_PLATFORM
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-193/prompt-v1.md"
     executed_prompt_sha256: "1d058b0b052e7b77301332ef00d2509cbbb64361fd4ad1d2b56be258d89ae4ed"
     executed_prompt_bytes: 1452
