@@ -237,7 +237,7 @@ DelegationGrant 是授予方 Principal 向受托方 Principal 发出的、经过
 
 ### Break-Glass 审批人签名证明与持续资质校验
 
-Break-Glass 审批必须由至少两名不同且已认证的人类审批人提供，审批人不得是请求者。每名审批人都必须在相同的 `(tenant_id, policy_domain)` 中持有有效的 Break-Glass Approver 角色，并使用已注册、受支持且未撤销的密钥，对规范授权摘要提供密码学签名证明。证明必须绑定审批人密钥 ID、算法版本、角色声明引用及签名时间。仅有调用方提供的 `PrincipalRef` 不构成审批人身份或权限证明。每次受保护的 Break-Glass 操作都必须重新验证审批人身份、角色、密钥和撤销状态；任一审批人被撤销、降权或暂停，均必须在当前 PermissionEpoch 下使整个授权失效。Schema 与确定性校验规则以[Break-Glass 契约 §§1.2–1.4](break-glass-emergency-authorization-contract.md#part-i-break-glass-emergency-authorization-contract)为规范性依据。
+Break-Glass 审批必须由至少两名不同且已认证的人类审批人提供，审批人不得是请求者。每名审批人都必须在相同的 `(tenant_id, policy_domain)` 中持有有效的 Break-Glass Approver 角色，并使用已注册、受支持且未撤销的密钥，对规范授权摘要提供密码学签名证明。证明必须绑定审批人密钥 ID、算法版本、角色声明引用及签名时间。仅有调用方提供的 `PrincipalRef` 不构成审批人身份或权限证明。每次受保护的 Break-Glass 操作都必须重新验证审批人身份、角色、密钥和撤销状态；任一审批人被撤销、降权或暂停，均必须在当前 PermissionEpoch 下使整个授权失效。Schema 与确定性校验规则以[Break-Glass 契约 §3](break-glass-emergency-authorization-contract.md#3-规范化签名载荷)为规范性依据。
 
 ## 5. 授权决策契约
 

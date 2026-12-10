@@ -45,7 +45,7 @@ document_metadata:
   bilingual_counterpart:
     source: "09-security-governance/break-glass-emergency-authorization-contract.md"
 ---
-- 源版本：d9d43c237782adb323bd967186bf2d9dcfe19b20
+- 源版本：887308e53caf60a6e5ab84b9940818e8b4165e86
 - 源规范：[规范源文件](../../../09-security-governance/break-glass-emergency-authorization-contract.md)
 
 # Break-Glass 紧急授权契约
@@ -81,19 +81,19 @@ Break-Glass grant 是短时、明确、仅适用于单次操作的人类/管理�
 
 `BreakGlassGrantSigningPayloadV1` 包含上述全部授权边界字段，但排除 `approver_attestations`。缺少必需字段或出现未知/额外字段均必须拒绝。
 
-序列化前，每个数组必须按完整规范化元素值去重，并使用以下确定性排序键：
+序列化前，必须拒绝数组中的任何重复完整规范对象（包括经 RFC 8785 JCS 规范化后相同的对象）；不得静默去重。每个数组均按完整复合键排序：
 
-1. **`approvers`：** `PrincipalRef` 不透明标识字符串，按无符号 UTF-8 字节字典序比较。
-2. **`scope_set`：** 元组 `(scope_id, scope_kind, namespace_key)`，严格按该字段顺序；各分量使用精确 wire 值，按无符号 UTF-8 字节字典序比较。
-3. **`obligations`：** 完整 obligation 值的 RFC 8785 JCS UTF-8 序列化字节，按无符号字节字典序比较。
+1. **`approvers`：** 按 `(issuer_id, security_domain, principal_id)` 升序；各字段使用精确 wire 值并按无符号 UTF-8 字节比较；键相同时，再按完整 `PrincipalRef` 对象的 RFC 8785 JCS UTF-8 字节无符号字典序决胜。
+2. **`scope_set`：** 按既有 `(scope_id, scope_kind, namespace_key)` 三元组升序；各字段使用精确 wire 值并按无符号 UTF-8 字节比较；键相同时，再按完整规范化 `ScopeRef` 对象的 RFC 8785 JCS UTF-8 字节无符号字典序决胜。
+3. **`obligations`：** 按既有规范义务排序键升序，并将其精确规范 wire 值按无符号 UTF-8 字节字典序比较；键相同时，再按完整 obligation 对象的 RFC 8785 JCS UTF-8 字节无符号字典序决胜。
 
-所有键比较均与区域设置无关、区分大小写、不执行 Unicode 规范化；当前缀相同时较短字节串排在前面。排序键相同即表示规范化值重复，签名前必须合并。禁止依赖实现定义的 map、set、区域设置或插入顺序。
+所有字节比较均与区域设置无关、区分大小写、不执行 Unicode 规范化；相同前缀时较短字节串在前。完整复合排序键必须具有单射性：若两个元素的完整排序键仍相同，必须拒绝数组并 fail-closed。禁止依赖实现定义的 map、set、区域设置、插入顺序或合并重复项。
 
-使用 RFC 8785 JCS 将完整载荷序列化为 UTF-8，然后计算：
+使用 RFC 8785 JCS 将完整载荷序列化为 UTF-8。Grant 域分离前缀是精确的 ASCII 字节序列 `aimba.break_glass.grant.v1`，其后紧接且仅紧接一个 NUL 字节（octet `0x00`，1 byte），绝不是四字符转义文本 `\x00`：
 
-`canonical_grant_digest = SHA-256("aimba.break_glass.grant.v1\\x00" || JCS_UTF8(payload))`。
+`canonical_grant_digest = SHA-256(ASCII("aimba.break_glass.grant.v1") || 0x00 || JCS_UTF8(payload))`。
 
-每位审批人还必须独立签署 `ApproverAttestationSigningPayloadV1`，其字段严格为 `schema_version`、`canonical_grant_digest`、`approver_id`、`approver_key_id`、`algorithm_version`、`role_claim_ref` 和 `signed_at_secs`。其摘要使用 `aimba.break_glass.attestation.v1\\x00` 域分离前缀，并采用相同 JCS/UTF-8/SHA-256 流程。签名本身不得包含在自身载荷中。
+每位审批人还必须独立签署 `ApproverAttestationSigningPayloadV1`，其字段严格为 `schema_version`、`canonical_grant_digest`、`approver_id`、`approver_key_id`、`algorithm_version`、`role_claim_ref` 和 `signed_at_secs`。Attestation 域分离前缀是精确的 ASCII 字节序列 `aimba.break_glass.attestation.v1`，其后紧接且仅紧接一个 NUL 字节（octet `0x00`，1 byte），绝不是四字符转义文本 `\x00`；随后将此前缀、单个 NUL 字节和 JCS UTF-8 载荷一起使用 SHA-256 计算摘要。签名本身不得包含在自身载荷中。
 
 验证器必须强制执行 `approvers` 与 `approver_attestations` 的一对一绑定，验证每个密钥属于同一审批人及租户/策略域，并拒绝重复、缺失/未列出的证明、已撤销密钥、元数据替换或无效签名。
 
@@ -107,8 +107,8 @@ Break-Glass grant 是短时、明确、仅适用于单次操作的人类/管理�
 4. **有效期：** `issued_at_secs <= now < expires_at_secs`；时长必须大于零且不超过 900 秒；时钟偏差必须满足策略。
 5. **原因/义务：** 原因格式及四项强制义务必须齐全。
 6. **审批人：** quorum、人类角色、已注册且未撤销密钥、规范 Grant 摘要及每份证明签名均必须验证通过。
-7. **撤销：** Grant、Epoch 及每位审批人的角色在当前权威高水位上仍须有效。
-8. **ForgetFence：** Owner D 对目标或其血缘的有效 Fence 阻断操作。
+7. **ForgetFence：** Owner D 对目标或其血缘的有效 Fence 阻断操作。
+8. **撤销：** Grant、Epoch 及每位审批人的角色在当前权威高水位上仍须有效。
 9. **精确绑定：** principal、operation、resource、audience 和 scope 必须完全匹配；禁止委派和常规自动化。
 10. **单次使用：** nonce 消耗必须与同一原子条件提交/披露操作绑定。条件提交失败不得消耗 nonce；重复或不确定的 nonce 状态均拒绝。
 

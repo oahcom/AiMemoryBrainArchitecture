@@ -101,12 +101,12 @@ Measured against `origin/main` at `b423e39850ffe3de326fb54a6ab427b8406d7f13`. Ro
 |---|---|---|---|
 | Global Forget target inventory and completion evidence | `09-security-governance/global-forget-target-inventory-and-completion-evidence.md:58` | policy only | DOCUMENTED |
 | Forget, retention, backup and physical erasure | `09-security-governance/forget-retention-backup-and-erasure-policy.md:58` | `crates/memory-authorization/src/forget_fence.rs` | PRESENT (source only) |
-| Principal, ActorRef and authorization decisions | `09-security-governance/principal-actor-and-authorization-contract.md:61` | `crates/memory-authorization/src/lib.rs`, `:423`; `src/evidence.rs` | PRESENT (source only) |
+| Principal, ActorRef and authorization decisions | `09-security-governance/principal-actor-and-authorization-contract.md:61` | `crates/memory-authorization/src/lib.rs`; `src/evidence.rs` | PRESENT (source only) |
 | Scope binding | `09-security-governance/scope-and-revocation-policy.md` | `crates/memory-authorization/src/scope_binding.rs` | PRESENT (source only) |
 | Revocation | `09-security-governance/scope-and-revocation-policy.md` | `crates/memory-authorization/src/revocation.rs` | PRESENT (source only) |
 | Delegation depth and validity | `09-security-governance/principal-actor-and-authorization-contract.md:146` | `crates/memory-authorization/src/delegation.rs`; `src/delegation_validity.rs` | PRESENT (source only) |
-| Break-glass obligations and authorization audit records | [Break-Glass Contract §1.1](break-glass-emergency-authorization-contract.md#measured-source-vs-spec-gap-register) | `crates/memory-authorization/src/break_glass.rs`; `src/audit.rs` | **NON_CONFORMANT (CONTRACT_BYPASS_GAP)** — BG-GAP-01..03 Rust implementation follow-up |
-| ActorRef / ScopeRef decision inputs | `09-security-governance/security-and-identity-overview.md:193` | `crates/memory-domain/src/lib.rs`, `:225` | PRESENT (source only) |
+| Break-glass obligations and authorization audit records | [Break-Glass Contract §1](break-glass-emergency-authorization-contract.md#1-authority-and-scope) | `crates/memory-authorization/src/break_glass.rs`; `src/audit.rs` | **NON_CONFORMANT (CONTRACT_BYPASS_GAP)** — BG-GAP-01..03 Rust implementation follow-up |
+| ActorRef / ScopeRef decision inputs | `09-security-governance/security-and-identity-overview.md:193` | `crates/memory-domain/src/lib.rs` | PRESENT (source only) |
 
 The measured roll-up for this domain already lives at `09-security-governance/security-and-identity-overview.md:193`, `:205`, `:216` and `:226`, with mirrors at `docs/en/09-security-governance/security-and-identity-overview.md:191`, `:203`, `:214`, `:224` and `docs/zh-CN/09-security-governance/security-and-identity-overview.md:205`, `:217`, `:228`, `:238`. This index points at those tables and reproduces none of them.
 

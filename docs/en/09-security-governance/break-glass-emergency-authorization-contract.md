@@ -45,7 +45,7 @@ document_metadata:
   bilingual_counterpart:
     source: "09-security-governance/break-glass-emergency-authorization-contract.md"
 ---
-- Source revision: d9d43c237782adb323bd967186bf2d9dcfe19b20
+- Source revision: 887308e53caf60a6e5ab84b9940818e8b4165e86
 - Source: [canonical source](../../../09-security-governance/break-glass-emergency-authorization-contract.md)
 
 # Break-Glass Emergency Authorization Contract
@@ -81,19 +81,19 @@ A Break-Glass grant is a short-lived, explicit, single-operation human/admin aut
 
 `BreakGlassGrantSigningPayloadV1` contains every authorization-boundary field listed above except `approver_attestations`. It MUST reject missing required fields and unknown/extra fields.
 
-Before serialization, each array is deduplicated by its complete canonical item value and sorted using these explicit keys:
+Before serialization, reject any repeated complete canonical object in an array (including objects that become equal after RFC 8785 JCS canonicalization); do not silently deduplicate. Sort each array by its complete composite key:
 
-1. **`approvers`:** the `PrincipalRef` opaque identifier string, compared as unsigned lexicographic UTF-8 bytes.
-2. **`scope_set`:** the tuple `(scope_id, scope_kind, namespace_key)`, in that field order; each component is compared as unsigned lexicographic UTF-8 bytes using its exact wire value.
-3. **`obligations`:** the RFC 8785 JCS UTF-8 serialization of the complete obligation value, compared as unsigned lexicographic bytes.
+1. **`approvers`:** `(issuer_id, security_domain, principal_id)` ascending, comparing each exact wire value as unsigned UTF-8 bytes; break ties with the complete `PrincipalRef` object's RFC 8785 JCS UTF-8 bytes in unsigned lexicographic order.
+2. **`scope_set`:** the existing `(scope_id, scope_kind, namespace_key)` tuple ascending, comparing each exact wire value as unsigned UTF-8 bytes; break ties with the complete normalized `ScopeRef` object's RFC 8785 JCS UTF-8 bytes in unsigned lexicographic order.
+3. **`obligations`:** the existing normative obligation sort key ascending, comparing its exact canonical wire value as unsigned lexicographic UTF-8 bytes; break ties with the complete obligation object's RFC 8785 JCS UTF-8 bytes in unsigned lexicographic order.
 
-For every key, byte comparison is locale-independent, case-sensitive, performs no Unicode normalization, and orders a shorter equal-prefix byte string first. Equal keys represent duplicate canonical values and MUST be collapsed before signing. No implementation-defined map, set, locale or insertion order is permitted.
+All byte comparisons are locale-independent, case-sensitive, perform no Unicode normalization, and place a shorter equal-prefix byte string first. The complete composite key MUST be injective: if two entries compare equal on the full key, reject the array and fail closed. No implementation-defined map, set, locale, insertion order or duplicate collapse is permitted.
 
-Serialize the complete payload with RFC 8785 JCS to UTF-8, then compute:
+Serialize the complete payload with RFC 8785 JCS to UTF-8. The grant domain-separation prefix is the exact ASCII byte sequence for `aimba.break_glass.grant.v1` followed by exactly one NUL octet (`0x00`, one byte), never the four-character escape text `\x00`:
 
-`canonical_grant_digest = SHA-256("aimba.break_glass.grant.v1\\x00" || JCS_UTF8(payload))`.
+`canonical_grant_digest = SHA-256(ASCII("aimba.break_glass.grant.v1") || 0x00 || JCS_UTF8(payload))`.
 
-Each approver separately signs an `ApproverAttestationSigningPayloadV1` containing exactly `schema_version`, `canonical_grant_digest`, `approver_id`, `approver_key_id`, `algorithm_version`, `role_claim_ref`, and `signed_at_secs`. Its digest uses the `aimba.break_glass.attestation.v1\\x00` domain prefix and the same JCS/UTF-8/SHA-256 process. The attestation signature is excluded from its own payload.
+Each approver separately signs an `ApproverAttestationSigningPayloadV1` containing exactly `schema_version`, `canonical_grant_digest`, `approver_id`, `approver_key_id`, `algorithm_version`, `role_claim_ref`, and `signed_at_secs`. Its domain-separation prefix is the exact ASCII byte sequence for `aimba.break_glass.attestation.v1` followed by exactly one NUL octet (`0x00`, one byte), never the four-character escape text `\x00`; hash the prefix, one NUL octet and JCS UTF-8 payload with SHA-256. The attestation signature is excluded from its own payload.
 
 The verifier MUST enforce a one-to-one mapping between `approvers` and `approver_attestations`, verify each key belongs to the same approver and tenant/domain, and reject duplicates, missing/unlisted attestations, revoked keys, metadata substitution or invalid signatures.
 
@@ -107,8 +107,8 @@ Every protected operation MUST perform all checks in this order as inputs to the
 4. **Lifetime:** `issued_at_secs <= now < expires_at_secs`; duration MUST be positive and at most 900 seconds; clock skew MUST satisfy policy.
 5. **Reason/obligations:** reason format and all four mandatory obligations MUST be present.
 6. **Approvers:** quorum, active-human role, registered non-revoked keys, canonical grant digest, and every attestation signature MUST verify.
-7. **Revocation:** grant, epoch, and every approver role MUST remain valid at the current authoritative high-water mark.
-8. **ForgetFence:** an active Owner D fence on the target or its lineage blocks the operation.
+7. **ForgetFence:** an active Owner D fence on the target or its lineage blocks the operation.
+8. **Revocation:** grant, epoch, and every approver role MUST remain valid at the current authoritative high-water mark.
 9. **Exact binding:** principal, operation, resource, audience and scope MUST match exactly; delegation and routine automation are forbidden.
 10. **Single use:** nonce consumption MUST be part of the same atomic conditional commit/disclosure operation. Failed conditional commits MUST NOT consume it; duplicate or uncertain nonce state denies.
 

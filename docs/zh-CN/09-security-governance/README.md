@@ -130,12 +130,12 @@ Restoration and source/new blob comparisons are recorded in [AID-2026-109](../14
 |---|---|---|---|
 | 全局 Forget 目标清单与完成证据 | `09-security-governance/global-forget-target-inventory-and-completion-evidence.md:58` | 仅政策文档 | DOCUMENTED |
 | Forget、保留、备份与物理擦除 | `09-security-governance/forget-retention-backup-and-erasure-policy.md:58` | `crates/memory-authorization/src/forget_fence.rs` | PRESENT（仅源码） |
-| Principal、ActorRef 与授权决策 | `09-security-governance/principal-actor-and-authorization-contract.md:61` | `crates/memory-authorization/src/lib.rs`、`:423`；`src/evidence.rs` | PRESENT（仅源码） |
+| Principal、ActorRef 与授权决策 | `09-security-governance/principal-actor-and-authorization-contract.md:61` | `crates/memory-authorization/src/lib.rs`；`src/evidence.rs` | PRESENT（仅源码） |
 | Scope 绑定 | `09-security-governance/scope-and-revocation-policy.md` | `crates/memory-authorization/src/scope_binding.rs` | PRESENT（仅源码） |
 | 撤销 | `09-security-governance/scope-and-revocation-policy.md` | `crates/memory-authorization/src/revocation.rs` | PRESENT（仅源码） |
 | 委派深度与有效性 | `09-security-governance/principal-actor-and-authorization-contract.md:146` | `crates/memory-authorization/src/delegation.rs`；`src/delegation_validity.rs` | PRESENT（仅源码） |
-| Break-glass 义务与授权审计记录 | [Break-Glass 契约 §1.1](break-glass-emergency-authorization-contract.md#measured-source-vs-spec-gap-register) | `crates/memory-authorization/src/break_glass.rs`；`src/audit.rs` | **NON_CONFORMANT (CONTRACT_BYPASS_GAP)** — BG-GAP-01..03 Rust 实现待跟进 |
-| ActorRef / ScopeRef 决策输入 | `09-security-governance/security-and-identity-overview.md:193` | `crates/memory-domain/src/lib.rs`、`:225` | PRESENT（仅源码） |
+| Break-glass 义务与授权审计记录 | [Break-Glass 契约 §1](break-glass-emergency-authorization-contract.md#1-authority-and-scope) | `crates/memory-authorization/src/break_glass.rs`；`src/audit.rs` | **NON_CONFORMANT (CONTRACT_BYPASS_GAP)** — BG-GAP-01..03 Rust 实现待跟进 |
+| ActorRef / ScopeRef 决策输入 | `09-security-governance/security-and-identity-overview.md:193` | `crates/memory-domain/src/lib.rs` | PRESENT（仅源码） |
 
 本域的实测汇总已存在于 `09-security-governance/security-and-identity-overview.md:193`、`:205`、`:216`、`:226`；镜像位置为 `docs/en/09-security-governance/security-and-identity-overview.md:191`、`:203`、`:214`、`:224` 与 `docs/zh-CN/09-security-governance/security-and-identity-overview.md:205`、`:217`、`:228`、`:238`。本页只指向这些表，不复制其内容。
 
