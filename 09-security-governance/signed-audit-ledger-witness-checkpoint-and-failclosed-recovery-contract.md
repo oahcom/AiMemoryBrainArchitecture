@@ -111,19 +111,36 @@ normal `RETIRED` / `REVOKED` rules in the baseline; a `REVOKED` or unknown key i
   padding (strictly 44 ASCII characters); non-canonical padding, non-zero trailing bits, URL-safe variants,
   or whitespace MUST be rejected. The note's origin, tree size, and root MUST match the requested ledger
   prefix exactly.
-- **Algorithm-independent extension authentication & grammar**: Because C2SP extension lines are optional and
-  not signed by every algorithm (for example, C2SP `ML-DSA-44` signs only the first three lines and ignores
-  extension lines, whereas C2SP `Ed25519` signs the full body including extension lines):
-  1. Phase 1 (`DECIDED`) MUST use C2SP `Ed25519` checkpoint cosignatures covering the complete Signed Note
-     body including all extension lines.
-  2. Phase 2 (`CANDIDATE`) post-quantum or other algorithms that do not sign C2SP extension lines (such as
-     `ML-DSA-44`) MUST NOT rely on unsigned extension lines; they MUST authenticate the same metadata inside a
-     separate RFC 8785 JCS-canonicalized, Witness-signed companion metadata envelope cryptographically bound
-     to `(origin, tree_size, root_hash)`. Any signature scheme leaving anti-rollback or key-version metadata
-     unauthenticated MUST be rejected.
+- **Algorithm-independent extension authentication, timestamp binding & signer identity**: C2SP
+  `cosignature/v1` MUST authenticate the signature header, the exact
+  `timestamped_signature.timestamp` value (an integer Unix-second timestamp), and the complete Signed Note
+  body, including every extension line. The verifier MUST treat the C2SP cosignature timestamp as
+  authoritative. It MUST accept `signed_at_utc` only in the exact RFC 3339 UTC whole-second form
+  `YYYY-MM-DDTHH:MM:SSZ` (no fractional seconds, numeric offset, or alternate spelling), convert it to an
+  integer UTC Unix epoch second without rounding, and assert strict equality with
+  `timestamped_signature.timestamp`. Any mismatch, sub-second value/deviation, parse ambiguity, or
+  non-canonical timestamp MUST fail closed and reject the checkpoint.
+  1. **Phase 1 (`DECIDED`)** MUST use C2SP `Ed25519` `cosignature/v1` and verify that the signed input
+     cryptographically binds the signature header, `timestamped_signature.timestamp`, and the complete
+     Signed Note body including all extension lines. The verifier MUST resolve the actual successfully
+     verified C2SP cosigner identity, key ID, and key version through an independently provisioned trust-anchor
+     registry. It MUST assert that `witness_key_id` exactly identifies the key ID used by that verified
+     cosigner and `witness_key_version` exactly equals the independently authenticated version registered
+     for that key and cosigner identity. A key registered at an older version MUST NOT be relabelled as a
+     newer version; any signer, key-ID, or version mismatch MUST fail closed.
+  2. **Phase 2 (`CANDIDATE`)** algorithms that do not sign C2SP extension lines (including `ML-DSA-44`,
+     which signs the structured `cosigned_message` formed from the first three Note lines) MUST NOT rely on
+     unsigned extension lines. Their separate RFC 8785 JCS-canonicalized companion envelope MUST be signed
+     by the same Witness trust-anchor key identity and exact key version that cosigned this checkpoint. It
+     MUST contain the following authenticated checkpoint metadata fields
+     `{ext_version, origin, tree_size, root_hash, checkpoint_seq, signed_at_utc, witness_key_id,
+     witness_key_version}`. The verifier MUST require exact equality with the C2SP checkpoint tuple
+     `(origin, tree_size, root_hash)`, the authoritative `timestamped_signature.timestamp` after the same
+     strict whole-second UTC conversion, and the independently verified trust-anchor signer identity, key ID,
+     and key version. A different key, key version, checkpoint tuple, or timestamp MUST fail closed.
   3. Checkpoint extension lines MUST appear in strict fixed order, LF-delimited, one `key=value` per line
      with no trailing whitespace: `ext_version=1`, `checkpoint_seq=<[1-9][0-9]*>`,
-     `signed_at_utc=<RFC 3339 UTC Z timestamp>`, `witness_key_id=<[A-Za-z0-9._:-]+>`, and
+     `signed_at_utc=<YYYY-MM-DDTHH:MM:SSZ>`, `witness_key_id=<[A-Za-z0-9._:-]+>`, and
      `witness_key_version=<[1-9][0-9]*>`. Unknown, duplicated, missing, out-of-order, or malformed extension
      lines MUST be rejected fail-closed.
 - **Trust-anchor verification**: Before signing, the Witness MUST authenticate the log signer and the note
@@ -237,7 +254,7 @@ tombstone required by the inherited baseline.
 | Gate ID | Falsifiable acceptance criterion |
 |---|---|
 | `GATE-SEC17-02-01` | RFC 8785 test vectors and adversarial serializer variants produce one exact `entry_bytes`; leaf/internal-node hashes match RFC 9162; tamper, reorder, delete, and truncate are detected. |
-| `GATE-SEC17-02-02` | C2SP note field mapping, canonical RFC 4648 Base64 `root_hash`, canonical no-leading-zero `tree_size`, Ed25519 extension-line signature coverage (and rejection of unsigned extensions under `ML-DSA-44` without a bound JCS companion signature), trust-anchor validation, monotonicity, consistency proof, and durable-before-response behavior pass; tampered extension lines, substituted `witness_key_version`, non-canonical Base64 `root_hash`, and non-canonical `tree_size` are 100% rejected; injected crash before fsync returns no cosignature; rollback/fork preserves signed evidence and quarantines. |
+| `GATE-SEC17-02-02` | Verify C2SP `cosignature/v1` binding of the signature header, integer Unix-second `timestamped_signature.timestamp`, and complete Signed Note body; require exact whole-second UTC equality between canonical `signed_at_utc` and the authoritative C2SP timestamp; require `witness_key_id`/`witness_key_version` to match the actually verified cosigner and independent trust-anchor registry; and require the Phase-2 JCS companion envelope to be signed by that same key identity/version and exactly match all required metadata, C2SP `(origin, tree_size, root_hash)`, and timestamp. Tests MUST demonstrate 100% rejection of an old key impersonating a new `witness_key_version`, any timestamp mismatch or sub-second deviation, and any Phase-2 companion-envelope signer-identity/version or root/tuple mismatch; existing canonical encoding, trust-anchor, monotonicity, consistency-proof, fsync-before-response, and rollback/fork quarantine checks MUST also pass. |
 | `GATE-SEC17-02-03` | Injected `ENOSPC`, KMS/signing outage, or Witness blackhole returns `AUDIT_UNAVAILABLE`; no protected Owner D/G state mutation and no async in-memory fallback occur; DENY and emergency revocation baseline semantics remain intact. |
 | `GATE-SEC17-02-04` | Crash before/after Owner G atomic commit, retry, delayed writer, stale replica, and indeterminate query tests prove linearizable reconciliation; committed path has zero duplicate mutation; not-committed path fences writer and records abort tombstone; unknown path remains `RECOVERING_RECONCILE`; key scope/retention obey §4.1. |
 | `GATE-SEC17-02-05` | Inventory includes every subject epoch and all governed indexes, derived records, caches, read-only replicas, backups, WORM copies, and DR snapshots; independent destruction proofs cover every copy; unknown copy remains `ERASURE_PENDING_VERIFICATION`; after erasure all subject mappings are unlinkable while every historical Merkle root, signature, and Witness checkpoint still verifies 100%. |
