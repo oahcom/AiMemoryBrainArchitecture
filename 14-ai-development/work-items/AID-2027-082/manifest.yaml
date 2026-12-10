@@ -1,0 +1,91 @@
+work_item_id: AID-2027-082
+title: "PR #3172 Layer-11 contract convergence and evidence"
+class: DOC
+risk: LOW
+risk_rationale: "Documentation-only change; no runtime implementation or human risk assessment is claimed."
+status: IN_PROGRESS
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: Architecture Governance
+acceptance_authority: Architecture Governance
+attribution: "User-authorized Stage 1 work; stable ChatGPT session identity is unavailable and is not claimed."
+date: "2026-12-09"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: release/2026-12-10
+base_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
+
+scope:
+  objective: "Reduce duplicated Layer-11 contract state while preserving bilingual equivalence, fail-closed semantics, and the five-file PR boundary."
+  in_scope:
+    - "English Layer-11 content authority and its Chinese translation."
+    - "AID-2027-082 metadata, execution snapshot, and factual session evidence."
+  out_of_scope:
+    - "Runtime, crates/**, CI scripts, workflows, or repository governance changes."
+    - "Issue body edits, Owner approval, independent review, or merge authorization."
+  acceptance_criteria:
+    - "Only the five pre-existing PR #3172 paths change; every file remains below 1,000 lines."
+    - "English is the sole content authority; Chinese structure and meaning remain equivalent."
+    - "Work Item records link to the contract instead of mirroring its normative content."
+    - "Local document gates pass and the six app_id 15368 branch-protection checks succeed."
+
+evidence:
+  record: "14-ai-development/work-items/AID-2027-082/session-evidence.md"
+  prompt: "14-ai-development/work-items/AID-2027-082/prompt-v1.md"
+  session: a5522496-a1d2-4b1f-83c2-556d0aaaf68e
+  implementation: NOT_APPLICABLE
+
+documentation:
+  - path: "13-engineering-decisions/layer-11-observability-slo-and-migration-contract.en.md"
+    relationship: design
+  - path: "13-engineering-decisions/layer-11-observability-slo-and-migration-contract.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-082/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-082/session-evidence.md"
+    relationship: evidence
+
+implementation:
+  status: NOT_APPLICABLE
+  summary: "Architecture documentation and provenance only; no runtime implementation."
+  files_changed:
+    - "13-engineering-decisions/layer-11-observability-slo-and-migration-contract.en.md"
+    - "13-engineering-decisions/layer-11-observability-slo-and-migration-contract.md"
+  tests:
+    - "python3 scripts/check_bilingual_docs.py"
+    - "python3 scripts/ci/check_work_item_registry.py"
+    - "python3 scripts/check_document_management.py --require-changed <base>"
+    - "Six branch-protection checks from app_id 15368."
+
+session_evidence:
+  - role: "AI-assisted Stage 1 documentation maintenance; no reviewer or Owner approval claimed."
+    issue_refs:
+      - "#1865"
+    implementing_ai_session: a5522496-a1d2-4b1f-83c2-556d0aaaf68e
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-082/prompt-v1.md"
+    executed_prompt_sha256: "48dbb4de48d39844d034b9beafaea2f9222c0bb27a840b0c0363c83686be6fef"
+    executed_prompt_bytes: 1783
+    executed_prompt_provenance: VERIFIED_LOCAL_SNAPSHOT
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-082/session-evidence.md"
+    prompt_file_blob_sha: "939f99082fc590e07d301fc4e10afbfd2cad9308"
+
+prompt_file: "14-ai-development/work-items/AID-2027-082/prompt-v1.md"
+prompt_sha256: "48dbb4de48d39844d034b9beafaea2f9222c0bb27a840b0c0363c83686be6fef"
+prompt_bytes: 1783
+prompt_file_blob_sha: "939f99082fc590e07d301fc4e10afbfd2cad9308"
+prompt_file_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED_LOCAL_SNAPSHOT
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "NOT_APPLICABLE — documentation only."
+  reviewer_identity: Architecture Governance
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-082/session-evidence.md"
+  blocker_reason: "Independent R1/R2 review and Owner acceptance remain pending."
+  exception_ref: null
+  reviewed_base_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
+  reviewed_head_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
