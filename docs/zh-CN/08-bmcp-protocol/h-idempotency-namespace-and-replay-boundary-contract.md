@@ -113,7 +113,7 @@ document_metadata:
 - `key_profile`：约定的 opaque-key 编码/profile 标识及版本。它属于身份的一部分，因此不同 profile 管理的 Key 不得互相别名。
 - `idempotency_key`：不透明的调用方生成值，在同一逻辑操作的所有重试中保持不变。
 
-全部八个组成部分均为必填项。在执行任何 H 幂等账本查询、`DUPLICATE` / `IDEMPOTENCY_CONFLICT` 处置或向下游转发前，H MUST 通过 I 获取并验证 `principal_ref`（`authenticated_principal_ref`）及其当前授权；任何组成部分缺失、为空、无法解析、格式错误或未经授权，都 MUST 在 H admission 或账本查询前以 `IDEMPOTENCY_IDENTITY_INVALID` fail-closed 拒绝。H MUST NOT 使用默认 tenant、principal、tool、operation 或 authority；MUST NOT 从可变 session 推断缺失组成部分；也 MUST NOT 静默退回此前的六维元组。
+全部八个组成部分均为必填项。任何组成部分缺失、为空、无法解析、格式错误或未经授权，都 MUST 在 H admission 前导致 fail-closed 拒绝。H MUST NOT 使用默认 tenant、principal、tool、operation 或 authority；MUST NOT 从可变 session 推断缺失组成部分；也 MUST NOT 静默退回此前的六维元组。
 
 **Principal 和 tool 是命名空间维度，而不仅仅是描述性请求属性。** Principal 标识其逻辑操作由谁进行去重；tool 标识哪个已注册操作目标拥有该语义调用。因此，同一 tenant/authority/operation 空间内两个 principal 使用相同裸 Key，是不同身份；同一 principal 使用相同裸 Key 调用两个不同 tool，也属于两个不同身份。
 

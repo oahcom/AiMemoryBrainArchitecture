@@ -94,20 +94,18 @@ Read from main at **d5107f68a7f1b61f5f2f7352fadf828aae06cf1c**:
 
 ### 3.1 Proposed lookup identity
 
-The complete durable tuple is the lookup identity, never the raw key or the earlier six-component wire tuple alone:
+The complete tuple is the lookup identity, never the raw key alone:
 
-**HIdempotencyIdentity = (protocol_domain, authority_ref, tenant_or_scope_ref, authenticated_principal_ref, tool_ref, operation_kind, key_profile, idempotency_key)**
+**HIdempotencyIdentity = (protocol_domain, authority_ref, tenant_or_scope_ref, operation_kind, key_profile, idempotency_key)**
 
 - protocol_domain: fixed H/BMCP domain discriminator and contract family.
 - authority_ref: authority owning this operation namespace.
-- tenant_or_scope_ref (`tenant_ref`): already-resolved tenant/canonical scope identity, not a display string.
-- authenticated_principal_ref (`principal_ref`): stable canonical identity of the I-authenticated, I-authorized principal initiating the logical operation (not a display name, mutable session ID, or unverified caller assertion).
-- tool_ref: stable canonical identity of the registered BMCP tool or operation provider being invoked.
+- tenant_or_scope_ref: already-resolved tenant/canonical scope identity, not a display string.
 - operation_kind: separates semantically distinct commands.
 - key_profile: agreed opaque-key encoding/version.
 - idempotency_key: opaque caller-generated value.
 
-**Principal and tool are mandatory durable deduplication dimensions (superseding the earlier six-component wire tuple).** Before any H idempotency ledger lookup, `DUPLICATE` / `IDEMPOTENCY_CONFLICT` disposition, or downstream forwarding, H MUST obtain and verify `authenticated_principal_ref` and current authorization from I; any missing, empty, unresolved, malformed, or unauthorized component MUST fail closed with `IDEMPOTENCY_IDENTITY_INVALID`, and H MUST NOT fall back to the earlier six-component wire tuple `(protocol_domain, authority_ref, tenant_or_scope_ref, operation_kind, key_profile, idempotency_key)`. Two independently I-authorized principals (or two distinct tools) sharing `(authority_ref, tenant_or_scope_ref, operation_kind, key_profile, idempotency_key)` MUST resolve to disjoint durable identities and MUST NOT receive each other's `DUPLICATE` receipts, trigger cross-principal `IDEMPOTENCY_CONFLICT`, or disclose key existence. Within the same principal-and-tool-scoped canonical tuple (encoded under domain prefix `idempotency/v1/H` with length-delimited UTF-8 components), equal request digest returns `DUPLICATE` and unequal digest fails closed with `IDEMPOTENCY_CONFLICT`. Session rotation/reconnect must not create a new logical operation, and Attempt ID is never part of the idempotency key.
+**Default scope is per authority + tenant/scope + operation kind**, not per-agent, per-session or per-attempt. Agent and Session are bound request attributes and authorization inputs, not default dedupe dimensions. An explicitly agent-owned operation may add a stable agent_authority_ref only through a separately reviewed profile. Session rotation/reconnect must not create a new logical operation. Attempt ID is never part of the idempotency key.
 
 ### 3.2 Generation and collision isolation
 
@@ -152,8 +150,6 @@ protocol_domain: <H/BMCP domain>
 namespace:
   authority_ref: <authority>
   tenant_or_scope_ref: <resolved scope>
-  authenticated_principal_ref: <I-verified canonical principal>
-  tool_ref: <registered canonical tool>
   operation_kind: <operation>
   key_profile: <profile version>
   idempotency_key: <opaque key>
