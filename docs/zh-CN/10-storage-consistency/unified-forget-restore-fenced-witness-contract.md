@@ -52,7 +52,7 @@ document_metadata:
 - 版本：1.0.0-draft
 - 状态：**Draft / 规范性架构目标**
 - 源规范：[规范性原文](../../../10-storage-consistency/unified-forget-restore-fenced-witness-contract.md)
-- 源版本：384dbbf13ebc51ac09a42247b2ba373477614a5f
+- 源版本：e293af15ab60b528f1859e9cbf2bc2b823724a87
 - 范围：纯架构收敛；不声称已存在 Rust 实现或运行时一致性（§10 登记全部解冻后实施债务）。
 
 ## 1. 权威边界与端到端主链路
@@ -117,7 +117,7 @@ trait RestoreParticipant: Send + Sync {
 |---|---|---|
 | `INVALID_REQUEST`、`UNKNOWN_DOMAIN`、`MISSING_REQUIRED_PARTICIPANT`、`DUPLICATE_REQUIRED_PARTICIPANT`、`UNAUTHENTICATED_ISSUER` | 请求格式非法、D1–D5 注册非法或发行方证明无效 | 产生副作用前拒绝；保持任何既有门关闭 |
 | `STALE_COORDINATOR` | `CoordinatorEpoch` 低于已持久化代次 | 拒绝过期协调器；保持全门关闭；零修改 |
-| `IDEMPOTENCY_CONFLICT` | 同一 `ForgetOperationId` 或 `RestoreId` 以不同语义 `request_digest` 重提 | 产生任何状态修改前拒绝冲突请求；必须（MUST）原样保留原始持久化操作记录、回执、当前阶段与所有已关闭门，确保原操作可继续以原始 `request_digest` 恢复/完成；严禁（MUST NOT）升级为 `ABORTED_ROLLBACK_DETECTED` |
+| `IDEMPOTENCY_CONFLICT` | 相同的 `ForgetOperationId` 或 `RestoreId` 使用不同的语义 `request_digest` 提交 | 在产生任何状态变更前拒绝冲突请求；MUST 严格保持原始持久化操作记录、回执、阶段/终态、fence 与门禁不变（若原操作处于非终态，则仍可按既有状态机协议以其原始 `request_digest` 恢复/完成；若原操作已处于 `ABORTED_ROLLBACK_DETECTED` 等终态，则 MUST 永久保持原终态，绝不得恢复、完成或解除终态）；冲突请求本身 MUST NOT 将非终态操作升级为 `ABORTED_ROLLBACK_DETECTED` |
 | `FENCE_REGRESSION`、`FENCE_CONFLICT`、`INTEGRITY_FAILURE` | 同一 `fence_scope_key` 下更低的 `fence_generation`（`FENCE_REGRESSION`）、相同 fence 对但目标/权威状态变更或 Witness/权威 fence 分叉（`FENCE_CONFLICT`），或规范摘要不匹配、schema 完整性不匹配、无效 MAC/签名（`INTEGRITY_FAILURE`） | 进入终态 `ABORTED_ROLLBACK_DETECTED`（与 §5.2 终态触发条件严格 1:1 对齐）；保留取证证据；拒绝所有受保护访问 |
 | `PARTICIPANT_UNAVAILABLE`、`WITNESS_UNAVAILABLE`、`PARTICIPANT_STATE_UNKNOWN`、`DURABILITY_FAILURE` | 参与者/Witness 不可达、超时、未知 ACK 或读回失败 | 进入 `DEGRADED_FENCED`；保持全局屏障与全门关闭；使用同身份有界重试（`resolve_*`）后升级人工介入 |
 | `RESTORE_VALIDATION_FAILED` | 暂存映像或权威投影未通过阶段 2/3 校验 | 仅在证明安全后清理私有暂存；保持线上门关闭直至安全中止或新谱系 |
@@ -163,7 +163,7 @@ trait RestoreParticipant: Send + Sync {
 - **单调且不可跳步**：状态转换绝不跳过阶段、降低 epoch 或凭耗时推断缺失回执。
 - **提交分界点**：持久化 `COMMIT` 前（阶段 1–3），经证明的安全中止须先执行 `abort_restore`（在保持本地门关闭下清理私有暂存并保留原线上映像），核验全部五份持久化 `RestoreSafeAbortReceipt` 与 Witness 一致性并持久化提交前中止决策，在全局屏障维持 `DENY` 期间向 D1–D5 派发幂等 `release_restore_abort_gate`，且**仅能**在全部五份持久化中止门释放回执读回后，经 §4 **Restore 提交前中止 CAS**（`DENY -> OPEN`，`barrier_epoch + 1`）退回 `IDLE`（任何崩溃或未知回执均维持 `DENY` 并进入闭门恢复）；持久化 `COMMIT` 后（阶段 4–5）**仅允许前滚**，禁止中止或回退旧映像。
 - **`DEGRADED_FENCED`（可重试故障态）**：任一非终态遇可用性或未知结果时进入。保持全门关闭；仅在通过持久化回执与 Witness 读回重新证明全部谓词后，以相同 `RestoreId` 与严格更大的 `CoordinatorEpoch` 从原中断阶段幂等恢复（对已执行幂等步骤——含部分 `abort_restore`/`release_restore_abort_gate` 丢失 ACK——按 §3 规则 2 执行纪元重绑定，不重复变更状态且不触发 `IDEMPOTENCY_CONFLICT`）。未受影响租户范围仅在隔离显式、持久且独立验证防泄漏时方可继续。
-- **`ABORTED_ROLLBACK_DETECTED`（终态故障）**：在任意阶段仅可由 §3.1 终态故障触发条件进入：真实 Witness/权威回滚或 fence 倒退（`FENCE_REGRESSION`）、Witness/权威 fence 分叉或相同 fence 对但目标/权威状态变更（`FENCE_CONFLICT`），或规范摘要不匹配、schema 完整性不匹配、无效 MAC/签名（`INTEGRITY_FAILURE`）——绝不可由被拒绝的 `IDEMPOTENCY_CONFLICT` 重复请求触发（冲突请求不得污染原 `RestoreId`，原操作保持可恢复/可完成）。对该 `RestoreId` 为终态；禁止自动重试、本地备份覆盖或时钟比较解除。需要运维取证审查，并以严格更新的 Witness 元组发起新的授权 `RestoreId`。
+- **`ABORTED_ROLLBACK_DETECTED`（终态故障）**：在任意阶段仅可由 §3.1 终态故障触发条件进入：真实 Witness/权威回滚或 fence 倒退（`FENCE_REGRESSION`）、Witness/权威 fence 分叉或相同 fence 对但目标/权威状态变更（`FENCE_CONFLICT`），或规范摘要不匹配、schema 完整性不匹配、无效 MAC/签名（`INTEGRITY_FAILURE`）——绝不可由被拒绝的 `IDEMPOTENCY_CONFLICT` 重复请求触发（冲突请求严格不修改原 `RestoreId`：原操作为非终态时保持按原始 `request_digest` 可恢复，已处于终态时永久保持终态且不可恢复）。对该 `RestoreId` 为终态；禁止自动重试、本地备份覆盖或时钟比较解除。需要运维取证审查，并以严格更新的 Witness 元组发起新的授权 `RestoreId`。
 - **严格 `READY` 序与全局原子可见性**：持久化 `READY` + Witness seal 必须（MUST）严格**先于**任何 `release_restore_gate` 指令完成读回；且在**全部 5 份**参与者门释放回执持久化读回并由线性化屏障权威提交原子 CAS（`barrier_epoch + 1`）翻转单一全局准入屏障（`DENY -> OPEN`，条件绑定 `(CoordinatorEpoch, READY, Witness seal, 全部 5 份释放回执, RestoreId, state_digest)`）前，外部读写/查询必须（MUST）持续保持拒绝（任一参与者单独释放或陈旧缓存 `OPEN` 绝不得提前暴露局部跨域状态）。若在 `READY`、部分门释放与屏障 CAS 之间崩溃，全局屏障保持 `DENY`（Fail-Closed），恢复仅重放剩余幂等门释放并在五域齐备后执行原子 CAS。
 
 ## 6. 五域专属门禁增量要求（D1–D5）
@@ -232,7 +232,7 @@ trait AntiRollbackWitness: Send + Sync {
 | `F-01` | Forget 目标横跨 D1（含 D1.b）、D2、D3、D4、D5 | 五域共同 prepare 并 commit 同一 D 围栏；D1.b 由 D1 覆盖；零遗漏 |
 | `F-02` | 参与者 prepare 后、协调器 commit 前崩溃 | 五域保持 fenced 或解析为已证中止；同令牌恢复 |
 | `F-03` | 参与者持久化 commit 后丢失 ACK | `resolve_forget` 返回原始回执；零重复逻辑副作用 |
-| `F-04` / `F-05` | 同 `ForgetOperationId`/`RestoreId` 同摘要重放（`F-04`）vs 不同 `request_digest` 冲突重提（`F-05`） | 返回相同回执（`F-04`）；拒绝冲突请求并返回 `IDEMPOTENCY_CONFLICT`，零可见性变更、零全局 `DENY` 绕过，且原始持久化记录/回执保持未受污染并可继续以原始 `request_digest` 恢复/完成（`F-05`） |
+| `IDEMPOTENCY_CONFLICT` | 相同的 `ForgetOperationId` 或 `RestoreId` 使用不同的语义 `request_digest` 提交 | 在产生任何状态变更前拒绝冲突请求；MUST 严格保持原始持久化操作记录、回执、阶段/终态、fence 与门禁不变（若原操作处于非终态，则仍可按既有状态机协议以其原始 `request_digest` 恢复/完成；若原操作已处于 `ABORTED_ROLLBACK_DETECTED` 等终态，则 MUST 永久保持原终态，绝不得恢复、完成或解除终态）；冲突请求本身 MUST NOT 将非终态操作升级为 `ABORTED_ROLLBACK_DETECTED` |
 | `F-06` | 生产者准入/最终发布与围栏安装并发竞争 | 唯一串行序；零围栏后可见派生 |
 | `F-07` / `F-08` | 参与者缺失/重复/代次过期（`F-07`）；重试/DLQ/延迟结果引用已遗忘谱系（`F-08`） | 拒绝接纳或保持 fenced，绝不部分成功（`F-07`）；拒绝/隔离，零发布（`F-08`） |
 | `F-09` | Forget `DENY -> OPEN` 屏障 CAS 前后崩溃、并发 Forget/Restore 操作或过期 Forget CAS | 五份 `commit_forget` 持久化读回与匹配 `(ForgetOperationId, barrier_epoch, CoordinatorEpoch)` 的 CAS 成功前维持 `DENY`；过期/并发 CAS 返回 `SERIALIZATION_CONFLICT`；屏障解除后被遗忘目标仍受 D 围栏永久抑制 |
@@ -242,7 +242,7 @@ trait AntiRollbackWitness: Send + Sync {
 | `R-08` / `R-09` | 阶段 4 Witness seal 后写 commit-prepared 前（`R-08`）或持久化 `COMMIT` 后激活前（`R-09`）崩溃 | 核验精确 Witness tuple 且不生成冲突 seal（`R-08`）；仅前滚，禁止中止（`R-09`） |
 | `R-10` / `R-11` / `R-12` | 激活 1–4 域后（`R-10`）、5 域激活后写 `READY` 前（`R-11`）或写 `READY` 后部分门释放/原子 `DENY -> OPEN` 屏障 CAS 前（`R-12`）崩溃 | 第 5 域激活与 `READY` 前保持全门关闭（`R-10`）；读回并幂等发布 `READY`（`R-11`）；屏障维持 `DENY`，拒绝过期释放/CAS，重放余门释放后执行原子 CAS（`R-12`） |
 | `R-13` | 阶段 1–3 通过 `abort_restore` + `release_restore_abort_gate` 提交前安全中止期间出现部分完成、ACK 丢失与幂等重试、中止决策/中止门释放与 Restore 提交前中止 CAS 之间崩溃或过期/并发中止 CAS | 未知 `abort_restore`/`release_restore_abort_gate` ACK 通过只读 `resolve_restore` 解析并幂等重试；在全部五份持久化 `RestoreSafeAbortReceipt`、Witness 一致性核验、持久化提交前中止决策、全部五份持久化 `release_restore_abort_gate` 回执与匹配 `(RestoreId, barrier_epoch, CoordinatorEpoch)` 的中止 CAS 成功前维持 `DENY`；过期/并发 CAS 返回 `SERIALIZATION_CONFLICT`；阶段 4 `COMMIT` 后严禁使用 |
-| `R-14` | 恢复或中止途中发生协调器故障切换（严格更新 `CoordinatorEpoch`），伴随部分 `abort_restore`/`release_restore_abort_gate` 完成、旧纪元 ACK 丢失及旧协调器并发重试 | 新协调器经只读 `resolve_restore` 核实后，以不变语义 `request_digest` 幂等重放（不触发 `IDEMPOTENCY_CONFLICT`、无重复变更）获取重绑定当前 `CoordinatorEpoch` 的 `ParticipantReceipt`，补齐剩余域并完成原子 CAS；旧协调器被 `STALE_COORDINATOR` 拒绝且零变更 |
+| `IDEMPOTENCY_CONFLICT` | 相同的 `ForgetOperationId` 或 `RestoreId` 使用不同的语义 `request_digest` 提交 | 在产生任何状态变更前拒绝冲突请求；MUST 严格保持原始持久化操作记录、回执、阶段/终态、fence 与门禁不变（若原操作处于非终态，则仍可按既有状态机协议以其原始 `request_digest` 恢复/完成；若原操作已处于 `ABORTED_ROLLBACK_DETECTED` 等终态，则 MUST 永久保持原终态，绝不得恢复、完成或解除终态）；冲突请求本身 MUST NOT 将非终态操作升级为 `ABORTED_ROLLBACK_DETECTED` |
 
 ### 9.2 域级负向（`D-01`–`D-11`）与 Witness 攻击（`W-01`–`W-12`）向量
 
