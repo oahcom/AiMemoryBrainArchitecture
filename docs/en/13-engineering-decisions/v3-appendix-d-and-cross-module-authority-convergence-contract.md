@@ -8,6 +8,7 @@ document_metadata:
       decision_status: Draft
     evidence_verification:
       verification_status: Unverified
+      last_verification_note: "English mirror for Issue #2621 pinned to root blob d1235a349a84e3d9b7961cc408337907f8570e6f; Owner adjudication and runtime verification pending."
     usage_status: Active
     modification_status: Unchanged
   authority:

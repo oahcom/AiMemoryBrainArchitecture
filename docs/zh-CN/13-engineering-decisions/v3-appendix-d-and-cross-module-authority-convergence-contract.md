@@ -8,6 +8,7 @@ document_metadata:
       decision_status: Draft
     evidence_verification:
       verification_status: Unverified
+      last_verification_note: "面向 Issue #2621 的中文镜像（锁定 Root blob SHA d1235a349a84e3d9b7961cc408337907f8570e6f）；待 Owner 裁决与运行时核验。"
     usage_status: Active
     modification_status: Unchanged
   authority:
