@@ -286,6 +286,27 @@ def make_live_revocation_lookup(
     return lambda grant_ref, now_ms: (grant_ref in revoked_grant_refs, now_ms - snapshot_age_ms)
 
 
+def _cross_scope_contract(
+    verification: dict | None = None,
+    *,
+    grant_ref: str | None = None,
+    authz_ref: str | None = None,
+) -> dict:
+    c = valid_contract()
+    c["entries"][0]["cross_scope_policy"] = "EXPLICIT_SHARED_AUTH_ONLY"
+    proof = c["edge_policy"]["scope_isolation_proof"]
+    proof.update({"target_scope_ref": "scope-b", "cross_scope_authorized": True})
+    if authz_ref is not None:
+        proof["authorization_decision_ref"] = authz_ref
+    if grant_ref is not None:
+        proof["explicit_sharing_grant_ref"] = grant_ref
+    elif verification is not None:
+        proof["explicit_sharing_grant_ref"] = verification["grant_ref"]
+    if verification is not None:
+        proof["explicit_sharing_grant_verification"] = verification
+    return c
+
+
 def validate_relation_vocabulary_contract(
     contract: dict,
     predicate_id: str,
@@ -621,72 +642,36 @@ def test_gate_cm18_01_05_scope_proof_and_all_budgets_are_bounded() -> None:
         validate_relation_vocabulary_contract(cross_scope_default, predicate_id="core:part_of")
 
     # EXPLICIT_SHARED_AUTH_ONLY fails closed when explicit sharing authorization or verification record is missing.
-    cross_scope_missing_grant = valid_contract()
-    cross_scope_missing_grant["entries"][0]["cross_scope_policy"] = "EXPLICIT_SHARED_AUTH_ONLY"
-    cross_scope_missing_grant["edge_policy"]["scope_isolation_proof"]["target_scope_ref"] = "scope-b"
-    cross_scope_missing_grant["edge_policy"]["scope_isolation_proof"]["cross_scope_authorized"] = True
     with pytest.raises(ValidationError):
-        validate_relation_vocabulary_contract(cross_scope_missing_grant, predicate_id="core:part_of")
-
-    cross_scope_missing_verification = valid_contract()
-    cross_scope_missing_verification["entries"][0]["cross_scope_policy"] = "EXPLICIT_SHARED_AUTH_ONLY"
-    cross_scope_missing_verification["edge_policy"]["scope_isolation_proof"].update(
-        {
-            "target_scope_ref": "scope-b",
-            "cross_scope_authorized": True,
-            "explicit_sharing_grant_ref": "share-grant-001",
-        }
-    )
+        validate_relation_vocabulary_contract(_cross_scope_contract(), predicate_id="core:part_of")
     with pytest.raises(ValidationError):
-        validate_relation_vocabulary_contract(cross_scope_missing_verification, predicate_id="core:part_of")
+        validate_relation_vocabulary_contract(
+            _cross_scope_contract(grant_ref="share-grant-001"), predicate_id="core:part_of"
+        )
 
     # EXPLICIT_SHARED_AUTH_ONLY succeeds when same-tenant and verified explicit sharing grant + dual-endpoint proof are present.
-    cross_scope_ok = valid_contract()
-    cross_scope_ok["entries"][0]["cross_scope_policy"] = "EXPLICIT_SHARED_AUTH_ONLY"
-    cross_scope_ok["edge_policy"]["scope_isolation_proof"].update(
-        {
-            "target_scope_ref": "scope-b",
-            "cross_scope_authorized": True,
-            "explicit_sharing_grant_ref": "share-grant-001",
-            "explicit_sharing_grant_verification": valid_grant_verification(),
-        }
-    )
+    cross_scope_ok = _cross_scope_contract(valid_grant_verification())
     validate_relation_vocabulary_contract(
         cross_scope_ok, predicate_id="core:part_of", operation="READ", live_revocation_lookup=make_live_revocation_lookup()
     )
 
     # P1-02: Expired (including stale post-2023 grants under default wall clock), revoked, or operation-mismatched grants fail closed.
-    expired_grant = valid_contract()
-    expired_grant["entries"][0]["cross_scope_policy"] = "EXPLICIT_SHARED_AUTH_ONLY"
-    expired_grant["edge_policy"]["scope_isolation_proof"].update(
-        {
-            "target_scope_ref": "scope-b",
-            "cross_scope_authorized": True,
-            "explicit_sharing_grant_ref": "share-grant-exp-2025",
-            "explicit_sharing_grant_verification": valid_grant_verification(
-                grant_ref="share-grant-exp-2025",
-                issued_at_epoch_ms=1_749_990_000_000,
-                expires_at_epoch_ms=1_750_000_000_000,
-            ),
-        }
+    expired_grant = _cross_scope_contract(
+        valid_grant_verification(
+            grant_ref="share-grant-exp-2025",
+            issued_at_epoch_ms=1_749_990_000_000,
+            expires_at_epoch_ms=1_750_000_000_000,
+        )
     )
     with pytest.raises(ValueError, match="expired"):
         validate_relation_vocabulary_contract(expired_grant, predicate_id="core:part_of", operation="READ")
 
-    revoked_grant = valid_contract()
-    revoked_grant["entries"][0]["cross_scope_policy"] = "EXPLICIT_SHARED_AUTH_ONLY"
     revoked_ver = valid_grant_verification()
     revoked_ver["revoked"] = True
-    revoked_grant["edge_policy"]["scope_isolation_proof"].update(
-        {
-            "target_scope_ref": "scope-b",
-            "cross_scope_authorized": True,
-            "explicit_sharing_grant_ref": "share-grant-rev",
-            "explicit_sharing_grant_verification": revoked_ver,
-        }
-    )
     with pytest.raises(ValidationError):
-        validate_relation_vocabulary_contract(revoked_grant, predicate_id="core:part_of", operation="READ")
+        validate_relation_vocabulary_contract(
+            _cross_scope_contract(revoked_ver, grant_ref="share-grant-rev"), predicate_id="core:part_of", operation="READ"
+        )
 
     with pytest.raises(ValueError, match="operation mismatch"):
         validate_relation_vocabulary_contract(cross_scope_ok, predicate_id="core:part_of", operation="WRITE")
@@ -702,62 +687,34 @@ def test_gate_cm18_01_05_scope_proof_and_all_budgets_are_bounded() -> None:
     mixed["entries"] = [shareable, private_only]
     # P2-01: Future-issued (not-yet-valid) grant fails closed.
     future_ms = int(time.time() * 1000) + 600_000
-    not_yet_valid = valid_contract()
-    not_yet_valid["entries"][0]["cross_scope_policy"] = "EXPLICIT_SHARED_AUTH_ONLY"
-    not_yet_valid["edge_policy"]["scope_isolation_proof"].update(
-        {
-            "target_scope_ref": "scope-b",
-            "cross_scope_authorized": True,
-            "explicit_sharing_grant_ref": "share-grant-future",
-            "explicit_sharing_grant_verification": valid_grant_verification(
-                grant_ref="share-grant-future",
-                issued_at_epoch_ms=future_ms,
-                expires_at_epoch_ms=future_ms + 3_600_000,
-            ),
-        }
+    not_yet_valid = _cross_scope_contract(
+        valid_grant_verification(
+            grant_ref="share-grant-future",
+            issued_at_epoch_ms=future_ms,
+            expires_at_epoch_ms=future_ms + 3_600_000,
+        )
     )
     with pytest.raises(ValueError, match="not yet valid"):
         validate_relation_vocabulary_contract(not_yet_valid, predicate_id="core:part_of", operation="READ")
 
     # P1 adversarial tests: untrusted issuer, mismatched principal, forged/tampered attestation_mac fail closed.
-    forged_issuer = valid_contract()
-    forged_issuer["entries"][0]["cross_scope_policy"] = "EXPLICIT_SHARED_AUTH_ONLY"
-    forged_issuer["edge_policy"]["scope_isolation_proof"].update(
-        {
-            "target_scope_ref": "scope-b",
-            "cross_scope_authorized": True,
-            "explicit_sharing_grant_ref": "share-grant-evil-iss",
-            "explicit_sharing_grant_verification": valid_grant_verification(
-                grant_ref="share-grant-evil-iss",
-                issuer_ref="attacker:self-issued",
-            ),
-        }
+    forged_issuer = _cross_scope_contract(
+        valid_grant_verification(grant_ref="share-grant-evil-iss", issuer_ref="attacker:self-issued")
     )
     with pytest.raises(ValueError, match="issuer is not trusted"):
         validate_relation_vocabulary_contract(forged_issuer, predicate_id="core:part_of", operation="READ")
 
     with pytest.raises(ValueError, match="principal mismatch"):
         validate_relation_vocabulary_contract(
-            cross_scope_ok,
-            predicate_id="core:part_of",
-            operation="READ",
-            caller_principal_ref="principal:other-caller",
+            cross_scope_ok, predicate_id="core:part_of", operation="READ", caller_principal_ref="principal:other-caller"
         )
 
-    tampered_mac = valid_contract()
-    tampered_mac["entries"][0]["cross_scope_policy"] = "EXPLICIT_SHARED_AUTH_ONLY"
     bad_ver = valid_grant_verification(grant_ref="share-grant-tamper")
     bad_ver["attestation_mac"] = "0" * 64
-    tampered_mac["edge_policy"]["scope_isolation_proof"].update(
-        {
-            "target_scope_ref": "scope-b",
-            "cross_scope_authorized": True,
-            "explicit_sharing_grant_ref": "share-grant-tamper",
-            "explicit_sharing_grant_verification": bad_ver,
-        }
-    )
     with pytest.raises(ValueError, match="attestation_mac"):
-        validate_relation_vocabulary_contract(tampered_mac, predicate_id="core:part_of", operation="READ")
+        validate_relation_vocabulary_contract(
+            _cross_scope_contract(bad_ver), predicate_id="core:part_of", operation="READ"
+        )
 
     mixed["edge_policy"]["scope_isolation_proof"].update(
         {
@@ -877,20 +834,7 @@ def test_gate_cm18_01_07_revocation_freshness_key_lifecycle_and_conformance_vect
     now_ms = int(time.time() * 1000)
 
     def _shareable_contract(verification: dict) -> dict:
-        c = valid_contract()
-        c["entries"][0]["cross_scope_policy"] = "EXPLICIT_SHARED_AUTH_ONLY"
-        c["edge_policy"]["scope_isolation_proof"] = {
-            "predicate_id": "core:part_of",
-            "source_tenant_ref": "tenant-a",
-            "target_tenant_ref": "tenant-a",
-            "source_scope_ref": "scope-a",
-            "target_scope_ref": "scope-b",
-            "authorization_decision_ref": "authz-decision-rev-001",
-            "cross_scope_authorized": True,
-            "explicit_sharing_grant_ref": verification["grant_ref"],
-            "explicit_sharing_grant_verification": verification,
-        }
-        return c
+        return _cross_scope_contract(verification, authz_ref="authz-decision-rev-001")
 
     # 1. Mandatory fail-closed live revocation introspection: omitted/unavailable/unverifiable/stale/future/revoked MUST fail.
     valid_rec = valid_grant_verification(
