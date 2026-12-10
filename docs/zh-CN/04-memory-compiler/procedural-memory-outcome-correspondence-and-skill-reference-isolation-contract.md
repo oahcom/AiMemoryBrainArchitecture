@@ -63,7 +63,7 @@ document_metadata:
 ### 1.1 精确基线缺口锚点
 
 - `04-memory-compiler/extraction-and-normalization.md` L170–L174（`acf223d17` 精确改动 L171）：已要求不经 `execution_evidence_ref` 的可信接入结果例外必须通过阶段 I 非 LLM 确定性映射器校验，但全文件缺少字段级对应证明 Schema、裁决枚举，且 L300 不变量追溯遗漏 `I-04`/`I-06`/`I-12`/`I-14`。
-- `01-system-architecture/system-boundaries.md` §3.4 L109–L111（Skill Library 边界）、§5 L172/L178（记忆恒为数据非指令）、§6 L186（前瞻字段不得升格结果）、§7 L193/L195（Brain 非技能执行运行时）：仅有原则声明，缺少编译器层程序性记忆描述符与非授权技能引用的可机检契约。
+- `01-system-architecture/system-boundaries.md` §3.4 L109–L111（Skill Library 边界）、§5 L172/L178（记忆恒为数据非指令）、§6 L186（前瞻字段不得 (MUST NOT) 升格结果）、§7 L193/L195（Brain 非技能执行运行时）：仅有原则声明，缺少编译器层程序性记忆描述符与非授权技能引用的可机检契约。
 
 ## 2. 防范的生产故障模式
 
@@ -80,13 +80,13 @@ document_metadata:
 
 `normalized_subject`、`normalized_predicate`、`normalized_object`、`outcome_representation_binding`（`factuality_tag_const: actual_outcome`、`modality_const: observed`、`completion_signal_pointer` RFC 6901 JSON Pointer）及全部承载结果的 `qualifier_bindings` 必须 (MUST) 1-to-1 机械映射自结构化信封字段，严禁 (MUST NOT) 映射自非结构化自由文本字段。
 
-校验器必须 (MUST) 强制 `meta_event_wrapper_absent: true`、`prospective_cue_scan_clean: true`、`llm_semantic_addition_detected: false`，显式产出 7 态 `proposition_observation_alignment_verdict`；仅 `ALIGNED_VERIFIED` 可以 (MAY) 放行，其余一律拒绝并返回 `PLAN_TO_OUTCOME_PROMOTION_REJECTED`。
+校验器必须 (MUST) 强制 `meta_event_wrapper_absent: true`、`prospective_cue_scan_clean: true`、`llm_semantic_addition_detected: false`，显式产出 7 态 `proposition_observation_alignment_verdict`；仅 `ALIGNED_VERIFIED` 可以 (MAY) 放行，其余一律必须 (MUST) 拒绝并返回 `PLAN_TO_OUTCOME_PROMOTION_REJECTED`。
 
 ### 3.2 `ProceduralMemoryDescriptorContract`
 
 `memory_class_hint: procedural` 必须 (MUST) 仅承载描述性知识（`applicability_scope`、`preconditions`、`observed_steps`、`failure_lessons`、`provenance_span_refs`、`temporal_metadata`）。
 
-必须 (MUST) 硬编码不可变安全常量：`executable_authority: NEVER`、`dispatchable_by_brain: false`、`auto_execution_prohibited: true`（`I-12`）；源文本中的 shell/API 命令片段必须 (MUST) 转义登记至 `embedded_command_like_spans` 隔离，绝不作为可执行载荷；每一步 `observed_outcome_status` 仅在具备已验证结果证据或通过 3.1 契约时方可以 (MAY) 标 `OBSERVED_*`，否则必须 (MUST) 降级 `UNVERIFIED_REPORTED`（`I-06`）。
+必须 (MUST) 硬编码不可变安全常量：`executable_authority: NEVER`、`dispatchable_by_brain: false`、`auto_execution_prohibited: true`（`I-12`）；源文本中的 shell/API 命令片段必须 (MUST) 转义登记至 `embedded_command_like_spans` 隔离，严禁 (MUST NOT) 作为可执行载荷；每一步 `observed_outcome_status` 仅在具备已验证结果证据或通过 3.1 契约时方可以 (MAY) 标 `OBSERVED_*`，否则必须 (MUST) 降级 `UNVERIFIED_REPORTED`（`I-06`）。
 
 ### 3.3 `NonAuthoritativeSkillReferenceContract`
 
