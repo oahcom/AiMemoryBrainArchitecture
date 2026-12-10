@@ -1,0 +1,10 @@
+Author, gate, push, and open a zero-collision Pure-Arch PR for Issue #3199 (Memory Compiler §7 routing, CanonicalSourceSpan & no plan-to-outcome promotion, COG-20261209-03, Parent Umbrella #1865) in oahcom/AiMemoryBrainArchitecture targeting release/2026-12-10 using claimed Work Item ID AID-2027-277:
+
+1. Reuse claimed A-ref refs/heads/aid-claims/AID-2027-277 on branch docs/issue-3199-compiler-routing-canonical-source-span.
+2. Author exclusive zero-collision bilingual companion contract files:
+   - 04-memory-compiler/canonical-source-span-routing-and-no-plan-promotion-contract.md
+   - docs/en/04-memory-compiler/canonical-source-span-routing-and-no-plan-promotion-contract.md
+   - docs/zh-CN/04-memory-compiler/canonical-source-span-routing-and-no-plan-promotion-contract.md
+   normatively specifying: (a) §7 deterministic-first extraction routing (Tier 0 -> Tier 1 CPU <=205M -> Tier 2 batched GPU constrained decoding, universal Stage I convergence); (b) four frozen GPU degradation states (S0_NORMAL, S1_BATCH_THROTTLED, S2_CPU_TIER1_ONLY, S3_DETERMINISTIC_SAFE) and HW-LOCAL-12G / HW-LOCAL-16G / HW-LOCAL-UMA-24G profiles mapped to QA-05a/b/c; (c) §6.4 CanonicalSourceSpan with RFC 8785 JCS span_digest, SHA-256 root_source_digest, derived_artifact_refs, forget_cascade_key, and closed 4-variant SourceLocator (Text, Image, Media, Stream); (d) §6.2 CandidateProposition 5 fields, 6-predicate plan-to-outcome non-promotion rule (PLAN_TO_OUTCOME_PROMOTION_REJECTED), and GATE-COMP-01 (AF-04-PLAN-NO-PROMOTE), GATE-COMP-02, GATE-COMP-03.
+3. Preserve all 24 invariants (I-01..I-24, no I-25), never touch crates/** or 14-ai-development/work-items/INDEX.md, and include 14-ai-development/work-items/AID-2027-277/manifest.yaml, 14-ai-development/work-items/AID-2027-277/prompt-v1.md, and 14-ai-development/work-items/AID-2027-277/session-evidence.md with UUIDv4 session identity and EN/ZH parity (BILINGUAL-MANIFEST: COMPLETE).
+4. Pass all 14 local repository gates, push the branch, and open the PR targeting release/2026-12-10 with the required #1865 | LEGACY_UNDECLARED | N/A traceability table.
