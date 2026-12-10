@@ -50,18 +50,19 @@ document_metadata:
 # 单源事件全序、乱序观测与增量/快照保留契约（`SR19-01` / `DF-01`、`DF-03`）
 
 - 源规范：[根级完整规范文档](../../../01-system-architecture/event-ordering-out-of-order-and-delta-retention-contract.md)
-- 源文件版本：273e6c5ab89f818dd28864c7042daaded10aa32e
+- 源版本：9d85a18c0f2d0bed287ff84b43419c94f1ffadf4
 - 英文对应：[Per-Source Event Ordering, Out-of-Order Observations, and Delta/Snapshot Retention Contract](../../en/01-system-architecture/event-ordering-out-of-order-and-delta-retention-contract.md)
 - 状态：`Under-Review` / `Unverified`（面向 Issue `#3455` / `SR19-01` 的 Stage-1 Pure-Arch 规范契约；绑定既有 `I-09`、`I-15`、`I-16`、`I-20` 与 `GOV-DOC-001`/`002`，严禁新增 `I-25`）。
 
 ## 1. 单源全序与三区乱序处理（`I-15`）
 
 - 全序键固定为 `(source_stream_key, source_seq, idempotency_key)`，严格与 `event_time`、`observed_time`、`valid_time` 解耦。
-- **三区乱序处理**：`IN_ORDER` 直接推进 `committed_source_seq`；`BOUNDED_LATE_REORDER` 在 `allowed_lateness_ms` 内重排并生成补偿编译事件；`EXCESSIVELY_LATE_SIDE_PATH` 写入独立旁路审计流触发异步重算，严禁静默丢弃且严禁回退 `committed_source_seq` 或 `Applied` 游标（`I-16`）。
+- **乱序与序列缺口恢复状态机**：`IN_ORDER`（`source_seq == committed_source_seq + 1`）单调推进 `committed_source_seq` 水位；`GAP_WAIT`（`source_seq > committed_source_seq + 1`）在 `allowed_lateness_ms` 内缓存乱序事件且不越过缺口推进水位（缺口闭合后经 `BOUNDED_LATE_REORDER` 生成补偿编译事件）；超时事件转入 `EXCESSIVELY_LATE_SIDE_PATH` 持久化至旁路审计流触发异步重算，绝不得（MUST NEVER）静默丢弃且绝不得（MUST NEVER）回退 `committed_source_seq` 或 `Applied` 游标（`I-16`），重复 `(source_stream_key, source_seq, idempotency_key)` 重放必须（MUST）幂等无操作。
 
 ## 2. Delta 保留边界与 `FALLBACK_FULL_SNAPSHOT` 优先级矩阵
 
-- **保留下限（`AND` 逻辑）**：仅当 `min_delta_retention_hours`（默认 `24h` / 生产高可用 `72h`）**且** `min_delta_versions >= 128` 同时满足时才允许裁剪。
+- **完整快照前置条件**：在存在覆盖待淘汰区间的可验证、可读取完整快照前，严禁（FORBIDDEN）淘汰任何 Delta（`ERR_DELTA_EVICTION_NO_VERIFIED_SNAPSHOT`）。
+- **保留下限（`AND` 逻辑）**：仅当上述可验证快照前置条件满足 **且** `age >= min_delta_retention_hours`（默认 `24h` / 生产高可用 `72h`）**且** `retained_versions >= min_delta_versions`（`min_delta_versions >= 128`）同时满足时才允许裁剪。
 - **保留硬上限（`OR` 逻辑）**：满足 `max_delta_retention_hours = 168h` **或** `max_delta_chain_bytes` 任一条件即强制裁剪。
 - **确定性降级优先级**：（1）`FORGET_FENCE_CROSSED`（`client_forget_fence_generation < authoritative_forget_fence_generation` 时无条件强制全量快照，覆盖保留窗口，守 `I-20`）；（2）`DELTA_HISTORY_EVICTED`；（3）`DELTA_BYTE_RATIO_EXCEEDED`（`> 0.75`）；（4）`DELTA_CHAIN_INTEGRITY_GAP`。
 

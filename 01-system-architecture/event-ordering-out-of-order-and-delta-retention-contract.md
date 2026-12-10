@@ -55,14 +55,15 @@ document_metadata:
 ## 1. Per-Source Total Ordering and Three-Timestamp Separation (`I-15`)
 
 - **Total Order Key**: Every authoritative source stream is totally ordered solely by `(source_stream_key, source_seq, idempotency_key)`, strictly decoupled from `event_time`, `observed_time`, and `valid_time` so cross-source clock skew cannot perturb commit ordering or temporal validity semantics.
-- **Three-Zone Out-of-Order Handling**:
-  - **`IN_ORDER`**: Immediately advances `committed_source_seq` monotonically.
-  - **`BOUNDED_LATE_REORDER`**: Reordered within the bounded lateness window `allowed_lateness_ms` and emits a deterministic compensating compile event.
-  - **`EXCESSIVELY_LATE_SIDE_PATH`**: Events exceeding `allowed_lateness_ms` MUST be routed to an isolated side-path audit stream triggering asynchronous recomputation; they MUST NEVER be silently dropped and MUST NEVER regress `committed_source_seq` or `Applied` cursors (`I-16`).
+- **Out-of-Order & Sequence-Gap Recovery State Machine**:
+  - **`IN_ORDER`**: When `source_seq == committed_source_seq + 1`, immediately advances `committed_source_seq` watermark monotonically.
+  - **`GAP_WAIT` / `BOUNDED_LATE_REORDER`**: When `source_seq > committed_source_seq + 1`, enters `GAP_WAIT` buffering out-of-order events within `allowed_lateness_ms` without advancing `committed_source_seq` past the gap, then reorders and emits a deterministic compensating compile event once gaps close.
+  - **`EXCESSIVELY_LATE_SIDE_PATH` & Idempotent Replay**: Events exceeding `allowed_lateness_ms` MUST persist to an isolated side-path audit stream triggering asynchronous recomputation; they MUST NEVER be silently dropped and MUST NEVER regress `committed_source_seq` or `Applied` cursors (`I-16`). Duplicate `(source_stream_key, source_seq, idempotency_key)` replays MUST execute as idempotent no-ops.
 
 ## 2. Dual Lower-Bound + Hard Upper-Bound Delta Retention
 
-- **Retention Lower Bound (`AND` logic)**: Compaction/pruning of Context Compiler delta history is permitted ONLY when **both** conditions hold: `age >= min_delta_retention_hours` (default `24h`; production HA `72h`) **AND** `retained_versions >= min_delta_versions` (`>= 128`).
+- **Mandatory Full-Snapshot Precondition**: Evicting or compacting any delta range is FORBIDDEN unless a verified, readable full snapshot covering that evicted range already exists (`ERR_DELTA_EVICTION_NO_VERIFIED_SNAPSHOT` fail-closed).
+- **Retention Lower Bound (`AND` logic)**: Compaction/pruning of Context Compiler delta history is permitted ONLY when the verified snapshot precondition holds **AND** **both** conditions hold: `age >= min_delta_retention_hours` (default `24h`; production HA `72h`) **AND** `retained_versions >= min_delta_versions` (`min_delta_versions >= 128`).
 - **Retention Hard Upper Bound (`OR` logic)**: To prevent unbounded disk exhaustion, forced pruning MUST trigger whenever **either** condition holds: `age >= max_delta_retention_hours` (`168h`) **OR** `delta_chain_bytes >= max_delta_chain_bytes`.
 
 ## 3. Deterministic `FALLBACK_FULL_SNAPSHOT` Priority Matrix
