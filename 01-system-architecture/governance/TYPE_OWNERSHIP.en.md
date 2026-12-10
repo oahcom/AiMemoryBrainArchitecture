@@ -10,7 +10,7 @@ document_metadata:
       decision_date: "2026-12-09"
       approved_version:
         scheme: "content-hash"
-        value: "5240d5d1fc668f6f53f4fa421cb48f145adcd045d4e41c1ff9ebadc63da51a1b"
+        value: "be9785fc601377066a82081a77b467d0adbfe03c87a5bfd85edafd861ef49e79"
       approval_scope:
         type: "Full-document"
       approval_applicability: "Applicable-To-Current-Version"
@@ -52,7 +52,7 @@ document_metadata:
 - Document ID: ARCH-TYPE-OWNERSHIP-001
 - Version: 1.0
 - Status: DECIDED
-- English counterpart of: TYPE_OWNERSHIP.md
+- English informative mirror of: [TYPE_OWNERSHIP.md](TYPE_OWNERSHIP.md) (Canonical Normative Authority)
 
 ## 1. Purpose, Scope, and Conclusion
 
@@ -60,7 +60,7 @@ document_metadata:
 
 `DECIDED` means only that the governance rulings have been determined; it does not mean implementation, migration or acceptance is complete. All R01–R10 groups remain `planned`. This registry, a P3 gate PASS or a frozen design must not be represented as completed production type unification.
 
-This document is the Public Type Ownership Registry for AiMemoryBrainArchitecture (§A.2). It determines the unique authoritative definition location for duplicate types across crates, the handling of the other side, public API migration requirements, and atomic commit constraints.
+This document is the informative English mirror of the canonical Public Type Ownership Registry ([TYPE_OWNERSHIP.md](TYPE_OWNERSHIP.md)) for AiMemoryBrainArchitecture (§A.2). It determines the unique authoritative definition location for duplicate types across crates, the handling of the other side, public API migration requirements, and atomic commit constraints.
 
 Scope includes:
 
@@ -89,7 +89,7 @@ OWNER distribution for this ruling:
 | `bmcp-protocol` | 1 |
 | `memory-runtime` | 1 |
 
-This document establishes the authoritative ownership registry for ten public type conflicts. It freezes ownership, resolution, compatibility requirements, dependency changes, and atomic commit constraints. It does not implement production changes. All ten groups remain `planned`. A complete ownership registry does not mean production code has been unified.
+This informative English mirror reflects the canonical authoritative ownership registry ([TYPE_OWNERSHIP.md](TYPE_OWNERSHIP.md)) for ten public type conflicts; in any discrepancy, `TYPE_OWNERSHIP.md` prevails. It freezes ownership, resolution, compatibility requirements, dependency changes, and atomic commit constraints. It does not implement production changes. All ten groups remain `planned`. A complete ownership registry does not mean production code has been unified.
 
 ## 2. Ownership Summary
 
