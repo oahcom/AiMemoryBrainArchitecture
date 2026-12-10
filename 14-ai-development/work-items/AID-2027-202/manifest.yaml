@@ -71,3 +71,21 @@ session_evidence:
     session_evidence_ref: "14-ai-development/work-items/AID-2027-202/session-evidence.md"
 prompt_file: "14-ai-development/work-items/AID-2027-202/prompt-v1.md"
 prompt_sha256: "7de726b629ca72945100eee1392a9ba4138a6c27b9ffb2b2c2213332ec6de50d"
+prompt_bytes: 423
+prompt_file_blob_sha: "3f2fd97f82bd27747480a385d6c9405b6351e94a"
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-202/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-202/prompt-v1.md"
+  blocker_reason: "Independent cold-start reviews and Owner acceptance are not claimed by this Work Item."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
