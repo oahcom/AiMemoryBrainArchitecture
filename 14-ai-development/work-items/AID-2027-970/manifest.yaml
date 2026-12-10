@@ -79,11 +79,13 @@ prompt_file: "14-ai-development/work-items/AID-2027-970/prompt-v1.md"
 prompt_sha256: "f46a9c063a29d2dd668fdb77be6536446291d2c0a45a717c2c4f4341d9d3cb20"
 prompt_bytes: 336
 prompt_file_blob_sha: "1847c74f89f502f893c2608cdec9b0aaab6ad893"
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
 
 session_evidence:
   - role: implementing
     issue_refs:
-      - "#3427"
+      - "#1865"
     implementing_ai_session: 0d2df98c-423e-4adb-abaa-7b7fa430d8d3
     executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-970/prompt-v1.md
     executed_prompt_sha256: "f46a9c063a29d2dd668fdb77be6536446291d2c0a45a717c2c4f4341d9d3cb20"
