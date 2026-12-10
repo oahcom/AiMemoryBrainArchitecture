@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2027-408
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: 3723
+  pull_request_number: null
+  source_branch: feat/pg7-01-adapter-reconnect-fence-first-retry-3723
+  created_at: "2026-12-10T09:30:36Z"
+  expires_at: "2026-12-24T09:30:36Z"
+  nonce: "2cbdc42ac3fae1e502ddaa2bf2b9f93c"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2027-408/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2027-408
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
