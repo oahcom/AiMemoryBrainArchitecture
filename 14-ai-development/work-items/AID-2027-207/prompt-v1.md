@@ -1,0 +1,4 @@
+Author the standalone zero-collision Pure-Arch governance contract for Issue #2621 (V3 Appendix D 16-conflict disposal, BR-06 verification, 01-10 module authority boundaries, and #1865-#1875 umbrella reconciliation) targeting release/2026-12-10:
+1. Create 13-engineering-decisions/v3-appendix-d-and-module-authority-convergence-contract.md and its docs/en/ and docs/zh-CN/ mirrors with 1:1:1 heading tree and RFC 2119 parity, pinned to the exact root blob SHA.
+2. Dispose all 16 Appendix D items (Group A 1, Group B 12, Group C 3) plus D.5.4/D.6/D.7 and BR-06 (NOT-IN-REPO), define 01-10/13 Active vs SUPERSEDED boundaries, and govern #1865-#1875 umbrella reconciliation without modifying crates/**, crate_layers.json, or adding new invariants beyond I-01..I-24.
+3. Register AID-2027-207 provenance bundle (manifest.yaml, prompt-v1.md, session-evidence.md) and pass all local governance validators.
