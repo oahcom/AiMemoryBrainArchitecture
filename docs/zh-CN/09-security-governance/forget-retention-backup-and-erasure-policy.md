@@ -49,9 +49,9 @@ document_metadata:
 
 ## 中文镜像状态
 
-本文件覆盖授权、保留/法律保留、备份与外部副本，以及物理擦除要求。全局完成政策归 I；D 仍独占逻辑 Fence。§3 与 §21 的 I 域全局状态机与 `01-system-architecture/forget-fence-and-completion-contract.md` §7 的 D 域操作阶段（`Requested → FenceEstablished → InventoryOpen` 顺序不可颠倒，`Blocked` 属 D 域运行态阻断而非 I 域全局终态）保持双层对齐。
+本文件覆盖授权、保留/法律保留、备份与外部副本，以及物理擦除要求。全局完成政策归 I；D 仍独占逻辑 Fence。§3 与 §21 的 I 域全局状态机与 `01-system-architecture/forget-fence-and-completion-contract.md` §7.1 的 D 域操作阶段保持多对一双层对齐（`Requested → FenceEstablished → InventoryOpen` 顺序不可颠倒，严格区分 D 域局部规范抑制完成 `CanonicalSuppressionComplete` 与 I 域全局完成边界，`Blocked` 属 D 域运行态阻断而非 I 域全局终态）。
 
-**翻译状态：** 本镜像目前提供中文标题与摘要；为防止未经审定的政策译文被误认为权威，下方保留英文 canonical 正文。完整中文逐段译文及语义一致性尚未完成独立审核。本文件为 Informative，不得单独作为中文规范性依据。
+**翻译状态：** 本镜像提供中文标题、摘要以及本次新增的 §3、§21 规范性对齐条款中文译文；为防止未经审定的历史政策译文被误认为权威，其余存量条款保留英文 canonical 正文。完整中文逐段译文及语义一致性尚未完成独立审核。本文件为 Informative，不得单独作为中文规范性依据。
 
 ---
 
@@ -92,11 +92,11 @@ Recommended high-level phases:
 
 `Requested → Authorized → SuppressionCommitted → InventorySealed → CleanupInProgress → CompletionEvaluated → Completed | CompletedWithPolicyException | Failed | Cancelled`
 
-Cross-layer alignment with `01-system-architecture/forget-fence-and-completion-contract.md` §7 and §21 below:
-- `Authorized` is an admission milestone inside §21 `Requested` exit conditions (prior to D fence creation), not a standalone §21 state.
-- D-domain operational phase order (`Requested → FenceEstablished → InventoryOpen → BarrierDraining → TargetReconciliation → CanonicalSuppressionComplete`) establishes the immediate suppression fence (`FenceEstablished`) before opening dependency inventory (`InventoryOpen`), whereas §21 expresses I-domain global orchestration (`InventorySealed` / `SuppressionEstablished`, remaining `SuppressionPending` under §3.1 until all mandatory domains confirm); D's fence-first order MUST NOT be reversed.
-- `Cancelled` is an administrative abort/withdrawal alias converging to §21 `Failed` (or pre-admission `Rejected`) with non-erasable audit.
-- D-domain `Blocked` is an operational phase associated with non-terminal suspension (`CleanupInProgress`, `ExternalCopyPending`, `BackupPending`, or `Reopened`) and MUST NOT be treated as an I-domain global terminal state.
+与 `01-system-architecture/forget-fence-and-completion-contract.md` §7 及下文 §21 的跨层对齐规范：
+- `Authorized` 是 §21 `Requested` 退出条件中的鉴权准入里程碑（位于 D 域建立围栏之前），而非独立的 §21 枚举状态。
+- D 域操作阶段顺序（`Requested → FenceEstablished → InventoryOpen → BarrierDraining → TargetReconciliation → CanonicalSuppressionComplete`）要求先建立立即抑制围栏（`FenceEstablished`）再打开依赖盘点（`InventoryOpen`），而 §21 表达的是 I 域全局编排视角（`InventorySealed` / `SuppressionEstablished`，在所有必需域确认前按 §3.1 维持 `SuppressionPending`）；D 域先建围栏再开盘点的顺序 MUST NOT 被颠倒。
+- `Cancelled` 为行政中止/撤回别名，统一收敛至 §21 `Failed`（或准入前 `Rejected`），并保留不可擦除审计记录。
+- D 域 `Blocked` 是关联非终态挂起（`CleanupInProgress`、`ExternalCopyPending`、`BackupPending` 或 `Reopened`）的操作阶段，MUST NOT 被视为 I 域全局终态。
 
 The operation phase is not the Memory lifecycle. D's canonical lifecycle semantics remain authoritative. A request cannot be marked completed merely because a canonical Memory lifecycle field changed or a tombstone exists.
 
@@ -391,7 +391,7 @@ A retained backup is **BackupPending** or an explicitly approved **PolicyExcepti
 
 Transitions are monotonic in audit history. A terminal state is not silently edited. A later target discovery, inventory epoch change affecting coverage, invalid ACK, expired exception, failed restore suppression or evidence-integrity failure creates a new evaluation and Reopened state. Reopened does not erase the prior result; it marks the previous result superseded for current assurance.
 
-**Two-layer D/I alignment note:** This §21 global state machine aligns one-to-one with D-domain operational phases in `01-system-architecture/forget-fence-and-completion-contract.md` §7.1: `Requested` aligns with D `Requested` (with `Authorized` as its admission milestone); `SuppressionEstablished` (or `SuppressionPending` in §3.1) and `InventorySealed` reflect I-domain global confirmation/seal views without reversing D's `FenceEstablished → InventoryOpen` order; `BarrierPending` aligns with `BarrierDraining`; `TargetCleanupPending`, `ExternalCopyPending`, and `BackupPending` align with `TargetReconciliation`; `CompletionEvaluated`, `Completed`, and `CompletedWithPolicyException` align with `CanonicalSuppressionComplete`; and `Failed` (including pre-admission `Rejected` and §3 `Cancelled`) aligns with D `Failed`. D-domain `Blocked` is an operational phase associated with non-terminal pending/reopened states (`ExternalCopyPending`, `BackupPending`, `Reopened`) and is not an I-domain global terminal state.
+**D/I 双层对齐说明：** 本 §21 I 域全局状态机与 `01-system-architecture/forget-fence-and-completion-contract.md` §7.1 中的 D 域操作阶段之间为**多对一**映射（而非一对一映射）：`Requested` 对应 D 域 `Requested`（`Authorized` 为其准入里程碑）；`SuppressionEstablished`（或 §3.1 中的 `SuppressionPending`）与 `InventorySealed` 反映 I 域全局确认/封存视图，且不得颠倒 D 域 `FenceEstablished → InventoryOpen` 顺序；`BarrierPending` 对应 `BarrierDraining`；`TargetCleanupPending`、`ExternalCopyPending` 与 `BackupPending` 三个对账态多对一映射至 D 域 `TargetReconciliation`；`CompletionEvaluated`、`Completed` 与 `CompletedWithPolicyException` 三个评估/终态多对一映射至 D 域 `CanonicalSuppressionComplete`，并严格区分 D 域局部规范抑制完成边界（`CanonicalSuppressionComplete`）与 I 域全局完成边界（`Completed` / `CompletedWithPolicyException` 须在 I 域聚合衍生目标、外部副本、备份与例外证据并通过 §22 全局完成硬阻断检查后方可达成）。`Failed`（含准入前 `Rejected` 与 §3 `Cancelled`）对应 D 域 `Failed`；D 域 `Blocked` 仅是关联非终态挂起/重开状态（`ExternalCopyPending`、`BackupPending`、`Reopened`）的操作阶段，并非 I 域全局终态。
 
 ### 22. Global completion hard stops
 

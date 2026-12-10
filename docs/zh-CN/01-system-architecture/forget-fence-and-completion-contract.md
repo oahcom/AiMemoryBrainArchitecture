@@ -52,7 +52,7 @@ document_metadata:
 - 文档 ID：D-FORGET-CONTRACT-001
 - 版本：1.0
 - 源分支：main
-- 源文件版本：e5b2ecf9ef3ef9b18a225bffb25d79a556e6be37
+- 源文件版本：4321c47943bfc04ad9b97dea2000515199aa3a5f
 - 历史源分支 HEAD：6b654d5cffaeb71b01f2b0750daa0abc14eb64b3（仅作来源证据）
 - 源规范：[01-system-architecture/forget-fence-and-completion-contract.md](../../../01-system-architecture/forget-fence-and-completion-contract.md)；本文件和英文文件均为镜像。
 - 对应英文：[Canonical Forget Fence and Completion Contract](../../en/01-system-architecture/forget-fence-and-completion-contract.md)
@@ -237,7 +237,7 @@ ForgetOperation 状态不是 Memory Lifecycle。D 的 Operation 阶段包括 Req
 
 ### 7.1 ForgetOperation D/I 双层权威映射与非法状态迁移拒绝矩阵
 
-D 域操作阶段（`Requested → FenceEstablished → InventoryOpen → BarrierDraining → TargetReconciliation → CanonicalSuppressionComplete`，以及运行态 `Blocked` 与 `Failed`）与 I 域全局状态（`09-security-governance/forget-retention-backup-and-erasure-policy.md` §3 与 §21）遵循下表所示双层权威映射。D 域顺序（`Requested → FenceEstablished → InventoryOpen`）MUST NOT 被颠倒，且 D 域 `Blocked` MUST NOT 被视为 I 域全局终态。
+D 域操作阶段（`Requested → FenceEstablished → InventoryOpen → BarrierDraining → TargetReconciliation → CanonicalSuppressionComplete`，以及运行态 `Blocked` 与 `Failed`）与 I 域全局状态（`09-security-governance/forget-retention-backup-and-erasure-policy.md` §3 与 §21）遵循下表所示双层权威映射，明确体现细粒度 I 域全局状态向 D 域操作阶段的多对一投影关系，并严格区分 D 域局部规范抑制完成与 I 域全局完成边界。D 域顺序（`Requested → FenceEstablished → InventoryOpen`）MUST NOT 被颠倒，且 D 域 `Blocked` MUST NOT 被视为 I 域全局终态。
 
 | 顺序 | D 域操作阶段（`01` §7） | I 域高层摘要（`09` §3） | I 域 §21 全局状态枚举（`09` §21） | 跨层顺序与枚举归属消歧说明 |
 |---|---|---|---|---|
@@ -245,8 +245,8 @@ D 域操作阶段（`Requested → FenceEstablished → InventoryOpen → Barrie
 | 2 | `FenceEstablished` | `SuppressionCommitted` | `SuppressionEstablished` | 遵循 D 域阶段顺序（`Requested → FenceEstablished → InventoryOpen`）：D 域先提交立即抑制围栏，读/派生/投递边界回报抑制确认后进入 `SuppressionEstablished`（未齐前维持 `SuppressionPending`）。 |
 | 3 | `InventoryOpen` | `InventorySealed` | `InventorySealed` | D 域在 `FenceEstablished` 之后进入 `InventoryOpen` 盘点依赖与衍生目标，对应 I 域受影响域清单封存 `InventorySealed`；跨层编排视角与 §21 表序存在差异，D 域先建围栏再开盘点的顺序 MUST NOT 被颠倒。 |
 | 4 | `BarrierDraining` | `CleanupInProgress` | `BarrierPending` | 等待在途读写与围栏前派生任务（lease、retry、DLQ）排空。 |
-| 5 | `TargetReconciliation` | `CleanupInProgress` | `TargetCleanupPending`、`ExternalCopyPending`、`BackupPending` | 本地衍生目标、外部副本（`ExternalCopyPending`）与备份载体（`BackupPending`）对账清理。 |
-| 6 | `CanonicalSuppressionComplete` | `CompletionEvaluated` → `Completed` / `CompletedWithPolicyException` | `CompletionEvaluated`、`Completed`、`CompletedWithPolicyException` | D 域规范层抑制完成，经 I 域 `CompletionEvaluated` 聚合全证据后收敛至 `Completed` 或 `CompletedWithPolicyException`。 |
+| 5 | `TargetReconciliation` | `CleanupInProgress` | `TargetCleanupPending`、`ExternalCopyPending`、`BackupPending` | 多对一（I→D）映射：D 域单一 `TargetReconciliation` 阶段涵盖 I 域 `TargetCleanupPending`（本地衍生目标）、`ExternalCopyPending`（外部副本）与 `BackupPending`（备份载体）三类对账状态。 |
+| 6 | `CanonicalSuppressionComplete` | `CompletionEvaluated` → `Completed` / `CompletedWithPolicyException` | `CompletionEvaluated`、`Completed`、`CompletedWithPolicyException` | 多对一（I→D）映射：`CanonicalSuppressionComplete` 仅代表 D 域局部规范抑制完成，不等于 I 域全局完成；I 域须在 `CompletionEvaluated` 独立聚合跨域衍生目标、外部副本与备份证据，并通过 `09` §22 全局完成硬阻断检查后，方可收敛至全局 `Completed` 或 `CompletedWithPolicyException`。 |
 | 7 | `Blocked`（D 域运行态阻断阶段） | 非 I 域全局终态（仅作为 D 域受阻信号关联 `CleanupInProgress` / `Reopened` 挂起） | 关联非终态挂起：`ExternalCopyPending`、`BackupPending`、`Reopened` | `Blocked` 是 D 域运行态阻断阶段，不直接等价或映射为 I 域全局终态；其退出路径须按 `01` 解除阻断或显式升级为 `Failed`。`Reinstatement — DECIDED` 维持 Phase 1 禁止静默恢复。 |
 | 8 | `Failed` | `Failed` / `Cancelled` | `Failed`（含准入前 `Rejected`） | `Cancelled` 为 `09` §3 行政中止/撤回别名，在 §21 中统一收敛为 `Failed` 或准入前 `Rejected` 并记录不可擦除审计。 |
 

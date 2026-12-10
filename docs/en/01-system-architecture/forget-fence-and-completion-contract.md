@@ -52,7 +52,7 @@ document_metadata:
 - Document ID: D-FORGET-CONTRACT-001
 - Version: 1.0
 - Source branch: main
-- Source revision: e5b2ecf9ef3ef9b18a225bffb25d79a556e6be37
+- Source revision: 4321c47943bfc04ad9b97dea2000515199aa3a5f
 - Historical source branch head: 6b654d5cffaeb71b01f2b0750daa0abc14eb64b3 (provenance only)
 - Source: [01-system-architecture/forget-fence-and-completion-contract.md](../../../01-system-architecture/forget-fence-and-completion-contract.md); this English file and the Chinese counterpart are mirrors.
 - Chinese counterpart: [Canonical Forget Fence 与完成契约](../../zh-CN/01-system-architecture/forget-fence-and-completion-contract.md)
@@ -237,7 +237,7 @@ ForgetOperation state is not Memory lifecycle. D operation phases are Requested,
 
 ### 7.1 Authoritative Two-Layer D/I ForgetOperation Mapping and Illegal Transition Rejection
 
-D-domain operational phases (`Requested → FenceEstablished → InventoryOpen → BarrierDraining → TargetReconciliation → CanonicalSuppressionComplete`, plus operational `Blocked` and `Failed`) and I-domain global states (`09-security-governance/forget-retention-backup-and-erasure-policy.md` §3 and §21) follow the authoritative two-layer mapping below. D's sequence (`Requested → FenceEstablished → InventoryOpen`) MUST NOT be reversed, and D-domain `Blocked` MUST NOT be treated as an I-domain global terminal state.
+D-domain operational phases (`Requested → FenceEstablished → InventoryOpen → BarrierDraining → TargetReconciliation → CanonicalSuppressionComplete`, plus operational `Blocked` and `Failed`) and I-domain global states (`09-security-governance/forget-retention-backup-and-erasure-policy.md` §3 and §21) follow the authoritative two-layer mapping below, with explicit many-to-one projections from finer-grained I-domain states onto D-domain phases and a strict separation between D-domain local canonical suppression completion and I-domain global completion. D's sequence (`Requested → FenceEstablished → InventoryOpen`) MUST NOT be reversed, and D-domain `Blocked` MUST NOT be treated as an I-domain global terminal state.
 
 | Order | D-Domain Operational Phase (`01` §7) | I-Domain High-Level Summary (`09` §3) | I-Domain §21 Global State Enum (`09` §21) | Cross-Layer Ordering and Disambiguation |
 |---|---|---|---|---|
@@ -245,8 +245,8 @@ D-domain operational phases (`Requested → FenceEstablished → InventoryOpen �
 | 2 | `FenceEstablished` | `SuppressionCommitted` | `SuppressionEstablished` | Follows D-domain order (`Requested → FenceEstablished → InventoryOpen`): D commits the immediate suppression fence first; mandatory read/derive/delivery boundaries confirm suppression to enter `SuppressionEstablished` (remaining `SuppressionPending` until all confirm). |
 | 3 | `InventoryOpen` | `InventorySealed` | `InventorySealed` | D opens dependency inventory after `FenceEstablished`, aligning with I's `InventorySealed` domain seal; cross-layer orchestration perspective differs from §21 table order, and D's fence-first order MUST NOT be reversed. |
 | 4 | `BarrierDraining` | `CleanupInProgress` | `BarrierPending` | Drains in-flight reads/writes and pre-fence derived work (leases, retries, DLQ). |
-| 5 | `TargetReconciliation` | `CleanupInProgress` | `TargetCleanupPending`, `ExternalCopyPending`, `BackupPending` | Reconciles local derived targets, external recipient copies (`ExternalCopyPending`), and backup carriers (`BackupPending`). |
-| 6 | `CanonicalSuppressionComplete` | `CompletionEvaluated` → `Completed` / `CompletedWithPolicyException` | `CompletionEvaluated`, `Completed`, `CompletedWithPolicyException` | D canonical suppression completes; I aggregates all evidence at `CompletionEvaluated` and converges to `Completed` or `CompletedWithPolicyException`. |
+| 5 | `TargetReconciliation` | `CleanupInProgress` | `TargetCleanupPending`, `ExternalCopyPending`, `BackupPending` | Many-to-one I-to-D mapping: D's `TargetReconciliation` spans I-domain `TargetCleanupPending` (local derived targets), `ExternalCopyPending` (external recipient copies), and `BackupPending` (backup carriers). |
+| 6 | `CanonicalSuppressionComplete` | `CompletionEvaluated` → `Completed` / `CompletedWithPolicyException` | `CompletionEvaluated`, `Completed`, `CompletedWithPolicyException` | Many-to-one I-to-D mapping: `CanonicalSuppressionComplete` marks only D-domain local canonical suppression completion, not I-domain global completion. I-domain independently aggregates cross-domain, external-copy, and backup evidence at `CompletionEvaluated` and converges to global `Completed` or `CompletedWithPolicyException` only after passing `09` §22 hard stops. |
 | 7 | `Blocked` (D operational phase) | Non-terminal D-domain blocked signal (associated with `CleanupInProgress` / `Reopened`) | Associated non-terminal suspension: `ExternalCopyPending`, `BackupPending`, `Reopened` | `Blocked` is a D-domain operational phase, not an I-domain global terminal state; exit requires resolving the blocker under `01` or explicitly escalating to `Failed`. `Reinstatement — DECIDED` continues to prohibit silent Phase 1 restoration. |
 | 8 | `Failed` | `Failed` / `Cancelled` | `Failed` (including pre-admission `Rejected`) | `Cancelled` is an administrative abort/withdrawal alias in `09` §3 that converges to §21 `Failed` or pre-admission `Rejected` with non-erasable audit. |
 
