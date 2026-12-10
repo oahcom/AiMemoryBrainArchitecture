@@ -26,7 +26,7 @@ document_metadata:
       effective_date: null
     archival:
       archived_date: null
-      archived_reason: null
+      archival_reason: null
       archival_reference: null
   authority:
     canonical_status: Non-Canonical
@@ -39,12 +39,12 @@ document_metadata:
 ---
 
 - Source: [04-memory-compiler/candidate-serialization-profile-and-validation-report-contract.md](../../../04-memory-compiler/candidate-serialization-profile-and-validation-report-contract.md)
-- Source revision: 5406619156742ef014d50382c36d37d475a2a342
+- Source revision: ec412c567ec2555c0231f6fd647673e284a64be9
 
 # Candidate Serialization Profile (JCS/Unicode) & 16-Class Redacted ValidationReport Contract (CM15-04)
 
 ## 1. Scope, Owners, Invariants & Non-Overlap
-- **Scope**: Closes `#3420` (`CM15-04`) and forward-fixes the 3 P1 contract gaps identified after `#3616` (`88ec0983d2d39b085fe346dda07566c610d26a84`), freezing the deterministic candidate serialization profile (`aimba.cm.candidate-ser.v1.jcs`), dual-track Unicode normalization & confusable profile, canonical collection & extension-bag ordering, and zero-echo caller-scoped redacted `ValidationReport` strictly aligned to the 16 canonical top-level error classes in `04-memory-compiler/compiler-overview.md` (§20.3, L316). Zero overlap with `CM14` (`#3391`) and `#3398`.
+- **Scope**: Closes `#3420` (`CM15-04`) and forward-fixes the 3 P1 contract gaps identified after `#3616` (`88ec0983d2d39b085fe346dda07566c610d26a84`), freezing the deterministic candidate serialization profile (`aimba.cm.candidate-ser.v1.jcs`), dual-track Unicode normalization & UTS #39 confusable profile, exhaustive canonical collection & extension-bag ordering, and zero-echo caller-scoped redacted `ValidationReport` strictly aligned to the 16 canonical top-level error classes in `04-memory-compiler/compiler-overview.md` (§20.3, L316). Zero overlap with `CM14` (`#3391`) and `#3398`.
 - **Owners**: Primary `Owner E` (Memory Compiler); co-sign `Owner B` (Domain Model, dual-track text & unknown metadata) and `Owner H` (Security, zero-echo redaction, scoped fingerprints & Unicode confusables), with `Owner I` governing scope-bound key lifecycle (`K_scope`).
 - **Invariants**: Enforces `I-05`, `I-12`, `I-13`, `I-16`, `I-22`, and `I-23`/`I-24`. Stage-2 back-pointers into `04-memory-compiler/compiler-overview.md` are deferred until overlapping Open PRs merge.
 
@@ -53,28 +53,52 @@ document_metadata:
   - Accepts ONLY valid BOM-free UTF-8. UTF-8 BOM, lone surrogates, duplicate object keys, non-finite numbers (`NaN`, `Infinity`, `-Infinity`), integers outside IEEE 754 safe bounds `[-(2^53 - 1), 2^53 - 1]`, or JSON nesting depth exceeding `32` (`[TO_VALIDATE]`) MUST be hard-rejected.
 - **Dual-Track Unicode Fidelity & Frozen Normalization Profile (`I-05`)**:
   - `surface_form_raw`: Preserved code-point-exact as UTF-8; implicit NFKC/NFKD/NFD rewriting is strictly FORBIDDEN.
-  - `normalized_form_versioned`: `{ text, norm_profile, unicode_version, uts39_profile, confusable_flag }` with every parameter frozen:
-    - **Allowed Normalization Form**: `norm_profile` is strictly frozen to `"aimba.unicode.nfc.v1"` (Unicode UAX #15 **NFC** only; NFD/NFKC/NFKD are FORBIDDEN in `v1`). Any unknown or unsupported `norm_profile` MUST be hard-rejected (`SERIALIZATION_PROFILE_UNSUPPORTED/UNKNOWN_PROFILE`).
-    - **Unicode Version Pinning & Compatibility**: `unicode_version` MUST declare an exact pinned Unicode Standard version (`MAJOR.MINOR.PATCH`, e.g., `"15.1.0"`, pinned per profile revision); silent fallback to host-OS locale/ICU defaults is FORBIDDEN. Artifacts normalized under different `unicode_version` values MUST NOT be silently treated as equivalent without explicit re-normalization under the target pinned version; unsupported or unpinned versions MUST be hard-rejected (`SERIALIZATION_PROFILE_UNSUPPORTED/UNSUPPORTED_UNICODE_VERSION`).
-    - **UTS #39 Confusable Profile & Deterministic `confusable_flag`**: Confusable detection is frozen to `"aimba.uts39.skeleton-mixed-script.v1"` using UTS #39 `confusables.txt` pinned to the exact same `unicode_version`. `confusable_flag` MUST be derived deterministically as a pure function of `(text, unicode_version, uts39_profile)`: `true` iff (1) `skeleton(text)` collides with a distinct canonical identifier/reference in the candidate's declared namespace, OR (2) `text` violates UTS #39 Moderately Restrictive mixed-script rules or contains `Default_Ignorable_Code_Point` / Bidi override/isolate controls (`U+202A..U+202E`, `U+2066..U+2069`); otherwise `false`. Heuristic or model-guessed `confusable_flag` values are FORBIDDEN.
-    - **Pre- vs. Post-Normalization Digest Participation**: Two domain-separated digests are frozen so byte-exact provenance (`I-05`) and equivalence determinism coexist unambiguously:
-      1. `raw_surface_digest`: Computed over pre-normalization `surface_form_raw` UTF-8 bytes (domain prefix `"aimba.cm.raw-surface.v1\0"`) solely for provenance, byte-span verification, and lossless round-trip auditing.
-      2. `canonical_candidate_digest`: Computed over the RFC 8785 JCS canonical byte stream (domain prefix `"aimba.cm.canonical-candidate.v1\0"`) in which every dual-track text field contributes its **post-normalization** `normalized_form_versioned` tuple (excluding unnormalized `surface_form_raw` variance). Canonically NFC-equivalent inputs (e.g., `U+00E9` vs. `U+0065 U+0301`) MUST therefore yield one unique deterministic `canonical_candidate_digest`, while `surface_form_raw` and `raw_surface_digest` remain preserved losslessly alongside it.
+  - `normalized_form_versioned`: `{ text, norm_profile, unicode_version, uts39_profile, intrinsic_confusable_flag, namespace_collision_flag, confusable_flag }` with every parameter normatively pinned in the v1 registry:
+    - **Authoritative Version Registry (`v1`)**:
+      - `norm_profile`: strictly `"aimba.unicode.nfc.v1"` (Unicode UAX #15 **NFC** only; NFD/NFKC/NFKD are FORBIDDEN).
+      - `unicode_version`: strictly pinned to **`"15.1.0"`** (Unicode Standard `15.1.0`, UAX #15 NFC tables).
+      - `uts39_profile`: strictly pinned to **`"aimba.uts39.v15.1.0.moderately-restrictive"`** (UTS #39 Revision `30` data files `confusables.txt`, `IdentifierStatus.txt`, and `IdentifierType.txt` for Unicode `15.1.0`).
+      - **Version Compatibility & Upgrade Rule**: Silent fallback to host-OS locale/ICU defaults is FORBIDDEN. Future Unicode upgrades MUST allocate a new versioned profile ID (e.g., `aimba.unicode.nfc.v2`) and require explicit re-normalization; payloads normalized under different `unicode_version` values MUST NOT be silently treated as equivalent. Any unknown `norm_profile` or any `unicode_version`/`uts39_profile` not matching the v1 registry MUST be hard-rejected fail-closed (`SERIALIZATION_PROFILE_UNSUPPORTED/UNKNOWN_PROFILE` or `SERIALIZATION_PROFILE_UNSUPPORTED/UNSUPPORTED_UNICODE_VERSION`).
+    - **Deterministic Two-Part `confusable_flag` Derivation**: Context-free character-policy evaluation and namespace-dependent collision evaluation are strictly separated as two pure functions:
+      1. `intrinsic_confusable_flag = intrinsic_confusable(nfc_text, unicode_version="15.1.0", uts39_profile="aimba.uts39.v15.1.0.moderately-restrictive")`: evaluates `true` iff `nfc_text` (a) violates UTS #39 §5.2 **Moderately Restrictive** mixed-script rules evaluated using Unicode `15.1.0` `Identifier_Status=Allowed` and `Script_Extensions`, OR (b) contains any `Default_Ignorable_Code_Point` or Bidi override/isolate control (`U+202A..U+202E`, `U+2066..U+2069`); otherwise `false`.
+      2. `namespace_collision_flag = namespace_skeleton_collision(nfc_text, namespace_id, canonical_identifier_set, unicode_version="15.1.0")`: when `namespace_id` is non-null, computes UTS #39 §4 `skeleton(nfc_text)` (using Unicode `15.1.0` `confusables.txt`) and evaluates `true` iff there exists `existing_id` in the pre-sorted NFC `canonical_identifier_set(namespace_id)` such that `skeleton(nfc_text) == skeleton(existing_id)` and `nfc_text != existing_id`; when `namespace_id` is null or no collision exists, evaluates `false`.
+      3. Final flag: `confusable_flag = intrinsic_confusable_flag OR namespace_collision_flag`. Heuristic or model-guessed values are FORBIDDEN.
+    - **Underlying Digest Algorithm & Pre- vs. Post-Normalization Digest Participation**: Both digests use **SHA-256** (exact 32-byte raw binary output; serialized in internal metadata as `"sha256:" || lowercase_hex(32 bytes)`):
+      1. `raw_surface_digest = SHA-256(b"aimba.cm.raw-surface.v1\x00" || surface_form_raw_utf8_bytes)`: computed over pre-normalization UTF-8 bytes solely for provenance (`I-05`), byte-span verification, and lossless round-trip auditing.
+      2. `canonical_candidate_digest = SHA-256(b"aimba.cm.canonical-candidate.v1\x00" || jcs_canonical_utf8_bytes)`: computed over the RFC 8785 JCS UTF-8 canonical byte stream in which every dual-track text field contributes its **post-normalization** `normalized_form_versioned` tuple (excluding unnormalized `surface_form_raw` variance and `raw_surface_digest`). Canonically NFC-equivalent inputs (e.g., `U+00E9` vs. `U+0065 U+0301`) MUST therefore yield one unique deterministic `canonical_candidate_digest`, while `surface_form_raw` and `raw_surface_digest` remain preserved losslessly alongside it.
 - **Canonical Collection Ordering (Beyond RFC 8785 Array Preservation)**:
-  - Because RFC 8785 sorts object keys (UTF-16 code unit order) but preserves array order verbatim, every JSON array in the candidate schema MUST be explicitly classified as either:
-    - **Ordered Array (`@order: preserved`)**: Element order is semantically significant (e.g., token sequences, ordered provenance chains, span offset lists). Serializers MUST preserve input order verbatim; re-sorting is FORBIDDEN.
-    - **Logically Unordered Set (`@order: canonical-set`)**: Element order carries no semantics (e.g., tags, scope refs, qualifier sets, unresolved-reason sets, entity mention sets). Before JCS emission and `canonical_candidate_digest` computation, serializers MUST recursively canonicalize each element and sort elements deterministically:
-      1. **Primary Sort Key**: Where the schema declares an explicit scalar key tuple (e.g., `(ref_kind, ref_id)`), sort ascending by UTF-8 byte lexicographical order of each key component; otherwise sort ascending by UTF-8 byte lexicographical order of the element's full JCS-canonicalized UTF-8 byte string (`jcs_bytes`).
-      2. **Deterministic Tie-Breaking & Deduplication**: When primary key components are equal, break ties strictly by ascending UTF-8 byte lexicographical order of full `jcs_bytes`, and deduplicate exact canonical byte duplicates for pure sets (or hard-reject where schema forbids duplicate keys). Runtime hash-map iteration order or unstable sorts are FORBIDDEN.
+  - Because RFC 8785 sorts object keys (UTF-16 code unit order) but preserves array order verbatim, every JSON array in `CandidateEnvelope` (`compiler-overview.md` §6.2) and its nested structures is normatively classified as either `@order: preserved` (input order preserved verbatim; re-sorting FORBIDDEN) or `@order: canonical-set` (recursively canonicalized and deterministically sorted before JCS emission and `canonical_candidate_digest` computation):
+
+| Array Path (`CandidateEnvelope` §6.2 & Nested) | Classification | Canonical Sort-Key Tuple | Duplicate Policy |
+| --- | --- | --- | --- |
+| `source_event_refs[]` | `@order: canonical-set` | `(kind, id, version)` | `dedup-exact`; reject conflicting version on same `(kind, id)` (`MALFORMED_SOURCE/DUPLICATE_CANONICAL_KEY`) |
+| `scope_refs[]` | `@order: canonical-set` | `(scope_kind, scope_id)` | `dedup-exact`; reject conflicting payload on same `(scope_kind, scope_id)` (`MALFORMED_SOURCE/DUPLICATE_CANONICAL_KEY`) |
+| `propositions[]` | `@order: canonical-set` | `(proposition_id)` | `reject-duplicate-id` (`MALFORMED_SOURCE/DUPLICATE_CANONICAL_KEY`); silent dedup FORBIDDEN |
+| `entity_mentions[]` | `@order: canonical-set` | `(span_start_byte, span_end_byte, mention_id)` | `dedup-exact`; reject conflicting `mention_id` (`MALFORMED_SOURCE/DUPLICATE_CANONICAL_KEY`) |
+| `relation_proposals[]` | `@order: canonical-set` | `(subject_ref, predicate, object_ref, proposal_id)` | `dedup-exact`; reject conflicting `proposal_id` (`MALFORMED_SOURCE/DUPLICATE_CANONICAL_KEY`) |
+| `evidence_drafts[]` | `@order: canonical-set` | `(source_ref, span_start_byte, span_end_byte, evidence_id)` | `dedup-exact`; reject conflicting `evidence_id` (`MALFORMED_SOURCE/DUPLICATE_CANONICAL_KEY`) |
+| `temporal_qualifications[]` | `@order: canonical-set` | `(qualifier_kind, interval_start, interval_end, precision)` | `dedup-exact` |
+| `uncertainty[]` | `@order: canonical-set` | `(target_path, uncertainty_kind)` | `dedup-exact` |
+| `unresolved_questions[]` | `@order: canonical-set` | `(nfc_text)` | `dedup-exact` |
+| `provenance_draft.stage_chain[]` | `@order: preserved` | N/A (preserve verbatim) | Preserve verbatim |
+| `evidence_drafts[*].segment_spans[]` | `@order: preserved` | N/A (preserve verbatim) | Preserve verbatim |
+| `propositions[*].ordered_arguments[]` | `@order: preserved` | N/A (preserve verbatim) | Preserve verbatim |
+| `preserved_unknown_metadata.**[*]` | `@order: preserved` (default) | N/A unless pinned descriptor | Preserve verbatim |
+
+  - **Deterministic Sort-Key Tuple Encoding & Tie-Breaking**: For `@order: canonical-set`, each sort-key component is encoded with a 1-byte type tag so mixed or nullable fields have a total order:
+    - `0x00` = missing field; `0x01` = JSON `null`; `0x02` = boolean (`0x00` false < `0x01` true); `0x03` = RFC 8785 finite number (numeric ascending order; `-0` normalized to `0`); `0x04` = NFC UTF-8 string (`u32_be(utf8_byte_len) || utf8_bytes`, compared by unsigned byte lexicographical order).
+    - Composite tuples compare lexicographically component-by-component. Equal primary key tuples tie-break strictly by ascending unsigned byte order of the element's full RFC 8785 JCS UTF-8 bytes (`jcs_bytes`). Runtime hash-map iteration order or unstable sorts are FORBIDDEN.
+  - **Duplicate Handling**: `dedup-exact` removes elements with identical full `jcs_bytes`; `reject-duplicate-id` and conflicting-key rules hard-reject with `MALFORMED_SOURCE/DUPLICATE_CANONICAL_KEY`.
 - **Forward-Compatible Extension Bag (`preserved_unknown_metadata`, `I-16`)**:
   - `preserved_unknown_metadata` is immutable and MUST be included in `canonical_candidate_digest`; silent dropping of unknown fields is FORBIDDEN.
-  - Inside `preserved_unknown_metadata`, all nested JSON objects (at arbitrary depth `<= 32` `[TO_VALIDATE]`) MUST be recursively key-sorted per RFC 8785 JCS with duplicate keys hard-rejected (`MALFORMED_SOURCE/DUPLICATE_KEY`). All nested JSON arrays inside `preserved_unknown_metadata` MUST default to order-preserving (`@order: preserved`) unless an explicit future extension descriptor declares `@order: canonical-set`; silent re-ordering of unknown arrays is FORBIDDEN.
+  - Inside `preserved_unknown_metadata`, all nested JSON objects (at arbitrary depth `<= 32` `[TO_VALIDATE]`) MUST be recursively key-sorted per RFC 8785 JCS with duplicate keys hard-rejected (`MALFORMED_SOURCE/DUPLICATE_KEY`).
+  - All nested JSON arrays inside `preserved_unknown_metadata` MUST default to `@order: preserved`; opting an extension array into `@order: canonical-set` is permitted ONLY via a versioned, integrity-pinned extension descriptor `(extension_id, extension_version, descriptor_sha256)` registered in the active serialization profile. Any unregistered or digest-mismatched descriptor MUST be hard-rejected fail-closed (`SERIALIZATION_PROFILE_UNSUPPORTED/UNREGISTERED_EXTENSION_DESCRIPTOR`).
 
 ## 3. `ValidationReportContract` (16 Canonical Error Classes, Zero-Echo Redaction & Scoped Fingerprints)
 - **Six Dispositions**: `ACCEPTED | ACCEPTED_WITH_WARNINGS | REJECTED_PERMANENT | REJECTED_RETRYABLE | QUARANTINED | DEFERRED`.
 - **16 Canonical Top-Level Error Classes** (strictly bound to `compiler-overview.md:316`; parallel top-level error codes are FORBIDDEN):
   1. `EMPTY_INPUT`
-  2. `MALFORMED_SOURCE` (sub-reasons: `MALFORMED_SOURCE/UTF8_BOM`, `MALFORMED_SOURCE/LONE_SURROGATE`, `MALFORMED_SOURCE/DUPLICATE_KEY`, `MALFORMED_SOURCE/INVALID_JSON`)
+  2. `MALFORMED_SOURCE` (sub-reasons: `MALFORMED_SOURCE/UTF8_BOM`, `MALFORMED_SOURCE/LONE_SURROGATE`, `MALFORMED_SOURCE/DUPLICATE_KEY`, `MALFORMED_SOURCE/DUPLICATE_CANONICAL_KEY`, `MALFORMED_SOURCE/INVALID_JSON`)
   3. `UNSUPPORTED_CONTENT_TYPE/SCHEMA_VERSION`
   4. `MISSING_REQUIRED_FIELD`
   5. `DIGEST_OR_SPAN_MISMATCH`
@@ -87,22 +111,32 @@ document_metadata:
   12. `FORGET_FENCE_BLOCKED`
   13. `CANONICAL_VERSION_CONFLICT`
   14. `ADR_MAPPING_BLOCKED`
-  15. `SERIALIZATION_PROFILE_UNSUPPORTED` (sub-reasons: `SERIALIZATION_PROFILE_UNSUPPORTED/UNSAFE_INTEGER`, `SERIALIZATION_PROFILE_UNSUPPORTED/NON_FINITE_NUMBER`, `SERIALIZATION_PROFILE_UNSUPPORTED/UNKNOWN_PROFILE`, `SERIALIZATION_PROFILE_UNSUPPORTED/UNSUPPORTED_UNICODE_VERSION`, `SERIALIZATION_PROFILE_UNSUPPORTED/MAX_DEPTH_EXCEEDED`)
+  15. `SERIALIZATION_PROFILE_UNSUPPORTED` (sub-reasons: `SERIALIZATION_PROFILE_UNSUPPORTED/UNSAFE_INTEGER`, `SERIALIZATION_PROFILE_UNSUPPORTED/NON_FINITE_NUMBER`, `SERIALIZATION_PROFILE_UNSUPPORTED/UNKNOWN_PROFILE`, `SERIALIZATION_PROFILE_UNSUPPORTED/UNSUPPORTED_UNICODE_VERSION`, `SERIALIZATION_PROFILE_UNSUPPORTED/UNREGISTERED_EXTENSION_DESCRIPTOR`, `SERIALIZATION_PROFILE_UNSUPPORTED/MAX_DEPTH_EXCEEDED`)
   16. `RETRYABLE_DEPENDENCY_UNAVAILABLE`
 - **Zero-Echo Redaction (`I-12`/`I-13`)**: Every report MUST set `redacted_for_caller_scope: true` and emit ONLY JSON Pointer field paths, canonical error class, sub-reason, and a caller-scoped `digest_fingerprint`; echoing raw payload fragments or cross-scope identifiers is strictly FORBIDDEN.
-- **Caller-Scope Domain-Separated Digest Fingerprint & Offline-Guessing Resistance (`compiler-overview.md` §20.3)**:
-  - Emitting bare, unkeyed, or globally cross-scope linkable digest fingerprints (such as raw `SHA-256(payload)` or raw `canonical_candidate_digest`) in `ValidationReport` is strictly FORBIDDEN.
-  - Every `digest_fingerprint` emitted in `ValidationReport` MUST be derived via a keyed PRF (`HMAC-SHA-256`) bound to the authenticated `caller_scope_id` and a non-exportable, server-held, per-scope secret key `K_scope` (minimum 256-bit entropy, derived/rotated under `Owner I` / `Owner H` KMS):
-    `digest_fingerprint = "scfp1:" || hex(HMAC-SHA-256(K_scope, "aimba.validation.fingerprint.v1\0" || len(caller_scope_id) || caller_scope_id || "\0" || digest_kind || "\0" || raw_digest))`
-  - **Security Guarantees**: (1) Identical underlying payloads across distinct `caller_scope_id` values produce cryptographically unlinkable fingerprints; (2) because `K_scope` is secret and non-exportable, offline dictionary/existence probing against low-entropy payloads (e.g., short strings, dates, enums, identifiers) is computationally infeasible; (3) `digest_fingerprint` is diagnostic-only (never a canonical identity key) so `K_scope` rotation does not break candidate identity.
-  - **Fail-Closed on Missing Scope/Key**: If `caller_scope_id` is unverified or `K_scope` is unavailable, the compiler MUST NEVER fall back to an unkeyed hash; it MUST emit `digest_fingerprint: null` or fail closed with `SCOPE_MISMATCH` / `RETRYABLE_DEPENDENCY_UNAVAILABLE`.
+- **Caller-Scope Domain-Separated Digest Fingerprint & Offline-Guessing Resistance**:
+  - **Authority Alignment**: `compiler-overview.md` §20.3 establishes the normative non-disclosure boundary (error details MUST NOT disclose protected content or object existence beyond caller authority). This contract (`CM15-04`) defines the concrete cryptographic fingerprint profile implementing that boundary for `ValidationReport`.
+  - **Prohibition on Bare Digests**: Emitting bare, unkeyed, or globally cross-scope linkable digests (such as raw `SHA-256(payload)` or raw `canonical_candidate_digest`) in `ValidationReport` is strictly FORBIDDEN.
+  - **Unambiguous Byte-Level HMAC-SHA-256 Construction**: Every `digest_fingerprint` emitted in `ValidationReport` MUST be computed using `HMAC-SHA-256(K_scope, M)` where `M` uses unambiguous **4-byte unsigned big-endian (`u32_be`) UTF-8 byte lengths**:
+    `M = u32_be(byte_len(domain_tag)) || domain_tag || u32_be(byte_len(key_version_id)) || utf8(key_version_id) || u32_be(byte_len(caller_scope_id)) || utf8(caller_scope_id) || u32_be(byte_len(digest_kind)) || utf8(digest_kind) || u32_be(32) || raw_digest_bytes`
+    - `domain_tag`: exact ASCII bytes `b"aimba.validation.fingerprint.v1"` (31 bytes).
+    - `key_version_id`: ASCII key-epoch token matching `^[a-z0-9._-]{1,32}$` (e.g., `"kv1"`), cryptographically bound into `M`.
+    - `caller_scope_id`: authenticated non-empty UTF-8 scope identifier from ingress/security context (`Owner I`), UTF-8 byte length `1..=256`.
+    - `digest_kind`: closed ASCII registry — ONLY `"canonical_candidate_digest"`, `"raw_surface_digest"`, or `"evidence_span_digest"` (any unknown value MUST be rejected fail-closed).
+    - `raw_digest_bytes`: exact 32-byte raw binary `SHA-256` output (NOT hex ASCII) of the referenced digest.
+    - **Output Encoding**: `digest_fingerprint = "scfp1:" || key_version_id || ":" || lowercase_hex(HMAC-SHA-256(K_scope, M))` (full 256-bit / 64 lowercase hex chars; truncation is FORBIDDEN).
+  - **Scope-Key Lifecycle (`K_scope`) & Security Guarantees**:
+    - `K_scope` is a non-exportable, server-held secret key (`>= 256`-bit entropy) uniquely bound to `(caller_scope_id, key_version_id)` under `Owner I` / `Owner H` KMS, never derived from caller-supplied material or shared across scopes.
+    - Identical payloads across distinct `caller_scope_id` values yield cryptographically unlinkable fingerprints; because `K_scope` is secret, offline dictionary/existence probing of low-entropy payloads is computationally infeasible.
+    - `digest_fingerprint` is diagnostic-only (never a canonical identity key); key rotation allocates a new `key_version_id` without breaking candidate identity.
+    - **Fail-Closed on Missing Scope/Key**: If `caller_scope_id` is unverified or `K_scope` is missing/revoked/unavailable, the compiler MUST NEVER fall back to an unkeyed hash or shared key; it MUST emit `digest_fingerprint: null` or fail closed with `SCOPE_MISMATCH` / `RETRYABLE_DEPENDENCY_UNAVAILABLE`.
 
-## 4. Falsifiable Verification Gates (`GATE-CM-SER-01..06`)
-| Gate ID | Verification Target | Pass Criterion |
+## 4. Falsifiable Verification Gates (`GATE-CM-SER-01..06`) & Conformance Assertions
+| Gate ID | Verification Target | Normative Pass Criterion & Falsifiable Test Vector |
 | --- | --- | --- |
-| `GATE-CM-SER-01` | `aimba.cm.candidate-ser.v1.jcs` hard-rejects | Rejects UTF-8 BOM, lone surrogates, duplicate keys, `NaN`/`Inf`, unsafe integers outside `[-(2^53-1), 2^53-1]`, unknown `norm_profile`, unsupported `unicode_version`, and nesting depth `> 32` (`[TO_VALIDATE]`). |
-| `GATE-CM-SER-02` | Frozen dual-track Unicode & digest determinism (`I-05`) | Preserves `surface_form_raw` (no implicit NFKC, `raw_surface_digest`); enforces `aimba.unicode.nfc.v1`, pinned `unicode_version`, deterministic UTS #39 `confusable_flag` (`aimba.uts39.skeleton-mixed-script.v1`), and identical `canonical_candidate_digest` for NFC-equivalent inputs. |
-| `GATE-CM-SER-03` | Canonical collection ordering & extension bag (`I-16`) | Enforces `@order: preserved` vs. `@order: canonical-set` (primary key + JCS-byte tie-breaking); `preserved_unknown_metadata` is immutable, recursively JCS-sorted for objects, order-preserving for unknown arrays, and hashed into `canonical_candidate_digest`. |
-| `GATE-CM-SER-04` | 16-class error alignment | `100%` 1:1 alignment with `compiler-overview.md:316`; all serialization/Unicode/depth errors nested strictly as sub-reasons. |
-| `GATE-CM-SER-05` | Zero-echo redaction & scoped fingerprint (`I-12`/`I-13`, §20.3) | `redacted_for_caller_scope: true` mandatory; `0` raw payload fragments echoed; `0` bare/unkeyed global digests; `digest_fingerprint` strictly `scfp1:` HMAC-SHA-256 keyed by `K_scope` + `caller_scope_id` (fail-closed on missing scope/key). |
-| `GATE-CM-SER-06` | Bilingual parity (`I-23`/`I-24`) | `100%` semantic, identifier, and `Source revision` / `源版本` blob SHA alignment across `docs/en/` and `docs/zh-CN/`. |
+| `GATE-CM-SER-01` | `aimba.cm.candidate-ser.v1.jcs` hard-rejects | Rejects UTF-8 BOM (`EF BB BF`), lone surrogates (`\uD800`), duplicate object keys, `NaN`/`Inf`, integers outside `[-(2^53-1), 2^53-1]`, unknown `norm_profile`, `unicode_version != "15.1.0"`, unregistered extension descriptors, and nesting depth `> 32` (`[TO_VALIDATE]`). |
+| `GATE-CM-SER-02` | Frozen Unicode `15.1.0` & digest determinism (`I-05`) | Input pair `"caf\u00e9"` (NFC) vs. `"cafe\u0301"` (NFD) MUST preserve distinct `surface_form_raw` & `raw_surface_digest` while producing byte-identical `canonical_candidate_digest`. Input `"p\u0430ypal"` (Cyrillic `U+0430` mixed with Latin) MUST yield `intrinsic_confusable_flag=true` and `confusable_flag=true`; Bidi override `U+202E` MUST yield `intrinsic_confusable_flag=true`. |
+| `GATE-CM-SER-03` | Exhaustive collection ordering & extension bag (`I-16`) | Reversing `scope_refs[]` or `unresolved_questions[]` (`@order: canonical-set`) MUST yield byte-identical `canonical_candidate_digest`; reversing `provenance_draft.stage_chain[]` or `preserved_unknown_metadata.ext_list[]` (`@order: preserved`) MUST yield distinct `canonical_candidate_digest`; conflicting duplicate `proposition_id` MUST reject with `MALFORMED_SOURCE/DUPLICATE_CANONICAL_KEY`. |
+| `GATE-CM-SER-04` | 16-class error alignment | `100%` 1:1 alignment with `compiler-overview.md:316`; zero parallel top-level error classes; all serialization/Unicode/duplicate/extension/depth errors nested strictly as sub-reasons. |
+| `GATE-CM-SER-05` | Zero-echo redaction & `scfp1:` scoped HMAC (`I-12`/`I-13`, §20.3) | `redacted_for_caller_scope: true` mandatory; `0` raw payload fragments echoed; `0` bare SHA-256 digests emitted; identical 32-byte `raw_digest_bytes` under `caller_scope_id="scope-a"` vs. `"scope-b"` MUST produce distinct `scfp1:<kv>:<64-hex>` values; missing `K_scope` MUST fail closed (`digest_fingerprint: null` / `RETRYABLE_DEPENDENCY_UNAVAILABLE`). |
+| `GATE-CM-SER-06` | Bilingual parity (`I-23`/`I-24`) | `100%` semantic, identifier, metadata-key (`archival_reason`), and `Source revision` / `源版本` blob SHA alignment across `docs/en/` and `docs/zh-CN/`. |
