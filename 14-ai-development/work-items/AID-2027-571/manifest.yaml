@@ -84,7 +84,7 @@ implementation:
 session_evidence:
   - role: "Worker session for Stage 1 specification compliance and AID-2027-571 registration on PR #3724."
     issue_refs:
-      - "#3489"
+      - "#1865"
     implementing_ai_session: NOT_AVAILABLE
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-571/prompt-v1.md"
     executed_prompt_sha256: "a7ee4953c1d5c383ca5ff715bb93d96673718b4071c704e70e25d262342510de"
