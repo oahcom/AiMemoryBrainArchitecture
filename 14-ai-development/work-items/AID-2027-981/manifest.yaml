@@ -87,3 +87,14 @@ documentation:
   - path: "docs/zh-CN/09-security-governance/forget-anti-rollback-recovery-addendum.md"
     relationship: design
     blob_sha: "8c01b14f16df893a0ffc93dc9d8862915076e657"
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted atomic Session Evidence registration; coordinator local application and verification"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-981/session-evidence.md"
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
