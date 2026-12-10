@@ -51,7 +51,7 @@ document_metadata:
 - 版本：1.0.0-draft
 - 状态：**Draft / Candidate**（拟议规范性架构契约；合入并通过 Owner F、D、G、H、I 验收前非最终 SSOT）
 - 源规范：[规范性原文](../../../05-memory-runtime/recall-priority-fairness-and-completeness-envelope-contract.md)
-- 源版本：a927b9371c3e63fe9b286e8b0f03a6285e05c911
+- 源版本: a927b9371c3e63fe9b286e8b0f03a6285e05c911
 - 追踪 Issue：`#3739`（`Wave SR24-03`，Owner F；会签 D / G / H / I）
 - 阶段 1 零碰撞边界：仅新增本独立契约及其 EN/ZH-CN 双语镜像；阶段 2 对 `05-memory-runtime/runtime-scheduling.md` 与 `05-memory-runtime/runtime-overview.md` 的最小交叉引用更新滞后至后续小 PR 完成。与 `SR16-06`（`#3378`）、`SR19-04`（`#3458`）、`SR20-04`（`#3471`）、`SR22-05`（`#3528`）正交无重叠；与 `SR24-06` 统一 `completeness_verdict` 及滞后字段。严禁修改 `crates/**`、`scripts/**`、`00-governance/**` 或 `14-ai-development/work-items/INDEX.md`。
 
