@@ -1,0 +1,12 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261211T084756Z-pr3899-70bb2833
+work_item_id: AID-2027-079
+actor: oahcom
+created_at: '2026-12-11T08:47:56Z'
+reason: 'Rollup PR #3899 absorbs closed predecessor PR claim (Track CH27)'
+related_pr: 3899
+claim_ref_sha: 0d58c95f8583922c4a000a5817ff68241233f715
+issue_number: null
+source_branch: docs/issue-2826-opencode-guardrails-f01-f02
+repository: oahcom/AiMemoryBrainArchitecture
