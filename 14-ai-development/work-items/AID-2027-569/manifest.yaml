@@ -1,4 +1,5 @@
 work_item_id: AID-2027-569
+base_commit_sha: "dc1ef060d3ac9a7d639e4e94993e80a3c9d344f8"
 title: "CM16-03 Recompile Child-Work Identity, Receipt Retention & Outcome Disposition Contract (PR #3718)"
 class: DOC
 risk: UNASSESSED

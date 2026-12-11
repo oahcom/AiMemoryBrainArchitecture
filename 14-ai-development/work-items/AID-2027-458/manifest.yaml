@@ -25,9 +25,23 @@ prompt_status: EXECUTED
 prompt_provenance: VERIFIED
 scope:
   objective: "Deliver zero-collision trilingual Stage 1 contract for Issue #3763 (CM19-03): Compiler ProducerClass Registration (OPEN-D-CLASS-01), EventRef-Only Admission, and Publication Fencing Contract."
-  in_scope: ["04-memory-compiler/compiler-producer-class-eventref-admission-and-publication-fencing-contract.md", "docs/en/04-memory-compiler/compiler-producer-class-eventref-admission-and-publication-fencing-contract.md", "docs/zh-CN/04-memory-compiler/compiler-producer-class-eventref-admission-and-publication-fencing-contract.md", "14-ai-development/work-items/AID-2027-458/manifest.yaml", "14-ai-development/work-items/AID-2027-458/prompt-v1.md", "14-ai-development/work-items/AID-2027-458/session-evidence.md"]
-  out_of_scope: ["crates/**", "14-ai-development/work-items/INDEX.md", "All pre-existing baseline files touched by open PRs (deferred for post-merge folding)"]
-  acceptance_criteria: ["Strictly 6 exclusive new files with zero collision against all open PRs.", "Root, EN, and ZH-CN specs achieve 1:1:1 heading and RFC 2119 verb parity with exact source_revision pin.", "All local governance, bilingual, source-revision, hygiene, and work-item validators pass with EXIT=0."]
+  in_scope:
+    - "04-memory-compiler/compiler-producer-class-eventref-admission-and-publication-fencing-contract.md"
+    - "docs/en/04-memory-compiler/compiler-producer-class-eventref-admission-and-publication-fencing-contract.md"
+    - "docs/zh-CN/04-memory-compiler/compiler-producer-class-eventref-admission-and-publication-fencing-contract.md"
+    - "14-ai-development/work-items/AID-2027-458/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-458/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-458/session-evidence.md"
+  out_of_scope:
+    - "crates/**"
+    - "14-ai-development/work-items/INDEX.md"
+    - "All pre-existing baseline files touched by open PRs (deferred for post-merge folding)"
+  acceptance_criteria:
+    - "Strictly 6 exclusive new files with zero collision against all open PRs."
+    - "Root, EN, and ZH-CN specs achieve 1:1:1 heading and RFC 2119 verb parity with exact\
+  \ source_revision pin."
+    - "All local governance, bilingual, source-revision, hygiene, and work-item validators\
+  \ pass with EXIT=0."
 evidence:
   record: "14-ai-development/work-items/AID-2027-458/session-evidence.md"
   prompt: "14-ai-development/work-items/AID-2027-458/prompt-v1.md"
@@ -56,7 +70,8 @@ implementation:
   status: NOT_APPLICABLE
   summary: "Stage 1 pure-architecture specification only; no runtime code or crates/** changes."
   files_changed: []
-  tests: ["Architecture/runtime tests: NOT RUN; rust-impl-out-of-scope"]
+  tests:
+    - "Architecture/runtime tests: NOT RUN; rust-impl-out-of-scope"
 review:
   required: true
   status: PENDING
