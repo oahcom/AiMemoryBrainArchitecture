@@ -1,0 +1,12 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261211T084756Z-pr3891-57970990
+work_item_id: AID-2027-625
+actor: oahcom
+created_at: '2026-12-11T08:47:56Z'
+reason: 'Rollup PR #3891 absorbs closed predecessor PR claim (Track CH27)'
+related_pr: 3891
+claim_ref_sha: f39c71ae92d2690a2aa7e31c00e32cd0c7532996
+issue_number: 3476
+source_branch: arch/issue-3476-pg5-02-provider-cache-prefix-profile-cooling-fsm
+repository: oahcom/AiMemoryBrainArchitecture
