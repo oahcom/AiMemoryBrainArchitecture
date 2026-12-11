@@ -78,7 +78,6 @@ prompt_file: 14-ai-development/work-items/AID-2027-804/prompt-v1.md
 prompt_sha256: 4a6840b8bde2ecae68473a511aef17a871f50fad06926b796856f28af5a6ba15
 prompt_bytes: 968
 prompt_file_blob_sha: c581dee87d393ee534e634fd584db8b737e353de
-prompt_file_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
 prompt_commit_trace_initial_registration: true
 prompt_status: EXECUTED
 prompt_provenance: VERIFIED
