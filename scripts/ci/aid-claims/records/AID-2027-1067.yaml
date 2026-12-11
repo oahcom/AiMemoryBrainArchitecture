@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2027-1067
+status: CLAIMED
+
+claim:
+  principal: oahcom0831-design
+  actor: oahcom0831-design
+  issue_number: 477
+  pull_request_number: 3972
+  source_branch: fix/issue-477-bilingual-manifest-and-contract-truth
+  created_at: "2026-12-11T18:47:15Z"
+  expires_at: "2026-12-25T18:47:15Z"
+  nonce: "25b5f35bb50487d3a0a74b9707056a61"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2027-1067/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2027-1067
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
