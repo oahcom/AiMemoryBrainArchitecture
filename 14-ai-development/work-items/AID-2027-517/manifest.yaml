@@ -33,12 +33,18 @@ evidence:
   session: "14-ai-development/work-items/AID-2027-517/session-evidence.md"
   implementation: NOT_APPLICABLE
 documentation:
-  - {path: "03-memory-brain/forget-barrier-dlq-convergence-and-state-machine-unification-addendum.md", relationship: design}
-  - {path: "docs/en/03-memory-brain/forget-barrier-dlq-convergence-and-state-machine-unification-addendum.md", relationship: design}
-  - {path: "docs/zh-CN/03-memory-brain/forget-barrier-dlq-convergence-and-state-machine-unification-addendum.md", relationship: design}
-  - {path: "14-ai-development/work-items/AID-2027-517/manifest.yaml", relationship: evidence}
-  - {path: "14-ai-development/work-items/AID-2027-517/prompt-v1.md", relationship: reference}
-  - {path: "14-ai-development/work-items/AID-2027-517/session-evidence.md", relationship: evidence}
+  - path: "03-memory-brain/forget-barrier-dlq-convergence-and-state-machine-unification-addendum.md"
+    relationship: design
+  - path: "docs/en/03-memory-brain/forget-barrier-dlq-convergence-and-state-machine-unification-addendum.md"
+    relationship: design
+  - path: "docs/zh-CN/03-memory-brain/forget-barrier-dlq-convergence-and-state-machine-unification-addendum.md"
+    relationship: design
+  - path: "14-ai-development/work-items/AID-2027-517/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-517/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-517/session-evidence.md"
+    relationship: evidence
 implementation:
   status: IMPLEMENTED
   summary: "Pure-architecture trilingual contract and independent 1-to-1 work-item bundle AID-2027-517 for PR #3544."
