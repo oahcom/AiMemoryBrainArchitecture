@@ -1,0 +1,12 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261211T084756Z-pr3921-2f3000f0
+work_item_id: AID-2027-586
+actor: oahcom
+created_at: '2026-12-11T08:47:56Z'
+reason: 'Rollup PR #3921 absorbs closed predecessor PR claim (Track CH27)'
+related_pr: 3921
+claim_ref_sha: 143561336a99fb078e43437c4f136df00968ba4e
+issue_number: null
+source_branch: e09-3451-forget-legal-hold-contract
+repository: oahcom/AiMemoryBrainArchitecture
