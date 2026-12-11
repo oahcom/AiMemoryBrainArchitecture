@@ -21,6 +21,7 @@ scope:
     - 14-ai-development/PR-GOVERNANCE-001.md
     - docs/en/04-memory-compiler/compiler-stage-contract.md
     - docs/zh-CN/04-memory-compiler/compiler-stage-contract.md
+    - scripts/bilingual_manifest_parser.py
     - scripts/check_bilingual_docs.py
     - scripts/test_check_bilingual_docs.py
     - 14-ai-development/work-items/AID-2027-1067/manifest.yaml
@@ -58,6 +59,7 @@ implementation:
     - 14-ai-development/PR-GOVERNANCE-001.md
     - docs/en/04-memory-compiler/compiler-stage-contract.md
     - docs/zh-CN/04-memory-compiler/compiler-stage-contract.md
+    - scripts/bilingual_manifest_parser.py
     - scripts/check_bilingual_docs.py
     - scripts/test_check_bilingual_docs.py
   tests:

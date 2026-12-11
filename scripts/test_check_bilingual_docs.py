@@ -963,6 +963,13 @@ class CompleteManifestDeclarationTests(unittest.TestCase):
                 "- Pairs covered: all pairs in this PR\n"
                 "-->\n",
             ),
+            (
+                "unclosed_html_comment",
+                "<!-- hidden comment without closing marker\n"
+                "BILINGUAL-MANIFEST: COMPLETE\n"
+                "- Semantic parity reviewed by: reviewer-session-1\n"
+                "- Pairs covered: all pairs in this PR\n",
+            ),
         )
         for name, body in cases:
             with self.subTest(case=name):
@@ -986,7 +993,14 @@ class CompleteManifestDeclarationTests(unittest.TestCase):
         cases = (
             ("negation_prose", "This PR does not declare BILINGUAL-EXCEPTION: APPROVED.\n" + fields),
             ("fenced_code", "```text\nBILINGUAL-EXCEPTION: APPROVED\n```\n" + fields),
+            ("unclosed_html_comment", "<!-- hidden\nBILINGUAL-EXCEPTION: APPROVED\n" + fields),
             ("duplicate", "BILINGUAL-EXCEPTION: APPROVED\nBILINGUAL-EXCEPTION: APPROVED\n" + fields),
+            (
+                "duplicate_field",
+                "BILINGUAL-EXCEPTION: APPROVED\n"
+                + fields
+                + "- Exception Owner: TBD\n",
+            ),
         )
         for name, body in cases:
             with self.subTest(case=name):
@@ -999,6 +1013,20 @@ class CompleteManifestDeclarationTests(unittest.TestCase):
                     head = git(root, "rev-parse", "HEAD")
                     code, combined = run_gate(root, base, head, body=body)
                 self.assertEqual(code, 1, combined)
+
+    def test_pairs_covered_accepts_root_file_and_double_dot_filename(self) -> None:
+        for value in ("README.md", "docs/foo..bar.md"):
+            with self.subTest(value=value):
+                with tempfile.TemporaryDirectory() as tmp:
+                    root = Path(tmp)
+                    base, head = self._commit_pair(root)
+                    body = (
+                        "BILINGUAL-MANIFEST: COMPLETE\n"
+                        "- Semantic parity reviewed by: reviewer-session-1\n"
+                        f"- Pairs covered: {value}\n"
+                    )
+                    code, combined = run_gate(root, base, head, body=body)
+                self.assertEqual(code, 0, combined)
 
 
 if __name__ == "__main__":
