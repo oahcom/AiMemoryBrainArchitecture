@@ -1,0 +1,87 @@
+work_item_id: AID-2027-1015
+title: 'fix(work-items): declare AID-2027-1015 external compiler README docs (#3928)'
+class: DOC
+risk: LOW
+risk_rationale: 'Migrates PR #3928 from AID-2027-077 to 1-to-1 Work Item AID-2027-1015 declaring 3 external 04-memory-compiler README paths (#1868 / #3886); documentation-only metadata registration with zero edits to crates/** or INDEX.md.'
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: 'Architecture Governance (04-memory-compiler)'
+acceptance_authority: 'aimba-release-train (release/2026-12-12)'
+attribution: 'Batch-155 1-to-1 Work Item registration AID-2027-1015 for PR #3928 targeting release/2026-12-12.'
+date: '2026-12-11'
+repository: oahcom/AiMemoryBrainArchitecture
+pull_request: 3928
+base_branch: release/2026-12-12
+base_commit_sha: "c72d25639571977d978ce85e9683b10e2ee5b4bd"
+scope:
+  objective: 'Declare the three external 04-memory-compiler README reading guides for #1868 / #3886 under 1-to-1 Work Item AID-2027-1015 on PR #3928 while keeping AID-2027-077 untouched.'
+  in_scope:
+    - 14-ai-development/work-items/AID-2027-1015/manifest.yaml
+    - 14-ai-development/work-items/AID-2027-1015/prompt-v1.md
+    - 14-ai-development/work-items/AID-2027-1015/session-evidence.md
+  out_of_scope:
+    - Modifying 14-ai-development/work-items/AID-2027-077/**, crates/**, or 14-ai-development/work-items/INDEX.md.
+    - Merging directly into release/* or main.
+  acceptance_criteria:
+    - 'AID-2027-1015 has a create-only A claim ref and B projection bound to PR #3928.'
+    - '14-ai-development/work-items/AID-2027-077/ has zero diff against origin/release/2026-12-12.'
+    - 'All local validators pass with 0 violations.'
+evidence:
+  record: 14-ai-development/work-items/AID-2027-1015/session-evidence.md
+  prompt: 14-ai-development/work-items/AID-2027-1015/prompt-v1.md
+  session: 14-ai-development/work-items/AID-2027-1015/session-evidence.md
+  implementation: NOT_APPLICABLE
+documentation:
+  - path: 04-memory-compiler/README.md
+    relationship: reference
+  - path: docs/en/04-memory-compiler/README.md
+    relationship: reference
+  - path: docs/zh-CN/04-memory-compiler/README.md
+    relationship: reference
+  - path: 14-ai-development/work-items/AID-2027-1015/manifest.yaml
+    relationship: evidence
+  - path: 14-ai-development/work-items/AID-2027-1015/prompt-v1.md
+    relationship: reference
+  - path: 14-ai-development/work-items/AID-2027-1015/session-evidence.md
+    relationship: evidence
+implementation:
+  status: NOT_APPLICABLE
+  summary: 'Documentation-only Work Item AID-2027-1015 declaring external 04-memory-compiler README paths for #1868 / #3886.'
+  files_changed: []
+  tests:
+    - python3 scripts/ci/check_repository_hygiene.py --base 6981b9e68e08f44008cd4b823d2a2f4e0d14cde4 --head HEAD
+    - python3 scripts/ci/pure_arch_policy.py
+    - python3 -m scripts.governance.session_evidence.validate
+    - python3 scripts/ci/check_work_item_uniqueness.py --base 6981b9e68e08f44008cd4b823d2a2f4e0d14cde4 --head HEAD --registry-ref origin/work-item-claims --remote origin --pull-request 3928 --repository oahcom/AiMemoryBrainArchitecture --pull-request-head-ref maint/aid-2027-077-manifest-external-docs-20261211
+session_evidence:
+  - role: 'Batch-155 remediation session for PR #3928 (#1868 / #3886) and AID-2027-1015 registration.'
+    issue_refs:
+      - '#1868'
+    implementing_ai_session: NOT_AVAILABLE
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-1015/prompt-v1.md
+    executed_prompt_sha256: 97e0e872c2fbffab3e34aa98009285d2d75253d47270bb67fe4e9062d07e5c2d
+    executed_prompt_bytes: 619
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: 14-ai-development/work-items/AID-2027-1015/session-evidence.md
+prompt_file: 14-ai-development/work-items/AID-2027-1015/prompt-v1.md
+prompt_sha256: 97e0e872c2fbffab3e34aa98009285d2d75253d47270bb67fe4e9062d07e5c2d
+prompt_bytes: 619
+prompt_file_blob_sha: 0001e6a881100aa79a72d7bc9a4da559fb3ffa47
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: RECONSTRUCTED_NOT_FROZEN
+prompt_provenance: NOT_VERIFIED
+review:
+  required: true
+  status: PENDING
+  implementation_identity: gemini-rmc-executor:oahcom0831-design
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - 14-ai-development/work-items/AID-2027-1015/session-evidence.md
+    - 14-ai-development/work-items/AID-2027-1015/prompt-v1.md
+  blocker_reason: Independent cold-start reviews and Owner acceptance are not claimed by this Work Item.
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
