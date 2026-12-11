@@ -12,7 +12,7 @@ attribution: "User-authorized AI-assisted Session Evidence registration for PR #
 date: "2026-12-11"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-11
-base_commit_sha: "3d73d6bdf6a54a38245be9dca94bbe21b4659c78"
+base_commit_sha: "e143000ca5babd2a1c8bd75df840fcf66dd3c216"
 pull_request: 3474
 branch: docs/pg2-01-3364-bmcp-registry-crosswalk
 scope:

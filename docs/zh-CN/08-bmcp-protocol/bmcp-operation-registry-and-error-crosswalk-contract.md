@@ -60,7 +60,7 @@ document_metadata:
 
 - **主责方**：**Owner C**（Agent 集成）与 **Owner H**（BMCP 协议）。
 - **协同确认方**：**Owner F**（召回/检索命名空间隔离确认）与 **Owner G**（`Applied` 迁移谓词与对账门控确认）。
-- **不变量预算**：本契约 **MUST NOT** 新增架构不变量（严格保持**零新增 `I-01..I-24` 之外的不变量**）。所有规则严格绑定现有架构不变量（`I-01`、`I-13`、`I-16`、`I-18`、`I-20`；文档双语与元信息一致性遵循 `GOV-DOC-001` / `GOV-DOC-002`）。
+- **不变量预算**：本契约 **MUST NOT** 新增架构不变量（严格保持**零新增 `I-01..I-24` 之外的不变量**）。所有规则严格绑定现有架构不变量（`I-01`、`I-10`、`I-11`、`I-13`、`I-16`、`I-18`、`I-20`；文档双语与元信息一致性遵循 `GOV-DOC-001` / `GOV-DOC-002`）。
 - **零碰撞交付边界**：为避免与并行推进的协议及治理赛道（`#3184`、`#3187`、`#3060`、`#3366`）产生合并冲突，`08-bmcp-protocol/protocol-index.md`、`13-engineering-decisions/decision-register.md`、`07-agent-integration/agent-integration-overview.md` 与 `07-agent-integration/agent-integration-guide.md` 中的交叉索引链接及状态回写延后至合并后的索引同步 PR 处理。
 
 ## 2. 正式 BMCP 操作注册表（`bmcp.<family>.<action>.v1`）
@@ -74,19 +74,21 @@ document_metadata:
 - `<action>` MUST 为具备明确变更与幂等语义的动词或动宾蛇形命名（`snake_case`，例如 `fetch`、`deliver`、`stream`、`handshake`、`advertise`、`submit_turn`）。
 - `.v<N>` 为正整数主契约版本（初始基线为 `v1`）。
 
-### 2.2 九大家族规范操作注册表
+### 2.2 九族规范操作注册表
 
-| # | 逻辑家族（§16.2） | 家族标识 | 方向 | 规范 v1 操作 | 变更类别 | 幂等与围栏要求 |
-|---|---|---|---|---|---|---|
-| 1 | Telemetry（遥测） | `telemetry` | `Agent/Adapter -> Brain` | `bmcp.telemetry.report_metrics.v1`, `bmcp.telemetry.report_health.v1` | 非变更（建议性） | 基于 `message_id` 尽力去重；绝不推进业务状态 |
-| 2 | Event Ingress（事件接入） | `event_ingress` | `Producer/Agent -> Brain` | `bmcp.event_ingress.submit_turn.v1`, `bmcp.event_ingress.submit_observation.v1` | 变更（持久化接入） | 强制携带 `HIdempotencyIdentity` 与绑定的 `canonical_payload_sha256`（`I-16`） |
-| 3 | Context Snapshot（上下文快照） | `context_snapshot` | `Brain -> Adapter` | `bmcp.context_snapshot.fetch.v1`, `bmcp.context_snapshot.deliver.v1` | 读取 / 围栏投递 | 受快照 epoch 版本围栏约束；允许同键重试 |
-| 4 | Context Delta（上下文增量） | `context_delta` | `Brain -> Adapter` | `bmcp.context_delta.stream.v1`, `bmcp.context_delta.apply_patch.v1` | 单调状态增量 | 严格按单调增量序列 / 游标围栏有序推进 |
-| 5 | Delivery（投递） | `delivery` | `Brain -> Adapter` | `bmcp.delivery.dispatch_envelope.v1`, `bmcp.delivery.confirm_receipt.v1` | 至少一次投递 | 基于 `HIdempotencyIdentity` 去重；签收不等于 `Applied`（`I-18`） |
-| 6 | Acknowledgement（确认） | `acknowledgement` | `Adapter -> Brain` | `bmcp.acknowledgement.ack_delivery.v1`, `bmcp.acknowledgement.nack_delivery.v1` | 状态通知 | 按 `(delivery_id, ack_type)` 幂等；MUST NOT 伪造 Owner G `Applied` |
-| 7 | Capability Negotiation（能力协商） | `capability_negotiation` | `Bidirectional`（双向） | `bmcp.capability_negotiation.handshake.v1`, `bmcp.capability_negotiation.advertise.v1` | 控制 / 协商 | 在 MCP `2026-07-28` 下保持无状态安全；主版本不兼容必须 fail-closed |
-| 8 | Forget / Revocation（遗忘/撤销） | `forget_revocation` | `Brain/I -> Adapter`（及授权控制请求） | `bmcp.forget_revocation.issue_directive.v1`, `bmcp.forget_revocation.confirm_purge.v1` | 高权限变更 | 强制权限令牌、撤销 epoch 围栏与 `HIdempotencyIdentity`（`I-13`、`I-20`） |
-| 9 | Administrative Governance（管理治理） | `admin_governance` | `I/Control Plane -> Adapter/Gateway` | `bmcp.admin_governance.rotate_policy.v1`, `bmcp.admin_governance.quarantine_adapter.v1` | 控制面变更 | 严格 RBAC/策略校验、审计留痕与幂等策略修订（`I-13`、`I-20`） |
+每个操作族保留 `agent-integration-overview.md` §16.2 的族级归属与处置，同时按规范 v1 操作逐一明确发起方 -> 接收方方向：
+
+| # | 逻辑族 (§16.2) | 族标识 (Slug) | 规范 v1 操作（显式发起方 -> 接收方方向） | 变更类别 | 幂等与 Fencing 要求 |
+|---|---|---|---|---|---|
+| 1 | Telemetry | `telemetry` | `bmcp.telemetry.report_metrics.v1`（`Agent/Adapter -> Brain`）、`bmcp.telemetry.report_health.v1`（`Agent/Adapter -> Brain`） | 非变更（建议性） | 基于 `message_id` 尽力去重；绝不推进状态 |
+| 2 | Event Ingress | `event_ingress` | `bmcp.event_ingress.submit_turn.v1`（`Producer/Agent -> Brain`）、`bmcp.event_ingress.submit_observation.v1`（`Producer/Agent -> Brain`） | 变更（持久化接入） | 强制 `HIdempotencyIdentity` + 绑定 `canonical_payload_sha256`（`I-16`） |
+| 3 | Context Snapshot | `context_snapshot` | `bmcp.context_snapshot.deliver.v1`（`Brain -> Adapter`）、`bmcp.context_snapshot.fetch.v1`（`Adapter -> Brain` 拉取请求，返回 `Brain -> Adapter` 快照载荷） | 只读 / 受围栏交付 | 按快照 epoch 实施版本围栏；相同键重试安全 |
+| 4 | Context Delta | `context_delta` | `bmcp.context_delta.stream.v1`（`Brain -> Adapter`）、`bmcp.context_delta.apply_patch.v1`（`Brain -> Adapter`） | 单调状态增量 | 按单调增量序列 / 游标围栏严格保序 |
+| 5 | Delivery | `delivery` | `bmcp.delivery.dispatch_envelope.v1`（`Brain -> Adapter`）、`bmcp.delivery.confirm_receipt.v1`（`Adapter -> Brain` 传输回执回调） | 至少一次交付 | 按 `HIdempotencyIdentity` 去重；回执 != `Applied`（`I-18`） |
+| 6 | Acknowledgement | `acknowledgement` | `bmcp.acknowledgement.ack_delivery.v1`（`Adapter -> Brain`）、`bmcp.acknowledgement.nack_delivery.v1`（`Adapter -> Brain`） | 状态通知 | 按 `(delivery_id, ack_type)` 幂等；绝不得伪造 Owner G `Applied` |
+| 7 | Capability Negotiation | `capability_negotiation` | `bmcp.capability_negotiation.handshake.v1`（`Bidirectional`）、`bmcp.capability_negotiation.advertise.v1`（`Bidirectional`） | 控制 / 协商 | MCP `2026-07-28` 下无状态安全；主版本不兼容时 fail-closed |
+| 8 | Forget / Revocation | `forget_revocation` | `bmcp.forget_revocation.issue_directive.v1`（`Brain/I -> Adapter`）、`bmcp.forget_revocation.confirm_purge.v1`（`Adapter -> Brain/I` 清除确认） | 高权限变更 | 强制权威令牌、撤销 epoch 围栏与 `HIdempotencyIdentity`（`I-13`、`I-20`） |
+| 9 | Administrative Governance | `admin_governance` | `bmcp.admin_governance.rotate_policy.v1`（`I/Control Plane -> Adapter/Gateway`）、`bmcp.admin_governance.quarantine_adapter.v1`（`I/Control Plane -> Adapter/Gateway`） | 控制面变更 | 严格 RBAC/策略校验、审计留痕与幂等策略修订（`I-13`、`I-20`） |
 
 ### 2.3 F 归属召回/检索隔离契约
 
@@ -115,7 +117,7 @@ document_metadata:
 | Owner H（三元组） | `message_id` | 单条物理 BMCP 消息/信封全局唯一；**每次物理线缆传输轮换** | 归属 H；每次物理线缆消息均唯一，并在诊断日志中记录关联的 `AgentAttemptId` |
 | Owner H（三元组） | `correlation_id` | 端到端逻辑工作流/事务链标识；跨跳不可变 | 在多跳请求/响应/回调链中保持不变；MUST NOT 覆盖 `causation_id` |
 | Owner H（三元组） | `causation_id` | 直接触发当前消息的前驱 `message_id`（或源事件 ID） | 构成严格因果 DAG；MUST 指向直接前驱，严禁泛化为根 `correlation_id` |
-| Owner H / E（幂等） | `Operation Idempotency Identity` -> `HIdempotencyIdentity` | 查找元组 `(protocol_domain, authority_ref, tenant_or_scope_ref, operation_kind, key_profile, idempotency_key)` **绑定至**不可变 `canonical_payload_sha256` | 无损绑定 `h-idempotency-namespace-and-replay-boundary-contract.md` §3.1（`protocol_domain="bmcp"`、`operation_kind=bmcp.<family>.<action>.v<N>`）。默认去重作用域为 `(authority_ref, tenant_or_scope_ref, operation_kind)`；`principal_id` 为 I 归属授权输入（`R-ID-04`），非经专门评审的 profile 声明稳定 `agent_authority_ref` 不作为默认去重维度。相同查找元组搭配不同 `canonical_payload_sha256` MUST 以 `-32031` fail-closed（`I-16`） |
+| Owner H / E（幂等） | `Operation Idempotency Identity` -> `HIdempotencyIdentity` | 查找元组 `(protocol_domain, authority_ref, tenant_or_scope_ref, operation_kind, key_profile, idempotency_key)` **绑定至**不可变 `canonical_payload_sha256` | 无损绑定 `h-idempotency-namespace-and-replay-boundary-contract.md` §3.1（该文档当前仍为 `Draft/Candidate/Informative`，本契约不单方面批准 H 线缆冻结；`protocol_domain="bmcp"`、`operation_kind=bmcp.<family>.<action>.v<N>`）。默认去重作用域为 `(authority_ref, tenant_or_scope_ref, operation_kind)`；`principal_id` 为 I 归属授权输入（`R-ID-04`），非经专门评审的 profile 声明稳定 `agent_authority_ref` 不作为默认去重维度。相同查找元组搭配不同 `canonical_payload_sha256` MUST 以 `-32031` fail-closed（`I-16`） |
 | 可观测性（`C-DEC-006`） | `traceparent` | W3C Trace Context（`version-trace_id-parent_id-trace_flags`） | 仅用于遥测与可观测性关联；严格非权威、非幂等 |
 
 ### 3.2 五条身份铁律（`R-ID-01` 至 `R-ID-05`）
@@ -165,17 +167,23 @@ JSON-RPC 2.0 应用错误码区间 **`-32030` 至 `-32036`** 专供本契约保�
 
 ## 5. `C-DEC-003` 五态交接与重放安全对齐（`PG2-04`）
 
-### 5.1 五态 `provider_outcome` 映射表（`C-DEC-003` 批准目标契约）
+### 5.1 五态 `provider_outcome` 对照矩阵（`C-DEC-003` 批准契约）
 
-*状态说明：`C-DEC-003` 在 `13-engineering-decisions/decision-register.md` 中仍为 `CANDIDATE (exact joint adoption OPEN)`，待 C/H/G 联合正式批准。本节定义供联合批准采纳的规范目标矩阵。*
+*状态说明：`C-DEC-003` 在 `13-engineering-decisions/decision-register.md` 中仍保持 `CANDIDATE (exact joint adoption OPEN)`，等待 C/H/G 联合正式批准。本节定义该批准流程的规范目标矩阵。*
 
-| `C-DEC-003` `provider_outcome` | 证据依据与副作用确定性 | 强制 `retry_disposition` | Owner G `Applied` 迁移谓词 |
-|---|---|---|---|
-| `HANDOFF_ACCEPTED` | **仅限交接边界已接收**；不构成提供方执行完成或 `PROVEN_COMMITTED` 副作用提交（按 `TR1C-POE-MUST-05` 处于 `EXECUTION_NOT_REPORTED` / 待权威提供方、E 与 G 证据） | `DO_NOT_RETRY` *（等待或对账下游执行/E/G 证据）* | **不自动构成 `Applied`**。在权威 E/G 持久化提交与见证校验完成前，Owner G `Applied` 保持 `FALSE`（`I-10`、`I-18`）。 |
-| `HANDOFF_REJECTED` | 显式交接边界拒绝；`PROVEN_NONE` | `DO_NOT_RETRY` *（仅在伴随 `-32035` 时允许 `RETRY_SAME_KEY`）* | `FALSE`（未应用；可安全上报确定性失败或在 `-32035` 下同键重试）。 |
-| `NOT_INVOKED` | C 归属的肯定性出站前证据确证该 Attempt 未越过出站边界；`PROVEN_NONE` | `RETRY_SAME_KEY` *（轮换 `AgentAttemptId` 与 `message_id`）* | `FALSE`（远端副作用确证不存在；按 `R-ID-02` 安全重试）。 |
-| `UNKNOWN` | 依据现有证据无法判定是否越过边界或权威结果；`SIDE_EFFECT_UNKNOWN` | `RECONCILE_FIRST` | **阻断（`PENDING_RECONCILIATION`）**。在 `PG2-04` 对账解析是否出站与权威状态前，Owner G MUST NOT 迁移至 `Applied` 或终态失败。 |
-| `IN_DOUBT` | 交接或副作用可能已发生，但权威结果不可得；`SIDE_EFFECT_UNKNOWN` | `RECONCILE_FIRST` *（保留直至对账完成并**抑制针对同一逻辑意图的不安全新 Attempt**）* | **阻断（`PENDING_RECONCILIATION`）**。在 `PG2-04` 对账解析出权威状态前，Owner G MUST NOT 迁移至 `Applied` 或终态失败，且 C MUST 抑制不安全的新 Attempt。 |
+遵循 `CSubmitOutcome 1.0.1`（`SideEffectStatus` 枚举：`PROVEN_OCCURRED | PROVEN_NONE | POSSIBLE_OR_UNKNOWN`）及 Owner G 的精确双轴消费契约（`phase-3.8.18-g-exact-review-h-unified-1.2.14-csubmitoutcome-1.0.1-fullpath.md` §2），`provider_outcome` 与 C 归属的 `SideEffectStatus` 必须成对评估——严禁坍缩为单一标签——并与 BMCP 归一化 `outcome_certainty`（`PROVEN_NONE | PROVEN_COMMITTED | SIDE_EFFECT_UNKNOWN`）保持清晰区分：
+
+| `C-DEC-003` `provider_outcome` | C 归属 `SideEffectStatus` 与证据依据 | 归一化 BMCP `outcome_certainty` | 强制 `retry_disposition` | Owner G `Applied` 处置 |
+|---|---|---|---|---|
+| `HANDOFF_ACCEPTED` | `PROVEN_OCCURRED` *（仅确认交接边界已受理；提供方执行仍处于 `EXECUTION_NOT_REPORTED`，遵循 `TR1C-POE-MUST-05`）* | `SIDE_EFFECT_UNKNOWN` *（在权威提供方/E/G 提交证据确立 `PROVEN_COMMITTED` 前）* | `DO_NOT_RETRY` *（等待或对账下游执行与 E/G 证据）* | **仅具备进入完整 G Predicate 评估的资格；绝不自动 `Applied`**。必须重新验证全部 I/D/Scope/Environment/Context/session/capability/lineage 条件与见证证明（`I-10`、`I-18`）。 |
+| `HANDOFF_REJECTED` | `PROVEN_NONE` *（必须具备权威 no-handoff 证据；仅 `HANDOFF_REJECTED` 标签本身不能证明无副作用）* | `PROVEN_NONE` | `DO_NOT_RETRY` *（仅当配对 `-32035` 时允许 `RETRY_SAME_KEY`）* | **禁止**（`FALSE`；保留负面历史；不得受保护复用）。 |
+| `HANDOFF_REJECTED` | `POSSIBLE_OR_UNKNOWN` *（缺少权威 no-handoff 证据；按未解决/`IN_DOUBT` 处置）* | `SIDE_EFFECT_UNKNOWN` | `RECONCILE_FIRST` *（抑制不安全新 Attempt；使用同一 attempt/key 对账）* | **禁止**（`FALSE`；在权威 `PG2-04` 对账完成前持续抑制）。 |
+| `HANDOFF_REJECTED` | `PROVEN_OCCURRED` *（尽管被拒但副作用已发生；必须保留副作用已发生事实）* | `SIDE_EFFECT_UNKNOWN` *（严禁坍缩为 `PROVEN_NONE` 或 retry-as-new）* | `RECONCILE_FIRST` *（保留副作用已发生事实；严禁 retry-as-new）* | **禁止**（`FALSE`；在权威对账完成前持续抑制）。 |
+| `NOT_INVOKED` | `PROVEN_NONE` *（必须同时具备权威 no-handoff 与 not-invoked 出站前证据）* | `PROVEN_NONE` | `RETRY_SAME_KEY` *（后续 Attempt 须重新检查门禁并按 `R-ID-02` 轮换 `AgentAttemptId` 与 `message_id`）* | 当前 Attempt **禁止**（`FALSE`）。 |
+| `UNKNOWN` | `POSSIBLE_OR_UNKNOWN` *（无法依据现有证据确定是否跨越边界或权威结果）* | `SIDE_EFFECT_UNKNOWN` | `RECONCILE_FIRST` *（保留同一 request/attempt/provider 键；严禁 retry-as-new）* | **禁止**（`PENDING_RECONCILIATION`；在 `PG2-04` 对账确立权威状态前持续抑制）。 |
+| `IN_DOUBT` | `POSSIBLE_OR_UNKNOWN` *（交接或副作用可能已发生，但权威结果不可用）* | `SIDE_EFFECT_UNKNOWN` | `RECONCILE_FIRST` *（保留同一 request/attempt/provider 键；**抑制不安全新 Attempt**；严禁 retry-as-new）* | **禁止**（`PENDING_RECONCILIATION`；在 `PG2-04` 对账确立权威状态前抑制不安全新 Attempt）。 |
+
+任何经证明相互矛盾的 `(provider_outcome, SideEffectStatus)` 或证据组合均判定为 `INVALID`；证据缺失或不可用则判定为 `UNKNOWN`。C 与 G 均不得将 `UNKNOWN`/`IN_DOUBT` 降级转换为 `NOT_INVOKED`、`HANDOFF_REJECTED` 或安全中止。
 
 ### 5.2 重放安全铁律（MCP `2026-07-28` `SEP-2575`）
 
@@ -205,8 +213,8 @@ JSON-RPC 2.0 应用错误码区间 **`-32030` 至 `-32036`** 专供本契约保�
 | 不变量 | 本契约的落地约束 |
 |---|---|
 | `I-01` | 维护 9 大 BMCP 家族单一事实来源，并将 Owner F 所属 `f.recall.*` 严格隔离于 BMCP 之外 |
-| `I-10` | 将上下文投递的 `Applied` 严格门控于显式适配器确认与 Owner G 见证证明（`context_delivery` 家族与第 5.1 节；绝不因 `HANDOFF_ACCEPTED` 自动置为 `Applied`） |
-| `I-11` | 通过将 `context_delivery` / `turn_state` 协议操作与 C 侧推理执行及运行时装配解耦，维护既定的推理上下文装配边界 |
+| `I-10` | 将上下文投递的 `Applied` 严格门控于显式适配器确认与 Owner G 见证证明（`context_snapshot`、`context_delta`、`delivery` 与 `acknowledgement` 家族与第 5.1 节；绝不因 `HANDOFF_ACCEPTED` 自动置为 `Applied`） |
+| `I-11` | 通过将 `context_snapshot`、`context_delta`、`delivery` 与 `event_ingress` 协议操作与 C 侧推理执行及运行时装配解耦，维护既定的推理上下文装配边界 |
 | `I-13` / `I-20` | 在接收 `forget_revocation`、`admin_governance` 或状态变更操作前，强制校验显式作用域/权限、跨租户/跨主体身份隔离与有效权威/epoch 围栏（`I-13`、`R-ID-04`）及遗忘与保留治理边界（`I-20`） |
 | `I-16` | 将变更操作绑定至 H 的 `HIdempotencyIdentity` + 不可变 `canonical_payload_sha256`（`R-ID-02`、`R-ID-05`、`-32031`） |
 | `I-18` | 严禁传输层 `2xx`、MCP `isError: false` 或 `HANDOFF_ACCEPTED` 伪造 E `Accepted` 或 G `Applied` |
