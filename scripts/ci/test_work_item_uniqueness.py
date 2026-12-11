@@ -1980,5 +1980,93 @@ class OrphanClaimRefBaselineTests(unittest.TestCase):
             )
 
 
+class LegacyLowercaseClaimedBaselineTests(unittest.TestCase):
+    """Legacy lowercase status: claimed is exempt only when exact SHA is pinned."""
+
+    def read_records(
+        self, repo: Path, work_item_id: str, sha: str, baseline: dict[str, str]
+    ) -> tuple[dict, list[str]]:
+        previous = Path.cwd()
+        os.chdir(repo)
+        try:
+            with unittest.mock.patch.dict(
+                checker.LEGACY_LOWERCASE_CLAIMED_BASELINE, baseline, clear=True
+            ):
+                return checker.read_aid_claim_records({work_item_id: sha})
+        finally:
+            os.chdir(previous)
+
+    def lowercase_claimed_tip(self, repo: Path, work_item_id: str) -> str:
+        record_path = f"scripts/ci/aid-claims/records/{work_item_id}.yaml"
+        sha = commit_file(
+            repo,
+            record_path,
+            f"work_item_id: {work_item_id}\nstatus: claimed\npull_request: 17\n",
+            "legacy lowercase claimed tip",
+        )
+        git(repo, "update-ref", f"refs/heads/aid-claims/{work_item_id}", sha)
+        return sha
+
+    def test_pinned_lowercase_claimed_ref_is_normalized_and_accepted(self):
+        with tempfile.TemporaryDirectory() as temp:
+            repo, _ = init_repo(Path(temp))
+            work_item_id = "AID-2027-201"
+            sha = self.lowercase_claimed_tip(repo, work_item_id)
+            records, problems = self.read_records(
+                repo, work_item_id, sha, {work_item_id: sha}
+            )
+            self.assertEqual(problems, [])
+            self.assertEqual(records[work_item_id]["status"], "CLAIMED")
+
+    def test_wrong_sha_for_lowercase_claimed_ref_is_rejected(self):
+        with tempfile.TemporaryDirectory() as temp:
+            repo, _ = init_repo(Path(temp))
+            work_item_id = "AID-2027-201"
+            sha = self.lowercase_claimed_tip(repo, work_item_id)
+            records, problems = self.read_records(
+                repo, work_item_id, sha, {work_item_id: "0" * 40}
+            )
+            self.assertEqual(records, {})
+            self.assertTrue(
+                any("unknown status 'claimed'" in p for p in problems), problems
+            )
+
+    def test_unregistered_lowercase_claimed_ref_is_rejected(self):
+        with tempfile.TemporaryDirectory() as temp:
+            repo, _ = init_repo(Path(temp))
+            work_item_id = "AID-2026-279"
+            sha = self.lowercase_claimed_tip(repo, work_item_id)
+            records, problems = self.read_records(repo, work_item_id, sha, {})
+            self.assertEqual(records, {})
+            self.assertTrue(
+                any("unknown status 'claimed'" in p for p in problems), problems
+            )
+
+
+    def test_pinned_aid_2027_902_lowercase_claimed_ref_is_accepted(self):
+        with tempfile.TemporaryDirectory() as temp:
+            repo, _ = init_repo(Path(temp))
+            work_item_id = "AID-2027-902"
+            sha = self.lowercase_claimed_tip(repo, work_item_id)
+            records, problems = self.read_records(
+                repo, work_item_id, sha, {work_item_id: sha}
+            )
+            self.assertEqual(problems, [])
+            self.assertEqual(records[work_item_id]["status"], "CLAIMED")
+
+    def test_wrong_sha_for_aid_2027_902_lowercase_claimed_ref_is_rejected(self):
+        with tempfile.TemporaryDirectory() as temp:
+            repo, _ = init_repo(Path(temp))
+            work_item_id = "AID-2027-902"
+            sha = self.lowercase_claimed_tip(repo, work_item_id)
+            records, problems = self.read_records(
+                repo, work_item_id, sha, {work_item_id: "1" * 40}
+            )
+            self.assertEqual(records, {})
+            self.assertTrue(
+                any("unknown status 'claimed'" in p for p in problems), problems
+            )
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
