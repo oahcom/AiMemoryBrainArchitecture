@@ -1,9 +1,11 @@
 schema_version: 2
-work_item_id: AID-2027-567
-event_type: PR_BOUND
-actor: oahcom
+event_type: "PR_BOUND"
+work_item_id: "AID-2027-567"
+actor: "oahcom"
 created_at: "2026-12-10T14:40:17Z"
 reason: "Bind pull request #3607 to the existing create-only A claim so the uniqueness gate can attribute the introduction."
 related_pr: 3607
 pull_request_number: 3607
+issue_number: 3424
+source_branch: "e08-3424-idempotency-key-profile-contract"
 claim_ref_sha: "6d9cefa79428856e85c372c8d8d2d5871dc624b6"
