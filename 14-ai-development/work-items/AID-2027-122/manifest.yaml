@@ -1,0 +1,122 @@
+work_item_id: AID-2027-122
+title: "Bind PR #3347 storage connection-local restore fence contract (#3226) to a dedicated Work Item"
+class: DOC
+risk: UNASSESSED
+risk_rationale: >-
+  This Work Item records scope and session provenance for the three existing
+  bilingual storage connection-local restore-fence contract deliverables in
+  PR #3347 and brings the PR into compliance with the Session Evidence and
+  Work Item claim gates. It does not modify runtime code, Rust crates, CI
+  validators, or any referenced Issue body. No human Owner risk assessment is
+  recorded.
+status: CLAIMED
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: >-
+  User-authorized Session Evidence remediation for PR #3347. The three
+  bilingual storage connection-local restore-fence contract files were authored
+  in prior commits d30e97ac87247e2338d26f758772c1cbd23162ae,
+  3163de36c71f5deaf1ba8bf3dad391736cfcac6a, and
+  d590cf9e882b0a6bb2a0fdafa6b9ddc9ee7a96f2. No prior AI session UUID was
+  recorded on those commits and none is fabricated here.
+
+date: "2026-12-10"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: release/2026-12-10
+
+scope:
+  objective: >-
+    Establish a dedicated, officially claimed Work Item (AID-2027-122) for
+    PR #3347 (Issue #3226), confirm synchronization with
+    origin/release/2026-12-10 (behind_by=0), and bind its three existing
+    storage connection-local restore-fence contract deliverables to an accurate
+    Session Evidence record without modifying those three deliverable files or
+    any referenced GitHub Issue body.
+  in_scope:
+    - "PR #3347 deliverable: 10-storage-consistency/storage-connection-local-restore-fence-contract.md."
+    - "PR #3347 deliverable: docs/en/10-storage-consistency/storage-connection-local-restore-fence-contract.md."
+    - "PR #3347 deliverable: docs/zh-CN/10-storage-consistency/storage-connection-local-restore-fence-contract.md."
+    - "Create the AID-2027-122 manifest, immutable prompt snapshot, and session-evidence record."
+    - "Bind PR #3347 to AID-2027-122 and its session-evidence file in the PR description."
+  out_of_scope:
+    - "Editing Issue #3226 body or comments."
+    - "Modifying crates/** or 14-ai-development/work-items/INDEX.md."
+    - "Modifying the three pre-existing storage connection-local restore-fence contract deliverables."
+    - "Changing runtime code, CI gates, governance policy, or unrelated documentation."
+  acceptance_criteria:
+    - "AID-2027-122 has a create-only A claim ref and an origin/work-item-claims projection bound to PR #3347."
+    - "The manifest covers all three architecture deliverable paths changed by PR #3347 and binds the PR number and base branch."
+    - "PR #3347 is synchronized with origin/release/2026-12-10 (behind_by=0)."
+    - "GOV-DOC-001, Bilingual docs coverage, Repository hygiene, Source revision pointers, and Session Evidence pass on the final PR head."
+    - "No Issue body, crates/**, INDEX.md, or existing architecture deliverable is modified by this remediation commit."
+
+evidence:
+  record: "14-ai-development/work-items/AID-2027-122/session-evidence.md"
+  prompt: "14-ai-development/work-items/AID-2027-122/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2027-122/session-evidence.md"
+  implementation: NOT_APPLICABLE
+
+documentation:
+  - path: "10-storage-consistency/storage-connection-local-restore-fence-contract.md"
+    relationship: design
+  - path: "docs/en/10-storage-consistency/storage-connection-local-restore-fence-contract.md"
+    relationship: design
+  - path: "docs/zh-CN/10-storage-consistency/storage-connection-local-restore-fence-contract.md"
+    relationship: design
+  - path: "14-ai-development/work-items/AID-2027-122/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-122/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-122/session-evidence.md"
+    relationship: evidence
+
+implementation:
+  status: NOT_APPLICABLE
+  summary: >-
+    Provenance registration and PR-description Session Evidence remediation
+    only. The three storage connection-local restore-fence contract deliverables
+    are pre-existing PR #3347 content covered by this Work Item without
+    modification. No runtime or Rust implementation is claimed.
+  files_changed: []
+  tests:
+    - "GOV-DOC-001 structural checks (scripts/check_bilingual_docs.py)."
+    - "Bilingual docs coverage ratchet (scripts/ci/gate_ratchet.py)."
+    - "Repository hygiene (scripts/ci/check_repository_hygiene.py)."
+    - "Source revision pointers (scripts/check_source_revision_pointers.py)."
+    - "Session Evidence validator (scripts.governance.session_evidence.validate)."
+
+session_evidence:
+  - role: "User-authorized Session Evidence remediation for PR #3347 (Issue #3226); prior authoring commits d30e97ac87247e2338d26f758772c1cbd23162ae, 3163de36c71f5deaf1ba8bf3dad391736cfcac6a, and d590cf9e882b0a6bb2a0fdafa6b9ddc9ee7a96f2 did not record a session UUID."
+    issue_refs:
+      - "#3226"
+    implementing_ai_session: "NOT_AVAILABLE"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-122/prompt-v1.md"
+    executed_prompt_sha256: "cb23753c26c078ad1d43ae172560028bd3d68f8f20acf4f4aadd63591a5384f8"
+    executed_prompt_bytes: 1558
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-122/session-evidence.md"
+
+prompt_file: "14-ai-development/work-items/AID-2027-122/prompt-v1.md"
+prompt_sha256: "cb23753c26c078ad1d43ae172560028bd3d68f8f20acf4f4aadd63591a5384f8"
+prompt_bytes: 1558
+prompt_file_blob_sha: "8f4712299df340c717c33a3555dad511efebe349"
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "Prior commits d30e97ac87247e2338d26f758772c1cbd23162ae, 3163de36c71f5deaf1ba8bf3dad391736cfcac6a, d590cf9e882b0a6bb2a0fdafa6b9ddc9ee7a96f2 (no session UUID recorded); Session Evidence remediation executed in /tmp/aimba-pr3347-fix."
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-122/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-122/prompt-v1.md"
+  blocker_reason: "Independent cold-start reviews and Owner acceptance are not claimed by this Work Item; no reviewer UUID or approval is fabricated."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

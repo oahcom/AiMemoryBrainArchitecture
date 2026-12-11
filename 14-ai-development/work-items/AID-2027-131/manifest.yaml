@@ -1,0 +1,95 @@
+work_item_id: AID-2027-131
+title: "Resolve B-01 CoordinatorEpoch seal deadlock and harden five-domain lock order & unified forget (#3375, #3336)"
+class: DOC
+risk: UNASSESSED
+risk_rationale: "Pure-architecture convergence PR for 10-storage-consistency (zero crates/** or CI changes, strictly within existing invariants I-01..I-24); no human Owner risk assessment recorded."
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: "User-authorized AI-assisted convergence of PR #3452 (Closes #3375, Refs #3336) and AID-2027-131 provenance bundle."
+date: "2026-12-10"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: release/2026-12-11
+base_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
+pull_request: 3452
+scope:
+  objective: "Deliver zero-collision 10-storage-consistency architecture convergence for PR #3452 (Closes #3375, Refs #3336) with compliant AID-2027-131 Session Evidence provenance."
+  in_scope:
+    - "10-storage-consistency/five-domain-physical-consistency-and-lock-order.md"
+    - "docs/en/10-storage-consistency/five-domain-physical-consistency-and-lock-order.md"
+    - "docs/zh-CN/10-storage-consistency/five-domain-physical-consistency-and-lock-order.md"
+    - "10-storage-consistency/unified-forget-restore-fenced-witness-contract.md"
+    - "docs/en/10-storage-consistency/unified-forget-restore-fenced-witness-contract.md"
+    - "docs/zh-CN/10-storage-consistency/unified-forget-restore-fenced-witness-contract.md"
+    - "14-ai-development/work-items/AID-2027-131/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-131/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-131/session-evidence.md"
+  out_of_scope:
+    - "Modifying crates/**, CI workflows, INDEX.md, storage-physical-consistency-contract.md, README.md, or adding new invariants beyond I-01..I-24."
+  acceptance_criteria:
+    - "1:1:1 EN/ZH mirror alignment across both 10-storage-consistency specs; AID-2027-131 claimed and bound to PR #3452; Session Evidence and Work Item local validators EXIT=0."
+evidence:
+  record: "14-ai-development/work-items/AID-2027-131/session-evidence.md"
+  prompt: "14-ai-development/work-items/AID-2027-131/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2027-131/session-evidence.md"
+  implementation: NOT_APPLICABLE
+documentation:
+  - path: "10-storage-consistency/five-domain-physical-consistency-and-lock-order.md"
+    relationship: design
+    blob_sha: "2c6bc380790fc593bb7221a85b06a6a326b0d235"
+  - path: "docs/en/10-storage-consistency/five-domain-physical-consistency-and-lock-order.md"
+    relationship: design
+  - path: "docs/zh-CN/10-storage-consistency/five-domain-physical-consistency-and-lock-order.md"
+    relationship: design
+  - path: "10-storage-consistency/unified-forget-restore-fenced-witness-contract.md"
+    relationship: design
+    blob_sha: "74ce933ea8fcad32646b005fa9df67688408af6e"
+  - path: "docs/en/10-storage-consistency/unified-forget-restore-fenced-witness-contract.md"
+    relationship: design
+  - path: "docs/zh-CN/10-storage-consistency/unified-forget-restore-fenced-witness-contract.md"
+    relationship: design
+  - path: "14-ai-development/work-items/AID-2027-131/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-131/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-131/session-evidence.md"
+    relationship: evidence
+implementation:
+  status: NOT_APPLICABLE
+  summary: "Pure architecture specification PR; no Rust code, runtime behavior, or remote CI pass is claimed."
+  files_changed: []
+  tests:
+    - "Local Session Evidence, Work Item manifest/registry/documentation-links/placeholder, bilingual docs, GOV-DOC-002 on changed paths, and pure-arch-guard validators."
+session_evidence:
+  - role: "Worker session for PR #3452 (Closes #3375, Refs #3336) Session Evidence provenance registration (AID-2027-131)."
+    issue_refs:
+      - "#1867"
+    implementing_ai_session: "2e61d651-654b-4569-b8c9-f152bb0309a0"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-131/prompt-v1.md"
+    executed_prompt_sha256: "17fbc155547bbd584c4245d1ea47c9f6a51396d5a1c573b6eb13b8702024731e"
+    executed_prompt_bytes: 888
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-131/session-evidence.md"
+prompt_file: "14-ai-development/work-items/AID-2027-131/prompt-v1.md"
+prompt_sha256: "17fbc155547bbd584c4245d1ea47c9f6a51396d5a1c573b6eb13b8702024731e"
+prompt_bytes: 888
+prompt_file_blob_sha: "32170c81d7fc3550d81636009c31262754e036f4"
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "2e61d651-654b-4569-b8c9-f152bb0309a0"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-131/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-131/prompt-v1.md"
+  blocker_reason: "Independent 2/2 cold-start reviews on the updated headRefOid, remote CI completion, and Owner approval remain pending."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
