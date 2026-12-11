@@ -1,4 +1,5 @@
 work_item_id: AID-2027-572
+base_commit_sha: dc1ef060d3ac9a7d639e4e94993e80a3c9d344f8
 title: "CM17-05 Task Requirement Graph, Hard-Filtered Submodular Coverage & Cross-Tokenizer Budget Contract (PR #3734)"
 class: DOC
 risk: UNASSESSED
