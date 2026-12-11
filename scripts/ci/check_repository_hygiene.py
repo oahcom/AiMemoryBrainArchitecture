@@ -10,6 +10,7 @@ import sys
 from pathlib import Path, PurePosixPath
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from ci.hygiene_schema_rules import is_allowed_hygiene_schema_path
 from traceability_helpers import (
     check_work_item_index_membership, manifest_identity_is_valid,
 )
@@ -22,7 +23,6 @@ from traceability_helpers import (
 # 2026-11-24.8 PASSes apart. From this version the unqualified run exits 2 with
 # SKIPPED and the head-tree half must be requested with --head-tree-only, so a
 # 2026-11-27.1 PASS with no "SKIPPED" in it means admission actually ran.
-#
 # 2026-11-27.2 is a rule change on the head-tree half: index membership fails
 # closed when either side of the relation is absent, where it used to return no
 # violations over an empty set (AID-2026-199, #1212). The two versions are
@@ -361,30 +361,6 @@ WORK_ITEM_REGISTRY_SCHEMA_RE = re.compile(
     r"00-governance/schemas/work-item-registry\.schema\.json"
 )
 
-# Issue #3202 (COG-20261209-06): the architecture evaluation benchmark manifest
-# schema. Placed under 01-system-architecture/schemas/ because pure_arch_policy
-# forbids the top-level benchmarks/ root in this architecture-only repository.
-# Exact path only; sibling JSON files stay refused.
-BRAIN_BENCH_MANIFEST_SCHEMA_RE = re.compile(
-    r"01-system-architecture/schemas/brain-bench-manifest\.schema\.json"
-)
-
-# PG2-06 (#3369): canonical Verification Evidence Envelope schema.
-# Exact path only; sibling YAML files under 00-governance/schemas/ remain refused.
-VERIFICATION_EVIDENCE_ENVELOPE_SCHEMA_RE = re.compile(
-    r"00-governance/schemas/verification-evidence-envelope\.schema\.yaml"
-)
-
-# AID-2027-962: canonical release-approval and review-evidence JSON schemas.
-# Each is an exact path, not a directory pattern: sibling `.schema.json` files
-# under 00-governance/schemas/ must stay refused until explicitly admitted.
-AIMBA_RELEASE_APPROVAL_SCHEMA_RE = re.compile(
-    r"00-governance/schemas/aimba-release-approval\.schema\.json"
-)
-AIMBA_REVIEW_EVIDENCE_SCHEMA_RE = re.compile(
-    r"00-governance/schemas/aimba-review-evidence\.schema\.json"
-)
-
 # D21: the registry migration program's two non-Markdown artifacts. Each is an
 # exact path, not a directory pattern: a second JSON under
 # registry-adjudications/ or a second YAML under registry-migration/ must stay
@@ -596,19 +572,7 @@ def is_allowed_new_path(path):
     if path == CLAIM_CARRIER_DATA_PATH:
         return True
 
-    if WORK_ITEM_REGISTRY_SCHEMA_RE.fullmatch(path):
-        return True
-
-    if BRAIN_BENCH_MANIFEST_SCHEMA_RE.fullmatch(path):
-        return True
-
-    if VERIFICATION_EVIDENCE_ENVELOPE_SCHEMA_RE.fullmatch(path):
-        return True
-
-    if AIMBA_RELEASE_APPROVAL_SCHEMA_RE.fullmatch(path):
-        return True
-
-    if AIMBA_REVIEW_EVIDENCE_SCHEMA_RE.fullmatch(path):
+    if WORK_ITEM_REGISTRY_SCHEMA_RE.fullmatch(path) or is_allowed_hygiene_schema_path(path):
         return True
 
     if REGISTRY_ADJUDICATION_SCHEMA_RE.fullmatch(path):

@@ -2342,30 +2342,6 @@ class RepositoryHygieneTests(unittest.TestCase):
 
         self.assert_admission_fails(base, head, path)
 
-    # AID-2027-962: release-approval and review-evidence schemas are exact-path singletons.
-    def test_aimba_release_approval_and_review_evidence_schemas_are_admitted(self):
-        base = self.seed_base()
-        head = self.commit({
-            "00-governance/schemas/aimba-release-approval.schema.json":
-                '{"$schema": "https://json-schema.org/draft/2020-12/schema"}\n',
-            "00-governance/schemas/aimba-review-evidence.schema.json":
-                '{"$schema": "https://json-schema.org/draft/2020-12/schema"}\n',
-        })
-
-        self.assert_admission_passes(base, head)
-
-    def test_unapproved_aimba_sibling_schema_is_rejected(self):
-        base = self.seed_base()
-        for path in (
-            "00-governance/schemas/aimba-release-approval-v2.schema.json",
-            "00-governance/schemas/aimba-review-evidence-extra.schema.json",
-        ):
-            head = self.commit({
-                path: '{"type": "object"}\n',
-            })
-            with self.subTest(path=path):
-                self.assert_admission_fails(base, head, path)
-
     # B12: the remote worker inventory is a singleton path.
     def test_remote_worker_inventory_is_admitted(self):
         base = self.seed_base()
