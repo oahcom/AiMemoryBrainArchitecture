@@ -1,0 +1,12 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261211T084756Z-pr3913-602e6b7d
+work_item_id: AID-2027-628
+actor: oahcom
+created_at: '2026-12-11T08:47:56Z'
+reason: 'Rollup PR #3913 absorbs closed predecessor PR claim (Track CH27)'
+related_pr: 3913
+claim_ref_sha: 76cf4b40b894cfac880c71d947cda75efbd34cc5
+issue_number: 3441
+source_branch: arch/e06-3441-cross-model-embedding-migration
+repository: oahcom/AiMemoryBrainArchitecture
