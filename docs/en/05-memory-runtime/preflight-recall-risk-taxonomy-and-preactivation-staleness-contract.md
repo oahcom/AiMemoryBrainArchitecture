@@ -51,9 +51,9 @@ document_metadata:
 # Preflight Recall Risk Taxonomy and Async Preactivation Staleness Contract (`SR23-04` / `DF-06`)
 
 - Source: [Canonical root contract](../../../05-memory-runtime/preflight-recall-risk-taxonomy-and-preactivation-staleness-contract.md)
-- Source revision: e72e15181af9b40060e8d0b87c30b5a1049a71d3
+- Source revision: 172c79ed74a6697505950397c1acfb24e8871176
 - Chinese counterpart: [预检召回风险分级与异步预激活陈旧度围栏契约](../../zh-CN/05-memory-runtime/preflight-recall-risk-taxonomy-and-preactivation-staleness-contract.md)
-- Status: `Under-Review` / `Unverified` (Stage-1 Pure-Arch Contract for Issue `#3603` / `SR23-04`, closing `DF-06` in `01-system-architecture/data-flows.md`; binds `CanonicalCommitCursor` to `03-memory-brain/commit-cursor-semantics.md`; binds to `I-06`, `I-13`, `I-20`, `I-22`, `I-23`, `I-24`; no `I-25`).
+- Status: `Under-Review` / `Unverified` (Stage-1 Pure-Arch Contract for Issue `#3603` / `SR23-04`, closing `DF-06` in `01-system-architecture/data-flows.md`; binds `CanonicalCommitCursor` to `03-memory-brain/commit-cursor-semantics.md`; binds to `I-06`, `I-13`, `I-20`, `I-22`, `I-23`, `I-24`; no new invariant beyond `I-24`).
 
 ## 1. `PreflightRecallRiskTaxonomyV1` (`I-06`)
 

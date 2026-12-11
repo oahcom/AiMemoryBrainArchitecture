@@ -51,9 +51,9 @@ document_metadata:
 # 预检召回风险分级与异步预激活陈旧度围栏契约（`SR23-04` / `DF-06`）
 
 - 源规范：[根级完整规范文档](../../../05-memory-runtime/preflight-recall-risk-taxonomy-and-preactivation-staleness-contract.md)
-- 源文件版本：e72e15181af9b40060e8d0b87c30b5a1049a71d3
+- 源文件版本：172c79ed74a6697505950397c1acfb24e8871176
 - 英文对应：[Preflight Recall Risk Taxonomy and Async Preactivation Staleness Contract](../../en/05-memory-runtime/preflight-recall-risk-taxonomy-and-preactivation-staleness-contract.md)
-- 状态：`Under-Review` / `Unverified`（面向 Issue `#3603` / `SR23-04`、同步闭环 `01-system-architecture/data-flows.md` 中 `DF-06` 的 Stage-1 Pure-Arch 规范契约；`CanonicalCommitCursor` 严格绑定 `03-memory-brain/commit-cursor-semantics.md`；绑定 `I-06`、`I-13`、`I-20`、`I-22`、`I-23`、`I-24`，严禁新增 `I-25`）。
+- 状态：`Under-Review` / `Unverified`（面向 Issue `#3603` / `SR23-04`、同步闭环 `01-system-architecture/data-flows.md` 中 `DF-06` 的 Stage-1 Pure-Arch 规范契约；`CanonicalCommitCursor` 严格绑定 `03-memory-brain/commit-cursor-semantics.md`；绑定 `I-06`、`I-13`、`I-20`、`I-22`、`I-23`、`I-24`，严禁在 `I-24` 之外新增不变量）。
 
 ## 1. `PreflightRecallRiskTaxonomyV1`（`I-06`）
 

@@ -14,6 +14,7 @@ acceptance_authority: NOT_ASSIGNED
 attribution: "user-authorized operator (delegated by account owner)"
 date: "2026-12-10"
 repository: oahcom/AiMemoryBrainArchitecture
+pull_request: 3697
 base_branch: release/2026-12-11
 base_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
 prompt_file: "14-ai-development/work-items/AID-2027-811/prompt-v1.md"
@@ -49,7 +50,7 @@ evidence:
 documentation:
   - path: "05-memory-runtime/preflight-recall-risk-taxonomy-and-preactivation-staleness-contract.md"
     relationship: normative
-    blob_sha: e72e15181af9b40060e8d0b87c30b5a1049a71d3
+    blob_sha: 172c79ed74a6697505950397c1acfb24e8871176
   - path: "docs/en/05-memory-runtime/preflight-recall-risk-taxonomy-and-preactivation-staleness-contract.md"
     relationship: reference
   - path: "docs/zh-CN/05-memory-runtime/preflight-recall-risk-taxonomy-and-preactivation-staleness-contract.md"

@@ -51,7 +51,7 @@ document_metadata:
 # Preflight Recall Risk Taxonomy and Async Preactivation Staleness Contract (`SR23-04` / `DF-06`)
 
 > **Status**: `Under-Review` / `Unverified` (Pure-Architecture Stage-1 Normative Contract for Issue `#3603` / `SR23-04`, closing `DF-06` in `01-system-architecture/data-flows.md`)
-> **Authority & Boundaries**: Resolves `DF-06` in `01-system-architecture/data-flows.md` (updated in sync with this contract), binds `CanonicalCommitCursor` identity and cross-partition comparison semantics strictly to `03-memory-brain/commit-cursor-semantics.md` (carrying forward §15 of `01-system-architecture/system-boundaries.md`), and complements `05-memory-runtime/activation-policy-engine.md`. Zero-overlap delegation: `SR21-04` (`#3517`) owns activation feature calibration and conflict co-activation; `SR17-04` (`#3413`) owns lexicographical decision algebra. Strictly binds to `I-06`, `I-13`, `I-20`, `I-22`, `I-23`, `I-24`; does **not** introduce `I-25`.
+> **Authority & Boundaries**: Resolves `DF-06` in `01-system-architecture/data-flows.md` (updated in sync with this contract), binds `CanonicalCommitCursor` identity and cross-partition comparison semantics strictly to `03-memory-brain/commit-cursor-semantics.md` (carrying forward §15 of `01-system-architecture/system-boundaries.md`), and complements `05-memory-runtime/activation-policy-engine.md`. Zero-overlap delegation: `SR21-04` (`#3517`) owns activation feature calibration and conflict co-activation; `SR17-04` (`#3413`) owns lexicographical decision algebra. Strictly binds to `I-06`, `I-13`, `I-20`, `I-22`, `I-23`, `I-24` without introducing any new invariant beyond `I-24`.
 
 ## 1. `PreflightRecallRiskTaxonomyV1` (`I-06`)
 
