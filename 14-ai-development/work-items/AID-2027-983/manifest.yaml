@@ -5,10 +5,11 @@ class: GOVERNANCE
 risk: UNASSESSED
 risk_rationale: >-
   Adds a docs-only fast-path to rust-phase1.yml and enables PR-scoped
-  cancel-in-progress across 6 high-frequency workflows while preserving
-  non-cancellation for push and merge_group events. Does not modify crates/**,
-  00-governance/**, INDEX.md, or Issue #3875. No human Owner risk assessment is
-  recorded.
+  cancel-in-progress across 5 high-frequency workflows (intentionally excluding
+  document-management.yml, which stays at cancel-in-progress: false) while
+  preserving non-cancellation for push and merge_group events. Does not modify
+  crates/**, 00-governance/**, INDEX.md, or Issue #3875. No human Owner risk
+  assessment is recorded.
 status: IN_PROGRESS
 id_status: PROVISIONAL
 sponsor: USER-PRINCIPAL-DELEGATED
@@ -27,24 +28,26 @@ scope:
   objective: >-
     Eliminate GitHub Actions queue backlog caused by superseded PR runs and
     full Rust compilation on docs-only PRs by enabling PR-scoped
-    cancel-in-progress across 6 workflows and preserving the docs fast-path in
+    cancel-in-progress across 5 workflows (intentionally excluding
+    .github/workflows/document-management.yml, which remains at
+    cancel-in-progress: false) and preserving the docs fast-path in
     rust-phase1.yml, bound 1-to-1 to AID-2027-983 and Issue #3875.
   in_scope:
     - ".github/workflows/rust-phase1.yml"
     - ".github/workflows/branch-freshness.yml"
     - ".github/workflows/session-evidence.yml"
     - ".github/workflows/session-identity-ratchet.yml"
-    - ".github/workflows/document-management.yml"
     - ".github/workflows/work-item-id-claim.yml"
     - "14-ai-development/work-items/AID-2027-983/manifest.yaml"
     - "14-ai-development/work-items/AID-2027-983/prompt-v1.md"
     - "14-ai-development/work-items/AID-2027-983/session-evidence.md"
   out_of_scope:
+    - "Modifying .github/workflows/document-management.yml (intentionally kept at cancel-in-progress: false)."
     - "Modifying crates/**, scripts/**, 00-governance/**, or 14-ai-development/work-items/INDEX.md."
     - "Editing Issue #3875 body after creation or unlocking/merging directly into main."
   acceptance_criteria:
     - "AID-2027-983 has a create-only A claim ref and origin/work-item-claims projection."
-    - "All 6 modified workflow files preserve merge_group and push non-cancellation and pass local workflow/runner-admission unit tests."
+    - "All 5 modified workflow files preserve merge_group and push non-cancellation (with .github/workflows/document-management.yml intentionally excluded at cancel-in-progress: false) and pass local workflow/runner-admission unit tests."
     - "All local governance validators (session_evidence.validate, check_work_item_manifest_schema, check_manifest_base_pointers, check_session_identity --preflight) pass with rc=0."
     - "Two independent cold-start 6-dimensional reviews on distinct healthy accounts achieve 0 P0 / 0 P1 APPROVE on the frozen 40-char HEAD SHA."
 
@@ -67,15 +70,16 @@ documentation:
 implementation:
   status: IMPLEMENTED
   summary: >-
-    Updated 6 GitHub Actions workflow files for docs fast-path and PR-scoped
-    cancel-in-progress plus 3 AID-2027-983 Work Item bundle files. No Rust or
-    runtime code modified.
+    Updated 5 GitHub Actions workflow files for docs fast-path and PR-scoped
+    cancel-in-progress (intentionally excluding
+    .github/workflows/document-management.yml, which remains at
+    cancel-in-progress: false) plus 3 AID-2027-983 Work Item bundle files. No
+    Rust or runtime code modified.
   files_changed:
     - ".github/workflows/rust-phase1.yml"
     - ".github/workflows/branch-freshness.yml"
     - ".github/workflows/session-evidence.yml"
     - ".github/workflows/session-identity-ratchet.yml"
-    - ".github/workflows/document-management.yml"
     - ".github/workflows/work-item-id-claim.yml"
   tests:
     - "python3 -m unittest scripts/test_check_session_evidence_workflow_shape.py"

@@ -471,6 +471,16 @@ jobs:
           cd scripts/governance/status_migration
           python3 -m unittest test_status_migration
 
+      # Run via unittest discover because test_check_base_branch_health imports
+      # check_base_branch_health by bare name, and base-branch-health.yml only
+      # runs on push to main / workflow_dispatch (not on pull_request).
+      - name: Self-check the base-branch-health gate
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -c "import yaml" || python3 -m pip install --quiet --disable-pip-version-check pyyaml
+          python3 -m unittest discover -s scripts/ci -p 'test_check_base_branch_health.py' -v
+
       # Run from this directory because test_check_traceability imports its checker by bare name.
       - name: Self-check the traceability gate
         shell: bash
