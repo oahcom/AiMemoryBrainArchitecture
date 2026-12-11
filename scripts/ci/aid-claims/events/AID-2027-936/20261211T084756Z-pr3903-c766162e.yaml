@@ -1,0 +1,12 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261211T084756Z-pr3903-c766162e
+work_item_id: AID-2027-936
+actor: oahcom
+created_at: '2026-12-11T08:47:56Z'
+reason: 'Rollup PR #3903 absorbs closed predecessor PR claim (Track CH27)'
+related_pr: 3903
+claim_ref_sha: ec48f2e08b0a30c205ba0595176d2b3c0384c9d5
+issue_number: 3419
+source_branch: arch/issue-3419-cm15-03-compiler-lanes-routing-backlog-recovery
+repository: oahcom/AiMemoryBrainArchitecture
