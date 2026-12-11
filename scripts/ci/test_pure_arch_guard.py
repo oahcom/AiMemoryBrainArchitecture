@@ -276,32 +276,145 @@ class PureArchGuardTests(unittest.TestCase):
         self.assertIn("ref: ${{ github.event.pull_request.base.sha }}", checkout)
         self.assertNotIn("pull_request.head.sha", checkout)
 
-    def test_workflow_disables_persisted_credentials_on_all_checkouts(self):
-        root = pathlib.Path(__file__).resolve().parents[2]
-        lines = (root / ".github/workflows/pure-arch-guard.yml").read_text(encoding="utf-8").splitlines()
-        checkout_blocks = []
+    @staticmethod
+    def _extract_checkout_steps(workflow_text: str) -> list[dict[str, object]]:
+        """Parse workflow YAML steps structurally and return all actions/checkout steps."""
+        def _parse_scalar(raw_val: str) -> str:
+            val = raw_val.strip()
+            if len(val) >= 2 and val[0] == val[-1] and val[0] in ("'", '"'):
+                return val[1:-1]
+            return val.split("#", 1)[0].strip()
+
+        block_indicators = frozenset({"|", ">", "|-", ">-", "|+", ">+"})
+        lines = workflow_text.splitlines()
+        checkout_steps: list[dict[str, object]] = []
         idx = 0
         while idx < len(lines):
-            stripped = lines[idx].strip()
-            if stripped.startswith("- uses: actions/checkout@"):
-                indent = len(lines[idx]) - len(lines[idx].lstrip(" "))
-                block = [lines[idx]]
+            raw = lines[idx]
+            stripped = raw.strip()
+            if not stripped or stripped.startswith("#"):
                 idx += 1
+                continue
+            if stripped == "steps:":
+                steps_indent = len(raw) - len(raw.lstrip(" "))
+                idx += 1
+                step_indent: int | None = None
                 while idx < len(lines):
-                    nxt = lines[idx]
-                    nxt_indent = len(nxt) - len(nxt.lstrip(" "))
-                    if nxt.strip() and nxt_indent <= indent:
+                    step_raw = lines[idx]
+                    step_stripped = step_raw.strip()
+                    if not step_stripped or step_stripped.startswith("#"):
+                        idx += 1
+                        continue
+                    cur_indent = len(step_raw) - len(step_raw.lstrip(" "))
+                    if cur_indent <= steps_indent:
                         break
-                    block.append(nxt)
+                    if step_indent is None:
+                        if not step_stripped.startswith("- "):
+                            break
+                        step_indent = cur_indent
+                    if cur_indent != step_indent or not step_stripped.startswith("- "):
+                        idx += 1
+                        continue
+                    step_lines = [(cur_indent + 2, step_stripped[2:].strip())]
                     idx += 1
-                checkout_blocks.append(block)
-            else:
-                idx += 1
-        self.assertEqual(len(checkout_blocks), 2, f"expected 2 checkout steps, found {len(checkout_blocks)}")
-        for step_index, block in enumerate(checkout_blocks):
-            with_lines = [line.strip() for line in block]
-            self.assertIn("with:", with_lines, f"checkout step {step_index} missing with: block")
-            self.assertIn("persist-credentials: false", with_lines, f"checkout step {step_index} missing persist-credentials: false")
+                    while idx < len(lines):
+                        nxt = lines[idx]
+                        nxt_stripped = nxt.strip()
+                        if not nxt_stripped or nxt_stripped.startswith("#"):
+                            idx += 1
+                            continue
+                        nxt_indent = len(nxt) - len(nxt.lstrip(" "))
+                        if nxt_indent <= step_indent:
+                            break
+                        step_lines.append((nxt_indent, nxt_stripped))
+                        idx += 1
+                    uses_val = ""
+                    with_map: dict[str, str] | None = None
+                    s_idx = 0
+                    top_key_indent = step_indent + 2
+                    while s_idx < len(step_lines):
+                        key_indent, content = step_lines[s_idx]
+                        if key_indent != top_key_indent:
+                            s_idx += 1
+                            continue
+                        if ":" in content:
+                            k, v = content.split(":", 1)
+                            k = k.strip()
+                            v_stripped = v.split("#", 1)[0].strip()
+                            if v_stripped in block_indicators:
+                                s_idx += 1
+                                while s_idx < len(step_lines) and step_lines[s_idx][0] > key_indent:
+                                    s_idx += 1
+                                continue
+                            v = _parse_scalar(v)
+                            if k == "uses":
+                                uses_val = v
+                            elif k == "with":
+                                with_map = {}
+                                s_idx += 1
+                                while s_idx < len(step_lines) and step_lines[s_idx][0] > key_indent:
+                                    w_content = step_lines[s_idx][1]
+                                    if ":" in w_content:
+                                        wk, wv = w_content.split(":", 1)
+                                        with_map[wk.strip()] = _parse_scalar(wv)
+                                    s_idx += 1
+                                continue
+                        s_idx += 1
+                    if uses_val.startswith("actions/checkout@"):
+                        checkout_steps.append({"uses": uses_val, "with": with_map})
+                continue
+            idx += 1
+        return checkout_steps
+
+    def test_workflow_disables_persisted_credentials_on_all_checkouts(self):
+        root = pathlib.Path(__file__).resolve().parents[2]
+        expected_workflows = {
+            ".github/workflows/pure-arch-guard.yml": 2,
+            ".github/workflows/arch-gates.yml": 3,
+        }
+        for rel_path, expected_count in expected_workflows.items():
+            with self.subTest(workflow=rel_path):
+                text = (root / rel_path).read_text(encoding="utf-8")
+                checkout_steps = self._extract_checkout_steps(text)
+                self.assertEqual(
+                    len(checkout_steps),
+                    expected_count,
+                    f"{rel_path}: expected {expected_count} checkout steps, found {len(checkout_steps)}",
+                )
+                for step_index, step in enumerate(checkout_steps):
+                    with_map = step["with"]
+                    self.assertIsInstance(
+                        with_map, dict, f"{rel_path} checkout step {step_index} missing with: mapping"
+                    )
+                    self.assertEqual(
+                        with_map.get("persist-credentials"),
+                        "false",
+                        f"{rel_path} checkout step {step_index} must set with.persist-credentials: false",
+                    )
+
+    def test_extract_checkout_steps_ignores_run_block_scalar_and_unquotes_values(self):
+        synthetic_workflow = (
+            "jobs:\n"
+            "  demo:\n"
+            "    steps:\n"
+            "      - name: Script with fake checkout lines\n"
+            "        run: |\n"
+            "          echo 'not a checkout step'\n"
+            "          uses: actions/checkout@v4\n"
+            "          with:\n"
+            "            persist-credentials: true\n"
+            "      - name: Real double-quoted checkout\n"
+            "        uses: \"actions/checkout@v4\"\n"
+            "        with:\n"
+            "          persist-credentials: \"false\"\n"
+            "      - uses: 'actions/checkout@v4'\n"
+            "        with:\n"
+            "          persist-credentials: 'false'\n"
+        )
+        checkout_steps = self._extract_checkout_steps(synthetic_workflow)
+        self.assertEqual(len(checkout_steps), 2, f"unexpected checkout steps: {checkout_steps}")
+        for step in checkout_steps:
+            self.assertEqual(step["with"].get("persist-credentials"), "false")
 
 
 if __name__ == "__main__":

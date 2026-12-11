@@ -5,7 +5,7 @@ document_metadata:
   role: design-specification
   lifecycle:
     approval:
-      decision_status: Draft
+      decision_status: Under-Review
       approver: null
       decision_date: null
       approved_version: null
@@ -17,7 +17,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "Normative architecture contract; implementation, crash-injection and production conformance have not been demonstrated."
+      last_verification_note: "Candidate joined D/I architecture contract pending bilateral Owner D and Owner I ratification (approver: null); implementation, crash-injection and production conformance have not been demonstrated."
     usage_status: Active
     modification_status: Modified
     supersession:
@@ -40,7 +40,7 @@ document_metadata:
       - crash-recovery
     canonical_conflict_status: None
     canonical_conflict_resolution: null
-    normative_status: Normative
+    normative_status: Informative
   bilingual_counterpart:
     source: "10-storage-consistency/unified-forget-restore-fenced-witness-contract.md"
     en: null
@@ -50,14 +50,14 @@ document_metadata:
 # Unified Forget, RESTORE_FENCED and Independent Anti-Rollback Witness Contract
 
 - Version: 1.0.0-draft
-- Status: **Draft / Normative architecture target**
-- Source: [Normative source specification](../../../10-storage-consistency/unified-forget-restore-fenced-witness-contract.md)
-- Source revision: e46f928dbb52e11ef4f81bae1d316614cca960e0
+- Status: **Under-Review (Candidate joined D/I contract; non-normative pending bilateral Owner D + Owner I ratification per `14-ai-development/work-items/AID-2026-001/owner-d-i-forget-authority-matrix.md` §4)**
+- Source: [Candidate source specification](../../../10-storage-consistency/unified-forget-restore-fenced-witness-contract.md)
+- Source revision: 4d4bd1075085ddd29a69343d22cc5c55cda8a093
 - Scope: pure architecture convergence; no Rust code or runtime conformance is claimed (§10 registers all unfreeze-deferred work).
 
 ## 1. Authority Boundaries and End-to-End Chain
 
-This document is the single authoritative contract for backend-neutral five-domain Forget, five-phase `RESTORE_FENCED` recovery, and independent anti-rollback witness verification. It complements (and never weakens) #3178 (`five-domain-physical-consistency-and-lock-order.md`), #3064, #3094, #3096, #3114, #3118, and #3132.
+This document is a candidate joined D/I architecture contract (currently `Under-Review` and non-normative pending explicit bilateral Owner D and Owner I ratification per `14-ai-development/work-items/AID-2026-001/owner-d-i-forget-authority-matrix.md` §4; `approver: null`, `evidence_reference: []`) for backend-neutral five-domain Forget, five-phase `RESTORE_FENCED` recovery, and independent anti-rollback witness verification. It complements (and never weakens) #3178 (`five-domain-physical-consistency-and-lock-order.md`), #3064, #3094, #3096, #3114, #3118, and #3132.
 
 1. **Authority split**: Owner D is the sole issuer of `ForgetOperationId`, `ForgetFenceCursor`, target-set digest, and monotonic `FenceEpoch`. Authorization authority (I) owns `PermissionEpoch`. Storage persists and enforces these values; it MUST NOT mint, lower, reinterpret, or independently advance them. A participant receipt proves physical durability only, never logical Forget or policy completion.
 2. **Closed five-domain set & lock order**: `DomainId` has exactly five required participants (`required = 1` each): `primary_canonical` (**D1**, backend-neutral logical primary store including logical sub-surface **D1.b** `context_version_store`; mapped to `brain.sqlite` / `SqliteUnitOfWork` in Phase 1 and PostgreSQL or equivalent primary DB in Phase 2+), `fts5` (**D2**), `vector_index` (**D3**), `event_store` (**D4**), and `external_carrier` (**D5**). D1.b is NOT a sixth DomainId, receipt, or lock rank. Zero, duplicate, or unknown registrations reject admission. All multi-domain lock acquisitions MUST follow `D4 -> D1 -> D2 -> D3 -> D5`; reverse acquisition is forbidden.
@@ -117,7 +117,8 @@ Backend error strings are diagnostic only and MUST NOT alter coordinator state t
 |---|---|---|
 | `INVALID_REQUEST`, `UNKNOWN_DOMAIN`, `MISSING_REQUIRED_PARTICIPANT`, `DUPLICATE_REQUIRED_PARTICIPANT`, `UNAUTHENTICATED_ISSUER` | Malformed request, invalid D1–D5 registry, or invalid issuer proof | Reject before side effects; retain any active gate |
 | `STALE_COORDINATOR` | `CoordinatorEpoch` older than durable epoch | Reject stale actor; retain all gates; zero mutation |
-| `FENCE_REGRESSION`, `FENCE_CONFLICT`, `IDEMPOTENCY_CONFLICT`, `INTEGRITY_FAILURE` | Lower `fence_generation` in same `fence_scope_key`, equal pair with changed digest/target, digest/MAC/schema mismatch | Enter terminal `ABORTED_ROLLBACK_DETECTED`; preserve forensic evidence; deny all protected access |
+| `IDEMPOTENCY_CONFLICT` | Same `ForgetOperationId`/`RestoreId` or `IdempotencyToken` with a different canonical semantic `request_digest` | Reject conflicting request before side effects; MUST NOT transition or terminate the original operation (leave original durable record, receipts, phase/terminal state, fences, and all active gates/global `DENY` intact so an in-flight non-terminal operation remains recoverable under its original `request_digest` and an already-terminal operation remains permanently terminal) |
+| `FENCE_REGRESSION`, `FENCE_CONFLICT`, `INTEGRITY_FAILURE` | Lower `fence_generation` in same `fence_scope_key`, equal pair with changed digest/target, or digest/MAC/schema integrity mismatch | Enter terminal `ABORTED_ROLLBACK_DETECTED`; preserve forensic evidence; deny all protected access |
 | `PARTICIPANT_UNAVAILABLE`, `WITNESS_UNAVAILABLE`, `PARTICIPANT_STATE_UNKNOWN`, `DURABILITY_FAILURE` | Unreachable participant/witness, timeout, unknown ACK, or failed read-back | Enter `DEGRADED_FENCED`; retain global barrier & all gates; bounded retry with same identity (`resolve_*`), then escalate to operator |
 | `RESTORE_VALIDATION_FAILED` | Staged image or authority projection fails Phase 2/3 validation | Discard private staging only after proof; keep live gate closed until proven safe abort or new lineage |
 | `SERIALIZATION_CONFLICT` | Lost CAS against concurrent barrier/fence | Resolve original identity; never mint a replacement token |
@@ -162,7 +163,7 @@ The coordinator state machine has **5 ordered phases**, **2 boundary states** (`
 - **Monotonic & no-skip**: Transitions never skip a phase, lower an epoch, or infer missing receipts from elapsed time.
 - **Commit point**: Before durable `COMMIT` (Phases 1–3), proven safe abort executes `abort_restore` (discarding private staging and preserving the prior live image with gates still closed), verifies all five durable `RestoreSafeAbortReceipt` proofs and Witness consistency, persists the pre-COMMIT abort decision, dispatches idempotent `release_restore_abort_gate` to D1–D5 while the global barrier remains `DENY`, and returns to `IDLE` **only** via the §4 **Restore pre-COMMIT abort CAS** (`DENY -> OPEN`, `barrier_epoch + 1`) once all five durable abort-gate-release receipts are read back (any crash/unknown keeps `DENY` in fenced recovery). After durable `COMMIT` (Phases 4–5), recovery is **roll-forward only**; abort or rollback to the old image is forbidden.
 - **`DEGRADED_FENCED` (retryable fault)**: Entered from any non-terminal phase on availability/unknown errors. Retains all closed gates; resumes the exact interrupted phase under the same `RestoreId` and a strictly newer `CoordinatorEpoch` only after re-proving all predicates from durable receipts and Witness read-back (using §3 rule 2 epoch-rebind for already-executed idempotent steps, including partial `abort_restore`/`release_restore_abort_gate` with lost ACK, without mutating state twice or triggering `IDEMPOTENCY_CONFLICT`). Unaffected tenant scopes may continue only with explicit, durable, independently verified isolation.
-- **`ABORTED_ROLLBACK_DETECTED` (terminal fault)**: Entered from any phase on Witness rollback/fork, invalid signature, digest mismatch, or authority regression. Terminal for that `RestoreId`; no auto-retry, local backup override, or clock comparison may release it. Requires operator forensic review and a newly authorized `RestoreId` with a strictly newer Witness tuple.
+- **`ABORTED_ROLLBACK_DETECTED` (terminal fault)**: Strictly reserved for and entered from any phase on Witness rollback/fork, invalid signature, integrity digest mismatch, or authority regression (`FENCE_REGRESSION`, `FENCE_CONFLICT`, `INTEGRITY_FAILURE`); rejected `IDEMPOTENCY_CONFLICT` duplicate requests MUST NOT trigger `ABORTED_ROLLBACK_DETECTED` or mutate the original operation's durable state, receipts, or gates. Terminal for that `RestoreId`; no auto-retry, local backup override, or clock comparison may release it. Requires operator forensic review and a newly authorized `RestoreId` with a strictly newer Witness tuple.
 - **Strict `READY` & atomic global visibility**: Durable `READY` + Witness seal MUST be persisted and read back strictly **before** any `release_restore_gate` command, and external visibility MUST remain denied by the single global admission barrier until **all 5** participant gate-release receipts are durable and the linearizable barrier authority commits the atomic CAS (`barrier_epoch + 1`) flipping `DENY -> OPEN` bound to `(CoordinatorEpoch, READY, Witness seal, all 5 release receipts, RestoreId, state_digest)` (no single participant's release or stale cached `OPEN` may expose partial cross-domain state). A crash between `READY`, partial gate release, and barrier CAS keeps the barrier `DENY` (Fail-Closed) and replays only idempotent remaining releases followed by the atomic CAS.
 
 ## 6. Five-Domain Specific Enforcement Delta (D1–D5)
@@ -202,6 +203,12 @@ No Witness API may support decrement, reset, restore-from-backup, or caller-sele
 ### 7.2 Witness Profiles, Quorum, and Timing Bounds
 
 1. **`LocalHardwareWitness`**: Uses TPM 2.0 NV monotonic counter with authenticated policy (or equivalent isolated hardware monotonic medium; NV increment is the linearization point; non-exportable sealing keys where supported). OS Keychain / Secure Enclave may hold signing keys only when paired with a hardware monotonic counter. Plain files, software keychains, or co-located counters are invalid. Hardware reset/clear/loss of attestation invalidates the profile (no bootstrap from backup; device migration requires authenticated handover proving a strictly newer tuple).
+   - **TPM 2.0 NV increment rate-limiting & flash wear protection**: Implementations MUST enforce bounded `TPM2_NV_Increment` rate-limiting and coalesced epoch/batching budgets so high-frequency operations or retry loops cannot exhaust TPM NV flash write endurance or cause NV wear-out DoS, while never skipping or weakening durability of committed Forget/Restore linearization points. Concrete rate-limit and write-budget thresholds are `[TO_VALIDATE]` pending Owner I hardware-profile calibration in open Issue `#3582`; rate-limit or NV-write-budget exhaustion MUST fail closed into `DEGRADED_FENCED` (never bypassing hardware monotonicity).
+   - **Dictionary Attack (DA) lockout handling & recovery**: Any `TPM_RC_LOCKOUT` or hardware Dictionary Attack lockout event MUST fail closed immediately into `DEGRADED_FENCED` with zero fallback to software counters, local files, or unverified state. Automated callers MUST apply bounded backoff / circuit-breaking so retries do not extend lockout duration. Recovery MUST require an authenticated, policy-authorized DA lockout reset (`TPM2_DictionaryAttackLockReset` or equivalent hardware-attested recovery) followed by monotonic NV counter and attestation read-back verification before resuming operations (tracked in open Issue `#3582`).
+   - **Capability-tier offline lease restrictions**: Offline lease eligibility and permitted duration MUST be strictly gated by verified hardware capability tier aligned with Owner I's four-tier taxonomy in open Issue `#3582`:
+     - `TIER_1_HW_MONOTONIC_NV` (TPM 2.0 NV / dedicated hardware monotonic counter): only tier eligible for full local anti-rollback offline leases within Owner I policy bounds.
+     - `TIER_2_HW_KEY_ATTESTED_NO_NV` (hardware-attested keys without application-level NV counter, e.g., Secure Enclave / StrongBox) and `TIER_3_OS_KEYCHAIN_ONLY` (OS Keychain / DPAPI only): MUST be restricted to shorter Owner I-governed online-reconciliation lease ceilings and MUST NOT claim standalone local snapshot-rollback protection without online `CloudExternalWitness` reconciliation.
+     - `TIER_4_UNTRUSTED_SOFTWARE` (software-only storage without hardware root of trust): offline lease upper bound MUST be `0` (offline mode prohibited; high-sensitivity Forget proofs forbidden).
 2. **`CloudExternalWitness`**: External KMS/HSM signing authority + CFT consensus quorum ledger independent of D1–D5 and their backups (a single eventually consistent object store is invalid):
    - Voting membership `N = 2f + 1` (`N >= 3`, fault budget `f = floor((N - 1) / 2)`); fail closed if `> f` unavailable.
    - Explicit monotonic `membership_epoch` and membership set bound to every seal/read/lease/reconfiguration; stale-epoch responses are invalid.
@@ -212,7 +219,7 @@ No Witness API may support decrement, reset, restore-from-backup, or caller-sele
 3. **Normative timing & offline lease bounds (unified)**:
    - Witness RPC deadline: `<= 5s`; timeout returns `WITNESS_UNAVAILABLE` (never success or negative proof).
    - Online lease: `<= 30s`, renewed before remaining validity drops to `2 * max_clock_skew + 1 * rpc_deadline`; max admitted coordinator–witness clock skew is `2s` (exceeding invalidates lease). Lease expiry uses Witness authoritative monotonic/consensus time (coordinator wall clock is advisory only); a lease never authorizes a lower epoch.
-   - Offline sync lease (when disconnected from `CloudExternalWitness`): bounded by explicitly configured positive finite `max_offline_witness_sync_lease_ms` (absent/zero/negative/malformed disables offline mode and fails closed), cryptographically bound to the proof tuple, device attestation, and last acknowledged Witness high-water, measured by a hardware-verifiable non-rollback monotonic clock continuous across suspend/resume and reboot. Expiry, missing bound, or unverifiable post-reboot clock continuity fails closed into `DEGRADED_FENCED` until online Witness reconciliation succeeds (zero wall-clock fallback or lease reset).
+   - Offline sync lease (when disconnected from `CloudExternalWitness`): bounded by explicitly configured finite `max_offline_witness_sync_lease_ms` validated against deterministic per-tier hard ceilings `policy_upper_bound_ms(capability_tier)`: `TIER_1_HW_MONOTONIC_NV <= 86_400_000` ms (24h), `TIER_2_HW_KEY_ATTESTED_NO_NV <= 3_600_000` ms (1h), `TIER_3_OS_KEYCHAIN_ONLY <= 900_000` ms (15m), and `TIER_4_UNTRUSTED_SOFTWARE = 0` ms (offline mode prohibited; any future tier-ceiling adjustment requires versioned Owner I policy ratification tracked in open Issue `#3582`). Tiers 1–3 MUST satisfy strict two-sided validation `0 < max_offline_witness_sync_lease_ms <= policy_upper_bound_ms(capability_tier)`, and Tier 4 MUST enforce `max_offline_witness_sync_lease_ms == 0`. Any configuration where `policy_upper_bound_ms(capability_tier)` is unavailable, uncalibrated, non-finite, or invalid, or where `max_offline_witness_sync_lease_ms` is absent, malformed, non-finite, out of range (`<= 0` or `> policy_upper_bound_ms` for Tiers 1–3; `!= 0` for Tier 4), MUST be rejected fail-closed (disabling offline mode and entering `DEGRADED_FENCED` if disconnected). Implementation conformance suites MUST include boundary tests covering `0`, `policy_upper_bound_ms(tier)`, `policy_upper_bound_ms(tier) + 1`, Tier 4 non-zero rejection, and missing/uncalibrated/invalid policy bounds. The lease MUST be cryptographically bound to the proof tuple, device attestation, capability tier, and last acknowledged Witness high-water, and measured by a hardware-verifiable non-rollback monotonic clock continuous across suspend/resume and reboot. Expiry, missing/out-of-range bound, or unverifiable post-reboot clock continuity fails closed into `DEGRADED_FENCED` until online Witness reconciliation succeeds (zero wall-clock fallback or lease reset).
 
 ## 8. Cross-Domain Concurrency and Observability Invariants
 
@@ -231,7 +238,7 @@ These vectors are required future conformance tests (not claimed as executed). P
 | `F-01` | Target spans D1 (incl. D1.b), D2, D3, D4, D5 | All 5 prepare & commit one D fence; D1.b covered by D1; zero domain omitted |
 | `F-02` | Crash after participant prepare, before coordinator commit | All 5 stay fenced or resolve to proven abort; same token resumes |
 | `F-03` | Lost participant commit ACK after durable commit | `resolve_forget` returns original receipt; zero duplicate logical effect |
-| `F-04` / `F-05` | Replay same token with identical digest (`F-04`) vs changed target digest (`F-05`) | Identical receipts (`F-04`); `IDEMPOTENCY_CONFLICT` + zero visibility change (`F-05`) |
+| `F-04` / `F-05` | Replay same token with identical digest (`F-04`) vs conflicting duplicate with same `ForgetOperationId`/`RestoreId` and changed semantic `request_digest` (`F-05`) | Identical receipts (`F-04`); reject conflicting duplicate with `IDEMPOTENCY_CONFLICT` without triggering `ABORTED_ROLLBACK_DETECTED`, proving zero pollution of the original `ForgetOperationId`/`RestoreId` durable record and receipts, continued recoverability/completion of a non-terminal original operation under its original `request_digest` (while an already-terminal operation stays terminal), and zero visibility change or global `DENY` bypass (`F-05`) |
 | `F-06` | Race producer admission/final publication with fence install | One serialized order; zero post-fence visible derivative |
 | `F-07` / `F-08` | Missing/duplicate/stale participant (`F-07`); retry/DLQ/late result on forgotten ancestry (`F-08`) | Admission rejected or fenced, never partial success (`F-07`); reject/quarantine, zero publication (`F-08`) |
 | `F-09` | Crash before/after Forget `DENY -> OPEN` barrier CAS, concurrent Forget/Restore operation, or stale Forget CAS | Barrier stays `DENY` until 5 durable `commit_forget` read-backs & matching `(ForgetOperationId, barrier_epoch, CoordinatorEpoch)` CAS succeed; stale/concurrent CAS fails with `SERIALIZATION_CONFLICT`; forgotten targets remain fence-suppressed after lift |
