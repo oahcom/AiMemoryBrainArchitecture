@@ -18,7 +18,7 @@ document_metadata:
     evidence_verification:
       verification_status: "Unverified"
       last_verified_date: null
-      last_verification_note: "Pure-architecture normative contract convergence for #3201 Part A on release/2026-12-10; downstream Rust implementation and conformance tests remain unexecuted."
+      last_verification_note: "Pure-architecture normative contract convergence for #3201 Part A on release/2026-12-11; downstream Rust implementation and conformance tests remain unexecuted."
     usage_status: "Active"
     modification_status: "Unchanged"
     supersession:
@@ -47,8 +47,8 @@ document_metadata:
 ---
 # 正交 4×3 预检决策矩阵与 Stage-0 转换门控契约
 - 源规范：[规范性原文](../../../05-memory-runtime/preflight-matrix-and-stage0-transition-gate-contract.md)
-- 源版本：db88ad9b8d0afcc265fa20a94813f0768a127908
-> **纯架构收敛 SSOT（`05-memory-runtime`，Owner F，`#3201` / `COG-20261209-05` Part A）。** 在 `release/2026-12-10` 上收敛 `GATE-PF-01` 与 `GATE-PF-02`。纯文档契约：对 `crates/**`、`scripts/ci/**` 与 `.github/workflows/**` 零修改。
+- 源版本：7960f54852c60e951386e817f1fa2e350299b62d
+> **纯架构收敛 SSOT（`05-memory-runtime`，Owner F，`#3201` / `COG-20261209-05` Part A）。** 在 `release/2026-12-11` 上收敛 `GATE-PF-01` 与 `GATE-PF-02`。纯文档契约：对 `crates/**`、`scripts/ci/**` 与 `.github/workflows/**` 零修改。
 ## 1. 权威边界与阶段范围（`#3201` Part A）
 - **Owner F（`05-memory-runtime`）** 拥有运行时预检强制执行与 Stage-0 转换节流；**Owner D（`03-memory-brain`）** 拥有 `ForgetFenceGeneration`；**Owner I（`09-security-governance`）** 拥有 `PermissionEpoch` 与显式策略/外部动作授权；**Owner H（`07-agent-integration` / `08-bmcp-protocol`）** 拥有 Adapter 能力层级认证（`adapter-capability-tiers.md`）。关联不变量：`I-05`、`I-07`、`I-14`、`I-20`、`I-23`、`I-24`。
 - **拆分与阶段范围：** `#3201` Part A 覆盖 §2（`GATE-PF-01`）与 §3（`GATE-PF-02`）；配对 Part B（`attention-cost-ledger-and-sufficiency-v2-contract.md`）覆盖 `ATTENTION-COST-001` §2.6 与 `SufficiencyReport` v2。完整闭合 `#3201` 仍需 Phase-B 跨文档指针同步与下游可执行验收（`NOT RUN`）。
@@ -85,27 +85,35 @@ document_metadata:
 
 | 类别 | 确定性准入规则 | LLM 调用 | 必需动作 |
 |---|---|---|---|
-| `NO_OP_EQUIVALENT` | 在相同 `(fence_epoch, permission_epoch)` 下 `requested_state_digest == prior_state_digest` | `0`（禁止） | 幂等丢弃；记录 `DECISION_DROPPED_NOOP`。 |
+| `NO_OP_EQUIVALENT` | 在未变更的 Owner D `ForgetFenceGeneration` 与未变更的 Owner I `PermissionEpoch`（独立强类型命名空间）下 `requested_state_digest == prior_state_digest` | `0`（禁止） | 幂等丢弃；记录 `DECISION_DROPPED_NOOP`。 |
 | `FAST_PATH_DETERMINISTIC` | 满足全部硬门控的机械/元数据转换（如缓存驱逐、心跳、水位线游标更新） | `0`（禁止） | 确定性执行，不消耗慢路径预算。 |
 | `BOUNDED_THROTTLED` | 原则上合法，但键当前处于活跃 `rejection_backoff` 或 `slow_path_band` 冷却窗口内 | `0`（禁止） | 携带确定性 `next_eligible_utc` 延迟/拒绝；返回 `TRANSITION_THROTTLED`。 |
 | `SLOW_PATH_ELIGIBLE` | 通过全部硬门控、未退役、未处于拒绝退避且 `slow_path_band` 令牌可用的实质状态增量 | 仅允许下游调用 | 准入有界慢路径；计入 `ATTENTION-COST-001` §2.6 台账。 |
 | `HARD_REJECT_TERMINAL` | 违反 `one_shot_retirement`、4×3 预检、Fence/Permission 不变量或状态格式非法 | `0`（禁止） | 失败关闭拒绝；更新台账；返回 `TRANSITION_HARD_REJECTED`。 |
 
-### 3.2 三层显式退避机制
-1. **`one_shot_retirement`：** 在终态策略/Fence/退役事件后，对键 `(tenant_id, session_id, transition_key)` 永久退役不可重复转换，直至出现显式更高的 `retired_until_epoch`（新的 `PermissionEpoch` 或 `ForgetFenceGeneration`）或运维重置。在纪元推进前的任何重复尝试 **MUST** 归类为 `HARD_REJECT_TERMINAL`。
-2. **`rejection_backoff`：** 对连续拒绝施加确定性指数冷却：`backoff_ms = min(max_backoff_ms, base_backoff_ms * 2^(consecutive_rejections - 1))`（默认 `base_backoff_ms = 500`，`max_backoff_ms = 60000`）。早于 `next_eligible_utc` 的尝试 **MUST** 以零 LLM 调用归类为 `BOUNDED_THROTTLED`。
-3. **`slow_path_band`：** 按 `(session_id, task_id, window_duration_ms)` 施加滑动窗口准入上限（`max_slow_path_per_window` 与 `max_concurrent_slow_path`）。溢出尝试 **MUST** 归类为 `BOUNDED_THROTTLED`（触及预算上限时以 `ATTENTION_BUDGET_EXCEEDED` 失败关闭）。
+### 3.2 三层显式退避机制与确定性配置
+**配置权威来源（Owner F 运行时策略配置）：** 退避参数在每个会话中冻结于不可变的 Owner F 运行时策略快照。缺失、非法或越界配置 **MUST** 以 `HARD_REJECT_TERMINAL`（`reason_code: INVALID_THROTTLE_CONFIG`）失败关闭：
+- `base_backoff_ms`：默认 `500`，允许范围 `[100, 10000]`
+- `max_backoff_ms`：默认 `60000`，允许范围 `[base_backoff_ms, 300000]`
+- `expiry_ttl_ms`：默认 `300000`，允许范围 `[max_backoff_ms, 3600000]`
+- `window_duration_ms`：默认 `60000`，允许范围 `[1000, 3600000]`
+- `max_slow_path_per_window`：默认 `4`，允许范围 `[1, 64]`
+- `max_concurrent_slow_path`：默认 `1`，允许范围 `[1, 8]`
+
+1. **`one_shot_retirement`：** 在终态策略/Fence/退役事件后，对键 `(tenant_id, session_id, transition_key)` 永久退役不可重复转换，直至发生独立权威纪元推进或经审计运维重置。依据 `03-memory-brain/forget-fence-operation-and-publication-gate.md` 与 `09-security-governance/principal-actor-and-authorization-contract.md`，`PermissionEpoch`（Owner I）与 `ForgetFenceGeneration`（Owner D）属于独立强类型命名空间，**MUST NEVER** 合并为标量、互相数值比较或替代。在权威清除前的任何重复尝试 **MUST** 归类为 `HARD_REJECT_TERMINAL` 且 `next_eligible_utc = null`。
+2. **`rejection_backoff`：** 对连续拒绝施加确定性指数冷却：`backoff_ms = min(max_backoff_ms, base_backoff_ms * 2^(consecutive_rejections - 1))`，且 `next_eligible_utc = last_rejection_utc + backoff_ms`。当 `evaluated_at_utc < next_eligible_utc` 时，尝试 **MUST** 以零 LLM 调用归类为 `BOUNDED_THROTTLED`。
+3. **`slow_path_band`：** 按 `(session_id, task_id, window_duration_ms)` 施加确定性滚动窗口准入上限（`max_slow_path_per_window` 与 `max_concurrent_slow_path`），其中 `window_start_utc = floor(evaluated_at_utc / window_duration_ms) * window_duration_ms`。窗口计数溢出时置 `next_eligible_utc = window_start_utc + window_duration_ms`；并发上限溢出时置 `next_eligible_utc = evaluated_at_utc + base_backoff_ms`。溢出尝试 **MUST** 归类为 `BOUNDED_THROTTLED`（触及预算上限时以 `ATTENTION_BUDGET_EXCEEDED` 失败关闭）。
 ### 3.3 转换节流台账 Schema 与确定性过期/重置规则
 每次 Stage-0 评估 **MUST** 记录或更新包含以下必需字段的 `TransitionThrottlingLedger` 条目：
 - `ledger_key`：规范元组 `(tenant_id, session_id, task_id, transition_key)`；`prior_state` / `requested_state`：强类型状态枚举与规范摘要
 - `transition_class`：§3.1 中五类之一；`reason_code`：确定性 `SCREAMING_SNAKE_CASE` 原因码
-- `attempt_count`（uint64）与 `consecutive_rejections`（uint32）；`window_start_utc`（RFC-3339）、`window_duration_ms`（uint64）、`next_eligible_utc`（RFC-3339 或 `null`）
+- `attempt_count`（uint64）、`consecutive_rejections`（uint32）、`slow_path_window_count`（uint32）；`window_start_utc`（RFC-3339）、`window_duration_ms`（uint64）、`last_rejection_utc`（RFC-3339 或 `null`）、`next_eligible_utc`（RFC-3339 或 `null`）
 - `decision`：`ADMIT_FAST` | `ADMIT_SLOW` | `DROP_NOOP` | `THROTTLE_DEFER` | `REJECT_TERMINAL`；`backoff_layer`：`NONE` | `ONE_SHOT_RETIREMENT` | `REJECTION_BACKOFF` | `SLOW_PATH_BAND`
-- `retired_until_epoch`：`(permission_epoch, fence_epoch)` 元组或 `null`；`audit_provenance_ref`：不可变请求/链路关联 ID
+- `retirement_trigger`：`POLICY_AUTH` | `FORGET_FENCE` | `TERMINAL_RULE` | `null`；`retired_at_permission_epoch`：Owner I `PermissionEpoch` 或 `null`（仅且必须在 `POLICY_AUTH` 时填充）；`retired_at_forget_fence_generation`：Owner D `ForgetFenceGeneration` 或 `null`（仅且必须在 `FORGET_FENCE` 时填充）；`audit_provenance_ref`：不可变请求/链路关联 ID
 **确定性过期与重置规则：**
-- `rejection_backoff` 仅在一次经验证的 `ADMIT_FAST`/`ADMIT_SLOW` 成功后，或超过 `window_start_utc + expiry_ttl_ms` 无新拒绝时重置 `consecutive_rejections = 0`。
-- `slow_path_band` 计数器在 `window_start_utc + window_duration_ms` 边界确定性滚动。
-- `one_shot_retirement` **MUST NOT** 仅凭墙钟 TTL 过期；仅在权威纪元显式超过 `retired_until_epoch` 或经审计运维重置时清除。
+- `rejection_backoff` 仅在一次经验证的 `ADMIT_FAST`/`ADMIT_SLOW` 成功后，或当 `evaluated_at_utc >= last_rejection_utc + expiry_ttl_ms` 且期间无新拒绝时重置 `consecutive_rejections = 0` 与 `last_rejection_utc = null`。
+- `slow_path_band` 当 `evaluated_at_utc >= window_start_utc + window_duration_ms` 时确定性重置 `slow_path_window_count = 0`，并推进 `window_start_utc = floor(evaluated_at_utc / window_duration_ms) * window_duration_ms`。
+- `one_shot_retirement` **MUST NOT** 仅凭墙钟 TTL 过期，且无关纪元推进 **MUST NOT** 隐式清除退役。清除必须满足对应 `retirement_trigger` 的分权威谓词：(a) `POLICY_AUTH` 仅在 Owner I 证明 `current_permission_epoch` 在受影响的 Owner I 策略域内严格替代 `retired_at_permission_epoch` 时清除；(b) `FORGET_FENCE` 仅在 Owner D 证明 `current_forget_fence_generation > retired_at_forget_fence_generation`（Owner D 命名空间内）时清除；(c) `TERMINAL_RULE`（或对 (a)/(b) 的人工覆盖）仅可通过依据 `I-13` 经 **Owner I 认证授权的运维重置**清除，必须校验 `ledger_key` 对应的精确 `(tenant_id, ScopeRef)` 并记录不可变审计回执（`audit_provenance_ref`、已认证主体 ID、原因）；未认证、越域或未审计重置均以 `HARD_REJECT_TERMINAL` 失败关闭。严禁跨命名空间纪元比较。
 ## 4. 可证伪验证矩阵（`GATE-PF-01`、`GATE-PF-02`）
 > **执行状态（`Phase-A 纯文档`）：** `GATE-PF-01` 与 `GATE-PF-02` 的可执行测试在本 PR 中为 **`NOT RUN`**，仍为 `#3201` 闭合前的强制下游验收门禁。
 

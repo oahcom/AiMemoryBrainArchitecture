@@ -18,7 +18,7 @@ document_metadata:
     evidence_verification:
       verification_status: "Unverified"
       last_verified_date: null
-      last_verification_note: "Pure-architecture normative contract convergence for #3201 Part A on release/2026-12-10; downstream Rust implementation and conformance tests remain unexecuted."
+      last_verification_note: "Pure-architecture normative contract convergence for #3201 Part A on release/2026-12-11; downstream Rust implementation and conformance tests remain unexecuted."
     usage_status: "Active"
     modification_status: "Unchanged"
     supersession:
@@ -46,7 +46,7 @@ document_metadata:
     zh-CN: "docs/zh-CN/05-memory-runtime/preflight-matrix-and-stage0-transition-gate-contract.md"
 ---
 # Orthogonal 4×3 Preflight Decision Matrix and Stage-0 Transition Gate Contract
-> **Pure-Architecture Convergence SSOT (`05-memory-runtime`, Owner F, Part A of `#3201` / `COG-20261209-05`).** Converges `GATE-PF-01` and `GATE-PF-02` on `release/2026-12-10`. Docs-only contract: zero changes to `crates/**`, `scripts/ci/**`, or `.github/workflows/**`.
+> **Pure-Architecture Convergence SSOT (`05-memory-runtime`, Owner F, Part A of `#3201` / `COG-20261209-05`).** Converges `GATE-PF-01` and `GATE-PF-02` on `release/2026-12-11`. Docs-only contract: zero changes to `crates/**`, `scripts/ci/**`, or `.github/workflows/**`.
 ## 1. Authority Boundaries and Phase Scope (`#3201` Part A)
 - **Owner F (`05-memory-runtime`)** owns runtime preflight enforcement and Stage-0 transition throttling; **Owner D (`03-memory-brain`)** owns `ForgetFenceGeneration`; **Owner I (`09-security-governance`)** owns `PermissionEpoch` and explicit policy/external-action authorization; **Owner H (`07-agent-integration` / `08-bmcp-protocol`)** owns Adapter capability tier attestation (`adapter-capability-tiers.md`). Linked invariants: `I-05`, `I-07`, `I-14`, `I-20`, `I-23`, `I-24`.
 - **Split & Phase Scope:** Part A of `#3201` covers §2 (`GATE-PF-01`) and §3 (`GATE-PF-02`); paired Part B (`attention-cost-ledger-and-sufficiency-v2-contract.md`) covers `ATTENTION-COST-001` §2.6 and `SufficiencyReport` v2. Full `#3201` closure requires Phase-B cross-domain pointer sync and downstream executable acceptance (`NOT RUN`).
@@ -83,27 +83,35 @@ Before invoking any LLM or expensive retrieval/planning work, every runtime stat
 
 | Class | Deterministic Eligibility Rule | LLM Invocation | Required Action |
 |---|---|---|---|
-| `NO_OP_EQUIVALENT` | `requested_state_digest == prior_state_digest` under identical `(fence_epoch, permission_epoch)` | `0` (Forbidden) | Drop idempotently; record `DECISION_DROPPED_NOOP`. |
+| `NO_OP_EQUIVALENT` | `requested_state_digest == prior_state_digest` under unchanged Owner D `ForgetFenceGeneration` and unchanged Owner I `PermissionEpoch` (separate typed namespaces) | `0` (Forbidden) | Drop idempotently; record `DECISION_DROPPED_NOOP`. |
 | `FAST_PATH_DETERMINISTIC` | Mechanical/metadata transition (e.g., cache eviction, heartbeat, watermark cursor update) with all hard gates satisfied | `0` (Forbidden) | Execute deterministically without slow-path budget. |
 | `BOUNDED_THROTTLED` | Transition is valid in principle but key is currently inside an active `rejection_backoff` or `slow_path_band` cooldown window | `0` (Forbidden) | Defer/reject with deterministic `next_eligible_utc`; return `TRANSITION_THROTTLED`. |
 | `SLOW_PATH_ELIGIBLE` | Material state delta passing hard gates, not retired, not in rejection backoff, and `slow_path_band` token available | Permitted downstream only | Admit to bounded slow path; charge `ATTENTION-COST-001` §2.6 ledger. |
 | `HARD_REJECT_TERMINAL` | Violates `one_shot_retirement`, 4×3 preflight, Fence/Permission invariant, or malformed state | `0` (Forbidden) | Reject fail-closed; update ledger; return `TRANSITION_HARD_REJECTED`. |
 
-### 3.2 Three Explicit Backoff Layers
-1. **`one_shot_retirement`:** Permanently retires a non-repeatable transition key `(tenant_id, session_id, transition_key)` after a terminal policy/fence/retirement event until an explicit higher `retired_until_epoch` (new `PermissionEpoch` or `ForgetFenceGeneration`) or operator reset occurs. Any repeated attempt prior to epoch advance **MUST** classify as `HARD_REJECT_TERMINAL`.
-2. **`rejection_backoff`:** Applies deterministic exponential cooldown on consecutive rejections: `backoff_ms = min(max_backoff_ms, base_backoff_ms * 2^(consecutive_rejections - 1))` (default `base_backoff_ms = 500`, `max_backoff_ms = 60000`). Attempts before `next_eligible_utc` **MUST** classify as `BOUNDED_THROTTLED` with zero LLM calls.
-3. **`slow_path_band`:** Enforces a sliding-window admission cap (`max_slow_path_per_window` and `max_concurrent_slow_path`) per `(session_id, task_id, window_duration_ms)`. Overflow attempts **MUST** classify as `BOUNDED_THROTTLED` (or fail closed with `ATTENTION_BUDGET_EXCEEDED` when budget ceiling is reached).
+### 3.2 Three Explicit Backoff Layers and Deterministic Configuration
+**Configuration Authority (Owner F Runtime Policy Config):** Backoff parameters are frozen per session in an immutable Owner F runtime policy snapshot. Missing, malformed, or out-of-range values **MUST** fail closed as `HARD_REJECT_TERMINAL` (`reason_code: INVALID_THROTTLE_CONFIG`):
+- `base_backoff_ms`: default `500`, bounds `[100, 10000]`
+- `max_backoff_ms`: default `60000`, bounds `[base_backoff_ms, 300000]`
+- `expiry_ttl_ms`: default `300000`, bounds `[max_backoff_ms, 3600000]`
+- `window_duration_ms`: default `60000`, bounds `[1000, 3600000]`
+- `max_slow_path_per_window`: default `4`, bounds `[1, 64]`
+- `max_concurrent_slow_path`: default `1`, bounds `[1, 8]`
+
+1. **`one_shot_retirement`:** Permanently retires a non-repeatable transition key `(tenant_id, session_id, transition_key)` after a terminal policy/fence/retirement event until an independent authoritative epoch advance or audited operator reset occurs. Per `03-memory-brain/forget-fence-operation-and-publication-gate.md` and `09-security-governance/principal-actor-and-authorization-contract.md`, `PermissionEpoch` (Owner I) and `ForgetFenceGeneration` (Owner D) are separate typed namespaces and **MUST NEVER** be combined into a scalar, numerically compared against each other, or substituted. Any repeated attempt prior to authoritative clearance **MUST** classify as `HARD_REJECT_TERMINAL` with `next_eligible_utc = null`.
+2. **`rejection_backoff`:** Applies deterministic exponential cooldown on consecutive rejections: `backoff_ms = min(max_backoff_ms, base_backoff_ms * 2^(consecutive_rejections - 1))`, with `next_eligible_utc = last_rejection_utc + backoff_ms`. Attempts with `evaluated_at_utc < next_eligible_utc` **MUST** classify as `BOUNDED_THROTTLED` with zero LLM calls.
+3. **`slow_path_band`:** Enforces a deterministic tumbling-window admission cap (`max_slow_path_per_window` and `max_concurrent_slow_path`) per `(session_id, task_id, window_duration_ms)` where `window_start_utc = floor(evaluated_at_utc / window_duration_ms) * window_duration_ms`. Window-cap overflow sets `next_eligible_utc = window_start_utc + window_duration_ms`; concurrency-cap overflow sets `next_eligible_utc = evaluated_at_utc + base_backoff_ms`. Overflow attempts **MUST** classify as `BOUNDED_THROTTLED` (or fail closed with `ATTENTION_BUDGET_EXCEEDED` when budget ceiling is reached).
 ### 3.3 Transition Throttling Ledger Schema and Deterministic Expiry/Reset
 Every Stage-0 evaluation **MUST** record or update a `TransitionThrottlingLedger` entry with required fields:
 - `ledger_key`: canonical tuple `(tenant_id, session_id, task_id, transition_key)`; `prior_state` / `requested_state`: typed state enums + canonical digests
 - `transition_class`: one of the 5 classes in §3.1; `reason_code`: deterministic `SCREAMING_SNAKE_CASE` code
-- `attempt_count` (uint64) and `consecutive_rejections` (uint32); `window_start_utc` (RFC-3339), `window_duration_ms` (uint64), `next_eligible_utc` (RFC-3339 or `null`)
+- `attempt_count` (uint64), `consecutive_rejections` (uint32), `slow_path_window_count` (uint32); `window_start_utc` (RFC-3339), `window_duration_ms` (uint64), `last_rejection_utc` (RFC-3339 or `null`), `next_eligible_utc` (RFC-3339 or `null`)
 - `decision`: `ADMIT_FAST` | `ADMIT_SLOW` | `DROP_NOOP` | `THROTTLE_DEFER` | `REJECT_TERMINAL`; `backoff_layer`: `NONE` | `ONE_SHOT_RETIREMENT` | `REJECTION_BACKOFF` | `SLOW_PATH_BAND`
-- `retired_until_epoch`: `(permission_epoch, fence_epoch)` tuple or `null`; `audit_provenance_ref`: immutable request/trace correlation ID
+- `retirement_trigger`: `POLICY_AUTH` | `FORGET_FENCE` | `TERMINAL_RULE` | `null`; `retired_at_permission_epoch`: Owner I `PermissionEpoch` or `null` (required iff `POLICY_AUTH`); `retired_at_forget_fence_generation`: Owner D `ForgetFenceGeneration` or `null` (required iff `FORGET_FENCE`); `audit_provenance_ref`: immutable request/trace correlation ID
 **Deterministic Expiry & Reset Rules:**
-- `rejection_backoff` resets `consecutive_rejections = 0` only upon a verified `ADMIT_FAST`/`ADMIT_SLOW` success or after `window_start_utc + expiry_ttl_ms` elapses without rejection.
-- `slow_path_band` counters roll over deterministically at `window_start_utc + window_duration_ms`.
-- `one_shot_retirement` **MUST NOT** expire by wall-clock TTL alone; it clears only on explicit authoritative epoch advance exceeding `retired_until_epoch` or audited operator reset.
+- `rejection_backoff` resets `consecutive_rejections = 0` and `last_rejection_utc = null` only upon a verified `ADMIT_FAST`/`ADMIT_SLOW` success or when `evaluated_at_utc >= last_rejection_utc + expiry_ttl_ms` without an intervening rejection.
+- `slow_path_band` resets `slow_path_window_count = 0` deterministically when `evaluated_at_utc >= window_start_utc + window_duration_ms` and advances `window_start_utc = floor(evaluated_at_utc / window_duration_ms) * window_duration_ms`.
+- `one_shot_retirement` **MUST NOT** expire by wall-clock TTL alone and an unrelated epoch advance **MUST NOT** clear retirement. Clearance requires the matching authority predicate for `retirement_trigger`: (a) `POLICY_AUTH` clears only when Owner I attests `current_permission_epoch` strictly supersedes `retired_at_permission_epoch` within the affected Owner I policy domain; (b) `FORGET_FENCE` clears only when Owner D attests `current_forget_fence_generation > retired_at_forget_fence_generation` within Owner D's fence namespace; (c) `TERMINAL_RULE` (or override of (a)/(b)) clears only via an **Owner I-authenticated operator reset** validated against the exact `(tenant_id, ScopeRef)` of `ledger_key` with an immutable audit receipt (`audit_provenance_ref`, authenticated principal ID, reason) per `I-13`; unauthenticated, unscoped, or unaudited resets fail closed as `HARD_REJECT_TERMINAL`. Cross-namespace epoch comparison is strictly forbidden.
 ## 4. Falsifiable Verification Matrix (`GATE-PF-01`, `GATE-PF-02`)
 > **Execution Status (`Phase-A Docs-Only`):** Executable tests for `GATE-PF-01` and `GATE-PF-02` are **`NOT RUN`** here and remain mandatory downstream acceptance gates before closing `#3201`.
 

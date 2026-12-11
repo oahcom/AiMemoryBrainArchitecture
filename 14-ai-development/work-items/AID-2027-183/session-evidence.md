@@ -56,3 +56,8 @@ Independent 1-to-1 work-item backfill for PR #3387 (`Converge 4x3 preflight matr
 - Claimed independent work-item ID `AID-2027-183` via `scripts/ci/claim_work_item.py --id AID-2027-183 --pull-request 3387 --source-branch docs/issue-3201-preflight-stage0-gate`.
 - Generated `14-ai-development/work-items/AID-2027-183/manifest.yaml`, `14-ai-development/work-items/AID-2027-183/prompt-v1.md`, and `14-ai-development/work-items/AID-2027-183/session-evidence.md` with zero edits to `14-ai-development/work-items/INDEX.md` or `crates/**`.
 - Verified `python3 scripts/ci/check_work_item_documentation_links.py --tree HEAD` reports zero new violations.
+
+## Accountable session identity
+implementing_ai_session: 6b19912c-175c-83ec-b98c-53556be98f7c
+- Accountable Owner / Acceptance Authority: `Architecture Governance` (Domain Steward: `Owner F (Memory Runtime)`)
+- Issue Reference: `#3201` (Part A)
