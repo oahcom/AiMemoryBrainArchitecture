@@ -6,6 +6,7 @@ from __future__ import annotations
 import contextlib
 import io
 import json
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -163,6 +164,111 @@ class RtVerdictV2AndProvenanceTests(unittest.TestCase):
                 )
         self.assertEqual(code, contract.EXIT_UNVERIFIED)
         self.assertEqual(counts["UNVERIFIED"], 19)
+
+
+    def _git(self, repo: Path, *args: str) -> str:
+        proc = subprocess.run(
+            ["git", *args],
+            cwd=str(repo),
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        return proc.stdout.strip()
+
+    def _init_git_repo(self) -> tuple[Path, str]:
+        repo = self.root / "git_repo"
+        repo.mkdir(parents=True, exist_ok=True)
+        self._git(repo, "init", "-b", "main")
+        self._git(repo, "config", "user.email", "ci@example.com")
+        self._git(repo, "config", "user.name", "CI")
+        (repo / "README.md").write_text("init\n", encoding="utf-8")
+        self._git(repo, "add", "README.md")
+        self._git(repo, "commit", "-m", "init")
+        sha = self._git(repo, "rev-parse", "HEAD")
+        return repo, sha
+
+    def test_check_ledger_freshness_four_cases(self) -> None:
+        repo, base_sha = self._init_git_repo()
+        ledger = repo / verdict_v2.DEFAULT_LEDGER_RELPATH
+        ledger.parent.mkdir(parents=True, exist_ok=True)
+
+        # Case 1: exact HEAD SHA -> FRESH
+        ledger.write_text(f"# RT Ledger\n- **锚定基线 SHA**：`{base_sha}`\n", encoding="utf-8")
+        fresh, head, led, _ = verdict_v2.check_ledger_freshness(repo)
+        self.assertEqual(fresh, verdict_v2.FRESHNESS_FRESH)
+        self.assertEqual(head, base_sha)
+        self.assertEqual(led, base_sha)
+
+        # Case 2: ancestor SHA + unrelated file change -> FRESH
+        (repo / "docs_unrelated.md").write_text("unrelated\n", encoding="utf-8")
+        self._git(repo, "add", "docs_unrelated.md")
+        self._git(repo, "commit", "-m", "unrelated change")
+        head2 = self._git(repo, "rev-parse", "HEAD")
+        self.assertNotEqual(head2, base_sha)
+        fresh2, _, _, reason2 = verdict_v2.check_ledger_freshness(repo)
+        self.assertEqual(fresh2, verdict_v2.FRESHNESS_FRESH, reason2)
+
+        # Case 3: ancestor SHA + RT-scoped file change -> STALE
+        rt_file = repo / "scripts" / "ci" / "rt_dummy.py"
+        rt_file.parent.mkdir(parents=True, exist_ok=True)
+        rt_file.write_text("# rt change\n", encoding="utf-8")
+        self._git(repo, "add", "scripts/ci/rt_dummy.py")
+        self._git(repo, "commit", "-m", "rt scoped change")
+        fresh3, _, _, reason3 = verdict_v2.check_ledger_freshness(repo)
+        self.assertEqual(fresh3, verdict_v2.FRESHNESS_STALE, reason3)
+        self.assertIn("RT-scoped", reason3)
+
+        # Case 4a: non-ancestor SHA -> STALE
+        ledger.write_text(f"# RT Ledger\n- **锚定基线 SHA**：`{'f' * 40}`\n", encoding="utf-8")
+        fresh4a, _, _, reason4a = verdict_v2.check_ledger_freshness(repo)
+        self.assertEqual(fresh4a, verdict_v2.FRESHNESS_STALE, reason4a)
+        self.assertIn("not an ancestor", reason4a)
+
+        # Case 4b: UNKNOWN SHA -> STALE
+        ledger.write_text("# RT Ledger\n- **锚定基线 SHA**：`UNKNOWN`\n", encoding="utf-8")
+        fresh4b, _, _, _ = verdict_v2.check_ledger_freshness(repo)
+        self.assertEqual(fresh4b, verdict_v2.FRESHNESS_STALE)
+
+
+    def test_cli_gate_report_defaults_fail_closed_and_supports_allow_unverified(self) -> None:
+        test_path = "scripts/ci/test_fixture.py"
+        (self.root / test_path).parent.mkdir(parents=True, exist_ok=True)
+        (self.root / test_path).write_text("# fixture\n", encoding="utf-8")
+        gates = []
+        for i in range(1, 21):
+            g = self._passing_gate(f"RT-{i:02d}")
+            g["command"] = ["python3", "-m", "pytest", test_path, "-v"]
+            g["required_paths"] = [test_path]
+            g["coverage_complete"] = (i == 1)
+            g["unverified_reason"] = "registered partial coverage"
+            gates.append(g)
+        reg_path = self.root / "rt_contract.json"
+        reg_path.write_text(json.dumps({"schema_version": 1, "exclusions": [], "gates": gates}), encoding="utf-8")
+        report = {
+            "schema_version": 2,
+            "commit_sha": "a" * 40,
+            "exit_code": 0,
+            "summary": {"passed": 20, "failed": 0, "not_runnable": 0, "path_missing": 0, "registered_pending": 0},
+            "gates": [
+                {"id": f"RT-{i:02d}", "exit_code": 0, "state": "PASSED", "attempts": [{"target": test_path, "exit_code": 0, "stdout": "OK", "stderr": ""}]}
+                for i in range(1, 21)
+            ],
+        }
+        rep_path = self.root / "report.json"
+        rep_path.write_text(json.dumps(report), encoding="utf-8")
+        with mock.patch.object(
+            contract.subprocess,
+            "run",
+            return_value=type("Completed", (), {"stdout": "a" * 40})(),
+        ):
+            with contextlib.redirect_stdout(io.StringIO()):
+                rc_default = contract.main(["--registry", str(reg_path), "--repo-root", str(self.root), "--gate-report", str(rep_path)])
+                rc_strict = contract.main(["--registry", str(reg_path), "--repo-root", str(self.root), "--gate-report", str(rep_path), "--strict-unverified"])
+                rc_allow = contract.main(["--registry", str(reg_path), "--repo-root", str(self.root), "--gate-report", str(rep_path), "--allow-unverified"])
+        self.assertEqual(rc_default, contract.EXIT_UNVERIFIED)
+        self.assertEqual(rc_strict, contract.EXIT_UNVERIFIED)
+        self.assertEqual(rc_allow, contract.EXIT_PASS)
 
 
 if __name__ == "__main__":

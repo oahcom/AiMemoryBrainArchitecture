@@ -6,6 +6,7 @@ from __future__ import annotations
 import datetime
 import json
 import re
+import subprocess
 from pathlib import Path
 from typing import Any
 
@@ -17,6 +18,12 @@ from rt_gates_provenance import (
 
 VERDICT_SCHEMA_VERSION = 2
 DEFAULT_LEDGER_RELPATH = "13-engineering-decisions/rt-evidence-ledger.md"
+RT_SCOPE_PREFIXES: tuple[str, ...] = (
+    "scripts/ci/check_rt_",
+    "scripts/ci/rt_",
+    "crates/",
+    "08-bmcp-protocol/",
+)
 
 CLAIM_VERIFIED = "VERIFIED"
 CLAIM_UNVERIFIED = "UNVERIFIED"
@@ -89,11 +96,69 @@ def check_ledger_freshness(
         )
 
     if ledger_sha != head_sha:
+        try:
+            anc = subprocess.run(
+                ["git", "merge-base", "--is-ancestor", ledger_sha, head_sha],
+                cwd=str(root),
+                capture_output=True,
+                text=True,
+                timeout=30,
+                check=False,
+            )
+        except (OSError, subprocess.SubprocessError) as exc:
+            return (
+                FRESHNESS_STALE,
+                head_sha,
+                ledger_sha,
+                f"git ancestry check failed for {ledger_sha[:12]}..{head_sha[:12]} (fail-closed): {exc}",
+            )
+        if anc.returncode != 0:
+            return (
+                FRESHNESS_STALE,
+                head_sha,
+                ledger_sha,
+                f"ledger baseline SHA {ledger_sha[:12]} is not an ancestor of HEAD {head_sha[:12]}",
+            )
+        try:
+            diff = subprocess.run(
+                ["git", "diff", "--name-only", f"{ledger_sha}..{head_sha}"],
+                cwd=str(root),
+                capture_output=True,
+                text=True,
+                timeout=30,
+                check=False,
+            )
+        except (OSError, subprocess.SubprocessError) as exc:
+            return (
+                FRESHNESS_STALE,
+                head_sha,
+                ledger_sha,
+                f"git diff check failed for {ledger_sha[:12]}..{head_sha[:12]} (fail-closed): {exc}",
+            )
+        if diff.returncode != 0:
+            return (
+                FRESHNESS_STALE,
+                head_sha,
+                ledger_sha,
+                f"git diff returned rc={diff.returncode} for {ledger_sha[:12]}..{head_sha[:12]} (fail-closed)",
+            )
+        changed = [line.strip() for line in diff.stdout.splitlines() if line.strip()]
+        rt_changed = [
+            path for path in changed if any(path.startswith(pfx) for pfx in RT_SCOPE_PREFIXES)
+        ]
+        if rt_changed:
+            sample = ", ".join(rt_changed[:3])
+            return (
+                FRESHNESS_STALE,
+                head_sha,
+                ledger_sha,
+                f"RT-scoped path(s) changed since ledger baseline {ledger_sha[:12]}: {sample}",
+            )
         return (
-            FRESHNESS_STALE,
+            FRESHNESS_FRESH,
             head_sha,
             ledger_sha,
-            f"ledger baseline SHA {ledger_sha[:12]} does not match HEAD {head_sha[:12]}",
+            f"ledger baseline SHA {ledger_sha[:12]} is ancestor of HEAD {head_sha[:12]} with zero RT-scoped changes",
         )
 
     return FRESHNESS_FRESH, head_sha, ledger_sha, "ledger baseline SHA matches HEAD"
