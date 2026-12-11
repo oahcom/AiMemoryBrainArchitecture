@@ -5,7 +5,7 @@ document_metadata:
   steward: "NOT_ASSERTED — no Owner act or delegated authorization"
   lifecycle:
     approval:
-      decision_status: Draft
+      decision_status: Under-Review
       approver: null
       decision_date: null
       approved_version: null
@@ -15,10 +15,11 @@ document_metadata:
       evidence_reference:
         - "Issue #1873"
         - "Issue #874"
+        - "Issue #3122"
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "Proposed normative text. No Owner approval or independent conformance verdict is asserted."
+      last_verification_note: "Promoted to Normative SSOT under Issue #3122 (Under-Review). No Owner approval or independent runtime conformance verdict is asserted."
     usage_status: Active
     modification_status: Modified
     supersession:
@@ -34,7 +35,7 @@ document_metadata:
       - "MemoryReadPort authentication"
     canonical_conflict_status: None
     canonical_conflict_resolution: null
-    normative_status: Informative
+    normative_status: Normative
 ---
 
 # BMCP MCP Transport, JSON-RPC Error and MemoryReadPort Authenticated Read Contract
@@ -45,13 +46,20 @@ This document defines MCP server obligations for standard MCP sessions, JSON-RPC
 
 Agent Integration (C) owns Agent-facing compatibility, MCP dispatch mapping, request correlation, validation, and response mapping; it does not own H wire contracts. MCP Server Runtime owns listener/process lifecycle and Model Context Protocol handling; it does not own canonical memory semantics. Protocol Gateway / BMCP (H) owns the authenticated protocol envelope, version/capability negotiation, wire schemas, transport, ACK encoding, and validation; it does not interpret semantic truth or own memory. An MCP tool call may map to an internal typed operation, but it is not itself a BMCP message. Only operations explicitly crossing the accepted BMCP adapter boundary use H-defined BMCP wire/transport. MCP success does not mean BMCP acceptance, delivery, ACK, or Applied. BMCP does not replace I authorization, D lifecycle/Forget, or G Context authority.
 
-The following areas remain OPEN and are OUT OF SCOPE for this document: multi-Agent sharing; Provider capability profiles; cross-Agent provenance and delegation; portable export/import; and migration compatibility matrices. This document does not define, settle, or claim convergence on any of these areas. Their requirements and disposition remain open for separate specification and review.
+The following areas remain OPEN and are OUT OF SCOPE for this document: multi-Agent sharing; Provider capability profiles; full cross-Agent provenance and delegation protocols (e.g., delegation-token issuance, agent discovery, and provenance graph semantics); portable export/import; and migration compatibility matrices. This document does not define, settle, or claim convergence on any of these areas, whose requirements and disposition remain open for separate specification and review. Within this document's MCP/gateway security boundary, Section 4.4 defines only the minimum fail-closed ingress guardrails when a cross-agent request reaches this gateway.
 
 This document does not prescribe Rust implementations, specific functions, thread models, locking strategies, database implementations, or networking libraries.
 
-MUST, MUST NOT, SHALL, and SHALL NOT in this document express proposed normative requirements.
+MUST, MUST NOT, SHALL, and SHALL NOT in this document express normative requirements per RFC 2119.
 
-This document is currently Draft, Non-Canonical, and Unverified. It does not assert Owner approval of these requirements.
+This document is promoted to `Normative` under Issue #3122 (currently `decision_status: Under-Review`, `Non-Canonical`, and `Unverified`); it does not assert signed Owner approval or verified runtime implementation.
+
+### 1.1 Logical `bmcp://` URI Syntax and MCP Streamable HTTP Transport SSOT Boundary
+
+`08-bmcp-protocol/` is the sole Normative SSOT for logical `bmcp://` URI syntax and the MCP Streamable HTTP transport boundary:
+
+- **Logical URI Syntax:** Logical BMCP resource identifiers follow `bmcp://<authority>/<namespace>/<resource_path>[?<query>]` solely for cross-layer logical resource addressing and protocol referencing; implementations MUST NOT infer an undeclared default port, TLS profile, binary wire framing, or underlying transport handler from a logical `bmcp://` URI.
+- **MCP Streamable HTTP Transport Boundary:** Phase 1 external standard transport is strictly bounded to the MCP Streamable HTTP / JSON-RPC 2.0 boundary defined in this document; binary wire framing and dedicated `bmcp://` client/server transport handlers are explicitly deferred to Phase 2 and remain fully compatible with `#3117`.
 
 ## 2. MCP Transport and Session Boundaries
 
@@ -116,6 +124,16 @@ For a Notification Object, the Streamable HTTP specification for this version do
 
 Each transport binding MUST define its own message boundaries, ordering, and applicable session lifecycle. A receiver MUST NOT impose stdio newline framing on HTTP messages or impose a cross-transport requirement for one persistent physical connection.
 
+### 2.2.2 MCP `2026-07-28` Stateless Handles, `tasks`, CIMD, and OTel `_meta` (Issue #3145)
+
+Building on the self-contained request metadata (§2.2.1) and handshake-free execution (§2.3) rules for MCP `2026-07-28` and later (SEP-2567 / SEP-2575 / SEP-2663 / SEP-414), servers and gateways MUST enforce a stateless request model:
+
+1. **Stateless Discovery & No Session Headers**: Servers MUST NOT require `Mcp-Session-Id` or connection-bound session state; capability discovery MUST be served via stateless `server/discover`.
+2. **Opaque Handles & `CacheableResult`**: Cross-turn cursors (`commit_watermark`, `context_cursor`, `working_set_handle`) and pagination tokens MUST be server-issued, integrity-protected opaque handles. Cacheable read responses MUST use `CacheableResult` with non-negative finite integer `ttlMs` (`0` means immediate expiry / do not cache) and `cacheScope` (`private` / `public`, defaulting to `private` for authenticated memory reads).
+3. **Async Long-Running Tasks (`io.modelcontextprotocol/tasks`, SEP-2663)**: For task-augmented `tools/call` requests (servers MUST NOT emit `CreateTaskResult` for request types that do not support task augmentation), offline consolidation, batch replay, and long-running orchestration MUST negotiate `io.modelcontextprotocol/tasks` via per-request capabilities (failing closed without emitting an unnegotiated task handle if the client does not declare support), return a `CreateTaskResult` discriminated by `resultType: "task"` carrying a high-entropy server-generated `taskId`, enforce caller authentication and authorization on every `tasks/get`, `tasks/update`, and `tasks/cancel` request rather than treating `taskId` as a bearer capability, and MUST NOT hold open HTTP/TCP connections.
+4. **CIMD Authentication**: External client registration and auth discovery MUST use Client ID Metadata Document (CIMD) in place of deprecated DCR; unverified metadata, TLS, or signature failures MUST fail closed.
+5. **OpenTelemetry `_meta` (SEP-414)**: W3C `traceparent` and `tracestate` in `_meta` MUST propagate to audit logs and MUST NOT influence authorization or tenant routing.
+
 ### 2.3 Initialization Notifications and Version Scope
 
 For MCP protocol versions `2025-11-25` and earlier, after a successful `initialize` exchange, `notifications/initialized` is a JSON-RPC notification used to signal completion of initialization.
@@ -130,7 +148,7 @@ The notification no-response semantics above apply to all JSON-RPC notifications
 
 After successfully receiving this notification, the server MUST keep the logical session available for subsequent `tools/list` and `tools/call` messages.
 
-MCP protocol version `2026-07-28` and later does not require the `initialize` / `notifications/initialized` handshake. A server implementing those versions MUST NOT reject an otherwise valid self-contained request solely because either handshake message was not sent. If `notifications/initialized` is received as a notification, it remains subject to JSON-RPC notification semantics and MUST NOT produce a response.
+Per Section 2.1, MCP `2026-07-28`+ requests are self-contained without handshake; if `notifications/initialized` is still received as a notification, it remains subject to JSON-RPC notification semantics and MUST NOT produce a response.
 
 ## 3. JSON-RPC Parsing and Error Classification
 
@@ -274,6 +292,14 @@ Such rejection MUST return a non-success tool result:
 The rejection MUST occur before protected data is read.
 
 The protocol MUST NOT disclose protected content, resource existence, or internal storage diagnostics to an unauthorized caller.
+
+### 4.4 A2A v1.0.0 Cross-Agent Security Red Lines (`contextId` & Multi-Hop OBO)
+
+Strictly as fail-closed gateway/MCP ingress guardrails (without settling full A2A delegation or provenance protocols, which remain OPEN/OUT OF SCOPE per Section 1), servers and gateways receiving cross-agent requests (`A2ABreak` mitigations) MUST enforce:
+
+1. **`contextId` Isolation Ban**: `contextId` is a conversational-context grouping and correlation identifier (per A2A v1.0.0) and MUST NOT substitute for principal authentication, tenant isolation, resource ownership, or Scope authorization; requests relying on `contextId` alone MUST be rejected fail-closed at the gateway before storage/runtime access.
+2. **Gateway OAuth / mTLS Ownership Check**: Every cross-agent request MUST verify caller OAuth/mTLS ownership over the target resource, tenant, and `contextId` at the gateway linearization point; unavailable or indeterminate verification MUST default-deny.
+3. **Fail-Closed Delegated-Call Ingress Check**: Any cross-agent request claiming delegated or multi-hop authority MUST be rejected fail-closed at ingress unless externally governed, verifiable delegation evidence proving non-escalating effective scope is present and validated; this document does NOT define delegation-token schemas, issuance, or provenance-graph semantics (which remain OPEN/OUT OF SCOPE per Section 1).
 
 ## 5. Protocol-Visible Mapping of the Six MemoryReadPort Errors
 

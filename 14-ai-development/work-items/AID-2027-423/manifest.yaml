@@ -1,0 +1,112 @@
+work_item_id: AID-2027-423
+title: "Wave PG7-03 Owner H BMCP recovery-cutoff (1.0.5) <-> unified (1.2.17) equivalence and prepared-participant validator contract (Issue #3726)"
+class: ARCH
+risk: UNASSESSED
+risk_rationale: >-
+  Pure-architecture Stage 1 contract addition for Issue #3726 (Wave PG7-03,
+  Owner H) with bilingual EN/ZH mirrors pinned to exact source blob SHA
+  ee8d0ac0b8c6cd39b570381de87d1f8136dc1c8f. Does not modify crates/**, CI workflows, or historical-archive
+  documents. No human Owner risk assessment is asserted.
+status: IN_PROGRESS
+id_status: CLAIMED
+pull_request: 3838
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: >-
+  User-authorized Wave PG7-03 Stage 1 architecture contract delivery for Issue
+  #3726 targeting release/2026-12-10.
+
+date: "2026-12-10"
+repository: oahcom/AiMemoryBrainArchitecture
+base_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
+base_branch: release/2026-12-10
+
+scope:
+  objective: >-
+    Deliver standalone Stage 1 contract 08-bmcp-protocol/pg7-03-recovery-cutoff-105-unified-1217-equivalence-contract.md with EN/ZH mirrors pinned to
+    blob ee8d0ac0b8c6cd39b570381de87d1f8136dc1c8f for Issue #3726 (Wave PG7-03).
+  in_scope:
+    - "08-bmcp-protocol/pg7-03-recovery-cutoff-105-unified-1217-equivalence-contract.md"
+    - "docs/en/08-bmcp-protocol/pg7-03-recovery-cutoff-105-unified-1217-equivalence-contract.md"
+    - "docs/zh-CN/08-bmcp-protocol/pg7-03-recovery-cutoff-105-unified-1217-equivalence-contract.md"
+    - "14-ai-development/work-items/AID-2027-423/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-423/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-423/session-evidence.md"
+  out_of_scope:
+    - "Modifying crates/**, scripts/**, 00-governance/**, or CI workflows."
+    - "Modifying 14-ai-development/work-items/INDEX.md or Issue #3726 body."
+  acceptance_criteria:
+    - "Root, EN, and ZH documents preserve identical heading trees and RFC 2119 keyword counts."
+    - "EN and ZH mirrors pin Source revision to exact root blob ee8d0ac0b8c6cd39b570381de87d1f8136dc1c8f."
+    - "Only invariant identifiers I-01..I-24 permitted across all changed files."
+
+evidence:
+  record: "14-ai-development/work-items/AID-2027-423/session-evidence.md"
+  prompt: "14-ai-development/work-items/AID-2027-423/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2027-423/session-evidence.md"
+  implementation: NOT_APPLICABLE
+
+documentation:
+  - path: "08-bmcp-protocol/pg7-03-recovery-cutoff-105-unified-1217-equivalence-contract.md"
+    relationship: design
+  - path: "docs/en/08-bmcp-protocol/pg7-03-recovery-cutoff-105-unified-1217-equivalence-contract.md"
+    relationship: reference
+  - path: "docs/zh-CN/08-bmcp-protocol/pg7-03-recovery-cutoff-105-unified-1217-equivalence-contract.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-423/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-423/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-423/session-evidence.md"
+    relationship: evidence
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    Documentation-only Wave PG7-03 Stage 1 contract addition for Issue #3726
+    plus AID-2027-423 Work Item bundle. No runtime or Rust code modified.
+  files_changed:
+    - "08-bmcp-protocol/pg7-03-recovery-cutoff-105-unified-1217-equivalence-contract.md"
+    - "docs/en/08-bmcp-protocol/pg7-03-recovery-cutoff-105-unified-1217-equivalence-contract.md"
+    - "docs/zh-CN/08-bmcp-protocol/pg7-03-recovery-cutoff-105-unified-1217-equivalence-contract.md"
+  tests:
+    - "python3 scripts/check_line_endings.py"
+    - "python3 scripts/check_bilingual_docs.py"
+    - "python3 scripts/check_repository_hygiene.py"
+    - "python3 scripts/check_source_revision_pointers.py"
+    - "python3 scripts/check_document_management.py --require-changed origin/release/2026-12-10"
+
+session_evidence:
+  - role: "Worker session for Wave PG7-03 Stage 1 contract delivery on Issue #3726."
+    issue_refs:
+      - "#1865"
+    implementing_ai_session: NOT_AVAILABLE
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-423/prompt-v1.md"
+    executed_prompt_sha256: "c4f7574779c68b7a5083ebe0f8ebcec13420b45dc949413ceb811452624622e9"
+    executed_prompt_bytes: 955
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-423/session-evidence.md"
+
+prompt_file: "14-ai-development/work-items/AID-2027-423/prompt-v1.md"
+prompt_sha256: "c4f7574779c68b7a5083ebe0f8ebcec13420b45dc949413ceb811452624622e9"
+prompt_bytes: 955
+prompt_file_blob_sha: "dc50990ff66a7a243c8c0ae40c36916bcfdc54ba"
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-423/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-423/prompt-v1.md"
+  blocker_reason: "Independent cold-start reviews and Owner acceptance are not claimed by this Work Item; no reviewer UUID or approval is fabricated."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

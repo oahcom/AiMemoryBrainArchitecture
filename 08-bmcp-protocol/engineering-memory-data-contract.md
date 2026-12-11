@@ -5,7 +5,7 @@ document_metadata:
   steward: "NOT_ASSERTED — no Owner act or delegated authorization"
   lifecycle:
     approval:
-      decision_status: Draft
+      decision_status: Under-Review
       approver: null
       decision_date: null
       approved_version: null
@@ -16,10 +16,11 @@ document_metadata:
         - "Issue #1873"
         - "Issue #1849"
         - "PR #1854"
+        - "Issue #3122"
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "Proposed normative text. No Owner approval, MA production integration, or deployment is asserted."
+      last_verification_note: "Promoted to Normative under Issue #3122 (Under-Review). No Owner approval, MA production integration, or deployment is asserted."
     usage_status: Active
     modification_status: Modified
     supersession:
@@ -35,7 +36,7 @@ document_metadata:
       - "BMCP data contract"
     canonical_conflict_status: None
     canonical_conflict_resolution: null
-    normative_status: Informative
+    normative_status: Normative
 ---
 
 # BMCP Engineering Memory 数据契约
@@ -48,7 +49,7 @@ document_metadata:
 
 本契约不定义存储后端、网络传输、记忆检索、索引策略、运行时调度或生产环境部署。
 
-本文件正文中的 MUST 和 MUST NOT 表示拟议规范义务。本文件当前为 Draft、Non-Canonical、Unverified，不代表 Owner 已批准。
+本文件正文中的 MUST 和 MUST NOT 按 RFC 2119 表示规范义务。本文件已按 Issue #3122 晋升为 `Normative`（当前 `decision_status: Under-Review`、`Non-Canonical`、`Unverified`），不代表 Owner 已签署批准。
 
 ## 2. Engineering Memory 数据模型
 
@@ -58,21 +59,21 @@ Engineering Memory 是纯数据记录。
 
 | 字段 | 数据含义 | 契约要求 |
 |---|---|---|
-| `id` | 记忆记录标识 | 必须是规范的小写、非 nil UUID |
-| `session_id` | 所属会话标识 | 按下文 Unicode White_Space 集合去除首尾字符后，必须至少剩余一个字符 |
-| `work_item_id` | 所属工作项标识 | 可选；缺失时必须解释为 `None`；存在时按相同集合去除首尾字符后，必须至少剩余一个字符 |
-| `content` | 记忆内容 | 按相同集合去除首尾字符后，必须至少剩余一个字符 |
-| `embedding` | 向量表示 | 可选；存在时必须非空且所有数值均为有限 binary32 值 |
+| `id` | 记忆记录标识 | MUST 是规范的小写、非 nil UUID |
+| `session_id` | 所属会话标识 | 按下文 Unicode White_Space 集合去除首尾字符后，MUST 至少剩余一个字符 |
+| `work_item_id` | 所属工作项标识 | 可选；缺失时 MUST 解释为 `None`；存在时按相同集合去除首尾字符后，MUST 至少剩余一个字符 |
+| `content` | 记忆内容 | 按相同集合去除首尾字符后，MUST 至少剩余一个字符 |
+| `embedding` | 向量表示 | 可选；存在时 MUST 非空且所有数值均为有限 binary32 值 |
 | `metadata` | 扩展元数据 | JSON 值；其中数值 MUST 符合第 3.1 节的数值域与类型保持规则 |
-| `created_at` | 创建时间 | 必须符合严格 RFC3339 UTC 格式 |
-| `access_count` | 访问计数 | 必须为 `0..=2147483647` 的整数，超出该闭区间即为无效记录 |
-| `last_accessed` | 最近访问时间 | 必须符合严格 RFC3339 UTC 格式 |
+| `created_at` | 创建时间 | MUST 符合严格 RFC3339 UTC 格式 |
+| `access_count` | 访问计数 | MUST 为 `0..=2147483647` 的整数，超出该闭区间即为无效记录 |
+| `last_accessed` | 最近访问时间 | MUST 符合严格 RFC3339 UTC 格式 |
 
 `created_at` 和 `last_accessed` MUST 使用大写 `T` 和 `Z`，允许 1 至 9 位小数秒，不接受时区偏移。
 
 缺失 `work_item_id` MUST 按 MA 兼容约定解释为 `None`。
 
-该兼容规则不得被推广到其他必需字段。
+该兼容规则 MUST NOT 被推广到其他必需字段。
 
 ## 3. 严格解析与数据完整性
 
@@ -96,7 +97,7 @@ Engineering Memory 的 JSON 输入 MUST 采用 fail-closed 语义。
 
 但 `metadata` 中的重复 JSON 键仍 MUST 被拒绝。
 
-`metadata` 中的每个 JSON 数值 MUST 属于以下类别之一：闭区间 `-9223372036854775808..=18446744073709551615` 内的整数，或有限 IEEE-754 binary64 浮点数。超出该整数范围的整数 token MUST 被拒绝，不得舍入或转换为浮点数。包含小数部分或指数的数值 token MUST 解析为 binary64；若结果不是有限值，MUST 拒绝。非零十进制 token 若下溢为零，MUST 拒绝。整数 token MUST 保持整数；带小数部分或指数的 token MUST 保持浮点数，包括 `1.0` 和 `1e0` 等值。实现 MUST 保留解析后的整数或 binary64 数值，不得静默地在两类之间强制转换。本契约不支持超出上述范围的任意精度数值。
+`metadata` 中的每个 JSON 数值 MUST 属于以下类别之一：闭区间 `-9223372036854775808..=18446744073709551615` 内的整数，或有限 IEEE-754 binary64 浮点数。超出该整数范围的整数 token MUST 被拒绝，MUST NOT 舍入或转换为浮点数。包含小数部分或指数的数值 token MUST 解析为 binary64；若结果不是有限值，MUST 拒绝。非零十进制 token 若下溢为零，MUST 拒绝。整数 token MUST 保持整数；带小数部分或指数的 token MUST 保持浮点数，包括 `1.0` 和 `1e0` 等值。实现 MUST 保留解析后的整数或 binary64 数值，MUST NOT 静默地在两类之间强制转换。本契约不支持超出上述范围的任意精度数值。
 
 ### 3.2 字段验证
 
@@ -109,12 +110,12 @@ Engineering Memory 的 JSON 输入 MUST 采用 fail-closed 语义。
 - `work_item_id` 缺失时使用 `None`；存在时按相同集合去除首尾字符后 MUST 至少剩余一个字符。
 - `content` 按相同集合去除首尾字符后 MUST 至少剩余一个字符。
 
-上述三个字段的 trim 操作 MUST 仅去除首尾属于以下精确集合的码点：U+0009–U+000D、U+0020、U+0085、U+00A0、U+1680、U+2000–U+200A、U+2028–U+2029、U+202F、U+205F 和 U+3000。所有实现 MUST 使用同一集合，不得替换为语言运行时或区域设置特有的空白字符定义。该规则不得删除或规范化字段内部字符。
-- `embedding` 缺失时允许为空；存在时不得为空向量或包含非有限数值。
+上述三个字段的 trim 操作 MUST 仅去除首尾属于以下精确集合的码点：U+0009–U+000D、U+0020、U+0085、U+00A0、U+1680、U+2000–U+200A、U+2028–U+2029、U+202F、U+205F 和 U+3000。所有实现 MUST 使用同一集合，MUST NOT 替换为语言运行时或区域设置特有的空白字符定义。该规则 MUST NOT 删除或规范化字段内部字符。
+- `embedding` 缺失时允许为空；存在时 MUST NOT 为空向量或包含非有限数值。
 - `created_at` 和 `last_accessed` MUST 符合严格 UTC 时间格式。
 - `access_count` MUST 为 `0..=2147483647` 闭区间内的整数；小于 `0` 或大于 `2147483647` 的值均使记录无效。
 
-违反任意约束的记录 MUST 被拒绝，不得静默修正或生成默认成功记录。
+违反任意约束的记录 MUST 被拒绝，MUST NOT 静默修正或生成默认成功记录。
 
 ### 3.3 确定性摘要
 
@@ -134,17 +135,17 @@ Engineering Memory MUST 基于精确定义的规范化字节表示支持确定�
 8. `access_count`
 9. `last_accessed`
 
-全部九个字段 MUST 被序列化。可选字段 `work_item_id` 和 `embedding` 缺失时 MUST 序列化为 JSON `null`，禁止省略字段。
+全部九个字段 MUST 被序列化。可选字段 `work_item_id` 和 `embedding` 缺失时 MUST 序列化为 JSON `null`，MUST NOT 省略字段。
 
 `metadata` 对象的键 MUST 按 UTF-8 字节序列的字典升序排列。嵌套对象 MUST 递归采用相同排序规则。数组元素顺序 MUST 保持不变。
 
-序列化 MUST 使用不包含无意义空白字符的紧凑 JSON。JSON 字符串中的双引号（U+0022）MUST 编码为 `\"`，反斜杠（U+005C）MUST 编码为 `\\`。控制字符 U+0008、U+0009、U+000A、U+000C 和 U+000D MUST 分别使用短转义 `\b`、`\t`、`\n`、`\f` 和 `\r`。其余 U+0000–U+001F 控制字符 MUST 使用 `\u00xx`，其中 `xx` MUST 恰好由两位小写十六进制数字组成。正斜杠（U+002F）MUST NOT 转义。其他所有 Unicode 标量值 MUST 直接以 UTF-8 编码输出。
+序列化 MUST 使用不包含无意义空白字符的紧凑 JSON。JSON 字符串中的双引号（U+0022）MUST 编码为 `\"`，反斜杠（U+005C）编码为 `\\`。控制字符 U+0008、U+0009、U+000A、U+000C 和 U+000D MUST 分别使用短转义 `\b`、`\t`、`\n`、`\f` 和 `\r`。其余 U+0000–U+001F 控制字符 MUST 使用 `\u00xx`，其中 `xx` MUST 恰好由两位小写十六进制数字组成。正斜杠（U+002F）MUST NOT 转义。其他所有 Unicode 标量值 MUST 直接以 UTF-8 编码输出。
 
 整数 MUST 使用无前导零的十进制表示。每个浮点数 MUST 使用能够在其声明的 IEEE-754 精度下往返还原相同数值的最短十进制有效数字。若存在多个长度相同的最短候选，MUST 选择最接近精确二进制值的候选；若距离完全相同，MUST 选择有效数字末位为偶数的候选。
 
-对于非零浮点数，令 `k` 为该数值规范化科学计数法表示中的十进制指数。对于 IEEE-754 binary32 值，当 `-6 <= k <= 12` 时 MUST 使用定点表示；对于 IEEE-754 binary64 值，当 `-5 <= k <= 15` 时 MUST 使用定点表示。超出对应范围时 MUST 使用科学计数法。科学计数法 MUST 使用小写 `e`，非负指数 MUST 显式带正号，指数不得包含前导零。定点表示在需要区分浮点类型时 MUST 保留小数位。正零 MUST 序列化为 `0.0`；负零 MUST 序列化为 `-0.0`。
+对于非零浮点数，令 `k` 为该数值规范化科学计数法表示中的十进制指数。对于 IEEE-754 binary32 值，当 `-6 <= k <= 12` 时 MUST 使用定点表示；对于 IEEE-754 binary64 值，当 `-5 <= k <= 15` 时 MUST 使用定点表示。超出对应范围时 MUST 使用科学计数法。科学计数法 MUST 使用小写 `e`，非负指数 MUST 显式带正号，指数不得包含前导零。定点表示在需要区分浮点类型时 MUST 保留小数位。正零 MUST 序列化为 `0.0`，负零序列化为 `-0.0`。
 
-`embedding` 元素 MUST 按 IEEE-754 binary32 精度进行格式化和往返验证。`metadata` 中的浮点数 MUST 按 IEEE-754 binary64 精度进行格式化和往返验证。不得以一种类别的精度替代另一种类别的精度。
+`embedding` 元素 MUST 按 IEEE-754 binary32 精度进行格式化和往返验证。`metadata` 中的浮点数 MUST 按 IEEE-754 binary64 精度进行格式化和往返验证。MUST NOT 以一种类别的精度替代另一种类别的精度。
 
 序列化输入 MUST 使用不带 BOM 的 UTF-8 编码，且 MUST NOT 包含尾随换行符。
 
@@ -158,7 +159,7 @@ SHA-256 算法 MUST 直接作用于上述完整序列化字节，不得添加额
 
 摘要是数据完整性辅助标识，不是数字签名、身份认证凭据、授权证明或生产环境真实性证明。
 
-摘要相同不得单独证明数据来源可信或记忆仍然具有读取权限。
+摘要相同 MUST NOT 单独证明数据来源可信或记忆仍然具有读取权限。
 
 ## 4. 数据契约与运行时职责边界
 
@@ -239,14 +240,14 @@ Engineering Memory 是 `bmcp-protocol` 提供的公开数据级集成面。
 
 ### 5.3 生产消费者成立条件
 
-只有满足以下条件，Engineering Memory 才能被描述为具有生产消费者：
+只有满足以下全部条件，Engineering Memory 才 MAY 被描述为具有生产消费者：
 
 - 至少一个非测试生产组件实际使用该数据契约；
 - 该组件存在可识别的生产调用路径；
 - 消费行为符合本契约的解析、字段和摘要要求；
 - 存在针对该精确集成版本的可审计验证证据。
 
-仅存在数据结构、公开解析函数、单元测试、集成测试或测试 fixture，均不足以证明生产消费者存在。
+仅存在数据结构、公开解析函数、单元测试、集成测试或测试 fixture，MUST NOT 单独证明生产消费者存在。
 
 ## 6. NON-NORMATIVE EVIDENCE
 

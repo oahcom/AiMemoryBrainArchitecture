@@ -1,0 +1,1 @@
+Author Stage 1 standalone Pure-Arch contract for Issue #3739 (Wave SR24-03, Owner F): 05-memory-runtime/recall-priority-fairness-and-completeness-envelope-contract.md with synchronized docs/en/ and docs/zh-CN/ mirrors, 1:1:1 RFC 2119 parity, [TO_VALIDATE] tags, and AID-2027-417 bundle. Zero modifications to crates/**, scripts/**, 00-governance/**, or INDEX.md.

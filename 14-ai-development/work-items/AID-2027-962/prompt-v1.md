@@ -1,0 +1,3 @@
+Deliver zero-collision pure-architecture specifications for oahcom/AiMemoryBrainArchitecture Issues #3399 (PG3-04), #3400 (PG3-05), and #3401 (PG3-06) targeting release/2026-12-10 from /tmp/wt-pg3-04-05 on oachom-local.
+Create 3 standalone Draft/Candidate contracts (EN source + EN/ZH mirrors, 1:1:1 RFC 2119 parity) without touching open-PR locked files, architecture-invariants.md, decision-register.md, README.md, or crates/**, strictly keeping 24 invariants (no 25th invariant).
+Claim unused AID-2027-962 with manifest.yaml, prompt-v1.md, and session-evidence.md bound to pre-2026-12-01 legacy umbrella issues #1873, #1871, #1865, run all local validators, push branch, create PR via Windows gh.exe targeting release/2026-12-10, and clean up worktree.

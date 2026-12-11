@@ -1,0 +1,167 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/oahcom/AiMemoryBrainArchitecture/blob/main/00-governance/schemas/aimba-release-approval.schema.json",
+  "title": "AIMBA_RELEASE_APPROVAL (Release Train Sign-Off Contract)",
+  "$comment": "Non-JSON-Schema cross-field semantic validator rules (MANDATORY): (1) when dual_sign_required == true, dual_sign_approvals.owner_d.actor_handle MUST differ from dual_sign_approvals.owner_i.actor_handle and dual_sign_approvals.owner_d.session_uuid MUST differ from dual_sign_approvals.owner_i.session_uuid; (2) dual_sign_approvals.owner_d.signed_sha and dual_sign_approvals.owner_i.signed_sha MUST both equal top-level signed_sha (and live train_head_sha); (3) affected_domains MUST cover 100% of independently computed diff-affected Owner domains, and any Forget/Fence/Auth diff MUST independently force dual_sign_required == true; (4) adversarial negative cases MUST be rejected: reused actor_handle or session_uuid across owner_d/owner_i, mismatched per-signer signed_sha != top-level signed_sha, omitted affected_domains vs computed diff domains, or dual_sign_required=false on Forget/Fence/Auth diffs.",
+  "description": "Machine-readable JSON Schema for release train approval records (Issue #3401 / PG3-06). Enforces signed_sha binding, full Owner B-I domain coverage, and independent Owner D + Owner I dual approval for Forget/Fence/Auth diffs.",
+  "type": "object",
+  "unevaluatedProperties": false,
+  "required": [
+    "decision",
+    "signed_sha",
+    "release_branch",
+    "owner_domain",
+    "actor_handle",
+    "session_uuid",
+    "affected_domains",
+    "rejected_prs",
+    "summary",
+    "dual_sign_required"
+  ],
+  "properties": {
+    "decision": {
+      "type": "string",
+      "const": "AIMBA_RELEASE_APPROVAL: APPROVE",
+      "description": "Exact release sign-off decision string."
+    },
+    "signed_sha": {
+      "$ref": "#/$defs/gitSha40",
+      "description": "Exact 40-hex commit SHA equal to train_head_sha."
+    },
+    "release_branch": {
+      "type": "string",
+      "pattern": "^release/[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+      "description": "Target release train branch name subject to the 1-CST-day rollover predicate."
+    },
+    "owner_domain": {
+      "type": "string",
+      "enum": [
+        "Owner A",
+        "META_GOV",
+        "Owner B",
+        "Owner C",
+        "Owner D",
+        "Owner E",
+        "Owner F",
+        "Owner G",
+        "Owner H",
+        "Owner I"
+      ]
+    },
+    "actor_handle": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Authenticated approver handle."
+    },
+    "session_uuid": {
+      "$ref": "#/$defs/uuid",
+      "description": "Approver session UUID."
+    },
+    "affected_domains": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "enum": [
+          "Owner A",
+          "META_GOV",
+          "Owner B",
+          "Owner C",
+          "Owner D",
+          "Owner E",
+          "Owner F",
+          "Owner G",
+          "Owner H",
+          "Owner I"
+        ]
+      },
+      "description": "All affected Owner domains covered by this release sign-off; semantic validator MUST verify full coverage against independently determined diff-affected domains."
+    },
+    "rejected_prs": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 1
+      },
+      "uniqueItems": true,
+      "description": "PR numbers excluded or rejected from this release train batch."
+    },
+    "summary": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Concise release approval rationale and scope summary."
+    },
+    "dual_sign_required": {
+      "type": "boolean",
+      "description": "MUST be true whenever any diff in the train touches Forget, Fence, or Auth."
+    },
+    "dual_sign_approvals": {
+      "type": "object",
+      "unevaluatedProperties": false,
+      "required": ["owner_d", "owner_i"],
+      "properties": {
+        "owner_d": {
+          "$ref": "#/$defs/dualSigner"
+        },
+        "owner_i": {
+          "$ref": "#/$defs/dualSigner"
+        }
+      },
+      "description": "Required when dual_sign_required is true; semantic validator MUST enforce distinct actor_handle, distinct session_uuid, and per-signer signed_sha == top-level signed_sha across owner_d and owner_i."
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": { "dual_sign_required": { "const": true } },
+        "required": ["dual_sign_required"]
+      },
+      "then": {
+        "required": ["dual_sign_approvals"],
+        "properties": {
+          "dual_sign_approvals": {
+            "required": ["owner_d", "owner_i"]
+          },
+          "affected_domains": {
+            "allOf": [
+              { "contains": { "const": "Owner D" } },
+              { "contains": { "const": "Owner I" } }
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "gitSha40": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$"
+    },
+    "uuid": {
+      "type": "string",
+      "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+    },
+    "dualSigner": {
+      "type": "object",
+      "unevaluatedProperties": false,
+      "required": ["actor_handle", "session_uuid", "signed_sha", "decision"],
+      "properties": {
+        "actor_handle": {
+          "type": "string",
+          "minLength": 1
+        },
+        "session_uuid": {
+          "$ref": "#/$defs/uuid"
+        },
+        "signed_sha": {
+          "$ref": "#/$defs/gitSha40"
+        },
+        "decision": {
+          "type": "string",
+          "const": "AIMBA_RELEASE_APPROVAL: APPROVE"
+        }
+      }
+    }
+  }
+}

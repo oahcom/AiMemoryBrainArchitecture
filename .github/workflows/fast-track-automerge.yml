@@ -1,0 +1,73 @@
+name: Fast-Track Serial Automerge
+
+on:
+  workflow_dispatch:
+    inputs:
+      repo:
+        description: Target repository (owner/name)
+        required: true
+        type: string
+      pr_number:
+        description: Pull request number
+        required: true
+        type: string
+      base_branch:
+        description: Target release/* branch (release/YYYY-MM-DD)
+        required: true
+        type: string
+      verdict_path:
+        description: Path to fast_track_ack_verdict.v1 JSON file
+        required: true
+        type: string
+      worker_session_id:
+        description: Worker session identifier
+        required: true
+        type: string
+
+concurrency:
+  group: fast-track-automerge-${{ inputs.base_branch }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  pull-requests: write
+  checks: read
+
+jobs:
+  serial-automerge:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Verify PEP 420 zero __init__.py compliance
+        run: |
+          INIT_FILE="__init__.py"
+          if [ -e "scripts/ci/fast_track/${INIT_FILE}" ] || [ -e "tests/ci/fast_track/${INIT_FILE}" ]; then
+            echo "PEP 420 violation: __init__.py must not exist in fast_track directories"
+            exit 1
+          fi
+
+      - name: Run fast-track unit tests
+        env:
+          PYTHONPATH: .
+        run: |
+          python3 -m unittest discover -s tests/ci/fast_track -p "test_*.py" -v
+
+      - name: Execute serial automerge engine
+        env:
+          PYTHONPATH: .
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          FAST_TRACK_HMAC_SECRET: ${{ secrets.FAST_TRACK_HMAC_SECRET }}
+        run: |
+          python3 -m scripts.ci.fast_track.serial_automerge_engine \
+            --repo "${{ inputs.repo }}" \
+            --pr-number "${{ inputs.pr_number }}" \
+            --verdict-path "${{ inputs.verdict_path }}" \
+            --worker-session-id "${{ inputs.worker_session_id }}" \
+            --automerge-actor-id "${{ vars.FAST_TRACK_AUTOMERGE_ACTOR_ID || '41898282' }}"

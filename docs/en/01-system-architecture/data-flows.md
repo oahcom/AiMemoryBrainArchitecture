@@ -40,12 +40,13 @@ document_metadata:
     en: null
     zh-CN: "docs/zh-CN/01-system-architecture/data-flows.md"
 ---
+
 # System Data Flows
 
 - Document ID: SYS-DATA-FLOWS-001
 - Version: 1.0
 - Source: [Normative source specification](../../../01-system-architecture/data-flows.md)
-- Source revision: 6a7d913a56de59efacb65499748f91ca49023483
+- Source revision: 78e410bd1bfedf2f15c7856198da381f54438bce
 - Chinese counterpart: [系统数据流](../../zh-CN/01-system-architecture/data-flows.md)
 - Status: DECIDED for ownership and semantic boundaries; CANDIDATE for scheduling/transport choices; TO_VALIDATE for quantitative targets
 
@@ -188,7 +189,7 @@ On reconnect, Adapter reports its last known applied context/version and support
 - If Adapter reports a version ahead or conflicting context identity, stop incremental application and reconcile explicitly.
 - If an old delivery is no longer current, mark it Superseded and send current state.
 
-**DECIDED:** Version gaps never silently advance Applied. **OPEN:** Exact retention horizon for delta history and full-snapshot fallback threshold.
+**DECIDED:** Version gaps never silently advance Applied. Deterministic Delta-to-Full-Snapshot fallback and retention are normatively bound to `06-memory-context/context-versioning.md` §7.1 (Issue #3200): Full-Snapshot fallback triggers on the 6-condition OR predicate `C_fence | C_integrity | C_schema | C_span(>50) | C_bytes(>=0.70) | C_replay(>50ms)`; Delta retention is bounded by the 3D window (**100 entries**, **24 hours**, **`max(4 * full_snapshot_bytes, 16 MiB)`**, earliest limit wins); and any intersecting `ForgetFence` triggers immediate Delta truncation with zero cross-fence Delta.
 
 ## 5. Forget / retention data flow
 
@@ -306,13 +307,13 @@ No numerical SLO is fixed until workload, hardware, data size, and Adapter tier 
 11. Attempt unauthorized Recall/Forget; no protected data or side effect leaks.
 12. Deliver stale Environment observation; freshness/valid-time handling prevents it silently overriding newer state.
 
-## 12. Open questions
+## 12. Decision and open-question register
 
 | ID | Status | Question |
 |---|---|---|
 | DF-01 | OPEN | Exact event ordering guarantees per source and behavior for out-of-order observations. |
 | DF-02 | CANDIDATE | Physically separate ingress and recall queues; validate under contention/failure. |
-| DF-03 | OPEN | Define delta retention window and snapshot compaction policy. |
+| DF-03 | DECIDED | Deterministic six-condition Delta-to-Full-Snapshot fallback and three-dimensional Delta retention are defined in `06-memory-context/context-versioning.md` §7.1 (Issue #3200). |
 | DF-04 | OPEN | Define Forget completion semantics for offline replicas and immutable backups. |
 | DF-05 | TO_VALIDATE | Set p50/p95/p99 budgets for acceptance, recall, sync, and forgetting. |
 | DF-06 | OPEN | Define which risk classes require synchronous preflight Recall. |

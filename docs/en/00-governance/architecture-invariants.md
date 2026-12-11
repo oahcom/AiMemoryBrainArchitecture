@@ -1,5 +1,6 @@
 ---
 document_metadata:
+  steward: "A — Principal Integration / Architecture Governance"
   domain: architecture
   role: normative-standard
   lifecycle:
@@ -19,7 +20,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "Usual role: constraints every subsystem specification must obey"
+      last_verification_note: "PG2-06 (#3369) metadata sync: Approved as Normative on 2026-11-26 under AID-2027-184 (reconciling prior 2026-096 approval) (DEC-13, #1189#issuecomment-7185429832). Body preserved byte-identical for DM-10 content-hash integrity. Strictly preserves 24 invariants (I-01..I-24); core formal/DST contract bound in 13-engineering-decisions/core-invariants-formal-verification-and-dst-contract.md."
     usage_status: Active
     modification_status: Unchanged
     supersession:

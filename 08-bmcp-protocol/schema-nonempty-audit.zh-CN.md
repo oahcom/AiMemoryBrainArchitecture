@@ -8,7 +8,10 @@ document_metadata:
       decision_status: Draft
     evidence_verification:
       verification_status: Unverified
-    usage_status: Active
+    usage_status: Archived
+    archival:
+      archived_date: "2026-12-11"
+      archival_reason: "Historical schema non-empty constraint audit ledger archived as Non-Normative artifact per Issue #3122."
     modification_status: Modified
   authority:
     canonical_status: Non-Canonical
@@ -39,9 +42,6 @@ A 节标题声明 93 处约束，而其实测数据行共 107 行：`bmcp.applie
 F 节标题声明 58 处约束，其实测数据行也为 58 行：RecoveryJoin 1.0.0 为 8 行，RecoveryJoin 1.0.1 为 50 行。F 节明确说明 1.0.2 已在 `88bf4875` 基线章节中审计，因此不在 F 节重复列出。这句话描述的是 F 节不重复列出的意图，不会否定 A 节中物理存在的 65 行 1.0.2 数据（`08-bmcp-protocol/schema-nonempty-audit.zh-CN.md:5629-5631`；`08-bmcp-protocol/schema-nonempty-audit.zh-CN.md` §A）。
 
 Summary 中的 5506 个去重三元组、5599 处声明和另外登记的 93 处，继续作为原始聚合声明保留。它们不能与实测的 5613 个物理章节数据行混为一谈。物理审计行数以实测值为准；原始 Summary 数值仍可引用，但只能按照其声明的聚合口径解释（`08-bmcp-protocol/schema-nonempty-audit.zh-CN.md:22-26`）。
-
-将以下章节追加到文件末尾，位于现有 `## Open questions for Owner H` 之后：
-
 ## 如何阅读本表
 
 A 节是 `88bf4875` 的原始审计，原样保留。B–G 节审计 `#500` 合并的 30 个 schema，按协议家族分组。每个家族小节先给出家族级裁定——即得出逐行结论所依据的 schema 解读。其后的行是该裁定在每个 `(schema, pointer, constraint)` 三元组上的投影：裁定是判断，投影只是记账。若某字段语义与家族通例不同（条件分支、已被取代的修订、显式允许为空），该行单独给出裁定。

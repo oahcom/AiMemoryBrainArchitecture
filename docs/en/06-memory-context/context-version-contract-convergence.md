@@ -6,16 +6,32 @@ document_metadata:
     approval:
       decision_status: Draft
       approver: null
+      decision_date: null
+      approved_version: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference: []
+      revocation: null
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
       last_verification_note: "Normative architecture convergence only; baseline implementation evidence is scoped explicitly in Section 6.6; PR CI reran only the baseline-listed tests whose exact names appear in the CI log, and no test absent from that log is claimed as CI-verified."
     usage_status: Active
     modification_status: Modified
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
   authority:
     canonical_status: Non-Canonical
     normative_status: Normative
     canonical_conflict_status: None
+    canonical_conflict_resolution: null
   steward: "Architecture Governance"
   bilingual_counterpart:
     source: "06-memory-context/context-version-contract-convergence.md"
@@ -535,3 +551,133 @@ Implementation verification status remains **Unverified**, except for the precis
 | #1142 | Section 4: I-issued decision, seven binding fields, Principal/Actor/Permission semantics and exact Actor equalities |
 | #1143 | Section 5: Context-scoped primary key (no cross-Context global unique index), lookup order, renewable heartbeat lease and Context/Session/Scope replay binding |
 | #1870 | Umbrella tracking only; this document does not claim closure of all consolidated children |
+
+<!-- BEGIN_ISSUE_3125_C1_CONTRACT -->
+## Fence-Checked MVCC Execution Contract (Issue #3125 Commit 1)
+
+> **Provisional `#3116` Error-Code Notice**: Issue `#3116` (and its candidate PR `#3359`) has not yet been merged into the authoritative repository registry. All `#3116` error codes referenced below (`STALE_FENCE`, `BUDGET_EXCEEDED_FAIL`, `CAS_CONFLICT_ABORT`, `RECONCILE_UNRESOLVABLE_CONFLICT`, `MISSING_EXPECTED_BASE_VERSION`, `COMMIT_OUTCOME_UNKNOWN`) are **provisional/candidate mappings** pending `#3116` ratification. In particular, candidate PR `#3359` proposes canonicalizing `CAS_CONFLICT_ABORT` -> `VERSION_CONFLICT`, `BUDGET_EXCEEDED_FAIL` -> `BUDGET_EXCEEDED`, and legacy `STALE_FENCE_ABORT` -> `STALE_FENCE`.
+
+### 1. Execution State Machine
+- **Happy Path**: `INIT -> BASE_SNAPSHOT_LOADED -> BUDGET_EVALUATED -> EDITS_STAGED -> RECONCILED -> VERSION_COMMITTED`.
+- **Dual-Version Tracking & CAS Operand Separation**:
+  - `caller_base_ver`: validated from mandatory `expected_base_version` at `INIT` and strictly **immutable** across the entire request lifecycle; used as the fixed lineage anchor for three-way reconciliation (`D_head = delta(caller_base_ver -> attempt_head_ver)`).
+  - `attempt_head_ver` and `attempt_fence_epoch`: authoritative head version and fence epoch observed at `BASE_SNAPSHOT_LOADED` for the current attempt `r` (`attempt_head_ver == caller_base_ver` when no concurrent advance occurred on `r = 0`; freshly reloaded head on each bounded retry `r > 0`).
+  - **Commit CAS Operand**: the atomic commit CAS in `VERSION_COMMITTED` ALWAYS checks `live_storage_head == attempt_head_ver` (never comparing `live_storage_head` against stale `caller_base_ver` after a valid disjoint retry, and never mutating `caller_base_ver`).
+- **Terminal `ABORTED` State (Zero Side Effects)**: Entered strictly on deterministic pre-commit rejection (missing/invalid `expected_base_version`, stale fence / forgotten ref, pinned-set budget overflow, unresolvable conflict, or retry exhaustion). Every transition to `ABORTED` MUST guarantee zero side effects (`No-Emit / No-Partial-Index / No-Leak-Lock`).
+- **Isolated `OUTCOME_UNKNOWN` (`RECONCILIATION_REQUIRED`) State**: If durable commit acknowledgment is lost or indeterminate (`COMMIT_OUTCOME_UNKNOWN`), execution MUST transition to the distinct non-terminal `OUTCOME_UNKNOWN` (`RECONCILIATION_REQUIRED`) state—**NEVER** directly to `ABORTED`. Automatic `r+1` retry is strictly **PROHIBITED** in `OUTCOME_UNKNOWN`. Execution MUST query the durable commit log and idempotency receipt to establish authoritative durable state before converging unidirectionally to `VERSION_COMMITTED` (if durably committed) or `ABORTED` (only if proven uncommitted with zero side effects).
+
+### 2. Mandatory Base Version & Anti-Resurrection Atomic Commit Check
+- **Mandatory `expected_base_version` at `INIT`**: Every mutating request MUST supply an explicit, non-null, well-formed `expected_base_version`. If `expected_base_version` is absent, null, or malformed, execution MUST fail closed immediately at `INIT` to `ABORTED` with `MISSING_EXPECTED_BASE_VERSION` (provisional `#3116` candidate); the engine MUST NEVER degrade a CAS into an unconditional write or substitute the current head implicitly.
+- **Anti-Resurrection (`no_forgotten_ref`)**: At `EDITS_STAGED`, `RECONCILED`, and inside the single-writer `VERSION_COMMITTED` transaction, the engine MUST enforce `no_forgotten_ref` (`forgotten_at_epoch <= current_fence_epoch` entries MUST NOT be referenced, reinserted, or pinned).
+- **Atomic Dual-Guard Commit**: `VERSION_COMMITTED` MUST atomically verify both `live_storage_head == attempt_head_ver` (CAS on the current attempt's observed head, which equals `caller_base_ver` on `r = 0` or the reconciled disjoint head on `r > 0`) and non-advanced `forget_fence_epoch` within the same durable Storage transaction.
+- If `forget_fence_epoch` has advanced or any forgotten entry is referenced, the transaction MUST abort to `ABORTED` and return `STALE_FENCE` (provisional `#3116` candidate code; supersedes legacy `STALE_FENCE_ABORT` per candidate PR `#3359`).
+
+### 3. Deterministic Budget & Pinned Set
+- `pinned_set` entries are non-evictable during budget enforcement.
+- If `size(pinned_set) > budget`, execution MUST fail deterministically to `ABORTED` and return `BUDGET_EXCEEDED_FAIL` (provisional `#3116` candidate code; candidate PR `#3359` canonical name: `BUDGET_EXCEEDED`).
+- Non-pinned eviction MUST follow the strict deterministic total-order 5-tuple tie-breaker:
+  `(eviction_tier ASC, priority_score ASC, commit_watermark ASC, item_kind_rank ASC, canonical_item_id ASC)`.
+
+### 4. Deterministic Three-Way Reconciliation, Bounded Retry & State-Transition Table
+- **Formal Conflict Partial Order & Disjoint Resource Predicate**:
+  - Let `D_head = delta(caller_base_ver -> attempt_head_ver)` be the authoritative committed operation set between immutable `caller_base_ver` and the current attempt's `attempt_head_ver`, and `D_req = original_ops` be the caller's proposed operation set.
+  - For each operation `op`, define its canonical expanded conflict resource set `R(op) ⊆ { (entry_id, field_or_pin_domain, structural_slot) }` over each entry `E`'s finite canonical slot schema `Slots(E)` (`lifecycle`, every mutable `field:<name>`, `pin_eviction:membership`, and `structure:<slot>`) using mandatory expansion rules so exact set intersection `R(h) ∩ R(q) = ∅` is sound for every supported operation type:
+    - **Entry deletion & lifecycle transitions**: Any delete, tombstone, forget, or lifecycle-state transition on `E` MUST expand to the full slot set `{ (E, d, s) | (d, s) ∈ Slots(E) }` (guaranteed non-empty intersection with every field, pin, eviction, or lifecycle mutation on `E`).
+    - **Field mutations**: Updating a mutable field `f` of `E` emits `{ (E, field, f) }`, so distinct fields on `E` commute with each other while strictly intersecting any delete or lifecycle transition on `E`.
+    - **Pin membership & eviction**: Any `pin(E)` or `unpin(E)` MUST emit the shared entry identity `(E, pin_eviction, membership)`; any `evict(E)` MUST expand to the full slot set `{ (E, d, s) | (d, s) ∈ Slots(E) }` (which includes `(E, pin_eviction, membership)` and every mutable field slot `(E, field, f)`, guaranteeing non-empty intersection with every concurrent field update, pin/unpin, or lifecycle mutation on `E`). Any `pinned_set` membership change, eviction, or budget-envelope mutation MUST also emit `(global, budget, pinned_set)`, guaranteeing pin-vs-evict and concurrent budget-envelope conflicts intersect.
+    - **Fail-closed fallback**: Any structural or unmodeled operation MUST expand to full `Slots(E)` (or `(global, structure, all)` for global mutations) so exact intersection never produces a false disjoint classification.
+  - Define the causal visibility partial order `<=_c`: `caller_base_ver <=_c attempt_head_ver` holds iff `D_head` is an exact, gap-free committed chain from `caller_base_ver` to `attempt_head_ver`:
+    - **Disjoint & Commutative (`D_head ⊥ D_req`) — Reconcilable / Retry-Eligible**: Holds iff `caller_base_ver <=_c attempt_head_ver`, `∀ h ∈ D_head, q ∈ D_req: R(h) ∩ R(q) = ∅`, neither `D_head` nor `D_req` alters the other's `pinned_set` membership or budget-critical invariants, and no entry in `D_req` violates `no_forgotten_ref` at `attempt_fence_epoch`.
+      - When `attempt_head_ver > caller_base_ver` is first observed with `D_head ⊥ D_req` and `r < max_retries`, execution triggers `RECONCILE_CONFLICT_RETRY` (`r := r + 1`), reloading `(attempt_head_ver, attempt_fence_epoch)` at `BASE_SNAPSHOT_LOADED` and re-evaluating budget/staging against the new head.
+      - Once budget and staging succeed against that reloaded `attempt_head_ver` with `D_head ⊥ D_req` still holding and fence unchanged, execution advances from `EDITS_STAGED` to `RECONCILED` and commits via atomic CAS on `live_storage_head == attempt_head_ver`.
+    - **Overlapping or Incomparable (`¬(D_head ⊥ D_req)`) — Non-Retryable Conflict**: Holds if `∃ h ∈ D_head, q ∈ D_req: R(h) ∩ R(q) ≠ ∅` (write-write, delete-update, or pin-evict conflict), or if `caller_base_ver` and `attempt_head_ver` are causally incomparable / missing delta history. MUST immediately transition to `ABORTED` with `RECONCILE_UNRESOLVABLE_CONFLICT` (zero retry).
+- **Bounded Retry Limit**: Retry counter `r` initializes to `0` and is strictly bounded by an explicit `max_retries >= 0`. Exhausting `max_retries` on retryable head advances or CAS loss at `VERSION_COMMITTED` MUST transition to `ABORTED` and return `CAS_CONFLICT_ABORT` (provisional `#3116` candidate code; candidate PR `#3359` canonical name: `VERSION_CONFLICT`).
+- **Pre-Commit Error-Selection Precedence (Highest First)**: When multiple pre-commit failure conditions co-occur on an attempt, emit exactly one primary `ABORTED` code in fixed order:
+  1. `MISSING_EXPECTED_BASE_VERSION`
+  2. `STALE_FENCE`
+  3. `BUDGET_EXCEEDED_FAIL` (candidate `#3116` / PR `#3359`: `BUDGET_EXCEEDED`)
+  4. `RECONCILE_UNRESOLVABLE_CONFLICT`
+  5. `CAS_CONFLICT_ABORT` (candidate `#3116` / PR `#3359`: `VERSION_CONFLICT`)
+- **Post-Submit Transport Indeterminacy Separation**: `COMMIT_OUTCOME_UNKNOWN` occurs exclusively after submitting the `RECONCILED` commit transaction when durable acknowledgment is lost or indeterminate. It is mutually exclusive with pre-commit rejections, MUST NOT be ranked as a pre-commit abort code, and MUST enter `OUTCOME_UNKNOWN` (`RECONCILIATION_REQUIRED`).
+
+| Current State | Event / Guard Predicate | Next State | Deterministic Code / Outcome |
+|---|---|---|---|
+| `INIT` | `expected_base_version` absent, null, or malformed | `ABORTED` | `MISSING_EXPECTED_BASE_VERSION` |
+| `INIT` | Valid `expected_base_version` captured as immutable `caller_base_ver` | `BASE_SNAPSHOT_LOADED` | Load `(attempt_head_ver, attempt_fence_epoch)` (`r = 0`) |
+| `BASE_SNAPSHOT_LOADED` | `size(pinned_set) > budget` | `ABORTED` | `BUDGET_EXCEEDED_FAIL` (PR `#3359`: `BUDGET_EXCEEDED`) |
+| `BASE_SNAPSHOT_LOADED` | Budget & deterministic 5-tuple eviction plan valid | `BUDGET_EVALUATED` | Proceed to staging |
+| `BUDGET_EVALUATED` | Any staged op violates `no_forgotten_ref` at `attempt_fence_epoch` | `ABORTED` | `STALE_FENCE` |
+| `BUDGET_EVALUATED` | All staged ops pass `no_forgotten_ref` | `EDITS_STAGED` | Proceed to reconciliation |
+| `EDITS_STAGED` | `attempt_head_ver == caller_base_ver` and fence unchanged | `RECONCILED` | Direct commit candidate (CAS operand = `attempt_head_ver`) |
+| `EDITS_STAGED` | `attempt_head_ver > caller_base_ver`, `D_head ⊥ D_req` verified on current reloaded `attempt_head_ver`, and fence unchanged | `RECONCILED` | Reconciled commit candidate (CAS operand = `attempt_head_ver`) |
+| `EDITS_STAGED` | Head advanced beyond staged snapshot, `¬(D_head ⊥ D_req)` (overlapping or incomparable) | `ABORTED` | `RECONCILE_UNRESOLVABLE_CONFLICT` |
+| `EDITS_STAGED` | Head advanced beyond staged snapshot, `D_head ⊥ D_req`, and `r < max_retries` | `BASE_SNAPSHOT_LOADED` | `RECONCILE_CONFLICT_RETRY` (`r := r + 1`; reload head/fence) |
+| `EDITS_STAGED` | Head advanced beyond staged snapshot, `D_head ⊥ D_req`, and `r >= max_retries` | `ABORTED` | `CAS_CONFLICT_ABORT` (PR `#3359`: `VERSION_CONFLICT`) |
+| `RECONCILED` | Commit TX detects fence advance or `no_forgotten_ref` violation | `ABORTED` | `STALE_FENCE` |
+| `RECONCILED` | Commit TX CAS (`live_storage_head == attempt_head_ver`) fails and `r < max_retries` | `BASE_SNAPSHOT_LOADED` | `RECONCILE_CONFLICT_RETRY` (`r := r + 1`; reload head/fence) |
+| `RECONCILED` | Commit TX CAS (`live_storage_head == attempt_head_ver`) fails and `r >= max_retries` | `ABORTED` | `CAS_CONFLICT_ABORT` (PR `#3359`: `VERSION_CONFLICT`) |
+| `RECONCILED` | Commit TX succeeds durably | `VERSION_COMMITTED` | Authoritative commit receipt |
+| `RECONCILED` | Commit TX acknowledgment lost / indeterminate | `OUTCOME_UNKNOWN` | `COMMIT_OUTCOME_UNKNOWN` (zero `r+1` auto-retry) |
+| `OUTCOME_UNKNOWN` | Durable commit-log / idempotency receipt proves commit persisted | `VERSION_COMMITTED` | Replay authoritative committed result |
+| `OUTCOME_UNKNOWN` | Durable commit-log / idempotency receipt proves no commit persisted | `ABORTED` | Proven zero-side-effect abort |
+
+### 5. Zero-Side-Effect Abort & Prohibited Semantics
+- Every transition to `ABORTED` MUST guarantee `No-Emit / No-Partial-Index / No-Leak-Lock`.
+- `COMMIT_OUTCOME_UNKNOWN` MUST NOT transition directly to `ABORTED` before durable commit-log and idempotency-receipt verification proves non-commit.
+- Implicit Last-Write-Wins (LWW) and silent auto-rebase are strictly **PROHIBITED**.
+
+### 6. Pre-Closure Traceability Registration for Historical-Archive Phase-3 Addenda (GOV-DOC-001 / DM-02 / DM-14)
+- Pursuant to `00-governance/document-scope-registry.yaml` (`historical-archive`, `DM-14` content freeze), the following 14 `06-memory-context/phase-3.*.md` files remain unmodified in-place as immutable historical records.
+- Because predecessor Issues `#3118` and `#3121` remain open (`Pending Predecessor Closure`), YAML frontmatter `lifecycle.supersession.supersedes` and `effective_date` intentionally remain empty/`null` (`[]` / `null`) and **do not declare effective supersession yet**. Effective supersession in frontmatter may be activated only after both predecessor issues close:
+  - `06-memory-context/phase-3.6-applied-forget-reconciliation-contract.md`
+  - `06-memory-context/phase-3.6.2-g-jf10-coc-bridge-applied-evidence-acceptance.md`
+  - `06-memory-context/phase-3.6.3-g-coc-durable-protocol-applied-boundary-acceptance.md`
+  - `06-memory-context/phase-3.6.4-g-prepared-participant-gid-applied-acceptance.md`
+  - `06-memory-context/phase-3.6.5-g-restore-reconciliation-consumer-acceptance.md`
+  - `06-memory-context/phase-3.7-g-local-lifecycle-producer-derivative-queue-recall-context-restore.md`
+  - `06-memory-context/phase-3.8.18-g-exact-review-h-unified-1.2.14-csubmitoutcome-1.0.1-fullpath.md`
+  - `06-memory-context/phase-3.8.22-g-applied-persistence-idempotency-crash-restore-contract.md`
+  - `06-memory-context/phase-3.8.22-g-applied-persistence-idempotency-crash-restore-contract.zh-CN.md`
+  - `06-memory-context/phase-3.8.23-g-1.2.17-forget-fence-currentness-consumer-convergence.md`
+  - `06-memory-context/phase-3.8.23-g-1.2.17-forget-fence-currentness-consumer-convergence.zh-CN.md`
+  - `06-memory-context/phase-3.8.4-g-c-provider-outcome-consumer-review.md`
+  - `06-memory-context/phase-3.8.5-g-storage-logical-serialization-topology-impact-review.md`
+  - `06-memory-context/phase-3.8.6-g-review-storage-serialization-anchor.md`
+
+#### 6.1 1:1 Clause Traceability Ledger (14 Phase-3 Files)
+
+> **Predecessor Dependency Gate (Pending Predecessor Closure)**: The 1:1 clause traceability ledger for the 14 historical phase-3 documents below is a pre-closure traceability registration only; final folding and frontmatter supersession effectiveness remain gated on closing predecessor Issues #3118 and #3121 (`Pending Predecessor Closure`). This document does not claim predecessor closure or active frontmatter supersession.
+
+| Clause ID | Source File & Section | Key Normative Clause | Disposition | Target / Superseding Anchor | Tracking Issue & Runtime Fail-Closed Code |
+|---|---|---|---|---|---|
+| `P3.6-01` | `phase-3.6-applied-forget-reconciliation-contract.md` §1–§3, Addendum #1–#3, CGH-APPLIED-1.0/1.1 | 6-stage Context delivery/Applied lifecycle (`Prepared` to `Execution Started`) and 13-condition Full Applied predicate requiring C/H/COC/I/D/Storage proofs (ACK/`COMMIT_WON` alone insufficient) | `DEFERRED` | Cross-owner Applied closure outside `#3125` MVCC commit path | `#1870` / `APPLIED_PROOF_INSUFFICIENT` |
+| `P3.6-02` | `phase-3.6-applied-forget-reconciliation-contract.md` §4, Addendum #4–#5 | Append-only historical Applied truth separated from recomputed current-use eligibility; late ACK cannot roll back newer `ContextVersion` | `DEFERRED` | Cross-owner Applied historical/current-use projection | `#1870` / `APPLIED_PROOF_INSUFFICIENT` |
+| `P3.6-03` | `phase-3.6-applied-forget-reconciliation-contract.md` §4, Addendum #4 | Same identity+digest idempotency vs. changed-digest conflict/quarantine; no Last-Write-Wins | `FOLDED` | §5.1–§5.3, Commit 1 §5 | N/A (`IDEMPOTENCY_KEY_REUSE`) |
+| `P3.6-04` | `phase-3.6-applied-forget-reconciliation-contract.md` §5–§6, Addendum #7–#8 | Immediate deny tombstone on Forget/revocation; invalidate ContextVersion/ChangeSet/Snapshot/Delta/Delivery; `Context Remove != Canonical Forget` | `FOLDED` | §2.3, §3.1–§3.3, Commit 1 §2 | N/A (`STALE_FENCE` / `FORGET_BLOCKED`) |
+| `P3.6-05` | `phase-3.6-applied-forget-reconciliation-contract.md` §7, Addendum #9 | Reconnect trust boundary: re-authenticate session, fetch I `PermissionEpoch` and D `ForgetFence`, reject stale Snapshot/Delta | `DEFERRED` | Reconnect/Adapter session reconciliation | `#1870` / `RECONCILE_REQUIRED` |
+| `P3.6-06` | `phase-3.6-applied-forget-reconciliation-contract.md` §8–§10 | Legacy abort code (`STALE_FENCE_ABORT`) and unverified L3/L4 Applied claims (mapping provisional `#3116` candidate codes `BUDGET_EXCEEDED_FAIL` -> PR `#3359` `BUDGET_EXCEEDED` and `CAS_CONFLICT_ABORT` -> PR `#3359` `VERSION_CONFLICT`) | `DEFERRED` | Provisional `#3116` candidate codes (`STALE_FENCE`, `BUDGET_EXCEEDED_FAIL` / `BUDGET_EXCEEDED`, `CAS_CONFLICT_ABORT` / `VERSION_CONFLICT`) in Commit 1 §2–§4; §7 non-claims | `#3116` (pending ratification) |
+| `P3.6.2-01` | `phase-3.6.2-g-jf10-coc-bridge-applied-evidence-acceptance.md` §1–§2 | JF-10/COC bridge is mandatory causal-order evidence for Full Applied, never sufficient alone; COC outage or stale owner high-water blocks promotion | `DEFERRED` | COC/JF-10 Applied bridge validation | `#1870` / `APPLIED_PROOF_INSUFFICIENT` |
+| `P3.6.2-02` | `phase-3.6.2-g-jf10-coc-bridge-applied-evidence-acceptance.md` §3–§4 | G does not own COC consensus, I receipt, D fence, Storage XID, C provider truth, or H crypto; multi-I-PolicyDomain atomicity blocked | `DEFERRED` | Cross-owner Applied & multi-domain closure | `#1870` / `AUTHORITY_STATE_UNKNOWN` |
+| `P3.6.3-01` | `phase-3.6.3-g-coc-durable-protocol-applied-boundary-acceptance.md` Clauses 1–5 | COC durable protocol boundary: Full Applied requires C/H/I/D/Storage same-XID and `CausalOrderTerminalProof`; missing COC prefix or unresolved batch blocks | `DEFERRED` | COC durable protocol Applied consumer gate | `#1870` / `APPLIED_PROOF_INSUFFICIENT` |
+| `P3.6.4-01` | `phase-3.6.4-g-prepared-participant-gid-applied-acceptance.md` Clauses 1–6 | `PreparedParticipantRef` + `PreparedTransactionGID` + DB incarnation tuple binding; native XID is observation only; unresolved GID stays `UNKNOWN`/`IN_DOUBT` | `DEFERRED` | Storage same-GID Applied proof binding | `#1870` / `APPLIED_PROOF_INSUFFICIENT` |
+| `P3.6.5-01` | `phase-3.6.5-g-restore-reconciliation-consumer-acceptance.md` Body | `RestoreReconciliationReceipt` is not Full Applied or delivery permission; restored artifacts must reconcile to COC/I/D/Storage before serving | `DEFERRED` | Restore reconciliation & delivery gate | `#1870` / `RECONCILE_REQUIRED` |
+| `P3.7-01` | `phase-3.7-g-local-lifecycle-producer-derivative-queue-recall-context-restore.md` §1–§3, §10.1 | G derivative registration with D (`ProducerWorkItemId`, direct/transitive lineage registration before visibility); `Context Remove != Canonical Forget` | `FOLDED` | §2.1–§2.3, §3.1–§3.3, Commit 1 §2 | N/A (`STALE_FENCE` / `MISSING_ENTRY_LINEAGE`) |
+| `P3.7-02` | `phase-3.7-g-local-lifecycle-producer-derivative-queue-recall-context-restore.md` §4, §10.1–§10.2 | Delivery queue state machine (`Prepared -> Applied`) and D `ParticipantIntentRef` admission required before C provider submit | `DEFERRED` | Delivery queue & provider submit intent gate | `#1870` / `DELIVERY_GAP` |
+| `P3.7-03` | `phase-3.7-g-local-lifecycle-producer-derivative-queue-recall-context-restore.md` §5–§6 | Recall candidate validation with D/I, budget/sufficiency selection without silent revision substitution, and Context/Entry/Delivery lifecycle split | `FOLDED` | §6.1–§6.4, Commit 1 §3 | N/A (`BUDGET_EXCEEDED_FAIL` / `SUFFICIENCY_INCOMPLETE`) |
+| `P3.7-04` | `phase-3.7-g-local-lifecycle-producer-derivative-queue-recall-context-restore.md` §7, §10.3 | Restore/reconnect conjunctive manifest (Storage/COC/I/D/G proofs), no merged scalar high-water, nominal type separation (`ContextVersion` vs. `WorkingSet`) | `DEFERRED` | Multi-authority restore manifest verification | `#1870` / `RECONCILE_REQUIRED` |
+| `P3.8.18-01` | `phase-3.8.18-g-exact-review-h-unified-1.2.14-csubmitoutcome-1.0.1-fullpath.md` §1–§2 | H Unified 1.2.14 x `CSubmitOutcome` 1.0.1 Outcome x SideEffectStatus matrix; only `HANDOFF_ACCEPTED + PROVEN_OCCURRED` eligible; `UNKNOWN`/`IN_DOUBT` forbidden | `DEFERRED` | C/H Applied consumer outcome mapping | `#1870` / `APPLIED_PROOF_INSUFFICIENT` |
+| `P3.8.18-02` | `phase-3.8.18-g-exact-review-h-unified-1.2.14-csubmitoutcome-1.0.1-fullpath.md` §3–§7 | 10-point exact join (`RequestDigest != ManagedRegion` digest), non-self-asserting callbacks, and supersession of Phase 3.8.4 H 1.2.8 / C 1.0.0 pins | `DEFERRED` | C/H full-path join & verifier closure | `#1870` / `AUTHORITY_STATE_UNKNOWN` |
+| `P3.8.22-01` | `phase-3.8.22-g-applied-persistence-idempotency-crash-restore-contract.md` §1–§3 | Four non-interchangeable identities (`CProviderAttemptIdentity`, `HEvidenceIdentity`, `COCParticipantIdentity`, `GAppliedIdentityKey` excluding evidence digests) | `DEFERRED` | Durable G Applied ledger identity schema | `#1870` / `APPLIED_PROOF_INSUFFICIENT` |
+| `P3.8.22-02` | `phase-3.8.22-g-applied-persistence-idempotency-crash-restore-contract.md` §4–§6 | Immutable `AppliedEvidenceRevision`, changed-digest conflict/quarantine, no LWW, and `UNKNOWN`/`IN_DOUBT` crash recovery without `r+1` retry-as-new | `FOLDED` | §5.1–§5.3, Commit 1 §1 & §5 | N/A (`IDEMPOTENCY_KEY_REUSE` / `CAS_CONFLICT_ABORT`) |
+| `P3.8.22-03` | `phase-3.8.22-g-applied-persistence-idempotency-crash-restore-contract.md` §7–§13 | `GRestoreFence` rollback resistance, Forget/revocation race vs. current-use projection, required G Applied fields, and SQLite reference model ceiling | `DEFERRED` | Production G Applied ledger & restore fence | `#1870` / `RECONCILE_REQUIRED` |
+| `P3.8.22-ZH-01` | `phase-3.8.22-g-applied-persistence-idempotency-crash-restore-contract.zh-CN.md` §4–§6 | Chinese peer of `AppliedEvidenceRevision` conflict/quarantine, no LWW, and `UNKNOWN`/`IN_DOUBT` no retry-as-new | `FOLDED` | §5.1–§5.3, Commit 1 §1 & §5 | N/A (`IDEMPOTENCY_KEY_REUSE` / `CAS_CONFLICT_ABORT`) |
+| `P3.8.22-ZH-02` | `phase-3.8.22-g-applied-persistence-idempotency-crash-restore-contract.zh-CN.md` §1–§3, §7–§13 | Chinese peer of 4-identity `GAppliedIdentityKey`, `GRestoreFence`, and SQLite reference model evidence ceiling | `DEFERRED` | Production G Applied ledger & restore fence | `#1870` / `APPLIED_PROOF_INSUFFICIENT` |
+| `P3.8.23-01` | `phase-3.8.23-g-1.2.17-forget-fence-currentness-consumer-convergence.md` §2.2, §3 (`R-06-01`..`R-06-17`), §4.1–§4.3 | `build_context` 12-step total-order `ForgetFence` currentness check (`CURRENT`/`STALE`/`UNKNOWN`, `ProducerRegistrationHighWater` and `lineage_manifest_digest` non-substitution) | `DEFERRED` | BMCP 1.2.17 consumer currentness path | `#2621` / `STALE_FENCE` |
+| `P3.8.23-02` | `phase-3.8.23-g-1.2.17-forget-fence-currentness-consumer-convergence.md` §3.3–§3.6, §4.3 | Core fail-closed fence-advance and anti-resurrection invariant (stale/unknown fence blocks commit/visibility; no stale-snapshot fallback) | `FOLDED` | §2.3, §3.1, Commit 1 §2 | N/A (`STALE_FENCE`) |
+| `P3.8.23-ZH-01` | `phase-3.8.23-g-1.2.17-forget-fence-currentness-consumer-convergence.zh-CN.md` §2.2, §3 (`R-06-01`..`R-06-17`), §4.1–§4.3 | Chinese peer of `build_context` 12-step `ForgetFence` currentness verification and non-substitution rules | `DEFERRED` | BMCP 1.2.17 consumer currentness path | `#2621` / `STALE_FENCE` |
+| `P3.8.23-ZH-02` | `phase-3.8.23-g-1.2.17-forget-fence-currentness-consumer-convergence.zh-CN.md` §3.3–§3.6, §4.3 | Chinese peer of fail-closed fence-advance and no-stale-snapshot-fallback invariant | `FOLDED` | §2.3, §3.1, Commit 1 §2 | N/A (`STALE_FENCE`) |
+| `P3.8.4-01` | `phase-3.8.4-g-c-provider-outcome-consumer-review.md` §1–§5 (H 1.2.8 / C 1.0.0 pins) | Historical H 1.2.8 / C 1.0.0 schema mapping pins | `SUPERSEDED` | `phase-3.8.18` (H 1.2.14 / C 1.0.1) & `phase-3.8.22` (H 1.2.15 / C 1.0.1); §7 non-claims | N/A |
+| `P3.8.4-02` | `phase-3.8.4-g-c-provider-outcome-consumer-review.md` §1–§3 (G-owned invariants) | Five-value C outcome-to-Applied gating (`HANDOFF_ACCEPTED` necessary not sufficient; `UNKNOWN`/`IN_DOUBT` suppress; `RequestDigest != Region` digest) | `DEFERRED` | C/G Applied consumer gating | `#1870` / `APPLIED_PROOF_INSUFFICIENT` |
+| `P3.8.5-01` | `phase-3.8.5-g-storage-logical-serialization-topology-impact-review.md` §1–§4 | Only `COMMITTED_VISIBLE` canonical refs eligible (`PREPARED_HIDDEN` rejected); `ContextVersion` distinct from Storage/D/I/F cursors; `UNKNOWN` suppresses | `FOLDED` | §2.1–§2.3, §3.1–§3.2, §4.3, Commit 1 §2 | N/A (`AUTHORITY_STATE_UNKNOWN` / `SOURCE_REVISION_UNRESOLVED`) |
+| `P3.8.6-01` | `phase-3.8.6-g-review-storage-serialization-anchor.md` Clauses 1–5 | Storage serialization anchor is physical D/Storage ordering only; `PREPARED_HIDDEN`/`UNKNOWN` excluded; fail closed on stale visibility pointer | `FOLDED` | §2.3, §3.1, Commit 1 §2 | N/A (`AUTHORITY_STATE_UNKNOWN` / `STALE_FENCE`) |
+<!-- END_ISSUE_3125_C1_CONTRACT -->

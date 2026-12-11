@@ -52,7 +52,7 @@ document_metadata:
 - Document ID: D-MEMORY-BRAIN-001
 - Version: 1.0
 - Source branch: session-d-memory-brain-2026-11-16
-- Source revision: 300ccf35782a4f17de9879940a9e5a55ccef5a06
+- Source revision: bf2448395090e0d6fe6c96c95c3dfe64dbeddc06
 - Historical source blob: `b4ed712ac0626ab127cccfd205c50a9013df01fb` retained; the current root normative source is `03-memory-brain/memory-brain-overview.md` in the current main tree.
 - Source branch head audited: 6b654d5cffaeb71b01f2b0750daa0abc14eb64b3
 - Source: [03-memory-brain/memory-brain-overview.md](../../../03-memory-brain/memory-brain-overview.md) exists in the current main tree as the root normative source; this document is its bilingual mirror.
@@ -302,6 +302,13 @@ Source: Owner Ruling 2026-12-01 §1–§4; MILESTONES 2026-12-01
 | SQLite canonical storage conformance tests | SqliteMemoryStorage and authoritative fence types are listed, but no tests are listed | CRATES/Storage | MO-2 |
 | Historical query behavior and temporal-boundary conformance | The supplied evidence does not identify historical query tests or temporal-boundary conformance tests | CRATES/Storage | MO-2 |
 | Complete restore-transition audit semantics | The restore gate is present, but the supplied evidence does not establish the complete auditable lifecycle transition contract | D | MO-2 |
+
+## 21. Phase 2+ Belief Revision and Evidence Retraction Contract (Issue #3148)
+**Status:** Candidate cross-owner contract for Phase 2+ / Research Reserve only. Owner B owns domain semantics in the `02-domain-model` protocol; Owner D owns Brain-side persistence, read-path enforcement, and worker integration described here. Owner D confirmation and independent review remain pending; no Owner D approval is asserted.
+**Stage 1 — Source protection:** The Brain persistence boundary atomically commits `Evidence.availability_state = RETRACTED`, the tenant epoch (`retraction_epoch`) and `RevocationRegistry` protection, durable `RetractEvent(evidence_id, retraction_epoch)` outbox propagation-intent/work record(s) anchoring complete affected-`Fact` discovery to `retraction_epoch`, and the idempotency result; it does not enumerate or enlist downstream `EvidenceLink`/Fact/Claim aggregates or execute downstream derivation-graph contraction in that transaction.
+**Stage 2 — Disclosure fence:** Every Fact read path, including caches, indexes, exports, and projections, checks source availability, current `aggregate_revision`, visibility-fence generation, and the tenant epoch domain defined by the Owner B protocol; missing or unverifiable checks fail closed. The support-environment bound is enforced without truncation, and internal reassessment is permitted only for explicitly authorized governance or reassessment participants within their authorized Scope and never publishes an effective Fact.
+**Stage 3 — Convergence:** Brain workers enforce the explicit complete-discovery guarantee (admission-vs-retraction epoch serialization, watermark-gated lineage discovery with `lineage_index_watermark >= retraction_epoch`, and fail-closed retry/authoritative scan on index lag or unavailability), consume the outbox idempotently, advance verification watermarks monotonically, quarantine peer conflicts, and retain source protection until authorized reassessment, valid V3 Attestation, per-Fact CAS, and visibility commit all succeed. Visibility restoration applies only to derived Facts with surviving support; it never reverses source Evidence retraction or resurrects a retracted ClaimRevision / `FactOutcome::Revoked`. Proposition reinstatement follows `epistemic-and-temporal-semantics.md` §2.1 `ReinstatementLink` with independent authorized `Resolution` and `Attestation`.
+**Boundary:** This is an architecture contract only: it claims no runtime implementation or production conformance, and does not change Phase 1 Local-first contracts.
 
 ## Responsible Owner
 Source: Owner Ruling 2026-12-01 §1–§4; MILESTONES 2026-12-01
