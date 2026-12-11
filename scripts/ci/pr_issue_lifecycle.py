@@ -1,10 +1,10 @@
 from __future__ import annotations
-import argparse, datetime as dt, json, os, re, sys
+import argparse, datetime as dt, json, os, re, subprocess, sys
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from urllib import error as urlerr, parse as urlparse, request as urlreq
 
-REF_RE = re.compile(r"(?i)\b(?P<kw>closes?|fixes?|resolves?|refs?)\s*:?[ \t]+(?P<refs>#[1-9][0-9]*(?:[ \t]*,[ \t]*#[1-9][0-9]*|[ \t]+#[1-9][0-9]*)*)")
+REF_RE = re.compile(r"(?i)\b(?P<kw>closes?|fixes?|resolves?|refs?|related[ \t]+issues?(?:\(s\))?)\s*:?[ \t]+(?P<refs>#[1-9][0-9]*(?:[ \t]*,[ \t]*#[1-9][0-9]*|[ \t]+#[1-9][0-9]*)*)")
 FENCE_RE = re.compile(r"^[ \t]{0,3}(`{3,}|~{3,})")
 FENCE_CLOSE_RE = re.compile(r"^[ \t]{0,3}(`{3,}|~{3,})[ \t]*$")
 INLINE_RE = re.compile(r"(`+).*?\1", re.S)
@@ -65,7 +65,8 @@ def parse_issue_reference_details(body: str) -> tuple[tuple[int, bool], ...]:
         raise TypeError("PR body must be text")
     details: dict[int, bool] = {}
     for match in REF_RE.finditer(_without_code(body)):
-        is_closing = match.group("kw").casefold() != "refs"
+        kw = match.group("kw").casefold()
+        is_closing = kw not in ("ref", "refs") and not kw.startswith("related")
         for raw in re.findall(r"#([1-9][0-9]*)", match.group("refs")):
             details[int(raw)] = details.get(int(raw), False) or is_closing
     return tuple(details.items())
@@ -265,9 +266,103 @@ def _sync_push(client: GitHubIssueClient, payload: Mapping[str, object], branch:
             print(str(exc))
     return f"{stage} synchronized to {len(set(updated))} Issue(s) ({exempted} exempted)." if prs else f"No qualifying merged PRs for {branch} push; skipped."
 
+def _run_remediation_gate_in_process(
+    payload: Mapping[str, object],
+    issue_numbers: tuple[int, ...],
+    *,
+    index_path: str = "",
+    index_ref: str = "",
+    repo_root: str = ".",
+    base_ref: str = "",
+    require_index: bool = False,
+    require_evidence: bool = False,
+) -> str | None:
+    try:
+        from scripts.ci.same_issue_remediation_gate import (
+            RemediationGateError,
+            evaluate_same_issue_remediation_gate,
+        )
+        from scripts.ci.unverified_index import (
+            IndexSchemaError,
+            load_unverified_index,
+            load_unverified_index_from_git_ref,
+        )
+    except ImportError:
+        from same_issue_remediation_gate import (  # type: ignore[no-redef]
+            RemediationGateError,
+            evaluate_same_issue_remediation_gate,
+        )
+        from unverified_index import (  # type: ignore[no-redef]
+            IndexSchemaError,
+            load_unverified_index,
+            load_unverified_index_from_git_ref,
+        )
+
+    pr = payload.get("pull_request") or {}
+    base = pr.get("base") or {}
+    head = pr.get("head") or {}
+    base_branch = str(base.get("ref", "")).strip()
+    expected_release = base_branch if base_branch.startswith("release/") else None
+
+    idx = None
+    try:
+        if index_path:
+            idx = load_unverified_index(index_path, expected_release_branch=expected_release)
+        elif index_ref:
+            idx = load_unverified_index_from_git_ref(
+                repo_root, index_ref, expected_release_branch=expected_release
+            )
+    except IndexSchemaError as exc:
+        raise ValidationError(f"Unverified index validation failed: {exc}") from exc
+
+    if idx is None:
+        if require_index:
+            raise ValidationError(
+                "Same-Issue Remediation Gate Fail-Closed: unverified-index.json is required but unavailable."
+            )
+        return None
+
+    pr_base_sha = str(base.get("sha") or "").strip() or None
+    pr_head_sha = str(head.get("sha") or "").strip() or None
+    resolved_target_ref = base_ref
+    if not resolved_target_ref and base_branch:
+        candidate_ref = f"origin/{base_branch}"
+        chk = subprocess.run(["git", "-C", str(repo_root), "rev-parse", "--verify", "--quiet", candidate_ref], capture_output=True, text=True, check=False)
+        resolved_target_ref = candidate_ref if chk.returncode == 0 else (pr_base_sha or candidate_ref)
+    try:
+        res = evaluate_same_issue_remediation_gate(
+            pr_number=int(pr["number"]),
+            pr_body=str(pr.get("body") or ""),
+            issue_numbers=issue_numbers,
+            index=idx,
+            repo_root=repo_root if (resolved_target_ref or (pr_base_sha and pr_head_sha)) else None,
+            target_ref=resolved_target_ref or None,
+            pr_base_sha=pr_base_sha,
+            pr_head_sha=pr_head_sha,
+            strip_code_fn=_without_code,
+            issue_parser=parse_issue_references,
+            require_evidence_on_remediation=require_evidence,
+        )
+    except RemediationGateError as exc:
+        raise ValidationError(str(exc)) from exc
+    return res.audit
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    for opt, kw in (("--event-path", {"default": os.environ.get("GITHUB_EVENT_PATH")}), ("--stage", {}), ("--pr-number", {"type": int}), ("--reason", {"default": os.environ.get("LIFECYCLE_REASON", "")}), ("--validate-only", {"action": "store_true"}), ("--repo", {"dest": "repository", "default": os.environ.get("GITHUB_REPOSITORY", "")})):
+    for opt, kw in (
+        ("--event-path", {"default": os.environ.get("GITHUB_EVENT_PATH")}),
+        ("--stage", {}),
+        ("--pr-number", {"type": int}),
+        ("--reason", {"default": os.environ.get("LIFECYCLE_REASON", "")}),
+        ("--validate-only", {"action": "store_true"}),
+        ("--repo", {"dest": "repository", "default": os.environ.get("GITHUB_REPOSITORY", "")}),
+        ("--unverified-index", {"default": os.environ.get("AIMBA_UNVERIFIED_INDEX_PATH", "")}),
+        ("--unverified-index-ref", {"default": os.environ.get("AIMBA_UNVERIFIED_INDEX_REF", "")}),
+        ("--repo-root", {"default": "."}),
+        ("--base-ref", {"default": os.environ.get("AIMBA_RELEASE_BASE_REF", "")}),
+        ("--require-unverified-index", {"action": "store_true"}),
+        ("--require-remediation-evidence", {"action": "store_true"}),
+    ):
         parser.add_argument(opt, **kw)
     args = parser.parse_args(argv)
     try:
@@ -283,7 +378,19 @@ def main(argv: Sequence[str] | None = None) -> int:
         if args.validate_only:
             tok = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN") or None
             ev = event_from_payload(payload, args.stage, args.reason, resolver=GitHubIssueClient(args.repository, token=tok).get_issue if args.repository else None)
+            rem_audit = _run_remediation_gate_in_process(
+                payload,
+                ev.issue_numbers,
+                index_path=args.unverified_index,
+                index_ref=args.unverified_index_ref,
+                repo_root=args.repo_root,
+                base_ref=args.base_ref,
+                require_index=args.require_unverified_index,
+                require_evidence=args.require_remediation_evidence,
+            )
             print("PR-Issue validation passed: " + ", ".join(f"#{n}" for n in ev.issue_numbers))
+            if rem_audit:
+                print(rem_audit)
             return 0
         if not (token := os.environ.get("GITHUB_TOKEN")) or not args.repository:
             raise ValidationError("GITHUB_TOKEN and GITHUB_REPOSITORY required")

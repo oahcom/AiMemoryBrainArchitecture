@@ -23,7 +23,7 @@ jobs:
       - uses: actions/checkout@v4
         with: {fetch-depth: 1, persist-credentials: false}
       - name: Run lifecycle unit tests
-        run: python3 -m unittest scripts/ci/test_pr_issue_lifecycle.py
+        run: python3 -m unittest scripts/ci/test_pr_issue_lifecycle.py scripts/ci/test_same_issue_remediation_gate.py
       - name: Checkout trusted base validator
         uses: actions/checkout@v4
         if: github.event_name == 'pull_request'
