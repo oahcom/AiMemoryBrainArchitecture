@@ -45,43 +45,20 @@ document_metadata:
     zh-CN: null
 ---
 # Session Evidence
-
 ## Work item
-
-AID-2027-467 — Stage 1 pure-architecture specification for Issue `#3770` (`SEC20-03`) targeting `release/2026-12-11` at base commit `88ec0983d2d39b085fe346dda07566c610d26a84`.
-
+AID-2027-467 — Stage 1 pure-architecture specification for Issue `#3770` (PR `#3827`) aligned onto `release/2026-12-11` at base commit `88ec0983d2d39b085fe346dda07566c610d26a84`.
 ## Session role / use case
-
-Lead architecture authoring of the trilingual `SEC20-03` contract (`AID-2027-467`). Does not claim independent review or Owner approval.
-
+Lead architecture authoring of the trilingual contract (`AID-2027-467`). Does not claim independent cold-start review or Owner approval.
 ## Session identity
-
-implementing_ai_session: NOT_AVAILABLE
-- `session_reference_status`: `NOT_RECORDED` (authoring runtime does not expose a verified external session UUID; no UUID is fabricated).
-
+implementing_ai_session: NOT_AVAILABLE (`session_reference_status`: `NOT_RECORDED`; no UUID fabricated).
 ## Actual AI input
-
 Archived verbatim in `14-ai-development/work-items/AID-2027-467/prompt-v1.md` (SHA-256 `bf616a6e738e88d4c5f2b14e18ade1eb598e76f8873e84b27147d42299760688`, 1270 bytes).
-
 ## AI-visible output
-
-- Created `09-security-governance/scope-dag-ancestor-deny-ceiling-and-ttl-ratification-contract.md` (blob `02728aa402d5c189494c320c181c14acd7ef9e44`) plus synchronized `docs/en/09-security-governance/scope-dag-ancestor-deny-ceiling-and-ttl-ratification-contract.md` and `docs/zh-CN/09-security-governance/scope-dag-ancestor-deny-ceiling-and-ttl-ratification-contract.md` mirrors with 1:1:1 heading and RFC 2119 verb parity.
-- Created `14-ai-development/work-items/AID-2027-467/manifest.yaml`, `14-ai-development/work-items/AID-2027-467/prompt-v1.md`, and `14-ai-development/work-items/AID-2027-467/session-evidence.md` for atomically claimed `AID-2027-467` (strictly 6 exclusive new files; zero changes to existing files or `crates/**`).
-
+- Created `09-security-governance/scope-dag-ancestor-deny-ceiling-and-ttl-ratification-contract.md` (blob `0052d18c9c925f6808d87c73adbef0a718db9e17`) and synchronized `docs/en/09-security-governance/scope-dag-ancestor-deny-ceiling-and-ttl-ratification-contract.md` and `docs/zh-CN/09-security-governance/scope-dag-ancestor-deny-ceiling-and-ttl-ratification-contract.md` mirrors with 1:1:1 heading and RFC 2119 verb parity.
+- Created `14-ai-development/work-items/AID-2027-467/manifest.yaml`, `prompt-v1.md`, and `session-evidence.md` (strictly 6 exclusive new files; zero baseline or `crates/**` changes).
 ## Verification boundary
-
-Covers only the 6 newly created files for `AID-2027-467`. Runtime and Rust enforcement tests are `NOT RUN` (`rust-impl-out-of-scope`).
-
+Covers only the 6 newly created files for `AID-2027-467`. Runtime and Rust enforcement tests are `NOT RUN` (`rust-impl-out-of-scope`). Platform CI remains authoritative for merge admission.
 ## Acceptance and authority
-
 Informative provenance record only; does not constitute Owner approval, independent review, or merge authorization.
-
 ## Final disposition
-
 - Disposition: `IN_PROGRESS` (Stage 1 candidate specification submitted for independent review).
-
-## Provenance & Base-Branch Rollover Reconciliation
-
-- **Original Executed Prompt Snapshot**: `14-ai-development/work-items/AID-2027-467/prompt-v1.md` (Git blob SHA `d5347447ab9fb7a227ffd471fc099b09e8323f42`, SHA-256 `bf616a6e738e88d4c5f2b14e18ade1eb598e76f8873e84b27147d42299760688`, 1,270 bytes) is preserved immutably as originally captured on `2026-12-10` targeting `release/2026-12-10`.
-- **Daily Release-Train Rollover**: PR `#3827` was rolled forward onto the active daily release branch `release/2026-12-11` (`base_commit_sha: 88ec0983d2d39b085fe346dda07566c610d26a84`) with zero scope expansion; the immutable `prompt-v1.md` snapshot was intentionally left unmodified to preserve audit authenticity.
-- **Root Specification Canonical Blob SHA**: `02728aa402d5c189494c320c181c14acd7ef9e44` (pinned verbatim in both EN and zh-CN `source_revision` headers and `manifest.yaml`).
