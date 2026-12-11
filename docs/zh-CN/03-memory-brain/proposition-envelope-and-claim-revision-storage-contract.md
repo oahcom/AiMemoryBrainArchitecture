@@ -60,16 +60,16 @@ document_metadata:
   8. `opaque_payload_bytes`
   9. `payload_sha256`
   10. `idempotency_key`
-- **幂等语义（`I-16`）**：同 `idempotency_key` 但 `payload_sha256` 或关键元数据不一致时，必须 fail-closed 返回 `CONFLICT_IDEMPOTENCY_MISMATCH`。
-- **物理擦除语义（`I-20`）**：命中 `ForgetFence` 时必须物理擦除 `opaque_payload_bytes` 并返回 `FORGOTTEN_TOMBSTONED`，严禁仅逻辑标记。
+- **幂等语义（`I-16`）**：同 `idempotency_key` 但 `payload_sha256` 或关键元数据不一致时，MUST fail-closed 返回 `CONFLICT_IDEMPOTENCY_MISMATCH`。
+- **物理擦除语义（`I-20`）**：命中 `ForgetFence` 时 MUST 物理擦除 `opaque_payload_bytes` 并返回 `FORGOTTEN_TOMBSTONED`，严禁仅逻辑标记。
 - **禁止提前冻结**：在 `adr_resolution_state == ADR_BLOCKED_OPAQUE` 期间，严禁提前冻结内部 Fact/Claim 字段、DDL 或线格式。
 
 ## 2. `ClaimRevisionLinkageCandidateContract`（`INT-P1-02`）
 
 - **不可变 `N:M` 关联**：绑定 `ClaimRevisionRef <-> MemoryVersionRef`，配备追加写且无环的 `supersedes_revision_refs[]`。
-- **压缩保护（Compaction Guard）**：禁止压缩回收仍被活跃 `ClaimRevisionRef` 引用的基线 `MemoryVersionRef` 版本。
+- **压缩保护（Compaction Guard）**：压缩 MUST NOT 回收仍被活跃 `ClaimRevisionRef` 引用的基线 `MemoryVersionRef` 版本。
 - **遗忘级联**：触发 `ForgetFence` 时将受影响修订链接级联置态为 `DEGRADED_OR_TOMBSTONED_BY_FORGET`。
-- **孤儿链接 fail-closed**：读取发现缺失目标版本时必须返回 `ERR_ORPHAN_REVISION_LINK`，严禁静默降级或自动补空。
+- **孤儿链接 fail-closed**：读取发现缺失目标版本时 MUST fail-closed 返回 `ERR_ORPHAN_REVISION_LINK`，严禁静默降级或自动补空。
 
 ## 3. `PostADRZeroDowntimeMigrationReadinessSpec`
 
