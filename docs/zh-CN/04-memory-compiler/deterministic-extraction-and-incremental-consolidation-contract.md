@@ -22,13 +22,13 @@ document_metadata:
 - 文档 ID：E-EXTRACTION-CONSOLIDATION-001
 - 状态：`DRAFT / CANDIDATE`（Issue `#3342`，波次 `CM13-02`；待独立 Owner 评审）; Owner：E — Memory Compiler（协同 B、D、A）
 - 源规范：[04-memory-compiler/deterministic-extraction-and-incremental-consolidation-contract.md](../../../04-memory-compiler/deterministic-extraction-and-incremental-consolidation-contract.md)
-- 源版本：59d558c7e4150a4764f449678ba190284a23a056
+- 源版本：a79b88441f55766fd895c04cd0be1bc588a36d0e
 - 对应英文：[Deterministic Extraction, Temporal Anchoring, and Incremental Consolidation Contract](../../en/04-memory-compiler/deterministic-extraction-and-incremental-consolidation-contract.md)
 ## 1. 范围、不变量与上游折回登记
 本配套规范收口 Issue `#3342`（`CM13-02`，`04-memory-compiler/`）的纯架构契约缺口，覆盖在线抽取路由纠偏、两阶段约束解码（`C-DEC-002`）、强类型实体/共指与相对时间锚定、在线增量合并代数，以及治理与双语一致性。本规范严格对齐既有规范不变量 `I-03`、`I-04`、`I-05`、`I-06`、`I-12`、`I-14`、`I-15`、`I-22`、`I-23`、`I-24`，不新增任何不变量，且零物理运行态 crate 绑定。离线情景→语义批量巩固归 `[CM13-04]`；多模态 source-span 编码归 `[CM13-05]`。
 为确保与并行开放 PR（含 `#3060`、`#3511`、`#3513`）零文件碰撞，以下上游热点文件的机械折回项显式登记于此，待前述 PR 合入后统一对齐：
 - `04-memory-compiler/extraction-and-normalization.md`（及 `docs/{en,zh-CN}/`）：§7 L149–L150 路由反转修复、§6.3 强类型模型、`verification_status: Unverified` 校准，以及 ZH-CN `T18` 补译 `UNKNOWN 必须保持非最终状态。`。
-- `04-memory-compiler/consolidation-and-conflict-resolution.md`（及 `docs/{en,zh-CN}/`）：规范根文件物化与 Phase 1 `relation = reinstate` 废除。; `04-memory-compiler/compiler-overview.md` 与 `04-memory-compiler/README.md`（及 `docs/{en,zh-CN}/`）：将 `MC-AT-19/20` 错引修正为 `MC-AT-09/10` 并消除幽灵根引用。
+- `docs/{en,zh-CN}/04-memory-compiler/consolidation-and-conflict-resolution.md`（无根源 EN/ZH 双语对；规范根文件 `04-memory-compiler/consolidation-and-conflict-resolution.md` 尚未物化）：规范根文件物化与 Phase 1 `relation = reinstate` 废除。; `04-memory-compiler/compiler-overview.md` 与 `04-memory-compiler/README.md`（及 `docs/{en,zh-CN}/`）：将 `MC-AT-19/20` 错引修正为 `MC-AT-09/10` 并消除幽灵根引用。
 ## 2. 规则优先路由修复与两阶段约束解码（`C-DEC-002`）
 ### 2.1 规范性抽取路由纠偏
 为守住「规则优先」红线，规范性取代 `extraction-and-normalization.md` §7（L149–L150）中的反转分支如下：

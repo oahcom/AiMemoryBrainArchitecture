@@ -22,13 +22,13 @@ document_metadata:
 - Document ID: E-EXTRACTION-CONSOLIDATION-001
 - Status: `DRAFT / CANDIDATE` (Issue `#3342`, Wave `CM13-02`; pending independent Owner review); Owner: E — Memory Compiler (coordinated with B, D, A)
 - Source: [04-memory-compiler/deterministic-extraction-and-incremental-consolidation-contract.md](../../../04-memory-compiler/deterministic-extraction-and-incremental-consolidation-contract.md)
-- Source revision: 59d558c7e4150a4764f449678ba190284a23a056
+- Source revision: a79b88441f55766fd895c04cd0be1bc588a36d0e
 - Chinese counterpart: [确定性抽取、时空锚定与增量合并契约](../../zh-CN/04-memory-compiler/deterministic-extraction-and-incremental-consolidation-contract.md)
 ## 1. Scope, Invariants, and Upstream Folding Registry
 This companion specification closes the `CM13-02` pure-architecture contract gaps for Issue `#3342` (`04-memory-compiler/`), covering online extraction routing, two-stage constrained decoding (`C-DEC-002`), strongly typed entity/coreference and relative-time anchoring, online incremental merge algebra, and governance/bilingual parity. It aligns strictly with existing canonical invariants `I-03`, `I-04`, `I-05`, `I-06`, `I-12`, `I-14`, `I-15`, `I-22`, `I-23`, and `I-24`, introduces zero new invariants, and binds zero physical runtime crates. Offline episodic-to-semantic batch consolidation remains outside scope (`CM13-04`); multimodal source-span encoding remains outside scope (`CM13-05`).
 To guarantee zero file collision with concurrent open pull requests (including `#3060`, `#3511`, and `#3513`), mechanical folding into the following upstream files is explicitly tracked here for post-merge alignment:
 - `04-memory-compiler/extraction-and-normalization.md` (and `docs/{en,zh-CN}/`): §7 L149–L150 routing reversal fix, §6.3 typed models, `verification_status: Unverified` alignment, and ZH-CN `T18` restoration of `UNKNOWN 必须保持非最终状态。`.
-- `04-memory-compiler/consolidation-and-conflict-resolution.md` (and `docs/{en,zh-CN}/`): canonical root materialization and deprecation of Phase 1 `relation = reinstate`.
+- `docs/{en,zh-CN}/04-memory-compiler/consolidation-and-conflict-resolution.md` (source-less EN/ZH pair; canonical root `04-memory-compiler/consolidation-and-conflict-resolution.md` not yet materialized): canonical root materialization and deprecation of Phase 1 `relation = reinstate`.
 - `04-memory-compiler/compiler-overview.md` and `04-memory-compiler/README.md` (and `docs/{en,zh-CN}/`): fix `MC-AT-19/20` typo to `MC-AT-09/10` and remove ghost root references.
 ## 2. Rules-First Routing Fix and Two-Stage Constrained Decoding (`C-DEC-002`)
 ### 2.1 Normative Extraction Routing Correction
