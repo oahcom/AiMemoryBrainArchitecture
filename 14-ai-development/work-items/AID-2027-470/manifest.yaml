@@ -1,68 +1,89 @@
 work_item_id: AID-2027-470
-title: "Cross-Runtime JCS UTF-16 Signing Parity, Privileged Write Admission, and Provenance Trust-Ceiling Contract (Issue #3773 / SEC20-06)"
+title: 'Cross-Runtime JCS UTF-16 Signing Parity, Privileged Write Admission, and Provenance Trust-Ceiling Contract (Issue #3773 / SEC20-06)'
 class: DOC
 risk: R1
-risk_rationale: "Stage 1 + Stage 2 pure-architecture specification for Issue #3773 (SEC20-06); 10 scoped files (7 Stage 1 + provenance new files + 3 Stage 2 threat-model backlink files), zero unrelated baseline or crates/** edits."
+risk_rationale: 'Stage 1 + Stage 2 pure-architecture specification for Issue #3773 (SEC20-06); 10 scoped files (7 Stage 1 + provenance new files + 3 Stage 2 threat-model backlink files), zero unrelated baseline or crates/** edits.'
 status: IN_PROGRESS
 id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: NOT_ASSIGNED
 acceptance_authority: NOT_ASSIGNED
-attribution: "AI-assisted Stage 1 + Stage 2 architecture specification and review convergence under explicit user authorization (prompt-v1.md + prompt-v2.md)"
-date: "2026-12-10"
+attribution: AI-assisted Stage 1 + Stage 2 architecture specification and review convergence under explicit user authorization (prompt-v1.md + prompt-v2.md)
+date: '2026-12-10'
 repository: oahcom/AiMemoryBrainArchitecture
 pull_request: 3830
-branch: "docs/issue-3773-stage1-contract"
+branch: docs/issue-3773-stage1-contract
 base_branch: release/2026-12-11
-base_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
-prompt_file: "14-ai-development/work-items/AID-2027-470/prompt-v1.md"
-prompt_sha256: "c9447902ac8f7529d297c6874202210e056d7c6cd917b962e1ab3409fa58d178"
+base_commit_sha: 88ec0983d2d39b085fe346dda07566c610d26a84
+prompt_file: 14-ai-development/work-items/AID-2027-470/prompt-v1.md
+prompt_sha256: c9447902ac8f7529d297c6874202210e056d7c6cd917b962e1ab3409fa58d178
 prompt_bytes: 1279
-prompt_file_blob_sha: "7d1ad33a6f3cf44cf0fe2619c82f30d55097660b"
+prompt_file_blob_sha: 7d1ad33a6f3cf44cf0fe2619c82f30d55097660b
 prompt_file_commit_sha: null
 prompt_commit_trace_initial_registration: true
 prompt_status: EXECUTED
 prompt_provenance: VERIFIED
 scope:
-  objective: "Deliver trilingual Stage 1 contract and Stage 2 threat-model backlinks (10 scoped files, zero crates/** edits) for Issue #3773 (SEC20-06): Cross-Runtime JCS UTF-16 Signing Parity, Privileged Write Admission, and Provenance Trust-Ceiling Contract."
-  in_scope: ["09-security-governance/jcs-utf16-signing-parity-and-privileged-write-admission-contract.md", "docs/en/09-security-governance/jcs-utf16-signing-parity-and-privileged-write-admission-contract.md", "docs/zh-CN/09-security-governance/jcs-utf16-signing-parity-and-privileged-write-admission-contract.md", "09-security-governance/threat-model-and-adversarial-test-plan.md", "docs/en/09-security-governance/threat-model-and-adversarial-test-plan.md", "docs/zh-CN/09-security-governance/threat-model-and-adversarial-test-plan.md", "14-ai-development/work-items/AID-2027-470/manifest.yaml", "14-ai-development/work-items/AID-2027-470/prompt-v1.md", "14-ai-development/work-items/AID-2027-470/prompt-v2.md", "14-ai-development/work-items/AID-2027-470/session-evidence.md"]
-  out_of_scope: ["crates/**", "14-ai-development/work-items/INDEX.md", "All unrelated pre-existing baseline files outside the 3 Stage 2 threat-model backlink files"]
-  acceptance_criteria: ["Strictly 10 scoped files (7 exclusive new Stage 1 + provenance files + 3 Stage 2 threat-model backlink files) with zero crates/** edits; disclosed open PR #3828 touches only TM-07/ADV-10 on threat-model-and-adversarial-test-plan.md with strictly disjoint hunks from PR #3830 (TM-01/TM-02/TM-05/JCS-UTF16-01/ADV-01..03/ADV-08).", "Root, EN, and ZH-CN specs achieve 1:1:1 heading and RFC 2119 verb parity with exact source_revision pin.", "All local governance, bilingual, source-revision, link-integrity, line-ending, hygiene, and work-item validators pass with EXIT=0."]
+  objective: 'Deliver trilingual Stage 1 contract and Stage 2 threat-model backlinks (10 scoped files, zero crates/** edits) for Issue #3773 (SEC20-06): Cross-Runtime JCS UTF-16 Signing Parity, Privileged Write Admission, and Provenance Trust-Ceiling Contract.'
+  in_scope:
+    - 09-security-governance/jcs-utf16-signing-parity-and-privileged-write-admission-contract.md
+    - docs/en/09-security-governance/jcs-utf16-signing-parity-and-privileged-write-admission-contract.md
+    - docs/zh-CN/09-security-governance/jcs-utf16-signing-parity-and-privileged-write-admission-contract.md
+    - 09-security-governance/threat-model-and-adversarial-test-plan.md
+    - docs/en/09-security-governance/threat-model-and-adversarial-test-plan.md
+    - docs/zh-CN/09-security-governance/threat-model-and-adversarial-test-plan.md
+    - 14-ai-development/work-items/AID-2027-470/manifest.yaml
+    - 14-ai-development/work-items/AID-2027-470/prompt-v1.md
+    - 14-ai-development/work-items/AID-2027-470/prompt-v2.md
+    - 14-ai-development/work-items/AID-2027-470/session-evidence.md
+  out_of_scope:
+    - crates/**
+    - 14-ai-development/work-items/INDEX.md
+    - All unrelated pre-existing baseline files outside the 3 Stage 2 threat-model backlink files
+  acceptance_criteria:
+    - 'Strictly 10 scoped files (7 exclusive new Stage 1 + provenance files + 3 Stage 2 threat-model backlink files) with zero crates/** edits; disclosed open PR #3828 touches only TM-07/ADV-10 on threat-model-and-adversarial-test-plan.md with strictly disjoint hunks from PR #3830 (TM-01/TM-02/TM-05/JCS-UTF16-01/ADV-01..03/ADV-08).'
+    - Root, EN, and ZH-CN specs achieve 1:1:1 heading and RFC 2119 verb parity with exact source_revision pin.
+    - All local governance, bilingual, source-revision, link-integrity, line-ending, hygiene, and work-item validators pass with EXIT=0.
 evidence:
-  record: "14-ai-development/work-items/AID-2027-470/session-evidence.md"
-  prompt: "14-ai-development/work-items/AID-2027-470/prompt-v1.md"
-  session: "14-ai-development/work-items/AID-2027-470/session-evidence.md"
+  record: 14-ai-development/work-items/AID-2027-470/session-evidence.md
+  prompt: 14-ai-development/work-items/AID-2027-470/prompt-v1.md
+  session: 14-ai-development/work-items/AID-2027-470/session-evidence.md
   implementation: NOT_APPLICABLE
 documentation:
-  - path: "09-security-governance/jcs-utf16-signing-parity-and-privileged-write-admission-contract.md"
+  - path: 09-security-governance/jcs-utf16-signing-parity-and-privileged-write-admission-contract.md
     relationship: design
-    blob_sha: "56f19cdc9ddc9bea0e1462067f29f7ea71708391"
-  - path: "docs/en/09-security-governance/jcs-utf16-signing-parity-and-privileged-write-admission-contract.md"
+    blob_sha: 56f19cdc9ddc9bea0e1462067f29f7ea71708391
+  - path: docs/en/09-security-governance/jcs-utf16-signing-parity-and-privileged-write-admission-contract.md
     relationship: reference
-  - path: "docs/zh-CN/09-security-governance/jcs-utf16-signing-parity-and-privileged-write-admission-contract.md"
+  - path: docs/zh-CN/09-security-governance/jcs-utf16-signing-parity-and-privileged-write-admission-contract.md
     relationship: reference
 session_evidence:
   - role: implementation_authoring
-    issue_refs: ["#1872"]
+    issue_refs:
+      - '#1872'
     implementing_ai_session: NOT_AVAILABLE
-    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-470/prompt-v1.md"
-    executed_prompt_sha256: "c9447902ac8f7529d297c6874202210e056d7c6cd917b962e1ab3409fa58d178"
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-470/prompt-v1.md
+    executed_prompt_sha256: c9447902ac8f7529d297c6874202210e056d7c6cd917b962e1ab3409fa58d178
     executed_prompt_bytes: 1279
     executed_prompt_provenance: VERIFIED
     session_reference_status: NOT_RECORDED
-    session_evidence_ref: "14-ai-development/work-items/AID-2027-470/session-evidence.md"
+    session_evidence_ref: 14-ai-development/work-items/AID-2027-470/session-evidence.md
 implementation:
   status: NOT_APPLICABLE
-  summary: "Stage 1 + Stage 2 pure-architecture specification only (10 scoped files); no runtime code or crates/** changes."
+  summary: Stage 1 + Stage 2 pure-architecture specification only (10 scoped files); no runtime code or crates/** changes.
   files_changed: []
-  tests: ["Architecture/runtime tests: NOT RUN; rust-impl-out-of-scope"]
+  tests:
+    - 'Architecture/runtime tests: NOT RUN; rust-impl-out-of-scope'
 review:
   required: true
   status: PENDING
   implementation_identity: NOT_AVAILABLE
   reviewer_identity: NOT_ASSIGNED
-  evidence_refs: ["14-ai-development/work-items/AID-2027-470/session-evidence.md", "14-ai-development/work-items/AID-2027-470/prompt-v1.md", "14-ai-development/work-items/AID-2027-470/prompt-v2.md"]
-  blocker_reason: "Independent cold-start reviews and Owner acceptance are pending."
+  evidence_refs:
+    - 14-ai-development/work-items/AID-2027-470/session-evidence.md
+    - 14-ai-development/work-items/AID-2027-470/prompt-v1.md
+    - 14-ai-development/work-items/AID-2027-470/prompt-v2.md
+  blocker_reason: Independent cold-start reviews and Owner acceptance are pending.
   exception_ref: null
-  reviewed_base_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
+  reviewed_base_sha: 88ec0983d2d39b085fe346dda07566c610d26a84
   reviewed_head_sha: null
