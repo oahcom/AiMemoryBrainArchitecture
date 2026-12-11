@@ -1,0 +1,12 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261211T084756Z-pr3913-a52227fd
+work_item_id: AID-2027-132
+actor: oahcom
+created_at: '2026-12-11T08:47:56Z'
+reason: 'Rollup PR #3913 absorbs closed predecessor PR claim (Track CH27)'
+related_pr: 3913
+claim_ref_sha: c4786d1582c4042fbeeffd1edc5a62b1a98f7b23
+issue_number: 3412
+source_branch: feat/issue-3412-scoped-ann-prefilter-fusion
+repository: oahcom/AiMemoryBrainArchitecture
