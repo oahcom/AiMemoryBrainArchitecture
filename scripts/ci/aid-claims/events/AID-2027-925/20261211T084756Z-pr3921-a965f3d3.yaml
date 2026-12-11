@@ -1,0 +1,12 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261211T084756Z-pr3921-a965f3d3
+work_item_id: AID-2027-925
+actor: oahcom
+created_at: '2026-12-11T08:47:56Z'
+reason: 'Rollup PR #3921 absorbs closed predecessor PR claim (Track CH27)'
+related_pr: 3921
+claim_ref_sha: b6f86c289e0a9731163fb04305ffd75d8813afe3
+issue_number: null
+source_branch: docs/09-security-p1-3123-partial-scope
+repository: oahcom/AiMemoryBrainArchitecture
