@@ -1,0 +1,12 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261211T084756Z-pr3893-b169bccb
+work_item_id: AID-2027-082
+actor: oahcom
+created_at: '2026-12-11T08:47:56Z'
+reason: 'Rollup PR #3893 absorbs closed predecessor PR claim (Track CH27)'
+related_pr: 3893
+claim_ref_sha: 166d3adeb2d6dc70ded02cee024c168f69a75f46
+issue_number: null
+source_branch: docs/issue-3111-layer-11-observability-slo-migration
+repository: oahcom/AiMemoryBrainArchitecture
