@@ -1194,6 +1194,57 @@ class ActiveEnforcementTestCase(unittest.TestCase):
         self.assertEqual(result.evidence_status, "PR_NOT_MERGED:#3960")
         self.assertEqual(client.reopened_issues, [2692])
 
+    def test_enforce_reopens_when_cross_repo_pr_snippet_collides_with_local_pr_number(
+        self,
+    ):
+        for url_field, url_value in (
+            ("url", "https://api.github.com/repos/other-org/other-repo/pulls/3950"),
+            ("html_url", "https://github.com/other-org/other-repo/pull/3950"),
+        ):
+            with self.subTest(url_field=url_field):
+                fixture = self._base_fixture(
+                    pull_requests={
+                        "3950": {
+                            "number": 3950,
+                            "state": "closed",
+                            "merged_at": "2026-12-12T02:00:00Z",
+                            "base": {"ref": "main"},
+                            "merge_commit_sha": "mainsha12345",
+                        }
+                    },
+                    timeline_pages=[
+                        [
+                            {
+                                "event": "cross-referenced",
+                                "source": {
+                                    "issue": {
+                                        "number": 3950,
+                                        "state": "closed",
+                                        "pull_request": {
+                                            url_field: url_value,
+                                            "merged_at": "2026-12-12T02:00:00Z",
+                                        },
+                                    }
+                                },
+                            },
+                            {
+                                "id": 777016,
+                                "event": "closed",
+                                "created_at": "2026-12-12T02:00:05Z",
+                                "actor": {"id": 42},
+                            },
+                        ]
+                    ],
+                )
+                client = FixtureClient(fixture)
+                result = audit_issue(
+                    client, "oahcom/AiMemoryBrainArchitecture", 2692, enforce=True
+                )
+                self.assertEqual(result.verdict, "ENFORCED_REOPENED")
+                self.assertEqual(result.enforcement_action, "REOPENED_MISSING_EVIDENCE")
+                self.assertEqual(result.evidence_status, "MISSING_CLOSURE_EVIDENCE")
+                self.assertEqual(client.reopened_issues, [2692])
+
     def test_github_client_compare_commit_to_main_and_not_found(self):
         client = GitHubClient(token="test-token")
         with patch.object(client, "_request", return_value=({"status": "ahead"}, None)) as req:

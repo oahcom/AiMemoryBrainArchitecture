@@ -287,23 +287,45 @@ def _extract_pr_number(
     return None
 
 
+def _extract_repo_from_pr_url(url_val: str) -> str | None:
+    parsed = urllib.parse.urlparse(url_val.strip())
+    path = parsed.path or ""
+    api_match = re.search(r"/repos/([^/]+/[^/]+)/(?:pulls|issues)/\d+(?:$|/)", path)
+    if api_match:
+        return api_match.group(1).strip().lower()
+    web_match = re.match(r"^/([^/]+/[^/]+)/(?:pull|pulls|issues)/\d+(?:$|/)", path)
+    if web_match:
+        return web_match.group(1).strip().lower()
+    return None
+
+
 def _is_other_repo_source(
     src_issue: Mapping[str, Any] | None,
     repo: str | None,
+    pr_snippet: Mapping[str, Any] | None = None,
 ) -> bool:
-    if not isinstance(src_issue, Mapping) or not repo:
+    if not repo:
         return False
     repo_lower = repo.strip().lower()
-    repo_obj = src_issue.get("repository")
-    if isinstance(repo_obj, Mapping):
-        full_name = repo_obj.get("full_name")
-        if isinstance(full_name, str) and full_name.strip():
-            return full_name.strip().lower() != repo_lower
-    repo_url = src_issue.get("repository_url")
-    if isinstance(repo_url, str) and "/repos/" in repo_url:
-        tail = repo_url.split("/repos/", 1)[1].strip("/").lower()
-        if tail:
-            return tail != repo_lower
+    if isinstance(src_issue, Mapping):
+        repo_obj = src_issue.get("repository")
+        if isinstance(repo_obj, Mapping):
+            full_name = repo_obj.get("full_name")
+            if isinstance(full_name, str) and full_name.strip():
+                if full_name.strip().lower() != repo_lower:
+                    return True
+        repo_url = src_issue.get("repository_url")
+        if isinstance(repo_url, str) and "/repos/" in repo_url:
+            tail = repo_url.split("/repos/", 1)[1].strip("/").lower()
+            if tail and tail != repo_lower:
+                return True
+    if isinstance(pr_snippet, Mapping):
+        for url_key in ("url", "html_url"):
+            url_val = pr_snippet.get(url_key)
+            if isinstance(url_val, str) and url_val.strip():
+                pr_repo = _extract_repo_from_pr_url(url_val)
+                if pr_repo and pr_repo != repo_lower:
+                    return True
     return False
 
 
@@ -370,7 +392,7 @@ def _has_closure_evidence(
         pr_snippet: Mapping[str, Any] | None,
     ) -> tuple[bool, str | None]:
         nonlocal non_main_pr_reason, unmerged_pr_reason
-        if _is_other_repo_source(src_issue, repo):
+        if _is_other_repo_source(src_issue, repo, pr_snippet):
             return False, None
         pr_number, pr_data = _resolve_pr(src_issue, pr_snippet)
         pr_tag = f"#{pr_number}" if pr_number is not None else "unknown"
