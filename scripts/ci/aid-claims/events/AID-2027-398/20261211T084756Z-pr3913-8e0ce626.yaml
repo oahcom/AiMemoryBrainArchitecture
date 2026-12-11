@@ -1,0 +1,12 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261211T084756Z-pr3913-8e0ce626
+work_item_id: AID-2027-398
+actor: oahcom
+created_at: '2026-12-11T08:47:56Z'
+reason: 'Rollup PR #3913 absorbs closed predecessor PR claim (Track CH27)'
+related_pr: 3913
+claim_ref_sha: cdfd95018cedf3a0d3cc23e741d70bf6e1ab8397
+issue_number: 3498
+source_branch: arch/issue-3498-fence-aware-retrieval-convergence
+repository: oahcom/AiMemoryBrainArchitecture
