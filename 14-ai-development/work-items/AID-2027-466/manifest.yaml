@@ -18,7 +18,7 @@ base_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
 prompt_file: "14-ai-development/work-items/AID-2027-466/prompt-v1.md"
 prompt_sha256: "2acbf67369bcac3346e3021f88f8fd7deeea211588d852fbd7d05187ec9510e7"
 prompt_bytes: 1273
-prompt_file_blob_sha: "1347e8ac0c2bb1f91a734542094c21a53c4f9e1c"
+prompt_file_blob_sha: "71c50165757268ecfd4ce363c2b5515a667c2284"
 prompt_file_commit_sha: null
 prompt_commit_trace_initial_registration: true
 prompt_status: EXECUTED
@@ -48,7 +48,7 @@ evidence:
 documentation:
   - path: "09-security-governance/phase1-trusted-key-lifecycle-and-verifier-fail-closed-contract.md"
     relationship: design
-    blob_sha: "1285b09b5a8014ae25378174f132eb0d62ec3083"
+    blob_sha: "71c50165757268ecfd4ce363c2b5515a667c2284"
   - path: "docs/en/09-security-governance/phase1-trusted-key-lifecycle-and-verifier-fail-closed-contract.md"
     relationship: reference
   - path: "docs/zh-CN/09-security-governance/phase1-trusted-key-lifecycle-and-verifier-fail-closed-contract.md"
@@ -80,5 +80,5 @@ review:
     - "14-ai-development/work-items/AID-2027-466/prompt-v1.md"
   blocker_reason: "Independent cold-start reviews and Owner acceptance are pending."
   exception_ref: null
-  reviewed_base_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
+  reviewed_base_sha: null
   reviewed_head_sha: null
