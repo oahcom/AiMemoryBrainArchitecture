@@ -36,13 +36,13 @@ evidence:
 documentation:
   - path: "08-bmcp-protocol/bmcp-operation-registry-and-error-crosswalk-contract.md"
     relationship: design
-    blob_sha: "2e50ec5a77a3356844c94c474f7021bb620e096f"
+    blob_sha: "36e49b4f8ae877b3c63e10677927f4ec9d61c1cc"
   - path: "docs/en/08-bmcp-protocol/bmcp-operation-registry-and-error-crosswalk-contract.md"
     relationship: design
-    blob_sha: "534b5c55713e7ca939adfed3cd5d5100303e029d"
+    blob_sha: "1d0b81d0745556538aa265452f17d12a7bbc4003"
   - path: "docs/zh-CN/08-bmcp-protocol/bmcp-operation-registry-and-error-crosswalk-contract.md"
     relationship: design
-    blob_sha: "57ae2c2516184a0466b0cf9d491ac34eb346b4d9"
+    blob_sha: "1fcaf3a1fa6c9b77bcf6220be48074cbed16e38b"
 implementation:
   status: NOT_APPLICABLE
   summary: "Pure-architecture DOC work item AID-2027-982 for PR #3474 (08-bmcp-protocol operation registry and error crosswalk)."

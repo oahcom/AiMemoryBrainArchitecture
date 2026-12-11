@@ -53,3 +53,5 @@ implementing_ai_session: 5981d0bb-20ef-4816-a38d-e8c4684ebda9
 Captured verbatim in `14-ai-development/work-items/AID-2027-982/prompt-v1.md` (SHA-256 `e33bda89fa10a9899183a9d6e86e7364b20b1dcace41f8ad092dfd8adb63ec39`, 624 bytes, blob `f3eef70bc3f0751615fea787c6b11b5e80ddc601`).
 ## AI-visible output
 - Base: `release/2026-12-11` @ `3d73d6bdf6a54a38245be9dca94bbe21b4659c78`.; Claim: `AID-2027-982` atomically claimed on `refs/heads/aid-claims/AID-2027-982` with B projection for PR #3474 (umbrella `#1873` `LEGACY_UNDECLARED`).; Scope: 3 `AID-2027-982` provenance files only; zero edits to existing docs, `crates/**`, or new invariants beyond `I-01..I-24`.
+
+- Provenance note: `prompt-v1.md` is an immutable historical snapshot captured on `release/2026-12-10`; PR #3474 (Issue `#3364` under umbrella `#1873`) is rebased onto `release/2026-12-11` (`3d73d6bdf6a54a38245be9dca94bbe21b4659c78`), with R2 P1/P2 findings remediated.
