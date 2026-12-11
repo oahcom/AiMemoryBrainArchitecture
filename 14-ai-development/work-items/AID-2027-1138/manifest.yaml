@@ -11,7 +11,7 @@ acceptance_authority: 'aimba-release-train (release/2026-12-12)'
 attribution: 'Batch-181 Pure-Arch implementation of Issue #1759 (Refs #1875) under Work Item AID-2027-1138 targeting release/2026-12-12.'
 date: '2026-12-11'
 repository: oahcom/AiMemoryBrainArchitecture
-pull_request: null
+pull_request: 4016
 base_branch: release/2026-12-12
 base_commit_sha: "f94672bc821368861de3e97bbacef293c9b67efd"
 scope:
