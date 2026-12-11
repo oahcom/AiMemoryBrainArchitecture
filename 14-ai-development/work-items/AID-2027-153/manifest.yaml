@@ -1,4 +1,5 @@
 work_item_id: AID-2027-153
+base_commit_sha: fb4aa823bbce6942c8528cf34de1fa862ba0d0a9
 title: "Layer-12 12-testing-and-acceptance normative root (AC-1) and invariant coverage matrix (AC-3) for Issue #3112"
 class: DOC
 risk: UNASSESSED
