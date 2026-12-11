@@ -78,16 +78,16 @@ implementation:
   - python3 scripts/ci/check_manifest_parse.py
   - python3 scripts/ci/check_work_item_manifest_schema.py --tree HEAD --baseline 14-ai-development/reports/work-item-manifest-ac4-baseline.json
 session_evidence:
-- role: 'Worker session for Issue #1831 and AID-2027-1074 registration.'
-  issue_refs:
-  - '#1831'
-  implementing_ai_session: NOT_AVAILABLE
-  executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-1074/prompt-v1.md
-  executed_prompt_sha256: a5a352eac2f10aa20537931ae7cf5b07ec4d3ff2a5a16755cb1b6d05e9b42761
-  executed_prompt_bytes: 556
-  executed_prompt_provenance: VERIFIED
-  session_reference_status: NOT_RECORDED
-  session_evidence_ref: 14-ai-development/work-items/AID-2027-1074/session-evidence.md
+  - role: "Worker session for Issue #1831 and AID-2027-1074 registration."
+    issue_refs:
+      - "#1831"
+    implementing_ai_session: NOT_AVAILABLE
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-1074/prompt-v1.md"
+    executed_prompt_sha256: "a5a352eac2f10aa20537931ae7cf5b07ec4d3ff2a5a16755cb1b6d05e9b42761"
+    executed_prompt_bytes: 556
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-1074/session-evidence.md"
 prompt_file: 14-ai-development/work-items/AID-2027-1074/prompt-v1.md
 prompt_sha256: a5a352eac2f10aa20537931ae7cf5b07ec4d3ff2a5a16755cb1b6d05e9b42761
 prompt_bytes: 556
