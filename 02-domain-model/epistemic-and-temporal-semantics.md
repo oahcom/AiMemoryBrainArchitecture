@@ -5,7 +5,7 @@ document_metadata:
   role: design-specification
   lifecycle:
     approval:
-      decision_status: Approved
+      decision_status: Under-Review
       approver: "Architecture Governance"
       decision_date: "2026-12-01"
       approved_version:
@@ -13,7 +13,7 @@ document_metadata:
         value: "488d479ee27533423411ff7f31a5de3e317d5d6da080839d9e41362ccc109ff2"
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
         - "14-ai-development/work-items/AID-2026-200/evidence.md"
       revocation: null
@@ -22,7 +22,7 @@ document_metadata:
       last_verified_date: "2026-11-27"
       last_verification_note: "GOV-DOC-002 classification of a normative root that carried no front-matter: records domain, role and the status the document states in its own body (Status: Core distinctions DECIDED). Claims no canonical authority (canonical_status stays Non-Canonical) and records no Owner approval. Pre-metadata content blob: 8c03a20db1ed54c90db1d5c4c64f5ea7b1324ed7."
     usage_status: Active
-    modification_status: Modified
+    modification_status: Pending-Reapproval
     supersession:
       supersedes: []
       supersession_reason: null
@@ -42,29 +42,31 @@ document_metadata:
 ---
 # Epistemic and Temporal Semantics
 
-**Status:** Core distinctions DECIDED; calibration and uncertain-time representation partly OPEN.  
-**Owner:** Memory Domain Model (MB-01).
+**Status:** Core distinctions DECIDED; `TimeValue`, irreversible retraction/reinstatement, GRADE `strength_tier`, and four-axis `ConfidenceRecord` contracts converged under `COG-20261209-01` (Issue `#3197`, pending approval and separate runtime verification).
+**Owner:** Memory Domain Model (MB-01; Owner B).
+**Content Authority:** For bilingual mirror synchronization, this root file is the single source-revision authority (`docs/en/` and `docs/zh-CN/` mirrors are structurally equivalent translations/views, not competing specifications); formal `GOV-DOC-002` `canonical_status` in frontmatter remains `Non-Canonical` until Owner approval.
+**Linked Invariants & Authority Records:** `I-01`, `I-05`, `I-14`, `I-15`, `I-23`, `I-24`; `OWNER-DECISION-FACT-RETRACTION-001`.
 
 ## 1. Purpose and boundary
 
-Brain must retain assertions without overstating certainty and distinguish when an event happened from when Brain learned or recorded it. This document defines semantic fields and transition constraints, not model calibration, verification algorithms, or query ranking.
+Brain preserves assertions without overstating certainty and separates event occurrence time from record time. This specification defines normative domain fields, transition constraints, and falsifiable contract gates (`EvidenceLink` / `Claim` / `Fact` boundaries under Owner B); it does not define calibration, verification, or ranking algorithms, does not authorize `crates/**` implementation, and claims no runtime conformance prior to independent verification.
 
 ## 2. Epistemic status
 
-**DECIDED:** Epistemic Status answers “what is the basis and standing of this proposition?” It is independent of Memory lifecycle.
+**DECIDED:** Epistemic Status answers "what is the basis and standing of this proposition?" independently of Memory lifecycle.
 
 | Status | Meaning | Minimum basis |
 |---|---|---|
-| Observed | Directly captured observation of a state or occurrence | Observer/sensor/Adapter identity, scope, observation time or explicit unknown |
-| Reported | A source asserts the proposition; Brain has not independently verified it | Identified reporting source and source Evidence |
+| Observed | Direct observation of a state or occurrence | Observer/sensor/Adapter identity, scope, observation time or explicit unknown |
+| Reported | Source-asserted proposition without independent Brain verification | Identified reporting source and source Evidence |
 | Inferred | Derived from premises by a declared process | Parent Claims/Evidence, method reference, derivation time |
 | Verified | Passed a declared verification procedure or authoritative attestation | Verification method, verifier/source, Evidence, verification time |
 | Disputed | Materially incompatible Claims or Evidence positions remain unresolved | Conflict record or references to incompatible positions |
 | Retracted | Prior assertion withdrawn by authorized source/process or invalidated | Reason, actor/authority, time, preserved prior assertion |
 
-This is not a linear confidence ladder. Observed can be disputed; Reported can later be Verified; Inferred can be retracted. Verified does not mean eternally true.
+This is not a linear confidence ladder: Observed can be disputed, Reported can be verified, Inferred can be retracted, and Verified does not imply eternal truth.
 
-~~~mermaid
+```mermaid
 stateDiagram-v2
  [*] --> Observed
  [*] --> Reported
@@ -82,126 +84,129 @@ stateDiagram-v2
  Reported --> Retracted: reporter withdraws
  Inferred --> Retracted: invalid derivation
  Verified --> Retracted: verification invalidated
-~~~
+```
 
-Transitions are append-only status revisions/events. **OPEN:** whether reinstatement is allowed. Candidate rule: create a new Claim linked by correction/reinstatement semantics rather than mutate a retracted Claim.
+### 2.1 Irreversible Retraction and Append-Only Reinstatement (`COG-20261209-01`)
+
+**DECIDED:** Transitions are append-only status revisions/events. `Retracted` is terminal and irreversible on the retracted `ClaimRevision` and its retraction event:
+
+1. **Append-only immutability:** A `Retracted` transition and its underlying `ClaimRevision` MUST NOT be mutated, overwritten, or deleted in place.
+2. **Explicit `ReinstatementLink`:** Reinstatement MUST be represented exclusively by appending a `ReinstatementLink` referencing the immutable retraction record (and a superseding `Claim` / `ClaimRevision` when renewing proposition standing from `t3` onward), never by mutating or deleting the original retraction.
+3. **Mandatory relation type:** Every `ReinstatementLink` MUST carry relation `SUPERSEDES_RETRACTION`.
+4. **Authority monotonicity:** The issuing actor or governance decision authority level MUST be `>=` the original retraction authority level under the governing authorization rank order; lower, unknown, or incomparable authority reinstatement attempts MUST fail closed.
+5. **No `FactOutcome::Revoked` auto-resurrection:** Per `OWNER-DECISION-FACT-RETRACTION-001`, appending a `ReinstatementLink` MUST NOT automatically resurrect any `Fact` whose successor `FactRevision` carries `FactOutcome::Revoked`; re-establishing a Fact requires an independent authorized `Resolution` and `Attestation`.
+6. **No `[t2, t3)` temporal bleed:** For retraction at `t2` and reinstatement at `t3` (`t3 >= t2`), `[t2, t3)` MUST NOT be treated as active or retroactively restored; bitemporal and as-of queries within `[t2, t3)` MUST observe the retracted state.
+7. **Deterministic replay:** Full event and provenance history MUST be preserved so event-stream replay deterministically reproduces the retraction, the inactive `[t2, t3)` window, and any post-`t3` reinstatement.
 
 ## 3. Intent, plan, prediction, and outcome
 
-**DECIDED:** Intent, plan, goal, prediction, pending action, and hypothetical are prospective/modal statements. They cannot be promoted to completed Events or Verified Claims without outcome Evidence.
-
-- planned: desired future action; execution not implied.
-- pending: submitted/awaiting result; outcome unknown.
-- predicted: forecast, not observation.
-- attempted: action attempted; success not implied.
-- outcome: captured result; interpretation still requires evidence.
-- observed: captured observation; observer reliability remains separately qualified.
-
-An Agent saying “I will save the world” supports a reported intent/plan, not an Event that the world was saved.
+**DECIDED:** Prospective/modal statements (`intent`, `plan`, `goal`, `prediction`, `pending action`, `hypothetical`, including `planned`, `pending`, `predicted`, `attempted` statuses) MUST NOT be promoted to completed `outcome` / `observed` Events or `Verified` Claims without outcome Evidence (e.g., an Agent's stated intent supports a `Reported` plan, not a completed Event).
 
 ## 4. Confidence, Relevance, Trust, Evidence Strength
 
 | Dimension | Question | Semantics |
 |---|---|---|
-| Confidence | How strongly does a declared method estimate this Claim is supported? | Claim-level, method- and calibration-qualified |
+| Confidence | How strongly does a declared method estimate Claim support? | Claim-level, method- and calibration-qualified |
 | Relevance | How useful is this asset for a task now? | Query/context-dependent Runtime estimate |
 | Trust | How reliable is a source/actor/channel in a declared domain? | Governance/source assessment |
-| Evidence Strength | How directly/materially does a specific Evidence item support or refute a Claim? | Assessment on Claim-Evidence relationship |
+| Evidence Strength | How directly does an Evidence item support or refute a Claim? | Assessment on a specific Claim-Evidence link |
 
-Rules:
-1. Confidence is not truth and is meaningless without method, scale, and calibration context.
-2. Relevance must not change epistemic status.
-3. Source Trust does not automatically transfer to every Claim from that source.
-4. Evidence Strength is specific to a Claim-Evidence link, not global to Evidence.
-5. Copies of one source are not independent corroboration.
-6. Missing/un calibrated confidence remains null/unknown, not invented.
+Rules: Confidence is not truth and requires method, scale, and calibration context; Relevance MUST NOT alter epistemic status; Source Trust does not auto-transfer to Claims; Evidence Strength is link-scoped, not Evidence-global; duplicate copies of one source are not independent corroboration; missing or uncalibrated confidence MUST remain `null`/unknown and MUST NOT be fabricated or treated as calibrated probability.
 
-**CANDIDATE:** confidence record = value, scale, method_ref, calibration_population, assessed_at. Evidence assessment = claim_ref, evidence_ref, role, strength, method_ref. Numeric ranges and aggregation formulas remain OPEN.
+### 4.1 `EvidenceAssessment` and GRADE `strength_tier` Contract (`COG-20261209-01`)
+
+**DECIDED:**
+- **Single owner of relationship role:** `EvidenceLink.role` is the sole authoritative field for evidential role (`supporting`, `contradicting`, `contextual`, etc.). `EvidenceAssessment` MUST NOT define or carry `role`; payloads carrying `EvidenceAssessment.role` MUST fail closed.
+- **Canonical fields:** `evidence_link_ref`, `claim_ref`, `evidence_ref`, `strength_tier`, `method_ref`, `assessed_at`.
+- **Closed four-level GRADE enum:** `strength_tier` MUST be `HIGH | MODERATE | LOW | INSUFFICIENT`; any fifth tier, alias, or free-form label MUST NOT be accepted.
+
+### 4.2 Four-Axis `ConfidenceRecord` and Probability Calibration Contract (`COG-20261209-01`)
+
+**DECIDED:**
+- **Four orthogonal axes:** Evidence strength (`EvidenceAssessment.strength_tier`), epistemic confidence (`ConfidenceRecord.raw_score`), temporal certainty (`TimeValue.certainty`), and calibration status (`ConfidenceRecord.calibration_status`) MUST remain separate and MUST NOT be collapsed into one composite score.
+- **Canonical fields:** `raw_score`, `scale`, `method_ref`, `calibration_population`, `calibration_status` (`CALIBRATED | UNCALIBRATED | STALE | UNKNOWN`), `calibrated_probability` (`float | null`), `assessed_at`.
+- **Calibration invariant (fail-closed):** `calibrated_probability` MUST be `null` whenever `calibration_status != CALIBRATED`. A non-null `calibrated_probability` MUST be permitted only when `calibration_status == CALIBRATED`, MUST be finite (not `NaN`/`±Infinity`), and MUST lie in `[0, 1]`; any violation or unknown `calibration_status` MUST fail closed.
 
 ## 5. Temporal model
 
-The minimum axes are:
-- **Event Time:** when the represented occurrence happened.
-- **Recorded At:** when Brain durably recorded the information.
-- **Valid Time:** interval during which a Claim or Relation is asserted to hold.
+The minimum non-substitutable axes are **Event Time** (when the occurrence happened; may be unknown/approximate and carries method/uncertainty if inferred), **Recorded At** (immutable Brain durable-acceptance timestamp preserved across replay), and **Valid Time** (interval during which a proposition holds; default half-open `[from, to)`, unknown endpoints never mean "all time", and point assertions MUST NOT invent duration).
 
-Do not substitute one for another.
-
-### Event Time
-May be unknown, approximate, or source-reported. Retain source timezone/precision where relevant and normalize separately. An inferred time must carry method and uncertainty.
-
-### Recorded At
-Assigned by Brain at durable acceptance; immutable. Replay preserves original Recorded At and adds replay metadata.
-
-### Valid Time
-Qualifies when a proposition holds. Default interval is half-open [from, to):
-- both known: finite interval;
-- only from: open-ended;
-- only to: start unknown;
-- neither: unknown/not specified, not “all time”.
-
-Point-in-time assertions need explicit point semantics; do not invent duration.
-
-**CANDIDATE:** retain canonical version commit time as a fourth operational/transaction-time axis for queries such as “what did Brain believe at T?”. This differs from Event Time and Valid Time.
+**CANDIDATE:** Retain canonical version commit time as a fourth transaction-time axis for "what did Brain believe at T?" queries.
 
 ## 6. Bitemporal history and uncertain time
 
-**DECIDED:** Preserve valid-time history and record-time history separately. A newer report must not erase the historical validity of an older claim.
+**DECIDED:** Preserve valid-time history and record-time history separately; a newer report MUST NOT erase an older claim's historical validity.
 
-Example: information recorded on 2026-04-01 says a device has been in Room A since 2026-03-10. Event/effective time is 2026-03-10, Recorded At is 2026-04-01, and Valid Time begins 2026-03-10.
+### 6.1 Normalized `TimeValue` Representation (`COG-20261209-01`)
 
-**OPEN:** representation of “early May”, “around 3pm”, or “last winter”. Candidate TimeValue contains lower_bound, upper_bound, precision, timezone, certainty, and source_text. Preserve source phrase and avoid false precision.
+**DECIDED:** Uncertain or fuzzy temporal expressions MUST preserve `source_text` without fabricating precision. A normalized `TimeValue` MUST carry:
+
+| Field | Type / Values | Semantics |
+|---|---|---|
+| `start_lower` | `timestamp \| null` | Earliest possible start instant (`null` = unknown / `-∞`) |
+| `start_upper` | `timestamp \| null` | Latest possible start instant (`null` = unknown) |
+| `end_lower` | `timestamp \| null` | Earliest possible end instant (`null` = unknown) |
+| `end_upper` | `timestamp \| null` | Latest possible end instant (`null` = unknown / `+∞`) |
+| `start_inclusive` | `bool` (default `true`) | Closed (`[`) vs open (`(`) start boundary |
+| `end_inclusive` | `bool` (default `false`) | Closed (`]`) vs open (`)`) end boundary |
+| `precision` | `enum` (`INSTANT \| SECOND \| MINUTE \| HOUR \| DAY \| MONTH \| SEASON \| YEAR \| UNKNOWN`) | Declared granularity without fabricating finer precision |
+| `timezone_mode` | `enum` (`EXPLICIT_OFFSET \| IANA_TZ \| FLOATING_UNKNOWN`) | Timezone qualification mode |
+| `timezone` | `string \| null` | Explicit offset or IANA zone; `null` iff `FLOATING_UNKNOWN` |
+| `certainty` | `enum` (`EXACT \| APPROXIMATE \| INFERRED \| UNKNOWN`) | Temporal certainty axis (independent of epistemic confidence) |
+| `source_text` | `string` | Verbatim source temporal phrase |
+
+**Validation rules (fail-closed):**
+1. Whenever both endpoints in a pair are known, `TimeValue` MUST satisfy `start_lower <= start_upper`, `end_lower <= end_upper`, `start_lower <= end_lower`, `start_upper <= end_upper`, and `start_lower <= end_upper`.
+2. When `start_lower == end_upper` (both known), the value is valid only as a point assertion with `start_inclusive == true` and `end_inclusive == true`; degenerate open/half-open intervals such as `[t, t)` MUST be rejected.
+3. `timezone` MUST be `null` when `timezone_mode == FLOATING_UNKNOWN`, MUST be a valid non-null UTC offset (e.g., `Z` or `±HH:MM`) when `timezone_mode == EXPLICIT_OFFSET`, and MUST be a valid non-null IANA timezone identifier (e.g., `Asia/Tokyo`) when `timezone_mode == IANA_TZ`; any cross-mode mismatch MUST fail validation as `INVALID_INPUT`.
+4. Any endpoint inversion, degenerate boundary, or timezone inconsistency MUST fail validation deterministically and MUST NOT be silently swapped or coerced.
+
+**`FLOATING_UNKNOWN` bounded timezone uncertainty:**
+- When `timezone_mode == FLOATING_UNKNOWN`, normalization MUST NOT coerce to UTC or to a single instant.
+- When projecting onto the UTC comparison axis, normalization MUST bound uncertainty to `±14h`: `effective_start_lower = start_lower - 14h`, `effective_end_lower = end_lower - 14h`, `effective_start_upper = start_upper + 14h`, `effective_end_upper = end_upper + 14h`, while preserving `source_text` and `timezone_mode = FLOATING_UNKNOWN`.
+
+### 6.2 Symbolic `evaluate_temporal_overlap(A, B)` Contract (`COG-20261209-01`)
+
+**DECIDED:** Overlap evaluation MUST operate symbolically over effective (timezone-bounded) four-endpoint values `A` and `B` and deterministically return `{DEFINITELY_OVERLAPPING, DEFINITELY_DISJOINT, POSSIBLY_OVERLAPPING, INVALID_INPUT}`:
+
+1. **`INVALID_INPUT`:** Returned fail-closed if `A` or `B` violates any §6.1 endpoint, boundary, or timezone rule.
+2. **`DEFINITELY_DISJOINT`:** Returned iff the maximum extents `[start_lower, end_upper]` cannot intersect:
+   - `A.end_upper` and `B.start_lower` known AND (`A.end_upper < B.start_lower` OR (`A.end_upper == B.start_lower` AND NOT (`A.end_inclusive` AND `B.start_inclusive`))), OR
+   - `B.end_upper` and `A.start_lower` known AND (`B.end_upper < A.start_lower` OR (`B.end_upper == A.start_lower` AND NOT (`B.end_inclusive` AND `A.start_inclusive`))).
+   - Adjacent half-open intervals `[t1, t2)` and `[t2, t3)` evaluate to `DEFINITELY_DISJOINT`; closed intervals `[t1, t2]` and `[t2, t3]` evaluate to `DEFINITELY_OVERLAPPING`.
+3. **`DEFINITELY_OVERLAPPING`:** Returned iff both `A` and `B` have known, non-empty guaranteed cores `[start_upper, end_lower]` (i.e., `start_upper < end_lower` OR (`start_upper == end_lower` AND `start_inclusive` AND `end_inclusive`)) that intersect:
+   - (`A.start_upper < B.end_lower` OR (`A.start_upper == B.end_lower` AND `A.start_inclusive` AND `B.end_inclusive`)), AND
+   - (`B.start_upper < A.end_lower` OR (`B.start_upper == A.end_lower` AND `B.start_inclusive` AND `A.end_inclusive`)).
+4. **`POSSIBLY_OVERLAPPING`:** Returned for all remaining valid inputs (including unknown `null` endpoints or overlapping `±14h` envelopes without guaranteed core intersection). Unknown bounds MUST NOT collapse to `DEFINITELY_OVERLAPPING` or `DEFINITELY_DISJOINT`.
 
 ## 7. Conflict and temporal coexistence
 
-Apparently contradictory Claims may both be valid if subject, predicate, scope, environment, modality, or Valid Time differs. Conflict detection compares canonical subject, predicate/polarity, object value, scope/environment, overlapping Valid Time, epistemic status/Evidence, and modality.
-
-Only semantically incompatible claims in compatible scopes and overlapping time windows are conflict candidates. Same Agent in two different Environment Scopes is not a conflict by default.
+Only semantically incompatible claims in compatible scopes/environments and non-disjoint Valid Time windows (`DEFINITELY_OVERLAPPING` or `POSSIBLY_OVERLAPPING`, preserving the classification) are conflict candidates. Same Agent in distinct Environment Scopes is not a conflict by default.
 
 ## 8. Inputs, outputs, workflow
 
-Inputs: source Events/Evidence, candidate Claims, time expressions, scopes, method/actor metadata. Outputs: normalized time values, epistemic qualification, validation issues, and explicit uncertainty.
+Inputs: source Events/Evidence, candidate Claims, time expressions, scopes, and method/actor metadata. Outputs: normalized `TimeValue` (§6.1), epistemic qualification (§2), `EvidenceAssessment` (§4.1), `ConfidenceRecord` (§4.2), validation errors, and explicit uncertainty.
 
-Workflow:
-1. Preserve source time expression and attribution.
-2. Normalize only what evidence supports.
-3. Assign Recorded At on durable acceptance.
-4. Derive Event Time with provenance and uncertainty.
-5. Assign Valid Time only when assertion supports it.
-6. Assign epistemic status from evidence/process, not similarity.
-7. Distinguish temporal coexistence from genuine conflict.
-8. Emit qualified Claim and provenance.
+Workflow: (1) preserve verbatim time expressions and attribution; (2) normalize time per §6.1 and assign immutable `Recorded At` on durable acceptance; (3) assign epistemic status strictly from evidence/process, never similarity; (4) classify temporal conflict vs coexistence via `evaluate_temporal_overlap` (§6.2); (5) emit validated `Claim`, `EvidenceAssessment`, `ConfidenceRecord`, and provenance.
 
 ## 9. State, concurrency, and recovery
 
-Epistemic changes are append-only revisions/events. Concurrent verification, retraction, and dispute operations require expected Claim/version; stale operations are rejected. Replay is deterministic for source-derived times. Model-assisted inference retains model/method version and input digest.
-
-If time parsing fails, preserve source text and mark normalized time unknown. If Evidence is unavailable, do not fabricate verification. Failure to assess confidence does not block storing a Reported Claim.
+Epistemic mutations are append-only revisions/events requiring expected Claim/version and a caller-supplied unique `operation_id` (idempotency key) per mutation; stale concurrent operations MUST be rejected unless the `operation_id` matches an already persisted event. Duplicate retries carrying the same `operation_id` and identical canonical payload MUST return the original persisted event/result without appending a duplicate record, whereas reusing an `operation_id` with a conflicting payload MUST fail closed. Legacy timestamp migration maps exact timestamps to `[t, t]` with explicit zone/offset (or `FLOATING_UNKNOWN` `±14h` when zone is absent) and preserves unparseable values as unknown (`source_text`). Replay is deterministic for source-derived times and retraction/reinstatement histories; model-assisted inference retains model/method version and input digest. Time parse failure preserves `source_text` as unknown; missing Evidence MUST NOT fabricate verification; absent confidence does not block storing a `Reported` Claim when `calibration_status != CALIBRATED` and `calibrated_probability == null`.
 
 ## 10. Security and performance
 
-Time metadata can expose routines and location patterns; apply scope and permission rules. Temporal indexes must be scope-filtered before return.
+Temporal metadata can reveal routines and locations; scope and permission rules apply and temporal indexes MUST be scope-filtered before return. **TO_VALIDATE:** temporal query latency, conflict detection cost, normalization error rates, and separate false-conflict / missed-conflict rates.
 
-**TO_VALIDATE:** measure temporal query latency, conflict detection cost, normalization errors on approximate/relative/timezone-bearing expressions, false-conflict and missed-conflict rates separately.
+## 11. Acceptance tests and falsifiable CI gates
 
-## 11. Acceptance tests
+All three gates below MUST fail on a deliberate counterexample and pass on conforming inputs:
 
-- Reported intent never becomes an outcome through ingestion alone.
-- Verified requires method and Evidence.
-- Disputed preserves incompatible positions.
-- Retraction preserves historical assertion and authority/reason.
-- Event Time and Recorded At may differ and remain queryable.
-- Valid Time changes preserve history.
-- Unknown time is not timeless validity.
-- Different Environment Scopes do not conflict by default.
-- Relevance updates do not change epistemic status.
-- Confidence without method/scale is rejected or marked uncalibrated.
+- **GATE-EPI-01 — Schema and field ownership:** rejects `EvidenceAssessment.role`, rejects non-GRADE `strength_tier` values outside `HIGH | MODERATE | LOW | INSUFFICIENT`, and enforces `EvidenceLink.role` as the sole evidential role field.
+- **GATE-EPI-02 — Temporal algebra:** deterministic property/boundary tests verify four-endpoint `TimeValue` ordering, degenerate `[t, t)` rejection, timezone-mode consistency, `±14h` `FLOATING_UNKNOWN` bounds (rejecting UTC/point coercion), unknown bounds, and all four `evaluate_temporal_overlap` outcomes.
+- **GATE-EPI-03 — Append-only event & calibration semantics:** replay tests prove retraction immutability, idempotent retry deduplication (and fail-closed rejection on conflicting `operation_id` payload), `SUPERSEDES_RETRACTION` on `ReinstatementLink`, authority monotonicity (`>=`), no `FactOutcome::Revoked` auto-resurrection (`OWNER-DECISION-FACT-RETRACTION-001`), no `[t2, t3)` bleed, and `calibrated_probability == null` whenever `calibration_status != CALIBRATED` (finite in `[0, 1]` only when `CALIBRATED`).
 
 ## 12. Open decisions and interfaces
 
-- **OPEN:** fuzzy-time representation and claim reinstatement.
-- **CANDIDATE:** bitemporal query contract: valid at T, known by T2.
-- **TO_VALIDATE:** confidence calibration, evidence strength rubric, source trust maintenance.
-- Compiler supplies modality, source type, derivation method, and time provenance.
-- Lifecycle Manager preserves immutable Claim history.
-- Runtime treats relevance as task-dependent, not canonical truth.
+- **CANDIDATE:** bitemporal query contract (valid at `T`, known by `T2`).
+- **TO_VALIDATE:** confidence calibration algorithms, multi-assessment aggregation formulas, evidence strength rubric, source trust maintenance, and separate runtime implementation/conformance in `crates/**`.
+- **Interfaces:** Compiler supplies modality, source type, derivation method, and time provenance; Lifecycle Manager preserves immutable Claim history; Runtime treats Relevance as task-dependent, never canonical truth.

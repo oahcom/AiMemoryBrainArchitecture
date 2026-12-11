@@ -1,0 +1,97 @@
+work_item_id: AID-2027-088
+pull_request: 3865
+title: 'Register PR #3188 architecture contract review and session evidence'
+class: DOC/ARCHITECTURE
+risk: R1
+risk_rationale: 'This Work Item records documentation-only architecture work and its governance evidence for PR #3188. The three normative contract documents were introduced by earlier commits on this PR branch (added relative to the target release branch) and are not modified by this registration commit. The added files are limited to this manifest, an exact retrieved prompt snapshot, and session evidence. No executable code or runtime behavior changes.'
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: NOT_ASSIGNED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: AI-assisted architecture documentation review and work-item registration
+date: '2026-12-09'
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: release/2026-12-09
+base_commit_sha: 7f2da211c037c83510501eeecd507e78a28eded0
+prompt_file: 14-ai-development/work-items/AID-2027-088/prompt-v1.md
+prompt_sha256: 30cd29463f8c0c9599e21df1e3c8c4d46139d7c5a6ccddfd1f4e017880633317
+prompt_file_blob_sha: cc4bb0b351ad775be385e0801a103853d093c18a
+prompt_commit_trace_initial_registration: true
+scope:
+  objective: 'Register the AI-assisted architecture contract review and evidence for PR #3188 under a uniquely claimed Work Item ID. Preserve the three trilingual contract documents and their existing §4 Forget/Restore CAS corrections without modifying them. Link PR governance traceability to the pre-policy umbrella Issue #1868; retain Issue #3128 only as prose context in the PR description, not as a related-issue mapping.'
+  in_scope:
+    - 10-storage-consistency/unified-forget-restore-fenced-witness-contract.md
+    - docs/en/10-storage-consistency/unified-forget-restore-fenced-witness-contract.md
+    - docs/zh-CN/10-storage-consistency/unified-forget-restore-fenced-witness-contract.md
+    - 14-ai-development/work-items/AID-2027-088/manifest.yaml
+    - 14-ai-development/work-items/AID-2027-088/prompt-v1.md
+    - 14-ai-development/work-items/AID-2027-088/session-evidence.md
+  out_of_scope:
+    - 'Issue #3128 body is not edited; #3128 remains prose-only traceability.'
+    - No changes to crates/**.
+    - No changes to scripts/** or .github/workflows/**.
+    - No changes to the three existing architecture contract documents in this registration commit.
+    - No use or modification of vm-43-ubuntu's dirty main working tree.
+    - No Rust or executable implementation; implementation debt remains deferred.
+evidence:
+  - type: pr_state
+    description: 'PR #3188 was observed open on docs/issue-3128-unified-forget-restore-witness-contract at HEAD c9a569b1e3782fb1e7b2e57e8d6c4351d36625e4, targeting release/2026-12-09 at base commit fc98208317c30dc2e1416e36141fbbb6b414864f.'
+    verification_status: VERIFIED
+  - type: source_blob_pin
+    description: The root architecture contract's existing Git blob is pinned as e46f928dbb52e11ef4f81bae1d316614cca960e0. Its English and Chinese mirrors pin the exact same root blob SHA in their source revision pointers (updated synchronously on contract revisions).
+    verification_status: VERIFIED
+  - type: live_work_item_claim
+    description: AID-2027-088 is allocated by immutable ref refs/heads/aid-claims/AID-2027-088 at commit 61dbbf5ad2308a325f712f1d91788050edf375f1. The work-item-claims projection was updated at commit f4d7669eb46b7cde64275bb85aee3259dc919ad5.
+    verification_status: VERIFIED
+  - type: session_registry
+    description: All four supplied conversation IDs were found in the session registry. Prompt and final assistant outputs were retrieved for 6b18ca65-a410-83e8-86c9-a0b873b71c48 and 6b18da79-8dbc-83ec-9334-bdfae0b5fb54; a final assistant output was retrieved for 6b18d24b-a500-83ee-99eb-8de48b6b14e7. Reading 6b18f947-7610-83ee-a07c-e8ee3dadf77d returned HTTP 429 with an account cooldown, so its transcript content is not asserted.
+    verification_status: VERIFIED
+documentation:
+  - path: 10-storage-consistency/unified-forget-restore-fenced-witness-contract.md
+    relationship: normative
+  - path: docs/en/10-storage-consistency/unified-forget-restore-fenced-witness-contract.md
+    relationship: normative
+  - path: docs/zh-CN/10-storage-consistency/unified-forget-restore-fenced-witness-contract.md
+    relationship: normative
+  - path: 14-ai-development/work-items/AID-2027-088/prompt-v1.md
+    relationship: evidence
+  - path: 14-ai-development/work-items/AID-2027-088/session-evidence.md
+    relationship: evidence
+session_evidence:
+  - role: architecture_contract_review
+    issue_refs:
+      - '#1868'
+    implementing_ai_session: 6b18ca65-a410-83e8-86c9-a0b873b71c48
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-088/prompt-v1.md
+    executed_prompt_sha256: 30cd29463f8c0c9599e21df1e3c8c4d46139d7c5a6ccddfd1f4e017880633317
+    executed_prompt_bytes: 3525
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: 14-ai-development/work-items/AID-2027-088/session-evidence.md
+implementation:
+  status: NOT_APPLICABLE
+  summary: Documentation-only architecture and governance work. The three normative contract documents pre-exist this registration commit and are not changed by it. This commit adds only the Work Item manifest, the exact prompt snapshot retrieved from the implementing session, and the session evidence record. No Rust, scripts, CI workflows, or runtime code changes.
+  files_changed:
+    - 10-storage-consistency/unified-forget-restore-fenced-witness-contract.md
+    - docs/en/10-storage-consistency/unified-forget-restore-fenced-witness-contract.md
+    - docs/zh-CN/10-storage-consistency/unified-forget-restore-fenced-witness-contract.md
+    - 14-ai-development/work-items/AID-2027-088/manifest.yaml
+    - 14-ai-development/work-items/AID-2027-088/prompt-v1.md
+    - 14-ai-development/work-items/AID-2027-088/session-evidence.md
+  tests:
+    - 'PASS (exit 0): python3 scripts/ci/check_session_identity.py --preflight --base-ref origin/release/2026-12-09; 1 changed entry, 0 violations.'
+    - 'PASS (exit 0): python3 scripts/ci/check_work_item_registry.py --tree candidate-tree; 0 registry files in scope, 0 violations.'
+    - 'PASS (exit 0): python3 scripts/ci/check_work_item_manifest_schema.py --tree candidate-tree --baseline 14-ai-development/reports/work-item-manifest-ac4-baseline.json; 0 new manifest noncompliance, 0 regressions; existing historical findings remain baseline.'
+    - 'PASS (exit 0): python3 scripts/ci/claim_work_item.py --id AID-2027-088 --pull-request 3188 --repository oahcom/AiMemoryBrainArchitecture --source-branch docs/issue-3128-unified-forget-restore-witness-contract --repair-projection; A authority and B projection verified.'
+    - 'PASS (exit 0): git diff --cached --check.'
+review:
+  required: true
+  status: PENDING
+  implementation_identity: oahcom
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

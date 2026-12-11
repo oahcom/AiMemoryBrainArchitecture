@@ -52,19 +52,19 @@ risks:
 
   - id: R-09
     evidence_state: PATH_LINE
-    path_line: "01-system-architecture/system-quality-attributes.md:239"
+    path_line: "01-system-architecture/system-quality-attributes.md:249"
     quote: "| QA-03 | OPEN | High | Define RTO/RPO and audit availability requirements for intended deployment modes. |"
     additional_evidence:
       - path_line: "01-system-architecture/system-quality-attributes.md:153"
         quote: "Availability SLOs and recovery objectives (RTO/RPO) require workload and deployment assumptions; do not invent values at architecture stage."
-      - path_line: "01-system-architecture/system-quality-attributes.md:253"
+      - path_line: "01-system-architecture/system-quality-attributes.md:265"
         quote: "- **OPEN:** Workload corpus, SLO/RTO/RPO, evaluation labels, and backup erasure semantics."
     search_command: 'git grep -n -i -E "RPO|RTO|disaster recovery|restore drill" 31c1e5d83e7dad326dbd4b69d4a8e19534718ff1 -- 01-system-architecture 03-memory-brain 04-memory-compiler 05-memory-runtime 06-memory-context 09-security-governance reviews docs'
     search_scope: "Baseline commit 31c1e5d83e7dad326dbd4b69d4a8e19534718ff1; paths: 01-system-architecture, 03-memory-brain, 04-memory-compiler, 05-memory-runtime, 06-memory-context, 09-security-governance, reviews, docs"
     search_executed: true
     hits: 392
     result: SUPPORTING_LINES_FOUND
-    search_interpretation: "Correction: the earlier interpretation that none of the 392 keyword matches supported this risk was incorrect. Three directly relevant source lines were present in the search results and have now been verified against the current HEAD. The QA-03 OPEN/High entry at line 239 directly records the missing RTO/RPO and availability requirements; lines 153 and 253 provide additional context for the recovery objectives and their unresolved assumptions. The search record is retained; the previous negative conclusion is superseded by this correction."
+    search_interpretation: "Correction: the earlier interpretation that none of the 392 keyword matches supported this risk was incorrect. Three directly relevant source lines were present in the search results and have now been verified against the current HEAD. The QA-03 OPEN/High entry at line 249 directly records the missing RTO/RPO and availability requirements; lines 153 and 265 provide additional context for the recovery objectives and their unresolved assumptions. The search record is retained; the previous negative conclusion is superseded by this correction."
 
   - id: R-10
     evidence_state: PATH_LINE
@@ -234,7 +234,7 @@ modules:
   - path_line: 01-system-architecture/component-interactions.md:241
     quote: '- Cross-component multi-record workflows use durable state machines/outbox or equivalent recoverable protocol; no assumption of a distributed ACID transaction across all components.'
     supports: 'change_surface: Storage 需要承载跨组件、多记录 workflow，而非单一存储操作。coupling: 多组件状态必须通过 durable state machines/outbox 或等效协议协调。concurrency_state: recoverable protocol 和 durable state machine 约束跨组件操作及故障恢复状态。'
-  - path_line: 02-domain-model/lifecycle-model.md:202
+  - path_line: 02-domain-model/lifecycle-model.md:219
     quote: '- `SuppressionCommitted` is the canonical linearization event: the tombstone, ForgetFence generation and operation/outbox record must be durably committed together. After that point, cancellation/rollback cannot remove the fence or restore ordinary access.'
     supports: 'irreversibility: SuppressionCommitted 后 cancellation/rollback 不能移除 fence 或恢复普通访问，明确规定不可逆的状态边界。concurrency_state: tombstone、ForgetFence generation 和 operation/outbox record 必须共同持久化提交，并以 canonical linearization event 确定状态顺序。coupling: 多类记录必须原子协调提交。'
   evidence_gap: null

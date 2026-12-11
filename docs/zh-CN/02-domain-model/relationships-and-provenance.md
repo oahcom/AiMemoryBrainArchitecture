@@ -45,10 +45,11 @@ document_metadata:
 - 文档 ID：DOMAIN-REL-PROV-001
 - 版本：1.0
 - 源规范：[规范性原文](../../../02-domain-model/relationships-and-provenance.md)
-- 源版本： 028261af8e5552515f62fae841c9643fa6f3698d
+- 源版本： 6bdf7d9412785bae01a6ab4ede38ea5a98260973
 - 对应英文：[Relationships and Provenance Model](../../en/02-domain-model/relationships-and-provenance.md)
-- 状态：核心语义为 DECIDED；完整规范图表示/持久化/遍历为 OPEN（Phase 2）；血缘压缩为 CANDIDATE/OPEN
+- 状态：核心语义、两层 SemVer 关系词表、GRADE `EvidenceStrengthTier` 正交性与精确非概率血缘压缩为 DECIDED（Phase 1 / `COG-20261209-02`）；完整规范图表示/持久化/遍历为 OPEN（Phase 2）
 - Owner：Memory Domain Model；Evidence & Provenance 和 Entity/Relationship Manager 负责执行契约
+- 关联不变量与约束：`I-01`、`I-05`、`I-16`、`I-20`、`I-23`、`I-24`；关联约束 `A2-4`
 
 ## 1. 目的与边界
 
@@ -78,6 +79,19 @@ Relation 是类型化领域引用之间的类型化边。它不是文本共同�
 **DECIDED：** Relation 可以具有时间属性。缺少时间区间不代表永远有效。逆向边必须遵循规范 Relation 定义。
 
 **CANDIDATE：** 仅存储一条规范有向边，并在查询时推导逆向遍历；除非审计/领域语义要求显式逆向记录。
+
+### 2.1 两层 SemVer 治理的关系词表（`COG-20261209-02`）
+
+关系词表 MUST 作为严格的两层 SemVer 版本化命名空间进行治理：
+
+1. **核心内核（Core Kernel：`aimba.core.rel/*`）：** 保留给由 Architecture Governance 治理的领域模型核心关系。破坏性语义或端点变更 MUST 递增 `MAJOR` 版本号。
+2. **受控扩展注册表（Controlled Extension Registry：`ext.<org>.<pack>/*`）：** 保留给在受控扩展注册表中登记的组织级与扩展包级关系，具备明确的命名空间归属、声明的端点/限定条件 Schema 及兼容版本范围。
+
+**注册身份、版本兼容性与确定性查找（规范性要求）：**
+- 每个已登记关系条目 MUST 携带不可变身份四元组 `(registry_id, namespace, relation_type, semver)`，并采用严格的 `MAJOR.MINOR.PATCH` SemVer 语法；MUST NOT 接受隐式默认版本、无版本别名或通配符版本猜测。
+- 兼容性评估 MUST 具备确定性：`MAJOR` 版本不匹配即不兼容；`MINOR` 与 `PATCH` 兼容性 MUST 严格依据已登记契约兼容范围评估。
+- 查找 MUST 针对固定的不可变注册表快照确定性解析；禁止非确定性回退或静默命名空间强制转换。
+- **Fail-Closed 写入行为：** 任何试图使用未知、未登记、版本不兼容、无法解析或未授权关系类型（无论位于 `aimba.core.rel/*` 还是 `ext.<org>.<pack>/*`）的写入 MUST fail-closed（`FAIL_CLOSED`），返回结构化校验错误并实现零部分写入。
 
 ## 3. Relation 基数与生命周期
 
@@ -159,6 +173,16 @@ Forget 依赖发现 MUST 遍历这些引用及其已登记的派生对象。
 
 历史谱系不构成读取已遗忘内容的授权。
 
+## 5B. 精确非概率血缘压缩（`LineageCompactionCheckpoint`，`COG-20261209-02`）
+
+血缘压缩 MAY 仅借助权威 `LineageCompactionCheckpoint` 记录对中间派生链进行汇总，并保留精确的来源身份与 Forget 依赖完整性。
+
+- **精确 `Set<CanonicalSourceIdentity>` 保留：** `LineageCompactionCheckpoint` MUST 在压缩前后精确保留 `Set<CanonicalSourceIdentity>`（§6 定义的规范三元组 `(identity_namespace, normalized_key, normalization_profile_version)`），实现零假阳性与零假阴性。
+- **严禁概率型成员结构：** 明确禁止将 Bloom Filter 及任何其他概率型或有损成员结构（包括 Cuckoo Filter、HyperLogLog、Sketch 或有损哈希摘要）作为血缘成员判定、来源独立性校验或 Forget 依赖决策的权威依据。
+- **保留 `forget_dependency_index_refs`：** `LineageCompactionCheckpoint` MUST 在压缩、检查点持久化及崩溃恢复全程完整保留 `forget_dependency_index_refs`。压缩 MUST NOT 丢弃、弱化或切断 Forget 依赖引用。
+- **检查点必需契约与确定性重建：** 每个 `LineageCompactionCheckpoint` MUST 持久化 `checkpoint_id`、`target_ref`、`covered_provenance_refs`、精确的 `canonical_source_identities`（`Set<CanonicalSourceIdentity>`）、精确的 `canonical_source_version_identities`（`Set<CanonicalSourceVersionIdentity>` 及其受治理的 profile/映射版本）、精确的 `provenance_ancestor_closure_refs`（覆盖压缩派生链的权威 Provenance 祖先可达性闭包）、`forget_dependency_index_refs`、`integrity_digest` 与 `created_at`。给定相同的前置检查点与规范 Provenance 记录，重建 MUST 具备确定性，在加载与恢复时校验 `integrity_digest`，并完整复现 §6 全部三个排除维度（规范来源身份、规范来源版本身份与共同 Provenance 祖先）上的精确 `A2-4` 成对独立性判定。
+- **成员无法证明时 Fail-Closed：** 凡无法证明精确 `Set<CanonicalSourceIdentity>` 成员集合、`canonical_source_version_identities`/profile 映射、权威 Provenance 祖先闭包、`forget_dependency_index_refs` 或检查点完整性（缺失、损坏、截断或无法验证），操作 MUST fail-closed（`FAIL_CLOSED`），阻止压缩提交、将 `A2-4` 独立性资格保持为 `UNKNOWN`（MUST NOT 提升为独立支持）、拒绝任何不安全的 Forget 排除或来源独立性假设，并要求从权威规范 Provenance 记录确定性重建。
+
 ## 6. Evidence Strength 与独立性
 
 Evidence Strength 相对于特定 Claim 和角色进行评估。它可能取决于直接程度、完整性、时间接近程度、佐证、矛盾和来源独立性。它不同于来源 Trust 和 Claim Confidence。
@@ -174,6 +198,8 @@ Evidence 独立性 MUST 同时考虑来源身份/版本和 Provenance 谱系。�
 Provenance 必须揭示共同祖先和来源复用。重复派生物 MUST NOT 夸大支持力度、Confidence 或佐证程度。本规则不建立任何数值化 Evidence Strength 公式。
 
 **TO_VALIDATE：** Evidence Strength 评估规则和独立性评估。没有任何数值公式具备规范效力。
+
+**DECIDED（Phase 1 / `COG-20261209-02`）——GRADE `EvidenceStrengthTier` 与 A2-4 正交：** `EvidenceStrengthTier` 冻结为精确的四级 GRADE 枚举：`HIGH | MODERATE | LOW | INSUFFICIENT`（SCREAMING_SNAKE_CASE），与 `02-domain-model/epistemic-and-temporal-semantics.md` §4.1 中权威定义的链接级 `EvidenceAssessment.strength_tier` 契约保持对齐（绑定至 `evidence_link_ref`、`claim_ref` 与 `evidence_ref`，属于链接级而非来源全局属性）。`EvidenceStrengthTier`（`EvidenceAssessment.strength_tier`）MUST 与 `A2-4` 保持严格正交：证据质量等级 MUST NOT 与 `A2-4` 成对来源独立性、支持计数或撤回传播规则混同、相互替代或削弱，且 `A2-4` 的支持资格丧失转换 MUST NOT 修改或混同特定 `EvidenceLink` / Claim-Evidence 评估所关联的链接级 GRADE `EvidenceStrengthTier`（`EvidenceAssessment.strength_tier`）。
 
 ## 7. 输入/输出契约与工作流
 
@@ -220,33 +246,39 @@ Forget 可以删除/去标识化来源 Payload、摘录、Provenance 元数据�
 - 不得披露未授权的来源链/来源引用。
 - Forget 依赖发现覆盖已登记的派生物/投影。
 
+可证伪 CI 门禁：
+- **GATE-DOM-02 — 词表注册表（Vocabulary registry）：** Schema 与注册表测试 MUST 仅接受符合 SemVer 的 `aimba.core.rel/*` 核心关系或已登记的 `ext.<org>.<pack>/*` 扩展关系；未知、未登记、未授权或版本不兼容的写入尝试 MUST fail-closed；`EvidenceStrengthTier` MUST 严格保持四个 GRADE 等级（`HIGH | MODERATE | LOW | INSUFFICIENT`，与 `02-domain-model/epistemic-and-temporal-semantics.md` §4.1 中的链接级 `EvidenceAssessment.strength_tier` 契约保持对齐）并与 `A2-4` 相互独立。
+- **GATE-DOM-03 — 精确血缘（Exact lineage）：** 压缩往返、性质与对抗测试 MUST 证明 `LineageCompactionCheckpoint` 前后的 `Set<CanonicalSourceIdentity>`、`canonical_source_version_identities`/profile 映射以及权威 Provenance 祖先闭包完整保留（针对共享来源版本与共享 Provenance 祖先复现精确的 `A2-4` 成对独立性判定，并在祖先或版本映射不可验证时保持 `UNKNOWN` 而绝不判定为独立）、完整保留 `forget_dependency_index_refs`、在无法证明精确成员集合或祖先关系时 fail-closed，并拒绝以 Bloom Filter 或任何概率型成员结构作为权威依据。
+
 ## 11. 开放决策与接口
 
 - **OPEN（Phase 2）— 完整规范 Provenance 图：** 完整图类别表示、图持久化和高级全图遍历延期至 Phase 2；该延期不得重新打开或削弱 Phase 1 直接因果引用的 DAG 不变量。
 - Phase 1 的任何血缘遍历 MUST 作为防御性护栏，安全处理环、确定性终止、避免重复计算共同祖先，并保留来源身份/版本。该护栏不授权持久化自引用或因果循环；完整图遍历语义仍属于 Phase 2 边界。Phase 2 延期 MUST NOT 削弱 Phase 1 直接因果严格 DAG 的写入约束。
 
-- **OPEN：** Relation 词汇治理和扩展兼容性。
+- **DECIDED（Phase 1 / `COG-20261209-02`）：** 两层 SemVer 治理关系词表（`aimba.core.rel/*` 核心内核 + `ext.<org>.<pack>/*` 受控扩展注册表），采用确定性快照查找与 Fail-Closed 写入。
+- **DECIDED（Phase 1 / `COG-20261209-02`）：** 通过 `LineageCompactionCheckpoint` 实现精确非概率血缘压缩，完整保留 `Set<CanonicalSourceIdentity>` 与 `forget_dependency_index_refs`，严禁 Bloom Filter / 概率型结构作为权威，并在成员无法验证时 Fail-Closed。
+- **DECIDED（Phase 1 / `COG-20261209-02`）：** GRADE `EvidenceStrengthTier`（`HIGH | MODERATE | LOW | INSUFFICIENT`，与 `02-domain-model/epistemic-and-temporal-semantics.md` §4.1 中的链接级 `EvidenceAssessment.strength_tier` 契约保持对齐）严格保持四级枚举并与 `A2-4` 正交。
 - **CANDIDATE：** 规范边加查询时推导逆向遍历。
 - **Phase 1 已关闭：** 直接 Provenance 因果引用必须无环；完整图持久化/遍历推迟至 Phase 2。
-- **TO_VALIDATE：** Evidence 评估规则和血缘压缩阈值。
+- **TO_VALIDATE：** Evidence Strength 操作评估规则与压缩触发阈值（须服从精确 `LineageCompactionCheckpoint` 不变量）。
 - **EIRLC（Entity Identity Resolution and Lifecycle Contract，实体身份解析与生命周期契约）规范性必需输出：** 规范四元组唯一键；确定性冲突分类（等价 profile 的内容冲突 → 隔离/等待授权；跨 profile → 不可比较、不得合并或覆盖）；显式 `active → merged | split | retired` 生命周期迁移；原子 successor 与引用迁移；以及持久审计记录。Entity & Relationship Manager 是 merge/split 的唯一权威单写者，必须使用 CAS 和幂等重试。任何算法选择均不得削弱上述领域级结果；身份无法判定时 MUST fail-closed。
 - Compiler 输出来源 Version/Locator 和 Method/Input Digest。
 - Store 保证目标 Version 与 Provenance 可见性。
 - Governance 定义删除/Tombstone 限制。
 
-## 11. EvidenceLink、Provenance DAG 与撤回决议规范条款（Bug-03）
+## 12. EvidenceLink、Provenance DAG 与撤回决议规范条款（Bug-03）
 
-### 11.1 独立记录边界
+### 12.1 独立记录边界
 Evidence（来源级）拥有 evidence_id、来源身份/引用、kind、payload/locator、采集/记录时间、完整性摘要、采集者、Scope 和来源可用/撤回状态。EvidenceLink（关联级）拥有唯一 evidence_link_id、精确 evidence_ref、精确目标修订引用、支持/反驳/上下文角色、可选评估引用、创建时间、active/retracted/invalidated 生命周期及终止时间/原因。Provenance（因果级）拥有 provenance_id、target_ref、直接 source_edges、derivation_kind、method/version、derived_at、input_digest_refs、parent_provenance_refs 和不完整时的 unavailable_reason。三者身份、字段和生命周期独立。EvidenceLink 的失效或撤回严格为单向操作，MUST NOT 回写、改变或以其他方式修改原始 Evidence 记录本体。源 Evidence 的撤回是正向传播触发事件：所有引用该精确 Evidence 且当前有效的 EvidenceLink MUST 确定性转为 `INVALIDATED`。该传播仅更新关联 EvidenceLink 记录；MUST NOT 修改原始 Evidence 记录本体。任何较早规范文档（包括 `domain-model-overview`）中将 target-specific evidence role 赋予 Evidence 的表述，均由本契约取代。Evidence MUST NOT 承载 target-specific role；该角色唯一属于具有独立标识的 EvidenceLink。历史实现中已存在于 Evidence 上的 role 字段仅可作为 migration-only 历史数据保留，MUST NOT 参与支持计数、撤回重算或 Fact 准入判定。
-### 11.2 Phase 1 DAG 决议；Phase 2 延期
+### 12.2 Phase 1 DAG 决议；Phase 2 延期
 Phase 1 直接因果 Provenance 引用已明确关闭为严格 DAG。每条记录声明目标和直接输入；禁止 self-parent 与 self-source。环检测 MUST 在一个统一的有向因果图上执行，其节点身份 MUST 包含 `target_ref` 所指向的已解析对象身份及其对应的 `provenance_id`。该图 MUST 将每条 Provenance 记录与其精确目标对象身份进行一致关联。以下两类边 MUST 同时纳入同一环检测图：(a) `parent_provenance_refs`，表示从父 Provenance 到子 Provenance 的有向派生边；(b) `source_edges` 所声明的因果来源关系，表示从来源对象到派生目标对象的有向边。两类边 MUST 规范化并合并到同一张图中，不得分别检查或分开执行环检测。每个 Phase 1 因果 Provenance 写事务 MUST 在权威串行化仲裁边界内，针对最新已提交图评估合并后的因果图。任何通过父 Provenance 关系与来源对象关系组合形成的环 MUST 被拒绝并 MUST FAIL_CLOSED，包括单独检查任一边集合时不存在、但合并后形成的环。无法解析的节点身份、无法解析的 `target_ref` 或 `parent_provenance_refs`、未声明或越界关系，以及无法将端点解析到统一图中的来源边，均 MUST fail-closed。事务 MUST 拒绝任何 self-parent、self-source、组合因果环、无法解析的目标或越界因果边，并 MUST 提交零部分写入。环检测及其对应的 Provenance 写入 MUST 在同一原子事务中完成。发生冲突后的重试 MUST 重新加载最新已提交图，并在再次尝试写入前重新计算两类边合并后的环检测。完整规范图类别表示、图持久化和高级全图遍历仍为 OPEN（Phase 2）。Phase 2 延期 MUST NOT 削弱 Phase 1 统一因果 DAG 写入时必须无环的约束。Phase 1 的 cycle-safe lineage traversal 仅是防御性遍历护栏，不授权写入因果环；完整图遍历仍属于 Phase 2 边界。Phase 1 不要求图数据库或全图遍历。
 
 **既有 ProvenanceGraph 兼容边界（规范性要求）。** 现有 `ProvenanceGraph` 将 `parent_provenance_refs` 作为唯一派生边来源、不将遗留 `source_refs` 解释为谱系，并容忍悬空/不可解析引用以等待后续注册解析的行为，均属于遗留且非权威行为。MUST NOT 将其用作权威 DAG 校验结果或环检测结果，且 MUST NOT 据此授权权威 Provenance 写入。权威判定 MUST 在权威写入边界完成：解析并合并 `parent_provenance_refs` 与 `source_edges` 为一张统一有向图，在该合并图上执行环检测，并对不可解析、未声明或越界引用 fail-closed。校验及其对应写入 MUST 在同一原子事务中完成，且 MUST 实现零部分写入。在实现阶段获得明确授权并采用符合本契约的实现之前，现有遗留行为 MUST 通过明确记录的兼容边界隔离，MUST NOT 影响权威校验、写入或可见性。
 
 
-### 11.3 Evidence 撤回的确定性状态转换表
+### 12.3 Evidence 撤回的确定性状态转换表
 
-### 11.3.1 支持资格丧失的统一触发契约
+### 12.3.1 支持资格丧失的统一触发契约
 
 发生以下任一情况时，MUST 产生 `support-eligibility-loss` 事件：Evidence 的 `availability_state` 变更为 `RESTRICTED`、`EXPIRED`、`FORGOTTEN`、`EXTERNAL_UNAVAILABLE` 或 `RETRACTED`；EvidenceLink 经独立治理撤回为 `RETRACTED`；或 EvidenceLink 变为 `INVALIDATED`。这些是相互独立的触发类别：即使来源 Evidence 仍为 `ACTIVE`，EvidenceLink 的独立撤回或失效也 MUST 触发传播。每个事件 MUST 识别其支持集合可能包含受影响 EvidenceLink 的全部 Fact，并 MUST 针对每个 Fact 的完整支持集合执行全量重算；重算必须依据最新已提交的 Evidence 可用状态、EvidenceLink 生命周期/角色及 §6/A2-4 独立性规则。仅重算发生变化的链接或仅应用增量更新均不满足要求。
 
@@ -305,7 +337,7 @@ Fact 生命周期状态唯一归属于可变 Fact 聚合：`UNSUPPORTED`、`REAS
 
 准入校验、V3 Attestation 独立验证、Attestor 授权及 `AuthorizationDecisionRef` 独立验证、幂等身份/Digest 冲突检查和规范持久化 MUST 在同一个原子事务中执行。所有必需记录只有在全部验证成功后才能共同提交；任何验证失败都必须整体拒绝，不得产生部分规范记录、部分 FactRevision、悬空绑定或提前可见结果。拒绝 MUST 原子且幂等。相同幂等键和规范 payload digest 返回原结果；相同幂等键但 Digest 不同 MUST 作为可审计冲突拒绝。
 
-## 跨 Owner 权威边界（Owner B / Owner D / Owner I）
+## 13. 跨 Owner 权威边界（Owner B / Owner D / Owner I）
 
 本澄清用于闭环 PR #2938 的跨 Owner 权威边界审查意见（Issue #3107），不削弱 Owner B 已确立的任何领域模型语义或领域级持久化端口义务：
 

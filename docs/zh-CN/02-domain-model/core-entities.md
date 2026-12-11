@@ -45,7 +45,7 @@ document_metadata:
 - 文档 ID：DOMAIN-ENTITIES-001
 - 版本：1.0
 - 源规范：[规范性原文](../../../02-domain-model/core-entities.md)
-- 源版本： 96bb63fc04b08d459eec7d612af63e01004f1267
+- 源版本： e2a64196d246f65f44d09c44be62c7ff7206d14a
 - 对应英文：[Core Domain Entities](../../en/02-domain-model/core-entities.md)
 - 状态：除非另有明确标记，否则语义为 DECIDED
 - Owner：Memory Domain Model（MB-01）
@@ -89,7 +89,7 @@ Accepted 不代表已验证真实性。Planned/Predicted 不是 Outcome。同一
 | scope_refs | ScopeRef[]，必填 | 所有权/适用范围边界 |
 | primary_environment_scope_id | OpaqueId，可空 | 相关时明确的环境锚点 |
 | current_version_id | OpaqueId，首次提交后必填 | 当前不可变版本 |
-| lifecycle_state | Enum，必填 | Candidate、Consolidated、Active、Superseded、Archived、Forgotten |
+| lifecycle_state | Enum，必填 | Candidate、Rejected、Consolidated、Active、Superseded、Archived、Forgotten |
 | created_at / updated_at | Instant，必填 | Canonical 创建时间/当前指针更新时间 |
 | retention_class | String，必填 | 保留策略 |
 | sensitivity | Enum，必填 | public-within-scope、internal、sensitive、restricted |
@@ -254,7 +254,7 @@ Environment Scope 字段：environment_scope_id、environment_kind、environment
 
 - **DECIDED：** Claim 身份语义已确定：每个 Claim 具有稳定的 `ClaimRef`；每个 `ClaimRevision` 均不可变且具有独立的 `ClaimRevisionRef`；仅当修订引用同一稳定 `ClaimRef` 时才属于同一 Claim，任何变更均创建新修订且不改变跨版本 Claim 身份。`ClaimRef` 与 `ClaimRevisionRef` 的关系以及 DOMAIN-MODEL-001 §2.4 中的身份分类均与 Phase-1 Domain Model Freeze §7 一致，状态为 DECIDED。**OPEN/CANDIDATE：** 仅标识符生成算法和 ID 编码格式仍可保持未决；该实现选择 MUST NOT 改变、削弱或重新打开已决的 Claim 身份语义。
 - **OPEN：** ID 策略和时间戳精度。
-- **OPEN：** 可扩展词汇表注册机制的精确定义。
+- **DECIDED（COG-20261209-02）：** 两层 SemVer 关系词表（`aimba.core.rel/*` Core Kernel + `ext.<org>.<pack>/*` Extension Registry）、不可变注册身份、固定快照解析及 Fail-Closed 写入拒绝契约已在 `docs/zh-CN/02-domain-model/relationships-and-provenance.md` §2.1 与 §11 冻结。**OPEN（仅限实现层）：** 注册表后端存储与传输机制仍为实现层选择，MUST NOT 重新打开已冻结的领域词表契约。
 - **CANDIDATE：** 类型化引用采用 object_type + object_id + 可选 version_id 结构。
 - **TO_VALIDATE：** 高扇出情况下 Schema 和 Provenance 性能。
 

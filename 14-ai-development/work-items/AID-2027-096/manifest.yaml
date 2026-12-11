@@ -1,0 +1,102 @@
+work_item_id: AID-2027-096
+pull_request: 3865
+title: "PR #3192: Convert residual MUST fail closed in §9 retention clause to informative cross-reference (#3194)"
+class: DOC
+risk: R1
+risk_rationale: >-
+  Minimal 3-line bilingual remediation in canonical-memory-store.md §9 plus
+  AID-2027-096 evidence bundle. Zero changes to crates/** or branch protection.
+status: IMPLEMENTED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-09"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: release/2026-12-09
+base_commit_sha: "7f2da211c037c83510501eeecd507e78a28eded0"
+prompt_file: "14-ai-development/work-items/AID-2027-096/prompt-v1.md"
+prompt_sha256: "677827c0c4cb2aed18659f469ebce40009cfa8d4beb3fefd4f04077f96034d81"
+prompt_bytes: 1275
+prompt_file_blob_sha: "d010802211d212be4c5f5f8a1d7768bcb4ed62de"
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: NOT_VERIFIED
+
+scope:
+  objective: >-
+    Convert the single residual MUST fail closed sentence in §9 of
+    03-memory-brain/canonical-memory-store.md and its EN/ZH bilingual mirrors
+    into an informative cross-reference to Owner I's quarantine policy for
+    Issue #3194 / PR #3192, and register AID-2027-096 session evidence.
+  in_scope:
+    - "03-memory-brain/canonical-memory-store.md"
+    - "docs/en/03-memory-brain/canonical-memory-store.md"
+    - "docs/zh-CN/03-memory-brain/canonical-memory-store.md"
+    - "14-ai-development/work-items/AID-2027-096/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-096/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-096/session-evidence.md"
+  out_of_scope:
+    - "crates/**"
+    - "Branch protection rulesets or repository settings"
+  acceptance_criteria:
+    - "AID-2027-096 is claimed in A authority and projected in B ledger."
+    - "Local governance validators and all required CI gates pass."
+
+evidence:
+  record: "14-ai-development/work-items/AID-2027-096/session-evidence.md"
+  prompt: "14-ai-development/work-items/AID-2027-096/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2027-096/session-evidence.md"
+  implementation: "03-memory-brain/canonical-memory-store.md"
+
+documentation:
+  - path: "03-memory-brain/canonical-memory-store.md"
+    relationship: reference
+  - path: "docs/en/03-memory-brain/canonical-memory-store.md"
+    relationship: reference
+  - path: "docs/zh-CN/03-memory-brain/canonical-memory-store.md"
+    relationship: reference
+
+session_evidence:
+  - role: implementation_authoring
+    issue_refs:
+      - "#3194"
+    implementing_ai_session: "6b18d310-2698-83ee-a468-5d039f856315"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-096/prompt-v1.md"
+    executed_prompt_sha256: "677827c0c4cb2aed18659f469ebce40009cfa8d4beb3fefd4f04077f96034d81"
+    executed_prompt_bytes: 1275
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-096/session-evidence.md"
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    Converted residual MUST fail closed in §9 backup-retention-ceiling bullet of
+    03-memory-brain/canonical-memory-store.md and EN/ZH mirrors to an informative
+    cross-reference to Owner I's quarantine policy, and registered AID-2027-096
+    session evidence.
+  files_changed:
+    - "03-memory-brain/canonical-memory-store.md"
+    - "docs/en/03-memory-brain/canonical-memory-store.md"
+    - "docs/zh-CN/03-memory-brain/canonical-memory-store.md"
+    - "14-ai-development/work-items/AID-2027-096/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-096/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-096/session-evidence.md"
+  tests:
+    - "Local governance validators: check_bilingual_docs.py, check_work_item_manifest_schema.py, check_repository_hygiene.py, pure_arch_guard.py."
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "6b18d310-2698-83ee-a468-5d039f856315"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-096/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-096/prompt-v1.md"
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: "6f0a4b814d082638fdfc6394874e96f1e7e052c5"
+  reviewed_head_sha: null

@@ -1,0 +1,122 @@
+work_item_id: AID-2027-085
+pull_request: 3865
+title: "PR #3209: Freeze Rejected/Consolidated lifecycle, relation vocabulary, and exact lineage compaction (#3198)"
+class: DOC
+risk: R1
+risk_rationale: >-
+  Bilingual domain-model specification update for lifecycle, relation
+  vocabulary, GRADE enum alignment, and exact lineage compaction plus
+  AID-2026-345 carrier line re-pin and AID-2027-085 evidence bundle. Zero
+  changes to crates/** or branch protection.
+status: IMPLEMENTED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-09"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: release/2026-12-10
+base_commit_sha: "7f2da211c037c83510501eeecd507e78a28eded0"
+prompt_file: "14-ai-development/work-items/AID-2027-085/prompt-v1.md"
+prompt_sha256: "db9781423218b876906376438146738359aa37741a83937dafe198db34e78d6c"
+prompt_bytes: 956
+prompt_file_blob_sha: "7e1a578d6dc699c60abce062b961be85a15ba69e"
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: NOT_VERIFIED
+
+scope:
+  objective: >-
+    Freeze Rejected/Consolidated lifecycle semantics, two-tier relation
+    vocabulary, GRADE enum alignment (HIGH | MODERATE | LOW | INSUFFICIENT),
+    and exact lineage compaction across canonical and bilingual mirrors for
+    Issue #3198 / PR #3209, and register AID-2027-085 session evidence.
+  in_scope:
+    - "02-domain-model/core-entities.md"
+    - "docs/en/02-domain-model/core-entities.md"
+    - "docs/zh-CN/02-domain-model/core-entities.md"
+    - "02-domain-model/lifecycle-model.md"
+    - "02-domain-model/relationships-and-provenance.md"
+    - "docs/en/02-domain-model/lifecycle-model.md"
+    - "docs/en/02-domain-model/relationships-and-provenance.md"
+    - "docs/zh-CN/02-domain-model/lifecycle-model.md"
+    - "docs/zh-CN/02-domain-model/relationships-and-provenance.md"
+    - "14-ai-development/work-items/AID-2026-345/carrier-data.yaml"
+    - "14-ai-development/work-items/AID-2027-085/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-085/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-085/session-evidence.md"
+  out_of_scope:
+    - "crates/**"
+    - "Branch protection rulesets or repository settings"
+  acceptance_criteria:
+    - "AID-2027-085 is claimed in A authority and projected in B ledger."
+    - "check_session_identity.py --preflight, check_work_item_manifest_schema.py, check_work_item_documentation_links.py, check_bilingual_docs.py, check_source_revision_pointers.py, check_repository_hygiene.py, and scripts.governance.session_evidence.validate pass."
+
+evidence:
+  record: "14-ai-development/work-items/AID-2027-085/session-evidence.md"
+  prompt: "14-ai-development/work-items/AID-2027-085/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2027-085/session-evidence.md"
+  implementation: "02-domain-model/lifecycle-model.md"
+
+documentation:
+  - path: "02-domain-model/lifecycle-model.md"
+    relationship: reference
+  - path: "02-domain-model/relationships-and-provenance.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-085/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-085/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-085/session-evidence.md"
+    relationship: evidence
+
+session_evidence:
+  - role: implementation_authoring
+    issue_refs:
+      - "#3198"
+    implementing_ai_session: "NOT_EXPOSED_BY_PLATFORM"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-085/prompt-v1.md"
+    executed_prompt_sha256: "db9781423218b876906376438146738359aa37741a83937dafe198db34e78d6c"
+    executed_prompt_bytes: 956
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-085/session-evidence.md"
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    Froze Rejected/Consolidated lifecycle semantics, two-tier relation
+    vocabulary, GRADE enum alignment, and exact lineage compaction with
+    bilingual mirrors, re-pinned AID-2026-345 carrier-data.yaml line 219,
+    and registered AID-2027-085 evidence.
+  files_changed:
+    - "02-domain-model/core-entities.md"
+    - "docs/en/02-domain-model/core-entities.md"
+    - "docs/zh-CN/02-domain-model/core-entities.md"
+    - "02-domain-model/lifecycle-model.md"
+    - "02-domain-model/relationships-and-provenance.md"
+    - "docs/en/02-domain-model/lifecycle-model.md"
+    - "docs/en/02-domain-model/relationships-and-provenance.md"
+    - "docs/zh-CN/02-domain-model/lifecycle-model.md"
+    - "docs/zh-CN/02-domain-model/relationships-and-provenance.md"
+    - "14-ai-development/work-items/AID-2026-345/carrier-data.yaml"
+    - "14-ai-development/work-items/AID-2027-085/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-085/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-085/session-evidence.md"
+  tests:
+    - "Local governance validators: check_session_identity.py --preflight, check_work_item_manifest_schema.py, check_work_item_documentation_links.py, check_bilingual_docs.py, check_source_revision_pointers.py, check_repository_hygiene.py, and scripts.governance.session_evidence.validate."
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "NOT_EXPOSED_BY_PLATFORM"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-085/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-085/prompt-v1.md"
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: "46283e232ba6c43248e7d03e11c18b585fb9311b"
+  reviewed_head_sha: null
