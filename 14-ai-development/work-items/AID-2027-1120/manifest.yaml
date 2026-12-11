@@ -69,7 +69,7 @@ documentation:
     blob_sha: "4a434a1209da533b9e1b6f7f41b4443dc803c63b"
   - path: "docs/en/05-memory-runtime/attention-cost-ledger-and-sufficiency-v2-contract.md"
     relationship: normative
-    blob_sha: "f8e9afd8fee6be5179b56458d088b337827c6f49"
+    blob_sha: "1e73f7d6e3cfeaa24bebc2f51a02c3d3a5bdd7a9"
   - path: "docs/en/06-memory-context/context-budget-and-sufficiency.md"
     relationship: normative
     blob_sha: "31c16faf023cf3ae20e777a0cc915ea4453249a0"
@@ -78,7 +78,7 @@ documentation:
     blob_sha: "1401b78204e928c9afe0e02adad28f404040edc2"
   - path: "docs/zh-CN/05-memory-runtime/attention-cost-ledger-and-sufficiency-v2-contract.md"
     relationship: normative
-    blob_sha: "7c1d12abd8f7d7be659123841a75c4f8aae757d9"
+    blob_sha: "9bc1d406bf5355344290b8e2fd152f4877b11a35"
   - path: "docs/zh-CN/06-memory-context/context-budget-and-sufficiency.md"
     relationship: normative
     blob_sha: "651c608ad3d6d3cb90a014f6e4d5ee30cc5ce0d3"

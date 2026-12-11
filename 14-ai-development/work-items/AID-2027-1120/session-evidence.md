@@ -73,10 +73,10 @@ Captured verbatim in `14-ai-development/work-items/AID-2027-1120/prompt-v1.md` (
 - `07-agent-integration/adapter-capability-tiers.md` (blob `f440742d6f3edd5c2cd785c7e36b137695eff84e`)
 - `07-agent-integration/adapter-capability-tiers.zh-CN.md` (blob `ca4bc7fe36bdd6a3f1a768ac0462b2bea6a08f67`)
 - `docs/en/05-memory-runtime/activation-policy-engine.md` (blob `4a434a1209da533b9e1b6f7f41b4443dc803c63b`)
-- `docs/en/05-memory-runtime/attention-cost-ledger-and-sufficiency-v2-contract.md` (blob `f8e9afd8fee6be5179b56458d088b337827c6f49`)
+- `docs/en/05-memory-runtime/attention-cost-ledger-and-sufficiency-v2-contract.md` (blob `1e73f7d6e3cfeaa24bebc2f51a02c3d3a5bdd7a9`)
 - `docs/en/06-memory-context/context-budget-and-sufficiency.md` (blob `31c16faf023cf3ae20e777a0cc915ea4453249a0`)
 - `docs/zh-CN/05-memory-runtime/activation-policy-engine.md` (blob `1401b78204e928c9afe0e02adad28f404040edc2`)
-- `docs/zh-CN/05-memory-runtime/attention-cost-ledger-and-sufficiency-v2-contract.md` (blob `7c1d12abd8f7d7be659123841a75c4f8aae757d9`)
+- `docs/zh-CN/05-memory-runtime/attention-cost-ledger-and-sufficiency-v2-contract.md` (blob `9bc1d406bf5355344290b8e2fd152f4877b11a35`)
 - `docs/zh-CN/06-memory-context/context-budget-and-sufficiency.md` (blob `651c608ad3d6d3cb90a014f6e4d5ee30cc5ce0d3`)
 - Work Item bundle: `14-ai-development/work-items/AID-2027-1120/manifest.yaml`, `14-ai-development/work-items/AID-2027-1120/prompt-v1.md`, and `14-ai-development/work-items/AID-2027-1120/session-evidence.md` (16 total files, zero `crates/**`, zero `INDEX.md`, zero overlap with open PRs `#3978`, `#3986`, `#3991`, `#3987`, `#3990`, `#3996`, `#3998`, `#3954`, `#3953`, `#3964`, `#3981`).
 
