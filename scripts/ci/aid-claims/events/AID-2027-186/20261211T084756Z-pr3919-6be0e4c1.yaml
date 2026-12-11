@@ -1,0 +1,12 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261211T084756Z-pr3919-6be0e4c1
+work_item_id: AID-2027-186
+actor: oahcom
+created_at: '2026-12-11T08:47:56Z'
+reason: 'Rollup PR #3919 absorbs closed predecessor PR claim (Track CH27)'
+related_pr: 3919
+claim_ref_sha: 90b552672be12b7ea26138b2bc51cd0b597346d9
+issue_number: 1873
+source_branch: docs/pg2-01-3364-bmcp-registry-crosswalk
+repository: oahcom/AiMemoryBrainArchitecture
