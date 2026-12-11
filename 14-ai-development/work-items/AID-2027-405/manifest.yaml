@@ -1,0 +1,76 @@
+work_item_id: AID-2027-405
+title: "Fence-aware retrieval, cache anti-resurrection, and 10/15 exemption contract (PR #3386, Part of Issue #3121)"
+class: DOC
+risk: UNASSESSED
+risk_rationale: "Adds standalone contract and 1:1 bilingual mirrors under 05-memory-runtime/ for Issue #3121, decouples the 2 phase-3.8.1 files overlapping with PR #3357, and binds Work Item AID-2027-405. Zero crates/** or INDEX.md changes."
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: "User-authorized Pure-Arch convergence and Work Item registration for PR #3386 (Issue #3121) targeting release/2026-12-11."
+date: "2026-12-10"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: release/2026-12-11
+base_commit_sha: e143000ca5babd2a1c8bd75df840fcf66dd3c216
+pull_request: 3386
+scope:
+  objective: "Deliver standalone fence-aware retrieval and cache convergence contract with 1:1 bilingual mirrors for Issue #3121 at zero overlap with PR #3357, bound 1-to-1 to AID-2027-405."
+  in_scope: ["05-memory-runtime/fence-aware-retrieval-and-cache-convergence-contract.md", "docs/en/05-memory-runtime/fence-aware-retrieval-and-cache-convergence-contract.md", "docs/zh-CN/05-memory-runtime/fence-aware-retrieval-and-cache-convergence-contract.md", "14-ai-development/work-items/AID-2027-405/manifest.yaml", "14-ai-development/work-items/AID-2027-405/prompt-v1.md", "14-ai-development/work-items/AID-2027-405/session-evidence.md"]
+  out_of_scope: ["Modifying crates/**, scripts/**, 00-governance/**, phase-3.8.1 files owned by PR #3357, or 14-ai-development/work-items/INDEX.md."]
+  acceptance_criteria: ["AID-2027-405 is claimed via scripts/ci/claim_work_item.py and bound 1-to-1 to PR #3386.", "Zero file overlap with PR #3357 and all local validators pass with 0 new violations."]
+evidence:
+  record: "14-ai-development/work-items/AID-2027-405/session-evidence.md"
+  prompt: "14-ai-development/work-items/AID-2027-405/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2027-405/session-evidence.md"
+  implementation: NOT_APPLICABLE
+documentation:
+  - path: "05-memory-runtime/fence-aware-retrieval-and-cache-convergence-contract.md"
+    relationship: design
+    blob_sha: "56e35a186b48048baafae98b83a15d96eecc3e2d"
+  - path: "docs/en/05-memory-runtime/fence-aware-retrieval-and-cache-convergence-contract.md"
+    relationship: reference
+  - path: "docs/zh-CN/05-memory-runtime/fence-aware-retrieval-and-cache-convergence-contract.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-405/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-405/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-405/session-evidence.md"
+    relationship: evidence
+implementation:
+  status: NOT_APPLICABLE
+  summary: "Standalone fence-aware retrieval and cache convergence contract, 1:1 bilingual mirrors, and AID-2027-405 Work Item bundle for PR #3386."
+  files_changed: []
+  tests: ["python3 scripts/ci/check_work_item_documentation_links.py --tree HEAD", "python3 scripts/check_bilingual_docs.py", "python3 scripts/check_source_revision_pointers.py"]
+session_evidence:
+  - role: "Worker session for AID-2027-405 registration and PR #3386 overlap decoupling."
+    issue_refs:
+      - "#1869"
+    implementing_ai_session: NOT_RECORDED
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-405/prompt-v1.md"
+    executed_prompt_sha256: "b00b39009af9d763a129211300e5b946d21a1d8d0f7d9171b785635cfee5a2bd"
+    executed_prompt_bytes: 473
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-405/session-evidence.md"
+prompt_file: "14-ai-development/work-items/AID-2027-405/prompt-v1.md"
+prompt_sha256: "b00b39009af9d763a129211300e5b946d21a1d8d0f7d9171b785635cfee5a2bd"
+prompt_bytes: 473
+prompt_file_blob_sha: "c800cbbbfab224bd3593aeef938987f5c06389e8"
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-405/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-405/prompt-v1.md"
+  blocker_reason: "Independent cold-start reviews and Owner acceptance are pending on the final PR HEAD SHA."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

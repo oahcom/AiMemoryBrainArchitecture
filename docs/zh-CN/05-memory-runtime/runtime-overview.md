@@ -10,7 +10,7 @@ document_metadata:
       decision_date: "2026-12-01"
       approved_version:
         scheme: content-hash
-        value: "61750e789bbe090a4eade494492eb2d3cae42e8cbf922a717db42081ac4857ca"
+        value: "0580ef0bcdcda794cf2be3320e0a35d0c97d86496f62b7f9a99e5503d8f6c215"
       approval_scope:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
@@ -54,8 +54,8 @@ document_metadata:
 - 文档 ID：F-RUNTIME-OVERVIEW-001
 - 版本：1.0
 - Owner：Session F — Memory Runtime
-- 源分支：session-f-memory-runtime
-- 源 Blob：b7a948f014c3ad882a35a18bfc8ce025b26ab85a
+- 源规范：[05-memory-runtime/runtime-overview.md](../../../05-memory-runtime/runtime-overview.md)
+- 源版本：c772671a0ccf75ad1355764786f12eb44d46d44e
 - 对应英文：[Memory Runtime Overview](../../en/05-memory-runtime/runtime-overview.md)
 - 状态：权威/安全边界已 DECIDED；拓扑为 CANDIDATE；数值预算为 TO_VALIDATE
 - 基线：main at e443b23f8a179ad12c163722ad93bc646fd3a80a
@@ -97,6 +97,7 @@ RecallRequest 在 Admission 后不可变。RetrievalResult 是不可变响应快
 ## 6. Routing / Scheduling
 
 将 Query 分类为 Structured Lookup、Entity-centric、Lexical、Semantic、Temporal、Relation Traversal、Provenance Expansion 或 Hybrid。根据 Query Feature 和显式 Filter 选择确定性 Channel。在 Request Budget 内并行执行。限制 Graph/Evidence 工作。默认路径不需要 LLM；可选 Query Rewrite 为 CANDIDATE，默认禁用，且绝不用于授权判断。
+跨负载调度、准入与端侧电源/温控/内存治理由 [`runtime-scheduling.md`](runtime-scheduling.md) 中的 `ResourceBudgetCoordinator`（`SR15-04`）负责：五级优先级（`P0_SAFETY_SYNC`..`BG_MAINT`）、全仓库唯一源三档硬件画像与 CoDel（RFC 8289）准入表（`Edge-Mobile 48 MiB 20/150 ms`、`Edge-Desktop 256 MiB 15/100 ms`、`Server 1 GiB 10/100 ms`）、四态电源/温控/内存 FSM（`S0_NORMAL -> S1_CONSERVE -> S2_THROTTLED -> S3_EMERGENCY`，含 `30 s` 恢复滞回窗、`I-09`/`I-15` 及 `P0_SAFETY_SYNC` 硬性豁免），以及受 `[SR15-06]` `64 MiB` 软阈值 / `256 MiB` 硬阈值与检查点饥饿升级策略约束的端侧延迟自动检查点存储适配层条件豁免规则。
 
 ## 7. 请求顺序
 
@@ -140,6 +141,7 @@ Scope 是 Namespace/Applicability；Permission 是 Operation Authorization。二
 
 Cache Key 包含 Authenticated Principal、Normalized Scope Set、Environment、I `PermissionEpoch`/Policy Version、Query Fingerprint、Retrieval Config Version、Index Generation/Freshness Fence 和 D `CanonicalCommitCursor` 与 D `ForgetFenceGeneration`/`ForgetFenceCursor`。Cache Hit 在披露前重新验证 Revocation/Forget 和 Canonical Version。默认不缓存敏感 Evidence Payload。
 
+Working Set 与共享分区缓存 MUST 应用 [`working-set-and-cache.md`](working-set-and-cache.md)（`SR15-04`）契约：抗扫描淘汰（`S3-FIFO` 或等价 `W-TinyLFU`）、抗击穿协议（`XFetch` 概率提前刷新 + 按 `tenant+key` 隔离的 Single-Flight 合并回源），以及正式的 **Cache Fill Publication Gate**（第 20 节）。
 ## 12. 故障处理
 
 Auth/Policy 不可用：Fail-closed。Canonical Store 不可用：不得依赖仅 Index 结果来保证 Lifecycle/Forget。Index 不可用：有界、安全地回退 Canonical，或明确标记 Partial/Unavailable。Channel Timeout：返回带 Omission 的 Partial。Cancellation：停止 Fan-out，并阻止迟到结果插入。Version Mismatch：有限重试/丢弃，或标记 Stale。Evidence 不可用：保留 Ref/Status，绝不伪造 Excerpt。
@@ -147,6 +149,7 @@ Auth/Policy 不可用：Fail-closed。Canonical Store 不可用：不得依赖�
 ## 13. 性能预算
 
 对 Admission、Authorization、Canonical Validation、Per-channel Search、Graph Fan-out、Fusion/Ranking、Evidence Expansion 和 Serialization 分别设预算。限制 Candidate Count、Graph Depth/Fan-out、Evidence Bytes 和 Wall-clock。数值阈值必须在声明的 CPU/RAM/Disk/GPU 与代表性 Corpus 上 TO_VALIDATE。不得宣称固定 P95/P99。
+硬件档位工作集内存上限（`48 MiB` / `256 MiB` / `1 GiB`）与 CoDel `TARGET`/`INTERVAL` 参数由 [`runtime-scheduling.md`](runtime-scheduling.md) 第 6 节（`SR15-04`）规范确立；通道级数值阈值仍在声明的硬件与代表性 Corpus 上保持 TO_VALIDATE。
 
 ## 14. 可观测性
 
@@ -167,6 +170,7 @@ F → G：RetrievalResult、CandidateMemory、ActivationRecommendation、Evidenc
 ## 16. 测试场景
 
 跨 User/Agent/Instance/Task/Environment 的负向 Recall；断言 Scope Predicate 在 ANN/Lexical/Graph Candidate Materialization 前执行；未授权 Graph Target；Channel 完成到 Serialization 之间发生 Revocation；Query 期间发生 Forget；Watermark 滞后；Disputed/Retracted/Superseded State；Evidence 权限严于 Memory；Prompt Injection 内容保持惰性；Channel Timeout/Cancellation 绝不产生虚假的 Completeness。
+以及 `SR15-04` 可证伪 CI 门禁（`runtime-scheduling.md` 中的 `Gate-SR15-04-A` 温控/内存 FSM 故障注入，以及 `working-set-and-cache.md` 中的 `Gate-SR15-04-B` 扫描污染与缓存击穿压测和 `Gate-SR15-04-C` 双语安全条款与发布门完整性校验）。
 
 ## 17. 依赖
 
@@ -203,7 +207,7 @@ Reprocessing Source Heads：D da8e5882d0b238d765d00b2225b79eea45a483b1；E c2f14
 
 **状态：DECIDED (Phase 1, scope-limited)。** 业主裁决仅将以下条款确定为 Phase 1 的 `DECIDED`：BMCP `1.2.17` 是 Phase 1 唯一协议基线；`crates/memory-domain` 和 `crates/memory-authorization` 中已合入的强类型 `ActorRef`、`ScopeRef` 和单调 `Epoch`，是权威的身份、Scope 和 Epoch 基线；撤销后 MUST NOT 静默恢复。任何允许的恢复 MUST 表示为携带新 provenance 的新 append-only Revision/Claim。这些决定仅限于所述基线及安全/身份语义；它们不表示任何实现、集成或测试已经完成。
 
-**剩余状态：CANDIDATE (Phase-2)。** 超出 BMCP `1.2.17` 范围的特性，包括 BMCP `1.3.0` 新增内容，以及跨 Owner 联邦细节，仍为 `CANDIDATE (Phase-2)`，且不是 Phase 1 冻结或集成的前置条件。外部联邦和密钥轮换细节同样推迟至 Phase 2。本次范围限定的决定不会提升这些剩余提案的状态，也不表示其 Schema 或操作流程已获接受。本文件实际 front matter 记录的是 `decision_status: Approved`、`approval_applicability: Not-Applicable-To-Current-Version`、`modification_status: Pending-Reapproval`、`verification_status: Unverified` 和 `normative_status: Normative`。因此，历史批准不适用于当前版本。本段不声称任何实现或测试已经完成。
+**剩余状态：CANDIDATE (Phase-2)。** 超出 BMCP `1.2.17` 范围的特性，包括 BMCP `1.3.0` 新增内容，以及跨 Owner 联邦细节，仍为 `CANDIDATE (Phase-2)`，且不是 Phase 1 冻结或集成的前置条件。外部联邦和密钥轮换细节同样推迟至 Phase 2。本次范围限定的决定不会提升这些剩余提案的状态，也不表示其 Schema 或操作流程已获接受。本文件实际 front matter 记录的是 `decision_status: Under-Review`、`approval_applicability: Not-Applicable-To-Current-Version`、`modification_status: Pending-Reapproval`、`verification_status: Unverified` 和 `normative_status: Normative`；因此，历史批准不适用于当前版本。本段不声称任何实现或测试已经完成。
 
 ### Runtime 合同与所有权
 
@@ -361,3 +365,11 @@ D 提供权威规范提交和 Forget Fence 状态。E 提供派生索引发布�
 | Runtime 使用的规范读取与存储提交原语 | CRATES/Storage | Owner Ruling 2026-12-01; `crates/memory-store/`; `crates/memory-storage/` |
 | Runtime 使用的上下文预算与交付原语 | CRATES/Context | Owner Ruling 2026-12-01; `crates/memory-context/` |
 | 入口文档一致性与治理元数据 | ARCH_DOC | Owner Ruling 2026-12-01; `scripts/check_bilingual_docs.py` |
+
+<!-- BEGIN:3121_NORMATIVE_POINTER -->
+## 规范性引用：感知 Fence 的运行时收敛契约（#3121）
+
+- **权威契约**：[`05-memory-runtime/phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.md`](../../../05-memory-runtime/phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.md)（[中文镜像](../../../05-memory-runtime/phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.zh-CN.md)）
+- **强制不变量**：六态有界重试流水线（`REQUEST_ACCEPTED -> WORKING_SET_RETURNED`）、严格单调 `(fence_epoch, watermark)`、缓存读路径与回填防复活校验（`entry.fence_epoch >= resolved_fence_epoch`）、确定性全序键 `(score_desc, memory_id_asc, version_seq_desc)`，以及对齐 `#3116` 的 Fail-Closed 错误码（`WATERMARK_UNAVAILABLE`、`STALE_FENCE`、`NOT_FOUND_OR_DENIED`、`AUTH_FAILED`；严禁静默返回 `[]`）。
+- **适用文档**：`docs/zh-CN/05-memory-runtime/runtime-overview.md`（对应根文档 `05-memory-runtime/runtime-overview.md`）
+<!-- END:3121_NORMATIVE_POINTER -->

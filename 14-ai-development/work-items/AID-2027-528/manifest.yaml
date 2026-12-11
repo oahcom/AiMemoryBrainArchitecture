@@ -1,0 +1,101 @@
+work_item_id: AID-2027-528
+pull_request: 3567
+title: "PR #3567: Add SEC9-06 RESTORE_FENCED witness, 4-layer DEK, and RATS contract (#3271)"
+class: DOC
+risk: R1
+risk_rationale: >-
+  Standalone Pure-Arch bilingual normative specification for Issue #3271
+  plus AID-2027-528 governance evidence bundle. Zero changes to crates/**,
+  14-ai-development/work-items/INDEX.md, or branch protection.
+status: IMPLEMENTED
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-10"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: release/2026-12-11
+base_commit_sha: "acf223d174a5894b200f029751b61f0e90e15177"
+prompt_file: "14-ai-development/work-items/AID-2027-528/prompt-v1.md"
+prompt_sha256: "314555baf3bcbf5fddc322d98d32ca4d54d7f24fc07941581f494053c1925cf7"
+prompt_bytes: 877
+prompt_file_blob_sha: "e53daa5727c93fb6d1bae50a1e9521f266bf451b"
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: NOT_VERIFIED
+
+scope:
+  objective: >-
+    Add SEC9-06 RESTORE_FENCED witness, 4-layer DEK, and RATS contract across canonical and bilingual mirrors for Issue
+    #3271 / PR #3567, and register AID-2027-528 session evidence.
+  in_scope:
+    - "09-security-governance/restore-fenced-witness-crypto-erasure-and-rats-contract.md"
+    - "docs/en/09-security-governance/restore-fenced-witness-crypto-erasure-and-rats-contract.md"
+    - "docs/zh-CN/09-security-governance/restore-fenced-witness-crypto-erasure-and-rats-contract.md"
+    - "14-ai-development/work-items/AID-2027-528/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-528/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-528/session-evidence.md"
+  out_of_scope:
+    - "crates/**"
+    - "14-ai-development/work-items/INDEX.md"
+    - "Branch protection rulesets or repository settings"
+  acceptance_criteria:
+    - "AID-2027-528 is claimed in A authority and projected in B ledger."
+    - "Local work-item manifest schema, documentation links, session identity, and placeholder checks pass with zero new violations."
+
+evidence:
+  record: "14-ai-development/work-items/AID-2027-528/session-evidence.md"
+  prompt: "14-ai-development/work-items/AID-2027-528/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2027-528/session-evidence.md"
+  implementation: "09-security-governance/restore-fenced-witness-crypto-erasure-and-rats-contract.md"
+
+documentation:
+  - path: "09-security-governance/restore-fenced-witness-crypto-erasure-and-rats-contract.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-528/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-528/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-528/session-evidence.md"
+    relationship: evidence
+
+session_evidence:
+  - role: implementation_authoring
+    issue_refs:
+      - "#1865"
+    implementing_ai_session: "NOT_EXPOSED_BY_PLATFORM"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-528/prompt-v1.md"
+    executed_prompt_sha256: "314555baf3bcbf5fddc322d98d32ca4d54d7f24fc07941581f494053c1925cf7"
+    executed_prompt_bytes: 877
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-528/session-evidence.md"
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    Added standalone Pure-Arch normative contract for SEC9-06 five-phase RESTORE_FENCED witness, 4-layer DEK crypto-erasure, TEE RATS remote attestation, and encrypted vector search tiers with EN/ZH mirrors, and registered AID-2027-528 evidence.
+  files_changed:
+    - "09-security-governance/restore-fenced-witness-crypto-erasure-and-rats-contract.md"
+    - "docs/en/09-security-governance/restore-fenced-witness-crypto-erasure-and-rats-contract.md"
+    - "docs/zh-CN/09-security-governance/restore-fenced-witness-crypto-erasure-and-rats-contract.md"
+    - "14-ai-development/work-items/AID-2027-528/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-528/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-528/session-evidence.md"
+  tests:
+    - "Local governance validators: check_work_item_manifest_schema.py, check_work_item_documentation_links.py, check_session_identity.py --preflight, check_work_item_placeholders.py, and precheck_pr_body.py."
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "NOT_EXPOSED_BY_PLATFORM"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-528/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-528/prompt-v1.md"
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: "acf223d174a5894b200f029751b61f0e90e15177"
+  reviewed_head_sha: null

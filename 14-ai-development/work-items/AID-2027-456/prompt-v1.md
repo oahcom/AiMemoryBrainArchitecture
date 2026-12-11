@@ -1,0 +1,3 @@
+Author zero-collision Pure-Arch Stage-1 contract for Issue #3729 (PG7-06) targeting release/2026-12-10 in oahcom/AiMemoryBrainArchitecture:
+1. Add canonical `00-governance/document-normative-binding-force-and-stage-authorization-contract.md` and 1:1 EN/zh-CN mirrors `docs/en/00-governance/document-normative-binding-force-and-stage-authorization-contract.md` / `docs/zh-CN/00-governance/document-normative-binding-force-and-stage-authorization-contract.md` pinned to canonical blob SHA; zero crates/**, zero invariants beyond I-01..I-24.
+2. Register `AID-2027-456` provenance bundle (`manifest.yaml`, `prompt-v1.md`, `session-evidence.md`) under pre-policy umbrella `#1872` and pass all local governance + session_evidence gates.

@@ -1,0 +1,91 @@
+work_item_id: AID-2027-814
+title: 'docs(security): define parametric unlearning, adapter invalidation, and backflow firewall contract (#3583)'
+class: DOC
+risk: R1
+risk_rationale: 'Pure-architecture documentation contract PR #3701 (Issue #3583) with 1:1 bilingual mirrors and AID-2027-814 work-item bundle; modifies zero Rust crates, runtime code, or CI workflows.'
+status: IMPLEMENTED
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: Architecture Governance
+attribution: user-authorized operator (delegated by account owner)
+date: '2026-12-10'
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: release/2026-12-11
+base_commit_sha: 1f8951c616543f016acb9291eaf81462b4ef7876
+prompt_file: 14-ai-development/work-items/AID-2027-814/prompt-v1.md
+prompt_sha256: 6db588b6d060a7e6c0136c033d89b969b17d99a3d3d9bc6ad36e2fad2e1c5bd3
+prompt_bytes: 917
+prompt_file_blob_sha: 5ab58e2d19ae649b9335b3f14d5dc175a375ffc5
+prompt_commit_trace_initial_registration: true
+scope:
+  objective: 'Deliver pure-architecture contract documentation for Issue #3583 (PR #3701) with bilingual EN/zh-CN mirrors and 1-to-1 Work Item AID-2027-814 traceability.'
+  in_scope:
+    - 09-security-governance/parametric-unlearning-adapter-invalidation-and-backflow-firewall-contract.md
+    - docs/en/09-security-governance/parametric-unlearning-adapter-invalidation-and-backflow-firewall-contract.md
+    - docs/zh-CN/09-security-governance/parametric-unlearning-adapter-invalidation-and-backflow-firewall-contract.md
+    - 14-ai-development/work-items/AID-2027-814/manifest.yaml
+    - 14-ai-development/work-items/AID-2027-814/prompt-v1.md
+    - 14-ai-development/work-items/AID-2027-814/session-evidence.md
+  out_of_scope:
+    - crates/** Rust workspace code
+    - 14-ai-development/work-items/INDEX.md
+    - main branch or branch protection rules
+  contract:
+    - All changed Markdown files carry valid GOV-DOC-002 metadata and bilateral EN/zh-CN parity.
+    - Work Item AID-2027-814 3-piece bundle passes manifest schema, link, placeholder, and session-identity preflight checks.
+evidence:
+  - type: local_test
+    description: Validated manifest schema, work-item documentation links, session identity preflight, placeholders, repository hygiene, bilingual docs, source revision pointers, and document management locally.
+    verification_status: VERIFIED
+documentation:
+  - path: 09-security-governance/parametric-unlearning-adapter-invalidation-and-backflow-firewall-contract.md
+    relationship: normative
+    blob_sha: 89dc8c2694a8ea975fbf9e532da6302c39402b28
+  - path: docs/en/09-security-governance/parametric-unlearning-adapter-invalidation-and-backflow-firewall-contract.md
+    relationship: reference
+  - path: docs/zh-CN/09-security-governance/parametric-unlearning-adapter-invalidation-and-backflow-firewall-contract.md
+    relationship: reference
+  - path: 14-ai-development/work-items/AID-2027-814/manifest.yaml
+    relationship: reference
+  - path: 14-ai-development/work-items/AID-2027-814/prompt-v1.md
+    relationship: reference
+  - path: 14-ai-development/work-items/AID-2027-814/session-evidence.md
+    relationship: evidence
+session_evidence:
+  - role: 'Worker session for PR #3701 (Refs #3583, umbrella #1872) and AID-2027-814 registration.'
+    issue_refs:
+      - '#1872'
+    implementing_ai_session: NOT_AVAILABLE
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-814/prompt-v1.md
+    executed_prompt_sha256: 6db588b6d060a7e6c0136c033d89b969b17d99a3d3d9bc6ad36e2fad2e1c5bd3
+    executed_prompt_bytes: 917
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: 14-ai-development/work-items/AID-2027-814/session-evidence.md
+implementation:
+  status: NOT_APPLICABLE
+  summary: 'Completed AID-2027-814 3-piece Work Item bundle and release/2026-12-11 alignment for PR #3701 (Issue #3583).'
+  files_changed: []
+  tests:
+    - 'PASS: check_work_item_manifest_schema.py'
+    - 'PASS: check_work_item_documentation_links.py'
+    - 'PASS: check_session_identity.py --preflight'
+    - 'PASS: check_repository_hygiene.py'
+    - 'PASS: check_bilingual_docs.py'
+    - 'PASS: check_source_revision_pointers.py'
+    - 'PASS: check_document_management.py'
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: Architecture Governance
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+pull_request: 3701
+branch: arch/e01-3583-parametric-unlearning-backflow-firewall
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED

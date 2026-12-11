@@ -52,7 +52,7 @@ document_metadata:
 - 文档 ID：D-MEMORY-BRAIN-001
 - 版本：1.0
 - 源分支：session-d-memory-brain-2026-11-16
-- 源版本：300ccf35782a4f17de9879940a9e5a55ccef5a06
+- 源版本：bf2448395090e0d6fe6c96c95c3dfe64dbeddc06
 - 历史源 Blob：`b4ed712ac0626ab127cccfd205c50a9013df01fb` 继续保留；当前 main tree 中存在根规范源 `03-memory-brain/memory-brain-overview.md`。
 - 审查时源分支 HEAD：6b654d5cffaeb71b01f2b0750daa0abc14eb64b3
 - 源规范：[03-memory-brain/memory-brain-overview.md](../../../03-memory-brain/memory-brain-overview.md) 是当前 main tree 中存在的根规范源；本文档是其双语对照文本。
@@ -225,7 +225,7 @@ Status: CANDIDATE
 
 ### 精确修订版本与可见性引用
 
-G 所拥有的、引用 Claim、Fact 或派生工件的 ContextVersion 记录，MUST 绑定精确的不可变修订版本引用以及适用的 ForgetFenceCursor；不得使用不断变化的当前 Claim 头版本替代固定的 ClaimRevisionRef。
+G 所拥有的、引用 Claim、Fact 或派生工件的 ContextVersion 记录，MUST 绑定精确的不可变修订版本引用以及适用的 ForgetFenceCursor；MUST NOT 使用不断变化的当前 Claim 头版本替代固定的 ClaimRevisionRef。
 
 ### 受保护的提交与发布
 
@@ -313,6 +313,13 @@ Source: Owner Ruling 2026-12-01 §1–§4; MILESTONES 2026-12-01
 | SQLite 规范存储一致性测试 | 已列出 SqliteMemoryStorage 和权威 Fence 类型，但没有列出测试 | CRATES/Storage | MO-2 |
 | 历史查询行为与时间边界一致性 | 所提供证据没有指出历史查询测试或时间边界一致性测试 | CRATES/Storage | MO-2 |
 | 完整的恢复转换审计语义 | 已提供恢复门控，但所提供证据未能证明完整且可审计的生命周期转换契约 | D | MO-2 |
+
+## 21. Phase 2+ 信仰修正与证据撤回契约（Issue #3148）
+**状态：** 仅适用于 Phase 2+ / 研究储备的跨 Owner 候选契约。Owner B 负责 `02-domain-model` 协议中的领域语义；Owner D 负责此处所述 Brain 持久化、读路径强制校验与工作进程集成。Owner D 确认及独立审查仍待完成；本文不声称已获得 Owner D 批准。
+**阶段一 — 来源保护：** Brain 持久化边界原子提交 `Evidence.availability_state = RETRACTED`、租户 epoch（`retraction_epoch`）与 `RevocationRegistry` 保护、将受影响 `Fact` 完整发现锚定至 `retraction_epoch` 的持久化 `RetractEvent(evidence_id, retraction_epoch)` outbox 传播意图/工作记录及幂等结果；该事务不得枚举或纳入下游 `EvidenceLink`/Fact/Claim 聚合，也不得在事务内执行下游派生图收缩。
+**阶段二 — 披露围栏：** 每条 Fact 读取路径（包括缓存、索引、导出与投影）均校验来源可用性、当前 `aggregate_revision`、可见性围栏代数，以及 Owner B 协议定义的租户 epoch 域；校验缺失或不可验证时 fail-closed。必须执行支撑环境数量上限且不得截断；内部重新评估仅允许明确获授权的治理或重新评估参与者在其获授权的 Scope 内执行，且不得发布有效 Fact。
+**阶段三 — 收敛：** Brain 工作进程强制执行显式完整发现保证（准入与撤回 epoch 串行化、满足 `lineage_index_watermark >= retraction_epoch` 的水位门控血缘发现，以及索引滞后或不可用时的 fail-closed 重试/权威扫描），幂等消费 outbox，单调推进验证水位，将同级冲突置为 `QUARANTINED`，并持续保留来源保护，直至授权重新评估、有效 V3 Attestation、逐 Fact CAS 与可见性提交全部成功。可见性恢复仅适用于仍有存活支撑的派生 Fact；不得逆转来源 Evidence 撤回，也不得复活已撤回的 ClaimRevision / `FactOutcome::Revoked`。命题重新确立须遵循 `epistemic-and-temporal-semantics.md` §2.1 `ReinstatementLink`，并满足独立授权 `Resolution` 与 `Attestation` 前提。
+**边界：** 本节仅为架构契约，不声称已有运行时代码实现或生产一致性，也不改变 Phase 1 Local-first 契约。
 
 ## Responsible Owner
 Source: Owner Ruling 2026-12-01 §1–§4; MILESTONES 2026-12-01

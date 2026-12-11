@@ -1,0 +1,125 @@
+work_item_id: AID-2027-583
+title: "Converge #3249 and #3095 memory-runtime architecture contracts (PR #3252)"
+class: DOC
+risk: UNASSESSED
+risk_rationale: >-
+  Apply verified Track BK patch and register independent 1-to-1 Work Item for PR #3252 (#3249, #3095).
+  Does not modify crates/**, main, or 14-ai-development/work-items/INDEX.md.
+  No human Owner risk assessment is recorded.
+status: IN_PROGRESS
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: >-
+  User-authorized Track BO Work Item registration and convergence for
+  PR #3252 targeting release/2026-12-10.
+
+date: "2026-12-10"
+repository: oahcom/AiMemoryBrainArchitecture
+pull_request: 3252
+base_branch: release/2026-12-10
+base_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
+
+scope:
+  objective: >-
+    Apply verified Track BK patch and register independent 1-to-1 Work Item for PR #3252 (#3249, #3095).
+  in_scope:
+    - "05-memory-runtime/index-healing-authority-refresh-and-bounded-cutover-contract.md"
+    - "05-memory-runtime/phase-3.5-forget-suppression-and-cursor-consumption.md"
+    - "docs/en/05-memory-runtime/index-healing-authority-refresh-and-bounded-cutover-contract.md"
+    - "docs/en/05-memory-runtime/phase-3.5-forget-suppression-and-cursor-consumption.md"
+    - "docs/governance/documentation-gaps.md"
+    - "docs/zh-CN/05-memory-runtime/index-healing-authority-refresh-and-bounded-cutover-contract.md"
+    - "docs/zh-CN/05-memory-runtime/phase-3.5-forget-suppression-and-cursor-consumption.md"
+    - "14-ai-development/work-items/AID-2027-583/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-583/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-583/session-evidence.md"
+  out_of_scope:
+    - "Modifying crates/**, main, or 14-ai-development/work-items/INDEX.md."
+    - "Merging PR #3252 or asserting Owner acceptance."
+  acceptance_criteria:
+    - "AID-2027-583 has a create-only A claim ref and origin/work-item-claims projection bound to PR #3252."
+    - "All scoped files changed by PR #3252 are explicitly declared in manifest.yaml and pass local validators with 0 violations."
+    - "PR #3252 targets release/2026-12-10 and binds AID-2027-583 in the PR body."
+
+evidence:
+  record: "14-ai-development/work-items/AID-2027-583/session-evidence.md"
+  prompt: "14-ai-development/work-items/AID-2027-583/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2027-583/session-evidence.md"
+  implementation: NOT_APPLICABLE
+
+documentation:
+  - path: "05-memory-runtime/index-healing-authority-refresh-and-bounded-cutover-contract.md"
+    relationship: design
+  - path: "05-memory-runtime/phase-3.5-forget-suppression-and-cursor-consumption.md"
+    relationship: design
+  - path: "docs/en/05-memory-runtime/index-healing-authority-refresh-and-bounded-cutover-contract.md"
+    relationship: reference
+  - path: "docs/en/05-memory-runtime/phase-3.5-forget-suppression-and-cursor-consumption.md"
+    relationship: reference
+  - path: "docs/governance/documentation-gaps.md"
+    relationship: design
+  - path: "docs/zh-CN/05-memory-runtime/index-healing-authority-refresh-and-bounded-cutover-contract.md"
+    relationship: reference
+  - path: "docs/zh-CN/05-memory-runtime/phase-3.5-forget-suppression-and-cursor-consumption.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-583/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-583/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-583/session-evidence.md"
+    relationship: evidence
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    Apply verified Track BK patch and register independent 1-to-1 Work Item for PR #3252 (#3249, #3095).
+  files_changed:
+    - "05-memory-runtime/index-healing-authority-refresh-and-bounded-cutover-contract.md"
+    - "05-memory-runtime/phase-3.5-forget-suppression-and-cursor-consumption.md"
+    - "docs/en/05-memory-runtime/index-healing-authority-refresh-and-bounded-cutover-contract.md"
+    - "docs/en/05-memory-runtime/phase-3.5-forget-suppression-and-cursor-consumption.md"
+    - "docs/governance/documentation-gaps.md"
+    - "docs/zh-CN/05-memory-runtime/index-healing-authority-refresh-and-bounded-cutover-contract.md"
+    - "docs/zh-CN/05-memory-runtime/phase-3.5-forget-suppression-and-cursor-consumption.md"
+  tests:
+    - "python3 scripts/check_document_management.py"
+    - "python3 scripts/check_bilingual_docs.py"
+    - "python3 scripts/check_source_revision_pointers.py"
+    - "python3 scripts/ci/check_work_item_manifest_schema.py --tree HEAD --baseline 14-ai-development/reports/work-item-manifest-ac4-baseline.json"
+    - "python3 scripts/ci/check_repository_hygiene.py"
+
+session_evidence:
+  - role: "Worker session for PR #3252 convergence and AID-2027-583 1-to-1 Work Item registration."
+    issue_refs:
+      - "#1865"
+    implementing_ai_session: NOT_AVAILABLE
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-583/prompt-v1.md"
+    executed_prompt_sha256: "d7795e6604877cd66fa50bd28cf44aa0f5b47f06c56a18e0c28baf085afb1568"
+    executed_prompt_bytes: 1476
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-583/session-evidence.md"
+
+prompt_file: "14-ai-development/work-items/AID-2027-583/prompt-v1.md"
+prompt_sha256: "d7795e6604877cd66fa50bd28cf44aa0f5b47f06c56a18e0c28baf085afb1568"
+prompt_bytes: 1476
+prompt_file_blob_sha: "f630078335424b1c5f415b14df6d61f470fd3f7e"
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-583/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-583/prompt-v1.md"
+  blocker_reason: "Independent cold-start reviews and Owner acceptance are not claimed by this Work Item; no reviewer UUID or approval is fabricated."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

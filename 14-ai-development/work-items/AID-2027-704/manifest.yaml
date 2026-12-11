@@ -1,0 +1,113 @@
+work_item_id: AID-2027-704
+title: "Work Item registration and compliance convergence for PR #3663 (Issue #3470)"
+class: DOC
+risk: UNASSESSED
+risk_rationale: >-
+  Registers 1-to-1 Work Item AID-2027-704 for PR #3663 (Issue #3470) on
+  release/2026-12-11 and ensures local governance, bilingual, and source
+  pointer compliance across its 3 documentation files plus 3 Work Item files.
+  Does not modify crates/**, scripts/**, 00-governance/**, or INDEX.md.
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: >-
+  User-authorized Work Item registration and compliance convergence for
+  PR #3663 (Issue #3470) targeting release/2026-12-11.
+
+date: "2026-12-10"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: release/2026-12-11
+base_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
+pull_request: 3663
+
+scope:
+  objective: >-
+    Bind PR #3663 (Issue #3470) 1-to-1 to AID-2027-704 on release/2026-12-11 and
+    verify all 3 documentation files and 3 Work Item files pass local gates.
+  in_scope:
+    - "05-memory-runtime/fence-aware-six-checkpoint-closure-and-skew-contract.md"
+    - "docs/en/05-memory-runtime/fence-aware-six-checkpoint-closure-and-skew-contract.md"
+    - "docs/zh-CN/05-memory-runtime/fence-aware-six-checkpoint-closure-and-skew-contract.md"
+    - "14-ai-development/work-items/AID-2027-704/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-704/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-704/session-evidence.md"
+  out_of_scope:
+    - "Modifying crates/**, scripts/**, 00-governance/**, or historical-archive documents."
+    - "Modifying 14-ai-development/work-items/INDEX.md."
+  acceptance_criteria:
+    - "AID-2027-704 has a create-only A claim ref and origin/work-item-claims projection bound to PR #3663."
+    - "All 3 documentation files and 3 Work Item files are declared in manifest.yaml and pass check_work_item_documentation_links.py with 0 violations."
+    - "PR #3663 targets release/2026-12-11 with behind_by == 0, MERGEABLE status, Closes #3470, and explicit per-line changed paths."
+    - "All 8 local validators pass with 0 own violations on HEAD."
+
+evidence:
+  record: "14-ai-development/work-items/AID-2027-704/session-evidence.md"
+  prompt: "14-ai-development/work-items/AID-2027-704/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2027-704/session-evidence.md"
+  implementation: NOT_APPLICABLE
+
+documentation:
+  - path: "05-memory-runtime/fence-aware-six-checkpoint-closure-and-skew-contract.md"
+    relationship: design
+  - path: "docs/en/05-memory-runtime/fence-aware-six-checkpoint-closure-and-skew-contract.md"
+    relationship: reference
+  - path: "docs/zh-CN/05-memory-runtime/fence-aware-six-checkpoint-closure-and-skew-contract.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-704/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-704/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-704/session-evidence.md"
+    relationship: evidence
+
+implementation:
+  status: NOT_APPLICABLE
+  summary: >-
+    Documentation-only delivery for Issue #3470 across 3 documentation files
+    plus 3 AID-2027-704 Work Item bundle files. No runtime or Rust code modified.
+  files_changed: []
+  tests:
+    - "python3 scripts/ci/check_work_item_manifest_schema.py"
+    - "python3 scripts/ci/check_work_item_documentation_links.py"
+    - "python3 scripts/ci/check_session_identity.py --preflight"
+    - "python3 scripts/ci/check_work_item_placeholders.py"
+    - "python3 scripts/ci/check_repository_hygiene.py"
+    - "python3 scripts/check_bilingual_docs.py"
+    - "python3 scripts/check_source_revision_pointers.py"
+    - "python3 scripts/check_document_management.py --require-changed origin/release/2026-12-11"
+
+session_evidence:
+  - role: "Worker session for AID-2027-704 registration and PR #3663 compliance convergence."
+    issue_refs:
+      - '#1865'
+    implementing_ai_session: NOT_AVAILABLE
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-704/prompt-v1.md"
+    executed_prompt_sha256: "308cb6e99321900664ad33d8b60a09bc9fe18cb015b39bb065dab198a28f74a6"
+    executed_prompt_bytes: 1675
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-704/session-evidence.md"
+
+prompt_file: "14-ai-development/work-items/AID-2027-704/prompt-v1.md"
+prompt_sha256: "308cb6e99321900664ad33d8b60a09bc9fe18cb015b39bb065dab198a28f74a6"
+prompt_bytes: 1675
+prompt_file_blob_sha: "4042e04b86cfbb0d31f0519a7808c53c8ad49183"
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-704/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-704/prompt-v1.md"
+  blocker_reason: "Independent reviews and Owner acceptance are not claimed by this Work Item; no reviewer UUID or approval is fabricated."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

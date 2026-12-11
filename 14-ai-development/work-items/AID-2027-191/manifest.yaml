@@ -1,0 +1,103 @@
+work_item_id: AID-2027-191
+title: "docs(08-bmcp-protocol): establish DSSE-v1+PAE+JCS+TUF signing foundation, fail-closed deferred archival boundary, and ADR-TEC-007 alignment (#3366)"
+class: DOC
+risk: LOW
+risk_rationale: "Pure-architecture PR #3467 Session Evidence registration (no crates/**, zero new invariants beyond I-01..I-24)."
+status: CLAIMED
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: Architecture Governance
+acceptance_authority: Architecture Governance
+attribution: "User-authorized AI-assisted Session Evidence registration for PR #3467 (AID-2027-191)."
+date: "2026-12-10"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: release/2026-12-11
+base_commit_sha: "e143000ca5babd2a1c8bd75df840fcf66dd3c216"
+pull_request: 3467
+branch: arch/pg2-03-bmcp-dsse-adr-007
+scope:
+  objective: "Register AID-2027-191 Session Evidence bundle for PR #3467."
+  in_scope:
+    - "08-bmcp-protocol/historical-schema-retirement-and-validator-governance.md"
+    - "08-bmcp-protocol/version-release-and-supersession-rule.en.md"
+    - "08-bmcp-protocol/version-release-and-supersession-rule.md"
+    - "13-engineering-decisions/adr/ADR-TEC-007.en.md"
+    - "13-engineering-decisions/adr/ADR-TEC-007.md"
+    - "docs/en/08-bmcp-protocol/historical-schema-retirement-and-validator-governance.md"
+    - "docs/zh-CN/08-bmcp-protocol/historical-schema-retirement-and-validator-governance.md"
+    - "14-ai-development/work-items/AID-2027-191/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-191/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-191/session-evidence.md"
+  out_of_scope:
+    - "Modifying crates/**, CI workflows, existing PR docs, or adding new invariants beyond I-01..I-24."
+  acceptance_criteria:
+    - "AID-2027-191 claimed and bound to PR #3467 (umbrella #1873); local validators PASS."
+evidence:
+  record: "14-ai-development/work-items/AID-2027-191/session-evidence.md"
+  prompt: "14-ai-development/work-items/AID-2027-191/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2027-191/session-evidence.md"
+  implementation: NOT_APPLICABLE
+documentation:
+  - path: "08-bmcp-protocol/historical-schema-retirement-and-validator-governance.md"
+    relationship: design
+    blob_sha: "956ed45bdb36b0fa4c9d0613c32b6a9d10e527d8"
+  - path: "08-bmcp-protocol/version-release-and-supersession-rule.en.md"
+    relationship: design
+    blob_sha: "d5ecc31b64579e32496edff55233e26a918111f4"
+  - path: "08-bmcp-protocol/version-release-and-supersession-rule.md"
+    relationship: design
+    blob_sha: "4adc82446ab0a53d6a5c06643b99676117cbf015"
+  - path: "13-engineering-decisions/adr/ADR-TEC-007.en.md"
+    relationship: design
+    blob_sha: "09a71036b57e82024468c403cee51c85b466997f"
+  - path: "13-engineering-decisions/adr/ADR-TEC-007.md"
+    relationship: design
+    blob_sha: "ce10454b7339487db8dad9c20c1fe2a122453be1"
+  - path: "docs/en/08-bmcp-protocol/historical-schema-retirement-and-validator-governance.md"
+    relationship: design
+  - path: "docs/zh-CN/08-bmcp-protocol/historical-schema-retirement-and-validator-governance.md"
+    relationship: design
+  - path: "14-ai-development/work-items/AID-2027-191/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-191/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-191/session-evidence.md"
+    relationship: evidence
+implementation:
+  status: NOT_APPLICABLE
+  summary: "Pure-architecture PR provenance bundle."
+  files_changed: []
+  tests:
+    - "session_evidence.validate, check_work_item_registry.py, check_session_identity.py --preflight"
+session_evidence:
+  - role: "Initial AID-2027-191 work-item registration and provenance-bundle session only (prompt-v1.md; did not edit the 7 existing normative/mirror docs, which were authored and refined in separate PR #3467 commits)."
+    issue_refs:
+      - "#1873"
+      - "#3366"
+    implementing_ai_session: "f8faedca-67fc-406a-8ecd-73c5c5756948"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-191/prompt-v1.md"
+    executed_prompt_sha256: "055528a342125c42cdac8d13fd395a2cdcc6ffccdb1f85943f177bd9fd12e581"
+    executed_prompt_bytes: 730
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-191/session-evidence.md"
+prompt_file: "14-ai-development/work-items/AID-2027-191/prompt-v1.md"
+prompt_sha256: "055528a342125c42cdac8d13fd395a2cdcc6ffccdb1f85943f177bd9fd12e581"
+prompt_bytes: 730
+prompt_file_blob_sha: "9a128361222590257f8a9e94ab0d1cc791ab5937"
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "f8faedca-67fc-406a-8ecd-73c5c5756948"
+  reviewer_identity: Architecture Governance
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-191/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-191/prompt-v1.md"
+  blocker_reason: "Independent reviews, remote CI, and Owner approval remain pending."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
