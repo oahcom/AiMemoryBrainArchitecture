@@ -1,0 +1,12 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261211T084756Z-pr3911-2ebf48d7
+work_item_id: AID-2027-986
+actor: oahcom
+created_at: '2026-12-11T08:47:56Z'
+reason: 'Rollup PR #3911 absorbs closed predecessor PR claim (Track CH27)'
+related_pr: 3911
+claim_ref_sha: 5a572e4a955bc3b71fef991486934a01827e6ff7
+issue_number: 3417
+source_branch: arch/issue-3417-cm15-01-resolution-lifecycle-typed-identity-contract
+repository: oahcom/AiMemoryBrainArchitecture
