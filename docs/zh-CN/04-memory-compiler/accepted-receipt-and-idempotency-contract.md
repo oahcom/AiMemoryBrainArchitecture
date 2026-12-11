@@ -20,7 +20,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "语言镜像。本次修订将原先的“规范源不存在”表述替换为指向根目录 Canonical 规范性源的指针，并记录基线版本与基线 Blob。Status 行也由“Storage 实现”修改为“durable Storage 实现”。独立语义审查尚未完成。"
+      last_verification_note: "语言镜像，已与根目录 Canonical 规范源 Blob 67b0ebc5634e2d426c9f3ca19556f84ff41b05af 同步，收敛 Issue #3119 B/E/H/I 幂等命名空间 SSOT（release/2026-12-11）。Owner 批准与运行时一致性验证仍为 NOT RUN。"
     usage_status: Active
     modification_status: Pending-Reapproval
     supersession:
@@ -51,7 +51,7 @@ document_metadata:
 - 版本：1.0
 - Canonical 根规范：[Accepted Receipt, Compiler Completion and Idempotency Contract](../../../04-memory-compiler/accepted-receipt-and-idempotency-contract.md)
 历史源文件观测修订（HISTORICAL_ONLY）：`9cef7e293b90c2988ae85461ed4df040abb5b8f8`（实时 PR 基线修订由 GitHub PR #2885 在 `release/2026-12-07` 上的元数据动态解析；规范源 Blob `f6578f7fc72c32e81ef79e151bc66f2eab3edc96` 保持不变）
-- PR 目标基线源 Blob：`f6578f7fc72c32e81ef79e151bc66f2eab3edc96`
+- PR 目标基线源 Blob：`67b0ebc5634e2d426c9f3ca19556f84ff41b05af`
 
 以上固定值表示当前 PR 目标基线中的 Canonical 根源版本，
 不表示该内容最初形成时的历史提交。
@@ -88,28 +88,84 @@ Transport ACK、HTTP 2xx、Queue Enqueue、AcceptedReceipt、CompilerCompletionR
 
 如果 Payload Storage 和 Metadata DB 分离，必须先持久化暂存不可变 Payload 并验证，再由 Metadata Transaction 引用它。崩溃可以留下孤儿暂存 Blob，但不能暴露指向缺失/可变字节的 Accepted Event。WAL 方案必须有 Durable Commit Marker，将全部接收记录绑定起来。具体 Storage 产品、Replication 和 fsync 要求仍为 OPEN。
 
-## 3. 幂等与认证命名空间
+## 3. 幂等与认证命名空间（规范性 SSOT — Issue #3119）
 
-候选命名空间：
+本文档是 B/E/H/I 幂等命名空间、前置账本校验顺序、语义请求摘要覆盖范围、保留窗口对账与重放边界的唯一规范性 SSOT。`08-bmcp-protocol/h-idempotency-namespace-and-replay-boundary-contract.md` 保持 `Informative`（与 `#3080` 和 `#3324` 对齐），仅按引用镜像上述定义而不引入双权威；配套细化契约见 `idempotency-namespace-and-receipt-verification-closure-contract.md`（`H-IDEMPOTENCY-SSOT-001`）与 `idempotency-digest-and-retention-reconciliation-contract.md`（`H-IDEMPOTENCY-DIGEST-RETENTION-001`）。
 
-`(issuer_ref, authenticated_principal_ref, producer_identity_ref, security_domain_ref, validated_scope_binding, operation_family, caller_idempotency_key)`
+### 3.1 规范性六字段 `HIdempotencyIdentity` 与 B/E/H/I 命名空间映射
 
-- Principal 和 ProducerIdentity 必须来自认证传输/安全上下文，不能来自 Payload 自我声明。
-- ScopeRef 是 B 的类型化领域引用；Scope 本身不授予 Permission。I 决定授权的 Scope Binding，以及规范化 ScopeRef 集合是否/如何参与 Namespace。
-- Security Domain 是 I 管理的隔离边界，不能从任意 Payload 文本推断。
-- Event/Operation Family 用于区分不同语义。
-- 同一个逻辑提交在重连/重试期间保持 Caller Key 不变。
+完整权威查询标识为六元组 `HIdempotencyIdentity = (protocol_domain, authority_ref, tenant_or_scope_ref, operation_kind, key_profile, idempotency_key)`：
 
-Semantic Request Digest 包含不可变 Payload Bytes/Digest、Event Family/Schema、可信 Producer Binding、已验证 Scope/Security Domain Binding、来源/环境身份，以及语义相关的来源时间/内容类型。它排除 Transport Attempt、Retry Time 和仅用于 Trace 的元数据。算法和 Canonicalization Profile 必须带版本；H 的 Wire Canonicalization 仍为 CANDIDATE。
-
-| 已存在的 Key | Digest | 结果 |
+| 元组字段 | Owner / 来源映射 | 规范性绑定规则 |
 |---|---|---|
-| 不存在 | 有效 | 创建一个 Event、Receipt 和 Compile Intent |
-| 已存在 | 规范化语义 Digest 相同 | 返回原 Receipt/Event/Intent/Work Identity 和当前状态；不产生重复副作用 |
-| 已存在 | Digest 不同 | Idempotency Conflict；保留原记录 |
-| 已有 Forget/Retention Tombstone | 任意 Replay | 按策略安全抑制/拒绝；绝不重建 Payload 或 Work |
+| `protocol_domain` | H — 已认证 BMCP 协议判别符 | 固定已注册域值；严禁使用调用方自由文本。 |
+| `authority_ref` | I / H — `canonical_tuple(authenticated_issuer, Principal, ProducerIdentity, tool_ref, security_domain)` | 仅从已认证安全上下文按带版本长度前缀编码派生；`tool_ref` 为已认证且经注册表绑定的 NFC UTF-8 `ToolRef`（1–256 字节）；拒绝 Payload 自我声明。 |
+| `tenant_or_scope_ref` | B / I — 已认证租户绑定 + 已校验 `ScopeContext`（`#3117`） | 与已认证租户绑定的已校验、去重、确定性排序规范 ScopeRef 集合；Scope 本身不授予 Permission。 |
+| `operation_kind` | E / H — 稳定 `operation_family` 枚举 | 隔离不同操作语义，防止跨操作碰撞。 |
+| `key_profile` | H / I — 已批准的 Key Profile ID/版本 | 绑定允许的字节编码、CSPRNG 熵下界与密钥生命周期策略。 |
+| `idempotency_key` | 调用方 — 精确 `caller_key` 字节 | 重连/重试期间逐字节保持不变；严禁裁剪、大小写折叠、填充、截断或重编码。 |
+
+- **Event Store 投影（`h2e-op:v2:`）：** H 到 E 交接通过将全部四个非主体维度投影至 `event_store_operation_family = "h2e-op:v2:" + BASE64URL_NOPAD(UTF8(canonical_protocol_domain)) + ":" + BASE64URL_NOPAD(UTF8(canonical_tool_ref)) + ":" + BASE64URL_NOPAD(UTF8(canonical_operation_family)) + ":" + BASE64URL_NOPAD(UTF8(canonical_key_profile))` 作为 Phase-1 六元素 JCS 主体元组的第六输入，完整保留 Phase-1 Event Store 两段式主键 `(producer_actor_ref[32 bytes], idempotency_key)`（见 `phase-1-event-store-contract.md`）。历史 `h2e-op:v2` 之前记录保持只读隔离，禁止跨查或静默回退。
+
+### 3.2 严格四阶段串行前置账本校验顺序（零未认证投毒）
+
+入口必须严格按顺序串行执行阶段 1–4；阶段 1–3 任一失败必须 Fail-Closed 拒绝，产生**零账本状态写入**，且严禁打开幂等账本执行变更：
+
+1. **阶段 1 — 认证与 Layer-09（`#2915` / `#3220`）验签：** 解析 Layer-09 注册的 `crypto_profile_id` 并强制校验 `kid` 绑定与规范字节序列化。未知/不可用 Profile -> `CRYPTO_PROFILE_UNAVAILABLE`；无效/已撤销/退役实时签名或缺失/不匹配 `kid` -> `SIGNATURE_INVALID`。
+2. **阶段 2 — Key 编码与熵预检：** 校验 §3.3 精确 `caller_key` 长度、字符集与受信任 `key_profile`。失败 -> `IDEMPOTENCY_KEY_INVALID`。
+3. **阶段 3 — 租户与 `ScopeContext` 命名空间绑定：** 从已认证上下文构造完整六字段 `HIdempotencyIdentity`（`#3117`）并校验注册表绑定的 `tool_ref`。失败 -> `SCOPE_INVALID` / `SCOPE_DENIED`。
+4. **阶段 4 — 权威幂等账本读写：** 在线性化点重新校验当前 Scope Authorization（`PermissionEpoch`）与权威 `ForgetFence`，再访问或写入账本。
+
+### 3.3 Key 编码与熵硬阈值
+
+- **长度与字符集：** 闭区间 `22..128` 字节，仅允许 65 字符 URL 安全 ASCII 字符集 `[A-Za-z0-9._-]`（数学最小长度 $\lceil 128 / \log_2(65) \rceil = 22$ 字节以承载 $\ge 128$ bits 熵）。严禁空白字符、Unicode、控制字符或替代编码。
+- **熵下界：** 调用方 Key 必须在已注册 `key_profile` 下由提供 $\ge 128$ bits 熵的 CSPRNG 生成。
+- **历史 `16..21` 字节迁移边界：** 任何携带 `16..21` 字节（或 `<22` / `>128` 字节）Key 的新入口请求必须在阶段 2 Fail-Closed 拒绝并返回 `IDEMPOTENCY_KEY_INVALID`（零账本写入，严禁静默截断、填充或规范化）。既有持久化的 `16..21` 字节历史回执保持只读隔离，仅用于审计、过期与 Forget Tombstone 执行。
+
+### 3.4 回执验签与 Layer-09 密钥轮换消费矩阵
+
+Layer-04 仅消费 Layer-09 `crypto_profile_id` 与 `TrustedKey` 生命周期状态（`#2915` / `#3220`），不定义也不拥有底层密码算法或信任根：
+
+| 密钥 / Profile 状态 | 实时入口准入（阶段 1） | 离线 / 历史归档回放验真 | 确定性错误码（零账本写入） |
+|---|---|---|---|
+| `ACTIVE`（已注册 `crypto_profile_id` + 绑定 `kid`） | 允许 | 允许 | 无 |
+| `RETIRING`（位于 Layer-09 已注册 `rotation_grace_window` 内的 `GRACE`） | **拒绝**（与 `#3220` 实时/历史裁决对齐；旧/宽限密钥严禁授权新的实时受保护入口） | 允许仅用于已注册宽限边界内的已认证历史归档/恢复回放验真 | `SIGNATURE_INVALID`（实时入口） |
+| `RETIRED`（超出宽限边界） | **拒绝** | **拒绝** | `SIGNATURE_INVALID` |
+| `REVOKED`（优先级严格高于宽限期） | **拒绝** | **拒绝** | `SIGNATURE_INVALID` |
+| 未知 / 未注册 / 不可用 `crypto_profile_id` | **拒绝** | **拒绝** | `CRYPTO_PROFILE_UNAVAILABLE` |
+| 缺失或不匹配 `kid` / 签名无效 | **拒绝** | **拒绝** | `SIGNATURE_INVALID` |
+
+### 3.5 Payload 哈希覆盖字段、保留窗口与 Forget 后优先语义
+
+- **规范请求摘要（`aimba:idempotency-request-digest:v1`）：** 采用 RFC 8785 JCS UTF-8 规范化与小写十六进制 `SHA-256(UTF8("aimba:idempotency-request-digest:v1") || 0x00 || canonical_bytes)`。
+  - **必覆盖语义字段：** `profile_id`、`profile_version`（`1`）、`protocol_domain`、`operation_kind`、`authority_ref`（含 `tool_ref` 在内的全部 5 个叶子键）、`tenant_or_scope_ref`、`target_resource_ref`、`operation_method`、`schema_api_version`、`content_type`、`semantic_request_body`（封闭 `CanonicalJcsValueV1` 对象，含语义来源/环境身份与来源时间），以及可选 `semantic_preconditions` 与封闭 5 键 `policy_options`。
+  - **必排除易变/传输字段：** `attempt_id`、`retry_count`、`connection_id`、`session_id`、`trace_id`、`span_id`、`correlation_id`、`arrival_timestamp`、`network_address`、传输头顺序/帧封装、信封签名字节/`kid` 以及非语义展示标签。
+- **双坐标保留窗口对账（`#3120`）：** 仅当同时满足（a）H 权威账本时间 `now_ledger < admitted_at + replay_horizon`，且（b）E 分配坐标满足 `commit_watermark >= commit_watermark_floor` 与 `origin_timestamp_utc >= origin_timestamp_utc_floor` 时允许重放；任一不满足（或命中持久化裁剪键墓碑）均只读 Fail-Closed 返回 `IDEMPOTENCY_WINDOW_EXPIRED`（严禁重新追加）。
+- **Forget 后墓碑最高优先级（`#3120`）：** 已提交 `ForgetFence` 将该身份原子转换为不可逆、不可重建的墓碑（擦除规范元组、调用方 Key、Payload 与 Payload 摘要）。在 Scope Authorization 之后，墓碑查询优先级高于活跃回执、保留窗口与摘要比较，无条件返回 `FORGOTTEN_TOMBSTONE`（零披露、零复活）。
+
+| 阶段 4 账本观测（严格优先级） | Digest / 窗口 | 确定性结果 |
+|---|---|---|
+| Scope Authorization 拒绝、已撤销或不确定 | 任意 | `SCOPE_DENIED`（零披露、零写入） |
+| 命中权威 Forget Tombstone | 任意 | `FORGOTTEN_TOMBSTONE`（非披露、零复活、零写入） |
+| 命中裁剪键墓碑或超出 H/E 保留窗口 | 任意 | `IDEMPOTENCY_WINDOW_EXPIRED`（只读、严禁重新追加） |
+| 存在活跃 Key 且位于 H/E 保留边界内 | 规范化语义 Digest 相同 | 返回原 Receipt/Event/Intent/Work Identity 和当前已授权状态；不产生重复副作用 |
+| 存在活跃 Key 且位于 H/E 保留边界内 | 规范化语义 Digest 不同 | `IDEMPOTENCY_CONFLICT`；原记录保持不可变；零写入 |
+| 不存在活跃/墓碑记录且满足下界 | 有效 | 原子保留六字段元组 + 不可变摘要，提交单个 Event、Receipt 与 Compile Intent |
 
 Receipt Replay 读取原记录，不重新运行 Compilation、不延长 Retention，也不绕过当前 Authorization/Forget。受控 Recompile 使用新的 DerivationRunId，并且必须通过当前 I/D 检查。
+
+### 3.6 可机检负向 Fail-Closed 验证矩阵（`N-01`..`N-08`，执行状态：`NOT RUN`）
+
+| 向量 ID | 错误码（`SCREAMING_SNAKE_CASE`） | 触发 / 违规条件 | 预期阶段与零写入断言 |
+|---|---|---|---|
+| `N-01` | `CRYPTO_PROFILE_UNAVAILABLE` | 未知、未注册或不可用的 Layer-09 `crypto_profile_id` 解析器 | 阶段 1 拒绝；未打开账本；写入数 = `0`。 |
+| `N-02` | `SIGNATURE_INVALID` | 伪造/篡改签名、缺失或不匹配 `kid`、`REVOKED`/`RETIRED` 密钥或实时入口使用 `RETIRING`/`GRACE` 密钥 | 阶段 1 拒绝；未打开账本；写入数 = `0`。 |
+| `N-03` | `IDEMPOTENCY_KEY_INVALID` | Key `<22` 字节（含历史 `16..21` 字节）、`>128` 字节、含非 `[A-Za-z0-9._-]` 字节或不受信任 `key_profile` | 阶段 2 拒绝；未打开账本；写入数 = `0`。 |
+| `N-04` | `IDEMPOTENCY_CONFLICT` | 活跃窗口内相同六字段 `HIdempotencyIdentity` 但 `aimba:idempotency-request-digest:v1` 摘要不同 | 阶段 4 只读拒绝；原记录不变；写入数 = `0`。 |
+| `N-05` | `IDEMPOTENCY_WINDOW_EXPIRED` | 重放达到/超过 `admitted_at + replay_horizon`、低于 `(commit_watermark_floor, origin_timestamp_utc_floor)` 或命中裁剪键墓碑 | 阶段 4 只读拒绝；不重新追加；写入数 = `0`。 |
+| `N-06` | `FORGOTTEN_TOMBSTONE` | 重放命中已提交 Forget 墓碑或 Forget 状态新鲜度不确定 | 阶段 4 只读非披露拒绝；零复活；写入数 = `0`。 |
+| `N-07` | `DIGEST_PROFILE_UNSUPPORTED` | 缺失、未注册或不支持的请求摘要 Profile ID/版本 | 前置账本拒绝；未打开账本；写入数 = `0`。 |
+| `N-08` | `DIGEST_PROFILE_MISMATCH` | 跨版本摘要比较或已记录摘要 Profile 版本不可用 | 阶段 4 只读拒绝/隔离；绝不等价比较；写入数 = `0`。 |
 
 ## 4. 编译完成证据独立于 Work 生命周期
 
@@ -196,7 +252,7 @@ Accepted 只是 Custody/Receipt 声明。绝不能描述为已编译、已保存
 ### 2. Receipt 与 Idempotency Identity
 
 - AcceptedReceiptId 对一个被接受的逻辑提交保持不可变。
-- CallerIdempotencyKey 的 Scope 由已认证 Issuer + Principal + ProducerIdentity + Security Domain + 已验证 Scope Binding + Operation Family 确定。准确 Canonical ScopeRef Encoding 仍由 B/I/H 决定。
+- CallerIdempotencyKey 的 Scope 由 §3.1 规范性六字段 `HIdempotencyIdentity = (protocol_domain, authority_ref, tenant_or_scope_ref, operation_kind, key_profile, idempotency_key)` 与已校验、去重、确定性排序的规范 `ScopeContext`（`#3117` / `#3119`）及 `h2e-op:v2:` Event Store 投影确定。
 - SemanticRequestDigest 绑定不可变 Payload Bytes/Digest、Event/Schema Family、已认证 Producer Binding、已验证 Scope/Security Domain 和语义来源身份。排除 Retry Count、Transport Attempt、Retry Timestamp 和仅用于 Trace 的元数据。
 - CompileIntentId 和 ProducerWorkItemId 必须持久化，并与原 Receipt 一起返回/恢复。Retry 不创建新的逻辑 Work ID。
 - 每次执行 Attempt 都使用新的 AttemptId；每条不同 Recompile/Run Lineage 使用新的 DerivationRunId。
@@ -236,8 +292,8 @@ E 原样保存 D 签发的 CanonicalCommitCursor：每个 Canonical Memory Autho
 ### 6. OPEN Receipt 决策
 
 - OPEN-REC-01：AcceptedReceipt + Payload Ref + Idempotency Row + CompileIntent/Outbox 的 Storage Transaction/WAL 持久性、Replication 和崩溃恢复配置。
-- OPEN-REC-02：Canonical Semantic Digest 算法/规范化版本，以及 B/H Typed Identity/Scope Serialization。
-- OPEN-REC-03：Idempotency/Tombstone 保留期限和 Forget 后安全披露策略（I 拥有）。
+- OPEN-REC-02（**Phase 1 纯架构契约已闭环，#3119**）：规范语义摘要 Profile `aimba:idempotency-request-digest:v1`（RFC 8785 JCS + SHA-256）、六字段 `HIdempotencyIdentity` 与 `h2e-op:v2:` Event Store 投影已在 §3.1 与 §3.5 冻结。
+- OPEN-REC-03（**Phase 1 纯架构契约已闭环，#3119 / #3120**）：H/E 双坐标保留窗口（`IDEMPOTENCY_WINDOW_EXPIRED`）与非披露 Forget 后墓碑优先级（`FORGOTTEN_TOMBSTONE`）已在 §3.5 冻结（部署数值保留期限仍由 I 策略配置）。
 - OPEN-REC-04：D 对 Producer Registration、Dependency Registration、Publication 和 Terminal Completion 的准确 Lookup Operation/Error Code。
 - OPEN-REC-05：Recompile Registration 形式（子 Work Item 还是新登记 Work Item）由 D 决定。
 
@@ -283,7 +339,7 @@ AcceptedReceipt 自身的持久化 Commit Profile 仍由 OPEN-REC-01 单独跟�
 
 ### 重复提交与 Replay
 
-- Candidate Idempotency Namespace 仍等待 B/H/I 协议：已认证 Issuer + Principal + ProducerIdentity + Security Domain + Validated Scope Binding + Operation Family + Caller Key。Payload ActorRef/ProducerId/ScopeRef 都是声明，不是认证。
+- 规范性 B/E/H/I 幂等命名空间（按 `#3119` §3.1 收敛）：六字段 `HIdempotencyIdentity = (protocol_domain, authority_ref, tenant_or_scope_ref, operation_kind, key_profile, idempotency_key)`，由 §3.2 四阶段串行前置账本门禁强制执行（`22..128` 字节 `[A-Za-z0-9._-]` CSPRNG Key、Layer-09 `crypto_profile_id` 验签）。Payload ActorRef/ProducerId/ScopeRef 都是声明，不是认证。
 - 相同 Namespace/Key + 相同 Semantic Digest 返回原 AcceptedReceiptId、EventRef、CompileIntentId、ProducerWorkItemId 和当前已授权状态；不产生第二个 Event、Registration、Compile 或 Canonical 副作用。
 - 相同 Namespace/Key + 不同 Digest 返回 IDEMPOTENCY_CONFLICT，原记录保持不可变。
 - Receipt Commit 未知时使用相同 Namespace/Key/Digest 解析；不得创建新 Key、乐观返回成功或 Dispatch 重复 Work。
@@ -292,7 +348,7 @@ AcceptedReceipt 自身的持久化 Commit Profile 仍由 OPEN-REC-01 单独跟�
 - Recompile 不等于重复 Accepted Submission：使用新的关联 DerivationRunId，不产生新 AcceptedReceipt；OPEN-RECOMPILE-01 管理子 WorkItem 重新 Admission。
 - D Registration/Dependency/Publication/Terminal ACK 丢失时，使用原 Operation ID/Digest。UNKNOWN 意味着 Artifact 保持 Private 且 Barrier 保持打开。
 
-Canonical Digest Profile、Typed Identity Serialization、Retention Horizon 和 Forget 后 Receipt 安全披露仍由 B/H/I/Storage 决定，当前 OPEN。没有任何 Wire Schema 或保留期限被冻结。
+Canonical Digest Profile（`aimba:idempotency-request-digest:v1`）、六字段类型化身份序列化（`h2e-op:v2:`）、H/E 双坐标保留窗口对账（`IDEMPOTENCY_WINDOW_EXPIRED`）与 Forget 后非披露墓碑优先级（`FORGOTTEN_TOMBSTONE`）已在 §3.1–§3.6（`#3119`）收敛；部署数值保留期限仍由 I 策略配置，下游运行时一致性验证仍为 `NOT RUN`。
 
 ### Typed Cursor 与 Fence Generation Namespace — E 的明确契约
 
