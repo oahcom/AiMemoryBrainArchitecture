@@ -13,7 +13,7 @@ date: "2026-12-10"
 repository: oahcom/AiMemoryBrainArchitecture
 pull_request: 3606
 base_branch: release/2026-12-11
-base_commit_sha: "1f8951c616543f016acb9291eaf81462b4ef7876"
+base_commit_sha: "dc1ef060d3ac9a7d639e4e94993e80a3c9d344f8"
 scope:
   objective: "Sync PR #3606 onto latest origin/release/2026-12-11 and register 1-to-1 Work Item AID-2027-559 covering all 3 changed documentation files."
   in_scope:
@@ -37,7 +37,7 @@ evidence:
 documentation:
   - path: "03-memory-brain/index-watermark-contiguity-and-consumer-conformance-contract.md"
     relationship: design
-    blob_sha: "f5dfe0d1f184e2f93bdf7a6fc25df47e1fddb027"
+    blob_sha: "4ef6c573b30992522349828727072e54fb68d3f0"
   - path: "docs/en/03-memory-brain/index-watermark-contiguity-and-consumer-conformance-contract.md"
     relationship: reference
   - path: "docs/zh-CN/03-memory-brain/index-watermark-contiguity-and-consumer-conformance-contract.md"
@@ -52,9 +52,9 @@ implementation:
   tests:
     - "python3 scripts/ci/check_work_item_manifest_schema.py --workspace"
     - "python3 scripts/ci/check_work_item_documentation_links.py"
-    - "python3 scripts/ci/check_session_identity.py --preflight --base-ref 1f8951c616543f016acb9291eaf81462b4ef7876"
+    - "python3 scripts/ci/check_session_identity.py --preflight --base-ref dc1ef060d3ac9a7d639e4e94993e80a3c9d344f8"
     - "python3 scripts/ci/check_work_item_placeholders.py"
-    - "python3 scripts/ci/check_repository_hygiene.py --base 1f8951c616543f016acb9291eaf81462b4ef7876 --head HEAD"
+    - "python3 scripts/ci/check_repository_hygiene.py --base dc1ef060d3ac9a7d639e4e94993e80a3c9d344f8 --head HEAD"
     - "python3 scripts/check_bilingual_docs.py"
     - "python3 scripts/check_source_revision_pointers.py"
     - "python3 scripts/ci/check_line_endings.py"

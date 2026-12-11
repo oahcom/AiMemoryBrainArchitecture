@@ -53,10 +53,10 @@ The exact initial pre-governance backfill task prompt (executed on `2026-12-10` 
 
 ## Provenance & Release-Branch Alignment Note
 - `prompt-v1.md` is preserved verbatim without modification as the immutable historical registration prompt from `2026-12-10` (explaining its `release/2026-12-10` and `Closes #3440` wording, as well as the `2026-12-10` `PR_BOUND` claim event).
-- On `2026-12-11`, PR `#3606` was rebased onto the active daily release branch `origin/release/2026-12-11` (`1f8951c616543f016acb9291eaf81462b4ef7876`), aligned to `Refs #3440` in the PR body per release-train non-closing policy until final acceptance, and updated in §2.1 & `GATE-SR-WMK-02` to specify the `Owner D`-signed `CommittedNoOpCoverageCredential` verification contract (`f5dfe0d1f184e2f93bdf7a6fc25df47e1fddb027`).
+- On `2026-12-11`, PR `#3606` was rebased onto the active daily release branch `origin/release/2026-12-11` (`dc1ef060d3ac9a7d639e4e94993e80a3c9d344f8`), aligned to `Refs #3440` in the PR body per release-train non-closing policy until final acceptance, and updated in §2.1 & `GATE-SR-WMK-02` to specify the `Owner D`-signed `CommittedNoOpCoverageCredential` verification contract with byte-level binary framing, golden `Ed25519` vector (`228` bytes), and `TrustedKey` lifecycle (`4ef6c573b30992522349828727072e54fb68d3f0`).
 
 ## AI-visible output
-- Synced PR #3606 onto `origin/release/2026-12-11` (`1f8951c616543f016acb9291eaf81462b4ef7876`, `behind_by == 0`), pinning root spec blob `f5dfe0d1f184e2f93bdf7a6fc25df47e1fddb027` across EN/ZH mirrors and `manifest.yaml`.
+- Synced PR #3606 onto `origin/release/2026-12-11` (`dc1ef060d3ac9a7d639e4e94993e80a3c9d344f8`, `behind_by == 0`), pinning root spec blob `4ef6c573b30992522349828727072e54fb68d3f0` across EN/ZH mirrors and `manifest.yaml`.
 - Claimed `AID-2027-559` atomically (`refs/heads/aid-claims/AID-2027-559`, `PR_BOUND` event ref) with 0 changes to `crates/**`, `14-ai-development/work-items/INDEX.md`, or `main`.
 
 ## Verification boundary

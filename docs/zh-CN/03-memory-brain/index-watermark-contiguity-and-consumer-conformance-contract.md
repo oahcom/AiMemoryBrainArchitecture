@@ -50,7 +50,7 @@ document_metadata:
 # 索引水位线连续性（无空洞推进）、消费者合规矩阵与 RYW 围栏契约（`SR18-02`）
 
 - 源规范：[根级完整规范文档](../../../03-memory-brain/index-watermark-contiguity-and-consumer-conformance-contract.md)
-- 源版本：f5dfe0d1f184e2f93bdf7a6fc25df47e1fddb027
+- 源版本：4ef6c573b30992522349828727072e54fb68d3f0
 - 英文对应：[Index Watermark Contiguity, Consumer Conformance Matrix, and RYW ForgetFence Contract](../../en/03-memory-brain/index-watermark-contiguity-and-consumer-conformance-contract.md)
 - 状态：`Under-Review` / `Unverified`（面向 Issue `#3440` / `SR18-02` 的 Stage-1 Pure-Arch 规范契约；补充 `03-memory-brain/commit-cursor-semantics.md` 并严格保留其 §2/§3/§4/§6/§7/§8 归属与类型化游标不变量，并与 `01-system-architecture/forget-fence-and-completion-contract.md` 的作用域 `ForgetFenceCursor` 谱系语义对齐，与 `#3411`、`#3374`、`#3254` 零重叠；严格绑定 `I-01`、`I-13`、`I-16`、`I-20`、`I-23`/`I-24` 与 `GOV-DOC-001`/`GOV-DOC-002`，**严禁**新增 `traceability-invariant`）。
 
@@ -82,11 +82,16 @@ document_metadata:
 
 ### 2.1 `Owner D` 签发 `CommittedNoOpCoverageCredential` 验签契约
 
-任何用于关闭空洞的已提交 `NO_OP` 覆盖凭证必须（MUST）满足以下规范模式与 Fail-Closed 验签规则：
-- **规范签名载荷（Canonical Signed Payload）**：`{ schema_version: "sr18-02.committed_noop_credential.v1", issuer_id, key_id, consumer_id, authority_identity, epoch_or_incarnation, tenant_id, shard_id, gap_start_seq, gap_end_seq, issued_at_ms, signature_alg: "Ed25519", signature }`，其中 `gap_start_seq <= gap_end_seq` 且 `issuer_id` 必须（MUST）匹配 `partition.authority_identity` 对应的权威 `Owner D` 身份。
-- **规范签名原文字节表示**：域分离前缀 `b"AMBA-SR18-02-COMMITTED-NOOP-V1\x00"` 后接 `(schema_version, issuer_id, key_id, consumer_id, authority_identity, epoch_or_incarnation, tenant_id, shard_id, gap_start_seq, gap_end_seq, issued_at_ms, signature_alg)` 的确定性长度前缀 UTF-8 / 大端 `uint64` 编码（不含 `signature`）。
-- **受信任验签密钥权威与密钥生命周期**：`Owner F` 及任何验签消费者必须（MUST）仅从权威 `Owner I` / `Owner D` 密钥信任注册表解析 `(issuer_id, key_id)`（绝不得信任凭证内嵌的未鉴权公钥）。在计划密钥轮换期间，`Owner D` 可发布重叠生效的多个 `key_id`；任何已撤销、已过期、未知或签发方错误的 `key_id` 必须（MUST）立即对未应用凭证 Fail-Closed 验签失败。
-- **Fail-Closed 验签失败处置**：缺失字段、`ABORTED` 标记、错误 `issuer_id`、未知/已撤销/已过期 `key_id`、`Ed25519` 签名不匹配、载荷字段被篡改、跨分区元组失配或 `consumer_id` 不匹配均必须（MUST）以 `REJECTED_INVALID_NOOP_CREDENTIAL` Fail-Closed 拒收，保持 `highest_contiguous_cursor` 不变并维持空洞 `OPEN`（或超时转入 `STALLED_GAP`）。
+任何用于关闭空洞的已提交 `NO_OP` 覆盖凭证必须（MUST）满足以下规范模式、字节级帧编码、`TrustedKey` 生命周期与 Fail-Closed 验签规则：
+- **规范签名载荷（Canonical Signed Payload）**：`{ schema_version: "sr18-02.committed_noop_credential.v1", issuer_id, key_id, consumer_id, authority_identity, epoch_or_incarnation, tenant_id, shard_id, gap_start_seq, gap_end_seq, issued_at_ms, signature_alg: "Ed25519", signature }`，其中 `gap_start_seq <= gap_end_seq`，`gap_start_seq` / `gap_end_seq` / `issued_at_ms` 为无符号 64 位整数（`0 <= v <= 2^64 - 1`，`issued_at_ms > 0`），`issuer_id` 必须（MUST）匹配 `partition.authority_identity` 对应的权威 `Owner D` 身份，且 `signature` 为 64 字节原始 `Ed25519` 签名，在线路/JSON 传输中编码为 **128 字符小写十六进制字符串**（`^[0-9a-f]{128}$`，严格解码为 64 字节；大写、`0x` 前缀、base64 或非 64 字节长度必须（MUST）拒收）。
+- **规范签名原文字节表示**：域分离前缀 `b"AMBA-SR18-02-COMMITTED-NOOP-V1\x00"`（31 字节）紧接全部 12 个非签名字段的有序拼接：
+  1. 每个字符串字段（`schema_version`、`issuer_id`、`key_id`、`consumer_id`、`authority_identity`、`epoch_or_incarnation`、`tenant_id`、`shard_id`、`signature_alg`）必须（MUST）为非空、不含 ASCII 控制字符、经 Unicode **NFC 规范化**的 UTF-8，编码为 **大端 `uint32` 字节长度前缀**（`>I`，4 字节）后接精确 UTF-8 字节序列。
+  2. 每个整数字段（`gap_start_seq`、`gap_end_seq`、`issued_at_ms`）必须（MUST）无长度前缀地编码为 **8 字节大端无符号 `uint64`**（`>Q`）。
+  3. **黄金正向互操作测试向量（`Ed25519`）**：对于 `(schema_version="sr18-02.committed_noop_credential.v1", issuer_id="owner-d-authority-01", key_id="key-2026-12-11-active", consumer_id="owner-f-index-main", authority_identity="auth-01", epoch_or_incarnation="epoch-07", tenant_id="tenant-alpha", shard_id="shard-00", gap_start_seq=101, gap_end_seq=101, issued_at_ms=1796970000000, signature_alg="Ed25519")` 与原始 Ed25519 公钥 `be7bd6d4018af91c23ddac699312b91c50b603232034b0efcf11e64e709c1472`，规范原文字节长度为 `228` 字节，`SHA-256 = 365245b274627bfe110a1dee18b3d75afe2211a80a13ae4aa9154a4cad5f53f8`，合法签名 `signature = f95d3b92a4c8a1b54413f4cfefb3d0b1c7880f7367e6c71ba02fd86863e13db4b3fd3d823b466f5c524d5838a1cf42bc9040633c0a6e2ed5283676690628940f`（必须（MUST）验签 `PASS`）。
+- **受信任验签密钥权威与 `TrustedKey` 生命周期**：`Owner F` 及任何验签消费者必须（MUST）仅从权威 `Owner I` / `Owner D` 密钥信任注册表解析 `(issuer_id, key_id)`（`09-security-governance/threat-model-and-adversarial-test-plan.md` §3、`09-security-governance/audit-and-exception-governance.md` §2；绝不得信任凭证内嵌的未鉴权公钥）。接受判定严格绑定于 `TrustedKey.state`：
+  - **接受状态**：`ACTIVE` 或 `GRACE`（处于有限轮换宽限窗口内）**仅当**满足 `not_before <= verify_now_ms <= not_after` 且 `not_before <= issued_at_ms <= not_after`。
+  - **拒收状态**：`REVOKED`（无论时间戳如何均立即拒收）、`RETIRED`（对所有实时/未应用凭证均拒收）、`UNKNOWN`、错误 `issuer_id`，或处于 `[not_before, not_after]` 之外的任意密钥（尚未生效 `verify_now_ms < not_before` 或已过期 `verify_now_ms > not_after`）。
+- **Fail-Closed 验签失败处置**：缺失字段、`ABORTED` 标记、格式错误/非 NFC/非 128 位小写十六进制 `signature`、错误 `issuer_id`、`UNKNOWN` / `REVOKED` / `RETIRED` / 尚未生效 / 已过期 `key_id`、`Ed25519` 签名不匹配、载荷字段被篡改、跨分区元组失配或 `consumer_id` 不匹配均必须（MUST）以 `REJECTED_INVALID_NOOP_CREDENTIAL` Fail-Closed 拒收，保持 `highest_contiguous_cursor` 不变并维持空洞 `OPEN`（或超时转入 `STALLED_GAP`）。
 
 ## 3. E / F / G 下游消费者合规矩阵
 
@@ -109,7 +114,7 @@ document_metadata:
 ## 5. 可证伪验收门禁（`GATE-SR-WMK-01`..`06`）
 
 1. **`GATE-SR-WMK-01`**：乱序注入 `seq=102, 103` 并延迟 `seq=101` 时，`highest_contiguous_cursor` 严格停留在 `100`，且 `in_flight_gaps` 记录 `[{ gap_start_seq: 101, gap_end_seq: 101, gap_state: OPEN }]`。
-2. **`GATE-SR-WMK-02`**：`seq=101` 超过 `max_gap_wait_ms` 未达时转入 `STALLED_GAP` 且水位绝不越过 `100`；针对 `seq=101` 注入 `ABORTED` 墓碑、未签名凭证、伪造 `Ed25519` 签名、载荷篡改凭证、错误 `issuer_id`、已撤销/未知 `key_id`、跨分区元组失配或 `consumer_id` 不匹配凭证时 100% Fail-Closed 拒收（`REJECTED_INVALID_NOOP_CREDENTIAL`）并保持 `highest_contiguous_cursor == 100`，仅在经验证的绑定到精确 `consumer_id` 与分区的 `Owner D` 已提交 `NO_OP` 覆盖凭证（`RESOLVED_COMMITTED_NO_OP`）或快照+重放 `REBUILDING` 完成后才允许推进。
+2. **`GATE-SR-WMK-02`**：`seq=101` 超过 `max_gap_wait_ms` 未达时转入 `STALLED_GAP` 且水位绝不越过 `100`；§2.1 黄金 `Ed25519` 测试向量在 `ACTIVE`（或窗口内 `GRACE`）密钥下验签 `PASS`，而针对 `seq=101` 注入 `ABORTED` 墓碑、未签名凭证、非规范编码/十六进制、伪造 `Ed25519` 签名、载荷篡改凭证、错误 `issuer_id`、`UNKNOWN`/`REVOKED`/`RETIRED`/已过期/尚未生效（`< not_before`）`key_id`、跨分区元组失配或 `consumer_id` 不匹配凭证时 100% Fail-Closed 拒收（`REJECTED_INVALID_NOOP_CREDENTIAL`）并保持 `highest_contiguous_cursor == 100`，仅在经验证的绑定到精确 `consumer_id` 与分区的 `Owner D` 已提交 `NO_OP` 覆盖凭证（`RESOLVED_COMMITTED_NO_OP`）或快照+重放 `REBUILDING` 完成后才允许推进。
 3. **`GATE-SR-WMK-03`**：跨崩溃重启重放同一批次 `3x` 后，索引/投影状态、`acknowledged_forget_fences` 与 `highest_contiguous_cursor` 逐字节一致（`I-16`）。
 4. **`GATE-SR-WMK-04`**：同一分区存在两条并发活动围栏谱系 `L1 = (scope_A, op_1, gen=2, digest_1)` 与 `L2 = (scope_A, op_2, gen=1, digest_2)` 时，仅确认 `L2`（或 `L1` 滞后于 `gen=1`）会导致 `STRICT_RYW` 与 `BOUNDED_WAIT_OR_STALE_FLAG` 100% 返回 `REJECTED_FORGET_FENCE`；确认 `L1` 达到 `gen=2` 时保留 `L2` 不被覆盖，仅当全部活动谱系均满足精确 `(fence_scope_key, forget_operation_id, target_set_digest)` 对齐时方可放行读取；尝试在 `L1` 上回退 `fence_generation` 或提供不匹配的 `fence_scope_key` 时 100% Fail-Closed 拒收。
 5. **`GATE-SR-WMK-05`**：单个 `scope_key` 进入 `STALLED_GAP` 时，其他 `scope_key` 分区水位零停滞（`I-13`）。
