@@ -68,9 +68,9 @@ Captured verbatim in `14-ai-development/work-items/AID-2027-1013/prompt-v1.md` (
 - `.github/workflows/fast-track-automerge.yml` (blob `5b16a72896b072c308420ca2563fb955359cba20`)
 - `.github/workflows/fast-track-train-verify.yml` (blob `3a9118ea0fdcb3a6c1e1b1faac75c159f0a83eb8`)
 - `scripts/ci/fast_track/owner_ack_validator.py` (blob `6f661fab67bca95e91c38b3feb1acb4d40e5b80a`)
-- `scripts/ci/fast_track/serial_automerge_engine.py` (blob `0cd591cd8cbed04fe39ed8a90e3f23e59b958404`)
+- `scripts/ci/fast_track/serial_automerge_engine.py` (blob `a4257c51faff324f47e6786350c495ded994c2d9`)
 - `tests/ci/fast_track/test_owner_ack_validator_p1.py` (blob `5609b467d15b4fa0e244ebedb2879a36b1ed8c3b`)
-- `tests/ci/fast_track/test_serial_automerge_engine.py` (blob `729dee84a30c61c91eb6bad1c1045cfffdaec6aa`)
+- `tests/ci/fast_track/test_serial_automerge_engine.py` (blob `161ad07f344dbac5c7a36085050e14c2fcb801d7`)
 - Work Item bundle: `14-ai-development/work-items/AID-2027-1013/{manifest.yaml,prompt-v1.md,session-evidence.md}` (zero `04-memory-compiler/`, zero `crates/**`, zero `INDEX.md` edits).
 
 ## Verification boundary
