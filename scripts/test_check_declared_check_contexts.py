@@ -12,6 +12,7 @@ say INCOMPLETE (2), never PASS (0).
 """
 
 import io
+import os
 import shutil
 import tempfile
 import unittest
@@ -56,6 +57,11 @@ class DeclaredCheckContextsTest(unittest.TestCase):
     def setUp(self):
         self.root = Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, self.root, True)
+        orig_base_ref = os.environ.pop("GITHUB_BASE_REF", None)
+        if orig_base_ref is not None:
+            self.addCleanup(os.environ.__setitem__, "GITHUB_BASE_REF", orig_base_ref)
+        else:
+            self.addCleanup(os.environ.pop, "GITHUB_BASE_REF", None)
         (self.root / ".github" / "workflows").mkdir(parents=True)
         (self.root / "14-ai-development").mkdir(parents=True)
 
@@ -322,6 +328,25 @@ class DeclaredCheckContextsTest(unittest.TestCase):
             rc = checker.main(self.root, branches=["main", "release/2026-12-12"])
         self.assertEqual(rc, 2, errors.getvalue())
         self.assertIn("branches/release/2026-12-12", errors.getvalue())
+
+    def test_incomplete_when_github_base_ref_release_payload_cannot_be_read(self):
+        """Multi-branch GITHUB_BASE_REF fetch failures return INCOMPLETE (2)."""
+        self.write(DOC, DOC_TEXT)
+        self.write(".github/workflows/gates.yml", WORKFLOW)
+        os.environ["GITHUB_BASE_REF"] = "release/2026-12-12"
+
+        def unreachable(**_kwargs):
+            raise OSError("connection refused")
+
+        original = checker.fetch_protected_contexts
+        checker.fetch_protected_contexts = unreachable
+        self.addCleanup(setattr, checker, "fetch_protected_contexts", original)
+        errors = io.StringIO()
+        with redirect_stdout(io.StringIO()), redirect_stderr(errors):
+            rc = checker.main(self.root)
+        self.assertEqual(rc, 2, errors.getvalue())
+        self.assertIn("branches/main.protection.required_status_checks.contexts", errors.getvalue())
+        self.assertIn("OSError: connection refused", errors.getvalue())
 
 
 if __name__ == "__main__":

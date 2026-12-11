@@ -75,7 +75,7 @@ The exact Batch-162 task prompt is archived verbatim in `14-ai-development/work-
 - Refactored `scripts/check_required_contexts_merge_group.py` to `yaml.safe_load` AST (rejecting missing `merge_group`, `paths:`/`paths-ignore:` bypasses, constant-false `if:`, and duplicate job keys/names) with unit tests.
 - Extended `scripts/check_declared_check_contexts.py` to support both `main` and `release/*` branches with unit tests.
 - Fixed `scripts/check_governance_operation_traceability.py` (`require_group_closure: bool = True` default and dead `len(values) != 5` branch removed) with unit tests.
-- Implemented `scripts/run_gate_mutation_suite.py` (100% kill rate across 10 mutants over 6 core meta-gate modules) and wired reachable unit tests under `tests/merge_group/`.
+- Implemented `scripts/run_gate_mutation_suite.py` (100% kill rate across 13 mutants over 6 core meta-gate modules) and wired reachable unit tests under `tests/merge_group/`.
 - Strictly preserved zero changes to `crates/**`, `14-ai-development/work-items/INDEX.md`, and protected workflow files.
 
 ## Verification boundary
