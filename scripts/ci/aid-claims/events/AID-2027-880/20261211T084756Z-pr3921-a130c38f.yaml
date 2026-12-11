@@ -1,0 +1,12 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261211T084756Z-pr3921-a130c38f
+work_item_id: AID-2027-880
+actor: oahcom
+created_at: '2026-12-11T08:47:56Z'
+reason: 'Rollup PR #3921 absorbs closed predecessor PR claim (Track CH27)'
+related_pr: 3921
+claim_ref_sha: 9d1ef27a8ecc1cacb7e4cffcfe56cb9479588add
+issue_number: null
+source_branch: feat/sec14-06-closed-world-producer-ghost-writer-3409
+repository: oahcom/AiMemoryBrainArchitecture
