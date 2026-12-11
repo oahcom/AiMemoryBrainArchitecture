@@ -1,5 +1,12 @@
 #!/usr/bin/env python3
-"""SEC12-06 (Issue #3334) 2025-2026 AI / MCP / SQLite CVE Red-Team Regression Gate.
+"""SEC12-06 (Issue #3334) 2025-2026 AI / MCP / SQLite CVE Architecture Contract & Reference Guard Self-Test.
+
+Scope & Honesty Boundary:
+  This gate is an **architecture contract / reference guard self-check** (架构契约/参考守卫自检)
+  written in Python. It verifies the normative fail-closed guard contracts and G3 governance
+  document presence, and does **NOT** execute red-team tests against production `crates/**`
+  Rust implementations. Production Rust runtime red-team coverage must be enforced separately
+  inside the `crates/**` test suite.
 
 Implements and self-tests fail-closed security guards for all 9 practical CVE
 regression vectors required by Issue #3334 §7.2 (G2):
@@ -563,7 +570,9 @@ def check_g3_repo_contracts(root: Path) -> list[str]:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="SEC12-06 9-vector CVE Red-Team Regression Gate")
+    parser = argparse.ArgumentParser(
+        description="SEC12-06 9-vector CVE Architecture Contract / Reference Guard Self-Test (non-production; excludes crates/**)"
+    )
     parser.add_argument("--root", type=Path, default=Path("."))
     parser.add_argument("--self-test", action="store_true", help="Run all 9 RT-CVE-* fail-closed vectors")
     parser.add_argument("--json", action="store_true")
@@ -578,6 +587,12 @@ def main(argv: list[str] | None = None) -> int:
             json.dumps(
                 {
                     "ok": not all_errors,
+                    "scope": "architecture_contract_reference_guard_self_test",
+                    "covers_production_crates": False,
+                    "scope_note": (
+                        "Architecture contract / reference guard self-check only "
+                        "(does NOT cover production crates/** Rust implementations)."
+                    ),
                     "vectors_total": len(results),
                     "vectors_passed": sum(1 for r in results if r["passed"]),
                     "results": results,
@@ -587,6 +602,10 @@ def main(argv: list[str] | None = None) -> int:
             )
         )
     else:
+        print(
+            "SCOPE\tarchitecture-contract-reference-guard-self-test "
+            "(non-production: does NOT cover crates/** Rust implementations)"
+        )
         for row in results:
             tag = "PASS" if row["passed"] else "FAIL"
             print(f"{tag}\t{row['vector']}\t{row['cve']}\t{row['detail']}")

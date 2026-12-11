@@ -766,6 +766,94 @@ class TestCheckApprovalDSSE(unittest.TestCase):
             self.assertFalse(rep.ok)
             self.assertTrue(any("in-place mutation" in e for e in rep.errors))
 
+    def test_missing_records_dir_fails_closed_in_strict_and_ratchet(self) -> None:
+        """P1-1 regression: deleted/missing records_dir must fail closed in both strict and ratchet modes."""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self._write_trusted_roots(root)
+            # Ensure records_dir does not exist.
+            self.assertFalse((root / dsse.RECORDS_DIR).exists())
+
+            rep_strict = dsse.validate_repository(root, mode="strict")
+            self.assertFalse(rep_strict.ok)
+            self.assertTrue(any("directory not found" in e for e in rep_strict.errors), rep_strict.errors)
+            self.assertEqual(dsse.main(["--root", str(root), "--mode", "strict"]), 1)
+
+            rep_ratchet = dsse.validate_repository(root, mode="ratchet")
+            self.assertFalse(rep_ratchet.ok)
+            self.assertTrue(any("directory not found" in e for e in rep_ratchet.errors), rep_ratchet.errors)
+            self.assertEqual(dsse.main(["--root", str(root), "--mode", "ratchet"]), 1)
+
+    def test_filename_stem_mismatch_rejected_in_ratchet_mode(self) -> None:
+        """P1-2 regression: APR-2026-9999.yaml claiming grandfathered record_id APR-2026-0001 must fail in ratchet mode."""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self._write_trusted_roots(root)
+            rec_dir = root / dsse.RECORDS_DIR
+            rec_dir.mkdir(parents=True, exist_ok=True)
+            (rec_dir / "APR-2026-9999.yaml").write_text(
+                'schema_version: 1\nrecord_id: "APR-2026-0001"\ndocument_path: "spoofed.md"\n',
+                encoding="utf-8",
+            )
+            rep = dsse.validate_repository(root, mode="ratchet")
+            self.assertFalse(rep.ok)
+            self.assertEqual(rep.grandfathered_v1, [])
+            self.assertTrue(
+                any("filename stem 'APR-2026-9999' does not match record_id 'APR-2026-0001'" in e for e in rep.errors),
+                rep.errors,
+            )
+            self.assertEqual(dsse.main(["--root", str(root), "--mode", "ratchet"]), 1)
+
+    def test_duplicate_record_id_across_files_rejected(self) -> None:
+        """P1-2 regression: two files declaring the same record_id must be rejected in ratchet and strict modes."""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self._write_trusted_roots(root)
+            rec_dir = root / dsse.RECORDS_DIR
+            rec_dir.mkdir(parents=True, exist_ok=True)
+            (rec_dir / "APR-2026-0001.yaml").write_text(
+                'schema_version: 1\nrecord_id: "APR-2026-0001"\ndocument_path: "a.md"\n',
+                encoding="utf-8",
+            )
+            (rec_dir / "APR-2026-9999.yaml").write_text(
+                'schema_version: 1\nrecord_id: "APR-2026-0001"\ndocument_path: "b.md"\n',
+                encoding="utf-8",
+            )
+            rep_ratchet = dsse.validate_repository(root, mode="ratchet")
+            self.assertFalse(rep_ratchet.ok)
+            self.assertTrue(
+                any("duplicate record_id 'APR-2026-0001'" in e for e in rep_ratchet.errors),
+                rep_ratchet.errors,
+            )
+            rep_strict = dsse.validate_repository(root, mode="strict")
+            self.assertFalse(rep_strict.ok)
+            self.assertTrue(
+                any("duplicate record_id 'APR-2026-0001'" in e for e in rep_strict.errors),
+                rep_strict.errors,
+            )
+
+    def test_tampered_historical_v1_record_cli_rejected_with_base_ref(self) -> None:
+        """P1-2/P1-3 regression: tampering a historical v1 record with --base-ref must return non-zero via CLI."""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self._write_trusted_roots(root)
+            subprocess.run(["git", "init", "-q"], cwd=root, check=True)
+            subprocess.run(["git", "config", "user.email", "test@example.com"], cwd=root, check=True)
+            subprocess.run(["git", "config", "user.name", "Test"], cwd=root, check=True)
+            rec_dir = root / dsse.RECORDS_DIR
+            rec_dir.mkdir(parents=True, exist_ok=True)
+            apr = rec_dir / "APR-2026-0001.yaml"
+            apr.write_text('schema_version: 1\nrecord_id: "APR-2026-0001"\ndocument_path: "a.md"\n', encoding="utf-8")
+            subprocess.run(["git", "add", "."], cwd=root, check=True)
+            subprocess.run(["git", "commit", "-q", "-m", "base"], cwd=root, check=True)
+
+            apr.write_text(
+                'schema_version: 1\nrecord_id: "APR-2026-0001"\ndocument_path: "tampered-history.md"\n',
+                encoding="utf-8",
+            )
+            rc = dsse.main(["--root", str(root), "--mode", "ratchet", "--base-ref", "HEAD"])
+            self.assertEqual(rc, 1)
+
     def test_cli_self_test_exits_zero(self) -> None:
         self.assertEqual(dsse.main(["--self-test"]), 0)
 

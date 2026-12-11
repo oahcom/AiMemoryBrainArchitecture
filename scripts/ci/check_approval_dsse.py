@@ -1071,7 +1071,9 @@ def validate_repository(
     report = ValidationReport(mode=mode)
     records_dir = root / RECORDS_DIR
     if not records_dir.is_dir():
-        report.warnings.append(f"{RECORDS_DIR} directory not found")
+        report.errors.append(
+            f"{RECORDS_DIR} directory not found (fail-closed: approval records directory is required)"
+        )
         return report
 
     if base_ref:
@@ -1095,6 +1097,7 @@ def validate_repository(
     v2_records_by_id: dict[str, dict[str, Any]] = {}
     all_records_by_id: dict[str, dict[str, Any]] = {}
     v2_initials_by_doc: dict[str, list[str]] = {}
+    seen_record_ids: dict[str, str] = {}
 
     for yaml_path in yaml_files:
         report.total_records += 1
@@ -1105,9 +1108,31 @@ def validate_repository(
             report.errors.append(f"{rel}: failed to parse YAML: {exc}")
             continue
 
-        record_id = str(data.get("record_id", ""))
+        record_id = str(data.get("record_id", "")).strip()
         schema_version = data.get("schema_version")
         doc_path = str(data.get("document_path", "")).strip().replace("\\", "/")
+
+        id_error = False
+        if not record_id:
+            report.errors.append(f"{rel}: missing or empty record_id")
+            id_error = True
+        else:
+            if yaml_path.stem != record_id:
+                report.errors.append(
+                    f"{rel}: filename stem {yaml_path.stem!r} does not match record_id {record_id!r}"
+                )
+                id_error = True
+            if record_id in seen_record_ids:
+                report.errors.append(
+                    f"{rel}: duplicate record_id {record_id!r} (already declared in {seen_record_ids[record_id]})"
+                )
+                id_error = True
+            else:
+                seen_record_ids[record_id] = rel
+
+        if id_error:
+            continue
+
         all_records_by_id[record_id] = {"document_path": doc_path, "schema_version": schema_version}
 
         if str(schema_version) == "1":
