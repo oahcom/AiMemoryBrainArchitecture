@@ -13,7 +13,7 @@ document_metadata:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
-        - "Issue #3365 (PG2-02)；源修订 3f63f546a4313f268290abcd1398d328d57a6cdd；候选零碰撞增补，不声明已获规范批准"
+        - "Issue #3365 (PG2-02)；源修订 5ff8aa3886e5e07a8f07ad2a5753bf8a0c618058；候选零碰撞增补，不声明已获规范批准"
       revocation: null
     evidence_verification:
       verification_status: Unverified
@@ -47,7 +47,7 @@ document_metadata:
 ---
 # Adapter Tier 1/2/3 能力协商、C-DEC-004/006 遥测与多阶段流式推理边界增补契约（PG2-02）
 
-> **Source revision:** `3f63f546a4313f268290abcd1398d328d57a6cdd`  
+> **Source revision:** `5ff8aa3886e5e07a8f07ad2a5753bf8a0c618058`  
 > **关联 Issue：** `#3365`（`PG2-02`）  
 > **不变量锚点：** `I-01`、`I-07`、`I-16`、`I-18`（严格保持已冻结的 24 条架构不变量 `I-01`–`I-24`，不引入任何新不变量）  
 > **关联决策：** `C-DEC-004`（Provider Capability Registry）、`C-DEC-006`（W3C Trace Context 与 Session I 鉴权/审计正交隔离）

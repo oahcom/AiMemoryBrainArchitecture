@@ -13,7 +13,7 @@ document_metadata:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
-        - "Issue #3365 (PG2-02); source revision 3f63f546a4313f268290abcd1398d328d57a6cdd; candidate zero-collision addendum; no normative approval asserted"
+        - "Issue #3365 (PG2-02); source revision 5ff8aa3886e5e07a8f07ad2a5753bf8a0c618058; candidate zero-collision addendum; no normative approval asserted"
       revocation: null
     evidence_verification:
       verification_status: Unverified
@@ -47,7 +47,7 @@ document_metadata:
 ---
 # Adapter Tier 1/2/3 Capability Negotiation, C-DEC-004/006 Telemetry, and Multi-Stage Streaming Inference Boundary Addendum (PG2-02)
 
-> **Source revision:** `3f63f546a4313f268290abcd1398d328d57a6cdd`  
+> **Source revision:** `5ff8aa3886e5e07a8f07ad2a5753bf8a0c618058`  
 > **Tracked Issue:** `#3365` (`PG2-02`)  
 > **Invariant Anchors:** `I-01`, `I-07`, `I-16`, `I-18` (strictly preserves the 24 frozen architectural invariants `I-01`–`I-24`; introduces no new invariant)  
 > **Related Decisions:** `C-DEC-004` (Provider Capability Registry), `C-DEC-006` (W3C Trace Context vs. Session I Auth/Audit Orthogonality)
