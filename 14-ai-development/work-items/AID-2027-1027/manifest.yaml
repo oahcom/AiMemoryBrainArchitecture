@@ -68,10 +68,8 @@ review:
   reviewed_base_sha: null
   reviewed_head_sha: null
 documentation:
-  - 06-memory-context/context-version-contract-convergence.md
-  - 06-memory-context/context-version-contract-convergence.zh-CN.md
-  - docs/en/06-memory-context/context-version-contract-convergence.md
-  - docs/zh-CN/06-memory-context/context-version-contract-convergence.md
+  - path: 06-memory-context/context-version-contract-convergence.md
+    relationship: normative
 implementation:
   status: IMPLEMENTED
   summary: 'Added Issue #1146 authoritative same-Context parent lineage contract across all 4 bilingual convergence docs plus executable Pure-Arch contract validator and adversarial unit tests.'
