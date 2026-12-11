@@ -47,6 +47,9 @@ document_metadata:
 ---
 # Forget、保留、备份与物理擦除政策
 
+- 源文件版本：691899af36d5aca52da500b68426088b301aefa7
+- 源规范：[09-security-governance/forget-retention-backup-and-erasure-policy.md](../../../09-security-governance/forget-retention-backup-and-erasure-policy.md)；本文件和英文文件均为镜像。
+
 ## 中文镜像状态
 
 本文件覆盖授权、保留/法律保留、备份与外部副本，以及物理擦除要求。全局完成政策归 I；D 仍独占逻辑 Fence。§3 与 §21 的 I 域全局状态机与 `01-system-architecture/forget-fence-and-completion-contract.md` §7.1 的 D 域操作阶段保持多对一双层对齐（`Requested → FenceEstablished → InventoryOpen` 顺序不可颠倒，严格区分 D 域局部规范抑制完成 `CanonicalSuppressionComplete` 与 I 域全局完成边界，`Blocked` 属 D 域运行态阻断而非 I 域全局终态）。
