@@ -13,6 +13,7 @@ date: '2026-12-10'
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-11
 base_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
+pull_request: 3060
 scope:
   objective: 'Retire machine/delegated-stamped decision_status Approved to Under-Review on 6 complete zero-overlap bilingual atomic units (17 docs) for PR #3060 targeting release/2026-12-11 and bind PR #3060 to dedicated Work Item AID-2027-112.'
   in_scope:
@@ -123,15 +124,15 @@ session_evidence:
       - '#3039'
     implementing_ai_session: 6b161711-fc50-83ec-8ed3-7d4c2155b9cc
     executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-112/prompt-v1.md
-    executed_prompt_sha256: b4e181b01a1746a9aca36f1f64071b6c7cd6120643d7cd22fdc8428f3a725340
+    executed_prompt_sha256: 085e51bc2ea81da29ad19525cdab4fcbcc5b8f55127e38dfb6e58b6756d32856
     executed_prompt_bytes: 1796
     executed_prompt_provenance: VERIFIED
     session_reference_status: RECORDED
     session_evidence_ref: 14-ai-development/work-items/AID-2027-112/session-evidence.md
 prompt_file: 14-ai-development/work-items/AID-2027-112/prompt-v1.md
-prompt_sha256: b4e181b01a1746a9aca36f1f64071b6c7cd6120643d7cd22fdc8428f3a725340
+prompt_sha256: 085e51bc2ea81da29ad19525cdab4fcbcc5b8f55127e38dfb6e58b6756d32856
 prompt_bytes: 1796
-prompt_file_blob_sha: d30617b75ea07153258e829937bb30e97428cf55
+prompt_file_blob_sha: 1864a3706471a911154a5485798b66cdc3807d64
 prompt_file_commit_sha: 88ec0983d2d39b085fe346dda07566c610d26a84
 prompt_commit_trace_initial_registration: true
 prompt_status: EXECUTED

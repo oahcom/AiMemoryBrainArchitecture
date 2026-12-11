@@ -68,7 +68,7 @@ implementing_ai_session: 6b161711-fc50-83ec-8ed3-7d4c2155b9cc
 
 ## Actual AI input
 
-The prompt snapshot is preserved in `14-ai-development/work-items/AID-2027-112/prompt-v1.md` (SHA-256 `b4e181b01a1746a9aca36f1f64071b6c7cd6120643d7cd22fdc8428f3a725340`, 1796 bytes).
+The prompt snapshot is preserved in `14-ai-development/work-items/AID-2027-112/prompt-v1.md` (SHA-256 `085e51bc2ea81da29ad19525cdab4fcbcc5b8f55127e38dfb6e58b6756d32856`, 1796 bytes).
 
 ```text
 Converge oahcom/AiMemoryBrainArchitecture PR #3060 onto active release branch release/2026-12-11:
