@@ -10,7 +10,8 @@ implementing_ai_session: 96aab6ee-cc48-4fe1-98ea-e3e2c9dd431a
 Worker session for PR #3989 (`AID-2027-1026`) pinning ruleset-28372909 immutable orphan claim refs `AID-2027-1054` and `AID-2027-1066` to their exact observed tip SHAs in `scripts/ci/baselines/aid-claim-orphan-refs.txt` and adding fail-closed and production-baseline unit tests in `scripts/ci/test_work_item_uniqueness.py`.
 
 ## Actual AI input
-### Prompt v1 (initial scope — preserved verbatim)
+**Prompt v1 (initial scope — preserved verbatim):**
+
 ```markdown
 # Prompt v1 — Pin Immutable Orphan Claim Ref AID-2027-1054
 
@@ -24,7 +25,8 @@ Constraints:
 - Preserve invariants 1 through 24 only and fail-closed claim uniqueness verification.
 ```
 
-### Prompt v2 (scope expansion to AID-2027-1066 & governance remediation)
+**Prompt v2 (scope expansion to AID-2027-1066 & governance remediation):**
+
 ```markdown
 # Prompt v2 — Scope Expansion & Governance Remediation for PR #3989 (AID-2027-1026)
 
