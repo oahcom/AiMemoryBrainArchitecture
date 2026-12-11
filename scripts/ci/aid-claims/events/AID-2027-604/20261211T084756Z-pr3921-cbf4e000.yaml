@@ -1,0 +1,12 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261211T084756Z-pr3921-cbf4e000
+work_item_id: AID-2027-604
+actor: oahcom
+created_at: '2026-12-11T08:47:56Z'
+reason: 'Rollup PR #3921 absorbs closed predecessor PR claim (Track CH27)'
+related_pr: 3921
+claim_ref_sha: 2d1bbb490c48daaed2cd7fe22893d3685d6579e8
+issue_number: 3487
+source_branch: e09-3487-embedding-vector-privacy-contract
+repository: oahcom/AiMemoryBrainArchitecture
