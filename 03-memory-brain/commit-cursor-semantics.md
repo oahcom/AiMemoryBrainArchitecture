@@ -32,7 +32,7 @@ document_metadata:
       archival_reason: null
       archival_reference: null
   authority:
-    canonical_status: Non-Canonical
+    canonical_status: Canonical
     canonical_scope: "D canonical commit cursor, aggregate revision and lifecycle cursor semantics"
     canonical_scope_id: "memory-brain/commit-cursor-semantics"
     canonical_scope_keywords:
@@ -78,11 +78,30 @@ A canonical transaction validates scope/domain invariants and expected aggregate
 
 A read at cursor N is scoped to the exact authority, epoch and tenant/shard partition and sees all canonical effects in that partition through N, never a partial multi-object transaction. No scalar N defines a cut across other partitions. A MemoryVersion has its own per-Memory revision sequence and stores the transaction cursor; an EntityVersion and RelationRevision do likewise.
 
+### 3.1 Isolation boundary, structured concurrency/lease errors, and HLC partition limits
+
+1. **Serializable Snapshot Isolation (SSI) conflict boundary (`I-01`, `I-16`, `I-17`):** Plain Snapshot Isolation permits cross-key Write Skew anomalies. Any canonical transaction that performs causal multi-key reads and writes within a partition MUST enforce SSI conflict detection (via SIRead/rw-antidependency tracking or equivalent serializable CAS validation on expected aggregate heads) before committing. Conflicting transactions MUST abort without consuming a `CanonicalCommitCursor` or `AggregateRevision`.
+2. **Read snapshot TTL bound (`max_read_snapshot_ttl`):** To prevent long-lived read transactions from pinning transaction-log checkpoints and causing unbounded commit-log growth (aligned with SR15-06 log-retention bounds), every read transaction and assembled read snapshot is bounded by `max_read_snapshot_ttl = 30s`. When a read transaction or snapshot exceeds `30s`, the authority MUST immediately invalidate the snapshot and reject further reads with `SNAPSHOT_EXPIRED`. Silent fallback to latest state, implicit cursor refresh, or unbounded log pinning is forbidden.
+3. **Structured concurrency and lease error enumeration:**
+
+| Error code | Trigger condition | Retry / recovery contract |
+|---|---|---|
+| `SERIALIZATION_CONFLICT` | Lost CAS, expected aggregate-head mismatch, or SSI rw-antidependency conflict on a canonical write. | Caller MAY retry only under the original idempotency key (`commit_identity` / operation ID) after re-reading fresh state; MUST NOT consume a cursor or aggregate revision. |
+| `SNAPSHOT_EXPIRED` | Read transaction or snapshot exceeded `max_read_snapshot_ttl` (`30s`), its history retention window expired, or its cut was invalidated (including by `ForgetFenceCursor` advancement). | Caller MUST obtain a fresh cursor/snapshot handle and retry; silent downgrade to latest or log pinning is forbidden. |
+| `EPOCH_FENCED` | Authority `epoch_or_incarnation`, writer lease, or governing `PermissionEpoch` advanced past the caller's stale epoch. | Permanently rejected for the fenced lease/epoch; automatic blind retry under the stale epoch is **strictly forbidden** (caller must re-acquire current authority/policy epoch). |
+
+4. **Hybrid Logical Clock (HLC) partition boundaries:** Where HLC timestamps `(physical_ms, logical_counter)` are attached as auxiliary causal/observability metadata, each partition MUST enforce local HLC monotonicity and reject updates whose physical clock skew exceeds the configured `max_clock_skew` bound. HLC values are NEVER a substitute for `CanonicalCommitCursor`, MUST NOT be truncated to a bare physical scalar for cross-partition ordering, and MUST NOT be used to synthesize a global total order across unaligned partitions.
+
 ## 4. Gaps, replay, resume and outbox
 
 Within each exact `(authority_identity, epoch_or_incarnation, tenant_id, shard_id)` partition, the committed sequence is contiguous; no authority-wide or cross-partition continuity is defined. A gap observed by a consumer means it has not accounted for every committed transaction, not that the canonical authority skipped an aborted transaction. Consumers persist the last contiguous applied cursor and resume exclusively after it. Delivery is at-least-once; stable event/operation IDs make replay idempotent. An out-of-order event can be staged, but the contiguous watermark cannot advance over it.
 
 Outbox intent is committed with canonical data. Publication can be delayed, duplicated or retried; publication order is not allowed to redefine canonical order. A consumer's private transport offset is not a CanonicalCommitCursor. If an event is missing, the consumer requests replay/reconciliation; if canonical history retention prevents replay, it loads a consistent snapshot tagged with its base cursor and continues after that cursor. No consumer may silently reset to latest while claiming continuity.
+
+### 4.1 Cold compaction watermark, cursor monotonicity, and tombstone decoupling
+
+1. **Cold compaction watermark and no-cursor-reset contract (`I-01`, `I-16`, `I-17`):** Cold compaction MAY fold committed historical records into Snapshot Stripes only strictly below an explicit partition-local `compaction_watermark_seq`. Cold compaction MUST NOT reset, zero, or decrement `CanonicalCommitCursor.sequence` — including across full-history compaction or node restart. All post-compaction commits MUST continue strictly monotonically above the highest previously committed sequence in that partition.
+2. **Anti-resurrection Canonical Forget Tombstone decoupling (`I-20`):** Canonical Forget Tombstones (governed by the `#3329` / `#3333` anti-resurrection invariants and `ForgetFenceCursor`) MUST remain strictly decoupled from cold-compaction Snapshot Stripes and derived ANN/index soft-delete tombstones. Cold compaction MUST NOT physically purge or drop a protected Canonical Forget Tombstone before its statutory/policy retention window and anti-resurrection barrier conditions are satisfied. Replaying compacted Snapshot Stripes together with post-watermark commits MUST guarantee zero resurrection of forgotten targets.
 
 ## 5. LifecycleEvent semantics
 
@@ -131,14 +150,16 @@ MemoryVersion identifies an immutable content snapshot and its parent/content li
 Six mandatory contracts:
 1. **Partition-local total order:** D assigns a strictly increasing cursor only to durably committed transactions within one tenant/shard. Identity includes authority, epoch/incarnation, partition and sequence. Aborted transactions receive no committed cursor; observed gaps require replay/reconciliation and MUST NOT be silently skipped.
 2. **Cross-partition rejection:** Cursors from different tenant/shard partitions are incomparable regardless of numeric values. APIs, consumers and diagnostics MUST explicitly reject comparison.
-3. **Snapshot identity and cut proof:** A multi-partition snapshot MUST carry one immutable snapshot_id, the complete participant partition/cursor set, and a verifiable common-cut proof from the snapshot authority. Independently sampled cursors are not a snapshot. Missing, mismatched, stale or unverifiable proof invalidates it.
+3. **Snapshot identity and cut proof:** A multi-partition snapshot MUST carry one immutable `snapshot_id`, the complete participant partition/cursor set, and a verifiable `common-cut proof` issued exclusively by Owner D (see §10.3). Independently sampled cursors are not a snapshot. Missing, mismatched, stale, or unverifiable proof—or any `ForgetFenceCursor` / `PermissionEpoch` advancement during the assembly window—immediately invalidates the snapshot and fails closed.
 4. **Atomic commit envelope:** A cross-partition atomic transaction MUST carry one globally unique immutable commit_identity binding every participating partition to its exact target cursor. Visibility is all-or-none. This identity is not a global ordering cursor.
 5. **Fail-closed recovery:** Snapshot assembly and recovery MUST reject any missing participant cursor, partition identity or cut-proof component. No participant may be skipped and no partial view may be returned as a complete snapshot.
 6. **Idempotent replay and three-way outcome:** Replay MUST key on the original commit_identity and return the original per-partition cursor set without duplicate writes. Recovery MUST distinguish Committed, Aborted/Failed and Unknown; Unknown remains unresolved and MUST NOT be guessed as success or failure.
 
 ### 10.1 Snapshot assembly budget
 
-max_snapshot_assembly_wait is a required explicit configuration in milliseconds and MUST parse as a finite positive number. Missing, zero, negative, non-finite or unparseable values MUST be rejected before assembly starts. The budget starts when the request is accepted. If all participants and the common-cut proof are not available before expiry, assembly MUST immediately fail closed with a timeout diagnostic and return no partial snapshot. No infinite default, silent downgrade or unbounded wait is permitted.
+`max_snapshot_assembly_wait` is a required explicit configuration in milliseconds and MUST parse as a finite positive number. Missing, zero, negative, non-finite or unparseable values MUST be rejected before assembly starts. Aligned with `01-system-architecture/system-boundaries.md` §15.7, the budget starts immediately when the cross-partition snapshot request is received, before any queueing or acceptance step; queueing or acceptance MUST NOT defer the timer start. If all participants and the `common-cut proof` are not available before expiry, assembly MUST immediately fail closed with a timeout diagnostic and return no partial snapshot. No infinite default, silent downgrade or unbounded wait is permitted.
+
+Once assembled, the resulting read snapshot is additionally bounded by `max_read_snapshot_ttl = 30s` (see §3.1). Exceeding `30s` MUST immediately invalidate `snapshot_id` and return `SNAPSHOT_EXPIRED` so read snapshots cannot pin transaction-log checkpoints.
 
 ### 10.2 Phase 1 acceptance vectors
 
@@ -153,5 +174,21 @@ max_snapshot_assembly_wait is a required explicit configuration in milliseconds 
 | A3-7 | Replay same committed identity | Original cursor set returned; no duplicate write or new cursor. |
 | A3-8 | Timeout/crash outcome lookup | Committed, Aborted/Failed and Unknown remain distinct; Unknown is not guessed. |
 | A3-9 | Assembly timeout and invalid config | Explicit finite positive budget required; timeout/invalid config rejects immediately with no incomplete snapshot. |
+| A3-10 | Verify `common-cut proof` fields and issuer authority | Proof contains all §10.3 minimal fields and is issued exclusively by Owner D; F/G-synthesized or incomplete proof is rejected fail-closed. |
+| A3-11 | `ForgetFenceCursor` or `PermissionEpoch` advances during `max_snapshot_assembly_wait` | In-flight or newly assembled `snapshot_id` is immediately invalidated fail-closed (`EPOCH_FENCED` or `SNAPSHOT_EXPIRED`); no partial or pre-fence view is served. |
+| A3-12 | Long-lived read snapshot exceeds `max_read_snapshot_ttl = 30s` | Read snapshot terminates deterministically with `SNAPSHOT_EXPIRED`; transaction-log checkpoint pinning is prevented. |
+| A3-13 | Cold compaction below `compaction_watermark_seq` and restart recovery | `CanonicalCommitCursor.sequence` remains strictly monotonic (never zeroed/decremented) and protected Canonical Forget Tombstones remain 100% intact with zero resurrection. |
+
+### 10.3 Common-cut proof structure, issuing authority, and assembly-window invalidation
+
+1. **Sole issuing authority:** **Owner D** (the canonical Memory Brain authority, sole final adjudicator for budget B2 in `01-system-architecture/system-boundaries.md` §16.1) is the **exclusive issuing authority** for a cross-partition `common-cut proof`. Participating partitions supply partition-local cursor, fence, and epoch attestations to Owner D; Owner F and Owner G are consumers only and MUST NOT issue, synthesize, or self-sign a `common-cut proof`.
+2. **Minimal required semantic fields (domain-level, not wire encoding):** Every valid `common-cut proof` MUST carry:
+   - `snapshot_id`: globally unique, immutable snapshot identifier;
+   - `issuer_authority`: `(authority_identity, epoch_or_incarnation)` identifying the Owner D snapshot authority that issued the proof;
+   - `participant_cursors`: complete, non-empty mapping of every participating `(tenant_id, shard_id)` to its exact `CanonicalCommitCursor`;
+   - `fence_and_epoch_watermarks`: per-partition `ForgetFenceCursor` (`forget_operation_id`, `fence_generation`, `target_set_digest`) and governing `PermissionEpoch` observed at cut establishment;
+   - `cut_window`: `request_received_at`, `cut_established_at`, and `expires_at` (`<= cut_established_at + max_read_snapshot_ttl`, where `max_read_snapshot_ttl = 30s`), proving compliance with both `max_snapshot_assembly_wait` and read snapshot TTL;
+   - `proof_attestation`: verifiable Owner D integrity digest/signature binding all fields above so consumers can fail-closed on any tampering, omission, or participant mismatch.
+3. **Hard invalidation rule on Fence or Epoch advancement during assembly:** If, at any point during the `max_snapshot_assembly_wait` assembly window (between request receipt and cut establishment/issuance), **any** participating partition advances its `ForgetFenceCursor` (a new or higher `fence_generation`) OR its governing `PermissionEpoch`, the current `snapshot_id` MUST be **immediately invalidated and fail closed**. Owner D MUST NOT issue the proof, MUST NOT return a partial or pre-advancement cut, and MUST reject the request with `EPOCH_FENCED` (for `PermissionEpoch` or authority-epoch advancement) or `SNAPSHOT_EXPIRED` (for `ForgetFenceCursor` advancement) so the caller re-initiates assembly against the newer fence/epoch state.
 
 **Non-goals:** No Raft/Paxos algorithm design; no Phase 1 multi-policy-domain cross-tenant atomic transaction; no ForgetFence/Bug-07 changes; no Prepare-Hidden/Bug-08 changes.
