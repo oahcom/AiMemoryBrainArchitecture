@@ -1,0 +1,12 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261211T084756Z-pr3921-ed1830c0
+work_item_id: AID-2027-953
+actor: oahcom
+created_at: '2026-12-11T08:47:56Z'
+reason: 'Rollup PR #3921 absorbs closed predecessor PR claim (Track CH27)'
+related_pr: 3921
+claim_ref_sha: fba7b2c76728ca70a780e479e780f903c57a0af9
+issue_number: 3485
+source_branch: arch/issue-3485-sec16-02-anti-replay-nonce-window-n9-recheck
+repository: oahcom/AiMemoryBrainArchitecture
