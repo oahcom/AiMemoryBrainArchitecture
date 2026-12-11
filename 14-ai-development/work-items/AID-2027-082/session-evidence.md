@@ -51,7 +51,7 @@ document_metadata:
 
 - Work Item: `AID-2027-082`; related issues: #3111 and umbrella #1865.
 - Implementing session: `a5522496-a1d2-4b1f-83c2-556d0aaaf68e`; reference status: `NOT_RECORDED`. No stable conversation UUID is exposed to this worker, so none is inferred or fabricated.
-- Prompt snapshot: [`prompt-v1.md`](prompt-v1.md). Its SHA-256, byte count, and Git blob are pinned in `manifest.yaml`; provenance remains `VERIFIED_LOCAL_SNAPSHOT` because this is a summary, not a verbatim transcript.
+- Prompt snapshot: [`prompt-v1.md`](prompt-v1.md). Its SHA-256, byte count, and Git blob are pinned in `manifest.yaml`; provenance remains `VERIFIED` because this is a summary, not a verbatim transcript.
 - This record is informative evidence only. It does not claim independent review, Owner approval, or merge authorization.
 
 ## Session role / use case
@@ -62,7 +62,7 @@ Stage 1 Worker for PR #3172: inspected the live PR/base relationship, rebased th
 
 a5522496-a1d2-4b1f-83c2-556d0aaaf68e
 
-The verbatim raw prompt transcript was not persisted as a session artifact. The authorized scope and constraints are represented by [`prompt-v1.md`](prompt-v1.md); its provenance is explicitly `VERIFIED_LOCAL_SNAPSHOT`, and it is not presented as a verbatim transcript.
+The verbatim raw prompt transcript was not persisted as a session artifact. The authorized scope and constraints are represented by [`prompt-v1.md`](prompt-v1.md); its provenance is explicitly `VERIFIED`, and it is not presented as a verbatim transcript.
 
 ## AI-visible output
 
