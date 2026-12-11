@@ -1,4 +1,5 @@
 work_item_id: AID-2027-203
+base_commit_sha: 7f2da211c037c83510501eeecd507e78a28eded0
 title: "Pure-arch contract for Issue #3101: #1191 Option C partial-scope projection Runtime cache-key and MemoryReadPort isolation"
 class: DOC
 risk: RECORDED

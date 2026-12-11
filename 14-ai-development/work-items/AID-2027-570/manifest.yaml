@@ -1,4 +1,5 @@
 work_item_id: AID-2027-570
+base_commit_sha: 7f2da211c037c83510501eeecd507e78a28eded0
 title: "SEC16-03 Memory Egress Taint-Flow Lattice & Exfiltration Barrier Contract (PR #3720)"
 class: DOC
 risk: UNASSESSED

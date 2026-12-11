@@ -1,4 +1,5 @@
 work_item_id: AID-2027-571
+base_commit_sha: 7f2da211c037c83510501eeecd507e78a28eded0
 title: "SEC16-06 Subject Export, Multi-Party PII Redaction & Zero-Plaintext DSSE Audit Contract (PR #3724)"
 class: DOC
 risk: UNASSESSED
