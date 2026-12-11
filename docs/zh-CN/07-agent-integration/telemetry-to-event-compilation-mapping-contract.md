@@ -47,7 +47,7 @@ document_metadata:
 
 # C 遥测到 B Event 与 E 编译语义映射契约
 
-> 原文：`07-agent-integration/telemetry-to-event-compilation-mapping-contract.md` · Source revision: `9c720d167818d868a28804b56be951050d797d7d`
+> 原文：`07-agent-integration/telemetry-to-event-compilation-mapping-contract.md` · Source revision: `69a16b9ff9dc95f30c5ff1ad0a8836a779d1824d`
 
 - **关联 Issue**：#1185（Stage 1 纯架构跨域语义闭环；不授权 Stage 2 实现或 Schema DDL）
 - **责任方**：C（遥测信封）、B（Event/Claim 认识论权威）、E（确定性编译与 `Inferred` 语义）、H（线协议 Schema）、I（信任与鉴权）

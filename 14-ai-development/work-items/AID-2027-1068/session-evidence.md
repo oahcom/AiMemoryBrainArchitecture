@@ -13,7 +13,7 @@ document_metadata:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
-        - "14-ai-development/work-items/AID-2027-1054/manifest.yaml"
+        - "14-ai-development/work-items/AID-2027-1068/manifest.yaml"
       revocation: null
     evidence_verification:
       verification_status: Unverified
@@ -31,8 +31,8 @@ document_metadata:
       archival_reference: null
   authority:
     canonical_status: Non-Canonical
-    canonical_scope: "Informative worker-session provenance for Issue #1185 (AID-2027-1054)."
-    canonical_scope_id: "ai-development/AID-2027-1054-session-evidence"
+    canonical_scope: "Informative worker-session provenance for Issue #1185 (AID-2027-1068)."
+    canonical_scope_id: "ai-development/AID-2027-1068-session-evidence"
     canonical_scope_keywords:
       - session-evidence
       - issue-1185
@@ -47,7 +47,7 @@ document_metadata:
 
 ## Work item
 
-AID-2027-1054 — Stage 1 pure-architecture bilingual contract for Issue #1185 (C telemetry to B Event and E compilation semantic mapping).
+AID-2027-1068 — Stage 1 pure-architecture bilingual contract for Issue #1185 (C telemetry to B Event and E compilation semantic mapping).
 
 ## Session role / use case
 
@@ -61,16 +61,16 @@ implementing_ai_session: 9a4c2e71-8d3b-4f6a-9c12-7e5b4a2f8d03
 
 ## Actual AI input
 
-Captured verbatim in `14-ai-development/work-items/AID-2027-1054/prompt-v1.md` (SHA-256 `bfdd967e97d4ada9e6232f2e9fa25603bee3090afc8360c6652148b502d472b2`, 654 bytes, blob `4d84196ec1d0d8fbfdca49a463e0554d66bdda2a`).
+Captured verbatim in `14-ai-development/work-items/AID-2027-1068/prompt-v1.md` (SHA-256 `bfdd967e97d4ada9e6232f2e9fa25603bee3090afc8360c6652148b502d472b2`, 654 bytes, blob `4d84196ec1d0d8fbfdca49a463e0554d66bdda2a`).
 
 ## AI-visible output
 
 - Created 3 bilingual contract files (`07-agent-integration/telemetry-to-event-compilation-mapping-contract.md`, `docs/en/07-agent-integration/telemetry-to-event-compilation-mapping-contract.md`, `docs/zh-CN/07-agent-integration/telemetry-to-event-compilation-mapping-contract.md`) pinned to root blob `b4b24d7e7199cd3e61870c1f95d2403b163a16ad` with 1:1:1 RFC 2119 verb parity.
-- Claimed `AID-2027-1054` atomically and created `manifest.yaml`, `prompt-v1.md`, and `session-evidence.md`.
+- Claimed `AID-2027-1068` atomically and created `manifest.yaml`, `prompt-v1.md`, and `session-evidence.md`.
 
 ## Verification boundary
 
-Strictly 6 exclusive new files under `07-agent-integration/`, `docs/en/`, `docs/zh-CN/`, and `14-ai-development/work-items/AID-2027-1054/`. Zero edits to `crates/**`, `INDEX.md`, or existing baseline files.
+Strictly 6 exclusive new files under `07-agent-integration/`, `docs/en/`, `docs/zh-CN/`, and `14-ai-development/work-items/AID-2027-1068/`. Zero edits to `crates/**`, `INDEX.md`, or existing baseline files.
 
 ## Acceptance and authority
 
@@ -79,9 +79,9 @@ Informative provenance record only. Does not constitute Owner approval or merge 
 ## Final disposition
 
 - Effective timestamp: 2026-12-11T17:58:00Z
-- Work Item ID: AID-2027-1054
+- Work Item ID: AID-2027-1068
 - Related issue(s): #1185
 - AI-assisted work: YES
-- Disposition: IMPLEMENTED for Stage 1 pure-architecture contract (`AID-2027-1054`).
+- Disposition: IMPLEMENTED for Stage 1 pure-architecture contract (`AID-2027-1068`).
 - Reviewer identity: `NOT_ASSIGNED`.
 - Owner approval: `NOT_RECORDED`.

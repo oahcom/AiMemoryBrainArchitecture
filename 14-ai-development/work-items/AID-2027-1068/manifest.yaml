@@ -1,4 +1,4 @@
-work_item_id: AID-2027-1054
+work_item_id: AID-2027-1068
 title: "docs(07-agent-integration): define C telemetry to B Event and E compilation semantic mapping (#1185)"
 class: ARCHITECTURE
 risk: UNASSESSED
@@ -20,9 +20,9 @@ scope:
     - 07-agent-integration/telemetry-to-event-compilation-mapping-contract.md
     - docs/en/07-agent-integration/telemetry-to-event-compilation-mapping-contract.md
     - docs/zh-CN/07-agent-integration/telemetry-to-event-compilation-mapping-contract.md
-    - 14-ai-development/work-items/AID-2027-1054/manifest.yaml
-    - 14-ai-development/work-items/AID-2027-1054/prompt-v1.md
-    - 14-ai-development/work-items/AID-2027-1054/session-evidence.md
+    - 14-ai-development/work-items/AID-2027-1068/manifest.yaml
+    - 14-ai-development/work-items/AID-2027-1068/prompt-v1.md
+    - 14-ai-development/work-items/AID-2027-1068/session-evidence.md
   out_of_scope:
     - Modifying crates/**, 14-ai-development/work-items/INDEX.md, or existing baseline documents.
     - Stage 2 runtime implementation or schema DDL freeze.
@@ -30,9 +30,9 @@ scope:
     - "All 6 exclusive new files pass local governance, bilingual, source-revision, and document-management validators."
     - "Root, EN, and ZH-CN mirrors maintain 1:1:1 RFC 2119 verb parity and exact 40-char blob SHA pinning."
 evidence:
-  record: 14-ai-development/work-items/AID-2027-1054/session-evidence.md
-  prompt: 14-ai-development/work-items/AID-2027-1054/prompt-v1.md
-  session: 14-ai-development/work-items/AID-2027-1054/session-evidence.md
+  record: 14-ai-development/work-items/AID-2027-1068/session-evidence.md
+  prompt: 14-ai-development/work-items/AID-2027-1068/prompt-v1.md
+  session: 14-ai-development/work-items/AID-2027-1068/session-evidence.md
   implementation: NOT_APPLICABLE
 documentation:
   - path: 07-agent-integration/telemetry-to-event-compilation-mapping-contract.md
@@ -41,11 +41,11 @@ documentation:
     relationship: normative
   - path: docs/zh-CN/07-agent-integration/telemetry-to-event-compilation-mapping-contract.md
     relationship: normative
-  - path: 14-ai-development/work-items/AID-2027-1054/manifest.yaml
+  - path: 14-ai-development/work-items/AID-2027-1068/manifest.yaml
     relationship: evidence
-  - path: 14-ai-development/work-items/AID-2027-1054/prompt-v1.md
+  - path: 14-ai-development/work-items/AID-2027-1068/prompt-v1.md
     relationship: reference
-  - path: 14-ai-development/work-items/AID-2027-1054/session-evidence.md
+  - path: 14-ai-development/work-items/AID-2027-1068/session-evidence.md
     relationship: evidence
 implementation:
   status: NOT_APPLICABLE
@@ -53,20 +53,20 @@ implementation:
   files_changed: []
   tests: []
 session_evidence:
-  - role: "Worker session for Issue #1185 Stage 1 pure-architecture contract (AID-2027-1054)."
+  - role: "Worker session for Issue #1185 Stage 1 pure-architecture contract (AID-2027-1068)."
     issue_refs:
       - "#1185"
     implementing_ai_session: 9a4c2e71-8d3b-4f6a-9c12-7e5b4a2f8d03
-    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-1054/prompt-v1.md
-    executed_prompt_sha256: bfdd967e97d4ada9e6232f2e9fa25603bee3090afc8360c6652148b502d472b2
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-1068/prompt-v1.md
+    executed_prompt_sha256: e5f965dd52f75ddc237bf169fbb4a9859ae1fd1ce43a771c3e0c02b57113c12f
     executed_prompt_bytes: 654
     executed_prompt_provenance: VERIFIED
     session_reference_status: RECORDED
-    session_evidence_ref: 14-ai-development/work-items/AID-2027-1054/session-evidence.md
-prompt_file: 14-ai-development/work-items/AID-2027-1054/prompt-v1.md
-prompt_sha256: bfdd967e97d4ada9e6232f2e9fa25603bee3090afc8360c6652148b502d472b2
+    session_evidence_ref: 14-ai-development/work-items/AID-2027-1068/session-evidence.md
+prompt_file: 14-ai-development/work-items/AID-2027-1068/prompt-v1.md
+prompt_sha256: e5f965dd52f75ddc237bf169fbb4a9859ae1fd1ce43a771c3e0c02b57113c12f
 prompt_bytes: 654
-prompt_file_blob_sha: 4d84196ec1d0d8fbfdca49a463e0554d66bdda2a
+prompt_file_blob_sha: 7e38e63f49db7197f6e7790b03a318bdfc179596
 prompt_file_commit_sha: null
 prompt_commit_trace_initial_registration: true
 prompt_status: EXECUTED
@@ -77,8 +77,8 @@ review:
   implementation_identity: 9a4c2e71-8d3b-4f6a-9c12-7e5b4a2f8d03
   reviewer_identity: NOT_ASSIGNED
   evidence_refs:
-    - 14-ai-development/work-items/AID-2027-1054/session-evidence.md
-    - 14-ai-development/work-items/AID-2027-1054/prompt-v1.md
+    - 14-ai-development/work-items/AID-2027-1068/session-evidence.md
+    - 14-ai-development/work-items/AID-2027-1068/prompt-v1.md
   blocker_reason: Independent cold-start reviews and Owner acceptance are not claimed by this Work Item.
   exception_ref: null
   reviewed_base_sha: null

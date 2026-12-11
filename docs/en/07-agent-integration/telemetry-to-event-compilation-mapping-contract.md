@@ -47,7 +47,7 @@ document_metadata:
 
 # C Telemetry to B Event and E Compilation Semantic Mapping Contract
 
-> Source: `07-agent-integration/telemetry-to-event-compilation-mapping-contract.md` · Source revision: `9c720d167818d868a28804b56be951050d797d7d`
+> Source: `07-agent-integration/telemetry-to-event-compilation-mapping-contract.md` · Source revision: `69a16b9ff9dc95f30c5ff1ad0a8836a779d1824d`
 
 - **Issue**: #1185 (Stage 1 pure-architecture cross-domain semantic closure; does not authorize Stage 2 implementation or schema DDL)
 - **Owners**: C (telemetry envelope), B (Event/Claim epistemic authority), E (deterministic compilation & `Inferred` semantics), H (wire schema), I (trust/authorization)
