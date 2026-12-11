@@ -1,0 +1,12 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261211T084756Z-pr3921-18e68018
+work_item_id: AID-2027-152
+actor: oahcom
+created_at: '2026-12-11T08:47:56Z'
+reason: 'Rollup PR #3921 absorbs closed predecessor PR claim (Track CH27)'
+related_pr: 3921
+claim_ref_sha: 5f6cce0df37f509f00d67ad17322ad274ed7fa15
+issue_number: 3330
+source_branch: feat/sec12-02-global-forget-legal-hold-envelope-v2-3330
+repository: oahcom/AiMemoryBrainArchitecture
