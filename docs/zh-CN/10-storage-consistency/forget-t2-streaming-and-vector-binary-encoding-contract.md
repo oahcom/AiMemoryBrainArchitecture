@@ -41,14 +41,14 @@ document_metadata:
 # Forget T2 流式恒定内存验真、向量分区扫描容量边界与二进制编码契约
 
 - 源规范：[规范性原文](../../../10-storage-consistency/forget-t2-streaming-and-vector-binary-encoding-contract.md)
-- 源版本：50daa1254b33464dc8448e93c2fbf560f2c8d467
+- 源版本：0c46dc1a67c1a2d524ffbdc4c4e58c15091bb50a
 - 英文镜像：[Forget T2 Streaming Verification, Vector Scan Bounds, and Binary Encoding Contract](../../en/10-storage-consistency/forget-t2-streaming-and-vector-binary-encoding-contract.md)
 
-**权威与范围：** 本规范位于 `10-storage-consistency/`，追踪 Issue #3228（`#3136` 的纯架构合规替代单），严格锚定基线 `origin/release/2026-12-09`（`9d81638ecac5920e8da727368d603fe0273b8f14`）。编码演进挂钩 B1（`#3225`）Schema 迁移规范，并严格保留 A4（`#3222`）`IndexWatermark` / `IndexAuthoritySnapshot` 边界，不修改 `crates/**` 或 `storage-physical-consistency-contract.md`。
+**权威与范围：** 本规范位于 `10-storage-consistency/`，追踪 Issue #3228（`#3136` 的纯架构合规替代单），严格锚定基线 `origin/release/2026-12-09`（`9d81638ecac5920e8da727368d603fe0273b8f14`）。编码演进挂钩 B1（`#3225`）Schema 迁移规范，并严格保留 A4（`#3222`）`IndexWatermark` / `IndexAuthoritySnapshot` 边界，作为 Owner D（存储与一致性）与 Owner I（安全与治理）共治的纯架构规范契约，不修改 `storage-physical-consistency-contract.md`，亦不将实现源码树作为规范权威。
 
 ## 1. Forget T2 流式恒定内存验真与并发快照一致性
 
-1. **替换整库读入（`crates/memory-storage-sqlite/src/forget.rs:532-535`）：** 基线 `std::fs::read` 将整库及 sidecar 载入内存，存在 OOM 风险。实现 MUST 替换为固定 **`64 KiB`** 流式缓冲区、跨块重叠窗口（`canary_len - 1`）与去重起始偏移规则，并冻结最大 `canary` 长度上限 **`4096 B`**，保证峰值内存严格 O(1)。
+1. **替换整库读入（Owner D / Owner I Forget T2 验真边界）：** 整文件载入内存的方式会将整库及 sidecar 全部读入，存在 OOM 风险。实现 MUST 替换为固定 **`64 KiB`** 流式缓冲区、跨块重叠窗口（`canary_len - 1`）与去重起始偏移规则，并冻结最大 `canary` 长度上限 **`4096 B`**，保证峰值内存严格 O(1)。
 2. **SQLite 载体快照与写静默前置条件：** 扫描任何 SQLite 载体前，验真器 MUST 满足二选一一致性前置条件：(a) 先执行独占写静默 `wal_checkpoint(TRUNCATE)`（`busy == 0` 且剩余 WAL 帧归零），并在整个 `64 KiB` 流式扫描窗口期间持续维持可验证的独占写静默屏障（阻断并发写入，与第 1.3(b) 节保持对称）；或 (b) 基于一致性快照（如通过 `sqlite3_backup` 生成独立快照副本）并在该快照副本上执行流式扫描，以消除扫描期间并发写入的一致性缺口。
 3. **外部文件主前置屏障与辅助二次校验：** 因单靠 `(inode, mtime_ns, size_bytes)` 无法防范扫描期间等长原地覆写并伪造/恢复 `mtime`，外部文件扫描 MUST 满足二选一主前置条件：
    - **(a) 不可变快照副本：** 通过原子 CoW/文件系统快照或在复制获取全过程持有可验证的独占写静默屏障来创建目标外部文件的不可变快照副本，校验摘要后在该副本上执行 `64 KiB` 流式扫描；或
@@ -56,9 +56,9 @@ document_metadata:
    原 `(inode, mtime_ns, size_bytes)` 三元组降级为**辅助二次校验**。
 4. **并发变更 Fail-Closed 处置：** 若主屏障失效、跨块期间检测到并发变更或扫描前后 `(inode, mtime_ns, size_bytes)` 任一字段变化，验真器 MUST 立即 Fail-Closed 返回 `ConcurrentMutationDetected`（仅在有界重试内重扫或阻断），且 MUST NOT 输出跨代际撕裂或被覆写污染的验真结果。
 
-## 2. 向量分区扫描容量边界（`crates/memory-storage-sqlite/src/vector_index.rs:731-780`）
+## 2. 向量分区扫描容量边界（Owner D / Owner F 派生索引查询边界）
 
-1. **显式请求级 `max_scan_docs` 上限：** `crates/memory-storage-sqlite/src/vector_index.rs:731-780` 的 `vector_documents` 分区扫描 MUST 强制单次查询显式上限 `max_scan_docs`：
+1. **显式请求级 `max_scan_docs` 上限：** Owner D 派生索引边界下的 `vector_documents` 分区扫描 MUST 强制单次查询显式上限 `max_scan_docs`：
    - `default = 4096`
    - `min = 1`
    - `hard_max = 16384`
@@ -74,7 +74,7 @@ document_metadata:
    - `dim: u32 LE`（4 字节）
    - 负载：`dim` 个小端 IEEE-754 `f32` 数值（`4 * dim` 字节）
 2. **容量与数值校验：** 实现 MUST 强制 `max_dim = 16384`、最大 BLOB 字节上限 **`65548 B`**（`12 + 16384 * 4`）、精确长度相等 `byte_len == 12 + dim * 4`，并 MUST 拒绝任何 `NaN` 或 `Infinity` 非有限数值。
-3. **单一权威写入与双格式读兼容：** 新写入 MUST 仅使用 `AIMBV1` BLOB 格式（严禁 JSON 与 BLOB 双写；`crates/memory-storage-sqlite/src/forget.rs:80-98` 的后台重试策略保持正交）。读取端可在 B1（`#3225`）单向 `user_version` 升级期间兼容旧 JSON 行。
+3. **单一权威写入与双格式读兼容：** 新写入 MUST 仅使用 `AIMBV1` BLOB 格式（严禁 JSON 与 BLOB 双写；Owner D 后台 Forget 重试策略保持正交）。读取端可在 B1（`#3225`）单向 `user_version` 升级期间兼容旧 JSON 行。
 4. **围绕 `MigrationCommitted` 的无损回滚边界：**
    - **`MigrationCommitted` 达成前（无新增 BLOB 写入）：** 回滚 MUST 凭已校验的预迁移快照实现 100% 无损恢复。
    - **越过 `MigrationCommitted` 且存在新增 BLOB 写入：** 严禁直接回放旧快照或原地降级，MUST Fail-Closed 拒绝。此时回滚 MUST 先进入 `RestoreFenced` 写静默屏障并运行显式离线逆向导出工具，将全部 BLOB 记录还原为规范 JSON 后再切换版本，确保新增写入零丢失。
@@ -94,10 +94,10 @@ document_metadata:
 
 | 用例 ID | 输入前提 | 违规 / 故障条件 | 预期 Fail-Closed 错误语义 |
 |---|---|---|---|
-| `VEC-NEG-01` | 触发 Forget T2 验真（`forget.rs:532-535`） | `canary` 长度 `> 4096 B` | 拒绝（`InvalidCanaryLength`）；扫描前 Fail-Closed |
+| `VEC-NEG-01` | 触发 Forget T2 流式验真（Owner D/I 边界） | `canary` 长度 `> 4096 B` | 拒绝（`InvalidCanaryLength`）；扫描前 Fail-Closed |
 | `VEC-NEG-02` | `canary` 横跨两个 `64 KiB` 分块边界 | 省略重叠窗口（`canary_len - 1`）或重复计数偏移 | 必须精确命中跨块匹配一次且无 OOM |
 | `VEC-NEG-03` | 外部文件扫描未持不可变副本或写静默屏障 | 扫描期间发生等长覆写或 `(inode, mtime_ns, size_bytes)` 漂移 | Fail-Closed（`ConcurrentMutationDetected`）；禁止输出结果 |
-| `VEC-NEG-04` | 分区行数超出 `max_scan_docs`（`vector_index.rs:731-780`） | 查询超限（默认 `4096`、硬上限 `16384`） | 拒绝（`ScanLimitExceeded`）；MUST NOT 静默截断 |
+| `VEC-NEG-04` | 向量分区行数超出 `max_scan_docs`（Owner D/F 查询边界） | 查询超限（默认 `4096`、硬上限 `16384`） | 拒绝（`ScanLimitExceeded`）；MUST NOT 静默截断 |
 | `VEC-NEG-05` | 向量负载含 `NaN` 或 `Infinity` | BLOB 中出现非有限 IEEE-754 `f32` 值 | 拒绝（`NonFiniteVectorValue`）；拒绝持久化与检索 |
 | `VEC-NEG-06` | BLOB 的 `magic`/`format_version`/`flags` 非法或 `byte_len != 12 + dim * 4` 或 `dim > 16384` | 头部字段或长度不匹配 | 拒绝（`InvalidVectorBinaryFormat`）；Fail-Closed |
 | `VEC-NEG-07` | 迁移已越过 `MigrationCommitted` 且存在新增 BLOB 写入 | 试图直接回放旧快照或原地降级 | 拒绝（`RestoreFenced`）；须先离线逆向导出为 JSON |

@@ -40,11 +40,11 @@ document_metadata:
 ---
 # Forget T2 Streaming Verification, Vector Scan Bounds, and Binary Encoding Contract
 
-**Authority & Scope:** Companion pure-architecture contract under `10-storage-consistency/` tracking Issue #3228 (pure-architecture replacement for #3136), anchored to `origin/release/2026-12-09` (`9d81638ecac5920e8da727368d603fe0273b8f14`). Couples schema evolution to B1 (#3225) and explicitly preserves A4 (#3222) `IndexWatermark` / `IndexAuthoritySnapshot` boundaries without modifying `crates/**` or `storage-physical-consistency-contract.md`.
+**Authority & Scope:** Companion pure-architecture contract under `10-storage-consistency/` tracking Issue #3228 (pure-architecture replacement for #3136), anchored to `origin/release/2026-12-09` (`9d81638ecac5920e8da727368d603fe0273b8f14`). Couples schema evolution to B1 (#3225) and explicitly preserves A4 (#3222) `IndexWatermark` / `IndexAuthoritySnapshot` boundaries as a pure-architecture Owner D (Storage & Consistency) and Owner I (Security & Governance) contract without modifying `storage-physical-consistency-contract.md` or referencing implementation source trees as authority.
 
 ## 1. Forget T2 Streaming Constant-Memory Verification and Snapshot Concurrency
 
-1. **Replacement of Whole-File Read (`crates/memory-storage-sqlite/src/forget.rs:532-535`):** Baseline `std::fs::read` loads entire database files and sidecars into memory, creating OOM risk. Implementations MUST replace whole-file reading with a fixed **`64 KiB`** streaming buffer, an overlap window of `canary_len - 1` across chunk boundaries with deduplicated match-start offsets, and a maximum `canary` length cap of **`4096 B`** so peak verification memory remains strictly O(1).
+1. **Replacement of Whole-File Read (Owner D / Owner I Forget T2 Verification Boundary):** Whole-file memory buffering loads entire database files and sidecars into memory, creating OOM risk. Implementations MUST replace whole-file reading with a fixed **`64 KiB`** streaming buffer, an overlap window of `canary_len - 1` across chunk boundaries with deduplicated match-start offsets, and a maximum `canary` length cap of **`4096 B`** so peak verification memory remains strictly O(1).
 2. **SQLite Snapshot & Write-Quiescence Precondition:** Before scanning any SQLite carrier, the verifier MUST satisfy one of two consistency preconditions: (a) execute an exclusive write-quiesce `wal_checkpoint(TRUNCATE)` (`busy == 0`, zero remaining WAL frames) and maintain a verifiable exclusive write-quiesce barrier across the entire `64 KiB` streaming scan window (rejecting concurrent writes, symmetric with Section 1.3(b)); or (b) materialize an isolated consistent snapshot copy (such as via `sqlite3_backup`) and run the streaming scan against that snapshot copy, eliminating any concurrent-write consistency gap during the scan.
 3. **External File Primary Barrier & Secondary Integrity Check:** Because `(inode, mtime_ns, size_bytes)` alone cannot detect equal-length in-place overwrites with forged or restored `mtime`, scanning any external file carrier MUST satisfy one of two primary preconditions:
    - **(a) Immutable Snapshot Copy:** Create an immutable snapshot copy via an atomic CoW/filesystem snapshot or under a verifiable exclusive write-quiesce barrier held throughout copy acquisition, verify its digest, and run the `64 KiB` streaming scan on that snapshot; or
@@ -52,9 +52,9 @@ document_metadata:
    The `(inode, mtime_ns, size_bytes)` tuple is downgraded strictly to a **secondary integrity check**.
 4. **Fail-Closed Concurrent Mutation Handling:** If the primary barrier fails, concurrent mutation is detected mid-scan, or any field of `(inode, mtime_ns, size_bytes)` changes between pre-scan and post-scan checks, the verifier MUST fail closed with `ConcurrentMutationDetected` (re-scanning only within bounded retries or blocking) and MUST NOT emit torn or overwritten verification results.
 
-## 2. Vector Partition Scan Capacity Bounds (`crates/memory-storage-sqlite/src/vector_index.rs:731-780`)
+## 2. Vector Partition Scan Capacity Bounds (Owner D / Owner F Derived-Index Query Boundary)
 
-1. **Explicit Request-Level `max_scan_docs` Bound:** Queries against `vector_documents` at `crates/memory-storage-sqlite/src/vector_index.rs:731-780` MUST enforce an explicit per-request `max_scan_docs` bound with frozen parameters:
+1. **Explicit Request-Level `max_scan_docs` Bound:** Queries against the `vector_documents` partition under Owner D's derived-index boundary MUST enforce an explicit per-request `max_scan_docs` bound with frozen parameters:
    - `default = 4096`
    - `min = 1`
    - `hard_max = 16384`
@@ -70,7 +70,7 @@ document_metadata:
    - `dim: u32 LE` (4 bytes)
    - Payload: `dim` Little-endian IEEE-754 `f32` values (`4 * dim` bytes)
 2. **Capacity and Numeric Validation:** Implementations MUST enforce `max_dim = 16384`, maximum BLOB byte length **`65548 B`** (`12 + 16384 * 4`), exact length equality `byte_len == 12 + dim * 4`, and MUST reject any `NaN` or `Infinity` non-finite value.
-3. **Single-Authority Writes & Dual-Format Read Compatibility:** New writes MUST write only the `AIMBV1` BLOB format (dual-writing JSON and BLOB is strictly forbidden; `crates/memory-storage-sqlite/src/forget.rs:80-98` background retry policies remain orthogonal). Read paths MAY decode legacy JSON rows until `user_version` upgrade completes under B1 (#3225).
+3. **Single-Authority Writes & Dual-Format Read Compatibility:** New writes MUST write only the `AIMBV1` BLOB format (dual-writing JSON and BLOB is strictly forbidden; Owner D background Forget retry policies remain orthogonal). Read paths MAY decode legacy JSON rows until `user_version` upgrade completes under B1 (#3225).
 4. **Lossless Rollback Boundary Around `MigrationCommitted`:**
    - **Before `MigrationCommitted` (Zero Post-Migration BLOB Writes):** Rollback MUST restore 100% losslessly from the verified pre-migration snapshot.
    - **After `MigrationCommitted` with New BLOB Writes:** Direct snapshot replay or in-place downgrade is strictly forbidden and MUST fail closed. Rollback after new BLOB writes MUST enter a `RestoreFenced` write-quiesce barrier and execute an explicit offline reverse-export tool that converts every BLOB record back to canonical JSON before switching schema version, guaranteeing zero data loss.
@@ -90,10 +90,10 @@ document_metadata:
 
 | Case ID | Input Precondition | Violation / Fault Condition | Expected Fail-Closed Outcome |
 |---|---|---|---|
-| `VEC-NEG-01` | Forget T2 verification invoked (`forget.rs:532-535`) | `canary` length `> 4096 B` | Reject (`InvalidCanaryLength`); fail closed before scanning |
+| `VEC-NEG-01` | Forget T2 streaming verification invoked (Owner D/I boundary) | `canary` length `> 4096 B` | Reject (`InvalidCanaryLength`); fail closed before scanning |
 | `VEC-NEG-02` | `canary` spans two `64 KiB` chunks | Overlap window (`canary_len - 1`) omitted or duplicate offset counted | Must detect exact cross-chunk boundary match once without OOM |
 | `VEC-NEG-03` | External file scan without immutable copy or write-quiesce | Equal-length overwrite during scan or `(inode, mtime_ns, size_bytes)` drift | Fail closed (`ConcurrentMutationDetected`); no result emitted |
-| `VEC-NEG-04` | Partition contains `> max_scan_docs` rows (`vector_index.rs:731-780`) | Query exceeds `max_scan_docs` (default `4096`, hard max `16384`) | Reject (`ScanLimitExceeded`); MUST NOT silently truncate |
+| `VEC-NEG-04` | Vector partition contains `> max_scan_docs` rows (Owner D/F query boundary) | Query exceeds `max_scan_docs` (default `4096`, hard max `16384`) | Reject (`ScanLimitExceeded`); MUST NOT silently truncate |
 | `VEC-NEG-05` | Vector payload contains `NaN` or `Infinity` | Non-finite IEEE-754 `f32` element in BLOB | Reject (`NonFiniteVectorValue`); refuse persistence and search |
 | `VEC-NEG-06` | Vector BLOB has wrong `magic`/`format_version`/`flags` or `byte_len != 12 + dim * 4` or `dim > 16384` | Header or length mismatch | Reject (`InvalidVectorBinaryFormat`); fail closed |
 | `VEC-NEG-07` | Migration past `MigrationCommitted` with new BLOB writes | Attempt direct snapshot replay or in-place downgrade | Reject (`RestoreFenced`); require offline reverse-export to JSON |
