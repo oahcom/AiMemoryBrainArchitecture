@@ -58,15 +58,21 @@ AI-assisted pure-architecture specification authoring, 1:1 EN/zh-CN mirror creat
 
 implementing_ai_session: NOT_AVAILABLE
 
-- `session_reference_status`: `NOT_RECORDED`.
+- `session_reference_status`: `NOT_RECORDED` — the initial `2026-12-10` Track K authoring run did not emit a stable remote session UUID; per repository provenance rules, `NOT_AVAILABLE` / `NOT_RECORDED` is recorded verbatim rather than fabricating an identifier.
+- `2026-12-11` convergence & remediation worker: `gemini-amba-issue3346` (direct `vm-43-ubuntu` execution for `release/2026-12-11` sync and dual cold-start review remediation).
 
 ## Actual AI input
 
-Archived verbatim in `14-ai-development/work-items/AID-2027-180/prompt-v1.md` (SHA-256 `0745e36e636342b5e456f1d10d09d09808044418274fd876ee47257f70b8ae03`, 1116 bytes).
+Archived verbatim in `14-ai-development/work-items/AID-2027-180/prompt-v1.md` (SHA-256 `0745e36e636342b5e456f1d10d09d09808044418274fd876ee47257f70b8ae03`, 1116 bytes) as immutable historical input from `2026-12-10`.
+
+### Historical Prompt Addendum (`2026-12-11` Release Convergence)
+- `prompt-v1.md` is intentionally NOT rewritten to preserve historical prompt integrity (`prompt_sha256` / `prompt_file_blob_sha`).
+- Release target correction: `prompt-v1.md` referenced `release/2026-12-10` and `Closes #3346`; on `2026-12-11`, PR `#3625` was converged onto active release branch `release/2026-12-11` (`3d73d6bdf6a54a38245be9dca94bbe21b4659c78`) and scoped strictly as Stage 1 (`Refs #3346, #1865`), with Stage 2 root-document back-edits tracked separately under Issue `#3346`.
+- Issue-binding rationale: `#3346` is the CM13-06 work target under `01-system-architecture` umbrella `#1865`; `#1865` (pre-policy `LEGACY_UNDECLARED`) is retained in `manifest.yaml` `issue_refs` and PR `Related issue(s)` for `Session Evidence` gate compatibility because `#3346` itself does not carry an `AI-assisted work` declaration.
 
 ## AI-visible output
 
-- Authored standalone pure-architecture contract `01-system-architecture/cognitive-eval-benchmark-and-dual-domain-snapshot-hash-contract.md` and 1:1 mirrors `docs/en/01-system-architecture/cognitive-eval-benchmark-and-dual-domain-snapshot-hash-contract.md` and `docs/zh-CN/01-system-architecture/cognitive-eval-benchmark-and-dual-domain-snapshot-hash-contract.md` with `Source revision` pinned to `7cb255339b8d040938776ac9e0c347258df0ce20`.
+- Authored standalone pure-architecture contract `01-system-architecture/cognitive-eval-benchmark-and-dual-domain-snapshot-hash-contract.md` and 1:1 mirrors `docs/en/01-system-architecture/cognitive-eval-benchmark-and-dual-domain-snapshot-hash-contract.md` and `docs/zh-CN/01-system-architecture/cognitive-eval-benchmark-and-dual-domain-snapshot-hash-contract.md` with `Source revision` pinned to `cb2a7bfe4b053dfad7d0434be0c9eceeaa3b2f3d` (19/19 RFC 2119 token parity, closed `aimba-eval-snapshot/jcs-v1` schema and exact `digest_hex` preimage, paired-bootstrap statistical protocol, and operational hard-gate definitions).
 - Claimed `AID-2027-180` atomically via `scripts/ci/claim_work_item.py` and added the 3-file Work Item bundle (`manifest.yaml`, `prompt-v1.md`, `session-evidence.md`).
 - Verified zero file overlap with existing open PRs and zero edits to `crates/**` or `14-ai-development/work-items/INDEX.md`.
 

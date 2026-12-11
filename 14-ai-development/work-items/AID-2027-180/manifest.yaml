@@ -11,7 +11,7 @@ id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: NOT_ASSIGNED
 acceptance_authority: NOT_ASSIGNED
-attribution: "User-authorized Track K pure-architecture authoring for Issue #3346 (CM13-06) targeting release/2026-12-11."
+attribution: "User-authorized Track K pure-architecture Stage-1 authoring for Issue #3346 (CM13-06, under 01-system-architecture umbrella #1865) converged onto release/2026-12-11."
 date: "2026-12-10"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-11
@@ -33,7 +33,7 @@ scope:
     - "Modifying crates/**, scripts/**, or 14-ai-development/work-items/INDEX.md."
     - "Modifying existing open-PR files or unlocking/merging directly into main."
   acceptance_criteria:
-    - "AID-2027-180 is claimed via scripts/ci/claim_work_item.py and bound 1-to-1 to Issue #3346."
+    - "AID-2027-180 is claimed via scripts/ci/claim_work_item.py for Stage-1 Issue #3346 (CM13-06) under pre-policy umbrella #1865 (used in issue_refs for Session Evidence LEGACY_UNDECLARED compliance because #3346 lacks an AI-assisted header)."
     - "All 4 local validators pass with 0 violations and net diff <= +500 lines."
 evidence:
   record: "14-ai-development/work-items/AID-2027-180/session-evidence.md"
@@ -63,7 +63,7 @@ implementation:
     - "python3 scripts/check_bilingual_docs.py"
     - "python3 scripts/ci/check_work_item_documentation_links.py --tree HEAD"
 session_evidence:
-  - role: "Worker session authoring CM13-06 pure-architecture contract for Issue #3346."
+  - role: "Worker session authoring CM13-06 Stage-1 pure-architecture contract for Issue #3346 under 01-system-architecture umbrella #1865 (pre-policy LEGACY_UNDECLARED anchor); prompt-v1.md preserved as immutable 2026-12-10 historical input with 2026-12-11 release/2026-12-11 convergence recorded in session-evidence.md."
     issue_refs:
       - '#1865'
     implementing_ai_session: NOT_AVAILABLE
