@@ -30,6 +30,8 @@ document_metadata:
 # Phase 3.8 H-RJ-HW-01 — 类型化高水位与 Fence 绑定契约
 
 - **Document ID：** `PHASE-3.8-H-RJ-HW-01-TYPED-WATERMARK-AND-FENCE-BINDING-CONTRACT`
+- 源规范：[phase-3.8-h-rj-hw-01-typed-watermark-and-fence-binding-contract.md](./phase-3.8-h-rj-hw-01-typed-watermark-and-fence-binding-contract.md)
+- 源版本：44e0ffa4bdd41d8e504e149c764ec0861504641a
 - **状态：** `CANDIDATE DESIGN RECORD; IMPLEMENTATION NOT VERIFIED; EXACT-HEAD CI NOT RUN`
 - **范围：** H-RJ-HW-01、ProducerRegistrationHighWater、ForgetFenceGeneration、Owner Snapshot Validator Contract、RecoveryJoin schema 与 runtime 一致性。
 - **上游权威依据：** Issue #25，已登记的修复设计评论 `7006145800`，源自派发 `REMEDIATE-HRJHW01-001`（会话 `6afecafc`）。
@@ -102,9 +104,9 @@ document_metadata:
 - `BLOCKED`：缺少本轮不可推定的必要证据，不得以设计文本替代。
 - `CLOSED`：本记录中没有任何关闭条件达到 `CLOSED`。
 
-条件 5 不得因历史 CI 通过而变为 CLOSED。
+条件 5 MUST NOT 因历史 CI 通过而变为 CLOSED。
 
-条件 6 不得因历史 Issue #29 评论或其他版本中字段名称相似而变为 CLOSED。
+条件 6 MUST NOT 因历史 Issue #29 评论或其他版本中字段名称相似而变为 CLOSED。
 
 ## 2. 问题陈述（F1/F2/F3 及实测证据）
 
@@ -168,7 +170,7 @@ F1、F2、F3 均由所提供证据包中的独立源码和行为探针支持，�
 | 范围 | 对应 Canonical Memory Authority |
 | 类型 | D 专属单调十进制计数器 |
 
-不得将其解释为以下任何类型或位置：
+MUST NOT 将其解释为以下任何类型或位置：
 
 - 泛型 Admission HighWater。
 - CanonicalCommitCursor。
@@ -641,7 +643,7 @@ MUST 新增：
 
 ### 5.8 Target-set digest 与 lineage manifest digest
 
-不得直接假定两个 digest 相等。
+MUST NOT 直接假定两个 digest 相等。
 
 定义：
 

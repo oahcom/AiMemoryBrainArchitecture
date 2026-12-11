@@ -290,7 +290,7 @@ The following MUST NOT substitute for this equality:
 proof["owner_high_water"] == snapshot["admission_high_water"]
 ```
 
-Nor may the following substitute:
+The following MUST NOT substitute either:
 
 ```python
 proof["owner_high_water"] == snapshot["work_item_high_water"]
@@ -324,7 +324,7 @@ The existing membership proof comparison:
 owner_local_sequence <= owner_high_water
 ```
 
-MUST retain its behavior while its D-domain semantics converge to:
+MUST retain its behavior, and its D-domain semantics MUST converge to:
 
 ```python
 owner_local_sequence \
@@ -719,7 +719,7 @@ The high-water MUST belong to the ForgetFence namespace. It MUST NOT be sourced 
 
 ### 6.1 Required verification order
 
-The following order is mandatory:
+Execution MUST follow this order:
 
 1. Verify D Owner identity.
 2. Verify ForgetOperation reference.

@@ -28,6 +28,8 @@ document_metadata:
 - 检查器：`python3 08-bmcp-protocol/scripts/check_protocol_index.py`
 - 回归测试：`python3 -m unittest discover -s 08-bmcp-protocol/tests -p 'test_protocol_index_consistency.py' -v`
 - 英文对应文档：[BMCP Protocol Message Index](../../en/08-bmcp-protocol/protocol-index.md)
+- 源规范：[08-bmcp-protocol/protocol-index.md](../../../08-bmcp-protocol/protocol-index.md)
+- 源版本：1f47e1c063ab67d9faa176d7140f5f838e5211fd
 
 ## 清点方法与实测结果
 

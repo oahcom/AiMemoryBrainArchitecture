@@ -35,6 +35,9 @@ document_metadata:
 
 # BMCP Protocol Version Lifecycle State Machine and Request Disposition
 
+- Source: [08-bmcp-protocol/version-lifecycle-state-machine.md](../../../08-bmcp-protocol/version-lifecycle-state-machine.md)
+- Source revision: e0704e11c481637c937ead0a1ad84c0edc72db68
+
 ## 1. Authority, scope, and machine-validation boundary
 
 This specification and `08-bmcp-protocol/version-release-policy.yaml` together are the sole authority for BMCP version lifecycle. This document defines the six lifecycle meanings, transitions, and request dispositions. The YAML remains the machine-readable registry of artifacts, the Phase 1 baseline, Canonical Current declaration, Owner decision references, and supersession evidence. On conflict, do not infer; reject under Default-Deny and repair the authoritative record first.

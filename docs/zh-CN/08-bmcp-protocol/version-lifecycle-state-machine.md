@@ -35,6 +35,9 @@ document_metadata:
 
 # BMCP 协议版本生命周期状态机与请求处置规范
 
+- 源规范：[08-bmcp-protocol/version-lifecycle-state-machine.md](../../../08-bmcp-protocol/version-lifecycle-state-machine.md)
+- 源版本：e0704e11c481637c937ead0a1ad84c0edc72db68
+
 ## 1. 权威、范围与机器校验边界
 
 本规范与 `08-bmcp-protocol/version-release-policy.yaml` 共同构成 BMCP 版本生命周期的唯一权威：本文件定义六态语义、迁移和请求处置；YAML 文件继续作为 artifact 注册、Phase 1 基线、Canonical Current 声明、Owner 裁决引用和 supersession 证据的机器可读登记簿。发生冲突时，禁止推断并按 Default-Deny 拒绝，必须先修复权威记录。

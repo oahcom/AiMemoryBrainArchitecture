@@ -388,7 +388,7 @@ Human R3 review, production activation and platform-independent gates are `OUT-O
 
 The same-version Storage JoinProof source was not provided in this evidence package.
 
-Therefore, this contract MUST NOT infer Storage fields or use historical Issue #29 comments as verification evidence.
+Therefore, this contract MUST NOT infer Storage fields and MUST NOT use historical Issue #29 comments as verification evidence.
 
 The following version identifiers MUST be verified together:
 
@@ -450,7 +450,7 @@ Storage Owner MUST supply:
 11. Type, source and authoritative issuer for each field.
 12. Reproducible field-level mapping verification results.
 
-Only after these artifacts are supplied may `NOT_SUPPLIED` be changed into an actual verification result.
+Only after these artifacts are supplied MAY `NOT_SUPPLIED` be changed into an actual verification result.
 
 **Matching field names, similar types and historical Issue comments MUST NOT be treated as evidence of same-version mapping.**
 

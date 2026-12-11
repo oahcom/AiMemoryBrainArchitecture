@@ -31,6 +31,8 @@ document_metadata:
 
 - **核心规范契约：** [`phase-3.8-h-rj-hw-01-typed-watermark-and-fence-binding-contract.zh-CN.md`](phase-3.8-h-rj-hw-01-typed-watermark-and-fence-binding-contract.zh-CN.md)
 - **拆分溯源：** Issue `#3122`（1 对 1 零丢失拆分；原 §8、§10、§11、§12 完整原样保留）。
+- 源规范：[phase-3.8-h-rj-hw-01-typed-watermark-and-fence-binding-derivation-appendix.md](./phase-3.8-h-rj-hw-01-typed-watermark-and-fence-binding-derivation-appendix.md)
+- 源版本：2cf6eca53a4b74b38b30cc1a444cbc39ce005632
 
 ## 8. Validator 合一（方案 C、修改清单、版本化契约）
 
@@ -390,7 +392,7 @@ NOT RUN MUST NOT 被转换为 PASS。
 
 因此，本契约 MUST NOT 推测 Storage 字段，也 MUST NOT 将历史 Issue #29 评论作为核验证据。
 
-必须共同核验以下版本标识：
+MUST 共同核验以下版本标识：
 
 | 工件 | 必须提供的标识 | 当前状态 |
 |---|---|---|
@@ -532,7 +534,7 @@ F1 和 F2 可归入 01C 下两个独立技术断言：
 - 条件 5 没有 exact-head CI 证据。
 - 条件 6 明确为 NOT_SUPPLIED。
 
-不得仅因本设计完成就将 Issue #25 改为可关闭状态。
+MUST NOT 仅因本设计完成就将 Issue #25 改为可关闭状态。
 
 ### 12.4 复查点
 
@@ -628,6 +630,6 @@ R6 完成后，才能评估 Storage 同版本映射条件。
 - **D Owner：** 补充权威 namespace 和 Fence Currentness Proof 规范。
 - **Storage Owner：** 提供同版本 JoinProof 工件。
 
-三方所需材料齐备后，必须针对精确修复 HEAD 重新执行完整验证。
+三方所需材料齐备后，MUST 针对精确修复 HEAD 重新执行完整验证。
 
 ---

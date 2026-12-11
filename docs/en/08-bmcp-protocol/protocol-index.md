@@ -28,6 +28,8 @@ document_metadata:
 - Checker: `python3 08-bmcp-protocol/scripts/check_protocol_index.py`
 - Regression tests: `python3 -m unittest discover -s 08-bmcp-protocol/tests -p 'test_protocol_index_consistency.py' -v`
 - Chinese counterpart: [BMCP 协议消息类型索引](../../zh-CN/08-bmcp-protocol/protocol-index.md)
+- Source: [08-bmcp-protocol/protocol-index.md](../../../08-bmcp-protocol/protocol-index.md)
+- Source revision: 1f47e1c063ab67d9faa176d7140f5f838e5211fd
 
 ## Inventory method and measured result
 
