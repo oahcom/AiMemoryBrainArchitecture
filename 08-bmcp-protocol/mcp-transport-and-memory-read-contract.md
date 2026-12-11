@@ -79,10 +79,10 @@ Agent Integration (C) 负责 Agent-facing 兼容、MCP 分派映射、请求关�
 - 单条 stdio 传输连接 MUST 承载顺序消息流；每条消息均以其末尾的 LF 换行符定界。
 - 每条消息 MUST 为一个完整 UTF-8 JSON-RPC JSON 文本。
 - 每条消息 MUST 以 LF 换行符结束。
-- 一个换行定界帧只对应一条 JSON-RPC 消息。
+- 一个换行定界帧 MUST 只对应一条 JSON-RPC 消息。
 - 同一输入流 MUST 允许连续承载多条消息。
-- 接收方 MUST 逐帧解析，不得将整个连接内容当作一个 JSON 文档。
-- JSON 字符串中的换行必须使用 JSON 转义表示，不得形成未转义的物理换行。
+- 接收方 MUST 逐帧解析，MUST NOT 将整个连接内容当作一个 JSON 文档。
+- JSON 字符串中的换行 MUST 使用 JSON 转义表示，MUST NOT 形成未转义的物理换行。
 - 空帧 MUST 作为独立的解析失败处理，不得直接当作正常 EOF 丢弃。
 - 对于 MCP `2025-03-26`，一个 stdio 帧 MAY 包含一条 JSON-RPC Request、Notification 或 Response；也 MAY 包含由一个或多个 Request 和/或 Notification 组成的 JSON-RPC batch。接收方 MUST 将该数组作为一个 batch 消息，按该版本适用的 JSON-RPC batch 语义处理；MUST 为其中的 Request 生成对应响应，且 MUST NOT 为其中的 Notification 生成响应。
 - 自 MCP `2025-06-18` 起，每个 stdio 帧 MUST 恰好包含一条 JSON-RPC Request、Notification 或 Response；MUST NOT 包含 JSON-RPC batch 数组。
@@ -90,7 +90,7 @@ Agent Integration (C) 负责 Agent-facing 兼容、MCP 分派映射、请求关�
 对于 Streamable HTTP 传输：
 
 - 对于 MCP `2025-03-26`，HTTP `POST` 请求体 MAY 包含一条 JSON-RPC request、notification 或 response；也 MAY 包含由一个或多个 request 和/或 notification 组成的数组，或由一个或多个 response 组成的数组。接收方 MUST 按该协议版本适用的 JSON-RPC batch 语义处理允许的数组。
-- 对于 MCP `2025-03-26`，仅含 Response Object 的合法数组，以及不含 Request Object 的合法 Notification Object / Response Object 数组，服务端 MUST 在接受后返回 HTTP `202 Accepted` 和空响应体；MUST NOT 为其中的 Response Object 或 Notification Object 生成 JSON-RPC response。若服务端不能接受该数组，MUST 返回 HTTP error status，而不得将其伪装为成功接收。包含一个或多个 Request Object 的合法数组 MUST 按该版本适用的 JSON-RPC batch 语义处理；服务端 MUST 仅为其中的 Request Object 生成对应响应，不得为 Notification Object 生成响应，并 MUST 通过该 HTTP 交互允许的响应模式返回这些响应。
+- 对于 MCP `2025-03-26`，仅含 Response Object 的合法数组，以及不含 Request Object 的合法 Notification Object / Response Object 数组，服务端 MUST 在接受后返回 HTTP `202 Accepted` 和空响应体；MUST NOT 为其中的 Response Object 或 Notification Object 生成 JSON-RPC response。若服务端不能接受该数组，MUST 返回 HTTP error status，而不得将其伪装为成功接收。包含一个或多个 Request Object 的合法数组 MUST 按该版本适用的 JSON-RPC batch 语义处理；服务端 MUST 仅为其中的 Request Object 生成对应响应，MUST NOT 为 Notification Object 生成响应，并 MUST 通过该 HTTP 交互允许的响应模式返回这些响应。
 - 自 MCP `2025-06-18` 起，每个 HTTP `POST` 请求体 MUST 恰好包含一条适用于所协商 MCP 协议版本的 JSON-RPC 消息；JSON-RPC batch（批量数组）MUST NOT 作为 Streamable HTTP `POST` 的合法消息集合。对于 MCP `2025-11-25`，该单条消息 MAY 为 request、notification 或 response。对于 MCP `2026-07-28` 及后续版本，客户端发出的 `POST` 请求体 MUST 恰好包含一条 request 或 notification，MUST NOT 包含 response 或 JSON-RPC batch。HTTP 响应边界 MUST 独立遵守。
 - 对于使用旧版会话机制的有状态 Streamable HTTP 会话，MUST 使用 `Mcp-Session-Id` 将连续的 HTTP 请求关联到同一逻辑会话。
 - `Mcp-Session-Id` 标识的逻辑会话 MUST NOT 等同于或依赖于一条持续开放的物理 TCP 连接。不同 HTTP 请求 MAY 使用不同底层连接，同时引用同一逻辑会话。
@@ -102,19 +102,19 @@ Agent Integration (C) 负责 Agent-facing 兼容、MCP 分派映射、请求关�
 
 - `MCP-Protocol-Version` MUST 存在，其值 MUST 与请求体 `_meta` 中 `io.modelcontextprotocol/protocolVersion` 的值完全一致。
 - `Mcp-Method` MUST 存在，其值 MUST 与 JSON-RPC Request Object 顶层 `method` 的值完全一致。
-- 对于 `tools/call`、`prompts/get` 和 `resources/read` Request Object，`Mcp-Name` MUST 存在；其值 MUST 分别与请求体 `params.name` 或 `params.uri` 的适用值一致。其他方法不得仅因缺少该方法不要求的 `Mcp-Name` 而被判定为请求头缺失。
+- 对于 `tools/call`、`prompts/get` 和 `resources/read` Request Object，`Mcp-Name` MUST 存在；其值 MUST 分别与请求体 `params.name` 或 `params.uri` 的适用值一致。其他方法 MUST NOT 仅因缺少该方法不要求的 `Mcp-Name` 而被判定为请求头缺失。
 
 HTTP `POST` 请求 MUST 使用 `Content-Type: application/json`，并且 `Accept` MUST 同时列出 `application/json` 和 `text/event-stream`。上述 HTTP 内容协商要求适用于 Request Object 和 Notification Object。
 
 HTTP header 字段名比较 MUST 不区分大小写；适用的标准请求元数据 header 值比较 MUST 区分大小写。若 Request Object 的 `Mcp-Name` 使用协议规定的 Base64 sentinel 编码，服务端 MUST 先解码，再与对应请求体值比较。
 
-服务端 MUST 在 Request Object 的方法分派或操作执行之前，验证所有适用的必需标准请求元数据 header 及其对应请求体值。任何适用的必需标准请求元数据 header 缺失、格式错误或与对应请求体值不一致时，服务端 MUST 拒绝该 Request Object，不得依据请求头或请求体中的任一不一致值继续分派。
+服务端 MUST 在 Request Object 的方法分派或操作执行之前，验证所有适用的必需标准请求元数据 header 及其对应请求体值。任何适用的必需标准请求元数据 header 缺失、格式错误或与对应请求体值不一致时，服务端 MUST 拒绝该 Request Object，MUST NOT 依据请求头或请求体中的任一不一致值继续分派。
 
-对于上述 Request Object 请求头验证失败，服务端 MUST 返回 HTTP `400 Bad Request`，并 MUST 包含 JSON-RPC error response，其错误码 MUST 为 `-32020`，名称为 `HeaderMismatch`。该错误响应的 `id` MUST 遵循第 3.2 节的请求 ID 规则。`-32020` 是现代 Streamable HTTP Request Object 元数据验证错误，不得替代 JSON-RPC 解析、请求信封、方法、参数或服务端执行错误。
+对于上述 Request Object 请求头验证失败，服务端 MUST 返回 HTTP `400 Bad Request`，并 MUST 包含 JSON-RPC error response，其错误码 MUST 为 `-32020`，名称为 `HeaderMismatch`。该错误响应的 `id` MUST 遵循第 3.2 节的请求 ID 规则。`-32020` 是现代 Streamable HTTP Request Object 元数据验证错误，MUST NOT 替代 JSON-RPC 解析、请求信封、方法、参数或服务端执行错误。
 
 对于 Notification Object，本版本的 Streamable HTTP 规范未定义 `MCP-Protocol-Version`、`Mcp-Method` 或 `Mcp-Name` 的必需性及其请求头/请求体一致性验证要求。服务端 MUST NOT 仅因 Notification Object 缺少上述任一标准请求元数据 header，或无法执行上述 header/请求体一致性比较，而将该通知判定为 `HeaderMismatch` 或要求返回 `-32020`。如果服务端接受该 notification POST，MUST 返回 HTTP `202 Accepted` 且不得包含响应体。如果服务端无法接受该 notification POST，MUST 返回 HTTP error status；响应体 MAY 为空，也 MAY 包含一个不带 `id` 的 JSON-RPC error object。该可选错误对象是 HTTP notification POST 拒绝的传输层错误载荷，不是对 notification 的 JSON-RPC response。服务端 MUST NOT 将 `-32020` 作为此类 notification 拒绝的强制响应。
 
-每种传输绑定 MUST 定义自身的消息边界、顺序和适用的会话生命周期。接收方 MUST NOT 将 stdio 换行帧定界套用于 HTTP 消息，也 MUST NOT 强加跨传输共用的单一物理持久连接前提。
+每种传输绑定 MUST 定义自身的消息边界、顺序和适用的会话生命周期。接收方 MUST NOT 将 stdio 换行帧定界套用于 HTTP 消息，也不得强加跨传输共用的单一物理持久连接前提。
 
 ### 2.2.2 MCP `2026-07-28` 无状态 Handle、`tasks`、CIMD 与 OTel `_meta` 契约（Issue #3145）
 
@@ -122,7 +122,7 @@ HTTP header 字段名比较 MUST 不区分大小写；适用的标准请求元�
 
 1. **无状态发现与禁用会话头**：服务端 MUST NOT 要求 `Mcp-Session-Id` 或连接级会话状态；能力发现 MUST 通过无状态 `server/discover` 暴露。
 2. **不透明 Handle 与 `CacheableResult`**：跨轮游标（`commit_watermark`、`context_cursor`、`working_set_handle`）及分页令牌 MUST 为服务端签发且带完整性保护的不透明 Handle。可缓存只读响应 MUST 使用 `CacheableResult`，显式携带非负有限整数 `ttlMs`（`0` 表示立即过期/不缓存）与 `cacheScope`（`private` / `public`，已认证记忆读默认为 `private`）。
-3. **异步长任务（`io.modelcontextprotocol/tasks`，SEP-2663）**：针对支持任务增强的 `tools/call` 请求（服务端 MUST NOT 对不支持任务增强的请求类型返回 `CreateTaskResult`），离线巩固、批量回放及耗时编排 MUST 通过每请求能力（per-request capabilities）协商 `io.modelcontextprotocol/tasks`（客户端未声明支持时 MUST Fail-Closed，不得返回未协商的任务 Handle），返回以 `resultType: "task"` 判别且携带高熵服务端生成 `taskId` 的 `CreateTaskResult`，并在每次 `tasks/get`、`tasks/update` 与 `tasks/cancel` 请求中强制校验调用方认证与授权（不得将 `taskId` 视为持有者凭证），且 MUST NOT 长期挂起 HTTP/TCP 连接。
+3. **异步长任务（`io.modelcontextprotocol/tasks`，SEP-2663）**：针对支持任务增强的 `tools/call` 请求（服务端 MUST NOT 对不支持任务增强的请求类型返回 `CreateTaskResult`），离线巩固、批量回放及耗时编排 MUST 通过每请求能力（per-request capabilities）协商 `io.modelcontextprotocol/tasks`（客户端未声明支持时须 Fail-Closed，不得返回未协商的任务 Handle），返回以 `resultType: "task"` 判别且携带高熵服务端生成 `taskId` 的 `CreateTaskResult`，并在每次 `tasks/get`、`tasks/update` 与 `tasks/cancel` 请求中强制校验调用方认证与授权（不得将 `taskId` 视为持有者凭证），且 MUST NOT 长期挂起 HTTP/TCP 连接。
 4. **CIMD 认证替代 DCR**：外部客户端注册与认证发现 MUST 采用 Client ID Metadata Document（CIMD）并弃用 DCR；未验证元数据、TLS 或签名失败时 MUST Fail-Closed 拒绝。
 5. **OpenTelemetry `_meta`（SEP-414）**：请求 `_meta` 中的 W3C `traceparent` 与 `tracestate` MUST 透传并绑定审计日志，且 MUST NOT 参与权限判定或租户路由。
 
@@ -157,15 +157,15 @@ JSON-RPC 消息处理 MUST 按以下顺序执行：
 
 Request Object 具有合法的 JSON-RPC 2.0 请求信封结构且包含 `id`；Notification Object 具有合法的请求信封结构但不包含 `id`；Response Object 具有合法的 JSON-RPC 2.0 响应信封结构，包含 `id`，且恰好包含 `result` 或 `error` 之一。MUST 先区分这些消息类别，再执行 Request Object 验证或方法分派。
 
-对于 MCP `2025-03-26` Streamable HTTP 中允许的 JSON-RPC batch 数组，接收方 MUST 将其作为 batch 按该版本适用的 JSON-RPC 规则处理，不得将整个数组误分类为单个 Request Object、Notification Object 或 Response Object。自 MCP `2025-06-18` 起，Streamable HTTP `POST` 中的 JSON-RPC batch 数组不被允许，MUST 按 `-32600 Invalid Request` 拒绝。
+对于 MCP `2025-03-26` Streamable HTTP 中允许的 JSON-RPC batch 数组，接收方 MUST 将其作为 batch 按该版本适用的 JSON-RPC 规则处理，MUST NOT 将整个数组误分类为单个 Request Object、Notification Object 或 Response Object。自 MCP `2025-06-18` 起，Streamable HTTP `POST` 中的 JSON-RPC batch 数组不被允许，MUST 按 `-32600 Invalid Request` 拒绝。
 
 对于 MCP `2025-03-26` Streamable HTTP，合法的 Response-Object-only 数组，以及不含 Request Object 的 Notification Object / Response Object 数组，在服务端接受后 MUST 获得 HTTP `202 Accepted` 和空响应体；服务端 MUST NOT 为其中的 Response Object 或 Notification Object 生成 JSON-RPC response。不能接受该数组时，服务端 MUST 返回 HTTP error status。包含 Request Object 的合法数组 MUST 按 JSON-RPC batch 语义处理，并且只为其中的 Request Object 生成响应；Notification Object MUST 保持无响应语义。
 
-对于 MCP `2025-11-25` Streamable HTTP，客户端发起的 HTTP `POST` 请求体允许包含合法的 Response Object。服务端 MUST 接受该响应并将其与对应的服务端发起请求关联，同时返回 HTTP `202 Accepted`；不得将该响应作为新请求处理，也不得针对该响应生成 JSON-RPC response。HTTP `POST` 中收到的合法 Notification Object 同样 MUST 获得 HTTP `202 Accepted`，且 MUST NOT 获得 JSON-RPC response。HTTP `202 Accepted` 是传输层确认，不是 JSON-RPC 消息。
+对于 MCP `2025-11-25` Streamable HTTP，客户端发起的 HTTP `POST` 请求体允许包含合法的 Response Object。服务端 MUST 接受该响应并将其与对应的服务端发起请求关联，同时返回 HTTP `202 Accepted`；MUST NOT 将该响应作为新请求处理，也不得针对该响应生成 JSON-RPC response。HTTP `POST` 中收到的合法 Notification Object 同样 MUST 获得 HTTP `202 Accepted`，且 MUST NOT 获得 JSON-RPC response。HTTP `202 Accepted` 是传输层确认，不是 JSON-RPC 消息。
 
-对于 MCP `2026-07-28` 及后续版本，客户端发起的 Streamable HTTP `POST` MUST NOT 包含 Response Object；此类不允许的消息 MUST 按第 3.4 节规定拒绝。合法 Request Object 继续进入方法识别、参数验证和执行阶段。合法 Notification Object 继续进入通知处理，且 MUST NOT 产生作为该 notification 的 JSON-RPC response；现代 Streamable HTTP notification POST 被拒绝时，仅可按第 2.2.1 节返回 HTTP error status，并 MAY 附带该节允许的不带 `id` 的错误载荷。
+对于 MCP `2026-07-28` 及后续版本，客户端发起的 Streamable HTTP `POST` MUST NOT 包含 Response Object；此类不允许的消息 MUST 按第 3.4 节规定拒绝。合法 Request Object 继续进入方法识别、参数验证和执行阶段。合法 Notification Object 继续进入通知处理，且 MUST NOT 产生作为该 notification 的 JSON-RPC response；现代 Streamable HTTP notification POST 被拒绝时，仅可按第 2.2.1 节返回 HTTP error status，并可附带该节允许的不带 `id` 的错误载荷。
 
-格式错误的 JSON-RPC 结构，以及协商的协议版本或传输方式不允许的消息类型，MUST 分类为 `-32600 Invalid Request`。对于可有效识别为 notification 的输入，仍须遵守通知无响应语义。后一阶段 MUST NOT 覆盖前一阶段已经确定的错误类别。
+格式错误的 JSON-RPC 结构，以及协商的协议版本或传输方式不允许的消息类型，MUST 分类为 `-32600 Invalid Request`。对于可有效识别为 notification 的输入，MUST 保持通知无响应语义。后一阶段 MUST NOT 覆盖前一阶段已经确定的错误类别。
 
 ### 3.2 错误码分工
 
@@ -180,7 +180,7 @@ Request Object 具有合法的 JSON-RPC 2.0 请求信封结构且包含 `id`；N
 
 对于响应 `id` 处理，服务端 MUST 在信封验证之前，按以下确定性规则分类原始顶层 JSON 值；该分类独立于 `jsonrpc` 版本字段、`method` 的类型、`params` 的类型以及其他任何信封成员的合法性：顶层值不是 JSON Object（包括 Array、String、Number、Boolean 或 `null`）时，不是候选 Request Object；JSON Object 含有 `result` 成员或 `error` 成员时，是 Response Object，其 `id` MUST NOT 被视为请求 `id`；否则，JSON Object 含有 `method` 成员或 `id` 成员时，是候选 Request Object；其他 JSON Object 均不是候选 Request Object。对于候选 Request Object 的 `-32600` 响应，当且仅当原始对象恰好含有一个顶层 `id` 成员，且其值为 JSON String、Number 或 `null` 时，服务端 MUST 原样回显该顶层 `id`，保持其类型和值不变；否则，响应 `id` MUST 为 JSON `null`。后续信封验证失败，包括缺失或错误的 `jsonrpc` 版本字段、非 String 类型的 `method`，或既非 Object 也非 Array 的 `params` 值，MUST NOT 改变候选 Request Object 的识别结论或响应 `id` 义务：因此，可提取的有效 `id` 与 `-32600 Invalid Request` MUST 同时成立。顶层 Response Object 或任何非对象顶层值的 `id` MUST NOT 被重新解释为请求 `id`。
 
-对于上述规则所识别的候选 Request Object 所产生的 JSON-RPC error response，其响应对象的 `id` MUST 遵循 JSON-RPC 2.0 第 5 节：仅当能够从原请求顶层对象中可靠识别有效 `id` 成员时，才 MUST 原样回显该值（String、Number 或 Null），不得转换其类型或值；若无法可靠识别有效请求 `id`，响应 `id` MUST 为 JSON `null`。不得从嵌套字段、非对象值或含糊/重复的 `id` 成员推断请求 ID。此响应 `id` 规则独立于错误码分类，不得改变错误码分类结果。Notification Object MUST 遵守 notification 无响应语义，不得产生作为该 notification 的 JSON-RPC response；但现代 Streamable HTTP notification POST 被拒绝时，第 2.2.1 节明确允许的、不带 `id` 的可选 HTTP 错误载荷不属于对 notification 的 JSON-RPC response。
+对于上述规则所识别的候选 Request Object 所产生的 JSON-RPC error response，其响应对象的 `id` MUST 遵循 JSON-RPC 2.0 第 5 节：仅当能够从原请求顶层对象中可靠识别有效 `id` 成员时，才 MUST 原样回显该值（String、Number 或 Null），不得转换其类型或值；若无法可靠识别有效请求 `id`，响应 `id` MUST 为 JSON `null`。服务端 MUST NOT 从嵌套字段、非对象值或含糊/重复的 `id` 成员推断请求 ID。此响应 `id` 规则独立于错误码分类，MUST NOT 改变错误码分类结果。Notification Object MUST 遵守 notification 无响应语义，且 MUST NOT 产生作为该 notification 的 JSON-RPC response；但现代 Streamable HTTP notification POST 被拒绝时，第 2.2.1 节明确允许的、不带 `id` 的可选 HTTP 错误载荷不属于对 notification 的 JSON-RPC response。
 
 ### 3.3 Parse error 的强制语义
 
@@ -204,7 +204,7 @@ JSON 解析成功本身并不能证明解析结果是有效的 JSON-RPC Request 
 
 任何 JSON 合法但作为 JSON-RPC 消息格式错误，或其消息类型不受协商的协议版本或传输方式允许的值，MUST 分类为 `-32600`，不得分类为 `-32700`、`-32601`、`-32602` 或 `-32000`。例如：顶层值不是对象；缺失或错误的 `jsonrpc: "2.0"`；被声明为 Request Object 或 Notification Object 的消息缺少 `method` 或其类型不是 String；存在但类型既不是 Object 也不是 Array 的 `params`；以及缺少有效 `id` 或未恰好包含 `result`、`error` 之一的 Response Object。合法且允许的 Response Object MUST NOT 仅因其不是 Request Object 而被拒绝。合法 Notification Object MUST 保持 notification 无响应语义；现代 Streamable HTTP notification POST 被拒绝时，第 2.2.1 节允许的、不带 `id` 的可选 HTTP 错误载荷不构成对 notification 的 JSON-RPC response。格式错误或不允许的消息 MUST NOT 被分派为方法调用。适用 JSON-RPC 错误响应时，其 `id` MUST 遵循第 3.2 节的唯一权威定义。
 
-错误码分类 MUST 仅依据第 3.1 节规定的消息分类、传输/版本许可及结构验证阶段决定；`id` 的存在、有效性或可提取性 MUST NOT 改变错误码分类。对任何产生 error response 的请求，`id` 回显或置为 `null` 均严格遵循第 3.2 节所述 JSON-RPC 2.0 第 5 节规则。
+错误码分类 MUST 仅依据第 3.1 节规定的消息分类、传输/版本许可及结构验证阶段决定；`id` 的存在、有效性或可提取性 MUST NOT 改变错误码分类。对任何产生 error response 的请求，`id` 回显或置为 `null` 均 MUST 严格遵循第 3.2 节所述 JSON-RPC 2.0 第 5 节规则。
 
 `-32700` Parse error 响应的 `id` MUST 为 `null`，具体要求见第 3.3 节。
 
@@ -239,7 +239,7 @@ JSON 解析成功本身并不能证明解析结果是有效的 JSON-RPC Request 
 
 MemoryReadPort 调用者身份 MUST 来自可信传输层认证上下文。
 
-可信身份至少包括：
+可信身份 MUST 至少包括：
 
 - authenticated principal；
 - authenticated tenant；
@@ -270,7 +270,7 @@ MemoryReadPort MUST 仅接受由受信任的认证边界提供的身份上下文
 
 未认证与已认证但无读取授权是两个不同状态。
 
-未认证不得被转换为匿名读取，也不得伪装成 `NotFound`。
+未认证 MUST NOT 被转换为匿名读取，也不得伪装成 `NotFound`。
 
 ### 4.3 已认证但未授权调用者
 
@@ -283,7 +283,7 @@ MemoryReadPort MUST 仅接受由受信任的认证边界提供的身份上下文
 
 该拒绝 MUST 发生在受保护数据读取之前。
 
-协议不得向未获授权的调用者泄露受保护内容、资源存在性或内部存储诊断。
+协议 MUST NOT 向未获授权的调用者泄露受保护内容、资源存在性或内部存储诊断。
 
 ### 4.4 A2A v1.0.0 跨 Agent 安全红线（`contextId` 与多跳 OBO 链）
 
@@ -314,18 +314,18 @@ MemoryReadPort 返回给 MCP-facing adapter 的以下六种类型化错误，其
 
 六种错误 MUST NOT 被转换为 JSON-RPC `error` 对象。
 
-六种错误均 MUST 终止当前读取操作，不得在错误发生后继续读取受保护数据。
+六种错误均 MUST 终止当前读取操作，且 MUST NOT 在错误发生后继续读取受保护数据。
 
 ### 5.2 MCP 工具结果错误映射表
 
 | 错误 | 协议可见结果 | 必须终止当前读取 | 附加约束 |
 |---|---|---|---|
-| `Unknown` | 工具结果 `Unknown` | 是 | 不得推断为 `NotFound` 或成功 |
-| `Unavailable` | 工具结果 `Unavailable` | 是 | 不得伪装成成功或权威性缺失 |
-| `InvalidRequest` | 工具结果 `InvalidRequest` | 是 | 不得继续处理无效读取请求 |
-| `Unauthorized` | 工具结果 `Unauthorized` | 是 | 不得继续读取或泄露受保护数据 |
-| `NotFound` | 工具结果 `NotFound` | 是 | 不得构造不存在的内容 |
-| `IntegrityFailure` | 工具结果 `IntegrityFailure` | 是 | MUST fail-closed，不得返回不完整或未经验证的内容 |
+| `Unknown` | 工具结果 `Unknown` | 是 | MUST NOT 推断为 `NotFound` 或成功 |
+| `Unavailable` | 工具结果 `Unavailable` | 是 | MUST NOT 伪装成成功或权威性缺失 |
+| `InvalidRequest` | 工具结果 `InvalidRequest` | 是 | MUST NOT 继续处理无效读取请求 |
+| `Unauthorized` | 工具结果 `Unauthorized` | 是 | MUST NOT 继续读取或泄露受保护数据 |
+| `NotFound` | 工具结果 `NotFound` | 是 | MUST NOT 构造不存在的内容 |
+| `IntegrityFailure` | 工具结果 `IntegrityFailure` | 是 | MUST fail-closed，且 MUST NOT 返回不完整或未经验证的内容 |
 
 ### 5.3 错误层级不可混淆
 
@@ -335,7 +335,7 @@ JSON-RPC 参数在进入工具处理前不合法时，适用 `-32602`。
 
 合法 JSON-RPC 请求已进入工具执行阶段，而读取端口返回 `InvalidRequest` 时，MUST 返回工具结果 `InvalidRequest`。
 
-同理，MemoryReadPort 返回的 `Unauthorized` 不得被转换成 JSON-RPC `-32602`。
+同理，MemoryReadPort 返回的 `Unauthorized` MUST NOT 被转换成 JSON-RPC `-32602`。
 
 服务端 MUST 区分：
 
