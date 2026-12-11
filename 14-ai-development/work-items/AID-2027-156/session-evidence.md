@@ -19,6 +19,10 @@ document_metadata:
 # Session Evidence
 **Work item:** AID-2027-156 — Pure-Arch zero-collision delivery for Issues `#3338` (`SR15-04`, `05-memory-runtime`) and `#3393` (`CM14-04` / `MG-OPEN-01`, `06-memory-context`); canonical Session Evidence legacy umbrella `#1867`.
 **Session role / use case:** AI-assisted authoring of 6 standalone Draft / Candidate normative specification files (2 root EN + 2 `docs/en/` + 2 `docs/zh-CN/`), `AID-2027-156` provenance bundle registration, local validator verification, and PR creation targeting `release/2026-12-11`. Does not claim independent review, Owner approval, or remote CI completion.
+## Session role / use case
+
+- Worker session for Issues `#3338` and `#3393` architecture specification authoring and `AID-2027-156` provenance registration.
+
 ## Session identity
 implementing_ai_session: b01f7134-bc7d-4fa9-87c5-5e894b8a963a
 ## Actual AI input
