@@ -1,0 +1,3 @@
+Register atomic Work Item ID AID-2027-181 and Session Evidence bundle for oahcom/AiMemoryBrainArchitecture PR #3465 (docs(security): add 7-domain DSSE Forget attestation, APR-2026 v2 schema, and deepen ADR-TEC-008 (#3383, #3384)) on arch/sec13-04-05-forget-attestation-adr-tec-008 targeting release/2026-12-10 (umbrella #1872).
+Populate 14-ai-development/work-items/AID-2027-181/manifest.yaml, 14-ai-development/work-items/AID-2027-181/prompt-v1.md, 14-ai-development/work-items/AID-2027-181/session-evidence.md without editing existing docs, crates/**, or adding invariants beyond I-01..I-24.
+Verify session_evidence.validate, check_work_item_registry.py, and check_session_identity.py --preflight pass.

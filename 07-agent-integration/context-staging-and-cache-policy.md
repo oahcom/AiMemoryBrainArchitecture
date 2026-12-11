@@ -13,17 +13,18 @@ document_metadata:
         value: "5d44c243eaf20a508bad366b243eaede8016a3a7966f7c8b2a326ea51b33bff7"
       approval_scope:
         type: "Full-document"
-      approval_applicability: "Applicable-To-Current-Version"
+      approval_applicability: "Not-Applicable-To-Current-Version"
       evidence_reference:
         - "Owner stage/degradation direction, 2026-12-01"
         - "Owner C/G/H joint design-direction approval 2026-12-02 (invariants approved; OPEN implementation details & verification remain Unverified)"
+        - "Issue #3144 acceptance criterion 3 is requirement provenance, not approval evidence for the current version"
       revocation: null
     evidence_verification:
       verification_status: "Unverified"
       last_verified_date: null
-      last_verification_note: "Owner direction recorded; no implementation or independent verification."
+      last_verification_note: "The 2026-12-02 Owner C/G/H design-direction approval covers approved invariants only; the current full-document revision is pending independent reapproval; runtime implementation and provider-specific defenses remain unverified."
     usage_status: "Active"
-    modification_status: "Modified"
+    modification_status: "Pending-Reapproval"
     supersession:
       supersedes: []
       supersession_reason: null
@@ -43,12 +44,15 @@ document_metadata:
       - "applied-evidence"
     canonical_conflict_status: "None"
     canonical_conflict_resolution: null
-    normative_status: "Informative"
+    normative_status: "Normative"
+  bilingual_counterpart:
+    en: "docs/en/07-agent-integration/context-staging-and-cache-policy.md"
+    zh-CN: "docs/zh-CN/07-agent-integration/context-staging-and-cache-policy.md"
 ---
 
 # Context Staging and Cache Policy
 
-**Status:** Draft / Informative / Unverified
+**Status:** Normative stable-prefix and layout invariants; candidate provider-specific defenses and CCL/L0–L3 policy; implementation unverified
 **Domain:** Agent Integration
 **Decision baseline:** Owner direction, 2026-12-01
 
@@ -58,7 +62,7 @@ document_metadata:
 
 [CANDIDATE] Four conceptual stages describe an individual memory entry's representation and presence in active context: Stage 0 through Stage 3.
 
-[CANDIDATE] Cache layout should favor stable prefixes and place more frequently changing information later, subject to the actual context-construction ordering rules in Section 4.
+[DECIDED] KV-Cache layout MUST preserve a stable prefix and place request-/time-varying information after it, subject to the deterministic context-construction ordering rules in Sections 4 and 12.1.
 
 [CANDIDATE] Cache Policy Tiers provide three proposed operating profiles: High-Cache / Low-Cost, Balanced, and Low-Cache / High-Freedom.
 
@@ -151,11 +155,11 @@ Existing repository facts:
 
 [CANDIDATE] Stage selects a proposed representation before context construction. It does not control final ordering.
 
-[CANDIDATE] All entries must remain subject to the actual `build_context` ordering rule: `tier` ascending → `priority` descending → `entry_id` ascending.
+[DECIDED] Context entries MUST preserve the authoritative committed order of the complete Context Snapshot defined by `06-memory-context/context-versioning.md`; the cache layer MUST NOT derive a second ordering.
 
-[CANDIDATE] Cache-prefix optimization must operate on the result of that ordering rule. It must not pin, reorder, promote, demote, or otherwise move entries to manufacture a reusable prefix that contradicts `build_context`.
+[DECIDED] KV-Cache prefix construction MUST operate on that fully constructed Snapshot order. It MUST NOT pin, reorder, promote, demote, or otherwise move Context entries to manufacture a reusable prefix.
 
-[CANDIDATE] A cache boundary may identify an unchanged prefix of the correctly constructed snapshot. It cannot override placement, priority, or deterministic tie-breaking.
+[DECIDED] A cache boundary MAY identify only an unchanged prefix of that committed order. It MUST NOT override Snapshot membership, entry position, or canonical serialization.
 
 [CANDIDATE] Adapter capability determines delivery and reconciliation guarantees, not Stage.
 
@@ -324,7 +328,7 @@ The front matter retains `usage_status: Active`.
 
 [CANDIDATE] `usage_status: Active` does not mean that the document is Approved, normative, canonical, implemented, independently verified, or binding on runtime behavior.
 
-The approval status remains Draft, the verification status remains Unverified, the canonical status remains Non-Canonical, and the normative status remains Informative.
+The 2026-12-02 design direction was approved; that historical approval does not apply to this current revision, whose modification status is Pending-Reapproval (approval applicability: Not-Applicable-To-Current-Version). Its normative status is Normative; implementation verification remains Unverified and canonical status remains Non-Canonical.
 
 ## 11. Status summary and non-claims
 
@@ -332,11 +336,11 @@ The approval status remains Draft, the verification status remains Unverified, t
 |---|---|
 | Four-stage conceptual degradation model | CANDIDATE |
 | Injection and erasure as complementary operations | CANDIDATE |
-| Monotonic cache-layout principle | CANDIDATE |
+| Monotonic stable-prefix layout principle | DECIDED / Normative (Issue #3144) |
 | Three Cache Policy Tiers | CANDIDATE |
 | Stage and context_version increment rules | CANDIDATE |
 | Stage independence from ContextTier and CapabilityTier | CANDIDATE |
-| build_context ordering precedence over cache optimization | CANDIDATE |
+| committed Context Snapshot order precedence over cache optimization | DECIDED / Normative |
 | Retrieval notification and deduplication | CANDIDATE |
 | Stage 2 8–16 token target | CANDIDATE / UNVERIFIED |
 | Cache cost coefficients | CANDIDATE / TO_VALIDATE |
@@ -345,10 +349,31 @@ The approval status remains Draft, the verification status remains Unverified, t
 | Stage-aware budget integration | OPEN |
 | Stage implementation and wire format | OPEN |
 | End-to-end adapter behavior | UNVERIFIED |
+| KV-Cache stable-prefix layout (§12.1) and completeness precedence (§12.2) | DECIDED / Normative (Issue #3144); provider-specific defenses and remaining CCL/L0–L3 policy remain CANDIDATE |
 
-This document records a proposed agent-integration design. It does not claim implementation, independent verification, approval, or canonical authority.
+This document contains normative stable-prefix/layout invariants and separately labeled candidate design areas. It does not claim runtime implementation, independent verification, or canonical authority.
 
 The protocol index currently declares `canonical current version: NOT DECLARED` (`08-bmcp-protocol/protocol-index.md:114`). Nothing in this document changes that declaration or establishes BMCP 1.2.17 as canonical.
-```
 
-### 2. `07-agent-integration/context-staging-and-cache-policy.zh-CN.md` (中文)
+## 12. KV-Cache Four-Zone Prefix Layout, Anti-SpliceLeak Defense, and CCL/L0–L3 Degradation (Issue #3144)
+
+[DECIDED] This section freezes the stable-prefix layout and no-head-truncation invariants required by Issue #3144. It does not claim that any runtime or provider-specific mechanism is implemented or independently verified. The provider-specific Anti-SpliceLeak defenses and CCL/L0–L3 policy below remain candidate design material unless explicitly marked DECIDED.
+
+### 12.1 Four-Zone Deterministic Prefix Layout & Side-Channel Defense
+
+- **Zone 0 (Tenant / Security-Domain Isolation Anchor) — DECIDED:** Every cache namespace and cache key MUST be bound to the authenticated `tenant_id`, `workspace_id`, `security_tier`, and policy/cache `epoch`. Cache entries MUST NOT be reused across distinct security domains. Implementations MUST derive a domain-separated key from authenticated scope values (a keyed HMAC is an acceptable mechanism); missing or ambiguous scope MUST disable cache reuse (fail closed). Vendor-specific key fields and deployment configuration remain adapter-specific.
+- **Zone 1 (Immutable Prefix Zone, Breakpoint BP-1) — DECIDED:** The stable prefix MUST use a deterministic, versioned ordering: `Tools (lexicographically frozen) -> System Prompt -> Static Charter`. Dynamic timestamps and request-specific tool additions/removals MUST NOT be inserted inside Zone 1. Permission changes MUST be enforced at the authorization/decode boundary; a cached prefix MUST never grant authority. A runtime that cannot verify the exact prefix identity/version MUST disable reuse for that prefix.
+- **Zone 2 (Append-Only Working Set, Breakpoints BP-2/BP-3) — DECIDED:** Within a cache epoch, new working-set entries MUST append after the existing stable prefix. In-place mutation of cached prefix bytes and sliding-window/head truncation are strictly prohibited. Any edit, deletion, reorder, or compaction that changes bytes at or before the cache boundary MUST invalidate/rebuild the affected suffix from the first changed position under a new cache epoch. All Zone 2 entries MUST use the canonical serialization defined by the governing Context contract.
+- **Zone 3 (Volatile Suffix Zone, No Cache Breakpoint) — DECIDED:** Exact wall-clock timestamps, request-specific/ephemeral RAG evidence, `context_integrity_manifest`, and `user_query` MUST be placed after the stable prefix. Changes confined to Zone 3 MUST NOT mutate or reorder Zones 0–2.
+- **[CANDIDATE] Anti-SpliceLeak Non-Prefix Fusion Defense (`arXiv:2606.21842`):** Whenever `LMCache`/`CacheBlend` shares public RAG document chunks across requests, deployments MUST enable **SpliceDefense**: **QCP (Quantized Chunk Padding)** to neutralize the +104ms Step-Wave chunk-length oracle plus **CTBF (Constant-Time Boundary Fusion)**. Medium-sensitivity multi-tenant pools MAY layer **PrefixWall** (`arXiv:2603.10726v2`, 32B metadata tagging) or **SafeKV** (`arXiv:2508.08438`, private-by-default with async privacy detection).
+
+### 12.2 Context Codec Commitment-Level Compaction (CCL) & L0–L3 Budget Degradation
+
+- **[CANDIDATE] CCL Semantic Atomization (`arXiv:2605.17304`):** Every compacted semantic atom MUST retain `atom_id`, `type`, `evidence_spans`, `confidence`, `risk`, and `conflict_set`. **High-risk atoms, unresolved conflicts, and low-confidence critical atoms MUST NOT undergo lossy compaction or silent reconciliation.** Large observations MUST be externalized as `artifact_uri + content_hash` for 100% round-trip recoverability.
+- **[CANDIDATE] Budget Utilization Formula (`u`):** Over the active capacity dimensions of `budget_vector` (`token_cap`, `byte_cap`, `entry_cap`) defined in `06-memory-context/context-budget-and-sufficiency.md` §10.1, `u = max(used_tokens / token_cap, used_bytes / byte_cap, used_entries / entry_cap) * 100%`, where `used_tokens` uses the pinned `tokenizer_profile` or the §10.1 deterministic UTF-8 byte upper bound when `tokenizer_profile == UNKNOWN`. `latency_cap` is enforced separately as an execution-time SLA bound and is not folded into context-window capacity utilization `u`. Fail-closed rule: if any active capacity cap `<= 0` or any dimension exceeds `100%` (`u > 100%`), classify deterministically as `L3` (or emit `Insufficient` if mandatory P0 anchors cannot fit).
+- **[CANDIDATE] L0–L3 Budget Degradation State Machine (strictly disjoint intervals on budget utilization `u`):**
+  - `L0 (u < 70%)`: Normal append-only Zone 2 operation.
+  - `L1 (70% <= u < 82%)`: Tail-zone tool-output externalization slimming (zero Zone 1/2 prefix disruption).
+  - `L2 (82% <= u <= 92%)`: Atomic generational compaction (`cache_epoch++`, trading 1 cache-miss turn for 10–30 subsequent high-hit turns); compacted output MUST pass the two-stage `CompactionFidelityValidator` in `06-memory-context/context-budget-and-sufficiency.md` (`COMPACTION_VALIDATION_FAILED` fails closed).
+  - `L3 (u > 92%)`: Hard-limit explicit truncation + mandatory Zone 3 injection of `context_integrity_manifest` (`completeness: FULL | COMPACTED | PARTIAL | DEGRADED`, `omitted_segments`, `unresolved_conflicts`, `epistemic_gaps`, `recoverable_handle`), paired with Compression-Aware Abstention (`arXiv:2608.29934`) to block truncation hallucination. Truncated/omitted slices MUST carry `TRUNCATED`/`OMITTED` markers (`context-versioning.md` §14.7) and are forbidden from Full `Applied`. Conformance tests MUST verify deterministic boundary assignment at exact `u = 70%` (`L1`), `u = 82%` (`L2`), and `u = 92%` (`L2`).
+- **[DECIDED] Fragment-to-Manifest Completeness Mapping (exclusive precedence):** Aggregate `context_integrity_manifest.completeness` is derived deterministically from the segment states (`FULL | COMPACTED | TRUNCATED | OMITTED` in `context-versioning.md` §14.7), evaluating the following rules in order and stopping at the first match: (1) `DEGRADED` takes precedence over every other value if the segment inventory is empty/unknown, L3 hard-limit truncation occurred, unresolved epistemic/conflict gaps require Compression-Aware Abstention, a required P0 anchor is missing, or a required `recoverable_handle` is missing/invalid; (2) otherwise `PARTIAL` iff at least one segment is `TRUNCATED`/`OMITTED`, all required P0 anchors remain intact, and a valid `recoverable_handle` exists; (3) otherwise `COMPACTED` iff at least one segment is `COMPACTED` and no segment is `TRUNCATED`/`OMITTED`; (4) otherwise `FULL` iff at least one segment exists and every segment is `FULL`. This is an exclusive priority order: `DEGRADED > PARTIAL > COMPACTED > FULL`. `PARTIAL` and `DEGRADED` MUST NOT be treated as complete or promoted to Full `Applied`.

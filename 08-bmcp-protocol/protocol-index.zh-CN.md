@@ -5,14 +5,14 @@ document_metadata:
   steward: "NOT_ASSERTED — no Owner act or delegated authorization"
   lifecycle:
     approval:
-      decision_status: Draft
+      decision_status: Under-Review
     evidence_verification:
       verification_status: Unverified
     usage_status: Active
     modification_status: Pending-Reapproval
   authority:
     canonical_status: Non-Canonical
-    normative_status: Informative
+    normative_status: Normative
     canonical_conflict_status: None
 ---
 
@@ -107,7 +107,7 @@ document_metadata:
 
 ## Unified Schema 版本声明
 
-**最新观测工件：** `bmcp.coc-jf10-unified-1.2.17.schema.json`；canonical-current 状态由下文 `BMCP-1.2.17-BASELINE-STATUS-01` 统一约束。
+**最新观测工件：** `bmcp.coc-jf10-unified-1.2.17.schema.json`；基线/工件事实汇总见下文 `BMCP-1.2.17-BASELINE-STATUS-01`，而 canonical-current 声明权威唯一归属 `08-bmcp-protocol/version-release-policy.yaml` 与 `08-bmcp-protocol/version-lifecycle-state-machine.md`（当前 `NOT_DECLARED`）。
 
 证据：
 - 审计目录中存在 18 个不同的 Unified 工件，编号为 1.2.0 至 1.2.17。
@@ -195,8 +195,8 @@ RecoveryJoin Schema、Validator 和一致性测试均存在。Validator 检查 J
 | 构件修订号 | `schema_artifact_revision = 1.2.17` | 标识单个 Schema 构件修订版本。 |
 | 线上族版本 | `schema_version = 1.3.0` | 标识协议族线上版本。 |
 | Phase 1 基线裁定 | BMCP Unified 1.2.17 = `DECIDED` | Owner 裁定记录见 `14-ai-development/adr/OWNER-RULING-2026-12-02-V3-APPROVED.md`。 |
-| Canonical-current 声明 | `NOT DECLARED` | Phase 1 裁定不构成 canonical-current 声明。 |
-| 索引文档元数据 | `Draft` / `Unverified` / `Non-Canonical` / `Informative` | 适用于本索引文档本身，不代表 Phase 1 基线裁定状态。 |
+| Canonical-current 声明 | `NOT DECLARED` | 仅为记录快照；Phase 1 裁定不构成 canonical-current 声明，canonical-current 声明权威唯一归属 `08-bmcp-protocol/version-release-policy.yaml` 与 `08-bmcp-protocol/version-lifecycle-state-machine.md`。 |
+| 索引文档元数据 | `Under-Review` / `Unverified` / `Non-Canonical` / `Normative` | 适用于本索引文档本身（按 Issue #3122 升级），不代表 Phase 1 基线裁定状态。 |
 
 上述维度相互独立。构件修订号和线上族版本标识不同的版本轴。Phase 1 基线裁定属于治理裁定。Canonical-current 状态属于独立的版本发布声明。索引 frontmatter 描述索引文档自身。
 
@@ -216,7 +216,7 @@ ADR 仅对 Phase 1 基线裁定具有权威性。其 canonical scope 不声明�
 
 Recovery Cutoff、Recovery Join、Attestation 及相关 Schema 继续保持 `EQUIVALENCE-REQUIRED`。不得仅依据版本顺序或文件名时间顺序自动取代或归档。
 
-等价性验证 MUST 包含消息类型、必需/可选字段、约束、生命周期含义、生产者/消费者职责及权威边界的字段级和语义映射。未解决的映射 MUST 保持 `OPEN`，不得表述为已经等价。
+等价性验证 MUST 包含消息类型、必需/可选字段、约束、生命周期含义、生产者/消费者职责及权威边界的字段级和语义映射。未解决的映射 MUST 保持 `OPEN`，MUST NOT 表述为已经等价。
 
 ### 历史批准门槛
 
@@ -230,7 +230,7 @@ Phase 1 基线问题已经由 ADR 裁定。任何尚未完成的双重批准要�
 
 本台账记录支撑唯一权威状态元组 `BMCP-1.2.17-BASELINE-STATUS-01` 的实测证据。它是证据记录，不是第二个状态权威来源、候选状态或尚待处理的 Phase 1 批准请求。
 
-本台账的构件和结构实测记录 MUST 按该状态元组解释。本台账不提升索引文档元数据：`decision_status: Draft`、`verification_status: Unverified`、`normative_status: Informative` 和 `canonical_status: Non-Canonical` 均保持不变。
+本台账的构件和结构实测记录 MUST 按该状态元组解释。本台账不独立提升超越已升级文档 frontmatter（`decision_status: Under-Review`、`verification_status: Unverified`、`normative_status: Normative`、`canonical_status: Non-Canonical`）之外的批准、验证或规范权威状态。
 
 根据权威状态元组，canonical-current 声明仍为 `NOT DECLARED`。Phase 1 基线裁定、构件修订号和线上族版本 MUST NOT 被替代解释为该声明。
 
@@ -240,14 +240,7 @@ Phase 1 基线问题已经由 ADR 裁定。任何尚未完成的双重批准要�
 
 ### 两条版本轴（实测）
 
-Unified schema 包含两条不同的版本轴：
-
-| 版本轴 | 实测声明 | 含义 | 溯源 |
-|---|---|---|---|
-| 构件修订号（artifact revision） | `schema_artifact_revision = 1.2.17` | 标识单个 schema 构件修订版本。 | `08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json:2278-2280` |
-| 线上族版本（wire family version） | `schema_version = 1.3.0` | 标识协议族线上版本。自构件修订号 1.2.9 起，该值持续为 1.3.0。 | `08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json:2113-2115`；`08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.9.schema.json:2025-2027` |
-
-未来声明 canonical current 时必须明确指出所指的是哪一条版本轴。未加限定的 `current 1.2.17` 存在歧义，因为 1.2.17 是构件修订号，而实测线上族版本为 1.3.0（`08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json:2113-2115`；`08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json:2278-2280`）。
+上文唯一权威状态元组 `BMCP-1.2.17-BASELINE-STATUS-01` 的实测溯源（不再重复定义）：`schema_artifact_revision = 1.2.17`（`08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json:2278-2280`）标识单个 schema 构件修订版本（依据 `OWNER_RULING_20261202#16` 为 Phase 1 `DECIDED` 基线），`schema_version = 1.3.0`（`...:2113-2115`；自 `1.2.9:2025-2027` 起未变）仅标识信封线上族语法版本。二者均严格独立于协议发布/生命周期版本轴（`protocol_version` / Phase 2 BMCP `1.3.0` 演进及 `canonical_current_declaration.status = NOT_DECLARED`，唯一由 `08-bmcp-protocol/version-release-policy.yaml` 与 `08-bmcp-protocol/version-lifecycle-state-machine.md` 治理；Issue #3145）。未来任何 canonical-current 声明 MUST 明确点名版本轴；未限定的 `current 1.2.17` 存在歧义。
 
 构件修订号 1.2.13、1.2.14、1.2.15、1.2.16 和 1.2.17 的顶层 `description` 前 120 个字符完全相同，尽管这些修订之间存在实测结构变化。因此，该 description 不能作为实际版本间结构增量的证据。指针实测才是本台账所记录结构变化的溯源依据（`08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.13.schema.json:5`；`08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.14.schema.json:5`；`08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.15.schema.json:5`；`08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.16.schema.json:5`；`08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json:5`）。
 
@@ -376,3 +369,17 @@ Unified schema 包含两条不同的版本轴：
 | BMCP 协议 Crate 实现 | CRATES/A | Owner Ruling 2026-12-01 |
 | 协议索引与制品清单文档 | ARCH_DOC | Owner Ruling 2026-12-01 |
 | 跨支柱治理与里程碑控制 | META_GOV | Owner Ruling 2026-12-01 |
+
+## 语义校验器与 Conformance 验收矩阵（Issue #3145）
+
+本索引 22 类 `message_type` 中，3 类已有专用语义校验器，剩余 **19 类** 需补齐专用校验器（其中 **7 类** 同步缺失 conformance 测试）；双版本轴规则以正文 `### 两条版本轴（实测）` 为唯一权威源，此处不重复定义。
+
+| 覆盖分层（22 类映射） | 登记簿 `message_type` 标识符 | 强制语义校验与 Conformance 验收要求 | 责任方 |
+| --- | --- | --- | --- |
+| **已覆盖（3 类）** | `APPLIED_DELIVERY_EVIDENCE_RECORDED`、`C_PROVIDER_OUTCOME_RECORDED`、`RECOVERY_JOIN_PROOF` | 维持现有 `validators/*` 专用校验器与 conformance 回归基线，严禁静默降级。 | `H Owner` + `CRATES/A` |
+| **A 层 — 缺校验器、有测试（12 类）** | `COC_PARTICIPANT_MANIFEST`、`COC_RECOVERY_CUTOFF_BATCH`、`JF10_BRIDGE_RECONCILIATION_RECORDED`、`JF10_I_TERMINAL_DECISION_OBSERVED`、`JF10_PREPARED_PARTICIPANT_REGISTERED`、`JF10_PREPARE_INTENT_REGISTERED`、`JF10_STORAGE_PARTICIPANT_RESOLVED`、`OWNER_LOCAL_GATE_RELEASE`、`OWNER_LOCAL_PENDING_GATE`、`PARTICIPANT_SET_RECONCILIATION`、`RECOVERY_CUTOFF_BATCH`、`RECOVERY_EPOCH_COMPLETED` | 补齐权威语义校验器（必填字段、水位/纪元单调性、`scope` 绑定、未知字段 Fail-Closed 拒绝），并在既有夹具上补齐版本错配与越权 Scope 负向向量。 | `H Owner` + `CRATES/A` |
+| **B 层 — 校验器与测试双空白（7 类）** | `I_JF10_TERMINAL_DECISION_OBSERVED`、`OWNER_ADMISSION_ENTRY`、`OWNER_ADMISSION_SNAPSHOT_ATTESTATION`、`OWNER_GATE_RELEASE_ATTESTATION`、`STORAGE_JF10_PARTICIPANT_RESOLVED`、`Storage.PreparedParticipantReceipt`、`Storage.StorageResolutionProof` | 补齐专用语义校验器及每类至少 1 组正向黄金夹具 + 3 组负向 Fail-Closed 向量（信封畸形、权威过期、越权 Scope）；晋升 `CANDIDATE -> DECIDED` 前纳入 CI 强门禁。 | `H Owner` + `CRATES/A` |
+
+### 能力协商（`adapter-capability-and-applied-attestation.md`）退出 `CANDIDATE` 晋升门禁
+
+退出 `CANDIDATE` 状态 MUST 同时满足：（1）专用语义校验器强制校验 `1.2.17` 基线与显式能力白名单（严禁静默降级）；（2）正向协商、不支持能力 Fail-Closed 拒绝与 Applied Attestation 绑定向量全部通过；（3）经 `H_OWNER` + `ARCHITECTURE_OWNER` 双签登记于 `version-release-policy.yaml`，且不擅自变更 `canonical_current_declaration`。

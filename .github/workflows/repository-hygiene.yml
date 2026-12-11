@@ -55,7 +55,9 @@ jobs:
           echo "before_sha=${BEFORE_SHA}" >> "$GITHUB_OUTPUT"
 
       - name: Self-check the gate
-        run: python3 scripts/test_check_repository_hygiene.py
+        run: |
+          python3 scripts/test_check_repository_hygiene.py
+          python3 scripts/ci/test_hygiene_schema_rules.py
 
       # One invocation, not two. This job used to run the script here with no
       # --base/--head and again below with them. The first run silently skipped

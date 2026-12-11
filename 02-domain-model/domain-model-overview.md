@@ -202,7 +202,7 @@ Co-occurrence alone does not create a Relation. If an association has its own ro
 ### 3.7 Evidence
 Evidence is source material or an observation that supports, refutes, or qualifies a Claim.
 
-Required semantics: evidence_id, scope, source_ref, captured_at, evidence_role, integrity/reference metadata.
+Required semantics: evidence_id, scope, source_ref, captured_at, integrity/reference metadata.
 
 Evidence may have stricter access controls than a derived Memory. Evidence is never replaced by a confidence score.
 
@@ -421,6 +421,40 @@ For each FactRevision, enumerate:
 Dependency enumeration MUST be complete before declaring the relevant Forget operation complete.
 
 Unknown or incomplete dependency sets remain blocked.
+
+**SYNC-03 — Dependency closure and Forget terminal states**
+
+Dependency closure completeness is a mandatory
+precondition for every Forget terminal state.
+
+- An incomplete, unknown, or unverified dependency
+  closure MUST prevent declaration of every terminal
+  state, including Failed and Cancelled. The operation
+  MUST remain non-terminal until the authoritative
+  dependency inventory and required dispositions
+  are resolved.
+- Completed MUST be declared only when the complete
+  direct and transitive dependency closure is established
+  and every registered dependency and every applicable
+  logical component satisfies its Completed disposition.
+- CompletedWithPolicyException MUST identify every
+  component and dependency covered by an exception,
+  every approved residual state, the approving I
+  governance authority, and the supporting evidence.
+  An exception MUST NOT substitute for dependency
+  enumeration or authorize an otherwise forbidden
+  visibility transition.
+- Failed and Cancelled MUST provide an auditable
+  completion, suppression, cancellation, or quarantine
+  disposition for every dependency in the registered
+  closure. Disposition of the initiating object alone
+  MUST NOT establish either terminal state.
+- Every terminal declaration MUST be supported by
+  authoritative evidence sufficient to reconcile the
+  complete dependency closure with the corresponding
+  terminal-state component dispositions.
+- UNKNOWN MUST remain non-final. Missing or conflicting
+  dependency evidence MUST fail closed.
 
 #### 3. Shared Fact visibility
 
