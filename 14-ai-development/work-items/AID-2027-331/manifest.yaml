@@ -12,7 +12,7 @@ attribution: "User-authorized AI-assisted authoring of Issue #3288 pure-architec
 date: "2026-12-11"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-11
-base_commit_sha: "1f8951c616543f016acb9291eaf81462b4ef7876"
+base_commit_sha: "dc1ef060d3ac9a7d639e4e94993e80a3c9d344f8"
 pull_request: 3596
 branch: arch/issue-3288-cm11-05-procedural-multimodal-dsr-decay-contract
 scope:
@@ -42,7 +42,7 @@ evidence:
 documentation:
   - path: "02-domain-model/procedural-multimodal-and-dsr-decay-priority-contract.md"
     relationship: design
-    blob_sha: "e222a9528736bb213e6588e973f325090a19ac57"
+    blob_sha: "436938308c220de58025b9b76fb0802470d9533c"
   - path: "docs/en/02-domain-model/procedural-multimodal-and-dsr-decay-priority-contract.md"
     relationship: design
   - path: "docs/zh-CN/02-domain-model/procedural-multimodal-and-dsr-decay-priority-contract.md"
@@ -76,6 +76,7 @@ implementation:
 session_evidence:
   - role: "Worker session for Issue #3288 architecture specification and AID-2027-331 provenance registration."
     issue_refs:
+      - "#3288"
       - "#1866"
     implementing_ai_session: "d15d484e-8b5f-4457-a3b3-6bd343567161"
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-331/prompt-v1.md"
@@ -101,5 +102,5 @@ review:
     - "14-ai-development/work-items/AID-2027-331/prompt-v1.md"
   blocker_reason: "Independent cold-start reviews, remote CI completion, and Owner approval remain pending."
   exception_ref: null
-  reviewed_base_sha: "1f8951c616543f016acb9291eaf81462b4ef7876"
-  reviewed_head_sha: "1f8951c616543f016acb9291eaf81462b4ef7876"
+  reviewed_base_sha: null
+  reviewed_head_sha: null
