@@ -61,11 +61,11 @@ implementing_ai_session: 9a4c2e71-8d3b-4f6a-9c12-7e5b4a2f8d03
 
 ## Actual AI input
 
-Captured verbatim in `14-ai-development/work-items/AID-2027-1068/prompt-v1.md` (SHA-256 `bfdd967e97d4ada9e6232f2e9fa25603bee3090afc8360c6652148b502d472b2`, 654 bytes, blob `4d84196ec1d0d8fbfdca49a463e0554d66bdda2a`).
+Captured verbatim in `14-ai-development/work-items/AID-2027-1068/prompt-v1.md` (SHA-256 `e5f965dd52f75ddc237bf169fbb4a9859ae1fd1ce43a771c3e0c02b57113c12f`, 654 bytes, blob `7e38e63f49db7197f6e7790b03a318bdfc179596`).
 
 ## AI-visible output
 
-- Created 3 bilingual contract files (`07-agent-integration/telemetry-to-event-compilation-mapping-contract.md`, `docs/en/07-agent-integration/telemetry-to-event-compilation-mapping-contract.md`, `docs/zh-CN/07-agent-integration/telemetry-to-event-compilation-mapping-contract.md`) pinned to root blob `b4b24d7e7199cd3e61870c1f95d2403b163a16ad` with 1:1:1 RFC 2119 verb parity.
+- Created 3 bilingual contract files (`07-agent-integration/telemetry-to-event-compilation-mapping-contract.md`, `docs/en/07-agent-integration/telemetry-to-event-compilation-mapping-contract.md`, `docs/zh-CN/07-agent-integration/telemetry-to-event-compilation-mapping-contract.md`) pinned to root blob `59d4a0ae46d87d025a1b332bcade7bb6f7e81499` with 1:1:1 RFC 2119 verb parity.
 - Claimed `AID-2027-1068` atomically and created `manifest.yaml`, `prompt-v1.md`, and `session-evidence.md`.
 
 ## Verification boundary
@@ -78,7 +78,7 @@ Informative provenance record only. Does not constitute Owner approval or merge 
 
 ## Final disposition
 
-- Effective timestamp: 2026-12-11T17:58:00Z
+- Effective timestamp: 2026-12-11T19:22:00Z
 - Work Item ID: AID-2027-1068
 - Related issue(s): #1185
 - AI-assisted work: YES
