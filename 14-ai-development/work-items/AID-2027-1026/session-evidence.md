@@ -1,7 +1,7 @@
 # Session Evidence — AID-2027-1026
 
 - Work item: `AID-2027-1026`
-- Related issue(s): #1868 (`LEGACY_UNDECLARED | N/A`)
+- Related issue(s): NONE (`no-issue-required`)
 implementing_ai_session: 96aab6ee-cc48-4fe1-98ea-e3e2c9dd431a
 - Prompt file: `14-ai-development/work-items/AID-2027-1026/prompt-v1.md`
 - Prompt SHA-256: `849830cc817323c3ef5543d99bc801805a37ed697f8b9e50c954b2e4992b981c`
