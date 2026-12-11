@@ -77,4 +77,4 @@ The exact Track 97 task prompt is archived verbatim in `14-ai-development/work-i
 
 Covers the 6 files declared in `14-ai-development/work-items/AID-2027-1074/manifest.yaml`. Does not modify `crates/**`, `main`, `14-ai-development/work-items/INDEX.md`, `scripts/ci/check_work_item_claims.py`, or branch protection.
 - Pull Request: #4004 (https://github.com/oahcom/AiMemoryBrainArchitecture/pull/4004)
-- body_sha256: `ea3457768755deccb9f955ea8aea7915919e35ef3ea739fc541235efe6daba18`
+- body_sha256: `7c08b860497299cf297eba7ba883c675d774cd17e3195d54b5c08380ad28415b`
