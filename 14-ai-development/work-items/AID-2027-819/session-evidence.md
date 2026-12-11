@@ -16,7 +16,7 @@ document_metadata:
         - "14-ai-development/work-items/AID-2027-819/session-evidence.md"
       revocation: null
     evidence_verification:
-      verification_status: VERIFIED_LOCAL_SNAPSHOT
+      verification_status: Unverified
       last_verified_date: null
       last_verification_note: "Records 1-to-1 Work Item AID-2027-819 provenance for PR #3707 (Refs #3600, umbrella #1867); not Owner ratification or independent acceptance."
     usage_status: Active
