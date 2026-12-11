@@ -56,10 +56,10 @@ AI-assisted fail-closed contract remediation for `10-storage-consistency/unified
 
 ## Session identity
 
-implementing_ai_session: NOT_AVAILABLE
+implementing_ai_session: 7f7e40b5-8b24-426d-a4be-a70e40a27552
 
-- `session_reference_status`: `NOT_RECORDED`.
-- No unrelated session or conversation UUID is substituted.
+- `session_reference_status`: `RECORDED`.
+- Recorded implementing AI session UUID v4 matches `manifest.yaml` (`implementing_ai_session` and `review.implementation_identity`).
 
 ## Actual AI input
 

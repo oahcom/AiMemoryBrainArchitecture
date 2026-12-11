@@ -57,12 +57,12 @@ session_evidence:
   - role: "Worker session for PR #3934 (AID-2027-964)."
     issue_refs:
       - "#1868"
-    implementing_ai_session: NOT_AVAILABLE
+    implementing_ai_session: 7f7e40b5-8b24-426d-a4be-a70e40a27552
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-964/prompt-v1.md"
     executed_prompt_sha256: "53b16ebd1820164a40d716a1d181a07da5455e8e69308e64e22b18ae4d1857d8"
     executed_prompt_bytes: 1297
     executed_prompt_provenance: VERIFIED
-    session_reference_status: NOT_RECORDED
+    session_reference_status: RECORDED
     session_evidence_ref: "14-ai-development/work-items/AID-2027-964/session-evidence.md"
 prompt_file: "14-ai-development/work-items/AID-2027-964/prompt-v1.md"
 prompt_sha256: "53b16ebd1820164a40d716a1d181a07da5455e8e69308e64e22b18ae4d1857d8"
@@ -75,7 +75,7 @@ prompt_provenance: VERIFIED
 review:
   required: true
   status: PENDING
-  implementation_identity: NOT_AVAILABLE
+  implementation_identity: 7f7e40b5-8b24-426d-a4be-a70e40a27552
   reviewer_identity: Architecture Governance
   evidence_refs:
     - "14-ai-development/work-items/AID-2027-964/session-evidence.md"
