@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2027-1074
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: 1831
+  pull_request_number: null
+  source_branch: fix/issue-1831-stale-claim-ref-lifecycle
+  created_at: "2026-12-11T19:09:46Z"
+  expires_at: "2026-12-25T19:09:46Z"
+  nonce: "3e20a3fcb71f37002dae5c490aa968f1"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2027-1074/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2027-1074
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
