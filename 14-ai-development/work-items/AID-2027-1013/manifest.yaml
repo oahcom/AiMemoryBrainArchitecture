@@ -48,13 +48,13 @@ documentation:
     blob_sha: "6f661fab67bca95e91c38b3feb1acb4d40e5b80a"
   - path: "scripts/ci/fast_track/serial_automerge_engine.py"
     relationship: code
-    blob_sha: "0cd591cd8cbed04fe39ed8a90e3f23e59b958404"
+    blob_sha: "a4257c51faff324f47e6786350c495ded994c2d9"
   - path: "tests/ci/fast_track/test_owner_ack_validator_p1.py"
     relationship: code
     blob_sha: "5609b467d15b4fa0e244ebedb2879a36b1ed8c3b"
   - path: "tests/ci/fast_track/test_serial_automerge_engine.py"
     relationship: code
-    blob_sha: "729dee84a30c61c91eb6bad1c1045cfffdaec6aa"
+    blob_sha: "161ad07f344dbac5c7a36085050e14c2fcb801d7"
   - path: "14-ai-development/work-items/AID-2027-1013/manifest.yaml"
     relationship: evidence
   - path: "14-ai-development/work-items/AID-2027-1013/prompt-v1.md"

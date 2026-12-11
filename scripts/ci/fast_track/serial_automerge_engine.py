@@ -465,7 +465,7 @@ def validate_pr_state(
 ) -> tuple[str, str]:
     """Validate PR draft status, mergeability, labels, base branch, and head SHA."""
     pr_number_raw = pr.get("number")
-    if expected_pr_number is not None and pr_number_raw is not None:
+    if expected_pr_number is not None:
         if isinstance(pr_number_raw, bool) or not isinstance(pr_number_raw, int) or pr_number_raw != expected_pr_number:
             raise AutomergeError(
                 "PR_NUMBER_MISMATCH",

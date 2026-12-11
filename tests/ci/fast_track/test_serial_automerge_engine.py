@@ -700,6 +700,28 @@ class SerialAutomergeEngineTest(unittest.TestCase):
         self.assertEqual(ctx.exception.code, "VERDICT_NOT_ELIGIBLE")
         self.assertEqual(len(transport.merge_calls), 0)
 
+    def test_p1_missing_or_mismatched_pr_number_fails_closed(self) -> None:
+        for bad_num in (None, True, self.PR_NUMBER + 1):
+            pr = self._base_pr()
+            if bad_num is None:
+                pr.pop("number", None)
+            else:
+                pr["number"] = bad_num
+            transport = MockFastTrackTransport(pr=pr, check_runs=_all_green_checks())
+            with self.assertRaises(AutomergeError) as ctx:
+                execute_serial_automerge(
+                    transport=transport,
+                    repo=self.REPO,
+                    pr_number=self.PR_NUMBER,
+                    verdict=self._base_verdict(),
+                    hmac_secret=self.SECRET,
+                    worker_session_id="worker-3858",
+                    automerge_actor_id="41898282",
+                )
+            self.assertEqual(ctx.exception.code, "PR_NUMBER_MISMATCH")
+            self.assertEqual(len(transport.merge_calls), 0)
+            self.assertEqual(len(transport.persisted_refs), 0)
+
 
 if __name__ == "__main__":
     unittest.main()
