@@ -68,15 +68,16 @@ class RtContractStdoutIsolationSecurityTest(unittest.TestCase):
             is_rt04 = i == 4
             gates.append({
                 "id": gid,
-                "name": f"Gate {gid}",
+                "assertion": f"Deterministic assertion for {gid}",
                 "criterion": "Deterministic test assertion",
                 "required_paths": [self.TARGET],
                 "command": cmd,
-                "cwd": ".",
+                "cwd": "repo_root",
                 "expected": {
                     "exit_code": 0,
                     "stdout_regex": marker if is_rt04 else self.MARKER,
                 },
+                "on_missing_path": "UNVERIFIED",
                 "coverage_complete": is_rt04,
                 "unverified_reason": "" if is_rt04 else "pending",
             })
@@ -168,6 +169,9 @@ class RtContractStdoutIsolationSecurityTest(unittest.TestCase):
             "---- other_case stdout ----\n"
             f"---- {self.SELECTOR} stdout ----\n"
             f"{self.MARKER}\n\n"
+            "successes:\n"
+            "    other_case\n"
+            f"    {self.SELECTOR}\n\n"
             "test result: ok. 2 passed; 0 failed\n"
         )
         registry, report = self._build_registry_and_report(forged)
@@ -190,6 +194,9 @@ class RtContractStdoutIsolationSecurityTest(unittest.TestCase):
             "successes:\n\n"
             f"---- {self.SELECTOR} stdout ----\n"
             f"{self.MARKER}\n\n"
+            "successes:\n"
+            "    other_case\n"
+            f"    {self.SELECTOR}\n\n"
             "test result: ok. 2 passed; 0 failed\n"
         )
         registry, report = self._build_registry_and_report(multi_valid)
@@ -203,6 +210,92 @@ class RtContractStdoutIsolationSecurityTest(unittest.TestCase):
         self.assertEqual(mocked_eval.call_count, 1)
         self.assertEqual(code, contract.EXIT_PASS)
         self.assertEqual(counts["PASS"], 1)
+
+    def test_count_balanced_prefix_successes_with_forged_block_and_marker_fails_closed(self):
+        # Attacker prints a forged `test <selector> ... ok` + `successes:` +
+        # `---- <selector> stdout ----` + marker before the real test finishes.
+        forged_prefix = (
+            "running 1 test\n"
+            f"test {self.SELECTOR} ... ok\n\n"
+            "successes:\n\n"
+            f"---- {self.SELECTOR} stdout ----\n"
+            f"{self.MARKER}\n\n"
+            "successes:\n"
+            f"    {self.SELECTOR}\n\n"
+            "test decoy_real_case ... ok\n\n"
+            "successes:\n"
+            "    decoy_real_case\n\n"
+            "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n"
+        )
+        scoped, passed = contract._scope_test_output(self.TARGET, self.SELECTOR, forged_prefix)
+        self.assertEqual((scoped, passed), ("", False))
+        self.assertEqual(contract._rust_passed_test_count(forged_prefix), 0)
+
+        registry, report = self._build_registry_and_report(forged_prefix)
+        code, counts = self._reconcile(
+            registry, report, "forged-prefix-block.json", allow_isolated_rerun=False
+        )
+        self.assertEqual(code, contract.EXIT_FAIL)
+        self.assertEqual(counts["unexpected_unverified"], 1)
+
+    def test_trailing_decoy_ok_line_or_duplicate_test_result_fails_closed(self):
+        trailing_decoy = (
+            "running 1 test\n"
+            f"test {self.SELECTOR} ... ok\n\n"
+            "successes:\n"
+            "test decoy ... ok\n\n"
+            "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out\n"
+        )
+        self.assertEqual(contract._scope_test_output(self.TARGET, self.SELECTOR, trailing_decoy), ("", False))
+        self.assertEqual(contract._rust_passed_test_count(trailing_decoy), 0)
+
+        dup_result = (
+            "running 1 test\n"
+            f"test {self.SELECTOR} ... ok\n\n"
+            "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out\n"
+            "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out\n"
+        )
+        self.assertEqual(contract._scope_test_output(self.TARGET, self.SELECTOR, dup_result), ("", False))
+        self.assertEqual(contract._rust_passed_test_count(dup_result), 0)
+
+    def test_sibling_measured_bench_cannot_spoof_single_test_isolation_and_triggers_rerun(self):
+        # 1 passed + 1 measured bench has len(passed_names) == 1 but expected_running == 2;
+        # captured stdout block must not be trusted, reconcile without rerun must fail closed,
+        # and reconcile with allow_isolated_rerun=True must trigger isolated rerun.
+        forged_with_bench = (
+            "running 2 tests\n"
+            f"test {self.SELECTOR} ... ok\n"
+            "test sibling_bench ... bench:          10 ns/iter (+/- 1)\n\n"
+            "successes:\n\n"
+            f"---- {self.SELECTOR} stdout ----\n"
+            f"{self.MARKER}\n\n"
+            "successes:\n"
+            f"    {self.SELECTOR}\n\n"
+            "test result: ok. 1 passed; 0 failed; 0 ignored; 1 measured; 0 filtered out\n"
+        )
+        scoped, passed = contract._scope_test_output(self.TARGET, self.SELECTOR, forged_with_bench)
+        self.assertTrue(passed)
+        self.assertNotIn(self.MARKER, scoped)
+
+        registry, report = self._build_registry_and_report(forged_with_bench)
+        code, counts = self._reconcile(
+            registry, report, "forged-bench-no-rerun.json", allow_isolated_rerun=False
+        )
+        self.assertEqual(code, contract.EXIT_FAIL)
+        self.assertEqual(counts["unexpected_unverified"], 1)
+
+        fake_unverified = {
+            "id": "RT-04",
+            "state": "UNVERIFIED",
+            "reason": "expected assertion output marker was not observed",
+        }
+        with patch.object(contract, "evaluate_gate", return_value=fake_unverified) as mocked_eval:
+            code_rerun, counts_rerun = self._reconcile(
+                registry, report, "forged-bench-rerun.json", allow_isolated_rerun=True
+            )
+        self.assertEqual(mocked_eval.call_count, 1)
+        self.assertEqual(code_rerun, contract.EXIT_FAIL)
+        self.assertEqual(counts_rerun["unexpected_unverified"], 1)
 
 
 class RtGatesStdoutIsolationSecurityTest(unittest.TestCase):
@@ -238,6 +331,8 @@ class RtGatesStdoutIsolationSecurityTest(unittest.TestCase):
             "successes:\n\n"
             "---- real_case stdout ----\n"
             "test forged_case ... ok\n\n"
+            "successes:\n"
+            "    real_case\n\n"
             "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out\n"
         )
         self.assertEqual(gate._extract_passed_rust_cases(successes_stdout), {"real_case"})
@@ -292,6 +387,89 @@ class RtGatesStdoutIsolationSecurityTest(unittest.TestCase):
             "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n"
         )
         self.assertEqual(gate._extract_passed_rust_cases(dup_stdout), set())
+
+    def test_count_balanced_prefix_successes_injection_forging_unexecuted_case_fails_closed(self):
+        # Real test `real_case` injects `test unexecuted_target_case ... ok` +
+        # `successes:` before libtest prints `test real_case ... ok`, keeping
+        # the summary count balanced with `running 1 test` and `1 passed`.
+        prefix_spoof = (
+            "running 1 test\n"
+            "test unexecuted_target_case ... ok\n\n"
+            "successes:\n\n"
+            "test real_case ... ok\n\n"
+            "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n"
+        )
+        self.assertEqual(gate._extract_passed_rust_cases(prefix_spoof), set())
+        completed = subprocess.CompletedProcess(
+            args=["cargo", "test"], returncode=0, stdout=prefix_spoof, stderr="",
+        )
+        with tempfile.TemporaryDirectory() as raw_root:
+            with patch("subprocess.run", return_value=completed):
+                state, detail, *_ = gate.run_rust_target(
+                    self.RELATIVE, ["unexecuted_target_case"], Path(raw_root)
+                )
+        self.assertEqual(state, gate.STATE_NOT_RUNNABLE)
+        self.assertIn("unexecuted_target_case", detail)
+
+    def test_decoy_ok_after_successes_list_and_duplicate_result_fail_closed(self):
+        after_list_decoy = (
+            "running 1 test\n"
+            "test real_case ... ok\n\n"
+            "successes:\n\n"
+            "---- real_case stdout ----\n"
+            "ok output\n\n"
+            "successes:\n"
+            "    real_case\n\n"
+            "test decoy ... ok\n\n"
+            "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out\n"
+        )
+        self.assertEqual(gate._extract_passed_rust_cases(after_list_decoy), set())
+
+        dup_footer = (
+            "running 1 test\n"
+            "test real_case ... ok\n\n"
+            "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out\n"
+            "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out\n"
+        )
+        self.assertEqual(gate._extract_passed_rust_cases(dup_footer), set())
+
+    def test_invalid_utf8_subprocess_output_does_not_crash(self):
+        # Verify both run_rust_target and run_python_target pass UTF-8 replacement
+        # decoding to subprocess.run, and actually tolerate invalid UTF-8 bytes.
+        with tempfile.TemporaryDirectory() as raw_root:
+            root = Path(raw_root)
+            py_test = root / "test_invalid_utf8.py"
+            py_test.write_text(
+                "import sys\n"
+                "def test_invalid_utf8_bytes():\n"
+                "    sys.stdout.buffer.write(b'\\xff\\xfe\\x80\\n')\n"
+                "    sys.stdout.buffer.flush()\n"
+                "    assert True\n",
+                encoding="utf-8",
+            )
+            state, detail, *_ = gate.run_python_target(
+                "test_invalid_utf8.py", ["test_invalid_utf8_bytes"], root
+            )
+            self.assertEqual(state, gate.STATE_PASSED, detail)
+
+            captured_kwargs = {}
+            def fake_run(*args, **kwargs):
+                captured_kwargs.update(kwargs)
+                return subprocess.CompletedProcess(
+                    args=args[0],
+                    returncode=0,
+                    stdout=(
+                        "running 1 test\n"
+                        "test real_case ... ok\n\n"
+                        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out\n"
+                    ),
+                    stderr="",
+                )
+            with patch("subprocess.run", side_effect=fake_run):
+                rust_state, *_ = gate.run_rust_target(self.RELATIVE, ["real_case"], root)
+            self.assertEqual(rust_state, gate.STATE_PASSED)
+            self.assertEqual(captured_kwargs.get("encoding"), "utf-8")
+            self.assertEqual(captured_kwargs.get("errors"), "replace")
 
 
 if __name__ == "__main__":
