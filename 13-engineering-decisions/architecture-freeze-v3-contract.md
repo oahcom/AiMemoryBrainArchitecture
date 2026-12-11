@@ -6,11 +6,11 @@ document_metadata:
   lifecycle:
     approval:
       decision_status: Under-Review
-      approver: "Architecture Governance"
-      decision_date: "2026-12-09"
+      approver: "oahcom"
+      decision_date: "2026-12-04"
       approved_version:
         scheme: content-hash
-        value: "8ff6fcb9a89aef385721043ac623585af13cbf49c916b37e81d6117d5d537e46"
+        value: "28b99c391d7e3f636ed6b3e99aacd91cb8bdf59cc12551baed0145aca6ea7199"
       approval_scope:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version

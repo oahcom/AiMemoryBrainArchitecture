@@ -6,10 +6,10 @@ document_metadata:
     approval:
       decision_status: "Under-Review"
       approver: "Architecture Governance"
-      decision_date: "2026-12-09"
+      decision_date: "2026-12-01"
       approved_version:
         scheme: "content-hash"
-        value: "1416660d73cc204ad8b71fcc6ab849d120557e98059fba1b0350d735389d568b"
+        value: "630ad0ad3a047489112f96e18d255c62023ce31149ecdd8d1de9e5d67d6dbe2d"
       approval_scope:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
@@ -221,7 +221,7 @@ Quantitative targets are **OPEN** until representative workloads and hardware ba
 >
 > **Bilingual Mirror Exception (`GOV-DOC-002 DM-12`)**: Registered bilingual mirrors under `docs/{en,zh-CN}/` declaring `bilingual_counterpart.source` MUST retain `canonical_status: Non-Canonical` while inheriting the root canonical document's `normative_status` (for example, `Normative`) to satisfy `DM-12` metadata parity. Outside `docs/{en,zh-CN}/` bilingual mirrors governed by `DM-12`, `Non-Canonical + Normative` remains strictly illegal and MUST fail closed as `Non-Normative` (`Informative`).
 >
-> **Transitional Re-Approval Rule (`GOV-DOC-002` / `check_document_management.py` + `check_approved_status_provenance.py`)**: When a previously approved canonical/normative document undergoes revision without a newly recorded Owner approval (`APR-YYYY-NNNN`), `check_document_management.py` governs the re-approval transition while `check_approved_status_provenance.py` enforces approval-record provenance: its frontmatter remains `usage_status: Active` and `decision_status: Under-Review` paired with `modification_status: Pending-Reapproval` and `approval_applicability: Not-Applicable-To-Current-Version`. During that re-approval transition, the root document retains `Canonical` + `Normative` (or `Informative`), and its registered `docs/{en,zh-CN}/` mirrors inherit `normative_status` under `DM-12`; newly authored unratified documents without a prior approved baseline are not eligible for this transition.
+> **Transitional Re-Approval Rule (`GOV-DOC-002` / Governance Review + Validator Scope)**: When a previously approved canonical/normative document undergoes revision without a newly recorded Owner approval (`APR-YYYY-NNNN`), its frontmatter transitions to `usage_status: Active` and `decision_status: Under-Review` paired with `modification_status: Pending-Reapproval` and `approval_applicability: Not-Applicable-To-Current-Version`, while preserving its prior `approved_version` pin from the immutable historical `APR-YYYY-NNNN` record (or prior approved baseline). During that re-approval transition, the root document retains `Canonical` + `Normative` (or `Informative`), and its registered `docs/{en,zh-CN}/` mirrors inherit `normative_status` under `DM-12`; newly authored unratified documents without a prior approved baseline are not eligible for this transition. Automated enforcement boundary: `check_document_management.py` enforces `DM-01..DM-09`/`DM-12` and `DM-10` version binding on `Approved` documents, and `check_approved_status_provenance.py` enforces immutable `APR-YYYY-NNNN` provenance on `Approved` documents (retiring records upon transition to `Under-Review`); because neither validator currently enforces historical `APR-YYYY-NNNN` binding while `decision_status` is `Under-Review`, eligibility for this transitional state is currently verified via governance review (cross-checking `approved_version` against `APR-YYYY-NNNN` or the base-branch `Approved` baseline) pending dedicated CI validator hardening.
 
 | usage_status | decision_status | canonical_status | normative_status | Compatibility | Fail-Closed Rule |
 | --- | --- | --- | --- | --- | --- |

@@ -5,11 +5,11 @@ document_metadata:
   lifecycle:
     approval:
       decision_status: Under-Review
-      approver: "Architecture Governance"
-      decision_date: "2026-12-09"
+      approver: "oahcom"
+      decision_date: "2026-12-04"
       approved_version:
         scheme: content-hash
-        value: "00361239681bda44fd76cd304c70218a2e09df13ea48b128cc0ae01f399862a8"
+        value: "a7d3a51e7e92c207975e40a8c677b63e865db7a445b94481ce65854777e4d908"
       approval_scope:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
@@ -43,7 +43,7 @@ document_metadata:
 - 文档 ID：SYS-ARCH-001
 - 版本：1.0
 - 源规范：[规范性原文](../../../01-system-architecture/system-architecture-specification.md)
-- 源版本：c9a58677de1f8428e9392d0187b61052e0061c3c
+- 源版本：f3a29048b829f4cc8e7504d47c849b578cc4a8ba
 - 对应英文：[System Architecture Specification](../../en/01-system-architecture/system-architecture-specification.md)
 - 状态：DECIDED（已决议基线），其中明确标记的候选项和验证项除外
 
@@ -220,7 +220,7 @@ Scope 与 Permission 相互独立：
 >
 > **双语镜像例外条款（`GOV-DOC-002 DM-12`）**：位于 `docs/{en,zh-CN}/` 下且声明了 `bilingual_counterpart.source` 的已登记双语镜像文档，必须（MUST）在保持 `canonical_status: Non-Canonical` 的同时继承根规范文档的 `normative_status`（例如 `Normative`）以满足 `DM-12` 元数据一致性校验；除受 `GOV-DOC-002 DM-12` 约束的 `docs/{en,zh-CN}/` 双语镜像外，任何 `Non-Canonical + Normative` 组合均属非法，必须（MUST）Fail-Closed 为 `Non-Normative`（`Informative`）。
 >
-> **待重审过渡规则（`GOV-DOC-002` / `check_document_management.py` + `check_approved_status_provenance.py`）**：既往已批准的权威规范文档在修订期间尚未记录新的 Owner 批准记录（`APR-YYYY-NNNN`）时，由 `check_document_management.py` 管控待重审状态过渡，并由 `check_approved_status_provenance.py` 执行批准记录溯源校验：其 frontmatter 保持 `usage_status: Active` 与 `decision_status: Under-Review`，并配合 `modification_status: Pending-Reapproval` 与 `approval_applicability: Not-Applicable-To-Current-Version`。在该待重审过渡期间，根文档保留 `Canonical` + `Normative`（或 `Informative`），其已登记的 `docs/{en,zh-CN}/` 双语镜像按 `DM-12` 继承 `normative_status`；无既往已批准基线的新撰未批准文档不适用此过渡规则。
+> **待重审过渡规则（`GOV-DOC-002` / 治理评审与校验器边界）**：既往已批准的权威规范文档在修订期间尚未记录新的 Owner 批准记录（`APR-YYYY-NNNN`）时，其 frontmatter 过渡为 `usage_status: Active` 与 `decision_status: Under-Review`，并配合 `modification_status: Pending-Reapproval` 与 `approval_applicability: Not-Applicable-To-Current-Version`，同时保留其既往不可变 `APR-YYYY-NNNN` 记录（或既有已批准基线）中的 `approved_version` 锚点。在该待重审过渡期间，根文档保留 `Canonical` + `Normative`（或 `Informative`），其已登记的 `docs/{en,zh-CN}/` 双语镜像按 `DM-12` 继承 `normative_status`；无既往已批准基线的新撰未批准文档不适用此过渡规则。自动化校验边界：`check_document_management.py` 对 `Approved` 文档执行 `DM-01..DM-09`/`DM-12` 及 `DM-10` 版本绑定校验，`check_approved_status_provenance.py` 对 `Approved` 文档执行不可变 `APR-YYYY-NNNN` 溯源校验（并在文档转为 `Under-Review` 时将其既有基线记为 retired）；由于两项校验器目前均未在 `decision_status` 为 `Under-Review` 时强制校验历史 `APR-YYYY-NNNN` 绑定，因此本待重审过渡资格当前通过治理评审核验（将 `approved_version` 与 `APR-YYYY-NNNN` 或基准分支 `Approved` 基线交叉比对），后续由独立 CI 校验器加固任务补齐自动化阻断。
 
 | usage_status | decision_status | canonical_status | normative_status | 兼容性 | Fail-Closed 规则 |
 | --- | --- | --- | --- | --- | --- |
