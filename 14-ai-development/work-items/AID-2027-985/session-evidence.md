@@ -89,3 +89,4 @@ Informative provenance record only. Does not constitute Product Owner or Archite
 - Reviewer identity: `NOT_ASSIGNED`.
 - Owner approval: `NOT_RECORDED`.
 - Residual gate: platform CI checks and independent cold-start reviews remain to be completed on the pushed HEAD SHA.
+- **Immutable PR Body Verification Snapshot**: The `Local Verification` commit SHA recorded in the PR #3593 description (`4f8118ddfda0b55f1db1fd47cd8cc840ef6ff0e7`) is preserved unchanged as historical pre-hardening evidence per repository immutable-PR-body policy; subsequent review-hardening commits are tracked in branch history and independent review evidence.
