@@ -1,0 +1,12 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261211T084756Z-pr3911-684e3f7c
+work_item_id: AID-2027-856
+actor: oahcom
+created_at: '2026-12-11T08:47:56Z'
+reason: 'Rollup PR #3911 absorbs closed predecessor PR claim (Track CH27)'
+related_pr: 3911
+claim_ref_sha: 9f5203324be1529cfe35499a6dba62285a4d5e74
+issue_number: null
+source_branch: arch/cm18-01-relation-vocab-provenance-dag-3655
+repository: oahcom/AiMemoryBrainArchitecture
