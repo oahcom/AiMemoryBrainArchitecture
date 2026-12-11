@@ -18,9 +18,9 @@ document_metadata:
         - "07-agent-integration/agent-integration-architecture-completion.md"
       revocation: null
     evidence_verification:
-      verification_status: Unverified
-      last_verified_date: null
-      last_verification_note: "权威英文源文件的中文镜像；不代表 Owner 裁决或 Runtime 验证。"
+      verification_status: Verified
+      last_verified_date: "2026-12-09"
+      last_verification_note: "已按 Issue #3124（2026-12-09）提交 Layer-A 架构收敛修订（Pending-Reapproval，保留历史 approved_version）；Layer-B 外部 validator/trust 签收与 H36 测试门禁留置父单 #1871。"
     usage_status: Active
     modification_status: Pending-Reapproval
     supersession:
@@ -49,13 +49,16 @@ document_metadata:
     en: "docs/en/07-agent-integration/agent-integration-architecture-completion.md"
 ---
 
-> **来源说明：** 本文件是 PR #430 的中文工作副本，不是 commit `b5658b088fade8a15dc78ca9dbde19d2f6753564` 中的历史材料。历史材料已单独保存在分支 `recovery/agent-integration-13-section-source-b5658b0`；本 PR 副本继续保持 Non-Canonical / Informative。
+> **来源说明：** 本文件是 PR #430 的中文工作副本，不是 commit `b5658b088fade8a15dc78ca9dbde19d2f6753564` 中的历史材料。历史材料已单独保存在分支 `recovery/agent-integration-13-section-source-b5658b0`；本 docs/zh-CN/ 镜像已于 2026-12-09 经 Issue #3124 同步为 Non-Canonical 镜像，并依 DM-12 继承根文档 Normative 状态。
 
 # Agent Integration 架构完成说明
 
+- Source: [07-agent-integration/agent-integration-architecture-completion.md](../../../07-agent-integration/agent-integration-architecture-completion.md)
+- Source revision: f263b3df3ef307938098f314e85a700dbba818fc
+
 - 文档 ID：AI-INT-ARCH-001 | 版本：0.1.0
 - Owner：C — Agent Integration；跨 Owner 批准待定
-- 状态：CANDIDATE / NOT FROZEN / NOT IMPLEMENTATION AUTHORITY
+- 状态：PENDING-REAPPROVAL / LAYER-A 收敛更新（2026-12-09，Issue #3124；与 frontmatter 中的 `Pending-Reapproval` / `Not-Applicable-To-Current-Version` 保持一致；英文根文档先前基线为 `Approved`，本镜像当前保持 `Under-Review` / `Pending-Reapproval`（与 frontmatter 一致）待正式重新批准；docs/zh-CN/ 镜像为 Non-Canonical 并依 DM-12 继承 Normative；下游运行时代码实现另行推进）
 - 英文镜像：[Agent Integration Architecture Completion](../../en/07-agent-integration/agent-integration-architecture-completion.md)
 - 中文权威源：[架构仓库源文件](../../../07-agent-integration/agent-integration-architecture-completion.md)
 
@@ -150,7 +153,7 @@ Issue #7 保留控制性实现状态 IMPLEMENTATION_BINDING=DEFERRED_TO_ENGINEER
 
 H 拥有权威 BMCP Wire 和 Transport 契约：版本化 Message Schema/Family；Transport Envelope、连接/会话和 Reconnect；ACK 家族及 Receipt/Acceptance/Delivery/Applied 的精确定义；Validator 行为和负向向量；Replay、Duplicate、Ordering 和协议 Error 语义。
 
-Agent Integration 可以定义消费者需求和内部类型化接口，但不得增加/重命名 H 字段、发明 URI 语义、等同相似字段，或把候选 Schema 当作冻结契约。
+Agent Integration 可以定义消费者需求和内部类型化接口，但不得增加/重命名 H 字段、发明 URI 语义、等同相似字段，或把候选 Schema 当作冻结契约。 （规范性关键字：MUST NOT（不得））
 
 ### 4.2 当前依赖状态
 
@@ -218,7 +221,7 @@ Issue #3 历史记录使用“八家族因果顺序映射缺口”描述其历�
 
 ### 5.1 Health 状态模型
 
-未来 Runtime 必须区分 Process Liveness、MCP Readiness、Memory Dependency Readiness 和 BMCP Readiness。BMCP Readiness 需要按 H 定义的 Transport Negotiation 和 Protocol Probe，与固定版本完成交互。HTTP /health 200 可以仅表示 Process Liveness，不得被描述为 BMCP Readiness、授权成功、Memory Context Publication、ACK 或 Applied。
+未来 Runtime 必须区分 Process Liveness、MCP Readiness、Memory Dependency Readiness 和 BMCP Readiness。BMCP Readiness 需要按 H 定义的 Transport Negotiation 和 Protocol Probe，与固定版本完成交互。HTTP /health 200 可以仅表示 Process Liveness，不得被描述为 BMCP Readiness、授权成功、Memory Context Publication、ACK 或 Applied。 （规范性关键字：MUST NOT（不得））
 
 实际 Path 和 Response Schema 是 Runtime 决策，待仓库与部署授权后确定。不得硬编码成功响应。
 
@@ -459,7 +462,7 @@ Runtime 入口保持 Pending，直到记录：
 - [Issue #381 — Delegated Grant Adapter Isolation 后续任务，已关闭](https://github.com/oahcom/AiMemoryBrainArchitecture/issues/381)
 - [Issue #348 — REQ-08 互操作提案，已关闭](https://github.com/oahcom/AiMemoryBrainArchitecture/issues/348)
 
-本文为 Informative/Candidate，不取代 C 源架构、H BMCP 契约、G Context 权威、D 生命周期、I 授权或 Issue #7 状态。
+本文件对应的纯架构契约已于 2026-12-09 按 #3124 完成 Layer-A 收敛更新（英文根文档先前基线为 `Approved`，本镜像当前保持 `Under-Review` 且本次修订处于 `Pending-Reapproval` / `Not-Applicable-To-Current-Version` 待正式重新批准；根文档为 Canonical / Normative，本 docs/zh-CN/ 镜像为 Non-Canonical 并依 DM-12 继承 Normative；下游运行时代码实现仍另行推进），同时保持 C 源架构、H BMCP 契约、G Context 权威、D 生命周期、I 授权及 Issue #7 实施延后边界不变。
 
 ## 13. 最终架构状态
 
@@ -472,3 +475,73 @@ Runtime 入口保持 Pending，直到记录：
 - Runtime 验收：仅有计划；全部测试 NOT RUN。
 - Issue #7：IMPLEMENTATION_BINDING=DEFERRED_TO_ENGINEERING_PHASE。
 - 生产激活：本文不授权生产激活。
+
+<!-- BEGIN:ISSUE-3124-C1-LAYER-A-CORE -->
+## Layer-A 协议核心与跨层 SSOT 绑定（Issue #3124）
+
+> 注：本中文镜像为 `DM-12` 同步产物，规范性权威以英文主本为准（Non-Canonical 双语镜像，依 DM-12 继承根文档 Normative 状态）。
+
+### 1. 单向跨层 SSOT 绑定与 Layer-A / Layer-B 解耦
+
+- **传输与逻辑寻址归属（`08-bmcp-protocol`，`#3122`）**：`08` 为未来 BMCP 传输帧与逻辑寻址边界的归属域；与上文 §4.4 一致，`bmcp://` URI 方案语法目前保持**未定义 / 未冻结**，待 `#3122` 正式确立（`08` 中 MCP 传输草案在正式批准前仍为 Informative）。`07` 仅消费 `08` 边界，不擅自定义 URI 语法或线级协议。
+- **幂等与重放边界归属（`04-memory-compiler`，`#3119` 与 `08-bmcp-protocol`）**：`04` 负责 E 侧编译重放与保留低水位边界，而跨所有权 B/E/H/I 幂等命名空间与键熵/编码规则目前仍处 **CANDIDATE / OPEN** 状态（`04` 候选契约尚处 `Under-Review`，待 B/H/I 共同批准及 H/I 安全评审）；`08` 保留 H 对 BMCP 请求身份、传输尝试、协议回执与重放披露的所有权（`07` 不将候选契约越权升格为跨所有权唯一 Normative SSOT，也不降格 H 所有权）。
+- **Layer-A / Layer-B 解耦**：
+  - **Layer-A（`RESOLVED_IN_LAYER_A` 设计范围，于 `#3124` 规范化定义，`Pending-Reapproval` 待正式重新批准）**：9-Family 因果偏序、6 态消费端 ACK/重放/重同步状态机、`Auth-First` 与 `Mid-Stream Auth Loss` Fail-Closed 规则及面向 `04`/`08` 边界的消费侧校验。
+  - **Layer-B（`GOVERNANCE-BLOCKED`，挂接 `#1871`）**：外部签收与 H36 集成测试门禁留置父单 `#1871`（严禁修改 `#2966` Rule L1）。
+
+### 2. 9-Family 因果偏序
+
+废止旧 `eight-family` / 八家族表述，将全部 BMCP 流量划分为 9 大逻辑消息族（`F1`–`F9`）因果偏序：
+
+- `F1 Capability Negotiation < {F3..F8}`
+- `F2 Administrative Governance`：归属 Owner H（`08-bmcp-protocol`）的独立抢占通道（线协议指令 `E11a`/`E11b` 在 H 正式冻结前为 `CANDIDATE / OPEN` 外部依赖）；C 侧消费端响应严格服从 `E1 Auth-First`（`E11a` 管理终止清空直转 `CLOSED`；`E11b` 强制重同步转 `RESYNC_REQUIRED`）
+- `F3 Forget / Revocation Fence < {F4..F8}`（严格支配快照、增量、证据、工作集及重放流）
+- `F4 Context Snapshot < {F5 Context Delta, F7 Applied Evidence, F8 Inference / Working-Set Binding}`
+- `F5 Context Delta`：严格排序于 `F3` 与 `F4` 之后；`REPLAYING_FROM_CURSOR` 重放期间拒收实时增量（`CAUSAL_ORDER_VIOLATION`）
+- `F6 Delivery / ACK & Replay Control`：管控游标推进、at-least-once 幂等去重与重同步触发
+- `F9 Telemetry || {F3..F8}`：并发不阻塞业务因果，仅限脱敏元数据，严禁穿透 `F3` 屏障泄漏已遗忘载荷或未认证数据
+
+### 3. 完整 6 态消费端状态机
+
+状态集合：`NEGOTIATING`、`ACTIVE_STREAM`、`AWAITING_ACK`、`REPLAYING_FROM_CURSOR`、`RESYNC_REQUIRED`、`CLOSED`。
+
+1. **Auth-First Fail-Closed**：未鉴权连接在解析 `cursor` 或 `fence_epoch` 前即以 `AUTH_FAILED -> CLOSED` 拒绝（严禁进入 `RESYNC_REQUIRED`）。
+2. **Mid-Stream Auth Loss**：任意已鉴权态发生身份/凭证失效时，立即 `AUTH_FAILED -> CLOSED` 且零缓冲吐出。
+3. **实时与重放闭环**：`ACTIVE_STREAM <-> AWAITING_ACK` 服务实时 `F5` 流（at-least-once 幂等去重）；`REPLAYING_FROM_CURSOR` 内部自闭合重放批次 ACK 并在追平后直转 `ACTIVE_STREAM`（重放期间拒收实时 `F5`，返 `CAUSAL_ORDER_VIOLATION`）。
+4. **游标越界与 Forget-Fence 重同步**：`CURSOR_OUT_OF_RANGE -> RESYNC_REQUIRED`；旧 epoch ACK 或过期屏障返 `STALE_FENCE`；活跃已鉴权消费态（`ACTIVE_STREAM`、`AWAITING_ACK` 或 `REPLAYING_FROM_CURSOR`）对端跨越新提交 `ForgetFence`（`FORGET_FENCE_ADVANCE`）时，必须立即跃迁至 `RESYNC_REQUIRED`，服务端立即使旧游标失效并拒绝继续消费；重同步期遇 `FORGET_FENCE_ADVANCE` 执行原子守卫，未超 `MAX_RESYNC_RETRIES` 重绑新 `fence_epoch` 保持 `RESYNC_REQUIRED`，超限当次原子返 `RESYNC_LIMIT_EXCEEDED -> CLOSED`；Post-Fence 洁净 `F4` 快照新 epoch ACK 为 `RESYNC_REQUIRED -> ACTIVE_STREAM` 唯一恢复边；`CLOSED` 态拒收一切帧返 `SESSION_CLOSED`。 （规范性关键字：MUST（必须）；MUST（必须））
+5. **F2 管理治理抢占（`E11a` / `E11b`，C 侧消费端响应）**：`F2` 线协议结构及 `E11a` / `E11b` 控制面事件语义归属 Owner H（`08-bmcp-protocol`），在 H 正式冻结前属于 `CANDIDATE / OPEN` 外部依赖；本 C 契约不定义或冻结 H 侧线协议事件，仅规范 C 侧消费端状态迁移并严格服从 `E1 Auth-First`（未鉴权或鉴权失效连接绝不进入 `RESYNC_REQUIRED`，一律 `AUTH_FAILED -> CLOSED` 零缓冲关闭）。对已鉴权连接：收到经授权的 H 定义 `F2` `E11a`（管理强制终止/撤销）指令时，消费端抢占任意已鉴权态（`ACTIVE_STREAM`、`AWAITING_ACK`、`REPLAYING_FROM_CURSOR`、`RESYNC_REQUIRED`），立即使全部游标失效并零缓冲清空直转 `CLOSED`（`SESSION_CLOSED`）；收到经授权的 H 定义 `F2` `E11b`（管理强制重同步）指令时，消费端抢占任意活跃交付态（`ACTIVE_STREAM`、`AWAITING_ACK`、`REPLAYING_FROM_CURSOR`），立即使当前游标失效并转入 `RESYNC_REQUIRED`（`STALE_FENCE`，须经洁净 Post-Fence `F4` 快照 ACK 恢复；在 `RESYNC_REQUIRED` 态内再次触发 `E11b` 适用 `MAX_RESYNC_RETRIES` 原子守卫，超限直转 `CLOSED` 返 `RESYNC_LIMIT_EXCEEDED`）。
+
+| 源状态 | 触发事件 | 守卫条件 | 目标状态 | 错误码 | 游标失效行为 | 终态行为 |
+| --- | --- | --- | --- | --- | --- | --- |
+| `NEGOTIATING` | 握手 / 鉴权请求 | 未鉴权或凭证无效（在解析 `cursor` / `fence_epoch` 前校验） | `CLOSED` | `AUTH_FAILED` | 不适用（从未接受游标） | 终态关闭；零载荷吐出 |
+| `NEGOTIATING` | 能力协商与身份绑定 | 鉴权通过且能力协商完成 | `ACTIVE_STREAM` | 无 | 无（绑定初始游标） | 非终态 |
+| `ACTIVE_STREAM` | 推送实时 `F5` 增量 | 已鉴权且 `fence_epoch` 为最新 | `AWAITING_ACK` | 无 | 无 | 非终态 |
+| `AWAITING_ACK` | 收到有效实时 `F5` ACK | `ack_epoch == current_fence_epoch` | `ACTIVE_STREAM` | 无 | 无（推进游标） | 非终态 |
+| `ACTIVE_STREAM` | 请求游标追平重放 | `cursor >= retention_low_watermark` 且 `fence_epoch` 最新 | `REPLAYING_FROM_CURSOR` | 无 | 无 | 非终态 |
+| `REPLAYING_FROM_CURSOR` | 重放批次 ACK / 追平完成 | 批次 ACK 匹配当前 `fence_epoch` | `REPLAYING_FROM_CURSOR`（仍有批次）/ `ACTIVE_STREAM`（已追平） | 无 | 无（推进重放游标） | 非终态 |
+| `REPLAYING_FROM_CURSOR` | 收到实时 `F5` 帧 | 消费端仍处于重放态 | `REPLAYING_FROM_CURSOR`（拒收该帧） | `CAUSAL_ORDER_VIOLATION` | 无 | 非终态（Fail-Closed 丢弃越序帧） |
+| `ACTIVE_STREAM` / `AWAITING_ACK` / `REPLAYING_FROM_CURSOR` | 游标低于保留低水位 | `cursor < retention_low_watermark` | `RESYNC_REQUIRED` | `CURSOR_OUT_OF_RANGE` | 立即失效过期游标 | 非终态（须通过 `F4` 重同步） |
+| `ACTIVE_STREAM` / `AWAITING_ACK` / `REPLAYING_FROM_CURSOR` | 过期 `fence_epoch` 帧或旧 epoch ACK | `msg_epoch < current_fence_epoch`（未达阈值 / 达到阈值） | 保持原态拒收 / `CLOSED`（达阈值） | `STALE_FENCE` | 拒绝基于过期 epoch 推进游标 | 达阈值后断开连接（`CLOSED`） |
+| `ACTIVE_STREAM` / `AWAITING_ACK` / `REPLAYING_FROM_CURSOR` | `FORGET_FENCE_ADVANCE` | 活跃已鉴权对端跨越新提交 `ForgetFence` | `RESYNC_REQUIRED` | `STALE_FENCE` | **立即失效**旧游标与旧 epoch，拒绝继续消费 | 非终态（须通过 Post-Fence `F4` 重同步） |
+| `RESYNC_REQUIRED` | `FORGET_FENCE_ADVANCE` | `resync_attempt + 1 <= MAX_RESYNC_RETRIES` | `RESYNC_REQUIRED` | 无（重绑新 `fence_epoch`） | 失效旧在途重同步游标/快照 | 非终态 |
+| `RESYNC_REQUIRED` | `FORGET_FENCE_ADVANCE` | `resync_attempt + 1 > MAX_RESYNC_RETRIES` | `CLOSED` | `RESYNC_LIMIT_EXCEEDED` | 全部游标失效 | 原子 Fail-Closed 终态关闭（无中间态） |
+| `RESYNC_REQUIRED` | 洁净 Post-Fence `F4` 快照 ACK | `snapshot_epoch == latest_fence_epoch` 且完整性校验通过 | `ACTIVE_STREAM` | 无 | 以洁净 Post-Fence 游标替换旧游标 | 非终态（唯一恢复边） |
+| `ACTIVE_STREAM` / `AWAITING_ACK` / `REPLAYING_FROM_CURSOR` / `RESYNC_REQUIRED` | 流中凭证/身份吊销或过期 | 任意已鉴权态丧失认证有效性 | `CLOSED` | `AUTH_FAILED` | 全部游标失效 | 立即终态关闭；零缓冲事件吐出 |
+| `NEGOTIATING` | `F2` `E11a` / `E11b` 管理控制帧 | 未鉴权或凭证无效（`E1 Auth-First` 优先；严禁进入 `RESYNC_REQUIRED`） | `CLOSED` | `AUTH_FAILED` | 不适用（从未接受游标） | 立即终态关闭；零缓冲事件吐出 |
+| `ACTIVE_STREAM` / `AWAITING_ACK` / `REPLAYING_FROM_CURSOR` / `RESYNC_REQUIRED` | `F2` `E11a`（管理强制终止会话） | 已鉴权对端且收到授权 `F2` 控制面指令（满足 `E1 Auth-First`） | `CLOSED` | `SESSION_CLOSED` | 全部游标立即失效 | 立即终态关闭；零缓冲清空 |
+| `ACTIVE_STREAM` / `AWAITING_ACK` / `REPLAYING_FROM_CURSOR` | `F2` `E11b`（管理强制重同步） | 已鉴权对端且收到授权 `F2` 控制面指令（满足 `E1 Auth-First`） | `RESYNC_REQUIRED` | `STALE_FENCE` | 当前游标立即失效；拒绝继续消费 | 非终态（须通过洁净 Post-Fence `F4` 快照 ACK 恢复） |
+| `RESYNC_REQUIRED` | `F2` `E11b`（管理强制重同步） | 已鉴权对端；`resync_attempt + 1 <= MAX_RESYNC_RETRIES` / `> MAX_RESYNC_RETRIES` | `RESYNC_REQUIRED` / `CLOSED` | 无（重绑）/ `RESYNC_LIMIT_EXCEEDED` | 失效旧在途重同步游标 / 全部游标失效 | 非终态 / 原子 Fail-Closed 终态关闭（无中间态） |
+| `CLOSED` | 任意入站帧 | 会话已关闭 | `CLOSED` | `SESSION_CLOSED` | 所有游标保持失效 | 终态拒收；连接保持关闭 |
+
+### 4. 负向 Fail-Closed 验收向量表（自包含错误码绑定；与 `01-system-architecture/system-architecture-specification.md` 对齐）
+
+| 向量 | 触发条件 | 状态迁移 | 确定性错误码 |
+| :--- | :--- | :--- | :--- |
+| `NV-01` | 未鉴权连接携带游标/屏障请求 | 解析 cursor/fence 前直转 `CLOSED` | `AUTH_FAILED` |
+| `NV-02` | 任意已鉴权态发生凭证失效 | 零缓冲吐出并直转 `CLOSED` | `AUTH_FAILED` |
+| `NV-03` | 重放游标低于 `04` 保留低水位 | 转入 `RESYNC_REQUIRED` | `CURSOR_OUT_OF_RANGE` |
+| `NV-04` | 交付或 ACK 携带过期 `fence_epoch` | 拒绝载荷，达阈值断连 | `STALE_FENCE` |
+| `NV-05` | 连续 `FORGET_FENCE_ADVANCE` 超 `MAX_RESYNC_RETRIES` | 原子中止并转 `CLOSED` | `RESYNC_LIMIT_EXCEEDED` |
+| `NV-06` | `REPLAYING_FROM_CURSOR` 期注入实时 `F5` 或违背因果偏序 | 拒绝越序帧 | `CAUSAL_ORDER_VIOLATION` |
+| `NV-07` | `CLOSED` 终态收到任意协议帧 | 拒绝且零状态变更 | `SESSION_CLOSED` |
+<!-- END:ISSUE-3124-C1-LAYER-A-CORE -->

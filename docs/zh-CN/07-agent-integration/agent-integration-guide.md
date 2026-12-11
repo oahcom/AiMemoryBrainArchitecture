@@ -147,9 +147,9 @@ Reconnect 时，必须先处理当前 I Authorization/PermissionEpoch 和 D Forg
 本次读取的 current main：`5a1964fa77f6dff024c8cef9e4e6a43f3bd051af`。
 
 - C 规范源 `07-agent-integration/agent-integration-overview.md`：本 FollowUp 前 Blob `073ff4ddf71fbcaf959107bb06ab724bfa48e63b`。
-- C Capability Tiers：Blob `60bce314c36313a14dffe476a6f2a5cf7aa03b37`。
-- C Capability Tiers 中文翻译（Non-Canonical）：`07-agent-integration/adapter-capability-tiers.zh-CN.md`，Blob `85a77163d1761a38074678983ad8d89ccf25d040`。
-- C Inference Boundary：Blob `e2d5cb6abd9ec40da6e3680531de5944fc8b14df`。
+- C Capability Tiers：Blob `95afd7cb57a21f6735e1500201e893efdcf933e5`。
+- C Capability Tiers 中文翻译（Non-Canonical）：`07-agent-integration/adapter-capability-tiers.zh-CN.md`，Blob `e86235dc4c67c3298ae2fce029c1d0cbb21ae773`。
+- C Inference Boundary：Blob `f1f9667aa8ad3fd93acffa6d1d73b5813b752658`。
 - C Telemetry：Blob `9bb4a77e4bd79caaf3e1faeaf77c6b42858998f0`。
 - PR #487 内存 Reference Model README/Source：Blob `ee68705248f80972232ebf28a4713554f377908e` / `125ebfb382a43c8e7ea79b547f86eaa7b611e202`；8 个测试，不证明生产 Transport 或 Runtime。
 - H 当前 Protocol Index：Blob `a5b64941cdc783b385348de1b22e0eaace2c003d`；H Applied Evidence Addenda：`afa294bc42a8488e4569e6a8bdf5437c7a90e247`、`7b73491c765091728af6f5306b9efd502cf7f30a`。
