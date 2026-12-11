@@ -13,7 +13,7 @@ date: "2026-12-11"
 repository: oahcom/AiMemoryBrainArchitecture
 pull_request: 3946
 base_branch: release/2026-12-12
-base_commit_sha: "c72d25639571977d978ce85e9683b10e2ee5b4bd"
+base_commit_sha: "f94672bc821368861de3e97bbacef293c9b67efd"
 scope:
   objective: "Pass GITHUB_TOKEN to Validate PR-Issue linkage with trusted validator in .github/workflows/pr-issue-lifecycle.yml with 1-to-1 Work Item AID-2027-1010 traceability."
   in_scope:

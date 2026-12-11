@@ -88,3 +88,7 @@ Informative provenance record only. Does not constitute Product Owner or Archite
 - Disposition: IMPLEMENTED for `fix/pr-issue-lifecycle-github-token` (`AID-2027-1010`).
 - Reviewer identity: `NOT_ASSIGNED`.
 - Owner approval: `NOT_RECORDED`.
+
+### R1 Base Alignment Remediation Note (2026-12-12)
+
+- Aligned `base_commit_sha` in `manifest.yaml` and `session-evidence.md` to current `origin/release/2026-12-12` HEAD `f94672bc821368861de3e97bbacef293c9b67efd` while preserving historical origin `c72d25639571977d978ce85e9683b10e2ee5b4bd`; `prompt-v1.md` left byte-identical.
