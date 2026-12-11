@@ -25,21 +25,9 @@ prompt_status: EXECUTED
 prompt_provenance: VERIFIED
 scope:
   objective: "Deliver zero-collision trilingual Stage 1 contract for Issue #3768 (SEC20-01): Phase 1 Stateless Request Authorization Envelope, N9 Pre-Commit Recheck, and Phase-2 Clause Isolation Contract."
-  in_scope:
-    - "09-security-governance/phase1-stateless-authorization-enforcement-and-conformance-contract.md"
-    - "docs/en/09-security-governance/phase1-stateless-authorization-enforcement-and-conformance-contract.md"
-    - "docs/zh-CN/09-security-governance/phase1-stateless-authorization-enforcement-and-conformance-contract.md"
-    - "14-ai-development/work-items/AID-2027-465/manifest.yaml"
-    - "14-ai-development/work-items/AID-2027-465/prompt-v1.md"
-    - "14-ai-development/work-items/AID-2027-465/session-evidence.md"
-  out_of_scope:
-    - "crates/**"
-    - "14-ai-development/work-items/INDEX.md"
-    - "All pre-existing baseline files touched by open PRs (deferred for post-merge folding)"
-  acceptance_criteria:
-    - "Strictly 6 exclusive new files with zero collision against all open PRs."
-    - "Root, EN, and ZH-CN specs achieve 1:1:1 heading and RFC 2119 verb parity with exact source_revision pin."
-    - "All local governance, bilingual, source-revision, hygiene, and work-item validators pass with EXIT=0."
+  in_scope: ["09-security-governance/phase1-stateless-authorization-enforcement-and-conformance-contract.md", "docs/en/09-security-governance/phase1-stateless-authorization-enforcement-and-conformance-contract.md", "docs/zh-CN/09-security-governance/phase1-stateless-authorization-enforcement-and-conformance-contract.md", "14-ai-development/work-items/AID-2027-465/manifest.yaml", "14-ai-development/work-items/AID-2027-465/prompt-v1.md", "14-ai-development/work-items/AID-2027-465/session-evidence.md"]
+  out_of_scope: ["crates/**", "14-ai-development/work-items/INDEX.md", "All pre-existing baseline files touched by open PRs (deferred for post-merge folding)"]
+  acceptance_criteria: ["Strictly 6 exclusive new files with zero collision against all open PRs.", "Root, EN, and ZH-CN specs achieve 1:1:1 heading and RFC 2119 verb parity with exact source_revision pin.", "All local governance, bilingual, source-revision, hygiene, and work-item validators pass with EXIT=0."]
 evidence:
   record: "14-ai-development/work-items/AID-2027-465/session-evidence.md"
   prompt: "14-ai-development/work-items/AID-2027-465/prompt-v1.md"
@@ -48,15 +36,14 @@ evidence:
 documentation:
   - path: "09-security-governance/phase1-stateless-authorization-enforcement-and-conformance-contract.md"
     relationship: design
-    blob_sha: "e2e57dd7fb56c74fadb0bcd704cdcbfff165009a"
+    blob_sha: "8926527b8460b21830cad29cb080c83f67eb60c4"
   - path: "docs/en/09-security-governance/phase1-stateless-authorization-enforcement-and-conformance-contract.md"
     relationship: reference
   - path: "docs/zh-CN/09-security-governance/phase1-stateless-authorization-enforcement-and-conformance-contract.md"
     relationship: reference
 session_evidence:
   - role: implementation_authoring
-    issue_refs:
-      - "#3768"
+    issue_refs: ["#3768"]
     implementing_ai_session: NOT_AVAILABLE
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-465/prompt-v1.md"
     executed_prompt_sha256: "e5d6f8f858c5fe0a88d5c053da4125dbebe65290fb3d737977c938df9c28e343"
@@ -68,17 +55,14 @@ implementation:
   status: NOT_APPLICABLE
   summary: "Stage 1 pure-architecture specification only; no runtime code or crates/** changes."
   files_changed: []
-  tests:
-    - "Architecture/runtime tests: NOT RUN; rust-impl-out-of-scope"
+  tests: ["Architecture/runtime tests: NOT RUN; rust-impl-out-of-scope"]
 review:
   required: true
   status: PENDING
   implementation_identity: NOT_AVAILABLE
   reviewer_identity: NOT_ASSIGNED
-  evidence_refs:
-    - "14-ai-development/work-items/AID-2027-465/session-evidence.md"
-    - "14-ai-development/work-items/AID-2027-465/prompt-v1.md"
+  evidence_refs: []
   blocker_reason: "Independent cold-start reviews and Owner acceptance are pending."
   exception_ref: null
-  reviewed_base_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
+  reviewed_base_sha: null
   reviewed_head_sha: null
