@@ -48,7 +48,7 @@ document_metadata:
 ---
 # Session Evidence
 ## Work item
-AID-2027-193 — Independent 1-to-1 Work Item registration for PR #3359 (`docs/purearch-3116`, Issue `#3116`, Parent Umbrella `#1865`) targeting `release/2026-12-11` @ `3d73d6bdf6a54a38245be9dca94bbe21b4659c78` | Effective timestamp: `2026-12-11T04:35:00Z`.
+AID-2027-193 — Independent 1-to-1 Work Item registration for PR #3359 (`docs/purearch-3116`, Issue `#3116`, Parent Umbrella `#1865`) targeting `release/2026-12-11` @ `1f8951c616543f016acb9291eaf81462b4ef7876` | Effective timestamp: `2026-12-11T06:45:00Z`.
 ## Session role / use case
 AI-assisted Work Item ID allocation via `scripts/ci/claim_work_item.py`, 3-file evidence bundle authoring (`manifest.yaml`, `prompt-v1.md`, `session-evidence.md`), and local validator verification (does not claim independent review, Owner ratification, or `AIMBA_REVIEW_EVIDENCE`).
 ## Session identity

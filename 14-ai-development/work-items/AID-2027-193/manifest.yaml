@@ -5,7 +5,7 @@ risk: UNASSESSED
 risk_rationale: "Binds synchronized pure-architecture documentation PR #3359 (Issue #3116, 7 docs) to independent 1-to-1 Work Item AID-2027-193 on release/2026-12-11; zero edits to crates/**, scripts/**, .github/workflows/**, or INDEX.md."
 status: IN_PROGRESS
 id_status: CLAIMED
-base_commit_sha: "3d73d6bdf6a54a38245be9dca94bbe21b4659c78"
+base_commit_sha: "1f8951c616543f016acb9291eaf81462b4ef7876"
 sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: NOT_ASSIGNED
 acceptance_authority: NOT_ASSIGNED
