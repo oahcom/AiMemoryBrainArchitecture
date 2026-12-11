@@ -52,7 +52,7 @@ Neither the original PR branch nor this backfill runtime exposed a verified Chat
 The exact pre-governance backfill task prompt is archived verbatim in `14-ai-development/work-items/AID-2027-559/prompt-v1.md` (SHA-256 `94444bf8f9eab1d9d27281294275e5069e89533286a099c742a698ff42e7ae88`, 1335 bytes).
 
 ## AI-visible output
-- Synced PR #3606 onto `origin/release/2026-12-11` (`e143000ca5babd2a1c8bd75df840fcf66dd3c216`, `behind_by == 0`), pinning root spec blob `9129a36064fcb206834a16f8cff29556cfd42c52` across EN/ZH mirrors and `manifest.yaml`.
+- Synced PR #3606 onto `origin/release/2026-12-11` (`1f8951c616543f016acb9291eaf81462b4ef7876`, `behind_by == 0`), pinning root spec blob `9129a36064fcb206834a16f8cff29556cfd42c52` across EN/ZH mirrors and `manifest.yaml`.
 - Claimed `AID-2027-559` atomically (`refs/heads/aid-claims/AID-2027-559`, `PR_BOUND` event ref) with 0 changes to `crates/**`, `14-ai-development/work-items/INDEX.md`, or `main`.
 
 ## Verification boundary
