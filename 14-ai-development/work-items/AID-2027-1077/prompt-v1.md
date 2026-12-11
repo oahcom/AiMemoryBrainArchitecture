@@ -1,0 +1,1 @@
+Register 1-to-1 Work Item provenance bundle AID-2027-1077 for PR #3991 (fix/track2-00-02-metadata-draft-canonical-cleanup targeting release/2026-12-12, Refs #1865, #1875) and verify all local governance and hygiene validators pass.
