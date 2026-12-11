@@ -13,6 +13,7 @@ date: "2026-12-10"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-11
 base_commit_sha: 88ec0983d2d39b085fe346dda07566c610d26a84
+pull_request: 3430
 scope:
   objective: "Sync PR #3430 (pure-architecture split 2/4 of #3253 for Issue #3091: EventStore durable write-set atomicity, compile-intent outbox, and commit-watermark handoff) onto latest origin/release/2026-12-11 and bind 1-to-1 Work Item AID-2027-334."
   in_scope: ["10-storage-consistency/phase-1-eventstore-outbox-and-watermark-contract.md", "docs/en/10-storage-consistency/phase-1-eventstore-outbox-and-watermark-contract.md", "docs/zh-CN/10-storage-consistency/phase-1-eventstore-outbox-and-watermark-contract.md", "14-ai-development/work-items/AID-2027-334/manifest.yaml", "14-ai-development/work-items/AID-2027-334/prompt-v1.md", "14-ai-development/work-items/AID-2027-334/session-evidence.md"]
