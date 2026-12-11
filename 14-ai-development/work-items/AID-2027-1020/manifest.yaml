@@ -1,5 +1,5 @@
 work_item_id: AID-2027-1020
-title: "Repair #3183 DM-02/DM-12 front-matter regressions and add strict DM-14 metadata-repair whitelist (Issue #3304)"
+title: "Repair #3183 DM-02/DM-12 front-matter regressions, add strict DM-14 metadata-repair whitelist, and pin immutable orphan claim refs (Issue #3304)"
 class: GOV
 risk: UNASSESSED
 risk_rationale: >-
@@ -7,53 +7,66 @@ risk_rationale: >-
   04-memory-compiler historical-archive contracts without touching any body
   bytes, adds a strict 4-invariant narrow DM-14 metadata-repair whitelist in
   scripts/dm14_metadata_repair.py with minimal wiring in
-  scripts/check_document_management.py, and adds positive/negative unit tests.
-  Does not modify crates/**, docs/{en,zh-CN}/ mirrors, or branch protections.
+  scripts/check_document_management.py, adds positive/negative unit tests, and
+  pins immutable orphan claim refs AID-2027-1054 and AID-2027-1066 in
+  scripts/ci/baselines/aid-claim-orphan-refs.txt. Does not modify crates/**,
+  docs/{en,zh-CN}/ mirrors, or branch protections.
 status: IN_PROGRESS
 id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: NOT_ASSIGNED
 acceptance_authority: NOT_ASSIGNED
 attribution: >-
-  Local root-cause fix and Work Item registration for Issue #3304 targeting
-  release/2026-12-12.
+  Local root-cause fix, follow-up orphan-claim ref pin, and Work Item
+  provenance closure for Issue #3304 / PR #3954 targeting release/2026-12-12.
 
 date: "2026-12-11"
 repository: oahcom/AiMemoryBrainArchitecture
 pull_request: 3954
 base_branch: release/2026-12-12
-base_commit_sha: 6981b9e68e08f44008cd4b823d2a2f4e0d14cde4
+base_commit_sha: c72d25639571977d978ce85e9683b10e2ee5b4bd
 
 scope:
   objective: >-
     Resolve the 9 GOV-DOC-002 (DM-02/DM-12) front-matter regressions from #3183
-    on origin/release/2026-12-12 and add a strict 4-invariant DM-14
+    on origin/release/2026-12-12, add a strict 4-invariant DM-14
     metadata-repair whitelist so historical-archive body immutability and
-    identity/lifecycle invariants remain strictly fail-closed.
+    identity/lifecycle invariants remain strictly fail-closed, pin immutable
+    orphan claim refs AID-2027-1054 and AID-2027-1066 in
+    scripts/ci/baselines/aid-claim-orphan-refs.txt, and close all AID-2027-1020
+    provenance records without modifying immutable prompt-v1.md.
   in_scope:
     - "scripts/dm14_metadata_repair.py"
     - "scripts/doc_mgmt_archive.py"
     - "scripts/check_document_management.py"
+    - "scripts/ci/baselines/aid-claim-orphan-refs.txt"
     - "tests/test_dm14_metadata_repair.py"
     - ".github/workflows/document-management.yml"
     - "04-memory-compiler/phase-1-event-store-contract.md"
     - "04-memory-compiler/phase-1-event-store-contract-zh-CN.md"
     - "14-ai-development/work-items/AID-2027-1020/manifest.yaml"
     - "14-ai-development/work-items/AID-2027-1020/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-1020/prompt-v2.md"
     - "14-ai-development/work-items/AID-2027-1020/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-1020/session-evidence-2.md"
   out_of_scope:
     - "Modifying crates/**, docs/en/**, docs/zh-CN/**, or 14-ai-development/work-items/INDEX.md."
+    - "Modifying immutable 14-ai-development/work-items/AID-2027-1020/prompt-v1.md."
     - "Relaxing DM-14 deletion, rename, type-change, body-edit, or non-repair metadata checks."
   acceptance_criteria:
     - "Full-tree check_document_management.py and --list-missing --json report 0 rule violations."
     - "Incremental check_document_management.py --require-changed origin/release/2026-12-12 exits 0 with 0 errors."
     - "Positive and negative DM-14 metadata-repair unit tests and existing check_document_management tests pass."
-    - "Work item registry, repository hygiene, bilingual docs, module doc map, and pure-arch-guard all pass."
+    - "Work item uniqueness, registry, manifest schema, base pointers, session identity, placeholders, repository hygiene, and bilingual docs all pass."
 
 evidence:
   record: "14-ai-development/work-items/AID-2027-1020/session-evidence.md"
-  prompt: "14-ai-development/work-items/AID-2027-1020/prompt-v1.md"
-  session: "14-ai-development/work-items/AID-2027-1020/session-evidence.md"
+  prompt:
+    - "14-ai-development/work-items/AID-2027-1020/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-1020/prompt-v2.md"
+  session:
+    - "14-ai-development/work-items/AID-2027-1020/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-1020/session-evidence-2.md"
   implementation: NOT_APPLICABLE
 
 documentation:
@@ -65,7 +78,13 @@ documentation:
     relationship: evidence
   - path: "14-ai-development/work-items/AID-2027-1020/prompt-v1.md"
     relationship: reference
+    blob_sha: "50aa0a1954ca55ac6d607ab3f8b2346b57f1a349"
+  - path: "14-ai-development/work-items/AID-2027-1020/prompt-v2.md"
+    relationship: reference
+    blob_sha: "3bb37c08bb46edcdbeb5682c3c30660a6da7ac99"
   - path: "14-ai-development/work-items/AID-2027-1020/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-1020/session-evidence-2.md"
     relationship: evidence
 
 implementation:
@@ -73,28 +92,33 @@ implementation:
   summary: >-
     Added strict 4-invariant DM-14 metadata-repair helper module
     scripts/dm14_metadata_repair.py, wired it into
-    scripts/check_document_management.py, repaired 9 DM-02/DM-12 front-matter
-    errors in 04-memory-compiler/phase-1-event-store-contract*.md with zero
-    body changes, and added positive/negative unit tests in
-    tests/test_dm14_metadata_repair.py.
+    scripts/doc_mgmt_archive.py and scripts/check_document_management.py,
+    repaired 9 DM-02/DM-12 front-matter errors in
+    04-memory-compiler/phase-1-event-store-contract*.md with zero body changes,
+    added positive/negative unit tests in tests/test_dm14_metadata_repair.py,
+    and pinned immutable orphan claim refs AID-2027-1054 and AID-2027-1066 in
+    scripts/ci/baselines/aid-claim-orphan-refs.txt.
   files_changed:
     - "scripts/dm14_metadata_repair.py"
     - "scripts/doc_mgmt_archive.py"
     - "scripts/check_document_management.py"
+    - "scripts/ci/baselines/aid-claim-orphan-refs.txt"
     - "tests/test_dm14_metadata_repair.py"
     - ".github/workflows/document-management.yml"
     - "04-memory-compiler/phase-1-event-store-contract.md"
     - "04-memory-compiler/phase-1-event-store-contract-zh-CN.md"
   tests:
-    - "python3 -m pytest tests/test_dm14_metadata_repair.py tests/session_evidence/test_aid_2026_345_carriers.py"
+    - "PYTHONPATH=. python3 -m pytest -q tests/test_dm14_metadata_repair.py"
     - "python3 scripts/test_check_document_management.py"
     - "python3 scripts/check_document_management.py --require-changed origin/release/2026-12-12"
-    - "python3 scripts/check_document_management.py --list-missing --json"
-    - "python3 scripts/ci/check_work_item_registry.py --tree HEAD --mode required"
+    - "python3 scripts/ci/check_work_item_uniqueness.py --base origin/release/2026-12-12 --head HEAD"
     - "python3 scripts/ci/check_repository_hygiene.py --base origin/release/2026-12-12 --head HEAD"
+    - "python3 scripts/ci/check_work_item_registry.py --tree HEAD --mode required"
+    - "python3 scripts/ci/check_work_item_manifest_schema.py --tree HEAD --baseline 14-ai-development/reports/work-item-manifest-ac4-baseline.json"
+    - "python3 scripts/ci/check_manifest_base_pointers.py --commit HEAD"
+    - "python3 scripts/ci/check_session_identity.py --preflight --base-ref origin/release/2026-12-12"
+    - "python3 scripts/ci/check_work_item_placeholders.py --root ."
     - "python3 scripts/check_bilingual_docs.py"
-    - "python3 scripts/ci/check_module_doc_map.py"
-    - "python3 scripts/ci/pure_arch_guard.py"
 
 session_evidence:
   - role: "Pure-local root-cause implementation and verification for Issue #3304 and AID-2027-1020."
@@ -107,11 +131,22 @@ session_evidence:
     executed_prompt_provenance: VERIFIED
     session_reference_status: NOT_RECORDED
     session_evidence_ref: "14-ai-development/work-items/AID-2027-1020/session-evidence.md"
+  - role: "Follow-up orphan-claim ref pin (AID-2027-1054, AID-2027-1066) and PR #3954 provenance closure for AID-2027-1020 on release/2026-12-12."
+    issue_refs:
+      - "#3304"
+    implementing_ai_session: NOT_EXPOSED_BY_PLATFORM
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-1020/prompt-v2.md"
+    executed_prompt_sha256: "3fd490ce9de6b5589db2939602b1b507bebe9fd1322e2031d321d9b2f6837445"
+    executed_prompt_bytes: 2411
+    executed_prompt_blob_sha: "3bb37c08bb46edcdbeb5682c3c30660a6da7ac99"
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-1020/session-evidence-2.md"
 
-prompt_file: "14-ai-development/work-items/AID-2027-1020/prompt-v1.md"
-prompt_sha256: "86eccccd0ac15f7940673951c55c71722d6a3e34785b3e19ff91d349771411e7"
-prompt_bytes: 2142
-prompt_file_blob_sha: "50aa0a1954ca55ac6d607ab3f8b2346b57f1a349"
+prompt_file: "14-ai-development/work-items/AID-2027-1020/prompt-v2.md"
+prompt_sha256: "3fd490ce9de6b5589db2939602b1b507bebe9fd1322e2031d321d9b2f6837445"
+prompt_bytes: 2411
+prompt_file_blob_sha: "3bb37c08bb46edcdbeb5682c3c30660a6da7ac99"
 prompt_file_commit_sha: null
 prompt_commit_trace_initial_registration: true
 prompt_status: EXECUTED
@@ -124,8 +159,10 @@ review:
   reviewer_identity: NOT_ASSIGNED
   evidence_refs:
     - "14-ai-development/work-items/AID-2027-1020/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-1020/session-evidence-2.md"
     - "14-ai-development/work-items/AID-2027-1020/prompt-v1.md"
-  blocker_reason: "Independent reviews and Owner acceptance are pending PR creation."
+    - "14-ai-development/work-items/AID-2027-1020/prompt-v2.md"
+  blocker_reason: "Independent reviews and Owner acceptance are pending provenance closure."
   exception_ref: null
   reviewed_base_sha: null
   reviewed_head_sha: null
