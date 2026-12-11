@@ -54,4 +54,4 @@ Captured verbatim in `14-ai-development/work-items/AID-2027-186/prompt-v1.md` (S
 ## AI-visible output
 - Base: `release/2026-12-10` @ `base_commit_sha` `f57ed70c859b0d061adc09b797e630a065c19847`.
 - Root spec blob SHA: `00-governance/canonical-path-map-and-bilingual-parity-contract.md` (`d98781681afe9afc2c9cdb20382269e399807b21`).
-- Scope: 3 specification files + 3 `AID-2027-186` work-item provenance files; zero `crates/**`, zero `I-25`; no remote CI pass or review approval claimed.
+- Scope: 3 specification files + 3 `AID-2027-186` work-item provenance files; zero `crates/**`, zero new canonical invariants; no remote CI pass or review approval claimed.
