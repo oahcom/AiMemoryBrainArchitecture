@@ -13,6 +13,7 @@ acceptance_authority: "Pending independent review and release-train merge on rel
 date: "2026-12-11"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-11
+pull_request: 3615
 base_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
 prompt_file: "14-ai-development/work-items/AID-2027-974/prompt-v1.md"
 prompt_sha256: "e3fe651a08547b3916e9426a4aa20c45bba61991ceae16a3a7734e9643f454f0"
