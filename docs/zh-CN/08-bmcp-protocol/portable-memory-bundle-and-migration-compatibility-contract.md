@@ -48,14 +48,14 @@ document_metadata:
 ---
 
 - Source: [规范源文档](../../../08-bmcp-protocol/portable-memory-bundle-and-migration-compatibility-contract.md)
-- Source revision: 9c11298ae4c05334112c84070155d06d7625bc97
+- Source revision: e9e123934b26955ad9d82d1ea1fde45808dd4f43
 
 # 便携式记忆包与版本迁移兼容性契约（PG4-05）
 
 ## 1. 范围、收口目标与归属
 - **收口目标**：补齐 `08-bmcp-protocol/mcp-transport-and-memory-read-contract.md`（L48）中标记为 `OPEN / OUT OF SCOPE` 的便携式导出/导入与跨版本迁移契约，作为 Stage 1 独立零碰撞规范成文（待 `#3238`/`#3184` 合入后再于 Stage 2 在 `mcp-transport-and-memory-read-contract.md` 补最小反链指针）。
 - **责任归属**：**Owner H**（BMCP 协议主责）、**Owner D**（Governance & Forget / ForgetFence 擦除墓碑）、**Owner I**（Security & Isolation / 单作用域与 DSSE 验签边界）。
-- **锚定不变量（仅遵循 `I-01..I-24`，严禁引入 `I-25`）**：`I-05`（非空 `provenance_refs[]` 来源证据溯源）、`I-13`（显式作用域/权限与严格单 `scope_id` 隔离）、`I-15`（正交 `event_time`/`recorded_time`/`valid_interval` 时间轴，严禁折叠）、`I-20`（遗忘与保留治理及两阶段先墓碑零复活优先）、`I-23`（同变更集 EN/zh-CN 双语同步）、`I-24`（双语语义与稳定标识符对等及可追溯源版本）。
+- **锚定不变量（仅遵循 `I-01..I-24`，严禁在 `I-24` 之外新增不变量）**：`I-05`（非空 `provenance_refs[]` 来源证据溯源）、`I-13`（显式作用域/权限与严格单 `scope_id` 隔离）、`I-15`（正交 `event_time`/`recorded_time`/`valid_interval` 时间轴，严禁折叠）、`I-20`（遗忘与保留治理及两阶段先墓碑零复活优先）、`I-23`（同变更集 EN/zh-CN 双语同步）、`I-24`（双语语义与稳定标识符对等及可追溯源版本）。
 
 ## 2. 便携式记忆包成员格式（`PortableMemoryBundle`）
 合规的便携式记忆包必须（MUST）包含以下规范成员文件：
@@ -92,4 +92,4 @@ document_metadata:
 | `GATE-BMCP-PORT-03` | 单包混装多 `scope_id` 或 `export_scope_id != target_import_scope_id` 时立即故障闭锁中止且 `0` 写入（`I-13`）。 |
 | `GATE-BMCP-PORT-04` | 先遗忘记录 `R` 再导入含 `R` 的旧备份包，实证 `R` 零复活且 `suppressed_by_tombstone_count == 1`，且 `tombstones.jsonl` 仅携带含 `hash_domain_separator` 在内的 7 个必填字段，零明文/摘要片段/向量/可逆密文泄露（`I-20`）。 |
 | `GATE-BMCP-PORT-05` | 四级迁移矩阵 5 类跃迁全覆盖：`LOSSLESS_DIRECT` 拒绝未声明未知字段，`LOSSLESS_TRANSFORM` 保留 `content_digest`/`provenance_refs[]` 与 `migration_transform_id`，`LOSSY_REQUIRES_EXPLICIT_ACK` 对无 `ack` 的独占字段 100% 拒绝，`1.x <-> 2.0+` 返回 `ERR_BMCP_MIGRATION_INCOMPATIBLE` 且 `0` 写入。 |
-| `GATE-BMCP-PORT-06` | Stage 1 规范源文档与 `docs/{en,zh-CN}/` 双语镜像同变更集 100% 对齐（`I-23`、`I-24`），零 `crates/**`/代码/CI 脚本改动且零 `I-25`。 |
+| `GATE-BMCP-PORT-06` | Stage 1 规范源文档与 `docs/{en,zh-CN}/` 双语镜像同变更集 100% 对齐（`I-23`、`I-24`），零 `crates/**`/代码/CI 脚本改动且零新增超出 `I-24` 的不变量。 |
