@@ -4,7 +4,7 @@ class: DOC
 risk: UNASSESSED
 risk_rationale: >-
   Registers 1-to-1 Work Item AID-2027-705 for PR #3664 (Issue #3198) on
-  release/2026-12-10 and ensures local governance, bilingual, and source
+  release/2026-12-11 and ensures local governance, bilingual, and source
   pointer compliance across its 3 documentation files plus 3 Work Item files.
   Does not modify crates/**, scripts/**, 00-governance/**, or INDEX.md.
 status: IN_PROGRESS
@@ -14,15 +14,17 @@ accountable_owner: NOT_ASSIGNED
 acceptance_authority: NOT_ASSIGNED
 attribution: >-
   User-authorized Work Item registration and compliance convergence for
-  PR #3664 (Issue #3198) targeting release/2026-12-10.
+  PR #3664 (Issue #3198) targeting release/2026-12-11.
 
 date: "2026-12-10"
 repository: oahcom/AiMemoryBrainArchitecture
-base_branch: release/2026-12-10
+base_branch: release/2026-12-11
+base_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
+pull_request: 3664
 
 scope:
   objective: >-
-    Bind PR #3664 (Issue #3198) 1-to-1 to AID-2027-705 on release/2026-12-10 and
+    Bind PR #3664 (Issue #3198) 1-to-1 to AID-2027-705 on release/2026-12-11 and
     verify all 3 documentation files and 3 Work Item files pass local gates.
   in_scope:
     - "02-domain-model/lifecycle-rejected-consolidated-relation-vocabulary-and-exact-lineage-contract.md"
@@ -37,7 +39,7 @@ scope:
   acceptance_criteria:
     - "AID-2027-705 has a create-only A claim ref and origin/work-item-claims projection bound to PR #3664."
     - "All 3 documentation files and 3 Work Item files are declared in manifest.yaml and pass check_work_item_documentation_links.py with 0 violations."
-    - "PR #3664 targets release/2026-12-10 with behind_by == 0, MERGEABLE status, Closes #3198, and explicit per-line changed paths."
+    - "PR #3664 targets release/2026-12-11 with behind_by == 0, MERGEABLE status, Closes #3198, and explicit per-line changed paths."
     - "All 8 local validators pass with 0 own violations on HEAD."
 
 evidence:
@@ -61,14 +63,11 @@ documentation:
     relationship: evidence
 
 implementation:
-  status: IMPLEMENTED
+  status: NOT_APPLICABLE
   summary: >-
     Documentation-only delivery for Issue #3198 across 3 documentation files
     plus 3 AID-2027-705 Work Item bundle files. No runtime or Rust code modified.
-  files_changed:
-    - "02-domain-model/lifecycle-rejected-consolidated-relation-vocabulary-and-exact-lineage-contract.md"
-    - "docs/en/02-domain-model/lifecycle-rejected-consolidated-relation-vocabulary-and-exact-lineage-contract.md"
-    - "docs/zh-CN/02-domain-model/lifecycle-rejected-consolidated-relation-vocabulary-and-exact-lineage-contract.md"
+  files_changed: []
   tests:
     - "python3 scripts/ci/check_work_item_manifest_schema.py"
     - "python3 scripts/ci/check_work_item_documentation_links.py"
@@ -77,7 +76,7 @@ implementation:
     - "python3 scripts/ci/check_repository_hygiene.py"
     - "python3 scripts/check_bilingual_docs.py"
     - "python3 scripts/check_source_revision_pointers.py"
-    - "python3 scripts/check_document_management.py --require-changed origin/release/2026-12-10"
+    - "python3 scripts/check_document_management.py --require-changed origin/release/2026-12-11"
 
 session_evidence:
   - role: "Worker session for AID-2027-705 registration and PR #3664 compliance convergence."

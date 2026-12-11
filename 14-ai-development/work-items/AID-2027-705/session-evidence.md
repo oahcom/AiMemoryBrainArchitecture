@@ -17,7 +17,7 @@ document_metadata:
       revocation: null
     evidence_verification:
       verification_status: Unverified
-      last_verified_date: "2026-12-10"
+      last_verified_date: null
       last_verification_note: "Records AID-2027-705 Work Item registration and local compliance convergence for PR #3664 (Issue #3198); not Owner ratification or independent acceptance."
     usage_status: Active
     modification_status: Modified
@@ -49,7 +49,7 @@ document_metadata:
 
 ## Work item
 
-AID-2027-705 — 1-to-1 Work Item registration and local compliance convergence for PR #3664 (Issue #3198) targeting `release/2026-12-10`.
+AID-2027-705 — 1-to-1 Work Item registration and local compliance convergence for PR #3664 (Issue #3198) targeting `release/2026-12-11`.
 
 ## Session role / use case
 
@@ -69,7 +69,7 @@ The exact task prompt is archived verbatim in `14-ai-development/work-items/AID-
 ## AI-visible output
 
 - Claimed `AID-2027-705` atomically via `scripts/ci/claim_work_item.py` (`refs/heads/aid-claims/AID-2027-705` + `origin/work-item-claims` projection bound to PR `#3664` and Issue `#3198`).
-- Verified PR `#3664` (`docs/issue-3198-cog-20261209-02-lifecycle-relation-exact-lineage-contract`) is based on `origin/release/2026-12-10` with 0 out-of-bounds files (`crates/**`, `14-ai-development/work-items/INDEX.md`, `00-governance/**`).
+- Verified PR `#3664` (`docs/issue-3198-cog-20261209-02-lifecycle-relation-exact-lineage-contract`) is based on `origin/release/2026-12-11` with 0 out-of-bounds files (`crates/**`, `14-ai-development/work-items/INDEX.md`, `00-governance/**`).
 - Added the 3-file `AID-2027-705` Work Item bundle (`14-ai-development/work-items/AID-2027-705/manifest.yaml`, `14-ai-development/work-items/AID-2027-705/prompt-v1.md`, `14-ai-development/work-items/AID-2027-705/session-evidence.md`) covering `02-domain-model/lifecycle-rejected-consolidated-relation-vocabulary-and-exact-lineage-contract.md`, `docs/en/02-domain-model/lifecycle-rejected-consolidated-relation-vocabulary-and-exact-lineage-contract.md`, and `docs/zh-CN/02-domain-model/lifecycle-rejected-consolidated-relation-vocabulary-and-exact-lineage-contract.md`.
 - Verified local validators (`check_work_item_manifest_schema.py`, `check_work_item_documentation_links.py`, `check_session_identity.py --preflight`, `check_work_item_placeholders.py`, `check_repository_hygiene.py`, `check_bilingual_docs.py`, `check_source_revision_pointers.py`, `check_document_management.py`) pass with 0 own violations.
 - No reviewer UUIDs, independent reviews, or Owner approvals are claimed in this evidence snapshot.
@@ -84,6 +84,6 @@ Informative provenance record only. Does not constitute Product Owner or Archite
 
 ## Final disposition
 
-- Disposition: IMPLEMENTED for `AID-2027-705` registration and local compliance convergence on PR `#3664`.
+- Disposition: IN_PROGRESS for `AID-2027-705` registration and local compliance convergence on PR `#3664`.
 - Reviewer identity: `NOT_ASSIGNED`.
 - Owner approval: `NOT_RECORDED`.
