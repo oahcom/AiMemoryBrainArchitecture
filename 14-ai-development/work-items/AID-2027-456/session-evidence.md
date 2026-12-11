@@ -16,7 +16,7 @@ document_metadata:
         - "14-ai-development/work-items/AID-2027-456/session-evidence.md"
       revocation: null
     evidence_verification:
-      verification_status: VERIFIED_LOCAL_SNAPSHOT
+      verification_status: Unverified
       last_verified_date: null
       last_verification_note: "Records Pure-Arch Stage-1 contract authoring and AID-2027-456 provenance for Issue #3729; not Owner ratification."
     usage_status: Active
