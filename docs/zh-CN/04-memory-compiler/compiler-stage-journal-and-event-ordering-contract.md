@@ -37,7 +37,7 @@ document_metadata:
 ---
 # 编译器阶段日志与事件定序契约（CM18-04）
 - 源规范：[根级完整规范文档](../../../04-memory-compiler/compiler-stage-journal-and-event-ordering-contract.md)
-- 源文件版本：c39ebc0d9f563e3df89fcfccd97b0310bc0aa3ed
+- 源文件版本：dc7700073ec3994ef861daf817404875727be596
 - 英文对应：[Compiler Stage Journal and Event Ordering Contract](../../en/04-memory-compiler/compiler-stage-journal-and-event-ordering-contract.md)
 ## 1. 范围、零重叠边界与不变量
 - **Issue / 权责**：`#3659`（`CM18-04`，关闭 `DF-01`、`E-OPEN-02`、`E-OPEN-07`、`OPEN-REC-01`）；主责 `Owner E`，会签 `Owner A, D, F, G, I`。Stage 1 独立契约，`0 crates/**`，不新增全局不变量。Stage 2 延后回链：`04-memory-compiler/README.md`、`accepted-receipt-and-idempotency-contract.md`、`compiler-overview.md`、`01-system-architecture/data-flows.md`。
@@ -49,7 +49,7 @@ document_metadata:
 3. `BEYOND_WINDOW_QUARANTINE_AUDIT`：滞后超出 `allowed_lateness_window_ms`；持久化至隔离账本并返回 `ERR_COMP_JRNL_LATE_BEYOND_WINDOW`。
 4. `REJECT_FAIL_CLOSED`：超过 `recorded_at_utc + max_future_clock_skew_ms` 或违背定序/`causality_parent_refs` -> `ERR_COMP_JRNL_OUT_OF_ORDER_REJECT`。
 ## 3. FiveStageDurableJournalCheckpointV1
-关闭 `E-OPEN-02`、`E-OPEN-07`（`I-16`, `I-20`, `I-13`）。五阶段：`S1_INGEST_NORMALIZE -> S2_SEGMENT_EXTRACT -> S3_RESOLVE_RECONCILE -> S4_POLICY_FENCE_GATE -> S5_COMMIT_PUBLISH`。`stage_idempotency_key = hash(tenant_id, compile_job_id, stage_id, input_digest, schema_version)`（载荷/`input_digest` 冲突 MUST 以 `ERR_COMP_JRNL_IDEMPOTENCY_CONFLICT` 失败封闭）。单调 `writer_lease_epoch`：`writer_lease_epoch < active_lease_epoch` MUST 以 `ERR_COMP_JRNL_STALE_LEASE_EPOCH` 拒绝。状态：`PENDING -> IN_PROGRESS -> COMMITTED | FENCE_INVALIDATED | FAILED_TERMINAL`。
+关闭 `E-OPEN-02`、`E-OPEN-07`（`I-16`, `I-20`, `I-13`）。五阶段：`S1_INGEST_NORMALIZE -> S2_SEGMENT_EXTRACT -> S3_RESOLVE_RECONCILE -> S4_POLICY_FENCE_GATE -> S5_COMMIT_PUBLISH`。`stage_idempotency_key = hash(tenant_id, compile_job_id, stage_id, schema_version)`，并将 `input_digest` 作为绑定校验属性持久化于日志条目中（复用同一 `stage_idempotency_key` 但携带不同 `input_digest`/载荷时 MUST 以 `ERR_COMP_JRNL_IDEMPOTENCY_CONFLICT` 失败封闭）。单调 `writer_lease_epoch`：`writer_lease_epoch < active_lease_epoch` MUST 以 `ERR_COMP_JRNL_STALE_LEASE_EPOCH` 拒绝。内部单阶段检查点子状态（严格限定于本日志内部，不替代也不与 `04-memory-compiler/compiler-state-and-producer-admission.md` 中的规范生产者生命周期状态机竞争）：`PENDING -> IN_PROGRESS -> COMMITTED | FENCE_INVALIDATED | FAILED_TERMINAL`。
 - **重放安全守卫（`replay_security_guard`）**：崩溃恢复与 `S5_COMMIT_PUBLISH` 前，MUST 实时重验 `ForgetFence`（Owner D）与 `PermissionEpoch`（Owner I）（严禁复用崩溃前缓存）；推进/吊销/不可达 MUST 转入 `FENCE_INVALIDATED` 并失败封闭中止（`ERR_COMP_JRNL_FENCE_EPOCH_ADVANCE` / `ERR_COMP_JRNL_PERM_EPOCH_REVOKED`）。边界：`max_stage_retry_attempts: 5 [TO_VALIDATE]`，`journal_retention_max_entries: 10000 [TO_VALIDATE]`，`stage_lease_timeout_ms: 30000 [TO_VALIDATE]`。
 ## 4. AcceptanceToPublicationLinearizationBoundaryV1
 关闭 `OPEN-REC-01`（`I-16`, `I-05`）。

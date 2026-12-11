@@ -1,5 +1,5 @@
 work_item_id: AID-2027-569
-base_commit_sha: "dc1ef060d3ac9a7d639e4e94993e80a3c9d344f8"
+base_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
 title: "CM16-03 Recompile Child-Work Identity, Receipt Retention & Outcome Disposition Contract (PR #3718)"
 class: DOC
 risk: UNASSESSED
@@ -19,7 +19,7 @@ attribution: >-
 
 date: "2026-12-10"
 repository: oahcom/AiMemoryBrainArchitecture
-base_branch: release/2026-12-10
+base_branch: release/2026-12-11
 pull_request: 3718
 
 scope:

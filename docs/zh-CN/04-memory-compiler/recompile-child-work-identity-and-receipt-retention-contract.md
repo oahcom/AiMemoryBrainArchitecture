@@ -56,7 +56,7 @@ document_metadata:
 ## 2. `IngressReceiptRetentionAndErasureContract`
 
 - **零明文 `IngressIdempotencyReceipt`**：包含 `tenant_scope_hash`、`idempotency_key_hash`（基于 `Owner I` `K_receipt_tenant` 的密钥 HMAC）、`request_digest_sha256`、`work_item_id`、`outcome_class`、`forget_fence_generation`、`created_at_utc`、`expires_at_utc`、`erasure_state`（`ACTIVE | TOMBSTONED_ERASED | CRYPTO_SHREDDED`），严禁任何明文或 PII 字段。
-- **有界保留窗口（`I-16`、`I-22`）**：强制 `min_replay_window <= receipt_ttl <= max_compliance_retention`（候选初值 `24h / 7d / 30d [TO_VALIDATE]`）；`IN_FLIGHT` 回执在绑定 `ProducerWorkItemId` 到达终态前严禁过期回收。
+- **有界保留窗口与停滞工作项看门狗（`I-16`、`I-22`）**：强制 `min_replay_window <= receipt_ttl <= max_compliance_retention`（候选初值 `24h / 7d / 30d [TO_VALIDATE]`）以及严格看门狗上限 `max_in_flight_work_duration < max_compliance_retention`（候选初值 `<= 24h [TO_VALIDATE]`）。`IN_FLIGHT` 回执在绑定 `ProducerWorkItemId` 到达终态前严禁过期回收；任何在 `max_in_flight_work_duration` 到期时仍处于 `IN_FLIGHT` 的工作项，MUST 由准入看门狗强制转入终态 `REJECTED (IN_FLIGHT_TIMEOUT)` 并递增单调租约栅栏世代（对迟到 worker 提交一律 fail-closed 拒绝），从而在不引入重复执行风险的前提下保证回执严格在 `max_compliance_retention` 内到期。
 - **负载不匹配与擦除**：活跃 `idempotency_key_hash` 携带不同 `request_digest_sha256` 重放时必须 fail-closed 返回 `IDEMPOTENCY_KEY_PAYLOAD_MISMATCH`。`ForgetFence` 将匹配回执置为 `TOMBSTONED_ERASED`；作用域/租户擦除销毁 `K_receipt_tenant`（`CRYPTO_SHREDDED`）。
 
 ## 3. `CompilerOutcomeDispositionMatrix`
