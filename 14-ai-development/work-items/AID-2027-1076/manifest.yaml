@@ -12,7 +12,7 @@ attribution: 'User-authorized AI-assisted authoring and provenance registration 
 date: '2026-12-11'
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-12
-base_commit_sha: c72d25639571977d978ce85e9683b10e2ee5b4bd
+base_commit_sha: f94672bc821368861de3e97bbacef293c9b67efd
 pull_request: 3987
 scope:
   objective: 'Deliver Track 2 00-05 core architecture contract convergence (05 #3249 dual-canonical arbitration, 04 MC-DEDUP-001 vs #3250 unification, 02 DM-14-compliant retirement, and 04 slimming ledger dead-path fixes) for PR #3987 with 1-to-1 Work Item AID-2027-1076 Session Evidence.'
@@ -86,13 +86,13 @@ documentation:
     blob_sha: a5cb031f6c31abd4bcf12b5e4b06d2e1f77310dc
   - path: docs/en/04-memory-compiler/phase3-micro-addenda-consolidation-and-bmcp-slimming-plan.md
     relationship: normative
-    blob_sha: b301b160cf35229c8352dd609d2cb1cace05a89f
+    blob_sha: 7b27f9dfddf95730ba222bcfe1d12b3006a215ab
   - path: docs/en/05-memory-runtime/index-healing-authority-refresh-and-bounded-cutover-contract.md
     relationship: normative
-    blob_sha: 510c9eac2127af1c8e5e4fd44334474062586e84
+    blob_sha: 54f64891d7a94a4d5234d39d3ea928baf30eeee5
   - path: docs/en/05-memory-runtime/index-healing-authority-refresh-and-cutover-contract.md
     relationship: normative
-    blob_sha: dbe4bdc196d9891d4556a34f8eab9999be7bb6c9
+    blob_sha: 14aa06db94adfe4490bb1ebeab4bb09cfc97185b
   - path: docs/zh-CN/02-domain-model/domain-model-overview.md
     relationship: normative
     blob_sha: 319b17f7bb77d2ef98377c9cdfeb8926e5880003
@@ -104,13 +104,13 @@ documentation:
     blob_sha: d824d338bf9782dc0618e01245ebc48f305d08a8
   - path: docs/zh-CN/04-memory-compiler/phase3-micro-addenda-consolidation-and-bmcp-slimming-plan.md
     relationship: normative
-    blob_sha: 844f625b4e0648580ba15d5471d92474d505b140
+    blob_sha: a6a40175ffb41a74d499a0569d73e991c71c73c3
   - path: docs/zh-CN/05-memory-runtime/index-healing-authority-refresh-and-bounded-cutover-contract.md
     relationship: normative
-    blob_sha: 1d1a6ce04c5b58b3dc1c6a35ffd330d530775025
+    blob_sha: 43e75cbe45d2d69e5344a27d5815451ea42d28f6
   - path: docs/zh-CN/05-memory-runtime/index-healing-authority-refresh-and-cutover-contract.md
     relationship: normative
-    blob_sha: f1c26e48bdeb9b67e1376e6ad715cdb3ad411bec
+    blob_sha: 4f6eac0c686c550b52a3d6bcb0d0eee0c9405fb3
   - path: 14-ai-development/work-items/AID-2027-1076/manifest.yaml
     relationship: evidence
   - path: 14-ai-development/work-items/AID-2027-1076/prompt-v1.md

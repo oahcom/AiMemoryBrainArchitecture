@@ -62,7 +62,7 @@ Captured verbatim in `14-ai-development/work-items/AID-2027-1076/prompt-v1.md` (
 
 ## AI-visible output
 
-- Base: `release/2026-12-12` @ `base_commit_sha` `c72d25639571977d978ce85e9683b10e2ee5b4bd`.
+- Base: `release/2026-12-12` @ `base_commit_sha` `f94672bc821368861de3e97bbacef293c9b67efd`.
 - Claim: `AID-2027-1076` claimed via `scripts/ci/claim_work_item.py` (A ref + B ledger projection) and bound to PR `#3987` (`Refs #1868, #1865`).
 - Pinned changed files (20 files):
 - `02-domain-model/domain-model-overview.md` (blob `1e8657465fd06b675816ebffb724fd74a1eff47d`)
@@ -76,15 +76,15 @@ Captured verbatim in `14-ai-development/work-items/AID-2027-1076/prompt-v1.md` (
 - `docs/en/02-domain-model/domain-model-overview.md` (blob `05f1c5d92d4f59e7597c325cd870c265bf40b318`)
 - `docs/en/04-memory-compiler/compilation-deduplication-and-required-preservation-contract.md` (blob `c872a161047d6e01c8bdcda1447c0af80aa7c816`)
 - `docs/en/04-memory-compiler/compiler-deduplication-ssot-and-partition-isolation-contract.md` (blob `a5cb031f6c31abd4bcf12b5e4b06d2e1f77310dc`)
-- `docs/en/04-memory-compiler/phase3-micro-addenda-consolidation-and-bmcp-slimming-plan.md` (blob `b301b160cf35229c8352dd609d2cb1cace05a89f`)
-- `docs/en/05-memory-runtime/index-healing-authority-refresh-and-bounded-cutover-contract.md` (blob `510c9eac2127af1c8e5e4fd44334474062586e84`)
-- `docs/en/05-memory-runtime/index-healing-authority-refresh-and-cutover-contract.md` (blob `dbe4bdc196d9891d4556a34f8eab9999be7bb6c9`)
+- `docs/en/04-memory-compiler/phase3-micro-addenda-consolidation-and-bmcp-slimming-plan.md` (blob `7b27f9dfddf95730ba222bcfe1d12b3006a215ab`)
+- `docs/en/05-memory-runtime/index-healing-authority-refresh-and-bounded-cutover-contract.md` (blob `54f64891d7a94a4d5234d39d3ea928baf30eeee5`)
+- `docs/en/05-memory-runtime/index-healing-authority-refresh-and-cutover-contract.md` (blob `14aa06db94adfe4490bb1ebeab4bb09cfc97185b`)
 - `docs/zh-CN/02-domain-model/domain-model-overview.md` (blob `319b17f7bb77d2ef98377c9cdfeb8926e5880003`)
 - `docs/zh-CN/04-memory-compiler/compilation-deduplication-and-required-preservation-contract.md` (blob `fc7a3511c5ef8f02960507e336797edbbe8674fd`)
 - `docs/zh-CN/04-memory-compiler/compiler-deduplication-ssot-and-partition-isolation-contract.md` (blob `d824d338bf9782dc0618e01245ebc48f305d08a8`)
-- `docs/zh-CN/04-memory-compiler/phase3-micro-addenda-consolidation-and-bmcp-slimming-plan.md` (blob `844f625b4e0648580ba15d5471d92474d505b140`)
-- `docs/zh-CN/05-memory-runtime/index-healing-authority-refresh-and-bounded-cutover-contract.md` (blob `1d1a6ce04c5b58b3dc1c6a35ffd330d530775025`)
-- `docs/zh-CN/05-memory-runtime/index-healing-authority-refresh-and-cutover-contract.md` (blob `f1c26e48bdeb9b67e1376e6ad715cdb3ad411bec`)
+- `docs/zh-CN/04-memory-compiler/phase3-micro-addenda-consolidation-and-bmcp-slimming-plan.md` (blob `a6a40175ffb41a74d499a0569d73e991c71c73c3`)
+- `docs/zh-CN/05-memory-runtime/index-healing-authority-refresh-and-bounded-cutover-contract.md` (blob `43e75cbe45d2d69e5344a27d5815451ea42d28f6`)
+- `docs/zh-CN/05-memory-runtime/index-healing-authority-refresh-and-cutover-contract.md` (blob `4f6eac0c686c550b52a3d6bcb0d0eee0c9405fb3`)
 - Work Item bundle: `14-ai-development/work-items/AID-2027-1076/{manifest.yaml,prompt-v1.md,session-evidence.md}` (zero `crates/**`, zero `INDEX.md` edits).
 
 ## Verification boundary
