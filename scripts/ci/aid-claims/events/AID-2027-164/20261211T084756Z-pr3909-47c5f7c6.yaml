@@ -1,0 +1,12 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261211T084756Z-pr3909-47c5f7c6
+work_item_id: AID-2027-164
+actor: oahcom
+created_at: '2026-12-11T08:47:56Z'
+reason: 'Rollup PR #3909 absorbs closed predecessor PR claim (Track CH27)'
+related_pr: 3909
+claim_ref_sha: a1e9ecab439ea5247f6bd50b7ea106f94de12b11
+issue_number: null
+source_branch: arch/cm14-05-06-reconciliation-env-ingress
+repository: oahcom/AiMemoryBrainArchitecture
