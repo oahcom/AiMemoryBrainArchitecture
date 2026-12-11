@@ -585,6 +585,15 @@ def _verify_fulcio_bundle(
     from cryptography.hazmat.primitives import hashes
 
     errors: list[str] = []
+    if not trusted_config.signers:
+        return ["Fulcio verificationMaterial requires non-empty trusted-roots/approval-signers.json"]
+
+    active_signers: list[tuple[str, dict[str, Any]]] = [
+        (key_id, entry)
+        for key_id, entry in trusted_config.signers.items()
+        if isinstance(entry, dict) and entry.get("status") == "ACTIVE"
+    ]
+
     signer_materials: list[dict[str, Any]]
     if isinstance(material.get("signers"), list) and material["signers"]:
         signer_materials = [m for m in material["signers"] if isinstance(m, dict)]
@@ -592,11 +601,14 @@ def _verify_fulcio_bundle(
         signer_materials = [material]
 
     valid_signer_ids: set[str] = set()
+    valid_registry_key_ids: set[str] = set()
     valid_roles: set[str] = set()
+    valid_logins: set[str] = set()
     primary_matched = False
 
     exp_issuer = expected_identity.get("oidc_issuer")
     exp_subject = expected_identity.get("subject_uri")
+    exp_login = expected_identity.get("github_login")
 
     for s_idx, smat in enumerate(signer_materials):
         leaf_cert, intermediates, cert_errs = _extract_certs_from_material(smat)
@@ -652,8 +664,50 @@ def _verify_fulcio_bundle(
                     f"Fulcio SAN subject mismatch: {exp_subject!r} not in {cert_subjects!r}"
                 )
 
-        if cert_issuer == exp_issuer and exp_subject in cert_subjects:
-            primary_matched = True
+        # 3b. Match extracted (cert_issuer, cert_subjects) strictly against ACTIVE trusted-roots signers.
+        # Never trust unsigned bundle fields such as 'role' or 'github_login'.
+        matched_entries: list[tuple[str, dict[str, Any]]] = []
+        if cert_issuer and cert_subjects:
+            for reg_key_id, reg_entry in active_signers:
+                reg_issuer = reg_entry.get("oidc_issuer")
+                reg_subject = reg_entry.get("subject_uri")
+                if (
+                    isinstance(reg_issuer, str)
+                    and reg_issuer == cert_issuer
+                    and isinstance(reg_subject, str)
+                    and reg_subject in cert_subjects
+                ):
+                    matched_entries.append((reg_key_id, reg_entry))
+
+        matched_key_id: str | None = None
+        pinned_role: str | None = None
+        pinned_login: str | None = None
+        if not matched_entries:
+            signer_errs.append(
+                f"fulcio_signer[{s_idx}]: Fulcio certificate identity "
+                f"(issuer={cert_issuer!r}, subjects={cert_subjects!r}) "
+                f"is not an ACTIVE registered signer in trusted-roots"
+            )
+        elif len(matched_entries) > 1:
+            dup_ids = sorted(k for k, _ in matched_entries)
+            signer_errs.append(
+                f"fulcio_signer[{s_idx}]: ambiguous ACTIVE trusted-roots signer match "
+                f"for Fulcio identity ({cert_issuer!r}, {cert_subjects!r}): {dup_ids}"
+            )
+        else:
+            matched_key_id, reg_entry = matched_entries[0]
+            reg_login = reg_entry.get("github_login")
+            if not isinstance(reg_login, str) or not reg_login.strip() or _is_forbidden_identity(reg_login):
+                signer_errs.append(
+                    f"trusted signer {matched_key_id!r} has missing or forbidden github_login {reg_login!r}"
+                )
+            else:
+                pinned_login = reg_login.strip()
+            reg_role = reg_entry.get("role")
+            if trusted_config.distinct_roles_required and (not isinstance(reg_role, str) or not reg_role.strip()):
+                signer_errs.append(f"trusted signer {matched_key_id!r} missing required non-empty role")
+            elif isinstance(reg_role, str) and reg_role.strip():
+                pinned_role = reg_role.strip()
 
         # 4. Verify DSSE PAE signature against this Fulcio certificate's public key.
         sig_verified = False
@@ -678,18 +732,26 @@ def _verify_fulcio_bundle(
         if cert_fp in valid_signer_ids:
             errors.append(f"duplicate Fulcio signer certificate {cert_fp[:16]}...")
             continue
+        if matched_key_id in valid_registry_key_ids:
+            errors.append(
+                f"duplicate Fulcio signature from registered signer {matched_key_id!r} is not counted toward quorum"
+            )
+            continue
         valid_signer_ids.add(cert_fp)
+        if matched_key_id is not None:
+            valid_registry_key_ids.add(matched_key_id)
+        if pinned_login is not None:
+            valid_logins.add(pinned_login)
+        if pinned_role is not None:
+            valid_roles.add(pinned_role)
 
-        role = smat.get("role")
-        if trusted_config.distinct_roles_required:
-            if not isinstance(role, str) or not role.strip():
-                errors.append(f"fulcio_signer[{s_idx}] missing required non-empty 'role'")
-            else:
-                valid_roles.add(role.strip())
+        if cert_issuer == exp_issuer and exp_subject in cert_subjects and pinned_login == exp_login:
+            primary_matched = True
 
     if not primary_matched:
         errors.append(
-            f"no verified Fulcio signer matches predicate approver_identity ({exp_issuer!r}, {exp_subject!r})"
+            f"no verified ACTIVE Fulcio signer matches predicate approver_identity "
+            f"({exp_issuer!r}, {exp_subject!r}, github_login={exp_login!r})"
         )
 
     req_sigs = trusted_config.required_v2_signatures

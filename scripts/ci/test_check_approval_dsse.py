@@ -163,6 +163,8 @@ class TestCheckApprovalDSSE(unittest.TestCase):
                     "key_id": "kms-ed-1",
                     "role": "Owner-I",
                     "github_login": "oahcom",
+                    "oidc_issuer": "https://github.com/login/oauth",
+                    "subject_uri": "https://github.com/oahcom",
                     "algorithm": "Ed25519",
                     "status": "ACTIVE",
                     "public_key_pem": self.ed_pub_pem,
@@ -171,6 +173,8 @@ class TestCheckApprovalDSSE(unittest.TestCase):
                     "key_id": "kms-ec-1",
                     "role": "Architecture-Governance",
                     "github_login": "arch-reviewer",
+                    "oidc_issuer": "https://github.com/login/oauth",
+                    "subject_uri": "https://github.com/arch-reviewer",
                     "algorithm": "ECDSA-P256-SHA256",
                     "status": "ACTIVE",
                     "public_key_pem": self.ec_pub_pem,
@@ -179,6 +183,8 @@ class TestCheckApprovalDSSE(unittest.TestCase):
                     "key_id": "kms-ed-same-role",
                     "role": "Owner-I",
                     "github_login": "oahcom-backup",
+                    "oidc_issuer": "https://github.com/login/oauth",
+                    "subject_uri": "https://github.com/oahcom-backup",
                     "algorithm": "Ed25519",
                     "status": "ACTIVE",
                     "public_key_pem": self.ed_same_role_pub_pem,
@@ -283,6 +289,17 @@ class TestCheckApprovalDSSE(unittest.TestCase):
         self_signed_leaf: bool = False,
         forge_rekor_set: bool = False,
         rekor_time_offset_hours: int = 0,
+        signers: list[dict] | None = None,
+        cert1_subject_uri: str = "https://github.com/oahcom",
+        cert2_subject_uri: str = "https://github.com/arch-reviewer",
+        cert1_oidc_issuer: str = "https://github.com/login/oauth",
+        cert2_oidc_issuer: str = "https://github.com/login/oauth",
+        bundle_role1: str | None = "Owner-I",
+        bundle_role2: str | None = "Architecture-Governance",
+        bundle_login1: str | None = None,
+        bundle_login2: str | None = None,
+        predicate_subject_uri: str = "https://github.com/oahcom",
+        predicate_login: str = "oahcom",
     ) -> Path:
         now = dt.datetime.now(dt.timezone.utc).replace(microsecond=0)
         ca_priv = ec.generate_private_key(ec.SECP256R1())
@@ -301,6 +318,7 @@ class TestCheckApprovalDSSE(unittest.TestCase):
 
         roots = self._write_trusted_roots(
             root,
+            signers=signers,
             required_v2_signatures=2,
             distinct_roles_required=True,
             fulcio_root_cas=[ca_pem],
@@ -314,8 +332,8 @@ class TestCheckApprovalDSSE(unittest.TestCase):
             leaf1_priv,
             leaf1_priv if self_signed_leaf else ca_priv,
             None if self_signed_leaf else ca_cert,
-            oidc_issuer="https://github.com/login/oauth",
-            subject_uri="https://github.com/oahcom",
+            oidc_issuer=cert1_oidc_issuer,
+            subject_uri=cert1_subject_uri,
             not_before=now - dt.timedelta(minutes=5),
             not_after=now + dt.timedelta(minutes=5),
             cn="fulcio-owner-i",
@@ -324,8 +342,8 @@ class TestCheckApprovalDSSE(unittest.TestCase):
             leaf2_priv,
             ca_priv,
             ca_cert,
-            oidc_issuer="https://github.com/login/oauth",
-            subject_uri="https://github.com/arch-reviewer",
+            oidc_issuer=cert2_oidc_issuer,
+            subject_uri=cert2_subject_uri,
             not_before=now - dt.timedelta(minutes=5),
             not_after=now + dt.timedelta(minutes=5),
             cn="fulcio-arch-gov",
@@ -343,7 +361,7 @@ class TestCheckApprovalDSSE(unittest.TestCase):
         yaml_path.write_text(
             'schema_version: 2\nrecord_id: "APR-2026-0048"\n'
             f'document_path: "{doc_rel}"\ndecision: "APPROVED"\n'
-            'approver: "oahcom"\nchange_type: "INITIAL"\n',
+            f'approver: "{predicate_login}"\nchange_type: "INITIAL"\n',
             encoding="utf-8",
         )
         stmt = {
@@ -365,8 +383,8 @@ class TestCheckApprovalDSSE(unittest.TestCase):
                 "supersedes": None,
                 "approver_identity": {
                     "oidc_issuer": "https://github.com/login/oauth",
-                    "subject_uri": "https://github.com/oahcom",
-                    "github_login": "oahcom",
+                    "subject_uri": predicate_subject_uri,
+                    "github_login": predicate_login,
                 },
             },
         }
@@ -378,20 +396,27 @@ class TestCheckApprovalDSSE(unittest.TestCase):
         tlog1 = _make_rekor_tlog_entry(rekor_priv, payload, integrated_ts, log_index=42, forge_set=forge_rekor_set)
         tlog2 = _make_rekor_tlog_entry(rekor_priv, payload, integrated_ts, log_index=43, forge_set=False)
 
+        signer1_mat: dict = {
+            "certificate": {"rawBytes": base64.b64encode(cert1_der).decode("ascii")},
+            "tlogEntries": [tlog1],
+        }
+        if bundle_role1 is not None:
+            signer1_mat["role"] = bundle_role1
+        if bundle_login1 is not None:
+            signer1_mat["github_login"] = bundle_login1
+
+        signer2_mat: dict = {
+            "certificate": {"rawBytes": base64.b64encode(cert2_der).decode("ascii")},
+            "tlogEntries": [tlog2],
+        }
+        if bundle_role2 is not None:
+            signer2_mat["role"] = bundle_role2
+        if bundle_login2 is not None:
+            signer2_mat["github_login"] = bundle_login2
+
         bundle = {
             "verificationMaterial": {
-                "signers": [
-                    {
-                        "role": "Owner-I",
-                        "certificate": {"rawBytes": base64.b64encode(cert1_der).decode("ascii")},
-                        "tlogEntries": [tlog1],
-                    },
-                    {
-                        "role": "Architecture-Governance",
-                        "certificate": {"rawBytes": base64.b64encode(cert2_der).decode("ascii")},
-                        "tlogEntries": [tlog2],
-                    },
-                ],
+                "signers": [signer1_mat, signer2_mat],
             },
             "dsseEnvelope": {
                 "payloadType": dsse.DSSE_PAYLOAD_TYPE,
@@ -444,6 +469,99 @@ class TestCheckApprovalDSSE(unittest.TestCase):
             rep = dsse.validate_repository(root, mode="strict", trusted_roots_path=roots)
             self.assertFalse(rep.ok)
             self.assertTrue(any("outside Fulcio cert validity" in e for e in rep.errors), rep.errors)
+
+    def test_fulcio_unregistered_signers_with_forged_roles_rejected_fail_closed(self) -> None:
+        """Unregistered Fulcio certs (eve/eve2) forging unsigned bundle role/login must fail closed."""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            roots = self._setup_fulcio_bundle(
+                root,
+                cert1_subject_uri="https://github.com/eve",
+                cert2_subject_uri="https://github.com/eve2",
+                bundle_role1="Owner-I",
+                bundle_role2="Architecture-Governance",
+                bundle_login1="oahcom",
+                bundle_login2="arch-reviewer",
+                predicate_subject_uri="https://github.com/eve",
+                predicate_login="eve",
+            )
+            rep = dsse.validate_repository(root, mode="strict", trusted_roots_path=roots)
+            self.assertFalse(rep.ok)
+            self.assertTrue(
+                any("not an ACTIVE registered signer in trusted-roots" in e for e in rep.errors),
+                rep.errors,
+            )
+            self.assertTrue(
+                any("insufficient valid distinct signatures" in e for e in rep.errors),
+                rep.errors,
+            )
+
+    def test_fulcio_inactive_registered_signer_rejected_fail_closed(self) -> None:
+        """Registered Fulcio signer with status != ACTIVE must be rejected."""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            inactive_signers = [
+                {
+                    "key_id": "kms-ed-1",
+                    "role": "Owner-I",
+                    "github_login": "oahcom",
+                    "oidc_issuer": "https://github.com/login/oauth",
+                    "subject_uri": "https://github.com/oahcom",
+                    "algorithm": "Ed25519",
+                    "status": "ACTIVE",
+                    "public_key_pem": self.ed_pub_pem,
+                },
+                {
+                    "key_id": "kms-ec-1",
+                    "role": "Architecture-Governance",
+                    "github_login": "arch-reviewer",
+                    "oidc_issuer": "https://github.com/login/oauth",
+                    "subject_uri": "https://github.com/arch-reviewer",
+                    "algorithm": "ECDSA-P256-SHA256",
+                    "status": "REVOKED",
+                    "public_key_pem": self.ec_pub_pem,
+                },
+            ]
+            roots = self._setup_fulcio_bundle(root, signers=inactive_signers)
+            rep = dsse.validate_repository(root, mode="strict", trusted_roots_path=roots)
+            self.assertFalse(rep.ok)
+            self.assertTrue(
+                any("not an ACTIVE registered signer in trusted-roots" in e for e in rep.errors),
+                rep.errors,
+            )
+
+    def test_fulcio_uses_authoritative_registry_role_ignoring_unsigned_bundle_fields(self) -> None:
+        """Authoritative role/login must come from trusted-roots, ignoring unsigned bundle values."""
+        # Positive: registered ACTIVE signers with distinct registry roles pass even when bundle omits/spoofs role.
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            roots = self._setup_fulcio_bundle(
+                root,
+                bundle_role1=None,
+                bundle_role2="Spoofed-Role-Ignored",
+                bundle_login1="spoofed-eve",
+                bundle_login2="spoofed-eve2",
+            )
+            rep = dsse.validate_repository(root, mode="strict", trusted_roots_path=roots)
+            self.assertTrue(rep.ok, rep.errors)
+            self.assertEqual(rep.v2_verified, 1)
+
+        # Negative: two ACTIVE signers with the same registry role (Owner-I) cannot forge distinct roles via bundle.
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            roots = self._setup_fulcio_bundle(
+                root,
+                cert1_subject_uri="https://github.com/oahcom",
+                cert2_subject_uri="https://github.com/oahcom-backup",
+                bundle_role1="Owner-I",
+                bundle_role2="Architecture-Governance",
+            )
+            rep = dsse.validate_repository(root, mode="strict", trusted_roots_path=roots)
+            self.assertFalse(rep.ok)
+            self.assertTrue(
+                any("distinct roles threshold not met" in e for e in rep.errors),
+                rep.errors,
+            )
 
     def test_frontmatter_one_char_tamper_rejected(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
