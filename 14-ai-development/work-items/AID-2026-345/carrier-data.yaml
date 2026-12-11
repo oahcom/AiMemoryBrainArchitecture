@@ -180,10 +180,10 @@ modules:
     coupling: 5
     irreversibility: 4
     concurrency_state: 5
-  path_line: 06-memory-context/context-reconciliation.md:227
+  path_line: 06-memory-context/context-reconciliation.md:267
   quote: '| G-CF-13 | Delivery Prepared; Context head advances before send | Concurrent Context ChangeSet commits | Old delivery→Superseded; new target prepared | No stale send; new target gets new delivery | Send old snapshot based only on prior prepare | CAS, head versions, delivery state |'
   evidence:
-  - path_line: 06-memory-context/context-reconciliation.md:227
+  - path_line: 06-memory-context/context-reconciliation.md:267
     quote: '| G-CF-13 | Delivery Prepared; Context head advances before send | Concurrent Context ChangeSet commits | Old delivery→Superseded; new target prepared | No stale send; new target gets new delivery | Send old snapshot based only on prior prepare | CAS, head versions, delivery state |'
     supports: 'change_surface: Context ChangeSet、Context head、delivery 和 snapshot 需要协同处理。coupling: Delivery Prepared 状态依赖 Context head version 和 delivery state。concurrency_state: 明确描述并发 ChangeSet commit 时旧 delivery 必须 Superseded，并通过 CAS 与 head versions 防止 stale send。'
   - path_line: 01-system-architecture/forget-fence-and-completion-contract.md:223
