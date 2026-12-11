@@ -46,7 +46,28 @@ document_metadata:
 ---
 # Session Evidence — AID-2027-995 (PR #3619)
 
-- **Work Item / PR**: `AID-2027-995` / PR `#3619` (`arch/pg5-06-registry-adjudication-calibration-gate-3480`, base `release/2026-12-11` @ `3d73d6bdf6a5`).
-- **Scope**: Trilingual PG5-06 registry adjudication, verification lifecycle, and calibration gate contract (`00-governance/registry-adjudication-verification-lifecycle-and-calibration-gate-contract.md`, `docs/en/00-governance/registry-adjudication-verification-lifecycle-and-calibration-gate-contract.md`, `docs/zh-CN/00-governance/registry-adjudication-verification-lifecycle-and-calibration-gate-contract.md`) plus 3-piece provenance bundle (`manifest.yaml`, `prompt-v1.md`, `session-evidence.md`).
-- **Prompt Provenance**: `14-ai-development/work-items/AID-2027-995/prompt-v1.md` (`sha256=4d6419278a1c07544117ab869a733f428d77de939ff873c42d983c36e3b66bdb`, `bytes=857`, `blob_sha=4c8305eca58098a804d91bbfad50fa7c8b0e4181`); `implementing_ai_session: NOT_EXPOSED_BY_PLATFORM`; `session_reference_status: NOT_RECORDED`.
-- **Verification & Review**: Pure-architecture documentation PR (`implementation.status: NOT_APPLICABLE`, zero `crates/**` changes); independent cold-start review and Owner acceptance pending (`review.status: PENDING`).
+## Work item
+- **Work Item / PR**: `AID-2027-995` / PR `#3619` (`arch/pg5-06-registry-adjudication-calibration-gate-3480`, base `release/2026-12-11` @ `3d73d6bdf6a5`, tracking `#3480` under pre-policy parent umbrella `#1872`).
+
+## Session role / use case
+- `implementation_authoring`: Architecture documentation authoring and 1-to-1 governance work-item provenance bundle registration for PR `#3619` (`AID-2027-995`). Does not claim independent review or Owner acceptance.
+
+## Session identity
+- `implementing_ai_session`: `NOT_EXPOSED_BY_PLATFORM`
+- `session_reference_status`: `NOT_RECORDED`
+
+## Actual AI input
+- Archived verbatim in `14-ai-development/work-items/AID-2027-995/prompt-v1.md` (`sha256=4d6419278a1c07544117ab869a733f428d77de939ff873c42d983c36e3b66bdb`, `bytes=857`, `blob_sha=4c8305eca58098a804d91bbfad50fa7c8b0e4181`).
+
+## AI-visible output
+- Trilingual PG5-06 registry adjudication, verification lifecycle, and calibration gate contract:
+  - `00-governance/registry-adjudication-verification-lifecycle-and-calibration-gate-contract.md`
+  - `docs/en/00-governance/registry-adjudication-verification-lifecycle-and-calibration-gate-contract.md`
+  - `docs/zh-CN/00-governance/registry-adjudication-verification-lifecycle-and-calibration-gate-contract.md`
+- 3-piece governance provenance bundle:
+  - `14-ai-development/work-items/AID-2027-995/manifest.yaml`
+  - `14-ai-development/work-items/AID-2027-995/prompt-v1.md`
+  - `14-ai-development/work-items/AID-2027-995/session-evidence.md`
+
+## Verification and review
+- Pure-architecture documentation PR (`implementation.status: NOT_APPLICABLE`, zero `crates/**` changes); independent cold-start review and Owner acceptance pending (`review.status: PENDING`).
