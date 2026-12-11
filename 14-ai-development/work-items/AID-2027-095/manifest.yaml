@@ -18,6 +18,7 @@ date: "2026-12-09"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-10
 base_commit_sha: "e479371c0e43739b67888350b859726e9da7cef6"
+pull_request: 3231
 scope:
   objective: >-
     Freeze the stateless MCP 2026-07-28 AEAD handle envelope, multi-hop
