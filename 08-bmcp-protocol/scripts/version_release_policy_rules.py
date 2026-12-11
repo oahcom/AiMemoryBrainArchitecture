@@ -91,6 +91,7 @@ FAMILY_KEYS = {"family", "artifacts"}
 ARTIFACT_KEYS = {
     "version",
     "filename",
+    "artifact_path",
     "schema_id",
     "status",
     "lifecycle_state",

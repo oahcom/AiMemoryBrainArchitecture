@@ -74,9 +74,11 @@ def _artifact(
     version: str,
     status: str = "CANDIDATE",
 ) -> dict[str, Any]:
+    fname = _filename(family, version)
     item: dict[str, Any] = {
         "version": version,
-        "filename": _filename(family, version),
+        "filename": fname,
+        "artifact_path": f"08-bmcp-protocol/schemas/{fname}",
         "schema_id": _schema_id(family, version),
         "status": status,
         "lifecycle_state": "ACTIVE" if status == "DECIDED" else "CANDIDATE",
@@ -627,6 +629,34 @@ class VersionReleasePolicyTests(unittest.TestCase):
             exit_code = checker.main(["--root", str(self.root)])
         self.assertEqual(exit_code, 1)
         self.assertIn("FAIL", output.getvalue())
+
+
+    def test_artifact_missing_artifact_path_fails(self) -> None:
+        self._find_artifact("1.2.10").pop("artifact_path")
+        self._write_policy()
+        self._assert_error("missing required key: artifact_path")
+
+    def test_artifact_mismatched_artifact_path_fails(self) -> None:
+        self._find_artifact("1.2.10")["artifact_path"] = (
+            "08-bmcp-protocol/schemas/bmcp.sample-1.2.9.schema.json"
+        )
+        self._write_policy()
+        self._assert_error("artifact_path must match 08-bmcp-protocol/schemas/bmcp.sample-1.2.10.schema.json")
+
+    def test_artifact_path_traversal_fails(self) -> None:
+        self._find_artifact("1.2.10")["artifact_path"] = (
+            "../08-bmcp-protocol/schemas/bmcp.sample-1.2.10.schema.json"
+        )
+        self._write_policy()
+        self._assert_error("artifact_path must be a safe repository-relative path")
+
+    def test_artifact_absolute_path_fails(self) -> None:
+        self._find_artifact("1.2.10")["artifact_path"] = (
+            "/08-bmcp-protocol/schemas/bmcp.sample-1.2.10.schema.json"
+        )
+        self._write_policy()
+        self._assert_error("artifact_path must be a safe repository-relative path")
+
 
 
 class BaselineCanonicalSplitTests(unittest.TestCase):

@@ -313,6 +313,7 @@ def audit_repository(root: Path) -> dict[str, Any]:
 
     registered: dict[str, dict[str, Any]] = {}
     registered_filenames: set[str] = set()
+    registered_artifact_paths: set[str] = set()
     family_names: set[str] = set()
     decided_count = 0
 
@@ -342,7 +343,7 @@ def audit_repository(root: Path) -> dict[str, Any]:
             artifact_where = f"{where}.artifacts[{artifact_index}]"
             if not _check_keys(
                 artifact,
-                {"version", "filename", "schema_id", "lifecycle_state", "sha256", "frozen_at_utc"},
+                {"version", "filename", "artifact_path", "schema_id", "lifecycle_state", "sha256", "frozen_at_utc"},
                 ARTIFACT_KEYS,
                 artifact_where,
                 errors,
@@ -351,6 +352,7 @@ def audit_repository(root: Path) -> dict[str, Any]:
 
             version = artifact.get("version")
             filename = artifact.get("filename")
+            artifact_path = artifact.get("artifact_path")
             schema_id = artifact.get("schema_id")
             status = artifact.get("status")
             lifecycle_state = artifact.get("lifecycle_state")
@@ -373,6 +375,27 @@ def audit_repository(root: Path) -> dict[str, Any]:
             if filename in registered_filenames:
                 errors.append(f"duplicate registered filename: {filename}")
             registered_filenames.add(filename)
+
+            expected_artifact_path = f"{SCHEMAS_RELATIVE_PATH.as_posix()}/{filename}"
+            if (
+                not isinstance(artifact_path, str)
+                or not artifact_path.strip()
+                or "\\" in artifact_path
+                or Path(artifact_path).is_absolute()
+                or ".." in Path(artifact_path).parts
+            ):
+                errors.append(
+                    f"{artifact_where}.artifact_path must be a safe repository-relative path"
+                )
+            else:
+                if artifact_path in registered_artifact_paths:
+                    errors.append(f"duplicate registered artifact_path: {artifact_path}")
+                registered_artifact_paths.add(artifact_path)
+                if artifact_path != expected_artifact_path:
+                    errors.append(
+                        f"{artifact_where}.artifact_path must match {expected_artifact_path}: "
+                        f"got {artifact_path!r}"
+                    )
 
             filename_match = FILENAME_RE.fullmatch(filename)
             if not filename_match:
@@ -462,6 +485,7 @@ def audit_repository(root: Path) -> dict[str, Any]:
                 "version": version,
                 "parsed_version": parsed,
                 "filename": filename,
+                "artifact_path": artifact_path,
                 "schema_id": schema_id,
                 "status": status,
                 "lifecycle_state": lifecycle_state,
