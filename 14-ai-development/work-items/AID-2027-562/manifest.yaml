@@ -1,0 +1,93 @@
+work_item_id: AID-2027-562
+title: "Pure-architecture contract for Issue #3275 (SR11-04 embedding space migration & tombstone compaction)"
+class: DOC
+risk: UNASSESSED
+risk_rationale: >-
+  Backfills 1-to-1 AID-2027-562 3-file work-item bundle for PR #3684 (Issue #3275)
+  on release/2026-12-10 with zero edits to crates/**, scripts/**, or INDEX.md.
+status: IN_PROGRESS
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: "User-authorized 1-to-1 AID backfill for PR #3684 (Issue #3275)."
+date: "2026-12-10"
+repository: oahcom/AiMemoryBrainArchitecture
+pull_request: 3684
+base_branch: release/2026-12-10
+scope:
+  objective: "Deliver standalone pure-architecture contract and 1:1 bilingual mirrors for Issue #3275 (SR11-04)."
+  in_scope:
+    - "05-memory-runtime/embedding-space-migration-tombstone-compaction-and-roadmap-parity-contract.md"
+    - "docs/en/05-memory-runtime/embedding-space-migration-tombstone-compaction-and-roadmap-parity-contract.md"
+    - "docs/zh-CN/05-memory-runtime/embedding-space-migration-tombstone-compaction-and-roadmap-parity-contract.md"
+    - "14-ai-development/work-items/AID-2027-562/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-562/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-562/session-evidence.md"
+  out_of_scope:
+    - "Modifying crates/**, scripts/**, .github/workflows/**, or 14-ai-development/work-items/INDEX.md."
+  acceptance_criteria:
+    - "Local work-item documentation links and doc management validators pass with 0 new violations."
+    - "Zero file path overlap with other OPEN PRs."
+evidence:
+  record: "14-ai-development/work-items/AID-2027-562/session-evidence.md"
+  prompt: "14-ai-development/work-items/AID-2027-562/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2027-562/session-evidence.md"
+  implementation: NOT_APPLICABLE
+documentation:
+  - path: "05-memory-runtime/embedding-space-migration-tombstone-compaction-and-roadmap-parity-contract.md"
+    blob_sha: "64e4357103964789cae377dcad2662754a3e9b92"
+    relationship: design
+  - path: "docs/en/05-memory-runtime/embedding-space-migration-tombstone-compaction-and-roadmap-parity-contract.md"
+    relationship: reference
+  - path: "docs/zh-CN/05-memory-runtime/embedding-space-migration-tombstone-compaction-and-roadmap-parity-contract.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-562/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-562/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-562/session-evidence.md"
+    relationship: evidence
+implementation:
+  status: IMPLEMENTED
+  summary: "Standalone SR11-04 embedding space migration, tombstone compaction & roadmap parity contract plus AID-2027-562 bundle."
+  files_changed:
+    - "05-memory-runtime/embedding-space-migration-tombstone-compaction-and-roadmap-parity-contract.md"
+    - "docs/en/05-memory-runtime/embedding-space-migration-tombstone-compaction-and-roadmap-parity-contract.md"
+    - "docs/zh-CN/05-memory-runtime/embedding-space-migration-tombstone-compaction-and-roadmap-parity-contract.md"
+  tests:
+    - "python3 scripts/ci/check_work_item_documentation_links.py --tree HEAD"
+    - "python3 scripts/test_check_document_management.py"
+    - "python3 scripts/check_source_revision_pointers.py"
+    - "python3 scripts/check_bilingual_docs.py"
+session_evidence:
+  - role: "Worker session for PR #3684 (Issue #3275) pure-architecture contract and AID-2027-562 backfill."
+    issue_refs:
+      - "#1867"
+    implementing_ai_session: NOT_AVAILABLE
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-562/prompt-v1.md"
+    executed_prompt_sha256: "a3879473f7e4ca415e34d6caa6b104812ce65754cbb62dac9e7b0d0478ffca2d"
+    executed_prompt_bytes: 726
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-562/session-evidence.md"
+prompt_file: "14-ai-development/work-items/AID-2027-562/prompt-v1.md"
+prompt_sha256: "a3879473f7e4ca415e34d6caa6b104812ce65754cbb62dac9e7b0d0478ffca2d"
+prompt_bytes: 726
+prompt_file_blob_sha: "e1ff0f85da850fd7e2ea954f97a26c9d5ba5dbf8"
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-562/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-562/prompt-v1.md"
+  blocker_reason: "Independent cold-start reviews and Owner acceptance are pending."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

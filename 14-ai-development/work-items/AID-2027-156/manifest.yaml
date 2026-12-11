@@ -1,0 +1,50 @@
+work_item_id: "AID-2027-156"
+title: "Edge low-power runtime hardware profiles / cache stampede contract (#3338) and task requirement graph CELF optimizer / compaction fidelity contract (#3393)"
+class: "DOC"
+risk: "UNASSESSED"
+risk_rationale: "Draft/Candidate zero-collision normative specifications and falsifiable acceptance gates for Issues #3338 (SR15-04) and #3393 (CM14-04 / MG-OPEN-01); zero Rust/CI changes and no human Owner risk assessment recorded."
+status: "IN_PROGRESS"
+id_status: "CLAIMED"
+sponsor: "USER-PRINCIPAL-DELEGATED"
+accountable_owner: "NOT_ASSIGNED"
+acceptance_authority: "NOT_ASSIGNED"
+attribution: "User-authorized AI-assisted authoring of Issues #3338 and #3393 architecture specifications and AID-2027-156 provenance bundle."
+date: "2026-12-10"
+repository: "oahcom/AiMemoryBrainArchitecture"
+base_branch: "release/2026-12-11"
+base_commit_sha: "3d73d6bdf6a54a38245be9dca94bbe21b4659c78"
+pull_request: 3572
+scope: {"objective": "Deliver standalone zero-collision Draft/Candidate normative contracts and falsifiable gates for SR15-04 (#3338) and CM14-04 (#3393 / MG-OPEN-01).", "in_scope": ["05-memory-runtime/edge-low-power-hardware-profiles-and-cache-stampede-contract.md", "docs/en/05-memory-runtime/edge-low-power-hardware-profiles-and-cache-stampede-contract.md", "docs/zh-CN/05-memory-runtime/edge-low-power-hardware-profiles-and-cache-stampede-contract.md", "06-memory-context/requirement-graph-optimizer-and-compaction-fidelity-contract.md", "docs/en/06-memory-context/requirement-graph-optimizer-and-compaction-fidelity-contract.md", "docs/zh-CN/06-memory-context/requirement-graph-optimizer-and-compaction-fidelity-contract.md", "14-ai-development/work-items/AID-2027-156/manifest.yaml", "14-ai-development/work-items/AID-2027-156/prompt-v1.md", "14-ai-development/work-items/AID-2027-156/session-evidence.md"], "out_of_scope": ["Modifying crates/**, CI workflows, INDEX.md, decision-register.md, architecture-invariants.md, or any in-flight PR locked files; adding new canonical invariants."], "acceptance_criteria": ["1:1:1 heading tree and RFC 2119 parity across Root/EN/ZH mirrors covering Gate-SR15-04-A..C and GATE-CTX-OPT-01..06; AID-2027-156 provenance bundle complete; all local validators EXIT=0."]}
+evidence: {"record": "14-ai-development/work-items/AID-2027-156/session-evidence.md", "prompt": "14-ai-development/work-items/AID-2027-156/prompt-v1.md", "session": "14-ai-development/work-items/AID-2027-156/session-evidence.md", "implementation": "NOT_APPLICABLE"}
+documentation: [{"path": "05-memory-runtime/edge-low-power-hardware-profiles-and-cache-stampede-contract.md", "relationship": "design", "blob_sha": "d08754a19905d6cd608d746782f13ac00160e0dc"}, {"path": "docs/en/05-memory-runtime/edge-low-power-hardware-profiles-and-cache-stampede-contract.md", "relationship": "design"}, {"path": "docs/zh-CN/05-memory-runtime/edge-low-power-hardware-profiles-and-cache-stampede-contract.md", "relationship": "design"}, {"path": "06-memory-context/requirement-graph-optimizer-and-compaction-fidelity-contract.md", "relationship": "design", "blob_sha": "bd1daff4d1b04888e411fb65f62f573327e9f42a"}, {"path": "docs/en/06-memory-context/requirement-graph-optimizer-and-compaction-fidelity-contract.md", "relationship": "design"}, {"path": "docs/zh-CN/06-memory-context/requirement-graph-optimizer-and-compaction-fidelity-contract.md", "relationship": "design"}, {"path": "14-ai-development/work-items/AID-2027-156/manifest.yaml", "relationship": "evidence"}, {"path": "14-ai-development/work-items/AID-2027-156/prompt-v1.md", "relationship": "reference"}, {"path": "14-ai-development/work-items/AID-2027-156/session-evidence.md", "relationship": "evidence"}]
+implementation: {"status": "NOT_APPLICABLE", "summary": "Pure architecture specification PR; no Rust code, runtime behavior, or remote CI pass is claimed.", "files_changed": [], "tests": ["Local bilingual, source-revision, markdown-link, line-endings, fence-issuer, GOV-DOC-001/002, work-item schema, session-evidence, pure-arch, and repository hygiene validators."]}
+session_evidence:
+  - role: 'Worker session for Issues #3338 and #3393 architecture specification authoring and AID-2027-156 provenance registration.'
+    issue_refs:
+      - '#1867'
+    implementing_ai_session: b01f7134-bc7d-4fa9-87c5-5e894b8a963a
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-156/prompt-v1.md
+    executed_prompt_sha256: 715059aca5682a1bf459eab8f0ea12aea2f4e04cab6d8e75cf64f586c94cd9f1
+    executed_prompt_bytes: 1110
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: 14-ai-development/work-items/AID-2027-156/session-evidence.md
+review:
+  required: true
+  status: "PENDING"
+  implementation_identity: "b01f7134-bc7d-4fa9-87c5-5e894b8a963a"
+  reviewer_identity: "NOT_ASSIGNED"
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-156/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-156/prompt-v1.md"
+  blocker_reason: "Independent cold-start reviews and Owner acceptance are not claimed by this Work Item; no reviewer UUID or approval is fabricated."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+prompt_file: "14-ai-development/work-items/AID-2027-156/prompt-v1.md"
+prompt_sha256: "715059aca5682a1bf459eab8f0ea12aea2f4e04cab6d8e75cf64f586c94cd9f1"
+prompt_bytes: 1110
+prompt_file_blob_sha: "885e4a1976a480be6d103bfeff233edc981169b5"
+prompt_commit_trace_initial_registration: true
+prompt_status: "EXECUTED"
+prompt_provenance: "VERIFIED"

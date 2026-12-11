@@ -1,0 +1,85 @@
+work_item_id: AID-2027-145
+pull_request: 3553
+title: "Scheduler pre-fan-out budget reservation, DRR fairness, safe coalescing, and 12-16 GB VRAM zero-block CPU fallback contract (#3414)"
+class: DOC
+risk: UNASSESSED
+risk_rationale: "Stage 1 Draft/Candidate pure architecture specification for Issue #3414 (SR17-05); zero Rust/CI changes and no human Owner risk assessment recorded."
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: "User-authorized AI-assisted authoring of Issue #3414 (SR17-05) architecture specification and AID-2027-145 provenance bundle."
+date: "2026-12-10"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: release/2026-12-11
+base_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
+scope:
+  objective: "Deliver Stage 1 zero-collision Draft/Candidate normative contract for 05-memory-runtime (Issue #3414 / SR17-05) covering PreFanOutBudgetReservation, SchedulerLease, PrincipalFairnessAndSafeCoalescingContract, LocalVramOffloadEnvelope, and GATE-SR-SCH-01..06."
+  in_scope:
+    - "05-memory-runtime/scheduler-budget-reservation-fairness-and-vram-offload-contract.md"
+    - "docs/en/05-memory-runtime/scheduler-budget-reservation-fairness-and-vram-offload-contract.md"
+    - "docs/zh-CN/05-memory-runtime/scheduler-budget-reservation-fairness-and-vram-offload-contract.md"
+    - "14-ai-development/work-items/AID-2027-145/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-145/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-145/session-evidence.md"
+  out_of_scope:
+    - "Modifying crates/**, CI workflows, INDEX.md, or Stage 2 cross-reference file (runtime-scheduling.md); adding new invariants beyond I-01..I-24; overlapping SR15-04 (#3338) or SR15-05 (#3339)."
+  acceptance_criteria:
+    - "1:1:1 RFC 2119 alignment across Root/EN/ZH files covering GATE-SR-SCH-01..06; AID-2027-145 atomically claimed and bound to PR; all 12 local validators EXIT=0; net additions <= +495 lines."
+evidence:
+  record: "14-ai-development/work-items/AID-2027-145/session-evidence.md"
+  prompt: "14-ai-development/work-items/AID-2027-145/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2027-145/session-evidence.md"
+  implementation: NOT_APPLICABLE
+documentation:
+  - path: "05-memory-runtime/scheduler-budget-reservation-fairness-and-vram-offload-contract.md"
+    relationship: design
+    blob_sha: "1b9ef7ddec77db505094ee8e6b63fab53c761ee7"
+  - path: "docs/en/05-memory-runtime/scheduler-budget-reservation-fairness-and-vram-offload-contract.md"
+    relationship: design
+  - path: "docs/zh-CN/05-memory-runtime/scheduler-budget-reservation-fairness-and-vram-offload-contract.md"
+    relationship: design
+  - path: "14-ai-development/work-items/AID-2027-145/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-145/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-145/session-evidence.md"
+    relationship: evidence
+implementation:
+  status: NOT_APPLICABLE
+  summary: "Stage 1 pure architecture specification PR; no Rust code, runtime behavior, or remote CI pass is claimed."
+  files_changed: []
+  tests:
+    - "Local bilingual, source-revision, markdown-link, GOV-DOC-001/002, work-item schema/registry/placeholders/base-pointers, session-identity, repository-hygiene, and session-evidence validators."
+session_evidence:
+  - role: "Worker session for Issue #3414 (SR17-05) Stage 1 architecture specification authoring and AID-2027-145 provenance registration."
+    issue_refs:
+      - "#1869"
+    implementing_ai_session: NOT_AVAILABLE
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-145/prompt-v1.md"
+    executed_prompt_sha256: "9795c91842246ac157d5a0659a32d56b053c4d85d5399beada11522c621d06d7"
+    executed_prompt_bytes: 1116
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-145/session-evidence.md"
+prompt_file: "14-ai-development/work-items/AID-2027-145/prompt-v1.md"
+prompt_sha256: "9795c91842246ac157d5a0659a32d56b053c4d85d5399beada11522c621d06d7"
+prompt_bytes: 1116
+prompt_file_blob_sha: "717322299e81eb536ca35e3fffeff948db2f4f14"
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "5e8448f9-bc99-4304-855c-7c2e0b0054a1"
+  reviewer_identity: Architecture Governance
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-145/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-145/prompt-v1.md"
+  blocker_reason: "Independent cold-start reviews and Owner acceptance are not claimed by this Work Item; no reviewer UUID or approval is fabricated."
+  exception_ref: null
+  reviewed_base_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
+  reviewed_head_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
