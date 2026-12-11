@@ -33,7 +33,7 @@ UNIFIED_1_2_17_FIXTURES_DIR = (
     PROTOCOL_DIR / "tests" / "conformance" / "unified_1_2_17" / "fixtures"
 )
 CANONICAL_VECTORS_PATH = (
-    PROTOCOL_DIR / "tests" / "conformance" / "canonical_validator" / "vectors.json"
+    PROTOCOL_DIR / "tests" / "conformance" / "canonical_validator_suite" / "vectors.json"
 )
 
 DEFAULT_SCHEMA_ARTIFACT_REVISION = "1.2.17"
