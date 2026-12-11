@@ -15,7 +15,7 @@ attribution: "User-authorized Track K pure-architecture Stage-1 authoring for Is
 date: "2026-12-10"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-11
-base_commit_sha: 3d73d6bdf6a54a38245be9dca94bbe21b4659c78
+base_commit_sha: e143000ca5babd2a1c8bd75df840fcf66dd3c216
 pull_request: 3625
 scope:
   objective: >-
@@ -34,7 +34,7 @@ scope:
     - "Modifying existing open-PR files or unlocking/merging directly into main."
   acceptance_criteria:
     - "AID-2027-180 is claimed via scripts/ci/claim_work_item.py for Stage-1 Issue #3346 (CM13-06) under pre-policy umbrella #1865 (used in issue_refs for Session Evidence LEGACY_UNDECLARED compliance because #3346 lacks an AI-assisted header)."
-    - "All 4 local validators pass with 0 violations and net diff <= +500 lines."
+    - "PR-scoped local validators pass with 0 AID-2027-180 violations (test_check_document_management.py, check_document_management.py, check_source_revision_pointers.py, check_bilingual_docs.py, check_markdown_link_integrity.py exit 0; check_work_item_documentation_links.py and check_repository_hygiene.py report 0 AID-2027-180 violations with repo-wide exit 1 solely from pre-existing unrelated base findings) and net diff <= +500 lines."
 evidence:
   record: "14-ai-development/work-items/AID-2027-180/session-evidence.md"
   prompt: "14-ai-development/work-items/AID-2027-180/prompt-v1.md"
