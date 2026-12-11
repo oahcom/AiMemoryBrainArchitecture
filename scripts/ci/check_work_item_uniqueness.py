@@ -107,6 +107,20 @@ CLAIM_RECORD_TEMPLATE = "scripts/ci/aid-claims/records/{work_item_id}.yaml"
 ATTESTATION_TEMPLATE = (
     "scripts/ci/aid-claims/attestations/{work_item_id}.yaml"
 )
+# Exact-tip compatibility for two immutable historical records written with the
+# pre-uppercase status literal. This does not extend KNOWN_STATUSES: the pair
+# (work-item id, claim ref tip) pins the whole immutable tree, so any other id,
+# any other commit and any other literal still fails closed.
+LEGACY_CLAIM_STATUS_COMPAT = {
+    "AID-2027-201": (
+        "bcdc260a9e1281533e4cf3f8ca861bf27d926cb5",
+        "claimed",
+    ),
+    "AID-2027-902": (
+        "f7ba1fe9e0fd1045f45d9ef6a8c825ac0e299bda",
+        "claimed",
+    ),
+}
 ORPHAN_BASELINE = "scripts/ci/baselines/aid-claim-orphan-refs.txt"
 
 
@@ -777,12 +791,23 @@ def read_aid_claim_records(
                     f"record declares {data.get('work_item_id')!r}"
                 )
                 continue
-            if data.get("status") == QUARANTINED:
+            status = data.get("status")
+
+            if status == QUARANTINED:
                 invalid("QUARANTINED must use attestations/, not records/")
                 continue
-            if data.get("status") not in KNOWN_STATUSES:
-                invalid(f"unknown status {data.get('status')!r}")
-                continue
+            if status not in KNOWN_STATUSES:
+                if LEGACY_CLAIM_STATUS_COMPAT.get(work_item_id) != (
+                    commit,
+                    status,
+                ):
+                    invalid(f"unknown status {status!r}")
+                    continue
+
+                # Normalise only this exact immutable historical record, in
+                # memory. Its commit, ref and YAML are never rewritten.
+                data = dict(data)
+                data["status"] = "CLAIMED"
 
             records[work_item_id] = data
             continue

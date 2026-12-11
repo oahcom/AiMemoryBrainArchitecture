@@ -38,3 +38,24 @@ AID-2027-020 efafff2f6cd35cf0343b7fd4f37140f98ecd9643
 # carrier and the work-item-claims ledger holds no row for it; the tip is
 # immutable, so pin exactly this observed SHA instead of rewriting it.
 AID-2027-063 508f60f274e9a7e12dcb4dfa0a560c18c64220cc
+
+# orphan: AID-2027-171 claim ref points to a commit that never carried
+# records/ or attestations/. The ref is immutable and cannot be retrofitted;
+# pin only this observed tip so a different tip still fails closed.
+AID-2027-171 0d1c772152abd62f31653935ac68a89414adcc31
+
+# orphan: AID-2027-172 claim ref points to a commit that never carried
+# records/ or attestations/. The ref is immutable and cannot be retrofitted;
+# pin only this observed tip so a different tip still fails closed.
+AID-2027-172 6fa97de22dc43dd732334e9c682315a53b9a7335
+
+# orphan: AID-2027-210 and AID-2027-211 share one immutable PR branch tip that
+# carries neither record nor attestation for either id. Keep two independent
+# exact-id pins; a shared tip is not a claim by either id.
+AID-2027-210 0701f33f6528db08603a55f7c4b035bb9f123576
+AID-2027-211 0701f33f6528db08603a55f7c4b035bb9f123576
+
+# orphan: AID-2027-215 claim ref points to a commit that never carried
+# records/ or attestations/. The ref is immutable and cannot be retrofitted;
+# pin only this observed tip so a different tip still fails closed.
+AID-2027-215 acf223d174a5894b200f029751b61f0e90e15177

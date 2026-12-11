@@ -1980,5 +1980,118 @@ class OrphanClaimRefBaselineTests(unittest.TestCase):
             )
 
 
+class LegacyClaimStatusCompatibilityTests(unittest.TestCase):
+    """A lowercase historical status is compatible only on the exact pinned tip.
+
+    Every negative case must keep failing: a different tip, a different id, a
+    different literal and any other unknown status are not covered by the two
+    exact historical records.
+    """
+
+    WORK_ITEM = "AID-2026-279"
+
+    def read(
+        self, repo: Path, sha: str, compat: dict[str, tuple[str, str]]
+    ) -> tuple[dict, list[str]]:
+        previous = Path.cwd()
+        os.chdir(repo)
+        try:
+            with unittest.mock.patch.dict(
+                checker.LEGACY_CLAIM_STATUS_COMPAT, compat, clear=True
+            ):
+                return checker.read_aid_claim_records({self.WORK_ITEM: sha})
+        finally:
+            os.chdir(previous)
+
+    def tip(self, repo: Path, status: str) -> str:
+        return commit_file(
+            repo,
+            checker.CLAIM_RECORD_TEMPLATE.format(work_item_id=self.WORK_ITEM),
+            f"work_item_id: {self.WORK_ITEM}\nstatus: {status}\n",
+            "claim record",
+        )
+
+    def test_production_compatibility_entries_are_exact(self):
+        self.assertEqual(
+            checker.LEGACY_CLAIM_STATUS_COMPAT,
+            {
+                "AID-2027-201": (
+                    "bcdc260a9e1281533e4cf3f8ca861bf27d926cb5",
+                    "claimed",
+                ),
+                "AID-2027-902": (
+                    "f7ba1fe9e0fd1045f45d9ef6a8c825ac0e299bda",
+                    "claimed",
+                ),
+            },
+        )
+
+    def test_exact_pin_normalises_in_memory_only(self):
+        with tempfile.TemporaryDirectory() as temp:
+            repo, _ = init_repo(Path(temp))
+            sha = self.tip(repo, "claimed")
+            records, problems = self.read(
+                repo, sha, {self.WORK_ITEM: (sha, "claimed")}
+            )
+            self.assertEqual(problems, [])
+            self.assertEqual(records[self.WORK_ITEM]["status"], "CLAIMED")
+
+    def test_wrong_tip_is_still_invalid(self):
+        with tempfile.TemporaryDirectory() as temp:
+            repo, _ = init_repo(Path(temp))
+            sha = self.tip(repo, "claimed")
+            records, problems = self.read(
+                repo, sha, {self.WORK_ITEM: ("0" * 40, "claimed")}
+            )
+            self.assertEqual(records, {})
+            self.assertTrue(
+                any("unknown status 'claimed'" in p for p in problems), problems
+            )
+
+    def test_another_id_on_the_same_tip_is_still_invalid(self):
+        with tempfile.TemporaryDirectory() as temp:
+            repo, _ = init_repo(Path(temp))
+            sha = self.tip(repo, "claimed")
+            records, problems = self.read(
+                repo, sha, {"AID-2026-280": (sha, "claimed")}
+            )
+            self.assertEqual(records, {})
+            self.assertTrue(
+                any("unknown status 'claimed'" in p for p in problems), problems
+            )
+
+    def test_case_variant_literal_is_still_invalid(self):
+        with tempfile.TemporaryDirectory() as temp:
+            repo, _ = init_repo(Path(temp))
+            sha = self.tip(repo, "Claimed")
+            records, problems = self.read(
+                repo, sha, {self.WORK_ITEM: (sha, "claimed")}
+            )
+            self.assertEqual(records, {})
+            self.assertTrue(
+                any("unknown status 'Claimed'" in p for p in problems), problems
+            )
+
+    def test_other_unknown_status_is_still_invalid(self):
+        with tempfile.TemporaryDirectory() as temp:
+            repo, _ = init_repo(Path(temp))
+            sha = self.tip(repo, "UNKNOWN")
+            records, problems = self.read(
+                repo, sha, {self.WORK_ITEM: (sha, "claimed")}
+            )
+            self.assertEqual(records, {})
+            self.assertTrue(
+                any("unknown status 'UNKNOWN'" in p for p in problems), problems
+            )
+
+    def test_known_uppercase_status_needs_no_compatibility(self):
+        with tempfile.TemporaryDirectory() as temp:
+            repo, _ = init_repo(Path(temp))
+            sha = self.tip(repo, "CLAIMED")
+            records, problems = self.read(repo, sha, {})
+            self.assertEqual(problems, [])
+            self.assertEqual(records[self.WORK_ITEM]["status"], "CLAIMED")
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
