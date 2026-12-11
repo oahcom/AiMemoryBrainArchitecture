@@ -1,0 +1,12 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261211T084756Z-pr3921-d48ed0cb
+work_item_id: AID-2027-529
+actor: oahcom
+created_at: '2026-12-11T08:47:56Z'
+reason: 'Rollup PR #3921 absorbs closed predecessor PR claim (Track CH27)'
+related_pr: 3921
+claim_ref_sha: 470980139db20087164beb73d1018c21b5c9cc66
+issue_number: null
+source_branch: docs/issue-3333-sec12-05-envelope-crypto-erasure-rats-contract
+repository: oahcom/AiMemoryBrainArchitecture
