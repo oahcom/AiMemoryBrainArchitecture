@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2027-1006
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: null
+  pull_request_number: 3940
+  source_branch: oahcom/fix-3931-20261211
+  created_at: "2026-12-11T12:54:54Z"
+  expires_at: "2026-12-25T12:54:54Z"
+  nonce: "ac450a2605952e869269aa9daaea02ce"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2027-1006/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2027-1006
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
