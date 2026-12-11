@@ -51,9 +51,9 @@ document_metadata:
 # 多 PolicyDomain 遗忘协调与 `D36` / `JF10-01..13` 声明式一致性契约（`SR22-02`）
 
 - 源规范：[根级完整规范文档](../../../03-memory-brain/multi-policy-domain-forget-coordination-and-jf10-conformance-contract.md)
-- 源文件版本：97d5650147266a28a1190b05023c6d0b33cf85a4
+- 源文件版本：438727c8c4536ee33c6fc7d6a15ba9a22386223c
 - 英文对应：[Multi-PolicyDomain Forget Coordination and D36 / JF10-01..13 Conformance Contract](../../en/03-memory-brain/multi-policy-domain-forget-coordination-and-jf10-conformance-contract.md)
-- 状态：`Under-Review` / `Unverified`（面向 Issue `#3525` / `SR22-02` 的 Stage-1 Pure-Arch 规范契约；绑定 `I-13`、`I-16`、`I-20`、`I-22`、`I-23`、`I-24`，严禁新增 `I-25`）。
+- 状态：`Under-Review` / `Unverified`（面向 Issue `#3525` / `SR22-02` 的 Stage-1 Pure-Arch 规范契约；绑定 `I-13`、`I-16`、`I-20`、`I-22`、`I-23`、`I-24`，不变量集合保持不变）。
 
 ## 1. 非原子两阶段协调器与 `CrossDomainForgetReceipt`
 

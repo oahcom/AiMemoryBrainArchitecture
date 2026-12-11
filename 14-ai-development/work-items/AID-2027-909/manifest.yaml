@@ -47,7 +47,7 @@ documentation:
     relationship: reference
   - path: 14-ai-development/work-items/AID-2027-909/session-evidence.md
     relationship: evidence
-    blob_sha: "97d5650147266a28a1190b05023c6d0b33cf85a4"
+    blob_sha: "438727c8c4536ee33c6fc7d6a15ba9a22386223c"
 implementation:
   status: NOT_APPLICABLE
   summary: 'docs(memory-brain): add SR22-02 multi-PolicyDomain forget coordination & D36/JF10 contract (#3525) plus 1-to-1 AID-2027-909 Work Item bundle.'

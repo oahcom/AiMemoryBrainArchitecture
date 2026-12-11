@@ -51,7 +51,7 @@ document_metadata:
 # Multi-PolicyDomain Forget Coordination and `D36` / `JF10-01..13` Conformance Contract (`SR22-02`)
 
 > **Status**: `Under-Review` / `Unverified` (Pure-Architecture Stage-1 Normative Contract for Issue `#3525` / `SR22-02`)
-> **Authority & Boundaries**: Complements `03-memory-brain/forget-fence-operation-and-publication-gate.md` (§Phase 3.6.2 — D exact-version acceptance of JF-10 prepared participant ↔ COC bridge, §D-owned accepted semantics, §Enumerated exceptions / closure conditions) via deferred Stage-2 back-links for zero file collision. Pairs with `SEC19-01` (`#3581`, Owner I cryptographic trust-root & forward-only saga security layer). Strictly binds to `I-13`, `I-16`, `I-20`, `I-22`, `I-23`, `I-24`; does **not** introduce `I-25`.
+> **Authority & Boundaries**: Complements `03-memory-brain/forget-fence-operation-and-publication-gate.md` (§Phase 3.6.2 — D exact-version acceptance of JF-10 prepared participant ↔ COC bridge, §D-owned accepted semantics, §Enumerated exceptions / closure conditions) via deferred Stage-2 back-links for zero file collision. Pairs with `SEC19-01` (`#3581`, Owner I cryptographic trust-root & forward-only saga security layer). Strictly binds to `I-13`, `I-16`, `I-20`, `I-22`, `I-23`, `I-24`; does **not** introduce new invariants beyond `I-01..I-24`.
 
 ## 1. `MultiPolicyDomainForgetCoordinatorContract` (`I-13`, `I-16`, `I-20`, `I-22`)
 
