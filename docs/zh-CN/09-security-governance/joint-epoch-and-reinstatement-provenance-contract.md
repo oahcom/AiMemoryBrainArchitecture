@@ -54,8 +54,8 @@ document_metadata:
 
 - **状态**：`Draft / Candidate`（Issue #3381 拟议规范目标；在合入并经 Owner I 联合 Owner D/G 批准前非最终 SSOT）。
 - 源规范：[规范性原文](../../../09-security-governance/joint-epoch-and-reinstatement-provenance-contract.md)
-- 源版本：6f6ce16c782c090f235b3606427ffbae760a243a
-- **缺口闭合与正交边界**：闭合 `09-security-governance/README.md` 与 `09-security-governance/security-and-identity-overview.md` 登记的 `DG-OPEN-01` 与 `DG-OPEN-02`，同时严格遵守 `06-memory-context/context-architecture.md` 的 `CA-01`。与 `#3332`（部分作用域投影/租户派生）及 `#3259`（PermissionEpoch 重同步超时）严格正交；零新增 `I-25` 不变量，零修改 `crates/**` 或 `INDEX.md`。
+- 源版本：4fc345cc184e510a4c5478556bd96c79240f5fa0
+- **缺口闭合与正交边界**：闭合 `09-security-governance/README.md` 与 `09-security-governance/security-and-identity-overview.md` 登记的 `DG-OPEN-01` 与 `DG-OPEN-02`，同时严格遵守 `06-memory-context/context-architecture.md` 的 `CA-01`。与 `#3332`（部分作用域投影/租户派生）及 `#3259`（PermissionEpoch 重同步超时）严格正交；不新增超出 `I-01` 至 `I-24` 的新不变量，零修改 `crates/**` 或 `INDEX.md`。
 - **外部权威对标**：Google Zanzibar（USENIX ATC '19，zookie 新鲜度/防 new enemy）、IETF RFC 9700、RFC 7009、`draft-watts-oauth-agent-revocation-closure-01`、NIST SP 800-207 ZTA、OpenID CAEP 1.0、Eclipse Biscuit 及 Google Macaroons（NDSS '14）。
 
 ## 1. 联合单调 Epoch 校验向量（闭合 `DG-OPEN-01`，严守 `CA-01`）
