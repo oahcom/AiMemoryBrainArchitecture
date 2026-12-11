@@ -31,6 +31,9 @@ document_metadata:
 
 # Phase 3.8.1-R — BMCP 1.2.17 感知 Fence 的激活与检索收敛（05-memory-runtime）
 
+> - 源文档：`05-memory-runtime/phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.md`
+> - 源版本：f2f980b21d951c2887bd48ad5ab878f7a85e6a64
+
 ## 1. 文档身份与状态
 
 ### 1.1 身份
@@ -122,7 +125,23 @@ document_metadata:
 
 1. **规范状态序列**：`REQUEST_ACCEPTED -> FENCE_RESOLVED -> WATERMARK_BOUND -> CANDIDATES_FETCHED -> FENCE_VERIFIED -> WORKING_SET_RETURNED`。
 2. **有界重试与单调性**：当 `FENCE_VERIFIED` 校验失败或翻页期间检测到 `fence_epoch` 推进时，必须执行有界重试（受显式 `max_retries` 上限约束）；每次重试必须保持 `(fence_epoch, watermark)` 严格单调不回退。
-3. **Fail-Closed 终止**：重试预算耗尽或任意阶段缺失有效 `watermark` 时，必须返回显式错误码 `STALE_FENCE` 或 `WATERMARK_UNAVAILABLE`，严禁静默降级或返回空列表 `[]`。
+3. **Fail-Closed 终止**：重试预算耗尽或任意阶段缺失有效 `watermark` 时，MUST 返回显式错误码 `STALE_FENCE` 或 `WATERMARK_UNAVAILABLE`，MUST NOT 静默降级或返回空列表 `[]`。
+
+| 当前状态 | 触发事件 | 守卫条件 | 下一状态 | 重试行为 | 终止结果 / 错误码 |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `REQUEST_ACCEPTED` | 鉴权并解析当前围栏 | 主体/作用域合法且已获取权威 `fence_epoch` | `FENCE_RESOLVED` | `retry_count = 0`（无重试） | 非终止态 |
+| `REQUEST_ACCEPTED` | 鉴权失败或凭证无效 | 主体/凭证缺失、过期或已撤销 | `TERMINATED` | 无（立即 Fail-Closed） | `AUTH_FAILED` |
+| `FENCE_RESOLVED` | 绑定索引/规范水位 | 单调 `(fence_epoch, watermark)` 可用（`watermark >= prev_watermark`） | `WATERMARK_BOUND` | 保留 `retry_count` | 非终止态 |
+| `FENCE_RESOLVED` | 水位缺失或不可用 | 上游/索引水位缺失、断层或非单调 | `TERMINATED` | 无（立即 Fail-Closed） | `WATERMARK_UNAVAILABLE` |
+| `WATERMARK_BOUND` | 执行候选拉取 / 缓存读 | 拉取候选且满足 `entry.fence_epoch >= resolved_fence_epoch` | `CANDIDATES_FETCHED` | 保留 `retry_count` | 非终止态 |
+| `WATERMARK_BOUND` | 目标越权 / 被遗忘 / 物理不存在 | 全部请求目标被拒绝、Forget 遮蔽或不存在 | `TERMINATED` | 无（立即 Fail-Closed） | `NOT_FOUND_OR_DENIED` |
+| `CANDIDATES_FETCHED` | 拉取后围栏与纪元复验 | 权威 `fence_epoch` 未推进且全部候选复验通过 | `FENCE_VERIFIED` | 保留 `retry_count` | 非终止态 |
+| `CANDIDATES_FETCHED` | 围栏推进或复验过期 | `retry_count < max_retries` 且新 `(fence_epoch, watermark)` 严格单调 | `FENCE_RESOLVED` | `retry_count += 1`；丢弃陈旧候选，MUST NOT 回填缓存 | 非终止态（有界重试） |
+| `CANDIDATES_FETCHED` | 围栏推进或复验过期 | `retry_count >= max_retries` | `TERMINATED` | 重试耗尽；MUST NOT 回填缓存 | `STALE_FENCE` |
+| `FENCE_VERIFIED` | 最终确定性排序并输出 | 按 `(score_desc, memory_id_asc, version_seq_desc)` 排序且最终围栏有效 | `WORKING_SET_RETURNED` | 无 | 成功（返回已授权工作集） |
+| `FENCE_VERIFIED` | 交接前发生迟到围栏推进 | `retry_count < max_retries` | `FENCE_RESOLVED` | `retry_count += 1`；抑制未通过复验的响应 | 非终止态（有界重试） |
+| `FENCE_VERIFIED` | 交接前发生迟到围栏推进 | `retry_count >= max_retries` | `TERMINATED` | 重试耗尽；抑制响应且 MUST NOT 回填缓存 | `STALE_FENCE` |
+| `WORKING_SET_RETURNED` | 后续翻页或刷新 | 任意新请求或翻页启动新生命周期 | `REQUEST_ACCEPTED` | 新 `retry_count = 0`；携带单调 `(fence_epoch, watermark)` | 当前请求终止态 |
 
 #### 1.4.2 Cache Read-Path 与 Backfill 防复活不变量
 

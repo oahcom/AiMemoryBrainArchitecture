@@ -51,7 +51,7 @@ document_metadata:
     zh-CN: null
 ---
 - 源规范：[05-memory-runtime/runtime-scheduling.md](../../../05-memory-runtime/runtime-scheduling.md)
-- 源版本：66e558ba3f30184881b6122e869a37b7e357c416
+- 源版本：7afcf1334b4af412d8638484997af41bf09a36ba
 # Memory Runtime Scheduling（记忆运行时调度）
 
 - 文档 ID：F-SCHEDULING-001
@@ -100,23 +100,25 @@ Priority 由 Brain Policy 拥有。Caller 提供的 Urgency 是不可信 Hint。
 CoDel 准入规则：
 - 当队列驻留时间在至少一个 `INTERVAL` 窗口内持续超过 `TARGET` 时，`ResourceBudgetCoordinator` MUST 按严格逆优先级顺序（`BG_MAINT` -> `P3_BACKGROUND_COMPILE` -> `P2_INGEST_COMMIT` -> `P1_INTERACTIVE_RECALL`）丢弃或延迟到达负载，并返回不包含受保护元数据的类型化 Overloaded/Retry-after 结果。
 - `P0_SAFETY_SYNC` MUST 永久豁免于 CoDel 丢弃，且 MUST 在每一档硬件画像中保留预留准入容量。
-### 端侧 `wal_autocheckpoint = 0` 条件豁免规则（Owner F + Owner D）
-为避免端侧存储在交互期发生写放大与前台延迟毛刺，`Edge-Mobile` 与 `Edge-Desktop` 部署 MAY 在同时满足以下全部条件时启用 SQLite `PRAGMA wal_autocheckpoint = 0`：
+### 端侧延迟自动 WAL 检查点条件豁免规则（Owner F + Owner D）
+为避免端侧存储在交互期发生写放大与前台延迟毛刺，`Edge-Mobile` 与 `Edge-Desktop` 部署 MAY 在同时满足以下全部条件时将延迟自动 WAL 检查点委托给 Owner D 存储适配层：
 1. `ResourceBudgetCoordinator` 在空闲、充电或 `S0_NORMAL`/`S1_CONSERVE` 窗口内以 `BG_MAINT` 调度有界后台 `PASSIVE` WAL 检查点。
 2. 运行时 MUST 严格遵守 `[SR15-06]` WAL 增长上限：达到 `64 MiB` 软阈值时 MUST 立即升级触发有界 `PASSIVE` 检查点；达到 `256 MiB` 硬阈值时 MUST 强制执行有界检查点并拒绝/延迟非安全写入（`P2_INGEST_COMMIT`、`P3_BACKGROUND_COMPILE`），直至 WAL 体积回落至硬上限以内。
-3. `wal_autocheckpoint = 0` 延迟策略 MUST NOT 延迟或阻塞 `P0_SAFETY_SYNC` 遗忘围栏持久化或规范安全提交。
+3. 延迟自动 WAL 检查点策略 MUST NOT 延迟或阻塞 `P0_SAFETY_SYNC` 遗忘围栏持久化或规范安全提交。
+4. **检查点饥饿缓解**：由于活跃长读或写入持有快照可能导致非阻塞被动检查点无法推进，当 WAL 体积逼近 `64 MiB` 软阈值或 `256 MiB` 硬阈值且检查点停滞时，Owner D 存储适配层 MUST 对非 P0 写入施加反压并排空/过期陈旧的非 P0 长读快照，直至检查点恢复推进。
 ## 7. 四态电源、温控与内存状态机（SR15-04；`I-09`、`I-15`）
 为在 Android Thermal Mitigation（`MODERATE`/`SEVERE`/`CRITICAL`）、Apple Power Notifications（低电量模式 / 温控状态）及 OS 内存压力下保证安全降级（`I-09`）与端侧优雅退化（`I-15`），`ResourceBudgetCoordinator` MUST 运行确定性四态有限状态机（`S0_NORMAL -> S1_CONSERVE -> S2_THROTTLED -> S3_EMERGENCY`）：
 | 状态 | 进入触发条件 | 允许负载与内存控制 | `P0_SAFETY_SYNC` 保障 |
 |---|---|---|---|
-| `S0_NORMAL` | 正常供电、正常/轻度温控、工作集内存 `< 70%` 档位上限 | 全部优先级（`P0_SAFETY_SYNC`..`BG_MAINT`）按档位 CoDel 参数准入；`sqlite3_soft_heap_limit64` 设为档位工作集上限 | 预算内 100% 准入 |
+| `S0_NORMAL` | 正常供电、正常/轻度温控、工作集内存 `< 70%` 档位上限 | 全部优先级（`P0_SAFETY_SYNC`..`BG_MAINT`）按档位 CoDel 参数准入；运行时分配器上限与存储适配层内存预算设为档位工作集上限 | 预算内 100% 准入 |
 | `S1_CONSERVE` | 低电量模式/低电量、Android `MODERATE` 温控等级，或内存占档位上限 `70%–85%` | 降低 `BG_MAINT` 与 `P3_BACKGROUND_COMPILE` 的并发与频率；`P1_INTERACTIVE_RECALL` 与 `P2_INGEST_COMMIT` 保持活跃 | 预算内 100% 准入 |
-| `S2_THROTTLED` | Android `SEVERE` 温控等级、严重 OS 内存压力告警，或内存占档位上限 `85%–95%` | MUST 挂起 `P3_BACKGROUND_COMPILE` 与 `BG_MAINT`；收紧 `sqlite3_soft_heap_limit64` 至档位软上限，并对超时或超内存的非 P0 查询调用 `sqlite3_interrupt`；向量/图通道超预算时将 `P1_INTERACTIVE_RECALL` 降级为确定性词法/结构化回退 | 100% 准入；硬性豁免 |
-| `S3_EMERGENCY` | Android `CRITICAL` 温控等级、危急 OS 内存压力信号，或内存 `>= 95%` 档位上限 | MUST 在 `500 ms` 内暂停全部 `BG_MAINT` 与 `P3_BACKGROUND_COMPILE`；以类型化 Overloaded/Retry-after 拒绝/延迟 `P2_INGEST_COMMIT`；通过 `sqlite3_soft_heap_limit64` 与 `sqlite3_interrupt` 积极回收工作集/缓存，直至内存回落至档位软上限以内 | 100% 准入；遗忘围栏与撤销屏障 MUST 在预算内完成 |
+| `S2_THROTTLED` | Android `SEVERE` 温控等级、严重 OS 内存压力告警，或内存占档位上限 `85%–95%` | MUST 挂起 `P3_BACKGROUND_COMPILE` 与 `BG_MAINT`；强制收紧运行时工作集/缓存分配器软上限、触发存储适配层内存回收，并仅在隔离的非 P0 执行通道上取消超时或超内存的非 P0 查询；向量/图通道超预算时将 `P1_INTERACTIVE_RECALL` 降级为确定性词法/结构化回退 | 100% 准入；硬性豁免 |
+| `S3_EMERGENCY` | Android `CRITICAL` 温控等级、危急 OS 内存压力信号，或内存 `>= 95%` 档位上限 | MUST 在 `500 ms` 内暂停全部 `BG_MAINT` 与 `P3_BACKGROUND_COMPILE`；以类型化 Overloaded/Retry-after 拒绝/延迟 `P2_INGEST_COMMIT`；按可强制执行的运行时分配器上限驱逐工作集/缓存，并通过存储适配层取消非 P0 执行通道，直至内存回落至档位软上限以内 | 100% 准入；遗忘围栏与撤销屏障 MUST 在预算内完成 |
 FSM 状态转换与防抖滞回规则：
 - **故障安全升级**：任何向上升级转换（`S0_NORMAL -> S1_CONSERVE -> S2_THROTTLED -> S3_EMERGENCY`，包括在 `CRITICAL` 信号下直接跨级跃迁）MUST 在观测到触发条件后立即生效。
 - **恢复滞回窗（`30 s`）**：任何向下恢复转换（例如 `S3_EMERGENCY -> S2_THROTTLED -> S1_CONSERVE -> S0_NORMAL`）MUST 经过连续 `30 s` 的恢复滞回窗，期间温控、电源与内存遥测持续严格低于目标低状态的退出阈值。每次 `30 s` 窗口内恢复 MUST 最多回退一个状态，以防止状态振荡/抖动。
-- **`P0_SAFETY_SYNC` 硬性豁免**：即使处于 `S2_THROTTLED` 与 `S3_EMERGENCY`，`sqlite3_interrupt` 以及 CoDel/FSM 降载也 MUST NOT 取消或饿死 `P0_SAFETY_SYNC` 遗忘围栏或权限撤销屏障。
+- **`P0_SAFETY_SYNC` 硬性豁免与执行通道隔离**：`P0_SAFETY_SYNC` MUST 运行于与非 P0 查询完全隔离的专用存储连接/执行通道上。即使处于 `S2_THROTTLED` 与 `S3_EMERGENCY`，非 P0 查询取消以及 CoDel/FSM 降载也 MUST NOT 与 `P0_SAFETY_SYNC` 共享取消域、取消或饿死 `P0_SAFETY_SYNC` 遗忘围栏或权限撤销屏障。
+- **可强制执行的内存上限**：运行时工作集与缓存预算 MUST 由有界运行时分配器与准入记账强制执行；仅具建议性质的存储引擎堆提示 MUST NOT 被当作运行时工作集内存的硬性保证。
 ## 8. Routing / Parallel Execution
 
 根据 Structured/Entity/Lexical/Vector/Graph/Temporal/Provenance 需求规划 Channel。在一个 Request Task Group 内并发执行独立 Channel。每个 Channel 启动前都获得 Scoped Query Predicate 和 Local Budget。Graph Expansion 和 Evidence Dereference 是独立 Child Task，并限制 Fan-out。只有在 Authorization/Canonical Revalidation 后才 Merge。Cancellation 传播到所有 Child Task。
@@ -145,9 +147,9 @@ FSM 状态转换与防抖滞回规则：
 一旦报告 Accepted，绝不能丢弃 Request；Recall Admission 不是 Durable Event Acceptance，不得与 Compiler Semantics 混淆。
 
 ## 12. Cancellation 与 Supersession
-Cancellation 是协作式的，并传播到 Channel Task、Graph Traversal、Evidence Expansion、Reranking 与 SQLite 查询执行（对超预算/触及 FSM 的非 P0 查询调用 `sqlite3_interrupt`）。Deadline/Cancel 后到达的结果必须丢弃；除非独立验证且 Policy 允许，否则不能填充 Working Set/Cache。更新的 Request 可以 Supersede Background Refresh，但不能静默取消 Explicit Request。In-flight Forget/Revocation Fence 优先于普通 Cancellation：立即 Suppress Result。
+Cancellation 是协作式的，并传播到 Channel Task、Graph Traversal、Evidence Expansion、Reranking 与非 P0 存储适配层查询执行通道（超预算/触及 FSM 时仅在隔离的非 P0 通道内协作取消）。Deadline/Cancel 后到达的结果必须丢弃；除非独立验证且 Policy 允许，否则不能填充 Working Set/Cache。更新的 Request 可以 Supersede Background Refresh，但不能静默取消 Explicit Request。In-flight Forget/Revocation Fence 优先于普通 Cancellation：立即 Suppress Result。
 ## 13. Priority 与 Resource Isolation
-Per-principal/Per-session Quota 防止 Noisy Neighbor 饥饿。Interactive Recall 与 Background Refresh、`BG_MAINT` 使用独立 Pool。CPU 用于 Parsing、Query Planning、Fusion 和 Graph Traversal；RAM 用于有界 Candidate、Working Set 和 Cache（受第 6 节档位上限与 `sqlite3_soft_heap_limit64` 约束）；Disk I/O 用于 Structured/Full-text/Vector/Temporal Index 与有界 `PASSIVE` WAL 检查点；GPU 仅可选用于 Embedding Inference 或可选 Reranking。GPU Queue 饱和不得阻塞 Deterministic Lexical/Structured Recall。默认路径不要求 GPU。
+Per-principal/Per-session Quota 防止 Noisy Neighbor 饥饿。Interactive Recall 与 Background Refresh、`BG_MAINT` 使用独立 Pool。CPU 用于 Parsing、Query Planning、Fusion 和 Graph Traversal；RAM 用于有界 Candidate、Working Set 和 Cache（受第 6 节可强制执行的运行时档位上限与存储适配层内存回收约束）；Disk I/O 用于 Structured/Full-text/Vector/Temporal Index 与有界 `PASSIVE` WAL 检查点；GPU 仅可选用于 Embedding Inference 或可选 Reranking。GPU Queue 饱和不得阻塞 Deterministic Lexical/Structured Recall。默认路径不要求 GPU。
 ## 14. Scope / Permission
 
 只有完成 Authenticated Identity/Authorization 后才能 Admission。每个 Channel 独立执行 Scope-before-Candidate。Priority 不能扩大 Scope。Queue Entry 携带 Principal、Scope、I `PermissionEpoch`、D `ForgetFenceGeneration`/`ForgetFenceCursor` 和 Expiry。出队和最终 Response 前重新授权；Policy 改变时取消或重新规划。
@@ -163,15 +165,15 @@ Overload -> Typed Rejection/Defer；温控/内存 FSM `S2_THROTTLED`/`S3_EMERGEN
 ## 18. 性能预算
 在声明的 Concurrency/Corpus/Hardware 条件下测量 Admission Wait、CoDel 驻留时间、Queue Age、Per-stage Latency、Parallelism、CPU Time、RAM Peak 相对第 6 节档位上限、WAL 体积相对 `[SR15-06]` 64/256 MiB 阈值、Disk IOPS/Latency、GPU/VRAM、FSM 转换延迟和 Cancellation Delay。Benchmark 前不设固定 P95/P99。TO_VALIDATE：通道级队列上限、预留容量比例、Fairness Quantum、Graph Budget、GPU Offload Value 以及 12–16 GB VRAM 本地系统的 Resource Envelope。
 ## 19. 可观测性
-按 Priority/Scope Class 跟踪 Queue Depth/驻留时间/Age、CoDel 丢弃/延迟率、FSM 状态与滞回窗计时器、`sqlite3_soft_heap_limit64` / `sqlite3_interrupt` 调用次数、WAL 体积与 `PASSIVE` 检查点节拍、Per-channel Latency、Deadline Miss、Cancellation Propagation、Budget Exhaustion、Graph Fan-out、CPU/RAM/Disk/GPU Saturation、Partial Result 和 Noisy-neighbor Throttling。ID 放在 Trace 中，不放 Metric Label。Log 不包含原始 Memory/Evidence Content 和未授权 Count。
+按 Priority/Scope Class 跟踪 Queue Depth/驻留时间/Age、CoDel 丢弃/延迟率、FSM 状态与滞回窗计时器、运行时分配器内存回收 / 非 P0 通道取消调用次数、WAL 体积与 `PASSIVE` 检查点节拍、Per-channel Latency、Deadline Miss、Cancellation Propagation、Budget Exhaustion、Graph Fan-out、CPU/RAM/Disk/GPU Saturation、Partial Result 和 Noisy-neighbor Throttling。ID 放在 Trace 中，不放 Metric Label。Log 不包含原始 Memory/Evidence Content 和未授权 Count。
 ## 20. 接口
 H/I 提供 Authenticated Identity、I `PermissionEpoch` 和 Authorization；Retrieval Engine 提供 Channel Plan/Candidate Stream；Cache/Working Set 提供 Scoped Read/Invalidation；E 提供 Index Watermark；D 提供 Canonical Fence 与 WAL 检查点协同；C 提供端侧 OS 电源/温控/内存遥测；G 接收 Result/Completeness/Recommendation。Typed Outcome 必须区分 Rejected、Overloaded、Cancelled、Partial、Degraded、Complete 和 Unavailable。准确 Wire Code 由 H 拥有。
 ## 21. 测试场景与可证伪 CI 门禁（SR15-04）
-常规场景：Recall Burst；单个 Principal 造成 Noisy Neighbor；Graph Fan-out 对抗性输入；Vector Channel 很慢但 Lexical 成功；GPU 离线；Disk Saturation；ANN 中途 Deadline/Cancel；排队期间 Permission 被撤销；运行期间发生 Forget；Index Watermark 低于 Required Fence；不同 Scope 的相同 Request 不得 Coalesce；Partial Result 绝不标记为 Complete；端侧 `wal_autocheckpoint = 0` 触发 `64 MiB` 软升级与 `256 MiB` 硬反压而 `P0_SAFETY_SYNC` 正常完成。
+常规场景：Recall Burst；单个 Principal 造成 Noisy Neighbor；Graph Fan-out 对抗性输入；Vector Channel 很慢但 Lexical 成功；GPU 离线；Disk Saturation；ANN 中途 Deadline/Cancel；排队期间 Permission 被撤销；运行期间发生 Forget；Index Watermark 低于 Required Fence；不同 Scope 的相同 Request 不得 Coalesce；Partial Result 绝不标记为 Complete；端侧延迟自动 WAL 检查点触发 `64 MiB` 软升级、检查点饥饿缓解与 `256 MiB` 硬反压而隔离通道中的 `P0_SAFETY_SYNC` 正常完成。
 ### Gate-SR15-04-A（四态温控/内存故障注入门禁）
 CI 故障注入测试 MUST 模拟 Android `SEVERE`/`CRITICAL` 温控信号与 OS 内存压力，驱动 `ResourceBudgetCoordinator` 进入 `S3_EMERGENCY`，并 MUST 断言以下全部可证伪标准：
 1. 进入 `S3_EMERGENCY` 后 `500 ms` 内所有活跃 `BG_MAINT` 任务暂停。
-2. 运行时堆/工作集内存通过 `sqlite3_soft_heap_limit64` 与 `sqlite3_interrupt` 回落至当前硬件档位软上限以内（`Edge-Mobile` 为 `48 MiB`、`Edge-Desktop` 为 `256 MiB`、`Server` 为 `1 GiB`）。
+2. 运行时堆/工作集内存通过可强制执行的运行时分配器驱逐、存储适配层内存回收与隔离的非 P0 通道取消回落至当前硬件档位软上限以内（`Edge-Mobile` 为 `48 MiB`、`Edge-Desktop` 为 `256 MiB`、`Server` 为 `1 GiB`）。
 3. 在整个 `S2_THROTTLED` 与 `S3_EMERGENCY` 期间，`P0_SAFETY_SYNC` 遗忘围栏与权限撤销屏障在预算内实现 `100%` 完成。
 4. 从 `S3_EMERGENCY` 恢复时，在连续 `30 s` 滞回窗届满前不得回退状态，且每个 `30 s` 窗口最多回退一个状态。
 ## 22. 依赖
@@ -184,7 +186,6 @@ OPEN：Workload SLO Target；H Cancellation/Error Code；I Per-principal Quota I
 - IETF RFC 8289：*Controlled Delay Active Queue Management (CoDel)*（`https://www.rfc-editor.org/info/rfc8289/`）。
 - Android Open Source Project：*Thermal Mitigation*（`https://source.android.com/docs/core/power/thermal-mitigation`）。
 - Apple Developer Documentation：*Responding to Power Notifications*（`https://developer.apple.com/documentation/xcode/responding-to-power-notifications`）。
-- SQLite C-Language Interface：`sqlite3_soft_heap_limit64` 与 `sqlite3_interrupt`（`https://www.sqlite.org/capi3ref.html`）。
 
 <!-- BEGIN:3121_NORMATIVE_POINTER -->
 ## 规范性引用：感知 Fence 的运行时收敛契约（#3121）

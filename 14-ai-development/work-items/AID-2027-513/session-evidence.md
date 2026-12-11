@@ -83,3 +83,11 @@ Informative provenance record only. Does not constitute Owner approval or merge 
 - Disposition: IMPLEMENTED for Work Item `AID-2027-513` replacement PR (Closes `#3121`, supersedes `#3357`).
 - Reviewer identity: `Architecture Governance`.
 - Owner approval: `NOT_RECORDED`.
+
+
+## Rollup Consolidation Addendum (PR #3896 -> `release/2026-12-11`)
+
+- **Consolidated PR**: `#3896` (superseding overlapping `#3831` for `#3121` and `#3882` for `#3338` SR15-04).
+- **Synchronized Base**: `release/2026-12-11` (`b469602acc90fcf0d2a78b3ac8b3c7c5539f08e2`).
+- **Historical Provenance Preserved**: Original `#3121/#3831` worker session `6b198f18-6e4c-83ee-a66b-c9ad6f49bba2` and `prompt-v1.md` retained intact.
+- **R1 Independent Review Remediation**: Resolved all R1 P1 findings (base synchronization onto `b469602acc90fcf0d2a78b3ac8b3c7c5539f08e2`, removal of direct SQLite C API reverse-bindings in favor of storage-adapter/lane-isolation contracts and WAL checkpoint-starvation mitigation, complete 6-state + bounded-retry transition matrix in §1.4.1, exact 40-char canonical blob SHA pins across all EN/ZH mirrors, and `AID-2026-345/carrier-data.yaml` line-shift alignment).

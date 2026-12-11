@@ -50,6 +50,9 @@ document_metadata:
 ---
 # Memory Activation Policy Engine（记忆激活策略引擎）
 
+> - 源文档：`05-memory-runtime/activation-policy-engine.md`
+> - 源版本：c5765d6e43b3a85791b2b0b73b84ddf9ba77ca6b
+
 - 文档 ID：F-ACTIVATION-001
 - 版本：1.0
 - Owner：Session F — MR-02

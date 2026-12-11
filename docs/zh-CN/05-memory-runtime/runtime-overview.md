@@ -55,7 +55,7 @@ document_metadata:
 - 版本：1.0
 - Owner：Session F — Memory Runtime
 - 源规范：[05-memory-runtime/runtime-overview.md](../../../05-memory-runtime/runtime-overview.md)
-- 源版本：ea9c23f5f8a2a9153b361397f35ccf3590e83df1
+- 源版本：c772671a0ccf75ad1355764786f12eb44d46d44e
 - 对应英文：[Memory Runtime Overview](../../en/05-memory-runtime/runtime-overview.md)
 - 状态：权威/安全边界已 DECIDED；拓扑为 CANDIDATE；数值预算为 TO_VALIDATE
 - 基线：main at e443b23f8a179ad12c163722ad93bc646fd3a80a
@@ -97,7 +97,7 @@ RecallRequest 在 Admission 后不可变。RetrievalResult 是不可变响应快
 ## 6. Routing / Scheduling
 
 将 Query 分类为 Structured Lookup、Entity-centric、Lexical、Semantic、Temporal、Relation Traversal、Provenance Expansion 或 Hybrid。根据 Query Feature 和显式 Filter 选择确定性 Channel。在 Request Budget 内并行执行。限制 Graph/Evidence 工作。默认路径不需要 LLM；可选 Query Rewrite 为 CANDIDATE，默认禁用，且绝不用于授权判断。
-跨负载调度、准入与端侧电源/温控/内存治理由 [`runtime-scheduling.md`](runtime-scheduling.md) 中的 `ResourceBudgetCoordinator`（`SR15-04`）负责：五级优先级（`P0_SAFETY_SYNC`..`BG_MAINT`）、全仓库唯一源三档硬件画像与 CoDel（RFC 8289）准入表（`Edge-Mobile 48 MiB 20/150 ms`、`Edge-Desktop 256 MiB 15/100 ms`、`Server 1 GiB 10/100 ms`）、四态电源/温控/内存 FSM（`S0_NORMAL -> S1_CONSERVE -> S2_THROTTLED -> S3_EMERGENCY`，含 `30 s` 恢复滞回窗、`I-09`/`I-15` 及 `P0_SAFETY_SYNC` 硬性豁免），以及受 `[SR15-06]` `64 MiB` 软阈值 / `256 MiB` 硬阈值约束的端侧 `wal_autocheckpoint = 0` 条件豁免规则。
+跨负载调度、准入与端侧电源/温控/内存治理由 [`runtime-scheduling.md`](runtime-scheduling.md) 中的 `ResourceBudgetCoordinator`（`SR15-04`）负责：五级优先级（`P0_SAFETY_SYNC`..`BG_MAINT`）、全仓库唯一源三档硬件画像与 CoDel（RFC 8289）准入表（`Edge-Mobile 48 MiB 20/150 ms`、`Edge-Desktop 256 MiB 15/100 ms`、`Server 1 GiB 10/100 ms`）、四态电源/温控/内存 FSM（`S0_NORMAL -> S1_CONSERVE -> S2_THROTTLED -> S3_EMERGENCY`，含 `30 s` 恢复滞回窗、`I-09`/`I-15` 及 `P0_SAFETY_SYNC` 硬性豁免），以及受 `[SR15-06]` `64 MiB` 软阈值 / `256 MiB` 硬阈值与检查点饥饿升级策略约束的端侧延迟自动检查点存储适配层条件豁免规则。
 
 ## 7. 请求顺序
 

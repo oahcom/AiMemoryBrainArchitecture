@@ -51,6 +51,9 @@ document_metadata:
 ---
 # Memory Retrieval Engine（记忆检索引擎）
 
+> - 源文档：`05-memory-runtime/retrieval-engine.md`
+> - 源版本：2c87f4199381e23643a478454e3408050063defa
+
 - 文档 ID：F-RETRIEVAL-001
 - 版本：1.0
 - Owner：Session F — MR-01

@@ -50,7 +50,7 @@ document_metadata:
     zh-CN: "docs/zh-CN/05-memory-runtime/runtime-overview.md"
 ---
 - Source: [05-memory-runtime/runtime-overview.md](../../../05-memory-runtime/runtime-overview.md)
-- Source revision: ea9c23f5f8a2a9153b361397f35ccf3590e83df1
+- Source revision: c772671a0ccf75ad1355764786f12eb44d46d44e
 # Memory Runtime Overview
 
 **Owner:** Session F — Memory Runtime  
@@ -87,7 +87,7 @@ RecallRequest is immutable after admission. RetrievalResult is an immutable resp
 ## 6. Routing / Scheduling
 Classify as structured lookup, entity-centric, lexical, semantic, temporal, relation traversal, provenance expansion, or hybrid. Select deterministic channels from query features and explicit filters. Parallelize within request budgets. Bound graph/evidence work. No LLM required on default path; optional query rewrite is CANDIDATE, disabled by default, never trusted for authorization.
 
-Cross-workload scheduling, admission, and edge power/thermal/memory governance are owned by `ResourceBudgetCoordinator` in [`runtime-scheduling.md`](runtime-scheduling.md) (`SR15-04`): five-level priority (`P0_SAFETY_SYNC`..`BG_MAINT`), the repository-wide single-source three-tier hardware profile & CoDel (RFC 8289) table (`Edge-Mobile 48 MiB 20/150 ms`, `Edge-Desktop 256 MiB 15/100 ms`, `Server 1 GiB 10/100 ms`), the four-state power/thermal/memory FSM (`S0_NORMAL -> S1_CONSERVE -> S2_THROTTLED -> S3_EMERGENCY` with `30 s` recovery hysteresis, `I-09`/`I-15`, and hard `P0_SAFETY_SYNC` exemption), and the conditional edge `wal_autocheckpoint = 0` exemption bounded by `[SR15-06]` `64 MiB` soft / `256 MiB` hard WAL ceilings.
+Cross-workload scheduling, admission, and edge power/thermal/memory governance are owned by `ResourceBudgetCoordinator` in [`runtime-scheduling.md`](runtime-scheduling.md) (`SR15-04`): five-level priority (`P0_SAFETY_SYNC`..`BG_MAINT`), the repository-wide single-source three-tier hardware profile & CoDel (RFC 8289) table (`Edge-Mobile 48 MiB 20/150 ms`, `Edge-Desktop 256 MiB 15/100 ms`, `Server 1 GiB 10/100 ms`), the four-state power/thermal/memory FSM (`S0_NORMAL -> S1_CONSERVE -> S2_THROTTLED -> S3_EMERGENCY` with `30 s` recovery hysteresis, `I-09`/`I-15`, and hard `P0_SAFETY_SYNC` exemption), and the conditional edge deferred-autocheckpoint storage-adapter exemption bounded by `[SR15-06]` `64 MiB` soft / `256 MiB` hard WAL ceilings with checkpoint-starvation escalation.
 
 ## 7. Request Sequence
     Agent/Adapter -> Runtime: Recall(query, scopes, purpose, budgets)

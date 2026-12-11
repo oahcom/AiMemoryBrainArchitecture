@@ -132,6 +132,22 @@ These future conditions remain mandatory for their respective downstream accepta
 2. **Bounded Retry & Monotonicity**: When `FENCE_VERIFIED` fails or `fence_epoch` advances during pagination, the runtime MUST execute bounded retries (capped by explicit `max_retries`) while keeping `(fence_epoch, watermark)` strictly monotonic and non-regressing.
 3. **Fail-Closed Termination**: If `max_retries` is exhausted or a valid `watermark` is missing at any stage, the runtime MUST fail closed with `STALE_FENCE` or `WATERMARK_UNAVAILABLE`, and MUST NOT silently degrade or return an empty list `[]`.
 
+| Current State | Trigger / Event | Guard | Next State | Retry Behavior | Terminal Outcome / Error Code |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `REQUEST_ACCEPTED` | Authenticate & resolve active fence | Valid principal/scope & authoritative `fence_epoch` resolved | `FENCE_RESOLVED` | `retry_count = 0` (no retry) | Non-terminal |
+| `REQUEST_ACCEPTED` | Auth failure or invalid credential | Principal/credential missing, expired, or revoked | `TERMINATED` | None (immediate fail-closed) | `AUTH_FAILED` |
+| `FENCE_RESOLVED` | Bind index/canonical watermark | Monotonic `(fence_epoch, watermark)` available (`watermark >= prev_watermark`) | `WATERMARK_BOUND` | Preserve `retry_count` | Non-terminal |
+| `FENCE_RESOLVED` | Watermark missing or unavailable | Upstream/index watermark absent, gapped, or non-monotonic | `TERMINATED` | None (immediate fail-closed) | `WATERMARK_UNAVAILABLE` |
+| `WATERMARK_BOUND` | Execute candidate fetch / cache read | Candidates fetched with `entry.fence_epoch >= resolved_fence_epoch` | `CANDIDATES_FETCHED` | Preserve `retry_count` | Non-terminal |
+| `WATERMARK_BOUND` | Target unauthorized / fenced / absent | All requested target refs denied, Forget-masked, or missing | `TERMINATED` | None (immediate fail-closed) | `NOT_FOUND_OR_DENIED` |
+| `CANDIDATES_FETCHED` | Post-fetch fence & epoch revalidation | Authoritative `fence_epoch` unchanged and all candidates pass revalidation | `FENCE_VERIFIED` | Preserve `retry_count` | Non-terminal |
+| `CANDIDATES_FETCHED` | Fence advanced or revalidation stale | `retry_count < max_retries` and new `(fence_epoch, watermark)` strictly monotonic | `FENCE_RESOLVED` | `retry_count += 1`; discard stale candidates, MUST NOT backfill cache | Non-terminal (bounded retry) |
+| `CANDIDATES_FETCHED` | Fence advanced or revalidation stale | `retry_count >= max_retries` | `TERMINATED` | Exhausted; MUST NOT backfill cache | `STALE_FENCE` |
+| `FENCE_VERIFIED` | Final deterministic ordering & emit | Ordered by `(score_desc, memory_id_asc, version_seq_desc)` and final fence valid | `WORKING_SET_RETURNED` | None | Success (authorized Working Set) |
+| `FENCE_VERIFIED` | Late fence advance before handoff | `retry_count < max_retries` | `FENCE_RESOLVED` | `retry_count += 1`; suppress unverified response | Non-terminal (bounded retry) |
+| `FENCE_VERIFIED` | Late fence advance before handoff | `retry_count >= max_retries` | `TERMINATED` | Exhausted; suppress response, MUST NOT backfill cache | `STALE_FENCE` |
+| `WORKING_SET_RETURNED` | Subsequent pagination / refresh | Any new request or page starts fresh lifecycle | `REQUEST_ACCEPTED` | New `retry_count = 0`; monotonic `(fence_epoch, watermark)` carried forward | Terminal for current request |
+
 #### 1.4.2 Cache Read-Path & Backfill Anti-Resurrection Invariants
 
 1. **Read-Path Check**: Every working-set cache hit MUST satisfy `entry.fence_epoch >= resolved_fence_epoch`. Stale entries MUST be treated as a cache miss and immediately evicted.

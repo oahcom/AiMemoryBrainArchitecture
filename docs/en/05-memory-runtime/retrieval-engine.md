@@ -51,6 +51,9 @@ document_metadata:
 ---
 # Memory Retrieval Engine
 
+> - Source document: `05-memory-runtime/retrieval-engine.md`
+> - Source revision: 2c87f4199381e23643a478454e3408050063defa
+
 **Owner:** Session F — MR-01  
 **Status:** DECIDED safety semantics; CANDIDATE routing/fusion; TO_VALIDATE scoring and latency.  
 **Phase 3.5 contract note:** D/E/I/G/H/C/B candidate contracts are present on their owner branches and were re-read for this reprocessing. F consumes their typed semantics without freezing cross-module schemas or claiming implementation conformance.

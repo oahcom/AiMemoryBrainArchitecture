@@ -50,6 +50,9 @@ document_metadata:
 ---
 # Memory Activation Policy Engine
 
+> - Source document: `05-memory-runtime/activation-policy-engine.md`
+> - Source revision: c5765d6e43b3a85791b2b0b73b84ddf9ba77ca6b
+
 **Owner:** Session F — MR-02  
 **Status:** DECIDED boundary semantics; CANDIDATE policy model; TO_VALIDATE weights/thresholds.
 
