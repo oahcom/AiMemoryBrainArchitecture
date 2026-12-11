@@ -43,7 +43,7 @@ document_metadata:
 ---
 
 - Source: [规范源文档](../../../08-bmcp-protocol/production-read-path-authority-and-restore-fence-gating-contract.md)
-- Source revision: 81382f45eedf92febf8c0ffd06d2bd3a69b8d452
+- Source revision: 26e50970a1e6c6f29b6b0262d3f30ff6e3f34350
 
 # 生产读取路径权威与恢复围栏门控契约
 
@@ -56,7 +56,7 @@ document_metadata:
 
 在本契约中，H、I、D 和 F 分别是 Owner H、Owner I、Owner D 和 Owner F 的简称，且本契约中的所有责任归属均指向这些 Owner。
 
-受保护读取必须满足第 2 节定义的准入顺序，随后才能进行存储准入。只有这些权威检查通过且存储准入成功后，F 才能以运行时/检索执行层的身份执行读取；F 不是权威准入门。本文消费 H（BMCP 传输身份认证与绑定）、I（PermissionEpoch 及授权/全局 Forget Completion 策略）和 D（规范 ForgetFence 与规范提交状态）的权威，并依据各自契约消费恢复状态权威。F 仅提供运行时/检索执行能力，绝不得签发、拥有或裁决围栏、提交或恢复状态。本文不得重定义这些权威的状态机或签发规则。恢复阶段及全局锁顺序由 `10-storage-consistency/storage-physical-consistency-contract.md` 定义；该文档是子系统契约，而不是 Owner。D 拥有规范 ForgetFence 和提交状态及其派生存储投影；I 拥有授权及全局 Forget Completion 策略。
+受保护读取必须满足第 2 节定义的准入顺序，随后才能进行存储准入。只有这些权威检查通过且存储准入成功后，F 才能以运行时/检索执行层的身份执行读取；F 不是权威准入门。本文消费 H（BMCP 传输身份认证与绑定）、I（PermissionEpoch 及授权/全局 Forget Completion 策略）和 D（规范 ForgetFence 与规范提交状态）的权威，并依据各自契约消费恢复状态权威。F 仅提供运行时/检索执行能力，绝不得签发、拥有或裁决围栏、提交或恢复状态。本文不得重定义这些权威的状态机或签发规则。恢复阶段及全局锁顺序由 `10-storage-consistency/storage-physical-consistency-contract.md` 与 `10-storage-consistency/five-domain-physical-consistency-and-lock-order.md`（§3）定义；上述文档是子系统契约，而不是 Owner。D 拥有规范 ForgetFence 和提交状态及其派生存储投影；I 拥有授权及全局 Forget Completion 策略。
 
 本阶段仅冻结文档架构。实现债务在另行授权、实现并验证前始终开放。Context 投递及应用决策仍由 G 负责，不属于本 Canonical Memory 读取契约。
 
@@ -75,6 +75,10 @@ document_metadata:
 
 **步骤 2 — 跨进程原子披露提交协议（消除 TOCTOU，I/O 期间不持锁）。**耗时传输、分块接收、解码、哈希、校验和响应构建必须在私有暂存区内完成，不得持有准入锁或处于提交事务中。暂存分块不可变且不可见。为在不跨网络 I/O 持锁的前提下消除读检与字节发射之间的 TOCTOU 竞态，权威撤销/状态转换（D 域 `FenceGeneration`、I 域 `PermissionEpoch`、恢复阶段切换）与每次受保护读取的披露提交（首字节 Sink Emission 提交及每个分块边界提交）必须纳入同一个跨进程原子串行域，构成单一线性化全序；仅靠单进程内互斥锁不合规。该跨进程串行化权威必须签发持久化、严格单调递增的 `fencing_token`，协调者或进程重启后须从 `persisted_max + 1` 续接，严禁归零、复用或回退。在首字节提交及每个分块提交边界，披露提交门控必须在同一串行域内原子校验调用方持有的 `fencing_token` 等于权威最新代际且 `(SnapshotId, RestoreGatePhase, PermissionEpoch, FenceGeneration, Canonical Commit)` 严格一致；任何挂起后恢复的旧进程若携带旧 `fencing_token` 尝试发射，必须在提交前原子拒绝（零字节发射并记录防篡改审计）。若撤销线性化早于某响应单元的披露提交，则该单元必须零字节发射；若披露提交早于撤销，则仅允许该已提交单元完成，并阻断全部后续分块。协调者不可用、超时或状态不确定时，必须零字节 fail-closed。对于改变持久状态的操作，另行在暂存成功后执行短时有界原子版本/元数据切换以记录提交决策。任何情况下，均不得在网络 I/O 或流式传输期间持有准入锁、排他锁或存储事务。
 
+**权威 `brain.sqlite` `fencing_token` 串行边界与全局 `D4 -> D1 -> D2 -> D3 -> D5` 锁序集成。**
+- **Phase 1 `brain.sqlite` 串行边界（V3 OD-01）：** 在 Phase 1（本地优先单节点）中，`fencing_token` 签发、持久化（进程或协调者重启后按 `persisted_max + 1` 续接）以及原子披露提交校验的权威跨进程串行域为持久化单写者 `brain.sqlite` 主存储（`SQLiteDurabilityProfile-V1`，见 `10-storage-consistency/storage-physical-consistency-contract.md` §2.3；以及 `10-storage-consistency/phase1-sqlite-intent-lease-short-txn-and-prepared-hidden-contract.md` 中严格在短时 `BEGIN IMMEDIATE` 事务内更新且 I/O 期间零持锁的单调计数器 `storage_fencing_clock`）。在 Phase 2+ 中，同一串行域不变量绑定至复制共识租约权威（`10-storage-consistency/five-domain-physical-consistency-and-lock-order.md` §2.5 的 `fencing_epoch` / `CoordinatorEpoch`）。
+- **全局五域锁序集成（`10-storage-consistency/five-domain-physical-consistency-and-lock-order.md` §3）：** 所有读路径准入、披露提交校验及交互的围栏/撤销转换必须严格遵守 **Rank 0（无锁 I/O 铁律）**——在持有任何 `D1`–`D5` 存储锁或活跃存储事务期间严禁发起网络 I/O、流式分块传输、Witness RPC 或远程权威调用——并遵守全局升序存储锁序 `Rank 1: D4 (Event Store) -> Rank 2: D1 (Primary Canonical: D1.a -> D1.b) -> Rank 3: D2 (Lexical Index) -> Rank 4: D3 (Vector Shard) -> Rank 5: D5 (External Carrier)`。跨越 `D1.a`（规范主表、`commit_watermark`、ForgetFence/屏障元数据）与 `D1.b`（`context_version_store`）的受保护读取必须在单一一致性快照内执行（严禁分裂快照读取及逆序获取 `D1.b -> D1.a` 或 `D2/D3 -> D1`）；锁获取超时（基准 5s）必须干净中止并 fail-closed 返回 `STORAGE_BUSY_RETRYABLE` 且零部分可见性。
+
 **冲突与重试语义。**对于改变持久状态的操作，稳定的事务/幂等键与负载摘要共同标识暂存操作。相同键和摘要的重复请求返回原提交结果；相同键搭配不同摘要属于冲突。这些返回原提交结果的幂等规则不适用于读取。读取 replay 必须视为一次新的受保护读取：必须依据当前权威重新执行完整的第 2 节准入顺序，绑定新的预期元组，并在发布前及后续每个流式分块前重新验证该元组。若预期版本、纪元、围栏代际、恢复投影或参与方集合已变化，则拒绝旧尝试、丢弃尚未发布的暂存内容，并要求基于新的权威快照重新尝试。权威未知、超时、租约丢失或状态不确定时必须 fail-closed。重试不得复用陈旧证据，也不得静默覆盖并发提交。
 
 ## 4. 恢复投影与读取原子性
@@ -87,10 +91,21 @@ document_metadata:
 
 内部决策必须区分纪元陈旧/过期、纪元权威不可用、ForgetFence 阻断/未知、恢复围栏/未知、证据缺失/不匹配、Canonical Commit 陈旧、快照冲突、准入租约失败及审计失败。对外响应必须通用，不得泄漏资源是否存在、受保护元数据、游标位置、凭据、令牌、Cookie 或原始证据。
 
+### 5.1 已注册线级错误与客户端响应映射表
+
+每类受保护读取失败都必须确定性地映射至 `08-bmcp-protocol/bmcp-operation-registry-and-error-crosswalk-contract.md`（§4.1–§4.3）中已注册的 RFC 9457 `bmcp_error` 对象及 JSON-RPC 2.0 应用错误码区间（`-32030`..`-32036`）。严禁复用或重载错误码 `-32020`（保留用于 `#3184` 历史 Schema 退役治理）。客户端与适配器必须仅基于 `bmcp_error.bmcp_category`、`retry_disposition` 与 `outcome_certainty` 进行程序化分支（严禁解析自由文本），且所有行的 `sanitized_detail` 必须保持通用且不披露敏感信息：
+
+| 内部受保护读取失败类别 | JSON-RPC 错误码 | `bmcp_category` | `error_type`（RFC 9457 URN） | MCP 错误通道 | `retry_disposition` | `outcome_certainty` | 客户端响应与非披露规则 |
+|---|---|---|---|---|---|---|---|
+| 证据缺失 / 格式错误 / 身份绑定不匹配（H） | `-32030` | `BMCP_IDENTITY_INVALID` | `urn:aimba:bmcp:error:identity-invalid` | 协议错误（JSON-RPC `error`） | `DO_NOT_RETRY` | `PROVEN_NONE` | 在访问存储前零字节拒绝；通用 `sanitized_detail`，不暴露原始证据或凭据 |
+| `PermissionEpoch` 陈旧/过期（I）、活跃 `ForgetFence` 抑制（D）或 Scope/能力拒绝 | `-32033` | `BMCP_AUTHORITY_OR_SCOPE_DENIED` | `urn:aimba:bmcp:error:authority-denied` | 协议错误（JSON-RPC `error`） | `DO_NOT_RETRY` | `PROVEN_NONE` | 对外折叠为单一非披露拒绝（`sanitized_detail` 严禁区分 ForgetFence、Scope/纪元拒绝或资源不存在）；零字节发射 |
+| Canonical Commit 陈旧、快照冲突、披露提交边界 `fencing_token` 陈旧，或准入租约争用/超时（`STORAGE_BUSY_RETRYABLE`） | `-32035` | `BMCP_TRANSIENT_BACKPRESSURE` | `urn:aimba:bmcp:error:transient-backpressure` | 工具执行错误（`result.isError: true`，`structuredContent.bmcp_error`） | `RETRY_SAME_KEY` *（依第 3 节读语义：作为全新受保护读取重试，重新执行完整第 2 节准入并绑定新快照与新 `fencing_token`）* | `PROVEN_NONE` *（发射前零字节中止）* | 丢弃未发布暂存内容并零字节中止；不得泄漏游标位置、提交版本或围栏代际 |
+| 纪元权威不可用、`ForgetFence` 未知/不可用、恢复围栏/未知（`RESTORE_FENCED` / `UNKNOWN`）、串行化协调者不可用/超时，或强制审计落盘失败 | `-32036` | `BMCP_OUTCOME_INDETERMINATE` | `urn:aimba:bmcp:error:outcome-indeterminate` | 工具执行错误（`result.isError: true`，`structuredContent.bmcp_error`） | `RECONCILE_FIRST` *（调用方等待权威/恢复就绪后重新执行完整第 2 节准入）* | `PROVEN_NONE` *（发射前零字节中止）* / `SIDE_EFFECT_UNKNOWN` *（若流式分块提交中途中断）* | 对未发布单元零字节 fail-closed；不得回退至缓存或披露恢复/围栏内部细节 |
+
 每次拒绝及租约生命周期转换都必须生成有序、防篡改的审计证据，且不含秘密或内容。共享准入获取/维持失败、最终发布栅栏验证失败或必要审计失败时，必须中止发布并丢弃暂存输出。消费侧纪元同步必须有界：单次尝试不超过 100 ms，最多三次，总计不超过 250 ms；某分区连续失败五次后，其本地断路器开启 30 秒。准入/转换等待必须有界；超时必须 fail-closed，不得回退到缓存或无限重试。
 
 ## 6. 冻结的实现债务与验收
 
-本文不代表任何实现已完成。另行授权的实现必须证明：(1) 认证证据绑定及纪元优先顺序；(2) 读取路径无绕过；(3) 并发只读快照；(4) 私有分块暂存且 I/O 期间不持锁；(5) 跨进程原子披露提交线性化、持久化单调 `fencing_token`（重启 `persisted_max + 1` 续接）、旧持有者零字节拒绝及协调者不可用零字节 fail-closed；(6) 正确的重试/冲突语义；(7) 恢复与 ForgetFence 竞态；(8) 尚未发布的暂存内容及获准响应单元的原子性，以及非披露错误；(9) 租约清理、无死锁及防篡改审计。
+本文不代表任何实现已完成。另行授权的实现必须证明：(1) 认证证据绑定及纪元优先顺序；(2) 读取路径无绕过；(3) 并发只读快照；(4) 私有分块暂存且 I/O 期间不持锁（Rank 0）；(5) Phase 1 由权威 `brain.sqlite` `fencing_token` 边界（Phase 2+ 由共识租约权威）支撑的跨进程原子披露提交线性化、持久化单调 `fencing_token`（重启 `persisted_max + 1` 续接）、旧持有者零字节拒绝及协调者不可用零字节 fail-closed；(6) 全局 `D4 -> D1 (D1.a -> D1.b) -> D2 -> D3 -> D5` 锁序合规、`D1.a`/`D1.b` 单快照一致读及 `STORAGE_BUSY_RETRYABLE` 争用超时处理；(7) 正确的重试/冲突语义及恢复与 ForgetFence 竞态；(8) 尚未发布的暂存内容及获准响应单元的原子性，并确定性映射至已注册的 `-32030`/`-32033`/`-32035`/`-32036` `bmcp_error` 响应且 `sanitized_detail` 不披露敏感信息；(9) 租约清理、无死锁及防篡改审计。
 
 本契约不修改任何可执行实现，也不规定物理存储引擎细节或源码行号。双语镜像必须保持相同的规范要求与元数据。

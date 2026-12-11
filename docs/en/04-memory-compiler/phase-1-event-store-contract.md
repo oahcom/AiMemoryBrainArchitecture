@@ -1,6 +1,8 @@
 # Phase 1 Event Store Contract
 
-Status: DECIDED semantics / CANDIDATE implementation seam.
+> **SUPERSEDED / NON-NORMATIVE REDIRECT (`GOV-DOC-002`):** This legacy Phase 1 mirror is superseded by the active normative successor [`04-memory-compiler/event-store-contract.md`](../../../04-memory-compiler/event-store-contract.md) (English mirror: [`docs/en/04-memory-compiler/event-store-contract.md`](./event-store-contract.md)). Consult the successor for all authoritative Phase 1 Event Store requirements, including the `RECEIVED` ingress boundary prior to Scope authorization.
+
+Status: Superseded / Informative historical record (originally: DECIDED semantics / CANDIDATE implementation seam).
 
 The Event Store is the durable custody boundary for source Events. Accepted means Event metadata, payload reference/integrity, idempotency identity, receipt and recoverable processing intent are durably committed. Accepted does not mean compiled, verified, indexed or canonical.
 
