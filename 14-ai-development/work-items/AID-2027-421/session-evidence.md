@@ -48,11 +48,11 @@ AID-2027-421 — PR #3238 (Closes #3100, #3104, #3122; umbrella #1873) for `08-b
 ## Session role / use case
 AI-assisted provenance registration of AID-2027-421 for PR #3238, overlap stripping of `h-idempotency-namespace-and-replay-boundary-contract.md`, local validator execution, and PR metadata binding.
 ## Session identity
-- Effective timestamp: 2026-12-11T03:48:22Z
+- Effective timestamp: 2026-12-11T06:20:00Z
 implementing_ai_session: de137faa-ccda-45e1-a49e-fbd341c2ab56
 ## Actual AI input
 Captured verbatim in `14-ai-development/work-items/AID-2027-421/prompt-v1.md` (SHA-256 `63fc3402e1d2d123981df0b14048c0d7ed41e2ed6125e9772f9f921eaf7a4a33`, 580 bytes, blob `da49637dce655fbba3e2b7c5dcb70ee235bff27c`).
 ## AI-visible output
-- Base: `release/2026-12-11` @ `base_commit_sha` `88ec0983d2d39b085fe346dda07566c610d26a84`.
+- Base: `release/2026-12-11` @ `base_commit_sha` `1f8951c616543f016acb9291eaf81462b4ef7876`.
 - Claim: `AID-2027-421` claimed and bound to PR #3238 (Closes `#3100`, `#3104`, `#3122`; umbrella `#1873` `LEGACY_UNDECLARED`).
 - Scope: `08-bmcp-protocol/protocol-baseline-bundle-manifest-and-cross-layer-contract.md` (+ EN/ZH mirrors) and `14-ai-development/work-items/AID-2027-421/{manifest.yaml,prompt-v1.md,session-evidence.md}` (6 files total, zero overlap with PR #3350 and PR #3597).

@@ -12,7 +12,7 @@ attribution: "User-authorized AI-assisted authoring of PR #3238 architecture spe
 date: "2026-12-10"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-11
-base_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
+base_commit_sha: "1f8951c616543f016acb9291eaf81462b4ef7876"
 pull_request: 3238
 scope:
   objective: "Deliver standalone zero-collision Pure-Arch normative specification contract for PR #3238 (Closes #3100, #3104, #3122) with bound AID-2027-421 Session Evidence."
