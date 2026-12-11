@@ -1,0 +1,12 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261211T084756Z-pr3911-57f2d1b0
+work_item_id: AID-2027-705
+actor: oahcom
+created_at: '2026-12-11T08:47:56Z'
+reason: 'Rollup PR #3911 absorbs closed predecessor PR claim (Track CH27)'
+related_pr: 3911
+claim_ref_sha: cc539adac5dd1a03c69850a37d027bc0209c30e1
+issue_number: 3198
+source_branch: docs/issue-3198-cog-20261209-02-lifecycle-relation-exact-lineage-contract
+repository: oahcom/AiMemoryBrainArchitecture
