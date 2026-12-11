@@ -2056,6 +2056,28 @@ class OrphanClaimRefBaselineTests(unittest.TestCase):
                 os.chdir(previous)
 
 
+    def test_production_orphan_baseline_pins_aid_2027_1054_and_1066(self):
+        baseline_path = (
+            Path(__file__).resolve().parent / "baselines" / "aid-claim-orphan-refs.txt"
+        )
+        entries = {}
+        for raw_line in baseline_path.read_text(encoding="utf-8").splitlines():
+            line = raw_line.strip()
+            if not line or line.startswith("#"):
+                continue
+            parts = line.split()
+            self.assertEqual(len(parts), 2, f"Malformed baseline entry: {raw_line!r}")
+            entries[parts[0]] = parts[1]
+        self.assertEqual(
+            entries.get("AID-2027-1054"),
+            "6981b9e68e08f44008cd4b823d2a2f4e0d14cde4",
+        )
+        self.assertEqual(
+            entries.get("AID-2027-1066"),
+            "c72d25639571977d978ce85e9683b10e2ee5b4bd",
+        )
+
+
 class LegacyLowercaseClaimedBaselineTests(unittest.TestCase):
     """Legacy lowercase status: claimed is exempt only when exact SHA is pinned."""
 
