@@ -2018,6 +2018,44 @@ class OrphanClaimRefBaselineTests(unittest.TestCase):
                 os.chdir(previous)
 
 
+
+    def test_aid_2027_1066_exact_sha_pin_passes_and_wrong_sha_fails_closed(self):
+        pinned_sha = "c72d25639571977d978ce85e9683b10e2ee5b4bd"
+        baseline = f"AID-2027-1066 {pinned_sha}\n"
+        with tempfile.TemporaryDirectory() as temp:
+            repo, _ = init_repo(Path(temp))
+            real_sha = commit_file(repo, "marker.txt", "orphan-1066\n", "orphan 1066")
+            git(repo, "update-ref", "refs/heads/aid-claims/AID-2027-1066", real_sha)
+            path = repo / checker.ORPHAN_BASELINE
+            path.parent.mkdir(parents=True, exist_ok=True)
+            previous = Path.cwd()
+            os.chdir(repo)
+            try:
+                path.write_text(f"AID-2027-1066 {real_sha}\n", encoding="utf-8")
+                records, problems = checker.read_aid_claim_records(
+                    {"AID-2027-1066": real_sha}
+                )
+                self.assertEqual(problems, [])
+                self.assertEqual(records, {})
+
+                path.write_text(baseline, encoding="utf-8")
+                self.assertNotEqual(real_sha, pinned_sha)
+                records_bad, problems_bad = checker.read_aid_claim_records(
+                    {"AID-2027-1066": real_sha}
+                )
+                self.assertEqual(records_bad, {})
+                self.assertTrue(
+                    any(
+                        "CLAIM_INVALID AID-2027-1066" in p
+                        and "exactly one of records/" in p
+                        for p in problems_bad
+                    ),
+                    problems_bad,
+                )
+            finally:
+                os.chdir(previous)
+
+
 class LegacyLowercaseClaimedBaselineTests(unittest.TestCase):
     """Legacy lowercase status: claimed is exempt only when exact SHA is pinned."""
 
