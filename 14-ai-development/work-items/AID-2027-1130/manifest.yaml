@@ -1,0 +1,227 @@
+work_item_id: AID-2027-1130
+title: 'fix(sec-storage): converge 06-13 security, storage & Layer-12 cross-layer contracts (Track 3)'
+class: ARCHITECTURE
+risk: UNASSESSED
+risk_rationale: 'Governance and provenance registration for PR #3990 (#1872, #1867); zero crates/** changes.'
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: 'User-authorized AI-assisted authoring and provenance registration for PR #3990 (AID-2027-1130).'
+date: '2026-12-11'
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: release/2026-12-12
+base_commit_sha: c72d25639571977d978ce85e9683b10e2ee5b4bd
+pull_request: 3990
+scope:
+  objective: 'Converge 06-13 security, storage consistency, and Layer-12 cross-layer architecture contracts (four-tier offline lease ceilings, PermissionEpoch resync timeout, Pending Joint D/I Ratification, F-05 assertion, D5 GC livelock closure, pure-architecture authority in 06, Layer-12 three-axis state machine) for PR #3990 (Refs #1872, Refs #1867) with 1-to-1 Work Item AID-2027-1130 Session Evidence.'
+  in_scope:
+    - 06-memory-context/context-versioning.md
+    - 08-bmcp-protocol/production-read-path-authority-and-restore-fence-gating-contract.md
+    - 09-security-governance/envelope-encryption-worm-crypto-erasure-and-rats-contract.md
+    - 09-security-governance/forget-anti-rollback-recovery-addendum.md
+    - 09-security-governance/local-hardware-witness-keychain-attestation-and-offline-lease-contract.md
+    - 10-storage-consistency/five-domain-physical-consistency-and-lock-order.md
+    - 10-storage-consistency/unified-forget-restore-fenced-witness-contract.md
+    - 12-testing-and-acceptance/cross-module-conformance-guide.md
+    - 12-testing-and-acceptance/invariant-coverage-matrix.md
+    - 13-engineering-decisions/adr/ADR-TEC-010.en.md
+    - 13-engineering-decisions/adr/ADR-TEC-010.md
+    - docs/en/06-memory-context/context-versioning.md
+    - docs/en/08-bmcp-protocol/production-read-path-authority-and-restore-fence-gating-contract.md
+    - docs/en/09-security-governance/envelope-encryption-worm-crypto-erasure-and-rats-contract.md
+    - docs/en/09-security-governance/forget-anti-rollback-recovery-addendum.md
+    - docs/en/09-security-governance/local-hardware-witness-keychain-attestation-and-offline-lease-contract.md
+    - docs/en/10-storage-consistency/five-domain-physical-consistency-and-lock-order.md
+    - docs/en/10-storage-consistency/unified-forget-restore-fenced-witness-contract.md
+    - docs/en/12-testing-and-acceptance/cross-module-conformance-guide.md
+    - docs/en/12-testing-and-acceptance/invariant-coverage-matrix.md
+    - docs/zh-CN/06-memory-context/context-versioning.md
+    - docs/zh-CN/08-bmcp-protocol/production-read-path-authority-and-restore-fence-gating-contract.md
+    - docs/zh-CN/09-security-governance/envelope-encryption-worm-crypto-erasure-and-rats-contract.md
+    - docs/zh-CN/09-security-governance/forget-anti-rollback-recovery-addendum.md
+    - docs/zh-CN/09-security-governance/local-hardware-witness-keychain-attestation-and-offline-lease-contract.md
+    - docs/zh-CN/10-storage-consistency/five-domain-physical-consistency-and-lock-order.md
+    - docs/zh-CN/10-storage-consistency/unified-forget-restore-fenced-witness-contract.md
+    - docs/zh-CN/12-testing-and-acceptance/cross-module-conformance-guide.md
+    - docs/zh-CN/12-testing-and-acceptance/invariant-coverage-matrix.md
+    - 14-ai-development/work-items/AID-2027-1130/manifest.yaml
+    - 14-ai-development/work-items/AID-2027-1130/prompt-v1.md
+    - 14-ai-development/work-items/AID-2027-1130/session-evidence.md
+  out_of_scope:
+    - Modifying crates/** or 14-ai-development/work-items/INDEX.md.
+    - Weakening CI gate scripts or assertions.
+  acceptance_criteria:
+    - 'All local governance, hygiene, schema, session identity, and registry validators exit 0 for PR #3990 (AID-2027-1130).'
+evidence:
+  record: 14-ai-development/work-items/AID-2027-1130/session-evidence.md
+  prompt: 14-ai-development/work-items/AID-2027-1130/prompt-v1.md
+  session: 14-ai-development/work-items/AID-2027-1130/session-evidence.md
+  implementation: 06-memory-context/context-versioning.md
+documentation:
+  - path: 06-memory-context/context-versioning.md
+    relationship: normative
+    blob_sha: 0d5a87009f410439fc6d7c01baba962353b1f14e
+  - path: 08-bmcp-protocol/production-read-path-authority-and-restore-fence-gating-contract.md
+    relationship: normative
+    blob_sha: ab2c19baa71a0816f53dd1cdf4771bfc201405e1
+  - path: 09-security-governance/envelope-encryption-worm-crypto-erasure-and-rats-contract.md
+    relationship: normative
+    blob_sha: 00ca2f5ece9974d8e0d21a63d11eb2b456a46742
+  - path: 09-security-governance/forget-anti-rollback-recovery-addendum.md
+    relationship: normative
+    blob_sha: 85be580be5f3cd5172f1f06cda6e168d86021795
+  - path: 09-security-governance/local-hardware-witness-keychain-attestation-and-offline-lease-contract.md
+    relationship: normative
+    blob_sha: 133d042519870b7258626f3a0deefcc45bdb9ae2
+  - path: 10-storage-consistency/five-domain-physical-consistency-and-lock-order.md
+    relationship: normative
+    blob_sha: 7da4f2d96fe294389acad80552bc01cc95bcf935
+  - path: 10-storage-consistency/unified-forget-restore-fenced-witness-contract.md
+    relationship: normative
+    blob_sha: 1923232c8acbc0cd5233b71811d5290313cdf8fb
+  - path: 12-testing-and-acceptance/cross-module-conformance-guide.md
+    relationship: normative
+    blob_sha: fb38773aefccd3c85217ef5bb032728fa6404705
+  - path: 12-testing-and-acceptance/invariant-coverage-matrix.md
+    relationship: normative
+    blob_sha: 07f56fad94319b95276586013132a2cd944616b7
+  - path: 13-engineering-decisions/adr/ADR-TEC-010.en.md
+    relationship: normative
+    blob_sha: 6166cea74250f8803d161df0449e625efe707880
+  - path: 13-engineering-decisions/adr/ADR-TEC-010.md
+    relationship: normative
+    blob_sha: 1faf10c5288d314d45366c2e35c82a3a9b38ee7b
+  - path: docs/en/06-memory-context/context-versioning.md
+    relationship: normative
+    blob_sha: 56012b9a4589b15b21ef6b254d5188053b8cc63d
+  - path: docs/en/08-bmcp-protocol/production-read-path-authority-and-restore-fence-gating-contract.md
+    relationship: normative
+    blob_sha: 4a68ed20826c0d5746d003cc9ea18843e48cec1a
+  - path: docs/en/09-security-governance/envelope-encryption-worm-crypto-erasure-and-rats-contract.md
+    relationship: normative
+    blob_sha: c55cd0d3ee4f80e1d7c5a5f094e9e12a373af88a
+  - path: docs/en/09-security-governance/forget-anti-rollback-recovery-addendum.md
+    relationship: normative
+    blob_sha: 6d515efc813967ab13e0eef62b307463c611d620
+  - path: docs/en/09-security-governance/local-hardware-witness-keychain-attestation-and-offline-lease-contract.md
+    relationship: normative
+    blob_sha: 72926fc15df61aeb467ad2e52339e8accb311b52
+  - path: docs/en/10-storage-consistency/five-domain-physical-consistency-and-lock-order.md
+    relationship: normative
+    blob_sha: fa639570f5359105ee441816f28abd31e009baf4
+  - path: docs/en/10-storage-consistency/unified-forget-restore-fenced-witness-contract.md
+    relationship: normative
+    blob_sha: 393fa618f752dd03a11ab001634167dfdcb0a543
+  - path: docs/en/12-testing-and-acceptance/cross-module-conformance-guide.md
+    relationship: normative
+    blob_sha: c79420d93591db369b4f0f32b74ef3e8229191b6
+  - path: docs/en/12-testing-and-acceptance/invariant-coverage-matrix.md
+    relationship: normative
+    blob_sha: 74d6df71a0b0a55d54958cb0cfad49038609db79
+  - path: docs/zh-CN/06-memory-context/context-versioning.md
+    relationship: normative
+    blob_sha: 6b335ac41d60415e7152d1911c6af111d8efb22c
+  - path: docs/zh-CN/08-bmcp-protocol/production-read-path-authority-and-restore-fence-gating-contract.md
+    relationship: normative
+    blob_sha: d1d686b190934897aff140b1caaf02ff7c5e2f3a
+  - path: docs/zh-CN/09-security-governance/envelope-encryption-worm-crypto-erasure-and-rats-contract.md
+    relationship: normative
+    blob_sha: ba69b22c7d23181bafe739332b1dcd081f89c288
+  - path: docs/zh-CN/09-security-governance/forget-anti-rollback-recovery-addendum.md
+    relationship: normative
+    blob_sha: 1d2db4f84fbe16b0fa9ce77d2744dbeb27569120
+  - path: docs/zh-CN/09-security-governance/local-hardware-witness-keychain-attestation-and-offline-lease-contract.md
+    relationship: normative
+    blob_sha: 687553546ab6bdddf8909140407f57a7cb800a88
+  - path: docs/zh-CN/10-storage-consistency/five-domain-physical-consistency-and-lock-order.md
+    relationship: normative
+    blob_sha: d1d5b3324abd71e979d36c698ec2a75857cda7f5
+  - path: docs/zh-CN/10-storage-consistency/unified-forget-restore-fenced-witness-contract.md
+    relationship: normative
+    blob_sha: 1e59168e8c56434ef580c663a91e7a4c738e2051
+  - path: docs/zh-CN/12-testing-and-acceptance/cross-module-conformance-guide.md
+    relationship: normative
+    blob_sha: 32b52502420b8dd3a210be2d70ce9a758f05fa92
+  - path: docs/zh-CN/12-testing-and-acceptance/invariant-coverage-matrix.md
+    relationship: normative
+    blob_sha: fa2016a74eb7320afa8eaa2d636085cdea1ed4ef
+  - path: 14-ai-development/work-items/AID-2027-1130/manifest.yaml
+    relationship: evidence
+  - path: 14-ai-development/work-items/AID-2027-1130/prompt-v1.md
+    relationship: reference
+  - path: 14-ai-development/work-items/AID-2027-1130/session-evidence.md
+    relationship: evidence
+implementation:
+  status: IMPLEMENTED
+  summary: Converged 29 Track 3 architecture and bilingual mirror docs across layers 06-13 and registered AID-2027-1130 provenance bundle.
+  files_changed:
+    - 06-memory-context/context-versioning.md
+    - 08-bmcp-protocol/production-read-path-authority-and-restore-fence-gating-contract.md
+    - 09-security-governance/envelope-encryption-worm-crypto-erasure-and-rats-contract.md
+    - 09-security-governance/forget-anti-rollback-recovery-addendum.md
+    - 09-security-governance/local-hardware-witness-keychain-attestation-and-offline-lease-contract.md
+    - 10-storage-consistency/five-domain-physical-consistency-and-lock-order.md
+    - 10-storage-consistency/unified-forget-restore-fenced-witness-contract.md
+    - 12-testing-and-acceptance/cross-module-conformance-guide.md
+    - 12-testing-and-acceptance/invariant-coverage-matrix.md
+    - 13-engineering-decisions/adr/ADR-TEC-010.en.md
+    - 13-engineering-decisions/adr/ADR-TEC-010.md
+    - docs/en/06-memory-context/context-versioning.md
+    - docs/en/08-bmcp-protocol/production-read-path-authority-and-restore-fence-gating-contract.md
+    - docs/en/09-security-governance/envelope-encryption-worm-crypto-erasure-and-rats-contract.md
+    - docs/en/09-security-governance/forget-anti-rollback-recovery-addendum.md
+    - docs/en/09-security-governance/local-hardware-witness-keychain-attestation-and-offline-lease-contract.md
+    - docs/en/10-storage-consistency/five-domain-physical-consistency-and-lock-order.md
+    - docs/en/10-storage-consistency/unified-forget-restore-fenced-witness-contract.md
+    - docs/en/12-testing-and-acceptance/cross-module-conformance-guide.md
+    - docs/en/12-testing-and-acceptance/invariant-coverage-matrix.md
+    - docs/zh-CN/06-memory-context/context-versioning.md
+    - docs/zh-CN/08-bmcp-protocol/production-read-path-authority-and-restore-fence-gating-contract.md
+    - docs/zh-CN/09-security-governance/envelope-encryption-worm-crypto-erasure-and-rats-contract.md
+    - docs/zh-CN/09-security-governance/forget-anti-rollback-recovery-addendum.md
+    - docs/zh-CN/09-security-governance/local-hardware-witness-keychain-attestation-and-offline-lease-contract.md
+    - docs/zh-CN/10-storage-consistency/five-domain-physical-consistency-and-lock-order.md
+    - docs/zh-CN/10-storage-consistency/unified-forget-restore-fenced-witness-contract.md
+    - docs/zh-CN/12-testing-and-acceptance/cross-module-conformance-guide.md
+    - docs/zh-CN/12-testing-and-acceptance/invariant-coverage-matrix.md
+  tests:
+    - python3 scripts/ci/check_repository_hygiene.py
+    - python3 scripts/ci/check_work_item_registry.py --tree HEAD --root .
+    - python3 scripts/ci/check_work_item_manifest_schema.py
+    - python3 scripts/ci/check_session_identity.py
+    - python3 scripts/ci/check_manifest_base_pointers.py
+    - python3 scripts/ci/check_work_item_placeholders.py
+session_evidence:
+  - role: 'Worker session for PR #3990 (#1872, #1867) AID-2027-1130 provenance registration.'
+    issue_refs:
+      - '#1872'
+      - '#1867'
+    implementing_ai_session: NOT_EXPOSED_BY_PLATFORM
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-1130/prompt-v1.md
+    executed_prompt_sha256: f50e63ea7690e335960b8cce9551c7b7dc59d5984cc3d73db2e2d3daf7afa8ae
+    executed_prompt_bytes: 228
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: 14-ai-development/work-items/AID-2027-1130/session-evidence.md
+prompt_file: 14-ai-development/work-items/AID-2027-1130/prompt-v1.md
+prompt_sha256: f50e63ea7690e335960b8cce9551c7b7dc59d5984cc3d73db2e2d3daf7afa8ae
+prompt_bytes: 228
+prompt_file_blob_sha: 9b926dcfbd1cb7838b0596229c406d48fcb4ce21
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_EXPOSED_BY_PLATFORM
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - 14-ai-development/work-items/AID-2027-1130/session-evidence.md
+    - 14-ai-development/work-items/AID-2027-1130/prompt-v1.md
+  blocker_reason: Remote CI completion and Owner acceptance remain pending.
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
