@@ -28,7 +28,7 @@ prompt_file_blob_sha: "eebf174a9f92f8627bbdeeca98efab8b81f0c95c"
 prompt_file_commit_sha: null
 prompt_commit_trace_initial_registration: true
 prompt_status: EXECUTED
-prompt_provenance: VERIFIED
+prompt_provenance: NOT_AVAILABLE
 
 scope:
   objective: >-
@@ -102,7 +102,7 @@ session_evidence:
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-079/prompt-v1.md"
     executed_prompt_sha256: "8dbc5de5bc1de9f6e2a418d7bf35f91a79bb2b484728f20dfaae02f0a6c93e78"
     executed_prompt_bytes: 652
-    executed_prompt_provenance: VERIFIED
+    executed_prompt_provenance: NOT_AVAILABLE
     prompt_file_blob_sha: "eebf174a9f92f8627bbdeeca98efab8b81f0c95c"
     prompt_file_commit_sha: null
 
