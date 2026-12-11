@@ -45,7 +45,7 @@ document_metadata:
 - 文档 ID：DOMAIN-ENTITIES-001
 - 版本：1.0
 - 源规范：[规范性原文](../../../02-domain-model/core-entities.md)
-- 源版本： 127a9805b5c60887926e34b79b733d5f71356194
+- 源版本： 74eb1a61036304f1fd8f39d4b7a2f32ba0d8d3cd
 - 对应英文：[Core Domain Entities](../../en/02-domain-model/core-entities.md)
 - 状态：除非另有明确标记，否则语义为 DECIDED
 - Owner：Memory Domain Model（MB-01）
@@ -142,17 +142,18 @@ Fact 不是 Verified Claim 的别名，也不是客观真理标志。
 |---|---|---|
 | entity_id | OpaqueId，必填 | 稳定且永不复用 |
 | entity_type | String/enum，必填 | person、organization、project、agent、device、place、artifact、environment、concept |
-| canonical_label | String，必填 | 首选展示名称 |
-| aliases | AliasRecord[]，必填 | 带时间和 Scope 限定的别名 |
+| canonical_label | String，必填 | 首选展示名称（`current_profile_revision_id` 所指不可变 `EntityProfileRevision` 的只读当前投影） |
+| aliases | AliasRecord[]，必填 | 带时间和 Scope 限定的别名（`current_profile_revision_id` 所指不可变 `EntityProfileRevision` 的只读当前投影） |
 | identity_status | Enum，必填 | 规范小写枚举 `provisional`、`resolved`、`merged`、`split`、`retired`（`current_version_id` 所指 `EntityIdentityRevision` 的当前投影） |
 | scope_refs | ScopeRef[]，必填 | 命名空间 |
-| external_identifiers | ExternalId[]，必填 | 带命名空间的标识符；唯一性受 Scope 限定 |
+| external_identifiers | ExternalId[]，必填 | 带命名空间的标识符；唯一性受 Scope 限定（`current_profile_revision_id` 所指不可变 `EntityProfileRevision` 的只读当前投影） |
 | created_at | Instant，必填 | 创建时间 |
 | current_version_id | OpaqueId，必填 | 指向当前活跃的不可变 `EntityIdentityRevision`（`revision_id`） |
+| current_profile_revision_id | OpaqueId，必填 | 指向当前活跃的不可变 `EntityProfileRevision`（`profile_revision_id`）；仅档案更新时经 CAS 原子推进且不覆写历史修订 |
 | merged_into_entity_id | OpaqueId，可空 | `identity_status == merged` 时必填（由当前 `EntityIdentityRevision` 投影） |
 | identity_evidence_refs | OpaqueId[]，必填 | 归属于每条不可变 `EntityIdentityRevision` 的非空身份解析证据或暂定原因（`#1116`；此处为当前修订投影） |
 
-**不可变 `EntityIdentityRevision`、Profile Revision 边界与 `SplitAllocationRecord` 契约（`#1116`、`#1167`）：** 每次身份状态变更均追加一条不可变 `EntityIdentityRevision`，归属字段 `(revision_id, entity_id, identity_status, identity_evidence_refs, transition_reason, actor_ref, scope_refs, recorded_at, profile_revision_ref, merged_into_entity_id?, split_successor_refs?, split_allocation_records?)`，并原子推进 `Entity.current_version_id`。描述性档案属性（`canonical_label`、`aliases`、`external_identifiers`）作为不可变 `EntityProfileRevision` 快照独立版本化，并由 `profile_revision_ref` 精确绑定；任何身份修订均严禁覆写既有身份修订或档案修订，从而使历史身份状态、精确 `identity_evidence_refs` 以及对应时刻生效的标签/别名/外部标识符均可确定性恢复。对于 `resolved → split`，每条受影响的历史引用均通过不可变 `SplitAllocationRecord` `(historical_ref, target_successor_entity_id | AMBIGUOUS_REQUIRES_GOVERNANCE, evidence_refs, recorded_at)` 进行确定性映射而不原地改写已提交记录；任何缺少唯一分配记录的历史引用 MUST 按 fail-closed 处理，严禁猜测默认后继。每次转换 MUST 基于 `Entity.current_version_id` 执行 CAS，强制实施 `idempotency_key` + 规范请求摘要语义（同键同摘要幂等返回已提交修订，同键异摘要按冲突 fail-closed），将新修订、指针推进及重定向/拆分边作为一个零部分写入的原子单元提交，并与 Owner D 的 Canonical Reference Migration 严格以异步下游消费者方式协同（下游迁移严禁改写已提交历史记录或回滚已提交的身份转换）。
+**不可变 `EntityIdentityRevision`、`EntityProfileRevision` 推进与 `SplitAllocationRecord` 契约（`#1116`、`#1167`）：** 每次身份状态变更均追加一条不可变 `EntityIdentityRevision`，归属字段 `(revision_id, entity_id, identity_status, identity_evidence_refs, transition_reason, actor_ref, scope_refs, recorded_at, profile_revision_ref, merged_into_entity_id?, split_successor_refs?, split_allocation_records?)`，并原子推进 `Entity.current_version_id`。`Entity` 上的描述性档案属性（`canonical_label`、`aliases`、`external_identifiers`）均为 `Entity.current_profile_revision_id` 所指活跃不可变 `EntityProfileRevision` 的只读投影；仅档案变更（`identity_status` 不变）MUST 追加新的不可变 `EntityProfileRevision` 并经 CAS 原子推进 `Entity.current_profile_revision_id`，严禁修改或覆写既有 `EntityIdentityRevision` 或 `EntityProfileRevision`，同时每条 `EntityIdentityRevision.profile_revision_ref` 固定绑定该身份修订生效时的档案快照。对于 `resolved → split`，每条受影响的历史引用均通过不可变 `SplitAllocationRecord` `(allocation_id, historical_ref, target_successor_entity_id | AMBIGUOUS_REQUIRES_GOVERNANCE, supersedes_allocation_id?, evidence_refs, recorded_at)` 确定性映射而不原地改写已提交记录；对 `AMBIGUOUS_REQUIRES_GOVERNANCE` 记录的治理消歧 MUST 追加携带 `supersedes_allocation_id` 的新不可变 `SplitAllocationRecord` 而非原地覆写，除非 `historical_ref` 恰好存在唯一一条未被取代的权威分配记录，否则解析 MUST 保持 fail-closed。每次身份转换 MUST 基于 `Entity.current_version_id` 执行 CAS，并在同一零部分写入的原子事务单元中提交：(1) 新 `EntityIdentityRevision`；(2) `Entity.current_version_id`（及同步更新时的 `current_profile_revision_id`）；(3) 不可变重定向/拆分/分配边；(4) 按 `(entity_id, request_identity, idempotency_key)` 限定唯一范围的持久化幂等记录 `(entity_id, request_identity, idempotency_key, canonical_request_digest, committed_revision_id)`，其中 `canonical_request_digest` 对 `(entity_id, expected_version_id, target_identity_status, identity_evidence_refs, transition_reason, actor_ref, scope_refs, target_refs_or_allocations)` 计算摘要（同摘要重放返回 `committed_revision_id`，冲突摘要 fail-closed）；(5) 持久化交接记录 `EntityMigrationOutboxEvent(event_id, entity_id, revision_id, transition_kind, redirect_or_split_edges, created_at)`。Owner D 的 Canonical Reference Migration 以至少一次重试、按 `(event_id, revision_id)` 去重的消费端幂等以及重复/乱序消重机制异步消费 `EntityMigrationOutboxEvent`，且 MUST NEVER 改写已提交历史记录或回滚已提交的 `EntityIdentityRevision`。
 
 名称相同不能证明身份相同。依据 Owner 裁决（`#1167`，规范矩阵见 `02-domain-model/domain-model-overview.md` §3.5），`identity_evidence_refs` 为每条 `EntityIdentityRevision` 上的必填非空字段（`#1116`）；规范 `identity_status` 枚举值为小写 `provisional | resolved | merged | split | retired`，仅允许 `provisional → resolved`、`resolved → merged`、`resolved → split`、`resolved → retired`（离开 `merged`/`split`/`retired` 终态以及 `provisional → merged` 均硬性拒绝，`provisional_entity_cannot_be_merge_source`）。`provisional` 可读可排序但不可作为权威关联键；`resolved` 为权威状态；`merged` 通过不可变重定向边解析且严禁改写历史引用（`entity_merge_redirects_without_rewriting_history`）；`split` 仅通过显式 `predecessor → successor` 边与不可变 `SplitAllocationRecord` 解析（未分配时 fail-closed）；`retired` 不在常规查询中提供服务、保留历史引用可解析性且禁止原地恢复（回归须创建带血缘的新 `Entity` 身份）。
 
