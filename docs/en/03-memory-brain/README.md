@@ -5,7 +5,7 @@ document_metadata:
   steward: "user-authorized operator (delegated by account owner)"
   lifecycle:
     approval:
-      decision_status: Approved
+      decision_status: Under-Review
       approver: "Architecture Governance"
       decision_date: "2026-12-01"
       approved_version:
@@ -40,12 +40,14 @@ document_metadata:
       - candidate
     canonical_conflict_status: None
     canonical_conflict_resolution: null
-    normative_status: Normative
+    normative_status: Informative
   bilingual_counterpart:
     source: "03-memory-brain/README.md"
     en: null
     zh-CN: "docs/zh-CN/03-memory-brain/README.md"
 ---
+
+> Source revision: `ec2d457c11080ab003cdd5757417c8ae8c94423f`
 
 # Memory Brain — Reading Guide
 
@@ -63,6 +65,7 @@ document_metadata:
 6. [Canonical Commit and Cursor Semantics](commit-cursor-semantics.md) — distinct cursor namespaces.
 7. [Forget Fence and Completion Contract](../01-system-architecture/forget-fence-and-completion-contract.md) — D-owned suppression and proof boundary.
 8. [Forget Fence Operation and Publication Gate](forget-fence-operation-and-publication-gate.md) — operation-level linearization, race and JF-10/COC decisions.
+9. [Memory Brain Guide](memory-brain-guide.md) — informative companion guide to the D-owned source specifications.
 
 ## Authority and status
 

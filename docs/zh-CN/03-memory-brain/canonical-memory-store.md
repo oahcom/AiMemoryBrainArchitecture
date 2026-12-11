@@ -23,7 +23,7 @@ document_metadata:
     evidence_verification:
       verification_status: Verified
       last_verified_date: null
-      last_verification_note: "Historical source restored; §17 Fence-owner wording is explicitly superseded by AID-2026-089. Candidate only; no D Owner acceptance, cross-owner acceptance, implementation or production conformance is asserted."
+      last_verification_note: "§17 rewritten in-place to bind Forget Fence authority solely to AID-2026-089 and 01-system-architecture/forget-fence-and-completion-contract.md; temporary conflict banner removed. Candidate only; no D Owner acceptance, cross-owner acceptance, implementation or production conformance is asserted."
     usage_status: Active
     modification_status: Pending-Reapproval
     supersession:
@@ -36,7 +36,7 @@ document_metadata:
       archival_reference: null
   authority:
     canonical_status: Non-Canonical
-    canonical_scope: "D canonical Memory identity, immutable version, lifecycle and canonical commit/change-feed semantics (historical candidate; Fence boundary controlled by AID-2026-089)"
+    canonical_scope: "D canonical Memory identity, immutable version, lifecycle and canonical commit/change-feed semantics (Forget Fence authority bound solely to AID-2026-089 and 01-system-architecture/forget-fence-and-completion-contract.md)"
     canonical_scope_id: "memory-brain/canonical-memory-store"
     canonical_scope_keywords:
       - canonical-memory-store
@@ -51,8 +51,6 @@ document_metadata:
     en: "docs/en/03-memory-brain/canonical-memory-store.md"
 ---
 # Canonical Memory Store（权威记忆存储）
-
-> **权威边界与状态声明。** 依据上方 `GOV-DOC-002` 元数据块，本文档分类为 `normative_status: Normative` 与 `usage_status: Active`，其审批与变更控制状态仍为 `decision_status: Under-Review`、`modification_status: Pending-Reapproval` 及 `approval_applicability: Not-Applicable-To-Current-Version`（权威源文档为 `canonical_status: Candidate`，语言镜像为 `Non-Canonical`）——规范分类与审批完成状态相互独立，本声明不宣称已完成 Owner D 或跨 Owner 最终批准。其历史 §17 中关于 Fence 归属的表述已由 `AID-2026-089`（PR #1232，合并提交 `d914e8a1f8a1ba24c21c41a9249489d544388185`）替代：D 是 `ForgetOperation` 身份／状态及 `ForgetFence` Generation／Cursor 的唯一逻辑签发权威；Storage 本地 Fence 行只能是源自 D、可重建的投影；I 负责授权、全局政策及 Global Forget Completion。不得将 §17 解读为 I 拥有 Fence 签发权，或 Storage 拥有独立 Fence 权威。凡标注为 `Pending Joint D/I Ratification` 的跨权威 D/I 联合条款（包括 §9 中提议的保留期不变量 `tombstone_retention_ttl > max_backup_retention_ttl`；参见 `14-ai-development/work-items/AID-2026-001/owner-d-i-forget-authority-matrix.md` 第 4 节的提议双边边界澄清）均明确处于提议态，在 Owner D 与 Owner I 双方明确批准前不具规范约束力。
 
 ## 1. 目的
 
@@ -164,7 +162,7 @@ Canonical Transaction 边界包含 Identity/Version 行、Current Pointer、Comm
 
 ## 17. 依赖
 
-依赖 B 的类型语义；Lifecycle Manager 的状态转换；E 的提案契约；F 的读取/Projection 语义；G 固定的 MemoryVersion 引用；H 的 ActorRef/Wire 身份；I 的授权、Forget Retention/Erasure Policy 及防回滚 Witness 治理；Owner D/I 契约下的物理存储执行角色负责事务、备份和恢复执行（Owner A–I 之外不存在第十 Owner）。
+依赖 B 的类型语义；Lifecycle Manager 的状态转换；E 的提案契约；F 的读取/Projection 语义；G 固定的 MemoryVersion 引用；H 的 ActorRef/Wire 身份；I 的授权、全局保留/擦除策略、Global Forget Completion 及防回滚 Witness 治理。Forget Fence 权威仅绑定至 `AID-2026-089` 与 `01-system-architecture/forget-fence-and-completion-contract.md`：Owner D 是 `ForgetOperation` 身份/状态及 `ForgetFence` 生成/游标的唯一逻辑签发权威；Storage 本地 Fence 行仅作为源自 D、可重建的投影；物理存储执行角色在 Owner D/I 契约下负责事务、备份和恢复执行，不拥有独立 Fence 权威（Owner A–I 之外不存在第十 Owner）。
 
 ## 18. 开放问题
 

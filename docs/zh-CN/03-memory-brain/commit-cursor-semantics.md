@@ -48,12 +48,14 @@ document_metadata:
     en: "docs/en/03-memory-brain/commit-cursor-semantics.md"
     zh-CN: null
 ---
+
+> 源版本：`b8321d374ded43fb1aa37ee4be6cc705765d8082`
 # Canonical Commit 与 Cursor 语义
 
 - 文档 ID：D-CURSOR-001
 - 版本：1.0
 - 源分支：session-d-memory-brain-2026-11-16
-- 源文件版本：e4d3713ad2cabad237c2148ff00205408cc1e75d
+- 源文件版本：b8321d374ded43fb1aa37ee4be6cc705765d8082
 - 审查时源分支 HEAD：6b654d5cffaeb71b01f2b0750daa0abc14eb64b3
 - 源规范：[规范性原文](../../../03-memory-brain/commit-cursor-semantics.md)
 - 对应英文：[Canonical Commit and Cursor Semantics](../../en/03-memory-brain/commit-cursor-semantics.md)
@@ -85,11 +87,30 @@ Canonical Transaction 先校验 Scope/Domain 不变量和期望 Aggregate Head�
 
 在 Cursor N 读取时，可以看到截至 N 的所有 Canonical Transaction 效果，不能看到后续事务。不能只看到一个多对象事务中的部分对象。MemoryVersion 拥有自己的 Per-Memory Revision Sequence，并保存事务 Cursor；EntityVersion 和 RelationRevision 同样如此。
 
+### 3.1 隔离边界、结构化并发/租约错误码与 HLC 分区限制
+
+1. **可串行化快照隔离（SSI）冲突边界（`I-01`、`I-16`、`I-17`）：** 朴素快照隔离（Snapshot Isolation）存在跨键写偏斜（Write Skew）异常。任何在分区内执行跨键因果读写的 Canonical Transaction，提交前 MUST 强制执行 SSI 冲突检测（通过 SIRead/rw-antidependency 追踪或等价的期望 Aggregate Head 可串行化 CAS 校验）。冲突事务 MUST 中止，且不得消耗 `CanonicalCommitCursor` 或 `AggregateRevision`。
+2. **读快照 TTL 上限（`max_read_snapshot_ttl`）：** 为防止长期未结束的读事务钉死事务日志检查点并导致提交日志无限膨胀（与 SR15-06 日志保留边界对齐），所有读事务与组装后的读快照均受 `max_read_snapshot_ttl = 30s` 上限约束。读事务或快照超过 `30s` 时，权威方 MUST 立即作废该快照并以 `SNAPSHOT_EXPIRED` 拒绝后续读取；禁止静默降级至最新状态、隐式刷新游标或无界钉死日志。
+3. **结构化并发与租约错误枚举：**
+
+| 错误码 | 触发条件 | 重试 / 恢复契约 |
+|---|---|---|
+| `SERIALIZATION_CONFLICT` | Canonical 写入发生 CAS 失败、期望 Aggregate Head 不匹配或 SSI rw-antidependency 冲突。 | 调用方 MAY 仅按原始幂等键（`commit_identity` / 操作 ID）在重读最新状态后重试；MUST NOT 消耗游标或聚合修订号。 |
+| `SNAPSHOT_EXPIRED` | 读事务或快照超过 `max_read_snapshot_ttl`（`30s`）、历史保留窗口过期，或切面被作废（含 `ForgetFenceCursor` 推进触发的作废）。 | 调用方 MUST 获取新的游标/快照句柄后重试；禁止静默降级至最新视图或钉死日志。 |
+| `EPOCH_FENCED` | Authority `epoch_or_incarnation`、写者租约或所属 `PermissionEpoch` 已推进，调用方所持纪元过期。 | 对已围栏的旧租约/旧纪元永久拒绝；**严禁**在过期纪元下自动盲目重试（调用方必须重新获取当前权威/策略纪元）。 |
+
+4. **混合逻辑时钟（HLC）分区边界：** 当 `(physical_ms, logical_counter)` 形式的 HLC 时间戳作为辅助因果/可观测元数据时，各分区 MUST 保证分区内 HLC 单调递增，并拒绝物理时钟偏移超过已配置 `max_clock_skew` 上限的更新。HLC 绝不可替代 `CanonicalCommitCursor`，MUST NOT 截断为裸物理标量用于跨分区排序，亦 MUST NOT 用于在未对齐分区之间构造全局全序。
+
 ## 4. 缺口、Replay、Resume 与 Outbox
 
 在每个完全相同的 `(authority_identity, epoch_or_incarnation, tenant_id, shard_id)` 分区内，Canonical Committed Sequence 必须连续；不存在 Authority 全局或跨分区连续性。消费者观察到缺口，表示它尚未核算每一笔已提交事务，而不是 Canonical Authority 跳过了某笔已中止事务。消费者持久化最后一个连续应用的 Cursor，并且只能从其后继续。Delivery 采用 At-least-once；稳定 Event/Operation ID 使 Replay 幂等。乱序 Event 可以暂存，但连续 Watermark 不得越过它推进。
 
 Outbox Intent 与 Canonical Data 一起提交。发布可能延迟、重复或重试；发布顺序不能重新定义 Canonical 顺序。消费者自己的 Transport Offset 不是 CanonicalCommitCursor。如果 Event 缺失，消费者请求 Replay/Reconciliation；如果 Canonical History 保留策略导致无法 Replay，则加载带 Base Cursor 的一致 Snapshot，并从该 Cursor 之后继续。任何消费者都不得静默重置到 Latest，同时声称连续性没有中断。
+
+### 4.1 冷压缩水位线、游标单调性与防复活墓碑解耦
+
+1. **冷压缩水位线与游标禁归零契约（`I-01`、`I-16`、`I-17`）：** 冷压缩 MAY 仅对严格低于分区内显式 `compaction_watermark_seq` 的已提交历史记录执行快照条带（Snapshot Stripe）归并。冷压缩 MUST NOT 将 `CanonicalCommitCursor.sequence` 归零、重置或回退——包括全历史压缩或节点重启恢复场景。压缩后的所有后续提交 MUST 在该分区历史最高已提交序列之上保持严格单调递增。
+2. **防复活权威遗忘墓碑解耦（`I-20`）：** 权威遗忘墓碑（Canonical Forget Tombstone，受 `#3329` / `#3333` 防复活不变量与 `ForgetFenceCursor` 约束）MUST 与冷压缩快照条带及派生 ANN/索引软删墓碑严格解耦。在法定/策略保留窗口及防复活屏障条件满足之前，冷压缩 MUST NOT 物理清除或丢弃受保护的权威遗忘墓碑；重放压缩快照条带与水位线之后的提交 MUST 保证已遗忘目标零复活。
 
 ## 5. LifecycleEvent 语义
 
@@ -138,14 +159,16 @@ MemoryVersion 标识单条 Memory 的不可变内容快照及其 Parent/内容�
 六项强制契约：
 1. **分区内全序：** D 仅在单个 tenant/shard 内为可靠持久化提交分配严格递增游标。身份包含 Authority、Epoch/Incarnation、Partition 和 Sequence。中止事务不获得已提交游标；缺口必须触发 Replay/Reconciliation，MUST NOT 静默跳过。
 2. **跨分区拒绝：** 不同 tenant/shard 分区游标不可比较，与数值无关。API、消费者和诊断逻辑 MUST 显式拒绝比较。
-3. **快照身份与切面证明：** 多分区快照 MUST 携带不可变 snapshot_id、完整参与分区/游标集合及快照权威签发的可验证共同切面证明。独立采样游标不构成快照；证明缺失、不匹配、过期或不可验证时快照无效。
+3. **快照身份与切面证明：** 多分区快照 MUST 携带不可变 `snapshot_id`、完整参与分区/游标集合及由 Owner D 独占签发的可验证 `common-cut proof`（见 §10.3）。独立采样游标不构成快照；证明缺失、不匹配、过期、不可验证，或在装配窗口内任一分区发生 `ForgetFenceCursor` / `PermissionEpoch` 推进时，快照立即作废并 fail-closed。
 4. **原子提交信封：** 跨分区原子事务 MUST 携带全局唯一不可变 commit_identity，并绑定每个参与分区的准确目标游标。可见性必须全有或全无。该身份不是全局排序游标。
 5. **Fail-closed 恢复：** 任一参与方游标、分区身份或切面证明组件缺失时，快照组装和恢复 MUST 拒绝。不得跳过参与方，也不得将局部视图作为完整快照返回。
-6. **幂等重放与三态结果：** Replay MUST 以原始 commit_identity 为键，返回原始分区游标集合且不重复写入。恢复 MUST 区分 Committed、Aborted/Failed 和 Unknown；Unknown 保持未决，不得猜测成功或失败。
+6. **幂等重放与三态结果：** Replay MUST 以原始 commit_identity 为键，返回原始分区游标集合且不重复写入。恢复 MUST 区分 Committed、Aborted/Failed 和 Unknown；Unknown 保持未决，MUST NOT 猜测成功或失败。
 
 ### 10.1 快照组装预算
 
-max_snapshot_assembly_wait 是必需的显式毫秒配置，MUST 解析为有限正数。缺失、零、负数、非有限或无法解析时 MUST 在组装前拒绝。预算从请求被接受时开始计时。到期前未获得全部参与方和共同切面证明时，组装 MUST 立即 Fail-closed，返回超时诊断且不得返回部分快照。禁止无限默认值、静默降级或无界等待。
+`max_snapshot_assembly_wait` 是必需的显式毫秒配置，MUST 解析为有限正数。缺失、零、负数、非有限或无法解析时 MUST 在组装前拒绝。与 `01-system-architecture/system-boundaries.md` §15.7 对齐，预算自跨分区快照请求被接收的时刻立即开始计时，位于任何排队或受理步骤之前；排队或受理 MUST NOT 推迟计时起点。到期前未获得全部参与方和 `common-cut proof` 时，组装 MUST 立即 Fail-closed，返回超时诊断且不得返回部分快照。禁止无限默认值、静默降级或无界等待。
+
+快照组装完成后，所得读快照还受 `max_read_snapshot_ttl = 30s` 上限约束（见 §3.1）。超过 `30s` MUST 立即作废 `snapshot_id` 并返回 `SNAPSHOT_EXPIRED`，防止读快照钉死事务日志检查点。
 
 ### 10.2 Phase 1 验收向量
 
@@ -160,5 +183,21 @@ max_snapshot_assembly_wait 是必需的显式毫秒配置，MUST 解析为有限
 | A3-7 | 重放同一已提交身份 | 返回原游标集合；不重复写入或分配新游标。 |
 | A3-8 | 超时/崩溃后查询结果 | Committed、Aborted/Failed、Unknown 保持区分；不得猜测 Unknown。 |
 | A3-9 | 组装超时及非法配置 | 必须显式配置有限正数预算；超时/非法配置立即拒绝，不返回不完整快照。 |
+| A3-10 | 校验 `common-cut proof` 字段与签发权威 | 证明包含 §10.3 全部最小字段且仅由 Owner D 签发；F/G 伪造或不完整证明立即 fail-closed 拒绝。 |
+| A3-11 | `max_snapshot_assembly_wait` 窗口内 `ForgetFenceCursor` 或 `PermissionEpoch` 推进 | 装配中或新组装的 `snapshot_id` 立即 fail-closed 作废（`EPOCH_FENCED` 或 `SNAPSHOT_EXPIRED`）；不得返回部分或推进前视图。 |
+| A3-12 | 长读快照超过 `max_read_snapshot_ttl = 30s` | 读快照确定性终止并返回 `SNAPSHOT_EXPIRED`；阻断事务日志检查点钉死。 |
+| A3-13 | 低于 `compaction_watermark_seq` 的冷压缩与重启恢复 | `CanonicalCommitCursor.sequence` 保持严格单调（永不归零/回退），受保护权威遗忘墓碑 100% 存活且零复活。 |
+
+### 10.3 Common-Cut Proof 结构、签发权威与装配窗口作废规则
+
+1. **唯一签发权威：** **Owner D**（权威记忆脑，即 `01-system-architecture/system-boundaries.md` §16.1 预算 B2 的唯一最终裁决者）是跨分区 `common-cut proof` 的**独占签发权威**。各参与分区向 Owner D 提供分区局部的游标、Fence 与 Epoch 证明材料；Owner F 与 Owner G 仅作为消费者，MUST NOT 签发、拼装或自签 `common-cut proof`。
+2. **最小必需语义字段（领域级，非 Wire 编码）：** 每份有效 `common-cut proof` MUST 携带以下字段：
+   - `snapshot_id`：全局唯一、不可变的快照标识符；
+   - `issuer_authority`：`(authority_identity, epoch_or_incarnation)`，标识签发该证明的 Owner D 快照权威；
+   - `participant_cursors`：所有参与 `(tenant_id, shard_id)` 到其精确 `CanonicalCommitCursor` 的完整非空映射；
+   - `fence_and_epoch_watermarks`：切面建立时刻各参与分区的 `ForgetFenceCursor`（`forget_operation_id`、`fence_generation`、`target_set_digest`）与所属 `PermissionEpoch`；
+   - `cut_window`：`request_received_at`、`cut_established_at` 与 `expires_at`（`<= cut_established_at + max_read_snapshot_ttl`，其中 `max_read_snapshot_ttl = 30s`），证明同时满足 `max_snapshot_assembly_wait` 与读快照 TTL；
+   - `proof_attestation`：绑定上述全部字段的可验证 Owner D 完整性摘要/签名，使消费者在任何篡改、缺失或参与方不匹配时可立即 fail-closed。
+3. **装配窗口内 Fence 或 Epoch 推进即作废硬规则：** 在 `max_snapshot_assembly_wait` 装配窗口内的任意时刻（从请求接收到切面建立/签发之间），只要**任一**参与分区的 `ForgetFenceCursor`（出现新的或更高的 `fence_generation`）或其所属 `PermissionEpoch` 发生推进，当前 `snapshot_id` MUST **立即作废并 fail-closed**。Owner D MUST NOT 签发该证明，MUST NOT 返回局部视图或推进前的旧切面，且 MUST 以 `EPOCH_FENCED`（针对 `PermissionEpoch` 或权威纪元推进）或 `SNAPSHOT_EXPIRED`（针对 `ForgetFenceCursor` 推进）拒绝请求，强制调用方基于更新后的 Fence/Epoch 状态重新发起快照组装。
 
 **非目标：** 不设计 Raft/Paxos；Phase 1 不引入跨租户多策略域原子事务；不修改 ForgetFence/Bug-07；不修改 Prepare-Hidden/Bug-08。
