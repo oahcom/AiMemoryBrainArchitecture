@@ -1,0 +1,12 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261211T084756Z-pr3891-fa246ac4
+work_item_id: AID-2027-411
+actor: oahcom
+created_at: '2026-12-11T08:47:56Z'
+reason: 'Rollup PR #3891 absorbs closed predecessor PR claim (Track CH27)'
+related_pr: 3891
+claim_ref_sha: 3777101380f583352a8ee211dba7c38b7b0eda7d
+issue_number: 3725
+source_branch: docs/pg7-02-3725-context-staging-atomic-cache
+repository: oahcom/AiMemoryBrainArchitecture
