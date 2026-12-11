@@ -1,0 +1,12 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261211T084756Z-pr3913-5d9d1350
+work_item_id: AID-2027-901
+actor: oahcom
+created_at: '2026-12-11T08:47:56Z'
+reason: 'Rollup PR #3913 absorbs closed predecessor PR claim (Track CH27)'
+related_pr: 3913
+claim_ref_sha: 9ecc49ce8450c90fdbb5252e61961beaff03736f
+issue_number: 3601
+source_branch: arch/e01-3601-embedded-vector-index-rebuild-isolation
+repository: oahcom/AiMemoryBrainArchitecture
