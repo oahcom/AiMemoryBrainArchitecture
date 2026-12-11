@@ -31,6 +31,8 @@ scope:
     - "14-ai-development/work-items/AID-2027-962/manifest.yaml"
     - "14-ai-development/work-items/AID-2027-962/prompt-v1.md"
     - "14-ai-development/work-items/AID-2027-962/session-evidence.md"
+    - "scripts/ci/check_repository_hygiene.py"
+    - "scripts/test_check_repository_hygiene.py"
   out_of_scope:
     - "Modifying crates/**, CI workflows, README.md, architecture-invariants.md, decision-register.md, or files locked by open PRs; adding a 25th invariant."
   acceptance_criteria:
@@ -50,7 +52,7 @@ documentation:
     relationship: design
   - path: "07-agent-integration/stage-degradation-algebra-and-canonical-declaration-contract.md"
     relationship: design
-    blob_sha: "a4d5b3b91edf85cfdbbb05c4bdbb99d0e52bdc88"
+    blob_sha: "85be53c1c4a804303d6aa00b3ba820d0df340c49"
   - path: "docs/en/07-agent-integration/stage-degradation-algebra-and-canonical-declaration-contract.md"
     relationship: design
   - path: "docs/zh-CN/07-agent-integration/stage-degradation-algebra-and-canonical-declaration-contract.md"
@@ -74,6 +76,12 @@ documentation:
     relationship: reference
   - path: "14-ai-development/work-items/AID-2027-962/session-evidence.md"
     relationship: evidence
+  - path: "scripts/ci/check_repository_hygiene.py"
+    relationship: reference
+    blob_sha: "971b288a14c7c35cdfa82a9c9e7327d4aeafc425"
+  - path: "scripts/test_check_repository_hygiene.py"
+    relationship: reference
+    blob_sha: "f212f0ba1d340261fc25b9b6ddea6c0fd2c043c8"
 implementation:
   status: NOT_APPLICABLE
   summary: "Pure architecture specification PR; no Rust code, runtime behavior, or remote CI pass is claimed."
