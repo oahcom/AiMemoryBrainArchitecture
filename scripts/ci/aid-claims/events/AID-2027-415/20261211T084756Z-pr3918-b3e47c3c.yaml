@@ -1,0 +1,12 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261211T084756Z-pr3918-b3e47c3c
+work_item_id: AID-2027-415
+actor: oahcom
+created_at: '2026-12-11T08:47:56Z'
+reason: 'Rollup PR #3918 absorbs closed predecessor PR claim (Track CH27)'
+related_pr: 3918
+claim_ref_sha: 341d5999ae25dc533de0260667dfe70167b54e8b
+issue_number: null
+source_branch: arch/issue-3737-commit-cursor-contiguity-contract
+repository: oahcom/AiMemoryBrainArchitecture
