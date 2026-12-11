@@ -14,7 +14,7 @@ attribution: "User-authorized delivery for Issue #3787 (PR #3789) targeting rele
 date: "2026-12-10"
 repository: oahcom/AiMemoryBrainArchitecture
 pull_request: 3789
-base_branch: release/2026-12-10
+base_branch: release/2026-12-11
 base_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
 scope:
   objective: "Deliver scoped change for Issue #3787 (PR #3789) bound 1-to-1 to AID-2027-940."
@@ -37,6 +37,7 @@ evidence:
 documentation:
   - path: "02-domain-model/relationships-and-provenance.md"
     relationship: design
+    blob_sha: "b842336424b91e81c39f3c1c7d0c55afef0fde51"
   - path: "docs/en/02-domain-model/relationships-and-provenance.md"
     relationship: reference
   - path: "docs/zh-CN/02-domain-model/relationships-and-provenance.md"
@@ -48,12 +49,9 @@ documentation:
   - path: "14-ai-development/work-items/AID-2027-940/session-evidence.md"
     relationship: evidence
 implementation:
-  status: IMPLEMENTED
+  status: NOT_APPLICABLE
   summary: "Scoped delivery for Issue #3787 (PR #3789) plus AID-2027-940 bundle."
-  files_changed:
-    - "02-domain-model/relationships-and-provenance.md"
-    - "docs/en/02-domain-model/relationships-and-provenance.md"
-    - "docs/zh-CN/02-domain-model/relationships-and-provenance.md"
+  files_changed: []
   tests:
     - "python3 scripts/check_document_management.py --require-changed origin/release/2026-12-10"
     - "python3 scripts/check_source_revision_pointers.py"
