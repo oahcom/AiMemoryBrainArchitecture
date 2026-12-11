@@ -51,11 +51,11 @@ document_metadata:
 
 - Version: 1.0.0-draft
 - Status: **Draft / Candidate** (proposed normative architecture target for Issue #3414 / `SR17-05`; not final SSOT until merged and Owner-approved)
-- Scope: Stage 1 zero-collision normative contract and falsifiable gates (`GATE-SR-SCH-01..06`) for `05-memory-runtime`; Stage 2 cross-reference update to `05-memory-runtime/runtime-scheduling.md` (§11–§22) deferred until open PRs merge. Zero `crates/**`, CI, `INDEX.md`, or `I-25` changes.
+- Scope: Stage 1 zero-collision normative contract and falsifiable gates (`GATE-SR-SCH-01..06`) for `05-memory-runtime`; Stage 2 cross-reference update to `05-memory-runtime/runtime-scheduling.md` (§11–§22) deferred until open PRs merge. Zero `crates/**`, CI, `INDEX.md`, or new invariant changes beyond `I-01..I-24`.
 
 ## 1. Authority Boundaries, Invariants, and Orthogonality
 
-1. **Invariants & Owners**: Upholds `I-13` (Scope/permission isolation via `CoalescingKey`), `I-16` (idempotent single-release `SchedulerLease` FSM), `I-20` (Forget covers derived in-flight work via Owner D `ForgetFenceGeneration` / `ForgetFenceCursor`), `I-22` (reproducible 12–16 GB VRAM/unified-memory envelopes), and `I-23`/`I-24` (bilingual parity; zero `I-25`). Primary Owner: **Owner F** (runtime scheduling & GPU offload); Co-Owners: **Owner H** (cancellation/overload error codes) and **Owner I** (per-principal quota identity & safe coalescing key).
+1. **Invariants & Owners**: Upholds `I-13` (Scope/permission isolation via `CoalescingKey`), `I-16` (idempotent single-release `SchedulerLease` FSM), `I-20` (Forget covers derived in-flight work via Owner D `ForgetFenceGeneration` / `ForgetFenceCursor`), `I-22` (reproducible 12–16 GB VRAM/unified-memory envelopes), and `I-23`/`I-24` (bilingual parity; strictly within `I-01..I-24`). Primary Owner: **Owner F** (runtime scheduling & GPU offload); Co-Owners: **Owner H** (cancellation/overload error codes) and **Owner I** (per-principal quota identity & safe coalescing key).
 2. **Typed Authority & Orthogonality**: Runtime (F) consumes D `ForgetFence` and I `PermissionEpoch` and MUST NOT mint, lower, or bypass either authority. Consumes `SR15-04` (`#3338`) thermal/power signals read-only with zero overlap against `SR15-04` or `SR15-05` (`#3339`). Concrete runtime data structures, executors, and thread-pool implementations remain implementation-defined.
 
 ## 2. `PreFanOutBudgetReservation` and `SchedulerLease` (Reserve-Before-Fan-Out)

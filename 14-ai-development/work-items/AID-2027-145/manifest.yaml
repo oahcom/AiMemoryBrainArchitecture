@@ -24,7 +24,7 @@ scope:
     - "14-ai-development/work-items/AID-2027-145/prompt-v1.md"
     - "14-ai-development/work-items/AID-2027-145/session-evidence.md"
   out_of_scope:
-    - "Modifying crates/**, CI workflows, INDEX.md, or Stage 2 cross-reference file (runtime-scheduling.md); adding I-25; overlapping SR15-04 (#3338) or SR15-05 (#3339)."
+    - "Modifying crates/**, CI workflows, INDEX.md, or Stage 2 cross-reference file (runtime-scheduling.md); adding new invariants beyond I-01..I-24; overlapping SR15-04 (#3338) or SR15-05 (#3339)."
   acceptance_criteria:
     - "1:1:1 RFC 2119 alignment across Root/EN/ZH files covering GATE-SR-SCH-01..06; AID-2027-145 atomically claimed and bound to PR; all 12 local validators EXIT=0; net additions <= +495 lines."
 evidence:
@@ -35,7 +35,7 @@ evidence:
 documentation:
   - path: "05-memory-runtime/scheduler-budget-reservation-fairness-and-vram-offload-contract.md"
     relationship: design
-    blob_sha: "df194a01aac3eba756a186ee61e954efdd18e826"
+    blob_sha: "1b9ef7ddec77db505094ee8e6b63fab53c761ee7"
   - path: "docs/en/05-memory-runtime/scheduler-budget-reservation-fairness-and-vram-offload-contract.md"
     relationship: design
   - path: "docs/zh-CN/05-memory-runtime/scheduler-budget-reservation-fairness-and-vram-offload-contract.md"

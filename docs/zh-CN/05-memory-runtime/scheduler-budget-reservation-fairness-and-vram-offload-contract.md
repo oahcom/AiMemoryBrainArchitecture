@@ -52,12 +52,12 @@ document_metadata:
 - 版本：1.0.0-draft
 - 状态：**Draft / Candidate**（Issue #3414 / `SR17-05` 拟议规范性架构目标；合入并通过 Owner 批准前非最终 SSOT）
 - 源规范：[规范性原文](../../../05-memory-runtime/scheduler-budget-reservation-fairness-and-vram-offload-contract.md)
-- 源版本：df194a01aac3eba756a186ee61e954efdd18e826
-- 范围：`05-memory-runtime` 阶段 1 零碰撞规范性契约与可证伪门禁（`GATE-SR-SCH-01..06`）；阶段 2 对 `05-memory-runtime/runtime-scheduling.md`（§11–§22）的交叉引用更新滞后于在途 PR 合入后单开小 PR。零 `crates/**`、CI、`INDEX.md` 或 `I-25` 改动。
+- 源版本：1b9ef7ddec77db505094ee8e6b63fab53c761ee7
+- 范围：`05-memory-runtime` 阶段 1 零碰撞规范性契约与可证伪门禁（`GATE-SR-SCH-01..06`）；阶段 2 对 `05-memory-runtime/runtime-scheduling.md`（§11–§22）的交叉引用更新滞后于在途 PR 合入后单开小 PR。零 `crates/**`、CI、`INDEX.md` 或超出 `I-01..I-24` 的新增不变量改动。
 
 ## 1. 权威边界、不变量与正交性
 
-1. **不变量与责任域**：严格遵守 `I-13`（经 `CoalescingKey` 实现 Scope 与权限隔离）、`I-16`（`SchedulerLease` 原子状态机至多归还一次幂等性）、`I-20`（经 Owner D 签发的 `ForgetFenceGeneration` / `ForgetFenceCursor` 将 Forget 覆盖至派生在途任务）、`I-22`（12–16 GB 显存/统一内存可复现度量包络）与 `I-23`/`I-24`（双语对等，零 `I-25`）。主责：**Owner F**（运行时调度与本地 GPU 卸载）；协同：**Owner H**（规范化取消与过载错误码）与 **Owner I**（每主体配额身份与安全合并键）。
+1. **不变量与责任域**：严格遵守 `I-13`（经 `CoalescingKey` 实现 Scope 与权限隔离）、`I-16`（`SchedulerLease` 原子状态机至多归还一次幂等性）、`I-20`（经 Owner D 签发的 `ForgetFenceGeneration` / `ForgetFenceCursor` 将 Forget 覆盖至派生在途任务）、`I-22`（12–16 GB 显存/统一内存可复现度量包络）与 `I-23`/`I-24`（双语对等，严格限定于 `I-01..I-24`）。主责：**Owner F**（运行时调度与本地 GPU 卸载）；协同：**Owner H**（规范化取消与过载错误码）与 **Owner I**（每主体配额身份与安全合并键）。
 2. **强类型权威与正交边界**：运行时（F）消费 D 的 `ForgetFence` 与 I 的 `PermissionEpoch`，严禁（MUST NOT）自行铸造、降低或绕过任一权威。本契约仅只读消费 `SR15-04`（`#3338`）温控/电源信号，与 `SR15-04` 及 `SR15-05`（`#3339`）零重叠。具体运行时数据结构、执行器与线程池实现由实现自行定义。
 
 ## 2. `PreFanOutBudgetReservation` 与 `SchedulerLease`（先预扣、后扇出）
