@@ -10,7 +10,7 @@ id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: NOT_ASSIGNED
 acceptance_authority: NOT_ASSIGNED
-attribution: "User-authorized delivery for Issue #3787 (PR #3789) targeting release/2026-12-10."
+attribution: "User-authorized delivery for Issue #3787 (PR #3789) targeting release/2026-12-11."
 date: "2026-12-10"
 repository: oahcom/AiMemoryBrainArchitecture
 pull_request: 3789
@@ -53,7 +53,7 @@ implementation:
   summary: "Scoped delivery for Issue #3787 (PR #3789) plus AID-2027-940 bundle."
   files_changed: []
   tests:
-    - "python3 scripts/check_document_management.py --require-changed origin/release/2026-12-10"
+    - "python3 scripts/check_document_management.py --require-changed origin/release/2026-12-11"
     - "python3 scripts/check_source_revision_pointers.py"
     - "python3 scripts/check_bilingual_docs.py"
     - "python3 scripts/ci/check_work_item_documentation_links.py --tree HEAD"
