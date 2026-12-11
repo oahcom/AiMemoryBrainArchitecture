@@ -20,6 +20,7 @@ attribution: >-
 
 date: "2026-12-11"
 repository: oahcom/AiMemoryBrainArchitecture
+base_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
 base_branch: release/2026-12-10
 
 scope:
