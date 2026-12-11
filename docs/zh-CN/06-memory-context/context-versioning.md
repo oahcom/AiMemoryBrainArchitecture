@@ -4,7 +4,7 @@ document_metadata:
   role: normative-standard
   lifecycle:
     approval:
-      decision_status: Approved
+      decision_status: Under-Review
       approver: "Architecture Governance"
       decision_date: "2026-12-01"
       approved_version:
@@ -44,7 +44,11 @@ document_metadata:
   steward: "Architecture Governance"
 ---
 
+
 # 上下文版本与变更集
+
+- 源规范：[规范性原文](../../../06-memory-context/context-versioning.md)
+- 源版本： a9a8b761ea8456a6fc73bbadf27ce49ab7bca47c
 
 **状态：** 不变量与 `ContextSnapshotCanonicalization-V1` Profile 已裁定；Transport/Wire Encoding 为候选
 **负责人：** Session G  
@@ -137,6 +141,25 @@ Applied 要求适配器明确确认：精确的目标版本已完整物化到受
 - 增量不是尽力而为：默认情况下，未知操作、缺失条目、哈希不匹配或授权失败都会拒绝整个更新。
 - 将变更集重放到不同的头版本时，必须重新规划并创建新的变更集，不得盲目重放。
 
+### 7.1 确定性 Delta 到 Full-Snapshot 回退与三维保留窗（Issue #3200）
+
+当以下六个显式谓词的逻辑或（OR）为真时，Delta 重放必须（MUST）回退至 **Full Snapshot**，按确定性短路顺序求值：
+
+`Fallback = C_fence | C_integrity | C_schema | C_span(>50) | C_bytes(>=0.70) | C_replay(>50ms)`
+
+| 顺序 | 谓词 | 度量与单位 | 比较边界 | Fail-Closed 行为 |
+|---|---|---|---|---|
+| 1 | `C_fence` | 活跃 `ForgetFence` 或 `PermissionEpoch` 撤销与基础版本或任意保留 Delta 谱系相交 | 布尔值（命中或权威未知均为 `true`） | **立即截断 Delta 并回退 Full Snapshot**；任何保留 Delta 不得跨越 `ForgetFence` |
+| 2 | `C_integrity` | 基础/目标 `snapshot_hash` 校验、操作 ID 连续性、规范摘要配置校验 | 任意哈希/配置不匹配或操作缺失/损坏 | 拒绝 Delta 链；要求 Full Snapshot |
+| 3 | `C_schema` | Delta 模式版本与规范化配置兼容性 | 未知或不兼容的模式/配置 | 拒绝 Delta 链；要求 Full Snapshot |
+| 4 | `C_span(>50)` | 版本跨度 `target_sequence - base_sequence`（整数版本数） | 严格 `> 50` | 改发 Full Snapshot，避免重放超过 50 个 Delta |
+| 5 | `C_bytes(>=0.70)` | `sum(delta_serialized_bytes) / full_snapshot_serialized_bytes`（比例；`full_snapshot_serialized_bytes == 0` fail-closed 为 `true`） | `>= 0.70` | Delta 链累计字节达到全量快照 ≥70% 时改发 Full Snapshot |
+| 6 | `C_replay(>50ms)` | 实测或预算估算的 Delta 重放延迟（毫秒） | 严格 `> 50` ms | 重放超过 50ms 预算时改发 Full Snapshot |
+
+- **三维 Delta 保留窗（最早命中限制生效）：** 按 Context 保留 Delta，上限为 **100 条**、提交时间起 **24 小时**、累计序列化字节 **`max(4 * full_snapshot_bytes, 16 MiB)`**。`ForgetFence` 立即截断受影响 Delta 并优先于全部保留限制。
+- **链接、重放水位与原子切换：** 每条 Delta/Snapshot 链接固定绑定 `(base_version_id, target_version_id, base_snapshot_hash, target_snapshot_hash, replay_watermark, forget_fence_cursor)`。重放必须（MUST）校验 `Exact Base Snapshot -> Apply Ordered Operations -> Recompute SHA-256 == target_snapshot_hash` 后再通过原子 CAS 推进可见头；任何不匹配或不可验证的栅栏一律 fail-closed，零部分可见性。
+- **验收门禁（`GATE-CTX-03`）：** 边界测试必须（MUST）覆盖全部六个 OR 谓词（`>50` 跨度、`>=0.70` 字节、`>50ms` 重放、模式、完整性、栅栏）、`100 条 / 24h / max(4xSnapshot, 16MiB)` 保留上限，以及立即 `ForgetFence` 截断且零跨栅栏 Delta。
+
 ## 8. CAS、并发与幂等性
 
 建议的初始策略：按上下文串行化提交，并将基础版本上的 CAS 作为防御性检查。
@@ -154,15 +177,7 @@ Applied 要求适配器明确确认：精确的目标版本已完整物化到受
 
 ## 9. 交付生命周期与迟到确认
 
-Prepared → Delivered → Applied；其他状态：Rejected、Expired、Superseded。
-- Prepared：数据包已物化/获授权，但尚未确认发送。
-- Delivered：仅表示传输/接收方已回执。
-- Applied：明确的证明满足第 6 节。
-- Rejected：适配器拒绝/验证失败。
-- Expired：有效应用前 TTL 已经过期。
-- Superseded：在应用之前，有更新的目标取代了该目标。
-
-超时状态是 Unknown，而不是 Rejected 或 Applied。通过 Delivery ID 查询。对于已被取代版本的迟到 Applied，是历史证据，但不能使期望头版本回退；下一次推理之前可能需要最新快照。
+跨 `06-memory-context` 与 `07-agent-integration` 的唯一权威投递生命周期状态机、合法转换表、`Unknown` 收敛语义、`TerminalConflict` fail-closed 覆写以及旧版割裂定义废止对照表均定义于 **§14.2**（Issue #3144）。主路径摘要：`Prepared -> Dispatched -> Received -> Accepted -> Applied`（终态替代：`Rejected`、`Expired`、`Superseded`；非终态不确定性：`Unknown`；只读冲突覆写：`TerminalConflict`）。超时为 `Unknown`，绝非 `Rejected` 或 `Applied`。被取代版本的迟到 `Applied` 仅为历史证据，不得回退期望头版本。
 
 ## 10. 回滚、取代与重放
 
@@ -183,6 +198,8 @@ Prepared → Delivered → Applied；其他状态：Rejected、Expired、Superse
 - **DECIDED：** Applied 将交付 + 会话 + 请求 + 能力 epoch + 最终边界证明关联起来。
 - **CANDIDATE：** 每个上下文使用串行化写入器并结合 CAS。
 - **DECIDED：** 有序 SHA-256 `ContextSnapshotCanonicalization-V1`（Issue #3010；正式否决无序 FNV-1a 草案）。
+- **DECIDED：** 单一权威 8 态 + `Unknown` + `TerminalConflict` 投递生命周期状态机（§14.2，Issue #3144）；冲突草案 `zz-draft-snapshot-hash-canonicalization.{en,zh-CN}.md` 已废止并移除。
+- **DECIDED：** 确定性 6 条件 OR 的 Delta 到 Full-Snapshot 回退与三维保留窗（§7.1，Issue #3200）。
 - **TO_VALIDATE：** 快照/增量大小、重试保留期限和竞争情况。
 - **OPEN：** 证明/摘要字段（C/H）；规范修订水位模式（D/E/F）。
 ## 13. Phase 3.5 类型化游标、生产者和证明扩展
@@ -474,17 +491,31 @@ Full Applied 要求满足 C 的最终请求谓词，并且 H 证据记录绑定�
 
 ### 14.2 投递状态机与证据
 
-逻辑 DeliveryId 标识一次期望投递。DeliveryAttemptId 标识一次传输/应用尝试。**CV-46** — 重试可以复用 DeliveryId，但每当创建新的尝试时，必须（MUST）使用不同的尝试身份。每次实际推理调用都需要一个新的 InferenceRequestId。
+本小节是 `06-memory-context` 与 `07-agent-integration` 的**唯一规范投递生命周期状态机**（Issue #3144）。逻辑 `DeliveryId` 标识一次期望投递；`DeliveryAttemptId` 标识一次传输/应用尝试；完整身份三元组为 `(delivery_id, attempt_id, context_version_id)`。**CV-46** — 重试可以复用 DeliveryId，但每当创建新的尝试时，必须（MUST）使用不同的尝试身份。每次实际推理调用都需要一个新的 `InferenceRequestId`。
 
-| 状态 | 进入条件/最低证据 | 允许的后续状态 | 禁止的解释 |
-|---|---|---|---|
-| Prepared | 不可变目标版本和投递包已私下暂存；已检查当前授权/栅栏；在可见/发送之前，D 依赖注册和最终可见性门禁证据均已具备 | Delivered、Rejected、Expired、Superseded | 尚未发送；不是 Applied |
-| Delivered | H/传输接收方回执绑定 DeliveryId + AttemptId + 接收方/会话；传输回执已持久化 | Applied、Rejected、Expired、Superseded、Unknown | 不能证明管理区域已物化或最终推理请求已提交 |
-| Applied | C 最终请求谓词以及 H 完整性保护证据将确切的完整目标绑定到最终不可变请求；G 验证所有字段及其当前有效性 | 对该尝试而言为终态；后续失效会创建单独的失效/当前有效性状态，而不是追溯修改 | 绝不能从 Delivered、HTTP 成功、本地缓冲区写入、提交前钩子或单独的摘要推断 |
-| Rejected | 带有原因和尝试身份的经认证否定 ACK/验证失败 | 只有在纠正并重新获得当前授权后才允许新尝试；否则该尝试为终态 | 不是可重试的成功；不得推进 Applied 引用 |
-| Expired | 在有效 Full Applied 之前截止时间已过；时间来源和过期证据已记录 | 在重建当前目标后，创建新的 DeliveryId 或明确授权的新尝试 | 单纯超时属于 Unknown；过期不能通过迟到 ACK 转换为 Applied |
-| Superseded | 更新的 Context 目标、ForgetFence、权限撤销、Scope/能力变更在有效应用之前使该尝试失效 | 该尝试为终态；从当前安全版本创建新的投递 | 不得返回 Prepared/Delivered/Applied-current |
-| Unknown | 超时、崩溃、Adapter 离线、ACK 丢失或证据不足；需要查询/协调 | 只有有效证据证明应用发生在失效之前且所有排序均可证明时才可变为 Applied；否则协调后变为 Rejected/Expired/Superseded | 绝不代表成功；不得存在当前 Applied 指针 |
+| 状态 / 标记 | 类别 | 进入条件 / 最低证据 | 允许的后续状态 | 禁止的解释 |
+|---|---|---|---|---|
+| `Prepared` | 非终态 | G `DeliveryIntent` 与不可变目标包已私下暂存；发送前已验证当前 I/D 授权/栅栏、D 依赖注册与最终可见性门禁 | `Dispatched`、`Rejected`、`Expired`、`Superseded`、`Unknown` | 尚未发送；不是 `Applied` |
+| `Dispatched` | 非终态 | 绑定 `(delivery_id, attempt_id, context_version_id)` 的 H 传输交接记录已持久化（取代旧术语 `Delivered`） | `Received`、`Rejected`、`Expired`、`Superseded`、`Unknown` | 仅表示传输交接；不是 Adapter 回执或 `Applied` |
+| `Received` | 非终态 | 绑定完整三元组的 H/Adapter 经认证回执 | `Accepted`、`Rejected`、`Expired`、`Superseded`、`Unknown` | 仅表示收到；不是校验通过或 `Applied` |
+| `Accepted` | 非终态 | Adapter 已校验 scope、版本、能力、预算与操作，且经 G 独立边界/证据校验（映射 Bug-05 `Verified`） | `Applied`、`Rejected`、`Expired`、`Superseded`、`Unknown` | 仅表示校验通过；不是最终推理物化 |
+| `Applied` | 终态（正向） | C 签发的不可变 `AppliedAttestation`（`coverage = FULL` / `COMPLETE`）及 H 完整性证据经 G 在最终边界独立验证 | 该尝试为终态；后续失效附加独立 `InvalidatedForCurrentUse` / 跨版本 `SupersededByNewerVersion` 关系，不改写历史 | 绝不能从 `Dispatched`/`Received`/`Accepted`、HTTP 200、缓冲区写入或单独摘要推断 |
+| `Rejected` | 终态（失败） | 带类型化原因的经认证否定 ACK、校验失败或 C/H 边界拒绝（映射 Bug-05 `ApplyFailed`） | 该尝试为终态；重试须在修正并重新授权后使用新 `attempt_id` | 不是可重试成功；不得推进 Applied 指针 |
+| `Expired` | 终态（失败） | 有效 Full `Applied` 前 TTL/截止时间已过；时间源与过期证据已记录 | 该尝试为终态；须在重建目标后发起新 `DeliveryId` 或经授权的新尝试 | 单纯超时属 `Unknown`；迟到 ACK 不可晋升为当前 `Applied` |
+| `Superseded` | 终态（过时） | 更新的权威 `ContextVersion`、`ForgetFence`、权限撤销或 Scope/能力变更在有效应用前使待处理尝试失效 | 该尝试为终态；从当前安全版本创建新投递 | 不得回到 `Prepared`/`Dispatched`/`Applied`-current |
+| `Unknown` | 非终态不确定性 | 超时、崩溃、Adapter 离线、ACK 丢失或证据不完整/不可验证；fail-closed | 仅当经认证且因果序可证的证据证明应用早于失效时收敛为 `Applied`；否则对账后收敛为 `Rejected`/`Expired`/`Superseded` | 绝非成功；超时绝不晋升；无当前 `Applied` 指针 |
+| `TerminalConflict` | 只读 fail-closed 覆写 | 同一 `(delivery_id, attempt_id, context_version_id)` 观测到互斥终态事实（如 `Applied` 与 `Rejected`） | 冻结该尝试；保留全部冲突事实；推进须显式审计并使用新 `attempt_id` | 非第 9 个常规状态；严禁按到达序、LWW 或静默覆盖裁决 |
+
+**6 套旧版割裂状态机的废止与映射表（Issue #3144）：**
+
+| 旧来源 | 原有形态 | 规范处置 |
+|---|---|---|
+| `context-versioning.md` §9（旧 6 态） | 缺少 `Dispatched`/`Received`/`Accepted`/`Unknown`/`TerminalConflict` | **已废止**；§9 直接指向 §14.2 |
+| `context-versioning.md` §14.2（旧 7 态） | 使用歧义术语 `Delivered`；缺 `Received`/`Accepted`/`TerminalConflict` | **已取代**，由上表收敛（`Delivered` -> `Dispatched`） |
+| `07-agent-integration/inference-boundary-model.md` §5/§8 | 8 态且缺失 `Unknown`/`TerminalConflict`；使用 `Delivered` | **已对齐**至 §14.2（`Delivered` -> `Dispatched`；显式补齐 `Unknown` 与 `TerminalConflict`） |
+| `07-agent-integration/applied-evidence-contract.md` Bug-05 §4 | 8 态只读派生视图 + `TerminalConflict` | **1-to-1 映射**（`DeliveryIntended`->`Prepared`、`Dispatched`->`Dispatched`、`Received`->`Received`、`Verified`->`Accepted`、`Applied`->`Applied`、`ApplyFailed`->`Rejected`、`Unknown`->`Unknown`、`SupersededByNewerVersion`->历史 `Applied` 跨版本关系 / 待投递 `Superseded`） |
+| `crates/memory-context/src/delivery_lifecycle.rs` | 5 态 Rust 枚举 | **NON_CONFORMANT / DEPRECATED_TARGET**（留待 Phase 2 crate 对齐；纯架构 PR 不改 `crates/**`） |
+| `crates/agent-integration` | 7 态与 5 态双 Rust 枚举 | **NON_CONFORMANT / DEPRECATED_TARGET**（留待 Phase 2 crate 对齐） |
 
 状态转换按每次尝试分别进行，并在审计日志中保持单调。只有当经过认证的事件时间/序列及权威排序证明其发生在 Expired、Superseded、ForgetFence 或撤销之前时，才接受迟到的 ACK 作为历史证据。如果无法证明排序，则保留 Unknown 并阻止当前用途。**CV-47** — 旧目标的迟到 ACK 不得（MUST NOT）覆盖 Context head、当前 Applied 引用或较新尝试的状态。
 
@@ -544,7 +575,8 @@ Applied 是不可变的历史观察结果，而不是永久授权租约。当发
 本小节冻结 `06-memory-context` 的最小完备 Phase 1 Local-first MVCC 契约，并与 `01-system-architecture/system-boundaries.md`、`03-memory-brain/commit-cursor-semantics.md`、`05-memory-runtime/working-set-and-cache.md` 及 `07-agent-integration/applied-evidence-contract.md` 严格对齐：
 
 - **冻结的 SHA-256（`ContextSnapshotCanonicalization-V1`）：** 规范级 Canonicalization Profile 由 §14.7.1 冻结；传输/线格式编码仍为 CANDIDATE。摘要采用精确的域分离规范字节和已提交 Entry 顺序计算 SHA-256。已否决的无序 FNV-1a 草案继续保持 Superseded。Delta 应用 MUST 验证 `Exact Base Snapshot -> Apply Ordered Operations -> Exact Target Snapshot -> Recompute SHA-256`；G 快照摘要与 H/C 托管区域摘要保持为独立摘要域。
-- **局部幂等键与可续期心跳租约：** 唯一逻辑幂等作用域收敛为 `(principal, context_id, operation_family, caller_key)`。禁止跨 Context 全局唯一索引 `(principal, caller_key)`，允许不同会话/Context 独立使用局部递增键（如 `turn-001`）而不产生误拒；每次查询必须（MUST）先认证 Principal 并完成 `context_id` 授权校验，严禁跨 Context 泄露或串扰。进行中的预留采用 Storage 权威时钟控制的**可续期心跳租约**，绑定 `(owner_id, lease_id, reservation_epoch)`，具备有界初始租约与有界单次续租上限。仅当前未过期且精确匹配 `(owner_id, lease_id, reservation_epoch)` 的活跃 owner 可原子执行 heartbeat 续租、commit 或 abort；接管仅允许在租约过期后执行，并分配新 `owner_id`/`lease_id` 且递增 `reservation_epoch`。过期、被接管或已 abort 的陈旧 owner MUST never commit。续租 MUST NOT 重置 `outcome_recorded_at` 或 `committed_outcome_recorded_at` 保留时间锚点。Lease 等待必须有界并 fail-closed；最大等待时间、重试预算、初始/最大退避、乘数和 jitter 是 §14.7.3 定义的实现可配置 CANDIDATE 参数。耗尽预算时返回冲突/重试错误，绝不返回未提交快照。
+- **局部幂等键与可续期心跳租约：** 唯一逻辑幂等作用域收敛为 `(principal, context_id, operation_family, caller_key)`。禁止跨 Context 全局唯一索引 `(principal, caller_key)`（当前 `crates/memory-context/src/lib.rs` 中 `commit_change_set` 的跨 Context 键显式标注为 **NON_CONFORMANT**，待 Phase 2 crate 修复），允许不同会话/Context 独立使用局部递增键（如 `turn-001`）而不产生误拒；每次查询必须（MUST）先认证 Principal 并完成 `context_id` 授权校验，严禁跨 Context 泄露或串扰。进行中的预留采用 Storage 权威时钟控制的**可续期心跳租约**，绑定 `(owner_id, lease_id, reservation_epoch)`，具备有界初始租约与有界单次续租上限。仅当前未过期且精确匹配 `(owner_id, lease_id, reservation_epoch)` 的活跃 owner 可原子执行 heartbeat 续租、commit 或 abort；接管仅允许在租约过期后执行，并分配新 `owner_id`/`lease_id` 且递增 `reservation_epoch`。过期、被接管或已 abort 的陈旧 owner MUST never commit。续租 MUST NOT 重置 `outcome_recorded_at` 或 `committed_outcome_recorded_at` 保留时间锚点。Lease 等待必须有界并 fail-closed；最大等待时间、重试预算、初始/最大退避、乘数和 jitter 是 §14.7.3 定义的实现可配置 CANDIDATE 参数。耗尽预算时返回冲突/重试错误，绝不返回未提交快照。
+- **环境依赖 Fail-Closed 判定谓词（`EnvMatchFailClosed`）：** 所有 Context 读、规划、提交、快照/增量重放与投递准入必须（MUST）基于完整类型化环境身份（`tenant_id`、`workspace_id`、`environment_id`、`security_tier`）校验 `caller_env_ref == context.environment_ref`。环境绑定缺失、不匹配或不可验证时一律 fail-closed 拒绝（`ENVIRONMENT_MISMATCH` / `ENVIRONMENT_UNVERIFIED`），禁止降级放行或跨环境复用。
 - **显式提交不变量：** 除 Genesis 为唯一无 Parent 例外，每次提交必须（MUST）原子强制 `Parent.context_id == Child.context_id`、`Child.sequence == Parent.sequence + 1`，并执行 Entry 级 Scope 包含校验：`context.effective_scope ⊆ entry.scope_refs`；校验必须（MUST）基于完整类型化身份的规范 `ScopeRef`（严禁字符串前缀匹配）。
 - **Scope 来源与 V1 绑定：** `ContextCandidate.scope_refs` 是准入阶段从 `memory_version_id` 精确标识的不可变规范 `MemoryVersion` 中相关 Claim 所携带的 ScopeRef 解析得到的投影；调用方提供的 Scope 标签/提示及可变 `Memory` 记录均不具权威性。准入阶段必须（MUST）针对该固定版本解析并校验这些引用；提交阶段必须（MUST）按同一 `memory_version_id` 重新解析，并验证候选投影未发生变化。已提交的 `ContextEntryVersion` 通过既有 `memory_version_id` 绑定该不可变来源；冻结的 V1 16 字段结构有意不内联 `scope_refs`。读取方/协调方必须（MUST）解析同一固定 `MemoryVersion` 以恢复 Entry Scope 集合，然后再执行 `context.effective_scope ⊆ entry.scope_refs`。将 `scope_refs` 加入序列化/规范化 Entry 会改变 V1 profile，严格禁止；任何此类结构变更都必须另行版本化（例如 V2），不得静默修改 V1。
 - **统一 `ContextReadFence`：** 类型化 fence 为 `ContextReadFence { consistency_mode, context_id, context_session_id, session_generation, min_context_sequence, commit_receipt_ref, permission_epoch, forget_fence_cursor }`；RYW 必须提供 `commit_receipt_ref`，`min_context_sequence` 必须从已验证回执派生。已认证 Session 身份、原子 Session `MonotonicReads` high-water 模型及 fail-closed 规则由 §14.7.2 规范性定义。I `permission_epoch` 与 D `forget_fence_cursor` 仍分别验证为不透明值；禁止跨权威 cursor 比较、算术或合并。

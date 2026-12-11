@@ -13,17 +13,18 @@ document_metadata:
         value: "4c64bc07cbc60c46ac49ed84256101d4c891c423122842a0da35cc61f1f0cd77"
       approval_scope:
         type: "Full-document"
-      approval_applicability: "Applicable-To-Current-Version"
+      approval_applicability: "Not-Applicable-To-Current-Version"
       evidence_reference:
-        - "Owner stage/degradation direction, 2026-12-01"
-        - "Owner C/G/H joint design-direction approval 2026-12-02 (invariants approved; OPEN implementation details & verification remain Unverified)"
+        - "Owner 阶段/退化方向，2026-12-01"
+        - "Owner C/G/H 共同设计方向审批，2026-12-02（已批准不变量；OPEN 实现细节与验证仍为 Unverified）"
+        - "Issue #3144 验收标准 3 是需求来源，不构成当前版本审批证据"
       revocation: null
     evidence_verification:
       verification_status: "Unverified"
       last_verified_date: null
-      last_verification_note: "Owner direction recorded; no implementation or independent verification."
+      last_verification_note: "2026-12-02 Owner C/G/H 设计方向审批仅覆盖已批准不变量；当前全文版本待独立重新审签，运行时实现与供应商特定防护仍未验证。"
     usage_status: "Active"
-    modification_status: "Modified"
+    modification_status: "Pending-Reapproval"
     supersession:
       supersedes: []
       supersession_reason: null
@@ -43,14 +44,18 @@ document_metadata:
       - "applied-evidence"
     canonical_conflict_status: "None"
     canonical_conflict_resolution: null
-    normative_status: "Informative"
+    normative_status: "Normative"
 ---
+
 
 # 上下文分级退化与缓存策略档位
 
 **Context Staging and Cache Policy**
 
-**状态：** Draft / Informative / Unverified
+- 源规范：[规范性原文](context-staging-and-cache-policy.md)
+- 源版本： 6651c6dabf313a6139acde55e36d7e47e7f7ba3a
+
+**状态：** 稳定前缀与布局不变量为 Normative；供应商特定防护及 CCL/L0–L3 策略仍为候选；实现未验证
 **所属领域：** Agent Integration
 **决策依据：** Owner direction, 2026-12-01
 
@@ -60,7 +65,7 @@ document_metadata:
 
 [CANDIDATE] 本设计提出四个概念性阶段，用于描述单条记忆在活跃上下文中的表示形态和存在状态：Stage 0 至 Stage 3。
 
-[CANDIDATE] Cache 布局应优先保持稳定前缀，将变化更加频繁的信息安排在后部，但必须服从第 4 节规定的实际上下文构建和排序规则。
+[DECIDED] KV-Cache 布局 MUST 保持稳定前缀，并将请求级/时间变化信息放在其后；同时必须服从第 4 节与第 12.1 节规定的确定性上下文构建和排序规则。
 
 [CANDIDATE] Cache Policy Tiers 提出三种运行策略：High-Cache / Low-Cost、Balanced 和 Low-Cache / High-Freedom。
 
@@ -159,7 +164,7 @@ Stage 是新增的概念维度，与仓库已有的两套 Tier 系统正交。�
 
 [CANDIDATE] Stage 负责选择条目参与上下文构建时拟采用的表示形态，不负责决定最终排序和放置位置。
 
-[CANDIDATE] 所有条目仍必须遵守现有 `build_context` 的实际排序规则：
+[DECIDED] Context 条目 MUST 保留 `06-memory-context/context-versioning.md` 定义的完整 Context Snapshot 权威提交顺序；缓存层 MUST NOT 派生第二套排序规则。
 
 ```text
 tier 升序 → priority 降序 → entry_id 升序
@@ -167,9 +172,9 @@ tier 升序 → priority 降序 → entry_id 升序
 
 这条规则是实际上下文构建的排序依据。Stage 的精简表示不能改变上述排序规则，Cache Policy Tiers 也不能通过固定缓存前缀绕过该规则。
 
-[CANDIDATE] 缓存前缀优化必须建立在已经按照 `build_context` 正确排序的结果之上。缓存机制不得为了制造可复用前缀而固定、重排、提升、降低或以其他方式移动与实际排序结果冲突的条目。
+[DECIDED] KV-Cache 前缀构建 MUST 以完整 Snapshot 顺序为基础。缓存机制 MUST NOT 为制造可复用前缀而固定、重排、提升、降低或以其他方式移动 Context 条目。
 
-[CANDIDATE] 缓存边界只能识别正确构建的快照中保持不变的前缀，不能覆盖 placement、priority 或确定性排序规则。
+[DECIDED] 缓存边界 MAY 仅识别该权威提交顺序中保持不变的前缀；MUST NOT 覆盖 Snapshot 成员关系、条目位置或规范序列化。
 
 [CANDIDATE] CapabilityTier 决定 Adapter 可以对交付和对账提供什么保证，不决定记忆自身处于哪个 Stage。
 
@@ -346,7 +351,7 @@ usage_status: Active
 
 [CANDIDATE] `usage_status: Active` 不表示本文已经 Approved，不表示本文具有规范效力或 Canonical Authority，也不表示本文已经实现、经过独立验证，或者对运行时行为具有强制约束力。
 
-当前审批状态仍然是 Draft，验证状态仍然是 Unverified，Canonical 状态仍然是 Non-Canonical，规范状态仍然是 Informative。
+2026-12-02 年的设计方向已获批准；该历史审批不适用于当前修订版本，当前修订版本的修改状态为 Pending-Reapproval（审批适用性：Not-Applicable-To-Current-Version）。本文规范状态为 Normative；实现验证状态仍为 Unverified，Canonical 状态仍为 Non-Canonical。
 
 因此，不得根据 `usage_status: Active` 推导功能已实现、设计已批准、规则已生效或其他权威状态发生变化。
 
@@ -356,11 +361,11 @@ usage_status: Active
 |---|---|
 | 四级概念退化模型 | CANDIDATE |
 | 注入与擦除作为互补操作 | CANDIDATE |
-| 缓存布局单调稳定性原则 | CANDIDATE |
+| 缓存稳定前缀布局原则 | DECIDED / Normative（Issue #3144） |
 | 三种 Cache Policy Tiers | CANDIDATE |
 | Stage 与 context_version 递增规则 | CANDIDATE |
 | Stage 与 ContextTier、CapabilityTier 的独立性 | CANDIDATE |
-| build_context 排序规则优先于缓存优化 | CANDIDATE |
+| Context Snapshot 提交顺序优先于缓存优化 | DECIDED / Normative |
 | 检索通知和去重规则 | CANDIDATE |
 | Stage 2 每条 8–16 Token 目标 | CANDIDATE / UNVERIFIED |
 | 缓存成本系数 | CANDIDATE / TO_VALIDATE |
@@ -369,8 +374,9 @@ usage_status: Active
 | Stage-aware 预算集成 | OPEN |
 | Stage 实现和 Wire Format | OPEN |
 | Adapter 端到端行为 | UNVERIFIED |
+| KV-Cache 稳定前缀布局（§12.1）与完整性优先级（§12.2） | DECIDED / Normative（Issue #3144）；供应商特定防护及其余 CCL/L0–L3 策略仍为 CANDIDATE |
 
-本文记录的是 Agent Integration 领域的一项拟议设计，不声明相关功能已经实现、经过独立验证、获得正式批准或取得 Canonical Authority。
+本文包含规范性的稳定前缀/布局不变量，以及单独标记的候选设计内容；不声明运行时功能已经实现、经过独立验证或取得 Canonical Authority。
 
 `08-bmcp-protocol/protocol-index.md:114` 当前明确记录：
 
@@ -383,3 +389,26 @@ canonical current version: NOT DECLARED
 本文与英文版本构成成对设计文档。后续修改必须保持两种语言的状态标记、context_version 递增规则、Stage 迁移条件、Cache Policy Tiers 操作边界、预算优先级、公式和非声明事项一致。
 
 中文术语可以保留英文原文，但不得通过翻译改变 CANDIDATE、TO_VALIDATE、OPEN 和 UNVERIFIED 的含义及其权威边界。
+
+## 12. KV-Cache 四区前缀布局、防 SpliceLeak 与 CCL/L0–L3 降级设计契约（Issue #3144）
+
+[DECIDED] 本节冻结 Issue #3144 要求的稳定前缀布局与禁止头部截断不变量；不声称任何运行时或供应商特定机制已经实现或经过独立验证。下述供应商特定 Anti-SpliceLeak 防护及 CCL/L0–L3 策略仍为候选设计内容，除非明确标记为 DECIDED。
+
+### 12.1 四区确定性前缀布局与多租户侧信道防护
+
+- **Zone 0（租户/安全域隔离锚点）— DECIDED：** 每个缓存命名空间与缓存键 MUST 绑定经过认证的 `tenant_id`、`workspace_id`、`security_tier` 和策略/缓存 `epoch`。不同安全域之间 MUST NOT 复用缓存条目。实现 MUST 基于经过认证的作用域值派生域分离密钥（带密钥的 HMAC 是可接受机制）；作用域缺失或含糊时 MUST 禁用缓存复用（fail closed）。供应商特定键字段和部署配置由 Adapter 决定。
+- **Zone 1（不可变前缀区，断点 BP-1）— DECIDED：** 稳定前缀 MUST 使用确定且带版本的顺序：`Tools（按字典序冻结）-> System Prompt -> 静态宪章`。动态时间戳及请求级工具增删 MUST NOT 插入 Zone 1。权限变更 MUST 在授权/解码边界执行；缓存前缀 MUST NOT 授予权限。运行时无法验证精确前缀身份/版本时 MUST 禁用该前缀的复用。
+- **Zone 2（Append-Only 工作集，断点 BP-2/BP-3）— DECIDED：** 在同一缓存 epoch 内，新工作集条目 MUST 追加在既有稳定前缀之后。严禁原地修改缓存前缀字节以及滑动窗口式/头部截断。任何在缓存边界处或之前改变字节的编辑、删除、重排或压缩 MUST 在新的缓存 epoch 下，从首个变更位置开始使受影响后缀失效并重建。所有 Zone 2 条目 MUST 使用治理 Context 契约定义的规范序列化。
+- **Zone 3（易变后缀区，不设缓存断点）— DECIDED：** 精确墙钟时间、请求级/临时 RAG 证据、`context_integrity_manifest` 与 `user_query` MUST 放在稳定前缀之后。仅 Zone 3 的变化 MUST NOT 修改或重排 Zone 0–2。
+- **[CANDIDATE] 防 SpliceLeak 非前缀融合侧信道（`arXiv:2606.21842`）：** 启用 `LMCache`/`CacheBlend` 跨请求共享公共 RAG 文档块时，必须部署 **SpliceDefense**（**QCP 量化块填充**抹平 +104ms Step-Wave 长度神谕 + **CTBF 恒定时间边界融合**）；多租户中敏池可叠加 **PrefixWall**（`arXiv:2603.10726v2`，32B 元数据打标防深挖）或 **SafeKV**（`arXiv:2508.08438`，默认私有 + 异步隐私检测）。
+
+### 12.2 Context Codec 承诺级压缩（CCL）与 L0–L3 预算降级状态机
+
+- **[CANDIDATE] CCL 语义原子化压缩（`arXiv:2605.17304`）：** 每个压缩语义原子必须（MUST）保留 `atom_id`、`type`、`evidence_spans`、`confidence`、`risk` 与 `conflict_set`。**高风险原子、未决冲突与低置信度关键原子严禁有损压缩或静默调解。** 大观测必须外置为 `artifact_uri + content_hash` 保持 100% Round-Trip 可恢复。
+- **[CANDIDATE] 预算使用率 `u` 定义：** 基于 `06-memory-context/context-budget-and-sufficiency.md` §10.1 定义的 `budget_vector` 活跃容量维度（`token_cap`、`byte_cap`、`entry_cap`），定义 `u = max(used_tokens / token_cap, used_bytes / byte_cap, used_entries / entry_cap) * 100%`；其中 `used_tokens` 按绑定的 `tokenizer_profile` 计算，若 `tokenizer_profile == UNKNOWN` 则采用 §10.1 确定性 UTF-8 字节上界公式。`latency_cap` 作为执行期 SLA 上界独立校验，不折算入上下文窗口容量使用率 `u`。Fail-closed 规则：若任意活跃容量上限 `<= 0` 或任意维度超限（`u > 100%`），确定性归入 `L3`（若受保护 P0 锚点无法容纳则直接输出 `Insufficient`）。
+- **[CANDIDATE] L0–L3 预算降级状态机（按预算使用率 `u` 严格互斥划分）：**
+  - `L0 (u < 70%)`：正常追加 Zone 2 工作集。
+  - `L1 (70% <= u < 82%)`：尾区工具输出外置瘦身（零 Zone 1/2 前缀破坏）。
+  - `L2 (82% <= u <= 92%)`：原子换代压缩（`cache_epoch++`，牺牲 1 轮缓存未命中换取后续 10–30 轮高命中）；压缩输出必须通过 `06-memory-context/context-budget-and-sufficiency.md` 定义的两阶段 `CompactionFidelityValidator` 校验（失败即 fail-closed 返回 `COMPACTION_VALIDATION_FAILED`）。
+  - `L3 (u > 92%)`：硬限显式截断 + Zone 3 强制注入 `context_integrity_manifest`（含 `completeness: FULL | COMPACTED | PARTIAL | DEGRADED`、`omitted_segments`、`unresolved_conflicts`、`epistemic_gaps`、`recoverable_handle`），配合 Compression-Aware Abstention（`arXiv:2608.29934`）阻断截断幻觉。被截断/省略片段必须携带 `TRUNCATED`/`OMITTED` 标记（`context-versioning.md` §14.7），严禁晋升为 Full `Applied`。符合性测试必须验证 `u = 70%`（`L1`）、`u = 82%`（`L2`）与 `u = 92%`（`L2`）三个精确边界的确定性归属。
+- **[DECIDED] 片段状态到清单完整性的确定性映射（排他优先级）：** 聚合字段 `context_integrity_manifest.completeness` 由片段级状态（`context-versioning.md` §14.7 定义的 `FULL | COMPACTED | TRUNCATED | OMITTED`）确定性推导，按以下顺序评估并在首个匹配规则处停止：(1) 若片段清单为空/未知、发生 L3 硬限截断、未决认知/冲突缺口要求 Compression-Aware Abstention、必需 P0 锚点缺失，或必需 `recoverable_handle` 缺失/无效，则为 `DEGRADED`，且优先于所有其他值；(2) 否则，至少一个片段为 `TRUNCATED`/`OMITTED`、所有必需 P0 锚点完整且存在有效 `recoverable_handle` 时为 `PARTIAL`；(3) 否则，至少一个片段为 `COMPACTED` 且没有 `TRUNCATED`/`OMITTED` 时为 `COMPACTED`；(4) 否则，至少存在一个片段且所有片段均为 `FULL` 时为 `FULL`。这是排他的优先级：`DEGRADED > PARTIAL > COMPACTED > FULL`。`PARTIAL` 与 `DEGRADED` MUST NOT 被视为完整内容或晋升为 Full `Applied`。
