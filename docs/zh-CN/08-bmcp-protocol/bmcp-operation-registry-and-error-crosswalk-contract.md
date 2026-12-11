@@ -20,7 +20,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "BMCP 操作注册表与错误映射契约中文镜像（#3364）；已锁定 Root blob 7c1b0034acde9f6111461e51419370721af31d99。"
+      last_verification_note: "BMCP 操作注册表与错误映射契约中文镜像（#3364）；已锁定 Root blob 03020ddd9332db0ad630fc72e36c0c01621cec51。"
     usage_status: Active
     modification_status: Pending-Reapproval
     supersession:
@@ -44,7 +44,7 @@ document_metadata:
 # BMCP 操作注册表、身份映射与结构化错误契约
 
 - 源规范：[规范性原文](../../../08-bmcp-protocol/bmcp-operation-registry-and-error-crosswalk-contract.md)
-- 源版本: 7c1b0034acde9f6111461e51419370721af31d99
+- 源版本: 03020ddd9332db0ad630fc72e36c0c01621cec51
 - 英文镜像：[BMCP Operation Registry, Identity Crosswalk, and Structured Error Contract](../../en/08-bmcp-protocol/bmcp-operation-registry-and-error-crosswalk-contract.md)
 
 ## 1. 目的、范围与权属

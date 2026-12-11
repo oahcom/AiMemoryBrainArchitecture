@@ -20,7 +20,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "English mirror of BMCP operation registry and error crosswalk contract (#3364); verified against root blob 7c1b0034acde9f6111461e51419370721af31d99."
+      last_verification_note: "English mirror of BMCP operation registry and error crosswalk contract (#3364); verified against root blob 03020ddd9332db0ad630fc72e36c0c01621cec51."
     usage_status: Active
     modification_status: Pending-Reapproval
     supersession:
