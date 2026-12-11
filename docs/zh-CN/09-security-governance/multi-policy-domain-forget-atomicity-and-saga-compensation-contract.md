@@ -51,9 +51,9 @@ document_metadata:
 # 多 PolicyDomain 遗忘信任根签名与前滚无复活 Saga 补偿安全契约（`SEC19-01`）
 
 - 源规范：[根级完整规范文档](../../../09-security-governance/multi-policy-domain-forget-atomicity-and-saga-compensation-contract.md)
-- 源文件版本：16fd79a212c997238f3b1a724b85949332fb70b3
+- 源文件版本：cf5927896e573721ed9ebeb9d45a59705c22d9a7
 - 英文对应：[Multi-PolicyDomain Forget Trust-Root Signatures and Forward-Only Saga Compensation Contract](../../en/09-security-governance/multi-policy-domain-forget-atomicity-and-saga-compensation-contract.md)
-- 状态：`Under-Review` / `Unverified`（面向 Issue `#3581` / `SEC19-01` 的 Stage-1 Pure-Arch 规范契约；绑定 `I-13`、`I-16`、`I-20`、`I-22`、`I-23`、`I-24`，严禁新增 `I-25`）。
+- 状态：`Under-Review` / `Unverified`（面向 Issue `#3581` / `SEC19-01` 的 Stage-1 Pure-Arch 规范契约；绑定 `I-13`、`I-16`、`I-20`、`I-22`、`I-23`、`I-24`）。
 
 ## 1. 信任根围栏信封与 8 态不可逆前滚状态机
 

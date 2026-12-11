@@ -51,7 +51,7 @@ document_metadata:
 # Multi-PolicyDomain Forget Trust-Root Signatures and Forward-Only Saga Compensation Contract (`SEC19-01`)
 
 > **Status**: `Under-Review` / `Unverified` (Pure-Architecture Stage-1 Normative Contract for Issue `#3581` / `SEC19-01`)
-> **Authority & Boundaries**: Complements `03-memory-brain/forget-fence-operation-and-publication-gate.md` (§Phase 3.6.2 — D exact-version acceptance of JF-10 prepared participant ↔ COC bridge, §D-owned accepted semantics) and `09-security-governance/README.md` via deferred Stage-2 back-links for zero file collision. Zero-overlap delegation: `SR22-02` (`#3525`, Owner D) owns logical coordinator & `D36`/`JF10-01..13`; `SEC17-01` (`#3496`) owns single-domain `PublishDerivedIfFenceCurrent`; `SEC16-05` (`#3488`) owns Phase-2 partitioned `PermissionEpoch`. Strictly binds to `I-13`, `I-16`, `I-20`, `I-22`, `I-23`, `I-24`; does **not** introduce `I-25`.
+> **Authority & Boundaries**: Complements `03-memory-brain/forget-fence-operation-and-publication-gate.md` (§Phase 3.6.2 — D exact-version acceptance of JF-10 prepared participant ↔ COC bridge, §D-owned accepted semantics) and `09-security-governance/README.md` via deferred Stage-2 back-links for zero file collision. Zero-overlap delegation: `SR22-02` (`#3525`, Owner D) owns logical coordinator & `D36`/`JF10-01..13`; `SEC17-01` (`#3496`) owns single-domain `PublishDerivedIfFenceCurrent`; `SEC16-05` (`#3488`) owns Phase-2 partitioned `PermissionEpoch`. Strictly binds to `I-13`, `I-16`, `I-20`, `I-22`, `I-23`, `I-24`.
 
 ## 1. `MultiDomainForgetBarrierEnvelope` (`I-13`, `I-20`, `I-22`)
 
