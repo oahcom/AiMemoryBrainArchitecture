@@ -16,7 +16,7 @@ document_metadata:
         - "14-ai-development/work-items/AID-2027-082/session-evidence.md"
       revocation: null
     evidence_verification:
-      verification_status: VERIFIED_LOCAL_SNAPSHOT
+      verification_status: Unverified
       last_verified_date: null
       last_verification_note: "Execution facts are recorded below; no independent review or Owner approval is claimed."
     usage_status: Active
