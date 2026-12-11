@@ -51,6 +51,9 @@ jobs:
       - name: Self-check PR context resolution
         run: python3 scripts/ci/test_pr_context.py
 
+      - name: Run archival-optional decision C unit tests
+        run: python3 -m unittest scripts/test_check_document_management_archival_optional.py
+
       - name: Resolve current PR context
         if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
         env:
