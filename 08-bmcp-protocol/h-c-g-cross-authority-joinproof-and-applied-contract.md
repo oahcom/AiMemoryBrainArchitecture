@@ -67,9 +67,9 @@ To maintain 100% zero file collision on `release/2026-12-10`, back-porting edits
 
 ## 2. Same-Version Manifest Binding Envelope and 12-Field D/H ↔ Storage `JoinProof` Crosswalk
 
-### 2.1 Same-Version Manifest Binding Envelope (Closing Condition 6)
+### 2.1 Same-Version Manifest Binding Envelope (Condition 6 — Pending Storage Verification)
 
-To replace `BLOCKED / NOT_SUPPLIED` in `H-RJ-HW-01` Condition 6 without relying on historical comments or name similarity, every Storage `JoinProof` MUST be wrapped in a **Same-Version Manifest Binding Envelope** carrying exact cryptographic pins:
+To govern future verification of `H-RJ-HW-01` Condition 6 without relying on historical comments or name similarity, every Storage `JoinProof` MUST be wrapped in a **Same-Version Manifest Binding Envelope** carrying exact cryptographic pins (Condition 6 remains `BLOCKED / NOT_SUPPLIED` and fail-closed pending Storage Owner delivery of same-version manifest, schema, implementation, and direct field-level verification evidence per `08-bmcp-protocol/phase-3.8-h-rj-hw-01-typed-watermark-and-fence-binding-contract.md` §1/§11.7–§11.9):
 
 - `storage_manifest_version` (`string`, SemVer) and `storage_manifest_sha256` (`hex-sha256`);
 - `joinproof_schema_version` (`string`, SemVer) and `joinproof_schema_sha256` (`hex-sha256`);
@@ -78,7 +78,7 @@ To replace `BLOCKED / NOT_SUPPLIED` in `H-RJ-HW-01` Condition 6 without relying 
 
 ### 2.2 12-Field Authoritative D/H ↔ Storage `JoinProof` Crosswalk
 
-All 12 previously `NOT_SUPPLIED` entries from `H-RJ-HW-01` §11.8 are closed by the following canonical 1-to-1 crosswalk:
+The following normative target 1-to-1 crosswalk specifies the 12 D/H ↔ Storage `JoinProof` fields from `H-RJ-HW-01` §11.8; because Storage Owner manifest, schema, and implementation verification artifacts remain `NOT_SUPPLIED`, every Storage field path below is a normative target pending direct same-version verification and Condition 6 MUST remain `BLOCKED / NOT_SUPPLIED` (fail-closed) until all §11.9 deliverables are supplied and verified:
 
 | # | Storage `JoinProof` Canonical Field | D/H Authoritative Field | Type | Authoritative Issuer |
 |---|---|---|---|---|
@@ -174,7 +174,7 @@ Closing `07-agent-integration/delivery-replay-and-currentness.md` §3, every del
 
 ## 7. Falsifiable Acceptance Checklist and External Standards
 
-- [ ] `H-RJ-HW-01` Condition 6 and all 12 `NOT_SUPPLIED` D/H ↔ Storage `JoinProof` fields are closed with same-version manifest pins and tri-state (`VALID` / `INVALID` / `UNKNOWN`) fail-closed semantics.
+- [ ] `H-RJ-HW-01` Condition 6 remains `BLOCKED / NOT_SUPPLIED` (fail-closed, pending verification) until Storage Owner supplies same-version manifest, `JoinProof` schema, implementation/conformance fixture, and reproducible verification results for all 12 `NOT_SUPPLIED` D/H ↔ Storage `JoinProof` fields with same-version manifest pins and tri-state (`VALID` / `INVALID` / `UNKNOWN`) fail-closed semantics.
 - [ ] C immutable ledger 4-state resolver (`FOUND_IMMUTABLE` / `NOT_FOUND` / `UNAVAILABLE` / `EQUIVOCATION_DETECTED`), `RFC 9943` SCITT transparency receipt layer (orthogonal to `PG2-03` DSSE), and `TrustProfileRegistryEntry` (`REGISTERED_ACTIVE` only) are verifiable.
 - [ ] Crash-safe 4-state reservation ledger and `SAME_DIGEST_REPLAY × SIDE_EFFECT_UNKNOWN` interlock truth table align with `PG2-01` (`C-DEC-003`) with zero contradiction.
 - [ ] Layer-G `IsFullApplied` 5-conjunct predicate explicitly proves no `Accepted` intermediate terminal state is introduced.

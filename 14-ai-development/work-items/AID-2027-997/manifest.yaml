@@ -1,4 +1,4 @@
-work_item_id: AID-2027-155
+work_item_id: AID-2027-997
 title: "PG2-02 adapter/telemetry/streaming and PG2-04 H-C-G JoinProof/Applied contracts (#3365, #3367)"
 class: DOC
 risk: UNASSESSED
@@ -8,14 +8,14 @@ id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: NOT_ASSIGNED
 acceptance_authority: NOT_ASSIGNED
-attribution: "User-authorized AI-assisted authoring of PR #3502 architecture specification and AID-2027-155 provenance bundle."
+attribution: "User-authorized AI-assisted authoring of PR #3502 architecture specification and AID-2027-997 provenance bundle."
 date: "2026-12-10"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-10
 base_commit_sha: "f57ed70c859b0d061adc09b797e630a065c19847"
 pull_request: 3502
 scope:
-  objective: "Deliver standalone zero-collision Pure-Arch normative specification contracts for PR #3502 (Tracks #3365, #3367) with bound AID-2027-155 Session Evidence."
+  objective: "Deliver standalone zero-collision Pure-Arch normative specification contracts for PR #3502 (Tracks #3365, #3367) with bound AID-2027-997 Session Evidence."
   in_scope:
     - "07-agent-integration/streaming-multistage-inference-boundary-addendum.md"
     - "08-bmcp-protocol/h-c-g-cross-authority-joinproof-and-applied-contract.md"
@@ -23,17 +23,17 @@ scope:
     - "docs/en/08-bmcp-protocol/h-c-g-cross-authority-joinproof-and-applied-contract.md"
     - "docs/zh-CN/07-agent-integration/streaming-multistage-inference-boundary-addendum.md"
     - "docs/zh-CN/08-bmcp-protocol/h-c-g-cross-authority-joinproof-and-applied-contract.md"
-    - "14-ai-development/work-items/AID-2027-155/manifest.yaml"
-    - "14-ai-development/work-items/AID-2027-155/prompt-v1.md"
-    - "14-ai-development/work-items/AID-2027-155/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-997/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-997/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-997/session-evidence.md"
   out_of_scope:
-    - "Modifying crates/**, CI workflows, or reviewed specification documents outside AID-2027-155 work-item registration."
+    - "Modifying crates/**, CI workflows, or reviewed specification documents outside AID-2027-997 work-item registration."
   acceptance_criteria:
-    - "1:1:1 EN/ZH mirror alignment preserved; AID-2027-155 claimed and bound to PR #3502; local bilingual, hygiene, and session_evidence validators EXIT=0."
+    - "1:1:1 EN/ZH mirror alignment preserved; AID-2027-997 claimed and bound to PR #3502; local bilingual, hygiene, and session_evidence validators EXIT=0."
 evidence:
-  record: "14-ai-development/work-items/AID-2027-155/session-evidence.md"
-  prompt: "14-ai-development/work-items/AID-2027-155/prompt-v1.md"
-  session: "14-ai-development/work-items/AID-2027-155/session-evidence.md"
+  record: "14-ai-development/work-items/AID-2027-997/session-evidence.md"
+  prompt: "14-ai-development/work-items/AID-2027-997/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2027-997/session-evidence.md"
   implementation: NOT_APPLICABLE
 documentation:
   - path: "07-agent-integration/streaming-multistage-inference-boundary-addendum.md"
@@ -41,7 +41,7 @@ documentation:
     blob_sha: "5ff8aa3886e5e07a8f07ad2a5753bf8a0c618058"
   - path: "08-bmcp-protocol/h-c-g-cross-authority-joinproof-and-applied-contract.md"
     relationship: design
-    blob_sha: "37482d8f0d903c6db40f8495709289b360aa1caf"
+    blob_sha: "8bf6084d24dda8bc1dc15f9229e8b2f0c59e6f4c"
   - path: "docs/en/07-agent-integration/streaming-multistage-inference-boundary-addendum.md"
     relationship: design
   - path: "docs/en/08-bmcp-protocol/h-c-g-cross-authority-joinproof-and-applied-contract.md"
@@ -50,11 +50,11 @@ documentation:
     relationship: design
   - path: "docs/zh-CN/08-bmcp-protocol/h-c-g-cross-authority-joinproof-and-applied-contract.md"
     relationship: design
-  - path: "14-ai-development/work-items/AID-2027-155/manifest.yaml"
+  - path: "14-ai-development/work-items/AID-2027-997/manifest.yaml"
     relationship: evidence
-  - path: "14-ai-development/work-items/AID-2027-155/prompt-v1.md"
+  - path: "14-ai-development/work-items/AID-2027-997/prompt-v1.md"
     relationship: reference
-  - path: "14-ai-development/work-items/AID-2027-155/session-evidence.md"
+  - path: "14-ai-development/work-items/AID-2027-997/session-evidence.md"
     relationship: evidence
 implementation:
   status: NOT_APPLICABLE
@@ -63,20 +63,20 @@ implementation:
   tests:
     - "Local check_bilingual_docs.py, check_repository_hygiene.py, and scripts.governance.session_evidence.validate."
 session_evidence:
-  - role: "Worker session for PR #3502 (#3365, #3367) AID-2027-155 provenance registration."
+  - role: "Worker session for PR #3502 (#3365, #3367) AID-2027-997 provenance registration."
     issue_refs:
       - "#1873"
     implementing_ai_session: "40d3ae30-5fdb-4f73-be68-d54424f2c718"
-    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-155/prompt-v1.md"
-    executed_prompt_sha256: "ba55100bbcf453678608bb2152e1779aa5c9f5ec18cabc63c3659abbe73b9c03"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-997/prompt-v1.md"
+    executed_prompt_sha256: "117c2b4498e62411eced155e6d345f31a940245868ade543b7cbc42644df11ec"
     executed_prompt_bytes: 616
     executed_prompt_provenance: VERIFIED
     session_reference_status: RECORDED
-    session_evidence_ref: "14-ai-development/work-items/AID-2027-155/session-evidence.md"
-prompt_file: "14-ai-development/work-items/AID-2027-155/prompt-v1.md"
-prompt_sha256: "ba55100bbcf453678608bb2152e1779aa5c9f5ec18cabc63c3659abbe73b9c03"
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-997/session-evidence.md"
+prompt_file: "14-ai-development/work-items/AID-2027-997/prompt-v1.md"
+prompt_sha256: "117c2b4498e62411eced155e6d345f31a940245868ade543b7cbc42644df11ec"
 prompt_bytes: 616
-prompt_file_blob_sha: "ccb5c3f1819143ae2ccf96914da901aa4d06bf52"
+prompt_file_blob_sha: "411d7dcd75253e5849ad824462bdd7ccc294dced"
 prompt_file_commit_sha: null
 prompt_commit_trace_initial_registration: true
 prompt_status: EXECUTED
@@ -87,8 +87,8 @@ review:
   implementation_identity: "40d3ae30-5fdb-4f73-be68-d54424f2c718"
   reviewer_identity: NOT_ASSIGNED
   evidence_refs:
-    - "14-ai-development/work-items/AID-2027-155/session-evidence.md"
-    - "14-ai-development/work-items/AID-2027-155/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-997/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-997/prompt-v1.md"
   blocker_reason: "Remote CI completion and Owner acceptance remain pending."
   exception_ref: null
   reviewed_base_sha: null

@@ -13,7 +13,7 @@ document_metadata:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
-        - "Issue #3367 (PG2-04)；源修订 3f63f546a4313f268290abcd1398d328d57a6cdd；候选零碰撞契约，不声明已获规范批准"
+        - "Issue #3367 (PG2-04)；源修订 8bf6084d24dda8bc1dc15f9229e8b2f0c59e6f4c；候选零碰撞契约，不声明已获规范批准"
       revocation: null
     evidence_verification:
       verification_status: Unverified
@@ -47,7 +47,7 @@ document_metadata:
 ---
 # H–C–G 跨权威 AppliedDeliveryEvidence/CSubmitOutcome 联结与 H-RJ-HW-01 Storage JoinProof 闭环契约（PG2-04）
 
-> **Source revision:** `3f63f546a4313f268290abcd1398d328d57a6cdd`  
+> **Source revision:** `8bf6084d24dda8bc1dc15f9229e8b2f0c59e6f4c`  
 > **关联 Issue：** `#3367`（`PG2-04`）  
 > **不变量锚点：** `I-10`、`I-11`、`I-16`、`I-18`（严格保持已冻结的 24 条架构不变量 `I-01`–`I-24`，不引入任何新不变量）  
 > **关联决策：** `DEC-11`、`B-DEC-009`
@@ -65,9 +65,9 @@ document_metadata:
 
 ## 2. 同版本 Manifest 绑定信封与 12 字段 D/H ↔ Storage `JoinProof` Crosswalk
 
-### 2.1 同版本 Manifest 绑定信封（收口 Condition 6）
+### 2.1 同版本 Manifest 绑定信封（Condition 6 — 待 Storage 核验）
 
-为彻底消除 `H-RJ-HW-01` Condition 6 的 `BLOCKED / NOT_SUPPLIED` 且不依赖历史评论或字段名猜测，每份 Storage `JoinProof` 必须（MUST）封装在携带精确密码学锚点的**同版本 Manifest 绑定信封**中：
+为规范后续 `H-RJ-HW-01` Condition 6 的核验且不依赖历史评论或字段名猜测，每份 Storage `JoinProof` 必须（MUST）封装在携带精确密码学锚点的**同版本 Manifest 绑定信封**中（依据 `08-bmcp-protocol/phase-3.8-h-rj-hw-01-typed-watermark-and-fence-binding-contract.md` §1/§11.7–§11.9，在 Storage Owner 提供同版本 manifest、schema、实现及逐字段直接验证证据之前，Condition 6 仍保持 `BLOCKED / NOT_SUPPLIED` 且 Fail-Closed）：
 
 - `storage_manifest_version`（`string`，SemVer）与 `storage_manifest_sha256`（`hex-sha256`）；
 - `joinproof_schema_version`（`string`，SemVer）与 `joinproof_schema_sha256`（`hex-sha256`）；
@@ -76,7 +76,7 @@ document_metadata:
 
 ### 2.2 12 字段权威 D/H ↔ Storage `JoinProof` Crosswalk
 
-`H-RJ-HW-01` §11.8 中全部 12 处原 `NOT_SUPPLIED` 字段通过以下 1 对 1 规范映射表完全闭环：
+下表给出 `H-RJ-HW-01` §11.8 中 12 处 D/H ↔ Storage `JoinProof` 字段的规范目标 1 对 1 映射；由于 Storage Owner 的 manifest、schema 与实现验证材料仍处于 `NOT_SUPPLIED` 状态，表中全部 Storage 字段路径均为待同版本直接核验的规范目标，且在 §11.9 全部交付物提供并验证前，Condition 6 必须（MUST）保持 `BLOCKED / NOT_SUPPLIED`（Fail-Closed）：
 
 | # | Storage `JoinProof` 规范字段路径 | D/H 权威字段 | 类型 | 权威签发方 |
 |---|---|---|---|---|
@@ -172,7 +172,7 @@ $$
 
 ## 7. 可证伪验收清单与外部一手标准
 
-- [ ] `H-RJ-HW-01` Condition 6 与全部 12 处 `NOT_SUPPLIED` D/H ↔ Storage `JoinProof` 字段通过同版本 Manifest 锚点与三态（`VALID` / `INVALID` / `UNKNOWN`）Fail-Closed 语义完全闭环。
+- [ ] `H-RJ-HW-01` Condition 6 保持 `BLOCKED / NOT_SUPPLIED`（Fail-Closed，待核验），直至 Storage Owner 提供同版本 manifest、`JoinProof` schema、实现/一致性夹具及全部 12 处 `NOT_SUPPLIED` D/H ↔ Storage `JoinProof` 字段的可复现验证结果（配合同版本 Manifest 锚点与三态 `VALID` / `INVALID` / `UNKNOWN` Fail-Closed 语义）。
 - [ ] C 不可变账本 4 态解析（`FOUND_IMMUTABLE` / `NOT_FOUND` / `UNAVAILABLE` / `EQUIVOCATION_DETECTED`）、`RFC 9943` SCITT 透明收据层（与 `PG2-03` DSSE 分层）及 `TrustProfileRegistryEntry`（仅允许 `REGISTERED_ACTIVE`）逐条可核验。
 - [ ] 防崩溃 4 态预留账本与 `SAME_DIGEST_REPLAY × SIDE_EFFECT_UNKNOWN` 互锁真值表与 `PG2-01`（`C-DEC-003`）零矛盾。
 - [ ] G 层 `IsFullApplied` 五合取谓词显式证明不引入 `Accepted` 中间终态。
