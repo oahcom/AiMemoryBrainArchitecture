@@ -55,9 +55,9 @@ AI-assisted CI workflow bugfix adding `GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }
 
 ## Session identity
 
-implementing_ai_session: NOT_AVAILABLE
+implementing_ai_session: ed325ce5-a06d-49a4-820f-8ceacf93a7bf
 
-- `session_reference_status`: `NOT_RECORDED`.
+- `session_reference_status`: `RECORDED`.
 - No unrelated session or conversation UUID is substituted.
 
 ## Actual AI input
