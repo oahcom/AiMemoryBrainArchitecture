@@ -1038,19 +1038,83 @@ def event_binds_claim(
     return len(matching) == 1
 
 
-def event_releases_claim(
-    events: dict[str, list[dict]], work_item_id: str, pull_request: int,
-    claim_ref_sha: str, claim: dict | None = None,
-) -> bool:
-    """Return True when an auditable CLAIM_RELEASED event revoked pull_request."""
-    return any(
-        event.get("event_type") == "CLAIM_RELEASED"
-        and event.get("work_item_id") == work_item_id
-        and event.get("related_pr") == pull_request
-        and event.get("claim_ref_sha") == claim_ref_sha
-        and event_matches_claim_identity(event, claim)
-        for event in events.get(work_item_id, [])
+def resolve_effective_bound_pr(
+    record: dict,
+    events: dict[str, list[dict]] | None = None,
+    claim_ref_sha: str | None = None,
+) -> int | None:
+    """Resolve the single authoritative PR bound to a CLAIMED record in event order.
+
+    Starts from ``claim.pull_request_number`` and replays matching ``PR_BOUND``
+    and ``CLAIM_RELEASED`` events for ``claim_ref_sha`` in deterministic
+    chronological order ``(created_at, event_id, index)``:
+    - ``PR_BOUND`` transfers authority to ``related_pr``, immediately revoking
+      any predecessor PR (including if the predecessor is later reopened).
+      A second ``PR_BOUND`` while an event-bound PR is still active (without an
+      intervening ``CLAIM_RELEASED``) is ambiguous and fails closed (``None``).
+    - ``CLAIM_RELEASED`` revokes the currently active PR when ``related_pr``
+      matches it, leaving the claim unbound until a subsequent ``PR_BOUND``.
+    """
+    if record.get("status") != "CLAIMED":
+        return None
+    claim = record.get("claim")
+    claim_dict = claim if isinstance(claim, dict) else None
+    recorded = (
+        claim_dict.get("pull_request_number")
+        if claim_dict is not None
+        else None
     )
+    if recorded is not None and (
+        isinstance(recorded, bool)
+        or not isinstance(recorded, int)
+        or recorded <= 0
+    ):
+        return None
+
+    active_pr: int | None = recorded
+    if events is None or not claim_ref_sha:
+        return active_pr
+
+    work_item_id = record.get("work_item_id", "")
+    relevant = [
+        (idx, event)
+        for idx, event in enumerate(events.get(work_item_id, []))
+        if event.get("event_type") in ("PR_BOUND", "CLAIM_RELEASED")
+        and event.get("work_item_id") == work_item_id
+        and event.get("claim_ref_sha") == claim_ref_sha
+        and event_matches_claim_identity(event, claim_dict)
+    ]
+    relevant.sort(
+        key=lambda item: (
+            str(item[1].get("created_at") or ""),
+            str(item[1].get("event_id") or ""),
+            item[0],
+        )
+    )
+
+    bound_by_event = False
+    for _, event in relevant:
+        etype = event.get("event_type")
+        related_pr = event.get("related_pr")
+        if (
+            isinstance(related_pr, bool)
+            or not isinstance(related_pr, int)
+            or related_pr <= 0
+        ):
+            return None
+        if etype == "CLAIM_RELEASED":
+            if active_pr is not None and related_pr == active_pr:
+                active_pr = None
+                bound_by_event = False
+        elif etype == "PR_BOUND":
+            if bound_by_event:
+                # Two active PR_BOUND events without an intervening release are
+                # ambiguous and fail closed.
+                return None
+            active_pr = related_pr
+            bound_by_event = True
+
+    return active_pr
 
 
 def a_claim_authorises(
@@ -1058,39 +1122,22 @@ def a_claim_authorises(
     events: dict[str, list[dict]] | None = None,
     claim_ref_sha: str | None = None,
 ) -> bool:
-    """A CLAIMED record authorises only its explicit PR number or one exact event.
+    """A CLAIMED record authorises only its single authoritative bound PR.
 
-    A push remains post-merge and needs no PR binding. Multiple matching events
-    are treated as ambiguous and therefore do not authorise. A matching
-    CLAIM_RELEASED event revokes the recorded pull_request_number's
-    authorisation deterministically (including if that PR is later reopened),
-    unless a single unambiguous PR_BOUND event explicitly binds the candidate.
+    A push remains post-merge and needs no PR binding. Binding transfers
+    (``PR_BOUND``) and explicit releases (``CLAIM_RELEASED``) are replayed in
+    chronological order via ``resolve_effective_bound_pr()`` so that at most one
+    PR is authorised at any point in time and ambiguous event sequences fail
+    closed.
     """
     if record.get("status") != "CLAIMED":
         return False
     if pull_request is None:
         return True
-    claim = record.get("claim")
-    claim_dict = claim if isinstance(claim, dict) else None
-    work_item_id = record.get("work_item_id", "")
-    if claim_dict is not None and claim_dict.get("pull_request_number") == pull_request:
-        if (
-            events is not None
-            and claim_ref_sha
-            and event_releases_claim(
-                events, work_item_id, pull_request, claim_ref_sha, claim_dict
-            )
-        ):
-            return event_binds_claim(
-                events, work_item_id, pull_request, claim_ref_sha, claim_dict
-            )
-        return True
-    return bool(
-        events is not None and claim_ref_sha
-        and event_binds_claim(
-            events, work_item_id, pull_request, claim_ref_sha, claim_dict
-        )
+    effective_pr = resolve_effective_bound_pr(
+        record, events=events, claim_ref_sha=claim_ref_sha
     )
+    return effective_pr == pull_request
 
 
 def is_own_claim(

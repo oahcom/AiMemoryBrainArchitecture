@@ -1320,13 +1320,17 @@ class AClaimBranchAuthorisationTests(unittest.TestCase):
         claim_ref_sha: str | None = None,
         event_type: str = "PR_BOUND",
         work_item_id: str | None = None,
+        created_at: str | None = None,
     ) -> dict:
-        return {
+        event = {
             "event_type": event_type,
             "work_item_id": work_item_id or self.WORK_ITEM_ID,
             "related_pr": pull_request,
             "claim_ref_sha": claim_ref_sha or self.CLAIM_REF_SHA,
         }
+        if created_at is not None:
+            event["created_at"] = created_at
+        return event
 
     def test_explicit_matching_pr_binding_authorises(self):
         record = self.make_record(pull_request_number=42)
@@ -1617,6 +1621,99 @@ class AClaimBranchAuthorisationTests(unittest.TestCase):
         self.assertEqual(problems, [])
         self.assertEqual(len(parsed[self.WORK_ITEM_ID]), 1)
         self.assertEqual(parsed[self.WORK_ITEM_ID][0]["event_type"], "CLAIM_RELEASED")
+
+    def test_pr_bound_transfer_revokes_reopened_predecessor_without_release(self):
+        """A PR_BOUND transfer to #99 revokes #42 even if #42 is later reopened."""
+        record = self.make_record(pull_request_number=42)
+        events = {
+            self.WORK_ITEM_ID: [
+                self.make_event(
+                    pull_request=99,
+                    event_type="PR_BOUND",
+                    created_at="2026-12-12T01:00:00Z",
+                ),
+            ],
+        }
+
+        self.assertFalse(
+            a_claim_authorises(
+                record,
+                42,
+                events=events,
+                claim_ref_sha=self.CLAIM_REF_SHA,
+            )
+        )
+        self.assertTrue(
+            a_claim_authorises(
+                record,
+                99,
+                events=events,
+                claim_ref_sha=self.CLAIM_REF_SHA,
+            )
+        )
+
+    def test_claim_released_after_pr_bound_revokes_event_bound_pr(self):
+        """A CLAIM_RELEASED after PR_BOUND(99) revokes #99 even if list is unordered."""
+        record = self.make_record(pull_request_number=42)
+        events = {
+            self.WORK_ITEM_ID: [
+                self.make_event(
+                    pull_request=99,
+                    event_type="CLAIM_RELEASED",
+                    created_at="2026-12-12T02:00:00Z",
+                ),
+                self.make_event(
+                    pull_request=99,
+                    event_type="PR_BOUND",
+                    created_at="2026-12-12T01:00:00Z",
+                ),
+            ],
+        }
+
+        self.assertFalse(
+            a_claim_authorises(
+                record,
+                99,
+                events=events,
+                claim_ref_sha=self.CLAIM_REF_SHA,
+            )
+        )
+        self.assertFalse(
+            a_claim_authorises(
+                record,
+                42,
+                events=events,
+                claim_ref_sha=self.CLAIM_REF_SHA,
+            )
+        )
+
+    def test_competing_pr_bound_events_without_release_fail_closed(self):
+        """Two PR_BOUND events without an intervening CLAIM_RELEASED fail closed."""
+        record = self.make_record(pull_request_number=42)
+        events = {
+            self.WORK_ITEM_ID: [
+                self.make_event(
+                    pull_request=99,
+                    event_type="PR_BOUND",
+                    created_at="2026-12-12T01:00:00Z",
+                ),
+                self.make_event(
+                    pull_request=100,
+                    event_type="PR_BOUND",
+                    created_at="2026-12-12T02:00:00Z",
+                ),
+            ],
+        }
+
+        for candidate in (42, 99, 100):
+            self.assertFalse(
+                a_claim_authorises(
+                    record,
+                    candidate,
+                    events=events,
+                    claim_ref_sha=self.CLAIM_REF_SHA,
+                )
+            )
 
 class AClaimBranchWorkflowTests(unittest.TestCase):
     """Both uniqueness workflow jobs pass head-ref identity for PR candidates."""
