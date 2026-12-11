@@ -55,9 +55,9 @@ implementing_ai_session: 9e0be458-aa77-4256-aa9e-e3d05523080f
 - `session_reference_status`: `RECORDED`.
 
 ## Actual AI input
-- Prompt snapshot: `14-ai-development/work-items/AID-2027-123/prompt-v1.md` (SHA-256 `6307c3f4ddbb751d98a8a6c74fc2fbbaf8d969626df178059a5d19c324e12694`, 1331 bytes, blob `03097357bf12b26ba31cad1743e95a2bee3d1540`).
+- Prompt snapshot: `14-ai-development/work-items/AID-2027-123/prompt-v1.md` (SHA-256 `1f1c751a79fdb418a19c0faf3fcef28fe44b039e5850f7e71b4f09e0b88bfbf9`, 1378 bytes, blob `9ed19bc0992727be5bc44989240938562008d905`).
 
 ## AI-visible output
-- Created `03-memory-brain/forget-fence-producer-admission-and-gate-contract-addendum.md` (git blob `3cc4dca8dfd5aa9457b971b3b3ad11236422cfec`) and its 1:1:1 EN/ZH mirrors under `docs/en/03-memory-brain/` and `docs/zh-CN/03-memory-brain/` on base `release/2026-12-10` (`base_commit_sha`: `7989c9405a6c6cbe37863dda5f9047b7b83750c9`).
+- Created `03-memory-brain/forget-fence-producer-admission-and-gate-contract-addendum.md` (git blob `c30dda2bb1eabb6d3ac25f1311bd31782bf45f81`) and its 1:1:1 EN/ZH mirrors under `docs/en/03-memory-brain/` and `docs/zh-CN/03-memory-brain/` on base `release/2026-12-10` (`base_commit_sha`: `7989c9405a6c6cbe37863dda5f9047b7b83750c9`).
 - Opened PR #3392 targeting `release/2026-12-10` (tracking Issue #3376 under pre-policy `03-memory-brain` umbrella `#1867`), and claimed `AID-2027-123` via `refs/heads/aid-claims/AID-2027-123` (`59b35acb1a6646693d691338a06300b84252dc38`) with `work-item-claims` projection synced.
-- Zero `#3050`-locked files, zero `INDEX.md`, zero `crates/**`, and zero `I-25` additions; remote CI status is checked separately on GitHub Actions after push and is not pre-claimed here.
+- Zero `#3050`-locked files, zero `INDEX.md`, zero `crates/**`, and strict adherence to the 24 canonical invariants (`I-01..I-24`); remote CI status is checked separately on GitHub Actions after push and is not pre-claimed here.

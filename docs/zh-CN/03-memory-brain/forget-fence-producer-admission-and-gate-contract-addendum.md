@@ -50,8 +50,8 @@ document_metadata:
 
 - 状态：**Draft / Candidate**（Issue #3376 拟议规范性架构目标；合入并通过 Owner 批准前非最终 SSOT）。
 - 源规范：[规范性原文](../../../03-memory-brain/forget-fence-producer-admission-and-gate-contract-addendum.md)
-- 源版本：3cc4dca8dfd5aa9457b971b3b3ad11236422cfec
-- 范围：对 [forget-fence-operation-and-publication-gate.md](forget-fence-operation-and-publication-gate.md) 的零碰撞增补；零触碰 `#3050` 锁定文件、`INDEX.md` 或 `crates/**`，且零新增 `I-25`。
+- 源版本：c30dda2bb1eabb6d3ac25f1311bd31782bf45f81
+- 范围：对 [forget-fence-operation-and-publication-gate.md](forget-fence-operation-and-publication-gate.md) 的零碰撞增补；零触碰 `#3050` 锁定文件、`INDEX.md` 或 `crates/**`，并严格遵守 24 条规范不变量（`I-01..I-24`）。
 
 ## 1. 权威边界与 RFC 2119 规范约定
 
@@ -97,5 +97,5 @@ Owner D 负责规范 `ForgetFence`、`ProducerRegistry`、屏障账本、依赖�
 
 ## 4. 验收门禁与规范参考
 
-- **FFG-AG-01 / FFG-AG-02 / FFG-AG-03**：全部 6 组契约须保持零 `OPEN` 语义悬空；全部 22 组向量 `FG-R01..FG-R22` 须给出唯一确定性 Fail-Closed 结果；本 PR 须零触碰 `#3050` 锁定文件、零触碰 `crates/**`、零新增 `I-25`，并保持 EN/ZH 1:1 等价。
+- **FFG-AG-01 / FFG-AG-02 / FFG-AG-03**：全部 6 组契约须保持零 `OPEN` 语义悬空；全部 22 组向量 `FG-R01..FG-R22` 须给出唯一确定性 Fail-Closed 结果；本 PR 须零触碰 `#3050` 锁定文件、零触碰 `crates/**`、严格遵守 24 条规范不变量（`I-01..I-24`），并保持 EN/ZH 1:1 等价。
 - **外部一手权威对标**：Herlihy & Wing (TOPLAS '90) Linearizability；Burrows (OSDI '06) Chubby；Gray & Cheriton Leases；Stripe Idempotent Requests；Confluent Kafka Transactions；Temporal Activity Failure Detection；Uber Reliable Reprocessing；ACM Queue / Calypso。

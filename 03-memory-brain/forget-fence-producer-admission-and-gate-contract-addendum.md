@@ -49,7 +49,7 @@ document_metadata:
 # Forget Fence Producer Admission, Linearization & Publication Gate Addendum
 
 - Status: **Draft / Candidate** (Proposed normative target for Issue #3376; non-SSOT until merged and Owner-approved).
-- Scope: Zero-collision addendum to [forget-fence-operation-and-publication-gate.md](forget-fence-operation-and-publication-gate.md); does not touch `#3050`-locked files, `INDEX.md`, or `crates/**`, and adds zero `I-25`.
+- Scope: Zero-collision addendum to [forget-fence-operation-and-publication-gate.md](forget-fence-operation-and-publication-gate.md); does not touch `#3050`-locked files, `INDEX.md`, or `crates/**`, and strictly preserves the 24 canonical invariants (`I-01..I-24`).
 
 ## 1. Authority Boundaries & RFC 2119 Conventions
 
@@ -95,5 +95,5 @@ Owner D owns canonical `ForgetFence`, `ProducerRegistry`, barrier ledger, depend
 
 ## 4. Acceptance Gates & Normative References
 
-- **FFG-AG-01 / FFG-AG-02 / FFG-AG-03**: All six contracts SHALL maintain zero `OPEN` semantic gaps; all 22 vectors `FG-R01..FG-R22` SHALL yield unique deterministic fail-closed outcomes; this PR SHALL touch zero `#3050`-locked files, zero `crates/**`, zero `I-25`, and maintain 1:1 EN/ZH parity.
+- **FFG-AG-01 / FFG-AG-02 / FFG-AG-03**: All six contracts SHALL maintain zero `OPEN` semantic gaps; all 22 vectors `FG-R01..FG-R22` SHALL yield unique deterministic fail-closed outcomes; this PR SHALL touch zero `#3050`-locked files, zero `crates/**`, stay within the 24 canonical invariants (`I-01..I-24`), and maintain 1:1 EN/ZH parity.
 - **External Benchmarks**: Herlihy & Wing (TOPLAS '90) Linearizability; Burrows (OSDI '06) Chubby; Gray & Cheriton Leases; Stripe Idempotent Requests; Confluent Kafka Transactions; Temporal Activity Failure Detection; Uber Reliable Reprocessing; ACM Queue / Calypso.
