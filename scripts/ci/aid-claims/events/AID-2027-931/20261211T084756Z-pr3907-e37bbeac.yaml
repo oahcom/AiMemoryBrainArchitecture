@@ -1,0 +1,12 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261211T084756Z-pr3907-e37bbeac
+work_item_id: AID-2027-931
+actor: oahcom
+created_at: '2026-12-11T08:47:56Z'
+reason: 'Rollup PR #3907 absorbs closed predecessor PR claim (Track CH27)'
+related_pr: 3907
+claim_ref_sha: 8d6f82733ae17d83c480d889332e1b1699fdf00f
+issue_number: 3102
+source_branch: docs/wave-a3-10-storage-3102
+repository: oahcom/AiMemoryBrainArchitecture
