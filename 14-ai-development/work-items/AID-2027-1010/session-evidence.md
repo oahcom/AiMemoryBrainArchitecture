@@ -13,7 +13,7 @@ document_metadata:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
-        - "14-ai-development/work-items/AID-2027-1009/manifest.yaml"
+        - "14-ai-development/work-items/AID-2027-1010/manifest.yaml"
       revocation: null
     evidence_verification:
       verification_status: Unverified
@@ -31,8 +31,8 @@ document_metadata:
       archival_reference: null
   authority:
     canonical_status: Non-Canonical
-    canonical_scope: "Informative worker-session provenance for PR-Issue lifecycle GITHUB_TOKEN fix (legacy umbrella #1865) and AID-2027-1009."
-    canonical_scope_id: "ai-development/AID-2027-1009-session-evidence"
+    canonical_scope: "Informative worker-session provenance for PR-Issue lifecycle GITHUB_TOKEN fix (legacy umbrella #1865) and AID-2027-1010."
+    canonical_scope_id: "ai-development/AID-2027-1010-session-evidence"
     canonical_scope_keywords:
       - "session-evidence"
       - "pr-issue-lifecycle"
@@ -47,7 +47,7 @@ document_metadata:
 
 ## Work item
 
-AID-2027-1009 — fix(ci): pass GITHUB_TOKEN to Validate PR-Issue linkage step in `.github/workflows/pr-issue-lifecycle.yml` (legacy umbrella #1865).
+AID-2027-1010 — fix(ci): pass GITHUB_TOKEN to Validate PR-Issue linkage step in `.github/workflows/pr-issue-lifecycle.yml` (legacy umbrella #1865).
 
 ## Session role / use case
 
@@ -62,17 +62,17 @@ implementing_ai_session: NOT_AVAILABLE
 
 ## Actual AI input
 
-Captured verbatim in `14-ai-development/work-items/AID-2027-1009/prompt-v1.md` (SHA-256 `3f2600ff47d22985e1d0910976300c42aeb0c9ca8ec41b57ff848d5be4b97d11`, 678 bytes, blob `5484409f50986f7101fd2d7ec1e89652cc815d7e`).
+Captured verbatim in `14-ai-development/work-items/AID-2027-1010/prompt-v1.md` (SHA-256 `bbe5ed4f48e4e3468dfc2857d2ff1dac642b66e3432156f148f42fbb7f0769f3`, 678 bytes, blob `dc366064356c21d09b218b198fd69dafcac335eb`).
 
 ## AI-visible output
 
 - Added `GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}"` to `env:` of `Validate PR-Issue linkage with trusted validator` in `.github/workflows/pr-issue-lifecycle.yml` (matching `sync-issue-lifecycle`).
-- Claimed `AID-2027-1009` atomically via `scripts/ci/claim_work_item.py` and created `14-ai-development/work-items/AID-2027-1009/{manifest.yaml,prompt-v1.md,session-evidence.md}`.
+- Claimed `AID-2027-1010` atomically via `scripts/ci/claim_work_item.py` and created `14-ai-development/work-items/AID-2027-1010/{manifest.yaml,prompt-v1.md,session-evidence.md}`.
 - Verified local validators (`check_repository_hygiene.py`, `pure_arch_policy.py`, `check_work_item_uniqueness.py`, `check_work_item_manifest_schema.py`, `test_pr_issue_lifecycle.py`).
 
 ## Verification boundary
 
-This Work Item covers only `.github/workflows/pr-issue-lifecycle.yml` and `14-ai-development/work-items/AID-2027-1009/{manifest.yaml,prompt-v1.md,session-evidence.md}`. It does not modify `crates/**` or `14-ai-development/work-items/INDEX.md`.
+This Work Item covers only `.github/workflows/pr-issue-lifecycle.yml` and `14-ai-development/work-items/AID-2027-1010/{manifest.yaml,prompt-v1.md,session-evidence.md}`. It does not modify `crates/**` or `14-ai-development/work-items/INDEX.md`.
 
 ## Acceptance and authority
 
@@ -81,9 +81,9 @@ Informative provenance record only. Does not constitute Product Owner or Archite
 ## Final disposition
 
 - Effective timestamp: 2026-12-11T14:50:00Z
-- Work Item ID: AID-2027-1009
+- Work Item ID: AID-2027-1010
 - Related issue(s): #1865
 - AI-assisted work: YES
-- Disposition: IMPLEMENTED for `fix/pr-issue-lifecycle-github-token` (`AID-2027-1009`).
+- Disposition: IMPLEMENTED for `fix/pr-issue-lifecycle-github-token` (`AID-2027-1010`).
 - Reviewer identity: `NOT_ASSIGNED`.
 - Owner approval: `NOT_RECORDED`.

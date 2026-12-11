@@ -1,8 +1,8 @@
-work_item_id: AID-2027-1009
+work_item_id: AID-2027-1010
 title: "fix(ci): pass GITHUB_TOKEN to Validate PR-Issue linkage step"
 class: TOOLING
 risk: UNASSESSED
-risk_rationale: "Registers 1-to-1 Work Item AID-2027-1009 for .github/workflows/pr-issue-lifecycle.yml GITHUB_TOKEN fix; zero edits to crates/** or INDEX.md. No human Owner risk assessment is recorded."
+risk_rationale: "Registers 1-to-1 Work Item AID-2027-1010 for .github/workflows/pr-issue-lifecycle.yml GITHUB_TOKEN fix; zero edits to crates/** or INDEX.md. No human Owner risk assessment is recorded."
 status: IN_PROGRESS
 id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
@@ -11,39 +11,39 @@ acceptance_authority: NOT_ASSIGNED
 attribution: "Batch-105 1-to-1 Work Item registration for fix/pr-issue-lifecycle-github-token targeting release/2026-12-11."
 date: "2026-12-11"
 repository: oahcom/AiMemoryBrainArchitecture
-pull_request: null
+pull_request: 3946
 base_branch: release/2026-12-11
 base_commit_sha: "5a90c237461a029f376342a98040eaf6b5ee104d"
 scope:
-  objective: "Pass GITHUB_TOKEN to Validate PR-Issue linkage with trusted validator in .github/workflows/pr-issue-lifecycle.yml with 1-to-1 Work Item AID-2027-1009 traceability."
+  objective: "Pass GITHUB_TOKEN to Validate PR-Issue linkage with trusted validator in .github/workflows/pr-issue-lifecycle.yml with 1-to-1 Work Item AID-2027-1010 traceability."
   in_scope:
     - .github/workflows/pr-issue-lifecycle.yml
-    - 14-ai-development/work-items/AID-2027-1009/manifest.yaml
-    - 14-ai-development/work-items/AID-2027-1009/prompt-v1.md
-    - 14-ai-development/work-items/AID-2027-1009/session-evidence.md
+    - 14-ai-development/work-items/AID-2027-1010/manifest.yaml
+    - 14-ai-development/work-items/AID-2027-1010/prompt-v1.md
+    - 14-ai-development/work-items/AID-2027-1010/session-evidence.md
   out_of_scope:
     - Modifying crates/** or 14-ai-development/work-items/INDEX.md.
     - Unlocking or merging directly into main.
   acceptance_criteria:
-    - "AID-2027-1009 has a create-only A claim ref and origin/work-item-claims projection."
+    - "AID-2027-1010 has a create-only A claim ref and origin/work-item-claims projection."
     - All PR paths are declared in manifest.yaml and pass local validators.
 evidence:
-  record: 14-ai-development/work-items/AID-2027-1009/session-evidence.md
-  prompt: 14-ai-development/work-items/AID-2027-1009/prompt-v1.md
-  session: 14-ai-development/work-items/AID-2027-1009/session-evidence.md
+  record: 14-ai-development/work-items/AID-2027-1010/session-evidence.md
+  prompt: 14-ai-development/work-items/AID-2027-1010/prompt-v1.md
+  session: 14-ai-development/work-items/AID-2027-1010/session-evidence.md
   implementation: NOT_APPLICABLE
 documentation:
   - path: .github/workflows/pr-issue-lifecycle.yml
     relationship: reference
-  - path: 14-ai-development/work-items/AID-2027-1009/manifest.yaml
+  - path: 14-ai-development/work-items/AID-2027-1010/manifest.yaml
     relationship: evidence
-  - path: 14-ai-development/work-items/AID-2027-1009/prompt-v1.md
+  - path: 14-ai-development/work-items/AID-2027-1010/prompt-v1.md
     relationship: reference
-  - path: 14-ai-development/work-items/AID-2027-1009/session-evidence.md
+  - path: 14-ai-development/work-items/AID-2027-1010/session-evidence.md
     relationship: evidence
 implementation:
   status: IMPLEMENTED
-  summary: "Passes GITHUB_TOKEN to Validate PR-Issue linkage with trusted validator in .github/workflows/pr-issue-lifecycle.yml and registers AID-2027-1009."
+  summary: "Passes GITHUB_TOKEN to Validate PR-Issue linkage with trusted validator in .github/workflows/pr-issue-lifecycle.yml and registers AID-2027-1010."
   files_changed:
     - .github/workflows/pr-issue-lifecycle.yml
   tests:
@@ -53,20 +53,20 @@ implementation:
     - python3 scripts/ci/check_work_item_uniqueness.py --base 5a90c237461a029f376342a98040eaf6b5ee104d --head HEAD
     - python3 scripts/ci/check_work_item_manifest_schema.py --tree HEAD --baseline 14-ai-development/reports/work-item-manifest-ac4-baseline.json
 session_evidence:
-  - role: "Worker session for fix/pr-issue-lifecycle-github-token and AID-2027-1009 registration."
+  - role: "Worker session for fix/pr-issue-lifecycle-github-token and AID-2027-1010 registration."
     issue_refs:
       - "#1865"
     implementing_ai_session: NOT_AVAILABLE
-    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-1009/prompt-v1.md
-    executed_prompt_sha256: 3f2600ff47d22985e1d0910976300c42aeb0c9ca8ec41b57ff848d5be4b97d11
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-1010/prompt-v1.md
+    executed_prompt_sha256: bbe5ed4f48e4e3468dfc2857d2ff1dac642b66e3432156f148f42fbb7f0769f3
     executed_prompt_bytes: 678
     executed_prompt_provenance: VERIFIED
     session_reference_status: NOT_RECORDED
-    session_evidence_ref: 14-ai-development/work-items/AID-2027-1009/session-evidence.md
-prompt_file: 14-ai-development/work-items/AID-2027-1009/prompt-v1.md
-prompt_sha256: 3f2600ff47d22985e1d0910976300c42aeb0c9ca8ec41b57ff848d5be4b97d11
+    session_evidence_ref: 14-ai-development/work-items/AID-2027-1010/session-evidence.md
+prompt_file: 14-ai-development/work-items/AID-2027-1010/prompt-v1.md
+prompt_sha256: bbe5ed4f48e4e3468dfc2857d2ff1dac642b66e3432156f148f42fbb7f0769f3
 prompt_bytes: 678
-prompt_file_blob_sha: 5484409f50986f7101fd2d7ec1e89652cc815d7e
+prompt_file_blob_sha: dc366064356c21d09b218b198fd69dafcac335eb
 prompt_file_commit_sha: null
 prompt_commit_trace_initial_registration: true
 prompt_status: EXECUTED
@@ -77,8 +77,8 @@ review:
   implementation_identity: NOT_AVAILABLE
   reviewer_identity: NOT_ASSIGNED
   evidence_refs:
-    - 14-ai-development/work-items/AID-2027-1009/session-evidence.md
-    - 14-ai-development/work-items/AID-2027-1009/prompt-v1.md
+    - 14-ai-development/work-items/AID-2027-1010/session-evidence.md
+    - 14-ai-development/work-items/AID-2027-1010/prompt-v1.md
   blocker_reason: Independent cold-start reviews and Owner acceptance are not claimed by this Work Item.
   exception_ref: null
   reviewed_base_sha: null
