@@ -52,6 +52,6 @@ implementing_ai_session: f4a9c2e1-6d38-4b72-9e15-3c8a7d0f2b64
 ## Actual AI input
 Captured verbatim in `14-ai-development/work-items/AID-2027-129/prompt-v1.md` (SHA-256 `081f0fe24eb89a2253c0c528601c02a4721729a0032989158ffedd222bc2513d`, 1054 bytes, blob `60c2515802e112e83c83e9ce2bfbc56c407cfd96`).
 ## AI-visible output
-- Base: `release/2026-12-10` @ `base_commit_sha` `88ec0983d2d39b085fe346dda07566c610d26a84`; root spec blob SHA `f4f1bd697b51f1c3d58378a49972f62623d0e3c0`.
+- Base: `release/2026-12-10` @ `base_commit_sha` `88ec0983d2d39b085fe346dda07566c610d26a84`; root spec blob SHA `055bf866b7cdaa4377cbe7da5ea3aa1fac8d8949`.
 - Claim: `AID-2027-129` atomically registered on A/B authorities for Issue `#3415` (`Tracks #3415.`; canonical Session Evidence umbrella `#1869` `LEGACY_UNDECLARED`).
 - Scope: 6 exclusive new files only; zero `crates/**`, `INDEX.md`, or existing baseline edits; no remote CI pass or review approval claimed.

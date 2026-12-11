@@ -52,7 +52,7 @@ document_metadata:
 - 版本：1.0.0-draft
 - 状态：**Draft / Candidate**（Issue #3415 / `SR17-06` 拟议规范性架构目标；合入并通过 Owner 批准前非最终 SSOT）
 - 源规范：[规范性原文](../../../05-memory-runtime/cache-publication-gate-reconnect-and-encrypted-spill-contract.md)
-- 源版本：f4f1bd697b51f1c3d58378a49972f62623d0e3c0
+- 源版本：055bf866b7cdaa4377cbe7da5ea3aa1fac8d8949
 - 范围：`05-memory-runtime` 阶段 1 零碰撞规范性设计契约与可证伪验收门禁（`GATE-SR-CAC-01..06`）；阶段 2 对 `05-memory-runtime/working-set-and-cache.md`（缓存发布章节）与 `10-storage-consistency/storage-physical-consistency-contract.md`（物理一致性章节）的交叉引用更新滞后于 `#3386`/`#3336`/`#3337` 合入后单开小 PR。与 `SR15-04`（`#3338`）及 `#3386` 严格正交；零 `crates/**`、CI、`INDEX.md` 或超出 24 条规范不变量 `I-01`–`I-24` 的改动。
 
 ## 1. 权威边界、不变量与外部基线
@@ -89,7 +89,7 @@ document_metadata:
 |---|---|---|---|
 | `GATE-SR-CAC-01` | `I-13`, `I-20` | 100 并发读穿（10ms-90s 延迟）与 `Forget`/`Revoke` + 强制键驱逐竞态 | 毒化可见率 `= 0 / 100,000`；零驱逐失忆 |
 | `GATE-SR-CAC-02` | `I-13`, `I-16`, `I-20` | 离线期间 `Forget`/`Revoke` + 高频读探针 + Step 1-5 注入断网/崩溃 | 已遗忘数据回显 `= 0`；故障 100% 回退 `QUARANTINED_LOCKED` |
-| `GATE-SR-CAC-03` | `I-13`, `I-16` | 查询时 I 面或 D 面权威不可达，或命中过期围栏/Epoch | 100% 返回 `FenceUnavailableFailClosed`；`Stale -> Miss` `0%`；`Stale -> FreshHit` `0%` |
+| `GATE-SR-CAC-03` | `I-13`, `I-16` | (a) 查询时 I 面或 D 面权威不可达；(b) 权威可达但确认命中过期围栏/Epoch | (a) 100% 返回 `FenceUnavailableFailClosed`；(b) 100% 返回 `StaleEntry` 并同步驱逐/碎纸；`Stale -> Miss` `0%`；`Stale -> FreshHit` `0%` |
 | `GATE-SR-CAC-04` | `I-13` | 加密溢出读取时跨分区密文互换或篡改 AAD | 解密通过率 `0%`；Tag 验签前明文释放 `0` 字节 |
 | `GATE-SR-CAC-05` | `I-20` | `Forget` 后在物理 `unlink` 前离线扫描内存与密文段 | DEK 零化 P99 `<= 10 ms`；明文恢复率 `0%`；100% 产出 `CryptoShredReceipt` |
 | `GATE-SR-CAC-06` | `I-20`, `I-23`, `I-24` | 含 5 分钟延迟离线重连节点的全系统 `Forget` + 双语审计 | 复活率 `= 0%`；100% EN/ZH 镜像对等 |

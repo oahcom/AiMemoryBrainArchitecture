@@ -88,7 +88,7 @@ document_metadata:
 |---|---|---|---|
 | `GATE-SR-CAC-01` | `I-13`, `I-20` | 100 concurrent read-throughs (10ms-90s delay) racing `Forget`/`Revoke` + forced key eviction | Poisoned visibility `= 0 / 100,000`; zero eviction amnesia |
 | `GATE-SR-CAC-02` | `I-13`, `I-16`, `I-20` | Offline `Forget`/`Revoke` + high-rate read probes + disconnect/crash during Steps 1-5 | Forgotten data echo `= 0`; 100% revert to `QUARANTINED_LOCKED` on fault |
-| `GATE-SR-CAC-03` | `I-13`, `I-16` | I-plane or D-plane authority unreachable or stale fence/epoch on lookup | 100% `FenceUnavailableFailClosed`; `Stale -> Miss` `0%`; `Stale -> FreshHit` `0%` |
+| `GATE-SR-CAC-03` | `I-13`, `I-16` | (a) I-plane or D-plane authority unreachable on lookup; (b) reachable authorities with confirmed stale fence/epoch | (a) 100% `FenceUnavailableFailClosed`; (b) 100% `StaleEntry` + sync evict/shred; `Stale -> Miss` `0%`; `Stale -> FreshHit` `0%` |
 | `GATE-SR-CAC-04` | `I-13` | Cross-partition ciphertext swap or tampered AAD on encrypted spill read | Decrypt success `0%`; `0` plaintext bytes released before tag check |
 | `GATE-SR-CAC-05` | `I-20` | Offline RAM + ciphertext segment scan after `Forget` prior to physical `unlink` | DEK zeroize P99 `<= 10 ms`; plaintext recovery `0%`; 100% `CryptoShredReceipt` |
 | `GATE-SR-CAC-06` | `I-20`, `I-23`, `I-24` | Full-system `Forget` including 5-minute delayed offline-reconnect node + bilingual audit | Resurrection rate `= 0%`; 100% EN/ZH mirror parity |
