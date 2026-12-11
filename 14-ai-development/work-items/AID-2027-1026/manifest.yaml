@@ -76,9 +76,9 @@ prompt_version: "v2"
 prompt_sha256: "edd6bce021535d8c1722ae1b63f93d29cd56a63e02b1144789a0cf93fac93273"
 prompt_bytes: 1451
 prompt_file_blob_sha: "4c111951e5689c123718c04f9fd01ef0bff2a842"
-historical_prompt_v1: "14-ai-development/work-items/AID-2027-1026/prompt-v1.md"
-historical_prompt_v1_sha256: "849830cc817323c3ef5543d99bc801805a37ed697f8b9e50c954b2e4992b981c"
-historical_prompt_v1_bytes: 699
+prompt_original_payload_file: "14-ai-development/work-items/AID-2027-1026/prompt-v1.md"
+prompt_original_payload_sha256: "849830cc817323c3ef5543d99bc801805a37ed697f8b9e50c954b2e4992b981c"
+prompt_original_payload_bytes: 699
 prompt_file_commit_sha: null
 prompt_commit_trace_initial_registration: true
 prompt_status: EXECUTED
