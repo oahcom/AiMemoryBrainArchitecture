@@ -1,3 +1,4 @@
+---
 document_metadata:
   domain: "protocol"
   role: "design-specification"
@@ -12,7 +13,7 @@ document_metadata:
         value: "3c8688163f3374bc74cc676d7ddbc253e150c33aaa0bce06f6f7e36c0f6b4c52"
       approval_scope:
         type: "Full-document"
-      approval_applicability: "Applicable-To-Current-Version"
+      approval_applicability: "Not-Applicable-To-Current-Version"
       evidence_reference:
         - "Issue #25 comments 7008208052 (NS-PR-01..05), 7008249894 (FC-01..04), 7009205234 (four decisions)"
         - "Owner Architecture Ruling 2026-12-01 decision 2: Phase 1 DECIDED protocol baseline is BMCP 1.2.17 (#2062, #1999)"
@@ -23,7 +24,7 @@ document_metadata:
       last_verified_date: null
       last_verification_note: "Body bytes below are preserved; only the section 1 version and status lines are updated for the Owner ruling. No implementation, conformance-vector or CI evidence is asserted."
     usage_status: "Active"
-    modification_status: "Modified"
+    modification_status: "Pending-Reapproval"
     supersession:
       supersedes: []
       supersession_reason: null

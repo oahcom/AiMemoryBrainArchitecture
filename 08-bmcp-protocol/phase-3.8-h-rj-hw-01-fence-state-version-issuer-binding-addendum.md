@@ -1,3 +1,51 @@
+---
+document_metadata:
+  domain: "protocol"
+  role: "design-specification"
+  steward: "Architecture Governance"
+  lifecycle:
+    approval:
+      decision_status: "Draft"
+      approver: null
+      decision_date: null
+      approved_version: null
+      approval_scope:
+        type: "Full-document"
+      approval_applicability: "Not-Applicable-To-Current-Version"
+      evidence_reference: []
+      revocation: null
+    evidence_verification:
+      verification_status: "Unverified"
+      last_verified_date: null
+      last_verification_note: "Owner ruling #3324 normative addendum; implementation and conformance remain unverified."
+    usage_status: "Active"
+    modification_status: "Modified"
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: "Non-Canonical"
+    canonical_scope: "Phase 3.8 H-RJ-HW-01 Fence state-version and issuer binding normative addendum (Owner ruling #3324)"
+    canonical_scope_id: "protocol/phase-3-8-h-rj-hw-01-fence-state-version-issuer-binding-addendum"
+    canonical_scope_keywords:
+      - "bmcp"
+      - "fence-state-version"
+      - "issuer-binding"
+      - "h-rj-hw-01"
+    canonical_conflict_status: "None"
+    canonical_conflict_resolution: null
+    normative_status: "Normative"
+  bilingual_counterpart:
+    source: null
+    en: "docs/en/08-bmcp-protocol/phase-3.8-h-rj-hw-01-fence-state-version-issuer-binding-addendum.md"
+    zh-CN: "docs/zh-CN/08-bmcp-protocol/phase-3.8-h-rj-hw-01-fence-state-version-issuer-binding-addendum.md"
+---
+
 # Phase 3.8 H-RJ-HW-01 — Fence State-Version and Issuer Binding Addendum (Owner Ruling #3324)
 
 - **Document ID:** `PHASE-3.8-H-RJ-HW-01-FENCE-STATE-VERSION-ISSUER-BINDING-ADDENDUM`

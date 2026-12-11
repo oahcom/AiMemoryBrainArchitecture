@@ -38,6 +38,8 @@ document_metadata:
   steward: "user-authorized operator (delegated by account owner)"
 ---
 
+# Owner Snapshot Namespace and Fence Currentness Contract
+
 ## English
 
 **1. Document identity and status**

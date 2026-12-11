@@ -38,6 +38,8 @@ document_metadata:
   steward: "user-authorized operator (delegated by account owner)"
 ---
 
+# 所有者快照命名空间与 Fence 当前性契约
+
 ## 中文
 
 **1. 文档标识与状态**
