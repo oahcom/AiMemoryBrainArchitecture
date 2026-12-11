@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2027-942
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: null
+  pull_request_number: 3935
+  source_branch: fix/pr3841-p1-01-domain-extension-boundary-purity
+  created_at: "2026-12-11T11:37:22Z"
+  expires_at: "2026-12-25T11:37:22Z"
+  nonce: "ca1ea7bc9708755d0fc42b646fad63a7"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2027-942/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2027-942
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
