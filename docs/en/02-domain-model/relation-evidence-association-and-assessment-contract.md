@@ -18,7 +18,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: "2026-12-11"
-      last_verification_note: "EN mirror synchronized with root 02-domain-model/relation-evidence-association-and-assessment-contract.md blob edd392fd0e6c8481c3a30c7ea4d5868b90666a85."
+      last_verification_note: "EN mirror synchronized with root 02-domain-model/relation-evidence-association-and-assessment-contract.md blob 3c9777ae9a5cc5325ccbdbb4bffef1f9b31ec417."
     usage_status: Active
     modification_status: Unchanged
     supersession:
@@ -41,7 +41,7 @@ document_metadata:
 # Per-Relation Evidence Association and Assessment Contract
 
 **Status:** Owner Decision D-2 RECORDED (Issue `#1169`, `2026-11-25T21:01:34Z`); Candidate Stage 1 Pure-Architecture Contract (`02-domain-model`).  
-**Source revision:** `02-domain-model/relation-evidence-association-and-assessment-contract.md` @ `edd392fd0e6c8481c3a30c7ea4d5868b90666a85`
+**Source revision:** `02-domain-model/relation-evidence-association-and-assessment-contract.md` @ `3c9777ae9a5cc5325ccbdbb4bffef1f9b31ec417`
 
 ## 1. Purpose and Scope
 
@@ -95,5 +95,5 @@ Owner B owns `EvidenceLink` domain semantics, role vocabulary, and independence 
 | `shared_ancestor_evidence_does_not_double_count` | Two `Evidence` items share a common `Provenance` ancestor on one Relation | Discounted to single independent source weight |
 | `same_evidence_multi_role_isolation` | One `EvidenceRef` is `supporting` Relation A and `contradicting` Relation B | Both `EvidenceLink` records coexist with independent roles |
 | `assessment_correction_preserves_history` | Assessment revision R2 supersedes R1 on Relation A | Historical Relation state pinned to R1 remains unchanged |
-| `bare_evidence_ref_no_support_inference` | Legacy `Relation.evidence_refs` without `EvidenceLinkRevisionRef` | Treated as non-authoritative; zero support inferred |
+| `bare_evidence_ref_no_support_inference` | Legacy `Relation.evidence_refs` without `(evidence_link_ref, assessment_ref)` | Treated as non-authoritative; zero support inferred |
 | `forget_evidence_suppresses_link_not_relation` | Owner I Forget suppresses `Evidence` bound to active Relation | `EvidenceLink` suppressed; target `Relation` retained intact |

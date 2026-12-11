@@ -18,7 +18,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: "2026-12-11"
-      last_verification_note: "ZH-CN mirror synchronized with root 02-domain-model/relation-evidence-association-and-assessment-contract.md blob edd392fd0e6c8481c3a30c7ea4d5868b90666a85."
+      last_verification_note: "ZH-CN mirror synchronized with root 02-domain-model/relation-evidence-association-and-assessment-contract.md blob 3c9777ae9a5cc5325ccbdbb4bffef1f9b31ec417."
     usage_status: Active
     modification_status: Unchanged
     supersession:
@@ -41,7 +41,7 @@ document_metadata:
 # 按 Relation 粒度的 Evidence 关联与评估契约
 
 **状态：** Owner 决策 D-2 已落档（Issue `#1169`，`2026-11-25T21:01:34Z`）；Stage 1 纯架构候选契约（`02-domain-model`）。  
-**Source revision:** `02-domain-model/relation-evidence-association-and-assessment-contract.md` @ `edd392fd0e6c8481c3a30c7ea4d5868b90666a85`
+**Source revision:** `02-domain-model/relation-evidence-association-and-assessment-contract.md` @ `3c9777ae9a5cc5325ccbdbb4bffef1f9b31ec417`
 
 ## 1. 目的与范围
 
@@ -95,5 +95,5 @@ Owner B 拥有 `EvidenceLink` 领域语义、角色词表与独立性规则；Ow
 | `shared_ancestor_evidence_does_not_double_count` | 同一 Relation 下两条 `Evidence` 共享共同 `Provenance` 祖先 | 折减为单一独立来源权重 |
 | `same_evidence_multi_role_isolation` | 同一 `EvidenceRef` 对 Relation A 为 `supporting`、对 Relation B 为 `contradicting` | 两条 `EvidenceLink` 独立共存 |
 | `assessment_correction_preserves_history` | 评估修订 R2 取代 Relation A 的 R1 | 锚定至 R1 的历史 Relation 状态保持不变 |
-| `bare_evidence_ref_no_support_inference` | 仅有遗留 `Relation.evidence_refs` 而无 `EvidenceLinkRevisionRef` | 视为非权威数据；推断支持度为零 |
+| `bare_evidence_ref_no_support_inference` | 仅有遗留 `Relation.evidence_refs` 而无 `(evidence_link_ref, assessment_ref)` | 视为非权威数据；推断支持度为零 |
 | `forget_evidence_suppresses_link_not_relation` | Owner I Forget 抑制绑定于活跃 Relation 的 `Evidence` | 抑制 `EvidenceLink`；目标 `Relation` 保持完整 |
