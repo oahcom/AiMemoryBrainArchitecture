@@ -2,18 +2,18 @@ work_item_id: AID-2027-942
 title: 'docs(domain-model): remove residual SQLite coupling from domain-extension-boundary (PR #3841 P1-01)'
 class: DOC
 risk: LOW
-risk_rationale: 'Registers 1-to-1 Work Item AID-2027-942 for PR #3935 (Issue #3304, PR #3841 P1-01 follow-up); zero edits to crates/** or INDEX.md. Low-risk pure-architecture doc boundary cleanup.'
+risk_rationale: 'Registers 1-to-1 Work Item AID-2027-942 for PR #3935 (Refs #1867 (replacing mis-linked closed #3304), PR #3841 P1-01 follow-up); zero edits to crates/** or INDEX.md. Low-risk pure-architecture doc boundary cleanup.'
 status: IN_PROGRESS
 id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: Architecture Governance
 acceptance_authority: Product Owner
-attribution: 'Track 26 1-to-1 Work Item registration for PR #3935 (Issue #3304) targeting release/2026-12-12 (retargeted from release/2026-12-11).'
+attribution: 'Track 26 1-to-1 Work Item registration for PR #3935 (Refs #1867 (replacing mis-linked closed #3304)) targeting release/2026-12-12 (retargeted from release/2026-12-11).'
 date: '2026-12-11'
 repository: oahcom/AiMemoryBrainArchitecture
 pull_request: 3935
 base_branch: release/2026-12-12
-base_commit_sha: "6981b9e68e08f44008cd4b823d2a2f4e0d14cde4"
+base_commit_sha: "f94672bc821368861de3e97bbacef293c9b67efd"
 scope:
   objective: 'Deliver PR #3935 (docs(domain-model): remove residual SQLite coupling from domain-extension-boundary (PR #3841 P1-01)) with 1-to-1 Work Item AID-2027-942 traceability.'
   in_scope:
@@ -55,17 +55,17 @@ implementation:
     - docs/en/02-domain-model/domain-extension-boundary.md
     - docs/zh-CN/02-domain-model/domain-extension-boundary.md
   tests:
-    - python3 scripts/ci/check_repository_hygiene.py --base 6981b9e68e08f44008cd4b823d2a2f4e0d14cde4 --head HEAD
-    - python3 scripts/ci/check_pr_body_path_claims.py --base 6981b9e68e08f44008cd4b823d2a2f4e0d14cde4 --head HEAD
+    - python3 scripts/ci/check_repository_hygiene.py --base f94672bc821368861de3e97bbacef293c9b67efd --head HEAD
+    - python3 scripts/ci/check_pr_body_path_claims.py --base f94672bc821368861de3e97bbacef293c9b67efd --head HEAD
     - python3 scripts/ci/check_work_item_claims.py --pull-request 3935
     - python3 scripts/ci/check_work_item_uniqueness.py
-    - python3 scripts/ci/check_work_item_documentation_links.py --root . --tree HEAD --baseline 6981b9e68e08f44008cd4b823d2a2f4e0d14cde4
+    - python3 scripts/ci/check_work_item_documentation_links.py --root . --tree HEAD --baseline f94672bc821368861de3e97bbacef293c9b67efd
     - python3 scripts/check_bilingual_docs.py
-    - python3 scripts/ci/check_session_identity.py --preflight --base-ref 6981b9e68e08f44008cd4b823d2a2f4e0d14cde4
+    - python3 scripts/ci/check_session_identity.py --preflight --base-ref f94672bc821368861de3e97bbacef293c9b67efd
 session_evidence:
-  - role: 'Worker session for PR #3935 (Issue #3304) and AID-2027-942 registration.'
+  - role: 'Worker session for PR #3935 (Refs #1867 (replacing mis-linked closed #3304)) and AID-2027-942 registration.'
     issue_refs:
-      - '#3304'
+      - '#1867'
     implementing_ai_session: NOT_AVAILABLE
     executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-942/prompt-v1.md
     executed_prompt_sha256: 77a23356f637900894164551f3cb24ef45ed3fc0ea9cac1715a168355ed5a21f
