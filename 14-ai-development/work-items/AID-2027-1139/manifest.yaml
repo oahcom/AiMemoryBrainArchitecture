@@ -13,7 +13,7 @@ date: '2026-12-12'
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-12
 base_commit_sha: f94672bc821368861de3e97bbacef293c9b67efd
-pull_request: null
+pull_request: 4018
 scope:
   objective: 'Align 13-engineering-decisions/adr/ADR-TEC-010.md and 13-engineering-decisions/adr/ADR-TEC-010.en.md to the four-tier max_offline_witness_sync_lease_ms hard ceilings (24h / 1h / 0ms / 0ms), split cleanly from PR #3990 (Refs #1872) under Work Item AID-2027-1139.'
   in_scope:
