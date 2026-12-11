@@ -12,7 +12,7 @@ attribution: "User-authorized Track CJ2 overlap resolution and 1-to-1 Work Item 
 date: "2026-12-10"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-11
-base_commit_sha: "2550f69a1daca87f852f78c5e31beda130f089af"
+base_commit_sha: "7f2da211c037c83510501eeecd507e78a28eded0"
 pull_request: 3834
 scope:
   objective: "fix(ci): harden RT libtest stdout full-transcript parser and arch-gates checkout credentials"

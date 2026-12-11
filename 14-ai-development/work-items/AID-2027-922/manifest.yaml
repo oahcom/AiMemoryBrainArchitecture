@@ -13,7 +13,7 @@ date: '2026-12-10'
 repository: oahcom/AiMemoryBrainArchitecture
 pull_request: 3863
 base_branch: release/2026-12-11
-base_commit_sha: 7023c535a86f93b97fff7e066da12e4f1a13d283
+base_commit_sha: 7f2da211c037c83510501eeecd507e78a28eded0
 scope:
   objective: 'Deliver PR #3863 (docs(memory-compiler): forward-fix 3 P1 serialization contract gaps from #3616 (#3862)) with 1-to-1 Work Item AID-2027-922 traceability.'
   in_scope:
