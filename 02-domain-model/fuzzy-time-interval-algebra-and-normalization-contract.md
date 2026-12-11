@@ -50,7 +50,7 @@ document_metadata:
 # Fuzzy Time Interval Algebra, 3-Valued Allen Logic, and Compile-Time Normalization Contract (`CM17-01`)
 
 > **Status**: `Under-Review` / `Unverified` (Pure-Architecture Stage-1 Normative Contract for Issue `#3536` / `CM17-01`)
-> **Authority & Boundaries**: Complements `02-domain-model/epistemic-and-temporal-semantics.md` (§6 Bitemporal history and uncertain time, §10 Security and performance, §12 Open decisions and interfaces) via deferred Stage-2 back-links for zero file collision, and delegates bitemporal `AS_OF` / `BELIEF_DIFF` queries strictly to `CM15-06 (#3422)`. Binds to `I-01`, `I-02`, `I-12`, `I-14`, `I-16`, `I-22`, `I-23`, `I-24`; does **not** introduce `I-25`.
+> **Authority & Boundaries**: Complements `02-domain-model/epistemic-and-temporal-semantics.md` (§6 Bitemporal history and uncertain time, §10 Security and performance, §12 Open decisions and interfaces) via deferred Stage-2 back-links for zero file collision, and delegates bitemporal `AS_OF` / `BELIEF_DIFF` queries strictly to `CM15-06 (#3422)`. Binds to `I-01`, `I-02`, `I-12`, `I-14`, `I-16`, `I-22`, `I-23`, `I-24`; introduces no new invariants.
 
 ## 1. `FuzzyTimeValueAndGranularityContract`
 

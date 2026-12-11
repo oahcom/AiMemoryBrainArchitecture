@@ -16,6 +16,7 @@ date: "2026-12-10"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-11
 base_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
+pull_request: 3694
 scope:
   objective: "Deliver standalone pure-architecture contract and 1:1 EN/ZH bilingual mirrors for Issue #3536 (PR #3694) bound 1-to-1 to AID-2027-633."
   in_scope:
@@ -37,7 +38,7 @@ evidence:
 documentation:
   - path: "02-domain-model/fuzzy-time-interval-algebra-and-normalization-contract.md"
     relationship: design
-    blob_sha: "6d0be2ac852ce8bebf4fe1317112a6835509ae34"
+    blob_sha: "b6cb8e1528d9b28937fe5c650c33bb8186ee42c7"
   - path: "docs/en/02-domain-model/fuzzy-time-interval-algebra-and-normalization-contract.md"
     relationship: reference
   - path: "docs/zh-CN/02-domain-model/fuzzy-time-interval-algebra-and-normalization-contract.md"
