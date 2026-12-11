@@ -135,6 +135,8 @@ FactRevision binds one or more exact immutable `ClaimRevisionRef` values; the V3
 
 A Fact is not a Verified Claim alias or an objective-truth flag.
 
+**Owner Decision D-2 (`#1160`) — Fact MUST NOT be cited as Evidence:** A `Fact` or `FactRevision` is a Brain-derived conclusion and MUST NOT be cited as `Evidence` by any `Claim`, `Relation`, or other `FactRevision` (hard-rejected fail-closed to prevent self-supporting cycles; red case `fact_revision_citing_fact_as_evidence_rejected`). When an external attestation artifact is captured as `Evidence` (`evidence_kind=attestation`) and also represented as a `Fact`, both remain separate records sharing the single canonical `EvidenceRef` keyed on `(issuer, artifact_digest)` via `EvidenceLinkRef` (see `02-domain-model/epistemic-and-temporal-semantics.md` §4.3).
+
 This logical entity definition does not approve DDL or physical Schema.
 ## 6. Entity
 
@@ -194,6 +196,8 @@ Relation type declares allowed endpoint kinds, inverse/symmetry semantics, and u
 The Evidence record is source-level and MUST NOT own a target-specific evidential role. `supporting`, `contradicting`, and `contextual` are exclusively EvidenceLink-level roles because one Evidence record may have different roles against different targets. EvidenceLink.role is authoritative for support counting and withdrawal reassessment.
 
 **Normative supersession of historical Evidence-role definitions:** Any earlier normative document, including `02-domain-model/domain-model-overview.md`, that assigns a target-specific `evidence_role` or equivalent evidential role to Evidence is hereby explicitly superseded by this contract. Evidence MUST NOT carry or own a target-specific role. That role belongs exclusively to an independently identified EvidenceLink and MUST be evaluated using the exact target revision referenced by that EvidenceLink. Any historical implementation field storing a role on Evidence is migration-only historical data. It MUST NOT participate in support counting, withdrawal reassessment, or Fact admission decisions. Migration MUST preserve the historical value as non-authoritative metadata where retention is required; it MUST NOT silently promote that value into an authoritative EvidenceLink role without an explicit, uniquely verifiable target mapping.
+
+**Owner Decision D-2 (`#1160`) — `evidence_kind=attestation` external domain and deduplication:** `evidence_kind=attestation` denotes an externally issued or captured artifact produced outside Brain's governance (e.g., certificate, signed statement, sensor capture, or log) carrying its `issuer` and `artifact_digest`; it is never a Brain-derived `Fact`/`FactRevision`. One external attestation artifact captured as `Evidence` MUST deduplicate to one canonical `EvidenceRef` keyed on `(issuer, artifact_digest)` (`duplicate_external_attestation_yields_one_evidence_ref`); any `Fact` built on it references that same `EvidenceRef` through `EvidenceLinkRef` without re-capturing a duplicate record, and authorization/Forget govern that single shared `Evidence` record.
 
 Evidence is not a confidence score. A mutable URL alone is not guaranteed durable evidence. `source_ref` identifies the canonical source object; `source_identity` is its normalized source-level identity; `source_version_identity` identifies the exact version. These identities MUST be normalized independently and MUST NOT be inferred from `evidence_id`, locator, URL text, or one another. If either identity cannot be verified, it MUST remain `UNKNOWN` and MUST NOT qualify as independent support.
 

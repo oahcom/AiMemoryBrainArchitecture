@@ -127,6 +127,15 @@ Rules: Confidence is not truth and requires method, scale, and calibration conte
 - **Canonical fields:** `raw_score`, `scale`, `method_ref`, `calibration_population`, `calibration_status` (`CALIBRATED | UNCALIBRATED | STALE | UNKNOWN`), `calibrated_probability` (`float | null`), `assessed_at`.
 - **Calibration invariant (fail-closed):** `calibrated_probability` MUST be `null` whenever `calibration_status != CALIBRATED`. A non-null `calibrated_probability` MUST be permitted only when `calibration_status == CALIBRATED`, MUST be finite (not `NaN`/`±Infinity`), and MUST lie in `[0, 1]`; any violation or unknown `calibration_status` MUST fail closed.
 
+### 4.3 Evidence `attestation` Kind vs. Canonical `Fact` Semantics (Owner Decision D-2, `#1160`)
+
+**DECIDED (Owner Decision D-2, Issue `#1160`):**
+- **External source domain of `evidence_kind=attestation`:** `evidence_kind=attestation` denotes an externally issued or captured artifact produced outside Brain's governance (e.g., certificate, signed statement, sensor capture, or signed log) whose truth Brain does not compute. Its source domain MUST be external and it MUST carry its `issuer` identity and `artifact_digest` (consistent with `CanonicalSourceIdentity` in `02-domain-model/core-entities.md` §8).
+- **Distinction by derivation:** `Evidence` is what was presented (externally attested or captured input); `Fact` / `FactRevision` is what Brain concluded (an independently governed Brain attestation derived through an authorized `Resolution`). An external attestation is evidence *of* something; a `Fact` is a conclusion *about* something. When one external artifact participates in both roles, they remain two distinct records (`Evidence` vs. `Fact`/`FactRevision`).
+- **Hard prohibition on citing `Fact` / `FactRevision` as `Evidence`:** A `Fact` or `FactRevision` MUST NOT be cited as `Evidence` (neither as `Evidence.source_ref` nor via an `EvidenceLink`) by any `Claim`, `Relation`, or other `FactRevision`. Any attempt MUST be hard-rejected fail-closed (not merely discouraged), because Facts derive from Evidence and citing a Fact as Evidence closes a self-supporting cycle (`fact_revision_citing_fact_as_evidence_rejected`). If an external attestation artifact was captured as `Evidence` and also grounds a `Fact`, downstream citations MUST reference that `EvidenceRef` via `EvidenceLink`, never the `Fact` or `FactRevision`.
+- **Single-`EvidenceRef` deduplication:** One external attestation artifact captured as `Evidence` MUST resolve to a single canonical `EvidenceRef` keyed on `(issuer, artifact_digest)` (`duplicate_external_attestation_yields_one_evidence_ref`). When a `Fact` is built on that external attestation, the `FactRevision` references that same `EvidenceRef` via `EvidenceLinkRef`; neither Brain nor downstream consumers re-capture the artifact into a duplicate `EvidenceRef`.
+- **Authorization and Forget boundary:** Access authorization and Forget/withdrawal governance apply to the single shared `Evidence` record (`Evidence.availability_state`) and propagate to every referencing `Fact` via `EvidenceLink` support-eligibility-loss rules (`02-domain-model/core-entities.md` §8 and `02-domain-model/relationships-and-provenance.md` §12.3.1), without collapsing `Evidence` and `Fact` identities or letting historical lineage authorize disclosure of forgotten content.
+
 ## 5. Temporal model
 
 The minimum non-substitutable axes are **Event Time** (when the occurrence happened; may be unknown/approximate and carries method/uncertainty if inferred), **Recorded At** (immutable Brain durable-acceptance timestamp preserved across replay), and **Valid Time** (interval during which a proposition holds; default half-open `[from, to)`, unknown endpoints never mean "all time", and point assertions MUST NOT invent duration).
@@ -199,11 +208,12 @@ Temporal metadata can reveal routines and locations; scope and permission rules 
 
 ## 11. Acceptance tests and falsifiable CI gates
 
-All three gates below MUST fail on a deliberate counterexample and pass on conforming inputs:
+All four gates below MUST fail on a deliberate counterexample and pass on conforming inputs:
 
 - **GATE-EPI-01 — Schema and field ownership:** rejects `EvidenceAssessment.role`, rejects non-GRADE `strength_tier` values outside `HIGH | MODERATE | LOW | INSUFFICIENT`, and enforces `EvidenceLink.role` as the sole evidential role field.
 - **GATE-EPI-02 — Temporal algebra:** deterministic property/boundary tests verify four-endpoint `TimeValue` ordering, degenerate `[t, t)` rejection, timezone-mode consistency, `±14h` `FLOATING_UNKNOWN` bounds (rejecting UTC/point coercion), unknown bounds, and all four `evaluate_temporal_overlap` outcomes.
 - **GATE-EPI-03 — Append-only event & calibration semantics:** replay tests prove retraction immutability, idempotent retry deduplication (and fail-closed rejection on conflicting `operation_id` payload), `SUPERSEDES_RETRACTION` on `ReinstatementLink`, authority monotonicity (`>=`), no `FactOutcome::Revoked` auto-resurrection (`OWNER-DECISION-FACT-RETRACTION-001`), no `[t2, t3)` bleed, and `calibrated_probability == null` whenever `calibration_status != CALIBRATED` (finite in `[0, 1]` only when `CALIBRATED`).
+- **GATE-EPI-04 — Evidence `attestation` vs. canonical `Fact` boundary (Owner Decision D-2, `#1160`):** fail-closed rejection tests prove `fact_revision_citing_fact_as_evidence_rejected` (citing any `Fact`/`FactRevision` as `Evidence` is rejected outright without cycle formation) and `duplicate_external_attestation_yields_one_evidence_ref` (capturing one external attestation artifact keyed on `(issuer, artifact_digest)` yields one shared `EvidenceRef` referenced by `FactRevision` via `EvidenceLinkRef`).
 
 ## 12. Open decisions and interfaces
 

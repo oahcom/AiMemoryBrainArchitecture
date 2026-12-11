@@ -45,7 +45,7 @@ document_metadata:
 - 文档 ID：DOMAIN-ENTITIES-001
 - 版本：1.0
 - 源规范：[规范性原文](../../../02-domain-model/core-entities.md)
-- 源版本： ae1429c4743cb14b7520931f94808858e93d7305
+- 源版本： a38d1f2147a283b36c90fb60b1173415a83c0f65
 - 对应英文：[Core Domain Entities](../../en/02-domain-model/core-entities.md)
 - 状态：除非另有明确标记，否则语义为 DECIDED
 - Owner：Memory Domain Model（MB-01）
@@ -135,6 +135,8 @@ FactRevision 不可变，并权威引用一个或多个精确、不可变的 Cla
 
 Fact 不是 Verified Claim 的别名，也不是客观真理标志。
 
+**Owner 裁决 D-2（`#1160`）——严禁将 Fact 作为 Evidence 引用：** `Fact` 或 `FactRevision` 是 Brain 派生的受治理结论，MUST NOT 被任何 `Claim`、`Relation` 或其他 `FactRevision` 作为 `Evidence` 引用（以 fail-closed 硬拒绝以防止自证循环；红例 `fact_revision_citing_fact_as_evidence_rejected`）。当同一外部证明制品既被捕获为 `Evidence`（`evidence_kind=attestation`）又被表示为 `Fact` 时，两者保持独立记录，并通过 `EvidenceLinkRef` 共享按 `(issuer, artifact_digest)` 键去重的唯一规范 `EvidenceRef`（参见 `02-domain-model/epistemic-and-temporal-semantics.md` §4.3）。
+
 本逻辑实体定义不批准 DDL 或物理 Schema。
 ## 6. Entity（实体）
 
@@ -194,6 +196,8 @@ Relation Type 必须声明允许的端点类型、逆向/对称语义和唯一�
 Evidence 记录属于来源级对象，MUST NOT 持有目标特定的证据角色。`supporting`、`contradicting` 和 `contextual` 专属于 EvidenceLink 关联级角色，因为同一 Evidence 对不同目标可以具有不同角色。EvidenceLink.role 是支撑计数和撤回重新评估的唯一权威字段。
 
 **历史 Evidence 角色规范的明确取代：** 任何较早规范文档（包括 `02-domain-model/domain-model-overview.md`）中将目标特定的 `evidence_role` 或等价证据角色归属于 Evidence 的表述，均由本契约明确取代（superseded）。Evidence MUST NOT 承载或拥有目标特定角色。该角色唯一属于具有独立身份的 EvidenceLink，并 MUST 根据该 EvidenceLink 所引用的精确目标修订进行判定。历史实现中存储在 Evidence 上的角色字段仅可作为 migration-only 历史数据保留，MUST NOT 参与支撑计数、撤回重新评估或 Fact 准入判定。需要保留时，迁移 MUST 将历史值作为非权威元数据保存；未经明确且唯一可验证的目标映射，MUST NOT 将历史值静默提升为权威 EvidenceLink 角色。
+
+**Owner 裁决 D-2（`#1160`）——`evidence_kind=attestation` 外部来源域与去重：** `evidence_kind=attestation` 表示在 Brain 治理之外由外部签发或捕获的证明制品（如证书、签名声明、传感器捕获或日志），并携带 `issuer` 与 `artifact_digest`，绝非 Brain 派生的 `Fact`/`FactRevision`。同一外部证明制品被捕获为 `Evidence` 时 MUST 按 `(issuer, artifact_digest)` 去重为唯一规范 `EvidenceRef`（`duplicate_external_attestation_yields_one_evidence_ref`）；基于其构建的 `Fact` 通过 `EvidenceLinkRef` 引用同一 `EvidenceRef` 而不重复捕获，授权与 Forget 治理统一作用于该共享 `Evidence` 记录。
 
 Evidence 不是 Confidence 分数。仅有一个可变 URL 不能保证证据持久可靠。
 
