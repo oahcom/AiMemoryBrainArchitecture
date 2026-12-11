@@ -49,7 +49,7 @@ document_metadata:
 ---
 # Publish Gate Revocation Freshness and Commit Linearization Contract (`SEC17-01` / `CR-P1-01`)
 
-> **Status**: `Under-Review` / `Unverified` (Pure-Architecture Stage-1 Contract for Issue `#3496`; binds `I-13`, `I-16`, `I-20`, `I-22`, `I-23`, `I-24`; no `I-25`). Complements `03-memory-brain/forget-fence-operation-and-publication-gate.md` (Stage-2 back-links deferred for zero collision); does not repeat `SEC16-01`, `SEC16-02`, or `SR20-01`.
+> **Status**: `Under-Review` / `Unverified` (Pure-Architecture Stage-1 Contract for Issue `#3496`; binds `I-13`, `I-16`, `I-20`, `I-22`, `I-23`, `I-24`; invariant set unchanged). Complements `03-memory-brain/forget-fence-operation-and-publication-gate.md` (Stage-2 back-links deferred for zero collision); does not repeat `SEC16-01`, `SEC16-02`, or `SR20-01`.
 ## 1. `AuthoritativeFreshnessProofEnvelope` (`Owner I` -> `Owner G`, `I-13`, `I-22`)
 - **Fields**: `policy_domain_id`, `principal_id`, `scope_id`, `action_digest` (operation name, derived-artifact digest, normalized target scope, expected `ForgetFenceGeneration`, idempotency key), `permission_epoch`, `revocation_watermark`, `issued_at_utc`, `commit_validity_window_ms` (`[TO_VALIDATE]`), and `signature` (Ed25519 / ECDSA P-256 by `Owner I`).
 - **Prohibitions**: Strictly forbids caller-reported bare `permission_epoch`, bare integer ordering without envelope validation, and `SEC16-01` cache reuse (mandates `BYPASS_DECISION_CACHE_LINEARIZABLE`).
@@ -81,7 +81,7 @@ In Phase 1, the atomic CAS is the sole visibility point (`STAGED_INVISIBLE` -> `
 
 Overlapping conditions follow §2 precedence (`ERR_REVOCATION_PRECEDED_COMMIT` only when authoritative ordering is proven). Any timeout or leadership-change retry MUST obtain a fresh proof and revalidate `action_digest` and idempotency key under `I-16`.
 ## 5. Conformance gates and evidence status
-`GATE-SEC17-01-01..06` are acceptance criteria, not test execution evidence; **runtime/integration/concurrency tests: `NOT RUN`**. Numeric gate values remain test targets or `[TO_VALIDATE]` (`I-22`); `I-23`/`I-24` govern bilingual conformance; `I-01..I-24` are unchanged (no `I-25`).
+`GATE-SEC17-01-01..06` are acceptance criteria, not test execution evidence; **runtime/integration/concurrency tests: `NOT RUN`**. Numeric gate values remain test targets or `[TO_VALIDATE]` (`I-22`); `I-23`/`I-24` govern bilingual conformance; `I-01..I-24` are unchanged.
 ## 6. External references and implementation boundary
 Raft ReadIndex, Zanzibar causal freshness, Spanner commit-wait, NIST SP 800-207, and OAuth revocation guidance are design references only (no implementation, certification, or repository SLO claims). Pure architecture contract: zero crate, Rust, Python CI, or runtime code changes.
 ## 7. Relationship to the existing Forget Fence contract

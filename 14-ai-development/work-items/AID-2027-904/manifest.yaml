@@ -37,7 +37,7 @@ evidence:
 documentation:
   - path: 09-security-governance/publish-gate-revocation-freshness-and-commit-linearization-contract.md
     relationship: design
-    blob_sha: "208f448758f75e101ece5b574fbb7d80717cdd36"
+    blob_sha: "907642beed8eac3b906b0975f5b03c91995ef8ce"
   - path: docs/en/09-security-governance/publish-gate-revocation-freshness-and-commit-linearization-contract.md
     relationship: reference
   - path: docs/zh-CN/09-security-governance/publish-gate-revocation-freshness-and-commit-linearization-contract.md

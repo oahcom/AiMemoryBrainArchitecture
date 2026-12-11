@@ -50,9 +50,9 @@ document_metadata:
 # 发布门禁撤销新鲜度与提交线性化契约（`SEC17-01` / `CR-P1-01`）
 
 - 源规范：[根级完整规范文档](../../../09-security-governance/publish-gate-revocation-freshness-and-commit-linearization-contract.md)
-- 源文件版本：208f448758f75e101ece5b574fbb7d80717cdd36
+- 源文件版本：907642beed8eac3b906b0975f5b03c91995ef8ce
 - 英文对应：[Publish Gate Revocation Freshness and Commit Linearization Contract](../../en/09-security-governance/publish-gate-revocation-freshness-and-commit-linearization-contract.md)
-- 状态：`Under-Review` / `Unverified`（面向 Issue `#3496` 的 Stage-1 纯架构契约；绑定 `I-13`、`I-16`、`I-20`、`I-22`、`I-23`、`I-24`，不引入 `I-25`；协同 `03-memory-brain/forget-fence-operation-and-publication-gate.md`，不重复 `SEC16-01`/`SEC16-02`/`SR20-01`）。
+- 状态：`Under-Review` / `Unverified`（面向 Issue `#3496` 的 Stage-1 纯架构契约；绑定 `I-13`、`I-16`、`I-20`、`I-22`、`I-23`、`I-24`，不变量集合保持不变；协同 `03-memory-brain/forget-fence-operation-and-publication-gate.md`，不重复 `SEC16-01`/`SEC16-02`/`SR20-01`）。
 ## 1. `AuthoritativeFreshnessProofEnvelope`
 - 绑定 `policy_domain_id`、`principal_id`、`scope_id`、`action_digest`（操作名、派生制品摘要、规范化 scope、期望 `ForgetFenceGeneration`、幂等键）、`permission_epoch`、`revocation_watermark`、`issued_at_utc`、`commit_validity_window_ms`（`[TO_VALIDATE]`）与 `signature`（`Owner I` Ed25519 / ECDSA P-256）；硬禁调用方自报裸 `permission_epoch`、未经信封校验的整数比较及复用 `SEC16-01` 缓存（强制 `BYPASS_DECISION_CACHE_LINEARIZABLE`）。
 ## 2. `PublishVisibilityCommitLinearizationProtocol`
@@ -81,7 +81,7 @@ Phase 1 中原子 CAS 是唯一可见性线性化点；预检不得授权异步�
 | 分区、脑裂或失去法定多数 | 以 indeterminate 失败封闭；恢复后重读权威状态并按 `I-16` 重取证明 |
 重叠条件按 §2 优先级（仅当权威定序已知时返回 `ERR_REVOCATION_PRECEDED_COMMIT`）。超时或 Leader 变更重试 MUST 按 `I-16` 重取新鲜证明并重校验 `action_digest` 与幂等键。
 ## 5. 符合性门禁与证据状态
-`GATE-SEC17-01-01..06` 为验收标准而非执行证据；**运行时/集成/并发测试：`NOT RUN`**。门禁数值均为测试目标或 `[TO_VALIDATE]`（`I-22`）；`I-23`/`I-24` 约束双语一致性；`I-01..I-24` 不变（无 `I-25`）。
+`GATE-SEC17-01-01..06` 为验收标准而非执行证据；**运行时/集成/并发测试：`NOT RUN`**。门禁数值均为测试目标或 `[TO_VALIDATE]`（`I-22`）；`I-23`/`I-24` 约束双语一致性；`I-01..I-24` 不变。
 ## 6. 外部参考与实现边界
 Raft ReadIndex、Zanzibar 因果新鲜度、Spanner commit-wait、NIST SP 800-207 与 OAuth 撤销指南仅作外部设计参考（不声称实现、认证或仓库 SLO）。纯架构契约：零 crate、Rust、Python CI 或运行时代码变更。
 ## 7. 与既有 Forget Fence 契约的关系
