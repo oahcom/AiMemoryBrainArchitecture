@@ -1,8 +1,8 @@
 work_item_id: AID-2027-1015
 title: 'fix(work-items): declare AID-2027-1015 external compiler README docs (#3928)'
 class: DOC
-risk: UNASSESSED
-risk_rationale: 'Migrates PR #3928 from AID-2027-077 to 1-to-1 Work Item AID-2027-1015 declaring 3 external 04-memory-compiler README paths (#1868 / #3886); zero edits to crates/** or INDEX.md. No human Owner risk assessment is recorded.'
+risk: LOW
+risk_rationale: 'Migrates PR #3928 from AID-2027-077 to 1-to-1 Work Item AID-2027-1015 declaring 3 external 04-memory-compiler README paths (#1868 / #3886); documentation-only metadata registration with zero edits to crates/** or INDEX.md.'
 status: IN_PROGRESS
 id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
@@ -13,7 +13,7 @@ date: '2026-12-11'
 repository: oahcom/AiMemoryBrainArchitecture
 pull_request: 3928
 base_branch: release/2026-12-12
-base_commit_sha: "6981b9e68e08f44008cd4b823d2a2f4e0d14cde4"
+base_commit_sha: "c72d25639571977d978ce85e9683b10e2ee5b4bd"
 scope:
   objective: 'Declare the three external 04-memory-compiler README reading guides for #1868 / #3886 under 1-to-1 Work Item AID-2027-1015 on PR #3928 while keeping AID-2027-077 untouched.'
   in_scope:
@@ -76,7 +76,7 @@ prompt_provenance: NOT_VERIFIED
 review:
   required: true
   status: PENDING
-  implementation_identity: NOT_AVAILABLE
+  implementation_identity: gemini-rmc-executor:oahcom0831-design
   reviewer_identity: NOT_ASSIGNED
   evidence_refs:
     - 14-ai-development/work-items/AID-2027-1015/session-evidence.md
