@@ -70,7 +70,7 @@ document_metadata:
 
 ## 4. 推理上下文结构化隔离序列化（`I-12` & `C-DEC-002`）
 - **Spotlighting 信封**：每条检索记忆 MUST 强制 `authority_level = DATA_ONLY_NON_EXECUTABLE`，按上下文最低信任档位应用 `context_isolation_mode ∈ { DELIMITED_ESCAPED, DATAMARKED, ENCODED_PAYLOAD }`，每轮使用 128-bit CSPRNG `envelope_nonce_id`（严禁静态定界符）并校验 `escape_verification_digest`（缺失或失效时 Adapter 失败关闭拒收）。
-- **`egress_scope_guard`**：上下文含 `T1..T2` 外部记忆时，默认中和外发 Markdown 引用式链接与外部图片自动拉取 URI。
+- **`egress_scope_guard`**：上下文含 `T1..T2` 外部记忆时，MUST 默认中和外发 Markdown 引用式链接与外部图片自动拉取 URI。
 
 ## 5. 受污染血缘级联隔离与非破坏性回滚（`I-05`、`I-14`）
 - **爆炸半径隔离**：根记忆标毒后，MUST 沿 `provenance_root_id` 与 `derived_from_ids[]` 遍历溯源 DAG，将全部派生摘要与巩固节点原子切至 `QUARANTINED_POISON_LINEAGE` 并立即从 `Owner F` ANN 索引驱逐。
