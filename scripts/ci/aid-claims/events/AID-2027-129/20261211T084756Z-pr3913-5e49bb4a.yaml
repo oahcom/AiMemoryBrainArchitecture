@@ -1,0 +1,12 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261211T084756Z-pr3913-5e49bb4a
+work_item_id: AID-2027-129
+actor: oahcom
+created_at: '2026-12-11T08:47:56Z'
+reason: 'Rollup PR #3913 absorbs closed predecessor PR claim (Track CH27)'
+related_pr: 3913
+claim_ref_sha: 5cfe0a55f6780623aa8f77aa563ef97e406858f3
+issue_number: 3415
+source_branch: feat/issue-3415-cache-publication-gate-reconnect-spill
+repository: oahcom/AiMemoryBrainArchitecture
