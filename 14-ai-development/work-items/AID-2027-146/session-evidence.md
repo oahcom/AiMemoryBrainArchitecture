@@ -47,7 +47,7 @@ document_metadata:
 # Session Evidence
 
 ## Work item
-AID-2027-146 — Stage 1 pure-architecture specification for Issue `#3406` (`SEC14-03`, umbrella `#1872`) targeting `release/2026-12-10` at base commit `88ec0983d2d39b085fe346dda07566c610d26a84`.
+AID-2027-146 — Stage 1 pure-architecture specification for Issue `#3406` (`SEC14-03`, umbrella `#1872`) targeting `release/2026-12-11` at base commit `1f8951c616543f016acb9291eaf81462b4ef7876`.
 
 ## Session role / use case
 Lead architecture authoring of the trilingual Compile Outbox vs. Forget Fence race, 5 crash-window `AtomicWriteUnitOfWork` atomic commit, and authoritative DLQ replay contract (`AID-2027-146`). Does not claim independent review or Owner approval.
