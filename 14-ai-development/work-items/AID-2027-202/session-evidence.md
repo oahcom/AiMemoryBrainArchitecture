@@ -52,7 +52,7 @@ AID-2027-202 — Pure-architecture contract for Issue `#3142` (`ADR-TEC-001..010
 
 ## Session role / use case
 
-AI-assisted pure-architecture contract authoring, 1:1 EN/ZH bilingual mirroring with exact `Source revision` blob SHA (`8f8c6dbf6ae3a078ea595944e9bcb2b2f05a9c1c`), and `AID-2027-202` Work Item registration.
+AI-assisted pure-architecture contract authoring, 1:1 EN/ZH bilingual mirroring with exact `Source revision` blob SHA (`c7d73b032ce87b70da3ceb199f09a899c517e49d`), and `AID-2027-202` Work Item registration.
 
 ## Session identity
 
@@ -66,7 +66,7 @@ Archived verbatim in `14-ai-development/work-items/AID-2027-202/prompt-v1.md` (S
 
 ## AI-visible output
 
-- Added `13-engineering-decisions/adr-tec-001-010-and-adr-run-001-004-adjudication-contract.md`, `docs/en/13-engineering-decisions/adr-tec-001-010-and-adr-run-001-004-adjudication-contract.md`, and `docs/zh-CN/13-engineering-decisions/adr-tec-001-010-and-adr-run-001-004-adjudication-contract.md` with exact `Source revision` `8f8c6dbf6ae3a078ea595944e9bcb2b2f05a9c1c` and aligned RFC 2119 keywords.
+- Added `13-engineering-decisions/adr-tec-001-010-and-adr-run-001-004-adjudication-contract.md`, `docs/en/13-engineering-decisions/adr-tec-001-010-and-adr-run-001-004-adjudication-contract.md`, and `docs/zh-CN/13-engineering-decisions/adr-tec-001-010-and-adr-run-001-004-adjudication-contract.md` with exact `Source revision` `c7d73b032ce87b70da3ceb199f09a899c517e49d` and aligned RFC 2119 keywords.
 - Claimed `AID-2027-202` via `scripts/ci/claim_work_item.py` and added the 3-file Work Item bundle (6 files total, zero edits to `crates/**`, `decision-register.md`, or `INDEX.md`).
 
 ## Verification boundary
