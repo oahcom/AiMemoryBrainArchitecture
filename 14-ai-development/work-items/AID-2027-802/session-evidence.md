@@ -16,7 +16,7 @@ document_metadata:
         - "14-ai-development/work-items/AID-2027-802/session-evidence.md"
       revocation: null
     evidence_verification:
-      verification_status: VERIFIED_LOCAL_SNAPSHOT
+      verification_status: Unverified
       last_verified_date: null
       last_verification_note: "Records Track BS 1-to-1 Work Item AID-2027-802 registration and provenance backfill for PR #3671 (Issue #3495); not Owner ratification or independent acceptance."
     usage_status: Active
