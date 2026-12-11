@@ -59,7 +59,7 @@ document_metadata:
 2. `forget_fence_gen` MUST 消费来自 `SR19-02` 的权威 `authoritative_forget_fence_generation`。
 3. 缺少租户、作用域、epoch 或遗忘栅栏代际的裸键 MUST 100% 拒绝准入。
 4. `RESTRICTED` 与 `SECRET` 分级对象 MUST 强制执行 `TTL = 0`（严禁跨请求缓存）。
-5. TTL 过期 MUST 绝不替代 `PermissionEpoch` 或 `ForgetFence` 失效机制。
+5. TTL 过期 MUST NOT 替代 `PermissionEpoch` 或 `ForgetFence` 失效机制。
 
 ## 4. 抗扫描淘汰、Singleflight 与无锁热路径（`I-22`）
 
