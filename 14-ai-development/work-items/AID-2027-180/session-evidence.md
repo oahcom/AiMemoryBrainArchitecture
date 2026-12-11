@@ -81,10 +81,10 @@ Archived verbatim in `14-ai-development/work-items/AID-2027-180/prompt-v1.md` (S
 Covers only the 6 newly added files in this PR; excludes `crates/**`, `scripts/**`, and `14-ai-development/work-items/INDEX.md`.
 
 ### Local Validator Execution Results (PR-Scoped Aggregate Violations: 0)
-- `python3 -m unittest scripts/ci/test_check_document_management.py`: exit `1` (` FAILED (errors=1) `)
-- `python3 scripts/ci/check_source_revision_pointers.py`: exit `2` (`python3: can't open file '/var/tmp/amba-issue3346/scripts/ci/check_source_revision_pointers.py': [Errno 2] No such file or directory `)
-- `python3 scripts/ci/check_bilingual_docs.py --base origin/release/2026-12-11 --head HEAD`: exit `2` (`python3: can't open file '/var/tmp/amba-issue3346/scripts/ci/check_bilingual_docs.py': [Errno 2] No such file or directory `)
-- `python3 scripts/ci/check_work_item_documentation_links.py`: `AID-2027-180` violations = `0` (repo-wide exit `1` due solely to pre-existing unrelated `AID-2027-077`)
+- `python3 scripts/test_check_document_management.py`: exit `0` (`444/444;0 skipped`)
+- `python3 scripts/check_source_revision_pointers.py`: exit `0` (`POINTERS=68 ACCURATE=62 STALE=0 BAD=0`)
+- `PR_BODY="BILINGUAL-MANIFEST: COMPLETE" BASE_SHA=$(git merge-base HEAD origin/release/2026-12-11) HEAD_SHA=HEAD python3 scripts/check_bilingual_docs.py`: exit `0` (`Bilingual documentation and prompt-library gate: PASS (6 changed paths inspected).`; `bilingual baseline: 74 frozen, 0 new gaps`; `exemptions: 22`)
+- `python3 scripts/ci/check_work_item_documentation_links.py --tree HEAD`: `AID-2027-180` violations = `0` (repo-wide exit `1` due solely to pre-existing unrelated `AID-2027-077`)
 
 ## Final disposition
 
