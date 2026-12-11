@@ -1,0 +1,12 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261211T084756Z-pr3923-1df33ac7
+work_item_id: AID-2027-563
+actor: oahcom
+created_at: '2026-12-11T08:47:56Z'
+reason: 'Rollup PR #3923 absorbs closed predecessor PR claim (Track CH27)'
+related_pr: 3923
+claim_ref_sha: fe065c505efc1a5df4aac992ad9fe8e02f4e889e
+issue_number: null
+source_branch: e01-3446-cryptographic-erasure-key-hierarchy-contract
+repository: oahcom/AiMemoryBrainArchitecture
