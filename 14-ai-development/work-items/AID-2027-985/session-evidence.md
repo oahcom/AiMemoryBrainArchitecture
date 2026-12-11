@@ -49,26 +49,28 @@ document_metadata:
 
 ## Work item
 
-AID-2027-985 — Pre-governance 1-to-1 Work Item registration and bundle backfill for PR #3593 (Issue #3439) targeting `release/2026-12-10`.
+- Related issue(s): `#3439` (primary SR18-01 contract issue closed by PR #3593), `#1865` (pre-governance legacy architecture umbrella `LEGACY_UNDECLARED | N/A` referenced in PR #3593 Session Evidence table).
+
+AID-2027-985 — Pre-governance 1-to-1 Work Item registration and bundle backfill for PR #3593 (Issue #3439) targeting `release/2026-12-11` (`88ec0983d2d39b085fe346dda07566c610d26a84`; originally backfilled on 2026-12-10 before release-branch promotion; immutable `prompt-v1.md` preserves the original execution prompt verbatim).
 
 ## Session role / use case
 
-AI-assisted pre-governance remediation: rebase PR #3593 (`arch/issue-3439-sr18-01-dual-plane-backpressure-latency-isolation`) onto `origin/release/2026-12-10`, claim `AID-2027-985` via `scripts/ci/claim_work_item.py`, author the compliant 3-file Work Item bundle (`manifest.yaml`, `prompt-v1.md`, `session-evidence.md`), and verify all 5 local governance prechecks. This record does not claim independent review, Owner ratification, or `AIMBA_REVIEW_EVIDENCE`.
+AI-assisted pre-governance remediation: rebase PR #3593 (`arch/issue-3439-sr18-01-dual-plane-backpressure-latency-isolation`) onto `origin/release/2026-12-11`, claim `AID-2027-985` via `scripts/ci/claim_work_item.py`, author the compliant 3-file Work Item bundle (`manifest.yaml`, `prompt-v1.md`, `session-evidence.md`), and verify all 5 local governance prechecks. This record does not claim independent review, Owner ratification, or `AIMBA_REVIEW_EVIDENCE`.
 
 ## Session identity
 
-implementing_ai_session: cdafbed4-9ae6-4736-aec2-a95ff305353e
+implementing_ai_session: NOT_AVAILABLE
 
 - `session_reference_status`: `NOT_RECORDED`.
 - Neither the original PR branch nor this pre-governance backfill runtime exposed a verified ChatGPT conversation UUID for PR #3593. No unrelated session or conversation UUID is substituted.
 
 ## Actual AI input
 
-The exact pre-governance backfill task prompt is archived verbatim in `14-ai-development/work-items/AID-2027-985/prompt-v1.md` (SHA-256 `93b0df1b1f86575923afabb5b181750950ac451628905438deb4330f0107643b`, 1338 bytes).
+The exact pre-governance backfill task prompt is archived verbatim in `14-ai-development/work-items/AID-2027-985/prompt-v1.md` (SHA-256 `0c5ad82f4f967d4ed5b755ba18365e72c12fb46eee5489cea026c910a41c9768`, 1338 bytes).
 
 ## AI-visible output
 
-- Rebased PR #3593 (`arch/issue-3439-sr18-01-dual-plane-backpressure-latency-isolation`) cleanly onto `origin/release/2026-12-10` (`behind_by == 0`, 0 conflicts).
+- Rebased PR #3593 (`arch/issue-3439-sr18-01-dual-plane-backpressure-latency-isolation`) cleanly onto `origin/release/2026-12-11` (`88ec0983d2d39b085fe346dda07566c610d26a84`) (`behind_by == 0`, 0 conflicts).
 - Claimed `AID-2027-985` atomically via `scripts/ci/claim_work_item.py` (`refs/heads/aid-claims/AID-2027-985` + `origin/work-item-claims` projection bound to PR #3593 and Issue #3439).
 - Added the 3-file `AID-2027-985` Work Item bundle alongside the 3 zero-overlap Pure-Arch documentation files (6 files total; 0 changes to `crates/**`, `14-ai-development/work-items/INDEX.md`, or `main`).
 - Verified all 5 local governance checks (`check_work_item_manifest_schema.py`, `check_work_item_documentation_links.py`, `check_session_identity.py --preflight`, `check_work_item_placeholders.py`, `precheck_pr_body.py`) with 0 new violations.

@@ -5,7 +5,7 @@ risk: UNASSESSED
 risk_rationale: >-
   Documentation-only Pure-Arch normative contract (1 canonical document + 1:1
   EN and zh-CN mirrors) and 1-to-1 Work Item registration (AID-2027-985) for PR #3593
-  (Issue #3439) targeting release/2026-12-10. Does not modify crates/**,
+  (Issue #3439) targeting release/2026-12-11. Does not modify crates/**,
   14-ai-development/work-items/INDEX.md, or main. No human Owner risk
   assessment is recorded.
 status: CLAIMED
@@ -17,7 +17,7 @@ accountable_owner: NOT_ASSIGNED
 acceptance_authority: NOT_ASSIGNED
 attribution: >-
   Pre-governance AID-* 3-piece bundle backfill for zero-overlap PR #3593
-  (Issue #3439) targeting release/2026-12-10.
+  (Issue #3439) targeting release/2026-12-11.
 
 date: "2026-12-10"
 repository: oahcom/AiMemoryBrainArchitecture
@@ -26,7 +26,7 @@ base_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
 
 scope:
   objective: >-
-    Sync PR #3593 onto latest origin/release/2026-12-10 and register 1-to-1
+    Sync PR #3593 onto latest origin/release/2026-12-11 and register 1-to-1
     Work Item AID-2027-985 with compliant manifest.yaml, prompt-v1.md, and
     session-evidence.md covering all 3 changed documentation files.
   in_scope:
@@ -43,7 +43,7 @@ scope:
   acceptance_criteria:
     - "AID-2027-985 has a create-only A claim ref and origin/work-item-claims projection bound to PR #3593."
     - "All 3 documentation paths changed by PR #3593 are explicitly declared in manifest.yaml and pass local schema, link, session-identity, placeholder, and PR-body precheck validators with 0 new violations."
-    - "PR #3593 targets release/2026-12-10 with behind_by == 0, Closes #3439, and explicit per-line changed paths in the PR body."
+    - "PR #3593 targets release/2026-12-11 with behind_by == 0, Closes #3439, and explicit per-line changed paths in the PR body."
 
 evidence:
   record: "14-ai-development/work-items/AID-2027-985/session-evidence.md"
@@ -79,7 +79,7 @@ implementation:
     - "python3 scripts/ci/check_work_item_documentation_links.py"
     - "python3 scripts/ci/check_session_identity.py --preflight"
     - "python3 scripts/ci/check_work_item_placeholders.py"
-    - "python3 scripts/ci/precheck_pr_body.py --body <pr_body> --work-item AID-2027-985 --pull-request 3593 --base-ref origin/release/2026-12-10"
+    - "python3 scripts/ci/precheck_pr_body.py --body <pr_body> --work-item AID-2027-985 --pull-request 3593 --base-ref origin/release/2026-12-11"
 
 prompt_file: "14-ai-development/work-items/AID-2027-985/prompt-v1.md"
 prompt_sha256: "0c5ad82f4f967d4ed5b755ba18365e72c12fb46eee5489cea026c910a41c9768"
@@ -106,11 +106,12 @@ review:
 session_evidence:
   - role: implementing
     issue_refs:
+      - "#3439"
       - "#1865"
-    implementing_ai_session: cdafbed4-9ae6-4736-aec2-a95ff305353e
+    implementing_ai_session: NOT_AVAILABLE
     executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-985/prompt-v1.md
     executed_prompt_sha256: 0c5ad82f4f967d4ed5b755ba18365e72c12fb46eee5489cea026c910a41c9768
     executed_prompt_bytes: 1338
     executed_prompt_provenance: NOT_AVAILABLE
-    session_reference_status: RECORDED
+    session_reference_status: NOT_RECORDED
     session_evidence_ref: 14-ai-development/work-items/AID-2027-985/session-evidence.md
