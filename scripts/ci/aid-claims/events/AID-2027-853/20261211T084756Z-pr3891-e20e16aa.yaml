@@ -1,0 +1,12 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261211T084756Z-pr3891-e20e16aa
+work_item_id: AID-2027-853
+actor: oahcom
+created_at: '2026-12-11T08:47:56Z'
+reason: 'Rollup PR #3891 absorbs closed predecessor PR claim (Track CH27)'
+related_pr: 3891
+claim_ref_sha: 56f256a3aac78e383422ffa4ba7e7410f699167d
+issue_number: null
+source_branch: docs/issue-3629-pg6-02-c-h-operation-registry-mcp-binding
+repository: oahcom/AiMemoryBrainArchitecture
