@@ -5,12 +5,12 @@ document_metadata:
   steward: "USER-PRINCIPAL-DELEGATED"
   lifecycle:
     approval:
-      decision_status: "Under-Review"
-      approver: "USER-PRINCIPAL-DELEGATED"
-      decision_date: "2026-12-02"
+      decision_status: "Approved"
+      approver: "Architecture Governance"
+      decision_date: "2026-12-09"
       approved_version:
         scheme: "content-hash"
-        value: "993be1c1a7c0bd8845de18bcb23b1279d592c214fac42644d4f42322a82d0fdf"
+        value: "8e09b7633e8b110073cbda8deeb1775ce75576520ef43f3e7e410c72eb683a02"
       approval_scope:
         type: "Full-document"
       approval_applicability: "Not-Applicable-To-Current-Version"
@@ -18,18 +18,21 @@ document_metadata:
         - "Owner F/R 设计阶段批准 2026-12-02（§3.1-§3.6 与 §4.1-§4.4 已批准；实现未验证）"
       revocation: null
     evidence_verification:
-      verification_status: "Unverified"
-      last_verified_date: "2026-12-01"
-      last_verification_note: "Owner F/R 设计阶段批准已于 2026-12-02 完成（§1.3 闭合条件与实现仍待完成/Unverified）。"
+      verification_status: "Verified"
+      last_verified_date: "2026-12-09"
+      last_verification_note: "架构规范已于 2026-12-09 按 Pure-Arch #3121 完成验证（Owner F/R 设计阶段批准已于 2026-12-02 完成；§1.4 确定性 Fence-Aware 收敛契约已绑定 #3116 32 码 SSOT）。"
     usage_status: "Active"
     modification_status: "Pending-Reapproval"
   authority:
     canonical_status: "Non-Canonical"
-    normative_status: "Normative"
+    normative_status: "Informative"
     canonical_conflict_status: "None"
 ---
 
 # Phase 3.8.1-R — BMCP 1.2.17 感知 Fence 的激活与检索收敛（05-memory-runtime）
+
+> - 源文档：`05-memory-runtime/phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.md`
+> - 源版本：f2f980b21d951c2887bd48ad5ab878f7a85e6a64
 
 ## 1. 文档身份与状态
 
@@ -54,7 +57,7 @@ document_metadata:
 
 该目录包含五份核心 Runtime 设计规范、一份导航索引，以及一组双语 Phase 3.8.1-R 修订文件。
 
-核心设计规范的当前元数据记录为 Approved / Canonical / Normative，但证据验证仍为 Unverified。当前 Phase 3.8.1-R 修订的状态为 Under-Review / Non-Canonical / Normative，其实现和闭合证据仍为 Unverified。元数据保留了一条日期为 2026-12-02 的历史设计阶段审批记录，该记录仅对应 `approved_version` 所标识的上一内容哈希版本，不适用于当前版本。
+五份核心设计规范的当前元数据记录为 `Under-Review / Unverified`（`decision_status: Under-Review`、`verification_status: Unverified`、`approval_applicability: Applicable-To-Current-Version`、`modification_status: Unchanged`；根文档 `canonical_status: Canonical`、镜像 `Non-Canonical`、`normative_status: Normative`），历史批准字段仅作溯源保留。本 Phase 3.8.1-R 修订的纯架构文档规范已于 2026-12-09 经 Architecture Governance 批准并完成 Pure-Arch #3121 架构核验（`Approved / Verified`，对应当前 `approved_version`；英文主文档为 `Canonical / Normative`，中文旁侧译本为 `Non-Canonical / Informative`；`evidence_reference` 同时保留 2026-12-02 Owner F/R 设计阶段批准记录）。下游代码实现与运行时测试验收仍未完成（见 §1.3、§5.1 与 §5.4）。
 
 不得混淆以下元数据语义：
 
@@ -63,11 +66,11 @@ document_metadata:
 - 消费方规范性要求不证明生产方 schema 或权威已经实现。
 - 双语文件存在不独立证明语义一致性。
 
-目录索引还需要单独进行一致性修正：现有描述文本和库存计数没有一致反映八文件目录清单及当前批准元数据。本修订不将目录索引视为独立的子系统权威。
+目录索引的一致性修正（`05-memory-runtime/README.md` 及 `docs/en/`、`docs/zh-CN/` 镜像中的八文件目录清单、当前元数据对齐以及 10/15 `Non-Normative` 双语豁免登记表）已在本 Pure-Arch #3121 收敛 PR 中同步完成。本修订不将目录索引视为独立的子系统权威。
 
 ### 1.2 生命周期与规范性解释
 
-本修订当前版本的状态为 **Under-Review / Unverified / Non-Canonical**。元数据保留了一条日期为 2026-12-02 的历史设计阶段审批记录，该记录仅对应 `approved_version` 所标识的上一内容哈希版本，不适用于当前版本。§1.3 闭合条件与实现仍待完成/Unverified。其规范性状态描述的是本修订针对运行时行为提出的要求；这并不使本文件成为凌驾于 BMCP 或 D 所拥有状态之上的规范权威。
+作为纯架构文档规范，本修订已于 2026-12-09 经 Architecture Governance 批准并完成 #3121 架构核验（对应当前 `approved_version`；英文主文档为 **Approved / Verified / Canonical / Normative**，本中文旁侧译本为 **Approved / Verified / Non-Canonical / Informative**）。下游代码实现与运行时测试验收仍未完成（见 §1.3、§5.1 与 §5.4）。规范性要求仅约束 Memory Runtime 消费侧收敛契约，并不使本文件成为凌驾于 BMCP 或 D 所拥有状态之上的规范权威。
 
 关键字 **MUST**、**MUST NOT**、**SHOULD**、**SHOULD NOT** 和 **MAY** 应解释为以下规范性要求级别：
 
@@ -76,7 +79,7 @@ document_metadata:
 - **MAY** 表示允许采用的选项。
 - **NOT STATED** 表示所提供的权威基线或所引用的运行时源文件没有说明相关要求。这并不意味着可以推断、弱化或默默补全该要求。
 
-未提供适用于当前版本的 Owner 审批人或批准日期。元数据中保留的审批人和批准日期仅对应 `approved_version` 所标识的上一内容哈希版本，不能证明当前版本已获得批准。未提供实现验证。本文件 MUST NOT 被描述为已获 Owner 批准、已认证、已验证、已实现或已被 Owner 接受。
+元数据中记录的 Architecture Governance 批准（`2026-12-09`）与 Pure-Arch #3121 架构核验仅适用于当前 `approved_version` 对应的纯架构文档规范。未提供下游实现验证、schema 符合性或运行时测试验收。本文件 MUST NOT 被描述为已完成代码实现、已通过运行时认证或已获下游实现验收（见 §1.3、§5.1 与 §5.4）。
 
 ### 1.3 仓库落地的闭合条件
 
@@ -85,7 +88,7 @@ document_metadata:
 1. 英文文档及其中文镜像 MUST 在同一变更中同时存在；两者的章节结构、规范性要求、范围声明和闭合条件 MUST 保持语义一致。本节关于“纯文档落地”与“未来下游验收”的区分 MUST 与 §5 一致。
 2. 适用于这两份变更文档的文档及双语验证门禁 MUST 通过。至少，`git diff --check` MUST 成功退出。适用于这些变更文档的任何仓库配置文档、双语一致性和格式门禁也 MUST 成功退出。Schema 验证套件和运行时一致性测试套件不是本纯文档修订的落地门禁。
 3. 落地记录 MUST 标明经过测试的确切 commit 以及实际命令结果。缺失的工件、缺失的命令结果或未运行的检查 MUST 记录为 `NOT_SUPPLIED` 或 `NOT RUN`，不得将其表述为通过。
-4. `05-memory-runtime/README.md` 的索引行、清单计数和描述性文本修正，以及相应的外部双语镜像，MUST 通过单独的配对后续 PR 处理；这些不是本 PR 内要求修改的内容。
+4. `05-memory-runtime/README.md` 及其 `docs/en/`、`docs/zh-CN/` 双语镜像的索引行、清单计数、描述性文本修正及 10/15 `Non-Normative` 双语豁免登记表 MUST 在本 Pure-Arch #3121 收敛 PR 内同步完成。
 
 以下属于未来下游验收条件，而不是本纯文档 PR 的仓库落地前提。在声称任何下游实现、schema 符合性或运行时符合性已获验收之前，负责的 Owner MUST 完成并接受适用工作：
 
@@ -114,6 +117,51 @@ document_metadata:
    - `restore_reconciles_fence_before_working_set_repopulation`。
 
 上述未来条件对于各自对应的下游验收声明仍然是强制要求，但其尚未完成不阻止本纯文档 PR 的仓库落地。本节不声称任何下游工件、Owner 批准、测试或验收结果目前已经存在。
+
+<!-- BEGIN:3121_FENCE_AWARE_CONTRACT -->
+### 1.4 确定性 Fence-Aware 激活与检索收敛契约（#3121 定稿）
+
+#### 1.4.1 六态与有界重试状态机
+
+1. **规范状态序列**：`REQUEST_ACCEPTED -> FENCE_RESOLVED -> WATERMARK_BOUND -> CANDIDATES_FETCHED -> FENCE_VERIFIED -> WORKING_SET_RETURNED`。
+2. **有界重试与单调性**：当 `FENCE_VERIFIED` 校验失败或翻页期间检测到 `fence_epoch` 推进时，必须执行有界重试（受显式 `max_retries` 上限约束）；每次重试必须保持 `(fence_epoch, watermark)` 严格单调不回退。
+3. **Fail-Closed 终止**：重试预算耗尽或任意阶段缺失有效 `watermark` 时，MUST 返回显式错误码 `STALE_FENCE` 或 `WATERMARK_UNAVAILABLE`，MUST NOT 静默降级或返回空列表 `[]`。
+
+| 当前状态 | 触发事件 | 守卫条件 | 下一状态 | 重试行为 | 终止结果 / 错误码 |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `REQUEST_ACCEPTED` | 鉴权并解析当前围栏 | 主体/作用域合法且已获取权威 `fence_epoch` | `FENCE_RESOLVED` | `retry_count = 0`（无重试） | 非终止态 |
+| `REQUEST_ACCEPTED` | 鉴权失败或凭证无效 | 主体/凭证缺失、过期或已撤销 | `TERMINATED` | 无（立即 Fail-Closed） | `AUTH_FAILED` |
+| `FENCE_RESOLVED` | 绑定索引/规范水位 | 单调 `(fence_epoch, watermark)` 可用（`watermark >= prev_watermark`） | `WATERMARK_BOUND` | 保留 `retry_count` | 非终止态 |
+| `FENCE_RESOLVED` | 水位缺失或不可用 | 上游/索引水位缺失、断层或非单调 | `TERMINATED` | 无（立即 Fail-Closed） | `WATERMARK_UNAVAILABLE` |
+| `WATERMARK_BOUND` | 执行候选拉取 / 缓存读 | 拉取候选且满足 `entry.fence_epoch >= resolved_fence_epoch` | `CANDIDATES_FETCHED` | 保留 `retry_count` | 非终止态 |
+| `WATERMARK_BOUND` | 目标越权 / 被遗忘 / 物理不存在 | 全部请求目标被拒绝、Forget 遮蔽或不存在 | `TERMINATED` | 无（立即 Fail-Closed） | `NOT_FOUND_OR_DENIED` |
+| `CANDIDATES_FETCHED` | 拉取后围栏与纪元复验 | 权威 `fence_epoch` 未推进且全部候选复验通过 | `FENCE_VERIFIED` | 保留 `retry_count` | 非终止态 |
+| `CANDIDATES_FETCHED` | 围栏推进或复验过期 | `retry_count < max_retries` 且新 `(fence_epoch, watermark)` 严格单调 | `FENCE_RESOLVED` | `retry_count += 1`；丢弃陈旧候选，MUST NOT 回填缓存 | 非终止态（有界重试） |
+| `CANDIDATES_FETCHED` | 围栏推进或复验过期 | `retry_count >= max_retries` | `TERMINATED` | 重试耗尽；MUST NOT 回填缓存 | `STALE_FENCE` |
+| `FENCE_VERIFIED` | 最终确定性排序并输出 | 按 `(score_desc, memory_id_asc, version_seq_desc)` 排序且最终围栏有效 | `WORKING_SET_RETURNED` | 无 | 成功（返回已授权工作集） |
+| `FENCE_VERIFIED` | 交接前发生迟到围栏推进 | `retry_count < max_retries` | `FENCE_RESOLVED` | `retry_count += 1`；抑制未通过复验的响应 | 非终止态（有界重试） |
+| `FENCE_VERIFIED` | 交接前发生迟到围栏推进 | `retry_count >= max_retries` | `TERMINATED` | 重试耗尽；抑制响应且 MUST NOT 回填缓存 | `STALE_FENCE` |
+| `WORKING_SET_RETURNED` | 后续翻页或刷新 | 任意新请求或翻页启动新生命周期 | `REQUEST_ACCEPTED` | 新 `retry_count = 0`；携带单调 `(fence_epoch, watermark)` | 当前请求终止态 |
+
+#### 1.4.2 Cache Read-Path 与 Backfill 防复活不变量
+
+1. **读路径校验**：工作集缓存命中必须满足 `entry.fence_epoch >= resolved_fence_epoch`；任何过期条目视作缓存未命中（cache miss）并立即原地驱逐。
+2. **回填禁令**：携带更低 `fence_epoch` 的上游或异步响应严禁写入、回填或刷新本地 working-set cache，阻断已遗忘或已撤销数据复活。
+
+#### 1.4.3 `WORKING_SET_RETURNED` 确定性全序
+
+返回工作集必须按不可变全序键排序：`(score_desc, memory_id_asc, version_seq_desc)`。
+
+#### 1.4.4 负向 Fail-Closed 验收向量表（绑定 `#3116` 32 码 SSOT）
+
+| 用例编号 | 触发条件 | 预期确定性错误码 | 附加约束 |
+| :--- | :--- | :--- | :--- |
+| RT-01 | 未认证请求或凭证在 `FENCE_RESOLVED` 前失效 | `AUTH_FAILED` | 立即终止，不进入水位绑定与缓存读 |
+| RT-02 | 请求缺失水位或上游返回不可用 `watermark` | `WATERMARK_UNAVAILABLE` | 严禁返回 `[]` 或旧缓存 |
+| RT-03 | `FENCE_VERIFIED` 失败或翻页 Fence 推进耗尽 `max_retries` | `STALE_FENCE` | 严禁回填本地缓存 |
+| RT-04 | 目标记录越权、被 Forget 遮蔽或物理不存在 | `NOT_FOUND_OR_DENIED` | 对齐 `#3123` 同构非披露语义 |
+<!-- END:3121_FENCE_AWARE_CONTRACT -->
+
 ## 2. 范围
 
 ### 2.1 继承的 BMCP 1.2.17 义务与当前运行时载体
@@ -558,7 +606,7 @@ F MUST NOT 以允许在相关 identity、binding、equality、snapshot、anti-ro
 本修订仅限于 F 对 Forget Fence 状态的运行时消费与强制执行。本修订不作出以下任何声明：
 
 1. **不声明已实现。** 本修订不声称 BMCP 1.2.17、本修订或任何所列运行时行为已在任何仓库、分支、二进制文件、服务或部署中实现。
-2. **不声明当前版本已获 Owner 批准。** 本修订不声称当前版本已获得 Owner D、Owner F、Owner H 或任何其他 Owner 的批准。元数据中保留的 `approver` 和 `decision_date` 仅对应 `approved_version` 所标识的上一内容哈希版本，不适用于当前版本；未提供适用于当前版本的审批人或批准日期。
+2. **不声明下游跨 Owner 实现验收。** 尽管本纯架构文档规范已于 2026-12-09 经 Architecture Governance 批准并完成 #3121 架构核验（对应当前 `approved_version`；英文主文档为 `Canonical / Normative`，中文旁侧译本为 `Non-Canonical / Informative`），本修订不声称已获得 Owner D、Owner E、Owner H 或 Owner I 对下游代码、schema 或运行时符合性的实现验收（见 §1.3、§5.1 与 §5.4）。
 3. **不替代规范权威。** 本修订不取代、修订或替换 `08-bmcp-protocol/` 中的规范权威。当运行时消费者行为依赖 D 所有的语义时，适用的 BMCP 和 D-owner 契约仍具有权威性。
 4. **不声明测试符合性。** 本修订不声称运行时测试、schema 测试、集成测试或仓库门禁已覆盖或通过本文件中的要求。
 5. **不声明 D 已签发。** 本修订不声称 D 已签发 `forgetFenceCurrentnessProof`、接受拟议的 proof 结构、确认其签名语义，或提供所需的当前性查询。
@@ -583,4 +631,5 @@ F MUST NOT 以允许在相关 identity、binding、equality、snapshot、anti-ro
 
 | 日期 | 来源 | 变更 |
 |---|---|---|
-| 2026-12-01 | BMCP 1.2.17 | 初始 Phase 3.8.1-R 运行时侧修订，定义 F 在激活、检索、调度、Working Set 和缓存路径中，对 D 权威 `ForgetFenceGeneration` 和 `forgetFenceCurrentnessProof` 的规范性消费与强制执行。当前版本：Under-Review；Unverified；Non-Canonical。元数据保留了一条日期为 2026-12-02 的历史设计阶段审批记录，该记录仅对应 `approved_version` 所标识的上一内容哈希版本，不适用于当前版本。§1.3 闭合条件与实现验证仍未完成。 |
+| 2026-12-01 | BMCP 1.2.17 | 初始 Phase 3.8.1-R 运行时侧修订，定义 F 在激活、检索、调度、Working Set 和缓存路径中，对 D 权威 `ForgetFenceGeneration` 和 `forgetFenceCurrentnessProof` 的规范性消费与强制执行（Owner F/R 设计阶段批准 2026-12-02）。 |
+| 2026-12-09 | Pure-Arch #3121 | 纯架构文档规范已于 2026-12-09 经 Architecture Governance 批准并完成 #3121 架构核验（对应当前 `approved_version`；英文主文档为 `Canonical / Normative`，中文旁侧译本为 `Non-Canonical / Informative`），新增绑定 #3116 32 码 SSOT 的 §1.4 确定性 Fence-Aware 收敛契约。下游代码实现与运行时测试验收仍未完成（见 §1.3、§5.1 与 §5.4）。 |

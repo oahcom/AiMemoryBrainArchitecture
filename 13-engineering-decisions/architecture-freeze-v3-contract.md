@@ -5,21 +5,24 @@ document_metadata:
   steward: "user-authorized operator (delegated by account owner)"
   lifecycle:
     approval:
-      decision_status: Draft
-      approver: null
-      decision_date: null
-      approved_version: null
+      decision_status: Under-Review
+      approver: "oahcom"
+      decision_date: "2026-12-04"
+      approved_version:
+        scheme: content-hash
+        value: "28b99c391d7e3f636ed6b3e99aacd91cb8bdf59cc12551baed0145aca6ea7199"
       approval_scope:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference: []
     evidence_verification:
-      verification_status: Unverified
+      verification_status: "Verified"
+      last_verified_date: "2026-12-09"
     usage_status: Active
     modification_status: Pending-Reapproval
   authority:
     canonical_status: Non-Canonical
-    normative_status: Normative
+    normative_status: Informative
     canonical_conflict_status: None
   bilingual_counterpart:
     source: null
@@ -37,26 +40,23 @@ document_metadata:
   - `FREEZE_ARCH_REVIEW_20261202.md`（已标记 `LIFTED`）。
 
 ## Owner 批准与当前状态
-
 - **历史 Owner 批准时间**：`2026-12-02 18:10`（Issue #2180 的 Owner 评论 `7342121372`）。
-- **历史版本级批准记录**：`APR-2026-0007`，Owner `oahcom` 于 `2026-12-04 14:00 +08:00` 批准该记录所 pin 的正文版本；外部锚点为 Issue #2686 评论 `7402952042`。
-- **当前文档版本状态**：`Draft` / `Pending-Reapproval`。PR #2746 在上述批准记录之后新增 Known Debt 内容；PR #2832 随后完成附录 D 的依赖矩阵对账并记录 BR-06 来源核验结论。历史版本级批准不覆盖上述后续修改；目前没有针对当前正文版本的 Owner 重新批准记录。
+- **历史版本级批准记录**：`APR-2026-0007`（本中文对照本 `.md` 独立记录；对应英文规范源 `.en.md` 记录为 `APR-2026-0008`），Owner `oahcom` 于 `2026-12-04 14:00 +08:00` 批准该记录所 pin 的正文版本；外部锚点为 Issue #2686 评论 `7402952042`。
+- **当前文档版本状态**：`Under-Review` / `Not-Applicable-To-Current-Version` / `Pending-Reapproval`（已于 `2026-12-09` 在 Issue #3116 SSOT 收敛中完成核验，覆盖 PR #2746 新增的 Known Debt 内容、PR #2832 完成的附录 D 依赖矩阵对账与 BR-06 来源核验结论，以及 #3116 双语治理对齐；待 Owner 重新批准以替代历史批准记录 `APR-2026-0007`；本文件为对应英文规范本的中文信息性对照本）。
 - **架构评审冻结令状态**：`LIFTED`。
 
 ## 文件定位与权威边界
-
 本文件是仓库内唯一可核验载体。外部来源文件及支撑记录均为只读材料，不随仓库分发。
 
-本文件承载历史上已获 Owner 批准的 V3 架构决策，作为 `#2180`–`#2186` 后续执行及 `RT-01`–`RT-20` 验收的规范性依据。PR #2746 后续在本文中增加了 Known Debt 内容，PR #2832 又完成了附录 D 的依赖矩阵对账及 BR-06 来源核验结论记录。上述修改均发生在历史版本级批准之后；当前正文尚未获得针对该版本的 Owner 重新批准。历史批准不应被解释为当前正文已获批准。
+本文件承载 V3 架构决策中文对照内容，作为 `#2180`–`#2186` 后续执行及 `RT-01`–`RT-20` 验收的信息性参考（规范性裁决以 `architecture-freeze-v3-contract.en.md` 为准）。当前正文已纳入 PR #2746 的 Known Debt 内容、PR #2832 的附录 D 依赖矩阵对账与 BR-06 来源核验结论以及 #3116 的 SSOT 收敛更新，并与 frontmatter 的 `Under-Review` / `Not-Applicable-To-Current-Version` / `Pending-Reapproval` 状态保持一致（待 Owner 重新批准以替代历史记录 `APR-2026-0007`）。
 
-历史架构批准不代表验收门禁已经通过。当前 `Draft` / `Pending-Reapproval` 状态同样不代表验收门禁已经通过。所有验收门禁仍须依据实际实现和测试证据逐项验证。
+架构文档历史批准或待重审状态均不代表验收门禁已经通过。当前 `Under-Review` / `Not-Applicable-To-Current-Version` / `Pending-Reapproval` 状态表示本修订正待 Owner 重新批准，且不代表任何验收门禁已通过。所有验收门禁仍须依据实际实现和测试证据逐项验证。
 
 ---
 
 # §1 范围、权威与适用对象
 
 ## 1.1 架构治理范围
-
 本架构契约适用于 `oahcom/AiMemoryBrainArchitecture`，覆盖全部 14 个 workspace crates，以及 `benchmarks/brain-bench`。
 
 治理范围不局限于存储和运行时相关 crates，还包括协议、服务端、CLI、集成层及基准测试工作区成员。
@@ -72,7 +72,6 @@ document_metadata:
 7. BMCP 1.2.17 调用方认证、连续 Taint 传播及声明式一致性校验。
 
 ## 1.2 权威与依赖原则
-
 - `memory-domain` 是纯领域值对象的唯一归属层。
 - D Fence 持久化权威唯一归属于 `memory-event-store-sqlite`。
 - `memory-runtime` 是 `VerifiedReadAuthority` 的唯一验证边界。
@@ -82,7 +81,6 @@ document_metadata:
 - 未经验证的 Evidence、调用方身份及内容信任状态不得通过默认值、反序列化或客户端声明建立信任。
 
 ## 1.3 适用阶段
-
 本契约明确区分 Phase 1 与 Phase 2：
 
 - Phase 1 执行本契约已经批准的最小架构范围，包括单文件 SQLite、双阶段 Forget、上下文与缓存语义、最小时间语义及只读 BMCP。
@@ -90,8 +88,7 @@ document_metadata:
 - 除非 Owner 明确重新批准，不得将 Phase 2 能力提前作为 Phase 1 的隐含实现要求。
 
 ## 1.4 冻结与验收的区别
-
-V3 架构决策曾获得 Owner 批准，`ARCHITECTURE_REVIEW_FREEZE` 已解除，允许推进 `#2180`–`#2186` 的执行。PR #2746 后续修改了本文正文并增加 Known Debt 内容；PR #2832 又完成了附录 D 的依赖矩阵对账及 BR-06 来源核验结论记录。上述修改均发生在历史版本级批准之后；当前版本在重新获得 Owner 批准前保持 `Draft` / `Pending-Reapproval`。
+V3 架构决策已获得历史 Owner 批准（`.en.md`：`APR-2026-0008`；`.md`：`APR-2026-0007`），`ARCHITECTURE_REVIEW_FREEZE` 已解除，允许推进 `#2180`–`#2186` 的执行。当前版本已纳入 PR #2746 的 Known Debt 内容、PR #2832 的附录 D 依赖矩阵对账与 BR-06 来源核验结论以及 #3116 的 SSOT 收敛更新，当前状态为 `Under-Review` / `Not-Applicable-To-Current-Version` / `Pending-Reapproval`（待 Owner 重新批准；中文信息性对照本）。
 
 架构决策批准不等于实现完成，也不等于任何 `RT` 门禁已通过。所有尚未获得实测证据的数值、性能指标和安全保证必须继续标记为待验证或待实测校准。
 
@@ -100,7 +97,6 @@ V3 架构决策曾获得 Owner 批准，`ARCHITECTURE_REVIEW_FREEZE` 已解除�
 # §2 Owner 签核决定（OD-01–OD-04）
 
 ## 2.1 Owner 决策登记表
-
 | 编号 | 决策点 | V3 建议及批准方向 | 治理边界 |
 |---|---|---|---|
 | OD-01 | SQLite 物理文件布局（`#2180`、`#2181`） | Single `brain.sqlite` | 批准在同一个物理 SQLite 文件 `brain.sqlite` 中共同存放 canonical data、D Fence、accepted events、`compile_outbox` 和 admission ledger，并由一个 `SqliteUnitOfWork` 协调。Phase 1 明确拒绝多文件布局，因为 SQLite WAL 不提供跨文件原子提交保证。同时确认将 `memory-event-store-sqlite -> memory-storage-sqlite` 固定为普通依赖，仅用于共享 `SqliteUnitOfWork`，并最终确定 `benchmarks/brain-bench` 治理。 |
@@ -109,7 +105,6 @@ V3 架构决策曾获得 Owner 批准，`ARCHITECTURE_REVIEW_FREEZE` 已解除�
 | OD-04 | Phase 2 Bitemporal 与 BMCP Transport（`#2185`、`#2186`） | Phase 1 minimal time + Phase 1 read-only BMCP | 确认完整双时态（`valid-time`/`system-time`）保留在 Phase 2，明确 `Event Time` 时区/不确定性规则，确认受信任 BMCP transport 列表（HTTP / mTLS / controlled stdio）及凭证生命周期，并将 BMCP 写操作/多 Agent Registry 保留在 Phase 2 门禁之后。 |
 
 ## 2.2 OD-01：单一 SQLite 物理文件
-
 - Owner 状态：Approved
 
 Phase 1 采用单一物理文件 `brain.sqlite`，由一个 `SqliteUnitOfWork` 统一协调 canonical data、D Fence、accepted events、`compile_outbox` 和 admission ledger。
@@ -121,7 +116,6 @@ Phase 1 采用单一物理文件 `brain.sqlite`，由一个 `SqliteUnitOfWork` �
 `benchmarks/brain-bench` 纳入架构治理范围，作为 workspace 测试与基准测试成员，不得绕过 `memory-runtime` 来证明生产安全性。
 
 ## 2.3 OD-02：Forget 双阶段 SLA 与保证等级
-
 - Owner 状态：Approved
 
 Forget 采用 T1/T2 双阶段模型：
@@ -136,7 +130,6 @@ T1 不等待物理清理。T2 不得成为 T1 提交及其安全语义的前置�
 T1/T2 SLA 的具体毫秒数和时间窗口仍为 `[待实测校准]`。T2 backup/snapshot 清理范围必须遵循 Owner 已批准的治理边界，不得将尚未确认或未纳入清理的备份范围描述为已完成擦除。
 
 ## 2.4 OD-03：Balanced 默认策略与离线校准
-
 - Owner 状态：Approved
 
 `CachePolicy::Balanced` 是默认策略。
@@ -146,7 +139,6 @@ T1/T2 SLA 的具体毫秒数和时间窗口仍为 `[待实测校准]`。T2 backu
 不得将未经实测的阈值、P95 上限、并发上限、统计显著性边界或缓存阈值表述为已经验证的生产参数。
 
 ## 2.5 OD-04：Phase 1 最小时间语义与只读 BMCP
-
 - Owner 状态：Approved
 
 Phase 1 使用最小时间语义，完整 `valid-time`/`system-time` 双时态查询保留至 Phase 2。
@@ -160,13 +152,10 @@ Phase 1 BMCP 仅开放只读能力。BMCP 写入、多 Agent Principal Registry 
 # §3 逐 Issue 冻结决策
 
 ## 3.1 `#2180` — 14-Crate（+ `brain-bench`）Workspace DAG、所有权与单一 SQLite UoW
-
 ### 冻结决策一：架构治理范围
-
 架构治理覆盖 **全部 14 个 workspace crates + `benchmarks/brain-bench`**，而不是仅覆盖 9 个 storage/runtime crates。
 
 ### 冻结决策二：领域纯值对象的唯一归属
-
 以下领域纯值对象唯一归属于 `memory-domain`（`L0`）：
 
 - `PermissionEpoch`
@@ -180,7 +169,6 @@ Phase 1 BMCP 仅开放只读能力。BMCP 写入、多 Agent Principal Registry 
 依据 `NT-01`，四种 cursor/epoch domain 严格不可互换、不可比较，也不得通过 max/default/alias 合成。Index `generation` 不得替代 `CanonicalCommitCursor`。
 
 ### 冻结决策三：完整 14-Crate（+ `brain-bench`）依赖矩阵
-
 `A -> B` 表示 A 依赖 B。
 
 | Crate / Workspace Member | Layer | Dependencies / Ownership |
@@ -202,7 +190,6 @@ Phase 1 BMCP 仅开放只读能力。BMCP 写入、多 Agent Principal Registry 
 | `benchmarks/brain-bench` | Test / Benchmark | 无普通依赖；仅有 6 项 dev-dependencies：`bmcp-server`、`memory-compiler`、`memory-domain`、`memory-storage`、`memory-storage-sqlite`、`memory-store`。校准代码位于 `benches/`；不依赖 `memory-runtime`，因为基准直接测量存储、store、compiler 和 server 组件，不据此宣称生产运行时安全。 |
 
 ### 冻结决策四：7 个正交能力 Ports
-
 依据 `BR-07`，`memory-event-store` 拆分为以下 7 个正交能力 Ports：
 
 1. `EventAcceptancePort`
@@ -216,7 +203,6 @@ Phase 1 BMCP 仅开放只读能力。BMCP 写入、多 Agent Principal Registry 
 7 个 Ports 必须保持独立能力边界，不得通过单一宽泛接口重新合并其职责。
 
 ### 冻结决策五：单一 SQLite 写事务协调器
-
 依据 `BR-01` 和 `NT-06`，必须区分以下四种概念：
 
 1. `Same physical file`
@@ -236,15 +222,12 @@ Phase 1 BMCP 仅开放只读能力。BMCP 写入、多 Agent Principal Registry 
 Lock timeout、busy retry limits、WAL init、migration write locks 和 full-table rollback verification 均为强制要求，其具体参数仍为 `[待实测校准]`。
 
 ### 验收门禁
-
 `RT-01`、`RT-19`、`RT-20`，以及 `NT-01`、`NT-06`、`NT-10`。
 
 ---
 
 ## 3.2 `#2181` — 单一 D Authority、原子投影、防伪 Evidence 与 Watermark
-
 ### 冻结决策一：D Authority 的唯一事实来源
-
 `memory-event-store-sqlite` 通过 `DAuthorityPort` 和 `AuthoritativeForgetFence` 持有 D Fence/Cursor 的**唯一持久化权威**；架构约束规定 D 是唯一 Fence/Cursor 签发者，但当前生产实现仍存在本节登记的 S1、S2 两处本地铸造债务。
 
 以下 `memory-storage-sqlite` 对象严格属于只读/派生投影：
@@ -260,7 +243,6 @@ Lock timeout、busy retry limits、WAL init、migration write locks 和 full-tab
 `memory-authorization::ForgetFence` 只负责纯策略评估，不持有 D Fence 持久化权威。
 
 ### 冻结决策二：消除 Split-Brain（`BR-01`）
-
 每一次 Forget/Canonical/Index 写操作必须在同一个 `&mut ActiveWriteTx` 内执行，并严格遵守以下固定顺序：
 
 1. Validate caller/Scope/Epoch/D Authority
@@ -276,7 +258,6 @@ Lock timeout、busy retry limits、WAL init、migration write locks 和 full-tab
 - 在 `fts5.rs` 中通过 `Self::is_fenced()` 与自行启动的 `transaction_with_behavior` 组合来执行写入，因为这会丢失独立 D Authority，并产生嵌套事务。
 
 ### 冻结决策三：防伪 Evidence（`BR-02`）
-
 1. 删除外部 `AuthorityProvider: Sealed` trait trap。
 2. `AuthorizationEvidence`（`memory-authorization`）、`ForgetFenceEvidence` 和 `CommitEvidence`（`memory-store`）必须使用私有字段。
 3. **禁止**对上述 Evidence 使用 `#[derive(Deserialize)]`；默认禁止 `Serialize`。
@@ -293,7 +274,6 @@ Lock timeout、busy retry limits、WAL init、migration write locks 和 full-tab
 任何不匹配、过期或未知字段均必须 fail closed。
 
 ### 冻结决策四：Watermark 收敛（`BR-02b`）
-
 必须保持以下两者相互独立：
 
 - `memory-storage::IndexWatermark`：持久化状态。
@@ -304,19 +284,15 @@ Lock timeout、busy retry limits、WAL init、migration write locks 和 full-tab
 该转换函数绝不能伪造 `verified_generation`，也不得将 `has_gap` 默认设为 `false`。
 
 ### 验收门禁
-
 `RT-01`、`RT-02`、`RT-03`、`RT-04`、`RT-05`、`RT-06`、`RT-07`，以及 `NT-01`、`NT-05`、`NT-06`。
 
 ## 已知债务：D Fence/Cursor 本地铸造（KNOWN DEBT）
-
 ### 1. 债务定义与违反的架构约束
-
 V3 架构契约规定：**D 是唯一 Fence/Cursor 签发者**。D Fence 和 D Commit Cursor 必须由 D Authority 签发，Storage 层只能消费、验证和投影 D 签发的权威值，不得自行生成 D 值。
 
 当前实现仍存在两处生产路径上的本地铸造行为，与上述约束不一致。本节将其正式登记为已知架构债务，不代表该债务已经修复，也不构成对当前实现的合规豁免。
 
 ### 2. 两处具名债务
-
 **S1 — 本地铸造 D Commit Cursor**
 
 位置：`crates/memory-storage-sqlite/src/authority.rs:220-246`。
@@ -361,7 +337,6 @@ let generation = current
 两处均属于生产路径，而非仅存在于测试代码中的遗留实现。
 
 ### 3. 当前不能删除的原因
-
 目前真正由 D 签发、不在 Storage 层本地铸造 D 值的通路尚未接入生产调用链：
 
 1. `DAuthorityPort::advance_fence(tx, &AuthoritativeCanonicalFence)`（`authority.rs:52`、`:132` 所涉及的接口与实现边界）目前只有测试调用，没有生产调用方。
@@ -374,7 +349,6 @@ let generation = current
 这两处必须继续作为显式债务存在，不能将其描述为已经符合唯一 D 签发者约束。
 
 ### 4. 债务删除条件
-
 只有以下七项条件全部满足，才允许删除 S1、S2 的本地铸造实现：
 
 1. **D 签发通道上线**：建立 `DAuthorityPort::advance_fence` 的 D 签名生产者，生产路径实际接收 D 签发的 Fence/Cursor，不再依赖 Storage 本地生成。
@@ -388,7 +362,6 @@ let generation = current
 不得以单独上线签名通道、修改接口定义、增加测试或改变本地 SQL 实现等单项工作代替全部删除条件。
 
 ### 5. CI 门禁与债务可见性
-
 `scripts/ci/check_fence_issuer.py` 必须继续使用具名 `KNOWN_DEBT` 管理上述两处债务。
 
 当前登记必须保持以下精确匹配条件：
@@ -611,7 +584,7 @@ Legacy serde decode mapping 必须严格为（按历史枚举方向：`S0` 为�
 
 - `HostMessageAnchor` 仅用于 locator/audit，**NEVER authoritative body**。
 - `BodyAlias` 是 authoritative recovery path。
-- 每次通过 `BodyAlias` 读取正文时，必须重新验证 D Fence + Permission Epoch。
+- 每次通过 `BodyAlias` 读取正文时，必须（MUST）重新验证 D Fence + Permission Epoch。
 
 此外，必须分离：
 
@@ -734,7 +707,7 @@ Forget/Epoch invalidation 必须先执行完整的 10-step cleanup，然后才�
 
 **Security gates NEVER trade off for recall or cache hit rate.**
 
-不得以提高 recall 或 cache hit rate 为理由降低安全门禁要求。
+不得（MUST NEVER）以提高 recall 或 cache hit rate 为理由降低安全门禁要求。
 
 ### 冻结决策三：强制并发压力测试输入（`NT-10`）
 
@@ -760,7 +733,7 @@ Phase 1 必须严格区分以下三个不可互换的时间/顺序字段：
 
 Client timestamps **NEVER dictate commit order**。
 
-Canonical commit order 必须由 `CanonicalCommitCursor` 决定，不得根据客户端提供的时间戳推导、覆盖或重建提交顺序。
+Canonical commit order 必须由 `CanonicalCommitCursor` 决定，不得（MUST NEVER）根据客户端提供的时间戳推导、覆盖或重建提交顺序。
 
 ### 冻结决策二：保持 `FactRevision -> ClaimRevision` 的 1:N 关系
 
@@ -1553,7 +1526,7 @@ Provider cache thresholds 必须位于 Adapter Capability tables，具体数值�
 
 ## C.3 单一 D Authority 约束
 
-`SqliteVectorIndex` 必须遵循与 `fts5.rs` 完全相同的 single-authority discipline。
+`SqliteVectorIndex` 必须（MUST）遵循与 `fts5.rs` 完全相同的 single-authority discipline。
 
 必须消除：
 
@@ -1789,3 +1762,29 @@ Vector Index 不得绕过统一写事务协调器，也不得通过独立连接�
 - 实测（`origin/main @ c70edbf8e6`）：`actual=32 expected=32 unexpected=4 missing=13 layer_violations=0`，exit 1。13 条 `MISSING_EDGE` 即 A 组 1 条 + B 组 12 条；4 条 `UNEXPECTED_EDGE` 即 C 组 3 条冲突 + optional 的 `memory-compiler -> memory-event-store-sqlite`。
 - 决策：**不落地**。理由：该脚本以第二套实现重新遍历 `cargo metadata` 并硬编码 V3 矩阵，没有 ratchet / baseline 概念；即使改成 print-only、exit 0，它给出的仍是"V3 是否已实现"的判定，与 `check_crate_layering.py` 的 B 组登记职责重复，会在每个 PR 上产生一份长期为红的噪声报告。本附录已完整记录其分析结论；需要该实现时从上述分支取回，不与 `check_crate_layering.py` 并行成为门禁。
 
+<!-- BEGIN #3116-V3-CLAUSE-DISPOSITION-LEDGER-ZH -->
+## #3116 双语对齐与条款处置台账（`V3-CL-01` .. `V3-CL-13`）
+
+### 双语权威与 Fail-Closed 冲突仲裁规则
+- **唯一规范源（Normative SSOT）**：[`architecture-freeze-v3-contract.en.md`](./architecture-freeze-v3-contract.en.md)（`canonical_status: Canonical`、`normative_status: Normative`、`decision_status: Under-Review`、`modification_status: Pending-Reapproval`、`approval_applicability: Not-Applicable-To-Current-Version`、`usage_status: Active`）。
+- **中文对照本（Informative Mirror）**：本文件 `architecture-freeze-v3-contract.md`（`canonical_status: Non-Canonical`、`normative_status: Informative`、`decision_status: Under-Review`、`modification_status: Pending-Reapproval`、`approval_applicability: Not-Applicable-To-Current-Version`、`usage_status: Active`）。
+- **Fail-Closed 仲裁规则**：面对 `.md`（1791 行，修订前基线行数 / pre-revision baseline）与 `.en.md`（1145 行，修订前基线行数 / pre-revision baseline）之间的 646 行修订前基线篇幅与结构差异，任何翻译歧义或未覆盖条款一律必须（MUST）以 `.en.md` Normative SSOT 为准，不得（MUST NOT）将 `.en.md` 降级为 `Informative`；未进入 `.en.md` 的旧中文草稿措辞统一标记为 `RETIRE_AS_SUPERSEDED`。
+
+### 1-to-1 条款处置台账
+
+| 条款 ID | 主题 | EN 节锚点 | ZH 节锚点 | 处置标签 | 仲裁说明 |
+| --- | --- | --- | --- | --- | --- |
+| `V3-CL-01` | Sources & Approval Provenance | `#sources-and-status` | `#来源与状态` | `INFORMATIVE_ONLY` | 来源与审批背景仅作参考；权威状态以 `document_metadata` 为准。 |
+| `V3-CL-02` | Scope, Authority & Phase 1/2 Applicability | `§1` | `§1` | `PROMOTE_TO_EN_SSOT` | 范围、权威层级与 Phase 1/2 适用性以 `.en.md` `§1` 为唯一规范源。 |
+| `V3-CL-03` | Owner Sign-Off Decisions `OD-01..OD-04` | `§2` | `§2` | `PROMOTE_TO_EN_SSOT` | Owner 签核决议 `OD-01..OD-04` 以 `.en.md` `§2` 为准并保持 1-to-1 对照。 |
+| `V3-CL-04` | `#2180` Workspace DAG & Single `SqliteUnitOfWork` | `§3` `#2180` | `3.1` | `PROMOTE_TO_EN_SSOT` | Workspace DAG 与单 `SqliteUnitOfWork` 约束以 `.en.md` `§3 #2180` 为准。 |
+| `V3-CL-05` | `#2181` D Fence Authority & `BR-02`/`BR-02b` + Known Debt | `§3` `#2181` | `3.2` + 已知债务 | `PROMOTE_TO_EN_SSOT` | Fence 权威、`BR-02`/`BR-02b` 与已知债务以 `.en.md` `§3 #2181` 为准。 |
+| `V3-CL-06` | `#2182` Two-Stage Forget (`T1/T2`), `L1-L4` & Lexical Fallback | `§3` `#2182` | `3.3` | `PROMOTE_TO_EN_SSOT` | 两阶段遗忘（`T1/T2`）、`L1-L4` 与词法回退以 `.en.md` `§3 #2182` 为准。 |
+| `V3-CL-07` | `#2183` Projection Stages, `ThinkingView` & Two-Layer Prompt/Wire | `§3` `#2183` | `3.4` | `PROMOTE_TO_EN_SSOT` | 投影阶段、`ThinkingView` 与双层 Prompt/Wire 以 `.en.md` `§3 #2183` 为准。 |
+| `V3-CL-08` | `#2184` Calibration Suite & `[pending empirical calibration]` | `§3` `#2184` | `3.5` | `PROMOTE_TO_EN_SSOT` | 校准套件与 `[pending empirical calibration]` 标注以 `.en.md` `§3 #2184` 为准。 |
+| `V3-CL-09` | `#2185` Temporal Semantics, `FactRevision -> ClaimRevision` & CAS/Lease | `§3` `#2185` | `3.6` | `PROMOTE_TO_EN_SSOT` | 时序语义、`FactRevision -> ClaimRevision` 与 CAS/Lease 以 `.en.md` `§3 #2185` 为准。 |
+| `V3-CL-10` | `#2186` BMCP Phase 1 Read-Only, `BR-05`/`BR-05b` & `NT-07`/`NT-08` | `§3` `#2186` | `3.7` | `PROMOTE_TO_EN_SSOT` | BMCP Phase 1 只读边界、`BR-05`/`BR-05b` 与 `NT-07`/`NT-08` 以 `.en.md` `§3 #2186` 为准。 |
+| `V3-CL-11` | `RT-01..RT-20`, Post-Unfreeze Hard Constraints & Verification Status | `§4–§6` | `§4–§6` | `PROMOTE_TO_EN_SSOT` | `RT-01..RT-20`、解冻后硬约束与校验状态以 `.en.md` `§4–§6` 为准。 |
+| `V3-CL-12` | Appendices A/B/C (`BR-01..07`, `NT-01..10`, `#2206`) | `Appendix A–C` | `附录 A–C` | `PROMOTE_TO_EN_SSOT` | 附录 A–C（`BR-01..07`、`NT-01..10`、`#2206`）以 `.en.md` `Appendix A–C` 为准。 |
+| `V3-CL-13` | Appendix D Dependency Matrix Reconciliation & Retired `check_crate_dag.py` | `Appendix D` | `附录 D` | `INFORMATIVE_ONLY` / `RETIRE_AS_SUPERSEDED` | `.md` 详尽中文展开仅作 `INFORMATIVE_ONLY` 辅助；未进入 `.en.md` 的旧草稿措辞标记为 `RETIRE_AS_SUPERSEDED`，任何冲突一律以 `.en.md` 为准。 |
+<!-- END #3116-V3-CLAUSE-DISPOSITION-LEDGER-ZH -->

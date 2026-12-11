@@ -60,7 +60,7 @@ document_metadata:
 # Global Forget Target Inventory and Completion Evidence Contract
 
 - Owner: Session I — Security, Identity & Governance
-- Status: **CANDIDATE global governance contract; D/E/F/G/H/Storage conformance OPEN**
+- Status: **CANDIDATE global governance contract; C/D/E/F/G/H conformance OPEN**
 - Related: CR-P1-05, CR-P0-02, INT-P0-02, INT-P0-03, INT-X-02, INT-X-03, CT-004, CT-009..014, CT-020.
 - Companion: `forget-retention-backup-and-erasure-policy.md`
 
@@ -70,8 +70,8 @@ This document defines the I-owned closed-world inventory and the evidence I requ
 
 - I owns Producer Domain Inventory Epoch, target registration policy, Target Inventory Seal, global evidence vector, exception policy and global state evaluation.
 - D owns canonical ForgetOperation, ForgetFence, canonical dependency inventory, producer registration high-water and per-operation work-item barrier.
-- E/F/G/H own their respective producer/consumer execution and local evidence.
-- Storage/backup operators own backup catalog, restore quarantine, expiry and physical-erasure execution.
+- C/E/F/G/H own their respective producer/consumer execution and local evidence.
+- Owner G (Memory Context & Storage/Context) owns backup catalog, restore quarantine, expiry and physical-erasure execution (folding legacy standalone Storage/backup operators).
 - External recipients own their own deletion actions; I records verifiable evidence only.
 
 ## 2. Non-interchangeable epochs and barriers
@@ -272,7 +272,7 @@ A PolicyException requires:
 - isolation, encryption, access restriction and no-derivation/no-delivery controls;
 - risk owner, user-disclosure requirement and signed audit record.
 
-Approval is class-specific: Legal + Privacy for legal hold; Storage owner + Privacy/Security for backup delay; Privacy/Legal + data owner + Security for external non-response; Legal/Privacy + audit owner for regulatory retention; service owner + Security (and Privacy if retention involved) for availability exception; Legal/Privacy + Security + product/data owner for provider retention. Operator/request handler cannot self-approve. I architect alone cannot accept legal/privacy risk.
+Approval is class-specific: Legal + Privacy for legal hold; Owner G (Storage/Context) + Privacy/Security for backup delay; Privacy/Legal + data owner + Security for external non-response; Legal/Privacy + audit owner for regulatory retention; service owner + Security (and Privacy if retention involved) for availability exception; Legal/Privacy + Security + product/data owner for provider retention. Operator/request handler cannot self-approve. I architect alone cannot accept legal/privacy risk.
 
 Expired/revoked exception ceases to satisfy completion and forces Reopened. Unknown is not relabeled Confirmed.
 
@@ -287,7 +287,7 @@ Expired/revoked exception ceases to satisfy completion and forces Reopened. Unkn
 | I-FGT-05 | H UNSUPPORTED | Unknown or approved exception | Confirmed | H + I + approver | Capability profile, missing capability, alternative control, approval |
 | I-FGT-06 | G Context Delivery Pending | TargetCleanupPending | Completed | G + H | Delivery/Context refs, pending state and reconciliation |
 | I-FGT-07 | F watermark behind fence | TargetCleanupPending/Unknown | Confirmed runtime cleanup | F + I | Partition, watermark refs, lag and retry |
-| I-FGT-08 | Backup restore contains forgotten target | BackupPending/Failed until quarantined | Visible serving state | Storage + I + D | Restore job, quarantine, ledger replay, suppression test |
+| I-FGT-08 | Backup restore contains forgotten target | BackupPending/Failed until quarantined | Visible serving state | G + I + D | Restore job, quarantine, ledger replay, suppression test |
 | I-FGT-09 | External recipient no ACK | ExternalCopyPending/Unknown or exception | Confirmed | I + recipient owner | Request receipt, retry/escalation and exception |
 | I-FGT-10 | PolicyException expires | Reopened | CompletedWithPolicyException | Approver + I + target owner | Expiry/revocation event and renewed proof |
 | I-FGT-11 | Permission revocation concurrent with Forget | Deny stale authority; cleanup only under current service authority | Reuse stale ALLOW or merge epochs | I + D/E/F/G/H | Principal/issuer, PermissionEpoch, D fence, decision and race outcome |
@@ -313,7 +313,7 @@ Completed is prohibited while any of the following holds:
 
 - **CR-P1-05:** I-side target/evidence/ACK mapping is specified here as a candidate governance contract. D/E/F/G/H implementation evidence remains required.
 - **CR-P0-02 / INT-P0-02:** identity semantics are clarified in the I identity contracts; B still owns ActorRef/ScopeRef types and H transport binding. Joint approval is OPEN.
-- **INT-P0-03:** remains OPEN. D/E/Storage atomic registration/publication conformance and F/G/H target evidence are not proven by this policy document.
+- **INT-P0-03:** remains OPEN. D/E/G (Storage/Context) atomic registration/publication conformance and C/F/G/H target evidence are not proven by this policy document.
 - **B Fact/Claim ADR:** remains ADR-BLOCKED. No schema decision is made here.
 
 ## 15. Non-claims
@@ -355,7 +355,7 @@ No new implementation or runtime test result is asserted by this addendum.
 
 5. **幂等与重试：** 参与模块 MUST 实现幂等 Forget 处理，并保留足够的操作标识，防止重试静默重复执行或绕过必要操作。
 
-6. **规范存储：** Storage MUST 为规范记录、派生索引、副本、缓存及其他受治理的持久化对象定义可验证的删除语义，并明确记录所有例外。
+6. **规范存储（Owner G）：** Owner G（Storage/Context）MUST 为规范记录、派生索引、副本、缓存及其他受治理的持久化对象定义可验证的删除语义，并明确记录所有例外。
 
 7. **派生数据与访问：** Context、Adapters 及下游消费者 MUST 防止已遗忘信息通过过期快照、缓存结果、重建上下文或后续同步重新引入。
 
@@ -365,14 +365,18 @@ No new implementation or runtime test result is asserted by this addendum.
 
 ### 跨模块接口映射与签署矩阵
 
-| 模块 | 与 I 的接口契约 | 签署责任 | 可验证执行证据制品 | 验收 | 执行证明 |
+> **规范对齐（`SEC20-05` / Issue `#3772`）**：本八方签收矩阵与 [`global-forget-shared-envelope-owner-alignment-and-signoff-contract.md`](global-forget-shared-envelope-owner-alignment-and-signoff-contract.md)（`TenFamilyOwnerAlignmentMatrixV1` 与 `ExactVersionCrossOwnerSignoffReceiptV1`）达成单源一致。原非权威孤立 `Storage` 行已收编至 `Owner G`（Memory Context & Storage/Context），显式补齐 `Owner C`（Agent Integration）与 `Owner A`（Architecture Governance），且每次 `验收` 状态推进均须提供覆盖全部 8 个必需签收方（`Owner I` + `Owner A, C, D, E, F, G, H`）的精确版本（`spec_git_sha` + `doc_blob_sha256`）DSSE/in-toto 签收凭据。
+
+| 规范 Owner | 与 Owner I 的接口契约（`FGT_FAM_*` 覆盖） | 签署责任 | 可验证执行证据制品 | 验收 | 执行证明 |
 |---|---|---|---|---|---|
-| D | Forget 请求标识、范围及传播确认 | D Owner | 请求/确认追踪记录及失败测试 | PENDING | REQUIRED |
-| E | Forget 状态转换及生命周期完成报告 | E Owner | 状态转换追踪记录及生命周期测试 | PENDING | REQUIRED |
-| F | Forget 向 Context 和派生表示的传播 | F Owner | Context 失效追踪记录及回归测试 | PENDING | REQUIRED |
-| G | Forget 在治理和策略边界上的强制执行 | G Owner | 策略决策记录及执行测试 | PENDING | REQUIRED |
-| H | Forget 经集成接口向下游传播 | H Owner | 集成确认追踪记录及端到端测试 | PENDING | REQUIRED |
-| Storage | 规范数据删除、派生索引清理及持久化验证 | Storage Owner | 删除回执、一致性检查及恢复测试 | PENDING | REQUIRED |
+| Owner I（主责） | 全局遗忘清单代际、防回滚锚点、下游副本治理、审计与凭证吊销（`FGT_FAM_06`、`FGT_FAM_07`、`FGT_FAM_09` 治理、`FGT_FAM_10B`） | Owner I | 清单封存、防回滚锚点验证与审计/吊销证明 | PENDING | REQUIRED |
+| Owner A | 跨域架构治理、双语对等与精确版本八方签收闭环（`I-22`、`I-23`、`I-24`） | Owner A | 精确版本签收法定人数审计与双语/源版本对等记录 | PENDING | REQUIRED |
+| Owner C | Agent 集成暂存缓冲、本地缓存与推理上下文装配边界失效（`FGT_FAM_05`；`I-11`、`I-12`） | Owner C | Agent 缓存/暂存清理 ACK 与推理边界失效测试 | PENDING | REQUIRED |
+| Owner D | 规范遗忘操作、唯一 `ForgetFenceCursor` / `WorkItemBarrier` 权威与依赖谱系（`FGT_FAM_01`） | Owner D | Fence 线性化回执、请求/确认追踪记录及失败测试 | PENDING | REQUIRED |
+| Owner E | Producer 登记、已准入工作屏障排空与编译器生命周期完成报告（`FGT_FAM_02`） | Owner E | Producer 屏障排空追踪、状态转换追踪及生命周期测试 | PENDING | REQUIRED |
+| Owner F | 派生索引 / FTS5 可丢弃投影清理、`IndexWatermark` 与检索缓存失效（`FGT_FAM_03`） | Owner F | 分分区清理/重建追踪、水位校验及回归测试 | PENDING | REQUIRED |
+| Owner G | Context 成员/交付协调、物理存储/WAL/介质擦除及备份/恢复隔离执行（`FGT_FAM_04`、`FGT_FAM_08`、`FGT_FAM_09` 执行；收编原孤立 `Storage`） | Owner G | Context 协调追踪、删除回执、一致性检查及恢复测试 | PENDING | REQUIRED |
+| Owner H | Adapter 托管区域抑制、BMCP 线缆会话/队列覆盖与协议召回（`FGT_FAM_10A`） | Owner H | Adapter 能力/清理 ACK、BMCP 召回追踪及端到端测试 | PENDING | REQUIRED |
 
 
 ## Bug-07 收敛——共享 Forget 元数据与防回滚记录
@@ -381,18 +385,18 @@ No new implementation or runtime test result is asserted by this addendum.
 
 十类记录是明确的域内记录族映射，并不表示上文九个宽泛目标类别与记录一一对应。上一段定义的同一公共信封对下表每一行均为强制要求；各行专属字段只能作为附加字段：
 
-| # | 域内记录族 | 负责域/Owner | 除公共信封外必须携带的记录专属证据 |
+| # | 域内记录族 | 负责规范 Owner（`Owner C–I`） | 除公共信封外必须携带的记录专属证据 |
 |---:|---|---|---|
-| 1 | 规范 Forget 操作与 Fence 记录 | D | 不可变操作/Fence 引用、代际、抑制线性化回执及规范依赖 Lineage |
-| 2 | Producer 登记与准入工作屏障记录 | E（消费 D 权威） | Producer 类别/实例、登记回执、`ProducerRegistrationHighWater`、`WorkItemBarrier`、工作/尝试终态处置 |
-| 3 | 派生索引与检索投影记录 | F | 投影身份/代际、`IndexWatermark`、清理/重建结果及源 Lineage；索引始终是可丢弃视图 |
-| 4 | Context 成员关系与交付记录 | G | Context 修订/快照/增量、交付意图/回执、陈旧交付取消及协调水位 |
-| 5 | Adapter 托管区域记录 | H | 经认证的 Adapter/区域身份、声明能力、清理/隔离 ACK 及会话/队列覆盖 |
-| 6 | Producer/Recipient 域注册表记录 | I | `ProducerDomainInventoryEpoch`、注册表版本、完整且经认证的成员枚举、范围/能力覆盖及 Inventory Seal |
-| 7 | 独立防回滚控制面锚定记录 | I | I 控制面高水位、独立见证检查点、外部锚定回执、D Anchor 引用及完整性/审计验证 |
-| 8 | 物理 Storage/介质擦除记录 | Storage | 按主存储/副本/WAL/缓存/对象/介质记录处置、删除回执、物理后置条件或单独批准的保留例外引用 |
-| 9 | 外部 Recipient 与下游副本记录 | Recipient Owner / I 治理 | Recipient 身份、下游副本范围、交付/召回/删除回执、提供方限制及未解决状态 |
-| 10 | Backup/副本/Restore 路径记录 | Storage + I 控制面治理 | Backup 集合/对象版本身份、隔离/到期/删除证据、Restore 路径绑定及恢复后追平证明 |
+| 1 | 规范 Forget 操作与 Fence 记录（`FGT_FAM_01`） | Owner D | 不可变操作/Fence 引用、代际、抑制线性化回执及规范依赖 Lineage |
+| 2 | Producer 登记与准入工作屏障记录（`FGT_FAM_02`） | Owner E（消费 Owner D 权威） | Producer 类别/实例、登记回执、`ProducerRegistrationHighWater`、`WorkItemBarrier`、工作/尝试终态处置 |
+| 3 | 派生索引与检索投影记录（`FGT_FAM_03`） | Owner F | 投影身份/代际、`IndexWatermark`、清理/重建结果及源 Lineage；索引始终是可丢弃视图 |
+| 4 | Context 成员关系与交付记录（`FGT_FAM_04`） | Owner G | Context 修订/快照/增量、交付意图/回执、陈旧交付取消及协调水位 |
+| 5 | Adapter 托管区域记录（`FGT_FAM_10A`；Agent 暂存/缓存对齐 Owner C `FGT_FAM_05`） | Owner H（含 Owner C 负责 Agent 暂存/缓存 `FGT_FAM_05`） | 经认证的 Adapter/区域身份、声明能力、清理/隔离 ACK、会话/队列覆盖及 Owner C 推理边界清理证明 |
+| 6 | Producer/Recipient 域注册表记录（`FGT_FAM_06`） | Owner I | `ProducerDomainInventoryEpoch`、注册表版本、完整且经认证的成员枚举、范围/能力覆盖及 Inventory Seal |
+| 7 | 独立防回滚控制面锚定记录（`FGT_FAM_07`） | Owner I | I 控制面高水位、独立见证检查点、外部锚定回执、D Anchor 引用及完整性/审计验证 |
+| 8 | 物理 Storage/介质擦除记录（`FGT_FAM_08`） | Owner G（Storage/Context；收编孤立 `Storage`） | 按主存储/副本/WAL/缓存/对象/介质记录处置、删除回执、物理后置条件或单独批准的保留例外引用 |
+| 9 | 外部 Recipient、下游副本与安全审计/凭证记录（`FGT_FAM_10A` 协议 / `FGT_FAM_10B` 审计） | Owner H（BMCP 召回）/ Owner I（治理、审计与凭证吊销） | Recipient 身份、下游副本范围、交付/召回/删除回执、提供方限制、审计墓碑、凭证吊销及未解决状态 |
+| 10 | Backup/副本/Restore 路径记录（`FGT_FAM_09`） | Owner G（`accountable_owner`，Storage/Context 执行）+ Owner I（`governance_owner_opt`，控制面治理） | Backup 集合/对象版本身份、隔离/到期/删除证据、Restore 路径绑定及恢复后追平证明 |
 
 §3.1 的九个宽泛清单类别是覆盖分类，不是记录数量。派生/复制产物归入 F 或其所属 Recipient/Storage 记录；审计/可观测性引用作为证据附着于相关记录。以上十行是公共信封的完整域内记录族映射。任何记录行、Owner、成员枚举或证据绑定缺失，均构成清单缺口并阻断 Seal/Complete。
 

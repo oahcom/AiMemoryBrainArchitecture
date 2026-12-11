@@ -1,0 +1,88 @@
+work_item_id: AID-2027-426
+title: "Add pure-arch schema versioning and fail-closed migration contract (#3225)"
+class: DOC
+risk: R1
+risk_rationale: >-
+  Pure-Arch specification addition with 1:1 EN/zh-CN mirrors and AID-2027-426
+  provenance bundle; modifies zero Rust crates, runtime code, or shared
+  work-item indices.
+status: IN_PROGRESS
+pull_request: 3587
+branch: arch/pr3244-s2-schema-versioning-fail-closed-migration
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-10"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: release/2026-12-11
+base_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
+prompt_file: "14-ai-development/work-items/AID-2027-426/prompt-v1.md"
+prompt_sha256: "601d482a84cc9b692a20a735d96063a5f759de38e4fc0c8a879afd85dab8d99c"
+prompt_bytes: 304
+prompt_file_blob_sha: "02fff31da3cc306a88b9c115bd15f4b04eeb086f"
+prompt_commit_trace_initial_registration: true
+scope:
+  objective: >-
+    Define the pure-arch schema versioning and fail-closed migration contract for Issue #3225 (PR #3587).
+  in_scope:
+    - "10-storage-consistency/schema-versioning-and-fail-closed-migration-contract.md"
+    - "docs/en/10-storage-consistency/schema-versioning-and-fail-closed-migration-contract.md"
+    - "docs/zh-CN/10-storage-consistency/schema-versioning-and-fail-closed-migration-contract.md"
+    - "14-ai-development/work-items/AID-2027-426/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-426/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-426/session-evidence.md"
+  out_of_scope:
+    - "crates/** Rust implementation"
+    - "14-ai-development/work-items/INDEX.md"
+  contract:
+    - "All added specification documents declare compliant GOV-DOC-002 Draft/Normative metadata and 1:1 bilingual parity."
+evidence:
+  - type: local_test
+    description: "Validated bilingual parity, GOV-DOC-002 metadata, repository hygiene, manifest schema, registry, and session identity preflight locally."
+    verification_status: VERIFIED
+documentation:
+  - path: "14-ai-development/work-items/AID-2027-426/manifest.yaml"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-426/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-426/session-evidence.md"
+    relationship: evidence
+  - path: "10-storage-consistency/schema-versioning-and-fail-closed-migration-contract.md"
+    relationship: reference
+  - path: "docs/en/10-storage-consistency/schema-versioning-and-fail-closed-migration-contract.md"
+    relationship: reference
+  - path: "docs/zh-CN/10-storage-consistency/schema-versioning-and-fail-closed-migration-contract.md"
+    relationship: reference
+implementation:
+  status: NOT_APPLICABLE
+  summary: >-
+    Define the pure-arch schema versioning and fail-closed migration contract for Issue #3225 (PR #3587).
+  files_changed: []
+  tests:
+    - "PASS: scripts/check_bilingual_docs.py"
+    - "PASS: scripts/check_document_management.py (0 new violations)"
+    - "PASS: scripts/ci/check_repository_hygiene.py"
+    - "PASS: scripts/ci/check_work_item_manifest_schema.py"
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI session 6b1c6c9c-5027-4635-a85a-000000003587; coordinator packaging"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+session_evidence:
+  - role: implementing
+    issue_refs:
+      - "#1872"
+    implementing_ai_session: 6b1c6c9c-5027-4635-a85a-000000003587
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-426/prompt-v1.md
+    executed_prompt_sha256: "601d482a84cc9b692a20a735d96063a5f759de38e4fc0c8a879afd85dab8d99c"
+    executed_prompt_bytes: 304
+    executed_prompt_provenance: NOT_AVAILABLE
+    session_reference_status: RECORDED
+    session_evidence_ref: 14-ai-development/work-items/AID-2027-426/session-evidence.md

@@ -1,0 +1,88 @@
+---
+document_metadata:
+  steward: "Architecture Governance"
+  domain: agent-integration
+  role: design-specification
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: null
+      decision_date: null
+      approved_version: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference: []
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: null
+      last_verification_note: null
+    usage_status: Active
+    modification_status: Pending-Reapproval
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: Non-Canonical
+    canonical_conflict_status: None
+    normative_status: Normative
+  bilingual_counterpart:
+    source: null
+    en: "docs/en/07-agent-integration/telemetry-operational-bounds-otel-crosswalk-and-redaction-contract.md"
+    zh-CN: "docs/zh-CN/07-agent-integration/telemetry-operational-bounds-otel-crosswalk-and-redaction-contract.md"
+---
+
+# Telemetry Operational Bounds, OTel GenAI Crosswalk, Pre-Export Redaction & `I-06` Epistemic Guardrail Contract (`PG4-04`)
+
+- **Tracking Issue**: `#3426` (`PG4-04`)
+- **Stage 1 Zero-Collision Delivery**: Standalone specification closing `CANDIDATE`/`TO_VALIDATE` gaps in `07-agent-integration/telemetry-model.md` (Stage 2 back-links deferred until overlapping open PRs land).
+- **Invariants**: `I-06`, `I-12`, `I-13`, `I-20`, `I-22`, `I-23`, `I-24`.
+- **Owners**: Primary `Owner C` (Agent Integration); Co-sign `Owner I` (Security & Privacy), `Owner D` (Governance).
+
+## 1. Minimum / Enhanced Profiles & OTel GenAI / W3C Crosswalk
+
+1. **Minimum Core Fields**: `event_id` (UUIDv7/ULID), `traceparent` (W3C 55-char), `emitted_at_utc_ms`, `agent_id`/`agent_version` (`gen_ai.agent.*`), `session_id` (scope-local pseudonym mapped to `gen_ai.conversation.id`), `scope_ref_digest` (`sha256:<hex>`), `operation_kind ∈ {INVOKE_AGENT, MODEL_CALL, TOOL_CALL, MEMORY_RETRIEVAL, ACTION_SUBMIT}`, and `epistemic_class`. Conditionally required: `tool_call_id`/`tool_name`, `outcome_status`/`verified_outcome_digest`.
+2. **Enhanced Extension Guardrail**: Arbitrary untyped Agent-native objects MUST NOT be passed through. Every `extensions` key MUST match `^x\.[a-z][a-z0-9_-]{1,23}\.[a-z][a-z0-9_.-]{1,63}$`, values MUST be scalars or flat homogeneous scalar arrays, with `<= 16` extension keys per event and nesting depth `<= 1`.
+
+## 2. Tiered Operational Bounds, Retention & Activation SLO (`I-20`, `I-22`)
+
+| Tier | Covered Events | Sampling Policy | Payload Cap (Min / Enh) | Max Retention | Activation SLO (`I-22` Baseline-Bound) |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `T0_CRITICAL` | `CONFIRMED_OUTCOME`, `PENDING_ACTION`, security/Forget audit | `ALWAYS_ON` (100%) | `8 KiB` / `32 KiB` | `<= 90d` (redacted audit `<= 365d`) | `P50 <= 150ms`, `P95 <= 500ms`, `P99 <= 1500ms` |
+| `T1_OPERATIONAL` | `OBSERVATION`, `TOOL_CALL`, `MEMORY_RETRIEVAL`, `MODEL_CALL` summaries | TraceID tail-sampling (errors/slow 100%, normal `10%-100%`) | `4 KiB` / `16 KiB` | `<= 30d` | `P50 <= 500ms`, `P95 <= 2000ms`, `P99 <= 5000ms` |
+| `T2_DIAGNOSTIC` | High-frequency heartbeats, `PLAN` drafts | Rate-limited or `1%-10%` (`<= 1 event / 5s` per Agent) | `2 KiB` / `4 KiB` | `<= 7d` | Drop-first under backpressure (`dropped_t2_events_total`); never block main path |
+
+- **Batch & Attribute Caps**: Single OTLP batch `<= 2 MiB` (50% headroom under default 4 MiB gRPC limit); attribute count `<= 32` (Min) / `<= 64` (Enh). Oversized payload truncation MUST emit `payload_truncated=true` and `original_payload_sha256`.
+- **Forget Coupling (`I-20`)**: Triggering Forget MUST complete cascade deletion or equivalent pseudonym-salt crypto-shredding within `<= 24h`.
+- **Measurement Honesty (`I-22`)**: Every `telemetry_to_activation_slo_ms` claim MUST bind to a reproducible hardware and load profile.
+
+## 3. `I-06` Epistemic Mutual Exclusion & Pre-Export `Redaction Gate`
+
+1. **Single Exclusive Enum**: `epistemic_class ∈ {PLAN, PENDING_ACTION, OBSERVATION, CONFIRMED_OUTCOME}`:
+   - `PENDING_ACTION`: MUST carry `submission_ack_id` and `action_intent_digest`; MUST NOT carry `verified_outcome_digest` or `VERIFIED_SUCCESS/FAILURE`, and MUST NOT be implicitly upgraded by OTel `SpanStatus=OK/UNSET`.
+   - `CONFIRMED_OUTCOME`: MUST carry both `verified_outcome_digest` and non-empty `verification_source`; absence forces downgrade to `OBSERVATION` with `epistemic_downgraded_reason=MISSING_VERIFICATION_EVIDENCE`.
+2. **Pre-Export Zero-Plaintext Redaction (`I-12`, `I-13`)**: Exporting raw memory plaintext, full `gen_ai.input/output.messages`, secrets, or PII is prohibited by default. The pre-export `Redaction Gate` MUST strip raw cross-scope identifiers, set `redaction_applied=true` and `redaction_policy_version`, and fail closed (drop sensitive fields) if safe replacement cannot be guaranteed.
+
+## 4. Falsifiable Verification Gates (`GATE-INT-TEL-01..06`)
+
+- `GATE-INT-TEL-01`: Undeclared top-level fields, arbitrary nested Agent-native objects, or extension keys outside `^x\..*` are rejected at 100%.
+- `GATE-INT-TEL-02`: Bidirectional mapping between all 5 `operation_kind` values and OTel GenAI / W3C `traceparent` has zero semantic loss and zero status auto-upgrade.
+- `GATE-INT-TEL-03`: Negative cases (`PENDING_ACTION` with `verified_outcome_digest`, or `CONFIRMED_OUTCOME` lacking `verification_source`) are 100% rejected or downgraded (`I-06`).
+- `GATE-INT-TEL-04`: Under oversize payload and backpressure injection, `T0_CRITICAL` maintains 100% sampling with truncation digests, while `T2` sheds first without blocking execution.
+- `GATE-INT-TEL-05`: Injecting raw memory plaintext, cross-scope raw IDs, and PII/secrets yields `0` plaintext leakage in exported telemetry (`I-12`/`I-13`).
+- `GATE-INT-TEL-06`: `T0/T1/T2` retention caps, Forget `<= 24h` coupling (`I-20`), and baseline-bound `telemetry_to_activation_slo_ms` (`I-22`) are declared with 100% EN/zh-CN parity (`I-23`/`I-24`).
+
+## 5. Primary Normative References
+
+- [OpenTelemetry GenAI Attributes Registry](https://opentelemetry.io/docs/specs/semconv/registry/attributes/gen-ai/)
+- [OpenTelemetry — OTLP Specification](https://opentelemetry.io/docs/specs/otlp/)
+- [W3C Trace Context](https://www.w3.org/TR/trace-context/)
+- [NIST SP 800-92 Rev. 1 (IPD) — Cybersecurity Log Management Planning Guide](https://csrc.nist.gov/pubs/sp/800/92/r1/ipd)
+- [NIST SP 800-122 — Guide to Protecting the Confidentiality of PII](https://csrc.nist.gov/pubs/sp/800/122/final)
+- [Google SRE Workbook — Implementing SLOs](https://sre.google/workbook/implementing-slos/)

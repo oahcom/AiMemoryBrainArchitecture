@@ -13,7 +13,7 @@ document_metadata:
         value: "70c7f4f8ebbe67db4285a34771fb35c9e796a2bcc17629593db1683ec3c0f70b"
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: "Not-Applicable-To-Current-Version"
       evidence_reference:
         - "14-ai-development/work-items/AID-2026-200/evidence.md"
       revocation: null
@@ -22,7 +22,7 @@ document_metadata:
       last_verified_date: "2026-11-27"
       last_verification_note: "GOV-DOC-002 classification of a normative root that carried no front-matter: records domain, role and the status the document states in its own body (Status: DECIDED for ownership and semantic boundaries). Claims no canonical authority (canonical_status stays Non-Canonical) and records no Owner approval. Pre-metadata content blob: 24bc5867749d234238e6d75aadd4119f359de9f8."
     usage_status: Active
-    modification_status: Modified
+    modification_status: "Pending-Reapproval"
     supersession:
       supersedes: []
       supersession_reason: null
@@ -179,7 +179,7 @@ On reconnect, Adapter reports its last known applied context/version and support
 - if Adapter reports a version ahead or conflicting context identity, stop incremental application and reconcile explicitly;
 - if old delivery is no longer current, mark it Superseded and send current state.
 
-**DECIDED:** Version gaps never silently advance Applied. **OPEN:** Exact retention horizon for delta history and full-snapshot fallback threshold.
+**DECIDED:** Version gaps never silently advance Applied. Deterministic Delta-to-Full-Snapshot fallback and retention are normatively bound to `06-memory-context/context-versioning.md` §7.1 (Issue #3200): Full-Snapshot fallback triggers on the 6-condition OR predicate `C_fence | C_integrity | C_schema | C_span(>50) | C_bytes(>=0.70) | C_replay(>50ms)`; Delta retention is bounded by the 3D window (**100 entries**, **24 hours**, **`max(4 * full_snapshot_bytes, 16 MiB)`**, earliest limit wins); and any intersecting `ForgetFence` triggers immediate Delta truncation with zero cross-fence Delta.
 
 ## 5. Forget / retention data flow
 
@@ -297,13 +297,13 @@ No numerical SLO is fixed until workload, hardware, data size, and Adapter tier 
 11. Attempt unauthorized Recall/Forget; no protected data or side effect leaks.
 12. Deliver stale Environment observation; freshness/valid-time handling prevents it silently overriding newer state.
 
-## 12. Open questions
+## 12. Decision and open-question register
 
 | ID | Status | Question |
 |---|---|---|
 | DF-01 | OPEN | Exact event ordering guarantees per source and behavior for out-of-order observations. |
 | DF-02 | CANDIDATE | Physically separate ingress and recall queues; validate under contention/failure. |
-| DF-03 | OPEN | Define delta retention window and snapshot compaction policy. |
+| DF-03 | DECIDED | Deterministic six-condition Delta-to-Full-Snapshot fallback and three-dimensional Delta retention are defined in `06-memory-context/context-versioning.md` §7.1 (Issue #3200). |
 | DF-04 | OPEN | Define Forget completion semantics for offline replicas and immutable backups. |
 | DF-05 | TO_VALIDATE | Set p50/p95/p99 budgets for acceptance, recall, sync, and forgetting. |
 | DF-06 | OPEN | Define which risk classes require synchronous preflight Recall. |

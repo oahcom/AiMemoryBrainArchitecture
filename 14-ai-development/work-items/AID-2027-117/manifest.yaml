@@ -1,0 +1,127 @@
+work_item_id: AID-2027-117
+title: "PR #3371: Unify two-layer D/I ForgetOperation mapping and align lifecycle orthogonality (#3230)"
+class: DOC
+risk: R1
+risk_rationale: >-
+  Pure-architecture bilingual specification alignment for Issue #3230 (PR #3371)
+  across 01-system-architecture, 03-memory-brain, and 09-security-governance
+  plus AID-2027-117 session evidence registration. Zero changes to crates/**,
+  *.rs, Cargo.*, or branch protection.
+status: IMPLEMENTED
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-10"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: release/2026-12-11
+base_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
+prompt_id: "AID-2027-117-PROMPT"
+prompt_version: "v1"
+prompt_file: "14-ai-development/work-items/AID-2027-117/prompt-v1.md"
+prompt_sha256: "9afb2bc4c999913086902393c61a37bb012ced5a5a2b9da8215ab7f09a997696"
+prompt_bytes: 3835
+prompt_file_blob_sha: "316681c408fbd8ce3ec7994fda5ae23718f57f84"
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+
+scope:
+  objective: >-
+    Unify the authoritative two-layer D/I ForgetOperation state machine mapping
+    and align MemoryLifecycle/ForgetOperation orthogonality wording across
+    canonical and bilingual mirrors for Issue #3230 (PR #3371), and register
+    AID-2027-117 session evidence.
+  in_scope:
+    - "01-system-architecture/forget-fence-and-completion-contract.md"
+    - "03-memory-brain/memory-lifecycle-manager.md"
+    - "09-security-governance/forget-retention-backup-and-erasure-policy.md"
+    - "docs/en/01-system-architecture/forget-fence-and-completion-contract.md"
+    - "docs/en/03-memory-brain/memory-lifecycle-manager.md"
+    - "docs/en/09-security-governance/forget-retention-backup-and-erasure-policy.md"
+    - "docs/zh-CN/01-system-architecture/forget-fence-and-completion-contract.md"
+    - "docs/zh-CN/03-memory-brain/memory-lifecycle-manager.md"
+    - "docs/zh-CN/09-security-governance/forget-retention-backup-and-erasure-policy.md"
+    - "14-ai-development/work-items/AID-2027-117/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-117/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-117/session-evidence.md"
+  out_of_scope:
+    - "crates/**"
+    - "*.rs"
+    - "Cargo.*"
+    - "14-ai-development/work-items/INDEX.md"
+    - "Branch protection rulesets or repository settings"
+  acceptance_criteria:
+    - "AID-2027-117 is claimed in A authority (refs/heads/aid-claims/AID-2027-117) and projected in B ledger (origin/work-item-claims) bound to PR #3371."
+    - "Session Evidence validator (scripts/governance/session_evidence/validate.py), session identity preflight, pure-arch policy, bilingual docs, source revision pointers, and repository hygiene pass."
+    - "All 6 required platform CI checks pass on the final frozen HEAD SHA."
+
+evidence:
+  record: "14-ai-development/work-items/AID-2027-117/session-evidence.md"
+  prompt: "14-ai-development/work-items/AID-2027-117/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2027-117/session-evidence.md"
+  implementation: NOT_APPLICABLE
+
+documentation:
+  - path: "01-system-architecture/forget-fence-and-completion-contract.md"
+    relationship: reference
+  - path: "03-memory-brain/memory-lifecycle-manager.md"
+    relationship: reference
+  - path: "09-security-governance/forget-retention-backup-and-erasure-policy.md"
+    relationship: reference
+  - path: "docs/en/01-system-architecture/forget-fence-and-completion-contract.md"
+    relationship: reference
+  - path: "docs/en/03-memory-brain/memory-lifecycle-manager.md"
+    relationship: reference
+  - path: "docs/en/09-security-governance/forget-retention-backup-and-erasure-policy.md"
+    relationship: reference
+  - path: "docs/zh-CN/01-system-architecture/forget-fence-and-completion-contract.md"
+    relationship: reference
+  - path: "docs/zh-CN/03-memory-brain/memory-lifecycle-manager.md"
+    relationship: reference
+  - path: "docs/zh-CN/09-security-governance/forget-retention-backup-and-erasure-policy.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-117/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-117/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-117/session-evidence.md"
+    relationship: evidence
+
+session_evidence:
+  - role: implementation_authoring
+    issue_refs:
+      - "#3230"
+    implementing_ai_session: NOT_RECORDED
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-117/prompt-v1.md"
+    executed_prompt_sha256: "9afb2bc4c999913086902393c61a37bb012ced5a5a2b9da8215ab7f09a997696"
+    executed_prompt_bytes: 3835
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-117/session-evidence.md"
+
+implementation:
+  status: NOT_APPLICABLE
+  summary: >-
+    Unified authoritative two-layer D/I ForgetOperation state machine mapping
+    (§7.1 with FG-MAP-NEG-01..04), aligned MemoryLifecycle/ForgetOperation
+    orthogonality wording (§6), and added cross-layer alignment notes (§3, §21)
+    across canonical and bilingual mirrors, plus AID-2027-117 session evidence.
+  files_changed: []
+  tests:
+    - "Local governance validators (session_evidence.validate, check_session_identity --preflight, check_work_item_manifest_schema, check_work_item_documentation_links, check_repository_hygiene, pure_arch_policy, check_bilingual_docs, check_source_revision_pointers)."
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-117/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-117/prompt-v1.md"
+  blocker_reason: "Independent cold-start reviews pending on frozen CI-green HEAD SHA."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

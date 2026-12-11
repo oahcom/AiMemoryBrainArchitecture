@@ -1,0 +1,77 @@
+work_item_id: AID-2027-420
+title: "Stage 1 Pure-Arch Contract for Issue #3488 (SEC16-05): Phase 2 Partitioned PermissionEpoch, High-Fanout Revocation Propagation & Split-Brain Quarantine/Rejoin Contract"
+class: DOC
+risk: UNASSESSED
+risk_rationale: "Pure-Arch Stage 1 additive-only architecture specification, 1:1 EN/ZH mirrors, and work-item provenance records targeting release/2026-12-11; zero edits to crates/**, scripts/**, or INDEX.md; no human Owner risk assessment recorded."
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: "AI-assisted Pure-Arch specification authoring for Issue #3488 on branch docs/sec16-05-phase2-epoch-partitioning-3488."
+date: "2026-12-10"
+repository: oahcom/AiMemoryBrainArchitecture
+pull_request: 3801
+branch: docs/sec16-05-phase2-epoch-partitioning-3488
+base_branch: release/2026-12-11
+base_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
+scope:
+  objective: "Deliver Stage 1 zero-collision Pure-Arch specification and 1:1 EN/ZH mirrors for Issue #3488 (SEC16-05) targeting release/2026-12-11."
+  in_scope: ["09-security-governance/phase2-permission-epoch-partitioning-and-high-fanout-revocation-contract.md", "docs/en/09-security-governance/phase2-permission-epoch-partitioning-and-high-fanout-revocation-contract.md", "docs/zh-CN/09-security-governance/phase2-permission-epoch-partitioning-and-high-fanout-revocation-contract.md", "14-ai-development/work-items/AID-2027-420/manifest.yaml", "14-ai-development/work-items/AID-2027-420/prompt-v1.md", "14-ai-development/work-items/AID-2027-420/session-evidence.md"]
+  out_of_scope: ["Modifying crates/**, scripts/**, 14-ai-development/work-items/INDEX.md, main, or contested existing files."]
+  acceptance_criteria: ["AID-2027-420 has official A claim + B projection bound to Issue #3488 / PR #3801 and passes all local governance/bilingual/source-revision gates."]
+evidence:
+  record: "14-ai-development/work-items/AID-2027-420/session-evidence.md"
+  prompt: "14-ai-development/work-items/AID-2027-420/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2027-420/session-evidence.md"
+  implementation: NOT_APPLICABLE
+documentation:
+  - path: "09-security-governance/phase2-permission-epoch-partitioning-and-high-fanout-revocation-contract.md"
+    relationship: design
+    blob_sha: "a9b6def6897664476bd953e43e2853033ca3b059"
+  - path: "docs/en/09-security-governance/phase2-permission-epoch-partitioning-and-high-fanout-revocation-contract.md"
+    relationship: reference
+  - path: "docs/zh-CN/09-security-governance/phase2-permission-epoch-partitioning-and-high-fanout-revocation-contract.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-420/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-420/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-420/manifest.yaml"
+    relationship: evidence
+implementation:
+  status: NOT_APPLICABLE
+  summary: "Pure-Arch Stage 1 additive-only specification and 1:1 EN/ZH mirrors for Issue #3488 (SEC16-05); zero runtime code modified."
+  files_changed: []
+  tests: ["local-governance-10-gates-and-uniqueness"]
+session_evidence:
+  - role: "AI-assisted Pure-Arch specification authoring and local gate verification for Issue #3488; no Owner approval or independent review asserted."
+    issue_refs:
+      - "#1872"
+    implementing_ai_session: "3c6a4ba5-de21-4303-851e-232810de8655"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-420/prompt-v1.md"
+    executed_prompt_sha256: "607ce851c0374a3bc954f2a51f243ec333d4c36bef520e11e9c41f36b79e774b"
+    executed_prompt_bytes: 1167
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-420/session-evidence.md"
+prompt_file: "14-ai-development/work-items/AID-2027-420/prompt-v1.md"
+prompt_sha256: "607ce851c0374a3bc954f2a51f243ec333d4c36bef520e11e9c41f36b79e774b"
+prompt_bytes: 1167
+prompt_file_blob_sha: "d5daed8bb99c94e8e2bca492a6fa765dcb772262"
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "3c6a4ba5-de21-4303-851e-232810de8655"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-420/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-420/prompt-v1.md"
+  blocker_reason: "Awaiting post-push independent cold-start dual review and Owner acceptance on PR targeting release/2026-12-11."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
