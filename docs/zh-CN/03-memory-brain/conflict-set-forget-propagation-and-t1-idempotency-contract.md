@@ -34,7 +34,7 @@ document_metadata:
 ---
 
 - Source: [Canonical specification](../../../03-memory-brain/conflict-set-forget-propagation-and-t1-idempotency-contract.md)
-- Source revision: d456d701eec2ebcef309aac1ad1bc38a56811397
+- Source revision: 22e797bdf11b66d020ddd09609669538e2d39114
 
 # ConflictSet/TypedSupersedes 遗忘传播与 Forget T1 幂等重入契约
 
@@ -59,7 +59,7 @@ document_metadata:
 
 - `Open` 映射为 `open`（受低于法定成员数的退场不变量约束；其遗忘触发情形见第 3 节第 3 项；不足两条时退场）。
 - `Adjudicated` 必须严格依据已记录的权威裁决结果证据消歧：胜出/替代裁决映射为 `resolved`；明确的受限共存裁决映射为 `accepted_coexistence`；缺少权威裁决结果证据的历史记录必须 fail-closed 拒绝，严禁猜测状态。
-- `Closed` 必须严格依据权威生命周期/裁决证据消歧：遗忘后或活跃成员不足两条的退场映射为已退场（排除出活跃 `ConflictSet` 状态）；具备权威胜出证据的已裁决记录映射为 `resolved`；存在歧义或缺少证据的 `Closed` 记录必须 fail-closed 拒绝。
+- `Closed` 必须严格依据权威生命周期/裁决证据消歧：显式权威退场或活跃未遗忘成员基数不足两条（无论源自第 3 节第 3 项的 Forget/Tombstone 还是其他权威生命周期事件）映射为已退场（排除出活跃 `ConflictSet` 状态）——当仍剩余两条及以上活跃未遗忘成员时，单凭曾发生遗忘事件绝不得直接推定退场（必须按第 3 节第 3 项处理：迁移至 `open`，或仅在具备明确非决定性证据时保留原裁决）；具备权威胜出证据且活跃未遗忘成员不少于两条的已裁决记录映射为 `resolved`；存在歧义或缺少证据的 `Closed` 记录必须 fail-closed 拒绝。
 - 任何未识别状态标记均必须 fail-closed 拒绝。
 
 **低于法定成员数的退场不变量（通用）：** 任何 `ConflictSet`，只要其活跃且未遗忘的成员基数低于两条，即必须退场并排除出活跃的 `{open, resolved, accepted_coexistence}` 状态集合；无论成员减少源自权威 Forget/Tombstone（该情形由第 3 节第 3 项规定）还是任何其他权威生命周期事件，均适用本不变量。退场过程不得泄露已遗忘或已退场成员的任何信息。
@@ -137,6 +137,7 @@ T1 的逻辑原子性是围栏中介的可见性保证，而非跨库物理事�
 | `CSFP-NEG-07` | 遗忘覆盖原处于 `open` 状态的两成员 `ConflictSet` 之一 | 在 T1 使聚合载荷不可取回，使退化后的单成员集合清理退场且零泄露（`CSFP-I05`），并按第 4.1 节完成物理清除 |
 | `CSFP-NEG-08` | 基于围栏前快照的并发裁决与权威 `ForgetFence` 安装发生竞态 | 在提交边界重校验 fail-closed 拒绝或重试；零围栏后提交（`CSFP-I02`、`CSFP-I07`） |
 | `CSFP-NEG-09` | 实现宣告全局遗忘完成，但某个按资源物理删除缺失、失败、缺少终态记录，或终态记录尚未获 Owner I 接受 | 按虚假完成拒绝；该资源保持逻辑抑制，结论为未完成（`CSFP-I03`、第 4.1 节、SC-17） |
+| `CSFP-POS-01` | 遗忘覆盖成员数 `>= 3` 的 `resolved` 或 `accepted_coexistence` 状态 `ConflictSet` 之一（剩余活跃未遗忘成员 `>= 2`），且留存权威裁决记录在载荷清除后仍满足第 3 节全部三项非决定性条件 (i)–(iii) | 在 T1 使已遗忘成员载荷不可取回，按第 4.1 节完成物理清除，且可在不泄露已遗忘成员的前提下保留原 `resolved` 或 `accepted_coexistence` 状态（第 3 节第 3 项） |
 
 ## 6. 变更控制与非目标
 
