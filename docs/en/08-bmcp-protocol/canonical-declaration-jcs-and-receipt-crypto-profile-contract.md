@@ -51,9 +51,9 @@ document_metadata:
 # Canonical Declaration JCS/I-JSON Profile, 128-Bit Idempotency Entropy, and Ed25519 Domain-Separated Receipt Contract (`PG6-03`)
 
 - Source: [Canonical root contract](../../../08-bmcp-protocol/canonical-declaration-jcs-and-receipt-crypto-profile-contract.md)
-- Source revision: c2cbcac569eb4a1bc6ab0458dd7e45addb4df8b5
+- Source revision: 37c1421d3d5856d24b4a824f62efea624892b5d8
 - Chinese counterpart: [Canonical Declaration JCS/I-JSON 规范化、128-bit 幂等键熵值与 Ed25519 域分离回执契约](../../zh-CN/08-bmcp-protocol/canonical-declaration-jcs-and-receipt-crypto-profile-contract.md)
-- Status: `Under-Review` / `Unverified` (`[TO_VALIDATE]` per `I-22`; Stage-1 Pure-Architecture Contract for Issue `#3630` / `PG6-03`; Owner H primary, co-signers Owner A, C, D, G, I; binds `I-10`, `I-13`, `I-16`, `I-20`, `I-22`, `I-23`, `I-24`; zero `crates/**` edits; no `I-25`).
+- Status: `Under-Review` / `Unverified` (`[TO_VALIDATE]` per `I-22`; Stage-1 Pure-Architecture Contract for Issue `#3630` / `PG6-03`; Owner H primary, co-signers Owner A, C, D, G, I; binds `I-10`, `I-13`, `I-16`, `I-20`, `I-22`, `I-23`, `I-24`; zero `crates/**` edits).
 
 ## 1. Scope, Boundaries, and Invariant Bindings
 

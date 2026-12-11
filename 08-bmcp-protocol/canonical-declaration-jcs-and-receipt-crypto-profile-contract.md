@@ -52,7 +52,7 @@ document_metadata:
 
 > **Status**: `Under-Review` / `Unverified` (`[TO_VALIDATE]` per `I-22`; Pure-Architecture Stage-1 Normative Contract for Issue `#3630` / `PG6-03`).
 > **Owners**: **Owner H** (Primary, BMCP Protocol); Co-signers: **Owner A, Owner C, Owner D, Owner G, Owner I**.
-> **Non-Claims**: This Stage-1 contract establishes normative wire/cryptographic/adjudication rules and a Python conformance reference model only. It does **not** touch `crates/**`, does **not** introduce `I-25`, and does **not** claim production Rust or cross-runtime graduation.
+> **Non-Claims**: This Stage-1 contract establishes normative wire/cryptographic/adjudication rules and a Python conformance reference model only. It does **not** touch `crates/**`, and does **not** claim production Rust or cross-runtime graduation.
 
 ## 1. Scope, Boundaries, and Invariant Bindings
 

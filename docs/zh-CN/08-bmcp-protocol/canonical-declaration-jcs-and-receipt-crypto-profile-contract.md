@@ -51,9 +51,9 @@ document_metadata:
 # Canonical Declaration JCS/I-JSON 规范化、128-bit 幂等键熵值与 Ed25519 域分离回执契约（`PG6-03`）
 
 - 源规范：[根级完整规范文档](../../../08-bmcp-protocol/canonical-declaration-jcs-and-receipt-crypto-profile-contract.md)
-- 源文件版本：c2cbcac569eb4a1bc6ab0458dd7e45addb4df8b5
+- 源文件版本：37c1421d3d5856d24b4a824f62efea624892b5d8
 - 英文对应：[Canonical Declaration JCS/I-JSON Profile, 128-Bit Idempotency Entropy, and Ed25519 Domain-Separated Receipt Contract](../../en/08-bmcp-protocol/canonical-declaration-jcs-and-receipt-crypto-profile-contract.md)
-- 状态：`Under-Review` / `Unverified`（符合 `I-22` `[TO_VALIDATE]`；面向 Issue `#3630` / `PG6-03` 的 Stage-1 纯架构规范契约；Owner H 主责，Owner A/C/D/G/I 联合会签；绑定 `I-10`、`I-13`、`I-16`、`I-20`、`I-22`、`I-23`、`I-24`，零 `crates/**` 修改，严禁引入 `I-25`）。
+- 状态：`Under-Review` / `Unverified`（符合 `I-22` `[TO_VALIDATE]`；面向 Issue `#3630` / `PG6-03` 的 Stage-1 纯架构规范契约；Owner H 主责，Owner A/C/D/G/I 联合会签；绑定 `I-10`、`I-13`、`I-16`、`I-20`、`I-22`、`I-23`、`I-24`，零 `crates/**` 修改）。
 
 ## 1. 范围、边界与不变量绑定
 
