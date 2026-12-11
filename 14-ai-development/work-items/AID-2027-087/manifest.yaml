@@ -17,8 +17,8 @@ attribution: "user-authorized operator (delegated by account owner)"
 date: "2026-12-09"
 repository: oahcom/AiMemoryBrainArchitecture
 pull_request: 3850
-base_branch: release/2026-12-09
-base_commit_sha: "4b4ffc98863cb029d2baf84351d9f786102f3e40"
+base_branch: release/2026-12-11
+base_commit_sha: "7f2da211c037c83510501eeecd507e78a28eded0"
 prompt_id: "AID-2027-087-PROMPT"
 prompt_version: "v1"
 prompt_file: "14-ai-development/work-items/AID-2027-087/prompt-v1.md"
@@ -80,7 +80,7 @@ documentation:
 session_evidence:
   - role: implementation_authoring
     issue_refs:
-      - "#1865"
+      - "#3197"
     implementing_ai_session: "6b161711-fc50-83ec-8ed3-7d4c2155b9cc"
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-087/prompt-v1.md"
     executed_prompt_sha256: "17755fca41bb083f0287e72d285ef2a789c42fbd89e090b1ba92b9ba3a738d5a"
@@ -90,7 +90,7 @@ session_evidence:
     session_evidence_ref: "14-ai-development/work-items/AID-2027-087/session-evidence.md"
   - role: implementation_convergence
     issue_refs:
-      - "#1865"
+      - "#3849"
     implementing_ai_session: "6b196b36-c854-83ee-b16b-04d869d3a85b"
     so_mcp_job_id: "cgj_7ef15384-a0e8-4292-b8c7-75225279cb8d"
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-087/executed-prompt-6b196b36.source.txt"
