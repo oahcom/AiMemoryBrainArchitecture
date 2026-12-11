@@ -38,7 +38,7 @@ document_metadata:
     zh-CN: "docs/zh-CN/04-memory-compiler/phase3-micro-addenda-consolidation-and-bmcp-slimming-plan.md"
 ---
 - Source: [04-memory-compiler/phase3-micro-addenda-consolidation-and-bmcp-slimming-plan.md](../../../04-memory-compiler/phase3-micro-addenda-consolidation-and-bmcp-slimming-plan.md)
-- Source revision: 7370f7daffc23976d1990cdfc3ee284e7a469c80
+- Source revision: 529cad98ca9f280f638feb991a27e3760539158d
 # Phase-3.* Micro-Addenda Consolidation & 08-BMCP Normative Slimming Contract (#3092)
 ## 1. Scope & Baseline Inventory
 - **Scope**: Defines the normative consolidation, retirement, and slimming rules closing `#3092` across four layers (`04-memory-compiler/`, `05-memory-runtime/`, `06-memory-context/`, and `08-bmcp-protocol/`).

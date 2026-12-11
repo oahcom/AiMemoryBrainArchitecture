@@ -33,7 +33,7 @@ document_metadata:
 ---
 
 - Source: [Canonical specification](../../../05-memory-runtime/index-healing-authority-refresh-and-cutover-contract.md)
-- Source revision: b96938c9e71c9b908a0b30256a1e9fdbf4b26cd0
+- Source revision: 7ec5cccda6ea0003d9013421c50bdde6643e2d0b
 
 # Layer-05 IndexHealingController Authority Refresh and Bounded Cutover Contract
 
