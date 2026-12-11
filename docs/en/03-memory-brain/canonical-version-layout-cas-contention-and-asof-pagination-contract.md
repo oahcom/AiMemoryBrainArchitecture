@@ -50,9 +50,9 @@ document_metadata:
 # Canonical Version Layout, CAS Contention, and As-Of Pagination Contract (`SR20-02`)
 
 - Source: [Canonical root contract](../../../03-memory-brain/canonical-version-layout-cas-contention-and-asof-pagination-contract.md)
-- Source revision: 6433a2ba90730ea56c80d41d1eb8f150669c6ff4
+- Source revision: 037871207cd123a11f2216048f33df576009381f
 - Chinese counterpart: [规范版本物理布局、CAS 竞争退避与 As-Of 游标分页契约](../../zh-CN/03-memory-brain/canonical-version-layout-cas-contention-and-asof-pagination-contract.md)
-- Status: `Under-Review` / `Unverified` (Pure-Architecture Stage-1 Normative Contract for Issue `#3469` / `SR20-02`; binds to `I-04`, `I-05`, `I-15`, `I-16`, `I-22`, `GOV-DOC-001`/`002`; does not introduce `I-25`).
+- Status: `Under-Review` / `Unverified` (Pure-Architecture Stage-1 Normative Contract for Issue `#3469` / `SR20-02`; binds to `I-04`, `I-05`, `I-15`, `I-16`, `I-22`, `GOV-DOC-001`/`002`; does not introduce new top-level invariants beyond `I-24`).
 
 ## 1. Dual-Table Layout, Single-ACID Commit & CAS Coalescing
 

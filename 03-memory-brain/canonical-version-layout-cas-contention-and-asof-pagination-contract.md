@@ -50,7 +50,7 @@ document_metadata:
 # Canonical Version Layout, CAS Contention, and As-Of Pagination Contract (`SR20-02`)
 
 > **Status**: `Under-Review` / `Unverified` (Pure-Architecture Stage-1 Normative Contract for Issue `#3469` / `SR20-02`)
-> **Authority & Boundaries**: Complements `03-memory-brain/canonical-memory-store.md` (deferred Stage-2 back-link for zero file collision) and links outbox backpressure to `SR18-01` (`#3439`). Never touches `#3254`. Strictly binds to canonical invariants `I-04`, `I-05`, `I-15`, `I-16`, `I-22`, and `GOV-DOC-001`/`GOV-DOC-002`; does **not** introduce `I-25`.
+> **Authority & Boundaries**: Complements `03-memory-brain/canonical-memory-store.md` (deferred Stage-2 back-link for zero file collision) and links outbox backpressure to `SR18-01` (`#3439`). Never touches `#3254`. Strictly binds to canonical invariants `I-04`, `I-05`, `I-15`, `I-16`, `I-22`, and `GOV-DOC-001`/`GOV-DOC-002`; does **not** introduce new top-level invariants beyond `I-24`.
 
 ## 1. Dual-Table Physical Layout & 4-Step Single-ACID Transaction
 
@@ -86,4 +86,4 @@ Canonical storage separates immutable history from hot mutable heads across two 
 - `GATE-SR20-02-03`: Outbox lag transitions deterministically across `L0..L3` (`BACKPRESSURE_ADVISORY`, `OUTBOX_LAG_THROTTLED`, `OUTBOX_SATURATED`).
 - `GATE-SR20-02-04`: `OFFSET` queries return `INVALID_PAGINATION_MODE`; keyset as-of cursors (`commit_seq <= snapshot_commit_seq`) return duplicate-free pages under concurrent writes with `page_size <= 200` and chain walk `<= 1,000`.
 - `GATE-SR20-02-05`: Lazy `ContentRef` dereference enforces `<= 16` items / `<= 1 MiB` (`EVIDENCE_BUDGET_EXCEEDED`) and scope authz (`EVIDENCE_AUTHZ_DENIED`).
-- `GATE-SR20-02-06`: Full EN/zh-CN mirror parity, zero `I-25` reference, and zero physical crate bindings pass `GOV-DOC-001` and `GOV-DOC-002`.
+- `GATE-SR20-02-06`: Full EN/zh-CN mirror parity, zero new top-level invariants beyond `I-24`, and zero physical crate bindings pass `GOV-DOC-001` and `GOV-DOC-002`.

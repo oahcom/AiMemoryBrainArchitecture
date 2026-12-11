@@ -50,9 +50,9 @@ document_metadata:
 # 规范版本物理布局、CAS 竞争退避与 As-Of 游标分页契约（`SR20-02`）
 
 - 源规范：[根级完整规范文档](../../../03-memory-brain/canonical-version-layout-cas-contention-and-asof-pagination-contract.md)
-- 源文件版本：6433a2ba90730ea56c80d41d1eb8f150669c6ff4
+- 源文件版本：037871207cd123a11f2216048f33df576009381f
 - 英文对应：[Canonical Version Layout, CAS Contention, and As-Of Pagination Contract](../../en/03-memory-brain/canonical-version-layout-cas-contention-and-asof-pagination-contract.md)
-- 状态：`Under-Review` / `Unverified`（面向 Issue `#3469` / `SR20-02` 的 Stage-1 Pure-Arch 规范契约；绑定既有 `I-04`、`I-05`、`I-15`、`I-16`、`I-22` 与 `GOV-DOC-001`/`002`，严禁新增 `I-25`）。
+- 状态：`Under-Review` / `Unverified`（面向 Issue `#3469` / `SR20-02` 的 Stage-1 Pure-Arch 规范契约；绑定既有 `I-04`、`I-05`、`I-15`、`I-16`、`I-22` 与 `GOV-DOC-001`/`002`，严禁新增超越 `I-24` 的顶层不变量）。
 
 ## 1. 双表物理布局、单事务 ACID 提交与 CAS 写入合并
 
