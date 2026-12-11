@@ -1,0 +1,12 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261211T084756Z-pr3891-5aba5d1c
+work_item_id: AID-2027-626
+actor: oahcom
+created_at: '2026-12-11T08:47:56Z'
+reason: 'Rollup PR #3891 absorbs closed predecessor PR claim (Track CH27)'
+related_pr: 3891
+claim_ref_sha: 4fbd1bfff06e28eaf27f753b5a6470f4933ae22a
+issue_number: 3477
+source_branch: arch/issue-3477-pg5-03-region-registry-attestation-visibility
+repository: oahcom/AiMemoryBrainArchitecture
