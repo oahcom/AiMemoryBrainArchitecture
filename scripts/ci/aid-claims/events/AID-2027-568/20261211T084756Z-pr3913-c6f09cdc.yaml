@@ -1,0 +1,12 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261211T084756Z-pr3913-c6f09cdc
+work_item_id: AID-2027-568
+actor: oahcom
+created_at: '2026-12-11T08:47:56Z'
+reason: 'Rollup PR #3913 absorbs closed predecessor PR claim (Track CH27)'
+related_pr: 3913
+claim_ref_sha: 3d5dc51485902462c754d5158360b4e98c7f13b2
+issue_number: 3444
+source_branch: arch/e06-3444-hybrid-index-tombstone-zero-leak-vacuum
+repository: oahcom/AiMemoryBrainArchitecture
