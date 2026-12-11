@@ -54,7 +54,7 @@ document_metadata:
 - 版本：1.1.0-draft
 - 状态：**Draft / 规范性架构目标**
 - 源规范：[规范性原文](../../../10-storage-consistency/unified-forget-restore-fenced-witness-contract.md)
-- 源版本：ec268bf70c3fdd76d3d1b198c2b64118ec37f8d9
+- 源版本：b0ca94589465b439d8c904ab0700590020b5e3fc
 - 范围：纯架构收敛（#3375、#3336）；严守既有 24 条架构不变量（`I-01`–`I-24`；不新增不变量）；不声称已存在 Rust 实现或运行时一致性（§10 登记全部解冻后实施债务）。
 
 ## 1. 权威边界与端到端主链路
@@ -114,7 +114,7 @@ trait RestoreParticipant: Send + Sync {
 |---|---|---|
 | `INVALID_REQUEST`、`UNKNOWN_DOMAIN`、`MISSING_REQUIRED_PARTICIPANT`、`DUPLICATE_REQUIRED_PARTICIPANT`、`UNAUTHENTICATED_ISSUER` | 请求格式非法、D1–D5 注册非法或发行方证明无效 | 产生副作用前拒绝；保持任何既有门关闭 |
 | `STALE_COORDINATOR` | `CoordinatorEpoch` 低于已持久化代次 | 拒绝过期协调器；保持全门关闭；零修改 |
-| `IDEMPOTENCY_CONFLICT` | 同一 `ForgetOperationId` 或 `RestoreId` 以不同语义 `request_digest` 重提 | 产生任何状态修改前拒绝冲突请求；必须（MUST）原样保留原始持久化操作记录、回执、阶段/终态、fence 与所有已关闭门不变（若原操作处于非终态，则仍可按既有状态机规则以原始 `request_digest` 恢复/完成；若原操作已处于 `ABORTED_ROLLBACK_DETECTED` 等终态，则必须（MUST）永久保持终态且 MUST NOT 恢复、完成或解除）；冲突请求本身严禁（MUST NOT）将非终态操作升级为 `ABORTED_ROLLBACK_DETECTED` |
+| `IDEMPOTENCY_CONFLICT` | 同一 `ForgetOperationId`/`RestoreId` 或 `IdempotencyToken` 以不同规范语义 `request_digest` 重提 | 产生任何状态修改前拒绝冲突请求；必须（MUST）原样保留原始持久化操作记录、回执、阶段/终态、fence 及所有活动门/全局 `DENY` 不变（若原操作处于非终态，则仍可按既有状态机规则以原始 `request_digest` 恢复/完成；若原操作已处于 `ABORTED_ROLLBACK_DETECTED` 等终态，则必须（MUST）永久保持终态且 MUST NOT 恢复、完成或解除）；冲突请求本身严禁（MUST NOT）将非终态操作升级为 `ABORTED_ROLLBACK_DETECTED` |
 | `FENCE_REGRESSION`、`FENCE_CONFLICT`、`INTEGRITY_FAILURE` | 同一 `fence_scope_key` 下更低的 `fence_generation`（`FENCE_REGRESSION`）、相同 fence 对但 `semantic_seal_digest`/目标/权威状态变更或 Witness/权威 fence 分叉（`FENCE_CONFLICT`），或规范摘要不匹配、schema 完整性不匹配、无效 MAC/签名（`INTEGRITY_FAILURE`） | 进入终态 `ABORTED_ROLLBACK_DETECTED`（与 §5.2 终态触发条件严格 1:1 对齐）；保留取证证据；拒绝所有受保护访问 |
 | `PARTICIPANT_UNAVAILABLE`、`WITNESS_UNAVAILABLE`、`PARTICIPANT_STATE_UNKNOWN`、`DURABILITY_FAILURE` | 参与者/Witness 不可达、超时、未知 ACK 或读回失败 | 进入 `DEGRADED_FENCED`；保持全局屏障与全门关闭；使用同身份有界重试（`resolve_*` / `resolve_seal` / `read_high_water`）后升级人工介入 |
 | `RESTORE_VALIDATION_FAILED` | 暂存映像或权威投影未通过阶段 2/3 校验 | 仅在证明安全后清理私有暂存；保持线上门关闭直至安全中止或新谱系 |
