@@ -1,84 +1,40 @@
 work_item_id: AID-2027-461
-title: "Cross-Component 7-Axis Failure Isolation, Push-First/Bounded-Pull Telemetry, and A-DEV-01 Boundary Conformance Contract (Issue #3766 / CM19-06)"
+title: 'Cross-Component 7-Axis Failure Isolation, Push-First/Bounded-Pull Telemetry, and A-DEV-01 Boundary Conformance Contract (Issue #3766 / CM19-06)'
 class: DOC
 risk: R1
-risk_rationale: "Stage 1 pure-architecture specification for Issue #3766 (CM19-06); strictly 6 exclusive new files, zero baseline or crates/** edits."
-status: CLAIMED
+risk_rationale: 'Stage 1 pure-architecture specification for Issue #3766 (CM19-06); strictly 6 exclusive new files, zero baseline or crates/** edits.'
+status: IN_PROGRESS
 id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: NOT_ASSIGNED
 acceptance_authority: NOT_ASSIGNED
-attribution: "AI-assisted Stage 1 architecture specification under explicit user authorization"
-date: "2026-12-10"
+attribution: AI-assisted Stage 1 architecture specification under explicit user authorization
+date: '2026-12-10'
 repository: oahcom/AiMemoryBrainArchitecture
 pull_request: 3824
-branch: "docs/issue-3766-stage1-contract"
+branch: docs/issue-3766-stage1-contract
 base_branch: release/2026-12-11
-base_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
-prompt_file: "14-ai-development/work-items/AID-2027-461/prompt-v1.md"
-prompt_sha256: "956b9358b2de74088cf44f6631017cfd9f64174b49c73830b1fc3de4da6cd7f5"
+base_commit_sha: 88ec0983d2d39b085fe346dda07566c610d26a84
+prompt_file: 14-ai-development/work-items/AID-2027-461/prompt-v1.md
+prompt_sha256: 956b9358b2de74088cf44f6631017cfd9f64174b49c73830b1fc3de4da6cd7f5
 prompt_bytes: 1339
-prompt_file_blob_sha: "b601536b268272c69c7ee948df1683f918412812"
+prompt_file_blob_sha: b601536b268272c69c7ee948df1683f918412812
 prompt_file_commit_sha: null
 prompt_commit_trace_initial_registration: true
 prompt_status: EXECUTED
 prompt_provenance: VERIFIED
-scope:
-  objective: "Deliver zero-collision trilingual Stage 1 contract for Issue #3766 (CM19-06): Cross-Component 7-Axis Failure Isolation, Push-First/Bounded-Pull Telemetry, and A-DEV-01 Boundary Conformance Contract."
-  in_scope:
-    - "01-system-architecture/cross-component-failure-isolation-telemetry-push-pull-and-boundary-conformance-contract.md"
-    - "docs/en/01-system-architecture/cross-component-failure-isolation-telemetry-push-pull-and-boundary-conformance-contract.md"
-    - "docs/zh-CN/01-system-architecture/cross-component-failure-isolation-telemetry-push-pull-and-boundary-conformance-contract.md"
-    - "14-ai-development/work-items/AID-2027-461/manifest.yaml"
-    - "14-ai-development/work-items/AID-2027-461/prompt-v1.md"
-    - "14-ai-development/work-items/AID-2027-461/session-evidence.md"
-  out_of_scope:
-    - "crates/**"
-    - "14-ai-development/work-items/INDEX.md"
-    - "All pre-existing baseline files touched by open PRs (deferred for post-merge folding)"
-  acceptance_criteria:
-    - "Strictly 6 exclusive new files with zero collision against all open PRs."
-    - "Root, EN, and ZH-CN specs achieve 1:1:1 heading and RFC 2119 verb parity with exact source_revision pin."
-    - "All local governance, bilingual, source-revision, hygiene, and work-item validators pass with EXIT=0."
-evidence:
-  record: "14-ai-development/work-items/AID-2027-461/session-evidence.md"
-  prompt: "14-ai-development/work-items/AID-2027-461/prompt-v1.md"
-  session: "14-ai-development/work-items/AID-2027-461/session-evidence.md"
-  implementation: NOT_APPLICABLE
-documentation:
-  - path: "01-system-architecture/cross-component-failure-isolation-telemetry-push-pull-and-boundary-conformance-contract.md"
-    relationship: design
-    blob_sha: "b9bdb058f816bc01164e6064be9bdeeb1b1a2873"
-  - path: "docs/en/01-system-architecture/cross-component-failure-isolation-telemetry-push-pull-and-boundary-conformance-contract.md"
-    relationship: reference
-  - path: "docs/zh-CN/01-system-architecture/cross-component-failure-isolation-telemetry-push-pull-and-boundary-conformance-contract.md"
-    relationship: reference
-session_evidence:
-  - role: implementation_authoring
-    issue_refs:
-      - "#1865"
-    implementing_ai_session: NOT_AVAILABLE
-    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-461/prompt-v1.md"
-    executed_prompt_sha256: "956b9358b2de74088cf44f6631017cfd9f64174b49c73830b1fc3de4da6cd7f5"
-    executed_prompt_bytes: 1339
-    executed_prompt_provenance: VERIFIED
-    session_reference_status: NOT_RECORDED
-    session_evidence_ref: "14-ai-development/work-items/AID-2027-461/session-evidence.md"
-implementation:
-  status: NOT_APPLICABLE
-  summary: "Stage 1 pure-architecture specification only; no runtime code or crates/** changes."
-  files_changed: []
-  tests:
-    - "Architecture/runtime tests: NOT RUN; rust-impl-out-of-scope"
+scope: {acceptance_criteria: [Strictly 6 exclusive new files with zero collision against all open PRs., Root, EN, 'and ZH-CN specs achieve 1:1:1 heading and RFC 2119 verb parity with exact source_revision pin.', All local governance, bilingual, source-revision, hygiene, and work-item validators pass with EXIT=0.], in_scope: [01-system-architecture/cross-component-failure-isolation-telemetry-push-pull-and-boundary-conformance-contract.md, docs/en/01-system-architecture/cross-component-failure-isolation-telemetry-push-pull-and-boundary-conformance-contract.md, docs/zh-CN/01-system-architecture/cross-component-failure-isolation-telemetry-push-pull-and-boundary-conformance-contract.md, 14-ai-development/work-items/AID-2027-461/manifest.yaml, 14-ai-development/work-items/AID-2027-461/prompt-v1.md, 14-ai-development/work-items/AID-2027-461/session-evidence.md], objective: 'Deliver zero-collision trilingual Stage 1 contract for Issue #3766 (CM19-06): Cross-Component 7-Axis Failure Isolation, Push-First/Bounded-Pull Telemetry, and A-DEV-01 Boundary Conformance Contract.', out_of_scope: [crates/**, 14-ai-development/work-items/INDEX.md, All pre-existing baseline files touched by open PRs (deferred for post-merge folding)]}
+evidence: {implementation: NOT_APPLICABLE, prompt: 14-ai-development/work-items/AID-2027-461/prompt-v1.md, record: 14-ai-development/work-items/AID-2027-461/session-evidence.md, session: 14-ai-development/work-items/AID-2027-461/session-evidence.md}
+documentation: [{blob_sha: 09cc9a2d1483129df84b72297df17db1ca2aa3f7, path: 01-system-architecture/cross-component-failure-isolation-telemetry-push-pull-and-boundary-conformance-contract.md, relationship: design}, {path: docs/en/01-system-architecture/cross-component-failure-isolation-telemetry-push-pull-and-boundary-conformance-contract.md, relationship: reference}, {path: docs/zh-CN/01-system-architecture/cross-component-failure-isolation-telemetry-push-pull-and-boundary-conformance-contract.md, relationship: reference}]
+session_evidence: [{executed_prompt_bytes: 1339, executed_prompt_provenance: VERIFIED, executed_prompt_sha256: 956b9358b2de74088cf44f6631017cfd9f64174b49c73830b1fc3de4da6cd7f5, executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-461/prompt-v1.md, implementing_ai_session: NOT_AVAILABLE, issue_refs: ['#1865'], role: implementation_authoring, session_evidence_ref: 14-ai-development/work-items/AID-2027-461/session-evidence.md, session_reference_status: NOT_RECORDED}]
+implementation: {files_changed: [], status: NOT_APPLICABLE, summary: Stage 1 pure-architecture specification only; no runtime code or crates/** changes., tests: ['Architecture/runtime tests: NOT RUN; rust-impl-out-of-scope']}
 review:
-  required: true
-  status: PENDING
-  implementation_identity: NOT_AVAILABLE
-  reviewer_identity: NOT_ASSIGNED
-  evidence_refs:
-    - "14-ai-development/work-items/AID-2027-461/session-evidence.md"
-    - "14-ai-development/work-items/AID-2027-461/prompt-v1.md"
-  blocker_reason: "Independent cold-start reviews and Owner acceptance are pending."
+  blocker_reason: Independent cold-start reviews and Owner acceptance are pending.
+  evidence_refs: []
   exception_ref: null
-  reviewed_base_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
+  implementation_identity: NOT_AVAILABLE
+  required: true
+  reviewed_base_sha: null
   reviewed_head_sha: null
+  reviewer_identity: NOT_ASSIGNED
+  status: PENDING
