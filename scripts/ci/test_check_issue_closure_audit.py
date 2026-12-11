@@ -925,6 +925,7 @@ class ActiveEnforcementTestCase(unittest.TestCase):
 
     def test_enforce_keeps_closed_when_commit_evidence_present(self):
         fixture = self._base_fixture(
+            compare_statuses={"abc123def456": "ahead"},
             timeline_pages=[
                 [
                     {
@@ -943,7 +944,277 @@ class ActiveEnforcementTestCase(unittest.TestCase):
         )
         self.assertEqual(result.verdict, "VERIFIED")
         self.assertEqual(result.enforcement_action, "ENFORCE_EVIDENCE_OK")
+        self.assertEqual(result.evidence_status, "EVIDENCE_COMMIT_IN_MAIN:abc123def456")
         self.assertEqual(client.reopened_issues, [])
+
+    def test_enforce_reopens_when_commit_not_in_main(self):
+        fixture = self._base_fixture(
+            compare_statuses={"deadbeef0001": "behind"},
+            timeline_pages=[
+                [
+                    {
+                        "id": 777010,
+                        "event": "closed",
+                        "created_at": "2026-12-12T01:00:00Z",
+                        "actor": {"id": 42},
+                        "commit_id": "deadbeef0001",
+                    }
+                ]
+            ],
+        )
+        client = FixtureClient(fixture)
+        result = audit_issue(
+            client, "oahcom/AiMemoryBrainArchitecture", 2692, enforce=True
+        )
+        self.assertEqual(result.verdict, "ENFORCED_REOPENED")
+        self.assertEqual(result.enforcement_action, "REOPENED_MISSING_EVIDENCE")
+        self.assertEqual(result.evidence_status, "COMMIT_NOT_IN_MAIN:deadbeef0001")
+        self.assertEqual(client.reopened_issues, [2692])
+        self.assertIn("non-`main` branch", client.comments[0]["body"])
+
+    def test_enforce_reopens_when_pr_merged_only_to_release_branch(self):
+        fixture = self._base_fixture(
+            pull_requests={
+                "3940": {
+                    "number": 3940,
+                    "state": "closed",
+                    "merged_at": "2026-12-12T01:00:00Z",
+                    "base": {"ref": "release/2026-12-12"},
+                    "merge_commit_sha": "relsha123456",
+                }
+            },
+            compare_statuses={"relsha123456": "behind"},
+            timeline_pages=[
+                [
+                    {
+                        "event": "cross-referenced",
+                        "source": {
+                            "issue": {
+                                "number": 3940,
+                                "state": "closed",
+                                "pull_request": {
+                                    "url": "https://api.github.com/repos/oahcom/AiMemoryBrainArchitecture/pulls/3940",
+                                    "merged_at": "2026-12-12T01:00:00Z",
+                                },
+                            }
+                        },
+                    },
+                    {
+                        "id": 777011,
+                        "event": "closed",
+                        "created_at": "2026-12-12T01:00:05Z",
+                        "actor": {"id": 42},
+                    },
+                ]
+            ],
+        )
+        client = FixtureClient(fixture)
+        result = audit_issue(
+            client, "oahcom/AiMemoryBrainArchitecture", 2692, enforce=True
+        )
+        self.assertEqual(result.verdict, "ENFORCED_REOPENED")
+        self.assertEqual(result.enforcement_action, "REOPENED_MISSING_EVIDENCE")
+        self.assertEqual(
+            result.evidence_status,
+            "PR_MERGED_TO_NON_MAIN_ONLY:#3940->release/2026-12-12",
+        )
+        self.assertEqual(client.reopened_issues, [2692])
+        self.assertIn("PR_MERGED_TO_NON_MAIN_ONLY:#3940->release/2026-12-12", client.comments[0]["body"])
+
+    def test_enforce_reopens_when_connected_pr_merged_only_to_release_branch(self):
+        fixture = self._base_fixture(
+            pull_requests={
+                "3941": {
+                    "number": 3941,
+                    "state": "closed",
+                    "merged_at": "2026-12-12T01:00:00Z",
+                    "base": {"ref": "release/2026-12-12"},
+                    "merge_commit_sha": "relsha999999",
+                }
+            },
+            compare_statuses={"relsha999999": "diverged"},
+            timeline_pages=[
+                [
+                    {
+                        "id": 777012,
+                        "event": "connected",
+                        "source": {
+                            "issue": {
+                                "number": 3941,
+                                "pull_request": {
+                                    "url": "https://api.github.com/repos/oahcom/AiMemoryBrainArchitecture/pulls/3941",
+                                },
+                            }
+                        },
+                    },
+                    {
+                        "id": 777013,
+                        "event": "closed",
+                        "created_at": "2026-12-12T01:00:05Z",
+                        "actor": {"id": 42},
+                    },
+                ]
+            ],
+        )
+        client = FixtureClient(fixture)
+        result = audit_issue(
+            client, "oahcom/AiMemoryBrainArchitecture", 2692, enforce=True
+        )
+        self.assertEqual(result.verdict, "ENFORCED_REOPENED")
+        self.assertEqual(
+            result.evidence_status,
+            "PR_MERGED_TO_NON_MAIN_ONLY:#3941->release/2026-12-12",
+        )
+        self.assertEqual(client.reopened_issues, [2692])
+
+    def test_enforce_keeps_closed_when_pr_merged_directly_to_main(self):
+        fixture = self._base_fixture(
+            pull_requests={
+                "3950": {
+                    "number": 3950,
+                    "state": "closed",
+                    "merged_at": "2026-12-12T02:00:00Z",
+                    "base": {"ref": "main"},
+                    "merge_commit_sha": "mainsha12345",
+                }
+            },
+            timeline_pages=[
+                [
+                    {
+                        "event": "cross-referenced",
+                        "source": {
+                            "issue": {
+                                "number": 3950,
+                                "state": "closed",
+                                "pull_request": {
+                                    "url": "https://api.github.com/repos/oahcom/AiMemoryBrainArchitecture/pulls/3950",
+                                    "merged_at": "2026-12-12T02:00:00Z",
+                                },
+                            }
+                        },
+                    },
+                    {
+                        "id": 777014,
+                        "event": "closed",
+                        "created_at": "2026-12-12T02:00:05Z",
+                        "actor": {"id": 42},
+                    },
+                ]
+            ],
+        )
+        client = FixtureClient(fixture)
+        result = audit_issue(
+            client, "oahcom/AiMemoryBrainArchitecture", 2692, enforce=True
+        )
+        self.assertEqual(result.verdict, "VERIFIED")
+        self.assertEqual(result.enforcement_action, "ENFORCE_EVIDENCE_OK")
+        self.assertEqual(result.evidence_status, "EVIDENCE_PR_MERGED_TO_MAIN:#3950")
+        self.assertEqual(client.reopened_issues, [])
+
+    def test_enforce_keeps_closed_when_release_pr_merge_commit_promoted_to_main(self):
+        fixture = self._base_fixture(
+            pull_requests={
+                "3951": {
+                    "number": 3951,
+                    "state": "closed",
+                    "merged_at": "2026-12-12T02:00:00Z",
+                    "base": {"ref": "release/2026-12-12"},
+                    "merge_commit_sha": "promotedsha99",
+                }
+            },
+            compare_statuses={"promotedsha99": "identical"},
+            timeline_pages=[
+                [
+                    {
+                        "event": "cross-referenced",
+                        "source": {
+                            "issue": {
+                                "number": 3951,
+                                "state": "closed",
+                                "pull_request": {
+                                    "url": "https://api.github.com/repos/oahcom/AiMemoryBrainArchitecture/pulls/3951",
+                                    "merged_at": "2026-12-12T02:00:00Z",
+                                },
+                            }
+                        },
+                    },
+                    {
+                        "id": 777015,
+                        "event": "closed",
+                        "created_at": "2026-12-12T02:00:05Z",
+                        "actor": {"id": 42},
+                    },
+                ]
+            ],
+        )
+        client = FixtureClient(fixture)
+        result = audit_issue(
+            client, "oahcom/AiMemoryBrainArchitecture", 2692, enforce=True
+        )
+        self.assertEqual(result.verdict, "VERIFIED")
+        self.assertEqual(result.enforcement_action, "ENFORCE_EVIDENCE_OK")
+        self.assertEqual(
+            result.evidence_status,
+            "EVIDENCE_PR_PROMOTED_TO_MAIN:#3951:promotedsha9",
+        )
+        self.assertEqual(client.reopened_issues, [])
+
+    def test_enforce_reopens_when_cross_referenced_pr_is_closed_but_unmerged(self):
+        fixture = self._base_fixture(
+            timeline_pages=[
+                [
+                    {
+                        "event": "cross-referenced",
+                        "source": {
+                            "issue": {
+                                "number": 3960,
+                                "state": "closed",
+                                "pull_request": {
+                                    "url": "https://api.github.com/repos/oahcom/AiMemoryBrainArchitecture/pulls/3960",
+                                    "merged_at": None,
+                                },
+                            }
+                        },
+                    },
+                    {
+                        "id": 777016,
+                        "event": "closed",
+                        "created_at": "2026-12-12T02:10:00Z",
+                        "actor": {"id": 42},
+                    },
+                ]
+            ],
+        )
+        client = FixtureClient(fixture)
+        result = audit_issue(
+            client, "oahcom/AiMemoryBrainArchitecture", 2692, enforce=True
+        )
+        self.assertEqual(result.verdict, "ENFORCED_REOPENED")
+        self.assertEqual(result.enforcement_action, "REOPENED_MISSING_EVIDENCE")
+        self.assertEqual(result.evidence_status, "PR_NOT_MERGED:#3960")
+        self.assertEqual(client.reopened_issues, [2692])
+
+    def test_github_client_compare_commit_to_main_and_not_found(self):
+        client = GitHubClient(token="test-token")
+        with patch.object(client, "_request", return_value=({"status": "ahead"}, None)) as req:
+            self.assertEqual(
+                client.compare_commit_to_main("oahcom/AiMemoryBrainArchitecture", "abc123"),
+                "ahead",
+            )
+        self.assertEqual(
+            req.call_args.args[0],
+            "https://api.github.com/repos/oahcom/AiMemoryBrainArchitecture/compare/abc123...main",
+        )
+
+        with patch.object(
+            client,
+            "_request",
+            side_effect=PermanentAuditError("GitHub API HTTP 404: Not Found"),
+        ):
+            self.assertEqual(
+                client.compare_commit_to_main("oahcom/AiMemoryBrainArchitecture", "missing000"),
+                "not_found",
+            )
 
     def test_enforce_keeps_closed_when_waiver_label_present(self):
         fixture = self._base_fixture()
