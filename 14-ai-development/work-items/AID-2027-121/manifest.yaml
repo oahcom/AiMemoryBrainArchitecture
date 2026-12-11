@@ -9,8 +9,8 @@ risk_rationale: >-
 status: IN_PROGRESS
 id_status: PROVISIONAL
 sponsor: USER-PRINCIPAL-DELEGATED
-accountable_owner: verified-local
-acceptance_authority: verified-local
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
 attribution: "user-authorized operator (delegated by account owner)"
 date: "2026-12-10"
 repository: oahcom/AiMemoryBrainArchitecture
@@ -20,10 +20,11 @@ prompt_file: "14-ai-development/work-items/AID-2027-121/prompt-v1.md"
 prompt_sha256: "e31da5b38e984f9f817c4ff96eac58746d33bafbf8227196048924b138f4cc15"
 prompt_bytes: 2233
 prompt_file_blob_sha: "b4e263fb0b391a6e7ba02debc84298bc1b81d5a3"
-prompt_file_commit_sha: 88ec0983d2d39b085fe346dda07566c610d26a84
+prompt_file_commit_sha: null
 prompt_commit_trace_initial_registration: true
 prompt_status: EXECUTED
-prompt_provenance: verified-local
+prompt_provenance: NOT_VERIFIED
+
 scope:
   objective: >-
     Freeze the standalone pure-architecture companion contract for Issue #3228
@@ -49,11 +50,13 @@ scope:
     - "AID-2027-121 is claimed in A authority and projected in B ledger."
     - "All 3 bilingual mirror files satisfy GOV-DOC-001 parity and source-revision pointer checks."
     - "Local governance validators and required CI gates pass."
+
 evidence:
   record: "14-ai-development/work-items/AID-2027-121/session-evidence.md"
   prompt: "14-ai-development/work-items/AID-2027-121/prompt-v1.md"
   session: "14-ai-development/work-items/AID-2027-121/session-evidence.md"
   implementation: "10-storage-consistency/forget-t2-streaming-and-vector-binary-encoding-contract.md"
+
 documentation:
   - path: "10-storage-consistency/forget-t2-streaming-and-vector-binary-encoding-contract.md"
     relationship: reference
@@ -61,6 +64,7 @@ documentation:
     relationship: reference
   - path: "docs/zh-CN/10-storage-consistency/forget-t2-streaming-and-vector-binary-encoding-contract.md"
     relationship: reference
+
 session_evidence:
   - role: implementation_authoring
     issue_refs:
@@ -69,9 +73,10 @@ session_evidence:
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-121/prompt-v1.md"
     executed_prompt_sha256: "e31da5b38e984f9f817c4ff96eac58746d33bafbf8227196048924b138f4cc15"
     executed_prompt_bytes: 2233
-    executed_prompt_provenance: verified-local
+    executed_prompt_provenance: NOT_VERIFIED
     session_reference_status: RECORDED
     session_evidence_ref: "14-ai-development/work-items/AID-2027-121/session-evidence.md"
+
 implementation:
   status: IMPLEMENTED
   summary: >-
@@ -88,11 +93,12 @@ implementation:
     - "14-ai-development/work-items/AID-2027-121/session-evidence.md"
   tests:
     - "Local governance validators: scripts/governance/session_evidence/validate.py, check_work_item_manifest_schema.py, check_work_item_registry.py, check_session_identity.py, check_document_management.py, check_bilingual_docs.py, check_source_revision_pointers.py, check_markdown_link_integrity.py."
+
 review:
   required: true
   status: PENDING
   implementation_identity: "622d3e40-6072-4f5f-98a9-65fa4670d6ec"
-  reviewer_identity: verified-local
+  reviewer_identity: NOT_ASSIGNED
   evidence_refs:
     - "14-ai-development/work-items/AID-2027-121/session-evidence.md"
     - "14-ai-development/work-items/AID-2027-121/prompt-v1.md"

@@ -45,10 +45,14 @@ document_metadata:
     en: null
     zh-CN: null
 ---
+
 # Session Evidence — AID-2027-121 (Issue #3228 / PR #3370)
+
 ## Session role / use case
+
 - Role: `implementation_authoring`
 - Scope: Author standalone pure-architecture companion contract `10-storage-consistency/forget-t2-streaming-and-vector-binary-encoding-contract.md` and its 1-to-1 EN/ZH bilingual mirrors (`docs/en/10-storage-consistency/forget-t2-streaming-and-vector-binary-encoding-contract.md`, `docs/zh-CN/10-storage-consistency/forget-t2-streaming-and-vector-binary-encoding-contract.md`) for Issue #3228, and register `AID-2027-121` governance evidence without modifying `crates/**`, `*.rs`, `Cargo.*`, or `14-ai-development/work-items/INDEX.md`.
+
 ## Session identity
 
 implementing_ai_session: 622d3e40-6072-4f5f-98a9-65fa4670d6ec
@@ -59,7 +63,7 @@ implementing_ai_session: 622d3e40-6072-4f5f-98a9-65fa4670d6ec
 - Repository: `oahcom/AiMemoryBrainArchitecture`
 - Related Issue: `#3228` (Issue AI-assisted work: `YES`, pure-architecture replacement for `#3136`)
 - Pull Request: `#3370`
-- Target base branch: `release/2026-12-11` (base SHA: `88ec0983d2d39b085fe346dda07566c610d26a84`)
+- Target base branch: `release/2026-12-11` (base SHA: `88ec0983d2d39b085fe346dda07566c610d26a84`; rolled forward from `release/2026-12-10` per daily release train while preserving immutable `prompt-v1.md`)
 
 ## Actual AI input
 
@@ -67,7 +71,7 @@ implementing_ai_session: 622d3e40-6072-4f5f-98a9-65fa4670d6ec
   - Prompt SHA-256: `e31da5b38e984f9f817c4ff96eac58746d33bafbf8227196048924b138f4cc15`
   - Prompt bytes: `2233`
   - Prompt Git blob SHA: `b4e263fb0b391a6e7ba02debc84298bc1b81d5a3`
-- Prompt provenance: `verified-local` (reconstructed task prompt snapshot recorded at evidence-registration time).
+- Prompt provenance: `NOT_VERIFIED` (reconstructed task prompt snapshot recorded at evidence-registration time).
 
 ## AI-visible output
 
