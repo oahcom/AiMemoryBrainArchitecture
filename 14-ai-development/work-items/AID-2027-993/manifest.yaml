@@ -1,0 +1,134 @@
+work_item_id: AID-2027-993
+title: "BMCP H idempotency and fence contract gaps Work Item registration (PR #3597)"
+class: DOC
+risk: UNASSESSED
+risk_rationale: >-
+  Registers an independent 1-to-1 Work Item (AID-2027-993) for pure-architecture
+  BMCP protocol specification PR #3597 (Closes #3324, historical umbrella #1873)
+  covering 17 existing documentation/baseline files plus 3 Work Item evidence
+  files. Does not modify crates/**, 14-ai-development/work-items/INDEX.md, or
+  post-cutoff Issue #3324. No human Owner risk assessment is recorded.
+status: IN_PROGRESS
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: >-
+  User-authorized Work Item registration and Session Evidence governance closure
+  for PR #3597 (Closes #3324, umbrella #1873) targeting release/2026-12-11.
+
+date: "2026-12-10"
+repository: oahcom/AiMemoryBrainArchitecture
+pull_request: 3597
+base_branch: release/2026-12-11
+
+scope:
+  objective: >-
+    Bind PR #3597 (08-bmcp-protocol H idempotency and fence contract gaps) 1-to-1
+    to AID-2027-993 with complete manifest, prompt snapshot, and session-evidence
+    files on release/2026-12-11.
+  in_scope:
+    - "08-bmcp-protocol/phase-3.8-h-rj-hw-01-fence-state-version-issuer-binding-addendum.md"
+    - "docs/en/08-bmcp-protocol/phase-3.8-h-rj-hw-01-fence-state-version-issuer-binding-addendum.md"
+    - "docs/zh-CN/08-bmcp-protocol/phase-3.8-h-rj-hw-01-fence-state-version-issuer-binding-addendum.md"
+    - "08-bmcp-protocol/h-idempotency-namespace-and-replay-boundary-contract.md"
+    - "08-bmcp-protocol/owner-snapshot-namespace-and-fence-currentness-contract.md"
+    - "docs/en/08-bmcp-protocol/h-idempotency-namespace-and-replay-boundary-contract.md"
+    - "docs/en/08-bmcp-protocol/owner-snapshot-namespace-and-fence-currentness-contract.md"
+    - "docs/zh-CN/08-bmcp-protocol/h-idempotency-namespace-and-replay-boundary-contract.md"
+    - "docs/zh-CN/08-bmcp-protocol/owner-snapshot-namespace-and-fence-currentness-contract.md"
+    - "14-ai-development/work-items/AID-2027-993/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-993/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-993/session-evidence.md"
+  out_of_scope:
+    - "Modifying crates/**, 00-governance/**, or 14-ai-development/work-items/INDEX.md."
+    - "Editing post-cutoff Issue #3324 body after PR cross-reference."
+  acceptance_criteria:
+    - "AID-2027-993 has a create-only A claim ref and origin/work-item-claims projection bound to PR #3597."
+    - "All 17 external paths changed by PR #3597 are explicitly declared in manifest.yaml and pass check_work_item_documentation_links.py with 0 violations."
+    - "GOV-DOC-001, GOV-DOC-002, Session Evidence, Work item ID claim, and Test reachability pass locally."
+
+evidence:
+  record: "14-ai-development/work-items/AID-2027-993/session-evidence.md"
+  prompt: "14-ai-development/work-items/AID-2027-993/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2027-993/session-evidence.md"
+  implementation: NOT_APPLICABLE
+
+documentation:
+  - path: "08-bmcp-protocol/phase-3.8-h-rj-hw-01-fence-state-version-issuer-binding-addendum.md"
+    relationship: reference
+  - path: "docs/en/08-bmcp-protocol/phase-3.8-h-rj-hw-01-fence-state-version-issuer-binding-addendum.md"
+    relationship: reference
+  - path: "docs/zh-CN/08-bmcp-protocol/phase-3.8-h-rj-hw-01-fence-state-version-issuer-binding-addendum.md"
+    relationship: reference
+  - path: "08-bmcp-protocol/h-idempotency-namespace-and-replay-boundary-contract.md"
+    relationship: design
+  - path: "08-bmcp-protocol/owner-snapshot-namespace-and-fence-currentness-contract.md"
+    relationship: design
+  - path: "docs/en/08-bmcp-protocol/h-idempotency-namespace-and-replay-boundary-contract.md"
+    relationship: reference
+  - path: "docs/en/08-bmcp-protocol/owner-snapshot-namespace-and-fence-currentness-contract.md"
+    relationship: reference
+  - path: "docs/zh-CN/08-bmcp-protocol/h-idempotency-namespace-and-replay-boundary-contract.md"
+    relationship: reference
+  - path: "docs/zh-CN/08-bmcp-protocol/owner-snapshot-namespace-and-fence-currentness-contract.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-993/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-993/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-993/session-evidence.md"
+    relationship: evidence
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    Pure-architecture BMCP H idempotency and fence contract specification across
+    17 existing files plus 3 AID-2027-993 Work Item bundle files. Zero Rust or
+    runtime code modified.
+  files_changed:
+    - "08-bmcp-protocol/h-idempotency-namespace-and-replay-boundary-contract.md"
+    - "08-bmcp-protocol/owner-snapshot-namespace-and-fence-currentness-contract.md"
+    - "docs/en/08-bmcp-protocol/h-idempotency-namespace-and-replay-boundary-contract.md"
+    - "docs/en/08-bmcp-protocol/owner-snapshot-namespace-and-fence-currentness-contract.md"
+    - "docs/zh-CN/08-bmcp-protocol/h-idempotency-namespace-and-replay-boundary-contract.md"
+    - "docs/zh-CN/08-bmcp-protocol/owner-snapshot-namespace-and-fence-currentness-contract.md"
+  tests:
+    - "python3 scripts/check_bilingual_docs.py"
+    - "python3 scripts/check_document_management.py --require-changed origin/release/2026-12-11"
+    - "python3 scripts/ci/check_work_item_documentation_links.py --root . --tree HEAD --all"
+    - "python3 scripts/ci/check_test_reachability.py"
+
+session_evidence:
+  - role: "Worker session for AID-2027-993 1-to-1 Work Item registration on PR #3597."
+    issue_refs:
+      - "#1873"
+    implementing_ai_session: NOT_AVAILABLE
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-993/prompt-v1.md"
+    executed_prompt_sha256: "fd680c3a3623296d32d050db3fae8456b93b48149753d51bb5af2919731b5ecc"
+    executed_prompt_bytes: 1493
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-993/session-evidence.md"
+
+prompt_file: "14-ai-development/work-items/AID-2027-993/prompt-v1.md"
+prompt_sha256: "fd680c3a3623296d32d050db3fae8456b93b48149753d51bb5af2919731b5ecc"
+prompt_bytes: 1493
+prompt_file_blob_sha: "1a42680f0ad062a7b97520810df6f2c256d3793f"
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-993/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-993/prompt-v1.md"
+  blocker_reason: "Independent cold-start reviews and Owner acceptance are not claimed by this Work Item; no reviewer UUID or approval is fabricated."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
