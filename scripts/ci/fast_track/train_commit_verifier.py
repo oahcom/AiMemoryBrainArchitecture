@@ -572,7 +572,7 @@ class TrainCommitVerifier:
             )
 
         try:
-            expires_at = parse_iso_utc(receipt.expires_at)
+            expires_at = parse_iso_utc(receipt.expires_at, require_tz=True)
         except ValueError as exc:
             return CommitVerificationResult(
                 commit_sha=commit_sha,

@@ -31,6 +31,7 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           BASE_REF: ${{ github.base_ref }}
           HEAD_REF: ${{ github.head_ref }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           set -euo pipefail
           export GIT_CONFIG_COUNT=1
@@ -38,7 +39,8 @@ jobs:
           export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)"
           git fetch --no-tags origin \
             "+refs/heads/${BASE_REF}:refs/remotes/origin/${BASE_REF}" \
-            "+refs/heads/${HEAD_REF}:refs/remotes/origin/${HEAD_REF}"
+            "+refs/heads/${HEAD_REF}:refs/remotes/origin/${HEAD_REF}" \
+            "${HEAD_SHA}"
           if git ls-remote --exit-code --refs origin "refs/fast-track/receipts/*" >/dev/null 2>&1; then
             git fetch origin "+refs/fast-track/receipts/*:refs/fast-track/receipts/*"
           else
@@ -80,10 +82,11 @@ jobs:
           FAST_TRACK_AUTOMERGE_ACTOR_ID: ${{ vars.FAST_TRACK_AUTOMERGE_ACTOR_ID || '41898282' }}
           BASE_REF: ${{ github.base_ref }}
           HEAD_REF: ${{ github.head_ref }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           python3 -m scripts.ci.fast_track.train_exempt_gate \
             --base-ref "origin/$BASE_REF" \
-            --head-ref "origin/$HEAD_REF" \
+            --head-ref "$HEAD_SHA" \
             --target-branch "$HEAD_REF" \
             --output-json "fast-track-train-manifest.json" \
             --github-output "${GITHUB_OUTPUT}" \

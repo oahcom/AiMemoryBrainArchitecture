@@ -69,6 +69,7 @@ class MockFastTrackTransport:
         patch_id_error: Exception | None = None,
         patch_id: str = "d" * 40,
         receipt_commit_sha: str = "e" * 40,
+        changed_files: list[dict] | None = None,
     ) -> None:
         self.pr = pr
         self.check_runs = check_runs
@@ -78,11 +79,19 @@ class MockFastTrackTransport:
         self.patch_id_error = patch_id_error
         self.patch_id = patch_id
         self.receipt_commit_sha = receipt_commit_sha
+        self.changed_files = (
+            changed_files
+            if changed_files is not None
+            else [{"filename": "01-system-architecture/spec.md", "status": "modified"}]
+        )
         self.merge_calls: list[dict] = []
         self.persisted_refs: list[dict] = []
 
     def get_pull_request(self, repo: str, pr_number: int) -> dict:
         return dict(self.pr)
+
+    def list_pull_request_files(self, repo: str, pr_number: int) -> list[dict]:
+        return list(self.changed_files)
 
     def list_check_runs(self, repo: str, head_sha: str) -> list[dict]:
         return list(self.check_runs)
@@ -170,6 +179,7 @@ class SerialAutomergeEngineTest(unittest.TestCase):
             "repo": self.REPO,
             "pr_number": self.PR_NUMBER,
             "base_branch": "release/2026-12-10",
+            "base_sha": self.BASE_SHA,
             "head_sha": self.HEAD_SHA,
             "required_owners": ["alice", "bob"],
             "acks": [
@@ -770,6 +780,93 @@ class SerialAutomergeEngineTest(unittest.TestCase):
                     )
             self.assertEqual(err_ctx.exception.code, "PATCH_ID_COMPUTE_FAILED")
             self.assertEqual(mock_sleep2.call_count, 2)
+
+    def test_r3_p0_2_rejects_pr_modifying_fast_track_workflow_files(self) -> None:
+        for bad_files in (
+            [{"filename": ".github/workflows/fast-track-owner-ack.yml", "status": "modified"}],
+            [
+                {
+                    "filename": "01-system-architecture/spec.md",
+                    "previous_filename": ".github/workflows/fast-track-automerge.yml",
+                    "status": "renamed",
+                }
+            ],
+            [{"filename": "./.GITHUB/WORKFLOWS/FAST-TRACK-TRAIN-VERIFY.YML", "status": "modified"}],
+        ):
+            transport = MockFastTrackTransport(
+                pr=self._base_pr(),
+                check_runs=_all_green_checks(),
+                changed_files=bad_files,
+            )
+            with self.assertRaises(AutomergeError) as ctx:
+                execute_serial_automerge(
+                    transport=transport,
+                    repo=self.REPO,
+                    pr_number=self.PR_NUMBER,
+                    verdict=self._base_verdict(),
+                    hmac_secret=self.SECRET,
+                    worker_session_id="worker-3858",
+                    automerge_actor_id="41898282",
+                )
+            self.assertEqual(ctx.exception.code, "FORBIDDEN_FAST_TRACK_WORKFLOW_MODIFICATION")
+            self.assertEqual(len(transport.merge_calls), 0)
+
+    def test_r3_p1_1_rejects_verdict_base_sha_mismatch_replay(self) -> None:
+        transport = MockFastTrackTransport(
+            pr=self._base_pr(base_sha="9" * 40),
+            check_runs=_all_green_checks(),
+        )
+        with self.assertRaises(AutomergeError) as ctx:
+            execute_serial_automerge(
+                transport=transport,
+                repo=self.REPO,
+                pr_number=self.PR_NUMBER,
+                verdict=self._base_verdict(base_sha=self.BASE_SHA),
+                hmac_secret=self.SECRET,
+                worker_session_id="worker-3858",
+                automerge_actor_id="41898282",
+            )
+        self.assertEqual(ctx.exception.code, "BASE_SHA_MISMATCH")
+        self.assertEqual(len(transport.merge_calls), 0)
+
+        # Missing base_sha in verdict is also rejected fail-closed.
+        verdict_no_base_sha = self._base_verdict()
+        verdict_no_base_sha.pop("base_sha")
+        with self.assertRaises(AutomergeError) as ctx_missing:
+            execute_serial_automerge(
+                transport=transport,
+                repo=self.REPO,
+                pr_number=self.PR_NUMBER,
+                verdict=verdict_no_base_sha,
+                hmac_secret=self.SECRET,
+                worker_session_id="worker-3858",
+                automerge_actor_id="41898282",
+            )
+        self.assertEqual(ctx_missing.exception.code, "INVALID_VERDICT_BASE_SHA")
+        self.assertEqual(len(transport.merge_calls), 0)
+
+    def test_r3_p2_4_merge_api_missing_or_non_true_merged_flag_fails_closed(self) -> None:
+        for bad_resp in (
+            {"sha": self.MERGE_SHA},
+            {"merged": None, "sha": self.MERGE_SHA},
+            {"merged": "true", "sha": self.MERGE_SHA},
+            {"merged": False, "sha": self.MERGE_SHA},
+        ):
+            transport = MockFastTrackTransport(
+                pr=self._base_pr(),
+                check_runs=_all_green_checks(),
+                merge_response=bad_resp,
+            )
+            with self.assertRaises(CasShaMismatchError):
+                execute_serial_automerge(
+                    transport=transport,
+                    repo=self.REPO,
+                    pr_number=self.PR_NUMBER,
+                    verdict=self._base_verdict(),
+                    hmac_secret=self.SECRET,
+                    worker_session_id="worker-3858",
+                    automerge_actor_id="41898282",
+                )
 
 
 if __name__ == "__main__":

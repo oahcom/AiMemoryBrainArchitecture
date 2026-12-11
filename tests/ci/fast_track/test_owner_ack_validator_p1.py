@@ -679,6 +679,51 @@ class TestOwnerAckValidatorP1Fixes(unittest.TestCase):
             self.assertFalse(v_path["eligible"])
             self.assertFalse(v_path["fast_track_eligible"])
 
+    def test_r3_p1_1_and_p2_3_base_sha_bound_and_timeout_or_context_error_always_exit_1(self) -> None:
+        ack_body = _make_ack_comment_body(
+            owner="A",
+            owner_login="oahcom",
+            owner_session_id=UUID_OWNER_A,
+        )
+        verdict = validate_owner_acks(
+            repo=REPO,
+            pr_number=PR_NUMBER,
+            base_branch=BASE_BRANCH,
+            base_sha=BASE_SHA,
+            head_sha=HEAD_SHA,
+            head_commit_timestamp=HEAD_TS,
+            pr_author="oahcom",
+            required_owners=["A"],
+            reviews=[],
+            comments=[{"author_login": "oahcom", "created_at": ACK_TS, "is_minimized": False, "body": ack_body}],
+            ratchet_context=_base_ratchet_ctx(),
+            now=EVAL_NOW,
+        )
+        self.assertEqual(verdict["base_sha"], BASE_SHA)
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            # GitHubContextError exits 1 even WITHOUT --strict.
+            out_ctx = os.path.join(tmpdir, "ctx_no_strict.json")
+            with mock.patch.dict(os.environ, {"GITHUB_TOKEN": "tok"}, clear=False), mock.patch(
+                "scripts.ci.fast_track.owner_ack_validator._load_context_from_github",
+                side_effect=GitHubContextError("missing_governed_session_ratchet_on_base"),
+            ):
+                rc_ctx = cli_main(["--repo", REPO, "--pr-number", str(PR_NUMBER), "--output-json", out_ctx])
+            self.assertEqual(rc_ctx, 1)
+
+            # TimeoutError exits 1 and writes fallback verdict JSON.
+            out_to = os.path.join(tmpdir, "timeout.json")
+            with mock.patch.dict(os.environ, {"GITHUB_TOKEN": "tok"}, clear=False), mock.patch(
+                "scripts.ci.fast_track.owner_ack_validator._load_context_from_github",
+                side_effect=TimeoutError("read timed out"),
+            ):
+                rc_to = cli_main(["--repo", REPO, "--pr-number", str(PR_NUMBER), "--output-json", out_to])
+            self.assertEqual(rc_to, 1)
+            with open(out_to, "r", encoding="utf-8") as fh:
+                v_to = json.load(fh)
+            self.assertEqual(v_to["fast_track_status"], STATUS_FALLBACK)
+            self.assertTrue(any("github_transport_error:TimeoutError" in f for f in v_to["failures"]))
+
     def test_p1_9_cli_strict_missing_args_and_http_url_errors_fail_closed(self) -> None:
         with tempfile.TemporaryDirectory() as tmpdir:
             out_json = os.path.join(tmpdir, "verdict.json")

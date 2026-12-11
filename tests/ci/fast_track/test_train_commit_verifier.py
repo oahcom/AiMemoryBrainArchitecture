@@ -696,5 +696,12 @@ class SubprocessGitClientReceiptRefTest(unittest.TestCase):
                 with self.assertRaises(TrainVerificationIncompleteError):
                     client.compute_patch_id(commit)
 
+    def test_r3_p2_2_naive_expires_at_timestamp_rejected(self) -> None:
+        # parse_iso_utc(..., require_tz=True) must reject timezone-naive timestamps.
+        from scripts.ci.fast_track.receipt_signer import parse_iso_utc
+
+        with self.assertRaises(ValueError):
+            parse_iso_utc("2026-12-11T12:00:00", require_tz=True)
+
 if __name__ == "__main__":
     unittest.main()

@@ -29,6 +29,7 @@ from __future__ import annotations
 import argparse
 from datetime import datetime, timedelta, timezone
 import hashlib
+import http.client
 import json
 import os
 import re
@@ -241,6 +242,7 @@ def validate_owner_acks(
     reviews: Sequence[Mapping[str, Any]],
     comments: Sequence[Mapping[str, Any]],
     base_branch: str = "",
+    base_sha: str = "",
     ratchet_context: SessionIdentityRatchetContext | None = None,
     ack_ttl_hours: int = ACK_TTL_HOURS,
     now: datetime | None = None,
@@ -486,6 +488,7 @@ def validate_owner_acks(
         "repo": repo,
         "pr_number": pr_number,
         "base_branch": str(base_branch or "").strip(),
+        "base_sha": str(base_sha or "").strip().lower(),
         "head_sha": head_sha,
         "bound_head_sha": head_sha,
         "required_owners": [f"owner:{o}" for o in norm_required],
@@ -813,6 +816,7 @@ def _load_context_from_github(repo: str, pr_number: int, token: str) -> dict[str
         "repo": repo,
         "pr_number": pr_number,
         "base_branch": base_branch,
+        "base_sha": base_sha,
         "head_sha": head_sha,
         "head_commit_timestamp": head_commit_ts,
         "pr_author": pr_author,
@@ -842,6 +846,7 @@ def _emit_fallback_verdict(
         "repo": repo,
         "pr_number": pr_number,
         "base_branch": "",
+        "base_sha": "",
         "failures": list(failures),
     }
     fallback_json = json.dumps(fallback, indent=2, sort_keys=True)
@@ -902,6 +907,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             data = _load_context_from_github(args.repo, pr_num, token)
         except GitHubContextError as exc:
             context_error = f"github_context_error:{exc}"
+            force_nonzero = True
             data = {}
         except urllib.error.HTTPError as exc:
             context_error = f"github_http_error:HTTP_{exc.code}"
@@ -909,6 +915,10 @@ def main(argv: Sequence[str] | None = None) -> int:
             data = {}
         except urllib.error.URLError as exc:
             context_error = f"github_url_error:{exc.reason}"
+            force_nonzero = True
+            data = {}
+        except (TimeoutError, OSError, http.client.HTTPException) as exc:
+            context_error = f"github_transport_error:{type(exc).__name__}:{exc}"
             force_nonzero = True
             data = {}
 
@@ -961,6 +971,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         repo=data["repo"],
         pr_number=int(data["pr_number"]),
         base_branch=str(data.get("base_branch") or ""),
+        base_sha=str(data.get("base_sha") or ""),
         head_sha=data["head_sha"],
         head_commit_timestamp=data["head_commit_timestamp"],
         pr_author=data["pr_author"],

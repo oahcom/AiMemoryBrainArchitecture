@@ -132,6 +132,9 @@ class FastTrackTransport(Protocol):
     def get_pull_request(self, repo: str, pr_number: int) -> Mapping[str, Any]:
         """Fetch PR metadata (base_branch, base_sha, head_sha, draft, mergeable, labels)."""
 
+    def list_pull_request_files(self, repo: str, pr_number: int) -> Sequence[Mapping[str, Any]]:
+        """Fetch changed file entries for the pull request."""
+
     def list_check_runs(self, repo: str, head_sha: str) -> Sequence[Mapping[str, Any]]:
         """Fetch CI check runs for head_sha."""
 
@@ -249,7 +252,27 @@ class GitHubRestTransport:
             "mergeable": mergeable_state,
             "labels": [lbl["name"] for lbl in data.get("labels", []) if isinstance(lbl, Mapping) and "name" in lbl],
             "state": data.get("state", ""),
+            "changed_files": data.get("changed_files"),
         }
+
+    def list_pull_request_files(self, repo: str, pr_number: int) -> Sequence[Mapping[str, Any]]:
+        files: list[Mapping[str, Any]] = []
+        page = 1
+        while True:
+            _, batch = self._request(
+                "GET",
+                f"/repos/{repo}/pulls/{pr_number}/files?per_page=100&page={page}",
+            )
+            if not isinstance(batch, list):
+                raise AutomergeError(
+                    "INVALID_PR_FILES_RESPONSE",
+                    f"Expected list from PR files API for PR #{pr_number}.",
+                )
+            files.extend(batch)
+            if len(batch) < 100:
+                break
+            page += 1
+        return files
 
     def list_check_runs(self, repo: str, head_sha: str) -> Sequence[Mapping[str, Any]]:
         check_runs: list[Mapping[str, Any]] = []
@@ -458,6 +481,12 @@ def validate_ack_verdict(
             "INVALID_BASE_BRANCH",
             f"verdict.base_branch {verdict_base_branch!r} does not match ^release/\\d{{4}}-\\d{{2}}-\\d{{2}}$.",
         )
+    verdict_base_sha = verdict.get("base_sha")
+    if not isinstance(verdict_base_sha, str) or not SHA40_RE.fullmatch(verdict_base_sha.strip()):
+        raise AutomergeError(
+            "INVALID_VERDICT_BASE_SHA",
+            f"verdict.base_sha must be an exact 40-char hex SHA, got {verdict_base_sha!r}.",
+        )
     head_sha = verdict.get("head_sha")
     if not isinstance(head_sha, str) or not SHA40_RE.fullmatch(head_sha):
         raise AutomergeError(
@@ -529,6 +558,7 @@ def validate_pr_state(
     *,
     expected_head_sha: str,
     expected_base_branch: str | None = None,
+    expected_base_sha: str | None = None,
 ) -> tuple[str, str]:
     """Validate PR draft status, mergeability, labels, base branch, and head SHA."""
     base_branch = str(pr.get("base_branch", ""))
@@ -570,8 +600,56 @@ def validate_pr_state(
     base_sha = str(pr.get("base_sha", "")).lower()
     if not SHA40_RE.fullmatch(base_sha):
         raise AutomergeError("INVALID_BASE_SHA", f"PR base_sha must be 40-char hex, got {base_sha!r}.")
+    if expected_base_sha is not None and base_sha != expected_base_sha.strip().lower():
+        raise AutomergeError(
+            "BASE_SHA_MISMATCH",
+            f"PR base_sha {base_sha!r} does not match verified verdict base_sha {expected_base_sha!r}; "
+            "release branch advanced, refusing stale ACK replay.",
+        )
 
     return base_branch, base_sha
+
+
+FORBIDDEN_FAST_TRACK_WORKFLOW_PREFIX = ".github/workflows/fast-track-"
+
+
+def validate_pr_changed_files_for_fast_track(
+    changed_files: Sequence[Mapping[str, Any]],
+    *,
+    declared_changed_files: int | None = None,
+) -> None:
+    """Fail-closed guard: PRs modifying .github/workflows/fast-track-* cannot auto-merge."""
+    if not changed_files:
+        raise AutomergeError(
+            "EMPTY_PR_CHANGED_FILES",
+            "PR changed_files list is empty; refusing fast-track automerge fail-closed.",
+        )
+    if isinstance(declared_changed_files, int) and declared_changed_files != len(changed_files):
+        raise AutomergeError(
+            "PR_CHANGED_FILES_COUNT_MISMATCH",
+            f"PR declared changed_files={declared_changed_files} != loaded={len(changed_files)}.",
+        )
+    for entry in changed_files:
+        if not isinstance(entry, Mapping):
+            raise AutomergeError("INVALID_PR_FILE_ENTRY", "PR changed_files entry must be a mapping.")
+        filename = entry.get("filename")
+        if not isinstance(filename, str) or not filename.strip():
+            raise AutomergeError("INVALID_PR_FILE_ENTRY", "PR changed_files entry missing filename.")
+        candidates = [filename]
+        prev = entry.get("previous_filename")
+        if isinstance(prev, str) and prev.strip():
+            candidates.append(prev)
+        for raw_path in candidates:
+            norm = raw_path.strip().replace("\\", "/")
+            while norm.startswith("./"):
+                norm = norm[2:]
+            norm = norm.lstrip("/")
+            if norm.lower().startswith(FORBIDDEN_FAST_TRACK_WORKFLOW_PREFIX):
+                raise AutomergeError(
+                    "FORBIDDEN_FAST_TRACK_WORKFLOW_MODIFICATION",
+                    f"PR touches fast-track workflow definition {raw_path!r}; "
+                    "fast-track automerge is forbidden, require strict manual Owner review.",
+                )
 
 
 def build_receipt_ref(pr_number: int, head_sha: str) -> str:
@@ -614,12 +692,21 @@ def execute_serial_automerge(
         expected_pr_number=pr_number,
     )
     verdict_base_branch = str(verdict["base_branch"]).strip()
+    verdict_base_sha = str(verdict["base_sha"]).strip().lower()
 
     pr = transport.get_pull_request(repo, pr_number)
     base_branch, base_sha = validate_pr_state(
         pr,
         expected_head_sha=verified_head_sha,
         expected_base_branch=verdict_base_branch,
+        expected_base_sha=verdict_base_sha,
+    )
+
+    changed_files = transport.list_pull_request_files(repo, pr_number)
+    declared_count = pr.get("changed_files")
+    validate_pr_changed_files_for_fast_track(
+        changed_files,
+        declared_changed_files=declared_count if isinstance(declared_count, int) else None,
     )
 
     check_runs = transport.list_check_runs(repo, verified_head_sha)
@@ -658,9 +745,10 @@ def execute_serial_automerge(
         expected_head_sha=verified_head_sha,
         merge_method="squash",
     )
-    if merge_resp.get("merged") is False:
+    if merge_resp.get("merged") is not True:
         raise CasShaMismatchError(
-            f"Merge API returned merged=False for PR #{pr_number}: {merge_resp.get('message', '')}"
+            f"Merge API did not confirm merged=True for PR #{pr_number} "
+            f"(got merged={merge_resp.get('merged')!r}): {merge_resp.get('message', '')}"
         )
 
     merge_commit_sha = str(merge_resp.get("sha", "")).lower()
