@@ -1,0 +1,125 @@
+work_item_id: AID-2027-1140
+title: 'fix(ci): issue-closure reconcile enforcement & BMCP version-lifecycle refs (split from PR #3941)'
+class: TOOLING
+risk: UNASSESSED
+risk_rationale: 'Reuses claimed Work Item AID-2027-1140 for the 9 orthogonal files split out of PR #3941; zero edits to crates/**
+  or INDEX.md. No human Owner risk assessment is recorded.'
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: 'Lossless split of 9 orthogonal issue-closure-reconcile and BMCP version-lifecycle doc files from PR #3941 targeting
+  release/2026-12-12.'
+date: '2026-12-12'
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: release/2026-12-12
+base_commit_sha: f94672bc821368861de3e97bbacef293c9b67efd
+scope:
+  objective: 'Deliver the 9 orthogonal issue-closure-reconcile, audit client, workflow, and BMCP version-lifecycle documentation
+    changes split from PR #3941 under AID-2027-1140.'
+  in_scope:
+  - .github/workflows/issue-closure-audit.yml
+  - 08-bmcp-protocol/version-lifecycle-state-machine.md
+  - 14-ai-development/work-items/AID-2027-1140/manifest.yaml
+  - 14-ai-development/work-items/AID-2027-1140/prompt-v1.md
+  - 14-ai-development/work-items/AID-2027-1140/session-evidence.md
+  - docs/en/08-bmcp-protocol/version-lifecycle-state-machine.md
+  - docs/zh-CN/08-bmcp-protocol/version-lifecycle-state-machine.md
+  - scripts/ci/check_issue_closure_audit.py
+  - scripts/ci/issue_closure_audit_clients.py
+  - scripts/ci/issue_closure_reconcile.py
+  - scripts/ci/test_check_issue_closure_audit.py
+  - scripts/ci/test_issue_closure_reconcile.py
+  out_of_scope:
+  - Modifying crates/** or 14-ai-development/work-items/INDEX.md.
+  - Modifying historical AID-2026-* manifests.
+  - Unlocking or merging directly into main.
+  acceptance_criteria:
+  - AID-2027-1140 reuses existing claim ref origin/aid-claims/AID-2027-1140 with 12 total changed files (<= 30, 0 crates/**).
+  - All local governance, bilingual, source-pointer, test-reachability, session-identity, and unit-test gates exit 0.
+evidence:
+  record: 14-ai-development/work-items/AID-2027-1140/session-evidence.md
+  prompt: 14-ai-development/work-items/AID-2027-1140/prompt-v1.md
+  session: 14-ai-development/work-items/AID-2027-1140/session-evidence.md
+  implementation: NOT_APPLICABLE
+documentation:
+- path: .github/workflows/issue-closure-audit.yml
+  relationship: reference
+- path: 08-bmcp-protocol/version-lifecycle-state-machine.md
+  relationship: design
+- path: 14-ai-development/work-items/AID-2027-1140/manifest.yaml
+  relationship: evidence
+- path: 14-ai-development/work-items/AID-2027-1140/prompt-v1.md
+  relationship: reference
+- path: 14-ai-development/work-items/AID-2027-1140/session-evidence.md
+  relationship: evidence
+- path: docs/en/08-bmcp-protocol/version-lifecycle-state-machine.md
+  relationship: reference
+- path: docs/zh-CN/08-bmcp-protocol/version-lifecycle-state-machine.md
+  relationship: reference
+- path: scripts/ci/check_issue_closure_audit.py
+  relationship: implementation
+- path: scripts/ci/issue_closure_audit_clients.py
+  relationship: implementation
+- path: scripts/ci/issue_closure_reconcile.py
+  relationship: implementation
+- path: scripts/ci/test_check_issue_closure_audit.py
+  relationship: evidence
+- path: scripts/ci/test_issue_closure_reconcile.py
+  relationship: evidence
+implementation:
+  status: IMPLEMENTED
+  summary: 'Extracts issue-closure-audit reconcile enforcement, audit clients, unit tests, and BMCP version-lifecycle documentation
+    updates from PR #3941 under AID-2027-1140.'
+  files_changed:
+  - .github/workflows/issue-closure-audit.yml
+  - 08-bmcp-protocol/version-lifecycle-state-machine.md
+  - docs/en/08-bmcp-protocol/version-lifecycle-state-machine.md
+  - docs/zh-CN/08-bmcp-protocol/version-lifecycle-state-machine.md
+  - scripts/ci/check_issue_closure_audit.py
+  - scripts/ci/issue_closure_audit_clients.py
+  - scripts/ci/issue_closure_reconcile.py
+  - scripts/ci/test_check_issue_closure_audit.py
+  - scripts/ci/test_issue_closure_reconcile.py
+  tests:
+  - python3 scripts/ci/test_check_issue_closure_audit.py
+  - python3 scripts/ci/test_issue_closure_reconcile.py
+  - python3 scripts/ci/check_test_reachability.py
+  - python3 scripts/ci/check_repository_hygiene.py
+  - python3 scripts/ci/check_work_item_manifest_schema.py
+  - python3 scripts/ci/check_work_item_documentation_links.py
+  - python3 scripts/check_bilingual_docs.py
+  - python3 scripts/check_source_revision_pointers.py
+  - python3 scripts/ci/check_session_identity.py --preflight
+session_evidence:
+- role: 'Worker session for AID-2027-1140 follow-up PR split from PR #3941.'
+  issue_refs:
+  - '#1872'
+  implementing_ai_session: 8dac2fbf-12f8-4a35-a0d9-5ae124f99537
+  executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-1140/prompt-v1.md
+  executed_prompt_sha256: 910e193959b8c44334388154d0da550187bde3d91b23997aaa98a8ba44fd8870
+  executed_prompt_bytes: 1527
+  executed_prompt_provenance: VERIFIED
+  session_reference_status: RECORDED
+  session_evidence_ref: 14-ai-development/work-items/AID-2027-1140/session-evidence.md
+prompt_file: 14-ai-development/work-items/AID-2027-1140/prompt-v1.md
+prompt_sha256: 910e193959b8c44334388154d0da550187bde3d91b23997aaa98a8ba44fd8870
+prompt_bytes: 1527
+prompt_file_blob_sha: 4f25fd531d78fb7d4b55461997dd23f0629032ac
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+review:
+  required: true
+  status: PENDING
+  implementation_identity: 8dac2fbf-12f8-4a35-a0d9-5ae124f99537
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - 14-ai-development/work-items/AID-2027-1140/session-evidence.md
+    - 14-ai-development/work-items/AID-2027-1140/prompt-v1.md
+  blocker_reason: Independent cold-start reviews and Owner acceptance are not claimed by this Work Item.
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

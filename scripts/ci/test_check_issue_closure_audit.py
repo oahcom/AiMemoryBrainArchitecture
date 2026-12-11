@@ -999,6 +999,5 @@ class ActiveEnforcementTestCase(unittest.TestCase):
         self.assertEqual(len(client.deleted_comment_ids), 1)
         self.assertEqual(client.comments, [])
 
-
 if __name__ == "__main__":
     unittest.main()
