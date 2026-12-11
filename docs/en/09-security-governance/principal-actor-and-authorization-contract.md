@@ -42,7 +42,8 @@ document_metadata:
 
 - Owner: Session I
 - Document role: informative bilingual architecture mirror.
-- Canonical authority: [Root Principal, ActorRef and Authorization Contract](../../../09-security-governance/principal-actor-and-authorization-contract.md).
+- Source: [Root Principal, ActorRef and Authorization Contract](../../../09-security-governance/principal-actor-and-authorization-contract.md)
+- Source revision: 22b3675f503da9ba8498b47abd03e37d49b29f8a
 
 ## 1. Authority and decision status
 

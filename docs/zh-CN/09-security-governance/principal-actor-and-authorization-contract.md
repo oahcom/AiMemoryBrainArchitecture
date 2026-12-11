@@ -42,7 +42,8 @@ document_metadata:
 
 - Owner：Session I
 - 文档角色：Informative 双语架构镜像。
-- Canonical 权威来源：[根目录 Principal、ActorRef 与授权契约](../../../09-security-governance/principal-actor-and-authorization-contract.md)。
+- 源规范：[根目录 Principal、ActorRef 与授权契约](../../../09-security-governance/principal-actor-and-authorization-contract.md)
+- 源版本：22b3675f503da9ba8498b47abd03e37d49b29f8a
 
 ## 1. 权威来源与决策状态
 
