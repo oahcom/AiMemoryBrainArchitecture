@@ -80,18 +80,24 @@ AI-assisted implementation session (`d9ddba27-44e9-49d7-a53e-f50b940bde6e`) auth
 
 ## Actual AI input
 
-Frozen worker prompt recorded in `14-ai-development/work-items/AID-2027-1138/prompt-v1.md` (Issue `#1759` / `Refs #1875`: implement deterministic, fail-closed claim record reconciliation policy, CLI, offline unit tests, and workflow wiring without mutating protected refs under ruleset `28372909`).
+Frozen worker prompt recorded in `14-ai-development/work-items/AID-2027-1138/prompt-v1.md`:
 
-## Actual AI output
+```text
+# Executed Prompt Snapshot — AID-2027-1138 (Issue #1759)
 
-Added `scripts/ci/claim_reconciliation_policy.py` (11L), `scripts/ci/reconcile_work_item_claims.py` (621L), `scripts/ci/test_reconcile_work_item_claims.py` (323L), wired tests into `.github/workflows/work-item-id-claim.yml`, and registered `AID-2027-1138` work-item artifacts.
+Implement deterministic, fail-closed work-item claim record reconciliation tooling and policy for Issue #1759 (`chore(governance): reconcile the ledger-only, ref-only and multi-AID claim records`, `Refs #1875`) without violating branch protection ruleset `28372909` or mutating protected refs directly:
 
-## Key decisions
+1. Encode the Issue #1759 reconciliation policy (`scripts/ci/claim_reconciliation_policy.py`) covering the 4 approved historical multi-AID batch PRs (`#354`, `#625`, `#1056`, `#1067`) and all 12 Owner adjudication queue items (`Q01`..`Q12`).
+2. Implement `scripts/ci/reconcile_work_item_claims.py` (< 1000L) classifying all 6 Issue #1759 slices (A ref-only + duplicate branch/issue & null-issue detection, B tree-only, C B-only/null-PR, D multi-AID PR cardinality, E stale CLAIMED in tree, F ABANDONED without history), handling quarantine attestations and SHA-pinned orphan refs while failing closed (`exit 2`) on missing/corrupt authorities, supporting `--enforce-cardinality` (`exit 1`), resumable `--emit-plan` / `--resume-from`, and `--verify-post-migration`.
+3. Add comprehensive offline unit tests (`scripts/ci/test_reconcile_work_item_claims.py`, < 1000L) and wire them into `.github/workflows/work-item-id-claim.yml`.
+4. Register `AID-2027-1138`, pass all local CI validators (`RC=0`), open PR targeting `release/2026-12-12`, and verify live `scripts.governance.session_evidence.validate` (`RC=0`).
+```
 
-- Stored canonical reconciliation policy in `scripts/ci/claim_reconciliation_policy.py` (with optional `--policy <yaml>` override) to satisfy repository hygiene exact-path allowlists without weakening CI.
-- Enforced fail-closed exit code `2` on missing/corrupt authorities or unlisted orphan refs and exit code `1` on PR-to-AID cardinality violations.
-- Never mutates protected `aid-claims/*` refs or `work-item-claims` directly (ruleset `28372909`).
+## AI-visible output
 
-## Human verification and edits
-
-- Ran offline unit tests (`5/5 OK`), bilingual docs check, source revision pointers check, repository hygiene check, test reachability check (`174/174`), manifest parse (`743/743`), manifest schema check (`0` new noncompliance), session identity preflight (`PASS`), prompt-to-commit trace digest check, and live `scripts.governance.session_evidence.validate`.
+```text
+Added scripts/ci/claim_reconciliation_policy.py (11L), scripts/ci/reconcile_work_item_claims.py (621L),
+scripts/ci/test_reconcile_work_item_claims.py (323L), wired unit tests into .github/workflows/work-item-id-claim.yml,
+registered 14-ai-development/work-items/AID-2027-1138/{manifest.yaml,prompt-v1.md,session-evidence.md},
+claimed AID-2027-1138 for PR #4016 (#1759), and verified all local validators plus live session_evidence.validate (RC=0).
+```
