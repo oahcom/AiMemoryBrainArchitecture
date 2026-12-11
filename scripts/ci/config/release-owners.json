@@ -119,7 +119,8 @@
         "docs/en/00-governance/",
         "docs/zh-CN/00-governance/",
         "docs/en/09-security-governance/",
-        "docs/zh-CN/09-security-governance/"
+        "docs/zh-CN/09-security-governance/",
+        "tests/"
       ],
       "bilateral_path_keywords": [
         "forget",

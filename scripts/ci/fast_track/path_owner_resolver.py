@@ -44,7 +44,6 @@ FORBIDDEN_PREFIXES: tuple[str, ...] = ("crates/",)
 _SUPPLEMENTAL_DIRECTORY_OWNERS: dict[str, str] = {
     "11-roadmap-and-phases": "A",
     "ARCHITECTURE_ROADMAP.md": "A",
-    "tests": "A",
     ".governance": "I",
 }
 

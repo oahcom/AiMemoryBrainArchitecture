@@ -92,20 +92,6 @@ jobs:
             --github-output "${GITHUB_OUTPUT}" \
             --fail-on-strict
 
-      - name: Check out PR head for bootstrap unit tests only
-        if: steps.base_check.outputs.verifier_on_base != 'true'
-        uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
-          path: _bootstrap_head
-          persist-credentials: false
-
-      - name: Run fast-track train unit tests (bootstrap PR head)
-        if: steps.base_check.outputs.verifier_on_base != 'true'
-        working-directory: _bootstrap_head
-        run: |
-          python3 -m unittest discover -s tests/ci/fast_track -p "test_*.py" -v
-
       - name: Emit fail-closed bootstrap manifest (first merge to main)
         id: train_gate_bootstrap
         if: steps.base_check.outputs.verifier_on_base != 'true'

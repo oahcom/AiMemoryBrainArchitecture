@@ -248,6 +248,7 @@ def validate_owner_acks(
     now: datetime | None = None,
     diff_text: str | None = None,
     pr_body: str | None = None,
+    ack_run_id: str | int | None = None,
 ) -> dict[str, Any]:
     """Validate full Owner ACKs for a PR and return a fast_track_ack_verdict.v1 dict."""
     _ = pr_body  # Explicitly ignored: PR body must never be parsed for ACK blocks (L-02).
@@ -480,6 +481,12 @@ def validate_owner_acks(
         and _SHA40_RE.match(head_sha or "") is not None
     )
 
+    normalized_ack_run_id: str | None = None
+    if ack_run_id is not None and not isinstance(ack_run_id, bool):
+        candidate_run_id = str(ack_run_id).strip()
+        if candidate_run_id.isdigit() and int(candidate_run_id) > 0:
+            normalized_ack_run_id = candidate_run_id
+
     return {
         "schema_version": VERDICT_SCHEMA_VERSION,
         "fast_track_status": STATUS_ELIGIBLE if eligible else STATUS_FALLBACK,
@@ -491,6 +498,7 @@ def validate_owner_acks(
         "base_sha": str(base_sha or "").strip().lower(),
         "head_sha": head_sha,
         "bound_head_sha": head_sha,
+        "ack_run_id": normalized_ack_run_id,
         "required_owners": [f"owner:{o}" for o in norm_required],
         "approved_owners": [f"owner:{o}" for o in sorted(approved_by_owner)],
         "missing_owners": [f"owner:{o}" for o in missing_owners],
@@ -744,6 +752,31 @@ def _enrich_comments_minimized_via_graphql(
 def _load_context_from_github(repo: str, pr_number: int, token: str) -> dict[str, Any]:
     base = f"https://api.github.com/repos/{repo}/pulls/{pr_number}"
     pr_data = _github_api_request(base, token)
+    pr_labels = [
+        lbl["name"]
+        for lbl in (pr_data.get("labels") or [])
+        if isinstance(lbl, Mapping) and "name" in lbl
+    ]
+    if "fast-track" not in pr_labels:
+        base_obj = pr_data.get("base") or {}
+        head_obj = pr_data.get("head") or {}
+        return {
+            "repo": repo,
+            "pr_number": pr_number,
+            "base_branch": str(base_obj.get("ref") or "").strip(),
+            "base_sha": str(base_obj.get("sha") or "").strip(),
+            "head_sha": str(head_obj.get("sha") or "").strip(),
+            "head_commit_timestamp": "",
+            "pr_author": (pr_data.get("user") or {}).get("login") or "",
+            "pr_labels": pr_labels,
+            "fast_track_opted_in": False,
+            "fast_track_skipped": True,
+            "changed_files": [],
+            "reviews": [],
+            "comments": [],
+            "diff_text": "",
+            "ratchet_context": {},
+        }
     files_data = _github_api_paginate(
         f"{base}/files?per_page={PER_PAGE}", token, max_items=PR_FILES_MAX
     )
@@ -934,6 +967,42 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     pr_labels = data.get("pr_labels") or []
     is_fast_track_pr = "fast-track" in pr_labels or bool(data.get("fast_track_opted_in", False))
+    env_ack_run_id = str(os.environ.get("GITHUB_RUN_ID") or "").strip()
+    raw_ack_run_id = data.get("ack_run_id") or (env_ack_run_id if env_ack_run_id.isdigit() and int(env_ack_run_id) > 0 else None)
+
+    if data.get("fast_track_skipped") is True and not is_fast_track_pr:
+        verdict = {
+            "schema_version": VERDICT_SCHEMA_VERSION,
+            "fast_track_status": STATUS_FALLBACK,
+            "eligible": False,
+            "fast_track_eligible": False,
+            "repo": str(data.get("repo") or args.repo or ""),
+            "pr_number": int(data.get("pr_number") or pr_num),
+            "base_branch": str(data.get("base_branch") or ""),
+            "base_sha": str(data.get("base_sha") or "").lower(),
+            "head_sha": str(data.get("head_sha") or ""),
+            "bound_head_sha": str(data.get("head_sha") or ""),
+            "ack_run_id": str(raw_ack_run_id) if raw_ack_run_id is not None else None,
+            "required_owners": [],
+            "approved_owners": [],
+            "missing_owners": [],
+            "vetoed_by_changes_requested": [],
+            "semantic_patch_hash": None,
+            "ack_ttl_hours": args.ack_ttl_hours,
+            "evaluated_at": datetime.now(timezone.utc).isoformat(),
+            "acks": [],
+            "approved_records": {},
+            "failures": ["fast_track_label_absent"],
+        }
+        verdict_json = json.dumps(verdict, indent=2, sort_keys=True)
+        if args.output_json:
+            with open(args.output_json, "w", encoding="utf-8") as fh:
+                fh.write(verdict_json + "\n")
+        if args.output_markdown:
+            with open(args.output_markdown, "w", encoding="utf-8") as fh:
+                fh.write(render_status_markdown(verdict))
+        print(verdict_json)
+        return 0
 
     try:
         resolution = resolve_owners_for_changes(
@@ -981,6 +1050,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         ratchet_context=ratchet_ctx,
         ack_ttl_hours=args.ack_ttl_hours,
         diff_text=data.get("diff_text"),
+        ack_run_id=raw_ack_run_id,
     )
     if path_failures:
         verdict["failures"] = sorted(set(verdict["failures"]) | set(path_failures))

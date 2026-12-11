@@ -64,7 +64,7 @@ class TestPathOwnerResolver(unittest.TestCase):
             ("14-ai-development/workflow.md", ("A",)),
             (".github/workflows/ci.yml", ("A", "I")),
             ("scripts/tools/check.py", ("A",)),
-            ("tests/unit/sample.py", ("A",)),
+            ("tests/unit/sample.py", ("I",)),
             (".governance/rules.md", ("I",)),
         ]
         self.assertIn("05-memory-runtime", DIRECTORY_TO_OWNER)
@@ -218,16 +218,21 @@ class TestPathOwnerResolver(unittest.TestCase):
         for ci_path in (
             ".github/workflows/ci.yml",
             "scripts/ci/check_guard.py",
-            "tests/ci/test_guard.py",
         ):
             res = resolve_owners_for_changes([ci_path])
             self.assertEqual(res.required_owners, ("A", "I"), msg=ci_path)
             self.assertIn("ci_workflow_and_script_security", res.triggered_overlays)
 
-        # Non-CI scripts/tests remain Owner A only.
-        for non_ci_path in ("scripts/tools/check.py", "tests/unit/sample.py"):
-            res = resolve_owners_for_changes([non_ci_path])
-            self.assertEqual(res.required_owners, ("A",), msg=non_ci_path)
+        # tests/ is owned by Owner I per release-owners.json SSOT; tests/ci/* still triggers the CI security overlay.
+        res_tests_ci = resolve_owners_for_changes(["tests/ci/test_guard.py"])
+        self.assertEqual(res_tests_ci.required_owners, ("I",))
+        self.assertIn("ci_workflow_and_script_security", res_tests_ci.triggered_overlays)
+
+        # Non-CI scripts remain Owner A; non-CI tests remain Owner I per release-owners.json SSOT.
+        res_scripts = resolve_owners_for_changes(["scripts/tools/check.py"])
+        self.assertEqual(res_scripts.required_owners, ("A",))
+        res_tests = resolve_owners_for_changes(["tests/unit/sample.py"])
+        self.assertEqual(res_tests.required_owners, ("I",))
 
     def test_r2_p1_5_longest_prefix_matching_supports_distinct_subdirs(self) -> None:
         custom_map = dict(DIRECTORY_TO_OWNER)

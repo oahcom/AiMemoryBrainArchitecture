@@ -865,6 +865,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--worker-session-id", required=True, help="Worker session identifier.")
     parser.add_argument("--automerge-actor-id", required=True, help="Automerge actor identifier.")
     parser.add_argument("--ttl-seconds", type=int, default=DEFAULT_RECEIPT_TTL_SECONDS, help="Receipt TTL in seconds.")
+    parser.add_argument(
+        "--compensation-manifest-path",
+        default=None,
+        help="Optional output path to persist compensation_manifest JSON when receipt persistence fails.",
+    )
     args = parser.parse_args(argv)
     if not args.automerge_actor_id.strip().isdigit():
         parser.error("--automerge-actor-id must be a numeric GitHub actor ID (e.g. 41898282).")
@@ -889,6 +894,13 @@ def main(argv: Sequence[str] | None = None) -> int:
             ttl_seconds=args.ttl_seconds,
         )
     except ReceiptPersistenceError as exc:
+        if args.compensation_manifest_path:
+            manifest_path = Path(args.compensation_manifest_path)
+            manifest_path.parent.mkdir(parents=True, exist_ok=True)
+            manifest_path.write_text(
+                json.dumps(exc.compensation_manifest, indent=2, sort_keys=True) + "\n",
+                encoding="utf-8",
+            )
         print(json.dumps(exc.compensation_manifest, sort_keys=True), file=sys.stderr)
         return 1
     print(
