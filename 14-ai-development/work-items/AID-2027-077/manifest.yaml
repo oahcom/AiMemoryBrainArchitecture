@@ -19,6 +19,7 @@ attribution: >-
 date: "2026-12-09"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-09
+pull_request: 3837
 
 scope:
   objective: >-
