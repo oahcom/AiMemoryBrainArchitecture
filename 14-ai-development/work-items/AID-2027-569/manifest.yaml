@@ -1,0 +1,118 @@
+work_item_id: AID-2027-569
+title: "CM16-03 Recompile Child-Work Identity, Receipt Retention & Outcome Disposition Contract (PR #3718)"
+class: DOC
+risk: UNASSESSED
+risk_rationale: >-
+  Pure-architecture Stage 1 documentation specification and 1-to-1 Work Item
+  registration (AID-2027-569) for PR #3718 (Issue #3492) targeting release/2026-12-10.
+  Does not modify runtime Rust code (crates/**), CI gates, 00-governance/,
+  or 14-ai-development/work-items/INDEX.md. No human Owner risk assessment is recorded.
+status: IN_PROGRESS
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: >-
+  User-authorized Track BN compliance and 1-to-1 Work Item registration for
+  PR #3718 (Issue #3492) targeting release/2026-12-10.
+
+date: "2026-12-10"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: release/2026-12-10
+pull_request: 3718
+
+scope:
+  objective: >-
+    Deliver pure-architecture Stage 1 normative contract and 1:1 EN/zh-CN
+    mirrors for Issue #3492, and bind PR #3718 1-to-1 to AID-2027-569 on
+    release/2026-12-10 with zero file overlap against in-flight OPEN PRs.
+  in_scope:
+    - "04-memory-compiler/recompile-child-work-identity-and-receipt-retention-contract.md"
+    - "docs/en/04-memory-compiler/recompile-child-work-identity-and-receipt-retention-contract.md"
+    - "docs/zh-CN/04-memory-compiler/recompile-child-work-identity-and-receipt-retention-contract.md"
+    - "14-ai-development/work-items/AID-2027-569/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-569/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-569/session-evidence.md"
+  out_of_scope:
+    - "Modifying crates/**, scripts/**, 00-governance/**, or historical-archive documents."
+    - "Modifying 14-ai-development/work-items/INDEX.md or unrelated files."
+    - "Unlocking or merging directly into main."
+  acceptance_criteria:
+    - "AID-2027-569 has a create-only A claim ref and origin/work-item-claims projection bound to PR #3718."
+    - "All 3 external documentation paths changed by PR #3718 are explicitly declared in manifest.yaml and pass scripts/ci/check_work_item_documentation_links.py with 0 violations."
+    - "PR #3718 targets release/2026-12-10 with 0 file overlap against all other OPEN PRs and Closes #3492 in the PR body."
+    - "All 6 required platform CI checks, Repository hygiene (hard gate), and Bilingual docs coverage pass on the frozen 40-char HEAD SHA."
+    - "Two independent cold-start 6-dimensional reviews achieve 0 P0 / 0 P1 APPROVE on the frozen HEAD SHA prior to posting AIMBA_REVIEW_EVIDENCE."
+
+evidence:
+  record: "14-ai-development/work-items/AID-2027-569/session-evidence.md"
+  prompt: "14-ai-development/work-items/AID-2027-569/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2027-569/session-evidence.md"
+  implementation: NOT_APPLICABLE
+
+documentation:
+  - path: "04-memory-compiler/recompile-child-work-identity-and-receipt-retention-contract.md"
+    relationship: design
+    blob_sha: "53842d5e84f8771903b57badb836bea4937fc4f1"
+  - path: "docs/en/04-memory-compiler/recompile-child-work-identity-and-receipt-retention-contract.md"
+    relationship: reference
+  - path: "docs/zh-CN/04-memory-compiler/recompile-child-work-identity-and-receipt-retention-contract.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-569/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-569/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-569/session-evidence.md"
+    relationship: evidence
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    Documentation-only Stage 1 pure-architecture contract (04-memory-compiler/recompile-child-work-identity-and-receipt-retention-contract.md plus EN/zh-CN
+    mirrors) and 3-file AID-2027-569 Work Item bundle for PR #3718 (Issue #3492).
+    No runtime or Rust code modified.
+  files_changed:
+    - "04-memory-compiler/recompile-child-work-identity-and-receipt-retention-contract.md"
+    - "docs/en/04-memory-compiler/recompile-child-work-identity-and-receipt-retention-contract.md"
+    - "docs/zh-CN/04-memory-compiler/recompile-child-work-identity-and-receipt-retention-contract.md"
+  tests:
+    - "python3 scripts/ci/check_work_item_manifest_schema.py"
+    - "python3 scripts/ci/check_work_item_documentation_links.py"
+    - "python3 scripts/ci/check_session_identity.py --preflight --base-ref origin/release/2026-12-10"
+    - "python3 scripts/ci/check_work_item_placeholders.py"
+    - "python3 scripts/ci/check_repository_hygiene.py"
+    - "python3 scripts/check_bilingual_docs.py"
+
+session_evidence:
+  - role: "Worker session for Stage 1 specification compliance and AID-2027-569 registration on PR #3718."
+    issue_refs:
+      - "#1865"
+    implementing_ai_session: NOT_AVAILABLE
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-569/prompt-v1.md"
+    executed_prompt_sha256: "6d302ce1321e4bb1474a254b232da5bc947be300fca0c64cc5b10e1884f91646"
+    executed_prompt_bytes: 1218
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-569/session-evidence.md"
+
+prompt_file: "14-ai-development/work-items/AID-2027-569/prompt-v1.md"
+prompt_sha256: "6d302ce1321e4bb1474a254b232da5bc947be300fca0c64cc5b10e1884f91646"
+prompt_bytes: 1218
+prompt_file_blob_sha: "674a42b06a528a277df4e47dc0106171b4d54dc1"
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-569/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-569/prompt-v1.md"
+  blocker_reason: "Independent cold-start reviews and Owner acceptance are not claimed by this Work Item; no reviewer UUID or approval is fabricated."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

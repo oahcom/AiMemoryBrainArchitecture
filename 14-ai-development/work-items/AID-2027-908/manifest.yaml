@@ -1,0 +1,96 @@
+work_item_id: AID-2027-908
+title: 'docs(memory-compiler): add CM17-04 consolidation candidate synthesis, ConflictSet handoff & 4-checkpoint I-20 gate contract (#3540)'
+class: DOC
+risk: UNASSESSED
+risk_rationale: 'Backfills 1-to-1 Work Item AID-2027-908 for zero-collision PR #3722 (Issue #3540); zero edits to crates/** or INDEX.md. No human Owner risk assessment is recorded.'
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: 'Track BV 1-to-1 Work Item registration for PR #3722 (Issue #3540) targeting release/2026-12-10.'
+date: '2026-12-10'
+repository: oahcom/AiMemoryBrainArchitecture
+pull_request: 3722
+base_branch: release/2026-12-10
+base_commit_sha: 88ec0983d2d39b085fe346dda07566c610d26a84
+scope:
+  objective: 'Deliver PR #3722 (docs(memory-compiler): add CM17-04 consolidation candidate synthesis, ConflictSet handoff & 4-checkpoint I-20 gate contract (#3540)) with 1-to-1 Work Item AID-2027-908 traceability.'
+  in_scope:
+    - 04-memory-compiler/consolidation-and-conflict-set-handoff-contract.md
+    - docs/en/04-memory-compiler/consolidation-and-conflict-set-handoff-contract.md
+    - docs/zh-CN/04-memory-compiler/consolidation-and-conflict-set-handoff-contract.md
+    - 14-ai-development/work-items/AID-2027-908/manifest.yaml
+    - 14-ai-development/work-items/AID-2027-908/prompt-v1.md
+    - 14-ai-development/work-items/AID-2027-908/session-evidence.md
+  out_of_scope:
+    - Modifying crates/** or 14-ai-development/work-items/INDEX.md.
+    - Unlocking or merging directly into main.
+  acceptance_criteria:
+    - 'AID-2027-908 has a create-only A claim ref and origin/work-item-claims projection bound to PR #3722 and Issue #3540.'
+    - All PR paths are explicitly declared in manifest.yaml and pass all local validators with 0 self-violations.
+evidence:
+  record: 14-ai-development/work-items/AID-2027-908/session-evidence.md
+  prompt: 14-ai-development/work-items/AID-2027-908/prompt-v1.md
+  session: 14-ai-development/work-items/AID-2027-908/session-evidence.md
+  implementation: NOT_APPLICABLE
+documentation:
+  - path: 04-memory-compiler/consolidation-and-conflict-set-handoff-contract.md
+    relationship: design
+  - path: docs/en/04-memory-compiler/consolidation-and-conflict-set-handoff-contract.md
+    relationship: reference
+  - path: docs/zh-CN/04-memory-compiler/consolidation-and-conflict-set-handoff-contract.md
+    relationship: reference
+  - path: 14-ai-development/work-items/AID-2027-908/manifest.yaml
+    relationship: evidence
+  - path: 14-ai-development/work-items/AID-2027-908/prompt-v1.md
+    relationship: reference
+  - path: 14-ai-development/work-items/AID-2027-908/session-evidence.md
+    relationship: evidence
+implementation:
+  status: IMPLEMENTED
+  summary: 'docs(memory-compiler): add CM17-04 consolidation candidate synthesis, ConflictSet handoff & 4-checkpoint I-20 gate contract (#3540) plus 1-to-1 AID-2027-908 Work Item bundle.'
+  files_changed:
+    - 04-memory-compiler/consolidation-and-conflict-set-handoff-contract.md
+    - docs/en/04-memory-compiler/consolidation-and-conflict-set-handoff-contract.md
+    - docs/zh-CN/04-memory-compiler/consolidation-and-conflict-set-handoff-contract.md
+  tests:
+    - python3 scripts/ci/check_work_item_manifest_schema.py --tree HEAD --baseline 14-ai-development/reports/work-item-manifest-ac4-baseline.json
+    - python3 scripts/ci/check_work_item_documentation_links.py --tree HEAD
+    - python3 scripts/ci/check_session_identity.py --preflight --base-ref 88ec0983d2d39b085fe346dda07566c610d26a84
+    - python3 scripts/ci/check_work_item_placeholders.py
+    - python3 scripts/ci/check_repository_hygiene.py --base 88ec0983d2d39b085fe346dda07566c610d26a84 --head HEAD
+    - python3 scripts/check_bilingual_docs.py
+    - python3 scripts/check_source_revision_pointers.py
+    - python3 scripts/ci/check_markdown_link_integrity.py --tree HEAD
+session_evidence:
+  - role: 'Worker session for PR #3722 (Issue #3540) and AID-2027-908 registration.'
+    issue_refs:
+      - '#1868'
+    implementing_ai_session: NOT_AVAILABLE
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-908/prompt-v1.md
+    executed_prompt_sha256: 9c26d411f5cd7d2f22780b47535ad6e042c881b77e2b57aa6cafaf2858dccd42
+    executed_prompt_bytes: 936
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: 14-ai-development/work-items/AID-2027-908/session-evidence.md
+prompt_file: 14-ai-development/work-items/AID-2027-908/prompt-v1.md
+prompt_sha256: 9c26d411f5cd7d2f22780b47535ad6e042c881b77e2b57aa6cafaf2858dccd42
+prompt_bytes: 936
+prompt_file_blob_sha: 5e736500afe25d934d90d95b40bd3ea3445d22c6
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - 14-ai-development/work-items/AID-2027-908/session-evidence.md
+    - 14-ai-development/work-items/AID-2027-908/prompt-v1.md
+  blocker_reason: Independent cold-start reviews and Owner acceptance are not claimed by this Work Item.
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
