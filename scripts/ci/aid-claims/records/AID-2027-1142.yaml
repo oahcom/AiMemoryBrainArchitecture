@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2027-1142
+status: CLAIMED
+
+claim:
+  principal: oahcom0831-design
+  actor: oahcom0831-design
+  issue_number: 1199
+  pull_request_number: null
+  source_branch: fix/issue-1199-budget-tokenizer-p1-gaps
+  created_at: "2026-12-11T22:33:54Z"
+  expires_at: "2026-12-25T22:33:54Z"
+  nonce: "e335ffee94451f26161c9d729aefe405"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2027-1142/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2027-1142
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
