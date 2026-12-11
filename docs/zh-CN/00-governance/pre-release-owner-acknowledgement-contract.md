@@ -44,12 +44,12 @@ document_metadata:
   bilingual_counterpart:
     source: "00-governance/pre-release-owner-acknowledgement-contract.md"
     en: "docs/en/00-governance/pre-release-owner-acknowledgement-contract.md"
-    zh-CN: "docs/zh-CN/00-governance/pre-release-owner-acknowledgement-contract.md"
+    zh-CN: null
 ---
 
 <!-- BILINGUAL-MANIFEST: COMPLETE -->
 - 源规范：[00-governance/pre-release-owner-acknowledgement-contract.md](../../../00-governance/pre-release-owner-acknowledgement-contract.md)
-- 源版本：8d925e23b7117c6075b3cc3ec80627b8b636dad4
+- 源版本：374c6da875de38a79a6d54126409a6bc23b2aaa6
 
 # 发布前 Owner 承认与发布列车快车道契约
 
@@ -287,7 +287,7 @@ Owner A–I 路径到 Owner 的映射及路径前缀优先级的唯一规范权�
 
 ## 11. 不变量与仓库边界
 
-本契约保留既有不变量集合 **I-01 至 I-24**，不定义、不暗示也不授权 I-25。变更仅限文档与 Schema：不包含 `crates/**`、Rust 源码、应用实现、CI 脚本、生成的 Work Item 索引或无关治理锚点。修改本契约及两个语言镜像时，必须在同一变更集中完成，并保持 I-23 / I-24 所要求的语义对等。
+本契约保留既有不变量集合 **I-01 至 I-24**，不定义、不暗示也不授权超出 I-24 之外的新不变量。变更仅限文档与 Schema：不包含 `crates/**`、Rust 源码、应用实现、CI 脚本、生成的 Work Item 索引或无关治理锚点。修改本契约及两个语言镜像时，必须在同一变更集中完成，并保持 I-23 / I-24 所要求的语义对等。
 
 ## 12. 规范性引用
 

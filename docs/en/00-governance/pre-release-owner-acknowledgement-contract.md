@@ -43,13 +43,13 @@ document_metadata:
     normative_status: Normative
   bilingual_counterpart:
     source: "00-governance/pre-release-owner-acknowledgement-contract.md"
-    en: "docs/en/00-governance/pre-release-owner-acknowledgement-contract.md"
+    en: null
     zh-CN: "docs/zh-CN/00-governance/pre-release-owner-acknowledgement-contract.md"
 ---
 
 <!-- BILINGUAL-MANIFEST: COMPLETE -->
 - Source: [00-governance/pre-release-owner-acknowledgement-contract.md](../../../00-governance/pre-release-owner-acknowledgement-contract.md)
-- Source revision: 8d925e23b7117c6075b3cc3ec80627b8b636dad4
+- Source revision: 374c6da875de38a79a6d54126409a6bc23b2aaa6
 - Schema: Embedded JSON Schema (see Appendix: Machine-Readable JSON Schema below)
 
 # Pre-Release Owner Acknowledgement and Release-Train Fast-Track Contract
@@ -289,7 +289,7 @@ These interfaces are contracts, not claims that the downstream implementations a
 
 ## 11. Invariant and repository boundary
 
-This contract preserves the existing invariant set **I-01 through I-24**. It does not define, imply, or authorize I-25. It is documentation and schema only: no `crates/**`, Rust source, application implementation, CI script, generated work-item index, or unrelated governance anchor is part of this change. Changes to this contract and both language mirrors MUST be made in one change set and MUST preserve semantic parity under I-23 / I-24.
+This contract preserves the existing invariant set **I-01 through I-24**. It does not define, imply, or authorize any new invariant beyond I-24. It is documentation and schema only: no `crates/**`, Rust source, application implementation, CI script, generated work-item index, or unrelated governance anchor is part of this change. Changes to this contract and both language mirrors MUST be made in one change set and MUST preserve semantic parity under I-23 / I-24.
 
 ## 12. Normative references
 
