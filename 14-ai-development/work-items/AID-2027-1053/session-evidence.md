@@ -69,6 +69,6 @@ The exact task prompt is archived verbatim in `14-ai-development/work-items/AID-
 
 ## AI-visible output
 
-1. Replaced the residual `OPEN-STORAGE-01 remains open` declaration in `10-storage-consistency/storage-physical-consistency-contract.md` (line 116) and its bilingual mirrors (`docs/en/10-storage-consistency/storage-physical-consistency-contract.md` line 112, `docs/zh-CN/10-storage-consistency/storage-physical-consistency-contract.md` line 119) with a normative reference to the landed `10-storage-consistency/sqlite-durability-profile-v1-intent-lease-fencing-contract.md`.
+1. Replaced the residual `OPEN-STORAGE-01 remains open` declaration in `10-storage-consistency/storage-physical-consistency-contract.md` (line 116) and its bilingual mirrors (`docs/en/10-storage-consistency/storage-physical-consistency-contract.md` line 112, `docs/zh-CN/10-storage-consistency/storage-physical-consistency-contract.md` line 119) with an aligned pointer to `10-storage-consistency/sqlite-durability-profile-v1-intent-lease-fencing-contract.md` as a Draft / Non-Canonical proposed contract, explicitly noting that formal normative closure of OPEN-STORAGE-01 remains pending acceptance and canonical promotion of that draft.
 2. Updated the EN and ZH-CN mirror source revision pointers to `8b35a7a653d1a57d666588008c02fd511b51a80e`.
 3. Verified that `03-memory-brain/canonical-memory-store.md` (§17 rewrite and L55 banner removal) and `03-memory-brain/memory-lifecycle-manager.md` (L216 link fix) were already landed on `origin/release/2026-12-12`.
