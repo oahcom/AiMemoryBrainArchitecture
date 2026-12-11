@@ -1,0 +1,12 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261211T084756Z-pr3921-477360d5
+work_item_id: AID-2027-335
+actor: oahcom
+created_at: '2026-12-11T08:47:56Z'
+reason: 'Rollup PR #3921 absorbs closed predecessor PR claim (Track CH27)'
+related_pr: 3921
+claim_ref_sha: 935c0e39c86b0db3a041c4bb968d7b3aeda1c586
+issue_number: null
+source_branch: docs/09-security-3149-zero-trust-write-retrieval
+repository: oahcom/AiMemoryBrainArchitecture
