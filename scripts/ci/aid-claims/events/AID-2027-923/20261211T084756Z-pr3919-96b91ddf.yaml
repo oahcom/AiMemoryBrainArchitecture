@@ -1,0 +1,12 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261211T084756Z-pr3919-96b91ddf
+work_item_id: AID-2027-923
+actor: oahcom
+created_at: '2026-12-11T08:47:56Z'
+reason: 'Rollup PR #3919 absorbs closed predecessor PR claim (Track CH27)'
+related_pr: 3919
+claim_ref_sha: 283d94cae0b45990537c2dc64d4e06df6a3a510e
+issue_number: 3856
+source_branch: docs/issue-3856-pre-release-owner-ack-contract
+repository: oahcom/AiMemoryBrainArchitecture
