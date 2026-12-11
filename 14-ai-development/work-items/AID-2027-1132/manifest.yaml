@@ -36,6 +36,7 @@ scope:
     - "scripts/ci/remediation_net_diff.py"
     - "scripts/ci/same_issue_remediation_gate.py"
     - "scripts/ci/test_same_issue_remediation_gate.py"
+    - "scripts/ci/test_same_issue_remediation_gate_p1.py"
     - "14-ai-development/work-items/AID-2027-1132/manifest.yaml"
     - "14-ai-development/work-items/AID-2027-1132/prompt-v1.md"
     - "14-ai-development/work-items/AID-2027-1132/session-evidence.md"
@@ -87,8 +88,9 @@ implementation:
     - "scripts/ci/remediation_net_diff.py"
     - "scripts/ci/same_issue_remediation_gate.py"
     - "scripts/ci/test_same_issue_remediation_gate.py"
+    - "scripts/ci/test_same_issue_remediation_gate_p1.py"
   tests:
-    - "python3 -m unittest scripts/ci/test_pr_issue_lifecycle.py scripts/ci/test_same_issue_remediation_gate.py -v"
+    - "python3 -m unittest scripts/ci/test_pr_issue_lifecycle.py scripts/ci/test_same_issue_remediation_gate.py scripts/ci/test_same_issue_remediation_gate_p1.py -v"
     - "python3 scripts/ci/check_test_reachability.py"
     - "python3 scripts/ci/check_work_item_manifest_schema.py --tree HEAD --baseline 14-ai-development/reports/work-item-manifest-ac4-baseline.json"
     - "python3 scripts/ci/check_work_item_documentation_links.py --tree HEAD"
