@@ -1,0 +1,12 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261211T084756Z-pr3911-5847f0b2
+work_item_id: AID-2027-149
+actor: oahcom
+created_at: '2026-12-11T08:47:56Z'
+reason: 'Rollup PR #3911 absorbs closed predecessor PR claim (Track CH27)'
+related_pr: 3911
+claim_ref_sha: 8162aa111222bdabab5e6c68b9c3666af1f86feb
+issue_number: null
+source_branch: feat/cm14-01-02-fact-retraction-epistemic-calibration
+repository: oahcom/AiMemoryBrainArchitecture
