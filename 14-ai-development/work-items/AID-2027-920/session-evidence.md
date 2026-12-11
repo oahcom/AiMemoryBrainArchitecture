@@ -55,7 +55,7 @@ implementing_ai_session: NOT_AVAILABLE
 ## Actual AI input
 Archived verbatim in `14-ai-development/work-items/AID-2027-920/prompt-v1.md` (SHA-256 `1b45dbe50b4de437afb001c888e3f7c96c6095931f0b48d17d41a7db8bd14971`, 962 bytes).
 ## AI-visible output
-- Aligned PR `#3828` (`docs/issue-3771-stage1-contract`) against `origin/release/2026-12-11` (`88ec0983d2d39b085fe346dda07566c610d26a84`), preserving 3 contract docs (`09-security-governance/phase1-policy-domain-permission-epoch-monotonicity-contract.md` blob `45eaeae192e26049a904e8470e5facc2b8b1bcaf` + 1:1 EN/ZH mirrors) and 3 `AID-2027-920` bundle files; zero changes to `crates/**` or `INDEX.md`.
+- Aligned PR `#3828` (`docs/issue-3771-stage1-contract`) against `origin/release/2026-12-11` (`88ec0983d2d39b085fe346dda07566c610d26a84`), preserving 3 contract docs (`09-security-governance/phase1-policy-domain-permission-epoch-monotonicity-contract.md` blob `8e7c28515418881e33b1a228e19af95241b139b6` + 1:1 EN/ZH mirrors) and 3 `AID-2027-920` bundle files; zero changes to `crates/**` or `INDEX.md`.
 ## Verification boundary
 Covers only the 3 contract files and 3 `AID-2027-920` Work Item files (6 files total); zero changes to `crates/**` or `INDEX.md`.
 ## Acceptance and authority

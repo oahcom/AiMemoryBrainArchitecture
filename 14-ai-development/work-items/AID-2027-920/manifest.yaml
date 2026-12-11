@@ -26,7 +26,7 @@ evidence:
   session: 14-ai-development/work-items/AID-2027-920/session-evidence.md
   implementation: NOT_APPLICABLE
 documentation:
-  - {path: 09-security-governance/phase1-policy-domain-permission-epoch-monotonicity-contract.md, relationship: design, blob_sha: "45eaeae192e26049a904e8470e5facc2b8b1bcaf"}
+  - {path: 09-security-governance/phase1-policy-domain-permission-epoch-monotonicity-contract.md, relationship: design, blob_sha: "8e7c28515418881e33b1a228e19af95241b139b6"}
   - {path: docs/en/09-security-governance/phase1-policy-domain-permission-epoch-monotonicity-contract.md, relationship: reference}
   - {path: docs/zh-CN/09-security-governance/phase1-policy-domain-permission-epoch-monotonicity-contract.md, relationship: reference}
   - {path: 14-ai-development/work-items/AID-2027-920/manifest.yaml, relationship: evidence}
@@ -39,7 +39,8 @@ implementation:
   tests: ["local-governance-10-gates-and-uniqueness"]
 session_evidence:
   - role: 'Worker session for PR #3828 (Refs #3771, umbrella #1872) and AID-2027-920 registration.'
-    issue_refs: ['#1872']
+    issue_refs:
+      - '#1872'
     implementing_ai_session: NOT_AVAILABLE
     executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-920/prompt-v1.md
     executed_prompt_sha256: 1b45dbe50b4de437afb001c888e3f7c96c6095931f0b48d17d41a7db8bd14971

@@ -26,7 +26,7 @@ document_metadata:
       effective_date: null
     archival:
       archived_date: null
-      archived_reason: null
+      archival_reason: null
       archival_reference: null
   authority:
     canonical_status: Candidate
@@ -45,7 +45,7 @@ document_metadata:
     zh-CN: "docs/zh-CN/09-security-governance/phase1-policy-domain-permission-epoch-monotonicity-contract.md"
 ---
 # Phase 1 Policy-Domain Permission Epoch Monotonic Ledger and Strict Exact-Match Verifier Contract
-- Source: [Normative source specification](../../../09-security-governance/phase1-policy-domain-permission-epoch-monotonicity-contract.md); Source revision: 45eaeae192e26049a904e8470e5facc2b8b1bcaf; Owner: Owner I (Primary, Security/Auth/Isolation); Owner D/F/G (Cross-Domain Co-Review).
+- Source: [Normative source specification](../../../09-security-governance/phase1-policy-domain-permission-epoch-monotonicity-contract.md); Source revision: 8e7c28515418881e33b1a228e19af95241b139b6; Owner: Owner I (Primary, Security/Auth/Isolation); Owner D/F/G (Cross-Domain Co-Review).
 - Status: **CANDIDATE (Architecture Contract)** — Closes Issue `#3771` (`SEC20-04`); invariants `I-13`, `I-16`, `I-22`, `I-23`, `I-24`.
 - Baseline anchors: `09-security-governance/threat-model-and-adversarial-test-plan.md` (`TM-07` / `DG-OPEN-01`, `ADV-10`), `09-security-governance/forget-anti-rollback-recovery-addendum.md`.
 ## 1. Scope, Non-Overlap Boundary, and Baseline Anchors

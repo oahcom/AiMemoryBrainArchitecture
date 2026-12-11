@@ -26,7 +26,7 @@ document_metadata:
       effective_date: null
     archival:
       archived_date: null
-      archived_reason: null
+      archival_reason: null
       archival_reference: null
   authority:
     canonical_status: Candidate
@@ -45,7 +45,7 @@ document_metadata:
     en: "docs/en/09-security-governance/phase1-policy-domain-permission-epoch-monotonicity-contract.md"
 ---
 # Phase 1 策略域权限纪元单调账本与严格精确匹配验签契约
-- 源规范：[规范性原文](../../../09-security-governance/phase1-policy-domain-permission-epoch-monotonicity-contract.md)；源版本：45eaeae192e26049a904e8470e5facc2b8b1bcaf；责任人：Owner I（主责，Security/Auth/Isolation）；Owner D/F/G（跨域联审）。
+- 源规范：[规范性原文](../../../09-security-governance/phase1-policy-domain-permission-epoch-monotonicity-contract.md)；源版本：8e7c28515418881e33b1a228e19af95241b139b6；责任人：Owner I（主责，Security/Auth/Isolation）；Owner D/F/G（跨域联审）。
 - 状态：**CANDIDATE（架构契约）** — 闭环 Issue `#3771`（`SEC20-04`）；关联不变量 `I-13`、`I-16`、`I-22`、`I-23`、`I-24`。
 - 基线锚点：`09-security-governance/threat-model-and-adversarial-test-plan.md`（`TM-07` / `DG-OPEN-01`、`ADV-10`）、`09-security-governance/forget-anti-rollback-recovery-addendum.md`。
 ## 1. 范围、非重叠边界与基线锚点
