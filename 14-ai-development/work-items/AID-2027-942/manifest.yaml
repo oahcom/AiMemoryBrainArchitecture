@@ -1,13 +1,13 @@
 work_item_id: AID-2027-942
 title: 'docs(domain-model): remove residual SQLite coupling from domain-extension-boundary (PR #3841 P1-01)'
 class: DOC
-risk: UNASSESSED
-risk_rationale: 'Registers 1-to-1 Work Item AID-2027-942 for PR #3935 (Issue #3304, PR #3841 P1-01 follow-up); zero edits to crates/** or INDEX.md. No human Owner risk assessment is recorded.'
+risk: LOW
+risk_rationale: 'Registers 1-to-1 Work Item AID-2027-942 for PR #3935 (Issue #3304, PR #3841 P1-01 follow-up); zero edits to crates/** or INDEX.md. Low-risk pure-architecture doc boundary cleanup.'
 status: IN_PROGRESS
 id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
-accountable_owner: NOT_ASSIGNED
-acceptance_authority: NOT_ASSIGNED
+accountable_owner: Architecture Governance
+acceptance_authority: Product Owner
 attribution: 'Track 26 1-to-1 Work Item registration for PR #3935 (Issue #3304) targeting release/2026-12-12 (retargeted from release/2026-12-11).'
 date: '2026-12-11'
 repository: oahcom/AiMemoryBrainArchitecture
