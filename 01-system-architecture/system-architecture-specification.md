@@ -210,106 +210,41 @@ Quantitative targets are **OPEN** until representative workloads and hardware ba
 
 <!-- BEGIN PURE-ARCH-3116-C1:METADATA-MATRIX -->
 ## Closed-Enum Metadata Compatibility Matrix (#3116 SSOT)
-
-> Pure-architecture governance rule (`GOV-DOC-002`): `document_metadata:` only permits top-level keys `domain`, `role`, `lifecycle`, `authority`, `bilingual_counterpart`, `steward`. Any `Draft + DECIDED` combination or unauthorized `Non-Canonical + Normative` combination MUST fail closed and MUST be treated as `Non-Normative` (`Informative`).
->
-> **Closed Enum Domains (Total Space = 3 × 5 × 3 × 2 = 90 Tuples, 0 Undefined Cells)**:
-> - `DocumentStatus` (`usage_status`) ∈ `{Active, Superseded, Deprecated}`
-> - `DecisionStatus` (`decision_status`) ∈ `{Draft, Under-Review, Approved, Deprecated, Rejected}`
-> - `CanonicalStatus` (`canonical_status`) ∈ `{Canonical, Candidate, Non-Canonical}`
-> - `Normativity` (`normative_status`) ∈ `{Normative, Informative}`
->
-> **Bilingual Mirror Exception (`GOV-DOC-002 DM-12`)**: Registered bilingual mirrors under `docs/{en,zh-CN}/` declaring `bilingual_counterpart.source` MUST retain `canonical_status: Non-Canonical` while inheriting the root canonical document's `normative_status` (for example, `Normative`) to satisfy `DM-12` metadata parity. Outside `docs/{en,zh-CN}/` bilingual mirrors governed by `DM-12`, `Non-Canonical + Normative` remains strictly illegal and MUST fail closed as `Non-Normative` (`Informative`).
->
-> **Transitional Re-Approval Rule (`GOV-DOC-002` / Governance Review + Validator Scope)**: When a previously approved canonical/normative document undergoes revision without a newly recorded Owner approval (`APR-YYYY-NNNN`), its frontmatter transitions to `usage_status: Active` and `decision_status: Under-Review` paired with `modification_status: Pending-Reapproval` and `approval_applicability: Not-Applicable-To-Current-Version`, while preserving its prior `approved_version` pin from the immutable historical `APR-YYYY-NNNN` record (or prior approved baseline). During that re-approval transition, the root document retains `Canonical` + `Normative` (or `Informative`), and its registered `docs/{en,zh-CN}/` mirrors inherit `normative_status` under `DM-12`; newly authored unratified documents without a prior approved baseline are not eligible for this transition. Automated enforcement boundary: `check_document_management.py` enforces `DM-01..DM-09`/`DM-12` and `DM-10` version binding on `Approved` documents, and `check_approved_status_provenance.py` enforces immutable `APR-YYYY-NNNN` provenance on `Approved` documents (retiring records upon transition to `Under-Review`); because neither validator currently enforces historical `APR-YYYY-NNNN` binding while `decision_status` is `Under-Review`, eligibility for this transitional state is currently verified via governance review (cross-checking `approved_version` against `APR-YYYY-NNNN` or the base-branch `Approved` baseline) pending dedicated CI validator hardening.
-
+> `GOV-DOC-002`: `document_metadata:` permits only `domain`, `role`, `lifecycle`, `authority`, `bilingual_counterpart`, `steward`. Closed domains (`3×5×3×2 = 90` tuples, `0` undefined): `usage_status`∈`{Active, Superseded, Deprecated}`, `decision_status`∈`{Draft, Under-Review, Approved, Deprecated, Rejected}`, `canonical_status`∈`{Canonical, Candidate, Non-Canonical}`, `normative_status`∈`{Normative, Informative}`. Any `Draft + DECIDED` or unauthorized `Non-Canonical + Normative` MUST fail closed as `Non-Normative` (`Informative`).
+> **DM-12 & Pending-Reapproval:** Registered `docs/{en,zh-CN}/` mirrors declaring `bilingual_counterpart.source` MUST keep `canonical_status: Non-Canonical` while inheriting root `normative_status` per `DM-12` (outside mirrors, `Non-Canonical + Normative` is ILLEGAL). Previously approved canonical docs under revision without a new `APR-YYYY-NNNN` transition to `Active + Under-Review` with `modification_status: Pending-Reapproval`, `approval_applicability: Not-Applicable-To-Current-Version`, and preserved historical `approved_version` (root retains `Canonical` + `Normative`/`Informative`; mirrors inherit under `DM-12`; newly authored unratified docs are ineligible; verified via governance review pending CI hardening).
 | usage_status | decision_status | canonical_status | normative_status | Compatibility | Fail-Closed Rule |
 | --- | --- | --- | --- | --- | --- |
-| Active | Draft | Non-Canonical / Candidate | Informative | LEGAL | Allowed working draft or unratified candidate |
-| Active | Draft | Canonical | Any (`Normative` / `Informative`) | ILLEGAL | Fail-Closed -> Non-Normative (unapproved draft MUST NOT claim `Canonical`) |
-| Active | Draft | Any | Normative | ILLEGAL | Fail-Closed -> Non-Normative (unapproved draft MUST NOT claim `Normative`) |
-| Active | Under-Review | Non-Canonical / Candidate | Informative | LEGAL | Allowed review candidate awaiting Owner ratification |
-| Active | Under-Review | Canonical | Normative / Informative | LEGAL (Pending-Reapproval Transition) | Previously approved canonical baseline under revision (`modification_status: Pending-Reapproval` + `approval_applicability: Not-Applicable-To-Current-Version`); newly authored unratified docs MUST NOT claim `Canonical` or `Normative` (Fail-Closed -> Non-Normative) |
-| Active | Under-Review | Non-Canonical | Normative | LEGAL (DM-12 + Pending-Reapproval Exception) | `docs/{en,zh-CN}/` bilingual mirror declaring `bilingual_counterpart.source` inheriting root `normative_status` during `Pending-Reapproval` per `GOV-DOC-002 DM-12` |
-| Active | Under-Review | Non-Canonical | Normative | ILLEGAL (Non-Mirror) | Fail-Closed -> Non-Normative (forbids `Non-Canonical + Normative` outside `GOV-DOC-002 DM-12` bilingual mirrors) |
-| Active | Under-Review | Candidate | Normative | ILLEGAL | Fail-Closed -> Non-Normative (unratified `Candidate` MUST NOT claim `Normative`) |
-| Active | Approved | Canonical | Normative | LEGAL | Canonical normative specification |
-| Active | Approved | Canonical | Informative | LEGAL | Canonical informative reference document |
+| Active | Draft / Under-Review | Non-Canonical / Candidate | Informative | LEGAL | Allowed working draft or review candidate awaiting ratification |
+| Active | Under-Review | Canonical | Normative / Informative | LEGAL (Pending-Reapproval) | Prior approved canonical baseline under revision; new unratified docs MUST NOT claim `Canonical`/`Normative` |
+| Active | Approved | Canonical | Normative / Informative | LEGAL | Canonical normative spec or informative reference |
 | Active | Approved | Non-Canonical | Informative | LEGAL | Standalone informative spec or non-normative mirror |
-| Active | Approved | Non-Canonical | Normative | LEGAL (DM-12 Exception) | `docs/{en,zh-CN}/` bilingual mirror inheriting root `normative_status` per `GOV-DOC-002 DM-12` |
-| Active | Approved | Non-Canonical | Normative | ILLEGAL (Non-Mirror) | Fail-Closed -> Non-Normative (forbids `Non-Canonical + Normative` outside `GOV-DOC-002 DM-12` bilingual mirrors) |
-| Active | Approved | Candidate | Any (`Normative` / `Informative`) | ILLEGAL | Fail-Closed -> Non-Normative (approved doc MUST resolve `Candidate` to `Canonical` or `Non-Canonical`) |
-| Active | Deprecated / Rejected | Any | Any | ILLEGAL | Fail-Closed -> Non-Normative (`Active` usage conflicts with `Deprecated`/`Rejected` decision) |
-| Superseded | Approved / Deprecated | Non-Canonical | Informative | LEGAL | Archived superseded stub; `Canonical`, `Candidate`, and `Normative` forbidden |
-| Superseded | Any | Canonical / Candidate | Any | ILLEGAL | Fail-Closed -> Non-Normative (superseded doc MUST be `Non-Canonical`) |
-| Superseded | Any | Any | Normative | ILLEGAL | Fail-Closed -> Non-Normative (superseded doc MUST be `Informative`) |
-| Superseded | Draft / Under-Review / Rejected | Non-Canonical | Informative | ILLEGAL | Fail-Closed -> Non-Normative (superseded doc MUST have `Approved` or `Deprecated` decision status) |
-| Deprecated | Deprecated / Rejected | Non-Canonical | Informative | LEGAL | Retired or rejected archive; `Canonical`, `Candidate`, and `Normative` forbidden |
-| Deprecated | Any | Canonical / Candidate | Any | ILLEGAL | Fail-Closed -> Non-Normative (deprecated doc MUST be `Non-Canonical`) |
-| Deprecated | Any | Any | Normative | ILLEGAL | Fail-Closed -> Non-Normative (deprecated doc MUST be `Informative`) |
-| Deprecated | Draft / Under-Review / Approved | Non-Canonical | Informative | ILLEGAL | Fail-Closed -> Non-Normative (deprecated doc MUST have `Deprecated` or `Rejected` decision status) |
-| Any | Draft + DECIDED (mixed) | Any | Any | ILLEGAL | Fail-Closed -> Non-Normative (forbids `Draft + DECIDED`) |
-| Any other tuple / undeclared enum | Any | Any | Any | ILLEGAL | Default Fail-Closed -> Non-Normative (`Informative`); 0 undefined cells permitted |
+| Active | Approved / Under-Review | Non-Canonical | Normative | LEGAL (DM-12 Mirror Only) | `docs/{en,zh-CN}/` mirror inheriting root `normative_status`; non-mirror is ILLEGAL (Fail-Closed -> `Informative`) |
+| Active | Draft / Under-Review / Approved | Illegal combos (`Draft+Canonical/Normative`, `Under-Review+Candidate+Normative`, `Approved+Candidate`) | Any | ILLEGAL | Fail-Closed -> `Non-Normative` (`Informative`) |
+| Active | Deprecated / Rejected | Any | Any | ILLEGAL | Fail-Closed -> `Non-Normative` (`Active` conflicts with `Deprecated`/`Rejected`) |
+| Superseded | Approved / Deprecated | Non-Canonical | Informative | LEGAL | Archived superseded stub; any other `Superseded` tuple is ILLEGAL (Fail-Closed -> `Informative`) |
+| Deprecated | Deprecated / Rejected | Non-Canonical | Informative | LEGAL | Retired/rejected archive; any other `Deprecated` tuple is ILLEGAL (Fail-Closed -> `Informative`) |
+| Any | `Draft + DECIDED` / undeclared enum | Any | Any | ILLEGAL | Default Fail-Closed -> `Non-Normative` (`Informative`); 0 undefined cells permitted |
 <!-- END PURE-ARCH-3116-C1:METADATA-MATRIX -->
-
 <!-- BEGIN PURE-ARCH-3116-C1:ERROR-REGISTRY -->
 ## Canonical Error Code Registry SSOT (#3116 — 32 Canonical Codes)
-
-> Append-Only & Tombstone-Forever: New codes may only be appended; retired codes keep their literal forever with `DEPRECATED`. `DRIFT_BLOCKED` is a document-governance gate state and MUST NOT appear in this runtime registry. `CACHE_FENCE_OR_SCOPE_INVALIDATED` is an internal 05-memory-runtime enum and is excluded from this external SSOT.
-
+> Append-Only & Tombstone-Forever: retired codes keep their literal with `DEPRECATED`. `DRIFT_BLOCKED` (doc-governance gate) MUST NOT appear here; `CACHE_FENCE_OR_SCOPE_INVALIDATED` (internal `05-memory-runtime`) is excluded.
 ### External 3-Level Masking Precedence
-
-1. Level 1 (Highest): `AUTH_FAILED` (masks all internal/protocol codes on unauthenticated or invalid-credential paths).
-2. Level 2: `NOT_FOUND_OR_DENIED` (masks internal existence/topology/fence leaks such as `SCOPE_CYCLE_DETECTED`, `STALE_FENCE`, `STORAGE_BUSY_RETRYABLE` on unauthorized targets).
-3. Level 3 (Lowest): Business / Protocol Code emitted only after authentication and scope authorization succeed.
-
+1. Level 1: `AUTH_FAILED` (masks all codes on unauthenticated/invalid-credential paths). 2. Level 2: `NOT_FOUND_OR_DENIED` (masks existence/topology/fence leaks such as `SCOPE_CYCLE_DETECTED`, `STALE_FENCE`, `STORAGE_BUSY_RETRYABLE` on unauthorized targets). 3. Level 3: Business/Protocol Code emitted only after auth + scope authorization succeed.
 ### Alias Consolidation Mapping
-
-- `CAS_CONFLICT_ABORT` -> `VERSION_CONFLICT`
-- `BUDGET_EXCEEDED_FAIL` -> `BUDGET_EXCEEDED`
-- `STALE_FENCE_ABORT` -> `STALE_FENCE`
-- `INVALID_ARGUMENT` -> `INVALID_REQUEST_SYNTAX`
-
+- `CAS_CONFLICT_ABORT` -> `VERSION_CONFLICT` | `BUDGET_EXCEEDED_FAIL` -> `BUDGET_EXCEEDED` | `STALE_FENCE_ABORT` -> `STALE_FENCE` | `INVALID_ARGUMENT` -> `INVALID_REQUEST_SYNTAX`
 ### Canonical Error Code Table
-
-| Error Code | Owning Module | Retryability | HTTP / BMCP Boundary | Fail-Closed Semantics |
-| --- | --- | --- | --- | --- |
-| `AUTH_FAILED` | `09-security-governance` | `NO` | `401 / CLOSE_SESSION` | Level-1 external mask; unauthenticated or invalid credential |
-| `NOT_FOUND_OR_DENIED` | `09-security-governance` | `NO` | `404 or 403 / REJECT_FRAME` | Level-2 external anti-probing mask; unauthorized or hidden target |
-| `SCOPE_INVALID` | `09-security-governance` | `NO` | `400 / REJECT_FRAME` | Malformed or unknown scope identifier |
-| `SCOPE_DENIED` | `09-security-governance` | `NO` | `403 / REJECT_FRAME` | Authenticated principal lacks scope permission (masked externally if needed) |
-| `SCOPE_CYCLE_DETECTED` | `09-security-governance` | `NO` | `409 / REJECT_FRAME` | Internal hierarchy cycle detected; masked by Level-1/2 externally |
-| `LEASE_EPOCH_STALE` | `10-storage-consistency` | `NO` | `409 / REJECT_FRAME` | SQLiteDurabilityProfile-V1 lease epoch mismatch or expired lease |
-| `ALREADY_COMMITTED` | `10-storage-consistency` | `NO` | `200 (idempotent) or 409 / REJECT_FRAME` | Terminal COMMITTED re-entry with matching payload digest |
-| `STORAGE_BUSY_RETRYABLE` | `10-storage-consistency` | `YES_WITH_BACKOFF` | `503 / THROTTLE` | SQLITE_BUSY after bounded 5000ms busy_timeout; zero partial write |
-| `IDEMPOTENCY_KEY_INVALID` | `04-memory-compiler` | `NO` | `400 / REJECT_FRAME` | Malformed or missing idempotency key / namespace |
-| `IDEMPOTENCY_CONFLICT` | `04-memory-compiler` | `NO` | `409 / REJECT_FRAME` | Idempotency key reused with mismatched payload digest |
-| `IDEMPOTENCY_WINDOW_EXPIRED` | `04-memory-compiler` | `NO` | `409 / REJECT_FRAME` | Idempotency replay window elapsed without retained receipt |
-| `FORGOTTEN_TOMBSTONE` | `03-memory-brain` | `NO` | `410 or 404 / REJECT_FRAME` | Target permanently forgotten under AID-2026-089 tombstone |
-| `CRYPTO_PROFILE_UNAVAILABLE` | `09-security-governance` | `NO` | `503 / CLOSE_SESSION` | Required Phase 1 cryptographic profile unavailable |
-| `SIGNATURE_INVALID` | `09-security-governance` | `NO` | `401 / CLOSE_SESSION` | Cryptographic signature verification failed |
-| `GRANT_INVALID` | `09-security-governance` | `NO` | `403 / REJECT_FRAME` | Capability grant malformed, expired, or untrusted |
-| `GRANT_REVOCATION_UNAVAILABLE` | `09-security-governance` | `YES_WITH_BACKOFF` | `503 / CLOSE_SESSION` | Grant revocation status cannot be verified; fail-closed |
-| `VERSION_DENIED` | `06-memory-context` | `NO` | `403 / REJECT_FRAME` | Caller not authorized to read or mutate target MVCC version |
-| `VERSION_CONFLICT` | `06-memory-context` | `NO` | `409 / ABORT_TX` | Canonical MVCC CAS conflict (absorbs CAS_CONFLICT_ABORT) |
-| `WATERMARK_UNAVAILABLE` | `05-memory-runtime` | `YES_AFTER_RESYNC` | `503 / REQUIRE_RESYNC` | Scanned-through watermark unavailable or unverified |
-| `STALE_FENCE` | `05-memory-runtime` | `YES_AFTER_RESYNC` | `409 or 412 / REQUIRE_RESYNC` | Canonical read/write fence epoch stale (absorbs STALE_FENCE_ABORT) |
-| `CURSOR_OUT_OF_RANGE` | `07-agent-integration` | `YES_AFTER_RESYNC` | `416 or 409 / REQUIRE_RESYNC` | Replay cursor outside retained stream bounds |
-| `CURSOR_INVALID_OR_EXPIRED` | `07-agent-integration` | `YES_AFTER_RESYNC` | `410 or 409 / REQUIRE_RESYNC` | Replay cursor malformed or invalidated by ForgetFence |
-| `RESYNC_REQUIRED` | `07-agent-integration` | `YES_AFTER_RESYNC` | `409 / REQUIRE_RESYNC` | Delta stream invalidated; full Context Snapshot resync mandatory |
-| `RESYNC_LIMIT_EXCEEDED` | `07-agent-integration` | `NO` | `429 / CLOSE_SESSION` | Bounded resync attempts exhausted; session closed fail-closed |
-| `BUDGET_EXCEEDED` | `06-memory-context` | `NO` | `422 / ABORT_TX` | Canonical budget failure (absorbs BUDGET_EXCEEDED_FAIL) |
-| `INVALID_REQUEST_SYNTAX` | `01-system-architecture` | `NO` | `400 / REJECT_FRAME` | Canonical request/argument error (absorbs INVALID_ARGUMENT) |
-| `RECONCILE_UNRESOLVABLE_CONFLICT` | `06-memory-context` | `NO` | `409 / ABORT_TX` | Three-way reconciliation hit incomparable conflict; LWW forbidden |
-| `COMMIT_OUTCOME_UNKNOWN` | `10-storage-consistency` | `YES_AFTER_RESYNC` | `503 / REQUIRE_RESYNC` | Crash or I/O error during commit/fsync; WAL recovery required |
-| `CAUSAL_ORDER_VIOLATION` | `07-agent-integration` | `NO` | `409 / CLOSE_SESSION` | 9-family causal partial order violated |
-| `SESSION_CLOSED` | `07-agent-integration` | `NO` | `410 / CLOSE_SESSION` | Operation attempted on closed delivery session |
-| `PHASE_2_CAPABILITY_DISABLED` | `01-system-architecture` | `NO` | `501 / REJECT_FRAME` | Deterministic rejection for NOT_ACTIVE_IN_PHASE_1 / deferred-phase-2 |
-| `AUDIT_UNAVAILABLE` | `07-agent-integration` | `YES_WITH_BACKOFF` | `503 / ABORT_TX` | Required applied-evidence audit sink unavailable; fail-closed |
-
+| Owning Module | Canonical Error Codes (Retryability / HTTP-BMCP Boundary / Fail-Closed Semantics) |
+| --- | --- |
+| `01-system-architecture` (2) | `INVALID_REQUEST_SYNTAX` (`NO`, `400/REJECT_FRAME`, absorbs `INVALID_ARGUMENT`); `PHASE_2_CAPABILITY_DISABLED` (`NO`, `501/REJECT_FRAME`, `NOT_ACTIVE_IN_PHASE_1`) |
+| `03-memory-brain` (1) | `FORGOTTEN_TOMBSTONE` (`NO`, `410 or 404/REJECT_FRAME`, permanently forgotten under AID-2026-089) |
+| `04-memory-compiler` (3) | `IDEMPOTENCY_KEY_INVALID` (`NO`, `400/REJECT_FRAME`); `IDEMPOTENCY_CONFLICT` (`NO`, `409/REJECT_FRAME`, digest mismatch); `IDEMPOTENCY_WINDOW_EXPIRED` (`NO`, `409/REJECT_FRAME`, replay window elapsed) |
+| `05-memory-runtime` (2) | `WATERMARK_UNAVAILABLE` (`YES_AFTER_RESYNC`, `503/REQUIRE_RESYNC`); `STALE_FENCE` (`YES_AFTER_RESYNC`, `409 or 412/REQUIRE_RESYNC`, absorbs `STALE_FENCE_ABORT`) |
+| `06-memory-context` (4) | `VERSION_DENIED` (`NO`, `403/REJECT_FRAME`); `VERSION_CONFLICT` (`NO`, `409/ABORT_TX`, absorbs `CAS_CONFLICT_ABORT`); `BUDGET_EXCEEDED` (`NO`, `422/ABORT_TX`, absorbs `BUDGET_EXCEEDED_FAIL`); `RECONCILE_UNRESOLVABLE_CONFLICT` (`NO`, `409/ABORT_TX`, LWW forbidden) |
+| `07-agent-integration` (7) | `CURSOR_OUT_OF_RANGE` (`YES_AFTER_RESYNC`, `416 or 409/REQUIRE_RESYNC`); `CURSOR_INVALID_OR_EXPIRED` (`YES_AFTER_RESYNC`, `410 or 409/REQUIRE_RESYNC`); `RESYNC_REQUIRED` (`YES_AFTER_RESYNC`, `409/REQUIRE_RESYNC`); `RESYNC_LIMIT_EXCEEDED` (`NO`, `429/CLOSE_SESSION`); `CAUSAL_ORDER_VIOLATION` (`NO`, `409/CLOSE_SESSION`); `SESSION_CLOSED` (`NO`, `410/CLOSE_SESSION`); `AUDIT_UNAVAILABLE` (`YES_WITH_BACKOFF`, `503/ABORT_TX`) |
+| `09-security-governance` (9) | `AUTH_FAILED` (`NO`, `401/CLOSE_SESSION`, L1 mask); `NOT_FOUND_OR_DENIED` (`NO`, `404 or 403/REJECT_FRAME`, L2 mask); `SCOPE_INVALID` (`NO`, `400/REJECT_FRAME`); `SCOPE_DENIED` (`NO`, `403/REJECT_FRAME`); `SCOPE_CYCLE_DETECTED` (`NO`, `409/REJECT_FRAME`); `CRYPTO_PROFILE_UNAVAILABLE` (`NO`, `503/CLOSE_SESSION`); `SIGNATURE_INVALID` (`NO`, `401/CLOSE_SESSION`); `GRANT_INVALID` (`NO`, `403/REJECT_FRAME`); `GRANT_REVOCATION_UNAVAILABLE` (`YES_WITH_BACKOFF`, `503/CLOSE_SESSION`) |
+| `10-storage-consistency` (4) | `LEASE_EPOCH_STALE` (`NO`, `409/REJECT_FRAME`, SQLiteDurabilityProfile-V1); `ALREADY_COMMITTED` (`NO`, `200 or 409/REJECT_FRAME`, idempotent re-entry); `STORAGE_BUSY_RETRYABLE` (`YES_WITH_BACKOFF`, `503/THROTTLE`, 5000ms busy_timeout); `COMMIT_OUTCOME_UNKNOWN` (`YES_AFTER_RESYNC`, `503/REQUIRE_RESYNC`, WAL recovery required) |
 ### Negative Rejection Vectors (Normative)
-
-1. **Unregistered Error Code**: Any downstream spec or wire contract referencing a code outside this 32-code SSOT MUST be rejected at governance review and mapped fail-closed to `INVALID_REQUEST_SYNTAX` / `REJECT_FRAME`.
-2. **`Draft + DECIDED` Conflict**: Any document combining `decision_status: Draft` with prose `Status: DECIDED` MUST fail closed as `Non-Normative` and cannot be promoted to `Canonical`.
-3. **`Non-Canonical + Normative` Conflict**: Any standalone document or stub (outside registered `docs/{en,zh-CN}/` bilingual mirrors governed by the `GOV-DOC-002 DM-12` inheritance exception) declaring `canonical_status: Non-Canonical` alongside `normative_status: Normative` MUST fail closed as `Non-Normative`.
+1. **Unregistered Error Code:** Any code outside this 32-code SSOT MUST be rejected and mapped fail-closed to `INVALID_REQUEST_SYNTAX` / `REJECT_FRAME`.
+2. **`Draft + DECIDED` Conflict:** Combining `decision_status: Draft` with prose `Status: DECIDED` MUST fail closed as `Non-Normative` and cannot be promoted to `Canonical`.
+3. **`Non-Canonical + Normative` Conflict:** Any non-mirror document (outside `docs/{en,zh-CN}/` `DM-12` mirrors) declaring `Non-Canonical` + `Normative` MUST fail closed as `Non-Normative`.
 <!-- END PURE-ARCH-3116-C1:ERROR-REGISTRY -->

@@ -43,7 +43,7 @@ document_metadata:
 - 文档 ID：SYS-ARCH-001
 - 版本：1.0
 - 源规范：[规范性原文](../../../01-system-architecture/system-architecture-specification.md)
-- 源版本：f3a29048b829f4cc8e7504d47c849b578cc4a8ba
+- 源版本：0650d372d40fb59f352ee9120e94f77afad0f42b
 - 对应英文：[System Architecture Specification](../../en/01-system-architecture/system-architecture-specification.md)
 - 状态：DECIDED（已决议基线），其中明确标记的候选项和验证项除外
 
@@ -208,107 +208,42 @@ Scope 与 Permission 相互独立：
 7. 派生记忆、缓存和备份的保留及物理擦除保证是什么？
 
 <!-- BEGIN PURE-ARCH-3116-C1:METADATA-MATRIX -->
-## 闭枚举元数据兼容性矩阵（#3116 SSOT）
-
-> 纯架构治理规则（`GOV-DOC-002`）：`document_metadata:` 仅允许顶层键 `domain`、`role`、`lifecycle`、`authority`、`bilingual_counterpart`、`steward`。任何 `Draft + DECIDED` 组合或未经例外授权的 `Non-Canonical + Normative` 组合均须（MUST）Fail-Closed，并必须（MUST）一律按 `Non-Normative`（`Informative`）处理。
->
-> **闭枚举值域声明（完整笛卡尔空间 = 3 × 5 × 3 × 2 = 90 组合，零未定义单元格）**：
-> - `DocumentStatus`（`usage_status`）∈ `{Active, Superseded, Deprecated}`
-> - `DecisionStatus`（`decision_status`）∈ `{Draft, Under-Review, Approved, Deprecated, Rejected}`
-> - `CanonicalStatus`（`canonical_status`）∈ `{Canonical, Candidate, Non-Canonical}`
-> - `Normativity`（`normative_status`）∈ `{Normative, Informative}`
->
-> **双语镜像例外条款（`GOV-DOC-002 DM-12`）**：位于 `docs/{en,zh-CN}/` 下且声明了 `bilingual_counterpart.source` 的已登记双语镜像文档，必须（MUST）在保持 `canonical_status: Non-Canonical` 的同时继承根规范文档的 `normative_status`（例如 `Normative`）以满足 `DM-12` 元数据一致性校验；除受 `GOV-DOC-002 DM-12` 约束的 `docs/{en,zh-CN}/` 双语镜像外，任何 `Non-Canonical + Normative` 组合均属非法，必须（MUST）Fail-Closed 为 `Non-Normative`（`Informative`）。
->
-> **待重审过渡规则（`GOV-DOC-002` / 治理评审与校验器边界）**：既往已批准的权威规范文档在修订期间尚未记录新的 Owner 批准记录（`APR-YYYY-NNNN`）时，其 frontmatter 过渡为 `usage_status: Active` 与 `decision_status: Under-Review`，并配合 `modification_status: Pending-Reapproval` 与 `approval_applicability: Not-Applicable-To-Current-Version`，同时保留其既往不可变 `APR-YYYY-NNNN` 记录（或既有已批准基线）中的 `approved_version` 锚点。在该待重审过渡期间，根文档保留 `Canonical` + `Normative`（或 `Informative`），其已登记的 `docs/{en,zh-CN}/` 双语镜像按 `DM-12` 继承 `normative_status`；无既往已批准基线的新撰未批准文档不适用此过渡规则。自动化校验边界：`check_document_management.py` 对 `Approved` 文档执行 `DM-01..DM-09`/`DM-12` 及 `DM-10` 版本绑定校验，`check_approved_status_provenance.py` 对 `Approved` 文档执行不可变 `APR-YYYY-NNNN` 溯源校验（并在文档转为 `Under-Review` 时将其既有基线记为 retired）；由于两项校验器目前均未在 `decision_status` 为 `Under-Review` 时强制校验历史 `APR-YYYY-NNNN` 绑定，因此本待重审过渡资格当前通过治理评审核验（将 `approved_version` 与 `APR-YYYY-NNNN` 或基准分支 `Approved` 基线交叉比对），后续由独立 CI 校验器加固任务补齐自动化阻断。
-
+## 封闭枚举元数据兼容性矩阵（#3116 SSOT）
+> `GOV-DOC-002`：`document_metadata:` 仅允许 `domain`、`role`、`lifecycle`、`authority`、`bilingual_counterpart`、`steward`。封闭枚举空间（`3×5×3×2 = 90` 组合，`0` 未定义单元）：`usage_status`∈`{Active, Superseded, Deprecated}`、`decision_status`∈`{Draft, Under-Review, Approved, Deprecated, Rejected}`、`canonical_status`∈`{Canonical, Candidate, Non-Canonical}`、`normative_status`∈`{Normative, Informative}`。任何 `Draft + DECIDED` 或越权 `Non-Canonical + Normative` 均 MUST fail-closed 为 `Non-Normative`（`Informative`）。
+> **DM-12 与 Pending-Reapproval 规则：** 声明 `bilingual_counterpart.source` 的 `docs/{en,zh-CN}/` 双语镜像 MUST 保持 `canonical_status: Non-Canonical` 并依 `DM-12` 继承根文档 `normative_status`（非镜像处 `Non-Canonical + Normative` 严格非法）。已批准规范文档修订且尚无新 `APR-YYYY-NNNN` 时转入 `Active + Under-Review` 并配 `modification_status: Pending-Reapproval`、`approval_applicability: Not-Applicable-To-Current-Version` 及保留历史 `approved_version`（根文档维持 `Canonical` + `Normative`/`Informative`，镜像依 `DM-12` 继承；新起草未批准文档不适用；待 CI 加固前由治理审查核验）。
 | usage_status | decision_status | canonical_status | normative_status | 兼容性 | Fail-Closed 规则 |
 | --- | --- | --- | --- | --- | --- |
-| Active | Draft | Non-Canonical / Candidate | Informative | LEGAL | 允许的工作草案或未批准候选稿 |
-| Active | Draft | Canonical | 任意（`Normative` / `Informative`） | ILLEGAL | Fail-Closed -> Non-Normative（未批准草案不得（MUST NOT）宣称 `Canonical`） |
-| Active | Draft | 任意 | Normative | ILLEGAL | Fail-Closed -> Non-Normative（未批准草案不得（MUST NOT）宣称 `Normative`） |
-| Active | Under-Review | Non-Canonical / Candidate | Informative | LEGAL | 允许的待 Owner 批准评审候选稿 |
-| Active | Under-Review | Canonical | Normative / Informative | LEGAL（Pending-Reapproval 过渡） | 既往已批准的权威基线处于修订待重审阶段（`modification_status: Pending-Reapproval` + `approval_applicability: Not-Applicable-To-Current-Version`）；无既往批准基线的新撰未批准文档不得（MUST NOT）宣称 `Canonical` 或 `Normative`（Fail-Closed -> Non-Normative） |
-| Active | Under-Review | Non-Canonical | Normative | LEGAL（DM-12 + Pending-Reapproval 例外） | 声明了 `bilingual_counterpart.source` 的 `docs/{en,zh-CN}/` 双语镜像在 `Pending-Reapproval` 期间按 `GOV-DOC-002 DM-12` 继承根文档 `normative_status` |
-| Active | Under-Review | Non-Canonical | Normative | ILLEGAL（非镜像） | Fail-Closed -> Non-Normative（除 `GOV-DOC-002 DM-12` 双语镜像外禁止 `Non-Canonical + Normative`） |
-| Active | Under-Review | Candidate | Normative | ILLEGAL | Fail-Closed -> Non-Normative（未批准 `Candidate` 不得（MUST NOT）宣称 `Normative`） |
-| Active | Approved | Canonical | Normative | LEGAL | 权威规范文档 |
-| Active | Approved | Canonical | Informative | LEGAL | 权威信息性参考文档 |
-| Active | Approved | Non-Canonical | Informative | LEGAL | 独立信息性规范或非规范镜像 |
-| Active | Approved | Non-Canonical | Normative | LEGAL（DM-12 例外） | `docs/{en,zh-CN}/` 双语镜像按 `GOV-DOC-002 DM-12` 继承根文档 `normative_status` |
-| Active | Approved | Non-Canonical | Normative | ILLEGAL（非镜像） | Fail-Closed -> Non-Normative（除 `GOV-DOC-002 DM-12` 双语镜像外禁止 `Non-Canonical + Normative`） |
-| Active | Approved | Candidate | 任意（`Normative` / `Informative`） | ILLEGAL | Fail-Closed -> Non-Normative（已批准文档必须（MUST）将 `Candidate` 收敛为 `Canonical` 或 `Non-Canonical`） |
-| Active | Deprecated / Rejected | 任意 | 任意 | ILLEGAL | Fail-Closed -> Non-Normative（`Active` 使用态与 `Deprecated`/`Rejected` 决策态冲突） |
-| Superseded | Approved / Deprecated | Non-Canonical | Informative | LEGAL | 已替代归档存根；禁止 `Canonical`、`Candidate` 与 `Normative` |
-| Superseded | 任意 | Canonical / Candidate | 任意 | ILLEGAL | Fail-Closed -> Non-Normative（已替代文档必须（MUST）为 `Non-Canonical`） |
-| Superseded | 任意 | 任意 | Normative | ILLEGAL | Fail-Closed -> Non-Normative（已替代文档必须（MUST）为 `Informative`） |
-| Superseded | Draft / Under-Review / Rejected | Non-Canonical | Informative | ILLEGAL | Fail-Closed -> Non-Normative（已替代文档的决策态必须（MUST）为 `Approved` 或 `Deprecated`） |
-| Deprecated | Deprecated / Rejected | Non-Canonical | Informative | LEGAL | 已废弃或已拒绝归档文档；禁止 `Canonical`、`Candidate` 与 `Normative` |
-| Deprecated | 任意 | Canonical / Candidate | 任意 | ILLEGAL | Fail-Closed -> Non-Normative（已废弃文档必须（MUST）为 `Non-Canonical`） |
-| Deprecated | 任意 | 任意 | Normative | ILLEGAL | Fail-Closed -> Non-Normative（已废弃文档必须（MUST）为 `Informative`） |
-| Deprecated | Draft / Under-Review / Approved | Non-Canonical | Informative | ILLEGAL | Fail-Closed -> Non-Normative（已废弃文档的决策态必须（MUST）为 `Deprecated` 或 `Rejected`） |
-| Any | Draft + DECIDED（混用） | Any | Any | ILLEGAL | Fail-Closed -> Non-Normative（禁止 `Draft + DECIDED`） |
-| 其余任意组合 / 未声明枚举值 | 任意 | 任意 | 任意 | ILLEGAL | 默认 Fail-Closed -> Non-Normative（`Informative`）；严禁存在未定义单元格 |
+| Active | Draft / Under-Review | Non-Canonical / Candidate | Informative | LEGAL | 允许的工作草案或待批准评审候选 |
+| Active | Under-Review | Canonical | Normative / Informative | LEGAL (Pending-Reapproval) | 既有已批准规范基线修订过渡；新起草未批准文档 MUST NOT 宣称 `Canonical`/`Normative` |
+| Active | Approved | Canonical | Normative / Informative | LEGAL | 规范性标准文档或规范参考文档 |
+| Active | Approved | Non-Canonical | Informative | LEGAL | 独立信息性文档或非规范镜像 |
+| Active | Approved / Under-Review | Non-Canonical | Normative | LEGAL (仅限 DM-12 镜像) | `docs/{en,zh-CN}/` 镜像继承根文档 `normative_status`；非镜像属 ILLEGAL（Fail-Closed -> `Informative`） |
+| Active | Draft / Under-Review / Approved | 非法组合（`Draft+Canonical/Normative`、`Under-Review+Candidate+Normative`、`Approved+Candidate`） | Any | ILLEGAL | Fail-Closed -> `Non-Normative`（`Informative`） |
+| Active | Deprecated / Rejected | Any | Any | ILLEGAL | Fail-Closed -> `Non-Normative`（`Active` 与 `Deprecated`/`Rejected` 冲突） |
+| Superseded | Approved / Deprecated | Non-Canonical | Informative | LEGAL | 已替代归档存根；其余 `Superseded` 组合均 ILLEGAL（Fail-Closed -> `Informative`） |
+| Deprecated | Deprecated / Rejected | Non-Canonical | Informative | LEGAL | 已退役/拒绝归档；其余 `Deprecated` 组合均 ILLEGAL（Fail-Closed -> `Informative`） |
+| Any | `Draft + DECIDED` / 未声明枚举 | Any | Any | ILLEGAL | 默认 Fail-Closed -> `Non-Normative`（`Informative`）；严禁未定义单元 |
 <!-- END PURE-ARCH-3116-C1:METADATA-MATRIX -->
-
 <!-- BEGIN PURE-ARCH-3116-C1:ERROR-REGISTRY -->
 ## 规范错误码注册表 SSOT（#3116 — 32 个规范错误码）
-
-> 仅追加与永久墓碑（Append-Only & Tombstone-Forever）：新错误码仅允许追加；退役错误码永久保留其字面量并标注 `DEPRECATED`。`DRIFT_BLOCKED` 属于文档治理门禁状态，不得（MUST NOT）进入本运行时错误码注册表。`CACHE_FENCE_OR_SCOPE_INVALIDATED` 为 `05-memory-runtime` 内部枚举，不纳入本外部 SSOT。
-
+> 仅追加与永久墓碑：退役错误码永久保留字面量并标注 `DEPRECATED`。`DRIFT_BLOCKED` 属文档治理门禁状态 MUST NOT 进入本表；`CACHE_FENCE_OR_SCOPE_INVALIDATED` 属 `05-memory-runtime` 内部枚举不纳入外部 SSOT。
 ### 外部三级掩码优先级
-
-1. Level 1（最高）：`AUTH_FAILED`（在未认证或凭据无效路径上掩盖所有内部与协议错误码）。
-2. Level 2：`NOT_FOUND_OR_DENIED`（在未授权目标上掩盖内部存在性、拓扑或围栏泄漏，如 `SCOPE_CYCLE_DETECTED`、`STALE_FENCE`、`STORAGE_BUSY_RETRYABLE`）。
-3. Level 3（最低）：业务 / 协议错误码，仅在身份认证与作用域授权均通过后返回。
-
-### 别名收敛映射
-
-- `CAS_CONFLICT_ABORT` -> `VERSION_CONFLICT`
-- `BUDGET_EXCEEDED_FAIL` -> `BUDGET_EXCEEDED`
-- `STALE_FENCE_ABORT` -> `STALE_FENCE`
-- `INVALID_ARGUMENT` -> `INVALID_REQUEST_SYNTAX`
-
+1. Level 1：`AUTH_FAILED`（未认证/凭证无效路径掩盖全部错误码）。2. Level 2：`NOT_FOUND_OR_DENIED`（未授权目标上掩盖 `SCOPE_CYCLE_DETECTED`、`STALE_FENCE`、`STORAGE_BUSY_RETRYABLE` 等存在性/拓扑/围栏泄漏）。3. Level 3：仅在认证与作用域授权通过后发射业务/协议错误码。
+### 别名收口映射
+- `CAS_CONFLICT_ABORT` -> `VERSION_CONFLICT` | `BUDGET_EXCEEDED_FAIL` -> `BUDGET_EXCEEDED` | `STALE_FENCE_ABORT` -> `STALE_FENCE` | `INVALID_ARGUMENT` -> `INVALID_REQUEST_SYNTAX`
 ### 规范错误码表
-
-| 错误码 | 归属模块 | 可重试性 | HTTP / BMCP 边界 | Fail-Closed 语义 |
-| --- | --- | --- | --- | --- |
-| `AUTH_FAILED` | `09-security-governance` | `NO` | `401 / CLOSE_SESSION` | Level-1 外部掩码；未认证或凭据无效 |
-| `NOT_FOUND_OR_DENIED` | `09-security-governance` | `NO` | `404 or 403 / REJECT_FRAME` | Level-2 外部防探测掩码；未授权或隐藏目标 |
-| `SCOPE_INVALID` | `09-security-governance` | `NO` | `400 / REJECT_FRAME` | 作用域标识符格式错误或未知 |
-| `SCOPE_DENIED` | `09-security-governance` | `NO` | `403 / REJECT_FRAME` | 已认证主体缺少作用域权限（对外按需掩码） |
-| `SCOPE_CYCLE_DETECTED` | `09-security-governance` | `NO` | `409 / REJECT_FRAME` | 检测到内部层级环路；对外由 Level-1/2 掩码 |
-| `LEASE_EPOCH_STALE` | `10-storage-consistency` | `NO` | `409 / REJECT_FRAME` | SQLiteDurabilityProfile-V1 租约纪元不匹配或已过期 |
-| `ALREADY_COMMITTED` | `10-storage-consistency` | `NO` | `200 (idempotent) or 409 / REJECT_FRAME` | 负载摘要一致的终态 COMMITTED 幂等重入 |
-| `STORAGE_BUSY_RETRYABLE` | `10-storage-consistency` | `YES_WITH_BACKOFF` | `503 / THROTTLE` | 有界 5000ms `busy_timeout` 后仍遇 `SQLITE_BUSY`；零部分写入 |
-| `IDEMPOTENCY_KEY_INVALID` | `04-memory-compiler` | `NO` | `400 / REJECT_FRAME` | 幂等键或命名空间格式非法或缺失 |
-| `IDEMPOTENCY_CONFLICT` | `04-memory-compiler` | `NO` | `409 / REJECT_FRAME` | 幂等键复用但负载摘要不匹配 |
-| `IDEMPOTENCY_WINDOW_EXPIRED` | `04-memory-compiler` | `NO` | `409 / REJECT_FRAME` | 幂等重放窗口已过且无保留回执 |
-| `FORGOTTEN_TOMBSTONE` | `03-memory-brain` | `NO` | `410 or 404 / REJECT_FRAME` | 目标已按 AID-2026-089 墓碑永久遗忘 |
-| `CRYPTO_PROFILE_UNAVAILABLE` | `09-security-governance` | `NO` | `503 / CLOSE_SESSION` | 必需的 Phase 1 密码学配置不可用 |
-| `SIGNATURE_INVALID` | `09-security-governance` | `NO` | `401 / CLOSE_SESSION` | 密码学签名校验失败 |
-| `GRANT_INVALID` | `09-security-governance` | `NO` | `403 / REJECT_FRAME` | 能力授权格式错误、已过期或不受信任 |
-| `GRANT_REVOCATION_UNAVAILABLE` | `09-security-governance` | `YES_WITH_BACKOFF` | `503 / CLOSE_SESSION` | 无法校验授权吊销状态；Fail-Closed |
-| `VERSION_DENIED` | `06-memory-context` | `NO` | `403 / REJECT_FRAME` | 调用方无权读取或修改目标 MVCC 版本 |
-| `VERSION_CONFLICT` | `06-memory-context` | `NO` | `409 / ABORT_TX` | 规范 MVCC CAS 冲突（吸收 `CAS_CONFLICT_ABORT`） |
-| `WATERMARK_UNAVAILABLE` | `05-memory-runtime` | `YES_AFTER_RESYNC` | `503 / REQUIRE_RESYNC` | 已扫描水位线不可用或未验证 |
-| `STALE_FENCE` | `05-memory-runtime` | `YES_AFTER_RESYNC` | `409 or 412 / REQUIRE_RESYNC` | 规范读写围栏纪元过期（吸收 `STALE_FENCE_ABORT`） |
-| `CURSOR_OUT_OF_RANGE` | `07-agent-integration` | `YES_AFTER_RESYNC` | `416 or 409 / REQUIRE_RESYNC` | 重放游标超出保留流边界 |
-| `CURSOR_INVALID_OR_EXPIRED` | `07-agent-integration` | `YES_AFTER_RESYNC` | `410 or 409 / REQUIRE_RESYNC` | 重放游标格式非法或已被 `ForgetFence` 失效 |
-| `RESYNC_REQUIRED` | `07-agent-integration` | `YES_AFTER_RESYNC` | `409 / REQUIRE_RESYNC` | 增量流已失效；强制执行全量 Context Snapshot 重同步 |
-| `RESYNC_LIMIT_EXCEEDED` | `07-agent-integration` | `NO` | `429 / CLOSE_SESSION` | 有界重同步重试次数耗尽；会话 Fail-Closed 关闭 |
-| `BUDGET_EXCEEDED` | `06-memory-context` | `NO` | `422 / ABORT_TX` | 规范预算超限失败（吸收 `BUDGET_EXCEEDED_FAIL`） |
-| `INVALID_REQUEST_SYNTAX` | `01-system-architecture` | `NO` | `400 / REJECT_FRAME` | 规范请求或参数错误（吸收 `INVALID_ARGUMENT`） |
-| `RECONCILE_UNRESOLVABLE_CONFLICT` | `06-memory-context` | `NO` | `409 / ABORT_TX` | 三向对账遇到不可比冲突；禁止 LWW |
-| `COMMIT_OUTCOME_UNKNOWN` | `10-storage-consistency` | `YES_AFTER_RESYNC` | `503 / REQUIRE_RESYNC` | 提交或 `fsync` 期间发生崩溃或 I/O 错误；需执行 WAL 恢复 |
-| `CAUSAL_ORDER_VIOLATION` | `07-agent-integration` | `NO` | `409 / CLOSE_SESSION` | 违反 9 族因果偏序约束 |
-| `SESSION_CLOSED` | `07-agent-integration` | `NO` | `410 / CLOSE_SESSION` | 对已关闭的投递会话发起操作 |
-| `PHASE_2_CAPABILITY_DISABLED` | `01-system-architecture` | `NO` | `501 / REJECT_FRAME` | 对 `NOT_ACTIVE_IN_PHASE_1` / `deferred-phase-2` 能力的确定性拒绝 |
-| `AUDIT_UNAVAILABLE` | `07-agent-integration` | `YES_WITH_BACKOFF` | `503 / ABORT_TX` | 必需的已生效证据审计汇不可用；Fail-Closed |
-
+| 归属模块 | 规范错误码（可重试性 / HTTP-BMCP 边界 / Fail-Closed 语义） |
+| --- | --- |
+| `01-system-architecture` (2) | `INVALID_REQUEST_SYNTAX`（`NO`，`400/REJECT_FRAME`，吸收 `INVALID_ARGUMENT`）；`PHASE_2_CAPABILITY_DISABLED`（`NO`，`501/REJECT_FRAME`，`NOT_ACTIVE_IN_PHASE_1`） |
+| `03-memory-brain` (1) | `FORGOTTEN_TOMBSTONE`（`NO`，`410 or 404/REJECT_FRAME`，AID-2026-089 永久遗忘墓碑） |
+| `04-memory-compiler` (3) | `IDEMPOTENCY_KEY_INVALID`（`NO`，`400/REJECT_FRAME`）；`IDEMPOTENCY_CONFLICT`（`NO`，`409/REJECT_FRAME`，摘要冲突）；`IDEMPOTENCY_WINDOW_EXPIRED`（`NO`，`409/REJECT_FRAME`，重放窗口过期） |
+| `05-memory-runtime` (2) | `WATERMARK_UNAVAILABLE`（`YES_AFTER_RESYNC`，`503/REQUIRE_RESYNC`）；`STALE_FENCE`（`YES_AFTER_RESYNC`，`409 or 412/REQUIRE_RESYNC`，吸收 `STALE_FENCE_ABORT`） |
+| `06-memory-context` (4) | `VERSION_DENIED`（`NO`，`403/REJECT_FRAME`）；`VERSION_CONFLICT`（`NO`，`409/ABORT_TX`，吸收 `CAS_CONFLICT_ABORT`）；`BUDGET_EXCEEDED`（`NO`，`422/ABORT_TX`，吸收 `BUDGET_EXCEEDED_FAIL`）；`RECONCILE_UNRESOLVABLE_CONFLICT`（`NO`，`409/ABORT_TX`，禁止 LWW） |
+| `07-agent-integration` (7) | `CURSOR_OUT_OF_RANGE`（`YES_AFTER_RESYNC`，`416 or 409/REQUIRE_RESYNC`）；`CURSOR_INVALID_OR_EXPIRED`（`YES_AFTER_RESYNC`，`410 or 409/REQUIRE_RESYNC`）；`RESYNC_REQUIRED`（`YES_AFTER_RESYNC`，`409/REQUIRE_RESYNC`）；`RESYNC_LIMIT_EXCEEDED`（`NO`，`429/CLOSE_SESSION`）；`CAUSAL_ORDER_VIOLATION`（`NO`，`409/CLOSE_SESSION`）；`SESSION_CLOSED`（`NO`，`410/CLOSE_SESSION`）；`AUDIT_UNAVAILABLE`（`YES_WITH_BACKOFF`，`503/ABORT_TX`） |
+| `09-security-governance` (9) | `AUTH_FAILED`（`NO`，`401/CLOSE_SESSION`，L1 掩码）；`NOT_FOUND_OR_DENIED`（`NO`，`404 or 403/REJECT_FRAME`，L2 掩码）；`SCOPE_INVALID`（`NO`，`400/REJECT_FRAME`）；`SCOPE_DENIED`（`NO`，`403/REJECT_FRAME`）；`SCOPE_CYCLE_DETECTED`（`NO`，`409/REJECT_FRAME`）；`CRYPTO_PROFILE_UNAVAILABLE`（`NO`，`503/CLOSE_SESSION`）；`SIGNATURE_INVALID`（`NO`，`401/CLOSE_SESSION`）；`GRANT_INVALID`（`NO`，`403/REJECT_FRAME`）；`GRANT_REVOCATION_UNAVAILABLE`（`YES_WITH_BACKOFF`，`503/CLOSE_SESSION`） |
+| `10-storage-consistency` (4) | `LEASE_EPOCH_STALE`（`NO`，`409/REJECT_FRAME`，SQLiteDurabilityProfile-V1）；`ALREADY_COMMITTED`（`NO`，`200 or 409/REJECT_FRAME`，幂等重入）；`STORAGE_BUSY_RETRYABLE`（`YES_WITH_BACKOFF`，`503/THROTTLE`，5000ms busy_timeout）；`COMMIT_OUTCOME_UNKNOWN`（`YES_AFTER_RESYNC`，`503/REQUIRE_RESYNC`，需 WAL 恢复） |
 ### 负向拒绝向量（规范性）
-
-1. **未注册错误码**：任何下游规范或线协议契约若引用本 32 码 SSOT 之外的错误码，必须（MUST）在治理评审中予以拒绝，并按 Fail-Closed 映射为 `INVALID_REQUEST_SYNTAX` / `REJECT_FRAME`。
-2. **`Draft + DECIDED` 冲突**：任何同时包含 `decision_status: Draft` 与正文 `Status: DECIDED` 的文档均必须（MUST）Fail-Closed 视为 `Non-Normative`，不得晋升为 `Canonical`。
-3. **`Non-Canonical + Normative` 冲突**：除受 `GOV-DOC-002 DM-12` 继承例外约束的 `docs/{en,zh-CN}/` 已登记双语镜像外，任何同时声明 `canonical_status: Non-Canonical` 与 `normative_status: Normative` 的独立文档或存根均必须（MUST）Fail-Closed 视为 `Non-Normative`。
+1. **未注册错误码：** 任何超出本 32 码 SSOT 的错误码 MUST 在治理审查中拒绝并 fail-closed 映射为 `INVALID_REQUEST_SYNTAX` / `REJECT_FRAME`。
+2. **`Draft + DECIDED` 冲突：** 混合 `decision_status: Draft` 与正文 `Status: DECIDED` MUST fail-closed 为 `Non-Normative` 且禁止晋升 `Canonical`。
+3. **`Non-Canonical + Normative` 冲突：** 非 `docs/{en,zh-CN}/` `DM-12` 镜像声明 `Non-Canonical` + `Normative` MUST fail-closed 为 `Non-Normative`。
 <!-- END PURE-ARCH-3116-C1:ERROR-REGISTRY -->
