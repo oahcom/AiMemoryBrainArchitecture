@@ -47,7 +47,7 @@ document_metadata:
 
 ## Work item
 
-AID-2027-990 — fix(work-items): batch forward-fix 9 manifest base_commit_sha/rebase_base_sha pointers (10 fields, #3864).
+AID-2027-990 — fix(work-items): batch forward-fix 10 manifest base_commit_sha/rebase_base_sha pointers (11 fields, #3864).
 
 ## Session role / use case
 
@@ -66,8 +66,9 @@ The exact Track CE3 task prompt is archived verbatim in `14-ai-development/work-
 
 ## AI-visible output
 
-- Preserved all 9 delivered manifest path(s) (10 pointer fields; `AID-2027-087/manifest.yaml` stripped in `082c1d0bc` to PR `#3850`) aligned to common `origin/main` ancestor `7f2da211c037c83510501eeecd507e78a28eded0`:
+- Preserved and repaired all 10 delivered manifest path(s) (11 pointer fields, including `AID-2027-087/manifest.yaml` `base_commit_sha` updated from `4b4ffc98863cb029d2baf84351d9f786102f3e40`) aligned to common `origin/main` ancestor `7f2da211c037c83510501eeecd507e78a28eded0`:
 - `14-ai-development/work-items/AID-2027-085/manifest.yaml`
+- `14-ai-development/work-items/AID-2027-087/manifest.yaml`
 - `14-ai-development/work-items/AID-2027-088/manifest.yaml`
 - `14-ai-development/work-items/AID-2027-091/manifest.yaml`
 - `14-ai-development/work-items/AID-2027-096/manifest.yaml`
@@ -81,7 +82,7 @@ The exact Track CE3 task prompt is archived verbatim in `14-ai-development/work-
 
 ## Verification boundary
 
-This Work Item covers the 9 PR manifest path(s) (10 pointer fields; `AID-2027-087` stripped by `082c1d0bc` to PR `#3850`) and the 3 `AID-2027-990` Work Item files (12 files total). It does not modify `crates/**` or `14-ai-development/work-items/INDEX.md`.
+This Work Item covers the 10 PR manifest path(s) (11 pointer fields, including `AID-2027-087/manifest.yaml`) and the 3 `AID-2027-990` Work Item files (13 files total). It does not modify `crates/**` or `14-ai-development/work-items/INDEX.md`.
 
 ## Acceptance and authority
 
