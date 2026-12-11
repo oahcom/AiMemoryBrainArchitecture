@@ -356,5 +356,3 @@ _BASELINE_ITEM = re.compile(r"^      - ")
 
 
 STEWARD_BASELINE = "14-ai-development/reports/steward-adoption-baseline.json"
-
-

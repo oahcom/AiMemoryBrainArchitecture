@@ -844,4 +844,3 @@ def steward_baseline_errors(root: Path, missing: list[str]) -> list[str]:
             "`python scripts/check_document_management.py --list-missing --json`."
         ]
     return []
-

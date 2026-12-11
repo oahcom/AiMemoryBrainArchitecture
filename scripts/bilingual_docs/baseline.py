@@ -612,5 +612,3 @@ def check_baseline_copies_agree() -> list[str]:
             f"{authority_label} or mark it '{BASELINE_COPY_MARKER}'"
         )
     return errors
-
-

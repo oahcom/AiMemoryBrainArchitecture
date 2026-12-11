@@ -258,5 +258,3 @@ def check_normative_pairing(
         zh = f"docs/zh-CN/{source}"
         errors.extend(check_counterpart_requirement(source, [en, zh], changed, statuses, exception))
     return errors
-
-

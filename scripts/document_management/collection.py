@@ -523,4 +523,3 @@ def evidence_exemptions(root: Path) -> tuple[dict[str, dict], list[str]]:
         granted[rel] = entry
 
     return granted, errors
-

@@ -619,5 +619,3 @@ def check_policy_inheritance(body: str, changed: set[str]) -> list[str]:
             )
 
     return errors
-
-

@@ -431,4 +431,3 @@ def _enum(errors, value, allowed, label, rule="DM-02"):
         return
     if value not in allowed:
         errors.append(f"{rule} {label} not in enumeration: {value!r}")
-

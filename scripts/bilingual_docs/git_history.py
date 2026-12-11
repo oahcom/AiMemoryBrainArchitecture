@@ -225,5 +225,3 @@ def _text_at(revision: str, path: str) -> str | None:
         )
     except subprocess.CalledProcessError:
         return None
-
-
