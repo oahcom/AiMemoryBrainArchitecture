@@ -1,0 +1,12 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261211T084756Z-pr3921-95728375
+work_item_id: AID-2027-330
+actor: oahcom
+created_at: '2026-12-11T08:47:56Z'
+reason: 'Rollup PR #3921 absorbs closed predecessor PR claim (Track CH27)'
+related_pr: 3921
+claim_ref_sha: 9dad20ea365e81fd0212c7709757d6ef038b73ad
+issue_number: null
+source_branch: arch/issue-3554-sec18-01-producer-identity-env-accepted-receipt
+repository: oahcom/AiMemoryBrainArchitecture
