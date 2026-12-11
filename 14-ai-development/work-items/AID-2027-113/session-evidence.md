@@ -62,7 +62,7 @@ implementing_ai_session: 6b161711-fc50-83ec-8ed3-7d4c2155b9cc
 - Canonical root blob SHA: `858a289ad950fad9442148a7641ff1c834b30149` (`04-memory-compiler/dual-speed-compilation-and-skill-safety-pipeline-contract.md`)
 
 ## Actual AI input
-- Prompt snapshot: `14-ai-development/work-items/AID-2027-113/prompt-v1.md` (SHA-256: `9718fae2de5af378f8366bfc82e3267d6c8dbe908f0a28362698229837da18f5`, bytes: `1658`, Git blob SHA: `a82c6671f5005e24003701e49f91b1c6801abb4d`, provenance: `VERIFIED_LOCAL_SNAPSHOT`).
+- Prompt snapshot: `14-ai-development/work-items/AID-2027-113/prompt-v1.md` (SHA-256: `9718fae2de5af378f8366bfc82e3267d6c8dbe908f0a28362698229837da18f5`, bytes: `1658`, Git blob SHA: `a82c6671f5005e24003701e49f91b1c6801abb4d`, provenance: `VERIFIED`).
 
 ## AI-visible output
 - Updated `04-memory-compiler/dual-speed-compilation-and-skill-safety-pipeline-contract.md` and EN/ZH mirrors with `@oahcom` `Phase 2+ / Research Reserve` + `Draft / Candidate` boundary, 1:1:1 RFC 2119 verbs, orthogonal state/maturity/gate mapping (`G1`–`G5`) with Wilson 95% lower-bound threshold, and exact source revision pointer `858a289ad950fad9442148a7641ff1c834b30149`.
