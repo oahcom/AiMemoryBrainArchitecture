@@ -1,0 +1,12 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261211T084756Z-pr3918-2ea49461
+work_item_id: AID-2027-326
+actor: oahcom
+created_at: '2026-12-11T08:47:56Z'
+reason: 'Rollup PR #3918 absorbs closed predecessor PR claim (Track CH27)'
+related_pr: 3918
+claim_ref_sha: 6b11fc19516597d0c2d90af752e4c928f0b68f54
+issue_number: 3118
+source_branch: docs/purearch-3118-sqlite-intent-lease-fencing
+repository: oahcom/AiMemoryBrainArchitecture
