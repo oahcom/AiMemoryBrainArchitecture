@@ -887,5 +887,62 @@ class SerialAutomergeEngineTest(unittest.TestCase):
         self.assertEqual(transport.merge_calls, [])
 
 
+    def test_rejects_whitespace_only_hmac_secret(self) -> None:
+        transport = MockFastTrackTransport(pr=self._base_pr(), check_runs=_all_green_checks())
+        verdict = self._base_verdict()
+        for bad_secret in ("", "   ", "\t\n", b"   "):
+            with self.assertRaises(AutomergeError) as ctx:
+                execute_serial_automerge(
+                    transport=transport,
+                    repo=self.REPO,
+                    pr_number=self.PR_NUMBER,
+                    verdict=verdict,
+                    hmac_secret=bad_secret,
+                    worker_session_id="w-1",
+                    automerge_actor_id="41898282",
+                )
+            self.assertEqual(ctx.exception.code, "INVALID_VERDICT_PROVENANCE")
+            self.assertEqual(transport.merge_calls, [])
+
+    def test_cli_main_rejects_whitespace_only_hmac_secret(self) -> None:
+        import json as _json
+        import os as _os
+        import tempfile as _tempfile
+        from unittest import mock as _mock
+        from scripts.ci.fast_track import serial_automerge_engine as _eng
+
+        transport = MockFastTrackTransport(pr=self._base_pr(), check_runs=_all_green_checks())
+        verdict = self._base_verdict()
+        with _tempfile.TemporaryDirectory() as tmpdir:
+            vpath = _os.path.join(tmpdir, "verdict.json")
+            with open(vpath, "w", encoding="utf-8") as fh:
+                _json.dump(verdict, fh)
+            with _mock.patch.dict(
+                _os.environ,
+                {
+                    "GITHUB_TOKEN": "ghs_test_token",
+                    "FAST_TRACK_HMAC_SECRET": "   \t\n ",
+                    "FAST_TRACK_RECEIPT_HMAC_SECRET": "",
+                },
+                clear=False,
+            ), _mock.patch.object(_eng, "GitHubRestTransport", return_value=transport):
+                with self.assertRaises(AutomergeError) as ctx:
+                    _eng.main(
+                        [
+                            "--repo",
+                            self.REPO,
+                            "--pr-number",
+                            str(self.PR_NUMBER),
+                            "--verdict-path",
+                            vpath,
+                            "--worker-session-id",
+                            "w-1",
+                            "--automerge-actor-id",
+                            "41898282",
+                        ]
+                    )
+        self.assertEqual(ctx.exception.code, "INVALID_VERDICT_PROVENANCE")
+        self.assertEqual(transport.merge_calls, [])
+
 if __name__ == "__main__":
     unittest.main()

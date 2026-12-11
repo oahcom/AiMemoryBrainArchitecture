@@ -479,5 +479,74 @@ class TestOwnerAckValidatorP1Fixes(unittest.TestCase):
         self.assertEqual(prov["signature"], expected)
 
 
+    def test_compute_and_sign_verdict_rejects_whitespace_only_secret(self) -> None:
+        from scripts.ci.fast_track.owner_ack_models import compute_verdict_hmac, sign_verdict
+
+        verdict = {"eligible": True, "pr_number": 3949}
+        for bad_secret in ("", "   ", "\t\n", b"", b"   ", b"\r\n"):
+            with self.assertRaises(ValueError):
+                compute_verdict_hmac(
+                    verdict,
+                    bad_secret,
+                    signed_at="2026-12-12T00:00:00Z",
+                )
+            with self.assertRaises(ValueError):
+                sign_verdict(verdict, bad_secret, signed_at="2026-12-12T00:00:00Z")
+
+    def test_cli_rejects_whitespace_only_hmac_secret(self) -> None:
+        import os
+        import tempfile
+        from unittest import mock
+        from scripts.ci.fast_track.owner_ack_validator import main as cli_main
+
+        payload = {
+            "repo": "oahcom/AiMemoryBrainArchitecture",
+            "pr_number": 3949,
+            "head_sha": HEAD_SHA,
+            "base_sha": "b" * 40,
+            "base_branch": "release/2026-12-12",
+            "head_commit_timestamp": HEAD_TS,
+            "pr_author": "pr-author",
+            "pr_labels": ["fast-track"],
+            "changed_files": [{"filename": "06-memory-context/spec.md"}],
+            "reviews": [],
+            "comments": [],
+        }
+        with tempfile.TemporaryDirectory() as tmpdir:
+            in_path = os.path.join(tmpdir, "input.json")
+            out_json = os.path.join(tmpdir, "verdict.json")
+            with open(in_path, "w", encoding="utf-8") as fh:
+                json.dump(payload, fh)
+            with mock.patch.dict(
+                os.environ,
+                {"FAST_TRACK_HMAC_SECRET": "   \t\n ", "FAST_TRACK_RECEIPT_HMAC_SECRET": ""},
+                clear=False,
+            ):
+                exit_code = cli_main(["--input-json", in_path, "--output-json", out_json])
+            self.assertEqual(exit_code, 2)
+            self.assertFalse(os.path.exists(out_json))
+
+    def test_compute_verdict_hmac_matches_fixed_test_vector(self) -> None:
+        from scripts.ci.fast_track.owner_ack_models import (
+            VERDICT_PROVENANCE_ALGORITHM,
+            VERDICT_PROVENANCE_ISSUER,
+            compute_verdict_hmac,
+        )
+
+        verdict = {
+            "base_branch": "release/2026-12-12",
+            "eligible": True,
+            "pr_number": 3949,
+            "repo": "oahcom/AiMemoryBrainArchitecture",
+        }
+        actual = compute_verdict_hmac(
+            verdict,
+            "aimba-fixed-vector-secret-v1",
+            algorithm=VERDICT_PROVENANCE_ALGORITHM,
+            issuer=VERDICT_PROVENANCE_ISSUER,
+            signed_at="2026-12-12T00:00:00Z",
+        )
+        self.assertEqual(actual, "9726c45598446a08501c3b5ce26585abdda2994b023cb54a558e2db014c4d3fb")
+
 if __name__ == "__main__":
     unittest.main()

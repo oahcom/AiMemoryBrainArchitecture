@@ -68,12 +68,12 @@ Captured verbatim in `14-ai-development/work-items/AID-2027-1013/prompt-v1.md` (
 - `.github/workflows/fast-track-automerge.yml` (blob `5b16a72896b072c308420ca2563fb955359cba20`)
 - `.github/workflows/fast-track-owner-ack.yml` (blob `8ca01d1e3c83e1c3deb77de8d9c0c64138c11bf5`)
 - `.github/workflows/fast-track-train-verify.yml` (blob `3a9118ea0fdcb3a6c1e1b1faac75c159f0a83eb8`)
-- `scripts/ci/fast_track/owner_ack_models.py` (blob `ba5d6a23b94311069427c635c0fe154898466645`)
+- `scripts/ci/fast_track/owner_ack_models.py` (blob `533dd6464ca5c9f11022b55be3f4ce1a14a6c285`)
 - `scripts/ci/fast_track/owner_ack_validator.py` (blob `4d40613d131e04c9cffdf9838055b4e450a9f0d7`)
-- `scripts/ci/fast_track/serial_automerge_engine.py` (blob `82a59ddb4cb060619b22b8d54afafb922fd5ec7c`)
+- `scripts/ci/fast_track/serial_automerge_engine.py` (blob `d4c27ab5d3ba8e5027b67aa7d60f1b06e8db2cf9`)
 - `tests/ci/fast_track/test_owner_ack_validator.py` (blob `1b1a57427bbea84e0b54863a5e0063572a897c5d`)
-- `tests/ci/fast_track/test_owner_ack_validator_p1.py` (blob `6b461a6ff19366b73bbe318b8672b7e9614ee124`)
-- `tests/ci/fast_track/test_serial_automerge_engine.py` (blob `7d93a264fa6f67e01c03c5cb262dc009c1879449`)
+- `tests/ci/fast_track/test_owner_ack_validator_p1.py` (blob `63191f57395f7346c706861761fd52adc0de8ba5`)
+- `tests/ci/fast_track/test_serial_automerge_engine.py` (blob `3b13e1bfdb330069bbb1aac7e614fdb3f9653af9`)
 - Work Item bundle: `14-ai-development/work-items/AID-2027-1013/{manifest.yaml,prompt-v1.md,session-evidence.md}` (zero `04-memory-compiler/`, zero `crates/**`, zero `INDEX.md` edits).
 
 ## Verification boundary
@@ -91,3 +91,7 @@ Informative provenance record only. Does not constitute Product Owner or Archite
 - Disposition: IMPLEMENTED for PR `#3949` (`Closes #3958`) and `AID-2027-1013` registration.
 - Reviewer identity: `NOT_ASSIGNED`.
 - Owner approval: `NOT_RECORDED`.
+
+### R1 P1-1 Remediation Note (2026-12-12)
+
+- Unified fail-closed rejection of whitespace-only `FAST_TRACK_HMAC_SECRET` across producer (`owner_ack_models.py`, `owner_ack_validator.py`) and consumer (`serial_automerge_engine.py`), added negative whitespace-only secret tests on both paths plus a fixed HMAC-SHA256 test vector assertion, and merged latest `origin/release/2026-12-12` (`f94672bc8213`).

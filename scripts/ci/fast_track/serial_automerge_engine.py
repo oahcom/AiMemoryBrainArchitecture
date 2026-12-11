@@ -757,9 +757,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         parser.error("--automerge-actor-id must be a numeric GitHub actor ID (e.g. 41898282).")
 
     github_token = os.environ.get("GITHUB_TOKEN", "")
-    hmac_secret = os.environ.get("FAST_TRACK_HMAC_SECRET") or os.environ.get(
-        "FAST_TRACK_RECEIPT_HMAC_SECRET", ""
-    )
+    hmac_secret = (
+        os.environ.get("FAST_TRACK_HMAC_SECRET")
+        or os.environ.get("FAST_TRACK_RECEIPT_HMAC_SECRET", "")
+    ).strip()
     with open(args.verdict_path, "r", encoding="utf-8") as fh:
         verdict = json.load(fh)
 

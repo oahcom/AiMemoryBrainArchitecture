@@ -252,7 +252,7 @@ def compute_verdict_hmac(
     secret_bytes = (
         hmac_secret.encode("utf-8") if isinstance(hmac_secret, str) else bytes(hmac_secret)
     )
-    if not secret_bytes:
+    if not secret_bytes.strip():
         raise ValueError("hmac_secret must be non-empty")
     if not isinstance(algorithm, str) or not algorithm.strip():
         raise ValueError("algorithm must be a non-empty string")
