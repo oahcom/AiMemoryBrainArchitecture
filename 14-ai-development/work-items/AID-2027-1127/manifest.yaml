@@ -1,0 +1,99 @@
+work_item_id: AID-2027-1127
+title: 'docs(memory-context): bind ContextEntryVersion to authorized Scopes and verify scope_fingerprint at commit/restore/replay (#1147)'
+class: DOC
+risk: UNASSESSED
+risk_rationale: 'Pure-architecture Layer-06 companion specification and bilingual mirrors for Issue #1147 with zero edits to crates/**, INDEX.md, or ATTENTION-COST-001. No human Owner risk assessment is recorded.'
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: 'Batch-179 pure-architecture specification and 1-to-1 Work Item registration for Issue #1147 targeting release/2026-12-12.'
+date: '2026-12-11'
+repository: oahcom/AiMemoryBrainArchitecture
+pull_request: null
+base_branch: release/2026-12-12
+base_commit_sha: c72d25639571977d978ce85e9683b10e2ee5b4bd
+scope:
+  objective: 'Close Issue #1147 ([MEMORY CONTEXT] Bind every ContextEntryVersion to the Context''s authorized Scopes) via canonical companion contract G-ENTRY-SCOPE-BINDING-001 and 1:1 bilingual mirrors with 1-to-1 Work Item AID-2027-1127 traceability.'
+  in_scope:
+    - 06-memory-context/context-entry-scope-binding-and-commit-verification-contract.md
+    - docs/en/06-memory-context/context-entry-scope-binding-and-commit-verification-contract.md
+    - docs/zh-CN/06-memory-context/context-entry-scope-binding-and-commit-verification-contract.md
+    - 14-ai-development/work-items/AID-2027-1127/manifest.yaml
+    - 14-ai-development/work-items/AID-2027-1127/prompt-v1.md
+    - 14-ai-development/work-items/AID-2027-1127/session-evidence.md
+  out_of_scope:
+    - Modifying crates/**, 14-ai-development/work-items/INDEX.md, or ATTENTION-COST-001.{en,zh-CN}.md.
+    - Unlocking or merging directly into main or release/*.
+  acceptance_criteria:
+    - 'Canonical companion contract G-ENTRY-SCOPE-BINDING-001 and 1:1 EN/ZH-CN mirrors close all 6 required resolutions and all 4 acceptance criteria of Issue #1147 while preserving the frozen 16-field V1 ContextEntryVersion layout.'
+    - 'AID-2027-1127 has a create-only A claim ref and origin/work-item-claims projection bound to the opened PR and Issue #1147.'
+    - All PR paths are explicitly declared in manifest.yaml and pass all local CI validators with RC=0.
+evidence:
+  record: 14-ai-development/work-items/AID-2027-1127/session-evidence.md
+  prompt: 14-ai-development/work-items/AID-2027-1127/prompt-v1.md
+  session: 14-ai-development/work-items/AID-2027-1127/session-evidence.md
+  implementation: NOT_APPLICABLE
+documentation:
+  - path: 06-memory-context/context-entry-scope-binding-and-commit-verification-contract.md
+    relationship: design
+  - path: docs/en/06-memory-context/context-entry-scope-binding-and-commit-verification-contract.md
+    relationship: reference
+  - path: docs/zh-CN/06-memory-context/context-entry-scope-binding-and-commit-verification-contract.md
+    relationship: reference
+  - path: 14-ai-development/work-items/AID-2027-1127/manifest.yaml
+    relationship: evidence
+  - path: 14-ai-development/work-items/AID-2027-1127/prompt-v1.md
+    relationship: reference
+  - path: 14-ai-development/work-items/AID-2027-1127/session-evidence.md
+    relationship: evidence
+implementation:
+  status: IMPLEMENTED
+  summary: 'Author canonical Layer-06 contract G-ENTRY-SCOPE-BINDING-001 and 1:1 EN/ZH-CN mirrors closing Issue #1147, plus 1-to-1 AID-2027-1127 Work Item bundle.'
+  files_changed:
+    - 06-memory-context/context-entry-scope-binding-and-commit-verification-contract.md
+    - docs/en/06-memory-context/context-entry-scope-binding-and-commit-verification-contract.md
+    - docs/zh-CN/06-memory-context/context-entry-scope-binding-and-commit-verification-contract.md
+  tests:
+    - python3 scripts/check_bilingual_docs.py
+    - python3 scripts/check_source_revision_pointers.py
+    - python3 scripts/ci/check_document_management.py --require-changed origin/release/2026-12-12
+    - python3 scripts/ci/check_repository_hygiene.py --base origin/release/2026-12-12 --head HEAD
+    - python3 scripts/ci/check_session_identity.py --preflight --base-ref origin/release/2026-12-12
+    - python3 scripts/ci/check_work_item_manifest_schema.py --tree HEAD --baseline 14-ai-development/reports/work-item-manifest-ac4-baseline.json
+    - python3 scripts/ci/check_prompt_commit_trace.py --work-item AID-2027-1127
+    - python3 scripts/ci/check_work_item_documentation_links.py --tree HEAD
+    - python3 scripts/ci/check_markdown_link_integrity.py --tree HEAD
+session_evidence:
+  - role: 'Worker session for Issue #1147 (G-ENTRY-SCOPE-BINDING-001) and AID-2027-1127 registration.'
+    issue_refs:
+      - '#1147'
+      - '#1870'
+    implementing_ai_session: 3c843760-a650-48d3-b017-fbc9d53b4640
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-1127/prompt-v1.md
+    executed_prompt_sha256: 6c0d4474839bb8c4c1fd435824c800046f0bf2e61117c98c48e5aa1a45c1cba9
+    executed_prompt_bytes: 1480
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: 14-ai-development/work-items/AID-2027-1127/session-evidence.md
+prompt_file: 14-ai-development/work-items/AID-2027-1127/prompt-v1.md
+prompt_sha256: 6c0d4474839bb8c4c1fd435824c800046f0bf2e61117c98c48e5aa1a45c1cba9
+prompt_bytes: 1480
+prompt_file_blob_sha: 01b9cb24919b8cfad12689d349c8aa55aa337953
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+review:
+  required: true
+  status: PENDING
+  implementation_identity: 3c843760-a650-48d3-b017-fbc9d53b4640
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - 14-ai-development/work-items/AID-2027-1127/session-evidence.md
+    - 14-ai-development/work-items/AID-2027-1127/prompt-v1.md
+  blocker_reason: Independent cold-start reviews and Owner acceptance are not claimed by this Work Item.
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

@@ -1,0 +1,7 @@
+Batch-179 pure-architecture implementation for Issue #1147 ([MEMORY CONTEXT] Bind every ContextEntryVersion to the Context's authorized Scopes) on oahcom/AiMemoryBrainArchitecture targeting release/2026-12-12:
+
+1. Verify Issue #1147 is OPEN and uncovered by any open PR on release/2026-12-12.
+2. Author canonical companion specification 06-memory-context/context-entry-scope-binding-and-commit-verification-contract.md and strict 1:1 bilingual mirrors under docs/en/06-memory-context/ and docs/zh-CN/06-memory-context/ with exact Git blob Source Revision pointers, closing all 6 required resolutions and all 4 acceptance criteria of #1147 while preserving the frozen 16-field V1 ContextEntryVersion layout in context-versioning.md §14.7 and I-01..I-24 boundaries.
+3. Register fresh 1-to-1 Work Item AID-2027-1127 (manifest.yaml, prompt-v1.md, session-evidence.md) with pinned prompt SHA-256, byte count, and Git blob SHA, and claim it atomically via scripts/ci/claim_work_item.py bound to the opened PR and Issue #1147.
+4. Preserve strict boundaries: 0 edits to crates/**, 14-ai-development/work-items/INDEX.md, or ATTENTION-COST-001.{en,zh-CN}.md; zero new governance checklist files.
+5. Pass all local CI validators (bilingual docs, source revision pointers, document management, repository hygiene, session identity preflight, work item manifest schema, prompt-to-commit trace, and live session_evidence.validate) with RC=0 before/after PR creation, and clean /tmp/wt-b179-*.
