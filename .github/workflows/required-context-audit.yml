@@ -107,4 +107,6 @@ jobs:
           python3 scripts/ci/check_required_context_execution.py \
             --all-open \
             --require-app-id \
-            --require-test-merge
+            --require-test-merge \
+            --max-workers 4 \
+            --max-retry-wait 300
