@@ -1,0 +1,12 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261211T084756Z-pr3913-d6a8d73d
+work_item_id: AID-2027-416
+actor: oahcom
+created_at: '2026-12-11T08:47:56Z'
+reason: 'Rollup PR #3913 absorbs closed predecessor PR claim (Track CH27)'
+related_pr: 3913
+claim_ref_sha: b9198b12a8388153515a4a4910846ebc290726dc
+issue_number: null
+source_branch: arch/issue-3738-scheduler-coalescing-reauth-contract
+repository: oahcom/AiMemoryBrainArchitecture
