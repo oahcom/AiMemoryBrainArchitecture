@@ -107,7 +107,15 @@ class GateRootsTest(unittest.TestCase):
             os.chdir(self.root)
             with patch.dict(
                 os.environ,
-                {"BASE_SHA": base, "HEAD_SHA": head, "PR_BODY": "BILINGUAL-MANIFEST: COMPLETE"},
+                {
+                    "BASE_SHA": base,
+                    "HEAD_SHA": head,
+                    "PR_BODY": (
+                        "BILINGUAL-MANIFEST: COMPLETE\n"
+                        "- Semantic parity reviewed by: reviewer-session-1\n"
+                        "- Pairs covered: all pairs in this PR\n"
+                    ),
+                },
             ):
                 self.assertIn(rel, self.gate.changed_paths())
                 with contextlib.ExitStack() as stack:
