@@ -218,6 +218,17 @@ revocation:
   superseding_document: null
 ```
 
+### 4.1.1 APR-v2 DSSE/Sigstore Anti-Tamper Sidecar / APR-v2 DSSE/Sigstore 防篡改侧车契约
+
+For `schema_version: 2` privileged approval records (`09-security-governance/approval-records/APR-YYYY-NNNN.yaml`), each YAML record MUST be paired with a `.sigstore.json` sidecar (`APR-YYYY-NNNN.sigstore.json`) verified offline by `scripts/ci/check_approval_dsse.py` against `trusted-roots/approval-signers.json`:
+
+针对 `schema_version: 2` 特权审批记录（`09-security-governance/approval-records/APR-YYYY-NNNN.yaml`），每份 YAML 记录 MUST 配对一份 `.sigstore.json` 侧车文件（`APR-YYYY-NNNN.sigstore.json`），由 `scripts/ci/check_approval_dsse.py` 依据 `trusted-roots/approval-signers.json` 执行离线验签：
+
+1. **DSSE PAE & in-toto Statement v1**: The sidecar MUST carry a DSSE envelope with `payloadType: "application/vnd.in-toto+json"` signed over PAE (`DSSEv1 <len(type)> <type> <len(payload)> <payload>`), containing an in-toto Statement v1 (`_type: "https://in-toto.io/Statement/v1"`, `predicateType: "https://aimba.oahcom.dev/attestations/approval-record/v2"`).
+2. **Triple Subject Digest Binding**: `subject[0].digest` MUST bind `sha256` (full raw `.yaml` bytes, blocking frontmatter tampering), `aimba_canonical_body_sha256` (target document `body_hash()`), and `gitBlob`.
+3. **Identity, DAG & Fail-Closed Rules**: `predicate.approver_identity` MUST specify `{oidc_issuer, subject_uri, github_login}` and MUST NOT use proxy/CI identities (`coordinator session`, `github-actions[bot]`). `change_type` ∈ `{INITIAL, AMEND, REVOKE}`; duplicate `INITIAL` per `document_path` and cycles/orphans in `supersedes` MUST fail closed; missing `.sigstore.json` sidecars or `Draft` target documents MUST fail closed.
+4. **v1→v2 Staged Compatibility**: Existing `schema_version: 1` records (`APR-2026-0001..0043.yaml`) remain grandfathered in default staged mode (`LEGACY_V1_GRANDFATHERED`) until Owner key-ceremony re-signing, and fail closed under `--strict-v2`.
+
 ### 4.2 Evidence verification / 证据核验
 
 Separate from approval. A document can be approved and its evidence unreachable.

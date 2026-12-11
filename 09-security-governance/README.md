@@ -129,3 +129,8 @@ Reproduced from `09-security-governance/security-and-identity-overview.md:226` (
 | External federation and key rotation Phase-2 decisions | Architecture Owner | Owner Ruling 2026-12-01 |
 
 This index records presence, deviation and ownership only. It claims no conformance, no Owner acceptance and no runtime test.
+## Threat Model, APR-v2 Supply-Chain Integrity & CVE Red-Team Gate (`#3334`)
+
+- **Threat Model & CVE Vectors**: [`threat-model-and-adversarial-test-plan.md`](./threat-model-and-adversarial-test-plan.md) §7 registers all 9 red-team regression vectors: `RT-CVE-49596`, `RT-CVE-6514`, `RT-CVE-32711`, `RT-CVE-54135`, `RT-CVE-53109`, `RT-CVE-67644`, `RT-CVE-64439`, `RT-CVE-68664`, `RT-CVE-33017`.
+- **SQLite Adapter CVE Hardening**: [`02-domain-model/sqlite-adapter-cve-hardening-addendum.md`](../02-domain-model/sqlite-adapter-cve-hardening-addendum.md) specifies the filter-key regex allowlist, `realpath` + separator prefix, and anti-polymorphic deserialization rules.
+- **APR-v2 DSSE/Sigstore Sidecar & Gate**: [`00-governance/architecture-document-management-policy.md`](../00-governance/architecture-document-management-policy.md) §4.1.1, [`trusted-roots/approval-signers.json`](../trusted-roots/approval-signers.json), `scripts/ci/check_approval_dsse.py`, `scripts/ci/check_cve_redteam_gate.py`, and `.github/workflows/security-redteam-gate.yml`.
