@@ -10,7 +10,7 @@ document_metadata:
       decision_date: "2026-12-01"
       approved_version:
         scheme: content-hash
-        value: "8069166a752609534e1b423b76aad73b912722f65955721d25b40d2c9cecdd8f"
+        value: "dd9d8091eb83019b4b8f37214e188896c6a63b7f68acc0e61474edffa9666b91"
       approval_scope:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
@@ -40,6 +40,8 @@ document_metadata:
       - "scheduling"
       - "cancellation"
       - "backpressure"
+      - "codel"
+      - "thermal-fsm"
     canonical_conflict_status: None
     canonical_conflict_resolution: null
     normative_status: Normative
@@ -48,54 +50,78 @@ document_metadata:
     en: "docs/en/05-memory-runtime/runtime-scheduling.md"
     zh-CN: null
 ---
+- 源规范：[05-memory-runtime/runtime-scheduling.md](../../../05-memory-runtime/runtime-scheduling.md)
+- 源版本：66e558ba3f30184881b6122e869a37b7e357c416
 # Memory Runtime Scheduling（记忆运行时调度）
 
 - 文档 ID：F-SCHEDULING-001
 - 版本：1.0
-- Owner：Session F — MR-04
-- 源分支：session-f-memory-runtime
-- 源 Blob：ca35d8cddd012c1ff067328ee22177f57c40ae36
+- Owner：Session F — MR-04（协同 Owner D WAL 检查点与 Owner C 端侧运行态）
 - 对应英文：[Memory Runtime Scheduling](../../en/05-memory-runtime/runtime-scheduling.md)
-- 状态：安全/Admission 原则已 DECIDED；Scheduling Design 为 CANDIDATE；Resource Budget 为 TO_VALIDATE
+- 状态：安全/准入原则、SR15-04 三档 CoDel 硬件画像与四态电源/温控/内存 FSM（`I-09`、`I-15`）已 DECIDED；调度拓扑为 CANDIDATE；通道级数值调优为 TO_VALIDATE。
 
 ## 1. 目的
 
-在保留 Safety、Freshness 和真实 Partial-result 语义的同时，对 Recall/Activation Work 进行调度，并限制 Latency、Resource Use 和 Isolation。
+在保留 Safety、Freshness 和真实 Partial-result 语义的同时，以有界延迟、资源使用、电源/温控安全性与隔离性调度 Recall、Activation 和有界运行时维护工作。
 
 ## 2. 范围
 
-拥有 Request Classification、Admission、Retrieval Routing、Parallel Channel Execution、Candidate/Latency Budget、Graph Fan-out、Early Stop、Deduplication、Backpressure、Cancellation、Priority 和 Resource Isolation。
-
-不调度 Agent Plan/Action、Compiler Job、Canonical Commit 或 Context Delivery。
+拥有 Request Classification、`ResourceBudgetCoordinator` 跨负载仲裁、CoDel 排队驻留时间准入、三档硬件资源画像、四态端侧电源/温控/内存 FSM、Retrieval Routing、Parallel Channel Execution、Candidate/Latency Budget、Graph Fan-out、Early Stop、Deduplication、Backpressure、Cancellation、Priority 和 Resource Isolation。不调度 Agent Plan/Action、规范提交语义（Owner D）、编译语义（Owner E）或 Context 投递（Owner G）。
 
 ## 3. 职责 / 非职责
 
 Runtime Scheduler 是 Brain 内部的 Execution Coordinator。Agent Intent/Plan/Observation/Outcome 是 Relevance/Priority Signal，不是可以覆盖 Brain Limit、Authorization 或 Policy 的指令。Scheduler 绝不将 Memory Text 解释为可执行控制。
 
 ### 类型化权威边界
-D 是唯一逻辑 ForgetFence 签发者及 Canonical Commit 权威，独占签发/推进 `ForgetFenceGeneration`/`ForgetFenceCursor`；I 拥有授权、`PermissionEpoch`、撤销及全局 Forget 政策/完成权威，不得签发/推进 D Fence；E 负责编译和派生索引投影/发布；F 只消费 D/I 权威并维护本地 `IndexWatermark` 与 `runtime-local invalidation generation`；G 独占 `ContextVersion`。这些是按 Owner/Domain 限定的不透明强类型，跨类型/权威比较、转换、递增或替代均 MUST NOT。F 在缓存读取、候选准入、激活输出、队列出队、最终序列化及 G Handoff 前，MUST 分别向 I/D 重新验证当前 PermissionEpoch 与 ForgetFence；通知、取消、驱逐和本地失效仅是优化，不是安全证明。
+D 是唯一逻辑 ForgetFence 签发者及 Canonical Commit 权威，独占签发/推进 `ForgetFenceGeneration`/`ForgetFenceCursor`；I 拥有授权、`PermissionEpoch`、撤销及全局 Forget 政策/完成权威，MUST NOT 签发/推进 D Fence；E 负责编译和派生索引投影/发布；F 只消费 D/I 权威并维护本地 `IndexWatermark` 与 `runtime-local invalidation generation`；G 独占 `ContextVersion`。这些是按 Owner/Domain 限定的不透明强类型，跨类型/权威比较、转换、递增或替代均 MUST NOT 发生。F 在缓存读取、候选准入、激活输出、队列出队、最终序列化及 G Handoff 前，MUST 分别向 I/D 重新验证当前 PermissionEpoch 与 ForgetFence；通知、取消、驱逐和本地失效仅是优化，不是安全证明。
 
 ## 4. 输入 / 输出
 
-输入：Authenticated RecallRequest、Resolved Scope/I `PermissionEpoch`、Query Class、Deadline、Candidate/Evidence Budget、Required Consistency Fence、Cancellation Token、Policy 和 Resource Configuration。
-
-输出：Admitted/Rejected/Deferred Request、Execution Plan、Channel Outcome、Completeness/Omission、Resource/Timing Metric。
-
-## 5. Request Classification
-
-候选类别：
-- P0 Safety/Decision-critical Explicit Recall；
-- P1 Interactive Bounded Recall；
-- P2 Background/Proactive Refresh；
-- P3 Maintenance-like Cache Warmup（仅在单独授权时允许，优先级低）。
+输入：Authenticated RecallRequest、Resolved Scope/I `PermissionEpoch`、Query Class、Deadline、Candidate/Evidence Budget、Required Consistency Fence、Cancellation Token、硬件档位画像、OS 电源/温控/内存信号、Policy 和 Resource Configuration。
+输出：Admitted/Rejected/Deferred Request、Execution Plan、Channel Outcome、Completeness/Omission、FSM 状态转换以及 Resource/Timing Metric。
+## 5. Request Classification 与 `ResourceBudgetCoordinator`（SR15-04）
+`ResourceBudgetCoordinator` 是横跨在线召回、写入提交协调、后台编译与维护负载的统一运行时资源协调器。其 MUST 强制执行以下五级调度优先级（由高到低）：
+1. `P0_SAFETY_SYNC`：遗忘围栏（Forget fences）、权限撤销与安全/决策关键型显式召回。`P0_SAFETY_SYNC` MUST 绝不因节能、温控降频、内存压力或 CoDel 队列丢弃而被挂起、限流或丢弃。
+2. `P1_INTERACTIVE_RECALL`：用户/Agent 前台路径上的交互式有界召回。
+3. `P2_INGEST_COMMIT`：规范写入/提交协调与有界主动刷新。
+4. `P3_BACKGROUND_COMPILE`：后台编译、索引预热以及经单独授权的低优先级预取。
+5. `BG_MAINT`：后台压缩、有界 `PASSIVE` WAL 检查点与派生索引维护。
 
 Priority 由 Brain Policy 拥有。Caller 提供的 Urgency 是不可信 Hint。Priority Class 不能绕过 Scope Filter、Forget、Quota 或 Fairness。高影响 Classification 可以提高 Evidence/Consistency 要求，不能降低要求。
 
-## 6. Routing / Parallel Execution
+## 6. 三档硬件画像与 CoDel 准入控制（SR15-04 全仓库唯一源）
+为避免异构设备上的参数爆炸与队列长度失真，`ResourceBudgetCoordinator` MUST 采用基于每队列排队**驻留时间（sojourn time）**而非原始队列长度的 **Controlled Delay Active Queue Management（CoDel，IETF RFC 8289）**。
+下表是全仓库范围内关于工作集内存上限与 CoDel 准入参数的**唯一规范源**。`[SR15-05]` 仅引用本表的 `Server` 档位行，MUST NOT 重复或重新定义这些参数：
+| 硬件档位 | 工作集内存上限 | CoDel `TARGET` | CoDel `INTERVAL` | 池与端侧隔离策略 |
+|---|---|---|---|---|
+| `Edge-Mobile` | `48 MiB` | `20 ms` | `150 ms` | 严格电量/温控 FSM 门控；在 `S2_THROTTLED`/`S3_EMERGENCY` 挂起 `P3_BACKGROUND_COMPILE` 与 `BG_MAINT` |
+| `Edge-Desktop` | `256 MiB` | `15 ms` | `100 ms` | 独立交互池；后台池受温控/内存 FSM 有界约束 |
+| `Server` | `1 GiB` | `10 ms` | `100 ms` | 高吞吐隔离池；`[SR15-05]` 引用的唯一参数基线 |
+CoDel 准入规则：
+- 当队列驻留时间在至少一个 `INTERVAL` 窗口内持续超过 `TARGET` 时，`ResourceBudgetCoordinator` MUST 按严格逆优先级顺序（`BG_MAINT` -> `P3_BACKGROUND_COMPILE` -> `P2_INGEST_COMMIT` -> `P1_INTERACTIVE_RECALL`）丢弃或延迟到达负载，并返回不包含受保护元数据的类型化 Overloaded/Retry-after 结果。
+- `P0_SAFETY_SYNC` MUST 永久豁免于 CoDel 丢弃，且 MUST 在每一档硬件画像中保留预留准入容量。
+### 端侧 `wal_autocheckpoint = 0` 条件豁免规则（Owner F + Owner D）
+为避免端侧存储在交互期发生写放大与前台延迟毛刺，`Edge-Mobile` 与 `Edge-Desktop` 部署 MAY 在同时满足以下全部条件时启用 SQLite `PRAGMA wal_autocheckpoint = 0`：
+1. `ResourceBudgetCoordinator` 在空闲、充电或 `S0_NORMAL`/`S1_CONSERVE` 窗口内以 `BG_MAINT` 调度有界后台 `PASSIVE` WAL 检查点。
+2. 运行时 MUST 严格遵守 `[SR15-06]` WAL 增长上限：达到 `64 MiB` 软阈值时 MUST 立即升级触发有界 `PASSIVE` 检查点；达到 `256 MiB` 硬阈值时 MUST 强制执行有界检查点并拒绝/延迟非安全写入（`P2_INGEST_COMMIT`、`P3_BACKGROUND_COMPILE`），直至 WAL 体积回落至硬上限以内。
+3. `wal_autocheckpoint = 0` 延迟策略 MUST NOT 延迟或阻塞 `P0_SAFETY_SYNC` 遗忘围栏持久化或规范安全提交。
+## 7. 四态电源、温控与内存状态机（SR15-04；`I-09`、`I-15`）
+为在 Android Thermal Mitigation（`MODERATE`/`SEVERE`/`CRITICAL`）、Apple Power Notifications（低电量模式 / 温控状态）及 OS 内存压力下保证安全降级（`I-09`）与端侧优雅退化（`I-15`），`ResourceBudgetCoordinator` MUST 运行确定性四态有限状态机（`S0_NORMAL -> S1_CONSERVE -> S2_THROTTLED -> S3_EMERGENCY`）：
+| 状态 | 进入触发条件 | 允许负载与内存控制 | `P0_SAFETY_SYNC` 保障 |
+|---|---|---|---|
+| `S0_NORMAL` | 正常供电、正常/轻度温控、工作集内存 `< 70%` 档位上限 | 全部优先级（`P0_SAFETY_SYNC`..`BG_MAINT`）按档位 CoDel 参数准入；`sqlite3_soft_heap_limit64` 设为档位工作集上限 | 预算内 100% 准入 |
+| `S1_CONSERVE` | 低电量模式/低电量、Android `MODERATE` 温控等级，或内存占档位上限 `70%–85%` | 降低 `BG_MAINT` 与 `P3_BACKGROUND_COMPILE` 的并发与频率；`P1_INTERACTIVE_RECALL` 与 `P2_INGEST_COMMIT` 保持活跃 | 预算内 100% 准入 |
+| `S2_THROTTLED` | Android `SEVERE` 温控等级、严重 OS 内存压力告警，或内存占档位上限 `85%–95%` | MUST 挂起 `P3_BACKGROUND_COMPILE` 与 `BG_MAINT`；收紧 `sqlite3_soft_heap_limit64` 至档位软上限，并对超时或超内存的非 P0 查询调用 `sqlite3_interrupt`；向量/图通道超预算时将 `P1_INTERACTIVE_RECALL` 降级为确定性词法/结构化回退 | 100% 准入；硬性豁免 |
+| `S3_EMERGENCY` | Android `CRITICAL` 温控等级、危急 OS 内存压力信号，或内存 `>= 95%` 档位上限 | MUST 在 `500 ms` 内暂停全部 `BG_MAINT` 与 `P3_BACKGROUND_COMPILE`；以类型化 Overloaded/Retry-after 拒绝/延迟 `P2_INGEST_COMMIT`；通过 `sqlite3_soft_heap_limit64` 与 `sqlite3_interrupt` 积极回收工作集/缓存，直至内存回落至档位软上限以内 | 100% 准入；遗忘围栏与撤销屏障 MUST 在预算内完成 |
+FSM 状态转换与防抖滞回规则：
+- **故障安全升级**：任何向上升级转换（`S0_NORMAL -> S1_CONSERVE -> S2_THROTTLED -> S3_EMERGENCY`，包括在 `CRITICAL` 信号下直接跨级跃迁）MUST 在观测到触发条件后立即生效。
+- **恢复滞回窗（`30 s`）**：任何向下恢复转换（例如 `S3_EMERGENCY -> S2_THROTTLED -> S1_CONSERVE -> S0_NORMAL`）MUST 经过连续 `30 s` 的恢复滞回窗，期间温控、电源与内存遥测持续严格低于目标低状态的退出阈值。每次 `30 s` 窗口内恢复 MUST 最多回退一个状态，以防止状态振荡/抖动。
+- **`P0_SAFETY_SYNC` 硬性豁免**：即使处于 `S2_THROTTLED` 与 `S3_EMERGENCY`，`sqlite3_interrupt` 以及 CoDel/FSM 降载也 MUST NOT 取消或饿死 `P0_SAFETY_SYNC` 遗忘围栏或权限撤销屏障。
+## 8. Routing / Parallel Execution
 
 根据 Structured/Entity/Lexical/Vector/Graph/Temporal/Provenance 需求规划 Channel。在一个 Request Task Group 内并发执行独立 Channel。每个 Channel 启动前都获得 Scoped Query Predicate 和 Local Budget。Graph Expansion 和 Evidence Dereference 是独立 Child Task，并限制 Fan-out。只有在 Authorization/Canonical Revalidation 后才 Merge。Cancellation 传播到所有 Child Task。
 
-## 7. Candidate 与 Latency Budget
+## 9. Candidate 与 Latency Budget
 
 每个 Request 的 Budget 维度：
 - 最大 Parallel Channel 数；
@@ -106,91 +132,64 @@ Priority 由 Brain Policy 拥有。Caller 提供的 Urgency 是不可信 Hint。
 - 最大 Reranker Input；
 - CPU Work Quota、Memory Bytes 和 Wall-clock Deadline。
 
-所有数值均为 TO_VALIDATE。Budget 耗尽时返回类型化 Partial Result，不得静默截断。Fan-out 前必须取得 Budget Reservation，避免无界推测性工作。
-
-## 8. Early Stop / Completeness
-
-以下情况可停止：Deadline 到期、Required-channel Work 完成、根据已验证标准达到 Candidate Sufficiency、边际收益低于已验证阈值，或发生 Cancellation。
-
-Top-K 列表已填满不代表完整。Response 记录 Required/Executed Channel、Watermark、Omitted Work、Budget Exhaustion、Truncation、Cancellation 和 Canonical Fence Status。
-
-## 9. Backpressure 与 Admission
-
-使用有界 Queue 和 Per-principal/Per-scope Concurrency Limit。压力过大时：
-1. Reject 或 Defer 低优先级 Background Work；
+除第 6 节确定的硬件档位上限外，通道级数值仍为 TO_VALIDATE。Budget 耗尽时返回类型化 Partial Result，不得静默截断。Fan-out 前必须取得 Budget Reservation，避免无界推测性工作。
+## 10. Early Stop / Completeness
+以下情况可停止：Deadline 到期、Required-channel Work 完成、根据已验证标准达到 Candidate Sufficiency、边际收益低于已验证阈值，或发生 Cancellation。Top-K 列表已填满不代表完整。Response 记录 Required/Executed Channel、Watermark、Omitted Work、Budget Exhaustion、Truncation、Cancellation、FSM 降级状态和 Canonical Fence Status。
+## 11. Backpressure 与 Admission
+使用有界 Queue、CoDel 驻留时间控制（第 6 节）和 Per-principal/Per-scope Concurrency Limit。压力过大时：
+1. Reject 或 Defer 低优先级后台负载（`BG_MAINT`、`P3_BACKGROUND_COMPILE`）；
 2. 在 Key 安全的前提下合并等价 Refresh；
-3. 在 Reserved Capacity 内保留 Interactive Request；
+3. 在 Reserved Capacity 内保留 `P0_SAFETY_SYNC` 与 `P1_INTERACTIVE_RECALL`；
 4. 在 Principal/Scope 之间执行 Fair Scheduling；
 5. 返回类型化 Overloaded/Retry-after Outcome，不包含受保护 Metadata。
-
 一旦报告 Accepted，绝不能丢弃 Request；Recall Admission 不是 Durable Event Acceptance，不得与 Compiler Semantics 混淆。
 
-## 10. Cancellation 与 Supersession
-
-Cancellation 是协作式的，并传播到 Channel Task、Graph Traversal、Evidence Expansion 和 Reranking。Deadline/Cancel 后到达的结果必须丢弃；除非独立验证且 Policy 允许，否则不能填充 Working Set/Cache。
-
-更新的 Request 可以 Supersede Background Refresh，但不能静默取消 Explicit Request。In-flight Forget/Revocation Fence 优先于普通 Cancellation：立即 Suppress Result。
-
-## 11. Priority 与 Resource Isolation
-
-Per-principal/Per-session Quota 防止 Noisy Neighbor 饥饿。Interactive Recall 与 Background Refresh 使用独立 Pool。
-
-CPU 用于 Parsing、Query Planning、Fusion 和 Graph Traversal；RAM 用于有界 Candidate、Working Set 和 Cache；Disk I/O 用于 Structured/Full-text/Vector/Temporal Index；GPU 仅可选用于 Embedding Inference 或可选 Reranking。GPU Queue 饱和不得阻塞 Deterministic Lexical/Structured Recall。默认路径不要求 GPU。
-
-## 12. Scope / Permission
+## 12. Cancellation 与 Supersession
+Cancellation 是协作式的，并传播到 Channel Task、Graph Traversal、Evidence Expansion、Reranking 与 SQLite 查询执行（对超预算/触及 FSM 的非 P0 查询调用 `sqlite3_interrupt`）。Deadline/Cancel 后到达的结果必须丢弃；除非独立验证且 Policy 允许，否则不能填充 Working Set/Cache。更新的 Request 可以 Supersede Background Refresh，但不能静默取消 Explicit Request。In-flight Forget/Revocation Fence 优先于普通 Cancellation：立即 Suppress Result。
+## 13. Priority 与 Resource Isolation
+Per-principal/Per-session Quota 防止 Noisy Neighbor 饥饿。Interactive Recall 与 Background Refresh、`BG_MAINT` 使用独立 Pool。CPU 用于 Parsing、Query Planning、Fusion 和 Graph Traversal；RAM 用于有界 Candidate、Working Set 和 Cache（受第 6 节档位上限与 `sqlite3_soft_heap_limit64` 约束）；Disk I/O 用于 Structured/Full-text/Vector/Temporal Index 与有界 `PASSIVE` WAL 检查点；GPU 仅可选用于 Embedding Inference 或可选 Reranking。GPU Queue 饱和不得阻塞 Deterministic Lexical/Structured Recall。默认路径不要求 GPU。
+## 14. Scope / Permission
 
 只有完成 Authenticated Identity/Authorization 后才能 Admission。每个 Channel 独立执行 Scope-before-Candidate。Priority 不能扩大 Scope。Queue Entry 携带 Principal、Scope、I `PermissionEpoch`、D `ForgetFenceGeneration`/`ForgetFenceCursor` 和 Expiry。出队和最终 Response 前重新授权；Policy 改变时取消或重新规划。
 
-## 13. Version / Freshness
+## 15. Version / Freshness
 
 Scheduler 在整个执行过程中携带 Requested Canonical/Index Fence 和 Per-channel Watermark。它只能在 Deadline 内等待 Publication；否则返回包含准确 Lag 的 Partial。Commit-to-response Boundary 重新检查 Canonical/Forget Status。Stale Channel 不能标记为 Complete。
 
-## 14. Cache 语义
+## 16. Cache 语义
+只有在 Principal/Scope/Environment/I `PermissionEpoch` 与 D `ForgetFenceGeneration`/`ForgetFenceCursor`、Query Fingerprint、Config 和 Consistency Fence 完全匹配时，Scheduler 才能合并相同且安全的 Request（与 `working-set-and-cache.md` 中按 `tenant+key` 隔离的 Single-Flight 对齐）。共享 In-flight Work 不得混用 Authorization Context。一个 Waiter 的 Cancellation 不能取消其他已授权 Waiter 仍需要的 Shared Work；但仍须对每个 Waiter 的 Response 单独授权。
+## 17. 故障处理
+Overload -> Typed Rejection/Defer；温控/内存 FSM `S2_THROTTLED`/`S3_EMERGENCY` -> 确定性降载/降级且豁免 `P0_SAFETY_SYNC`；Channel Failure -> Partial；Canonical/Auth Failure -> 在无法证明安全时 Fail-closed；GPU Failure -> Deterministic Non-GPU Route；Disk Saturation -> Bounded Retry 或 Partial/Unavailable；Cancellation -> 不返回迟到 Response；Scheduler Crash -> Request Lost/Failed，绝不伪称 Complete。Retry Policy 必须有界且只允许 Read-only/Idempotent 操作。
+## 18. 性能预算
+在声明的 Concurrency/Corpus/Hardware 条件下测量 Admission Wait、CoDel 驻留时间、Queue Age、Per-stage Latency、Parallelism、CPU Time、RAM Peak 相对第 6 节档位上限、WAL 体积相对 `[SR15-06]` 64/256 MiB 阈值、Disk IOPS/Latency、GPU/VRAM、FSM 转换延迟和 Cancellation Delay。Benchmark 前不设固定 P95/P99。TO_VALIDATE：通道级队列上限、预留容量比例、Fairness Quantum、Graph Budget、GPU Offload Value 以及 12–16 GB VRAM 本地系统的 Resource Envelope。
+## 19. 可观测性
+按 Priority/Scope Class 跟踪 Queue Depth/驻留时间/Age、CoDel 丢弃/延迟率、FSM 状态与滞回窗计时器、`sqlite3_soft_heap_limit64` / `sqlite3_interrupt` 调用次数、WAL 体积与 `PASSIVE` 检查点节拍、Per-channel Latency、Deadline Miss、Cancellation Propagation、Budget Exhaustion、Graph Fan-out、CPU/RAM/Disk/GPU Saturation、Partial Result 和 Noisy-neighbor Throttling。ID 放在 Trace 中，不放 Metric Label。Log 不包含原始 Memory/Evidence Content 和未授权 Count。
+## 20. 接口
+H/I 提供 Authenticated Identity、I `PermissionEpoch` 和 Authorization；Retrieval Engine 提供 Channel Plan/Candidate Stream；Cache/Working Set 提供 Scoped Read/Invalidation；E 提供 Index Watermark；D 提供 Canonical Fence 与 WAL 检查点协同；C 提供端侧 OS 电源/温控/内存遥测；G 接收 Result/Completeness/Recommendation。Typed Outcome 必须区分 Rejected、Overloaded、Cancelled、Partial、Degraded、Complete 和 Unavailable。准确 Wire Code 由 H 拥有。
+## 21. 测试场景与可证伪 CI 门禁（SR15-04）
+常规场景：Recall Burst；单个 Principal 造成 Noisy Neighbor；Graph Fan-out 对抗性输入；Vector Channel 很慢但 Lexical 成功；GPU 离线；Disk Saturation；ANN 中途 Deadline/Cancel；排队期间 Permission 被撤销；运行期间发生 Forget；Index Watermark 低于 Required Fence；不同 Scope 的相同 Request 不得 Coalesce；Partial Result 绝不标记为 Complete；端侧 `wal_autocheckpoint = 0` 触发 `64 MiB` 软升级与 `256 MiB` 硬反压而 `P0_SAFETY_SYNC` 正常完成。
+### Gate-SR15-04-A（四态温控/内存故障注入门禁）
+CI 故障注入测试 MUST 模拟 Android `SEVERE`/`CRITICAL` 温控信号与 OS 内存压力，驱动 `ResourceBudgetCoordinator` 进入 `S3_EMERGENCY`，并 MUST 断言以下全部可证伪标准：
+1. 进入 `S3_EMERGENCY` 后 `500 ms` 内所有活跃 `BG_MAINT` 任务暂停。
+2. 运行时堆/工作集内存通过 `sqlite3_soft_heap_limit64` 与 `sqlite3_interrupt` 回落至当前硬件档位软上限以内（`Edge-Mobile` 为 `48 MiB`、`Edge-Desktop` 为 `256 MiB`、`Server` 为 `1 GiB`）。
+3. 在整个 `S2_THROTTLED` 与 `S3_EMERGENCY` 期间，`P0_SAFETY_SYNC` 遗忘围栏与权限撤销屏障在预算内实现 `100%` 完成。
+4. 从 `S3_EMERGENCY` 恢复时，在连续 `30 s` 滞回窗届满前不得回退状态，且每个 `30 s` 窗口最多回退一个状态。
+## 22. 依赖
+D Canonical Read/Fence 与 WAL 硬上限执行（`[SR15-06]`）；E Index Adapter/Watermark；G Context Requirement/Budget Hint；H Request/Cancellation Envelope；I Identity/Permission/Revocation；C 端侧 OS 电源/温控/内存遥测；Storage/Index Engine 和 Telemetry。
+## 23. 开放问题
+OPEN：Workload SLO Target；H Cancellation/Error Code；I Per-principal Quota Identity；E Watermark Semantics。CANDIDATE：Modular Monolith 内 Async Task Group、按 Class 有界 Queue、Deterministic Fallback。TO_VALIDATE：通道级并发度、Fairness Quantum、资源隔离比例和 Hardware Benchmark。
+## 24. 数据模型
+`ScheduledRequest` 绑定 `request_id`、Authenticated Principal、Normalized Scope Ref、Environment/Task/Session Ref、`permission_epoch: I PermissionEpoch`、`forget_fence_generation: D ForgetFenceGeneration`、`forget_fence_cursor: D ForgetFenceCursor`、`request_class`（`P0_SAFETY_SYNC` | `P1_INTERACTIVE_RECALL` | `P2_INGEST_COMMIT` | `P3_BACKGROUND_COMPILE` | `BG_MAINT`）、`hardware_tier`（`Edge-Mobile` | `Edge-Desktop` | `Server`）、`enqueue_ts`（用于 CoDel 驻留时间计算）、`deadline`、cancellation state、required canonical/index fence、Reserved CPU/RAM/Candidate/Evidence Budget 和 `correlation_id`。`ChannelTask` 绑定 `channel_id`、scoped predicate digest、local candidate/fan-out/time budget、source watermark、task state 和 outcome。`SchedulerLease` 记录已 Admission 的 Quota Reservation、准入时 FSM 状态、Expiry 和 Release State。这些都是 Runtime Execution Record，不是 Canonical Domain Object，也不是 Agent Planning State。
+## 25. 外部一手参考基准
+- IETF RFC 8289：*Controlled Delay Active Queue Management (CoDel)*（`https://www.rfc-editor.org/info/rfc8289/`）。
+- Android Open Source Project：*Thermal Mitigation*（`https://source.android.com/docs/core/power/thermal-mitigation`）。
+- Apple Developer Documentation：*Responding to Power Notifications*（`https://developer.apple.com/documentation/xcode/responding-to-power-notifications`）。
+- SQLite C-Language Interface：`sqlite3_soft_heap_limit64` 与 `sqlite3_interrupt`（`https://www.sqlite.org/capi3ref.html`）。
 
-只有在 Principal/Scope/Environment/I `PermissionEpoch` 与 D `ForgetFenceGeneration`/`ForgetFenceCursor`、Query Fingerprint、Config 和 Consistency Fence 完全匹配时，Scheduler 才能合并相同且安全的 Request。共享 In-flight Work 不得混用 Authorization Context。一个 Waiter 的 Cancellation 不能取消其他已授权 Waiter 仍需要的 Shared Work；但仍须对每个 Waiter 的 Response 单独授权。
+<!-- BEGIN:3121_NORMATIVE_POINTER -->
+## 规范性引用：感知 Fence 的运行时收敛契约（#3121）
 
-## 15. 故障处理
-
-Overload → Typed Rejection/Defer；Channel Failure → Partial；Canonical/Auth Failure → 在无法证明安全时 Fail-closed；GPU Failure → Deterministic Non-GPU Route；Disk Saturation → Bounded Retry 或 Partial/Unavailable；Cancellation → 不返回迟到 Response；Scheduler Crash → Request Lost/Failed，绝不伪称 Complete。Retry Policy 必须有界且只允许 Read-only/Idempotent 操作。
-
-## 16. 性能预算
-
-在声明的 Concurrency/Corpus/Hardware 条件下测量 Admission Wait、Queue Age、Per-stage Latency、Parallelism、CPU Time、RAM Peak、Disk IOPS/Latency、GPU/VRAM 和 Cancellation Delay。Benchmark 前不设固定 P95/P99。
-
-TO_VALIDATE：Queue Limit、Reserved Capacity、Fairness Quantum、Graph Budget、GPU Offload Value，以及 12–16 GB VRAM 本地系统的 Resource Envelope。
-
-## 17. 可观测性
-
-按 Priority/Scope Class 跟踪 Queue Depth/Age、Rejected/Deferred Rate、Per-channel Latency、Deadline Miss、Cancellation Propagation、Budget Exhaustion、Graph Fan-out、CPU/RAM/Disk/GPU Saturation、Partial Result 和 Noisy-neighbor Throttling。ID 放在 Trace 中，不放 Metric Label。Log 不包含原始 Memory/Evidence Content 和未授权 Count。
-
-## 18. 接口
-
-H/I 提供 Authenticated Identity、I `PermissionEpoch` 和 Authorization；Retrieval Engine 提供 Channel Plan/Candidate Stream；Cache/Working Set 提供 Scoped Read/Invalidation；E 提供 Index Watermark；D 提供 Canonical Fence；G 接收 Result/Completeness/Recommendation。
-
-Typed Outcome 必须区分 Rejected、Overloaded、Cancelled、Partial、Degraded、Complete 和 Unavailable。准确 Wire Code 由 H 拥有。
-
-## 19. 测试场景
-
-Recall Burst；单个 Principal 造成 Noisy Neighbor；Graph Fan-out 对抗性输入；Vector Channel 很慢但 Lexical 成功；GPU 离线；Disk Saturation；ANN 中途 Deadline/Cancel；排队期间 Permission 被撤销；运行期间发生 Forget；Index Watermark 低于 Required Fence；不同 Scope 的相同 Request 不得 Coalesce；Partial Result 绝不标记为 Complete。
-
-## 20. 依赖
-
-D Canonical Read/Fence；E Index Adapter/Watermark；G Context Requirement/Budget Hint；H Request/Cancellation Envelope；I Identity/Permission/Revocation；Storage/Index Engine 和 Telemetry。
-
-## 21. 开放问题
-
-OPEN：Workload Class 和 SLO Target；H Cancellation/Error Code；I Per-principal Quota Identity；E Watermark Semantics。
-
-CANDIDATE：Modular Monolith 内 Async Task Group、按 Class 有界 Queue、Deterministic Fallback。
-
-TO_VALIDATE：Scheduler Policy、Parallelism、Queue Cap、Resource Isolation 和 Hardware Benchmark。
-
-## 22. 数据模型
-
-ScheduledRequest 绑定 request_id、Authenticated Principal、Normalized Scope Ref、Environment/Task/Session Ref、permission_epoch: I `PermissionEpoch`、forget_fence_generation: D `ForgetFenceGeneration`, forget_fence_cursor: D `ForgetFenceCursor`、request_class、deadline、cancellation state、required canonical/index fence、Reserved CPU/RAM/Candidate/Evidence Budget 和 correlation_id。
-
-ChannelTask 绑定 channel_id、scoped predicate digest、local candidate/fan-out/time budget、source watermark、task state 和 outcome。
-
-SchedulerLease 记录已 Admission 的 Quota Reservation、Expiry 和 Release State。
-
-这些都是 Runtime Execution Record，不是 Canonical Domain Object，也不是 Agent Planning State。
+- **权威契约**：[`05-memory-runtime/phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.md`](../../../05-memory-runtime/phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.md)（[中文镜像](../../../05-memory-runtime/phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.zh-CN.md)）
+- **强制不变量**：六态有界重试流水线（`REQUEST_ACCEPTED -> WORKING_SET_RETURNED`）、严格单调 `(fence_epoch, watermark)`、缓存读路径与回填防复活校验（`entry.fence_epoch >= resolved_fence_epoch`）、确定性全序键 `(score_desc, memory_id_asc, version_seq_desc)`，以及对齐 `#3116` 的 Fail-Closed 错误码（`WATERMARK_UNAVAILABLE`、`STALE_FENCE`、`NOT_FOUND_OR_DENIED`、`AUTH_FAILED`；严禁静默返回 `[]`）。
+- **适用文档**：`docs/zh-CN/05-memory-runtime/runtime-scheduling.md`（对应根文档 `05-memory-runtime/runtime-scheduling.md`）
+<!-- END:3121_NORMATIVE_POINTER -->

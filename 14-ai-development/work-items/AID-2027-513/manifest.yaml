@@ -1,0 +1,177 @@
+work_item_id: AID-2027-513
+title: "docs: converge pure-architecture contracts for #3121 (supersedes #3357)"
+class: DOC
+risk: RECORDED
+risk_rationale: >-
+  Pure-architecture documentation convergence for 05-memory-runtime across 20
+  files plus 1-to-1 Work Item registration (AID-2027-513). Zero edits to
+  crates/** or 14-ai-development/work-items/INDEX.md.
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: RECORDED
+acceptance_authority: RECORDED
+attribution: >-
+  User-authorized replacement PR and Work Item 3-piece bundle registration for
+  Issue #3121 (superseding time-locked PR #3357) targeting release/2026-12-10.
+
+date: "2026-12-10"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: release/2026-12-11
+base_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
+pull_request: 3831
+
+scope:
+  objective: >-
+    Rebuild a clean non-draft replacement PR for #3357 (Closes #3121) on latest
+    origin/release/2026-12-10 with 1-to-1 Work Item AID-2027-513.
+  in_scope:
+    - "05-memory-runtime/README.md"
+    - "05-memory-runtime/activation-policy-engine.md"
+    - "05-memory-runtime/phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.md"
+    - "05-memory-runtime/phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.zh-CN.md"
+    - "05-memory-runtime/retrieval-engine.md"
+    - "05-memory-runtime/runtime-overview.md"
+    - "05-memory-runtime/runtime-scheduling.md"
+    - "05-memory-runtime/working-set-and-cache.md"
+    - "docs/en/05-memory-runtime/README.md"
+    - "docs/en/05-memory-runtime/activation-policy-engine.md"
+    - "docs/en/05-memory-runtime/retrieval-engine.md"
+    - "docs/en/05-memory-runtime/runtime-overview.md"
+    - "docs/en/05-memory-runtime/runtime-scheduling.md"
+    - "docs/en/05-memory-runtime/working-set-and-cache.md"
+    - "docs/zh-CN/05-memory-runtime/README.md"
+    - "docs/zh-CN/05-memory-runtime/activation-policy-engine.md"
+    - "docs/zh-CN/05-memory-runtime/retrieval-engine.md"
+    - "docs/zh-CN/05-memory-runtime/runtime-overview.md"
+    - "docs/zh-CN/05-memory-runtime/runtime-scheduling.md"
+    - "docs/zh-CN/05-memory-runtime/working-set-and-cache.md"
+    - "14-ai-development/work-items/AID-2027-513/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-513/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-513/session-evidence.md"
+  out_of_scope:
+    - "Modifying crates/**, scripts/ci/**, or 14-ai-development/work-items/INDEX.md."
+    - "Merging directly into main."
+  acceptance_criteria:
+    - "AID-2027-513 has a create-only A claim ref and origin/work-item-claims projection."
+    - "All 4 local validation checks pass with 0 violations."
+
+evidence:
+  record: "14-ai-development/work-items/AID-2027-513/session-evidence.md"
+  prompt: "14-ai-development/work-items/AID-2027-513/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2027-513/session-evidence.md"
+  implementation: NOT_APPLICABLE
+
+documentation:
+  - path: "05-memory-runtime/README.md"
+    relationship: design
+  - path: "05-memory-runtime/activation-policy-engine.md"
+    relationship: design
+  - path: "05-memory-runtime/phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.md"
+    relationship: design
+  - path: "05-memory-runtime/phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.zh-CN.md"
+    relationship: design
+  - path: "05-memory-runtime/retrieval-engine.md"
+    relationship: design
+  - path: "05-memory-runtime/runtime-overview.md"
+    relationship: design
+  - path: "05-memory-runtime/runtime-scheduling.md"
+    relationship: design
+  - path: "05-memory-runtime/working-set-and-cache.md"
+    relationship: design
+  - path: "docs/en/05-memory-runtime/README.md"
+    relationship: reference
+  - path: "docs/en/05-memory-runtime/activation-policy-engine.md"
+    relationship: reference
+  - path: "docs/en/05-memory-runtime/retrieval-engine.md"
+    relationship: reference
+  - path: "docs/en/05-memory-runtime/runtime-overview.md"
+    relationship: reference
+  - path: "docs/en/05-memory-runtime/runtime-scheduling.md"
+    relationship: reference
+  - path: "docs/en/05-memory-runtime/working-set-and-cache.md"
+    relationship: reference
+  - path: "docs/zh-CN/05-memory-runtime/README.md"
+    relationship: reference
+  - path: "docs/zh-CN/05-memory-runtime/activation-policy-engine.md"
+    relationship: reference
+  - path: "docs/zh-CN/05-memory-runtime/retrieval-engine.md"
+    relationship: reference
+  - path: "docs/zh-CN/05-memory-runtime/runtime-overview.md"
+    relationship: reference
+  - path: "docs/zh-CN/05-memory-runtime/runtime-scheduling.md"
+    relationship: reference
+  - path: "docs/zh-CN/05-memory-runtime/working-set-and-cache.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-513/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-513/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-513/session-evidence.md"
+    relationship: evidence
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    Documentation-only convergence for 05-memory-runtime across 20 files plus 3
+    AID-2027-513 Work Item bundle files.
+  files_changed:
+    - "05-memory-runtime/README.md"
+    - "05-memory-runtime/activation-policy-engine.md"
+    - "05-memory-runtime/phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.md"
+    - "05-memory-runtime/phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.zh-CN.md"
+    - "05-memory-runtime/retrieval-engine.md"
+    - "05-memory-runtime/runtime-overview.md"
+    - "05-memory-runtime/runtime-scheduling.md"
+    - "05-memory-runtime/working-set-and-cache.md"
+    - "docs/en/05-memory-runtime/README.md"
+    - "docs/en/05-memory-runtime/activation-policy-engine.md"
+    - "docs/en/05-memory-runtime/retrieval-engine.md"
+    - "docs/en/05-memory-runtime/runtime-overview.md"
+    - "docs/en/05-memory-runtime/runtime-scheduling.md"
+    - "docs/en/05-memory-runtime/working-set-and-cache.md"
+    - "docs/zh-CN/05-memory-runtime/README.md"
+    - "docs/zh-CN/05-memory-runtime/activation-policy-engine.md"
+    - "docs/zh-CN/05-memory-runtime/retrieval-engine.md"
+    - "docs/zh-CN/05-memory-runtime/runtime-overview.md"
+    - "docs/zh-CN/05-memory-runtime/runtime-scheduling.md"
+    - "docs/zh-CN/05-memory-runtime/working-set-and-cache.md"
+  tests:
+    - "python3 scripts/check_document_management.py --require-changed origin/release/2026-12-10"
+    - "python3 scripts/ci/check_work_item_manifest_schema.py --tree HEAD --baseline 14-ai-development/reports/work-item-manifest-ac4-baseline.json"
+    - "python3 scripts/ci/check_repository_hygiene.py --base origin/release/2026-12-10 --head HEAD"
+    - "python3 scripts/ci/check_markdown_link_integrity.py --tree HEAD"
+
+session_evidence:
+  - role: "Worker session for Issue #3121 replacement PR (AID-2027-513)."
+    issue_refs:
+      - "#3121"
+    implementing_ai_session: "6b198f18-6e4c-83ee-a66b-c9ad6f49bba2"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-513/prompt-v1.md"
+    executed_prompt_sha256: "97a7cae1d62e5714745d1fb5c5df36022739292c9ddf5b03140bd3fe7c6d444a"
+    executed_prompt_bytes: 543
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-513/session-evidence.md"
+
+prompt_file: "14-ai-development/work-items/AID-2027-513/prompt-v1.md"
+prompt_sha256: "97a7cae1d62e5714745d1fb5c5df36022739292c9ddf5b03140bd3fe7c6d444a"
+prompt_bytes: 543
+prompt_file_blob_sha: "675a748011df548ea657ef960e1d5d4cf39c8d23"
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "6b198f18-6e4c-83ee-a66b-c9ad6f49bba2"
+  reviewer_identity: RECORDED
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-513/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-513/prompt-v1.md"
+  blocker_reason: "Independent cold-start reviews and Owner acceptance remain pending."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

@@ -10,7 +10,7 @@ document_metadata:
       decision_date: "2026-12-01"
       approved_version:
         scheme: content-hash
-        value: "205b6e18a558a27b4b5f9a015062b59f1fb30fe8b0c8e3e3cd135e2e01f2c826"
+        value: "b67f491279e6cdf58dbdef20a6a10ed88e08234dfa8dd0d64a46e57376fdc8db"
       approval_scope:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
@@ -201,3 +201,11 @@ D Canonical Schema/Lifecycle、Canonical Commit Authority 和唯一 ForgetFence 
 OPEN：ANN 真正 Pre-filter Semantics、Watermark Granularity、Canonical Delta API、Claim Revision Identity（INT-P1-02）、Provenance Graph Constraint（INT-P1-06）。
 
 TO_VALIDATE：RRF 与 Calibrated Fusion 的比较、Ranking Quality、Graph Budget、Scoped ANN Recall/Latency 和 Hardware Capacity。
+
+<!-- BEGIN:3121_NORMATIVE_POINTER -->
+## 规范性引用：感知 Fence 的运行时收敛契约（#3121）
+
+- **权威契约**：[`05-memory-runtime/phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.md`](../../../05-memory-runtime/phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.md)（[中文镜像](../../../05-memory-runtime/phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.zh-CN.md)）
+- **强制不变量**：六态有界重试流水线（`REQUEST_ACCEPTED -> WORKING_SET_RETURNED`）、严格单调 `(fence_epoch, watermark)`、缓存读路径与回填防复活校验（`entry.fence_epoch >= resolved_fence_epoch`）、确定性全序键 `(score_desc, memory_id_asc, version_seq_desc)`，以及对齐 `#3116` 的 Fail-Closed 错误码（`WATERMARK_UNAVAILABLE`、`STALE_FENCE`、`NOT_FOUND_OR_DENIED`、`AUTH_FAILED`；严禁静默返回 `[]`）。
+- **适用文档**：`docs/zh-CN/05-memory-runtime/retrieval-engine.md`（对应根文档 `05-memory-runtime/retrieval-engine.md`）
+<!-- END:3121_NORMATIVE_POINTER -->
