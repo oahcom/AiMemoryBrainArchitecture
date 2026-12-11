@@ -193,7 +193,11 @@ class TestOwnerAckValidatorP1Fixes(unittest.TestCase):
             return_value=governed,
         ):
             ctx = _load_ratchet_context_from_github(
-                REPO, "token", head_sha=HEAD_SHA, changed_files=[]
+                REPO,
+                "token",
+                head_sha=HEAD_SHA,
+                base_sha="b" * 40,
+                changed_files=[],
             )
         self.assertEqual(ctx["worker_session_id"], UUID_WORKER)
         self.assertEqual(ctx["author_session_id"], UUID_AUTHOR)
@@ -221,6 +225,7 @@ class TestOwnerAckValidatorP1Fixes(unittest.TestCase):
                 REPO,
                 "token",
                 head_sha=HEAD_SHA,
+                base_sha="b" * 40,
                 changed_files=[
                     {"filename": "14-ai-development/work-items/AID-2027-501/session-evidence.md"}
                 ],
@@ -406,6 +411,21 @@ class TestOwnerAckValidatorP1Fixes(unittest.TestCase):
         self.assertIn(f"ref={base_sha}", requested_urls[0])
         self.assertNotIn(f"ref={HEAD_SHA}", requested_urls[0])
 
+    def test_p2_ratchet_fails_closed_when_base_sha_missing_or_blank(self) -> None:
+        for bad_base_sha in (None, "", "   "):
+            with mock.patch(
+                "scripts.ci.fast_track.owner_ack_validator._github_api_get_text"
+            ) as mock_get:
+                with self.assertRaises(GitHubContextError) as ctx:
+                    _load_ratchet_context_from_github(
+                        REPO,
+                        "token",
+                        head_sha=HEAD_SHA,
+                        base_sha=bad_base_sha,
+                        changed_files=[],
+                    )
+                self.assertIn("missing_pr_base_sha", str(ctx.exception))
+                mock_get.assert_not_called()
 
     def test_p1_cli_fails_closed_when_hmac_secret_missing(self) -> None:
         payload = {

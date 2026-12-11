@@ -343,6 +343,8 @@ def _extract_label_names(raw_labels: Sequence[Any]) -> set[str]:
 
 ACK_MAX_TTL_HOURS = 168
 ACK_CLOCK_SKEW = timedelta(minutes=5)
+VERDICT_PROVENANCE_MAX_TTL_HOURS = 24
+VERDICT_PROVENANCE_CLOCK_SKEW = ACK_CLOCK_SKEW
 
 
 def _parse_utc_iso(value: Any, code: str, field_name: str) -> datetime:
@@ -443,6 +445,7 @@ def validate_ack_verdict(
             f"Verdict base_sha {verdict_base_sha!r} does not match live PR base_sha {expected_base_sha!r}.",
         )
 
+    signed_at_dt: datetime | None = None
     if hmac_secret is not None:
         prov = verdict.get("verdict_provenance")
         if not isinstance(prov, Mapping):
@@ -462,7 +465,9 @@ def validate_ack_verdict(
                 f"Untrusted verdict provenance issuer {issuer!r}; expected {VERDICT_PROVENANCE_ISSUER!r}.",
             )
         signed_at = prov.get("signed_at")
-        _parse_utc_iso(signed_at, "INVALID_VERDICT_PROVENANCE", "verdict_provenance.signed_at")
+        signed_at_dt = _parse_utc_iso(
+            signed_at, "INVALID_VERDICT_PROVENANCE", "verdict_provenance.signed_at"
+        )
         sig = prov.get("signature")
         if not isinstance(sig, str) or len(sig) != 64:
             raise AutomergeError(
@@ -502,6 +507,18 @@ def validate_ack_verdict(
         )
     eval_now = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
     max_age = timedelta(hours=raw_ttl)
+    if signed_at_dt is not None:
+        if signed_at_dt > eval_now + VERDICT_PROVENANCE_CLOCK_SKEW:
+            raise AutomergeError(
+                "VERDICT_PROVENANCE_SIGNED_AT_IN_FUTURE",
+                f"Verdict provenance signed_at {signed_at_dt.isoformat()!r} exceeds allowed clock skew.",
+            )
+        verdict_max_age = min(max_age, timedelta(hours=VERDICT_PROVENANCE_MAX_TTL_HOURS))
+        if eval_now - signed_at_dt > verdict_max_age:
+            raise AutomergeError(
+                "VERDICT_PROVENANCE_TTL_EXPIRED",
+                f"Verdict provenance signed_at {signed_at_dt.isoformat()!r} expired (age > {verdict_max_age}).",
+            )
     for ack in verdict.get("acks", ()):
         if not isinstance(ack, Mapping):
             continue

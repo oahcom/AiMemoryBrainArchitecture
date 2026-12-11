@@ -626,13 +626,16 @@ def _load_ratchet_context_from_github(
 ) -> dict[str, Any]:
     """Build ratchet context from governed sources, never from PR free text (P1-3).
 
-    Precedence: `.governance/session-ratchet.yaml` at trusted `base_sha` (never
-    untrusted PR `head_sha` when `base_sha` is supplied) when it exists, else
-    the `session-evidence.md` files this PR touches (`implementing_ai_session`
-    lines). `allowed_roles_by_owner` only ever comes from the governed YAML; the
+    Precedence: `.governance/session-ratchet.yaml` at trusted `base_sha`
+    (fail-closed when `base_sha` is missing/blank; never falls back to
+    untrusted PR `head_sha`) when it exists, else the `session-evidence.md`
+    files this PR touches (`implementing_ai_session` lines).
+    `allowed_roles_by_owner` only ever comes from the governed YAML; the
     evidence fallback keeps the validator's documented default role set.
     """
-    trusted_ref = base_sha if base_sha else head_sha
+    if not isinstance(base_sha, str) or not base_sha.strip():
+        raise GitHubContextError("missing_pr_base_sha")
+    trusted_ref = base_sha.strip()
     governed = _fetch_governed_ratchet_context(repo, token, trusted_ref)
     if governed is not None:
         return governed
