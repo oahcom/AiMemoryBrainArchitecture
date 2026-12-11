@@ -164,13 +164,13 @@ modules:
     coupling: 5
     irreversibility: 4
     concurrency_state: 5
-  path_line: 05-memory-runtime/working-set-and-cache.md:78
+  path_line: 05-memory-runtime/working-set-and-cache.md:82
   quote: '- Query Cache: query fingerprint + principal/scope/environment + I `PermissionEpoch` and D `ForgetFenceGeneration`/`ForgetFenceCursor` + retrieval config + index watermarks + consistency fence.'
   evidence:
-  - path_line: 05-memory-runtime/working-set-and-cache.md:78
+  - path_line: 05-memory-runtime/working-set-and-cache.md:82
     quote: '- Query Cache: query fingerprint + principal/scope/environment + I `PermissionEpoch` and D `ForgetFenceGeneration`/`ForgetFenceCursor` + retrieval config + index watermarks + consistency fence.'
     supports: 'change_surface: Query Cache 的有效性涉及 query、principal/scope/environment、I PermissionEpoch 与 D ForgetFenceGeneration/ForgetFenceCursor、retrieval config、index watermarks 和 consistency fence 多个维度。coupling: 缓存结果同时依赖 I 授权状态、D ForgetFence 状态、检索配置和索引水位。'
-  - path_line: 05-memory-runtime/working-set-and-cache.md:102
+  - path_line: 05-memory-runtime/working-set-and-cache.md:106
     quote: '2. Block candidate generation and cache return for the target immediately, including in-flight results.'
     supports: 'irreversibility: Forget 立即阻止目标的候选生成及缓存返回，支持逻辑访问抑制；该证据不代表物理擦除已经完成。concurrency_state: 即使结果已处于 in-flight 状态，也必须立即阻止其作为缓存结果返回。'
   evidence_gap: null
