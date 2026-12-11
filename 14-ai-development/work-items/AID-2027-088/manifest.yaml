@@ -1,4 +1,5 @@
 work_item_id: AID-2027-088
+pull_request: 3865
 title: 'Register PR #3188 architecture contract review and session evidence'
 class: DOC/ARCHITECTURE
 risk: R1
@@ -12,7 +13,7 @@ attribution: AI-assisted architecture documentation review and work-item registr
 date: '2026-12-09'
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-09
-base_commit_sha: fc98208317c30dc2e1416e36141fbbb6b414864f
+base_commit_sha: 7f2da211c037c83510501eeecd507e78a28eded0
 prompt_file: 14-ai-development/work-items/AID-2027-088/prompt-v1.md
 prompt_sha256: 30cd29463f8c0c9599e21df1e3c8c4d46139d7c5a6ccddfd1f4e017880633317
 prompt_file_blob_sha: cc4bb0b351ad775be385e0801a103853d093c18a
