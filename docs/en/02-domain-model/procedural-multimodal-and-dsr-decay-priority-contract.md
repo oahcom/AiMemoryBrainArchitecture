@@ -17,7 +17,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "Candidate architecture contract for CM11-05 (#3288); pinned to Root blob 135a1dc04b2d277ebea441c2412cfd4df750320e; implementation verification pending."
+      last_verification_note: "Candidate architecture contract for CM11-05 (#3288); pinned to Root blob e222a9528736bb213e6588e973f325090a19ac57; implementation verification pending."
     usage_status: Active
     modification_status: Pending-Reapproval
     supersession:
@@ -39,14 +39,14 @@ document_metadata:
 ---
 
 - Source: [02-domain-model/procedural-multimodal-and-dsr-decay-priority-contract.md](../../../02-domain-model/procedural-multimodal-and-dsr-decay-priority-contract.md)
-- Source revision: 135a1dc04b2d277ebea441c2412cfd4df750320e
+- Source revision: e222a9528736bb213e6588e973f325090a19ac57
 
 # Procedural Workflow Memory, Multimodal Source Anchors/Forget Closure & DSR Decay Priority Contract (CM11-05)
 
 ## 1. Scope, Owners & Invariants
 - **Scope**: Closes `#3288` (`CM11-05`) by defining (a) non-executable procedural workflow memory (`ProceduralArtifactRevision`), (b) multimodal source anchoring and Forget cascade closure (`MultimodalSourceSpan`, `CrossModalEntityAnchor`), (c) hard DSR cognitive decay vs retention precedence, and (d) reverse bilingual drift and deprecated `evidence_role` retirement rules.
 - **Owners**: Primary `Owner B` (Domain Model); co-review `Owner C` (Compiler) and `Owner I` (Security/Forget).
-- **Invariants**: Enforces `I-01`, `I-05`, `I-12` (instruction/data isolation), `I-14`, `I-20`, and `I-23`/`I-24`. Stage-2 back-edits to `lifecycle-model.md`, `domain-model-overview.md`, `relationships-and-provenance.md`, and `04-memory-compiler/extraction-and-normalization.md` are deferred to maintain zero file collision with in-flight PRs.
+- **Invariants**: Enforces `I-01`, `I-05`, `I-12` (instruction/data isolation), `I-14`, `I-20`, and `I-23`/`I-24`. Direct alignment edits to `02-domain-model/domain-model-overview.md` (`SYNC-03` parity and `evidence_role` removal) and `02-domain-model/lifecycle-model.md` (DSR decay vs retention precedence) are applied in lockstep across root/EN/zh-CN mirrors.
 
 ## 2. Non-Executable Procedural Workflow Memory (`ProceduralArtifactRevision`)
 - **Required Fields**: `artifact_id`, `revision_id`, `scope_id`, `workflow_description` (strictly descriptive, non-executable prose/steps), `trigger_preconditions[]`, `source_evidence_refs[]`, `owner_i_admission_gate_status` (`PENDING | APPROVED | REJECTED`), and `version_token`.

@@ -9,10 +9,10 @@ sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: Architecture Governance
 acceptance_authority: Architecture Governance
 attribution: "User-authorized AI-assisted authoring of Issue #3288 pure-architecture specification and AID-2027-331 provenance bundle."
-date: "2026-12-10"
+date: "2026-12-11"
 repository: oahcom/AiMemoryBrainArchitecture
-base_branch: release/2026-12-10
-base_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
+base_branch: release/2026-12-11
+base_commit_sha: "1f8951c616543f016acb9291eaf81462b4ef7876"
 pull_request: 3596
 branch: arch/issue-3288-cm11-05-procedural-multimodal-dsr-decay-contract
 scope:
@@ -21,6 +21,12 @@ scope:
     - "02-domain-model/procedural-multimodal-and-dsr-decay-priority-contract.md"
     - "docs/en/02-domain-model/procedural-multimodal-and-dsr-decay-priority-contract.md"
     - "docs/zh-CN/02-domain-model/procedural-multimodal-and-dsr-decay-priority-contract.md"
+    - "02-domain-model/domain-model-overview.md"
+    - "docs/en/02-domain-model/domain-model-overview.md"
+    - "docs/zh-CN/02-domain-model/domain-model-overview.md"
+    - "02-domain-model/lifecycle-model.md"
+    - "docs/en/02-domain-model/lifecycle-model.md"
+    - "docs/zh-CN/02-domain-model/lifecycle-model.md"
     - "14-ai-development/work-items/AID-2027-331/manifest.yaml"
     - "14-ai-development/work-items/AID-2027-331/prompt-v1.md"
     - "14-ai-development/work-items/AID-2027-331/session-evidence.md"
@@ -36,10 +42,24 @@ evidence:
 documentation:
   - path: "02-domain-model/procedural-multimodal-and-dsr-decay-priority-contract.md"
     relationship: design
-    blob_sha: "135a1dc04b2d277ebea441c2412cfd4df750320e"
+    blob_sha: "e222a9528736bb213e6588e973f325090a19ac57"
   - path: "docs/en/02-domain-model/procedural-multimodal-and-dsr-decay-priority-contract.md"
     relationship: design
   - path: "docs/zh-CN/02-domain-model/procedural-multimodal-and-dsr-decay-priority-contract.md"
+    relationship: design
+  - path: "02-domain-model/domain-model-overview.md"
+    relationship: design
+    blob_sha: "db96be552e76b795624fac90c36925848e880b07"
+  - path: "docs/en/02-domain-model/domain-model-overview.md"
+    relationship: design
+  - path: "docs/zh-CN/02-domain-model/domain-model-overview.md"
+    relationship: design
+  - path: "02-domain-model/lifecycle-model.md"
+    relationship: design
+    blob_sha: "b70e188b3670d007fc320a956533c7d1374e6313"
+  - path: "docs/en/02-domain-model/lifecycle-model.md"
+    relationship: design
+  - path: "docs/zh-CN/02-domain-model/lifecycle-model.md"
     relationship: design
   - path: "14-ai-development/work-items/AID-2027-331/manifest.yaml"
     relationship: evidence
@@ -81,5 +101,5 @@ review:
     - "14-ai-development/work-items/AID-2027-331/prompt-v1.md"
   blocker_reason: "Independent cold-start reviews, remote CI completion, and Owner approval remain pending."
   exception_ref: null
-  reviewed_base_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
-  reviewed_head_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
+  reviewed_base_sha: "1f8951c616543f016acb9291eaf81462b4ef7876"
+  reviewed_head_sha: "1f8951c616543f016acb9291eaf81462b4ef7876"

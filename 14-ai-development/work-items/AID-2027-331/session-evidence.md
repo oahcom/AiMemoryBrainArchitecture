@@ -52,12 +52,12 @@ implementing_ai_session: d15d484e-8b5f-4457-a3b3-6bd343567161
 ## Actual AI input
 Captured verbatim in `14-ai-development/work-items/AID-2027-331/prompt-v1.md` (SHA-256 `566520e6285ee938f821f55505effa207f4b07589a76fa7cd37ec070893abe6c`, 644 bytes, blob `1f1a161c9bf7066074cd403f0150c40a0c406671`).
 ## AI-visible output
-- Base: `release/2026-12-10` @ `base_commit_sha` `acf223d174a5894b200f029751b61f0e90e15177`; root spec blob SHA `135a1dc04b2d277ebea441c2412cfd4df750320e` (`02-domain-model/procedural-multimodal-and-dsr-decay-priority-contract.md`).
+- Base: `release/2026-12-11` @ `base_commit_sha` `1f8951c616543f016acb9291eaf81462b4ef7876`; root spec blob SHA `e222a9528736bb213e6588e973f325090a19ac57` (`02-domain-model/procedural-multimodal-and-dsr-decay-priority-contract.md`).
 - Claim: `AID-2027-331` bound to PR #3596 (`Closes #3288`; canonical Session Evidence umbrella `#1866` `LEGACY_UNDECLARED`).
-- Scope: 3 spec files + 3 AID-2027-331 provenance files only; zero `crates/**` or `14-ai-development/work-items/INDEX.md` edits; strictly within `I-01..I-24`; no remote CI pass or review approval claimed.
+- Scope: 3 standalone contract files + 6 domain-model-overview/lifecycle-model alignment files + 3 AID-2027-331 provenance files; zero `crates/**` or `14-ai-development/work-items/INDEX.md` edits; strictly within `I-01..I-24`; no remote CI pass or review approval claimed.
 
 ## Verification boundary
-- Verified pure-architecture documentation parity across Root (`02-domain-model/procedural-multimodal-and-dsr-decay-priority-contract.md`), EN, and zh-CN mirrors (6 headings, RFC 2119 1:1:1 parity, exact Root blob SHA `135a1dc04b2d277ebea441c2412cfd4df750320e`).
+- Verified pure-architecture documentation parity across Root (`02-domain-model/procedural-multimodal-and-dsr-decay-priority-contract.md`), EN, and zh-CN mirrors (6 headings, RFC 2119 1:1:1 parity, exact Root blob SHA `e222a9528736bb213e6588e973f325090a19ac57`).
 - Runtime Rust implementation (`crates/**`) and live CI workflow execution remain out of scope for this Stage 1 pure-architecture specification.
 
 ## Acceptance and authority
