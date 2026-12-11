@@ -16,7 +16,7 @@ document_metadata:
         - "14-ai-development/work-items/AID-2027-331/manifest.yaml"
       revocation: null
     evidence_verification:
-      verification_status: VERIFIED_LOCAL_SNAPSHOT
+      verification_status: Unverified
       last_verified_date: null
       last_verification_note: "Worker-session provenance record for PR #3596 (Issue #3288; legacy umbrella #1866) / AID-2027-331; not Owner approval or remote CI verdict."
     usage_status: Active
