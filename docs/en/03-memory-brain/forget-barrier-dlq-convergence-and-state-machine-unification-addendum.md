@@ -37,9 +37,9 @@ document_metadata:
 ---
 # Forget Barrier DLQ Convergence and D/E State Machine Unification Addendum
 - Source: [Canonical root-level source document](../../../03-memory-brain/forget-barrier-dlq-convergence-and-state-machine-unification-addendum.md)
-- Source revision: 83631c690f95d56feaaa691700a8fb04d87629a5
+- Source revision: 3080b46ffec0acc56d065339015d3576f90a3aad
 - Chinese counterpart: [Forget Barrier DLQ 收敛与 D/E 状态机统一附录](../../zh-CN/03-memory-brain/forget-barrier-dlq-convergence-and-state-machine-unification-addendum.md)
-- Status: Under-Review (Pure-Arch normative addendum for Issue `#3094`; runtime conformance remains `OPEN/Unverified`); Invariants: `I-01`, `I-11`, `I-13`, `I-16`, `I-20` (no `I-25`; bilingual & metadata parity governed by `GOV-DOC-001` / `GOV-DOC-002`).
+- Status: Under-Review (Pure-Arch normative addendum for Issue `#3094`; runtime conformance remains `OPEN/Unverified`); Invariants: `I-01`, `I-11`, `I-13`, `I-16`, `I-20` (strictly within `I-01..I-24`; bilingual & metadata parity governed by `GOV-DOC-001` / `GOV-DOC-002`).
 ## 1. Scope and Zero-Collision Addendum Boundary
 - This standalone normative addendum resolves three architectural defects recorded in Issue `#3094` without modifying in-flight hot files (`03-memory-brain/forget-fence-operation-and-publication-gate.md`, `04-memory-compiler/compiler-state-and-producer-admission.md`):; 1. Eliminates the permanent `BARRIER_OPEN` deadlock when a `DLQ_PARKED` item is covered by an active `ForgetFence`.; 2. Unifies the three divergent Layer-03/Layer-04 `ProducerWork` state vocabularies into one authoritative 1-to-1 bijection.; 3. Explicitly records the `SUPERSEDED` status of stale D-semantic `OPEN` descriptions in `04-memory-compiler/forget-fence-and-derived-registration.md` §7 and §5, aligning them with `04-memory-compiler/compiler-state-and-producer-admission.md` Phase 3.5 Addendum.
 ## 2. `DLQ_PARKED` Auto-Convergence Under Active `ForgetFence`

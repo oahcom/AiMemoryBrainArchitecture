@@ -37,9 +37,9 @@ document_metadata:
 ---
 # Forget Barrier DLQ 收敛与 D/E 状态机统一附录
 - 源规范：[根级完整规范文档](../../../03-memory-brain/forget-barrier-dlq-convergence-and-state-machine-unification-addendum.md)
-- 源文件版本：83631c690f95d56feaaa691700a8fb04d87629a5
+- 源文件版本：3080b46ffec0acc56d065339015d3576f90a3aad
 - 英文对应：[Forget Barrier DLQ Convergence and D/E State Machine Unification Addendum](../../en/03-memory-brain/forget-barrier-dlq-convergence-and-state-machine-unification-addendum.md)
-- 状态：Under-Review（面向 Issue `#3094` 的 Pure-Arch 规范附录；运行时一致性验证仍为 `OPEN/Unverified`）；不变量：严格绑定既有 `I-01`、`I-11`、`I-13`、`I-16`、`I-20`（严禁新增 `I-25`；双语与元信息对等遵循 `GOV-DOC-001` / `GOV-DOC-002`）。
+- 状态：Under-Review（面向 Issue `#3094` 的 Pure-Arch 规范附录；运行时一致性验证仍为 `OPEN/Unverified`）；不变量：严格绑定既有 `I-01`、`I-11`、`I-13`、`I-16`、`I-20`（严格限定于 `I-01..I-24`；双语与元信息对等遵循 `GOV-DOC-001` / `GOV-DOC-002`）。
 ## 1. 范围与零碰撞附录边界
 - 本独立规范附录在不触碰在途热点文件（`03-memory-brain/forget-fence-operation-and-publication-gate.md`、`04-memory-compiler/compiler-state-and-producer-admission.md`）的前提下，解决 Issue `#3094` 记录的三项架构缺陷：；1. 消除 `DLQ_PARKED` 工作项被活跃 `ForgetFence` 覆盖时导致的 `BARRIER_OPEN` 永久死锁窗口。；2. 将 Layer-03/Layer-04 三套分裂的 `ProducerWork` 状态命名收敛为单一权威 1-to-1 双射表。；3. 显式登记 `04-memory-compiler/forget-fence-and-derived-registration.md` §7 与 §5 中过期 D 语义 `OPEN` 描述的 `SUPERSEDED` 状态，与 `04-memory-compiler/compiler-state-and-producer-admission.md` Phase 3.5 Addendum 保持一致。
 ## 2. 活跃 `ForgetFence` 下 `DLQ_PARKED` 自动收敛路径
