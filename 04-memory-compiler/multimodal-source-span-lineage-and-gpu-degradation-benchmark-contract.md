@@ -50,7 +50,7 @@ document_metadata:
 # Multimodal `CanonicalSourceSpan` Wire Profile, Forget Cascade Lineage, and Local GPU Degradation Hysteresis Contract (`CM16-02`)
 
 > **Status**: `Under-Review` / `Unverified` (Pure-Architecture Stage-1 Normative Contract for Issue `#3491` / `CM16-02`)
-> **Authority & Boundaries**: Complements `04-memory-compiler/extraction-and-normalization.md` (§11 Failure recovery, §18 Open questions, §19.1 Claim/Fact canonical publication order, §19.2 Producer Admission and PublicationParticipant Admission) and `01-system-architecture/system-quality-attributes.md` (`QA-05a/b/c`) via deferred Stage-2 back-links for zero file collision. Strictly binds to `I-05`, `I-12`, `I-20`, `I-22`, `I-23`, `I-24`; does **not** introduce `I-25`.
+> **Authority & Boundaries**: Complements `04-memory-compiler/extraction-and-normalization.md` (§11 Failure recovery, §18 Open questions, §19.1 Claim/Fact canonical publication order, §19.2 Producer Admission and PublicationParticipant Admission) and `01-system-architecture/system-quality-attributes.md` (`QA-05a/b/c`) via deferred Stage-2 back-links for zero file collision. Strictly binds to `I-05`, `I-12`, `I-20`, `I-22`, `I-23`, `I-24` within the 24 canonical invariants (`I-01..I-24`).
 
 ## 1. `CanonicalSourceSpanWireProfile`
 

@@ -50,9 +50,9 @@ document_metadata:
 # Multimodal `CanonicalSourceSpan` Wire Profile, Forget Cascade Lineage, and Local GPU Degradation Hysteresis Contract (`CM16-02`)
 
 - Source: [Canonical root contract](../../../04-memory-compiler/multimodal-source-span-lineage-and-gpu-degradation-benchmark-contract.md)
-- Source revision: 8c7b2df790e2cc37df5ecbf0800db636141dc0f6
+- Source revision: a55ef89eb337260943d2363c026ccd1d46f48e75
 - Chinese counterpart: [多模态 CanonicalSourceSpan 线协议、遗忘级联血缘与本地 GPU 降级迟滞契约](../../zh-CN/04-memory-compiler/multimodal-source-span-lineage-and-gpu-degradation-benchmark-contract.md)
-- Status: `Under-Review` / `Unverified` (Stage-1 Pure-Arch Contract for Issue `#3491` / `CM16-02`; binds to `I-05`, `I-12`, `I-20`, `I-22`, `I-23`, `I-24`; no `I-25`).
+- Status: `Under-Review` / `Unverified` (Stage-1 Pure-Arch Contract for Issue `#3491` / `CM16-02`; binds to `I-05`, `I-12`, `I-20`, `I-22`, `I-23`, `I-24` within `I-01..I-24`).
 
 ## 1. Float-Free `CanonicalSourceSpanWireProfile` & Forget Cascade Handoff
 

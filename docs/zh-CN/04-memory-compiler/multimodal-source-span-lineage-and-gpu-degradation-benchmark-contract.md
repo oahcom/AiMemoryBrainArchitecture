@@ -50,9 +50,9 @@ document_metadata:
 # 多模态 `CanonicalSourceSpan` 线协议、遗忘级联血缘与本地 GPU 降级迟滞契约（`CM16-02`）
 
 - 源规范：[根级完整规范文档](../../../04-memory-compiler/multimodal-source-span-lineage-and-gpu-degradation-benchmark-contract.md)
-- 源文件版本：8c7b2df790e2cc37df5ecbf0800db636141dc0f6
+- 源文件版本：a55ef89eb337260943d2363c026ccd1d46f48e75
 - 英文对应：[Multimodal CanonicalSourceSpan Wire Profile, Forget Cascade Lineage, and Local GPU Degradation Hysteresis Contract](../../en/04-memory-compiler/multimodal-source-span-lineage-and-gpu-degradation-benchmark-contract.md)
-- 状态：`Under-Review` / `Unverified`（面向 Issue `#3491` / `CM16-02` 的 Stage-1 Pure-Arch 规范契约；绑定 `I-05`、`I-12`、`I-20`、`I-22`、`I-23`、`I-24`，严禁新增 `I-25`）。
+- 状态：`Under-Review` / `Unverified`（面向 Issue `#3491` / `CM16-02` 的 Stage-1 Pure-Arch 规范契约；绑定 `I-05`、`I-12`、`I-20`、`I-22`、`I-23`、`I-24`，严格遵守 `I-01..I-24`）。
 
 ## 1. 无浮点 `CanonicalSourceSpanWireProfile` 与遗忘级联交接
 
