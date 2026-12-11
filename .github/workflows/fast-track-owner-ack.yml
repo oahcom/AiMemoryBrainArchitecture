@@ -73,11 +73,13 @@ jobs:
           pr_number = pr["number"] if pr else ""
           base_ref = pr["base"]["ref"] if pr else ""
           base_sha = pr["base"]["sha"] if pr else ""
+          head_sha = pr["head"]["sha"] if pr else ""
           is_release = base_ref.startswith("release/")
 
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
               out.write(f"pr_number={pr_number}\n")
               out.write(f"base_sha={base_sha}\n")
+              out.write(f"head_sha={head_sha}\n")
               out.write(f"is_release={'true' if is_release else 'false'}\n")
           EOF
 
@@ -108,9 +110,28 @@ jobs:
             tests.ci.fast_track.test_owner_ack_validator \
             tests.ci.fast_track.test_owner_ack_validator_p1 \
             -v
-          if [ -f "tests/ci/fast_track/test_owner_ack_workflow.py" ]; then
-            python3 -m unittest tests.ci.fast_track.test_owner_ack_workflow -v
-          fi
+
+      # Isolated PR-head checkout solely for workflow regression tests:
+      # Keeps the root workspace strictly on the trusted base commit for
+      # owner_ack_validator.py (P1-7), while ensuring PR-head edits to
+      # .github/workflows/fast-track-owner-ack.yml and
+      # tests/ci/fast_track/test_owner_ack_workflow.py execute unconditionally
+      # on every normal PR run without any existence-guard silent skip.
+      - name: Check out PR head for isolated workflow regression tests
+        if: steps.base_check.outputs.validator_on_base == 'true'
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.pr_meta.outputs.head_sha || github.sha }}
+          path: _pr_head_workflow_test
+          persist-credentials: false
+
+      - name: Run Fast-Track workflow regression tests (isolated PR head)
+        if: steps.base_check.outputs.validator_on_base == 'true'
+        working-directory: _pr_head_workflow_test
+        run: |
+          python3 -m unittest \
+            tests.ci.fast_track.test_owner_ack_workflow \
+            -v
 
       # Bootstrap-only path: when the PR base branch does not yet contain the
       # fast-track validator (i.e. the bootstrap PR introducing it), check out
@@ -121,7 +142,7 @@ jobs:
         if: steps.base_check.outputs.validator_on_base != 'true'
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.sha }}
+          ref: ${{ steps.pr_meta.outputs.head_sha || github.sha }}
           path: _bootstrap_head
           persist-credentials: false
 

@@ -48,13 +48,22 @@ document_metadata:
 
 AID-2027-1092 — PR #3996 (Refs `#3958`) on branch `fix/track1-fast-track-owner-ack-workflow-hardening`: fix(fast-track): harden fast-track-owner-ack workflow timeout and env-safe pr_number.
 
+### Orthogonal collaboration with `#3958` / `AID-2027-1013`
+
+`AID-2027-1092` is an orthogonal Track 1 workflow-hardening sub-item referencing Issue `#3958` (`Refs #3958`) alongside `AID-2027-1013` (which tracks the primary `#3958` fast-track scope). `AID-2027-1092` is strictly scoped to `.github/workflows/fast-track-owner-ack.yml` and `tests/ci/fast_track/test_owner_ack_workflow.py` (plus its own `AID-2027-1092` work-item bundle) with zero file-ownership overlap with `AID-2027-1013`, and neither work item supersedes the other.
+
 ## Session role / use case
 
-AI-assisted Session Evidence provenance registration for PR `#3996` (`Refs #3958`), pinning all 2 changed files and blob SHAs, running local governance/hygiene validators, and binding `AID-2027-1092` in PR `#3996` metadata.
+AI-assisted Session Evidence provenance registration for PR `#3996` (`Refs #3958`), pinning all 2 changed files and blob SHAs, running local governance/hygiene/reachability validators, and binding `AID-2027-1092` in PR `#3996` metadata.
 
 ## Session identity
 
-implementing_ai_session: NOT_EXPOSED_BY_PLATFORM
+- `implementing_ai_session`: `NOT_EXPOSED_BY_PLATFORM`
+- `session_reference_status`: `NOT_RECORDED`
+
+### Provenance boundary: prompt-file integrity vs. session execution provenance
+
+`14-ai-development/work-items/AID-2027-1092/prompt-v1.md` is immutable and verified for file-content integrity (SHA-256 `8a17acc1050c2eb258acc617883fd44e39d322f6ccf8dcfe0168440983bb537e`, 226 bytes, Git blob `02909b879d4b7bd3358a3913fecacdc4db59356d`). That hash check verifies only the integrity of the archived prompt snapshot file; it does **not** establish a platform-issued implementation-session execution trace, which is truthfully recorded as `implementing_ai_session: NOT_EXPOSED_BY_PLATFORM` and `session_reference_status: NOT_RECORDED`.
 
 ## Actual AI input
 
@@ -62,16 +71,16 @@ Captured verbatim in `14-ai-development/work-items/AID-2027-1092/prompt-v1.md` (
 
 ## AI-visible output
 
-- Base: `release/2026-12-12` @ `base_commit_sha` `c72d25639571977d978ce85e9683b10e2ee5b4bd`.
+- Base: `release/2026-12-12` @ `base_commit_sha` `f94672bc821368861de3e97bbacef293c9b67efd` (historical initial branch baseline prior to `release/2026-12-12` sync merge: `c72d25639571977d978ce85e9683b10e2ee5b4bd`).
 - Claim: `AID-2027-1092` claimed via `scripts/ci/claim_work_item.py` (A ref + B ledger projection) and bound to PR `#3996` (`Refs #3958`).
 - Pinned changed files (2 files):
-- `.github/workflows/fast-track-owner-ack.yml` (blob `d16d735ba4fe71509fceb66aaf49ab6e5de42965`)
+- `.github/workflows/fast-track-owner-ack.yml` (blob `ffcc89835ccac827376edd7546d1e09e991675f1`)
 - `tests/ci/fast_track/test_owner_ack_workflow.py` (blob `6a2ce86bfbc5ae6554a16abfe5f1f30fc9f98516`)
-- Work Item bundle: `14-ai-development/work-items/AID-2027-1092/{manifest.yaml,prompt-v1.md,session-evidence.md}` (zero `crates/**`, zero `INDEX.md` edits).
+- Work Item bundle: `14-ai-development/work-items/AID-2027-1092/manifest.yaml`, `14-ai-development/work-items/AID-2027-1092/prompt-v1.md`, and `14-ai-development/work-items/AID-2027-1092/session-evidence.md` (zero `crates/**`, zero `INDEX.md` edits).
 
 ## Verification boundary
 
-This Work Item covers the 2 PR path(s) and the 3 `AID-2027-1092` Work Item files (5 files total). It does not modify `crates/**` or `14-ai-development/work-items/INDEX.md`.
+This Work Item covers the 2 PR path(s) and the 3 `AID-2027-1092` Work Item files (5 files total). It does not modify `crates/**` or `14-ai-development/work-items/INDEX.md`, and does not overlap with `AID-2027-1013`.
 
 ## Acceptance and authority
 
@@ -79,8 +88,8 @@ Informative provenance record only. Does not constitute Product Owner or Archite
 
 ## Final disposition
 
-- Effective timestamp: 2026-12-11T19:16:00Z
+- Effective timestamp: 2026-12-11T21:25:00Z
 - Related issue(s): `#3958`
-- Disposition: IMPLEMENTED for PR `#3996` and `AID-2027-1092` registration.
+- Disposition: IMPLEMENTED for PR `#3996` and `AID-2027-1092` registration (P1-1 through P1-4 closed).
 - Reviewer identity: `NOT_ASSIGNED`.
 - Owner approval: `NOT_RECORDED`.
