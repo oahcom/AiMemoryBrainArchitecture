@@ -15,7 +15,7 @@ pull_request: 3953
 base_branch: release/2026-12-12
 base_commit_sha: 6981b9e68e08f44008cd4b823d2a2f4e0d14cde4
 scope:
-  objective: 'Close Issue #3119 by converging the sole Normative SSOT 04-memory-compiler/accepted-receipt-and-idempotency-contract.md and its EN/ZH mirrors with 6-field HIdempotencyIdentity, 4-stage pre-ledger verification order, 22..128B key threshold, Layer-09 crypto_profile_id matrix, aimba:idempotency-request-digest:v1 coverage, H/E retention reconciliation, and N-01..N-08 negative vectors.'
+  objective: 'Close Issue #3119 by aligning 04-memory-compiler/accepted-receipt-and-idempotency-contract.md with Normative Layer-08 §3.5 (#3324) and its EN/ZH mirrors with 6-field HIdempotencyIdentity, 4-stage pre-ledger verification order, 22..128B key threshold, Layer-09 crypto_profile_id matrix, aimba:idempotency-request-digest:v1 coverage, H/E retention reconciliation, and N-01..N-09 negative vectors.'
   in_scope:
     - 04-memory-compiler/accepted-receipt-and-idempotency-contract.md
     - docs/en/04-memory-compiler/accepted-receipt-and-idempotency-contract.md
@@ -28,7 +28,7 @@ scope:
     - Modifying any file touched by PR #3930, #3918, #3944, or #3945.
     - Merging directly into main.
   acceptance_criteria:
-    - '04-memory-compiler/accepted-receipt-and-idempotency-contract.md and its EN/ZH mirrors contain the complete B/E/H/I 6-field namespace table, 4-stage pre-ledger verification order, 22..128B key profile, Layer-09 key-state verification matrix, payload-hash covered fields, and N-01..N-08 fail-closed vectors with 0 remaining OPEN/pending markers at 04:292.'
+    - '04-memory-compiler/accepted-receipt-and-idempotency-contract.md and its EN/ZH mirrors contain the complete B/E/H/I 6-field namespace table, 4-stage pre-ledger verification order, 22..128B key profile, Layer-09 key-state verification matrix, payload-hash covered fields, and N-01..N-09 fail-closed vectors with 0 remaining OPEN/pending markers at 04:292.'
     - 'All local pure-arch, bilingual, source-pointer, document-management, manifest-schema, and hygiene validators pass with 0 violations.'
 evidence:
   record: 14-ai-development/work-items/AID-2027-1021/session-evidence.md
@@ -67,7 +67,7 @@ implementation:
 session_evidence:
   - role: 'Worker session for Issue #3119 pure-arch SSOT convergence and AID-2027-1021 registration.'
     issue_refs:
-      - '#3119'
+      - '#3324'
       - '#1868'
     implementing_ai_session: NOT_AVAILABLE
     executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-1021/prompt-v1.md
