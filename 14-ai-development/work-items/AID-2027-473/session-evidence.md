@@ -16,7 +16,7 @@ document_metadata:
         - "14-ai-development/work-items/AID-2027-473/session-evidence.md"
       revocation: null
     evidence_verification:
-      verification_status: VERIFIED_LOCAL_SNAPSHOT
+      verification_status: Unverified
       last_verified_date: null
       last_verification_note: "Records GOV-DOC-001/002 metadata, Source revision pinning, and AID-2027-473 Work Item registration for Issue #3742 / PR #3798 (SR24-06); not Owner ratification."
     usage_status: Active
