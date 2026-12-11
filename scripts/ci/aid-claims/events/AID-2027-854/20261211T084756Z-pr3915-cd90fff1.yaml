@@ -1,0 +1,12 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261211T084756Z-pr3915-cd90fff1
+work_item_id: AID-2027-854
+actor: oahcom
+created_at: '2026-12-11T08:47:56Z'
+reason: 'Rollup PR #3915 absorbs closed predecessor PR claim (Track CH27)'
+related_pr: 3915
+claim_ref_sha: fd1bbb9e21fb5acca49aaa27775a3ef96938000d
+issue_number: null
+source_branch: docs/issue-3630-pg6-03-canonical-declaration-jcs-receipt-crypto
+repository: oahcom/AiMemoryBrainArchitecture
