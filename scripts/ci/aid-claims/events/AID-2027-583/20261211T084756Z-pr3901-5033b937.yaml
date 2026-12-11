@@ -1,0 +1,12 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261211T084756Z-pr3901-5033b937
+work_item_id: AID-2027-583
+actor: oahcom
+created_at: '2026-12-11T08:47:56Z'
+reason: 'Rollup PR #3901 absorbs closed predecessor PR claim (Track CH27)'
+related_pr: 3901
+claim_ref_sha: 7ddb1b2f0a683037e15ad55fc4d7cde994f3c03e
+issue_number: null
+source_branch: docs/05-runtime-p0-3249-3095-convergence
+repository: oahcom/AiMemoryBrainArchitecture
