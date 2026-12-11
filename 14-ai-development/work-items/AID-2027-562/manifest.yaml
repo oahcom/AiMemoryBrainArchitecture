@@ -1,4 +1,5 @@
 work_item_id: AID-2027-562
+base_commit_sha: 7f2da211c037c83510501eeecd507e78a28eded0
 title: "Pure-architecture contract for Issue #3275 (SR11-04 embedding space migration & tombstone compaction)"
 class: DOC
 risk: UNASSESSED
