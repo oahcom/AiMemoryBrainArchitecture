@@ -1,89 +1,86 @@
 work_item_id: AID-2027-151
-title: "Issue #3405 (SEC14-02): Backup Erasure Schedule, Minimal-Predicate Legal Hold, and External Copy Attestation Contract (Stage 1)"
+title: 'Issue #3405 (SEC14-02): Backup Erasure Schedule, Minimal-Predicate Legal Hold, and External Copy Attestation Contract (Stage 1)'
 class: DOC
 risk: RECORDED
-risk_rationale: >-
-  Stage 1 standalone Draft/Candidate architecture contract and EN/ZH-CN mirrors
-  for Issue #3405 (SEC14-02) plus 3-file AID-2027-151 bundle (6 new files total).
-  No crates/**, INDEX.md, or existing baseline files modified.
+risk_rationale: 'Stage 1 standalone Draft/Candidate architecture contract and EN/ZH-CN mirrors for Issue #3405 (SEC14-02) plus 3-file AID-2027-151 bundle (6 new files total). No crates/**, INDEX.md, or existing baseline files modified.'
 status: IN_PROGRESS
 id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: Architecture Governance
 acceptance_authority: Architecture Governance
-attribution: "Stage 1 standalone architecture specification for Issue #3405 (SEC14-02) targeting release/2026-12-10."
-date: "2026-12-10"
+attribution: 'Stage 1 standalone architecture specification for Issue #3405 (SEC14-02) targeting release/2026-12-10.'
+date: '2026-12-10'
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-11
-base_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
+base_commit_sha: 88ec0983d2d39b085fe346dda07566c610d26a84
 pull_request: 3562
 scope:
-  objective: "Define Stage 1 Draft/Candidate contract for backup media sanitization scheduling, minimal-predicate Legal Hold, and 3-state external copy attestation (Issue #3405 / SEC14-02)."
+  objective: 'Define Stage 1 Draft/Candidate contract for backup media sanitization scheduling, minimal-predicate Legal Hold, and 3-state external copy attestation (Issue #3405 / SEC14-02).'
   in_scope:
-    - "09-security-governance/backup-erasure-schedule-and-external-copy-attestation-contract.md"
-    - "docs/en/09-security-governance/backup-erasure-schedule-and-external-copy-attestation-contract.md"
-    - "docs/zh-CN/09-security-governance/backup-erasure-schedule-and-external-copy-attestation-contract.md"
-    - "14-ai-development/work-items/AID-2027-151/manifest.yaml"
-    - "14-ai-development/work-items/AID-2027-151/prompt-v1.md"
-    - "14-ai-development/work-items/AID-2027-151/session-evidence.md"
+    - 09-security-governance/backup-erasure-schedule-and-external-copy-attestation-contract.md
+    - docs/en/09-security-governance/backup-erasure-schedule-and-external-copy-attestation-contract.md
+    - docs/zh-CN/09-security-governance/backup-erasure-schedule-and-external-copy-attestation-contract.md
+    - 14-ai-development/work-items/AID-2027-151/manifest.yaml
+    - 14-ai-development/work-items/AID-2027-151/prompt-v1.md
+    - 14-ai-development/work-items/AID-2027-151/session-evidence.md
   out_of_scope:
-    - "Modifying crates/**, 14-ai-development/work-items/INDEX.md, or existing baseline files."
+    - Modifying crates/**, 14-ai-development/work-items/INDEX.md, or existing baseline files.
   acceptance_criteria:
-    - "Atomic claim refs/heads/aid-claims/AID-2027-151 and 1-to-1 Work Item bundle."
-    - "Root, EN, and ZH-CN satisfy GOV-DOC-001/002, Source revision pinning, and 1:1:1 RFC 2119 parity."
-    - "All 12 local governance validators pass with EXIT=0."
+    - Atomic claim refs/heads/aid-claims/AID-2027-151 and 1-to-1 Work Item bundle.
+    - Root, EN, and ZH-CN satisfy GOV-DOC-001/002, Source revision pinning, and 1:1:1 RFC 2119 parity.
+    - All 12 local governance validators pass with EXIT=0.
 evidence:
-  record: "14-ai-development/work-items/AID-2027-151/session-evidence.md"
-  prompt: "14-ai-development/work-items/AID-2027-151/prompt-v1.md"
-  session: "14-ai-development/work-items/AID-2027-151/session-evidence.md"
+  record: 14-ai-development/work-items/AID-2027-151/session-evidence.md
+  prompt: 14-ai-development/work-items/AID-2027-151/prompt-v1.md
+  session: 14-ai-development/work-items/AID-2027-151/session-evidence.md
   implementation: NOT_APPLICABLE
 documentation:
-  - path: "09-security-governance/backup-erasure-schedule-and-external-copy-attestation-contract.md"
+  - path: 09-security-governance/backup-erasure-schedule-and-external-copy-attestation-contract.md
     relationship: design
-    blob_sha: "b49fbc3b710f93bca04a7b1867d96c73b48258c3"
-  - path: "docs/en/09-security-governance/backup-erasure-schedule-and-external-copy-attestation-contract.md"
+    blob_sha: b49fbc3b710f93bca04a7b1867d96c73b48258c3
+  - path: docs/en/09-security-governance/backup-erasure-schedule-and-external-copy-attestation-contract.md
     relationship: reference
-  - path: "docs/zh-CN/09-security-governance/backup-erasure-schedule-and-external-copy-attestation-contract.md"
+  - path: docs/zh-CN/09-security-governance/backup-erasure-schedule-and-external-copy-attestation-contract.md
     relationship: reference
-  - path: "14-ai-development/work-items/AID-2027-151/manifest.yaml"
+  - path: 14-ai-development/work-items/AID-2027-151/manifest.yaml
     relationship: evidence
-  - path: "14-ai-development/work-items/AID-2027-151/prompt-v1.md"
+  - path: 14-ai-development/work-items/AID-2027-151/prompt-v1.md
     relationship: reference
-  - path: "14-ai-development/work-items/AID-2027-151/session-evidence.md"
+  - path: 14-ai-development/work-items/AID-2027-151/session-evidence.md
     relationship: evidence
 implementation:
   status: NOT_APPLICABLE
-  summary: "Pure Stage 1 architecture specification; zero runtime code changes."
+  summary: Pure Stage 1 architecture specification; zero runtime code changes.
   files_changed: []
   tests: []
 session_evidence:
-  - role: "Architecture design lead for Issue #3405 (SEC14-02) Stage 1 contract and AID-2027-151 registration."
+  - role: 'Architecture design lead for Issue #3405 (SEC14-02) Stage 1 contract and AID-2027-151 registration.'
     issue_refs:
-      - "#1872"
-    implementing_ai_session: RECORDED
-    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-151/prompt-v1.md"
-    executed_prompt_sha256: "5829ca5bf05988b49a821c107aebc600d7cb6dd9f98bdcaa59b353a87927025c"
+      - '#1872'
+    implementing_ai_session: NOT_EXPOSED_BY_PLATFORM
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-151/prompt-v1.md
+    executed_prompt_sha256: 5829ca5bf05988b49a821c107aebc600d7cb6dd9f98bdcaa59b353a87927025c
     executed_prompt_bytes: 1448
     executed_prompt_provenance: VERIFIED
     session_reference_status: NOT_RECORDED
-    session_evidence_ref: "14-ai-development/work-items/AID-2027-151/session-evidence.md"
-prompt_file: "14-ai-development/work-items/AID-2027-151/prompt-v1.md"
-prompt_sha256: "5829ca5bf05988b49a821c107aebc600d7cb6dd9f98bdcaa59b353a87927025c"
+    session_evidence_ref: 14-ai-development/work-items/AID-2027-151/session-evidence.md
+prompt_file: 14-ai-development/work-items/AID-2027-151/prompt-v1.md
+prompt_sha256: 5829ca5bf05988b49a821c107aebc600d7cb6dd9f98bdcaa59b353a87927025c
 prompt_bytes: 1448
-prompt_file_blob_sha: "b4e8624c31fc1a65e8decc286f92b231a7ef2655"
-prompt_file_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
+prompt_file_blob_sha: b4e8624c31fc1a65e8decc286f92b231a7ef2655
+prompt_file_commit_sha: null
 prompt_commit_trace_initial_registration: true
 prompt_status: EXECUTED
 prompt_provenance: VERIFIED
 review:
   required: true
   status: PENDING
-  implementation_identity: RECORDED
+  implementation_identity: NOT_EXPOSED_BY_PLATFORM
   reviewer_identity: Architecture Governance
   evidence_refs:
-    - "14-ai-development/work-items/AID-2027-151/session-evidence.md"
-    - "14-ai-development/work-items/AID-2027-151/prompt-v1.md"
-  blocker_reason: "Independent review and Owner I/D/H acceptance remain pending."
+    - 14-ai-development/work-items/AID-2027-151/session-evidence.md
+    - 14-ai-development/work-items/AID-2027-151/prompt-v1.md
+  blocker_reason: Independent review and Owner I/D/H acceptance remain pending.
   exception_ref: null
   reviewed_base_sha: null
   reviewed_head_sha: null
