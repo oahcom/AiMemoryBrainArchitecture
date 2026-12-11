@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2027-1053
+status: CLAIMED
+
+claim:
+  principal: oahcom0831-design
+  actor: oahcom0831-design
+  issue_number: 3118
+  pull_request_number: 3964
+  source_branch: docs/issue-3118-close-open-storage-01
+  created_at: "2026-12-11T17:46:57Z"
+  expires_at: "2026-12-25T17:46:57Z"
+  nonce: "3751f96418f52395fe468da460ff21aa"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2027-1053/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2027-1053
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
