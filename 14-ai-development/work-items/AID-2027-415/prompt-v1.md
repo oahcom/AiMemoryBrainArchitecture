@@ -1,0 +1,1 @@
+Author Stage 1 standalone Pure-Arch contract for Issue #3737 (Wave SR24-01, Owner D): 03-memory-brain/commit-cursor-contiguity-and-consumer-conformance-contract.md with synchronized docs/en/ and docs/zh-CN/ mirrors, 1:1:1 RFC 2119 parity, [TO_VALIDATE] tags, and AID-2027-415 bundle. Zero modifications to crates/**, scripts/**, 00-governance/**, or INDEX.md.
