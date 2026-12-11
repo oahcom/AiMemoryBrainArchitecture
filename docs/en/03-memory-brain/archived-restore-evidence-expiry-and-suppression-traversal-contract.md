@@ -1,0 +1,64 @@
+---
+document_metadata:
+  domain: "memory-brain"
+  role: "design-specification"
+  lifecycle:
+    approval:
+      decision_status: "Under-Review"
+      approver: null
+      decision_date: null
+      approved_version: null
+      approval_scope:
+        type: "Full-document"
+      approval_applicability: "Not-Applicable-To-Current-Version"
+      evidence_reference:
+        - "Issue #3518 (SR21-05): English mirror of archived restore prechecks, evidence expiry quarantine, and bounded suppression traversal contract"
+      revocation: null
+    evidence_verification:
+      verification_status: "Unverified"
+      last_verified_date: null
+      last_verification_note: "English mirror for Issue #3518 (SR21-05); runtime verification remains OPEN/Unverified."
+    usage_status: "Active"
+    modification_status: "Pending-Reapproval"
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: "Non-Canonical"
+    canonical_scope: "Fail-closed archived memory restore precheck sequence, expired-evidence quarantine, and cycle-safe bounded suppression traversal closing memory-lifecycle-manager restore-precheck and suppression-traversal sections"
+    canonical_scope_id: "memory-brain/archived-restore-evidence-expiry-suppression-traversal"
+    canonical_scope_keywords:
+      - "archived-restore"
+      - "evidence-expiry"
+      - "suppression-traversal"
+      - "sr21-05"
+    canonical_conflict_status: "None"
+    canonical_conflict_resolution: null
+    normative_status: "Normative"
+  bilingual_counterpart:
+    source: "03-memory-brain/archived-restore-evidence-expiry-and-suppression-traversal-contract.md"
+    en: null
+    zh-CN: "docs/zh-CN/03-memory-brain/archived-restore-evidence-expiry-and-suppression-traversal-contract.md"
+  steward: "Owner D (Primary: Memory Brain), Owner B (Domain Model), Owner E (Memory Compiler), Owner I (Security/Auth)"
+---
+
+# Archived Restore Prechecks, Evidence Expiry Quarantine, and Bounded Suppression Traversal Contract (`SR21-05`)
+
+- Source: [Canonical root contract](../../../03-memory-brain/archived-restore-evidence-expiry-and-suppression-traversal-contract.md)
+- Source revision: e5e4f03edfafb54a697463ff48518d1bddfce2a3
+- Chinese counterpart: [归档记忆恢复前置校验、证据过期隔离与有界抑制依赖图遍历契约](../../zh-CN/03-memory-brain/archived-restore-evidence-expiry-and-suppression-traversal-contract.md)
+- Status: `Under-Review` / `Unverified` (Stage-1 Pure-Arch Contract for Issue `#3518` / `SR21-05`; binds to `I-05`, `I-06`, `I-13`, `I-16`, `I-20`, `I-22`, `I-23`, `I-24`; invariant set unchanged).
+
+## 1. Archived Restore Prechecks & Evidence Expiry Quarantine
+
+- Fail-closed order: (1) `provenance_parent_ids` (`ERR_RESTORE_PROVENANCE_UNVERIFIABLE`), (2) live `caller_scope_id` + `current_permission_epoch` (`ERR_RESTORE_SCOPE_OR_EPOCH_DENIED`), (3) transitive `evaluated_forget_fence_gen` (`FORGOTTEN_OR_REVOKED_BLOCKED` / `ERR_RESTORE_BLOCKED_BY_FORGET_OR_REVOKED_EVIDENCE`), (4) `EXPIRED_REQUIRES_REVALIDATION -> RESTORED_NEEDS_REVALIDATION` (`Owner E` `revalidation_ticket_id`, `I-06`); only `VALID_CURRENT` permits CAS `Archived -> Active` (`ERR_RESTORE_CONCURRENT_FENCE_OR_EPOCH_CONFLICT`).
+
+## 2. Bounded Suppression Traversal & Gates (`GATE-SR21-05-01`..`06`)
+
+- Deterministic cycle-safe BFS with `[TO_VALIDATE]` caps (`max_traversal_depth`, `max_visited_nodes`, `max_traversal_wall_clock_ms`). Overflow enters `SUPPRESSION_TRAVERSAL_OVERFLOW_FENCED` -> Tier 1 `DRAINING_CHUNKED_FENCED` (`checkpoint_frontier_cursor`) -> Tier 2 `SCOPE_QUARANTINE_FENCED`.
+- `GATE-SR21-05-01..06` verify 3-hop zombie block, expired quarantine, CAS/epoch races, cycle BFS, fenced overflow, and crash recovery + `I-23`/`I-24`.

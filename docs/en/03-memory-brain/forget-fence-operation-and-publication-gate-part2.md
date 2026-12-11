@@ -54,9 +54,9 @@ document_metadata:
 
 - Document ID: D-FORGET-GATE-001-P2
 - Source branch: session-d-memory-brain-2026-11-16
-- Source revision: cb2c00c1c86bc438c2f4bff3c5352467e9cb2b08
+- Source revision: 03a5ee490ae08c6c68b5f0806067ef8ed145978a
 - Source: [Complete root-level source document](../../../03-memory-brain/forget-fence-operation-and-publication-gate.md) — Part 2 of the four-part split reading set derived from the root-level canonical source artifact; it corresponds to source sections 6–11. The root-level file remains the canonical source artifact; this split reading copy does not replace or supersede it.
-- Historical lineage: The root-level canonical source artifact `../../../03-memory-brain/forget-fence-operation-and-publication-gate.md` is currently represented by source revision `cb2c00c1c86bc438c2f4bff3c5352467e9cb2b08`. The earlier source revision `f333d17d520658ec07ad95c85f99fbdaef384a66` is retained as historical lineage evidence (commit `bb79adc92cf186bbd3acc7c081b1dff6561b1422`, 80,203 bytes; 626 lines (`wc -l`)); its historical source-body Blob `4da0b61ba3656a768ea56b4a2a24e09da4e21cd5` is preserved as lineage evidence, not as the current source revision or as evidence that the canonical source artifact is missing.
+- Historical lineage: The root-level canonical source artifact `../../../03-memory-brain/forget-fence-operation-and-publication-gate.md` is currently represented by source revision `03a5ee490ae08c6c68b5f0806067ef8ed145978a`. The earlier source revision `f333d17d520658ec07ad95c85f99fbdaef384a66` is retained as historical lineage evidence (commit `bb79adc92cf186bbd3acc7c081b1dff6561b1422`, 80,203 bytes; 626 lines (`wc -l`)); its historical source-body Blob `4da0b61ba3656a768ea56b4a2a24e09da4e21cd5` is preserved as lineage evidence, not as the current source revision or as evidence that the canonical source artifact is missing.
 - Chinese counterpart: [Part 2 — 可见性边界、证据、故障矩阵与裁决](../../zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate-part2.md)
 - Source sections: 6–11
 
@@ -89,6 +89,19 @@ Every PublicationReceipt binds:
 - PublicationOperationId, request digest, visibility commit ID/CanonicalCommitCursor where applicable, final disposition.
 
 Do not place FenceGeneration and PermissionEpoch in a shared integer field or compare them numerically. Do not omit AttemptId when delayed workers may return after lease replacement. Receipt is immutable and non-reconstructive: identifiers, digests and outcomes only, no forgotten plaintext.
+
+### 7.1 `PublicationGateCommitProof` Field-Level Contract (Phase 1 Intent/Lease vs `PHASE2_DEFERRED` XA/COC)
+
+Every visibility commit under Phase 1 `SQLiteDurabilityProfile-V1` MUST emit an immutable **`PublicationGateCommitProof`** (wrapped in `AIMBA-TRUST-CHAIN`: RFC 8785 JCS + `Ed25519 | EcdsaP256Fixed`) with strict namespace separation and zero cross-coordinator physical DB lock holding:
+
+| Field | Type / Enum | Normative Requirement |
+|---|---|---|
+| `fence_cursor` | `ForgetFenceCursor` | D-owned typed tuple `(forget_operation_id, forget_fence_generation, target_set_digest)`; MUST NOT share a numeric namespace with `permission_attestation` |
+| `permission_attestation` | `{ policy_domain_id, permission_epoch_opaque, decision_ref, decision_nonce, valid_at_intent_id }` | I-owned current authorization attestation bound to the exact `intent_id`; opaque epoch MUST NOT be numerically compared with `forget_fence_generation` |
+| `intent_id` | Stable opaque UUID/ULID | Persistent Phase 1 intent identity recorded in short physical transactions without holding DB write locks while awaiting Owner I |
+| `fencing_lease_epoch` | `u64` (strictly monotonic) | Rejects stale workers or replayed commits after lease replacement |
+| `intent_state` | `PREPARED_HIDDEN \| COMMITTED_VISIBLE \| ABORTED_HIDDEN` | Ambiguous/timeout intents remain `PREPARED_HIDDEN` (non-visible) and keep any overlapping Forget barrier open until idempotent reconciliation resolves Owner I's durable decision |
+| `phase2_xa_coc_extension` | `PHASE2_DEFERRED` | Distributed XA `prepared-XID`, multi-partition 2PC, and multi-PolicyDomain COC quorum are explicitly `PHASE2_DEFERRED` and MUST NOT block Phase 1 `SQLiteDurabilityProfile-V1` convergence |
 
 ## 8. E / Storage / I interface mapping
 
