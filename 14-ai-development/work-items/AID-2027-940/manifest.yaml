@@ -37,7 +37,7 @@ evidence:
 documentation:
   - path: "02-domain-model/relationships-and-provenance.md"
     relationship: design
-    blob_sha: "b842336424b91e81c39f3c1c7d0c55afef0fde51"
+    blob_sha: "352f086b3cb54df2e1a9a809917066e90dfeb81f"
   - path: "docs/en/02-domain-model/relationships-and-provenance.md"
     relationship: reference
   - path: "docs/zh-CN/02-domain-model/relationships-and-provenance.md"
