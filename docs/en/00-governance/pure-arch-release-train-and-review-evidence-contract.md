@@ -43,7 +43,7 @@ document_metadata:
 # Pure-Architecture Release Train, Cold-Start Review Evidence, and Baseline Prompt Alignment Contract
 
 - Source: [Normative source specification](../../../00-governance/pure-arch-release-train-and-review-evidence-contract.md)
-- Source revision: 4d17b12894b48a6c2f039e4a932ecfadd0c6fc4a
+- Source revision: 33dd2d6454296d744a4e4f149ecb2acffd7d143d
 - Chinese counterpart: [纯架构三层发布列车、双轮冷启动审查证据与基线提示词对齐契约](../../zh-CN/00-governance/pure-arch-release-train-and-review-evidence-contract.md)
 
 **Authority & Scope:** Governance contract under `00-governance/` tracking Issue #3401 (related: #1865). **Owner A (Architecture Authority)** and **`META_GOV` (Release Governance)** hold primary ownership; high-risk **Forget / Fence / Auth** changes MUST carry independent **Owner D + Owner I** dual approval. This contract strictly preserves the 24 architecture invariants (`I-01`–`I-24`).
@@ -80,8 +80,8 @@ To eliminate stale code-repo clauses in `.ai/BASELINE_PROMPT.md` without collidi
 
 ## 5. `AIMBA_REVIEW_EVIDENCE` & `AIMBA_RELEASE_APPROVAL` Contracts
 
-1. **`AIMBA_REVIEW_EVIDENCE` (JSON Schema Draft 2020-12 / in-toto Statement v1):** Every `ready-for-release` PR MUST record `author_session_uuid` ($u_0$) and two consecutive cold-start `reviewer_session_uuid` values ($u_1, u_2$) satisfying $|\{u_0, u_1, u_2\}| = 3$, `cold_start_verified == true`, `p0_count == 0`, `p1_count == 0`, and `verdict == CLEAN_PASS`. Evidence MUST bind to exact `PR.head.sha` and `PR.merge_base`; any new push or merge-base drift MUST invalidate prior evidence.
-2. **`AIMBA_RELEASE_APPROVAL`:** Release sign-off MUST carry `decision == "AIMBA_RELEASE_APPROVAL: APPROVE"`, `signed_sha == train_head_sha`, and cover all affected `Owner B–I` domains plus `Owner A / META_GOV`. Any diff touching **Forget / Fence / Auth** MUST enforce `dual_sign_required: true` with independent `Owner D` and `Owner I` approvals whose `actor_handle` and `session_uuid` are both distinct.
+1. **`AIMBA_REVIEW_EVIDENCE` (JSON Schema Draft 2020-12 / in-toto Statement v1):** Machine-readable schema is defined at `00-governance/schemas/aimba-review-evidence.schema.json` (11 required fields: `pr_number`, `head_sha`, `merge_base_sha`, `ci_conclusion`, `session_evidence_conclusion`, `review_verdicts`, `finding_counts`, `session_identities`, `six_dimension_coverage`, `bilingual_manifest`, `ready_for_release`). Every `ready-for-release` PR MUST validate against this schema and record `author_session_uuid` ($u_0$) plus two consecutive cold-start `reviewer_session_uuid` values ($u_1, u_2$) satisfying $|\{u_0, u_1, u_2\}| = 3$, `cold_start_verified == true`, `p0_count == 0`, `p1_count == 0`, and `verdict == CLEAN_PASS`. Evidence MUST bind to exact `PR.head.sha` and `PR.merge_base`; any new push or merge-base drift MUST invalidate prior evidence.
+2. **`AIMBA_RELEASE_APPROVAL` (JSON Schema Draft 2020-12):** Machine-readable schema is defined at `00-governance/schemas/aimba-release-approval.schema.json`. Release sign-off MUST validate against this schema, carry `decision == "AIMBA_RELEASE_APPROVAL: APPROVE"`, `signed_sha == train_head_sha`, and cover all affected `Owner B–I` domains plus `Owner A / META_GOV`. Any diff touching **Forget / Fence / Auth** MUST enforce `dual_sign_required: true` with independent `Owner D` and `Owner I` approvals (`dual_sign_approvals.owner_d` and `dual_sign_approvals.owner_i`) whose `actor_handle` and `session_uuid` are both distinct.
 
 ## 6. Falsifiable Governance Gates (`GATE-GOV-RT-01..06`)
 

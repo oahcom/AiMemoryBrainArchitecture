@@ -1,0 +1,232 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/oahcom/AiMemoryBrainArchitecture/blob/main/00-governance/schemas/aimba-review-evidence.schema.json",
+  "title": "AIMBA_REVIEW_EVIDENCE (Cold-Start Dual-Review Evidence Contract)",
+  "description": "Machine-readable 11-field JSON Schema for PR cold-start review evidence (Issue #3401 / PG3-06). Binds author and two independent consecutive cold-start reviewer sessions to exact PR head_sha and merge_base_sha.",
+  "type": "object",
+  "unevaluatedProperties": false,
+  "required": [
+    "pr_number",
+    "head_sha",
+    "merge_base_sha",
+    "ci_conclusion",
+    "session_evidence_conclusion",
+    "review_verdicts",
+    "finding_counts",
+    "session_identities",
+    "six_dimension_coverage",
+    "bilingual_manifest",
+    "ready_for_release"
+  ],
+  "properties": {
+    "pr_number": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "GitHub pull request number."
+    },
+    "head_sha": {
+      "$ref": "#/$defs/gitSha40",
+      "description": "Exact 40-hex Git commit SHA of PR.head.sha; any new push invalidates prior evidence."
+    },
+    "merge_base_sha": {
+      "$ref": "#/$defs/gitSha40",
+      "description": "Exact 40-hex Git commit SHA of PR.merge_base against the target release train branch; any merge-base drift invalidates prior evidence."
+    },
+    "ci_conclusion": {
+      "type": "string",
+      "enum": ["SUCCESS", "FAILURE", "PENDING", "CANCELLED"],
+      "description": "Aggregated CI conclusion for head_sha."
+    },
+    "session_evidence_conclusion": {
+      "type": "string",
+      "enum": ["PASS", "FAIL", "NOT_APPLICABLE"],
+      "description": "Conclusion of scripts.governance.session_evidence.validate for this PR."
+    },
+    "review_verdicts": {
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "type": "object",
+        "unevaluatedProperties": false,
+        "required": [
+          "round",
+          "reviewer_session_uuid",
+          "cold_start_verified",
+          "reviewed_head_sha",
+          "verdict",
+          "p0_count",
+          "p1_count"
+        ],
+        "properties": {
+          "round": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "reviewer_session_uuid": {
+            "$ref": "#/$defs/uuid"
+          },
+          "cold_start_verified": {
+            "type": "boolean"
+          },
+          "reviewed_head_sha": {
+            "$ref": "#/$defs/gitSha40"
+          },
+          "verdict": {
+            "type": "string",
+            "enum": ["CLEAN_PASS", "CHANGES_REQUESTED", "BLOCKED"]
+          },
+          "p0_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "p1_count": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "description": "Consecutive cold-start review verdicts bound to head_sha."
+    },
+    "finding_counts": {
+      "type": "object",
+      "unevaluatedProperties": false,
+      "required": ["p0_count", "p1_count", "p2_count", "p3_count"],
+      "properties": {
+        "p0_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "p1_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "p2_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "p3_count": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "description": "Open finding counts at head_sha; ready_for_release requires p0_count == 0 and p1_count == 0."
+    },
+    "session_identities": {
+      "type": "object",
+      "unevaluatedProperties": false,
+      "required": [
+        "author_session_uuid",
+        "reviewer_session_uuids",
+        "distinct_session_count",
+        "cold_start_verified"
+      ],
+      "properties": {
+        "author_session_uuid": {
+          "$ref": "#/$defs/uuid"
+        },
+        "reviewer_session_uuids": {
+          "type": "array",
+          "minItems": 2,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/uuid"
+          }
+        },
+        "distinct_session_count": {
+          "type": "integer",
+          "minimum": 3,
+          "description": "Cardinality |{u_0, u_1, u_2}|; MUST be >= 3 with author and two reviewers pairwise distinct."
+        },
+        "cold_start_verified": {
+          "type": "boolean"
+        }
+      }
+    },
+    "six_dimension_coverage": {
+      "type": "object",
+      "unevaluatedProperties": false,
+      "required": [
+        "invariants",
+        "security_forget_fence",
+        "protocol_wire",
+        "bilingual_parity",
+        "governance_metadata",
+        "falsifiable_gates"
+      ],
+      "properties": {
+        "invariants": { "type": "boolean" },
+        "security_forget_fence": { "type": "boolean" },
+        "protocol_wire": { "type": "boolean" },
+        "bilingual_parity": { "type": "boolean" },
+        "governance_metadata": { "type": "boolean" },
+        "falsifiable_gates": { "type": "boolean" }
+      }
+    },
+    "bilingual_manifest": {
+      "type": "object",
+      "unevaluatedProperties": false,
+      "required": ["parity_verified", "canonical_paths", "en_mirror_paths", "zh_cn_mirror_paths"],
+      "properties": {
+        "parity_verified": {
+          "type": "boolean"
+        },
+        "canonical_paths": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "en_mirror_paths": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "zh_cn_mirror_paths": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "ready_for_release": {
+      "type": "boolean",
+      "description": "True only when CI is SUCCESS, session_evidence_conclusion is PASS or NOT_APPLICABLE, |{u_0,u_1,u_2}| >= 3, cold_start_verified == true, p0_count == 0, p1_count == 0, and two consecutive verdicts are CLEAN_PASS."
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": { "ready_for_release": { "const": true } },
+        "required": ["ready_for_release"]
+      },
+      "then": {
+        "properties": {
+          "ci_conclusion": { "const": "SUCCESS" },
+          "finding_counts": {
+            "properties": {
+              "p0_count": { "const": 0 },
+              "p1_count": { "const": 0 }
+            }
+          },
+          "session_identities": {
+            "properties": {
+              "cold_start_verified": { "const": true },
+              "distinct_session_count": { "minimum": 3 }
+            }
+          },
+          "bilingual_manifest": {
+            "properties": {
+              "parity_verified": { "const": true }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "gitSha40": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$"
+    },
+    "uuid": {
+      "type": "string",
+      "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+    }
+  }
+}

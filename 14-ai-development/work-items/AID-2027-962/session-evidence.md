@@ -52,7 +52,7 @@ implementing_ai_session: 7e3c91a4-5d28-4b6e-8a1f-3c90d4e2f71b
 ## Actual AI input
 Captured verbatim in `14-ai-development/work-items/AID-2027-962/prompt-v1.md` (SHA-256 `71e351f43128aa446bef7b00a8dee55b9c60d665b22df8025872f2fcbfc49cf0`, 756 bytes, blob `a218a596619800ee224f87a3296fb54b8f53cf5f`).
 ## AI-visible output
-- Base: `release/2026-12-10` @ `base_commit_sha` `88ec0983d2d39b085fe346dda07566c610d26a84`.
-- Root spec blob SHAs: `abbb21916c620ad547349b0f417041f07f053264`, `fddda12d9abf8ab5d2cc9028027cec5d5d3c0a11`, `4d17b12894b48a6c2f039e4a932ecfadd0c6fc4a`.
+- Base: `release/2026-12-11` @ `base_commit_sha` `88ec0983d2d39b085fe346dda07566c610d26a84`.
+- Root spec blob SHAs: `abbb21916c620ad547349b0f417041f07f053264`, `a4d5b3b91edf85cfdbbb05c4bdbb99d0e52bdc88`, `33dd2d6454296d744a4e4f149ecb2acffd7d143d` (JSON Schemas: `e32c698cf7ac4dd94d97b549a3531d7f6367407a`, `f9f63c3718dfe64e858b175d464ecd35e7981047`).
 - Canonical Session Evidence umbrellas: `#1873`, `#1871`, `#1865` (`LEGACY_UNDECLARED`).
-- Scope: 12 files only; zero `crates/**`, `README.md`, `architecture-invariants.md`, `decision-register.md`, or open-PR locked file edits; no remote CI pass or review approval claimed.
+- Scope: 14 files only (including 2 machine-readable JSON Schemas under `00-governance/schemas/`); zero `crates/**`, `README.md`, `architecture-invariants.md`, `decision-register.md`, or open-PR locked file edits; no remote CI pass or review approval claimed.

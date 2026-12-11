@@ -11,7 +11,7 @@ acceptance_authority: NOT_ASSIGNED
 attribution: "User-authorized AI-assisted authoring of Issues #3399, #3400, #3401 pure-architecture specifications and AID-2027-962 provenance bundle."
 date: "2026-12-10"
 repository: oahcom/AiMemoryBrainArchitecture
-base_branch: release/2026-12-10
+base_branch: release/2026-12-11
 base_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
 pull_request: 3565
 scope:
@@ -26,6 +26,8 @@ scope:
     - "00-governance/pure-arch-release-train-and-review-evidence-contract.md"
     - "docs/en/00-governance/pure-arch-release-train-and-review-evidence-contract.md"
     - "docs/zh-CN/00-governance/pure-arch-release-train-and-review-evidence-contract.md"
+    - "00-governance/schemas/aimba-review-evidence.schema.json"
+    - "00-governance/schemas/aimba-release-approval.schema.json"
     - "14-ai-development/work-items/AID-2027-962/manifest.yaml"
     - "14-ai-development/work-items/AID-2027-962/prompt-v1.md"
     - "14-ai-development/work-items/AID-2027-962/session-evidence.md"
@@ -48,18 +50,24 @@ documentation:
     relationship: design
   - path: "07-agent-integration/stage-degradation-algebra-and-canonical-declaration-contract.md"
     relationship: design
-    blob_sha: "fddda12d9abf8ab5d2cc9028027cec5d5d3c0a11"
+    blob_sha: "a4d5b3b91edf85cfdbbb05c4bdbb99d0e52bdc88"
   - path: "docs/en/07-agent-integration/stage-degradation-algebra-and-canonical-declaration-contract.md"
     relationship: design
   - path: "docs/zh-CN/07-agent-integration/stage-degradation-algebra-and-canonical-declaration-contract.md"
     relationship: design
   - path: "00-governance/pure-arch-release-train-and-review-evidence-contract.md"
     relationship: design
-    blob_sha: "4d17b12894b48a6c2f039e4a932ecfadd0c6fc4a"
+    blob_sha: "33dd2d6454296d744a4e4f149ecb2acffd7d143d"
   - path: "docs/en/00-governance/pure-arch-release-train-and-review-evidence-contract.md"
     relationship: design
   - path: "docs/zh-CN/00-governance/pure-arch-release-train-and-review-evidence-contract.md"
     relationship: design
+  - path: "00-governance/schemas/aimba-review-evidence.schema.json"
+    relationship: design
+    blob_sha: "e32c698cf7ac4dd94d97b549a3531d7f6367407a"
+  - path: "00-governance/schemas/aimba-release-approval.schema.json"
+    relationship: design
+    blob_sha: "f9f63c3718dfe64e858b175d464ecd35e7981047"
   - path: "14-ai-development/work-items/AID-2027-962/manifest.yaml"
     relationship: evidence
   - path: "14-ai-development/work-items/AID-2027-962/prompt-v1.md"

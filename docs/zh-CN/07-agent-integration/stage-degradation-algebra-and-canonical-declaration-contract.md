@@ -43,7 +43,7 @@ document_metadata:
 # Stage 0-3 渐进降级代数、CanonicalDeclarationDigest 与四字段 ForgetFence 载体契约
 
 - 源规范：[规范性原文](../../../07-agent-integration/stage-degradation-algebra-and-canonical-declaration-contract.md)
-- 源版本：fddda12d9abf8ab5d2cc9028027cec5d5d3c0a11
+- 源版本：a4d5b3b91edf85cfdbbb05c4bdbb99d0e52bdc88
 - 英文镜像：[Stage 0-3 Degradation Algebra, CanonicalDeclarationDigest, and ForgetFence Carrier Contract](../../en/07-agent-integration/stage-degradation-algebra-and-canonical-declaration-contract.md)
 
 **权威与范围：** 本契约位于 `07-agent-integration/`，追踪 Issue #3400（关联 #1871）。**Owner C（Agent Integration）** 主责集成交付、缓存分层与 `CanonicalDeclarationDigest`；**Owner G（Memory Context）** 承接 `WorkingContextView` Stage 0–3 投影降级（`I-07`/`I-08`/`I-19`）；**Owner H（BMCP Protocol）** 承接幂等线协议状态码（`I-16`）；**Owner D（Canonical Memory / Forget Fence Authority）** 与 **Owner I（Security Governance）** 负责原子推进与发布 `ForgetFenceCurrentnessCarrier`（`I-20`）。本文件独立新增，与 `context-staging-and-cache-policy.md` 及 `delivery-replay-and-currentness.md` 零碰撞。
@@ -52,7 +52,7 @@ document_metadata:
 
 1. **确定性阈值与迟滞回升：** 给定上下文预算利用率 $U \in [0, 1]$，投影 MUST 在 `S0_FULL_FIDELITY`（$U < 0.65$）、`S1_COMPACT_TAIL`（$0.65 \le U < 0.80$）、`S2_ANCHORED_SUMMARY`（$0.80 \le U < 0.92$）与 `S3_SKELETON_GUARD`（$U \ge 0.92$）间确定性转移。单轮降级 MAY 跨级，而向上回升 MUST 严格限单步且 MUST 满足 `>= 0.10` 迟滞带与连续 2 轮稳定。
 2. **P0 豁免与不变量绑定（`I-07`/`I-08`/`I-19`）：** 四类 P0 项（`SAFETY_INVARIANT_ANCHOR`、`ACTIVE_FORGET_FENCE`、`UNRESOLVED_CONFLICT_NODE`、`P0_TASK_CONTRACT`）MUST NOT 被丢弃；若 P0 项超预算 85%，投影 MUST 触发 `CONTEXT_BUDGET_EXHAUSTED_P0_OVERFLOW` fail-closed。每条折叠项 MUST 保留 `expansion_anchor_ref`，并在展开时 MUST 重检实时 `ForgetFence`（`I-19`/`I-20`）。分级转移 MUST 保持 `canonical_mutation_attempted == false`（`I-07`）且 MUST NOT 触发 Forget 操作（`I-08`）。
-3. **三档缓存策略权衡：** 实现 MUST 声明选用 `High-Cache`（前缀命中率 `>= 80%`，`tools -> system -> messages` 顺序）、`Balanced`（`55%–80%`）或 `Low-Cache`（`< 40%` 或 `0%` 确定性审计模式）。易变元数据（时间戳、`correlation_id`、nonce）MUST NOT 注入在缓存断点之前。每次状态转移 MUST 输出 `context.stage_transition.v1`。
+3. **三档缓存策略权衡：** 给定观测前缀缓存命中率 $H \in [0\%, 100\%]$，实现 MUST 从互斥且完备的半开区间中声明选用一档策略：`High-Cache`（$H \in [80\%, 100\%]$，`tools -> system -> messages` 顺序）、`Balanced`（$H \in [50\%, 80\%)$）或 `Low-Cache`（$H \in [0\%, 50\%)$，含 `0%` 确定性审计模式）。易变元数据（时间戳、`correlation_id`、nonce）MUST NOT 注入在缓存断点之前。每次状态转移 MUST 输出 `context.stage_transition.v1`。
 
 ## 2. `CanonicalDeclarationDigest` 确定性六步流水线
 
