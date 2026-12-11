@@ -926,5 +926,51 @@ class FetchOpenPrWorkItemsTests(unittest.TestCase):
         self.assertIn("AID-2027-251", reason)
 
 
+    def test_evaluate_claim_rollup_enforces_open_pr_collision_when_bound_to_current(
+        self,
+    ) -> None:
+        import work_item_rollup_inheritance as rollup
+
+        record = {
+            "work_item_id": "AID-2027-252",
+            "status": "CLAIMED",
+            "claim": {"pull_request_number": 3999},
+        }
+        # Colliding OPEN PR #4006 MUST fail closed via evaluate_claim_rollup()
+        allow, reject = rollup.evaluate_claim_rollup(
+            work_item_id="AID-2027-252",
+            record=record,
+            effective=3999,
+            pull_request=3999,
+            pull_request_head_ref="rollup/test-p1-01-e2e",
+            repository=REPO,
+            pr_state_fn=lambda pr, _repo: "OPEN",
+            claim_pr_fn=lambda _claim, _repo: (3999, "from claim"),
+            open_pr_work_items_fn=lambda: {
+                3999: {"AID-2027-252"},
+                4006: {"AID-2027-252"},
+            },
+        )
+        self.assertFalse(allow)
+        self.assertIsNotNone(reject)
+        self.assertIn("#4006", reject)
+        self.assertIn("AID-2027-252", reject)
+
+        # Without a colliding OPEN PR, bound_pr == pull_request succeeds cleanly
+        allow_ok, reject_ok = rollup.evaluate_claim_rollup(
+            work_item_id="AID-2027-252",
+            record=record,
+            effective=3999,
+            pull_request=3999,
+            pull_request_head_ref="rollup/test-p1-01-e2e",
+            repository=REPO,
+            pr_state_fn=lambda pr, _repo: "OPEN",
+            claim_pr_fn=lambda _claim, _repo: (3999, "from claim"),
+            open_pr_work_items_fn=lambda: {3999: {"AID-2027-252"}},
+        )
+        self.assertFalse(allow_ok)
+        self.assertIsNone(reject_ok)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

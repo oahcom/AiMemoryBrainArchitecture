@@ -591,11 +591,7 @@ def evaluate_claim_rollup(
         else None
     )
     bound_pr = claim_pr if effective is None else effective
-    if (
-        pull_request is None
-        or not is_rollup_head_ref(pull_request_head_ref)
-        or bound_pr == pull_request
-    ):
+    if pull_request is None or not is_rollup_head_ref(pull_request_head_ref):
         return False, None
     allow_rollup, rollup_reason = rollup_inheritance_authorises(
         work_item_id=work_item_id,
@@ -608,6 +604,12 @@ def evaluate_claim_rollup(
         claim_pr_fn=claim_pr_fn,
         open_pr_work_items_fn=open_pr_work_items_fn,
     )
+    if bound_pr == pull_request:
+        if allow_rollup:
+            return False, None
+        return False, (
+            rollup_reason if record.get("status") == "CLAIMED" else None
+        )
     if allow_rollup:
         return True, None
     return False, (rollup_reason if bound_pr is None else None)
