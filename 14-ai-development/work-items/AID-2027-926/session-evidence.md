@@ -17,7 +17,7 @@ document_metadata:
       revocation: null
     evidence_verification:
       verification_status: Unverified
-      last_verified_date: "2026-12-10"
+      last_verified_date: null
       last_verification_note: "Records Track BV 1-to-1 Work Item AID-2027-926 registration and provenance backfill for PR #3709 (Issue #3602); not Owner ratification or independent acceptance."
     usage_status: Active
     modification_status: Unchanged
@@ -45,48 +45,19 @@ document_metadata:
     zh-CN: null
 ---
 # Session Evidence
-
 ## Work item
-
-AID-2027-926 — docs(runtime): define embedding and reranker inference backend contract (#3602).
-
+- AID-2027-926 — docs(runtime): define embedding and reranker inference backend contract (#3602).
 ## Session role / use case
-
-AI-assisted Track BV Work Item provenance registration and validation for PR `#3709` (Issue `#3602`), claiming `AID-2027-926` atomically via `scripts/ci/claim_work_item.py` and authoring the 3-file Work Item bundle (`manifest.yaml`, `prompt-v1.md`, `session-evidence.md`). This record does not claim independent review, Owner ratification, or `AIMBA_REVIEW_EVIDENCE`.
-
+- AI-assisted Track BV Work Item provenance registration and validation for PR `#3709` (Issue `#3602`), claiming `AID-2027-926` atomically via `scripts/ci/claim_work_item.py` and authoring the 3-file Work Item bundle (`manifest.yaml`, `prompt-v1.md`, `session-evidence.md`). This record does not claim independent review, Owner ratification, or `AIMBA_REVIEW_EVIDENCE`.
 ## Session identity
-
-implementing_ai_session: NOT_AVAILABLE
-
-- `session_reference_status`: `NOT_RECORDED`.
-- No unrelated session or conversation UUID is substituted.
-
+- implementing_ai_session: NOT_AVAILABLE; `session_reference_status`: `NOT_RECORDED`.; No unrelated session or conversation UUID is substituted.
 ## Actual AI input
-
-The exact Track BV task prompt is archived verbatim in `14-ai-development/work-items/AID-2027-926/prompt-v1.md` (SHA-256 `221a84b41e6cae1c156d09a8a39d5b479cae08a4973a41c6b5ad7f5e1e2bcafb`, 939 bytes).
-
+- The exact Track BV task prompt is archived verbatim in `14-ai-development/work-items/AID-2027-926/prompt-v1.md` (SHA-256 `221a84b41e6cae1c156d09a8a39d5b479cae08a4973a41c6b5ad7f5e1e2bcafb`, 939 bytes).
 ## AI-visible output
-
-- Synced PR `#3709` branch with `origin/release/2026-12-10` (`88ec0983d2d39b085fe346dda07566c610d26a84`), preserving all 3 delivered path(s):
-- `05-memory-runtime/embedding-and-reranker-inference-backend-contract.md`
-- `docs/en/05-memory-runtime/embedding-and-reranker-inference-backend-contract.md`
-- `docs/zh-CN/05-memory-runtime/embedding-and-reranker-inference-backend-contract.md`
-- Claimed `AID-2027-926` atomically via `scripts/ci/claim_work_item.py` (`refs/heads/aid-claims/AID-2027-926` + `origin/work-item-claims` projection bound to PR `#3709` and Issue `#3602`).
-- Preserved strict boundary: 0 changes to `crates/**` and `14-ai-development/work-items/INDEX.md`.
-- Verified all local validators pass with 0 self-violations.
-
+- Synced PR `#3709` branch with `origin/release/2026-12-10` (`88ec0983d2d39b085fe346dda07566c610d26a84`), preserving all 3 delivered path(s):; `05-memory-runtime/embedding-and-reranker-inference-backend-contract.md`; `docs/en/05-memory-runtime/embedding-and-reranker-inference-backend-contract.md`; `docs/zh-CN/05-memory-runtime/embedding-and-reranker-inference-backend-contract.md`; Claimed `AID-2027-926` atomically via `scripts/ci/claim_work_item.py` (`refs/heads/aid-claims/AID-2027-926` + `origin/work-item-claims` projection bound to PR `#3709` and Issue `#3602`).; Preserved strict boundary: 0 changes to `crates/**` and `14-ai-development/work-items/INDEX.md`.; Verified all local validators pass with 0 self-violations.
 ## Verification boundary
-
-This Work Item covers the 3 PR path(s) and the 3 `AID-2027-926` Work Item files (6 files total). It does not modify `crates/**` or `14-ai-development/work-items/INDEX.md`.
-
+- This Work Item covers the 3 PR path(s) and the 3 `AID-2027-926` Work Item files (6 files total). It does not modify `crates/**` or `14-ai-development/work-items/INDEX.md`.
 ## Acceptance and authority
-
-Informative provenance record only. Does not constitute Product Owner or Architecture Governance approval, independent review, or merge authorization.
-
+- Informative provenance record only. Does not constitute Product Owner or Architecture Governance approval, independent review, or merge authorization.
 ## Final disposition
-
-- Effective timestamp: 2026-12-10T14:36:03Z
-- Related issue(s): `#3602`
-- Disposition: IMPLEMENTED for PR `#3709` (Issue `#3602`) and `AID-2027-926` registration.
-- Reviewer identity: `NOT_ASSIGNED`.
-- Owner approval: `NOT_RECORDED`.
+- Effective timestamp: 2026-12-10T14:36:03Z; Related issue(s): `#3602`; Disposition: IN_PROGRESS for PR `#3709` (Issue `#3602`) and `AID-2027-926` registration.; Reviewer identity: `NOT_ASSIGNED`.; Owner approval: `NOT_RECORDED`.
