@@ -11,6 +11,7 @@ acceptance_authority: Architecture Governance
 attribution: 'User-authorized Work Item registration and compliance convergence for PR #3669 (Issue #3494) targeting release/2026-12-11.'
 date: '2026-12-10'
 repository: oahcom/AiMemoryBrainArchitecture
+pull_request: 3669
 base_branch: release/2026-12-11
 base_commit_sha: 88ec0983d2d39b085fe346dda07566c610d26a84
 scope:
@@ -78,7 +79,7 @@ session_evidence:
 prompt_file: 14-ai-development/work-items/AID-2027-710/prompt-v1.md
 prompt_sha256: 4f6ef9a19a9650c504f0f86e85d9f38f4fc724dd5625c65da69efeeed896dc47
 prompt_bytes: 1766
-prompt_file_blob_sha: fab2e876025b6bb41d5991190a4165298b296205
+prompt_file_blob_sha: "fab2e876025b6bb41d5991190a4165298b296205"
 prompt_file_commit_sha: null
 prompt_commit_trace_initial_registration: true
 prompt_status: EXECUTED

@@ -50,7 +50,7 @@ document_metadata:
 # Proactive Pre-Activation, Sync Preflight Risk-Class Taxonomy, and Metacognitive Decision Envelope Contract (`CM16-05`)
 
 > **Status**: `Under-Review` / `Unverified` (Pure-Architecture Stage-1 Normative Contract for Issue `#3494` / `CM16-05`, closing `DF-06`)
-> **Authority & Boundaries**: Complements `01-system-architecture/data-flows.md` (`DF-06`), `01-system-architecture/component-interactions.md`, and `01-system-architecture/system-architecture-specification.md` via deferred Stage-2 back-links for zero file collision. Strictly binds to `I-06`, `I-10`, `I-12`, `I-14`, `I-22`, `I-23`, `I-24`; does **not** introduce `I-25`.
+> **Authority & Boundaries**: Complements `01-system-architecture/data-flows.md` (`DF-06`), `01-system-architecture/component-interactions.md`, and `01-system-architecture/system-architecture-specification.md` via deferred Stage-2 back-links for zero file collision. Strictly binds to `I-06`, `I-10`, `I-12`, `I-14`, `I-22`, `I-23`, `I-24` (strictly within the 24 canonical invariants `I-01`–`I-24`).
 
 ## 1. `ActionRiskClassTaxonomy` (Closes `DF-06`)
 

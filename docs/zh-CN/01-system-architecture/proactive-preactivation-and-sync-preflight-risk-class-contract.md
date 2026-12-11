@@ -50,9 +50,9 @@ document_metadata:
 # 主动预激活、同步预检风险分级与元认知决策信封契约（`CM16-05`）
 
 - 源规范：[根级完整规范文档](../../../01-system-architecture/proactive-preactivation-and-sync-preflight-risk-class-contract.md)
-- 源文件版本：ed3f78b191677906cffdeeaca641e39c05242328
+- 源文件版本：45853939eba34119c23057e8bb843282a1ebffb9
 - 英文对应：[Proactive Pre-Activation, Sync Preflight Risk-Class Taxonomy, and Metacognitive Decision Envelope Contract](../../en/01-system-architecture/proactive-preactivation-and-sync-preflight-risk-class-contract.md)
-- 状态：`Under-Review` / `Unverified`（面向 Issue `#3494` / `CM16-05`、闭合 `DF-06` 的 Stage-1 Pure-Arch 规范契约；绑定 `I-06`、`I-10`、`I-12`、`I-14`、`I-22`、`I-23`、`I-24`，严禁新增 `I-25`）。
+- 状态：`Under-Review` / `Unverified`（面向 Issue `#3494` / `CM16-05`、闭合 `DF-06` 的 Stage-1 Pure-Arch 规范契约；绑定 `I-06`、`I-10`、`I-12`、`I-14`、`I-22`、`I-23`、`I-24`，严格限于 24 条规范不变量 `I-01`–`I-24`）。
 
 ## 1. `ActionRiskClassTaxonomy` 与适配器同步预检义务矩阵
 
