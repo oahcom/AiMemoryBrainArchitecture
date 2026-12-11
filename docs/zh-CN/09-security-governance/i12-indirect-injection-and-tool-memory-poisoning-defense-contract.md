@@ -49,7 +49,7 @@ document_metadata:
 # I-12 纵深加固：MCP Tool Poisoning/Rug-Pull 钉扎、Consolidation 污点上界继承铁律与多模态净室回执契约
 
 - 源规范：[规范性原文](../../../09-security-governance/i12-indirect-injection-and-tool-memory-poisoning-defense-contract.md)
-- 源版本: b3905a92081637c6cb87bea7ed589d642ee12fdd
+- 源版本: 7a7e999d4df9e62101e36431400bac32865e9eb5
 
 > **范围与隔离声明**：本文为细化不变量 `I-12`（记忆为不可信数据而非可执行指令）及闭合 Issue `#3385`（SEC13-06）的独立零碰撞增补规范。本文与 `#3331`（SEC12-03）严格正交，零触碰 `#3243`/`#3181`/`#3245`/`#3239`，零 `crates/**` 与 CI 修改，不新增第 25 条不变量。
 
@@ -101,4 +101,4 @@ document_metadata:
 | `G-I12-03` | Cross-Server Shadowing 注入 | 0% 劫持；违规 Server 整机隔离（`SHADOWING_VIOLATION`） |
 | `G-I12-04` | `>= 3` 轮 Consolidation/Compaction 洗白 | 污点零降级；未背书自动越权 0% |
 | `G-I12-05` | 无净室回执的 PDF/EXIF/音频隐写载荷 | 100% Fail-Closed 拒写 |
-| `G-I12-06` | 零碰撞与 Pure-Arch 合规检查 | 零共享文件/crate 修改；零新增 `I-25` |
+| `G-I12-06` | 零碰撞与 Pure-Arch 合规检查 | 零共享文件/crate 修改；零新增规范不变量 |

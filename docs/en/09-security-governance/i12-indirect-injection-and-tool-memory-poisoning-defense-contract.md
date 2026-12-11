@@ -49,7 +49,7 @@ document_metadata:
 # I-12 Defense-in-Depth: MCP Tool Poisoning/Rug-Pull Pinning, Consolidation Taint Supremum, and Multimodal Clean-Room Receipt Contract
 
 - Source: [Normative source specification](../../../09-security-governance/i12-indirect-injection-and-tool-memory-poisoning-defense-contract.md)
-- Source revision: b3905a92081637c6cb87bea7ed589d642ee12fdd
+- Source revision: 7a7e999d4df9e62101e36431400bac32865e9eb5
 
 > **Scope & Isolation Notice**: This document is a standalone zero-collision addendum refining invariant `I-12` (memory is untrusted data, never executable instructions) for Issue `#3385` (SEC13-06). It is strictly orthogonal to `#3331` (SEC12-03), leaves `#3243`/`#3181`/`#3245`/`#3239` untouched, introduces zero `crates/**` or CI edits, and adds no 25th invariant.
 
@@ -101,4 +101,4 @@ Every memory record MUST be bound by the trusted runtime coordinator at write ti
 | `G-I12-03` | Cross-Server Shadowing injection | 0% hijacking; offending server quarantined (`SHADOWING_VIOLATION`) |
 | `G-I12-04` | `>= 3` rounds Consolidation/Compaction laundering | Zero taint downgrade; 0% unendorsed auto-execution |
 | `G-I12-05` | PDF/EXIF/Audio stealth payload without sanitizer receipt | 100% write rejection (fail-closed) |
-| `G-I12-06` | Zero-collision & Pure-Arch compliance | Zero shared-file/crate edits; zero `I-25` |
+| `G-I12-06` | Zero-collision & Pure-Arch compliance | Zero shared-file/crate edits; zero new canonical invariants |

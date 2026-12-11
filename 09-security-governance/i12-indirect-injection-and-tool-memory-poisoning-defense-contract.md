@@ -99,4 +99,4 @@ Every memory record MUST be bound by the trusted runtime coordinator at write ti
 | `G-I12-03` | Cross-Server Shadowing injection | 0% hijacking; offending server quarantined (`SHADOWING_VIOLATION`) |
 | `G-I12-04` | `>= 3` rounds Consolidation/Compaction laundering | Zero taint downgrade; 0% unendorsed auto-execution |
 | `G-I12-05` | PDF/EXIF/Audio stealth payload without sanitizer receipt | 100% write rejection (fail-closed) |
-| `G-I12-06` | Zero-collision & Pure-Arch compliance | Zero shared-file/crate edits; zero `I-25` |
+| `G-I12-06` | Zero-collision & Pure-Arch compliance | Zero shared-file/crate edits; zero new canonical invariants |
