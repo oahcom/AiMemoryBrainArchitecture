@@ -131,7 +131,7 @@ def _parse_session_ratchet_yaml(text: str) -> dict[str, Any]:
     data: dict[str, Any] = {}
     nested: dict[str, Any] | None = None
     for raw_line in text.replace("\r\n", "\n").split("\n"):
-        line = raw_line.split("#", 1)[0].rstrip()
+        line = _strip_unquoted_yaml_comment(raw_line).rstrip()
         if not line.strip():
             continue
         indent = len(line) - len(line.lstrip(" "))
@@ -156,6 +156,33 @@ def _parse_session_ratchet_yaml(text: str) -> dict[str, Any]:
                 f"unsupported_session_ratchet_yaml_line:{line.strip()!r}"
             )
     return data
+
+
+def _strip_unquoted_yaml_comment(line: str) -> str:
+    """Strip trailing `# ...` comments outside single- or double-quoted scalars."""
+    in_single = False
+    in_double = False
+    escaped = False
+    for idx, ch in enumerate(line):
+        if in_double:
+            if escaped:
+                escaped = False
+            elif ch == "\\":
+                escaped = True
+            elif ch == '"':
+                in_double = False
+            continue
+        if in_single:
+            if ch == "'":
+                in_single = False
+            continue
+        if ch == '"':
+            in_double = True
+        elif ch == "'":
+            in_single = True
+        elif ch == "#" and (idx == 0 or line[idx - 1].isspace()):
+            return line[:idx]
+    return line
 
 
 def _yaml_scalar(value: str) -> Any:

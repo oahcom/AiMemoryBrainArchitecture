@@ -155,6 +155,8 @@ class SerialAutomergeEngineTest(unittest.TestCase):
         data = {
             "schema_version": ACK_VERDICT_SCHEMA_VERSION,
             "fast_track_eligible": True,
+            "repo": self.REPO,
+            "pr_number": self.PR_NUMBER,
             "base_branch": "release/2026-12-10",
             "head_sha": self.HEAD_SHA,
             "required_owners": ["alice", "bob"],
@@ -504,6 +506,175 @@ class SerialAutomergeEngineTest(unittest.TestCase):
         self.assertEqual(ctx.exception.code, "BLOCKING_LABEL_PRESENT")
         self.assertEqual(len(transport.merge_calls), 0)
         self.assertEqual(len(transport.persisted_refs), 0)
+
+    def test_r1_weak_hmac_secret_rejected_before_merge(self) -> None:
+        transport = MockFastTrackTransport(
+            pr=self._base_pr(),
+            check_runs=_all_green_checks(),
+        )
+        with self.assertRaises(AutomergeError) as ctx:
+            execute_serial_automerge(
+                transport=transport,
+                repo=self.REPO,
+                pr_number=self.PR_NUMBER,
+                verdict=self._base_verdict(),
+                hmac_secret="short-secret",
+                worker_session_id="worker-3858",
+                automerge_actor_id="41898282",
+            )
+        self.assertEqual(ctx.exception.code, "WEAK_HMAC_SECRET")
+        self.assertEqual(len(transport.merge_calls), 0)
+
+    def test_r1_verdict_repo_and_pr_mismatch_rejected_before_merge(self) -> None:
+        transport = MockFastTrackTransport(
+            pr=self._base_pr(),
+            check_runs=_all_green_checks(),
+        )
+        with self.assertRaises(AutomergeError) as ctx_repo:
+            execute_serial_automerge(
+                transport=transport,
+                repo=self.REPO,
+                pr_number=self.PR_NUMBER,
+                verdict=self._base_verdict(repo="other/repo"),
+                hmac_secret=self.SECRET,
+                worker_session_id="worker-3858",
+                automerge_actor_id="41898282",
+            )
+        self.assertEqual(ctx_repo.exception.code, "VERDICT_REPO_MISMATCH")
+        self.assertEqual(len(transport.merge_calls), 0)
+
+        with self.assertRaises(AutomergeError) as ctx_pr:
+            execute_serial_automerge(
+                transport=transport,
+                repo=self.REPO,
+                pr_number=self.PR_NUMBER,
+                verdict=self._base_verdict(pr_number=9999),
+                hmac_secret=self.SECRET,
+                worker_session_id="worker-3858",
+                automerge_actor_id="41898282",
+            )
+        self.assertEqual(ctx_pr.exception.code, "VERDICT_PR_NUMBER_MISMATCH")
+        self.assertEqual(len(transport.merge_calls), 0)
+
+    def test_r1_patch_id_failure_aborts_before_merge(self) -> None:
+        transport = MockFastTrackTransport(
+            pr=self._base_pr(),
+            check_runs=_all_green_checks(),
+        )
+        transport.compute_expected_patch_id = mock.Mock(  # type: ignore[method-assign]
+            side_effect=AutomergeError("PATCH_ID_COMPUTE_FAILED", "diff api down")
+        )
+        with self.assertRaises(AutomergeError) as ctx:
+            execute_serial_automerge(
+                transport=transport,
+                repo=self.REPO,
+                pr_number=self.PR_NUMBER,
+                verdict=self._base_verdict(),
+                hmac_secret=self.SECRET,
+                worker_session_id="worker-3858",
+                automerge_actor_id="41898282",
+            )
+        self.assertEqual(ctx.exception.code, "PATCH_ID_COMPUTE_FAILED")
+        self.assertEqual(len(transport.merge_calls), 0)
+
+    def test_r1_persist_receipt_retries_and_reports_post_merge_failure(self) -> None:
+        calls = {"n": 0}
+        sleeps: list[float] = []
+
+        class FlakyPersistTransport(MockFastTrackTransport):
+            def persist_receipt_ref(self, repo, *, ref_name, receipt_json, commit_message):
+                calls["n"] += 1
+                if calls["n"] == 1:
+                    raise AutomergeError("GITHUB_TRANSPORT_ERROR", "transient 503")
+                return super().persist_receipt_ref(
+                    repo,
+                    ref_name=ref_name,
+                    receipt_json=receipt_json,
+                    commit_message=commit_message,
+                )
+
+        t1 = FlakyPersistTransport(
+            pr=self._base_pr(),
+            check_runs=_all_green_checks(),
+            merge_response={"merged": True, "sha": self.MERGE_SHA},
+        )
+        res = execute_serial_automerge(
+            transport=t1,
+            repo=self.REPO,
+            pr_number=self.PR_NUMBER,
+            verdict=self._base_verdict(),
+            hmac_secret=self.SECRET,
+            worker_session_id="worker-3858",
+            automerge_actor_id="41898282",
+            sleep_fn=sleeps.append,
+        )
+        self.assertEqual(calls["n"], 2)
+        self.assertEqual(sleeps, [0.5])
+        self.assertEqual(res.merge_commit_sha, self.MERGE_SHA)
+
+        class AlwaysFailPersistTransport(MockFastTrackTransport):
+            def persist_receipt_ref(self, repo, *, ref_name, receipt_json, commit_message):
+                raise AutomergeError("GITHUB_API_ERROR", "HTTP 500")
+
+        t2 = AlwaysFailPersistTransport(
+            pr=self._base_pr(),
+            check_runs=_all_green_checks(),
+            merge_response={"merged": True, "sha": self.MERGE_SHA},
+        )
+        with self.assertRaises(AutomergeError) as ctx:
+            execute_serial_automerge(
+                transport=t2,
+                repo=self.REPO,
+                pr_number=self.PR_NUMBER,
+                verdict=self._base_verdict(),
+                hmac_secret=self.SECRET,
+                worker_session_id="worker-3858",
+                automerge_actor_id="41898282",
+                persist_max_attempts=2,
+                sleep_fn=lambda _: None,
+            )
+        self.assertEqual(ctx.exception.code, "RECEIPT_PERSIST_FAILED_AFTER_MERGE")
+        self.assertIn(self.MERGE_SHA, str(ctx.exception))
+
+    def test_r1_docs_only_pr_allows_skipped_rust_test_but_rust_pr_fails_closed(self) -> None:
+        skipped_rust_checks = _all_green_checks()
+        for chk in skipped_rust_checks:
+            if chk["name"] == "rust-workspace-test":
+                chk["conclusion"] = "SKIPPED"
+
+        docs_transport = MockFastTrackTransport(
+            pr=self._base_pr(changed_files=["docs/en/00-governance/policy.md"]),
+            check_runs=skipped_rust_checks,
+            merge_response={"merged": True, "sha": self.MERGE_SHA},
+        )
+        result = execute_serial_automerge(
+            transport=docs_transport,
+            repo=self.REPO,
+            pr_number=self.PR_NUMBER,
+            verdict=self._base_verdict(),
+            hmac_secret=self.SECRET,
+            worker_session_id="worker-3858",
+            automerge_actor_id="41898282",
+        )
+        self.assertEqual(result.merge_commit_sha, self.MERGE_SHA)
+        self.assertEqual(len(docs_transport.merge_calls), 1)
+
+        rust_transport = MockFastTrackTransport(
+            pr=self._base_pr(changed_files=["docs/en/00-governance/policy.md", "Cargo.toml"]),
+            check_runs=skipped_rust_checks,
+        )
+        with self.assertRaises(AutomergeError) as ctx_rust:
+            execute_serial_automerge(
+                transport=rust_transport,
+                repo=self.REPO,
+                pr_number=self.PR_NUMBER,
+                verdict=self._base_verdict(),
+                hmac_secret=self.SECRET,
+                worker_session_id="worker-3858",
+                automerge_actor_id="41898282",
+            )
+        self.assertEqual(ctx_rust.exception.code, "L06_REQUIRED_CI_GATE_FAILED")
+        self.assertEqual(len(rust_transport.merge_calls), 0)
 
 
 if __name__ == "__main__":

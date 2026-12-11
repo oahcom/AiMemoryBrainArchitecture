@@ -1,38 +1,31 @@
+"""Per-commit release train verifier delegating receipt validation to receipt_signer."""
+
 from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime, timezone
-import hashlib
 import hmac
 import json
 import os
-import re
 import subprocess
 from typing import Any, Callable, Mapping, Protocol, Sequence
 
-SCHEMA_VERSION_V1 = "aimba.fast_track.receipt.v1"
+from scripts.ci.fast_track.receipt_signer import (
+    FastTrackReceipt,
+    RECEIPT_REF_PREFIX,
+    RELEASE_BRANCH_RE as RELEASE_BRANCH_PATTERN,
+    ReceiptError,
+    SCHEMA_VERSION as SCHEMA_VERSION_V1,
+    build_receipt_ref,
+    compute_hmac_sha256 as _signer_compute_hmac_sha256,
+    compute_payload_sha256 as _signer_compute_payload_sha256,
+    parse_utc_timestamp as parse_iso_utc,
+    validate_hmac_secret,
+    verify_fast_track_receipt,
+)
+
 DEFAULT_CONTROLLED_AUTOMERGE_ACTOR_ID = os.environ.get(
     "FAST_TRACK_AUTOMERGE_ACTOR_ID", "41898282"
-)
-RELEASE_BRANCH_PATTERN = re.compile(r"^release/\d{4}-\d{2}-\d{2}$")
-RECEIPT_REF_PREFIX = "refs/fast-track/receipts"
-
-REQUIRED_RECEIPT_FIELDS = (
-    "schema_version",
-    "repo",
-    "base_branch",
-    "pr_number",
-    "head_sha",
-    "merge_commit_sha",
-    "expected_patch_id",
-    "worker_session_id",
-    "required_owners",
-    "acks",
-    "automerge_actor_id",
-    "issued_at",
-    "expires_at",
-    "payload_sha256",
-    "hmac_sha256",
 )
 
 REASON_VERIFIED = "FAST_TRACK_VERIFIED"
@@ -48,91 +41,51 @@ REASON_L07_REPO_MISMATCH = "L07_REPO_MISMATCH"
 REASON_L07_RECEIPT_EXPIRED = "L07_RECEIPT_EXPIRED"
 REASON_L07_HEAD_SHA_MISMATCH = "L07_HEAD_SHA_MISMATCH"
 
-
-def parse_iso_utc(value: str) -> datetime:
-    normalized = value.strip()
-    if normalized.endswith("Z"):
-        normalized = normalized[:-1] + "+00:00"
-    dt = datetime.fromisoformat(normalized)
-    if dt.tzinfo is None:
-        return dt.replace(tzinfo=timezone.utc)
-    return dt.astimezone(timezone.utc)
-
-
-def _normalize_owner(owner: str) -> str:
-    s = str(owner).strip().lstrip("@").lower()
-    return s[6:] if s.startswith("owner:") else s
-
-def _normalize_owners(owners: Sequence[str]) -> tuple[str, ...]:
-    seen: set[str] = set()
-    ordered: list[str] = []
-    for owner in owners:
-        cleaned = _normalize_owner(owner)
-        if cleaned and cleaned not in seen:
-            seen.add(cleaned)
-            ordered.append(cleaned)
-    return tuple(ordered)
+_RECEIPT_ERROR_CODE_MAP: dict[str, str] = {
+    "WEAK_HMAC_SECRET": REASON_L06_HMAC_MISMATCH,
+    "INVALID_SECRET_TYPE": REASON_L06_HMAC_MISMATCH,
+    "PAYLOAD_HASH_MISMATCH": REASON_L06_HMAC_MISMATCH,
+    "INVALID_HMAC_SIGNATURE": REASON_L06_HMAC_MISMATCH,
+    "OWNER_COVERAGE_INCOMPLETE": REASON_L01_OWNER_INCOMPLETE,
+    "MISSING_REQUIRED_OWNERS": REASON_L01_OWNER_INCOMPLETE,
+    "INVALID_ACK_ENTRY": REASON_L01_OWNER_INCOMPLETE,
+    "INVALID_ACK_SHA": REASON_L01_OWNER_INCOMPLETE,
+    "ACK_SHA_MISMATCH": REASON_L01_OWNER_INCOMPLETE,
+    "MISSING_OWNER_SESSION_ID": REASON_L01_OWNER_INCOMPLETE,
+    "ACK_NOT_APPROVED": REASON_L01_OWNER_INCOMPLETE,
+    "INVALID_OWNER": REASON_L01_OWNER_INCOMPLETE,
+    "REPO_MISMATCH": REASON_L07_REPO_MISMATCH,
+    "INVALID_REPO": REASON_L07_REPO_MISMATCH,
+    "BASE_BRANCH_MISMATCH": REASON_L07_BRANCH_MISMATCH,
+    "INVALID_BASE_BRANCH": REASON_L07_BRANCH_MISMATCH,
+    "PR_NUMBER_MISMATCH": REASON_L07_HEAD_SHA_MISMATCH,
+    "HEAD_SHA_MISMATCH": REASON_L07_HEAD_SHA_MISMATCH,
+    "L07_RECEIPT_EXPIRED": REASON_L07_RECEIPT_EXPIRED,
+}
 
 
-def extract_approved_ack_owners(
-    acks: Sequence[Any], expected_head_sha: str
-) -> tuple[str, ...]:
-    """Return owners from ACK records that satisfy L-01/L-02.
-
-    Only mapping ACK records are accepted. Each record must carry an owner
-    identifier, a head_sha equal to the receipt head_sha, a non-empty
-    owner_session_id, and approved is True. Anything else is not an approval
-    and therefore cannot cover a required owner.
-    """
-    approved: list[str] = []
-    seen: set[str] = set()
-    for ack in acks:
-        if not isinstance(ack, Mapping):
-            continue
-        if ack.get("approved") is not True:
-            continue
-        ack_head = ack.get("head_sha")
-        if not isinstance(ack_head, str) or ack_head.lower() != expected_head_sha.lower():
-            continue
-        owner_session_id = ack.get("owner_session_id")
-        if not isinstance(owner_session_id, str) or not owner_session_id.strip():
-            continue
-        owner = ""
-        for key in ("owner", "login", "actor", "reviewer"):
-            candidate = ack.get(key)
-            if isinstance(candidate, str) and candidate.strip():
-                owner = _normalize_owner(candidate)
-                break
-        if owner and owner not in seen:
-            seen.add(owner)
-            approved.append(owner)
-    return tuple(approved)
-
-
-def canonicalize_payload_dict(payload_dict: Mapping[str, Any]) -> bytes:
+def compute_payload_sha256(payload_dict: Mapping[str, Any]) -> str:
+    """Compute canonical payload SHA-256 via receipt_signer."""
     filtered = {
         k: v
         for k, v in payload_dict.items()
         if k not in ("payload_sha256", "hmac_sha256")
     }
-    return json.dumps(
-        filtered, sort_keys=True, separators=(",", ":"), ensure_ascii=False
-    ).encode("utf-8")
-
-
-def compute_payload_sha256(payload_dict: Mapping[str, Any]) -> str:
-    return hashlib.sha256(canonicalize_payload_dict(payload_dict)).hexdigest()
+    return _signer_compute_payload_sha256(filtered)
 
 
 def compute_receipt_hmac_from_payload_sha256(
     payload_sha256: str, secret: bytes | str
 ) -> str:
-    secret_bytes = secret.encode("utf-8") if isinstance(secret, str) else secret
-    if not secret_bytes:
-        raise ValueError("HMAC secret must not be empty")
-    return hmac.new(
-        secret_bytes, payload_sha256.encode("ascii"), hashlib.sha256
-    ).hexdigest()
+    """Compute receipt HMAC-SHA256 via receipt_signer (>=32-byte secret enforced)."""
+    secret_bytes = validate_hmac_secret(secret)
+    return _signer_compute_hmac_sha256(secret_bytes, payload_sha256)
+
+
+def _map_receipt_error_reason(exc: ReceiptError) -> str:
+    if exc.code == "INVALID_SHA40" and "merge_commit_sha" in str(exc):
+        return REASON_L04_DIRECT_PUSH
+    return _RECEIPT_ERROR_CODE_MAP.get(exc.code, REASON_L06_INVALID_RECEIPT)
 
 
 @dataclass(frozen=True)
@@ -143,75 +96,6 @@ class PullRequestInfo:
     base_branch: str = ""
     title: str = ""
     merge_commit_sha: str = ""
-
-
-@dataclass(frozen=True)
-class FastTrackReceipt:
-    schema_version: str
-    repo: str
-    base_branch: str
-    pr_number: int
-    head_sha: str
-    merge_commit_sha: str
-    expected_patch_id: str
-    worker_session_id: str
-    required_owners: tuple[str, ...]
-    acks: tuple[Any, ...]
-    automerge_actor_id: str
-    issued_at: str
-    expires_at: str
-    payload_sha256: str
-    hmac_sha256: str
-    raw_payload: Mapping[str, Any]
-
-    def approved_owners(self) -> tuple[str, ...]:
-        return extract_approved_ack_owners(self.acks, self.head_sha)
-
-    @classmethod
-    def from_dict(cls, data: Mapping[str, Any]) -> FastTrackReceipt:
-        for field_name in REQUIRED_RECEIPT_FIELDS:
-            if field_name not in data:
-                raise ValueError(f"Missing required receipt field: {field_name}")
-
-        schema_version = str(data["schema_version"]).strip()
-        if schema_version != SCHEMA_VERSION_V1:
-            raise ValueError(
-                f"Unsupported schema_version={schema_version!r}, expected {SCHEMA_VERSION_V1!r}"
-            )
-
-        pr_number = int(data["pr_number"])
-        if pr_number <= 0:
-            raise ValueError("pr_number must be positive")
-
-        required_owners_raw = data["required_owners"]
-        acks_raw = data["acks"]
-        if not isinstance(required_owners_raw, (list, tuple)) or not isinstance(
-            acks_raw, (list, tuple)
-        ):
-            raise ValueError("required_owners and acks must be lists")
-
-        payload_dict = {
-            k: v for k, v in data.items() if k not in ("payload_sha256", "hmac_sha256")
-        }
-
-        return cls(
-            schema_version=schema_version,
-            repo=str(data["repo"]).strip(),
-            base_branch=str(data["base_branch"]).strip(),
-            pr_number=pr_number,
-            head_sha=str(data["head_sha"]).strip(),
-            merge_commit_sha=str(data["merge_commit_sha"]).strip(),
-            expected_patch_id=str(data["expected_patch_id"]).strip(),
-            worker_session_id=str(data["worker_session_id"]).strip(),
-            required_owners=_normalize_owners([str(x) for x in required_owners_raw]),
-            acks=tuple(acks_raw),
-            automerge_actor_id=str(data["automerge_actor_id"]).strip(),
-            issued_at=str(data["issued_at"]).strip(),
-            expires_at=str(data["expires_at"]).strip(),
-            payload_sha256=str(data["payload_sha256"]).strip(),
-            hmac_sha256=str(data["hmac_sha256"]).strip(),
-            raw_payload=payload_dict,
-        )
 
 
 @dataclass(frozen=True)
@@ -236,10 +120,6 @@ class CommitVerificationResult:
             "target_branch": self.target_branch,
             "receipt_ref": self.receipt_ref,
         }
-
-
-def build_receipt_ref(pr_number: int, head_sha: str) -> str:
-    return f"{RECEIPT_REF_PREFIX}/{pr_number}-{head_sha}"
 
 
 class TrainGitClient(Protocol):
@@ -345,8 +225,19 @@ class SubprocessGitClient:
         return proc.stdout
 
     def compute_patch_id(self, commit_sha: str) -> str:
+        # `-m --first-parent` handles both single-parent squash commits and merge
+        # commits consistently against the first parent (the target train branch).
         show_proc = self._run(
-            ["git", "diff-tree", "--no-commit-id", "-p", "--binary", commit_sha]
+            [
+                "git",
+                "diff-tree",
+                "--no-commit-id",
+                "-p",
+                "-m",
+                "--first-parent",
+                "--binary",
+                commit_sha,
+            ]
         )
         patch_proc = self._run(
             ["git", "patch-id", "--stable"], input_text=show_proc.stdout
@@ -430,6 +321,30 @@ class TrainCommitVerifier:
                 receipt_ref=receipt_ref,
             )
 
+        if not self.expected_repo:
+            return CommitVerificationResult(
+                commit_sha=commit_sha,
+                pr_number=pr.pr_number,
+                verified=False,
+                reason_code=REASON_L07_REPO_MISMATCH,
+                detail="expected_repo is not configured; fail-closed.",
+                head_sha=pr.head_sha,
+                target_branch=target_branch,
+                receipt_ref=receipt_ref,
+            )
+
+        if not RELEASE_BRANCH_PATTERN.fullmatch(target_branch):
+            return CommitVerificationResult(
+                commit_sha=commit_sha,
+                pr_number=pr.pr_number,
+                verified=False,
+                reason_code=REASON_L07_BRANCH_MISMATCH,
+                detail=f"Invalid target_branch={target_branch!r}; expected ^release/YYYY-MM-DD$.",
+                head_sha=pr.head_sha,
+                target_branch=target_branch,
+                receipt_ref=receipt_ref,
+            )
+
         raw_receipt = self.git_client.read_receipt_ref(receipt_ref)
         if raw_receipt is None or not raw_receipt.strip():
             return CommitVerificationResult(
@@ -443,58 +358,29 @@ class TrainCommitVerifier:
                 receipt_ref=receipt_ref,
             )
 
+        now_utc = self.now_provider()
+        if now_utc.tzinfo is None:
+            now_utc = now_utc.replace(tzinfo=timezone.utc)
+        else:
+            now_utc = now_utc.astimezone(timezone.utc)
+
         try:
-            receipt_data = json.loads(raw_receipt)
-            if not isinstance(receipt_data, Mapping):
-                raise ValueError("Receipt JSON root must be an object")
-            receipt = FastTrackReceipt.from_dict(receipt_data)
-        except (json.JSONDecodeError, ValueError, TypeError) as exc:
-            return CommitVerificationResult(
-                commit_sha=commit_sha,
-                pr_number=pr.pr_number,
-                verified=False,
-                reason_code=REASON_L06_INVALID_RECEIPT,
-                detail=f"Malformed receipt at {receipt_ref}: {exc}",
-                head_sha=pr.head_sha,
-                target_branch=target_branch,
-                receipt_ref=receipt_ref,
+            receipt: FastTrackReceipt = verify_fast_track_receipt(
+                raw_receipt,
+                secret=self.hmac_secret,
+                now=now_utc,
+                expected_repo=self.expected_repo,
+                expected_base_branch=target_branch,
+                expected_pr_number=pr.pr_number,
+                expected_head_sha=pr.head_sha,
             )
-
-        if not self.hmac_secret:
+        except ReceiptError as exc:
             return CommitVerificationResult(
                 commit_sha=commit_sha,
                 pr_number=pr.pr_number,
                 verified=False,
-                reason_code=REASON_L06_HMAC_MISMATCH,
-                detail="FAST_TRACK_HMAC_SECRET is not configured; fail-closed.",
-                head_sha=pr.head_sha,
-                target_branch=target_branch,
-                receipt_ref=receipt_ref,
-            )
-
-        actual_payload_sha256 = compute_payload_sha256(receipt.raw_payload)
-        if not hmac.compare_digest(actual_payload_sha256, receipt.payload_sha256):
-            return CommitVerificationResult(
-                commit_sha=commit_sha,
-                pr_number=pr.pr_number,
-                verified=False,
-                reason_code=REASON_L06_HMAC_MISMATCH,
-                detail=f"payload_sha256 mismatch for receipt {receipt_ref}.",
-                head_sha=pr.head_sha,
-                target_branch=target_branch,
-                receipt_ref=receipt_ref,
-            )
-
-        expected_hmac = compute_receipt_hmac_from_payload_sha256(
-            actual_payload_sha256, self.hmac_secret
-        )
-        if not hmac.compare_digest(expected_hmac, receipt.hmac_sha256):
-            return CommitVerificationResult(
-                commit_sha=commit_sha,
-                pr_number=pr.pr_number,
-                verified=False,
-                reason_code=REASON_L06_HMAC_MISMATCH,
-                detail=f"hmac_sha256 signature mismatch for receipt {receipt_ref}.",
+                reason_code=_map_receipt_error_reason(exc),
+                detail=f"Receipt verification failed for {receipt_ref}: {exc}",
                 head_sha=pr.head_sha,
                 target_branch=target_branch,
                 receipt_ref=receipt_ref,
@@ -509,21 +395,6 @@ class TrainCommitVerifier:
                 detail=(
                     f"Receipt automerge_actor_id={receipt.automerge_actor_id!r} does not match "
                     f"CONTROLLED_AUTOMERGE_ACTOR_ID={self.controlled_automerge_actor_id!r}."
-                ),
-                head_sha=pr.head_sha,
-                target_branch=target_branch,
-                receipt_ref=receipt_ref,
-            )
-
-        if receipt.pr_number != pr.pr_number or receipt.head_sha != pr.head_sha:
-            return CommitVerificationResult(
-                commit_sha=commit_sha,
-                pr_number=pr.pr_number,
-                verified=False,
-                reason_code=REASON_L07_HEAD_SHA_MISMATCH,
-                detail=(
-                    f"Receipt identity ({receipt.pr_number}, {receipt.head_sha}) does not "
-                    f"match PR ({pr.pr_number}, {pr.head_sha})."
                 ),
                 head_sha=pr.head_sha,
                 target_branch=target_branch,
@@ -545,75 +416,6 @@ class TrainCommitVerifier:
                 receipt_ref=receipt_ref,
             )
 
-        if self.expected_repo and receipt.repo != self.expected_repo:
-            return CommitVerificationResult(
-                commit_sha=commit_sha,
-                pr_number=pr.pr_number,
-                verified=False,
-                reason_code=REASON_L07_REPO_MISMATCH,
-                detail=(
-                    f"Receipt repo={receipt.repo!r} does not match "
-                    f"expected_repo={self.expected_repo!r}."
-                ),
-                head_sha=pr.head_sha,
-                target_branch=target_branch,
-                receipt_ref=receipt_ref,
-            )
-
-        if (
-            not RELEASE_BRANCH_PATTERN.match(target_branch)
-            or not RELEASE_BRANCH_PATTERN.match(receipt.base_branch)
-            or receipt.base_branch != target_branch
-        ):
-            return CommitVerificationResult(
-                commit_sha=commit_sha,
-                pr_number=pr.pr_number,
-                verified=False,
-                reason_code=REASON_L07_BRANCH_MISMATCH,
-                detail=(
-                    f"Receipt base_branch={receipt.base_branch!r} does not match "
-                    f"train target_branch={target_branch!r}."
-                ),
-                head_sha=pr.head_sha,
-                target_branch=target_branch,
-                receipt_ref=receipt_ref,
-            )
-
-        try:
-            expires_at = parse_iso_utc(receipt.expires_at)
-        except ValueError as exc:
-            return CommitVerificationResult(
-                commit_sha=commit_sha,
-                pr_number=pr.pr_number,
-                verified=False,
-                reason_code=REASON_L06_INVALID_RECEIPT,
-                detail=f"Invalid receipt expires_at timestamp: {exc}",
-                head_sha=pr.head_sha,
-                target_branch=target_branch,
-                receipt_ref=receipt_ref,
-            )
-
-        now_utc = self.now_provider()
-        if now_utc.tzinfo is None:
-            now_utc = now_utc.replace(tzinfo=timezone.utc)
-        else:
-            now_utc = now_utc.astimezone(timezone.utc)
-
-        if now_utc > expires_at:
-            return CommitVerificationResult(
-                commit_sha=commit_sha,
-                pr_number=pr.pr_number,
-                verified=False,
-                reason_code=REASON_L07_RECEIPT_EXPIRED,
-                detail=(
-                    f"Receipt expired at {expires_at.isoformat()} "
-                    f"(current UTC {now_utc.isoformat()})."
-                ),
-                head_sha=pr.head_sha,
-                target_branch=target_branch,
-                receipt_ref=receipt_ref,
-            )
-
         actual_patch_id = self.git_client.compute_patch_id(commit_sha)
         if not actual_patch_id or not hmac.compare_digest(
             actual_patch_id, receipt.expected_patch_id
@@ -627,20 +429,6 @@ class TrainCommitVerifier:
                     f"Commit patch-id {actual_patch_id!r} != receipt expected_patch_id "
                     f"{receipt.expected_patch_id!r}."
                 ),
-                head_sha=pr.head_sha,
-                target_branch=target_branch,
-                receipt_ref=receipt_ref,
-            )
-
-        approved_set = set(receipt.approved_owners())
-        missing_owners = [o for o in receipt.required_owners if o not in approved_set]
-        if missing_owners:
-            return CommitVerificationResult(
-                commit_sha=commit_sha,
-                pr_number=pr.pr_number,
-                verified=False,
-                reason_code=REASON_L01_OWNER_INCOMPLETE,
-                detail=f"Missing required owner approvals in acks: {', '.join(missing_owners)}.",
                 head_sha=pr.head_sha,
                 target_branch=target_branch,
                 receipt_ref=receipt_ref,

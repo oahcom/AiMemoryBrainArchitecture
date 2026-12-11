@@ -9,9 +9,11 @@ from datetime import datetime, timedelta, timezone
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
-from typing import Any, Mapping, Protocol, Sequence
+import time
+from typing import Any, Callable, Mapping, Protocol, Sequence
 import urllib.error
 import urllib.request
 
@@ -26,8 +28,10 @@ from scripts.ci.fast_track.receipt_signer import (
     ReceiptValidationError,
     SHA40_RE,
     _validate_owner_coverage,
+    build_receipt_ref,
     format_utc_timestamp,
     sign_fast_track_receipt,
+    validate_hmac_secret,
 )
 
 ACK_VERDICT_SCHEMA_VERSION = "fast_track_ack_verdict.v1"
@@ -52,6 +56,16 @@ BLOCKING_LABELS: frozenset[str] = frozenset(
 )
 
 DEFAULT_RECEIPT_TTL_SECONDS = 86400
+DEFAULT_PERSIST_MAX_ATTEMPTS = 3
+MAX_API_PAGES = 20
+
+# Mirrors .github/workflows/rust-phase1.yml scope filter verbatim (fail-closed).
+RUST_SCOPE_RE = re.compile(
+    r"(^crates/|^benchmarks/|^08-bmcp-protocol/|(^|/)Cargo\.(toml|lock)$|"
+    r"^rust-toolchain|^\.?rustfmt\.toml$|^\.?clippy\.toml$|\.rs$|^\.cargo/|"
+    r"^scripts/check_fmt|^scripts/test_check_fmt|"
+    r"^\.github/workflows/rust-phase1\.yml$)"
+)
 
 
 class AutomergeError(RuntimeError):
@@ -210,6 +224,11 @@ class GitHubRestTransport:
         check_runs: list[Mapping[str, Any]] = []
         page = 1
         while True:
+            if page > MAX_API_PAGES:
+                raise AutomergeError(
+                    "CHECK_RUNS_PAGINATION_LIMIT",
+                    f"check-runs pagination exceeded {MAX_API_PAGES} pages for {head_sha}.",
+                )
             _, data = self._request(
                 "GET",
                 f"/repos/{repo}/commits/{head_sha}/check-runs?per_page=100&page={page}",
@@ -220,6 +239,37 @@ class GitHubRestTransport:
                 break
             page += 1
         return check_runs
+
+    def list_pull_request_files(self, repo: str, pr_number: int) -> list[str]:
+        paths: list[str] = []
+        page = 1
+        while True:
+            if page > MAX_API_PAGES:
+                raise AutomergeError(
+                    "PR_FILES_PAGINATION_LIMIT",
+                    f"PR #{pr_number} files pagination exceeded {MAX_API_PAGES} pages.",
+                )
+            _, batch = self._request(
+                "GET",
+                f"/repos/{repo}/pulls/{pr_number}/files?per_page=100&page={page}",
+            )
+            if not isinstance(batch, list):
+                raise AutomergeError(
+                    "PR_FILES_INVALID_RESPONSE",
+                    f"PR #{pr_number} files endpoint did not return a list.",
+                )
+            for item in batch:
+                if isinstance(item, Mapping):
+                    filename = item.get("filename")
+                    if isinstance(filename, str) and filename:
+                        paths.append(filename)
+                    prev = item.get("previous_filename")
+                    if isinstance(prev, str) and prev:
+                        paths.append(prev)
+            if len(batch) < 100:
+                break
+            page += 1
+        return paths
 
     def merge_pull_request(
         self,
@@ -335,7 +385,46 @@ def _extract_label_names(raw_labels: Sequence[Any]) -> set[str]:
     return names
 
 
-def validate_ack_verdict(verdict: Mapping[str, Any]) -> str:
+def is_docs_only_fast_track_pr(changed_files: Sequence[Any] | None) -> bool:
+    """Return True only when changed_files is non-empty and touches zero Rust/Cargo scope paths."""
+    if not changed_files or not isinstance(changed_files, Sequence) or isinstance(changed_files, (str, bytes)):
+        return False
+    extracted: list[str] = []
+    for entry in changed_files:
+        if isinstance(entry, str):
+            path = entry.strip()
+            if not path:
+                return False
+            extracted.append(path)
+        elif isinstance(entry, Mapping):
+            filename = entry.get("filename")
+            if not isinstance(filename, str) or not filename.strip():
+                return False
+            extracted.append(filename.strip())
+            prev = entry.get("previous_filename")
+            if prev is not None:
+                if not isinstance(prev, str) or not prev.strip():
+                    return False
+                extracted.append(prev.strip())
+        else:
+            return False
+    if not extracted:
+        return False
+    for path in extracted:
+        normalized = path.replace("\\", "/")
+        if normalized.startswith("/") or ".." in normalized.split("/"):
+            return False
+        if RUST_SCOPE_RE.search(normalized):
+            return False
+    return True
+
+
+def validate_ack_verdict(
+    verdict: Mapping[str, Any],
+    *,
+    expected_repo: str | None = None,
+    expected_pr_number: int | None = None,
+) -> str:
     """Validate fast_track_ack_verdict.v1 and return verified 40-char head_sha."""
     if not isinstance(verdict, Mapping):
         raise AutomergeError("INVALID_VERDICT", "Verdict must be a mapping.")
@@ -349,6 +438,20 @@ def validate_ack_verdict(verdict: Mapping[str, Any]) -> str:
             "VERDICT_NOT_ELIGIBLE",
             "fast_track_eligible must be strictly True.",
         )
+    if expected_repo is not None:
+        verdict_repo = verdict.get("repo")
+        if not isinstance(verdict_repo, str) or verdict_repo.strip() != expected_repo:
+            raise AutomergeError(
+                "VERDICT_REPO_MISMATCH",
+                f"Verdict repo {verdict_repo!r} does not match expected repo {expected_repo!r}.",
+            )
+    if expected_pr_number is not None:
+        verdict_pr = verdict.get("pr_number")
+        if isinstance(verdict_pr, bool) or verdict_pr != expected_pr_number:
+            raise AutomergeError(
+                "VERDICT_PR_NUMBER_MISMATCH",
+                f"Verdict pr_number {verdict_pr!r} does not match expected PR #{expected_pr_number}.",
+            )
     head_sha = verdict.get("head_sha")
     if not isinstance(head_sha, str) or not SHA40_RE.fullmatch(head_sha):
         raise AutomergeError(
@@ -366,8 +469,17 @@ def validate_ack_verdict(verdict: Mapping[str, Any]) -> str:
     return head_sha.lower()
 
 
-def validate_required_ci_checks(check_runs: Sequence[Mapping[str, Any]]) -> None:
-    """Enforce Fail-Closed COMPLETED + SUCCESS for all 8 required CI checks."""
+def validate_required_ci_checks(
+    check_runs: Sequence[Mapping[str, Any]],
+    *,
+    allow_rust_workspace_skipped: bool = False,
+) -> None:
+    """Enforce Fail-Closed COMPLETED + SUCCESS for all 8 required CI checks.
+
+    When `allow_rust_workspace_skipped=True` (strictly verified docs-only PR with
+    zero Rust/Cargo scope changes matching rust-phase1.yml), `rust-workspace-test`
+    may have conclusion `SKIPPED`; all other checks always require `SUCCESS`.
+    """
     latest_by_name: dict[str, Mapping[str, Any]] = {}
     for run in check_runs:
         if not isinstance(run, Mapping):
@@ -393,7 +505,12 @@ def validate_required_ci_checks(check_runs: Sequence[Mapping[str, Any]]) -> None
             continue
         status = str(run.get("status", "")).upper()
         conclusion = str(run.get("conclusion", "")).upper()
-        if status != "COMPLETED" or conclusion != "SUCCESS":
+        allowed_conclusions = (
+            ("SUCCESS", "SKIPPED")
+            if (allow_rust_workspace_skipped and required_name == "rust-workspace-test")
+            else ("SUCCESS",)
+        )
+        if status != "COMPLETED" or conclusion not in allowed_conclusions:
             failed.append(f"{required_name} (status={status or 'NONE'}, conclusion={conclusion or 'NONE'})")
 
     if missing or failed:
@@ -458,11 +575,6 @@ def validate_pr_state(
     return base_branch, base_sha
 
 
-def build_receipt_ref(pr_number: int, head_sha: str) -> str:
-    """Return the protected Git Ref path for a fast-track receipt."""
-    return f"refs/fast-track/receipts/{pr_number}-{head_sha.lower()}"
-
-
 def execute_serial_automerge(
     *,
     transport: FastTrackTransport,
@@ -474,6 +586,8 @@ def execute_serial_automerge(
     automerge_actor_id: str,
     now: datetime | None = None,
     ttl_seconds: int = DEFAULT_RECEIPT_TTL_SECONDS,
+    persist_max_attempts: int = DEFAULT_PERSIST_MAX_ATTEMPTS,
+    sleep_fn: Callable[[float], None] = time.sleep,
 ) -> AutomergeResult:
     """Execute fail-closed verification, CAS squash merge, and receipt ref persistence."""
     if not isinstance(automerge_actor_id, str) or not automerge_actor_id.strip().isdigit():
@@ -481,7 +595,16 @@ def execute_serial_automerge(
             "INVALID_AUTOMERGE_ACTOR_ID",
             f"automerge_actor_id must be a numeric GitHub actor ID, got {automerge_actor_id!r}.",
         )
-    verified_head_sha = validate_ack_verdict(verdict)
+    try:
+        validate_hmac_secret(hmac_secret)
+    except ReceiptValidationError as exc:
+        raise AutomergeError(exc.code, str(exc)) from exc
+
+    verified_head_sha = validate_ack_verdict(
+        verdict,
+        expected_repo=repo,
+        expected_pr_number=pr_number,
+    )
     verdict_base_branch = verdict.get("base_branch")
     if verdict_base_branch is not None and not isinstance(verdict_base_branch, str):
         raise AutomergeError("INVALID_BASE_BRANCH", "verdict.base_branch must be a string if provided.")
@@ -494,7 +617,38 @@ def execute_serial_automerge(
     )
 
     check_runs = transport.list_check_runs(repo, verified_head_sha)
-    validate_required_ci_checks(check_runs)
+    changed_files = pr.get("changed_files")
+    if changed_files is None:
+        changed_files = verdict.get("changed_files")
+    if changed_files is None and hasattr(transport, "list_pull_request_files"):
+        rust_skipped = any(
+            isinstance(run, Mapping)
+            and run.get("name") == "rust-workspace-test"
+            and str(run.get("status", "")).upper() == "COMPLETED"
+            and str(run.get("conclusion", "")).upper() == "SKIPPED"
+            for run in check_runs
+        )
+        if rust_skipped:
+            changed_files = transport.list_pull_request_files(repo, pr_number)
+    allow_rust_skipped = is_docs_only_fast_track_pr(changed_files)
+    validate_required_ci_checks(
+        check_runs,
+        allow_rust_workspace_skipped=allow_rust_skipped,
+    )
+
+    # Compute expected_patch_id BEFORE merging so any diff/patch-id failure aborts
+    # cleanly without leaving an unreceipted merge commit on release/*.
+    expected_patch_id = transport.compute_expected_patch_id(
+        repo,
+        pr_number,
+        base_sha=base_sha,
+        head_sha=verified_head_sha,
+    )
+    if not isinstance(expected_patch_id, str) or not expected_patch_id.strip():
+        raise AutomergeError(
+            "PATCH_ID_COMPUTE_FAILED",
+            f"Computed expected_patch_id must be a non-empty string, got {expected_patch_id!r}.",
+        )
 
     merge_resp = transport.merge_pull_request(
         repo,
@@ -513,13 +667,6 @@ def execute_serial_automerge(
             "INVALID_MERGE_COMMIT_SHA",
             f"Merge API did not return a valid 40-char merge_commit_sha: {merge_resp!r}",
         )
-
-    expected_patch_id = transport.compute_expected_patch_id(
-        repo,
-        pr_number,
-        base_sha=base_sha,
-        head_sha=verified_head_sha,
-    )
 
     issued_dt = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
     expires_dt = issued_dt + timedelta(seconds=ttl_seconds)
@@ -544,12 +691,31 @@ def execute_serial_automerge(
     )
 
     receipt_ref = build_receipt_ref(pr_number, verified_head_sha)
-    receipt_commit_sha = transport.persist_receipt_ref(
-        repo,
-        ref_name=receipt_ref,
-        receipt_json=receipt.to_json(),
-        commit_message=f"fast-track receipt PR #{pr_number} ({verified_head_sha[:12]})",
-    )
+    attempts = max(1, int(persist_max_attempts))
+    receipt_json = receipt.to_json()
+    commit_message = f"fast-track receipt PR #{pr_number} ({verified_head_sha[:12]})"
+    last_exc: Exception | None = None
+    receipt_commit_sha = ""
+    for attempt in range(1, attempts + 1):
+        try:
+            receipt_commit_sha = transport.persist_receipt_ref(
+                repo,
+                ref_name=receipt_ref,
+                receipt_json=receipt_json,
+                commit_message=commit_message,
+            )
+            last_exc = None
+            break
+        except Exception as exc:  # noqa: BLE001 - bounded retry with explicit post-merge error
+            last_exc = exc
+            if attempt < attempts:
+                sleep_fn(0.5 * attempt)
+    if last_exc is not None:
+        raise AutomergeError(
+            "RECEIPT_PERSIST_FAILED_AFTER_MERGE",
+            f"PR #{pr_number} merged as {merge_commit_sha} on {base_branch}, but persisting "
+            f"{receipt_ref} failed after {attempts} attempt(s): {last_exc}",
+        ) from last_exc
 
     return AutomergeResult(
         repo=repo,

@@ -15,6 +15,12 @@ MIN_HMAC_SECRET_BYTES = 32
 RELEASE_BRANCH_RE = re.compile(r"^release/\d{4}-\d{2}-\d{2}$")
 SHA40_RE = re.compile(r"^[0-9a-fA-F]{40}$")
 REPO_RE = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
+RECEIPT_REF_PREFIX = "refs/fast-track/receipts"
+
+
+def build_receipt_ref(pr_number: int, head_sha: str) -> str:
+    """Return the protected Git Ref path for a fast-track receipt."""
+    return f"{RECEIPT_REF_PREFIX}/{pr_number}-{head_sha.lower()}"
 
 
 class ReceiptError(ValueError):
@@ -327,6 +333,12 @@ def _compute_payload_sha256(payload: Mapping[str, Any]) -> str:
 
 def _compute_hmac_sha256(secret_bytes: bytes, payload_sha256: str) -> str:
     return hmac.new(secret_bytes, payload_sha256.encode("ascii"), hashlib.sha256).hexdigest()
+
+
+validate_hmac_secret = _coerce_secret
+compute_payload_sha256 = _compute_payload_sha256
+compute_hmac_sha256 = _compute_hmac_sha256
+normalize_owner = _normalize_owner
 
 
 def sign_fast_track_receipt(

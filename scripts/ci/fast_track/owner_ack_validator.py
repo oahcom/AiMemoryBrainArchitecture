@@ -64,12 +64,9 @@ _ACK_BLOCK_RE = re.compile(
     r"<!--\s*AIMBA_OWNER_ACK\s+(\{.*?\})\s*-->",
     re.DOTALL,
 )
-STATUS_FALLBACK = "FALLBACK_TO_TRAIN_STRICT_REVIEW"
-IDEMPOTENT_COMMENT_MARKER = "<!-- AIMBA_FAST_TRACK_STATUS_COMMENT -->"
 
 _OWNER_NORM_RE = re.compile(r"^(?:owner:)?([A-I])$")
 _HUNK_HEADER_RE = re.compile(r"^@@ -\d+(?:,\d+)? \+\d+(?:,\d+)? @@(.*)$")
-_FORBIDDEN_OWNER_ROLES: frozenset[str] = frozenset({"worker", "author", "committer"})
 _LINK_NEXT_RE = re.compile(r'<([^>]+)>\s*;\s*rel="next"')
 _EVIDENCE_SESSION_RE = re.compile(
     r"^\s*(?:-\s*)?implementing_ai_session\s*[:：]\s*"
@@ -205,11 +202,15 @@ def _extract_ack_payloads(body: str) -> tuple[list[dict[str, Any]], list[str]]:
 def _active_reviews_by_reviewer(
     reviews: Sequence[Mapping[str, Any]],
 ) -> dict[str, Mapping[str, Any]]:
-    """Determine each reviewer's latest non-dismissed review ordered by submitted_at."""
+    """Determine each reviewer's latest decisive review (APPROVED/CHANGES_REQUESTED).
+
+    Non-decisive states such as COMMENTED or DISMISSED must never overwrite an
+    earlier CHANGES_REQUESTED veto or APPROVED review.
+    """
     latest: dict[str, tuple[datetime, int, Mapping[str, Any]]] = {}
     for idx, review in enumerate(reviews):
         state = str(review.get("state", "")).strip().upper()
-        if state == "DISMISSED":
+        if state not in ("APPROVED", "CHANGES_REQUESTED"):
             continue
         user = review.get("user")
         login = (
@@ -468,6 +469,7 @@ def validate_owner_acks(
         len(norm_required) > 0
         and len(missing_owners) == 0
         and len(veto_reviewers) == 0
+        and len(failures) == 0
         and _SHA40_RE.match(head_sha or "") is not None
     )
 
@@ -613,17 +615,21 @@ def _load_ratchet_context_from_github(
     repo: str,
     token: str,
     *,
+    base_sha: str,
     head_sha: str,
     changed_files: Sequence[Mapping[str, Any]],
 ) -> dict[str, Any]:
     """Build ratchet context from governed sources, never from PR free text (P1-3).
 
-    Precedence: `.governance/session-ratchet.yaml` at `head_sha` when it exists,
-    else the `session-evidence.md` files this PR touches (`implementing_ai_session`
-    lines). `allowed_roles_by_owner` only ever comes from the governed YAML; the
-    evidence fallback keeps the validator's documented default role set.
+    Precedence: `.governance/session-ratchet.yaml` strictly at trusted `base_sha`
+    when it exists (never from untrusted PR `head_sha`), else the
+    `session-evidence.md` files this PR touches (`implementing_ai_session` lines).
+    `allowed_roles_by_owner` only ever comes from the governed YAML; the evidence
+    fallback keeps the validator's documented default role set.
     """
-    governed = _fetch_governed_ratchet_context(repo, token, head_sha)
+    if not isinstance(base_sha, str) or not _SHA40_RE.match(base_sha):
+        raise GitHubContextError("missing_or_invalid_trusted_base_sha")
+    governed = _fetch_governed_ratchet_context(repo, token, base_sha)
     if governed is not None:
         return governed
 
@@ -694,6 +700,9 @@ def _load_context_from_github(repo: str, pr_number: int, token: str) -> dict[str
         )
 
     head_sha = pr_data["head"]["sha"]
+    base_sha = (pr_data.get("base") or {}).get("sha") or ""
+    if not isinstance(base_sha, str) or not _SHA40_RE.match(base_sha):
+        raise GitHubContextError("missing_or_invalid_pr_base_sha")
     commit_data = _github_api_request(
         f"https://api.github.com/repos/{repo}/commits/{head_sha}", token
     )
@@ -716,6 +725,7 @@ def _load_context_from_github(repo: str, pr_number: int, token: str) -> dict[str
     ratchet_context = _load_ratchet_context_from_github(
         repo,
         token,
+        base_sha=base_sha,
         head_sha=head_sha,
         changed_files=nested_changed_files,
     )
@@ -777,17 +787,22 @@ def main(argv: Sequence[str] | None = None) -> int:
             pr_obj = ev.get("pull_request") or ev.get("issue") or {}
             pr_num = int(pr_obj.get("number") or 0)
         if not args.repo or not pr_num or not token:
-            print(
-                json.dumps(
-                    {
-                        "schema_version": VERDICT_SCHEMA_VERSION,
-                        "fast_track_status": STATUS_FALLBACK,
-                        "eligible": False,
-                        "failures": ["missing_github_context_or_input_json"],
-                    }
-                )
-            )
-            return 0
+            missing_fallback = {
+                "schema_version": VERDICT_SCHEMA_VERSION,
+                "fast_track_status": STATUS_FALLBACK,
+                "eligible": False,
+                "fast_track_eligible": False,
+                "failures": ["missing_github_context_or_input_json"],
+            }
+            missing_json = json.dumps(missing_fallback, indent=2, sort_keys=True)
+            if args.output_json:
+                with open(args.output_json, "w", encoding="utf-8") as fh:
+                    fh.write(missing_json + "\n")
+            if args.output_markdown:
+                with open(args.output_markdown, "w", encoding="utf-8") as fh:
+                    fh.write(render_status_markdown(missing_fallback))
+            print(missing_json)
+            return 1 if args.strict else 0
         try:
             data = _load_context_from_github(args.repo, pr_num, token)
         except GitHubContextError as exc:
@@ -865,6 +880,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     if path_failures:
         verdict["failures"] = sorted(set(verdict["failures"]) | set(path_failures))
         verdict["eligible"] = False
+        verdict["fast_track_eligible"] = False
         verdict["fast_track_status"] = STATUS_FALLBACK
 
     markdown = render_status_markdown(verdict)

@@ -1,11 +1,15 @@
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
+import hashlib
 import json
+import os
+from pathlib import Path
 import subprocess
 import tempfile
 from typing import Any
 import unittest
+from unittest import mock
 
 from scripts.ci.fast_track.train_commit_verifier import (
     PullRequestInfo,
@@ -32,6 +36,10 @@ TEST_SECRET = "super-secret-fast-track-hmac-key"
 TEST_ACTOR_ID = "41898282"
 TEST_REPO = "oahcom/AiMemoryBrainArchitecture"
 FIXED_NOW = datetime(2026, 12, 11, 10, 0, 0, tzinfo=timezone.utc)
+
+
+def _sha(label: str) -> str:
+    return hashlib.sha1(label.encode("utf-8")).hexdigest()
 
 
 class FakeTrainGitClient:
@@ -134,8 +142,8 @@ class TestTrainCommitVerifier(unittest.TestCase):
         )
 
     def test_valid_controlled_automerge_skips_strict_review(self) -> None:
-        commit = "c101"
-        head = "h101"
+        commit = _sha("c101")
+        head = _sha("h101")
         self.git.commits = [commit]
         self.git.prs_by_commit[commit] = [
             PullRequestInfo(pr_number=101, head_sha=head, merged_by_id=TEST_ACTOR_ID)
@@ -190,8 +198,8 @@ class TestTrainCommitVerifier(unittest.TestCase):
         self.assertEqual(result.reason_code, REASON_L04_DIRECT_PUSH)
 
     def test_l04_commit_diff_tampered_rejected(self) -> None:
-        commit = "c_tampered"
-        head = "h301"
+        commit = _sha("c_tampered")
+        head = _sha("h301")
         self.git.commits = [commit]
         self.git.prs_by_commit[commit] = [
             PullRequestInfo(pr_number=301, head_sha=head, merged_by_id=TEST_ACTOR_ID)
@@ -209,15 +217,15 @@ class TestTrainCommitVerifier(unittest.TestCase):
         self.assertEqual(result.reason_code, REASON_L04_DIFF_TAMPERED)
 
     def test_l06_manual_merge_forbidden_strips_exemption(self) -> None:
-        commit = "c_manual"
-        head = "h401"
+        commit = _sha("c_manual")
+        head = _sha("h401")
         self.git.commits = [commit]
         self.git.prs_by_commit[commit] = [
             PullRequestInfo(pr_number=401, head_sha=head, merged_by_id="9999999")
         ]
         self.git.patch_ids[commit] = "patch-id-401"
         self.git.receipts[build_receipt_ref(401, head)] = _make_signed_receipt_json(
-            pr_number=401, head_sha=head, expected_patch_id="patch-id-401"
+            pr_number=401, head_sha=head, merge_commit_sha=commit, expected_patch_id="patch-id-401"
         )
 
         result = self.verifier.verify_commit(commit, "release/2026-12-11")
@@ -225,8 +233,8 @@ class TestTrainCommitVerifier(unittest.TestCase):
         self.assertEqual(result.reason_code, REASON_L06_MANUAL_MERGE)
 
     def test_l06_forged_hmac_signature_rejected(self) -> None:
-        commit = "c_forged"
-        head = "h501"
+        commit = _sha("c_forged")
+        head = _sha("h501")
         self.git.commits = [commit]
         self.git.prs_by_commit[commit] = [
             PullRequestInfo(pr_number=501, head_sha=head, merged_by_id=TEST_ACTOR_ID)
@@ -235,6 +243,7 @@ class TestTrainCommitVerifier(unittest.TestCase):
         self.git.receipts[build_receipt_ref(501, head)] = _make_signed_receipt_json(
             pr_number=501,
             head_sha=head,
+            merge_commit_sha=commit,
             expected_patch_id="patch-id-501",
             override_hmac_sha256="0" * 64,
         )
@@ -244,8 +253,8 @@ class TestTrainCommitVerifier(unittest.TestCase):
         self.assertEqual(result.reason_code, REASON_L06_HMAC_MISMATCH)
 
     def test_l06_tampered_payload_sha256_rejected(self) -> None:
-        commit = "c_bad_sha"
-        head = "h502"
+        commit = _sha("c_bad_sha")
+        head = _sha("h502")
         self.git.commits = [commit]
         self.git.prs_by_commit[commit] = [
             PullRequestInfo(pr_number=502, head_sha=head, merged_by_id=TEST_ACTOR_ID)
@@ -254,6 +263,7 @@ class TestTrainCommitVerifier(unittest.TestCase):
         self.git.receipts[build_receipt_ref(502, head)] = _make_signed_receipt_json(
             pr_number=502,
             head_sha=head,
+            merge_commit_sha=commit,
             expected_patch_id="patch-id-502",
             override_payload_sha256="f" * 64,
         )
@@ -263,8 +273,8 @@ class TestTrainCommitVerifier(unittest.TestCase):
         self.assertEqual(result.reason_code, REASON_L06_HMAC_MISMATCH)
 
     def test_l06_unsupported_schema_version_rejected(self) -> None:
-        commit = "c_bad_schema"
-        head = "h503"
+        commit = _sha("c_bad_schema")
+        head = _sha("h503")
         self.git.commits = [commit]
         self.git.prs_by_commit[commit] = [
             PullRequestInfo(pr_number=503, head_sha=head, merged_by_id=TEST_ACTOR_ID)
@@ -272,6 +282,7 @@ class TestTrainCommitVerifier(unittest.TestCase):
         self.git.receipts[build_receipt_ref(503, head)] = _make_signed_receipt_json(
             pr_number=503,
             head_sha=head,
+            merge_commit_sha=commit,
             schema_version="aimba.fast_track.receipt.v0",
         )
 
@@ -291,8 +302,8 @@ class TestTrainCommitVerifier(unittest.TestCase):
         self.assertEqual(result.reason_code, REASON_L06_NO_RECEIPT)
 
     def test_l01_incomplete_required_owners_or_unapproved_ack_rejected(self) -> None:
-        commit = "c_owners"
-        head = "h601"
+        commit = _sha("c_owners")
+        head = _sha("h601")
         self.git.commits = [commit]
         self.git.prs_by_commit[commit] = [
             PullRequestInfo(pr_number=601, head_sha=head, merged_by_id=TEST_ACTOR_ID)
@@ -325,8 +336,8 @@ class TestTrainCommitVerifier(unittest.TestCase):
         self.assertEqual(result.reason_code, REASON_L01_OWNER_INCOMPLETE)
 
     def test_owner_prefix_required_matches_bare_ack_owner(self) -> None:
-        commit = "c_owner_prefix"
-        head = "h901"
+        commit = _sha("c_owner_prefix")
+        head = _sha("h901")
         self.git.commits = [commit]
         self.git.prs_by_commit[commit] = [
             PullRequestInfo(pr_number=901, head_sha=head, merged_by_id=TEST_ACTOR_ID)
@@ -353,8 +364,8 @@ class TestTrainCommitVerifier(unittest.TestCase):
         self.assertEqual(result.reason_code, REASON_VERIFIED)
 
     def test_owner_prefix_normalization_is_case_and_at_sign_insensitive(self) -> None:
-        commit = "c_owner_case"
-        head = "h902"
+        commit = _sha("c_owner_case")
+        head = _sha("h902")
         self.git.commits = [commit]
         self.git.prs_by_commit[commit] = [
             PullRequestInfo(pr_number=902, head_sha=head, merged_by_id=TEST_ACTOR_ID)
@@ -381,8 +392,8 @@ class TestTrainCommitVerifier(unittest.TestCase):
         self.assertEqual(result.reason_code, REASON_VERIFIED)
 
     def test_p1_1_receipt_bound_to_other_merge_commit_rejected(self) -> None:
-        commit = "c_merge_mismatch"
-        head = "h903"
+        commit = _sha("c_merge_mismatch")
+        head = _sha("h903")
         self.git.commits = [commit]
         self.git.prs_by_commit[commit] = [
             PullRequestInfo(pr_number=903, head_sha=head, merged_by_id=TEST_ACTOR_ID)
@@ -400,8 +411,8 @@ class TestTrainCommitVerifier(unittest.TestCase):
         self.assertEqual(result.reason_code, REASON_L04_DIRECT_PUSH)
 
     def test_p1_1_receipt_without_merge_commit_binding_rejected(self) -> None:
-        commit = "c_merge_empty"
-        head = "h904"
+        commit = _sha("c_merge_empty")
+        head = _sha("h904")
         self.git.commits = [commit]
         self.git.prs_by_commit[commit] = [
             PullRequestInfo(pr_number=904, head_sha=head, merged_by_id=TEST_ACTOR_ID)
@@ -419,8 +430,8 @@ class TestTrainCommitVerifier(unittest.TestCase):
         self.assertEqual(result.reason_code, REASON_L04_DIRECT_PUSH)
 
     def test_p1_6_bare_string_ack_does_not_cover_owner(self) -> None:
-        commit = "c_string_ack"
-        head = "h905"
+        commit = _sha("c_string_ack")
+        head = _sha("h905")
         self.git.commits = [commit]
         self.git.prs_by_commit[commit] = [
             PullRequestInfo(pr_number=905, head_sha=head, merged_by_id=TEST_ACTOR_ID)
@@ -440,8 +451,8 @@ class TestTrainCommitVerifier(unittest.TestCase):
         self.assertEqual(result.reason_code, REASON_L01_OWNER_INCOMPLETE)
 
     def test_p1_6_ack_without_owner_session_id_not_approved(self) -> None:
-        commit = "c_no_sid"
-        head = "h906"
+        commit = _sha("c_no_sid")
+        head = _sha("h906")
         self.git.commits = [commit]
         self.git.prs_by_commit[commit] = [
             PullRequestInfo(pr_number=906, head_sha=head, merged_by_id=TEST_ACTOR_ID)
@@ -461,8 +472,8 @@ class TestTrainCommitVerifier(unittest.TestCase):
         self.assertEqual(result.reason_code, REASON_L01_OWNER_INCOMPLETE)
 
     def test_p1_6_ack_head_sha_mismatch_not_approved(self) -> None:
-        commit = "c_ack_sha"
-        head = "h907"
+        commit = _sha("c_ack_sha")
+        head = _sha("h907")
         self.git.commits = [commit]
         self.git.prs_by_commit[commit] = [
             PullRequestInfo(pr_number=907, head_sha=head, merged_by_id=TEST_ACTOR_ID)
@@ -489,8 +500,8 @@ class TestTrainCommitVerifier(unittest.TestCase):
         self.assertEqual(result.reason_code, REASON_L01_OWNER_INCOMPLETE)
 
     def test_l07_cross_train_branch_replay_rejected(self) -> None:
-        commit = "c_replay"
-        head = "h701"
+        commit = _sha("c_replay")
+        head = _sha("h701")
         self.git.commits = [commit]
         self.git.prs_by_commit[commit] = [
             PullRequestInfo(pr_number=701, head_sha=head, merged_by_id=TEST_ACTOR_ID)
@@ -509,8 +520,8 @@ class TestTrainCommitVerifier(unittest.TestCase):
         self.assertEqual(result.reason_code, REASON_L07_BRANCH_MISMATCH)
 
     def test_l07_cross_repo_replay_rejected(self) -> None:
-        commit = "c_repo_replay"
-        head = "h702"
+        commit = _sha("c_repo_replay")
+        head = _sha("h702")
         self.git.commits = [commit]
         self.git.prs_by_commit[commit] = [
             PullRequestInfo(pr_number=702, head_sha=head, merged_by_id=TEST_ACTOR_ID)
@@ -529,8 +540,8 @@ class TestTrainCommitVerifier(unittest.TestCase):
         self.assertEqual(result.reason_code, REASON_L07_REPO_MISMATCH)
 
     def test_l07_expired_receipt_rejected(self) -> None:
-        commit = "c_expired"
-        head = "h801"
+        commit = _sha("c_expired")
+        head = _sha("h801")
         self.git.commits = [commit]
         self.git.prs_by_commit[commit] = [
             PullRequestInfo(pr_number=801, head_sha=head, merged_by_id=TEST_ACTOR_ID)
@@ -547,6 +558,76 @@ class TestTrainCommitVerifier(unittest.TestCase):
         result = self.verifier.verify_commit(commit, "release/2026-12-11")
         self.assertFalse(result.verified)
         self.assertEqual(result.reason_code, REASON_L07_RECEIPT_EXPIRED)
+
+    def test_r1_exact_expiry_boundary_rejected_consistently_with_receipt_signer(self) -> None:
+        commit = _sha("c_exact_exp")
+        head = _sha("h_exact_exp")
+        self.git.commits = [commit]
+        self.git.prs_by_commit[commit] = [
+            PullRequestInfo(pr_number=802, head_sha=head, merged_by_id=TEST_ACTOR_ID)
+        ]
+        self.git.patch_ids[commit] = "patch-id-802"
+        self.git.receipts[build_receipt_ref(802, head)] = _make_signed_receipt_json(
+            pr_number=802,
+            head_sha=head,
+            merge_commit_sha=commit,
+            expected_patch_id="patch-id-802",
+            expires_at=FIXED_NOW.isoformat(),
+        )
+        result = self.verifier.verify_commit(commit, "release/2026-12-11")
+        self.assertFalse(result.verified)
+        self.assertEqual(result.reason_code, REASON_L07_RECEIPT_EXPIRED)
+
+    def test_r1_empty_expected_repo_fails_closed(self) -> None:
+        commit = _sha("c_no_repo")
+        head = _sha("h_no_repo")
+        self.git.commits = [commit]
+        self.git.prs_by_commit[commit] = [
+            PullRequestInfo(pr_number=803, head_sha=head, merged_by_id=TEST_ACTOR_ID)
+        ]
+        self.git.patch_ids[commit] = "patch-id-803"
+        self.git.receipts[build_receipt_ref(803, head)] = _make_signed_receipt_json(
+            pr_number=803,
+            head_sha=head,
+            merge_commit_sha=commit,
+            expected_patch_id="patch-id-803",
+        )
+        with mock.patch.dict(os.environ, {"GITHUB_REPOSITORY": ""}, clear=False):
+            verifier = TrainCommitVerifier(
+                git_client=self.git,
+                hmac_secret=TEST_SECRET,
+                controlled_automerge_actor_id=TEST_ACTOR_ID,
+                expected_repo="",
+                now_provider=lambda: FIXED_NOW,
+            )
+        result = verifier.verify_commit(commit, "release/2026-12-11")
+        self.assertFalse(result.verified)
+        self.assertEqual(result.reason_code, REASON_L07_REPO_MISMATCH)
+
+    def test_r1_weak_hmac_secret_rejected_fail_closed(self) -> None:
+        commit = _sha("c_weak_secret")
+        head = _sha("h_weak_secret")
+        self.git.commits = [commit]
+        self.git.prs_by_commit[commit] = [
+            PullRequestInfo(pr_number=804, head_sha=head, merged_by_id=TEST_ACTOR_ID)
+        ]
+        self.git.patch_ids[commit] = "patch-id-804"
+        self.git.receipts[build_receipt_ref(804, head)] = _make_signed_receipt_json(
+            pr_number=804,
+            head_sha=head,
+            merge_commit_sha=commit,
+            expected_patch_id="patch-id-804",
+        )
+        weak_verifier = TrainCommitVerifier(
+            git_client=self.git,
+            hmac_secret="too-short-secret",
+            controlled_automerge_actor_id=TEST_ACTOR_ID,
+            expected_repo=TEST_REPO,
+            now_provider=lambda: FIXED_NOW,
+        )
+        result = weak_verifier.verify_commit(commit, "release/2026-12-11")
+        self.assertFalse(result.verified)
+        self.assertEqual(result.reason_code, REASON_L06_HMAC_MISMATCH)
 
 
 class SubprocessGitClientReceiptRefTest(unittest.TestCase):
@@ -603,6 +684,24 @@ class SubprocessGitClientReceiptRefTest(unittest.TestCase):
             client = SubprocessGitClient(repo_dir=repo)
             self.assertIsNone(client.read_receipt_ref(ref_name))
             self.assertIsNone(client.read_receipt_ref(build_receipt_ref(902, self.HEAD_SHA)))
+
+    def test_r1_compute_patch_id_supports_merge_commit(self) -> None:
+        with tempfile.TemporaryDirectory() as repo:
+            self._init_repo(repo)
+            Path(repo, "base.txt").write_text("base\n", encoding="utf-8")
+            self._git(repo, "add", "-A")
+            self._git(repo, "commit", "-q", "-m", "base")
+            self._git(repo, "checkout", "-q", "-b", "feature")
+            Path(repo, "feature.txt").write_text("hello\n", encoding="utf-8")
+            self._git(repo, "add", "-A")
+            self._git(repo, "commit", "-q", "-m", "feat")
+            self._git(repo, "checkout", "-q", "-")
+            self._git(repo, "merge", "--no-ff", "-q", "-m", "merge feature", "feature")
+            merge_sha = self._git(repo, "rev-parse", "HEAD").strip()
+
+            client = SubprocessGitClient(repo_dir=repo)
+            patch_id = client.compute_patch_id(merge_sha)
+            self.assertEqual(len(patch_id), 40)
 
 if __name__ == "__main__":
     unittest.main()
