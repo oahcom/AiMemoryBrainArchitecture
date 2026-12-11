@@ -53,8 +53,8 @@ document_metadata:
 - Related issue(s): `#1867` (pre-policy parent umbrella; PR also references `#3248`).
 
 ## Session identity
-- Implementing AI session: `NOT_EXPOSED_BY_PLATFORM`
-- Session reference status: `NOT_AVAILABLE` — the platform did not expose the implementing session identity, so no session UUID is available to record.
+- Implementing AI session: `NOT_AVAILABLE`
+- Session reference status: `NOT_RECORDED` — the platform did not expose the implementing session identity, so no session UUID is available to record.
 
 ## Work item and frozen baseline
 - Work Item ID: `AID-2027-978`
