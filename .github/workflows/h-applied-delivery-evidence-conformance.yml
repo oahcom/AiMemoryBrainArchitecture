@@ -2,8 +2,8 @@ name: H Applied Delivery Evidence Conformance
 # revision: Applied Delivery Evidence message family 1.0.0; separate from Unified 1.2.15 Gateway C Provider Outcome
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.head.sha || github.sha }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || format('{0}-{1}', github.event_name, github.ref) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 on:
   push:

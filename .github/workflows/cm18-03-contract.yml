@@ -1,0 +1,48 @@
+name: CM18-03 Extraction Modality Isolation Contract
+
+on:
+  pull_request:
+    branches: [main, "release/*"]
+    paths:
+      - "04-memory-compiler/extraction-modality-isolation-and-deterministic-routing-contract.md"
+      - "docs/en/04-memory-compiler/extraction-modality-isolation-and-deterministic-routing-contract.md"
+      - "docs/zh-CN/04-memory-compiler/extraction-modality-isolation-and-deterministic-routing-contract.md"
+      - "scripts/ci/check_cm18_03_contract.py"
+      - "scripts/ci/test_check_cm18_03_contract.py"
+      - ".github/workflows/cm18-03-contract.yml"
+  push:
+    branches: [main]
+    paths:
+      - "04-memory-compiler/extraction-modality-isolation-and-deterministic-routing-contract.md"
+      - "docs/en/04-memory-compiler/extraction-modality-isolation-and-deterministic-routing-contract.md"
+      - "docs/zh-CN/04-memory-compiler/extraction-modality-isolation-and-deterministic-routing-contract.md"
+      - "scripts/ci/check_cm18_03_contract.py"
+      - "scripts/ci/test_check_cm18_03_contract.py"
+      - ".github/workflows/cm18-03-contract.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  cm18-03-contract:
+    name: CM18-03 contract checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install pinned JSON Schema validator
+        run: python -m pip install --disable-pip-version-check --no-input "jsonschema==4.23.0"
+      - name: Run CM18-03 contract validator
+        run: python3 scripts/ci/check_cm18_03_contract.py
+      - name: Run CM18-03 contract unit tests
+        run: python3 -m unittest discover -s scripts/ci -p "test_check_cm18_03_contract.py" -v

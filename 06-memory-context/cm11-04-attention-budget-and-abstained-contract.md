@@ -1,0 +1,43 @@
+---
+document_metadata:
+  steward: "Architecture Governance"
+  domain: memory-context
+  role: design-specification
+  lifecycle:
+    approval:
+      decision_status: Under-Review
+      approver: null
+      decision_date: null
+      approved_version: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference:
+        - "14-ai-development/work-items/AID-2027-520/session-evidence.md"
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: null
+      last_verification_note: "Created for Issue #3287 under AID-2027-520; pending independent cold-start review and Owner acceptance."
+    usage_status: Active
+    modification_status: Modified
+  authority:
+    canonical_status: Candidate
+    canonical_scope: "CM11-04 Attention-Degradation Budget and Metacognitive Abstained Contract"
+    canonical_scope_id: "memory-context/cm11-04-attention-budget-abstained"
+    canonical_scope_keywords:
+      - "cm11-04"
+      - "attention-budget"
+      - "abstained"
+    canonical_conflict_status: None
+    normative_status: Normative
+  bilingual_counterpart:
+    en: "docs/en/06-memory-context/cm11-04-attention-budget-and-abstained-contract.md"
+    zh-CN: "docs/zh-CN/06-memory-context/cm11-04-attention-budget-and-abstained-contract.md"
+---
+# CM11-04 Attention-Degradation Budget and Metacognitive Abstained Contract
+## 1. Governance Proxy vs. Runtime Attention-Degradation Budget (AC8)
+- **Status:** Under-Review (CM11-04 P1 contract for Issue #3287; Owner A+F; preserves 24 architecture invariants I-01 through I-24).; **Owner:** Session A (System Architecture) + Session F (Memory Context).; **Scope:** Separates governance fan-out proxy (`ATTENTION-COST-001`) from runtime LLM attention-degradation budgets (`AC8`), defines metacognitive propagation across `Observer -> Activation -> Context`, and establishes `ContextOutcome::Abstained` aligned with `CM11-06` (`COG-04`).; Empirical evaluations—including Lost in the Middle (`arXiv:2307.03172`), RULER (`arXiv:2404.06654`), NoLiMa (`arXiv:2502.05167`), and Chroma Context Rot—demonstrate that nominal token capacity overstates effective reasoning accuracy as middle-zone occupancy and distractor ratio rise.; Context assembly MUST distinguish the governance fan-out cost proxy (`ATTENTION-COST-001`) from the runtime LLM attention-degradation budget (`AC8`) and MUST NOT treat raw context window size as a substitute for effective attention capacity.; Every runtime context budget configuration MUST declare four explicit `AC8` bounds: `effective_context_window_tokens`, `u_shaped_middle_zone_cap`, `max_distractor_ratio`, and `required_head_tail_anchor_slots`.; High-salience evidence and normative constraints MUST be placed within `required_head_tail_anchor_slots`, and assembled middle-zone tokens MUST NOT exceed `u_shaped_middle_zone_cap` or `max_distractor_ratio`.
+## 2. Metacognitive Signal Propagation (Observer -> Activation -> Context)
+- Grounded in Self-RAG (`arXiv:2310.11511`), Adaptive-RAG (`arXiv:2403.14403`), and AbstentionBench (`arXiv:2506.09038`), confidence and sufficiency signals must remain explicit end-to-end rather than being inferred post-hoc from empty token buffers.; The `Observer -> Activation -> Context` pipeline MUST propagate `calibrated_confidence`, `evidence_sufficiency`, and `abstention_threshold` as explicit typed fields across every stage transition.; Downstream stages MUST NOT silently clamp, overwrite, or discard an upstream `calibrated_confidence` or `evidence_sufficiency` deficit without recording the stage boundary transition.
+## 3. First-Class ContextOutcome::Abstained Contract (CM11-06 / COG-04) / Read-Only Isolation and Invariant Preservation (I-07, I-08)
+- Context assembly MUST return a first-class `ContextOutcome` enum consisting exclusively of `DELIVERED` or `Abstained { reason, missing_evidence_refs, calibrated_confidence, boundary_stage }`, aligned with `CM11-06` (`COG-04`).; Whenever `calibrated_confidence < abstention_threshold` or `evidence_sufficiency` fails under the `AC8` budget, the context stage MUST return `ContextOutcome::Abstained` and MUST NOT fabricate speculative summaries or silently downgrade `Abstained` into an empty `DELIVERED` payload.; Upon receiving `ContextOutcome::Abstained`, an orchestrator MAY initiate a bounded secondary retrieval pass with expanded scope, provided the retry budget is explicit and `ATTENTION-COST-001` limits are respected.; Enforcing `AC8` attention-degradation budgets or returning `ContextOutcome::Abstained` MUST NOT write to Canonical Memory (I-07) and MUST NOT mutate `ForgetFence` state or visibility guarantees (I-08).; This contract strictly preserves the 24 existing architecture invariants (I-01 through I-24) and introduces zero new invariants.

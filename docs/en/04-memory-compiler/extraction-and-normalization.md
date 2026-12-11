@@ -5,7 +5,7 @@ document_metadata:
   role: design-specification
   lifecycle:
     approval:
-      decision_status: Approved
+      decision_status: Under-Review
       approver: "Architecture Governance"
       decision_date: "2026-12-01"
       approved_version:
@@ -47,7 +47,7 @@ document_metadata:
 - Historical source branch: `session-e-memory-compiler-2026-11-16` (provenance only).
 - Historical source blob: `c18780403de2d1dbcf471bdb8abdaa009a4a78e1`.
 - Source: [`04-memory-compiler/extraction-and-normalization.md`](../../../04-memory-compiler/extraction-and-normalization.md); observed `release/2026-12-08` snapshot `d53fea4e74cbb71e5f9f8bbebf2ad49b4c3cf742` source Blob: `96ff9830cdb20131368b9d90f55f91f0f862580d` (historical Stage-A root Blob: `53403e2a5d8728638084eed50a4087f1d12c6713`). This file and the ZH-CN file are Non-Canonical language mirrors.
-- Source revision: 1f387979f00640f88859f7f6a9e61c20227950ce
+- Source revision: 1d87281e7c798f0632951c89d14262d772eb44d4
 - Frozen-base paired extraction source: EN Blob `e6aad4b7504fa61fd0feb8b1da7aa8801103bc60`; ZH-CN Blob `8dd0b5b29ecd37ceac6750c4ad8fa07c1c46cb4c` (main `c58878fce24528a0842b4f8887c93ddbf465b566`).
 - Status: epistemic, temporal, scope and trust constraints DECIDED; extraction IR/model routing CANDIDATE; accuracy/cost TO_VALIDATE
 - Owner: Memory Compiler / MC-02
@@ -299,6 +299,7 @@ Stage-local state: PENDING → DECODED → SEGMENTED → CLASSIFIED → EXTRACTE
 9. Instruction-like content remains inert data and cannot trigger tools, permission changes or pipeline policy changes.
 10. Confidence, trust, evidence strength and relevance remain separate dimensions.
 11. Invariant traceability: this specification enforces `I-01`, `I-03`, `I-05`, `I-15`, `I-20`, `I-22`, `I-23`, and `I-24`, together with quality constraint `QA-05` (`QA-05a/b/c`).
+12. Partition-scoped deduplication and budget retention: deduplication and `trim_to_budget` are strictly partitioned by `(tenant_id, policy_domain, scope_id)` (non-transitive merge only; global cross-partition content deduplication is prohibited), preserving `required: true` priority, highest revision selection, and auditable provenance/lineage prior to `trim_to_budget` per `04-memory-compiler/compiler-deduplication-ssot-and-partition-isolation-contract.md`.
 
 ## 9. Idempotency
 
@@ -339,7 +340,7 @@ Record source/event ref, digest, schema/policy/model version, modality, extracti
 - **Extraction → Evidence:** source spans and exact locators; Evidence Manager validates and persists source reference.
 - **Extraction → Entity Manager:** scoped EntityMention and identity evidence; Entity Manager returns provisional/resolved refs and ambiguity.
 - **Extraction → Consolidation:** candidate propositions, modality, time, scope, qualifiers and method receipts.
-- **Admission boundary:** the Rust `admission` module is a local SQLite reference ledger. `MemoryCompiler::compile()` requires pre-registered local producer-work/dependency receipts and writes a local publication receipt after the injected `PublicationAuthority` admits the derivative; `AdmissionStore::open()` is WAL-backed with `synchronous=FULL`. This is not D-authoritative producer registration, D-owned ForgetFence, I PermissionEpoch authorization or Storage commit/visibility authority, and does not prove cross-service atomicity. The ledger does not persist `StageExecution`, stage results or next-stage intents. Execution state/retry/lease/recovery remains a cross-cutting lifecycle overlay over the five stages; the current in-memory `resume` path only continues from a supplied `NormalizedIR` through Staging and PublicationGate, and does not reconstruct `NormalizedIR` from the local ledger or persist a local publication receipt; it does not implement §6.3 durable crash recovery (see [Compiler Overview](compiler-overview.md) §28).
+- **Admission boundary:** the Rust `admission` module is a local SQLite reference ledger. `MemoryCompiler::compile()` requires pre-registered local producer-work/dependency receipts and writes a local publication receipt after the injected `PublicationAuthority` admits the derivative; `AdmissionStore::open()` is WAL-backed with `synchronous=FULL`. This is not D-authoritative producer registration, D-owned ForgetFence, I PermissionEpoch authorization or Storage commit/visibility authority, and does not prove cross-service atomicity. The ledger does not persist `StageExecution`, stage results or next-stage intents. Execution state/retry/lease/recovery remains a cross-cutting lifecycle overlay over the five stages; the current in-memory `resume` path only continues from a supplied `NormalizedIR` through Staging and PublicationGate, and does not reconstruct `NormalizedIR` from the local ledger or persist a local publication receipt; it does not implement [Compiler Overview](compiler-overview.md) §6.3 / §28 durable crash recovery (distinct from §6.3 `EntityMention` / `TimeMention` in this document).
 - **D:** receives neutral candidate propositions. D accepts Option A + I1 semantics and owns canonical identity, immutable revisions, currentness, lifecycle, ConflictSet lifecycle and D ForgetFence. D transaction/currentness and migration/compatibility contracts remain OPEN; E does not allocate canonical IDs or write canonical records.
 - **H/C:** source classifications and telemetry semantics must align; observation/outcome distinctions are preserved.
 - **I:** data classification, permitted processing, source access and Forget Fence govern extraction.

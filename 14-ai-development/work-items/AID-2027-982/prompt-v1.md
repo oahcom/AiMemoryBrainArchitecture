@@ -1,0 +1,3 @@
+Register atomic Work Item ID AID-2027-982 and Session Evidence bundle for oahcom/AiMemoryBrainArchitecture PR #3474 (docs(bmcp): add PG2-01 operation registry and error crosswalk contract (#3364)) on docs/pg2-01-3364-bmcp-registry-crosswalk targeting release/2026-12-10 (umbrella #1873).
+Populate 14-ai-development/work-items/AID-2027-982/manifest.yaml, 14-ai-development/work-items/AID-2027-982/prompt-v1.md, 14-ai-development/work-items/AID-2027-982/session-evidence.md without editing existing docs, crates/**, or adding new invariants beyond I-01..I-24.
+Verify session_evidence.validate and local governance gates pass.

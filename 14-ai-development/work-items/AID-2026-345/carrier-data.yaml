@@ -24,7 +24,7 @@ risks:
     path_line: "01-system-architecture/data-flows.md:230"
     quote: "| Adapter Applied acknowledgement | Async report after boundary application | Exact context/version/boundary evidence | Report may be delayed; state not inferred |"
     additional_evidence:
-      - path_line: "01-system-architecture/component-interactions.md:274"
+      - path_line: "01-system-architecture/component-interactions.md:275"
         quote: "| Adapter failure | No Applied acknowledgement; retry/reconcile later |"
 
   - id: R-05
@@ -32,7 +32,7 @@ risks:
     path_line: "01-system-architecture/forget-fence-and-completion-contract.md:56"
     quote: "- Source revision: canonical root restored by AID-2026-089; exact Blob is recorded on the Draft PR Head."
     additional_evidence:
-      - path_line: "01-system-architecture/component-interactions.md:288"
+      - path_line: "01-system-architecture/component-interactions.md:289"
         quote: "| H — BMCP / Adapter | Message envelope, auth, capability negotiation, ack state names, error codes, compatibility |"
 
   - id: R-06
@@ -52,19 +52,19 @@ risks:
 
   - id: R-09
     evidence_state: PATH_LINE
-    path_line: "01-system-architecture/system-quality-attributes.md:249"
+    path_line: "01-system-architecture/system-quality-attributes.md:317"
     quote: "| QA-03 | OPEN | High | Define RTO/RPO and audit availability requirements for intended deployment modes. |"
     additional_evidence:
-      - path_line: "01-system-architecture/system-quality-attributes.md:153"
+      - path_line: "01-system-architecture/system-quality-attributes.md:221"
         quote: "Availability SLOs and recovery objectives (RTO/RPO) require workload and deployment assumptions; do not invent values at architecture stage."
-      - path_line: "01-system-architecture/system-quality-attributes.md:265"
-        quote: "- **OPEN:** Workload corpus, SLO/RTO/RPO, evaluation labels, and backup erasure semantics."
+      - path_line: "01-system-architecture/system-quality-attributes.md:334"
+        quote: "- **OPEN:** SLO/RTO/RPO and backup erasure semantics."
     search_command: 'git grep -n -i -E "RPO|RTO|disaster recovery|restore drill" 31c1e5d83e7dad326dbd4b69d4a8e19534718ff1 -- 01-system-architecture 03-memory-brain 04-memory-compiler 05-memory-runtime 06-memory-context 09-security-governance reviews docs'
     search_scope: "Baseline commit 31c1e5d83e7dad326dbd4b69d4a8e19534718ff1; paths: 01-system-architecture, 03-memory-brain, 04-memory-compiler, 05-memory-runtime, 06-memory-context, 09-security-governance, reviews, docs"
     search_executed: true
     hits: 392
     result: SUPPORTING_LINES_FOUND
-    search_interpretation: "Correction: the earlier interpretation that none of the 392 keyword matches supported this risk was incorrect. Three directly relevant source lines were present in the search results and have now been verified against the current HEAD. The QA-03 OPEN/High entry at line 249 directly records the missing RTO/RPO and availability requirements; lines 153 and 265 provide additional context for the recovery objectives and their unresolved assumptions. The search record is retained; the previous negative conclusion is superseded by this correction."
+    search_interpretation: "Correction: the earlier interpretation that none of the 392 keyword matches supported this risk was incorrect. Three directly relevant source lines were present in the search results and have now been verified against the current HEAD. The QA-03 OPEN/High entry at line 317 directly records the missing RTO/RPO and availability requirements; lines 221 and 334 provide additional context for the recovery objectives and their unresolved assumptions. The search record is retained; the previous negative conclusion is superseded by this correction."
 
   - id: R-10
     evidence_state: PATH_LINE
@@ -106,7 +106,7 @@ modules:
   - path_line: 02-domain-model/core-entities.md:132
     quote: 'FactRevision is immutable and authoritatively references exact ClaimRevisionRef and EvidenceLinkRef values, Provenance, Scope, Attestor, Method/Version and I AuthorizationDecisionRef values. EvidenceRef is reachable exclusively through EvidenceLink; FactRevision does not own direct EvidenceRef fields. Any direct EvidenceRef field is migration-only, non-authoritative legacy data.'
     supports: 'coupling: FactRevision 显式引用 ClaimRevisionRef、EvidenceLinkRef、Provenance、Scope、Attestor、Method/Version 和 AuthorizationDecisionRef（且 EvidenceRef 仅通过 EvidenceLink 可达），形成多个领域对象之间的强引用关系。irreversibility: FactRevision 被明确规定为 immutable，表明其断言版本不能作为普通可变状态原地改写。'
-  - path_line: 02-domain-model/domain-model-overview.md:510
+  - path_line: 02-domain-model/domain-model-overview.md:544
     quote: '- concurrent proposals must not silently overwrite one another.'
     supports: 'concurrency_state: 并发提案不得静默覆盖彼此，明确要求竞争更新不能以无冲突方式覆盖已有提案状态，直接体现并发状态冲突约束。'
   evidence_gap: null
@@ -164,13 +164,13 @@ modules:
     coupling: 5
     irreversibility: 4
     concurrency_state: 5
-  path_line: 05-memory-runtime/working-set-and-cache.md:78
+  path_line: 05-memory-runtime/working-set-and-cache.md:82
   quote: '- Query Cache: query fingerprint + principal/scope/environment + I `PermissionEpoch` and D `ForgetFenceGeneration`/`ForgetFenceCursor` + retrieval config + index watermarks + consistency fence.'
   evidence:
-  - path_line: 05-memory-runtime/working-set-and-cache.md:78
+  - path_line: 05-memory-runtime/working-set-and-cache.md:82
     quote: '- Query Cache: query fingerprint + principal/scope/environment + I `PermissionEpoch` and D `ForgetFenceGeneration`/`ForgetFenceCursor` + retrieval config + index watermarks + consistency fence.'
     supports: 'change_surface: Query Cache 的有效性涉及 query、principal/scope/environment、I PermissionEpoch 与 D ForgetFenceGeneration/ForgetFenceCursor、retrieval config、index watermarks 和 consistency fence 多个维度。coupling: 缓存结果同时依赖 I 授权状态、D ForgetFence 状态、检索配置和索引水位。'
-  - path_line: 05-memory-runtime/working-set-and-cache.md:102
+  - path_line: 05-memory-runtime/working-set-and-cache.md:106
     quote: '2. Block candidate generation and cache return for the target immediately, including in-flight results.'
     supports: 'irreversibility: Forget 立即阻止目标的候选生成及缓存返回，支持逻辑访问抑制；该证据不代表物理擦除已经完成。concurrency_state: 即使结果已处于 in-flight 状态，也必须立即阻止其作为缓存结果返回。'
   evidence_gap: null
@@ -180,10 +180,10 @@ modules:
     coupling: 5
     irreversibility: 4
     concurrency_state: 5
-  path_line: 06-memory-context/context-reconciliation.md:227
+  path_line: 06-memory-context/context-reconciliation.md:267
   quote: '| G-CF-13 | Delivery Prepared; Context head advances before send | Concurrent Context ChangeSet commits | Old delivery→Superseded; new target prepared | No stale send; new target gets new delivery | Send old snapshot based only on prior prepare | CAS, head versions, delivery state |'
   evidence:
-  - path_line: 06-memory-context/context-reconciliation.md:227
+  - path_line: 06-memory-context/context-reconciliation.md:267
     quote: '| G-CF-13 | Delivery Prepared; Context head advances before send | Concurrent Context ChangeSet commits | Old delivery→Superseded; new target prepared | No stale send; new target gets new delivery | Send old snapshot based only on prior prepare | CAS, head versions, delivery state |'
     supports: 'change_surface: Context ChangeSet、Context head、delivery 和 snapshot 需要协同处理。coupling: Delivery Prepared 状态依赖 Context head version 和 delivery state。concurrency_state: 明确描述并发 ChangeSet commit 时旧 delivery 必须 Superseded，并通过 CAS 与 head versions 防止 stale send。'
   - path_line: 01-system-architecture/forget-fence-and-completion-contract.md:223
@@ -234,7 +234,7 @@ modules:
   - path_line: 01-system-architecture/component-interactions.md:241
     quote: '- Cross-component multi-record workflows use durable state machines/outbox or equivalent recoverable protocol; no assumption of a distributed ACID transaction across all components.'
     supports: 'change_surface: Storage 需要承载跨组件、多记录 workflow，而非单一存储操作。coupling: 多组件状态必须通过 durable state machines/outbox 或等效协议协调。concurrency_state: recoverable protocol 和 durable state machine 约束跨组件操作及故障恢复状态。'
-  - path_line: 02-domain-model/lifecycle-model.md:219
+  - path_line: 02-domain-model/lifecycle-model.md:220
     quote: '- `SuppressionCommitted` is the canonical linearization event: the tombstone, ForgetFence generation and operation/outbox record must be durably committed together. After that point, cancellation/rollback cannot remove the fence or restore ordinary access.'
     supports: 'irreversibility: SuppressionCommitted 后 cancellation/rollback 不能移除 fence 或恢复普通访问，明确规定不可逆的状态边界。concurrency_state: tombstone、ForgetFence generation 和 operation/outbox record 必须共同持久化提交，并以 canonical linearization event 确定状态顺序。coupling: 多类记录必须原子协调提交。'
   evidence_gap: null

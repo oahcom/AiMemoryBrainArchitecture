@@ -5,7 +5,7 @@ document_metadata:
   role: design-specification
   lifecycle:
     approval:
-      decision_status: Approved
+      decision_status: Under-Review
       approver: "Architecture Governance"
       decision_date: "2026-12-01"
       approved_version:
@@ -526,7 +526,7 @@ PR #459 合并时的验证记录报告 31 个 Compiler Tests 和 141 个 Workspa
 | §12 要求在 ingress、每次 lease、source 解引用、canonical write 和 replay 时进行授权；缓存键必须绑定 scope、epoch 和 source version。 | 授权决策验证和发布 fence 抑制已有测试，但尚未证明所有边界均完整满足授权契约。 | PARTIAL | `crates/memory-compiler/tests/authorization_authority.rs`；`crates/memory-compiler/tests/authoritative_fence_suppression.rs` |
 | §14 要求完整的运行指标族，并禁止将原始内容放入指标标签。 | 提供的实现证据尚未确立所要求的指标及标签安全行为。 | PARTIAL | NOT VERIFIED |
 | §20.2 要求候选 IR 满足九项有效性条件，包括摘要/跨度绑定、显式 unknown，以及与源证据关联的 provenance。 | 已存在证据附加和规范化接口，但尚未确立对全部九项条件的符合性。 | PARTIAL | `crates/memory-compiler/src/evidence.rs`；`crates/memory-compiler/src/lib.rs` |
-| §25 要求提供消费者验收证据；MC-AT-19 和 MC-AT-20 仍为 PLANNED_NOT_RUN。 | 验收矩阵尚未证明这两项受消费者映射阻塞的行已完成执行。 | PARTIAL | `crates/memory-compiler/tests/feature_matrix.rs` |
+| §25 要求提供消费者验收证据；MC-AT-09 和 MC-AT-10 仍为 PLANNED_NOT_RUN。 | 验收矩阵尚未证明这两项受消费者映射阻塞的行已完成执行。 | PARTIAL | `crates/memory-compiler/tests/feature_matrix.rs` |
 
 ## 未实现项
 
@@ -538,7 +538,7 @@ PR #459 合并时的验证记录报告 31 个 Compiler Tests 和 141 个 Workspa
 | 任意阶段恢复 | `resume` 接受已经提供的 `NormalizedIR`，仅运行 Staging 至 PublicationGate；它不会重建 NormalizedIR，也不会持久化 publication receipt。 | CRATES/Compiler | MO-2 |
 | 持久化 lease provider | 本地准入账本尚未确立生产级持久化 lease 获取、所有权及恢复能力。 | CRATES/Compiler | MO-3 |
 | 跨服务发布原子性 | 所需服务之间的原子发布以及持久化 canonical 可见性边界仍未实现。 | Architecture Owner | MO-3 |
-| MC-AT-19 和 MC-AT-20 消费者验收 | 由于消费者映射受阻，两项验收仍为 PLANNED_NOT_RUN。 | CRATES/Context | MO-3 |
+| MC-AT-09 和 MC-AT-10 消费者验收 | 由于消费者映射受阻，两项验收仍为 PLANNED_NOT_RUN。 | CRATES/Context | MO-3 |
 | 七项生产 Runtime 集成前置条件 | §26 将参考编译器界定为非生产 Runtime 集成；Issue #7 已关闭（not_planned），并标记为 DEFERRED_TO_ENGINEERING_PHASE，七项生产前置条件尚未获授权。 | Architecture Owner | MO-3 |
 | §13 队列分道与量化预算 | 所要求的队列分离、背压策略和数值性能预算尚未通过提供的实现证据得到确立。 | CRATES/Runtime | MO-2 |
 | §14 完整可观测性指标族 | backlog、各阶段延迟、DLQ 率、commit lag、watermark lag 和 Forget-fence 取消指标尚未作为完整实现得到确立。 | CRATES/Runtime | MO-2 |

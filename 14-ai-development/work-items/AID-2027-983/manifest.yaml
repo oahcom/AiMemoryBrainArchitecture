@@ -1,0 +1,123 @@
+work_item_id: AID-2027-983
+pull_request: 3853
+title: "CI docs fast-path and PR-scoped workflow concurrency cancellation (PR #3853)"
+class: GOVERNANCE
+risk: UNASSESSED
+risk_rationale: >-
+  Adds a docs-only fast-path to rust-phase1.yml and enables PR-scoped
+  cancel-in-progress across 5 high-frequency workflows (intentionally excluding
+  document-management.yml, which stays at cancel-in-progress: false) while
+  preserving non-cancellation for push and merge_group events. Does not modify
+  crates/**, 00-governance/**, INDEX.md, or Issue #3875. No human Owner risk
+  assessment is recorded.
+status: IN_PROGRESS
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: >-
+  User-authorized CI queue clearance and Work Item registration for PR #3853
+  (Issue #3875) targeting release/2026-12-10.
+
+date: "2026-12-11"
+repository: oahcom/AiMemoryBrainArchitecture
+base_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
+base_branch: release/2026-12-10
+
+scope:
+  objective: >-
+    Eliminate GitHub Actions queue backlog caused by superseded PR runs and
+    full Rust compilation on docs-only PRs by enabling PR-scoped
+    cancel-in-progress across 5 workflows (intentionally excluding
+    .github/workflows/document-management.yml, which remains at
+    cancel-in-progress: false) and preserving the docs fast-path in
+    rust-phase1.yml, bound 1-to-1 to AID-2027-983 and Issue #3875.
+  in_scope:
+    - ".github/workflows/rust-phase1.yml"
+    - ".github/workflows/branch-freshness.yml"
+    - ".github/workflows/session-evidence.yml"
+    - ".github/workflows/session-identity-ratchet.yml"
+    - ".github/workflows/work-item-id-claim.yml"
+    - "14-ai-development/work-items/AID-2027-983/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-983/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-983/session-evidence.md"
+  out_of_scope:
+    - "Modifying .github/workflows/document-management.yml (intentionally kept at cancel-in-progress: false)."
+    - "Modifying crates/**, scripts/**, 00-governance/**, or 14-ai-development/work-items/INDEX.md."
+    - "Editing Issue #3875 body after creation or unlocking/merging directly into main."
+  acceptance_criteria:
+    - "AID-2027-983 has a create-only A claim ref and origin/work-item-claims projection."
+    - "All 5 modified workflow files preserve merge_group and push non-cancellation (with .github/workflows/document-management.yml intentionally excluded at cancel-in-progress: false) and pass local workflow/runner-admission unit tests."
+    - "All local governance validators (session_evidence.validate, check_work_item_manifest_schema, check_manifest_base_pointers, check_session_identity --preflight) pass with rc=0."
+    - "Two independent cold-start 6-dimensional reviews on distinct healthy accounts achieve 0 P0 / 0 P1 APPROVE on the frozen 40-char HEAD SHA."
+
+evidence:
+  record: "14-ai-development/work-items/AID-2027-983/session-evidence.md"
+  prompt: "14-ai-development/work-items/AID-2027-983/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2027-983/session-evidence.md"
+  implementation: NOT_APPLICABLE
+
+documentation:
+  - path: "14-ai-development/AI-DEV-CAPACITY-ALIGNMENT-RULING-001.en.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-983/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-983/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-983/session-evidence.md"
+    relationship: evidence
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    Updated 5 GitHub Actions workflow files for docs fast-path and PR-scoped
+    cancel-in-progress (intentionally excluding
+    .github/workflows/document-management.yml, which remains at
+    cancel-in-progress: false) plus 3 AID-2027-983 Work Item bundle files. No
+    Rust or runtime code modified.
+  files_changed:
+    - ".github/workflows/rust-phase1.yml"
+    - ".github/workflows/branch-freshness.yml"
+    - ".github/workflows/session-evidence.yml"
+    - ".github/workflows/session-identity-ratchet.yml"
+    - ".github/workflows/work-item-id-claim.yml"
+  tests:
+    - "python3 -m unittest scripts/test_check_session_evidence_workflow_shape.py"
+    - "python3 scripts/ci/audit_runner_admission.py"
+    - "python3 -m unittest scripts/ci/test_audit_runner_admission.py"
+    - "python3 -m unittest scripts/ci/test_check_required_context_drift.py"
+    - "python3 -m unittest scripts/ci/test_check_required_context_execution.py"
+
+session_evidence:
+  - role: "Worker session for CI workflow concurrency/fast-path remediation and AID-2027-983 registration on PR #3853."
+    issue_refs:
+      - "#3875"
+    implementing_ai_session: "6b1ae429-db4c-83ec-bc2e-de1638164a4d"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-983/prompt-v1.md"
+    executed_prompt_sha256: "55bc0f25fb777cf93c07594070acae4cc9721f24e9f3ee73ed35b1093cba026d"
+    executed_prompt_bytes: 1445
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-983/session-evidence.md"
+
+prompt_file: "14-ai-development/work-items/AID-2027-983/prompt-v1.md"
+prompt_sha256: "55bc0f25fb777cf93c07594070acae4cc9721f24e9f3ee73ed35b1093cba026d"
+prompt_bytes: 1445
+prompt_file_blob_sha: "ba52b0b43f15651204c6973e40f3aa22fe4acf01"
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "6b1ae429-db4c-83ec-bc2e-de1638164a4d"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-983/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-983/prompt-v1.md"
+  blocker_reason: "Independent cold-start reviews and Owner acceptance are not claimed by this Work Item; no reviewer UUID or approval is fabricated."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

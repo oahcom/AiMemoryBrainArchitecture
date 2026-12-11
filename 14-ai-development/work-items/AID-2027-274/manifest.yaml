@@ -1,0 +1,127 @@
+work_item_id: AID-2027-274
+title: "Pure-architecture contract convergence for Issue #3125 (PR #3363)"
+class: DOC
+risk: UNASSESSED
+risk_rationale: >-
+  Binds synchronized pure-architecture documentation PR #3363 (Issue #3125,
+  4 external documentation files plus 3 Work Item files) to an independent
+  1-to-1 Work Item (AID-2027-274) on release/2026-12-11. Does not modify
+  crates/**, scripts/**, .github/workflows/**, or
+  14-ai-development/work-items/INDEX.md. No human Owner risk assessment is
+  recorded.
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: >-
+  User-authorized Work Item registration, P1 remediation, and 3-file evidence
+  bundle completion for PR #3363 (Issue #3125) targeting release/2026-12-11.
+
+date: "2026-12-10"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: release/2026-12-11
+base_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
+
+scope:
+  objective: >-
+    Converge pure-architecture MVCC contracts for Issue #3125 (PR #3363) in
+    context-version-contract-convergence* (4 files), register the pre-closure
+    1:1 clause traceability ledger for the 14 historical-archive phase-3.*.md
+    files (effective frontmatter supersession deferred pending #3118 and #3121), strip
+    excluded context-implementation-coverage* files, and maintain 1-to-1
+    Work Item AID-2027-274 traceability.
+  in_scope:
+    - "06-memory-context/context-version-contract-convergence.md"
+    - "06-memory-context/context-version-contract-convergence.zh-CN.md"
+    - "docs/en/06-memory-context/context-version-contract-convergence.md"
+    - "docs/zh-CN/06-memory-context/context-version-contract-convergence.md"
+    - "14-ai-development/work-items/AID-2027-274/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-274/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-274/session-evidence.md"
+  out_of_scope:
+    - "Modifying 06-memory-context/context-implementation-coverage* (explicitly excluded, owned by #3061)."
+    - "Modifying crates/**, scripts/**, or .github/workflows/**."
+    - "Modifying 14-ai-development/work-items/INDEX.md."
+    - "Merging PR #3363 or unlocking main."
+  acceptance_criteria:
+    - "AID-2027-274 has a create-only A claim ref and origin/work-item-claims projection bound to PR #3363."
+    - "All 4 external documentation paths changed by PR #3363 are explicitly declared in manifest.yaml and pass scripts/ci/check_work_item_documentation_links.py --tree HEAD with 0 new violations."
+    - "scripts/ci/check_work_item_manifest_schema.py and scripts/ci/check_session_identity.py --preflight pass with 0 new violations."
+    - "PR #3363 body lists all 7 changed paths explicitly one per line and binds AID-2027-274."
+
+evidence:
+  record: "14-ai-development/work-items/AID-2027-274/session-evidence.md"
+  prompt: "14-ai-development/work-items/AID-2027-274/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2027-274/session-evidence.md"
+  implementation: NOT_APPLICABLE
+
+documentation:
+  - path: "06-memory-context/context-version-contract-convergence.md"
+    relationship: design
+  - path: "06-memory-context/context-version-contract-convergence.zh-CN.md"
+    relationship: design
+  - path: "docs/en/06-memory-context/context-version-contract-convergence.md"
+    relationship: reference
+  - path: "docs/zh-CN/06-memory-context/context-version-contract-convergence.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-274/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-274/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-274/session-evidence.md"
+    relationship: evidence
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    Documentation-only pure-architecture contract convergence for Issue #3125
+    (4 external documentation files) plus 3 AID-2027-274 Work Item bundle
+    files. Excluded context-implementation-coverage* files stripped; 14
+    phase-3.*.md historical-archive files registered in the pre-closure 1:1
+    clause traceability ledger only (frontmatter lifecycle.supersession remains
+    empty/null pending closure of predecessor Issues #3118 and #3121). No runtime or Rust code modified.
+  files_changed:
+    - "06-memory-context/context-version-contract-convergence.md"
+    - "06-memory-context/context-version-contract-convergence.zh-CN.md"
+    - "docs/en/06-memory-context/context-version-contract-convergence.md"
+    - "docs/zh-CN/06-memory-context/context-version-contract-convergence.md"
+  tests:
+    - "python3 scripts/ci/check_work_item_documentation_links.py --tree HEAD"
+    - "python3 scripts/ci/check_work_item_manifest_schema.py"
+    - "python3 scripts/ci/check_session_identity.py --preflight --base origin/release/2026-12-11"
+    - "pytest -q scripts/test_check_document_management.py"
+
+session_evidence:
+  - role: "Worker session for AID-2027-274 P1 remediation and 3-file Work Item registration on PR #3363 (Issue #3125)."
+    issue_refs:
+      - "#1867"
+    implementing_ai_session: "NOT_EXPOSED_BY_PLATFORM"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-274/prompt-v1.md"
+    executed_prompt_sha256: "6575bbb37d85d1e9578c3da0bca6348b2ac6fa5937c49c585435e5ab77de4194"
+    executed_prompt_bytes: 1990
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-274/session-evidence.md"
+
+prompt_file: "14-ai-development/work-items/AID-2027-274/prompt-v1.md"
+prompt_sha256: "6575bbb37d85d1e9578c3da0bca6348b2ac6fa5937c49c585435e5ab77de4194"
+prompt_bytes: 1990
+prompt_file_blob_sha: "3af1ff11c1af31c28ba86d79a428afd6cb5a9d93"
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "NOT_EXPOSED_BY_PLATFORM"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-274/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-274/prompt-v1.md"
+  blocker_reason: "Independent cold-start reviews and Owner acceptance are not claimed by this Work Item; no reviewer UUID or approval is fabricated."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
