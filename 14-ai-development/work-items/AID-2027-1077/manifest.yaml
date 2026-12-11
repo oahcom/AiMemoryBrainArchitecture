@@ -12,7 +12,7 @@ attribution: 'User-authorized AI-assisted authoring and provenance registration 
 date: '2026-12-11'
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-12
-base_commit_sha: c72d25639571977d978ce85e9683b10e2ee5b4bd
+base_commit_sha: f94672bc821368861de3e97bbacef293c9b67efd
 pull_request: 3991
 scope:
   objective: 'Resolve Draft+Canonical metadata contradictions across 5 canonical 00-02 documents and their EN/ZH-CN mirrors (15 files) for PR #3991 with 1-to-1 Work Item AID-2027-1077 Session Evidence.'
@@ -63,7 +63,7 @@ documentation:
     blob_sha: cd7450b33b892961a1ff6a045a95b6187418fd70
   - path: docs/en/00-governance/bilingual-semantic-parity-and-v1.2-adoption-contract.md
     relationship: normative
-    blob_sha: 0fe4e2e1bcd43300d16a47f78b0882f1b6bdf178
+    blob_sha: ac5df53cc6770adf3ca6b576576d6acf19777616
   - path: docs/en/00-governance/implementation-evidence/2026-11-26-20-decision-acceptance-register.md
     relationship: normative
     blob_sha: 5301dad95e334a2418b94f6a9ef9a1d295684971
@@ -78,7 +78,7 @@ documentation:
     blob_sha: f9cab25af76de746cd390e5085ba065719330a56
   - path: docs/zh-CN/00-governance/bilingual-semantic-parity-and-v1.2-adoption-contract.md
     relationship: normative
-    blob_sha: 16f4a4b047f0bfe4072d88f15f232f7e4935a132
+    blob_sha: 19e9e202d8b7dbbf2ddffd1f9984bedc9d1250c4
   - path: docs/zh-CN/00-governance/implementation-evidence/2026-11-26-20-decision-acceptance-register.md
     relationship: normative
     blob_sha: febb4751244fdfc66f55b5160b862c29c5681d94
