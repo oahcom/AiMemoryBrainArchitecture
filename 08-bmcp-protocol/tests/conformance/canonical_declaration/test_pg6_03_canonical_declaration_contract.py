@@ -173,6 +173,45 @@ def parse_strict_ijson(raw: bytes | str) -> dict[str, Any]:
     return parsed
 
 
+def _es_number_to_string(val: float) -> str:
+    """RFC 8785 §3.2.2.3 / ECMAScript Number::toString(m, 10) finite float serializer."""
+    if not math.isfinite(val):
+        raise CanonReplayError("ERR_CANON_REPLAY_SCHEMA_VIOLATION", "non-finite float")
+    if val == 0.0:
+        return "0"
+    if val < 0.0:
+        return "-" + _es_number_to_string(-val)
+    raw = repr(val)
+    if "e" in raw or "E" in raw:
+        mant, exp_s = raw.lower().split("e")
+        exp = int(exp_s)
+    else:
+        mant, exp = raw, 0
+    if "." in mant:
+        int_part, frac_part = mant.split(".")
+        digits = int_part + frac_part
+        exp -= len(frac_part)
+    else:
+        digits = mant
+    digits = digits.lstrip("0")
+    stripped = digits.rstrip("0")
+    exp += len(digits) - len(stripped)
+    digits = stripped
+    k = len(digits)
+    n = k + exp
+    if k <= n <= 21:
+        return digits + ("0" * (n - k))
+    if 0 < n <= 21:
+        return digits[:n] + "." + digits[n:]
+    if -6 < n <= 0:
+        return "0." + ("0" * (-n)) + digits
+    e_val = n - 1
+    sign = "+" if e_val >= 0 else "-"
+    if k == 1:
+        return f"{digits}e{sign}{abs(e_val)}"
+    return f"{digits[0]}.{digits[1:]}e{sign}{abs(e_val)}"
+
+
 def jcs_serialize(obj: Any) -> str:
     if obj is None:
         return "null"
@@ -181,9 +220,7 @@ def jcs_serialize(obj: Any) -> str:
     if isinstance(obj, int):
         return str(obj)
     if isinstance(obj, float):
-        if obj.is_integer() and abs(obj) <= MAX_SAFE_INT:
-            return str(int(obj))
-        return repr(obj)
+        return _es_number_to_string(obj)
     if isinstance(obj, str):
         return json.dumps(obj, ensure_ascii=False)
     if isinstance(obj, list):
@@ -248,10 +285,10 @@ def validate_idempotency_key(key_profile: str, idempotency_key: str, message_id:
         raise CanonReplayError("ERR_CANON_REPLAY_SCHEMA_VIOLATION", f"unknown key_profile {key_profile}")
 
 
-def build_domain_context(env_id: str, namespace_5d_digest: str, operation_kind: str) -> bytes:
-    if not ASCII_COMP_RE.match(env_id) or not HEX64_RE.match(namespace_5d_digest) or not ASCII_COMP_RE.match(operation_kind):
+def build_domain_context(env_id: str, identity_6d_digest: str, operation_kind: str) -> bytes:
+    if not ASCII_COMP_RE.match(env_id) or not HEX64_RE.match(identity_6d_digest) or not ASCII_COMP_RE.match(operation_kind):
         raise CanonReplayError("ERR_CANON_REPLAY_RECEIPT_SIG_INVALID", "invalid domain separation component")
-    ctx = f"AIMBA:BMCP:RECEIPT:V1|{env_id}|{namespace_5d_digest}|{operation_kind}".encode("utf-8")
+    ctx = f"AIMBA:BMCP:RECEIPT:V1|{env_id}|{identity_6d_digest}|{operation_kind}".encode("utf-8")
     if len(ctx) > 255:
         raise CanonReplayError("ERR_CANON_REPLAY_RECEIPT_SIG_INVALID", f"ctx length {len(ctx)} > 255")
     return ctx
@@ -263,10 +300,10 @@ def verify_receipt_domsep_v1(
     receipt: dict[str, Any],
     *,
     local_env_id: str,
-    local_namespace_5d_digest: str,
+    local_identity_6d_digest: str,
     local_operation_kind: str,
 ) -> None:
-    ctx = build_domain_context(local_env_id, local_namespace_5d_digest, local_operation_kind)
+    ctx = build_domain_context(local_env_id, local_identity_6d_digest, local_operation_kind)
     receipt_jcs = jcs_serialize(receipt).encode("utf-8")
     signing_input = b"AIMBA:ED25519_DOMSEP:V1\x00" + bytes([len(ctx)]) + ctx + struct.pack(">I", len(receipt_jcs)) + receipt_jcs
     try:
@@ -284,13 +321,13 @@ class SinglePathReplayAdjudicator:
         self.schema = schema
         self.ledger: dict[str, dict[str, Any]] = {}
 
-    def adjudicate(self, *, namespace_5d_digest: str, key_profile: str, idempotency_key: str, raw_envelope: bytes | str) -> tuple[str, str]:
+    def adjudicate(self, *, identity_6d_digest: str, key_profile: str, idempotency_key: str, raw_envelope: bytes | str) -> tuple[str, str]:
         env = parse_strict_ijson(raw_envelope)
         validate_idempotency_key(key_profile, idempotency_key, env.get("message_id"))
         _, digest = canonical_declaration_digest(raw_envelope, self.schema)
-        existing = self.ledger.get(namespace_5d_digest)
+        existing = self.ledger.get(identity_6d_digest)
         if existing is None:
-            self.ledger[namespace_5d_digest] = {"digest": digest, "state": "PENDING"}
+            self.ledger[identity_6d_digest] = {"digest": digest, "state": "PENDING"}
             return "NEW", digest
         if existing["digest"] != digest:
             raise CanonReplayError("ERR_CANON_REPLAY_DIGEST_CONFLICT", "digest mismatch")
@@ -385,24 +422,24 @@ class TestPG603CanonicalDeclarationContract(unittest.TestCase):
         pub = bytes.fromhex("03a107bff3ce10be1d70dd18e74bc09967e4d6309ba50d5f1ddc8664125531b8")
         ns5d = "a4fe4fca5d83e23de8fa063ede45cb1e032dda52f3a0d740f702746deab8bbf8"
         sig = bytes.fromhex(
-            "c6e21557d296133ac0b250c4be4f4dee14a832f492c29fa3db6c471337f4a8b6"
-            "ca4590836b187cd324478dcccd6297a9fbbae3d3f5e80f9bb14f00d1bdc70e0b"
+            "1d0709592d0443a7d1f77ecd71640efa132d5e4b941f59b3047bec20a9dfea83"
+            "24c4e18cff1445d6df40e8564e798a6052a23bcb3fbc455870148403df611a00"
         )
         receipt = {
             "receipt_id": "rcpt-pg6-03-gv04",
-            "namespace_5d_digest": ns5d,
+            "identity_6d_digest": ns5d,
             "canonical_declaration_digest": "278e2dcc412eac83bd57f9b1a29aec6c8f0c2b2e1e99ce658abda98489ddb28a",
             "disposition": "NEW",
             "lifecycle_state": "PENDING",
         }
-        verify_receipt_domsep_v1(pub, sig, receipt, local_env_id="prod-jp-1", local_namespace_5d_digest=ns5d, local_operation_kind="memory.commit")
+        verify_receipt_domsep_v1(pub, sig, receipt, local_env_id="prod-jp-1", local_identity_6d_digest=ns5d, local_operation_kind="memory.commit")
 
         with self.assertRaises(CanonReplayError) as cross_env:
-            verify_receipt_domsep_v1(pub, sig, receipt, local_env_id="staging-us-1", local_namespace_5d_digest=ns5d, local_operation_kind="memory.commit")
+            verify_receipt_domsep_v1(pub, sig, receipt, local_env_id="staging-us-1", local_identity_6d_digest=ns5d, local_operation_kind="memory.commit")
         self.assertEqual(cross_env.exception.code, "ERR_CANON_REPLAY_RECEIPT_SIG_INVALID")
 
         with self.assertRaises(CanonReplayError) as cross_ns:
-            verify_receipt_domsep_v1(pub, sig, receipt, local_env_id="prod-jp-1", local_namespace_5d_digest="0" * 64, local_operation_kind="memory.commit")
+            verify_receipt_domsep_v1(pub, sig, receipt, local_env_id="prod-jp-1", local_identity_6d_digest="0" * 64, local_operation_kind="memory.commit")
         self.assertEqual(cross_ns.exception.code, "ERR_CANON_REPLAY_RECEIPT_SIG_INVALID")
 
         with self.assertRaises(CanonReplayError) as too_long:
@@ -415,22 +452,22 @@ class TestPG603CanonicalDeclarationContract(unittest.TestCase):
         key = "ab" * 16
         ns1 = "1" * 64
         env1 = json.dumps({**self.gv01_obj, "message_id": "msg-1", "attempt_number": 1})
-        disp, d1 = adj.adjudicate(namespace_5d_digest=ns1, key_profile="hex_csprng_128_plus", idempotency_key=key, raw_envelope=env1)
+        disp, d1 = adj.adjudicate(identity_6d_digest=ns1, key_profile="hex_csprng_128_plus", idempotency_key=key, raw_envelope=env1)
         self.assertEqual(disp, "NEW")
 
         env1_retry = json.dumps({**self.gv01_obj, "message_id": "msg-2", "attempt_number": 2})
         with self.assertRaises(CanonReplayError) as inflight:
-            adj.adjudicate(namespace_5d_digest=ns1, key_profile="hex_csprng_128_plus", idempotency_key=key, raw_envelope=env1_retry)
+            adj.adjudicate(identity_6d_digest=ns1, key_profile="hex_csprng_128_plus", idempotency_key=key, raw_envelope=env1_retry)
         self.assertEqual(inflight.exception.code, "ERR_CANON_REPLAY_IN_FLIGHT_RETRYABLE")
 
         adj.ledger[ns1]["state"] = "SUCCEEDED"
-        disp2, d2 = adj.adjudicate(namespace_5d_digest=ns1, key_profile="hex_csprng_128_plus", idempotency_key=key, raw_envelope=env1_retry)
+        disp2, d2 = adj.adjudicate(identity_6d_digest=ns1, key_profile="hex_csprng_128_plus", idempotency_key=key, raw_envelope=env1_retry)
         self.assertEqual((disp2, d2), ("DUPLICATE", d1))
 
         conflict_env = json.loads(json.dumps(self.gv01_obj))
         conflict_env["effect_payload"]["priority"] = 99
         with self.assertRaises(CanonReplayError) as conflict:
-            adj.adjudicate(namespace_5d_digest=ns1, key_profile="hex_csprng_128_plus", idempotency_key=key, raw_envelope=json.dumps(conflict_env))
+            adj.adjudicate(identity_6d_digest=ns1, key_profile="hex_csprng_128_plus", idempotency_key=key, raw_envelope=json.dumps(conflict_env))
         self.assertEqual(conflict.exception.code, "ERR_CANON_REPLAY_DIGEST_CONFLICT")
         self.assertEqual(adj.ledger[ns1]["digest"], d1)
 
@@ -463,3 +500,19 @@ class TestPG603CanonicalDeclarationContract(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_rfc8785_es_number_serialization_boundaries() -> None:
+    assert jcs_serialize(0.0) == "0"
+    assert jcs_serialize(-0.0) == "0"
+    assert jcs_serialize(1e-6) == "0.000001"
+    assert jcs_serialize(1e-5) == "0.00001"
+    assert jcs_serialize(1e-7) == "1e-7"
+    assert jcs_serialize(1.5e-7) == "1.5e-7"
+    assert jcs_serialize(1e20) == "100000000000000000000"
+    assert jcs_serialize(1e21) == "1e+21"
+    assert jcs_serialize(1e-30) == "1e-30"
+    assert jcs_serialize(1e30) == "1e+30"
+    assert jcs_serialize(-1e-7) == "-1e-7"
+    assert jcs_serialize(3.14) == "3.14"
+    assert jcs_serialize(100.0) == "100"

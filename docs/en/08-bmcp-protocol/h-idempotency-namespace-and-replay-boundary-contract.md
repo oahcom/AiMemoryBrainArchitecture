@@ -131,7 +131,7 @@ The lookup key is the exact encoded tuple, or a collision-resistant digest of th
 1. The initiating Producer/Client generates one opaque key before first send and retains it across retry/reconnect.
 2. H MUST NOT mint a new key merely because of timeout, lost ACK or reconnect.
 3. Each transport execution receives a fresh H Attempt ID.
-4. The key profile must provide collision-resistant uniqueness appropriate to deployment. Key generation MUST use RFC 9562 UUIDv7/UUIDv4 or unpadded Base64URL encoding of at least 128 bits of CSPRNG entropy; JSON Schema validates shape but cannot prove entropy provenance.
+4. The key profile must provide collision-resistant uniqueness appropriate to deployment. Key generation MUST use unpadded Base64URL encoding of at least 128 bits of CSPRNG entropy (or another PG6-03 permitted >=128-bit CSPRNG key profile); raw RFC 9562 UUIDv4 (122 random bits) and UUIDv7 (at most 74 random bits) are explicitly rejected. JSON Schema validates shape but cannot prove entropy provenance.
 5. Namespace components must use the canonical, unambiguous, versioned, length-delimited tuple encoding defined in §3.2. Ambiguous delimiter concatenation is prohibited.
 6. The same raw key under another authority, tenant/scope, principal, tool or operation kind is a different identity and MUST NOT resolve to, disclose or mutate the first identity's receipt or operation. Same full tuple with a different request digest is Conflict, not a second operation.
 7. A key must not be derived solely from mutable Session ID, Agent display name, timestamp, payload digest or Attempt ID.
@@ -161,7 +161,7 @@ The earlier five-field and eight-field tuples are superseded. No caller, validat
 | owner_id | Resolve (tenant_id, authority_ref, principal_ref) through the authoritative owner registry to one stable owner ID. The registry mapping is injective over distinct authorization subjects. | Distinct principals, or the same principal under distinct authorities, MUST NOT share an owner_id within a tenant. A display name, agent name, session, or tool is not an owner ID. |
 | namespace | Resolve (authority_ref, tool_ref, scope_ref) through the authoritative namespace registry to one stable namespace ID. The binding includes the tool and canonical scope; an unproven scope alias is not equivalent. | Different tools or scopes cannot alias unless the registry proves they are the same canonical namespace under the same authority. |
 | operation_type | The registered stable operation-kind identifier for the semantic command within the resolved namespace. | Different semantic operations MUST have distinct operation types; unknown or unregistered values fail closed. |
-| idempotency_key | Caller-generated opaque token; UUIDv7/UUIDv4 or unpadded URL-safe Base64 encoding of at least 128 bits of cryptographically secure entropy. | Key syntax is validated before lookup; the raw key is never a global lookup key. |
+| idempotency_key | Caller-generated opaque token; unpadded URL-safe Base64 encoding of at least 128 bits of CSPRNG entropy (raw UUIDv4 with 122 random bits and UUIDv7 with <=74 random bits are rejected). | Key syntax is validated before lookup; the raw key is never a global lookup key. |
 | schema_major | Positive integer major version of the request/receipt contract. | Different major versions are different identities; no implicit cross-major replay. |
 
 Normative identity projection: authority_ref and principal_ref are authenticated authorization inputs mapped injectively to owner_id; tool_ref and scope_ref are authenticated/authorized namespace inputs mapped to namespace; the operation registry maps the semantic command to operation_type. The mapping MUST be deterministic, stable for the replay horizon, registry-authoritative, and performed before the first ledger lookup. Missing, ambiguous, unauthorized, stale, or unavailable mapping material MUST reject admission as UNKNOWN or INVALID; no default or lossy fallback is permitted.
@@ -172,7 +172,7 @@ The protocol-domain discriminator is fixed by the BMCP contract family, and key-
 
 ### 3.6 Key, conflict, tombstone and receipt-signature profile
 
-The H key MUST be UUIDv7/UUIDv4 (RFC 9562) or unpadded URL-safe Base64 with ASCII length 22–128 and at least 128 bits of CSPRNG entropy. Same six-tuple and same request_digest_sha256 resolves to the original receipt; same six-tuple and different digest MUST return IDEMPOTENCY_PAYLOAD_CONFLICT (HTTP 422 or equivalent BMCP error) without modifying the original receipt. A different six-tuple is isolated, not a conflict against the other tuple.
+The H key MUST be unpadded URL-safe Base64 with ASCII length 22–128 encoding at least 128 bits of CSPRNG entropy (or another PG6-03 permitted >=128-bit CSPRNG key profile); raw UUIDv4 (122 random bits) and UUIDv7 (<=74 random bits) MUST be rejected. Same six-tuple and same request_digest_sha256 resolves to the original receipt; same six-tuple and different digest MUST return IDEMPOTENCY_PAYLOAD_CONFLICT (HTTP 422 or equivalent BMCP error) without modifying the original receipt. A different six-tuple is isolated, not a conflict against the other tuple.
 
 The replay tombstone expiry is admission-relative and immutable. The receipt MUST include receipt_id, request_digest_sha256, tombstone_expires_at_utc, issuer_authority_id, issuer_key_id, and signature_b64u. Receipt signing MUST use the shared PG1-04 profile: RFC 8785 JCS canonicalization and Ed25519; H MUST NOT define a private signature envelope or alternate algorithm. I-authoritative key/authority status is checked at issuance and every protected replay disclosure. Signature verification authenticates immutable receipt bytes; it does not replace current authorization or D Fence currentness.
 
@@ -232,7 +232,7 @@ tenant_id: <canonical tenant ID>
 owner_id: <injectively mapped authorized owner ID>
 namespace: <authority/tool/scope registry namespace ID>
 operation_type: <registered semantic operation type>
-idempotency_key: <RFC 9562 UUIDv7/UUIDv4 or >=128-bit Base64URL token>
+idempotency_key: <unpadded >=128-bit CSPRNG Base64URL token (UUIDv4/UUIDv7 rejected)>
 schema_major: <positive integer>
 request_digest_sha256: <64 lowercase hexadecimal characters>
 tombstone_expires_at_utc: <immutable admission-relative UTC timestamp>

@@ -131,7 +131,7 @@ document_metadata:
 1. 发起操作的 Producer/Client 在首次发送前生成一个 opaque key，并在重试/重连中保留。
 2. 不得仅因 timeout、ACK 丢失或 reconnect 由 H 生成新 Key。
 3. 每次传输执行分配新的 H Attempt ID。
-4. Key generation MUST 使用 RFC 9562 UUIDv7/UUIDv4，或至少具有 128 位 CSPRNG 熵的无填充 Base64URL；JSON Schema 仅校验格式，不能证明熵来源。
+4. Key generation MUST 使用至少具有 128 位 CSPRNG 熵的无填充 Base64URL（或其他 PG6-03 允许的 >=128 位 CSPRNG 密钥配置）；明确拒绝仅有 122 位随机熵的原始 UUIDv4 与至多 74 位随机熵的原始 UUIDv7。JSON Schema 仅校验格式，不能证明熵来源。
 5. Namespace 组件必须使用 §3.2 定义的规范、无歧义、带版本、长度分隔的元组编码。禁止有歧义的分隔符拼接。
 6. 不同 authority、tenant/scope、principal、tool 或 operation kind 下相同裸 Key 是不同身份，并且 MUST NOT 解析到、披露或修改第一个身份的回执或操作。同一完整元组但 request digest 不同则是 Conflict，不是第二个操作。
 7. Key 不得仅由可变 Session ID、Agent 展示名、时间戳、payload digest 或 Attempt ID 派生。
@@ -161,7 +161,7 @@ HIdempotencyIdentity = (tenant_id, owner_id, namespace, operation_type, idempote
 | owner_id | 通过权威 owner registry 将 (tenant_id, authority_ref, principal_ref) 映射为一个稳定 owner ID。该映射对不同授权主体必须为单射。 | 同一租户内，不同 principal 或同一 principal 在不同 authority 下不得共享 owner_id。显示名称、agent 名称、session 或 tool 均不是 owner ID。 |
 | namespace | 通过权威 namespace registry 将 (authority_ref, tool_ref, scope_ref) 映射为稳定 namespace ID。绑定必须包含 tool 与规范 scope；未经证明的 scope 别名不等价。 | 不同 tool 或 scope 不得别名映射，除非 registry 证明其在同一 authority 下属于同一规范 namespace。 |
 | operation_type | 已解析 namespace 内，语义命令对应的已注册稳定 operation-kind 标识。 | 不同语义操作必须使用不同 operation type；未知或未注册值 fail-closed。 |
-| idempotency_key | 调用方生成的不透明 token；采用 UUIDv7/UUIDv4，或至少 128 位密码学安全随机熵的无填充 URL-safe Base64 编码。 | 查找前必须校验 key 语法；原始 key 永远不是全局查找键。 |
+| idempotency_key | 调用方生成的不透明 token；采用至少 128 位密码学安全随机熵（CSPRNG）的无填充 URL-safe Base64 编码（明确拒绝 122 位随机熵的 UUIDv4 与 <=74 位随机熵的 UUIDv7）。 | 查找前必须校验 key 语法；原始 key 永远不是全局查找键。 |
 | schema_major | 请求/收据契约的正整数主版本。 | 不同主版本属于不同身份；禁止隐式跨主版本重放。 |
 
 规范身份投影：authority_ref 与 principal_ref 是经过认证的授权输入，并以单射方式映射到 owner_id；tool_ref 与 scope_ref 是经过认证/授权的 namespace 输入，并映射到 namespace；operation registry 将语义命令映射到 operation_type。映射必须确定性、稳定覆盖整个重放期限、由 registry 权威提供，并在首次 ledger 查找前完成。映射材料缺失、歧义、未授权、过期或不可用时，必须以 UNKNOWN 或 INVALID 拒绝 admission；禁止默认值或有损回退。
@@ -172,7 +172,7 @@ protocol-domain discriminator 由 BMCP 契约族固定，key-profile 是校验�
 
 ### 3.6 Key、冲突、墓碑与收据签名配置
 
-H key 必须采用 UUIDv7/UUIDv4（RFC 9562），或 ASCII 长度 22–128 且至少具有 128 位 CSPRNG 熵的无填充 URL-safe Base64。六元组相同且 request_digest_sha256 相同，必须解析到原收据；六元组相同但 digest 不同，必须返回 IDEMPOTENCY_PAYLOAD_CONFLICT（HTTP 422 或等价 BMCP 错误），不得修改原收据。六元组不同属于隔离的独立身份，不得与另一元组发生冲突比较。
+H key 必须采用 ASCII 长度 22–128 且至少具有 128 位 CSPRNG 熵的无填充 URL-safe Base64（或其他 PG6-03 允许的 >=128 位 CSPRNG 密钥配置），并明确拒绝原始 UUIDv4（122 位随机熵）与 UUIDv7（<=74 位随机熵）。六元组相同且 request_digest_sha256 相同，必须解析到原收据；六元组相同但 digest 不同，必须返回 IDEMPOTENCY_PAYLOAD_CONFLICT（HTTP 422 或等价 BMCP 错误），不得修改原收据。六元组不同属于隔离的独立身份，不得与另一元组发生冲突比较。
 
 重放墓碑到期时间相对于 admission 计算且不可变。收据必须包含 receipt_id、request_digest_sha256、tombstone_expires_at_utc、issuer_authority_id、issuer_key_id 与 signature_b64u。收据签名必须采用共享 PG1-04 配置：RFC 8785 JCS 规范化与 Ed25519；H 不得定义私有签名封装或替代算法。每次签发及受保护的重放披露均须检查 I 权威的 key/authority 状态。签名验证仅认证不可变收据字节，不替代当前授权或 D Fence 当前性检查。
 
@@ -230,7 +230,7 @@ tenant_id: <canonical tenant ID>
 owner_id: <injectively mapped authorized owner ID>
 namespace: <authority/tool/scope registry namespace ID>
 operation_type: <registered semantic operation type>
-idempotency_key: <RFC 9562 UUIDv7/UUIDv4 or >=128-bit Base64URL token>
+idempotency_key: <unpadded >=128-bit CSPRNG Base64URL token (UUIDv4/UUIDv7 rejected)>
 schema_major: <positive integer>
 request_digest_sha256: <64 lowercase hexadecimal characters>
 tombstone_expires_at_utc: <immutable admission-relative UTC timestamp>

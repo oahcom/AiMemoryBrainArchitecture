@@ -51,7 +51,7 @@ document_metadata:
 # Canonical Declaration JCS/I-JSON 规范化、128-bit 幂等键熵值与 Ed25519 域分离回执契约（`PG6-03`）
 
 - 源规范：[根级完整规范文档](../../../08-bmcp-protocol/canonical-declaration-jcs-and-receipt-crypto-profile-contract.md)
-- 源文件版本：37c1421d3d5856d24b4a824f62efea624892b5d8
+- 源文件版本：e263cfeb02a64861e6f49984c4fd81dfdf89472b
 - 英文对应：[Canonical Declaration JCS/I-JSON Profile, 128-Bit Idempotency Entropy, and Ed25519 Domain-Separated Receipt Contract](../../en/08-bmcp-protocol/canonical-declaration-jcs-and-receipt-crypto-profile-contract.md)
 - 状态：`Under-Review` / `Unverified`（符合 `I-22` `[TO_VALIDATE]`；面向 Issue `#3630` / `PG6-03` 的 Stage-1 纯架构规范契约；Owner H 主责，Owner A/C/D/G/I 联合会签；绑定 `I-10`、`I-13`、`I-16`、`I-20`、`I-22`、`I-23`、`I-24`，零 `crates/**` 修改）。
 
@@ -65,7 +65,7 @@ document_metadata:
   - `07-agent-integration/adapter-capability-tiers.md`（L218–225）。
 
 ### 1.2 非重叠委托边界
-- **5D `IdempotencyNamespace`（`PG4-02`）**：五维元组 `(authority_ref, tenant_or_scope_ref, operation_kind, key_profile, idempotency_key)` 及其无歧义定长规范编码继续由 `PG4-02` 归属。本契约仅消费 `namespace_5d_digest = hex_lower(SHA-256(PG4_02_CANONICAL_TUPLE_BYTES))`（64 位小写十六进制）。严禁将 Agent 身份或 Session 身份作为隐式命名空间维度。
+- **6D `HIdempotencyIdentity`（`PG4-02`）**：权威六维元组 `(tenant_id, owner_id, namespace, operation_type, idempotency_key, schema_major)`（Owner 裁决 `#3324`，废除旧 5D/8D 元组）及其无歧义定长规范编码继续由 `PG4-02`（§3.5）归属。本契约仅消费 `identity_6d_digest = hex_lower(SHA-256(PG4_02_CANONICAL_TUPLE_BYTES))`（64 位小写十六进制）。严禁将 Agent 身份或 Session 身份作为隐式身份维度。
 - **Compiler `CandidateEnvelope`（`CM17-04`）**：委托 `CM17-04`，本契约不重复定义。
 - **ForgetFence 与 `Applied` 权威边界**：Owner D 归属 ForgetFence（`I-20`），Owner I 归属权限复核（`I-13`），Owner G 归属 `Applied`（`I-10`）。合法的 H 层 Ed25519 回执仅证明 H 层回执真实性，绝不可替代 I 鉴权、D ForgetFence 时效性或 G `Applied` 确认。
 
@@ -73,7 +73,7 @@ document_metadata:
 | 不变量 | 在 `PG6-03` 中的约束 |
 |---|---|
 | `I-10` | H 准入/重放回执严禁提升为 `Applied`；必须具备显式 Adapter ACK。 |
-| `I-13` | `tenant_or_scope_ref` 参与规范摘要与 `namespace_5d_digest`；跨 Scope 回执重放一律 fail-closed。 |
+| `I-13` | `tenant_or_scope_ref` 参与规范摘要与 `identity_6d_digest`；跨 Scope 回执重放一律 fail-closed。 |
 | `I-16` | 确定性 JCS 摘要 + 128-bit CSPRNG 幂等键 + 单路径 `NEW \| DUPLICATE \| CONFLICT` 保障重试幂等性。 |
 | `I-20` | `target_set_binding` 及可选 `forget_fence_binding` 参与规范摘要；重放披露前必须复核 D ForgetFence。 |
 | `I-22` | 跨运行时一致性与生产就绪显式保持 `[TO_VALIDATE]` / `Unverified`，直至毕业门禁全部闭环。 |
@@ -123,8 +123,8 @@ canonical_declaration_digest = hex_lower(SHA-256(DOMAIN_PREFIX || JCS_BYTES))   
 
 ### 3.2 Ed25519 域分离回执签名（RFC 8032）
 - **支持配置**：`ed25519-domsep-v1`（必选基线：`SIGNING_INPUT = ASCII("AIMBA:ED25519_DOMSEP:V1") || 0x00 || uint8(len(ctx_bytes)) || ctx_bytes || uint32_be(len(receipt_jcs_bytes)) || receipt_jcs_bytes`）以及可选 `ed25519ctx-v1`。
-- **域分离上下文**：`AIMBA:BMCP:RECEIPT:V1|<env_id>|<namespace_5d_digest>|<operation_kind>`（严格 `<= 255` UTF-8 字节；组件非空可打印 ASCII 且不含 `|`；`<namespace_5d_digest>` 匹配 `^[0-9a-f]{64}$`）。
-- **Fail-Closed 验签**：验证方必须基于本地权威状态（`local_env_id`、`local_namespace_5d_digest`、`local_operation_kind`）重建 `domain_separation_context`，严禁信任回执自报上下文。任意验签失败、跨上下文重放、未知/已吊销密钥或 `len(ctx) > 255` 一律返回 `ERR_CANON_REPLAY_RECEIPT_SIG_INVALID`。
+- **域分离上下文**：`AIMBA:BMCP:RECEIPT:V1|<env_id>|<identity_6d_digest>|<operation_kind>`（严格 `<= 255` UTF-8 字节；组件非空可打印 ASCII 且不含 `|`；`<identity_6d_digest>` 匹配 `^[0-9a-f]{64}$`）。
+- **Fail-Closed 验签**：验证方必须基于本地权威状态（`local_env_id`、`local_identity_6d_digest`、`local_operation_kind`）重建 `domain_separation_context`，严禁信任回执自报上下文。任意验签失败、跨上下文重放、未知/已吊销密钥或 `len(ctx) > 255` 一律返回 `ERR_CANON_REPLAY_RECEIPT_SIG_INVALID`。
 
 ---
 
@@ -132,13 +132,13 @@ canonical_declaration_digest = hex_lower(SHA-256(DOMAIN_PREFIX || JCS_BYTES))   
 
 - **`forbid_h_side_bypass_branch`**：`true`。C 与 H 必须在完成 §2.1 + §3.1 + §2.2/§2.3 前置校验后共享唯一权威 `NEW | DUPLICATE | CONFLICT` 裁决管线，严禁任何 H 侧旁路分支。
 
-| 5D 台账已有记录 | 摘要比对 | 存储生命周期状态 | 权威裁决结果 | 必选动作与错误码 |
+| 6D 台账已有记录 | 摘要比对 | 存储生命周期状态 | 权威裁决结果 | 必选动作与错误码 |
 |---|---|---|---|---|
-| 无 | N/A | N/A | **`NEW`** | 持久化预留 5D 元组与摘要；准入逻辑操作；签发域分离 Ed25519 回执。 |
+| 无 | N/A | N/A | **`NEW`** | 持久化预留 6D 元组与摘要；准入逻辑操作；签发域分离 Ed25519 回执。 |
 | 存在 | 相等（`d_in == d_stored`） | `SUCCEEDED` 或 `FAILED` | **`DUPLICATE`** | 校验回执签名（§3.2）；披露前复核当前 I 鉴权与 D ForgetFence；返回原不可变回执；零二次副作用。 |
 | 存在 | 相等（`d_in == d_stored`） | `PENDING`（在途） | **`DUPLICATE`（在途）** | 严禁启动二次逻辑执行；返回 `ERR_CANON_REPLAY_IN_FLIGHT_RETRYABLE`。 |
 | 存在 | 不等（`d_in != d_stored`） | 任意状态 | **`CONFLICT`** | fail-closed 返回 `ERR_CANON_REPLAY_DIGEST_CONFLICT`；保留双方声明证据；严禁覆写原绑定。 |
-| 不同 5D 元组（相同 `message_id` / `correlation_id`） | N/A | N/A | 按各自 5D 元组独立裁决 | 跨不同 5D 元组复用 `message_id` 或 `correlation_id` 本身不构成冲突（仍须满足 `idempotency_key != message_id`）。 |
+| 不同 6D 元组（相同 `message_id` / `correlation_id`） | N/A | N/A | 按各自 6D 元组独立裁决 | 跨不同 6D 元组复用 `message_id` 或 `correlation_id` 本身不构成冲突（仍须满足 `idempotency_key != message_id`）。 |
 
 ---
 
@@ -152,8 +152,8 @@ canonical_declaration_digest = hex_lower(SHA-256(DOMAIN_PREFIX || JCS_BYTES))   
 | `ERR_CANON_REPLAY_SCHEMA_VIOLATION` | 缺失必填白名单字段、出现未声明顶层字段或类型/枚举非法 | 否 | 无 |
 | `ERR_CANON_REPLAY_KEY_ENTROPY_LOW` | CSPRNG 熵 `< 128` 位、原始 UUIDv4（122-bit）、原始 UUIDv7（`<= 74`-bit）或语法非法 | 否 | 无 |
 | `ERR_CANON_REPLAY_MESSAGE_ID_AS_KEY` | `idempotency_key == message_id` | 否 | 无 |
-| `ERR_CANON_REPLAY_DIGEST_CONFLICT` | 同一 5D `IdempotencyNamespace` 绑定了不同的 `canonical_declaration_digest` | 否 | 仅记录冲突审计 |
-| `ERR_CANON_REPLAY_IN_FLIGHT_RETRYABLE` | 同一 5D 元组与相同摘要命中 `PENDING` 在途操作 | 是（需新 `message_id`/`attempt_number`） | 无 |
+| `ERR_CANON_REPLAY_DIGEST_CONFLICT` | 同一 6D `HIdempotencyIdentity` 绑定了不同的 `canonical_declaration_digest` | 否 | 仅记录冲突审计 |
+| `ERR_CANON_REPLAY_IN_FLIGHT_RETRYABLE` | 同一 6D 元组与相同摘要命中 `PENDING` 在途操作 | 是（需新 `message_id`/`attempt_number`） | 无 |
 | `ERR_CANON_REPLAY_RECEIPT_SIG_INVALID` | Ed25519 验签失败、跨上下文重放、未知/已吊销密钥或 `len(ctx) > 255` | 否 | 无 |
 
 ---
@@ -228,10 +228,10 @@ canonical_declaration_digest = hex_lower(SHA-256(DOMAIN_PREFIX || JCS_BYTES))   
 | `GV-PG6-03-01` | 基线白名单（`schema_version="1.2.17"`、`authority_ref="auth.h.prod"`、`tenant_or_scope_ref="scope:tenant-alpha/ns-01"`、`operation_kind="memory.commit"`、`target_set_digest="a"*64`、`effect_payload={"op":"upsert","priority":1,"z":true,"a":"café"}`） | `canonical_declaration_digest = 278e2dcc412eac83bd57f9b1a29aec6c8f0c2b2e1e99ce658abda98489ddb28a` |
 | `GV-PG6-03-02` | 排除集不变性：在 `GV-PG6-03-01` 上增改全部 6 个排除字段 | 逐字节相同摘要 `278e2dcc412eac83bd57f9b1a29aec6c8f0c2b2e1e99ce658abda98489ddb28a` |
 | `GV-PG6-03-03` | UTF-16 码元排序（`effect_payload={"\uE000":2,"\U0001F600":1}`、`target_set_digest="b"*64`） | `\U0001F600` 排在 `\uE000` 之前；摘要 `7109e14041bb35a3ca69cff70b31999ecc061a299febc2bb5e8d4d441bd69f61` |
-| `GV-PG6-03-04` | 白名单载荷变更（`GV-PG6-03-01` 中 `effect_payload.priority` `1 -> 2`） | 不同摘要 `1c959260f0b26e37325318b778d7a8a05e762c0519c8437102a6961e342821b5` -> 同 5D 键触发 `ERR_CANON_REPLAY_DIGEST_CONFLICT` |
+| `GV-PG6-03-04` | 白名单载荷变更（`GV-PG6-03-01` 中 `effect_payload.priority` `1 -> 2`） | 不同摘要 `1c959260f0b26e37325318b778d7a8a05e762c0519c8437102a6961e342821b5` -> 同 6D 键触发 `ERR_CANON_REPLAY_DIGEST_CONFLICT` |
 | `GV-PG6-03-05` | 恶意 I-JSON：重复键、非 NFC（`"cafe\u0301"`）、孤立代理项（`"\uD800"`）、`-0.0`、`9007199254740992`（`2^53`） | `ERR_CANON_REPLAY_DUPLICATE_KEY` / `ERR_CANON_REPLAY_UNICODE_INVALID` / `ERR_CANON_REPLAY_NUMBER_INVALID` |
 | `GV-PG6-03-06` | 熵值与键隔离：原始 UUIDv4、原始 UUIDv7 或 `idempotency_key == message_id` | `ERR_CANON_REPLAY_KEY_ENTROPY_LOW` / `ERR_CANON_REPLAY_MESSAGE_ID_AS_KEY` |
-| `GV-PG6-03-07` | Ed25519 `ed25519-domsep-v1`（种子 `00..1f`、公钥 `03a107bff3ce10be1d70dd18e74bc09967e4d6309ba50d5f1ddc8664125531b8`、`env_id="prod-jp-1"`、`ns5d=a4fe4fca5d83e23de8fa063ede45cb1e032dda52f3a0d740f702746deab8bbf8`、`ctx_len=110`） | 合法签名 `c6e21557d296133ac0b250c4be4f4dee14a832f492c29fa3db6c471337f4a8b6ca4590836b187cd324478dcccd6297a9fbbae3d3f5e80f9bb14f00d1bdc70e0b`；跨上下文或 `len(ctx) > 255` -> `ERR_CANON_REPLAY_RECEIPT_SIG_INVALID` |
+| `GV-PG6-03-07` | Ed25519 `ed25519-domsep-v1`（种子 `00..1f`、公钥 `03a107bff3ce10be1d70dd18e74bc09967e4d6309ba50d5f1ddc8664125531b8`、`env_id="prod-jp-1"`、`id6d=a4fe4fca5d83e23de8fa063ede45cb1e032dda52f3a0d740f702746deab8bbf8`、`ctx_len=110`） | 合法签名 `1d0709592d0443a7d1f77ecd71640efa132d5e4b941f59b3047bec20a9dfea8324c4e18cff1445d6df40e8564e798a6052a23bcb3fbc455870148403df611a00`；跨上下文或 `len(ctx) > 255` -> `ERR_CANON_REPLAY_RECEIPT_SIG_INVALID` |
 
 ---
 
@@ -242,7 +242,7 @@ canonical_declaration_digest = hex_lower(SHA-256(DOMAIN_PREFIX || JCS_BYTES))   
 | `GATE-PG6-03-01` | 注入重复键、非 NFC、孤立代理项、`-0.0` 与 `2^53` 越界整数，必须触发 `ERR_CANON_REPLAY_DUPLICATE_KEY` / `ERR_CANON_REPLAY_UNICODE_INVALID` / `ERR_CANON_REPLAY_NUMBER_INVALID`。 | 参考模型已测（生产运行时 `OPEN`） |
 | `GATE-PG6-03-02` | 仅变更 6 个排除字段时 `SHA-256` 逐字节不变；变更任一白名单字段触发 `ERR_CANON_REPLAY_DIGEST_CONFLICT`。 | 参考模型已测（生产运行时 `OPEN`） |
 | `GATE-PG6-03-03` | 原始 UUIDv4 / UUIDv7 或 `idempotency_key == message_id` 触发 `ERR_CANON_REPLAY_KEY_ENTROPY_LOW` / `ERR_CANON_REPLAY_MESSAGE_ID_AS_KEY`。 | 参考模型已测（生产运行时 `OPEN`） |
-| `GATE-PG6-03-04` | 跨 `env_id` / `namespace_5d_digest` 重放合法回执签名或域上下文 `> 255` 字节触发 `ERR_CANON_REPLAY_RECEIPT_SIG_INVALID`。 | 参考模型已测（生产运行时 `OPEN`） |
+| `GATE-PG6-03-04` | 跨 `env_id` / `identity_6d_digest` 重放合法回执签名或域上下文 `> 255` 字节触发 `ERR_CANON_REPLAY_RECEIPT_SIG_INVALID`。 | 参考模型已测（生产运行时 `OPEN`） |
 | `GATE-PG6-03-05` | 静态与模型检查确认 C 与 H 共享 `SinglePathReplayDispositionAdjudicationV1`（`forbid_h_side_bypass_branch: true`），无 H 侧旁路。 | 参考模型已测（生产运行时 `OPEN`） |
 | `GATE-PG6-03-06` | `docs/en/` 与 `docs/zh-CN/` 镜像在 Schema、9 项错误码、7 项黄金向量与 `GATE-PG6-03-01..06` 上 100% 一致（`I-23`/`I-24`）。 | 自动化 CI 已验证 |
 

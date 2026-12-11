@@ -64,7 +64,7 @@ document_metadata:
   - `07-agent-integration/adapter-capability-tiers.md` (L218–225).
 
 ### 1.2 Non-Overlapping Delegation Boundaries
-- **5D `IdempotencyNamespace` (`PG4-02`)**: The five-dimensional tuple `(authority_ref, tenant_or_scope_ref, operation_kind, key_profile, idempotency_key)` and its unambiguous length-delimited canonical tuple encoding remain owned by `PG4-02` (`08-bmcp-protocol/h-idempotency-namespace-and-replay-boundary-contract.md`). This contract consumes `namespace_5d_digest = hex_lower(SHA-256(PG4_02_CANONICAL_TUPLE_BYTES))` (64 lowercase hex characters). Agent identity and Session identity MUST NOT be added as implicit namespace dimensions.
+- **6D `HIdempotencyIdentity` (`PG4-02`)**: The authoritative six-dimensional tuple `(tenant_id, owner_id, namespace, operation_type, idempotency_key, schema_major)` (Owner ruling `#3324`; superseding legacy 5D/8D tuples) and its unambiguous length-delimited canonical tuple encoding remain owned by `PG4-02` (`08-bmcp-protocol/h-idempotency-namespace-and-replay-boundary-contract.md` §3.5). This contract consumes `identity_6d_digest = hex_lower(SHA-256(PG4_02_CANONICAL_TUPLE_BYTES))` (64 lowercase hex characters). Agent identity and Session identity MUST NOT be added as implicit identity dimensions.
 - **Compiler `CandidateEnvelope` (`CM17-04`)**: Owned by `CM17-04`; not redefined here.
 - **ForgetFence & `Applied` Authority**: ForgetFence currentness proof semantics belong to Owner D (`I-20`), authorization rechecks belong to Owner I (`I-13`), and `Applied` ledger advancement requires explicit Adapter ACK under Owner G (`I-10`). A valid H-layer Ed25519 receipt proves H receipt authenticity only and NEVER substitutes for I authorization, D ForgetFence currentness, or G `Applied`.
 
@@ -72,7 +72,7 @@ document_metadata:
 | Invariant | Binding in `PG6-03` |
 |---|---|
 | `I-10` | H admission/replay receipt MUST NOT be promoted to `Applied`; explicit Adapter ACK remains mandatory. |
-| `I-13` | `tenant_or_scope_ref` participates in the canonical digest and `namespace_5d_digest`; cross-scope receipt replay fails closed. |
+| `I-13` | `tenant_or_scope_ref` participates in the canonical digest and `identity_6d_digest`; cross-scope receipt replay fails closed. |
 | `I-16` | Deterministic JCS digest + 128-bit CSPRNG key + single-path `NEW \| DUPLICATE \| CONFLICT` guarantees retry idempotency. |
 | `I-20` | `target_set_binding` and optional `forget_fence_binding` participate in the canonical declaration digest; replay disclosure rechecks D ForgetFence. |
 | `I-22` | Cross-runtime parity and production conformance remain explicitly `[TO_VALIDATE]` / `Unverified` until graduation gates close. |
@@ -115,7 +115,7 @@ DOMAIN_PREFIX = 0x41 0x49 0x4D 0x42 0x41 0x3A 0x43 0x41 0x4E 0x4F 0x4E 0x5F 0x44
               = ASCII("AIMBA:CANON_DECL:V1") || 0x00   (20 bytes)
 canonical_declaration_digest = hex_lower(SHA-256(DOMAIN_PREFIX || JCS_BYTES))   (64 lowercase hex chars)
 ```
-Mutating any subset of the 6 excluded fields MUST preserve a byte-identical `canonical_declaration_digest`. Mutating any allowlisted field MUST produce a distinct digest and trigger `ERR_CANON_REPLAY_DIGEST_CONFLICT` when reused under the same 5D `IdempotencyNamespace`.
+Mutating any subset of the 6 excluded fields MUST preserve a byte-identical `canonical_declaration_digest`. Mutating any allowlisted field MUST produce a distinct digest and trigger `ERR_CANON_REPLAY_DIGEST_CONFLICT` when reused under the same 6D `HIdempotencyIdentity`.
 
 ---
 
@@ -149,31 +149,31 @@ Mutating any subset of the 6 excluded fields MUST preserve a byte-identical `can
   - `ed25519ctx-v1` (**optional**): RFC 8032 §5.1.6 Ed25519ctx with `context = ctx_bytes` (`1 <= len(ctx_bytes) <= 255`) and `message = receipt_jcs_bytes`.
 - **Domain Separation Context (`domain_separation_context`)**:
   ```text
-  AIMBA:BMCP:RECEIPT:V1|<env_id>|<namespace_5d_digest>|<operation_kind>
+  AIMBA:BMCP:RECEIPT:V1|<env_id>|<identity_6d_digest>|<operation_kind>
   ```
   - Strict byte length: `len(ctx_bytes) <= 255` UTF-8 bytes (aligned with RFC 8032 Ed25519ctx maximum context length). Exceeding 255 bytes MUST fail closed with `ERR_CANON_REPLAY_RECEIPT_SIG_INVALID`.
-  - Delimiter hygiene: `<env_id>`, `<namespace_5d_digest>`, and `<operation_kind>` MUST be non-empty printable ASCII (`0x21..0x7E`), MUST NOT contain `|` (`0x7C`), and `<namespace_5d_digest>` MUST match `^[0-9a-f]{64}$`.
+  - Delimiter hygiene: `<env_id>`, `<identity_6d_digest>`, and `<operation_kind>` MUST be non-empty printable ASCII (`0x21..0x7E`), MUST NOT contain `|` (`0x7C`), and `<identity_6d_digest>` MUST match `^[0-9a-f]{64}$`.
 - **Fail-Closed Verification Rules**:
-  1. Verifier MUST reconstruct `domain_separation_context` from **local authoritative request/environment state** (`local_env_id`, `local_namespace_5d_digest`, `local_operation_kind`), NEVER trusting an untrusted context string copied from the receipt.
+  1. Verifier MUST reconstruct `domain_separation_context` from **local authoritative request/environment state** (`local_env_id`, `local_identity_6d_digest`, `local_operation_kind`), NEVER trusting an untrusted context string copied from the receipt.
   2. Public keys MUST be exact 32-byte Ed25519 keys resolved from an active, non-revoked `key_ref`; signatures MUST be exact 64-byte canonical RFC 8032 signatures (`S < L`).
-  3. Any verification failure, profile mismatch, cross-`env_id` replay, cross-`namespace_5d_digest` replay, cross-`operation_kind` replay, or context `> 255` bytes MUST fail closed with `ERR_CANON_REPLAY_RECEIPT_SIG_INVALID`.
+  3. Any verification failure, profile mismatch, cross-`env_id` replay, cross-`identity_6d_digest` replay, cross-`operation_kind` replay, or context `> 255` bytes MUST fail closed with `ERR_CANON_REPLAY_RECEIPT_SIG_INVALID`.
 
 ---
 
 ## 4. `SinglePathReplayDispositionAdjudicationV1`
 
 - **`forbid_h_side_bypass_branch`**: `true` (mandatory normative invariant).
-- **Single Authoritative Pipeline**: Both Owner C (Adapter/Delivery negotiation) and Owner H (BMCP protocol ledger) MUST execute the exact same ordered pre-checks (§2.1 -> §3.1 key isolation & entropy -> §2.2/§2.3 canonical digest) followed by one shared authoritative 5D `IdempotencyNamespace` ledger lookup producing `NEW | DUPLICATE | CONFLICT`.
+- **Single Authoritative Pipeline**: Both Owner C (Adapter/Delivery negotiation) and Owner H (BMCP protocol ledger) MUST execute the exact same ordered pre-checks (§2.1 -> §3.1 key isolation & entropy -> §2.2/§2.3 canonical digest) followed by one shared authoritative 6D `HIdempotencyIdentity` ledger lookup producing `NEW | DUPLICATE | CONFLICT`.
 - **Zero H-Side Bypass**: H MUST NOT bypass this table using `message_id`, `correlation_id`, in-memory caches, or transport-only receipt shortcuts.
 
 ### 4.1 Authoritative C/H Shared State Transition Table
-| Existing 5D Ledger Record | Digest Comparison | Stored Lifecycle State | Authoritative Disposition | Required Action & Error Code |
+| Existing 6D Ledger Record | Digest Comparison | Stored Lifecycle State | Authoritative Disposition | Required Action & Error Code |
 |---|---|---|---|---|
-| None | N/A | N/A | **`NEW`** | Durably reserve 5D tuple + `canonical_declaration_digest`; admit logical operation; issue domain-separated Ed25519 receipt. |
+| None | N/A | N/A | **`NEW`** | Durably reserve 6D tuple + `canonical_declaration_digest`; admit logical operation; issue domain-separated Ed25519 receipt. |
 | Exists | Equal (`d_in == d_stored`) | `SUCCEEDED` or `FAILED` | **`DUPLICATE`** | Verify receipt signature (§3.2); recheck current I authz & D ForgetFence before protected disclosure; return original immutable receipt; ZERO second side effect. |
 | Exists | Equal (`d_in == d_stored`) | `PENDING` (in-flight) | **`DUPLICATE` (in-flight)** | Do NOT start a second logical operation; return `ERR_CANON_REPLAY_IN_FLIGHT_RETRYABLE` (or existing `PENDING` receipt per caller contract). |
 | Exists | Unequal (`d_in != d_stored`) | Any (`PENDING`/`SUCCEEDED`/`FAILED`/tombstone) | **`CONFLICT`** | Fail closed with `ERR_CANON_REPLAY_DIGEST_CONFLICT`; preserve evidence of both declarations; NEVER mutate original binding. |
-| Different 5D tuple (same `message_id` / `correlation_id`) | N/A | N/A | Evaluated independently under its own 5D tuple | Repeated `message_id` or `correlation_id` across distinct 5D tuples is NOT by itself a conflict (subject to `idempotency_key != message_id`). |
+| Different 6D tuple (same `message_id` / `correlation_id`) | N/A | N/A | Evaluated independently under its own 6D tuple | Repeated `message_id` or `correlation_id` across distinct 6D tuples is NOT by itself a conflict (subject to `idempotency_key != message_id`). |
 
 ---
 
@@ -187,8 +187,8 @@ Mutating any subset of the 6 excluded fields MUST preserve a byte-identical `can
 | `ERR_CANON_REPLAY_SCHEMA_VIOLATION` | Missing required allowlist field, unknown top-level field, or invalid type/profile enum | No (fix schema) | None |
 | `ERR_CANON_REPLAY_KEY_ENTROPY_LOW` | `< 128` CSPRNG bits, raw UUIDv4 (122-bit), raw UUIDv7 (`<= 74`-bit), or invalid key grammar | No (mint new key) | None |
 | `ERR_CANON_REPLAY_MESSAGE_ID_AS_KEY` | `idempotency_key == message_id` | No (separate key) | None |
-| `ERR_CANON_REPLAY_DIGEST_CONFLICT` | Same 5D `IdempotencyNamespace` bound to a different `canonical_declaration_digest` | No (preserve binding) | Conflict audit only |
-| `ERR_CANON_REPLAY_IN_FLIGHT_RETRYABLE` | Same 5D tuple and same digest while original operation is `PENDING` | Yes (same key, fresh `message_id`/`attempt_number`) | None |
+| `ERR_CANON_REPLAY_DIGEST_CONFLICT` | Same 6D `HIdempotencyIdentity` bound to a different `canonical_declaration_digest` | No (preserve binding) | Conflict audit only |
+| `ERR_CANON_REPLAY_IN_FLIGHT_RETRYABLE` | Same 6D tuple and same digest while original operation is `PENDING` | Yes (same key, fresh `message_id`/`attempt_number`) | None |
 | `ERR_CANON_REPLAY_RECEIPT_SIG_INVALID` | Invalid Ed25519 signature, cross-context replay, revoked/unknown key, or `len(ctx) > 255` | No (fail closed) | None |
 
 ---
@@ -266,7 +266,7 @@ Mutating any subset of the 6 excluded fields MUST preserve a byte-identical `can
 | `GV-PG6-03-04` | Allowlist mutation (`effect_payload.priority` changed `1 -> 2` on `GV-PG6-03-01`) | Distinct digest `1c959260f0b26e37325318b778d7a8a05e762c0519c8437102a6961e342821b5` -> `ERR_CANON_REPLAY_DIGEST_CONFLICT` on same 5D key |
 | `GV-PG6-03-05` | Malicious I-JSON inputs: duplicate key (`{"a":1,"a":2}` / `{"a":1,"\u0061":2}`), non-NFC (`"cafe\u0301"`), lone surrogate (`"\uD800"`), `-0.0`, or `9007199254740992` (`2^53`) | Reject fail-closed: `ERR_CANON_REPLAY_DUPLICATE_KEY` / `ERR_CANON_REPLAY_UNICODE_INVALID` / `ERR_CANON_REPLAY_NUMBER_INVALID` |
 | `GV-PG6-03-06` | Entropy & key isolation: raw UUIDv4 (`550e8400-e29b-41d4-a716-446655440000`), raw UUIDv7 (`0193a8b0-7c4d-7e2f-8a1b-2c3d4e5f6a7b`), or `idempotency_key == message_id` | Reject fail-closed: `ERR_CANON_REPLAY_KEY_ENTROPY_LOW` / `ERR_CANON_REPLAY_MESSAGE_ID_AS_KEY` |
-| `GV-PG6-03-07` | Ed25519 `ed25519-domsep-v1` (test seed `00..1f`, pub `03a107bff3ce10be1d70dd18e74bc09967e4d6309ba50d5f1ddc8664125531b8`, `env_id="prod-jp-1"`, `ns5d=a4fe4fca5d83e23de8fa063ede45cb1e032dda52f3a0d740f702746deab8bbf8`, `ctx_len=110`) | Valid sig `c6e21557d296133ac0b250c4be4f4dee14a832f492c29fa3db6c471337f4a8b6ca4590836b187cd324478dcccd6297a9fbbae3d3f5e80f9bb14f00d1bdc70e0b`; cross-`env_id`/cross-`ns5d` replay or `len(ctx) > 255` -> `ERR_CANON_REPLAY_RECEIPT_SIG_INVALID` |
+| `GV-PG6-03-07` | Ed25519 `ed25519-domsep-v1` (test seed `00..1f`, pub `03a107bff3ce10be1d70dd18e74bc09967e4d6309ba50d5f1ddc8664125531b8`, `env_id="prod-jp-1"`, `id6d=a4fe4fca5d83e23de8fa063ede45cb1e032dda52f3a0d740f702746deab8bbf8`, `ctx_len=110`) | Valid sig `1d0709592d0443a7d1f77ecd71640efa132d5e4b941f59b3047bec20a9dfea8324c4e18cff1445d6df40e8564e798a6052a23bcb3fbc455870148403df611a00`; cross-`env_id`/cross-`ns5d` replay or `len(ctx) > 255` -> `ERR_CANON_REPLAY_RECEIPT_SIG_INVALID` |
 
 ---
 
@@ -277,7 +277,7 @@ Mutating any subset of the 6 excluded fields MUST preserve a byte-identical `can
 | `GATE-PG6-03-01` | Inject duplicate key, non-NFC Unicode, lone surrogate, `-0.0`, and `2^53` integer into canonicalization vector suite; MUST trigger `ERR_CANON_REPLAY_DUPLICATE_KEY` / `ERR_CANON_REPLAY_UNICODE_INVALID` / `ERR_CANON_REPLAY_NUMBER_INVALID`. | Reference-model tested (`OPEN` for production runtime) |
 | `GATE-PG6-03-02` | Mutate only `correlation_id`, `traceparent`, `message_id`, `attempt_number`, `transport_sent_at`, `receipt` -> byte-identical `SHA-256`; mutate any allowlisted field -> `ERR_CANON_REPLAY_DIGEST_CONFLICT`. | Reference-model tested (`OPEN` for production runtime) |
 | `GATE-PG6-03-03` | Submit raw UUIDv4 / UUIDv7 or `idempotency_key == message_id` -> `ERR_CANON_REPLAY_KEY_ENTROPY_LOW` / `ERR_CANON_REPLAY_MESSAGE_ID_AS_KEY`. | Reference-model tested (`OPEN` for production runtime) |
-| `GATE-PG6-03-04` | Replay valid Ed25519 receipt across `env_id` or `namespace_5d_digest`, or pass `domain_separation_context > 255` bytes -> `ERR_CANON_REPLAY_RECEIPT_SIG_INVALID`. | Reference-model tested (`OPEN` for production runtime) |
+| `GATE-PG6-03-04` | Replay valid Ed25519 receipt across `env_id` or `identity_6d_digest`, or pass `domain_separation_context > 255` bytes -> `ERR_CANON_REPLAY_RECEIPT_SIG_INVALID`. | Reference-model tested (`OPEN` for production runtime) |
 | `GATE-PG6-03-05` | Static & model check verifies C and H share `SinglePathReplayDispositionAdjudicationV1` (`forbid_h_side_bypass_branch: true`) with zero H-side bypass branches. | Reference-model tested (`OPEN` for production runtime) |
 | `GATE-PG6-03-06` | `docs/en/` and `docs/zh-CN/` mirrors match 100% on schema, all 9 error codes, all 7 golden vectors, and `GATE-PG6-03-01..06` (`I-23`/`I-24`). | Automated CI verified |
 
