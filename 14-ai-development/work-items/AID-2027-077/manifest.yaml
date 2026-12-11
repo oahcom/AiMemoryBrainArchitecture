@@ -45,6 +45,12 @@ evidence:
   implementation: NOT_APPLICABLE
 
 documentation:
+  - path: "04-memory-compiler/README.md"
+    relationship: reference
+  - path: "docs/en/04-memory-compiler/README.md"
+    relationship: reference
+  - path: "docs/zh-CN/04-memory-compiler/README.md"
+    relationship: reference
   - path: "14-ai-development/work-items/AID-2027-077/session-evidence.md"
     relationship: evidence
   - path: "14-ai-development/work-items/AID-2027-077/prompt-v1.md"
