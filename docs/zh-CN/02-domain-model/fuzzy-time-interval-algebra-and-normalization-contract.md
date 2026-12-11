@@ -56,8 +56,8 @@ document_metadata:
 
 ## 1. `FuzzyTimeValue` 与三值 Allen 区间代数
 
-- 11 字段规范结构含 13 级 `precision`、`timezone_mode`、`certainty`、`edtf_repr`、不可变 `source_text`，严禁伪精确化，定义 5 项 `ERR_FUZZY_TIME_*` 拒收码。
-- 在 13 种 Allen 关系上定义 `AllenFuzzyTruth ∈ {DEFINITELY_TRUE, POSSIBLY_OVERLAPPING, DEFINITELY_FALSE}`，`UNKNOWN_TZ` 扩展 `[-12h, +14h]`；对齐 `I-14` 四类冲突分级（严禁静默升级或丢弃 `POSSIBLY_OVERLAPPING`）及 3 项 `ERR_ALLEN_*` 错误码。
+- 11 字段规范结构含 13 级 `precision`、`timezone_mode`、`certainty`、`edtf_repr`、不可变 `source_text`（`source_text` 与 `precision` MUST 在序列化与压缩中保留），严禁伪精确化，定义 5 项 `ERR_FUZZY_TIME_*` 拒收码。
+- 在 13 种 Allen 关系上定义 `AllenFuzzyTruth ∈ {DEFINITELY_TRUE, POSSIBLY_OVERLAPPING, DEFINITELY_FALSE}`，`UNKNOWN_TZ` 扩展 `[-12h, +14h]`；对齐 `I-14` 四类冲突分级（`POSSIBLY_OVERLAPPING` MUST NOT 被静默升级或丢弃）及 3 项 `ERR_ALLEN_*` 错误码。
 
 ## 2. 编译期锚点归一化与可证伪验收门禁（`GATE-CM17-01-01`..`06`）
 

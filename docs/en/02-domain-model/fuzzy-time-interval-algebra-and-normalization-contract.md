@@ -57,8 +57,8 @@ document_metadata:
 
 ## 1. `FuzzyTimeValue` & 3-Valued Allen Algebra
 
-- 11-field structure with 13-level `precision`, `timezone_mode`, `certainty`, `edtf_repr`, immutable `source_text`, and 5 fail-closed error codes (`ERR_FUZZY_TIME_*`).
-- `AllenFuzzyTruth ∈ {DEFINITELY_TRUE, POSSIBLY_OVERLAPPING, DEFINITELY_FALSE}` over all 13 Allen relations, `UNKNOWN_TZ` `[-12h, +14h]` expansion, `I-14` conflict classes (no silent escalation/drop), and 3 `ERR_ALLEN_*` codes.
+- 11-field structure with 13-level `precision`, `timezone_mode`, `certainty`, `edtf_repr`, immutable `source_text` (both `source_text` and `precision` MUST survive serialization and compaction), and 5 fail-closed error codes (`ERR_FUZZY_TIME_*`).
+- `AllenFuzzyTruth ∈ {DEFINITELY_TRUE, POSSIBLY_OVERLAPPING, DEFINITELY_FALSE}` over all 13 Allen relations, `UNKNOWN_TZ` `[-12h, +14h]` expansion, `I-14` conflict classes (`POSSIBLY_OVERLAPPING` MUST NOT be silently escalated or dropped), and 3 `ERR_ALLEN_*` codes.
 
 ## 2. Compile-Time Normalization & Acceptance Gates (`GATE-CM17-01-01`..`06`)
 
