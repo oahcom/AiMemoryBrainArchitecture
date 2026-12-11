@@ -58,7 +58,6 @@ session_evidence:
   - role: 'Batch-155 remediation session for PR #3928 (#1868 / #3886) and AID-2027-1015 registration.'
     issue_refs:
       - '#1868'
-      - '#3886'
     implementing_ai_session: NOT_AVAILABLE
     executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-1015/prompt-v1.md
     executed_prompt_sha256: 97e0e872c2fbffab3e34aa98009285d2d75253d47270bb67fe4e9062d07e5c2d
