@@ -46,7 +46,7 @@ document_metadata:
 ## Work item
 AID-2027-997 — PR #3502 (Tracks #3365, #3367; canonical Session Evidence umbrella #1873) for `07-agent-integration & 08-bmcp-protocol`: PG2-02 adapter/telemetry/streaming and PG2-04 H-C-G JoinProof/Applied contracts (#3365, #3367).
 ## Session role / use case
-AI-assisted provenance registration of AID-2027-997 for PR #3502, local validator execution, and PR metadata binding without modifying the reviewed specification documents.
+AI-assisted authoring and Wave-9 P1 reconciliation of PR #3502 specification documents, AID-2027-997 provenance registration, local validator execution, and PR metadata binding.
 ## Session identity
 implementing_ai_session: 40d3ae30-5fdb-4f73-be68-d54424f2c718
 ## Actual AI input
@@ -54,4 +54,4 @@ Captured verbatim in `14-ai-development/work-items/AID-2027-997/prompt-v1.md` (S
 ## AI-visible output
 - Base: `release/2026-12-11` @ `base_commit_sha` `88ec0983d2d39b085fe346dda07566c610d26a84`.
 - Claim: `AID-2027-997` bound to PR #3502 (Tracks `#3365, #3367`; canonical Session Evidence umbrella `#1873` `LEGACY_UNDECLARED`).
-- Scope: `14-ai-development/work-items/AID-2027-997/{manifest.yaml,prompt-v1.md,session-evidence.md}` added only; reviewed specification documents untouched.
+- Scope: `07-agent-integration/streaming-multistage-inference-boundary-addendum.md`, `08-bmcp-protocol/h-c-g-cross-authority-joinproof-and-applied-contract.md`, their `docs/{en,zh-CN}/` mirrors, and `14-ai-development/work-items/AID-2027-997/{manifest.yaml,prompt-v1.md,session-evidence.md}` (zero `crates/**`, zero CI scripts, zero new invariants beyond `I-01..I-24`, zero locked-PR file collisions).

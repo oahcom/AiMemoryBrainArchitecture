@@ -27,7 +27,7 @@ scope:
     - "14-ai-development/work-items/AID-2027-997/prompt-v1.md"
     - "14-ai-development/work-items/AID-2027-997/session-evidence.md"
   out_of_scope:
-    - "Modifying crates/**, CI workflows, or reviewed specification documents outside AID-2027-997 work-item registration."
+    - "Modifying crates/**, CI workflows, locked in-flight PR files (#3060, #3184, #3242, #3362), or adding new invariants beyond I-01..I-24."
   acceptance_criteria:
     - "1:1:1 EN/ZH mirror alignment preserved; AID-2027-997 claimed and bound to PR #3502; local bilingual, hygiene, and session_evidence validators EXIT=0."
 evidence:
@@ -41,7 +41,7 @@ documentation:
     blob_sha: "5ff8aa3886e5e07a8f07ad2a5753bf8a0c618058"
   - path: "08-bmcp-protocol/h-c-g-cross-authority-joinproof-and-applied-contract.md"
     relationship: design
-    blob_sha: "8bf6084d24dda8bc1dc15f9229e8b2f0c59e6f4c"
+    blob_sha: "8d7e6e1f1a9595a5f7eb8732e01e00eb698d728d"
   - path: "docs/en/07-agent-integration/streaming-multistage-inference-boundary-addendum.md"
     relationship: design
   - path: "docs/en/08-bmcp-protocol/h-c-g-cross-authority-joinproof-and-applied-contract.md"

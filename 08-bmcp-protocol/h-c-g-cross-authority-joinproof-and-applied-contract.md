@@ -58,12 +58,12 @@ document_metadata:
 
 This standalone pure-architecture contract closes the semantic gaps tracked in Issue `#3367` (`PG2-04`)—spanning `H-RJ-HW-01` Storage `JoinProof` field closure, `phase-3.8.25` / `phase-3.8.26` C immutable ledger resolution and crash-safe reservation semantics, Layer-G `IsFullApplied` formal verification, and the four D-owned ForgetFence currentness carrier fields—without touching any locked in-flight PR file or runtime crate. It makes **no claim** of Rust/Cargo implementation, CI script modification, or Owner approval.
 
-To maintain 100% zero file collision on `release/2026-12-10`, back-porting edits into locked baseline files is strictly sequenced as follows:
+To maintain 100% zero file collision on `release/2026-12-11` and preserve fail-closed verification boundaries, back-porting edits into baseline files is strictly sequenced as follows:
 
-- `08-bmcp-protocol/phase-3.8-h-rj-hw-01-typed-watermark-and-fence-binding-contract.md`: MUST wait until open PR `#3354` merges.
+- `08-bmcp-protocol/phase-3.8-h-rj-hw-01-typed-watermark-and-fence-binding-contract.md`: retains `Disposition: HOLD`, `NOT_SUPPLIED MUST NOT be treated as verified`, and `Condition 6: BLOCKED / NOT_SUPPLIED` (lines 32, 56, 79) until Storage Owner supplies direct same-version manifest, schema, implementation, and verification artifacts; design text in this addendum MUST NOT be cited as closing Condition 6.
 - `07-agent-integration/delivery-replay-and-currentness.md`: MUST wait until open PR `#3362` merges.
 - `08-bmcp-protocol/protocol-index.md`: MUST wait until open PR `#3184` merges.
-- `13-engineering-decisions/decision-register.md` (`DEC-11` and `B-DEC-009` unblocking): MUST wait until open PR `#3240` merges.
+- `13-engineering-decisions/decision-register.md` (`DEC-11` and `B-DEC-009` unblocking): sequenced after Storage verification and upstream decision-register convergence so zero unverified closure is recorded.
 
 ## 2. Same-Version Manifest Binding Envelope and 12-Field D/H ↔ Storage `JoinProof` Crosswalk
 
@@ -170,7 +170,7 @@ Closing `07-agent-integration/delivery-replay-and-currentness.md` §3, every del
 3. `forget_fence_namespace_ref` (`URI`): Authoritative D ForgetFence namespace identifier matching the operation scope.
 4. `forget_fence_generation_high_water` (`uint64`): Monotonic ForgetFence generation high-water bound at proof issuance.
 
-**Canonical Target-Set Digest (`RFC 8785 JCS`):** The operation's exact affected target set MUST be represented as a deduplicated JSON array of canonical target identifier strings sorted strictly in ascending UTF-16/UTF-8 lexicographical order, serialized per **`RFC 8785` (JSON Canonicalization Scheme, JCS)**, and hashed with `SHA-256` to produce `target_set_digest`. Consumers MUST compare the operation's computed `target_set_digest` against the proof's `target_set_digest`; `lineage_manifest_digest` MUST NOT substitute for `target_set_digest`.
+**Canonical Target-Set Digest (`RFC 8785 JCS`):** The operation's exact affected target set MUST be represented as a deduplicated JSON array of canonical target identifier strings sorted strictly in ascending `UTF-8` byte lexicographical order (raw unsigned byte sequence comparison; implementations MUST NOT use UTF-16 code-unit or locale-dependent collations), serialized per **`RFC 8785` (JSON Canonicalization Scheme, JCS)**, and hashed with `SHA-256` to produce `target_set_digest`. Consumers MUST compare the operation's computed `target_set_digest` against the proof's `target_set_digest`; `lineage_manifest_digest` MUST NOT substitute for `target_set_digest`.
 
 ## 7. Falsifiable Acceptance Checklist and External Standards
 

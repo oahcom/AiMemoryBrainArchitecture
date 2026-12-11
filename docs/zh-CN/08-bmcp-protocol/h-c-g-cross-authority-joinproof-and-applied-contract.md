@@ -47,7 +47,7 @@ document_metadata:
 ---
 # H–C–G 跨权威 AppliedDeliveryEvidence/CSubmitOutcome 联结与 H-RJ-HW-01 Storage JoinProof 闭环契约（PG2-04）
 
-> **Source revision:** `8bf6084d24dda8bc1dc15f9229e8b2f0c59e6f4c`  
+> **Source revision:** `8d7e6e1f1a9595a5f7eb8732e01e00eb698d728d`  
 > **关联 Issue：** `#3367`（`PG2-04`）  
 > **不变量锚点：** `I-10`、`I-11`、`I-16`、`I-18`（严格保持已冻结的 24 条架构不变量 `I-01`–`I-24`，不引入任何新不变量）  
 > **关联决策：** `DEC-11`、`B-DEC-009`
@@ -56,12 +56,12 @@ document_metadata:
 
 本独立纯架构契约收口 Issue `#3367`（`PG2-04`）追踪的全部跨权威语义缺口——涵盖 `H-RJ-HW-01` Storage `JoinProof` 12 字段闭环、`phase-3.8.25` / `phase-3.8.26` 的 C 不可变账本解析与防崩溃预留语义、G 层 `IsFullApplied` 形式化验证以及 D-owned 4 字段 ForgetFence currentness 载体——且不触碰任何在途 PR 锁定文件或运行时 crate。本文档**不声称** Rust/Cargo 实现完成、CI 脚本改动或 Owner 已批准。
 
-为确保与 `release/2026-12-10` 上所有在途 PR 保持 100% 零文件碰撞，既有基线文档的回填严格遵循以下顺序门禁：
+为确保与 `release/2026-12-11` 上所有在途 PR 保持 100% 零文件碰撞并守住 Fail-Closed 核验边界，既有基线文档的回填严格遵循以下顺序门禁：
 
-- `08-bmcp-protocol/phase-3.8-h-rj-hw-01-typed-watermark-and-fence-binding-contract.md`：必须（MUST）后置于在途 PR `#3354` 合入后执行。
+- `08-bmcp-protocol/phase-3.8-h-rj-hw-01-typed-watermark-and-fence-binding-contract.md`：在 Storage Owner 提供同版本 manifest、schema、实现及逐字段直接核验材料前，持续保持 `Disposition: HOLD`、`NOT_SUPPLIED MUST NOT be treated as verified` 与 `Condition 6: BLOCKED / NOT_SUPPLIED`（第 32、56、79 行）；本增补规范文本严禁（MUST NOT）被引用为 Condition 6 已闭合的依据。
 - `07-agent-integration/delivery-replay-and-currentness.md`：必须（MUST）后置于在途 PR `#3362` 合入后执行。
 - `08-bmcp-protocol/protocol-index.md`：必须（MUST）后置于在途 PR `#3184` 合入后执行。
-- `13-engineering-decisions/decision-register.md`（`DEC-11` 与 `B-DEC-009` 解阻）：必须（MUST）后置于在途 PR `#3240` 合入后执行。
+- `13-engineering-decisions/decision-register.md`（`DEC-11` 与 `B-DEC-009` 解阻）：后置于 Storage 核验完成与上游决策登记表收敛之后执行，严禁记录未经核验的闭合状态。
 
 ## 2. 同版本 Manifest 绑定信封与 12 字段 D/H ↔ Storage `JoinProof` Crosswalk
 
@@ -168,7 +168,7 @@ $$
 3. `forget_fence_namespace_ref`（`URI`）：匹配操作范围的 D 权威 ForgetFence 命名空间标识。
 4. `forget_fence_generation_high_water`（`uint64`）：证明签发时的单调 ForgetFence 代际高水位。
 
-**规范目标集摘要（`RFC 8785 JCS`）：** 操作精确影响的目标集必须（MUST）表示为去重后的规范目标标识符字符串 JSON 数组，按 UTF-16/UTF-8 字典序严格升序排列，依据 **`RFC 8785`（JSON Canonicalization Scheme, JCS）** 序列化后计算 `SHA-256` 产出 `target_set_digest`。消费端必须（MUST）比对操作计算的 `target_set_digest` 与证明中的 `target_set_digest`；`lineage_manifest_digest` 严禁（MUST NOT）替代 `target_set_digest`。
+**规范目标集摘要（`RFC 8785 JCS`）：** 操作精确影响的目标集必须（MUST）表示为去重后的规范目标标识符字符串 JSON 数组，按 `UTF-8` 字节字典序（无符号字节序列直接比较；实现严禁〔MUST NOT〕使用 UTF-16 码元序或本地化排序规则）严格升序排列，依据 **`RFC 8785`（JSON Canonicalization Scheme, JCS）** 序列化后计算 `SHA-256` 产出 `target_set_digest`。消费端必须（MUST）比对操作计算的 `target_set_digest` 与证明中的 `target_set_digest`；`lineage_manifest_digest` 严禁（MUST NOT）替代 `target_set_digest`。
 
 ## 7. 可证伪验收清单与外部一手标准
 
