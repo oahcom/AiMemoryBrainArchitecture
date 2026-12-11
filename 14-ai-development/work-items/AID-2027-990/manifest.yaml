@@ -1,5 +1,5 @@
 work_item_id: AID-2027-990
-title: 'fix(work-items): batch forward-fix 9 manifest base_commit_sha/rebase_base_sha pointers (10 fields, #3864)'
+title: 'fix(work-items): batch forward-fix 10 manifest base_commit_sha/rebase_base_sha pointers (11 fields, #3864)'
 class: DOC
 risk: UNASSESSED
 risk_rationale: 'Backfills 1-to-1 Work Item AID-2027-990 for PR #3865 (Issue #3864); zero edits to crates/** or INDEX.md. No human Owner risk assessment is recorded.'
@@ -8,16 +8,17 @@ id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: NOT_ASSIGNED
 acceptance_authority: NOT_ASSIGNED
-attribution: 'Track CE3 1-to-1 Work Item registration for PR #3865 (Issue #3864) targeting release/2026-12-10.'
+attribution: 'Track CE3 1-to-1 Work Item registration for PR #3865 (Issue #3864) targeting release/2026-12-11.'
 date: '2026-12-10'
 repository: oahcom/AiMemoryBrainArchitecture
 pull_request: 3865
-base_branch: release/2026-12-10
+base_branch: release/2026-12-11
 base_commit_sha: 7f2da211c037c83510501eeecd507e78a28eded0
 scope:
-  objective: 'Deliver PR #3865 (fix(work-items): batch forward-fix 9 manifest base_commit_sha/rebase_base_sha pointers / 10 fields (#3864)) with 1-to-1 Work Item AID-2027-990 traceability (12 files total).'
+  objective: 'Deliver PR #3865 (fix(work-items): batch forward-fix 10 manifest base_commit_sha/rebase_base_sha pointers / 11 fields (#3864)) with 1-to-1 Work Item AID-2027-990 traceability (13 files total).'
   in_scope:
     - 14-ai-development/work-items/AID-2027-085/manifest.yaml
+    - 14-ai-development/work-items/AID-2027-087/manifest.yaml
     - 14-ai-development/work-items/AID-2027-088/manifest.yaml
     - 14-ai-development/work-items/AID-2027-091/manifest.yaml
     - 14-ai-development/work-items/AID-2027-096/manifest.yaml
@@ -51,9 +52,10 @@ documentation:
     relationship: evidence
 implementation:
   status: NOT_APPLICABLE
-  summary: 'fix(work-items): batch forward-fix 9 manifest base_commit_sha/rebase_base_sha pointers (10 fields, #3864; AID-2027-087 stripped to PR #3850 in 082c1d0bc) plus 1-to-1 AID-2027-990 Work Item bundle (12 files total).'
+  summary: 'fix(work-items): batch forward-fix 10 manifest base_commit_sha/rebase_base_sha pointers (11 fields, #3864; including AID-2027-087 base_commit_sha) plus 1-to-1 AID-2027-990 Work Item bundle (13 files total).'
   files_changed:
     - 14-ai-development/work-items/AID-2027-085/manifest.yaml
+    - 14-ai-development/work-items/AID-2027-087/manifest.yaml
     - 14-ai-development/work-items/AID-2027-088/manifest.yaml
     - 14-ai-development/work-items/AID-2027-091/manifest.yaml
     - 14-ai-development/work-items/AID-2027-096/manifest.yaml
