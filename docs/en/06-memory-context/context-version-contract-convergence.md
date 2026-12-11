@@ -41,7 +41,7 @@ document_metadata:
 
 # Context Version Contract Convergence
 
-**Scope:** #1870, #961, #1120, #1121, #1142, #1143, #2621.
+**Scope:** #1870, #961, #1120, #1121, #1142, #1143, #1146, #2621.
 
 ## 0. Normative authority and document relationship
 
@@ -550,6 +550,7 @@ Implementation verification status remains **Unverified**, except for the precis
 | #1121 | Sections 2.2, 2.5 and 3: required Entry lineage, narrowly governed unavailable disposition and I-07 predicates |
 | #1142 | Section 4: I-issued decision, seven binding fields, Principal/Actor/Permission semantics and exact Actor equalities |
 | #1143 | Section 5: Context-scoped primary key (no cross-Context global unique index), lookup order, renewable heartbeat lease and Context/Session/Scope replay binding |
+| #1146 | Authoritative Same-Context Parent Lineage Validation Contract (`BEGIN_ISSUE_1146_PARENT_LINEAGE_CONTRACT`): authoritative parent resolution, same-Context ownership, contiguous sequence, genesis rules, replay enforcement and zero-side-effect rejection |
 | #1870 | Umbrella tracking only; this document does not claim closure of all consolidated children |
 
 <!-- BEGIN_ISSUE_3125_C1_CONTRACT -->
@@ -681,3 +682,29 @@ Implementation verification status remains **Unverified**, except for the precis
 | `P3.8.5-01` | `phase-3.8.5-g-storage-logical-serialization-topology-impact-review.md` §1–§4 | Only `COMMITTED_VISIBLE` canonical refs eligible (`PREPARED_HIDDEN` rejected); `ContextVersion` distinct from Storage/D/I/F cursors; `UNKNOWN` suppresses | `FOLDED` | §2.1–§2.3, §3.1–§3.2, §4.3, Commit 1 §2 | N/A (`AUTHORITY_STATE_UNKNOWN` / `SOURCE_REVISION_UNRESOLVED`) |
 | `P3.8.6-01` | `phase-3.8.6-g-review-storage-serialization-anchor.md` Clauses 1–5 | Storage serialization anchor is physical D/Storage ordering only; `PREPARED_HIDDEN`/`UNKNOWN` excluded; fail closed on stale visibility pointer | `FOLDED` | §2.3, §3.1, Commit 1 §2 | N/A (`AUTHORITY_STATE_UNKNOWN` / `STALE_FENCE`) |
 <!-- END_ISSUE_3125_C1_CONTRACT -->
+<!-- BEGIN_ISSUE_1146_PARENT_LINEAGE_CONTRACT -->
+## Authoritative Same-Context Parent Lineage Validation Contract (Issue #1146)
+
+### 1. Non-Authority of Caller-Supplied `ContextHead`
+`ContextHead` (`context_id`, `version`, `sequence`) is caller-constructible and **MUST NOT** be treated as authoritative proof of parent lineage. Checking only `head.context_id == change_set.context_id` and `head.version == change_set.base_version` is insufficient because a caller can construct a forged `ContextHead` for Context B referencing a `ContextVersion` that belongs to Context A.
+
+### 2. Authoritative Parent Resolution & Four Mandatory Predicates
+Before accepting any successor `ContextVersion` commit (or advancing any Context head or idempotency state), G MUST resolve the exact parent `ContextVersion` from the authoritative `ContextVersion` store (backed by Storage) and enforce all of the following predicates fail-closed:
+
+1. **Authoritative Parent Existence (`PARENT_VERSION_NOT_FOUND`)**: For any successor commit (`new_sequence > 1`), `change_set.base_version` and `context_head.version` MUST be non-null and MUST resolve to an existing committed `ContextVersion` in the authoritative store.
+2. **Same-Context Ownership (`CROSS_CONTEXT_PARENT_VERSION`)**: The resolved parent MUST satisfy `resolved_parent.context_id == change_set.context_id == context_head.context_id`. A parent version belonging to any other `context_id` MUST be rejected even when `context_head.version == change_set.base_version` and `context_head.context_id == change_set.context_id`.
+3. **Contiguous Sequence & Three-Way Identity Binding (`PARENT_SEQUENCE_MISMATCH`, `HEAD_BASE_VERSION_MISMATCH`, `STALE_CONTEXT_HEAD`)**:
+   - `resolved_parent.version_id == context_head.version == change_set.base_version`;
+   - `resolved_parent.sequence == context_head.sequence`;
+   - `resolved_parent.sequence + 1 == new_version.sequence`;
+   - `resolved_parent.version_id` MUST equal the authoritative current head version of `change_set.context_id` (`STALE_CONTEXT_HEAD` on mismatch).
+4. **Genesis Invariant (`INVALID_GENESIS_PARENT`)**: For an initial ContextVersion (`new_sequence == 1`), `parent_version_id` MUST be `null`, `change_set.base_version` MUST be `null`, `context_head` MUST be empty (`version == null`, `sequence == 0`), and no prior committed version may exist for `change_set.context_id`.
+
+### 3. Deserialization, Durable Replay & Recovery Enforcement
+The same-Context parent ownership (`parent.context_id == child.context_id`), parent existence, contiguous sequence (`parent.sequence + 1 == child.sequence`), and genesis (`sequence == 1 => parent_version_id == null`) invariants MUST be enforced on deserialization, durable replay, and crash recovery—not only inside in-memory constructors. Any corrupted or spliced cross-Context lineage encountered during replay MUST fail closed and MUST NOT expose a Context head.
+
+### 4. Zero Side Effects on Rejection & Authority Boundary
+- Any rejection under this contract MUST NOT advance any `ContextHead`, emit a new `ContextVersion`, or mutate idempotency state.
+- **Normative Status**: `SPEC-DEFINED` (backed by Pure-Arch executable contract validator `scripts/ci/check_context_parent_lineage_contract.py` and adversarial test suite `scripts/ci/test_context_parent_lineage_contract.py`, including red case `commit_rejects_parent_from_other_context`).
+- **Authority Boundary**: This contract governs G's `ContextVersion` parent-lineage invariant and Storage's authoritative lookup boundary. It does not decide whether Context branching is allowed, does not authorize `crates/**` implementation/DDL changes, and does not transfer G's `ContextVersion` authority or I's authorization authority.
+<!-- END_ISSUE_1146_PARENT_LINEAGE_CONTRACT -->

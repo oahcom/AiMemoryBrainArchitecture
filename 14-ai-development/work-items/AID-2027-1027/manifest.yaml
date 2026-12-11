@@ -1,0 +1,92 @@
+work_item_id: AID-2027-1027
+title: 'docs(memory-context): add authoritative same-Context parent lineage contract and validator (#1146)'
+class: CODE
+risk: UNASSESSED
+risk_rationale: 'Pure-Arch normative contract convergence in 06-memory-context bilingual docs plus standalone Python contract validator and unit tests; zero edits to crates/** or INDEX.md.'
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: 'Batch-178 Work Item registration for Issue #1146 same-Context parent lineage contract targeting release/2026-12-12.'
+date: '2026-12-12'
+repository: oahcom/AiMemoryBrainArchitecture
+pull_request: null
+base_branch: release/2026-12-12
+base_commit_sha: c72d25639571977d978ce85e9683b10e2ee5b4bd
+issue_refs:
+  - "#1146"
+prompt_file: "14-ai-development/work-items/AID-2027-1027/prompt-v1.md"
+prompt_sha256: "2c78d644867fb32d0891888cae6ca8519268a15faf0ee8d63c05860631d3d43d"
+prompt_bytes: 843
+prompt_file_blob_sha: "43249a4da4e7fcd07704ee302bbfa43077b0b5e5"
+session_evidence_file: "14-ai-development/work-items/AID-2027-1027/session-evidence.md"
+session_evidence:
+  - role: IMPLEMENTER
+    issue_refs: []
+    implementing_ai_session: "a72bc201-2d01-4d65-addb-f900a7b69d32"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-1027/prompt-v1.md"
+    executed_prompt_sha256: "2c78d644867fb32d0891888cae6ca8519268a15faf0ee8d63c05860631d3d43d"
+    executed_prompt_bytes: 843
+    executed_prompt_provenance: "VERIFIED"
+    session_reference_status: "RECORDED"
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-1027/session-evidence.md"
+scope:
+  objective: 'Specify and validate the Issue #1146 authoritative same-Context parent lineage contract across bilingual architecture docs and Pure-Arch CI unit tests.'
+  in_scope:
+    - 06-memory-context/context-version-contract-convergence.md
+    - 06-memory-context/context-version-contract-convergence.zh-CN.md
+    - docs/en/06-memory-context/context-version-contract-convergence.md
+    - docs/zh-CN/06-memory-context/context-version-contract-convergence.md
+    - scripts/ci/check_context_parent_lineage_contract.py
+    - scripts/ci/test_context_parent_lineage_contract.py
+    - .github/workflows/pure-arch-guard.yml
+    - 14-ai-development/work-items/AID-2027-1027/manifest.yaml
+    - 14-ai-development/work-items/AID-2027-1027/prompt-v1.md
+    - 14-ai-development/work-items/AID-2027-1027/session-evidence.md
+  out_of_scope:
+    - Modifying crates/**, benchmarks/**, or 14-ai-development/work-items/INDEX.md.
+  acceptance_criteria:
+    - 'All 4 bilingual copies of context-version-contract-convergence.md normatively specify Issue #1146 authoritative parent resolution, same-Context ownership, contiguous sequence, genesis rules, replay enforcement, and zero-side-effect rejection.'
+    - 'scripts/ci/check_context_parent_lineage_contract.py and scripts/ci/test_context_parent_lineage_contract.py pass with adversarial coverage including commit_rejects_parent_from_other_context.'
+    - 'All Pure-Arch, bilingual, source-revision, hygiene, reachability, and session-identity checks pass.'
+evidence:
+  record: 14-ai-development/work-items/AID-2027-1027/session-evidence.md
+  prompt: 14-ai-development/work-items/AID-2027-1027/prompt-v1.md
+  session: 14-ai-development/work-items/AID-2027-1027/session-evidence.md
+  implementation: NOT_APPLICABLE
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - 14-ai-development/work-items/AID-2027-1027/session-evidence.md
+    - 14-ai-development/work-items/AID-2027-1027/prompt-v1.md
+  blocker_reason: Independent cold-start reviews and Owner acceptance are not claimed by this Work Item.
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+documentation:
+  - path: 06-memory-context/context-version-contract-convergence.md
+    relationship: normative
+  - path: 06-memory-context/context-version-contract-convergence.zh-CN.md
+    relationship: normative
+  - path: docs/en/06-memory-context/context-version-contract-convergence.md
+    relationship: normative
+  - path: docs/zh-CN/06-memory-context/context-version-contract-convergence.md
+    relationship: normative
+implementation:
+  status: IMPLEMENTED
+  summary: 'Added Issue #1146 authoritative same-Context parent lineage contract across all 4 bilingual convergence docs plus executable Pure-Arch contract validator and adversarial unit tests.'
+  files_changed:
+    - 06-memory-context/context-version-contract-convergence.md
+    - 06-memory-context/context-version-contract-convergence.zh-CN.md
+    - docs/en/06-memory-context/context-version-contract-convergence.md
+    - docs/zh-CN/06-memory-context/context-version-contract-convergence.md
+    - scripts/ci/check_context_parent_lineage_contract.py
+    - scripts/ci/test_context_parent_lineage_contract.py
+    - .github/workflows/pure-arch-guard.yml
+  tests:
+    - python3 scripts/ci/check_context_parent_lineage_contract.py
+    - python3 -m unittest scripts/ci/test_context_parent_lineage_contract.py -v

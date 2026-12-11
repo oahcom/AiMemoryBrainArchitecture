@@ -41,7 +41,7 @@ document_metadata:
 
 # Context Version 契约收敛
 
-**范围：** #1870、#961、#1120、#1121、#1142、#1143、#2621。
+**范围：** #1870、#961、#1120、#1121、#1142、#1143、#1146、#2621。
 
 ## 0. 规范权威与文件关系
 
@@ -550,6 +550,7 @@ Byte-constrained selection 和 hard-constraint admission 仍为 `IMPL-UNVERIFIED
 | #1121 | Sections 2.2、2.5 和 3：必需 Entry lineage、严格限定的 unavailable disposition 和 I-07 判据 |
 | #1142 | Section 4：I-issued decision、七项绑定字段、Principal/Actor/Permission 语义及 Actor 等式 |
 | #1143 | Section 5：Context 作用域主键（禁止跨 Context 全局唯一索引）、查询顺序、可续期心跳租约及 Context/Session/Scope replay 绑定 |
+| #1146 | 权威同 Context 父版本谱系校验契约（`BEGIN_ISSUE_1146_PARENT_LINEAGE_CONTRACT`）：权威父版本解析、同 Context 归属绑定、连续序号、创世约束、重放强制校验与拒绝零副作用 |
 | #1870 | 仅作为 umbrella 跟踪项；本文不声称所有 consolidated 子项均已关闭 |
 
 <!-- BEGIN_ISSUE_3125_C1_CONTRACT -->
@@ -681,3 +682,29 @@ Byte-constrained selection 和 hard-constraint admission 仍为 `IMPL-UNVERIFIED
 | `P3.8.5-01` | `phase-3.8.5-g-storage-logical-serialization-topology-impact-review.md` §1–§4 | 仅 `COMMITTED_VISIBLE` 规范引用具备资格（拒绝 `PREPARED_HIDDEN`）；`ContextVersion` 区分于 Storage/D/I/F 游标；`UNKNOWN` 抑制当前使用 | `FOLDED` | §2.1–§2.3、§3.1–§3.2、§4.3、Commit 1 §2 | N/A（`AUTHORITY_STATE_UNKNOWN` / `SOURCE_REVISION_UNRESOLVED`） |
 | `P3.8.6-01` | `phase-3.8.6-g-review-storage-serialization-anchor.md` 条款 1–5 | Storage 序列化锚点仅为 D/Storage 物理排序机制；`PREPARED_HIDDEN`/`UNKNOWN` 禁止进入服务态 Context；陈旧可见指针 fail closed | `FOLDED` | §2.3、§3.1、Commit 1 §2 | N/A（`AUTHORITY_STATE_UNKNOWN` / `STALE_FENCE`） |
 <!-- END_ISSUE_3125_C1_CONTRACT -->
+<!-- BEGIN_ISSUE_1146_PARENT_LINEAGE_CONTRACT -->
+## 权威同 Context 父版本谱系校验契约（Issue #1146）
+
+### 1. 调用方构造的 `ContextHead` 不具备权威性
+`ContextHead`（`context_id`、`version`、`sequence`）可由调用方构造，**绝不得**被视为父版本谱系的权威证明。仅校验 `head.context_id == change_set.context_id` 与 `head.version == change_set.base_version` 是不充分的，因为调用方可以构造属于 Context B 的伪造 `ContextHead` 并指向属于 Context A 的 `ContextVersion`。
+
+### 2. 权威父版本解析与四项强制谓词
+在接受任何后继 `ContextVersion` 提交（或推进任何 Context head / 幂等状态）之前，G 必须从权威 `ContextVersion` 存储（由 Storage 支撑）解析精确父 `ContextVersion`，并按 fail-closed 强制执行以下全部谓词：
+
+1. **权威父版本存在性（`PARENT_VERSION_NOT_FOUND`）**：对于任意后继提交（`new_sequence > 1`），`change_set.base_version` 与 `context_head.version` 必须非空，且必须在权威存储中解析到已提交的 `ContextVersion`。
+2. **同 Context 归属绑定（`CROSS_CONTEXT_PARENT_VERSION`）**：解析得到的父版本必须满足 `resolved_parent.context_id == change_set.context_id == context_head.context_id`。属于其他 `context_id` 的父版本必须被拒绝，即使 `context_head.version == change_set.base_version` 且 `context_head.context_id == change_set.context_id`。
+3. **连续序号与三方标识绑定（`PARENT_SEQUENCE_MISMATCH`、`HEAD_BASE_VERSION_MISMATCH`、`STALE_CONTEXT_HEAD`）**：
+   - `resolved_parent.version_id == context_head.version == change_set.base_version`；
+   - `resolved_parent.sequence == context_head.sequence`；
+   - `resolved_parent.sequence + 1 == new_version.sequence`；
+   - `resolved_parent.version_id` 必须等于 `change_set.context_id` 的权威当前 head 版本（不匹配则返回 `STALE_CONTEXT_HEAD`）。
+4. **创世版本不变量（`INVALID_GENESIS_PARENT`）**：对于初始 `ContextVersion`（`new_sequence == 1`），`parent_version_id` 必须为 `null`，`change_set.base_version` 必须为 `null`，`context_head` 必须为空（`version == null`、`sequence == 0`），且该 `change_set.context_id` 不得存在任何已提交前置版本。
+
+### 3. 反序列化、持久化重放与崩溃恢复强制执行
+同 Context 父版本归属（`parent.context_id == child.context_id`）、父版本存在性、连续序号（`parent.sequence + 1 == child.sequence`）以及创世版本约束（`sequence == 1 => parent_version_id == null`）必须在反序列化、持久化重放与崩溃恢复路径中同样强制执行，而不仅限于内存构造函数。重放过程中发现任何损坏或跨 Context 拼接的谱系必须 fail-closed 拒绝，且不得暴露 Context head。
+
+### 4. 拒绝零副作用与权限边界
+- 本契约下的任何拒绝均不得推进任何 `ContextHead`、不得产生新 `ContextVersion`，也不得改变幂等状态。
+- **规范状态**：`SPEC-DEFINED`（由 Pure-Arch 可执行契约校验器 `scripts/ci/check_context_parent_lineage_contract.py` 与对抗单测集 `scripts/ci/test_context_parent_lineage_contract.py` 支撑，包含红测用例 `commit_rejects_parent_from_other_context`）。
+- **权限边界**：本契约约束 G 的 `ContextVersion` 父版本谱系不变量及 Storage 的权威查询边界；不决定是否允许 Context 分支模型，不授权 `crates/**` 实现或 DDL 变更，也不转移 G 的 `ContextVersion` 权限或 I 的授权权限。
+<!-- END_ISSUE_1146_PARENT_LINEAGE_CONTRACT -->

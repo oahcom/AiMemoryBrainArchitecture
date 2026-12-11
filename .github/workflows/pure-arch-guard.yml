@@ -42,3 +42,9 @@ jobs:
         env:
           PYTHONPATH: scripts/ci
         run: python3 -m unittest scripts/ci/test_pure_arch_guard.py -v
+      - name: Run Issue #1146 context parent lineage contract check and unit tests
+        env:
+          PYTHONPATH: scripts/ci
+        run: |
+          python3 scripts/ci/check_context_parent_lineage_contract.py
+          python3 -m unittest scripts/ci/test_context_parent_lineage_contract.py -v
