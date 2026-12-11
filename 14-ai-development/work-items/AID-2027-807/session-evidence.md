@@ -1,0 +1,104 @@
+---
+document_metadata:
+  domain: ai-development
+  role: work-record
+  steward: NOT_ASSIGNED
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: null
+      decision_date: null
+      approved_version: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference:
+        - "14-ai-development/work-items/AID-2027-807/session-evidence.md"
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: "2026-12-10"
+      last_verification_note: "Records Track BS 1-to-1 Work Item AID-2027-807 registration and provenance backfill for PR #3679 (Issue #3516); not Owner ratification or independent acceptance."
+    usage_status: Active
+    modification_status: Unchanged
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: Non-Canonical
+    canonical_scope: "Informative worker-session provenance for PR #3679 (Issue #3516) and AID-2027-807."
+    canonical_scope_id: "ai-development/AID-2027-807-session-evidence"
+    canonical_scope_keywords:
+      - "session-evidence"
+      - "issue-3516"
+      - "pr-3679"
+    canonical_conflict_status: None
+    canonical_conflict_resolution: null
+    normative_status: Informative
+  bilingual_counterpart:
+    en: null
+    zh-CN: null
+---
+
+# Session Evidence — AID-2027-807 (PR #3679 / Issue #3516)
+
+- **Work Item ID**: `AID-2027-807`
+- **Pull Request**: `#3679` (`arch/e06-3516-cross-owner-freeze-hardware-budget`)
+- **Related Issue**: `#3516`
+- **AI-assisted work**: `YES`
+- **Base Commit SHA (`release/2026-12-10`)**: `88ec0983d2d39b085fe346dda07566c610d26a84`
+- **Pre-backfill Commit SHA**: `7fc9a0375400ce40e1d9886e68f142789bbe9228`
+- **Session ID**: `trackbs-backfill-3679-AID-2027-807`
+- **Generated At (UTC)**: `2026-12-10T15:16:02Z`
+
+## Per-Issue AI Session Evidence
+
+| Related Issue | Issue AI-assisted work | Evidence refs for this Issue |
+| --- | --- | --- |
+| #3516 | LEGACY_UNDECLARED | N/A |
+
+## Explicit Changed Paths
+
+- `05-memory-runtime/runtime-cross-owner-freeze-and-hardware-budget-calibration-contract.md`
+- `docs/en/05-memory-runtime/runtime-cross-owner-freeze-and-hardware-budget-calibration-contract.md`
+- `docs/zh-CN/05-memory-runtime/runtime-cross-owner-freeze-and-hardware-budget-calibration-contract.md`
+- `14-ai-development/work-items/AID-2027-807/manifest.yaml`
+- `14-ai-development/work-items/AID-2027-807/prompt-v1.md`
+- `14-ai-development/work-items/AID-2027-807/session-evidence.md`
+
+## Verification Ledger
+
+- Local preflight validators executed in clean worktree before SSH push.
+
+## Session role / use case
+
+Normative documentation worker session for PR #3679 (`AID-2027-807`, Issue #3516 / parent umbrella #1865).
+
+## Session identity
+
+- Work Item ID: `AID-2027-807`
+- implementing_ai_session: `NOT_AVAILABLE`
+- session_reference_status: `NOT_RECORDED`
+
+## Work item and frozen baseline
+
+- Repository: `oahcom/AiMemoryBrainArchitecture`
+- Base branch: `release/2026-12-11` (`88ec0983d2d39b085fe346dda07566c610d26a84`)
+- Prompt snapshot: `14-ai-development/work-items/AID-2027-807/prompt-v1.md`
+
+## Actual AI input
+
+See committed verbatim prompt snapshot `14-ai-development/work-items/AID-2027-807/prompt-v1.md`.
+
+## AI-visible output
+
+Standalone pure-architecture contract `05-memory-runtime/runtime-cross-owner-freeze-and-hardware-budget-calibration-contract.md` and 1:1 EN/zh-CN mirrors.
+
+## Acceptance boundary
+
+Records implementation and governance provenance only; does not claim independent cold-start review approval or Owner acceptance.
