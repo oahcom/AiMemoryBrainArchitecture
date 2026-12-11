@@ -73,7 +73,6 @@ session_evidence:
   - role: "Initial AID-2027-191 work-item registration and provenance-bundle session only (prompt-v1.md; did not edit the 7 existing normative/mirror docs, which were authored and refined in separate PR #3467 commits)."
     issue_refs:
       - "#1873"
-      - "#3366"
     implementing_ai_session: "f8faedca-67fc-406a-8ecd-73c5c5756948"
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-191/prompt-v1.md"
     executed_prompt_sha256: "055528a342125c42cdac8d13fd395a2cdcc6ffccdb1f85943f177bd9fd12e581"
