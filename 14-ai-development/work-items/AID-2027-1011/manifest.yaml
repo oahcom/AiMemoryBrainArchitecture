@@ -11,7 +11,7 @@ acceptance_authority: NOT_ASSIGNED
 attribution: "User-authorized AI-assisted authoring of PR #3950 specification consistency fix and AID-2027-1011 provenance bundle."
 date: "2026-12-11"
 repository: oahcom/AiMemoryBrainArchitecture
-base_branch: release/2026-12-11
+base_branch: release/2026-12-12
 base_commit_sha: "5a90c237461a029f376342a98040eaf6b5ee104d"
 pull_request: 3950
 scope:
