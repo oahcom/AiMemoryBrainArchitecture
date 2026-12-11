@@ -41,7 +41,7 @@ document_metadata:
 # 上下文协调可恢复 Saga、11 类漂移矩阵、G-CON-01..07 与 CVI-01..08 一致性契约（CM19-05）
 
 - 源规范： [06-memory-context/context-reconciliation-saga-drift-classification-and-cvi-conformance-contract.md](../../../06-memory-context/context-reconciliation-saga-drift-classification-and-cvi-conformance-contract.md)
-- 源版本： 35bc3e0454472677ca30a188149d3768c5407b21
+- 源版本： 893260b7c7d11dfc0562e5d5864b080d7f523f55
 
 ## 1. 作用域、Owner、不变量与非重叠边界
 
@@ -81,11 +81,16 @@ document_metadata:
 
 ### 2.1 确定性分类规则
 
-当同一 Context 条目在协调 Step 8 叠加多个漂移信号时，分类器 MUST 选取 **`priority_rank` 最小**的唯一胜出类别：
+当同一 Context 条目在协调 Step 8 叠加多个漂移信号时，所有输入首先规范化为非空候选类别集合 `candidate_classes`：
 
-`winning_drift_class = argmin_{s in observed_signals} priority_rank(s)`
+- 每个已识别信号映射为其精确 `priority_rank`（`1..=11`）；
+- 若 `observed_signals` 为空、包含任何格式损坏或未识别信号变体，或缺少/不可达/不可比较任意必要权威输入（`D`/`I`），则向 `candidate_classes` 注入 `Unknown`（`priority_rank = 5`）。
 
-若 `observed_signals` 为空、格式损坏、包含未识别信号变体，或缺少必要权威输入（`D`/`I` 不可达或不可比较），分类器 MUST 归类为 `Unknown`（`priority_rank = 5`）并执行 `BLOCK_FAIL_CLOSED`。任何 Fail-Open 降级 MUST 以 `ERR_CM19_UNKNOWN_DRIFT_FAIL_OPEN` 拒绝。
+随后分类器 MUST 选取 **`priority_rank` 最小**的唯一胜出类别：
+
+`winning_drift_class = argmin_{c in candidate_classes} priority_rank(c)`
+
+因此，任何经鉴权的 1–4 级安全信号（`Forgotten`、`PermissionRevoked`、`ScopeMismatch`、`Retracted`）严格优先于 `Unknown`（`priority_rank = 5`）：共现的未识别信号或局部不可用 MUST NEVER（绝对不得）将 1–4 级信号降级或抑制其强制持久化 `deny_tombstone`（该未识别/降级状态仍须记录审计并 Fail-Closed 阻断投递晋升）。反之，当不存在 1–4 级信号时，`Unknown`（`priority_rank = 5`）严格优先于 6–11 级并执行 `BLOCK_FAIL_CLOSED`。任何 Fail-Open 降级 MUST 以 `ERR_CM19_UNKNOWN_DRIFT_FAIL_OPEN` 拒绝。
 
 ### 2.2 11 类漂移优先级与补偿矩阵
 
@@ -111,7 +116,7 @@ document_metadata:
 | `canonical_memory_ref` | `TypedCanonicalRef`（必填） | 自 `D` 解析的精确 `(memory_id, revision_id)` |
 | `source_lineage_refs` | `List<TypedCanonicalRef>`（非空） | 用于校验 `D ForgetFenceCursor` 的传递血缘集合；新 ID 或渲染哈希不得逃逸血缘覆盖 |
 | `observed_signals` | `Set<DriftSignal>`（必填） | 优先级归约前自 `D`/`E`/`F`/`I`/`H` 收集的原始类型化信号 |
-| `winning_drift_class` | `Enum(11 类)`（必填） | 按 `priority_rank` 确定的最小秩胜出类别；空/非法输入默认 `Unknown` |
+| `winning_drift_class` | `Enum(11 类)`（必填） | 在 `candidate_classes` 上按最小 `priority_rank` 确定性归约（空/损坏/未识别/权威不可用输入注入 `Unknown` 第 5 级；1–4 级安全信号严格优先于 `Unknown`） |
 | `priority_rank` | `uint8`（`1..=11`，必填） | 与第 2.2 节完全一致的优先级秩 |
 | `tombstone_required` | `bool`（必填） | 当且仅当 `priority_rank in {1, 2, 3, 4}` 时为 `true` |
 | `tombstone_ref` | `Optional<TombstoneId>` | 当 `tombstone_required == true` 时 MUST 非空，且对触发已知信号在 Step 4 前持久化、对隔离态 Steps 4–8 新发现条目在任何可见性跃迁、CAS 提交或投递晋升前持久化 |
@@ -212,7 +217,7 @@ document_metadata:
 
 | 门禁编号 | 可证伪验证判据 | 通过条件 |
 |---|---|---|
-| `GATE-CM19-05-01` | 覆盖全部 11 类漂移的单信号与多信号叠加测试向量 | 100% 按最小 `priority_rank` 确定性分类；`ConflictChanged` 零静默单方替换（`ERR_CM19_DISPUTED_CLAIM_SILENT_OVERWRITE`）；`Unknown` 100% Fail-Closed（`ERR_CM19_UNKNOWN_DRIFT_FAIL_OPEN`） |
+| `GATE-CM19-05-01` | 覆盖全部 11 类漂移的单信号与多信号叠加测试向量（含 `{Forgotten, UnrecognizedSignal}` -> `Forgotten` 第 1 级且 `tombstone_required = true`，以及 `{UnrecognizedSignal, Valid}` -> `Unknown` 第 5 级 `BLOCK_FAIL_CLOSED`） | 100% 按最小 `priority_rank` 确定性分类且 1–4 级严格优先于 `Unknown`；`ConflictChanged` 零静默单方替换（`ERR_CM19_DISPUTED_CLAIM_SILENT_OVERWRITE`）；`Unknown` 100% Fail-Closed（`ERR_CM19_UNKNOWN_DRIFT_FAIL_OPEN`） |
 | `GATE-CM19-05-02` | 在 `STAGE_3_TOMBSTONE_INSTALLED` 之后、`STAGE_4..STAGE_10` 任意点注入崩溃并恢复重试 | `0` 已墓碑化/受围栏条目复活；所有复活尝试 100% 触发 `ERR_CM19_FORGET_RESURRECTION_ATTEMPT` |
 | `GATE-CM19-05-03` | 并发 Context 更新与 Forget/权限撤销竞争 Head CAS | 100% 拒绝未重过 D 围栏/I 权限门禁的盲目 rebase；超 `max_cas_rebase_attempts`（`[TO_VALIDATE]`）100% 转入 `BLOCKED_CAS_BUDGET_EXHAUSTED` |
 | `GATE-CM19-05-04` | 针对全部 7 类竞态 `G-CON-01..07` 的竞态注入测试套件 | 100% 满足第 3.3 节线性化点、胜出谓词与 Fail-Closed 错误码 |

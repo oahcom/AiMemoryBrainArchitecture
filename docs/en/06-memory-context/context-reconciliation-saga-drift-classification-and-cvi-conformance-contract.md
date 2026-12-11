@@ -41,7 +41,7 @@ document_metadata:
 # Context Reconciliation Resumable Saga, 11-Class Drift Matrix, G-CON-01..07 & CVI-01..08 Conformance Contract (CM19-05)
 
 - Source: [06-memory-context/context-reconciliation-saga-drift-classification-and-cvi-conformance-contract.md](../../../06-memory-context/context-reconciliation-saga-drift-classification-and-cvi-conformance-contract.md)
-- Source revision: 35bc3e0454472677ca30a188149d3768c5407b21
+- Source revision: 893260b7c7d11dfc0562e5d5864b080d7f523f55
 
 ## 1. Scope, Owners, Invariants & Non-Overlap
 
@@ -81,11 +81,16 @@ document_metadata:
 
 ### 2.1 Deterministic Classification Rule
 
-When multiple drift signals co-occur on the same Context entry during reconciliation Step 8, the classifier MUST select the unique winning class with the **minimum `priority_rank`**:
+When multiple drift signals co-occur on the same Context entry during reconciliation Step 8, every input is first normalized into a non-empty candidate class set `candidate_classes`:
 
-`winning_drift_class = argmin_{s in observed_signals} priority_rank(s)`
+- Every recognized signal maps to its exact `priority_rank` (`1..=11`);
+- Empty `observed_signals`, any malformed or unrecognized signal variant, or any missing/unreachable/incomparable authoritative input (`D`/`I`) injects `Unknown` (`priority_rank = 5`) into `candidate_classes`.
 
-If `observed_signals` is empty, malformed, contains an unrecognized signal variant, or lacks a required authoritative input (`D`/`I` unreachable or incomparable), the classifier MUST assign `Unknown` (`priority_rank = 5`) and execute `BLOCK_FAIL_CLOSED`. Any fail-open fallback MUST be rejected with `ERR_CM19_UNKNOWN_DRIFT_FAIL_OPEN`.
+The classifier MUST then select the unique winning class with the **minimum `priority_rank`**:
+
+`winning_drift_class = argmin_{c in candidate_classes} priority_rank(c)`
+
+Consequently, any authenticated rank `1..=4` security signal (`Forgotten`, `PermissionRevoked`, `ScopeMismatch`, `Retracted`) strictly outranks `Unknown` (`priority_rank = 5`): co-occurring unrecognized signals or partial outages MUST NEVER downgrade a rank `1..=4` signal or suppress its mandatory durable `deny_tombstone` (the unrecognized/degraded condition is still audited and blocks delivery promotion fail-closed). Conversely, whenever no rank `1..=4` signal is present, `Unknown` (`priority_rank = 5`) strictly outranks ranks `6..=11` and executes `BLOCK_FAIL_CLOSED`. Any fail-open fallback MUST be rejected with `ERR_CM19_UNKNOWN_DRIFT_FAIL_OPEN`.
 
 ### 2.2 11-Class Priority & Compensation Matrix
 
@@ -111,7 +116,7 @@ If `observed_signals` is empty, malformed, contains an unrecognized signal varia
 | `canonical_memory_ref` | `TypedCanonicalRef` (required) | Exact `(memory_id, revision_id)` resolved from `D` |
 | `source_lineage_refs` | `List<TypedCanonicalRef>` (non-empty) | Transitive lineage refs checked against `D ForgetFenceCursor`; new IDs/rendering hashes cannot escape lineage coverage |
 | `observed_signals` | `Set<DriftSignal>` (required) | Raw typed signals collected from `D`/`E`/`F`/`I`/`H` before priority reduction |
-| `winning_drift_class` | `Enum(11 classes)` (required) | Deterministic `argmin` by `priority_rank`; defaults to `Unknown` on empty/invalid input |
+| `winning_drift_class` | `Enum(11 classes)` (required) | Deterministic `argmin` by `priority_rank` over `candidate_classes` (injecting `Unknown` rank 5 for empty/malformed/unrecognized/authority-unavailable inputs; rank 1–4 security signals strictly outrank `Unknown`) |
 | `priority_rank` | `uint8` (`1..=11`, required) | Exact rank matching Section 2.2 |
 | `tombstone_required` | `bool` (required) | `true` iff `priority_rank in {1, 2, 3, 4}` |
 | `tombstone_ref` | `Optional<TombstoneId>` | MUST be non-null and durable before Step 4 (for trigger-known signals) and before any visibility transition, CAS commit, or delivery promotion (for entries discovered in quarantined Steps 4–8) whenever `tombstone_required == true` |
@@ -212,7 +217,7 @@ Every reconciliation saga execution MUST persist a composite idempotency tuple s
 
 | Gate ID | Falsifiable Verification Criterion | Pass Condition |
 |---|---|---|
-| `GATE-CM19-05-01` | Single-signal and multi-signal superposition vectors across all 11 drift classes | 100% deterministic selection by minimum `priority_rank`; `0` silent `ConflictChanged` overwrites (`ERR_CM19_DISPUTED_CLAIM_SILENT_OVERWRITE`); 100% fail-closed on `Unknown` (`ERR_CM19_UNKNOWN_DRIFT_FAIL_OPEN`) |
+| `GATE-CM19-05-01` | Single-signal and multi-signal superposition vectors across all 11 drift classes (including `{Forgotten, UnrecognizedSignal}` -> `Forgotten` rank 1 with `tombstone_required = true`, and `{UnrecognizedSignal, Valid}` -> `Unknown` rank 5 `BLOCK_FAIL_CLOSED`) | 100% deterministic selection by minimum `priority_rank` with rank 1–4 preserved over `Unknown`; `0` silent `ConflictChanged` overwrites (`ERR_CM19_DISPUTED_CLAIM_SILENT_OVERWRITE`); 100% fail-closed on `Unknown` (`ERR_CM19_UNKNOWN_DRIFT_FAIL_OPEN`) |
 | `GATE-CM19-05-02` | Crash injection at every stage `STAGE_4..STAGE_10` after `STAGE_3_TOMBSTONE_INSTALLED` followed by recovery replay | `0` tombstoned/fenced entries resurrected; all resurrection attempts rejected with `ERR_CM19_FORGET_RESURRECTION_ATTEMPT` |
 | `GATE-CM19-05-03` | Concurrent Context update racing Forget/Permission Revocation on Head CAS | 100% rejection of blind rebases skipping D fence / I permission re-gating; exceeding `max_cas_rebase_attempts` (`[TO_VALIDATE]`) transitions 100% to `BLOCKED_CAS_BUDGET_EXHAUSTED` |
 | `GATE-CM19-05-04` | Race injection harness for all 7 concurrency classes `G-CON-01..07` | 100% conformance to Section 3.3 linearization points, winner predicates, and fail-closed error codes |
