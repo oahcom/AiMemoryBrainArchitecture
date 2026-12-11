@@ -50,7 +50,7 @@ document_metadata:
 # 索引水位线连续性（无空洞推进）、消费者合规矩阵与 RYW 围栏契约（`SR18-02`）
 
 - 源规范：[根级完整规范文档](../../../03-memory-brain/index-watermark-contiguity-and-consumer-conformance-contract.md)
-- 源版本：7d3f62cf9a6c74b8c64bf3d728ac046ef49bb2c4
+- 源版本：9129a36064fcb206834a16f8cff29556cfd42c52
 - 英文对应：[Index Watermark Contiguity, Consumer Conformance Matrix, and RYW ForgetFence Contract](../../en/03-memory-brain/index-watermark-contiguity-and-consumer-conformance-contract.md)
 - 状态：`Under-Review` / `Unverified`（面向 Issue `#3440` / `SR18-02` 的 Stage-1 Pure-Arch 规范契约；补充 `03-memory-brain/commit-cursor-semantics.md` 并严格保留其 §2/§3/§4/§6/§7/§8 归属与类型化游标不变量，并与 `01-system-architecture/forget-fence-and-completion-contract.md` 的作用域 `ForgetFenceCursor` 谱系语义对齐，与 `#3411`、`#3374`、`#3254` 零重叠；严格绑定 `I-01`、`I-13`、`I-16`、`I-20`、`I-23`/`I-24` 与 `GOV-DOC-001`/`GOV-DOC-002`，**严禁**新增 `traceability-invariant`）。
 
@@ -64,7 +64,7 @@ document_metadata:
 - **`coverage_version` 与 `schema_version`**：既有 `IndexWatermark` 元数据，标识 `highest_contiguous_cursor` 所对应的索引覆盖代次与 schema 版本。
 - **`in_flight_gaps`**：有序列表 `[{ gap_start_seq, gap_end_seq, opened_at_ms, gap_state }]`，其中 `gap_state` 取值为 `OPEN | RESOLVED_APPLIED | RESOLVED_COMMITTED_NO_OP | TIMED_OUT`。
 - **`max_gap_wait_ms`**：有限正数等待预算，未闭环 `OPEN` 空洞超时后分区状态转入 `STALLED_GAP`。
-- **`acknowledged_forget_fences`**：该分区已物理应用并持久化确认的类型化 `ForgetFenceCursor` 映射表，严格以围栏谱系键 `(forget_operation_id, target_set_digest)` 为索引，条目值为 `{ fence_scope_key, forget_operation_id, fence_generation, target_set_digest, acknowledged_at_ms }`（依据 `03-memory-brain/commit-cursor-semantics.md` §2/§7 与 `01-system-architecture/forget-fence-and-completion-contract.md`；`I-20`）。当多条活动围栏可同时作用于同一分区时，绝不得（MUST NOT）使用单一标量 `forget_fence_cursor` 字段。每条谱系在完全相同的 `fence_scope_key` 内独立推进且 `fence_generation` 严格单调不回退；确认某一条谱系绝不得（MUST NEVER）覆盖、驱逐或回退任何同级活动谱系，且 `ForgetFenceCursor` 绝不得（MUST NEVER）由 `CanonicalCommitCursor`、`IndexWatermark` 或 `PermissionEpoch` 派生或与之数值等同。
+- **`acknowledged_forget_fences`**：该分区已物理应用并持久化确认的类型化 `ForgetFenceCursor` 映射表，严格以带作用域围栏谱系键 `(fence_scope_key, forget_operation_id, target_set_digest)` 为索引，条目值为 `{ fence_scope_key, forget_operation_id, fence_generation, target_set_digest, acknowledged_at_ms }`（依据 `03-memory-brain/commit-cursor-semantics.md` §2/§7 与 `01-system-architecture/forget-fence-and-completion-contract.md`；`I-20`）。当多条活动围栏可同时作用于同一分区时，绝不得（MUST NOT）使用单一标量 `forget_fence_cursor` 字段。每条谱系在完全相同的 `fence_scope_key` 内独立推进且 `fence_generation` 严格单调不回退；确认某一条谱系绝不得（MUST NEVER）覆盖、驱逐或回退任何同级活动谱系，且 `ForgetFenceCursor` 绝不得（MUST NEVER）由 `CanonicalCommitCursor`、`IndexWatermark` 或 `PermissionEpoch` 派生或与之数值等同。
 - **`watermark_health`**：`HEALTHY | GAP_WAITING | STALLED_GAP | REBUILDING`。
 
 ## 2. 严禁空洞跳过铁律与已提交 `NO_OP` 覆盖语义
@@ -76,7 +76,7 @@ document_metadata:
 
 `(scope_key, index_channel_id, partition_id)` 内的空洞 `[gap_start_seq, gap_end_seq]` 仅允许通过两条合法路径关闭：
 1. 收到并幂等应用缺失的已提交事件（`RESOLVED_APPLIED`），或
-2. 收到 `Owner D` 显式签发的**已提交 `NO_OP` 覆盖凭证（`committed NO_OP` coverage credential）**（`RESOLVED_COMMITTED_NO_OP`），并严格绑定到精确的 `(authority_identity, epoch_or_incarnation, tenant_id, shard_id)` 分区与已提交序号区间 `[gap_start_seq, gap_end_seq]`。该凭证仅严格证明所覆盖的**已提交**权威事务对该消费者分区不产生相关索引变更（`commit-cursor-semantics.md` §6）。未签名、跨分区、`ABORTED` 类型或不可验证的凭证必须（MUST）按 Fail-Closed 拒收。
+2. 收到 `Owner D` 显式签发的**已提交 `NO_OP` 覆盖凭证（`committed NO_OP` coverage credential）**（`RESOLVED_COMMITTED_NO_OP`），并严格绑定到精确的 `consumer_id`、`(authority_identity, epoch_or_incarnation, tenant_id, shard_id)` 分区与已提交序号区间 `[gap_start_seq, gap_end_seq]`。该凭证仅严格证明所覆盖的**已提交**权威事务对该精确 `consumer_id` 与分区不产生相关索引变更（`commit-cursor-semantics.md` §6）。未签名、跨分区、跨消费者（`consumer_id` 不匹配）、`ABORTED` 类型或不可验证的凭证必须（MUST）按 Fail-Closed 拒收。
 
 若 `opened_at_ms + max_gap_wait_ms` 到期仍未通过上述任一合法路径闭环，`watermark_health` 必须（MUST）转入 `STALLED_GAP`（冻结 `highest_contiguous_cursor`），并从一致的权威快照游标叠加独占重放触发全量或区间 `REBUILDING`。
 
@@ -87,13 +87,13 @@ document_metadata:
 | 持久化检查点 | 将本地状态/索引/投影增量与其持久化游标检查点原子提交（`Owner F` 提交 `IndexWatermark` 与 `acknowledged_forget_fences`；`Owner E`/`Owner G` 提交各自发件箱/投影检查点） |
 | 单调性（`I-01`） | `highest_contiguous_cursor`（及各消费者持久化连续游标）在重启前后于同一分区内必须（MUST）严格单调不回退 |
 | 幂等重放（`I-16`） | 重复投递或崩溃恢复后重放同一批次事件，索引/投影状态、`acknowledged_forget_fences` 与连续游标逐字节等价 |
-| 遗忘优先（`I-20`） | 遗忘事件必须（MUST）在每条适用的 `(forget_operation_id, target_set_digest)` 谱系上优先应用且互不覆盖同级谱系，`acknowledged_forget_fences` 中任意活动谱系均不得滞后于对外可见读取或下游暴露 |
+| 遗忘优先（`I-20`） | 遗忘事件必须（MUST）在每条适用的 `(fence_scope_key, forget_operation_id, target_set_digest)` 谱系上优先应用且互不覆盖同级谱系，`acknowledged_forget_fences` 中任意活动谱系均不得滞后于对外可见读取或下游暴露 |
 | Scope 隔离（`I-13`） | 消费者绝不得（MUST NEVER）跨不同 `scope_key` 或分区共享 `in_flight_gaps`、合并水位、跨作用域比较 `fence_generation` 或复用游标 |
 
 ## 4. Read-Your-Writes（RYW）与多谱系类型化 ForgetFence Fail-Closed 裁决
 
 读请求可携带 `min_required_commit_cursor`（分区级 `CanonicalCommitCursor`）与 `ryw_mode`（`STRICT_RYW | BOUNDED_WAIT_OR_STALE_FLAG`）：
-- **无条件多谱系类型化 ForgetFence 硬拒收红线（`I-20`）**：依据 `03-memory-brain/commit-cursor-semantics.md` §2/§7 与 `01-system-architecture/forget-fence-and-completion-contract.md`，`ForgetFenceCursor` 仅允许在完全相同的 `(fence_scope_key, forget_operation_id, target_set_digest)` 谱系内比较。令 `active_forget_fences` 为 `Owner D` 下发、适用于目标分区/Scope 的全部活动 `ForgetFenceCursor` 谱系权威集合。类型化 ForgetFence 对齐成立**当且仅当** `active_forget_fences` 可权威验证，且**对于** `active_forget_fences` 中的**每一条** `active_fence`，`partition.acknowledged_forget_fences` 均包含以精确键 `(active_fence.forget_operation_id, active_fence.target_set_digest)` 索引的条目 `ack`，同时满足 `ack.fence_scope_key == active_fence.fence_scope_key` 且 `ack.fence_generation >= active_fence.fence_generation`。无论 `ryw_mode` 为何，只要 `active_forget_fences` 无法验证，或**任意**一条活动谱系缺失、`fence_scope_key` / `(forget_operation_id, target_set_digest)` 不匹配或不可比、或满足 `ack.fence_generation < active_fence.fence_generation`，该分区读请求必须（MUST）立即 Fail-Closed 返回 `REJECTED_FORGET_FENCE`。确认某一条活动谱系绝不得（MUST NEVER）替代、覆盖或掩盖缺失或滞后的同级谱系，且严禁降级为 `STALE_FLAG` 返回旧结果。
+- **无条件多谱系类型化 ForgetFence 硬拒收红线（`I-20`）**：依据 `03-memory-brain/commit-cursor-semantics.md` §2/§7 与 `01-system-architecture/forget-fence-and-completion-contract.md`，`ForgetFenceCursor` 仅允许在完全相同的 `(fence_scope_key, forget_operation_id, target_set_digest)` 谱系内比较。令 `active_forget_fences` 为 `Owner D` 下发、适用于目标分区/Scope 的全部活动 `ForgetFenceCursor` 谱系权威集合。类型化 ForgetFence 对齐成立**当且仅当** `active_forget_fences` 可权威验证，且**对于** `active_forget_fences` 中的**每一条** `active_fence`，`partition.acknowledged_forget_fences` 均包含以精确键 `(active_fence.fence_scope_key, active_fence.forget_operation_id, active_fence.target_set_digest)` 索引的条目 `ack`，同时满足 `ack.fence_scope_key == active_fence.fence_scope_key` 且 `ack.fence_generation >= active_fence.fence_generation`。无论 `ryw_mode` 为何，只要 `active_forget_fences` 无法验证，或**任意**一条活动谱系缺失、`(fence_scope_key, forget_operation_id, target_set_digest)` 不匹配或不可比、或满足 `ack.fence_generation < active_fence.fence_generation`，该分区读请求必须（MUST）立即 Fail-Closed 返回 `REJECTED_FORGET_FENCE`。确认某一条活动谱系绝不得（MUST NEVER）替代、覆盖或掩盖缺失或滞后的同级谱系，且严禁降级为 `STALE_FLAG` 返回旧结果。
 - **RYW 等待与降级语义（仅当全量多谱系类型化 ForgetFence 对齐成立时生效）**：
   - `STRICT_RYW`：在请求截止时间（deadline）内等待同一分区满足 `highest_contiguous_cursor >= min_required_commit_cursor`；到期仍未满足时必须（MUST）返回可重试滞后错误，绝不返回陈旧数据。
   - `BOUNDED_WAIT_OR_STALE_FLAG`：在有界等待预算内等待；超时未满足且全量多谱系类型化 ForgetFence 对齐成立时，方可返回显式标记 `STALE_FLAG` 的结果。
@@ -101,7 +101,7 @@ document_metadata:
 ## 5. 可证伪验收门禁（`GATE-SR-WMK-01`..`06`）
 
 1. **`GATE-SR-WMK-01`**：乱序注入 `seq=102, 103` 并延迟 `seq=101` 时，`highest_contiguous_cursor` 严格停留在 `100`，且 `in_flight_gaps` 记录 `[{ gap_start_seq: 101, gap_end_seq: 101, gap_state: OPEN }]`。
-2. **`GATE-SR-WMK-02`**：`seq=101` 超过 `max_gap_wait_ms` 未达时转入 `STALLED_GAP` 且水位绝不越过 `100`；针对 `seq=101` 注入 `ABORTED` 墓碑或未签名/跨分区凭证时 100% Fail-Closed 拒收并保持 `highest_contiguous_cursor == 100`，仅在经验证的 `Owner D` 已提交 `NO_OP` 覆盖凭证（`RESOLVED_COMMITTED_NO_OP`）或快照+重放 `REBUILDING` 完成后才允许推进。
+2. **`GATE-SR-WMK-02`**：`seq=101` 超过 `max_gap_wait_ms` 未达时转入 `STALLED_GAP` 且水位绝不越过 `100`；针对 `seq=101` 注入 `ABORTED` 墓碑或未签名/跨分区/`consumer_id` 不匹配凭证时 100% Fail-Closed 拒收并保持 `highest_contiguous_cursor == 100`，仅在经验证的绑定到精确 `consumer_id` 与分区的 `Owner D` 已提交 `NO_OP` 覆盖凭证（`RESOLVED_COMMITTED_NO_OP`）或快照+重放 `REBUILDING` 完成后才允许推进。
 3. **`GATE-SR-WMK-03`**：跨崩溃重启重放同一批次 `3x` 后，索引/投影状态、`acknowledged_forget_fences` 与 `highest_contiguous_cursor` 逐字节一致（`I-16`）。
 4. **`GATE-SR-WMK-04`**：同一分区存在两条并发活动围栏谱系 `L1 = (scope_A, op_1, gen=2, digest_1)` 与 `L2 = (scope_A, op_2, gen=1, digest_2)` 时，仅确认 `L2`（或 `L1` 滞后于 `gen=1`）会导致 `STRICT_RYW` 与 `BOUNDED_WAIT_OR_STALE_FLAG` 100% 返回 `REJECTED_FORGET_FENCE`；确认 `L1` 达到 `gen=2` 时保留 `L2` 不被覆盖，仅当全部活动谱系均满足精确 `(fence_scope_key, forget_operation_id, target_set_digest)` 对齐时方可放行读取；尝试在 `L1` 上回退 `fence_generation` 或提供不匹配的 `fence_scope_key` 时 100% Fail-Closed 拒收。
 5. **`GATE-SR-WMK-05`**：单个 `scope_key` 进入 `STALLED_GAP` 时，其他 `scope_key` 分区水位零停滞（`I-13`）。
