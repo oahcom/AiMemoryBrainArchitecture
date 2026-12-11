@@ -47,7 +47,7 @@ document_metadata:
 # Context Versioning and Change Sets
 
 - Source: [Normative source specification](../../../06-memory-context/context-versioning.md)
-- Source revision: a9a8b761ea8456a6fc73bbadf27ce49ab7bca47c
+- Source revision: 0d5a87009f410439fc6d7c01baba962353b1f14e
 
 **Status:** DECIDED invariants and `ContextSnapshotCanonicalization-V1` profile; CANDIDATE Transport/Wire Encoding
 **Owner:** Session G  
@@ -614,7 +614,7 @@ This subsection freezes the minimal complete Phase 1 Local-first MVCC contract f
 
 `ContextSnapshotCanonicalization-V1` is the **normative Canonicalization Profile**, not a transport format. Its identifier MUST be stored with every digest. **Transport/Wire Encoding** (JSON, CBOR, protobuf, etc.) remains implementation-level `CANDIDATE`; a decoder MUST construct the typed model below, and different transports MUST yield identical canonical bytes. Transport bytes and serializer output are never hashed directly.
 
-**Authoritative source model.** The mapping below is checked against `crates/memory-context/src/lib.rs` (`ContextVersion`, `ContextEntryVersion`, `CanonicalWatermark`, `ContextBudgetSummary`, `ContextTier`, `EntryState`, `ContextVersionId`, `ChangeSetId`) and `crates/memory-domain/src/lib.rs` (`OpaqueId`, `ActorRef`, `TimeValue`, `TemporalRef`). The canonical Snapshot is a digest projection: it excludes `ContextVersion.snapshot_ref` and `ContextVersion.snapshot_hash` to avoid self-reference, and adds the committed `entries` Vec as its final field. Thus the projection has 15 fields. The Rust `ContextEntryVersion` has **16 fields**, not 28; the former 28-name design projection is retired as a Rust type claim (the explicit legacy-name reconciliation follows the field tables).
+**Authoritative architectural model.** This pure-architecture specification is the sole normative authority for the canonical snapshot field model (`ContextVersion`, `ContextEntryVersion`, `CanonicalWatermark`, `ContextBudgetSummary`, `ContextTier`, `EntryState`, `ContextVersionId`, `ChangeSetId`, `OpaqueId`, `ActorRef`, `TimeValue`, `TemporalRef`); any downstream implementation (including historical Rust prototypes in `crates/memory-context` and `crates/memory-domain`) MUST conform to this specification rather than serving as authority. The canonical Snapshot is a digest projection: it excludes `ContextVersion.snapshot_ref` and `ContextVersion.snapshot_hash` to avoid self-reference, and adds the committed `entries` Vec as its final field. Thus the projection has 15 fields. The Rust `ContextEntryVersion` has **16 fields**, not 28; the former 28-name design projection is retired as a Rust type claim (the explicit legacy-name reconciliation follows the field tables).
 
 The byte stream begins with the exact ASCII domain-separation prefix `ContextSnapshotCanonicalization-V1` followed by exactly one LF byte (`0x0a`); no BOM, NUL, CR, or extra prefix is permitted. This digest domain is distinct from `agent-integration/managed-region/v1+sha-256` and `agent-integration/applied-attestation/v1`; neither prefix nor digest may be substituted or concatenated across domains. The digest is SHA-256 over the prefix plus the Snapshot object bytes. Its stored form is exactly `sha256:` followed by 64 lowercase hexadecimal characters. A digest never substitutes for trusted issuer, signature, authorization, commit receipt, or currentness verification.
 

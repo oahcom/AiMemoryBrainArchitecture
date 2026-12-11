@@ -54,7 +54,7 @@ document_metadata:
 - 版本：1.1.0-draft
 - 状态：**Under-Review（候选 D/I 联合契约；依据 `14-ai-development/work-items/AID-2026-001/owner-d-i-forget-authority-matrix.md` §4，在 Owner D 与 Owner I 双方明确批复前不具规范性效力）**
 - 源规范：[候选源规范](../../../10-storage-consistency/unified-forget-restore-fenced-witness-contract.md)
-- 源版本：b43e1767ac1eb9beca01e3667573ade0d03b7c0c
+- 源版本：1923232c8acbc0cd5233b71811d5290313cdf8fb
 - 范围：纯架构收敛（#3375、#3336）；严守既有 24 条架构不变量（`I-01`–`I-24`；不新增不变量）；不声称已存在 Rust 实现或运行时一致性（§10 登记全部解冻后实施债务）。
 
 ## 1. 权威边界与端到端主链路
@@ -255,7 +255,7 @@ trait AntiRollbackWitness: Send + Sync {
 | `F-01` | Forget 目标横跨 D1（含 D1.b）、D2、D3、D4、D5 | 五域共同 prepare 并 commit 同一 D 围栏；D1.b 由 D1 覆盖（`D1.a -> D1.b`）；零遗漏 |
 | `F-02` | 参与者 prepare 后、协调器 commit 前崩溃 | 五域保持 fenced 或解析为已证中止；同令牌恢复 |
 | `F-03` | 参与者持久化 commit 后丢失 ACK | `resolve_forget` 返回原始回执；零重复逻辑副作用 |
-| `F-04` / `F-05` | 同令牌同摘要重放（`F-04`）vs 同令牌改目标摘要（`F-05`） | 返回相同回执（`F-04`）；`IDEMPOTENCY_CONFLICT` 且零可见性变更（`F-05`） |
+| `F-04` / `F-05` | 同令牌同摘要重放（`F-04`）vs 相同 `ForgetOperationId`/`RestoreId` 但语义 `request_digest` 变更的冲突重复请求（`F-05`） | 返回相同回执（`F-04`）；以 `IDEMPOTENCY_CONFLICT` 拒绝冲突重复请求且不触发 `ABORTED_ROLLBACK_DETECTED`，证明对原始 `ForgetOperationId`/`RestoreId` 持久化记录与回执零污染、非终态原始操作仍可按原 `request_digest` 恢复/完成（已终态操作保持终态），且零可见性变更或绕过全局 `DENY`（`F-05`） |
 | `F-06` | 生产者准入/最终发布与围栏安装并发竞争 | 唯一串行序；零围栏后可见派生 |
 | `F-07` / `F-08` | 参与者缺失/重复/代次过期（`F-07`）；重试/DLQ/延迟结果引用已遗忘谱系（`F-08`） | 拒绝接纳或保持 fenced，绝不部分成功（`F-07`）；拒绝/隔离，零发布（`F-08`） |
 | `F-09` | Forget `barrier_state: DENY -> OPEN` 屏障 CAS 前后崩溃、并发 Forget/Restore 操作或过期 Forget CAS | 五份 `commit_forget` 持久化读回与匹配 `(ForgetOperationId, barrier_epoch, CoordinatorEpoch)` 的 CAS 成功前维持 `DENY`；过期/并发 CAS 返回 `SERIALIZATION_CONFLICT`；屏障解除后被遗忘目标仍受 D 围栏永久抑制 |

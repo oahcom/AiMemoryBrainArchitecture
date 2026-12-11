@@ -43,7 +43,7 @@ document_metadata:
 ---
 
 - Source: [规范源文档](../../../08-bmcp-protocol/production-read-path-authority-and-restore-fence-gating-contract.md)
-- Source revision: 81382f45eedf92febf8c0ffd06d2bd3a69b8d452
+- Source revision: ab2c19baa71a0816f53dd1cdf4771bfc201405e1
 
 # 生产读取路径权威与恢复围栏门控契约
 
@@ -87,7 +87,7 @@ document_metadata:
 
 内部决策必须区分纪元陈旧/过期、纪元权威不可用、ForgetFence 阻断/未知、恢复围栏/未知、证据缺失/不匹配、Canonical Commit 陈旧、快照冲突、准入租约失败及审计失败。对外响应必须通用，不得泄漏资源是否存在、受保护元数据、游标位置、凭据、令牌、Cookie 或原始证据。
 
-每次拒绝及租约生命周期转换都必须生成有序、防篡改的审计证据，且不含秘密或内容。共享准入获取/维持失败、最终发布栅栏验证失败或必要审计失败时，必须中止发布并丢弃暂存输出。消费侧纪元同步必须有界：单次尝试不超过 100 ms，最多三次，总计不超过 250 ms；某分区连续失败五次后，其本地断路器开启 30 秒。准入/转换等待必须有界；超时必须 fail-closed，不得回退到缓存或无限重试。
+每次拒绝及租约生命周期转换都必须生成有序、防篡改的审计证据，且不含秘密或内容。共享准入获取/维持失败、最终发布栅栏验证失败或必要审计失败时，必须中止发布并丢弃暂存输出。消费侧 `PermissionEpoch` 重同步必须（MUST）严格遵循 Owner I 在 `09-security-governance/scope-and-revocation-policy.md`（§4.1、§6.2）中的权威边界：按 `(policy_domain, issuer)` 独立启动单一 **5 秒**单调重同步截止时间，该截止时间内最多执行 **3** 次权威重同步尝试且指数退避上限为 **1 秒**；超时或不可用时仅针对受损 `(policy_domain, issuer)` 返回确定性 fail-closed 拒绝（`PERMISSION_EPOCH_RESYNC_FAILED`），不得开启 30 秒断路器或全局断路器，并在该域收到经认证的连续高水位响应后立即恢复。准入/转换等待必须有界；超时必须 fail-closed，不得回退到缓存或无限重试。
 
 ## 6. 冻结的实现债务与验收
 
