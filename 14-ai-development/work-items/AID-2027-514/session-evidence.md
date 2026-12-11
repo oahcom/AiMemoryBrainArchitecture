@@ -47,9 +47,9 @@ implementing_ai_session: NOT_EXPOSED_BY_PLATFORM
 - Work Item ID: `AID-2027-514`
 - Related Issue: `#3201` (PR `#3388`)
 - Prompt snapshot: `14-ai-development/work-items/AID-2027-514/prompt-v1.md`
-- SHA-256: `9bfa4e3e6103e23fcd683c96bf9bb92a950ebaff1b2dbd4b275b536f2d91a24d`
+- SHA-256: `b9976cd5a54303e3d9380cefd973342e90e14f3e8d585918757d4b03d812db7d`
 - Bytes: `1021`
-- Git blob: `53509e25717cd9a4abc6fe9504083eebcad82cbf`
+- Git blob: `eec8a414f56c03d8e702d9b39c7ad871f5cd5eb9`
 ## AI-visible output
 - Claimed independent work-item ID `AID-2027-514` via `scripts/ci/claim_work_item.py --id AID-2027-514 --pull-request 3388 --issue 3201 --source-branch docs/issue-3201-attention-cost-sufficiency`.
 - Migrated `14-ai-development/work-items/AID-2027-187/` to `14-ai-development/work-items/AID-2027-514/` (`manifest.yaml`, `prompt-v1.md`, `session-evidence.md`) with zero edits to `14-ai-development/work-items/INDEX.md` or `crates/**`.
