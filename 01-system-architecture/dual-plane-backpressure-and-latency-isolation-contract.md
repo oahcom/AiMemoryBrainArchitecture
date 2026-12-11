@@ -26,7 +26,7 @@ document_metadata:
       effective_date: null
     archival:
       archived_date: null
-      archived_reason: null
+      archival_reason: null
       archival_reference: null
   authority:
     canonical_status: Non-Canonical

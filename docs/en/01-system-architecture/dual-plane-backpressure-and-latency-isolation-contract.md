@@ -26,7 +26,7 @@ document_metadata:
       effective_date: null
     archival:
       archived_date: null
-      archived_reason: null
+      archival_reason: null
       archival_reference: null
   authority:
     canonical_status: Non-Canonical
@@ -39,7 +39,7 @@ document_metadata:
 ---
 
 - Source: [01-system-architecture/dual-plane-backpressure-and-latency-isolation-contract.md](../../../01-system-architecture/dual-plane-backpressure-and-latency-isolation-contract.md)
-- Source revision: 381547186c9c6aca863e807f53b754336b88c7bb
+- Source revision: f017e7610a8adce0beb14e03a201615b8ff50c11
 
 # Dual-Plane Topology Isolation, Backpressure Signal & Read P99 Amplification Isolation Contract (SR18-01)
 
