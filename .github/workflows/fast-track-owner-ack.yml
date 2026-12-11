@@ -33,6 +33,7 @@ jobs:
   validate-fast-track-owner-ack:
     name: Validate Fast-Track Owner ACKs
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     if: >-
       github.event_name != 'issue_comment' ||
       github.event.issue.pull_request != null
@@ -106,6 +107,7 @@ jobs:
             tests.ci.fast_track.test_path_owner_resolver \
             tests.ci.fast_track.test_owner_ack_validator \
             tests.ci.fast_track.test_owner_ack_validator_p1 \
+            tests.ci.fast_track.test_owner_ack_workflow \
             -v
 
       # Bootstrap-only path: when the PR base branch does not yet contain the
@@ -129,6 +131,7 @@ jobs:
             tests.ci.fast_track.test_path_owner_resolver \
             tests.ci.fast_track.test_owner_ack_validator \
             tests.ci.fast_track.test_owner_ack_validator_p1 \
+            tests.ci.fast_track.test_owner_ack_workflow \
             -v
 
       - name: Skip live Owner ACK evaluation during bootstrap (P1-7)
@@ -141,10 +144,11 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_REPOSITORY: ${{ github.repository }}
+          PR_NUMBER: ${{ steps.pr_meta.outputs.pr_number }}
         run: |
           python3 -m scripts.ci.fast_track.owner_ack_validator \
             --repo "${GITHUB_REPOSITORY}" \
-            --pr-number "${{ steps.pr_meta.outputs.pr_number }}" \
+            --pr-number "${PR_NUMBER}" \
             --output-json fast_track_ack_verdict.v1.json \
             --output-markdown fast_track_ack_status.md \
             --post-comment
