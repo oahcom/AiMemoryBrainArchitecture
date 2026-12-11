@@ -35,8 +35,12 @@ def _sign_apr_v2(
     *,
     approver: str = "Alice Owner",
     github_login: str = "oahcom",
+    oidc_issuer: str = "https://github.com/login/oauth",
+    approved_at: str = "2026-12-12T00:00:00Z",
     change_type: str = "INITIAL",
     supersedes: list[str] | None = None,
+    subject_name: str | None = None,
+    doc_body_override: str | None = None,
     write_sidecar: bool = True,
 ) -> Path:
     import yaml
@@ -51,17 +55,18 @@ def _sign_apr_v2(
         "decision": "APPROVED",
         "approver": approver,
         "recorded_by": "Bob Witness",
+        "approved_at": approved_at,
         "change_type": change_type,
         "supersedes": supersedes or [],
     }
     raw_yaml = yaml.safe_dump(rec_obj, sort_keys=False).encode("utf-8")
     yaml_path.write_bytes(raw_yaml)
 
-    doc_text = (root / doc_rel).read_text(encoding="utf-8")
+    doc_text = doc_body_override if doc_body_override is not None else (root / doc_rel).read_text(encoding="utf-8")
     stmt = {
         "_type": dsse.IN_TOTO_STATEMENT_TYPE,
         "subject": [{
-            "name": f"09-security-governance/approval-records/{record_id}.yaml",
+            "name": subject_name if subject_name is not None else f"09-security-governance/approval-records/{record_id}.yaml",
             "digest": {
                 "sha256": hashlib.sha256(raw_yaml).hexdigest(),
                 "aimba_canonical_body_sha256": dsse.compute_body_hash(doc_text),
@@ -71,10 +76,11 @@ def _sign_apr_v2(
         "predicateType": dsse.APR_V2_PREDICATE_TYPE,
         "predicate": {
             "approver_identity": {
-                "oidc_issuer": "https://github.com/login/oauth",
+                "oidc_issuer": oidc_issuer,
                 "subject_uri": f"https://github.com/{github_login}",
                 "github_login": github_login,
             },
+            "approved_at": approved_at,
             "change_type": change_type,
         },
     }
@@ -103,11 +109,23 @@ class TestCheckApprovalDsse(unittest.TestCase):
             "schema_version": 1,
             "allowed_algorithms": ["Ed25519", "ECDSA-P256-SHA256"],
             "forbidden_proxy_identities": ["coordinator session", "github-actions[bot]"],
+            "oidc_issuers": [
+                {
+                    "issuer": "https://token.actions.githubusercontent.com",
+                    "purpose": "CI-only artifact attestation",
+                },
+                {
+                    "issuer": "https://github.com/login/oauth",
+                    "allowed_github_logins": ["oahcom"],
+                },
+            ],
             "trusted_keys": [{
                 "key_id": key_id,
                 "github_login": "oahcom",
                 "algorithm": "Ed25519",
                 "status": "ACTIVE",
+                "not_before": "2026-01-01T00:00:00Z",
+                "not_after": "2027-12-31T23:59:59Z",
                 "public_key_pem": pub_pem,
             }],
         }), encoding="utf-8")
@@ -161,9 +179,25 @@ class TestCheckApprovalDsse(unittest.TestCase):
             priv, kid = self._setup_repo(tmp, decision_status="Draft")
             _sign_apr_v2(tmp, priv, kid, "APR-2026-9005", "09-security-governance/sample-contract.md")
             _, _, errors = dsse.validate_approval_records(tmp)
-            self.assertTrue(any("Draft target document" in e for e in errors), errors)
+            self.assertTrue(any("disallowed target document status" in e for e in errors), errors)
 
-    def test_duplicate_initial_and_cycle_fail(self) -> None:
+    def test_archived_revoked_and_missing_status_fail_closed(self) -> None:
+        for bad_status in ("Archived", "Revoked"):
+            with tempfile.TemporaryDirectory() as td:
+                tmp = Path(td)
+                priv, kid = self._setup_repo(tmp, decision_status=bad_status)
+                _sign_apr_v2(tmp, priv, kid, "APR-2026-9005", "09-security-governance/sample-contract.md")
+                _, _, errors = dsse.validate_approval_records(tmp)
+                self.assertTrue(any("disallowed target document status" in e for e in errors), errors)
+        with tempfile.TemporaryDirectory() as td:
+            tmp = Path(td)
+            priv, kid = self._setup_repo(tmp)
+            (tmp / "09-security-governance" / "sample-contract.md").write_text("# No Frontmatter\n", encoding="utf-8")
+            _sign_apr_v2(tmp, priv, kid, "APR-2026-9005", "09-security-governance/sample-contract.md")
+            _, _, errors = dsse.validate_approval_records(tmp)
+            self.assertTrue(any("disallowed target document status" in e for e in errors), errors)
+
+    def test_duplicate_initial_fails(self) -> None:
         with tempfile.TemporaryDirectory() as td:
             tmp = Path(td)
             priv, kid = self._setup_repo(tmp)
@@ -171,6 +205,108 @@ class TestCheckApprovalDsse(unittest.TestCase):
             _sign_apr_v2(tmp, priv, kid, "APR-2026-9007", "09-security-governance/sample-contract.md", change_type="INITIAL")
             _, _, errors = dsse.validate_approval_records(tmp)
             self.assertTrue(any("duplicate v2 INITIAL" in e for e in errors), errors)
+
+    def test_supersedes_cycle_and_orphan_fail(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            tmp = Path(td)
+            priv, kid = self._setup_repo(tmp)
+            _sign_apr_v2(
+                tmp, priv, kid, "APR-2026-9010", "09-security-governance/sample-contract.md",
+                change_type="AMEND", supersedes=["APR-2026-9011"],
+            )
+            _sign_apr_v2(
+                tmp, priv, kid, "APR-2026-9011", "09-security-governance/sample-contract.md",
+                change_type="AMEND", supersedes=["APR-2026-9010"],
+            )
+            _, _, errors = dsse.validate_approval_records(tmp)
+            self.assertTrue(any("supersedes DAG cycle" in e for e in errors), errors)
+
+        with tempfile.TemporaryDirectory() as td:
+            tmp = Path(td)
+            priv, kid = self._setup_repo(tmp)
+            _sign_apr_v2(
+                tmp, priv, kid, "APR-2026-9012", "09-security-governance/sample-contract.md",
+                change_type="AMEND", supersedes=["APR-2026-9999"],
+            )
+            _, _, errors = dsse.validate_approval_records(tmp)
+            self.assertTrue(any("supersedes unknown record" in e for e in errors), errors)
+
+    def test_expired_and_premature_key_fail(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            tmp = Path(td)
+            priv, kid = self._setup_repo(tmp)
+            _sign_apr_v2(
+                tmp, priv, kid, "APR-2026-9013", "09-security-governance/sample-contract.md",
+                approved_at="2028-01-01T00:00:00Z",
+            )
+            _, _, errors = dsse.validate_approval_records(tmp)
+            self.assertTrue(any("signing key expired" in e for e in errors), errors)
+
+        with tempfile.TemporaryDirectory() as td:
+            tmp = Path(td)
+            priv, kid = self._setup_repo(tmp)
+            _sign_apr_v2(
+                tmp, priv, kid, "APR-2026-9014", "09-security-governance/sample-contract.md",
+                approved_at="2025-12-31T23:59:59Z",
+            )
+            _, _, errors = dsse.validate_approval_records(tmp)
+            self.assertTrue(any("precedes signing key not_before" in e for e in errors), errors)
+
+    def test_mismatched_github_login_and_disallowed_oidc_issuer_fail(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            tmp = Path(td)
+            priv, kid = self._setup_repo(tmp)
+            _sign_apr_v2(
+                tmp, priv, kid, "APR-2026-9015", "09-security-governance/sample-contract.md",
+                github_login="other-user",
+            )
+            _, _, errors = dsse.validate_approval_records(tmp)
+            self.assertTrue(any("does not match" in e for e in errors), errors)
+
+        with tempfile.TemporaryDirectory() as td:
+            tmp = Path(td)
+            priv, kid = self._setup_repo(tmp)
+            _sign_apr_v2(
+                tmp, priv, kid, "APR-2026-9016", "09-security-governance/sample-contract.md",
+                oidc_issuer="https://token.actions.githubusercontent.com",
+            )
+            _, _, errors = dsse.validate_approval_records(tmp)
+            self.assertTrue(any("does not authorize github_login" in e for e in errors), errors)
+
+        with tempfile.TemporaryDirectory() as td:
+            tmp = Path(td)
+            priv, kid = self._setup_repo(tmp)
+            _sign_apr_v2(
+                tmp, priv, kid, "APR-2026-9017", "09-security-governance/sample-contract.md",
+                oidc_issuer="https://evil.example/oauth",
+            )
+            _, _, errors = dsse.validate_approval_records(tmp)
+            self.assertTrue(any("disallowed oidc_issuer" in e for e in errors), errors)
+
+    def test_target_doc_path_traversal_and_subject_name_mismatch_fail(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            base = Path(td)
+            tmp = base / "repo"
+            tmp.mkdir()
+            outside = base / "outside.md"
+            outside.write_text("# Outside\n", encoding="utf-8")
+            priv, kid = self._setup_repo(tmp)
+            _sign_apr_v2(
+                tmp, priv, kid, "APR-2026-9018", "../outside.md",
+                doc_body_override="# Outside\n",
+            )
+            _, _, errors = dsse.validate_approval_records(tmp)
+            self.assertTrue(any("path traversal denied" in e for e in errors), errors)
+
+        with tempfile.TemporaryDirectory() as td:
+            tmp = Path(td)
+            priv, kid = self._setup_repo(tmp)
+            _sign_apr_v2(
+                tmp, priv, kid, "APR-2026-9019", "09-security-governance/sample-contract.md",
+                subject_name="09-security-governance/approval-records/APR-2026-0001.yaml",
+            )
+            _, _, errors = dsse.validate_approval_records(tmp)
+            self.assertTrue(any("subject[0].name mismatch" in e for e in errors), errors)
 
     def test_v1_staged_compatibility(self) -> None:
         with tempfile.TemporaryDirectory() as td:

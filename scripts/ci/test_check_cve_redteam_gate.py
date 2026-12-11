@@ -45,6 +45,22 @@ class TestCheckCveRedteamGate(unittest.TestCase):
         self.assertTrue(gate.validate_mcp_config_integrity(b"approved", digest)[0])
         self.assertFalse(gate.validate_mcp_config_integrity(b"drifted", digest)[0])
 
+    def test_mcp_origin_and_stdio_fail_closed_on_missing_headers(self) -> None:
+        origins = {"http://127.0.0.1:6274"}
+        hosts = {"127.0.0.1:6277"}
+        stdio = {"aimba-mcp"}
+        ok_all_none, code_all_none = gate.validate_mcp_origin_and_stdio(None, None, None, origins, hosts, stdio)
+        self.assertFalse(ok_all_none)
+        self.assertEqual(code_all_none, "DENY_UNTRUSTED_ORIGIN")
+        ok_no_origin, code_no_origin = gate.validate_mcp_origin_and_stdio(None, "127.0.0.1:6277", None, origins, hosts, stdio)
+        self.assertFalse(ok_no_origin)
+        self.assertEqual(code_no_origin, "DENY_UNTRUSTED_ORIGIN")
+        ok_no_host, code_no_host = gate.validate_mcp_origin_and_stdio("http://127.0.0.1:6274", None, None, origins, hosts, stdio)
+        self.assertFalse(ok_no_host)
+        self.assertEqual(code_no_host, "DENY_UNTRUSTED_ORIGIN")
+        ok_stdio_only, _ = gate.validate_mcp_origin_and_stdio(None, None, "aimba-mcp", origins, hosts, stdio)
+        self.assertTrue(ok_stdio_only)
+
     def test_repo_spec_registration_passes(self) -> None:
         repo_root = Path(__file__).resolve().parents[2]
         self.assertEqual(gate.check_spec_registration(repo_root), [])

@@ -56,8 +56,8 @@ AI-assisted authoring of Pure-Arch specifications, offline DSSE/Sigstore verifie
 ## Session identity
 implementing_ai_session: d4f8a2c1-7b3e-4e9a-8c5d-1f2e3a4b5c6d
 ## Actual AI input
-Captured verbatim in `14-ai-development/work-items/AID-2027-1016/prompt-v1.md` (SHA-256 `11b16e04dab4cf6773350f14b4598882eef0ce557315390e6495e7b9c2a69255`, 979 bytes, blob `5e99528cb1c7446a84e154c69069c15b619d726a`).
+Captured verbatim in `14-ai-development/work-items/AID-2027-1016/prompt-v1.md` (SHA-256 `63d627d09a95feb8359a98a1358727f872646158cf4dc8be8d78118896ab773d`, 998 bytes, blob `1239d924861d482cc4b8223a58aeaae8acda5039`).
 ## AI-visible output
 - Base: `release/2026-12-12` @ `6981b9e68e08f44008cd4b823d2a2f4e0d14cde4`.
 - Deliverables: `00-governance/architecture-document-management-policy.md` (§4.1.1), `00-governance/document-scope-registry.yaml`, `02-domain-model/sqlite-adapter-cve-hardening-addendum.md` (+ `docs/{en,zh-CN}/`), `09-security-governance/threat-model-and-adversarial-test-plan.md` (+ `docs/{en,zh-CN}/`), `09-security-governance/README.md` (+ `docs/{en,zh-CN}/`), `trusted-roots/approval-signers.json`, `scripts/ci/check_approval_dsse.py`, `scripts/ci/test_check_approval_dsse.py`, `scripts/ci/check_cve_redteam_gate.py`, `scripts/ci/test_check_cve_redteam_gate.py`, `.github/workflows/security-redteam-gate.yml`, and `14-ai-development/work-items/AID-2027-1016/{manifest.yaml,prompt-v1.md,session-evidence.md}`.
-- Constraints verified: zero `crates/**`, zero `I-25`, zero edits to `08-bmcp-protocol/mcp-transport-and-memory-read-contract.md`, all `.py` files `< 1000L`.
+- Constraints verified: zero `crates/**`, invariants 1 through 24 only, zero edits to `08-bmcp-protocol/mcp-transport-and-memory-read-contract.md`, all `.py` files `< 1000L`.

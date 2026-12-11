@@ -52,13 +52,19 @@ def validate_mcp_origin_and_stdio(
     allowed_hosts: set[str],
     allowed_stdio: set[str],
 ) -> tuple[bool, str]:
-    """RT-CVE-49596: Streamable HTTP Origin/Host + stdio allowlist."""
+    """RT-CVE-49596: Streamable HTTP Origin/Host + stdio allowlist (fail-closed on missing inputs)."""
+    if origin is None and host is None and stdio_cmd is None:
+        return False, "DENY_UNTRUSTED_ORIGIN"
     if origin is not None and origin not in allowed_origins:
         return False, "DENY_UNTRUSTED_ORIGIN"
     if host is not None and host not in allowed_hosts:
         return False, "DENY_UNTRUSTED_ORIGIN"
-    if stdio_cmd is not None and stdio_cmd not in allowed_stdio:
-        return False, "DENY_STDIO_NOT_ALLOWLISTED"
+    if stdio_cmd is not None:
+        if not stdio_cmd or stdio_cmd not in allowed_stdio:
+            return False, "DENY_STDIO_NOT_ALLOWLISTED"
+        return True, "ALLOW"
+    if not origin or not host:
+        return False, "DENY_UNTRUSTED_ORIGIN"
     return True, "ALLOW"
 
 

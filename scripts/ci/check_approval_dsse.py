@@ -18,8 +18,10 @@ from __future__ import annotations
 
 import argparse
 import base64
+import datetime as dt
 import hashlib
 import json
+import os
 import re
 import sys
 from pathlib import Path
@@ -37,6 +39,22 @@ RECORD_ID_RE = re.compile(r"^APR-[0-9]{4}-[0-9]{4}$")
 RECORDS_REL = Path("09-security-governance/approval-records")
 TRUSTED_ROOTS_REL = Path("trusted-roots/approval-signers.json")
 ALLOWED_CHANGE_TYPES = frozenset({"INITIAL", "AMEND", "REVOKE"})
+DISALLOWED_DOC_STATUSES = frozenset({"", "Draft", "Archived", "Revoked"})
+
+
+def _parse_utc_iso8601(value: Any) -> dt.datetime | None:
+    if not isinstance(value, str) or not value.strip():
+        return None
+    raw = value.strip()
+    if raw.endswith("Z"):
+        raw = raw[:-1] + "+00:00"
+    try:
+        parsed = dt.datetime.fromisoformat(raw)
+    except ValueError:
+        return None
+    if parsed.tzinfo is None:
+        return None
+    return parsed.astimezone(dt.timezone.utc)
 
 
 def dsse_pae(payload_type: str, payload: bytes) -> bytes:
@@ -125,26 +143,29 @@ def _verify_sig_with_key(key_entry: dict[str, Any], pae_bytes: bytes, sig_bytes:
     return False
 
 
-def verify_dsse_envelope(envelope: dict[str, Any], trusted_roots: dict[str, Any]) -> tuple[bytes | None, list[str]]:
-    """Verify DSSE envelope signature(s) against trusted_roots. Returns (payload_bytes, errors)."""
+def _verify_dsse_envelope_with_key(
+    envelope: dict[str, Any],
+    trusted_roots: dict[str, Any],
+) -> tuple[bytes | None, dict[str, Any] | None, list[str]]:
+    """Verify DSSE envelope signature(s) against trusted_roots. Returns (payload_bytes, key_entry, errors)."""
     errors: list[str] = []
     if envelope.get("payloadType") != DSSE_PAYLOAD_TYPE:
         errors.append(f"invalid DSSE payloadType: {envelope.get('payloadType')!r}")
-        return None, errors
+        return None, None, errors
     payload_b64 = envelope.get("payload")
     if not isinstance(payload_b64, str) or not payload_b64:
         errors.append("missing DSSE payload")
-        return None, errors
+        return None, None, errors
     try:
         payload_bytes = base64.b64decode(payload_b64, validate=True)
     except Exception as exc:
         errors.append(f"invalid base64 DSSE payload: {exc}")
-        return None, errors
+        return None, None, errors
 
     signatures = envelope.get("signatures")
     if not isinstance(signatures, list) or not signatures:
         errors.append("missing DSSE signatures")
-        return None, errors
+        return None, None, errors
 
     keys_by_id = {
         k.get("key_id"): k
@@ -154,7 +175,7 @@ def verify_dsse_envelope(envelope: dict[str, Any], trusted_roots: dict[str, Any]
     allowed_algs = set(trusted_roots.get("allowed_algorithms") or ["Ed25519", "ECDSA-P256-SHA256"])
     pae = dsse_pae(DSSE_PAYLOAD_TYPE, payload_bytes)
 
-    verified = False
+    matched_key: dict[str, Any] | None = None
     for sig_entry in signatures:
         if not isinstance(sig_entry, dict):
             continue
@@ -172,12 +193,18 @@ def verify_dsse_envelope(envelope: dict[str, Any], trusted_roots: dict[str, Any]
         except Exception:
             continue
         if _verify_sig_with_key(key_entry, pae, sig_bytes):
-            verified = True
+            matched_key = key_entry
             break
 
-    if not verified:
+    if matched_key is None:
         errors.append("no DSSE signature verified against active trusted-roots key")
-        return None, errors
+        return None, None, errors
+    return payload_bytes, matched_key, errors
+
+
+def verify_dsse_envelope(envelope: dict[str, Any], trusted_roots: dict[str, Any]) -> tuple[bytes | None, list[str]]:
+    """Verify DSSE envelope signature(s) against trusted_roots. Returns (payload_bytes, errors)."""
+    payload_bytes, _, errors = _verify_dsse_envelope_with_key(envelope, trusted_roots)
     return payload_bytes, errors
 
 
@@ -217,8 +244,8 @@ def validate_v2_record(
         errors.append(f"{sidecar_path.name}: missing DSSE envelope")
         return errors
 
-    payload_bytes, sig_errors = verify_dsse_envelope(envelope, trusted_roots)
-    if sig_errors or payload_bytes is None:
+    payload_bytes, matched_key, sig_errors = _verify_dsse_envelope_with_key(envelope, trusted_roots)
+    if sig_errors or payload_bytes is None or matched_key is None:
         errors.extend(f"{yaml_path.name}: {e}" for e in sig_errors)
         return errors
 
@@ -241,6 +268,16 @@ def validate_v2_record(
     if not isinstance(subjects, list) or not subjects or not isinstance(subjects[0], dict):
         errors.append(f"{yaml_path.name}: missing in-toto subject[0]")
         return errors
+    resolved_root = root.resolve()
+    try:
+        expected_subject_name = yaml_path.resolve().relative_to(resolved_root).as_posix()
+    except ValueError:
+        expected_subject_name = str(RECORDS_REL / yaml_path.name)
+    if subjects[0].get("name") != expected_subject_name:
+        errors.append(
+            f"{yaml_path.name}: subject[0].name mismatch "
+            f"(got {subjects[0].get('name')!r}, expected {expected_subject_name!r})"
+        )
     digests = subjects[0].get("digest") or {}
     if digests.get("sha256") != raw_sha256:
         errors.append(f"{yaml_path.name}: raw YAML sha256 mismatch (frontmatter/file tampered)")
@@ -251,17 +288,25 @@ def validate_v2_record(
     if not isinstance(doc_rel, str) or not doc_rel.strip():
         errors.append(f"{yaml_path.name}: missing document_path")
         return errors
-    target_doc = root / doc_rel
-    if not target_doc.is_file():
-        errors.append(f"{yaml_path.name}: target document_path does not exist: {doc_rel}")
+    if Path(doc_rel).is_absolute():
+        errors.append(f"{yaml_path.name}: document_path must be repo-relative (path traversal denied): {doc_rel}")
     else:
-        doc_text = target_doc.read_text(encoding="utf-8")
-        status = read_markdown_decision_status(doc_text)
-        if status == "Draft":
-            errors.append(f"{yaml_path.name}: fail-closed on Draft target document {doc_rel}")
-        expected_body_sha = compute_body_hash(doc_text)
-        if digests.get("aimba_canonical_body_sha256") != expected_body_sha:
-            errors.append(f"{yaml_path.name}: aimba_canonical_body_sha256 mismatch for {doc_rel}")
+        target_doc = (resolved_root / doc_rel).resolve()
+        root_prefix = str(resolved_root) if str(resolved_root).endswith(os.sep) else str(resolved_root) + os.sep
+        if target_doc == resolved_root or not str(target_doc).startswith(root_prefix):
+            errors.append(f"{yaml_path.name}: target document_path escapes repo root (path traversal denied): {doc_rel}")
+        elif not target_doc.is_file():
+            errors.append(f"{yaml_path.name}: target document_path does not exist: {doc_rel}")
+        else:
+            doc_text = target_doc.read_text(encoding="utf-8")
+            status = read_markdown_decision_status(doc_text)
+            if status is None or status.strip() in DISALLOWED_DOC_STATUSES:
+                errors.append(
+                    f"{yaml_path.name}: fail-closed on disallowed target document status {status!r} for {doc_rel}"
+                )
+            expected_body_sha = compute_body_hash(doc_text)
+            if digests.get("aimba_canonical_body_sha256") != expected_body_sha:
+                errors.append(f"{yaml_path.name}: aimba_canonical_body_sha256 mismatch for {doc_rel}")
 
     forbidden = {str(x).strip().lower() for x in (trusted_roots.get("forbidden_proxy_identities") or [])}
     _check_forbidden_identity(yaml_data.get("approver"), forbidden, f"{yaml_path.name} approver", errors)
@@ -275,7 +320,52 @@ def validate_v2_record(
     if not isinstance(ident, dict) or not ident.get("oidc_issuer") or not ident.get("subject_uri") or not ident.get("github_login"):
         errors.append(f"{yaml_path.name}: predicate.approver_identity incomplete")
     else:
-        _check_forbidden_identity(ident.get("github_login"), forbidden, f"{yaml_path.name} github_login", errors)
+        gh_login = str(ident.get("github_login")).strip()
+        oidc_issuer = str(ident.get("oidc_issuer")).strip()
+        _check_forbidden_identity(gh_login, forbidden, f"{yaml_path.name} github_login", errors)
+        key_login = str(matched_key.get("github_login") or "").strip()
+        if not key_login or gh_login != key_login:
+            errors.append(
+                f"{yaml_path.name}: signing key github_login {key_login!r} does not match "
+                f"predicate.approver_identity.github_login {gh_login!r}"
+            )
+        oidc_entries = [
+            e for e in (trusted_roots.get("oidc_issuers") or [])
+            if isinstance(e, dict) and e.get("issuer") == oidc_issuer
+        ]
+        if not oidc_entries:
+            errors.append(f"{yaml_path.name}: disallowed oidc_issuer {oidc_issuer!r}")
+        else:
+            allowed_logins = oidc_entries[0].get("allowed_github_logins")
+            if not isinstance(allowed_logins, list) or gh_login not in allowed_logins:
+                errors.append(
+                    f"{yaml_path.name}: oidc_issuer {oidc_issuer!r} does not authorize github_login {gh_login!r}"
+                )
+
+    nb_raw = matched_key.get("not_before")
+    na_raw = matched_key.get("not_after")
+    if nb_raw is not None or na_raw is not None:
+        yaml_at = yaml_data.get("approved_at")
+        pred_at = pred.get("approved_at")
+        approved_at_raw = yaml_at if yaml_at is not None else pred_at
+        if yaml_at is not None and pred_at is not None and str(yaml_at) != str(pred_at):
+            errors.append(f"{yaml_path.name}: approved_at mismatch between YAML and predicate")
+        approved_at = _parse_utc_iso8601(approved_at_raw)
+        if approved_at is None:
+            errors.append(f"{yaml_path.name}: missing or invalid UTC ISO8601 approved_at for key validity check")
+        else:
+            if nb_raw is not None:
+                nb_dt = _parse_utc_iso8601(nb_raw)
+                if nb_dt is None or approved_at < nb_dt:
+                    errors.append(
+                        f"{yaml_path.name}: approved_at {approved_at_raw!r} precedes signing key not_before {nb_raw!r}"
+                    )
+            if na_raw is not None:
+                na_dt = _parse_utc_iso8601(na_raw)
+                if na_dt is None or approved_at > na_dt:
+                    errors.append(
+                        f"{yaml_path.name}: signing key expired (approved_at {approved_at_raw!r} > not_after {na_raw!r})"
+                    )
 
     change_type = yaml_data.get("change_type")
     if change_type not in ALLOWED_CHANGE_TYPES or pred.get("change_type") != change_type:
