@@ -14,11 +14,65 @@ repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-11
 base_commit_sha: 3d73d6bdf6a54a38245be9dca94bbe21b4659c78
 pull_request: 3507
-scope: {acceptance_criteria: ['1:1:1 RFC 2119 alignment across Root/EN/ZH mirrors covering GATE-DM2-RET-01..08 and GATE-EPI-CAL-01..06; AID-2027-149 claimed and bound to PR #3507; local validators PASS.'], in_scope: [02-domain-model/fact-retraction-propagation-and-relation-registry-contract.md, docs/en/02-domain-model/fact-retraction-propagation-and-relation-registry-contract.md, docs/zh-CN/02-domain-model/fact-retraction-propagation-and-relation-registry-contract.md, 02-domain-model/epistemic-calibration-and-evidence-aggregation-contract.md, docs/en/02-domain-model/epistemic-calibration-and-evidence-aggregation-contract.md, docs/zh-CN/02-domain-model/epistemic-calibration-and-evidence-aggregation-contract.md, 14-ai-development/work-items/AID-2027-149/manifest.yaml, 14-ai-development/work-items/AID-2027-149/prompt-v1.md, 14-ai-development/work-items/AID-2027-149/session-evidence.md], objective: 'Deliver standalone zero-collision Pure-Arch contracts for CM14-01 (#3389) and CM14-02 (#3390) with 1:1:1 bilingual mirrors.', out_of_scope: ['Modifying crates/**, CI workflows, decision-register.md, architecture-invariants.md, or introducing a 25th invariant.']}
-evidence: {implementation: NOT_APPLICABLE, prompt: 14-ai-development/work-items/AID-2027-149/prompt-v1.md, record: 14-ai-development/work-items/AID-2027-149/session-evidence.md, session: 14-ai-development/work-items/AID-2027-149/session-evidence.md}
-documentation: [{blob_sha: 9ddfb5a32476c1121764af53087acd8b5813c580, path: 02-domain-model/fact-retraction-propagation-and-relation-registry-contract.md, relationship: design}, {path: docs/en/02-domain-model/fact-retraction-propagation-and-relation-registry-contract.md, relationship: design}, {path: docs/zh-CN/02-domain-model/fact-retraction-propagation-and-relation-registry-contract.md, relationship: design}, {blob_sha: c0721451a96ba637fedf27399a35cd011c06ef7d, path: 02-domain-model/epistemic-calibration-and-evidence-aggregation-contract.md, relationship: design}, {path: docs/en/02-domain-model/epistemic-calibration-and-evidence-aggregation-contract.md, relationship: design}, {path: docs/zh-CN/02-domain-model/epistemic-calibration-and-evidence-aggregation-contract.md, relationship: design}, {path: 14-ai-development/work-items/AID-2027-149/manifest.yaml, relationship: evidence}, {path: 14-ai-development/work-items/AID-2027-149/prompt-v1.md, relationship: reference}, {path: 14-ai-development/work-items/AID-2027-149/session-evidence.md, relationship: evidence}]
-implementation: {files_changed: [], status: NOT_APPLICABLE, summary: 'Pure architecture specification PR; no Rust code, runtime behavior, or remote CI pass is claimed.', tests: ['Local bilingual, repository-hygiene, document-management, and session-evidence validators.']}
-session_evidence: [{executed_prompt_bytes: 509, executed_prompt_provenance: VERIFIED, executed_prompt_sha256: 3789006887e90d6cf481ba6aae22394831c70a1feeff08a002aa42b30adaacf9, executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-149/prompt-v1.md, implementing_ai_session: 7a3e9c41-2d8b-4f10-a65e-91c0b3d4e8f2, issue_refs: ['#1866'], role: 'Worker session for Issues #3389/#3390 domain-model contracts and AID-2027-149 provenance registration.', session_evidence_ref: 14-ai-development/work-items/AID-2027-149/session-evidence.md, session_reference_status: RECORDED}]
+scope:
+  acceptance_criteria:
+    - '1:1:1 RFC 2119 alignment across Root/EN/ZH mirrors covering GATE-DM2-RET-01..08 and GATE-EPI-CAL-01..06; AID-2027-149 claimed and bound to PR #3507; local validators PASS.'
+  in_scope:
+    - 02-domain-model/fact-retraction-propagation-and-relation-registry-contract.md
+    - docs/en/02-domain-model/fact-retraction-propagation-and-relation-registry-contract.md
+    - docs/zh-CN/02-domain-model/fact-retraction-propagation-and-relation-registry-contract.md
+    - 02-domain-model/epistemic-calibration-and-evidence-aggregation-contract.md
+    - docs/en/02-domain-model/epistemic-calibration-and-evidence-aggregation-contract.md
+    - docs/zh-CN/02-domain-model/epistemic-calibration-and-evidence-aggregation-contract.md
+    - 14-ai-development/work-items/AID-2027-149/manifest.yaml
+    - 14-ai-development/work-items/AID-2027-149/prompt-v1.md
+    - 14-ai-development/work-items/AID-2027-149/session-evidence.md
+  objective: Deliver standalone zero-collision Pure-Arch contracts for CM14-01 (#3389) and CM14-02 (#3390) with 1:1:1 bilingual mirrors.
+  out_of_scope:
+    - Modifying crates/**, CI workflows, decision-register.md, architecture-invariants.md, or introducing a 25th invariant.
+evidence:
+  implementation: NOT_APPLICABLE
+  prompt: 14-ai-development/work-items/AID-2027-149/prompt-v1.md
+  record: 14-ai-development/work-items/AID-2027-149/session-evidence.md
+  session: 14-ai-development/work-items/AID-2027-149/session-evidence.md
+documentation:
+  - blob_sha: 9ddfb5a32476c1121764af53087acd8b5813c580
+    path: 02-domain-model/fact-retraction-propagation-and-relation-registry-contract.md
+    relationship: design
+  - path: docs/en/02-domain-model/fact-retraction-propagation-and-relation-registry-contract.md
+    relationship: design
+  - path: docs/zh-CN/02-domain-model/fact-retraction-propagation-and-relation-registry-contract.md
+    relationship: design
+  - blob_sha: c0721451a96ba637fedf27399a35cd011c06ef7d
+    path: 02-domain-model/epistemic-calibration-and-evidence-aggregation-contract.md
+    relationship: design
+  - path: docs/en/02-domain-model/epistemic-calibration-and-evidence-aggregation-contract.md
+    relationship: design
+  - path: docs/zh-CN/02-domain-model/epistemic-calibration-and-evidence-aggregation-contract.md
+    relationship: design
+  - path: 14-ai-development/work-items/AID-2027-149/manifest.yaml
+    relationship: evidence
+  - path: 14-ai-development/work-items/AID-2027-149/prompt-v1.md
+    relationship: reference
+  - path: 14-ai-development/work-items/AID-2027-149/session-evidence.md
+    relationship: evidence
+implementation:
+  files_changed: []
+  status: NOT_APPLICABLE
+  summary: Pure architecture specification PR; no Rust code, runtime behavior, or remote CI pass is claimed.
+  tests:
+    - Local bilingual, repository-hygiene, document-management, and session-evidence validators.
+session_evidence:
+  - role: 'Worker session for Issues #3389/#3390 domain-model contracts and AID-2027-149 provenance registration.'
+    executed_prompt_bytes: 509
+    executed_prompt_provenance: VERIFIED
+    executed_prompt_sha256: 3789006887e90d6cf481ba6aae22394831c70a1feeff08a002aa42b30adaacf9
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-149/prompt-v1.md
+    implementing_ai_session: 7a3e9c41-2d8b-4f10-a65e-91c0b3d4e8f2
+    issue_refs:
+      - '#1866'
+    session_evidence_ref: 14-ai-development/work-items/AID-2027-149/session-evidence.md
+    session_reference_status: RECORDED
 prompt_file: 14-ai-development/work-items/AID-2027-149/prompt-v1.md
 prompt_sha256: 3789006887e90d6cf481ba6aae22394831c70a1feeff08a002aa42b30adaacf9
 prompt_bytes: 509
@@ -29,13 +83,13 @@ prompt_status: EXECUTED
 prompt_provenance: VERIFIED
 review:
   required: true
-  status: "PENDING"
-  implementation_identity: "7a3e9c41-2d8b-4f10-a65e-91c0b3d4e8f2"
-  reviewer_identity: "NOT_ASSIGNED"
+  status: PENDING
+  implementation_identity: 7a3e9c41-2d8b-4f10-a65e-91c0b3d4e8f2
+  reviewer_identity: NOT_ASSIGNED
   evidence_refs:
-    - "14-ai-development/work-items/AID-2027-149/session-evidence.md"
-    - "14-ai-development/work-items/AID-2027-149/prompt-v1.md"
-  blocker_reason: "Independent review re-check, remote CI completion, and Owner approval remain pending."
+    - 14-ai-development/work-items/AID-2027-149/session-evidence.md
+    - 14-ai-development/work-items/AID-2027-149/prompt-v1.md
+  blocker_reason: Independent review re-check, remote CI completion, and Owner approval remain pending.
   exception_ref: null
   reviewed_base_sha: null
   reviewed_head_sha: null
