@@ -47,6 +47,8 @@ document_metadata:
   steward: "Owner A (Primary: Release Governance), Owner B-I"
 ---
 
+# Cross-Owner E2E Composition Acceptance Bundle, Anti-Vacuous CI Proof, and Staged Graduation Contract
+
 ## 0. Scope, non-goals, and delegated boundaries
 
 ### 0.1 Problem statement

@@ -47,8 +47,10 @@ document_metadata:
   steward: "Owner A (Primary: Release Governance), Owner B-I"
 ---
 
+# Cross-Owner E2E Composition Acceptance Bundle, Anti-Vacuous CI Proof, and Staged Graduation Contract
+
 - Source: [Canonical root contract](../../../00-governance/cross-owner-e2e-composition-acceptance-and-anti-vacuous-ci-contract.md)
-- Source revision: e07def72313ef53471d16ef043a3ad964de8a6bf
+- Source revision: 0f04e81c15799286857c44cd62eff2e19274c2cf
 - Chinese counterpart: [跨 Owner E2E 组合验收包、防 CI 空过证明与分阶段晋升状态机契约](../../zh-CN/00-governance/cross-owner-e2e-composition-acceptance-and-anti-vacuous-ci-contract.md)
 - Status: `Under-Review` / `Unverified` (Stage-1 Pure-Arch contract for Issue `#3633` / `PG6-05`; binds `I-05`, `I-10`, `I-13`, `I-16`, `I-20`, `I-22`, `I-23`, `I-24`; strictly `I-01..I-24`).
 
