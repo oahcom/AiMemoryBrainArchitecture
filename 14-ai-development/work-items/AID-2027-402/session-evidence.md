@@ -17,7 +17,7 @@ document_metadata:
       revocation: null
     evidence_verification:
       verification_status: Unverified
-      last_verified_date: "2026-12-10"
+      last_verified_date: null
       last_verification_note: "Records Pure-Arch companion contract authoring and AID-2027-402 Work Item registration for Issue #3449; not Owner ratification or independent acceptance."
     usage_status: Active
     modification_status: Modified
@@ -37,7 +37,6 @@ document_metadata:
       - "session-evidence"
       - "issue-3449"
       - "aid-2027-402"
-      - "pure-arch"
     canonical_conflict_status: None
     canonical_conflict_resolution: null
     normative_status: Informative
@@ -46,42 +45,20 @@ document_metadata:
     zh-CN: null
 ---
 # Session Evidence
-
 ## Work item
-
-AID-2027-402 — Pure-Arch companion contract for Issue #3449 (SEC15-04, Phase 2 Readiness) targeting `release/2026-12-10` under pre-policy Parent Umbrella `#1872`.
-
+AID-2027-402 — Pure-Arch companion contract for Issue #3449 (SEC15-04, Phase 2 Readiness) targeting `release/2026-12-11` (`88ec0983d2d39b085fe346dda07566c610d26a84`) under Parent Umbrella `#1872`.
 ## Session role / use case
-
-AI-assisted Pure-Arch specification authoring, 1:1 EN/ZH bilingual mirror generation, atomic `AID-2027-402` claim registration, and local governance gate verification. Does not claim independent review or Owner ratification.
-
+AI-assisted Pure-Arch specification authoring, 1:1 EN/ZH mirror generation, atomic `AID-2027-402` claim registration, and local governance gate verification. Does not claim independent review or Owner ratification.
 ## Session identity
-- Effective timestamp: 2026-12-10T13:06:21Z
-
+- Effective timestamp: 2026-12-10T13:06:21Z; `session_reference_status`: `RECORDED`.
 implementing_ai_session: 658816a7-90fe-4b30-a2f3-78127ccd6fb5
-
-- `session_reference_status`: `RECORDED`.
-
 ## Actual AI input
-
-The exact authoring prompt is archived verbatim in `14-ai-development/work-items/AID-2027-402/prompt-v1.md` (SHA-256 `fcda7cacf1768a54c07b93ca109b5a87074051c7c1a4ac6ceaa5e927f607582e`, 1071 bytes).
-
+Archived verbatim in `14-ai-development/work-items/AID-2027-402/prompt-v1.md` (SHA-256 `fcda7cacf1768a54c07b93ca109b5a87074051c7c1a4ac6ceaa5e927f607582e`, 1071 bytes).
 ## AI-visible output
-
-- Added standalone zero-collision Pure-Arch companion contract `09-security-governance/confidential-runtime-tee-attestation-and-encrypted-retrieval-contract.md` (blob `1f9d595716860d5e71d066db431a8b56ddf7fa0f`) with 1:1 EN (`docs/en/09-security-governance/confidential-runtime-tee-attestation-and-encrypted-retrieval-contract.md`) and ZH (`docs/zh-CN/09-security-governance/confidential-runtime-tee-attestation-and-encrypted-retrieval-contract.md`) mirrors.
-- Claimed `AID-2027-402` atomically on `refs/heads/aid-claims/AID-2027-402` via `scripts/ci/claim_work_item.py` and committed `14-ai-development/work-items/AID-2027-402/manifest.yaml`, `14-ai-development/work-items/AID-2027-402/prompt-v1.md`, and `14-ai-development/work-items/AID-2027-402/session-evidence.md`.
-- Strictly preserved the 24 invariants (`I-01`–`I-24`) and made zero changes to `crates/**`, `scripts/**`, or `14-ai-development/work-items/INDEX.md`.
-
+- Added `09-security-governance/confidential-runtime-tee-attestation-and-encrypted-retrieval-contract.md` (blob `2c455a1f17f8a15c0e204d13b6b39be673374c84`) with 1:1 EN/ZH mirrors, `AID-2027-402` claim + B projection, and 3 provenance files; zero changes to `crates/**`, `scripts/**`, or `INDEX.md`.
 ## Verification boundary
-
 Covers only the 3 companion contract files and 3 `AID-2027-402` work-item provenance files (6 files total).
-
 ## Acceptance and authority
-
-Informative provenance record only. Does not constitute Owner approval, independent review, or merge authorization.
-
+Informative provenance record only; does not constitute Owner approval, independent review, or merge authorization.
 ## Final disposition
-
-- Disposition: IMPLEMENTED for Issue #3449 (SEC15-04, Phase 2 Readiness) candidate Pure-Arch companion contract.
-- Reviewer identity: `NOT_ASSIGNED`.
-- Owner approval: `NOT_RECORDED`.
+- Disposition: `IN_PROGRESS` (candidate Pure-Arch companion contract for Issue #3449); Reviewer identity: `NOT_ASSIGNED`; Owner approval: `NOT_RECORDED`.
