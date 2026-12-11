@@ -43,7 +43,7 @@ document_metadata:
 ---
 
 - Source: [规范源文档](../../../08-bmcp-protocol/production-read-path-authority-and-restore-fence-gating-contract.md)
-- Source revision: 26e50970a1e6c6f29b6b0262d3f30ff6e3f34350
+- Source revision: fd2d96cd77a9a7c8c0d17aa44ec0708ab2dc1cbc
 
 # 生产读取路径权威与恢复围栏门控契约
 
@@ -100,7 +100,7 @@ document_metadata:
 | 证据缺失 / 格式错误 / 身份绑定不匹配（H） | `-32030` | `BMCP_IDENTITY_INVALID` | `urn:aimba:bmcp:error:identity-invalid` | 协议错误（JSON-RPC `error`） | `DO_NOT_RETRY` | `PROVEN_NONE` | 在访问存储前零字节拒绝；通用 `sanitized_detail`，不暴露原始证据或凭据 |
 | `PermissionEpoch` 陈旧/过期（I）、活跃 `ForgetFence` 抑制（D）或 Scope/能力拒绝 | `-32033` | `BMCP_AUTHORITY_OR_SCOPE_DENIED` | `urn:aimba:bmcp:error:authority-denied` | 协议错误（JSON-RPC `error`） | `DO_NOT_RETRY` | `PROVEN_NONE` | 对外折叠为单一非披露拒绝（`sanitized_detail` 严禁区分 ForgetFence、Scope/纪元拒绝或资源不存在）；零字节发射 |
 | Canonical Commit 陈旧、快照冲突、披露提交边界 `fencing_token` 陈旧，或准入租约争用/超时（`STORAGE_BUSY_RETRYABLE`） | `-32035` | `BMCP_TRANSIENT_BACKPRESSURE` | `urn:aimba:bmcp:error:transient-backpressure` | 工具执行错误（`result.isError: true`，`structuredContent.bmcp_error`） | `RETRY_SAME_KEY` *（依第 3 节读语义：作为全新受保护读取重试，重新执行完整第 2 节准入并绑定新快照与新 `fencing_token`）* | `PROVEN_NONE` *（发射前零字节中止）* | 丢弃未发布暂存内容并零字节中止；不得泄漏游标位置、提交版本或围栏代际 |
-| 纪元权威不可用、`ForgetFence` 未知/不可用、恢复围栏/未知（`RESTORE_FENCED` / `UNKNOWN`）、串行化协调者不可用/超时，或强制审计落盘失败 | `-32036` | `BMCP_OUTCOME_INDETERMINATE` | `urn:aimba:bmcp:error:outcome-indeterminate` | 工具执行错误（`result.isError: true`，`structuredContent.bmcp_error`） | `RECONCILE_FIRST` *（调用方等待权威/恢复就绪后重新执行完整第 2 节准入）* | `PROVEN_NONE` *（发射前零字节中止）* / `SIDE_EFFECT_UNKNOWN` *（若流式分块提交中途中断）* | 对未发布单元零字节 fail-closed；不得回退至缓存或披露恢复/围栏内部细节 |
+| 纪元权威不可用、`ForgetFence` 未知/不可用、恢复围栏/未知（`RESTORE_FENCED` / `UNKNOWN`）、串行化协调者不可用/超时，或强制审计落盘失败 | `-32036` | `BMCP_OUTCOME_INDETERMINATE` | `urn:aimba:bmcp:error:outcome-indeterminate` | 工具执行错误（`result.isError: true`，`structuredContent.bmcp_error`） | `RECONCILE_FIRST` *（调用方等待权威/恢复就绪后重新执行完整第 2 节准入）* | `SIDE_EFFECT_UNKNOWN` | 严格保持 `bmcp-operation-registry-and-error-crosswalk-contract.md` §4.2 已注册的 `-32036` `SIDE_EFFECT_UNKNOWN` 线缆分类；服务端对未发布单元零字节 fail-closed；不得回退至缓存或披露恢复/围栏内部细节 |
 
 每次拒绝及租约生命周期转换都必须生成有序、防篡改的审计证据，且不含秘密或内容。共享准入获取/维持失败、最终发布栅栏验证失败或必要审计失败时，必须中止发布并丢弃暂存输出。消费侧纪元同步必须有界：单次尝试不超过 100 ms，最多三次，总计不超过 250 ms；某分区连续失败五次后，其本地断路器开启 30 秒。准入/转换等待必须有界；超时必须 fail-closed，不得回退到缓存或无限重试。
 
