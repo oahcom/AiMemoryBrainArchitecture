@@ -1,0 +1,12 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261211T084756Z-pr3891-0bf5053d
+work_item_id: AID-2027-408
+actor: oahcom
+created_at: '2026-12-11T08:47:56Z'
+reason: 'Rollup PR #3891 absorbs closed predecessor PR claim (Track CH27)'
+related_pr: 3891
+claim_ref_sha: 0ee05239cb7d3a8213719aee33041b6450c7e9ea
+issue_number: 3723
+source_branch: feat/pg7-01-adapter-reconnect-fence-first-retry-3723
+repository: oahcom/AiMemoryBrainArchitecture
