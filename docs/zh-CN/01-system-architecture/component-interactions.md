@@ -5,7 +5,7 @@ document_metadata:
   role: design-specification
   lifecycle:
     approval:
-      decision_status: Approved
+      decision_status: Under-Review
       approver: "Architecture Governance"
       decision_date: "2026-12-01"
       approved_version:
@@ -45,7 +45,7 @@ document_metadata:
 - 文档 ID：SYS-INTERACTIONS-001
 - 版本：1.0
 - 源规范: [规范性原文](../../../01-system-architecture/component-interactions.md)
-- 源版本: 622fa7592be24d86c4d6679c8814747e722e5f2e
+- 源版本: 7d0be2f0d7482ce4e9619930c4a0b6c906bd0aca
 - 对应英文：[Component Interactions](../../en/01-system-architecture/component-interactions.md)
 - 状态：权威归属和主要协作为 DECIDED；编排模式和调用拓扑为 CANDIDATE；委托给 Session H 的协议细节为 OPEN
 
