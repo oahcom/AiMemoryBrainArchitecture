@@ -58,7 +58,7 @@ AI-assisted Track BS Work Item provenance registration and validation for PR `#3
 
 implementing_ai_session: ae80673d-d87c-4357-8102-be10aadf08c3
 
-- `session_reference_status`: `NOT_RECORDED`.
+- `session_reference_status`: `RECORDED` (implementing worker session UUID `ae80673d-d87c-4357-8102-be10aadf08c3` is recorded; external conversation transcript UUID is unavailable and not fabricated).
 - No unrelated session or conversation UUID is substituted.
 
 ## Actual AI input
@@ -67,7 +67,7 @@ The exact Track BS task prompt is archived verbatim in `14-ai-development/work-i
 
 ## AI-visible output
 
-- Synced PR `#3671` branch with `origin/release/2026-12-10` (`88ec0983d2d39b085fe346dda07566c610d26a84`), preserving all 3 delivered path(s):
+- Synced PR `#3671` branch with base commit `88ec0983d2d39b085fe346dda07566c610d26a84` (initially `origin/release/2026-12-10`, currently targeting `origin/release/2026-12-11`), preserving all 3 delivered path(s):
 - `01-system-architecture/agent-memory-workload-corpus-and-adjudication-methodology-contract.md`
 - `docs/en/01-system-architecture/agent-memory-workload-corpus-and-adjudication-methodology-contract.md`
 - `docs/zh-CN/01-system-architecture/agent-memory-workload-corpus-and-adjudication-methodology-contract.md`
