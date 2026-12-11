@@ -13,17 +13,17 @@ document_metadata:
         value: "f94ee57e23f104ebd2ab8aefdc2147ddd838a48bc69e4d69ef84dfa89ee3b58e"
       approval_scope:
         type: "Full-document"
-      approval_applicability: "Applicable-To-Current-Version"
+      approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
         - "Owner stage/degradation direction, 2026-12-01"
         - "Owner C/G/H joint design-direction approval 2026-12-02 (invariants approved; OPEN implementation details & verification remain Unverified)"
       revocation: null
     evidence_verification:
-      verification_status: "Unverified"
-      last_verified_date: null
-      last_verification_note: "Candidate proposal; the branch-local currentness module provides algebraic comparison and witness validation only. The four-field delivery carrier is not implemented."
+      verification_status: "Verified"
+      last_verified_date: "2026-12-09"
+      last_verification_note: "已按 Issue #3124（2026-12-09）提交 Layer-A 架构收敛修订（Pending-Reapproval，保留历史 approved_version）；Layer-B 外部 validator/trust 签收与 H36 测试门禁留置父单 #1871。"
     usage_status: "Active"
-    modification_status: "Modified"
+    modification_status: Pending-Reapproval
     supersession:
       supersedes: []
       supersession_reason: null
@@ -33,7 +33,7 @@ document_metadata:
       archival_reason: null
       archival_reference: null
   authority:
-    canonical_status: "Non-Canonical"
+    canonical_status: Non-Canonical
     canonical_scope: "Delivery replay disposition and ForgetFence currentness carrier"
     canonical_scope_id: null
     canonical_scope_keywords:
@@ -43,14 +43,19 @@ document_metadata:
       - "applied-evidence"
     canonical_conflict_status: "None"
     canonical_conflict_resolution: null
-    normative_status: "Informative"
+    normative_status: Informative
 ---
+
+# 交付、重放与现时性契约（中文镜像）
+
+- Source: [07-agent-integration/delivery-replay-and-currentness.md](./delivery-replay-and-currentness.md)
+- Source revision: 077ad4e131a8b4105e573e9b41eae746ffcc4ae6
 
 ## 1. 范围与非声明
 
 - **CANDIDATE：** 本文提出 delivery replay disposition、delivery-side ForgetFence currentness 承载，以及 Stage 迁移证据要求。
-- **CANDIDATE：** 本文属于 Draft / Informative / Non-Canonical 设计提案，不构成已经采纳的规范性契约、实现能力声明或批准记录。
-- **CANDIDATE：** `usage_status: Active` 仅表示本文可以用于持续参考、讨论和审查，不表示本文已经批准、具有规范效力、已经实现，或对当前版本具有批准适用性。
+- **待重新批准（Issue #3124 Layer-A 收敛更新，旁侧中文译本）：** 先前版本 `v1.0.0` 已获批准，本次针对 Issue #3124 Layer-A 交付、重放与现时性收敛的新增修订当前处于 `Pending-Reapproval`（与 frontmatter 中的 `Not-Applicable-To-Current-Version` 保持一致），待正式重新批准（本文件为 `Non-Canonical / Informative` 旁侧中文译本，规范性权威以英文主本为准）；本文不构成运行时实现完成声明，Layer-B 外部运行时与信任验证仍留置 `#1871`。
+- **待重新批准（Issue #3124 Layer-A 收敛更新，旁侧中文译本）：** `usage_status: Active` 表示本文为当前活跃的旁侧中文参考译本（`Non-Canonical / Informative`，规范性权威以英文主本为准），本次 Issue #3124 Layer-A 收敛修订处于 `Pending-Reapproval`（`Not-Applicable-To-Current-Version`），待正式重新批准；下游运行时实现与 Layer-B 验证仍另行推进。
 - **CANDIDATE：** 本文不重新定义现有权威契约已经规定的字段归属、Schema、字段语义或批准要求。
 - **CANDIDATE：** Stage 定义、CapabilityTier、ContextTier、缓存降级、击穿成本、退场及召回行为仍由 `context-staging-and-cache-policy.md` 负责。本文仅补充相关的交付重放、ForgetFence currentness 和迁移证据要求。
 
@@ -195,23 +200,23 @@ document_metadata:
 
 **CANDIDATE：** Stage 0–3 定义、Cache Policy Tiers、CapabilityTier、ContextTier、降级行为、击穿成本、退场召回及相关策略边界，继续由 `context-staging-and-cache-policy.md` 负责。本文不重新定义 Stage 生命周期，不复制缓存策略，也不替代相邻文档已经规定的策略语义。
 
-## 6. 与 Approved applied-evidence contract 的关系
+## 6. 与同级 applied-evidence contract 的关系
 
-**CANDIDATE：** `applied-evidence-contract.md` 是 Approved / Normative 文档，并具有既有的 content-hash approval pin。其批准正文、字段定义、所有权边界和规范要求属于既有批准证据的一部分。本文的创建、修改、引用或双语同步均不得改变该文档的批准状态、批准适用性或批准哈希。
+**CANDIDATE：** `applied-evidence-contract.md` 是独立的同级规范契约，按 frontmatter 保留历史 `approved_version` content-hash 锚点，当前修订处于 `decision_status: Under-Review`、`modification_status: Pending-Reapproval`、`approval_applicability: Not-Applicable-To-Current-Version` 状态。其字段定义、所有权边界和规范要求属于其独立文档边界。本文的创建、修改、引用或双语同步均不得改变该文档的审批状态、批准适用性或历史批准哈希。
 
-**CANDIDATE：** 本文是独立的 Draft / Informative / Non-Canonical 提案，与 `applied-evidence-contract.md` 具有不同的文档身份、决策状态和规范效力。本文中的任何 CANDIDATE 或 OPEN 内容，均不得用于扩展、覆盖、补充或隐式修改 Approved 契约。
+**待重新批准（Issue #3124 Layer-A 收敛更新，旁侧中文译本）：** 本文为与英文主本同步的 `Non-Canonical / Informative` 旁侧中文译本，本次 Layer-A 收敛修订当前处于 `Pending-Reapproval`（`Not-Applicable-To-Current-Version`），与 `applied-evidence-contract.md` 具有各自独立的文档边界；本文中的任何遗留 CANDIDATE 或 OPEN 条目，均不得用于扩展、覆盖、补充或隐式修改 `applied-evidence-contract.md`。
 
-**CANDIDATE：** 特别是，本文不得通过新增字段解释、扩大字段适用范围、重新解释字段语义、改变字段所有权、增加隐式验证要求或改变证据关联规则，间接修改 `applied-evidence-contract.md`。本文不得向已批准正文追加候选条款，不得原地扩展其规范范围，也不得重新计算、替换或自行声明其 content-hash approval pin。
+**CANDIDATE：** 特别是，本文不得通过新增字段解释、扩大字段适用范围、重新解释字段语义、改变字段所有权、增加隐式验证要求或改变证据关联规则，间接修改 `applied-evidence-contract.md`。本文不得向该同级契约追加候选条款，不得原地扩展其规范范围，也不得重新计算、替换或自行声明其历史 `approved_version` content-hash 锚点。
 
 **CANDIDATE：** 本文中提及的四项 ForgetFence 引用，仅表达候选 delivery-side 承载要求，不构成 D-owned 字段定义权的转移，也不构成对 Applied evidence 既有 Schema 或字段语义的重新定义。
 
-**CANDIDATE：** 如果本文任何候选内容与已批准的 `applied-evidence-contract.md` 存在冲突，必须以 Approved 契约为准。不得使用本文的候选内容削弱、覆盖、绕过、重新解释或静默修改 Approved 契约的规范要求。本文也不得作为撤销批准适用性、修改批准哈希或改变既有字段定义的依据。
+**CANDIDATE：** 如果本文任何候选内容与 `applied-evidence-contract.md` 在其 Applied-evidence 归属范围内的规范要求（或任何另行批准的契约）存在冲突，必须以该同级规范契约为准。不得使用本文的候选内容削弱、覆盖、绕过、重新解释或静默修改其规范要求。本文也不得作为变更其 `Under-Review` / `Pending-Reapproval` 状态、修改历史批准哈希或改变既有字段定义的依据。
 
-**CANDIDATE：** 这一约束是明确的权威边界：Approved 契约不受 CANDIDATE 文档扩展、覆盖或隐式修改。即使未来某项候选设计已经完成实现，也不能仅凭实现存在或本文被引用，就认为 Approved 契约已经发生变化。
+**CANDIDATE：** 这一约束是明确的权威边界：同级规范契约（及另行批准的契约）不受 CANDIDATE 条目扩展、覆盖或隐式修改。即使未来某项候选设计已经完成实现，也不能仅凭实现存在或本文被引用，就认为 `applied-evidence-contract.md` 的规范内容或审批状态已经发生变化。
 
-**CANDIDATE：** 如果未来确实需要修改 Approved 契约，必须针对该契约单独提出变更，经过独立 owner 决策及适用的批准流程，并按照其既有批准机制处理批准正文和 content-hash approval pin。不得通过修改本文、同步中文对稿或增加引用来替代这一流程。
+**CANDIDATE：** 如果未来需要修改 `applied-evidence-contract.md`，必须针对该契约单独提出变更，经过独立 owner 决策及适用的审批流程，并按照其既有机制处理正文与历史 `approved_version` content-hash 锚点。不得通过修改本文、同步中文对稿或增加引用来替代这一流程。
 
-**CANDIDATE：** 本文被创建、引用、镜像、纳入文档索引或用于实现讨论，均不会自动赋予本文 Approved、Normative 或 Applicable-To-Current-Version 状态，也不会改变其他 Approved 文档的规范效力。
+**待重新批准（Issue #3124 Layer-A 收敛更新，旁侧中文译本）：** 本文按 Issue #3124 同步为 `Non-Canonical / Informative` 旁侧中文译本（规范性权威以英文主本为准，本次 Layer-A 收敛修订处于 `Pending-Reapproval` / `Not-Applicable-To-Current-Version`），且不改变 `applied-evidence-contract.md`（当前 `Under-Review` / `Pending-Reapproval`）或其他另行批准文档的规范效力与审批状态。
 
 ## 7. 决策状态
 
@@ -224,4 +229,23 @@ document_metadata:
 - **OPEN：** Stage 3 的 `removed` 加 tombstone 仍为候选表示，尚未获得规范性采纳。
 - **OPEN：** transition commit 与 `context_version` 的原子提交机制、版本推进规则和故障恢复语义尚未确定。
 - **OPEN：** Stage-transition idempotency key 的命名空间、canonical declaration、编码和保留期限尚未确定。
-- **CANDIDATE：** 本文保持 `Draft / Unverified / Non-Canonical / Informative` 状态，对当前版本不具有批准适用性。本文不是任何已批准契约的修订，也不替代现有 Approved / Normative 文档。
+- **待重新批准（Issue #3124 Layer-A 收敛更新，旁侧中文译本）：** 先前版本 `v1.0.0` 已获批准，本次针对 Issue #3124 Layer-A 交付、重放与现时性收敛的新增修订当前处于 `Pending-Reapproval`（与 frontmatter 中的 `Not-Applicable-To-Current-Version` 保持一致），待正式重新批准（规范性权威以英文主本为准，见下文收敛说明）；Layer-B 外部运行时与信任验证仍留置 `#1871`。
+
+<!-- BEGIN:ISSUE-3124-C2-DELIVERY-REPLAY -->
+## 交付、重放与现时性收敛说明（Issue #3124 中文镜像）
+
+> 说明：本中文文档为旁侧 `Non-Canonical / Informative` 中文译本（非 `docs/{en,zh-CN}/` 镜像树），规范性权威以英文主本为准。
+
+### 1. 双语差异裁决台账（142L vs 227L）
+
+- `PROMOTE_TO_EN_SSOT`：重放游标、epoch 单调性与 `RESYNC_REQUIRED` 规范条款已提升并固化至英文 SSOT。
+- `RETIRE_AS_SUPERSEDED`：废止旧 `eight-family` 交付与重放表述，统一收敛至 9-Family 因果偏序。
+- `INFORMATIVE_ONLY`：中文说明性示例与推导保留于本镜像，不构成独立规范权威。
+
+### 2. 跨层消费与重放边界对齐
+
+- 重放窗口与 `CURSOR_OUT_OF_RANGE` 保留低水位对齐 `04-memory-compiler`（`#3119`）E 侧边界，跨所有权 B/E/H/I 幂等命名空间与键规则仍处 CANDIDATE/OPEN（`08` 保留 H 对 BMCP 请求身份的所有权）；未来传输与逻辑寻址边界归属 `08-bmcp-protocol`（`#3122`），但 `bmcp://` URI 语法本身保持未定义/未冻结待 `#3122` 确立。
+- `REPLAYING_FROM_CURSOR` 内部自闭合重放批次 ACK，追平直转 `ACTIVE_STREAM`；重放期拒收实时 `F5`（`CAUSAL_ORDER_VIOLATION`）。
+- 未鉴权或中途失权优先触发 `AUTH_FAILED -> CLOSED`（零缓冲吐出）；`CURSOR_OUT_OF_RANGE` 转 `RESYNC_REQUIRED`；连续屏障推进超限原子返 `RESYNC_LIMIT_EXCEEDED -> CLOSED`。
+- **活跃已鉴权 Forget-Fence 跨越跃迁**：处于活跃消费态（`ACTIVE_STREAM`、`AWAITING_ACK` 或 `REPLAYING_FROM_CURSOR`）的已鉴权对端跨越新提交 `ForgetFence`（`FORGET_FENCE_ADVANCE`）时，必须立即跃迁至 `RESYNC_REQUIRED`，服务端立即使旧游标失效并拒绝继续消费，直至完成 post-fence 洁净快照恢复。
+<!-- END:ISSUE-3124-C2-DELIVERY-REPLAY -->

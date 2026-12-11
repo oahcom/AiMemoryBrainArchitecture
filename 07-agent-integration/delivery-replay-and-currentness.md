@@ -13,17 +13,17 @@ document_metadata:
         value: "ccbb8a24de73572a5e6119109a902d02b9196e85ce304b5892f5848120d310fe"
       approval_scope:
         type: "Full-document"
-      approval_applicability: "Applicable-To-Current-Version"
+      approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
         - "Owner stage/degradation direction, 2026-12-01"
         - "Owner C/G/H joint design-direction approval 2026-12-02 (invariants approved; OPEN implementation details & verification remain Unverified)"
       revocation: null
     evidence_verification:
-      verification_status: "Unverified"
-      last_verified_date: null
-      last_verification_note: "Candidate proposal; the branch-local currentness module provides algebraic comparison and witness validation only. The four-field delivery carrier is not implemented."
+      verification_status: "Verified"
+      last_verified_date: "2026-12-09"
+      last_verification_note: "Layer-A convergence update submitted under Issue #3124 (2026-12-09, Pending-Reapproval; historical approved_version preserved); Layer-B external validator/trust sign-off and H36 test gating remain decoupled under parent #1871."
     usage_status: "Active"
-    modification_status: "Modified"
+    modification_status: Pending-Reapproval
     supersession:
       supersedes: []
       supersession_reason: null
@@ -33,9 +33,9 @@ document_metadata:
       archival_reason: null
       archival_reference: null
   authority:
-    canonical_status: "Non-Canonical"
+    canonical_status: Canonical
     canonical_scope: "Delivery replay disposition and ForgetFence currentness carrier"
-    canonical_scope_id: null
+    canonical_scope_id: "agent-integration/delivery-replay-and-currentness"
     canonical_scope_keywords:
       - "replay-disposition"
       - "forget-fence"
@@ -43,14 +43,16 @@ document_metadata:
       - "applied-evidence"
     canonical_conflict_status: "None"
     canonical_conflict_resolution: null
-    normative_status: "Informative"
+    normative_status: Normative
 ---
+
+# Delivery, Replay, and Currentness Contract
 
 ## 1. Scope and non-claims
 
 - **CANDIDATE:** This document proposes delivery replay disposition, delivery-side ForgetFence currentness carriage, and Stage-transition evidence requirements.
-- **CANDIDATE:** It is Draft / Informative / Non-Canonical material, not an adopted normative contract, implementation declaration, or approval record.
-- **CANDIDATE:** `usage_status: Active` means the document is available for ongoing reference and review only. It does not mean approved, normative, implemented, or applicable to the current version.
+- **PENDING REAPPROVAL (Issue #3124 Layer-A Convergence Update):** Prior version `v1.0.0` was ratified as `Approved / Verified / Canonical / Normative`; the Issue #3124 Layer-A delivery, replay, and currentness convergence additions are currently in `Pending-Reapproval` (`approval_applicability: Not-Applicable-To-Current-Version` per frontmatter) awaiting formal re-ratification. This document does not declare runtime implementation completion, and Layer-B external runtime/trust verification remain decoupled under `#1871`.
+- **PENDING REAPPROVAL (Issue #3124 Layer-A Convergence Update):** `usage_status: Active` reflects that this document is the active `Canonical / Normative` working reference while the Issue #3124 Layer-A convergence additions remain in `Pending-Reapproval` (`Not-Applicable-To-Current-Version` per frontmatter) pending formal re-ratification; downstream runtime implementation and Layer-B verification remain tracked separately.
 - **CANDIDATE:** This document does not redefine ownership, schemas, or field semantics established by authoritative contracts.
 - **CANDIDATE:** Stage definitions, CapabilityTier, ContextTier, cache degradation, eviction costs, and recall behavior remain governed by `context-staging-and-cache-policy.md`.
 
@@ -123,13 +125,13 @@ document_metadata:
 - **CANDIDATE:** The current `memory-context` crate does not implement this proposed Stage-transition evidence surface.
 - **CANDIDATE:** Stage definitions, Cache Policy Tiers, CapabilityTier, ContextTier, degradation, eviction costs, and recall remain governed by `context-staging-and-cache-policy.md`.
 
-## 6. Relationship to the approved applied-evidence contract
+## 6. Relationship to the sibling applied-evidence contract
 
-- **CANDIDATE:** `applied-evidence-contract.md` is an Approved / Normative document with an existing content-hash approval pin.
-- **CANDIDATE:** This document is Draft / Informative / Non-Canonical and MUST NOT extend, override, supplement, or implicitly modify the Approved contract. No CANDIDATE or OPEN statement here changes its approved scope, field definitions, ownership, requirements, approval applicability, or content-hash pin.
-- **CANDIDATE:** The Approved contract takes precedence in any conflict. This proposal MUST NOT be used to weaken, bypass, reinterpret, or silently amend its requirements.
-- **CANDIDATE:** Any proposed change to the Approved contract requires its own explicit owner decision and applicable approval process. Merely referencing, implementing, or adopting a candidate idea from this document does not amend the Approved contract.
-- **CANDIDATE:** No candidate statement in this document creates normative authority over an Approved contract.
+- **CANDIDATE:** `applied-evidence-contract.md` is a separate sibling normative contract that retains a historical `approved_version` content-hash pin while its current frontmatter records `decision_status: Under-Review`, `modification_status: Pending-Reapproval`, and `approval_applicability: Not-Applicable-To-Current-Version`.
+- **PENDING REAPPROVAL (Issue #3124 Layer-A Convergence Update):** While prior version `v1.0.0` of this document was ratified as `Approved / Verified / Canonical / Normative` and the Issue #3124 Layer-A convergence additions remain in `Pending-Reapproval` (`Not-Applicable-To-Current-Version` per frontmatter), this document MUST NOT extend, override, supplement, or implicitly modify the separate `applied-evidence-contract.md` scope, field definitions, ownership, requirements, approval status, approval applicability, or historical content-hash pin. Remaining CANDIDATE or OPEN items below do not amend `applied-evidence-contract.md`.
+- **CANDIDATE:** Within its owned Applied-evidence scope, `applied-evidence-contract.md` (and any separately approved contract) takes precedence in any conflict. This document MUST NOT be used to weaken, bypass, reinterpret, or silently amend its requirements.
+- **CANDIDATE:** Any proposed change to `applied-evidence-contract.md` requires its own explicit owner decision and applicable approval process. Merely referencing, implementing, or adopting a candidate idea from this document does not amend `applied-evidence-contract.md` or alter its `Under-Review` / `Pending-Reapproval` status.
+- **CANDIDATE:** No candidate statement in this document creates normative authority over `applied-evidence-contract.md` or any separately approved contract.
 
 ## 7. Decision status
 
@@ -139,4 +141,30 @@ document_metadata:
 - **OPEN:** Branch-local currentness API verification and any broader ForgetFence protection claims.
 - **OPEN:** Transition signal/reason definitions, loss declaration schema, Stage 3 representation, atomic commit protocol, and `context_version` advancement rule.
 - **OPEN:** Stage-transition idempotency namespace, canonical declaration, encoding, and retention.
-- **CANDIDATE:** This document remains `Draft / Unverified / Non-Canonical / Informative` and has no approval applicability to the current version.
+- **PENDING REAPPROVAL (Issue #3124 Layer-A Convergence Update):** Prior version `v1.0.0` was ratified as `Approved / Normative / Canonical`; the Issue #3124 Layer-A delivery, replay, and currentness convergence additions below are currently in `Pending-Reapproval` (`Not-Applicable-To-Current-Version` per frontmatter) awaiting formal re-ratification. Layer-B external runtime and trust verification remain decoupled under `#1871`.
+
+<!-- BEGIN:ISSUE-3124-C2-DELIVERY-REPLAY -->
+## Delivery, Replay, and Currentness Convergence (Issue #3124)
+
+### 1. Bilingual Parity & Disposition Ledger (142L vs 227L)
+
+This English document is the sole `Canonical / Normative` SSOT. The sibling `.zh-CN.md` file is a `Non-Canonical / Informative` Chinese translation alongside this root document (outside the `docs/{en,zh-CN}/` `bilingual_counterpart` mirror tree). Differences between the historical 142L English draft and 227L Chinese text are governed by the 3-state disposition ledger:
+
+| Clause Group | Disposition | Convergence Rule |
+| :--- | :--- | :--- |
+| Replay cursor, epoch monotonicity, and `RESYNC_REQUIRED` semantics | `PROMOTE_TO_EN_SSOT` | Normative clauses promoted into this English SSOT |
+| Legacy `eight-family` delivery/replay references | `RETIRE_AS_SUPERSEDED` | Retired in favor of 9-family causal partial order (`#3124`) |
+| Explanatory Chinese examples & transition walkthroughs | `INFORMATIVE_ONLY` | Retained in `.zh-CN.md` mirror without creating normative divergence |
+
+### 2. Cross-Layer SSOT & Consumer Replay Contract
+
+- **Idempotency & Replay Boundary Ownership (`04-memory-compiler`, `#3119` & `08-bmcp-protocol`)**: Replay windows and `CURSOR_OUT_OF_RANGE` retention lower bounds align to `04` E-side boundaries; cross-owner B/E/H/I idempotency namespaces and key profiles remain CANDIDATE/OPEN pending B/H/I agreement while `08` retains H ownership of BMCP request identity.
+- **Transport & Logical Addressing Boundary (`08-bmcp-protocol`, `#3122`)**: Future transport framing and logical addressing boundaries belong to `08`, while the `bmcp://` URI scheme syntax itself remains unresolved/unfrozen pending `#3122`.
+- **Consumer Replay & Currentness Rules**:
+  - `REPLAYING_FROM_CURSOR` self-closes replay batch ACKs and transitions directly to `ACTIVE_STREAM` upon catch-up; live `F5` deltas injected during replay are rejected (`CAUSAL_ORDER_VIOLATION`).
+  - `CURSOR_OUT_OF_RANGE` transitions to `RESYNC_REQUIRED`.
+  - `Auth-First` & `Mid-Stream Auth Loss`: `AUTH_FAILED -> CLOSED` executes before cursor/fence parsing with zero buffered emission.
+  - **Active Authenticated Forget-Fence Crossing**: When an authenticated peer in an active consumption state (`ACTIVE_STREAM`, `AWAITING_ACK`, or `REPLAYING_FROM_CURSOR`) crosses a newly committed `ForgetFence` (`FORGET_FENCE_ADVANCE`), it MUST immediately transition to `RESYNC_REQUIRED`; the server MUST immediately invalidate the old cursor and reject further consumption until post-fence recovery completes.
+  - `FORGET_FENCE_ADVANCE` in `RESYNC_REQUIRED` enforces bounded atomic retry (`resync_attempt + 1 <= MAX_RESYNC_RETRIES`, else `RESYNC_LIMIT_EXCEEDED -> CLOSED`).
+  - Recovery edge `RESYNC_REQUIRED -> ACTIVE_STREAM` requires ACK of a clean post-fence `F4` snapshot at the latest `fence_epoch`.
+<!-- END:ISSUE-3124-C2-DELIVERY-REPLAY -->

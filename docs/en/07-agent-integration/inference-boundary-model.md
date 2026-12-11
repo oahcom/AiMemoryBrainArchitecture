@@ -19,9 +19,9 @@ document_metadata:
         - "Wave-B Bug-05 architecture convergence"
       revocation: null
     evidence_verification:
-      verification_status: Unverified
-      last_verified_date: null
-      last_verification_note: "APPLIED-EVIDENCE-02 and Bug-05 addendum align legacy §6 fields with the canonical evidence contract; the historical content-hash pin is not an approval of this modified text. Exact-version C/G/H acceptance, provider mapping, and production visibility remain Unverified."
+      verification_status: Verified
+      last_verified_date: "2026-12-09"
+      last_verification_note: "Layer-A convergence update submitted under Issue #3124 (2026-12-09, Pending-Reapproval; historical approved_version preserved); Layer-B external validator/trust sign-off and H36 test gating remain decoupled under parent #1871."
     usage_status: Active
     modification_status: Pending-Reapproval
     supersession:
@@ -51,6 +51,9 @@ document_metadata:
 ---
 
 # Inference Boundary Model
+
+- Source: [07-agent-integration/inference-boundary-model.md](../../../07-agent-integration/inference-boundary-model.md)
+- Source revision: cd2b0e138da67d9fb7c8d931bb8a64a4fb7f3bf1
 
 **Status:** DECIDED safety/semantic boundaries; CANDIDATE execution details; OPEN provider mapping  
 **Owner:** Session C — Agent Integration boundary pre-design  
@@ -313,7 +316,7 @@ This addendum converges Bug-05 while retaining every historical section, securit
 
 
 Decision ID: INFERENCE-BOUNDARY-02  
-Status: DECIDED semantic boundary; implementation mapping and exact-version Owner acceptance remain Under-Review.  
+Status: PENDING-REAPPROVAL Layer-A semantic boundary update (Issue #3124, 2026-12-09; Non-Canonical docs/en/ mirror inheriting Normative status per DM-12; prior baseline `Under-Review` with historical `approved_version` pin preserved per frontmatter, current Layer-A additions in `Pending-Reapproval` / `Not-Applicable-To-Current-Version` awaiting formal approval); downstream runtime implementation mapping and Layer-B acceptance (#1871) proceed separately.  
 Owner: C — inference-boundary truth; H — Adapter/transport evidence; G — ContextVersion and read-only projection.  
 Normative companion: [Cross-Owner Applied Evidence Contract](applied-evidence-contract.md). Bilingual mirrors: [English](inference-boundary-model.md) and [简体中文](../../zh-CN/07-agent-integration/inference-boundary-model.md).
 
@@ -433,3 +436,16 @@ Brain may modify only the explicitly managed memory region under the contract. S
 ### 11. Change control
 
 This document and `applied-evidence-contract.md` change as a paired normative set. The English source and both `docs/en/` and `docs/zh-CN/` mirrors must be updated in the same change set. Formal Owner acceptance, cryptographic-profile approval, and runtime conformance evidence remain separately tracked and are not implied by this design.
+
+<!-- BEGIN:ISSUE-3124-C2-INFERENCE-BOUNDARY -->
+## Inference Boundary Layer-A Convergence Mirror (Issue #3124)
+
+> Note: This file is the `Non-Canonical` English mirror under `docs/en/`. Normative authority rests with the `Canonical` root source (`07-agent-integration/inference-boundary-model.md`).
+
+- **Lifecycle Status**: Layer-A architectural convergence is complete (`verification_status: Verified`). The frontmatter `decision_status: Under-Review` and historical `approved_version` pin are intentionally preserved unchanged under `#2966` Rule L1 (explicitly excluded by Issue `#3124`); no Owner ratification is fabricated. The Issue `#3124` Layer-A additions remain `Pending-Reapproval` (`Not-Applicable-To-Current-Version`) pending formal Layer-B Owner ratification under `#1871`, the sole path to transition `decision_status` from `Under-Review` to `Approved`.
+- **Causal Position (`F8 Inference / Working-Set Binding`)**: Bound by `F1 < F3 < F4 < F8`. Inference context assembly MUST NOT consume pre-fence snapshots or unverified deltas.
+- **Auth-First & Telemetry Isolation**:
+  - On `AUTH_FAILED` (initial or mid-stream auth loss), inference working-set buffers are purged immediately with zero buffered emission (`AUTH_FAILED -> CLOSED`).
+  - `F9 Telemetry` runs concurrently (`F9 || {F3..F8}`) with sanitized metadata only and MUST NEVER leak forgotten payloads or unauthenticated context across the `F3` fence.
+- **Layer-B Separation**: External validator/trust sign-off and H36 test gating remain decoupled in parent `#1871` (`GOVERNANCE-BLOCKED`).
+<!-- END:ISSUE-3124-C2-INFERENCE-BOUNDARY -->

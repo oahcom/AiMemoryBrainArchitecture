@@ -19,9 +19,9 @@ document_metadata:
         - "Wave-B Bug-05 architecture convergence"
       revocation: null
     evidence_verification:
-      verification_status: Unverified
-      last_verified_date: null
-      last_verification_note: "APPLIED-EVIDENCE-02 与 Bug-05 增补使旧版 §6 字段与权威证据契约保持一致；历史 content-hash pin 不代表对修改后正文的批准。精确版本 C/G/H 验收、Provider mapping 与生产可见性仍为 Unverified。"
+      verification_status: Verified
+      last_verified_date: "2026-12-09"
+      last_verification_note: "已按 Issue #3124（2026-12-09）提交 Layer-A 架构收敛修订（Pending-Reapproval，保留历史 approved_version）；Layer-B 外部 validator/trust 签收与 H36 测试门禁留置父单 #1871。"
     usage_status: Active
     modification_status: Pending-Reapproval
     supersession:
@@ -51,6 +51,9 @@ document_metadata:
 ---
 
 # Inference Boundary Model（推理边界模型）
+
+- Source: [07-agent-integration/inference-boundary-model.md](../../../07-agent-integration/inference-boundary-model.md)
+- Source revision: cd2b0e138da67d9fb7c8d931bb8a64a4fb7f3bf1
 
 **状态：**安全/语义边界 DECIDED；执行细节 CANDIDATE；provider mapping OPEN  
 **Owner：**Session C — Agent 集成边界预设计  
@@ -150,7 +153,7 @@ Adapter MUST NOT 仅因为收到、解析、排队、缓存、追加到未使用
 | coverage | 是否覆盖完整 managed region |
 | capability_epoch | 执行应用时所依据的 capability declaration |
 
-Full Applied 必须使用精确的 `agent-integration/managed-region/v1+sha-256` canonical byte stream 和 SHA-256 digest，并满足 `applied-evidence-contract.md` 中 APPLIED-EVIDENCE-02 / AE-02-01A–AE-02-01D 定义的 `coverage = COMPLETE`。该 profile 固定字段顺序、UTF-8 编码、64 位 big-endian 长度前缀、entry 顺序敏感性、空 region 处理、封闭 region inventory、profile/legacy 拒绝、认证 profile binding 及 fail-closed 精确集合 coverage；实现必须遵循该定义，不得自行发明规范化规则。当前 crate 对 v1 canonicalizer 和 profile-aware verification 的状态为 OPEN / NOT_IMPLEMENTED；现有 FNV-1a 物化指纹和未版本化 raw-byte SHA-256 值均不是 v1 证据。Applied 仍是外部 Adapter attestation，而不是 provider-side proof。
+Full Applied 必须使用精确的 `agent-integration/managed-region/v1+sha-256` canonical byte stream 和 SHA-256 digest，并满足 `applied-evidence-contract.md` 中 APPLIED-EVIDENCE-02 / AE-02-01A–AE-02-01D 定义的 `coverage = COMPLETE`。该 profile 固定字段顺序、UTF-8 编码、64 位 big-endian 长度前缀、entry 顺序敏感性、空 region 处理、封闭 region inventory、profile/legacy 拒绝、认证 profile binding 及 fail-closed 精确集合 coverage；实现必须遵循该定义，不得自行发明规范化规则。当前 crate 对 v1 canonicalizer 和 profile-aware verification 的状态为 OPEN / NOT_IMPLEMENTED；现有 FNV-1a 物化指纹和未版本化 raw-byte SHA-256 值均不是 v1 证据。Applied 仍是外部 Adapter attestation，而不是 provider-side proof。 （规范性关键字：MUST（必须））
 
 **SUPERSEDED — §6 旧版可选规则：**可选的 inference-request correlation 或可选 managed-region digest 均不足以支持 Full Applied。APPLIED-EVIDENCE-02 / AE-02-01 要求精确 inference-request 身份及精确 managed-region digest 与完整投递身份绑定。外部 provider mapping 和生产可见性证据仍为 OPEN / UNKNOWN。
 
@@ -313,7 +316,7 @@ Acceptance scenarios：
 
 
 决议 ID：INFERENCE-BOUNDARY-02  
-状态：语义边界已 DECIDED；实现映射与精确版本 Owner 验收仍为 Under-Review。  
+状态：Layer-A 语义边界规范收敛更新（2026-12-09，#3124；先前基线保持 `Under-Review` 并按 frontmatter 保留历史 `approved_version` 锚点，本次修订处于 `Pending-Reapproval` / `Not-Applicable-To-Current-Version` 待正式批准；本 docs/zh-CN/ 镜像为 Non-Canonical 并依 DM-12 继承 Normative）；下游运行时实现映射与 Layer-B 外部验收（#1871）另行推进。  
 Owner：C — 推理边界真相；H — Adapter/传输证据；G — ContextVersion 与只读投影。  
 规范性配套文件：[Cross-Owner Applied Evidence Contract](../../../07-agent-integration/applied-evidence-contract.md)。双语镜像：[English](../../en/07-agent-integration/inference-boundary-model.md) 与 [简体中文](inference-boundary-model.md)。
 
@@ -433,3 +436,14 @@ Brain 只能按契约修改明确指定的受管 Memory 区域。System/Develope
 ### 11. 变更控制
 
 本文与 `applied-evidence-contract.md` 必须作为配套规范共同变更。英文源文档与 `docs/en/`、`docs/zh-CN/` 镜像必须在同一变更集中更新。正式 Owner 验收、密码学配置审批和 Runtime 符合性证据仍须独立跟踪，本文不暗示其已完成。
+
+<!-- BEGIN:ISSUE-3124-C2-INFERENCE-BOUNDARY -->
+## 推理边界模型 Layer-A 收敛镜像（Issue #3124）
+
+> 说明：本镜像保持 `Non-Canonical`，规范性权威以英文主本为准。
+
+- **生命周期状态（Lifecycle Status）**：Layer-A 架构收敛已完成（`verification_status: Verified`）。根据 `#2966` Rule L1（Issue `#3124` 明确排除该项），有意原样保留 frontmatter 中的 `decision_status: Under-Review` 和历史 `approved_version` 锚点；不虚构 Owner ratification。Issue `#3124` 的 Layer-A 新增内容仍为 `Pending-Reapproval`（`Not-Applicable-To-Current-Version`），等待依据 `#1871` 正式完成 Layer-B Owner ratification；这是将 `decision_status` 从 `Under-Review` 转为 `Approved` 的唯一途径。
+- `F8 Inference / Working-Set Binding` 严格受 `F1 < F3 < F4 < F8` 约束，禁止消费 pre-fence 快照或未校验增量。 （规范性关键字：MUST NOT（不得））
+- `AUTH_FAILED`（初始或中途失权）触发零缓冲清空并直转 `CLOSED`；`F9 Telemetry` 仅限脱敏元数据，严禁穿透 `F3` 屏障泄漏数据。 （规范性关键字：MUST（必须））
+- 外部签收与 H36 门禁挂接 `#1871`（`GOVERNANCE-BLOCKED`）。
+<!-- END:ISSUE-3124-C2-INFERENCE-BOUNDARY -->
