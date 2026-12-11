@@ -1,0 +1,113 @@
+work_item_id: AID-2027-161
+title: "Guard Rust workflows and crate-topology tests for #3043 retirement (PR #3110)"
+class: CODE
+risk: verified-local
+risk_rationale: >-
+  Adds bounded workspace-absence guards to .github/workflows/api-golden-refresh.yml,
+  .github/workflows/bench.yml, and scripts/ci/test_roadmap_crate_topology.py under
+  Issue #3043, plus 1-to-1 Work Item registration (AID-2027-161). Does not modify
+  crates/**, release_train*.py, branch protection, or 14-ai-development/work-items/INDEX.md.
+  No human Owner risk assessment is recorded.
+status: IN_PROGRESS
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: verified-local
+acceptance_authority: verified-local
+attribution: >-
+  User-authorized Work Item 3-piece bundle registration and release/2026-12-11 sync
+  for PR #3110 (Issue #3043).
+
+date: "2026-12-10"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: release/2026-12-11
+pull_request: 3110
+base_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
+
+scope:
+  objective: >-
+    Preserve the 3 bounded Rust-retirement workflow and topology-test guards in PR #3110
+    (Issue #3043), sync with origin/release/2026-12-11, and register the compliant
+    1-to-1 Work Item bundle AID-2027-161.
+  in_scope:
+    - ".github/workflows/api-golden-refresh.yml"
+    - ".github/workflows/bench.yml"
+    - "scripts/ci/test_roadmap_crate_topology.py"
+    - "14-ai-development/work-items/AID-2027-161/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-161/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-161/session-evidence.md"
+  out_of_scope:
+    - "Modifying crates/**, scripts/ci/release_train*.py, or 14-ai-development/work-items/INDEX.md."
+    - "Modifying branch protection rules or merging directly into main."
+  acceptance_criteria:
+    - "AID-2027-161 has a create-only A claim ref and origin/work-item-claims projection bound to PR #3110."
+    - "scripts/ci/check_work_item_documentation_links.py --tree HEAD reports 0 violations for AID-2027-161."
+    - "scripts/ci/test_roadmap_crate_topology.py passes locally and PR #3110 body lists all changed paths one per line."
+
+evidence:
+  record: "14-ai-development/work-items/AID-2027-161/session-evidence.md"
+  prompt: "14-ai-development/work-items/AID-2027-161/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2027-161/session-evidence.md"
+  implementation: "scripts/ci/test_roadmap_crate_topology.py"
+
+documentation:
+  - path: "ARCHITECTURE_ROADMAP.md"
+    relationship: reference
+  - path: "01-system-architecture/governance/MODULE_DOC_MAP.md"
+    relationship: reference
+  - path: "01-system-architecture/governance/MODULE_DOC_MAP.en.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-161/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-161/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-161/session-evidence.md"
+    relationship: evidence
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    Guards .github/workflows/api-golden-refresh.yml, .github/workflows/bench.yml,
+    and scripts/ci/test_roadmap_crate_topology.py for #3043 Rust workspace retirement,
+    paired with AID-2027-161 3-piece Work Item bundle.
+  files_changed:
+    - ".github/workflows/api-golden-refresh.yml"
+    - ".github/workflows/bench.yml"
+    - "scripts/ci/test_roadmap_crate_topology.py"
+  tests:
+    - "python3 -m unittest scripts/ci/test_roadmap_crate_topology.py"
+    - "python3 scripts/ci/check_work_item_documentation_links.py --tree HEAD"
+    - "python3 scripts/ci/check_work_item_manifest_schema.py 14-ai-development/work-items/AID-2027-161/manifest.yaml"
+
+session_evidence:
+  - role: "Worker session for PR #3110 release/2026-12-11 sync and AID-2027-161 Work Item registration."
+    issue_refs:
+      - "#3043"
+    implementing_ai_session: NOT_AVAILABLE
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-161/prompt-v1.md"
+    executed_prompt_sha256: "000e738c9f1969812b7d2b70173d142d9cf867d50a9710175abbd38708a736eb"
+    executed_prompt_bytes: 1123
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-161/session-evidence.md"
+
+prompt_file: "14-ai-development/work-items/AID-2027-161/prompt-v1.md"
+prompt_sha256: "000e738c9f1969812b7d2b70173d142d9cf867d50a9710175abbd38708a736eb"
+prompt_bytes: 1123
+prompt_file_blob_sha: "a228eca6a79635d5c6b01128a0b99b1be9ea36dc"
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: verified-local
+  reviewer_identity: "chatgpt-pro-r1"
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-161/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-161/prompt-v1.md"
+  blocker_reason: "Independent cold-start reviews and Owner acceptance are not claimed by this Work Item."
+  exception_ref: null
+  reviewed_base_sha: 88ec0983d2d39b085fe346dda07566c610d26a84
+  reviewed_head_sha: null
