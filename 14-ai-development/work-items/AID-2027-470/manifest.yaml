@@ -4,7 +4,7 @@ class: DOC
 risk: R1
 risk_rationale: "Stage 1 + Stage 2 pure-architecture specification for Issue #3773 (SEC20-06); 10 scoped files (7 Stage 1 + provenance new files + 3 Stage 2 threat-model backlink files), zero unrelated baseline or crates/** edits."
 status: IN_PROGRESS
-id_status: IN_PROGRESS
+id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: NOT_ASSIGNED
 acceptance_authority: NOT_ASSIGNED
@@ -18,7 +18,7 @@ base_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
 prompt_file: "14-ai-development/work-items/AID-2027-470/prompt-v1.md"
 prompt_sha256: "c9447902ac8f7529d297c6874202210e056d7c6cd917b962e1ab3409fa58d178"
 prompt_bytes: 1279
-prompt_file_blob_sha: "56f19cdc9ddc9bea0e1462067f29f7ea71708391"
+prompt_file_blob_sha: "7d1ad33a6f3cf44cf0fe2619c82f30d55097660b"
 prompt_file_commit_sha: null
 prompt_commit_trace_initial_registration: true
 prompt_status: EXECUTED
