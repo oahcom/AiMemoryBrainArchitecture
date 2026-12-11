@@ -155,6 +155,8 @@ class SerialAutomergeEngineTest(unittest.TestCase):
         data = {
             "schema_version": ACK_VERDICT_SCHEMA_VERSION,
             "fast_track_eligible": True,
+            "repo": self.REPO,
+            "pr_number": self.PR_NUMBER,
             "base_branch": "release/2026-12-10",
             "head_sha": self.HEAD_SHA,
             "required_owners": ["alice", "bob"],
@@ -504,6 +506,146 @@ class SerialAutomergeEngineTest(unittest.TestCase):
         self.assertEqual(ctx.exception.code, "BLOCKING_LABEL_PRESENT")
         self.assertEqual(len(transport.merge_calls), 0)
         self.assertEqual(len(transport.persisted_refs), 0)
+
+    def test_p1_cross_repo_verdict_replay_rejected(self) -> None:
+        for bad_repo, expected_code in (
+            ("oahcom/OtherRepo", "VERDICT_REPO_MISMATCH"),
+            ("", "INVALID_VERDICT_REPO"),
+            (None, "INVALID_VERDICT_REPO"),
+        ):
+            transport = MockFastTrackTransport(
+                pr=self._base_pr(), check_runs=_all_green_checks()
+            )
+            verdict = self._base_verdict()
+            if bad_repo is None:
+                verdict.pop("repo", None)
+            else:
+                verdict["repo"] = bad_repo
+            with self.assertRaises(AutomergeError) as ctx:
+                execute_serial_automerge(
+                    transport=transport,
+                    repo=self.REPO,
+                    pr_number=self.PR_NUMBER,
+                    verdict=verdict,
+                    hmac_secret=self.SECRET,
+                    worker_session_id="worker-3858",
+                    automerge_actor_id="41898282",
+                )
+            self.assertEqual(ctx.exception.code, expected_code)
+            self.assertEqual(len(transport.merge_calls), 0)
+            self.assertEqual(len(transport.persisted_refs), 0)
+
+    def test_p1_cross_pr_verdict_replay_rejected(self) -> None:
+        for bad_pr, expected_code in (
+            (self.PR_NUMBER + 1, "VERDICT_PR_NUMBER_MISMATCH"),
+            (True, "INVALID_VERDICT_PR_NUMBER"),
+            (0, "INVALID_VERDICT_PR_NUMBER"),
+            (None, "INVALID_VERDICT_PR_NUMBER"),
+        ):
+            transport = MockFastTrackTransport(
+                pr=self._base_pr(), check_runs=_all_green_checks()
+            )
+            verdict = self._base_verdict()
+            if bad_pr is None:
+                verdict.pop("pr_number", None)
+            else:
+                verdict["pr_number"] = bad_pr
+            with self.assertRaises(AutomergeError) as ctx:
+                execute_serial_automerge(
+                    transport=transport,
+                    repo=self.REPO,
+                    pr_number=self.PR_NUMBER,
+                    verdict=verdict,
+                    hmac_secret=self.SECRET,
+                    worker_session_id="worker-3858",
+                    automerge_actor_id="41898282",
+                )
+            self.assertEqual(ctx.exception.code, expected_code)
+            self.assertEqual(len(transport.merge_calls), 0)
+            self.assertEqual(len(transport.persisted_refs), 0)
+
+    def test_p1_cross_base_branch_verdict_replay_rejected(self) -> None:
+        transport = MockFastTrackTransport(
+            pr=self._base_pr(), check_runs=_all_green_checks()
+        )
+        with self.assertRaises(AutomergeError) as ctx_mismatch:
+            execute_serial_automerge(
+                transport=transport,
+                repo=self.REPO,
+                pr_number=self.PR_NUMBER,
+                verdict=self._base_verdict(base_branch="release/2026-12-11"),
+                hmac_secret=self.SECRET,
+                worker_session_id="worker-3858",
+                automerge_actor_id="41898282",
+                base_branch="release/2026-12-10",
+            )
+        self.assertEqual(ctx_mismatch.exception.code, "VERDICT_BASE_BRANCH_MISMATCH")
+        self.assertEqual(len(transport.merge_calls), 0)
+
+        verdict_missing = self._base_verdict()
+        verdict_missing.pop("base_branch", None)
+        with self.assertRaises(AutomergeError) as ctx_missing:
+            execute_serial_automerge(
+                transport=transport,
+                repo=self.REPO,
+                pr_number=self.PR_NUMBER,
+                verdict=verdict_missing,
+                hmac_secret=self.SECRET,
+                worker_session_id="worker-3858",
+                automerge_actor_id="41898282",
+            )
+        self.assertEqual(ctx_missing.exception.code, "INVALID_BASE_BRANCH")
+        self.assertEqual(len(transport.merge_calls), 0)
+
+    def test_p1_strict_owner_review_required_verdict_rejected(self) -> None:
+        transport = MockFastTrackTransport(
+            pr=self._base_pr(), check_runs=_all_green_checks()
+        )
+        with self.assertRaises(AutomergeError) as ctx:
+            execute_serial_automerge(
+                transport=transport,
+                repo=self.REPO,
+                pr_number=self.PR_NUMBER,
+                verdict=self._base_verdict(requires_strict_owner_review=True),
+                hmac_secret=self.SECRET,
+                worker_session_id="worker-3858",
+                automerge_actor_id="41898282",
+            )
+        self.assertEqual(ctx.exception.code, "STRICT_OWNER_REVIEW_REQUIRED")
+        self.assertEqual(len(transport.merge_calls), 0)
+
+    def test_p1_workflow_yaml_security_and_strict_gate_regression(self) -> None:
+        repo_root = Path(__file__).resolve().parents[3]
+        automerge_yml = (repo_root / ".github/workflows/fast-track-automerge.yml").read_text(
+            encoding="utf-8"
+        )
+        train_verify_yml = (repo_root / ".github/workflows/fast-track-train-verify.yml").read_text(
+            encoding="utf-8"
+        )
+
+        # Ensure no ${{ inputs.* }} or ${{ vars.* }} interpolation inside run: scripts.
+        in_run = False
+        run_indent = 0
+        for line in automerge_yml.splitlines():
+            stripped = line.lstrip()
+            indent = len(line) - len(stripped)
+            if stripped.startswith("run:"):
+                in_run = True
+                run_indent = indent
+                self.assertNotIn("${{ inputs.", line)
+                self.assertNotIn("${{ vars.", line)
+                continue
+            if in_run:
+                if stripped and indent <= run_indent:
+                    in_run = False
+                else:
+                    self.assertNotIn("${{ inputs.", line)
+                    self.assertNotIn("${{ vars.", line)
+
+        self.assertIn('--base-branch "${INPUT_BASE_BRANCH}"', automerge_yml)
+        self.assertIn("steps.verify_verdict.outputs.fast_track_eligible == 'true'", automerge_yml)
+        self.assertIn("steps.verify_verdict.outputs.requires_strict_owner_review == 'false'", automerge_yml)
+        self.assertIn("--fail-on-strict", train_verify_yml)
 
 
 if __name__ == "__main__":

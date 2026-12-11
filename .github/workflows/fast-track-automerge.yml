@@ -59,15 +59,65 @@ jobs:
         run: |
           python3 -m unittest discover -s tests/ci/fast_track -p "test_*.py" -v
 
+      - name: Verify strict fast-track verdict eligibility
+        id: verify_verdict
+        env:
+          INPUT_REPO: ${{ inputs.repo }}
+          INPUT_PR_NUMBER: ${{ inputs.pr_number }}
+          INPUT_BASE_BRANCH: ${{ inputs.base_branch }}
+          INPUT_VERDICT_PATH: ${{ inputs.verdict_path }}
+        run: |
+          python3 - <<'EOF'
+          import json
+          import os
+
+          verdict_path = os.environ["INPUT_VERDICT_PATH"]
+          expected_repo = os.environ["INPUT_REPO"].strip()
+          expected_pr_number = int(os.environ["INPUT_PR_NUMBER"])
+          expected_base_branch = os.environ["INPUT_BASE_BRANCH"].strip()
+
+          with open(verdict_path, "r", encoding="utf-8") as fh:
+              verdict = json.load(fh)
+
+          if not isinstance(verdict, dict):
+              raise SystemExit("Verdict payload must be a JSON object.")
+          if verdict.get("fast_track_eligible") is not True or verdict.get("eligible") is False:
+              raise SystemExit("Strict gate failed: fast_track_eligible must be true.")
+          if verdict.get("fast_track_status") == "FALLBACK_TO_TRAIN_STRICT_REVIEW":
+              raise SystemExit("Strict gate failed: verdict fell back to strict owner review.")
+          if verdict.get("requires_strict_owner_review") is True:
+              raise SystemExit("Strict gate failed: requires_strict_owner_review is true.")
+          if str(verdict.get("repo", "")).strip() != expected_repo:
+              raise SystemExit("Verdict repo binding mismatch.")
+          if verdict.get("pr_number") != expected_pr_number or isinstance(verdict.get("pr_number"), bool):
+              raise SystemExit("Verdict pr_number binding mismatch.")
+          if verdict.get("base_branch") != expected_base_branch:
+              raise SystemExit("Verdict base_branch binding mismatch.")
+
+          github_output = os.environ.get("GITHUB_OUTPUT")
+          if github_output:
+              with open(github_output, "a", encoding="utf-8") as out:
+                  out.write("fast_track_eligible=true\n")
+                  out.write("requires_strict_owner_review=false\n")
+          EOF
+
       - name: Execute serial automerge engine
+        if: steps.verify_verdict.outputs.fast_track_eligible == 'true' && steps.verify_verdict.outputs.requires_strict_owner_review == 'false'
         env:
           PYTHONPATH: .
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           FAST_TRACK_HMAC_SECRET: ${{ secrets.FAST_TRACK_HMAC_SECRET }}
+          INPUT_REPO: ${{ inputs.repo }}
+          INPUT_PR_NUMBER: ${{ inputs.pr_number }}
+          INPUT_BASE_BRANCH: ${{ inputs.base_branch }}
+          INPUT_VERDICT_PATH: ${{ inputs.verdict_path }}
+          INPUT_WORKER_SESSION_ID: ${{ inputs.worker_session_id }}
+          AUTOMERGE_ACTOR_ID: ${{ vars.FAST_TRACK_AUTOMERGE_ACTOR_ID || '41898282' }}
         run: |
           python3 -m scripts.ci.fast_track.serial_automerge_engine \
-            --repo "${{ inputs.repo }}" \
-            --pr-number "${{ inputs.pr_number }}" \
-            --verdict-path "${{ inputs.verdict_path }}" \
-            --worker-session-id "${{ inputs.worker_session_id }}" \
-            --automerge-actor-id "${{ vars.FAST_TRACK_AUTOMERGE_ACTOR_ID || '41898282' }}"
+            --repo "${INPUT_REPO}" \
+            --pr-number "${INPUT_PR_NUMBER}" \
+            --base-branch "${INPUT_BASE_BRANCH}" \
+            --verdict-path "${INPUT_VERDICT_PATH}" \
+            --worker-session-id "${INPUT_WORKER_SESSION_ID}" \
+            --automerge-actor-id "${AUTOMERGE_ACTOR_ID}"

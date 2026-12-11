@@ -335,8 +335,14 @@ def _extract_label_names(raw_labels: Sequence[Any]) -> set[str]:
     return names
 
 
-def validate_ack_verdict(verdict: Mapping[str, Any]) -> str:
-    """Validate fast_track_ack_verdict.v1 and return verified 40-char head_sha."""
+def validate_ack_verdict(
+    verdict: Mapping[str, Any],
+    *,
+    expected_repo: str | None = None,
+    expected_pr_number: int | None = None,
+    expected_base_branch: str | None = None,
+) -> str:
+    """Validate fast_track_ack_verdict.v1 with mandatory repo/pr/base_branch binding."""
     if not isinstance(verdict, Mapping):
         raise AutomergeError("INVALID_VERDICT", "Verdict must be a mapping.")
     if verdict.get("schema_version") != ACK_VERDICT_SCHEMA_VERSION:
@@ -348,6 +354,44 @@ def validate_ack_verdict(verdict: Mapping[str, Any]) -> str:
         raise AutomergeError(
             "VERDICT_NOT_ELIGIBLE",
             "fast_track_eligible must be strictly True.",
+        )
+    if verdict.get("requires_strict_owner_review") is True:
+        raise AutomergeError(
+            "STRICT_OWNER_REVIEW_REQUIRED",
+            "Verdict requires strict owner review and cannot be fast-track merged.",
+        )
+    verdict_repo = verdict.get("repo")
+    if not isinstance(verdict_repo, str) or not verdict_repo.strip():
+        raise AutomergeError(
+            "INVALID_VERDICT_REPO",
+            "Verdict repo must be a non-empty owner/name string.",
+        )
+    if expected_repo is not None and verdict_repo.strip() != expected_repo.strip():
+        raise AutomergeError(
+            "VERDICT_REPO_MISMATCH",
+            f"Verdict repo {verdict_repo!r} does not match expected repo {expected_repo!r}.",
+        )
+    verdict_pr_number = verdict.get("pr_number")
+    if isinstance(verdict_pr_number, bool) or not isinstance(verdict_pr_number, int) or verdict_pr_number <= 0:
+        raise AutomergeError(
+            "INVALID_VERDICT_PR_NUMBER",
+            f"Verdict pr_number must be a positive integer, got {verdict_pr_number!r}.",
+        )
+    if expected_pr_number is not None and verdict_pr_number != expected_pr_number:
+        raise AutomergeError(
+            "VERDICT_PR_NUMBER_MISMATCH",
+            f"Verdict pr_number {verdict_pr_number!r} does not match expected pr_number {expected_pr_number!r}.",
+        )
+    verdict_base_branch = verdict.get("base_branch")
+    if not isinstance(verdict_base_branch, str) or not RELEASE_BRANCH_RE.fullmatch(verdict_base_branch):
+        raise AutomergeError(
+            "INVALID_BASE_BRANCH",
+            f"Verdict base_branch {verdict_base_branch!r} does not match ^release/\\d{{4}}-\\d{{2}}-\\d{{2}}$.",
+        )
+    if expected_base_branch is not None and verdict_base_branch != expected_base_branch:
+        raise AutomergeError(
+            "VERDICT_BASE_BRANCH_MISMATCH",
+            f"Verdict base_branch {verdict_base_branch!r} does not match expected base_branch {expected_base_branch!r}.",
         )
     head_sha = verdict.get("head_sha")
     if not isinstance(head_sha, str) or not SHA40_RE.fullmatch(head_sha):
@@ -413,8 +457,16 @@ def validate_pr_state(
     *,
     expected_head_sha: str,
     expected_base_branch: str | None = None,
+    expected_pr_number: int | None = None,
 ) -> tuple[str, str]:
     """Validate PR draft status, mergeability, labels, base branch, and head SHA."""
+    pr_number_raw = pr.get("number")
+    if expected_pr_number is not None and pr_number_raw is not None:
+        if isinstance(pr_number_raw, bool) or not isinstance(pr_number_raw, int) or pr_number_raw != expected_pr_number:
+            raise AutomergeError(
+                "PR_NUMBER_MISMATCH",
+                f"PR number {pr_number_raw!r} does not match expected pr_number {expected_pr_number!r}.",
+            )
     base_branch = str(pr.get("base_branch", ""))
     if not RELEASE_BRANCH_RE.fullmatch(base_branch):
         raise AutomergeError(
@@ -472,6 +524,7 @@ def execute_serial_automerge(
     hmac_secret: bytes | str,
     worker_session_id: str,
     automerge_actor_id: str,
+    base_branch: str | None = None,
     now: datetime | None = None,
     ttl_seconds: int = DEFAULT_RECEIPT_TTL_SECONDS,
 ) -> AutomergeResult:
@@ -481,16 +534,25 @@ def execute_serial_automerge(
             "INVALID_AUTOMERGE_ACTOR_ID",
             f"automerge_actor_id must be a numeric GitHub actor ID, got {automerge_actor_id!r}.",
         )
-    verified_head_sha = validate_ack_verdict(verdict)
-    verdict_base_branch = verdict.get("base_branch")
-    if verdict_base_branch is not None and not isinstance(verdict_base_branch, str):
-        raise AutomergeError("INVALID_BASE_BRANCH", "verdict.base_branch must be a string if provided.")
+    if base_branch is not None and (not isinstance(base_branch, str) or not RELEASE_BRANCH_RE.fullmatch(base_branch)):
+        raise AutomergeError(
+            "INVALID_BASE_BRANCH",
+            f"Expected base_branch {base_branch!r} must match ^release/\\d{{4}}-\\d{{2}}-\\d{{2}}$.",
+        )
+    verified_head_sha = validate_ack_verdict(
+        verdict,
+        expected_repo=repo,
+        expected_pr_number=pr_number,
+        expected_base_branch=base_branch,
+    )
+    verdict_base_branch = str(verdict["base_branch"])
 
     pr = transport.get_pull_request(repo, pr_number)
-    base_branch, base_sha = validate_pr_state(
+    resolved_base_branch, base_sha = validate_pr_state(
         pr,
         expected_head_sha=verified_head_sha,
         expected_base_branch=verdict_base_branch,
+        expected_pr_number=pr_number,
     )
 
     check_runs = transport.list_check_runs(repo, verified_head_sha)
@@ -530,7 +592,7 @@ def execute_serial_automerge(
     receipt = sign_fast_track_receipt(
         secret=hmac_secret,
         repo=repo,
-        base_branch=base_branch,
+        base_branch=resolved_base_branch,
         pr_number=pr_number,
         head_sha=verified_head_sha,
         merge_commit_sha=merge_commit_sha,
@@ -554,7 +616,7 @@ def execute_serial_automerge(
     return AutomergeResult(
         repo=repo,
         pr_number=pr_number,
-        base_branch=base_branch,
+        base_branch=resolved_base_branch,
         head_sha=verified_head_sha,
         merge_commit_sha=merge_commit_sha,
         expected_patch_id=expected_patch_id,
@@ -568,6 +630,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Execute serial fast-track automerge for a release/* PR.")
     parser.add_argument("--repo", required=True, help="Target repository in owner/name format.")
     parser.add_argument("--pr-number", required=True, type=int, help="Pull request number.")
+    parser.add_argument("--base-branch", default=None, help="Expected target release/* branch (release/YYYY-MM-DD).")
     parser.add_argument("--verdict-path", required=True, help="Path to fast_track_ack_verdict.v1 JSON file.")
     parser.add_argument("--worker-session-id", required=True, help="Worker session identifier.")
     parser.add_argument("--automerge-actor-id", required=True, help="Automerge actor identifier.")
@@ -592,6 +655,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         hmac_secret=hmac_secret,
         worker_session_id=args.worker_session_id,
         automerge_actor_id=args.automerge_actor_id.strip(),
+        base_branch=args.base_branch,
         ttl_seconds=args.ttl_seconds,
     )
     print(
