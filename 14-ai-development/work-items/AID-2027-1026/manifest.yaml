@@ -21,6 +21,7 @@ scope:
     - scripts/ci/test_work_item_uniqueness.py
     - 14-ai-development/work-items/AID-2027-1026/manifest.yaml
     - 14-ai-development/work-items/AID-2027-1026/prompt-v1.md
+    - 14-ai-development/work-items/AID-2027-1026/prompt-v2.md
     - 14-ai-development/work-items/AID-2027-1026/session-evidence.md
   out_of_scope:
     - Modifying crates/**, benchmarks/**, or 14-ai-development/work-items/INDEX.md.
@@ -30,7 +31,7 @@ scope:
     - 'check_work_item_uniqueness.py passes cleanly (RC=0) with zero CLAIM_INVALID for AID-2027-1054 and AID-2027-1066.'
 evidence:
   record: 14-ai-development/work-items/AID-2027-1026/session-evidence.md
-  prompt: 14-ai-development/work-items/AID-2027-1026/prompt-v1.md
+  prompt: 14-ai-development/work-items/AID-2027-1026/prompt-v2.md
   session: 14-ai-development/work-items/AID-2027-1026/session-evidence.md
   implementation: scripts/ci/baselines/aid-claim-orphan-refs.txt
 documentation:
@@ -44,6 +45,10 @@ documentation:
     relationship: evidence
   - path: "14-ai-development/work-items/AID-2027-1026/prompt-v1.md"
     relationship: reference
+    blob_sha: "6ea23a5c001629f694dba84aeb1ae7cff69975a3"
+  - path: "14-ai-development/work-items/AID-2027-1026/prompt-v2.md"
+    relationship: reference
+    blob_sha: "4c111951e5689c123718c04f9fd01ef0bff2a842"
   - path: "14-ai-development/work-items/AID-2027-1026/session-evidence.md"
     relationship: evidence
 implementation:
@@ -60,16 +65,20 @@ session_evidence:
   - role: "Worker session for PR #3989 (AID-2027-1026) pinning immutable orphan claim refs AID-2027-1054 and AID-2027-1066."
     issue_refs: []
     implementing_ai_session: "96aab6ee-cc48-4fe1-98ea-e3e2c9dd431a"
-    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-1026/prompt-v1.md"
-    executed_prompt_sha256: "849830cc817323c3ef5543d99bc801805a37ed697f8b9e50c954b2e4992b981c"
-    executed_prompt_bytes: 699
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-1026/prompt-v2.md"
+    executed_prompt_sha256: "edd6bce021535d8c1722ae1b63f93d29cd56a63e02b1144789a0cf93fac93273"
+    executed_prompt_bytes: 1451
     executed_prompt_provenance: VERIFIED
     session_reference_status: RECORDED
     session_evidence_ref: "14-ai-development/work-items/AID-2027-1026/session-evidence.md"
-prompt_file: "14-ai-development/work-items/AID-2027-1026/prompt-v1.md"
-prompt_sha256: "849830cc817323c3ef5543d99bc801805a37ed697f8b9e50c954b2e4992b981c"
-prompt_bytes: 699
-prompt_file_blob_sha: "6ea23a5c001629f694dba84aeb1ae7cff69975a3"
+prompt_file: "14-ai-development/work-items/AID-2027-1026/prompt-v2.md"
+prompt_version: "v2"
+prompt_sha256: "edd6bce021535d8c1722ae1b63f93d29cd56a63e02b1144789a0cf93fac93273"
+prompt_bytes: 1451
+prompt_file_blob_sha: "4c111951e5689c123718c04f9fd01ef0bff2a842"
+historical_prompt_v1: "14-ai-development/work-items/AID-2027-1026/prompt-v1.md"
+historical_prompt_v1_sha256: "849830cc817323c3ef5543d99bc801805a37ed697f8b9e50c954b2e4992b981c"
+historical_prompt_v1_bytes: 699
 prompt_file_commit_sha: null
 prompt_commit_trace_initial_registration: true
 prompt_status: EXECUTED
@@ -82,6 +91,7 @@ review:
   evidence_refs:
     - 14-ai-development/work-items/AID-2027-1026/session-evidence.md
     - 14-ai-development/work-items/AID-2027-1026/prompt-v1.md
+    - 14-ai-development/work-items/AID-2027-1026/prompt-v2.md
   blocker_reason: Independent cold-start reviews and Owner acceptance are not claimed by this Work Item.
   exception_ref: null
   reviewed_base_sha: null
