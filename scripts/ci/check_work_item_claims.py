@@ -71,9 +71,11 @@ import yaml
 try:  # run directly: python scripts/ci/check_work_item_claims.py
     from check_work_item_uniqueness import event_matches_claim_identity
     import work_item_claim_events as _claim_events
+    import work_item_rollup_inheritance as _rollup
 except ImportError:  # imported as scripts.ci.check_work_item_claims
     from scripts.ci.check_work_item_uniqueness import event_matches_claim_identity
     from scripts.ci import work_item_claim_events as _claim_events
+    from scripts.ci import work_item_rollup_inheritance as _rollup
 
 AID_RE = re.compile(r"AID-[0-9]{4}-[0-9]{3,4}\Z")
 STAGE0_IDENTIFIER_STATUS = (
@@ -163,49 +165,27 @@ def pr_state(pull_request: int, repository: str | None) -> str:
     claimed is merged, so the ref is evidence) from a claim somebody is still
     holding (the id is contested and the claim must keep the check red).
     """
-    if _PR_STATES is not None and pull_request in _PR_STATES:
-        return _PR_STATES[pull_request].upper()
-    if not repository:
-        raise Incomplete(
-            f"pull request {pull_request} state needs --repository"
-        )
-    cache_key = (repository, pull_request)
-    if cache_key in _PR_STATE_CACHE:
-        return _PR_STATE_CACHE[cache_key]
-    payload = _api(f"/repos/{repository}/pulls/{pull_request}", _token())
-    if not isinstance(payload, dict):
-        raise Incomplete(f"pull request {pull_request} response is not an object")
-    if payload.get("merged_at") or payload.get("merged") is True:
-        state = "MERGED"
-    elif payload.get("state") == "open":
-        state = "OPEN"
-    elif payload.get("state") == "closed":
-        state = "CLOSED"
-    else:
-        raise Incomplete(
-            f"pull request {pull_request} has unknown state {payload.get('state')!r}"
-        )
-    _PR_STATE_CACHE[cache_key] = state
-    return state
+    return _rollup.fetch_pr_state(
+        pull_request,
+        repository,
+        pr_states=_PR_STATES,
+        cache=_PR_STATE_CACHE,
+        incomplete_cls=Incomplete,
+        api_fn=_api,
+        token_fn=_token,
+    )
 
 
 def pr_for_branch(branch: str, repository: str | None) -> int | None:
     """The newest pull request whose head is ``branch``, or None."""
-    if _BRANCH_PRS is not None and branch in _BRANCH_PRS:
-        return _BRANCH_PRS[branch]
-    if not repository or "/" not in repository:
-        raise Incomplete(f"pull request for {branch!r} needs --repository")
-    owner = repository.split("/")[0]
-    query = urllib.parse.urlencode({"head": f"{owner}:{branch}", "state": "all", "per_page": 100})
-    payload = _api(f"/repos/{repository}/pulls?{query}", _token())
-    if not isinstance(payload, list):
-        raise Incomplete(f"pull request list for {branch!r} is not an array")
-    numbers = [
-        item.get("number")
-        for item in payload
-        if isinstance(item, dict) and isinstance(item.get("number"), int)
-    ]
-    return max(numbers) if numbers else None
+    return _rollup.fetch_pr_for_branch(
+        branch,
+        repository,
+        branch_prs=_BRANCH_PRS,
+        incomplete_cls=Incomplete,
+        api_fn=_api,
+        token_fn=_token,
+    )
 
 
 def claim_pull_request(
@@ -642,20 +622,6 @@ def changed_paths(base: str, head: str) -> list[tuple[str, str]]:
     return changed
 
 
-def blob_map(tree: str) -> dict[str, str]:
-    """Every blob path -> sha for one tree."""
-    result = try_git("ls-tree", "-r", "--full-tree", tree)
-    if result is None or result.returncode:
-        raise Incomplete(f"cannot list the tree of {tree}")
-    blobs: dict[str, str] = {}
-    for line in result.stdout.splitlines():
-        meta, _, path = line.partition("\t")
-        fields = meta.split()
-        if len(fields) >= 3 and fields[1] == "blob":
-            blobs[path] = fields[2]
-    return blobs
-
-
 def touched_paths(base: str, head: str, fork: str) -> list[str]:
     """Paths whose content this change actually altered.
 
@@ -665,31 +631,9 @@ def touched_paths(base: str, head: str, fork: str) -> list[str]:
     blob at the head against the base and against the fork separates them -- a
     path this change really touched matches neither.
     """
-    head_blobs = blob_map(head)
-    base_blobs = blob_map(base)
-    fork_blobs = blob_map(fork)
-    touched: set[str] = set()
-    for path, sha in head_blobs.items():
-        if sha != base_blobs.get(path) and sha != fork_blobs.get(path):
-            touched.add(path)
-    for path in (base_blobs.keys() & fork_blobs.keys()) - head_blobs.keys():
-        touched.add(path)
-    return sorted(touched)
-
-
-def index_rows_at(tree: str) -> dict[str, set[str]]:
-    """AID -> the exact INDEX lines that register it, for one tree."""
-    listing = try_git("ls-tree", tree, "--", INDEX_PATH)
-    if listing is None or listing.returncode:
-        raise Incomplete(f"cannot list {INDEX_PATH} at {tree}")
-    if not listing.stdout.strip():
-        return {}
-    rows: dict[str, set[str]] = {}
-    for line in git("show", f"{tree}:{INDEX_PATH}").splitlines():
-        match = INDEX_LINK_RE.search(line)
-        if match:
-            rows.setdefault(match.group(1), set()).add(line.strip())
-    return rows
+    return _claim_events.touched_paths(
+        base, head, fork, try_git_fn=try_git, incomplete_cls=Incomplete
+    )
 
 
 def added_index_ids(base: str, head: str, fork: str) -> set[str]:
@@ -701,15 +645,16 @@ def added_index_ids(base: str, head: str, fork: str) -> set[str]:
     The accident this check exists for added its own row, which differs from the
     one already on the base, so the row text -- not the id -- is what decides.
     """
-    base_rows = index_rows_at(base)
-    head_rows = index_rows_at(head)
-    fork_rows = index_rows_at(fork)
-    return {
-        work_item_id
-        for work_item_id, rows in head_rows.items()
-        if (rows - base_rows.get(work_item_id, set()))
-        and (rows - fork_rows.get(work_item_id, set()))
-    }
+    return _claim_events.added_index_ids(
+        base,
+        head,
+        fork,
+        try_git_fn=try_git,
+        git_fn=git,
+        index_path=INDEX_PATH,
+        index_link_re=INDEX_LINK_RE,
+        incomplete_cls=Incomplete,
+    )
 
 
 def _check(
@@ -763,7 +708,7 @@ def _check(
     rollup_inherited = 0
 
     def _get_open_pr_work_items() -> dict[int, set[str]]:
-        return _claim_events.fetch_open_pr_work_items(
+        return _rollup.fetch_open_pr_work_items(
             repository,
             open_pr_work_items=_OPEN_PR_WORK_ITEMS,
             cache=_OPEN_PR_WORK_ITEMS_CACHE,
@@ -881,35 +826,19 @@ def _check(
                     f"commit={ref_sha}: {'; '.join(binding_problems)}"
                 )
                 continue
-        claim_block = record.get("claim")
-        claim_pr = (
-            claim_block.get("pull_request_number")
-            if isinstance(claim_block, dict)
-            else None
+        allow_rollup, rollup_reject_reason = _rollup.evaluate_claim_rollup(
+            work_item_id=work_item_id,
+            record=record,
+            effective=effective,
+            pull_request=pull_request,
+            pull_request_head_ref=pull_request_head_ref,
+            repository=repository,
+            pr_state_fn=pr_state,
+            claim_pr_fn=claim_pull_request,
+            open_pr_work_items_fn=_get_open_pr_work_items,
         )
-        bound_pr = claim_pr if effective is None else effective
-        allow_rollup = False
-        rollup_reject_reason: str | None = None
-        if (
-            pull_request is not None
-            and _claim_events.is_rollup_head_ref(pull_request_head_ref)
-            and bound_pr != pull_request
-        ):
-            allow_rollup, rollup_reason = _claim_events.rollup_inheritance_authorises(
-                work_item_id=work_item_id,
-                record=record,
-                effective_pull_request=effective,
-                current_pull_request=pull_request,
-                pull_request_head_ref=pull_request_head_ref,
-                repository=repository,
-                pr_state_fn=pr_state,
-                claim_pr_fn=claim_pull_request,
-                open_pr_work_items_fn=_get_open_pr_work_items,
-            )
-            if allow_rollup:
-                rollup_inherited += 1
-            elif bound_pr is None:
-                rollup_reject_reason = rollup_reason
+        if allow_rollup:
+            rollup_inherited += 1
         problems = validate_record(
             record,
             work_item_id=work_item_id,

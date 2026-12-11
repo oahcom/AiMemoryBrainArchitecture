@@ -8,14 +8,20 @@ fixtures and monkeypatches on ``check_work_item_claims`` remain authoritative.
 from __future__ import annotations
 
 import re
-import json
-import os
-import urllib.error
-import urllib.parse
-import urllib.request
+import sys
+from pathlib import Path
 from typing import Callable
 
 import yaml
+
+_CI_DIR = Path(__file__).resolve().parent
+if str(_CI_DIR) not in sys.path:
+    sys.path.insert(0, str(_CI_DIR))
+
+from work_item_rollup_inheritance import (
+    disambiguate_rollup_pr_bound_events,
+    is_rollup_head_ref,
+)
 
 CLAIM_REF_PREFIX = "refs/heads/aid-claims/"
 ATTESTATION_PATH_TEMPLATE = "scripts/ci/aid-claims/attestations/{work_item_id}.yaml"
@@ -458,385 +464,176 @@ def check_in_base_claim(
     )
 
 
-def is_rollup_head_ref(head_ref: str | None) -> bool:
-    """Return True iff head_ref is an explicit rollup/* consolidation branch."""
-    return (
-        isinstance(head_ref, str)
-        and head_ref.startswith(ROLLUP_HEAD_REF_PREFIX)
-        and len(head_ref) > len(ROLLUP_HEAD_REF_PREFIX)
-    )
+
+def event_matches_claim_identity(event: dict, claim: dict | None) -> bool:
+    """The negative identity checks a v2 PR_BOUND event must survive."""
+    if event.get("schema_version", 1) < 2:
+        return True
+    claim = claim if isinstance(claim, dict) else {}
+    if event.get("issue_number") != claim.get("issue_number"):
+        return False
+    claim_branch = claim.get("source_branch")
+    if not isinstance(claim_branch, str) or event.get("source_branch") != claim_branch:
+        return False
+    return True
 
 
-def github_api_json(
-    path: str,
-    *,
-    incomplete_cls: type[Exception],
-    timeout: int = 30,
-    user_agent: str = "work-item-claim-checker",
-) -> object:
-    """Read a JSON payload from the GitHub REST API; fail closed on any error."""
-    token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
-    if not token:
-        raise incomplete_cls(
-            "GITHUB_TOKEN is missing; pull request state cannot be read"
-        )
-    request = urllib.request.Request(
-        GITHUB_API_ROOT + path,
-        headers={
-            "Accept": "application/vnd.github+json",
-            "Authorization": f"Bearer {token}",
-            "X-GitHub-Api-Version": "2022-11-28",
-            "User-Agent": user_agent,
-        },
-    )
-    try:
-        with urllib.request.urlopen(request, timeout=timeout) as response:
-            return json.loads(response.read() or b"null")
-    except (urllib.error.HTTPError, urllib.error.URLError, OSError, ValueError) as exc:
-        raise incomplete_cls(f"GET {path}: {type(exc).__name__}: {exc}") from exc
-
-
-def fetch_pr_state(
-    pull_request: int,
-    repository: str | None,
-    *,
-    pr_states: dict[int, str] | None = None,
-    cache: dict[int, str] | None = None,
-    incomplete_cls: type[Exception],
-) -> str:
-    """Return MERGED, OPEN, or CLOSED for a pull request; fail closed on error."""
-    if pr_states is not None and pull_request in pr_states:
-        return pr_states[pull_request].upper()
-    if cache is not None and pull_request in cache:
-        return cache[pull_request]
-    if not repository:
-        raise incomplete_cls(f"pull request {pull_request} state needs --repository")
-    payload = github_api_json(
-        f"/repos/{repository}/pulls/{pull_request}",
-        incomplete_cls=incomplete_cls,
-    )
-    if not isinstance(payload, dict):
-        raise incomplete_cls(f"pull request {pull_request} response is not an object")
-    if payload.get("merged_at") or payload.get("merged") is True:
-        state = "MERGED"
-    elif payload.get("state") == "open":
-        state = "OPEN"
-    elif payload.get("state") == "closed":
-        state = "CLOSED"
-    else:
-        raise incomplete_cls(
-            f"pull request {pull_request} has unknown state {payload.get('state')!r}"
-        )
-    if cache is not None:
-        cache[pull_request] = state
-    return state
-
-
-def fetch_pr_for_branch(
-    branch: str,
-    repository: str | None,
-    *,
-    branch_prs: dict[str, int] | None = None,
-    cache: dict[str, int | None] | None = None,
-    incomplete_cls: type[Exception],
-) -> int | None:
-    """Return the newest pull request number whose head branch is ``branch``."""
-    if branch_prs is not None and branch in branch_prs:
-        return branch_prs[branch]
-    if cache is not None and branch in cache:
-        return cache[branch]
-    if not repository or "/" not in repository:
-        raise incomplete_cls(f"pull request for {branch!r} needs --repository")
-    owner = repository.split("/")[0]
-    query = urllib.parse.urlencode(
-        {"head": f"{owner}:{branch}", "state": "all", "per_page": 100}
-    )
-    payload = github_api_json(
-        f"/repos/{repository}/pulls?{query}",
-        incomplete_cls=incomplete_cls,
-    )
-    if not isinstance(payload, list):
-        raise incomplete_cls(f"pull request list for {branch!r} is not an array")
-    numbers = [
-        item.get("number")
-        for item in payload
-        if isinstance(item, dict) and isinstance(item.get("number"), int)
+def event_binds_claim(
+    events: dict[str, list[dict]], work_item_id: str, pull_request: int,
+    claim_ref_sha: str, claim: dict | None = None,
+) -> bool:
+    matching = [
+        event
+        for event in events.get(work_item_id, [])
+        if event.get("event_type") == "PR_BOUND"
+        and event.get("work_item_id") == work_item_id
+        and event.get("related_pr") == pull_request
+        and event.get("claim_ref_sha") == claim_ref_sha
+        and event_matches_claim_identity(event, claim)
     ]
-    result = max(numbers) if numbers else None
-    if cache is not None:
-        cache[branch] = result
-    return result
+    return len(matching) == 1
 
 
-def fetch_open_pr_work_items(
-    repository: str | None,
+def index_rows_at(
+    tree: str,
     *,
-    open_pr_work_items: dict[int, set[str]] | None = None,
-    cache: dict[str, dict[int, set[str]]] | None = None,
+    try_git_fn: Callable,
+    git_fn: Callable,
+    index_path: str,
+    index_link_re: re.Pattern[str],
     incomplete_cls: type[Exception],
-) -> dict[int, set[str]]:
-    """Return ``{open_pr_number: set_of_introduced_aids}`` across all OPEN PRs.
-
-    Fail-closed: any missing repository/token or API error raises ``incomplete_cls``.
-    """
-    if open_pr_work_items is not None:
-        return open_pr_work_items
-    if not repository:
-        raise incomplete_cls(
-            "open pull request collision check requires --repository"
-        )
-    if cache is not None and repository in cache:
-        return cache[repository]
-
-    open_prs: list[int] = []
-    page = 1
-    while True:
-        query = urllib.parse.urlencode(
-            {"state": "open", "per_page": 100, "page": page}
-        )
-        payload = github_api_json(
-            f"/repos/{repository}/pulls?{query}",
-            incomplete_cls=incomplete_cls,
-        )
-        if not isinstance(payload, list):
-            raise incomplete_cls("open pull request list response is not an array")
-        for item in payload:
-            num = item.get("number") if isinstance(item, dict) else None
-            if isinstance(num, int) and not isinstance(num, bool):
-                open_prs.append(num)
-        if len(payload) < 100:
-            break
-        page += 1
-
-    result: dict[int, set[str]] = {}
-    for pr_num in open_prs:
-        aids: set[str] = set()
-        file_page = 1
-        while True:
-            fquery = urllib.parse.urlencode({"per_page": 100, "page": file_page})
-            files = github_api_json(
-                f"/repos/{repository}/pulls/{pr_num}/files?{fquery}",
-                incomplete_cls=incomplete_cls,
-            )
-            if not isinstance(files, list):
-                raise incomplete_cls(
-                    f"pull request #{pr_num} files response is not an array"
-                )
-            for entry in files:
-                if not isinstance(entry, dict):
-                    continue
-                status = entry.get("status")
-                if status not in ("added", "renamed", "copied"):
-                    continue
-                filename = entry.get("filename")
-                if not isinstance(filename, str):
-                    continue
-                match = WORK_ITEM_MANIFEST_RE.match(filename)
-                if match:
-                    aids.add(match.group("aid"))
-            if len(files) < 100:
-                break
-            file_page += 1
-        result[pr_num] = aids
-
-    if cache is not None:
-        cache[repository] = result
-    return result
+) -> dict[str, set[str]]:
+    """AID -> the exact INDEX lines that register it, for one tree."""
+    listing = try_git_fn("ls-tree", tree, "--", index_path)
+    if listing is None or listing.returncode:
+        raise incomplete_cls(f"cannot list {index_path} at {tree}")
+    if not listing.stdout.strip():
+        return {}
+    rows: dict[str, set[str]] = {}
+    for line in git_fn("show", f"{tree}:{index_path}").splitlines():
+        match = index_link_re.search(line)
+        if match:
+            rows.setdefault(match.group(1), set()).add(line.strip())
+    return rows
 
 
-def rollup_inheritance_authorises(
+def added_index_ids(
+    base: str,
+    head: str,
+    fork: str,
     *,
-    work_item_id: str,
-    record: dict | None,
-    effective_pull_request: int | None,
-    current_pull_request: int | None,
-    pull_request_head_ref: str | None,
-    repository: str | None,
-    pr_state_fn: Callable[[int, str | None], str],
-    claim_pr_fn: Callable[[dict, str | None], tuple[int | None, str]],
-    open_pr_work_items_fn: Callable[[], dict[int, set[str]]],
-    b_row: dict | None = None,
-) -> tuple[bool, str]:
-    """Fail-Closed check for whether a ``rollup/*`` PR may inherit a claimed AID.
+    try_git_fn: Callable,
+    git_fn: Callable,
+    index_path: str,
+    index_link_re: re.Pattern[str],
+    incomplete_cls: type[Exception],
+) -> set[str]:
+    """AIDs whose INDEX registration this change actually authored."""
+    kw = dict(
+        try_git_fn=try_git_fn,
+        git_fn=git_fn,
+        index_path=index_path,
+        index_link_re=index_link_re,
+        incomplete_cls=incomplete_cls,
+    )
+    base_rows = index_rows_at(base, **kw)
+    head_rows = index_rows_at(head, **kw)
+    fork_rows = index_rows_at(fork, **kw)
+    return {
+        work_item_id
+        for work_item_id, rows in head_rows.items()
+        if (rows - base_rows.get(work_item_id, set()))
+        and (rows - fork_rows.get(work_item_id, set()))
+    }
 
-    All 5 invariants must hold:
-      1. Candidate head ref is an explicit ``rollup/*`` branch with a PR number.
-      2. Authoritative A claim exists, matches ``work_item_id``, and has
-         ``status == 'CLAIMED'`` (never ABANDONED/EXPIRED/QUARANTINED/MERGED).
-      3. Original source PR is resolved and verified ``CLOSED`` (unmerged;
-         never ``OPEN`` or ``MERGED``).
-      4. If a B ledger row exists, its status is also ``CLAIMED``.
-      5. No other currently ``OPEN`` PR introduces the same ``work_item_id``.
-    """
-    if not is_rollup_head_ref(pull_request_head_ref) or current_pull_request is None:
-        return False, "candidate is not a rollup/* pull request"
 
-    if not isinstance(record, dict) or record.get("work_item_id") != work_item_id:
-        return False, "authoritative A claim record is missing or mismatched"
+def blob_map(
+    tree: str, *, try_git_fn: Callable, incomplete_cls: type[Exception]
+) -> dict[str, str]:
+    """Every blob path -> sha for one tree."""
+    result = try_git_fn("ls-tree", "-r", "--full-tree", tree)
+    if result is None or result.returncode:
+        raise incomplete_cls(f"cannot list the tree of {tree}")
+    blobs: dict[str, str] = {}
+    for line in result.stdout.splitlines():
+        meta, _, path = line.partition("\t")
+        fields = meta.split()
+        if len(fields) >= 3 and fields[1] == "blob":
+            blobs[path] = fields[2]
+    return blobs
 
+
+def touched_paths(
+    base: str,
+    head: str,
+    fork: str,
+    *,
+    try_git_fn: Callable,
+    incomplete_cls: type[Exception],
+) -> list[str]:
+    """Paths whose content this change actually altered."""
+    head_blobs = blob_map(head, try_git_fn=try_git_fn, incomplete_cls=incomplete_cls)
+    base_blobs = blob_map(base, try_git_fn=try_git_fn, incomplete_cls=incomplete_cls)
+    fork_blobs = blob_map(fork, try_git_fn=try_git_fn, incomplete_cls=incomplete_cls)
+    touched = {
+        path
+        for path, sha in head_blobs.items()
+        if sha != base_blobs.get(path) and sha != fork_blobs.get(path)
+    }
+    for path in (base_blobs.keys() & fork_blobs.keys()) - head_blobs.keys():
+        touched.add(path)
+    return sorted(touched)
+
+
+def a_claim_authorises(
+    record: dict,
+    pull_request: int | None,
+    events: dict[str, list[dict]] | None = None,
+    claim_ref_sha: str | None = None,
+) -> bool:
+    """A CLAIMED record authorises only its explicit PR number or one exact event."""
     if record.get("status") != "CLAIMED":
-        return (
-            False,
-            f"authoritative A claim status is {record.get('status')!r}, not 'CLAIMED'",
+        return False
+    if pull_request is None:
+        return True
+    claim = record.get("claim")
+    if isinstance(claim, dict) and claim.get("pull_request_number") == pull_request:
+        return True
+    return bool(
+        events is not None
+        and claim_ref_sha
+        and event_binds_claim(
+            events,
+            record.get("work_item_id", ""),
+            pull_request,
+            claim_ref_sha,
+            claim if isinstance(claim, dict) else None,
         )
-
-    if b_row is not None and b_row.get("status") != "CLAIMED":
-        return (
-            False,
-            f"ledger row status is {b_row.get('status')!r}, not 'CLAIMED'",
-        )
-
-    if effective_pull_request == -1:
-        return False, "claim was explicitly released"
-
-    source_pr: int | None = None
-    why = ""
-    if (
-        isinstance(effective_pull_request, int)
-        and not isinstance(effective_pull_request, bool)
-        and effective_pull_request > 0
-    ):
-        source_pr = effective_pull_request
-    else:
-        claim = record.get("claim")
-        source_pr, why = claim_pr_fn(
-            claim if isinstance(claim, dict) else {}, repository
-        )
-        if source_pr is None and isinstance(b_row, dict):
-            b_pr = b_row.get("pull_request")
-            if isinstance(b_pr, int) and not isinstance(b_pr, bool) and b_pr > 0:
-                source_pr = b_pr
-
-    if source_pr is None:
-        return False, f"source pull request cannot be resolved ({why or 'unknown'})"
-
-    if source_pr == current_pull_request:
-        return True, f"already bound to current PR #{current_pull_request}"
-
-    state = pr_state_fn(source_pr, repository)
-    if state != "CLOSED":
-        return (
-            False,
-            f"source pull request #{source_pr} is {state}; rollup inheritance "
-            "requires a CLOSED (unmerged) source pull request",
-        )
-
-    open_map = open_pr_work_items_fn()
-    colliding = sorted(
-        pr
-        for pr, aids in open_map.items()
-        if pr != current_pull_request and work_item_id in aids
     )
-    if colliding:
-        peers = ", ".join(f"#{pr}" for pr in colliding)
-        return (
-            False,
-            f"other open pull request(s) {peers} also introduce {work_item_id}",
-        )
-
-    return True, f"inherited from closed unmerged source PR #{source_pr}"
 
 
-def disambiguate_rollup_pr_bound_events(
-    *,
-    work_item_id: str,
-    record: dict | None,
-    matching_events: list[dict],
-    current_pull_request: int | None,
-    pull_request_head_ref: str | None,
-    repository: str | None,
-    pr_state_fn: Callable[[int, str | None], str],
-    claim_pr_fn: Callable[[dict, str | None], tuple[int | None, str]],
-    open_pr_work_items_fn: Callable[[], dict[int, set[str]]],
-    b_row: dict | None = None,
-) -> tuple[int | None, str]:
-    """Fail-closed disambiguation for duplicate PR_BOUND events on one claim ref.
+def load_orphan_baseline_file(
+    orphan_baseline_path: str, *, incomplete_cls: type[Exception]
+) -> dict[str, str]:
+    """Claim refs pinned as never-carriers (exact tip sha), from the cwd."""
+    entries: dict[str, str] = {}
+    path = Path(orphan_baseline_path)
+    try:
+        lines = path.read_text(encoding="utf-8").splitlines()
+    except FileNotFoundError:
+        return entries
+    except OSError as exc:
+        raise incomplete_cls(f"cannot read orphan baseline {path}: {exc}") from exc
 
-    Never selects by timestamp. Converges to ``current_pull_request`` iff ALL
-    invariants hold:
-      1. Current PR is a valid ``rollup/*`` PR and its verified state is OPEN.
-      2. Across all distinct ``related_pr`` values bound to this claim ref,
-         exactly one is ``current_pull_request`` (OPEN), and every other
-         distinct ``related_pr`` is verified CLOSED (unmerged).
-      3. All 5 ``rollup_inheritance_authorises`` invariants hold (valid CLAIMED
-         A record, matching CLAIMED B row if present, CLOSED predecessor, and
-         zero other OPEN PRs introducing ``work_item_id``).
-    """
-    if (
-        not is_rollup_head_ref(pull_request_head_ref)
-        or not isinstance(current_pull_request, int)
-        or isinstance(current_pull_request, bool)
-        or current_pull_request <= 0
-    ):
-        return None, "candidate is not a rollup/* pull request"
-
-    distinct_prs: set[int] = set()
-    for event in matching_events:
-        rel = event.get("related_pr")
-        if not isinstance(rel, int) or isinstance(rel, bool) or rel <= 0:
-            return None, f"PR_BOUND event carries invalid related_pr {rel!r}"
-        distinct_prs.add(rel)
-
-    if current_pull_request not in distinct_prs:
-        return (
-            None,
-            f"current rollup PR #{current_pull_request} is not among PR_BOUND "
-            f"targets {sorted(distinct_prs)}",
-        )
-
-    current_state = pr_state_fn(current_pull_request, repository)
-    if current_state != "OPEN":
-        return (
-            None,
-            f"current rollup PR #{current_pull_request} is {current_state}, "
-            "expected OPEN",
-        )
-
-    other_prs = sorted(pr for pr in distinct_prs if pr != current_pull_request)
-    for pr in other_prs:
-        state = pr_state_fn(pr, repository)
-        if state != "CLOSED":
-            return (
-                None,
-                f"competing PR_BOUND target #{pr} is {state}; disambiguation "
-                "requires every other bound PR to be CLOSED (unmerged)",
+    for number, raw in enumerate(lines, 1):
+        line = raw.strip()
+        if not line or line.startswith("#"):
+            continue
+        parts = line.split()
+        if len(parts) != 2:
+            raise incomplete_cls(
+                f"orphan baseline line {number} must contain exactly AID and sha"
             )
-
-    predecessor_pr = other_prs[0] if other_prs else None
-    ok, reason = rollup_inheritance_authorises(
-        work_item_id=work_item_id,
-        record=record,
-        effective_pull_request=predecessor_pr,
-        current_pull_request=current_pull_request,
-        pull_request_head_ref=pull_request_head_ref,
-        repository=repository,
-        pr_state_fn=pr_state_fn,
-        claim_pr_fn=claim_pr_fn,
-        open_pr_work_items_fn=open_pr_work_items_fn,
-        b_row=b_row,
-    )
-    if not ok:
-        return None, reason
-
-    claim = record.get("claim") if isinstance(record, dict) else None
-    recorded = claim.get("pull_request_number") if isinstance(claim, dict) else None
-    if (
-        isinstance(recorded, int)
-        and not isinstance(recorded, bool)
-        and recorded > 0
-        and recorded != current_pull_request
-    ):
-        rec_state = pr_state_fn(recorded, repository)
-        if rec_state != "CLOSED":
-            return (
-                None,
-                f"claim.pull_request_number #{recorded} is {rec_state}; "
-                "only a CLOSED (unmerged) predecessor may hand the binding on",
-            )
-
-    closed_desc = ", ".join(f"#{pr}" for pr in other_prs) or "recorded predecessor"
-    return (
-        current_pull_request,
-        f"disambiguated duplicate PR_BOUND events to OPEN rollup PR "
-        f"#{current_pull_request} (closed unmerged predecessor(s): {closed_desc})",
-    )
+        work_item_id, sha = parts
+        entries[work_item_id] = sha
+    return entries

@@ -79,6 +79,12 @@ if str(_CI_DIR) not in sys.path:
     sys.path.insert(0, str(_CI_DIR))
 
 import work_item_claim_events as _claim_events
+from work_item_claim_events import (
+    a_claim_authorises,
+    event_binds_claim,
+    event_matches_claim_identity,
+)
+import work_item_rollup_inheritance as _rollup
 
 ROOT = "14-ai-development/work-items"
 DEFAULT_REGISTRY = ROOT + "/registry/work-item-claims.yaml"
@@ -695,28 +701,9 @@ def load_orphan_baseline() -> dict[str, str]:
     exemption is pinned to the exact tip. Absence of the file is not an
     exemption: every orphan ref then fails closed.
     """
-    entries: dict[str, str] = {}
-    path = Path(ORPHAN_BASELINE)
-    try:
-        lines = path.read_text(encoding="utf-8").splitlines()
-    except FileNotFoundError:
-        return entries
-    except OSError as exc:
-        raise Incomplete(f"cannot read orphan baseline {path}: {exc}") from exc
-
-    for number, raw in enumerate(lines, 1):
-        line = raw.strip()
-        if not line or line.startswith("#"):
-            continue
-        parts = line.split()
-        if len(parts) != 2:
-            raise Incomplete(
-                f"orphan baseline line {number} must contain exactly AID and sha"
-            )
-        work_item_id, sha = parts
-        entries[work_item_id] = sha
-
-    return entries
+    return _claim_events.load_orphan_baseline_file(
+        ORPHAN_BASELINE, incomplete_cls=Incomplete
+    )
 
 
 def read_aid_claim_records(
@@ -994,80 +981,6 @@ def read_aid_claim_events(
 
     return parsed, problems
 
-def event_matches_claim_identity(event: dict, claim: dict | None) -> bool:
-    """The negative identity checks a v2 PR_BOUND event must survive.
-
-    A matching pull request number and claim-ref SHA are necessary but not
-    sufficient: the event may only confirm what the claim already records.
-
-    * ``issue_number`` must equal the claim's. A claim that records an issue
-      must be matched by an event that records it; a claim that records none
-      can never be given one by an event.
-    * ``source_branch`` must equal the claim's. Equality is a negative check
-      only — protocol R4: a branch name is not proof of pull request identity,
-      so it can veto a binding but never authorize one.
-
-    ``schema_version: 1`` events assert neither field, so there is nothing to
-    contradict: they are read under the contract that was in force when they
-    were published and keep authorizing (protocol R4.1.1). Twelve such events
-    exist on main, and one of them — AID-2026-466 -> #1881 — binds a claim that
-    records ``issue_number: 1701``. Comparing its absent field against the
-    claim's would revoke a binding that already decided a merge, so the
-    comparison is scoped to the version that introduced the field. A v2 event
-    missing either field is rejected by read_aid_claim_events.
-    """
-    if event.get("schema_version", 1) < 2:
-        return True
-    claim = claim if isinstance(claim, dict) else {}
-    if event.get("issue_number") != claim.get("issue_number"):
-        return False
-    claim_branch = claim.get("source_branch")
-    if not isinstance(claim_branch, str) or event.get("source_branch") != claim_branch:
-        return False
-    return True
-
-
-def event_binds_claim(
-    events: dict[str, list[dict]], work_item_id: str, pull_request: int,
-    claim_ref_sha: str, claim: dict | None = None,
-) -> bool:
-    matching = [
-        event
-        for event in events.get(work_item_id, [])
-        if event.get("event_type") == "PR_BOUND"
-        and event.get("work_item_id") == work_item_id
-        and event.get("related_pr") == pull_request
-        and event.get("claim_ref_sha") == claim_ref_sha
-        and event_matches_claim_identity(event, claim)
-    ]
-    # Zero matches is not bound; two or more exact matches are ambiguous.
-    return len(matching) == 1
-
-def a_claim_authorises(
-    record: dict, pull_request: int | None,
-    events: dict[str, list[dict]] | None = None,
-    claim_ref_sha: str | None = None,
-) -> bool:
-    """A CLAIMED record authorises only its explicit PR number or one exact event.
-
-    A push remains post-merge and needs no PR binding. Multiple matching events
-    are treated as ambiguous and therefore do not authorise.
-    """
-    if record.get("status") != "CLAIMED":
-        return False
-    if pull_request is None:
-        return True
-    claim = record.get("claim")
-    if isinstance(claim, dict) and claim.get("pull_request_number") == pull_request:
-        return True
-    return bool(
-        events is not None and claim_ref_sha
-        and event_binds_claim(events, record.get("work_item_id", ""),
-                              pull_request, claim_ref_sha,
-                              claim if isinstance(claim, dict) else None)
-    )
-
-
 def is_own_claim(
     claim: dict,
     pull_request: int | None,
@@ -1144,117 +1057,7 @@ def check(
     branch_prs: dict[str, int] | None = None,
     open_pr_work_items: dict[int, set[str]] | None = None,
 ) -> int:
-    pr_state_cache: dict[int, str] = {}
-    branch_pr_cache: dict[str, int | None] = {}
-    open_pr_cache: dict[str, dict[int, set[str]]] = {}
-
-    def _pr_state(num: int, repo_name: str | None) -> str:
-        return _claim_events.fetch_pr_state(
-            num,
-            repo_name,
-            pr_states=pr_states,
-            cache=pr_state_cache,
-            incomplete_cls=Incomplete,
-        )
-
-    def _claim_pr(claim: dict, repo_name: str | None) -> tuple[int | None, str]:
-        bound = claim.get("pull_request_number")
-        if isinstance(bound, int) and not isinstance(bound, bool) and bound > 0:
-            return bound, ""
-        branch = claim.get("source_branch")
-        if isinstance(branch, str) and branch.strip():
-            number = _claim_events.fetch_pr_for_branch(
-                branch.strip(),
-                repo_name,
-                branch_prs=branch_prs,
-                cache=branch_pr_cache,
-                incomplete_cls=Incomplete,
-            )
-            if number is not None:
-                return number, ""
-            return None, f"no pull request was ever opened for source_branch {branch!r}"
-        return None, "the claim names neither pull_request_number nor source_branch"
-
-    def _open_pr_work_items() -> dict[int, set[str]]:
-        return _claim_events.fetch_open_pr_work_items(
-            repository,
-            open_pr_work_items=open_pr_work_items,
-            cache=open_pr_cache,
-            incomplete_cls=Incomplete,
-        )
-
-    def _effective_pr_from_events(
-        work_item_id: str, record: dict | None, claim_ref_sha: str | None
-    ) -> int | None:
-        if not isinstance(record, dict) or not claim_ref_sha:
-            return None
-        claim = record.get("claim")
-        claim_dict = claim if isinstance(claim, dict) else None
-        events_for_id = [
-            ev
-            for ev in event_records.get(work_item_id, [])
-            if ev.get("work_item_id") == work_item_id
-            and ev.get("claim_ref_sha") == claim_ref_sha
-            and event_matches_claim_identity(ev, claim_dict)
-        ]
-        pr_bound = [
-            ev for ev in events_for_id if ev.get("event_type") == "PR_BOUND"
-        ]
-        if len(pr_bound) == 1:
-            rel = pr_bound[0].get("related_pr")
-            if isinstance(rel, int) and not isinstance(rel, bool) and rel > 0:
-                return rel
-        if not pr_bound and any(
-            ev.get("event_type") == "CLAIM_RELEASED" for ev in events_for_id
-        ):
-            return -1
-        return None
-
-    def _matching_pr_bound_events(
-        work_item_id: str, record: dict | None, claim_ref_sha: str | None
-    ) -> list[dict]:
-        if not isinstance(record, dict) or not claim_ref_sha:
-            return []
-        claim = record.get("claim")
-        claim_dict = claim if isinstance(claim, dict) else None
-        return [
-            ev
-            for ev in event_records.get(work_item_id, [])
-            if ev.get("event_type") == "PR_BOUND"
-            and ev.get("work_item_id") == work_item_id
-            and ev.get("claim_ref_sha") == claim_ref_sha
-            and event_matches_claim_identity(ev, claim_dict)
-        ]
-
-    def _disambiguate_duplicate_pr_bound(
-        work_item_id: str,
-        record: dict | None,
-        claim_ref_sha: str | None,
-        *,
-        b_row: dict | None = None,
-    ) -> tuple[bool, bool, str]:
-        """Return ``(is_duplicate, authorised, reason)`` for duplicate PR_BOUND."""
-        if pull_request is None:
-            return False, False, ""
-        pr_bound = _matching_pr_bound_events(work_item_id, record, claim_ref_sha)
-        if len(pr_bound) <= 1:
-            return False, False, ""
-        resolved, reason = _claim_events.disambiguate_rollup_pr_bound_events(
-            work_item_id=work_item_id,
-            record=record,
-            matching_events=pr_bound,
-            current_pull_request=pull_request,
-            pull_request_head_ref=pull_request_head_ref,
-            repository=repository,
-            pr_state_fn=_pr_state,
-            claim_pr_fn=_claim_pr,
-            open_pr_work_items_fn=_open_pr_work_items,
-            b_row=b_row,
-        )
-        return True, resolved == pull_request and resolved is not None, reason
-
     event_records: dict[str, list[dict]] = {}
-    rollup_inherited: dict[str, str] = {}
     try:
         if pull_request is not None and not repository:
             raise Incomplete(
@@ -1438,46 +1241,35 @@ def check(
 
     violations: list[str] = []
     historical: list[str] = []
+    rollup_ctx = _rollup.RollupInheritanceContext(
+        repository=repository,
+        pull_request=pull_request,
+        pull_request_head_ref=pull_request_head_ref,
+        event_records=event_records,
+        event_matches_identity_fn=event_matches_claim_identity,
+        incomplete_cls=Incomplete,
+        pr_states=pr_states,
+        branch_prs=branch_prs,
+        open_pr_work_items=open_pr_work_items,
+    )
     try:
         for work_item_id in sorted(introduced):
             claim = blocked.get(work_item_id)
             if claim is not None:
-                if registry_ref and _claim_events.is_rollup_head_ref(
-                    pull_request_head_ref
-                ):
-                    a_rec = a_records.get(work_item_id)
-                    is_dup, dup_ok, dup_reason = _disambiguate_duplicate_pr_bound(
+                if registry_ref and _rollup.is_rollup_head_ref(pull_request_head_ref):
+                    ok, dup_reason = rollup_ctx.try_inherit(
                         work_item_id,
-                        a_rec,
+                        a_records.get(work_item_id),
                         a_claims.get(work_item_id),
                         b_row=claim,
                     )
-                    if is_dup:
-                        if dup_ok:
-                            rollup_inherited[work_item_id] = dup_reason
-                            continue
+                    if ok:
+                        continue
+                    if dup_reason is not None:
                         violations.append(
                             f"{work_item_id} has duplicate PR_BOUND events; "
                             f"rollup disambiguation denied: {dup_reason}"
                         )
-                        continue
-                    eff_pr = _effective_pr_from_events(
-                        work_item_id, a_rec, a_claims.get(work_item_id)
-                    )
-                    ok, reason = _claim_events.rollup_inheritance_authorises(
-                        work_item_id=work_item_id,
-                        record=a_rec,
-                        effective_pull_request=eff_pr,
-                        current_pull_request=pull_request,
-                        pull_request_head_ref=pull_request_head_ref,
-                        repository=repository,
-                        pr_state_fn=_pr_state,
-                        claim_pr_fn=_claim_pr,
-                        open_pr_work_items_fn=_open_pr_work_items,
-                        b_row=claim,
-                    )
-                    if ok:
-                        rollup_inherited[work_item_id] = reason
                         continue
                 violations.append(
                     f"{work_item_id} is already {claim['status']} in the claim "
@@ -1508,35 +1300,17 @@ def check(
                     )
                 elif in_a and not in_b:
                     record = a_records.get(work_item_id)
-                    is_dup, dup_ok, dup_reason = _disambiguate_duplicate_pr_bound(
+                    ok, dup_reason = rollup_ctx.try_inherit(
                         work_item_id, record, a_claims.get(work_item_id)
                     )
-                    if is_dup:
-                        if dup_ok:
-                            rollup_inherited[work_item_id] = dup_reason
-                            continue
+                    if ok:
+                        continue
+                    if dup_reason is not None:
                         violations.append(
                             f"AID_ALREADY_CLAIMED {work_item_id} has duplicate "
                             f"PR_BOUND events; rollup disambiguation denied: "
                             f"{dup_reason}"
                         )
-                        continue
-                    eff_pr = _effective_pr_from_events(
-                        work_item_id, record, a_claims.get(work_item_id)
-                    )
-                    ok, reason = _claim_events.rollup_inheritance_authorises(
-                        work_item_id=work_item_id,
-                        record=record,
-                        effective_pull_request=eff_pr,
-                        current_pull_request=pull_request,
-                        pull_request_head_ref=pull_request_head_ref,
-                        repository=repository,
-                        pr_state_fn=_pr_state,
-                        claim_pr_fn=_claim_pr,
-                        open_pr_work_items_fn=_open_pr_work_items,
-                    )
-                    if ok:
-                        rollup_inherited[work_item_id] = reason
                         continue
                     violations.append(
                         f"WORK_ITEM_PROJECTION_INCOMPLETE {work_item_id} holds "
@@ -1561,24 +1335,14 @@ def check(
                     if not is_projection:
                         owner = row.get("pull_request")
                         if pull_request is not None and owner != pull_request:
-                            eff_pr = _effective_pr_from_events(
-                                work_item_id, record, a_claims.get(work_item_id)
-                            )
-                            ok, reason = _claim_events.rollup_inheritance_authorises(
-                                work_item_id=work_item_id,
-                                record=record,
-                                effective_pull_request=eff_pr,
-                                current_pull_request=pull_request,
-                                pull_request_head_ref=pull_request_head_ref,
-                                repository=repository,
-                                pr_state_fn=_pr_state,
-                                claim_pr_fn=_claim_pr,
-                                open_pr_work_items_fn=_open_pr_work_items,
+                            ok, _ = rollup_ctx.try_inherit(
+                                work_item_id,
+                                record,
+                                a_claims.get(work_item_id),
                                 b_row=row,
+                                check_duplicate=False,
                             )
-                            if ok:
-                                rollup_inherited[work_item_id] = reason
-                            else:
+                            if not ok:
                                 violations.append(
                                     f"AID_ALREADY_CLAIMED {work_item_id} is held by a "
                                     f"historical ledger row owned by pull request {owner}; "
@@ -1606,43 +1370,24 @@ def check(
                             "authorize the requested pull request"
                         )
                     else:
-                        is_dup, dup_ok, dup_reason = _disambiguate_duplicate_pr_bound(
+                        ok, dup_reason = rollup_ctx.try_inherit(
                             work_item_id,
                             record,
                             a_claims.get(work_item_id),
                             b_row=row,
                         )
-                        if is_dup:
-                            if dup_ok:
-                                rollup_inherited[work_item_id] = dup_reason
-                            else:
-                                violations.append(
-                                    f"AID_ALREADY_CLAIMED {work_item_id} has duplicate "
-                                    f"PR_BOUND events; rollup disambiguation denied: "
-                                    f"{dup_reason}"
-                                )
+                        if ok:
+                            continue
+                        if dup_reason is not None:
+                            violations.append(
+                                f"AID_ALREADY_CLAIMED {work_item_id} has duplicate "
+                                f"PR_BOUND events; rollup disambiguation denied: "
+                                f"{dup_reason}"
+                            )
                         elif not a_claim_authorises(
                             record, pull_request, event_records,
                             a_claims[work_item_id],
                         ):
-                            eff_pr = _effective_pr_from_events(
-                                work_item_id, record, a_claims.get(work_item_id)
-                            )
-                            ok, reason = _claim_events.rollup_inheritance_authorises(
-                                work_item_id=work_item_id,
-                                record=record,
-                                effective_pull_request=eff_pr,
-                                current_pull_request=pull_request,
-                                pull_request_head_ref=pull_request_head_ref,
-                                repository=repository,
-                                pr_state_fn=_pr_state,
-                                claim_pr_fn=_claim_pr,
-                                open_pr_work_items_fn=_open_pr_work_items,
-                                b_row=row,
-                            )
-                            if ok:
-                                rollup_inherited[work_item_id] = reason
-                                continue
                             owner = (record.get("claim") or {}).get("pull_request_number")
                             violations.append(
                                 f"AID_ALREADY_CLAIMED {work_item_id} is claimed by "
@@ -1669,15 +1414,15 @@ def check(
 
     if registry_ref:
         summary += f" historical_reserved={len(historical)}"
-        if rollup_inherited:
-            summary += f" rollup_inherited={len(rollup_inherited)}"
+        if rollup_ctx.inherited:
+            summary += f" rollup_inherited={len(rollup_ctx.inherited)}"
         for work_item_id in historical:
             print(
                 f"NOTE: HISTORICAL_RESERVED {work_item_id} holds a ledger "
                 "reservation but no A projection; it stays permanently reserved "
                 "and its original evidence is not rewritten"
             )
-        for work_item_id, reason in sorted(rollup_inherited.items()):
+        for work_item_id, reason in sorted(rollup_ctx.inherited.items()):
             print(f"NOTE: ROLLUP_INHERITED {work_item_id} ({reason})")
 
     if violations:
