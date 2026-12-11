@@ -12,7 +12,7 @@ attribution: "User-authorized AI-assisted authoring of PR #3950 specification co
 date: "2026-12-11"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-12
-base_commit_sha: "6404a74845efdd87206e45c1b2ee5f7af72f5c15"
+base_commit_sha: "f94672bc821368861de3e97bbacef293c9b67efd"
 pull_request: 3950
 scope:
   objective: "Deliver Pure-Arch normative specification consistency fix for PR #3950 (Closes #3947; legacy umbrella #1867) with 1-to-1 Work Item AID-2027-1012 Session Evidence."

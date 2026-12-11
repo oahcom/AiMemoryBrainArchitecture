@@ -50,7 +50,7 @@ AID-2027-1012 — PR #3950 (Closes `#3947`; canonical Session Evidence umbrella 
 
 ## Session role / use case
 
-AI-assisted Session Evidence provenance registration for PR `#3950`, pinning all 20 changed documentation files and blob SHAs, running local validators, and binding `AID-2027-1012` in PR `#3950` metadata.
+AI-assisted Session Evidence provenance registration for PR `#3950`, pinning all 26 changed documentation files and blob SHAs, running local validators, and binding `AID-2027-1012` in PR `#3950` metadata.
 
 ## Session identity
 
@@ -62,9 +62,9 @@ Captured verbatim in `14-ai-development/work-items/AID-2027-1012/prompt-v1.md` (
 
 ## AI-visible output
 
-- Base: `release/2026-12-12` @ `base_commit_sha` `6404a74845efdd87206e45c1b2ee5f7af72f5c15`.
+- Base: `release/2026-12-12` @ `base_commit_sha` `f94672bc821368861de3e97bbacef293c9b67efd` (historical origin `6404a74845efdd87206e45c1b2ee5f7af72f5c15`).
 - Claim: `AID-2027-1012` bound to PR `#3950` (Closes `#3947`; canonical Session Evidence umbrella `#1867` `LEGACY_UNDECLARED | N/A`).
-- Pinned changed documentation files (20 files):
+- Pinned changed documentation files (26 files):
 - `03-memory-brain/canonical-memory-store.md` (blob `ebf801edb0d942ea6d72a0eeff7383fa91d5d152`)
 - `03-memory-brain/commit-cursor-semantics.md` (blob `014e57fb45114c89b6247f925b519100fd03866b`)
 - `03-memory-brain/forget-fence-operation-and-publication-gate.md` (blob `ae13901b8906f19fb42bb7cdfeb1fe6476be52d9`)
@@ -85,11 +85,17 @@ Captured verbatim in `14-ai-development/work-items/AID-2027-1012/prompt-v1.md` (
 - `docs/zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate-part4.md` (blob `e638d8d35de30adaa56d238c1a6cf2ddd77c071d`)
 - `docs/zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate.md` (blob `aabd45d8270687b43f637d597b9602d22dabb097`)
 - `docs/zh-CN/03-memory-brain/memory-lifecycle-manager.md` (blob `2e8913361d40bda306be0d2a5a31a78905ef3b0a`)
+- `04-memory-compiler/forget-fence-and-derived-registration.md` (blob `ec53424bbc1589914abb8fc4463b3b01596e72f8`)
+- `04-memory-compiler/forget-fence-and-derived-registration.zh-CN.md` (blob `607fbbcbda8b016657e581329c831bc14b825ef6`)
+- `docs/en/04-memory-compiler/forget-fence-and-derived-registration-part1.md` (blob `d9488da433a1be3951b813fb3fd78adff8d7eda5`)
+- `docs/zh-CN/04-memory-compiler/forget-fence-and-derived-registration-part1.md` (blob `a0b78a3c0550dd62452f3d5284c54b7047cf0eed`)
+- `08-bmcp-protocol/h-rj-hw-01-typed-watermark-and-fence-binding-contract.md` (blob `f0f47d4d0b2a356a8a1a4b565ff61f64e88946ca`)
+- `08-bmcp-protocol/h-rj-hw-01-typed-watermark-and-fence-binding-contract.zh-CN.md` (blob `b7345c1fca56460266931610249903c158d79812`)
 - Work Item bundle: `14-ai-development/work-items/AID-2027-1012/{manifest.yaml,prompt-v1.md,session-evidence.md}` (zero `crates/**`, zero CI scripts, zero `INDEX.md` edits).
 
 ## Verification boundary
 
-This Work Item covers the 20 PR path(s) and the 3 `AID-2027-1012` Work Item files (23 files total). It does not modify `crates/**` or `14-ai-development/work-items/INDEX.md`.
+This Work Item covers the 26 PR path(s) and the 3 `AID-2027-1012` Work Item files (29 files total). It does not modify `crates/**` or `14-ai-development/work-items/INDEX.md`.
 
 ## Acceptance and authority
 
@@ -102,3 +108,8 @@ Informative provenance record only. Does not constitute Product Owner or Archite
 - Disposition: IMPLEMENTED for PR `#3950` (`Closes #3947`; legacy umbrella `#1867`) and `AID-2027-1012` registration.
 - Reviewer identity: `NOT_ASSIGNED`.
 - Owner approval: `NOT_RECORDED`.
+
+### R1 P1-01 / P1-02 Remediation Note (2026-12-12)
+
+- P1-01: Added the 6 missing modified documentation file blob SHAs (`04-memory-compiler/forget-fence-and-derived-registration{.md,.zh-CN.md}`, `docs/{en,zh-CN}/04-memory-compiler/forget-fence-and-derived-registration-part1.md`, `08-bmcp-protocol/h-rj-hw-01-typed-watermark-and-fence-binding-contract{.md,.zh-CN.md}`) to `session-evidence.md` and updated counts (20->26 docs, 23->29 total paths), matching `manifest.yaml` and `git diff` 1-to-1.
+- P1-02: Aligned `base_commit_sha` in `manifest.yaml` and `session-evidence.md` to current `origin/release/2026-12-12` HEAD `f94672bc821368861de3e97bbacef293c9b67efd` while preserving the historical origin note (`6404a74845efdd87206e45c1b2ee5f7af72f5c15`).
