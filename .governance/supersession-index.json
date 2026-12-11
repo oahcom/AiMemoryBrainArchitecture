@@ -2,6 +2,12 @@
   "index_version": 2,
   "marker": "<!-- GENERATED FILE: DO NOT EDIT. Regenerate with: python scripts/supersession_index.py --write -->",
   "superseded_by": {
+    "02-domain-model/phase-2-domain-extension.md": [
+      "02-domain-model/domain-extension-boundary.md"
+    ],
+    "04-memory-compiler/phase-1-event-store-contract.md": [
+      "04-memory-compiler/event-store-contract.md"
+    ],
     "13-engineering-decisions/domain-model-research/DOMAIN-REALITY-001-B/domain-semantics-conflict-register.md": [
       "13-engineering-decisions/domain-model-research/DOMAIN-REALITY-001-B/domain-semantics-conflict-register-successor.md"
     ],
