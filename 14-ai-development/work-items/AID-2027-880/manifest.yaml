@@ -1,0 +1,88 @@
+work_item_id: AID-2027-880
+title: "SEC14-06 Pure-Arch companion contract for Issue #3409"
+class: DOC
+risk: RECORDED
+risk_rationale: "Adds a zero-collision Pure-Arch companion contract and 1:1 EN/ZH mirrors for Issue #3409 (SEC14-06) targeting release/2026-12-10; preserves I-01..I-24 with zero edits to crates/**, scripts/**, 00-governance/**, or INDEX.md; no Owner risk assessment recorded."
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: Architecture Governance
+acceptance_authority: Architecture Governance
+attribution: "User-authorized Pure-Arch authoring and Work Item registration for Issue #3409 (SEC14-06) targeting release/2026-12-10."
+date: "2026-12-10"
+repository: oahcom/AiMemoryBrainArchitecture
+pull_request: 3623
+base_branch: release/2026-12-11
+base_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
+scope:
+  objective: "Deliver a zero-collision Pure-Arch companion contract with 1:1 EN/ZH mirrors for Issue #3409 (SEC14-06) under Parent Umbrella #1872 and bind it 1-to-1 to AID-2027-880."
+  in_scope:
+    - "09-security-governance/closed-world-producer-inventory-and-ghost-writer-defense-contract.md"
+    - "docs/en/09-security-governance/closed-world-producer-inventory-and-ghost-writer-defense-contract.md"
+    - "docs/zh-CN/09-security-governance/closed-world-producer-inventory-and-ghost-writer-defense-contract.md"
+    - "14-ai-development/work-items/AID-2027-880/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-880/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-880/session-evidence.md"
+  out_of_scope:
+    - "Modifying crates/**, scripts/**, 00-governance/**, INDEX.md, upstream hotspots, or adding invariants beyond I-01..I-24."
+  acceptance_criteria:
+    - "AID-2027-880 has remote claim + PR_BOUND v2 ref, 3-file provenance, bilingual/GOV-DOC-002 parity, and all local gates passing."
+evidence:
+  record: "14-ai-development/work-items/AID-2027-880/session-evidence.md"
+  prompt: "14-ai-development/work-items/AID-2027-880/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2027-880/session-evidence.md"
+  implementation: NOT_APPLICABLE
+documentation:
+  - path: "09-security-governance/closed-world-producer-inventory-and-ghost-writer-defense-contract.md"
+    relationship: design
+    blob_sha: "e323313ebc68de535062b5b4299f5c18592f3a8f"
+  - path: "docs/en/09-security-governance/closed-world-producer-inventory-and-ghost-writer-defense-contract.md"
+    relationship: reference
+  - path: "docs/zh-CN/09-security-governance/closed-world-producer-inventory-and-ghost-writer-defense-contract.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-880/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-880/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-880/session-evidence.md"
+    relationship: evidence
+implementation:
+  status: IMPLEMENTED
+  summary: "Documentation-only Pure-Arch companion contract (3 bilingual docs + 3 AID-2027-880 provenance files) closing Issue #3409 (SEC14-06); zero runtime code modified."
+  files_changed:
+    - "09-security-governance/closed-world-producer-inventory-and-ghost-writer-defense-contract.md"
+    - "docs/en/09-security-governance/closed-world-producer-inventory-and-ghost-writer-defense-contract.md"
+    - "docs/zh-CN/09-security-governance/closed-world-producer-inventory-and-ghost-writer-defense-contract.md"
+  tests:
+    - "python3 scripts/check_bilingual_docs.py && python3 scripts/check_source_revision_pointers.py && python3 -m scripts.governance.session_evidence.validate"
+session_evidence:
+  - role: "Worker session for Issue #3409 (SEC14-06) Pure-Arch companion contract and AID-2027-880 registration."
+    issue_refs:
+      - "#1872"
+    implementing_ai_session: RECORDED
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-880/prompt-v1.md"
+    executed_prompt_sha256: "b9d316a8ae2bd45bf11c2c480c2c32514b15fbafbea28d13ee3592b4dd5f3d4e"
+    executed_prompt_bytes: 975
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-880/session-evidence.md"
+prompt_file: "14-ai-development/work-items/AID-2027-880/prompt-v1.md"
+prompt_sha256: "b9d316a8ae2bd45bf11c2c480c2c32514b15fbafbea28d13ee3592b4dd5f3d4e"
+prompt_bytes: 975
+prompt_file_blob_sha: "7ea14c021cf057e5d5f725404a89dbbc7ae35d3d"
+prompt_file_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+review:
+  required: true
+  status: PENDING
+  implementation_identity: RECORDED
+  reviewer_identity: Architecture Governance
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-880/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-880/prompt-v1.md"
+  blocker_reason: "Independent cold-start reviews and Owner acceptance are not claimed by this Work Item; no reviewer UUID or approval is fabricated."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
