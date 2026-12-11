@@ -1,0 +1,12 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261211T084756Z-pr3911-af6a90b2
+work_item_id: AID-2027-194
+actor: oahcom
+created_at: '2026-12-11T08:47:56Z'
+reason: 'Rollup PR #3911 absorbs closed predecessor PR claim (Track CH27)'
+related_pr: 3911
+claim_ref_sha: e7855bfe17848bde625bff3be15a79bba3a3962e
+issue_number: 1865
+source_branch: arch/cm13-05-multimodal-adr-tec-005-006
+repository: oahcom/AiMemoryBrainArchitecture
