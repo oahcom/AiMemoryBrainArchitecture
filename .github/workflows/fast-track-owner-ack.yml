@@ -107,8 +107,10 @@ jobs:
             tests.ci.fast_track.test_path_owner_resolver \
             tests.ci.fast_track.test_owner_ack_validator \
             tests.ci.fast_track.test_owner_ack_validator_p1 \
-            tests.ci.fast_track.test_owner_ack_workflow \
             -v
+          if [ -f "tests/ci/fast_track/test_owner_ack_workflow.py" ]; then
+            python3 -m unittest tests.ci.fast_track.test_owner_ack_workflow -v
+          fi
 
       # Bootstrap-only path: when the PR base branch does not yet contain the
       # fast-track validator (i.e. the bootstrap PR introducing it), check out
