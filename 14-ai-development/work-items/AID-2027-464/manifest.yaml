@@ -1,13 +1,13 @@
 work_item_id: AID-2027-464
 title: "Issue #3761 (Wave CM19-01): FactRevision Retraction Propagation, Mixed-Dependency Semantics & Read-Path Behavior Contract (Stage 1)"
 class: DOC
-risk: verified-local
+risk: LOW
 risk_rationale: "Introduces a Draft/Candidate standalone normative architecture contract and its synchronized EN/ZH-CN mirrors for Issue #3761 plus the 3-file AID-2027-464 Work Item bundle (6 files total). Defers Stage 2 cross-reference pointer edits to a follow-up PR. Does not modify crates/**, scripts/**, 00-governance/**, or 14-ai-development/work-items/INDEX.md."
-status: CLAIMED
+status: IN_PROGRESS
 id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
-accountable_owner: verified-local
-acceptance_authority: verified-local
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
 attribution: "Stage 1 standalone architecture specification and 1-to-1 Work Item registration for Issue #3761 targeting release/2026-12-11."
 date: "2026-12-10"
 repository: oahcom/AiMemoryBrainArchitecture
@@ -64,25 +64,25 @@ session_evidence:
   - role: "Worker session for Issue #3761 Stage 1 contract authoring and AID-2027-464 registration."
     issue_refs:
       - "#1866"
-    implementing_ai_session: verified-local
+    implementing_ai_session: NOT_AVAILABLE
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-464/prompt-v1.md"
-    executed_prompt_sha256: "5f2efa4af6279263fa87f58f2d827170d9c7e68b5f96a3fae6ab4cd0ccc26bdf"
+    executed_prompt_sha256: "22113451d23d8dd7f417c536f23ad7bd1f138c8537144dfe5d5f3a51bb0405c0"
     executed_prompt_bytes: 469
     executed_prompt_provenance: VERIFIED
-    session_reference_status: verified-local
+    session_reference_status: NOT_RECORDED
     session_evidence_ref: "14-ai-development/work-items/AID-2027-464/session-evidence.md"
 prompt_file: "14-ai-development/work-items/AID-2027-464/prompt-v1.md"
-prompt_sha256: "5f2efa4af6279263fa87f58f2d827170d9c7e68b5f96a3fae6ab4cd0ccc26bdf"
+prompt_sha256: "22113451d23d8dd7f417c536f23ad7bd1f138c8537144dfe5d5f3a51bb0405c0"
 prompt_bytes: 469
-prompt_file_blob_sha: "dd8d79a3ee968c1a3b07c0dacefc3dabafda73c9"
-prompt_file_commit_sha: 88ec0983d2d39b085fe346dda07566c610d26a84
+prompt_file_blob_sha: "a7e6ee3e5a2d81029beab9752a45acaab816b3e7"
+prompt_file_commit_sha: null
 prompt_commit_trace_initial_registration: true
 prompt_status: EXECUTED
 prompt_provenance: VERIFIED
 review:
   required: true
   status: PENDING
-  implementation_identity: verified-local
+  implementation_identity: NOT_AVAILABLE
   reviewer_identity: "chatgpt-pro-r1"
   evidence_refs:
     - "14-ai-development/work-items/AID-2027-464/session-evidence.md"
