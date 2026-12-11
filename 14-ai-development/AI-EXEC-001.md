@@ -1,3 +1,46 @@
+---
+document_metadata:
+  steward: "Architecture Governance"
+  domain: ai-development
+  role: normative-standard
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: null
+      decision_date: null
+      approved_version: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference: []
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: "2026-12-12"
+      last_verification_note: "This file has no machine-verifiable front-matter approval binding. Its body header states v1.1 ADOPTED via PR #256 (48a556491506d25e78be47957276bf3821797a0a) and v1.0 via PR #230 (53aae842c390eac6d54f937af6cd2744dbe8d09d), recorded as prose evidence only."
+    usage_status: Active
+    modification_status: Modified
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: Non-Canonical
+    canonical_scope: null
+    canonical_scope_id: null
+    canonical_scope_keywords: []
+    canonical_conflict_status: None
+    canonical_conflict_resolution: null
+    normative_status: Normative
+  bilingual_counterpart:
+    source: null
+    en: "docs/en/14-ai-development/AI-EXEC-001.md"
+    zh-CN: null
+---
 # AI-EXEC-001 — AI Development Process Execution Rules
 # AI 开发流程执行细则
 
