@@ -47,7 +47,8 @@ document_metadata:
     en: null
     zh-CN: "docs/zh-CN/05-memory-runtime/fence-aware-retrieval-convergence-state-machine-and-bypass-prevention-contract.md"
 ---
-- Source: [Normative source specification](../../../05-memory-runtime/fence-aware-retrieval-convergence-state-machine-and-bypass-prevention-contract.md); Source revision: 482252b42750247f760dab871e4f3c7269703b12
+- Source: [Normative source specification](../../../05-memory-runtime/fence-aware-retrieval-convergence-state-machine-and-bypass-prevention-contract.md)
+- Source revision: 482252b42750247f760dab871e4f3c7269703b12
 # SEC17-03 Fence-Aware Retrieval Convergence State Machine, Universal Visibility Predicate, and Multi-Channel Bypass Prevention Contract
 - Version: 1.0.0-draft; Status: **Draft / Normative architecture target**; Canonical source: `05-memory-runtime/fence-aware-retrieval-convergence-state-machine-and-bypass-prevention-contract.md`; Issue / Wave: Issue `#3498` / Wave `SEC17` (2026-12-10); Target baseline: `release/2026-12-10`; Owners: Primary `Owner F` (Memory Runtime); Co-review `Owner I` (Security/Auth), `Owner D` (Memory Brain), `Owner G` (Storage/Context); Anchored invariants: `I-12`, `I-13`, `I-20`, `I-22`, `I-23`, `I-24` (zero new invariant IDs introduced)
 ## 1. Purpose, Audit Anchors, and Zero-Overlap Boundary

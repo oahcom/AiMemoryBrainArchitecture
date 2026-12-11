@@ -50,7 +50,8 @@ document_metadata:
 # Scoped ANN Prefilter, Conflict-Preserving Multi-Channel Fusion, and Provenance Graph Contract
 
 - Version: 1.0.0-draft | Status: **Draft / Candidate** (not final SSOT until accepted by Owners F, D, I) | Issue: `#3412` (`SR17-03`)
-- Source: [Normative source specification](../../../05-memory-runtime/scoped-ann-prefilter-and-conflict-preserving-fusion-contract.md) | Source revision: 3cccf27eacb345d356aa58ac3ab2f020c5e51b5b
+- Source: [Normative source specification](../../../05-memory-runtime/scoped-ann-prefilter-and-conflict-preserving-fusion-contract.md)
+- Source revision: 3cccf27eacb345d356aa58ac3ab2f020c5e51b5b
 - Stage 1 boundary: standalone contract + EN/ZH-CN mirrors only; Stage 2 pointer updates (`05-memory-runtime/retrieval-engine.md` L95–115, L166) are deferred. Orthogonal to `SR15-03` (`#3337`, read-only `tombstone_ratio`), `SR16-02` (`#3374`), and `SR16-06` (`#3378`). Zero edits to `crates/**` or `INDEX.md`.
 
 ## 1. Purpose, Invariants, and Ownership

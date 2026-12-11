@@ -50,7 +50,8 @@ document_metadata:
 # 作用域 ANN 前置过滤、保冲突多通道融合与逐跳鉴权溯源图契约
 
 - 版本：1.0.0-draft | 状态：**Draft / Candidate**（Owner F、D、I 验收前非最终 SSOT）| Issue：`#3412`（`SR17-03`）
-- 源规范：[规范性原文](../../../05-memory-runtime/scoped-ann-prefilter-and-conflict-preserving-fusion-contract.md) | 源版本：3cccf27eacb345d356aa58ac3ab2f020c5e51b5b
+- 源规范：[规范性原文](../../../05-memory-runtime/scoped-ann-prefilter-and-conflict-preserving-fusion-contract.md)
+- 源版本：3cccf27eacb345d356aa58ac3ab2f020c5e51b5b
 - 阶段 1 边界：仅新增本独立契约及 EN/ZH-CN 镜像；阶段 2 交叉引用更新（`05-memory-runtime/retrieval-engine.md` L95–115, L166）延后。与 `SR15-03`（`#3337`，只读 `tombstone_ratio`）、`SR16-02`（`#3374`）及 `SR16-06`（`#3378`）正交。零修改 `crates/**` 或 `INDEX.md`。
 
 ## 1. 目标、不变量与所有权边界

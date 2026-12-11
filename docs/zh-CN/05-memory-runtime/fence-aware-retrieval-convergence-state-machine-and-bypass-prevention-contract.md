@@ -47,7 +47,8 @@ document_metadata:
     en: "docs/en/05-memory-runtime/fence-aware-retrieval-convergence-state-machine-and-bypass-prevention-contract.md"
     zh-CN: null
 ---
-- Source: [规范源文档](../../../05-memory-runtime/fence-aware-retrieval-convergence-state-machine-and-bypass-prevention-contract.md)；Source revision: 482252b42750247f760dab871e4f3c7269703b12
+- 源规范：[规范源文档](../../../05-memory-runtime/fence-aware-retrieval-convergence-state-machine-and-bypass-prevention-contract.md)
+- 源版本：482252b42750247f760dab871e4f3c7269703b12
 # SEC17-03 围栏感知检索收敛状态机、全局可见性谓词与多通道绕过防御契约
 - 版本：1.0.0-draft；状态：**Draft / 规范性纯架构目标**；权威源文件：`05-memory-runtime/fence-aware-retrieval-convergence-state-machine-and-bypass-prevention-contract.md`；关联 Issue / 波次：Issue `#3498` / Wave `SEC17`（2026-12-10）；目标基线：`release/2026-12-10`；权威 Owner 归属：主责 `Owner F`（Memory Runtime）；协审 `Owner I`（Security/Auth）、`Owner D`（Memory Brain）、`Owner G`（Storage/Context）；锚定不变量：`I-12`, `I-13`, `I-20`, `I-22`, `I-23`, `I-24`（严禁新增不变量编号）
 ## 1. 目标、红队审计锚点与零重叠边界
