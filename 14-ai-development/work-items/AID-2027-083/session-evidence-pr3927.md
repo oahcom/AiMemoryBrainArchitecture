@@ -56,7 +56,7 @@ document_metadata:
 
 ## Session identity
 
-implementing_ai_session: gemini-agent/c_fdc46f9c41f39224
+implementing_ai_session: 5a1ff51a-d529-4d30-849e-e91940472dd2
 
 - `session_reference_status`: `RECORDED`
 

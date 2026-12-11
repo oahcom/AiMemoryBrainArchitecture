@@ -90,7 +90,7 @@ session_evidence:
     session_evidence_ref: "14-ai-development/work-items/AID-2027-083/session-evidence.md"
   - role: implementation_authoring
     issue_refs: []
-    implementing_ai_session: "gemini-agent/c_fdc46f9c41f39224"
+    implementing_ai_session: "5a1ff51a-d529-4d30-849e-e91940472dd2"
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-083/prompt-v2-pr3927.md"
     executed_prompt_sha256: "46610abd73a24702eafa8b8d1edd89038eebf4cc801a3b8c375e56a30213dd42"
     executed_prompt_bytes: 985
@@ -125,7 +125,7 @@ implementation:
 review:
   required: true
   status: PENDING
-  implementation_identity: "gemini-agent/c_fdc46f9c41f39224"
+  implementation_identity: "5a1ff51a-d529-4d30-849e-e91940472dd2"
   reviewer_identity: Architecture Governance
   evidence_refs:
     - "14-ai-development/work-items/AID-2027-083/session-evidence.md"
