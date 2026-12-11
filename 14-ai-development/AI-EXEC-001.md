@@ -151,3 +151,4 @@
 - 凡冲突处以上位文档为准；本文只补充"怎么跑、留什么痕、多久闭环"；
 - 上位规范三处冲突已由 Owner 于 2026-11-18 作出有约束力裁定，见 [AI-EXEC-UNIFICATION-RULING-001](AI-EXEC-UNIFICATION-RULING-001.md)：提示词结构统一为七章节、15 项内容义务按 AI-PROMPT-STD-001 §4 映射（#269 后锚点，F-006 修订）；验证阶段统一为 VERIFIED（TESTED 仅作测试证据描述）；SHA-256 必录，NOT_VERIFIED 仅表示证据限制，不构成豁免。该裁定以 SUPERSEDE 关系取代此前延期及临时执行口径；上位规范其他条款不变。
 - 本文自身的修订同样走 §7 日度治理窗口。
+- 英文同步版见 [docs/en/14-ai-development/AI-EXEC-001.md](../docs/en/14-ai-development/AI-EXEC-001.md)（附 B 的 F-006 锚点表述已于 2026-12-12 与本条款同步对齐，见 #991）。

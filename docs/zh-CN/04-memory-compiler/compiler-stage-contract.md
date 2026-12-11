@@ -440,20 +440,9 @@ Schema、DDL、Public API、H Wire Format、Production Keys、Trust Root、Crypt
 
 ---
 
-## 9. 已执行的验证
+## 10. 纯架构验证边界说明（Issue #477）
 
-| 检查 | 命令 | 结果 |
-|---|---|---|
-| 构建 | `cargo build --offline -p memory-compiler` | PASS，0 警告 |
-| 测试 | `cargo test --offline -p memory-compiler` | PASS，11 通过 / 0 失败 |
-| 依赖 | `Cargo.toml` 的 `[dependencies]` | 为空——纯 Rust，无 SQLite、无网络、无模型提供方 |
-
-实际使用的工具链：`cargo 1.100.0` / `rustc 1.100.0`。
-
-本 crate 刻意不依赖任何东西。任何依赖 `libsqlite3-sys` 的 crate 在当前环境无法构建，因为本机
-`gcc` 缺少 `cc1`；这是环境缺陷，不是本 crate 的缺陷，也正是本 crate 不携带存储依赖的原因。
-
-这 11 个测试证明了什么：stage 管线独立执行两次准入，在六个条件全部成立之前拒绝暂存可见性，
-抑制过期的 worker generation，并要求完整依赖闭包。它们没有证明什么：任何真实 Event Store、
-Storage 适配器、Fence 或授权服务的性质——这些在此均未实现。
+`oahcom/AiMemoryBrainArchitecture`（AMBA）已冻结为纯架构规范仓库。此前记录于本节的本地 Rust 构建、
+测试数与 `Cargo.toml` 依赖表（`11 通过` / `[dependencies]` 为空 / `libsqlite3-sys` 环境说明）因与工程实现漂移已予移除；
+Rust crate 的构建、依赖与测试验证统一归口于独立实现仓库 `oahcom/AiMemoryBrain` 维护。
 

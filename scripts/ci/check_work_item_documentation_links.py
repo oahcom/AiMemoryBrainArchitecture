@@ -30,6 +30,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 from pathlib import Path, PurePosixPath
 import subprocess
 import sys
@@ -68,7 +69,11 @@ RULE_ORDER = {
     "C2_RELATIONSHIP_ENUM": 2,
     "C3_DOC_EXTERNAL_TO_WORK_ITEMS": 3,
     "C4_BILINGUAL_PAIR_DECLARED": 4,
+    "C5_INDEX_PROMPT_PLACEHOLDER": 5,
 }
+
+PROMPT_PLACEHOLDER_RE = re.compile(r"__PROMPT_[A-Za-z0-9_]+__")
+AID_ID_RE = re.compile(r"\bAID-\d{4}-\d+\b")
 
 
 class ConfigurationError(RuntimeError):
@@ -396,6 +401,33 @@ def validate_manifest(
     return findings
 
 
+
+def validate_index_prompt_placeholders(
+    index_content: str,
+) -> list[dict[str, Any]]:
+    """Reject unresolved __PROMPT_*__ placeholders in WORK_ITEMS_INDEX.
+
+    This check inspects the candidate tree unconditionally and is independent
+    of the manifest documentation ratchet (Issue #1804).
+    """
+    findings: list[dict[str, Any]] = []
+    for line_no, line in enumerate(index_content.splitlines(), 1):
+        matches = PROMPT_PLACEHOLDER_RE.findall(line)
+        if not matches:
+            continue
+        aid_match = AID_ID_RE.search(line)
+        aid_prefix = f"{aid_match.group(0)}: " if aid_match else ""
+        for placeholder in matches:
+            findings.append(finding(
+                WORK_ITEMS_INDEX,
+                line_no,
+                "C5_INDEX_PROMPT_PLACEHOLDER",
+                f"/lines/{line_no}",
+                f"{aid_prefix}unresolved prompt metadata placeholder: {placeholder}",
+            ))
+    return findings
+
+
 def sort_findings(findings: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return sorted(
         findings,
@@ -444,6 +476,10 @@ def evaluate(
         all_findings.extend(
             validate_manifest(path, data, candidate_paths)
         )
+
+    if WORK_ITEMS_INDEX in candidate_paths:
+        index_content = git_show(root, candidate_tree, WORK_ITEMS_INDEX)
+        all_findings.extend(validate_index_prompt_placeholders(index_content))
 
     all_findings = sort_findings(all_findings)
 

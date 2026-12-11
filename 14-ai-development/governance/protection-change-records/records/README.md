@@ -119,3 +119,34 @@ pcr_records:
       - "PR #1916: post-hoc fingerprint baseline reconciliation"
     rationale: "Historical required-context expansion reconciled after the fact by PR #1916; original protection mutation actor is unattributable."
 ```
+
+## 2026-11-30 `main` 分支 `strict=true` 跃迁实证与裁定记录（Issue #1842）
+
+*权威版本声明：本节对应英文记录文件 `README.en.md` 同名章节为权威文本；中文文本与其保持结构对等。*
+
+### 实测观测状态
+
+- 约 `2026-11-30T14:45Z`，`GET /repos/oahcom/AiMemoryBrainArchitecture/branches/main/protection` 返回 `strict=true`、`enforce_admins=true`、19 项必选状态检查及 `required_pull_request_reviews=null`。
+- 观测到的 `strict` 翻转发生于 UTC 区间 `(2026-11-30T07:33:13Z, 2026-11-30T07:48:37Z)` 内。
+- 关键旁证：PR `#1685` 在 `behind=22` 状态下持续全绿 24 分钟并成功合入，证实此前窗口内 `strict` 未作为新鲜度门禁生效。
+- 归因不可建立：`oahcom` 为个人账号导致 `GET /orgs/oahcom/audit-log` 返回 HTTP 404，且操作工作区无本地分支保护 `PATCH` 记录。
+
+### 量化基线（22 个已合入 PR）
+
+- `0 / 22` 满足 `head == base`；每次合入 `behind` 最小 `0`、最大 `22`、均值 `3.36`；`16 / 22` 含同步合并提交（合计 `57` 次）。
+- CI 耗时 `D`（`n=13`）：中位数 `2.90 min`、均值 `3.41 min`、最大 `6.50 min`。
+- `main` 推进间隔 `I`：中位数 `4.9 h`、均值 `7.3 h`；满足 `I < D + L` 的合入占比 `33%–40%`（预期 `1.5` 轮重跑）。
+
+### 外部裁定摘要（权威原文见 `README.en.md`）
+
+来源：ChatGPT 会话 `6b0d3afd-c5ec-83ec-82fd-4d55f6004e5b`，回复 SHA-256 `e73b727bc057cbe89652dc3cf6167ea966c457651ac0a1894c7848c324028244`：
+
+1. 两项门禁部分重叠，并非重复项；
+2. 将 `strict` 回调为 `false` 属于实质性放宽，不予批准；
+3. 保留 `strict=true`；
+4. 活锁问题应通过 merge queue 与 CI 优化解决，而非削弱门禁；
+5. 任何 `strict` 翻转均须留痕记录。
+
+### 范围边界
+
+本附注仅作观测与裁定留痕，不修改分支保护、仓库 ruleset、必选状态检查或 `scripts/ci/check_branch_freshness.py`。
