@@ -13,7 +13,7 @@ accountable_owner: Architecture Governance
 acceptance_authority: Architecture Governance
 attribution: >-
   User-authorized Track BO Work Item registration and convergence for
-  PR #3154 targeting release/2026-12-10.
+  PR #3154 targeting release/2026-12-11.
 
 date: "2026-12-10"
 repository: oahcom/AiMemoryBrainArchitecture
@@ -36,7 +36,7 @@ scope:
   acceptance_criteria:
     - "AID-2027-585 has a create-only A claim ref and origin/work-item-claims projection bound to PR #3154."
     - "All scoped files changed by PR #3154 are explicitly declared in manifest.yaml and pass local validators with 0 violations."
-    - "PR #3154 targets release/2026-12-10 and binds AID-2027-585 in the PR body."
+    - "PR #3154 targets release/2026-12-11 and binds AID-2027-585 in the PR body."
 
 evidence:
   record: "14-ai-development/work-items/AID-2027-585/session-evidence.md"

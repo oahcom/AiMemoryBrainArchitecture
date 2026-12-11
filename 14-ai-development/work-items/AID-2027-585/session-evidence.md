@@ -48,7 +48,7 @@ document_metadata:
 
 ## Work item
 
-AID-2027-585 — Quote #1196/#1208 step names and isolate #1208 execution in bilingual-docs (#1875) (PR `#3154`, branch `fix/1875-ac3-bilingual-workflow-steps` targeting `release/2026-12-10`).
+AID-2027-585 — Quote #1196/#1208 step names and isolate #1208 execution in bilingual-docs (#1875) (PR `#3154`, branch `fix/1875-ac3-bilingual-workflow-steps` targeting `release/2026-12-11`).
 
 ## Session role / use case
 
@@ -58,7 +58,7 @@ AI-assisted Track BO convergence, atomic `AID-2027-585` 1-to-1 Work Item claim r
 
 implementing_ai_session: a3eb09fe-a0f2-402f-9ef1-7c9355bed680
 
-- `session_reference_status`: `NOT_RECORDED`.
+- `session_reference_status`: `RECORDED`.
 - No unrelated session or conversation UUID is substituted.
 
 ## Actual AI input
