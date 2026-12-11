@@ -64,6 +64,9 @@ session_evidence:
     implementing_ai_session: 420cd22e-5e27-4c51-abde-49bd01298bfa
     session_reference_status: RECORDED
     session_evidence_ref: 14-ai-development/work-items/AID-2027-1087/session-evidence.md
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-1087/prompt-v1.md
+    executed_prompt_snapshot_sha256: 727b55f56cbb340391c9847496cce63a40e793f995cb566018bb8354bdf3cd07
+    executed_prompt_snapshot_blob_sha: 7ba4a0099967db36225ce178ae400d284ea1e419
     issue_refs:
       - "#1163"
     evidence_refs:
