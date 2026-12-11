@@ -1,0 +1,91 @@
+work_item_id: AID-2027-203
+title: "Pure-arch contract for Issue #3101: #1191 Option C partial-scope projection Runtime cache-key and MemoryReadPort isolation"
+class: DOC
+risk: RECORDED
+risk_rationale: >-
+  Adds standalone normative architecture contract and 1:1 EN/ZH mirrors for Issue #3101
+  with zero overlap against in-flight PRs and zero edits to crates/** or INDEX.md.
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: RECORDED
+acceptance_authority: RECORDED
+attribution: "User-authorized pure-architecture contract delivery for Issue #3101 targeting release/2026-12-10."
+date: "2026-12-10"
+repository: oahcom/AiMemoryBrainArchitecture
+pull_request: 3681
+base_branch: release/2026-12-11
+scope:
+  objective: "Anchor PR #3259 and close residual #1191 Option C Runtime cache-key and MemoryReadPort projection isolation gap for Issue #3101."
+  in_scope:
+    - "09-security-governance/partial-scope-projection-cache-and-read-port-isolation-contract.md"
+    - "docs/en/09-security-governance/partial-scope-projection-cache-and-read-port-isolation-contract.md"
+    - "docs/zh-CN/09-security-governance/partial-scope-projection-cache-and-read-port-isolation-contract.md"
+    - "14-ai-development/work-items/AID-2027-203/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-203/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-203/session-evidence.md"
+  out_of_scope:
+    - "Modifying crates/**, 14-ai-development/work-items/INDEX.md, or existing shared docs."
+  acceptance_criteria:
+    - "All four local validators pass with 0 new violations."
+evidence:
+  record: "14-ai-development/work-items/AID-2027-203/session-evidence.md"
+  prompt: "14-ai-development/work-items/AID-2027-203/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2027-203/session-evidence.md"
+  implementation: NOT_APPLICABLE
+documentation:
+  - path: "09-security-governance/partial-scope-projection-cache-and-read-port-isolation-contract.md"
+    relationship: design
+  - path: "docs/en/09-security-governance/partial-scope-projection-cache-and-read-port-isolation-contract.md"
+    relationship: reference
+  - path: "docs/zh-CN/09-security-governance/partial-scope-projection-cache-and-read-port-isolation-contract.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-203/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-203/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-203/session-evidence.md"
+    relationship: evidence
+implementation:
+  status: IMPLEMENTED
+  summary: "Standalone pure-architecture contract and 1:1 EN/ZH mirrors for Issue #3101 plus AID-2027-203 bundle."
+  files_changed:
+    - "09-security-governance/partial-scope-projection-cache-and-read-port-isolation-contract.md"
+    - "docs/en/09-security-governance/partial-scope-projection-cache-and-read-port-isolation-contract.md"
+    - "docs/zh-CN/09-security-governance/partial-scope-projection-cache-and-read-port-isolation-contract.md"
+  tests:
+    - "python3 scripts/test_check_document_management.py"
+    - "python3 scripts/check_source_revision_pointers.py"
+    - "python3 scripts/check_bilingual_docs.py"
+    - "python3 scripts/ci/check_work_item_documentation_links.py --tree HEAD"
+session_evidence:
+  - role: "Worker session for Issue #3101 pure-architecture contract and AID-2027-203 registration."
+    issue_refs:
+      - "#1865"
+    implementing_ai_session: RECORDED
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-203/prompt-v1.md"
+    executed_prompt_sha256: "25f605df937e35d75d7eca5f36646d7d179c8478756d1c95815019896ef24aee"
+    executed_prompt_bytes: 506
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-203/session-evidence.md"
+prompt_file: "14-ai-development/work-items/AID-2027-203/prompt-v1.md"
+prompt_sha256: "25f605df937e35d75d7eca5f36646d7d179c8478756d1c95815019896ef24aee"
+prompt_bytes: 506
+prompt_file_blob_sha: "82ae9558ccaf14a0797659bf7797f9827c397d2e"
+prompt_file_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+review:
+  required: true
+  status: PENDING
+  implementation_identity: RECORDED
+  reviewer_identity: RECORDED
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-203/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-203/prompt-v1.md"
+  blocker_reason: "Independent cold-start reviews and Owner acceptance are not claimed by this Work Item."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
