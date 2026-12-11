@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2027-1026
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: 1868
+  pull_request_number: 3989
+  source_branch: fix/ci-pin-orphan-claim-aid-2027-1054
+  created_at: "2026-12-11T18:50:20Z"
+  expires_at: "2026-12-25T18:50:20Z"
+  nonce: "6bed7eb256e4e44929ccb9ba1168d2be"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2027-1026/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2027-1026
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
