@@ -12,6 +12,7 @@ attribution: 'Batch-180 Work Item registration for Issue #1759 targeting release
 date: '2026-12-12'
 repository: oahcom/AiMemoryBrainArchitecture
 issue: 1759
+pull_request: 4013
 base_branch: release/2026-12-12
 base_commit_sha: "f94672bc821368861de3e97bbacef293c9b67efd"
 prompt_file_blob_sha: "51cbb070ae7edab0b94eb340983cd911f02dd068"
