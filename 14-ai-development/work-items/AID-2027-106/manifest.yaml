@@ -1,4 +1,5 @@
 work_item_id: AID-2027-106
+pull_request: 3865
 title: 'Register PR #3187 production read-path architecture delivery and session evidence'
 class: DOC/ARCHITECTURE
 risk: R1

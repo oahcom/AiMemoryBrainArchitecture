@@ -1,4 +1,5 @@
 work_item_id: AID-2027-099
+pull_request: 3865
 title: "fix(02-domain-model): constrain PR #3177 §6 and §16–§18 to domain-model boundary (#3236)"
 class: DOC
 risk: R1

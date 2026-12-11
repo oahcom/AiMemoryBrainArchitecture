@@ -1,4 +1,5 @@
 work_item_id: AID-2027-100
+pull_request: 3865
 title: "PR #3183: Remove SQLite bindings, align bilingual RFC 2119 terms, and clarify retention precedence"
 class: DOC
 risk: R1
