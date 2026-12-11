@@ -19,10 +19,12 @@ from scripts.ci.fast_track.serial_automerge_engine import (
     CasShaMismatchError,
     GitHubRestTransport,
     MAIN_REQUIRED_CONTEXTS_CONFIG_PATH,
+    PR_FILES_MAX,
     REQUIRED_CI_CHECKS,
     ReceiptPersistenceError,
     execute_serial_automerge,
     main,
+    validate_pr_changed_files_for_fast_track,
 )
 from scripts.ci.fast_track.train_commit_verifier import SubprocessGitClient
 
@@ -867,6 +869,34 @@ class SerialAutomergeEngineTest(unittest.TestCase):
                     worker_session_id="worker-3858",
                     automerge_actor_id="41898282",
                 )
+
+    def test_r4_p2_1_declared_changed_files_bool_ignored_and_3000_cap_fails_closed(self) -> None:
+        # bool is a subclass of int in Python; declared_changed_files=True must NOT be treated as int 1.
+        validate_pr_changed_files_for_fast_track(
+            [{"filename": "docs/a.md"}, {"filename": "docs/b.md"}],
+            declared_changed_files=True,  # type: ignore[arg-type]
+        )
+
+        # Hitting GitHub REST 3000-file cap in validate_pr_changed_files_for_fast_track fails closed.
+        files_3000 = [{"filename": f"docs/f{i}.md"} for i in range(PR_FILES_MAX)]
+        with self.assertRaises(AutomergeError) as ctx_len:
+            validate_pr_changed_files_for_fast_track(files_3000)
+        self.assertEqual(ctx_len.exception.code, "PR_CHANGED_FILES_LIMIT_EXCEEDED")
+
+        with self.assertRaises(AutomergeError) as ctx_decl:
+            validate_pr_changed_files_for_fast_track(
+                [{"filename": "docs/a.md"}],
+                declared_changed_files=PR_FILES_MAX,
+            )
+        self.assertEqual(ctx_decl.exception.code, "PR_CHANGED_FILES_LIMIT_EXCEEDED")
+
+        # GitHubRestTransport.list_pull_request_files fails closed when pagination reaches 3000 files.
+        transport = GitHubRestTransport(token="ghp_test")
+        full_page = [{"filename": f"docs/p_{i}.md"} for i in range(100)]
+        with mock.patch.object(transport, "_request", return_value=(200, full_page)):
+            with self.assertRaises(AutomergeError) as ctx_rest:
+                transport.list_pull_request_files(self.REPO, self.PR_NUMBER)
+        self.assertEqual(ctx_rest.exception.code, "PR_CHANGED_FILES_LIMIT_EXCEEDED")
 
 
 if __name__ == "__main__":

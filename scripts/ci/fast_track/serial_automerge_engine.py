@@ -269,6 +269,12 @@ class GitHubRestTransport:
                     f"Expected list from PR files API for PR #{pr_number}.",
                 )
             files.extend(batch)
+            if len(files) >= PR_FILES_MAX:
+                raise AutomergeError(
+                    "PR_CHANGED_FILES_LIMIT_EXCEEDED",
+                    f"PR #{pr_number} reached or exceeded GitHub REST {PR_FILES_MAX}-file "
+                    "truncation cap; refusing fast-track automerge fail-closed.",
+                )
             if len(batch) < 100:
                 break
             page += 1
@@ -611,6 +617,7 @@ def validate_pr_state(
 
 
 FORBIDDEN_FAST_TRACK_WORKFLOW_PREFIX = ".github/workflows/fast-track-"
+PR_FILES_MAX = 3000
 
 
 def validate_pr_changed_files_for_fast_track(
@@ -624,11 +631,24 @@ def validate_pr_changed_files_for_fast_track(
             "EMPTY_PR_CHANGED_FILES",
             "PR changed_files list is empty; refusing fast-track automerge fail-closed.",
         )
-    if isinstance(declared_changed_files, int) and declared_changed_files != len(changed_files):
+    if len(changed_files) >= PR_FILES_MAX:
         raise AutomergeError(
-            "PR_CHANGED_FILES_COUNT_MISMATCH",
-            f"PR declared changed_files={declared_changed_files} != loaded={len(changed_files)}.",
+            "PR_CHANGED_FILES_LIMIT_EXCEEDED",
+            f"PR changed_files length {len(changed_files)} reached or exceeded GitHub REST "
+            f"{PR_FILES_MAX}-file truncation cap; refusing fast-track automerge fail-closed.",
         )
+    if isinstance(declared_changed_files, int) and not isinstance(declared_changed_files, bool):
+        if declared_changed_files >= PR_FILES_MAX:
+            raise AutomergeError(
+                "PR_CHANGED_FILES_LIMIT_EXCEEDED",
+                f"PR declared changed_files={declared_changed_files} reached or exceeded GitHub REST "
+                f"{PR_FILES_MAX}-file truncation cap; refusing fast-track automerge fail-closed.",
+            )
+        if declared_changed_files != len(changed_files):
+            raise AutomergeError(
+                "PR_CHANGED_FILES_COUNT_MISMATCH",
+                f"PR declared changed_files={declared_changed_files} != loaded={len(changed_files)}.",
+            )
     for entry in changed_files:
         if not isinstance(entry, Mapping):
             raise AutomergeError("INVALID_PR_FILE_ENTRY", "PR changed_files entry must be a mapping.")
@@ -706,7 +726,11 @@ def execute_serial_automerge(
     declared_count = pr.get("changed_files")
     validate_pr_changed_files_for_fast_track(
         changed_files,
-        declared_changed_files=declared_count if isinstance(declared_count, int) else None,
+        declared_changed_files=(
+            declared_count
+            if (isinstance(declared_count, int) and not isinstance(declared_count, bool))
+            else None
+        ),
     )
 
     check_runs = transport.list_check_runs(repo, verified_head_sha)

@@ -703,5 +703,42 @@ class SubprocessGitClientReceiptRefTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             parse_iso_utc("2026-12-11T12:00:00", require_tz=True)
 
+    def test_r4_p2_2_verify_commit_rejects_naive_expires_at_end_to_end(self) -> None:
+        commit_sha = "c" * 40
+        head_sha = "d" * 40
+        pr_number = 905
+        target_branch = "release/2026-12-11"
+        receipt_json = _make_signed_receipt_json(
+            pr_number=pr_number,
+            head_sha=head_sha,
+            base_branch=target_branch,
+            merge_commit_sha=commit_sha,
+            expected_patch_id="patch-id-905",
+            expires_at="2026-12-11T12:00:00",
+        )
+        client = FakeTrainGitClient()
+        client.prs_by_commit[commit_sha] = [
+            PullRequestInfo(
+                pr_number=pr_number,
+                head_sha=head_sha,
+                base_branch=target_branch,
+                merge_commit_sha=commit_sha,
+                merged_by_id=TEST_ACTOR_ID,
+            )
+        ]
+        client.receipts[build_receipt_ref(pr_number, head_sha)] = receipt_json
+        client.patch_ids[commit_sha] = "patch-id-905"
+
+        verifier = TrainCommitVerifier(
+            git_client=client,
+            hmac_secret=TEST_SECRET,
+            controlled_automerge_actor_id=TEST_ACTOR_ID,
+            expected_repo=TEST_REPO,
+            now_provider=lambda: FIXED_NOW,
+        )
+        res = verifier.verify_commit(commit_sha, target_branch=target_branch)
+        self.assertFalse(res.verified)
+        self.assertEqual(res.reason_code, REASON_L06_INVALID_RECEIPT)
+
 if __name__ == "__main__":
     unittest.main()

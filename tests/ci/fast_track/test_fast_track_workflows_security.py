@@ -15,6 +15,7 @@ _UNSAFE_RUN_EXPR_RE = re.compile(
     r"\$\{\{\s*(?:inputs\.|github\.(?:head_ref|base_ref|event\.)|vars\.)"
 )
 _KV_RE = re.compile(r"^([A-Za-z0-9_.-]+)\s*:(?:\s*(.*))?$")
+_BLOCK_SCALAR_HEADER_RE = re.compile(r"^[|>][+-]?(?:\s+#.*)?$")
 
 
 def _parse_scalar(raw: str) -> object:
@@ -129,7 +130,7 @@ def _parse_workflow_steps(raw_text: str) -> list[dict]:
             i += 1
             if m:
                 k, v = m.group(1), (m.group(2) or "").strip()
-                if v in ("|", "|-", "|+", ">", ">-", ">+"):
+                if _BLOCK_SCALAR_HEADER_RE.match(v):
                     text, i = _collect_block_scalar(lines, i, step_indent + 1)
                     step[k] = text
                 else:
@@ -151,7 +152,7 @@ def _parse_workflow_steps(raw_text: str) -> list[dict]:
                 key = m_sub.group(1)
                 val = (m_sub.group(2) or "").strip()
                 i += 1
-                if val in ("|", "|-", "|+", ">", ">-", ">+"):
+                if _BLOCK_SCALAR_HEADER_RE.match(val):
                     text, i = _collect_block_scalar(lines, i, sub_ind)
                     step[key] = text
                 elif val == "" and key in ("with", "env"):
@@ -170,7 +171,7 @@ def _parse_workflow_steps(raw_text: str) -> list[dict]:
                         if nm:
                             nk = nm.group(1)
                             nv = (nm.group(2) or "").strip()
-                            if nv in ("|", "|-", "|+", ">", ">-", ">+"):
+                            if _BLOCK_SCALAR_HEADER_RE.match(nv):
                                 ntext, i = _collect_block_scalar(lines, i, nind)
                                 nested[nk] = ntext
                             else:
@@ -232,7 +233,8 @@ class TestFastTrackWorkflowsSecurity(unittest.TestCase):
         self.assertEqual(download_steps[0]["with"].get("name"), "fast-track-owner-ack-verdict")
         self.assertEqual(download_steps[0]["with"].get("run-id"), "${{ inputs.ack_run_id }}")
 
-        # P0-1 & P0-2: workflow run metadata (including event == pull_request) verified before artifact download.
+        # P0-1 & P1-1: workflow run metadata (event whitelist) verified before artifact download,
+        # and verdict strongly bound to verified run metadata after download and before engine execution.
         verify_indices = [
             idx
             for idx, s in enumerate(steps)
@@ -243,15 +245,64 @@ class TestFastTrackWorkflowsSecurity(unittest.TestCase):
             for idx, s in enumerate(steps)
             if str(s.get("uses") or "").startswith("actions/download-artifact@")
         ]
+        binding_indices = [
+            idx
+            for idx, s in enumerate(steps)
+            if s.get("name") == "Verify verdict strong binding to Owner ACK run"
+        ]
+        engine_indices = [
+            idx
+            for idx, s in enumerate(steps)
+            if s.get("name") == "Execute serial automerge engine"
+        ]
         self.assertEqual(len(verify_indices), 1)
+        self.assertEqual(len(binding_indices), 1)
+        self.assertEqual(len(engine_indices), 1)
         self.assertLess(verify_indices[0], download_indices[0])
+        self.assertLess(download_indices[0], binding_indices[0])
+        self.assertLess(binding_indices[0], engine_indices[0])
         verify_run = str(steps[verify_indices[0]].get("run") or "")
         self.assertIn("/actions/runs/", verify_run)
         self.assertIn(".github/workflows/fast-track-owner-ack.yml", verify_run)
         self.assertIn('"pull_request"', verify_run)
+        self.assertIn('"pull_request_review"', verify_run)
+        self.assertIn('"issue_comment"', verify_run)
         self.assertIn('"completed"', verify_run)
         self.assertIn('"success"', verify_run)
         self.assertIn("repository", verify_run)
+        self.assertIn("GITHUB_OUTPUT", verify_run)
+        self.assertIn("run_event=", verify_run)
+        self.assertIn("run_head_sha=", verify_run)
+        self.assertIn("run_pr_numbers=", verify_run)
+
+        binding_step = steps[binding_indices[0]]
+        binding_env = binding_step.get("env") or {}
+        self.assertEqual(binding_env.get("RUN_EVENT"), "${{ steps.verify_ack_run.outputs.run_event }}")
+        self.assertEqual(binding_env.get("RUN_HEAD_SHA"), "${{ steps.verify_ack_run.outputs.run_head_sha }}")
+        self.assertEqual(binding_env.get("RUN_PR_NUMBERS"), "${{ steps.verify_ack_run.outputs.run_pr_numbers }}")
+        self.assertEqual(binding_env.get("INPUT_PR_NUMBER"), "${{ inputs.pr_number }}")
+        binding_run = str(binding_step.get("run") or "")
+        self.assertIn("RUN_HEAD_SHA", binding_run)
+        self.assertIn('verdict["head_sha"]', binding_run)
+        self.assertIn('verdict["pr_number"]', binding_run)
+        self.assertIn("RUN_PR_NUMBERS", binding_run)
+
+    def test_block_scalar_parser_handles_trailing_comments(self) -> None:
+        sample = (
+            "jobs:\n"
+            "  demo:\n"
+            "    steps:\n"
+            "      - name: Commented block scalar\n"
+            "        run: | # inline trailing comment\n"
+            "          echo \"hello\"\n"
+            "      - name: Folded commented block scalar\n"
+            "        run: >- # another comment\n"
+            "          echo \"world\"\n"
+        )
+        steps = _parse_workflow_steps(sample)
+        self.assertEqual(len(steps), 2)
+        self.assertIn('echo "hello"', str(steps[0].get("run") or ""))
+        self.assertIn('echo "world"', str(steps[1].get("run") or ""))
 
     def test_train_verify_workflow_fail_closed_fetch_bootstrap_and_gate(self) -> None:
         raw = TRAIN_VERIFY_WF.read_text(encoding="utf-8")

@@ -71,6 +71,7 @@ jobs:
           persist-credentials: false
 
       - name: Verify Owner ACK workflow run metadata
+        id: verify_ack_run
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           INPUT_REPO: ${{ inputs.repo }}
@@ -104,6 +105,7 @@ jobs:
               sys.exit(1)
 
           expected_path = ".github/workflows/fast-track-owner-ack.yml"
+          allowed_events = {"pull_request", "pull_request_review", "issue_comment"}
           actual_path = run.get("path")
           actual_event = run.get("event")
           actual_status = run.get("status")
@@ -111,7 +113,7 @@ jobs:
           actual_repo = (run.get("repository") or {}).get("full_name")
           if (
               actual_path != expected_path
-              or actual_event != "pull_request"
+              or actual_event not in allowed_events
               or actual_status != "completed"
               or actual_conclusion != "success"
               or actual_repo != repo
@@ -124,6 +126,24 @@ jobs:
                   file=sys.stderr,
               )
               sys.exit(1)
+
+          run_head_sha = str(run.get("head_sha") or "").strip()
+          if "\n" in run_head_sha or "\r" in run_head_sha:
+              print(f"Invalid run head_sha in ack_run_id {run_id}", file=sys.stderr)
+              sys.exit(1)
+          raw_prs = run.get("pull_requests") or []
+          run_pr_numbers = [
+              p.get("number")
+              for p in raw_prs
+              if isinstance(p, dict)
+              and isinstance(p.get("number"), int)
+              and not isinstance(p.get("number"), bool)
+          ]
+          github_output = os.environ["GITHUB_OUTPUT"]
+          with open(github_output, "a", encoding="utf-8") as out_fh:
+              out_fh.write(f"run_event={actual_event}\n")
+              out_fh.write(f"run_head_sha={run_head_sha}\n")
+              out_fh.write(f"run_pr_numbers={json.dumps(run_pr_numbers)}\n")
           EOF
 
       - name: Download Owner ACK verdict artifact
@@ -164,6 +184,81 @@ jobs:
           if verdict.get("base_branch") != os.environ["EXPECTED_BASE_BRANCH"]:
               print("Verdict base_branch mismatch", file=sys.stderr)
               sys.exit(1)
+          EOF
+
+      - name: Verify verdict strong binding to Owner ACK run
+        env:
+          RUN_EVENT: ${{ steps.verify_ack_run.outputs.run_event }}
+          RUN_HEAD_SHA: ${{ steps.verify_ack_run.outputs.run_head_sha }}
+          RUN_PR_NUMBERS: ${{ steps.verify_ack_run.outputs.run_pr_numbers }}
+          INPUT_PR_NUMBER: ${{ inputs.pr_number }}
+          VERDICT_PATH: ${{ runner.temp }}/fast-track-verdict/fast_track_ack_verdict.v1.json
+        run: |
+          python3 - <<'EOF'
+          import json
+          import os
+          import re
+          import sys
+
+          hex40_re = re.compile(r"^[0-9a-fA-F]{40}$")
+          verdict_path = os.environ["VERDICT_PATH"]
+          if not os.path.isfile(verdict_path) or os.path.islink(verdict_path):
+              print(f"Missing or invalid verdict file: {verdict_path}", file=sys.stderr)
+              sys.exit(1)
+          with open(verdict_path, "r", encoding="utf-8") as fh:
+              verdict = json.load(fh)
+
+          raw_verdict_pr = verdict.get("pr_number")
+          if isinstance(raw_verdict_pr, bool) or not isinstance(raw_verdict_pr, int):
+              print(f"Invalid verdict pr_number: {raw_verdict_pr!r}", file=sys.stderr)
+              sys.exit(1)
+          try:
+              expected_pr = int(os.environ["INPUT_PR_NUMBER"])
+          except ValueError:
+              print("Invalid INPUT_PR_NUMBER", file=sys.stderr)
+              sys.exit(1)
+          if int(verdict["pr_number"]) != expected_pr:
+              print(
+                  f"Verdict pr_number={verdict['pr_number']} != INPUT_PR_NUMBER={expected_pr}",
+                  file=sys.stderr,
+              )
+              sys.exit(1)
+
+          run_event = os.environ["RUN_EVENT"].strip()
+          if run_event not in {"pull_request", "pull_request_review", "issue_comment"}:
+              print(f"Unexpected RUN_EVENT={run_event!r}", file=sys.stderr)
+              sys.exit(1)
+
+          if run_event in {"pull_request", "pull_request_review"}:
+              run_head_sha = os.environ["RUN_HEAD_SHA"].strip()
+              verdict_head_sha = verdict.get("head_sha")
+              if not hex40_re.match(run_head_sha):
+                  print(f"Invalid RUN_HEAD_SHA={run_head_sha!r}", file=sys.stderr)
+                  sys.exit(1)
+              if not isinstance(verdict_head_sha, str) or not hex40_re.match(verdict_head_sha):
+                  print(f"Invalid verdict head_sha={verdict_head_sha!r}", file=sys.stderr)
+                  sys.exit(1)
+              if verdict["head_sha"].lower() != run_head_sha.lower():
+                  print(
+                      f"Cross-PR/stale artifact rejected: verdict head_sha={verdict_head_sha!r} "
+                      f"!= RUN_HEAD_SHA={run_head_sha!r}",
+                      file=sys.stderr,
+                  )
+                  sys.exit(1)
+              try:
+                  run_pr_numbers = json.loads(os.environ.get("RUN_PR_NUMBERS") or "[]")
+              except json.JSONDecodeError:
+                  print("Invalid RUN_PR_NUMBERS payload", file=sys.stderr)
+                  sys.exit(1)
+              if not isinstance(run_pr_numbers, list):
+                  print("RUN_PR_NUMBERS must be a JSON list", file=sys.stderr)
+                  sys.exit(1)
+              if run_pr_numbers and expected_pr not in run_pr_numbers:
+                  print(
+                      f"Cross-PR artifact rejected: PR #{expected_pr} not in run_pr_numbers={run_pr_numbers!r}",
+                      file=sys.stderr,
+                  )
+                  sys.exit(1)
           EOF
 
       - name: Set up Python 3.11
