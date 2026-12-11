@@ -15,7 +15,7 @@ attribution: "User-authorized Track K pure-architecture authoring for Issue #334
 date: "2026-12-10"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-11
-base_commit_sha: 88ec0983d2d39b085fe346dda07566c610d26a84
+base_commit_sha: 3d73d6bdf6a54a38245be9dca94bbe21b4659c78
 pull_request: 3625
 scope:
   objective: >-

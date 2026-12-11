@@ -66,7 +66,7 @@ Archived verbatim in `14-ai-development/work-items/AID-2027-180/prompt-v1.md` (S
 
 ## AI-visible output
 
-- Authored standalone pure-architecture contract `01-system-architecture/cognitive-eval-benchmark-and-dual-domain-snapshot-hash-contract.md` and 1:1 mirrors `docs/en/01-system-architecture/cognitive-eval-benchmark-and-dual-domain-snapshot-hash-contract.md` and `docs/zh-CN/01-system-architecture/cognitive-eval-benchmark-and-dual-domain-snapshot-hash-contract.md` with `Source revision` pinned to `e84ec9890e8d2887f54863275a4ffe1d5450d6bf`.
+- Authored standalone pure-architecture contract `01-system-architecture/cognitive-eval-benchmark-and-dual-domain-snapshot-hash-contract.md` and 1:1 mirrors `docs/en/01-system-architecture/cognitive-eval-benchmark-and-dual-domain-snapshot-hash-contract.md` and `docs/zh-CN/01-system-architecture/cognitive-eval-benchmark-and-dual-domain-snapshot-hash-contract.md` with `Source revision` pinned to `7cb255339b8d040938776ac9e0c347258df0ce20`.
 - Claimed `AID-2027-180` atomically via `scripts/ci/claim_work_item.py` and added the 3-file Work Item bundle (`manifest.yaml`, `prompt-v1.md`, `session-evidence.md`).
 - Verified zero file overlap with existing open PRs and zero edits to `crates/**` or `14-ai-development/work-items/INDEX.md`.
 

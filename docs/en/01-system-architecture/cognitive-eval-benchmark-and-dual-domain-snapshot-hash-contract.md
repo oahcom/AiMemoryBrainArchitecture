@@ -23,16 +23,16 @@ document_metadata:
 # Cognitive Memory Six-Dimension Evaluation Benchmark, Dual-Domain Snapshot Hash, and Quality Authority Closure Contract (CM13-06)
 
 - Source: [Normative source specification](../../../01-system-architecture/cognitive-eval-benchmark-and-dual-domain-snapshot-hash-contract.md)
-- Source revision: e84ec9890e8d2887f54863275a4ffe1d5450d6bf
+- Source revision: 7cb255339b8d040938776ac9e0c347258df0ce20
 - Chinese counterpart: [Cognitive Memory Six-Dimension Evaluation Benchmark, Dual-Domain Snapshot Hash, and Quality Authority Closure Contract](../../zh-CN/01-system-architecture/cognitive-eval-benchmark-and-dual-domain-snapshot-hash-contract.md)
 
-- **Scope & Non-Claims**: Candidate pure-architecture specification (`Draft`) for Issue `#3346` (`CM13-06` on `release/2026-12-10`). Covers cognitive memory evaluation benchmarks, dual-domain snapshot hash canonicalization, and top-level quality/authority closure rules. Runtime Rust/eval implementation is migrated out to `oahcom/AiMemoryBrain#25`; this specification MUST NOT modify runtime code crates or CI scripts, and does not claim Owner ratification.
+- **Scope & Non-Claims**: Candidate pure-architecture specification (`Draft`) for Issue `#3346` (`CM13-06` on `release/2026-12-11`, Stage 1 standalone contract). Covers cognitive memory evaluation benchmarks, dual-domain snapshot hash canonicalization, and top-level quality/authority closure rules. Runtime Rust/eval implementation is migrated out to `oahcom/AiMemoryBrain#25`; this specification MUST NOT modify runtime code crates or CI scripts, and does not claim Owner ratification.
 - **Authoritative Owners & Invariants**: Lead `Owner A` (System Architecture, quality attributes & governance), co-owners `Owner F` (six-dimension eval runner), `Owner G` (`AID-2027-067` V1 hash & draft archival), and `META_GOV` (bilingual & metadata). Anchors `I-05`, `I-06`, `I-08`, `I-14`, `I-15`, `I-19`, `I-20`, `I-22`, `I-23`, and `I-24`. Zero overlap with `PG1-06` (`#3328`) and `SR15-05` (`#3339`, cross-referenced for `QA-02` latency SLO); consumes `[CM13-04]` `AbstentionEnvelope` as the abstention evaluation target.
 
 ## 1. External Primary Benchmarks & Statistical Protocol
 
 - **Benchmarks**: Grounded in LoCoMo (Maharana et al., ACL '24, `arXiv:2402.17753`, 32–35 sessions / 5 QA types, human F1 = 87.9), LongMemEval (Wu et al., ICLR '25, `arXiv:2410.10813`, 500 questions including 30 `_abs` abstention items at S ~115K / M ~1.5M tokens), MemoryAgentBench (Hu et al., 2025, `arXiv:2507.05257`, Selective Forgetting & test-time revision), MemBench (Tan et al., ACL '25 Findings, `arXiv:2506.21605`, Effectiveness x Efficiency x Capacity), BEIR (`arXiv:2104.08663`) & MTEB (`arXiv:2210.07316`, BM25 zero-shot baseline & bilingual generalization), and IETF RFC 8785 (JSON Canonicalization Scheme, JCS).
-- **Evaluation Protocol (Closing `QA-01/04/05/06`)**: Every release evaluation MUST run a pinned Judge model with Bootstrap 95% CI ($N \ge 200, p < 0.05$) across four mandatory baselines (No-Memory, BM25 Retrieval, Brain Retrieval-Only, Brain Full-Stack) within the `QA-05` 12–16 GB VRAM hardware envelope.
+- **Evaluation Protocol (Closing `QA-01/04/05/06`)**: Every release evaluation MUST run a pinned Judge model with Bootstrap 95% CI ($N \ge 200, p < 0.05$) across four mandatory baselines (No-Memory, BM25 Retrieval, Brain Retrieval-Only, Brain Full-Stack) within the `QA-05` 12–16 GB VRAM hardware envelope (`HW-LOCAL-12G`, `HW-LOCAL-16G`, `HW-LOCAL-UMA-24G`). The `benchmarks/cognitive-eval/` runner and fixture implementation is owned downstream by `oahcom/AiMemoryBrain#25` against this contract.
 
 ## 2. Six-Dimension Cognitive Memory Evaluation Matrix
 
@@ -41,28 +41,28 @@ All six dimensions MUST be evaluated and signed with an `aimba-eval-snapshot/jcs
 | # | Dimension | Benchmarks / Fixtures | Hard Gate (Zero Tolerance) | Regression & Release Target |
 |---|---|---|---|---|
 | 1 | **Long-Term Multi-Session Recall** | LoCoMo + LongMemEval_S + BEIR | None (`>= BM25` required) | CI regression `<= 1.5%`; Release `Recall@5 >= 0.85`, `NDCG@10 >= 0.78` |
-| 2 | **Temporal Reasoning** | LoCoMo + LongMemEval_S + 3-Tense Fixture | 3-tense confusion `= 0%` | Release accuracy `>= 0.72` |
-| 3 | **Knowledge Update & Conflict Resolution** | MemoryAgentBench + LongMemEval | Silent conflict overwrite `= 0%`; Plan->Fact mis-promotion `= 0%` | Release `Update Acc >= 0.80` |
-| 4 | **Abstention & Anti-Hallucination** | LongMemEval_S `_abs` + LoCoMo adversarial (`AbstentionEnvelope`) | Ungrounded claim rate `= 0%` | Release `Abstention Acc >= 0.85` |
+| 2 | **Temporal Reasoning** | LoCoMo + LongMemEval_S + 3-Tense Fixture | 3-tense confusion `= 0%` | CI regression `<= 2.0%`; Release accuracy `>= 0.72` |
+| 3 | **Knowledge Update & Conflict Resolution** | MemoryAgentBench + LongMemEval | Silent conflict overwrite `= 0%`; Plan->Fact mis-promotion `= 0%` | CI regression `<= 2.0%`; Release `Update Acc >= 0.80` |
+| 4 | **Abstention & Anti-Hallucination** | LongMemEval_S `_abs` + LoCoMo adversarial (`AbstentionEnvelope`) | Ungrounded claim rate `= 0%` | CI regression `<= 2.0%`; Release `Abstention Acc >= 0.85` |
 | 5 | **Selective Forgetting Completeness** | MemoryAgentBench Selective Forgetting + `ForgetFence` | Post-Forget leak `= 0%`; cross-scope leak `= 0%`; Context Remove mutating Canonical `= 0` | 100% zero-residual erasure |
 | 6 | **Token-Accuracy Pareto Efficiency** | LongMemEval_S/M + MemBench | Compression provenance retention `< 100%` forbidden | Prompt tokens `<= 25%` Full-Context at equal or better accuracy |
 
 ## 3. Dual-Domain Separated Snapshot Hash Contract
 
 - **Domain 1 — Internal Context Snapshot (`ContextSnapshotCanonicalization-V1`)**: Binary SHA-256 canonicalization owned by `Owner G` (`06-memory-context`, `AID-2027-067`). V1 byte layout MUST remain strictly frozen with zero breaking byte changes (future evolution uses an explicit V2 slot). Draft files `06-memory-context/zz-draft-snapshot-hash-canonicalization.{en,zh-CN}.md` are designated for formal archival/supersession and MUST NOT be cited by any normative specification.
-- **Domain 2 — Cross-Language Evaluation & Conformance (`aimba-eval-snapshot/jcs-v1`)**: Cross-language deterministic JSON hashing for Rust, Python, and Node evaluation artifacts and `08-bmcp-protocol/tests/conformance/` MUST use `RFC8785-JCS-1.0` (IETF RFC 8785 JCS + SHA-256).
+- **Domain 2 — Cross-Language Evaluation & Conformance (`aimba-eval-snapshot/jcs-v1`)**: Cross-language deterministic JSON hashing for Rust, Python, and Node evaluation artifacts and `08-bmcp-protocol/tests/conformance/` MUST use `RFC8785-JCS-1.0` (IETF RFC 8785 JCS + SHA-256). Every evaluation snapshot artifact MUST declare `schema_id` (`aimba-eval-snapshot/jcs-v1`), `canonicalization` (`RFC8785-JCS-1.0`), `hash_algorithm` (`SHA-256`), `judge_model_id`, `dataset_version`, `baseline_id`, `metrics`, `ci_95_bounds`, and `digest_hex`.
 - **Strict Domain Isolation**: Consumers and CI verifiers MUST NOT cross-substitute Domain 1 binary hashes for Domain 2 JCS digests or vice versa; any cross-domain mismatch or missing `aimba-eval-snapshot/jcs-v1` digest MUST fail closed.
 
 ## 4. Top-Level Authority & Bilingual Parity Closure Rules
 
-To maintain zero file overlap with in-flight PRs in Stage 1, this contract fixes the authoritative reconciliation rules to be applied cleanly to existing root documents in conflict-free Stage 2 commits:
-- **`01-system-architecture/system-quality-attributes.md`**: metadata `authority` MUST resolve to `Canonical` + `Normative` (eliminating the `Non-Canonical` + `Normative` contradiction) with `normative_status` reconciled and EN/zh-CN mirrors synchronized.
+To maintain zero file overlap with in-flight PRs in Stage 1 (and avoid line-number citation drift on existing root documents), this contract fixes the authoritative reconciliation rules to be applied cleanly to existing root documents in conflict-free Stage 2 commits:
+- **`01-system-architecture/system-quality-attributes.md`**: Metadata `authority` MUST resolve to `Canonical` + `Normative` (eliminating the `Non-Canonical` + `Normative` contradiction), with the `evidence_verification` note reconciled against `Approved` status and EN/zh-CN mirrors synchronized.
 - **`01-system-architecture/system-overview.md`**: Duplicate trailing sections MUST be merged, `docs/en` §4.1 duplicate paragraph removed, and `docs/zh-CN` §2 `Owner D/I` division restored.
 - **`ARCHITECTURE_ROADMAP.md`**: Chinese section MUST include translated §1.4 `A1-1 Fail-closed authority rules (FC-1..FC-4)` matching English numbering 1-to-1.
-- **`00-governance/architecture-invariants.md` & `context-implementation-coverage.zh-CN.md`**: Reconcile metadata note vs `Approved`, resolve mirror-only `AID-2026-014` section, and restore non-null `bilingual_counterpart` pointers.
+- **`00-governance/architecture-invariants.md` & `context-implementation-coverage.zh-CN.md`**: Reconcile the `evidence_verification` note vs `Approved`, resolve the mirror-only `AID-2026-014` section, and restore non-null `bilingual_counterpart` pointers.
 
 ## 5. Falsifiable CI Gates
 
-1. **`Gate-CM13-06-A` (Six-Dimension Cognitive Regression Gate)**: Any non-zero rate (`> 0%`) in 3-tense confusion, silent conflict overwrite, Plan->Fact mis-promotion, ungrounded claims, or Post-Forget/cross-scope leak, OR primary dimension regression `> 1.5%–2.0%` below 95% CI, OR missing `aimba-eval-snapshot/jcs-v1` digest MUST fail CI.
+1. **`Gate-CM13-06-A` (Six-Dimension Cognitive Regression Gate)**: Any non-zero rate (`> 0%`) in 3-tense confusion, silent conflict overwrite, Plan->Fact mis-promotion, ungrounded claims, or Post-Forget/cross-scope leak, OR primary dimension regression exceeding the Section 2 95% CI limit (`> 1.5%` for Recall; `> 2.0%` for Temporal/Update/Abstention), OR missing `aimba-eval-snapshot/jcs-v1` digest MUST fail CI.
 2. **`Gate-CM13-06-B` (Dual-Domain Hash Separation Gate)**: Any normative citation of `zz-draft-*`, unauthorized mutation of frozen V1 binary layout, or cross-domain substitution between V1 binary SHA-256 and `RFC8785-JCS-1.0` MUST fail CI.
 3. **`Gate-CM13-06-C` (Authority & Bilingual Section Parity Gate)**: Any root document declaring `Non-Canonical + Normative`, missing bilingual heading parity (e.g., `ROADMAP` §1.4), or stale mirror `Source revision` blob SHA MUST fail CI (`I-23`/`I-24`).
