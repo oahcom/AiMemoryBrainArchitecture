@@ -3039,6 +3039,23 @@ def _is_machine_approval_retirement(root: Path, merge_base: str, rel: str) -> bo
     )
 
 
+def _is_frontmatter_metadata_repair(root: Path, merge_base: str, rel: str) -> bool:
+    """Narrow DM-14 whitelist delegating to scripts/dm14_metadata_repair.py."""
+    try:
+        from dm14_metadata_repair import is_frontmatter_metadata_repair
+    except ImportError:
+        from scripts.dm14_metadata_repair import is_frontmatter_metadata_repair
+    return is_frontmatter_metadata_repair(
+        root,
+        merge_base,
+        rel,
+        git_fn=git,
+        check_document_fn=check_document,
+        check_scope_and_relations_fn=check_scope_and_relations,
+        schema_file=SCHEMA_FILE,
+    )
+
+
 def historical_archive_change_errors(root: Path, base_ref: str) -> list[str]:
     """DM-14 content integrity for historical-archive."""
     return _archive_change_errors(
@@ -3049,6 +3066,7 @@ def historical_archive_change_errors(root: Path, base_ref: str) -> list[str]:
         git_fn=git,
         historical_archive_path_fn=historical_archive_path,
         check_document_fn=check_document,
+        check_scope_and_relations_fn=check_scope_and_relations,
     )
 
 
