@@ -10,6 +10,10 @@ class FakeIssueClient:
         self.issues, self.labels, self.comments, self.closed_issue_calls, self.pull_requests = (
             {1: {"state": "open"}, 2: {"state": "open"}}, {1: set(), 2: set()}, {1: [], 2: []}, [], []
         )
+        self.compare_response = None
+        self.compare_calls = []
+        self.pulls_by_sha = None
+        self.label_ops = []
     def get_issue(self, n):
         return self.issues.get(n)
     def list_labels(self, n):
@@ -19,11 +23,20 @@ class FakeIssueClient:
     def add_comment(self, n, body):
         self.comments[n].append(body)
     def add_label(self, n, label):
+        self.label_ops.append(("add", n, label))
         self.labels[n].add(label)
     def remove_label(self, n, label):
+        self.label_ops.append(("remove", n, label))
         self.labels[n].discard(label)
-    def pulls_for_commit(self, _sha):
+    def pulls_for_commit(self, sha):
+        if self.pulls_by_sha is not None:
+            return list(self.pulls_by_sha.get(sha, []))
         return list(self.pull_requests)
+    def compare_commits(self, base, head):
+        self.compare_calls.append((base, head))
+        if self.compare_response is None:
+            return {"status": "ahead", "total_commits": 0, "commits": []}
+        return dict(self.compare_response)
     def close_issue(self, n):
         self.closed_issue_calls.append(n)
         self.issues[n]["state"] = "closed"
@@ -117,6 +130,13 @@ class LifecycleTestSuite(unittest.TestCase):
         self.assertIs(conc.get("cancel-in-progress"), False)
         self.assertIn("github.event.pull_request.number", str(conc.get("group", "")))
         self.assertIn("inputs.pr_number", str(conc.get("group", "")))
+        validate_steps = doc["jobs"]["validate-pr-issue-link"]["steps"]
+        val_step = next(s for s in validate_steps if s.get("name") == "Validate PR-Issue linkage with trusted validator")
+        self.assertEqual(val_step["env"].get("GITHUB_TOKEN"), "${{ secrets.GITHUB_TOKEN }}")
+        for job in doc["jobs"].values():
+            for step in job.get("steps", []):
+                if str(step.get("uses", "")).startswith("actions/checkout@"):
+                    self.assertIs(step.get("with", {}).get("persist-credentials"), False)
         for repo in ("attacker/fork", None):
             with self.assertRaisesRegex(lc.ValidationError, "head repository must match"):
                 lc.require_same_repo_head({"pull_request": {"head": {"repo": {"full_name": repo} if repo else None}}}, REPO)
@@ -146,6 +166,96 @@ class LifecycleTestSuite(unittest.TestCase):
         c2 = InterleavingClient(lambda cli: lc.LifecycleSyncEngine(cli).sync(make_event("released_to_main")))
         lc.LifecycleSyncEngine(c2).sync(make_event("linked_in_review"))
         self.assertEqual(c2.labels[1] & lc.STATUS_LABELS, {lc.STAGE_LABELS["released_to_main"]})
+
+    def test_add_before_remove_label_transition_and_no_silent_swallow(self):
+        c = FakeIssueClient()
+        c.labels[1].add("issue-sync:in-review")
+        lc.LifecycleSyncEngine(c).sync(make_event("integrated_daily_branch"))
+        self.assertEqual(c.labels[1], {"issue-sync:integrated"})
+        self.assertEqual(
+            c.label_ops,
+            [("add", 1, "issue-sync:integrated"), ("remove", 1, "issue-sync:in-review")],
+        )
+
+        class FailingAddClient(FakeIssueClient):
+            def add_label(self, n, label):
+                raise lc.GitHubAPIError("simulated 500 on add_label")
+
+        fc = FailingAddClient()
+        fc.labels[1].add("issue-sync:in-review")
+        with self.assertRaisesRegex(lc.GitHubAPIError, "simulated 500"):
+            lc.LifecycleSyncEngine(fc).sync(make_event("integrated_daily_branch"))
+        self.assertEqual(fc.labels[1], {"issue-sync:in-review"})
+
+        class FailingCommentClient(FakeIssueClient):
+            def add_comment(self, n, body):
+                raise lc.GitHubAPIError("simulated 502 on add_comment")
+
+        fcc = FailingCommentClient()
+        fcc.labels[1].add("issue-sync:in-review")
+        with self.assertRaisesRegex(lc.GitHubAPIError, "simulated 502"):
+            lc.LifecycleSyncEngine(fcc).sync(make_event("integrated_daily_branch"))
+        self.assertIn("issue-sync:in-review", fcc.labels[1])
+        self.assertIn("issue-sync:integrated", fcc.labels[1])
+
+    def test_sync_push_compare_api_over_20_commits_and_boundaries(self):
+        before_sha = "1" * 40
+        shas = [f"{i:040x}" for i in range(1, 26)]
+        after_sha = shas[-1]
+        pc = FakeIssueClient()
+        pc.compare_response = {
+            "status": "ahead",
+            "total_commits": 25,
+            "commits": [{"sha": s} for s in shas],
+        }
+        pc.pulls_by_sha = {shas[23]: [_pr("Closes #2", "release/2026-12-12", True, num=205, merge_sha=shas[23])]}
+        payload = {
+            "ref": "refs/heads/release/2026-12-12",
+            "before": before_sha,
+            "after": after_sha,
+            "forced": False,
+            "commits": [{"id": s} for s in shas[:20]],
+            "head_commit": {"id": after_sha},
+        }
+        rc = run_main(payload, {"GITHUB_EVENT_NAME": "push", "GITHUB_TOKEN": "t", "GITHUB_REPOSITORY": REPO}, pc)
+        self.assertEqual(rc, 0)
+        self.assertEqual(pc.compare_calls, [(before_sha, after_sha)])
+        self.assertEqual(pc.labels[2], {lc.STAGE_LABELS["integrated_daily_branch"]})
+        self.assertEqual(len(pc.comments[2]), 1)
+
+        # Truncated compare response must fail closed.
+        pc_trunc = FakeIssueClient()
+        pc_trunc.compare_response = {"status": "ahead", "total_commits": 300, "commits": [{"sha": s} for s in shas]}
+        self.assertEqual(run_main(payload, {"GITHUB_EVENT_NAME": "push", "GITHUB_TOKEN": "t", "GITHUB_REPOSITORY": REPO}, pc_trunc), 1)
+
+        # Force-push must fail closed.
+        forced_payload = dict(payload, forced=True)
+        self.assertEqual(run_main(forced_payload, {"GITHUB_EVENT_NAME": "push", "GITHUB_TOKEN": "t", "GITHUB_REPOSITORY": REPO}, pc), 1)
+
+        # Diverged compare status must fail closed.
+        pc_div = FakeIssueClient()
+        pc_div.compare_response = {"status": "diverged", "total_commits": 1, "commits": [{"sha": after_sha}]}
+        self.assertEqual(run_main(payload, {"GITHUB_EVENT_NAME": "push", "GITHUB_TOKEN": "t", "GITHUB_REPOSITORY": REPO}, pc_div), 1)
+
+        # Deleted branch (after == ZERO_SHA) must fail closed.
+        del_payload = dict(payload, after=lc.ZERO_SHA)
+        self.assertEqual(run_main(del_payload, {"GITHUB_EVENT_NAME": "push", "GITHUB_TOKEN": "t", "GITHUB_REPOSITORY": REPO}, pc), 1)
+
+        # Initial branch push hitting 20-commit webhook cap without base SHA must fail closed.
+        init_cap_payload = dict(payload, before=lc.ZERO_SHA)
+        self.assertEqual(run_main(init_cap_payload, {"GITHUB_EVENT_NAME": "push", "GITHUB_TOKEN": "t", "GITHUB_REPOSITORY": REPO}, pc), 1)
+
+    def test_github_client_compare_commits_paginates(self):
+        page1 = json.dumps({"status": "ahead", "total_commits": 105, "commits": [{"sha": f"{i:040x}"} for i in range(100)]}).encode()
+        page2 = json.dumps({"status": "ahead", "total_commits": 105, "commits": [{"sha": f"{i:040x}"} for i in range(100, 105)]}).encode()
+        r1, r2 = mock.MagicMock(), mock.MagicMock()
+        r1.__enter__.return_value.read.return_value = page1
+        r2.__enter__.return_value.read.return_value = page2
+        with mock.patch("scripts.ci.pr_issue_lifecycle.urlreq.urlopen", side_effect=[r1, r2]) as u:
+            res = lc.GitHubIssueClient(REPO, token="tok").compare_commits("1" * 40, "2" * 40)
+            self.assertEqual(u.call_count, 2)
+            self.assertEqual(res["total_commits"], 105)
+            self.assertEqual(len(res["commits"]), 105)
 
 if __name__ == "__main__":
     unittest.main()

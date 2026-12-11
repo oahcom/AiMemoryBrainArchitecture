@@ -28,6 +28,7 @@ from pathlib import Path
 from typing import Any, Callable, Mapping, Sequence
 
 DEFAULT_CONFIG_PATH = Path(__file__).resolve().parent / "config" / "release-owners.json"
+DEFAULT_APPROVAL_SCHEMA_PATH = Path(__file__).resolve().parents[2] / "00-governance" / "schemas" / "aimba-release-approval.schema.json"
 DEFAULT_GLOBAL_CONTRACT_PATH = "14-ai-development/prompts/global/chatgpt-session-contract-v2.en.md"
 _GLOBAL_CONTRACT_V2_FALLBACK = (
     "# Global ChatGPT Session Contract v2 (Authoritative Reference)\n"
@@ -43,7 +44,18 @@ APPROVAL_BLOCK_RE = re.compile(
     re.IGNORECASE,
 )
 KV_RE = re.compile(r"^\s*([a-zA-Z0-9_-]+)\s*:\s*(.*?)\s*$")
-_ALLOWED_APPROVAL_KEYS = frozenset({"owner", "release_sha", "session_id", "verdict", "rejected_prs", "summary"})
+
+
+def load_approval_schema(schema_path: Path = DEFAULT_APPROVAL_SCHEMA_PATH) -> dict[str, Any]:
+    """Load the single-source-of-truth AIMBA_RELEASE_APPROVAL JSON Schema."""
+    with schema_path.open("r", encoding="utf-8") as fh:
+        schema = json.load(fh)
+    if not isinstance(schema, dict) or not isinstance(schema.get("properties"), dict):
+        raise ValueError(f"Invalid AIMBA_RELEASE_APPROVAL schema at {schema_path}")
+    return schema
+
+
+_ALLOWED_APPROVAL_KEYS = frozenset(load_approval_schema()["properties"].keys())
 PR_NUM_RE = re.compile(r"#?(\d+)")
 _FENCE_LINE_RE = re.compile(r"^\s*(`{3,}|~{3,})(.*)$")
 _TRAILING_FENCED_APPROVAL_RE = re.compile(
@@ -216,6 +228,17 @@ class OwnerApproval:
     verdict: str  # "APPROVE" | "REJECT"
     rejected_prs: tuple[int, ...] = ()
     summary: str = ""
+
+    def to_dict(self) -> dict[str, Any]:
+        """Serialize to the canonical AIMBA_RELEASE_APPROVAL JSON Schema object."""
+        return {
+            "owner": self.owner,
+            "release_sha": self.release_sha,
+            "session_id": self.session_id,
+            "verdict": self.verdict,
+            "rejected_prs": list(self.rejected_prs),
+            "summary": self.summary,
+        }
 
 
 @dataclass(frozen=True)

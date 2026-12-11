@@ -1135,5 +1135,72 @@ class ReleaseApprovalTestCase(unittest.TestCase):
                 self.assertEqual(parsed.rejected_prs, expected)
 
 
+class ReleaseApprovalSchemaContractTests(unittest.TestCase):
+    """Bidirectional SSOT contract tests between aimba-release-approval.schema.json and release_approval.py."""
+
+    def test_schema_keys_match_runtime_allowed_keys_exactly(self) -> None:
+        schema = ra.load_approval_schema()
+        prop_keys = frozenset(schema["properties"].keys())
+        req_keys = frozenset(schema["required"])
+        self.assertEqual(prop_keys, req_keys)
+        self.assertEqual(prop_keys, ra._ALLOWED_APPROVAL_KEYS)
+        self.assertEqual(
+            prop_keys,
+            frozenset({"owner", "release_sha", "session_id", "verdict", "rejected_prs", "summary"}),
+        )
+
+    def test_parsed_approvals_validate_against_json_schema_and_negatives_fail(self) -> None:
+        from jsonschema import Draft202012Validator, ValidationError
+
+        schema = ra.load_approval_schema()
+        validator = Draft202012Validator(schema)
+        sid = "55555555-5555-4555-8555-555555555555"
+
+        approve_text = (
+            f"AIMBA_RELEASE_APPROVAL:\nowner: D\nrelease_sha: {SHA}\n"
+            f"session_id: {sid}\nverdict: APPROVE\nrejected_prs: none\n"
+            "summary: Verified storage durability invariants across release candidate.\n"
+        )
+        approve_obj, reason = ra.parse_owner_approval(
+            approve_text,
+            expected_owner="D",
+            expected_sha=SHA,
+            expected_session_id=sid,
+            require_expected_session_id=True,
+        )
+        self.assertIsNotNone(approve_obj, reason)
+        assert approve_obj is not None
+        validator.validate(approve_obj.to_dict())
+
+        reject_text = (
+            f"AIMBA_RELEASE_APPROVAL:\nowner: I\nrelease_sha: {SHA}\n"
+            f"session_id: {sid}\nverdict: REJECT\nrejected_prs: #3944, #3945\n"
+            "summary: Security gate defect requires remediation before promotion.\n"
+        )
+        reject_obj, reason = ra.parse_owner_approval(
+            reject_text,
+            expected_owner="I",
+            expected_sha=SHA,
+            expected_session_id=sid,
+            require_expected_session_id=True,
+        )
+        self.assertIsNotNone(reject_obj, reason)
+        assert reject_obj is not None
+        validator.validate(reject_obj.to_dict())
+
+        invalid_payloads = [
+            {**approve_obj.to_dict(), "signed_sha": SHA},
+            {**approve_obj.to_dict(), "rejected_prs": [3944]},
+            {**reject_obj.to_dict(), "rejected_prs": []},
+            {**approve_obj.to_dict(), "owner": "Z"},
+            {**approve_obj.to_dict(), "release_sha": "not-a-sha"},
+            {**approve_obj.to_dict(), "summary": ""},
+        ]
+        for bad in invalid_payloads:
+            with self.subTest(bad=bad):
+                with self.assertRaises(ValidationError):
+                    validator.validate(bad)
+
+
 if __name__ == "__main__":
     unittest.main()
