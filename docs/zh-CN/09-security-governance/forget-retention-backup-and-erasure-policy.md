@@ -5,7 +5,7 @@ document_metadata:
   steward: "user-authorized operator (delegated by account owner)"
   lifecycle:
     approval:
-      decision_status: Approved
+      decision_status: Under-Review
       approver: "Architecture Governance"
       decision_date: "2026-12-01"
       approved_version:
@@ -47,11 +47,14 @@ document_metadata:
 ---
 # Forget、保留、备份与物理擦除政策
 
+- 源文件版本：c08ef83070ce6a62c78a897df3b410d12fb1990c
+- 源规范：[09-security-governance/forget-retention-backup-and-erasure-policy.md](../../../09-security-governance/forget-retention-backup-and-erasure-policy.md)；本文件和英文文件均为镜像。
+
 ## 中文镜像状态
 
-本文件覆盖授权、保留/法律保留、备份与外部副本，以及物理擦除要求。全局完成政策归 I；D 仍独占逻辑 Fence。
+本文件覆盖授权、保留/法律保留、备份与外部副本，以及物理擦除要求。全局完成政策归 I；D 仍独占逻辑 Fence。§3 与 §21 的 I 域全局状态机与 `01-system-architecture/forget-fence-and-completion-contract.md` §7.1 的 D 域操作阶段保持多对一双层对齐（`Requested → FenceEstablished → InventoryOpen` 顺序不可颠倒，严格区分 D 域局部规范抑制完成 `CanonicalSuppressionComplete` 与 I 域全局完成边界，`Blocked` 属 D 域运行态阻断而非 I 域全局终态）。
 
-**翻译状态：** 本镜像目前提供中文标题与摘要；为防止未经审定的政策译文被误认为权威，下方保留英文 canonical 正文。完整中文逐段译文及语义一致性尚未完成独立审核。本文件为 Informative，不得单独作为中文规范性依据。
+**翻译状态：** 本镜像提供中文标题、摘要以及本次新增的 §3、§21 规范性对齐条款中文译文；为防止未经审定的历史政策译文被误认为权威，其余存量条款保留英文 canonical 正文。完整中文逐段译文及语义一致性尚未完成独立审核。本文件为 Informative，不得单独作为中文规范性依据。
 
 ---
 
@@ -88,9 +91,16 @@ These states are separate. `Suppressed` does not mean `Cleaned`; `Cleaned` does 
 
 A request is authenticated and authorized against subject rights, resource ownership, scope, purpose, retention, legal hold and delegation. A request can be denied, narrowed, deferred or approved. A successful approval creates a durable operation linked to D's canonical `ForgetOperationId` and monotonically ordered `ForgetFence`.
 
-Recommended high-level phases:
+推荐高层阶段（与 §3.1 及 §21 对齐的 I 域全局顺序）：
 
-`Requested → Authorized → SuppressionCommitted → InventorySealed → CleanupInProgress → CompletionEvaluated → Completed | CompletedWithPolicyException | Failed | Cancelled`
+`Requested → Authorized → InventorySealed → (SuppressionPending) → SuppressionEstablished → CleanupInProgress → CompletionEvaluated → Completed | CompletedWithPolicyException | Failed | Cancelled`
+
+与 `01-system-architecture/forget-fence-and-completion-contract.md` §7 及下文 §21 的跨层对齐规范：
+- `Authorized` 是 §21 `Requested` 退出条件中的鉴权准入里程碑（位于 D 域建立围栏之前），而非独立的 §21 枚举状态。
+- `SuppressionCommitted` 是 D 域的立即围栏提交里程碑（`01` §7 `FenceEstablished`），与 I 域全局状态 `SuppressionEstablished` 不同。在 I 平面上，I 域 MUST 先签署 `InventorySealed` 方可进入非枚举的 §3.1 `SuppressionPending` 等待子状态，且仅当已签署 `InventorySealed`、D 域 `SuppressionCommitted`（`FenceEstablished`）及全部强制边界确认均达成后，方可进入 `SuppressionEstablished`。
+- D 域操作阶段顺序（`Requested → FenceEstablished → InventoryOpen → BarrierDraining → TargetReconciliation → CanonicalSuppressionComplete`）要求先建立立即抑制围栏（`FenceEstablished`）再打开依赖盘点（`InventoryOpen`），而 §21 表达的是 I 域全局编排视角（`InventorySealed` → `SuppressionEstablished`，在所有必需域确认前按 §3.1 维持 `SuppressionPending`）；D 域先建围栏再开盘点的顺序 MUST NOT 被颠倒。
+- `Cancelled` 为行政中止/撤回别名，统一收敛至 §21 `Failed`（或准入前 `Rejected`），并保留不可擦除审计记录。
+- D 域 `Blocked` 是关联非终态挂起（`CleanupInProgress`、`ExternalCopyPending`、`BackupPending` 或 `Reopened`）的操作阶段，MUST NOT 被视为 I 域全局终态。
 
 The operation phase is not the Memory lifecycle. D's canonical lifecycle semantics remain authoritative. A request cannot be marked completed merely because a canonical Memory lifecycle field changed or a tombstone exists.
 
@@ -101,7 +111,7 @@ At the suppression linearization point:
 - Every read/write/derivation/dereference/delivery path checks the fence before disclosure or commit.
 - E/F/G/H stop exposing or applying affected content, including in-flight work that has not crossed its irreversible boundary.
 - New dependencies cannot be registered against a sealed target without being included in a reopened/reconciled inventory and barrier.
-- If any mandatory enforcement domain cannot confirm fence visibility, the global status is `SuppressionPending`, not successful suppression.
+- **进入 `SuppressionPending` 的先封存前置条件（Seal-first prerequisite）：** I 域 MUST 先签署并持久化确立 `InventorySealed`，方可进入 `SuppressionPending`；缺失或无效的清单封存证据 MUST 阻断进入 `SuppressionPending`（维持 I 域 `Requested → InventorySealed → (SuppressionPending) → SuppressionEstablished` 的先封存顺序，同时不改变 D 域独立的先围栏顺序 `Requested → FenceEstablished → InventoryOpen`）。在 `InventorySealed` 签署后，若 D 域 `FenceEstablished` 提交或任一强制执行域的围栏可见性确认尚未就绪，全局状态维持非终态 `SuppressionPending` 而非抑制成功；仅当已签署的 `InventorySealed` 与 D 域已提交围栏及全部强制边界确认均达成后，方可进入 `SuppressionEstablished`。
 
 The target can be hidden before all replicas/indexes finish cleanup, but no caller may be told that cleanup or physical erasure is complete.
 
@@ -384,6 +394,8 @@ A retained backup is **BackupPending** or an explicitly approved **PolicyExcepti
 | Reinstatement — DECIDED | A previously revoked, forgotten, suppressed or otherwise invalidated entity is requested for restoration | Phase 1 禁止静默恢复；恢复必须以新 provenance 追加新 Revision / Claim（append-only），不得复活旧实体 | New Revision / Claim identity, new provenance, append-only record and authorization evidence |
 
 Transitions are monotonic in audit history. A terminal state is not silently edited. A later target discovery, inventory epoch change affecting coverage, invalid ACK, expired exception, failed restore suppression or evidence-integrity failure creates a new evaluation and Reopened state. Reopened does not erase the prior result; it marks the previous result superseded for current assurance.
+
+**D/I 双层对齐说明：** 本 §21 I 域全局状态机与 `01-system-architecture/forget-fence-and-completion-contract.md` §7.1 中的 D 域操作阶段之间为**多对一**映射（而非一对一映射）：`Requested` 对应 D 域 `Requested`（`Authorized` 为其准入里程碑）；`InventorySealed` 与 `SuppressionEstablished`（§3.1 中的 `SuppressionPending` 仅为二者之间的非 §21 枚举等待子状态，非独立 §21 枚举成员）反映 I 域全局封存/确认视图，且不得颠倒 D 域 `FenceEstablished → InventoryOpen` 顺序；`BarrierPending` 对应 `BarrierDraining`；`TargetCleanupPending`、`ExternalCopyPending` 与 `BackupPending` 三个对账态多对一映射至 D 域 `TargetReconciliation`；`CompletionEvaluated`、`Completed` 与 `CompletedWithPolicyException` 三个评估/终态多对一映射至 D 域 `CanonicalSuppressionComplete`，并严格区分 D 域局部规范抑制完成边界（`CanonicalSuppressionComplete`）与 I 域全局完成边界（`Completed` / `CompletedWithPolicyException` 须在 I 域聚合衍生目标、外部副本、备份与例外证据并通过 §22 全局完成硬阻断检查后方可达成）。`Failed`（含准入前 `Rejected` 与 §3 `Cancelled`）对应 D 域 `Failed`；D 域 `Blocked` 仅是关联非终态挂起/重开状态（`ExternalCopyPending`、`BackupPending`、`Reopened`）的操作阶段，并非 I 域全局终态。
 
 ### 22. Global completion hard stops
 

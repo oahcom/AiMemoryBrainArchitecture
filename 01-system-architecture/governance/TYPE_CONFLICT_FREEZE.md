@@ -1,8 +1,55 @@
+---
+document_metadata:
+  steward: "Architecture Governance"
+  domain: "architecture"
+  role: "reference"
+  lifecycle:
+    approval:
+      decision_status: "Draft"
+      approver: null
+      decision_date: null
+      approved_version: null
+      approval_scope:
+        type: "Full-document"
+      approval_applicability: "Not-Applicable-To-Current-Version"
+      evidence_reference: []
+      revocation: null
+    evidence_verification:
+      verification_status: "Unverified"
+      last_verified_date: null
+      last_verification_note: null
+    usage_status: "Active"
+    modification_status: "Modified"
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: "Non-Canonical"
+    canonical_scope: "Public Type Ownership Registry"
+    canonical_scope_id: "architecture/public-type-ownership"
+    canonical_scope_keywords:
+      - "public-types"
+      - "type-ownership"
+    canonical_conflict_status: "None"
+    canonical_conflict_resolution: null
+    normative_status: "Normative"
+  bilingual_counterpart:
+    source: null
+    en: null
+    zh-CN: null
+    mirrors: []
+---
+
 # Public Type Conflict Freeze Register
 
 - Document ID: ARCH-TYPE-CONFLICT-FREEZE-001
 - Version: 1.0
-- Status: DECIDED
+- Status: DECIDED (Pure-Architecture Logical Ownership Frozen; Crate Migration `planned`; frontmatter `Draft` pending formal provenance record)
 
 ## 1. 冻结声明 / Freeze Declaration
 
@@ -29,6 +76,8 @@ English:
 Upon integration of this document, the public type names and ownership decisions for R01–R10 are frozen. Subsequent changes require written Owner approval. This freeze does not mean implementation has occurred. All ten groups remain `planned`.
 
 ## 2. 保留名清单 / Retained Names
+
+**跨文档权威优先声明（`#3141` / `#3097`）：** 本文档与 `01-system-architecture/governance/TYPE_OWNERSHIP.md`（`ARCH-TYPE-OWNERSHIP-001`）是 `R01–R10`（含 `R08 IndexWatermark -> 05-memory-runtime / memory-runtime` 与 `R09 PermissionEpoch -> 09-security-governance / memory-authorization`）的**唯一逻辑类型归属权威源**，优先于 `13-engineering-decisions/architecture-freeze-v3-contract.md` §3.1 中的历史参考工作区表记述。
 
 以下路径为最终保留的公共名称。
 
@@ -200,6 +249,8 @@ English:
 The P3 gate must reject duplicate ownership, missing ownership, independent duplicate definitions, copied types that simulate unification, unauthorized serialization changes, and status misrepresentation.
 
 ## 7. 门禁接口契约 / Gate Interface Contract
+
+**当前状态披露（`#3141`）：** 机检文件 `architecture/type-ownership.yaml` 当前尚未落地仓库（受 `scripts/ci/check_repository_hygiene.py` 新文件准入白名单约束，须由独立 CI 车道 PR 补建并接入）。在 `architecture/type-ownership.yaml` 正式接入前，不得将其宣称为已生效 CI 门禁；`01-system-architecture/governance/TYPE_OWNERSHIP.md` 与本文档为唯一可核验权威基线。
 
 P3 车道负责建立：
 

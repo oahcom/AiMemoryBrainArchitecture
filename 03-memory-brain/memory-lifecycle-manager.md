@@ -90,7 +90,7 @@ No event ingestion, extraction, retrieval ranking, context planning, global perm
 
 ## 6. Data Model
 
-Lifecycle vocabulary for Memory: Candidate, Consolidated, Active, Superseded, Archived, Forgotten. A Forget request first creates an operation and suppression fence; Forgotten is the terminal logical state after required in-scope targets meet policy completion criteria. The temporary Forgetting state belongs to ForgetOperation, not an additional permanent Memory lifecycle state.
+Lifecycle vocabulary for Memory: Candidate, Consolidated, Active, Superseded, Archived, Forgotten. A Forget request first creates an operation and suppression fence; Forgotten is the terminal logical state after required in-scope targets meet policy completion criteria. The temporary Forgetting state belongs to ForgetOperation, not an additional permanent Memory lifecycle state. `MemoryLifecycle` and `ForgetOperation` remain strictly orthogonal axes (aligned with `#3198` and `#3222`): D-domain `ForgetOperation` operational phases (`Requested → FenceEstablished → InventoryOpen → BarrierDraining → TargetReconciliation → CanonicalSuppressionComplete`, plus operational `Blocked` and `Failed`) and I-domain global states (`09-security-governance/forget-retention-backup-and-erasure-policy.md` §3 and §21) follow the authoritative two-layer mapping in `01-system-architecture/forget-fence-and-completion-contract.md` §7.1, where D-domain `Blocked` is an operational phase rather than a `MemoryLifecycle` state or an I-domain global terminal state.
 
 Keep independent dimensions:
 - Epistemic status: Observed, Reported, Inferred, Verified, Disputed, Retracted.
