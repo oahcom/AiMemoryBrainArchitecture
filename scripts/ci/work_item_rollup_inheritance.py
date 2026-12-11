@@ -156,29 +156,55 @@ def fetch_pr_for_branch(
     return result
 
 
-def _extract_manifest_aid(data: object) -> str | None:
-    if not isinstance(data, dict):
+def _extract_manifest_aid(
+    data: object,
+    *,
+    incomplete_cls: type[Exception],
+) -> str | None:
+    if data is None:
         return None
+    if not isinstance(data, dict):
+        raise incomplete_cls("manifest content is not a mapping")
+    candidates: list[tuple[str, object]] = []
     for field in ("work_item_id", "aid"):
         value = data.get(field)
-        if isinstance(value, str) and AID_ID_RE.match(value):
-            return value
+        if value is not None:
+            candidates.append((field, value))
     nested = data.get("work_item")
     if isinstance(nested, dict):
         proposed_id = nested.get("proposed_id")
-        expected_status = "coordinator_verified_unique_see_identifier_evidence"
-        expected_record_type = "STAGE_0_WORK_ITEM_REGISTRATION"
-        if (
-            isinstance(proposed_id, str)
-            and AID_ID_RE.match(proposed_id)
-            and nested.get("identifier_status") == expected_status
-            and (
+        if proposed_id is not None:
+            expected_status = "coordinator_verified_unique_see_identifier_evidence"
+            expected_record_type = "STAGE_0_WORK_ITEM_REGISTRATION"
+            record_type_ok = (
                 "record_type" not in data
                 or data.get("record_type") == expected_record_type
             )
-        ):
-            return proposed_id
-    return None
+            identifier_status_ok = (
+                nested.get("identifier_status") == expected_status
+            )
+            if record_type_ok and identifier_status_ok:
+                candidates.append(("work_item.proposed_id", proposed_id))
+            elif not candidates:
+                raise incomplete_cls(
+                    "manifest work_item.proposed_id is not an authorized identity"
+                )
+    if not candidates:
+        return None
+    for field, value in candidates:
+        if not (isinstance(value, str) and AID_ID_RE.match(value)):
+            raise incomplete_cls(
+                f"manifest {field} is not a valid work-item id: {value!r}"
+            )
+    distinct_ids = {str(value) for _, value in candidates}
+    if len(distinct_ids) != 1:
+        declarations = ", ".join(
+            f"{field}={value!r}" for field, value in candidates
+        )
+        raise incomplete_cls(
+            f"conflicting work-item identity declarations: {declarations}"
+        )
+    return next(iter(distinct_ids))
 
 
 def _fetch_manifest_aid(
@@ -218,7 +244,7 @@ def _fetch_manifest_aid(
         raise incomplete_cls(
             f"manifest {filename} at {ref_sha} is not a mapping"
         )
-    return _extract_manifest_aid(data)
+    return _extract_manifest_aid(data, incomplete_cls=incomplete_cls)
 
 
 def fetch_open_pr_work_items(
@@ -318,7 +344,17 @@ def fetch_open_pr_work_items(
                     if head_aid != base_aid:
                         aids.add(head_aid)
                 else:
-                    aids.add(match.group("aid"))
+                    if not head_sha:
+                        raise incomplete_cls(
+                            f"pull request #{pr_num} {status} {filename} but "
+                            "head SHA is missing; cannot verify declared "
+                            "work-item ID"
+                        )
+                    head_aid = _fetch_manifest_aid(
+                        repository, filename, head_sha, incomplete_cls=incomplete_cls
+                    )
+                    if head_aid is not None:
+                        aids.add(head_aid)
             if len(files) < 100:
                 break
             if file_page >= MAX_PR_FILES_PAGES:
@@ -492,11 +528,13 @@ def disambiguate_rollup_pr_bound_events(
                 "requires every other bound PR to be CLOSED (unmerged)",
             )
 
-    predecessor_pr = other_prs[0] if other_prs else None
+    # Pass effective_pull_request=None so rollup_inheritance_authorises
+    # independently resolves and verifies the authoritative source PR via
+    # claim_pr_fn (including legacy claims without a numeric pull_request_number).
     ok, reason = rollup_inheritance_authorises(
         work_item_id=work_item_id,
         record=record,
-        effective_pull_request=predecessor_pr,
+        effective_pull_request=None,
         current_pull_request=current_pull_request,
         pull_request_head_ref=pull_request_head_ref,
         repository=repository,

@@ -723,6 +723,156 @@ class FetchOpenPrWorkItemsTests(unittest.TestCase):
                     REPO, incomplete_cls=TestIncomplete
                 )
 
+    def test_added_renamed_copied_manifest_uses_content_id_not_directory(
+        self,
+    ) -> None:
+        import base64
+        import work_item_rollup_inheritance as rollup
+        from unittest import mock
+
+        class TestIncomplete(RuntimeError):
+            pass
+
+        def b64(content: str) -> dict:
+            return {
+                "encoding": "base64",
+                "content": base64.b64encode(content.encode("utf-8")).decode("ascii"),
+            }
+
+        for idx, file_status in enumerate(("added", "renamed", "copied"), start=1):
+            head_sha = f"{idx}" * 40
+            manifest_path = "14-ai-development/work-items/AID-2027-100/manifest.yaml"
+
+            def fake_api(
+                api_path: str,
+                *,
+                incomplete_cls: type[Exception],
+                _status: str = file_status,
+                _head: str = head_sha,
+                _path: str = manifest_path,
+                **_kwargs,
+            ):
+                if api_path.startswith(f"/repos/{REPO}/pulls?"):
+                    return [
+                        {
+                            "number": 4010,
+                            "base": {"sha": "0" * 40},
+                            "head": {"sha": _head},
+                        }
+                    ]
+                if api_path.startswith(f"/repos/{REPO}/pulls/4010/files?"):
+                    return [{"filename": _path, "status": _status}]
+                if f"/contents/{_path}?ref={_head}" in api_path:
+                    return b64("work_item_id: AID-2027-200\ntitle: mismatched dir\n")
+                raise AssertionError(f"unexpected API path: {api_path}")
+
+            with self.subTest(status=file_status):
+                with mock.patch.object(
+                    rollup, "github_api_json", side_effect=fake_api
+                ):
+                    result = rollup.fetch_open_pr_work_items(
+                        REPO, incomplete_cls=TestIncomplete
+                    )
+                self.assertEqual(result, {4010: {"AID-2027-200"}})
+                authorized, _reason = rollup.rollup_inheritance_authorises(
+                    work_item_id="AID-2027-200",
+                    record={
+                        "work_item_id": "AID-2027-200",
+                        "status": "CLAIMED",
+                        "claim": {"pull_request_number": 3001},
+                    },
+                    effective_pull_request=3001,
+                    current_pull_request=3999,
+                    pull_request_head_ref="rollup/test-r1",
+                    repository=REPO,
+                    pr_state_fn=lambda _pr, _repo: "CLOSED",
+                    claim_pr_fn=lambda _claim, _repo: (3001, "recorded"),
+                    open_pr_work_items_fn=lambda: result,
+                )
+                self.assertFalse(authorized)
+
+    def test_added_manifest_conflicting_identities_fails_closed(self) -> None:
+        import base64
+        import work_item_rollup_inheritance as rollup
+        from unittest import mock
+
+        class TestIncomplete(RuntimeError):
+            pass
+
+        head_sha = "9" * 40
+        manifest_path = "14-ai-development/work-items/AID-2027-100/manifest.yaml"
+        encoded = base64.b64encode(
+            b"work_item_id: AID-2027-100\naid: AID-2027-200\n"
+        ).decode("ascii")
+
+        def fake_api(api_path: str, *, incomplete_cls: type[Exception], **_kwargs):
+            if api_path.startswith(f"/repos/{REPO}/pulls?"):
+                return [{"number": 4011, "base": {"sha": "8" * 40}, "head": {"sha": head_sha}}]
+            if api_path.startswith(f"/repos/{REPO}/pulls/4011/files?"):
+                return [{"filename": manifest_path, "status": "added"}]
+            if f"/contents/{manifest_path}?ref={head_sha}" in api_path:
+                return {"encoding": "base64", "content": encoded}
+            raise AssertionError(f"unexpected API path: {api_path}")
+
+        with mock.patch.object(rollup, "github_api_json", side_effect=fake_api):
+            with self.assertRaises(TestIncomplete) as ctx:
+                rollup.fetch_open_pr_work_items(
+                    REPO, incomplete_cls=TestIncomplete
+                )
+        self.assertIn("conflicting work-item identity", str(ctx.exception))
+
+    def test_added_manifest_missing_head_sha_fails_closed(self) -> None:
+        import work_item_rollup_inheritance as rollup
+        from unittest import mock
+
+        class TestIncomplete(RuntimeError):
+            pass
+
+        manifest_path = "14-ai-development/work-items/AID-2027-100/manifest.yaml"
+
+        def fake_api(api_path: str, *, incomplete_cls: type[Exception], **_kwargs):
+            if api_path.startswith(f"/repos/{REPO}/pulls?"):
+                return [{"number": 4012}]
+            if api_path.startswith(f"/repos/{REPO}/pulls/4012/files?"):
+                return [{"filename": manifest_path, "status": "added"}]
+            raise AssertionError(f"unexpected API path: {api_path}")
+
+        with mock.patch.object(rollup, "github_api_json", side_effect=fake_api):
+            with self.assertRaises(TestIncomplete):
+                rollup.fetch_open_pr_work_items(
+                    REPO, incomplete_cls=TestIncomplete
+                )
+
+    def test_duplicate_pr_bound_unbound_claim_with_open_source_branch_pr_rejected(
+        self,
+    ) -> None:
+        import work_item_rollup_inheritance as rollup
+
+        record = {
+            "work_item_id": "AID-2027-250",
+            "status": "CLAIMED",
+            "claim": {"source_branch": "feat/original-open-pr"},
+        }
+        events = [
+            {"event_type": "PR_BOUND", "related_pr": 3999},
+            {"event_type": "PR_BOUND", "related_pr": 3002},
+        ]
+        states = {3999: "OPEN", 3002: "CLOSED", 3001: "OPEN"}
+        chosen, reason = rollup.disambiguate_rollup_pr_bound_events(
+            work_item_id="AID-2027-250",
+            record=record,
+            matching_events=events,
+            current_pull_request=3999,
+            pull_request_head_ref="rollup/test-r2",
+            repository=REPO,
+            pr_state_fn=lambda pr, _repo: states[pr],
+            claim_pr_fn=lambda _claim, _repo: (3001, "from source_branch"),
+            open_pr_work_items_fn=lambda: {3999: {"AID-2027-250"}},
+        )
+        self.assertIsNone(chosen)
+        self.assertIn("3001", reason)
+        self.assertIn("OPEN", reason)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
