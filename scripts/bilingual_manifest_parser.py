@@ -90,22 +90,27 @@ def _iter_non_fenced_lines(body: str) -> list[str]:
     fence_char: str | None = None
     fence_len = 0
     for line in body.splitlines():
-        stripped = line.strip()
         if fence_char is None:
             if _leading_indent_columns(line) >= 4:
                 continue
-            match = _FENCE_OPEN_RE.match(stripped)
+            content_after_indent = line.lstrip(" ")
+            match = _FENCE_OPEN_RE.match(content_after_indent)
             if match:
                 marker = match.group(1)
-                fence_char = marker[0]
-                fence_len = len(marker)
-                continue
+                info_string = content_after_indent[len(marker):]
+                if marker[0] == "~" or "`" not in info_string:
+                    fence_char = marker[0]
+                    fence_len = len(marker)
+                    continue
             non_fenced.append(line)
         else:
+            if _leading_indent_columns(line) >= 4:
+                continue
+            stripped_closing = line.lstrip(" ").rstrip(" \t")
             if (
-                stripped
-                and all(ch == fence_char for ch in stripped)
-                and len(stripped) >= fence_len
+                stripped_closing
+                and all(ch == fence_char for ch in stripped_closing)
+                and len(stripped_closing) >= fence_len
             ):
                 fence_char = None
                 fence_len = 0

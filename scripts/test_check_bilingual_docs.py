@@ -993,6 +993,14 @@ class CompleteManifestDeclarationTests(unittest.TestCase):
         cases = (
             ("negation_prose", "This PR does not declare BILINGUAL-EXCEPTION: APPROVED.\n" + fields),
             ("fenced_code", "```text\nBILINGUAL-EXCEPTION: APPROVED\n```\n" + fields),
+            (
+                "indented_closing_backtick_fence",
+                "```text\nexample\n    ```\nBILINGUAL-EXCEPTION: APPROVED\n" + fields + "```\n",
+            ),
+            (
+                "indented_closing_tilde_fence",
+                "~~~text\nexample\n    ~~~\nBILINGUAL-EXCEPTION: APPROVED\n" + fields + "~~~\n",
+            ),
             ("mixed_indent_code", "   \tBILINGUAL-EXCEPTION: APPROVED\n" + fields),
             ("unclosed_html_comment", "<!-- hidden\nBILINGUAL-EXCEPTION: APPROVED\n" + fields),
             ("duplicate", "BILINGUAL-EXCEPTION: APPROVED\nBILINGUAL-EXCEPTION: APPROVED\n" + fields),
@@ -1084,6 +1092,42 @@ class CompleteManifestDeclarationTests(unittest.TestCase):
                         "- Semantic parity reviewed by: reviewer-session-1\n"
                         "- Pairs covered: all pairs in this PR\n"
                     )
+                    code, combined = run_gate(root, base, head, body=body)
+                self.assertEqual(code, 1, combined)
+                self.assertIn("COMPLETE manifest", combined)
+
+    def test_indented_closing_fence_does_not_close_code_block(self) -> None:
+        cases = (
+            (
+                "backtick_4_spaces",
+                "```text\nexample only\n    ```\n"
+                "BILINGUAL-MANIFEST: COMPLETE\n"
+                "- Semantic parity reviewed by: reviewer-session-1\n"
+                "- Pairs covered: all pairs in this PR\n"
+                "```\n",
+            ),
+            (
+                "tilde_4_spaces",
+                "~~~text\nexample only\n    ~~~\n"
+                "BILINGUAL-MANIFEST: COMPLETE\n"
+                "- Semantic parity reviewed by: reviewer-session-1\n"
+                "- Pairs covered: all pairs in this PR\n"
+                "~~~\n",
+            ),
+            (
+                "backtick_mixed_tab_indent",
+                "```text\nexample only\n   \t```\n"
+                "BILINGUAL-MANIFEST: COMPLETE\n"
+                "- Semantic parity reviewed by: reviewer-session-1\n"
+                "- Pairs covered: all pairs in this PR\n"
+                "```\n",
+            ),
+        )
+        for name, body in cases:
+            with self.subTest(case=name):
+                with tempfile.TemporaryDirectory() as tmp:
+                    root = Path(tmp)
+                    base, head = self._commit_pair(root)
                     code, combined = run_gate(root, base, head, body=body)
                 self.assertEqual(code, 1, combined)
                 self.assertIn("COMPLETE manifest", combined)
