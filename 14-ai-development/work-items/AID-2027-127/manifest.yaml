@@ -44,13 +44,13 @@ evidence:
   prompt: "14-ai-development/work-items/AID-2027-127/prompt-v1.md"
   session: "14-ai-development/work-items/AID-2027-127/session-evidence.md"
   implementation: NOT_APPLICABLE
-  root_spec_blob_sha: "bb2acedbdb281acfe3d78307d744146abaee7d30"
+  root_spec_blob_sha: "b115dd41cf2d0d247db2c97661a0f9811aba4aa9"
   claim_ref: "refs/heads/aid-claims/AID-2027-127"
   claim_commit_sha: "d7f40fc8fa2246bcb11154f6f1ebf84526782e96"
 documentation:
   - path: "03-memory-brain/multi-policy-domain-jf10-atomicity-and-xid-recovery-contract.md"
     relationship: design
-    blob_sha: "bb2acedbdb281acfe3d78307d744146abaee7d30"
+    blob_sha: "b115dd41cf2d0d247db2c97661a0f9811aba4aa9"
   - path: "docs/en/03-memory-brain/multi-policy-domain-jf10-atomicity-and-xid-recovery-contract.md"
     relationship: design
   - path: "docs/zh-CN/03-memory-brain/multi-policy-domain-jf10-atomicity-and-xid-recovery-contract.md"

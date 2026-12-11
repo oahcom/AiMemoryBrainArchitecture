@@ -18,7 +18,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "03-memory-brain/multi-policy-domain-jf10-atomicity-and-xid-recovery-contract.md 的中文镜像（blob bb2acedbdb281acfe3d78307d744146abaee7d30）；门禁 GATE-SR-MPD-01..06 当前为 SPECIFIED / NOT RUN。"
+      last_verification_note: "03-memory-brain/multi-policy-domain-jf10-atomicity-and-xid-recovery-contract.md 的中文镜像（blob b115dd41cf2d0d247db2c97661a0f9811aba4aa9）；门禁 GATE-SR-MPD-01..06 当前为 SPECIFIED / NOT RUN。"
     usage_status: Active
     modification_status: Modified
     supersession:
@@ -47,7 +47,7 @@ document_metadata:
     en: "docs/en/03-memory-brain/multi-policy-domain-jf10-atomicity-and-xid-recovery-contract.md"
 ---
 - 源规范：[`03-memory-brain/multi-policy-domain-jf10-atomicity-and-xid-recovery-contract.md`](../../../03-memory-brain/multi-policy-domain-jf10-atomicity-and-xid-recovery-contract.md)
-- 源版本：bb2acedbdb281acfe3d78307d744146abaee7d30
+- 源版本：b115dd41cf2d0d247db2c97661a0f9811aba4aa9
 
 # 多 PolicyDomain JF-10 非阻塞确定性原子协议与 Storage Prepared-XID 崩溃恢复契约
 
@@ -68,8 +68,8 @@ document_metadata:
 
 1. **`INTENT_REGISTERED`**：Owner D 分配单调 `fence_epoch`、`global_op_id` 以及规范长度前缀与域分离编码的分域标识 `xid_i = SHA256("aimba:jf10:xid:v1" || u64_be(fence_epoch) || u32_be(len(policy_domain_id_i)) || utf8(policy_domain_id_i) || u32_be(len(intent_digest)) || ascii(intent_digest))[0..32]`（32 位 ASCII 十六进制字符，`<= 64` 字节；消除拼接前缀碰撞歧义）。
 2. **`DOMAIN_FENCED_PREPARED`**：在接受目标域的准备意图之前，各参与 `PolicyDomain` MUST 针对该精确 `policy_domain_id` 依据 Owner I 的权威 `PermissionEpoch` 校验调用方 `Scope` 与权限授权（`I-13`）；任何未授权、跨作用域或无法核验的准备意图 MUST 在写入台账或激活逻辑栅栏前 Fail-Closed 拒绝。通过分域 `Scope` 与权限校验后，各参与 `PolicyDomain` 执行本地 ACID 短事务，将意图持久化至 `StoragePreparedXidRecoveryLedger` 并激活逻辑栅栏掩码，随后立即释放本地物理数据库锁。Owner D MUST NOT 跨物理域持有数据库锁。
-3. **`BARRIER_QUORUM_SEALED`**：全部参与域确认 `DOMAIN_FENCED_PREPARED` 后，唯一 Owner D 原子持久化 `BarrierDecisionProof(SEALED_COMMIT, fence_epoch)` 作为逻辑原子点。每个 `global_op_id` MUST 至多拥有一个不可变终态决策（`SEALED_COMMIT` 与 `SEALED_ABORT` 原子互斥）：末位参与域 ACK 与租约超时发生竞态时，以 Owner D 排序器首个原子持久化决策为唯一胜出；在提交封口前发生任意域拒绝、校验失败或租约超时 MUST 触发 Owner D 在任何物理擦除前封口 `SEALED_ABORT`。依据 Phase 3.6.2 多 PolicyDomain 协调器权威边界，跨越多个 Owner I `PolicyDomain` 的操作在 Owner I 发布且全部责任方消费规范性全局全有或全无（all-or-none）协调器协议之前 MUST 保持禁止；Owner D 的 `BarrierDecisionProof` MUST NOT 凌驾或替代 Owner I 的跨 `PolicyDomain` 限制。
-4. **`COMMIT_PROPAGATING -> CONVERGED_COMMITTED | ABORT_COMPENSATED`**：各域仅凭经校验的 `BarrierDecisionProof` 幂等收敛至 `COMMITTED` 或 `ABORTED`，并清理残留后端句柄。跨域 Owner D 屏障 MUST NOT 在以下三元联合条件未同时满足时关闭：(a) Owner I 排序器权威终态证明（`SEALED_COMMIT` 或 `SEALED_ABORT`），(b) Storage 对全部参与域同 `xid_id` 的提交或回滚解决证据，以及 (c) Owner D 全部谱系义务（lineage obligations）已满足。
+3. **`BARRIER_QUORUM_SEALED`**：全部参与域确认 `DOMAIN_FENCED_PREPARED` 后，Owner I 权威排序器仍保持为持久参与方 `COMMIT`/`ABORT` 终态决策与 Prepared-XID 恢复的唯一权威；Owner D 原子持久化 `BarrierDecisionProof(SEALED_COMMIT, fence_epoch)` 仅严格作为从属/辅助 Owner D 屏障证明，MUST NOT 充当逻辑原子点或凌驾于 Owner I 之上。每个 `global_op_id` MUST 至多拥有一个锚定于 Owner I 权威排序器的不可变终态决策（`SEALED_COMMIT` 与 `SEALED_ABORT` 原子互斥）：末位参与域 ACK 与租约超时发生竞态时，以 Owner I 权威排序器首个原子持久化决策为唯一胜出；在提交封口前发生任意域拒绝、校验失败或租约超时 MUST 触发 Owner I 排序器及 Owner D 辅助屏障证明在任何物理擦除前封口 `SEALED_ABORT`。依据 Phase 3.6.2 多 PolicyDomain 协调器权威边界，跨越多个 Owner I `PolicyDomain` 的操作在 Owner I 发布且全部责任方消费规范性全局全有或全无（all-or-none）协调器协议之前 MUST 保持禁止；Owner D 的 `BarrierDecisionProof` MUST NOT 凌驾或替代 Owner I 的跨 `PolicyDomain` 限制或排序器权威。
+4. **`COMMIT_PROPAGATING -> CONVERGED_COMMITTED | ABORT_COMPENSATED`**：各域仅在同时校验 Owner I 排序器权威终态证明（`SEALED_COMMIT` 或 `SEALED_ABORT`）与 Owner D 从属 `BarrierDecisionProof` 后方可幂等收敛至 `COMMITTED` 或 `ABORTED`，并清理残留后端句柄；单凭 `BarrierDecisionProof` MUST NOT 授权参与方提交/中止或 Prepared-XID 恢复。跨域 Owner D 屏障 MUST NOT 在以下三元联合条件未同时满足时关闭：(a) Owner I 排序器权威终态证明（`SEALED_COMMIT` 或 `SEALED_ABORT`），(b) Storage 对全部参与域同 `xid_id` 的提交或回滚解决证据，以及 (c) Owner D 全部谱系义务（lineage obligations）已满足。
 5. **`IN_DOUBT_QUARANTINED`**：当 `lock_lease_expires_at` 过期或 Owner D 不可达且缺少经校验的 `BarrierDecisionProof` 时，参与域 MUST 将条目转入 `IN_DOUBT_QUARANTINED`（Fail-Closed），且 MUST NOT 静默回滚或静默释放逻辑栅栏。若已隔离或超时域后续收到经校验的迟到 `BarrierDecisionProof(SEALED_COMMIT)`，其 MUST 安全幂等收敛至 `COMMITTED` 且不得推翻已封口决策。
 
 ## 3. `StoragePreparedXidRecoveryLedger` 契约与后端映射
