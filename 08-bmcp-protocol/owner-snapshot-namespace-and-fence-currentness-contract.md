@@ -5,19 +5,14 @@ document_metadata:
   steward: "user-authorized operator (delegated by account owner)"
   lifecycle:
     approval:
-      decision_status: "Approved"
-      approver: "USER-PRINCIPAL-DELEGATED"
-      decision_date: "2026-12-02"
-      approved_version:
-        scheme: "content-hash"
-        value: "3c8688163f3374bc74cc676d7ddbc253e150c33aaa0bce06f6f7e36c0f6b4c52"
+      decision_status: "Draft"
+      approver: null
+      decision_date: null
+      approved_version: null
       approval_scope:
         type: "Full-document"
       approval_applicability: "Not-Applicable-To-Current-Version"
-      evidence_reference:
-        - "Issue #25 comments 7008208052 (NS-PR-01..05), 7008249894 (FC-01..04), 7009205234 (four decisions)"
-        - "Owner Architecture Ruling 2026-12-01 decision 2: Phase 1 DECIDED protocol baseline is BMCP 1.2.17 (#2062, #1999)"
-        - "Owner H design-stage approval 2026-12-02 (Phase 1 BMCP 1.2.17 DECIDED; 1.3.0 remains CANDIDATE Phase-2; implementation unverified)"
+      evidence_reference: []
       revocation: null
     evidence_verification:
       verification_status: "Unverified"
