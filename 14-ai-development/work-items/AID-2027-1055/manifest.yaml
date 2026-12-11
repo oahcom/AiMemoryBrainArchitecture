@@ -64,7 +64,6 @@ session_evidence:
   - role: "Originating remediation session for fix/3918-producer-work-canonical-state-machine and AID-2027-1055 registration."
     issue_refs:
       - "#1867"
-      - "#3468"
     implementing_ai_session: 6b1c252e-2788-83e8-84aa-dd7c27b70c82
     executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-1055/prompt-v1.md
     executed_prompt_sha256: 708e03f6289d1411452edcad0c08845091379e46383449ece47a3bb715795281
