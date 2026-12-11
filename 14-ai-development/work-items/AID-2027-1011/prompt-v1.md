@@ -1,5 +1,0 @@
-Fix the 3 PR-introduced P1s on oahcom/AiMemoryBrainArchitecture PR #3952 (Closes #3951) on branch fix/issue-3951-pr3945-r1-compliance targeting release/2026-12-11:
-1. Add a narrowly scoped, fail-closed DM-01 metadata exemption for validated prompt-snapshot.baseline immutable v1 prompts without modifying 14-ai-development/prompts/global/gemini-l0-orchestrator-contract-v1.en.md or 14-ai-development/prompts/global/gemini-l0-orchestrator-contract-v1.zh-CN.md, with unit tests in scripts/test_doc_mgmt_prompt_snapshot.py.
-2. Update PR #3952 body to enumerate all actual file paths individually instead of brace notation.
-3. Bind 1-to-1 Work Item AID-2027-1011 (manifest.yaml, prompt-v1.md, session-evidence.md) and update PR #3952 body with Related issue(s) (#1867 LEGACY_UNDECLARED | N/A while keeping Closes #3951 at top), AI-assisted work: YES, and Session evidence reference(s).
-4. Verify 0 crates/**, all new/modified files < 1,000 lines, and run test_check_bilingual_docs.py, test_check_document_management.py, test_doc_mgmt_prompt_snapshot.py, and check_document_management.py --require-changed origin/release/2026-12-11.
