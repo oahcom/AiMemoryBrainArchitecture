@@ -1,0 +1,12 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261211T084756Z-pr3919-a3667454
+work_item_id: AID-2027-858
+actor: oahcom
+created_at: '2026-12-11T08:47:56Z'
+reason: 'Rollup PR #3919 absorbs closed predecessor PR claim (Track CH27)'
+related_pr: 3919
+claim_ref_sha: f3815ca988a641bf3a3b903b48f529e06bce1c9e
+issue_number: null
+source_branch: docs/issue-3633-pg6-05-cross-owner-e2e-anti-vacuous-ci-contract
+repository: oahcom/AiMemoryBrainArchitecture
