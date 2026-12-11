@@ -1,0 +1,12 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261211T084756Z-pr3893-61cf6e2f
+work_item_id: AID-2027-327
+actor: oahcom
+created_at: '2026-12-11T08:47:56Z'
+reason: 'Rollup PR #3893 absorbs closed predecessor PR claim (Track CH27)'
+related_pr: 3893
+claim_ref_sha: 157cda1d749565afd8bf405a3f4af6b777b470c6
+issue_number: 2620
+source_branch: arch/issue-2620-rt-gap-followup-traceability
+repository: oahcom/AiMemoryBrainArchitecture
