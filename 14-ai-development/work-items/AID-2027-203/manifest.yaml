@@ -62,7 +62,7 @@ session_evidence:
   - role: "Worker session for Issue #3101 pure-architecture contract and AID-2027-203 registration."
     issue_refs:
       - "#1865"
-    implementing_ai_session: RECORDED
+    implementing_ai_session: NOT_RECORDED
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-203/prompt-v1.md"
     executed_prompt_sha256: "25f605df937e35d75d7eca5f36646d7d179c8478756d1c95815019896ef24aee"
     executed_prompt_bytes: 506
@@ -73,7 +73,7 @@ prompt_file: "14-ai-development/work-items/AID-2027-203/prompt-v1.md"
 prompt_sha256: "25f605df937e35d75d7eca5f36646d7d179c8478756d1c95815019896ef24aee"
 prompt_bytes: 506
 prompt_file_blob_sha: "82ae9558ccaf14a0797659bf7797f9827c397d2e"
-prompt_file_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
+prompt_file_commit_sha: null
 prompt_commit_trace_initial_registration: true
 prompt_status: EXECUTED
 prompt_provenance: VERIFIED
