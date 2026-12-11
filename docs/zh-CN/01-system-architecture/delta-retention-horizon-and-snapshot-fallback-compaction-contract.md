@@ -56,8 +56,8 @@ document_metadata:
 
 ## 1. 增量历史保留视界与全量快照回退阈值
 
-- 按 `scope_key`（`I-13`）实施双下界与字节上限（`min_delta_retention_commits`、`min_delta_retention_window_s`、`max_delta_log_bytes`、`max_pin_lease_s`，均标 `TO_VALIDATE` `I-22`）；硬不变量 `compacted_through_version <= latest_snapshot_version` MUST 无条件成立，越界 MUST 返回 `ERR_DELTA_HISTORY_COMPACTED`。
-- 满足任一条件时消费端 MUST 切换三条款回退谓词（`requested_version <= compacted_through_version` OR `lag_commits > snapshot_fallback_commit_threshold` OR `delta_bytes > snapshot_bytes * crossover_ratio`）；版本空洞 MUST NOT 静默推进 `Applied`，仅收到 `SNAPSHOT_APPLIED_ACK` 后推进 `Applied`（`I-10`）；分块幂等返回码为 `ACK_DUPLICATE_OK`、`ERR_SNAPSHOT_CHUNK_CORRUPT`、`ERR_SNAPSHOT_SESSION_EXPIRED`（`I-16`）。
+- 按 `scope_key`（`I-13`）实施双下界与字节上限（`min_delta_retention_commits`、`min_delta_retention_window_s`、`max_delta_log_bytes`、`max_pin_lease_s`，均标 `TO_VALIDATE` `I-22`）；硬不变量 `compacted_through_version <= latest_snapshot_version` MUST 无条件成立，越界 MUST 返回 `ERR_DELTA_HISTORY_COMPACTED` 并携带 `(compacted_through_version, latest_snapshot_version, authoritative_forget_fence_generation)`。
+- 满足任一条件时消费端 MUST 切换三条款回退谓词（`requested_version <= compacted_through_version` OR `lag_commits > snapshot_fallback_commit_threshold`（`TO_VALIDATE`） OR `delta_bytes > snapshot_bytes * crossover_ratio`（`TO_VALIDATE`））；版本空洞 MUST NOT 静默推进 `Applied`，仅收到 `SNAPSHOT_APPLIED_ACK` 后推进 `Applied`（`I-10`）；分块幂等返回码为 `ACK_DUPLICATE_OK`、`ERR_SNAPSHOT_CHUNK_CORRUPT`、`ERR_SNAPSHOT_SESSION_EXPIRED`（`I-16`）。
 
 ## 2. 围栏保真快照压缩与可证伪验收门禁（`GATE-SR21-02-01`..`06`）
 

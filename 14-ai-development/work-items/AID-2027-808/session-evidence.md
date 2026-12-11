@@ -93,7 +93,7 @@ Normative documentation worker session for PR #3688 (`AID-2027-808`, Issue #3515
 
 ## Actual AI input
 
-See committed verbatim prompt snapshot `14-ai-development/work-items/AID-2027-808/prompt-v1.md`.
+See committed verbatim prompt snapshot `14-ai-development/work-items/AID-2027-808/prompt-v1.md` (preserved verbatim from the `2026-12-10` Track BS backfill targeting `release/2026-12-10` at commit `88ec0983d2d39b085fe346dda07566c610d26a84`; PR #3688 was subsequently retargeted to `release/2026-12-11`, which shares the identical base commit SHA `88ec0983d2d39b085fe346dda07566c610d26a84`).
 
 ## AI-visible output
 
