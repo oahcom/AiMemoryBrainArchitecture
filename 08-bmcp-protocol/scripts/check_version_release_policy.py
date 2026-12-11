@@ -25,19 +25,26 @@ def _load_rules_module():
 
 _rules = _load_rules_module()
 
+ALLOWED_CRYPTO_VERIFICATION_STATUSES = _rules.ALLOWED_CRYPTO_VERIFICATION_STATUSES
+ALLOWED_LIFECYCLE_STATES = _rules.ALLOWED_LIFECYCLE_STATES
+ALLOWED_RUNTIME_IMPL_STATUSES = _rules.ALLOWED_RUNTIME_IMPL_STATUSES
 ARTIFACT_IDENTITY_KEYS = _rules.ARTIFACT_IDENTITY_KEYS
 ARTIFACT_KEYS = _rules.ARTIFACT_KEYS
+CANONICAL_CURRENT_ALLOWED_STATUSES = _rules.CANONICAL_CURRENT_ALLOWED_STATUSES
+CANONICAL_CURRENT_DECLARED = _rules.CANONICAL_CURRENT_DECLARED
 CANONICAL_CURRENT_KEYS = _rules.CANONICAL_CURRENT_KEYS
-CANONICAL_CURRENT_NOT_DECLARED = _rules.CANONICAL_CURRENT_NOT_DECLARED
+CANONICAL_CURRENT_UNASSIGNED = _rules.CANONICAL_CURRENT_UNASSIGNED
 DECISION_REFERENCE_KEYS = _rules.DECISION_REFERENCE_KEYS
 DECISION_REFERENCE_RE = _rules.DECISION_REFERENCE_RE
 FAMILY_KEYS = _rules.FAMILY_KEYS
 FILENAME_RE = _rules.FILENAME_RE
+FROZEN_LIFECYCLE_STATES = _rules.FROZEN_LIFECYCLE_STATES
 PHASE1_BASELINE_KEYS = _rules.PHASE1_BASELINE_KEYS
 PHASE_1_KEYS = _rules.PHASE_1_KEYS
 PHASE_2_CANDIDATE_KEYS = _rules.PHASE_2_CANDIDATE_KEYS
 PHASE_SCOPE_KEYS = _rules.PHASE_SCOPE_KEYS
 POLICY_RELATIVE_PATH = _rules.POLICY_RELATIVE_PATH
+POLICY_VERSION_REQUIRED = _rules.POLICY_VERSION_REQUIRED
 REQUIRED_ROLES = _rules.REQUIRED_ROLES
 ROOT_KEYS = _rules.ROOT_KEYS
 SCHEMAS_RELATIVE_PATH = _rules.SCHEMAS_RELATIVE_PATH
@@ -56,6 +63,7 @@ _validate_evidence_refs = _rules._validate_evidence_refs
 _rules_validate_repository_ref = _rules._validate_repository_ref
 _rules_validate_signers = _rules._validate_signers
 _valid_date = _rules._valid_date
+_valid_utc_timestamp = _rules._valid_utc_timestamp
 
 
 def _head_file_text(root: Path, relative: str) -> str | None:
@@ -136,7 +144,7 @@ def audit_repository(root: Path) -> dict[str, Any]:
             "decided": 0,
             "phase1_baseline": "<none>",
             "phase1_baseline_status": "<invalid>",
-            "canonical_current": "NOT DECLARED",
+            "canonical_current": CANONICAL_CURRENT_UNASSIGNED,
             "supersession_records": 0,
             "phase_2_candidates": 0,
         }
@@ -150,10 +158,13 @@ def audit_repository(root: Path) -> dict[str, Any]:
             "decided": 0,
             "phase1_baseline": "<none>",
             "phase1_baseline_status": "<invalid>",
-            "canonical_current": "NOT DECLARED",
+            "canonical_current": CANONICAL_CURRENT_UNASSIGNED,
             "supersession_records": 0,
             "phase_2_candidates": 0,
         }
+
+    if policy.get("policy_version") != POLICY_VERSION_REQUIRED:
+        errors.append(f"policy.policy_version must be {POLICY_VERSION_REQUIRED}")
 
     if policy.get("format") != "restricted-json-compatible-yaml":
         errors.append("policy.format must be restricted-json-compatible-yaml")
@@ -197,6 +208,14 @@ def audit_repository(root: Path) -> dict[str, Any]:
         errors.append("allowed_artifact_statuses must be a unique non-empty string array")
         allowed_statuses = []
 
+    allowed_lifecycle_states = policy.get("allowed_lifecycle_states")
+    if allowed_lifecycle_states != list(ALLOWED_LIFECYCLE_STATES):
+        errors.append(
+            "allowed_lifecycle_states must exactly equal "
+            + str(list(ALLOWED_LIFECYCLE_STATES))
+        )
+        allowed_lifecycle_states = list(ALLOWED_LIFECYCLE_STATES)
+
     required_signatories = policy.get("required_signatories")
     if (
         not isinstance(required_signatories, list)
@@ -225,8 +244,11 @@ def audit_repository(root: Path) -> dict[str, Any]:
         for key in required_true:
             if signature_requirements.get(key) is not True:
                 errors.append(f"signature_requirements.{key} must be true")
-        if signature_requirements.get("cryptographic_verification") != "NOT_IMPLEMENTED":
-            errors.append("signature_requirements.cryptographic_verification must be NOT_IMPLEMENTED")
+        if signature_requirements.get("cryptographic_verification") not in ALLOWED_CRYPTO_VERIFICATION_STATUSES:
+            errors.append(
+                "signature_requirements.cryptographic_verification must be one of "
+                + ", ".join(sorted(ALLOWED_CRYPTO_VERIFICATION_STATUSES))
+            )
         contract = signature_requirements.get("verification_contract")
         if _check_keys(contract, VERIFICATION_CONTRACT_KEYS, VERIFICATION_CONTRACT_KEYS,
                        "signature_requirements.verification_contract", errors):
@@ -240,11 +262,15 @@ def audit_repository(root: Path) -> dict[str, Any]:
                 "anti_replay": "UNIQUE_UNEXPIRED_NONCE_OR_REQUEST_ID_REQUIRED",
                 "verification_service_unavailable": "DENY",
                 "indeterminate_result": "DENY",
-                "runtime_implementation_status": "NOT_IMPLEMENTED",
             }
             for key, value in expected.items():
                 if contract.get(key) != value:
                     errors.append(f"signature_requirements.verification_contract.{key} must be {value}")
+            if contract.get("runtime_implementation_status") not in ALLOWED_RUNTIME_IMPL_STATUSES:
+                errors.append(
+                    "signature_requirements.verification_contract.runtime_implementation_status "
+                    "must be one of " + ", ".join(sorted(ALLOWED_RUNTIME_IMPL_STATUSES))
+                )
 
     # External ruling files may live outside the repository. Their symbolic IDs,
     # not filesystem paths, are the auditable policy references.
@@ -319,15 +345,28 @@ def audit_repository(root: Path) -> dict[str, Any]:
             # this keeps an otherwise identifiable artifact registered for the
             # disk inventory comparison even when its status is absent.
             if not _check_keys(
-                artifact, {"version", "filename", "schema_id"},
+                artifact,
+                {
+                    "artifact_path",
+                    "version",
+                    "filename",
+                    "schema_id",
+                    "lifecycle_state",
+                    "sha256",
+                    "frozen_at_utc",
+                },
                 ARTIFACT_KEYS, artifact_where, errors
             ):
                 continue
 
+            artifact_path = artifact.get("artifact_path")
             version = artifact.get("version")
             filename = artifact.get("filename")
             schema_id = artifact.get("schema_id")
             status = artifact.get("status")
+            lifecycle_state = artifact.get("lifecycle_state")
+            declared_sha256 = artifact.get("sha256")
+            frozen_at_utc = artifact.get("frozen_at_utc")
 
             parsed = _parse_version(version)
             if parsed is None:
@@ -357,6 +396,33 @@ def audit_repository(root: Path) -> dict[str, Any]:
 
             if not isinstance(schema_id, str) or not schema_id.strip():
                 errors.append(f"{artifact_where}.schema_id must be a non-empty string")
+
+            expected_rel_path = f"08-bmcp-protocol/schemas/{filename}"
+            if artifact_path != expected_rel_path:
+                errors.append(
+                    f"{artifact_where}.artifact_path must equal {expected_rel_path}"
+                )
+
+            if lifecycle_state not in allowed_lifecycle_states:
+                errors.append(
+                    f"{artifact_where}.lifecycle_state is missing or not in allowed_lifecycle_states"
+                )
+
+            if not isinstance(declared_sha256, str) or not SHA256_RE.fullmatch(declared_sha256):
+                errors.append(
+                    f"{artifact_where}.sha256 must be a 64-char lowercase hexadecimal digest"
+                )
+
+            if lifecycle_state in FROZEN_LIFECYCLE_STATES:
+                if not _valid_utc_timestamp(frozen_at_utc):
+                    errors.append(
+                        f"{artifact_where}.frozen_at_utc must be a valid RFC 3339 UTC timestamp for frozen state {lifecycle_state}"
+                    )
+            elif lifecycle_state in {"DRAFT", "CANDIDATE"}:
+                if frozen_at_utc is not None:
+                    errors.append(
+                        f"{artifact_where}.frozen_at_utc must be null for non-frozen state {lifecycle_state}"
+                    )
 
             if status not in allowed_statuses:
                 errors.append(
@@ -403,6 +469,18 @@ def audit_repository(root: Path) -> dict[str, Any]:
                         artifact_where, errors, root, warnings
                     )
 
+            status_lifecycle_map = {
+                "CANDIDATE": {"DRAFT", "CANDIDATE"},
+                "DECIDED": {"ACTIVE", "DEPRECATED"},
+                "SUPERSEDED": {"SUPERSEDED"},
+                "ARCHIVED": {"RETIRED"},
+            }
+            if status in status_lifecycle_map and lifecycle_state in allowed_lifecycle_states:
+                if lifecycle_state not in status_lifecycle_map[status]:
+                    errors.append(
+                        f"{artifact_where}: status {status} is incompatible with lifecycle_state {lifecycle_state}"
+                    )
+
             logical_id = _artifact_key(family, version)
             if logical_id in registered:
                 errors.append(f"duplicate artifact identity: {logical_id}")
@@ -413,6 +491,9 @@ def audit_repository(root: Path) -> dict[str, Any]:
                 "filename": filename,
                 "schema_id": schema_id,
                 "status": status,
+                "lifecycle_state": lifecycle_state,
+                "sha256": declared_sha256,
+                "frozen_at_utc": frozen_at_utc,
                 "record": artifact,
             }
 
@@ -455,6 +536,22 @@ def audit_repository(root: Path) -> dict[str, Any]:
         except OSError as exc:
             errors.append(f"cannot read schema artifact {filename}: {exc}")
             continue
+        actual_sha256 = hashlib.sha256(raw_bytes).hexdigest()
+        expected_sha256 = artifact.get("sha256")
+        if isinstance(expected_sha256, str) and SHA256_RE.fullmatch(expected_sha256):
+            if actual_sha256 != expected_sha256:
+                is_frozen = (
+                    artifact.get("lifecycle_state") in FROZEN_LIFECYCLE_STATES
+                    or artifact.get("status") in {"DECIDED", "SUPERSEDED", "ARCHIVED"}
+                )
+                code = (
+                    "FROZEN_ARTIFACT_SHA256_MISMATCH"
+                    if is_frozen
+                    else "ARTIFACT_SHA256_MISMATCH"
+                )
+                errors.append(
+                    f"{code}: {filename} expected={expected_sha256} actual={actual_sha256}"
+                )
         try:
             schema = json.loads(raw_bytes.decode("utf-8"))
         except (UnicodeDecodeError, json.JSONDecodeError) as exc:
@@ -527,11 +624,11 @@ def audit_repository(root: Path) -> dict[str, Any]:
                     "phase1_baseline_declaration signers differ from artifact registration"
                 )
 
-    # O-16 (#2186): the Phase 1 baseline is DECIDED, but the global
-    # canonical-current version remains NOT DECLARED. Folding both into one
-    # field is what let the policy promote a baseline into a canonical claim.
+    # O-16 (#2186): the Phase 1 baseline is DECIDED, while the global
+    # canonical-current slot remains UNASSIGNED until formally DECLARED by
+    # dual Owner H + Owner A adjudication.
     canonical_current = policy.get("canonical_current_declaration")
-    canonical_current_status = "NOT DECLARED"
+    canonical_current_status = CANONICAL_CURRENT_UNASSIGNED
     if not _is_object(canonical_current):
         errors.append("canonical_current_declaration must be an object")
         canonical_current_status = "<invalid>"
@@ -539,21 +636,43 @@ def audit_repository(root: Path) -> dict[str, Any]:
         canonical_current, CANONICAL_CURRENT_KEYS, CANONICAL_CURRENT_KEYS,
         "canonical_current_declaration", errors
     ):
-        if canonical_current.get("status") != CANONICAL_CURRENT_NOT_DECLARED:
+        cc_status = canonical_current.get("status")
+        if cc_status not in CANONICAL_CURRENT_ALLOWED_STATUSES:
             errors.append(
-                "canonical_current_declaration.status must be NOT_DECLARED: "
-                "no decision_reference in this policy declares a canonical-current version"
+                "canonical_current_declaration.status must be UNASSIGNED or DECLARED"
             )
             canonical_current_status = "<invalid>"
-        if canonical_current.get("artifact") is not None:
-            errors.append(
-                "canonical_current_declaration.artifact must be null while canonical-current is NOT DECLARED"
-            )
-        if canonical_current.get("decision_reference") is not None:
-            errors.append(
-                "canonical_current_declaration.decision_reference must be null while "
-                "canonical-current is NOT DECLARED"
-            )
+        elif cc_status == CANONICAL_CURRENT_UNASSIGNED:
+            if canonical_current.get("artifact") is not None:
+                errors.append(
+                    "canonical_current_declaration.artifact must be null while canonical-current is UNASSIGNED"
+                )
+            if canonical_current.get("decision_reference") is not None:
+                errors.append(
+                    "canonical_current_declaration.decision_reference must be null while "
+                    "canonical-current is UNASSIGNED"
+                )
+            canonical_current_status = CANONICAL_CURRENT_UNASSIGNED
+        else:
+            cc_artifact = canonical_current.get("artifact")
+            cc_ref = canonical_current.get("decision_reference")
+            if not isinstance(cc_artifact, str) or cc_artifact not in registered:
+                errors.append("canonical_current_declaration.artifact is not registered in families")
+                canonical_current_status = "<invalid>"
+            else:
+                if registered[cc_artifact]["status"] != "DECIDED" or registered[cc_artifact]["lifecycle_state"] != "ACTIVE":
+                    errors.append("canonical_current_declaration.artifact must be DECIDED and ACTIVE")
+                canonical_current_status = cc_artifact
+            if (
+                not isinstance(cc_ref, str)
+                or not DECISION_REFERENCE_RE.fullmatch(cc_ref)
+                or cc_ref not in decision_registry
+            ):
+                errors.append("canonical_current_declaration has missing, invalid, or unregistered decision_reference")
+            elif isinstance(cc_artifact, str) and cc_artifact in registered:
+                scope = decision_registry[cc_ref].get("applicable_scope", "")
+                if cc_artifact not in scope:
+                    errors.append("canonical_current_declaration decision_reference scope does not cover its artifact")
 
     supersession_records = policy.get("supersession_records")
     if not isinstance(supersession_records, list):
@@ -577,6 +696,9 @@ def audit_repository(root: Path) -> dict[str, Any]:
                 "record_id", "artifact", "successor", "signed_on",
                 "evidence_refs", "content_summary", "superseded_sha256",
                 "successor_sha256", "record_signature", "signers",
+                "compatibility_diff_ref",
+                "migration_guide_ref",
+                "conformance_vector_ref",
             },
             SUPERSESSION_KEYS,
             where,
@@ -647,6 +769,20 @@ def audit_repository(root: Path) -> dict[str, Any]:
             record.get("signers"), required_signatories, where,
             errors, root, warnings
         )
+
+        for triple_field in (
+            "compatibility_diff_ref",
+            "migration_guide_ref",
+            "conformance_vector_ref",
+        ):
+            _validate_repository_ref(
+                root,
+                record.get(triple_field),
+                f"{where}.{triple_field}",
+                errors,
+                warnings,
+                require_fragment=False,
+            )
 
         if old_artifact and old_artifact["family"] in protected_families:
             _validate_evidence_refs(

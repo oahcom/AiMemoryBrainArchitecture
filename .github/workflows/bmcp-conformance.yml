@@ -6,7 +6,7 @@ on:
   merge_group:
     types: [checks_requested]
   push:
-    branches: [main]
+    branches: [main, "release/*"]
 
 permissions:
   contents: read
@@ -23,25 +23,19 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # The GitHub-hosted runner is ephemeral. Install the pinned dependencies
-      # into a job-local venv so the suite does not depend on image-global state.
+      # Fail-closed pinned Python dependency installation (zero silent fallback).
       - name: Prepare pinned Python dependencies
         shell: bash
         run: |
           set -euo pipefail
           venv="${RUNNER_TEMP:-/tmp}/gates-venv"
           req=08-bmcp-protocol/tests/conformance/provider_outcome/requirements.txt
-          if python3 -m venv --clear "$venv" \
-             && "$venv/bin/python" -m pip install --quiet --disable-pip-version-check -r "$req"; then
-            echo "$venv/bin" >> "$GITHUB_PATH"
-            echo "using venv at $venv"
-          else
-            echo "::warning::pinned dependency install failed; falling back to the system interpreter"
-            python3 -c "import importlib.util as u, sys; m = [x for x in ('jsonschema', 'rfc8785', 'cryptography') if u.find_spec(x) is None]; sys.exit('system interpreter is missing: ' + ', '.join(m)) if m else print('system interpreter already satisfies the pinned imports')"
-          fi
+          python3 -m venv --clear "$venv"
+          "$venv/bin/python" -m pip install --quiet --disable-pip-version-check -r "$req"
+          echo "$venv/bin" >> "$GITHUB_PATH"
+          "$venv/bin/python" -c "import jsonschema, rfc8785, cryptography; print('pinned python deps verified')"
 
-      # Pin the Node major version and install the lockfile-defined package set
-      # in this clean job environment; do not depend on a warm node_modules tree.
+      # Fail-closed pinned Node dependency installation (zero silent fallback).
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -52,16 +46,9 @@ jobs:
           command -v node >/dev/null || { echo "::error::node is not installed on this runner"; exit 1; }
           command -v npm  >/dev/null || { echo "::error::npm is not installed on this runner"; exit 1; }
           cd 08-bmcp-protocol/tests/conformance
-          if node -e "require.resolve('canonicalize')" >/dev/null 2>&1; then
-            echo "canonicalize already resolvable; skipping npm ci"
-          else
-            npm ci --no-audit --no-fund
-          fi
+          npm ci --no-audit --no-fund
+          node -e "require.resolve('canonicalize'); console.log('pinned node deps verified')"
 
-      # The protocol index used to be its own job and its own required
-      # context. It is one python script over the same protocol tree the
-      # suite below already checks out, so it runs here: one job, one
-      # context, same predicate, one less runner.
       - name: Check protocol index against schema message types
         shell: bash
         run: |
@@ -69,21 +56,31 @@ jobs:
           python3 --version
           python3 08-bmcp-protocol/scripts/check_protocol_index.py
 
-      - name: Check version release policy and self-tests
-        if: always()
+      - name: Check version release policy, immutable SHA-256 digests, and self-tests
         shell: bash
         run: |
           set -euo pipefail
-          python3 08-bmcp-protocol/scripts/check_version_release_policy.py
+          policy_out="$(python3 08-bmcp-protocol/scripts/check_version_release_policy.py)"
+          echo "$policy_out"
+          if echo "$policy_out" | grep -Eq 'NOT_DECLARED|NOT_IMPLEMENTED'; then
+            echo "::error::check_version_release_policy.py output must contain 0 NOT_DECLARED/NOT_IMPLEMENTED entries"
+            exit 1
+          fi
           python3 08-bmcp-protocol/tests/test_version_release_policy.py
 
-      # With both dependency sets installed this suite is fully green on main
-      # (585 tests, 27 skipped, 0 failures). Verified before wiring it as a hard
-      # gate; if it were not green it would have been a ratchet instead.
-      - name: Run the full conformance suite
-        if: always()
+      - name: Verify 22/22 BMCP message-type canonical validator coverage
         shell: bash
         run: |
           set -euo pipefail
-          python3 -m unittest discover -s 08-bmcp-protocol/tests/conformance
-          python3 -m unittest 08-bmcp-protocol/tests/test_version_release_policy.py
+          python3 08-bmcp-protocol/validators/canonical_validator.py --verify-coverage
+
+      - name: Run full conformance suite (fail-on-skip, zero-test blocked)
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 08-bmcp-protocol/scripts/run_conformance_strict.py \
+            --start-dir 08-bmcp-protocol/tests/conformance \
+            --extra-test 08-bmcp-protocol/tests/test_version_release_policy.py \
+            --extra-test 08-bmcp-protocol/tests/test_protocol_index_consistency.py \
+            --fail-on-skip \
+            --min-tests 1

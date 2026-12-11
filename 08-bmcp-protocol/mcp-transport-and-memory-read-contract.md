@@ -16,6 +16,7 @@ document_metadata:
         - "Issue #1873"
         - "Issue #874"
         - "Issue #3122"
+        - "Issue #3323"
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
@@ -149,6 +150,15 @@ HTTP header 字段名比较 MUST 不区分大小写；适用的标准请求元�
 成功接收该通知后，服务端 MUST 继续保持逻辑会话可用，以便接收后续 `tools/list` 和 `tools/call` 消息。
 
 依据第 2.1 节，MCP `2026-07-28`+ 请求无需握手即可自包含处理；如仍收到 `notifications/initialized` 通知，该消息继续受 JSON-RPC notification 语义约束，MUST NOT 返回响应。
+
+### 2.4 协议版本协商失败契约（`UnsupportedProtocolVersionError`，Issue #3323）
+
+当客户端请求的协议版本不受支持、未登记或已处于 `Superseded`/`Archived`/`Candidate` 等非放行生命周期状态（参见 `08-bmcp-protocol/version-lifecycle-state-machine.md` 与 `08-bmcp-protocol/version-release-policy.yaml`）时，服务端 MUST 在方法分派前 Fail-closed 拒绝，严禁静默降级至其他版本，并返回结构化 `UnsupportedProtocolVersionError` 载荷，至少包含以下字段：
+
+- `error_code`：固定枚举值 `UNSUPPORTED_PROTOCOL_VERSION`（已退役版本可附带 `PROTOCOL_VERSION_RETIRED` 细化原因码）；
+- `requested_version`：客户端在请求头或信封中声明的原始协议版本字符串；
+- `supported_versions`：服务端当前权威放行版本列表（非空字符串数组，仅列出经 `version-release-policy.yaml` 放行的版本）；
+- `negotiation_hint`：面向客户端的可机读/可读协商提示，指明如何切换至 `supported_versions` 中的版本或通过无状态 `server/discover` 查询支持列表。
 
 ## 3. JSON-RPC 解析与错误分类
 
@@ -299,7 +309,7 @@ MemoryReadPort MUST 仅接受由受信任的认证边界提供的身份上下文
 
 1. **禁止将 `contextId` 用作隔离键**：`contextId` 属于会话上下文分组与关联标识（遵循 A2A v1.0.0），MUST NOT 替代主体认证、租户隔离、资源所有权或 Scope 授权；仅凭 `contextId` 发起的访问请求 MUST 在网关入口到达存储/运行时前 Fail-Closed 拒绝。
 2. **网关侧 OAuth / mTLS 所有权校验**：每次跨 Agent 请求 MUST 在网关线性化入口独立验证调用方 OAuth/mTLS 对目标资源、租户及 `contextId` 的所有权；校验不可用或结果不确定时 MUST Default-Deny。
-3. **委派请求的 Fail-Closed 入口校验**：任何声称具备委派或多跳授权的跨 Agent 请求，若缺少由外部治理、可验证且证明有效权限未放大的委派证据，MUST 在网关入口 Fail-Closed 拒绝；本文件不定义委派令牌 Schema、签发流程或溯源图语义（按第 1 节仍属 OPEN/OUT OF SCOPE）。
+3. **委派请求的 Fail-Closed 入口校验（锚定 PG1-04）**：任何声称具备委派或多跳授权的跨 Agent 请求，若缺少由外部治理、可验证且证明有效权限未放大的委派证据，MUST 在网关入口 Fail-Closed 拒绝；委派令牌透传与校验边界锚定 `08-bmcp-protocol/stateless-aead-handle-and-a2a-delegation-security-contract.md`（PG1-04：`Ed25519` / `EcdsaP256Fixed` + RFC 8785 JCS 规范化验签），本文件不另行定义委派令牌 Schema、签发流程或溯源图语义（按第 1 节仍属 OPEN/OUT OF SCOPE）。
 
 ## 5. MemoryReadPort 六类错误的协议可见映射
 

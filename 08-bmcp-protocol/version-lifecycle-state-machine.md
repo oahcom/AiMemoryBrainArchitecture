@@ -15,6 +15,7 @@ document_metadata:
       evidence_reference:
         - "Issue #2912: Bug-06 lifecycle-state-machine acceptance requirements"
         - "Issue #3122: 6x6 version lifecycle alignment under L48 gate, bmcp:// & MCP transport SSOT"
+        - "Issue #3323: BMCP protocol version state machine, immutable SHA-256 schema digests, and canonical validator convergence"
       revocation: null
     evidence_verification:
       verification_status: Unverified
@@ -46,7 +47,7 @@ document_metadata:
 
 本规范只约束 BMCP 协议版本，不约束 ContextVersion；不修改协议 wire/schema 编解码、不改变 ForgetFence 或密码学签名闭环。
 
-**Conformance schema 兼容边界（重要）：** 当前 `08-bmcp-protocol/scripts/check_version_release_policy.py` 对 YAML 顶层键、嵌套对象键和 artifact 状态做封闭校验。顶层键集合固定为 `policy_version`、`policy_status`、`format`、`version_ordering`、`artifact_identity`、`default_artifact_status`、`allowed_artifact_statuses`、`required_signatories`、`signature_requirements`、`decision_references`、`phase1_baseline_declaration`、`canonical_current_declaration`、`supersession_records`、`equivalence_required_families`、`phase_scope`、`families`；未知键会失败。当前登记状态枚举为 `CANDIDATE`、`DECIDED`、`SUPERSEDED`、`ARCHIVED`，其中 `DECIDED` 是注册簿的签署决策状态，不等同于本状态机中的 Baseline 或 Canonical Current。故本次不向 YAML 添加未知键、不把六个生命周期标签塞进 artifact 状态枚举，也不改 checker/schema；六态语义由本规范定义，现有 YAML 字段继续承载已支持的机器事实。不得声称该脚本已经机器验证本文件中的全部迁移规则。
+**Conformance schema 机器校验边界（v1.1.0，Issue #3323）：** `08-bmcp-protocol/version-release-policy.yaml` 已升级至 `policy_version: "1.1.0"`，由 `08-bmcp-protocol/scripts/check_version_release_policy.py` 执行封闭结构与强完整性机检：在保留 `allowed_artifact_statuses`（`CANDIDATE`、`DECIDED`、`SUPERSEDED`、`ARCHIVED`）与 O-16 槽位分离（`phase1_baseline_declaration` 固定 `bmcp.coc-jf10-unified-1.2.17` / `DECIDED`，`canonical_current_declaration` 保持 `UNASSIGNED`）的前提下，新增 `allowed_lifecycle_states` 与逐制品 `artifact_path`、`lifecycle_state`、`sha256`、`frozen_at_utc` 强校验；任何对冻结态（`ACTIVE`/`DEPRECATED`/`SUPERSEDED`/`ARCHIVED`）磁盘 Schema 的 1 字节篡改均以 `FROZEN_ARTIFACT_SHA256_MISMATCH` Fail-closed 拒绝；每条 `supersession_records` 必须同时具备 `compatibility_diff_ref`、`migration_guide_ref` 与 `conformance_vector_ref` 三元替代证据；历史 `1.2.0–1.2.16` 保持 `CANDIDATE`（严禁自动推断废止）。
 
 ## 2. 六个独立生命周期状态
 
@@ -225,6 +226,6 @@ document_metadata:
 
 ## 8. 验证与非目标
 
-本次规范变更不修改 `scripts/ci/**`、`crates/**`、Rust 协议编解码或 BMCP checker。实际 workflow 名称为 `BMCP conformance canary`（`.github/workflows/bmcp-conformance.yml`），其 job 名称为 `BMCP conformance suite (canary)`，调用 `08-bmcp-protocol/scripts/check_version_release_policy.py`、`08-bmcp-protocol/tests/test_version_release_policy.py`，并运行 `python3 -m unittest discover -s 08-bmcp-protocol/tests/conformance`。其 policy checker 对 YAML 是严格 JSON 解析、重复键拒绝、顶层/嵌套键封闭、artifact 注册与磁盘 schema 对齐、双签、证据引用、SHA-256 和 supersession 结构校验。本次保留这些既有字段和值形状；完整 suite 是否通过必须以 CI 实际结果为准。
+本次规范与策略收敛（Issue #3323）不修改 `crates/**` 或 Rust 协议编解码。实际 workflow 为 `.github/workflows/bmcp-conformance.yml`，依次执行 `check_version_release_policy.py`（含 `0` 处 `NOT_DECLARED`/`NOT_IMPLEMENTED` 门禁与冻结 Schema 字节级 SHA-256 校验）、`08-bmcp-protocol/validators/canonical_validator.py --verify-coverage`（22/22 消息类型正反向向量覆盖），以及 `08-bmcp-protocol/scripts/run_conformance_strict.py --fail-on-skip`（封堵空过与跳过漏洞）。完整 suite 是否通过以 CI 实际结果为准。
 
 非目标：不声明 Canonical Current；不裁决 `1.2.0–1.2.16` 的具体废止关系；不触碰 ForgetFence Bug-07、密码学签名闭环 Bug-09 或 ContextVersion Bug-05；不声称生产实现、宿主机实战或密码学验证已完成。

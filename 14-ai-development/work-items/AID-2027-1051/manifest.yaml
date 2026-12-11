@@ -1,0 +1,132 @@
+work_item_id: AID-2027-1051
+title: "PG1-01 BMCP protocol version state machine, immutable SHA-256 digests, canonical validator and strict conformance gate (#3323)"
+class: CODE
+risk: UNASSESSED
+risk_rationale: "Pure-architecture BMCP protocol governance, Python conformance validator/checker, and workflow hardening for Issue #3323; zero crates/** modifications."
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: "User-authorized AI-assisted authoring of Issue #3323 BMCP protocol governance and validator convergence."
+date: "2026-12-12"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: release/2026-12-12
+base_commit_sha: "6981b9e68e08f44008cd4b823d2a2f4e0d14cde4"
+pull_request: null
+scope:
+  objective: "Close Issue #3323 by enforcing v1.1.0 SHA-256 schema pinning, converging onto canonical_validator.py with 22/22 message-type coverage, eliminating validator forks and skipped tests, and hardening bmcp-conformance.yml."
+  in_scope:
+    - "08-bmcp-protocol/version-release-policy.yaml"
+    - "08-bmcp-protocol/scripts/version_release_policy_rules.py"
+    - "08-bmcp-protocol/scripts/check_version_release_policy.py"
+    - "08-bmcp-protocol/scripts/run_conformance_strict.py"
+    - "08-bmcp-protocol/validators/canonical_validator.py"
+    - "08-bmcp-protocol/validators/provider_outcome_validator.py"
+    - "08-bmcp-protocol/validators/provider_outcome_validator_1_2_15.py"
+    - "08-bmcp-protocol/tests/test_version_release_policy.py"
+    - "08-bmcp-protocol/tests/conformance/provider_outcome/test_provider_outcome.py"
+    - "08-bmcp-protocol/tests/conformance/recovery_cutoff/test_unified_manifest_1_2_10.py"
+    - "08-bmcp-protocol/tests/conformance/canonical_validator/__init__.py"
+    - "08-bmcp-protocol/tests/conformance/canonical_validator/test_canonical_validator.py"
+    - "08-bmcp-protocol/tests/conformance/canonical_validator/vectors_22_message_types.json"
+    - "08-bmcp-protocol/version-lifecycle-state-machine.md"
+    - "docs/en/08-bmcp-protocol/version-lifecycle-state-machine.md"
+    - "docs/zh-CN/08-bmcp-protocol/version-lifecycle-state-machine.md"
+    - "08-bmcp-protocol/historical-schema-retirement-and-validator-governance.md"
+    - "docs/en/08-bmcp-protocol/historical-schema-retirement-and-validator-governance.md"
+    - "docs/zh-CN/08-bmcp-protocol/historical-schema-retirement-and-validator-governance.md"
+    - "08-bmcp-protocol/mcp-transport-and-memory-read-contract.md"
+    - "08-bmcp-protocol/mcp-transport-and-memory-read-contract.en.md"
+    - ".github/workflows/bmcp-conformance.yml"
+    - "14-ai-development/work-items/AID-2027-1051/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-1051/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-1051/session-evidence.md"
+  out_of_scope:
+    - "Modifying crates/**, Rust wire codecs, Cargo.toml, or declaring Canonical Current / retiring historical 1.2.0-1.2.16 without Owner H+A adjudication."
+  acceptance_criteria:
+    - "1-byte tamper on frozen 1.2.17 schema fails with FROZEN_ARTIFACT_SHA256_MISMATCH; zero NOT_DECLARED/NOT_IMPLEMENTED in checker output; canonical_validator.py --verify-coverage proves 22/22 message types; bmcp-conformance.yml enforces --fail-on-skip; all local CI gates PASS."
+evidence:
+  record: "14-ai-development/work-items/AID-2027-1051/session-evidence.md"
+  prompt: "14-ai-development/work-items/AID-2027-1051/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2027-1051/session-evidence.md"
+  implementation: "14-ai-development/work-items/AID-2027-1051/session-evidence.md"
+documentation:
+  - path: "08-bmcp-protocol/version-lifecycle-state-machine.md"
+    relationship: design
+    blob_sha: "b4e735b43dfbd904a646b015973c2e629dbcc38f"
+  - path: "08-bmcp-protocol/historical-schema-retirement-and-validator-governance.md"
+    relationship: design
+    blob_sha: "99271b0eb2480e53cea34e027ba6eb855ed74450"
+  - path: "08-bmcp-protocol/mcp-transport-and-memory-read-contract.md"
+    relationship: design
+    blob_sha: "746cf81fbb0ef8ea922e6d4579f353d978b1fc48"
+  - path: "docs/en/08-bmcp-protocol/version-lifecycle-state-machine.md"
+    relationship: design
+  - path: "docs/zh-CN/08-bmcp-protocol/version-lifecycle-state-machine.md"
+    relationship: design
+  - path: "docs/en/08-bmcp-protocol/historical-schema-retirement-and-validator-governance.md"
+    relationship: design
+  - path: "docs/zh-CN/08-bmcp-protocol/historical-schema-retirement-and-validator-governance.md"
+    relationship: design
+  - path: "08-bmcp-protocol/mcp-transport-and-memory-read-contract.en.md"
+    relationship: design
+  - path: "14-ai-development/work-items/AID-2027-1051/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-1051/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-1051/session-evidence.md"
+    relationship: evidence
+implementation:
+  status: COMPLETED
+  summary: "Implemented v1.1.0 SHA-256 policy pinning, unified canonical_validator.py with 22/22 conformance vectors, provider_outcome delegation shims, and strict fail-closed bmcp-conformance workflow."
+  files_changed:
+    - "08-bmcp-protocol/version-release-policy.yaml"
+    - "08-bmcp-protocol/scripts/version_release_policy_rules.py"
+    - "08-bmcp-protocol/scripts/check_version_release_policy.py"
+    - "08-bmcp-protocol/scripts/run_conformance_strict.py"
+    - "08-bmcp-protocol/validators/canonical_validator.py"
+    - "08-bmcp-protocol/validators/provider_outcome_validator.py"
+    - "08-bmcp-protocol/validators/provider_outcome_validator_1_2_15.py"
+    - "08-bmcp-protocol/tests/test_version_release_policy.py"
+    - "08-bmcp-protocol/tests/conformance/provider_outcome/test_provider_outcome.py"
+    - "08-bmcp-protocol/tests/conformance/recovery_cutoff/test_unified_manifest_1_2_10.py"
+    - "08-bmcp-protocol/tests/conformance/canonical_validator/__init__.py"
+    - "08-bmcp-protocol/tests/conformance/canonical_validator/test_canonical_validator.py"
+    - "08-bmcp-protocol/tests/conformance/canonical_validator/vectors_22_message_types.json"
+    - ".github/workflows/bmcp-conformance.yml"
+  tests:
+    - "python3 08-bmcp-protocol/scripts/check_version_release_policy.py"
+    - "python3 08-bmcp-protocol/validators/canonical_validator.py --verify-coverage"
+    - "python3 -m unittest 08-bmcp-protocol/tests/test_version_release_policy.py 08-bmcp-protocol/tests/test_protocol_index_consistency.py 08-bmcp-protocol/tests/conformance/canonical_validator/test_canonical_validator.py 08-bmcp-protocol/tests/conformance/provider_outcome/test_provider_outcome.py 08-bmcp-protocol/tests/conformance/provider_outcome/test_provider_outcome_validator.py 08-bmcp-protocol/tests/conformance/recovery_cutoff/test_unified_manifest_1_2_10.py 08-bmcp-protocol/tests/conformance/unified_1_2_17/test_unified_1_2_17_wire_fixtures.py"
+session_evidence:
+  - role: "Worker session for Issue #3323 (PG1-01 BMCP protocol governance & canonical validator) AID-2027-1051."
+    issue_refs:
+      - "#3323"
+    implementing_ai_session: "c89a2c40-3323-4b91-9e5a-202612120216"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-1051/prompt-v1.md"
+    executed_prompt_sha256: "7981d60f1761fc5c2577d512a972e30528f0b97b448a470f23783fd1571c3716"
+    executed_prompt_bytes: 1181
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-1051/session-evidence.md"
+prompt_file: "14-ai-development/work-items/AID-2027-1051/prompt-v1.md"
+prompt_sha256: "7981d60f1761fc5c2577d512a972e30528f0b97b448a470f23783fd1571c3716"
+prompt_bytes: 1181
+prompt_file_blob_sha: "573ada328f0e26bcff31b5faffaffe1363921285"
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "c89a2c40-3323-4b91-9e5a-202612120216"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-1051/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-1051/prompt-v1.md"
+  blocker_reason: "Remote CI completion and Owner acceptance remain pending."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

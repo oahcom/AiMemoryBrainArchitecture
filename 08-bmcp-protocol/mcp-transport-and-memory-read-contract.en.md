@@ -16,6 +16,7 @@ document_metadata:
         - "Issue #1873"
         - "Issue #874"
         - "Issue #3122"
+        - "Issue #3323"
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
@@ -149,6 +150,15 @@ The notification no-response semantics above apply to all JSON-RPC notifications
 After successfully receiving this notification, the server MUST keep the logical session available for subsequent `tools/list` and `tools/call` messages.
 
 Per Section 2.1, MCP `2026-07-28`+ requests are self-contained without handshake; if `notifications/initialized` is still received as a notification, it remains subject to JSON-RPC notification semantics and MUST NOT produce a response.
+
+### 2.4 Protocol Version Negotiation Failure Contract (`UnsupportedProtocolVersionError`, Issue #3323)
+
+When a client requests a protocol version that is unsupported, unregistered, or in a non-admitted lifecycle state such as `Candidate`, `Superseded`, or `Archived` (per `08-bmcp-protocol/version-lifecycle-state-machine.md` and `08-bmcp-protocol/version-release-policy.yaml`), the server MUST reject the request fail-closed before method dispatch with zero silent downgrade, returning a structured `UnsupportedProtocolVersionError` payload containing at least:
+
+- `error_code`: fixed canonical code `UNSUPPORTED_PROTOCOL_VERSION` (retired versions may additionally attach `PROTOCOL_VERSION_RETIRED`);
+- `requested_version`: the exact protocol version string declared by the client in headers or envelope metadata;
+- `supported_versions`: non-empty array of protocol versions currently admitted by `version-release-policy.yaml`;
+- `negotiation_hint`: actionable guidance instructing the client to switch to an entry in `supported_versions` or query stateless `server/discover`.
 
 ## 3. JSON-RPC Parsing and Error Classification
 
@@ -299,7 +309,7 @@ Strictly as fail-closed gateway/MCP ingress guardrails (without settling full A2
 
 1. **`contextId` Isolation Ban**: `contextId` is a conversational-context grouping and correlation identifier (per A2A v1.0.0) and MUST NOT substitute for principal authentication, tenant isolation, resource ownership, or Scope authorization; requests relying on `contextId` alone MUST be rejected fail-closed at the gateway before storage/runtime access.
 2. **Gateway OAuth / mTLS Ownership Check**: Every cross-agent request MUST verify caller OAuth/mTLS ownership over the target resource, tenant, and `contextId` at the gateway linearization point; unavailable or indeterminate verification MUST default-deny.
-3. **Fail-Closed Delegated-Call Ingress Check**: Any cross-agent request claiming delegated or multi-hop authority MUST be rejected fail-closed at ingress unless externally governed, verifiable delegation evidence proving non-escalating effective scope is present and validated; this document does NOT define delegation-token schemas, issuance, or provenance-graph semantics (which remain OPEN/OUT OF SCOPE per Section 1).
+3. **Fail-Closed Delegated-Call Ingress Check (Anchored to PG1-04)**: Any cross-agent request claiming delegated or multi-hop authority MUST be rejected fail-closed at ingress unless externally governed, verifiable delegation evidence proving non-escalating effective scope is present and validated; the delegation-token passthrough and verification boundary is anchored to `08-bmcp-protocol/stateless-aead-handle-and-a2a-delegation-security-contract.md` (PG1-04: `Ed25519` / `EcdsaP256Fixed` + RFC 8785 JCS canonical verification), and this document does NOT independently define delegation-token schemas, issuance, or provenance-graph semantics (which remain OPEN/OUT OF SCOPE per Section 1).
 
 ## 5. Protocol-Visible Mapping of the Six MemoryReadPort Errors
 

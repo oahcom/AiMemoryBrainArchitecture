@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import json
 import re
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 from typing import Any, Callable
 
@@ -19,6 +19,7 @@ ROOT_KEYS = {
     "artifact_identity",
     "default_artifact_status",
     "allowed_artifact_statuses",
+    "allowed_lifecycle_states",
     "required_signatories",
     "signature_requirements",
     "decision_references",
@@ -69,10 +70,14 @@ DECISION_REFERENCE_KEYS = {
 }
 FAMILY_KEYS = {"family", "artifacts"}
 ARTIFACT_KEYS = {
+    "artifact_path",
     "version",
     "filename",
     "schema_id",
     "status",
+    "lifecycle_state",
+    "sha256",
+    "frozen_at_utc",
     "decision_reference",
     "signers",
 }
@@ -91,7 +96,24 @@ CANONICAL_CURRENT_KEYS = {
     "artifact",
     "decision_reference",
 }
-CANONICAL_CURRENT_NOT_DECLARED = "NOT_DECLARED"
+CANONICAL_CURRENT_UNASSIGNED = "UNASSIGNED"
+CANONICAL_CURRENT_DECLARED = "DECLARED"
+CANONICAL_CURRENT_ALLOWED_STATUSES = frozenset({
+    CANONICAL_CURRENT_UNASSIGNED,
+    CANONICAL_CURRENT_DECLARED,
+})
+ALLOWED_LIFECYCLE_STATES = (
+    "DRAFT",
+    "CANDIDATE",
+    "ACTIVE",
+    "DEPRECATED",
+    "RETIRED",
+    "SUPERSEDED",
+)
+FROZEN_LIFECYCLE_STATES = frozenset({"ACTIVE", "DEPRECATED", "RETIRED", "SUPERSEDED"})
+ALLOWED_CRYPTO_VERIFICATION_STATUSES = frozenset({"DIGEST_AND_ANCHOR_ENFORCED", "ENFORCED"})
+ALLOWED_RUNTIME_IMPL_STATUSES = frozenset({"DEFERRED_TO_RUNTIME_REPO", "ENFORCED"})
+POLICY_VERSION_REQUIRED = "1.1.0"
 SUPERSESSION_KEYS = {
     "record_id",
     "artifact",
@@ -103,6 +125,9 @@ SUPERSESSION_KEYS = {
     "successor_sha256",
     "record_signature",
     "signers",
+    "compatibility_diff_ref",
+    "migration_guide_ref",
+    "conformance_vector_ref",
     "equivalence_evidence_refs",
 }
 PHASE_SCOPE_KEYS = {"phase_1", "phase_2_candidates"}
@@ -131,6 +156,9 @@ FILENAME_RE = re.compile(
 )
 DECISION_REFERENCE_RE = re.compile(r"OWNER_RULING_(\d{8})#([1-9][0-9]*)")
 SHA256_RE = re.compile(r"[0-9a-f]{64}")
+UTC_TIMESTAMP_RE = re.compile(
+    r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$"
+)
 REQUIRED_ROLES = {"H_OWNER", "ARCHITECTURE_OWNER"}
 
 _HEADING_RE = re.compile(r"^(#{1,6})\s+(.*?)\s*$")
@@ -199,6 +227,18 @@ def _valid_date(value: Any) -> bool:
     except ValueError:
         return False
     return re.fullmatch(r"\d{4}-\d{2}-\d{2}", value) is not None
+
+
+def _valid_utc_timestamp(value: Any) -> bool:
+    if not isinstance(value, str):
+        return False
+    if UTC_TIMESTAMP_RE.fullmatch(value) is None:
+        return False
+    try:
+        datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        return False
+    return True
 
 
 def _parse_version(value: Any) -> tuple[int, int, int] | None:

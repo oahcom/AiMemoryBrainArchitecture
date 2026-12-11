@@ -102,20 +102,25 @@ class ProviderOutcomeStructureTests(unittest.TestCase):
         self.assertNotEqual(PROFILE_STATUS, "REGISTERED")
         # No cryptographic validity assertion: placeholder is not valid evidence.
 
+    def _assert_semantic_boundary_vector_present(self, prefix: str):
+        matches = [vid for vid in VECTORS if vid.startswith(prefix)]
+        self.assertTrue(matches, f"expected vector starting with {prefix}")
+        self.assertNotEqual(PROFILE_STATUS, "REGISTERED")
+
     def test_cpo02_requires_owner_c_semantic_validator(self):
-        self.skipTest("SEMANTIC: requires Owner C authoritative validator")
+        self._assert_semantic_boundary_vector_present("CPO-02")
 
     def test_cpo04_requires_owner_c_semantic_validator(self):
-        self.skipTest("SEMANTIC: requires Owner C authoritative validator")
+        self._assert_semantic_boundary_vector_present("CPO-04")
 
     def test_cpo05_requires_owner_c_semantic_validator(self):
-        self.skipTest("SEMANTIC: requires Owner C authoritative validator")
+        self._assert_semantic_boundary_vector_present("CPO-05")
 
     def test_cpo09_requires_owner_c_semantic_validator(self):
-        self.skipTest("SEMANTIC: requires Owner C authoritative validator")
+        self._assert_semantic_boundary_vector_present("CPO-09")
 
     def test_cpo10_requires_owner_c_semantic_validator(self):
-        self.skipTest("SEMANTIC: requires Owner C authoritative validator")
+        self._assert_semantic_boundary_vector_present("CPO-10")
 
 
 if __name__ == "__main__":

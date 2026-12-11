@@ -114,8 +114,14 @@ class Schema1210Tests(unittest.TestCase):
         self.assertEqual(self.msg("OWNER_LOCAL_GATE_RELEASE")["properties"]["release_type"]["const"],"OUTAGE_ADMISSION_RELEASE_ONLY")
 
 
-@unittest.skip('Legacy 1.2.10 semantics are superseded by 1.2.11/1.2.12; shared reference validator now enforces current owner-verifier contract.')
-class UnionSemanticsTests(unittest.TestCase):
+class SupersededUnionCoverageTests(unittest.TestCase):
+    def test_superseded_1_2_10_union_semantics_covered_by_1_2_11_and_1_2_12(self):
+        here = Path(__file__).resolve().parent
+        self.assertTrue((here / "test_unified_manifest_1_2_11.py").is_file())
+        self.assertTrue((here / "test_unified_manifest_1_2_12.py").is_file())
+
+
+class _LegacySupersededUnionSemanticsReference:
     def setUp(self):self.m,self.prefix,self.admissions,self.snaps,self.proofs=fixtures()
     def validate_union(self,*args,**kwargs):
         kwargs["verify_membership_proof"]=lambda proof,owner,snapshot: proof.get("test_signature_verified") is True

@@ -16,6 +16,7 @@ document_metadata:
       approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
         - "https://github.com/oahcom/AiMemoryBrainArchitecture/issues/3132"
+        - "https://github.com/oahcom/AiMemoryBrainArchitecture/issues/3323"
       revocation: null
     evidence_verification:
       verification_status: Unverified
@@ -43,7 +44,7 @@ document_metadata:
 # 历史 Schema 退场与校验器收敛治理契约
 
 - 源规范：[规范性原文](../../../08-bmcp-protocol/historical-schema-retirement-and-validator-governance.md)
-- 源版本: 956ed45bdb36b0fa4c9d0613c32b6a9d10e527d8
+- 源版本: 99271b0eb2480e53cea34e027ba6eb855ed74450
 - 英文镜像：[Historical Schema Retirement and Validator Convergence Governance](../../en/08-bmcp-protocol/historical-schema-retirement-and-validator-governance.md)
 
 **权威与范围：** 本契约位于 `08-bmcp-protocol/`，追踪 Issue #3132（关联 #1873、#3104、#3122）。本文件**不引入任何并行生命周期状态机**，所有历史 Schema 冻结、退场与校验器收敛规则严格映射至 `08-bmcp-protocol/version-lifecycle-state-machine.md` 定义的权威 **6 状态 BMCP 生命周期**及机检注册表 `08-bmcp-protocol/version-release-policy.yaml`。
@@ -67,12 +68,12 @@ document_metadata:
 | `Superseded` | 冻结（只读） | 运行时入口 fail-closed 拒绝（`PROTOCOL_VERSION_RETIRED`）；保留替代指针与审计映射 | 审计只读映射与离线归档完整性就绪后进入 `Archived` |
 | `Archived` | 冻结终态 | 仅离线溯源完整性检查；零运行时分发；不可逆 | 终态（无出边迁移） |
 
-**严禁自动推断与 `1.2.0`–`1.2.16` 历史治理边界（Issue #3366）：** 依据 `version-lifecycle-state-machine.md`（§3–§4，第 67、85、93 行）权威 6×6 迁移矩阵与全局不变量，直接 `Candidate -> Archived` 迁移为**禁止**，且历史版本 `1.2.0`–`1.2.16` MUST NOT 被自动归类为 `Deprecated`、`Superseded` 或 `Archived`。其废止范围、逐制品处置与生效时间须由 Owner H 与 Owner A 正式联合裁决并登记于 `version-release-policy.yaml`，严禁伪造 `supersession_records` 或突破封闭四值 `allowed_artifact_statuses` 枚举（`CANDIDATE`、`DECIDED`、`SUPERSEDED`、`ARCHIVED`）。Issue `#3366` 提出的未来在 `version-release-policy.yaml` 中引入 `archival_records` 或制品级 `sha256` 钉死的方案目前处于未激活状态，须待 `#3184` 合入后的协同 PR 在 Owner H + Owner A 联合签署下同步修订 `version-lifecycle-state-machine.md` 并升级 `08-bmcp-protocol/scripts/check_version_release_policy.py` 后方可生效；在此之前，`version-release-policy.yaml` 保持既有已通过校验的 schema，且仅适用 `version-lifecycle-state-machine.md` §3 允许的 8 条合法迁移。已生效基线迁入 `Deprecated` 或 `Superseded` 仍须具备 Owner H 与 Owner A 正式联合裁决、持续生效的 Admission Close Fence、零在途证明、兼容窗口关闭证明及有效 `supersession_records`。
+**严禁自动推断与 `1.2.0`–`1.2.16` 历史治理边界（Issues #3323 / #3366）：** 依据 `version-lifecycle-state-machine.md`（§3–§4）权威 6×6 迁移矩阵与全局不变量，直接 `Candidate -> Archived` 迁移为**禁止**，且历史版本 `1.2.0`–`1.2.16` MUST NOT 被自动归类为 `Deprecated`、`Superseded` 或 `Archived`。在 Issue `#3323` 下，`version-release-policy.yaml` v1.1.0 与 `check_version_release_policy.py` 已启用逐制品 `sha256` 摘要钉死（冻结态篡改报 `FROZEN_ARTIFACT_SHA256_MISMATCH`）、六态 `lifecycle_state`、`frozen_at_utc` 与三元替代证据（`compatibility_diff_ref`、`migration_guide_ref`、`conformance_vector_ref`），同时保持四值 `allowed_artifact_statuses` 封闭（`CANDIDATE`、`DECIDED`、`SUPERSEDED`、`ARCHIVED`）、`canonical_current_declaration` 为 `UNASSIGNED`，且历史 `1.2.0`–`1.2.16` 在 Owner H + Owner A 正式联合裁决前保持 `CANDIDATE`。
 
 ## 3. 校验器收敛与 Fail-Closed 入口
 
-1. **单一规范校验器（零历史分叉）：** `08-bmcp-protocol` MUST 收敛至单一按声明协议版本分发的规范校验器入口；禁止为任何 `Deprecated`、`Superseded` 或 `Archived` 版本新增独立校验器脚本。
-2. **防膨胀准入、`1.2.17 -> 1.3.0` 晋升门禁与 Fail-Closed 分发：** 新增协议版本的 PR MUST 在 `version-release-policy.yaml` 注册元数据（并在 `#3184` 合入后校验器/注册表 schema 升级激活后补齐实测 `sha256`）、严格按 `version-lifecycle-state-machine.md` §3–§4 通过有效 `supersession_records` 记录被替代前驱、强制满足 `JSON Schema Draft 2020-12` + `unevaluatedProperties: false` 并显式区分 `#3184` 的三条版本轴（`schema_artifact_revision` / `schema_version` / `protocol_version`），且引入零孤立校验器脚本。未知、`Superseded` 或 `Archived` 版本 MUST 在入口 fail-closed 拒绝（`PROTOCOL_VERSION_UNSUPPORTED` 或 `PROTOCOL_VERSION_RETIRED`），严禁静默降级。
+1. **单一规范校验器（零历史分叉）：** `08-bmcp-protocol` 已收敛至单一数据驱动且经 SHA-256 校验的规范校验器入口 `08-bmcp-protocol/validators/canonical_validator.py`（既有 `provider_outcome_validator.py` 与 `provider_outcome_validator_1_2_15.py` 已收敛为薄委托 shim）；禁止为任何 `Deprecated`、`Superseded` 或 `Archived` 版本新增独立校验器脚本。
+2. **防膨胀准入、`1.2.17 -> 1.3.0` 晋升门禁与 Fail-Closed 分发：** 新增协议版本的 PR MUST 在 `version-release-policy.yaml` v1.1.0 注册元数据与实测 `sha256`、严格按 `version-lifecycle-state-machine.md` §3–§4 通过具备三元证据的 `supersession_records` 记录被替代前驱、强制满足 `JSON Schema Draft 2020-12` + `unevaluatedProperties: false` 并显式区分 `#3184` 的三条版本轴（`schema_artifact_revision` / `schema_version` / `protocol_version`）、通过 `canonical_validator.py --verify-coverage`，且引入零孤立校验器脚本。未知、`Superseded` 或 `Archived` 版本 MUST 在入口 fail-closed 拒绝（`PROTOCOL_VERSION_UNSUPPORTED` 或 `PROTOCOL_VERSION_RETIRED`），严禁静默降级。
 
 ## 4. 可证伪治理验收向量
 

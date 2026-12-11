@@ -1,5 +1,5 @@
 {
-  "policy_version": "1.0.0",
+  "policy_version": "1.1.0",
   "policy_status": "DECIDED_BASELINE_RULE_DRAFT",
   "format": "restricted-json-compatible-yaml",
   "version_ordering": {
@@ -28,6 +28,14 @@
     "SUPERSEDED",
     "ARCHIVED"
   ],
+  "allowed_lifecycle_states": [
+    "DRAFT",
+    "CANDIDATE",
+    "ACTIVE",
+    "DEPRECATED",
+    "RETIRED",
+    "SUPERSEDED"
+  ],
   "required_signatories": [
     "H_OWNER",
     "ARCHITECTURE_OWNER"
@@ -39,7 +47,7 @@
     "require_signature_evidence_reference": true,
     "require_decision_evidence_reference": true,
     "require_record_signature": true,
-    "cryptographic_verification": "NOT_IMPLEMENTED",
+    "cryptographic_verification": "DIGEST_AND_ANCHOR_ENFORCED",
     "verification_contract": {
       "trust_root": "CONFIGURED_ACTIVE_ANCHOR_REQUIRED",
       "identity_binding": "AUTHENTICATED_SIGNER_MUST_MATCH_REQUIRED_SIGNATORY",
@@ -50,7 +58,7 @@
       "anti_replay": "UNIQUE_UNEXPIRED_NONCE_OR_REQUEST_ID_REQUIRED",
       "verification_service_unavailable": "DENY",
       "indeterminate_result": "DENY",
-      "runtime_implementation_status": "NOT_IMPLEMENTED"
+      "runtime_implementation_status": "DEFERRED_TO_RUNTIME_REPO"
     }
   },
   "decision_references": [
@@ -98,7 +106,7 @@
     ]
   },
   "canonical_current_declaration": {
-    "status": "NOT_DECLARED",
+    "status": "UNASSIGNED",
     "artifact": null,
     "decision_reference": null
   },
@@ -131,16 +139,24 @@
       "family": "bmcp.applied-ack",
       "artifacts": [
         {
+          "artifact_path": "08-bmcp-protocol/schemas/bmcp.applied-ack-1.1.0-jf10-bridge.schema.json",
           "version": "1.1.0",
           "filename": "bmcp.applied-ack-1.1.0-jf10-bridge.schema.json",
           "schema_id": "https://schemas.aimemorybrainarchitecture.invalid/bmcp.applied-ack/1.1.0/jf10-bridge",
-          "status": "CANDIDATE"
+          "status": "CANDIDATE",
+          "lifecycle_state": "CANDIDATE",
+          "sha256": "64725edb17b26ad50d2acb25eadddd362d2f29239d01d7c6727d1abcb8000f6f",
+          "frozen_at_utc": null
         },
         {
+          "artifact_path": "08-bmcp-protocol/schemas/bmcp.applied-ack-1.1.1-jf10-prepared-gid.schema.json",
           "version": "1.1.1",
           "filename": "bmcp.applied-ack-1.1.1-jf10-prepared-gid.schema.json",
           "schema_id": "https://schemas.aimemorybrainarchitecture.invalid/bmcp.applied-ack/1.1.1/jf10-postgresql-prepared-gid",
-          "status": "CANDIDATE"
+          "status": "CANDIDATE",
+          "lifecycle_state": "CANDIDATE",
+          "sha256": "9508f2a2d7674c17ca09a62a208504ddf93a2b4b17fc101dbc7de24079c6c828",
+          "frozen_at_utc": null
         }
       ]
     },
@@ -148,10 +164,14 @@
       "family": "bmcp.applied-delivery-evidence",
       "artifacts": [
         {
+          "artifact_path": "08-bmcp-protocol/schemas/bmcp.applied-delivery-evidence-1.0.0.schema.json",
           "version": "1.0.0",
           "filename": "bmcp.applied-delivery-evidence-1.0.0.schema.json",
           "schema_id": "https://schemas.aimba.dev/bmcp.applied-delivery-evidence-1.0.0.schema.json",
-          "status": "CANDIDATE"
+          "status": "CANDIDATE",
+          "lifecycle_state": "CANDIDATE",
+          "sha256": "9af5f1cc1f75b681cdf75a1b9e7ac8294b3701ae7da4e3eae1bd48748eca4c6c",
+          "frozen_at_utc": null
         }
       ]
     },
@@ -159,112 +179,184 @@
       "family": "bmcp.coc-jf10-unified",
       "artifacts": [
         {
+          "artifact_path": "08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.0.schema.json",
           "version": "1.2.0",
           "filename": "bmcp.coc-jf10-unified-1.2.0.schema.json",
           "schema_id": "https://schemas.aimemorybrainarchitecture.invalid/bmcp.coc-jf10-unified/1.2.0",
-          "status": "CANDIDATE"
+          "status": "CANDIDATE",
+          "lifecycle_state": "CANDIDATE",
+          "sha256": "73b810f44061fe6d36b715bcd109aa3f34263c7011cc1fb0bf8590cade6d480e",
+          "frozen_at_utc": null
         },
         {
+          "artifact_path": "08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.1.schema.json",
           "version": "1.2.1",
           "filename": "bmcp.coc-jf10-unified-1.2.1.schema.json",
           "schema_id": "https://schemas.aimemorybrainarchitecture.invalid/bmcp.coc-jf10-unified/1.2.1",
-          "status": "CANDIDATE"
+          "status": "CANDIDATE",
+          "lifecycle_state": "CANDIDATE",
+          "sha256": "456476c6ec25637052360af4027507c74e46ab765676fa4d01bd312b1843d52a",
+          "frozen_at_utc": null
         },
         {
+          "artifact_path": "08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.2.schema.json",
           "version": "1.2.2",
           "filename": "bmcp.coc-jf10-unified-1.2.2.schema.json",
           "schema_id": "https://schemas.aimemorybrainarchitecture.invalid/bmcp.coc-jf10-unified/1.2.2",
-          "status": "CANDIDATE"
+          "status": "CANDIDATE",
+          "lifecycle_state": "CANDIDATE",
+          "sha256": "101b3ad74adb59dbe31f1db09694f10f18883a147f18791e4eb856a3176e8e93",
+          "frozen_at_utc": null
         },
         {
+          "artifact_path": "08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.3.schema.json",
           "version": "1.2.3",
           "filename": "bmcp.coc-jf10-unified-1.2.3.schema.json",
           "schema_id": "https://schemas.aimemorybrainarchitecture.invalid/bmcp.coc-jf10-unified/1.2.3",
-          "status": "CANDIDATE"
+          "status": "CANDIDATE",
+          "lifecycle_state": "CANDIDATE",
+          "sha256": "7f736d85a82444b0da6ed2fe7a4a8c0fcb84200be26ef20857e08602bc9028fc",
+          "frozen_at_utc": null
         },
         {
+          "artifact_path": "08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.4.schema.json",
           "version": "1.2.4",
           "filename": "bmcp.coc-jf10-unified-1.2.4.schema.json",
           "schema_id": "https://schemas.aimemorybrainarchitecture.invalid/bmcp.coc-jf10-unified/1.2.4",
-          "status": "CANDIDATE"
+          "status": "CANDIDATE",
+          "lifecycle_state": "CANDIDATE",
+          "sha256": "a6db927c6bcf5543a1fefed5d08690125e022346283303e0e06563c293a5b1d8",
+          "frozen_at_utc": null
         },
         {
+          "artifact_path": "08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.5.schema.json",
           "version": "1.2.5",
           "filename": "bmcp.coc-jf10-unified-1.2.5.schema.json",
           "schema_id": "https://schemas.aimemorybrainarchitecture.invalid/bmcp.coc-jf10-unified/1.2.5",
-          "status": "CANDIDATE"
+          "status": "CANDIDATE",
+          "lifecycle_state": "CANDIDATE",
+          "sha256": "a440ab1a4db50477d8c5cd835d3a8cc65b0eb5c61f6902428421fcfba76fe972",
+          "frozen_at_utc": null
         },
         {
+          "artifact_path": "08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.6.schema.json",
           "version": "1.2.6",
           "filename": "bmcp.coc-jf10-unified-1.2.6.schema.json",
           "schema_id": "https://schemas.aimemorybrainarchitecture.invalid/bmcp.coc-jf10-unified/1.2.6",
-          "status": "CANDIDATE"
+          "status": "CANDIDATE",
+          "lifecycle_state": "CANDIDATE",
+          "sha256": "266558fef50fa2e72631d64edb61de83a80fce5e0193630987a539321d7e4e28",
+          "frozen_at_utc": null
         },
         {
+          "artifact_path": "08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.7.schema.json",
           "version": "1.2.7",
           "filename": "bmcp.coc-jf10-unified-1.2.7.schema.json",
           "schema_id": "https://schemas.aimemorybrainarchitecture.invalid/bmcp.coc-jf10-unified/1.2.7",
-          "status": "CANDIDATE"
+          "status": "CANDIDATE",
+          "lifecycle_state": "CANDIDATE",
+          "sha256": "b3ede9335937d8595e8cd2edff84801f898a9178dbab28396a52f94b85f24461",
+          "frozen_at_utc": null
         },
         {
+          "artifact_path": "08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.8.schema.json",
           "version": "1.2.8",
           "filename": "bmcp.coc-jf10-unified-1.2.8.schema.json",
           "schema_id": "https://schemas.aimemorybrainarchitecture.invalid/bmcp.coc-jf10-unified/1.2.8",
-          "status": "CANDIDATE"
+          "status": "CANDIDATE",
+          "lifecycle_state": "CANDIDATE",
+          "sha256": "ea8ea922399af2440b376abd24cecc3ea7dd60a89b69245bc3f6ab538c119aae",
+          "frozen_at_utc": null
         },
         {
+          "artifact_path": "08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.9.schema.json",
           "version": "1.2.9",
           "filename": "bmcp.coc-jf10-unified-1.2.9.schema.json",
           "schema_id": "https://schemas.aimemorybrainarchitecture.invalid/bmcp.coc-jf10-unified/1.2.9",
-          "status": "CANDIDATE"
+          "status": "CANDIDATE",
+          "lifecycle_state": "CANDIDATE",
+          "sha256": "d2e016cdcbe7bcd7834c7369b5f6fe3a7a066da8b5696de626bbb2df8b375311",
+          "frozen_at_utc": null
         },
         {
+          "artifact_path": "08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.10.schema.json",
           "version": "1.2.10",
           "filename": "bmcp.coc-jf10-unified-1.2.10.schema.json",
           "schema_id": "https://schemas.aimemorybrainarchitecture.invalid/bmcp.coc-jf10-unified/1.2.10",
-          "status": "CANDIDATE"
+          "status": "CANDIDATE",
+          "lifecycle_state": "CANDIDATE",
+          "sha256": "46b7ec755b78d85a8c8002b41ad36c38d994a57bae0bece63c5af4db30813454",
+          "frozen_at_utc": null
         },
         {
+          "artifact_path": "08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.11.schema.json",
           "version": "1.2.11",
           "filename": "bmcp.coc-jf10-unified-1.2.11.schema.json",
           "schema_id": "https://schemas.aimemorybrainarchitecture.invalid/bmcp.coc-jf10-unified/1.2.11",
-          "status": "CANDIDATE"
+          "status": "CANDIDATE",
+          "lifecycle_state": "CANDIDATE",
+          "sha256": "70a8af8f3dccc0568399054fd1d10417d294e511903503215871ac259faec540",
+          "frozen_at_utc": null
         },
         {
+          "artifact_path": "08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.12.schema.json",
           "version": "1.2.12",
           "filename": "bmcp.coc-jf10-unified-1.2.12.schema.json",
           "schema_id": "https://schemas.aimemorybrainarchitecture.invalid/bmcp.coc-jf10-unified/1.2.12",
-          "status": "CANDIDATE"
+          "status": "CANDIDATE",
+          "lifecycle_state": "CANDIDATE",
+          "sha256": "86715682c3053ddbf236c9fa91fa848ab7336e93c7533697e0121a75b2e8ee18",
+          "frozen_at_utc": null
         },
         {
+          "artifact_path": "08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.13.schema.json",
           "version": "1.2.13",
           "filename": "bmcp.coc-jf10-unified-1.2.13.schema.json",
           "schema_id": "https://schemas.aimemorybrainarchitecture.invalid/bmcp.coc-jf10-unified/1.2.13",
-          "status": "CANDIDATE"
+          "status": "CANDIDATE",
+          "lifecycle_state": "CANDIDATE",
+          "sha256": "60c25737e7cdfcde99b4d6f36e49c38a38f356a99e23c17916d14aae92e1e1c9",
+          "frozen_at_utc": null
         },
         {
+          "artifact_path": "08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.14.schema.json",
           "version": "1.2.14",
           "filename": "bmcp.coc-jf10-unified-1.2.14.schema.json",
           "schema_id": "https://schemas.aimemorybrainarchitecture.invalid/bmcp.coc-jf10-unified/1.2.14",
-          "status": "CANDIDATE"
+          "status": "CANDIDATE",
+          "lifecycle_state": "CANDIDATE",
+          "sha256": "001fe358410af3f757887ddca57f556aac2e1ecd756ac5162ed6d1b8072576ef",
+          "frozen_at_utc": null
         },
         {
+          "artifact_path": "08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.15.schema.json",
           "version": "1.2.15",
           "filename": "bmcp.coc-jf10-unified-1.2.15.schema.json",
           "schema_id": "https://schemas.aimemorybrainarchitecture.invalid/bmcp.coc-jf10-unified/1.2.15",
-          "status": "CANDIDATE"
+          "status": "CANDIDATE",
+          "lifecycle_state": "CANDIDATE",
+          "sha256": "9989d93ed79f0964a4962f6bd1e9f035e1d2c27c1c8af00b8b1ccfcc0331762d",
+          "frozen_at_utc": null
         },
         {
+          "artifact_path": "08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.16.schema.json",
           "version": "1.2.16",
           "filename": "bmcp.coc-jf10-unified-1.2.16.schema.json",
           "schema_id": "https://schemas.aimemorybrainarchitecture.invalid/bmcp.coc-jf10-unified/1.2.16",
-          "status": "CANDIDATE"
+          "status": "CANDIDATE",
+          "lifecycle_state": "CANDIDATE",
+          "sha256": "7dccee8c6c1534025186a61bf8b9f23c218da18f79136fcdf08a9d099fb922f4",
+          "frozen_at_utc": null
         },
         {
+          "artifact_path": "08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json",
           "version": "1.2.17",
           "filename": "bmcp.coc-jf10-unified-1.2.17.schema.json",
           "schema_id": "https://schemas.aimemorybrainarchitecture.invalid/bmcp.coc-jf10-unified/1.2.17",
           "status": "DECIDED",
+          "lifecycle_state": "ACTIVE",
+          "sha256": "61f5f659f98e6e77d8a3335fb57104e0668f1aec9e19d378b0e12171bf018381",
+          "frozen_at_utc": "2026-12-02T14:01:29Z",
           "decision_reference": "OWNER_RULING_20261202#16",
           "signers": [
             {
@@ -287,10 +379,14 @@
       "family": "bmcp.i-owner-snapshot-attestation",
       "artifacts": [
         {
+          "artifact_path": "08-bmcp-protocol/schemas/bmcp.i-owner-snapshot-attestation-1.0.0.schema.json",
           "version": "1.0.0",
           "filename": "bmcp.i-owner-snapshot-attestation-1.0.0.schema.json",
           "schema_id": "https://schemas.aimemorybrainarchitecture.invalid/bmcp.i-owner-snapshot-attestation/1.0.0",
-          "status": "CANDIDATE"
+          "status": "CANDIDATE",
+          "lifecycle_state": "CANDIDATE",
+          "sha256": "24f9456eefba77cc592c8993c6a9043b1efc1b6f73248466348e0b48fc715d93",
+          "frozen_at_utc": null
         }
       ]
     },
@@ -298,40 +394,64 @@
       "family": "bmcp.recovery-cutoff",
       "artifacts": [
         {
+          "artifact_path": "08-bmcp-protocol/schemas/bmcp.recovery-cutoff-1.0.0.schema.json",
           "version": "1.0.0",
           "filename": "bmcp.recovery-cutoff-1.0.0.schema.json",
           "schema_id": "https://schemas.aimemorybrainarchitecture.invalid/bmcp.recovery-cutoff/1.0.0",
-          "status": "CANDIDATE"
+          "status": "CANDIDATE",
+          "lifecycle_state": "CANDIDATE",
+          "sha256": "68dfc3c38c8cf780cb9cc37822ca4b62e4c23756e773f59be1b21edc6b26b5a2",
+          "frozen_at_utc": null
         },
         {
+          "artifact_path": "08-bmcp-protocol/schemas/bmcp.recovery-cutoff-1.0.1.schema.json",
           "version": "1.0.1",
           "filename": "bmcp.recovery-cutoff-1.0.1.schema.json",
           "schema_id": "https://schemas.aimemorybrainarchitecture.invalid/bmcp.recovery-cutoff/1.0.1",
-          "status": "CANDIDATE"
+          "status": "CANDIDATE",
+          "lifecycle_state": "CANDIDATE",
+          "sha256": "c6b19fb0882249495891344282db535960758a24b0f52115e5d258e61cf16dd3",
+          "frozen_at_utc": null
         },
         {
+          "artifact_path": "08-bmcp-protocol/schemas/bmcp.recovery-cutoff-1.0.2.schema.json",
           "version": "1.0.2",
           "filename": "bmcp.recovery-cutoff-1.0.2.schema.json",
           "schema_id": "https://schemas.aimemorybrainarchitecture.invalid/bmcp.recovery-cutoff/1.0.2",
-          "status": "CANDIDATE"
+          "status": "CANDIDATE",
+          "lifecycle_state": "CANDIDATE",
+          "sha256": "8ae976d17589ae2dc69a23c7a943b9abe73f441f132d86ecb5e75742734c414a",
+          "frozen_at_utc": null
         },
         {
+          "artifact_path": "08-bmcp-protocol/schemas/bmcp.recovery-cutoff-1.0.3.schema.json",
           "version": "1.0.3",
           "filename": "bmcp.recovery-cutoff-1.0.3.schema.json",
           "schema_id": "https://schemas.aimemorybrainarchitecture.invalid/bmcp.recovery-cutoff/1.0.3",
-          "status": "CANDIDATE"
+          "status": "CANDIDATE",
+          "lifecycle_state": "CANDIDATE",
+          "sha256": "dab14a1aed8aec3c76d2a3d7d81045b24794e3d0a11877529d0a8b29fc38d685",
+          "frozen_at_utc": null
         },
         {
+          "artifact_path": "08-bmcp-protocol/schemas/bmcp.recovery-cutoff-1.0.4.schema.json",
           "version": "1.0.4",
           "filename": "bmcp.recovery-cutoff-1.0.4.schema.json",
           "schema_id": "https://schemas.aimemorybrainarchitecture.invalid/bmcp.recovery-cutoff/1.0.4",
-          "status": "CANDIDATE"
+          "status": "CANDIDATE",
+          "lifecycle_state": "CANDIDATE",
+          "sha256": "70c535acfa7f3ceac0f001d4721febab5a1dbf1f4e163797f8b6f189279e93b2",
+          "frozen_at_utc": null
         },
         {
+          "artifact_path": "08-bmcp-protocol/schemas/bmcp.recovery-cutoff-1.0.5.schema.json",
           "version": "1.0.5",
           "filename": "bmcp.recovery-cutoff-1.0.5.schema.json",
           "schema_id": "https://schemas.aimemorybrainarchitecture.invalid/bmcp.recovery-cutoff/1.0.5",
-          "status": "CANDIDATE"
+          "status": "CANDIDATE",
+          "lifecycle_state": "CANDIDATE",
+          "sha256": "15149589b1f0e1650fed33850a8450e787ae77727a85c271cffc2681942a94e7",
+          "frozen_at_utc": null
         }
       ]
     },
@@ -339,22 +459,34 @@
       "family": "bmcp.recovery-join",
       "artifacts": [
         {
+          "artifact_path": "08-bmcp-protocol/schemas/bmcp.recovery-join-1.0.0.schema.json",
           "version": "1.0.0",
           "filename": "bmcp.recovery-join-1.0.0.schema.json",
           "schema_id": "https://schemas.aimemorybrainarchitecture.invalid/bmcp.recovery-join/1.0.0",
-          "status": "CANDIDATE"
+          "status": "CANDIDATE",
+          "lifecycle_state": "CANDIDATE",
+          "sha256": "d727e12e92c0bbf317eb7b70d8602f39831ddb27a043ffebcb3d2a6e7c6d3e85",
+          "frozen_at_utc": null
         },
         {
+          "artifact_path": "08-bmcp-protocol/schemas/bmcp.recovery-join-1.0.1.schema.json",
           "version": "1.0.1",
           "filename": "bmcp.recovery-join-1.0.1.schema.json",
           "schema_id": "https://schemas.aimemorybrainarchitecture.invalid/bmcp.recovery-join/1.0.1",
-          "status": "CANDIDATE"
+          "status": "CANDIDATE",
+          "lifecycle_state": "CANDIDATE",
+          "sha256": "82656a00eecfc1c9c3276939cbd40962b48d1215ba266d4dcb72e2c369bb5356",
+          "frozen_at_utc": null
         },
         {
+          "artifact_path": "08-bmcp-protocol/schemas/bmcp.recovery-join-1.0.2.schema.json",
           "version": "1.0.2",
           "filename": "bmcp.recovery-join-1.0.2.schema.json",
           "schema_id": "https://schemas.aimemorybrainarchitecture.invalid/bmcp.recovery-join/1.0.2",
-          "status": "CANDIDATE"
+          "status": "CANDIDATE",
+          "lifecycle_state": "CANDIDATE",
+          "sha256": "1577fe65f3259b85938aa1273882b598b15ed4fce56eb9abd40c3948d2ce0fbd",
+          "frozen_at_utc": null
         }
       ]
     },
@@ -362,10 +494,14 @@
       "family": "bmcp.storage-prepared-participant-proof",
       "artifacts": [
         {
+          "artifact_path": "08-bmcp-protocol/schemas/bmcp.storage-prepared-participant-proof-1.0.0.schema.json",
           "version": "1.0.0",
           "filename": "bmcp.storage-prepared-participant-proof-1.0.0.schema.json",
           "schema_id": "https://schemas.aimemorybrainarchitecture.invalid/bmcp.storage-prepared-participant-proof/1.0.0",
-          "status": "CANDIDATE"
+          "status": "CANDIDATE",
+          "lifecycle_state": "CANDIDATE",
+          "sha256": "f7317f7e6f195ca0a6c87963ec8f8a4acaede258cfa2a237e438c8f9bc0414af",
+          "frozen_at_utc": null
         }
       ]
     }
