@@ -14,6 +14,7 @@ document_metadata:
       approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
         - "Issue #2912: Bug-06 lifecycle-state-machine acceptance requirements"
+        - "Issue #3122: 6x6 version lifecycle alignment under L48 gate, bmcp:// & MCP transport SSOT"
       revocation: null
     evidence_verification:
       verification_status: Unverified
@@ -52,6 +53,19 @@ document_metadata:
 6. **Archived（历史归档只读终态）**：完全退出运行态，仅允许离线审计、历史溯源和恢复判定所需只读访问；不得回退或重新激活。
 
 六态是生命周期语义，不是 YAML 当前四值 artifact registry enum 的别名。对 1.2.17，注册簿的 `DECIDED`、`phase1_baseline_declaration` 与 `canonical_current_declaration` 分别表达签署决策、Phase 1 基线和全局当前槽位。
+
+### 2.1 六态至四态 YAML 注册状态投影表（Informative）
+
+本小节明确标记为 **`Informative`**，仅用于将本规范的六态生命周期语义投影至现有 `08-bmcp-protocol/version-release-policy.yaml` 四值注册枚举（`CANDIDATE`、`DECIDED`、`SUPERSEDED`、`ARCHIVED`），不修改 YAML 文件结构或 `08-bmcp-protocol/scripts/check_version_release_policy.py`：
+
+| 六态生命周期标签 | YAML `allowed_artifact_statuses` | `version-release-policy.yaml` 中的槽位消歧依据 |
+|---|---|---|
+| `Candidate` | `CANDIDATE` | 已登记但未列入 `phase1_baseline_declaration` 或 `canonical_current_declaration` 的 artifact |
+| `Phase 1 Baseline` | `DECIDED` | 被 `phase1_baseline_declaration.artifact` 显式引用的 artifact |
+| `Canonical Current` | `DECIDED` | 被 `canonical_current_declaration.artifact` 显式引用的 artifact（当前为 `NOT_DECLARED`） |
+| `Deprecated` | `DECIDED` | 在替代前经 Owner H+A 弃用公告标记为已弃用的 artifact |
+| `Superseded` | `SUPERSEDED` | 已在 `supersession_records` 中正式登记替代关系的 artifact |
+| `Archived` | `ARCHIVED` | 已退出运行态、仅作只读历史审计保留的归档 artifact |
 
 ## 3. 6×6 状态迁移矩阵（36 格）
 
@@ -96,9 +110,9 @@ document_metadata:
 |---|---|---|---|
 | 新请求 | Phase 1 Baseline | 通过格式与安全校验后确定性放行，包括 Canonical Current=NOT_DECLARED | 不得因 NOT_DECLARED 误拒；不得将 Baseline 冒充 Canonical Current |
 | 新请求 | 已声明 Canonical Current | 通过格式与安全校验后确定性放行 | 全局仅一个声明 |
-| 新请求 | Candidate / Superseded / Archived | Fail-closed 拒绝 | 不得进入运行态 |
+| 新请求 | Candidate / Superseded / Archived / Unknown | 默认拒绝（Default-Deny），忽略任何授权并返回 `VERSION_DENIED` | 任何非激活态与未知版本 MUST 忽略 `legacy_compat_grant` 并 Fail-closed 返回 `VERSION_DENIED`，不得进入运行态 |
 | 新请求 | 被正式废止的 1.2.0–1.2.16 | Fail-closed 拒绝 | 只有 Owner H+A 正式裁决并登记后才构成“正式废止”；当前不得臆定废止 |
-| 新请求 | Deprecated | 当前运行态一律 Fail-closed 拒绝；未来仅在 §5.1 契约、独立 validator/schema 与 runtime enforcement 均获正式批准并启用后，窗口内有效授权方可放行并记录告警 | §5.1 定义字段、严格校验及窗口判定；当前无独立 validator，任何 grant 均不得放行 |
+| 新请求 | Deprecated | 当前运行态一律 Fail-closed 拒绝（`VERSION_DENIED`）；未来仅在 §5.1 契约、独立 validator/schema 与 runtime enforcement 均获正式批准并启用后，窗口内有效授权方可放行并记录告警 | §5.1 定义字段、严格校验、撤销校验与错误码（`GRANT_INVALID` / `GRANT_REVOCATION_UNAVAILABLE`）；当前无独立 validator，任何 grant 均不得放行 |
 | 新请求 | Deprecated，窗口内无有效授权，或窗口截止/截止决议生效 | Fail-closed 拒绝 | 窗口截止后零例外 |
 | 在途请求 | Deprecated | 允许既有请求完成或受控排空 | 不得静默丢弃；窗口策略变化只影响生效后的新请求 |
 | 在途请求 | Candidate / Superseded / Archived | Fail-closed；这些状态不得拥有运行态在途执行 | 不得新建或继续执行 |
@@ -115,23 +129,38 @@ document_metadata:
 | 字段 | 最小约束 |
 |---|---|
 | `grant_id` | 非空、全局唯一且不可变的授权标识；重复、缺失或格式无效即拒绝。 |
-| `bound_version` | 精确绑定一个规范 BMCP 版本标识；必须与请求版本完全相等，不允许前缀、范围或通配符匹配。 |
-| `target_scope` | 非空的显式范围，至少绑定请求方/消费者身份及获准的请求类别或操作；仅允许精确匹配，不允许通配或运行时扩大范围。 |
-| `window_start_utc` | 授权窗口起始时间，必须是带 `Z` 的 RFC 3339 UTC 时间戳。 |
-| `window_expiry_utc` | 授权窗口到期时间，必须是带 `Z` 的 RFC 3339 UTC 时间戳，且严格晚于 `window_start_utc`。有效区间为 `window_start_utc <= now < window_expiry_utc`。 |
-| `dual_owner_approval` | 同一授权内容的 Owner H 与 Owner A 双方批准，必须包含可核验的签名/批准证据及共同决议引用；两位签署者必须不同，且签名覆盖 `grant_id`、版本、范围和窗口。 |
+| `target_version`（别名 `bound_version`） | 精确绑定一个规范 BMCP 版本标识；必须与请求版本完全相等，不允许前缀、范围或通配符匹配。 |
+| `scope_ref`（别名 `target_scope`） | 非空的显式范围引用，至少绑定请求方/消费者身份及获准的请求类别或操作；仅允许精确匹配，不允许通配或运行时扩大范围。 |
+| `issued_at`（别名 `window_start_utc`） | 授权签发/窗口起始时间，必须是带 `Z` 的 RFC 3339 UTC 时间戳，且满足 `issued_at <= now_utc`（未来签发时间 MUST 拒绝）。 |
+| `expires_at`（别名 `window_expiry_utc`） | 授权窗口到期时间，必须是带 `Z` 的 RFC 3339 UTC 时间戳，严格晚于 `issued_at` 且受最大 TTL 上限约束（`expires_at - issued_at <= policy_max_ttl`，其中 `policy_max_ttl <= 2592000` 秒 / 30 天）。有效区间为 `issued_at <= now_utc < expires_at`。 |
+| `revocation_epoch` | 单调递增的无符号整数（`u64`），按 #2915 与 #3117 信任链与权威当前 `current_epoch` 校验：必须满足 `grant.revocation_epoch == current_epoch` 且 `grant_id` 未列入权威撤销列表；`revocation_epoch < current_epoch`、`revocation_epoch > current_epoch` 或已撤销 `grant_id` 均 MUST 返回 `GRANT_INVALID`。 |
+| `approver_signature_ref`（别名 `dual_owner_approval`） | 按 #2915 与 #3117 信任链可核验的 Owner H 与 Owner A 双签批准引用（含注册信任根密钥 ID、允许列表签名算法及共同决议引用）；两位签署者必须不同，签名覆盖全部授权字段；未知密钥、算法降级或验签失败 MUST 拒绝。 |
 | `audit_warning_code` | 固定规范代码 `BMCP_DEPRECATED_LEGACY_COMPAT_ADMITTED`；不得由请求方自选或覆盖，并须随每次成功放行写入审计事件。 |
 
-独立 validator（未来获批并启用后）必须拒绝缺失或未知字段、重复 `grant_id`、版本或范围不精确匹配、时间戳格式/顺序错误、窗口外请求、双 Owner 批准缺失/签名无效/批准内容不一致、授权已撤销，以及告警代码不匹配的记录。验证必须在新请求准入的线性化决策点使用可信 UTC 时钟执行；不得仅凭请求携带的 grant 声明、历史审计记录或缓存的过期验证结果放行。
+独立 validator（未来获批并启用后）MUST 拒绝缺失或未知字段、重复 `grant_id`、版本或范围不精确匹配、时间戳格式/顺序错误、未来 `issued_at`、超过 `policy_max_ttl`、窗口外请求、双 Owner 批准缺失/签名无效/未知密钥/批准内容不一致、授权已撤销或 `revocation_epoch` 不匹配，以及告警代码不匹配的记录，并确定性返回 `GRANT_INVALID`。当权威撤销列表不可达/过期陈旧、或签名信任根状态无法解析时，validator MUST Fail-closed 返回 `GRANT_REVOCATION_UNAVAILABLE`。验证必须在新请求准入的线性化决策点使用可信 UTC 时钟执行；不得仅凭请求携带的 grant 声明、历史审计记录或缓存的过期验证结果放行。
 
 | 判定情形 | 规范判定（仅在未来独立 validator 与 runtime enforcement 均获批准并启用后） |
 |---|---|
 | 窗口内，授权存在且所有字段、签名、版本、范围及撤销状态均验证有效 | 放行该精确范围内的新请求，并在同一准入决策中记录 `audit_warning_code`、`grant_id`、请求标识、版本、范围及决策时间。 |
-| 窗口内，无授权或授权任一校验失败 | Fail-closed 拒绝；不得降级为普通 Deprecated 准入。 |
-| 窗口外（早于起始时间或达到/晚于到期时间） | Fail-closed 拒绝；无宽限期、自动续期或事后补签放行。 |
-| 当前运行态（独立 validator/schema/runtime enforcement 尚未获批或未启用） | 无论请求是否携带看似有效的 grant，所有 Deprecated 新请求一律 Fail-closed 拒绝。 |
+| 窗口内，无授权或授权任一字段/TTL/版本/范围/签名/撤销纪元校验失败 | Fail-closed 返回 `GRANT_INVALID`；不得降级为普通 Deprecated 准入。 |
+| 权威撤销列表不可达/陈旧或信任根密钥状态不可解析 | Fail-closed 返回 `GRANT_REVOCATION_UNAVAILABLE`；不得使用过期缓存放行。 |
+| 窗口外（早于 `issued_at` 或达到/晚于 `expires_at`） | Fail-closed 返回 `GRANT_INVALID`；无宽限期、自动续期或事后补签放行。 |
+| 当前运行态（独立 validator/schema/runtime enforcement 尚未获批或未启用） | 无论请求是否携带看似有效的 grant，所有 Deprecated 新请求一律 Fail-closed 返回 `VERSION_DENIED`。 |
 
 因此，当前 policy YAML/checker 不定义或验证 `legacy_compat_grant`，当前也没有独立 validator 或对应 runtime enforcement；当前运行态必须一律 Fail-closed。上表前三种未来判定不构成当前能力声明，也不允许仅凭文档字段创建授权。
+
+### 5.2 确定性负向 Fail-Closed 测试向量
+
+| 向量 ID | 目标版本状态 | 输入条件 | 预期确定性错误码 |
+|---|---|---|---|
+| `V-VL-01` | `Candidate` | 新请求，无 grant 或携带任意格式合法 grant | `VERSION_DENIED` |
+| `V-VL-02` | `Superseded` | 新请求，无 grant 或携带任意格式合法 grant | `VERSION_DENIED` |
+| `V-VL-03` | `Archived` | 新请求，无 grant 或携带任意格式合法 grant | `VERSION_DENIED` |
+| `V-VL-04` | `Unknown` | 未登记协议版本，无 grant 或携带任意 grant | `VERSION_DENIED` |
+| `V-VL-05` | `Deprecated` | 缺失必需字段、`target_version`/`scope_ref` 不匹配、`issued_at > now_utc`、`expires_at <= now_utc` 或 TTL 超过 `policy_max_ttl` | `GRANT_INVALID` |
+| `V-VL-06` | `Deprecated` | `revocation_epoch != current_epoch`、`grant_id` 已在撤销列表中，或 `approver_signature_ref` 验签失败/未知密钥 | `GRANT_INVALID` |
+| `V-VL-07` | `Deprecated` | 权威撤销列表不可达或已过期陈旧（超过新鲜度窗口） | `GRANT_REVOCATION_UNAVAILABLE` |
+| `V-VL-08` | `Deprecated` | 签名信任根/密钥状态服务不可达或状态不可判定 | `GRANT_REVOCATION_UNAVAILABLE` |
 
 ## 6. 下游 04/05/06 最小兼容义务
 

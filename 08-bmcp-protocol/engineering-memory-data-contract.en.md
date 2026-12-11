@@ -5,7 +5,7 @@ document_metadata:
   steward: "NOT_ASSERTED — no Owner act or delegated authorization"
   lifecycle:
     approval:
-      decision_status: Draft
+      decision_status: Under-Review
       approver: null
       decision_date: null
       approved_version: null
@@ -16,10 +16,11 @@ document_metadata:
         - "Issue #1873"
         - "Issue #1849"
         - "PR #1854"
+        - "Issue #3122"
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "Proposed normative text. No Owner approval, MA production integration, or deployment is asserted."
+      last_verification_note: "Promoted to Normative under Issue #3122 (Under-Review). No Owner approval, MA production integration, or deployment is asserted."
     usage_status: Active
     modification_status: Modified
     supersession:
@@ -35,7 +36,7 @@ document_metadata:
       - "BMCP data contract"
     canonical_conflict_status: None
     canonical_conflict_resolution: null
-    normative_status: Informative
+    normative_status: Normative
 ---
 
 # BMCP Engineering Memory Data Contract
@@ -48,7 +49,7 @@ This contract defines the serializable data structure, strict parsing, field con
 
 This contract does not define storage backends, network transport, memory retrieval, indexing strategy, runtime scheduling, or production deployment.
 
-MUST and MUST NOT in this document express proposed normative requirements. This document is currently Draft, Non-Canonical, and Unverified and does not assert Owner approval.
+MUST and MUST NOT in this document express normative requirements per RFC 2119. This document is promoted to `Normative` under Issue #3122 (currently `decision_status: Under-Review`, `Non-Canonical`, and `Unverified`) and does not assert signed Owner approval.
 
 ## 2. Engineering Memory Data Model
 

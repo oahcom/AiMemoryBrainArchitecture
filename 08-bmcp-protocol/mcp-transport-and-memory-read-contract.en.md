@@ -5,7 +5,7 @@ document_metadata:
   steward: "NOT_ASSERTED — no Owner act or delegated authorization"
   lifecycle:
     approval:
-      decision_status: Draft
+      decision_status: Under-Review
       approver: null
       decision_date: null
       approved_version: null
@@ -15,10 +15,11 @@ document_metadata:
       evidence_reference:
         - "Issue #1873"
         - "Issue #874"
+        - "Issue #3122"
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "Proposed normative text. No Owner approval or independent conformance verdict is asserted."
+      last_verification_note: "Promoted to Normative SSOT under Issue #3122 (Under-Review). No Owner approval or independent runtime conformance verdict is asserted."
     usage_status: Active
     modification_status: Modified
     supersession:
@@ -34,7 +35,7 @@ document_metadata:
       - "MemoryReadPort authentication"
     canonical_conflict_status: None
     canonical_conflict_resolution: null
-    normative_status: Informative
+    normative_status: Normative
 ---
 
 # BMCP MCP Transport, JSON-RPC Error and MemoryReadPort Authenticated Read Contract
@@ -49,9 +50,16 @@ The following areas remain OPEN and are OUT OF SCOPE for this document: multi-Ag
 
 This document does not prescribe Rust implementations, specific functions, thread models, locking strategies, database implementations, or networking libraries.
 
-MUST, MUST NOT, SHALL, and SHALL NOT in this document express proposed normative requirements.
+MUST, MUST NOT, SHALL, and SHALL NOT in this document express normative requirements per RFC 2119.
 
-This document is currently Draft, Non-Canonical, and Unverified. It does not assert Owner approval of these requirements.
+This document is promoted to `Normative` under Issue #3122 (currently `decision_status: Under-Review`, `Non-Canonical`, and `Unverified`); it does not assert signed Owner approval or verified runtime implementation.
+
+### 1.1 Logical `bmcp://` URI Syntax and MCP Streamable HTTP Transport SSOT Boundary
+
+`08-bmcp-protocol/` is the sole Normative SSOT for logical `bmcp://` URI syntax and the MCP Streamable HTTP transport boundary:
+
+- **Logical URI Syntax:** Logical BMCP resource identifiers follow `bmcp://<authority>/<namespace>/<resource_path>[?<query>]` solely for cross-layer logical resource addressing and protocol referencing; implementations MUST NOT infer an undeclared default port, TLS profile, binary wire framing, or underlying transport handler from a logical `bmcp://` URI.
+- **MCP Streamable HTTP Transport Boundary:** Phase 1 external standard transport is strictly bounded to the MCP Streamable HTTP / JSON-RPC 2.0 boundary defined in this document; binary wire framing and dedicated `bmcp://` client/server transport handlers are explicitly deferred to Phase 2 and remain fully compatible with `#3117`.
 
 ## 2. MCP Transport and Session Boundaries
 

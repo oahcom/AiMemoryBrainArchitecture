@@ -5,14 +5,14 @@ document_metadata:
   steward: "NOT_ASSERTED — no Owner act or delegated authorization"
   lifecycle:
     approval:
-      decision_status: Draft
+      decision_status: Under-Review
     evidence_verification:
       verification_status: Unverified
     usage_status: Active
     modification_status: Pending-Reapproval
   authority:
     canonical_status: Non-Canonical
-    normative_status: Informative
+    normative_status: Normative
     canonical_conflict_status: None
   bilingual_counterpart:
     source: null

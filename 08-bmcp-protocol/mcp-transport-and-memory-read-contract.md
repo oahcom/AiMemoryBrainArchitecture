@@ -5,7 +5,7 @@ document_metadata:
   steward: "NOT_ASSERTED — no Owner act or delegated authorization"
   lifecycle:
     approval:
-      decision_status: Draft
+      decision_status: Under-Review
       approver: null
       decision_date: null
       approved_version: null
@@ -15,10 +15,11 @@ document_metadata:
       evidence_reference:
         - "Issue #1873"
         - "Issue #874"
+        - "Issue #3122"
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "Proposed normative text. No Owner approval or independent conformance verdict is asserted."
+      last_verification_note: "Promoted to Normative SSOT under Issue #3122 (Under-Review). No Owner approval or independent runtime conformance verdict is asserted."
     usage_status: Active
     modification_status: Modified
     supersession:
@@ -34,7 +35,7 @@ document_metadata:
       - "MemoryReadPort authentication"
     canonical_conflict_status: None
     canonical_conflict_resolution: null
-    normative_status: Informative
+    normative_status: Normative
 ---
 
 # BMCP MCP 传输、JSON-RPC 错误及 MemoryReadPort 认证读取契约
@@ -49,9 +50,16 @@ Agent Integration (C) 负责 Agent-facing 兼容、MCP 分派映射、请求关�
 
 本文件不定义 Rust 实现，不指定具体函数、线程模型、锁策略、数据库实现或网络库。
 
-本文件中的 MUST、MUST NOT、SHALL 和 SHALL NOT 表示拟议规范义务。
+本文件中的 MUST、MUST NOT、SHALL 和 SHALL NOT 按 RFC 2119 表示规范义务。
 
-本文件当前为 Draft、Non-Canonical、Unverified，不代表 Owner 已批准这些义务。
+本文件已按 Issue #3122 晋升为 `Normative`（当前 `decision_status: Under-Review`、`Non-Canonical`、`Unverified`），不代表 Owner 已签署批准或运行时实现已验证。
+
+### 1.1 逻辑 `bmcp://` URI 语法与 MCP Streamable HTTP 传输 SSOT 边界
+
+`08-bmcp-protocol/` 是逻辑 `bmcp://` URI 语法与 MCP Streamable HTTP 传输边界的唯一规范性权威（Sole Normative SSOT）：
+
+- **逻辑 URI 语法：** 逻辑 BMCP 资源标识采用 `bmcp://<authority>/<namespace>/<resource_path>[?<query>]` 形式，仅用于跨层逻辑资源寻址与协议引用；实现 MUST NOT 凭逻辑 `bmcp://` URI 推断未声明的默认端口、TLS 配置、二进制线帧或底层传输句柄。
+- **MCP Streamable HTTP 传输边界：** Phase 1 对外标准传输严格限定于本文件定义的 MCP Streamable HTTP / JSON-RPC 2.0 边界；任何面向 `bmcp://` 的二进制线帧编解码（binary wire framing）及专用客户端/服务端传输处理器均明确延期至 Phase 2，且与 `#3117` 信任链边界完全兼容。
 
 ## 2. MCP 传输与会话边界
 

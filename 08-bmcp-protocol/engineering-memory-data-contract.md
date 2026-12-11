@@ -5,7 +5,7 @@ document_metadata:
   steward: "NOT_ASSERTED — no Owner act or delegated authorization"
   lifecycle:
     approval:
-      decision_status: Draft
+      decision_status: Under-Review
       approver: null
       decision_date: null
       approved_version: null
@@ -16,10 +16,11 @@ document_metadata:
         - "Issue #1873"
         - "Issue #1849"
         - "PR #1854"
+        - "Issue #3122"
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "Proposed normative text. No Owner approval, MA production integration, or deployment is asserted."
+      last_verification_note: "Promoted to Normative under Issue #3122 (Under-Review). No Owner approval, MA production integration, or deployment is asserted."
     usage_status: Active
     modification_status: Modified
     supersession:
@@ -35,7 +36,7 @@ document_metadata:
       - "BMCP data contract"
     canonical_conflict_status: None
     canonical_conflict_resolution: null
-    normative_status: Informative
+    normative_status: Normative
 ---
 
 # BMCP Engineering Memory 数据契约
@@ -48,7 +49,7 @@ document_metadata:
 
 本契约不定义存储后端、网络传输、记忆检索、索引策略、运行时调度或生产环境部署。
 
-本文件正文中的 MUST 和 MUST NOT 表示拟议规范义务。本文件当前为 Draft、Non-Canonical、Unverified，不代表 Owner 已批准。
+本文件正文中的 MUST 和 MUST NOT 按 RFC 2119 表示规范义务。本文件已按 Issue #3122 晋升为 `Normative`（当前 `decision_status: Under-Review`、`Non-Canonical`、`Unverified`），不代表 Owner 已签署批准。
 
 ## 2. Engineering Memory 数据模型
 
