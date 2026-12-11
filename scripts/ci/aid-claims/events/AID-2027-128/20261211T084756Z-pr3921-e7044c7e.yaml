@@ -1,0 +1,12 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261211T084756Z-pr3921-e7044c7e
+work_item_id: AID-2027-128
+actor: oahcom
+created_at: '2026-12-11T08:47:56Z'
+reason: 'Rollup PR #3921 absorbs closed predecessor PR claim (Track CH27)'
+related_pr: 3921
+claim_ref_sha: d195ca9afb94d9e7682b0e5c48f8a0a9f68de623
+issue_number: 3404
+source_branch: feat/issue-3404-static-signing-key-registry-revocation
+repository: oahcom/AiMemoryBrainArchitecture
