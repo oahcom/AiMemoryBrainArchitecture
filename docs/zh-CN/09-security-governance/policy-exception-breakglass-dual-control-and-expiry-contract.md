@@ -51,10 +51,10 @@ document_metadata:
 ## 1. `PolicyExceptionEnvelope` 封闭 Schema 与双控法定人数
 
 - **必填字段**：`exception_id`、`idempotency_key`（`I-16`）、`exception_class`（`RETENTION_EXTENSION_BOUNDED | DEGRADED_PREFLIGHT_WINDOW | EMERGENCY_FORENSIC_READ_SCOPED | KEY_GRACE_EXTENSION_BOUNDED`）、`mode`（`STANDARD_EXCEPTION | BREAK_GLASS`）、`target_scope_ref`、`non_waivable_invariants_checked: ["I-12", "I-13", "I-20"]`、`approver_quorum[]`、`activated_at_utc`、`expires_at_utc`、`audit_witness_receipt_ref`（对齐 `SEC17-02`）、`postmortem_ticket_ref`。
-- **单租户显式作用域**：`target_scope_ref` 必须绑定单一显式 `tenant_id` 与显式 `operation_allowlist`；严禁 `*`、`ALL` 或跨租户通配（`ERR_EXCEPTION_SCOPE_VIOLATION`）。
-- **M-of-N 密码学双控**：`len(approver_quorum) >= 2` 位不同自然人主体且覆盖至少 2 个独立治理角色；严禁 `requester` 进入 `approver_quorum`（`ERR_SELF_APPROVAL_FORBIDDEN`、`ERR_QUORUM_INSUFFICIENT`）。
+- **单租户显式作用域**：`target_scope_ref` MUST 绑定单一显式 `tenant_id` 与显式 `operation_allowlist`；严禁 `*`、`ALL` 或跨租户通配（`ERR_EXCEPTION_SCOPE_VIOLATION`）。
+- **M-of-N 密码学双控**：`len(approver_quorum) >= 2` 位不同自然人主体且覆盖至少 2 个独立治理角色；`requester` MUST NOT 进入 `approver_quorum`（`ERR_SELF_APPROVAL_FORBIDDEN`、`ERR_QUORUM_INSUFFICIENT`）。
 - **硬 TTL 上限**：`BREAK_GLASS <= 72h [TO_VALIDATE]`、`STANDARD_EXCEPTION <= 30d [TO_VALIDATE]`；准入层拒绝无过期时间或自动续期请求。
-- **同步 Witness 前置条件**：激活前必须完成同步审计持久化并推进 Witness 检查点（`audit_witness_receipt_ref`），否则绝不进入 `ACTIVE`。
+- **同步 Witness 前置条件**：激活前 MUST 完成同步审计持久化并推进 Witness 检查点（`audit_witness_receipt_ref`），否则绝不进入 `ACTIVE`。
 
 ## 2. `NonWaivableRedlineMatrix`（先于例外查询评估）
 
@@ -67,9 +67,9 @@ document_metadata:
 
 ## 3. `AutomaticFailClosedExpiryAndPostMortemContract`
 
-- **逐请求 PEP 校验**：PEP 在每次受控请求上本地校验 `now_utc < expires_at_utc`；控制面失联时仍须确定性本地失效；时钟偏差超过 `max_clock_skew_ms [TO_VALIDATE]` 亦须失败封闭。
+- **逐请求 PEP 校验**：PEP 在每次受控请求上本地校验 `now_utc < expires_at_utc`；控制面失联时仍 MUST 确定性本地失效；时钟偏差超过 `max_clock_skew_ms [TO_VALIDATE]` 亦 MUST 失败封闭。
 - **禁止持久 Break-Glass 开关**：严禁自动续期或持久配置开关。
-- **1-of-N 非对称紧急熔断**：任一授权主体均可立即触发 `REVOKED_EARLY`（撤销传播目标 `<= 30s [TO_VALIDATE]`）并推进 Witness 检查点（撤销必须比激活更容易）。
+- **1-of-N 非对称紧急熔断**：任一授权主体均 MAY 立即触发 `REVOKED_EARLY`（撤销传播目标 `<= 30s [TO_VALIDATE]`）并推进 Witness 检查点（撤销必须比激活更容易）。
 - **独立复盘闭环**：每次激活强制绑定 `postmortem_ticket_ref`，要求独立复盘人（`reviewer != requester` 且 `reviewer not in approver_quorum`）在 `BREAK_GLASS <= 5d [TO_VALIDATE]` / `STANDARD_EXCEPTION <= 14d [TO_VALIDATE]` 内闭环；逾期自动锁定该作用域新例外申请（`ERR_POSTMORTEM_OVERDUE_BLOCK`）。
 
 ## 4. 可证伪红队验收门禁（`GATE-SEC17-06-01`..`06`）
