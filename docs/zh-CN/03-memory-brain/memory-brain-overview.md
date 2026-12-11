@@ -5,7 +5,7 @@ document_metadata:
   steward: "user-authorized operator (delegated by account owner)"
   lifecycle:
     approval:
-      decision_status: Approved
+      decision_status: Under-Review
       approver: "Architecture Governance"
       decision_date: "2026-12-01"
       approved_version:
@@ -52,7 +52,7 @@ document_metadata:
 - 文档 ID：D-MEMORY-BRAIN-001
 - 版本：1.0
 - 源分支：session-d-memory-brain-2026-11-16
-- 源版本：bf2448395090e0d6fe6c96c95c3dfe64dbeddc06
+- 源版本：468d84739544ac236c8d362d0f344a5525993268
 - 历史源 Blob：`b4ed712ac0626ab127cccfd205c50a9013df01fb` 继续保留；当前 main tree 中存在根规范源 `03-memory-brain/memory-brain-overview.md`。
 - 审查时源分支 HEAD：6b654d5cffaeb71b01f2b0750daa0abc14eb64b3
 - 源规范：[03-memory-brain/memory-brain-overview.md](../../../03-memory-brain/memory-brain-overview.md) 是当前 main tree 中存在的根规范源；本文档是其双语对照文本。

@@ -50,7 +50,7 @@ document_metadata:
 - Owner: Session I
 - Status: **CANDIDATE global governance contract; D/E/F/G/H implementation and external-recipient proof OPEN**
 - Related: INT-P0-03, INT-X-02, INT-X-04, D-REV-P1-003, CT-004, CT-009..014, CT-020.
-- Source revision: 967e53d9dfe5198b0e4ffa3cdfb7acb9fd24a0f7
+- Source revision: c08ef83070ce6a62c78a897df3b410d12fb1990c
 - Source: [09-security-governance/forget-retention-backup-and-erasure-policy.md](../../../09-security-governance/forget-retention-backup-and-erasure-policy.md); this English file and the Chinese counterpart are mirrors.
 
 ## 1. Purpose and promises

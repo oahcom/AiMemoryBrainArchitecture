@@ -5,7 +5,7 @@ document_metadata:
   steward: "USER-PRINCIPAL-DELEGATED"
   lifecycle:
     approval:
-      decision_status: "Approved"
+      decision_status: "Under-Review"
       approver: "USER-PRINCIPAL-DELEGATED"
       decision_date: "2026-12-02"
       approved_version:
@@ -53,7 +53,7 @@ document_metadata:
 **Context Staging and Cache Policy**
 
 - 源规范：[规范性原文](context-staging-and-cache-policy.md)
-- 源版本： 6651c6dabf313a6139acde55e36d7e47e7f7ba3a
+- 源版本： d507b2c0276df732b5961b41edb5ea6998a9e6f9
 
 **状态：** 稳定前缀与布局不变量为 Normative；供应商特定防护及 CCL/L0–L3 策略仍为候选；实现未验证
 **所属领域：** Agent Integration

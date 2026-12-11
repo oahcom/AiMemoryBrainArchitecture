@@ -184,15 +184,21 @@ implementation:
   status: IMPLEMENTED
   summary: "Added fail-closed DM-14 historical-archive metadata remediation guard with 4 TDD unit tests, fixed 9 pre-existing DM-02/DM-12 violations on phase-1-event-store-contract, recorded APR-2026-0044..0047 for 4 Issue #3107 Owner-ratified contracts, and retired 36 stale machine-stamped Approved statuses to Under-Review with synchronized Source revision pointers."
   files_changed:
+    - 01-system-architecture/data-flows.md
     - 01-system-architecture/forget-fence-and-completion-contract.md
     - 01-system-architecture/system-overview.md
     - 01-system-architecture/system-quality-attributes.md
+    - 03-memory-brain/memory-brain-overview.md
     - 04-memory-compiler/compiler-overview.md
     - 04-memory-compiler/compiler-state-and-producer-admission.md
     - 04-memory-compiler/extraction-and-normalization.md
     - 04-memory-compiler/phase-1-event-store-contract-zh-CN.md
     - 04-memory-compiler/phase-1-event-store-contract.md
+    - 05-memory-runtime/phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.md
+    - 05-memory-runtime/phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.zh-CN.md
     - 06-memory-context/context-versioning.md
+    - 07-agent-integration/context-staging-and-cache-policy.md
+    - 07-agent-integration/context-staging-and-cache-policy.zh-CN.md
     - 08-bmcp-protocol/version-release-and-supersession-rule.en.md
     - 08-bmcp-protocol/version-release-and-supersession-rule.md
     - 09-security-governance/approval-records/APR-2026-0044.yaml
@@ -207,29 +213,37 @@ implementation:
     - 14-ai-development/work-items/AID-2027-999/manifest.yaml
     - 14-ai-development/work-items/AID-2027-999/prompt-v1.md
     - 14-ai-development/work-items/AID-2027-999/session-evidence.md
+    - docs/en/01-system-architecture/data-flows.md
     - docs/en/01-system-architecture/forget-fence-and-completion-contract.md
     - docs/en/01-system-architecture/system-overview.md
     - docs/en/01-system-architecture/system-quality-attributes.md
+    - docs/en/03-memory-brain/memory-brain-guide.md
+    - docs/en/03-memory-brain/memory-brain-overview.md
     - docs/en/04-memory-compiler/compiler-overview.md
     - docs/en/04-memory-compiler/compiler-state-and-producer-admission.md
     - docs/en/04-memory-compiler/extraction-and-normalization.md
     - docs/en/04-memory-compiler/phase-1-event-store-contract-zh-CN.md
     - docs/en/04-memory-compiler/phase-1-event-store-contract.md
     - docs/en/06-memory-context/context-versioning.md
+    - docs/en/07-agent-integration/context-staging-and-cache-policy.md
     - docs/en/09-security-governance/forget-retention-backup-and-erasure-policy.md
     - docs/en/09-security-governance/global-forget-target-inventory-and-completion-evidence.md
     - docs/en/09-security-governance/principal-actor-and-authorization-contract.md
     - docs/en/09-security-governance/scope-and-revocation-policy.md
     - docs/en/09-security-governance/security-and-identity-overview.md
+    - docs/zh-CN/01-system-architecture/data-flows.md
     - docs/zh-CN/01-system-architecture/forget-fence-and-completion-contract.md
     - docs/zh-CN/01-system-architecture/system-overview.md
     - docs/zh-CN/01-system-architecture/system-quality-attributes.md
+    - docs/zh-CN/03-memory-brain/memory-brain-guide.md
+    - docs/zh-CN/03-memory-brain/memory-brain-overview.md
     - docs/zh-CN/04-memory-compiler/compiler-overview.md
     - docs/zh-CN/04-memory-compiler/compiler-state-and-producer-admission.md
     - docs/zh-CN/04-memory-compiler/extraction-and-normalization.md
     - docs/zh-CN/04-memory-compiler/phase-1-event-store-contract-zh-CN.md
     - docs/zh-CN/04-memory-compiler/phase-1-event-store-contract.md
     - docs/zh-CN/06-memory-context/context-versioning.md
+    - docs/zh-CN/07-agent-integration/context-staging-and-cache-policy.md
     - docs/zh-CN/09-security-governance/forget-retention-backup-and-erasure-policy.md
     - docs/zh-CN/09-security-governance/global-forget-target-inventory-and-completion-evidence.md
     - docs/zh-CN/09-security-governance/principal-actor-and-authorization-contract.md
