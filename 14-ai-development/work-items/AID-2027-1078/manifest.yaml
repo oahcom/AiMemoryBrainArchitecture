@@ -1,0 +1,82 @@
+work_item_id: AID-2027-1078
+title: 'docs(memory-context): define ContextVersion parent identity and lineage validation contract (#1146)'
+class: ARCHITECTURE_DOC
+risk: UNASSESSED
+risk_rationale: 'Pure Stage 1 architecture specification for Issue #1146 with synchronized EN/ZH-CN mirrors and 1-to-1 Work Item registration; zero edits to crates/** or INDEX.md. No human Owner risk assessment is recorded.'
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: 'Track CJ62 1-to-1 Work Item registration for Issue #1146 targeting release/2026-12-12.'
+date: '2026-12-11'
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: release/2026-12-12
+base_commit_sha: c72d25639571977d978ce85e9683b10e2ee5b4bd
+issue_refs:
+  - "#1146"
+scope:
+  objective: 'Close Issue #1146 with a zero-overlap Stage 1 pure-architecture contract defining authoritative ContextVersion parent identity, sequence continuity, genesis boundary, fail-closed atomicity, replay enforcement, and binding adversarial red cases.'
+  in_scope:
+    - 06-memory-context/context-version-parent-identity-and-lineage-contract.md
+    - docs/en/06-memory-context/context-version-parent-identity-and-lineage-contract.md
+    - docs/zh-CN/06-memory-context/context-version-parent-identity-and-lineage-contract.md
+    - 14-ai-development/work-items/AID-2027-1078/manifest.yaml
+    - 14-ai-development/work-items/AID-2027-1078/prompt-v1.md
+    - 14-ai-development/work-items/AID-2027-1078/session-evidence.md
+  out_of_scope:
+    - 'crates/** runtime implementation and DDL changes (deferred to Stage 2 / #1144)'
+    - '14-ai-development/work-items/INDEX.md'
+    - 'Active OPEN PR files in 06-memory-context/ (#3982, #3986, #3990)'
+evidence:
+  record: 14-ai-development/work-items/AID-2027-1078/session-evidence.md
+  prompt: 14-ai-development/work-items/AID-2027-1078/prompt-v1.md
+  session: 14-ai-development/work-items/AID-2027-1078/session-evidence.md
+documentation:
+  - path: 06-memory-context/context-version-parent-identity-and-lineage-contract.md
+    relationship: normative
+    blob_sha: 3dad322763a9b3cc16dfb54394532f4a20d41f10
+  - path: docs/en/06-memory-context/context-version-parent-identity-and-lineage-contract.md
+    relationship: normative
+    blob_sha: 9cdcaea0b6c86261e5710e911135e4f5ab23dfcc
+  - path: docs/zh-CN/06-memory-context/context-version-parent-identity-and-lineage-contract.md
+    relationship: normative
+    blob_sha: 618c605a0c30dfa00b935e7a8bcd74e6f99366ba
+  - path: 14-ai-development/work-items/AID-2027-1078/prompt-v1.md
+    relationship: evidence
+    blob_sha: 8a52fb7b9ef71c14248ce1076f3a094083af4783
+  - path: 14-ai-development/work-items/AID-2027-1078/session-evidence.md
+    relationship: evidence
+    blob_sha: 60942bb2064162f24c6b599f34d6d65ce7fd882d
+implementation:
+  status: NOT_APPLICABLE
+  summary: 'Stage 1 pure-architecture contract for Issue #1146 with synchronized EN/ZH-CN mirrors; zero runtime code changes.'
+  files_changed:
+    - 06-memory-context/context-version-parent-identity-and-lineage-contract.md
+    - docs/en/06-memory-context/context-version-parent-identity-and-lineage-contract.md
+    - docs/zh-CN/06-memory-context/context-version-parent-identity-and-lineage-contract.md
+    - 14-ai-development/work-items/AID-2027-1078/manifest.yaml
+    - 14-ai-development/work-items/AID-2027-1078/prompt-v1.md
+    - 14-ai-development/work-items/AID-2027-1078/session-evidence.md
+  tests: []
+session_evidence:
+  - role: 'Worker session for Issue #1146 pure-architecture contract and AID-2027-1078 registration.'
+    implementing_ai_session: 5cb30124-6320-4a06-a9da-f9d7a4bf68d5
+    session_reference_status: RECORDED
+    session_evidence_ref: 14-ai-development/work-items/AID-2027-1078/session-evidence.md
+    issue_refs:
+      - "#1146"
+    evidence_refs:
+      - 14-ai-development/work-items/AID-2027-1078/session-evidence.md
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - 14-ai-development/work-items/AID-2027-1078/session-evidence.md
+    - 14-ai-development/work-items/AID-2027-1078/prompt-v1.md
+  blocker_reason: Independent cold-start reviews and Owner acceptance are not claimed by this Work Item.
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
