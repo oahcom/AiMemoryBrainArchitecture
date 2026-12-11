@@ -9,7 +9,7 @@ name: Architecture document management gate
 # slot replaced queued runs. Keep running decisions safe within each pull request.
 concurrency:
   group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref_name }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: false
 
 on:
   pull_request:
