@@ -43,29 +43,29 @@ document_metadata:
 
 ## 2. `PreFanoutBudgetReservationContract`（`I-13`、`I-16`、`I-20`）
 
-1. 每次多通道扇出在派发前必须原子获取处于 `RESERVED` 状态的 `BudgetReservationToken`：
+1. 每次多通道扇出在派发前 MUST 原子获取处于 `RESERVED` 状态的 `BudgetReservationToken`：
    `reservation_id`、`workload_class`、`principal_quota_id`、`scope_id`、`reserved_cpu_units`、`reserved_ram_bytes`、`reserved_vram_bytes`、`reserved_io_ops`、`deadline_utc`、`lease_ttl_ms`（`TO_VALIDATE`），以及取自 `{RESERVED, RELEASED, EXPIRED_RECLAIMED}` 的 `state`。
-2. 对于可卸载至 GPU 的请求，`reserved_vram_bytes` 的预留必须在第 4 节定义的单一原子 VRAM 准入线性化点执行，确保余量检查与配额累加之间不存在竞态窗口。
-3. 令牌释放必须采用 RAII + CAS 幂等语义；重复释放或租约过期后释放必须返回 `ALREADY_RELEASED` 且保持零配额泄漏（`I-16`）。
-4. 预算耗尽时必须返回带类型的 `BUDGET_EXHAUSTED_PARTIAL`（`exhausted_dimension`、`omitted_stages[]`、`completed_stages[]`、`safety_fence_verified: true`）；严禁通过跳过 `I-13`/`I-20` 围栏来返回未经校验的结果。
+2. 对于可卸载至 GPU 的请求，`reserved_vram_bytes` 的预留 MUST 在第 4 节定义的单一原子 VRAM 准入线性化点执行，确保余量检查与配额累加之间不存在竞态窗口。
+3. 令牌释放 MUST 采用 RAII + CAS 幂等语义；重复释放或租约过期后释放 MUST 返回 `ALREADY_RELEASED` 且保持零配额泄漏（`I-16`）。
+4. 预算耗尽时 MUST 返回带类型的 `BUDGET_EXHAUSTED_PARTIAL`（`exhausted_dimension`、`omitted_stages[]`、`completed_stages[]`、`safety_fence_verified: true`）；严禁通过跳过 `I-13`/`I-20` 围栏来返回未经校验的结果。
 
 ## 3. `CooperativeCancellationPropagationContract`（`H <-> F`）
 
 1. 标准取消码：`CANCELLED_CLIENT_ABORT`、`CANCELLED_DEADLINE_EXCEEDED` 与 `CANCELLED_PREEMPTED_BY_SAFETY`。
 2. 六个强制协作取消检查点（`C1..C6`）覆盖协议入口（`C1`）、扇出前准入（`C2`）、逐通道派发（`C3`）、融合/水合（`C4`）、激活打包（`C5`）与发送前交接（`C6`），并受 `cancellation_delay_ms`（`TO_VALIDATE`）约束。
 3. **等待者作用域取消与共享任务取消区分（`05-memory-runtime/runtime-scheduling.md` §10 & §14）**：
-   - 当相同且安全的在途任务在多个已授权等待者之间合并执行时，取消单个等待者（`CANCELLED_CLIENT_ABORT`）必须仅解绑该等待者的本地响应句柄，且在其他已授权等待者仍需该任务时不得终止共享任务或释放其共享 `BudgetReservationToken`；逐等待者响应前授权复核仍为强制要求。
-   - 当且仅当活跃已授权等待者数量归 `0`、共享截止时间到期（`CANCELLED_DEADLINE_EXCEEDED`）或发生安全/遗忘/撤销抢占（`CANCELLED_PREEMPTED_BY_SAFETY`）时，运行时才必须沿 `C1..C6` 取消共享任务并通过 CAS 原子释放其 `BudgetReservationToken`（重复释放或过期后释放返回 `ALREADY_RELEASED`）。
-   - 取消或截止时间到期后产生的迟到结果必须被丢弃，除非经独立校验且策略允许，否则不得写入 Working Set 或缓存。
-4. 取消中止路径必须原子释放所持令牌，且绝不得绕过 `I-13`/`I-20` 安全检查或泄漏未过围栏的部分载荷。
+   - 当相同且安全的在途任务在多个已授权等待者之间合并执行时，取消单个等待者（`CANCELLED_CLIENT_ABORT`）MUST 仅解绑该等待者的本地响应句柄，且在其他已授权等待者仍需该任务时 MUST NOT 终止共享任务或释放其共享 `BudgetReservationToken`；逐等待者响应前授权复核仍为强制要求。
+   - 当且仅当活跃已授权等待者数量归 `0`、共享截止时间到期（`CANCELLED_DEADLINE_EXCEEDED`）或发生安全/遗忘/撤销抢占（`CANCELLED_PREEMPTED_BY_SAFETY`）时，运行时才 MUST 沿 `C1..C6` 取消共享任务并通过 CAS 原子释放其 `BudgetReservationToken`（重复释放或过期后释放返回 `ALREADY_RELEASED`）。
+   - 取消或截止时间到期后产生的迟到结果 MUST 被丢弃，除非经独立校验且策略允许，否则 MUST NOT 写入 Working Set 或缓存。
+4. 取消中止路径 MUST 原子释放所持令牌，且 MUST NEVER 绕过 `I-13`/`I-20` 安全检查或泄漏未过围栏的部分载荷。
 
 ## 4. `LocalVramOffloadAdmissionContract`（`12-16 GB VRAM`、`I-22`）
 
 1. 端侧 GPU VRAM 卸载严格为可选项，并受 `vram_headroom_reserve_bytes`（`TO_VALIDATE`）门控。
-2. **单一原子准入线性化点**：VRAM 余量检查与 `requested_vram_bytes` 并发预留必须在共享预留账本下作为单一原子准入步骤执行：
+2. **单一原子准入线性化点**：VRAM 余量检查与 `requested_vram_bytes` 并发预留 MUST 在共享预留账本下作为单一原子准入步骤执行：
    - 当且仅当 `free_vram_bytes - total_reserved_vram_bytes - requested_vram_bytes >= vram_headroom_reserve_bytes` 时，才准入 GPU 卸载并原子累加 `total_reserved_vram_bytes += requested_vram_bytes`（绑定至 `BudgetReservationToken.reserved_vram_bytes`）。
-   - 否则，运行时必须预留 `0` VRAM，并确定性、零错误地降级至 `OFFLOAD_FALLBACK_CPU_ONLY`，防止宿主机内存换页抖动。
-3. 令牌释放或租约过期时，运行时必须通过 CAS 精确扣减一次 `total_reserved_vram_bytes` 中的对应 `reserved_vram_bytes`。
+   - 否则，运行时 MUST 预留 `0` VRAM，并 MUST 确定性、零错误地降级至 `OFFLOAD_FALLBACK_CPU_ONLY`，防止宿主机内存换页抖动。
+3. 令牌释放或租约过期时，运行时 MUST 通过 CAS 精确扣减一次 `total_reserved_vram_bytes` 中的对应 `reserved_vram_bytes`。
 
 ## 5. 一致性验证门禁
 
