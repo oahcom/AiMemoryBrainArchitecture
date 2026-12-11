@@ -111,7 +111,7 @@ document_metadata:
 
 | 领域 | Phase 1 决策/要求 | 状态 |
 |---|---|---|
-| Principal / ActorRef / ProducerIdentity | 使用强类型引用，并以来源证明绑定经过认证的主体。权威实现基线为已合入的 `crates/memory-domain` 和 `crates/memory-authorization` 实现。 | DECIDED（Phase 1） |
+| Principal / ActorRef / ProducerIdentity | 使用强类型引用，并以来源证明绑定经过认证的主体。权威规范基线由 `02-domain-model/` 和 `09-security-governance/` 定义（依据 `01-system-architecture/system-boundaries.md` §3.5，`crates/memory-domain` 和 `crates/memory-authorization` 仅为非规范参考实现，不具备架构权威）。 | DECIDED（Phase 1） |
 | 所有权与适用性 Scope | 保留所有权和适用性的领域区分。Scope 引用必须使用封闭的八种 ScopeKind 枚举；授权仍是独立决策。 | DECIDED（Phase 1） |
 | Permission 决策 / Epoch | 使用当前有效且经单调校验的 PermissionEpoch。拒绝陈旧 Epoch；过期授权和本地缓存不得覆盖当前权威状态。 | DECIDED（Phase 1） |
 | 重新授权点 | 从入口直到最终推理边界均须重新授权。每个操作/资源类别必须显式声明必需维度；缺失、未声明或有歧义的维度必须导致 DENY/INDETERMINATE。 | DECIDED（Phase 1） |
@@ -174,7 +174,7 @@ I 已新增候选治理契约 `global-forget-target-inventory-and-completion-evi
 - PolicyException 必须绑定目标/Scope，具有适当的独立审批人、理由、到期时间、风险 Owner、补偿控制和审计证据；到期后操作重新开放。
 - 已规定十二个 I-FGT 测试场景；不声称这些场景已经执行。
 
-**开放门禁：** INT-P0-02 的 Phase 1 ActorRef / ScopeRef 强类型、Epoch 单调性及授权语义已 DECIDED，权威实现为 `crates/memory-domain`、`crates/memory-authorization`；H 传输对齐中的外部联邦和跨域信任细节为 CANDIDATE（Phase 2），不阻塞 Phase 1。B Fact/Claim 仍为 ADR-BLOCKED。INT-P0-03 仍为 OPEN，等待 D/E/Storage 原子注册/发布符合性以及 F/G/H 实现证据。本文件不宣称任何未经验证的实现符合性。
+**开放门禁：** INT-P0-02 的 Phase 1 ActorRef / ScopeRef 强类型、Epoch 单调性及授权语义已 DECIDED，规范权威由 `02-domain-model/` 与 `09-security-governance/` 定义（依据 `01-system-architecture/system-boundaries.md` §3.5，`crates/memory-domain` 与 `crates/memory-authorization` 仅为非规范参考实现，不具备架构权威）；H 传输对齐中的外部联邦和跨域信任细节为 CANDIDATE（Phase 2），不阻塞 Phase 1。B Fact/Claim 仍为 ADR-BLOCKED。INT-P0-03 仍为 OPEN，等待 D/E/Storage 原子注册/发布符合性以及 F/G/H 实现证据。本文件不宣称任何未经验证的实现符合性。
 
 ## Phase 3.5 治理对齐
 
@@ -312,7 +312,7 @@ Authentication answers *who presented a verifiable identity*. Authorization answ
 
 | Area | Phase 1 decision / requirement | Status |
 |---|---|---|
-| Principal / ActorRef / ProducerIdentity | Use strongly typed references and authenticated subject binding with provenance. The authoritative implementation baseline is the merged `crates/memory-domain` and `crates/memory-authorization` implementation. | DECIDED (Phase 1) |
+| Principal / ActorRef / ProducerIdentity | Use strongly typed references and authenticated subject binding with provenance. The authoritative normative baseline is defined by `02-domain-model/` and `09-security-governance/` (per `01-system-architecture/system-boundaries.md` §3.5, `crates/memory-domain` and `crates/memory-authorization` are non-normative reference implementations with zero architecture authority). | DECIDED (Phase 1) |
 | Ownership vs applicability Scope | Preserve the domain distinction between ownership and applicability. Scope references MUST use the closed eight-kind ScopeKind enumeration; authorization remains a separate decision. | DECIDED (Phase 1) |
 | Permission decision / epoch | Use current, valid, monotonically validated PermissionEpoch. Reject stale epochs; expired authorization and local caches MUST NOT override authoritative current state. | DECIDED (Phase 1) |
 | Reauthorization points | Reauthorization is required from ingress through the final inference boundary. Required dimensions MUST be explicitly declared by each action/resource class; missing, undeclared, or ambiguous dimensions MUST result in DENY/INDETERMINATE. | DECIDED (Phase 1) |
@@ -375,7 +375,7 @@ Current I-owned outcomes:
 - PolicyException requires target/scope binding, appropriate independent approver, rationale, expiry, risk owner, compensating controls and audit evidence. Expiry reopens the operation.
 - Twelve I-FGT test scenarios are specified; none are claimed executed.
 
-**Open gates:** INT-P0-02 的 Phase 1 ActorRef / ScopeRef 强类型、Epoch 单调性及授权语义已 DECIDED，权威实现为 `crates/memory-domain`、`crates/memory-authorization`；H transport alignment 的外部联邦与跨域信任细节为 CANDIDATE (Phase-2)，不阻塞 Phase 1。B Fact/Claim remains ADR-BLOCKED. INT-P0-03 remains OPEN pending D/E/Storage atomic registration/publication conformance and F/G/H implementation evidence. 本文件不宣称尚未验证的实现符合性。
+**Open gates:** INT-P0-02 的 Phase 1 ActorRef / ScopeRef 强类型、Epoch 单调性及授权语义已 DECIDED，规范权威由 `02-domain-model/` 与 `09-security-governance/` 定义（依据 `01-system-architecture/system-boundaries.md` §3.5，`crates/memory-domain` 与 `crates/memory-authorization` 仅为非规范参考实现，不具备架构权威）；H transport alignment 的外部联邦与跨域信任细节为 CANDIDATE (Phase-2)，不阻塞 Phase 1。B Fact/Claim remains ADR-BLOCKED. INT-P0-03 remains OPEN pending D/E/Storage atomic registration/publication conformance and F/G/H implementation evidence. 本文件不宣称尚未验证的实现符合性。
 
 
 

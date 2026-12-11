@@ -50,7 +50,7 @@ document_metadata:
     zh-CN: "docs/zh-CN/05-memory-runtime/runtime-overview.md"
 ---
 - Source: [05-memory-runtime/runtime-overview.md](../../../05-memory-runtime/runtime-overview.md)
-- Source revision: c772671a0ccf75ad1355764786f12eb44d46d44e
+- Source revision: c8470e6e25913d649b9accd9168df9a739005232
 # Memory Runtime Overview
 
 **Owner:** Session F — Memory Runtime  
@@ -176,7 +176,7 @@ Reprocessing source heads: D `da8e5882d0b238d765d00b2225b79eea45a483b1`; E `c2f1
 
 ## Phase 3 Contract Freeze Addendum — Candidate Cross-Owner Contract (2026-11-30)
 
-**Status: DECIDED (Phase 1, scope-limited).** The Owner ruling makes only the following clauses `DECIDED` for Phase 1: BMCP `1.2.17` is the sole Phase 1 protocol baseline; the already-merged strong types `ActorRef`, `ScopeRef`, and monotonic `Epoch` in `crates/memory-domain` and `crates/memory-authorization` are the authoritative identity, scope, and epoch baseline; and reinstatement after revocation MUST NOT occur silently. Any permitted reinstatement MUST be represented as a new append-only Revision/Claim carrying new provenance. These decisions are limited to the stated baseline and safety/identity semantics; they do not assert that any implementation, integration, or test is complete.
+**Status: DECIDED (Phase 1, scope-limited).** The Owner ruling makes only the following clauses `DECIDED` for Phase 1: BMCP `1.2.17` is the sole Phase 1 protocol baseline; the strong-type `ActorRef` / `ScopeRef` semantics (`02-domain-model/`) and monotonic `PermissionEpoch` / authorization semantics (`09-security-governance/`) are the authoritative identity, scope, and epoch baseline (per `01-system-architecture/system-boundaries.md` §3.5, `crates/memory-domain` and `crates/memory-authorization` are non-normative reference implementations with zero architecture authority); and reinstatement after revocation MUST NOT occur silently. Any permitted reinstatement MUST be represented as a new append-only Revision/Claim carrying new provenance. These decisions are limited to the stated baseline and safety/identity semantics; they do not assert that any implementation, integration, or test is complete.
 
 **Residual status: CANDIDATE (Phase-2).** Features that exceed BMCP `1.2.17`, including BMCP `1.3.0` additions, and cross-owner federation details remain `CANDIDATE (Phase-2)` and are not prerequisites for Phase 1 freeze or integration. External federation and key-rotation details are likewise deferred to Phase 2. This scope-limited decision does not upgrade those residual proposals or claim acceptance of their schemas or operational procedures. The actual front matter records `decision_status: Under-Review`, `approval_applicability: Not-Applicable-To-Current-Version`, `modification_status: Pending-Reapproval`, `verification_status: Unverified`, and `normative_status: Normative`; historical approval therefore does not apply to the current version. No implementation or test completion is asserted.
 
