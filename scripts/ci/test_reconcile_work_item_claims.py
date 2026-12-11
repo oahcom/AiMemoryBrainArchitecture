@@ -1,0 +1,323 @@
+#!/usr/bin/env python3
+"""Adversarial unit tests for Issue #1759 work-item claim reconciliation tooling."""
+from __future__ import annotations
+
+import json
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+import yaml
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import reconcile_work_item_claims as rec  # noqa: E402
+
+
+def _run_git(repo: Path, *args: str) -> str:
+    res = subprocess.run(
+        ["git", "-C", str(repo), *args],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    return res.stdout.strip()
+
+
+def _init_fixture_repo(root: Path) -> Path:
+    repo = root / "repo"
+    repo.mkdir()
+    _run_git(repo, "init", "-b", "main")
+    _run_git(repo, "config", "user.name", "Test Bot")
+    _run_git(repo, "config", "user.email", "test@example.com")
+    return repo
+
+
+def _commit_files(repo: Path, files: dict[str, str], msg: str) -> str:
+    for rel, content in files.items():
+        p = repo / rel
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(content, encoding="utf-8")
+    _run_git(repo, "add", "-A")
+    _run_git(repo, "commit", "-m", msg)
+    return _run_git(repo, "rev-parse", "HEAD")
+
+
+def _create_orphan_ref(repo: Path, ref_name: str, files: dict[str, str], msg: str) -> str:
+    _run_git(repo, "checkout", "--orphan", "tmp-orphan")
+    _run_git(repo, "rm", "-rf", "--ignore-unmatch", ".")
+    for rel, content in files.items():
+        p = repo / rel
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(content, encoding="utf-8")
+    _run_git(repo, "add", "-A")
+    _run_git(repo, "commit", "-m", msg)
+    sha = _run_git(repo, "rev-parse", "HEAD")
+    _run_git(repo, "update-ref", ref_name, sha)
+    _run_git(repo, "checkout", "-f", "main")
+    _run_git(repo, "branch", "-D", "tmp-orphan")
+    return sha
+
+
+def _base_policy() -> dict:
+    return {
+        "schema_version": 1,
+        "policy_id": "TEST-POLICY",
+        "cardinality": {"default_max_aids_per_pr": 1, "fail_closed_on_unapproved_multi_aid": True},
+        "approved_batch_prs": {
+            354: {"disposition": "APPROVED_BATCH", "aids": ["AID-2026-023", "AID-2026-024"]},
+        },
+        "owner_adjudication_queue": [
+            {"id": "Q01", "slice": "SLICE_A_REF_ONLY", "aids": ["AID-2026-447", "AID-2026-449"]},
+            {"id": "Q06", "slice": "SLICE_D_MULTI_AID_PR", "prs": [1329], "aids": ["AID-2026-151", "AID-2026-174"]},
+        ],
+    }
+
+
+class TestReconcileWorkItemClaims(unittest.TestCase):
+    def test_real_repo_policy_loads_and_covers_all_12_questions(self) -> None:
+        repo_root = Path(__file__).resolve().parents[2]
+        policy = rec.load_policy(None)
+        self.assertEqual(policy["issue_ref"], "#1759")
+        q_ids = [q["id"] for q in policy["owner_adjudication_queue"]]
+        self.assertEqual(q_ids, [f"Q{i:02d}" for i in range(1, 13)])
+        for batch_pr in (354, 625, 1056, 1067):
+            self.assertIn(batch_pr, policy["approved_batch_prs"])
+
+    def test_fail_closed_exit_2_on_missing_or_corrupt_authorities(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            repo = _init_fixture_repo(Path(td))
+            policy_path = repo / "policy.yaml"
+            policy_path.write_text(yaml.safe_dump(_base_policy()), encoding="utf-8")
+            _commit_files(repo, {"README.md": "init\n"}, "init")
+
+            # Missing B ref -> exit 2
+            rc = rec.main(["--repo-root", str(repo), "--policy", str(policy_path)])
+            self.assertEqual(rc, 2)
+
+            # Corrupt B YAML -> exit 2
+            _create_orphan_ref(repo, rec.DEFAULT_B_REF, {rec.DEFAULT_B_PATH: "claims: [unterminated"}, "bad-b")
+            rc = rec.main(["--repo-root", str(repo), "--policy", str(policy_path)])
+            self.assertEqual(rc, 2)
+
+            # Duplicate work_item_id in B -> exit 2
+            dup_b = yaml.safe_dump({
+                "schema_version": 2,
+                "claims": [
+                    {"work_item_id": "AID-2026-001", "status": "MERGED", "pull_request": 1},
+                    {"work_item_id": "AID-2026-001", "status": "CLAIMED", "pull_request": 2},
+                ],
+            })
+            _create_orphan_ref(repo, rec.DEFAULT_B_REF, {rec.DEFAULT_B_PATH: dup_b}, "dup-b")
+            rc = rec.main(["--repo-root", str(repo), "--policy", str(policy_path)])
+            self.assertEqual(rc, 2)
+
+            # Valid B, corrupt A record -> exit 2
+            good_b = yaml.safe_dump({"schema_version": 2, "claims": []})
+            _create_orphan_ref(repo, rec.DEFAULT_B_REF, {rec.DEFAULT_B_PATH: good_b}, "good-b")
+            _create_orphan_ref(
+                repo,
+                f"{rec.DEFAULT_A_PREFIX}/AID-2026-999",
+                {"scripts/ci/aid-claims/records/AID-2026-999.yaml": "work_item_id: AID-2026-WRONG\n"},
+                "bad-a",
+            )
+            rc = rec.main(["--repo-root", str(repo), "--policy", str(policy_path)])
+            self.assertEqual(rc, 2)
+
+    def test_all_six_slices_cardinality_enforcement_and_resumable_plan(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            tmp = Path(td)
+            repo = _init_fixture_repo(tmp)
+            policy_path = repo / "policy.yaml"
+            policy_path.write_text(yaml.safe_dump(_base_policy()), encoding="utf-8")
+
+            # Tree manifests: AID-2026-900 (tree-only), AID-2026-500 (stale claimed), AID-2026-023/024 (approved batch)
+            _commit_files(
+                repo,
+                {
+                    "14-ai-development/work-items/AID-2026-900/manifest.yaml": "work_item_id: AID-2026-900\n",
+                    "14-ai-development/work-items/AID-2026-500/manifest.yaml": "work_item_id: AID-2026-500\n",
+                    "14-ai-development/work-items/AID-2026-023/manifest.yaml": "work_item_id: AID-2026-023\n",
+                    "14-ai-development/work-items/AID-2026-024/manifest.yaml": "work_item_id: AID-2026-024\n",
+                },
+                "manifests",
+            )
+
+            # Authority A: 447 & 449 share branch+issue (Slice A duplicate), 448 null-issue
+            for aid, issue, branch in (
+                ("AID-2026-447", 719, "fix/branch-freshness-doctrine"),
+                ("AID-2026-449", 719, "fix/branch-freshness-doctrine"),
+                ("AID-2026-448", None, "manual"),
+            ):
+                a_yaml = yaml.safe_dump({
+                    "schema_version": 1,
+                    "work_item_id": aid,
+                    "status": "CLAIMED",
+                    "claim": {
+                        "issue_number": issue,
+                        "pull_request_number": None,
+                        "source_branch": branch,
+                        "created_at": "2026-11-29T00:00:00Z",
+                    },
+                })
+                _create_orphan_ref(
+                    repo,
+                    f"{rec.DEFAULT_A_PREFIX}/{aid}",
+                    {f"scripts/ci/aid-claims/records/{aid}.yaml": a_yaml},
+                    f"claim-{aid}",
+                )
+
+            # Authority B ledger covering Slices C, D (approved + pending + unapproved), E, F
+            b_yaml = yaml.safe_dump({
+                "schema_version": 2,
+                "claims": [
+                    {"work_item_id": "AID-2026-004", "status": "MERGED", "pull_request": None, "merge_commit_sha": "abc123", "history": []},
+                    {"work_item_id": "AID-2026-262", "status": "CLAIMED", "pull_request": None, "merge_commit_sha": None, "history": []},
+                    {"work_item_id": "AID-2026-023", "status": "MERGED", "pull_request": 354, "history": []},
+                    {"work_item_id": "AID-2026-024", "status": "MERGED", "pull_request": 354, "history": []},
+                    {"work_item_id": "AID-2026-151", "status": "MERGED", "pull_request": 1329, "history": []},
+                    {"work_item_id": "AID-2026-174", "status": "MERGED", "pull_request": 1329, "history": []},
+                    {"work_item_id": "AID-2026-701", "status": "CLAIMED", "pull_request": 9999, "history": []},
+                    {"work_item_id": "AID-2026-702", "status": "CLAIMED", "pull_request": 9999, "history": []},
+                    {"work_item_id": "AID-2026-500", "status": "CLAIMED", "pull_request": 500, "history": []},
+                    {"work_item_id": "AID-2026-187", "status": "ABANDONED", "pull_request": 187, "history": []},
+                ],
+            })
+            _create_orphan_ref(repo, rec.DEFAULT_B_REF, {rec.DEFAULT_B_PATH: b_yaml}, "b-ledger")
+
+            # Read-only dry-run succeeds (RC=0) without --enforce-cardinality
+            plan1_path = tmp / "plan1.json"
+            rc_dry = rec.main(["--repo-root", str(repo), "--policy", str(policy_path), "--emit-plan", str(plan1_path)])
+            self.assertEqual(rc_dry, 0)
+
+            # With --enforce-cardinality, unapproved PR #9999 MUST fail closed (RC=1)
+            rc_enforce = rec.main(["--repo-root", str(repo), "--policy", str(policy_path), "--enforce-cardinality"])
+            self.assertEqual(rc_enforce, 1)
+
+            # Inspect deterministic report structure directly
+            policy = rec.load_policy(policy_path)
+            a_recs, a_dig = rec.read_authority_a(repo)
+            b_rows, b_com, b_dig = rec.read_authority_b(repo)
+            tree_aids, tree_com = rec.read_tree_work_items(repo)
+            report = rec.build_reconciliation_report(
+                a_recs, b_rows, tree_aids, policy,
+                a_digest=a_dig, b_commit=b_com, b_digest=b_dig, tree_commit=tree_com,
+            )
+
+            self.assertEqual(report["totals"]["slice_a_ref_only"], 3)
+            self.assertEqual(report["totals"]["slice_b_tree_only"], 1)
+            self.assertEqual(report["totals"]["slice_c_null_pr"], 2)
+            self.assertEqual(report["totals"]["slice_d_multi_aid_prs"], 3)
+            self.assertEqual(report["totals"]["slice_d_unapproved_violations"], 1)
+            self.assertEqual(report["cardinality_violations"][0]["pull_request"], 9999)
+            self.assertEqual(report["totals"]["slice_e_stale_claimed"], 1)
+            self.assertEqual(report["totals"]["slice_f_abandoned_no_history"], 1)
+
+            # Verify Slice A flags
+            by_a = {item["work_item_id"]: item for item in report["slices"]["A_ref_only"]}
+            self.assertIn("DUPLICATE_BRANCH_ISSUE_RESERVATION", by_a["AID-2026-447"]["flags"])
+            self.assertIn("NULL_ISSUE", by_a["AID-2026-448"]["flags"])
+
+            # Verify resumable checkpoint skips completed steps
+            plan1 = json.loads(plan1_path.read_text(encoding="utf-8"))
+            plan1["steps"][0]["state"] = "COMPLETED"
+            completed_key = plan1["steps"][0]["step_key"]
+            plan1_path.write_text(json.dumps(plan1), encoding="utf-8")
+
+            plan2_path = tmp / "plan2.json"
+            rec.main([
+                "--repo-root", str(repo),
+                "--policy", str(policy_path),
+                "--resume-from", str(plan1_path),
+                "--emit-plan", str(plan2_path),
+            ])
+            plan2 = json.loads(plan2_path.read_text(encoding="utf-8"))
+            self.assertEqual(plan2["completed_on_resume"], 1)
+            resumed_step = next(s for s in plan2["steps"] if s["step_key"] == completed_key)
+            self.assertEqual(resumed_step["state"], "COMPLETED_SKIPPED_ON_RESUME")
+
+            # Verify post-migration check FAILS (RC=1) when completed step is still present in live state
+            rc_post_fail = rec.main([
+                "--repo-root", str(repo),
+                "--policy", str(policy_path),
+                "--verify-post-migration", str(plan1_path),
+            ])
+            self.assertEqual(rc_post_fail, 1)
+
+    def test_verify_post_migration_passes_when_reconciled(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            tmp = Path(td)
+            repo = _init_fixture_repo(tmp)
+            policy_path = repo / "policy.yaml"
+            policy_path.write_text(yaml.safe_dump(_base_policy()), encoding="utf-8")
+            _commit_files(
+                repo,
+                {"14-ai-development/work-items/AID-2026-500/manifest.yaml": "work_item_id: AID-2026-500\n"},
+                "manifest",
+            )
+            # Clean B ledger: AID-2026-500 transitioned to MERGED, PR #354 approved batch, no violations
+            clean_b = yaml.safe_dump({
+                "schema_version": 2,
+                "claims": [
+                    {"work_item_id": "AID-2026-500", "status": "MERGED", "pull_request": 500, "history": [{"from": "CLAIMED", "to": "MERGED"}]},
+                ],
+            })
+            _create_orphan_ref(repo, rec.DEFAULT_B_REF, {rec.DEFAULT_B_PATH: clean_b}, "clean-b")
+            plan_path = tmp / "completed-plan.json"
+            plan_path.write_text(
+                json.dumps({"schema_version": 1, "steps": [{"step_key": "E:AID-2026-500", "state": "COMPLETED"}]}),
+                encoding="utf-8",
+            )
+            rc = rec.main([
+                "--repo-root", str(repo),
+                "--policy", str(policy_path),
+                "--verify-post-migration", str(plan_path),
+            ])
+            self.assertEqual(rc, 0)
+
+
+    def test_quarantine_attestation_and_orphan_baseline_handling(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            tmp = Path(td)
+            repo = _init_fixture_repo(tmp)
+            _commit_files(repo, {"README.md": "init\n"}, "init")
+            policy_path = tmp / "policy.yaml"
+            policy_path.write_text(yaml.safe_dump(_base_policy()), encoding="utf-8")
+            _create_orphan_ref(
+                repo,
+                rec.DEFAULT_B_REF,
+                {rec.DEFAULT_B_PATH: yaml.safe_dump({"schema_version": 2, "claims": []})},
+                "empty-b",
+            )
+            _create_orphan_ref(
+                repo,
+                "refs/remotes/origin/aid-claims/AID-2026-456",
+                {
+                    "scripts/ci/aid-claims/attestations/AID-2026-456.yaml": yaml.safe_dump({
+                        "schema_version": 1,
+                        "work_item_id": "AID-2026-456",
+                        "status": "QUARANTINED",
+                        "authorization_established": False,
+                        "approved_issue": "oahcom/AiMemoryBrainArchitecture#1810",
+                    }),
+                },
+                "quarantined",
+            )
+            orphan_sha = _create_orphan_ref(
+                repo,
+                "refs/remotes/origin/aid-claims/AID-2026-957",
+                {"README.md": "legacy branch head\n"},
+                "orphan",
+            )
+            rc_fail = rec.main(["--repo-root", str(repo), "--policy", str(policy_path)])
+            self.assertEqual(rc_fail, 2)
+            baseline = repo / "scripts/ci/baselines/aid-claim-orphan-refs.txt"
+            baseline.parent.mkdir(parents=True, exist_ok=True)
+            baseline.write_text(f"AID-2026-957 {orphan_sha}\n", encoding="utf-8")
+            rc_ok = rec.main(["--repo-root", str(repo), "--policy", str(policy_path)])
+            self.assertEqual(rc_ok, 0)
+
+if __name__ == "__main__":
+    unittest.main()
