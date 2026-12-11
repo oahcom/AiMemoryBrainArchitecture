@@ -305,7 +305,7 @@ Namespace 是 partition/scope 属性，不能替代 typed target identity、sour
 
 | 域 | 拥有 | Storage 可以做 | Storage 不得做 |
 |---|---|---|---|
-| D — canonical commit 与 Forget | Canonical identity/version/lifecycle、D commit cursor/outbox identity、ForgetOperation/Fence generation 和 D-domain proof、producer admission ledger/barrier、publication eligibility 和 visibility publication gate | 原子持久化 D 提供的值；执行经验证的 D Fence 投影；返回物理回执 | Storage 不得签发 canonical identity/cursor/Fence generation；Owner D 是这些值的唯一签发者。Storage 不得重定义 lineage；不得签发 canonical 或 Forget proof |
+| D — canonical commit 与 Forget | Canonical identity/version/lifecycle、D commit cursor/outbox identity、ForgetOperation/Fence generation 和 D-domain proof、producer admission ledger/barrier、publication eligibility 和 visibility publication gate | 原子持久化 D 提供的值；执行经验证的 D Fence 投影；返回物理回执 | Storage MUST NOT 签发 canonical identity/cursor/Fence generation；Owner D MUST 作为这些值的唯一签发者。Storage MUST NOT 重定义 lineage 或签发 canonical 或 Forget proof |
 | E — compiler | Accepted receipt、compiler state、compiler 内部 admitted-work lifecycle 和 compile intent | 在 E 事务中原子持久化 E 提供的状态/回执/outbox | 把 E acceptance 当作 D canonical commit；签发 E receipt 语义；代表 E 发布 |
 | F — retrieval/index | Index generation、scan watermark、coverage 和 retrieval result | 持久化索引/检查点数据并执行可见性门控 | 推进 F watermark，或从 Storage commit receipt 推断扫描覆盖 |
 | G — context/delivery | ContextVersion、delivery intent/projection 和 Applied decision | 持久化 G 记录/回执；隐藏 prepared 或过期版本；提供可恢复读取 | 签发 Delivered、Accepted-by-Adapter 或 Applied；从 Storage durability 推断 Applied |
@@ -364,7 +364,7 @@ SC-11 的 `EVIDENCE_PARTIAL` 状态仅表示已有静态扫描证据，不代表
 
 ### 现存架构冲突与迁移治理
 
-以下架构冲突仍未解决，不得通过本文档将其表述为已关闭：
+以下架构冲突仍未解决，MUST NOT 通过本文档将其表述为已关闭：
 
 | 冲突 | 架构层面的差异 | 当前治理状态 |
 |---|---|---|
