@@ -13,7 +13,7 @@ date: '2026-12-10'
 repository: oahcom/AiMemoryBrainArchitecture
 pull_request: 3877
 base_branch: release/2026-12-11
-base_commit_sha: 88ec0983d2d39b085fe346dda07566c610d26a84
+base_commit_sha: e143000ca5babd2a1c8bd75df840fcf66dd3c216
 scope:
   objective: 'Deliver PR #3877 (docs(memory-context): CM19-05 context reconciliation saga, 11-class drift matrix, G-CON-01..07 & CVI-01..08 contract (Closes #3765)) with 1-to-1 Work Item AID-2027-924 traceability.'
   in_scope:
@@ -84,10 +84,10 @@ implementation:
     - scripts/ci/baselines/bilingual-docs.txt
   tests:
     - python3 scripts/ci/check_work_item_manifest_schema.py --tree HEAD --baseline 14-ai-development/reports/work-item-manifest-ac4-baseline.json
-    - python3 scripts/ci/check_work_item_documentation_links.py --root . --tree HEAD --baseline 88ec0983d2d39b085fe346dda07566c610d26a84
-    - python3 scripts/ci/check_session_identity.py --preflight --base-ref 88ec0983d2d39b085fe346dda07566c610d26a84
+    - python3 scripts/ci/check_work_item_documentation_links.py --root . --tree HEAD --baseline e143000ca5babd2a1c8bd75df840fcf66dd3c216
+    - python3 scripts/ci/check_session_identity.py --preflight --base-ref e143000ca5babd2a1c8bd75df840fcf66dd3c216
     - python3 scripts/ci/check_work_item_placeholders.py
-    - python3 scripts/ci/check_repository_hygiene.py --base 88ec0983d2d39b085fe346dda07566c610d26a84 --head HEAD
+    - python3 scripts/ci/check_repository_hygiene.py --base e143000ca5babd2a1c8bd75df840fcf66dd3c216 --head HEAD
     - python3 scripts/check_bilingual_docs.py
     - python3 scripts/check_source_revision_pointers.py
     - python3 scripts/ci/check_markdown_link_integrity.py --tree HEAD

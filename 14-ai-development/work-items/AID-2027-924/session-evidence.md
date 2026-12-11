@@ -67,7 +67,7 @@ The exact task prompt is archived verbatim in `14-ai-development/work-items/AID-
 
 ## AI-visible output
 
-- Aligned PR `#3877` branch `docs/issue-3765-cm19-05-reconciliation-saga-cvi` against `origin/release/2026-12-11` (`88ec0983d2d39b085fe346dda07566c610d26a84`), delivering all 11 normative/mirror/baseline path(s) for `CM19-05` (`#3765`):
+- Aligned PR `#3877` branch `docs/issue-3765-cm19-05-reconciliation-saga-cvi` against `origin/release/2026-12-11` (`e143000ca5babd2a1c8bd75df840fcf66dd3c216`), delivering all 11 normative/mirror/baseline path(s) for `CM19-05` (`#3765`) including full 1:1 Chinese translation of `G-CF-01..20` (§9.4) and `G35-O-01..10` (§9.5) in `docs/zh-CN/06-memory-context/context-reconciliation.md`:
 - `06-memory-context/context-reconciliation-saga-drift-classification-and-cvi-conformance-contract.md`
 - `docs/en/06-memory-context/context-reconciliation-saga-drift-classification-and-cvi-conformance-contract.md`
 - `docs/zh-CN/06-memory-context/context-reconciliation-saga-drift-classification-and-cvi-conformance-contract.md`

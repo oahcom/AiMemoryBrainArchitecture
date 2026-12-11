@@ -214,13 +214,47 @@ Snapshot 与 Delta 均须校验精确版本、摘要、Scope、当前 `Permissio
 
 重要实现限制：在 D 与 Storage/Consistency 定义并证明原子注册/围栏/可见性边界前，G 仅规定胜出规则，不宣称可执行；仅 G 本地检查后独立写 head 不足。
 
-### 9.4 一致性矩阵（规范用例；`NOT RUN`）
+### 9.4 一致性矩阵（规范用例；NOT RUN）
 
-规范设计用例 `G-CF-01` 至 `G-CF-20` 与英文源文档 `06-memory-context/context-reconciliation.md` §9.4 逐条完全一致，均为未执行的设计夹具（`NOT RUN`）；判定 `PASS` 需要可执行测试 ID、夹具、环境、预期/实际结果、可复现制品与 Owner 签字。
+| ID | 初始状态 | 输入 | 状态转换 | 预期结果 | 禁止结果 | 必需证据 |
+|---|---|---|---|---|---|---|
+| G-CF-01 | v7 活跃；条目 M@r1 有效；投递为 Prepared | D 围栏覆盖 M 血缘 | 条目→Forgotten/阻断；v7 停止服务；尝试→Superseded | 经门禁校验重建后的新安全版本排除 M | v7 或旧 delta 仍可发送 | 围栏、血缘匹配、墓碑、版本与投递 ID |
+| G-CF-02 | v7 已应用至会话 S1 | I 撤销权限纪元 P1→P2 | 条目阻断；已应用引用→AuthorizationStale | 后续请求不再使用 P1；重建前重新鉴权 | 因 TTL 尚未到期而仍将 P1 视为当前有效 | 纪元、决议、会话、失效记录 |
+| G-CF-03 | v7 包含 M@r1 | D 报告规范后继 M@r2 | 条目→StaleRevision/Superseded；协调仅在校验通过后创建 v8 | 若符合资格，通过新 ChangeSet 加入精确 r2 | 将 r1 隐式浮动至最新版本 | D 解析结果、新旧引用、ChangeSet 与版本 |
+| G-CF-04 | v7 作用域指纹为 A；投递为 Prepared | 作用域绑定变更为 B | 条目/投递保持阻断，等待 I/B 解析 | 仅在通过新作用域鉴权后生成新版本/投递 | 在 B 中复用绑定于 A 的投递 | 作用域引用、指纹、PermissionEpoch、门禁记录 |
+| G-CF-05 | v7；F 索引水位线滞后于所需规范位点 | 检索返回不完整/截断结果 | Context→Stale/ReconcileRequired | 直接校验既有引用；记录覆盖缺口 | 推断缺失候选意味着已删除或不存在 | 逐分区水位线与完整性标志 |
+| G-CF-06 | 投递 D1 为 Delivered；无最终请求证据 | 仅收到传输回执 | Delivered 保持为 Delivered/Unknown | 不更新 Applied 指针 | 将 Delivered 晋升为 Applied | H 传输 ACK 及缺少 C 最终边界证据的记录 |
+| G-CF-07 | D1 已被 D2 替代；D1 ACK 迟到 | 收到有效的旧 Applied ACK | D1 仅作为历史证据；当前指针保持为 D2/空 | 不发生回滚；D2 状态不变 | D1 成为当前 Applied | ACK 身份、目标版本、失效顺序 |
+| G-CF-08 | Adapter 离线且持有旧 Snapshot S7 | 围栏与权限纪元推进后重新连接 | Offline→Unknown；重连门禁→清理/抑制→查询当前 head→获取新 Snapshot | 仅允许当前已授权的新快照应用 | 在新鲜权威校验前重放 S7 | 会话、纪元、围栏、当前 G head、过期拒绝记录 |
+| G-CF-09 | 同一 ChangeSet 键/哈希已提交 | 收到重复的相同载荷 | 返回原始已提交结果/版本 | 仅发生一次 head 推进 | 生成第二个版本或重复副作用 | 幂等键/哈希、原始结果 |
+| G-CF-10 | 同一 ChangeSet 键但载荷已变更 | 重复键携带不同规范化哈希 | 拒绝并返回 IDEMPOTENCY_KEY_REUSE | head 保持不变 | 将变更后的载荷当作重试接受 | 主体、Context、键、新旧哈希 |
+| G-CF-11 | ACK 身份已记录 | 收到重复的相同 ACK 摘要 | 返回既有结果 | 不产生重复的 Applied 记录 | 重复计入证据 | ACK ID/摘要、既有结果 |
+| G-CF-12 | ACK 身份已记录 | 相同身份但摘要不同 | 冲突/隔离（quarantine） | 不进行状态晋升 | 按最后写入胜出（last-write-wins）覆盖 | ACK ID、两份摘要、安全事件 |
+| G-CF-13 | 投递为 Prepared；发送前 Context head 已推进 | 并发 Context ChangeSet 提交 | 旧投递→Superseded；准备新目标 | 不发送过期数据；新目标获得新投递 | 仅凭先前准备结果发送旧快照 | CAS、head 版本、投递状态 |
+| G-CF-14 | 投递为 Prepared；可见性门禁前 D 围栏已安装 | Forget 与发布发生竞态 | 暂存制品保持私有；不推进 head 且不发送 | 中止/隔离并执行协调 | 依据围栏前本地检查执行发布 | D 围栏、注册/依赖回执、最终门禁结果 |
+| G-CF-15 | 最终推理尚未提交；I 撤销权限 | 权限撤销与 Applied 发生竞态 | 不产生 Full Applied；尝试处于阻断/Unknown/Rejected | 重新鉴权或省略受管区域 | 应用过期 ALLOW 或晋升后续 ACK | PermissionEpoch、决议、边界证据 |
+| G-CF-16 | 最终请求已以有效 P1 提交；随后发生 P2 撤销 | 历史 Applied ACK 到达 | 保留历史 Applied；当前使用引用标记失效 | 后续不再在 P1 下复用 | 擦除历史记录或宣称当前仍具授权 | 提交时间、P1/P2、最终边界、失效记录 |
+| G-CF-17 | Adapter 持有当前会话但 CapabilityEpoch 变更 | 旧尝试的 ACK 到达 | 旧尝试保持历史/Unknown；新能力需创建新尝试 | 不继承 Full 覆盖 | 使用新能力升级旧尝试 | 新旧纪元、会话、尝试 ID |
+| G-CF-18 | 重连期间 D/I 权威不可用 | Adapter 请求当前状态 | 重连保持阻断/Unknown | 不应用 Snapshot/Delta | 信任最后一次缓存的围栏/权限 | 权威故障记录、过期令牌标记、阻断动作 |
+| G-CF-19 | Remove 操作已在 G 提交 | 旧 Snapshot/Delta 重放包含已移除条目 | 重放被拒绝/替代；墓碑继续保留 | 新版本保持权威 | 将 Remove 解释为 Canonical Forget 或复活成员关系 | ChangeSet op=Remove、版本、重放 ID 与拒绝记录 |
+| G-CF-20 | G 为 I 封存清单输出目标证据 | I 评估全局 Forget | G 证据仅覆盖已声明的 G 目标切片 | I 独立评估全部目标类别 | G 宣称 H/F/外部/备份已完成 | I 提供的 TargetId/封存印记、动作、Context/投递证据、缺口 |
 
-### 9.5 OPEN 事项与归属（`G35-O-01..10`）
+这些是规范性设计夹具，并非已执行的测试结果。判定 PASS 需要可执行测试 ID、夹具、环境、预期/实际结果、可复现制品与 Owner 签字。
 
-`G35-O-01` 至 `G35-O-10` 与英文源文档 §9.5 逐条一致，覆盖 D/E/Storage/B/I/C/H/F/G 跨模块未闭环边界，在关闭前均维持 Fail-Closed 行为。
+### 9.5 OPEN 事项与归属
+
+| ID | OPEN 事项 | 归属 / 依赖 | 关闭前 G 侧安全行为 |
+|---|---|---|---|
+| G35-O-01 | D 生产者类别/工作项注册与围栏安装线性化；持久化回执与崩溃/重试语义 | D + E + Storage/Consistency | 保持派生工作私有；若无法证明门禁则禁止公开 head 推进或投递 |
+| G35-O-02 | 将 D 依赖注册 + PublishDerivedIfFenceCurrent 与 G Context 可见性耦合的原子/可恢复边界 | D + Storage/Consistency + G | 禁止独立的 G 本地先检查后发布 |
+| G35-O-03 | B ActorRef/ScopeRef 精确类型与 I Principal/issuer 映射 | B + I + H | 遇到未解析身份/作用域时 Fail-Closed；将精确类型引用保持不透明 |
+| G35-O-04 | C 最终请求证明 schema/profile 与可执行证明层级 | C + H | 仅当所有 C/H 谓词均可验证时才认定 Full Applied；否则为 Partial/Bypassed/Unknown |
+| G35-O-05 | H ACK 线缆协议 schema、能力覆盖与完整性 profile | H + I + G | 存储特定动作证据；禁止泛化的“cleared”晋升 |
+| G35-O-06 | F 规范抑制、逐索引水位线与当前 head 下的完整性/截断契约 | F + D + G | 禁止由索引遗漏推断不存在；直接校验或阻断 |
+| G35-O-07 | I PermissionEpoch 域/连续性与撤销传播保证 | I + 所有消费者 | 未知/存在缺口/离线的纪元阻断受保护操作 |
+| G35-O-08 | 存储实现、恢复、故障注入与跨模块可见性门禁证明 | Storage/Consistency + D/G | 仅限规范定义；不宣称实现一致性 |
+| G35-O-09 | Snapshot/delta 摘要规范化与留存/不可重构审计策略 | G + H + I | 仅将摘要用于完整性校验；不为证明而留存任何已遗忘明文 |
+| G35-O-10 | 混合安全/阻断目标下的逐条目投递与部分覆盖语义 | G + H + C | 默认原子全区域应用或拒绝；Partial 永不等同于 Full Applied |
 
 ### 9.6 一致性处置声明
 
