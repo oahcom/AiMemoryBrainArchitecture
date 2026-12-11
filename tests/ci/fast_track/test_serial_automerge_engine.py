@@ -18,10 +18,13 @@ from scripts.ci.fast_track.serial_automerge_engine import (
     AutomergeError,
     CasShaMismatchError,
     GitHubRestTransport,
+    MAIN_REQUIRED_CONTEXTS_CONFIG_PATH,
     REQUIRED_CI_CHECKS,
+    ReceiptPersistenceError,
     execute_serial_automerge,
     main,
 )
+from scripts.ci.fast_track.train_commit_verifier import SubprocessGitClient
 
 def _make_repo_diffs() -> tuple[str, str]:
     """Return (diff-tree diff without index lines, `git diff` with index lines)."""
@@ -62,6 +65,7 @@ class MockFastTrackTransport:
         check_runs: list[dict],
         merge_response: dict | None = None,
         merge_error: Exception | None = None,
+        persist_error: Exception | None = None,
         patch_id: str = "d" * 40,
         receipt_commit_sha: str = "e" * 40,
     ) -> None:
@@ -69,6 +73,7 @@ class MockFastTrackTransport:
         self.check_runs = check_runs
         self.merge_response = merge_response or {"merged": True, "sha": "f" * 40}
         self.merge_error = merge_error
+        self.persist_error = persist_error
         self.patch_id = patch_id
         self.receipt_commit_sha = receipt_commit_sha
         self.merge_calls: list[dict] = []
@@ -109,6 +114,7 @@ class MockFastTrackTransport:
         *,
         base_sha: str,
         head_sha: str,
+        merge_commit_sha: str | None = None,
     ) -> str:
         return self.patch_id
 
@@ -120,6 +126,8 @@ class MockFastTrackTransport:
         receipt_json: str,
         commit_message: str,
     ) -> str:
+        if self.persist_error is not None:
+            raise self.persist_error
         self.persisted_refs.append(
             {
                 "repo": repo,
@@ -155,6 +163,8 @@ class SerialAutomergeEngineTest(unittest.TestCase):
         data = {
             "schema_version": ACK_VERDICT_SCHEMA_VERSION,
             "fast_track_eligible": True,
+            "repo": self.REPO,
+            "pr_number": self.PR_NUMBER,
             "base_branch": "release/2026-12-10",
             "head_sha": self.HEAD_SHA,
             "required_owners": ["alice", "bob"],
@@ -364,55 +374,76 @@ class SerialAutomergeEngineTest(unittest.TestCase):
         self.assertEqual(len(transport.merge_calls), 0)
 
     def test_compute_expected_patch_id_matches_git_patch_id_stable(self) -> None:
-        diff_tree, diff_index = _make_repo_diffs()
-        expected = _patch_id_of(diff_tree)
-        self.assertEqual(len(expected), 40)
+        # Real git repo with advancing base branch + binary file: issuer and verifier match exactly.
+        with tempfile.TemporaryDirectory() as td:
+            def git(*args: str) -> str:
+                return subprocess.run(
+                    ["git", "-C", td, *args], check=True, text=True, capture_output=True
+                ).stdout.strip()
 
-        transport = GitHubRestTransport(token="test-token")
-        transport._request = lambda *a, **k: ("", diff_tree)  # type: ignore[assignment]
-        self.assertEqual(
-            transport.compute_expected_patch_id(
-                self.REPO, self.PR_NUMBER, base_sha=self.BASE_SHA, head_sha=self.HEAD_SHA
-            ),
-            expected,
-        )
+            git("init", "-q")
+            git("config", "user.email", "t@example.com")
+            git("config", "user.name", "T")
+            Path(td, "a.txt").write_text("one\n", encoding="utf-8")
+            Path(td, "bin.dat").write_bytes(b"\x00\x01\x02\x03")
+            git("add", "-A")
+            git("commit", "-q", "-m", "base")
+            base_sha = git("rev-parse", "HEAD")
+            # Simulate squash merge commit touching text + binary.
+            Path(td, "a.txt").write_text("two\n", encoding="utf-8")
+            Path(td, "bin.dat").write_bytes(b"\x00\x01\x04\x05\xff")
+            git("add", "-A")
+            git("commit", "-q", "-m", "squash-pr")
+            merge_sha = git("rev-parse", "HEAD")
 
-        # REST PR diffs carry `index` lines; git patch-id --stable must ignore them.
-        transport._request = lambda *a, **k: ("", diff_index)  # type: ignore[assignment]
-        self.assertEqual(_patch_id_of(diff_index), expected)
-        self.assertEqual(
-            transport.compute_expected_patch_id(
-                self.REPO, self.PR_NUMBER, base_sha=self.BASE_SHA, head_sha=self.HEAD_SHA
-            ),
-            expected,
-        )
+            transport = GitHubRestTransport(token="test-token", repo_dir=td)
+            issuer_patch_id = transport.compute_expected_patch_id(
+                self.REPO,
+                self.PR_NUMBER,
+                base_sha=base_sha,
+                head_sha=self.HEAD_SHA,
+                merge_commit_sha=merge_sha,
+            )
+            verifier_patch_id = SubprocessGitClient(repo_dir=td).compute_patch_id(merge_sha)
+            self.assertEqual(len(issuer_patch_id), 40)
+            self.assertEqual(issuer_patch_id, verifier_patch_id)
 
     def test_compute_expected_patch_id_fails_closed_on_nonzero_exit(self) -> None:
         transport = GitHubRestTransport(token="test-token")
-        transport._request = lambda *a, **k: ("", "diff --git a/x b/x\n")  # type: ignore[assignment]
-        failed = subprocess.CompletedProcess(args=[], returncode=1, stdout="", stderr="boom")
+        ok_cat = subprocess.CompletedProcess(args=[], returncode=0, stdout="", stderr="")
+        ok_diff = subprocess.CompletedProcess(args=[], returncode=0, stdout="diff --git a/x b/x\n", stderr="")
+        failed_pid = subprocess.CompletedProcess(args=[], returncode=1, stdout="", stderr="boom")
         with mock.patch(
-            "scripts.ci.fast_track.serial_automerge_engine.subprocess.run",
-            return_value=failed,
+            "subprocess.run",
+            side_effect=[ok_cat, ok_diff, failed_pid],
         ):
             with self.assertRaises(AutomergeError) as ctx:
                 transport.compute_expected_patch_id(
-                    self.REPO, self.PR_NUMBER, base_sha=self.BASE_SHA, head_sha=self.HEAD_SHA
+                    self.REPO,
+                    self.PR_NUMBER,
+                    base_sha=self.BASE_SHA,
+                    head_sha=self.HEAD_SHA,
+                    merge_commit_sha=self.MERGE_SHA,
                 )
         self.assertEqual(ctx.exception.code, "PATCH_ID_COMPUTE_FAILED")
 
     def test_compute_expected_patch_id_fails_closed_on_empty_or_invalid_output(self) -> None:
         transport = GitHubRestTransport(token="test-token")
-        transport._request = lambda *a, **k: ("", "diff --git a/x b/x\n")  # type: ignore[assignment]
+        ok_cat = subprocess.CompletedProcess(args=[], returncode=0, stdout="", stderr="")
+        ok_diff = subprocess.CompletedProcess(args=[], returncode=0, stdout="diff --git a/x b/x\n", stderr="")
         for stdout in ("", "   \n", "not-a-sha deadbeef\n"):
             fake = subprocess.CompletedProcess(args=[], returncode=0, stdout=stdout, stderr="")
             with mock.patch(
-                "scripts.ci.fast_track.serial_automerge_engine.subprocess.run",
-                return_value=fake,
+                "subprocess.run",
+                side_effect=[ok_cat, ok_diff, fake],
             ):
                 with self.assertRaises(AutomergeError) as ctx:
                     transport.compute_expected_patch_id(
-                        self.REPO, self.PR_NUMBER, base_sha=self.BASE_SHA, head_sha=self.HEAD_SHA
+                        self.REPO,
+                        self.PR_NUMBER,
+                        base_sha=self.BASE_SHA,
+                        head_sha=self.HEAD_SHA,
+                        merge_commit_sha=self.MERGE_SHA,
                     )
             self.assertEqual(ctx.exception.code, "PATCH_ID_COMPUTE_FAILED")
 
@@ -504,6 +535,129 @@ class SerialAutomergeEngineTest(unittest.TestCase):
         self.assertEqual(ctx.exception.code, "BLOCKING_LABEL_PRESENT")
         self.assertEqual(len(transport.merge_calls), 0)
         self.assertEqual(len(transport.persisted_refs), 0)
+
+    def test_p0_3_weak_secret_and_preflight_rejected_before_merge(self) -> None:
+        transport = MockFastTrackTransport(
+            pr=self._base_pr(),
+            check_runs=_all_green_checks(),
+        )
+        with self.assertRaises(AutomergeError) as ctx_short:
+            execute_serial_automerge(
+                transport=transport,
+                repo=self.REPO,
+                pr_number=self.PR_NUMBER,
+                verdict=self._base_verdict(),
+                hmac_secret="too-short",
+                worker_session_id="worker-3858",
+                automerge_actor_id="41898282",
+            )
+        self.assertEqual(ctx_short.exception.code, "WEAK_HMAC_SECRET")
+        self.assertEqual(len(transport.merge_calls), 0)
+
+        with self.assertRaises(AutomergeError) as ctx_worker:
+            execute_serial_automerge(
+                transport=transport,
+                repo=self.REPO,
+                pr_number=self.PR_NUMBER,
+                verdict=self._base_verdict(),
+                hmac_secret=self.SECRET,
+                worker_session_id="   ",
+                automerge_actor_id="41898282",
+            )
+        self.assertEqual(ctx_worker.exception.code, "MISSING_FIELD")
+        self.assertEqual(len(transport.merge_calls), 0)
+
+    def test_p0_3_persist_receipt_failure_raises_compensation_manifest(self) -> None:
+        transport = MockFastTrackTransport(
+            pr=self._base_pr(),
+            check_runs=_all_green_checks(),
+            merge_response={"merged": True, "sha": self.MERGE_SHA},
+            persist_error=AutomergeError("GITHUB_API_ERROR", "HTTP 500 ref write failed"),
+        )
+        now = datetime(2026, 12, 10, 15, 0, 0, tzinfo=timezone.utc)
+        with self.assertRaises(ReceiptPersistenceError) as ctx:
+            execute_serial_automerge(
+                transport=transport,
+                repo=self.REPO,
+                pr_number=self.PR_NUMBER,
+                verdict=self._base_verdict(),
+                hmac_secret=self.SECRET,
+                worker_session_id="worker-3858",
+                automerge_actor_id="41898282",
+                now=now,
+            )
+        self.assertEqual(ctx.exception.code, "RECEIPT_PERSIST_FAILED")
+        manifest = ctx.exception.compensation_manifest
+        self.assertEqual(manifest["status"], "MERGE_SUCCEEDED_RECEIPT_PERSIST_FAILED")
+        self.assertTrue(manifest["idempotent_backfill_supported"])
+        self.assertEqual(manifest["merge_commit_sha"], self.MERGE_SHA)
+        self.assertEqual(manifest["receipt_ref"], f"refs/fast-track/receipts/{self.PR_NUMBER}-{self.HEAD_SHA}")
+        verified = verify_fast_track_receipt(
+            manifest["receipt"],
+            secret=self.SECRET,
+            now=now,
+            expected_repo=self.REPO,
+            expected_pr_number=self.PR_NUMBER,
+            expected_head_sha=self.HEAD_SHA,
+        )
+        self.assertEqual(verified.merge_commit_sha, self.MERGE_SHA)
+
+    def test_p0_11_and_p1_6_verdict_binding_enforced_before_merge(self) -> None:
+        transport = MockFastTrackTransport(
+            pr=self._base_pr(),
+            check_runs=_all_green_checks(),
+        )
+        # Missing base_branch rejected
+        verdict_no_branch = self._base_verdict()
+        verdict_no_branch.pop("base_branch")
+        with self.assertRaises(AutomergeError) as ctx_branch:
+            execute_serial_automerge(
+                transport=transport,
+                repo=self.REPO,
+                pr_number=self.PR_NUMBER,
+                verdict=verdict_no_branch,
+                hmac_secret=self.SECRET,
+                worker_session_id="worker-3858",
+                automerge_actor_id="41898282",
+            )
+        self.assertEqual(ctx_branch.exception.code, "MISSING_BASE_BRANCH")
+        self.assertEqual(len(transport.merge_calls), 0)
+
+        # Cross-repo forged verdict rejected
+        with self.assertRaises(AutomergeError) as ctx_repo:
+            execute_serial_automerge(
+                transport=transport,
+                repo=self.REPO,
+                pr_number=self.PR_NUMBER,
+                verdict=self._base_verdict(repo="attacker/other-repo"),
+                hmac_secret=self.SECRET,
+                worker_session_id="worker-3858",
+                automerge_actor_id="41898282",
+            )
+        self.assertEqual(ctx_repo.exception.code, "VERDICT_REPO_MISMATCH")
+        self.assertEqual(len(transport.merge_calls), 0)
+
+        # Cross-PR forged verdict rejected
+        with self.assertRaises(AutomergeError) as ctx_pr:
+            execute_serial_automerge(
+                transport=transport,
+                repo=self.REPO,
+                pr_number=self.PR_NUMBER,
+                verdict=self._base_verdict(pr_number=self.PR_NUMBER + 1),
+                hmac_secret=self.SECRET,
+                worker_session_id="worker-3858",
+                automerge_actor_id="41898282",
+            )
+        self.assertEqual(ctx_pr.exception.code, "VERDICT_PR_NUMBER_MISMATCH")
+        self.assertEqual(len(transport.merge_calls), 0)
+
+    def test_p1_13_required_ci_checks_matches_main_required_contexts_ssot(self) -> None:
+        raw = json.loads(MAIN_REQUIRED_CONTEXTS_CONFIG_PATH.read_text(encoding="utf-8"))
+        active = [inv for inv in raw["inventories"] if inv.get("effective_until") is None][-1]
+        for ctx_name in active["contexts"]:
+            self.assertIn(ctx_name, REQUIRED_CI_CHECKS)
+        self.assertIn("Session Evidence", REQUIRED_CI_CHECKS)
+        self.assertIn("enforce-release-base", REQUIRED_CI_CHECKS)
 
 
 if __name__ == "__main__":

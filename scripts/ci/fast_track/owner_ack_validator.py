@@ -64,12 +64,9 @@ _ACK_BLOCK_RE = re.compile(
     r"<!--\s*AIMBA_OWNER_ACK\s+(\{.*?\})\s*-->",
     re.DOTALL,
 )
-STATUS_FALLBACK = "FALLBACK_TO_TRAIN_STRICT_REVIEW"
-IDEMPOTENT_COMMENT_MARKER = "<!-- AIMBA_FAST_TRACK_STATUS_COMMENT -->"
-
 _OWNER_NORM_RE = re.compile(r"^(?:owner:)?([A-I])$")
 _HUNK_HEADER_RE = re.compile(r"^@@ -\d+(?:,\d+)? \+\d+(?:,\d+)? @@(.*)$")
-_FORBIDDEN_OWNER_ROLES: frozenset[str] = frozenset({"worker", "author", "committer"})
+_DECISION_REVIEW_STATES: frozenset[str] = frozenset({"APPROVED", "CHANGES_REQUESTED"})
 _LINK_NEXT_RE = re.compile(r'<([^>]+)>\s*;\s*rel="next"')
 _EVIDENCE_SESSION_RE = re.compile(
     r"^\s*(?:-\s*)?implementing_ai_session\s*[:：]\s*"
@@ -205,11 +202,11 @@ def _extract_ack_payloads(body: str) -> tuple[list[dict[str, Any]], list[str]]:
 def _active_reviews_by_reviewer(
     reviews: Sequence[Mapping[str, Any]],
 ) -> dict[str, Mapping[str, Any]]:
-    """Determine each reviewer's latest non-dismissed review ordered by submitted_at."""
+    """Determine each reviewer's latest decision review (APPROVED/CHANGES_REQUESTED)."""
     latest: dict[str, tuple[datetime, int, Mapping[str, Any]]] = {}
     for idx, review in enumerate(reviews):
         state = str(review.get("state", "")).strip().upper()
-        if state == "DISMISSED":
+        if state not in _DECISION_REVIEW_STATES:
             continue
         user = review.get("user")
         login = (
@@ -243,6 +240,7 @@ def validate_owner_acks(
     required_owners: Sequence[str],
     reviews: Sequence[Mapping[str, Any]],
     comments: Sequence[Mapping[str, Any]],
+    base_branch: str = "",
     ratchet_context: SessionIdentityRatchetContext | None = None,
     ack_ttl_hours: int = ACK_TTL_HOURS,
     now: datetime | None = None,
@@ -312,7 +310,13 @@ def validate_owner_acks(
             )
 
     for comment in comments:
-        if bool(comment.get("is_minimized", False)):
+        if "is_minimized" in comment:
+            minimized_flag = comment.get("is_minimized")
+        elif "isMinimized" in comment:
+            minimized_flag = comment.get("isMinimized")
+        else:
+            minimized_flag = None
+        if minimized_flag is True:
             continue
         user = comment.get("user")
         login = (
@@ -327,6 +331,9 @@ def validate_owner_acks(
         body = str(comment.get("body") or "")
         payloads, malformed = _extract_ack_payloads(body)
         failures.extend(malformed)
+        if (payloads or malformed) and minimized_flag is not False:
+            failures.append(f"comment_minimized_status_unknown:{login_norm}")
+            continue
         for payload in payloads:
             candidates.append(
                 ("comment", login_norm, str(created) if created else None, payload)
@@ -478,6 +485,7 @@ def validate_owner_acks(
         "fast_track_eligible": eligible,
         "repo": repo,
         "pr_number": pr_number,
+        "base_branch": str(base_branch or "").strip(),
         "head_sha": head_sha,
         "bound_head_sha": head_sha,
         "required_owners": [f"owner:{o}" for o in norm_required],
@@ -613,17 +621,21 @@ def _load_ratchet_context_from_github(
     repo: str,
     token: str,
     *,
+    base_sha: str,
     head_sha: str,
     changed_files: Sequence[Mapping[str, Any]],
 ) -> dict[str, Any]:
     """Build ratchet context from governed sources, never from PR free text (P1-3).
 
-    Precedence: `.governance/session-ratchet.yaml` at `head_sha` when it exists,
-    else the `session-evidence.md` files this PR touches (`implementing_ai_session`
+    Precedence: `.governance/session-ratchet.yaml` strictly at the protected
+    `base_sha` (never from untrusted PR `head_sha`), else the
+    `session-evidence.md` files this PR touches (`implementing_ai_session`
     lines). `allowed_roles_by_owner` only ever comes from the governed YAML; the
     evidence fallback keeps the validator's documented default role set.
     """
-    governed = _fetch_governed_ratchet_context(repo, token, head_sha)
+    if not isinstance(base_sha, str) or not _SHA40_RE.match(base_sha.strip()):
+        raise GitHubContextError("invalid_or_missing_base_sha")
+    governed = _fetch_governed_ratchet_context(repo, token, base_sha.strip())
     if governed is not None:
         return governed
 
@@ -666,6 +678,62 @@ def _load_ratchet_context_from_github(
     }
 
 
+def _enrich_comments_minimized_via_graphql(
+    comments: Sequence[Mapping[str, Any]],
+    token: str,
+) -> list[dict[str, Any]]:
+    """Populate `is_minimized` / `isMinimized` on REST comments via GitHub GraphQL.
+
+    Fail-closed: raises GitHubContextError if a comment lacks a GraphQL `node_id`
+    or if the GraphQL lookup fails or omits any requested comment node.
+    """
+    enriched: list[dict[str, Any]] = [dict(c) for c in comments]
+    pending_indices: list[tuple[int, str]] = []
+    for idx, comment in enumerate(enriched):
+        if "is_minimized" in comment or "isMinimized" in comment:
+            continue
+        node_id = comment.get("node_id")
+        if not isinstance(node_id, str) or not node_id.strip():
+            raise GitHubContextError("comment_missing_node_id_for_minimized_check")
+        pending_indices.append((idx, node_id.strip()))
+
+    if not pending_indices:
+        return enriched
+
+    query = (
+        "query($ids: [ID!]!) { "
+        "nodes(ids: $ids) { ... on IssueComment { id isMinimized } } "
+        "}"
+    )
+    minimized_by_id: dict[str, bool] = {}
+    batch_size = 100
+    for offset in range(0, len(pending_indices), batch_size):
+        batch_ids = [nid for _, nid in pending_indices[offset : offset + batch_size]]
+        resp = _github_api_request(
+            "https://api.github.com/graphql",
+            token,
+            method="POST",
+            payload={"query": query, "variables": {"ids": batch_ids}},
+        )
+        if not isinstance(resp, Mapping) or resp.get("errors"):
+            raise GitHubContextError("graphql_comment_minimized_lookup_failed")
+        nodes = (resp.get("data") or {}).get("nodes")
+        if not isinstance(nodes, list):
+            raise GitHubContextError("graphql_comment_minimized_invalid_response")
+        for node in nodes:
+            if isinstance(node, Mapping) and isinstance(node.get("id"), str):
+                is_min = node.get("isMinimized")
+                if isinstance(is_min, bool):
+                    minimized_by_id[node["id"]] = is_min
+
+    for idx, node_id in pending_indices:
+        if node_id not in minimized_by_id:
+            raise GitHubContextError(f"graphql_comment_minimized_missing_node:{node_id}")
+        enriched[idx]["is_minimized"] = minimized_by_id[node_id]
+        enriched[idx]["isMinimized"] = minimized_by_id[node_id]
+    return enriched
+
+
 def _load_context_from_github(repo: str, pr_number: int, token: str) -> dict[str, Any]:
     base = f"https://api.github.com/repos/{repo}/pulls/{pr_number}"
     pr_data = _github_api_request(base, token)
@@ -678,6 +746,8 @@ def _load_context_from_github(repo: str, pr_number: int, token: str) -> dict[str
         f"?per_page={PER_PAGE}",
         token,
     )
+    if comments_data:
+        comments_data = _enrich_comments_minimized_via_graphql(comments_data, token)
 
     declared_files = pr_data.get("changed_files")
     if isinstance(declared_files, int) and declared_files > PR_FILES_MAX:
@@ -692,6 +762,14 @@ def _load_context_from_github(repo: str, pr_number: int, token: str) -> dict[str
             "changed_files_count_mismatch:"
             f"declared={declared_files}:loaded={len(files_data)}"
         )
+
+    base_obj = pr_data.get("base") or {}
+    base_sha = str(base_obj.get("sha") or "").strip()
+    base_branch = str(base_obj.get("ref") or "").strip()
+    if not _SHA40_RE.match(base_sha):
+        raise GitHubContextError("invalid_or_missing_base_sha")
+    if not base_branch:
+        raise GitHubContextError("missing_base_branch")
 
     head_sha = pr_data["head"]["sha"]
     commit_data = _github_api_request(
@@ -716,6 +794,7 @@ def _load_context_from_github(repo: str, pr_number: int, token: str) -> dict[str
     ratchet_context = _load_ratchet_context_from_github(
         repo,
         token,
+        base_sha=base_sha,
         head_sha=head_sha,
         changed_files=nested_changed_files,
     )
@@ -729,6 +808,7 @@ def _load_context_from_github(repo: str, pr_number: int, token: str) -> dict[str
     return {
         "repo": repo,
         "pr_number": pr_number,
+        "base_branch": base_branch,
         "head_sha": head_sha,
         "head_commit_timestamp": head_commit_ts,
         "pr_author": pr_author,
@@ -740,6 +820,34 @@ def _load_context_from_github(repo: str, pr_number: int, token: str) -> dict[str
         "ratchet_context": ratchet_context,
     }
 
+
+
+def _emit_fallback_verdict(
+    *,
+    repo: str,
+    pr_number: int,
+    failures: Sequence[str],
+    output_json: str | None = None,
+    output_markdown: str | None = None,
+) -> None:
+    fallback = {
+        "schema_version": VERDICT_SCHEMA_VERSION,
+        "fast_track_status": STATUS_FALLBACK,
+        "eligible": False,
+        "fast_track_eligible": False,
+        "repo": repo,
+        "pr_number": pr_number,
+        "base_branch": "",
+        "failures": list(failures),
+    }
+    fallback_json = json.dumps(fallback, indent=2, sort_keys=True)
+    if output_json:
+        with open(output_json, "w", encoding="utf-8") as fh:
+            fh.write(fallback_json + "\n")
+    if output_markdown:
+        with open(output_markdown, "w", encoding="utf-8") as fh:
+            fh.write(render_status_markdown(fallback))
+    print(fallback_json)
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -766,6 +874,7 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     token = os.environ.get("GITHUB_TOKEN", "")
     context_error: str | None = None
+    force_nonzero = False
     if args.input_json:
         with open(args.input_json, "r", encoding="utf-8") as fh:
             data = json.load(fh)
@@ -777,42 +886,37 @@ def main(argv: Sequence[str] | None = None) -> int:
             pr_obj = ev.get("pull_request") or ev.get("issue") or {}
             pr_num = int(pr_obj.get("number") or 0)
         if not args.repo or not pr_num or not token:
-            print(
-                json.dumps(
-                    {
-                        "schema_version": VERDICT_SCHEMA_VERSION,
-                        "fast_track_status": STATUS_FALLBACK,
-                        "eligible": False,
-                        "failures": ["missing_github_context_or_input_json"],
-                    }
-                )
+            _emit_fallback_verdict(
+                repo=args.repo,
+                pr_number=pr_num,
+                failures=["missing_github_context_or_input_json"],
+                output_json=args.output_json,
+                output_markdown=args.output_markdown,
             )
-            return 0
+            return 1 if args.strict else 0
         try:
             data = _load_context_from_github(args.repo, pr_num, token)
         except GitHubContextError as exc:
             context_error = f"github_context_error:{exc}"
             data = {}
+        except urllib.error.HTTPError as exc:
+            context_error = f"github_http_error:HTTP_{exc.code}"
+            force_nonzero = True
+            data = {}
+        except urllib.error.URLError as exc:
+            context_error = f"github_url_error:{exc.reason}"
+            force_nonzero = True
+            data = {}
 
     if context_error is not None:
-        fallback = {
-            "schema_version": VERDICT_SCHEMA_VERSION,
-            "fast_track_status": STATUS_FALLBACK,
-            "eligible": False,
-            "fast_track_eligible": False,
-            "repo": args.repo,
-            "pr_number": args.pr_number,
-            "failures": [context_error],
-        }
-        fallback_json = json.dumps(fallback, indent=2, sort_keys=True)
-        if args.output_json:
-            with open(args.output_json, "w", encoding="utf-8") as fh:
-                fh.write(fallback_json + "\n")
-        if args.output_markdown:
-            with open(args.output_markdown, "w", encoding="utf-8") as fh:
-                fh.write(render_status_markdown(fallback))
-        print(fallback_json)
-        return 1 if args.strict else 0
+        _emit_fallback_verdict(
+            repo=args.repo,
+            pr_number=args.pr_number,
+            failures=[context_error],
+            output_json=args.output_json,
+            output_markdown=args.output_markdown,
+        )
+        return 1 if (force_nonzero or args.strict) else 0
 
     pr_labels = data.get("pr_labels") or []
     is_fast_track_pr = "fast-track" in pr_labels or bool(data.get("fast_track_opted_in", False))
@@ -852,6 +956,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     verdict = validate_owner_acks(
         repo=data["repo"],
         pr_number=int(data["pr_number"]),
+        base_branch=str(data.get("base_branch") or ""),
         head_sha=data["head_sha"],
         head_commit_timestamp=data["head_commit_timestamp"],
         pr_author=data["pr_author"],

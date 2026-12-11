@@ -15,43 +15,124 @@ jobs:
     if: startsWith(github.head_ref, 'release/')
     runs-on: ubuntu-latest
     outputs:
-      requires_strict_owner_review: ${{ steps.train_gate.outputs.requires_strict_owner_review }}
-      skipped_pr_count: ${{ steps.train_gate.outputs.skipped_pr_count }}
-      strict_pr_count: ${{ steps.train_gate.outputs.strict_pr_count }}
+      requires_strict_owner_review: ${{ steps.train_gate.outputs.requires_strict_owner_review || steps.train_gate_bootstrap.outputs.requires_strict_owner_review }}
+      skipped_pr_count: ${{ steps.train_gate.outputs.skipped_pr_count || steps.train_gate_bootstrap.outputs.skipped_pr_count }}
+      strict_pr_count: ${{ steps.train_gate.outputs.strict_pr_count || steps.train_gate_bootstrap.outputs.strict_pr_count }}
     steps:
       - name: Checkout repository with full history
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
           ref: ${{ github.event.pull_request.base.sha || github.base_ref }}
+          persist-credentials: false
 
       - name: Fetch fast-track receipt refs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
-          git fetch origin "+refs/fast-track/receipts/*:refs/fast-track/receipts/*" || true
+          set -euo pipefail
+          AUTH_HEADER="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)"
+          if git -c "http.https://github.com/.extraheader=$AUTH_HEADER" ls-remote --exit-code --refs origin "refs/fast-track/receipts/*" >/dev/null 2>&1; then
+            git -c "http.https://github.com/.extraheader=$AUTH_HEADER" fetch origin "+refs/fast-track/receipts/*:refs/fast-track/receipts/*"
+          else
+            rc=$?
+            if [ "$rc" -eq 2 ]; then
+              echo "No remote refs/fast-track/receipts/* found yet; continuing fail-closed."
+            else
+              echo "ERROR: Failed to query remote receipt refs (exit code $rc); failing closed." >&2
+              exit "$rc"
+            fi
+          fi
 
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
 
+      - name: Detect trusted train verifier availability on base commit
+        id: base_check
+        run: |
+          if [ -f "scripts/ci/fast_track/train_exempt_gate.py" ] && [ -f "tests/ci/fast_track/test_train_exempt_gate.py" ]; then
+            echo "verifier_on_base=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "verifier_on_base=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Run fast-track train unit tests
+        if: steps.base_check.outputs.verifier_on_base == 'true'
         run: |
           python3 -m unittest discover -s tests/ci/fast_track -p "test_*.py" -v
 
       - name: Run release train commit verifier & generate manifest
         id: train_gate
+        if: steps.base_check.outputs.verifier_on_base == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           GITHUB_REPOSITORY: ${{ github.repository }}
           FAST_TRACK_HMAC_SECRET: ${{ secrets.FAST_TRACK_HMAC_SECRET }}
           FAST_TRACK_AUTOMERGE_ACTOR_ID: ${{ vars.FAST_TRACK_AUTOMERGE_ACTOR_ID || '41898282' }}
+          BASE_REF: ${{ github.base_ref }}
+          HEAD_REF: ${{ github.head_ref }}
         run: |
           python3 -m scripts.ci.fast_track.train_exempt_gate \
-            --base-ref "origin/${{ github.base_ref }}" \
-            --head-ref "origin/${{ github.head_ref }}" \
-            --target-branch "${{ github.head_ref }}" \
+            --base-ref "origin/$BASE_REF" \
+            --head-ref "origin/$HEAD_REF" \
+            --target-branch "$HEAD_REF" \
             --output-json "fast-track-train-manifest.json" \
-            --github-output "${GITHUB_OUTPUT}"
+            --github-output "${GITHUB_OUTPUT}" \
+            --fail-on-strict
+
+      - name: Check out PR head for bootstrap unit tests only
+        if: steps.base_check.outputs.verifier_on_base != 'true'
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          path: _bootstrap_head
+          persist-credentials: false
+
+      - name: Run fast-track train unit tests (bootstrap PR head)
+        if: steps.base_check.outputs.verifier_on_base != 'true'
+        working-directory: _bootstrap_head
+        run: |
+          python3 -m unittest discover -s tests/ci/fast_track -p "test_*.py" -v
+
+      - name: Emit fail-closed bootstrap manifest (first merge to main)
+        id: train_gate_bootstrap
+        if: steps.base_check.outputs.verifier_on_base != 'true'
+        run: |
+          python3 - <<'EOF'
+          import json
+          import os
+          from datetime import datetime, timezone
+
+          manifest = {
+              "base_ref": f"origin/{os.environ['BASE_REF']}",
+              "head_ref": f"origin/{os.environ['HEAD_REF']}",
+              "target_branch": os.environ["HEAD_REF"],
+              "generated_at": datetime.now(timezone.utc).isoformat(),
+              "bootstrap_fallback": True,
+              "total_commits": 0,
+              "total_prs": 0,
+              "skipped_pr_count": 0,
+              "strict_pr_count": 0,
+              "requires_strict_owner_review": True,
+              "pr_decisions": [],
+              "commit_results": [],
+          }
+          with open("fast-track-train-manifest.json", "w", encoding="utf-8") as fh:
+              json.dump(manifest, fh, indent=2)
+              fh.write("\n")
+          EOF
+          {
+            echo "total_commits=0"
+            echo "total_prs=0"
+            echo "skipped_pr_count=0"
+            echo "strict_pr_count=0"
+            echo "requires_strict_owner_review=true"
+          } >> "$GITHUB_OUTPUT"
+        env:
+          BASE_REF: ${{ github.base_ref }}
+          HEAD_REF: ${{ github.head_ref }}
 
       - name: Upload release train audit manifest
         uses: actions/upload-artifact@v4

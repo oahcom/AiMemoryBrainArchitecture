@@ -3,12 +3,15 @@
 from __future__ import annotations
 
 import unittest
+import json
+from pathlib import Path
 
 from scripts.ci.fast_track.path_owner_resolver import (
     ChangedFile,
     DIRECTORY_TO_OWNER,
     LAYER_TO_OWNER,
     PathResolutionError,
+    RELEASE_OWNERS_CONFIG_PATH,
     resolve_owners_for_changes,
 )
 
@@ -25,7 +28,7 @@ class TestPathOwnerResolver(unittest.TestCase):
             "F": "05-memory-runtime/spec.md",
             "G": "06-memory-context/spec.md",
             "H": "08-bmcp-protocol/spec.md",
-            "I": "14-ai-development/spec.md",
+            "I": "00-governance/spec.md",
         }
         for layer, path in representative.items():
             res = resolve_owners_for_changes([path])
@@ -56,11 +59,11 @@ class TestPathOwnerResolver(unittest.TestCase):
             ("08-bmcp-protocol/spec.md", ("H",)),
             ("docs/zh-CN/00-governance/charter.md", ("I",)),
             ("09-security-governance/policy.md", ("I",)),
-            ("10-storage-consistency/wal.md", ("I",)),
-            ("14-ai-development/workflow.md", ("I",)),
-            (".github/workflows/ci.yml", ("I",)),
-            ("scripts/tools/check.py", ("I",)),
-            ("tests/unit/sample.py", ("I",)),
+            ("10-storage-consistency/wal.md", ("D",)),
+            ("14-ai-development/workflow.md", ("A",)),
+            (".github/workflows/ci.yml", ("A",)),
+            ("scripts/tools/check.py", ("A",)),
+            ("tests/unit/sample.py", ("A",)),
             (".governance/rules.md", ("I",)),
         ]
         self.assertIn("05-memory-runtime", DIRECTORY_TO_OWNER)
@@ -188,6 +191,27 @@ class TestPathOwnerResolver(unittest.TestCase):
         for bad_path in traversal_cases:
             with self.assertRaises(PathResolutionError, msg=f"Should fail: {bad_path}"):
                 resolve_owners_for_changes([bad_path])
+
+    def test_ssot_consistency_with_release_owners_json(self) -> None:
+        cfg = json.loads(Path(RELEASE_OWNERS_CONFIG_PATH).read_text(encoding="utf-8"))
+        owners_cfg = cfg["owners"]
+        self.assertEqual(set(LAYER_TO_OWNER.keys()), set(owners_cfg.keys()))
+        for owner_id, entry in owners_cfg.items():
+            for prefix in entry["path_prefixes"]:
+                if prefix.startswith("crates/"):
+                    with self.assertRaises(PathResolutionError):
+                        resolve_owners_for_changes([f"{prefix}lib.rs"])
+                    continue
+                sample_path = f"{prefix.rstrip('/')}/sample_doc.md"
+                res = resolve_owners_for_changes([sample_path])
+                self.assertIn(
+                    owner_id,
+                    res.required_owners,
+                    msg=f"SSOT mismatch for {sample_path}: expected {owner_id}, got {res.required_owners}",
+                )
+        # Bilateral keywords from release-owners.json (Owner I) trigger overlay.
+        res_kw = resolve_owners_for_changes(["03-memory-brain/retention_policy.md"])
+        self.assertEqual(res_kw.required_owners, ("D", "I"))
 
 
 if __name__ == "__main__":

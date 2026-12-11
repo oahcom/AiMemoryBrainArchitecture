@@ -15,8 +15,8 @@ on:
         description: Target release/* branch (release/YYYY-MM-DD)
         required: true
         type: string
-      verdict_path:
-        description: Path to fast_track_ack_verdict.v1 JSON file
+      ack_run_id:
+        description: Workflow run ID of Fast-Track Owner ACK Validator producing fast-track-owner-ack-verdict
         required: true
         type: string
       worker_session_id:
@@ -32,13 +32,73 @@ permissions:
   contents: write
   pull-requests: write
   checks: read
+  actions: read
 
 jobs:
   serial-automerge:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
+      - name: Validate protected base_branch and ack_run_id inputs
+        env:
+          INPUT_BASE_BRANCH: ${{ inputs.base_branch }}
+          INPUT_ACK_RUN_ID: ${{ inputs.ack_run_id }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$INPUT_BASE_BRANCH" =~ ^release/[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]; then
+            echo "Invalid base_branch: must match ^release/YYYY-MM-DD$" >&2
+            exit 1
+          fi
+          if [[ ! "$INPUT_ACK_RUN_ID" =~ ^[0-9]+$ ]]; then
+            echo "Invalid ack_run_id: must be a positive integer workflow run ID" >&2
+            exit 1
+          fi
+
+      - name: Checkout protected base branch
         uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.base_branch }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Download Owner ACK verdict artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: fast-track-owner-ack-verdict
+          run-id: ${{ inputs.ack_run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: ${{ runner.temp }}/fast-track-verdict
+
+      - name: Verify downloaded verdict artifact integrity
+        env:
+          VERDICT_FILE: ${{ runner.temp }}/fast-track-verdict/fast_track_ack_verdict.v1.json
+          EXPECTED_REPO: ${{ inputs.repo }}
+          EXPECTED_PR_NUMBER: ${{ inputs.pr_number }}
+          EXPECTED_BASE_BRANCH: ${{ inputs.base_branch }}
+        run: |
+          python3 - <<'EOF'
+          import json
+          import os
+          import sys
+
+          path = os.environ["VERDICT_FILE"]
+          if not os.path.isfile(path) or os.path.islink(path):
+              print(f"Missing or invalid verdict artifact file: {path}", file=sys.stderr)
+              sys.exit(1)
+          with open(path, "r", encoding="utf-8") as fh:
+              verdict = json.load(fh)
+          if verdict.get("schema_version") != "fast_track_ack_verdict.v1":
+              print("Unexpected verdict schema_version", file=sys.stderr)
+              sys.exit(1)
+          if verdict.get("repo") != os.environ["EXPECTED_REPO"]:
+              print("Verdict repo mismatch", file=sys.stderr)
+              sys.exit(1)
+          if str(verdict.get("pr_number")) != os.environ["EXPECTED_PR_NUMBER"]:
+              print("Verdict pr_number mismatch", file=sys.stderr)
+              sys.exit(1)
+          if verdict.get("base_branch") != os.environ["EXPECTED_BASE_BRANCH"]:
+              print("Verdict base_branch mismatch", file=sys.stderr)
+              sys.exit(1)
+          EOF
 
       - name: Set up Python 3.11
         uses: actions/setup-python@v5
@@ -64,10 +124,15 @@ jobs:
           PYTHONPATH: .
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           FAST_TRACK_HMAC_SECRET: ${{ secrets.FAST_TRACK_HMAC_SECRET }}
+          INPUT_REPO: ${{ inputs.repo }}
+          INPUT_PR_NUMBER: ${{ inputs.pr_number }}
+          INPUT_WORKER_SESSION_ID: ${{ inputs.worker_session_id }}
+          AUTOMERGE_ACTOR_ID: ${{ vars.FAST_TRACK_AUTOMERGE_ACTOR_ID || '41898282' }}
+          VERDICT_FILE: ${{ runner.temp }}/fast-track-verdict/fast_track_ack_verdict.v1.json
         run: |
           python3 -m scripts.ci.fast_track.serial_automerge_engine \
-            --repo "${{ inputs.repo }}" \
-            --pr-number "${{ inputs.pr_number }}" \
-            --verdict-path "${{ inputs.verdict_path }}" \
-            --worker-session-id "${{ inputs.worker_session_id }}" \
-            --automerge-actor-id "${{ vars.FAST_TRACK_AUTOMERGE_ACTOR_ID || '41898282' }}"
+            --repo "$INPUT_REPO" \
+            --pr-number "$INPUT_PR_NUMBER" \
+            --verdict-path "$VERDICT_FILE" \
+            --worker-session-id "$INPUT_WORKER_SESSION_ID" \
+            --automerge-actor-id "$AUTOMERGE_ACTOR_ID"

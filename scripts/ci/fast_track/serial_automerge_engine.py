@@ -23,25 +23,49 @@ if __package__ in (None, ""):
 from scripts.ci.fast_track.receipt_signer import (
     FastTrackReceipt,
     RELEASE_BRANCH_RE,
+    REPO_RE,
     ReceiptValidationError,
     SHA40_RE,
     _validate_owner_coverage,
+    compute_commit_patch_id,
     format_utc_timestamp,
     sign_fast_track_receipt,
+    validate_hmac_secret,
 )
 
 ACK_VERDICT_SCHEMA_VERSION = "fast_track_ack_verdict.v1"
 
-REQUIRED_CI_CHECKS: tuple[str, ...] = (
-    "rust-workspace-test",
-    "BMCP conformance suite (hard gate)",
-    "GOV-DOC-001 structural checks",
-    "Test reachability",
-    "rt-gates",
-    "crate-layering",
+MAIN_REQUIRED_CONTEXTS_CONFIG_PATH: Path = (
+    Path(__file__).resolve().parents[1] / "config" / "main-required-contexts.json"
+)
+
+FAST_TRACK_EXTRA_CI_CHECKS: tuple[str, ...] = (
     "Session Evidence",
     "enforce-release-base",
 )
+
+
+def _load_required_ci_checks(
+    config_path: Path = MAIN_REQUIRED_CONTEXTS_CONFIG_PATH,
+) -> tuple[str, ...]:
+    """Load active main required contexts from SSOT config plus fast-track release gates."""
+    raw = json.loads(config_path.read_text(encoding="utf-8"))
+    inventories = raw.get("inventories")
+    if not isinstance(inventories, list) or not inventories:
+        raise RuntimeError(f"Invalid main-required-contexts config at {config_path}")
+    active = [inv for inv in inventories if isinstance(inv, Mapping) and inv.get("effective_until") is None]
+    selected = active[-1] if active else inventories[-1]
+    contexts = selected.get("contexts")
+    if not isinstance(contexts, list) or not contexts:
+        raise RuntimeError(f"Active inventory in {config_path} has no required contexts")
+    ordered: list[str] = []
+    for name in (*contexts, *FAST_TRACK_EXTRA_CI_CHECKS):
+        if isinstance(name, str) and name.strip() and name not in ordered:
+            ordered.append(name)
+    return tuple(ordered)
+
+
+REQUIRED_CI_CHECKS: tuple[str, ...] = _load_required_ci_checks()
 
 BLOCKING_LABELS: frozenset[str] = frozenset(
     {
@@ -67,6 +91,23 @@ class CasShaMismatchError(AutomergeError):
 
     def __init__(self, message: str) -> None:
         super().__init__("L03_CAS_SHA_MISMATCH", message)
+
+
+class ReceiptPersistenceError(AutomergeError):
+    """Raised fail-closed when merge succeeded but persisting receipt ref failed.
+
+    Carries a deterministic, idempotent backfill compensation manifest so an
+    operator or recovery job can persist the exact signed receipt without re-merging.
+    """
+
+    def __init__(
+        self,
+        message: str,
+        *,
+        compensation_manifest: Mapping[str, Any],
+    ) -> None:
+        self.compensation_manifest: dict[str, Any] = dict(compensation_manifest)
+        super().__init__("RECEIPT_PERSIST_FAILED", message)
 
 
 @dataclass(frozen=True)
@@ -112,6 +153,7 @@ class FastTrackTransport(Protocol):
         *,
         base_sha: str,
         head_sha: str,
+        merge_commit_sha: str | None = None,
     ) -> str:
         """Compute deterministic expected_patch_id for the merged PR diff."""
 
@@ -135,12 +177,14 @@ class GitHubRestTransport:
         *,
         api_base_url: str = "https://api.github.com",
         timeout_seconds: float = 30.0,
+        repo_dir: str = ".",
     ) -> None:
         if not token or not token.strip():
             raise AutomergeError("MISSING_GITHUB_TOKEN", "GitHub token must be non-empty.")
         self._token = token.strip()
         self._api_base = api_base_url.rstrip("/")
         self._timeout = timeout_seconds
+        self._repo_dir = repo_dir
 
     def _request(
         self,
@@ -249,31 +293,48 @@ class GitHubRestTransport:
         *,
         base_sha: str,
         head_sha: str,
+        merge_commit_sha: str | None = None,
     ) -> str:
-        _, diff_text = self._request(
-            "GET",
-            f"/repos/{repo}/pulls/{pr_number}",
-            accept="application/vnd.github.v3.diff",
-        )
-        proc = subprocess.run(
-            ["git", "patch-id", "--stable"],
-            input=str(diff_text),
+        if not isinstance(merge_commit_sha, str) or not SHA40_RE.fullmatch(merge_commit_sha):
+            raise AutomergeError(
+                "PATCH_ID_COMPUTE_FAILED",
+                f"merge_commit_sha must be a valid 40-char hex SHA (got {merge_commit_sha!r}).",
+            )
+        target_sha = merge_commit_sha.lower()
+        check_proc = subprocess.run(
+            ["git", "cat-file", "-e", f"{target_sha}^{{commit}}"],
+            cwd=self._repo_dir,
             text=True,
             capture_output=True,
             check=False,
         )
-        if proc.returncode != 0:
-            raise AutomergeError(
-                "PATCH_ID_COMPUTE_FAILED",
-                f"git patch-id --stable exited {proc.returncode}: {proc.stderr.strip()}",
+        if check_proc.returncode != 0:
+            fetch_cmd = ["git"]
+            if self._token:
+                basic_auth = base64.b64encode(
+                    f"x-access-token:{self._token}".encode("utf-8")
+                ).decode("ascii")
+                fetch_cmd.extend(
+                    ["-c", f"http.https://github.com/.extraheader=AUTHORIZATION: basic {basic_auth}"]
+                )
+            fetch_cmd.extend(["fetch", "--no-tags", "--depth=2", "origin", target_sha])
+            fetch_proc = subprocess.run(
+                fetch_cmd,
+                cwd=self._repo_dir,
+                text=True,
+                capture_output=True,
+                check=False,
             )
-        for token in proc.stdout.split():
-            if SHA40_RE.fullmatch(token):
-                return token.lower()
-        raise AutomergeError(
-            "PATCH_ID_COMPUTE_FAILED",
-            f"git patch-id --stable produced no 40-char hex patch id: {proc.stdout!r}",
-        )
+            if fetch_proc.returncode != 0:
+                raise AutomergeError(
+                    "PATCH_ID_COMPUTE_FAILED",
+                    f"git fetch failed for merge commit {target_sha} (rc={fetch_proc.returncode}): "
+                    f"{fetch_proc.stderr.strip()}",
+                )
+        try:
+            return compute_commit_patch_id(target_sha, repo_dir=self._repo_dir)
+        except ReceiptValidationError as exc:
+            raise AutomergeError("PATCH_ID_COMPUTE_FAILED", str(exc)) from exc
 
     def persist_receipt_ref(
         self,
@@ -335,7 +396,12 @@ def _extract_label_names(raw_labels: Sequence[Any]) -> set[str]:
     return names
 
 
-def validate_ack_verdict(verdict: Mapping[str, Any]) -> str:
+def validate_ack_verdict(
+    verdict: Mapping[str, Any],
+    *,
+    expected_repo: str | None = None,
+    expected_pr_number: int | None = None,
+) -> str:
     """Validate fast_track_ack_verdict.v1 and return verified 40-char head_sha."""
     if not isinstance(verdict, Mapping):
         raise AutomergeError("INVALID_VERDICT", "Verdict must be a mapping.")
@@ -349,12 +415,52 @@ def validate_ack_verdict(verdict: Mapping[str, Any]) -> str:
             "VERDICT_NOT_ELIGIBLE",
             "fast_track_eligible must be strictly True.",
         )
+    verdict_repo = verdict.get("repo")
+    if not isinstance(verdict_repo, str) or not REPO_RE.fullmatch(verdict_repo.strip()):
+        raise AutomergeError(
+            "INVALID_VERDICT_REPO",
+            f"verdict.repo must match 'owner/name', got {verdict_repo!r}.",
+        )
+    if expected_repo is not None and verdict_repo.strip() != expected_repo.strip():
+        raise AutomergeError(
+            "VERDICT_REPO_MISMATCH",
+            f"verdict.repo {verdict_repo!r} does not match expected repo {expected_repo!r}.",
+        )
+    verdict_pr_number = verdict.get("pr_number")
+    if isinstance(verdict_pr_number, bool) or not isinstance(verdict_pr_number, int) or verdict_pr_number <= 0:
+        raise AutomergeError(
+            "INVALID_VERDICT_PR_NUMBER",
+            f"verdict.pr_number must be a positive int, got {verdict_pr_number!r}.",
+        )
+    if expected_pr_number is not None and verdict_pr_number != expected_pr_number:
+        raise AutomergeError(
+            "VERDICT_PR_NUMBER_MISMATCH",
+            f"verdict.pr_number {verdict_pr_number!r} does not match expected PR #{expected_pr_number}.",
+        )
+    verdict_base_branch = verdict.get("base_branch")
+    if not isinstance(verdict_base_branch, str) or not verdict_base_branch.strip():
+        raise AutomergeError(
+            "MISSING_BASE_BRANCH",
+            "verdict.base_branch must be a non-empty release branch string.",
+        )
+    if not RELEASE_BRANCH_RE.fullmatch(verdict_base_branch.strip()):
+        raise AutomergeError(
+            "INVALID_BASE_BRANCH",
+            f"verdict.base_branch {verdict_base_branch!r} does not match ^release/\\d{{4}}-\\d{{2}}-\\d{{2}}$.",
+        )
     head_sha = verdict.get("head_sha")
     if not isinstance(head_sha, str) or not SHA40_RE.fullmatch(head_sha):
         raise AutomergeError(
             "INVALID_HEAD_SHA",
             f"Verdict head_sha must be an exact 40-char hex SHA, got {head_sha!r}.",
         )
+    bound_head_sha = verdict.get("bound_head_sha")
+    if bound_head_sha is not None:
+        if not isinstance(bound_head_sha, str) or bound_head_sha.lower() != head_sha.lower():
+            raise AutomergeError(
+                "VERDICT_HEAD_SHA_MISMATCH",
+                f"verdict.bound_head_sha {bound_head_sha!r} does not match head_sha {head_sha!r}.",
+            )
     try:
         _validate_owner_coverage(
             verdict.get("required_owners", ()),
@@ -481,10 +587,23 @@ def execute_serial_automerge(
             "INVALID_AUTOMERGE_ACTOR_ID",
             f"automerge_actor_id must be a numeric GitHub actor ID, got {automerge_actor_id!r}.",
         )
-    verified_head_sha = validate_ack_verdict(verdict)
-    verdict_base_branch = verdict.get("base_branch")
-    if verdict_base_branch is not None and not isinstance(verdict_base_branch, str):
-        raise AutomergeError("INVALID_BASE_BRANCH", "verdict.base_branch must be a string if provided.")
+    try:
+        validate_hmac_secret(hmac_secret)
+    except ReceiptValidationError as exc:
+        raise AutomergeError(exc.code, str(exc)) from exc
+
+    if isinstance(ttl_seconds, bool) or not isinstance(ttl_seconds, int) or ttl_seconds <= 0:
+        raise AutomergeError(
+            "L07_INVALID_TTL",
+            f"ttl_seconds must be a positive integer, got {ttl_seconds!r}.",
+        )
+
+    verified_head_sha = validate_ack_verdict(
+        verdict,
+        expected_repo=repo,
+        expected_pr_number=pr_number,
+    )
+    verdict_base_branch = str(verdict["base_branch"]).strip()
 
     pr = transport.get_pull_request(repo, pr_number)
     base_branch, base_sha = validate_pr_state(
@@ -495,6 +614,33 @@ def execute_serial_automerge(
 
     check_runs = transport.list_check_runs(repo, verified_head_sha)
     validate_required_ci_checks(check_runs)
+
+    issued_dt = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
+    expires_dt = issued_dt + timedelta(seconds=ttl_seconds)
+    issued_at_str = format_utc_timestamp(issued_dt)
+    expires_at_str = format_utc_timestamp(expires_dt)
+    required_owners = verdict.get("required_owners", ())
+    acks = verdict.get("acks", ())
+
+    # Pre-build and validate the receipt before mutating the branch via merge.
+    try:
+        sign_fast_track_receipt(
+            secret=hmac_secret,
+            repo=repo,
+            base_branch=base_branch,
+            pr_number=pr_number,
+            head_sha=verified_head_sha,
+            merge_commit_sha="0" * 40,
+            expected_patch_id="0" * 40,
+            worker_session_id=worker_session_id,
+            required_owners=required_owners,
+            acks=acks,
+            automerge_actor_id=automerge_actor_id,
+            issued_at=issued_at_str,
+            expires_at=expires_at_str,
+        )
+    except ReceiptValidationError as exc:
+        raise AutomergeError(exc.code, str(exc)) from exc
 
     merge_resp = transport.merge_pull_request(
         repo,
@@ -519,13 +665,8 @@ def execute_serial_automerge(
         pr_number,
         base_sha=base_sha,
         head_sha=verified_head_sha,
+        merge_commit_sha=merge_commit_sha,
     )
-
-    issued_dt = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
-    expires_dt = issued_dt + timedelta(seconds=ttl_seconds)
-
-    required_owners = verdict.get("required_owners", ())
-    acks = verdict.get("acks", ())
 
     receipt = sign_fast_track_receipt(
         secret=hmac_secret,
@@ -539,17 +680,39 @@ def execute_serial_automerge(
         required_owners=required_owners,
         acks=acks,
         automerge_actor_id=automerge_actor_id,
-        issued_at=format_utc_timestamp(issued_dt),
-        expires_at=format_utc_timestamp(expires_dt),
+        issued_at=issued_at_str,
+        expires_at=expires_at_str,
     )
 
     receipt_ref = build_receipt_ref(pr_number, verified_head_sha)
-    receipt_commit_sha = transport.persist_receipt_ref(
-        repo,
-        ref_name=receipt_ref,
-        receipt_json=receipt.to_json(),
-        commit_message=f"fast-track receipt PR #{pr_number} ({verified_head_sha[:12]})",
-    )
+    commit_message = f"fast-track receipt PR #{pr_number} ({verified_head_sha[:12]})"
+    try:
+        receipt_commit_sha = transport.persist_receipt_ref(
+            repo,
+            ref_name=receipt_ref,
+            receipt_json=receipt.to_json(),
+            commit_message=commit_message,
+        )
+    except Exception as exc:  # noqa: BLE001 - fail-closed with compensation manifest.
+        compensation_manifest = {
+            "status": "MERGE_SUCCEEDED_RECEIPT_PERSIST_FAILED",
+            "idempotent_backfill_supported": True,
+            "repo": repo,
+            "pr_number": pr_number,
+            "base_branch": base_branch,
+            "head_sha": verified_head_sha,
+            "merge_commit_sha": merge_commit_sha,
+            "expected_patch_id": expected_patch_id,
+            "receipt_ref": receipt_ref,
+            "commit_message": commit_message,
+            "receipt_payload_sha256": receipt.payload_sha256,
+            "receipt": receipt.to_dict(),
+            "error": str(exc),
+        }
+        raise ReceiptPersistenceError(
+            f"PR #{pr_number} merged as {merge_commit_sha} but persisting {receipt_ref} failed: {exc}",
+            compensation_manifest=compensation_manifest,
+        ) from exc
 
     return AutomergeResult(
         repo=repo,
@@ -584,16 +747,20 @@ def main(argv: Sequence[str] | None = None) -> int:
         verdict = json.load(fh)
 
     transport = GitHubRestTransport(token=github_token)
-    result = execute_serial_automerge(
-        transport=transport,
-        repo=args.repo,
-        pr_number=args.pr_number,
-        verdict=verdict,
-        hmac_secret=hmac_secret,
-        worker_session_id=args.worker_session_id,
-        automerge_actor_id=args.automerge_actor_id.strip(),
-        ttl_seconds=args.ttl_seconds,
-    )
+    try:
+        result = execute_serial_automerge(
+            transport=transport,
+            repo=args.repo,
+            pr_number=args.pr_number,
+            verdict=verdict,
+            hmac_secret=hmac_secret,
+            worker_session_id=args.worker_session_id,
+            automerge_actor_id=args.automerge_actor_id.strip(),
+            ttl_seconds=args.ttl_seconds,
+        )
+    except ReceiptPersistenceError as exc:
+        print(json.dumps(exc.compensation_manifest, sort_keys=True), file=sys.stderr)
+        return 1
     print(
         json.dumps(
             {

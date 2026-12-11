@@ -1,0 +1,168 @@
+"""Shared schema constants, UTC helpers, owner normalization, and patch-id logic for fast-track."""
+
+from __future__ import annotations
+
+from datetime import datetime, timezone
+import hashlib
+import hmac
+import json
+import re
+import subprocess
+from typing import Any, Mapping, Sequence
+
+RECEIPT_SCHEMA_VERSION_V1 = "aimba.fast_track.receipt.v1"
+MIN_HMAC_SECRET_BYTES = 32
+RELEASE_BRANCH_RE = re.compile(r"^release/\d{4}-\d{2}-\d{2}$")
+SHA40_RE = re.compile(r"^[0-9a-fA-F]{40}$")
+REPO_RE = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
+
+REQUIRED_RECEIPT_FIELDS: tuple[str, ...] = (
+    "schema_version",
+    "repo",
+    "base_branch",
+    "pr_number",
+    "head_sha",
+    "merge_commit_sha",
+    "expected_patch_id",
+    "worker_session_id",
+    "required_owners",
+    "acks",
+    "automerge_actor_id",
+    "issued_at",
+    "expires_at",
+    "payload_sha256",
+    "hmac_sha256",
+)
+
+
+def canonical_json_bytes(data: Mapping[str, Any]) -> bytes:
+    """Serialize a mapping to canonical UTF-8 JSON bytes."""
+    return json.dumps(
+        data,
+        sort_keys=True,
+        separators=(",", ":"),
+        ensure_ascii=False,
+    ).encode("utf-8")
+
+
+def canonical_json_str(data: Mapping[str, Any]) -> str:
+    """Serialize a mapping to a canonical JSON string."""
+    return canonical_json_bytes(data).decode("utf-8")
+
+
+def canonicalize_receipt_payload(payload_dict: Mapping[str, Any]) -> bytes:
+    """Canonicalize unsigned receipt payload bytes (excluding hash/signature fields)."""
+    filtered = {
+        k: v
+        for k, v in payload_dict.items()
+        if k not in ("payload_sha256", "hmac_sha256")
+    }
+    return canonical_json_bytes(filtered)
+
+
+def compute_payload_sha256(payload_dict: Mapping[str, Any]) -> str:
+    """Compute SHA-256 hex digest of canonical unsigned receipt payload."""
+    return hashlib.sha256(canonicalize_receipt_payload(payload_dict)).hexdigest()
+
+
+def compute_hmac_sha256(secret_bytes: bytes, payload_sha256: str) -> str:
+    """Compute HMAC-SHA256 hex digest over payload_sha256 ASCII bytes."""
+    return hmac.new(
+        secret_bytes, payload_sha256.encode("ascii"), hashlib.sha256
+    ).hexdigest()
+
+
+def parse_iso_utc(value: str, *, require_tz: bool = False) -> datetime:
+    """Parse an ISO-8601 timestamp string into a timezone-aware UTC datetime."""
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError("Timestamp must be a non-empty ISO-8601 string.")
+    normalized = value.strip()
+    if normalized.endswith("Z"):
+        normalized = normalized[:-1] + "+00:00"
+    dt = datetime.fromisoformat(normalized)
+    if dt.tzinfo is None:
+        if require_tz:
+            raise ValueError(f"Timestamp must include explicit timezone offset or 'Z': {value!r}")
+        return dt.replace(tzinfo=timezone.utc)
+    return dt.astimezone(timezone.utc)
+
+
+def format_iso_utc(dt: datetime) -> str:
+    """Format a timezone-aware datetime as canonical UTC ISO-8601 with 'Z' suffix."""
+    if dt.tzinfo is None:
+        raise ValueError("Datetime must be timezone-aware.")
+    return dt.astimezone(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
+
+
+def normalize_owner_identifier(owner: str) -> str:
+    """Normalize an owner identifier (strip whitespace, leading '@', and 'owner:' prefix)."""
+    cleaned = str(owner).strip().lstrip("@").lower()
+    return cleaned[6:] if cleaned.startswith("owner:") else cleaned
+
+
+def extract_approved_ack_owners(
+    acks: Sequence[Any], expected_head_sha: str
+) -> tuple[str, ...]:
+    """Return normalized owners from ACK records satisfying L-01/L-02 bindings."""
+    approved: list[str] = []
+    seen: set[str] = set()
+    expected_lower = expected_head_sha.lower()
+    for ack in acks:
+        if not isinstance(ack, Mapping):
+            continue
+        if ack.get("approved") is not True:
+            continue
+        ack_head = ack.get("head_sha")
+        if not isinstance(ack_head, str) or ack_head.lower() != expected_lower:
+            continue
+        owner_session_id = ack.get("owner_session_id")
+        if not isinstance(owner_session_id, str) or not owner_session_id.strip():
+            continue
+        owner = ""
+        for key in ("owner", "login", "actor", "reviewer"):
+            candidate = ack.get(key)
+            if isinstance(candidate, str) and candidate.strip():
+                owner = normalize_owner_identifier(candidate)
+                break
+        if owner and owner not in seen:
+            seen.add(owner)
+            approved.append(owner)
+    return tuple(approved)
+
+
+def compute_commit_patch_id(commit_sha: str, *, repo_dir: str = ".") -> str:
+    """Compute canonical stable git patch-id for a commit via 2-dot diff-tree --binary."""
+    if not isinstance(commit_sha, str) or not SHA40_RE.fullmatch(commit_sha):
+        raise ValueError(
+            f"commit_sha must be an exact 40-character hexadecimal SHA (got {commit_sha!r})."
+        )
+    normalized_sha = commit_sha.lower()
+    diff_proc = subprocess.run(
+        ["git", "diff-tree", "--no-commit-id", "-p", "--binary", normalized_sha],
+        cwd=repo_dir,
+        text=True,
+        capture_output=True,
+        check=False,
+    )
+    if diff_proc.returncode != 0:
+        raise ValueError(
+            f"git diff-tree failed for {normalized_sha} (rc={diff_proc.returncode}): {diff_proc.stderr.strip()}"
+        )
+    patch_proc = subprocess.run(
+        ["git", "patch-id", "--stable"],
+        cwd=repo_dir,
+        input=diff_proc.stdout,
+        text=True,
+        capture_output=True,
+        check=False,
+    )
+    if patch_proc.returncode != 0:
+        raise ValueError(
+            f"git patch-id --stable exited {patch_proc.returncode}: {patch_proc.stderr.strip()}"
+        )
+    for token in patch_proc.stdout.split():
+        if SHA40_RE.fullmatch(token):
+            return token.lower()
+    raise ValueError(
+        f"git patch-id --stable produced no 40-char hex patch id for {normalized_sha}: {patch_proc.stdout!r}"
+    )

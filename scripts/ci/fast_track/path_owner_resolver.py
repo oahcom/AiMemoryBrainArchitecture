@@ -13,54 +13,19 @@ Implements:
 from __future__ import annotations
 
 from dataclasses import dataclass
+import json
+from pathlib import Path
 import re
 from typing import Iterable, Mapping, Sequence
 
-# Authoritative AIMBA directory layer -> owner mapping (A-I).
-LAYER_TO_OWNER: dict[str, str] = {
-    "A": "A",
-    "B": "B",
-    "C": "C",
-    "D": "D",
-    "E": "E",
-    "F": "F",
-    "G": "G",
-    "H": "H",
-    "I": "I",
-}
+class PathResolutionError(ValueError):
+    """Fail-closed error raised when a path or file set cannot be safely resolved."""
 
-# Authoritative AIMBA real-repository top-level directory/file -> owner mapping.
-DIRECTORY_TO_OWNER: dict[str, str] = {
-    # Layer A
-    "01-system-architecture": "A",
-    "11-roadmap-and-phases": "A",
-    "12-testing-and-acceptance": "A",
-    "13-engineering-decisions": "A",
-    "ARCHITECTURE_ROADMAP.md": "A",
-    # Layer B
-    "02-domain-model": "B",
-    # Layer C
-    "07-agent-integration": "C",
-    # Layer D
-    "03-memory-brain": "D",
-    # Layer E
-    "04-memory-compiler": "E",
-    # Layer F
-    "05-memory-runtime": "F",
-    # Layer G
-    "06-memory-context": "G",
-    # Layer H
-    "08-bmcp-protocol": "H",
-    # Layer I
-    "00-governance": "I",
-    "09-security-governance": "I",
-    "10-storage-consistency": "I",
-    "14-ai-development": "I",
-    ".github": "I",
-    "scripts": "I",
-    "tests": "I",
-    ".governance": "I",
-}
+
+# Single source of truth for owner -> directory mappings.
+RELEASE_OWNERS_CONFIG_PATH: Path = (
+    Path(__file__).resolve().parents[1] / "config" / "release-owners.json"
+)
 
 # Mapped root-level single files allowed without a subdirectory segment.
 ROOT_FILE_OWNERS: frozenset[str] = frozenset({"ARCHITECTURE_ROADMAP.md"})
@@ -71,15 +36,85 @@ DOCS_LOCALE_PREFIXES: tuple[str, ...] = (
     "docs/zh-CN/",
 )
 
-# Paths under these prefixes are governance / CI infrastructure owned by Layer I.
-CI_GOVERNANCE_PREFIXES: tuple[str, ...] = (
-    ".github/",
-    "scripts/ci/",
-    "tests/ci/",
-)
-
 # Forbidden prefixes (non-goal: fast-track must never touch Rust crates).
 FORBIDDEN_PREFIXES: tuple[str, ...] = ("crates/",)
+
+# Supplemental fast-track-only mappings for paths not enumerated in release-owners.json.
+# Must never overlap with any directory declared in release-owners.json.
+_SUPPLEMENTAL_DIRECTORY_OWNERS: dict[str, str] = {
+    "11-roadmap-and-phases": "A",
+    "ARCHITECTURE_ROADMAP.md": "A",
+    "tests": "A",
+    ".governance": "I",
+}
+
+
+def _load_release_owners_ssot(
+    config_path: Path = RELEASE_OWNERS_CONFIG_PATH,
+) -> tuple[dict[str, str], dict[str, str], tuple[str, ...]]:
+    """Load LAYER_TO_OWNER, DIRECTORY_TO_OWNER, and bilateral keywords from release-owners.json."""
+    try:
+        raw = json.loads(config_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise PathResolutionError(
+            f"Failed to load release-owners SSOT from {config_path}: {exc}"
+        ) from exc
+
+    owners_cfg = raw.get("owners")
+    if not isinstance(owners_cfg, Mapping) or not owners_cfg:
+        raise PathResolutionError("release-owners.json missing non-empty 'owners' mapping.")
+
+    layer_to_owner: dict[str, str] = {}
+    ssot_dir_to_owner: dict[str, str] = {}
+    bilateral_keywords: list[str] = []
+
+    for owner_id in sorted(owners_cfg.keys()):
+        entry = owners_cfg[owner_id]
+        if not isinstance(entry, Mapping):
+            raise PathResolutionError(f"Invalid owner config entry for {owner_id!r}.")
+        layer_to_owner[owner_id] = owner_id
+        prefixes = entry.get("path_prefixes") or ()
+        if not isinstance(prefixes, Sequence) or isinstance(prefixes, (str, bytes)):
+            raise PathResolutionError(f"Invalid path_prefixes for owner {owner_id!r}.")
+        for prefix in prefixes:
+            if not isinstance(prefix, str) or not prefix.strip():
+                raise PathResolutionError(f"Invalid prefix {prefix!r} for owner {owner_id!r}.")
+            norm = prefix.strip().rstrip("/")
+            if any(
+                norm == fp.rstrip("/") or norm.startswith(fp)
+                for fp in FORBIDDEN_PREFIXES
+            ):
+                continue
+            for locale_prefix in DOCS_LOCALE_PREFIXES:
+                if norm.startswith(locale_prefix):
+                    norm = norm[len(locale_prefix) :]
+                    break
+            top_segment = norm.split("/", 1)[0]
+            if not top_segment:
+                continue
+            existing = ssot_dir_to_owner.get(top_segment)
+            if existing is not None and existing != owner_id:
+                raise PathResolutionError(
+                    f"Conflicting SSOT owners for '{top_segment}': {existing} vs {owner_id}."
+                )
+            ssot_dir_to_owner[top_segment] = owner_id
+
+        for kw in entry.get("bilateral_path_keywords") or ():
+            if isinstance(kw, str) and kw.strip() and kw.strip() not in bilateral_keywords:
+                bilateral_keywords.append(kw.strip())
+
+    overlap = sorted(set(ssot_dir_to_owner) & set(_SUPPLEMENTAL_DIRECTORY_OWNERS))
+    if overlap:
+        raise PathResolutionError(
+            f"Supplemental directory mapping overlaps release-owners.json SSOT: {', '.join(overlap)}"
+        )
+
+    directory_to_owner = dict(ssot_dir_to_owner)
+    directory_to_owner.update(_SUPPLEMENTAL_DIRECTORY_OWNERS)
+    return layer_to_owner, directory_to_owner, tuple(bilateral_keywords)
+
+
+LAYER_TO_OWNER, DIRECTORY_TO_OWNER, BILATERAL_SECURITY_KEYWORDS = _load_release_owners_ssot()
 
 # High-risk overlay rules: (rule_name, compiled_regex, overlay_owners).
 HIGH_RISK_OVERLAY_RULES: tuple[tuple[str, re.Pattern[str], frozenset[str]], ...] = (
@@ -96,13 +131,25 @@ HIGH_RISK_OVERLAY_RULES: tuple[tuple[str, re.Pattern[str], frozenset[str]], ...]
         ),
         frozenset({"I"}),
     ),
+    *(
+        (
+            (
+                "security_bilateral_keywords",
+                re.compile(
+                    r"(?:^|[/._-])("
+                    + "|".join(re.escape(k) for k in BILATERAL_SECURITY_KEYWORDS)
+                    + r")(?:$|[/._-])",
+                    re.IGNORECASE,
+                ),
+                frozenset({"I"}),
+            ),
+        )
+        if BILATERAL_SECURITY_KEYWORDS
+        else ()
+    ),
 )
 
 _OWNER_LABEL_RE = re.compile(r"^owner:([A-I])$")
-
-
-class PathResolutionError(ValueError):
-    """Fail-closed error raised when a path or file set cannot be safely resolved."""
 
 
 @dataclass(frozen=True)
@@ -172,11 +219,6 @@ def _strip_docs_locale_prefix(norm_path: str) -> str:
 def _resolve_base_layer_owner(norm_path: str) -> str:
     """Map a validated, normalized path to its base AIMBA layer owner (A-I)."""
     _check_forbidden_path(norm_path)
-
-    for ci_prefix in CI_GOVERNANCE_PREFIXES:
-        if norm_path.startswith(ci_prefix):
-            return LAYER_TO_OWNER["I"]
-
     effective_path = _strip_docs_locale_prefix(norm_path)
     parts = effective_path.split("/")
     top_segment = parts[0]
