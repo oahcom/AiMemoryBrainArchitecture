@@ -13,7 +13,7 @@ date: '2026-12-10'
 repository: oahcom/AiMemoryBrainArchitecture
 pull_request: 3644
 base_branch: release/2026-12-11
-base_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
+base_commit_sha: "e143000ca5babd2a1c8bd75df840fcf66dd3c216"
 scope:
   objective: 'Deliver PR #3644 (SEC17-02 signed audit ledger, witness checkpoint & AUDIT_UNAVAILABLE recovery contract (#3497)) with 1-to-1 Work Item AID-2027-607 traceability.'
   in_scope:
@@ -50,7 +50,8 @@ implementation:
   tests: ['python3 scripts/ci/check_work_item_documentation_links.py --tree HEAD', 'python3 scripts/check_source_revision_pointers.py', 'python3 scripts/check_document_management.py --require-changed origin/release/2026-12-11', 'python3 scripts/check_bilingual_docs.py', 'python3 scripts/ci/check_markdown_link_integrity.py --tree HEAD']
 session_evidence:
   - role: 'Worker session for PR #3644 (Issue #3497) and AID-2027-607 registration.'
-    issue_refs: ['#1867']
+    issue_refs:
+      - "#1867"
     implementing_ai_session: NOT_AVAILABLE
     executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-607/prompt-v1.md
     executed_prompt_sha256: 7c863ec76dd8d2eefff1f95b1adc4809e7ab5f4f7801cd93f0ffb52e46b4611b
@@ -71,7 +72,9 @@ review:
   status: PENDING
   implementation_identity: NOT_AVAILABLE
   reviewer_identity: NOT_ASSIGNED
-  evidence_refs: [14-ai-development/work-items/AID-2027-607/session-evidence.md, 14-ai-development/work-items/AID-2027-607/prompt-v1.md]
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-607/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-607/prompt-v1.md"
   blocker_reason: Independent cold-start reviews and Owner acceptance are not claimed by this Work Item.
   exception_ref: null
   reviewed_base_sha: null
