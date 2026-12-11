@@ -20,7 +20,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: "2026-12-09"
-      last_verification_note: "English mirror of historical schema retirement and validator convergence governance contract (#3132, #3366); verified against root blob 0a38460f75cf42c5b54263dbbf909f496fc275cb."
+      last_verification_note: "English mirror of historical schema retirement and validator convergence governance contract (#3132, #3366); verified against root blob 956ed45bdb36b0fa4c9d0613c32b6a9d10e527d8."
     usage_status: Active
     modification_status: Pending-Reapproval
     supersession:
@@ -43,7 +43,7 @@ document_metadata:
 # Historical Schema Retirement and Validator Convergence Governance
 
 - Source: [Normative source specification](../../../08-bmcp-protocol/historical-schema-retirement-and-validator-governance.md)
-- Source revision: 0a38460f75cf42c5b54263dbbf909f496fc275cb
+- Source revision: 956ed45bdb36b0fa4c9d0613c32b6a9d10e527d8
 - Chinese counterpart: [历史 Schema 退场与校验器收敛治理契约](../../zh-CN/08-bmcp-protocol/historical-schema-retirement-and-validator-governance.md)
 
 **Authority & Scope:** Protocol directory governance contract under `08-bmcp-protocol/` tracking Issue #3132 (related: #1873, #3104, #3122). This document **introduces zero parallel lifecycle states**; it projects schema freeze, retirement, and validator convergence strictly onto the authoritative **6-state BMCP lifecycle** in `08-bmcp-protocol/version-lifecycle-state-machine.md` and the machine-checked registry `08-bmcp-protocol/version-release-policy.yaml`.
@@ -71,7 +71,7 @@ Every historical version (including `1.2.0`–`1.2.16`) is governed solely by th
 
 ## 3. Validator Convergence & Fail-Closed Ingress
 
-1. **Single Canonical Validator (Zero Historical Forks):** `08-bmcp-protocol` MUST converge onto one version-dispatched canonical validator entrypoint (`08-bmcp-protocol/validators/canonical_validator.py`). Adding a standalone validator script for any `Deprecated`, `Superseded`, or `Archived` version is prohibited.
+1. **Single Canonical Validator (Zero Historical Forks):** `08-bmcp-protocol` MUST converge onto one version-dispatched canonical validator entrypoint. Adding a standalone validator script for any `Deprecated`, `Superseded`, or `Archived` version is prohibited.
 2. **Anti-Bloat Admission, `1.2.17 -> 1.3.0` Promotion Gate & Fail-Closed Dispatch:** Any PR adding a protocol version MUST register its metadata (and measured `sha256` once the post-`#3184` validator/registry schema upgrade is activated) in `version-release-policy.yaml`, record valid `supersession_records` for any superseded predecessor strictly in accordance with `version-lifecycle-state-machine.md` §3–§4, enforce `JSON Schema Draft 2020-12` with `unevaluatedProperties: false` while distinguishing `#3184`'s three version axes (`schema_artifact_revision`, `schema_version`, `protocol_version`), and introduce zero orphaned validator scripts. Unknown, `Superseded`, or `Archived` versions MUST fail closed at ingress (`PROTOCOL_VERSION_UNSUPPORTED` or `PROTOCOL_VERSION_RETIRED`) with zero silent downgrade.
 
 ## 4. Falsifiable Governance Acceptance Vectors

@@ -67,7 +67,7 @@ Every historical version (including `1.2.0`–`1.2.16`) is governed solely by th
 
 ## 3. Validator Convergence & Fail-Closed Ingress
 
-1. **Single Canonical Validator (Zero Historical Forks):** `08-bmcp-protocol` MUST converge onto one version-dispatched canonical validator entrypoint (`08-bmcp-protocol/validators/canonical_validator.py`). Adding a standalone validator script for any `Deprecated`, `Superseded`, or `Archived` version is prohibited.
+1. **Single Canonical Validator (Zero Historical Forks):** `08-bmcp-protocol` MUST converge onto one version-dispatched canonical validator entrypoint. Adding a standalone validator script for any `Deprecated`, `Superseded`, or `Archived` version is prohibited.
 2. **Anti-Bloat Admission, `1.2.17 -> 1.3.0` Promotion Gate & Fail-Closed Dispatch:** Any PR adding a protocol version MUST register its metadata (and measured `sha256` once the post-`#3184` validator/registry schema upgrade is activated) in `version-release-policy.yaml`, record valid `supersession_records` for any superseded predecessor strictly in accordance with `version-lifecycle-state-machine.md` §3–§4, enforce `JSON Schema Draft 2020-12` with `unevaluatedProperties: false` while distinguishing `#3184`'s three version axes (`schema_artifact_revision`, `schema_version`, `protocol_version`), and introduce zero orphaned validator scripts. Unknown, `Superseded`, or `Archived` versions MUST fail closed at ingress (`PROTOCOL_VERSION_UNSUPPORTED` or `PROTOCOL_VERSION_RETIRED`) with zero silent downgrade.
 
 ## 4. Falsifiable Governance Acceptance Vectors

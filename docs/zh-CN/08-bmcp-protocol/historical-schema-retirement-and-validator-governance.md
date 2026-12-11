@@ -20,7 +20,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: "2026-12-09"
-      last_verification_note: "历史 Schema 退场与校验器收敛治理契约中文镜像（#3132, #3366）；已锁定 Root blob 0a38460f75cf42c5b54263dbbf909f496fc275cb。"
+      last_verification_note: "历史 Schema 退场与校验器收敛治理契约中文镜像（#3132, #3366）；已锁定 Root blob 956ed45bdb36b0fa4c9d0613c32b6a9d10e527d8。"
     usage_status: Active
     modification_status: Pending-Reapproval
     supersession:
@@ -43,7 +43,7 @@ document_metadata:
 # 历史 Schema 退场与校验器收敛治理契约
 
 - 源规范：[规范性原文](../../../08-bmcp-protocol/historical-schema-retirement-and-validator-governance.md)
-- 源版本: 0a38460f75cf42c5b54263dbbf909f496fc275cb
+- 源版本: 956ed45bdb36b0fa4c9d0613c32b6a9d10e527d8
 - 英文镜像：[Historical Schema Retirement and Validator Convergence Governance](../../en/08-bmcp-protocol/historical-schema-retirement-and-validator-governance.md)
 
 **权威与范围：** 本契约位于 `08-bmcp-protocol/`，追踪 Issue #3132（关联 #1873、#3104、#3122）。本文件**不引入任何并行生命周期状态机**，所有历史 Schema 冻结、退场与校验器收敛规则严格映射至 `08-bmcp-protocol/version-lifecycle-state-machine.md` 定义的权威 **6 状态 BMCP 生命周期**及机检注册表 `08-bmcp-protocol/version-release-policy.yaml`。
@@ -71,7 +71,7 @@ document_metadata:
 
 ## 3. 校验器收敛与 Fail-Closed 入口
 
-1. **单一规范校验器（零历史分叉）：** `08-bmcp-protocol` MUST 收敛至单一按声明协议版本分发的规范校验器入口（`08-bmcp-protocol/validators/canonical_validator.py`）；禁止为任何 `Deprecated`、`Superseded` 或 `Archived` 版本新增独立校验器脚本。
+1. **单一规范校验器（零历史分叉）：** `08-bmcp-protocol` MUST 收敛至单一按声明协议版本分发的规范校验器入口；禁止为任何 `Deprecated`、`Superseded` 或 `Archived` 版本新增独立校验器脚本。
 2. **防膨胀准入、`1.2.17 -> 1.3.0` 晋升门禁与 Fail-Closed 分发：** 新增协议版本的 PR MUST 在 `version-release-policy.yaml` 注册元数据（并在 `#3184` 合入后校验器/注册表 schema 升级激活后补齐实测 `sha256`）、严格按 `version-lifecycle-state-machine.md` §3–§4 通过有效 `supersession_records` 记录被替代前驱、强制满足 `JSON Schema Draft 2020-12` + `unevaluatedProperties: false` 并显式区分 `#3184` 的三条版本轴（`schema_artifact_revision` / `schema_version` / `protocol_version`），且引入零孤立校验器脚本。未知、`Superseded` 或 `Archived` 版本 MUST 在入口 fail-closed 拒绝（`PROTOCOL_VERSION_UNSUPPORTED` 或 `PROTOCOL_VERSION_RETIRED`），严禁静默降级。
 
 ## 4. 可证伪治理验收向量
