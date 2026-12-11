@@ -1,0 +1,106 @@
+work_item_id: AID-2027-1074
+title: 'fix(governance): add stale work-item claim ref lifecycle auditor and regression
+  tests (#1831)'
+class: GOV
+risk: UNASSESSED
+risk_rationale: 'Adds read-only claim ref lifecycle auditor, regression tests, workflow
+  reachability registration, and 1-to-1 Work Item AID-2027-1074 for Issue #1831 targeting
+  release/2026-12-12; zero edits to crates/**, INDEX.md, or active Track 93 PR files.
+  No human Owner risk assessment is recorded.'
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: 'Track 97 1-to-1 Work Item registration for Issue #1831 targeting release/2026-12-12.'
+date: '2026-12-12'
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: release/2026-12-12
+base_commit_sha: c72d25639571977d978ce85e9683b10e2ee5b4bd
+scope:
+  objective: 'Deliver read-only lifecycle classification for immutable aid-claims/AID-*
+    refs after manifest registration and pin Issue #1831 regression tests under AID-2027-1074.'
+  in_scope:
+  - scripts/ci/audit_stale_work_item_claims.py
+  - scripts/ci/test_audit_stale_work_item_claims.py
+  - .github/workflows/repository-hygiene.yml
+  - 14-ai-development/work-items/AID-2027-1074/manifest.yaml
+  - 14-ai-development/work-items/AID-2027-1074/prompt-v1.md
+  - 14-ai-development/work-items/AID-2027-1074/session-evidence.md
+  out_of_scope:
+  - Modifying crates/**, main, or 14-ai-development/work-items/INDEX.md.
+  - Modifying scripts/ci/check_work_item_claims.py or branch protection / required-context
+    configuration.
+  acceptance_criteria:
+  - Authoritative logical-retirement lifecycle for immutable refs/heads/aid-claims/AID-*
+    refs is documented and implemented in scripts/ci/audit_stale_work_item_claims.py.
+  - Live audit verifies AID-2026-400, AID-2026-437, and AID-2026-438 against c72d25639571977d978ce85e9683b10e2ee5b4bd.
+  - Regression tests in scripts/ci/test_audit_stale_work_item_claims.py cover retired
+    merged claims, manifest-only updates, PR_BOUND transfers, contested/unverified
+    stale claims, active-claim collisions, and duplicate-ID detection.
+  - All local governance, reachability, hygiene, manifest, and session-evidence gates
+    pass with zero violations.
+evidence:
+  record: 14-ai-development/work-items/AID-2027-1074/session-evidence.md
+  prompt: 14-ai-development/work-items/AID-2027-1074/prompt-v1.md
+  session: 14-ai-development/work-items/AID-2027-1074/session-evidence.md
+  implementation: scripts/ci/audit_stale_work_item_claims.py
+documentation:
+- path: scripts/ci/audit_stale_work_item_claims.py
+  relationship: code
+- path: scripts/ci/test_audit_stale_work_item_claims.py
+  relationship: code
+- path: 14-ai-development/ci-gates-and-ratchets.en.md
+  relationship: reference
+- path: 14-ai-development/ci-gates-and-ratchets.zh-CN.md
+  relationship: reference
+- path: 14-ai-development/work-items/AID-2027-1074/manifest.yaml
+  relationship: evidence
+- path: 14-ai-development/work-items/AID-2027-1074/prompt-v1.md
+  relationship: reference
+- path: 14-ai-development/work-items/AID-2027-1074/session-evidence.md
+  relationship: evidence
+implementation:
+  status: IMPLEMENTED
+  summary: 'Added read-only stale work-item claim ref lifecycle auditor (scripts/ci/audit_stale_work_item_claims.py),
+    regression tests (scripts/ci/test_audit_stale_work_item_claims.py), repository-hygiene
+    workflow wiring, and 1-to-1 AID-2027-1074 Work Item bundle for Issue #1831.'
+  files_changed:
+  - scripts/ci/audit_stale_work_item_claims.py
+  - scripts/ci/test_audit_stale_work_item_claims.py
+  - .github/workflows/repository-hygiene.yml
+  tests:
+  - python3 -m unittest scripts/ci/test_audit_stale_work_item_claims.py -v
+  - python3 scripts/ci/check_test_reachability.py
+  - python3 scripts/ci/check_repository_hygiene.py --base c72d25639571977d978ce85e9683b10e2ee5b4bd
+    --head HEAD
+  - python3 scripts/ci/check_session_identity.py --preflight --base-ref c72d25639571977d978ce85e9683b10e2ee5b4bd
+  - python3 scripts/ci/check_manifest_parse.py
+  - python3 scripts/ci/check_work_item_manifest_schema.py --tree HEAD --baseline 14-ai-development/reports/work-item-manifest-ac4-baseline.json
+session_evidence:
+- role: 'Worker session for Issue #1831 and AID-2027-1074 registration.'
+  issue_refs:
+  - '#1831'
+  implementing_ai_session: NOT_AVAILABLE
+  executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-1074/prompt-v1.md
+  executed_prompt_sha256: a5a352eac2f10aa20537931ae7cf5b07ec4d3ff2a5a16755cb1b6d05e9b42761
+  executed_prompt_bytes: 556
+  executed_prompt_provenance: VERIFIED
+  session_reference_status: NOT_RECORDED
+  session_evidence_ref: 14-ai-development/work-items/AID-2027-1074/session-evidence.md
+prompt_file: 14-ai-development/work-items/AID-2027-1074/prompt-v1.md
+prompt_sha256: a5a352eac2f10aa20537931ae7cf5b07ec4d3ff2a5a16755cb1b6d05e9b42761
+prompt_bytes: 556
+prompt_file_blob_sha: 3f5cb9416b6f48ad8c8a3608febb31a281043134
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - 14-ai-development/work-items/AID-2027-1074/session-evidence.md
+    - 14-ai-development/work-items/AID-2027-1074/prompt-v1.md
+  blocker_reason: Independent cold-start reviews and Owner acceptance are not claimed by this Work Item.
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
