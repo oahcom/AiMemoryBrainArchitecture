@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2027-1139
+status: CLAIMED
+
+claim:
+  principal: oahcom0831-design
+  actor: oahcom0831-design
+  issue_number: 1872
+  pull_request_number: null
+  source_branch: fix/track3-adr-tec-010-offline-lease
+  created_at: "2026-12-11T20:35:50Z"
+  expires_at: "2026-12-25T20:35:50Z"
+  nonce: "7b116ab9c1812f4c6d6dcaa382cc69aa"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2027-1139/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2027-1139
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
