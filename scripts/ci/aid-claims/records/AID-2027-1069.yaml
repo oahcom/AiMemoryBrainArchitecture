@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2027-1069
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: 1167
+  pull_request_number: 3993
+  source_branch: arch/issue-1167-entity-identity-transitions
+  created_at: "2026-12-11T19:02:00Z"
+  expires_at: "2026-12-25T19:02:00Z"
+  nonce: "25c2cd84a7e94e1ab74bd0647a162d06"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2027-1069/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2027-1069
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
