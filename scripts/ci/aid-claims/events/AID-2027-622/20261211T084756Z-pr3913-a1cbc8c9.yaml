@@ -1,0 +1,12 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261211T084756Z-pr3913-a1cbc8c9
+work_item_id: AID-2027-622
+actor: oahcom
+created_at: '2026-12-11T08:47:56Z'
+reason: 'Rollup PR #3913 absorbs closed predecessor PR claim (Track CH27)'
+related_pr: 3913
+claim_ref_sha: fb3aa25264f18dd6df839fcc08ffeff662b57149
+issue_number: 3526
+source_branch: arch/e06-3526-deterministic-routing-untrusted-rewrite
+repository: oahcom/AiMemoryBrainArchitecture
