@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2027-1087
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: 1163
+  pull_request_number: 4008
+  source_branch: docs/issue-1163-relation-lifecycle-visibility
+  created_at: "2026-12-11T19:33:59Z"
+  expires_at: "2026-12-25T19:33:59Z"
+  nonce: "75a6a8aa86a6f65daa24aa63e7df4444"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2027-1087/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2027-1087
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
