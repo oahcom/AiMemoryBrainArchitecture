@@ -59,7 +59,7 @@ AI-assisted Track 80 Wave 1 implementation and local gate verification for Issue
 implementing_ai_session: cad4276b-386b-40fd-9d4e-67e065629e7b
 
 - `session_reference_status`: `RECORDED`.
-- `pr_body_sha256`: `4ac61e38e6fad0389bc490518168324bbaae1e24059dcebfd518b2664a83a148`.
+- `pr_body_sha256`: `7b9dc671094c6a5138eafca867868197184fa360849c70c7e4e5065fe313f0c3`.
 
 ## Actual AI input
 
@@ -86,7 +86,7 @@ Informative provenance record only. Does not constitute Product Owner or Archite
 - Effective timestamp: 2026-12-11T17:45:16Z
 - Related issue(s): `#3327`
 - Pull request: `#3994`
-- PR body SHA-256 (`body_sha256`): `4ac61e38e6fad0389bc490518168324bbaae1e24059dcebfd518b2664a83a148`
+- PR body SHA-256 (`body_sha256`): `7b9dc671094c6a5138eafca867868197184fa360849c70c7e4e5065fe313f0c3`
 - Disposition: IMPLEMENTED for Issue `#3327` Wave 1 and `AID-2027-1133` registration.
 - Reviewer identity: `NOT_ASSIGNED`.
 - Owner approval: `NOT_RECORDED`.
