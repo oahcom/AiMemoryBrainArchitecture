@@ -2,7 +2,7 @@
 document_metadata:
   domain: memory-brain
   role: design-specification
-  steward: "Owner D (Primary); Owner E (Compile Outbox); Owner I (DLQ Real-Time Authz)"
+  steward: "Owner D (Primary); Owner E (Compile Outbox); Owner I (Final Publish & DLQ Real-Time Authz)"
   lifecycle:
     approval:
       decision_status: Draft
@@ -47,7 +47,7 @@ document_metadata:
 ---
 # Compile Outbox vs. Forget Fence Race, 5 Crash-Window Atomic Commit, and Authoritative DLQ Replay Contract
 
-- Owner: Owner D (Primary: authoritative publication & atomic transaction boundary); Owner E (Compile Outbox lease & backoff); Owner I (DLQ real-time authorization).
+- Owner: Owner D (Primary: authoritative publication & atomic transaction boundary); Owner E (Compile Outbox lease & backoff); Owner I (final publication & DLQ real-time authorization).
 - Status: **CANDIDATE (Stage 1 Architecture Contract)** — Tracks Issue `#3406` (`SEC14-03`); umbrella `#1872`; invariants `I-16`, `I-20`, `I-23`, `I-24`.
 - Baseline anchor: closes all 7 `UNRESOLVED — E/D/I` gaps in `05-memory-runtime/phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.md` (§2.5 `Proposed State Model`, `Required Durability and Recovery Properties`, and `UNRESOLVED — E/D/I Owner Decisions Required`).
 
@@ -68,10 +68,10 @@ The compile-outbox state machine aligns candidate names from `phase-3.8.1` (`Pen
 | Retryable | Transient lock/IO/downstream faults | MUST apply single-layer Full Jitter backoff (`base = 1s`, `cap = 60s`, `max_attempts = 5`) with a 10% retry token-bucket budget; MUST enter `DEAD_LETTERED` only after exhausting all 5 attempts. |
 
 ## 4. `AtomicWriteUnitOfWork` 5-Step Atomic Commit (`$C_1..C_5$`) and `$T_{forget}/T_{pub}$` Barrier
-All authoritative publication and outbox terminalization MUST execute inside one single-store `AtomicWriteUnitOfWork` exclusive write transaction, eliminating crash windows `$C_1..C_5$` (pre-fence check, post-fence read, pre-derived write, post-derived/pre-outbox write, pre-commit durable log flush) and prohibiting independent transaction coordinators:
+All authoritative publication and outbox terminalization MUST execute inside one single-store `AtomicWriteUnitOfWork` exclusive write transaction, eliminating crash windows `$C_1..C_5$` (pre-fence check, post-fence read, pre-derived write, post-derived/pre-outbox write, pre-commit durable log flush) and prohibiting independent transaction coordinators. Owner D's `InstallForgetFence` and the `AtomicWriteUnitOfWork` final publication transaction MUST share the same serialization/linearization boundary (or an equivalent cross-boundary linearizable protocol), establishing a bilateral `$T_{forget}/T_{pub}$` total order across both the fence writer and the publisher so that exactly two outcomes are legal: publish-first (inventoried in the pre-fence barrier) or fence-first (publication rejected):
 1. Verify `incoming.lease_fence_token == current_outbox.lease_fence_token` and `current_outbox.state == IN_FLIGHT` (blocks zombie workers, preserves `I-16`).
-2. Read the latest durable `ForgetFence` epoch under the same write lock and verify target records are not covered by Forget (establishes total-order `$T_{forget}/T_{pub}$` serialization, preserves `I-20`).
-3. If covered by Forget, atomically set outbox state to `SupersededByForget` and `COMMIT` with zero derived writes.
+2. Under the shared `InstallForgetFence`/`AtomicWriteUnitOfWork` linearization boundary, read the latest durable `ForgetFence` epoch to verify target records and ancestors are not covered by Forget, and execute the `PublishDerivedIfFenceCurrent` final publication gate by synchronously validating Owner I's real-time authorization decision / `PermissionEpoch` (which MUST NOT be numerically compared with `ForgetFence` epoch/generation) together with durable `RegistrationReceipt` and complete `DependencyRegistrationReceipt` prerequisites (preserves `I-20`); §5 DLQ pre-replay checks MUST NOT substitute for this final publication gate.
+3. If covered by Forget, atomically set outbox state to `SupersededByForget` and `COMMIT` with zero derived writes; if Owner I authorization is revoked/denied, atomically set outbox state to `RejectedAuthzRevoked` and `COMMIT` with zero derived writes; if fence state, Owner I authorization/`PermissionEpoch`, or any required `RegistrationReceipt`/`DependencyRegistrationReceipt` is `UNKNOWN`, unavailable, or incomplete, publication MUST fail closed with zero derived visibility (keeping staged artifacts private and non-published).
 4. Otherwise atomically write the authoritative derived version and `PublicationCompletionEvidence` validated against JSON Schema Draft 2020-12 (`$schema: https://json-schema.org/draft/2020-12/schema`, `additionalProperties: false`, required fields: `event_id`, `compile_intent_id`, `work_item_id`, `attempt_id`, `lease_fence_token`, `published_version_id`, `forget_fence_epoch`, `canonical_commit_cursor`, `committed_at_utc`).
 5. In the same transaction, set outbox state to `PUBLISHED` and `COMMIT`; crash recovery after any `$C_1..C_5$` MUST converge idempotently from durable write-ahead transaction log state and MUST NOT rely on process-local memory.
 
@@ -83,7 +83,7 @@ All authoritative publication and outbox terminalization MUST execute inside one
 | Gate | Fail-closed counter-example & verification criterion |
 |---|---|
 | `GATE-SEC-OBX-01` | Stale worker with superseded `lease_fence_token` submits after preemption; MUST reject 100% with zero derived or outbox side effects. |
-| `GATE-SEC-OBX-02` | High-concurrency `$T_{forget}/T_{pub}$` race; once Forget commits first, Publish MUST land in `SupersededByForget` with zero resurrected records. |
+| `GATE-SEC-OBX-02` | High-concurrency `$T_{forget}/T_{pub}$` race across `InstallForgetFence` and `AtomicWriteUnitOfWork`; once Forget commits first, Publish MUST land in `SupersededByForget` with zero resurrected records, and any `UNKNOWN` fence/authz/receipt state MUST fail closed with zero visibility. |
 | `GATE-SEC-OBX-03` | Process crash injected at each `$C_1..C_5$` boundary with durable log recovery; restart MUST converge idempotently with zero duplicate versions or ghost publications. |
 | `GATE-SEC-OBX-04` | `ERR_FORGET_FENCE_SUPERSEDED` triggered during processing; MUST terminalize as `SupersededByForget` with DLQ count strictly `0`. |
 | `GATE-SEC-OBX-05` | `CompileOutboxReplayOperator` replays a forgotten or revoked DLQ entry; MUST intercept 100% via real-time Owner I + Owner D dual checks. |

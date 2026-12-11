@@ -47,7 +47,7 @@ evidence:
 documentation:
   - path: "03-memory-brain/compile-outbox-forget-race-and-crash-window-contract.md"
     relationship: design
-    blob_sha: "cc5d3f7c0c9d7281c37cdfd6855bd06549c0244a"
+    blob_sha: "21b73ade36a311872f0d5f7beed29210be1a36c7"
   - path: "docs/en/03-memory-brain/compile-outbox-forget-race-and-crash-window-contract.md"
     relationship: reference
   - path: "docs/zh-CN/03-memory-brain/compile-outbox-forget-race-and-crash-window-contract.md"

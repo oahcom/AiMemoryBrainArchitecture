@@ -2,7 +2,7 @@
 document_metadata:
   domain: memory-brain
   role: design-specification
-  steward: "Owner D（主责）；Owner E（编译 Outbox）；Owner I（DLQ 实时鉴权）"
+  steward: "Owner D（主责）；Owner E（编译 Outbox）；Owner I（最终发布与 DLQ 实时鉴权）"
   lifecycle:
     approval:
       decision_status: Draft
@@ -48,8 +48,8 @@ document_metadata:
 # Compile Outbox 与 Forget Fence 竞态、5 崩溃窗口原子提交与权威 DLQ 重放契约
 
 - 源规范：[规范性原文](../../../03-memory-brain/compile-outbox-forget-race-and-crash-window-contract.md)
-- 源版本：cc5d3f7c0c9d7281c37cdfd6855bd06549c0244a
-- 责任人：Owner D（主责：权威发布与原子事务边界）；Owner E（编译 Outbox 租约与退避）；Owner I（DLQ 实时鉴权）。
+- 源版本：21b73ade36a311872f0d5f7beed29210be1a36c7
+- 责任人：Owner D（主责：权威发布与原子事务边界）；Owner E（编译 Outbox 租约与退避）；Owner I（最终发布与 DLQ 实时鉴权）。
 - 状态：**CANDIDATE（Stage 1 架构契约）** — 追踪 Issue `#3406`（`SEC14-03`）；同域政策前伞单 `#1872`；不变量 `I-16`、`I-20`、`I-23`、`I-24`。
 - 基线锚点：全量收口 `05-memory-runtime/phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.md`（§2.5 `Proposed State Model`、`Required Durability and Recovery Properties` 与 `UNRESOLVED — E/D/I Owner Decisions Required`）全部 7 项 `UNRESOLVED — E/D/I` 缺口。
 
@@ -70,10 +70,10 @@ document_metadata:
 | 可重试错误 | 瞬时锁冲突 / IO / 下游故障 | 必须（MUST）采用单层 Full Jitter 退避（`base = 1s`、`cap = 60s`、`max_attempts = 5`）并配合 10% 重试令牌桶预算；仅耗尽全部 5 次尝试后必须（MUST）进入 `DEAD_LETTERED`。 |
 
 ## 4. `AtomicWriteUnitOfWork` 5 步原子提交（`$C_1..C_5$`）与 `$T_{forget}/T_{pub}$` 串行屏障
-所有权威发布与 Outbox 终态化必须（MUST）在单存储 `AtomicWriteUnitOfWork` 的单一独占写事务内执行，彻底消除 5 类崩溃窗口 `$C_1..C_5$`（栅栏校验前、围栏读取后、派生写入前、派生写入后/Outbox 标记前、提交前持久化日志刷盘）并禁止独立事务协调器：
+所有权威发布与 Outbox 终态化必须（MUST）在单存储 `AtomicWriteUnitOfWork` 的单一独占写事务内执行，彻底消除 5 类崩溃窗口 `$C_1..C_5$`（栅栏校验前、围栏读取后、派生写入前、派生写入后/Outbox 标记前、提交前持久化日志刷盘）并禁止独立事务协调器。Owner D 的 `InstallForgetFence` 与 `AtomicWriteUnitOfWork` 最终发布事务必须（MUST）共享同一串行化/线性化边界（或等价跨边界线性化协议），确保 `$T_{forget}/T_{pub}$` 全序在围栏写方与发布方双边成立，使仅存在两类合法结果：发布在先（纳入围栏前屏障清单）或遗忘在先（拒绝发布）：
 1. 校验 `incoming.lease_fence_token == current_outbox.lease_fence_token` 且 `current_outbox.state == IN_FLIGHT`（阻断僵尸 Worker，守 `I-16`）。
-2. 在同一写锁内读取最新持久化 `ForgetFence` 纪元并校验目标记录未被遗忘覆盖（确立 `$T_{forget}/T_{pub}$` 严格全序串行屏障，守 `I-20`）。
-3. 若被遗忘覆盖，则原子将 Outbox 状态置为 `SupersededByForget` 并 `COMMIT`，零派生写入。
+2. 在 `InstallForgetFence` 与 `AtomicWriteUnitOfWork` 共享的线性化边界内，读取最新持久化 `ForgetFence` 纪元以校验目标记录及祖先未被遗忘覆盖，并执行 `PublishDerivedIfFenceCurrent` 最终发布门禁，同步校验 Owner I 实时授权决策 / `PermissionEpoch`（严禁（MUST NOT）与 `ForgetFence` 纪元/代次做数值比较）以及持久化 `RegistrationReceipt` 与完整 `DependencyRegistrationReceipt` 必要依赖回执（守 `I-20`）；严禁（MUST NOT）以 §5 DLQ 重放前检查替代本最终发布门禁。
+3. 若被遗忘覆盖，则原子将 Outbox 状态置为 `SupersededByForget` 并 `COMMIT`，零派生写入；若 Owner I 授权已撤销/拒绝，则原子将 Outbox 状态置为 `RejectedAuthzRevoked` 并 `COMMIT`，零派生写入；若围栏状态、Owner I 授权/`PermissionEpoch` 或任一必需 `RegistrationReceipt`/`DependencyRegistrationReceipt` 为 `UNKNOWN`、不可用或不完整，发布必须（MUST）显式 fail-closed 且零派生可见性（保持暂存产物私有且未发布）。
 4. 否则原子写入权威派生版本及通过 JSON Schema Draft 2020-12 校验的 `PublicationCompletionEvidence`（`$schema: https://json-schema.org/draft/2020-12/schema`、`additionalProperties: false`，必填字段：`event_id`、`compile_intent_id`、`work_item_id`、`attempt_id`、`lease_fence_token`、`published_version_id`、`forget_fence_epoch`、`canonical_commit_cursor`、`committed_at_utc`）。
 5. 同一事务内将 Outbox 状态置为 `PUBLISHED` 并 `COMMIT`；任意 `$C_1..C_5$` 崩溃恢复必须（MUST）基于持久化预写事务日志状态幂等收敛，严禁（MUST NOT）依赖进程本地内存。
 
@@ -85,7 +85,7 @@ document_metadata:
 | 门禁 | Fail-Closed 反例断言与验收标准 |
 |---|---|
 | `GATE-SEC-OBX-01` | 持有旧 `lease_fence_token` 的僵尸 Worker 在抢占后提交；必须（MUST）100% 拒绝且零派生与 Outbox 副作用。 |
-| `GATE-SEC-OBX-02` | 高并发 `$T_{forget}/T_{pub}$` 竞态压测；一旦 Forget 先提交，Publish 必须（MUST）落入 `SupersededByForget` 且零复活记录。 |
+| `GATE-SEC-OBX-02` | 跨 `InstallForgetFence` 与 `AtomicWriteUnitOfWork` 的高并发 `$T_{forget}/T_{pub}$` 竞态压测；一旦 Forget 先提交，Publish 必须（MUST）落入 `SupersededByForget` 且零复活记录，且任何 `UNKNOWN` 围栏/授权/回执状态必须（MUST）显式 fail-closed 且零可见性。 |
 | `GATE-SEC-OBX-03` | 在 `$C_1..C_5$` 每个临界点注入进程崩溃并执行持久化日志恢复；重启后必须（MUST）严格幂等收敛，零重复版本与幽灵发布。 |
 | `GATE-SEC-OBX-04` | 处理期间触发 `ERR_FORGET_FENCE_SUPERSEDED`；必须（MUST）直接终态化为 `SupersededByForget`，DLQ 计数严格为 `0`。 |
 | `GATE-SEC-OBX-05` | `CompileOutboxReplayOperator` 重放已被遗忘或撤销权限的 DLQ 条目；必须（MUST）经 Owner I + Owner D 实时双检 100% 拦截。 |
