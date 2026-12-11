@@ -50,7 +50,7 @@ document_metadata:
 # Physical Consistency Cross-Owner Acceptance, FTS5 Promotion Gate, and `DF-05` End-to-End Latency Budget Contract (`SR21-06`)
 
 > **Status**: `Under-Review` / `Unverified` (Pure-Architecture Stage-1 Normative Contract for Issue `#3519` / `SR21-06`, closing `DF-05`)
-> **Authority & Boundaries**: Complements `10-storage-consistency/storage-physical-consistency-contract.md` (L292–390) and `01-system-architecture/data-flows.md` (L308 `DF-05`) via deferred Stage-2 back-links for zero file collision. Strictly binds to `I-16`, `I-20`, `I-22`, `I-23`, `I-24`; does **not** introduce `I-25`.
+> **Authority & Boundaries**: Complements `10-storage-consistency/storage-physical-consistency-contract.md` (L292–390) and `01-system-architecture/data-flows.md` (L308 `DF-05`) via deferred Stage-2 back-links for zero file collision. Strictly binds to `I-16`, `I-20`, `I-22`, `I-23`, `I-24` without introducing any new invariant beyond `I-24`.
 
 ## 1. `CrossOwnerPhysicalConsistencyAcceptanceEnvelope`
 

@@ -50,9 +50,9 @@ document_metadata:
 # 物理一致性跨 Owner 验收映射、FTS5 晋升三条件门禁与 `DF-05` 端到端延迟预算协议（`SR21-06`）
 
 - 源规范：[根级完整规范文档](../../../10-storage-consistency/physical-consistency-acceptance-fts5-promotion-and-df05-budget-contract.md)
-- 源文件版本：12437698e7e60197e31a3cc3478128479072929f
+- 源文件版本：3dd089ad6c60466d4349b709e303330279c71299
 - 英文对应：[Physical Consistency Cross-Owner Acceptance, FTS5 Promotion Gate, and DF-05 End-to-End Latency Budget Contract](../../en/10-storage-consistency/physical-consistency-acceptance-fts5-promotion-and-df05-budget-contract.md)
-- 状态：`Under-Review` / `Unverified`（面向 Issue `#3519` / `SR21-06`、闭合 `DF-05` 的 Stage-1 Pure-Arch 规范契约；绑定 `I-16`、`I-20`、`I-22`、`I-23`、`I-24`，严禁新增 `I-25`）。
+- 状态：`Under-Review` / `Unverified`（面向 Issue `#3519` / `SR21-06`、闭合 `DF-05` 的 Stage-1 Pure-Arch 规范契约；绑定 `I-16`、`I-20`、`I-22`、`I-23`、`I-24`，严禁在 `I-24` 之外新增不变量）。
 
 ## 1. 跨 Owner 验收映射与 FTS5 晋升三条件门禁
 
