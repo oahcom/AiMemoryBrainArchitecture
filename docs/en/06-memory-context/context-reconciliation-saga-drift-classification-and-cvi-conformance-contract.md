@@ -30,7 +30,7 @@ document_metadata:
       archival_reason: null
       archival_reference: null
   authority:
-    canonical_status: Candidate
+    canonical_status: Non-Canonical
     canonical_scope: "context-reconciliation-saga-drift-classification-and-cvi-conformance-contract"
     canonical_scope_id: "memory-context/context-reconciliation-saga-drift-classification-and-cvi-conformance-contract"
     canonical_scope_keywords:
