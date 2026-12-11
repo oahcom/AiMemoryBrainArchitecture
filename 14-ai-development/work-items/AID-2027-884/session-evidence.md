@@ -66,19 +66,21 @@ The exact task prompt is archived verbatim in `14-ai-development/work-items/AID-
 
 ## AI-visible output
 
-- Delivered 6 CI/workflow/test path(s) on `origin/release/2026-12-11` (`b469602acc90fcf0d2a78b3ac8b3c7c5539f08e2`):
+- Delivered 8 CI/workflow/test path(s) on `origin/release/2026-12-11` (`b469602acc90fcf0d2a78b3ac8b3c7c5539f08e2`):
 - `.github/workflows/document-management.yml`
 - `.github/workflows/work-item-id-claim.yml`
 - `scripts/ci/check_work_item_claims.py`
 - `scripts/ci/check_work_item_uniqueness.py`
 - `scripts/ci/test_rollup_work_item_claim_inheritance.py`
 - `scripts/ci/work_item_claim_events.py`
+- `scripts/ci/work_item_rollup_inheritance.py`
+- `scripts/ci/work_item_uniqueness_ledger.py`
 - Claimed `AID-2027-884` atomically via `scripts/ci/claim_work_item.py` (`refs/heads/aid-claims/AID-2027-884` + `origin/work-item-claims` projection bound to PR `#3929`).
 - Preserved strict boundary: 0 changes to `crates/**` and `14-ai-development/work-items/INDEX.md`.
 
 ## Verification boundary
 
-This Work Item covers the 6 CI/workflow/test path(s) and the 3 `AID-2027-884` Work Item files (9 files total). It does not modify `crates/**` or `14-ai-development/work-items/INDEX.md`.
+This Work Item covers the 8 CI/workflow/test path(s) and the 3 `AID-2027-884` Work Item files (11 files total). It does not modify `crates/**` or `14-ai-development/work-items/INDEX.md`.
 
 ## Acceptance and authority
 

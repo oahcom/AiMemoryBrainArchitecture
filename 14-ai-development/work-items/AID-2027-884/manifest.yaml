@@ -23,6 +23,8 @@ scope:
     - scripts/ci/check_work_item_uniqueness.py
     - scripts/ci/test_rollup_work_item_claim_inheritance.py
     - scripts/ci/work_item_claim_events.py
+    - scripts/ci/work_item_rollup_inheritance.py
+    - scripts/ci/work_item_uniqueness_ledger.py
     - 14-ai-development/work-items/AID-2027-884/manifest.yaml
     - 14-ai-development/work-items/AID-2027-884/prompt-v1.md
     - 14-ai-development/work-items/AID-2027-884/session-evidence.md
@@ -50,6 +52,10 @@ documentation:
     relationship: implementation
   - path: scripts/ci/work_item_claim_events.py
     relationship: implementation
+  - path: scripts/ci/work_item_rollup_inheritance.py
+    relationship: implementation
+  - path: scripts/ci/work_item_uniqueness_ledger.py
+    relationship: implementation
   - path: 14-ai-development/work-items/AID-2027-884/manifest.yaml
     relationship: evidence
   - path: 14-ai-development/work-items/AID-2027-884/prompt-v1.md
@@ -66,6 +72,8 @@ implementation:
     - scripts/ci/check_work_item_uniqueness.py
     - scripts/ci/test_rollup_work_item_claim_inheritance.py
     - scripts/ci/work_item_claim_events.py
+    - scripts/ci/work_item_rollup_inheritance.py
+    - scripts/ci/work_item_uniqueness_ledger.py
   tests:
     - PYTHONPATH=scripts/ci python3 -m unittest scripts/ci/test_rollup_work_item_claim_inheritance.py scripts/ci/test_work_item_claims.py scripts/ci/test_work_item_uniqueness.py scripts/ci/test_work_item_uniqueness_pr_bound.py scripts/ci/test_check_work_item_claims_in_base.py scripts/ci/test_claim_work_item_id.py
     - python3 scripts/ci/check_work_item_manifest_schema.py --tree HEAD --baseline 14-ai-development/reports/work-item-manifest-ac4-baseline.json

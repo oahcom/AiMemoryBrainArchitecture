@@ -18,6 +18,8 @@ from typing import Callable
 
 ROLLUP_HEAD_REF_PREFIX = "rollup/"
 GITHUB_API_ROOT = "https://api.github.com"
+MAX_PR_FILES_PAGES = 30
+AID_ID_RE = re.compile(r"AID-[0-9]{4}-[0-9]{3,4}\Z")
 WORK_ITEM_MANIFEST_RE = re.compile(
     r"^14-ai-development/work-items/(?P<aid>AID-[0-9]{4}-[0-9]{3,4})/manifest\.ya?ml\Z"
 )
@@ -154,6 +156,71 @@ def fetch_pr_for_branch(
     return result
 
 
+def _extract_manifest_aid(data: object) -> str | None:
+    if not isinstance(data, dict):
+        return None
+    for field in ("work_item_id", "aid"):
+        value = data.get(field)
+        if isinstance(value, str) and AID_ID_RE.match(value):
+            return value
+    nested = data.get("work_item")
+    if isinstance(nested, dict):
+        proposed_id = nested.get("proposed_id")
+        expected_status = "coordinator_verified_unique_see_identifier_evidence"
+        expected_record_type = "STAGE_0_WORK_ITEM_REGISTRATION"
+        if (
+            isinstance(proposed_id, str)
+            and AID_ID_RE.match(proposed_id)
+            and nested.get("identifier_status") == expected_status
+            and (
+                "record_type" not in data
+                or data.get("record_type") == expected_record_type
+            )
+        ):
+            return proposed_id
+    return None
+
+
+def _fetch_manifest_aid(
+    repository: str,
+    filename: str,
+    ref_sha: str,
+    *,
+    incomplete_cls: type[Exception],
+) -> str | None:
+    import base64
+    import yaml
+
+    quoted_path = urllib.parse.quote(filename, safe="/")
+    query = urllib.parse.urlencode({"ref": ref_sha})
+    payload = github_api_json(
+        f"/repos/{repository}/contents/{quoted_path}?{query}",
+        incomplete_cls=incomplete_cls,
+    )
+    if not isinstance(payload, dict):
+        raise incomplete_cls(
+            f"manifest {filename} at {ref_sha} contents response is not an object"
+        )
+    content = payload.get("content")
+    encoding = payload.get("encoding")
+    if not isinstance(content, str) or encoding != "base64":
+        raise incomplete_cls(
+            f"manifest {filename} at {ref_sha} has unsupported contents encoding {encoding!r}"
+        )
+    try:
+        raw = base64.b64decode(content).decode("utf-8")
+        data = yaml.safe_load(raw)
+    except Exception as exc:  # noqa: BLE001 - unreadable YAML fails closed
+        raise incomplete_cls(
+            f"manifest {filename} at {ref_sha} unreadable: {type(exc).__name__}: {exc}"
+        ) from exc
+    if data is not None and not isinstance(data, dict):
+        raise incomplete_cls(
+            f"manifest {filename} at {ref_sha} is not a mapping"
+        )
+    return _extract_manifest_aid(data)
+
+
 def fetch_open_pr_work_items(
     repository: str | None,
     *,
@@ -163,7 +230,8 @@ def fetch_open_pr_work_items(
 ) -> dict[int, set[str]]:
     """Return ``{open_pr_number: set_of_introduced_aids}`` across all OPEN PRs.
 
-    Fail-closed: any missing repository/token or API error raises ``incomplete_cls``.
+    Fail-closed: any missing repository/token, API error, or 3,000-file
+    pagination ceiling raises ``incomplete_cls``.
     """
     if open_pr_work_items is not None:
         return open_pr_work_items
@@ -174,7 +242,7 @@ def fetch_open_pr_work_items(
     if cache is not None and repository in cache:
         return cache[repository]
 
-    open_prs: list[int] = []
+    open_prs: list[tuple[int, str | None, str | None]] = []
     page = 1
     while True:
         query = urllib.parse.urlencode(
@@ -187,15 +255,27 @@ def fetch_open_pr_work_items(
         if not isinstance(payload, list):
             raise incomplete_cls("open pull request list response is not an array")
         for item in payload:
-            num = item.get("number") if isinstance(item, dict) else None
+            if not isinstance(item, dict):
+                continue
+            num = item.get("number")
             if isinstance(num, int) and not isinstance(num, bool):
-                open_prs.append(num)
+                base_obj = item.get("base")
+                head_obj = item.get("head")
+                base_sha = base_obj.get("sha") if isinstance(base_obj, dict) else None
+                head_sha = head_obj.get("sha") if isinstance(head_obj, dict) else None
+                open_prs.append(
+                    (
+                        num,
+                        base_sha if isinstance(base_sha, str) and base_sha else None,
+                        head_sha if isinstance(head_sha, str) and head_sha else None,
+                    )
+                )
         if len(payload) < 100:
             break
         page += 1
 
     result: dict[int, set[str]] = {}
-    for pr_num in open_prs:
+    for pr_num, base_sha, head_sha in open_prs:
         aids: set[str] = set()
         file_page = 1
         while True:
@@ -212,16 +292,40 @@ def fetch_open_pr_work_items(
                 if not isinstance(entry, dict):
                     continue
                 status = entry.get("status")
-                if status not in ("added", "renamed", "copied"):
+                if status not in ("added", "renamed", "copied", "modified"):
                     continue
                 filename = entry.get("filename")
                 if not isinstance(filename, str):
                     continue
                 match = WORK_ITEM_MANIFEST_RE.match(filename)
-                if match:
+                if not match:
+                    continue
+                if status == "modified":
+                    if not base_sha or not head_sha:
+                        raise incomplete_cls(
+                            f"pull request #{pr_num} modified {filename} but "
+                            "base/head SHA is missing; cannot verify whether "
+                            "a work-item ID was introduced"
+                        )
+                    head_aid = _fetch_manifest_aid(
+                        repository, filename, head_sha, incomplete_cls=incomplete_cls
+                    )
+                    if head_aid is None:
+                        continue
+                    base_aid = _fetch_manifest_aid(
+                        repository, filename, base_sha, incomplete_cls=incomplete_cls
+                    )
+                    if head_aid != base_aid:
+                        aids.add(head_aid)
+                else:
                     aids.add(match.group("aid"))
             if len(files) < 100:
                 break
+            if file_page >= MAX_PR_FILES_PAGES:
+                raise incomplete_cls(
+                    f"pull request #{pr_num} files reached the 3,000-file "
+                    "GitHub API pagination ceiling; cannot verify collision safety"
+                )
             file_page += 1
         result[pr_num] = aids
 

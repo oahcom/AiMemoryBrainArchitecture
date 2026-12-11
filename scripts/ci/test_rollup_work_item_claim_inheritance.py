@@ -550,5 +550,179 @@ class RollupInheritanceFixture(unittest.TestCase):
         self.assertEqual(rc_u, 1)
 
 
+
+
+class FetchOpenPrWorkItemsTests(unittest.TestCase):
+    """Regression tests for fetch_open_pr_work_items fail-closed edge cases."""
+
+    def test_3000_file_ceiling_fails_closed(self) -> None:
+        import work_item_rollup_inheritance as rollup
+        from unittest import mock
+
+        class TestIncomplete(RuntimeError):
+            pass
+
+        def fake_api(api_path: str, *, incomplete_cls: type[Exception], **_kwargs):
+            if api_path.startswith(f"/repos/{REPO}/pulls?"):
+                return [
+                    {
+                        "number": 4001,
+                        "base": {"sha": "a" * 40},
+                        "head": {"sha": "b" * 40},
+                    }
+                ]
+            if api_path.startswith(f"/repos/{REPO}/pulls/4001/files?"):
+                return [
+                    {"filename": f"docs/file_{i}.md", "status": "modified"}
+                    for i in range(100)
+                ]
+            raise AssertionError(f"unexpected API path: {api_path}")
+
+        with mock.patch.object(rollup, "github_api_json", side_effect=fake_api):
+            with self.assertRaises(TestIncomplete) as ctx:
+                rollup.fetch_open_pr_work_items(
+                    REPO, incomplete_cls=TestIncomplete
+                )
+        self.assertIn("3,000-file", str(ctx.exception))
+
+    def test_2999_files_under_ceiling_passes(self) -> None:
+        import work_item_rollup_inheritance as rollup
+        from unittest import mock
+
+        class TestIncomplete(RuntimeError):
+            pass
+
+        def fake_api(api_path: str, *, incomplete_cls: type[Exception], **_kwargs):
+            if api_path.startswith(f"/repos/{REPO}/pulls?"):
+                return [
+                    {
+                        "number": 4002,
+                        "base": {"sha": "a" * 40},
+                        "head": {"sha": "b" * 40},
+                    }
+                ]
+            if api_path.startswith(f"/repos/{REPO}/pulls/4002/files?"):
+                if "page=30" in api_path:
+                    return [
+                        {"filename": f"docs/last_{i}.md", "status": "modified"}
+                        for i in range(99)
+                    ]
+                return [
+                    {"filename": f"docs/file_{i}.md", "status": "modified"}
+                    for i in range(100)
+                ]
+            raise AssertionError(f"unexpected API path: {api_path}")
+
+        with mock.patch.object(rollup, "github_api_json", side_effect=fake_api):
+            result = rollup.fetch_open_pr_work_items(
+                REPO, incomplete_cls=TestIncomplete
+            )
+        self.assertEqual(result, {4002: set()})
+
+    def test_modified_manifest_introducing_aid_is_detected(self) -> None:
+        import base64
+        import work_item_rollup_inheritance as rollup
+        from unittest import mock
+
+        class TestIncomplete(RuntimeError):
+            pass
+
+        base_sha = "1" * 40
+        head_sha = "2" * 40
+        manifest_path = "14-ai-development/work-items/AID-2027-966/manifest.yaml"
+
+        def b64(content: str) -> dict:
+            return {
+                "encoding": "base64",
+                "content": base64.b64encode(content.encode("utf-8")).decode("ascii"),
+            }
+
+        def fake_api(api_path: str, *, incomplete_cls: type[Exception], **_kwargs):
+            if api_path.startswith(f"/repos/{REPO}/pulls?"):
+                return [
+                    {
+                        "number": 4003,
+                        "base": {"sha": base_sha},
+                        "head": {"sha": head_sha},
+                    }
+                ]
+            if api_path.startswith(f"/repos/{REPO}/pulls/4003/files?"):
+                return [{"filename": manifest_path, "status": "modified"}]
+            if f"/contents/{manifest_path}?ref={base_sha}" in api_path:
+                return b64("title: stub without work_item_id\n")
+            if f"/contents/{manifest_path}?ref={head_sha}" in api_path:
+                return b64("work_item_id: AID-2027-966\ntitle: introduced\n")
+            raise AssertionError(f"unexpected API path: {api_path}")
+
+        with mock.patch.object(rollup, "github_api_json", side_effect=fake_api):
+            result = rollup.fetch_open_pr_work_items(
+                REPO, incomplete_cls=TestIncomplete
+            )
+        self.assertEqual(result, {4003: {"AID-2027-966"}})
+
+    def test_modified_manifest_without_new_aid_is_ignored(self) -> None:
+        import base64
+        import work_item_rollup_inheritance as rollup
+        from unittest import mock
+
+        class TestIncomplete(RuntimeError):
+            pass
+
+        base_sha = "3" * 40
+        head_sha = "4" * 40
+        manifest_path = "14-ai-development/work-items/AID-2027-967/manifest.yaml"
+
+        def b64(content: str) -> dict:
+            return {
+                "encoding": "base64",
+                "content": base64.b64encode(content.encode("utf-8")).decode("ascii"),
+            }
+
+        def fake_api(api_path: str, *, incomplete_cls: type[Exception], **_kwargs):
+            if api_path.startswith(f"/repos/{REPO}/pulls?"):
+                return [
+                    {
+                        "number": 4004,
+                        "base": {"sha": base_sha},
+                        "head": {"sha": head_sha},
+                    }
+                ]
+            if api_path.startswith(f"/repos/{REPO}/pulls/4004/files?"):
+                return [{"filename": manifest_path, "status": "modified"}]
+            if f"/contents/{manifest_path}?ref={base_sha}" in api_path:
+                return b64("work_item_id: AID-2027-967\nstatus: IN_PROGRESS\n")
+            if f"/contents/{manifest_path}?ref={head_sha}" in api_path:
+                return b64("work_item_id: AID-2027-967\nstatus: COMPLETED\n")
+            raise AssertionError(f"unexpected API path: {api_path}")
+
+        with mock.patch.object(rollup, "github_api_json", side_effect=fake_api):
+            result = rollup.fetch_open_pr_work_items(
+                REPO, incomplete_cls=TestIncomplete
+            )
+        self.assertEqual(result, {4004: set()})
+
+    def test_modified_manifest_missing_sha_fails_closed(self) -> None:
+        import work_item_rollup_inheritance as rollup
+        from unittest import mock
+
+        class TestIncomplete(RuntimeError):
+            pass
+
+        manifest_path = "14-ai-development/work-items/AID-2027-968/manifest.yaml"
+
+        def fake_api(api_path: str, *, incomplete_cls: type[Exception], **_kwargs):
+            if api_path.startswith(f"/repos/{REPO}/pulls?"):
+                return [{"number": 4005}]
+            if api_path.startswith(f"/repos/{REPO}/pulls/4005/files?"):
+                return [{"filename": manifest_path, "status": "modified"}]
+            raise AssertionError(f"unexpected API path: {api_path}")
+
+        with mock.patch.object(rollup, "github_api_json", side_effect=fake_api):
+            with self.assertRaises(TestIncomplete):
+                rollup.fetch_open_pr_work_items(
+                    REPO, incomplete_cls=TestIncomplete
+                )
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
