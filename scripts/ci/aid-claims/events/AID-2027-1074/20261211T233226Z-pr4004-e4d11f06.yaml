@@ -1,0 +1,13 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261211T233226Z-pr4004-e4d11f06
+work_item_id: AID-2027-1074
+actor: oahcom
+created_at: '2026-12-11T23:32:26Z'
+reason: 'Bind AID-2027-1074 claim to PR #4004 (Issue #1831, branch fix/issue-1831-stale-claim-ref-lifecycle;
+  base release/2026-12-12)'
+related_pr: 4004
+claim_ref_sha: 80b22c238d750faca65e74e91571a1dcad74e234
+issue_number: 1831
+source_branch: fix/issue-1831-stale-claim-ref-lifecycle
+repository: oahcom/AiMemoryBrainArchitecture
