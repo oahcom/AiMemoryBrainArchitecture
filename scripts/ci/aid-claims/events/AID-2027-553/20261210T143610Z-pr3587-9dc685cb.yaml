@@ -1,9 +1,11 @@
 schema_version: 2
-work_item_id: AID-2027-553
-event_type: PR_BOUND
-actor: oahcom
+event_type: "PR_BOUND"
+work_item_id: "AID-2027-553"
+actor: "oahcom"
 created_at: "2026-12-10T14:36:10Z"
 reason: "Bind pull request #3587 to the existing create-only A claim so the uniqueness gate can attribute the introduction."
 related_pr: 3587
 pull_request_number: 3587
+issue_number: null
+source_branch: "arch/pr3244-s2-schema-versioning-fail-closed-migration"
 claim_ref_sha: "ef63b99f8fc9c9c4a9bf687d98ebf0b66be8a8d8"
