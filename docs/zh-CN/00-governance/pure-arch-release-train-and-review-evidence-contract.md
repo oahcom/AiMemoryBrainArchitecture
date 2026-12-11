@@ -43,7 +43,7 @@ document_metadata:
 # 纯架构三层发布列车、双轮冷启动审查证据与基线提示词对齐契约
 
 - 源规范：[规范性原文](../../../00-governance/pure-arch-release-train-and-review-evidence-contract.md)
-- 源版本：bed06608d9fd15ef096e2c14408e25851799d4d5
+- 源版本：6d711195cecff130a6d52a0f348cd0c3e6312746
 - 英文镜像：[Pure-Architecture Release Train, Cold-Start Review Evidence, and Baseline Prompt Alignment Contract](../../en/00-governance/pure-arch-release-train-and-review-evidence-contract.md)
 
 **权威与范围：** 本契约位于 `00-governance/`，追踪 Issue #3401（关联 #1865）。**Owner A（Architecture Authority）** 与 **`META_GOV`（Release Governance）** 共同主责；高危 **Forget / Fence / Auth** 域变更 MUST 具备独立的 **Owner D + Owner I** 联合双批。本契约严格保持 24 条架构不变量（`I-01`–`I-24`）。

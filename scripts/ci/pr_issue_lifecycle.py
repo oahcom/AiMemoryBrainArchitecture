@@ -229,8 +229,13 @@ class GitHubIssueClient:
             page += 1
     def list_commits_between(self, base: str, head: str, max_pages: int = COMMITS_FALLBACK_MAX_PAGES) -> list[str]:
         base_lc, head_lc = base.lower(), head.lower()
+        if base_lc == head_lc:
+            return []
+        frontier: set[str] = {head_lc}
+        base_ancestors: set[str] = {base_lc}
+        visited: set[str] = set()
         shas: list[str] = []
-        seen: set[str] = set()
+        base_seen = False
         for page in range(1, max_pages + 1):
             batch = self._request("GET", f"/commits?sha={urlparse.quote(head_lc, safe='')}&per_page=100&page={page}")
             if not isinstance(batch, list):
@@ -238,17 +243,43 @@ class GitHubIssueClient:
             if not batch:
                 break
             for item in batch:
-                sha = str((item or {}).get("sha") or "").strip().lower()
+                if not isinstance(item, Mapping):
+                    raise GitHubAPIError(f"GitHub API returned a non-object commit entry for /commits?sha={head_lc}")
+                sha = str(item.get("sha") or "").strip().lower()
                 if not SHA_RE.fullmatch(sha):
                     continue
-                if sha == base_lc:
-                    return shas
-                if sha not in seen:
-                    seen.add(sha)
+                raw_parents = item.get("parents")
+                if not isinstance(raw_parents, list):
+                    raise GitHubAPIError(f"GitHub API commit {sha} missing parents list for /commits?sha={head_lc}")
+                parent_shas = [
+                    p_sha
+                    for p in raw_parents
+                    if isinstance(p, Mapping)
+                    and SHA_RE.fullmatch(p_sha := str(p.get("sha") or "").strip().lower())
+                ]
+                if sha in base_ancestors:
+                    if sha == base_lc:
+                        base_seen = True
+                    base_ancestors.update(parent_shas)
+                    frontier.discard(sha)
+                    frontier.difference_update(parent_shas)
+                elif sha in frontier:
+                    frontier.remove(sha)
+                    visited.add(sha)
                     shas.append(sha)
+                    for p_sha in parent_shas:
+                        if p_sha == base_lc:
+                            base_seen = True
+                        if p_sha not in base_ancestors and p_sha not in visited:
+                            frontier.add(p_sha)
+                if not frontier and base_seen:
+                    return shas
             if len(batch) < 100:
                 break
-        raise ValidationError(f"GitHub /commits fallback could not reach base {base_lc} from {head_lc} within {max_pages} pages ({len(shas)} commits scanned)")
+        raise ValidationError(
+            f"GitHub /commits fallback could not close frontier from {head_lc} to base {base_lc} "
+            f"within {max_pages} pages ({len(shas)} commits collected, {len(frontier)} unclosed, base_seen={base_seen})"
+        )
     def remove_label(self, n: int, label: str) -> None:
         self._request("DELETE", f"/issues/{n}/labels/{urlparse.quote(label, safe='')}", ignore=("http error 404",))
 
@@ -310,6 +341,10 @@ def _sync_push(client: GitHubIssueClient, payload: Mapping[str, object], branch:
         if total_commits > len(shas):
             if status == "ahead":
                 shas = client.list_commits_between(before, after)
+                if len(shas) < total_commits:
+                    raise ValidationError(
+                        f"GitHub /commits fallback returned {len(shas)} commits for {before}...{after}, fewer than expected total_commits={total_commits}"
+                    )
             else:
                 raise ValidationError(f"GitHub Compare API truncated commit range for {before}...{after} (status={status!r}): returned {len(shas)} of {total_commits} commits")
     else:

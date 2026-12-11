@@ -334,9 +334,13 @@ class LifecycleTestSuite(unittest.TestCase):
 
         # 2) Direct GitHubIssueClient.list_commits_between paginated walk succeeds on page 3.
         rev = list(reversed(shas))
-        p1 = json.dumps([{"sha": s} for s in rev[:100]]).encode()
-        p2 = json.dumps([{"sha": s} for s in rev[100:200]]).encode()
-        p3 = json.dumps([{"sha": s} for s in rev[200:]] + [{"sha": before_sha}, {"sha": "9" * 40}]).encode()
+        rev_nodes = [
+            {"sha": rev[i], "parents": [{"sha": rev[i + 1] if i + 1 < len(rev) else before_sha}]}
+            for i in range(len(rev))
+        ]
+        p1 = json.dumps(rev_nodes[:100]).encode()
+        p2 = json.dumps(rev_nodes[100:200]).encode()
+        p3 = json.dumps(rev_nodes[200:] + [{"sha": before_sha, "parents": [{"sha": "9" * 40}]}, {"sha": "9" * 40, "parents": []}]).encode()
         resps = []
         for raw in (p1, p2, p3):
             m = mock.MagicMock()
@@ -348,13 +352,58 @@ class LifecycleTestSuite(unittest.TestCase):
             self.assertEqual(walked, rev)
 
         # 3) Over-budget fallback (base not reached within max_pages) must fail closed with ValidationError.
-        full_page = json.dumps([{"sha": f"{i:040x}"} for i in range(1000, 1100)]).encode()
+        over_shas = [after_sha] + [f"{i:040x}" for i in range(1000, 1199)]
+        over_nodes = [{"sha": over_shas[i], "parents": [{"sha": over_shas[i + 1] if i + 1 < len(over_shas) else "8" * 40}]} for i in range(len(over_shas))]
         m_over1, m_over2 = mock.MagicMock(), mock.MagicMock()
-        m_over1.__enter__.return_value.read.return_value = full_page
-        m_over2.__enter__.return_value.read.return_value = full_page
+        m_over1.__enter__.return_value.read.return_value = json.dumps(over_nodes[:100]).encode()
+        m_over2.__enter__.return_value.read.return_value = json.dumps(over_nodes[100:]).encode()
         with mock.patch("scripts.ci.pr_issue_lifecycle.urlreq.urlopen", side_effect=[m_over1, m_over2]):
-            with self.assertRaisesRegex(lc.ValidationError, "could not reach base"):
+            with self.assertRaisesRegex(lc.ValidationError, "could not close frontier"):
                 lc.GitHubIssueClient(REPO, token="tok").list_commits_between(before_sha, after_sha, max_pages=2)
+
+    def test_list_commits_between_nonlinear_merge_timestamp_inversion_and_incomplete_fail_closed(self):
+        base_a = "a" * 40
+        base_b = "b" * 40
+        m1 = "1" * 40
+        m2 = "2" * 40
+
+        # Timestamp-inverted order: [M2 (parents=[B, M1]), B (base), M1 (parents=[B])] must NOT drop M1.
+        inverted_page = json.dumps([
+            {"sha": m2, "parents": [{"sha": base_b}, {"sha": m1}]},
+            {"sha": base_b, "parents": [{"sha": base_a}]},
+            {"sha": m1, "parents": [{"sha": base_b}]},
+        ]).encode()
+        r_inv = mock.MagicMock()
+        r_inv.__enter__.return_value.read.return_value = inverted_page
+        with mock.patch("scripts.ci.pr_issue_lifecycle.urlreq.urlopen", return_value=r_inv):
+            walked = lc.GitHubIssueClient(REPO, token="tok").list_commits_between(base_b, m2, max_pages=5)
+            self.assertEqual(walked, [m2, m1])
+
+        # Unclosed frontier (M1 missing after B is seen) must fail closed.
+        unclosed_page = json.dumps([
+            {"sha": m2, "parents": [{"sha": base_b}, {"sha": m1}]},
+            {"sha": base_b, "parents": [{"sha": base_a}]},
+        ]).encode()
+        r_unclosed = mock.MagicMock()
+        r_unclosed.__enter__.return_value.read.return_value = unclosed_page
+        with mock.patch("scripts.ci.pr_issue_lifecycle.urlreq.urlopen", return_value=r_unclosed):
+            with self.assertRaisesRegex(lc.ValidationError, "could not close frontier"):
+                lc.GitHubIssueClient(REPO, token="tok").list_commits_between(base_b, m2, max_pages=5)
+
+        # _sync_push must fail closed if fallback returns fewer commits than total_commits.
+        pc_short = FakeIssueClient()
+        pc_short.compare_response = {"status": "ahead", "total_commits": 260, "commits": [{"sha": m2}]}
+        pc_short.commits_between_response = [m2, m1]
+        payload = {
+            "ref": "refs/heads/release/2026-12-12",
+            "before": base_b,
+            "after": m2,
+            "forced": False,
+            "commits": [{"id": m2}],
+            "head_commit": {"id": m2},
+        }
+        rc = run_main(payload, {"GITHUB_EVENT_NAME": "push", "GITHUB_TOKEN": "t", "GITHUB_REPOSITORY": REPO}, pc_short)
+        self.assertEqual(rc, 1)
 
 if __name__ == "__main__":
     unittest.main()

@@ -43,7 +43,7 @@ document_metadata:
 # Pure-Architecture Release Train, Cold-Start Review Evidence, and Baseline Prompt Alignment Contract
 
 - Source: [Normative source specification](../../../00-governance/pure-arch-release-train-and-review-evidence-contract.md)
-- Source revision: bed06608d9fd15ef096e2c14408e25851799d4d5
+- Source revision: 6d711195cecff130a6d52a0f348cd0c3e6312746
 - Chinese counterpart: [纯架构三层发布列车、双轮冷启动审查证据与基线提示词对齐契约](../../zh-CN/00-governance/pure-arch-release-train-and-review-evidence-contract.md)
 
 **Authority & Scope:** Governance contract under `00-governance/` tracking Issue #3401 (related: #1865). **Owner A (Architecture Authority)** and **`META_GOV` (Release Governance)** hold primary ownership; high-risk **Forget / Fence / Auth** changes MUST carry independent **Owner D + Owner I** dual approval. This contract strictly preserves the 24 architecture invariants (`I-01`–`I-24`).
