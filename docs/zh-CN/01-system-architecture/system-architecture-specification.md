@@ -138,7 +138,7 @@ Agent / Environment → Event Ingress（事件接收）→ Durable Event Log（�
 
 ### 5.2 从记忆到推理上下文
 
-Agent Telemetry（Agent 遥测）→ Protocol Gateway（协议网关）→ Memory Observer（记忆观察器）→ Activation & Retrieval（激活与检索）→ Context Planner / Editor（上下文规划/编辑）→ Versioned Change Set（带版本的变更集）→ Adapter → Next Inference Boundary（下一次推理边界）→ Acknowledgement（确认）
+Agent Telemetry（Agent 遥测）→ Protocol Gateway（协议网关）→ Memory Observer（Owner F 子组件 / 记忆观察器）→ Activation & Retrieval（激活与检索）→ Context Planner / Editor（上下文规划/编辑）→ Versioned Change Set（带版本的变更集）→ Adapter → Next Inference Boundary（下一次推理边界）→ Acknowledgement（确认）
 
 ### 5.3 治理路径
 
@@ -160,7 +160,7 @@ Brain 使用结构化遥测作为判断任务状态和潜在记忆需求的证�
 
 规范遥测可以包含 Task State、Intent、Plan Summary、Active Entities、Pending Actions、Observations、Outcomes、Uncertainty、Risk Signals 和 Environment State Deltas。
 
-Intent 和 Plan 字段描述未来或计划状态，不是结果证据。激活策略由 Brain 拥有；Adapter 将 Agent 原生信号映射到规范 Schema。
+Intent 和 Plan 字段描述未来或计划状态，不是结果证据。激活策略由 Brain 拥有；Adapter 将 Agent 原生信号映射到规范 Schema。依据 Owner 裁定 D-9（`#1181`），**Memory Observer** 是 **Owner F（Memory Runtime）** 的命名子组件（既非独立 Owner，亦非仅供图示使用的简称），消费规范化遥测、观察到的状态变更、检索/激活触发及新鲜度/不确定性信号，并仅向 F 的排序/激活路径（瞬时信号）及 E 的正常 Event 入口（会改变权威记忆的持久化观察）发射有界信号；其不得（MUST NOT）自行持久化 Event、推断事实、铸造规范 ID、提交 Canonical Memory、修改 `ContextVersion` 或签发投递（`observer_emits_no_canonical_write`）。
 
 **CANDIDATE（候选）：** 在 Agent 工作期间进行异步预激活，并在高影响或不可逆动作前进行同步检查。触发阈值和评分权重仍需验证。
 

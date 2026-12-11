@@ -68,7 +68,6 @@ flowchart TB
   end
   subgraph Integration["Integration boundary"]
     GW[Protocol Gateway / BMCP]
-    OBS[Memory Observer]
   end
   subgraph Compiler["Memory Compiler"]
     ING[Event Ingestion]
@@ -83,6 +82,7 @@ flowchart TB
     ENT[Entity & Relation Manager]
   end
   subgraph Runtime["Memory Runtime"]
+    OBS[Memory Observer (Owner F)]
     RET[Retrieval]
     ACT[Activation Policy]
     MCM[Memory Context Manager]
@@ -109,6 +109,7 @@ flowchart TB
   INF <--> STORE
   INF <--> RET
   OBS --> ACT
+  OBS -. durable observation route .-> ING
   RET --> ACT --> MCM --> SYNC --> GW
   SYNC <--> AA
   SK <--> AG
@@ -132,7 +133,7 @@ The diagram shows logical dependencies, not mandatory synchronous calls. Governa
 |---|---|---|---|---|
 | Protocol Gateway / BMCP | Authenticated messages, capability profile, protocol version | Validated normalized request, protocol error, negotiated capability | Protocol session/negotiation state if specified | Interpret semantic truth or own memory |
 | Event Ingestion | Authorized event envelope, scope, source, idempotency key | Durable receipt, Event reference, processing status | Acceptance/idempotency record and ingress state | Wait for LLM compilation before durable acceptance |
-| Memory Observer | Structured telemetry, stream sequence, freshness | Normalized task/environment signals and observation events | Observer cursor/derived state only | Inspect private Agent internals or infer outcomes from plans |
+| Memory Observer (subcomponent of Memory Runtime / Owner F) | Normalized telemetry, observed state changes, retrieval/activation triggers, freshness and uncertainty signals | Bounded signals to F activation/ranking (transient) and E normal Event ingress route (durable memory-producing observations); never canonical writes | Observer cursor/derived state only (no canonical Memory, Event, or ContextVersion authority) | Persist Events of its own authority, infer facts, mint canonical IDs, commit canonical Memory, mutate ContextVersion, issue deliveries (`observer_emits_no_canonical_write`), inspect private Agent internals, or infer outcomes from plans |
 | Extraction & Normalization | Accepted Event/source reference | Candidate Memory/Claim proposals and extraction metadata | Processing checkpoint, not canonical truth | Directly bypass canonical lifecycle |
 | Evidence & Provenance | Candidate claims, source spans/references, derivation steps | Evidence links, provenance graph/records | Evidence/provenance records under Brain contract | Invent unsupported evidence |
 | Consolidation & Conflict | Candidate claims, canonical candidates, evidence | Consolidation proposal, conflict set, resolution proposal | Work-item state; not final canonical authority unless delegated explicitly | Silently overwrite conflicting claims |

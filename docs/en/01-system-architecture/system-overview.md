@@ -136,7 +136,7 @@ These states are distinct:
 Acceptance does not mean a memory has been formed, and compilation does not mean indexing has completed.
 
 ### 4.3 Memory Runtime — serving memory during interaction
-It retrieves candidate memories, evaluates activation value, maintains bounded working sets, and provides recommendations to the Context Manager. Runtime does not own Canonical Memory or Context Version authority.
+It observes normalized telemetry through its named **Memory Observer** subcomponent (Owner F, D-9 / Issue `#1181`), retrieves candidate memories, evaluates activation value, maintains bounded working sets, and provides recommendations to the Context Manager. Durable, memory-producing observations route to Owner E's normal Event ingress, while transient interaction-time signals stay inside F/G. Neither Runtime nor Memory Observer owns Canonical Memory, Event persistence, or Context Version authority (`observer_emits_no_canonical_write`).
 
 ### 4.4 Memory Context — the memory view needed for a task
 It is neither the entire memory database nor the full prompt. It is a scoped, versioned set of memories assembled by the Brain for an Agent, task, environment, permission context, and budget. The Brain applies Add, Update, Remove, Replace, Reorder, and Compact operations to the region it manages. Changes take effect at the agreed next inference-context assembly boundary.
@@ -173,6 +173,8 @@ Available to Memory Runtime
 Agent Telemetry (task and environment signals)
         ↓
 BMCP
+        ↓
+Memory Observer (Owner F subcomponent; bounded signals only)
         ↓
 Retrieval & Activation
         ↓

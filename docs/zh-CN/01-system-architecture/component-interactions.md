@@ -77,7 +77,6 @@ flowchart TB
   end
   subgraph Integration["集成边界"]
     GW[Protocol Gateway / BMCP]
-    OBS[Memory Observer]
   end
   subgraph Compiler["Memory Compiler"]
     ING[Event Ingestion]
@@ -92,6 +91,7 @@ flowchart TB
     ENT[Entity & Relation Manager]
   end
   subgraph Runtime["Memory Runtime"]
+    OBS[Memory Observer (Owner F)]
     RET[Retrieval]
     ACT[Activation Policy]
     MCM[Memory Context Manager]
@@ -118,6 +118,7 @@ flowchart TB
   INF <--> STORE
   INF <--> RET
   OBS --> ACT
+  OBS -. 持久化观察路由 .-> ING
   RET --> ACT --> MCM --> SYNC --> GW
   SYNC <--> AA
   SK <--> AG
@@ -141,7 +142,7 @@ flowchart TB
 |---|---|---|---|---|
 | Protocol Gateway / BMCP | 已认证消息、能力配置、协议版本 | 已校验的规范化请求、协议错误、协商后的能力 | 若有定义，则拥有协议 Session/协商状态 | 判断语义真伪或拥有记忆 |
 | Event Ingestion | 已授权事件信封、Scope、来源、幂等键 | 持久化 Receipt、Event 引用、处理状态 | 接收/幂等记录和入口状态 | 为等待 LLM 编译而延迟可靠接收 |
-| Memory Observer | 结构化遥测、流序号、新鲜度 | 规范化任务/环境信号和观察事件 | 仅 Observer Cursor/派生状态 | 检查 Agent 私有内部状态，或从计划推断结果 |
+| Memory Observer（Memory Runtime / Owner F 命名子组件） | 规范化遥测、观察到的状态变更、检索/激活触发信号、新鲜度与不确定性信号 | 面向 F 激活/排序的有界瞬时信号，以及路由至 E 正常 Event 入口的持久化记忆观察信号；绝不执行规范写入 | 仅 Observer Cursor/派生状态（不拥有 Canonical Memory、Event 或 ContextVersion 权威） | 自行持久化 Event、推断事实、铸造规范 ID、提交 Canonical Memory、修改 ContextVersion、签发投递（`observer_emits_no_canonical_write`）、检查 Agent 私有内部状态或从计划推断结果 |
 | Extraction & Normalization | 已接收 Event/来源引用 | Candidate Memory/Claim 提案及提取元数据 | 处理检查点，不是 Canonical Truth | 绕过 Canonical Lifecycle |
 | Evidence & Provenance | 候选命题、来源片段/引用、派生步骤 | Evidence 链接、Provenance 图/记录 | Brain 契约下的 Evidence/Provenance 记录 | 编造没有依据的 Evidence |
 | Consolidation & Conflict | 候选命题、Canonical 候选、Evidence | 巩固提案、ConflictSet、解决方案提案 | Work Item 状态；除非明确委托，否则不拥有最终 Canonical 权威 | 静默覆盖冲突命题 |

@@ -92,7 +92,7 @@ flowchart LR
   subgraph BrainSide["Memory Brain 域"]
     PG[BMCP Integration Gateway]
     T[Telemetry Normalization]
-    O[Memory Observer]
+    O[Memory Observer (Owner F)]
     R[Retrieval and Activation]
     C[Memory Context Manager]
     S[Context Synchronization]
@@ -107,7 +107,7 @@ flowchart LR
 
 **DECIDED — Brain 拥有：**
 - Canonical Memory 语义、身份、生命周期、Provenance 和 Governance。
-- Memory 选择与激活策略。
+- 运行时观察（`Memory Observer`，Owner F / Memory Runtime 命名子组件，依 D-9 / `#1181` 仅发射有界信号，严禁规范写入或修改 `ContextVersion`，`observer_emits_no_canonical_write`）、Memory 选择与激活策略。
 - 每个受管 Memory Context 的权威版本序列。
 - Brain 资源的 Scope 与 Permission 决策。
 
@@ -144,6 +144,7 @@ Adapter 不拥有 Canonical Memory、Activation Policy 或权威 Context Version
 | 规划和行动选择 | — | 主责 | — | — |
 | Telemetry 来源 | 消费 | 主责 | 映射 | 提供观察 |
 | Telemetry 语义 | 定义 | 提供 | 映射 | 提供观察 |
+| 运行时观察（Memory Observer，Owner F） | 主责（Owner F 子组件；仅发有界信号；持久化记忆观察路由至 E 正常入口） | — | 传输规范化遥测 | 提供观察 |
 | Retrieval 和 Activation | 主责 | 可请求 | 传输 | — |
 | Context Version 权威 | 主责 | — | 跟踪 Applied Version | — |
 | Inference Context 应用 | 定义目标 | 发起 Inference | 执行 | — |

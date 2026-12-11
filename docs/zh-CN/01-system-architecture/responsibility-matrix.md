@@ -81,7 +81,7 @@ document_metadata:
 | Evidence | Owner E | Owner B、Owner I、Owner D | Owner E 管理证据/来源链生产；Owner B 定义语义引用；Owner I 管理策略/授权；Owner D 拥有规范生命周期。 |
 | Consolidation | Owner E | Owner B、Owner D、Owner I | Owner E 转换候选项；Owner B 拥有语义；Owner D 拥有规范提交/生命周期；Owner I 提供策略约束。 |
 | Retrieval | Owner F | Owner D、Owner B、Owner G | Owner F 拥有检索；Owner D 仍是 Canonical 权威；Owner B 定义语义；Owner G 拥有 Context 边界。 |
-| Activation | Owner F | Owner G、Owner C、Owner D | Owner F 拥有激活策略；Owner G 拥有 Context Version 权威；Owner C 负责 Agent 边界集成；Owner D 拥有规范状态。 |
+| Activation | Owner F | Owner G、Owner C、Owner D | Owner F 拥有激活策略及其命名子组件 `Memory Observer`（D-9 / `#1181`，仅向 F/G 发射有界瞬时信号，并将持久化记忆观察路由至 E 正常 Event 入口，严禁规范写入，`observer_emits_no_canonical_write`）；Owner G 拥有 Context Version 权威；Owner C 负责 Agent 边界遥测映射；Owner D 拥有规范状态。 |
 | MCM | Owner G | Owner F、Owner D、Owner C、Owner H | Owner G 拥有 Memory Context 语义/版本；Owner F 提供检索/激活输入；Owner D 拥有 Canonical 身份；Owner C/Owner H 执行 Adapter/协议边界。 |
 | Sync | 联合：Owner G（交付意图/状态）、Owner H（Wire 与 ACK 语义）、Owner C（Agent 侧应用） | Owner D、Owner F | 整条路径不存在单一 Owner。Owner G 不拥有 BMCP Wire 语义；Owner H 不拥有 Context 含义；Owner C 不选择 Canonical Memory。 |
 | Governance | Owner I | Owner D 及所有执行 Owner | Owner I 拥有全局授权、Retention/Legal Hold、外部副本策略、目标清单和完成标准；各 Owner 执行本地约束；Owner D 拥有 Canonical Forget 机制。 |
@@ -97,7 +97,7 @@ document_metadata:
 4. Context Manager 拥有 Context Version 权威；Synchronization Engine 负责 Delivery 跟踪，不拥有 Context 语义。
 5. Canonical Store 拥有持久化机制；Domain Model 拥有语义和有效性规则。
 6. Compiler 负责提出和转换记忆；Canonical Lifecycle Policy 决定候选内容是否以及如何成为权威记忆资产。
-7. Retrieval 返回候选及证据；Activation Policy 决定候选是否进入 Context。
+7. Retrieval 返回候选及证据；Memory Observer（Owner F 的命名子组件，而非独立 Owner）仅发射有界运行时观察信号，不得自行持久化 Event、推断事实、铸造规范 ID、提交 Canonical Memory 或修改 ContextVersion；Activation Policy 决定候选是否进入 Context。
 8. Agent Adapter 在推理边界应用 Context，但不成为记忆选择或 Canonical Memory 的权威。
 9. 幂等性职责分层：Event Ingestion 负责入站去重和原始 Receipt 语义；Event Store 负责 Event 与编译意图的原子持久化；Consistency/Recovery 负责跨组件重放、协调和恢复。精确幂等身份字段仍由专门的幂等契约规定，本文不重新定义。
 

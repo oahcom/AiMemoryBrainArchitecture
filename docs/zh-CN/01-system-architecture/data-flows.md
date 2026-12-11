@@ -139,7 +139,7 @@ sequenceDiagram
   participant A as Agent
   participant AD as Agent Adapter
   participant G as BMCP Gateway
-  participant O as Memory Observer
+  participant O as Memory Observer (Owner F)
   participant R as Retrieval Engine
   participant P as Activation Policy
   participant M as MCM
@@ -164,7 +164,7 @@ sequenceDiagram
 
 ### 4.1 Telemetry 到 Context 的语义
 
-Telemetry 是关于 Agent 所报告状态的证据，不是 Brain 对 Agent 的直接内省。Brain 可以更新任务/环境模型并评估记忆需求，但不能仅凭 Plan 或 Pending Action 字段推断意图中的动作已经发生。
+Telemetry 是关于 Agent 所报告状态的证据，不是 Brain 对 Agent 的直接内省。Brain 可以更新任务/环境模型并评估记忆需求，但不能仅凭 Plan 或 Pending Action 字段推断意图中的动作已经发生。`Memory Observer` 是 Owner F（`Memory Runtime`，D-9 / Issue `#1181`）的命名子组件而非独立 Owner：瞬时交互期信号仅留在 F/G 内且不持久化为 Event，会改变权威记忆的持久化观察则通过正常入口路由至 Owner E 的 Event Ingress。Memory Observer 仅发射有界信号，不得（MUST NOT）自行持久化 Event、推断事实、铸造规范 ID、提交 Canonical Memory、修改 `ContextVersion` 或签发投递（`observer_emits_no_canonical_write`）。
 
 **CANDIDATE：** 普通任务进展期间异步预激活；对声明的高影响/高风险状态转换进行同步 Preflight Recall。阈值和触发类别仍需验证，本文不固定评分权重。
 
