@@ -110,57 +110,16 @@ jobs:
             tests.ci.fast_track.test_owner_ack_validator \
             tests.ci.fast_track.test_owner_ack_validator_p1 \
             -v
-
-      # Isolated PR-head checkout solely for workflow regression tests:
-      # Keeps the root workspace strictly on the trusted base commit for
-      # owner_ack_validator.py (P1-7), while ensuring PR-head edits to
-      # .github/workflows/fast-track-owner-ack.yml and
-      # tests/ci/fast_track/test_owner_ack_workflow.py execute unconditionally
-      # on every normal PR run without any existence-guard silent skip.
-      - name: Check out PR head for isolated workflow regression tests
-        if: steps.base_check.outputs.validator_on_base == 'true'
-        uses: actions/checkout@v4
-        with:
-          ref: ${{ steps.pr_meta.outputs.head_sha || github.sha }}
-          path: _pr_head_workflow_test
-          persist-credentials: false
-
-      - name: Run Fast-Track workflow regression tests (isolated PR head)
-        if: steps.base_check.outputs.validator_on_base == 'true'
-        working-directory: _pr_head_workflow_test
-        run: |
-          python3 -m unittest \
-            tests.ci.fast_track.test_owner_ack_workflow \
-            -v
-
-      # Bootstrap-only path: when the PR base branch does not yet contain the
-      # fast-track validator (i.e. the bootstrap PR introducing it), check out
-      # the PR head into an isolated directory solely to execute unit tests.
-      # Live Owner ACK evaluation remains disabled (P1-7 fail-closed) until the
-      # validator is merged onto the trusted base branch.
-      - name: Check out PR head for bootstrap unit tests only
-        if: steps.base_check.outputs.validator_on_base != 'true'
-        uses: actions/checkout@v4
-        with:
-          ref: ${{ steps.pr_meta.outputs.head_sha || github.sha }}
-          path: _bootstrap_head
-          persist-credentials: false
-
-      - name: Run Fast-Track unit tests (bootstrap PR head)
-        if: steps.base_check.outputs.validator_on_base != 'true'
-        working-directory: _bootstrap_head
-        run: |
-          python3 -m unittest \
-            tests.ci.fast_track.test_path_owner_resolver \
-            tests.ci.fast_track.test_owner_ack_validator \
-            tests.ci.fast_track.test_owner_ack_validator_p1 \
-            tests.ci.fast_track.test_owner_ack_workflow \
-            -v
+          if [ -f "tests/ci/fast_track/test_owner_ack_workflow.py" ]; then
+            python3 -m unittest \
+              tests.ci.fast_track.test_owner_ack_workflow \
+              -v
+          fi
 
       - name: Skip live Owner ACK evaluation during bootstrap (P1-7)
         if: steps.base_check.outputs.validator_on_base != 'true'
         run: |
-          echo "Bootstrap mode: scripts/ci/fast_track/owner_ack_validator.py is not yet on base commit; unit tests passed on PR head while live Owner ACK verdict remains disabled per P1-7."
+          echo "Bootstrap mode: scripts/ci/fast_track/owner_ack_validator.py is not yet on trusted base commit; untrusted PR head is never checked out or executed in this privileged workflow and live Owner ACK verdict remains disabled per P1-7."
 
       - name: Run Owner ACK validator and update idempotent PR status comment
         if: steps.base_check.outputs.validator_on_base == 'true' && steps.pr_meta.outputs.is_release == 'true' && steps.pr_meta.outputs.pr_number != ''

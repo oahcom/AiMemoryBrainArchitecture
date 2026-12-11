@@ -36,7 +36,7 @@ class FastTrackOwnerAckWorkflowTests(unittest.TestCase):
         checkout_steps = [
             step for step in steps if str(step.get("uses", "")).startswith("actions/checkout@")
         ]
-        self.assertGreaterEqual(len(checkout_steps), 2)
+        self.assertEqual(len(checkout_steps), 1)
         for step in checkout_steps:
             with_cfg = step.get("with") or {}
             self.assertIs(
@@ -44,6 +44,25 @@ class FastTrackOwnerAckWorkflowTests(unittest.TestCase):
                 False,
                 f"Checkout step {step.get('name')!r} must set persist-credentials: false",
             )
+
+    def test_workflow_never_checks_out_or_executes_untrusted_pr_head(self) -> None:
+        steps = self.data["jobs"]["validate-fast-track-owner-ack"]["steps"]
+        for step in steps:
+            uses = str(step.get("uses", ""))
+            with_cfg = step.get("with") or {}
+            if uses.startswith("actions/checkout@"):
+                ref = str(with_cfg.get("ref", ""))
+                path = str(with_cfg.get("path", ""))
+                self.assertNotIn("head_sha", ref)
+                self.assertNotIn("pull_request.head", ref)
+                self.assertNotIn("_pr_head_workflow_test", path)
+                self.assertNotIn("_bootstrap_head", path)
+                self.assertIn("base_sha", ref)
+            wd = str(step.get("working-directory", ""))
+            self.assertNotIn("_pr_head_workflow_test", wd)
+            self.assertNotIn("_bootstrap_head", wd)
+        self.assertNotIn("_pr_head_workflow_test", self.raw)
+        self.assertNotIn("_bootstrap_head", self.raw)
 
     def test_no_run_step_interpolates_gha_expressions_or_masks_errors(self) -> None:
         steps = self.data["jobs"]["validate-fast-track-owner-ack"]["steps"]
