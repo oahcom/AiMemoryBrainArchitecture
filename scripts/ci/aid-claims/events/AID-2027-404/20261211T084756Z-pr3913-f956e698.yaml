@@ -1,0 +1,12 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261211T084756Z-pr3913-f956e698
+work_item_id: AID-2027-404
+actor: oahcom
+created_at: '2026-12-11T08:47:56Z'
+reason: 'Rollup PR #3913 absorbs closed predecessor PR claim (Track CH27)'
+related_pr: 3913
+claim_ref_sha: 5b6e52b983cc6b327f625f849975b572f1288a37
+issue_number: null
+source_branch: arch/e06-3098-coalescing-ann-phase1-bounds
+repository: oahcom/AiMemoryBrainArchitecture
