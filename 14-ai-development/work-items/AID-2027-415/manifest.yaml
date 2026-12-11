@@ -2,12 +2,7 @@ work_item_id: AID-2027-415
 title: "Issue #3737 (Wave SR24-01): Commit Cursor Contiguity, Anti-AUTOINCREMENT Authority Isolation & E/F/G Consumer Conformance Contract (Stage 1)"
 class: DOC
 risk: UNASSESSED
-risk_rationale: >-
-  Introduces a Draft/Candidate standalone normative architecture contract and
-  its synchronized EN/ZH-CN mirrors for Issue #3737 plus the 3-file AID-2027-415
-  Work Item bundle (6 files total). Defers Stage 2 cross-reference pointer
-  edits to a follow-up PR. Does not modify crates/**, scripts/**,
-  00-governance/**, or 14-ai-development/work-items/INDEX.md.
+risk_rationale: "Introduces a Draft/Candidate standalone normative architecture contract and its synchronized EN/ZH-CN mirrors for Issue #3737 plus the 3-file AID-2027-415 Work Item bundle (6 files total). Defers Stage 2 cross-reference pointer edits to a follow-up PR. Does not modify crates/**, scripts/**, 00-governance/**, or 14-ai-development/work-items/INDEX.md."
 status: IN_PROGRESS
 id_status: CLAIMED
 pull_request: 3776
@@ -15,17 +10,13 @@ branch: arch/issue-3737-commit-cursor-contiguity-contract
 sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: NOT_ASSIGNED
 acceptance_authority: NOT_ASSIGNED
-attribution: >-
-  Stage 1 standalone architecture specification and 1-to-1 Work Item
-  registration for Issue #3737 targeting release/2026-12-10.
-
+attribution: "Stage 1 standalone architecture specification and 1-to-1 Work Item registration for Issue #3737 targeting release/2026-12-11."
 date: "2026-12-10"
 repository: oahcom/AiMemoryBrainArchitecture
-base_branch: release/2026-12-10
-
+base_branch: release/2026-12-11
+base_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
 scope:
-  objective: >-
-    Normative design contract for CanonicalCommitCursor contiguity, anti-AUTOINCREMENT authority isolation, and E/F/G consumer conformance (Issue #3737 / Wave SR24-01)
+  objective: "Normative design contract for CanonicalCommitCursor contiguity, anti-AUTOINCREMENT authority isolation, and E/F/G consumer conformance (Issue #3737 / Wave SR24-01)"
   in_scope:
     - "03-memory-brain/commit-cursor-contiguity-and-consumer-conformance-contract.md"
     - "docs/en/03-memory-brain/commit-cursor-contiguity-and-consumer-conformance-contract.md"
@@ -39,17 +30,15 @@ scope:
   acceptance_criteria:
     - "Root spec and EN/ZH-CN mirrors satisfy GOV-DOC-001/002 metadata, Source revision pinning, and 1:1:1 RFC 2119 verb parity with 0 violations."
     - "All 6 changed files are explicitly declared in manifest.yaml and pass scripts/ci/check_work_item_documentation_links.py --tree HEAD with 0 violations."
-
 evidence:
   record: "14-ai-development/work-items/AID-2027-415/session-evidence.md"
   prompt: "14-ai-development/work-items/AID-2027-415/prompt-v1.md"
   session: "14-ai-development/work-items/AID-2027-415/session-evidence.md"
   implementation: NOT_APPLICABLE
-
 documentation:
   - path: "03-memory-brain/commit-cursor-contiguity-and-consumer-conformance-contract.md"
     relationship: design
-    blob_sha: "01f28a2b7057ebf88a7bd2f6a015866afbca129d"
+    blob_sha: "c17b727e27ed1b9587016ed915508cdd9713b48b"
   - path: "docs/en/03-memory-brain/commit-cursor-contiguity-and-consumer-conformance-contract.md"
     relationship: reference
   - path: "docs/zh-CN/03-memory-brain/commit-cursor-contiguity-and-consumer-conformance-contract.md"
@@ -60,22 +49,15 @@ documentation:
     relationship: reference
   - path: "14-ai-development/work-items/AID-2027-415/session-evidence.md"
     relationship: evidence
-
 implementation:
-  status: IMPLEMENTED
-  summary: >-
-    Stage 1 standalone architecture contract (root + EN + ZH-CN) for Issue #3737
-    plus 3-file AID-2027-415 Work Item bundle. Zero runtime code or INDEX.md modifications.
-  files_changed:
-    - "03-memory-brain/commit-cursor-contiguity-and-consumer-conformance-contract.md"
-    - "docs/en/03-memory-brain/commit-cursor-contiguity-and-consumer-conformance-contract.md"
-    - "docs/zh-CN/03-memory-brain/commit-cursor-contiguity-and-consumer-conformance-contract.md"
+  status: NOT_APPLICABLE
+  summary: "Stage 1 standalone architecture contract (root + EN + ZH-CN) for Issue #3737 plus 3-file AID-2027-415 Work Item bundle. Zero runtime code or INDEX.md modifications."
+  files_changed: []
   tests:
     - "python3 scripts/check_source_revision_pointers.py"
     - "python3 scripts/check_bilingual_docs.py"
     - "python3 scripts/ci/check_work_item_documentation_links.py --tree HEAD"
-    - "python3 scripts/check_document_management.py --require-changed origin/release/2026-12-10"
-
+    - "python3 scripts/check_document_management.py --require-changed origin/release/2026-12-11"
 session_evidence:
   - role: "Worker session for Issue #3737 Stage 1 contract authoring and AID-2027-415 registration."
     issue_refs:
@@ -87,16 +69,14 @@ session_evidence:
     executed_prompt_provenance: VERIFIED
     session_reference_status: RECORDED
     session_evidence_ref: "14-ai-development/work-items/AID-2027-415/session-evidence.md"
-
 prompt_file: "14-ai-development/work-items/AID-2027-415/prompt-v1.md"
 prompt_sha256: "c569d7e3c0470af03a419b742363b01445344e63220b5dd7d76f603a96d6e499"
 prompt_bytes: 360
-prompt_file_blob_sha: "0625c15cee41412c4dcd30849d30efc588215499"
+prompt_file_blob_sha: "c17b727e27ed1b9587016ed915508cdd9713b48b"
 prompt_file_commit_sha: null
 prompt_commit_trace_initial_registration: true
 prompt_status: EXECUTED
 prompt_provenance: VERIFIED
-
 review:
   required: true
   status: PENDING
