@@ -26,8 +26,6 @@ scope:
     - 10-storage-consistency/unified-forget-restore-fenced-witness-contract.md
     - 12-testing-and-acceptance/cross-module-conformance-guide.md
     - 12-testing-and-acceptance/invariant-coverage-matrix.md
-    - 13-engineering-decisions/adr/ADR-TEC-010.en.md
-    - 13-engineering-decisions/adr/ADR-TEC-010.md
     - docs/en/06-memory-context/context-versioning.md
     - docs/en/08-bmcp-protocol/production-read-path-authority-and-restore-fence-gating-contract.md
     - docs/en/09-security-governance/envelope-encryption-worm-crypto-erasure-and-rats-contract.md
@@ -87,12 +85,6 @@ documentation:
   - path: 12-testing-and-acceptance/invariant-coverage-matrix.md
     relationship: normative
     blob_sha: 07f56fad94319b95276586013132a2cd944616b7
-  - path: 13-engineering-decisions/adr/ADR-TEC-010.en.md
-    relationship: normative
-    blob_sha: 6166cea74250f8803d161df0449e625efe707880
-  - path: 13-engineering-decisions/adr/ADR-TEC-010.md
-    relationship: normative
-    blob_sha: 1faf10c5288d314d45366c2e35c82a3a9b38ee7b
   - path: docs/en/06-memory-context/context-versioning.md
     relationship: normative
     blob_sha: 56012b9a4589b15b21ef6b254d5188053b8cc63d
@@ -155,7 +147,7 @@ documentation:
     relationship: evidence
 implementation:
   status: IMPLEMENTED
-  summary: Converged 29 Track 3 architecture and bilingual mirror docs across layers 06-13 and registered AID-2027-1130 provenance bundle.
+  summary: Converged 27 Track 3 architecture and bilingual mirror docs across layers 06-12 (Layer 13 ADR-TEC-010 bilingual pair split out to follow-up AID-2027-1139) and registered AID-2027-1130 provenance bundle.
   files_changed:
     - 06-memory-context/context-versioning.md
     - 08-bmcp-protocol/production-read-path-authority-and-restore-fence-gating-contract.md
@@ -166,8 +158,6 @@ implementation:
     - 10-storage-consistency/unified-forget-restore-fenced-witness-contract.md
     - 12-testing-and-acceptance/cross-module-conformance-guide.md
     - 12-testing-and-acceptance/invariant-coverage-matrix.md
-    - 13-engineering-decisions/adr/ADR-TEC-010.en.md
-    - 13-engineering-decisions/adr/ADR-TEC-010.md
     - docs/en/06-memory-context/context-versioning.md
     - docs/en/08-bmcp-protocol/production-read-path-authority-and-restore-fence-gating-contract.md
     - docs/en/09-security-governance/envelope-encryption-worm-crypto-erasure-and-rats-contract.md

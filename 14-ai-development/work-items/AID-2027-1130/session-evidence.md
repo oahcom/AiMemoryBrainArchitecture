@@ -50,7 +50,7 @@ AID-2027-1130 — PR #3990 (Refs `#1872, #1867`) on branch `fix/track3-06-13-sec
 
 ## Session role / use case
 
-AI-assisted Session Evidence provenance registration for PR `#3990` (`Refs #1872, #1867`), pinning all 29 changed files and blob SHAs, running local governance/hygiene validators, and binding `AID-2027-1130` in PR `#3990` metadata.
+AI-assisted Session Evidence provenance registration for PR `#3990` (`Refs #1872, #1867`), pinning all 27 changed files (Layer 13 ADR-TEC-010 bilingual pair split out to follow-up AID-2027-1139) and blob SHAs, running local governance/hygiene validators, and binding `AID-2027-1130` in PR `#3990` metadata.
 
 ## Session identity
 
@@ -64,7 +64,7 @@ Captured verbatim in `14-ai-development/work-items/AID-2027-1130/prompt-v1.md` (
 
 - Base: `release/2026-12-12` @ `base_commit_sha` `c72d25639571977d978ce85e9683b10e2ee5b4bd`.
 - Claim: `AID-2027-1130` claimed via `scripts/ci/claim_work_item.py` (A ref + B ledger projection) and bound to PR `#3990` (`Refs #1872, #1867`).
-- Pinned changed files (29 files):
+- Pinned changed files (27 files):
 - `06-memory-context/context-versioning.md` (blob `0d5a87009f410439fc6d7c01baba962353b1f14e`)
 - `08-bmcp-protocol/production-read-path-authority-and-restore-fence-gating-contract.md` (blob `ab2c19baa71a0816f53dd1cdf4771bfc201405e1`)
 - `09-security-governance/envelope-encryption-worm-crypto-erasure-and-rats-contract.md` (blob `00ca2f5ece9974d8e0d21a63d11eb2b456a46742`)
@@ -74,8 +74,6 @@ Captured verbatim in `14-ai-development/work-items/AID-2027-1130/prompt-v1.md` (
 - `10-storage-consistency/unified-forget-restore-fenced-witness-contract.md` (blob `1923232c8acbc0cd5233b71811d5290313cdf8fb`)
 - `12-testing-and-acceptance/cross-module-conformance-guide.md` (blob `fb38773aefccd3c85217ef5bb032728fa6404705`)
 - `12-testing-and-acceptance/invariant-coverage-matrix.md` (blob `07f56fad94319b95276586013132a2cd944616b7`)
-- `13-engineering-decisions/adr/ADR-TEC-010.en.md` (blob `6166cea74250f8803d161df0449e625efe707880`)
-- `13-engineering-decisions/adr/ADR-TEC-010.md` (blob `1faf10c5288d314d45366c2e35c82a3a9b38ee7b`)
 - `docs/en/06-memory-context/context-versioning.md` (blob `56012b9a4589b15b21ef6b254d5188053b8cc63d`)
 - `docs/en/08-bmcp-protocol/production-read-path-authority-and-restore-fence-gating-contract.md` (blob `4a68ed20826c0d5746d003cc9ea18843e48cec1a`)
 - `docs/en/09-security-governance/envelope-encryption-worm-crypto-erasure-and-rats-contract.md` (blob `c55cd0d3ee4f80e1d7c5a5f094e9e12a373af88a`)
@@ -98,7 +96,7 @@ Captured verbatim in `14-ai-development/work-items/AID-2027-1130/prompt-v1.md` (
 
 ## Verification boundary
 
-This Work Item covers the 29 PR path(s) and the 3 `AID-2027-1130` Work Item files (32 files total). It does not modify `crates/**` or `14-ai-development/work-items/INDEX.md`.
+This Work Item covers the 27 PR path(s) and the 3 `AID-2027-1130` Work Item files (30 files total; Layer 13 ADR-TEC-010 bilingual pair split out to follow-up AID-2027-1139). It does not modify `crates/**` or `14-ai-development/work-items/INDEX.md`.
 
 ## Acceptance and authority
 
