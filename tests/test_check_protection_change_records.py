@@ -160,6 +160,37 @@ class ProtectionChangeRecordsTests(unittest.TestCase):
             errors = pcr.validate_ledger(ledger)
         self.assertTrue(any("drifted from REQUIRED_FIELDS" in e for e in errors), errors)
 
+    def test_schema_properties_match_required_fields(self) -> None:
+        props = pcr.PCR_RECORD_SCHEMA.get("properties")
+        self.assertIsInstance(props, dict)
+        self.assertEqual(set(props.keys()), set(pcr.REQUIRED_FIELDS))
+        ledger = self.make_copy()
+        with patch.dict(pcr.PCR_RECORD_SCHEMA, {"properties": {"record_id": {"type": "string"}}}):
+            errors = pcr.validate_ledger(ledger)
+        self.assertTrue(any("properties drifted from REQUIRED_FIELDS" in e for e in errors), errors)
+
+    def test_schema_version_float_and_bool_fail_closed(self) -> None:
+        for bad_version in (1.0, True):
+            with self.subTest(schema_version=bad_version):
+                rec = {
+                    "record_id": "PCR-2026-005",
+                    "schema_version": bad_version,
+                    "repository": "oahcom/AiMemoryBrainArchitecture",
+                    "branch": "main",
+                    "observed_window_utc": "2026-12-09T00:00:00Z",
+                    "change_type": "policy_boolean_change",
+                    "attribution_status": "attributable",
+                    "actor": "oahcom",
+                    "work_item_id": "AID-2026-552",
+                    "reconciliation_pr": "#1946",
+                    "before_state": {"strict": False},
+                    "after_state": {"strict": True},
+                    "evidence_refs": ["Issue #1946"],
+                    "rationale": "Reject non-int schema_version.",
+                }
+                errors = pcr.validate_record_object(rec, "PCR-2026-005")
+                self.assertTrue(any("schema_version must be integer 1" in e for e in errors), errors)
+
     def test_historical_record_mutation_fails_closed(self) -> None:
         ledger = self.make_copy()
         _rewrite_both(ledger, lambda recs: recs[0].__setitem__("rationale", "Tampered history"))

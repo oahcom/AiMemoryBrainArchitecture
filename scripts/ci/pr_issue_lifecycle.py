@@ -121,6 +121,12 @@ class LifecycleSyncEngine:
     def __init__(self, client) -> None:
         self.client = client
 
+    @staticmethod
+    def _is_superseded(labels: set[str], stage: str) -> bool:
+        return ("issue-sync:released" in labels and stage != "released_to_main") or (
+            "issue-sync:integrated" in labels and stage in ("linked_in_review", "in_release_train")
+        )
+
     def sync(self, event: LifecycleEvent) -> tuple[int, ...]:
         body, target = render_status_comment(event), STAGE_LABELS[event.stage]
         marker = body.splitlines()[0]
@@ -129,7 +135,7 @@ class LifecycleSyncEngine:
             raise ValidationError("cannot synchronize missing/non-issue " + ", ".join(bad))
         for n, issue in issues.items():
             labels = set(self.client.list_labels(n))
-            if ("issue-sync:released" in labels and event.stage != "released_to_main") or ("issue-sync:integrated" in labels and event.stage in ("linked_in_review", "in_release_train")):
+            if self._is_superseded(labels, event.stage):
                 continue
             for old in sorted((labels & STATUS_LABELS) - {target}):
                 self.client.remove_label(n, old)
@@ -137,6 +143,13 @@ class LifecycleSyncEngine:
                 self.client.add_comment(n, body)
             if target not in labels:
                 self.client.add_label(n, target)
+            after_status = set(self.client.list_labels(n)) & STATUS_LABELS
+            if len(after_status) > 1:
+                if self._is_superseded(after_status, event.stage):
+                    self.client.remove_label(n, target)
+                else:
+                    for stale in sorted(after_status - {target}):
+                        self.client.remove_label(n, stale)
             if event.stage == "released_to_main" and n in event.closing_issue_numbers and issue.get("state") != "closed":
                 self.client.close_issue(n)
         return event.issue_numbers

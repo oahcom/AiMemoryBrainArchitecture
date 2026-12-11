@@ -314,8 +314,15 @@ class TestStandardizedWorkflowConcurrency(unittest.TestCase):
         "protection-fingerprint.yml",
         "publication-protocol-reference-model.yml",
         "required-context-audit.yml",
-        "required-context-execution.yml",
         "runner-admission-policy.yml",
+    )
+    EXPECTED_DISPATCH_PR_GROUP = (
+        "${{ github.workflow }}-"
+        "${{ github.event_name == 'pull_request' && "
+        "format('pr-{0}', github.event.pull_request.number) || "
+        "(github.event_name == 'workflow_dispatch' && "
+        "format('workflow_dispatch-pr-{0}-{1}', inputs.pr, github.ref)) || "
+        "format('{0}-{1}', github.event_name, github.ref) }}"
     )
 
     @staticmethod
@@ -349,14 +356,6 @@ class TestStandardizedWorkflowConcurrency(unittest.TestCase):
         for path in sorted(wf_dir.glob("*.yml")):
             if path.name in {"branch-freshness.yml", "session-evidence.yml", "session-identity-ratchet.yml", "work-item-id-claim.yml"}:
                 continue
-            if path.name in {"branch-freshness.yml", "session-evidence.yml", "session-identity-ratchet.yml", "work-item-id-claim.yml"}:
-                continue
-            if path.name in {"branch-freshness.yml", "session-evidence.yml", "session-identity-ratchet.yml", "work-item-id-claim.yml"}:
-                continue
-            if path.name in {"branch-freshness.yml", "session-evidence.yml", "session-identity-ratchet.yml", "work-item-id-claim.yml"}:
-                continue
-            if path.name in {"branch-freshness.yml", "session-evidence.yml", "session-identity-ratchet.yml", "work-item-id-claim.yml"}:
-                continue
             doc = yaml.safe_load(path.read_text(encoding="utf-8"))
             triggers = doc.get("on", doc.get(True))
             has_push = (
@@ -371,6 +370,16 @@ class TestStandardizedWorkflowConcurrency(unittest.TestCase):
                     True,
                     f"{path.name} must not set literal cancel-in-progress: true on push",
                 )
+
+    def test_required_context_execution_workflow_dispatch_scopes_by_pr_input(self):
+        import yaml
+
+        wf_path = Path(__file__).resolve().parents[1] / ".github" / "workflows" / "required-context-execution.yml"
+        doc = yaml.safe_load(wf_path.read_text(encoding="utf-8"))
+        conc = doc.get("concurrency")
+        self.assertIsInstance(conc, dict)
+        self.assertEqual(conc.get("group"), self.EXPECTED_DISPATCH_PR_GROUP)
+        self.assertEqual(conc.get("cancel-in-progress"), self.EXPECTED_CANCEL)
 
     def test_pr_supersedes_while_non_pr_shares_branch_group_without_cancelling(self):
         g_pr1_a, c_pr1_a = self._eval_standardized("WF", "pull_request", 42, "refs/pull/42/merge")

@@ -106,10 +106,17 @@ class LifecycleTestSuite(unittest.TestCase):
         self.assertEqual((pc.comments[1], len(pc.comments[2]), pc.labels[2]), ([], 1, {lc.STAGE_LABELS["integrated_daily_branch"]}))
 
     def test_workflow_security_bootstrap_and_fork_rejection(self):
+        import yaml
         wf = (Path(__file__).resolve().parents[2] / ".github/workflows/pr-issue-lifecycle.yml").read_text()
         for needle in ("permissions: {contents: read}", "validator=.trusted-base/scripts/ci/pr_issue_lifecycle.py", "first-merge bootstrap", "github.event.pull_request.head.repo.full_name == github.repository"):
             self.assertIn(needle, wf)
         self.assertRegex(wf, r"(?m)^\s+stage:.*required:\s*true\b")
+        doc = yaml.safe_load(wf)
+        conc = doc.get("concurrency")
+        self.assertIsInstance(conc, dict)
+        self.assertIs(conc.get("cancel-in-progress"), False)
+        self.assertIn("github.event.pull_request.number", str(conc.get("group", "")))
+        self.assertIn("inputs.pr_number", str(conc.get("group", "")))
         for repo in ("attacker/fork", None):
             with self.assertRaisesRegex(lc.ValidationError, "head repository must match"):
                 lc.require_same_repo_head({"pull_request": {"head": {"repo": {"full_name": repo} if repo else None}}}, REPO)
@@ -117,6 +124,28 @@ class LifecycleTestSuite(unittest.TestCase):
             self.assertEqual(run_main({"pull_request": {"head": {"repo": {"full_name": "attacker/fork"}}}}, {"GITHUB_EVENT_NAME": "pull_request_target", "GITHUB_REPOSITORY": REPO}), 1)
             self.assertEqual(run_main({}, {"GITHUB_EVENT_NAME": "workflow_dispatch", "GITHUB_TOKEN": "t", "GITHUB_REPOSITORY": REPO}, argv=("--pr-number", "42", "--stage", "   ")), 1)
             api.assert_not_called()
+
+    def test_interleaved_lifecycle_transitions_preserve_single_stage_label(self):
+        class InterleavingClient(FakeIssueClient):
+            def __init__(self, on_comment):
+                super().__init__()
+                self._on_comment = on_comment
+                self._fired = False
+            def add_comment(self, n, body):
+                super().add_comment(n, body)
+                if not self._fired:
+                    self._fired = True
+                    self._on_comment(self)
+
+        # Interleaving peer stages: linked_in_review vs in_release_train must not leave 2 labels.
+        c1 = InterleavingClient(lambda cli: lc.LifecycleSyncEngine(cli).sync(make_event("in_release_train")))
+        lc.LifecycleSyncEngine(c1).sync(make_event("linked_in_review"))
+        self.assertEqual(len(c1.labels[1] & lc.STATUS_LABELS), 1)
+
+        # Interleaving with terminal stage: released_to_main must win and leave only issue-sync:released.
+        c2 = InterleavingClient(lambda cli: lc.LifecycleSyncEngine(cli).sync(make_event("released_to_main")))
+        lc.LifecycleSyncEngine(c2).sync(make_event("linked_in_review"))
+        self.assertEqual(c2.labels[1] & lc.STATUS_LABELS, {lc.STAGE_LABELS["released_to_main"]})
 
 if __name__ == "__main__":
     unittest.main()

@@ -71,6 +71,26 @@ PCR_RECORD_SCHEMA: dict[str, Any] = {
     "type": "object",
     "additionalProperties": False,
     "required": sorted(REQUIRED_FIELDS),
+    "properties": {
+        "record_id": {"type": "string", "pattern": RECORD_ID_RE.pattern},
+        "schema_version": {"type": "integer", "const": 1},
+        "repository": {"type": "string", "const": "oahcom/AiMemoryBrainArchitecture"},
+        "branch": {"type": "string", "minLength": 1},
+        "observed_window_utc": {"type": "string", "minLength": 1},
+        "change_type": {"type": "string", "enum": sorted(ALLOWED_CHANGE_TYPES)},
+        "attribution_status": {"type": "string", "enum": sorted(ALLOWED_ATTRIBUTION_STATUS)},
+        "actor": {"type": ["string", "null"]},
+        "work_item_id": {"type": ["string", "null"], "pattern": WORK_ITEM_ID_RE.pattern},
+        "reconciliation_pr": {"type": ["string", "null"], "pattern": PR_REF_RE.pattern},
+        "before_state": {"type": "object", "minProperties": 1},
+        "after_state": {"type": "object", "minProperties": 1},
+        "evidence_refs": {
+            "type": "array",
+            "minItems": 1,
+            "items": {"type": "string", "minLength": 1},
+        },
+        "rationale": {"type": "string", "minLength": 1},
+    },
 }
 
 
@@ -136,7 +156,7 @@ def validate_record_object(data: Any, label: str) -> list[str]:
     if not isinstance(record_id, str) or not RECORD_ID_RE.match(record_id):
         errors.append(f"FAIL_CLOSED: {label}: invalid record_id {record_id!r}")
 
-    if data["schema_version"] != 1 or isinstance(data["schema_version"], bool):
+    if type(data["schema_version"]) is not int or data["schema_version"] != 1:
         errors.append(f"FAIL_CLOSED: {label}: schema_version must be integer 1")
 
     if data["repository"] != "oahcom/AiMemoryBrainArchitecture":
@@ -210,6 +230,8 @@ def validate_ledger(ledger_dir: Path = DEFAULT_LEDGER_DIR) -> list[str]:
     errors: list[str] = []
     if set(PCR_RECORD_SCHEMA.get("required") or []) != set(REQUIRED_FIELDS):
         return ["FAIL_CLOSED: PCR_RECORD_SCHEMA required fields drifted from REQUIRED_FIELDS"]
+    if set((PCR_RECORD_SCHEMA.get("properties") or {}).keys()) != set(REQUIRED_FIELDS):
+        return ["FAIL_CLOSED: PCR_RECORD_SCHEMA properties drifted from REQUIRED_FIELDS"]
 
     zh_ledger = ledger_dir / "records" / "README.md"
     en_ledger = ledger_dir / "records" / "README.en.md"
