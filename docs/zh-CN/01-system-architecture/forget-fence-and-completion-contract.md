@@ -52,7 +52,7 @@ document_metadata:
 - 文档 ID：D-FORGET-CONTRACT-001
 - 版本：1.0
 - 源分支：main
-- 源文件版本：16976e5c6db2413cfbd872eaf1e33cd3b4495237
+- 源文件版本：dbc86aa65a6e6f96292776fbc96facfb242e2151
 - 历史源分支 HEAD：6b654d5cffaeb71b01f2b0750daa0abc14eb64b3（仅作来源证据）
 - 源规范：[01-system-architecture/forget-fence-and-completion-contract.md](../../../01-system-architecture/forget-fence-and-completion-contract.md)；本文件和英文文件均为镜像。
 - 对应英文：[Canonical Forget Fence and Completion Contract](../../en/01-system-architecture/forget-fence-and-completion-contract.md)
@@ -234,6 +234,35 @@ D 侧多存储清理 Barrier 严格采用 `10-storage-consistency` §1.2 定义�
 ## 7. Operation 状态与 Lifecycle 分离
 
 ForgetOperation 状态不是 Memory Lifecycle。D 的 Operation 阶段包括 Requested、FenceEstablished、InventoryOpen、BarrierDraining、TargetReconciliation、CanonicalSuppressionComplete、Blocked 和 Failed。Memory Lifecycle 仍然是 Candidate、Consolidated、Active、Superseded、Archived 或 Forgotten。“Forgetting”不是 Memory 状态。只有当 I 的适用策略标准满足时，才追加独立的 Canonical Lifecycle Event，将 Memory 转为 Forgotten；该事件本身不是物理擦除证据。
+
+### 7.1 ForgetOperation D/I 双层权威映射与非法状态迁移拒绝矩阵
+
+D 域操作阶段（`Requested → FenceEstablished → InventoryOpen → BarrierDraining → TargetReconciliation → CanonicalSuppressionComplete`，以及运行态 `Blocked` 与 `Failed`）与 I 域全局状态（`09-security-governance/forget-retention-backup-and-erasure-policy.md` §3 与 §21）遵循下表所示双层权威映射，明确体现细粒度 I 域全局状态向 D 域操作阶段的多对一投影关系，并严格区分 D 域局部规范抑制完成与 I 域全局完成边界。D 域顺序（`Requested → FenceEstablished → InventoryOpen`）MUST NOT 被颠倒，且 D 域 `Blocked` MUST NOT 被视为 I 域全局终态。
+
+| 顺序 | D 域操作阶段（`01` §7） | I 域高层摘要（`09` §3） | I 域 §21 全局状态枚举（`09` §21） | 跨层顺序与枚举归属消歧说明 |
+|---|---|---|---|---|
+| 1 | `Requested` | `Requested` → `Authorized` | `Requested` | `Authorized` 属于 §21 `Requested` 退出条件中的鉴权准入里程碑（尚未建立 D 域围栏），非独立 §21 枚举态。 |
+| 2 | `FenceEstablished` | `SuppressionCommitted`（与 I 面 `InventorySealed` 并发推进） | `InventorySealed` → `SuppressionEstablished`（非 §21 枚举成员的 `09` §3.1 等待子状态：`SuppressionPending`） | 遵循 D 域先围栏后盘点顺序（`Requested → FenceEstablished → InventoryOpen` MUST NOT 被颠倒）。在 I 面（`09` §21）中，I 域须先签署全局目标清单封存（`InventorySealed`）（未签署 `InventorySealed` 前绝不得进入 `SuppressionPending`），随后进入中间态 `SuppressionPending`（`09` §3.1），直至 D 域提交 `FenceEstablished` 且全部强制读/派生/投递边界确认围栏可见后，方进入 `SuppressionEstablished`。 |
+| 3 | `InventoryOpen` | `InventorySealed`（I 域全局目标清单封存；区别于 D 域围栏后依赖盘点） | `InventorySealed` → `SuppressionEstablished`（围栏确认未就绪前处于非 §21 枚举的 `09` §3.1 等待子状态 `SuppressionPending`） | D 域严格在 `FenceEstablished` 之后进入 `InventoryOpen`，在围栏保护下盘点规范后代与围栏前生产者依赖。`InventoryOpen` 区别于 I 域全局目标清单封存 `InventorySealed`（后者在 `09` §21 中先于 `SuppressionEstablished`）；两平面各自局部顺序均不得颠倒，且须在 D 域 `InventoryOpen` 与 I 域 `SuppressionEstablished` 均满足后方可进入 `BarrierDraining` / `BarrierPending`。 |
+| 4 | `BarrierDraining` | `CleanupInProgress` | `BarrierPending` | 等待在途读写与围栏前派生任务（lease、retry、DLQ）排空。 |
+| 5 | `TargetReconciliation` | `CleanupInProgress` | `TargetCleanupPending`、`ExternalCopyPending`、`BackupPending` | 多对一（I→D）映射：D 域单一 `TargetReconciliation` 阶段涵盖 I 域 `TargetCleanupPending`（本地衍生目标）、`ExternalCopyPending`（外部副本）与 `BackupPending`（备份载体）三类对账状态。 |
+| 6 | `CanonicalSuppressionComplete` | `CompletionEvaluated` → `Completed` / `CompletedWithPolicyException` | `CompletionEvaluated`、`Completed`、`CompletedWithPolicyException` | 多对一（I→D）映射：`CanonicalSuppressionComplete` 仅代表 D 域局部规范抑制完成，不等于 I 域全局完成；I 域须在 `CompletionEvaluated` 独立聚合跨域衍生目标、外部副本与备份证据，并通过 `09` §22 全局完成硬阻断检查后，方可收敛至全局 `Completed` 或 `CompletedWithPolicyException`。 |
+| 7 | `Blocked`（D 域运行态阻断阶段） | 非 I 域全局终态（仅作为 D 域受阻信号关联 `CleanupInProgress` / `Reopened` 挂起） | 关联非终态挂起：`ExternalCopyPending`、`BackupPending`、`Reopened` | `Blocked` 是 D 域运行态阻断阶段，不直接等价或映射为 I 域全局终态；其退出路径须按 `01` 解除阻断或显式升级为 `Failed`。`Reinstatement — DECIDED` 维持 Phase 1 禁止静默恢复。 |
+| 8 | `Failed` | `Failed` / `Cancelled` | `Failed`（含准入前 `Rejected`） | `Cancelled` 为 `09` §3 行政中止/撤回别名，在 §21 中统一收敛为 `Failed` 或准入前 `Rejected` 并记录不可擦除审计。 |
+
+**中间态 `SuppressionPending` 与跨层偏序同步不变量：**
+- **非 §21 枚举中间子状态 `SuppressionPending`（`09` §3.1，非独立 §21 枚举成员）：** 位于 §21 `InventorySealed` 与 `SuppressionEstablished` 之间的非终态等待窗口，严格在 I 域签署并持久化确立有效 `InventorySealed` 之后进入，表示 D 域 `FenceEstablished` 提交或任一强制读/派生/投递边界的围栏可见性确认尚未就绪。缺失、无效、无法验证或未签署的清单封存证据 MUST 阻断进入 `SuppressionPending`（fail-closed）；在 `SuppressionPending` 期间，I 域 MUST NOT 进入 `SuppressionEstablished`。
+- **清单语义区分：** I 域 `InventorySealed`（`09` §21）用于在全局抑制确认前封存全局目标域清单；D 域 `InventoryOpen`（`01` §7）用于在 `FenceEstablished` 之后开启规范围栏后依赖盘点。二者属于不同跨层里程碑，MUST NOT 一一等同。
+- **跨层偏序同步不变量：** D 平面严格维持 `Requested → FenceEstablished → InventoryOpen → BarrierDraining`（`FG-MAP-NEG-01`），I 平面严格维持 §21 枚举序列 `Requested → InventorySealed → SuppressionEstablished → BarrierPending`（`09` §21；在围栏与强制边界确认就绪前，于 `InventorySealed` 与 `SuppressionEstablished` 之间保持非 §21 枚举的 §3.1 等待子状态 `SuppressionPending`）。鉴权通过（`Requested` 退出）后，D 域 `FenceEstablished` 与 I 域 `InventorySealed` 构成跨层偏序关系（互不颠倒各自平面局部顺序），并由两道强制同步栅栏汇聚：（1）I 域仅在签署并持久化确立有效 `InventorySealed` 后方可进入 `SuppressionPending`（对缺失、无效、无法验证或未签署的封存证据一律 fail-closed 拒绝），且仅在有效 `InventorySealed` 已签署、D 域 `FenceEstablished` 已提交并收齐全部强制边界抑制确认后方可进入 `SuppressionEstablished`；（2）仅当 D 域 `InventoryOpen` 与 I 域 `SuppressionEstablished` 均达成后，方可进入 `BarrierDraining` / `BarrierPending`。
+
+**机检非法状态迁移拒绝矩阵：**
+
+| 用例 ID | 输入状态 / 前置条件 | 非法迁移 / 违规条件 | 预期 Fail-Closed 结果 |
+|---|---|---|---|
+| `FG-MAP-NEG-01` | D 阶段 `Requested`（尚未提交围栏） | 跳过 `FenceEstablished` 直入 `InventoryOpen` 或颠倒二者顺序 | 拒绝迁移；保持 `Requested` 并审计记录围栏顺序违规。 |
+| `FG-MAP-NEG-02` | D 阶段 `Blocked` | 将 `Blocked` 直接映射为 I 域全局终态 `Completed` 或 `CompletedWithPolicyException` | 拒绝完成；保持非终态挂起（`ExternalCopyPending` / `BackupPending` / `Reopened`）直至解除阻断或升级为 `Failed`。 |
+| `FG-MAP-NEG-03` | `MemoryLifecycle = Active` 且存在在途 `ForgetOperation` | 将“Forgetting”写入 `MemoryLifecycle` 或将 D 操作阶段混入 `MemoryLifecycle` | 拒绝变更；维持 `MemoryLifecycle` 与 `ForgetOperation` 严格正交。 |
+| `FG-MAP-NEG-04` | `MemoryLifecycle = Forgotten` 或 I 域 `Completed` | 未追加新 Revision 与新 provenance 即静默改回 `Active` | Fail-Closed 拒绝恢复；强制遵循 append-only 恢复策略（`09` §21 `Reinstatement — DECIDED`）。 |
 
 ## 8. 接口、故障、幂等与可观测性
 

@@ -5,7 +5,7 @@ document_metadata:
   role: "normative-standard"
   lifecycle:
     approval:
-      decision_status: "Approved"
+      decision_status: "Under-Review"
       approver: "Repository Owner (@oahcom) — Architecture Governance"
       decision_date: "2026-12-09"
       approved_version:
@@ -13,7 +13,7 @@ document_metadata:
         value: "56b265ac38e8c22d70f2df6d19510bf6e508477fb899d7010b64ffd3f85bb927"
       approval_scope:
         type: "Full-document"
-      approval_applicability: "Applicable-To-Current-Version"
+      approval_applicability: "Not-Applicable-To-Current-Version"
       evidence_reference:
         - "Issue #3107 Owner Ratification — https://github.com/oahcom/AiMemoryBrainArchitecture/issues/3107#issuecomment-7533570737"
         - "PR #2791 — https://github.com/oahcom/AiMemoryBrainArchitecture/pull/2791"
@@ -21,11 +21,11 @@ document_metadata:
         - "PR #3033 — https://github.com/oahcom/AiMemoryBrainArchitecture/pull/3033"
       revocation: null
     evidence_verification:
-      verification_status: "Verified"
-      last_verified_date: "2026-12-09"
-      last_verification_note: "Owner ratification recorded in Issue #3107#issuecomment-7533570737; DM-10 body hash verified against unchanged document body."
+      verification_status: "Unverified"
+      last_verified_date: null
+      last_verification_note: "Historical owner ratification in Issue #3107#issuecomment-7533570737 remains recorded for the prior approved body. The current body is modified in PR #3157; approval is not applicable to this version, which remains unverified pending reapproval."
     usage_status: "Active"
-    modification_status: "Unchanged"
+    modification_status: "Pending-Reapproval"
     supersession:
       supersedes: []
       supersession_reason: null
@@ -80,9 +80,9 @@ document_metadata:
    - How much complexity is introduced (files, branches, dependencies, states, and maintenance burden)?
    - How is complexity governed, and what hidden bugs or failure modes remain?
    - Does every change address the verified root cause 100%, with no unrelated scope?
-   Read `.aimba/baseline_digest.md`, record the exact `origin/main` SHA, and create a clean task branch.
-2. **Build and preflight:** Keep the diff within Issue scope and inspect every changed path. Run relevant local tests; verify bilingual pairing and `GOV-DOC-001`; confirm the 24 invariants remain intact and the module/doc-map gate still passes. Before boarding/batching, compare the complete changed-path set against every candidate/open PR in the same release batch; any path overlap blocks boarding until explicitly resolved and rechecked. Never claim tests not run.
-3. **Handoff and stop:** Open a PR targeting `main`. When governed bilingual documents apply, include `BILINGUAL-MANIFEST: COMPLETE`. Wait for all six required checks on the exact HEAD: `rust-workspace-test`, `BMCP conformance suite (hard gate)`, `GOV-DOC-001 structural checks`, `rt-gates`, `crate-layering`, and `Test reachability`. Then conduct the three-party, six-dimension review: author/worker plus **two strictly independent cold-start review sessions** (distinct sessions, no shared authoring context or role simulation). Both reviewers must each complete the full six dimensions in **two consecutive rounds** with zero defects/findings, and **both (2/2) must emit the exact plain-text line `Final Verdict: APPROVE` in each round**. Any finding, ambiguity, HEAD/scope change, or missing dimension resets the consecutive-round count to zero. Only after all six required checks are green and this 2/2 two-round condition is met may the complete 11-field `AIMBA_REVIEW_EVIDENCE` be posted as a PR comment; then stop and leave handling to the human/release gate. Never self-approve, push `main`, merge a PR, or perform release actions.
+   Read `.aimba/baseline_digest.md`, record the exact active `origin/release/YYYY-MM-DD` SHA, and create a clean task branch from that active release branch (`main` is reserved for release-train promotion only).
+2. **Build and preflight:** Keep the diff within Issue scope and inspect every changed path. **Windows PowerShell Guardrail (F-01):** Any command containing `$`, `$_`, pipes (`|`), or nested quotes MUST first be written as UTF-8 to `C:\Users\Administrator\AppData\Local\Temp\opencode\*.ps1` or `*.py` and executed via `powershell -File` or `python -X utf8`; inline `powershell -Command` nested escaping is forbidden to prevent outer-shell variable/quote swallowing. Run relevant local tests; verify bilingual pairing and `GOV-DOC-001`; confirm the 24 invariants remain intact and the module/doc-map gate still passes. Before boarding/batching, compare the complete changed-path set against every candidate/open PR in the same release batch; any path overlap blocks boarding until explicitly resolved and rechecked. Never claim tests not run.
+3. **Handoff and stop:** Open a PR targeting today's active `release/YYYY-MM-DD` branch (never target `main` directly; `main` is reserved for release-train promotion only). When governed bilingual documents apply, include `BILINGUAL-MANIFEST: COMPLETE`. Wait for all six required checks on the exact HEAD: `rust-workspace-test`, `BMCP conformance suite (hard gate)`, `GOV-DOC-001 structural checks`, `rt-gates`, `crate-layering`, and `Test reachability`. Then conduct the three-party, six-dimension review: author/worker plus **two strictly independent cold-start review sessions** (distinct sessions, no shared authoring context or role simulation). Both reviewers must each complete the full six dimensions in **two consecutive rounds** with zero defects/findings, and **both (2/2) must emit the exact plain-text line `Final Verdict: APPROVE` in each round**. Any finding, ambiguity, HEAD/scope change, or missing dimension resets the consecutive-round count to zero. Only after all six required checks are green and this 2/2 two-round condition is met may the complete 11-field `AIMBA_REVIEW_EVIDENCE` be posted as a PR comment; then stop and leave handling to the human/release gate. Never self-approve, push `main`, merge a PR, or perform release actions.
 
 ## 3. Required Reading
 

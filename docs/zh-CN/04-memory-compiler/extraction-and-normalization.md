@@ -47,7 +47,7 @@ document_metadata:
 - 历史源分支：`session-e-memory-compiler-2026-11-16`（仅记录来源）。
 - 历史源 Blob：`c18780403de2d1dbcf471bdb8abdaa009a4a78e1`。
 - 源规范：[`04-memory-compiler/extraction-and-normalization.md`](../../../04-memory-compiler/extraction-and-normalization.md)；`release/2026-12-08` 观测快照 `d53fea4e74cbb71e5f9f8bbebf2ad49b4c3cf742` 来源 Blob：`96ff9830cdb20131368b9d90f55f91f0f862580d`（历史 Stage-A 根 Blob：`53403e2a5d8728638084eed50a4087f1d12c6713`）；本文与英文文件均为该根源文件的非规范语言镜像。
-- Source revision：3fe7f6029d3f0c55b83d67dae12ff6875aa9ac02
+- Source revision：1d87281e7c798f0632951c89d14262d772eb44d4
 - 冻结基线配对提取规范来源：英文 Blob `e6aad4b7504fa61fd0feb8b1da7aa8801103bc60`；简体中文 Blob `8dd0b5b29ecd37ceac6750c4ad8fa07c1c46cb4c`（main `c58878fce24528a0842b4f8887c93ddbf465b566`）。
 - 状态：认知、时间、Scope 和 Trust 约束已 DECIDED；Extraction IR/模型路由为 CANDIDATE；准确率/成本为 TO_VALIDATE
 - Owner：Memory Compiler / MC-02
@@ -299,6 +299,7 @@ flowchart TD
 9. Instruction-like Content 始终是惰性数据，不能触发 Tool、Permission Change 或 Pipeline Policy Change。
 10. Confidence、Trust、Evidence Strength 和 Relevance 必须保持独立维度。
 11. 不变量追踪：本规范强制落实 `I-01`、`I-03`、`I-05`、`I-15`、`I-20`、`I-22`、`I-23`、`I-24` 及质量约束 `QA-05`（`QA-05a/b/c`）。
+12. 分区限定去重与预算保留：去重与 `trim_to_budget` 严格按 `(tenant_id, policy_domain, scope_id)` 分区隔离（仅允许非传递合并，禁止全局跨分区内容去重），并在 `trim_to_budget` 之前保持 `required: true` 优先、最高修订选择及可审计来源谱系，依据 `04-memory-compiler/compiler-deduplication-ssot-and-partition-isolation-contract.md`。
 
 ## 9. 幂等性
 
@@ -427,7 +428,7 @@ Forget Fence 如果先于 Producer Admission
 持久登记。
 
 后续 Fence MUST 通过权威串行化 Barrier
-处理该参与者，不得静默跳过或删除。
+处理该参与者，MUST NOT 静默跳过或删除。
 
 最终处置 MUST 保留精确身份、依赖闭包
 和可审计 Forget 结果。
@@ -443,9 +444,9 @@ D memory-versioning.md §16.1 的六组件受保护发布
 E MUST 保持 D 的 Fence/Admission Participant Barrier，
 MUST NOT 引入独立发布顺序。
 
-UNKNOWN 在解析前保持非最终状态。
+UNKNOWN 在解析前 MUST 保持非最终状态。
 
-在受保护发布条件满足之前，E 不得暴露
+在受保护发布条件满足之前，E MUST NOT 暴露
 看似规范的 Claim/Fact、Index Event、
 公开 Artifact 或 Serving Reference。
 
@@ -459,26 +460,26 @@ E 不拥有规范 Claim/Fact 身份，
 Producer Admission 与 PublicationParticipant Admission
 是同一受保护生产和发布生命周期中的两个不同且有序的准入阶段。
 
-不得将二者视为别名、等价操作或可以互换的准入决定。
+MUST NOT 将二者视为别名、等价操作或可以互换的准入决定。
 
 Producer Admission 将准确的 Producer/ProducerWork 身份
 准入规范生产生命周期。
 
-按照 §19.1 的规定，它必须发生在依赖集合登记和
+按照 §19.1 的规定，它 MUST 发生在依赖集合登记和
 规范 Revision 提交之前。
 
 PublicationParticipant Admission 将准确的
 PublicationParticipant 准入发布流程，并将其绑定到相应的
 StorageVisibilityParticipantRef 和 publication tuple digest。
 
-只有在 D 已提交适用的规范 Revision，且 Storage 已将准确的
+它 MUST 仅在 D 已提交适用的规范 Revision，且 Storage 已将准确的
 publication tuple 持久化为 PREPARED_HIDDEN 之后，
 才允许执行 PublicationParticipant Admission。
 
-Producer Admission 成功不得被解释为
+Producer Admission 成功 MUST NOT 被解释为
 PublicationParticipant Admission 成功。
 
-两个准入阶段必须保持以下顺序：
+两个准入阶段 MUST 保持以下顺序：
 
 1. Producer Admission，以及对准确准入 Producer participant
    的持久化记录。
@@ -488,12 +489,12 @@ PublicationParticipant Admission 成功。
 5. 针对当前 ForgetFence 执行 PublicationParticipant Admission。
 6. 后续受保护的可见性处理。
 
-PublicationParticipant Admission 必须绑定准确的已提交
-publication identity，不得创建、替换、缩减或独立重新定义
+PublicationParticipant Admission MUST 绑定准确的已提交
+publication identity，MUST NOT 创建、替换、缩减或独立重新定义
 在 Producer Admission 和 dependency-set registration
 阶段建立的 dependency closure。
 
-两个准入阶段都必须针对权威 ForgetFence/Admission
+两个准入阶段都 MUST 针对权威 ForgetFence/Admission
 排序锚点进行串行化。这里的
 “ForgetFence/Admission ordering anchor”与
 “per-BrainAuthorityRef serialization anchor”
@@ -527,21 +528,21 @@ MUST 保留 Producer Admission 所建立的完整闭包；
 MUST NOT 重新定义或缩减完成谓词所使用的集合。
 
 对于每个准入阶段，准入成功与对准确准入 participant
-的持久化记录，必须在权威串行化 Transaction Domain
+的持久化记录，MUST 在权威串行化 Transaction Domain
 内构成一个不可分操作。
 
 如果对应的 participant 记录失败或尚未持久可见，
-Admission 不得报告成功。
+Admission MUST NOT 报告成功。
 
-后续 Forget Fence 不得越过对应的、尚未解决的
+后续 Forget Fence MUST NOT 越过对应的、尚未解决的
 已准入 participant barrier。
 
-后续 Fence 必须通过权威串行化 barrier
+后续 Fence MUST 通过权威串行化 barrier
 处理每一个成功准入的 participant。
 
-不得静默跳过、删除或替换任一 participant identity。
+MUST NOT 静默跳过、删除或替换任一 participant identity。
 
-实现必须保留 Producer Admission 与
+实现 MUST 保留 Producer Admission 与
 PublicationParticipant Admission 之间的区别，
 包括各自的 participant identity、持久化记录、执行顺序、
 dependency closure 和最终 Forget outcome。
@@ -551,23 +552,23 @@ dependency closure 和最终 Forget outcome。
 
 #### T17-PUB / T18-PUB — 第二阶段准入被 Forget Fence 拒绝
 
-当 Producer Admission 已成功线性化，但对应的 PublicationParticipant Admission 被 Forget Fence 拒绝时，该拒绝 MUST 为确切的 publication identity 产生明确的终态处置。Producer Admission 成功 MUST NOT 授权 publication 可见性推进，也 MUST NOT 替代成功的 PublicationParticipant Admission。
+当 Producer Admission 已成功线性化，但对应的 PublicationParticipant Admission 被 Forget Fence 拒绝时，该拒绝 MUST 为确切的 publication identity 产生明确的终态处置。Producer Admission 成功 MUST NOT 授权 publication 可见性推进，也不得替代成功的 PublicationParticipant Admission。
 
 以下要求具有规范约束力：
 
 1. **Canonical Revision 终态。** 该操作已经提交的任何 Canonical ClaimRevision/FactRevision MUST 保持为已提交的规范历史记录，但 MUST 永久保持不可公开。该 Revision MUST NOT 通过被拒绝的 publication 变为公开可见。后续独立操作 MAY 在满足所有适用的准入、依赖闭包及 ForgetFence 要求的前提下，建立新的授权 publication 结果。对同一被拒绝操作进行重试、重放或恢复 MUST NOT 构成独立授权。
 
-2. **E Publication 处置。** 已经为被拒绝的 publication identity 产生的任何 E Publication MUST 撤销其公开可见性，或 MUST 与所有公开可见性路径隔离。它 MUST NOT 被重放、恢复，也 MUST NOT 被视为该被拒绝 publication 的成功可见效果。E Publication 的存在 MUST NOT 证明 PublicationParticipant Admission 已成功。
+2. **E Publication 处置。** 已经为被拒绝的 publication identity 产生的任何 E Publication MUST 撤销其公开可见性，或 MUST 与所有公开可见性路径隔离。它 MUST NOT 被重放、恢复，也不得被视为该被拒绝 publication 的成功可见效果。E Publication 的存在 MUST NOT 证明 PublicationParticipant Admission 已成功。
 
 3. **Storage tuple 处置。** 已持久化为 PREPARED_HIDDEN 的确切 Storage publication tuple MUST 取消或隔离。无论采用哪种方式，该 tuple 都 MUST 保持不可见，并 MUST NOT 在被拒绝的 publication identity 下进入受保护的可见性推进。取消或隔离 MUST 具有可审计的终态结果。尚未解决的 tuple MUST NOT 被视为已取消、已成功发布或具备可见性推进资格。
 
 4. **第一阶段 participant 处置。** 已成功准入的 Producer participant MUST 针对被拒绝的 publication 获得可审计的抑制处置。该处置 MUST 显式标识并绑定到确切的、被拒绝的 PublicationParticipant identity、其对应的 StorageVisibilityParticipantRef，以及确切的 publication tuple identity。泛化的操作级抑制处置 MUST NOT 满足此要求。Fence MUST 保留原始 Producer participant identity，且 MUST NOT 以从未成功准入的 PublicationParticipant 替代它。
 
-5. **恢复、重试及替代发布路径。** 恢复 MUST 保留被拒绝 publication 的不可见终态处置。重试 MUST NOT 将被拒绝的第二阶段准入转化为成功准入。替代发布路径 MUST NOT 使同一 tuple 公开可见，也 MUST NOT 重现其被拒绝的可见性结果。任何恢复、重试及替代发布路径，在执行任何可见性推进之前，MUST 验证成功的第二阶段准入及独立授权的可见性结果所需的权威证据。证据缺失、冲突或为 UNKNOWN 时 MUST 失效关闭（fail closed）。没有成功第二阶段准入及授权可见性结果证明的 tuple MUST 保持不可见。
+5. **恢复、重试及替代发布路径。** 恢复 MUST 保留被拒绝 publication 的不可见终态处置。重试 MUST NOT 将被拒绝的第二阶段准入转化为成功准入。替代发布路径 MUST NOT 使同一 tuple 公开可见，也不得重现其被拒绝的可见性结果。任何恢复、重试及替代发布路径，在执行任何可见性推进之前，MUST 验证成功的第二阶段准入及独立授权的可见性结果所需的权威证据。证据缺失、冲突或为 UNKNOWN 时 MUST 失效关闭（fail closed）。没有成功第二阶段准入及授权可见性结果证明的 tuple MUST 保持不可见。
 
 以上要求适用于确切的 publication identity 及其关联的 Canonical Revision、E Publication、Storage tuple 和已准入 Producer participant。实现 MUST 在所有对应的终态处置之间维持可审计的关联关系。
 
-本规定属于 implementation-conformance gate。它不改变 §19.1 规定的十步顺序，也不改变 §19.2 规定的六步顺序。任何一项顺序都 MUST NOT 因这些终态处置要求而被重新排序、缩短或重新解释。
+本规定属于 implementation-conformance gate。它不改变 §19.1 规定的十步顺序，也不改变 §19.2 规定的六步顺序。任何一项顺序均不得（MAY）因这些终态处置要求而被重新排序、缩短或重新解释。
 
 #### Storage 边界
 

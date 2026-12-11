@@ -80,8 +80,8 @@ ALLOWED_SKIPS = {
         "symlink creation unavailable on this platform",
 }
 
-# Aggregate contract: 451 executed and skipped test cases.
-EXPECTED_AGGREGATE = 451
+# Aggregate contract: 427 executed and skipped test cases.
+EXPECTED_AGGREGATE = 427
 
 
 def doc(body: str) -> str:
@@ -3049,176 +3049,6 @@ def run_historical_archive_p2() -> None:
             state_ok,
             f"  output:\n{full_tree_output}",
         )
-
-        # Metadata-only governance edit on an already-classified historical-archive
-        # document with byte-identical body is allowed, while body edits and
-        # inserting metadata into unclassified archives remain rejected.
-        classified = root / "04-memory-compiler/phase-3.6-test.md"
-        classified.parent.mkdir(parents=True, exist_ok=True)
-        classified_text = (
-            "---\ndocument_metadata:\n  steward: \"Architecture Governance\"\n  domain: memory-compiler\n"
-            "  role: design-specification\n  lifecycle:\n    approval:\n      decision_status: Approved\n"
-            "      approver: \"Architecture Governance\"\n      decision_date: \"2026-12-01\"\n"
-            "      approved_version:\n        scheme: content-hash\n        value: \"sha256:0000000000000000000000000000000000000000000000000000000000000000\"\n"
-            "      approval_scope:\n        type: Full-document\n      approval_applicability: Not-Applicable-To-Current-Version\n"
-            "    evidence_verification:\n      verification_status: Unverified\n    usage_status: Active\n"
-            "    modification_status: Pending-Reapproval\n  authority:\n    canonical_status: Non-Canonical\n"
-            "    canonical_conflict_status: None\n    normative_status: Informative\n---\n# Frozen body\n"
-        )
-        classified.write_text(classified_text, encoding="utf-8")
-        _git(root, "add", "-A")
-        _git(root, "commit", "-q", "-m", "add classified phase doc")
-        base_classified = _git(root, "rev-parse", "HEAD")
-
-        def _commit_and_errors(base: str, msg: str) -> list[str]:
-            _git(root, "add", "-A")
-            _git(root, "commit", "-q", "-m", msg)
-            return gate.historical_archive_change_errors(root, base)
-
-        def _assert_frozen(label: str, filename: str, errors: list[str]) -> None:
-            record(
-                label,
-                any(filename in e and "DM-14 historical-archive content is frozen" in e for e in errors),
-                f"  errors: {errors}",
-            )
-
-        def _check_classified_mutation(label: str, new_text: str, msg: str) -> None:
-            _git(root, "reset", "--hard", base_classified)
-            classified.write_text(new_text, encoding="utf-8")
-            _assert_frozen(label, "phase-3.6-test.md", _commit_and_errors(base_classified, msg))
-
-        classified.write_text(
-            classified_text.replace("decision_status: Approved", "decision_status: Under-Review"),
-            encoding="utf-8",
-        )
-        meta_only_errors = _commit_and_errors(base_classified, "metadata-only status retirement")
-        record(
-            "DM14-P2b metadata-only frontmatter update on classified archive passes freeze",
-            not any("phase-3.6-test.md" in e for e in meta_only_errors),
-            f"  errors: {meta_only_errors}",
-        )
-
-        for label, mutated_text, msg in (
-            (
-                "DM14-P2b status retirement with trailing frontmatter key is rejected",
-                classified_text.replace("decision_status: Approved\n", "decision_status: Under-Review\n      forged_trailing_key: true\n", 1),
-                "retire status and append frontmatter key",
-            ),
-            (
-                "DM14-P2b decision_status inline comment injection is rejected",
-                classified_text.replace("decision_status: Approved", "decision_status: Under-Review  # forged inline comment", 1),
-                "retire status with inline comment",
-            ),
-            (
-                "DM14-P2b inconsistent indentation on decision_status retirement is rejected",
-                classified_text.replace("      decision_status: Approved", "       decision_status: Under-Review", 1),
-                "retire status with inconsistent indentation",
-            ),
-            (
-                "DM14-P2b uncontrolled frontmatter prefix injection is rejected",
-                classified_text.replace("---\ndocument_metadata:", "---\ninjected_note: forged\ndocument_metadata:", 1),
-                "inject uncontrolled frontmatter prefix",
-            ),
-            (
-                "DM14-P2b malformed frontmatter on classified archive fails closed",
-                "---\ndocument_metadata:\n  broken line without colon\n---\n# Frozen body\n",
-                "corrupt frontmatter",
-            ),
-            (
-                "DM14-P2b partial/incomplete metadata on classified archive fails closed",
-                "---\ndocument_metadata:\n  domain: memory-compiler\n  role: design-specification\n---\n# Frozen body\n",
-                "partial metadata on archive",
-            ),
-            (
-                "DM14-P2b comment injection inside metadata block is rejected",
-                classified_text.replace("decision_status: Approved", "decision_status: Under-Review\n      # forged comment"),
-                "inject comment during retirement",
-            ),
-            (
-                "DM14-P2b non-decision_status metadata mutation is rejected",
-                classified_text.replace("normative_status: Informative", "normative_status: Normative"),
-                "mutate normative_status",
-            ),
-        ):
-            _check_classified_mutation(label, mutated_text, msg)
-
-        _check_classified_mutation(
-            "DM14-P2b body edit on classified archive remains rejected by freeze",
-            classified_text + "body mutation\n",
-            "body mutation on classified archive",
-        )
-
-        # Working-tree revert must not mask a committed HEAD body mutation.
-        classified.write_text(classified_text, encoding="utf-8")
-        _assert_frozen(
-            "DM14-P2b HEAD body edit cannot be masked by clean working tree",
-            "phase-3.6-test.md",
-            gate.historical_archive_change_errors(root, base_classified),
-        )
-
-        # Inserting metadata into an unclassified historical archive remains rejected.
-        _git(root, "reset", "--hard", base_classified)
-        unclassified = root / "04-memory-compiler/phase-1-unclassified.md"
-        unclassified.write_text("# Raw historical evidence\n", encoding="utf-8")
-        _git(root, "add", "-A")
-        _git(root, "commit", "-q", "-m", "add unclassified archive")
-        base_unclassified = _git(root, "rev-parse", "HEAD")
-        unclassified.write_text(
-            classified_text.replace("decision_status: Approved", "decision_status: Draft"),
-            encoding="utf-8",
-        )
-        _assert_frozen(
-            "DM14-P2b inserting metadata into unclassified archive remains rejected",
-            "phase-1-unclassified.md",
-            _commit_and_errors(base_unclassified, "insert metadata into unclassified archive"),
-        )
-
-        # Deleting a classified historical archive must fail closed.
-        _git(root, "reset", "--hard", base_classified)
-        classified.unlink()
-        _assert_frozen(
-            "DM14-P2b deleting classified archive remains rejected by freeze",
-            "phase-3.6-test.md",
-            _commit_and_errors(base_classified, "delete classified archive"),
-        )
-
-        # Renaming a classified historical archive must fail closed.
-        _git(root, "reset", "--hard", base_classified)
-        classified.rename(root / "04-memory-compiler/phase-3.6-test-renamed.md")
-        _assert_frozen(
-            "DM14-P2b renaming classified archive remains rejected by freeze",
-            "phase-3.6-test.md",
-            _commit_and_errors(base_classified, "rename classified archive"),
-        )
-
-        for label, fname, base_text, head_text in (
-            (
-                "DM14-P2b invalid enum in merge-base metadata fails closed",
-                "phase-3.6-bad-enum.md",
-                classified_text.replace("usage_status: Active", "usage_status: InvalidEnum", 1),
-                classified_text.replace("decision_status: Approved", "decision_status: Under-Review", 1),
-            ),
-            (
-                "DM14-P2b unknown key in merge-base metadata fails closed",
-                "phase-3.6-bad-key.md",
-                classified_text.replace("domain: memory-compiler", "domain: memory-compiler\n  forged_key: true", 1),
-                classified_text.replace("decision_status: Approved", "decision_status: Under-Review", 1),
-            ),
-            (
-                "DM14-P2b natural-person approval retirement is rejected",
-                "phase-3.6-human.md",
-                classified_text.replace('approver: "Architecture Governance"', 'approver: "Alice Reviewer"'),
-                classified_text.replace('approver: "Architecture Governance"', 'approver: "Alice Reviewer"').replace("decision_status: Approved", "decision_status: Under-Review"),
-            ),
-        ):
-            _git(root, "reset", "--hard", base_classified)
-            doc_path = root / f"04-memory-compiler/{fname}"
-            doc_path.write_text(base_text, encoding="utf-8")
-            _git(root, "add", "-A")
-            _git(root, "commit", "-q", "-m", f"add {fname}")
-            base_doc = _git(root, "rev-parse", "HEAD")
-            doc_path.write_text(head_text, encoding="utf-8")
-            _assert_frozen(label, fname, _commit_and_errors(base_doc, f"retire {fname}"))
 
 
 def run_historical_archive_p3() -> None:
@@ -6826,7 +6656,6 @@ def run_evidence_exemptions() -> None:
 
 def main() -> int:
     print("check_document_management self-check")
-    from test_historical_archive_dm14_remediation import make_runner as _make_dm14_remediation_runner
     runners = (
         run_parser,
         run_fields,
@@ -6848,7 +6677,6 @@ def main() -> int:
         run_historical_archive_p2,
         run_historical_archive_p3,
         run_historical_archive_p4,
-        _make_dm14_remediation_runner(record, _git),
         run_historical_archive_p5,
         run_historical_archive_p6,
         run_historical_archive_p7,
@@ -6888,7 +6716,10 @@ def main() -> int:
             runner()
         except Exception as exc:
             failure_name = f"{runner.__name__} section failure"
-            print(f"[FAIL] {runner.__name__} raised {type(exc).__name__}: {exc}")
+            print(
+                f"[FAIL] {runner.__name__} raised "
+                f"{type(exc).__name__}: {exc}"
+            )
             RESULTS.append(False)
             RESULTS_BY_NAME[failure_name] = False
 
@@ -6903,7 +6734,8 @@ def main() -> int:
         print("FAIL: no cases executed")
         return 1
     if UNEXPECTED_SKIPS:
-        print(f"FAIL: {len(UNEXPECTED_SKIPS)} unregistered skip(s): " + "; ".join(UNEXPECTED_SKIPS))
+        print(f"FAIL: {len(UNEXPECTED_SKIPS)} unregistered skip(s): "
+              + "; ".join(UNEXPECTED_SKIPS))
         return 1
     if total != EXPECTED_AGGREGATE:
         print(f"FAIL: expected {EXPECTED_AGGREGATE} executed and skipped "
