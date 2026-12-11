@@ -22,7 +22,7 @@ document_metadata:
 
 # ADR-TEC-007：BMCP 编码、传输与跨 Agent 边界
 
-- **Status**：`Under-Review`（依据 Issue `#3366` / `OWNER_RULING_20261202#16` 形成编码与传输抽象裁决草案，与 frontmatter `decision_status: Under-Review` 保持严格一致；须待 Owner H 与 Architecture Owner 正式人工签署并落盘批准存证后再升格为 `Approved`，严禁新增 `I-01..I-24` 之外的不变量）
+- **Status**：`Under-Review`（依据 Issue `#3366` / `OWNER_RULING_20261202#16` 已完备 Phase 1 `JSON + RFC 8785 JCS`、Phase 2+ `Deterministic CBOR` / 禁 Protobuf 规范哈希、`DSSE-v1`+PAE+JCS+TUF 外层信封及 `Streamable HTTP` vs 本地 IPC 全部技术裁决条款；遵循 GOV-DOC-002 `check_approved_status_provenance.py` 门禁，在 Owner H 与 Architecture Owner 正式人工签署并落盘批准存证前保持 frontmatter `decision_status: Under-Review`，不得由脚本预盖 `Approved`；与 `version-release-policy.yaml` 的 `#3184` 后置激活及 `owner-snapshot-namespace-and-fence-currentness-contract.md` 的 `#3597` 跨 PR 边界解耦；严禁新增 `I-01..I-24` 之外的不变量）
 - **Related Issue**：`#3366`、`#3145`、`#3142`、`#1865`；登记表 §6；关联不变量：`I-01`、`I-18`、`I-20`
 - **English counterpart / 英文镜像**：[ADR-TEC-007.en.md](ADR-TEC-007.en.md)
 

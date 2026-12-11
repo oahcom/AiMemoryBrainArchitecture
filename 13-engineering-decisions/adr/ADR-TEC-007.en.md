@@ -22,7 +22,7 @@ document_metadata:
 
 # ADR-TEC-007: BMCP Encoding, Transport, and Cross-Agent Boundary
 
-- **Status**: `Under-Review` (encoding and transport abstraction ruling proposal under Issue `#3366` / `OWNER_RULING_20261202#16`, strictly aligned with frontmatter `decision_status: Under-Review`; promotion to `Approved` requires formal Owner H and Architecture Owner human sign-off and approval provenance; strictly zero new invariants beyond `I-01..I-24`)
+- **Status**: `Under-Review` (all Issue `#3366` / `OWNER_RULING_20261202#16` technical ruling clauses — Phase 1 `JSON + RFC 8785 JCS`, Phase 2+ `Deterministic CBOR` / Protobuf canonical-hash ban, `DSSE-v1`+PAE+JCS+TUF outer envelope, and `Streamable HTTP` vs. local IPC boundary — are complete; per GOV-DOC-002 `check_approved_status_provenance.py`, frontmatter `decision_status: Under-Review` is retained until formal Owner H and Architecture Owner human sign-off and approval provenance are recorded rather than machine-stamping `Approved`; cleanly decoupled from post-`#3184` `version-release-policy.yaml` activation and PR `#3597` ownership of `owner-snapshot-namespace-and-fence-currentness-contract.md`; strictly zero new invariants beyond `I-01..I-24`)
 - **Related Issue**: `#3366`, `#3145`, `#3142`, `#1865`; register §6; invariants: `I-01`, `I-18`, `I-20`
 - **Chinese counterpart / 中文原文**: [ADR-TEC-007.md](ADR-TEC-007.md)
 

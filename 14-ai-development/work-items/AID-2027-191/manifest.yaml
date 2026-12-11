@@ -40,19 +40,19 @@ evidence:
 documentation:
   - path: "08-bmcp-protocol/historical-schema-retirement-and-validator-governance.md"
     relationship: design
-    blob_sha: "819dd044002389fe5bdc22e879e08fb57541a16f"
+    blob_sha: "956ed45bdb36b0fa4c9d0613c32b6a9d10e527d8"
   - path: "08-bmcp-protocol/version-release-and-supersession-rule.en.md"
     relationship: design
-    blob_sha: "89789d95ae9a9fa51173c2964f27bb4a4f0dbd22"
+    blob_sha: "ab903babd24b3f12d6c7c954b7618ecd88a336c6"
   - path: "08-bmcp-protocol/version-release-and-supersession-rule.md"
     relationship: design
-    blob_sha: "8e31fc98e793e4da6ea8ec88358dfa18bdaf4008"
+    blob_sha: "00bdff2d458f3f125964be7490ac3358edb8082e"
   - path: "13-engineering-decisions/adr/ADR-TEC-007.en.md"
     relationship: design
-    blob_sha: "fc318a5603b884b87575cf97859c92038182ddde"
+    blob_sha: "be3657f3cc47efe9aedf17e273147d06f0b9701d"
   - path: "13-engineering-decisions/adr/ADR-TEC-007.md"
     relationship: design
-    blob_sha: "aef45315060782fbc539d3e776c804d6c23b4e8e"
+    blob_sha: "b6f0631ff7c9ad313398b993b111c658ebb4bce9"
   - path: "docs/en/08-bmcp-protocol/historical-schema-retirement-and-validator-governance.md"
     relationship: design
   - path: "docs/zh-CN/08-bmcp-protocol/historical-schema-retirement-and-validator-governance.md"

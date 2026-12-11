@@ -54,4 +54,4 @@ Captured verbatim in `14-ai-development/work-items/AID-2027-191/prompt-v1.md` (S
 ## AI-visible output
 - Base: `release/2026-12-11` @ `88ec0983d2d39b085fe346dda07566c610d26a84`.
 - Claim: `AID-2027-191` on `refs/heads/aid-claims/AID-2027-191` for PR #3467 (umbrella `#1873` `LEGACY_UNDECLARED`).
-- Scope: 3 `AID-2027-191` provenance files only; zero edits to existing docs, `crates/**`, or new invariants beyond `I-01..I-24`.
+- Scope: Modified `08-bmcp-protocol/{historical-schema-retirement-and-validator-governance.md,version-release-and-supersession-rule.md,version-release-and-supersession-rule.en.md}`, `docs/{en,zh-CN}/08-bmcp-protocol/historical-schema-retirement-and-validator-governance.md`, `13-engineering-decisions/adr/ADR-TEC-007.{md,en.md}`, and `AID-2027-191` provenance files; zero `crates/**` edits or new invariants beyond `I-01..I-24`.
