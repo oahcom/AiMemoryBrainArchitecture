@@ -1,0 +1,97 @@
+work_item_id: AID-2027-1061
+title: "Align baseline security contracts with #3220 item 4 Phase 1 key-rotation grace ruling"
+class: DOC
+risk: UNASSESSED
+risk_rationale: "Pure-Arch baseline documentation synchronization closing Core-Arch P0 Issue #3220 item 4 across scope-and-revocation-policy.md and principal-actor-and-authorization-contract.md plus EN/zh-CN bilingual mirrors; zero crates/** or CI workflow edits."
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: "Owner I (Security & Governance)"
+acceptance_authority: "Owner I (Security & Governance)"
+attribution: "User-authorized AI-assisted synchronization of #3220 item 4 baseline security contracts and AID-2027-1061 Session Evidence provenance bundle."
+date: "2026-12-12"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: release/2026-12-12
+base_commit_sha: "6981b9e68e08f44008cd4b823d2a2f4e0d14cde4"
+pull_request: null
+scope:
+  objective: "Synchronize 09-security-governance/scope-and-revocation-policy.md and 09-security-governance/principal-actor-and-authorization-contract.md (plus docs/en/ and docs/zh-CN/ mirrors and 40-hex source revision pointers) with the Phase 1 key-rotation grace ruling in 09-security-governance/di-authority-proof-envelope-and-key-rotation-contract.md (§5-§6) to close Core-Arch P0 Issue #3220 item 4."
+  in_scope:
+    - "09-security-governance/scope-and-revocation-policy.md"
+    - "09-security-governance/principal-actor-and-authorization-contract.md"
+    - "docs/en/09-security-governance/scope-and-revocation-policy.md"
+    - "docs/zh-CN/09-security-governance/scope-and-revocation-policy.md"
+    - "docs/en/09-security-governance/principal-actor-and-authorization-contract.md"
+    - "docs/zh-CN/09-security-governance/principal-actor-and-authorization-contract.md"
+    - "14-ai-development/work-items/AID-2027-1061/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-1061/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-1061/session-evidence.md"
+  out_of_scope:
+    - "Modifying crates/**, CI workflows, locked in-flight PR branches/files (#3953, #3957, #3946, #3964), or adding non-standard governance files."
+  acceptance_criteria:
+    - "Residual old-key live-authorization grace wording in scope-and-revocation-policy.md (§16-§17) and principal-actor-and-authorization-contract.md (§1, §1.4, §8, Phase 3, Elements 3-4) converged to di-authority-proof-envelope-and-key-rotation-contract.md (§5-§6)."
+    - "EN and zh-CN bilingual mirrors and 40-hex source revision pointers updated in lockstep."
+    - "All local Pure-Arch, bilingual, source-pointer, document-management, manifest-schema, documentation-links, session-identity, markdown-link, and repository-hygiene gates pass with zero violations."
+evidence:
+  record: "14-ai-development/work-items/AID-2027-1061/session-evidence.md"
+  prompt: "14-ai-development/work-items/AID-2027-1061/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2027-1061/session-evidence.md"
+  implementation: NOT_APPLICABLE
+documentation:
+  - path: "09-security-governance/scope-and-revocation-policy.md"
+    relationship: normative
+    blob_sha: "183d19cd7c4cbf46c275a33226ed4660a0e552e5"
+  - path: "09-security-governance/principal-actor-and-authorization-contract.md"
+    relationship: normative
+    blob_sha: "e195b548aac1c54a7f0ea5d01032ae1f191fab57"
+  - path: "docs/en/09-security-governance/scope-and-revocation-policy.md"
+    relationship: reference
+  - path: "docs/zh-CN/09-security-governance/scope-and-revocation-policy.md"
+    relationship: reference
+  - path: "docs/en/09-security-governance/principal-actor-and-authorization-contract.md"
+    relationship: reference
+  - path: "docs/zh-CN/09-security-governance/principal-actor-and-authorization-contract.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-1061/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-1061/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-1061/session-evidence.md"
+    relationship: evidence
+implementation:
+  status: NOT_APPLICABLE
+  summary: "Pure-Arch documentation baseline synchronization closing Issue #3220 item 4; zero Rust code or runtime behavior changes."
+  files_changed: []
+  tests:
+    - "Local pure_arch_guard.py, check_bilingual_docs.py, check_source_revision_pointers.py, check_document_management.py, check_work_item_manifest_schema.py, check_work_item_documentation_links.py, check_session_identity.py, check_repository_hygiene.py, and check_markdown_link_integrity.py."
+session_evidence:
+  - role: "Worker session for Issue #3220 item 4 baseline security documentation synchronization (AID-2027-1061)."
+    issue_refs:
+      - "#3220"
+    implementing_ai_session: "1bd0c912-047c-81c7-8000-000000003220"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-1061/prompt-v1.md"
+    executed_prompt_sha256: "f72410a53d345b02596fdfb0320af6699a5e9b9e9c82cacfaf5ab152d535a5e0"
+    executed_prompt_bytes: 998
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-1061/session-evidence.md"
+prompt_file: "14-ai-development/work-items/AID-2027-1061/prompt-v1.md"
+prompt_sha256: "f72410a53d345b02596fdfb0320af6699a5e9b9e9c82cacfaf5ab152d535a5e0"
+prompt_bytes: 998
+prompt_file_blob_sha: "fd447bc8485b080b13ca8cd1b9c7ea6846e32a4f"
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "1bd0c912-047c-81c7-8000-000000003220"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-1061/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-1061/prompt-v1.md"
+  blocker_reason: "Remote CI completion and independent reviewer acceptance remain pending."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
