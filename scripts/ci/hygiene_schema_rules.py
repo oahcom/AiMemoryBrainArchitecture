@@ -20,7 +20,7 @@ AIMBA_REVIEW_EVIDENCE_SCHEMA_RE = re.compile(
     r"00-governance/schemas/aimba-review-evidence\.schema\.json"
 )
 
-# Issue #3328 (AID-2027-1017): RT Verdict v2 three-axis JSON schema.
+# Issue #3328 (AID-2027-1025): RT Verdict v2 three-axis JSON schema.
 RT_VERDICT_V2_SCHEMA_RE = re.compile(
     r"scripts/ci/schemas/rt_verdict_v2\.schema\.json"
 )

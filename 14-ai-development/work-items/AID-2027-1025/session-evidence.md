@@ -13,12 +13,12 @@ document_metadata:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
-        - "14-ai-development/work-items/AID-2027-1017/session-evidence.md"
+        - "14-ai-development/work-items/AID-2027-1025/session-evidence.md"
       revocation: null
     evidence_verification:
       verification_status: Unverified
       last_verified_date: "2026-12-12"
-      last_verification_note: "Records Batch-162 pure-architecture implementation and verification for reopened P0 Issue #3328 under Work Item AID-2027-1017; not Owner ratification or independent acceptance."
+      last_verification_note: "Records Batch-162 pure-architecture implementation and verification for reopened P0 Issue #3328 under Work Item AID-2027-1025; not Owner ratification or independent acceptance."
     usage_status: Active
     modification_status: Unchanged
     supersession:
@@ -31,8 +31,8 @@ document_metadata:
       archival_reference: null
   authority:
     canonical_status: Non-Canonical
-    canonical_scope: "Informative worker-session provenance for Issue #3328 and AID-2027-1017."
-    canonical_scope_id: "ai-development/AID-2027-1017-session-evidence"
+    canonical_scope: "Informative worker-session provenance for Issue #3328 and AID-2027-1025."
+    canonical_scope_id: "ai-development/AID-2027-1025-session-evidence"
     canonical_scope_keywords:
       - "session-evidence"
       - "issue-3328"
@@ -49,11 +49,11 @@ document_metadata:
 
 ## Work item
 
-AID-2027-1017 — fix(ci): enforce RT verdict v2 fail-closed exit codes, YAML AST merge_group meta-gate, release/* coverage, and mutation suite (#3328).
+AID-2027-1025 — fix(ci): enforce RT verdict v2 fail-closed exit codes, YAML AST merge_group meta-gate, release/* coverage, and mutation suite (#3328).
 
 ## Session role / use case
 
-AI-assisted Batch-162 pure-architecture implementation for reopened P0 Issue `#3328` on `origin/release/2026-12-12` (`6981b9e68e08f44008cd4b823d2a2f4e0d14cde4`), claiming `AID-2027-1017` atomically and authoring the 3-file Work Item bundle (`manifest.yaml`, `prompt-v1.md`, `session-evidence.md`). This record does not claim independent review, Owner ratification, or `AIMBA_REVIEW_EVIDENCE`.
+AI-assisted Batch-162 pure-architecture implementation for reopened P0 Issue `#3328` on `origin/release/2026-12-12` (`6981b9e68e08f44008cd4b823d2a2f4e0d14cde4`), claiming `AID-2027-1025` atomically and authoring the 3-file Work Item bundle (`manifest.yaml`, `prompt-v1.md`, `session-evidence.md`). This record does not claim independent review, Owner ratification, or `AIMBA_REVIEW_EVIDENCE`.
 
 ## Session identity
 
@@ -64,7 +64,7 @@ implementing_ai_session: NOT_AVAILABLE
 
 ## Actual AI input
 
-The exact Batch-162 task prompt is archived verbatim in `14-ai-development/work-items/AID-2027-1017/prompt-v1.md` (SHA-256 `9ee35d52f077d5b859d19e2831152019b67c2e5f8ce1327e629174956dc74e07`, 1801 bytes).
+The exact Batch-162 task prompt is archived verbatim in `14-ai-development/work-items/AID-2027-1025/prompt-v1.md` (SHA-256 `a8f2245239a7a003d96fd6edc923ecda5100204e02f4c0b0e06ecb4b6220d12c`, 1801 bytes).
 
 ## AI-visible output
 
@@ -79,7 +79,7 @@ The exact Batch-162 task prompt is archived verbatim in `14-ai-development/work-
 
 ## Verification boundary
 
-This Work Item covers the pure-architecture CI scripts, schemas, tests, bilingual RT evidence ledger mirrors, and the 3 `AID-2027-1017` Work Item files. It does not modify `crates/**`, `benchmarks/**`, or workflow YAML files.
+This Work Item covers the pure-architecture CI scripts, schemas, tests, bilingual RT evidence ledger mirrors, and the 3 `AID-2027-1025` Work Item files. It does not modify `crates/**`, `benchmarks/**`, or workflow YAML files.
 
 ## Acceptance and authority
 
@@ -89,6 +89,6 @@ Informative provenance record only. Does not constitute Product Owner or Archite
 
 - Effective timestamp: 2026-12-12T02:55:00Z
 - Related issue(s): `#1868` (`LEGACY_UNDECLARED | N/A`), `#3328`
-- Disposition: IMPLEMENTED for Issue `#3328` and `AID-2027-1017` registration.
+- Disposition: IMPLEMENTED for Issue `#3328` and `AID-2027-1025` registration.
 - Reviewer identity: `NOT_ASSIGNED`.
 - Owner approval: `NOT_RECORDED`.
