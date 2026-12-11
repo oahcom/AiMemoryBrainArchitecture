@@ -57,17 +57,10 @@ Every status (``CLAIMED``, ``MERGED``, ``ABANDONED``, ``EXPIRED``) is a permanen
 reservation: a terminal state explains the lifecycle, it never releases the id.
 
 Authoritative ledger mode (``--registry-ref``): ``origin/work-item-claims`` is
-the sole long-term out-of-tree authoritative claim ledger, and the unused
-one-time in-tree ledger bootstrap path is formally retired (Issue #2025). The
-ledger is read from ``--registry-ref`` instead of the base tree, a newly
-introduced id must also carry a blocking claim, and a candidate tree may never
-introduce an in-tree claim ledger file. When the pull request identity is
-supplied, that claim must belong to the candidate's own pull request;
-``MERGED`` is never exempted, and a claim that was released
-(``ABANDONED``/``EXPIRED``) is reported separately from an id that was never
-registered. Without the flag the local base-tree mode remains available for
-offline regression fixtures while still rejecting any candidate-supplied
-in-tree ledger.
+the sole out-of-tree authoritative ledger (in-tree bootstrap retired, #2025).
+New ids must carry a blocking claim for the candidate PR; ``MERGED`` is never
+exempted, released claims are reported distinctly, and candidate-introduced
+in-tree ledgers are rejected in both ``--registry-ref`` and offline modes.
 
 Exit codes: 0 PASS; 1 VIOLATION; 2 INCOMPLETE.
 """
@@ -78,6 +71,11 @@ import re
 import subprocess
 import sys
 from pathlib import Path
+
+try:
+    from in_tree_ledger_guard import reject_candidate_in_tree_ledger
+except ImportError:
+    from scripts.ci.in_tree_ledger_guard import reject_candidate_in_tree_ledger
 
 ROOT = "14-ai-development/work-items"
 DEFAULT_REGISTRY = ROOT + "/registry/work-item-claims.yaml"
@@ -451,42 +449,15 @@ def blob_at(commit: str, path: str) -> str | None:
     return None
 
 
-def reject_candidate_in_tree_ledger(base: str, head: str, registry: str) -> None:
-    """Fail closed when a candidate introduces an in-tree claim ledger.
-
-    ``origin/work-item-claims`` (``--registry-ref``) is the sole long-term
-    out-of-tree authoritative claim ledger; one-time in-tree ledger bootstrap
-    is formally retired (Issue #2025).
-    """
-    if blob_at(base, registry) is None and blob_at(head, registry) is not None:
-        raise Incomplete(
-            f"registry {registry} is absent from the target tree {base} "
-            "but present in the candidate; in-tree ledger bootstrap is "
-            "retired — origin/work-item-claims (--registry-ref) is the sole "
-            "authoritative out-of-tree ledger"
-        )
-
-
 def load_claims(base: str, head: str, registry: str) -> tuple[list[dict], str]:
     """Read the claim ledger from the target tree (offline/legacy mode).
 
-    Production CI uses ``--registry-ref origin/work-item-claims`` as the sole
-    out-of-tree authoritative ledger; one-time in-tree ledger bootstrap is
-    retired (Issue #2025). A candidate may never supply an in-tree ledger: if
-    the ledger is absent from the target tree and present in the candidate, the
-    gate fails closed as INCOMPLETE. When neither tree has it, the ledger is
-    empty. An unreadable or malformed ledger is INCOMPLETE.
+    Rejects candidate-introduced in-tree ledgers (Issue #2025).
     """
     text = blob_at(base, registry)
     source = f"base {base}"
     if text is None:
-        if blob_at(head, registry) is not None:
-            raise Incomplete(
-                f"registry {registry} is absent from the target tree {base} "
-                "but present in the candidate; in-tree ledger bootstrap is "
-                "retired — origin/work-item-claims (--registry-ref) is the "
-                "sole authoritative out-of-tree ledger"
-            )
+        reject_candidate_in_tree_ledger(base, head, registry, blob_at, Incomplete)
         return [], "absent (no ledger in either tree)"
     try:
         data = load_yaml(text.encode("utf-8"))
@@ -1176,7 +1147,9 @@ def check(
         a_records: dict[str, dict] = {}
         a_problems: list[str] = []
         if registry_ref:
-            reject_candidate_in_tree_ledger(base, head, registry)
+            reject_candidate_in_tree_ledger(
+                base, head, registry, blob_at, Incomplete
+            )
             claims, registry_source = load_authoritative_registry(
                 registry_ref, registry
             )
