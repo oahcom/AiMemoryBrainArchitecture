@@ -241,6 +241,34 @@ The server MUST NOT:
 
 A valid Notification Object MUST retain notification no-response semantics; the optional HTTP error payload without an `id` permitted by Section 2.2.1 when a modern Streamable HTTP notification POST is rejected does not constitute a JSON-RPC response to the notification.
 
+## 3.6 `UnsupportedProtocolVersionError` Protocol-Version Negotiation Contract
+
+When a client requests a protocol version that is not supported by the active policy (`08-bmcp-protocol/version-release-policy.yaml`) or is in a non-active lifecycle state (`DRAFT`, `CANDIDATE`, `DEPRECATED` without an approved grant, `RETIRED`, `SUPERSEDED`), the gateway and server MUST fail closed and return a structured `UnsupportedProtocolVersionError` payload:
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["error_code", "requested_version", "supported_versions", "negotiation_hint"],
+  "properties": {
+    "error_code": { "const": "UNSUPPORTED_PROTOCOL_VERSION" },
+    "requested_version": { "type": "string", "minLength": 1 },
+    "supported_versions": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "negotiation_hint": { "type": "string", "minLength": 1 }
+  }
+}
+```
+
+- `error_code` MUST be `"UNSUPPORTED_PROTOCOL_VERSION"`.
+- `requested_version` MUST echo the exact protocol version identifier requested by the client.
+- `supported_versions` MUST list only protocol versions currently in `ACTIVE` state in the policy that accept new requests.
+- `negotiation_hint` MUST provide a non-empty negotiation hint and MUST NOT disclose unapproved internal topology or key status.
+
 ## 4. MemoryReadPort Authenticated-Read Boundary
 
 ### 4.1 Identity Source
@@ -300,6 +328,7 @@ Strictly as fail-closed gateway/MCP ingress guardrails (without settling full A2
 1. **`contextId` Isolation Ban**: `contextId` is a conversational-context grouping and correlation identifier (per A2A v1.0.0) and MUST NOT substitute for principal authentication, tenant isolation, resource ownership, or Scope authorization; requests relying on `contextId` alone MUST be rejected fail-closed at the gateway before storage/runtime access.
 2. **Gateway OAuth / mTLS Ownership Check**: Every cross-agent request MUST verify caller OAuth/mTLS ownership over the target resource, tenant, and `contextId` at the gateway linearization point; unavailable or indeterminate verification MUST default-deny.
 3. **Fail-Closed Delegated-Call Ingress Check**: Any cross-agent request claiming delegated or multi-hop authority MUST be rejected fail-closed at ingress unless externally governed, verifiable delegation evidence proving non-escalating effective scope is present and validated; this document does NOT define delegation-token schemas, issuance, or provenance-graph semantics (which remain OPEN/OUT OF SCOPE per Section 1).
+   - **PG1-04 Delegation-Token Cryptographic Anchor**: When verifying an externally governed delegation token at ingress, the gateway MUST accept only `Ed25519` or `EcdsaP256Fixed` signatures over payloads canonicalized with `RFC 8785` (JSON Canonicalization Scheme, JCS), and MUST fail closed on undeclared algorithms, algorithm downgrades, or JCS canonicalization mismatches.
 
 ## 5. Protocol-Visible Mapping of the Six MemoryReadPort Errors
 

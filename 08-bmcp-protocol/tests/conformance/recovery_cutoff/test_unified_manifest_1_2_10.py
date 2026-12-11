@@ -18,6 +18,15 @@ def fixtures():
           "request_ledger_root":o.lower()*64,"admission_ledger_root":o.lower()*64,
           "owner_ledger_root":o.lower()*64,"anti_rollback_anchor_ref":o+"/anchor/7",
           "owner_specific_high_waters_digest":o.lower()*64,"ledger_available":True,"pagination_complete":True}
+    for owner,snapshot in snaps.items():
+        if owner=="I":
+            values={"receipt_issue_high_water":"11","receipt_consume_high_water":"12","inventory_epoch_ref":"I/inventory/3","registry_snapshot_digest":"1"*64,"relevant_entry_set_root":"2"*64}
+        elif owner=="D":
+            values={"producer_registration_high_water":"21","work_item_high_water":"22","attempt_high_water":"23","barrier_generation":"24","barrier_root":"3"*64}
+        else:
+            values={"reservation_high_water":"31","provider_attempt_high_water":"32","provider_outcome_high_water":"33"}
+        snapshot["owner_specific_high_waters"]=values
+        snapshot["owner_specific_high_waters_digest"]=td("OWNER-SPECIFIC-HIGH-WATERS",values)
     def admission(owner,ref,pref):
         s=snaps[owner]
         return {"owner_kind":owner,"owner_admission_ref":owner+"/"+ref,"owner_entry_ref":owner+"/"+ref+"/row",
@@ -114,13 +123,26 @@ class Schema1210Tests(unittest.TestCase):
         self.assertEqual(self.msg("OWNER_LOCAL_GATE_RELEASE")["properties"]["release_type"]["const"],"OUTAGE_ADMISSION_RELEASE_ONLY")
 
 
-@unittest.skip('Legacy 1.2.10 semantics are superseded by 1.2.11/1.2.12; shared reference validator now enforces current owner-verifier contract.')
 class UnionSemanticsTests(unittest.TestCase):
     def setUp(self):self.m,self.prefix,self.admissions,self.snaps,self.proofs=fixtures()
+    def _verify_owner_snapshot(self,snapshot,owner):
+        expected_attestation=owner.lower()*64
+        return (
+            snapshot.get("owner")==owner
+            and snapshot.get("owner_snapshot_attestation_digest")==expected_attestation
+            and snapshot.get("test_snapshot_verified",True) is True
+        )
     def validate_union(self,*args,**kwargs):
-        kwargs["verify_membership_proof"]=lambda proof,owner,snapshot: proof.get("test_signature_verified") is True
+        kwargs.setdefault("verify_membership_proof",lambda proof,owner,snapshot: proof.get("test_signature_verified") is True)
+        kwargs.setdefault("verify_owner_snapshot",self._verify_owner_snapshot)
+        kwargs.setdefault("allow_legacy_d_snapshot",True)
         return _validate_union(*args,**kwargs)
     def test_UNION_01_exact_union_passes(self):self.assertEqual(self.validate_union(self.m,self.prefix,self.admissions,self.snaps,self.proofs),VALID)
+    def test_UNION_01b_invalid_owner_snapshot_fails(self):
+        s=deepcopy(self.snaps);s["C"]["test_snapshot_verified"]=False
+        self.assertEqual(self.validate_union(self.m,self.prefix,self.admissions,s,self.proofs),INVALID)
+    def test_UNION_01c_unconfigured_owner_snapshot_verifier_is_unknown(self):
+        self.assertEqual(self.validate_union(self.m,self.prefix,self.admissions,self.snaps,self.proofs,verify_owner_snapshot=None),UNKNOWN)
     def test_UNION_02_omitted_prefix_participant_fails(self):self.assertEqual(self.validate_union(self.m,[],self.admissions,self.snaps,self.proofs),INVALID)
     def test_UNION_03_omitted_unregistered_admission_fails(self):self.assertEqual(self.validate_union(self.m,self.prefix,self.admissions[:1],self.snaps,self.proofs),INVALID)
     def test_UNION_04_duplicate_admission_fails(self):self.assertEqual(self.validate_union(self.m,self.prefix,self.admissions+[deepcopy(self.admissions[0])],self.snaps,self.proofs),INVALID)
@@ -160,7 +182,7 @@ class UnionSemanticsTests(unittest.TestCase):
         proofs=deepcopy(self.proofs);proofs.pop(("D","D/work-9"))
         self.assertEqual(self.validate_union(self.m,self.prefix,self.admissions,self.snaps,proofs),UNKNOWN)
     def test_UNION_17_invalid_membership_proof_is_invalid(self):
-        proofs=deepcopy(self.proofs);proofs[("C","C/admit-1")]["valid"]=False
+        proofs=deepcopy(self.proofs);proofs[("C","C/admit-1")]["test_signature_verified"]=False
         self.assertEqual(self.validate_union(self.m,self.prefix,self.admissions,self.snaps,proofs),INVALID)
     def test_UNION_18_non_numeric_owner_sequences_are_not_arithmetically_compared(self):
         snaps=deepcopy(self.snaps);rows=deepcopy(self.admissions);proofs=deepcopy(self.proofs)
