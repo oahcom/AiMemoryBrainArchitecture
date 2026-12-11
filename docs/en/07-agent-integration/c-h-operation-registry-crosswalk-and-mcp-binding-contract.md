@@ -50,7 +50,7 @@ document_metadata:
 # Phase-1 Read-Only Operation Allowlist, `C -> H` Identity Crosswalk, and MCP `2026-07-28` Negotiation Contract (`PG6-02`)
 
 - Source: [Canonical root contract](../../../07-agent-integration/c-h-operation-registry-crosswalk-and-mcp-binding-contract.md)
-- Source revision: b2a1a361a9059237780d66693a6e781dd21540dc
+- Source revision: 52663ae699bc2e27dccaba8b622ae8c864cf49a7
 - Chinese counterpart: [Phase-1 只读操作白名单、C->H 身份映射与 MCP 2026-07-28 协商契约](../../zh-CN/07-agent-integration/c-h-operation-registry-crosswalk-and-mcp-binding-contract.md)
 - Status: `Under-Review` / `Unverified` (Pure-Architecture Stage-1 Normative Contract for Issue `#3629` / `PG6-02`; runtime conformance `[TO_VALIDATE]`).
 
@@ -59,7 +59,7 @@ document_metadata:
 This English reader mirror tracks the canonical Stage-1 specification for Issue `#3629` (`PG6-02`), owned primarily by **Owner C** (Agent Integration) with co-signers **Owner A, E, F, G, H, I**. It closes the audited gaps in `agent-integration-guide.md` (L60/L79/L99/L110/L142-144), `agent-integration-overview.md` (L62/L184-185/L281/L286-287), and `agent-integration-architecture-completion.md` (L327-338, `RT-05`/`RT-06`/`RT-07`/`RT-16`) via deferred Stage-2 back-links.
 
 - **Non-Overlapping Delegation**: 5D `IdempotencyNamespace` -> `PG4-02`; OTel telemetry & quotas -> `PG4-04`; MCP TLS/stdio transport security & key trust roots -> `PG5-01`.
-- **Invariants**: Binds strictly to `I-06`, `I-10`, `I-12`, `I-13`, `I-16`, `I-22` (no unmeasured performance claims; future benchmarks require reproducible measurement), `I-23`, and `I-24`; MUST NOT introduce `I-25` or touch `crates/**`.
+- **Invariants**: Binds strictly to `I-06`, `I-10`, `I-12`, `I-13`, `I-16`, `I-22` (no unmeasured performance claims; future benchmarks require reproducible measurement), `I-23`, and `I-24`; MUST NOT introduce new invariants beyond `I-01..I-24` or touch `crates/**`.
 
 ## 2. `Phase1ReadOnlyOperationRegistryAndMcpBindingV1`
 

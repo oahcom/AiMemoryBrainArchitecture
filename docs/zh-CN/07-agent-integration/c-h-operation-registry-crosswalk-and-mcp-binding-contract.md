@@ -50,7 +50,7 @@ document_metadata:
 # Phase-1 只读操作白名单、`C -> H` 身份映射与 MCP `2026-07-28` 协商契约（`PG6-02`）
 
 - 源规范：[根级完整规范文档](../../../07-agent-integration/c-h-operation-registry-crosswalk-and-mcp-binding-contract.md)
-- 源文件版本：b2a1a361a9059237780d66693a6e781dd21540dc
+- 源文件版本：52663ae699bc2e27dccaba8b622ae8c864cf49a7
 - 英文对应：[Phase-1 Read-Only Operation Allowlist, C -> H Identity Crosswalk, and MCP 2026-07-28 Negotiation Contract](../../en/07-agent-integration/c-h-operation-registry-crosswalk-and-mcp-binding-contract.md)
 - 状态：`Under-Review` / `Unverified`（面向 Issue `#3629` / `PG6-02` 的 Stage-1 纯架构规范契约；运行时一致性为 `[TO_VALIDATE]`）。
 
@@ -59,7 +59,7 @@ document_metadata:
 本中文镜像与 Issue `#3629`（`PG6-02`）根级规范保持 1:1 对齐，主责为 **Owner C**（Agent 集成），联合会签为 **Owner A、E、F、G、H、I**。本规范通过延后至 Stage-2 的最小反链补齐 `agent-integration-guide.md`（L60/L79/L99/L110/L142-144）、`agent-integration-overview.md`（L62/L184-185/L281/L286-287）及 `agent-integration-architecture-completion.md`（L327-338，`RT-05`/`RT-06`/`RT-07`/`RT-16`）中的规范缺口。
 
 - **非重叠边界**：5D `IdempotencyNamespace` 委托 `PG4-02`；OTel 遥测与配额委托 `PG4-04`；MCP TLS/stdio 传输安全与密钥信任根委托 `PG5-01`。
-- **关联不变量**：严格绑定 `I-06`、`I-10`、`I-12`、`I-13`、`I-16`、`I-22`（不作未实测性能宣称，未来基准须基于声明硬件、数据与工作负载可复现测量）、`I-23`、`I-24`，严禁引入 `I-25` 或触碰 `crates/**`。
+- **关联不变量**：严格绑定 `I-06`、`I-10`、`I-12`、`I-13`、`I-16`、`I-22`（不作未实测性能宣称，未来基准须基于声明硬件、数据与工作负载可复现测量）、`I-23`、`I-24`，严禁引入超出 `I-01..I-24` 的新不变量或触碰 `crates/**`。
 
 ## 2. `Phase1ReadOnlyOperationRegistryAndMcpBindingV1`
 

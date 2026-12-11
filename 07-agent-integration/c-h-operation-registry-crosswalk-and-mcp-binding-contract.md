@@ -64,7 +64,7 @@ This contract closes three normative gaps audited across `07-agent-integration/a
 - **Stage 1 (this document)**: Standalone zero-collision canonical contract plus 1:1 EN and zh-CN mirrors; zero `crates/**` changes and zero physical source-line bindings.
 - **Stage 2 (deferred)**: Minimal back-links from `agent-integration-guide.md`, `agent-integration-overview.md`, and `agent-integration-architecture-completion.md` after overlapping PRs merge.
 - **Delegated Boundaries**: 5D `IdempotencyNamespace` is delegated to `PG4-02`; OTel telemetry and quota accounting are delegated to `PG4-04`; MCP TLS/stdio transport security and key-management trust roots are delegated to `PG5-01`.
-- **Invariant Scope**: Strictly binds to `I-06`, `I-10`, `I-12`, `I-13`, `I-16`, `I-22` (no unmeasured latency/throughput claims; any future runtime benchmark requires reproducible measurement on declared hardware, data, and workload), `I-23`, and `I-24`. This contract **MUST NOT** introduce `I-25` or prematurely declare runtime conformance.
+- **Invariant Scope**: Strictly binds to `I-06`, `I-10`, `I-12`, `I-13`, `I-16`, `I-22` (no unmeasured latency/throughput claims; any future runtime benchmark requires reproducible measurement on declared hardware, data, and workload), `I-23`, and `I-24`. This contract **MUST NOT** introduce new invariants beyond `I-01..I-24` or prematurely declare runtime conformance.
 
 ## 2. `Phase1ReadOnlyOperationRegistryAndMcpBindingV1`
 
