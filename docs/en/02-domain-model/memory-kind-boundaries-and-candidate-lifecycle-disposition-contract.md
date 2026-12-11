@@ -54,12 +54,36 @@ document_metadata:
 - Chinese counterpart: [记忆类别边界、候选拒收处置与整合派生阶段契约](../../zh-CN/02-domain-model/memory-kind-boundaries-and-candidate-lifecycle-disposition-contract.md)
 - Status: `Under-Review` / `Unverified` (Stage-1 Pure-Arch Contract for Issue `#3490` / `CM16-01`; binds to `I-04`, `I-05`, `I-06`, `I-12`, `I-14`, `I-23`, `I-24`; strictly within `I-01`–`I-24`).
 
-## 1. `MemoryKindRegistryContract` & `CandidateRejectionDispositionContract`
+## 1. `MemoryKindRegistryContract`
 
-- MUST freeze 5 core `memory_kind` values + regex `^ext\.(owner-[a-i])\.[a-z][a-z0-9-]{2,48}$` (`ERR_UNREGISTERED_MEMORY_KIND`); every kind MUST carry `execution_authority == DATA_ONLY_NON_EXECUTABLE` (`I-12`), `procedural-description` MUST carry `untrusted_memory_data:procedural-description` and MUST NOT enter instruction slots, and `fact_promotion_policy == PROHIBITED` for `preference`/`procedural-description`/`goal`/`intent`/`plan` (`I-06`).
-- Segregated `CandidateDispositionLedger` records rejected candidates with `recall_index_eligibility: "NEVER_INDEXED"`, `AUDIT_AND_FORENSICS_ONLY`, `retention_ttl_seconds <= 365d`, and `IMMUTABLE_RESUBMIT_AS_NEW_CANDIDATE` (forbidding `Candidate -> Archived`).
+- **Frozen Core & Governed Extensions**: Freezes the 5 core `memory_kind` values (`preference`, `episodic`, `procedural-description`, `semantic`, `environment-state`) plus governed extensions matching `^ext\.(owner-[a-i])\.[a-z][a-z0-9-]{2,48}$`. Unregistered or malformed kinds MUST fail closed with `ERR_UNREGISTERED_MEMORY_KIND`.
+- **Non-Executable Data Ceiling (`I-12`)**: Every `memory_kind` MUST carry `execution_authority == DATA_ONLY_NON_EXECUTABLE`. Specifically, `procedural-description` MUST carry `compiler_envelope_tag: "untrusted_memory_data:procedural-description"` and MUST NOT enter system or developer instruction slots.
+- **Fact Promotion Prohibition (`I-06`)**: `fact_promotion_policy == PROHIBITED` for `preference`, `procedural-description`, and all `goal`/`intent`/`plan` extensions.
 
-## 2. `ConsolidationStageContract` & Acceptance Gates (`GATE-CM16-01-01`..`06`)
+## 2. `CandidateRejectionDispositionContract`
 
-- Orthogonal immutable derivation metadata (`NONE | EVALUATING_TRANSIENT | MATERIALIZED_DERIVED | SUPERSEDED_DERIVED | REVOKED_DERIVED`), non-empty `derived_from_refs[]`, `FORBIDDEN_IMMUTABLE_SOURCES`, reversible policies, and MUST preserve `unresolved_conflict_refs[]` (`I-05`, `I-14`).
-- `GATE-CM16-01-01..06` verify kind registry, `I-12` non-executable ceiling, `I-06` promotion ban, `NEVER_INDEXED` disposition isolation, `I-05`/`I-14` consolidation provenance, and `I-23`/`I-24` bilingual parity.
+- Honors `lifecycle-model.md` (no silent `Rejected` injection into core `LifecycleState`) while prohibiting `Candidate -> Archived` pollution.
+- Introduces a segregated `CandidateDispositionLedger` persisting `CandidateDispositionRecord`:
+  - `disposition_code ∈ {DISPOSITION_REJECTED_QUARANTINED, DISPOSITION_POLICY_DENIED, DISPOSITION_CONFLICT_HELD, DISPOSITION_EXPIRED}`
+  - `recall_index_eligibility: "NEVER_INDEXED"` (immutable constant)
+  - `audit_read_scope: "AUDIT_AND_FORENSICS_ONLY"`
+  - `retention_ttl_seconds`: bounded default 30d / 90d / 180d, hard ceiling `<= 365d`
+  - `reevaluation_policy: "IMMUTABLE_RESUBMIT_AS_NEW_CANDIDATE"`
+
+## 3. `ConsolidationStageContract`
+
+Rules `Consolidated` as **orthogonal immutable derivation metadata** rather than mutating source `LifecycleState` (`I-05`, `I-14`):
+- `consolidation_stage ∈ {NONE, EVALUATING_TRANSIENT, MATERIALIZED_DERIVED, SUPERSEDED_DERIVED, REVOKED_DERIVED}`
+- `derived_from_refs[]`: non-empty list of `(source_memory_id, source_version_id, sha256_digest)` (`I-05`)
+- `source_lifecycle_mutation: "FORBIDDEN_IMMUTABLE_SOURCES"`
+- `reversibility_policy ∈ {REVERSIBLE_TOMBSTONE_DERIVED, REVERSIBLE_REPLAY_FROM_SOURCES}`
+- `unresolved_conflict_refs[]`: MUST preserve all active conflicting source branches (`I-14`).
+
+## 4. Falsifiable Acceptance Gates (`GATE-CM16-01-01`..`06`)
+
+- `GATE-CM16-01-01`: Unregistered `memory_kind` or malformed `ext.*` identifier fails closed with `ERR_UNREGISTERED_MEMORY_KIND`.
+- `GATE-CM16-01-02`: Any kind claiming `execution_authority != DATA_ONLY_NON_EXECUTABLE` or missing `untrusted_memory_data:<kind_id>` tag fails CI (`I-12`).
+- `GATE-CM16-01-03`: Direct promotion of `preference`, `procedural-description`, or `goal`/`intent`/`plan` to verified `Fact` fails CI (`I-06`).
+- `GATE-CM16-01-04`: Rejected `Candidate` never enters `LifecycleState::Archived` or any recall index (`recall_index_eligibility == NEVER_INDEXED`).
+- `GATE-CM16-01-05`: `MATERIALIZED_DERIVED` record with empty `derived_from_refs[]`, mutated source `LifecycleState`, or dropped `unresolved_conflict_refs[]` fails CI (`I-05`, `I-14`).
+- `GATE-CM16-01-06`: `I-23`/`I-24` bilingual parity verifies root + EN + zh-CN mirrors ship identically with matching enums and gate IDs.

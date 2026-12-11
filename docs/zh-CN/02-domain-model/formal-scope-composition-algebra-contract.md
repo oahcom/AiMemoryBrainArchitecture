@@ -54,12 +54,28 @@ document_metadata:
 - 英文对应：[Formal Scope Composition Meet-Semilattice Algebra and Shared-Scope I-20 Quarantine Contract](../../en/02-domain-model/formal-scope-composition-algebra-contract.md)
 - 状态：`Under-Review` / `Unverified`（面向 Issue `#3539` / `CM17-03` 的 Stage-1 Pure-Arch 规范契约；绑定 `I-13`、`I-20`、`I-22`、`I-23`、`I-24`，不引入新不变量）。
 
-## 1. 交半格 Scope 代数与多所有者 `I-20` 隔离
+## 1. `FormalScopeLatticeAndHierarchyContract`（`I-13`、`I-22`）
 
-- 在 `ScopeTuple`（`environment_id ∈ {prod, staging, dev, sandbox}`、`lifecycle_status ∈ {ACTIVE, QUARANTINED, REVOKED, TOMBSTONED}`）上定义有界交半格：仅允许收窄交运算（`⊓`），严禁隐式并集扩权（`⊔`）且 MUST Fail-Closed，定义 6 项 Fail-Closed 错误码（`UNRESOLVED_SCOPE`、`INCOMPATIBLE_PARENT`、`CYCLE_IN_SCOPE_ANCESTRY`、`MISSING_ENVIRONMENT_SCOPE`、`FORBIDDEN_CROSS_SCOPE_REFERENCE`、`INVALID_SCOPE_STATUS`），数值上限标 `TO_VALIDATE`（`I-22`）。
-- 多所有者强制 `CONST_INTERSECTION_ONLY` 并保留不可变 `provenance_origin_owners`；任一共有人撤销或 `I-20` 遗忘围栏触发时，共享作用域及所有后代在 `propagation_sla_ms [TO_VALIDATE]` 内转入 `SHARED_SCOPE_QUARANTINED`。
+- **有界交半格**：在 `ScopeTuple { scope_id, tenant_id, owner_ids, parent_scope_id, ancestry_path, environment_id ∈ {prod, staging, dev, sandbox}, lifecycle_status ∈ {ACTIVE, QUARANTINED, REVOKED, TOMBSTONED} }` 上定义 `(S, <=, meet, bottom)`。
+- **仅收窄组合**：作用域组合仅支持交运算（`⊓`，收窄）；严禁隐式并集扩权（`⊔`）且 MUST Fail-Closed。
+- **6 项 Fail-Closed 错误码**：`UNRESOLVED_SCOPE`、`INCOMPATIBLE_PARENT`、`CYCLE_IN_SCOPE_ANCESTRY`、`MISSING_ENVIRONMENT_SCOPE`、`FORBIDDEN_CROSS_SCOPE_REFERENCE`、`INVALID_SCOPE_STATUS`。
+- **边界上限（`I-22`）**：`max_co_owners_per_shared_scope [TO_VALIDATE]` 与 `max_ancestry_depth [TO_VALIDATE]`。
 
-## 2. 跨 Scope 白名单、`ScopeRef ≠ Grant` 与门禁（`GATE-CM17-03-01`..`06`）
+## 2. `MultiOwnerSharedScopeCompositionContract`（`I-20`）
 
-- `CrossScopeReferenceAllowlistEdge` 强制单向（`CONST_UNIDIRECTIONAL`）、同环境精确匹配（`CONST_EXACT_ENV_MATCH_ONLY`）、禁传递继承（`transitive_inheritance: CONST_FALSE`）与全共有人批准；`OwnerIAuthzHandoffEnvelope` 严格分离 `ScopeRef ≠ Grant`（`DAG-TT-07`）。
-- `GATE-CM17-03-01..06` 验证半格律与仅收窄、6 项错误码、`SHARED_SCOPE_QUARANTINED`、禁传递跨环境引用、`ScopeRef ≠ Grant` 交接及 `I-23`/`I-24` + `TO_VALIDATE`。
+- **仅交集语义**：在多共有人之间强制 `CONST_INTERSECTION_ONLY`；粘性 `provenance_origin_owners` 随每条派生记录不可变传递。
+- **单所有者撤销与 `I-20` 遗忘围栏**：任一单一共有人撤销或 `I-20` ForgetFence 触发时，共享作用域及全部后代作用域 MUST 在 `propagation_sla_ms [TO_VALIDATE]` 内立即转入 `SHARED_SCOPE_QUARANTINED`，严禁通过共享作用域持久化绕过单所有者 `I-20` 擦除。
+
+## 3. `CrossScopeReferenceAndInheritanceBoundaryContract`（`I-13`）
+
+- **显式白名单边**：`CrossScopeReferenceAllowlistEdge` 强制 `CONST_UNIDIRECTIONAL`、`CONST_EXACT_ENV_MATCH_ONLY`、`transitive_inheritance: CONST_FALSE` 与强制全体共有人批准。
+- **Owner B ↔ Owner I 边界（`ScopeRef ≠ Grant`）**：`OwnerIAuthzHandoffEnvelope` 将 Owner B 领域作用域适用性与 Owner I 策略 DSL 求值、`PermissionEpoch` 围栏及祖先 Deny 上限（`DAG-TT-07`）清晰隔离。
+
+## 4. 可证伪验收门禁（`GATE-CM17-03-01`..`06`）
+
+- `GATE-CM17-03-01`：半格运算满足结合律、交换律、幂等律及仅收窄（`⊓`）；隐式扩权（`⊔`）Fail-Closed。
+- `GATE-CM17-03-02`：循环祖先、缺失环境或不兼容父作用域时，全部 6 项 Fail-Closed 错误码确定性触发。
+- `GATE-CM17-03-03`：单共有人撤销或 `I-20` ForgetFence 将共享作用域及后代转入 `SHARED_SCOPE_QUARANTINED`，零绕过。
+- `GATE-CM17-03-04`：`CrossScopeReferenceAllowlistEdge` 拒绝传递跳（`A->B->C`）与跨环境（`prod <-> staging/dev/sandbox`）引用。
+- `GATE-CM17-03-05`：`OwnerIAuthzHandoffEnvelope` 保持严格 `ScopeRef ≠ Grant` 分离并将策略/Deny 上限执行委托给 Owner I（`I-13`）。
+- `GATE-CM17-03-06`：`docs/en/` 与 `docs/zh-CN/` 双语对等（`I-23`/`I-24`）及 `TO_VALIDATE` 数值上限（`I-22`）通过验证。

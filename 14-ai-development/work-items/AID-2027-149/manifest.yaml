@@ -36,14 +36,14 @@ evidence:
   record: 14-ai-development/work-items/AID-2027-149/session-evidence.md
   session: 14-ai-development/work-items/AID-2027-149/session-evidence.md
 documentation:
-  - blob_sha: 9ddfb5a32476c1121764af53087acd8b5813c580
+  - blob_sha: 998942c52bfd0ca066f7a728f9cef7d7e00af348
     path: 02-domain-model/fact-retraction-propagation-and-relation-registry-contract.md
     relationship: design
   - path: docs/en/02-domain-model/fact-retraction-propagation-and-relation-registry-contract.md
     relationship: design
   - path: docs/zh-CN/02-domain-model/fact-retraction-propagation-and-relation-registry-contract.md
     relationship: design
-  - blob_sha: c0721451a96ba637fedf27399a35cd011c06ef7d
+  - blob_sha: 1043104e86d6523a238fc153203c061ddcd8c0db
     path: 02-domain-model/epistemic-calibration-and-evidence-aggregation-contract.md
     relationship: design
   - path: docs/en/02-domain-model/epistemic-calibration-and-evidence-aggregation-contract.md

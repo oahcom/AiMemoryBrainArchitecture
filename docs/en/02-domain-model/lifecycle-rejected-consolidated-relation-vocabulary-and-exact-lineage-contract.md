@@ -54,12 +54,27 @@ document_metadata:
 - Chinese counterpart: [Rejected 与 Consolidated 生命周期、双层关系词表与精确血缘压缩契约](../../zh-CN/02-domain-model/lifecycle-rejected-consolidated-relation-vocabulary-and-exact-lineage-contract.md)
 - Status: `Under-Review` / `Unverified` (Stage-1 Pure-Arch Contract for Issue `#3198` / `COG-20261209-02`; binds to `I-01`, `I-05`, `I-16`, `I-20`, `I-23`, `I-24`, `A2-4` within `I-01..I-24`).
 
-## 1. Frozen Lifecycle Semantics & Two-Tier Relation Vocabulary
+## 1. Frozen Lifecycle Semantics (`Rejected` & `Consolidated`)
 
-- `Rejected` is a terminal state whose sole outgoing transition is `Rejected -> Forgotten` (`I-20`); any outgoing edge to `Active`, `Archived`, `Candidate`, or `Consolidated` MUST fail closed. `Consolidated` is a durable **Persisted Stage** that MUST be crash-recoverable (`I-16`), invisible to default Runtime reads (`I-01`), and Fail-Closed on recovery uncertainty.
-- Two-tier SemVer vocabulary: `aimba.core.rel/*` + controlled `ext.<org>.<pack>/*`; unknown/unregistered/incompatible writes MUST fail closed (`I-16`). 4-tier GRADE `EvidenceStrengthTier` stays orthogonal to `A2-4`.
+- **`Rejected` (Terminal State)**: Frozen terminal lifecycle state whose **sole permitted outgoing transition** is `Rejected -> Forgotten` (`I-20`). Any outgoing edge to `Active`, `Archived`, `Candidate`, or `Consolidated` MUST fail closed.
+- **`Consolidated` (Persisted Stage)**: Frozen as a durable **Persisted Stage**—NOT an ephemeral in-memory optimization and NOT a terminal lifecycle state. It MUST be crash-recoverable (`I-16`), invisible to default Runtime recall reads (`I-01`), and **Fail-Closed** on incomplete or uncertain recovery.
+- **Stage-2 Mirror Sync**: Deferred Stage-2 updates synchronize `docs/zh-CN/02-domain-model/lifecycle-model.md` (decision-status -> `DECIDED (Phase 1)`) and deduplicate `## 11.` headings in `relationships-and-provenance.md` (EN/ZH mirrors).
 
-## 2. Exact `LineageCompactionCheckpoint` & Acceptance Gates (`GATE-DOM-01`..`03`)
+## 2. Two-Tier SemVer Relation Vocabulary & GRADE Orthogonality
 
-- `LineageCompactionCheckpoint` preserves exact `Set<CanonicalSourceIdentity>` and `forget_dependency_index_refs`; Bloom Filters and probabilistic structures are strictly banned as authoritative lineage/forget dependencies. If exact source identity membership cannot be proven during recovery or forget resolution, the operation MUST fail closed.
-- `GATE-DOM-01..03` verify lifecycle transitions/recovery, SemVer registry fail-closed + GRADE/`A2-4` orthogonality, and exact compaction round-trip + bilingual parity.
+1. **Core Kernel (`aimba.core.rel/*`)**: SemVer-governed canonical relation predicates.
+2. **Controlled Extension Registry (`ext.<org>.<pack>/*`)**: Registered extension packs declaring `(registry_id, pack_semver, compatibility_range, schema_digest_sha256)` with deterministic lookup.
+- **Fail-Closed Write Gate**: Unknown, unregistered, version-incompatible, or unauthorized extension relations MUST fail closed (`I-16`).
+- **GRADE vs. `A2-4` Orthogonality**: `EvidenceStrengthTier` stays the exact 4-tier GRADE enum (`HIGH | MODERATE | LOW | VERY_LOW`) and strictly orthogonal to `A2-4`.
+
+## 3. Exact Non-Probabilistic Lineage Compaction (`LineageCompactionCheckpoint`)
+
+- **`LineageCompactionCheckpoint`**: Preserves exact `Set<CanonicalSourceIdentity>` and `forget_dependency_index_refs[]` with cryptographic `checkpoint_digest_sha256` (`I-05`, `I-20`).
+- **Probabilistic Structure Ban**: Bloom Filters and all probabilistic membership structures are strictly prohibited as authoritative lineage or forget-dependency structures.
+- **Fail-Closed Reconstruction**: If exact source identity membership cannot be proven during recovery or forget resolution, the operation MUST fail closed.
+
+## 4. Falsifiable Acceptance Gates (`GATE-DOM-01`..`03`)
+
+- **`GATE-DOM-01`**: Exhaustive transition tests prove `Rejected -> Forgotten` is the sole outgoing edge and `Consolidated` is persisted, crash-recoverable, hidden from default Runtime, and Fail-Closed on recovery uncertainty.
+- **`GATE-DOM-02`**: Registry tests accept only SemVer-valid core or registered extension relations; unknown/unregistered/incompatible writes fail closed; GRADE remains 4 tiers and orthogonal to `A2-4`.
+- **`GATE-DOM-03`**: Compaction round-trip tests prove exact `Set<CanonicalSourceIdentity>` equality, preserve `forget_dependency_index_refs`, reject Bloom-filter authority, and assert unique headings + `I-23`/`I-24` bilingual parity.

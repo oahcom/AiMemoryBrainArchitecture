@@ -54,12 +54,36 @@ document_metadata:
 - 英文对应：[Memory Kind Boundaries, Candidate Rejection Disposition, and Consolidated Stage Contract](../../en/02-domain-model/memory-kind-boundaries-and-candidate-lifecycle-disposition-contract.md)
 - 状态：`Under-Review` / `Unverified`（面向 Issue `#3490` / `CM16-01` 的 Stage-1 Pure-Arch 规范契约；绑定 `I-04`、`I-05`、`I-06`、`I-12`、`I-14`、`I-23`、`I-24`，严格限于 `I-01`–`I-24`）。
 
-## 1. `MemoryKindRegistryContract` 与 `CandidateRejectionDispositionContract`
+## 1. `MemoryKindRegistryContract`
 
-- MUST 冻结 5 个核心 `memory_kind` 及扩展正则 `^ext\.(owner-[a-i])\.[a-z][a-z0-9-]{2,48}$`（未注册返回 `ERR_UNREGISTERED_MEMORY_KIND`）；全类别 MUST 锁定 `execution_authority == DATA_ONLY_NON_EXECUTABLE`（`I-12`）、`procedural-description` MUST 强制携带 `untrusted_memory_data:procedural-description` 且 MUST NOT 进入指令槽位，禁止 `preference`/`procedural-description`/`goal`/`intent`/`plan` 晋升为事实（`I-06`）。
-- 通过独立 `CandidateDispositionLedger` 记录被拒候选（`NEVER_INDEXED`、`AUDIT_AND_FORENSICS_ONLY`、`retention_ttl_seconds <= 365d`、`IMMUTABLE_RESUBMIT_AS_NEW_CANDIDATE`），严禁污染 `LifecycleState::Archived`。
+- **冻结核心与受控扩展**：冻结 5 个核心 `memory_kind` 取值（`preference`、`episodic`、`procedural-description`、`semantic`、`environment-state`）及匹配 `^ext\.(owner-[a-i])\.[a-z][a-z0-9-]{2,48}$` 的受控扩展。未注册或格式错误的类别 MUST 以 `ERR_UNREGISTERED_MEMORY_KIND` Fail-Closed。
+- **非执行数据天花板（`I-12`）**：每个 `memory_kind` MUST 携带 `execution_authority == DATA_ONLY_NON_EXECUTABLE`。特别是 `procedural-description` MUST 携带 `compiler_envelope_tag: "untrusted_memory_data:procedural-description"` 且 MUST NOT 进入系统或开发者指令槽位。
+- **事实晋升禁令（`I-06`）**：`preference`、`procedural-description` 及全部 `goal`/`intent`/`plan` 扩展强制 `fact_promotion_policy == PROHIBITED`。
 
-## 2. `ConsolidationStageContract` 与可证伪验收门禁（`GATE-CM16-01-01`..`06`）
+## 2. `CandidateRejectionDispositionContract`
 
-- `Consolidated` 规范为正交不可变派生元数据（`NONE..REVOKED_DERIVED`），强制非空 `derived_from_refs[]`、`FORBIDDEN_IMMUTABLE_SOURCES`、可逆策略及 MUST 保留全部 `unresolved_conflict_refs[]`（`I-05`、`I-14`）。
-- `GATE-CM16-01-01..06` 验证类别注册表、`I-12` 非执行边界、`I-06` 禁止晋升、`NEVER_INDEXED` 隔离、`I-05`/`I-14` 整合血缘与 `I-23`/`I-24` 双语对等。
+- 遵循 `lifecycle-model.md`（不向核心 `LifecycleState` 静默注入 `Rejected`），同时禁止 `Candidate -> Archived` 污染。
+- 引入独立的 `CandidateDispositionLedger` 持久化 `CandidateDispositionRecord`：
+  - `disposition_code ∈ {DISPOSITION_REJECTED_QUARANTINED, DISPOSITION_POLICY_DENIED, DISPOSITION_CONFLICT_HELD, DISPOSITION_EXPIRED}`
+  - `recall_index_eligibility: "NEVER_INDEXED"`（不可变常量）
+  - `audit_read_scope: "AUDIT_AND_FORENSICS_ONLY"`
+  - `retention_ttl_seconds`：有界默认值 30d / 90d / 180d，硬上限 `<= 365d`
+  - `reevaluation_policy: "IMMUTABLE_RESUBMIT_AS_NEW_CANDIDATE"`
+
+## 3. `ConsolidationStageContract`
+
+将 `Consolidated` 规范为**正交不可变派生元数据**，而非修改源 `LifecycleState`（`I-05`、`I-14`）：
+- `consolidation_stage ∈ {NONE, EVALUATING_TRANSIENT, MATERIALIZED_DERIVED, SUPERSEDED_DERIVED, REVOKED_DERIVED}`
+- `derived_from_refs[]`：非空的 `(source_memory_id, source_version_id, sha256_digest)` 列表（`I-05`）
+- `source_lifecycle_mutation: "FORBIDDEN_IMMUTABLE_SOURCES"`
+- `reversibility_policy ∈ {REVERSIBLE_TOMBSTONE_DERIVED, REVERSIBLE_REPLAY_FROM_SOURCES}`
+- `unresolved_conflict_refs[]`：MUST 保留全部活跃的冲突源分支（`I-14`）。
+
+## 4. 可证伪验收门禁（`GATE-CM16-01-01`..`06`）
+
+- `GATE-CM16-01-01`：未注册 `memory_kind` 或格式错误的 `ext.*` 标识符以 `ERR_UNREGISTERED_MEMORY_KIND` Fail-Closed。
+- `GATE-CM16-01-02`：任何声明 `execution_authority != DATA_ONLY_NON_EXECUTABLE` 或缺失 `untrusted_memory_data:<kind_id>` 标签的类别触发 CI 失败（`I-12`）。
+- `GATE-CM16-01-03`：将 `preference`、`procedural-description` 或 `goal`/`intent`/`plan` 直接晋升为已验证 `Fact` 触发 CI 失败（`I-06`）。
+- `GATE-CM16-01-04`：被拒 `Candidate` 永不进入 `LifecycleState::Archived` 或任何召回索引（`recall_index_eligibility == NEVER_INDEXED`）。
+- `GATE-CM16-01-05`：`derived_from_refs[]` 为空、修改源 `LifecycleState` 或丢弃 `unresolved_conflict_refs[]` 的 `MATERIALIZED_DERIVED` 记录触发 CI 失败（`I-05`、`I-14`）。
+- `GATE-CM16-01-06`：`I-23`/`I-24` 双语对等验证根文档、EN 与 zh-CN 镜像以一致的枚举和门禁 ID 交付。

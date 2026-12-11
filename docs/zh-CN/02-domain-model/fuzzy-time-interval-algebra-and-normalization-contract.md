@@ -54,12 +54,30 @@ document_metadata:
 - 英文对应：[Fuzzy Time Interval Algebra, 3-Valued Allen Logic, and Compile-Time Normalization Contract](../../en/02-domain-model/fuzzy-time-interval-algebra-and-normalization-contract.md)
 - 状态：`Under-Review` / `Unverified`（面向 Issue `#3536` / `CM17-01` 的 Stage-1 Pure-Arch 规范契约；双时态 `AS_OF`/`BELIEF_DIFF` 委托 `CM15-06 #3422`；绑定 `I-01`、`I-02`、`I-12`、`I-14`、`I-16`、`I-22`、`I-23`、`I-24`，不引入新不变量）。
 
-## 1. `FuzzyTimeValue` 与三值 Allen 区间代数
+## 1. `FuzzyTimeValueAndGranularityContract`
 
-- 11 字段规范结构含 13 级 `precision`、`timezone_mode`、`certainty`、`edtf_repr`、不可变 `source_text`（`source_text` 与 `precision` MUST 在序列化与压缩中保留），严禁伪精确化，定义 5 项 `ERR_FUZZY_TIME_*` 拒收码。
-- 在 13 种 Allen 关系上定义 `AllenFuzzyTruth ∈ {DEFINITELY_TRUE, POSSIBLY_OVERLAPPING, DEFINITELY_FALSE}`，`UNKNOWN_TZ` 扩展 `[-12h, +14h]`；对齐 `I-14` 四类冲突分级（`POSSIBLY_OVERLAPPING` MUST NOT 被静默升级或丢弃）及 3 项 `ERR_ALLEN_*` 错误码。
+- **规范 11 字段结构**：`lower_bound`、`upper_bound`（外支撑区间），`core_lower_bound`、`core_upper_bound`（可空内核心），`bound_closure ∈ {CLOSED_OPEN, CLOSED_CLOSED, OPEN_UNBOUNDED_START, OPEN_UNBOUNDED_END}`，`precision`（13 级枚举：`CENTURY, DECADE, YEAR, SEASON, QUARTER, MONTH, MONTH_PART, WEEK, DAY, DAY_PART, HOUR, MINUTE, SECOND`），`timezone_mode ∈ {EXPLICIT_IANA, FIXED_OFFSET, FLOATING_LOCAL, UNKNOWN_TZ}`，`timezone`（仅在 `FLOATING_LOCAL` / `UNKNOWN_TZ` 下为 null），`certainty ∈ {EXACT, APPROXIMATE, UNCERTAIN, APPROXIMATE_AND_UNCERTAIN}`，`edtf_repr`（ISO 8601-2 / EDTF），`source_text`（不可变原文短语）。
+- **反伪精确化**：严禁在缺乏显式证据时将模糊时间短语坍缩为合成瞬时点；`source_text` 与 `precision` MUST 在序列化与压缩中保留。
+- **Fail-Closed 错误码**：`ERR_FUZZY_TIME_INVALID_BOUNDS`、`ERR_FUZZY_TIME_FALSE_PRECISION`、`ERR_FUZZY_TIME_MISSING_SOURCE_TEXT`、`ERR_FUZZY_TIME_INVALID_EDTF`、`ERR_FUZZY_TIME_TZ_CONFLICT`。
 
-## 2. 编译期锚点归一化与可证伪验收门禁（`GATE-CM17-01-01`..`06`）
+## 2. `UncertainAllenIntervalAlgebraContract`（`I-14`）
 
-- 相对时间严格绑定不可变编译期 `anchor_reference_time`（禁查询时钟重算 `ERR_NORM_QUERY_CLOCK_ANCHOR_FORBIDDEN`）、显式 `hemisphere_policy` 与锁定 `tzdb_version`、DST 强制 `REJECT_NONEXISTENT_SPRING_GAP` 与 `WIDEN_AMBIGUOUS_FALLBACK_FOLD`，校准指标标 `TO_VALIDATE`（`I-22`）。
-- `GATE-CM17-01-01..06` 验证 11 字段模式、13 关系三值真值、`POTENTIAL_CONFLICT_NEEDS_DISAMBIGUATION` 保留、确定性重放、与 `CM15-06` 零重叠及 `I-23`/`I-24` 对等。
+- **三值逻辑**：在 `[lower_bound, upper_bound)` 与 `[core_lower_bound, core_upper_bound)` 上对全部 13 种 Allen 区间关系求值 `AllenFuzzyTruth ∈ {DEFINITELY_TRUE, POSSIBLY_OVERLAPPING, DEFINITELY_FALSE}`。
+- **保守时区扩展**：`UNKNOWN_TZ` 操作数在关系求值前应用保守的 `[-12h, +14h]` 外区间扩展。
+- **冲突分级（`I-14`）**：`HARD_CONFLICT`、`POTENTIAL_CONFLICT_NEEDS_DISAMBIGUATION`、`NO_CONFLICT`、`UNCOMPARABLE_MISSING_TZ`。`POSSIBLY_OVERLAPPING` MUST NOT 被静默升级为 `HARD_CONFLICT` 或降级丢弃为 `NO_CONFLICT`。
+- **Fail-Closed 错误码**：`ERR_ALLEN_UNBOUNDED_OPERAND`、`ERR_ALLEN_CONFLICT_ESCALATION_VIOLATION`、`ERR_ALLEN_INCOMPATIBLE_CLOSURE`。
+
+## 3. `RelativeTimeNormalizationAndCalibrationContract`（`I-16`、`I-22`）
+
+- **编译期锚点不可变性**：相对时间短语严格依据编译期 `anchor_reference_time`（`EVENT_TIME | OBSERVATION_TIME | EXPLICIT_CONTEXT_ANCHOR`）归一化；严禁使用查询时钟重算（`ERR_NORM_QUERY_CLOCK_ANCHOR_FORBIDDEN`）。
+- **历法与 DST 确定性**：显式 `hemisphere_policy` 与锁定 `tzdb_version`；DST 强制 `REJECT_NONEXISTENT_SPRING_GAP`（`ERR_NORM_DST_NONEXISTENT_LOCAL_TIME`）与 `WIDEN_AMBIGUOUS_FALLBACK_FOLD`。
+- **校准指标（`I-22`）**：分别追踪 `false_conflict_rate [TO_VALIDATE]`、`missed_conflict_rate [TO_VALIDATE]`、4 类 `normalization_error_rate [TO_VALIDATE]` 与 `conflict_detection_overhead_ms [TO_VALIDATE]`。
+
+## 4. 可证伪验收门禁（`GATE-CM17-01-01`..`06`）
+
+- `GATE-CM17-01-01`：模式校验覆盖全部 11 字段、13 级 `precision`、`timezone_mode`，并对合成伪精确化 Fail-Closed 拒收。
+- `GATE-CM17-01-02`：全部 13 种 Allen 关系在精确、模糊与 `UNKNOWN_TZ`（`[-12h, +14h]`）操作数对上输出确定性 `AllenFuzzyTruth`。
+- `GATE-CM17-01-03`：冲突分类器保留 `POTENTIAL_CONFLICT_NEEDS_DISAMBIGUATION`，无静默升级或抹除（`I-14`）。
+- `GATE-CM17-01-04`：编译期 `anchor_reference_time` 不可变性与 DST 跳变/重叠规则通过确定性重放（`I-16`）。
+- `GATE-CM17-01-05`：与 `CM15-06 (#3422)` 零重叠；所有数值阈值标记 `TO_VALIDATE`（`I-22`）。
+- `GATE-CM17-01-06`：`docs/en/` 与 `docs/zh-CN/` 双语对等（`I-23`/`I-24`）及 Stage-1 零冲突独立创建通过验证。

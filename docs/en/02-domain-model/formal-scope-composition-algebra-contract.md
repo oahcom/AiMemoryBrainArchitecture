@@ -55,12 +55,28 @@ document_metadata:
 - Chinese counterpart: [形式化 Scope 组合半格代数与共享作用域 I-20 隔离契约](../../zh-CN/02-domain-model/formal-scope-composition-algebra-contract.md)
 - Status: `Under-Review` / `Unverified` (Stage-1 Pure-Arch Contract for Issue `#3539` / `CM17-03`; binds to `I-13`, `I-20`, `I-22`, `I-23`, `I-24`; introduces no new invariants).
 
-## 1. Meet-Semilattice Scope Algebra & Multi-Owner `I-20` Quarantine
+## 1. `FormalScopeLatticeAndHierarchyContract` (`I-13`, `I-22`)
 
-- Bounded meet-semilattice over `ScopeTuple` (`environment_id ∈ {prod, staging, dev, sandbox}`, `lifecycle_status ∈ {ACTIVE, QUARANTINED, REVOKED, TOMBSTONED}`): narrowing-only meet (`⊓`), union widening (`⊔`) is forbidden and MUST fail closed, 6 fail-closed error codes (`UNRESOLVED_SCOPE`, `INCOMPATIBLE_PARENT`, `CYCLE_IN_SCOPE_ANCESTRY`, `MISSING_ENVIRONMENT_SCOPE`, `FORBIDDEN_CROSS_SCOPE_REFERENCE`, `INVALID_SCOPE_STATUS`), bounds `TO_VALIDATE` (`I-22`).
-- `CONST_INTERSECTION_ONLY` across co-owners with sticky `provenance_origin_owners`; any single-owner revocation or `I-20` ForgetFence transitions shared scope + descendants to `SHARED_SCOPE_QUARANTINED` within `propagation_sla_ms [TO_VALIDATE]`.
+- **Bounded Meet-Semilattice**: `(S, <=, meet, bottom)` over `ScopeTuple { scope_id, tenant_id, owner_ids, parent_scope_id, ancestry_path, environment_id ∈ {prod, staging, dev, sandbox}, lifecycle_status ∈ {ACTIVE, QUARANTINED, REVOKED, TOMBSTONED} }`.
+- **Narrowing-Only Composition**: Scope composition supports meet (`⊓`, narrowing) ONLY; implicit union widening (`⊔`) is strictly forbidden and MUST fail closed.
+- **6 Fail-Closed Error Codes**: `UNRESOLVED_SCOPE`, `INCOMPATIBLE_PARENT`, `CYCLE_IN_SCOPE_ANCESTRY`, `MISSING_ENVIRONMENT_SCOPE`, `FORBIDDEN_CROSS_SCOPE_REFERENCE`, `INVALID_SCOPE_STATUS`.
+- **Bounds (`I-22`)**: `max_co_owners_per_shared_scope [TO_VALIDATE]` and `max_ancestry_depth [TO_VALIDATE]`.
 
-## 2. Cross-Scope Allowlist, `ScopeRef ≠ Grant` & Gates (`GATE-CM17-03-01`..`06`)
+## 2. `MultiOwnerSharedScopeCompositionContract` (`I-20`)
 
-- `CrossScopeReferenceAllowlistEdge`: `CONST_UNIDIRECTIONAL`, `CONST_EXACT_ENV_MATCH_ONLY`, `transitive_inheritance: CONST_FALSE`, all-owner approval; `OwnerIAuthzHandoffEnvelope` enforces `ScopeRef ≠ Grant` (`DAG-TT-07`).
-- `GATE-CM17-03-01..06` verify lattice laws/narrowing-only, 6 error codes, `SHARED_SCOPE_QUARANTINED`, non-transitive exact-env allowlist, `ScopeRef ≠ Grant` handoff, and `I-23`/`I-24` + `TO_VALIDATE`.
+- **Intersection-Only Semantics**: Enforces `CONST_INTERSECTION_ONLY` across co-owners; sticky `provenance_origin_owners` travel immutably with every derived record.
+- **Single-Owner Revocation & `I-20` ForgetFence**: Any single co-owner revocation or `I-20` ForgetFence immediately transitions the shared scope and all descendant scopes to `SHARED_SCOPE_QUARANTINED` within `propagation_sla_ms [TO_VALIDATE]`, forbidding any bypass of single-owner `I-20` erasure via shared-scope persistence.
+
+## 3. `CrossScopeReferenceAndInheritanceBoundaryContract` (`I-13`)
+
+- **Explicit Allowlist Edge**: `CrossScopeReferenceAllowlistEdge` enforces `CONST_UNIDIRECTIONAL`, `CONST_EXACT_ENV_MATCH_ONLY`, `transitive_inheritance: CONST_FALSE`, and mandatory all-owner approval.
+- **Owner B ↔ Owner I Boundary (`ScopeRef ≠ Grant`)**: `OwnerIAuthzHandoffEnvelope` cleanly separates Owner B domain scope applicability from Owner I policy DSL evaluation, `PermissionEpoch` fencing, and ancestor Deny ceiling (`DAG-TT-07`).
+
+## 4. Falsifiable Acceptance Gates (`GATE-CM17-03-01`..`06`)
+
+- `GATE-CM17-03-01`: Lattice operations satisfy associativity, commutativity, idempotence, and narrowing-only (`⊓`); implicit widening (`⊔`) fails closed.
+- `GATE-CM17-03-02`: All 6 fail-closed error codes trigger deterministically on cyclic ancestry, missing environment, or incompatible parent scopes.
+- `GATE-CM17-03-03`: Single co-owner revocation or `I-20` ForgetFence transitions shared scope + descendants to `SHARED_SCOPE_QUARANTINED` with zero bypass.
+- `GATE-CM17-03-04`: `CrossScopeReferenceAllowlistEdge` rejects transitive hops (`A->B->C`) and cross-environment (`prod <-> staging/dev/sandbox`) references.
+- `GATE-CM17-03-05`: `OwnerIAuthzHandoffEnvelope` preserves strict `ScopeRef ≠ Grant` separation and delegates policy/Deny-ceiling enforcement to Owner I (`I-13`).
+- `GATE-CM17-03-06`: Bilingual `docs/en/` & `docs/zh-CN/` parity (`I-23`/`I-24`) and `TO_VALIDATE` numeric bounds (`I-22`) pass.

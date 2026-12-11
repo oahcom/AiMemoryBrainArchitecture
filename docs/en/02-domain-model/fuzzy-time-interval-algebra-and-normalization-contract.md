@@ -55,12 +55,30 @@ document_metadata:
 - Chinese counterpart: [模糊时间区间代数、三值 Allen 逻辑与编译期归一化契约](../../zh-CN/02-domain-model/fuzzy-time-interval-algebra-and-normalization-contract.md)
 - Status: `Under-Review` / `Unverified` (Stage-1 Pure-Arch Contract for Issue `#3536` / `CM17-01`; delegates `AS_OF`/`BELIEF_DIFF` to `CM15-06 #3422`; binds to `I-01`, `I-02`, `I-12`, `I-14`, `I-16`, `I-22`, `I-23`, `I-24`; introduces no new invariants).
 
-## 1. `FuzzyTimeValue` & 3-Valued Allen Algebra
+## 1. `FuzzyTimeValueAndGranularityContract`
 
-- 11-field structure with 13-level `precision`, `timezone_mode`, `certainty`, `edtf_repr`, immutable `source_text` (both `source_text` and `precision` MUST survive serialization and compaction), and 5 fail-closed error codes (`ERR_FUZZY_TIME_*`).
-- `AllenFuzzyTruth ∈ {DEFINITELY_TRUE, POSSIBLY_OVERLAPPING, DEFINITELY_FALSE}` over all 13 Allen relations, `UNKNOWN_TZ` `[-12h, +14h]` expansion, `I-14` conflict classes (`POSSIBLY_OVERLAPPING` MUST NOT be silently escalated or dropped), and 3 `ERR_ALLEN_*` codes.
+- **Canonical 11-Field Structure**: `lower_bound`, `upper_bound` (outer support), `core_lower_bound`, `core_upper_bound` (nullable inner core), `bound_closure ∈ {CLOSED_OPEN, CLOSED_CLOSED, OPEN_UNBOUNDED_START, OPEN_UNBOUNDED_END}`, `precision` (13-level enum: `CENTURY, DECADE, YEAR, SEASON, QUARTER, MONTH, MONTH_PART, WEEK, DAY, DAY_PART, HOUR, MINUTE, SECOND`), `timezone_mode ∈ {EXPLICIT_IANA, FIXED_OFFSET, FLOATING_LOCAL, UNKNOWN_TZ}`, `timezone` (null only under `FLOATING_LOCAL` / `UNKNOWN_TZ`), `certainty ∈ {EXACT, APPROXIMATE, UNCERTAIN, APPROXIMATE_AND_UNCERTAIN}`, `edtf_repr` (ISO 8601-2 / EDTF), `source_text` (immutable verbatim phrase).
+- **Anti-False-Precision**: Collapsing imprecise phrases into synthetic point instants without explicit evidence is forbidden; `source_text` and `precision` MUST survive serialization and compaction.
+- **Fail-Closed Error Codes**: `ERR_FUZZY_TIME_INVALID_BOUNDS`, `ERR_FUZZY_TIME_FALSE_PRECISION`, `ERR_FUZZY_TIME_MISSING_SOURCE_TEXT`, `ERR_FUZZY_TIME_INVALID_EDTF`, `ERR_FUZZY_TIME_TZ_CONFLICT`.
 
-## 2. Compile-Time Normalization & Acceptance Gates (`GATE-CM17-01-01`..`06`)
+## 2. `UncertainAllenIntervalAlgebraContract` (`I-14`)
 
-- Immutable `anchor_reference_time` (`ERR_NORM_QUERY_CLOCK_ANCHOR_FORBIDDEN`), `hemisphere_policy` + pinned `tzdb_version`, DST gap rejection (`ERR_NORM_DST_NONEXISTENT_LOCAL_TIME`) / fold widening, and `TO_VALIDATE` calibration metrics (`I-22`).
-- `GATE-CM17-01-01..06` verify 11-field schema, 13-relation 3-valued Allen truth, `POTENTIAL_CONFLICT_NEEDS_DISAMBIGUATION` preservation, replay-deterministic DST/anchor normalization, `CM15-06` separation + `TO_VALIDATE`, and `I-23`/`I-24` parity.
+- **3-Valued Logic**: `AllenFuzzyTruth ∈ {DEFINITELY_TRUE, POSSIBLY_OVERLAPPING, DEFINITELY_FALSE}` evaluated across all 13 Allen interval relations over `[lower_bound, upper_bound)` and `[core_lower_bound, core_upper_bound)`.
+- **Conservative Timezone Expansion**: `UNKNOWN_TZ` operands apply conservative `[-12h, +14h]` outer expansion before relation evaluation.
+- **Conflict Classification (`I-14`)**: `HARD_CONFLICT`, `POTENTIAL_CONFLICT_NEEDS_DISAMBIGUATION`, `NO_CONFLICT`, `UNCOMPARABLE_MISSING_TZ`. `POSSIBLY_OVERLAPPING` MUST NOT be silently escalated to `HARD_CONFLICT` or dropped to `NO_CONFLICT`.
+- **Fail-Closed Error Codes**: `ERR_ALLEN_UNBOUNDED_OPERAND`, `ERR_ALLEN_CONFLICT_ESCALATION_VIOLATION`, `ERR_ALLEN_INCOMPATIBLE_CLOSURE`.
+
+## 3. `RelativeTimeNormalizationAndCalibrationContract` (`I-16`, `I-22`)
+
+- **Compile-Time Anchor Immutability**: Relative phrases normalize strictly against compile-time `anchor_reference_time` (`EVENT_TIME | OBSERVATION_TIME | EXPLICIT_CONTEXT_ANCHOR`); query-clock recomputation is forbidden (`ERR_NORM_QUERY_CLOCK_ANCHOR_FORBIDDEN`).
+- **Calendar & DST Determinism**: Explicit `hemisphere_policy` and pinned `tzdb_version`; DST enforces `REJECT_NONEXISTENT_SPRING_GAP` (`ERR_NORM_DST_NONEXISTENT_LOCAL_TIME`) and `WIDEN_AMBIGUOUS_FALLBACK_FOLD`.
+- **Calibration Metrics (`I-22`)**: Separate `false_conflict_rate [TO_VALIDATE]`, `missed_conflict_rate [TO_VALIDATE]`, 4-class `normalization_error_rate [TO_VALIDATE]`, and `conflict_detection_overhead_ms [TO_VALIDATE]`.
+
+## 4. Falsifiable Acceptance Gates (`GATE-CM17-01-01`..`06`)
+
+- `GATE-CM17-01-01`: Schema validation covers all 11 fields, 13-level `precision`, `timezone_mode`, and fail-closed rejection of synthetic false precision.
+- `GATE-CM17-01-02`: All 13 Allen relations emit deterministic `AllenFuzzyTruth` across exact, fuzzy, and `UNKNOWN_TZ` (`[-12h, +14h]`) pairs.
+- `GATE-CM17-01-03`: Conflict classifier preserves `POTENTIAL_CONFLICT_NEEDS_DISAMBIGUATION` without silent escalation or erasure (`I-14`).
+- `GATE-CM17-01-04`: Compile-time `anchor_reference_time` immutability and DST gap/fold rules pass deterministic replay (`I-16`).
+- `GATE-CM17-01-05`: Zero overlap with `CM15-06 (#3422)`; all numeric thresholds tagged `TO_VALIDATE` (`I-22`).
+- `GATE-CM17-01-06`: Bilingual `docs/en/` & `docs/zh-CN/` parity (`I-23`/`I-24`) and Stage-1 zero-collision standalone creation pass.
