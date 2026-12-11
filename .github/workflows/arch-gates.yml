@@ -63,6 +63,21 @@ jobs:
           -s scripts/ci
           -p "test_check_rt_contract.py" -v
 
+      - name: Run Layer-12 verdict & DST provenance self-tests
+        run: python scripts/ci/check_layer12_verdict.py --self-test
+
+      - name: Run Layer-12 verdict & DST provenance unit tests
+        run: >-
+          python -m unittest discover
+          -s scripts/ci
+          -p "test_check_layer12_verdict.py" -v
+
+      - name: Run anti-vacuous gate mutation suite tests
+        run: >-
+          python -m unittest discover
+          -s scripts
+          -p "test_run_gate_mutation_suite.py" -v
+
       - name: Run RT stdout isolation security tests
         run: >-
           python -m unittest discover

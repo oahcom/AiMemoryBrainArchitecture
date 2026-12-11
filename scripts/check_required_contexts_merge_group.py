@@ -42,6 +42,8 @@ import re
 import sys
 from pathlib import Path
 
+import yaml
+
 from check_declared_check_contexts import (
     DOC_PATH,
     WORKFLOWS,
@@ -81,77 +83,96 @@ def block(lines: list[str], header: str) -> tuple[int, int] | None:
     return None
 
 
+def _parse_workflow_yaml(text: str) -> dict | None:
+    """Parse workflow YAML via yaml.safe_load AST; return None on non-mapping."""
+    loaded = yaml.safe_load(text)
+    return loaded if isinstance(loaded, dict) else None
+
+
+def _find_line(text: str, pattern: str) -> int:
+    regex = re.compile(pattern)
+    for idx, line in enumerate(text.splitlines(), 1):
+        if regex.search(line):
+            return idx
+    return 1
+
+
+def _on_section(doc: dict) -> dict:
+    # PyYAML 1.1 parses bare `on:` as boolean True.
+    on_val = doc.get("on") if "on" in doc else doc.get(True)
+    if isinstance(on_val, dict):
+        return on_val
+    if isinstance(on_val, list):
+        return {str(item): {} for item in on_val}
+    if isinstance(on_val, str):
+        return {on_val: {}}
+    return {}
+
+
+def _is_constant_false_if(job_cfg: object) -> bool:
+    if not isinstance(job_cfg, dict) or "if" not in job_cfg:
+        return False
+    cond = job_cfg.get("if")
+    if cond is False:
+        return True
+    if isinstance(cond, str):
+        normalized = re.sub(r"\s+", "", cond).lower()
+        return normalized in {"false", "${{false}}"}
+    return False
+
+
+def workflow_path_filter_bypass(doc: dict) -> str | None:
+    """Return event name if merge_group or pull_request defines paths/paths-ignore."""
+    on_sec = _on_section(doc)
+    for event in ("merge_group", "pull_request"):
+        cfg = on_sec.get(event)
+        if isinstance(cfg, dict) and ("paths" in cfg or "paths-ignore" in cfg):
+            return event
+    return None
+
+
 def job_contexts(text: str) -> dict[str, int]:
-    """Job id and display name -> 1-based line number, comments stripped."""
+    """Job id and display name -> 1-based line number via YAML AST."""
     found: dict[str, int] = {}
-    stripped = strip_yaml_comments(text).splitlines()
-    bounds = block(stripped, "jobs:")
-    if bounds is None:
+    doc = _parse_workflow_yaml(text)
+    if doc is None:
         return found
-    start, end = bounds
-    current: str | None = None
-    for offset in range(start, end):
-        line = stripped[offset]
-        job_id = JOB_ID_RE.match(line)
-        if job_id:
-            current = job_id.group(1)
-            found.setdefault(current, offset + 1)
+    jobs = doc.get("jobs")
+    if not isinstance(jobs, dict):
+        return found
+    for job_id, job_cfg in jobs.items():
+        if not isinstance(job_id, str):
             continue
-        job_name = JOB_NAME_RE.match(line)
-        if job_name and current is not None:
-            found.setdefault(job_name.group(1).strip("'\""), offset + 1)
+        if _is_constant_false_if(job_cfg):
+            continue
+        job_line = _find_line(text, rf"^\s*{re.escape(job_id)}\s*:")
+        found.setdefault(job_id, job_line)
+        if isinstance(job_cfg, dict) and isinstance(job_cfg.get("name"), str):
+            display = job_cfg["name"].strip()
+            if display:
+                name_line = _find_line(text, rf"^\s*name:\s*['\"]?{re.escape(display)}")
+                found.setdefault(display, name_line)
     return found
 
 
 def merge_group_subscription(text: str) -> tuple[int, bool] | None:
-    """(line number, types include checks_requested) for `merge_group:` in `on:`.
-
-    A `merge_group` key alone is not a subscription: `types: [some_other_event]`
-    names an activity type GitHub does not emit for this event, so the workflow
-    would never report on a queue candidate.
-    """
-    stripped = strip_yaml_comments(text).splitlines()
-    bounds = block(stripped, "on:")
-    if bounds is None:
+    """(line number, types include checks_requested) for `merge_group:` in `on:` via YAML AST."""
+    doc = _parse_workflow_yaml(text)
+    if doc is None:
         return None
-    start, end = bounds
-    for offset in range(start, end):
-        match = MERGE_GROUP_RE.match(stripped[offset])
-        if not match:
-            continue
-        indent = len(stripped[offset]) - len(stripped[offset].lstrip())
-        types_ok = True
-        for child in range(offset + 1, end):
-            line = stripped[child]
-            if not line.strip():
-                continue
-            child_indent = len(line) - len(line.lstrip())
-            if child_indent <= indent:
-                break
-            if line.strip().startswith("types:"):
-                value = line.split("types:", 1)[1].strip()
-                items = re.findall(r"[A-Za-z_][\w-]*", value)
-                if not items:
-                    # Block-sequence form, which is ordinary YAML:
-                    #     merge_group:
-                    #       types:
-                    #         - checks_requested
-                    # Only the inline form was read here, so a correct
-                    # block-form subscription was reported as "does not request
-                    # checks_requested" and blocked every pull request whose
-                    # producer used it.
-                    types_indent = child_indent
-                    for item_line in stripped[child + 1:end]:
-                        if not item_line.strip():
-                            continue
-                        item_indent = len(item_line) - len(item_line.lstrip())
-                        if item_indent <= types_indent:
-                            break
-                        items.extend(re.findall(r"[A-Za-z_][\w-]*", item_line))
-                types_ok = "checks_requested" in items
-                break
-        return offset + 1, types_ok
-    return None
+    on_sec = _on_section(doc)
+    if "merge_group" not in on_sec:
+        return None
+    mg_line = _find_line(text, r"^\s*merge_group\s*:")
+    mg_cfg = on_sec.get("merge_group")
+    if mg_cfg is None or not isinstance(mg_cfg, dict) or "types" not in mg_cfg:
+        return mg_line, True
+    types_val = mg_cfg.get("types")
+    if isinstance(types_val, list):
+        return mg_line, "checks_requested" in [str(t) for t in types_val]
+    if isinstance(types_val, str):
+        return mg_line, types_val == "checks_requested"
+    return mg_line, False
 
 
 def concurrency_group_expression(stripped: list[str], start: int, end: int) -> str:
@@ -354,12 +375,29 @@ def main(
     for path in workflows:
         relative = path.relative_to(root).as_posix()
         text = path.read_text(encoding="utf-8")
+        try:
+            doc = _parse_workflow_yaml(text)
+        except yaml.YAMLError as exc:
+            print(
+                f"::error::INCOMPLETE: invalid YAML in {relative}: {exc}",
+                file=sys.stderr,
+            )
+            return 2
+        if doc is None:
+            continue
         subscription = merge_group_subscription(text)
+        path_bypass_ev = workflow_path_filter_bypass(doc)
 
         for context, line in job_contexts(text).items():
             produced.setdefault(context, []).append(
                 (relative, line, subscription)
             )
+            if context in required and path_bypass_ev is not None:
+                violations.append(
+                    f"::error::{relative}:{line}: produces platform-required "
+                    f"context {context!r} but `on.{path_bypass_ev}` defines a "
+                    "`paths`/`paths-ignore` filter that can silently skip it"
+                )
 
         if path.name == ISOLATED_WORKFLOW:
             violations.extend(

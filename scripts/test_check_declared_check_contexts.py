@@ -270,6 +270,16 @@ class DeclaredCheckContextsTest(unittest.TestCase):
         with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
             self.assertEqual(checker.main(REPO, real), 0)
 
+    def test_release_branch_is_supported_via_branch_arg_and_cli(self):
+        self.write(DOC, DOC_TEXT)
+        self.write(".github/workflows/gates.yml", WORKFLOW)
+        with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
+            self.assertEqual(
+                checker.main(self.root, DECLARED, branch="release/2026-12-12"),
+                0,
+            )
+        self.assertIn("release/*", checker.GOVERNED_BRANCHES)
+
 
 if __name__ == "__main__":
     unittest.main()

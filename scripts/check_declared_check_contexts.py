@@ -27,6 +27,7 @@ VIOLATION. A network failure must not be mistaken for an empty required set.
 
 from __future__ import annotations
 
+import argparse
 import json
 import os
 import re
@@ -41,6 +42,7 @@ WORKFLOWS = ".github/workflows"
 # The branch whose protection payload is the protected side of the comparison.
 REPO_SLUG = "oahcom/AiMemoryBrainArchitecture"
 BRANCH = "main"
+GOVERNED_BRANCHES = ("main", "release/*")
 TIMEOUT_SECONDS = 20
 DEFAULT_API = "https://api.github.com"
 
@@ -185,8 +187,13 @@ def fetch_protected_contexts(
     return contexts
 
 
-def main(root: Path | None = None, protection: list[str] | None = None) -> int:
+def main(
+    root: Path | None = None,
+    protection: list[str] | None = None,
+    branch: str = BRANCH,
+) -> int:
     """`protection` injects the protected side; None reads it from the platform."""
+    target_branch = branch or BRANCH
     root = Path(root or ".").resolve()
     doc = root / DOC_PATH
 
@@ -225,11 +232,11 @@ def main(root: Path | None = None, protection: list[str] | None = None) -> int:
     # INCOMPLETE (2) takes precedence over a simultaneous local VIOLATION (1).
     if protection is None:
         try:
-            protection = fetch_protected_contexts()
+            protection = fetch_protected_contexts(branch=target_branch)
         except Exception as error:  # noqa: BLE001 - every failure is INCOMPLETE
             print(
                 "::error::INCOMPLETE: input "
-                f"{REPO_SLUG}/branches/{BRANCH}.protection.required_status_checks.contexts "
+                f"{REPO_SLUG}/branches/{target_branch}.protection.required_status_checks.contexts "
                 "could not be read: "
                 f"{type(error).__name__}: {error}",
                 file=sys.stderr,
@@ -239,7 +246,7 @@ def main(root: Path | None = None, protection: list[str] | None = None) -> int:
     if protection is None:
         print(
             "::error::INCOMPLETE: input "
-            f"{REPO_SLUG}/branches/{BRANCH}.protection.required_status_checks.contexts "
+            f"{REPO_SLUG}/branches/{target_branch}.protection.required_status_checks.contexts "
             "returned None; the required set is unavailable",
             file=sys.stderr,
         )
@@ -247,7 +254,7 @@ def main(root: Path | None = None, protection: list[str] | None = None) -> int:
     if not isinstance(protection, list) or not protection:
         print(
             "::error::INCOMPLETE: input "
-            f"{REPO_SLUG}/branches/{BRANCH}.protection.required_status_checks.contexts "
+            f"{REPO_SLUG}/branches/{target_branch}.protection.required_status_checks.contexts "
             "is missing, empty, or not a list of required context strings",
             file=sys.stderr,
         )
@@ -255,7 +262,7 @@ def main(root: Path | None = None, protection: list[str] | None = None) -> int:
     if not all(isinstance(context, str) for context in protection):
         print(
             "::error::INCOMPLETE: input "
-            f"{REPO_SLUG}/branches/{BRANCH}.protection.required_status_checks.contexts "
+            f"{REPO_SLUG}/branches/{target_branch}.protection.required_status_checks.contexts "
             "contains a non-string context",
             file=sys.stderr,
         )
@@ -310,7 +317,7 @@ def main(root: Path | None = None, protection: list[str] | None = None) -> int:
     violated = False
     for context in required_not_declared:
         print(
-            f"::error::{BRANCH} requires {context!r}, but {DOC_PATH} does not "
+            f"::error::{target_branch} requires {context!r}, but {DOC_PATH} does not "
             "declare it",
             file=sys.stderr,
         )
@@ -335,5 +342,17 @@ def main(root: Path | None = None, protection: list[str] | None = None) -> int:
     return 0
 
 
+def _cli(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Verify required <= declared <= produced contexts.")
+    parser.add_argument("root", nargs="?", default=".", help="Repository root path.")
+    parser.add_argument(
+        "--branch",
+        default=BRANCH,
+        help="Target branch name for protection lookup (default: main; supports release/* branches).",
+    )
+    args = parser.parse_args(argv)
+    return main(Path(args.root), branch=args.branch)
+
+
 if __name__ == "__main__":
-    sys.exit(main(sys.argv[1] if len(sys.argv) > 1 else None))
+    sys.exit(_cli())

@@ -524,6 +524,7 @@ def reconcile_gate_report(
     repo_root,
     *,
     allow_isolated_rerun=False,
+    strict_unverified=False,
     timeout=900,
 ):
     """Reconcile contract assertions against one same-commit gate execution report."""
@@ -705,6 +706,8 @@ def reconcile_gate_report(
     ))
     if counts["FAIL"] or counts["unexpected_unverified"]:
         return EXIT_FAIL, counts
+    if strict_unverified and counts["UNVERIFIED"]:
+        return EXIT_UNVERIFIED, counts
     return EXIT_PASS, counts
 
 
@@ -818,6 +821,11 @@ def main(argv=None):
         "--gate-report",
         help="Reconcile against check_rt_gates.py's same-commit JSON report instead of re-running targets.",
     )
+    parser.add_argument(
+        "--strict-unverified",
+        action="store_true",
+        help="Return EXIT_UNVERIFIED (2) in --gate-report mode when any gate is UNVERIFIED.",
+    )
 
     args = parser.parse_args(argv)
 
@@ -838,6 +846,7 @@ def main(argv=None):
                 args.gate_report,
                 args.repo_root,
                 allow_isolated_rerun=True,
+                strict_unverified=args.strict_unverified,
                 timeout=args.timeout,
             )
         except RegistryError as exc:

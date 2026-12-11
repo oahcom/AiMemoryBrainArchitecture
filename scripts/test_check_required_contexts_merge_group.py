@@ -476,5 +476,43 @@ class TestStandardizedWorkflowConcurrency(unittest.TestCase):
         for st in mg_states.values():
             self.assertEqual(st["cancelled"], [])
 
+    def test_ast_catches_if_false_paths_bypass_and_invalid_yaml(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            doc = root / "14-ai-development" / "PR-GOVERNANCE-001.md"
+            doc.parent.mkdir(parents=True, exist_ok=True)
+            doc.write_text(
+                "<!-- declared-check-contexts -->\n```\ngate-a\n```\n",
+                encoding="utf-8",
+            )
+            wf_dir = root / ".github" / "workflows"
+            wf_dir.mkdir(parents=True, exist_ok=True)
+
+            # 1. if: false on required job must fail (treated as unproduced)
+            wf = wf_dir / "gates.yml"
+            wf.write_text(
+                "on:\n  merge_group:\n    types: [checks_requested]\n"
+                "jobs:\n  gate-a:\n    if: ${{ false }}\n    runs-on: ubuntu-latest\n",
+                encoding="utf-8",
+            )
+            with contextlib.redirect_stderr(io.StringIO()):
+                self.assertEqual(gate.main(root, protection=["gate-a"]), 1)
+
+            # 2. paths: filter on pull_request for required context must fail
+            wf.write_text(
+                "on:\n  pull_request:\n    paths: ['docs/**']\n"
+                "  merge_group:\n    types: [checks_requested]\n"
+                "jobs:\n  gate-a:\n    runs-on: ubuntu-latest\n",
+                encoding="utf-8",
+            )
+            with contextlib.redirect_stderr(io.StringIO()):
+                self.assertEqual(gate.main(root, protection=["gate-a"]), 1)
+
+            # 3. invalid YAML must fail closed with INCOMPLETE (2)
+            wf.write_text("on: [\n  broken_yaml", encoding="utf-8")
+            with contextlib.redirect_stderr(io.StringIO()):
+                self.assertEqual(gate.main(root, protection=["gate-a"]), 2)
+
+
 if __name__ == "__main__":
     unittest.main()

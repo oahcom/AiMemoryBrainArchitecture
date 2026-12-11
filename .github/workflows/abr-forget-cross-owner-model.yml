@@ -5,12 +5,23 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 on:
-  push:
-    branches:
-      - review/architecture-breakthrough-integration-2026-11-18
+  pull_request:
+    branches: [main, "release/*"]
     paths:
+      - "crates/**"
       - "reviews/architecture-breakthrough/integration/model/**"
       - ".github/workflows/abr-forget-cross-owner-model.yml"
+  merge_group:
+    types: [checks_requested]
+  push:
+    branches:
+      - main
+      - "release/*"
+    paths:
+      - "crates/**"
+      - "reviews/architecture-breakthrough/integration/model/**"
+      - ".github/workflows/abr-forget-cross-owner-model.yml"
+  workflow_dispatch:
 
 permissions:
   contents: read

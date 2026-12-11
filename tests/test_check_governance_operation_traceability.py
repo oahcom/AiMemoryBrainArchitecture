@@ -49,8 +49,13 @@ class GovernanceTraceabilityTests(unittest.TestCase):
     def tearDown(self):
         self.temp.cleanup()
 
-    def run_check(self):
-        return check(self.root)
+    def run_check(self, require_group_closure: bool = False):
+        return check(self.root, require_group_closure=require_group_closure)
+
+    def test_default_require_group_closure_rejects_missing_metadata(self):
+        code, errors = check(self.root)
+        self.assertEqual(code, 1)
+        self.assertTrue(any("document_metadata" in err for err in errors))
 
     def test_complete_three_way_register_passes(self):
         code, errors = self.run_check()

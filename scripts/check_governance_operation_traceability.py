@@ -75,17 +75,14 @@ def table_rows(text: str, expected_header: tuple[str, ...]) -> list[list[str]] |
             values = [part.strip() for part in candidate.strip().strip("|").split("|")]
             if values and all(re.fullmatch(r":?-{3,}:?", cell.replace(" ", "")) for cell in values):
                 continue
-            if len(values) != 5:
-                rows.append(values)
-            else:
-                rows.append(values)
+            rows.append(values)
         return rows
     return None
 
 def check(
     root: Path,
     *,
-    require_group_closure: bool = False,
+    require_group_closure: bool = True,
 ) -> tuple[int, list[str]]:
     errors: list[str] = []
     row_counts: list[int] = []
