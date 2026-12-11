@@ -74,14 +74,14 @@ implementation:
     - python3 scripts/ci/check_repository_hygiene.py
     - python3 -m scripts.governance.session_evidence.validate
 session_evidence:
-  - executed_prompt_bytes: 1282
+  - role: 'Worker session for #3113 and #3151 Pure-Arch delivery (AID-2027-216).'
+    executed_prompt_bytes: 1282
     executed_prompt_provenance: VERIFIED
     executed_prompt_sha256: 493237004b157c6c0138d39b60e406d128098ac31a8f4b76d7b319e424e403e0
     executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-216/prompt-v1.md
     implementing_ai_session: NOT_AVAILABLE
     issue_refs:
       - '#1865'
-    role: 'Worker session for #3113 and #3151 Pure-Arch delivery (AID-2027-216).'
     session_evidence_ref: 14-ai-development/work-items/AID-2027-216/session-evidence.md
     session_reference_status: NOT_RECORDED
 prompt_file: 14-ai-development/work-items/AID-2027-216/prompt-v1.md
