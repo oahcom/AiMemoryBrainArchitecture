@@ -20,7 +20,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "语言镜像，已与根目录 Canonical 规范源 Blob 40e5ecfb5fd49dbabec90ad873f03b46e100fdd4 同步，对齐 Normative Layer-08 §3.5 六字段 HIdempotencyIdentity（Owner 裁决 #3324）、Layer-09 GRACE 验签矩阵、HMAC-SHA256 Forget 后墓碑查找令牌与 N-01..N-09 负向向量（release/2026-12-12）。Owner 批准与运行时一致性验证仍为 NOT RUN。"
+      last_verification_note: "语言镜像，已与根目录 Canonical 规范源 Blob d720914078f5c06cc1c40d20b1dace0da8bfc4ff 同步，对齐 Normative Layer-08 §3.5 六字段 HIdempotencyIdentity（Owner 裁决 #3324）、Layer-09 GRACE 验签矩阵、HMAC-SHA256 Forget 后墓碑查找令牌与 N-01..N-09 负向向量（release/2026-12-12）。Owner 批准与运行时一致性验证仍为 NOT RUN。"
     usage_status: Active
     modification_status: Pending-Reapproval
     supersession:
@@ -51,7 +51,7 @@ document_metadata:
 - 版本：1.0
 - Canonical 根规范：[Accepted Receipt, Compiler Completion and Idempotency Contract](../../../04-memory-compiler/accepted-receipt-and-idempotency-contract.md)
 历史源文件观测修订（HISTORICAL_ONLY）：`9cef7e293b90c2988ae85461ed4df040abb5b8f8`（实时 PR 基线修订由 GitHub PR #2885 在 `release/2026-12-07` 上的元数据动态解析；规范源 Blob `f6578f7fc72c32e81ef79e151bc66f2eab3edc96` 保持不变）
-- PR 目标基线源 Blob：`40e5ecfb5fd49dbabec90ad873f03b46e100fdd4`
+- PR 目标基线源 Blob：`d720914078f5c06cc1c40d20b1dace0da8bfc4ff`
 
 以上固定值表示当前 PR 目标基线中的 Canonical 根源版本，
 不表示该内容最初形成时的历史提交。
@@ -142,7 +142,9 @@ Layer-04 仅消费 Layer-09 `crypto_profile_id` 与 `TrustedKey` 生命周期状
   - **必覆盖语义字段：** `profile_id`、`profile_version`（`1`）、`tenant_id`、`owner_id`、`namespace`、`operation_type`、`schema_major`、`target_resource_ref`、`operation_method`、`content_type`、`semantic_request_body`（封闭 `CanonicalJcsValueV1` 对象，含语义来源/环境身份与来源时间），以及可选 `semantic_preconditions` 与封闭 5 键 `policy_options`。
   - **必排除易变/传输字段：** `attempt_id`、`retry_count`、`connection_id`、`session_id`、`trace_id`、`span_id`、`correlation_id`、`arrival_timestamp`、`network_address`、传输头顺序/帧封装、信封签名字节/`kid` 以及非语义展示标签。
 - **双坐标保留窗口对账（`#3120`）：** 仅当同时满足（a）H 权威账本时间 `now_ledger < admitted_at + replay_horizon`，且（b）E 分配坐标满足 `commit_watermark >= commit_watermark_floor` 与 `origin_timestamp_utc >= origin_timestamp_utc_floor` 时允许重放；任一不满足（或命中持久化裁剪键墓碑）均只读 Fail-Closed 返回 `IDEMPOTENCY_WINDOW_EXPIRED`（严禁重新追加）。
-- **Forget 后不可逆带密钥墓碑查找令牌与最高优先级（`#3120`）：** 已提交 `ForgetFence` 将该身份原子转换为不可逆、不可重建的墓碑，仅以 `tombstone_lookup_token = HMAC-SHA256(tombstone_hmac_key, UTF8("aimba:idempotency-forget-tombstone:v1") || 0x00 || canonical_6tuple_bytes)`（使用 I 治理的不可导出域隔离 HMAC 密钥）作为索引，同时擦除规范元组明文、调用方 Key、Payload 与 Payload 摘要。在 Scope Authorization 之后，墓碑查询优先级高于活跃回执、保留窗口与摘要比较，无条件返回 `FORGOTTEN_TOMBSTONE`（零披露、零复活）。
+- **Forget 后不可逆带密钥墓碑查找令牌与最高优先级（`#3120`）：** 已提交 `ForgetFence` 将该身份原子转换为不可逆、不可重建的墓碑，仅以 `(tombstone_hmac_key_id, key_version, tombstone_lookup_token)` 作为索引，其中 `tombstone_lookup_token = HMAC-SHA256(tombstone_hmac_key[tombstone_hmac_key_id, key_version], UTF8("aimba:idempotency-forget-tombstone:v1") || 0x00 || canonical_6tuple_bytes)`（使用 I 治理的不可导出域隔离版本化 HMAC 密钥），同时擦除规范元组明文、调用方 Key、Payload 与 Payload 摘要。在 Scope Authorization 之后，墓碑查询优先级高于活跃回执、保留窗口与摘要比较，无条件返回 `FORGOTTEN_TOMBSTONE`（零披露、零复活）。
+  - **`tombstone_hmac_key` 密钥标识、版本化与轮换/退役生命周期：** 每把墓碑密钥均在 Layer-09 生命周期治理（`ACTIVE` / `GRACE` / `RETIRED` / `REVOKED`）下绑定不可变 `(tombstone_hmac_key_id, key_version)`。新提交的 `ForgetFence` **MUST** 仅使用最新 `ACTIVE` 的 `(tombstone_hmac_key_id, key_version)` 生成墓碑；密钥轮换后，旧版本依次进入 `GRACE` 与 `RETIRED`（**仅限查询校验**，严禁用于签发新墓碑），并在整个墓碑保留期内保持只读可验证。
+  - **跨轮换查询与 Fail-Closed 零写入契约：** 阶段 4 墓碑查询 **MUST** 遍历覆盖存量墓碑的全部 `ACTIVE`、`GRACE` 及未撤销 `RETIRED` 的 `(tombstone_hmac_key_id, key_version)` 版本集合进行确定性令牌比对，确保密钥轮换后已遗忘身份不可复活。若当前 `ACTIVE` 的 `tombstone_hmac_key` 或任一必需历史 `GRACE`/`RETIRED` 查询密钥版本不可用、未注册、不可读或处于 `REVOKED` 状态（导致无法证明不存在墓碑），阶段 4 **MUST** 执行 **Fail-Closed**（返回 `CRYPTO_PROFILE_UNAVAILABLE` / 非披露拒绝），保证**零账本写入**、**零披露**与**零复活**，严禁回退为新幂等条目写入。
 
 | 阶段 4 账本观测（严格优先级） | Digest / 窗口 | 确定性结果 |
 |---|---|---|
