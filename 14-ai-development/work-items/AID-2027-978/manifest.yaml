@@ -61,7 +61,7 @@ session_evidence:
     executed_prompt_sha256: "3427bd584c6c8b305fa235d30943e0af2f2c2730bcd6c385994523bccba2efc6"
     executed_prompt_bytes: 852
     executed_prompt_provenance: VERIFIED
-    session_reference_status: NOT_AVAILABLE  # The platform did not expose the implementing session identity.
+    session_reference_status: NOT_AVAILABLE
     session_evidence_ref: "14-ai-development/work-items/AID-2027-978/session-evidence.md"
 
 prompt_file: "14-ai-development/work-items/AID-2027-978/prompt-v1.md"
