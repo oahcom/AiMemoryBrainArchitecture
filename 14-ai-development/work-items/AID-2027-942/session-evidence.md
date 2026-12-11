@@ -76,7 +76,7 @@ The exact Track 26 task prompt is archived verbatim in `14-ai-development/work-i
 ## Base-branch retargeting reconciliation (2026-12-12)
 
 - Historical origin: PR `#3935` and `AID-2027-942` were initially registered against `origin/release/2026-12-11` (`3fe59d5f1497615d27bf487f44c187a13d528e49`, later advanced to `5a90c237461a029f376342a98040eaf6b5ee104d`); the executed historical prompt snapshot in `prompt-v1.md` is preserved unmodified.
-- Active PR target: PR `#3935` is retargeted to `release/2026-12-12` (cut from base SHA `5a90c237461a029f376342a98040eaf6b5ee104d`). `manifest.yaml` `base_branch` is reconciled to `release/2026-12-12` to match the live PR metadata and `base_commit_sha`.
+- Active PR target: PR `#3935` is retargeted to active integration branch `release/2026-12-12`. `manifest.yaml` `base_branch` is reconciled to `release/2026-12-12`, while `base_commit_sha` (`5a90c237461a029f376342a98040eaf6b5ee104d`) is retained as the historical branch-start/retarget snapshot commit (distinct from the live moving `origin/release/2026-12-12` tip, which advances as subsequent PRs merge).
 
 ## Verification boundary
 
