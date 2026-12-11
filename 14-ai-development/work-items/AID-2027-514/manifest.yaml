@@ -1,5 +1,5 @@
 work_item_id: AID-2027-514
-title: "Converge ATTENTION-COST-001 §2.6 ledger & SufficiencyReport v2 (#3201 Part B)"
+title: "Converge Runtime Attention-Cost Ledger & SufficiencyReport v2 (#3201 Part B)"
 class: DOC
 risk: LOW
 risk_rationale: "Pure-architecture documentation PR #3388 for Issue #3201; zero edits to crates/**, CI gates, INDEX.md, or baseline files."
@@ -15,7 +15,7 @@ base_branch: release/2026-12-11
 base_commit_sha: "dc1ef060d3ac9a7d639e4e94993e80a3c9d344f8"
 pull_request: 3388
 scope:
-  objective: "Provide independent 1-to-1 AID work-item bundle for PR #3388 (Issue #3201 Part B: ATTENTION-COST-001 §2.6 ledger and SufficiencyReport v2 trilingual contract)."
+  objective: "Provide independent 1-to-1 AID work-item bundle for PR #3388 (Issue #3201 Part B: Runtime Attention-Cost Ledger and SufficiencyReport v2 trilingual contract)."
   in_scope:
     - "05-memory-runtime/attention-cost-ledger-and-sufficiency-v2-contract.md"
     - "docs/en/05-memory-runtime/attention-cost-ledger-and-sufficiency-v2-contract.md"
