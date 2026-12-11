@@ -11,8 +11,8 @@ acceptance_authority: NOT_ASSIGNED
 attribution: "User-authorized AI-assisted authoring of PR #3504 architecture specification and AID-2027-185 provenance bundle."
 date: "2026-12-10"
 repository: oahcom/AiMemoryBrainArchitecture
-base_branch: release/2026-12-10
-base_commit_sha: "3f63f546a4313f268290abcd1398d328d57a6cdd"
+base_branch: release/2026-12-11
+base_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
 pull_request: 3504
 scope:
   objective: "Deliver standalone zero-collision Pure-Arch normative specification contracts for PR #3504 (Tracks #3343, #3344) with bound AID-2027-185 Session Evidence."
@@ -38,10 +38,10 @@ evidence:
 documentation:
   - path: "02-domain-model/consolidation-salience-prospective-and-abstention-contract.md"
     relationship: design
-    blob_sha: "862ff6eb6fdd078e9989b023dbb48645ba4707c0"
+    blob_sha: "d1c923eae1dd54b78b9aaf04f6b5d4413c47aa97"
   - path: "06-memory-context/multi-slot-budget-u-layout-and-surgical-edit-contract.md"
     relationship: design
-    blob_sha: "2bfe2bd960ef97e158fc7211e0b415bc757d0573"
+    blob_sha: "4dad8f90c8243283514f02ed1e4f631cf2b46a06"
   - path: "docs/en/02-domain-model/consolidation-salience-prospective-and-abstention-contract.md"
     relationship: design
   - path: "docs/en/06-memory-context/multi-slot-budget-u-layout-and-surgical-edit-contract.md"

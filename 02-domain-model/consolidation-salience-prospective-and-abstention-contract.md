@@ -19,7 +19,7 @@ document_metadata:
       revocation: null
     evidence_verification:
       verification_status: Unverified
-      last_verified_date: "2026-12-10"
+      last_verified_date: null
       last_verification_note: "Pending independent architecture review and ratification for CM13-04 (#3344)."
     usage_status: Active
     modification_status: Pending-Reapproval
@@ -102,7 +102,7 @@ Salience decay models **retrieval accessibility and ranking priority only**—ne
 ### 3.2 Hard Isolation Guardrails
 
 1. **Zero Canonical Write (`I-07`)**: Updating `SalienceProfile` MUST perform **0** writes to the Canonical Memory version chain and MUST NOT create a new canonical memory version.
-2. **Zero Forget / Archive Trigger (`I-08`, `I-20`)**: Salience falling to `salience_floor` or below any ranking cutoff MAY ONLY demote the item to `P3` or evict it from active Memory Context; it MUST NEVER transition canonical lifecycle to `Archived` or `Forgotten`, and MUST NEVER advance `ForgetFence`.
+2. **Zero Forget / Archive Trigger (`I-08`, `I-20`)**: Salience falling to `salience_floor` or below any ranking cutoff MAY ONLY demote the item to `P3` or evict it from active Memory Context; it MUST NOT transition canonical lifecycle to `Archived` or `Forgotten`, and MUST NOT advance `ForgetFence`.
 3. **Strict Floor Invariant**: Even under extreme elapsed time ($\Delta t \to 10^6\text{s}$ or greater), effective salience MUST remain $\ge \text{salience\_floor} > 0$.
 
 ## 4. Prospective Memory Trigger Contract
@@ -130,7 +130,7 @@ Armed -> Fired | Expired | Cancelled | Superseded
 | `expires_at` | `Timestamp` (UTC) | Mandatory bounded TTL; triggers MUST NOT remain armed indefinitely |
 | `action_payload_class` | Literal `"DESCRIPTIVE_REMINDER_ONLY"` | **Non-executable iron law** (`I-06`, `I-12`): any non-descriptive or executable tool/command payload MUST be rejected fail-closed |
 
-- **Context Sub-Budget Cap**: Fired prospective reminders injected into Memory Context reside in `P2_ext` and MUST NOT exceed **15%** of the active Context token budget; they MUST NEVER preempt `P0_anchor` or `reserve` slots.
+- **Context Sub-Budget Cap**: Fired prospective reminders injected into Memory Context reside in `P2_ext` and MUST NOT exceed **15%** of the active Context token budget; they MUST NOT preempt `P0_anchor` or `reserve` slots.
 
 ## 5. Provenance DAG Monotonic Non-Increasing Support Propagation
 

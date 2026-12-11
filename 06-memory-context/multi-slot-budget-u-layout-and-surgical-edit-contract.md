@@ -19,7 +19,7 @@ document_metadata:
       revocation: null
     evidence_verification:
       verification_status: Unverified
-      last_verified_date: "2026-12-10"
+      last_verified_date: null
       last_verification_note: "Pending independent architecture review and ratification for CM13-03 (#3343)."
     usage_status: Active
     modification_status: Pending-Reapproval
@@ -113,7 +113,7 @@ To resolve the tension between U-shaped attention ergonomics (primacy + recency)
 
 ## 4. Surgical Context Edit Primitives (`I-07`, `I-08`, `I-19`, `I-20`)
 
-All context edit operations operate exclusively on **Memory Context** representations and MUST NEVER mutate **Canonical Memory** (`I-07`) or substitute for Canonical Forget (`I-08`).
+All context edit operations operate exclusively on **Memory Context** representations and MUST NOT mutate **Canonical Memory** (`I-07`) or substitute for Canonical Forget (`I-08`).
 
 | Primitive | Allowed Scope | Canonical Memory Effect (`I-07`/`I-08`) | Mandatory Guardrails |
 |---|---|---|---|

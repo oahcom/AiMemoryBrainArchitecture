@@ -17,7 +17,7 @@ document_metadata:
       revocation: null
     evidence_verification:
       verification_status: Unverified
-      last_verified_date: "2026-12-10"
+      last_verified_date: null
       last_verification_note: "Worker-session provenance record for PR #3504 (Tracks #3343, #3344; legacy umbrella #1867); not Owner approval or remote CI verdict."
     usage_status: Active
     modification_status: Modified
@@ -52,6 +52,6 @@ implementing_ai_session: 845797be-d2a6-43fe-8f0b-18ea6356f9eb
 ## Actual AI input
 Captured verbatim in `14-ai-development/work-items/AID-2027-185/prompt-v1.md` (SHA-256 `cb436e712c21120e14a4fbcf79f2a0fb863b911227889744fe8eed1e299d6b41`, 564 bytes, blob `98cfa218965355b5b89b0a6779ca0119091fd47a`).
 ## AI-visible output
-- Base: `release/2026-12-10` @ `base_commit_sha` `3f63f546a4313f268290abcd1398d328d57a6cdd`.
+- Base: `release/2026-12-11` @ `base_commit_sha` `88ec0983d2d39b085fe346dda07566c610d26a84`.
 - Claim: `AID-2027-185` bound to PR #3504 (Tracks `#3343, #3344`; canonical Session Evidence umbrella `#1867` `LEGACY_UNDECLARED`).
 - Scope: `14-ai-development/work-items/AID-2027-185/{manifest.yaml,prompt-v1.md,session-evidence.md}` added only; reviewed specification documents untouched.

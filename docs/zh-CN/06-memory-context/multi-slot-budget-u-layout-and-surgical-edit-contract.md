@@ -19,7 +19,7 @@ document_metadata:
       revocation: null
     evidence_verification:
       verification_status: Unverified
-      last_verified_date: "2026-12-10"
+      last_verified_date: null
       last_verification_note: "待完成 CM13-03 (#3343) 独立架构评审与批准。"
     usage_status: Active
     modification_status: Pending-Reapproval
@@ -44,7 +44,7 @@ document_metadata:
 # 多槽位上下文预算、双区前缀稳定 U 型布局与外科手术式编辑契约
 
 - 源规范：[规范性原文](../../../06-memory-context/multi-slot-budget-u-layout-and-surgical-edit-contract.md)
-- 源版本：2bfe2bd960ef97e158fc7211e0b415bc757d0573
+- 源版本：4dad8f90c8243283514f02ed1e4f631cf2b46a06
 - 英文镜像：[Multi-Slot Context Budget, Dual-Zone Prefix-Stable U-Shaped Layout, and Surgical Edit Contract](../../en/06-memory-context/multi-slot-budget-u-layout-and-surgical-edit-contract.md)
 
 ## 1. 目的、范围与所有权
@@ -117,7 +117,7 @@ $$B_{\text{total}} = B_{\text{P0\_anchor}} + B_{\text{P1\_task}} + B_{\text{P2\_
 
 ## 4. 外科手术式上下文编辑原语（`I-07`、`I-08`、`I-19`、`I-20`）
 
-所有上下文编辑操作仅作用于 **Memory Context** 表示层，严禁（MUST NEVER）直接修改 **Canonical Memory**（`I-07`），亦不得等同于或替代 Canonical Forget（`I-08`）。
+所有上下文编辑操作仅作用于 **Memory Context** 表示层，严禁（MUST NOT）直接修改 **Canonical Memory**（`I-07`），亦不得等同于或替代 Canonical Forget（`I-08`）。
 
 | 原语 | 允许作用域 | 对规范记忆的影响（`I-07`/`I-08`） | 强制安全围栏 |
 |---|---|---|---|

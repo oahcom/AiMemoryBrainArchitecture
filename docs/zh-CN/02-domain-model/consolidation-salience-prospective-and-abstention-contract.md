@@ -19,7 +19,7 @@ document_metadata:
       revocation: null
     evidence_verification:
       verification_status: Unverified
-      last_verified_date: "2026-12-10"
+      last_verified_date: null
       last_verification_note: "待完成 CM13-04 (#3344) 独立架构评审与批准。"
     usage_status: Active
     modification_status: Pending-Reapproval
@@ -44,7 +44,7 @@ document_metadata:
 # 离线巩固、非破坏性显著性衰减、前瞻记忆触发与元认知拒答契约
 
 - 源规范：[规范性原文](../../../02-domain-model/consolidation-salience-prospective-and-abstention-contract.md)
-- 源版本：862ff6eb6fdd078e9989b023dbb48645ba4707c0
+- 源版本：d1c923eae1dd54b78b9aaf04f6b5d4413c47aa97
 - 英文镜像：[Offline Consolidation, Non-Destructive Salience Decay, Prospective Trigger, and Metacognitive Abstention Contract](../../en/02-domain-model/consolidation-salience-prospective-and-abstention-contract.md)
 
 ## 1. 目的、范围与所有权
@@ -106,7 +106,7 @@ document_metadata:
 ### 3.2 硬隔离安全围栏
 
 1. **零规范记忆写入（`I-07`）**：更新 `SalienceProfile` 必须（MUST）对规范记忆版本链执行 **0 次**写入，严禁（MUST NOT）创建新规范记忆版本。
-2. **零遗忘 / 归档触发（`I-08`、`I-20`）**：显著性跌至 `salience_floor` 或低于排序阈值仅允许将条目降权至 `P3` 或淘汰出活跃上下文，严禁（MUST NEVER）触发规范生命周期转为 `Archived` 或 `Forgotten`，严禁（MUST NEVER）推进 `ForgetFence`。
+2. **零遗忘 / 归档触发（`I-08`、`I-20`）**：显著性跌至 `salience_floor` 或低于排序阈值仅允许将条目降权至 `P3` 或淘汰出活跃上下文，严禁（MUST NOT）触发规范生命周期转为 `Archived` 或 `Forgotten`，严禁（MUST NOT）推进 `ForgetFence`。
 3. **严格非零下界不变量**：即使在极端时间流逝（$\Delta t \to 10^6\text{s}$ 及以上）下，有效显著性必须（MUST）保持 $\ge \text{salience\_floor} > 0$。
 
 ## 4. 前瞻记忆触发契约
@@ -134,7 +134,7 @@ Armed -> Fired | Expired | Cancelled | Superseded
 | `expires_at` | `Timestamp`（UTC） | 强制有界 TTL；触发器严禁（MUST NOT）无限期保持 `Armed` |
 | `action_payload_class` | 字面量 `"DESCRIPTIVE_REMINDER_ONLY"` | **非可执行铁律**（`I-06`、`I-12`）：任何非描述性或可执行工具/指令载荷必须（MUST）失败关闭拒绝 |
 
-- **上下文子预算上限**：触发后注入 Memory Context 的前瞻提醒归属 `P2_ext`，总量严禁（MUST NOT）超过活跃上下文 Token 预算的 **15%**，且绝不允许（MUST NEVER）挤占 `P0_anchor` 或 `reserve` 槽位。
+- **上下文子预算上限**：触发后注入 Memory Context 的前瞻提醒归属 `P2_ext`，总量严禁（MUST NOT）超过活跃上下文 Token 预算的 **15%**，且绝不允许（MUST NOT）挤占 `P0_anchor` 或 `reserve` 槽位。
 
 ## 5. 溯源 DAG 单调非增支持度传播
 
