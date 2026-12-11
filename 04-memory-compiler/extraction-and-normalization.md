@@ -5,7 +5,7 @@ document_metadata:
   role: design-specification
   lifecycle:
     approval:
-      decision_status: Approved
+      decision_status: Under-Review
       approver: "Architecture Governance"
       decision_date: "2026-12-01"
       approved_version:
@@ -298,6 +298,7 @@ Stage-local state: PENDING → DECODED → SEGMENTED → CLASSIFIED → EXTRACTE
 9. Instruction-like content remains inert data and cannot trigger tools, permission changes or pipeline policy changes.
 10. Confidence, trust, evidence strength and relevance remain separate dimensions.
 11. Invariant traceability: this specification enforces `I-01`, `I-03`, `I-05`, `I-15`, `I-20`, `I-22`, `I-23`, and `I-24`, together with quality constraint `QA-05` (`QA-05a/b/c`).
+12. Partition-scoped deduplication and budget retention: deduplication and `trim_to_budget` are strictly partitioned by `(tenant_id, policy_domain, scope_id)` (non-transitive merge only; global cross-partition content deduplication is prohibited), preserving `required: true` priority, highest revision selection, and auditable provenance/lineage prior to `trim_to_budget` per `04-memory-compiler/compiler-deduplication-ssot-and-partition-isolation-contract.md`.
 
 ## 9. Idempotency
 

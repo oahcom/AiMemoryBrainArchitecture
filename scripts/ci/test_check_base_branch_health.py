@@ -706,6 +706,115 @@ class BaseBranchHealthTests(unittest.TestCase):
             f"BASE_BRANCH_HEALTH PASS 0 {BASE_SHA}\n",
         )
 
+    def test_paginated_check_runs_across_multiple_pages_passes(self) -> None:
+        self.empty_allowlist()
+        calls = []
+        page_one = [make_run(f"Check {i}") for i in range(100)]
+        page_two = [make_run(f"Check {i}") for i in range(100, 125)]
+
+        def fetcher(url, headers, context, timeout):
+            calls.append(url)
+            if url.endswith("&page=1"):
+                return 200, json.dumps({
+                    "total_count": 125,
+                    "check_runs": page_one,
+                }).encode("utf-8")
+            if url.endswith("&page=2"):
+                return 200, json.dumps({
+                    "total_count": 125,
+                    "check_runs": page_two,
+                }).encode("utf-8")
+            raise AssertionError(f"unexpected page url: {url}")
+
+        code, output = self.invoke(fetcher=fetcher)
+
+        self.assertEqual(code, 0)
+        self.assertEqual(len(calls), 2)
+        self.assertEqual(
+            output,
+            f"BASE_BRANCH_HEALTH PASS 0 {BASE_SHA}\n",
+        )
+
+    def test_paginated_check_runs_stops_short_is_incomplete(self) -> None:
+        self.empty_allowlist()
+        calls = []
+
+        def fetcher(url, headers, context, timeout):
+            calls.append(url)
+            if url.endswith("&page=1"):
+                return 200, json.dumps({
+                    "total_count": 125,
+                    "check_runs": [make_run(f"Check {i}") for i in range(100)],
+                }).encode("utf-8")
+            return 200, json.dumps({
+                "total_count": 125,
+                "check_runs": [],
+            }).encode("utf-8")
+
+        code, output = self.invoke(fetcher=fetcher)
+
+        self.assertEqual(code, 2)
+        self.assertEqual(len(calls), 2)
+        self.assertEqual(
+            output,
+            "BASE_BRANCH_HEALTH INCOMPLETE "
+            "CHECK_RUNS_TRUNCATED total_count=125_returned=100\n",
+        )
+
+    def test_paginated_check_runs_total_count_drift_is_incomplete(self) -> None:
+        self.empty_allowlist()
+        calls = []
+
+        def fetcher(url, headers, context, timeout):
+            calls.append(url)
+            if url.endswith("&page=1"):
+                return 200, json.dumps({
+                    "total_count": 300,
+                    "check_runs": [make_run(f"Check {i}") for i in range(100)],
+                }).encode("utf-8")
+            return 200, json.dumps({
+                "total_count": 200,
+                "check_runs": [make_run(f"Check {i}") for i in range(100, 200)],
+            }).encode("utf-8")
+
+        code, output = self.invoke(fetcher=fetcher)
+
+        self.assertEqual(code, 2)
+        self.assertEqual(len(calls), 2)
+        self.assertEqual(
+            output,
+            "BASE_BRANCH_HEALTH INCOMPLETE "
+            "CHECK_RUNS_TRUNCATED total_count_changed_300_to_200\n",
+        )
+
+    def test_paginated_check_runs_duplicate_id_across_pages_is_incomplete(self) -> None:
+        self.empty_allowlist()
+        calls = []
+        page_one = [{**make_run(f"Check {i}"), "id": i + 1} for i in range(100)]
+        page_two = [{**make_run(f"Check {i}"), "id": i + 1} for i in range(99, 124)]
+
+        def fetcher(url, headers, context, timeout):
+            calls.append(url)
+            if url.endswith("&page=1"):
+                return 200, json.dumps({
+                    "total_count": 125,
+                    "check_runs": page_one,
+                }).encode("utf-8")
+            return 200, json.dumps({
+                "total_count": 125,
+                "check_runs": page_two,
+            }).encode("utf-8")
+
+        code, output = self.invoke(fetcher=fetcher)
+
+        self.assertEqual(code, 2)
+        self.assertEqual(len(calls), 2)
+        self.assertEqual(
+            output,
+            "BASE_BRANCH_HEALTH INCOMPLETE "
+            "CHECK_RUNS_TRUNCATED duplicate_check_run_id=100\n",
+        )
+
 
 class CheckedInAllowlistTests(unittest.TestCase):
     """The checked-in register must never exempt a required context."""

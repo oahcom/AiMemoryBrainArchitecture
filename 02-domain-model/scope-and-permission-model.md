@@ -42,7 +42,7 @@ document_metadata:
 ---
 # Scope and Permission Model
 
-**Status:** Separation and isolation, non-credential `ScopeRef` semantics, single ownership, and no implicit inheritance DECIDED (aligned with `09-security-governance` and invariant `I-13`); policy language and role/attribute model, issuer federation and external I/H Owner ratification OPEN.
+**Status:** Draft (aligned with frontmatter `decision_status: Draft`; separation and isolation, non-credential `ScopeRef` semantics, single ownership, and no implicit inheritance semantically converged with `09-security-governance` and invariant `I-13`, formal Owner approval pending; policy language and role/attribute model, issuer federation and external I/H Owner ratification OPEN).
 **Owner:** Domain Model defines semantics; Scope, Permission & Governance Engine enforces them.
 
 ## 1. Purpose

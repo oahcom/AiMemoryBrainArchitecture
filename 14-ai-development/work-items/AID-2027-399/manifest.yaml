@@ -1,0 +1,92 @@
+work_item_id: AID-2027-399
+title: '1-to-1 Work Item registration for PR #3621 (Issue #3289 cognitive eval & procedural memory boundary)'
+class: DOC
+risk: UNASSESSED
+risk_rationale: 'Pure-architecture documentation and 1-to-1 Work Item registration (AID-2027-399) for PR #3621 (Issue #3289) targeting release/2026-12-11. Does not modify crates/**, scripts/**, 00-governance/**, or INDEX.md. No human Owner risk assessment is recorded.'
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: 'User-authorized pure-architecture convergence and 1-to-1 Work Item registration for PR #3621 (Issue #3289) targeting release/2026-12-11.'
+date: '2026-12-11'
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: release/2026-12-11
+base_commit_sha: dc1ef060d3ac9a7d639e4e94993e80a3c9d344f8
+pull_request: 3621
+scope:
+  objective: 'Rebase and converge PR #3621 onto latest origin/release/2026-12-11 and bind its 3 pure-architecture documentation files (01-system-architecture/cognitive-eval-and-procedural-memory-boundary-contract.md and 1:1 EN/zh-CN mirrors) to independent Work Item AID-2027-399 without modifying INDEX.md.'
+  in_scope:
+    - 01-system-architecture/cognitive-eval-and-procedural-memory-boundary-contract.md
+    - docs/en/01-system-architecture/cognitive-eval-and-procedural-memory-boundary-contract.md
+    - docs/zh-CN/01-system-architecture/cognitive-eval-and-procedural-memory-boundary-contract.md
+    - 14-ai-development/work-items/AID-2027-399/manifest.yaml
+    - 14-ai-development/work-items/AID-2027-399/prompt-v1.md
+    - 14-ai-development/work-items/AID-2027-399/session-evidence.md
+  out_of_scope:
+    - Modifying crates/**, scripts/**, or 00-governance/**.
+    - Modifying 14-ai-development/work-items/INDEX.md or unlocking/merging directly into main.
+  acceptance_criteria:
+    - 'AID-2027-399 has a create-only A claim ref and origin/work-item-claims projection bound 1-to-1 to PR #3621.'
+    - 'All 3 external documentation paths introduced by PR #3621 are explicitly declared in manifest.yaml and pass scripts/ci/check_work_item_documentation_links.py --tree HEAD with 0 new violations.'
+    - 'PR #3621 is rebased cleanly onto latest origin/release/2026-12-11 (behind_by == 0) and lists all changed paths explicitly one per line (no brace expansion) in the PR body.'
+evidence:
+  record: 14-ai-development/work-items/AID-2027-399/session-evidence.md
+  prompt: 14-ai-development/work-items/AID-2027-399/prompt-v1.md
+  session: 14-ai-development/work-items/AID-2027-399/session-evidence.md
+  implementation: NOT_APPLICABLE
+documentation:
+  - path: 01-system-architecture/cognitive-eval-and-procedural-memory-boundary-contract.md
+    relationship: design
+    blob_sha: 2b4b4967953f1cb8c0afa5d2725f4781a4f7c55f
+  - path: docs/en/01-system-architecture/cognitive-eval-and-procedural-memory-boundary-contract.md
+    relationship: reference
+  - path: docs/zh-CN/01-system-architecture/cognitive-eval-and-procedural-memory-boundary-contract.md
+    relationship: reference
+  - path: 14-ai-development/work-items/AID-2027-399/manifest.yaml
+    relationship: evidence
+  - path: 14-ai-development/work-items/AID-2027-399/prompt-v1.md
+    relationship: reference
+  - path: 14-ai-development/work-items/AID-2027-399/session-evidence.md
+    relationship: evidence
+implementation:
+  status: NOT_APPLICABLE
+  summary: 'Pure-architecture documentation contract plus 1:1 EN/zh-CN mirrors and 3-file AID-2027-399 Work Item bundle for PR #3621 (Issue #3289). No runtime or Rust code modified.'
+  files_changed: []
+  tests:
+    - python3 scripts/ci/check_work_item_documentation_links.py --tree HEAD
+    - python3 scripts/check_source_revision_pointers.py
+    - python3 scripts/check_bilingual_docs.py
+    - python3 scripts/test_check_document_management.py
+session_evidence:
+  - role: 'Worker session for pure-architecture convergence onto release/2026-12-11 and AID-2027-399 Work Item registration on PR #3621.'
+    issue_refs:
+      - '#3289'
+      - '#1867'
+    implementing_ai_session: NOT_AVAILABLE
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-399/prompt-v1.md
+    executed_prompt_sha256: 88362292c4a05e420feb37675ff279fdef43fb19863ea8fb173b1561c5d893a4
+    executed_prompt_bytes: 666
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: 14-ai-development/work-items/AID-2027-399/session-evidence.md
+prompt_file: 14-ai-development/work-items/AID-2027-399/prompt-v1.md
+prompt_sha256: 88362292c4a05e420feb37675ff279fdef43fb19863ea8fb173b1561c5d893a4
+prompt_bytes: 666
+prompt_file_blob_sha: 829772fcc20426629ca8151b5a9ec3120c9d6549
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - 14-ai-development/work-items/AID-2027-399/session-evidence.md
+    - 14-ai-development/work-items/AID-2027-399/prompt-v1.md
+  blocker_reason: Independent cold-start reviews and Owner acceptance are not claimed by this Work Item; no reviewer UUID or approval is fabricated.
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
