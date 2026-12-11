@@ -1,0 +1,12 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261211T084756Z-pr3907-92d5e32e
+work_item_id: AID-2027-905
+actor: oahcom
+created_at: '2026-12-11T08:47:56Z'
+reason: 'Rollup PR #3907 absorbs closed predecessor PR claim (Track CH27)'
+related_pr: 3907
+claim_ref_sha: 1264c5e98c452e710c4f2f38fe118e664b62e284
+issue_number: 3605
+source_branch: arch/e01-3605-local-monolith-lifecycle-upgrade
+repository: oahcom/AiMemoryBrainArchitecture
