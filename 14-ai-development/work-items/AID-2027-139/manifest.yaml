@@ -1,0 +1,91 @@
+work_item_id: AID-2027-139
+title: "SR17-04 Activation two-stage lexicographic decision, 15D feature isolation, and conflict-set preservation contract (#3413)"
+class: DOC
+risk: RECORDED
+risk_rationale: "Stage 1 pure architecture specification and bilingual mirrors for Issue #3413 (SR17-04); zero Rust code, INDEX.md, or baseline edits."
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: Architecture Governance
+acceptance_authority: Architecture Governance
+attribution: "AI-assisted pure-architecture specification authoring and Work Item registration for Issue #3413 (SR17-04)."
+date: "2026-12-10"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: release/2026-12-11
+base_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
+pull_request: 3531
+issue_number: 3413
+prompt_file: "14-ai-development/work-items/AID-2027-139/prompt-v1.md"
+prompt_sha256: "470ebeb50402308c2cb0cc97e2c0254d280f65c9857b914bffaef11dd6af8a6e"
+prompt_bytes: 1230
+prompt_file_blob_sha: "838090df33c233cae3ef8a31e2e2622d71ecc998"
+prompt_file_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+scope:
+  objective: "Specify TwoStageActivationAlgebra (P_1..P_6, kappa), UntrustedFeatureIsolationContract (f01..f14, f15), ConflictSetPreservationEnvelope (ALL_OR_STUB), and GATE-SR-ACT-01..06 for Issue #3413."
+  in_scope:
+    - "05-memory-runtime/activation-two-stage-decision-and-conflict-preservation-contract.md"
+    - "docs/en/05-memory-runtime/activation-two-stage-decision-and-conflict-preservation-contract.md"
+    - "docs/zh-CN/05-memory-runtime/activation-two-stage-decision-and-conflict-preservation-contract.md"
+    - "14-ai-development/work-items/AID-2027-139/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-139/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-139/session-evidence.md"
+  out_of_scope:
+    - "Modifying crates/**, scripts/**, 00-governance/**, or 14-ai-development/work-items/INDEX.md."
+    - "Stage 2 back-pointer in 05-memory-runtime/activation-policy-engine.md (deferred until #3387/#3388 merge)."
+  acceptance_criteria:
+    - "Trilingual specs have exact 1:1:1 RFC 2119 verb parity and exact root blob SHA pointers."
+    - "Exactly 6 new files, <= +495 net lines, and all local governance validators exit 0."
+evidence:
+  record: "14-ai-development/work-items/AID-2027-139/session-evidence.md"
+  prompt: "14-ai-development/work-items/AID-2027-139/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2027-139/session-evidence.md"
+  implementation: NOT_APPLICABLE
+  root_spec_blob_sha: "101bb818c4b72e78a935fc3a58d7eddd549aa420"
+  claim_ref: "refs/heads/aid-claims/AID-2027-139"
+  claim_commit_sha: "5d816012624f7d8bcf2a9846960a587ef80f9b47"
+documentation:
+  - path: "05-memory-runtime/activation-two-stage-decision-and-conflict-preservation-contract.md"
+    relationship: design
+    blob_sha: "101bb818c4b72e78a935fc3a58d7eddd549aa420"
+  - path: "docs/en/05-memory-runtime/activation-two-stage-decision-and-conflict-preservation-contract.md"
+    relationship: design
+  - path: "docs/zh-CN/05-memory-runtime/activation-two-stage-decision-and-conflict-preservation-contract.md"
+    relationship: design
+  - path: "14-ai-development/work-items/AID-2027-139/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-139/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-139/session-evidence.md"
+    relationship: evidence
+implementation:
+  status: NOT_APPLICABLE
+  summary: "Stage 1 pure architecture specification and Work Item registration for Issue #3413 (SR17-04); zero runtime code or baseline edits."
+  files_changed: []
+  tests:
+    - "Local bilingual, source-revision, document-management, uniqueness, schema, placeholder, link, pure-arch, and session-evidence validators."
+session_evidence:
+  - role: "AI-assisted architecture specification authoring and Work Item registration for Issue #3413 (SR17-04)."
+    issue_refs:
+      - "#1869"
+    implementing_ai_session: RECORDED
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-139/prompt-v1.md"
+    executed_prompt_sha256: "470ebeb50402308c2cb0cc97e2c0254d280f65c9857b914bffaef11dd6af8a6e"
+    executed_prompt_bytes: 1230
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-139/session-evidence.md"
+review:
+  required: true
+  status: PENDING
+  implementation_identity: RECORDED
+  reviewer_identity: Architecture Governance
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-139/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-139/prompt-v1.md"
+  blocker_reason: "Pending independent cold-start reviews and Owner acceptance; remote CI execution is not pre-claimed."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
