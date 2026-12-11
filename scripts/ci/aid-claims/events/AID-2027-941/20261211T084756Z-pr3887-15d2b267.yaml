@@ -1,0 +1,12 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261211T084756Z-pr3887-15d2b267
+work_item_id: AID-2027-941
+actor: oahcom
+created_at: '2026-12-11T08:47:56Z'
+reason: 'Rollup PR #3887 absorbs closed predecessor PR claim (Track CH27)'
+related_pr: 3887
+claim_ref_sha: ae129fd011fc18c7ec3ff05cfcc7faabdaf00c68
+issue_number: 2693
+source_branch: fix/issue-2693-base-health-pagination-allowlist
+repository: oahcom/AiMemoryBrainArchitecture
