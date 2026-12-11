@@ -16,7 +16,7 @@ document_metadata:
         - "14-ai-development/work-items/AID-2027-585/session-evidence.md"
       revocation: null
     evidence_verification:
-      verification_status: VERIFIED_LOCAL_SNAPSHOT
+      verification_status: Unverified
       last_verified_date: "2026-12-10"
       last_verification_note: "Records Track BO convergence and AID-2027-585 1-to-1 Work Item registration for PR #3154; not Owner ratification or independent acceptance."
     usage_status: Active
