@@ -5,7 +5,7 @@ document_metadata:
   role: design-specification
   lifecycle:
     approval:
-      decision_status: Draft
+      decision_status: Under-Review
       approver: null
       decision_date: null
       approved_version: null
@@ -17,7 +17,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "规范性架构契约；尚未证明实现、崩溃注入或生产环境一致性。"
+      last_verification_note: "候选 D/I 联合架构契约，待 Owner D 与 Owner I 双方正式批复（approver: null）；尚未证明实现、崩溃注入或生产环境一致性。"
     usage_status: Active
     modification_status: Modified
     supersession:
@@ -40,7 +40,7 @@ document_metadata:
       - crash-recovery
     canonical_conflict_status: None
     canonical_conflict_resolution: null
-    normative_status: Normative
+    normative_status: Informative
   bilingual_counterpart:
     source: "10-storage-consistency/unified-forget-restore-fenced-witness-contract.md"
     en: "docs/en/10-storage-consistency/unified-forget-restore-fenced-witness-contract.md"
@@ -50,14 +50,14 @@ document_metadata:
 # 统一 Forget、RESTORE_FENCED 与独立防回滚 Witness 契约
 
 - 版本：1.0.0-draft
-- 状态：**Draft / 规范性架构目标**
-- 源规范：[规范性原文](../../../10-storage-consistency/unified-forget-restore-fenced-witness-contract.md)
-- 源版本：31c4e6982608e82639743c7c27679baa7d25df7e
+- 状态：**Under-Review（候选 D/I 联合契约；依据 `14-ai-development/work-items/AID-2026-001/owner-d-i-forget-authority-matrix.md` §4，在 Owner D 与 Owner I 双方明确批复前不具规范性效力）**
+- 源规范：[候选源规范](../../../10-storage-consistency/unified-forget-restore-fenced-witness-contract.md)
+- 源版本：80646bc3e377f6738636f96d1ceea2becf7f6ab0
 - 范围：纯架构收敛；不声称已存在 Rust 实现或运行时一致性（§10 登记全部解冻后实施债务）。
 
 ## 1. 权威边界与端到端主链路
 
-本文档是后端无关五域 Forget、五阶段 `RESTORE_FENCED` 恢复与独立防回滚 Witness 验证的单一权威契约，与 #3178（`five-domain-physical-consistency-and-lock-order.md`）、#3064、#3094、#3096、#3114、#3118、#3132 互补且绝不削弱既有约束。
+本文档是后端无关五域 Forget、五阶段 `RESTORE_FENCED` 恢复与独立防回滚 Witness 验证的候选 D/I 联合架构契约（当前处于 `Under-Review` 且非规范性状态，依据 `14-ai-development/work-items/AID-2026-001/owner-d-i-forget-authority-matrix.md` §4 待 Owner D 与 Owner I 双方明确批复；`approver: null`，`evidence_reference: []`），与 #3178（`five-domain-physical-consistency-and-lock-order.md`）、#3064、#3094、#3096、#3114、#3118、#3132 互补且绝不削弱既有约束。
 
 1. **权威划分**：Owner D 是 `ForgetOperationId`、`ForgetFenceCursor`、目标集摘要与单调 `FenceEpoch` 的唯一发行方；权限权威（I）拥有 `PermissionEpoch`。存储层仅持久化并强制执行上述值，严禁（MUST NOT）自行铸造、降低、重解释或独立推进。参与者回执仅证明物理持久化，不代表逻辑 Forget 或全局策略完成。
 2. **封闭五域集合与锁顺序**：`DomainId` 恰好包含五个必需参与者（每项 `required = 1`）：`primary_canonical`（**D1**，后端无关逻辑主存储，包含逻辑子表面 **D1.b** `context_version_store`；Phase 1 映射至 `brain.sqlite` / `SqliteUnitOfWork`，Phase 2+ 映射至 PostgreSQL 或等价主库）、`fts5`（**D2**）、`vector_index`（**D3**）、`event_store`（**D4**）与 `external_carrier`（**D5**）。D1.b 不是第六个 DomainId、独立回执或独立锁序。缺少、重复或未知注册一律拒绝接纳。所有跨域加锁必须（MUST）严格遵守 `D4 -> D1 -> D2 -> D3 -> D5`，禁止逆序加锁。
@@ -203,6 +203,12 @@ trait AntiRollbackWitness: Send + Sync {
 ### 7.2 Witness 配置 Profile、仲裁与时序边界
 
 1. **`LocalHardwareWitness`**：采用带认证策略的 TPM 2.0 NV 单调计数器（或等价隔离硬件单调介质；NV 递增即线性化点；支持时密封密钥不可导出）。OS Keychain / Secure Enclave 仅可在与硬件单调计数器配对时持有签名密钥。普通文件、软件钥匙串或同机随库计数器均无效。硬件清除/重置/失去 attestation 即配置失效（禁止从备份冷启；换机迁移须经独立认证交接证明严格更新的 tuple）。
+   - **TPM 2.0 NV 递增限流与闪存磨损保护**：实现必须（MUST）对 `TPM2_NV_Increment` 施加有界限流与合并纪元/批处理写入预算，防止高频操作或重试循环耗尽 TPM NV 闪存擦写寿命或引发 NV 磨损 DoS，同时严禁跳过或削弱已提交 Forget/Restore 线性化点的持久化。具体限流与写预算阈值标注为 `[TO_VALIDATE]`，待 Owner I 在未决 Issue `#3582` 中完成硬件配置校准；触发限流或 NV 写预算耗尽时必须（MUST）fail-closed 进入 `DEGRADED_FENCED`（严禁绕过硬件单调性）。
+   - **字典攻击（Dictionary Attack，DA）锁定处置与恢复**：任何 `TPM_RC_LOCKOUT` 或硬件字典攻击锁定事件均必须（MUST）立即 fail-closed 进入 `DEGRADED_FENCED`，零回退至软件计数器、本地文件或未校验状态。自动调用方必须（MUST）实施有界退避/熔断，避免重试延长锁定时长。恢复必须（MUST）经认证且受策略授权的 DA 锁定重置（`TPM2_DictionaryAttackLockReset` 或等价硬件证明恢复），并在恢复业务前完成单调 NV 计数器与 attestation 读回核验（跟踪于未决 Issue `#3582`）。
+   - **硬件能力分级离线 Lease 限制**：离线 Lease 资格与允许时长必须（MUST）严格受经验证的硬件能力分级约束，与 Owner I 在未决 Issue `#3582` 中的四级分类对齐：
+     - `TIER_1_HW_MONOTONIC_NV`（TPM 2.0 NV / 专用硬件单调计数器）：唯一允许在 Owner I 策略上限内签发完整本地防回滚离线 Lease 的能力等级。
+     - `TIER_2_HW_KEY_ATTESTED_NO_NV`（具备硬件证明密钥但无应用级 NV 计数器，如 Secure Enclave / StrongBox）与 `TIER_3_OS_KEYCHAIN_ONLY`（仅 OS Keychain / DPAPI）：必须（MUST）受限于更短的 Owner I 治理在线对账租约上限，且在未完成在线 `CloudExternalWitness` 对账前严禁（MUST NOT）声称具备独立本地快照防回滚保护。
+     - `TIER_4_UNTRUSTED_SOFTWARE`（无硬件信任根的纯软件存储）：离线 Lease 上限必须（MUST）为 `0`（禁止离线模式；严禁承载高敏 Forget 证明）。
 2. **`CloudExternalWitness`**：外部 KMS/HSM 签名权威 + 独立于 D1–D5 及其备份的 CFT 共识仲裁账本（单一最终一致对象存储无效）：
    - 投票成员 `N = 2f + 1`（`N >= 3`，容错预算 `f = floor((N - 1) / 2)`）；超过 `f` 节点不可用即 fail-closed。
    - 显式单调 `membership_epoch` 与成员集绑定每次 seal/读/lease/成员变更；过期 epoch 响应无效。
@@ -213,7 +219,7 @@ trait AntiRollbackWitness: Send + Sync {
 3. **统一规范时序与离线 Lease 边界**：
    - Witness RPC 超时上限 `<= 5s`；超时返回 `WITNESS_UNAVAILABLE`（非成功亦非否决证明）。
    - 在线 Lease `<= 30s`，在剩余有效期降至 `2 * max_clock_skew + 1 * rpc_deadline` 前续租；协调器与 Witness 最大允许时钟偏差 `2s`（超限即 Lease 失效）。Lease 过期以 Witness 权威单调/共识时间为准（协调器挂钟仅参考）；Lease 绝不授权较低 epoch。
-   - 离线同步 Lease（与 `CloudExternalWitness` 断连期间）：受显式配置的正有限整数 `max_offline_witness_sync_lease_ms` 约束（缺失/零/负/非法即禁用离线并 fail-closed），密码学绑定证明 tuple、设备 attestation 与最后已确认 Witness 水位，并由跨休眠/重启连续且可硬件验证的非回滚单调时钟计量。Lease 过期、绑定缺失或重启后时钟连续性不可证一律 fail-closed 进入 `DEGRADED_FENCED`，直至在线 Witness 对账成功（零挂钟回退或 Lease 重置）。
+   - 离线同步 Lease（与 `CloudExternalWitness` 断连期间）：受显式配置的正有限整数 `max_offline_witness_sync_lease_ms` 约束，且必须（MUST）满足严格双边校验 `0 < max_offline_witness_sync_lease_ms <= policy_upper_bound_ms(capability_tier)`，其中 `policy_upper_bound_ms(capability_tier)` 为显式、有限、由 Owner I 治理的上限（未校准的具体数值上限按 `I-22` 标注为 `[TO_VALIDATE]` 并由未决 Issue `#3582` 治理；`TIER_4_UNTRUSTED_SOFTWARE` 强制为 `0`）。任何缺失、`<= 0`、非有限、格式非法或超过 `policy_upper_bound_ms(capability_tier)` 的配置均必须（MUST）fail-closed 拒绝（禁用离线模式，断连时进入 `DEGRADED_FENCED`）。该 Lease 必须（MUST）密码学绑定证明 tuple、设备 attestation、能力分级与最后已确认 Witness 水位，并由跨休眠/重启连续且可硬件验证的非回滚单调时钟计量。Lease 过期、绑定缺失/越界或重启后时钟连续性不可证一律 fail-closed 进入 `DEGRADED_FENCED`，直至在线 Witness 对账成功（零挂钟回退或 Lease 重置）。
 
 ## 8. 跨域并发与可观测性不变量
 

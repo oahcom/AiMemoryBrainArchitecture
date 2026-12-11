@@ -5,7 +5,7 @@ document_metadata:
   role: design-specification
   lifecycle:
     approval:
-      decision_status: Draft
+      decision_status: Under-Review
       approver: null
       decision_date: null
       approved_version: null
@@ -17,7 +17,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "Normative architecture contract; implementation, crash-injection and production conformance have not been demonstrated."
+      last_verification_note: "Candidate joined D/I architecture contract pending bilateral Owner D and Owner I ratification (approver: null); implementation, crash-injection and production conformance have not been demonstrated."
     usage_status: Active
     modification_status: Modified
     supersession:
@@ -40,7 +40,7 @@ document_metadata:
       - crash-recovery
     canonical_conflict_status: None
     canonical_conflict_resolution: null
-    normative_status: Normative
+    normative_status: Informative
   bilingual_counterpart:
     source: "10-storage-consistency/unified-forget-restore-fenced-witness-contract.md"
     en: null
@@ -50,14 +50,14 @@ document_metadata:
 # Unified Forget, RESTORE_FENCED and Independent Anti-Rollback Witness Contract
 
 - Version: 1.0.0-draft
-- Status: **Draft / Normative architecture target**
-- Source: [Normative source specification](../../../10-storage-consistency/unified-forget-restore-fenced-witness-contract.md)
-- Source revision: 31c4e6982608e82639743c7c27679baa7d25df7e
+- Status: **Under-Review (Candidate joined D/I contract; non-normative pending bilateral Owner D + Owner I ratification per `14-ai-development/work-items/AID-2026-001/owner-d-i-forget-authority-matrix.md` §4)**
+- Source: [Candidate source specification](../../../10-storage-consistency/unified-forget-restore-fenced-witness-contract.md)
+- Source revision: 80646bc3e377f6738636f96d1ceea2becf7f6ab0
 - Scope: pure architecture convergence; no Rust code or runtime conformance is claimed (§10 registers all unfreeze-deferred work).
 
 ## 1. Authority Boundaries and End-to-End Chain
 
-This document is the single authoritative contract for backend-neutral five-domain Forget, five-phase `RESTORE_FENCED` recovery, and independent anti-rollback witness verification. It complements (and never weakens) #3178 (`five-domain-physical-consistency-and-lock-order.md`), #3064, #3094, #3096, #3114, #3118, and #3132.
+This document is a candidate joined D/I architecture contract (currently `Under-Review` and non-normative pending explicit bilateral Owner D and Owner I ratification per `14-ai-development/work-items/AID-2026-001/owner-d-i-forget-authority-matrix.md` §4; `approver: null`, `evidence_reference: []`) for backend-neutral five-domain Forget, five-phase `RESTORE_FENCED` recovery, and independent anti-rollback witness verification. It complements (and never weakens) #3178 (`five-domain-physical-consistency-and-lock-order.md`), #3064, #3094, #3096, #3114, #3118, and #3132.
 
 1. **Authority split**: Owner D is the sole issuer of `ForgetOperationId`, `ForgetFenceCursor`, target-set digest, and monotonic `FenceEpoch`. Authorization authority (I) owns `PermissionEpoch`. Storage persists and enforces these values; it MUST NOT mint, lower, reinterpret, or independently advance them. A participant receipt proves physical durability only, never logical Forget or policy completion.
 2. **Closed five-domain set & lock order**: `DomainId` has exactly five required participants (`required = 1` each): `primary_canonical` (**D1**, backend-neutral logical primary store including logical sub-surface **D1.b** `context_version_store`; mapped to `brain.sqlite` / `SqliteUnitOfWork` in Phase 1 and PostgreSQL or equivalent primary DB in Phase 2+), `fts5` (**D2**), `vector_index` (**D3**), `event_store` (**D4**), and `external_carrier` (**D5**). D1.b is NOT a sixth DomainId, receipt, or lock rank. Zero, duplicate, or unknown registrations reject admission. All multi-domain lock acquisitions MUST follow `D4 -> D1 -> D2 -> D3 -> D5`; reverse acquisition is forbidden.
@@ -203,6 +203,12 @@ No Witness API may support decrement, reset, restore-from-backup, or caller-sele
 ### 7.2 Witness Profiles, Quorum, and Timing Bounds
 
 1. **`LocalHardwareWitness`**: Uses TPM 2.0 NV monotonic counter with authenticated policy (or equivalent isolated hardware monotonic medium; NV increment is the linearization point; non-exportable sealing keys where supported). OS Keychain / Secure Enclave may hold signing keys only when paired with a hardware monotonic counter. Plain files, software keychains, or co-located counters are invalid. Hardware reset/clear/loss of attestation invalidates the profile (no bootstrap from backup; device migration requires authenticated handover proving a strictly newer tuple).
+   - **TPM 2.0 NV increment rate-limiting & flash wear protection**: Implementations MUST enforce bounded `TPM2_NV_Increment` rate-limiting and coalesced epoch/batching budgets so high-frequency operations or retry loops cannot exhaust TPM NV flash write endurance or cause NV wear-out DoS, while never skipping or weakening durability of committed Forget/Restore linearization points. Concrete rate-limit and write-budget thresholds are `[TO_VALIDATE]` pending Owner I hardware-profile calibration in open Issue `#3582`; rate-limit or NV-write-budget exhaustion MUST fail closed into `DEGRADED_FENCED` (never bypassing hardware monotonicity).
+   - **Dictionary Attack (DA) lockout handling & recovery**: Any `TPM_RC_LOCKOUT` or hardware Dictionary Attack lockout event MUST fail closed immediately into `DEGRADED_FENCED` with zero fallback to software counters, local files, or unverified state. Automated callers MUST apply bounded backoff / circuit-breaking so retries do not extend lockout duration. Recovery MUST require an authenticated, policy-authorized DA lockout reset (`TPM2_DictionaryAttackLockReset` or equivalent hardware-attested recovery) followed by monotonic NV counter and attestation read-back verification before resuming operations (tracked in open Issue `#3582`).
+   - **Capability-tier offline lease restrictions**: Offline lease eligibility and permitted duration MUST be strictly gated by verified hardware capability tier aligned with Owner I's four-tier taxonomy in open Issue `#3582`:
+     - `TIER_1_HW_MONOTONIC_NV` (TPM 2.0 NV / dedicated hardware monotonic counter): only tier eligible for full local anti-rollback offline leases within Owner I policy bounds.
+     - `TIER_2_HW_KEY_ATTESTED_NO_NV` (hardware-attested keys without application-level NV counter, e.g., Secure Enclave / StrongBox) and `TIER_3_OS_KEYCHAIN_ONLY` (OS Keychain / DPAPI only): MUST be restricted to shorter Owner I-governed online-reconciliation lease ceilings and MUST NOT claim standalone local snapshot-rollback protection without online `CloudExternalWitness` reconciliation.
+     - `TIER_4_UNTRUSTED_SOFTWARE` (software-only storage without hardware root of trust): offline lease upper bound MUST be `0` (offline mode prohibited; high-sensitivity Forget proofs forbidden).
 2. **`CloudExternalWitness`**: External KMS/HSM signing authority + CFT consensus quorum ledger independent of D1–D5 and their backups (a single eventually consistent object store is invalid):
    - Voting membership `N = 2f + 1` (`N >= 3`, fault budget `f = floor((N - 1) / 2)`); fail closed if `> f` unavailable.
    - Explicit monotonic `membership_epoch` and membership set bound to every seal/read/lease/reconfiguration; stale-epoch responses are invalid.
@@ -213,7 +219,7 @@ No Witness API may support decrement, reset, restore-from-backup, or caller-sele
 3. **Normative timing & offline lease bounds (unified)**:
    - Witness RPC deadline: `<= 5s`; timeout returns `WITNESS_UNAVAILABLE` (never success or negative proof).
    - Online lease: `<= 30s`, renewed before remaining validity drops to `2 * max_clock_skew + 1 * rpc_deadline`; max admitted coordinator–witness clock skew is `2s` (exceeding invalidates lease). Lease expiry uses Witness authoritative monotonic/consensus time (coordinator wall clock is advisory only); a lease never authorizes a lower epoch.
-   - Offline sync lease (when disconnected from `CloudExternalWitness`): bounded by explicitly configured positive finite `max_offline_witness_sync_lease_ms` (absent/zero/negative/malformed disables offline mode and fails closed), cryptographically bound to the proof tuple, device attestation, and last acknowledged Witness high-water, measured by a hardware-verifiable non-rollback monotonic clock continuous across suspend/resume and reboot. Expiry, missing bound, or unverifiable post-reboot clock continuity fails closed into `DEGRADED_FENCED` until online Witness reconciliation succeeds (zero wall-clock fallback or lease reset).
+   - Offline sync lease (when disconnected from `CloudExternalWitness`): bounded by explicitly configured positive finite `max_offline_witness_sync_lease_ms` that MUST satisfy strict two-sided validation `0 < max_offline_witness_sync_lease_ms <= policy_upper_bound_ms(capability_tier)`, where `policy_upper_bound_ms(capability_tier)` is an explicit, finite, Owner I-governed upper limit (uncalibrated concrete numeric ceilings remain `[TO_VALIDATE]` per `I-22` and are governed by open Issue `#3582`; `TIER_4_UNTRUSTED_SOFTWARE` enforces `0`). Any configuration that is absent, `<= 0`, non-finite, malformed, or exceeds `policy_upper_bound_ms(capability_tier)` MUST be rejected fail-closed (disabling offline mode and entering `DEGRADED_FENCED` if disconnected). The lease MUST be cryptographically bound to the proof tuple, device attestation, capability tier, and last acknowledged Witness high-water, and measured by a hardware-verifiable non-rollback monotonic clock continuous across suspend/resume and reboot. Expiry, missing/out-of-range bound, or unverifiable post-reboot clock continuity fails closed into `DEGRADED_FENCED` until online Witness reconciliation succeeds (zero wall-clock fallback or lease reset).
 
 ## 8. Cross-Domain Concurrency and Observability Invariants
 
