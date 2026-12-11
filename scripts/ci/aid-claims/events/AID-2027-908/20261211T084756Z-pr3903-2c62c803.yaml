@@ -1,0 +1,12 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261211T084756Z-pr3903-2c62c803
+work_item_id: AID-2027-908
+actor: oahcom
+created_at: '2026-12-11T08:47:56Z'
+reason: 'Rollup PR #3903 absorbs closed predecessor PR claim (Track CH27)'
+related_pr: 3903
+claim_ref_sha: c0425c594afba9deb36e3f2b7183c38a70b819be
+issue_number: 3540
+source_branch: arch/issue-3540-cm17-04-consolidation-conflict-set-handoff
+repository: oahcom/AiMemoryBrainArchitecture
