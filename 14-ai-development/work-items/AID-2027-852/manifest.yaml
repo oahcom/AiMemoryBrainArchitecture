@@ -21,30 +21,41 @@ prompt_file_blob_sha: 7ad4fcad88f24e481278376f870ca0d3ab188788
 prompt_commit_trace_initial_registration: true
 scope:
   objective: 'Deliver pure-architecture contract documentation for Issue #3628 (PR #3745) with bilingual EN/zh-CN mirrors and 1-to-1 Work Item AID-2027-852 traceability.'
-  in_scope: [08-bmcp-protocol/bmcp-version-publication-canonical-current-and-validator-parity-contract.md, docs/en/08-bmcp-protocol/bmcp-version-publication-canonical-current-and-validator-parity-contract.md, docs/zh-CN/08-bmcp-protocol/bmcp-version-publication-canonical-current-and-validator-parity-contract.md, 14-ai-development/work-items/AID-2027-852/manifest.yaml, 14-ai-development/work-items/AID-2027-852/prompt-v1.md, 14-ai-development/work-items/AID-2027-852/session-evidence.md]
-  out_of_scope: [crates/** Rust workspace code, 14-ai-development/work-items/INDEX.md, main branch or branch protection rules]
-  contract: [All changed Markdown files carry valid GOV-DOC-002 metadata and bilateral EN/zh-CN parity., 'Work Item AID-2027-852 3-piece bundle passes manifest schema, link, placeholder, and session-identity preflight checks.']
+  in_scope:
+    - 08-bmcp-protocol/bmcp-version-publication-canonical-current-and-validator-parity-contract.md
+    - docs/en/08-bmcp-protocol/bmcp-version-publication-canonical-current-and-validator-parity-contract.md
+    - docs/zh-CN/08-bmcp-protocol/bmcp-version-publication-canonical-current-and-validator-parity-contract.md
+    - 14-ai-development/work-items/AID-2027-852/manifest.yaml
+    - 14-ai-development/work-items/AID-2027-852/prompt-v1.md
+    - 14-ai-development/work-items/AID-2027-852/session-evidence.md
+  out_of_scope:
+    - crates/** Rust workspace code
+    - 14-ai-development/work-items/INDEX.md
+    - main branch or branch protection rules
+  contract:
+    - All changed Markdown files carry valid GOV-DOC-002 metadata and bilateral EN/zh-CN parity.
+    - Work Item AID-2027-852 3-piece bundle passes manifest schema, link, placeholder, and session-identity preflight checks.
 evidence:
-- type: local_test
-  description: Validated manifest schema, work-item documentation links, session identity preflight, placeholders, repository hygiene, bilingual docs, source revision pointers, and document management locally.
-  verification_status: VERIFIED
+  - type: local_test
+    description: Validated manifest schema, work-item documentation links, session identity preflight, placeholders, repository hygiene, bilingual docs, source revision pointers, and document management locally.
+    verification_status: VERIFIED
 documentation:
-- path: 08-bmcp-protocol/bmcp-version-publication-canonical-current-and-validator-parity-contract.md
-  relationship: normative
-- path: docs/en/08-bmcp-protocol/bmcp-version-publication-canonical-current-and-validator-parity-contract.md
-  relationship: reference
-- path: docs/zh-CN/08-bmcp-protocol/bmcp-version-publication-canonical-current-and-validator-parity-contract.md
-  relationship: reference
-- path: 14-ai-development/work-items/AID-2027-852/manifest.yaml
-  relationship: reference
-- path: 14-ai-development/work-items/AID-2027-852/prompt-v1.md
-  relationship: reference
-- path: 14-ai-development/work-items/AID-2027-852/session-evidence.md
-  relationship: evidence
+  - path: 08-bmcp-protocol/bmcp-version-publication-canonical-current-and-validator-parity-contract.md
+    relationship: normative
+  - path: docs/en/08-bmcp-protocol/bmcp-version-publication-canonical-current-and-validator-parity-contract.md
+    relationship: reference
+  - path: docs/zh-CN/08-bmcp-protocol/bmcp-version-publication-canonical-current-and-validator-parity-contract.md
+    relationship: reference
+  - path: 14-ai-development/work-items/AID-2027-852/manifest.yaml
+    relationship: reference
+  - path: 14-ai-development/work-items/AID-2027-852/prompt-v1.md
+    relationship: reference
+  - path: 14-ai-development/work-items/AID-2027-852/session-evidence.md
+    relationship: evidence
 session_evidence:
   - role: implementation_authoring
     issue_refs:
-      - "#1865"
+      - '#1865'
     implementing_ai_session: NOT_EXPOSED_BY_PLATFORM
     executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-852/prompt-v1.md
     executed_prompt_sha256: f91da24c4cca53915221e9f699f0063cc793cd171895ebce60e2c48282b2c7d3
@@ -56,7 +67,15 @@ implementation:
   status: NOT_APPLICABLE
   summary: 'Completed AID-2027-852 3-piece Work Item bundle and release/2026-12-10 sync for PR #3745 (Issue #3628).'
   files_changed: []
-  tests: ['PASS: check_work_item_manifest_schema.py', 'PASS: check_work_item_documentation_links.py', 'PASS: check_session_identity.py --preflight', 'PASS: check_work_item_placeholders.py', 'PASS: check_repository_hygiene.py', 'PASS: check_bilingual_docs.py', 'PASS: check_source_revision_pointers.py', 'PASS: check_document_management.py']
+  tests:
+    - 'PASS: check_work_item_manifest_schema.py'
+    - 'PASS: check_work_item_documentation_links.py'
+    - 'PASS: check_session_identity.py --preflight'
+    - 'PASS: check_work_item_placeholders.py'
+    - 'PASS: check_repository_hygiene.py'
+    - 'PASS: check_bilingual_docs.py'
+    - 'PASS: check_source_revision_pointers.py'
+    - 'PASS: check_document_management.py'
 review:
   required: true
   status: PENDING
