@@ -61,5 +61,5 @@ document_metadata:
 
 ## 2. `DF-05` Latency Protocol & Acceptance Gates (`GATE-SR21-06-01`..`06`)
 
-- Freezes `acceptance`, `recall`, `sync`, `forgetting` (ending at `physical_purge_complete_ms`, `I-20`), separates `STEADY_STATE` vs `COMPACTION_OR_FORGET_STORM` (`pooling_forbidden: true`), outputs `p50/p95/p99`/`sample_count`/`tail_error_rate`, and keeps numeric budgets `TO_VALIDATE` (`I-22`).
+- Freezes `acceptance`, `recall`, `sync`, `forgetting` (ending at `physical_purge_complete_ms`, `I-20`), measurements MUST separate `STEADY_STATE` from `COMPACTION_OR_FORGET_STORM` (`pooling_forbidden: true`), outputs `p50/p95/p99`/`sample_count`/`tail_error_rate`, and keeps numeric budgets `TO_VALIDATE` (`I-22`).
 - `GATE-SR21-06-01..06` verify ghost-label retirement & 5/5 sign-off, 3-condition FTS5 gate, `read_uncommitted = OFF` + `SR19-06` digest, `DF-05` boundaries, non-pooled regimes + `TO_VALIDATE`, and `I-23`/`I-24` parity.

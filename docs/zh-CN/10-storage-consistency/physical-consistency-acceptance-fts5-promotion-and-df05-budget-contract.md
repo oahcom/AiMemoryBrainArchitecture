@@ -61,5 +61,5 @@ document_metadata:
 
 ## 2. `DF-05` 延迟预算协议与可证伪验收门禁（`GATE-SR21-06-01`..`06`）
 
-- 冻结 `acceptance`、`recall`、`sync`、`forgetting`（明确止于 `physical_purge_complete_ms`，`I-20`）4 条端到端路径起止边界，强制分离 `STEADY_STATE` 与 `COMPACTION_OR_FORGET_STORM`（`pooling_forbidden: true`），输出 `p50/p95/p99`、`sample_count`、`tail_error_rate`，数值预算均标 `TO_VALIDATE`（`I-22`）。
+- 冻结 `acceptance`、`recall`、`sync`、`forgetting`（明确止于 `physical_purge_complete_ms`，`I-20`）4 条端到端路径起止边界，测量 MUST 分离 `STEADY_STATE` 与 `COMPACTION_OR_FORGET_STORM`（`pooling_forbidden: true`），输出 `p50/p95/p99`、`sample_count`、`tail_error_rate`，数值预算均标 `TO_VALIDATE`（`I-22`）。
 - `GATE-SR21-06-01..06` 验证幽灵标签废弃与 5/5 签收、FTS5 三条件门禁、`read_uncommitted = OFF` 与 `SR19-06` 摘要、`DF-05` 边界、工况禁池化与 `TO_VALIDATE`，以及 `I-23`/`I-24` 双语对等。
