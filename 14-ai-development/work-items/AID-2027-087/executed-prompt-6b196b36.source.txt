@@ -1,0 +1,10 @@
+[SANITIZED BUSINESS TASK SUMMARY — RAW SO-MCP RECEIPT SHA-256: 9da951e28856f410ecb11d700903de51de37814982ba9835737bd1a73259c181 (1411 UTF-8 bytes)]
+Session: 6b196b36-c854-83ee-b16b-04d869d3a85b (job cgj_7ef15384-a0e8-4292-b8c7-75225279cb8d)
+
+In an isolated clone of oahcom/AiMemoryBrainArchitecture (never touching dirty main worktree, crates/**, 14-ai-development/work-items/INDEX.md, prompt-v1.md, or any Issue body):
+1. Checkout feat/issue-3197-epistemic-temporal-semantics, fetch and merge latest origin/release/2026-12-09 (ensure INDEX.md has zero diff vs origin/release/2026-12-09).
+2. In 14-ai-development/work-items/AID-2027-087/manifest.yaml, under documentation:, add:
+   - path: "docs/en/02-domain-model/epistemic-and-temporal-semantics.md", relationship: reference
+   - path: "docs/zh-CN/02-domain-model/epistemic-and-temporal-semantics.md", relationship: reference
+3. Commit, verify git diff --name-only origin/release/2026-12-09...HEAD has ONLY the 6 authorized files (zero INDEX.md, zero crates/**), verify behind_by == 0, and push feat/issue-3197-epistemic-temporal-semantics to origin.
+4. Do NOT merge PR #3214 or post AIMBA_REVIEW_EVIDENCE yet. Report the exact new 40-char HEAD_SHA, merged base SHA, changed file list, behind_by == 0, and isDraft == false.
