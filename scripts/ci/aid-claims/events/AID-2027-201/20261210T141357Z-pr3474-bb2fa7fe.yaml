@@ -1,9 +1,11 @@
 schema_version: 2
-work_item_id: AID-2027-201
-event_type: PR_BOUND
-actor: oahcom
+event_type: "PR_BOUND"
+work_item_id: "AID-2027-201"
+actor: "oahcom"
 created_at: "2026-12-10T14:13:57Z"
 reason: "Bind pull request #3474 to the existing create-only A claim so the uniqueness gate can attribute the introduction."
 related_pr: 3474
 pull_request_number: 3474
+issue_number: null
+source_branch: "docs/pg2-01-3364-bmcp-registry-crosswalk"
 claim_ref_sha: "bcdc260a9e1281533e4cf3f8ca861bf27d926cb5"
