@@ -50,15 +50,18 @@ document_metadata:
 # 形式化 Scope 组合半格代数与共享作用域 `I-20` 隔离契约（`CM17-03`）
 
 - 源规范：[根级完整规范文档](../../../02-domain-model/formal-scope-composition-algebra-contract.md)
-- 源文件版本：82b9a642bb712987d4313d47e143898cf5a668ed
+- 源文件版本：49a88e8455be5ea1e7a69d4d8bc38b999782719e
 - 英文对应：[Formal Scope Composition Meet-Semilattice Algebra and Shared-Scope I-20 Quarantine Contract](../../en/02-domain-model/formal-scope-composition-algebra-contract.md)
 - 状态：`Under-Review` / `Unverified`（面向 Issue `#3539` / `CM17-03` 的 Stage-1 Pure-Arch 规范契约；绑定 `I-13`、`I-20`、`I-22`、`I-23`、`I-24`，不引入新不变量）。
 
 ## 1. `FormalScopeLatticeAndHierarchyContract`（`I-13`、`I-22`）
 
-- **有界交半格**：在 `ScopeTuple { scope_id, tenant_id, owner_ids, parent_scope_id, ancestry_path, environment_id ∈ {prod, staging, dev, sandbox}, lifecycle_status ∈ {ACTIVE, QUARANTINED, REVOKED, TOMBSTONED} }` 上定义 `(S, <=, meet, bottom)`。
+- **有界交半格**：在 `ScopeTuple { scope_id, tenant_id, owner_ids, parent_scope_id, ancestry_path, environment_id ∈ {prod, staging, dev, sandbox}, environment_version, lifecycle_status ∈ {ACTIVE, QUARANTINED, REVOKED, TOMBSTONED} }` 上定义 `(S, <=, meet, bottom)`。`environment_version` 为每个环境绑定 `ScopeTuple` 的必选非空版本锚点；缺失、为空或未版本化的 `environment_version` 必须（MUST）以 `UNVERSIONED_ENVIRONMENT_SCOPE` Fail-Closed 拒绝。
+- **所有权作用域基数边界（Phase 1 单一所有权 vs. Phase 2 多所有权扩展边界）**：
+  - **Phase 1（`DECIDED`，单一所有权锁定）**：每条规范 Memory 资产必须（MUST）具备且仅具备一个显式所有权 Scope（`|owner_ids| == 1`，与 `02-domain-model/scope-and-permission-model.md` §5.1、§14 及 `02-domain-model/phase-1-domain-model-freeze.md` 对齐）。Phase 1 执行期任何多所有者 `ScopeTuple`（`|owner_ids| > 1`）必须（MUST）以 `FORBIDDEN_CROSS_SCOPE_REFERENCE` Fail-Closed 拒绝；Phase 1 跨方协作必须通过 `09-security-governance` 显式授权。
+  - **Phase 2（`CANDIDATE`，多所有权扩展边界）**：多所有者共享作用域（`2 <= |owner_ids| <= max_co_owners_per_shared_scope [TO_VALIDATE]`）严格限定于 Phase 2 的 §2（`MultiOwnerSharedScopeCompositionContract`），强制仅交集语义（`CONST_INTERSECTION_ONLY`）、不可变 `provenance_origin_owners` 及单所有者 `I-20` 隔离。
 - **仅收窄组合**：作用域组合仅支持交运算（`⊓`，收窄）；严禁隐式并集扩权（`⊔`）且 MUST Fail-Closed。
-- **6 项 Fail-Closed 错误码**：`UNRESOLVED_SCOPE`、`INCOMPATIBLE_PARENT`、`CYCLE_IN_SCOPE_ANCESTRY`、`MISSING_ENVIRONMENT_SCOPE`、`FORBIDDEN_CROSS_SCOPE_REFERENCE`、`INVALID_SCOPE_STATUS`。
+- **7 项 Fail-Closed 错误码**：`UNRESOLVED_SCOPE`、`INCOMPATIBLE_PARENT`、`CYCLE_IN_SCOPE_ANCESTRY`、`MISSING_ENVIRONMENT_SCOPE`、`UNVERSIONED_ENVIRONMENT_SCOPE`、`FORBIDDEN_CROSS_SCOPE_REFERENCE`、`INVALID_SCOPE_STATUS`。
 - **边界上限（`I-22`）**：`max_co_owners_per_shared_scope [TO_VALIDATE]` 与 `max_ancestry_depth [TO_VALIDATE]`。
 
 ## 2. `MultiOwnerSharedScopeCompositionContract`（`I-20`）
@@ -74,7 +77,7 @@ document_metadata:
 ## 4. 可证伪验收门禁（`GATE-CM17-03-01`..`06`）
 
 - `GATE-CM17-03-01`：半格运算满足结合律、交换律、幂等律及仅收窄（`⊓`）；隐式扩权（`⊔`）Fail-Closed。
-- `GATE-CM17-03-02`：循环祖先、缺失环境或不兼容父作用域时，全部 6 项 Fail-Closed 错误码确定性触发。
+- `GATE-CM17-03-02`：循环祖先、缺失或未版本化环境（含 `UNVERSIONED_ENVIRONMENT_SCOPE` 及 Phase 1 `|owner_ids| > 1` 拒收）或不兼容父作用域时，全部 7 项 Fail-Closed 错误码确定性触发。
 - `GATE-CM17-03-03`：单共有人撤销或 `I-20` ForgetFence 将共享作用域及后代转入 `SHARED_SCOPE_QUARANTINED`，零绕过。
 - `GATE-CM17-03-04`：`CrossScopeReferenceAllowlistEdge` 拒绝传递跳（`A->B->C`）与跨环境（`prod <-> staging/dev/sandbox`）引用。
 - `GATE-CM17-03-05`：`OwnerIAuthzHandoffEnvelope` 保持严格 `ScopeRef ≠ Grant` 分离并将策略/Deny 上限执行委托给 Owner I（`I-13`）。

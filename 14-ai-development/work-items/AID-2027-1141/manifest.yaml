@@ -1,0 +1,88 @@
+work_item_id: AID-2027-1141
+title: 'docs(domain-model): close #1175 P1 scope-algebra gaps (ownership cardinality, environment_version, §14 back-link)'
+class: DOC
+risk: LOW
+risk_rationale: 'Pure-architecture documentation remediation for #1175 closing P1 ownership-cardinality, environment_version fail-closed error code, and §14 Stage-2 back-link gaps with synchronized bilingual mirrors; zero edits to crates/**.'
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: 'Owner B (02-domain-model)'
+acceptance_authority: 'aimba-release-train (release/2026-12-12)'
+attribution: 'Minimal P1 root-cause remediation AID-2027-1141 for #1175 targeting release/2026-12-12.'
+date: '2026-12-12'
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: release/2026-12-12
+base_commit_sha: "88607ad7c0adfec6c39dd7469d90a0118942f87e"
+scope:
+  objective: 'Close #1175 P1 gaps in formal-scope-composition-algebra-contract.md and scope-and-permission-model.md §14 with bilingual parity.'
+  in_scope:
+    - 02-domain-model/formal-scope-composition-algebra-contract.md
+    - 02-domain-model/scope-and-permission-model.md
+    - docs/en/02-domain-model/formal-scope-composition-algebra-contract.md
+    - docs/zh-CN/02-domain-model/formal-scope-composition-algebra-contract.md
+    - docs/en/02-domain-model/scope-and-permission-model.md
+    - docs/zh-CN/02-domain-model/scope-and-permission-model.md
+    - 14-ai-development/work-items/AID-2027-1141/manifest.yaml
+    - 14-ai-development/work-items/AID-2027-1141/prompt-v1.md
+    - 14-ai-development/work-items/AID-2027-1141/session-evidence.md
+  out_of_scope:
+    - Modifying crates/** or runtime Rust code.
+  acceptance_criteria:
+    - 'Phase 1 |owner_ids| == 1 and Phase 2 multi-ownership extension boundary are explicitly specified.'
+    - 'environment_version required field and UNVERSIONED_ENVIRONMENT_SCOPE fail-closed error code are specified.'
+    - 'Stage-2 bidirectional back-links in scope-and-permission-model.md §14 and bilingual mirrors pass check_source_revision_pointers.py.'
+evidence:
+  record: 14-ai-development/work-items/AID-2027-1141/session-evidence.md
+  prompt: 14-ai-development/work-items/AID-2027-1141/prompt-v1.md
+  session: 14-ai-development/work-items/AID-2027-1141/session-evidence.md
+  implementation: NOT_APPLICABLE
+documentation:
+  - path: 02-domain-model/formal-scope-composition-algebra-contract.md
+    relationship: primary
+  - path: 02-domain-model/scope-and-permission-model.md
+    relationship: primary
+  - path: docs/en/02-domain-model/formal-scope-composition-algebra-contract.md
+    relationship: bilingual_mirror
+  - path: docs/zh-CN/02-domain-model/formal-scope-composition-algebra-contract.md
+    relationship: bilingual_mirror
+  - path: docs/en/02-domain-model/scope-and-permission-model.md
+    relationship: bilingual_mirror
+  - path: docs/zh-CN/02-domain-model/scope-and-permission-model.md
+    relationship: bilingual_mirror
+  - path: 14-ai-development/work-items/AID-2027-1141/manifest.yaml
+    relationship: evidence
+  - path: 14-ai-development/work-items/AID-2027-1141/prompt-v1.md
+    relationship: reference
+  - path: 14-ai-development/work-items/AID-2027-1141/session-evidence.md
+    relationship: evidence
+implementation:
+  status: NOT_APPLICABLE
+  summary: 'Documentation-only P1 root-cause remediation for #1175.'
+  files_changed: []
+  tests:
+    - python3 scripts/check_source_revision_pointers.py
+    - python3 scripts/ci/check_manifest_parse.py
+session_evidence:
+  - role: 'Minimal P1 root-cause remediation for #1175 (AID-2027-1141).'
+    issue_refs:
+      - '#1175'
+    implementing_ai_session: NOT_AVAILABLE
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-1141/prompt-v1.md
+    executed_prompt_sha256: 8d18b78138581dd9efa8a4d64c866cc0344ea635859edbbf1de5ff35eac0c652
+    executed_prompt_bytes: 826
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: 14-ai-development/work-items/AID-2027-1141/session-evidence.md
+prompt_file: 14-ai-development/work-items/AID-2027-1141/prompt-v1.md
+prompt_sha256: 8d18b78138581dd9efa8a4d64c866cc0344ea635859edbbf1de5ff35eac0c652
+prompt_bytes: 826
+prompt_file_blob_sha: ebc5314753ded52e832471a12be42f816f2b9fc2
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: RECONSTRUCTED_NOT_FROZEN
+prompt_provenance: NOT_VERIFIED
+review:
+  required: true
+  status: PENDING
+  implementation_identity: gemini-rmc-executor:oahcom0831-design
+  reviewer_identity: NOT_ASSIGNED

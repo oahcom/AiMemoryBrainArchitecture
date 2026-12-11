@@ -45,7 +45,7 @@ document_metadata:
 - Document ID: DOMAIN-SCOPE-PERMISSION-001
 - Version: 1.0
 - Source: [Normative source specification](../../../02-domain-model/scope-and-permission-model.md)
-- Source revision: 543fc522598375bb8e738d638e06780e3cdc9213
+- Source revision: d88bc3feccc4d9365e8b72bef821ba2a9003a553
 - Chinese counterpart: [Scope 与 Permission 模型](../../zh-CN/02-domain-model/scope-and-permission-model.md)
 - Status: Draft (aligned with frontmatter `decision_status: Draft`; separation and isolation, non-credential `ScopeRef` semantics, single ownership, and no implicit inheritance semantically converged with `09-security-governance` and invariant `I-13`, formal Owner approval pending; policy language and role/attribute model, issuer federation and external I/H Owner ratification OPEN)
 - Owner: Domain Model defines semantics; Scope, Permission & Governance Engine enforces them
@@ -245,7 +245,7 @@ Acceptance:
 
 ## 14. Open decisions and interfaces
 
-- **Phase 2 Deferred:** multi-owner scope algebra beyond the Phase 1 8-ScopeKind DAG structural contract (§17).
+- **Phase 2 Deferred (Stage-2 Back-Link to `02-domain-model/formal-scope-composition-algebra-contract.md`):** multi-owner shared-scope algebra (`2 <= |owner_ids| <= max_co_owners_per_shared_scope [TO_VALIDATE]`, §2 `MultiOwnerSharedScopeCompositionContract`) is deferred to Phase 2; Phase 1 locks single ownership (`|owner_ids| == 1`), narrowing-only meet-semilattice composition (`⊓`), mandatory `environment_version` (`UNVERSIONED_ENVIRONMENT_SCOPE` fail-closed), and strict `ScopeRef ≠ Grant` separation (`02-domain-model/formal-scope-composition-algebra-contract.md` §§1–3) alongside the Phase 1 8-ScopeKind DAG structural contract (§17).
 - **Phase 2 Deferred:** full permission policy DSL and role/attribute language.
 - **Delegated to Owner I (`09-security-governance`) and Owner H (`08-bmcp-protocol`):** runtime port-boundary credential validation (`Principal`/`Capability`/`Delegation`) and fail-closed `DENY` enforcement, cached authorization fail-closed invalidation on revocation, `PermissionEpoch` increment, or Forget Fence activation, concrete cache TTLs, decision-lease mechanics, and revocation propagation SLAs (see `09-security-governance/principal-actor-and-authorization-contract.md` §1.2, `09-security-governance/scope-and-revocation-policy.md` §§3, 4.1, 6, 14, and invariant `I-13`).
 - **DECIDED:** explicit sharing grants and policy obligations (runtime default-deny evaluation is delegated to Owner I); closed scope-kind enumeration; declared required dimensions; binding provenance and validity with unresolved-state semantics for missing or ambiguous required domain Scope bindings (unauthenticated-caller transport enforcement is delegated to Owners I and H).
