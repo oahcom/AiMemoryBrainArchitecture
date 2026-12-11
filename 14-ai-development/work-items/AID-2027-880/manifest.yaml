@@ -59,7 +59,7 @@ session_evidence:
   - role: "Worker session for Issue #3409 (SEC14-06) Pure-Arch companion contract and AID-2027-880 registration."
     issue_refs:
       - "#1872"
-    implementing_ai_session: RECORDED
+    implementing_ai_session: NOT_AVAILABLE
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-880/prompt-v1.md"
     executed_prompt_sha256: "b9d316a8ae2bd45bf11c2c480c2c32514b15fbafbea28d13ee3592b4dd5f3d4e"
     executed_prompt_bytes: 975
@@ -70,7 +70,7 @@ prompt_file: "14-ai-development/work-items/AID-2027-880/prompt-v1.md"
 prompt_sha256: "b9d316a8ae2bd45bf11c2c480c2c32514b15fbafbea28d13ee3592b4dd5f3d4e"
 prompt_bytes: 975
 prompt_file_blob_sha: "7ea14c021cf057e5d5f725404a89dbbc7ae35d3d"
-prompt_file_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
+prompt_file_commit_sha: null
 prompt_commit_trace_initial_registration: true
 prompt_status: EXECUTED
 prompt_provenance: VERIFIED
