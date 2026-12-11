@@ -13,7 +13,7 @@ document_metadata:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
-        - "14-ai-development/work-items/AID-2027-405/session-evidence.md"
+        - "14-ai-development/work-items/AID-2027-405/manifest.yaml"
       revocation: null
     evidence_verification:
       verification_status: Unverified
@@ -47,9 +47,9 @@ document_metadata:
 ---
 # Session Evidence
 ## Work item
-AID-2027-405 — PR `#3386` (Part of Issue `#3121`: fence-aware retrieval and cache convergence contract) targeting `release/2026-12-10`.
+AID-2027-405 — PR `#3386` (Part of Issue `#3121`: fence-aware retrieval and cache convergence contract) targeting `release/2026-12-11` (`e143000ca5babd2a1c8bd75df840fcf66dd3c216`, Effective timestamp `2026-12-11T05:17:00Z`).
 ## Session role / use case
-AI-assisted convergence onto `origin/release/2026-12-10`, overlap decoupling from PR `#3357`, and `AID-2027-405` Work Item registration.
+AI-assisted convergence onto `origin/release/2026-12-11`, overlap decoupling from PR `#3357`, and `AID-2027-405` Work Item registration.
 ## Session identity
 implementing_ai_session: NOT_RECORDED
 - `session_reference_status`: `NOT_RECORDED`.
@@ -64,4 +64,4 @@ Covers the 3 standalone contract/mirror files and 3 `AID-2027-405` Work Item fil
 ## Acceptance and authority
 Informative provenance record only. Does not constitute Owner ratification or independent review.
 ## Final disposition
-- Disposition: IMPLEMENTED for `AID-2027-405` registration and PR `#3386` zero-overlap convergence; Reviewer identity: `NOT_ASSIGNED`.
+- Disposition: IN_PROGRESS for `AID-2027-405` registration and PR `#3386` zero-overlap convergence; Reviewer identity: `NOT_ASSIGNED`.
