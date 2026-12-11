@@ -50,12 +50,13 @@ document_metadata:
 # Delta Retention Horizon, Full-Snapshot Fallback Threshold, and Fence-Preserving Snapshot Compaction Contract (`SR21-02`)
 
 > **Status**: `Under-Review` / `Unverified` (Pure-Architecture Stage-1 Normative Contract for Issue `#3515` / `SR21-02`, closing `DF-03`)
-> **Authority & Boundaries**: Complements `01-system-architecture/data-flows.md` (§4.3 Reconnect, offline, and version mismatch, §12 Open questions `DF-03`) via deferred Stage-2 back-links for zero file collision. Strictly binds to `I-10`, `I-13`, `I-16`, `I-20`, `I-22`, `I-23`, `I-24`; does **not** introduce `I-25`.
+> **Authority & Boundaries**: Complements `01-system-architecture/data-flows.md` (§4.3 Reconnect, offline, and version mismatch, §12 Open questions `DF-03`) and `07-agent-integration/applied-evidence-contract.md` (`AE-02-03`) via deferred Stage-2 back-links for zero file collision. Strictly binds to `I-10`, `I-13`, `I-16`, `I-20`, `I-22`, `I-23`, `I-24`; does **not** introduce `I-25`.
 
 ## 1. `DeltaRetentionHorizonContract` (`I-13`, `I-22`)
 
 - **Per-Scope Dual Floors & Hard Byte Cap**: Isolated strictly by `scope_key` (`I-13`), each delta log enforces `min_delta_retention_commits`, `min_delta_retention_window_s`, `max_delta_log_bytes`, and `max_pin_lease_s` (all explicitly tagged `TO_VALIDATE` per `I-22`).
 - **Compaction Safety Invariant**: `compacted_through_version <= latest_snapshot_version` MUST hold unconditionally; compacting past the latest durable snapshot is strictly forbidden.
+- **Retention-Floor / Pin / Byte-Cap Conflict Policy (Fail-Closed)**: Compaction MUST NEVER violate `compacted_through_version <= latest_snapshot_version`. Pins whose lease exceeds `max_pin_lease_s` MUST expire and be reclaimed automatically. If active unexpired pins or retention floors prevent compaction while `max_delta_log_bytes` is reached for a `scope_key`, new delta ingestion for that `scope_key` MUST fail closed with `ERR_DELTA_LOG_BYTE_CAP_EXCEEDED`, preserve all already-committed delta history, and trigger urgent snapshot sealing.
 - **Deterministic Out-of-Horizon Rejection**: Any delta fetch requesting a version at or below `compacted_through_version` MUST return `ERR_DELTA_HISTORY_COMPACTED` carrying `(compacted_through_version, latest_snapshot_version, authoritative_forget_fence_generation)`.
 
 ## 2. `FullSnapshotFallbackThresholdContract` (`I-10`, `I-16`)
@@ -64,20 +65,23 @@ document_metadata:
   1. `requested_version <= compacted_through_version`, OR
   2. `lag_commits > snapshot_fallback_commit_threshold` (`TO_VALIDATE`), OR
   3. `delta_bytes > snapshot_bytes * crossover_ratio` (`TO_VALIDATE`).
-- **No Silent `Applied` Advancement (`I-10`)**: Version gaps MUST NOT silently advance `Applied`; `Applied` advances ONLY upon durable receipt of explicit `SNAPSHOT_APPLIED_ACK`.
-- **Resumable Chunk Idempotency (`I-16`)**: Chunked snapshot transfer uses deterministic status codes `ACK_DUPLICATE_OK`, `ERR_SNAPSHOT_CHUNK_CORRUPT`, and `ERR_SNAPSHOT_SESSION_EXPIRED`.
+- **No Silent `Applied` Advancement (`I-10`, `AE-02-03`)**: Version gaps MUST NOT silently advance `Applied`. The Adapter is the authoritative issuer of explicit `SNAPSHOT_APPLIED_ACK`, which MUST bind `(adapter_id, scope_key, snapshot_id, snapshot_commit_cursor, manifest_sha256)`. Per `07-agent-integration/applied-evidence-contract.md` (`AE-02-03`), durable receipt of explicit `SNAPSHOT_APPLIED_ACK` is **necessary but not sufficient** to advance `Applied`; all remaining `I-10` verification conditions MUST also hold.
+- **Resumable Chunk Idempotency (`I-16`)**: Chunked snapshot transfer uses idempotency key `(snapshot_session_id, chunk_index)` scoped to `(scope_key, snapshot_id)` with `chunk_sha256` content verification:
+  - Replaying an identical `(snapshot_session_id, chunk_index, chunk_sha256)` MUST be a one-effect no-op returning `ACK_DUPLICATE_OK`.
+  - A repeated `(snapshot_session_id, chunk_index)` carrying a mismatched `chunk_sha256` or corrupted payload MUST fail closed with `ERR_SNAPSHOT_CHUNK_CORRUPT` without mutating committed state.
+  - A chunk targeting an expired or mismatched `snapshot_session_id` MUST fail closed with `ERR_SNAPSHOT_SESSION_EXPIRED`.
 
 ## 3. `FencePreservingSnapshotCompactionContract` (`I-20`)
 
 - **Mandatory Pre-Seal Scrub**: Sealing a snapshot requires `scrub_verified == true` confirming all forgotten payloads have been physically purged before manifest generation.
-- **Fence-Bound Manifest Digest**: Snapshot manifests bind `(scope_key, snapshot_commit_cursor, authoritative_forget_fence_generation, permission_epoch_floor)` into `manifest_sha256`.
+- **Canonical Fence-Bound Manifest Digest**: `manifest_sha256` MUST be computed as the lowercase hex SHA-256 over the deterministic RFC 8785 (JCS) canonical UTF-8 JSON object containing `(scope_key, snapshot_commit_cursor, authoritative_forget_fence_generation, permission_epoch_floor, scrub_verified)`.
 - **Monotonic Install Guard**: Installing a snapshot whose `authoritative_forget_fence_generation` is below the local fence generation MUST fail closed with `ERR_STALE_FORGET_FENCE`.
 
 ## 4. Falsifiable Acceptance Gates (`GATE-SR21-02-01`..`06`)
 
-- `GATE-SR21-02-01`: `compacted_through_version <= latest_snapshot_version` holds under concurrent compaction and snapshot sealing.
-- `GATE-SR21-02-02`: Out-of-horizon delta fetches return `ERR_DELTA_HISTORY_COMPACTED` and never silently advance `Applied` (`I-10`).
-- `GATE-SR21-02-03`: The 3-clause snapshot fallback predicate triggers deterministically with all numeric thresholds tagged `TO_VALIDATE` (`I-22`).
-- `GATE-SR21-02-04`: Duplicate, corrupted, and expired snapshot chunk transfers emit `ACK_DUPLICATE_OK`, `ERR_SNAPSHOT_CHUNK_CORRUPT`, and `ERR_SNAPSHOT_SESSION_EXPIRED` (`I-16`).
-- `GATE-SR21-02-05`: Unscrubbed snapshots (`scrub_verified != true`) cannot seal, and stale snapshots fail closed with `ERR_STALE_FORGET_FENCE` (`I-20`).
-- `GATE-SR21-02-06`: Pure-Architecture compliance and `I-23`/`I-24` bilingual mirror parity pass.
+- `GATE-SR21-02-01`: Verifies per-`scope_key` isolation (`I-13`), `min_delta_retention_commits` and `min_delta_retention_window_s` floors, `max_pin_lease_s` expiration/reclamation, fail-closed `ERR_DELTA_LOG_BYTE_CAP_EXCEEDED` at `max_delta_log_bytes`, and `compacted_through_version <= latest_snapshot_version` under concurrent compaction and snapshot sealing.
+- `GATE-SR21-02-02`: Verifies out-of-horizon delta fetches return `ERR_DELTA_HISTORY_COMPACTED` with `(compacted_through_version, latest_snapshot_version, authoritative_forget_fence_generation)`, never silently advance `Applied`, and enforce durable Adapter-issued `SNAPSHOT_APPLIED_ACK` bound to `(adapter_id, scope_key, snapshot_id, snapshot_commit_cursor, manifest_sha256)` as necessary-but-not-sufficient for `Applied` (`I-10`, `AE-02-03`).
+- `GATE-SR21-02-03`: Verifies the 3-clause snapshot fallback predicate triggers deterministically with all numeric thresholds tagged `TO_VALIDATE` (`I-22`).
+- `GATE-SR21-02-04`: Verifies `(snapshot_session_id, chunk_index)` idempotency under `(scope_key, snapshot_id)`: identical `chunk_sha256` replay is a one-effect no-op returning `ACK_DUPLICATE_OK`, conflicting `chunk_sha256` or corrupted payload fails closed with `ERR_SNAPSHOT_CHUNK_CORRUPT` without state mutation, and expired/mismatched sessions return `ERR_SNAPSHOT_SESSION_EXPIRED` (`I-16`).
+- `GATE-SR21-02-05`: Verifies unscrubbed snapshots (`scrub_verified != true`) cannot seal, canonical RFC 8785 JCS `manifest_sha256` is independently reproducible and rejects any single-field tamper across `(scope_key, snapshot_commit_cursor, authoritative_forget_fence_generation, permission_epoch_floor, scrub_verified)`, and stale-fence installs fail closed with `ERR_STALE_FORGET_FENCE` (`I-20`).
+- `GATE-SR21-02-06`: Verifies Pure-Architecture compliance and `I-23`/`I-24` trilingual normative and stable-identifier parity across Root, `docs/en/`, and `docs/zh-CN/`.
