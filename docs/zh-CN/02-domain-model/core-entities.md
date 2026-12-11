@@ -45,7 +45,7 @@ document_metadata:
 - 文档 ID：DOMAIN-ENTITIES-001
 - 版本：1.0
 - 源规范：[规范性原文](../../../02-domain-model/core-entities.md)
-- 源版本： a38d1f2147a283b36c90fb60b1173415a83c0f65
+- 源版本： e01564b9649dcf042ad1f287fbb5521139ae26dd
 - 对应英文：[Core Domain Entities](../../en/02-domain-model/core-entities.md)
 - 状态：除非另有明确标记，否则语义为 DECIDED
 - Owner：Memory Domain Model（MB-01）
@@ -192,12 +192,14 @@ Relation Type 必须声明允许的端点类型、逆向/对称语义和唯一�
 | source_reliability_ref | OpaqueId，可空 | 独立的来源可靠性评估 |
 | scope_refs | ScopeRef[]，必填 | Evidence 访问范围 |
 | availability_state | Enum，必填 | ACTIVE、RESTRICTED、EXPIRED、FORGOTTEN、EXTERNAL_UNAVAILABLE、RETRACTED；来源撤回 MUST 将 Evidence 转为不可逆的 `RETRACTED`。该状态属于来源级生命周期；EvidenceLink 的 `INVALIDATED` 属于独立的关联级生命周期，两者不得混淆。来源撤回时，引用该 Evidence 的有效 EvidenceLink MUST 转为 `INVALIDATED`，但该转换 MUST NOT 改变 EvidenceLink 生命周期以外的来源级状态。 |
+| issuer | String/PrincipalRef，可空（`evidence_kind=attestation` 时必填） | Brain 治理范围之外的外部签发方或采集系统标识；当 `evidence_kind=attestation` 时 MUST 非空（Owner Decision D-2，`#1160`） |
+| artifact_digest | Hash，可空（`evidence_kind=attestation` 时必填） | 外部签发或采集制品载荷本身的密码学摘要（区别于覆盖已存储 `Evidence` 记录封装/表示层的 `integrity_digest`）；当 `evidence_kind=attestation` 时 MUST 非空（Owner Decision D-2，`#1160`） |
 
 Evidence 记录属于来源级对象，MUST NOT 持有目标特定的证据角色。`supporting`、`contradicting` 和 `contextual` 专属于 EvidenceLink 关联级角色，因为同一 Evidence 对不同目标可以具有不同角色。EvidenceLink.role 是支撑计数和撤回重新评估的唯一权威字段。
 
 **历史 Evidence 角色规范的明确取代：** 任何较早规范文档（包括 `02-domain-model/domain-model-overview.md`）中将目标特定的 `evidence_role` 或等价证据角色归属于 Evidence 的表述，均由本契约明确取代（superseded）。Evidence MUST NOT 承载或拥有目标特定角色。该角色唯一属于具有独立身份的 EvidenceLink，并 MUST 根据该 EvidenceLink 所引用的精确目标修订进行判定。历史实现中存储在 Evidence 上的角色字段仅可作为 migration-only 历史数据保留，MUST NOT 参与支撑计数、撤回重新评估或 Fact 准入判定。需要保留时，迁移 MUST 将历史值作为非权威元数据保存；未经明确且唯一可验证的目标映射，MUST NOT 将历史值静默提升为权威 EvidenceLink 角色。
 
-**Owner 裁决 D-2（`#1160`）——`evidence_kind=attestation` 外部来源域与去重：** `evidence_kind=attestation` 表示在 Brain 治理之外由外部签发或捕获的证明制品（如证书、签名声明、传感器捕获或日志），并携带 `issuer` 与 `artifact_digest`，绝非 Brain 派生的 `Fact`/`FactRevision`。同一外部证明制品被捕获为 `Evidence` 时 MUST 按 `(issuer, artifact_digest)` 去重为唯一规范 `EvidenceRef`（`duplicate_external_attestation_yields_one_evidence_ref`）；基于其构建的 `Fact` 通过 `EvidenceLinkRef` 引用同一 `EvidenceRef` 而不重复捕获，授权与 Forget 治理统一作用于该共享 `Evidence` 记录。
+**Owner 裁决 D-2（`#1160`）——`evidence_kind=attestation` 外部来源域、`CanonicalSourceIdentity` 映射与去重：** `evidence_kind=attestation` 表示在 Brain 治理之外由外部签发或捕获的证明制品（如证书、签名声明、传感器捕获或日志），并携带非空 `issuer` 与 `artifact_digest`，绝非 Brain 派生的 `Fact`/`FactRevision`。`artifact_digest` 为外部制品不可变载荷本身的密码学摘要，而 `integrity_digest` 为已存储 `Evidence` 记录封装/表示层的完整性摘要。对于 `evidence_kind=attestation`，`(issuer, artifact_digest)` 在声明的 `normalization_profile_version` 下确定性映射为 `CanonicalSourceIdentity = (identity_namespace, normalized_key, normalization_profile_version)`：其中 `identity_namespace = "external-attestation:" + canonicalize(issuer)`、`normalized_key = canonical_digest(artifact_digest)`，从而避免跨签发方冲突及签发方格式差异导致的重复/误并。因此同一外部证明制品被捕获为 `Evidence` 时 MUST 按 `(issuer, artifact_digest)` 去重为唯一规范 `EvidenceRef`（`duplicate_external_attestation_yields_one_evidence_ref`）；基于其构建的 `Fact` 通过 `EvidenceLinkRef` 引用同一 `EvidenceRef` 而不重复捕获。来源级 Forget、撤回或受治理全局失效统一作用于该单一共享 `Evidence` 记录（`Evidence.availability_state`），而主体级访问授权仍在 Owner I 权威契约下独立判定，不得修改全局 `Evidence.availability_state`。
 
 Evidence 不是 Confidence 分数。仅有一个可变 URL 不能保证证据持久可靠。
 
