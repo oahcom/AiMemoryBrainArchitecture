@@ -1,0 +1,12 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261211T084756Z-pr3907-d7f654c1
+work_item_id: AID-2027-629
+actor: oahcom
+created_at: '2026-12-11T08:47:56Z'
+reason: 'Rollup PR #3907 absorbs closed predecessor PR claim (Track CH27)'
+related_pr: 3907
+claim_ref_sha: 85885239eb532404e7ddf5938927e53b3d685bcc
+issue_number: 3519
+source_branch: docs/issue-3519-sr21-06-physical-consistency-acceptance-fts5-df05-contract
+repository: oahcom/AiMemoryBrainArchitecture
