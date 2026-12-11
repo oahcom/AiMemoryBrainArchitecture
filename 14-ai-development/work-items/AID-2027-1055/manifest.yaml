@@ -1,0 +1,94 @@
+work_item_id: AID-2027-1055
+title: "fix(docs): reconcile SR20-01 ProducerWork state machine from PR #3918 review"
+class: DOCS
+risk: UNASSESSED
+risk_rationale: "Registers 1-to-1 Work Item AID-2027-1055 for SR20-01 ProducerWork state machine contract reconciliation and bilingual mirror sync; zero edits to crates/** or INDEX.md. No human Owner risk assessment is recorded."
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: "1-to-1 Work Item registration for fix/3918-producer-work-canonical-state-machine targeting release/2026-12-12 (PR #3957)."
+date: "2026-12-11"
+repository: oahcom/AiMemoryBrainArchitecture
+pull_request: 3957
+base_branch: release/2026-12-12
+base_commit_sha: "6981b9e68e08f44008cd4b823d2a2f4e0d14cde4"
+scope:
+  objective: "Reconcile SR20-01 ProducerWork state machine in canonical and bilingual contract mirrors with authoritative §4 / Phase 3.6 §3 enum under dedicated Work Item AID-2027-1055."
+  in_scope:
+    - 03-memory-brain/producer-barrier-registry-dlq-and-late-derivative-contract.md
+    - docs/en/03-memory-brain/producer-barrier-registry-dlq-and-late-derivative-contract.md
+    - docs/zh-CN/03-memory-brain/producer-barrier-registry-dlq-and-late-derivative-contract.md
+    - 14-ai-development/work-items/AID-2027-1055/manifest.yaml
+    - 14-ai-development/work-items/AID-2027-1055/prompt-v1.md
+    - 14-ai-development/work-items/AID-2027-1055/session-evidence.md
+  out_of_scope:
+    - Modifying crates/** or 14-ai-development/work-items/INDEX.md.
+    - Unlocking or merging directly into main.
+  acceptance_criteria:
+    - "AID-2027-1055 has a create-only A claim ref and origin/work-item-claims projection."
+    - All PR paths are declared in manifest.yaml and pass local validators.
+evidence:
+  record: 14-ai-development/work-items/AID-2027-1055/session-evidence.md
+  prompt: 14-ai-development/work-items/AID-2027-1055/prompt-v1.md
+  session: 14-ai-development/work-items/AID-2027-1055/session-evidence.md
+  implementation: NOT_APPLICABLE
+documentation:
+  - path: 03-memory-brain/producer-barrier-registry-dlq-and-late-derivative-contract.md
+    relationship: normative
+  - path: docs/en/03-memory-brain/producer-barrier-registry-dlq-and-late-derivative-contract.md
+    relationship: reference
+  - path: docs/zh-CN/03-memory-brain/producer-barrier-registry-dlq-and-late-derivative-contract.md
+    relationship: reference
+  - path: 14-ai-development/work-items/AID-2027-1055/manifest.yaml
+    relationship: evidence
+  - path: 14-ai-development/work-items/AID-2027-1055/prompt-v1.md
+    relationship: reference
+  - path: 14-ai-development/work-items/AID-2027-1055/session-evidence.md
+    relationship: evidence
+implementation:
+  status: IMPLEMENTED
+  summary: "Reconciles SR20-01 ProducerWork state machine across canonical and bilingual mirrors and registers dedicated 1-to-1 Work Item AID-2027-1055 for PR #3957."
+  files_changed:
+    - 03-memory-brain/producer-barrier-registry-dlq-and-late-derivative-contract.md
+    - docs/en/03-memory-brain/producer-barrier-registry-dlq-and-late-derivative-contract.md
+    - docs/zh-CN/03-memory-brain/producer-barrier-registry-dlq-and-late-derivative-contract.md
+  tests:
+    - python3 scripts/ci/check_repository_hygiene.py --base 6981b9e68e08f44008cd4b823d2a2f4e0d14cde4 --head HEAD
+    - python3 scripts/ci/pure_arch_policy.py
+    - python3 scripts/ci/check_work_item_uniqueness.py --base 6981b9e68e08f44008cd4b823d2a2f4e0d14cde4 --head HEAD
+    - python3 scripts/ci/check_work_item_manifest_schema.py --tree HEAD --baseline 14-ai-development/reports/work-item-manifest-ac4-baseline.json
+    - python3 scripts/check_bilingual_docs.py
+session_evidence:
+  - role: "Originating remediation session for fix/3918-producer-work-canonical-state-machine and AID-2027-1055 registration."
+    issue_refs:
+      - "#1867"
+      - "#3468"
+    implementing_ai_session: 6b1c252e-2788-83e8-84aa-dd7c27b70c82
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-1055/prompt-v1.md
+    executed_prompt_sha256: 708e03f6289d1411452edcad0c08845091379e46383449ece47a3bb715795281
+    executed_prompt_bytes: 906
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: 14-ai-development/work-items/AID-2027-1055/session-evidence.md
+prompt_file: 14-ai-development/work-items/AID-2027-1055/prompt-v1.md
+prompt_sha256: 708e03f6289d1411452edcad0c08845091379e46383449ece47a3bb715795281
+prompt_bytes: 906
+prompt_file_blob_sha: 81cf5e9e1da13eae12055c9531000db4808ca991
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+review:
+  required: true
+  status: PENDING
+  implementation_identity: 6b1c252e-2788-83e8-84aa-dd7c27b70c82
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - 14-ai-development/work-items/AID-2027-1055/session-evidence.md
+    - 14-ai-development/work-items/AID-2027-1055/prompt-v1.md
+  blocker_reason: Independent cold-start reviews and Owner acceptance are not claimed by this Work Item.
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
