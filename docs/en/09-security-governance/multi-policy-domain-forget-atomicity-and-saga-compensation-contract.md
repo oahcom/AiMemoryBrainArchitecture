@@ -50,7 +50,6 @@ document_metadata:
 
 # Multi-PolicyDomain Forget Trust-Root Signatures and Forward-Only Saga Compensation Contract (`SEC19-01`)
 
-- Source: [Canonical root contract](../../../09-security-governance/multi-policy-domain-forget-atomicity-and-saga-compensation-contract.md)
 - Source: [09-security-governance/multi-policy-domain-forget-atomicity-and-saga-compensation-contract.md](../../../09-security-governance/multi-policy-domain-forget-atomicity-and-saga-compensation-contract.md)
 - Source revision: cf5927896e573721ed9ebeb9d45a59705c22d9a7
 - Chinese counterpart: [多 PolicyDomain 遗忘信任根签名与前滚无复活 Saga 补偿安全契约](../../zh-CN/09-security-governance/multi-policy-domain-forget-atomicity-and-saga-compensation-contract.md)
@@ -59,7 +58,8 @@ document_metadata:
 ## 1. Barrier Envelope & 8-State Forward-Only Machine
 
 - `MultiDomainForgetBarrierEnvelope` binds `participant_domains[]` (`SOURCE | DERIVED_SINK | SHARED_INDEX`), `cross_domain_edge_digests[]` (defending `CVE-2026-35172`), `fence_epoch_vector`, `barrier_fencing_token`, `coordinator_epoch`, `[TO_VALIDATE]` caps, and Owner I `signature_bundle`.
-- `CrossDomainPrepareAndQuarantineState` enforces irreversible forward-only transitions from `QUARANTINED_PREPARED` (`ABORTED_PRE_QUARANTINE` allowed only earlier), observer-verifiable roll-forward, and `V_pub[d] >= V_barrier[d] && token_pub > barrier_fencing_token_sealed`.
+- `CrossDomainPrepareAndQuarantineState` enforces irreversible forward-only transitions from `QUARANTINED_PREPARED` (`ABORTED_PRE_QUARANTINE` permitted ONLY earlier); rolling back to a readable state is strictly forbidden (`I-20`). On coordinator crash, any observer holding the signed envelope MAY drive observer-verifiable roll-forward quarantine.
+- Cross-domain derived publication MUST satisfy `V_pub[d] >= V_barrier[d] && token_pub > barrier_fencing_token_sealed`.
 
 ## 2. Saga Receipt, 8 Error Codes & Gates (`GATE-SEC19-01-01`..`06`)
 

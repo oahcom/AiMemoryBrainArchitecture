@@ -58,7 +58,7 @@ document_metadata:
 ## 1. 信任根围栏信封与 8 态不可逆前滚状态机
 
 - `MultiDomainForgetBarrierEnvelope` 绑定 `participant_domains[]`（`SOURCE | DERIVED_SINK | SHARED_INDEX`）、`cross_domain_edge_digests[]`（防御 `CVE-2026-35172` 复活）、`fence_epoch_vector`、`barrier_fencing_token`、`coordinator_epoch`、`[TO_VALIDATE]` 阈值与 Owner I `signature_bundle`。
-- `CrossDomainPrepareAndQuarantineState` 严禁从 `QUARANTINED_PREPARED` 回滚至可读态（仅之前允许 `ABORTED_PRE_QUARANTINE`），支持观察者可验证前滚与向量支配校验 `V_pub[d] >= V_barrier[d] && token_pub > barrier_fencing_token_sealed`。
+- `CrossDomainPrepareAndQuarantineState` 严禁从 `QUARANTINED_PREPARED` 回滚至可读态（仅之前允许 `ABORTED_PRE_QUARANTINE`）；协调者崩溃时，任意持有已签名信封的观察者可以（MAY）驱动可验证前滚隔离；跨域派生发布必须（MUST）满足向量支配校验 `V_pub[d] >= V_barrier[d] && token_pub > barrier_fencing_token_sealed`。
 
 ## 2. Saga 收据、8 项错误码与门禁（`GATE-SEC19-01-01`..`06`）
 
