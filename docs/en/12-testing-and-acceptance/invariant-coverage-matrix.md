@@ -29,7 +29,7 @@ document_metadata:
 - Coordinator: A — Principal Integration
 - Contributors: Owners B/C/D/E/F/G/H/I, Architecture Governance, Testing/QA
 - Source: [Layer-12 Bidirectional Invariant Coverage Matrix](../../../12-testing-and-acceptance/invariant-coverage-matrix.md)
-- Source revision: 76d70b493725044c29ba732cf99c310eb3b486ff
+- Source revision: 0527b768608f50c2d8aea342de8ca3da598fdc2d
 - Chinese counterpart: [Layer-12 逐条不变量双向覆盖矩阵](../../zh-CN/12-testing-and-acceptance/invariant-coverage-matrix.md)
 - Status: `Draft` / `TO_VALIDATE` (pure-architecture traceability contract; does not claim any unclosed `RT` as `PROVEN` or any test as `PASS`)
 

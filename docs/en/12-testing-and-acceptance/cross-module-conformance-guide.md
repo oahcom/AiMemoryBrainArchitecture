@@ -28,7 +28,7 @@ document_metadata:
 - Coordinator: A — Principal Integration
 - Contributors: B/C/D/E/F/G/H/I, Storage/Consistency, Testing/QA, Engineering
 - Source: [Cross-Module Conformance & Fault-Injection Guide](../../../12-testing-and-acceptance/cross-module-conformance-guide.md)
-- Source revision: eab152991ef6b9b0a2a320225077b0ef124886a0
+- Source revision: 391ce9b2e68e90a2a42824fd17a4e2c9b9d09158
 - Chinese counterpart: [跨模块一致性与故障注入指南](../../zh-CN/12-testing-and-acceptance/cross-module-conformance-guide.md)
 - Status: TO_VALIDATE test design; no test is claimed executed or passed
 

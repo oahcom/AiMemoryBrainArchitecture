@@ -50,7 +50,7 @@ current ChatGPT turn, so no new session UUID is invented or attributed.
 - Claim ref: `refs/heads/aid-claims/AID-2027-079`
 - Claim commit: `0d58c95f8583922c4a000a5817ff68241233f715`
 - B projection commit: `4873b3c25bce2f26f09aa690859840b21e0a9301`
-- Prompt snapshot: `prompt-snapshot-unavailable.md` records the unavailable original prompt; its digest pins only that unavailability record, not the prompt text
+- Prompt snapshot: `prompt-v1.md` records the unavailable original prompt (`NOT_AVAILABLE`); its digest pins only that unavailability record, not the prompt text
 - Claim command: `scripts/ci/claim_work_item.py --id AID-2027-079 --pull-request 3157 --repository oahcom/AiMemoryBrainArchitecture --source-branch docs/issue-2826-opencode-guardrails-f01-f02`
 - Result: `CLAIMED AID-2027-079; A authority; B projection updated` (exit 0)
 

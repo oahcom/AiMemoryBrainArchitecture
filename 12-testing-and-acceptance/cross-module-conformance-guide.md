@@ -12,7 +12,7 @@ document_metadata:
     usage_status: Active
     modification_status: Modified
   authority:
-    canonical_status: Non-Canonical
+    canonical_status: Canonical
     canonical_scope: "Layer-12 testing and acceptance conformance guide (DOC-TEST-001)"
     canonical_scope_id: "testing-acceptance/cross-module-conformance-guide"
     canonical_scope_keywords:

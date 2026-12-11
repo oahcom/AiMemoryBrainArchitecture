@@ -12,7 +12,7 @@ document_metadata:
     usage_status: Active
     modification_status: Modified
   authority:
-    canonical_status: Non-Canonical
+    canonical_status: Canonical
     canonical_scope: "Layer-12 bidirectional invariant coverage matrix (I-01..I-24 <-> TC-01..TC-12 <-> RT-01..RT-20)"
     canonical_scope_id: "testing-acceptance/invariant-coverage-matrix"
     canonical_scope_keywords:

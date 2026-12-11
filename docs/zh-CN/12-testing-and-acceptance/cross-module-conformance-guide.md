@@ -28,7 +28,7 @@ document_metadata:
 - 协调方：A — Principal Integration
 - 参与方：B/C/D/E/F/G/H/I、Storage/Consistency、Testing/QA、Engineering
 - 源规范：[跨模块一致性与故障注入指南（规范源）](../../../12-testing-and-acceptance/cross-module-conformance-guide.md)
-- 源版本：eab152991ef6b9b0a2a320225077b0ef124886a0
+- 源版本：391ce9b2e68e90a2a42824fd17a4e2c9b9d09158
 - 对应英文：[Cross-Module Conformance & Fault-Injection Guide](../../en/12-testing-and-acceptance/cross-module-conformance-guide.md)
 - 状态：TO_VALIDATE 测试设计；不声称任何测试已经执行或通过
 
