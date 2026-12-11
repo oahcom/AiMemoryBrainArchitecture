@@ -59,9 +59,9 @@ document_metadata:
 ## 1. Queue Isolation & `CrossFlowMetadataEnvelope`
 
 - Strict priority: `CONTROL_SAFETY_FORGET` > `INTERACTIVE_RECALL` > `INGRESS_WRITE` > `BACKGROUND_COMPILE`, with `PHASE_1_LOGICAL` bulkheads, non-borrowable `CONTROL_SAFETY_FORGET` quota (`I-20`), and `PHASE_2_PHYSICAL` manual-de-escalation triggers (`TO_VALIDATE` `I-22`).
-- Mandatory 10-field `CrossFlowMetadataEnvelope`: `traceparent`, `request_id`, `idempotency_key`, `tenant_id`, `scope_id`, `flow_class`, `deadline_utc`, `attempt_number`, `origin_owner`, `forget_fence_floor`.
+- Every cross-hop request MUST propagate the mandatory 10-field `CrossFlowMetadataEnvelope` (`traceparent`, `request_id`, `idempotency_key`, `tenant_id`, `scope_id`, `flow_class`, `deadline_utc`, `attempt_number`, `origin_owner`, `forget_fence_floor`); any hop missing a required field MUST fail closed immediately.
 
 ## 2. Bounded Retry & Acceptance Gates (`GATE-SR22-05-01`..`06`)
 
-- Full-Jitter backoff clamped by `retry_delay + min_hop_rtt < remaining_deadline`, single-layer retry ownership, `(service, flow_class)` circuit breakers, and zero retries for `4xx`/`ACL_DENIED`/`FORGET_FENCED`/`IDEMPOTENCY_CONFLICT`.
+- Full-Jitter backoff clamped by `retry_delay + min_hop_rtt < remaining_deadline` (any violating retry MUST abort immediately), single-layer retry ownership, `(service, flow_class)` circuit breakers, and zero retries for `4xx`/`ACL_DENIED`/`FORGET_FENCED`/`IDEMPOTENCY_CONFLICT`.
 - `GATE-SR22-05-01..06` verify non-borrowable safety quota, fail-closed 10-field envelope, deadline clamp, zero non-retryable retries, single-layer ownership + `TO_VALIDATE`, and `I-23`/`I-24` parity.

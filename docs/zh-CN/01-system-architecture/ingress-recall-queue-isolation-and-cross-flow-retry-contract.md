@@ -58,9 +58,9 @@ document_metadata:
 ## 1. 队列隔离与跨流元数据信封
 
 - 严格四级优先级：`CONTROL_SAFETY_FORGET` > `INTERACTIVE_RECALL` > `INGRESS_WRITE` > `BACKGROUND_COMPILE`；强制 `PHASE_1_LOGICAL` 逻辑舱壁与 `CONTROL_SAFETY_FORGET` 不可借用最低配额（`I-20`），`PHASE_2_PHYSICAL` 物理拆分仅支持人工降级（阈值 `TO_VALIDATE` `I-22`）。
-- 10 项必填 `CrossFlowMetadataEnvelope`：`traceparent`、`request_id`、`idempotency_key`、`tenant_id`、`scope_id`、`flow_class`、`deadline_utc`、`attempt_number`、`origin_owner`、`forget_fence_floor`。
+- 每次跨跳请求 MUST 透传 10 项必填 `CrossFlowMetadataEnvelope`（`traceparent`、`request_id`、`idempotency_key`、`tenant_id`、`scope_id`、`flow_class`、`deadline_utc`、`attempt_number`、`origin_owner`、`forget_fence_floor`）；缺失任一必填字段 MUST 立即 Fail-Closed。
 
 ## 2. 有界重试防线与可证伪验收门禁（`GATE-SR22-05-01`..`06`）
 
-- Full-Jitter 指数退避强制 `retry_delay + min_hop_rtt < remaining_deadline`；单层重试所有权（禁上下游叠加）；按 `(service, flow_class)` 独立熔断；`4xx`/`ACL_DENIED`/`FORGET_FENCED`/`IDEMPOTENCY_CONFLICT` 严禁重试（次数 `= 0`）。
+- Full-Jitter 指数退避强制 `retry_delay + min_hop_rtt < remaining_deadline`（任何违反该不等式的重试 MUST 立即中止）；单层重试所有权（禁上下游叠加）；按 `(service, flow_class)` 独立熔断；`4xx`/`ACL_DENIED`/`FORGET_FENCED`/`IDEMPOTENCY_CONFLICT` 严禁重试（次数 `= 0`）。
 - `GATE-SR22-05-01..06` 验证安全配额零抢占、10 字段缺失拒收、截止时间钳制、禁用错误零重试、单层归属与 `TO_VALIDATE`，以及 `I-23`/`I-24` 双语对等。
