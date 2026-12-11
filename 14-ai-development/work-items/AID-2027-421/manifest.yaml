@@ -11,7 +11,7 @@ acceptance_authority: NOT_ASSIGNED
 attribution: "User-authorized AI-assisted authoring of PR #3238 architecture specification and AID-2027-421 provenance bundle."
 date: "2026-12-10"
 repository: oahcom/AiMemoryBrainArchitecture
-base_branch: release/2026-12-10
+base_branch: release/2026-12-11
 base_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
 pull_request: 3238
 scope:
@@ -35,7 +35,7 @@ evidence:
 documentation:
   - path: "08-bmcp-protocol/protocol-baseline-bundle-manifest-and-cross-layer-contract.md"
     relationship: design
-    blob_sha: "0ca0bb06854dfcf756292745e18bd590faf1a294"
+    blob_sha: "0d0801f076112dfeeefca5a4b5c0d8b536699ad2"
   - path: "docs/en/08-bmcp-protocol/protocol-baseline-bundle-manifest-and-cross-layer-contract.md"
     relationship: design
   - path: "docs/zh-CN/08-bmcp-protocol/protocol-baseline-bundle-manifest-and-cross-layer-contract.md"
