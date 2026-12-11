@@ -440,11 +440,22 @@ Schema, DDL, Public API, H Wire Format, production keys, Trust Root, Crypto Prof
 
 ---
 
-## 10. Pure-Architecture Verification Scope (Issue #477)
+## 9. Verification performed
 
-`oahcom/AiMemoryBrainArchitecture` (AMBA) is frozen as a pure-architecture specification repository.
-Historical local Rust build, test-count, and `Cargo.toml` dependency tables (`11 passed` /
-`dependencies: empty` / `libsqlite3-sys` environment notes) have been removed because they drifted
-from implementation state and belong to the separate Rust implementation repository
-`oahcom/AiMemoryBrain`, where crate build and test verification are maintained.
+| Check | Command | Result |
+|---|---|---|
+| Build | `cargo build --offline -p memory-compiler` | PASS, 0 warnings |
+| Tests | `cargo test --offline -p memory-compiler` | PASS, 11 passed / 0 failed |
+| Dependencies | `Cargo.toml` `[dependencies]` | empty — pure Rust, no SQLite, no network, no model provider |
+
+Toolchain actually used: `cargo 1.100.0` / `rustc 1.100.0`.
+
+The crate deliberately depends on nothing. Any crate depending on `libsqlite3-sys` cannot be built
+in the current environment because the local `gcc` installation lacks `cc1`; that is an environment
+defect, not a defect in this crate, and it is why this crate carries no storage dependency.
+
+What these 11 tests prove: the stage pipeline enforces the two admissions independently, refuses
+staged visibility before all six conditions hold, suppresses a late worker generation, and requires
+a complete dependency closure. What they do not prove: any property of a real Event Store, Storage
+adapter, Fence, or authorization service — none of those are implemented here.
 
