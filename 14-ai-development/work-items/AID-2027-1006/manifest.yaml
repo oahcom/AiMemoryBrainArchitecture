@@ -57,7 +57,8 @@ implementation:
     - python3 scripts/ci/check_repository_hygiene.py --base 077af476a51a7694ba823cc90ae14c69aeaf7672 --head HEAD
 session_evidence:
   - role: "Worker session for PR #3940 (#3931) and AID-2027-1006 registration."
-    issue_refs: [3931]
+    issue_refs:
+      - "#3931"
     implementing_ai_session: ed325ce5-a06d-49a4-820f-8ceacf93a7bf
     executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-1006/prompt-v1.md
     executed_prompt_sha256: 984a316f70eff5d853032eae02955591a272b47f1ed5a6aefaa3ff3909bddbbf
