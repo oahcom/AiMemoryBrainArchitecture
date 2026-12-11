@@ -44,7 +44,7 @@ document_metadata:
 ---
 # Session Evidence
 ## Work item
-AID-2027-191 — PR #3467 (docs(08-bmcp-protocol): establish DSSE-v1+PAE+JCS+TUF signing foundation, pin 32 sha256 digests, archive 1.2.0-1.2.16, and promote ADR-TEC-007 (#3366); umbrella #1873).
+AID-2027-191 — PR #3467 (docs(08-bmcp-protocol): establish DSSE-v1+PAE+JCS+TUF signing foundation, fail-closed deferred archival boundary, and ADR-TEC-007 alignment (#3366); umbrella #1873).
 ## Session role / use case
 AI-assisted registration of `AID-2027-191`, provenance authoring, and local validator verification.
 ## Session identity
@@ -52,6 +52,6 @@ implementing_ai_session: f8faedca-67fc-406a-8ecd-73c5c5756948
 ## Actual AI input
 Captured verbatim in `14-ai-development/work-items/AID-2027-191/prompt-v1.md` (SHA-256 `055528a342125c42cdac8d13fd395a2cdcc6ffccdb1f85943f177bd9fd12e581`, 730 bytes, blob `9a128361222590257f8a9e94ab0d1cc791ab5937`).
 ## AI-visible output
-- Base: `release/2026-12-11` @ `3d73d6bdf6a54a38245be9dca94bbe21b4659c78`.
-- Claim: `AID-2027-191` on `refs/heads/aid-claims/AID-2027-191` for PR #3467 (umbrella `#1873` `LEGACY_UNDECLARED`).
+- Base: `release/2026-12-11` @ `e143000ca5babd2a1c8bd75df840fcf66dd3c216` (rebased from the original `prompt-v1.md` target `release/2026-12-10` onto `release/2026-12-11`).
+- Claim: `AID-2027-191` on `refs/heads/aid-claims/AID-2027-191` for PR #3467 (Refs `#3366`; umbrella `#1873` `LEGACY_UNDECLARED`).
 - Scope: Modified `08-bmcp-protocol/{historical-schema-retirement-and-validator-governance.md,version-release-and-supersession-rule.md,version-release-and-supersession-rule.en.md}`, `docs/{en,zh-CN}/08-bmcp-protocol/historical-schema-retirement-and-validator-governance.md`, `13-engineering-decisions/adr/ADR-TEC-007.{md,en.md}`, and `AID-2027-191` provenance files; zero `crates/**` edits or new invariants beyond `I-01..I-24`.

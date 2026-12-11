@@ -20,7 +20,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: "2026-12-09"
-      last_verification_note: "历史 Schema 退场与校验器收敛治理契约中文镜像（#3132, #3366）；已锁定 Root blob 819dd044002389fe5bdc22e879e08fb57541a16f。"
+      last_verification_note: "历史 Schema 退场与校验器收敛治理契约中文镜像（#3132, #3366）；已锁定 Root blob 956ed45bdb36b0fa4c9d0613c32b6a9d10e527d8。"
     usage_status: Active
     modification_status: Pending-Reapproval
     supersession:

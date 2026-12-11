@@ -1,5 +1,5 @@
 work_item_id: AID-2027-191
-title: "docs(08-bmcp-protocol): establish DSSE-v1+PAE+JCS+TUF signing foundation, pin 32 sha256 digests, archive 1.2.0-1.2.16, and promote ADR-TEC-007 (#3366)"
+title: "docs(08-bmcp-protocol): establish DSSE-v1+PAE+JCS+TUF signing foundation, fail-closed deferred archival boundary, and ADR-TEC-007 alignment (#3366)"
 class: DOC
 risk: LOW
 risk_rationale: "Pure-architecture PR #3467 Session Evidence registration (no crates/**, zero new invariants beyond I-01..I-24)."
@@ -12,7 +12,7 @@ attribution: "User-authorized AI-assisted Session Evidence registration for PR #
 date: "2026-12-10"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-11
-base_commit_sha: "3d73d6bdf6a54a38245be9dca94bbe21b4659c78"
+base_commit_sha: "e143000ca5babd2a1c8bd75df840fcf66dd3c216"
 pull_request: 3467
 branch: arch/pg2-03-bmcp-dsse-adr-007
 scope:
@@ -49,10 +49,10 @@ documentation:
     blob_sha: "00bdff2d458f3f125964be7490ac3358edb8082e"
   - path: "13-engineering-decisions/adr/ADR-TEC-007.en.md"
     relationship: design
-    blob_sha: "be3657f3cc47efe9aedf17e273147d06f0b9701d"
+    blob_sha: "09a71036b57e82024468c403cee51c85b466997f"
   - path: "13-engineering-decisions/adr/ADR-TEC-007.md"
     relationship: design
-    blob_sha: "b6f0631ff7c9ad313398b993b111c658ebb4bce9"
+    blob_sha: "ce10454b7339487db8dad9c20c1fe2a122453be1"
   - path: "docs/en/08-bmcp-protocol/historical-schema-retirement-and-validator-governance.md"
     relationship: design
   - path: "docs/zh-CN/08-bmcp-protocol/historical-schema-retirement-and-validator-governance.md"
@@ -73,6 +73,7 @@ session_evidence:
   - role: "Worker session for PR #3467 (AID-2027-191)."
     issue_refs:
       - "#1873"
+      - "#3366"
     implementing_ai_session: "f8faedca-67fc-406a-8ecd-73c5c5756948"
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-191/prompt-v1.md"
     executed_prompt_sha256: "055528a342125c42cdac8d13fd395a2cdcc6ffccdb1f85943f177bd9fd12e581"
