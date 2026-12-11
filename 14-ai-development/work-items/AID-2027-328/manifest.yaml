@@ -1,0 +1,109 @@
+work_item_id: AID-2027-328
+title: "V3 Appendix D 16-item disposition & cross-module authority convergence contract (#2621)"
+class: DOC
+risk: UNASSESSED
+risk_rationale: >-
+  Documentation-only Pure-Arch normative contract and 1:1 EN/zh-CN mirrors for
+  P0 Issue #2621, bound 1-to-1 to AID-2027-328. Zero file overlap with all OPEN
+  PRs; does not modify crates/** or 14-ai-development/work-items/INDEX.md. No
+  human Owner risk assessment is recorded.
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: >-
+  Track O standalone Pure-Arch convergence contract and Work Item registration
+  for P0 Issue #2621 targeting release/2026-12-10.
+
+date: "2026-12-10"
+repository: oahcom/AiMemoryBrainArchitecture
+pull_request: 3714
+branch: "arch/issue-2621-v3-appendix-d-authority-convergence"
+base_branch: release/2026-12-11
+base_commit_sha: 88ec0983d2d39b085fe346dda07566c610d26a84
+scope:
+  objective: >-
+    Standalone zero-collision Pure-Arch contract closing V3 Appendix D 16-item dispositions, BR-06 verification rule, 01-10/13 authority boundary & Task-10 A11/A12 guardrails, and #1865-#1875 Umbrella snapshot with 1:1 EN/zh-CN mirrors for P0 Issue #2621.
+  in_scope:
+    - "13-engineering-decisions/v3-appendix-d-and-cross-module-authority-convergence-contract.md"
+    - "docs/en/13-engineering-decisions/v3-appendix-d-and-cross-module-authority-convergence-contract.md"
+    - "docs/zh-CN/13-engineering-decisions/v3-appendix-d-and-cross-module-authority-convergence-contract.md"
+    - "14-ai-development/work-items/AID-2027-328/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-328/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-328/session-evidence.md"
+  out_of_scope:
+    - "Modifying crates/**, scripts/**, or 14-ai-development/work-items/INDEX.md."
+    - "Modifying files touched by concurrent OPEN PRs (such as rt-evidence-ledger.md or architecture-freeze-v3-contract.md)."
+    - "Unlocking or merging directly into main."
+  acceptance_criteria:
+    - "AID-2027-328 has a create-only A claim ref and origin/work-item-claims projection bound to Issue #2621."
+    - "All 3 external business documentation paths are explicitly declared in manifest.yaml and pass scripts/ci/check_work_item_documentation_links.py --tree HEAD with 0 new violations."
+    - "Bilingual mirrors pin the exact canonical root blob SHA (d1235a349a84e3d9b7961cc408337907f8570e6f) and pass check_bilingual_docs.py, check_source_revision_pointers.py, check_document_management.py, and check_markdown_link_integrity.py with 0 new violations."
+
+evidence:
+  record: "14-ai-development/work-items/AID-2027-328/session-evidence.md"
+  prompt: "14-ai-development/work-items/AID-2027-328/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2027-328/session-evidence.md"
+  implementation: NOT_APPLICABLE
+
+documentation:
+  - path: "13-engineering-decisions/v3-appendix-d-and-cross-module-authority-convergence-contract.md"
+    relationship: design
+    blob_sha: "702618f1e60e48761b0174f07571b0d78b47fd3b"
+  - path: "docs/en/13-engineering-decisions/v3-appendix-d-and-cross-module-authority-convergence-contract.md"
+    relationship: reference
+  - path: "docs/zh-CN/13-engineering-decisions/v3-appendix-d-and-cross-module-authority-convergence-contract.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-328/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-328/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-328/session-evidence.md"
+    relationship: evidence
+
+implementation:
+  status: NOT_APPLICABLE
+  summary: >-
+    Standalone zero-collision Pure-Arch contract closing V3 Appendix D 16-item dispositions, BR-06 verification rule, 01-10/13 authority boundary & Task-10 A11/A12 guardrails, and #1865-#1875 Umbrella snapshot with 1:1 EN/zh-CN mirrors for P0 Issue #2621.
+  files_changed: []
+  tests:
+    - "python3 scripts/ci/check_work_item_documentation_links.py --tree HEAD"
+    - "python3 scripts/check_source_revision_pointers.py"
+    - "python3 scripts/check_document_management.py --require-changed origin/release/2026-12-10"
+    - "python3 scripts/check_bilingual_docs.py"
+    - "python3 scripts/ci/check_markdown_link_integrity.py"
+
+session_evidence:
+  - role: "Worker session for Track O P0 Issue #2621 standalone Pure-Arch contract and AID-2027-328 registration."
+    issue_refs:
+      - "#1872"
+    implementing_ai_session: NOT_AVAILABLE
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-328/prompt-v1.md"
+    executed_prompt_sha256: "673c7c1fb4d66e9c7067f7839afc0018f63afc9a35c8f393199f0139931bfb62"
+    executed_prompt_bytes: 1331
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-328/session-evidence.md"
+
+prompt_file: "14-ai-development/work-items/AID-2027-328/prompt-v1.md"
+prompt_sha256: "673c7c1fb4d66e9c7067f7839afc0018f63afc9a35c8f393199f0139931bfb62"
+prompt_bytes: 1331
+prompt_file_blob_sha: "e94e00639a336c15128fcd34cda51d7eb0b6528c"
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-328/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-328/prompt-v1.md"
+  blocker_reason: "Independent cold-start reviews and Owner acceptance are not claimed by this Work Item."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
