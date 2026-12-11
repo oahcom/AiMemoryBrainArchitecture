@@ -70,7 +70,7 @@ implementation:
   tests:
     - "session_evidence.validate, check_work_item_registry.py, check_session_identity.py --preflight"
 session_evidence:
-  - role: "Worker session for PR #3467 (AID-2027-191)."
+  - role: "Initial AID-2027-191 work-item registration and provenance-bundle session only (prompt-v1.md; did not edit the 7 existing normative/mirror docs, which were authored and refined in separate PR #3467 commits)."
     issue_refs:
       - "#1873"
       - "#3366"
