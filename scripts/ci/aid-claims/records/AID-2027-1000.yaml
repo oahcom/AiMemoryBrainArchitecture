@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2027-1000
+status: CLAIMED
+
+claim:
+  principal: oahcom0831-design
+  actor: oahcom0831-design
+  issue_number: 3517
+  pull_request_number: 3913
+  source_branch: rollup/05-memory-runtime-20261211
+  created_at: "2026-12-11T10:19:55Z"
+  expires_at: "2026-12-25T10:19:55Z"
+  nonce: "c63204a6645cb4ca16b44e9b81b73d92"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2027-1000/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2027-1000
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
