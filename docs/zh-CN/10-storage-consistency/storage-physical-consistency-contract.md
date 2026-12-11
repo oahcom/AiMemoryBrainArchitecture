@@ -60,7 +60,7 @@ document_metadata:
 - 归属：user-authorized operator (delegated by account owner)；代理登记，非自然人 Owner 签署
 - Canonical 源文件：[10-storage-consistency/storage-physical-consistency-contract.md](../../../10-storage-consistency/storage-physical-consistency-contract.md)
 - 源规范：[10-storage-consistency/storage-physical-consistency-contract.md](../../../10-storage-consistency/storage-physical-consistency-contract.md)
-- 源版本：1a25480d639404b4775c14cdfc571245c00a5728
+- 源版本：707cfe7c0142fa63e6bb3922ca4e9d0c07c79bba
 - English mirror：[EN](../../en/10-storage-consistency/storage-physical-consistency-contract.md)
 
 
@@ -96,8 +96,8 @@ document_metadata:
 
 ### 2.2 各 Owner 的必要写集合
 
-- **D canonical commit：** D 拥有 canonical identity、version/lifecycle 语义、canonical commit cursor 和 canonical change identity。物理事务必须原子持久化不可变 canonical version、current pointer/CAS、D sequence/cursor 引用、D 幂等结果、D commit receipt 及 D canonical-change outbox。Storage 只提供物理原子性，不得创造或重新分配 D 标识。
-- **E compiler/admission：** E 拥有 Accepted receipt、compiler state、producer admission 和 compile-intent 语义。E 的 accepted envelope/digest/receipt/state 与 E compile-intent outbox 必须在 E 选择的事务边界内原子提交。这不是 D canonical-change outbox，也不会使事件成为 canonical。除非存在明确获接受的跨 Owner 协议，E 与 D 提交属于不同 Owner 事务。
+- **D canonical commit：** D 拥有 canonical identity、version/lifecycle 语义、canonical commit cursor 和 canonical change identity。D 同时拥有权威 producer admission ledger 语义、admission barrier 和 canonical publication eligibility（D 最终 Fence/注册裁定与 PublicationReceipt 语义，区别于 E 的 producer 执行工作流）。D 不单方面裁决跨权威的 visibility publication gate：依据 §2.4，可见性需要 D 的 canonical publication eligibility、Owner I 的独立授权/PermissionEpoch 及 JF-10 协调者决策权威、获接受的 Coordinator 持久化终态决策，以及 Storage 经约定的物理可见性指针门控与回执回读。物理事务必须原子持久化不可变 canonical version、current pointer/CAS、D sequence/cursor 引用、D 幂等结果、D commit receipt 及 D canonical-change outbox。Storage 只提供物理原子性，不得创造或重新分配 D 标识。
+- **E compiler/work lifecycle：** E 拥有 Accepted receipt、compiler state 以及 producer 执行生命周期（attempts、leases、derivations、dependency registration、compiler 内部 admitted-work 工作流、publication enforcement 与 compile-intent 语义，见 `04-memory-compiler/phase-3.6-joint-producer-publication-decision.md` §Scope）。E 不拥有 D 的权威 producer admission ledger 语义、admission barrier 或 canonical publication eligibility，也不单方面裁决跨权威的 visibility publication gate（依据 §2.4 由 D、I、Coordinator 与 Storage 分域承担）。E 的 accepted envelope/digest/receipt/state 与 E compile-intent outbox 必须在 E 选择的事务边界内原子提交。这不是 D canonical-change outbox，也不会使事件成为 canonical。除非存在明确获接受的跨 Owner 协议，E 与 D 提交属于不同 Owner 事务。
 - **G context/delivery：** G 拥有 ContextVersion、delivery intent 及其 delivery-state 投影；G 根据自身合同独占 Applied 决策权。G 自身的 version/intent/ledger 记录及 G receipt 必须具有可恢复的物理边界。Storage receipt 不等于 Delivered、Accepted-by-Adapter 或 Applied。
 - **I authorization：** I 拥有 authorization decision、PermissionEpoch、retention/global Forget policy 和 Global Forget Completion。Storage 持久化或验证其引用，不签发 I 决策。
 
@@ -251,7 +251,7 @@ AID-2026-089 / 已合并 PR #1232 是本边界的治理方向依据：
 
 本候选规范不创建第二个 Fence 权威。Storage 投影存储 D 签发的精确 generation/cursor 及执行所需的 typed target/Scope/lineage 数据；不得自行推进逻辑 generation。单一签发者问题现为 `DECIDED`，见 §6.4 条目 1；实现符合性与迁移仍为独立事项。
 
-当前实现的真实 fail-closed 位置为 `crates/memory-storage-sqlite/src/forget.rs` 第 344 行，返回 `StorageError::InvalidReference`。权威注入形状见 `authoritative_fence.rs` 第 12 行的 `AuthoritativeCanonicalFence`；三项值由调用方提供，schema 正值 CHECK 仅作为兜底约束。历史符号 `FenceAuthorityRequired` 不属于当前实现。
+逻辑 fail-closed 契约要求：当 D 提供的 Fence 序列缺失时，必须拒绝该操作，不得通过合成或替换 Storage 本地 Fence 值继续执行。调用方提供的权威注入契约要求 d_fence_generation、d_commit_cursor 和 i_permission_epoch 均由调用方提供，不得由 Storage 独立生成或授权。AuthoritativeCanonicalFence 仅是观测到的实现类型名称，不构成规范权威，也不是规范必须采用的契约类型。Schema 正值 CHECK 约束提供附加保障，但不能替代调用方提供值的权威契约。历史符号 FenceAuthorityRequired 不属于当前逻辑契约，不得将其作为规范性的实现门禁类型。
 
 `check_fence_issuer.py` 按设计属于 advisory：它执行符号/allowlist 静态扫描，不构成运行时符合性证明，因此不是 required status check。Fence 拓扑或签发路径发生变更时，由 Owner D 复核；Owner D 保留逻辑 Fence/Cursor 签发专属权威，物理存储执行角色仅提供执行证据；扫描报错必须处理后才能接受变更。
 
@@ -305,8 +305,8 @@ Namespace 是 partition/scope 属性，不能替代 typed target identity、sour
 
 | 域 | 拥有 | Storage 可以做 | Storage 不得做 |
 |---|---|---|---|
-| D — canonical commit 与 Forget | Canonical identity/version/lifecycle、D commit cursor/outbox identity、ForgetOperation/Fence generation 和 D-domain proof | 原子持久化 D 提供的值；执行经验证的 D Fence 投影；返回物理回执 | 签发 canonical identity/cursor/Fence generation；重定义 lineage；签发 canonical 或 Forget proof |
-| E — compiler | Accepted receipt、compiler state、producer admission/work lifecycle 和 compile intent | 在 E 事务中原子持久化 E 提供的状态/回执/outbox | 把 E acceptance 当作 D canonical commit；签发 E receipt 语义；代表 E 发布 |
+| D — canonical commit 与 Forget | Canonical identity/version/lifecycle、D commit cursor/outbox identity、ForgetOperation/Fence generation 和 D-domain proof、权威 producer admission ledger/barrier 语义，以及 canonical publication eligibility（D 最终 Fence/注册裁定与 PublicationReceipt 语义；跨权威 visibility publication gate 依据 §2.4 仍由 D、I、Coordinator 与 Storage 分域承担） | 原子持久化 D 提供的值；执行经验证的 D Fence 投影；返回物理回执 | Storage MUST NOT 签发 canonical identity/cursor/Fence generation；Owner D MUST 作为这些值的唯一签发者。Storage MUST NOT 重定义 lineage 或签发 canonical 或 Forget proof |
+| E — compiler | Accepted receipt、compiler state、producer 执行生命周期（attempts、leases、derivations、dependency registration、compiler 内部 admitted-work 工作流、publication enforcement）和 compile intent | 在 E 事务中原子持久化 E 提供的状态/回执/outbox | 把 E acceptance 当作 D canonical commit；签发 E receipt 语义；代表 E 发布 |
 | F — retrieval/index | Index generation、scan watermark、coverage 和 retrieval result | 持久化索引/检查点数据并执行可见性门控 | 推进 F watermark，或从 Storage commit receipt 推断扫描覆盖 |
 | G — context/delivery | ContextVersion、delivery intent/projection 和 Applied decision | 持久化 G 记录/回执；隐藏 prepared 或过期版本；提供可恢复读取 | 签发 Delivered、Accepted-by-Adapter 或 Applied；从 Storage durability 推断 Applied |
 | H — protocol | Wire/transport/ACK evidence | 持久化提供的证据引用 | 签发 H ACK 或协议状态 |
@@ -360,16 +360,33 @@ SC-11 的 `EVIDENCE_PARTIAL` 状态仅表示已有静态扫描证据，不代表
 
 ### 当前源代码差异，必须显式处置
 
-当前 main 快照中的 `crates/memory-storage-sqlite/src/lib.rs` 存在 Storage 本地 `canonical_forget_fences` 表及本地序列生成代码；独立的 `crates/memory-event-store-sqlite/src/forget_fence.rs` 也存在 namespace-keyed `forget_fence` 表及 `next_seq` 权威。这些只是实现观察，不是已接受架构。它们不符合 AID-2026-089 所述的单一权威方向。物理合同要求 D 派生投影，且不得存在 Storage 自有 Fence 序列。逻辑权威问题本身已由 §6.4 条目 1 落定：D 是唯一逻辑 Fence/Cursor 签发者。剩余事项是物理迁移与实现整改，并由既有冲突登记条目 CF-007（D/Storage 逻辑拓扑与物理实现之间的冲突）跟踪。关于 Forget 本地抑制与全局完成之间的既有边界，以及 SQLite 本地配置档与 PostgreSQL 服务端配置档之间的既有边界，分别继续由 CF-008 和 CF-014 跟踪。精确迁移、代码路径归属和运行时整改不属于本次纯文档 Work Item，必须由 Owner D（及适用领域 Owner）审查并另行授权实施；裁决决定权威，不决定迁移机制。
+逻辑一致性风险在于，Storage 本地 canonical_forget_fences 及本地生成的序列值不得成为独立的逻辑 Fence 权威来源。同样，事件存储本地的 forget_fence 投影或 next_seq 机制不得独立建立 canonical Fence 权威。这些问题受逻辑权威与物理持久化分离原则约束：D 始终是唯一逻辑 Fence/Cursor 签发者，Storage 与事件存储仅承担各自的持久化和投影契约责任。物理投影的存在或行为本身不能证明其符合逻辑权威契约。
+
+### 现存架构冲突与迁移治理
+
+以下架构冲突仍未解决，MUST NOT 通过本文档将其表述为已关闭：
+
+| 冲突 | 架构层面的差异 | 当前治理状态 |
+|---|---|---|
+| CF-007 | D 的逻辑原子性与权威要求和 Storage 物理实现之间的差异，包括事务原子性及崩溃、故障切换和恢复证据 | OPEN — 精确责任边界、物理引擎/配置及符合性证据仍未解决 |
+| CF-008 | 本地 Forget 抑制与全局 Forget 完成之间的差异，包括清单、屏障、证据关联及恢复证明 | P0 OPEN — D/I/Storage 协作及封闭世界完成证据仍未解决 |
+| CF-014 | SQLite 本地存储与 PostgreSQL 服务端存储配置及部署拓扑之间的差异 | OPEN — 代表性工作负载、原子性、高可用性、备份/恢复及运维比较仍未解决 |
+
+现存 Storage 本地 Fence 投影及事件存储本地序列生成的迁移仍属于实现事项，迁移机制尚未决定。权威裁决确定逻辑 Fence/Cursor 的签发责任方，但不代表物理迁移已经完成，也不构成迁移执行授权。物理迁移、引擎/配置选择和整改 MUST 保留各自的冲突与验收门禁，并须另行获得明确授权。迁移 MUST 保留历史权威来源证据；无法验证的记录 MUST NOT 被静默提升为权威记录。本文档不关闭 CF-007、CF-008 或 CF-014 中的任何一项。
 
 ### 审查处置
 
 - 候选源文档完整性：提交审查。
-- Owner D / A 语义接受（附 D/I 治理下的物理存储一致性证据）：PENDING，除 D 逻辑 Fence/Cursor 单一签发者权威决定已按 §6.4 条目 1 记为 DECIDED 之外。
+- Owner D 逻辑权威接受：D 逻辑 Fence/Cursor 单一签发者决定已按 §6.4 条目 1 记为 DECIDED；其余 D 所有的 canonical commit、准入及发布契约接受仍为 PENDING。
+- Storage 物理执行符合性及 Owner A 证据包协调/验收治理：PENDING。
+- Owner I 独立授权接受及 D/I 治理下的物理存储符合性证据：PENDING。
 - E / G 消费方接受：其事务和可见性边界受影响时 PENDING。
+- CF-007：OPEN；CF-008：P0 OPEN；CF-014：OPEN。
+- 物理迁移与整改：NOT COMPLETED；需要另行授权。
 - Normative approval：NOT CLAIMED。
 - Runtime/validator 变更：NONE。
 - 本文不授权合并、Issue 关闭、实现或生产启用。
+
 
 ## 原子生产者准入、Fence 与发布补充条款——候选契约（2026-11-30）
 
@@ -389,7 +406,7 @@ D/I 签发与验证边界以 §§2.2、2.4.2 及 §6.4 条目 1 为准：D 独�
 
 以下实现偏差必须在实现验收前完成整改：
 
-**1. `crates/memory-storage-sqlite/src/lib.rs` — `canonical_forget_fences`**
+**1. Storage 本地 canonical Fence 投影与序列生成**
 
 - 移除任何独立建立或推进规范逻辑 Fence 权威的行为。
 - 将 Storage 路径调整为验证并原子持久化由 D 签发的 Fence 值。
@@ -397,7 +414,7 @@ D/I 签发与验证边界以 §§2.2、2.4.2 及 §6.4 条目 1 为准：D 独�
 - 保留事务级串行化与回滚保证。
 - 增加迁移和恢复测试，证明现有记录不会被重新解释为新签发的权威记录。
 
-**2. `crates/memory-event-store-sqlite/src/forget_fence.rs` — `forget_fence` / `next_seq`**
+**2. 事件存储本地 Fence 投影与序列生成**
 
 - 移除 `forget_fence` 和 `next_seq` 中本地生成逻辑序列权威的行为。
 - 仅从 D 获取 Fence/Cursor 值。
@@ -444,27 +461,27 @@ D/I 签发与验证边界以 §§2.2、2.4.2 及 §6.4 条目 1 为准：D 独�
 
 该映射标识已验证的存储、权威性、提交和准入入口，不对未经验证的后端一致性作出确认。
 
-| 规格关注点 | Crate | 入口 | 状态 |
+| 规范关注点 | 契约承载面 | 权威边界 | 符合性状态 |
 |---|---|---|---|
-| 物理提交与持久化回执 | memory-storage | crates/memory-storage/src/lib.rs: MemoryStorage, CommitRequest, CommitReceipt | IMPLEMENTED |
-| SQLite 权威 Canonical Fence 投影 | memory-storage-sqlite | crates/memory-storage-sqlite/src/authoritative_fence.rs: AuthoritativeCanonicalFence, apply_authoritative_forget_fence | IMPLEMENTED |
-| Event Store Fence 与恢复投影 | memory-event-store-sqlite | crates/memory-event-store-sqlite/src/authoritative_fence.rs: AuthoritativeFenceProjection, AuthorityRestoreGate, restore_backup_with_gate | IMPLEMENTED |
-| Forget Fence 持久化 | memory-event-store-sqlite | crates/memory-event-store-sqlite/src/forget_fence.rs: ForgetFence, record_forget | IMPLEMENTED |
-| Canonical Commit 身份 | memory-domain | crates/memory-domain/src/canonical_commit.rs: CanonicalCommitData, CanonicalCommitRef | IMPLEMENTED |
-| Producer 准入与发布门控 | memory-compiler | crates/memory-compiler/src/admission.rs: install_fence, final_publication_gate, issue_canonical_commit | IMPLEMENTED |
-| Memory 发布与幂等性 | memory-store | crates/memory-store/src/lib.rs: prepare_version, publish_prepared, resolve_idempotency | IMPLEMENTED |
+| 物理提交与持久化回执 | Storage 物理提交、请求及回执契约 | Owner D 逻辑 Fence/Cursor 权威及 Owner I 独立授权约束下的 Storage 物理执行职责；Owner A 协调一个精确版本的证据包及验收治理 | 契约已定义；实现符合性需要独立验证 |
+| SQLite 权威 canonical Fence 投影 | 权威 canonical Fence 注入与持久化契约 | D 提供调用方权威值；Storage 不得独立签发逻辑 Fence | 契约已定义；实现符合性需要独立验证 |
+| 事件存储 Fence 与恢复投影 | 事件存储 Fence 投影与恢复门禁契约 | 投影与恢复职责必须保留 D 签发的逻辑权威 | 契约已定义；实现符合性需要独立验证 |
+| Forget Fence 持久化 | Forget Fence 持久化与读取契约 | 持久化必须保留逻辑权威方提供的权威 Fence | 契约已定义；实现符合性需要独立验证 |
+| Canonical commit 身份 | Canonical commit 身份与引用契约 | Owner D 负责 canonical identity、version/lifecycle、commit cursor 和 canonical-change identity；Owner B 仅负责 ActorRef/ScopeRef 稳定类型及域引用语义 | 契约已定义；实现符合性需要独立验证 |
+| Producer admission 与发布门禁 | Producer admission、最终发布门禁与 canonical commit 签发契约 | Owner D 负责 producer admission ledger、admission barrier 与 canonical publication eligibility（D 最终 Fence/注册裁定与 PublicationReceipt 语义）；Owner E 负责 Accepted receipt、compiler state、compiler 内部 admitted-work lifecycle 和 compile intent；Owner I 负责独立策略域授权、PermissionEpoch 与 JF-10 协调者决策权威；Coordinator 提交持久化终态决策，Storage 依据 §2.4 提供经约定的物理可见性指针门控与持久化回执 | 契约已定义；实现符合性需要独立验证 |
+| Memory 发布与幂等性 | 版本准备、发布与幂等性解析契约 | Owner A–I 责任模型内的发布与幂等性职责 | 契约已定义；实现符合性需要独立验证 |
 
 ## 偏差
 
 D 是逻辑 Fence/Cursor 的唯一签发者（DECIDED）。FTS5 状态为 TO_VALIDATE，而非 DECIDED。
 
-| 规格陈述 | 观测实现 | 偏差类别（NONE / PARTIAL / DIVERGENT） | 依据 |
+| 规格陈述 | 治理状态（权威决策 / 实现观察） | 偏差类别（NONE / PARTIAL / DIVERGENT） | 依据 |
 |---|---|---|---|
-| D 是逻辑 Fence/Cursor 的唯一签发者；Storage 仅投影 D 签发的权威状态 | DECIDED；Storage 仅保存 D 签发权威状态的投影 | NONE | Owner Ruling 2026-12-01; crates/memory-storage-sqlite/src/authoritative_fence.rs: AuthoritativeCanonicalFence |
-| 物理提交与回执必须具备原子持久化能力 | Storage 提供提交与回执抽象；后端持久化能力尚未得到验证 | PARTIAL | crates/memory-storage/src/lib.rs: CommitRequest, CommitReceipt |
-| Forget Fence 投影必须防止回滚和未授权可见性 | Event Store 提供投影、命名空间 Fence 检查及恢复门控 | PARTIAL | crates/memory-event-store-sqlite/src/authoritative_fence.rs: is_namespace_fenced, restore_backup_with_gate |
-| FTS5 搜索后端在全部检查点闭环前保持 TO_VALIDATE | TO_VALIDATE；尚无 SC-04..SC-18、TAB-G1..G5 或 Forget 擦除一致性的符合性证据 | PARTIAL | NOT VERIFIED |
-| Canonical Commit 与准入机制参与发布控制 | 已提供 Canonical Commit 验证与发布门控 | PARTIAL | crates/memory-domain/src/canonical_commit.rs: CanonicalCommitData; crates/memory-compiler/src/admission.rs: final_publication_gate |
+| D 是逻辑 Fence/Cursor 的唯一签发者；Storage 仅投影 D 签发的权威状态 | DECIDED 目标（非实现现状声明）：D 仍是逻辑 Fence/Cursor 的唯一签发者；Storage MUST 仅持久化/投影 D 签发的权威状态，并受 I 的独立授权约束。缺失或过期的权威状态 MUST fail closed。物理迁移/整改：NOT COMPLETED；实现符合性：TO_VALIDATE；需要另行授权。 | NONE | Owner Ruling 2026-12-01；权威 canonical Fence 注入与持久化契约；D 始终是唯一逻辑 Fence/Cursor 权威来源。 |
+| 物理提交与回执必须具备原子持久化能力 | 实现观察：Storage 提供提交与回执抽象；后端持久化能力尚未得到验证 | PARTIAL | 物理提交、提交请求与持久化回执契约；Storage 持久化职责。 |
+| Forget Fence 投影必须防止回滚和未授权可见性 | 实现观察：Event Store 提供投影、命名空间 Fence 检查及恢复门控 | PARTIAL | 事件存储 Fence 投影、命名空间隔离与恢复门禁契约；保留 D 签发的逻辑权威。 |
+| FTS5 搜索后端在全部检查点闭环前保持 TO_VALIDATE | 实现观察：TO_VALIDATE；尚无 SC-04..SC-18、TAB-G1..G5 或 Forget 擦除一致性的符合性证据 | PARTIAL | NOT VERIFIED |
+| Canonical Commit 与准入机制参与发布控制 | 实现观察：已提供 Canonical Commit 验证与发布门控 | PARTIAL | Canonical commit 身份契约；Producer admission 与最终发布门禁契约；D 签发的逻辑权威保持唯一。 |
 
 ## 未实现项
 
@@ -475,7 +492,7 @@ FTS5 在所有指定检查点及 Forget 擦除一致性条件完成验证之前�
 | SC-04..SC-18 范围内的 FTS5 符合性验证 | 尚无经过验证的测试或验收证据 | Architecture Owner | MO-4 |
 | TAB-G1..G5 范围内的 FTS5 符合性验证 | 尚无经过验证的测试或验收证据 | Architecture Owner | MO-4 |
 | FTS5 Forget 擦除一致性验证 | 尚无证据证明索引及持久化表示中的数据均已完整擦除 | D | MO-4 |
-| 后端崩溃恢复、断电恢复、备份恢复及生产级持久性验收 | 文档明确仍处于 Candidate 状态；后端符合性尚未确立 | CRATES/Pillar A | MO-4 |
+| 后端崩溃恢复、断电、恢复与生产耐久性验收 | 本文档明确保持 Candidate 状态；尚未确立后端符合性 | Storage 物理执行职责；Owner A 协调精确版本的证据包及验收治理 | MO-4 |
 
 ## 责任 Owner
 
@@ -483,10 +500,10 @@ FTS5 在所有指定检查点及 Forget 擦除一致性条件完成验证之前�
 
 | 领域 | 责任 Owner | 归属证据 |
 |---|---|---|
-| 逻辑 Fence 和 Cursor 签发 | D | Owner Ruling 2026-12-01 |
-| Storage 物理事务与 SQLite 投影 | CRATES/Pillar A | Owner Ruling 2026-12-01 |
-| Canonical Commit 身份与生命周期 | D | Owner Ruling 2026-12-01 |
-| Producer 准入与发布门控 | CRATES/Pillar A | Owner Ruling 2026-12-01 |
+| 逻辑 Fence 和 Cursor 签发 | D | Owner Ruling 2026-12-01；§6.4 条目 1 |
+| Storage 物理事务与 SQLite 投影 | Storage 物理执行职责；Owner A 协调精确版本证据包及验收治理 | Storage 物理执行职责受 Owner D 逻辑 Fence/Cursor 权威及 Owner I 独立授权约束；Owner A 根据 Storage 验收治理记录协调一个精确版本的证据包 |
+| Canonical Commit 身份与生命周期 | D | D 负责 canonical identity、version/lifecycle、commit cursor 和 canonical-change identity；责任矩阵将 canonical commit/lifecycle 归属 D |
+| Producer admission 与发布门禁 | D / I / E（依据 §2.4 分域；Storage 仅提供物理可见性指针门控） | D 负责 producer admission ledger、admission barrier 与 canonical publication eligibility（D 最终 Fence/注册裁定与 PublicationReceipt 语义）；I 负责独立策略域授权、PermissionEpoch 与 JF-10 协调者决策权威（依据 §2.4 配合 Coordinator 持久化终态决策）；E 负责 Accepted receipt、compiler state、compiler 内部 admitted-work lifecycle 和 compile intent；Storage 提供经约定的物理可见性指针门控与持久化回执，不具备任何领域裁决权威 |
 | FTS5 验证与验收 | Architecture Owner | Owner Ruling 2026-12-01 |
 | 契约文本与 Candidate 状态 | ARCH_DOC | Owner Ruling 2026-12-01 |
 

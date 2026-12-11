@@ -93,8 +93,8 @@ No subset may become externally visible. A failed CAS or validation MUST leave n
 
 ### 2.2 Required Owner-specific write sets
 
-- **D canonical commit:** D owns canonical identity, version/lifecycle semantics, canonical commit cursor and canonical change identity. The physical transaction MUST atomically persist the immutable canonical version, current pointer/CAS, D sequence/cursor reference, D idempotency result, D commit receipt and D canonical-change outbox. Storage supplies physical atomicity only; it cannot invent or reassign D identifiers.
-- **E compiler/admission:** E owns Accepted receipt, compiler state, producer admission and compile-intent semantics. E's accepted envelope/digest/receipt/state and E compile-intent outbox MUST be atomic within E's chosen transaction boundary. This is not the D canonical-change outbox and does not make the event canonical. E and D commits are separate Owner transactions unless an explicitly accepted cross-owner protocol says otherwise.
+- **D canonical commit:** D owns canonical identity, version/lifecycle semantics, canonical commit cursor and canonical change identity. D also owns the authoritative producer admission ledger semantics, admission barrier, and canonical publication eligibility (final D fence/registration decision and PublicationReceipt semantics; distinct from E's producer execution workflow). D does not unilaterally adjudicate the cross-authority visibility publication gate: per §2.4, visibility requires D's canonical publication eligibility, Owner I's independent authorization/PermissionEpoch and JF-10 coordinator-decision authority, the accepted Coordinator's durable terminal decision, and Storage's agreed physical visibility-pointer gating and receipt read-back. The physical transaction MUST atomically persist the immutable canonical version, current pointer/CAS, D sequence/cursor reference, D idempotency result, D commit receipt and D canonical-change outbox. Storage supplies physical atomicity only; it cannot invent or reassign D identifiers.
+- **E compiler/work lifecycle:** E owns Accepted receipt, compiler state, and the producer execution lifecycle (attempts, leases, derivations, dependency registration, compiler-internal admitted-work workflow, publication enforcement and compile-intent semantics per `04-memory-compiler/phase-3.6-joint-producer-publication-decision.md` §Scope). E does not own D's authoritative producer admission ledger semantics, admission barrier, or canonical publication eligibility, nor does E unilaterally adjudicate the cross-authority visibility publication gate (partitioned across D, I, Coordinator, and Storage per §2.4). E's accepted envelope/digest/receipt/state and E compile-intent outbox MUST be atomic within E's chosen transaction boundary. This is not the D canonical-change outbox and does not make the event canonical. E and D commits are separate Owner transactions unless an explicitly accepted cross-owner protocol says otherwise.
 - **G context/delivery:** G owns ContextVersion, delivery intent and its delivery-state projection; G alone owns the Applied decision under its contract. G's own version/intent/ledger records and G receipt must have a recoverable physical boundary. A Storage receipt is not Delivered, Accepted-by-Adapter or Applied.
 - **I authorization:** I owns authorization decision, PermissionEpoch, retention/global Forget policy and Global Forget Completion. Storage persists or validates references; it does not issue I decisions.
 
@@ -252,7 +252,7 @@ D is the sole issuer and authority for logical Fence / Cursor values. A Storage 
 
 In particular, a local SQLite auto-increment sequence MUST NOT become an independent Fence / Cursor sequence, a second issuer, or a local logical clock inconsistent with D. `authoritative_fence` may only serve as an existing storage-side implementation carrier for the authoritative value issued by D.
 
-The current fail-closed evidence is `crates/memory-storage-sqlite/src/forget.rs:344`: when the D-supplied fence sequence is absent, the path returns `StorageError::InvalidReference`. The authoritative injection shape is `AuthoritativeCanonicalFence` at `crates/memory-storage-sqlite/src/authoritative_fence.rs:12`; `d_fence_generation`, `d_commit_cursor` and `i_permission_epoch` are supplied by the caller, with positive-value schema CHECK constraints as an additional safeguard. The historical symbol `FenceAuthorityRequired` is absent from the current implementation and must not be cited as a current implementation-gate type.
+The logical fail-closed contract requires rejection when the D-supplied fence sequence is absent; the operation must not proceed by synthesizing or substituting a Storage-local fence value. The caller-supplied authority injection contract requires d_fence_generation, d_commit_cursor and i_permission_epoch to be supplied by the caller, not independently generated or authorized by Storage. AuthoritativeCanonicalFence is merely an observed implementation type name; it is not the normative authority or a required contract type. Positive-value schema CHECK constraints provide an additional safeguard but do not replace the caller-supplied authority contract. The historical symbol FenceAuthorityRequired is not part of this logical contract and must not be treated as a normative implementation-gate requirement.
 
 The `Fence/Cursor single-issuer gate` in `.github/workflows/gates.yml` remains advisory by design. `check_fence_issuer.py` performs a symbol/allowlist static scan; it does not prove runtime issuance behavior or end-to-end fail-closed conformance and therefore is not a required status check. Owner D reviews changes to Fence topology or issuance paths and retains exclusive logical Fence/Cursor issuance authority; the physical storage execution role supplies execution evidence only and must review and resolve scanner failures before accepting affected changes. This review obligation does not change the gate's advisory status.
 
@@ -308,8 +308,8 @@ The entries below are decision-level statuses granted by the Owner ruling and do
 
 | Domain | Owns | Storage may do | Storage MUST NOT do |
 |---|---|---|---|
-| D — canonical commit and Forget | Canonical identity/version/lifecycle, D commit cursor/outbox identity, ForgetOperation/Fence generation and D-domain proof | Atomically persist D's supplied values; enforce validated D Fence projections; return physical receipts | Mint canonical identity/cursor/Fence generation; redefine lineage; issue canonical or Forget proof |
-| E — compiler | Accepted receipt, compiler state, producer admission/work lifecycle and compile intent | Persist E's supplied state/receipt/outbox atomically in E's transaction | Treat E acceptance as D canonical commit; mint E receipt semantics; publish on E's behalf |
+| D — canonical commit and Forget | Canonical identity/version/lifecycle, D commit cursor/outbox identity, ForgetOperation/Fence generation and D-domain proof, authoritative producer admission ledger/barrier semantics, and canonical publication eligibility (final D fence/registration decision and PublicationReceipt semantics; cross-authority visibility publication gate remains partitioned across D, I, Coordinator, and Storage per §2.4) | Atomically persist D's supplied values; enforce validated D Fence projections; return physical receipts | Storage MUST NOT mint canonical identity/cursor/Fence generation; Owner D alone MUST issue them. Storage MUST NOT redefine lineage or issue canonical or Forget proof |
+| E — compiler | Accepted receipt, compiler state, producer execution lifecycle (attempts, leases, derivations, dependency registration, compiler-internal admitted-work workflow, publication enforcement) and compile intent | Persist E's supplied state/receipt/outbox atomically in E's transaction | Treat E acceptance as D canonical commit; mint E receipt semantics; publish on E's behalf |
 | F — retrieval/index | Index generation, scan watermark, coverage and retrieval result | Persist index/checkpoint data and enforce visibility gates | Advance F watermark or claim scanned coverage from a Storage commit receipt |
 | G — context/delivery | ContextVersion, delivery intent/projection and Applied decision | Persist G records/receipts; hide prepared or stale versions; expose recoverable reads | Issue Delivered, Accepted-by-Adapter or Applied; infer Applied from durable storage |
 | H — protocol | Wire/transport/ACK evidence | Persist supplied evidence references | Mint H ACK or protocol state |
@@ -363,16 +363,33 @@ To change an evidence-required row to PASS, the evidence package must pin the ex
 
 ### Current source-level discrepancy requiring explicit disposition
 
-The current main snapshot contains Storage-local `canonical_forget_fences` and local sequence-generation code in `crates/memory-storage-sqlite/src/lib.rs`; the separate `crates/memory-event-store-sqlite/src/forget_fence.rs` also contains a namespace-keyed `forget_fence` table and `next_seq` authority. These are implementation observations, not accepted architecture. They do not satisfy the AID-2026-089 single-authority direction as written. The physical contract requires a D-derived projection and no Storage-owned Fence sequence. The logical authority question itself is settled by §6.4 Entry 1: D is the sole logical Fence/Cursor issuer. What remains is physical migration and implementation remediation, tracked against the existing conflict-register entry CF-007 (D/Storage logical topology vs physical realization). Related existing boundaries concerning Forget local suppression vs global completion and SQLite local vs PostgreSQL server profile remain tracked under CF-008 and CF-014 respectively. The exact migration, code path ownership and runtime remediation are outside this documentation-only Work Item and require separately authorized implementation; the ruling decides authority, not migration mechanics.
+The logical consistency concern is that Storage-local canonical_forget_fences and locally generated sequence values must not become an independent logical Fence authority. Likewise, an event-store-local forget_fence projection or next_seq mechanism must not independently establish canonical Fence authority. These concerns are governed by the separation between logical authority and physical persistence: D remains the sole logical Fence/Cursor issuer, while Storage and event-store responsibilities remain limited to their respective persistence and projection contracts. The existence or behavior of a physical projection does not establish conformance with the logical authority contract.
+
+### Existing architecture conflict and migration governance
+
+The following architecture conflicts remain OPEN and MUST NOT be represented as resolved by this contract:
+
+| Conflict | Architecture-level discrepancy | Current governance status |
+|---|---|---|
+| CF-007 | D logical atomicity and authority requirements versus physical Storage realization, including transaction atomicity and crash/failover/restore evidence | OPEN — exact responsibility boundaries, physical engine/profile and conformance evidence remain unresolved |
+| CF-008 | Local Forget suppression versus globally established Forget completion, including inventory, barriers, evidence joins and restore proof | P0 OPEN — D/I/Storage coordination and closed-world completion evidence remain unresolved |
+| CF-014 | SQLite local versus PostgreSQL server storage profile and deployment topology | OPEN — representative workload, atomicity, high availability, backup/restore and operational comparison remain unresolved |
+
+The existing Storage-local Fence projection and event-store-local sequence generation migration remains an implementation item, not a decided migration mechanism. The authority ruling determines who may issue logical Fence/Cursor values; it does not establish that physical migration has completed or authorize its execution. Physical migration, engine/profile selection and remediation MUST retain their respective conflict and acceptance gates and require separate explicit authorization. Historical authority provenance MUST be preserved; unverifiable records MUST NOT be silently promoted into authoritative records. None of CF-007, CF-008 or CF-014 is closed by this document.
 
 ### Review disposition
 
 - Candidate source completeness: submitted for review.
-- Owners D / A semantic acceptance (with physical storage conformance evidence under D/I governance): PENDING, except that the D logical Fence/Cursor single-issuer authority decision is DECIDED per §6.4 Entry 1.
+- Owner D logical authority acceptance: the D logical Fence/Cursor single-issuer decision is DECIDED per §6.4 Entry 1; remaining D-owned canonical commit, admission and publication contract acceptance remains PENDING.
+- Storage physical execution conformance and Owner A evidence-package coordination/acceptance governance: PENDING.
+- Owner I independent authorization acceptance and physical storage conformance evidence under D/I governance: PENDING.
 - E / G consumer acceptance: PENDING where their transaction and visibility boundaries are affected.
+- CF-007: OPEN; CF-008: P0 OPEN; CF-014: OPEN.
+- Physical migration and remediation: NOT COMPLETED; separate authorization required.
 - Normative approval: NOT CLAIMED.
 - Runtime/validator changes: NONE.
 - Merge, Issue closure, implementation and production activation: NOT AUTHORIZED by this document.
+
 
 ## Atomic Producer-Admission, Fence & Publication Addendum — Candidate Contract (2026-11-30)
 
@@ -392,7 +409,7 @@ The D/I issuance and validation boundary is defined by §§2.2, 2.4.2 and §6.4 
 
 The following implementation discrepancies MUST be remediated before implementation acceptance:
 
-**1. `crates/memory-storage-sqlite/src/lib.rs` — `canonical_forget_fences`**
+**1. Storage-local canonical Fence projection and sequence generation**
 
 - Remove any behavior that independently establishes or advances canonical logical Fence authority.
 - Convert the storage path into validation and atomic persistence of D-issued Fence values.
@@ -400,7 +417,7 @@ The following implementation discrepancies MUST be remediated before implementat
 - Preserve transaction-level serialization and rollback guarantees.
 - Add migration and recovery tests proving existing records cannot be reinterpreted as newly issued authority.
 
-**2. `crates/memory-event-store-sqlite/src/forget_fence.rs` — `forget_fence` / `next_seq`**
+**2. Event-store-local Fence projection and sequence generation**
 
 - Remove locally generated logical sequence authority from `forget_fence` and `next_seq`.
 - Obtain Fence/Cursor values exclusively from D.
@@ -447,27 +464,27 @@ Any implementation, migration, evidence-closure, or promotion claim MUST satisfy
 
 The mapping identifies verified storage, authority, commit, and admission entry points without asserting unverified backend conformance.
 
-| Spec concern | Crate(s) | Entry point | Status |
+| Spec concern | Contract surface | Authority boundary | Conformance status |
 |---|---|---|---|
-| Physical commit and durable receipt | memory-storage | crates/memory-storage/src/lib.rs: MemoryStorage, CommitRequest, CommitReceipt | IMPLEMENTED |
-| SQLite authoritative canonical Fence projection | memory-storage-sqlite | crates/memory-storage-sqlite/src/authoritative_fence.rs: AuthoritativeCanonicalFence, apply_authoritative_forget_fence | IMPLEMENTED |
-| Event-store Fence and restore projection | memory-event-store-sqlite | crates/memory-event-store-sqlite/src/authoritative_fence.rs: AuthoritativeFenceProjection, AuthorityRestoreGate, restore_backup_with_gate | IMPLEMENTED |
-| Forget Fence persistence | memory-event-store-sqlite | crates/memory-event-store-sqlite/src/forget_fence.rs: ForgetFence, record_forget | IMPLEMENTED |
-| Canonical commit identity | memory-domain | crates/memory-domain/src/canonical_commit.rs: CanonicalCommitData, CanonicalCommitRef | IMPLEMENTED |
-| Producer admission and publication gate | memory-compiler | crates/memory-compiler/src/admission.rs: install_fence, final_publication_gate, issue_canonical_commit | IMPLEMENTED |
-| Memory publication and idempotency | memory-store | crates/memory-store/src/lib.rs: prepare_version, publish_prepared, resolve_idempotency | IMPLEMENTED |
+| Physical commit and durable receipt | Storage physical commit, request, and receipt contract | Physical storage execution role under Owner D logical Fence/Cursor authority and Owner I independent authorization; Owner A coordinates one exact-version evidence package and acceptance governance | Contract-defined; implementation conformance requires independent verification |
+| SQLite authoritative canonical Fence projection | Authoritative canonical Fence injection and persistence contract | Caller-supplied D authority; Storage must not independently issue logical Fence values | Contract-defined; implementation conformance requires independent verification |
+| Event-store Fence and restore projection | Event-store Fence projection and restore-gate contract | Projection and restore responsibilities must preserve D-issued logical authority | Contract-defined; implementation conformance requires independent verification |
+| Forget Fence persistence | Forget Fence persistence and retrieval contract | Persistence must preserve the authoritative Fence supplied by the logical authority owner | Contract-defined; implementation conformance requires independent verification |
+| Canonical commit identity | Canonical commit identity and reference contract | Owner D owns canonical identity, version/lifecycle semantics, commit cursor and canonical-change identity; Owner B retains ActorRef/ScopeRef stable-type and domain-reference semantics | Contract-defined; implementation conformance requires independent verification |
+| Producer admission and publication gate | Producer admission, final publication gate, and canonical commit issuance contract | Owner D owns the producer admission ledger, admission barrier, and canonical publication eligibility (final D fence/registration decision and PublicationReceipt semantics); Owner E owns Accepted receipt, compiler state, compiler-internal admitted-work lifecycle and compile intent; Owner I owns independent policy-domain authorization, PermissionEpoch, and JF-10 coordinator-decision authority; Coordinator commits the durable terminal decision and Storage supplies agreed physical visibility-pointer gating and durable receipts per §2.4 | Contract-defined; implementation conformance requires independent verification |
+| Memory publication and idempotency | Version preparation, publication, and idempotency resolution contract | Publication and idempotency responsibilities under the Owner A–I responsibility model | Contract-defined; implementation conformance requires independent verification |
 
 ## Deviations
 
 D is the sole logical Fence/Cursor issuer (DECIDED). FTS5 is TO_VALIDATE, not DECIDED.
 
-| Spec statement | Observed implementation | Deviation class (NONE / PARTIAL / DIVERGENT) | Basis |
+| Spec statement | Governance status (authoritative decision / implementation observation) | Deviation class (NONE / PARTIAL / DIVERGENT) | Basis |
 |---|---|---|---|
-| D is the sole logical Fence/Cursor issuer; Storage only projects D-issued authority | DECIDED; Storage holds only a projection of D-issued authority | NONE | Owner Ruling 2026-12-01; crates/memory-storage-sqlite/src/authoritative_fence.rs: AuthoritativeCanonicalFence |
-| Physical commit and receipt require atomic persistence | Storage exposes commit and receipt abstractions; backend durability conformance is unverified | PARTIAL | crates/memory-storage/src/lib.rs: CommitRequest, CommitReceipt |
-| Forget Fence projection must prevent rollback and unauthorized visibility | Event-store exposes projection, namespace fencing, and restore gate | PARTIAL | crates/memory-event-store-sqlite/src/authoritative_fence.rs: is_namespace_fenced, restore_backup_with_gate |
-| FTS5 search backend remains TO_VALIDATE pending full checkpoint closure | TO_VALIDATE; no conformance evidence for SC-04..SC-18, TAB-G1..G5 or Forget erasure consistency | PARTIAL | NOT VERIFIED |
-| Canonical commit and admission participate in publication control | Canonical commit validation and publication gates are exposed | PARTIAL | crates/memory-domain/src/canonical_commit.rs: CanonicalCommitData; crates/memory-compiler/src/admission.rs: final_publication_gate |
+| D is the sole logical Fence/Cursor issuer; Storage only projects D-issued authority | DECIDED target (not an implementation claim): D remains the sole logical Fence/Cursor issuer; Storage MUST only persist/project D-issued authority, subject to I's independent authorization. Missing or stale authority MUST fail closed. Physical migration/remediation: NOT COMPLETED; implementation conformance: TO_VALIDATE; separate authorization required. | NONE | Owner Ruling 2026-12-01; authoritative canonical Fence injection and persistence contract; D remains the sole logical Fence/Cursor authority. |
+| Physical commit and receipt require atomic persistence | Implementation observation: Storage exposes commit and receipt abstractions; backend durability conformance is unverified | PARTIAL | Physical commit, commit request, and durable receipt contract; Storage persistence responsibility. |
+| Forget Fence projection must prevent rollback and unauthorized visibility | Implementation observation: Event-store exposes projection, namespace fencing, and restore gate | PARTIAL | Event-store Fence projection, namespace fencing, and restore-gate contract; preservation of D-issued logical authority. |
+| FTS5 search backend remains TO_VALIDATE pending full checkpoint closure | Implementation observation: TO_VALIDATE; no conformance evidence for SC-04..SC-18, TAB-G1..G5 or Forget erasure consistency | PARTIAL | NOT VERIFIED |
+| Canonical commit and admission participate in publication control | Implementation observation: Canonical commit validation and publication gates are exposed | PARTIAL | Canonical commit identity contract; producer admission and final publication gate contract; D-issued logical authority remains authoritative. |
 
 ## Unimplemented items
 
@@ -478,7 +495,7 @@ FTS5 remains unaccepted until every specified checkpoint and Forget erasure cons
 | FTS5 conformance validation across SC-04..SC-18 | No verified test or acceptance evidence supplied | Architecture Owner | MO-4 |
 | FTS5 conformance validation across TAB-G1..G5 | No verified test or acceptance evidence supplied | Architecture Owner | MO-4 |
 | FTS5 Forget erasure consistency validation | No verified evidence of complete erasure across indexed and persisted representations | D | MO-4 |
-| Backend crash-recovery, power-loss, restore, and production durability acceptance | Document explicitly remains Candidate; backend conformance is not established | CRATES/Pillar A | MO-4 |
+| Backend crash-recovery, power-loss, restore, and production durability acceptance | Document explicitly remains Candidate; backend conformance is not established | Storage physical execution function; Owner A coordinates the exact-version evidence package and acceptance governance | MO-4 |
 
 ## Responsible Owner
 
@@ -486,10 +503,10 @@ Ownership follows Owner Ruling 2026-12-01; implementation evidence identifies ve
 
 | Area | Responsible Owner | Evidence of ownership |
 |---|---|---|
-| Logical Fence and Cursor issuance | D | Owner Ruling 2026-12-01 |
-| Storage physical transaction and SQLite projection | CRATES/Pillar A | Owner Ruling 2026-12-01 |
-| Canonical commit identity and lifecycle | D | Owner Ruling 2026-12-01 |
-| Producer admission and publication gate | CRATES/Pillar A | Owner Ruling 2026-12-01 |
+| Logical Fence and Cursor issuance | D | Owner Ruling 2026-12-01; §6.4 Entry 1 |
+| Storage physical transaction and SQLite projection | Storage physical execution function; Owner A coordinates exact-version evidence-package and acceptance governance | Physical storage execution responsibility operates under Owner D logical Fence/Cursor authority and Owner I independent authorization; Owner A coordinates one exact-version package per the storage acceptance governance record |
+| Canonical commit identity and lifecycle | D | D owns canonical identity, version/lifecycle, commit cursor and canonical-change identity; responsibility matrix assigns canonical commit/lifecycle to D |
+| Producer admission and publication gate | D / I / E (partitioned per §2.4; Storage supplies physical visibility-pointer gating only) | D owns producer admission ledger, admission barrier, and canonical publication eligibility (final D fence/registration decision and PublicationReceipt semantics); I owns independent policy-domain authorization, PermissionEpoch, and JF-10 coordinator-decision authority (with Coordinator durable terminal decision per §2.4); E owns Accepted receipt, compiler state, compiler-internal admitted-work lifecycle and compile intent; Storage supplies agreed physical visibility-pointer gating and durable receipts with zero domain adjudication authority |
 | FTS5 validation and acceptance | Architecture Owner | Owner Ruling 2026-12-01 |
 | Contract text and candidate status | ARCH_DOC | Owner Ruling 2026-12-01 |
 
