@@ -18,7 +18,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "Worker-session provenance record for PR #3949 (Closes #3948); not Owner approval or remote CI verdict."
+      last_verification_note: "Worker-session provenance record for PR #3949 (Closes #3958); not Owner approval or remote CI verdict."
     usage_status: Active
     modification_status: Modified
     supersession:
@@ -31,7 +31,7 @@ document_metadata:
       archival_reference: null
   authority:
     canonical_status: Non-Canonical
-    canonical_scope: "Informative worker-session provenance for PR #3949 (Closes #3948) and AID-2027-1013."
+    canonical_scope: "Informative worker-session provenance for PR #3949 (Closes #3958) and AID-2027-1013."
     canonical_scope_id: "ai-development/AID-2027-1013-session-evidence"
     canonical_scope_keywords:
       - session-evidence
@@ -46,11 +46,11 @@ document_metadata:
 
 ## Work item
 
-AID-2027-1013 — PR #3949 (Closes `#3948`) for fast-track CI security and verdict binding: enforce `repo`/`pr_number`/`base_branch` verdict binding, emit `base_branch` in `owner_ack_validator.py`, load governed `session-ratchet.yaml` from trusted `base_sha`, eliminate `workflow_dispatch` command injection via `env:` inputs, and enforce `--fail-on-strict`.
+AID-2027-1013 — PR #3949 (Closes `#3958`) for fast-track CI security and verdict binding: enforce `repo`/`pr_number`/`base_branch` verdict binding, emit `base_branch` in `owner_ack_validator.py`, load governed `session-ratchet.yaml` from trusted `base_sha`, eliminate `workflow_dispatch` command injection via `env:` inputs, and enforce `--fail-on-strict`.
 
 ## Session role / use case
 
-AI-assisted Session Evidence provenance registration for PR `#3949` (`Closes #3948`), pinning all 6 changed CI/workflow/test files and blob SHAs, running local validators, and binding `AID-2027-1013` in Issue `#3948` and PR `#3949` metadata.
+AI-assisted Session Evidence provenance registration for PR `#3949` (`Closes #3958`), pinning all 6 changed CI/workflow/test files and blob SHAs, running local validators, and binding `AID-2027-1013` in Issue `#3958` and PR `#3949` metadata.
 
 ## Session identity
 
@@ -62,8 +62,8 @@ Captured verbatim in `14-ai-development/work-items/AID-2027-1013/prompt-v1.md` (
 
 ## AI-visible output
 
-- Base: `release/2026-12-12` @ `base_commit_sha` `6404a74845efdd87206e45c1b2ee5f7af72f5c15`.
-- Claim: `AID-2027-1013` claimed via `scripts/ci/claim_work_item.py` (A ref + B ledger projection) and bound to PR `#3949` (Closes `#3948`).
+- Base: `release/2026-12-12` @ `base_commit_sha` `6981b9e68e08f44008cd4b823d2a2f4e0d14cde4`.
+- Claim: `AID-2027-1013` claimed via `scripts/ci/claim_work_item.py` (A ref + B ledger projection) and bound to PR `#3949` (Closes `#3958`).
 - Pinned changed CI/workflow/test files (6 files):
 - `.github/workflows/fast-track-automerge.yml` (blob `5b16a72896b072c308420ca2563fb955359cba20`)
 - `.github/workflows/fast-track-train-verify.yml` (blob `3a9118ea0fdcb3a6c1e1b1faac75c159f0a83eb8`)
@@ -84,7 +84,7 @@ Informative provenance record only. Does not constitute Product Owner or Archite
 ## Final disposition
 
 - Effective timestamp: 2026-12-11T16:37:30Z
-- Related issue(s): `#3948` (`Closes #3948`)
-- Disposition: IMPLEMENTED for PR `#3949` (`Closes #3948`) and `AID-2027-1013` registration.
+- Related issue(s): `#3958` (`Closes #3958`)
+- Disposition: IMPLEMENTED for PR `#3949` (`Closes #3958`) and `AID-2027-1013` registration.
 - Reviewer identity: `NOT_ASSIGNED`.
 - Owner approval: `NOT_RECORDED`.

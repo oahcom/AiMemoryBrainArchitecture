@@ -1,8 +1,8 @@
 work_item_id: AID-2027-1013
-title: "fix(ci): enforce fast-track verdict binding, env-safe inputs, and --fail-on-strict (#3948)"
+title: "fix(ci): enforce fast-track verdict binding, env-safe inputs, and --fail-on-strict (#3958)"
 class: CI
 risk: UNASSESSED
-risk_rationale: "Fast-track CI security hardening and verdict binding fix plus Session Evidence provenance bundle for PR #3949 (Closes #3948); zero Rust runtime changes."
+risk_rationale: "Fast-track CI security hardening and verdict binding fix plus Session Evidence provenance bundle for PR #3949 (Closes #3958); zero Rust runtime changes."
 status: IN_PROGRESS
 id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
@@ -12,10 +12,10 @@ attribution: "User-authorized AI-assisted authoring of PR #3949 fast-track CI se
 date: "2026-12-11"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-12
-base_commit_sha: "6404a74845efdd87206e45c1b2ee5f7af72f5c15"
+base_commit_sha: "6981b9e68e08f44008cd4b823d2a2f4e0d14cde4"
 pull_request: 3949
 scope:
-  objective: "Deliver fast-track CI command-injection fix, verdict repo/pr_number/base_branch binding, owner_ack_validator base_branch emission, trusted base_sha session-ratchet loading, and --fail-on-strict enforcement for PR #3949 (Closes #3948) with 1-to-1 Work Item AID-2027-1013 Session Evidence."
+  objective: "Deliver fast-track CI command-injection fix, verdict repo/pr_number/base_branch binding, owner_ack_validator base_branch emission, trusted base_sha session-ratchet loading, and --fail-on-strict enforcement for PR #3949 (Closes #3958) with 1-to-1 Work Item AID-2027-1013 Session Evidence."
   in_scope:
     - ".github/workflows/fast-track-automerge.yml"
     - ".github/workflows/fast-track-train-verify.yml"
@@ -77,9 +77,9 @@ implementation:
     - "python3 scripts/ci/check_work_item_claims.py"
     - "python3 scripts/ci/check_work_item_uniqueness.py"
 session_evidence:
-  - role: "Worker session for PR #3949 (Closes #3948) AID-2027-1013 provenance registration."
+  - role: "Worker session for PR #3949 (Closes #3958) AID-2027-1013 provenance registration."
     issue_refs:
-      - "#3948"
+      - "#3958"
     implementing_ai_session: "c7b83e41-29a4-4f16-9d5e-8a3b4c5d3949"
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-1013/prompt-v1.md"
     executed_prompt_sha256: "15a27e85c2dc2d845fe5f330ec2d541de4195cb9f71fab25bd1900af49a10de9"
