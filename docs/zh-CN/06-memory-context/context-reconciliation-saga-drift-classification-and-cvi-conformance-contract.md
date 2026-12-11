@@ -41,7 +41,7 @@ document_metadata:
 # 上下文协调可恢复 Saga、11 类漂移矩阵、G-CON-01..07 与 CVI-01..08 一致性契约（CM19-05）
 
 - 源规范： [06-memory-context/context-reconciliation-saga-drift-classification-and-cvi-conformance-contract.md](../../../06-memory-context/context-reconciliation-saga-drift-classification-and-cvi-conformance-contract.md)
-- 源版本： 1d76e5eb0fb4cd12a6f96eb667f39288a0225218
+- 源版本： 35bc3e0454472677ca30a188149d3768c5407b21
 
 ## 1. 作用域、Owner、不变量与非重叠边界
 
@@ -91,10 +91,10 @@ document_metadata:
 
 | `priority_rank` | `drift_class` | 权威信号来源 | 立即持久化 `deny_tombstone`？ | 强制补偿动作 | 禁止行为与 Fail-Closed 错误码 |
 |---|---|---|---|---|---|
-| `1` | `Forgotten` | `D` ForgetFence / `E` Forget 事件 | **是（Step 4 前强制）** | 按规范血缘 + `ScopeRef` 持久化 `deny_tombstone`；取消/替代待执行 ChangeSet 与投递；生成排除该条目的后继版本；向 `I` 输出 `G` 侧目标证据 | 重试/重放复活条目（`ERR_CM19_FORGET_RESURRECTION_ATTEMPT`） |
-| `2` | `PermissionRevoked` | `I` `PermissionEpoch` / 授权决议 | **是（Step 4 前强制）** | 持久化 `deny_tombstone` / 纪元阻断；作废旧纪元活跃/待投递记录；重建前重新鉴权 | 使用过期纪元服务或晋升 `Applied`（`ERR_CM19_AUTH_EPOCH_STALE`） |
-| `3` | `ScopeMismatch` | `I` / `B` 精确 `ScopeRef` 绑定 | **是（Step 4 前强制）** | 为失配 `ScopeRef` 持久化 `deny_tombstone`；阻断跨作用域投递；强制重新解析作用域并生成新版本 | 复用旧作用域投递或宽泛名称匹配（`ERR_CM19_AUTH_EPOCH_STALE`） |
-| `4` | `Retracted` | `D` 规范撤回状态 | **是（Step 4 前强制）** | 持久化 `deny_tombstone`；在后继 `ContextVersion` 中移除；Context `REMOVE` 严格限于局部（`I-07`/`I-08`） | 将 Context `REMOVE` 升级为 Canonical Forget 或继续服务已撤回引用（`ERR_CM19_FORGET_RESURRECTION_ATTEMPT`） |
+| `1` | `Forgotten` | `D` ForgetFence / `E` Forget 事件 | **是（触发已知信号在 Step 4 前强制；Step 8 新发现条目在可见性/CAS 前强制）** | 按规范血缘 + `ScopeRef` 持久化 `deny_tombstone`；取消/替代待执行 ChangeSet 与投递；生成排除该条目的后继版本；向 `I` 输出 `G` 侧目标证据 | 重试/重放复活条目（`ERR_CM19_FORGET_RESURRECTION_ATTEMPT`） |
+| `2` | `PermissionRevoked` | `I` `PermissionEpoch` / 授权决议 | **是（触发已知信号在 Step 4 前强制；Step 8 新发现条目在可见性/CAS 前强制）** | 持久化 `deny_tombstone` / 纪元阻断；作废旧纪元活跃/待投递记录；重建前重新鉴权 | 使用过期纪元服务或晋升 `Applied`（`ERR_CM19_AUTH_EPOCH_STALE`） |
+| `3` | `ScopeMismatch` | `I` / `B` 精确 `ScopeRef` 绑定 | **是（触发已知信号在 Step 4 前强制；Step 8 新发现条目在可见性/CAS 前强制）** | 为失配 `ScopeRef` 持久化 `deny_tombstone`；阻断跨作用域投递；强制重新解析作用域并生成新版本 | 复用旧作用域投递或宽泛名称匹配（`ERR_CM19_AUTH_EPOCH_STALE`） |
+| `4` | `Retracted` | `D` 规范撤回状态 | **是（触发已知信号在 Step 4 前强制；Step 8 新发现条目在可见性/CAS 前强制）** | 持久化 `deny_tombstone`；在后继 `ContextVersion` 中移除；Context `REMOVE` 严格限于局部（`I-07`/`I-08`） | 将 Context `REMOVE` 升级为 Canonical Forget 或继续服务已撤回引用（`ERR_CM19_FORGET_RESURRECTION_ATTEMPT`） |
 | `5` | `Unknown` | 缺失、损坏、未识别或权威不可用信号 | **否（原地阻断，Fail-Closed）** | `BLOCK_FAIL_CLOSED`：阻断受影响条目及投递晋升；在权威状态恢复前将受影响引用标记为 `Blocked` | Fail-Open 纳入、静默跳过或信任过期缓存权威（`ERR_CM19_UNKNOWN_DRIFT_FAIL_OPEN`） |
 | `6` | `Expired` | 条目 TTL / Context 生命周期过期 | **否** | `REMOVE_OR_EXPIRE_IN_SUCCESSOR`：通过后继 ChangeSet 附带过期溯源移除条目（`I-07`/`I-08`） | 由 Context 过期触发 Canonical Forget 或原地修改前驱版本（`ERR_CM19_CVI01_IMMUTABLE_VERSION_MUTATION`） |
 | `7` | `ConflictChanged` | `D` 竞争声明 / 冲突图更新 | **否** | `DEFER_AND_PRESERVE_DISPUTE`：完整保留全部 `competing_claim_refs[]` 与溯源；标记争议/延后；严禁单方静默裁决（`I-14`） | 单方静默替换或篡改 Canonical 真值（`ERR_CM19_DISPUTED_CLAIM_SILENT_OVERWRITE`） |
@@ -114,7 +114,7 @@ document_metadata:
 | `winning_drift_class` | `Enum(11 类)`（必填） | 按 `priority_rank` 确定的最小秩胜出类别；空/非法输入默认 `Unknown` |
 | `priority_rank` | `uint8`（`1..=11`，必填） | 与第 2.2 节完全一致的优先级秩 |
 | `tombstone_required` | `bool`（必填） | 当且仅当 `priority_rank in {1, 2, 3, 4}` 时为 `true` |
-| `tombstone_ref` | `Optional<TombstoneId>` | 当 `tombstone_required == true` 时 MUST 非空且在 Step 4 前持久化 |
+| `tombstone_ref` | `Optional<TombstoneId>` | 当 `tombstone_required == true` 时 MUST 非空，且对触发已知信号在 Step 4 前持久化、对隔离态 Steps 4–8 新发现条目在任何可见性跃迁、CAS 提交或投递晋升前持久化 |
 | `compensation_action` | `Enum`（必填） | 第 2.2 节规定的补偿动作；Context `REMOVE` MUST NOT 触发 Canonical Forget（`I-07`/`I-08`） |
 | `competing_claim_refs` | `List<TypedClaimRef>` | 当 `winning_drift_class == ConflictChanged` 时 MUST 非空（基数 `>= 2` 且携带溯源引用，`I-14`） |
 | `authority_vector_ref` | `WatermarkVectorDigest`（必填） | 将分类结果绑定至观测到的精确类型化权威游标向量 |
@@ -144,7 +144,7 @@ document_metadata:
 `ReconciliationSagaCheckpointEnvelope` 为追加式持久化记录，包含：`saga_run_id`、`idempotency_identity`、`payload_hash`、`stage_id`（`STAGE_1..STAGE_12`）、`pivot_barrier_crossed`（`bool`）、`durable_tombstone_refs[]`、`observed_authority_vector`、`cas_attempt_index`、`max_cas_rebase_attempts`（`[TO_VALIDATE]`）、`status`（`RUNNING | RECONCILED | BLOCKED_FAIL_CLOSED | BLOCKED_CAS_BUDGET_EXHAUSTED`）与 `recorded_at`。
 
 1. **不可逆安全枢轴（`STAGE_3_TOMBSTONE_INSTALLED`）**：
-   - 所有秩 1–4 墓碑 MUST 在进入 `STAGE_4_STATE_LOADED` 前持久化落盘，并将 `pivot_barrier_crossed` 置为 `true`。
+   - 所有触发已知的秩 1–4 墓碑 MUST 在进入 `STAGE_4_STATE_LOADED` 前持久化落盘，并将 `pivot_barrier_crossed` 置为 `true`。`STAGE_4_STATE_LOADED` 至 `STAGE_8` 严格在隔离态（不可见、不可投递）下执行；在隔离态重鉴权、规范解析或 Step 8 分类中新发现的任意秩 1–4 条目，MUST 在任何制品可见性跃迁、`STAGE_10` CAS 提交或投递晋升前持久化 `deny_tombstone`。
    - 若在 `STAGE_4_STATE_LOADED` 及之后任意阶段崩溃恢复，恢复器 MUST：(a) 重载 `(scope_ref, lineage)` 全部持久化 `deny_tombstone`，(b) 刷新权威 `D ForgetFenceCursor` 与 `I PermissionEpoch`，(c) 仅允许前向收敛。撤销 Step 3 墓碑或重放旧输入属于 FORBIDDEN（严禁），且 MUST 触发 `ERR_CM19_FORGET_RESURRECTION_ATTEMPT`。
 2. **有界 CAS-Rebase 协议（`STAGE_10_CAS_COMMITTED`）**：
    - Step 10 携带 `expected_base_version` 原子提交 ChangeSet。
@@ -163,8 +163,8 @@ document_metadata:
 | `G-CON-02` | 重复 / 未鉴权 ACK（`I-10`） | 按 `(adapter_id, delivery_id, attempt_id, ack_id)` 的原子 ACK 账本查询/写入 + 显式已鉴权 Adapter ACK 绑定校验 | 首次 `Applied` 晋升必须具备绑定至精确 `(delivery_id, attempt_id, target_version, G 摘要, H/C 摘要)` 的显式已鉴权 Adapter ACK；同摘要 -> 幂等返回不二次晋升；异摘要 -> 冲突/隔离；缺失/未鉴权/不匹配 ACK -> 阻断 `Applied` | `ERR_CM19_IDEMPOTENCY_KEY_REUSE` / `ERR_CM19_STALE_DELIVERY_TARGET` / `ERR_CM19_AUTH_EPOCH_STALE` |
 | `G-CON-03` | 乱序 ACK | 逐尝试单调序号与失效顺序相对当前 head/投递账本的校验 | 新尝试 / 当前 head 恒胜；旧/已替代 ACK 仅作历史证据留存，严禁回滚 head 或当前 Applied 指针 | `ERR_CM19_STALE_DELIVERY_TARGET`（若尝试晋升） |
 | `G-CON-04` | Context 更新 vs. 投递 | Context head 原子 CAS（`expected_base_version -> successor_version`）+ 发送/应用前 head 复检 | 更新 CAS 先提交则旧投递转 `Superseded`；投递先准备则最终发送/应用门禁复检当前 head 并中止过期目标；CAS 败者重载 head 并重过 D/I 门禁 | `ERR_CM19_STALE_DELIVERY_TARGET`（预算耗尽转 `BLOCKED_CAS_BUDGET_EXHAUSTED`） |
-| `G-CON-05` | Forget vs. 投递 | `D ForgetFence` 安装 + 可见性/应用前的原子 `PublishDerivedIfFenceCurrent` 可见性门禁 | **Forget 在可见性跃迁或最终推理提交前恒胜**：墓碑立即拒绝、暂存制品保持私有、投递取消/替代；若在围栏前已提交推理则保留历史请求证据、失效当前使用并下发 Adapter 清理 | `ERR_CM19_FORGET_RESURRECTION_ATTEMPT`（任何围栏后发布/重放尝试） |
-| `G-CON-06` | 权限撤销 vs. Applied | 最终推理提交边界处的权威 `I PermissionEpoch` 校验 | **权限撤销在最终提交边界前恒胜**：禁止晋升 `Full Applied`；若有效提交先于撤销则保留历史 `Applied` 并标记当前使用失效 | `ERR_CM19_AUTH_EPOCH_STALE` |
+| `G-CON-05` | Forget vs. 投递 | `D ForgetFence` 安装 + 权威 `I PermissionEpoch` 校验在可见性/应用前串行化纳入原子 `PublishDerivedIfFenceCurrent` 可见性门禁（`context-reconciliation.md` §8.1） | **Forget 在可见性跃迁或最终推理提交前恒胜**：墓碑立即拒绝、暂存制品保持私有、投递取消/替代；若在围栏前已提交推理则保留历史请求证据、失效当前使用并下发 Adapter 清理 | `ERR_CM19_FORGET_RESURRECTION_ATTEMPT`（任何围栏后发布/重放尝试） |
+| `G-CON-06` | 权限撤销 vs. Applied | 在原子发布可见性门禁（`context-reconciliation.md` §8.1）与最终推理提交边界两处串行化执行权威 `I PermissionEpoch` / 授权校验 | **权限撤销在制品可见性跃迁或最终提交边界前恒胜**：中止发布/可见性并禁止晋升 `Full Applied`；若有效提交先于撤销则保留历史 `Applied` 并标记当前使用失效 | `ERR_CM19_AUTH_EPOCH_STALE` |
 | `G-CON-07` | 重连 vs. 旧投递重放 | `H` 新鲜鉴权 + `CapabilityEpoch` + `I PermissionEpoch` + `D ForgetFence` + 权威 `G` head 查询（`CR-01`） | 新鲜重连抑制/取消恒胜于排队/旧 Snapshot 或 Delta 重放；仅允许应用最新权威授权目标 | `ERR_CM19_STALE_DELIVERY_TARGET`（命中围栏/撤销时叠加 `ERR_CM19_FORGET_RESURRECTION_ATTEMPT` / `ERR_CM19_AUTH_EPOCH_STALE`） |
 
 ---
