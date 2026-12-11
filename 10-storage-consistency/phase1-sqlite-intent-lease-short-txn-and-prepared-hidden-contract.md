@@ -50,7 +50,7 @@ document_metadata:
 # Phase-1 SQLite Intent Lease, Short-Transaction, and `PREPARED_HIDDEN` Visibility Contract (`SR20-05`)
 
 > **Status**: `Under-Review` / `Unverified` (Pure-Architecture Stage-1 Normative Contract for Issue `#3472` / `SR20-05`)
-> **Authority & Boundaries**: Complements `10-storage-consistency/storage-physical-consistency-contract.md` (deferred Stage-2 back-link for zero file collision) with zero overlap against `SR18-04` (`#3442` WAL/fsync), `SR19-05` (`#3459` recovery fencing), and `SR19-06` (`#3460` FTS5). Strictly binds to canonical invariants `I-13`, `I-16`, `I-20`, `I-22`, and `GOV-DOC-001`/`GOV-DOC-002`; does **not** introduce `I-25`. `lease_fencing_token` is scoped strictly to the Phase-1 local `storage_fencing_clock` and MUST NOT be conflated with distributed `fencing_epoch` or `barrier_epoch`.
+> **Authority & Boundaries**: Complements `10-storage-consistency/storage-physical-consistency-contract.md` (deferred Stage-2 back-link for zero file collision) with zero overlap against `SR18-04` (`#3442` WAL/fsync), `SR19-05` (`#3459` recovery fencing), and `SR19-06` (`#3460` FTS5). Strictly binds to canonical invariants `I-13`, `I-16`, `I-20`, `I-22`, and `GOV-DOC-001`/`GOV-DOC-002`; does **not** introduce new top-level invariants beyond `I-24`. `lease_fencing_token` is scoped strictly to the Phase-1 local `storage_fencing_clock` and MUST NOT be conflated with distributed `fencing_epoch` or `barrier_epoch`.
 
 ## 1. `BEGIN IMMEDIATE` & Lock-Free Coordination Discipline
 
@@ -84,4 +84,4 @@ Multi-step or externally coordinated writes MUST split into two short `BEGIN IMM
 - `GATE-SR20-05-03`: Background reconciler advances `highest_fencing_token` to `T' > T` and marks expired orphans `ABORTED_CLEANED`; delayed writer presenting `T` receives `ERR_STALE_FENCING_TOKEN`.
 - `GATE-SR20-05-04`: Duplicate `idempotency_key` replay produces idempotent outcome with zero double visibility flip (`I-16`) and zero cross-`scope_key` fencing interference (`I-13`).
 - `GATE-SR20-05-05`: `OPEN-STORAGE-01` conformance proves Owner G physical receipts never mutate D/E/I domain state transitions.
-- `GATE-SR20-05-06`: Full EN/zh-CN mirror parity, zero `I-25` reference, and zero physical crate bindings pass `GOV-DOC-001` and `GOV-DOC-002`.
+- `GATE-SR20-05-06`: Full EN/zh-CN mirror parity, zero new top-level invariants beyond `I-24`, and zero physical crate bindings pass `GOV-DOC-001` and `GOV-DOC-002`.

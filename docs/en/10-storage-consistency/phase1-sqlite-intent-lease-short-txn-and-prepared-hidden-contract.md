@@ -50,9 +50,9 @@ document_metadata:
 # Phase-1 SQLite Intent Lease, Short-Transaction, and `PREPARED_HIDDEN` Visibility Contract (`SR20-05`)
 
 - Source: [Canonical root contract](../../../10-storage-consistency/phase1-sqlite-intent-lease-short-txn-and-prepared-hidden-contract.md)
-- Source revision: 667df75a9a06af84bd2e61a5072ad442e171dc8c
+- Source revision: 1aec025aea8604f5e694a566d7725ecdf5e3109c
 - Chinese counterpart: [Phase-1 SQLite 意图租约、短事务与 PREPARED_HIDDEN 可见性契约](../../zh-CN/10-storage-consistency/phase1-sqlite-intent-lease-short-txn-and-prepared-hidden-contract.md)
-- Status: `Under-Review` / `Unverified` (Pure-Architecture Stage-1 Normative Contract for Issue `#3472` / `SR20-05`; binds to `I-13`, `I-16`, `I-20`, `I-22`, `GOV-DOC-001`/`002`; does not introduce `I-25`).
+- Status: `Under-Review` / `Unverified` (Pure-Architecture Stage-1 Normative Contract for Issue `#3472` / `SR20-05`; binds to `I-13`, `I-16`, `I-20`, `I-22`, `GOV-DOC-001`/`002`; does not introduce new top-level invariants beyond `I-24`).
 
 ## 1. Short-Transaction Discipline & Logical Tables
 
