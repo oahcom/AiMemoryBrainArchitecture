@@ -64,3 +64,24 @@ implementing_ai_session: NOT_AVAILABLE
 - SHA-256: `bf2889a6d94bc9d060b25089035b0bdce0e587e48ed8dcba289fae009ce9b45a`
 - Bytes: `1586`
 - Git blob SHA: `51a42d782bf94bee6ffa6a6a5d8b7e657b23f9f2`
+## Actual AI input
+
+- Prompt snapshot file: `14-ai-development/work-items/AID-2027-1021/prompt-v1.md` (`sha256: bf2889a6d94bc9d060b25089035b0bdce0e587e48ed8dcba289fae009ce9b45a`, `1586` bytes, blob `51a42d782bf94bee6ffa6a6a5d8b7e657b23f9f2`).
+- Target repository and base branch: `oahcom/AiMemoryBrainArchitecture` targeting `release/2026-12-12`.
+
+## AI-visible output
+
+- Updated `04-memory-compiler/accepted-receipt-and-idempotency-contract.md` and synchronized bilingual mirrors `docs/en/04-memory-compiler/accepted-receipt-and-idempotency-contract.md` and `docs/zh-CN/04-memory-compiler/accepted-receipt-and-idempotency-contract.md`.
+- Registered Work Item `AID-2027-1021` (`manifest.yaml`, `prompt-v1.md`, `session-evidence.md`) for PR `#3953`.
+
+## Verification boundary
+
+- Local governance validators (`session_evidence.validate`, `check_repository_hygiene.py`, `check_bilingual_docs.py`, `check_markdown_link_integrity.py`) and PR CI checks on `release/2026-12-12`.
+
+## Acceptance and authority
+
+- Independent cold-start review and Owner acceptance are NOT claimed by this session evidence record (`status: PENDING`, `accountable_owner: NOT_ASSIGNED`).
+
+## Final disposition
+
+- Submitted via PR `#3953` (`docs/issue-3119-idempotency-ssot-closure` -> `release/2026-12-12`) for CI verification and independent cold-start review.
