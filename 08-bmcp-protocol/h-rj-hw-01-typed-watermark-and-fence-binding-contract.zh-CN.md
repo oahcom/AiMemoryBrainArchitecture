@@ -18,7 +18,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "Core normative invariants split zero-loss from 2,826-line monolith under Issue #3122; derivation, validator unification, V01-V24 vectors, and closure evidence live in the companion derivation appendix."
+      last_verification_note: "Active core normative invariants extracted zero-loss from frozen DM-14 historical archive phase-3.8-h-rj-hw-01-typed-watermark-and-fence-binding-contract.md (2,826L, preserved verbatim in-place) under Issue #3122; derivation, validator unification, V01-V24 vectors, and closure evidence live in h-rj-hw-01-typed-watermark-and-fence-binding-derivation-appendix.zh-CN.md."
     usage_status: Active
     modification_status: Modified
   authority:
@@ -30,8 +30,8 @@ document_metadata:
 # Phase 3.8 H-RJ-HW-01 — 类型化高水位与 Fence 绑定契约
 
 - **Document ID：** `PHASE-3.8-H-RJ-HW-01-TYPED-WATERMARK-AND-FENCE-BINDING-CONTRACT`
-- 源规范：[phase-3.8-h-rj-hw-01-typed-watermark-and-fence-binding-contract.md](./phase-3.8-h-rj-hw-01-typed-watermark-and-fence-binding-contract.md)
-- 源版本：44e0ffa4bdd41d8e504e149c764ec0861504641a
+- 源规范：[h-rj-hw-01-typed-watermark-and-fence-binding-contract.md](./h-rj-hw-01-typed-watermark-and-fence-binding-contract.md)
+- 源版本：077bb5f783ba07383e99d52fe8ad1e60ca123595
 - **状态：** `CANDIDATE DESIGN RECORD; IMPLEMENTATION NOT VERIFIED; EXACT-HEAD CI NOT RUN`
 - **范围：** H-RJ-HW-01、ProducerRegistrationHighWater、ForgetFenceGeneration、Owner Snapshot Validator Contract、RecoveryJoin schema 与 runtime 一致性。
 - **上游权威依据：** Issue #25，已登记的修复设计评论 `7006145800`，源自派发 `REMEDIATE-HRJHW01-001`（会话 `6afecafc`）。
@@ -845,11 +845,11 @@ H MUST 遵守该条款，MUST NOT 自行扩大任何 counter 的比较域。
 
 ## 13. 1 对 1 条款可追溯台账（Issue #3122 零丢失拆分）
 
-本文件由原 2,826 行单文件双语单体零丢失拆分为四份 `< 1,000` 行文件（EN 与 zh-CN 各自的核心规范不变量 + 配套推导附录）。全部规范条款与推导章节均按 1 对 1 完整保留：
+本活跃规范契约对及配套推导附录由受 DM-14 冻结保护的历史归档 [`phase-3.8-h-rj-hw-01-typed-watermark-and-fence-binding-contract.md`](phase-3.8-h-rj-hw-01-typed-watermark-and-fence-binding-contract.md)（2,826 行，原位原样保留）零丢失提取为四份 `< 1,000` 行文件（EN 与 zh-CN）。全部规范条款与推导章节均按 1 对 1 完整保留：
 
 | 原单体章节（EN / zh-CN） | 原始行号范围 | 目标文件 | 条款保留情况 |
 |---|---|---|---|
-| 文件头 + §1–§7（`ProducerRegistrationHighWater`、命名空间、`ForgetFenceGeneration`、Fence 证明、Schema 新增） | EN 1–784 / ZH 1415–2197 | `phase-3.8-h-rj-hw-01-typed-watermark-and-fence-binding-contract.md` / `.zh-CN.md` | 100% 原样保留 |
-| §8（Validator 合一方案 C） | EN 785–951 / ZH 2198–2364 | [`phase-3.8-h-rj-hw-01-typed-watermark-and-fence-binding-derivation-appendix.zh-CN.md`](phase-3.8-h-rj-hw-01-typed-watermark-and-fence-binding-derivation-appendix.zh-CN.md) / `.md` | 100% 原样保留 |
-| §9（永久禁止项） | EN 952–981 / ZH 2365–2394 | `phase-3.8-h-rj-hw-01-typed-watermark-and-fence-binding-contract.md` / `.zh-CN.md` | 100% 原样保留 |
-| §10–§12（一致性测试向量 V01–V24、探针证据、关闭条件映射与非声明事项） | EN 982–1414 / ZH 2395–2826 | [`phase-3.8-h-rj-hw-01-typed-watermark-and-fence-binding-derivation-appendix.zh-CN.md`](phase-3.8-h-rj-hw-01-typed-watermark-and-fence-binding-derivation-appendix.zh-CN.md) / `.md` | 100% 原样保留 |
+| 文件头 + §1–§7（`ProducerRegistrationHighWater`、命名空间、`ForgetFenceGeneration`、Fence 证明、Schema 新增） | EN 1–784 / ZH 1415–2197 | `h-rj-hw-01-typed-watermark-and-fence-binding-contract.md` / `.zh-CN.md` | 100% 原样保留 |
+| §8（Validator 合一方案 C） | EN 785–951 / ZH 2198–2364 | [`h-rj-hw-01-typed-watermark-and-fence-binding-derivation-appendix.zh-CN.md`](h-rj-hw-01-typed-watermark-and-fence-binding-derivation-appendix.zh-CN.md) / `.md` | 100% 原样保留 |
+| §9（永久禁止项） | EN 952–981 / ZH 2365–2394 | `h-rj-hw-01-typed-watermark-and-fence-binding-contract.md` / `.zh-CN.md` | 100% 原样保留 |
+| §10–§12（一致性测试向量 V01–V24、探针证据、关闭条件映射与非声明事项） | EN 982–1414 / ZH 2395–2826 | [`h-rj-hw-01-typed-watermark-and-fence-binding-derivation-appendix.zh-CN.md`](h-rj-hw-01-typed-watermark-and-fence-binding-derivation-appendix.zh-CN.md) / `.md` | 100% 原样保留 |

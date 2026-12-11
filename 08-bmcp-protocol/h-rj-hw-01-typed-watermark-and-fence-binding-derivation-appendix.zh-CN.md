@@ -18,7 +18,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "Zero-loss derivation, validator unification, V01-V24 test vectors, probe evidence, and closure mapping appendix split from phase-3.8-h-rj-hw-01-typed-watermark-and-fence-binding-contract.md under Issue #3122."
+      last_verification_note: "Zero-loss derivation, validator unification, V01-V24 test vectors, probe evidence, and closure mapping appendix extracted from frozen DM-14 historical archive phase-3.8-h-rj-hw-01-typed-watermark-and-fence-binding-contract.md (preserved verbatim in-place) under Issue #3122."
     usage_status: Active
     modification_status: Modified
   authority:
@@ -29,10 +29,11 @@ document_metadata:
 
 # Phase 3.8 H-RJ-HW-01 — 推导、Validator 合一、测试向量与关闭条件附录
 
-- **核心规范契约：** [`phase-3.8-h-rj-hw-01-typed-watermark-and-fence-binding-contract.zh-CN.md`](phase-3.8-h-rj-hw-01-typed-watermark-and-fence-binding-contract.zh-CN.md)
+- **核心规范契约：** [`h-rj-hw-01-typed-watermark-and-fence-binding-contract.zh-CN.md`](h-rj-hw-01-typed-watermark-and-fence-binding-contract.zh-CN.md)
+- **受 DM-14 冻结的历史归档源：** [`phase-3.8-h-rj-hw-01-typed-watermark-and-fence-binding-contract.md`](phase-3.8-h-rj-hw-01-typed-watermark-and-fence-binding-contract.md)
 - **拆分溯源：** Issue `#3122`（1 对 1 零丢失拆分；原 §8、§10、§11、§12 完整原样保留）。
-- 源规范：[phase-3.8-h-rj-hw-01-typed-watermark-and-fence-binding-derivation-appendix.md](./phase-3.8-h-rj-hw-01-typed-watermark-and-fence-binding-derivation-appendix.md)
-- 源版本：2cf6eca53a4b74b38b30cc1a444cbc39ce005632
+- 源规范：[h-rj-hw-01-typed-watermark-and-fence-binding-derivation-appendix.md](./h-rj-hw-01-typed-watermark-and-fence-binding-derivation-appendix.md)
+- 源版本：96b0ee5737e4fdb29da5fe6456efda805025243c
 
 ## 8. Validator 合一（方案 C、修改清单、版本化契约）
 

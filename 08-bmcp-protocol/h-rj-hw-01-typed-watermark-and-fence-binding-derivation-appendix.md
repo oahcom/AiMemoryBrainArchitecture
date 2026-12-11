@@ -18,7 +18,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "Zero-loss derivation, validator unification, V01-V24 test vectors, probe evidence, and closure mapping appendix split from phase-3.8-h-rj-hw-01-typed-watermark-and-fence-binding-contract.md under Issue #3122."
+      last_verification_note: "Zero-loss derivation, validator unification, V01-V24 test vectors, probe evidence, and closure mapping appendix extracted from frozen DM-14 historical archive phase-3.8-h-rj-hw-01-typed-watermark-and-fence-binding-contract.md (preserved verbatim in-place) under Issue #3122."
     usage_status: Active
     modification_status: Modified
   authority:
@@ -29,7 +29,8 @@ document_metadata:
 
 # Phase 3.8 H-RJ-HW-01 — Derivation, Validator Unification, Test Vectors and Closure Appendix
 
-- **Core Normative Contract:** [`phase-3.8-h-rj-hw-01-typed-watermark-and-fence-binding-contract.md`](phase-3.8-h-rj-hw-01-typed-watermark-and-fence-binding-contract.md)
+- **Core Normative Contract:** [`h-rj-hw-01-typed-watermark-and-fence-binding-contract.md`](h-rj-hw-01-typed-watermark-and-fence-binding-contract.md)
+- **Frozen Historical Archive Source (DM-14):** [`phase-3.8-h-rj-hw-01-typed-watermark-and-fence-binding-contract.md`](phase-3.8-h-rj-hw-01-typed-watermark-and-fence-binding-contract.md)
 - **Split Reference:** Issue `#3122` (1-to-1 zero-loss split; §§8, 10, 11, 12 preserved verbatim).
 
 ## 8. Validator unification (option C, modification list, versioned contract)
