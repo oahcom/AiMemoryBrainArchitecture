@@ -1,0 +1,61 @@
+name: Fast-Track Release Train Verify
+
+on:
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  verify-release-train:
+    name: Verify Release Train Commits & Emit Exemption Manifest
+    if: startsWith(github.head_ref, 'release/')
+    runs-on: ubuntu-latest
+    outputs:
+      requires_strict_owner_review: ${{ steps.train_gate.outputs.requires_strict_owner_review }}
+      skipped_pr_count: ${{ steps.train_gate.outputs.skipped_pr_count }}
+      strict_pr_count: ${{ steps.train_gate.outputs.strict_pr_count }}
+    steps:
+      - name: Checkout repository with full history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.base.sha || github.base_ref }}
+
+      - name: Fetch fast-track receipt refs
+        run: |
+          git fetch origin "+refs/fast-track/receipts/*:refs/fast-track/receipts/*" || true
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Run fast-track train unit tests
+        run: |
+          python3 -m unittest discover -s tests/ci/fast_track -p "test_*.py" -v
+
+      - name: Run release train commit verifier & generate manifest
+        id: train_gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          FAST_TRACK_HMAC_SECRET: ${{ secrets.FAST_TRACK_HMAC_SECRET }}
+          FAST_TRACK_AUTOMERGE_ACTOR_ID: ${{ vars.FAST_TRACK_AUTOMERGE_ACTOR_ID || '41898282' }}
+        run: |
+          python3 -m scripts.ci.fast_track.train_exempt_gate \
+            --base-ref "origin/${{ github.base_ref }}" \
+            --head-ref "origin/${{ github.head_ref }}" \
+            --target-branch "${{ github.head_ref }}" \
+            --output-json "fast-track-train-manifest.json" \
+            --github-output "${GITHUB_OUTPUT}"
+
+      - name: Upload release train audit manifest
+        uses: actions/upload-artifact@v4
+        with:
+          name: fast-track-train-manifest
+          path: fast-track-train-manifest.json
+          retention-days: 30
