@@ -4,14 +4,15 @@
 Enforces the dual-file approval record contract:
   * `09-security-governance/approval-records/APR-YYYY-NNNN.yaml` (`schema_version: 2`)
   * `09-security-governance/approval-records/APR-YYYY-NNNN.sigstore.json`
-    (DSSE PAE over in-toto Statement v1 + Fulcio OIDC certificate & Rekor SET,
-     or pre-registered hardware KMS public key in `trusted-roots/approval-signers.json`).
+    (DSSE PAE over in-toto Statement v1 + Fulcio OIDC certificate chain & Rekor SET,
+     or pre-registered hardware KMS public keys in `trusted-roots/approval-signers.json`
+     enforcing 2-of-N distinct-role quorum).
 
 Ratchet / grandfathering policy:
-  * Existing unsigned historical records `APR-2026-0001`..`APR-2026-0043`
+  * Existing unsigned historical records `APR-2026-0001`..`APR-2026-0047`
     (`schema_version: 1`) are grandfathered in default `ratchet` mode so CI does
     not break before Owner-executed OIDC signing, while any new record
-    (`>= APR-2026-0044`), any `schema_version: 2` record, any orphan sidecar, or
+    (`>= APR-2026-0048`), any `schema_version: 2` record, any orphan sidecar, or
     any in-place historical mutation (with `--base-ref`) fails closed (exit 1).
   * `--strict` (or `--mode strict`) disables grandfathering and fails closed on
     every unsigned v1 record.
@@ -50,9 +51,12 @@ ALLOWED_CHANGE_TYPES = frozenset({"INITIAL", "AMEND", "REVOKE"})
 ALLOWED_DECISIONS = frozenset({"APPROVED", "REVOKED"})
 ALLOWED_KMS_ALGORITHMS = frozenset({"Ed25519", "ECDSA-P256-SHA256"})
 
-# Historical unsigned v1 ceiling (APR-2026-0001..0043).
+# Historical unsigned v1 ceiling (APR-2026-0001..0047, aligned with Wave-0 #3978).
 LEGACY_V1_MAX_YEAR = 2026
-LEGACY_V1_MAX_SEQ = 43
+LEGACY_V1_MAX_SEQ = 47
+
+DEFAULT_REQUIRED_V2_SIGNATURES = 2
+DEFAULT_DISTINCT_ROLES_REQUIRED = True
 
 # Fulcio OIDC issuer X.509 extension OIDs (v1 and v2).
 FULCIO_ISSUER_OIDS = (
@@ -66,11 +70,21 @@ FORBIDDEN_SIGNER_TOKENS = (
     "user-principal-delegated",
     "user-authorized operator",
     "github-actions",
+    "token.actions.githubusercontent.com",
     "dependabot",
     "bot",
     "ci-runner",
     "automation",
 )
+
+
+@dataclass
+class TrustedRootConfig:
+    signers: dict[str, dict[str, Any]] = field(default_factory=dict)
+    required_v2_signatures: int = DEFAULT_REQUIRED_V2_SIGNATURES
+    distinct_roles_required: bool = DEFAULT_DISTINCT_ROLES_REQUIRED
+    fulcio_root_cas: list[Any] = field(default_factory=list)
+    rekor_public_keys: dict[str, Any] = field(default_factory=dict)
 
 
 @dataclass
@@ -176,15 +190,59 @@ def rfc9162_merkle_root(leaves: list[bytes]) -> str:
     return nodes[0].hex()
 
 
-def _load_trusted_roots(path: Path | None) -> dict[str, dict[str, Any]]:
+def rekor_log_id_from_public_key(public_key: Any) -> str:
+    """Compute Sigstore Rekor logID (lowercase hex SHA-256 of SPKI DER)."""
+    from cryptography.hazmat.primitives import serialization
+
+    der = public_key.public_bytes(
+        encoding=serialization.Encoding.DER,
+        format=serialization.PublicFormat.SubjectPublicKeyInfo,
+    )
+    return hashlib.sha256(der).hexdigest()
+
+
+def rekor_set_canonical_payload(
+    canonicalized_body_b64: str,
+    integrated_time: int,
+    log_id_hex: str,
+    log_index: int,
+) -> bytes:
+    """Build RFC 8785 canonical JSON payload signed by Rekor for SET verification."""
+    obj = {
+        "body": canonicalized_body_b64,
+        "integratedTime": int(integrated_time),
+        "logID": log_id_hex.lower(),
+        "logIndex": int(log_index),
+    }
+    return json.dumps(obj, sort_keys=True, separators=(",", ":")).encode("utf-8")
+
+
+def _load_x509_cert_bytes(raw: bytes) -> Any:
+    from cryptography import x509
+
+    if b"-----BEGIN CERTIFICATE-----" in raw:
+        return x509.load_pem_x509_certificate(raw)
+    return x509.load_der_x509_certificate(raw)
+
+
+def _load_trusted_root_config(path: Path | None) -> TrustedRootConfig:
     if path is None or not path.is_file():
-        return {}
+        return TrustedRootConfig()
     data = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(data, dict):
         raise ValueError("trusted-roots file must be a JSON object")
     signers = data.get("signers")
     if not isinstance(signers, list):
         raise ValueError("trusted-roots file missing 'signers' list")
+
+    req_sigs = data.get("required_v2_signatures", DEFAULT_REQUIRED_V2_SIGNATURES)
+    if isinstance(req_sigs, bool) or not isinstance(req_sigs, int) or req_sigs < 1:
+        raise ValueError(f"trusted-roots required_v2_signatures must be an integer >= 1, got {req_sigs!r}")
+
+    distinct_roles = data.get("distinct_roles_required", DEFAULT_DISTINCT_ROLES_REQUIRED)
+    if not isinstance(distinct_roles, bool):
+        raise ValueError(f"trusted-roots distinct_roles_required must be a boolean, got {distinct_roles!r}")
+
     indexed: dict[str, dict[str, Any]] = {}
     for entry in signers:
         if isinstance(entry, dict) and isinstance(entry.get("key_id"), str):
@@ -192,24 +250,263 @@ def _load_trusted_roots(path: Path | None) -> dict[str, dict[str, Any]]:
             if not norm.get("public_key_pem") and isinstance(norm.get("public_key_pem_b64"), str):
                 norm["public_key_pem"] = base64.b64decode(norm["public_key_pem_b64"]).decode("utf-8")
             indexed[norm["key_id"]] = norm
-    return indexed
+
+    fulcio_cas: list[Any] = []
+    raw_cas = data.get("fulcio_root_cas") or []
+    if not isinstance(raw_cas, list):
+        raise ValueError("trusted-roots fulcio_root_cas must be a list")
+    for item in raw_cas:
+        if isinstance(item, str) and item.strip():
+            fulcio_cas.append(_load_x509_cert_bytes(item.encode("utf-8")))
+        elif isinstance(item, dict):
+            if item.get("status") is not None and item.get("status") != "ACTIVE":
+                continue
+            pem = item.get("cert_pem") or item.get("pem")
+            if not pem and isinstance(item.get("cert_pem_b64"), str):
+                pem = base64.b64decode(item["cert_pem_b64"]).decode("utf-8")
+            if isinstance(pem, str) and pem.strip():
+                fulcio_cas.append(_load_x509_cert_bytes(pem.encode("utf-8")))
+
+    rekor_keys: dict[str, Any] = {}
+    raw_rekor = data.get("rekor_public_keys") or []
+    if not isinstance(raw_rekor, list):
+        raise ValueError("trusted-roots rekor_public_keys must be a list")
+    if raw_rekor:
+        from cryptography.hazmat.primitives import serialization
+
+        for item in raw_rekor:
+            pem_str: str | None = None
+            declared_log_id: str | None = None
+            if isinstance(item, str) and item.strip():
+                pem_str = item
+            elif isinstance(item, dict):
+                if item.get("status") is not None and item.get("status") != "ACTIVE":
+                    continue
+                pem_str = item.get("public_key_pem")
+                if not pem_str and isinstance(item.get("public_key_pem_b64"), str):
+                    pem_str = base64.b64decode(item["public_key_pem_b64"]).decode("utf-8")
+                if isinstance(item.get("log_id"), str) and item["log_id"].strip():
+                    declared_log_id = item["log_id"].strip().lower()
+            if isinstance(pem_str, str) and pem_str.strip():
+                pub = serialization.load_pem_public_key(pem_str.encode("utf-8"))
+                derived_id = rekor_log_id_from_public_key(pub)
+                if declared_log_id and declared_log_id != derived_id:
+                    raise ValueError(
+                        f"trusted-roots rekor log_id {declared_log_id!r} does not match derived SPKI sha256 {derived_id!r}"
+                    )
+                rekor_keys[derived_id] = pub
+
+    return TrustedRootConfig(
+        signers=indexed,
+        required_v2_signatures=req_sigs,
+        distinct_roles_required=distinct_roles,
+        fulcio_root_cas=fulcio_cas,
+        rekor_public_keys=rekor_keys,
+    )
 
 
-def _verify_crypto_sig(public_key: Any, signature: bytes, pae: bytes) -> None:
+def _load_trusted_roots(path: Path | None) -> dict[str, dict[str, Any]]:
+    return _load_trusted_root_config(path).signers
+
+
+def _verify_crypto_sig(public_key: Any, signature: bytes, data: bytes) -> None:
     from cryptography.hazmat.primitives import hashes
     from cryptography.hazmat.primitives.asymmetric import ec, ed25519
 
     if isinstance(public_key, ed25519.Ed25519PublicKey):
-        public_key.verify(signature, pae)
+        public_key.verify(signature, data)
     elif isinstance(public_key, ec.EllipticCurvePublicKey):
         if isinstance(public_key.curve, ec.SECP256R1):
-            public_key.verify(signature, pae, ec.ECDSA(hashes.SHA256()))
+            public_key.verify(signature, data, ec.ECDSA(hashes.SHA256()))
         elif isinstance(public_key.curve, ec.SECP384R1):
-            public_key.verify(signature, pae, ec.ECDSA(hashes.SHA384()))
+            public_key.verify(signature, data, ec.ECDSA(hashes.SHA384()))
         else:
             raise ValueError(f"unsupported EC curve: {public_key.curve.name}")
     else:
         raise ValueError(f"unsupported public key type: {type(public_key).__name__}")
+
+
+def _cert_validity_window(cert: Any) -> tuple[dt.datetime, dt.datetime]:
+    not_before = getattr(cert, "not_valid_before_utc", None) or cert.not_valid_before.replace(tzinfo=dt.timezone.utc)
+    not_after = getattr(cert, "not_valid_after_utc", None) or cert.not_valid_after.replace(tzinfo=dt.timezone.utc)
+    return not_before, not_after
+
+
+def _is_ca_cert(cert: Any) -> bool:
+    from cryptography import x509
+
+    try:
+        bc = cert.extensions.get_extension_for_class(x509.BasicConstraints).value
+        return bool(bc.ca)
+    except x509.ExtensionNotFound:
+        return False
+
+
+def _verify_x509_chain(
+    leaf_cert: Any,
+    intermediates: list[Any],
+    trusted_cas: list[Any],
+    at_time: dt.datetime | None,
+) -> list[str]:
+    """Cryptographically verify leaf_cert chains to a trusted Fulcio Root CA."""
+    if not trusted_cas:
+        return ["Fulcio verification requires at least one trusted Fulcio Root CA in trusted-roots"]
+    if _is_ca_cert(leaf_cert):
+        return ["Fulcio leaf certificate must not have BasicConstraints CA=true"]
+    if leaf_cert.issuer == leaf_cert.subject:
+        return ["self-signed Fulcio leaf certificate is rejected"]
+
+    current = leaf_cert
+    visited_fps: set[bytes] = set()
+    from cryptography.hazmat.primitives import hashes
+
+    for _depth in range(6):
+        fp = current.fingerprint(hashes.SHA256())
+        if fp in visited_fps:
+            return ["Fulcio X.509 certificate chain contains a cycle"]
+        visited_fps.add(fp)
+
+        # Check direct issuance by any trusted Fulcio Root CA.
+        for ca in trusted_cas:
+            if current.issuer != ca.subject:
+                continue
+            try:
+                current.verify_directly_issued_by(ca)
+            except Exception:
+                continue
+            if at_time is not None:
+                nb, na = _cert_validity_window(ca)
+                if not (nb <= at_time <= na):
+                    return [
+                        f"Rekor integratedTime {at_time.isoformat()} outside Fulcio Root CA validity "
+                        f"[{nb.isoformat()}, {na.isoformat()}]"
+                    ]
+            return []
+
+        # Otherwise walk through an intermediate CA certificate.
+        next_cert = None
+        for inter in intermediates:
+            if not _is_ca_cert(inter):
+                continue
+            if current.issuer != inter.subject:
+                continue
+            try:
+                current.verify_directly_issued_by(inter)
+            except Exception:
+                continue
+            if at_time is not None:
+                nb, na = _cert_validity_window(inter)
+                if not (nb <= at_time <= na):
+                    return [
+                        f"Rekor integratedTime {at_time.isoformat()} outside Fulcio intermediate CA validity "
+                        f"[{nb.isoformat()}, {na.isoformat()}]"
+                    ]
+            next_cert = inter
+            break
+
+        if next_cert is None:
+            break
+        current = next_cert
+
+    return ["Fulcio X.509 certificate chain is not issued by any trusted Fulcio Root CA"]
+
+
+def _verify_rekor_tlog_entry(
+    entry: dict[str, Any],
+    payload_bytes: bytes,
+    pae: bytes,
+    trusted_rekor_keys: dict[str, Any],
+) -> tuple[dt.datetime | None, list[str]]:
+    """Cryptographically verify Rekor signedEntryTimestamp (SET) and payload binding."""
+    errors: list[str] = []
+    ts: dt.datetime | None = None
+
+    integrated = entry.get("integratedTime")
+    if isinstance(integrated, bool) or not isinstance(integrated, (int, str)) or not str(integrated).isdigit():
+        errors.append("tlogEntries[0].integratedTime must be a unix timestamp")
+    else:
+        ts = dt.datetime.fromtimestamp(int(integrated), tz=dt.timezone.utc)
+
+    log_index_raw = entry.get("logIndex")
+    if isinstance(log_index_raw, bool) or not isinstance(log_index_raw, (int, str)) or not str(log_index_raw).isdigit():
+        errors.append("tlogEntries[0].logIndex must be a non-negative integer")
+        log_index = -1
+    else:
+        log_index = int(log_index_raw)
+
+    promise = entry.get("inclusionPromise")
+    set_b64 = promise.get("signedEntryTimestamp") if isinstance(promise, dict) else None
+    set_sig_bytes: bytes | None = None
+    try:
+        set_sig_bytes = _strict_b64decode(set_b64, "tlogEntries[0].inclusionPromise.signedEntryTimestamp")
+    except ValueError as exc:
+        errors.append(str(exc))
+
+    body_b64 = entry.get("canonicalizedBody")
+    body_bytes: bytes | None = None
+    try:
+        body_bytes = _strict_b64decode(body_b64, "tlogEntries[0].canonicalizedBody")
+    except ValueError as exc:
+        errors.append(str(exc))
+
+    if body_bytes is not None:
+        try:
+            body_obj = json.loads(body_bytes.decode("utf-8"))
+        except Exception as exc:
+            errors.append(f"tlogEntries[0].canonicalizedBody is not valid JSON: {exc}")
+            body_obj = None
+        if not isinstance(body_obj, dict):
+            errors.append("tlogEntries[0].canonicalizedBody must decode to a JSON object")
+        else:
+            spec = body_obj.get("spec")
+            expected_payload_sha = raw_sha256(payload_bytes)
+            expected_pae_sha = raw_sha256(pae)
+            bound = False
+            if isinstance(spec, dict):
+                candidates = [
+                    spec.get("payloadHash"),
+                    spec.get("envelopeHash"),
+                    (spec.get("content") or {}).get("payloadHash") if isinstance(spec.get("content"), dict) else None,
+                    (spec.get("content") or {}).get("envelopeHash") if isinstance(spec.get("content"), dict) else None,
+                ]
+                for cand in candidates:
+                    if isinstance(cand, dict) and cand.get("value") in {expected_payload_sha, expected_pae_sha}:
+                        bound = True
+                        break
+            if not bound:
+                errors.append(
+                    "tlogEntries[0].canonicalizedBody does not cryptographically bind DSSE payload/PAE sha256"
+                )
+
+    log_id_hex: str | None = None
+    log_id_obj = entry.get("logId")
+    if isinstance(log_id_obj, dict) and isinstance(log_id_obj.get("keyId"), str):
+        try:
+            log_id_hex = _strict_b64decode(log_id_obj["keyId"], "tlogEntries[0].logId.keyId").hex()
+        except ValueError as exc:
+            errors.append(str(exc))
+    elif isinstance(entry.get("logID"), str) and SHA256_RE.match(entry["logID"].lower()):
+        log_id_hex = entry["logID"].lower()
+    else:
+        errors.append("tlogEntries[0] missing valid logId.keyId or logID")
+
+    if not trusted_rekor_keys:
+        errors.append("Rekor SET verification requires at least one trusted Rekor public key in trusted-roots")
+        return ts, errors
+
+    if log_id_hex and log_id_hex not in trusted_rekor_keys:
+        errors.append(f"Rekor logID {log_id_hex!r} is not in trusted-roots")
+        return ts, errors
+
+    if not errors and set_sig_bytes is not None and isinstance(body_b64, str) and ts is not None and log_id_hex:
+        rekor_pub = trusted_rekor_keys[log_id_hex]
+        set_payload = rekor_set_canonical_payload(body_b64, int(integrated), log_id_hex, log_index)
+        try:
+            _verify_crypto_sig(rekor_pub, set_sig_bytes, set_payload)
+        except Exception as exc:
+            errors.append(f"Rekor signedEntryTimestamp cryptographic verification failed: {exc}")
+
+    return ts, errors
 
 
 def _extract_cert_identity(cert: Any) -> tuple[str | None, list[str]]:
@@ -242,94 +539,170 @@ def _extract_cert_identity(cert: Any) -> tuple[str | None, list[str]]:
     return issuer_val, subjects
 
 
+def _extract_certs_from_material(mat: dict[str, Any]) -> tuple[Any | None, list[Any], list[str]]:
+    """Extract (leaf_cert, intermediates, errors) from a Fulcio verificationMaterial object."""
+    cert_blobs: list[bytes] = []
+    cert_obj = mat.get("certificate")
+    chain_obj = mat.get("x509CertificateChain")
+    if isinstance(cert_obj, dict) and isinstance(cert_obj.get("rawBytes"), str):
+        try:
+            cert_blobs.append(_strict_b64decode(cert_obj["rawBytes"], "certificate.rawBytes"))
+        except ValueError as exc:
+            return None, [], [str(exc)]
+    elif isinstance(chain_obj, dict):
+        certs = chain_obj.get("certificates")
+        if isinstance(certs, list) and certs:
+            for idx, item in enumerate(certs):
+                if not isinstance(item, dict) or not isinstance(item.get("rawBytes"), str):
+                    return None, [], [f"x509CertificateChain.certificates[{idx}].rawBytes invalid"]
+                try:
+                    cert_blobs.append(_strict_b64decode(item["rawBytes"], f"x509CertificateChain[{idx}].rawBytes"))
+                except ValueError as exc:
+                    return None, [], [str(exc)]
+    elif isinstance(mat.get("certificatePem"), str):
+        cert_blobs.append(mat["certificatePem"].encode("utf-8"))
+
+    if not cert_blobs:
+        return None, [], ["verificationMaterial missing Fulcio certificate"]
+
+    parsed: list[Any] = []
+    for idx, blob in enumerate(cert_blobs):
+        try:
+            parsed.append(_load_x509_cert_bytes(blob))
+        except Exception as exc:
+            return None, [], [f"invalid X.509 certificate[{idx}]: {exc}"]
+    return parsed[0], parsed[1:], []
+
+
 def _verify_fulcio_bundle(
     material: dict[str, Any],
     signatures: list[dict[str, Any]],
+    payload_bytes: bytes,
     pae: bytes,
     expected_identity: dict[str, Any],
+    trusted_config: TrustedRootConfig,
 ) -> list[str]:
-    from cryptography import x509
+    from cryptography.hazmat.primitives import hashes
 
     errors: list[str] = []
-    cert_pem_or_der: bytes | None = None
-    cert_obj = material.get("certificate")
-    chain_obj = material.get("x509CertificateChain")
-    if isinstance(cert_obj, dict) and isinstance(cert_obj.get("rawBytes"), str):
-        cert_pem_or_der = _strict_b64decode(cert_obj["rawBytes"], "certificate.rawBytes")
-    elif isinstance(chain_obj, dict):
-        certs = chain_obj.get("certificates")
-        if isinstance(certs, list) and certs and isinstance(certs[0], dict):
-            raw_b64 = certs[0].get("rawBytes")
-            if isinstance(raw_b64, str):
-                cert_pem_or_der = _strict_b64decode(raw_b64, "x509CertificateChain[0].rawBytes")
-    elif isinstance(material.get("certificatePem"), str):
-        cert_pem_or_der = material["certificatePem"].encode("utf-8")
-
-    if cert_pem_or_der is None:
-        return ["verificationMaterial missing Fulcio certificate"]
-
-    try:
-        if b"-----BEGIN CERTIFICATE-----" in cert_pem_or_der:
-            cert = x509.load_pem_x509_certificate(cert_pem_or_der)
-        else:
-            cert = x509.load_der_x509_certificate(cert_pem_or_der)
-    except Exception as exc:
-        return [f"invalid X.509 certificate: {exc}"]
-
-    # Verify Rekor transparency log entry & integratedTime within cert validity window.
-    tlog = material.get("tlogEntries")
-    if not isinstance(tlog, list) or not tlog:
-        errors.append("verificationMaterial missing non-empty tlogEntries (Rekor SET)")
+    signer_materials: list[dict[str, Any]]
+    if isinstance(material.get("signers"), list) and material["signers"]:
+        signer_materials = [m for m in material["signers"] if isinstance(m, dict)]
     else:
-        entry = tlog[0]
-        if not isinstance(entry, dict):
-            errors.append("tlogEntries[0] must be an object")
-        else:
-            promise = entry.get("inclusionPromise")
-            set_b64 = promise.get("signedEntryTimestamp") if isinstance(promise, dict) else None
-            try:
-                _strict_b64decode(set_b64, "tlogEntries[0].inclusionPromise.signedEntryTimestamp")
-            except ValueError as exc:
-                errors.append(str(exc))
-            integrated = entry.get("integratedTime")
-            if not isinstance(integrated, (int, str)) or not str(integrated).isdigit():
-                errors.append("tlogEntries[0].integratedTime must be a unix timestamp")
-            else:
-                ts = dt.datetime.fromtimestamp(int(integrated), tz=dt.timezone.utc)
-                not_before = getattr(cert, "not_valid_before_utc", None) or cert.not_valid_before.replace(tzinfo=dt.timezone.utc)
-                not_after = getattr(cert, "not_valid_after_utc", None) or cert.not_valid_after.replace(tzinfo=dt.timezone.utc)
-                if not (not_before <= ts <= not_after):
-                    errors.append(
-                        f"Rekor integratedTime {ts.isoformat()} outside Fulcio cert validity "
-                        f"[{not_before.isoformat()}, {not_after.isoformat()}]"
-                    )
+        signer_materials = [material]
 
-    # Verify OIDC issuer and SAN subject match approver_identity.
-    cert_issuer, cert_subjects = _extract_cert_identity(cert)
+    valid_signer_ids: set[str] = set()
+    valid_roles: set[str] = set()
+    primary_matched = False
+
     exp_issuer = expected_identity.get("oidc_issuer")
     exp_subject = expected_identity.get("subject_uri")
-    if cert_issuer != exp_issuer:
-        errors.append(f"Fulcio OIDC issuer mismatch: cert={cert_issuer!r} != predicate={exp_issuer!r}")
-    if exp_subject not in cert_subjects:
-        errors.append(f"Fulcio SAN subject mismatch: {exp_subject!r} not in {cert_subjects!r}")
-    for subj in cert_subjects:
-        if _is_forbidden_identity(subj):
-            errors.append(f"Fulcio SAN subject {subj!r} is a forbidden automated/CI identity")
 
-    # Verify DSSE PAE signature with cert public key.
-    sig_verified = False
-    for idx, sig_entry in enumerate(signatures):
-        if not isinstance(sig_entry, dict):
+    for s_idx, smat in enumerate(signer_materials):
+        leaf_cert, intermediates, cert_errs = _extract_certs_from_material(smat)
+        if cert_errs or leaf_cert is None:
+            errors.extend(f"fulcio_signer[{s_idx}]: {e}" for e in cert_errs)
             continue
-        try:
-            sig_bytes = _strict_b64decode(sig_entry.get("sig"), f"signatures[{idx}].sig")
-            _verify_crypto_sig(cert.public_key(), sig_bytes, pae)
-            sig_verified = True
-            break
-        except Exception:
+
+        signer_errs: list[str] = []
+
+        # 1. Verify Rekor transparency log entry SET cryptographically & integratedTime within cert validity.
+        tlog = smat.get("tlogEntries")
+        ts: dt.datetime | None = None
+        if not isinstance(tlog, list) or not tlog:
+            signer_errs.append("verificationMaterial missing non-empty tlogEntries (Rekor SET)")
+        else:
+            entry = tlog[0]
+            if not isinstance(entry, dict):
+                signer_errs.append("tlogEntries[0] must be an object")
+            else:
+                ts, tlog_errs = _verify_rekor_tlog_entry(
+                    entry, payload_bytes, pae, trusted_config.rekor_public_keys
+                )
+                signer_errs.extend(tlog_errs)
+                if ts is not None:
+                    not_before, not_after = _cert_validity_window(leaf_cert)
+                    if not (not_before <= ts <= not_after):
+                        signer_errs.append(
+                            f"Rekor integratedTime {ts.isoformat()} outside Fulcio cert validity "
+                            f"[{not_before.isoformat()}, {not_after.isoformat()}]"
+                        )
+
+        # 2. Verify X.509 certificate chain against trusted Fulcio Root CA(s).
+        chain_errs = _verify_x509_chain(leaf_cert, intermediates, trusted_config.fulcio_root_cas, ts)
+        signer_errs.extend(chain_errs)
+
+        # 3. Verify OIDC issuer and SAN subjects (anti-CI / anti-spoofing).
+        cert_issuer, cert_subjects = _extract_cert_identity(leaf_cert)
+        if not cert_issuer or _is_forbidden_identity(cert_issuer):
+            signer_errs.append(f"Fulcio OIDC issuer {cert_issuer!r} is missing or forbidden")
+        if not cert_subjects:
+            signer_errs.append("Fulcio certificate missing SAN subject")
+        for subj in cert_subjects:
+            if _is_forbidden_identity(subj):
+                signer_errs.append(f"Fulcio SAN subject {subj!r} is a forbidden automated/CI identity")
+
+        if len(signer_materials) == 1:
+            if cert_issuer != exp_issuer:
+                signer_errs.append(
+                    f"Fulcio OIDC issuer mismatch: cert={cert_issuer!r} != predicate={exp_issuer!r}"
+                )
+            if exp_subject not in cert_subjects:
+                signer_errs.append(
+                    f"Fulcio SAN subject mismatch: {exp_subject!r} not in {cert_subjects!r}"
+                )
+
+        if cert_issuer == exp_issuer and exp_subject in cert_subjects:
+            primary_matched = True
+
+        # 4. Verify DSSE PAE signature against this Fulcio certificate's public key.
+        sig_verified = False
+        for idx, sig_entry in enumerate(signatures):
+            if not isinstance(sig_entry, dict):
+                continue
+            try:
+                sig_bytes = _strict_b64decode(sig_entry.get("sig"), f"signatures[{idx}].sig")
+                _verify_crypto_sig(leaf_cert.public_key(), sig_bytes, pae)
+                sig_verified = True
+                break
+            except Exception:
+                continue
+        if not sig_verified:
+            signer_errs.append("DSSE PAE cryptographic signature verification failed against Fulcio certificate")
+
+        if signer_errs:
+            errors.extend(signer_errs)
             continue
-    if not sig_verified:
-        errors.append("DSSE PAE cryptographic signature verification failed against Fulcio certificate")
+
+        cert_fp = leaf_cert.fingerprint(hashes.SHA256()).hex()
+        if cert_fp in valid_signer_ids:
+            errors.append(f"duplicate Fulcio signer certificate {cert_fp[:16]}...")
+            continue
+        valid_signer_ids.add(cert_fp)
+
+        role = smat.get("role")
+        if trusted_config.distinct_roles_required:
+            if not isinstance(role, str) or not role.strip():
+                errors.append(f"fulcio_signer[{s_idx}] missing required non-empty 'role'")
+            else:
+                valid_roles.add(role.strip())
+
+    if not primary_matched:
+        errors.append(
+            f"no verified Fulcio signer matches predicate approver_identity ({exp_issuer!r}, {exp_subject!r})"
+        )
+
+    req_sigs = trusted_config.required_v2_signatures
+    if len(valid_signer_ids) < req_sigs:
+        errors.append(
+            f"insufficient valid distinct signatures: got {len(valid_signer_ids)}, required {req_sigs}"
+        )
+    if trusted_config.distinct_roles_required and len(valid_roles) < req_sigs:
+        errors.append(
+            f"distinct roles threshold not met: got {len(valid_roles)} distinct role(s) "
+            f"({sorted(valid_roles)}), required {req_sigs}"
+        )
+
     return errors
 
 
@@ -337,23 +710,31 @@ def _verify_kms_bundle(
     material: dict[str, Any],
     signatures: list[dict[str, Any]],
     pae: bytes,
-    trusted_roots: dict[str, dict[str, Any]],
+    trusted_config: TrustedRootConfig,
     expected_identity: dict[str, Any],
 ) -> list[str]:
     from cryptography.hazmat.primitives import serialization
 
     errors: list[str] = []
+    trusted_roots = trusted_config.signers
     if not trusted_roots:
         return ["KMS verificationMaterial requires non-empty trusted-roots/approval-signers.json"]
 
     key_hint = material.get("publicKey", {}).get("hint") if isinstance(material.get("publicKey"), dict) else None
-    verified = False
+    valid_key_ids: set[str] = set()
+    valid_roles: set[str] = set()
+    valid_logins: set[str] = set()
+
     for idx, sig_entry in enumerate(signatures):
         if not isinstance(sig_entry, dict):
+            errors.append(f"signatures[{idx}] must be an object")
             continue
-        keyid = sig_entry.get("keyid") or key_hint
+        keyid = sig_entry.get("keyid") or (key_hint if len(signatures) == 1 else None)
         if not isinstance(keyid, str) or keyid not in trusted_roots:
             errors.append(f"signatures[{idx}].keyid {keyid!r} is not in trusted-roots")
+            continue
+        if keyid in valid_key_ids:
+            errors.append(f"duplicate signature from keyid {keyid!r} is not counted toward quorum")
             continue
         signer = trusted_roots[keyid]
         if signer.get("status") != "ACTIVE":
@@ -363,15 +744,17 @@ def _verify_kms_bundle(
         if alg not in ALLOWED_KMS_ALGORITHMS:
             errors.append(f"trusted signer {keyid!r} algorithm {alg!r} not in {sorted(ALLOWED_KMS_ALGORITHMS)}")
             continue
-        pinned_login = signer.get("github_login")
-        if pinned_login != expected_identity.get("github_login"):
-            errors.append(
-                f"trusted signer {keyid!r} github_login={pinned_login!r} "
-                f"does not match predicate={expected_identity.get('github_login')!r}"
-            )
+        signer_issuer = signer.get("oidc_issuer")
+        if isinstance(signer_issuer, str) and signer_issuer.strip() and _is_forbidden_identity(signer_issuer):
+            errors.append(f"trusted signer {keyid!r} has forbidden oidc_issuer {signer_issuer!r}")
             continue
-        if isinstance(pinned_login, str) and _is_forbidden_identity(pinned_login):
-            errors.append(f"trusted signer {keyid!r} has forbidden identity {pinned_login!r}")
+        pinned_login = signer.get("github_login")
+        if not isinstance(pinned_login, str) or not pinned_login.strip() or _is_forbidden_identity(pinned_login):
+            errors.append(f"trusted signer {keyid!r} has missing or forbidden identity {pinned_login!r}")
+            continue
+        role = signer.get("role")
+        if trusted_config.distinct_roles_required and (not isinstance(role, str) or not role.strip()):
+            errors.append(f"trusted signer {keyid!r} missing required non-empty role")
             continue
         pem = signer.get("public_key_pem")
         if not isinstance(pem, str) or not pem.strip():
@@ -381,13 +764,31 @@ def _verify_kms_bundle(
             pub = serialization.load_pem_public_key(pem.encode("utf-8"))
             sig_bytes = _strict_b64decode(sig_entry.get("sig"), f"signatures[{idx}].sig")
             _verify_crypto_sig(pub, sig_bytes, pae)
-            verified = True
-            break
         except Exception as exc:
             errors.append(f"DSSE PAE signature verification failed for keyid {keyid!r}: {exc}")
+            continue
 
-    if not verified and not errors:
-        errors.append("no valid KMS DSSE signature found")
+        valid_key_ids.add(keyid)
+        valid_logins.add(pinned_login)
+        if isinstance(role, str) and role.strip():
+            valid_roles.add(role.strip())
+
+    req_sigs = trusted_config.required_v2_signatures
+    if len(valid_key_ids) < req_sigs:
+        errors.append(
+            f"insufficient valid distinct signatures: got {len(valid_key_ids)}, required {req_sigs}"
+        )
+    if trusted_config.distinct_roles_required and len(valid_roles) < req_sigs:
+        errors.append(
+            f"distinct roles threshold not met: got {len(valid_roles)} distinct role(s) "
+            f"({sorted(valid_roles)}), required {req_sigs}"
+        )
+    expected_login = expected_identity.get("github_login")
+    if valid_key_ids and expected_login not in valid_logins:
+        errors.append(
+            f"no verified KMS signer matches predicate github_login={expected_login!r} "
+            f"(verified logins={sorted(valid_logins)})"
+        )
     return errors
 
 
@@ -395,7 +796,7 @@ def _validate_v2_record(
     root: Path,
     yaml_path: Path,
     data: dict[str, Any],
-    trusted_roots: dict[str, dict[str, Any]],
+    trusted_config: TrustedRootConfig,
 ) -> tuple[list[str], dict[str, Any] | None]:
     errors: list[str] = []
     rel_yaml = yaml_path.relative_to(root).as_posix()
@@ -550,12 +951,14 @@ def _validate_v2_record(
                 if apr_digests.get("sha256") != raw_sha256(yaml_path.read_bytes()):
                     errors.append(f"{rel_yaml}: APR YAML raw sha256 mismatch")
 
-    # Verify cryptographic signature over DSSE PAE.
+    # Verify cryptographic signatures over DSSE PAE.
     pae = dsse_pae(payload_type, payload_bytes)
-    if any(k in material for k in ("certificate", "x509CertificateChain", "certificatePem")):
-        crypto_errors = _verify_fulcio_bundle(material, signatures, pae, identity)
+    if any(k in material for k in ("certificate", "x509CertificateChain", "certificatePem", "signers")):
+        crypto_errors = _verify_fulcio_bundle(
+            material, signatures, payload_bytes, pae, identity, trusted_config
+        )
     elif "publicKey" in material:
-        crypto_errors = _verify_kms_bundle(material, signatures, pae, trusted_roots, identity)
+        crypto_errors = _verify_kms_bundle(material, signatures, pae, trusted_config, identity)
     else:
         crypto_errors = ["verificationMaterial must contain Fulcio certificate or KMS publicKey"]
     errors.extend(f"{rel_yaml}: {err}" for err in crypto_errors)
@@ -614,7 +1017,7 @@ def validate_repository(
 
     roots_file = trusted_roots_path if trusted_roots_path is not None else (root / DEFAULT_TRUSTED_ROOTS)
     try:
-        trusted_roots = _load_trusted_roots(roots_file)
+        trusted_config = _load_trusted_root_config(roots_file)
     except Exception as exc:
         report.errors.append(f"failed to load trusted-roots: {exc}")
         return report
@@ -658,7 +1061,7 @@ def validate_repository(
             report.errors.append(f"{rel}: unsupported schema_version {schema_version!r} (expected 2)")
             continue
 
-        errs, meta = _validate_v2_record(root, yaml_path, data, trusted_roots)
+        errs, meta = _validate_v2_record(root, yaml_path, data, trusted_config)
         if errs:
             report.errors.extend(errs)
         else:
@@ -707,6 +1110,20 @@ def validate_repository(
 # Built-in G1 self-test suite (--self-test)
 # ---------------------------------------------------------------------------
 
+def _sign_pae(private_key: Any, pae: bytes) -> bytes:
+    from cryptography.hazmat.primitives import hashes
+    from cryptography.hazmat.primitives.asymmetric import ec, ed25519
+
+    if isinstance(private_key, ed25519.Ed25519PrivateKey):
+        return private_key.sign(pae)
+    if isinstance(private_key, ec.EllipticCurvePrivateKey):
+        if isinstance(private_key.curve, ec.SECP256R1):
+            return private_key.sign(pae, ec.ECDSA(hashes.SHA256()))
+        if isinstance(private_key.curve, ec.SECP384R1):
+            return private_key.sign(pae, ec.ECDSA(hashes.SHA384()))
+    raise ValueError(f"unsupported private key type: {type(private_key).__name__}")
+
+
 def _build_signed_v2_fixture(
     root: Path,
     private_key: Any,
@@ -718,6 +1135,7 @@ def _build_signed_v2_fixture(
     change_type: str = "INITIAL",
     supersedes: str | None = None,
     write_sidecar: bool = True,
+    extra_signers: list[tuple[Any, str]] | None = None,
 ) -> tuple[Path, Path]:
     doc_path = root / doc_rel
     doc_path.parent.mkdir(parents=True, exist_ok=True)
@@ -771,16 +1189,20 @@ def _build_signed_v2_fixture(
     }
     payload_bytes = json.dumps(statement, sort_keys=True, separators=(",", ":")).encode("utf-8")
     pae = dsse_pae(DSSE_PAYLOAD_TYPE, payload_bytes)
-    sig_bytes = private_key.sign(pae)
+    all_signers: list[tuple[Any, str]] = [(private_key, key_id)]
+    if extra_signers:
+        all_signers.extend(extra_signers)
+    sig_entries = [
+        {"keyid": kid, "sig": base64.b64encode(_sign_pae(pk, pae)).decode("ascii")}
+        for pk, kid in all_signers
+    ]
     bundle = {
         "mediaType": "application/vnd.dev.sigstore.bundle+json;version=0.3",
         "verificationMaterial": {"publicKey": {"hint": key_id}},
         "dsseEnvelope": {
             "payloadType": DSSE_PAYLOAD_TYPE,
             "payload": base64.b64encode(payload_bytes).decode("ascii"),
-            "signatures": [
-                {"keyid": key_id, "sig": base64.b64encode(sig_bytes).decode("ascii")}
-            ],
+            "signatures": sig_entries,
         },
     }
     sidecar_path = yaml_path.with_suffix(".sigstore.json")
@@ -790,25 +1212,57 @@ def _build_signed_v2_fixture(
 
 
 def self_test() -> int:
-    """Run G1 self-test vectors covering all Issue #3334 §7.1 assertions."""
+    """Run G1 self-test vectors covering all Issue #3334 §7.1 assertions (2-of-N distinct roles)."""
     from cryptography.hazmat.primitives import serialization
     from cryptography.hazmat.primitives.asymmetric import ed25519
 
-    priv = ed25519.Ed25519PrivateKey.generate()
-    pub_pem = priv.public_key().public_bytes(
+    priv_owner = ed25519.Ed25519PrivateKey.generate()
+    pub_owner_pem = priv_owner.public_key().public_bytes(
         encoding=serialization.Encoding.PEM,
         format=serialization.PublicFormat.SubjectPublicKeyInfo,
     ).decode("utf-8")
+
+    priv_gov = ed25519.Ed25519PrivateKey.generate()
+    pub_gov_pem = priv_gov.public_key().public_bytes(
+        encoding=serialization.Encoding.PEM,
+        format=serialization.PublicFormat.SubjectPublicKeyInfo,
+    ).decode("utf-8")
+
+    priv_owner_dup = ed25519.Ed25519PrivateKey.generate()
+    pub_owner_dup_pem = priv_owner_dup.public_key().public_bytes(
+        encoding=serialization.Encoding.PEM,
+        format=serialization.PublicFormat.SubjectPublicKeyInfo,
+    ).decode("utf-8")
+
     roots_payload = {
+        "required_v2_signatures": 2,
+        "distinct_roles_required": True,
         "signers": [
             {
                 "key_id": "kms-owner-1",
+                "role": "Owner-I",
                 "github_login": "oahcom",
                 "algorithm": "Ed25519",
                 "status": "ACTIVE",
-                "public_key_pem": pub_pem,
-            }
-        ]
+                "public_key_pem": pub_owner_pem,
+            },
+            {
+                "key_id": "kms-arch-gov-1",
+                "role": "Architecture-Governance",
+                "github_login": "arch-reviewer",
+                "algorithm": "Ed25519",
+                "status": "ACTIVE",
+                "public_key_pem": pub_gov_pem,
+            },
+            {
+                "key_id": "kms-owner-2",
+                "role": "Owner-I",
+                "github_login": "oahcom-backup",
+                "algorithm": "Ed25519",
+                "status": "ACTIVE",
+                "public_key_pem": pub_owner_dup_pem,
+            },
+        ],
     }
     doc_v1 = "---\ndocument_metadata:\n  decision_status: Approved\n---\n\nCanonical body.\n"
     draft_doc = "---\ndocument_metadata:\n  decision_status: Draft\n---\n\nDraft body.\n"
@@ -828,13 +1282,51 @@ def self_test() -> int:
             print(f"G1 self-test PASS: {name} -> {'ACCEPT' if rep.ok else 'REJECT'}")
 
     _run_case(
-        "valid v2 signed record",
+        "valid v2 2-of-N distinct-role signed record",
         True,
-        lambda r: _build_signed_v2_fixture(r, priv, "kms-owner-1", "APR-2026-0044", "09-security-governance/demo.md", doc_v1),
+        lambda r: _build_signed_v2_fixture(
+            r,
+            priv_owner,
+            "kms-owner-1",
+            "APR-2026-0048",
+            "09-security-governance/demo.md",
+            doc_v1,
+            extra_signers=[(priv_gov, "kms-arch-gov-1")],
+        ),
+    )
+
+    _run_case(
+        "single signature rejected under 2-of-N quorum",
+        False,
+        lambda r: _build_signed_v2_fixture(
+            r, priv_owner, "kms-owner-1", "APR-2026-0048", "09-security-governance/demo.md", doc_v1
+        ),
+    )
+
+    _run_case(
+        "two same-role signatures rejected under distinct_roles_required",
+        False,
+        lambda r: _build_signed_v2_fixture(
+            r,
+            priv_owner,
+            "kms-owner-1",
+            "APR-2026-0048",
+            "09-security-governance/demo.md",
+            doc_v1,
+            extra_signers=[(priv_owner_dup, "kms-owner-2")],
+        ),
     )
 
     def _tamper_frontmatter(r: Path) -> None:
-        _build_signed_v2_fixture(r, priv, "kms-owner-1", "APR-2026-0044", "09-security-governance/demo.md", doc_v1)
+        _build_signed_v2_fixture(
+            r,
+            priv_owner,
+            "kms-owner-1",
+            "APR-2026-0048",
+            "09-security-governance/demo.md",
+            doc_v1,
+            extra_signers=[(priv_gov, "kms-arch-gov-1")],
+        )
         p = r / "09-security-governance/demo.md"
         p.write_text(doc_v1.replace("Approved", "ApproveX"), encoding="utf-8")
 
@@ -844,7 +1336,13 @@ def self_test() -> int:
         "missing sigstore sidecar rejected",
         False,
         lambda r: _build_signed_v2_fixture(
-            r, priv, "kms-owner-1", "APR-2026-0044", "09-security-governance/demo.md", doc_v1, write_sidecar=False
+            r,
+            priv_owner,
+            "kms-owner-1",
+            "APR-2026-0048",
+            "09-security-governance/demo.md",
+            doc_v1,
+            write_sidecar=False,
         ),
     )
 
@@ -852,23 +1350,53 @@ def self_test() -> int:
         "forged approver with untrusted key rejected",
         False,
         lambda r: _build_signed_v2_fixture(
-            r, ed25519.Ed25519PrivateKey.generate(), "kms-forged", "APR-2026-0044", "09-security-governance/demo.md", doc_v1
+            r,
+            ed25519.Ed25519PrivateKey.generate(),
+            "kms-forged",
+            "APR-2026-0048",
+            "09-security-governance/demo.md",
+            doc_v1,
+            extra_signers=[(priv_gov, "kms-arch-gov-1")],
         ),
     )
 
     def _dup_initial(r: Path) -> None:
-        _build_signed_v2_fixture(r, priv, "kms-owner-1", "APR-2026-0044", "09-security-governance/demo.md", doc_v1)
-        _build_signed_v2_fixture(r, priv, "kms-owner-1", "APR-2026-0045", "09-security-governance/demo.md", doc_v1)
+        _build_signed_v2_fixture(
+            r,
+            priv_owner,
+            "kms-owner-1",
+            "APR-2026-0048",
+            "09-security-governance/demo.md",
+            doc_v1,
+            extra_signers=[(priv_gov, "kms-arch-gov-1")],
+        )
+        _build_signed_v2_fixture(
+            r,
+            priv_owner,
+            "kms-owner-1",
+            "APR-2026-0049",
+            "09-security-governance/demo.md",
+            doc_v1,
+            extra_signers=[(priv_gov, "kms-arch-gov-1")],
+        )
 
     _run_case("duplicate INITIAL rejected", False, _dup_initial)
 
     def _tampered_draft(r: Path) -> None:
-        _build_signed_v2_fixture(r, priv, "kms-owner-1", "APR-2026-0044", "09-security-governance/draft.md", draft_doc)
+        _build_signed_v2_fixture(
+            r,
+            priv_owner,
+            "kms-owner-1",
+            "APR-2026-0048",
+            "09-security-governance/draft.md",
+            draft_doc,
+            extra_signers=[(priv_gov, "kms-arch-gov-1")],
+        )
         (r / "09-security-governance/draft.md").write_text(draft_doc + "tampered\n", encoding="utf-8")
 
     _run_case("corrupted Draft document APR not skipped", False, _tampered_draft)
 
-    print("ALL G1 SELF-TESTS PASSED (6/6)")
+    print("ALL G1 SELF-TESTS PASSED (8/8)")
     return 0
 
 

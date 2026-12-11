@@ -11,28 +11,33 @@
     "coordinator session",
     "github-actions[bot]"
   ],
+  "forbidden_oidc_issuers": [
+    "https://token.actions.githubusercontent.com"
+  ],
   "required_v2_signatures": 2,
   "distinct_roles_required": true,
+  "fulcio_root_cas": [],
+  "rekor_public_keys": [],
   "signers": [
     {
       "key_id": "owner-i-ed25519-v1",
       "role": "Owner-I",
       "github_login": "oahcom",
-      "oidc_issuer": "https://token.actions.githubusercontent.com",
+      "oidc_issuer": "https://github.com/login/oauth",
       "subject_uri": "https://github.com/oahcom",
       "algorithm": "Ed25519",
-      "status": "ACTIVE",
-      "public_key_pem_b64": "LS0tLS1CRUdJTiBQVUJMSUMgS0VZLS0tLS0KTUNvd0JRWURLMlZ3QXlFQThhM3J3b1Z1cEJxQnF3b0Z1cEJxQnF3b0Z1cEJxQnF3b0Z1cEJxQnF3b0E9Ci0tLS0tRU5EIFBVQkxJQyBLRVktLS0tLQo="
+      "status": "PENDING_KEY_CEREMONY",
+      "public_key_pem": null
     },
     {
       "key_id": "arch-gov-ed25519-v1",
       "role": "Architecture-Governance",
       "github_login": "oahcom",
-      "oidc_issuer": "https://token.actions.githubusercontent.com",
-      "subject_uri": "https://github.com/oahcom/AiMemoryBrainArchitecture",
+      "oidc_issuer": "https://github.com/login/oauth",
+      "subject_uri": "https://github.com/oahcom",
       "algorithm": "Ed25519",
-      "status": "ACTIVE",
-      "public_key_pem_b64": "LS0tLS1CRUdJTiBQVUJMSUMgS0VZLS0tLS0KTUNvd0JRWURLMlZ3QXlFQThhM3J3b1Z1cEJxQnF3b0Z1cEJxQnF3b0Z1cEJxQnF3b0Z1cEJxQnF3b0E9Ci0tLS0tRU5EIFBVQkxJQyBLRVktLS0tLQo="
+      "status": "PENDING_KEY_CEREMONY",
+      "public_key_pem": null
     }
   ]
 }

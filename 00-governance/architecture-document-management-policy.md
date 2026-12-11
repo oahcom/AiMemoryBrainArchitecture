@@ -227,7 +227,7 @@ For `schema_version: 2` privileged approval records (`09-security-governance/app
 1. **DSSE PAE & in-toto Statement v1**: The sidecar MUST carry a DSSE envelope with `payloadType: "application/vnd.in-toto+json"` signed over PAE (`DSSEv1 <len(type)> <type> <len(payload)> <payload>`), containing an in-toto Statement v1 (`_type: "https://in-toto.io/Statement/v1"`, `predicateType: "https://aimba.oahcom.dev/attestations/approval-record/v2"`).
 2. **Triple Subject Digest Binding**: `subject[0].digest` MUST bind `sha256` (full raw `.yaml` bytes, blocking frontmatter tampering), `aimba_canonical_body_sha256` (target document `body_hash()`), and `gitBlob`.
 3. **Identity, DAG & Fail-Closed Rules**: `predicate.approver_identity` MUST specify `{oidc_issuer, subject_uri, github_login}` and MUST NOT use proxy/CI identities (`coordinator session`, `github-actions[bot]`). `change_type` ∈ `{INITIAL, AMEND, REVOKE}`; duplicate `INITIAL` per `document_path` and cycles/orphans in `supersedes` MUST fail closed; missing `.sigstore.json` sidecars or `Draft` target documents MUST fail closed.
-4. **v1→v2 Staged Compatibility**: Existing `schema_version: 1` records (`APR-2026-0001..0043.yaml`) remain grandfathered in default staged mode (`LEGACY_V1_GRANDFATHERED`) until Owner key-ceremony re-signing, and fail closed under `--strict-v2`.
+4. **v1→v2 Staged Compatibility**: Existing `schema_version: 1` records (`APR-2026-0001..0047.yaml`) remain grandfathered in default staged mode (`LEGACY_V1_GRANDFATHERED`) until Owner key-ceremony re-signing, and fail closed under `--strict-v2`.
 
 ### 4.2 Evidence verification / 证据核验
 
