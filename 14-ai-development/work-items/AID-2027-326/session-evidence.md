@@ -50,7 +50,7 @@ document_metadata:
 AID-2027-326 — Standalone pure-architecture contract and 1:1 bilingual mirrors for Issue #3118 (`docs/purearch-3118-sqlite-intent-lease-fencing`) targeting `release/2026-12-10`.
 
 ## Session role / use case
-AI-assisted pure-architecture authoring, 1:1 EN/ZH mirror synchronization (`Source revision: 2b5891ad172a5adf6b5c6e4f7a6fde7a175ee205`), `AID-2027-326` claim registration, and local 4-gate verification.
+AI-assisted pure-architecture authoring, 1:1 EN/ZH mirror synchronization (`Source revision: fec9f15e3d22fbd70098d24a0bb06e4200311235`), `AID-2027-326` claim registration, and local 4-gate verification.
 
 ## Session identity
 implementing_ai_session: NOT_EXPOSED_BY_PLATFORM
