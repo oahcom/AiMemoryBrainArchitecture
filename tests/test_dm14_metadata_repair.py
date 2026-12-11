@@ -34,6 +34,8 @@ def _make_doc(
     archived_date: str = "null",
     include_bad_bilingual: bool = False,
     bilingual_block: str | None = None,
+    open_delim: str = "---\n",
+    close_delim: str = "---\n",
 ) -> str:
     bc_block = ""
     if bilingual_block is not None:
@@ -47,7 +49,7 @@ def _make_doc(
             "    mirrors: []\n"
         )
     return (
-        "---\n"
+        f"{open_delim}"
         "document_metadata:\n"
         '  steward: "E Owner / Architecture Governance"\n'
         '  domain: "memory-compiler"\n'
@@ -88,7 +90,7 @@ def _make_doc(
         "    canonical_conflict_resolution: null\n"
         '    normative_status: "Normative"\n'
         f"{bc_block}"
-        "---\n"
+        f"{close_delim}"
         f"{body}"
     )
 
@@ -118,7 +120,7 @@ def _init_repo(tmp: Path, base_files: dict[str, str], head_files: dict[str, str 
     for rel, content in base_files.items():
         path = root / rel
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(content, encoding="utf-8")
+        path.write_bytes(content.encode("utf-8"))
     _git(root, "add", ".")
     _git(root, "commit", "-m", "base")
     base_sha = _git(root, "rev-parse", "HEAD")
@@ -129,7 +131,7 @@ def _init_repo(tmp: Path, base_files: dict[str, str], head_files: dict[str, str 
             path.unlink()
         else:
             path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(content, encoding="utf-8")
+            path.write_bytes(content.encode("utf-8"))
     _git(root, "add", "-A")
     _git(root, "commit", "-m", "head")
     return root, base_sha
@@ -403,6 +405,166 @@ class TestDm14FrontmatterMetadataRepair(unittest.TestCase):
             errors = gate.historical_archive_change_errors(root, base_sha)
             self.assertEqual(len(errors), 1)
             self.assertIn("DM-14 historical-archive content is frozen", errors[0])
+
+    def test_pruning_only_invalid_mirror_in_mixed_list_passes_dm14(self) -> None:
+        """Pruning only the DM-12-flagged invalid mirror while keeping valid mirrors passes."""
+        with tempfile.TemporaryDirectory() as td:
+            missing_mirror = "docs/en/04-memory-compiler/missing-mirror.md"
+            base_source_bc = (
+                "  bilingual_counterpart:\n"
+                f'    en: "{MIRROR_EN_REL}"\n'
+                f'    zh-CN: "{MIRROR_ZH_REL}"\n'
+                "    mirrors:\n"
+                f'      - "{MIRROR_EN_ALT_REL}"\n'
+                f'      - "{missing_mirror}"\n'
+            )
+            head_source_bc = (
+                "  bilingual_counterpart:\n"
+                f'    en: "{MIRROR_EN_REL}"\n'
+                f'    zh-CN: "{MIRROR_ZH_REL}"\n'
+                "    mirrors:\n"
+                f'      - "{MIRROR_EN_ALT_REL}"\n'
+            )
+            mirror_en_bc = (
+                "  bilingual_counterpart:\n"
+                f'    source: "{HIST_REL}"\n'
+                f'    zh-CN: "{MIRROR_ZH_REL}"\n'
+                "    mirrors: []\n"
+            )
+            mirror_zh_bc = (
+                "  bilingual_counterpart:\n"
+                f'    source: "{HIST_REL}"\n'
+                f'    en: "{MIRROR_EN_REL}"\n'
+                "    mirrors: []\n"
+            )
+            base = {
+                HIST_REL: _make_doc(body=BODY_EN, bilingual_block=base_source_bc),
+                MIRROR_EN_REL: _make_doc(body=BODY_EN, bilingual_block=mirror_en_bc),
+                MIRROR_EN_ALT_REL: _make_doc(body=BODY_EN, bilingual_block=mirror_en_bc),
+                MIRROR_ZH_REL: _make_doc(body=BODY_ZH, bilingual_block=mirror_zh_bc),
+            }
+            head = {
+                HIST_REL: _make_doc(body=BODY_EN, bilingual_block=head_source_bc),
+                MIRROR_EN_REL: _make_doc(body=BODY_EN, bilingual_block=mirror_en_bc),
+                MIRROR_EN_ALT_REL: _make_doc(body=BODY_EN, bilingual_block=mirror_en_bc),
+                MIRROR_ZH_REL: _make_doc(body=BODY_ZH, bilingual_block=mirror_zh_bc),
+            }
+            root, base_sha = _init_repo(Path(td), base, head)
+            self.assertEqual(gate.historical_archive_change_errors(root, base_sha), [])
+
+    def test_pruning_valid_mirror_alongside_invalid_mirror_fails_dm14(self) -> None:
+        """Deleting an unflagged valid mirror alongside an invalid mirror must fail DM-14."""
+        with tempfile.TemporaryDirectory() as td:
+            missing_mirror = "docs/en/04-memory-compiler/missing-mirror.md"
+            base_source_bc = (
+                "  bilingual_counterpart:\n"
+                f'    en: "{MIRROR_EN_REL}"\n'
+                f'    zh-CN: "{MIRROR_ZH_REL}"\n'
+                "    mirrors:\n"
+                f'      - "{MIRROR_EN_ALT_REL}"\n'
+                f'      - "{missing_mirror}"\n'
+            )
+            head_source_bc = (
+                "  bilingual_counterpart:\n"
+                f'    en: "{MIRROR_EN_REL}"\n'
+                f'    zh-CN: "{MIRROR_ZH_REL}"\n'
+                "    mirrors: []\n"
+            )
+            mirror_en_bc = (
+                "  bilingual_counterpart:\n"
+                f'    source: "{HIST_REL}"\n'
+                f'    zh-CN: "{MIRROR_ZH_REL}"\n'
+                "    mirrors: []\n"
+            )
+            mirror_zh_bc = (
+                "  bilingual_counterpart:\n"
+                f'    source: "{HIST_REL}"\n'
+                f'    en: "{MIRROR_EN_REL}"\n'
+                "    mirrors: []\n"
+            )
+            base = {
+                HIST_REL: _make_doc(body=BODY_EN, bilingual_block=base_source_bc),
+                MIRROR_EN_REL: _make_doc(body=BODY_EN, bilingual_block=mirror_en_bc),
+                MIRROR_EN_ALT_REL: _make_doc(body=BODY_EN, bilingual_block=mirror_en_bc),
+                MIRROR_ZH_REL: _make_doc(body=BODY_ZH, bilingual_block=mirror_zh_bc),
+            }
+            # Even if MIRROR_EN_ALT_REL is also detached so HEAD has 0 DM-12 errors,
+            # dropping the valid mirror entry from HIST_REL must be rejected.
+            head = {
+                HIST_REL: _make_doc(body=BODY_EN, bilingual_block=head_source_bc),
+                MIRROR_EN_REL: _make_doc(body=BODY_EN, bilingual_block=mirror_en_bc),
+                MIRROR_EN_ALT_REL: _make_doc(body=BODY_EN),
+                MIRROR_ZH_REL: _make_doc(body=BODY_ZH, bilingual_block=mirror_zh_bc),
+            }
+            root, base_sha = _init_repo(Path(td), base, head)
+            errors = gate.historical_archive_change_errors(root, base_sha)
+            self.assertEqual(len(errors), 1)
+            self.assertIn("DM-14 historical-archive content is frozen", errors[0])
+
+    def test_closing_delimiter_swap_dashes_to_dots_fails_dm14(self) -> None:
+        """Swapping front-matter closing delimiter from --- to ... must fail DM-14."""
+        with tempfile.TemporaryDirectory() as td:
+            base = {
+                HIST_REL: _make_doc(
+                    body=BODY_EN,
+                    archival_reason_key="archived_reason",
+                    archival_reference_key="archived_reference",
+                    close_delim="---\n",
+                ),
+            }
+            head = {HIST_REL: _make_doc(body=BODY_EN, close_delim="...\n")}
+            root, base_sha = _init_repo(Path(td), base, head)
+            errors = gate.historical_archive_change_errors(root, base_sha)
+            self.assertEqual(len(errors), 1)
+            self.assertIn("DM-14 historical-archive content is frozen", errors[0])
+
+    def test_delimiter_trailing_space_fails_dm14(self) -> None:
+        """Adding trailing space to opening or closing delimiter line must fail DM-14."""
+        for open_delim, close_delim in (("--- \n", "---\n"), ("---\n", "--- \n")):
+            with self.subTest(open_delim=open_delim, close_delim=close_delim):
+                with tempfile.TemporaryDirectory() as td:
+                    base = {
+                        HIST_REL: _make_doc(
+                            body=BODY_EN,
+                            archival_reason_key="archived_reason",
+                            archival_reference_key="archived_reference",
+                        ),
+                    }
+                    head = {
+                        HIST_REL: _make_doc(
+                            body=BODY_EN,
+                            open_delim=open_delim,
+                            close_delim=close_delim,
+                        ),
+                    }
+                    root, base_sha = _init_repo(Path(td), base, head)
+                    errors = gate.historical_archive_change_errors(root, base_sha)
+                    self.assertEqual(len(errors), 1)
+                    self.assertIn("DM-14 historical-archive content is frozen", errors[0])
+
+    def test_delimiter_crlf_vs_lf_fails_dm14(self) -> None:
+        """Changing opening or closing delimiter line ending (LF -> CRLF) must fail DM-14."""
+        for open_delim, close_delim in (("---\r\n", "---\n"), ("---\n", "---\r\n")):
+            with self.subTest(open_delim=open_delim, close_delim=close_delim):
+                with tempfile.TemporaryDirectory() as td:
+                    base = {
+                        HIST_REL: _make_doc(
+                            body=BODY_EN,
+                            archival_reason_key="archived_reason",
+                            archival_reference_key="archived_reference",
+                        ),
+                    }
+                    head = {
+                        HIST_REL: _make_doc(
+                            body=BODY_EN,
+                            open_delim=open_delim,
+                            close_delim=close_delim,
+                        ),
+                    }
+                    root, base_sha = _init_repo(Path(td), base, head)
+                    errors = gate.historical_archive_change_errors(root, base_sha)
+                    self.assertEqual(len(errors), 1)
+                    self.assertIn("DM-14 historical-archive content is frozen", errors[0])
 
 
 if __name__ == "__main__":

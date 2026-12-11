@@ -44,18 +44,25 @@ _BILINGUAL_REMOVAL_ERROR_TOKENS: tuple[str, ...] = (
 )
 
 
-def split_closed_frontmatter(text: str) -> tuple[str, str] | None:
-    """Return ``(frontmatter_body, raw_body_after_closing_delimiter)`` or None.
+def split_closed_frontmatter(text: str) -> tuple[str, str, str, str] | None:
+    """Return ``(open_delim, frontmatter_body, close_delim, raw_body)`` or None.
 
-    Preserves exact line endings and blank lines in ``raw_body`` so callers can
-    verify strict byte-for-byte body immutability.
+    Preserves exact raw opening and closing delimiter lines (including exact
+    delimiter characters, trailing whitespace, and line endings) as well as
+    exact line endings and blank lines in ``raw_body`` so callers can verify
+    strict byte-for-byte immutability.
     """
     lines = text.splitlines(keepends=True)
     if not lines or lines[0].strip() != "---":
         return None
     for idx in range(1, len(lines)):
         if lines[idx].strip() in ("---", "..."):
-            return "".join(lines[1:idx]), "".join(lines[idx + 1 :])
+            return (
+                lines[0],
+                "".join(lines[1:idx]),
+                lines[idx],
+                "".join(lines[idx + 1 :]),
+            )
     return None
 
 
@@ -130,12 +137,90 @@ def _archival_is_key_repair_only(base_archival: object, head_archival: object) -
     return renamed and head_archival == expected
 
 
-def _is_strict_subsequence(smaller: list, larger: list) -> bool:
-    """Return True iff ``smaller`` is a strict order-preserving subsequence of ``larger``."""
-    if len(smaller) >= len(larger):
+def _removed_subsequence_entries(
+    base_items: list, head_items: list
+) -> list[tuple[int, object]] | None:
+    """Return ``(index, value)`` pairs removed from ``base_items`` to yield ``head_items``.
+
+    Returns ``None`` unless ``head_items`` is a strict order-preserving
+    subsequence of ``base_items``. Matches greedily left-to-right so kept
+    entries preserve earliest occurrences (e.g. keeping the first valid copy
+    when pruning a duplicate entry).
+    """
+    if len(head_items) >= len(base_items):
+        return None
+    removed: list[tuple[int, object]] = []
+    head_idx = 0
+    for base_idx, item in enumerate(base_items):
+        if head_idx < len(head_items) and item == head_items[head_idx]:
+            head_idx += 1
+        else:
+            removed.append((base_idx, item))
+    if head_idx != len(head_items):
+        return None
+    return removed
+
+
+def _normalize_rel_entry(value: object) -> str | None:
+    """Normalize a single leading ``./`` prefix on a string path."""
+    if not isinstance(value, str) or not value:
+        return None
+    return value.removeprefix("./") if value.startswith("./") else value
+
+
+def _mirror_entry_flagged_as_invalid(
+    rel: str,
+    idx: int,
+    entry: object,
+    *,
+    base_bc: dict,
+    head_mirrors: list,
+    base_dm02: list[str],
+    base_dm12: list[str],
+) -> bool:
+    """Return True iff ``mirrors[idx]`` (``entry``) is explicitly flagged by DM-02/DM-12."""
+    idx_token = f"bilingual_counterpart.mirrors[{idx}]"
+    if any(idx_token in e for e in base_dm02):
+        return True
+    if any(e == f"DM-12 {rel}: {idx_token} points to itself" for e in base_dm12):
+        return True
+
+    target = _normalize_rel_entry(entry)
+    if target is None:
         return False
-    it = iter(larger)
-    return all(any(item == elem for elem in it) for item in smaller)
+
+    exact_errors = {
+        f"DM-12 {rel}: bilingual_counterpart.mirrors entry must point under docs/en/ or docs/zh-CN/, got {target}",
+        f"DM-12 {rel}: counterpart {target} is not a regular repository file",
+        f"DM-12 {rel}: counterpart {target} is reached through a symlinked parent",
+        f"DM-12 {rel}: counterpart {target} exists but carries no document_metadata, so parity cannot be verified",
+        f"DM-12 {rel}: both a document and its mirror claim Canonical ({target})",
+    }
+    dup_error = f"DM-12 {rel}: counterpart {target} is declared more than once"
+    rel_prefix = f"DM-12 {rel}: "
+    arrow_prefixes = (f"DM-12 {rel} -> {target}: ", f"DM-12 {rel} <-> {target}: ")
+    disagree_token = f" disagrees with {target} ("
+
+    for err in base_dm12:
+        if err in exact_errors:
+            return True
+        if err.startswith(arrow_prefixes):
+            return True
+        if err.startswith(rel_prefix) and disagree_token in err:
+            return True
+        if err == dup_error:
+            remaining_targets = {
+                t
+                for t in (
+                    _normalize_rel_entry(base_bc.get("en")),
+                    _normalize_rel_entry(base_bc.get("zh-CN")),
+                    *(_normalize_rel_entry(m) for m in head_mirrors),
+                )
+                if t is not None
+            }
+            if target in remaining_targets:
+                return True
+    return False
 
 
 def _bilingual_counterpart_is_repair_only(
@@ -199,17 +284,24 @@ def _bilingual_counterpart_is_repair_only(
     if base_bc.get("mirrors") != head_bc.get("mirrors"):
         if "mirrors" not in base_bc or "mirrors" not in head_bc:
             return False
-        has_mirrors_err = any("bilingual_counterpart.mirrors" in e for e in rel_dm12) or any(
-            "bilingual_counterpart.mirrors" in e for e in base_dm02
-        )
-        if not has_mirrors_err:
-            return False
         base_mirrors = base_bc["mirrors"]
         head_mirrors = head_bc["mirrors"]
         if not isinstance(base_mirrors, list) or not isinstance(head_mirrors, list):
             return False
-        if not _is_strict_subsequence(head_mirrors, base_mirrors):
+        removed_entries = _removed_subsequence_entries(base_mirrors, head_mirrors)
+        if not removed_entries:
             return False
+        for idx, entry in removed_entries:
+            if not _mirror_entry_flagged_as_invalid(
+                rel,
+                idx,
+                entry,
+                base_bc=base_bc,
+                head_mirrors=head_mirrors,
+                base_dm02=base_dm02,
+                base_dm12=base_dm12,
+            ):
+                return False
         repaired = True
 
     return repaired
@@ -287,8 +379,10 @@ def is_frontmatter_metadata_repair(
     head_split = split_closed_frontmatter(head_text)
     if base_split is None or head_split is None:
         return False
-    base_fm, base_body = base_split
-    head_fm, head_body = head_split
+    base_open, base_fm, base_close, base_body = base_split
+    head_open, head_fm, head_close, head_body = head_split
+    if base_open != head_open or base_close != head_close:
+        return False
     if base_body != head_body:
         return False
     if _frontmatter_prefix(base_fm) != _frontmatter_prefix(head_fm):
