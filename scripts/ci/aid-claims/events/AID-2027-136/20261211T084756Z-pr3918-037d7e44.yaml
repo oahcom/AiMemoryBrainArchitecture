@@ -1,0 +1,12 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261211T084756Z-pr3918-037d7e44
+work_item_id: AID-2027-136
+actor: oahcom
+created_at: '2026-12-11T08:47:56Z'
+reason: 'Rollup PR #3918 absorbs closed predecessor PR claim (Track CH27)'
+related_pr: 3918
+claim_ref_sha: 11f980c3db48c9dff4e7d79177a47160871884e0
+issue_number: null
+source_branch: docs/sr15-01-commit-cursor-3335-3096
+repository: oahcom/AiMemoryBrainArchitecture
