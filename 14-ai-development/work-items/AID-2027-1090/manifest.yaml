@@ -12,8 +12,8 @@ attribution: "User-authorized AI-assisted authoring of standalone Domain Model c
 date: "2026-12-12"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-12
-base_commit_sha: "c72d25639571977d978ce85e9683b10e2ee5b4bd"
-pull_request: null
+base_commit_sha: "f94672bc821368861de3e97bbacef293c9b67efd"
+pull_request: 4007
 scope:
   objective: "Define canonical semantic authority, field ownership, cardinality, consistency invariants, authorization, and Forget closure between MemorySource and Provenance.source_edges (Closes #1168)."
   in_scope:
@@ -35,7 +35,7 @@ evidence:
 documentation:
   - path: "02-domain-model/memory-source-provenance-contract.md"
     relationship: design
-    blob_sha: "831ae4d42b1fd11f99557043bf8084e3e13a9c47"
+    blob_sha: "b6248e6c4efdece804788ab636d235aee1733e4d"
   - path: "docs/en/02-domain-model/memory-source-provenance-contract.md"
     relationship: design
   - path: "docs/zh-CN/02-domain-model/memory-source-provenance-contract.md"
@@ -56,12 +56,12 @@ session_evidence:
   - role: "Worker session for Issue #1168 (AID-2027-1090) standalone bilingual domain-model contract."
     issue_refs:
       - "#1168"
-    implementing_ai_session: "c3-arch-1168-7f791e8e-79e2-45f6-9b03-5453c7dfbc92"
+    implementing_ai_session: "NOT_EXPOSED_BY_PLATFORM"
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-1090/prompt-v1.md"
     executed_prompt_sha256: "99b26dca95bcc6eb39cacd8e5bbe03199b8d94050e37b01126162642f384f3ae"
     executed_prompt_bytes: 918
     executed_prompt_provenance: VERIFIED
-    session_reference_status: RECORDED
+    session_reference_status: NOT_RECORDED
     session_evidence_ref: "14-ai-development/work-items/AID-2027-1090/session-evidence.md"
 prompt_file: "14-ai-development/work-items/AID-2027-1090/prompt-v1.md"
 prompt_sha256: "99b26dca95bcc6eb39cacd8e5bbe03199b8d94050e37b01126162642f384f3ae"
@@ -74,7 +74,7 @@ prompt_provenance: VERIFIED
 review:
   required: true
   status: PENDING
-  implementation_identity: "c3-arch-1168-7f791e8e-79e2-45f6-9b03-5453c7dfbc92"
+  implementation_identity: "NOT_EXPOSED_BY_PLATFORM"
   reviewer_identity: NOT_ASSIGNED
   evidence_refs:
     - "14-ai-development/work-items/AID-2027-1090/session-evidence.md"

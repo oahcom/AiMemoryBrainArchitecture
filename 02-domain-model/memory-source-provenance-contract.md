@@ -53,7 +53,7 @@ document_metadata:
 ## 1. Semantic Relationship and Authoritative Source of Truth
 
 1. **`Provenance` (`Provenance.source_edges[]`) is the sole canonical derivation-lineage authority** for every `source -> derived_target` relationship across `MemoryVersion`, `ClaimRevision`, `RelationRevision`, `FactRevision`, and `ContextVersion`.
-2. **`MemorySource` is a canonical constrained specialization (bound attribution projection and typed locator anchor)** over a single backing `Provenance.source_edges[]` entry. It is **not** an independent competing lineage graph.
+2. **`MemorySource` is a canonical constrained specialization** over a single backing `Provenance.source_edges[]` entry, re-stating only `role`, `source_ref`, and `memory_source_id` (aligned with `#1168` Owner Decision C1 #4 and `crates/memory-domain/src/lib.rs:394`). It is **not** an independent competing lineage graph and does not own separate locator, Scope, time, availability, or digest authority.
 3. Every `MemorySource` MUST carry an immutable `provenance_edge_ref = (provenance_id, edge_index)` binding it to its authoritative `Provenance.source_edges[]` entry.
 
 ## 2. Authoritative Field Ownership Matrix
@@ -61,20 +61,20 @@ document_metadata:
 | Field Group | Authoritative Carrier | Mirror / Specialized Carrier | Conflict Resolution Rule |
 | --- | --- | --- | --- |
 | Lineage identity (`provenance_id`, `target_ref`, `derivation_kind`, `method_version`, `derived_at`, `input_digests`, `parent_provenance_refs`) | `Provenance` | Referenced via `MemorySource.provenance_edge_ref` | `Provenance` is authoritative; divergent copies fail closed |
-| Edge identity (`source_ref` exact versioned ID, `source_role`, `edge_order`) | `Provenance.source_edges[edge_index]` | Denormalized read-through fields on `MemorySource` | `Provenance.source_edges` wins; mismatch rejects write/read with `MEMORY_SOURCE_PROVENANCE_DIVERGENCE` |
-| Attribution anchor (`memory_source_id`, `locator_spans[]`, `locator_uri`, `created_at`) | `MemorySource` | Not required on `Provenance` | Owned by `MemorySource` subject to `provenance_edge_ref` binding |
-| Visibility & availability (`scope_refs`, `availability_state`) | Jointly constrained by `Provenance` target/source Scope and `ForgetOperation` state | Enforced on `MemorySource` read/query paths | `MemorySource.scope_refs` MUST be a subset of authorized target/source Scopes; Forget state cascades atomically from `Provenance` |
+| Edge identity & restated fields (`source_ref` exact versioned ID, `target_ref`, `role` / `source_role`, `edge_order`) | `Provenance.source_edges[edge_index]` | `MemorySource` re-states only `role`, `source_ref`, and `memory_source_id` | `Provenance.source_edges` wins; mismatch rejects write/read with `MEMORY_SOURCE_PROVENANCE_DIVERGENCE` |
+| Edge locator, time & digest (`locator_spans[]`, `locator_uri`, `time` / `created_at`, `digest`) | `Provenance.source_edges[edge_index]` | Not owned by `MemorySource` (`MemorySource` re-states only `role`, `source_ref`, `memory_source_id`) | Carried authoritatively on `Provenance.source_edges`; any divergent projection fails closed |
+| Edge visibility & availability (`Scope` / `scope_refs`, `availability` / `availability_state`) | `Provenance.source_edges[edge_index]` (constrained by `Provenance` target/source `Scope` and `ForgetOperation` state) | Not independently owned by `MemorySource`; traversal, independence, authorization, replay, and Forget read `Provenance.source_edges` | `Provenance.source_edges` is authoritative; unauthorized reads fail closed and Forget cascades atomically from `Provenance.source_edges` |
 
 ## 3. Normative Invariants (`MSP-01` .. `MSP-06`)
 
 - **`MSP-01` (No Orphan `MemorySource`)**: Creating or persisting a `MemorySource` without a verified, immutable backing `Provenance` and valid `edge_index` MUST fail closed (`ORPHAN_MEMORY_SOURCE_REJECTED`).
-- **`MSP-02` (Exact Field Parity)**: `MemorySource.source_ref` (exact versioned ref), `MemorySource.target_ref`, and `MemorySource.source_role` MUST equal `Provenance.source_edges[edge_index]`. Any divergence fails closed (`MEMORY_SOURCE_PROVENANCE_DIVERGENCE`) and MUST NOT silently overwrite `Provenance`.
-- **`MSP-03` (Bounded Cardinality & Anti-Duplication)**: Each `Provenance.source_edges[edge_index]` maps to `0..1` canonical `MemorySource` record. Multiple byte/line/span anchors within the same `(source_ref, target_ref, source_role)` MUST be represented in `MemorySource.locator_spans[]` rather than spawning duplicate `MemorySource` rows.
+- **`MSP-02` (Exact Field Parity)**: `MemorySource` re-states only `role`, `source_ref` (exact versioned ref), and `memory_source_id`, and its restated `source_ref` and `role` MUST equal `Provenance.source_edges[edge_index]`. Any divergence fails closed (`MEMORY_SOURCE_PROVENANCE_DIVERGENCE`) and MUST NOT silently overwrite `Provenance`.
+- **`MSP-03` (Bounded Cardinality & Anti-Duplication)**: Each `Provenance.source_edges[edge_index]` maps to `0..1` canonical `MemorySource` record. Multiple byte/line/span anchors within the same `(source_ref, target_ref, role)` MUST be represented in the authoritative edge locator (`Provenance.source_edges[edge_index].locator_spans[]`) rather than spawning duplicate `MemorySource` rows.
 - **`MSP-04` (Immutability & Correction Lineage)**: Neither `Provenance` nor `MemorySource` is mutated in place after commit. Correcting source attribution creates a new `Provenance` revision (referencing prior `parent_provenance_refs`) and a new bound `MemorySource`; historical replay resolves the exact `(Provenance, MemorySource)` revision pair.
 - **`MSP-05` (Duplicate-Source Independence)**: Epistemic independence and echo-chamber anti-inflation checks MUST evaluate canonical `Provenance` ancestor DAG roots (`source_ref` + `parent_provenance_refs`), never raw `MemorySource` row counts.
 - **`MSP-06` (Authorization & Global Forget Closure)**:
-  - **Authorization**: Read paths MUST enforce caller `Scope` authorization against both `MemorySource.scope_refs` and the underlying `Provenance` target/source Scopes; unauthorized `MemorySource` entries fail closed without leaking existence.
-  - **Forget Closure**: Global Forget (`ForgetOperation`) traverses `Provenance.source_edges` as the authoritative dependency graph and transitions all bound `MemorySource` records to `availability_state = forgotten` (or tombstone/erasure) atomically within the same `fence_generation`.
+  - **Authorization**: Traversal, independence, authorization, and historical replay MUST read `Provenance.source_edges` as the authoritative edge set and enforce caller `Scope` authorization against the edge `Scope` and underlying `Provenance` target/source Scopes; unauthorized entries fail closed without leaking existence.
+  - **Forget Closure**: Global Forget (`ForgetOperation`) traverses `Provenance.source_edges` as the authoritative dependency graph and transitions authoritative edge availability (`availability_state = forgotten` or tombstone/erasure) and all bound `MemorySource` projections atomically within the same `fence_generation`.
 
 ## 4. Verification and Conformance Gates (`GATE-MSP-01` .. `GATE-MSP-04`)
 
