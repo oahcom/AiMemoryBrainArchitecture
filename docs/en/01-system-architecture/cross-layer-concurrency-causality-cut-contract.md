@@ -67,7 +67,7 @@ Every cross-layer read, context assembly, delivery, and replay handoff MUST eval
 
 | Field | Authoritative Owner | Monotonic Domain | Cross-Layer Role |
 |---|---|---|---|
-| `tenant_id` | Layer 09 (Security) | Exact equality only | Hard isolation partition; cross-tenant comparison fails closed. |
+| `tenant_id` | Layer 09 (Security) | Exact equality only | Hard isolation partition; cross-tenant comparison is undefined and MUST fail closed. |
 | `namespace_ref` | Layer 03/08 (Brain/BMCP) | Exact normalized equality | Binds the cut to one owner snapshot namespace under BMCP 1.2.17. |
 | `commit_cursor` | Layer 03/10 (Brain/Storage) | Strictly non-decreasing | Upper bound of durably committed canonical state visible to a read snapshot. |
 | `forget_fence_gen` | Layer 03/09 (Brain/Security) | Strictly non-decreasing | Authoritative ForgetFence generation high-water mark suppressing forgotten targets. |
@@ -76,16 +76,16 @@ Every cross-layer read, context assembly, delivery, and replay handoff MUST eval
 
 ### 1.1 Partial Order & Fail-Closed Interception Rules
 
-1. **Same-Partition Comparability**: `C_req` and `C_auth` are comparable iff `tenant_id` and `namespace_ref` match exactly; any mismatch fails closed with `CROSS_TENANT_CUT_MISMATCH`.
+1. **Same-Partition Comparability**: Two cuts `C_req` and `C_auth` are comparable if and only if `C_req.tenant_id == C_auth.tenant_id` and `C_req.namespace_ref == C_auth.namespace_ref`. Any mismatch MUST fail closed with `CROSS_TENANT_CUT_MISMATCH`.
 2. **Component-Wise Dominance**: Admissibility against authoritative barrier `C_auth` requires `C_obs.forget_fence_gen >= C_auth.forget_fence_gen`, `C_obs.permission_epoch >= C_auth.permission_epoch`, and `C_obs.commit_cursor` not exposing uncommitted `04` outbox intents beyond `03/10`'s publication gate.
-3. **Zero-Resurrection Handoff (`04 -> 03/10 -> 05`)**: In-flight `04` compilation intents MUST verify `intent.forget_fence_gen >= active.forget_fence_gen` at `03`'s publication gate; concurrent Global Forget suppresses uncommitted derived artifacts before visibility in `05` indexes, working sets, or caches.
-4. **Fail-Closed Error Codes**: Missing, torn, or regressed fields reject explicitly (`CAUSALITY_CUT_STALE`, `FENCE_GENERATION_REGRESSED`, `PERMISSION_EPOCH_STALE`, `WATERMARK_DISCONTINUITY`, `CROSS_TENANT_CUT_MISMATCH`).
+3. **Zero-Resurrection Handoff (`04 -> 03/10 -> 05`)**: An in-flight Layer-04 compilation intent MUST pass Layer-03's publication gate after verifying `intent.forget_fence_gen >= active.forget_fence_gen`. If a concurrent Global Forget advances `forget_fence_gen` before publication commits, the in-flight derived artifact MUST be suppressed and MUST NOT become visible to Layer-05 indexes, working sets, or caches.
+4. **Fail-Closed Error Codes**: Missing, torn, or regressed fields MUST reject explicitly rather than falling back to cached or partial state (`CAUSALITY_CUT_STALE`, `FENCE_GENERATION_REGRESSED`, `PERMISSION_EPOCH_STALE`, `WATERMARK_DISCONTINUITY`, `CROSS_TENANT_CUT_MISMATCH`).
 
 ## 2. Mandatory `07/08` Delivery & Replay Dual Re-Validation
 
-1. **Four-Field Fence Carriage**: Every `07/08` delivery payload and `Applied` receipt carries `forget_fence_currentness_proof_ref`, `forget_fence_currentness_proof_digest`, `forget_fence_namespace_ref`, and `forget_fence_generation_high_water` alongside `permission_epoch` without forging or mutating D/I-owned proofs.
-2. **Pre-Emission Dual Re-Validation**: Before emitting a staged `MemoryContext` Change Set or replaying a cached `DUPLICATE` receipt for `(authority, tenant/scope, operation_kind, key_profile, key)`, `07/08` jointly verifies currentness against the latest authoritative `ForgetFence` and `PermissionEpoch`.
-3. **No Resurrection via Idempotent Replay**: If `forget_fence_gen` or `permission_epoch` advanced after original delivery, `07/08` MUST NOT re-emit forgotten or revoked payloads; it fails closed (`REPLAY_SUPPRESSED_BY_FENCE` / `REPLAY_DENIED_BY_EPOCH`) with non-content tombstoned audit metadata only.
+1. **Four-Field Fence Carriage**: Every `07/08` delivery payload and `Applied` receipt MUST carry `forget_fence_currentness_proof_ref`, `forget_fence_currentness_proof_digest`, `forget_fence_namespace_ref`, and `forget_fence_generation_high_water` alongside `permission_epoch` without forging or mutating D/I-owned proofs.
+2. **Pre-Emission Dual Re-Validation**: Before emitting a staged `MemoryContext` Change Set or replaying a cached `DUPLICATE` receipt for `(authority, tenant/scope, operation_kind, key_profile, key)`, `07/08` MUST jointly verify currentness against the latest authoritative `ForgetFence` and `PermissionEpoch`.
+3. **No Resurrection via Idempotent Replay**: If `forget_fence_gen` or `permission_epoch` advanced after original delivery, `07/08` MUST NOT re-emit forgotten or revoked payloads; it MUST fail closed (`REPLAY_SUPPRESSED_BY_FENCE` / `REPLAY_DENIED_BY_EPOCH`) with non-content tombstoned audit metadata only.
 4. **Identity Conflict Orthogonality**: Equal idempotency identity with unequal canonical declaration remains an explicit identity conflict rejection.
 
 ## 3. End-to-End Multi-Tenant Adversarial Scenarios & Layer-12 Mapping
