@@ -1,0 +1,12 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261211T084756Z-pr3909-e2b17c94
+work_item_id: AID-2027-425
+actor: oahcom
+created_at: '2026-12-11T08:47:56Z'
+reason: 'Rollup PR #3909 absorbs closed predecessor PR claim (Track CH27)'
+related_pr: 3909
+claim_ref_sha: 8cda8b70d3f111368105a254e64a9e274b429e72
+issue_number: null
+source_branch: feat/issue-3377-lifecycle-dataflows-addendum
+repository: oahcom/AiMemoryBrainArchitecture
