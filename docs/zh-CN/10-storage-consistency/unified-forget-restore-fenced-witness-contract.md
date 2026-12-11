@@ -54,7 +54,7 @@ document_metadata:
 - 版本：1.1.0-draft
 - 状态：**Under-Review（候选 D/I 联合契约；依据 `14-ai-development/work-items/AID-2026-001/owner-d-i-forget-authority-matrix.md` §4，在 Owner D 与 Owner I 双方明确批复前不具规范性效力）**
 - 源规范：[候选源规范](../../../10-storage-consistency/unified-forget-restore-fenced-witness-contract.md)
-- 源版本：b9d1bcff2f77ec3cd8b3693ba763589cfbb58304
+- 源版本：8eda2490f0ca6251c8a2d5db73c4fd64e4241090
 - 范围：纯架构收敛（#3375、#3336）；严守既有 24 条架构不变量（`I-01`–`I-24`；不新增不变量）；不声称已存在 Rust 实现或运行时一致性（§10 登记全部解冻后实施债务）。
 
 ## 1. 权威边界与端到端主链路
@@ -211,8 +211,9 @@ trait AntiRollbackWitness: Send + Sync {
    - **字典攻击（Dictionary Attack，DA）锁定处置与恢复**：任何 `TPM_RC_LOCKOUT` 或硬件字典攻击锁定事件均必须（MUST）立即 fail-closed 进入 `DEGRADED_FENCED`，零回退至软件计数器、本地文件或未校验状态。自动调用方必须（MUST）实施有界退避/熔断，避免重试延长锁定时长。恢复必须（MUST）经认证且受策略授权的 DA 锁定重置（`TPM2_DictionaryAttackLockReset` 或等价硬件证明恢复），并在恢复业务前完成单调 NV 计数器与 attestation 读回核验（跟踪于未决 Issue `#3582`）。
    - **硬件能力分级离线 Lease 限制**：离线 Lease 资格与允许时长必须（MUST）严格受经验证的硬件能力分级约束，与 Owner I 在未决 Issue `#3582` 中的四级分类对齐：
      - `TIER_1_HW_MONOTONIC_NV`（TPM 2.0 NV / 专用硬件单调计数器）：唯一允许在 Owner I 策略上限内签发完整本地防回滚离线 Lease 的能力等级。
-     - `TIER_2_HW_KEY_ATTESTED_NO_NV`（具备硬件证明密钥但无应用级 NV 计数器，如 Secure Enclave / StrongBox）与 `TIER_3_OS_KEYCHAIN_ONLY`（仅 OS Keychain / DPAPI）：必须（MUST）受限于更短的 Owner I 治理在线对账租约上限，且在未完成在线 `CloudExternalWitness` 对账前严禁（MUST NOT）声称具备独立本地快照防回滚保护。
-     - `TIER_4_UNTRUSTED_SOFTWARE`（无硬件信任根的纯软件存储）：离线 Lease 上限必须（MUST）为 `0`（禁止离线模式；严禁承载高敏 Forget 证明）。
+     - `TIER_2_HW_KEY_ATTESTED_NO_NV`（具备硬件证明密钥但无应用级 NV 计数器，如 Secure Enclave / StrongBox）：必须（MUST）受限于更短的 Owner I 治理在线对账租约上限，且在未完成在线 `CloudExternalWitness` 对账前严禁（MUST NOT）声称具备独立本地快照防回滚保护。
+     - `TIER_3_OS_KEYCHAIN_ONLY`（仅 OS Keychain / DPAPI）：离线 Lease 上限必须（MUST）为 `0` ms（fail-closed：零离线 Lease；必须在线同步 `CloudExternalWitness`，与 `TIER_4_UNTRUSTED_SOFTWARE` 一致，因为仅依赖 OS Keychain 的主机缺乏跨休眠、恢复与重启连续且可硬件验证的非回滚单调时钟）。
+     - `TIER_4_UNTRUSTED_SOFTWARE`（无硬件信任根的纯软件存储）：离线 Lease 上限必须（MUST）为 `0` ms（禁止离线模式；严禁承载高敏 Forget 证明）。
 2. **`CloudExternalWitness` 与协调器租约权威高可用契约**：外部 KMS/HSM 签名权威 + 独立于 D1–D5 及其备份的 CFT 共识仲裁账本（单一最终一致对象存储无效），并配套统辖 `CoordinatorEpoch` / `fencing_epoch` 的多副本 CFT 共识租约权威组：
    - 投票成员 `N = 2f + 1`（`N >= 3`，容错预算 `f = floor((N - 1) / 2)`）；超过 `f` 节点不可用即 fail-closed。
    - Leader 绑定严格单调 `fencing_epoch` 并与 `CoordinatorEpoch` 共享单一权威源；成员与参与者拒绝过期 Leader/过期纪元的提案与提交（`STALE_COORDINATOR`）。
@@ -223,7 +224,7 @@ trait AntiRollbackWitness: Send + Sync {
 3. **统一规范时序与离线 Lease 边界**：
    - Witness 与租约权威 RPC 超时上限 `rpc <= 5s`；超时返回 `WITNESS_UNAVAILABLE`（非成功亦非否决证明）。
    - 在线 Lease `lease_ttl <= 30s`，在剩余有效期降至 `2 * clock_skew + 1 * rpc_deadline` 前续租；协调器与 Witness/租约权威最大允许时钟偏差 `clock_skew <= 2s`（超限即 Lease 失效）。Lease 过期以 Witness/租约权威单调/共识时间为准（协调器挂钟仅参考）；Lease 绝不授权较低 epoch。
-   - 离线同步 Lease（与 `CloudExternalWitness` 断连期间）：受显式配置的有限整数 `max_offline_witness_sync_lease_ms` 约束，并按确定性硬件能力分级硬上限 `policy_upper_bound_ms(capability_tier)` 校验：`TIER_1_HW_MONOTONIC_NV <= 86_400_000` ms（24 小时）、`TIER_2_HW_KEY_ATTESTED_NO_NV <= 3_600_000` ms（1 小时）、`TIER_3_OS_KEYCHAIN_ONLY <= 900_000` ms（15 分钟）、`TIER_4_UNTRUSTED_SOFTWARE = 0` ms（禁止离线模式；未来任何分级上限调整均须经未决 Issue `#3582` 跟踪的 Owner I 版本化策略批准）。Tier 1–3 必须（MUST）满足严格双边校验 `0 < max_offline_witness_sync_lease_ms <= policy_upper_bound_ms(capability_tier)`，Tier 4 必须（MUST）强制 `max_offline_witness_sync_lease_ms == 0`。任何 `policy_upper_bound_ms(capability_tier)` 不可用、未校准、非有限或非法，或 `max_offline_witness_sync_lease_ms` 缺失、格式非法、非有限、越界（Tier 1–3 中 `<= 0` 或 `> policy_upper_bound_ms`；Tier 4 中 `!= 0`）的配置，均必须（MUST）fail-closed 拒绝（禁用离线模式，断连时进入 `DEGRADED_FENCED`）。实现一致性测试套件必须（MUST）覆盖边界用例：`0`、`policy_upper_bound_ms(tier)`、`policy_upper_bound_ms(tier) + 1`、Tier 4 非零值拒绝，以及策略上限缺失/未校准/非法时的拒绝。该 Lease 必须（MUST）密码学绑定证明 tuple、设备 attestation、能力分级与最后已确认 Witness 水位，并由跨休眠/重启连续且可硬件验证的非回滚单调时钟计量。Lease 过期、绑定缺失/越界或重启后时钟连续性不可证一律 fail-closed 进入 `DEGRADED_FENCED`，直至在线 Witness 对账成功（零挂钟回退或 Lease 重置）。
+   - 离线同步 Lease（与 `CloudExternalWitness` 断连期间）：受显式配置的有限整数 `max_offline_witness_sync_lease_ms` 约束，并按确定性硬件能力分级硬上限 `policy_upper_bound_ms(capability_tier)` 校验：`TIER_1_HW_MONOTONIC_NV <= 86_400_000` ms（24 小时）、`TIER_2_HW_KEY_ATTESTED_NO_NV <= 3_600_000` ms（1 小时）、`TIER_3_OS_KEYCHAIN_ONLY = 0` ms（fail-closed：零离线 Lease；必须在线同步 Witness，与 `TIER_4_UNTRUSTED_SOFTWARE` 一致，因为仅依赖 OS Keychain 的主机缺乏跨休眠/恢复/重启可硬件验证的非回滚单调时钟）、`TIER_4_UNTRUSTED_SOFTWARE = 0` ms（禁止离线模式；未来任何分级上限调整均须经未决 Issue `#3582` 跟踪的 Owner I 版本化策略批准）。Tier 1–2 必须（MUST）满足严格双边校验 `0 < max_offline_witness_sync_lease_ms <= policy_upper_bound_ms(capability_tier)`，Tier 3–4 必须（MUST）强制 `max_offline_witness_sync_lease_ms == 0`。任何 `policy_upper_bound_ms(capability_tier)` 不可用、未校准、非有限或非法，或 `max_offline_witness_sync_lease_ms` 缺失、格式非法、非有限、越界（Tier 1–2 中 `<= 0` 或 `> policy_upper_bound_ms`；Tier 3–4 中 `!= 0`）的配置，均必须（MUST）fail-closed 拒绝（禁用离线模式，断连时进入 `DEGRADED_FENCED`）。实现一致性测试套件必须（MUST）覆盖边界用例：`0`、`policy_upper_bound_ms(tier)`、`policy_upper_bound_ms(tier) + 1`（适用于 Tier 1–2）、Tier 3–4 非零值拒绝，以及策略上限缺失/未校准/非法时的拒绝。该 Lease 必须（MUST）密码学绑定证明 tuple、设备 attestation、能力分级与最后已确认 Witness 水位，并由跨休眠/重启连续且可硬件验证的非回滚单调时钟计量。Lease 过期、绑定缺失/越界或重启后时钟连续性不可证一律 fail-closed 进入 `DEGRADED_FENCED`，直至在线 Witness 对账成功（零挂钟回退或 Lease 重置）。
 4. **Witness 分区与离线租约 Fail-Closed 真值矩阵**：
 
    | Witness / 网络状态 | 租约与时钟状态 | 封印 / Epoch 条件 | 必选处置结果 |
@@ -233,8 +234,8 @@ trait AntiRollbackWitness: Send + Sync {
    | 在线仲裁健康 | 租约与时钟有效 | 过期 `issuer_tenure_meta.coordinator_epoch` | 拒绝并返回 `STALE_COORDINATOR`；零写入 |
    | 分区 / `< Q_w`（`> f` 不可用）或 `rpc > 5s` | 任意 | 任意 | 返回 `WITNESS_UNAVAILABLE` -> `DEGRADED_FENCED`；维持 `barrier_state = DENY` |
    | 在线或分区 | 租约过期、`clock_skew > 2s` 或 `membership_epoch` 过期 | 任意 | 租约失效 -> `DEGRADED_FENCED`；维持 `barrier_state = DENY` |
-   | 断连（`CloudExternalWitness` 离线） | 有效 `0 < max_offline_witness_sync_lease_ms <= policy_upper_bound_ms(capability_tier)`（Tier 1–3；Tier 4 禁止）、硬件单调时钟、能力分级与 attestation 已验证 | 处于离线租约窗口内 | 仅允许本地只读围栏执行；**严禁**签发新全局恢复 `seal` 或解除屏障 |
-   | 断连（离线） | 离线租约过期、配置缺失/`<=0`/`>policy_upper_bound_ms`/畸形（或 Tier 4 `!= 0`）、重启后时钟连续性不可证或 TPM NV 被清除 | 任意 | Fail-Closed 进入 `DEGRADED_FENCED`（或配置失效）直至在线 Witness 对账成功 |
+   | 断连（`CloudExternalWitness` 离线） | 有效 `0 < max_offline_witness_sync_lease_ms <= policy_upper_bound_ms(capability_tier)`（Tier 1–2；Tier 3–4 禁止）、硬件单调时钟、能力分级与 attestation 已验证 | 处于离线租约窗口内 | 仅允许本地只读围栏执行；**严禁**签发新全局恢复 `seal` 或解除屏障 |
+   | 断连（离线） | 离线租约过期、配置缺失/`<=0`/`>policy_upper_bound_ms`/畸形（或 Tier 3–4 `!= 0`）、重启后时钟连续性不可证或 TPM NV 被清除 | 任意 | Fail-Closed 进入 `DEGRADED_FENCED`（或配置失效）直至在线 Witness 对账成功 |
    | 任意 | 任意 | `semantic_seal_digest` 失配、回滚、分叉或签名/MAC 无效 | 终态 `ABORTED_ROLLBACK_DETECTED`；保持全门关闭 |
 
 ## 8. 跨域并发与可观测性不变量
