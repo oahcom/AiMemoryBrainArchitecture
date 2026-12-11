@@ -41,12 +41,6 @@ evidence:
 documentation:
   - path: "00-governance/approval-expiry-and-exclusion-honesty-governance-contract.md"
     relationship: normative
-  - path: "14-ai-development/work-items/AID-2027-974/manifest.yaml"
-    relationship: normative
-  - path: "14-ai-development/work-items/AID-2027-974/prompt-v1.md"
-    relationship: normative
-  - path: "14-ai-development/work-items/AID-2027-974/session-evidence.md"
-    relationship: normative
   - path: "docs/en/00-governance/approval-expiry-and-exclusion-honesty-governance-contract.md"
     relationship: normative
   - path: "docs/zh-CN/00-governance/approval-expiry-and-exclusion-honesty-governance-contract.md"
