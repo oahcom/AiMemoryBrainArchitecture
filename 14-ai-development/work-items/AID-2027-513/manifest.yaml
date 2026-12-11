@@ -148,7 +148,6 @@ session_evidence:
   - role: "Worker session for Issue #3121 replacement PR (AID-2027-513)."
     issue_refs:
       - "#3121"
-      - "#3338"
     implementing_ai_session: "6b198f18-6e4c-83ee-a66b-c9ad6f49bba2"
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-513/prompt-v1.md"
     executed_prompt_sha256: "97a7cae1d62e5714745d1fb5c5df36022739292c9ddf5b03140bd3fe7c6d444a"
