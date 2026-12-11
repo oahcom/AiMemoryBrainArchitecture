@@ -51,7 +51,7 @@ document_metadata:
 # Ingress/Recall Queue Isolation (`DF-02`) and Cross-Flow Bounded Retry / Metadata Envelope Contract (`SR22-05`)
 
 > **Status**: `Under-Review` / `Unverified` (Pure-Architecture Stage-1 Normative Contract for Issue `#3528` / `SR22-05`, closing `DF-02`)
-> **Authority & Boundaries**: Complements `01-system-architecture/data-flows.md` (§System Data Flows, §2 Event Ingestion versus Runtime Recall, §7 Data-flow identifiers and envelope metadata, §8 Backpressure, retries, and idempotency, §12 Open questions `DF-02`) via deferred Stage-2 back-link for zero file collision. Strictly binds to `I-13`, `I-16`, `I-20`, `I-22`, `I-23`, `I-24`; does **not** introduce `I-25`.
+> **Authority & Boundaries**: Complements `01-system-architecture/data-flows.md` (§System Data Flows, §2 Event Ingestion versus Runtime Recall, §7 Data-flow identifiers and envelope metadata, §8 Backpressure, retries, and idempotency, §12 Open questions `DF-02`) via deferred Stage-2 back-link for zero file collision. Strictly binds to `I-13`, `I-16`, `I-20`, `I-22`, `I-23`, `I-24` without introducing any new invariant beyond `I-24`.
 
 ## 1. `IngressRecallQueueIsolationContract` (Closes `DF-02`)
 

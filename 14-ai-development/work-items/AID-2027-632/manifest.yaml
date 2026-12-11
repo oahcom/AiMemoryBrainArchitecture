@@ -38,7 +38,7 @@ evidence:
 documentation:
   - path: "01-system-architecture/ingress-recall-queue-isolation-and-cross-flow-retry-contract.md"
     relationship: design
-    blob_sha: "ba082eaa76e1f27845b592cfdb563f65161e4d7e"
+    blob_sha: "e99d291e3a43ba1f8b6b374877da93213ea3736b"
   - path: "docs/en/01-system-architecture/ingress-recall-queue-isolation-and-cross-flow-retry-contract.md"
     relationship: reference
   - path: "docs/zh-CN/01-system-architecture/ingress-recall-queue-isolation-and-cross-flow-retry-contract.md"
