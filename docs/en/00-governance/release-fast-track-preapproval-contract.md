@@ -50,7 +50,7 @@ document_metadata:
 # Release Fast-Track Pre-Approval & Train Strict-Review Exemption Contract
 
 - Source: [00-governance/release-fast-track-preapproval-contract.md](../../../00-governance/release-fast-track-preapproval-contract.md)
-- Source revision: 19f8720ef82ae56518b5ef8cd1c32540a149b6e5
+- Source revision: 8984fa73c606ec5fb03dc498df76a46570800cdc
 
 - **Document ID**: `GOV-RT-FT-001`
 - **Version**: `1.0.0`

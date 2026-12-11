@@ -50,7 +50,7 @@ document_metadata:
 # 发布快车道前置全量 Owner 承认与发布列车免严审豁免规范契约
 
 - 源规范：[00-governance/release-fast-track-preapproval-contract.md](../../../00-governance/release-fast-track-preapproval-contract.md)
-- 源版本：19f8720ef82ae56518b5ef8cd1c32540a149b6e5
+- 源版本：8984fa73c606ec5fb03dc498df76a46570800cdc
 
 - **文档编号**：`GOV-RT-FT-001`
 - **版本**：`1.0.0`
