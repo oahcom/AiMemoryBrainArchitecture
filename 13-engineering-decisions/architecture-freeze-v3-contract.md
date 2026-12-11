@@ -41,7 +41,7 @@ document_metadata:
 
 ## Owner 批准与当前状态
 - **历史 Owner 批准时间**：`2026-12-02 18:10`（Issue #2180 的 Owner 评论 `7342121372`）。
-- **历史版本级批准记录**：`APR-2026-0007`，Owner `oahcom` 于 `2026-12-04 14:00 +08:00` 批准该记录所 pin 的正文版本；外部锚点为 Issue #2686 评论 `7402952042`。
+- **历史版本级批准记录**：`APR-2026-0007`（本中文对照本 `.md` 独立记录；对应英文规范源 `.en.md` 记录为 `APR-2026-0008`），Owner `oahcom` 于 `2026-12-04 14:00 +08:00` 批准该记录所 pin 的正文版本；外部锚点为 Issue #2686 评论 `7402952042`。
 - **当前文档版本状态**：`Under-Review` / `Not-Applicable-To-Current-Version` / `Pending-Reapproval`（已于 `2026-12-09` 在 Issue #3116 SSOT 收敛中完成核验，覆盖 PR #2746 新增的 Known Debt 内容、PR #2832 完成的附录 D 依赖矩阵对账与 BR-06 来源核验结论，以及 #3116 双语治理对齐；待 Owner 重新批准以替代历史批准记录 `APR-2026-0007`；本文件为对应英文规范本的中文信息性对照本）。
 - **架构评审冻结令状态**：`LIFTED`。
 
@@ -88,7 +88,7 @@ document_metadata:
 - 除非 Owner 明确重新批准，不得将 Phase 2 能力提前作为 Phase 1 的隐含实现要求。
 
 ## 1.4 冻结与验收的区别
-V3 架构决策已获得批准，`ARCHITECTURE_REVIEW_FREEZE` 已解除，允许推进 `#2180`–`#2186` 的执行。当前版本已纳入 PR #2746 的 Known Debt 内容、PR #2832 的附录 D 依赖矩阵对账与 BR-06 来源核验结论以及 #3116 的 SSOT 收敛更新，当前状态为 `Approved` / `Applicable-To-Current-Version` / `Unchanged`（中文信息性对照本）。
+V3 架构决策已获得历史 Owner 批准（`.en.md`：`APR-2026-0008`；`.md`：`APR-2026-0007`），`ARCHITECTURE_REVIEW_FREEZE` 已解除，允许推进 `#2180`–`#2186` 的执行。当前版本已纳入 PR #2746 的 Known Debt 内容、PR #2832 的附录 D 依赖矩阵对账与 BR-06 来源核验结论以及 #3116 的 SSOT 收敛更新，当前状态为 `Under-Review` / `Not-Applicable-To-Current-Version` / `Pending-Reapproval`（待 Owner 重新批准；中文信息性对照本）。
 
 架构决策批准不等于实现完成，也不等于任何 `RT` 门禁已通过。所有尚未获得实测证据的数值、性能指标和安全保证必须继续标记为待验证或待实测校准。
 

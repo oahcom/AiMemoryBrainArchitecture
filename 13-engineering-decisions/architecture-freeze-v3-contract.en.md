@@ -48,7 +48,7 @@ The source files above are external read-only materials and are not distributed 
 
 ## Approval and Freeze Status
 - Historical Owner approval time: `2026-12-02 18:10` (Owner comment `7342121372` on issue #2180).
-- Historical version-specific approval record: `APR-2026-0008`, approved by `oahcom` at `2026-12-04 14:00 +08:00`; its external anchor is issue #2686 comment `7402952042`.
+- Historical version-specific approval record: `APR-2026-0008` (for this English normative SSOT `.en.md`; paired Chinese informative mirror record is `APR-2026-0007`), approved by `oahcom` at `2026-12-04 14:00 +08:00`; its external anchor is issue #2686 comment `7402952042`.
 - Current document version status: `Under-Review` / `Not-Applicable-To-Current-Version` / `Pending-Reapproval` (verified on `2026-12-09` under Issue #3116 SSOT convergence, incorporating PR #2746 Known Debt content, PR #2832 Appendix D reconciliation and BR-06 provenance verdict, and the #3116 bilingual governance alignment; awaiting Owner re-approval to supersede historical record `APR-2026-0008`).
 - Architecture review freeze order: `LIFTED`.
 - Approved scope: the complete V3 decision set, including OD-01–OD-04 and the per-issue decisions #2180–#2186.
@@ -72,7 +72,7 @@ This document records the V3 architecture decisions for the `oahcom/AiMemoryBrai
 - The RT-01–RT-20 red-team acceptance gates.
 
 ## 1.2 Authority
-The V3 decisions were approved by the Owner and remain normative within their stated scope. The current document body—including the #2746 Known Debt registration, the #2832 Appendix D reconciliation, and the #3116 SSOT governance convergence—is `Approved` (`Applicable-To-Current-Version`, `Unchanged`) as of `2026-12-09`. Where an implementation, document, test, or existing interface conflicts with these approved decisions, this contract governs unless Architecture Governance or the Owner explicitly approves a subsequent change.
+The V3 decisions were historically approved by the Owner (`APR-2026-0008`) and remain normative within their stated scope. The current document body—including the #2746 Known Debt registration, the #2832 Appendix D reconciliation, and the #3116 SSOT governance convergence—is `Under-Review` (`Not-Applicable-To-Current-Version`, `Pending-Reapproval`) as verified on `2026-12-09` and awaits Owner re-approval. Where an implementation, document, test, or existing interface conflicts with these frozen V3 decisions, this contract governs unless Architecture Governance or the Owner explicitly approves a subsequent change.
 
 This document is `Canonical` and `Normative` as the in-repository SSOT for the V3 architecture freeze contract. It carries the approved decisions into the repository; it does not replace the external read-only source record or claim to be the canonical source of every implementation detail.
 
