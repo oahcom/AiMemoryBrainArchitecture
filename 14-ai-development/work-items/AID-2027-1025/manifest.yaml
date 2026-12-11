@@ -104,7 +104,6 @@ session_evidence:
   - role: 'Batch-162 implementation session for reopened P0 Issue #3328 and AID-2027-1025 registration.'
     issue_refs:
       - '#1868'
-      - '#3328'
     implementing_ai_session: 8e4c9a21-5b7d-4e3f-9a12-6c8f0d3e4b71
     executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-1025/prompt-v1.md
     executed_prompt_sha256: "a8f2245239a7a003d96fd6edc923ecda5100204e02f4c0b0e06ecb4b6220d12c"
