@@ -1979,6 +1979,44 @@ class OrphanClaimRefBaselineTests(unittest.TestCase):
                 any("exactly one of records/" in p for p in problems), problems
             )
 
+    def test_aid_2027_1054_exact_sha_pin_passes_and_wrong_sha_fails_closed(self):
+        pinned_sha = "6981b9e68e08f44008cd4b823d2a2f4e0d14cde4"
+        baseline = f"AID-2027-1054 {pinned_sha}\n"
+        with tempfile.TemporaryDirectory() as temp:
+            repo, _ = init_repo(Path(temp))
+            real_sha = commit_file(repo, "marker.txt", "orphan-1054\n", "orphan 1054")
+            git(repo, "update-ref", "refs/heads/aid-claims/AID-2027-1054", real_sha)
+            path = repo / checker.ORPHAN_BASELINE
+            path.parent.mkdir(parents=True, exist_ok=True)
+            previous = Path.cwd()
+            os.chdir(repo)
+            try:
+                # Exact tip SHA pin passes cleanly.
+                path.write_text(f"AID-2027-1054 {real_sha}\n", encoding="utf-8")
+                records, problems = checker.read_aid_claim_records(
+                    {"AID-2027-1054": real_sha}
+                )
+                self.assertEqual(problems, [])
+                self.assertEqual(records, {})
+
+                # Any different tip SHA still fails closed with CLAIM_INVALID.
+                path.write_text(baseline, encoding="utf-8")
+                self.assertNotEqual(real_sha, pinned_sha)
+                records_bad, problems_bad = checker.read_aid_claim_records(
+                    {"AID-2027-1054": real_sha}
+                )
+                self.assertEqual(records_bad, {})
+                self.assertTrue(
+                    any(
+                        "CLAIM_INVALID AID-2027-1054" in p
+                        and "exactly one of records/" in p
+                        for p in problems_bad
+                    ),
+                    problems_bad,
+                )
+            finally:
+                os.chdir(previous)
+
 
 class LegacyLowercaseClaimedBaselineTests(unittest.TestCase):
     """Legacy lowercase status: claimed is exempt only when exact SHA is pinned."""

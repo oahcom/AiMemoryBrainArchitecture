@@ -58,3 +58,7 @@ AID-2027-211 0701f33f6528db08603a55f7c4b035bb9f123576
 # orphan: AID-2027-215 claim ref points to commit without records/ or attestations/;
 # ruleset 28372909 makes the ref immutable, so pin only this exact observed tip SHA.
 AID-2027-215 acf223d174a5894b200f029751b61f0e90e15177
+
+# orphan: AID-2027-1054 claim ref points to commit without records/ or attestations/;
+# ruleset 28372909 makes the ref immutable, so pin only this exact observed tip SHA.
+AID-2027-1054 6981b9e68e08f44008cd4b823d2a2f4e0d14cde4
