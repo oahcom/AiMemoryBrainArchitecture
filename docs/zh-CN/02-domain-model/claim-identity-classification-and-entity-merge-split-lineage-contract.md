@@ -30,7 +30,7 @@ document_metadata:
       archival_reason: null
       archival_reference: null
   authority:
-    canonical_status: Candidate
+    canonical_status: Non-Canonical
     canonical_scope: "claim-identity-classification-and-entity-merge-split-lineage-contract"
     canonical_scope_id: "domain-model/claim-identity-classification-and-entity-merge-split-lineage-contract"
     canonical_scope_keywords:
