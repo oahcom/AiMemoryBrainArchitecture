@@ -22,7 +22,7 @@ document_metadata:
       last_verified_date: null
       last_verification_note: "EN mirror aligned with 06-memory-context/context-budget-and-sufficiency.md (Issue #3200); implementation unverified."
     usage_status: Active
-    modification_status: Unchanged
+    modification_status: Modified
     supersession:
       supersedes: []
       supersession_reason: null
@@ -227,3 +227,14 @@ Every compaction output MUST pass both stages sequentially before candidate admi
 - **`GATE-CTX-01` (Profile & Budget):** Schema tests validate `aimba/task-requirement-profile/v1`; property tests verify `ceil(ascii/2.5 + code/1.8 + cjk/1.5 + other/1.0) + T_framing` and exact `25/45/20/10` reserve accounting including unknown-tokenizer, rounding, and overflow cases.
 - **`GATE-CTX-02` (Fidelity Fail-Closed):** Stage-1 deterministic symbolic tests verify `< 5ms` target and I-07 field/provenance checks; Stage-2 boundary tests prove rejection at `p_contra >= 0.20` or `p_entail < 0.85`, and prove missing/invalid scores or validator outage return `COMPACTION_VALIDATION_FAILED`.
 - **`GATE-CTX-03` (Snapshot Fallback & Retention):** Defined in `06-memory-context/context-versioning.md` §7.1; boundary tests cover all six OR fallback predicates (`C_fence | C_integrity | C_schema | C_span(>50) | C_bytes(>=0.70) | C_replay(>50ms)`), the `100-entry / 24h / max(4xSnapshot, 16MiB)` retention caps, and immediate `ForgetFence` truncation with zero cross-fence Delta.
+
+## 11. `SufficiencyReport` v2 Read-Only Metacognitive Extension (Issue #3201 / COG-20261209-05)
+
+Extending §6 (Sufficiency outcomes) and §9.4 (Budget reporting and safe degradation), Context and Memory Runtime share the versioned **`SufficiencyReport` v2 (`schema_version: "2.0"`)** contract co-defined in [`05-memory-runtime/attention-cost-ledger-and-sufficiency-v2-contract.md`](../../../05-memory-runtime/attention-cost-ledger-and-sufficiency-v2-contract.md) §3 and aligned with [`01-system-architecture/ATTENTION-COST-001.en.md`](../../../01-system-architecture/ATTENTION-COST-001.en.md) §2.6 (`GATE-AC-02`, `GATE-MC-01`):
+
+- **Required `metacognitive_signals` fields:**
+  - `gap_taxonomy[]`: typed gap descriptors (`gap_class`, `severity`, `detection_evidence`, `affected_dimension`, `policy_safe_summary`) supporting the exact seven named classes: `COVERAGE_OMISSION`, `FRESHNESS_LAG`, `FENCE_OR_AUTH_SUPPRESSION` (non-leaking), `CONFLICT_UNRESOLVED`, `PROVENANCE_INCOMPLETE`, `CAPACITY_TRUNCATION`, and `ENVIRONMENT_OR_SCOPE_MISMATCH`.
+  - `parametric_confabulation_risk`: `{ score_bp: 0..=10000, normalized_score: 0.0..=1.0, band: LOW | MODERATE | HIGH | CRITICAL, uncertainty_state: MEASURED | INDETERMINATE }`; missing inputs or `INDETERMINATE` **MUST** fail closed to `band = CRITICAL` and `advisory_epistemic_posture = UNKNOWN_FAIL_CLOSED`.
+  - `advisory_epistemic_posture`: `GROUNDED_SUFFICIENT` | `GROUNDED_WITH_GAPS` | `CONTESTED_UNCERTAIN` | `INSUFFICIENT_ABSTAIN` | `UNKNOWN_FAIL_CLOSED`.
+  - `read_only_attestation`: literal `true`.
+- **Non-Overreach Invariant (`I-05`, `I-07`, `I-14`, `I-20`, `I-23`, `I-24`):** `SufficiencyReport` v2 is strictly read-only and advisory; it **MUST NOT** mutate Canonical Claims, promote reported/inferred claims into verified facts, override Owner D `ForgetFence` or Owner I `PermissionEpoch` authority, or authorize external actions.

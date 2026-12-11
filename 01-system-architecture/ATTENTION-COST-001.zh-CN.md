@@ -5,7 +5,7 @@ document_metadata:
   role: research
   lifecycle:
     approval:
-      decision_status: Approved
+      decision_status: Under-Review
       approver: "Architecture Governance"
       decision_date: "2026-12-01"
       approved_version:
@@ -13,14 +13,14 @@ document_metadata:
         value: "b507fec61127deb6c0d0db5cf5e8a92d07576a56b590f1b470488d39dcb73141"
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference: []
     evidence_verification:
-      verification_status: Verified
+      verification_status: Unverified
       last_verified_date: null
       last_verification_note: null
     usage_status: Active
-    modification_status: Unchanged
+    modification_status: Pending-Reapproval
   authority:
     canonical_status: Non-Canonical
     normative_status: Normative
@@ -146,6 +146,26 @@ document_metadata:
 | 判定轮次 | 一次后续裁定 | 同一 AC 的独立决策记录 |
 
 三类数据必须分别保留。只有明确规定权重策略之后，才能计算综合分数。本文不建立此类权重。
+
+### 2.6 运行时注意力成本台账（Issue #3201 / COG-20261209-05）
+
+第 2.1–2.5 节度量仓库工程流程中的注意力成本，而运行时记忆激活与状态转换路径需要有界、可机检的逐转换与逐动作成本台账。规范性运行时强制规则由 Owner F 在 `05-memory-runtime/attention-cost-ledger-and-sufficiency-v2-contract.md`（§2）中协同维护，并与 `05-memory-runtime/preflight-matrix-and-stage0-transition-gate-contract.md`（§§2–3）中的正交 4×3 预检矩阵及 Stage-0 零 LLM 状态转换门禁配对。关联不变量：`I-05`、`I-07`、`I-14`、`I-20`、`I-23`、`I-24`。
+
+#### 2.6.1 强制逐转换 / 逐动作台账字段
+
+每一次准入或拒绝的运行时转换或动作 **MUST** 产出一份结构化 §2.6 台账记录，包含：
+
+- **身份与关联字段：** `entry_id`、`timestamp_utc`（RFC-3339 毫秒精度）、`session_id`、`task_id`、`transition_key`。
+- **预检与门禁归因：** `action_risk_class`（`Read-Only-Internal` | `Reversible-Local` | `Policy-Sensitive` | `Irreversible-External`）、`adapter_tier`（`Tier-1` | `Tier-2`（`controlled_hook` / `bypassed`） | `Tier-3`）、`gate_class`（`NO_OP_EQUIVALENT` | `FAST_PATH_DETERMINISTIC` | `BOUNDED_THROTTLED` | `SLOW_PATH_ELIGIBLE` | `HARD_REJECT_TERMINAL`）以及 `backoff_layer`（`NONE` | `ONE_SHOT_RETIREMENT` | `REJECTION_BACKOFF` | `SLOW_PATH_BAND`）。
+- **预算单位与原始遥测：** `budget_unit`（字面量 `"attention_budget_units"`）、`compute_units`（`uint64`）、`token_budget_spent`（`uint64`）、`latency_ms`（`uint64`）及 `cost_policy_version`（按会话冻结的不可变整数基点权重三元组 `(w_compute_bp, w_token_bp, w_latency_bp)`，`10000 bp = 1.0`，默认值 `10000` / `10000` / `100`）。
+- **服务端权威成本与窗口记账：** `estimated_cost`（`uint64`，仅由服务端以精确 `uint128` 向上取整 `ceil_div_u128(raw_u128, 10000)` 计算；客户端传入的成本值 **MUST** 忽略）、`actual_cost`（`uint64`，在 `RESERVED_IN_FLIGHT` 或准入前拒绝时为 `null`）、`window_budget_ceiling`（`uint64`）、`window_budget_spent`（`uint64`）、`window_overrun_debt`（`uint128`，严格单调不可释放的超支债务）、`window_budget_remaining`（`uint64`）以及 `accounting_status`（`RESERVED_IN_FLIGHT` | `ACCOUNTED` | `REJECTED_OVER_BUDGET` | `REJECTED_UNACCOUNTED`）。
+
+#### 2.6.2 有界预算、归因与 Fail-Closed 规则（`GATE-AC-01`、`GATE-AC-02`）
+
+1. **零未记账转换：** 任何缺少有效 §2.6 台账条目、缺少 `(gate_class, backoff_layer)` 归因，或成本/权重输入缺失、非法、溢出的转换，**MUST** 以 `UNACCOUNTED_TRANSITION_REJECTED` 失败关闭（零部分台账变更）。
+2. **有界窗口预留与跨窗终结性：** 准入前须原子校验 `u128(window_budget_spent) + window_overrun_debt + u128(estimated_cost) <= u128(window_budget_ceiling)`；超额或溢出 **MUST** 在慢路径执行前以 `ATTENTION_BUDGET_EXCEEDED` 失败关闭。跨窗口预留维护不可变逐窗切片 `reserved_slices`；已关闭窗口的未消耗预留结转为不可退还的 `forfeited_closed_reservation`，不可抢占步骤产生的 `actual_cost > reserved_total` 差额仅计入单调 `window_overrun_debt`（`OVERRUN_DEBT_RECORDED`）。
+3. **跨文档词表一致性与验证边界：** 上述精确字段名与枚举值已在 `05-memory-runtime/attention-cost-ledger-and-sufficiency-v2-contract.md`、`05-memory-runtime/preflight-matrix-and-stage0-transition-gate-contract.md`、`05-memory-runtime/activation-policy-engine.md`、`06-memory-context/context-budget-and-sufficiency.md` 与 `07-agent-integration/adapter-capability-tiers.{md,zh-CN.md}` 中保持严格一致（`GATE-AC-02`）。`GATE-AC-01` 与 `GATE-AC-02` 的可执行符合性测试属于下游实现阶段验收门禁（本纯文档仓为 `NOT RUN`）。
+
 
 ## 3. 基线仓库观测
 

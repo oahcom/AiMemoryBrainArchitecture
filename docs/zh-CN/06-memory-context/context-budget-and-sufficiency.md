@@ -22,7 +22,7 @@ document_metadata:
       last_verified_date: null
       last_verification_note: "与 06-memory-context/context-budget-and-sufficiency.md 对齐的中文镜像（Issue #3200）；实现未验证。"
     usage_status: Active
-    modification_status: Unchanged
+    modification_status: Modified
     supersession:
       supersedes: []
       supersession_reason: null
@@ -227,3 +227,14 @@ F 的 `RetrievalResult` 与 `ActivationRecommendation` 是不可变提案，而�
 - **`GATE-CTX-01`（Profile 与预算）：** Schema 测试校验 `aimba/task-requirement-profile/v1`；属性测试验证 `ceil(ascii/2.5 + code/1.8 + cjk/1.5 + other/1.0) + T_framing` 与精确 `25/45/20/10` 预留记账（含未知分词器、舍入与溢出用例）。
 - **`GATE-CTX-02`（保真度 Fail-Closed）：** Stage-1 确定性符号测试验证 `< 5ms` 目标与 I-07 字段/溯源检查；Stage-2 边界测试证明在 `p_contra >= 0.20` 或 `p_entail < 0.85` 时拒绝，且分数缺失/非法或校验器不可用时返回 `COMPACTION_VALIDATION_FAILED`。
 - **`GATE-CTX-03`（快照回退与保留）：** 定义于 `06-memory-context/context-versioning.md` §7.1；边界测试覆盖全部六个 OR 回退谓词（`C_fence | C_integrity | C_schema | C_span(>50) | C_bytes(>=0.70) | C_replay(>50ms)`）、`100 条 / 24h / max(4xSnapshot, 16MiB)` 保留上限，以及立即 `ForgetFence` 截断且零跨栅栏 Delta。
+
+## 11. `SufficiencyReport` v2 只读元认知扩展（Issue #3201 / COG-20261209-05）
+
+在 §6（充分性结果）与 §9.4（预算报告与安全降级）基础上，Context 与 Memory Runtime 共享版本化 **`SufficiencyReport` v2（`schema_version: "2.0"`）** 契约，规范定义见 [`05-memory-runtime/attention-cost-ledger-and-sufficiency-v2-contract.md`](../../../05-memory-runtime/attention-cost-ledger-and-sufficiency-v2-contract.md) §3 并与 [`01-system-architecture/ATTENTION-COST-001.zh-CN.md`](../../../01-system-architecture/ATTENTION-COST-001.zh-CN.md) §2.6 对齐（`GATE-AC-02`、`GATE-MC-01`）：
+
+- **必需的 `metacognitive_signals` 字段：**
+  - `gap_taxonomy[]`：类型化缺口描述符（`gap_class`、`severity`、`detection_evidence`、`affected_dimension`、`policy_safe_summary`），完整支持七个命名类别：`COVERAGE_OMISSION`、`FRESHNESS_LAG`、`FENCE_OR_AUTH_SUPPRESSION`（不泄露被抑制明细）、`CONFLICT_UNRESOLVED`、`PROVENANCE_INCOMPLETE`、`CAPACITY_TRUNCATION`、`ENVIRONMENT_OR_SCOPE_MISMATCH`。
+  - `parametric_confabulation_risk`：`{ score_bp: 0..=10000, normalized_score: 0.0..=1.0, band: LOW | MODERATE | HIGH | CRITICAL, uncertainty_state: MEASURED | INDETERMINATE }`；输入缺失或为 `INDETERMINATE` 时 **MUST** 失败关闭至 `band = CRITICAL` 且 `advisory_epistemic_posture = UNKNOWN_FAIL_CLOSED`。
+  - `advisory_epistemic_posture`：`GROUNDED_SUFFICIENT` | `GROUNDED_WITH_GAPS` | `CONTESTED_UNCERTAIN` | `INSUFFICIENT_ABSTAIN` | `UNKNOWN_FAIL_CLOSED`。
+  - `read_only_attestation`：字面量 `true`。
+- **非越权不变量（`I-05`、`I-07`、`I-14`、`I-20`、`I-23`、`I-24`）：** `SufficiencyReport` v2 严格为只读且仅作建议，**MUST NOT** 变更权威 Claim、将报告/推断主张提升为已验证事实、覆盖 Owner D `ForgetFence` 或 Owner I `PermissionEpoch` 权威，或授权任何外部动作。

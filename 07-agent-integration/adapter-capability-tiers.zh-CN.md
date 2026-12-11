@@ -319,3 +319,11 @@ crate 现在提供 `ContextDeliveryAdapter` trait 和 `InMemoryContextDeliveryAd
 **已核验实现差异：** 当前 `crates/agent-integration/src/negotiation.rs` 中，`complete_conformance(None)` 和 `reject()` 都会在 session state 为 `Rejected` 时设置 `effective_tier = Some(Tier3)`；响应中没有 negotiated tier。当前授权路径同时检查 Accepted state 和符合性证据，因此仅凭这个 accessor 不一致，尚不能证明存在操作授权绕过。但它仍是契约不一致：公开的 `effective_tier()` 会为被拒绝的 session 报告一个能力。现有测试断言了 Rejected 和 `negotiated_tier = None`，但没有断言 `effective_tier = None`。
 
 **实现状态：** 尚不符合上述语义要求。实现修复和回归测试属于下游 `oahcom/AiMemoryBrain#24`；本架构规范仓不得修改 `crates/**`。下游必须断言：Rejected state；无 negotiated/effective tier；无已授权操作；诊断 degradation 记录不能授权 Tier 3.
+
+## 17. 风险等级与适配器能力层级正交预检绑定（Issue #3201 / COG-20261209-05）
+
+适配器能力层级（`Tier-1`、`Tier-2`（`controlled_hook` / `bypassed`）、`Tier-3`）与运行时 `action_risk_class`（`Read-Only-Internal`、`Reversible-Local`、`Policy-Sensitive`、`Irreversible-External`）是**严格正交的两个维度**，与 Owner F 在 [`05-memory-runtime/preflight-matrix-and-stage0-transition-gate-contract.md`](../05-memory-runtime/preflight-matrix-and-stage0-transition-gate-contract.md)（§2，`GATE-PF-01`）中协同约束，并在 [`01-system-architecture/ATTENTION-COST-001.zh-CN.md`](../01-system-architecture/ATTENTION-COST-001.zh-CN.md) §2.6 中记账归因（`GATE-AC-02`）：
+
+- **封闭枚举 `enforcement_guarantee`：** `FULL_BOUNDARY`（`Tier-1`）、`CONTROLLED_HOOK_ONLY`（经验证未被绕过的 `Tier-2` `controlled_hook`）、`ADVISORY_ONLY`（`Tier-3` 或被绕过 `Tier-2` 的只读数据）以及 `NONE`。
+- **强制 Fail-Closed 禁令：** 对于 `Policy-Sensitive` 与 `Irreversible-External` 动作，`Tier-3` 及任何被绕过的 `Tier-2` **MUST** 在预检阶段失败关闭，返回 `FAIL_CLOSED_UNSUPPORTED` 且 `enforcement_guarantee = NONE`（被绕过的 `Tier-2` 对 `Reversible-Local` 同样返回 `FAIL_CLOSED_UNSUPPORTED` / `NONE`）。
+- **零默认放行：** 当 `action_risk_class`、`adapter_tier`、能力证据或 `enforcement_guarantee` 缺失、格式非法或未知时，**MUST** 返回 `FAIL_CLOSED_UNKNOWN_CAPABILITY` 且 `enforcement_guarantee = NONE`。
