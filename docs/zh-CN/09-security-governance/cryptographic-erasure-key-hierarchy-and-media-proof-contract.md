@@ -51,7 +51,7 @@ document_metadata:
 
 ## 2. 三级密钥分层与非派生铁律
 - **密钥树**：
-  - `Tier 1 Root/Master KEK`：HSM / FIPS 140-3 L3+ 不可导出，MUST 严禁直接加密业务载荷。
+  - `Tier 1 Root/Master KEK`：HSM / FIPS 140-3 L3+ 不可导出，MUST NOT 直接加密业务载荷。
   - `Tier 2 Tenant/Scope KEK`：按 `(tenant_id, scope_id)` 1:1 隔离。
   - `Tier 3 Subject/Epoch/Retention-Class DEK`：按五元组 `(tenant_id, scope_id, subject_id, forget_epoch_id, retention_class)` 隔离。
 - **非派生红线**：所有支持选择性遗忘的 Tier-3 DEK MUST 为独立 256-bit CSPRNG 随机密钥且仅以包装态存储（`dek_origin = CSPRNG_WRAPPED`）。严禁通过 SP 800-108 KDF 从存活父 KEK 确定性派生、严禁跨主体共享 DEK、严禁将整库 SQLCipher/LUKS 密钥冒充选择性擦除边界。
