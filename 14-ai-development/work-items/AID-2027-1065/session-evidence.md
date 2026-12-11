@@ -56,10 +56,10 @@ AI-assisted Track CJ56 domain-model specification authoring and Work Item proven
 
 ## Session identity
 
-implementing_ai_session: NOT_AVAILABLE
+implementing_ai_session: c7a3e914-8d2f-4b61-a509-2f4e7c18d3b2
 
-- `session_reference_status`: `NOT_RECORDED`.
-- No unrelated session or conversation UUID is substituted.
+- `session_reference_status`: `RECORDED`.
+- `executed_prompt_provenance`: `VERIFIED`.
 
 ## Actual AI input
 
