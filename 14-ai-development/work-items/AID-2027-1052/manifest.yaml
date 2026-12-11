@@ -88,8 +88,7 @@ implementation:
     - python3 scripts/ci/check_work_item_placeholders.py
 session_evidence:
   - role: 'Worker session for Track 80 Wave 1 implementation of Issue #3327 and AID-2027-1052 registration.'
-    issue_refs:
-      - '#3327'
+    issue_refs: []
     implementing_ai_session: cad4276b-386b-40fd-9d4e-67e065629e7b
     executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-1052/prompt-v1.md
     executed_prompt_sha256: ceb23b039ac17bb13ae9e86c61c2cbe6aaf9737f789422335bee51c935c25764
