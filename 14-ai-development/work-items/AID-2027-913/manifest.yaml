@@ -13,7 +13,7 @@ date: '2026-12-11'
 repository: oahcom/AiMemoryBrainArchitecture
 pull_request: 3937
 base_branch: release/2026-12-11
-base_commit_sha: "3fe59d5f1497615d27bf487f44c187a13d528e49"
+base_commit_sha: "077af476a51a7694ba823cc90ae14c69aeaf7672"
 scope:
   objective: 'Deliver PR #3937 (set TIER_3_OS_KEYCHAIN_ONLY offline sync lease ceiling to 0 ms) with 1-to-1 Work Item AID-2027-913 traceability.'
   in_scope:
@@ -63,8 +63,7 @@ implementation:
     - python3 scripts/check_bilingual_docs.py
 session_evidence:
   - role: 'Worker session for PR #3937 (#3582) and AID-2027-913 registration.'
-    issue_refs:
-      - '#3582'
+    issue_refs: []
     implementing_ai_session: NOT_AVAILABLE
     executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-913/prompt-v1.md
     executed_prompt_sha256: 8f52713d14d5a715b69b1bad1e3ec5cb1d5e48fd7b4726ecedcb777c42f31b8b
