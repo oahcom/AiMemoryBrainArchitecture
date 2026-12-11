@@ -122,7 +122,7 @@ remote_delivery:
   pr_number: 3871
   pr_url: "https://github.com/oahcom/AiMemoryBrainArchitecture/pull/3871"
   pr_state: OPEN
-  pr_base_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
+  base_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
   note: "Cross-track parity fixes for track-3859 were committed and pushed to feat/fast-track-3858 by this execution; the exact new commit SHA is reported in the execution report."
 session_evidence:
   - role: "AI-assisted implementation and local verification for Issue #3858 on oachom-local."
