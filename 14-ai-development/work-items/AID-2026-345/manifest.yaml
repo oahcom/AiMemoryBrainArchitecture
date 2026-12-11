@@ -120,7 +120,7 @@ evidence:
       module_B: >-
         concurrency_state was an evidence gap with the same "search not
         executed" reason. It is now supported by
-        domain-model-overview.md:510, and the module's evidence_gap is null.
+        domain-model-overview.md:544, and the module's evidence_gap is null.
     owner_acceptance: PENDING
   ac6:
     status: EXECUTED_BY_COORDINATOR_NOT_IN_CI

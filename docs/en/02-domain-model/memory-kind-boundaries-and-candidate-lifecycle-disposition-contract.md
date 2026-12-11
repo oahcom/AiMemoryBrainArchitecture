@@ -50,7 +50,7 @@ document_metadata:
 # Memory Kind Boundaries, Candidate Rejection Disposition, and Consolidated Stage Contract (`CM16-01`)
 
 - Source: [Canonical root contract](../../../02-domain-model/memory-kind-boundaries-and-candidate-lifecycle-disposition-contract.md)
-- Source revision: 0ec1f2efea71d1f459c711c0940a036ec890495f
+- Source revision: c6eb69bbd2b56a5da0f602891283a2774b298365
 - Chinese counterpart: [记忆类别边界、候选拒收处置与整合派生阶段契约](../../zh-CN/02-domain-model/memory-kind-boundaries-and-candidate-lifecycle-disposition-contract.md)
 - Status: `Under-Review` / `Unverified` (Stage-1 Pure-Arch Contract for Issue `#3490` / `CM16-01`; binds to `I-04`, `I-05`, `I-06`, `I-12`, `I-14`, `I-23`, `I-24`; strictly within `I-01`–`I-24`).
 
@@ -62,8 +62,8 @@ document_metadata:
 
 ## 2. `CandidateRejectionDispositionContract`
 
-- Honors `lifecycle-model.md` (no silent `Rejected` injection into core `LifecycleState`) while prohibiting `Candidate -> Archived` pollution.
-- Introduces a segregated `CandidateDispositionLedger` persisting `CandidateDispositionRecord`:
+- Aligns with `lifecycle-model.md` and `lifecycle-rejected-consolidated-relation-vocabulary-and-exact-lineage-contract.md` (`COG-20261209-02`: `Rejected` is a frozen terminal state in core `LifecycleState` whose sole permitted outgoing transition is `Rejected -> Forgotten`, `I-20`) while prohibiting `Candidate -> Archived` pollution.
+- Introduces a segregated `CandidateDispositionLedger` persisting the separately stored `CandidateDispositionRecord` rejection-reason payload paired with `LifecycleState::Rejected`'s immutable non-content audit envelope (redactable/erasable under authorized `Rejected -> Forgotten`):
   - `disposition_code ∈ {DISPOSITION_REJECTED_QUARANTINED, DISPOSITION_POLICY_DENIED, DISPOSITION_CONFLICT_HELD, DISPOSITION_EXPIRED}`
   - `recall_index_eligibility: "NEVER_INDEXED"` (immutable constant)
   - `audit_read_scope: "AUDIT_AND_FORENSICS_ONLY"`

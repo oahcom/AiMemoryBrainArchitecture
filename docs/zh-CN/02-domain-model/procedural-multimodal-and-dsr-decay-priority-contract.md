@@ -17,7 +17,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "面向 CM11-05 (#3288) 的候选架构契约；已锁定根规范 blob 8a063fd8ddb7a2b1ca55662f6f4908bd63786bac；实现验证待完成。"
+      last_verification_note: "面向 CM11-05 (#3288) 的候选架构契约；已锁定根规范 blob 1ed104b04a123124aeb92a61640cfd1be0ab65a3；实现验证待完成。"
     usage_status: Active
     modification_status: Pending-Reapproval
     supersession:
@@ -39,13 +39,13 @@ document_metadata:
 ---
 
 - 源规范：[02-domain-model/procedural-multimodal-and-dsr-decay-priority-contract.md](../../../02-domain-model/procedural-multimodal-and-dsr-decay-priority-contract.md)
-- 源版本：8a063fd8ddb7a2b1ca55662f6f4908bd63786bac
+- 源版本：1ed104b04a123124aeb92a61640cfd1be0ab65a3
 
 # 程序性工作流记忆、多模态来源锚点/遗忘闭环与 DSR 认知衰减优先级契约（CM11-05）
 
 ## 1. 范围、责任方与不变量
 - **范围**：收口 `#3288`（`CM11-05`），定义（a）非可执行安全程序性工作流记忆（`ProceduralArtifactRevision`）、（b）多模态来源锚定与遗忘栅栏/清理闭环（`MultimodalSourceSpan`、`CrossModalEntityAnchor`）、（c）DSR 认知衰减与保留治理硬优先级，以及（d）反向双语漂移与废弃 `evidence_role` 零残留规则。
-- **责任方**：`Owner B`（Domain Model）主责，`Owner C`（Compiler）与 `Owner I`（Security/Forget）联审。
+- **责任方**：`Owner B`（Domain Model）主责，`Owner E`（Compiler）与 `Owner I`（Security/Forget）联审。
 - **不变量**：强制满足 `I-01`、`I-05`、`I-12`（指令/数据隔离）、`I-14`、`I-20` 与 `I-23`/`I-24`。对 `02-domain-model/domain-model-overview.md`（`SYNC-03` 对齐与 `evidence_role` 移除）及 `02-domain-model/lifecycle-model.md`（DSR 衰减与保留优先级）的联动修订已同步落盘至根规范与 EN/zh-CN 双语镜像。
 
 ## 2. 非可执行程序性工作流记忆（`ProceduralArtifactRevision`）

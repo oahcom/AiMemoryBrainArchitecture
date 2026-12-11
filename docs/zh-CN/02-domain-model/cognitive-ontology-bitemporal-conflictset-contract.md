@@ -44,15 +44,15 @@ document_metadata:
 - 状态：Draft（待 Owner B / Owner A / Owner D / Owner I 签批）
 - Owner：Memory Domain Model（Owner B）
 - 源规范：[02-domain-model/cognitive-ontology-bitemporal-conflictset-contract.md](../../../02-domain-model/cognitive-ontology-bitemporal-conflictset-contract.md)
-- 源版本：0236f2a423a8058b3b25a9bd952cac8f3f5470d3
+- 源版本：bcd8089c0ccd7ea3d98864e96cb8626cd3258369
 - 关联追踪：#3341（CM13-01）、B-ADR-FACT-CLAIM-001、B-DEC-006、B-P2-XO-05；不变量 `I-01, I-04, I-05, I-06, I-12, I-13, I-14, I-15, I-23, I-24`
 - 范围：独立逻辑本体契约增补；避开 `core-entities.md` 与 `phase-2-domain-extension.md` 的并行修改零碰撞；不定义物理存储 DDL 或实现宣称。
 
-## 1. 受控六类 `MemoryKind` 与非命题白名单
+## 1. 受控五类核心与受控扩展 `MemoryKind` 及非命题白名单
 
-1. **封闭核心枚举**：`MemoryKind` 冻结为六类互斥枚举：`EPISODIC | SEMANTIC | PROCEDURAL_DESCRIPTION | PREFERENCE | GOAL | ENVIRONMENT_STATE`，未列举类型必须 fail-closed 拒绝。
-2. **非命题白名单**：仅 `EPISODIC` 与 `PROCEDURAL_DESCRIPTION` 允许空 `claims[]`；其余四类命题记忆（`SEMANTIC`、`PREFERENCE`、`GOAL`、`ENVIRONMENT_STATE`）强制满足 `claims.len >= 1`。
-3. **前瞻与执行防注入门禁**：`GOAL` 记忆缺乏显式 `outcome` Evidence 时严禁升格 `Verified`（`I-06`）；`PROCEDURAL_DESCRIPTION` 强制携带 `executable: false`（`I-12`）以防执行注入。
+1. **封闭核心与受控扩展**：与 `core-entities.md` 及 `memory-kind-boundaries-and-candidate-lifecycle-disposition-contract.md`（`CM16-01`）保持一致，`MemoryKind` 冻结五类核心枚举（`EPISODIC | SEMANTIC | PROCEDURAL_DESCRIPTION | PREFERENCE | ENVIRONMENT_STATE`，即 `episodic`、`semantic`、`procedural-description`、`preference`、`environment-state`）及匹配 `^ext\.(owner-[a-i])\.[a-z][a-z0-9-]{2,48}$` 的受控扩展（`goal`/`intent`/`plan` 归为受控扩展）。未注册或格式错误的类型必须以 `ERR_UNREGISTERED_MEMORY_KIND` fail-closed 拒绝。
+2. **非命题白名单**：仅 `EPISODIC` 与 `PROCEDURAL_DESCRIPTION` 允许空 `claims[]`；命题核心类别（`SEMANTIC`、`PREFERENCE`、`ENVIRONMENT_STATE`）及命题型 `goal`/`intent`/`plan` 扩展强制满足 `claims.len >= 1`。
+3. **前瞻与执行防注入门禁**：与 `CM16-01` 一致，`goal`/`intent`/`plan` 扩展强制 `fact_promotion_policy == PROHIBITED` 且严禁直接晋升为已验证 `Fact`（`I-06`）；任何已兑现结果必须作为独立的带 `Evidence` 的 `Fact` 断言记录，而非将 `GOAL` 记录本身升格。`PROCEDURAL_DESCRIPTION` 强制携带 `executable: false`（`execution_authority == DATA_ONLY_NON_EXECUTABLE`，`I-12`）以防执行注入。
 4. **巩固不可变性**：`EPISODIC -> SEMANTIC` 必须经 `Provenance(consolidation)` 新建 `Memory` 对象，严禁原地改写不可变情景记录。
 
 ## 2. `B-ADR-FACT-CLAIM-001` 收敛与 `Fact` 撤回状态机
@@ -79,6 +79,6 @@ document_metadata:
 
 ## 5. 可证伪 CI 验证门禁
 
-- **Gate-CM13-01-A**：未知 `MemoryKind`、命题记忆空 `claims[]`、`GOAL` 无结果证据置 `Verified`、或 `PROCEDURAL_DESCRIPTION` 缺 `executable: false` 必须 100% fail-closed。
+- **Gate-CM13-01-A**：未知/未注册 `MemoryKind`（`ERR_UNREGISTERED_MEMORY_KIND`）、命题记忆空 `claims[]`、将 `goal`/`intent`/`plan`（或 `preference`/`procedural-description`）直接晋升为已验证 `Fact`（`I-06`）、或 `PROCEDURAL_DESCRIPTION` 缺 `executable: false`（`I-12`）必须 100% fail-closed。
 - **Gate-CM13-01-B**：跨文档校验 `B-ADR-FACT-CLAIM-001` 一致性（0 处 `Evidence.role` 残留）与 `INVALIDATED` / `REASSESSMENT_REQUIRED` 确定性撤回迁移。
 - **Gate-CM13-01-C**：四类双时态查询在 `[t2, t3)` 撤回-重立窗内 0 复活，且 `ConflictSet` 严禁静默覆盖或空成员。

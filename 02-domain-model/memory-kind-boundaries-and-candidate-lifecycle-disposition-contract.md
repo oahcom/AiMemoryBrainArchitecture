@@ -60,8 +60,8 @@ document_metadata:
 
 ## 2. `CandidateRejectionDispositionContract`
 
-- Honors `lifecycle-model.md` (no silent `Rejected` injection into core `LifecycleState`) while prohibiting `Candidate -> Archived` pollution.
-- Introduces a segregated `CandidateDispositionLedger` persisting `CandidateDispositionRecord`:
+- Aligns with `lifecycle-model.md` and `lifecycle-rejected-consolidated-relation-vocabulary-and-exact-lineage-contract.md` (`COG-20261209-02`: `Rejected` is a frozen terminal state in core `LifecycleState` whose sole permitted outgoing transition is `Rejected -> Forgotten`, `I-20`) while prohibiting `Candidate -> Archived` pollution.
+- Introduces a segregated `CandidateDispositionLedger` persisting the separately stored `CandidateDispositionRecord` rejection-reason payload paired with `LifecycleState::Rejected`'s immutable non-content audit envelope (redactable/erasable under authorized `Rejected -> Forgotten`):
   - `disposition_code ∈ {DISPOSITION_REJECTED_QUARANTINED, DISPOSITION_POLICY_DENIED, DISPOSITION_CONFLICT_HELD, DISPOSITION_EXPIRED}`
   - `recall_index_eligibility: "NEVER_INDEXED"` (immutable constant)
   - `audit_read_scope: "AUDIT_AND_FORENSICS_ONLY"`

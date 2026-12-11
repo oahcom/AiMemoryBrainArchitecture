@@ -50,7 +50,7 @@ document_metadata:
 # 记忆类别边界、候选拒收处置与整合派生阶段契约（`CM16-01`）
 
 - 源规范：[根级完整规范文档](../../../02-domain-model/memory-kind-boundaries-and-candidate-lifecycle-disposition-contract.md)
-- 源文件版本：0ec1f2efea71d1f459c711c0940a036ec890495f
+- 源文件版本：c6eb69bbd2b56a5da0f602891283a2774b298365
 - 英文对应：[Memory Kind Boundaries, Candidate Rejection Disposition, and Consolidated Stage Contract](../../en/02-domain-model/memory-kind-boundaries-and-candidate-lifecycle-disposition-contract.md)
 - 状态：`Under-Review` / `Unverified`（面向 Issue `#3490` / `CM16-01` 的 Stage-1 Pure-Arch 规范契约；绑定 `I-04`、`I-05`、`I-06`、`I-12`、`I-14`、`I-23`、`I-24`，严格限于 `I-01`–`I-24`）。
 
@@ -62,8 +62,8 @@ document_metadata:
 
 ## 2. `CandidateRejectionDispositionContract`
 
-- 遵循 `lifecycle-model.md`（不向核心 `LifecycleState` 静默注入 `Rejected`），同时禁止 `Candidate -> Archived` 污染。
-- 引入独立的 `CandidateDispositionLedger` 持久化 `CandidateDispositionRecord`：
+- 对齐 `lifecycle-model.md` 与 `lifecycle-rejected-consolidated-relation-vocabulary-and-exact-lineage-contract.md`（`COG-20261209-02`：`Rejected` 为核心 `LifecycleState` 中冻结的终态，唯一允许的出边转换是 `Rejected -> Forgotten`，`I-20`），同时禁止 `Candidate -> Archived` 污染。
+- 引入独立的 `CandidateDispositionLedger`，持久化与 `LifecycleState::Rejected` 不可变非内容审计信封分离存储的 `CandidateDispositionRecord` 拒收原因载荷（可在授权 `Rejected -> Forgotten` 下脱敏或擦除）：
   - `disposition_code ∈ {DISPOSITION_REJECTED_QUARANTINED, DISPOSITION_POLICY_DENIED, DISPOSITION_CONFLICT_HELD, DISPOSITION_EXPIRED}`
   - `recall_index_eligibility: "NEVER_INDEXED"`（不可变常量）
   - `audit_read_scope: "AUDIT_AND_FORENSICS_ONLY"`

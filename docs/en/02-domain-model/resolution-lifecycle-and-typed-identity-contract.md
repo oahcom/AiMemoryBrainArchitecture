@@ -17,7 +17,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "English mirror for #3417 (PR #3598); verified against root blob 2ec6c65f4b9666e39df6f8a4e929cdf26b4ace98."
+      last_verification_note: "English mirror for #3417 (PR #3598); verified against root blob c170cdfafe5f18b45505d54004b0fc382afeb771."
     usage_status: Active
     modification_status: Pending-Reapproval
     supersession:
