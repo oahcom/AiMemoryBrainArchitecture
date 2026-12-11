@@ -16,6 +16,10 @@ import check_document_management as gate  # noqa: E402
 
 HIST_REL = "04-memory-compiler/phase-1-event-store-contract.md"
 HIST_ZH_REL = "04-memory-compiler/phase-1-event-store-contract-zh-CN.md"
+MIRROR_EN_REL = "docs/en/04-memory-compiler/phase-1-event-store-contract.md"
+MIRROR_EN_ALT_REL = "docs/en/04-memory-compiler/phase-1-event-store-contract-alt.md"
+MIRROR_ZH_REL = "docs/zh-CN/04-memory-compiler/phase-1-event-store-contract.md"
+MIRROR_ZH_ALT_REL = "docs/zh-CN/04-memory-compiler/phase-1-event-store-contract-alt.md"
 
 BODY_EN = "\n# Phase 1 Event Store Contract\n\nNormative body line.\n"
 BODY_ZH = "\n# Phase 1 Event Store 契约\n\n规范正文。\n"
@@ -29,9 +33,12 @@ def _make_doc(
     archival_reference_key: str = "archival_reference",
     archived_date: str = "null",
     include_bad_bilingual: bool = False,
+    bilingual_block: str | None = None,
 ) -> str:
     bc_block = ""
-    if include_bad_bilingual:
+    if bilingual_block is not None:
+        bc_block = bilingual_block
+    elif include_bad_bilingual:
         bc_block = (
             "  bilingual_counterpart:\n"
             f'    source: "{HIST_REL}"\n'
@@ -97,7 +104,7 @@ def _git(cwd: Path, *args: str) -> str:
     return res.stdout.strip()
 
 
-def _init_repo(tmp: Path, base_files: dict[str, str], head_files: dict[str, str]) -> tuple[Path, str]:
+def _init_repo(tmp: Path, base_files: dict[str, str], head_files: dict[str, str | None]) -> tuple[Path, str]:
     root = tmp / "repo"
     root.mkdir()
     _git(root, "init", "-b", "main")
@@ -258,6 +265,140 @@ class TestDm14FrontmatterMetadataRepair(unittest.TestCase):
                 ),
             }
             head = {HIST_REL: None}
+            root, base_sha = _init_repo(Path(td), base, head)
+            errors = gate.historical_archive_change_errors(root, base_sha)
+            self.assertEqual(len(errors), 1)
+            self.assertIn("DM-14 historical-archive content is frozen", errors[0])
+
+    def test_rewriting_bilingual_source_fails_dm14(self) -> None:
+        """Rewriting bilingual_counterpart.source under a base DM-12 error must fail DM-14."""
+        with tempfile.TemporaryDirectory() as td:
+            base_bc = (
+                "  bilingual_counterpart:\n"
+                f'    source: "{HIST_ZH_REL}"\n'
+                f'    en: "{MIRROR_EN_REL}"\n'
+                f'    zh-CN: "{MIRROR_ZH_REL}"\n'
+                "    mirrors: []\n"
+            )
+            head_bc = (
+                "  bilingual_counterpart:\n"
+                f'    source: "{HIST_REL}"\n'
+                f'    en: "{MIRROR_EN_REL}"\n'
+                f'    zh-CN: "{MIRROR_ZH_REL}"\n'
+                "    mirrors: []\n"
+            )
+            base = {
+                HIST_REL: _make_doc(body=BODY_EN, bilingual_block=base_bc),
+                MIRROR_EN_REL: _make_doc(body=BODY_EN, bilingual_block=head_bc),
+                MIRROR_ZH_REL: _make_doc(body=BODY_ZH, bilingual_block=head_bc),
+            }
+            head = {
+                HIST_REL: _make_doc(body=BODY_EN, bilingual_block=head_bc),
+                MIRROR_EN_REL: _make_doc(body=BODY_EN, bilingual_block=head_bc),
+                MIRROR_ZH_REL: _make_doc(body=BODY_ZH, bilingual_block=head_bc),
+            }
+            root, base_sha = _init_repo(Path(td), base, head)
+            errors = gate.historical_archive_change_errors(root, base_sha)
+            self.assertEqual(len(errors), 1)
+            self.assertIn("DM-14 historical-archive content is frozen", errors[0])
+
+    def test_rewriting_bilingual_en_fails_dm14(self) -> None:
+        """Rewriting bilingual_counterpart.en under a base DM-12 error must fail DM-14."""
+        with tempfile.TemporaryDirectory() as td:
+            base_bc = (
+                "  bilingual_counterpart:\n"
+                f'    source: "{HIST_REL}"\n'
+                f'    en: "{HIST_REL}"\n'
+                f'    zh-CN: "{MIRROR_ZH_REL}"\n'
+                "    mirrors: []\n"
+            )
+            head_bc = (
+                "  bilingual_counterpart:\n"
+                f'    source: "{HIST_REL}"\n'
+                f'    en: "{MIRROR_EN_ALT_REL}"\n'
+                f'    zh-CN: "{MIRROR_ZH_REL}"\n'
+                "    mirrors: []\n"
+            )
+            base = {
+                HIST_REL: _make_doc(body=BODY_EN, bilingual_block=base_bc),
+                MIRROR_EN_ALT_REL: _make_doc(body=BODY_EN, bilingual_block=head_bc),
+                MIRROR_ZH_REL: _make_doc(body=BODY_ZH, bilingual_block=head_bc),
+            }
+            head = {
+                HIST_REL: _make_doc(body=BODY_EN, bilingual_block=head_bc),
+                MIRROR_EN_ALT_REL: _make_doc(body=BODY_EN, bilingual_block=head_bc),
+                MIRROR_ZH_REL: _make_doc(body=BODY_ZH, bilingual_block=head_bc),
+            }
+            root, base_sha = _init_repo(Path(td), base, head)
+            errors = gate.historical_archive_change_errors(root, base_sha)
+            self.assertEqual(len(errors), 1)
+            self.assertIn("DM-14 historical-archive content is frozen", errors[0])
+
+    def test_rewriting_bilingual_zh_cn_fails_dm14(self) -> None:
+        """Rewriting bilingual_counterpart.zh-CN under a base DM-12 error must fail DM-14."""
+        with tempfile.TemporaryDirectory() as td:
+            base_bc = (
+                "  bilingual_counterpart:\n"
+                f'    source: "{HIST_REL}"\n'
+                f'    en: "{MIRROR_EN_REL}"\n'
+                f'    zh-CN: "{HIST_ZH_REL}"\n'
+                "    mirrors: []\n"
+            )
+            head_bc = (
+                "  bilingual_counterpart:\n"
+                f'    source: "{HIST_REL}"\n'
+                f'    en: "{MIRROR_EN_REL}"\n'
+                f'    zh-CN: "{MIRROR_ZH_ALT_REL}"\n'
+                "    mirrors: []\n"
+            )
+            base = {
+                HIST_REL: _make_doc(body=BODY_EN, bilingual_block=base_bc),
+                MIRROR_EN_REL: _make_doc(body=BODY_EN, bilingual_block=head_bc),
+                MIRROR_ZH_ALT_REL: _make_doc(body=BODY_ZH, bilingual_block=head_bc),
+            }
+            head = {
+                HIST_REL: _make_doc(body=BODY_EN, bilingual_block=head_bc),
+                MIRROR_EN_REL: _make_doc(body=BODY_EN, bilingual_block=head_bc),
+                MIRROR_ZH_ALT_REL: _make_doc(body=BODY_ZH, bilingual_block=head_bc),
+            }
+            root, base_sha = _init_repo(Path(td), base, head)
+            errors = gate.historical_archive_change_errors(root, base_sha)
+            self.assertEqual(len(errors), 1)
+            self.assertIn("DM-14 historical-archive content is frozen", errors[0])
+
+    def test_healthy_base_dual_file_bilingual_mutation_fails_dm14(self) -> None:
+        """Mutating both a healthy archive file and its counterpart together must fail DM-14."""
+        with tempfile.TemporaryDirectory() as td:
+            healthy_source_bc = (
+                "  bilingual_counterpart:\n"
+                f'    source: "{HIST_REL}"\n'
+                f'    en: "{MIRROR_EN_REL}"\n'
+                f'    zh-CN: "{MIRROR_ZH_REL}"\n'
+                "    mirrors: []\n"
+            )
+            healthy_en_bc = (
+                "  bilingual_counterpart:\n"
+                f'    source: "{HIST_REL}"\n'
+                f'    zh-CN: "{MIRROR_ZH_REL}"\n'
+                "    mirrors: []\n"
+            )
+            healthy_zh_bc = (
+                "  bilingual_counterpart:\n"
+                f'    source: "{HIST_REL}"\n'
+                f'    en: "{MIRROR_EN_REL}"\n'
+                "    mirrors: []\n"
+            )
+            base = {
+                HIST_REL: _make_doc(body=BODY_EN, bilingual_block=healthy_source_bc),
+                MIRROR_EN_REL: _make_doc(body=BODY_EN, bilingual_block=healthy_en_bc),
+                MIRROR_ZH_REL: _make_doc(body=BODY_ZH, bilingual_block=healthy_zh_bc),
+            }
+            # Simultaneous edit strips bilingual_counterpart from archive and mirrors.
+            head = {
+                HIST_REL: _make_doc(body=BODY_EN),
+                MIRROR_EN_REL: _make_doc(body=BODY_EN),
+                MIRROR_ZH_REL: _make_doc(body=BODY_ZH),
+            }
             root, base_sha = _init_repo(Path(td), base, head)
             errors = gate.historical_archive_change_errors(root, base_sha)
             self.assertEqual(len(errors), 1)

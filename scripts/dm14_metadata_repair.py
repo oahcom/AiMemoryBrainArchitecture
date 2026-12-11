@@ -4,9 +4,11 @@ Allows modifying an existing ``historical-archive`` file's YAML front-matter
 only to repair pre-existing ``DM-02``/``DM-12`` errors when: (1) both base and
 HEAD carry closed front-matter with byte-identical body and pre-metadata prefix;
 (2) only ``lifecycle.archival`` mistyped keys (preserving values and
-``archived_date``) and ``bilingual_counterpart`` mirror fields change; (3) base
-has >= 1 ``DM-02``/``DM-12`` error (no other doc errors) and HEAD has 0 errors;
-(4) invoked strictly for Git status ``M`` without relaxing any other rule.
+``archived_date``) and explicitly whitelisted ``bilingual_counterpart`` repairs
+mapped 1-to-1 to base errors change; (3) base has >= 1 ``DM-02``/``DM-12`` error
+(no other doc errors, evaluated strictly from ``merge_base``) and HEAD has 0
+errors (evaluated strictly from ``HEAD``); (4) invoked strictly for Git status
+``M`` without relaxing any other rule.
 """
 
 from __future__ import annotations
@@ -17,6 +19,28 @@ from typing import Callable
 _ARCHIVAL_KEY_RENAMES: tuple[tuple[str, str], ...] = (
     ("archived_reason", "archival_reason"),
     ("archived_reference", "archival_reference"),
+)
+
+_BILINGUAL_ALLOWED_KEYS: frozenset[str] = frozenset({
+    "source",
+    "en",
+    "zh-CN",
+    "mirrors",
+    "source_absence_reason",
+})
+_BILINGUAL_PROTECTED_KEYS: tuple[str, ...] = (
+    "source",
+    "en",
+    "zh-CN",
+    "source_absence_reason",
+)
+_BILINGUAL_REMOVAL_ERROR_TOKENS: tuple[str, ...] = (
+    "bilingual_counterpart.en points to itself",
+    "bilingual_counterpart.zh-CN points to itself",
+    "bilingual_counterpart.en must point under docs/en/",
+    "bilingual_counterpart.zh-CN must point under docs/zh-CN/",
+    "source must be the authoritative file, not a mirror",
+    "NO_AUTHORITATIVE_SOURCE is valid only for a document under docs/en/ or docs/zh-CN/",
 )
 
 
@@ -44,14 +68,25 @@ def _frontmatter_prefix(frontmatter_body: str) -> str:
     return frontmatter_body
 
 
+def _git_tree_mode(root: Path, rev: str, rel: str, git_fn: Callable) -> str | None:
+    """Return the Git tree mode (e.g. ``100644``) for ``rel`` at ``rev``."""
+    out = git_fn(root, "ls-tree", rev, "--", rel)
+    if not out:
+        return None
+    parts = out.strip().split(None, 3)
+    return parts[0] if parts else None
+
+
 def _collect_counterpart_docs(
     root: Path,
+    rev: str,
     rel: str,
     meta: dict,
+    git_fn: Callable,
     check_document_fn: Callable,
     schema_root: Path | None,
 ) -> dict[str, dict]:
-    """Build minimal docs map for evaluating DM-12 on ``rel``."""
+    """Build minimal docs map strictly from Git ``rev`` for evaluating DM-12."""
     docs: dict[str, dict] = {rel: meta}
     bc = meta.get("bilingual_counterpart")
     if not isinstance(bc, dict):
@@ -67,15 +102,12 @@ def _collect_counterpart_docs(
     for target in candidates:
         if target in docs or target.startswith("/") or ".." in Path(target).parts:
             continue
-        target_path = root / target
-        if not target_path.is_file() or target_path.is_symlink():
+        if _git_tree_mode(root, rev, target, git_fn) != "100644":
             continue
-        try:
-            _, target_meta = check_document_fn(
-                target_path, target_path.read_text(encoding="utf-8"), schema_root
-            )
-        except OSError:
+        target_text = git_fn(root, "show", f"{rev}:{target}", raw=True)
+        if target_text is None:
             continue
+        _, target_meta = check_document_fn(root / target, target_text, schema_root)
         if isinstance(target_meta, dict):
             docs[target] = target_meta
     return docs
@@ -98,14 +130,100 @@ def _archival_is_key_repair_only(base_archival: object, head_archival: object) -
     return renamed and head_archival == expected
 
 
-def _metadata_diff_is_strictly_repair(
+def _is_strict_subsequence(smaller: list, larger: list) -> bool:
+    """Return True iff ``smaller`` is a strict order-preserving subsequence of ``larger``."""
+    if len(smaller) >= len(larger):
+        return False
+    it = iter(larger)
+    return all(any(item == elem for elem in it) for item in smaller)
+
+
+def _bilingual_counterpart_is_repair_only(
+    rel: str,
     base_meta: dict,
     head_meta: dict,
     *,
     base_dm02: list[str],
     base_dm12: list[str],
 ) -> bool:
-    """Verify only archival key-renames and/or bilingual_counterpart changed."""
+    """Allow only explicit, error-mapped ``bilingual_counterpart`` repairs.
+
+    Permitted actions (never mutating ``source``, ``en``, ``zh-CN``, or
+    ``source_absence_reason``):
+    1. Complete removal of a structurally invalid ``bilingual_counterpart``
+       block when base has a non-mapping ``DM-02`` error or a structural
+       self-pointer/prefix/source ``DM-12`` error on ``rel``.
+    2. In-place removal of unknown keys explicitly flagged by ``DM-02`` and/or
+       strict pruning of invalid ``mirrors`` entries explicitly flagged by
+       ``DM-02``/``DM-12`` on ``rel``.
+    """
+    base_has = "bilingual_counterpart" in base_meta
+    head_has = "bilingual_counterpart" in head_meta
+    if not base_has:
+        return False
+
+    base_bc = base_meta.get("bilingual_counterpart")
+    head_bc = head_meta.get("bilingual_counterpart")
+    rel_dm12 = [e for e in base_dm12 if e.startswith(f"DM-12 {rel}: ")]
+
+    if not head_has:
+        has_type_error = (not isinstance(base_bc, dict)) and any(
+            "bilingual_counterpart" in e for e in base_dm02
+        )
+        has_structural_dm12 = any(
+            token in e for e in rel_dm12 for token in _BILINGUAL_REMOVAL_ERROR_TOKENS
+        )
+        return has_type_error or has_structural_dm12
+
+    if not isinstance(base_bc, dict) or not isinstance(head_bc, dict):
+        return False
+
+    for key in _BILINGUAL_PROTECTED_KEYS:
+        if (key in base_bc) != (key in head_bc) or base_bc.get(key) != head_bc.get(key):
+            return False
+
+    if set(head_bc) - set(base_bc):
+        return False
+    if any(k not in _BILINGUAL_ALLOWED_KEYS for k in head_bc):
+        return False
+
+    repaired = False
+    removed_keys = set(base_bc) - set(head_bc)
+    for key in removed_keys:
+        if key in _BILINGUAL_ALLOWED_KEYS:
+            return False
+        if not any(f"bilingual_counterpart.{key}" in e and "unknown key" in e for e in base_dm02):
+            return False
+        repaired = True
+
+    if base_bc.get("mirrors") != head_bc.get("mirrors"):
+        if "mirrors" not in base_bc or "mirrors" not in head_bc:
+            return False
+        has_mirrors_err = any("bilingual_counterpart.mirrors" in e for e in rel_dm12) or any(
+            "bilingual_counterpart.mirrors" in e for e in base_dm02
+        )
+        if not has_mirrors_err:
+            return False
+        base_mirrors = base_bc["mirrors"]
+        head_mirrors = head_bc["mirrors"]
+        if not isinstance(base_mirrors, list) or not isinstance(head_mirrors, list):
+            return False
+        if not _is_strict_subsequence(head_mirrors, base_mirrors):
+            return False
+        repaired = True
+
+    return repaired
+
+
+def _metadata_diff_is_strictly_repair(
+    rel: str,
+    base_meta: dict,
+    head_meta: dict,
+    *,
+    base_dm02: list[str],
+    base_dm12: list[str],
+) -> bool:
+    """Verify only archival key-renames and/or whitelisted bilingual_counterpart repairs changed."""
     base_top = {
         k: v for k, v in base_meta.items() if k not in ("lifecycle", "bilingual_counterpart")
     }
@@ -131,22 +249,17 @@ def _metadata_diff_is_strictly_repair(
         if not _archival_is_key_repair_only(base_lc.get("archival"), head_lc.get("archival")):
             return False
 
-    bc_changed = base_meta.get("bilingual_counterpart") != head_meta.get("bilingual_counterpart")
+    bc_changed = (
+        ("bilingual_counterpart" in base_meta) != ("bilingual_counterpart" in head_meta)
+        or base_meta.get("bilingual_counterpart") != head_meta.get("bilingual_counterpart")
+    )
     if bc_changed:
-        has_bc_error = bool(base_dm12) or any("bilingual_counterpart" in e for e in base_dm02)
-        if not has_bc_error:
+        if not _bilingual_counterpart_is_repair_only(
+            rel, base_meta, head_meta, base_dm02=base_dm02, base_dm12=base_dm12
+        ):
             return False
 
     return archival_changed or bc_changed
-
-
-def _git_tree_mode(root: Path, rev: str, rel: str, git_fn: Callable) -> str | None:
-    """Return the Git tree mode (e.g. ``100644``) for ``rel`` at ``rev``."""
-    out = git_fn(root, "ls-tree", rev, "--", rel)
-    if not out:
-        return None
-    parts = out.strip().split(None, 3)
-    return parts[0] if parts else None
 
 
 def is_frontmatter_metadata_repair(
@@ -192,8 +305,12 @@ def is_frontmatter_metadata_repair(
     if base_other:
         return False
 
-    base_docs = _collect_counterpart_docs(root, rel, base_meta, check_document_fn, schema_root)
-    head_docs = _collect_counterpart_docs(root, rel, head_meta, check_document_fn, schema_root)
+    base_docs = _collect_counterpart_docs(
+        root, merge_base, rel, base_meta, git_fn, check_document_fn, schema_root
+    )
+    head_docs = _collect_counterpart_docs(
+        root, "HEAD", rel, head_meta, git_fn, check_document_fn, schema_root
+    )
     base_dm12 = [
         e for e in check_scope_and_relations_fn(root, base_docs) if e.startswith("DM-12 ")
     ]
@@ -206,5 +323,5 @@ def is_frontmatter_metadata_repair(
         return False
 
     return _metadata_diff_is_strictly_repair(
-        base_meta, head_meta, base_dm02=base_dm02, base_dm12=base_dm12
+        rel, base_meta, head_meta, base_dm02=base_dm02, base_dm12=base_dm12
     )
