@@ -30,7 +30,13 @@ document_metadata:
       archival_reference: null
   authority:
     canonical_status: Canonical
+    canonical_scope: "Normative domain-model contract for memory Source provenance, immutable snapshots, transformation lineage, and common-ancestry independence."
     canonical_scope_id: "domain-model/memory-source-provenance-contract"
+    canonical_scope_keywords:
+      - "memory-source-provenance"
+      - "common-ancestry-independence"
+      - "source-snapshot-immutability"
+      - "issue-1168"
     canonical_conflict_status: None
     normative_status: Normative
   bilingual_counterpart:

@@ -38,7 +38,7 @@ document_metadata:
     zh-CN: null
 ---
 - 源规范：[`02-domain-model/memory-source-provenance-contract.md`](../../../02-domain-model/memory-source-provenance-contract.md)
-- 源版本：570755c051f5e13ec56e41bfc35c4654dfb93ce3
+- 源版本：16bef4428742bbbaa71ce786a2821568c6d6a119
 
 # MemorySource 与 Provenance 源边规范权威契约（`#1168`）
 
