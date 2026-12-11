@@ -42,7 +42,7 @@ evidence:
 documentation:
   - path: "09-security-governance/global-forget-inventory-completeness-and-cross-owner-evidence-contract.md"
     relationship: design
-    blob_sha: "4ab2a24b65e6784bf42f5fe09627bd6dfd500858"
+    blob_sha: "80f4fb92213a666eff3c65d260ac1959928c6ef2"
   - path: "docs/en/09-security-governance/global-forget-inventory-completeness-and-cross-owner-evidence-contract.md"
     relationship: reference
   - path: "docs/zh-CN/09-security-governance/global-forget-inventory-completeness-and-cross-owner-evidence-contract.md"
