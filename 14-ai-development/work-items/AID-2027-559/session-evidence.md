@@ -30,7 +30,7 @@ document_metadata:
 # Session Evidence
 
 ## Work item
-AID-2027-559 — Pre-governance 1-to-1 Work Item registration and bundle backfill for PR #3606 (Issue #3440) targeting `release/2026-12-10`.
+AID-2027-559 — Pre-governance 1-to-1 Work Item registration and bundle backfill for PR #3606 (Issue #3440) targeting `release/2026-12-11`.
 
 - Parent Umbrella: #1867 (Refs #3440)
 
@@ -41,7 +41,7 @@ AID-2027-559 — Pre-governance 1-to-1 Work Item registration and bundle backfil
 | #1867 | LEGACY_UNDECLARED | N/A |
 
 ## Session role / use case
-AI-assisted pre-governance remediation: sync PR #3606 onto `origin/release/2026-12-10`, claim `AID-2027-559` via `scripts/ci/claim_work_item.py`, author the compliant 3-file Work Item bundle, and verify all local governance gates. Does not claim independent review, Owner ratification, or `AIMBA_REVIEW_EVIDENCE`.
+AI-assisted pre-governance remediation: sync PR #3606 onto `origin/release/2026-12-11`, claim `AID-2027-559` via `scripts/ci/claim_work_item.py`, author the compliant 3-file Work Item bundle, and verify all local governance gates. Does not claim independent review, Owner ratification, or `AIMBA_REVIEW_EVIDENCE`.
 
 ## Session identity
 implementing_ai_session: NOT_AVAILABLE
@@ -52,7 +52,7 @@ Neither the original PR branch nor this backfill runtime exposed a verified Chat
 The exact pre-governance backfill task prompt is archived verbatim in `14-ai-development/work-items/AID-2027-559/prompt-v1.md` (SHA-256 `94444bf8f9eab1d9d27281294275e5069e89533286a099c742a698ff42e7ae88`, 1335 bytes).
 
 ## AI-visible output
-- Synced PR #3606 onto `origin/release/2026-12-10` (`88ec0983d2d39b085fe346dda07566c610d26a84`, `behind_by == 0`), pinning root spec blob `7d3f62cf9a6c74b8c64bf3d728ac046ef49bb2c4` across EN/ZH mirrors and `manifest.yaml`.
+- Synced PR #3606 onto `origin/release/2026-12-11` (`e143000ca5babd2a1c8bd75df840fcf66dd3c216`, `behind_by == 0`), pinning root spec blob `9129a36064fcb206834a16f8cff29556cfd42c52` across EN/ZH mirrors and `manifest.yaml`.
 - Claimed `AID-2027-559` atomically (`refs/heads/aid-claims/AID-2027-559`, `PR_BOUND` event ref) with 0 changes to `crates/**`, `14-ai-development/work-items/INDEX.md`, or `main`.
 
 ## Verification boundary
