@@ -4,7 +4,7 @@ class: DOC
 risk: UNASSESSED
 risk_rationale: >-
   Registers 1-to-1 Work Item AID-2027-708 for PR #3667 (Issue #3447) on
-  release/2026-12-10 and ensures local governance, bilingual, and source
+  release/2026-12-11 and ensures local governance, bilingual, and source
   pointer compliance across its 3 documentation files plus 3 Work Item files.
   Does not modify crates/**, scripts/**, 00-governance/**, or INDEX.md.
 status: IN_PROGRESS
@@ -14,16 +14,15 @@ accountable_owner: NOT_ASSIGNED
 acceptance_authority: NOT_ASSIGNED
 attribution: >-
   User-authorized Work Item registration and compliance convergence for
-  PR #3667 (Issue #3447) targeting release/2026-12-10.
-
+  PR #3667 (Issue #3447) targeting release/2026-12-11.
 date: "2026-12-10"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-11
 base_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
-
+pull_request: 3667
 scope:
   objective: >-
-    Bind PR #3667 (Issue #3447) 1-to-1 to AID-2027-708 on release/2026-12-10 and
+    Bind PR #3667 (Issue #3447) 1-to-1 to AID-2027-708 on release/2026-12-11 and
     verify all 3 documentation files and 3 Work Item files pass local gates.
   in_scope:
     - "09-security-governance/delegation-attenuation-confused-deputy-and-cascading-revocation-contract.md"
@@ -38,15 +37,13 @@ scope:
   acceptance_criteria:
     - "AID-2027-708 has a create-only A claim ref and origin/work-item-claims projection bound to PR #3667."
     - "All 3 documentation files and 3 Work Item files are declared in manifest.yaml and pass check_work_item_documentation_links.py with 0 violations."
-    - "PR #3667 targets release/2026-12-10 with behind_by == 0, MERGEABLE status, Closes #3447, and explicit per-line changed paths."
+    - "PR #3667 targets release/2026-12-11 with behind_by == 0, MERGEABLE status, Closes #3447, and explicit per-line changed paths."
     - "All 8 local validators pass with 0 own violations on HEAD."
-
 evidence:
   record: "14-ai-development/work-items/AID-2027-708/session-evidence.md"
   prompt: "14-ai-development/work-items/AID-2027-708/prompt-v1.md"
   session: "14-ai-development/work-items/AID-2027-708/session-evidence.md"
   implementation: NOT_APPLICABLE
-
 documentation:
   - path: "09-security-governance/delegation-attenuation-confused-deputy-and-cascading-revocation-contract.md"
     relationship: design
@@ -60,16 +57,12 @@ documentation:
     relationship: reference
   - path: "14-ai-development/work-items/AID-2027-708/session-evidence.md"
     relationship: evidence
-
 implementation:
-  status: IMPLEMENTED
+  status: NOT_APPLICABLE
   summary: >-
     Documentation-only delivery for Issue #3447 across 3 documentation files
     plus 3 AID-2027-708 Work Item bundle files. No runtime or Rust code modified.
-  files_changed:
-    - "09-security-governance/delegation-attenuation-confused-deputy-and-cascading-revocation-contract.md"
-    - "docs/en/09-security-governance/delegation-attenuation-confused-deputy-and-cascading-revocation-contract.md"
-    - "docs/zh-CN/09-security-governance/delegation-attenuation-confused-deputy-and-cascading-revocation-contract.md"
+  files_changed: []
   tests:
     - "python3 scripts/ci/check_work_item_manifest_schema.py"
     - "python3 scripts/ci/check_work_item_documentation_links.py"
@@ -78,8 +71,7 @@ implementation:
     - "python3 scripts/ci/check_repository_hygiene.py"
     - "python3 scripts/check_bilingual_docs.py"
     - "python3 scripts/check_source_revision_pointers.py"
-    - "python3 scripts/check_document_management.py --require-changed origin/release/2026-12-10"
-
+    - "python3 scripts/check_document_management.py --require-changed origin/release/2026-12-11"
 session_evidence:
   - role: "Worker session for AID-2027-708 registration and PR #3667 compliance convergence."
     issue_refs:
@@ -91,7 +83,6 @@ session_evidence:
     executed_prompt_provenance: VERIFIED
     session_reference_status: NOT_RECORDED
     session_evidence_ref: "14-ai-development/work-items/AID-2027-708/session-evidence.md"
-
 prompt_file: "14-ai-development/work-items/AID-2027-708/prompt-v1.md"
 prompt_sha256: "81678f63727194728fc268e8071e926b415ecbdca1a6d57c047a1f44bd478a0d"
 prompt_bytes: 1780
@@ -100,7 +91,6 @@ prompt_file_commit_sha: null
 prompt_commit_trace_initial_registration: true
 prompt_status: EXECUTED
 prompt_provenance: VERIFIED
-
 review:
   required: true
   status: PENDING
