@@ -50,7 +50,7 @@ document_metadata:
 # Global Admission Barrier CAS, Linearizability, and Failover Contract (`SR20-06`)
 
 > **Status**: `Under-Review` / `Unverified` (Pure-Architecture Stage-1 Normative Contract for Issue `#3473` / `SR20-06`)
-> **Authority & Boundaries**: Complements `10-storage-consistency/unified-forget-restore-fenced-witness-contract.md` (deferred Stage-2 back-link for zero file collision). Maintains strict orthogonality across three distinct epochs: `barrier_epoch` (this contract) ≠ `fencing_epoch` (`#3459`) ≠ `authoritative_forget_fence_generation` (`#3456`). Strictly binds to canonical invariants `I-13`, `I-16`, `I-20`, `I-22`, and `GOV-DOC-001`/`GOV-DOC-002`; does **not** introduce `I-25`.
+> **Authority & Boundaries**: Complements `10-storage-consistency/unified-forget-restore-fenced-witness-contract.md` (deferred Stage-2 back-link for zero file collision). Maintains strict orthogonality across three distinct epochs: `barrier_epoch` (this contract) ≠ `fencing_epoch` (`#3459`) ≠ `authoritative_forget_fence_generation` (`#3456`). Strictly binds to canonical invariants `I-13`, `I-16`, `I-20`, `I-22`, and `GOV-DOC-001`/`GOV-DOC-002`; does **not** introduce new top-level invariants beyond `I-24`.
 
 ## 1. Linearizable Final-Boundary Check & `I-22` Latency Budgets
 
@@ -90,4 +90,4 @@ Auto-exit from `DEGRADED_FENCED` is permitted **only** for transient lease/quoru
 - `GATE-SR20-06-03`: Coordinator crash in `S1` replays strictly `(~released_mask) & 0b11111` with zero duplicate side effects (`I-16`).
 - `GATE-SR20-06-04`: `BARRIER_WITNESS_SEAL_DIGEST_MISMATCH` enforces permanent fail-closed lock immune to auto-exit until Owner G + Owner I sign-off.
 - `GATE-SR20-06-05`: Transient `DEGRADED_FENCED` exits only after `K = 3` consecutive 1 s probes with skew `< 50% * max_clock_offset`, `barrier_epoch >= last_known_barrier_epoch`, and `OPEN`.
-- `GATE-SR20-06-06`: Full EN/zh-CN mirror parity, zero `I-25` reference, and zero physical crate bindings pass `GOV-DOC-001` and `GOV-DOC-002`.
+- `GATE-SR20-06-06`: Full EN/zh-CN mirror parity, zero new top-level invariants beyond `I-24`, and zero physical crate bindings pass `GOV-DOC-001` and `GOV-DOC-002`.

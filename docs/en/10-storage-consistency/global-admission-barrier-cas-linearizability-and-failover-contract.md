@@ -50,9 +50,9 @@ document_metadata:
 # Global Admission Barrier CAS, Linearizability, and Failover Contract (`SR20-06`)
 
 - Source: [Canonical root contract](../../../10-storage-consistency/global-admission-barrier-cas-linearizability-and-failover-contract.md)
-- Source revision: d4b214d99b9a523693cb67a4e8b181606e278eb3
+- Source revision: c66df8cd756a0c61484fe274d294b8abce6170e9
 - Chinese counterpart: [全局准入屏障 CAS、线性一致性与故障切换契约](../../zh-CN/10-storage-consistency/global-admission-barrier-cas-linearizability-and-failover-contract.md)
-- Status: `Under-Review` / `Unverified` (Pure-Architecture Stage-1 Normative Contract for Issue `#3473` / `SR20-06`; binds to `I-13`, `I-16`, `I-20`, `I-22`, `GOV-DOC-001`/`002`; does not introduce `I-25`; `barrier_epoch` ≠ `fencing_epoch` ≠ `authoritative_forget_fence_generation`).
+- Status: `Under-Review` / `Unverified` (Pure-Architecture Stage-1 Normative Contract for Issue `#3473` / `SR20-06`; binds to `I-13`, `I-16`, `I-20`, `I-22`, `GOV-DOC-001`/`002`; does not introduce new top-level invariants beyond `I-24`; `barrier_epoch` ≠ `fencing_epoch` ≠ `authoritative_forget_fence_generation`).
 
 ## 1. Linearizability Budgets & Forget-vs-Restore Arbitration
 
