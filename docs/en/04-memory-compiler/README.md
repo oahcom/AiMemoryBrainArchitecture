@@ -45,7 +45,7 @@ document_metadata:
 - Document ID: E-READING-GUIDE-001
 - Version: 1.2
 - Stage A frozen-snapshot base: `c58878fce24528a0842b4f8887c93ddbf465b566`; source Blob: `5f50d470bf26d46dfffad48ad23059fc7a36c489`.
-- Canonical (Normative) root reading-guide source: [`04-memory-compiler/README.md`](../../../04-memory-compiler/README.md); source Blob: `87f0ad2499635b8860642719b5ed5cc3b508ba20`. This is its Non-Canonical English mirror.
+- Canonical (Normative) root reading-guide source: [`04-memory-compiler/README.md`](../../../04-memory-compiler/README.md); source Blob: `2c05d4b1e4a1fd215a01a7b623cc9fb02c455042`. This is its Non-Canonical English mirror.
 
 ## Available bilingual source specifications
 
@@ -75,7 +75,7 @@ CANDIDATE descriptions are not approved schemas. E emits neutral CandidatePropos
 
 All 32 `phase-3.*` files (16 EN `.md` + 16 `.zh-CN.md`) reside exclusively under `04-memory-compiler/`; no copies exist under `docs/en/04-memory-compiler/` or `docs/zh-CN/04-memory-compiler/`. No historical file is deleted, no blanket downgrade is applied, and no Phase 5/6 normative layer is introduced.
 
-- **Normative Root (controlling core specifications, non-`phase-3.*`):** `04-memory-compiler/compiler-overview.md`, `04-memory-compiler/accepted-receipt-and-idempotency-contract.md`, `04-memory-compiler/compiler-state-and-producer-admission.md`, `04-memory-compiler/extraction-and-normalization.md`, `04-memory-compiler/forget-fence-and-derived-registration.md`, `04-memory-compiler/module-baseline-and-redlines.md`, and `04-memory-compiler/phase-1-event-store-contract.md`. None of the 32 `phase-3.*` files override these Normative Roots or establish runtime/production integration evidence.
+- **Normative Root (controlling core specifications, non-`phase-3.*`):** `04-memory-compiler/compiler-overview.md`, `04-memory-compiler/accepted-receipt-and-idempotency-contract.md`, `04-memory-compiler/compiler-state-and-producer-admission.md`, `04-memory-compiler/extraction-and-normalization.md`, `04-memory-compiler/forget-fence-and-derived-registration.md`, `04-memory-compiler/module-baseline-and-redlines.md`, and `04-memory-compiler/event-store-contract.md` (superseding frozen `04-memory-compiler/phase-1-event-store-contract.md`). None of the 32 `phase-3.*` files override these Normative Roots or establish runtime/production integration evidence.
 - **Mirror-Only / Pending Canonical Root (E-OPEN-07):** canonical root `04-memory-compiler/compiler-stage-contract.md` is **NOT ESTABLISHED**. The following language mirrors are informational only and do not establish or replace the canonical root: [English mirror](compiler-stage-contract.md), [Simplified Chinese mirror](../../zh-CN/04-memory-compiler/compiler-stage-contract.md). The root-source gap remains registered under `E-DEV-05` / `E-OPEN-07`.
 - **Active Candidate (6 pairs / 12 files):** Engineering proposals, reference-model mappings, and convergence contracts that remain open for cross-owner/Owner ratification or unverified in runtime.
 - **Historical Decision Record (2 pairs / 4 files):** Recorded joint architecture and defect-closure decisions preserved for audit traceability; normative state transitions defer to current Normative Roots.

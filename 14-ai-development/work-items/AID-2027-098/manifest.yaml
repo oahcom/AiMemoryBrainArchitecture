@@ -1,4 +1,5 @@
 work_item_id: AID-2027-098
+pull_request: 3865
 title: 'PR #3183: P1 Event Store contract corrections and evidence registration (#3120)'
 class: DOC
 risk: R1
@@ -12,7 +13,7 @@ attribution: user-authorized operator (delegated by account owner)
 date: '2026-12-09'
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-09
-base_commit_sha: 178efb98264ac864c4cb67746271d8e4dc770a16
+base_commit_sha: 7f2da211c037c83510501eeecd507e78a28eded0
 prompt_file: 14-ai-development/work-items/AID-2027-098/prompt-v1.md
 prompt_sha256: e2eec0b104ccb74120d014c6dccd442893e122bc232106a9ec94c72dd33008b7
 prompt_bytes: 1882
