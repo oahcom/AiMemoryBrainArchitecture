@@ -108,6 +108,12 @@ ATTESTATION_TEMPLATE = (
     "scripts/ci/aid-claims/attestations/{work_item_id}.yaml"
 )
 ORPHAN_BASELINE = "scripts/ci/baselines/aid-claim-orphan-refs.txt"
+# Exact-SHA baseline exemption for immutable claim refs (ruleset 28372909)
+# whose record carries legacy lowercase status: claimed.
+LEGACY_LOWERCASE_CLAIMED_BASELINE: dict[str, str] = {
+    "AID-2027-201": "bcdc260a9e1281533e4cf3f8ca861bf27d926cb5",
+    "AID-2027-902": "f7ba1fe9e0fd1045f45d9ef6a8c825ac0e299bda",
+}
 
 
 def valid_work_item_id(value: object) -> bool:
@@ -780,6 +786,11 @@ def read_aid_claim_records(
             if data.get("status") == QUARANTINED:
                 invalid("QUARANTINED must use attestations/, not records/")
                 continue
+            if (
+                data.get("status") == "claimed"
+                and LEGACY_LOWERCASE_CLAIMED_BASELINE.get(work_item_id) == commit
+            ):
+                data["status"] = "CLAIMED"
             if data.get("status") not in KNOWN_STATUSES:
                 invalid(f"unknown status {data.get('status')!r}")
                 continue
