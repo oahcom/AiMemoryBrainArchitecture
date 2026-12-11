@@ -1,8 +1,55 @@
+---
+document_metadata:
+  steward: "Architecture Governance"
+  domain: "architecture"
+  role: "reference"
+  lifecycle:
+    approval:
+      decision_status: "Draft"
+      approver: null
+      decision_date: null
+      approved_version: null
+      approval_scope:
+        type: "Full-document"
+      approval_applicability: "Not-Applicable-To-Current-Version"
+      evidence_reference: []
+      revocation: null
+    evidence_verification:
+      verification_status: "Unverified"
+      last_verified_date: null
+      last_verification_note: null
+    usage_status: "Active"
+    modification_status: "Modified"
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: "Non-Canonical"
+    canonical_scope: "Public Type Ownership Registry"
+    canonical_scope_id: "architecture/public-type-ownership"
+    canonical_scope_keywords:
+      - "public-types"
+      - "type-ownership"
+    canonical_conflict_status: "None"
+    canonical_conflict_resolution: null
+    normative_status: "Normative"
+  bilingual_counterpart:
+    source: null
+    en: null
+    zh-CN: null
+    mirrors: []
+---
+
 # Public Type Conflict Freeze Register
 
 - Document ID: ARCH-TYPE-CONFLICT-FREEZE-001
 - Version: 1.0
-- Status: DECIDED
+- Status: DECIDED (Pure-Architecture Logical Ownership Frozen; Crate Migration `planned`; frontmatter `Draft` pending formal provenance record)
 - English counterpart of: TYPE_CONFLICT_FREEZE.md
 
 ## 1. Freeze Declaration
@@ -28,6 +75,8 @@ All R01–R10 groups are currently `planned`. The freeze establishes constraints
 Upon integration of this document, the public type names and ownership decisions for R01–R10 are frozen. Subsequent changes require written Owner approval. This freeze does not mean implementation has occurred. All ten groups remain `planned`.
 
 ## 2. Retained Names
+
+**Cross-Document Authority Precedence (`#3141` / `#3097`):** This register and `01-system-architecture/governance/TYPE_OWNERSHIP.md` (`ARCH-TYPE-OWNERSHIP-001`) are the **sole authoritative source for `R01–R10` logical type ownership** (including `R08 IndexWatermark -> 05-memory-runtime / memory-runtime` and `R09 PermissionEpoch -> 09-security-governance / memory-authorization`), superseding historical reference-workspace crate-table notes in `13-engineering-decisions/architecture-freeze-v3-contract.en.md` §3 (`#2180`).
 
 The following paths are the final retained public names.
 
@@ -189,6 +238,8 @@ Only after actual implementation and successful completion of the required accep
 The P3 gate must reject duplicate ownership, missing ownership, independent duplicate definitions, copied types that simulate unification, unauthorized serialization changes, and status misrepresentation.
 
 ## 7. Gate Interface Contract
+
+**Current Materialization Disclosure (`#3141`):** The machine-checkable file `architecture/type-ownership.yaml` does not yet exist in the repository (subject to the `scripts/ci/check_repository_hygiene.py` new-file allowlist and pending a dedicated CI-lane PR). Until materialized and wired into CI, it MUST NOT be cited as an active gate; `01-system-architecture/governance/TYPE_OWNERSHIP.md` and this register remain the sole verifiable authoritative baseline.
 
 The P3 lane is responsible for establishing:
 
