@@ -47,12 +47,12 @@ document_metadata:
   steward: "Owner A (Primary: System Architecture / Release Governance), Owner D, Owner E, Owner G"
 ---
 - Source: [`01-system-architecture/event-ordering-out-of-order-and-delta-retention-contract.md`](../../../01-system-architecture/event-ordering-out-of-order-and-delta-retention-contract.md)
-- Source revision: 6125a2f07fea167417bb32063bebac3551490b06
+- Source revision: a855bd21f5669e8109a3a2b06a344d68ddd2c602
 
 # Per-Source Event Ordering, Out-of-Order Observations, and Delta/Snapshot Retention Contract (`SR19-01` / `DF-01`, `DF-03`)
 
 > **Status**: `Under-Review` / `Unverified` (`Non-Canonical` Pure-Architecture Stage-1 Normative Contract for Issue `#3455` / `SR19-01`)
-> **Authority & Boundaries**: Closes the `DF-01`, `DF-03`, and delta-retention `OPEN` items anchored in `01-system-architecture/data-flows.md` (deferred Stage-2 back-link for zero file collision), aligned with `SR19-02` (`authoritative_forget_fence_generation`) and `SR18-01` (`DF-02`). Strictly binds to canonical invariants `I-09`, `I-15`, `I-16`, `I-17`, `I-20`, `I-23`, and `I-24` plus `GOV-DOC-001`/`GOV-DOC-002`; does **not** introduce `I-25`.
+> **Authority & Boundaries**: Closes the `DF-01`, `DF-03`, and delta-retention `OPEN` items anchored in `01-system-architecture/data-flows.md` (deferred Stage-2 back-link for zero file collision), aligned with `SR19-02` (`authoritative_forget_fence_generation`) and `SR18-01` (`DF-02`). Strictly binds to canonical invariants `I-09`, `I-15`, `I-16`, `I-17`, `I-20`, `I-23`, and `I-24` plus `GOV-DOC-001`/`GOV-DOC-002`; does **not** introduce new top-level invariants beyond `I-24`.
 
 ## 1. Per-Source Total Ordering and Three-Timestamp Separation (`I-15`)
 

@@ -47,12 +47,12 @@ document_metadata:
   steward: "Owner A (Primary: System Architecture / Release Governance), Owner D, Owner E, Owner G"
 ---
 - 源规范：[`01-system-architecture/event-ordering-out-of-order-and-delta-retention-contract.md`](../../../01-system-architecture/event-ordering-out-of-order-and-delta-retention-contract.md)
-- 源版本：6125a2f07fea167417bb32063bebac3551490b06
+- 源版本：a855bd21f5669e8109a3a2b06a344d68ddd2c602
 
 # 按源事件全序、乱序观测与增量/快照保留契约（`SR19-01` / `DF-01`、`DF-03`）
 
 > **状态**：`Under-Review` / `Unverified`（Issue `#3455` / `SR19-01` 的 `Non-Canonical` 纯架构第一阶段规范契约）
-> **权威与边界**：收口 `01-system-architecture/data-flows.md` 中的 `DF-01`、`DF-03` 及增量保留 `OPEN` 项（第二阶段回链延后以保持零文件碰撞），对齐 `SR19-02`（`authoritative_forget_fence_generation`）与 `SR18-01`（`DF-02`）。严格绑定规范不变量 `I-09`、`I-15`、`I-16`、`I-17`、`I-20`、`I-23` 与 `I-24`，以及 `GOV-DOC-001`/`GOV-DOC-002`；**不**引入 `I-25`。
+> **权威与边界**：收口 `01-system-architecture/data-flows.md` 中的 `DF-01`、`DF-03` 及增量保留 `OPEN` 项（第二阶段回链延后以保持零文件碰撞），对齐 `SR19-02`（`authoritative_forget_fence_generation`）与 `SR18-01`（`DF-02`）。严格绑定规范不变量 `I-09`、`I-15`、`I-16`、`I-17`、`I-20`、`I-23` 与 `I-24`，以及 `GOV-DOC-001`/`GOV-DOC-002`；**不**引入超越 `I-24` 的顶层不变量。
 
 ## 1. 按源全序与三时间戳分离（`I-15`）
 
