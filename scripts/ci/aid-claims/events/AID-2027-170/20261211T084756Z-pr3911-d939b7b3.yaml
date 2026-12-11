@@ -1,0 +1,12 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261211T084756Z-pr3911-d939b7b3
+work_item_id: AID-2027-170
+actor: oahcom
+created_at: '2026-12-11T08:47:56Z'
+reason: 'Rollup PR #3911 absorbs closed predecessor PR claim (Track CH27)'
+related_pr: 3911
+claim_ref_sha: c97195bdc4c2d6f0f4b67df78c9c882b683ac7bf
+issue_number: null
+source_branch: feat/cm14-03-cm15-06-compiler-envelope-bitemporal-query
+repository: oahcom/AiMemoryBrainArchitecture
