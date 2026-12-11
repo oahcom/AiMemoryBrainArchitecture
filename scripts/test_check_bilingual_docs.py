@@ -845,6 +845,95 @@ class CompleteManifestDeclarationTests(unittest.TestCase):
             code, combined = run_gate(root, base, head, body=body)
         self.assertEqual(code, 0, combined)
 
+    def test_non_complete_pr_with_unfilled_template_attribution_not_blocked(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            base = make_repo(root)
+            head = commit_file(root, "scripts/non_doc_helper.py")
+            body = (
+                "- Manifest: BILINGUAL-MANIFEST: PENDING\n"
+                "- Semantic parity reviewed by:\n"
+                "- Pairs covered: <paths>\n"
+            )
+            code, combined = run_gate(root, base, head, body=body)
+        self.assertEqual(code, 0, combined)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            _, base = self._commit_pair(root)
+            (root / self.EN_REL).write_text("# Fixture\n\nEnglish-only update.\n", encoding="utf-8")
+            git(root, "add", "-A")
+            git(root, "commit", "-q", "-m", "en-only update")
+            head = git(root, "rev-parse", "HEAD")
+            body = (
+                "BILINGUAL-EXCEPTION: APPROVED\n"
+                "- Exception Owner: @owner\n"
+                "- Authoritative language/version: en v1\n"
+                "- Missing counterpart path: docs/zh-CN/00-governance/fixture.md\n"
+                "- Exact source revision: abc1234\n"
+                "- Due date (YYYY-MM-DD): 2026-12-31\n"
+                "- Tracking Issue/PR: #477\n"
+                "- Approval evidence: owner-comment-1\n"
+                "- Semantic parity reviewed by:\n"
+                "- Pairs covered:\n"
+            )
+            code, combined = run_gate(root, base, head, body=body)
+        self.assertEqual(code, 0, combined)
+
+    def test_fenced_code_block_example_does_not_satisfy_complete_manifest(self) -> None:
+        for fence in ("```text", "~~~"):
+            close = fence[:3]
+            with self.subTest(fence=fence):
+                with tempfile.TemporaryDirectory() as tmp:
+                    root = Path(tmp)
+                    base, head = self._commit_pair(root)
+                    body = (
+                        "Documentation example only:\n"
+                        f"{fence}\n"
+                        "BILINGUAL-MANIFEST: COMPLETE\n"
+                        "- Semantic parity reviewed by: reviewer-session-1\n"
+                        "- Pairs covered: all pairs in this PR\n"
+                        f"{close}\n"
+                    )
+                    code, combined = run_gate(root, base, head, body=body)
+                self.assertEqual(code, 1, combined)
+                self.assertIn("COMPLETE manifest", combined)
+
+    def test_simultaneous_complete_and_approved_exception_fails_closed(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            base = make_repo(root)
+            head = commit_file(root, self.EN_REL)
+            body = (
+                "BILINGUAL-MANIFEST: COMPLETE\n"
+                "- Semantic parity reviewed by: reviewer-session-1\n"
+                "- Pairs covered: docs/en/00-governance/fixture.md\n"
+                "BILINGUAL-EXCEPTION: APPROVED\n"
+                "- Exception Owner: @owner\n"
+                "- Authoritative language/version: en v1\n"
+                "- Missing counterpart path: docs/zh-CN/00-governance/fixture.md\n"
+                "- Exact source revision: abc1234\n"
+                "- Due date (YYYY-MM-DD): 2026-12-31\n"
+                "- Tracking Issue/PR: #477\n"
+                "- Approval evidence: owner-comment-1\n"
+            )
+            code, combined = run_gate(root, base, head, body=body)
+        self.assertEqual(code, 1, combined)
+        self.assertIn("cannot declare both", combined)
+
+    def test_pairs_covered_requires_paths_or_all_pairs_scope(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            base, head = self._commit_pair(root)
+            body = (
+                "BILINGUAL-MANIFEST: COMPLETE\n"
+                "- Semantic parity reviewed by: reviewer-session-1\n"
+                "- Pairs covered: looks good to me\n"
+            )
+            code, combined = run_gate(root, base, head, body=body)
+        self.assertEqual(code, 1, combined)
+        self.assertIn("Pairs covered:", combined)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

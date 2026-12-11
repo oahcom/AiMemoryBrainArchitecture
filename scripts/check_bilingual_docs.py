@@ -1417,6 +1417,35 @@ _MANIFEST_PLACEHOLDER_TOKEN_RE = re.compile(
 )
 _MANIFEST_PLACEHOLDER_ZH_TOKENS = ("待定", "待审", "未审", "占位")
 _MANIFEST_ANGLE_TEMPLATE_RE = re.compile(r"<[A-Za-z0-9_\u4e00-\u9fff][^>]*>")
+_FENCE_OPEN_RE = re.compile(r"^(`{3,}|~{3,})")
+_PAIRS_COVERED_ALL_RE = re.compile(r"^all pairs(?: in this pr)?$", re.IGNORECASE)
+_PAIRS_COVERED_PATH_RE = re.compile(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_./-]+\.[A-Za-z0-9]+")
+
+
+def _iter_non_fenced_lines(body: str) -> list[str]:
+    """Return lines outside Markdown fenced code blocks (``` or ~~~)."""
+    result: list[str] = []
+    fence_char: str | None = None
+    fence_len = 0
+    for line in body.splitlines():
+        stripped = line.strip()
+        if fence_char is None:
+            match = _FENCE_OPEN_RE.match(stripped)
+            if match:
+                marker = match.group(1)
+                fence_char = marker[0]
+                fence_len = len(marker)
+                continue
+            result.append(line)
+        else:
+            if (
+                stripped
+                and all(ch == fence_char for ch in stripped)
+                and len(stripped) >= fence_len
+            ):
+                fence_char = None
+                fence_len = 0
+    return result
 
 
 def _is_placeholder_value(value: str) -> bool:
@@ -1432,17 +1461,37 @@ def _is_placeholder_value(value: str) -> bool:
     return False
 
 
+def _is_valid_pairs_covered_value(value: str) -> bool:
+    stripped = value.strip()
+    if _PAIRS_COVERED_ALL_RE.fullmatch(stripped):
+        return True
+    return _PAIRS_COVERED_PATH_RE.search(stripped) is not None
+
+
 def parse_complete_manifest(body: str) -> tuple[bool, list[str]]:
     """Parse line-anchored BILINGUAL-MANIFEST: COMPLETE declarations.
 
     Rejects substring/prose mentions (e.g. negations or unfilled PR templates)
-    and duplicate declarations. When BILINGUAL-MANIFEST: COMPLETE is declared,
-    requires exactly one non-placeholder '- Semantic parity reviewed by:' line
-    and one non-placeholder '- Pairs covered:' line (fail-closed).
+    and duplicate declarations, and ignores Markdown fenced code blocks.
+    Attribution lines are validated only when BILINGUAL-MANIFEST: COMPLETE is
+    declared, so non-COMPLETE PRs using the default PR template are not
+    blocked; when COMPLETE is declared, requires exactly one non-placeholder
+    '- Semantic parity reviewed by:' line and one structurally valid
+    '- Pairs covered:' line (fail-closed).
     """
     errors: list[str] = []
-    lines = body.splitlines()
+    lines = _iter_non_fenced_lines(body)
     matches = [line.strip() for line in lines if line.strip() in _COMPLETE_MANIFEST_LINES]
+
+    if not matches:
+        return False, errors
+
+    if len(matches) > 1:
+        errors.append(
+            "Duplicate 'BILINGUAL-MANIFEST: COMPLETE' declaration in PR body; "
+            "at most one line-anchored declaration is allowed."
+        )
+        return False, errors
 
     attr_counts: dict[str, int] = {}
     for label in _REQUIRED_MANIFEST_ATTRIBUTION_LABELS:
@@ -1458,6 +1507,15 @@ def parse_complete_manifest(body: str) -> tuple[bool, list[str]]:
                         f"Invalid '{label}' attribution in PR body: "
                         "must provide a concrete non-placeholder value."
                     )
+                elif (
+                    label == "Pairs covered:"
+                    and not _is_valid_pairs_covered_value(value)
+                ):
+                    errors.append(
+                        "Invalid 'Pairs covered:' attribution in PR body: "
+                        "must specify concrete repository file path(s) or "
+                        "'all pairs in this PR'."
+                    )
         attr_counts[label] = found
         if found > 1:
             errors.append(
@@ -1465,22 +1523,14 @@ def parse_complete_manifest(body: str) -> tuple[bool, list[str]]:
                 "at most one value per attribution field is allowed."
             )
 
-    if len(matches) > 1:
-        errors.append(
-            "Duplicate 'BILINGUAL-MANIFEST: COMPLETE' declaration in PR body; "
-            "at most one line-anchored declaration is allowed."
-        )
-        return False, errors
-
-    if len(matches) == 1:
-        for label in _REQUIRED_MANIFEST_ATTRIBUTION_LABELS:
-            if attr_counts[label] == 0:
-                errors.append(
-                    f"Missing required '- {label}' attribution in PR body for "
-                    "'BILINGUAL-MANIFEST: COMPLETE' declaration."
-                )
-        if not errors:
-            return True, errors
+    for label in _REQUIRED_MANIFEST_ATTRIBUTION_LABELS:
+        if attr_counts[label] == 0:
+            errors.append(
+                f"Missing required '- {label}' attribution in PR body for "
+                "'BILINGUAL-MANIFEST: COMPLETE' declaration."
+            )
+    if not errors:
+        return True, errors
 
     return False, errors
 
@@ -1586,7 +1636,8 @@ def check_normative_root_departures(exception: bool) -> list[str]:
 
 
 def approved_exception(body: str) -> bool:
-    if "BILINGUAL-EXCEPTION: APPROVED" not in body:
+    lines = _iter_non_fenced_lines(body)
+    if not any("BILINGUAL-EXCEPTION: APPROVED" in line for line in lines):
         return False
     labels = (
         "Exception Owner:", "Authoritative language/version:",
@@ -1595,7 +1646,6 @@ def approved_exception(body: str) -> bool:
         "Approval evidence",
     )
     values: dict[str, str] = {}
-    lines = body.splitlines()
     for label in labels:
         value = ""
         for line in lines:
@@ -2069,10 +2119,17 @@ def main() -> int:
     exception = approved_exception(body)
     complete, manifest_errors = parse_complete_manifest(body)
 
+    push_event = not declaration_applicable()
+    if not push_event and complete and exception:
+        errors.append(
+            "PR body cannot declare both 'BILINGUAL-MANIFEST: COMPLETE' and "
+            "'BILINGUAL-EXCEPTION: APPROVED'; choose one status."
+        )
+        exception = False
+
     # A language-pair change must update both sides in the same PR.
     errors.extend(check_mirror_pairing(changed, statuses, exception))
 
-    push_event = not declaration_applicable()
     if push_event:
         # A push has no PR body; report the declaration as not applicable.
         # Structural pairing checks remain enforced.
