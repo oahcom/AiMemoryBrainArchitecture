@@ -1,63 +1,78 @@
 work_item_id: AID-2027-411
-title: "Wave PG7-02 Issue #3725 Context Staging Atomic Publication & Cache Economics Contract"
+title: 'Wave PG7-02 Issue #3725 Context Staging Atomic Publication & Cache Economics Contract'
 class: DOC
 risk: UNASSESSED
-risk_rationale: "Adds a standalone Stage 1 pure-architecture specification and 1:1 EN/ZH bilingual mirrors for Issue #3725 under 07-agent-integration/ with zero crates/** changes, zero INDEX.md changes, and zero invariants beyond I-01..I-24."
+risk_rationale: 'Adds a standalone Stage 1 pure-architecture specification and 1:1 EN/ZH bilingual mirrors for Issue #3725 under 07-agent-integration/ with zero crates/** changes, zero INDEX.md changes, and zero invariants beyond I-01..I-24.'
 status: IN_PROGRESS
 id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: NOT_ASSIGNED
 acceptance_authority: NOT_ASSIGNED
-attribution: "User-authorized Wave PG7-02 Stage 1 contract delivery for Issue #3725 targeting release/2026-12-11."
-date: "2026-12-10"
+attribution: 'User-authorized Wave PG7-02 Stage 1 contract delivery for Issue #3725 targeting release/2026-12-11.'
+date: '2026-12-10'
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-11
-base_commit_sha: "dc1ef060d3ac9a7d639e4e94993e80a3c9d344f8"
+base_commit_sha: dc1ef060d3ac9a7d639e4e94993e80a3c9d344f8
 pull_request: 3835
 branch: docs/pg7-02-3725-context-staging-atomic-cache
 scope:
-  objective: "Deliver standalone Stage 1 pure-architecture specification and bilingual mirrors for Issue #3725 (PG7-02) under AID-2027-411."
-  in_scope: ["07-agent-integration/context-staging-atomic-publication-and-cache-economics-contract.md", "docs/en/07-agent-integration/context-staging-atomic-publication-and-cache-economics-contract.md", "docs/zh-CN/07-agent-integration/context-staging-atomic-publication-and-cache-economics-contract.md", "14-ai-development/work-items/AID-2027-411/manifest.yaml", "14-ai-development/work-items/AID-2027-411/prompt-v1.md", "14-ai-development/work-items/AID-2027-411/session-evidence.md"]
-  out_of_scope: ["Modifying crates/**, scripts/**, or 14-ai-development/work-items/INDEX.md."]
-  acceptance_criteria: ["AID-2027-411 is atomically claimed on refs/heads/aid-claims/AID-2027-411 (commit 3777101380f583352a8ee211dba7c38b7b0eda7d, record scripts/ci/aid-claims/records/AID-2027-411.yaml, status: CLAIMED); no legacy refs/heads/work-item-claims entry is asserted.", "All local CI gates and Session Evidence pass on the frozen HEAD SHA."]
+  objective: 'Deliver standalone Stage 1 pure-architecture specification and bilingual mirrors for Issue #3725 (PG7-02) under AID-2027-411.'
+  in_scope:
+    - 07-agent-integration/context-staging-atomic-publication-and-cache-economics-contract.md
+    - docs/en/07-agent-integration/context-staging-atomic-publication-and-cache-economics-contract.md
+    - docs/zh-CN/07-agent-integration/context-staging-atomic-publication-and-cache-economics-contract.md
+    - 14-ai-development/work-items/AID-2027-411/manifest.yaml
+    - 14-ai-development/work-items/AID-2027-411/prompt-v1.md
+    - 14-ai-development/work-items/AID-2027-411/session-evidence.md
+  out_of_scope:
+    - Modifying crates/**, scripts/**, or 14-ai-development/work-items/INDEX.md.
+  acceptance_criteria:
+    - 'AID-2027-411 is atomically claimed on refs/heads/aid-claims/AID-2027-411 (commit 3777101380f583352a8ee211dba7c38b7b0eda7d, record scripts/ci/aid-claims/records/AID-2027-411.yaml, status: CLAIMED); no legacy refs/heads/work-item-claims entry is asserted.'
+    - All local CI gates and Session Evidence pass on the frozen HEAD SHA.
 evidence:
-  record: "14-ai-development/work-items/AID-2027-411/session-evidence.md"
-  prompt: "14-ai-development/work-items/AID-2027-411/prompt-v1.md"
-  session: "14-ai-development/work-items/AID-2027-411/session-evidence.md"
+  record: 14-ai-development/work-items/AID-2027-411/session-evidence.md
+  prompt: 14-ai-development/work-items/AID-2027-411/prompt-v1.md
+  session: 14-ai-development/work-items/AID-2027-411/session-evidence.md
   implementation: NOT_APPLICABLE
 documentation:
-  - path: "07-agent-integration/context-staging-atomic-publication-and-cache-economics-contract.md"
+  - path: 07-agent-integration/context-staging-atomic-publication-and-cache-economics-contract.md
     relationship: design
-    blob_sha: "163522b82b8030fac3b06db708958f7b04bb821b"
-  - path: "docs/en/07-agent-integration/context-staging-atomic-publication-and-cache-economics-contract.md"
+    blob_sha: 163522b82b8030fac3b06db708958f7b04bb821b
+  - path: docs/en/07-agent-integration/context-staging-atomic-publication-and-cache-economics-contract.md
     relationship: reference
-  - path: "docs/zh-CN/07-agent-integration/context-staging-atomic-publication-and-cache-economics-contract.md"
+  - path: docs/zh-CN/07-agent-integration/context-staging-atomic-publication-and-cache-economics-contract.md
     relationship: reference
-  - path: "14-ai-development/work-items/AID-2027-411/manifest.yaml"
+  - path: 14-ai-development/work-items/AID-2027-411/manifest.yaml
     relationship: evidence
-  - path: "14-ai-development/work-items/AID-2027-411/prompt-v1.md"
+  - path: 14-ai-development/work-items/AID-2027-411/prompt-v1.md
     relationship: reference
-  - path: "14-ai-development/work-items/AID-2027-411/session-evidence.md"
+  - path: 14-ai-development/work-items/AID-2027-411/session-evidence.md
     relationship: evidence
 implementation:
   status: NOT_APPLICABLE
-  summary: "Standalone Stage 1 pure-architecture specification and bilingual mirrors for Issue #3725 under AID-2027-411."
+  summary: 'Standalone Stage 1 pure-architecture specification and bilingual mirrors for Issue #3725 under AID-2027-411.'
   files_changed: []
-  tests: ["python3 scripts/ci/check_line_endings.py", "python3 scripts/check_bilingual_docs.py", "python3 scripts/check_source_revision_pointers.py", "python3 scripts/ci/check_repository_hygiene.py", "python3 scripts/check_document_management.py --require-changed origin/release/2026-12-11"]
+  tests:
+    - python3 scripts/ci/check_line_endings.py
+    - python3 scripts/check_bilingual_docs.py
+    - python3 scripts/check_source_revision_pointers.py
+    - python3 scripts/ci/check_repository_hygiene.py
+    - python3 scripts/check_document_management.py --require-changed origin/release/2026-12-11
 session_evidence:
-  - role: "Worker session for Wave PG7-02 Issue #3725 standalone contract and AID-2027-411 registration (bound to parent umbrella #1865 for LEGACY_UNDECLARED compatibility while validate.py still enforces manifest and evidence checks)."
-    issue_refs: ["#1865"]
+  - role: 'Worker session for Wave PG7-02 Issue #3725 standalone contract and AID-2027-411 registration (bound to parent umbrella #1865 for LEGACY_UNDECLARED compatibility while validate.py still enforces manifest and evidence checks).'
+    issue_refs:
+      - '#1865'
     implementing_ai_session: 521887fe-1ad5-425f-8425-3532d6bce8dd
-    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-411/prompt-v1.md"
-    executed_prompt_sha256: "e6f586426fb016377dbb4c85b1ec45a712aa0cbc6db2e6e7890fb55273b47939"
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-411/prompt-v1.md
+    executed_prompt_sha256: e6f586426fb016377dbb4c85b1ec45a712aa0cbc6db2e6e7890fb55273b47939
     executed_prompt_bytes: 1082
     executed_prompt_provenance: VERIFIED
     session_reference_status: RECORDED
-    session_evidence_ref: "14-ai-development/work-items/AID-2027-411/session-evidence.md"
-prompt_file: "14-ai-development/work-items/AID-2027-411/prompt-v1.md"
-prompt_sha256: "e6f586426fb016377dbb4c85b1ec45a712aa0cbc6db2e6e7890fb55273b47939"
+    session_evidence_ref: 14-ai-development/work-items/AID-2027-411/session-evidence.md
+prompt_file: 14-ai-development/work-items/AID-2027-411/prompt-v1.md
+prompt_sha256: e6f586426fb016377dbb4c85b1ec45a712aa0cbc6db2e6e7890fb55273b47939
 prompt_bytes: 1082
-prompt_file_blob_sha: "03a4e913e377bb02a83c2141167988d6cc9a0726"
+prompt_file_blob_sha: 03a4e913e377bb02a83c2141167988d6cc9a0726
 prompt_file_commit_sha: null
 prompt_commit_trace_initial_registration: true
 prompt_status: EXECUTED
@@ -67,8 +82,10 @@ review:
   status: PENDING
   implementation_identity: 521887fe-1ad5-425f-8425-3532d6bce8dd
   reviewer_identity: NOT_ASSIGNED
-  evidence_refs: ["14-ai-development/work-items/AID-2027-411/session-evidence.md", "14-ai-development/work-items/AID-2027-411/prompt-v1.md"]
-  blocker_reason: "Independent cold-start reviews and Owner acceptance are not claimed by this Work Item."
+  evidence_refs:
+    - 14-ai-development/work-items/AID-2027-411/session-evidence.md
+    - 14-ai-development/work-items/AID-2027-411/prompt-v1.md
+  blocker_reason: Independent cold-start reviews and Owner acceptance are not claimed by this Work Item.
   exception_ref: null
   reviewed_base_sha: null
   reviewed_head_sha: null
