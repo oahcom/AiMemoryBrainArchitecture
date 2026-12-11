@@ -15,9 +15,9 @@ attribution: >-
 
 date: "2026-12-11"
 repository: oahcom/AiMemoryBrainArchitecture
-pull_request: null
+pull_request: 3978
 base_branch: release/2026-12-12
-base_commit_sha: 6981b9e68e08f44008cd4b823d2a2f4e0d14cde4
+base_commit_sha: "c72d25639571977d978ce85e9683b10e2ee5b4bd"
 
 scope:
   objective: >-
@@ -59,6 +59,60 @@ evidence:
   implementation: NOT_APPLICABLE
 
 documentation:
+  - path: "01-system-architecture/data-flows.md"
+    relationship: reference
+    blob_sha: "2e1d5c21113fe14d9044e5452898e95cafd5bea7"
+  - path: "03-memory-brain/memory-brain-overview.md"
+    relationship: reference
+    blob_sha: "468d84739544ac236c8d362d0f344a5525993268"
+  - path: "05-memory-runtime/phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.md"
+    relationship: reference
+    blob_sha: "d66fea2d94500495b0d010f3159e63c4530cfd56"
+  - path: "05-memory-runtime/phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.zh-CN.md"
+    relationship: reference
+    blob_sha: "bed652d1537517583a59204ddd3dc542276bb7ac"
+  - path: "07-agent-integration/context-staging-and-cache-policy.md"
+    relationship: reference
+    blob_sha: "d507b2c0276df732b5961b41edb5ea6998a9e6f9"
+  - path: "07-agent-integration/context-staging-and-cache-policy.zh-CN.md"
+    relationship: reference
+    blob_sha: "6f8f961fc138e6b614aa273ba65172a7570241a5"
+  - path: "09-security-governance/approval-records/APR-2026-0044.yaml"
+    relationship: reference
+    blob_sha: "20b69a08b78b121bcce799edf071ecb41005afa0"
+  - path: "09-security-governance/approval-records/APR-2026-0045.yaml"
+    relationship: reference
+    blob_sha: "c8cab8fbde3e9d0a236d1678f9c8d8c5161e90d7"
+  - path: "09-security-governance/approval-records/APR-2026-0046.yaml"
+    relationship: reference
+    blob_sha: "60c85867f3ce163d539092474f91c15e41f8e653"
+  - path: "09-security-governance/approval-records/APR-2026-0047.yaml"
+    relationship: reference
+    blob_sha: "769608ac201c1253c40d71080d74607ae7ce79c0"
+  - path: "docs/en/01-system-architecture/data-flows.md"
+    relationship: reference
+    blob_sha: "27f1f5a972bac7b4d7e51ddd161328cc438e100b"
+  - path: "docs/en/03-memory-brain/memory-brain-guide.md"
+    relationship: reference
+    blob_sha: "8d79fd10a61e752001473dbd81c8f429a130260a"
+  - path: "docs/en/03-memory-brain/memory-brain-overview.md"
+    relationship: reference
+    blob_sha: "bad06ed5574bb2425584f55c6f4d4a94ce06fad2"
+  - path: "docs/en/07-agent-integration/context-staging-and-cache-policy.md"
+    relationship: reference
+    blob_sha: "97e48cd4ea66b5b6db3192b4c47a05bbb2ec04f6"
+  - path: "docs/zh-CN/01-system-architecture/data-flows.md"
+    relationship: reference
+    blob_sha: "e3f7b22319547aaaf7de8fe0300efc9ff356afae"
+  - path: "docs/zh-CN/03-memory-brain/memory-brain-guide.md"
+    relationship: reference
+    blob_sha: "a3b3d1568862c326bb8fe12a96d85025fca6aadc"
+  - path: "docs/zh-CN/03-memory-brain/memory-brain-overview.md"
+    relationship: reference
+    blob_sha: "6269516ec2f93265812c56e91130a633fb65dbad"
+  - path: "docs/zh-CN/07-agent-integration/context-staging-and-cache-policy.md"
+    relationship: reference
+    blob_sha: "28c9317a580d8361a91e6a5fc6cb9afd9eebec73"
   - path: "14-ai-development/work-items/AID-2027-1056/manifest.yaml"
     relationship: evidence
   - path: "14-ai-development/work-items/AID-2027-1056/prompt-v1.md"
