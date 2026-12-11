@@ -56,10 +56,10 @@ document_metadata:
 
 ## 1. 冻结生命周期语义与双层 SemVer 关系词表
 
-- `Rejected` 为终态且唯一合法出边为 `Rejected -> Forgotten`（`I-20`）；`Consolidated` 为崩溃可恢复的持久化阶段（Persisted Stage），默认对 Runtime 读不可见（`I-01`），恢复不确定时 Fail-Closed。
-- 双层 SemVer 关系词表：`aimba.core.rel/*` 与受控扩展 `ext.<org>.<pack>/*`，未知/未注册/不兼容写入必须 Fail-Closed；四级 GRADE `EvidenceStrengthTier` 与 `A2-4` 严格正交。
+- `Rejected` 为终态且唯一合法出边为 `Rejected -> Forgotten`（`I-20`），任何指向 `Active`、`Archived`、`Candidate` 或 `Consolidated` 的出边 MUST Fail-Closed；`Consolidated` 为持久化阶段（Persisted Stage），MUST 具备崩溃可恢复性（`I-16`），默认对 Runtime 读不可见（`I-01`），恢复不确定时 Fail-Closed。
+- 双层 SemVer 关系词表：`aimba.core.rel/*` 与受控扩展 `ext.<org>.<pack>/*`，未知/未注册/不兼容写入 MUST Fail-Closed（`I-16`）；四级 GRADE `EvidenceStrengthTier` 与 `A2-4` 严格正交。
 
 ## 2. 精确 `LineageCompactionCheckpoint` 与可证伪验收门禁（`GATE-DOM-01`..`03`）
 
-- `LineageCompactionCheckpoint` 精确保留 `Set<CanonicalSourceIdentity>` 与 `forget_dependency_index_refs`，严禁以布隆过滤器或任何概率结构作为血缘/遗忘依赖权威依据。
+- `LineageCompactionCheckpoint` 精确保留 `Set<CanonicalSourceIdentity>` 与 `forget_dependency_index_refs`，严禁以布隆过滤器或任何概率结构作为血缘/遗忘依赖权威依据；若恢复或遗忘解析时无法证明精确源身份成员关系，该操作 MUST Fail-Closed。
 - `GATE-DOM-01..03` 验证生命周期转移与恢复、SemVer 词表 Fail-Closed 与 GRADE/`A2-4` 正交性、精确压缩往返及双语对等。

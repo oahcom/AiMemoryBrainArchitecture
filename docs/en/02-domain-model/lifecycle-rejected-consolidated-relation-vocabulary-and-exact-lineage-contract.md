@@ -56,10 +56,10 @@ document_metadata:
 
 ## 1. Frozen Lifecycle Semantics & Two-Tier Relation Vocabulary
 
-- `Rejected` is a terminal state whose sole outgoing transition is `Rejected -> Forgotten` (`I-20`). `Consolidated` is a crash-recoverable **Persisted Stage**, invisible to default Runtime reads (`I-01`), and Fail-Closed on recovery uncertainty.
-- Two-tier SemVer vocabulary: `aimba.core.rel/*` + controlled `ext.<org>.<pack>/*`; unknown/unregistered/incompatible writes fail closed. 4-tier GRADE `EvidenceStrengthTier` stays orthogonal to `A2-4`.
+- `Rejected` is a terminal state whose sole outgoing transition is `Rejected -> Forgotten` (`I-20`); any outgoing edge to `Active`, `Archived`, `Candidate`, or `Consolidated` MUST fail closed. `Consolidated` is a durable **Persisted Stage** that MUST be crash-recoverable (`I-16`), invisible to default Runtime reads (`I-01`), and Fail-Closed on recovery uncertainty.
+- Two-tier SemVer vocabulary: `aimba.core.rel/*` + controlled `ext.<org>.<pack>/*`; unknown/unregistered/incompatible writes MUST fail closed (`I-16`). 4-tier GRADE `EvidenceStrengthTier` stays orthogonal to `A2-4`.
 
 ## 2. Exact `LineageCompactionCheckpoint` & Acceptance Gates (`GATE-DOM-01`..`03`)
 
-- `LineageCompactionCheckpoint` preserves exact `Set<CanonicalSourceIdentity>` and `forget_dependency_index_refs`; Bloom Filters and probabilistic structures are strictly banned as authoritative lineage/forget dependencies.
+- `LineageCompactionCheckpoint` preserves exact `Set<CanonicalSourceIdentity>` and `forget_dependency_index_refs`; Bloom Filters and probabilistic structures are strictly banned as authoritative lineage/forget dependencies. If exact source identity membership cannot be proven during recovery or forget resolution, the operation MUST fail closed.
 - `GATE-DOM-01..03` verify lifecycle transitions/recovery, SemVer registry fail-closed + GRADE/`A2-4` orthogonality, and exact compaction round-trip + bilingual parity.
