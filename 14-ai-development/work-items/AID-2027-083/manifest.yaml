@@ -16,7 +16,7 @@ attribution: "user-authorized operator (delegated by account owner)"
 date: "2026-12-09"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-12
-base_commit_sha: "3fe59d5f1497615d27bf487f44c187a13d528e49"
+base_commit_sha: "c72d25639571977d978ce85e9683b10e2ee5b4bd"
 prompt_file: "14-ai-development/work-items/AID-2027-083/prompt-v1.md"
 prompt_sha256: "816c273525b6323afedbd2d9af8b7e1e8c225be7f2b7faf778a7d5bc8d523ec2"
 prompt_bytes: 1046
@@ -37,7 +37,11 @@ scope:
     - "scripts/ci/check_work_item_uniqueness.py"
     - "scripts/ci/in_tree_ledger_guard.py"
     - "scripts/ci/test_work_item_claims.py"
+    - ".github/workflows/document-management.yml"
     - "scripts/ci/test_work_item_uniqueness.py"
+    - "scripts/ci/test_work_item_uniqueness_workflow_and_history.py"
+    - "scripts/ci/test_work_item_uniqueness_authority_and_baselines.py"
+    - "scripts/ci/work_item_uniqueness_test_helpers.py"
     - "scripts/ci/work_item_uniqueness_ledger.py"
     - "14-ai-development/governance/OUT-OF-TREE-CLAIM-LEDGER-CUTOVER-POLICY.md"
     - "14-ai-development/governance/OUT-OF-TREE-CLAIM-LEDGER-CUTOVER-POLICY.en.md"
@@ -112,7 +116,11 @@ implementation:
     - "scripts/ci/check_work_item_uniqueness.py"
     - "scripts/ci/in_tree_ledger_guard.py"
     - "scripts/ci/test_work_item_claims.py"
+    - ".github/workflows/document-management.yml"
     - "scripts/ci/test_work_item_uniqueness.py"
+    - "scripts/ci/test_work_item_uniqueness_workflow_and_history.py"
+    - "scripts/ci/test_work_item_uniqueness_authority_and_baselines.py"
+    - "scripts/ci/work_item_uniqueness_test_helpers.py"
     - "scripts/ci/work_item_uniqueness_ledger.py"
     - "14-ai-development/governance/OUT-OF-TREE-CLAIM-LEDGER-CUTOVER-POLICY.md"
     - "14-ai-development/governance/OUT-OF-TREE-CLAIM-LEDGER-CUTOVER-POLICY.en.md"
@@ -136,5 +144,5 @@ review:
     - "14-ai-development/work-items/AID-2027-083/prompt-v2-pr3927.md"
   blocker_reason: null
   exception_ref: null
-  reviewed_base_sha: "3fe59d5f1497615d27bf487f44c187a13d528e49"
+  reviewed_base_sha: "c72d25639571977d978ce85e9683b10e2ee5b4bd"
   reviewed_head_sha: null
