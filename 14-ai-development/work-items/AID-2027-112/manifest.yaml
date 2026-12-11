@@ -1,19 +1,19 @@
 work_item_id: AID-2027-112
 title: 'Retire machine-stamped Approved status on 17 zero-overlap Wave 5 docs (PR #3060)'
 class: DOC
-risk: verified-local
+risk: R1
 risk_rationale: 'Retires machine/delegated-stamped decision_status from Approved to Under-Review across 15 unlocked non-retired docs (plus 2 paired mirror last_verification_note syncs for agent-integration-guide.md required by bilingual parity) in 04-memory-compiler and 07-agent-integration, and registers dedicated Work Item provenance for PR #3060. No runtime behavior, Rust code, CI validators, or referenced Issue bodies are modified.'
 status: IN_PROGRESS
 id_status: PROVISIONAL
 sponsor: USER-PRINCIPAL-DELEGATED
-accountable_owner: verified-local
-acceptance_authority: verified-local
+accountable_owner: Architecture Governance
+acceptance_authority: Architecture Governance
 attribution: 'User-authorized GOV-DOC-002 Wave 5 provenance cleanup and Work Item binding for PR #3060 (Refs #3039).'
 date: '2026-12-10'
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-11
-base_commit_sha: "1f8951c616543f016acb9291eaf81462b4ef7876"
-pull_request: 3060
+base_commit_sha: "b469602acc90fcf0d2a78b3ac8b3c7c5539f08e2"
+pull_request: 3903
 scope:
   objective: 'Retire machine/delegated-stamped decision_status Approved to Under-Review on 6 complete zero-overlap bilingual atomic units (17 docs) for PR #3060 targeting release/2026-12-11 and bind PR #3060 to dedicated Work Item AID-2027-112.'
   in_scope:
@@ -141,11 +141,11 @@ review:
   required: true
   status: PENDING
   implementation_identity: 6b161711-fc50-83ec-8ed3-7d4c2155b9cc
-  reviewer_identity: "chatgpt-pro-r1"
+  reviewer_identity: Architecture Governance
   evidence_refs:
     - 14-ai-development/work-items/AID-2027-112/session-evidence.md
     - 14-ai-development/work-items/AID-2027-112/prompt-v1.md
   blocker_reason: Independent cold-start reviews are conducted post-push on the frozen 40-char HEAD SHA.
   exception_ref: null
-  reviewed_base_sha: 1f8951c616543f016acb9291eaf81462b4ef7876
+  reviewed_base_sha: null
   reviewed_head_sha: null

@@ -8,14 +8,14 @@ risk_rationale: >-
 status: IN_PROGRESS
 id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
-accountable_owner: NOT_ASSIGNED
+accountable_owner: Architecture Governance
 acceptance_authority: "Pending independent review and release-train merge on release/2026-12-11"
 attribution: "User-authorized AI-assisted authoring of PR #3618 (AID-2027-980) architecture specification and provenance bundle."
 date: "2026-12-11"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-11
-pull_request: 3618
-base_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
+pull_request: 3903
+base_commit_sha: "b469602acc90fcf0d2a78b3ac8b3c7c5539f08e2"
 prompt_file: "14-ai-development/work-items/AID-2027-980/prompt-v1.md"
 prompt_sha256: "f210f80c83c6e0e1f313c9bc9c4a8c785c117425a9468bca286f147c85e0ff9c"
 prompt_bytes: 875
@@ -74,7 +74,7 @@ review:
   required: true
   status: PENDING
   implementation_identity: NOT_EXPOSED_BY_PLATFORM
-  reviewer_identity: NOT_ASSIGNED
+  reviewer_identity: Architecture Governance
   evidence_refs:
     - "14-ai-development/work-items/AID-2027-980/session-evidence.md"
     - "14-ai-development/work-items/AID-2027-980/prompt-v1.md"

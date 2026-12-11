@@ -19,8 +19,8 @@ attribution: >-
 date: "2026-12-11"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-11
-base_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
-pull_request: 3351
+base_commit_sha: "b469602acc90fcf0d2a78b3ac8b3c7c5539f08e2"
+pull_request: 3903
 scope:
   objective: >-
     Bind PR #3351 (3 Layer-04 idempotency request-digest JCS profile and H/E
@@ -95,7 +95,7 @@ review:
   required: true
   status: PENDING
   implementation_identity: NOT_EXPOSED_BY_PLATFORM
-  reviewer_identity: NOT_ASSIGNED
+  reviewer_identity: Architecture Governance
   evidence_refs:
     - "14-ai-development/work-items/AID-2027-522/session-evidence.md"
     - "14-ai-development/work-items/AID-2027-522/prompt-v1.md"

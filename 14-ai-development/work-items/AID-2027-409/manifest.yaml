@@ -12,8 +12,8 @@ attribution: 'User-authorized Pure-Arch convergence and Work Item registration f
 date: '2026-12-11'
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-11
-base_commit_sha: 1f8951c616543f016acb9291eaf81462b4ef7876
-pull_request: 3350
+base_commit_sha: "b469602acc90fcf0d2a78b3ac8b3c7c5539f08e2"
+pull_request: 3903
 scope:
   objective: 'Deliver Layer-04 idempotency namespace closure companion (Draft Proposed Contract / Informative) and bilingual mirrors for Issue #3119 Split 2/3, bound 1-to-1 to AID-2027-409. Layer-08 informative sync is owned separately outside PR #3350 (PR #3597 / Layer-08 track).'
   in_scope:
@@ -78,7 +78,7 @@ review:
   required: true
   status: PENDING
   implementation_identity: NOT_EXPOSED_BY_PLATFORM
-  reviewer_identity: NOT_ASSIGNED
+  reviewer_identity: Architecture Governance
   evidence_refs:
     - 14-ai-development/work-items/AID-2027-409/session-evidence.md
     - 14-ai-development/work-items/AID-2027-409/prompt-v1.md

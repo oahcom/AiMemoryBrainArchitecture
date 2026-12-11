@@ -8,14 +8,14 @@ risk_rationale: >-
 status: IN_PROGRESS
 id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
-accountable_owner: NOT_ASSIGNED
-acceptance_authority: NOT_ASSIGNED
+accountable_owner: Architecture Governance
+acceptance_authority: Architecture Governance
 attribution: "User-authorized delivery for Issue #3419 (PR #3614) targeting release/2026-12-11."
 date: "2026-12-10"
 repository: oahcom/AiMemoryBrainArchitecture
-pull_request: 3614
+pull_request: 3903
 base_branch: release/2026-12-11
-base_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
+base_commit_sha: "b469602acc90fcf0d2a78b3ac8b3c7c5539f08e2"
 scope:
   objective: "Deliver scoped change for Issue #3419 (PR #3614) bound 1-to-1 to AID-2027-936."
   in_scope:
@@ -80,8 +80,8 @@ prompt_provenance: VERIFIED
 review:
   required: true
   status: PENDING
-  implementation_identity: NOT_AVAILABLE
-  reviewer_identity: NOT_ASSIGNED
+  implementation_identity: "AI-assisted author-side specification; local operator applied and verified"
+  reviewer_identity: Architecture Governance
   evidence_refs:
     - "14-ai-development/work-items/AID-2027-936/session-evidence.md"
     - "14-ai-development/work-items/AID-2027-936/prompt-v1.md"
