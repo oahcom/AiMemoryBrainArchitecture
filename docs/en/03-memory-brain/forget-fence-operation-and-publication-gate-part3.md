@@ -53,9 +53,9 @@ document_metadata:
 # Forget Fence Atomicity — Part 3: Phase 3.6 Linearization and Proof Matrix
 
 - Document ID: D-FORGET-GATE-001-P3
-- Source revision: cb2c00c1c86bc438c2f4bff3c5352467e9cb2b08
+- Source revision: 03a5ee490ae08c6c68b5f0806067ef8ed145978a
 - Source: [Complete root-level source document](../../../03-memory-brain/forget-fence-operation-and-publication-gate.md) — Part 3 of the four-part split reading set derived from the root-level canonical source artifact; it corresponds to the Phase 3.6 linearization and proof-matrix material. The root-level file remains the canonical source artifact; this split reading copy does not replace or supersede it.
-- Historical lineage: The root-level canonical source artifact `../../../03-memory-brain/forget-fence-operation-and-publication-gate.md` is currently represented by source revision `cb2c00c1c86bc438c2f4bff3c5352467e9cb2b08`. The earlier source revision `f333d17d520658ec07ad95c85f99fbdaef384a66` is retained as historical lineage evidence (commit `bb79adc92cf186bbd3acc7c081b1dff6561b1422`, 80,203 bytes; 626 lines (`wc -l`)); its historical source-body Blob `4da0b61ba3656a768ea56b4a2a24e09da4e21cd5` is preserved as lineage evidence, not as the current source revision or as evidence that the canonical source artifact is missing.
+- Historical lineage: The root-level canonical source artifact `../../../03-memory-brain/forget-fence-operation-and-publication-gate.md` is currently represented by source revision `03a5ee490ae08c6c68b5f0806067ef8ed145978a`. The earlier source revision `f333d17d520658ec07ad95c85f99fbdaef384a66` is retained as historical lineage evidence (commit `bb79adc92cf186bbd3acc7c081b1dff6561b1422`, 80,203 bytes; 626 lines (`wc -l`)); its historical source-body Blob `4da0b61ba3656a768ea56b4a2a24e09da4e21cd5` is preserved as lineage evidence, not as the current source revision or as evidence that the canonical source artifact is missing.
 - Chinese counterpart: [第 3 部分 — Phase 3.6 线性化与证明矩阵](../../zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate-part3.md)
 
 # Phase 3.6 — Forget Fence Linearization & Atomicity Semantics
@@ -147,7 +147,8 @@ A linearization point is the single durable event that determines the externally
 - CapturedByBarrier -> Staged: may occur for already-running pre-fence work, but does not confer publish permission; the final gate still applies.
 - Staged -> DependencyRegistered: only after the complete required dependency set has durable receipts.
 - DependencyRegistered -> PublishEligible: only after current work/attempt/lease, source revisions, Scope, Fence and Permission checks pass.
-- PublishEligible -> Published: only at the atomic/linearizable visibility commit with a committed PublicationReceipt.
+- PublishEligible -> Published: only at the atomic/linearizable visibility commit with a committed `PublicationReceipt` and `PublicationGateCommitProof` (`intent_state = COMMITTED_VISIBLE`).
+- PublishEligible -> Suppressed | Rejected | RetryPending: mandatory revocation/rollback transition whenever `ForgetFenceCursor` advances, `PermissionEpoch` revokes/stales, lease expires, or lineage fails validation before atomic visibility commit (leaving `intent_state = ABORTED_HIDDEN`).
 - Any nonterminal state -> Suppressed: only with durable suppression/quarantine evidence and proof that no attempt can later publish.
 - Any admission/gate state -> Rejected: only with a durable typed rejection receipt.
 - Registered/CapturedByBarrier/Staged/DependencyRegistered -> RetryPending: only while preserving WorkItemId and lineage; old attempt/lease is invalidated.
