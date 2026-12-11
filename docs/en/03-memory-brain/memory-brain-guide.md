@@ -43,7 +43,7 @@ document_metadata:
 - Version: 1.0
 - Owner: D — Memory Brain
 - Source: [Normative source specification](../../../03-memory-brain/memory-brain-overview.md)
-- Source revision: bf2448395090e0d6fe6c96c95c3dfe64dbeddc06
+- Source revision: 468d84739544ac236c8d362d0f344a5525993268
 - Chinese counterpart: [权威记忆大脑架构指南](../../zh-CN/03-memory-brain/memory-brain-guide.md)
 - Status: Explanatory guide; cross-module execution and implementation evidence remain subject to integration gates
 
