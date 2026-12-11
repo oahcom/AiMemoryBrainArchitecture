@@ -1,0 +1,12 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261211T084756Z-pr3915-ff42e340
+work_item_id: AID-2027-855
+actor: oahcom
+created_at: '2026-12-11T08:47:56Z'
+reason: 'Rollup PR #3915 absorbs closed predecessor PR claim (Track CH27)'
+related_pr: 3915
+claim_ref_sha: 40849d114ff992d9901a2b4cd7a0500c3ef036ff
+issue_number: null
+source_branch: docs/issue-3631-pg6-04-h-rj-hw-01-storage-joinproof-ledger
+repository: oahcom/AiMemoryBrainArchitecture
