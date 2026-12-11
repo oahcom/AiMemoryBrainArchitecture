@@ -48,14 +48,14 @@ document_metadata:
 ---
 
 - Source: [Normative source specification](../../../08-bmcp-protocol/h-rj-hw-01-storage-joinproof-and-csubmitoutcome-ledger-contract.md)
-- Source revision: 6a4bb2f144979bb25f372de8691cd22cac5ca90c
+- Source revision: 3d5889ca0dcb058e12f05c366a003f5ccf9a20f8
 - Chinese counterpart: [H-RJ-HW-01 StorageJoinProof 映射、生产级 CSubmitOutcome 账本解析与崩溃安全预留协议](../../zh-CN/08-bmcp-protocol/h-rj-hw-01-storage-joinproof-and-csubmitoutcome-ledger-contract.md)
 
 # `H-RJ-HW-01` `StorageJoinProof` Crosswalk, Production `CSubmitOutcome` Ledger Resolver, and Crash-Safe Reservation Contract (`PG6-04`)
 
 > **Status**: `Under-Review` / `Unverified` (Pure-Architecture Stage-1 Normative Contract for Issue `#3631` / `PG6-04`)
 > **Primary Owner**: Owner H (BMCP Protocol) | **Joint Sign-Off**: Owner A, Owner C, Owner D, Owner G, Owner I
-> **Bound Invariants**: `I-10`, `I-16`, `I-18`, `I-20`, `I-22`, `I-23`, `I-24` (explicitly does **not** introduce `I-25`)
+> **Bound Invariants**: `I-10`, `I-16`, `I-18`, `I-20`, `I-22`, `I-23`, `I-24`
 
 ## 1. Purpose, Scope, Authority Boundaries, and Non-Claims
 

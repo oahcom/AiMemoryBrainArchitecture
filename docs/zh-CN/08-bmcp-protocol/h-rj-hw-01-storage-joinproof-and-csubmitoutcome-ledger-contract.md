@@ -48,14 +48,14 @@ document_metadata:
 ---
 
 - 源规范：[根级完整规范文档](../../../08-bmcp-protocol/h-rj-hw-01-storage-joinproof-and-csubmitoutcome-ledger-contract.md)
-- 源文件版本：6a4bb2f144979bb25f372de8691cd22cac5ca90c
+- 源文件版本：3d5889ca0dcb058e12f05c366a003f5ccf9a20f8
 - 英文对应：[H-RJ-HW-01 StorageJoinProof Crosswalk, Production CSubmitOutcome Ledger Resolver, and Crash-Safe Reservation Contract](../../en/08-bmcp-protocol/h-rj-hw-01-storage-joinproof-and-csubmitoutcome-ledger-contract.md)
 
 # `H-RJ-HW-01` `StorageJoinProof` 映射、生产级 `CSubmitOutcome` 账本解析与崩溃安全预留协议（`PG6-04`）
 
 > **状态**：`Under-Review` / `Unverified`（面向 Issue `#3631` / `PG6-04` 的 Stage-1 纯架构规范契约）
 > **主责 Owner**：Owner H（BMCP 协议） | **联合会签**：Owner A、Owner C、Owner D、Owner G、Owner I
-> **绑定不变量**：`I-10`、`I-16`、`I-18`、`I-20`、`I-22`、`I-23`、`I-24`（明确**不**引入 `I-25`）
+> **绑定不变量**：`I-10`、`I-16`、`I-18`、`I-20`、`I-22`、`I-23`、`I-24`
 
 ## 1. 目标、范围、权责边界与非宣称条款
 

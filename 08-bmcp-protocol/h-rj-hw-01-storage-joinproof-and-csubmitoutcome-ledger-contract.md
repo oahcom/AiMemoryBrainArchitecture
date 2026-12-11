@@ -51,7 +51,7 @@ document_metadata:
 
 > **Status**: `Under-Review` / `Unverified` (Pure-Architecture Stage-1 Normative Contract for Issue `#3631` / `PG6-04`)
 > **Primary Owner**: Owner H (BMCP Protocol) | **Joint Sign-Off**: Owner A, Owner C, Owner D, Owner G, Owner I
-> **Bound Invariants**: `I-10`, `I-16`, `I-18`, `I-20`, `I-22`, `I-23`, `I-24` (explicitly does **not** introduce `I-25`)
+> **Bound Invariants**: `I-10`, `I-16`, `I-18`, `I-20`, `I-22`, `I-23`, `I-24`
 
 ## 1. Purpose, Scope, Authority Boundaries, and Non-Claims
 
