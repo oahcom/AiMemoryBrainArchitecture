@@ -11,8 +11,8 @@ acceptance_authority: Architecture Governance
 attribution: "User-authorized Track CJ2 overlap resolution and 1-to-1 Work Item registration for PR #3642."
 date: "2026-12-10"
 repository: oahcom/AiMemoryBrainArchitecture
-base_branch: release/2026-12-10
-base_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
+base_branch: release/2026-12-11
+base_commit_sha: "b469602acc90fcf0d2a78b3ac8b3c7c5539f08e2"
 pull_request: 3642
 scope:
   objective: "fix(ci): standardize workflow concurrency blocks to eliminate PR queue starvation (#3639)"
@@ -135,5 +135,5 @@ review:
     - "14-ai-development/work-items/AID-2027-605/prompt-v1.md"
   blocker_reason: "Independent reviews, remote CI, and Owner approval remain pending."
   exception_ref: null
-  reviewed_base_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
-  reviewed_head_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
+  reviewed_base_sha: null
+  reviewed_head_sha: null

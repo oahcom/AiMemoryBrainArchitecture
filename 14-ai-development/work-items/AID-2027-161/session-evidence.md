@@ -2,7 +2,7 @@
 document_metadata:
   domain: ai-development
   role: work-record
-  steward: verified-local
+  steward: NOT_ASSIGNED
   lifecycle:
     approval:
       decision_status: Draft
@@ -57,13 +57,13 @@ AI-assisted `release/2026-12-11` sync, atomic `AID-2027-161` claim registration,
 
 ## Session identity
 
-implementing_ai_session: verified-local
+implementing_ai_session: NOT_AVAILABLE
 
-- `session_reference_status`: `verified-local`.
+- `session_reference_status`: `NOT_RECORDED`.
 
 ## Actual AI input
 
-The exact task prompt is archived verbatim in `14-ai-development/work-items/AID-2027-161/prompt-v1.md` (SHA-256 `14a970c6d87ca890ebd7c26b067c77db1f7c9df21752b88d94584a6023a6d92c`, 1123 bytes).
+The exact task prompt is archived verbatim in `14-ai-development/work-items/AID-2027-161/prompt-v1.md` (SHA-256 `ea211de8fd282babdb56858a2f48fc6f6d5cee8dd5fe4244384378c7c3558e49`, 3385 bytes, blob `6fbf4d004d664047008192c269f67e668d7d734c`).
 
 ## AI-visible output
 
@@ -83,5 +83,5 @@ Informative provenance record only. Does not constitute Owner approval or merge 
 ## Final disposition
 
 - Disposition: IMPLEMENTED for Work Item `AID-2027-161` registration on PR `#3110`.
-- Reviewer identity: `verified-local`.
-- Owner approval: `verified-local`.
+- Reviewer identity: `NOT_ASSIGNED`.
+- Owner approval: `PENDING`.
