@@ -1,4 +1,5 @@
 work_item_id: AID-2027-528
+pull_request: 3567
 title: "PR #3567: Add SEC9-06 RESTORE_FENCED witness, 4-layer DEK, and RATS contract (#3271)"
 class: DOC
 risk: R1

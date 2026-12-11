@@ -48,10 +48,10 @@ document_metadata:
 # Restore-Fenced Witness Alignment, 4-Layer DEK Crypto-Erasure, and TEE RATS Contract
 
 - Source: [Canonical root-level source document](../../../09-security-governance/restore-fenced-witness-crypto-erasure-and-rats-contract.md)
-- Source revision: 4667e3d8e63da122c6998e62f391d78d2897cc6b
+- Source revision: bf35770ecee91798ab820d978933f58a72b359ce
 - Chinese counterpart: [RESTORE_FENCED 见证对齐、四层 DEK 密码学擦除与 TEE RATS 契约](../../zh-CN/09-security-governance/restore-fenced-witness-crypto-erasure-and-rats-contract.md)
 - Status: Under-Review (Pure-Arch normative contract for Issue `#3271` / `SEC9-06`; runtime verification remains `OPEN/Unverified`)
-- Invariants: `I-01`, `I-13`, `I-16`, `I-20`, `I-22` (no `I-25`; bilingual & metadata parity governed by `GOV-DOC-001` / `GOV-DOC-002`).
+- Invariants: `I-01`, `I-13`, `I-16`, `I-20`, `I-22` (no new canonical invariants; bilingual & metadata parity governed by `GOV-DOC-001` / `GOV-DOC-002`).
 
 ## 1. Alignment to `#3188` Five-Stage `RESTORE_FENCED` Witness & Stage Order
 

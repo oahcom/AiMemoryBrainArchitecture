@@ -49,7 +49,7 @@ document_metadata:
 
 **Status:** Under-Review (Pure-Arch normative contract for Issue `#3271` / `SEC9-06`; runtime verification remains `OPEN/Unverified`)  
 **Owners:** Owner I (primary) + Owner D + Owner F, aligned to Owners A–I (no tenth Owner).  
-**Invariants:** Binds strictly to existing `I-01`, `I-13`, `I-16`, `I-20`, and `I-22` (no `I-25`; bilingual & metadata parity governed by `GOV-DOC-001` / `GOV-DOC-002`).
+**Invariants:** Binds strictly to existing `I-01`, `I-13`, `I-16`, `I-20`, and `I-22` (no new canonical invariants; bilingual & metadata parity governed by `GOV-DOC-001` / `GOV-DOC-002`).
 
 ## 1. Alignment to `#3188` Five-Stage `RESTORE_FENCED` Witness & Stage Order
 

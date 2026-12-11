@@ -48,10 +48,10 @@ document_metadata:
 # RESTORE_FENCED 见证对齐、四层 DEK 密码学擦除与 TEE RATS 契约
 
 - 源规范：[根级完整规范文档](../../../09-security-governance/restore-fenced-witness-crypto-erasure-and-rats-contract.md)
-- 源文件版本：4667e3d8e63da122c6998e62f391d78d2897cc6b
+- 源文件版本：bf35770ecee91798ab820d978933f58a72b359ce
 - 英文对应：[Restore-Fenced Witness Alignment, 4-Layer DEK Crypto-Erasure, and TEE RATS Contract](../../en/09-security-governance/restore-fenced-witness-crypto-erasure-and-rats-contract.md)
 - 状态：Under-Review（面向 Issue `#3271` / `SEC9-06` 的 Pure-Arch 规范契约；运行时验证仍为 `OPEN/Unverified`）
-- 不变量：严格绑定既有 `I-01`、`I-13`、`I-16`、`I-20`、`I-22`（严禁新增 `I-25`；双语与元信息对等遵循 `GOV-DOC-001` / `GOV-DOC-002`）。
+- 不变量：严格绑定既有 `I-01`、`I-13`、`I-16`、`I-20`、`I-22`（严禁新增规范不变量；双语与元信息对等遵循 `GOV-DOC-001` / `GOV-DOC-002`）。
 
 ## 1. 对齐 `#3188` 五阶段 `RESTORE_FENCED` 见证与统一阶段序
 
