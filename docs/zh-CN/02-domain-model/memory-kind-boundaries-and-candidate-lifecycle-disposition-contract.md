@@ -56,7 +56,7 @@ document_metadata:
 
 ## 1. `MemoryKindRegistryContract` 与 `CandidateRejectionDispositionContract`
 
-- MUST 冻结 5 个核心 `memory_kind` 及扩展正则 `^ext\.(owner-[a-i])\.[a-z][a-z0-9-]{2,48}$`（未注册返回 `ERR_UNREGISTERED_MEMORY_KIND`）；全类别 MUST 锁定 `execution_authority == DATA_ONLY_NON_EXECUTABLE`（`I-12`）、`procedural-description` MUST 强制携带 `untrusted_memory_data:procedural-description` 且 MUST 禁止进入指令槽位，禁止 `preference`/`procedural-description`/`goal`/`intent`/`plan` 晋升为事实（`I-06`）。
+- MUST 冻结 5 个核心 `memory_kind` 及扩展正则 `^ext\.(owner-[a-i])\.[a-z][a-z0-9-]{2,48}$`（未注册返回 `ERR_UNREGISTERED_MEMORY_KIND`）；全类别 MUST 锁定 `execution_authority == DATA_ONLY_NON_EXECUTABLE`（`I-12`）、`procedural-description` MUST 强制携带 `untrusted_memory_data:procedural-description` 且 MUST NOT 进入指令槽位，禁止 `preference`/`procedural-description`/`goal`/`intent`/`plan` 晋升为事实（`I-06`）。
 - 通过独立 `CandidateDispositionLedger` 记录被拒候选（`NEVER_INDEXED`、`AUDIT_AND_FORENSICS_ONLY`、`retention_ttl_seconds <= 365d`、`IMMUTABLE_RESUBMIT_AS_NEW_CANDIDATE`），严禁污染 `LifecycleState::Archived`。
 
 ## 2. `ConsolidationStageContract` 与可证伪验收门禁（`GATE-CM16-01-01`..`06`）
