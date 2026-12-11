@@ -38,7 +38,8 @@ implementation:
   tests: [scripts/ci/check_markdown_link_integrity.py --tree HEAD, scripts/check_document_management.py --require-changed origin/release/2026-12-11, scripts/check_bilingual_docs.py, scripts/ci/pure_arch_guard.py, scripts/ci/check_rt_contract.py, scripts/ci/check_test_reachability.py]
 session_evidence:
   - role: 'AI-assisted Pure-Arch specification authoring and local gate verification for Issue #3459; no Owner approval or independent review asserted.'
-    issue_refs: ['#1865']
+    issue_refs:
+      - "#1865"
     implementing_ai_session: NOT_AVAILABLE
     executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-418/prompt-v1.md
     executed_prompt_sha256: 6e947a3afe6cf7e6b676dffe8cc2de193bef9500e371295784e4da6385f3301b
