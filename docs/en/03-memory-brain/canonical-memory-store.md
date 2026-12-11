@@ -23,7 +23,7 @@ document_metadata:
     evidence_verification:
       verification_status: Verified
       last_verified_date: null
-      last_verification_note: "Historical source restored; §17 Fence-owner wording is explicitly superseded by AID-2026-089. Candidate only; no D Owner acceptance, cross-owner acceptance, implementation or production conformance is asserted."
+      last_verification_note: "§17 rewritten in-place to bind Forget Fence authority solely to AID-2026-089 and 01-system-architecture/forget-fence-and-completion-contract.md; temporary conflict banner removed. Candidate only; no D Owner acceptance, cross-owner acceptance, implementation or production conformance is asserted."
     usage_status: Active
     modification_status: Pending-Reapproval
     supersession:
@@ -36,7 +36,7 @@ document_metadata:
       archival_reference: null
   authority:
     canonical_status: Non-Canonical
-    canonical_scope: "D canonical Memory identity, immutable version, lifecycle and canonical commit/change-feed semantics (historical candidate; Fence boundary controlled by AID-2026-089)"
+    canonical_scope: "D canonical Memory identity, immutable version, lifecycle and canonical commit/change-feed semantics (Forget Fence authority bound solely to AID-2026-089 and 01-system-architecture/forget-fence-and-completion-contract.md)"
     canonical_scope_id: "memory-brain/canonical-memory-store"
     canonical_scope_keywords:
       - canonical-memory-store
@@ -51,9 +51,6 @@ document_metadata:
     zh-CN: "docs/zh-CN/03-memory-brain/canonical-memory-store.md"
 ---
 # Canonical Memory Store
-
-> **AUTHORITY-BOUNDARY & STATUS NOTICE.** Per the `GOV-DOC-002` metadata block above, this document is classified as `normative_status: Normative` and `usage_status: Active`, while its approval and change-control state remains `decision_status: Under-Review`, `modification_status: Pending-Reapproval`, and `approval_applicability: Not-Applicable-To-Current-Version` (`canonical_status: Candidate` on the authoritative source; `Non-Canonical` on language mirrors) — normative classification is distinct from approval completion, and this notice does not assert Owner D or cross-owner final approval. Its historical §17 Fence-owner wording has been superseded by `AID-2026-089` (PR #1232, merge commit `d914e8a1f8a1ba24c21c41a9249489d544388185`): D is the sole logical issuer of `ForgetOperation` identity/state and `ForgetFence` generation/cursor; Storage-local fence rows are D-derived, rebuildable projections; I owns authorization, global policy and Global Forget Completion. Do not interpret §17 as granting I Fence issuance or Storage independent Fence authority. Any cross-authority D/I joint clause marked `Pending Joint D/I Ratification` (including the proposed §9 retention invariant `tombstone_retention_ttl > max_backup_retention_ttl`; see proposed bilateral boundary clarification in `14-ai-development/work-items/AID-2026-001/owner-d-i-forget-authority-matrix.md` §4) remains explicitly proposed and non-binding until explicitly ratified by both Owner D and Owner I.
-
 
 **Status:** Authority and immutability DECIDED; detailed record layouts and transaction implementation CANDIDATE pending engineering validation.  
 **Related blockers:** INT-P0-01, INT-P0-02, INT-P0-03, INT-P0-04, INT-P1-02, INT-P1-06; DM-001..DM-013.
@@ -172,7 +169,7 @@ Record commit sequence, parent/result version, request digest, actor/scope IDs, 
 
 ## 17. Dependencies
 
-Domain Model (B) for typed semantics; Lifecycle Manager for transitions; E for proposal contract; F for read/projection semantics; G for pinned MemoryVersion references; H for ActorRef/wire identity; I for authorization, Forget retention/erasure policy and anti-rollback Witness governance; physical storage execution role under Owners D and I for transaction, backup and recovery execution (no tenth Owner exists outside Owners A–I).
+Domain Model (B) for typed semantics; Lifecycle Manager for transitions; E for proposal contract; F for read/projection semantics; G for pinned MemoryVersion references; H for ActorRef/wire identity; I for authorization, global retention/erasure policy, Global Forget Completion, and anti-rollback Witness governance. Forget Fence authority is bound solely to `AID-2026-089` and `01-system-architecture/forget-fence-and-completion-contract.md`: Owner D is the sole logical issuer of `ForgetOperation` identity/state and `ForgetFence` generation/cursor; Storage-local fence rows are D-derived, rebuildable projections; physical storage execution operates under Owners D and I for transaction, backup, and recovery execution without independent Fence authority (no tenth Owner exists outside Owners A–I).
 
 ## 18. Open Questions
 
