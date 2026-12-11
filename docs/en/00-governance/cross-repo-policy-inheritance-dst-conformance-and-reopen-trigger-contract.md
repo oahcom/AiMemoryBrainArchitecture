@@ -48,9 +48,9 @@ document_metadata:
 ---
 # Cross-Repo Policy Inheritance SHA Pinning, `LIMITATION` Reopen Triggers, and Formal/DST Conformance Baseline Contract (`PG6-06`)
 - Source: [Normative Root Specification](../../../00-governance/cross-repo-policy-inheritance-dst-conformance-and-reopen-trigger-contract.md)
-- Source revision: 2a9fa930f4ad768ec67df7f69e25fee97248e252
+- Source revision: d5116f8efd74c2a08e6dc3299f70138c3c3a437e
 - Chinese counterpart: [跨仓策略继承 SHA 锚定、`LIMITATION` 重开触发器与形式化/DST 一致性基线契约](../../zh-CN/00-governance/cross-repo-policy-inheritance-dst-conformance-and-reopen-trigger-contract.md)
-> **Status**: `Under-Review` / `Unverified` (Issue `#3634` / `PG6-06`); Primary `Owner A`, Co-signers `Owner C, D, F, G, H, I`; Binds `I-16, I-20, I-22, I-23, I-24` (no `I-25`, `0 crates/**`).
+> **Status**: `Under-Review` / `Unverified` (Issue `#3634` / `PG6-06`); Primary `Owner A`, Co-signers `Owner C, D, F, G, H, I`; Binds `I-16, I-20, I-22, I-23, I-24` (strictly `I-01..I-24`, `0 crates/**`).
 ## 1. Authority, Scope, and Two-Stage Integration Boundaries
 1. **Stage-1 Standalone Landing**: Zero-collision standalone contract + EN/zh-CN mirrors. **Stage-2 Deferred Back-Links**: `00-governance/templates/repository-policy-inheritance.md`, `00-governance/reports/bilingual-baseline-remediation-report.md` (`F-02`), `00-governance/architecture-document-management-policy.md` (`historical-archive@1` & full-tree honesty), `13-engineering-decisions/architecture-freeze-v3-contract.md` (freeze vs. runtime acceptance).
 2. **Non-Overlapping Delegation**: Delegates existing baselines to `PG3-01 (#3396)`, `PG3-02 (#3397)`, `PG3-06 (#3401)`, `PG4-01`.

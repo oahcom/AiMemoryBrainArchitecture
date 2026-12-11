@@ -48,9 +48,9 @@ document_metadata:
 ---
 # 跨仓策略继承 SHA 锚定、`LIMITATION` 重开触发器与形式化/DST 一致性基线契约（`PG6-06`）
 - 源规范：[根级完整规范文档](../../../00-governance/cross-repo-policy-inheritance-dst-conformance-and-reopen-trigger-contract.md)
-- 源文件版本：2a9fa930f4ad768ec67df7f69e25fee97248e252
+- 源文件版本：d5116f8efd74c2a08e6dc3299f70138c3c3a437e
 - 英文对应：[Cross-Repo Policy Inheritance SHA Pinning, `LIMITATION` Reopen Triggers, and Formal/DST Conformance Baseline Contract](../../en/00-governance/cross-repo-policy-inheritance-dst-conformance-and-reopen-trigger-contract.md)
-> **状态**：`Under-Review` / `Unverified`（Issue `#3634` / `PG6-06`）；主责 `Owner A`，会签 `Owner C, D, F, G, H, I`；绑定 `I-16, I-20, I-22, I-23, I-24`（不引入 `I-25`，`0 crates/**`）。
+> **状态**：`Under-Review` / `Unverified`（Issue `#3634` / `PG6-06`）；主责 `Owner A`，会签 `Owner C, D, F, G, H, I`；绑定 `I-16, I-20, I-22, I-23, I-24`（严格限定 `I-01..I-24`，`0 crates/**`）。
 ## 1. 权威性、范围与两阶段集成边界
 1. **Stage-1 独立落地**：零碰撞独立契约及 EN/zh-CN 镜像。**Stage-2 延后回链**：`00-governance/templates/repository-policy-inheritance.md`、`00-governance/reports/bilingual-baseline-remediation-report.md`（`F-02`）、`00-governance/architecture-document-management-policy.md`（`historical-archive@1` 与全树诚实性）、`13-engineering-decisions/architecture-freeze-v3-contract.md`（冻结与运行时验收分离）。
 2. **零重叠委托**：既有治理基线委托 `PG3-01 (#3396)`、`PG3-02 (#3397)`、`PG3-06 (#3401)`、`PG4-01`。
