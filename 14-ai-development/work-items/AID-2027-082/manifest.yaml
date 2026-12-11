@@ -13,6 +13,7 @@ date: "2026-12-09"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-10
 base_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
+pull_request: 3172
 
 scope:
   objective: "Reduce duplicated Layer-11 contract state while preserving bilingual equivalence, fail-closed semantics, and the five-file PR boundary."
