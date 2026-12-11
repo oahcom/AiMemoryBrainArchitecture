@@ -288,6 +288,217 @@ class GateTest(unittest.TestCase):
         code, error = self.run_gate({"fixture.yml": text}, protection=["Gate one"])
         self.assertEqual(code, 0, error)
 
+    def test_pull_request_paths_bypass_is_rejected(self):
+        workflow = """\
+        name: PathFiltered
+        on:
+          pull_request:
+            paths:
+              - "docs/**"
+          merge_group:
+            types: [checks_requested]
+        jobs:
+          gate:
+            name: Gate one
+            runs-on: ubuntu-latest
+            steps:
+              - run: "true"
+        """
+        code, error = self.run_gate({"fixture.yml": workflow}, protection=["Gate one"])
+        self.assertEqual(code, 1, error)
+        self.assertIn("paths", error)
+
+    def test_pull_request_paths_ignore_bypass_is_rejected(self):
+        workflow = """\
+        name: PathIgnoreFiltered
+        on:
+          pull_request:
+            paths-ignore:
+              - "README.md"
+          merge_group:
+            types: [checks_requested]
+        jobs:
+          gate:
+            name: Gate one
+            runs-on: ubuntu-latest
+            steps:
+              - run: "true"
+        """
+        code, error = self.run_gate({"fixture.yml": workflow}, protection=["Gate one"])
+        self.assertEqual(code, 1, error)
+        self.assertIn("paths-ignore", error)
+
+    def test_constant_false_if_condition_is_rejected(self):
+        for expr in ("false", "${{ false }}", "0", '"0 == 1"'):
+            with self.subTest(expr=expr):
+                workflow = f"""\
+                name: DummyIf
+                on:
+                  pull_request:
+                  merge_group:
+                    types: [checks_requested]
+                jobs:
+                  gate:
+                    name: Gate one
+                    if: {expr}
+                    runs-on: ubuntu-latest
+                    steps:
+                      - run: "true"
+                """
+                code, error = self.run_gate(
+                    {"fixture.yml": workflow}, protection=["Gate one"]
+                )
+                self.assertEqual(code, 1, error)
+                self.assertIn("constant-false", error)
+
+    def test_dynamic_if_condition_passes(self):
+        workflow = """\
+        name: DynamicIf
+        on:
+          pull_request:
+          merge_group:
+            types: [checks_requested]
+        jobs:
+          gate:
+            name: Gate one
+            if: ${{ github.event_name != 'schedule' }}
+            runs-on: ubuntu-latest
+            steps:
+              - run: "true"
+        """
+        code, error = self.run_gate({"fixture.yml": workflow}, protection=["Gate one"])
+        self.assertEqual(code, 0, error)
+
+    def test_duplicate_job_id_is_rejected(self):
+        workflow = """\
+        name: DuplicateJobId
+        on:
+          pull_request:
+          merge_group:
+            types: [checks_requested]
+        jobs:
+          gate:
+            name: Gate one
+            runs-on: ubuntu-latest
+            steps:
+              - run: "true"
+          gate:
+            name: Gate one
+            runs-on: ubuntu-latest
+            steps:
+              - run: "true"
+        """
+        code, error = self.run_gate({"fixture.yml": workflow}, protection=["Gate one"])
+        self.assertEqual(code, 1, error)
+        self.assertIn("duplicate job id", error)
+
+    def test_duplicate_job_display_name_is_rejected(self):
+        workflow = """\
+        name: DuplicateJobName
+        on:
+          pull_request:
+          merge_group:
+            types: [checks_requested]
+        jobs:
+          gate_a:
+            name: Gate one
+            runs-on: ubuntu-latest
+            steps:
+              - run: "true"
+          gate_b:
+            name: Gate one
+            runs-on: ubuntu-latest
+            steps:
+              - run: "true"
+        """
+        code, error = self.run_gate({"fixture.yml": workflow}, protection=["Gate one"])
+        self.assertEqual(code, 1, error)
+        self.assertIn("duplicate job display name", error)
+
+    def test_pull_request_branches_excluding_release_is_rejected(self):
+        workflow = """\
+        name: MainOnly
+        on:
+          pull_request:
+            branches: [main]
+          merge_group:
+            types: [checks_requested]
+        jobs:
+          gate:
+            name: Gate one
+            runs-on: ubuntu-latest
+            steps:
+              - run: "true"
+        """
+        code, error = self.run_gate({"fixture.yml": workflow}, protection=["Gate one"])
+        self.assertEqual(code, 1, error)
+        self.assertIn("release/*", error)
+
+    def test_pull_request_branches_covering_release_passes(self):
+        workflow = """\
+        name: MainAndRelease
+        on:
+          pull_request:
+            branches: [main, "release/*"]
+          merge_group:
+            types: [checks_requested]
+        jobs:
+          gate:
+            name: Gate one
+            runs-on: ubuntu-latest
+            steps:
+              - run: "true"
+        """
+        code, error = self.run_gate({"fixture.yml": workflow}, protection=["Gate one"])
+        self.assertEqual(code, 0, error)
+
+    def test_pull_request_branches_ignore_release_is_rejected(self):
+        workflow = """\
+        name: IgnoreRelease
+        on:
+          pull_request:
+            branches-ignore:
+              - "release/*"
+          merge_group:
+            types: [checks_requested]
+        jobs:
+          gate:
+            name: Gate one
+            runs-on: ubuntu-latest
+            steps:
+              - run: "true"
+        """
+        code, error = self.run_gate({"fixture.yml": workflow}, protection=["Gate one"])
+        self.assertEqual(code, 1, error)
+        self.assertIn("release/*", error)
+
+    def test_multi_branch_protection_query_merges_required_contexts(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "14-ai-development").mkdir()
+            (root / "14-ai-development/PR-GOVERNANCE-001.md").write_text(
+                DOC, encoding="utf-8"
+            )
+            (root / ".github/workflows").mkdir(parents=True)
+            (root / ".github/workflows/fixture.yml").write_text(
+                textwrap.dedent(WORKFLOW.format(events=MERGE_GROUP)),
+                encoding="utf-8",
+            )
+            branch_map = {
+                "main": ["Gate one"],
+                "release/2026-12-12": ["Gate two"],
+            }
+            error = io.StringIO()
+            with contextlib.redirect_stderr(error):
+                with mock.patch.object(
+                    gate,
+                    "fetch_protected_contexts",
+                    side_effect=lambda branch="main": branch_map[branch],
+                ):
+                    code = gate.main(root, branches=["main", "release/2026-12-12"])
+            self.assertEqual(code, 0, error.getvalue())
+            self.assertIn("PASS (2 platform-required contexts)", error.getvalue())
+
 
 
 class TestStandardizedWorkflowConcurrency(unittest.TestCase):
