@@ -28,6 +28,7 @@ supported subset is declared in _SUBSET below and everything else is rejected.
 from __future__ import annotations
 
 import argparse
+import copy
 import hashlib
 import json
 import os
@@ -3208,6 +3209,137 @@ def _is_machine_approval_retirement(root: Path, merge_base: str, rel: str) -> bo
     )
 
 
+
+def _split_frontmatter_and_body(text: str) -> tuple[str, str] | None:
+    """Split raw Markdown into (frontmatter_block, exact_body_tail).
+
+    Returns None when the document does not start with a closed YAML frontmatter
+    fence. The returned body preserves exact bytes/line endings so any single-byte
+    body edit is detected.
+    """
+    lines = text.splitlines(keepends=True)
+    if not lines or lines[0].strip() != "---":
+        return None
+    for idx in range(1, len(lines)):
+        if lines[idx].strip() in ("---", "..."):
+            return ("".join(lines[: idx + 1]), "".join(lines[idx + 1 :]))
+    return None
+
+
+def _local_dm12_errors(rel: str, meta: dict) -> list[str]:
+    """Self-contained per-file DM-12 bilingual_counterpart shape checks."""
+    node = meta.get("bilingual_counterpart")
+    if not isinstance(node, dict):
+        return []
+    errors: list[str] = []
+    seen: set[str] = set()
+    mirror_prefixes = ("docs/en/", "docs/zh-CN/")
+    for field, expected_prefix in (("en", "docs/en/"), ("zh-CN", "docs/zh-CN/")):
+        val = node.get(field)
+        if val is None:
+            continue
+        if not isinstance(val, str):
+            errors.append(f"DM-12 {rel}: bilingual_counterpart.{field} must be a string")
+            continue
+        if val == rel:
+            errors.append(f"DM-12 {rel}: bilingual_counterpart.{field} points to itself")
+            continue
+        if val in seen:
+            errors.append(f"DM-12 {rel}: counterpart {val} is declared more than once")
+            continue
+        seen.add(val)
+        if not val.startswith(expected_prefix):
+            errors.append(
+                f"DM-12 {rel}: bilingual_counterpart.{field} must point under {expected_prefix}"
+            )
+    mirrors = node.get("mirrors")
+    if mirrors is not None:
+        if not isinstance(mirrors, list):
+            errors.append(f"DM-12 {rel}: bilingual_counterpart.mirrors must be a list")
+        else:
+            for item in mirrors:
+                if not isinstance(item, str):
+                    errors.append(f"DM-12 {rel}: bilingual_counterpart.mirrors entry must be a string")
+                elif item == rel:
+                    errors.append(f"DM-12 {rel}: bilingual_counterpart.mirrors points to itself")
+                elif item in seen:
+                    errors.append(f"DM-12 {rel}: counterpart {item} is declared more than once")
+                else:
+                    seen.add(item)
+                    if not item.startswith(mirror_prefixes):
+                        errors.append(
+                            f"DM-12 {rel}: bilingual_counterpart.mirrors entry must point under docs/en/ or docs/zh-CN/"
+                        )
+    source = node.get("source")
+    if isinstance(source, str) and source == rel:
+        errors.append(f"DM-12 {rel}: bilingual_counterpart.source points to itself")
+    return errors
+
+
+def _is_historical_archive_metadata_remediation(root: Path, merge_base: str, rel: str) -> bool:
+    """Allow surgical frontmatter-only remediation of pre-existing legacy archival
+    keys (DM-02) and/or local bilingual_counterpart violations (DM-12) on an
+    already-classified historical-archive document.
+
+    Fail-closed requirements (ALL must hold):
+    1. Schema file exists (fail closed if missing; never downgrade validation).
+    2. Both base and HEAD have closed YAML frontmatter and parseable document_metadata.
+    3. Markdown body bytes after the closing frontmatter delimiter are byte-identical.
+    4. Base has at least one legacy lifecycle.archival key (archived_reason /
+       archived_reference, excluding archived_date) or a local DM-12
+       bilingual_counterpart violation.
+    5. Every metadata field outside those two remediated subtrees (including
+       authority, steward, role, domain, lifecycle.approval, usage_status,
+       modification_status, supersession, evidence_verification, archived_date)
+       is strictly identical between base and HEAD.
+    6. HEAD has zero check_document() errors and zero local DM-12 violations.
+    """
+    if not (root / SCHEMA_FILE).is_file():
+        return False
+    base_text = git(root, "show", f"{merge_base}:{rel}", raw=True)
+    head_text = git(root, "show", f"HEAD:{rel}", raw=True)
+    if base_text is None or head_text is None:
+        return False
+    base_parts = _split_frontmatter_and_body(base_text)
+    head_parts = _split_frontmatter_and_body(head_text)
+    if base_parts is None or head_parts is None:
+        return False
+    if base_parts[1] != head_parts[1]:
+        return False
+    _base_errors, base_meta = check_document(root / rel, base_text, root)
+    head_errors, head_meta = check_document(root / rel, head_text, root)
+    if base_meta is None or head_meta is None:
+        return False
+    if head_errors or _local_dm12_errors(rel, head_meta):
+        return False
+
+    expected = copy.deepcopy(base_meta)
+    remediated = False
+
+    lifecycle = expected.get("lifecycle")
+    if isinstance(lifecycle, dict):
+        archival = lifecycle.get("archival")
+        if isinstance(archival, dict):
+            for legacy_key, canonical_key in (
+                ("archived_reason", "archival_reason"),
+                ("archived_reference", "archival_reference"),
+            ):
+                if legacy_key in archival and canonical_key not in archival:
+                    archival[canonical_key] = archival.pop(legacy_key)
+                    remediated = True
+
+    if _local_dm12_errors(rel, base_meta) and "bilingual_counterpart" in head_meta:
+        expected["bilingual_counterpart"] = copy.deepcopy(
+            head_meta["bilingual_counterpart"]
+        )
+        remediated = True
+
+    if not remediated:
+        return False
+    return expected == head_meta
+
+
+
 def historical_archive_change_errors(root: Path, base_ref: str) -> list[str]:
     """DM-14 content integrity for historical-archive.
 
@@ -3279,7 +3411,10 @@ def historical_archive_change_errors(root: Path, base_ref: str) -> list[str]:
                 # membership relation is enforced by repository hygiene.
                 continue
             if historical_archive_path(rel):
-                if status.startswith("M") and _is_machine_approval_retirement(root, merge_base, rel):
+                if status.startswith("M") and (
+                    _is_machine_approval_retirement(root, merge_base, rel)
+                    or _is_historical_archive_metadata_remediation(root, merge_base, rel)
+                ):
                     continue
                 errors.append(
                     "DM-14 historical-archive content is frozen: "
