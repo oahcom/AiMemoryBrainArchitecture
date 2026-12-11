@@ -52,7 +52,7 @@ document_metadata:
 - Version: 1.0.0-draft
 - Status: **Draft / Candidate** (proposed normative architecture target; not final SSOT until merged and Owner-approved)
 - Canonical source: `05-memory-runtime/retrieval-completeness-early-stop-and-untrusted-rewrite-contract.md`
-- Scope: normative design contract and falsifiable acceptance gates for Issue #3378 (design prerequisites for `MR-OPEN-02/03/04`, not replacing or closing executable verification test closures in `05-memory-runtime/README.md`); zero Rust/CI changes, zero new `I-25`, orthogonal to #3339, and zero edits to files locked by #3046/#3245/#3357.
+- Scope: normative design contract and falsifiable acceptance gates for Issue #3378 (design prerequisites for `MR-OPEN-02/03/04`, not replacing or closing executable verification test closures in `05-memory-runtime/README.md`); zero Rust/CI changes, strictly within the 24 canonical invariants (`I-01..I-24`), orthogonal to #3339, and zero edits to files locked by #3046/#3245/#3357.
 
 ## 1. Authority Boundaries and Grounding
 

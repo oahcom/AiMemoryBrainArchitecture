@@ -24,7 +24,7 @@ scope:
     - "14-ai-development/work-items/AID-2027-124/prompt-v1.md"
     - "14-ai-development/work-items/AID-2027-124/session-evidence.md"
   out_of_scope:
-    - "Modifying crates/**, CI workflows, INDEX.md, or files locked by #3046/#3245/#3357; adding I-25; overlapping #3339."
+    - "Modifying crates/**, CI workflows, INDEX.md, or files locked by #3046/#3245/#3357; adding invariants beyond I-01..I-24; overlapping #3339."
   acceptance_criteria:
     - "1:1:1 RFC 2119 alignment across EN/ZH mirrors covering AV-MR02-01..04, AV-MR03-01..06, AV-MR04-01..04; AID-2027-124 claimed and bound to PR #3402; all local validators EXIT=0."
 evidence:
@@ -35,7 +35,7 @@ evidence:
 documentation:
   - path: "05-memory-runtime/retrieval-completeness-early-stop-and-untrusted-rewrite-contract.md"
     relationship: design
-    blob_sha: "d82a7ca8afea55cbd030fa636905ea2be84099cf"
+    blob_sha: "40f5368497956817518aa81f6fcbbbd30a419c1f"
   - path: "docs/en/05-memory-runtime/retrieval-completeness-early-stop-and-untrusted-rewrite-contract.md"
     relationship: design
   - path: "docs/zh-CN/05-memory-runtime/retrieval-completeness-early-stop-and-untrusted-rewrite-contract.md"
