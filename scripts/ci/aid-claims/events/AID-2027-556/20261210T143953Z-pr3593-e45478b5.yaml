@@ -1,9 +1,11 @@
 schema_version: 2
-work_item_id: AID-2027-556
-event_type: PR_BOUND
-actor: oahcom
+event_type: "PR_BOUND"
+work_item_id: "AID-2027-556"
+actor: "oahcom"
 created_at: "2026-12-10T14:39:53Z"
 reason: "Bind pull request #3593 to the existing create-only A claim so the uniqueness gate can attribute the introduction."
 related_pr: 3593
 pull_request_number: 3593
+issue_number: 3439
+source_branch: "arch/issue-3439-sr18-01-dual-plane-backpressure-latency-isolation"
 claim_ref_sha: "50e92ddfdcba23da01f7ad91253ad19b9f02a834"
