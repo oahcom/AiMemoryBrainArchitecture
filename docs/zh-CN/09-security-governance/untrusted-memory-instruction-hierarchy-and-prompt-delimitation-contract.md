@@ -38,14 +38,14 @@ document_metadata:
     zh-CN: null
 ---
 - 源规范：[`09-security-governance/untrusted-memory-instruction-hierarchy-and-prompt-delimitation-contract.md`](../../../09-security-governance/untrusted-memory-instruction-hierarchy-and-prompt-delimitation-contract.md)
-- 源版本：9ce72c6a59fba3c3614cb2f61ed35637cd6febd5
+- 源版本：9e24457e76bbb2fd76e6d2d3cd2e0e40efadc8a1
 
 # 不可信记忆指令层级、Prompt 定界与模型输出回写隔离契约（`SEC18-05`）
 
-- **跟踪 Issue**：`#3558`（`SEC18-05`，收口 `C-DEC-012`）
-- **Stage 1 零冲突交付**：独立安全契约文件，冻结 `G -> H -> C` 跨层指令层级帧、每轮随机 Nonce 定界、Unicode 走私净化与 `C-DEC-012` 回写隔离信封（Stage 2 回链 `09-security-governance/README.md`、`13-engineering-decisions/decision-register.md` 与 `00-governance/architecture-invariants.md` 待重叠在途 PR 合入后执行）。
+- **跟踪 Issue**：`#3558`（`SEC18-05`，收口 `I-DEC-001`）
+- **Stage 1 零冲突交付**：独立安全契约文件，冻结 `G -> H -> C` 跨层指令层级帧、每轮随机 Nonce 定界、Unicode 走私净化与 `I-DEC-001` 回写隔离信封（Stage 2 回链 `09-security-governance/README.md`、`13-engineering-decisions/decision-register.md` 与 `00-governance/architecture-invariants.md` 待重叠在途 PR 合入后执行）。
 - **零重叠边界**：与 `SEC15-03`（`#3448` 写入侧 Sybil/潜伏投毒）及 `SEC16-03`（`#3486` 出站污点传播）严格正交。
-- **不变量与决策**：`I-12`、`I-18`、`I-22`、`I-23`、`I-24`；`C-DEC-012`。
+- **不变量与决策**：`I-12`、`I-18`、`I-22`、`I-23`、`I-24`；`I-DEC-001`。
 - **Owner 归属**：主责 `Owner I`；会签 `Owner C`、`Owner G`、`Owner H`、`Owner E`、`Owner F`。
 
 ## 1. `InstructionHierarchyFrameV1`（`G -> H -> C`）
@@ -66,7 +66,7 @@ document_metadata:
 
 - **Fail-Closed 错误码**：`ERR_SEC18_05_INVALID_UTF8_OR_SURROGATE`、`ERR_SEC18_05_SMUGGLING_THRESHOLD_EXCEEDED`、`ERR_SEC18_05_DELIMITER_ESCAPE_UNRESOLVED`。
 
-## 3. `ModelOutputQuarantineEnvelopeV1` 与 `WritebackAdmissionDecisionV1`（`C-DEC-012`）
+## 3. `ModelOutputQuarantineEnvelopeV1` 与 `WritebackAdmissionDecisionV1`（`I-DEC-001`）
 
 - **固定来源与污点继承**：`origin_trust: CONST UNTRUSTED_MODEL_OUTPUT`；只要本轮输入帧包含任一 `L3/L4` 片段，模型输出强制继承 `taint_inherited: true`。
 - **派生跳数封顶**：`model_derived_hop_depth` 受 `max_model_derived_hop_depth [TO_VALIDATE]` 硬顶限制；隔离窗为 `quarantine_ttl_seconds [TO_VALIDATE]`。

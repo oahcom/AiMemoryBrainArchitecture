@@ -40,10 +40,10 @@ document_metadata:
 ---
 # Untrusted Memory Instruction Hierarchy, Prompt Delimitation & Model Output Writeback Quarantine Contract (`SEC18-05`)
 
-- **Tracking Issue**: `#3558` (`SEC18-05`, resolves `C-DEC-012`)
-- **Stage 1 Zero-Collision Delivery**: Standalone security contract defining cross-layer `G -> H -> C` instruction hierarchy framing, per-turn nonce delimitation, Unicode smuggling sanitization, and `C-DEC-012` writeback quarantine (Stage 2 back-links to `09-security-governance/README.md`, `13-engineering-decisions/decision-register.md`, and `00-governance/architecture-invariants.md` deferred until overlapping open PRs land).
+- **Tracking Issue**: `#3558` (`SEC18-05`, resolves `I-DEC-001`)
+- **Stage 1 Zero-Collision Delivery**: Standalone security contract defining cross-layer `G -> H -> C` instruction hierarchy framing, per-turn nonce delimitation, Unicode smuggling sanitization, and `I-DEC-001` writeback quarantine (Stage 2 back-links to `09-security-governance/README.md`, `13-engineering-decisions/decision-register.md`, and `00-governance/architecture-invariants.md` deferred until overlapping open PRs land).
 - **Non-Overlap Boundary**: Strictly orthogonal to `SEC15-03` (`#3448` ingress Sybil/sleeper poisoning) and `SEC16-03` (`#3486` egress taint propagation).
-- **Invariants & Decision**: `I-12`, `I-18`, `I-22`, `I-23`, `I-24`; `C-DEC-012`.
+- **Invariants & Decision**: `I-12`, `I-18`, `I-22`, `I-23`, `I-24`; `I-DEC-001`.
 - **Owners**: Primary `Owner I`; Co-signers `Owner C`, `Owner G`, `Owner H`, `Owner E`, `Owner F`.
 
 ## 1. `InstructionHierarchyFrameV1` (`G -> H -> C`)
@@ -64,7 +64,7 @@ Ordered 4-stage pipeline prior to frame assembly:
 
 - **Fail-Closed Error Codes**: `ERR_SEC18_05_INVALID_UTF8_OR_SURROGATE`, `ERR_SEC18_05_SMUGGLING_THRESHOLD_EXCEEDED`, `ERR_SEC18_05_DELIMITER_ESCAPE_UNRESOLVED`.
 
-## 3. `ModelOutputQuarantineEnvelopeV1` & `WritebackAdmissionDecisionV1` (`C-DEC-012`)
+## 3. `ModelOutputQuarantineEnvelopeV1` & `WritebackAdmissionDecisionV1` (`I-DEC-001`)
 
 - **Fixed Provenance & Taint**: `origin_trust: CONST UNTRUSTED_MODEL_OUTPUT`; `taint_inherited: true` whenever the input frame contained any `L3/L4` segment.
 - **Bounded Derivation Hop Depth**: `model_derived_hop_depth` capped by `max_model_derived_hop_depth [TO_VALIDATE]`; `quarantine_ttl_seconds [TO_VALIDATE]`.

@@ -41,7 +41,7 @@ evidence:
 documentation:
   - path: 09-security-governance/untrusted-memory-instruction-hierarchy-and-prompt-delimitation-contract.md
     relationship: normative
-    blob_sha: 9ce72c6a59fba3c3614cb2f61ed35637cd6febd5
+    blob_sha: 9e24457e76bbb2fd76e6d2d3cd2e0e40efadc8a1
   - path: docs/en/09-security-governance/untrusted-memory-instruction-hierarchy-and-prompt-delimitation-contract.md
     relationship: reference
   - path: docs/zh-CN/09-security-governance/untrusted-memory-instruction-hierarchy-and-prompt-delimitation-contract.md

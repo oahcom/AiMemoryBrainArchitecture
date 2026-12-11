@@ -71,7 +71,7 @@ The exact task prompt is archived verbatim in `14-ai-development/work-items/AID-
 - `09-security-governance/untrusted-memory-instruction-hierarchy-and-prompt-delimitation-contract.md`
 - `docs/en/09-security-governance/untrusted-memory-instruction-hierarchy-and-prompt-delimitation-contract.md`
 - `docs/zh-CN/09-security-governance/untrusted-memory-instruction-hierarchy-and-prompt-delimitation-contract.md`
-- Root contract blob SHA `b34fc5b9260829df7e96c58b4a01ca8e42a7b50e` pinned in `docs/en/` and `docs/zh-CN/` `- Source revision:` pointers.
+- Root contract blob SHA `9e24457e76bbb2fd76e6d2d3cd2e0e40efadc8a1` pinned in `docs/en/` and `docs/zh-CN/` `- Source revision:` pointers.
 - Claimed `AID-2027-815` via `refs/heads/aid-claims/AID-2027-815` + `PR_BOUND` event + `origin/work-item-claims` projection bound to PR `#3702` (Refs `#3558`).
 - Preserved strict boundary: 0 changes to `crates/**` and `14-ai-development/work-items/INDEX.md`, zero invariants beyond I-01..I-24.
 
