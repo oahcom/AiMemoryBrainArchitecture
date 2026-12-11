@@ -26,6 +26,8 @@ document_metadata:
 
 # Cross-Module Conformance & Fault-Injection Guide
 
+> **Authoritative Layer-12 entrypoint:** [Layer-12 Conformance Root, Verdict Crosswalk, and Traceability Convergence](../../../13-engineering-decisions/layer-12-conformance-and-rt-traceability-convergence.md). This `DOC-TEST-001` guide is a supporting test-design document and does not supersede that canonical index.
+
 - Document ID: DOC-TEST-001
 - Version: 1.0
 - Coordinator: A — Principal Integration

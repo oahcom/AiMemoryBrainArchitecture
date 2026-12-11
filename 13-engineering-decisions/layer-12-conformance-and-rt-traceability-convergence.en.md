@@ -13,12 +13,12 @@ document_metadata:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
-        - "Issue #3112; source revision 4cbd12c0dcbf012b44cad6f3d7f5f06279075038; pure-architecture convergence only"
+        - "Issue #3112; source revision f3b7e4736d10ed052d41542201048501f269e918; pure-architecture convergence only"
       revocation: null
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "Converged Layer-12 acceptance index, deterministic verdict crosswalk, and item-by-item I-01..I-24 <-> RT-01..RT-20 bidirectional traceability (#3112); pinned to source blob 4cbd12c0dcbf012b44cad6f3d7f5f06279075038."
+      last_verification_note: "Converged Layer-12 acceptance index, deterministic verdict crosswalk, and item-by-item I-01..I-24 <-> RT-01..RT-20 bidirectional traceability (#3112); pinned to source blob f3b7e4736d10ed052d41542201048501f269e918."
     usage_status: Active
     modification_status: Modified
     supersession:
@@ -44,13 +44,13 @@ document_metadata:
 # Layer-12 Conformance Root, Verdict Crosswalk, and `I-01`–`I-24` ↔ `RT-01..RT-20` Traceability Convergence (`#3112`)
 
 - Source: [Normative Source](layer-12-conformance-and-rt-traceability-convergence.md)
-- Source revision: 4cbd12c0dcbf012b44cad6f3d7f5f06279075038
+- Source revision: f3b7e4736d10ed052d41542201048501f269e918
 > **Tracked Issue:** `#3112` (Parent `#2620`, Umbrella `#1865`–`#1873`)
 > **Invariant Anchors:** `I-01`–`I-24` (strictly preserves the 24 frozen architectural invariants; no new invariant introduced)
 
 ## 1. Unified Layer-12 Acceptance Matrix Index (4-Source Convergence)
 
-To eliminate the four-way split across governance, engineering decisions, adversarial matrices, and Layer-12 mirrors (`#3112`), this English document is the bilingual mirror of the Chinese canonical source at `13-engineering-decisions/layer-12-conformance-and-rt-traceability-convergence.md`. The Chinese source alone is Canonical; this mirror preserves semantic parity and does not establish a second authority.
+To eliminate the four-way split across governance, engineering decisions, adversarial matrices, and Layer-12 mirrors (`#3112`), this English document is the bilingual mirror of the Chinese canonical source at `13-engineering-decisions/layer-12-conformance-and-rt-traceability-convergence.md`. The Chinese source is the sole `Canonical` Layer-12 entrypoint; this English mirror preserves semantic parity and remains `Non-Canonical`. The source's `Draft` approval status is unchanged: canonical designation identifies the authoritative index, not Owner approval or runtime conformance.
 
 | Artifact | Role in Layer-12 | Authority / Scope |
 |---|---|---|

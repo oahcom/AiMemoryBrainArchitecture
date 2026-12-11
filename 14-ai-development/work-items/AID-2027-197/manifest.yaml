@@ -11,23 +11,28 @@ acceptance_authority: NOT_ASSIGNED
 attribution: 'User-authorized AI-assisted authoring of PR #3512 architecture specification and AID-2027-197 provenance bundle.'
 date: '2026-12-10'
 repository: oahcom/AiMemoryBrainArchitecture
+# TARGET-BRANCH PROVENANCE: the executed prompt snapshot names release/2026-12-10; the effective PR/manifest target is release/2026-12-11. The recorded base_commit_sha remains the pinned work baseline. This authorized P1 follow-up adds only the two bilingual DOC-TEST-001 guide cross-links and canonical-index clarification; prompt-v1.md and session-evidence.md remain byte-identical.
 base_branch: release/2026-12-11
 base_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
 pull_request: 3512
 scope:
-  objective: 'Deliver Layer-12 acceptance convergence for PR #3512 (#3112) with bound AID-2027-197 Session Evidence.'
+  objective: 'Deliver Layer-12 acceptance convergence for PR #3512 (#3112), designate the sole canonical Layer-12 index, and link the bilingual DOC-TEST-001 guides to it with bound AID-2027-197 Session Evidence.'
   in_scope:
     - 13-engineering-decisions/layer-12-conformance-and-rt-traceability-convergence.en.md
     - 13-engineering-decisions/layer-12-conformance-and-rt-traceability-convergence.md
     - 13-engineering-decisions/rt-evidence-ledger.en.md
     - 13-engineering-decisions/rt-evidence-ledger.md
+    - docs/en/12-testing-and-acceptance/cross-module-conformance-guide.md
+    - docs/zh-CN/12-testing-and-acceptance/cross-module-conformance-guide.md
     - 14-ai-development/work-items/AID-2027-197/manifest.yaml
     - 14-ai-development/work-items/AID-2027-197/prompt-v1.md
     - 14-ai-development/work-items/AID-2027-197/session-evidence.md
   out_of_scope:
-    - Modifying crates/**, CI workflows, or reviewed specification documents outside AID-2027-197 work-item registration.
+    - Modifying crates/**, CI workflows, or specification documents outside the named Layer-12 convergence index and bilingual DOC-TEST-001 guide cross-links.
   acceptance_criteria:
-    - 'Bilingual alignment preserved; AID-2027-197 claimed and bound to PR #3512; local hygiene, bilingual, and session_evidence validators EXIT=0.'
+    - 'AID-2027-197 remains claimed and bound to PR #3512; local hygiene, bilingual, and session_evidence validators are required.'
+    - 'Bilingual alignment preserved; the sole canonical Layer-12 entrypoint and reciprocal guide links are explicit.'
+    - 'The original release/2026-12-10 prompt target and effective release/2026-12-11 PR target are both recorded; frozen prompt and session evidence are unchanged.'
 evidence:
   record: 14-ai-development/work-items/AID-2027-197/session-evidence.md
   prompt: 14-ai-development/work-items/AID-2027-197/prompt-v1.md
@@ -36,13 +41,17 @@ evidence:
 documentation:
   - path: 13-engineering-decisions/layer-12-conformance-and-rt-traceability-convergence.md
     relationship: design
-    blob_sha: b92657cdd8943bc9acf858a8cd7b02b2c898b43f
+    blob_sha: f3b7e4736d10ed052d41542201048501f269e918
   - path: 13-engineering-decisions/layer-12-conformance-and-rt-traceability-convergence.en.md
     relationship: design
   - path: 13-engineering-decisions/rt-evidence-ledger.md
     relationship: design
   - path: 13-engineering-decisions/rt-evidence-ledger.en.md
     relationship: design
+  - path: docs/en/12-testing-and-acceptance/cross-module-conformance-guide.md
+    relationship: supporting-guide
+  - path: docs/zh-CN/12-testing-and-acceptance/cross-module-conformance-guide.md
+    relationship: supporting-guide
   - path: 14-ai-development/work-items/AID-2027-197/manifest.yaml
     relationship: evidence
   - path: 14-ai-development/work-items/AID-2027-197/prompt-v1.md

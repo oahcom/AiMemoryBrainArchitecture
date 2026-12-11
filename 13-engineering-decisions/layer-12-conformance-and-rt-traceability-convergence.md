@@ -30,7 +30,7 @@ document_metadata:
       archival_reason: null
       archival_reference: null
   authority:
-    canonical_status: Candidate
+    canonical_status: Canonical
     canonical_scope: "Layer-12 conformance root and RT traceability convergence"
     canonical_scope_id: "architecture/layer-12-conformance-and-rt-traceability-convergence"
     canonical_scope_keywords:
@@ -45,10 +45,11 @@ document_metadata:
 
 > **关联 Issue：** `#3112`（父单 `#2620`，Umbrella `#1865`–`#1873`）
 > **不变量锚点：** `I-01`–`I-24`（严格保持已冻结的 24 条架构不变量；严禁新增第 25 条不变量）
+> **English mirror：** [Layer-12 Conformance Root, Verdict Crosswalk, and Traceability Convergence](layer-12-conformance-and-rt-traceability-convergence.en.md)
 
 ## 1. Layer-12 统一验收矩阵索引（四源收敛）
 
-为消除治理文档、工程决策、对抗测试矩阵与 Layer-12 镜像之间的四头分裂（`#3112`），本 `13-engineering-decisions/` 下受控文档确立为 **Layer-12 规范收敛总索引**，在单一可追踪模型下绑定四处验收制品：
+为消除治理文档、工程决策、对抗测试矩阵与 Layer-12 镜像之间的四头分裂（`#3112`），本 `13-engineering-decisions/` 下受控中文文档是 **Layer-12 唯一权威收敛入口**（`canonical_status: Canonical`）；该权威标识不代表 Owner 签批或运行时验收通过。它在单一可追踪模型下绑定四处验收制品：
 
 | 制品路径 | 在 Layer-12 中的职责 | 权威性与范围 |
 |---|---|---|

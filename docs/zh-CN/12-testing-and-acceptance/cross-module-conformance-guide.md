@@ -26,6 +26,8 @@ document_metadata:
 
 # 跨模块一致性与故障注入指南
 
+> **Layer-12 权威入口：** [Layer-12 一致性收敛入口、裁决口径映射与追踪契约](../../../13-engineering-decisions/layer-12-conformance-and-rt-traceability-convergence.md)。本 `DOC-TEST-001` 指南是配套测试设计文档，不取代该规范收敛总索引。
+
 - 文档 ID：DOC-TEST-001
 - 版本：1.0
 - 协调方：A — Principal Integration
