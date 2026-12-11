@@ -43,7 +43,7 @@ document_metadata:
 
 ## 2. 版本安全去重与 `ConflictSet` 预留（`I-14`）
 
-1. 多通道候选合并 MUST 按三元组 `(memory_id, memory_version_id, artifact_kind)` 去重并在 `hit_channels` 中累积来源通道；严禁仅按裸 `memory_id` 折叠不同版本或冲突断言。
+1. 多通道候选合并 MUST 按三元组 `(memory_id, memory_version_id, artifact_kind)` 去重并在 `hit_channels` 中累积来源通道；MUST NOT 仅按裸 `memory_id` 折叠不同版本或冲突断言。
 2. 最终候选/重排预算中至少 `15%` MUST 预留为专用 `ConflictSet` 槽位，确保冲突证据不被同质高分命中挤出。
 3. 若冲突候选超出 `15%` 预留槽位，响应 MUST 输出结构化 `conflict_truncated` 告警，不得静默丢弃。
 
@@ -66,7 +66,7 @@ document_metadata:
 
 1. `RRF_V1`（`k = 60`、`0` 热路径 LLM 调用）为强制默认融合算法。
 2. 严禁对未校准的 BM25 与余弦相似度分数直接做原始线性求和。
-3. 启用 `CALIBRATED_CC_V1`（TM2C2 或 DBSF）MUST 通过全部五项离线留出集门禁：
+3. 启用 `CALIBRATED_CC_V1`（TM2C2 或 DBSF）必须通过全部五项离线留出集门禁：
    - `NDCG@10 >= +1.5%`（`p < 0.01`）；
    - 单通道排序倒置为 `0`；
    - `Recall@20` 下降 `<= 0.5%`；
