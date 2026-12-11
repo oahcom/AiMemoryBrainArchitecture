@@ -1,0 +1,12 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261211T084756Z-pr3915-8f2e62c4
+work_item_id: AID-2027-852
+actor: oahcom
+created_at: '2026-12-11T08:47:56Z'
+reason: 'Rollup PR #3915 absorbs closed predecessor PR claim (Track CH27)'
+related_pr: 3915
+claim_ref_sha: 30c79541d13709cbcd288aad788f3f3172ab1bc6
+issue_number: null
+source_branch: docs/issue-3628-pg6-01-bmcp-canonical-current-validator-parity
+repository: oahcom/AiMemoryBrainArchitecture
