@@ -1,0 +1,12 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261211T084756Z-pr3907-275bc353
+work_item_id: AID-2027-581
+actor: oahcom
+created_at: '2026-12-11T08:47:56Z'
+reason: 'Rollup PR #3907 absorbs closed predecessor PR claim (Track CH27)'
+related_pr: 3907
+claim_ref_sha: 6fbae88eed59983a0a5c0c795a13858c2736a78d
+issue_number: null
+source_branch: docs/issue-3460-sr19-06-fts5-physical-erasure-tokenization-contract
+repository: oahcom/AiMemoryBrainArchitecture
