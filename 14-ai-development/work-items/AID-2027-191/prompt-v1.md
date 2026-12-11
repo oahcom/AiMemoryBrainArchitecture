@@ -1,0 +1,3 @@
+Register atomic Work Item ID AID-2027-191 and Session Evidence bundle for oahcom/AiMemoryBrainArchitecture PR #3467 (docs(08-bmcp-protocol): establish DSSE-v1+PAE+JCS+TUF signing foundation, pin 32 sha256 digests, archive 1.2.0-1.2.16, and promote ADR-TEC-007 (#3366)) on arch/pg2-03-bmcp-dsse-adr-007 targeting release/2026-12-10 (umbrella #1873).
+Populate 14-ai-development/work-items/AID-2027-191/manifest.yaml, 14-ai-development/work-items/AID-2027-191/prompt-v1.md, 14-ai-development/work-items/AID-2027-191/session-evidence.md without editing existing docs, crates/**, or adding new invariants beyond I-01..I-24.
+Verify session_evidence.validate, check_work_item_registry.py, and check_session_identity.py --preflight pass.

@@ -1,0 +1,85 @@
+work_item_id: AID-2027-421
+title: "08-bmcp-protocol P0 baseline, bundle manifest, AppliedAttestation range-index, 4-layer idempotency & MCP auth order (#3100, #3104, #3122)"
+class: DOC
+risk: UNASSESSED
+risk_rationale: "Pure-Arch normative design contract and Session Evidence provenance bundle for PR #3238 (Closes #3100, #3104, #3122); zero Rust/CI changes."
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: "User-authorized AI-assisted authoring of PR #3238 architecture specification and AID-2027-421 provenance bundle."
+date: "2026-12-10"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: release/2026-12-11
+base_commit_sha: "1f8951c616543f016acb9291eaf81462b4ef7876"
+pull_request: 3238
+scope:
+  objective: "Deliver standalone zero-collision Pure-Arch normative specification contract for PR #3238 (Closes #3100, #3104, #3122) with bound AID-2027-421 Session Evidence."
+  in_scope:
+    - "08-bmcp-protocol/protocol-baseline-bundle-manifest-and-cross-layer-contract.md"
+    - "docs/en/08-bmcp-protocol/protocol-baseline-bundle-manifest-and-cross-layer-contract.md"
+    - "docs/zh-CN/08-bmcp-protocol/protocol-baseline-bundle-manifest-and-cross-layer-contract.md"
+    - "14-ai-development/work-items/AID-2027-421/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-421/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-421/session-evidence.md"
+  out_of_scope:
+    - "Modifying crates/**, CI workflows, 14-ai-development/work-items/INDEX.md, or overlapping h-idempotency-namespace-and-replay-boundary-contract.md."
+  acceptance_criteria:
+    - "1:1:1 EN/ZH mirror alignment preserved; AID-2027-421 claimed and bound to PR #3238; local bilingual, hygiene, doc-links, doc-management, and session_evidence validators pass."
+evidence:
+  record: "14-ai-development/work-items/AID-2027-421/session-evidence.md"
+  prompt: "14-ai-development/work-items/AID-2027-421/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2027-421/session-evidence.md"
+  implementation: NOT_APPLICABLE
+documentation:
+  - path: "08-bmcp-protocol/protocol-baseline-bundle-manifest-and-cross-layer-contract.md"
+    relationship: design
+    blob_sha: "06a68271cf342dd9aa35c63f5fd766ff75c6b005"
+  - path: "docs/en/08-bmcp-protocol/protocol-baseline-bundle-manifest-and-cross-layer-contract.md"
+    relationship: design
+  - path: "docs/zh-CN/08-bmcp-protocol/protocol-baseline-bundle-manifest-and-cross-layer-contract.md"
+    relationship: design
+  - path: "14-ai-development/work-items/AID-2027-421/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-421/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-421/session-evidence.md"
+    relationship: evidence
+implementation:
+  status: NOT_APPLICABLE
+  summary: "Pure architecture specification PR; no Rust code or runtime behavior changes."
+  files_changed: []
+  tests:
+    - "Local check_bilingual_docs.py, check_work_item_documentation_links.py, check_repository_hygiene.py, check_document_management.py, and session_evidence.validate."
+session_evidence:
+  - role: "Worker session for PR #3238 (#3100, #3104, #3122) AID-2027-421 provenance registration."
+    issue_refs:
+      - "#1873"
+    implementing_ai_session: "de137faa-ccda-45e1-a49e-fbd341c2ab56"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-421/prompt-v1.md"
+    executed_prompt_sha256: "63fc3402e1d2d123981df0b14048c0d7ed41e2ed6125e9772f9f921eaf7a4a33"
+    executed_prompt_bytes: 580
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-421/session-evidence.md"
+prompt_file: "14-ai-development/work-items/AID-2027-421/prompt-v1.md"
+prompt_sha256: "63fc3402e1d2d123981df0b14048c0d7ed41e2ed6125e9772f9f921eaf7a4a33"
+prompt_bytes: 580
+prompt_file_blob_sha: "da49637dce655fbba3e2b7c5dcb70ee235bff27c"
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "de137faa-ccda-45e1-a49e-fbd341c2ab56"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-421/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-421/prompt-v1.md"
+  blocker_reason: "Remote CI completion and Owner acceptance remain pending."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
