@@ -38,7 +38,9 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Self-check the audit
-        run: python3 scripts/ci/test_check_required_context_execution.py
+        run: |
+          python3 scripts/ci/test_check_required_context_execution.py
+          python3 scripts/ci/test_check_required_context_execution_cli_and_client.py
 
       - name: Audit this pull request
         if: github.event_name == 'pull_request'
