@@ -17,7 +17,7 @@ document_metadata:
     evidence_verification:
       verification_status: "Verified"
       last_verified_date: "2026-12-09"
-      last_verification_note: "Verified on 2026-12-09 under Issue #3116 architecture SSOT convergence; approved full-document baseline for the canonical system architecture specification."
+      last_verification_note: "Verified on 2026-12-09 under Issue #3116 architecture SSOT convergence; canonical system architecture specification baseline verified for contract/metadata consistency and awaiting Owner re-approval (modification_status: Pending-Reapproval)."
     usage_status: "Active"
     modification_status: Pending-Reapproval
   authority:
@@ -220,6 +220,8 @@ Quantitative targets are **OPEN** until representative workloads and hardware ba
 > - `Normativity` (`normative_status`) ∈ `{Normative, Informative}`
 >
 > **Bilingual Mirror Exception (`GOV-DOC-002 DM-12`)**: Registered bilingual mirrors under `docs/{en,zh-CN}/` declaring `bilingual_counterpart.source` MUST retain `canonical_status: Non-Canonical` while inheriting the root canonical document's `normative_status` (for example, `Normative`) to satisfy `DM-12` metadata parity. Outside `docs/{en,zh-CN}/` bilingual mirrors governed by `DM-12`, `Non-Canonical + Normative` remains strictly illegal and MUST fail closed as `Non-Normative` (`Informative`).
+>
+> **Transitional Re-Approval Rule (`GOV-DOC-002` + `check_approved_status_provenance.py`)**: When a previously approved canonical/normative document undergoes revision without a newly recorded Owner approval (`APR-YYYY-NNNN`), its frontmatter remains `usage_status: Active` and `decision_status: Under-Review` paired with `modification_status: Pending-Reapproval` and `approval_applicability: Not-Applicable-To-Current-Version`. During that re-approval transition, the root document retains `Canonical` + `Normative` (or `Informative`), and its registered `docs/{en,zh-CN}/` mirrors inherit `normative_status` under `DM-12`; newly authored unratified documents without a prior approved baseline are not eligible for this transition.
 
 | usage_status | decision_status | canonical_status | normative_status | Compatibility | Fail-Closed Rule |
 | --- | --- | --- | --- | --- | --- |
@@ -227,8 +229,10 @@ Quantitative targets are **OPEN** until representative workloads and hardware ba
 | Active | Draft | Canonical | Any (`Normative` / `Informative`) | ILLEGAL | Fail-Closed -> Non-Normative (unapproved draft MUST NOT claim `Canonical`) |
 | Active | Draft | Any | Normative | ILLEGAL | Fail-Closed -> Non-Normative (unapproved draft MUST NOT claim `Normative`) |
 | Active | Under-Review | Non-Canonical / Candidate | Informative | LEGAL | Allowed review candidate awaiting Owner ratification |
-| Active | Under-Review | Canonical | Any (`Normative` / `Informative`) | ILLEGAL | Fail-Closed -> Non-Normative (unratified doc MUST NOT claim `Canonical`) |
-| Active | Under-Review | Any | Normative | ILLEGAL | Fail-Closed -> Non-Normative (unratified doc MUST NOT claim `Normative`) |
+| Active | Under-Review | Canonical | Normative / Informative | LEGAL (Pending-Reapproval Transition) | Previously approved canonical baseline under revision (`modification_status: Pending-Reapproval` + `approval_applicability: Not-Applicable-To-Current-Version`); newly authored unratified docs MUST NOT claim `Canonical` or `Normative` (Fail-Closed -> Non-Normative) |
+| Active | Under-Review | Non-Canonical | Normative | LEGAL (DM-12 + Pending-Reapproval Exception) | `docs/{en,zh-CN}/` bilingual mirror declaring `bilingual_counterpart.source` inheriting root `normative_status` during `Pending-Reapproval` per `GOV-DOC-002 DM-12` |
+| Active | Under-Review | Non-Canonical | Normative | ILLEGAL (Non-Mirror) | Fail-Closed -> Non-Normative (forbids `Non-Canonical + Normative` outside `GOV-DOC-002 DM-12` bilingual mirrors) |
+| Active | Under-Review | Candidate | Normative | ILLEGAL | Fail-Closed -> Non-Normative (unratified `Candidate` MUST NOT claim `Normative`) |
 | Active | Approved | Canonical | Normative | LEGAL | Canonical normative specification |
 | Active | Approved | Canonical | Informative | LEGAL | Canonical informative reference document |
 | Active | Approved | Non-Canonical | Informative | LEGAL | Standalone informative spec or non-normative mirror |

@@ -49,13 +49,13 @@ The source files above are external read-only materials and are not distributed 
 ## Approval and Freeze Status
 - Historical Owner approval time: `2026-12-02 18:10` (Owner comment `7342121372` on issue #2180).
 - Historical version-specific approval record: `APR-2026-0008`, approved by `oahcom` at `2026-12-04 14:00 +08:00`; its external anchor is issue #2686 comment `7402952042`.
-- Current document version status: `Approved` / `Applicable-To-Current-Version` / `Unchanged` (re-approved by Architecture Governance on `2026-12-09` under Issue #3116 SSOT convergence, incorporating PR #2746 Known Debt content, PR #2832 Appendix D reconciliation and BR-06 provenance verdict, and the #3116 bilingual governance alignment).
+- Current document version status: `Under-Review` / `Not-Applicable-To-Current-Version` / `Pending-Reapproval` (verified on `2026-12-09` under Issue #3116 SSOT convergence, incorporating PR #2746 Known Debt content, PR #2832 Appendix D reconciliation and BR-06 provenance verdict, and the #3116 bilingual governance alignment; awaiting Owner re-approval to supersede historical record `APR-2026-0008`).
 - Architecture review freeze order: `LIFTED`.
 - Approved scope: the complete V3 decision set, including OD-01–OD-04 and the per-issue decisions #2180–#2186.
 - Baseline recorded by the source: `origin/main @ 5df3a0daba`.
 - Latest tracked baseline recorded by the source, including #2206: `origin/main @ 44b05c15dc`.
 
-The V3 decision set incorporates the negotiation chain, red-team findings BR-01–BR-07 and NT-01–NT-10, and acceptance gates RT-01–RT-20. Approval of this document authorizes execution against the frozen decisions and governs the current body (including PR #2746's Known Debt registration, PR #2832's Appendix D reconciliation, and Issue #3116's SSOT convergence); it does not waive the evidence requirements or red-team acceptance gates, and does not mean that any acceptance gate has passed. Every acceptance gate must still be verified item by item against actual implementation and test evidence.
+The V3 decision set incorporates the negotiation chain, red-team findings BR-01–BR-07 and NT-01–NT-10, and acceptance gates RT-01–RT-20. Historical Owner approval (`APR-2026-0008`) authorized execution against the frozen V3 baseline; the current revision (including PR #2746's Known Debt registration, PR #2832's Appendix D reconciliation, and Issue #3116's SSOT convergence) is `Under-Review` / `Not-Applicable-To-Current-Version` / `Pending-Reapproval` awaiting Owner re-approval. Neither historical approval nor pending re-approval waives evidence requirements or red-team acceptance gates, and does not mean that any acceptance gate has passed. Every acceptance gate must still be verified item by item against actual implementation and test evidence.
 
 # §1 Scope, Authority and Applicability
 
@@ -1120,8 +1120,8 @@ This change only reconciles historical Appendix D descriptions with current fact
 ## #3116 Bilingual Alignment & Clause Disposition Ledger (`V3-CL-01` .. `V3-CL-13`)
 
 ### Bilingual Authority & Fail-Closed Conflict Arbitration
-- **Normative SSOT**: `13-engineering-decisions/architecture-freeze-v3-contract.en.md` (`canonical_status: Canonical`, `normative_status: Normative`, `decision_status: Approved`, `usage_status: Active`).
-- **Informative Mirror**: `13-engineering-decisions/architecture-freeze-v3-contract.md` (`canonical_status: Non-Canonical`, `normative_status: Informative`, `decision_status: Approved`, `usage_status: Active`).
+- **Normative SSOT**: `13-engineering-decisions/architecture-freeze-v3-contract.en.md` (`canonical_status: Canonical`, `normative_status: Normative`, `decision_status: Under-Review`, `modification_status: Pending-Reapproval`, `approval_applicability: Not-Applicable-To-Current-Version`, `usage_status: Active`).
+- **Informative Mirror**: `13-engineering-decisions/architecture-freeze-v3-contract.md` (`canonical_status: Non-Canonical`, `normative_status: Informative`, `decision_status: Under-Review`, `modification_status: Pending-Reapproval`, `approval_applicability: Not-Applicable-To-Current-Version`, `usage_status: Active`).
 - **Fail-Closed Arbitration Rule**: In any ambiguity, translation discrepancy, or coverage gap between the `.md` (1791L, pre-revision baseline) and `.en.md` (1145L, pre-revision baseline) texts (646L pre-revision baseline structural delta), `.en.md` MUST prevail as the sole Normative SSOT. `.en.md` MUST NOT be downgraded to `Informative`; unpromoted legacy Chinese draft wording not incorporated into `.en.md` is retired under `RETIRE_AS_SUPERSEDED`.
 
 ### 1-to-1 Clause Disposition Ledger

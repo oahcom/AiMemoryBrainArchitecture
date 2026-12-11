@@ -17,7 +17,7 @@ document_metadata:
     evidence_verification:
       verification_status: "Verified"
       last_verified_date: "2026-12-09"
-      last_verification_note: "Verified on 2026-12-09 under Issue #3116 architecture SSOT convergence; approved Simplified Chinese bilingual mirror synchronized with the canonical system architecture specification."
+      last_verification_note: "Verified on 2026-12-09 under Issue #3116 architecture SSOT convergence; Simplified Chinese bilingual mirror synchronized with the canonical system architecture specification and awaiting Owner re-approval (modification_status: Pending-Reapproval)."
     usage_status: Active
     modification_status: Pending-Reapproval
   authority:
@@ -43,7 +43,7 @@ document_metadata:
 - 文档 ID：SYS-ARCH-001
 - 版本：1.0
 - 源规范：[规范性原文](../../../01-system-architecture/system-architecture-specification.md)
-- 源版本：5f1bc7fe8e9ce445aee8b34e53ebd704ff287d84
+- 源版本：d059ade585f19cde6833a6c04e07f3f1e3bae381
 - 对应英文：[System Architecture Specification](../../en/01-system-architecture/system-architecture-specification.md)
 - 状态：DECIDED（已决议基线），其中明确标记的候选项和验证项除外
 
@@ -219,6 +219,8 @@ Scope 与 Permission 相互独立：
 > - `Normativity`（`normative_status`）∈ `{Normative, Informative}`
 >
 > **双语镜像例外条款（`GOV-DOC-002 DM-12`）**：位于 `docs/{en,zh-CN}/` 下且声明了 `bilingual_counterpart.source` 的已登记双语镜像文档，必须（MUST）在保持 `canonical_status: Non-Canonical` 的同时继承根规范文档的 `normative_status`（例如 `Normative`）以满足 `DM-12` 元数据一致性校验；除受 `GOV-DOC-002 DM-12` 约束的 `docs/{en,zh-CN}/` 双语镜像外，任何 `Non-Canonical + Normative` 组合均属非法，必须（MUST）Fail-Closed 为 `Non-Normative`（`Informative`）。
+>
+> **待重审过渡规则（`GOV-DOC-002` + `check_approved_status_provenance.py`）**：既往已批准的权威规范文档在修订期间尚未记录新的 Owner 批准记录（`APR-YYYY-NNNN`）时，其 frontmatter 保持 `usage_status: Active` 与 `decision_status: Under-Review`，并配合 `modification_status: Pending-Reapproval` 与 `approval_applicability: Not-Applicable-To-Current-Version`。在该待重审过渡期间，根文档保留 `Canonical` + `Normative`（或 `Informative`），其已登记的 `docs/{en,zh-CN}/` 双语镜像按 `DM-12` 继承 `normative_status`；无既往已批准基线的新撰未批准文档不适用此过渡规则。
 
 | usage_status | decision_status | canonical_status | normative_status | 兼容性 | Fail-Closed 规则 |
 | --- | --- | --- | --- | --- | --- |
@@ -226,8 +228,10 @@ Scope 与 Permission 相互独立：
 | Active | Draft | Canonical | 任意（`Normative` / `Informative`） | ILLEGAL | Fail-Closed -> Non-Normative（未批准草案不得（MUST NOT）宣称 `Canonical`） |
 | Active | Draft | 任意 | Normative | ILLEGAL | Fail-Closed -> Non-Normative（未批准草案不得（MUST NOT）宣称 `Normative`） |
 | Active | Under-Review | Non-Canonical / Candidate | Informative | LEGAL | 允许的待 Owner 批准评审候选稿 |
-| Active | Under-Review | Canonical | 任意（`Normative` / `Informative`） | ILLEGAL | Fail-Closed -> Non-Normative（未批准文档不得（MUST NOT）宣称 `Canonical`） |
-| Active | Under-Review | 任意 | Normative | ILLEGAL | Fail-Closed -> Non-Normative（未批准文档不得（MUST NOT）宣称 `Normative`） |
+| Active | Under-Review | Canonical | Normative / Informative | LEGAL（Pending-Reapproval 过渡） | 既往已批准的权威基线处于修订待重审阶段（`modification_status: Pending-Reapproval` + `approval_applicability: Not-Applicable-To-Current-Version`）；无既往批准基线的新撰未批准文档不得（MUST NOT）宣称 `Canonical` 或 `Normative`（Fail-Closed -> Non-Normative） |
+| Active | Under-Review | Non-Canonical | Normative | LEGAL（DM-12 + Pending-Reapproval 例外） | 声明了 `bilingual_counterpart.source` 的 `docs/{en,zh-CN}/` 双语镜像在 `Pending-Reapproval` 期间按 `GOV-DOC-002 DM-12` 继承根文档 `normative_status` |
+| Active | Under-Review | Non-Canonical | Normative | ILLEGAL（非镜像） | Fail-Closed -> Non-Normative（除 `GOV-DOC-002 DM-12` 双语镜像外禁止 `Non-Canonical + Normative`） |
+| Active | Under-Review | Candidate | Normative | ILLEGAL | Fail-Closed -> Non-Normative（未批准 `Candidate` 不得（MUST NOT）宣称 `Normative`） |
 | Active | Approved | Canonical | Normative | LEGAL | 权威规范文档 |
 | Active | Approved | Canonical | Informative | LEGAL | 权威信息性参考文档 |
 | Active | Approved | Non-Canonical | Informative | LEGAL | 独立信息性规范或非规范镜像 |

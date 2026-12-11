@@ -42,15 +42,15 @@ document_metadata:
 ## Owner 批准与当前状态
 - **历史 Owner 批准时间**：`2026-12-02 18:10`（Issue #2180 的 Owner 评论 `7342121372`）。
 - **历史版本级批准记录**：`APR-2026-0007`，Owner `oahcom` 于 `2026-12-04 14:00 +08:00` 批准该记录所 pin 的正文版本；外部锚点为 Issue #2686 评论 `7402952042`。
-- **当前文档版本状态**：`Approved` / `Applicable-To-Current-Version` / `Unchanged`（已于 `2026-12-09` 由 Architecture Governance 在 Issue #3116 SSOT 收敛中批准，覆盖 PR #2746 新增的 Known Debt 内容、PR #2832 完成的附录 D 依赖矩阵对账与 BR-06 来源核验结论，以及 #3116 双语治理对齐；本文件为对应英文规范本的中文信息性对照本）。
+- **当前文档版本状态**：`Under-Review` / `Not-Applicable-To-Current-Version` / `Pending-Reapproval`（已于 `2026-12-09` 在 Issue #3116 SSOT 收敛中完成核验，覆盖 PR #2746 新增的 Known Debt 内容、PR #2832 完成的附录 D 依赖矩阵对账与 BR-06 来源核验结论，以及 #3116 双语治理对齐；待 Owner 重新批准以替代历史批准记录 `APR-2026-0007`；本文件为对应英文规范本的中文信息性对照本）。
 - **架构评审冻结令状态**：`LIFTED`。
 
 ## 文件定位与权威边界
 本文件是仓库内唯一可核验载体。外部来源文件及支撑记录均为只读材料，不随仓库分发。
 
-本文件承载已获批准的 V3 架构决策中文对照内容，作为 `#2180`–`#2186` 后续执行及 `RT-01`–`RT-20` 验收的信息性参考（规范性裁决以 `architecture-freeze-v3-contract.en.md` 为准）。当前正文已纳入 PR #2746 的 Known Debt 内容、PR #2832 的附录 D 依赖矩阵对账与 BR-06 来源核验结论以及 #3116 的 SSOT 收敛更新，并与 frontmatter 的 `Approved` / `Applicable-To-Current-Version` / `Unchanged` 状态保持一致。
+本文件承载 V3 架构决策中文对照内容，作为 `#2180`–`#2186` 后续执行及 `RT-01`–`RT-20` 验收的信息性参考（规范性裁决以 `architecture-freeze-v3-contract.en.md` 为准）。当前正文已纳入 PR #2746 的 Known Debt 内容、PR #2832 的附录 D 依赖矩阵对账与 BR-06 来源核验结论以及 #3116 的 SSOT 收敛更新，并与 frontmatter 的 `Under-Review` / `Not-Applicable-To-Current-Version` / `Pending-Reapproval` 状态保持一致（待 Owner 重新批准以替代历史记录 `APR-2026-0007`）。
 
-架构文档批准不代表验收门禁已经通过。当前 `Approved` / `Applicable-To-Current-Version` 状态仅表示文档基线已获批准，不代表任何验收门禁已通过。所有验收门禁仍须依据实际实现和测试证据逐项验证。
+架构文档历史批准或待重审状态均不代表验收门禁已经通过。当前 `Under-Review` / `Not-Applicable-To-Current-Version` / `Pending-Reapproval` 状态表示本修订正待 Owner 重新批准，且不代表任何验收门禁已通过。所有验收门禁仍须依据实际实现和测试证据逐项验证。
 
 ---
 
@@ -1766,8 +1766,8 @@ Vector Index 不得绕过统一写事务协调器，也不得通过独立连接�
 ## #3116 双语对齐与条款处置台账（`V3-CL-01` .. `V3-CL-13`）
 
 ### 双语权威与 Fail-Closed 冲突仲裁规则
-- **唯一规范源（Normative SSOT）**：[`architecture-freeze-v3-contract.en.md`](./architecture-freeze-v3-contract.en.md)（`canonical_status: Canonical`、`normative_status: Normative`、`decision_status: Approved`、`usage_status: Active`）。
-- **中文对照本（Informative Mirror）**：本文件 `architecture-freeze-v3-contract.md`（`canonical_status: Non-Canonical`、`normative_status: Informative`、`decision_status: Approved`、`usage_status: Active`）。
+- **唯一规范源（Normative SSOT）**：[`architecture-freeze-v3-contract.en.md`](./architecture-freeze-v3-contract.en.md)（`canonical_status: Canonical`、`normative_status: Normative`、`decision_status: Under-Review`、`modification_status: Pending-Reapproval`、`approval_applicability: Not-Applicable-To-Current-Version`、`usage_status: Active`）。
+- **中文对照本（Informative Mirror）**：本文件 `architecture-freeze-v3-contract.md`（`canonical_status: Non-Canonical`、`normative_status: Informative`、`decision_status: Under-Review`、`modification_status: Pending-Reapproval`、`approval_applicability: Not-Applicable-To-Current-Version`、`usage_status: Active`）。
 - **Fail-Closed 仲裁规则**：面对 `.md`（1791 行，修订前基线行数 / pre-revision baseline）与 `.en.md`（1145 行，修订前基线行数 / pre-revision baseline）之间的 646 行修订前基线篇幅与结构差异，任何翻译歧义或未覆盖条款一律必须（MUST）以 `.en.md` Normative SSOT 为准，不得（MUST NOT）将 `.en.md` 降级为 `Informative`；未进入 `.en.md` 的旧中文草稿措辞统一标记为 `RETIRE_AS_SUPERSEDED`。
 
 ### 1-to-1 条款处置台账
