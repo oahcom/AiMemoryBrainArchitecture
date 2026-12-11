@@ -60,7 +60,7 @@ document_metadata:
 - 归属：user-authorized operator (delegated by account owner)；代理登记，非自然人 Owner 签署
 - Canonical 源文件：[10-storage-consistency/storage-physical-consistency-contract.md](../../../10-storage-consistency/storage-physical-consistency-contract.md)
 - 源规范：[10-storage-consistency/storage-physical-consistency-contract.md](../../../10-storage-consistency/storage-physical-consistency-contract.md)
-- 源版本：707cfe7c0142fa63e6bb3922ca4e9d0c07c79bba
+- 源版本：6e0c19db1b966c045426a30017695f5e8220941d
 - English mirror：[EN](../../en/10-storage-consistency/storage-physical-consistency-contract.md)
 
 
@@ -116,7 +116,7 @@ document_metadata:
 
 `Prepare-Hidden` 表示所有必要参与者可以持久化预备其工作，但相关字节与 Visibility Pointer 对普通 Reader 仍不可用。它是**跨权威架构目标**，不表示已部署或已验证具备该能力。Phase 1 限定单一 I Policy Domain；跨多个 I Policy Domain 的原子性属于 Phase 2 候选，不是 Phase 1 要求。本范围不覆盖已接受的单一 I Policy Domain JF-10 边界；多 I Policy Domain 原子性仍须等待获接受的全局协议，因此保持阻塞。
 
-编译域唯一规范生命周期与状态转换定义于 `04-memory-compiler/compiler-state-and-producer-admission.md` §2。Storage 只能实现明确分配给它的物理参与者与可见性谓词，并且仅限于已明确同意由其承担的工作。OPEN-STORAGE-01 仍保持开放；本声明不分配任何尚未接受的实现义务，也不创建独立存储权威。Owner D 保留逻辑 Fence/Producer Barrier 与 Cursor 权威，Owner E 保留 Compiler/Work State 权威，Owner I 按 JF-10 保留独立 Policy Domain 授权与协调器决议权威；物理存储执行角色仅提供已约定的物理执行与证据。任何参与者的单独回执都不能提升其他 Owner 的语义状态。
+编译域唯一规范生命周期与状态转换定义于 `04-memory-compiler/compiler-state-and-producer-admission.md` §2。Storage 只能实现明确分配给它的物理参与者与可见性谓词，并且仅限于已明确同意由其承担的工作。OPEN-STORAGE-01 的 Phase 1 权威边界已由 `10-storage-consistency/sqlite-durability-profile-v1-intent-lease-fencing-contract.md` 决议收口（Owner D 保留 `CanonicalCommitCursor` 与 `ForgetFence` 的唯一逻辑权威，`10-storage-consistency` 在 `SQLiteDurabilityProfile-V1` 下仅作为物理持久性与原子性适配契约）；本声明不分配任何尚未接受的实现义务，也不创建独立存储权威。Owner D 保留逻辑 Fence/Producer Barrier 与 Cursor 权威，Owner E 保留 Compiler/Work State 权威，Owner I 按 JF-10 保留独立 Policy Domain 授权与协调器决议权威；物理存储执行角色仅提供已约定的物理执行与证据。任何参与者的单独回执都不能提升其他 Owner 的语义状态。
 
 **统一发布门禁（适用于下列全部四类故障）：** 协调器的 `COMMIT_WON` 决议不等于发布。只有全部必要参与者的提交均已持久化，且匹配的 Storage Visibility Pointer 与 `PublicationReceipt` 已重新读取后，才允许向普通 Reader、Index、Cache、Snapshot 或 Delivery 暴露任何参与者字节或可见性指针。对某操作的私有、未绑定产物执行回滚/清理，仅在以下任一对应权威终态成立时获得授权：(a) Owner D 持久化的权威未准入证明；(b) Owner I 权威拒绝、撤销或权威确认不存在，并留下持久化 Owner I 终态决策记录；或 (c) Coordinator 的持久化 `ABORT` 决议。上述条件是各自权威边界内的替代清理授权，不代表领域裁决可以互相替代：MUST NOT 以 Owner D 的 Registration 证明替代 Owner I 的授权决议，MUST NOT 以 Owner I 的授权结论替代 Owner D 的 Registration 决议。若不存在适用的持久化权威终态，操作 MUST 保持 `UNKNOWN`、隔离、隐藏并 fail closed。MUST NOT 仅凭超时、进程退出、缺失 ACK、本地行缺失、租约过期或部分成功推断 `ABORT` 或授权清理。对账 MUST 复用原 GID/Operation ID/Digest，MUST NOT 使用隐式回退或替代事务身份。
 
