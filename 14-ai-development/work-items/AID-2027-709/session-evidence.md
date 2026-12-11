@@ -16,7 +16,7 @@ document_metadata:
         - "14-ai-development/work-items/AID-2027-709/session-evidence.md"
       revocation: null
     evidence_verification:
-      verification_status: VERIFIED_LOCAL_SNAPSHOT
+      verification_status: Unverified
       last_verified_date: null
       last_verification_note: "Records AID-2027-709 Work Item registration and local compliance convergence for PR #3668 (Issue #3586); not Owner ratification or independent acceptance."
     usage_status: Active
