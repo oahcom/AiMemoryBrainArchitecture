@@ -38,7 +38,7 @@ document_metadata:
     zh-CN: null
 ---
 - 源规范：[`04-memory-compiler/consolidation-and-conflict-set-handoff-contract.md`](../../../04-memory-compiler/consolidation-and-conflict-set-handoff-contract.md)
-- 源版本：78026fe7c197d75cdfc1e5e8c10a0c40d3f5e004
+- 源版本：7c757128330f0b7ca82a4276c22144f43fa21383
 
 # 编译器整合候选合成、中性 `ConflictSet` 移交与 4 检查点 `I-20` 门禁契约（`CM17-04`）
 
@@ -75,8 +75,11 @@ document_metadata:
 
     | 结果类别 | Owner D 规范操作结果 | 编译器门禁分类 | 必需交接处置 |
     | --- | --- | --- | --- |
-    | 持久化拒绝 | `FENCE_CLOSED`（§3.2 `RegisterProducerWork`）、`SOURCE_FENCED`（§3.5 `RegisterDerivedDependency`）、`FENCE_ADVANCED_OR_COVERS_ANCESTOR`（§3.6 `PublishDerivedIfFenceCurrent`） | `FORGET_FENCE_HIT` / `PRODUCER_BARRIER_CLOSED` / `DEPENDENCY_REGISTRATION_FAILED` | MUST 失败封闭并执行 `ABORT_IMMEDIATELY_AND_STRIP_AFFECTED_CANDIDATES`（E-to-D `CompleteProducerWork` 终态处置：`SUPPRESSED_NO_PUBLICATION` 或 `CANCELLED_NO_OUTPUT`），零遗忘内容回显。 |
-    | 瞬时 / 未决权威状态 | `FENCE_UNKNOWN`（§3.2/§3.5/§3.6/§3.9）、`DEPENDENCY_NOT_DURABLE`（§3.6）、`STORAGE_ATOMICITY_UNAVAILABLE`（§3.6）、`RECONCILIATION_UNAVAILABLE`（§3.9）、`LINEAGE_INCOMPLETE`（§3.5） | `FORGET_FENCE_AUTHORITY_UNKNOWN` | MUST 失败封闭进入非终态 `FAILED_PARKED`（保留私密暂存状态与稳定操作身份以待 Owner D 对账）；MUST NOT 过早剥离候选或关闭 Owner D 屏障，零发布且零遗忘内容回显。 |
+    | 持久化拒绝 | `FENCE_CLOSED`（§3.2 `RegisterProducerWork`） | `PRODUCER_BARRIER_CLOSED` | MUST 失败封闭并执行 `ABORT_IMMEDIATELY_AND_STRIP_AFFECTED_CANDIDATES`（E-to-D `CompleteProducerWork` 终态处置：`SUPPRESSED_NO_PUBLICATION` 或 `CANCELLED_NO_OUTPUT`），零遗忘内容回显。 |
+    | 持久化拒绝 | `SOURCE_FENCED`（§3.5 `RegisterDerivedDependency`） | `FORGET_FENCE_HIT` | MUST 失败封闭并执行 `ABORT_IMMEDIATELY_AND_STRIP_AFFECTED_CANDIDATES`（E-to-D `CompleteProducerWork` 终态处置：`SUPPRESSED_NO_PUBLICATION` 或 `CANCELLED_NO_OUTPUT`），零遗忘内容回显。 |
+    | 持久化拒绝 | `FENCE_ADVANCED_OR_COVERS_ANCESTOR`（§3.6 `PublishDerivedIfFenceCurrent`） | `FORGET_FENCE_HIT` | MUST 失败封闭并执行 `ABORT_IMMEDIATELY_AND_STRIP_AFFECTED_CANDIDATES`（E-to-D `CompleteProducerWork` 终态处置：`SUPPRESSED_NO_PUBLICATION` 或 `CANCELLED_NO_OUTPUT`），零遗忘内容回显。 |
+    | 依赖登记错误 | `LINEAGE_INCOMPLETE`（§3.5 `RegisterDerivedDependency`） | `DEPENDENCY_REGISTRATION_FAILED` | MUST 失败封闭并执行 `ABORT_IMMEDIATELY_AND_STRIP_AFFECTED_CANDIDATES`（E-to-D `CompleteProducerWork` 终态处置：`SUPPRESSED_NO_PUBLICATION` 或 `CANCELLED_NO_OUTPUT`）；MUST NOT 归类为瞬时 `FORGET_FENCE_AUTHORITY_UNKNOWN`，零遗忘内容回显。 |
+    | 瞬时 / 未决权威状态 | `FENCE_UNKNOWN`（§3.2/§3.5/§3.6/§3.9）、`DEPENDENCY_NOT_DURABLE`（§3.6）、`STORAGE_ATOMICITY_UNAVAILABLE`（§3.6）、`RECONCILIATION_UNAVAILABLE`（§3.9） | `FORGET_FENCE_AUTHORITY_UNKNOWN` | MUST 失败封闭进入非终态 `FAILED_PARKED`（保留私密暂存状态与稳定操作身份以待 Owner D 对账）；MUST NOT 过早剥离候选或关闭 Owner D 屏障，零发布且零遗忘内容回显。 |
 - **幂等与窗口重放规则（`I-16`、`I-22`）**：
   - 确定性 `idempotency_key` 与 `consolidation_candidate_id` MUST 基于 `(scope_id, window_id, canonical_sorted(source_episodic_candidate_refs[]), input_episodes_digest, clustering_policy_version, schema_version)` 通过 `RFC8785-JCS+SHA256` 计算。
   - 输入 MUST 在哈希或聚类前按 `(source_event_ts, episodic_candidate_id)` 字典序排序，确保重放顺序绝不改变候选 ID。
@@ -89,6 +92,6 @@ document_metadata:
 1. **`GATE-CM17-04-01`**：整合严格输出 `NEUTRAL_CANDIDATE_PROPOSITION` 或 `NEUTRAL_EXTRACTION_IR`；任何 `ClaimRef`/`FactRef` 铸造失败封闭。
 2. **`GATE-CM17-04-02`**：完整保留全部 `source_episodic_candidate_refs[]` 与异议离群点，无静默丢失。
 3. **`GATE-CM17-04-03`**：`CandidateConflictProposal` 携带全部 §15 信封字段、`>= 2` 竞争引用及幂等/冲突/超时 D 移交语义，并阻断编译器侧胜者裁决（`I-14`）。
-4. **`GATE-CM17-04-04`**：全部 4 个 `I-20` ForgetFence 检查点按 §3 映射表与 Owner D 生产者屏障 / 依赖登记 / 发布门禁线性化：持久化 Owner D 拒绝（`FENCE_CLOSED`、`SOURCE_FENCED`、`FENCE_ADVANCED_OR_COVERS_ANCESTOR` -> `FORGET_FENCE_HIT` / `PRODUCER_BARRIER_CLOSED` / `DEPENDENCY_REGISTRATION_FAILED`）执行 `ABORT_IMMEDIATELY_AND_STRIP_AFFECTED_CANDIDATES`（`SUPPRESSED_NO_PUBLICATION`/`CANCELLED_NO_OUTPUT`），而瞬时/未决 Owner D 结果（`FENCE_UNKNOWN`、`DEPENDENCY_NOT_DURABLE`、`STORAGE_ATOMICITY_UNAVAILABLE`、`RECONCILIATION_UNAVAILABLE`、`LINEAGE_INCOMPLETE` -> `FORGET_FENCE_AUTHORITY_UNKNOWN`）失败封闭进入非终态 `FAILED_PARKED` 并保留私密状态与稳定操作身份以待 Owner D 对账且绝不过早剥离候选，全部保持零遗忘内容回显。
+4. **`GATE-CM17-04-04`**：全部 4 个 `I-20` ForgetFence 检查点按 §3 一对一映射表与 Owner D 生产者屏障 / 依赖登记 / 发布门禁线性化：持久化 Owner D 拒绝与 `RegisterDerivedDependency` 谱系拒绝（`FENCE_CLOSED` -> `PRODUCER_BARRIER_CLOSED`、`SOURCE_FENCED` -> `FORGET_FENCE_HIT`、`FENCE_ADVANCED_OR_COVERS_ANCESTOR` -> `FORGET_FENCE_HIT`、`LINEAGE_INCOMPLETE` -> `DEPENDENCY_REGISTRATION_FAILED`）执行 `ABORT_IMMEDIATELY_AND_STRIP_AFFECTED_CANDIDATES`（`SUPPRESSED_NO_PUBLICATION`/`CANCELLED_NO_OUTPUT`），而瞬时/未决 Owner D 结果（`FENCE_UNKNOWN`、`DEPENDENCY_NOT_DURABLE`、`STORAGE_ATOMICITY_UNAVAILABLE`、`RECONCILIATION_UNAVAILABLE` -> `FORGET_FENCE_AUTHORITY_UNKNOWN`）失败封闭进入非终态 `FAILED_PARKED` 并保留私密状态与稳定操作身份以待 Owner D 对账且绝不过早剥离候选，全部保持零遗忘内容回显。
 5. **`GATE-CM17-04-05`**：重放相同整合窗口通过规范排序与 `IDEMPOTENCY_CONFLICT` 守卫产生完全一致的 `idempotency_key` 与候选 ID（`I-16`），且与 `CM15-03 (#3419)` / `CM15-04 (#3420)` 零重叠。
 6. **`GATE-CM17-04-06`**：双语 `docs/en/` 与 `docs/zh-CN/` 一致性（`I-23`/`I-24`）及全部数值阈值的 `[TO_VALIDATE]` 标注（`I-22`）100% 通过。
