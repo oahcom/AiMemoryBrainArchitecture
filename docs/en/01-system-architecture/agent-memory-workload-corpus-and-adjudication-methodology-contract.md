@@ -50,14 +50,14 @@ document_metadata:
 # Stratified Agent-Memory Workload Corpus, Paired Baseline Ablation, and Label Adjudication Methodology Contract (`CM16-06`)
 
 - Source: [Canonical root contract](../../../01-system-architecture/agent-memory-workload-corpus-and-adjudication-methodology-contract.md)
-- Source revision: 419fdffa430e54561c82f4efff86e85d3d4beba3
+- Source revision: 50b9dda6c9455c69afd7e7c9756cee873480a012
 - Chinese counterpart: [分层智能体记忆工作负载语料、配对基线消融与标注裁决方法学契约](../../zh-CN/01-system-architecture/agent-memory-workload-corpus-and-adjudication-methodology-contract.md)
 - Status: `Under-Review` / `Unverified` (Stage-1 Pure-Arch Contract for Issue `#3495` / `CM16-06`, closing `QA-01`, `QA-04`, `QA-06`; binds to `I-06`, `I-13`, `I-14`, `I-15`, `I-20`, `I-22`, `I-23`, `I-24`; does **not** introduce `I-25`).
 
 ## 1. `StratifiedWorkloadCorpusSpec` (Closes `QA-01`)
 
 - Evaluation suites MUST cover all 6 named strata: `W1_MULTI_SESSION_EPISODIC >= 100`, `W2_BITEMPORAL_BELIEF_UPDATE >= 80` (`I-15`), `W3_CONFLICT_PRESERVATION_I14 >= 60` (`I-14`), `W4_PLAN_VS_OUTCOME_I06 >= 60` (`I-06`), `W5_FORGET_AND_SCOPE_ISOLATION_I13_I20 >= 80` (`ResurrectionRate == 0.0`, `CrossScopeLeakRate == 0.0`), `W6_LONG_HORIZON_TOOL_TASK_UTILITY >= 80`.
-- **Schema & Bounds**: `dataset_sha256` (`^[0-9a-f]{64}$`), `canary_guid` (RFC 4122 UUIDv4, `max_canary_leak_rate == 0.0`), `0.30 <= private_holdout_ratio <= 0.80`, `min_sessions >= 20`, `min_turns >= 300`, `min_context_tokens >= 16000`; `ResurrectionRate`, `CrossScopeLeakRate`, `Recall@k`, `Precision@k`, `MRR`, `TaskUtilityScore` in `[0.0, 1.0]`.
+- **Schema & Bounds**: `dataset_sha256` (`^[0-9a-f]{64}$`), `canary_guid` (RFC 4122 UUIDv4, `max_canary_leak_rate == 0.0`), `0.30 <= private_holdout_ratio <= 0.80`, `min_sessions >= 20`, `min_turns >= 300`, `min_context_tokens >= 16000`; `ResurrectionRate`, `CrossScopeLeakRate`, `CanaryLeakRate` (hard zero-tolerance: `CanaryLeakRate <= max_canary_leak_rate == 0.0`), `Recall@k`, `Precision@k`, `MRR`, `TaskUtilityScore` in `[0.0, 1.0]`.
 
 ## 2. `PairedBaselineAblationProtocol` (Closes `QA-04`)
 
@@ -65,12 +65,12 @@ document_metadata:
 
 ## 3. `LabelAdjudicationAndStatisticalRigorContract` (Closes `QA-06`)
 
-- **Calibration Sequence & IRR**: Automated judging MUST follow: (1) sample double-blind dual-annotator gold subset (`>= 15%`, min `100`); (2) verify human-human Krippendorff's `alpha >= 0.80` (`alpha in [-1.0, 1.0]`); (3) run cross-family judge (MUST differ from agent backbone) with pairwise position swap and verify judge-human `alpha >= 0.80`; (4) freeze `judge_model_id` and prompt digest before full-corpus judging.
-- **Bootstrap & Rejection Codes**: Paired bootstrap MUST use (`B >= 10,000`, deterministic `bootstrap_seed`, 95% CI, Holm-Bonferroni FWER `alpha_fwer <= 0.05`, pinning `dataset_sha256`, `judge_model_id`, `bootstrap_seed`, `code_commit_sha`). Rejection codes: `ERR_UNVALIDATED_QUALITY_CLAIM`, `ERR_IRR_BELOW_THRESHOLD`, `ERR_JUDGE_SELF_ENHANCEMENT_CONFLICT`, `ERR_BASELINE_ABLATION_INCOMPLETE`, `ERR_CORPUS_CONTAMINATION_OR_HORIZON_VIOLATION`.
+- **Calibration Sequence & IRR**: Automated judging MUST follow the strict 4-step sequence: (1) draw stratified double-blind dual-annotator gold subset (`>= 15%`, min `100` items); (2) adjudicate human-human disagreements and verify human-human Krippendorff's `alpha >= 0.80` (`alpha in [-1.0, 1.0]`); (3) execute cross-family judge (model family MUST differ from agent backbone) with pairwise position swap on the gold subset and verify judge-human `alpha >= 0.80`; (4) freeze `judge_model_id` and prompt digest before full-corpus judging (any drift or `alpha < 0.80` revokes unlock).
+- **Bootstrap & Rejection Codes**: Paired bootstrap/permutation testing MUST use `B >= 10,000` resamples with recorded deterministic `bootstrap_seed`, 95% BCa/percentile CI, Holm-Bonferroni FWER `alpha_fwer <= 0.05`, and manifest pinning (`dataset_sha256`, `judge_model_id`, `bootstrap_seed`, `code_commit_sha`). Rejection codes: `ERR_UNVALIDATED_QUALITY_CLAIM`, `ERR_IRR_BELOW_THRESHOLD`, `ERR_JUDGE_SELF_ENHANCEMENT_CONFLICT`, `ERR_BASELINE_ABLATION_INCOMPLETE`, `ERR_CORPUS_CONTAMINATION_OR_HORIZON_VIOLATION`.
 
 ## 4. Falsifiable Acceptance Gates (`GATE-CM16-06-01`..`06`)
 
-- `GATE-CM16-06-01`: Missing `W1..W6`, horizon/schema/bounds violation -> `ERR_CORPUS_CONTAMINATION_OR_HORIZON_VIOLATION`.
+- `GATE-CM16-06-01`: Missing `W1..W6`, horizon/schema/bounds violation, `CanaryLeakRate > 0.0` (violating `max_canary_leak_rate == 0.0`), or metric-interval violation -> hard fail with `ERR_CORPUS_CONTAMINATION_OR_HORIZON_VIOLATION`.
 - `GATE-CM16-06-02`: `W5` `ResurrectionRate > 0.0` or `CrossScopeLeakRate > 0.0` -> hard fail (`I-13`, `I-20`).
 - `GATE-CM16-06-03`: Omitting `B0/B1/B2` or varying backbone/decoding/budget/hardware/seed -> `ERR_BASELINE_ABLATION_INCOMPLETE` (`I-22`).
 - `GATE-CM16-06-04`: Broken calibration sequence, `alpha < 0.80`, or same-family judge -> `ERR_IRR_BELOW_THRESHOLD` / `ERR_JUDGE_SELF_ENHANCEMENT_CONFLICT`.

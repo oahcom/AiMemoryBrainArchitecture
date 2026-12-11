@@ -66,7 +66,7 @@ Every quality evaluation suite MUST cover all 6 mandatory named strata with mini
   - `canary_guid`: `string`, RFC 4122 UUIDv4 regex `^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$` (`max_canary_leak_rate == 0.0`).
   - `private_holdout_ratio`: `number`, bounded `0.30 <= private_holdout_ratio <= 0.80` (upper bound prevents degenerate public eval splits).
   - `min_sessions`: `integer >= 20`; `min_turns`: `integer >= 300`; `min_context_tokens`: `integer >= 16000`.
-  - **Metric Intervals**: `ResurrectionRate in [0.0, 1.0]`, `CrossScopeLeakRate in [0.0, 1.0]`, `Recall@k in [0.0, 1.0]`, `Precision@k in [0.0, 1.0]`, `MRR in [0.0, 1.0]`, `TaskUtilityScore in [0.0, 1.0]`.
+  - **Metric Intervals**: `ResurrectionRate in [0.0, 1.0]`, `CrossScopeLeakRate in [0.0, 1.0]`, `CanaryLeakRate in [0.0, 1.0]` (hard zero-tolerance: `CanaryLeakRate <= max_canary_leak_rate == 0.0`), `Recall@k in [0.0, 1.0]`, `Precision@k in [0.0, 1.0]`, `MRR in [0.0, 1.0]`, `TaskUtilityScore in [0.0, 1.0]`.
 
 ## 2. `PairedBaselineAblationProtocol` (Closes `QA-04`)
 
@@ -82,7 +82,7 @@ Every quality evaluation suite MUST cover all 6 mandatory named strata with mini
 
 ## 4. Falsifiable Acceptance Gates (`GATE-CM16-06-01`..`06`)
 
-- `GATE-CM16-06-01`: Manifest omitting `W1..W6`, failing horizon/schema bounds (`dataset_sha256`, `canary_guid`, `0.30 <= private_holdout_ratio <= 0.80`), or violating metric intervals fails with `ERR_CORPUS_CONTAMINATION_OR_HORIZON_VIOLATION`.
+- `GATE-CM16-06-01`: Manifest omitting `W1..W6`, failing horizon/schema bounds (`dataset_sha256`, `canary_guid`, `0.30 <= private_holdout_ratio <= 0.80`), measuring `CanaryLeakRate > 0.0` (violating `max_canary_leak_rate == 0.0`), or violating metric intervals fails hard with `ERR_CORPUS_CONTAMINATION_OR_HORIZON_VIOLATION`.
 - `GATE-CM16-06-02`: Any `W5` run with `ResurrectionRate > 0.0` or `CrossScopeLeakRate > 0.0` fails hard (`I-13`, `I-20`).
 - `GATE-CM16-06-03`: Report omitting `B0/B1/B2` or varying backbone/decoding/budget/hardware/seed fails with `ERR_BASELINE_ABLATION_INCOMPLETE` (`I-22`).
 - `GATE-CM16-06-04`: Automated judge violating the 4-step calibration sequence, `alpha < 0.80`, or same-family judge/backbone fails with `ERR_IRR_BELOW_THRESHOLD` / `ERR_JUDGE_SELF_ENHANCEMENT_CONFLICT`.
