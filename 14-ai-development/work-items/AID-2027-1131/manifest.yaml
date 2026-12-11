@@ -1,4 +1,5 @@
-work_item_id: AID-2027-1073
+work_item_id: AID-2027-1131
+pull_request: 3985
 title: "docs(governance): batch remediate legacy docs and metadata gaps (#477, #991, #1737, #1804, #1842)"
 class: DOC/GOVERNANCE
 risk: LOW
@@ -8,7 +9,7 @@ id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: Architecture Governance
 acceptance_authority: Product Owner
-attribution: "Legacy C3 documentation and metadata convergence batch (AID-2027-1073)."
+attribution: "Legacy C3 documentation and metadata convergence batch (AID-2027-1131)."
 date: "2026-12-12"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-12
@@ -26,17 +27,17 @@ scope:
     - "scripts/test_check_work_item_documentation_links.py"
     - "14-ai-development/governance/protection-change-records/records/README.md"
     - "14-ai-development/governance/protection-change-records/records/README.en.md"
-    - "14-ai-development/work-items/AID-2027-1073/manifest.yaml"
-    - "14-ai-development/work-items/AID-2027-1073/prompt-v1.md"
-    - "14-ai-development/work-items/AID-2027-1073/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-1131/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-1131/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-1131/session-evidence.md"
   out_of_scope:
     - "Modifying crates/**, branch protection settings, or immutable PCR-2026-001..004 YAML entries."
   acceptance_criteria:
     - "All local unit tests, documentation-link checks, PCR checks, bilingual checks, and repository hygiene checks pass."
 evidence:
-  record: "14-ai-development/work-items/AID-2027-1073/session-evidence.md"
-  prompt: "14-ai-development/work-items/AID-2027-1073/prompt-v1.md"
-  session: "14-ai-development/work-items/AID-2027-1073/session-evidence.md"
+  record: "14-ai-development/work-items/AID-2027-1131/session-evidence.md"
+  prompt: "14-ai-development/work-items/AID-2027-1131/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2027-1131/session-evidence.md"
   implementation: NOT_APPLICABLE
 documentation:
   - path: "docs/en/04-memory-compiler/compiler-stage-contract.md"
@@ -57,11 +58,11 @@ documentation:
     relationship: code
   - path: "14-ai-development/work-items/INDEX.md"
     relationship: reference
-  - path: "14-ai-development/work-items/AID-2027-1073/manifest.yaml"
+  - path: "14-ai-development/work-items/AID-2027-1131/manifest.yaml"
     relationship: evidence
-  - path: "14-ai-development/work-items/AID-2027-1073/prompt-v1.md"
+  - path: "14-ai-development/work-items/AID-2027-1131/prompt-v1.md"
     relationship: reference
-  - path: "14-ai-development/work-items/AID-2027-1073/session-evidence.md"
+  - path: "14-ai-development/work-items/AID-2027-1131/session-evidence.md"
     relationship: evidence
 implementation:
   status: IMPLEMENTED
@@ -82,7 +83,7 @@ implementation:
     - "python3 scripts/governance/check_protection_change_records.py"
     - "python3 -m unittest tests/test_check_protection_change_records.py"
 session_evidence:
-  - role: "Legacy C3 docs/metadata remediation worker session (AID-2027-1073)."
+  - role: "Legacy C3 docs/metadata remediation worker session (AID-2027-1131)."
     issue_refs:
       - "#477"
       - "#991"
@@ -91,16 +92,16 @@ session_evidence:
       - "#1842"
       - "#1875"
     implementing_ai_session: 779aa16a-d172-426a-8000-202612120330
-    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-1073/prompt-v1.md"
-    executed_prompt_sha256: "1cb220a9ebbf1ce5a38883c29c9e24d6533820b3ddac0a56ac4efc0ec98fe60b"
-    executed_prompt_bytes: 1660
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-1131/prompt-v1.md"
+    executed_prompt_sha256: "5e62781751d703233f1aeb0976259e651da7ae56615a88e947d290ae304668e5"
+    executed_prompt_bytes: 1676
     executed_prompt_provenance: VERIFIED
     session_reference_status: RECORDED
-    session_evidence_ref: "14-ai-development/work-items/AID-2027-1073/session-evidence.md"
-prompt_file: "14-ai-development/work-items/AID-2027-1073/prompt-v1.md"
-prompt_sha256: "1cb220a9ebbf1ce5a38883c29c9e24d6533820b3ddac0a56ac4efc0ec98fe60b"
-prompt_bytes: 1660
-prompt_file_blob_sha: "cce246d26fbfbb1903a2a9ab01b96ec3a15add88"
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-1131/session-evidence.md"
+prompt_file: "14-ai-development/work-items/AID-2027-1131/prompt-v1.md"
+prompt_sha256: "5e62781751d703233f1aeb0976259e651da7ae56615a88e947d290ae304668e5"
+prompt_bytes: 1676
+prompt_file_blob_sha: "b4dc577c55e1344715ac8f25a71ab66f6bbe4c35"
 prompt_file_commit_sha: null
 prompt_commit_trace_initial_registration: true
 prompt_status: EXECUTED
@@ -111,8 +112,8 @@ review:
   implementation_identity: 779aa16a-d172-426a-8000-202612120330
   reviewer_identity: Architecture Governance
   evidence_refs:
-    - "14-ai-development/work-items/AID-2027-1073/session-evidence.md"
-    - "14-ai-development/work-items/AID-2027-1073/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-1131/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-1131/prompt-v1.md"
   blocker_reason: "Independent review and CI execution pending."
   exception_ref: null
   reviewed_base_sha: null
