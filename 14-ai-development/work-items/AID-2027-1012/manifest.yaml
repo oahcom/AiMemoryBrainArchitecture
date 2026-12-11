@@ -11,20 +11,26 @@ acceptance_authority: NOT_ASSIGNED
 attribution: "User-authorized AI-assisted authoring of PR #3950 specification consistency fix and AID-2027-1012 provenance bundle."
 date: "2026-12-11"
 repository: oahcom/AiMemoryBrainArchitecture
-base_branch: release/2026-12-11
-base_commit_sha: "5a90c237461a029f376342a98040eaf6b5ee104d"
+base_branch: release/2026-12-12
+base_commit_sha: "6404a74845efdd87206e45c1b2ee5f7af72f5c15"
 pull_request: 3950
 scope:
   objective: "Deliver Pure-Arch normative specification consistency fix for PR #3950 (Closes #3947; legacy umbrella #1867) with 1-to-1 Work Item AID-2027-1012 Session Evidence."
   in_scope:
+    - "03-memory-brain/canonical-memory-store.md"
+    - "03-memory-brain/commit-cursor-semantics.md"
     - "03-memory-brain/forget-fence-operation-and-publication-gate.md"
     - "03-memory-brain/memory-lifecycle-manager.md"
+    - "docs/en/03-memory-brain/canonical-memory-store.md"
+    - "docs/en/03-memory-brain/commit-cursor-semantics.md"
     - "docs/en/03-memory-brain/forget-fence-operation-and-publication-gate-part1.md"
     - "docs/en/03-memory-brain/forget-fence-operation-and-publication-gate-part2.md"
     - "docs/en/03-memory-brain/forget-fence-operation-and-publication-gate-part3.md"
     - "docs/en/03-memory-brain/forget-fence-operation-and-publication-gate-part4.md"
     - "docs/en/03-memory-brain/forget-fence-operation-and-publication-gate.md"
     - "docs/en/03-memory-brain/memory-lifecycle-manager.md"
+    - "docs/zh-CN/03-memory-brain/canonical-memory-store.md"
+    - "docs/zh-CN/03-memory-brain/commit-cursor-semantics.md"
     - "docs/zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate-part1.md"
     - "docs/zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate-part2.md"
     - "docs/zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate-part3.md"
@@ -45,12 +51,24 @@ evidence:
   session: "14-ai-development/work-items/AID-2027-1012/session-evidence.md"
   implementation: NOT_APPLICABLE
 documentation:
+  - path: "03-memory-brain/canonical-memory-store.md"
+    relationship: design
+    blob_sha: "ebf801edb0d942ea6d72a0eeff7383fa91d5d152"
+  - path: "03-memory-brain/commit-cursor-semantics.md"
+    relationship: design
+    blob_sha: "014e57fb45114c89b6247f925b519100fd03866b"
   - path: "03-memory-brain/forget-fence-operation-and-publication-gate.md"
     relationship: design
     blob_sha: "ae13901b8906f19fb42bb7cdfeb1fe6476be52d9"
   - path: "03-memory-brain/memory-lifecycle-manager.md"
     relationship: design
     blob_sha: "cef63deb05ae8a0baa4a214fddfb13a403577733"
+  - path: "docs/en/03-memory-brain/canonical-memory-store.md"
+    relationship: reference
+    blob_sha: "22fe18418a036e93f412038e1e145443e08d252f"
+  - path: "docs/en/03-memory-brain/commit-cursor-semantics.md"
+    relationship: reference
+    blob_sha: "4254808cf55e51c5d6d7d681ef17cb9ca4bed348"
   - path: "docs/en/03-memory-brain/forget-fence-operation-and-publication-gate-part1.md"
     relationship: reference
     blob_sha: "59296947caf42a0b7e9a9f583cca1b8a0cc4220d"
@@ -69,6 +87,12 @@ documentation:
   - path: "docs/en/03-memory-brain/memory-lifecycle-manager.md"
     relationship: reference
     blob_sha: "657d7237263b2f2b198ca46f95860f70f7d565f7"
+  - path: "docs/zh-CN/03-memory-brain/canonical-memory-store.md"
+    relationship: reference
+    blob_sha: "6d45c709909b4610973476c40d7775926edca218"
+  - path: "docs/zh-CN/03-memory-brain/commit-cursor-semantics.md"
+    relationship: reference
+    blob_sha: "54af487b0c47916b3435b98590832b359d53397a"
   - path: "docs/zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate-part1.md"
     relationship: reference
     blob_sha: "c4fb062c9f50fd06bbf024357b71af6f290510cd"
@@ -99,7 +123,7 @@ implementation:
   files_changed: []
   tests:
     - "python3 -m scripts.governance.session_evidence.validate"
-    - "python3 scripts/check_document_management.py --require-changed origin/release/2026-12-11"
+    - "python3 scripts/check_document_management.py --require-changed origin/release/2026-12-12"
     - "python3 scripts/check_bilingual_docs.py"
 session_evidence:
   - role: "Worker session for PR #3950 (Closes #3947; legacy umbrella #1867) AID-2027-1012 provenance registration."
