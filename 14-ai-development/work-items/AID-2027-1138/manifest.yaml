@@ -43,6 +43,12 @@ documentation:
     relationship: reference
   - path: 14-ai-development/work-items/AID-2027-1138/session-evidence.md
     relationship: evidence
+  - path: 14-ai-development/governance/WORK-ITEM-ID-CLAIM-CONSISTENCY-PROTOCOL-v1.md
+    relationship: reference
+    blob_sha: c9685500af5b7ab5220c10d973ddf2b67b9d1315
+  - path: 14-ai-development/governance/WORK-ITEM-ID-CLAIM-CONSISTENCY-PROTOCOL-v1.en.md
+    relationship: reference
+    blob_sha: 61df3ac8c65671188e0cb1746d0050d65ecc0ca2
 implementation:
   status: IMPLEMENTED
   summary: 'Implemented deterministic claim-record reconciliation policy, CLI, offline unit tests, and workflow wiring for Issue #1759.'
