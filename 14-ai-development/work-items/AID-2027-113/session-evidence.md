@@ -16,7 +16,7 @@ document_metadata:
         - "14-ai-development/work-items/AID-2027-113/manifest.yaml"
       revocation: null
     evidence_verification:
-      verification_status: VERIFIED_LOCAL_SNAPSHOT
+      verification_status: Unverified
       last_verified_date: null
       last_verification_note: "Execution provenance recorded; does not constitute Owner approval or independent acceptance."
     usage_status: Active
