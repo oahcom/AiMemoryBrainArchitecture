@@ -1,0 +1,117 @@
+work_item_id: AID-2027-709
+pull_request: 3668
+title: "Work Item registration and compliance convergence for PR #3668 (Issue #3586)"
+class: DOC
+risk: LOW
+risk_rationale: >-
+  Registers 1-to-1 Work Item AID-2027-709 for PR #3668 (Issue #3586) on
+  release/2026-12-10 and ensures local governance, bilingual, and source
+  pointer compliance across its 3 documentation files plus 3 Work Item files.
+  Does not modify crates/**, scripts/**, 00-governance/**, or INDEX.md.
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: Architecture Governance
+acceptance_authority: Architecture Governance
+attribution: >-
+  User-authorized Work Item registration and compliance convergence for
+  PR #3668 (Issue #3586) targeting release/2026-12-10.
+
+date: "2026-12-10"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: release/2026-12-11
+base_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
+
+scope:
+  objective: >-
+    Bind PR #3668 (Issue #3586) 1-to-1 to AID-2027-709 on release/2026-12-10 and
+    verify all 3 documentation files and 3 Work Item files pass local gates.
+  in_scope:
+    - "09-security-governance/silent-reinstatement-prevention-and-provenance-independence-contract.md"
+    - "docs/en/09-security-governance/silent-reinstatement-prevention-and-provenance-independence-contract.md"
+    - "docs/zh-CN/09-security-governance/silent-reinstatement-prevention-and-provenance-independence-contract.md"
+    - "14-ai-development/work-items/AID-2027-709/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-709/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-709/session-evidence.md"
+  out_of_scope:
+    - "Modifying crates/**, scripts/**, 00-governance/**, or historical-archive documents."
+    - "Modifying 14-ai-development/work-items/INDEX.md."
+  acceptance_criteria:
+    - "AID-2027-709 has a create-only A claim ref and origin/work-item-claims projection bound to PR #3668."
+    - "All 3 documentation files and 3 Work Item files are declared in manifest.yaml and pass check_work_item_documentation_links.py with 0 violations."
+    - "PR #3668 targets release/2026-12-10 with behind_by == 0, MERGEABLE status, Closes #3586, and explicit per-line changed paths."
+    - "All 8 local validators pass with 0 own violations on HEAD."
+
+evidence:
+  record: "14-ai-development/work-items/AID-2027-709/session-evidence.md"
+  prompt: "14-ai-development/work-items/AID-2027-709/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2027-709/session-evidence.md"
+  implementation: NOT_APPLICABLE
+
+documentation:
+  - path: "09-security-governance/silent-reinstatement-prevention-and-provenance-independence-contract.md"
+    relationship: design
+    blob_sha: "4d42905f2f76eaa0ac9e616485e057b5bb006e57"
+  - path: "docs/en/09-security-governance/silent-reinstatement-prevention-and-provenance-independence-contract.md"
+    relationship: reference
+  - path: "docs/zh-CN/09-security-governance/silent-reinstatement-prevention-and-provenance-independence-contract.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-709/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-709/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-709/session-evidence.md"
+    relationship: evidence
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    Documentation-only delivery for Issue #3586 across 3 documentation files
+    plus 3 AID-2027-709 Work Item bundle files. No runtime or Rust code modified.
+  files_changed:
+    - "09-security-governance/silent-reinstatement-prevention-and-provenance-independence-contract.md"
+    - "docs/en/09-security-governance/silent-reinstatement-prevention-and-provenance-independence-contract.md"
+    - "docs/zh-CN/09-security-governance/silent-reinstatement-prevention-and-provenance-independence-contract.md"
+  tests:
+    - "python3 scripts/ci/check_work_item_manifest_schema.py"
+    - "python3 scripts/ci/check_work_item_documentation_links.py"
+    - "python3 scripts/ci/check_session_identity.py --preflight"
+    - "python3 scripts/ci/check_work_item_placeholders.py"
+    - "python3 scripts/ci/check_repository_hygiene.py"
+    - "python3 scripts/check_bilingual_docs.py"
+    - "python3 scripts/check_source_revision_pointers.py"
+    - "python3 scripts/check_document_management.py --require-changed origin/release/2026-12-10"
+
+session_evidence:
+  - role: "Worker session for AID-2027-709 registration and PR #3668 compliance convergence."
+    issue_refs:
+      - '#1865'
+    implementing_ai_session: e1df1f13-d752-4fab-9d0c-07aef610cd52
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-709/prompt-v1.md"
+    executed_prompt_sha256: "94dcc22615201539e7f95ef71a4c3d8847d2f7a2ed889fc949429b3308e00efc"
+    executed_prompt_bytes: 1740
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-709/session-evidence.md"
+
+prompt_file: "14-ai-development/work-items/AID-2027-709/prompt-v1.md"
+prompt_sha256: "94dcc22615201539e7f95ef71a4c3d8847d2f7a2ed889fc949429b3308e00efc"
+prompt_bytes: 1740
+prompt_file_blob_sha: "704c2a8666301bcda0ff24d376af60535ae57b84"
+prompt_file_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "e1df1f13-d752-4fab-9d0c-07aef610cd52"
+  reviewer_identity: Architecture Governance
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-709/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-709/prompt-v1.md"
+  blocker_reason: "Independent reviews and Owner acceptance are not claimed by this Work Item; no reviewer UUID or approval is fabricated."
+  exception_ref: null
+  reviewed_base_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
+  reviewed_head_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
