@@ -17,7 +17,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "English mirror for #3439 (PR #3593); verified against root blob 109840932a8aa00bdb79df4b6a9b7c5155498016."
+      last_verification_note: "English mirror for #3439 (PR #3593); verified against root blob 4af8f4617f8947c782036b3a7cb2aa840b3e54ac."
     usage_status: Active
     modification_status: Pending-Reapproval
     supersession:
@@ -26,7 +26,7 @@ document_metadata:
       effective_date: null
     archival:
       archived_date: null
-      archival_reason: null
+      archived_reason: null
       archival_reference: null
   authority:
     canonical_status: Non-Canonical
@@ -39,7 +39,7 @@ document_metadata:
 ---
 
 - Source: [01-system-architecture/dual-plane-backpressure-and-latency-isolation-contract.md](../../../01-system-architecture/dual-plane-backpressure-and-latency-isolation-contract.md)
-- Source revision: 109840932a8aa00bdb79df4b6a9b7c5155498016
+- Source revision: 4af8f4617f8947c782036b3a7cb2aa840b3e54ac
 
 # Dual-Plane Topology Isolation, Backpressure Signal & Read P99 Amplification Isolation Contract (SR18-01)
 
@@ -47,6 +47,7 @@ document_metadata:
 - **Scope**: Closes the engineering contract gaps in `01-system-architecture/data-flows.md` for `#3439` (`SR18-01`): tiered Write/Read plane isolation, hard write-backlog caps with canonical `BackpressureSignal`, and adaptive read concurrency control. Orthogonal to `#3377`, `#3414`, and `#3419`.
 - **Owners**: Primary `Owner A` (System Architecture / Release Governance); Co-Owners `Owner F` (Memory Runtime), `Owner G` (Storage / Context), `Owner D` (Memory Brain / ForgetFence).
 - **Invariants**: Enforces `I-01`, `I-13` (zero Scope relaxation under backpressure/degradation), `I-16` (idempotent retry/backoff), `I-20` (ForgetFence MUST NOT be skipped or delayed under backpressure), `I-22`, and `I-23`/`I-24`.
+- **Baseline Measurement Protocol**: `B_read_p99` and `B_read_p95` MUST be measured over a `5 min` steady-state warm-up window with `0` concurrent background write bursts under a fixed representative interactive read query mix (`>= 1_000` samples); `read_p99_amplification = P99_under_load / B_read_p99`.
 - **Cross-Layer Alignment & Stage-2 Deferral**:
   - **`SR18-04` Read Snapshot Alignment**: `max_read_snapshot_ms <= 2 * B_read_p99` (reference baseline `<= 300 ms`) governs the **Interactive Read Plane**; non-interactive/batch read snapshots remain bounded by `SR18-04`'s `max_read_snapshot_age_ms = 30_000 ms` log-truncation starvation hard eviction.
   - **`SR18-06` Amplification Alignment**: `read_p99_amplification <= 1.50x` (`1.35x` alert) applies to external `10x` batch write bursts; background index Vacuum obeys `SR18-06`'s stricter budget (`CPU <= 20%`, read P99 `<= 1.15x`).
@@ -60,9 +61,26 @@ document_metadata:
 ## 3. Admission Decision, Backpressure Signal & Write Backlog Caps
 - **`AdmissionDecision` & `BackpressureSignal` Required Fields**: `decision` (`ACCEPT | DEGRADE_L1 | DEGRADE_L2 | SHED`), `retry_after_ms`, `queue_depth_ratio`, `sojourn_time_p95_ms`, `shed_reason` (`NONE | WRITE_BACKLOG_HARD_CAP | READ_CONCURRENCY_LIMIT | CODEL_SOJOURN_EXCEEDED | WAL_CHECKPOINT_LAG`), and `active_isolation_tier`.
   - **Decision-to-Reason & Retry Coupling**: `ACCEPT` MUST set `shed_reason = NONE` and `retry_after_ms = 0`; `DEGRADE_L1` and `DEGRADE_L2` MUST set a non-`NONE` `shed_reason` with `retry_after_ms >= 0` (`0` for immediate degraded execution, `> 0` when advising paced retry); `SHED` MUST set a non-`NONE` `shed_reason` and `retry_after_ms > 0`.
-- **Write-Plane Hard Caps & Watermarks**:
-  - Persistent write backlog cap: `<= 25%` free disk space (reference cap `512 MiB`); in-memory write buffer cap: `<= 64 MiB`.
-  - Watermarks: `0.70` (alert + throttle background tasks), `0.90` (reject non-critical batch writes with `retry_after_ms`), `1.00` (hard-shed all non-forget writes while strictly preserving `I-20` Forget and security metadata lanes).
+- **Write-Plane Hard Caps & Capacity Normalization**:
+  - Persistent write backlog cap: `persistent_backlog_cap_bytes = min(0.25 * free_disk_bytes, 512 MiB)` (reference cap `512 MiB`); in-memory write buffer cap: `mem_buffer_cap_bytes = 64 MiB`.
+  - Normalized ratio: `queue_depth_ratio = clamp(max(mem_write_buffer_bytes / mem_buffer_cap_bytes, persistent_write_backlog_bytes / persistent_backlog_cap_bytes), 0.0, 1.0)`.
+- **Deterministic 4-State Admission Matrix & Precedence** (evaluated in strict order `SHED > DEGRADE_L2 > DEGRADE_L1 > ACCEPT`; `I-20` Forget and security metadata lanes MUST bypass write shedding):
+  - **Write Plane**:
+    - `queue_depth_ratio >= 1.00`: `SHED` (`WRITE_BACKLOG_HARD_CAP`, `retry_after_ms > 0`) for all non-forget writes.
+    - `0.90 <= queue_depth_ratio < 1.00`: `SHED` (`WRITE_BACKLOG_HARD_CAP`, `retry_after_ms > 0`) for non-critical batch writes; `DEGRADE_L1` (`WRITE_BACKLOG_HARD_CAP`, `retry_after_ms >= 0`) for foreground interactive writes.
+    - `0.70 <= queue_depth_ratio < 0.90`: `DEGRADE_L1` (`WRITE_BACKLOG_HARD_CAP`, `retry_after_ms = 0`) with alert and background task throttling.
+    - `wal_checkpoint_lag > 256 MiB` while `queue_depth_ratio < 0.90`: at least `DEGRADE_L1` (`WAL_CHECKPOINT_LAG`, `retry_after_ms >= 0`).
+    - `queue_depth_ratio < 0.70` and `wal_checkpoint_lag <= 256 MiB`: `ACCEPT` (`NONE`, `retry_after_ms = 0`).
+  - **Read Plane**:
+    - `sojourn_time_p95_ms > 2 * TARGET` or `read_concurrency > hard_limit`: `SHED` (`CODEL_SOJOURN_EXCEEDED` or `READ_CONCURRENCY_LIMIT`, `retry_after_ms > 0`).
+    - `TARGET < sojourn_time_p95_ms <= 2 * TARGET` or `read_p99_amplification > 1.50x`: `DEGRADE_L2` (`CODEL_SOJOURN_EXCEEDED` or `READ_CONCURRENCY_LIMIT`, `retry_after_ms >= 0`).
+    - `read_p99_amplification > 1.35x` or `0.70 <= queue_depth_ratio < 0.90`: `DEGRADE_L1` (`READ_CONCURRENCY_LIMIT` or `WRITE_BACKLOG_HARD_CAP`, `retry_after_ms = 0`).
+    - Otherwise: `ACCEPT` (`NONE`, `retry_after_ms = 0`).
+  - **Reason Precedence (tie-breaking)**: `WRITE_BACKLOG_HARD_CAP > WAL_CHECKPOINT_LAG > CODEL_SOJOURN_EXCEEDED > READ_CONCURRENCY_LIMIT > NONE`.
+- **Transport / API Error Mapping**:
+  - `ACCEPT`: HTTP `200` / gRPC `OK` (normal execution).
+  - `DEGRADE_L1` / `DEGRADE_L2`: HTTP `200` / gRPC `OK` with `X-AIMBA-Degrade-Level` (`L1` / `L2`) and attached `BackpressureSignal` metadata (callers MUST honor `retry_after_ms` when `> 0`).
+  - `SHED`: HTTP `429 Too Many Requests` / gRPC `RESOURCE_EXHAUSTED` with `Retry-After` derived from `retry_after_ms` and full `BackpressureSignal` payload (callers MUST apply `I-16` idempotent jittered backoff).
 
 ## 4. Read-Plane Adaptive Concurrency & Tiered Degradation
 - **Adaptive Control**: Uses `Gradient2` concurrency limiting paired with CoDel active queue management (`TARGET = min(5 ms, 0.10 * B_read_p95)`, `INTERVAL = 100 ms`) and interactive snapshot cap `max_read_snapshot_ms <= 2 * B_read_p99`.
@@ -71,8 +89,8 @@ document_metadata:
 ## 5. Falsifiable Verification Gates (`GATE-SR-DF-01..06`)
 | Gate ID | Scenario | Pass Criterion |
 | --- | --- | --- |
-| `GATE-SR-DF-01` | External `10x` batch write burst | Interactive read P99 amplification `<= 1.50x`; exceeding `1.35x` MUST emit topology-upgrade alert. |
-| `GATE-SR-DF-02` | Normal + write backlog at `0.70` / `0.90` / `1.00` across `ACCEPT` / `DEGRADE_L1` / `DEGRADE_L2` / `SHED` | `100%` `BackpressureSignal` field completeness and `decision`/`shed_reason`/`retry_after_ms` coupling invariants across all 4 decisions; at `1.00`, normal writes return `SHED` (`shed_reason != NONE`, `retry_after_ms > 0`) while `I-20` Forget passes `100%`. |
+| `GATE-SR-DF-01` | External `10x` batch write burst | Interactive read P99 amplification `<= 1.50x` against `5 min` steady-state `B_read_p99`; exceeding `1.35x` MUST emit topology-upgrade alert. |
+| `GATE-SR-DF-02` | Deterministic boundary matrix: `queue_depth_ratio` at `0.69` / `0.70` / `0.90` / `1.00` and read `sojourn_time_p95_ms` at `<= TARGET` / `(TARGET, 2 * TARGET]` / `> 2 * TARGET` across `ACCEPT` / `DEGRADE_L1` / `DEGRADE_L2` / `SHED` | `100%` exact `(decision, shed_reason, retry_after_ms, status_code)` match against Section 3 matrix, reason precedence, and coupling invariants across all 4 decisions; at `1.00`, non-forget writes return `SHED` (`HTTP 429` / `RESOURCE_EXHAUSTED`, `shed_reason = WRITE_BACKLOG_HARD_CAP`, `retry_after_ms > 0`) while `I-20` Forget passes `100%`. |
 | `GATE-SR-DF-03` | Interactive read snapshot exceeding `2 * B_read_p99` | Timeout abort + metric emission triggered; `0` long read transactions stalling log-truncation checkpoint. |
 | `GATE-SR-DF-04` | `5x` read concurrency burst under `Gradient2` + CoDel | Queue sojourn P95 stays `<= 2 * TARGET` with zero cascading collapse. |
 | `GATE-SR-DF-05` | `DEGRADE_L1`/`L2` drill with cross-scope & forgotten fixtures | `0` `I-13` Scope leakage and `0` `I-20` forgotten-memory leakage. |
