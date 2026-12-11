@@ -73,12 +73,13 @@ The exact task prompt is archived verbatim in `14-ai-development/work-items/AID-
   - `02-domain-model/lifecycle-model.md` (plus `docs/en/...` and `docs/zh-CN/...`)
 - Claimed `AID-2027-1075` atomically via `scripts/ci/claim_work_item.py` (`refs/heads/aid-claims/AID-2027-1075` + `origin/work-item-claims` projection bound to Issue `#1167`).
 - Preserved strict boundary: 0 changes to `crates/**` and `14-ai-development/work-items/INDEX.md`.
-- Recorded local preflight gate evidence on initial commit `76f8d333497b6f5b4253bbec597ef42653b1f349` (all exit code `0`, re-run after Round 1 remediation):
-  - `python3 scripts/check_source_revision_pointers.py` -> `STALE=0`, `BAD=0` (exit `0`)
+- Scope boundary note for Issue `#1167`: this pure-architecture PR (`Refs #1167`) closes all 6 Owner Decisions and the architecture-level concurrency/CAS/idempotency/atomicity/Canonical-Reference-Migration coordination contract; deterministic transition test implementation in `crates/**` remains an explicitly tracked downstream implementation follow-up because the Owner Decision forbids code modifications in this PR.
+- Recorded local preflight gate evidence on committed SHA `70f1badfd972c73c7dfc1a3cf371a9e0037d6282` (and initial commit `76f8d333497b6f5b4253bbec597ef42653b1f349`, all exit code `0`):
+  - `python3 scripts/check_source_revision_pointers.py` -> `POINTERS=548, ACCURATE=544, STALE=0, UNRESOLVED=0, BAD=0` (exit `0`)
   - `python3 scripts/check_bilingual_docs.py` -> `PASS (12 changed paths inspected)` (exit `0`)
   - `python3 scripts/ci/check_work_item_placeholders.py` -> `PASS (1442 file(s) scanned)` (exit `0`)
-  - `python3 scripts/ci/check_repository_hygiene.py --base origin/release/2026-12-12 --head <HEAD>` -> `review_contract_violation_count=0`, `Work-item manifest consistency violations=0`, `3 new path(s) checked` (exit `0`)
-- Addressed Round 1 independent review findings (`acct10` session `6b1c4bed-5084-83e8-b09f-155f004ae70f`): P1-01 canonical lowercase `identity_status` enum & `CANDIDATE` status qualifier; P1-02 immutable `EntityIdentityRevision` field ownership & version binding in `core-entities.md` §6; P1-03 `Source revision` / `源版本` blob SHA pointers added to `docs/{en,zh-CN}/02-domain-model/domain-model-overview.md`; P2-01 concrete gate output log & independent review attribution.
+  - `python3 scripts/ci/check_repository_hygiene.py --base origin/release/2026-12-12 --head 70f1badfd972c73c7dfc1a3cf371a9e0037d6282` -> `review_contract_violation_count=0`, `Work-item manifest consistency violations=0`, `3 new path(s) checked` (exit `0`)
+- Addressed Round 1 (`acct10` `6b1c4bed-5084-83e8-b09f-155f004ae70f`) and Round 2 (`acct10` `6b1c4bed-5084-83e8-b09f-155f004ae70f`) review findings: R1 P1-01 canonical lowercase `identity_status` enum & `CANDIDATE` qualifier; R1 P1-02 immutable `EntityIdentityRevision` field ownership; R1 P1-03 `Source revision`/`源版本` pointers; R2 P1-01 `EntityProfileRevision` boundary (`profile_revision_ref`) for historical label/alias/external-id recovery; R2 P1-02 deterministic per-reference `SplitAllocationRecord` with fail-closed unallocated handling; R2 P1-03 concurrency/CAS/idempotency/atomicity/Canonical-Reference-Migration contract & `Refs #1167` scope boundary; R2 P2-01 exact commit SHA gate log.
 
 ## Verification boundary
 

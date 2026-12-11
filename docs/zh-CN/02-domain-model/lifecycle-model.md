@@ -45,7 +45,7 @@ document_metadata:
 - 文档 ID：DOMAIN-LIFECYCLE-001
 - 版本：1.0
 - 源规范：[规范性原文](../../../02-domain-model/lifecycle-model.md)
-- 源版本： ff776b141caeafbb0fdab7129646c4a10c98cf02
+- 源版本： f1384ef64d11a9fadb60701dc858c1dbfb2d8018
 - 对应英文：[Memory Lifecycle Model](../../en/02-domain-model/lifecycle-model.md)
 - 状态：状态词汇、职责区分、`Rejected` 终态与 `Consolidated` 持久化阶段为 DECIDED（Phase 1 / `COG-20261209-02`）；保留/物理擦除策略阈值为 OPEN
 - Owner：Domain Model 定义生命周期语义；D 负责 Canonical Memory/Forget 语义及 Fence 顺序；I 负责授权与跨系统治理策略；Memory Lifecycle Manager 仅执行已获授权的 Canonical 状态转换
@@ -146,7 +146,7 @@ Claim Epistemic Status 独立使用 Observed、Reported、Inferred、Verified、
 
 ## 6. Entity 与 Relation 生命周期
 
-Entity 身份状态（规范小写枚举 `provisional`、`resolved`、`merged`、`split`、`retired`，首字母大写仅作展示名称）独立于 Memory Lifecycle，并持久化在不可变 `EntityIdentityRevision` 记录上（`02-domain-model/core-entities.md` §6）。依据 Owner 裁决（`#1167`，规范定义见 `02-domain-model/domain-model-overview.md` §3.5），仅允许 `provisional → resolved`、`resolved → merged`、`resolved → split`、`resolved → retired`；离开 `merged`、`split`、`retired` 终态以及 `provisional → merged` 均按 fail-closed 禁止（`provisional_entity_cannot_be_merge_source`）。每次转换均须提供非空 `identity_evidence_refs`、显式 `reason`、已授权 `actor` 及 `Scope`/Permission 鉴权。Merge 通过不可变重定向边解析旧引用且严禁改写历史引用（`entity_merge_redirects_without_rewriting_history`），Split 写入并仅通过显式 `predecessor → successor` 边解析，`retired` 禁止原地恢复（回归必须创建携带血缘的新 `Entity` 身份）。
+Entity 身份状态（规范小写枚举 `provisional`、`resolved`、`merged`、`split`、`retired`，首字母大写仅作展示名称）独立于 Memory Lifecycle，并持久化在绑定不可变 `EntityProfileRevision` 快照的不可变 `EntityIdentityRevision` 记录上（`02-domain-model/core-entities.md` §6）。依据 Owner 裁决（`#1167`，规范定义见 `02-domain-model/domain-model-overview.md` §3.5），仅允许 `provisional → resolved`、`resolved → merged`、`resolved → split`、`resolved → retired`；离开 `merged`、`split`、`retired` 终态以及 `provisional → merged` 均按 fail-closed 禁止（`provisional_entity_cannot_be_merge_source`）。每次转换均须提供非空 `identity_evidence_refs`、显式 `reason`、已授权 `actor`、`Scope`/Permission 鉴权、基于 `Entity.current_version_id` 的 CAS、`idempotency_key` + 规范请求摘要幂等保护以及单单元原子提交（Owner D 的 Canonical Reference Migration 严格作为异步下游消费者运行且严禁改写历史记录）。Merge 通过不可变重定向边解析旧引用且严禁改写历史引用（`entity_merge_redirects_without_rewriting_history`），Split 写入并仅通过显式 `predecessor → successor` 边与不可变 `SplitAllocationRecord` 解析（未分配时 fail-closed），`retired` 禁止原地恢复（回归必须创建携带血缘的新 `Entity` 身份）。
 
 Relation 状态（proposed、active、superseded、retracted）也独立存在。Relation 可以具有有限 Valid Time，同时其记录 Lifecycle 仍为 Active。
 
