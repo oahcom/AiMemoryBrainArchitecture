@@ -50,10 +50,10 @@ document_metadata:
 # Snapshot Cadence, Anti-Resurrection Tombstone TTL, and Offline Replica Forget Disposition Contract (`SR19-02` / `DF-04`)
 
 - Source: [Root contract](../../../03-memory-brain/snapshot-cadence-offline-replica-forget-and-tombstone-ttl-contract.md)
-- Source revision: 1b6a5037b84a0845acc7fc749081f41d5a1ca0b8
+- Source revision: fc1975e73e43d3b648282302517fca2fd2995be7
 - Chinese counterpart: [快照节奏、防复活 Tombstone TTL 与离线副本遗忘处置契约](../../zh-CN/03-memory-brain/snapshot-cadence-offline-replica-forget-and-tombstone-ttl-contract.md)
 - Status: `Draft` / `Non-Canonical` / `Unverified` (Pure-Architecture Stage-1 Companion Contract for Issue `#3456` / `SR19-02`; pending joint Owner D / Owner I ratification)
-- Authority & Boundaries: Proposes closure for the four explicit `OPEN` / `PENDING` items across `03-memory-brain/canonical-memory-store.md`, `03-memory-brain/memory-lifecycle-manager.md`, and `01-system-architecture/data-flows.md` (`DF-04`) via a zero-collision Stage-1 companion contract (deferred Stage-2 back-links; zero touch on `#3254`). Exports the monotonic 64-bit `authoritative_forget_fence_generation` to `SR19-01`/`SR19-03`/`SR19-06` and explicitly inherits `I-16` idempotency keyed by `ForgetOperation ID` with monotonic fence installation. Strictly binds to canonical invariants `I-16`, `I-20`, `I-22`, and `GOV-DOC-001`/`GOV-DOC-002`; does **not** introduce `I-25`.
+- Authority & Boundaries: Proposes closure for the four explicit `OPEN` / `PENDING` items across `03-memory-brain/canonical-memory-store.md`, `03-memory-brain/memory-lifecycle-manager.md`, and `01-system-architecture/data-flows.md` (`DF-04`) via a zero-collision Stage-1 companion contract (deferred Stage-2 back-links; zero touch on `#3254`). Exports the monotonic 64-bit `authoritative_forget_fence_generation` to `SR19-01`/`SR19-03`/`SR19-06` and explicitly inherits `I-16` idempotency keyed by `ForgetOperation ID` with monotonic fence installation. Strictly binds to canonical invariants `I-16`, `I-20`, `I-22`, and `GOV-DOC-001`/`GOV-DOC-002`; does **not** introduce new top-level invariants beyond `I-24`.
 
 ## 1. Proposed Joint D/I Anti-Resurrection Tombstone TTL Invariant (`I-20`)
 

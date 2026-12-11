@@ -13,6 +13,7 @@ acceptance_authority: NOT_ASSIGNED
 attribution: "User-authorized delivery for Issue #3456 (PR #3610) targeting release/2026-12-11."
 date: "2026-12-10"
 repository: oahcom/AiMemoryBrainArchitecture
+pull_request: 3610
 base_branch: release/2026-12-11
 base_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
 scope:
