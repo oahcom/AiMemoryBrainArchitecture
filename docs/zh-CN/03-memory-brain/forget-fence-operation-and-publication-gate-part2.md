@@ -54,10 +54,10 @@ document_metadata:
 
 - 文档 ID：D-FORGET-GATE-001-P2
 - 源分支：session-d-memory-brain-2026-11-16
-- 源文件版本：cb2c00c1c86bc438c2f4bff3c5352467e9cb2b08
+- 源文件版本：03a5ee490ae08c6c68b5f0806067ef8ed145978a
 - 对应英文：[Part 2 — Derivative Visibility, Evidence, Fault Matrix and Decisions](../../en/03-memory-brain/forget-fence-operation-and-publication-gate-part2.md)
 - 源规范：[完整的根级源文件](../../../03-memory-brain/forget-fence-operation-and-publication-gate.md) — 本文件是根级规范源拆分形成的四份阅读件中的第 2 部分，对应源文件第 6–11 节。根级文件仍是规范正本；本拆分阅读件不替代或取代根级规范源。
-- 历史谱系：根级 canonical source artifact `../../../03-memory-brain/forget-fence-operation-and-publication-gate.md` 当前对应的源文件版本为 `cb2c00c1c86bc438c2f4bff3c5352467e9cb2b08`。较早的源文件版本 `f333d17d520658ec07ad95c85f99fbdaef384a66` 仅作为历史谱系证据保留（提交 `bb79adc92cf186bbd3acc7c081b1dff6561b1422`，80,203 字节；626 行（`wc -l`））；其历史源正文 Blob `4da0b61ba3656a768ea56b4a2a24e09da4e21cd5` 作为谱系证据保留，不代表当前源文件版本，也不表示 canonical source artifact 已经缺失。
+- 历史谱系：根级 canonical source artifact `../../../03-memory-brain/forget-fence-operation-and-publication-gate.md` 当前对应的源文件版本为 `03a5ee490ae08c6c68b5f0806067ef8ed145978a`。较早的源文件版本 `f333d17d520658ec07ad95c85f99fbdaef384a66` 仅作为历史谱系证据保留（提交 `bb79adc92cf186bbd3acc7c081b1dff6561b1422`，80,203 字节；626 行（`wc -l`））；其历史源正文 Blob `4da0b61ba3656a768ea56b4a2a24e09da4e21cd5` 作为谱系证据保留，不代表当前源文件版本，也不表示 canonical source artifact 已经缺失。
 - 覆盖源规范第 6–11 节
 
 ## 6. 派生物可见性的原子边界
@@ -89,6 +89,19 @@ ACK 丢失时，使用相同稳定 Operation ID/Digest 调用 ResolveProducerWor
 - PublicationOperationId、Request Digest、Visibility Commit ID/适用时的 CanonicalCommitCursor，以及最终 Disposition。
 
 不得把 FenceGeneration 和 PermissionEpoch 放进共享整数栏位，也不得进行数值比较。可能在 Lease 替换后迟到返回的 Worker，必须记录 AttemptId。Receipt 不可变且不能反向重建内容：只包含标识符、Digest 和结果，不包含已遗忘明文。
+
+### 7.1 `PublicationGateCommitProof` 字段级契约（Phase 1 Intent/Lease 与 `PHASE2_DEFERRED` XA/COC）
+
+在 Phase 1 `SQLiteDurabilityProfile-V1` 下，每次可见性提交都必须 (MUST) 产生一个不可变的 **`PublicationGateCommitProof`**（封装于 `AIMBA-TRUST-CHAIN`：RFC 8785 JCS + `Ed25519 | EcdsaP256Fixed`），严格保持命名空间隔离，且不得跨协调器持有物理数据库锁：
+
+| 字段 | 类型 / 枚举 | 规范性要求 |
+|---|---|---|
+| `fence_cursor` | `ForgetFenceCursor` | D 拥有的类型化元组 `(forget_operation_id, forget_fence_generation, target_set_digest)`；不得 (MUST NOT) 与 `permission_attestation` 共享数值命名空间 |
+| `permission_attestation` | `{ policy_domain_id, permission_epoch_opaque, decision_ref, decision_nonce, valid_at_intent_id }` | I 拥有的当前授权证明，绑定至精确的 `intent_id`；不透明 epoch 不得 (MUST NOT) 与 `forget_fence_generation` 进行数值比较 |
+| `intent_id` | 稳定不透明 UUID/ULID | 持久化 Phase 1 意图标识，在短物理事务中记录，等待 Owner I 时不持有数据库写锁 |
+| `fencing_lease_epoch` | `u64`（严格单调） | 拒绝租约替换后的陈旧 Worker 或重放提交 |
+| `intent_state` | `PREPARED_HIDDEN \| COMMITTED_VISIBLE \| ABORTED_HIDDEN` | 歧义/超时意图保持 `PREPARED_HIDDEN`（不可见），并保持所有重叠 Forget Barrier 开放，直至幂等对账解析 Owner I 的持久化裁决 |
+| `phase2_xa_coc_extension` | `PHASE2_DEFERRED` | 分布式 XA `prepared-XID`、多分区 2PC 与多 PolicyDomain COC 法定人数显式标记为 `PHASE2_DEFERRED`，不得 (MUST NOT) 阻塞 Phase 1 `SQLiteDurabilityProfile-V1` 收敛 |
 
 ## 8. E / Storage / I 接口映射
 
