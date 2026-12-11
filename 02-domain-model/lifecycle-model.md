@@ -200,6 +200,7 @@ Falsifiable CI gate:
 - **DECIDED (Phase 1 / `COG-20261209-02`):** `Rejected` is frozen as a terminal state for rejected Candidates; `Rejected -> Forgotten` is the only permitted outgoing transition.
 - **DECIDED (Phase 1 / `COG-20261209-02`):** `Consolidated` is frozen as a Persisted Stage (durably persisted, crash-recoverable, invisible to default Runtime reads, Fail-Closed on invalid/incomplete recovery, and non-terminal).
 - **DECIDED (Phase 1):** Archived restore is an append of a new Revision with new provenance; silent reinstatement of a revoked, closed or forgotten object is prohibited.
+- **DECIDED (CM11-05 / `#3288`):** Hard decay/retention precedence is `Cognitive Decay (DSR) < Legal Hold < Governed Forget / Max TTL` (see `02-domain-model/procedural-multimodal-and-dsr-decay-priority-contract.md`); DSR cognitive decay MUST NOT override an active `Legal Hold` and MUST yield immediately to `Governed Forget` or hard `Max TTL` expiration.
 - **OPEN:** physical deletion and backup expiry guarantees.
 - **TO_VALIDATE:** dependency traversal and Forget propagation capacity.
 - Compiler confirms candidate handoff.
