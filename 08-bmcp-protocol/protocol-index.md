@@ -234,7 +234,7 @@ Until the required approvals for those separate lifecycle or canonical-current t
 
 This ledger records measured evidence supporting the single authoritative status tuple `BMCP-1.2.17-BASELINE-STATUS-01`. It is an evidence record, not a second status authority, candidate state, or pending Phase 1 ratification request.
 
-The ledger's measured artifact and structural records MUST be interpreted under that status tuple. It does not upgrade the index-document metadata: `decision_status: Draft`, `verification_status: Unverified`, `normative_status: Informative`, and `canonical_status: Non-Canonical` remain unchanged.
+The ledger's measured artifact and structural records MUST be interpreted under that status tuple. This ledger does not independently upgrade approval, verification, or canonical authority beyond the promoted document frontmatter (`decision_status: Under-Review`, `verification_status: Unverified`, `normative_status: Normative`, and `canonical_status: Non-Canonical`).
 
 The canonical-current declaration remains `NOT DECLARED` under the authoritative status tuple. The Phase 1 baseline decision, artifact revision, and wire family version MUST NOT be substituted for that declaration.
 

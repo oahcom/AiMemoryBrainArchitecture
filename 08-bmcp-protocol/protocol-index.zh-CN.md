@@ -216,7 +216,7 @@ ADR 仅对 Phase 1 基线裁定具有权威性。其 canonical scope 不声明�
 
 Recovery Cutoff、Recovery Join、Attestation 及相关 Schema 继续保持 `EQUIVALENCE-REQUIRED`。不得仅依据版本顺序或文件名时间顺序自动取代或归档。
 
-等价性验证 MUST 包含消息类型、必需/可选字段、约束、生命周期含义、生产者/消费者职责及权威边界的字段级和语义映射。未解决的映射 MUST 保持 `OPEN`，不得表述为已经等价。
+等价性验证 MUST 包含消息类型、必需/可选字段、约束、生命周期含义、生产者/消费者职责及权威边界的字段级和语义映射。未解决的映射 MUST 保持 `OPEN`，MUST NOT 表述为已经等价。
 
 ### 历史批准门槛
 
@@ -230,7 +230,7 @@ Phase 1 基线问题已经由 ADR 裁定。任何尚未完成的双重批准要�
 
 本台账记录支撑唯一权威状态元组 `BMCP-1.2.17-BASELINE-STATUS-01` 的实测证据。它是证据记录，不是第二个状态权威来源、候选状态或尚待处理的 Phase 1 批准请求。
 
-本台账的构件和结构实测记录 MUST 按该状态元组解释。本台账不提升索引文档元数据：`decision_status: Draft`、`verification_status: Unverified`、`normative_status: Informative` 和 `canonical_status: Non-Canonical` 均保持不变。
+本台账的构件和结构实测记录 MUST 按该状态元组解释。本台账不独立提升超越已升级文档 frontmatter（`decision_status: Under-Review`、`verification_status: Unverified`、`normative_status: Normative`、`canonical_status: Non-Canonical`）之外的批准、验证或规范权威状态。
 
 根据权威状态元组，canonical-current 声明仍为 `NOT DECLARED`。Phase 1 基线裁定、构件修订号和线上族版本 MUST NOT 被替代解释为该声明。
 

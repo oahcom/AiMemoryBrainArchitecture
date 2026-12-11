@@ -324,7 +324,7 @@ The existing membership proof comparison:
 owner_local_sequence <= owner_high_water
 ```
 
-MUST retain its behavior, and its D-domain semantics MUST converge to:
+MUST retain its behavior while its D-domain semantics converge to:
 
 ```python
 owner_local_sequence \

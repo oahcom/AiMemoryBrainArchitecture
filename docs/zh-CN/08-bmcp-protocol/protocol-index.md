@@ -29,7 +29,7 @@ document_metadata:
 - 回归测试：`python3 -m unittest discover -s 08-bmcp-protocol/tests -p 'test_protocol_index_consistency.py' -v`
 - 英文对应文档：[BMCP Protocol Message Index](../../en/08-bmcp-protocol/protocol-index.md)
 - 源规范：[08-bmcp-protocol/protocol-index.md](../../../08-bmcp-protocol/protocol-index.md)
-- 源版本：1f47e1c063ab67d9faa176d7140f5f838e5211fd
+- 源版本：f10ece409f890c7fe6835e5645ef500b5656a337
 
 ## 清点方法与实测结果
 
@@ -201,7 +201,7 @@ RecoveryJoin Schema、validator 和符合性测试均已存在。validator 检�
 
 **状态：Phase 1 基线 DECIDED — BMCP Unified 1.2.17，已由 `14-ai-development/adr/OWNER-RULING-2026-12-02-V3-APPROVED.md` 裁定。** `canonical current version` 仍为 NOT DECLARED；1.2.17 validator 缺口以及版本发布/公布规则仍为 OPEN。本节保留的提案文本是该决定所解决问题的历史记录；它本身不确立 canonical baseline、替代关系或归档处置。
 
-文档 frontmatter 仍然具有权威性：`decision_status: Draft`、`verification_status: Unverified` 和 `normative_status: Informative`。本节 MUST NOT 覆盖或提升这些 metadata 值。
+文档 frontmatter 仍然具有权威性：`decision_status: Under-Review`、`verification_status: Unverified` 和 `normative_status: Normative`。本节 MUST NOT 覆盖或提升这些 metadata 值。
 
 ### 拟议候选基线
 
@@ -231,7 +231,7 @@ Recovery Cutoff、Recovery Join、attestation 及相关 schemas 仍为 `EQUIVALE
 
 **状态：Phase 1 基线 DECIDED — BMCP Unified 1.2.17，已由 `14-ai-development/adr/OWNER-RULING-2026-12-02-V3-APPROVED.md` 裁定；`canonical current version` 仍为 NOT DECLARED，1.2.17 validator 缺口以及版本发布/公布规则仍为 OPEN。** 以下 ledger 行是支持该决定的实测记录，而不是尚待批准的请求。
 
-该 ledger 记录实测 Schema 制品、结构差异、审计覆盖、溯源冲突和未解决的候选基线风险。它不会提升现有文档 metadata：`decision_status: Draft`、`verification_status: Unverified`、`normative_status: Informative` 和 `canonical_status: Non-Canonical` 均保持不变（`08-bmcp-protocol/protocol-index.md` §document_metadata）。
+该 ledger 记录实测 Schema 制品、结构差异、审计覆盖、溯源冲突和未解决的候选基线风险。它不会独立提升超越已升级文档 metadata（`decision_status: Under-Review`、`verification_status: Unverified`、`normative_status: Normative`、`canonical_status: Non-Canonical`；`08-bmcp-protocol/protocol-index.md` §document_metadata）之外的批准、验证或规范权威状态。
 
 现有声明保持不变：**canonical current version: NOT DECLARED**（`08-bmcp-protocol/protocol-index.md:114`）。观测到的最高制品修订号 1.2.17，以及 DECIDED 的 Phase 1 基线，都不是 canonical current version 声明（`08-bmcp-protocol/protocol-index.md:114-121`；`08-bmcp-protocol/protocol-index.md:193-205`）。
 

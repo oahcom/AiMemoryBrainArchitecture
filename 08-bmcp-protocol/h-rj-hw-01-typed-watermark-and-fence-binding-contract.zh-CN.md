@@ -31,7 +31,7 @@ document_metadata:
 
 - **Document ID：** `PHASE-3.8-H-RJ-HW-01-TYPED-WATERMARK-AND-FENCE-BINDING-CONTRACT`
 - 源规范：[h-rj-hw-01-typed-watermark-and-fence-binding-contract.md](./h-rj-hw-01-typed-watermark-and-fence-binding-contract.md)
-- 源版本：077bb5f783ba07383e99d52fe8ad1e60ca123595
+- 源版本：fe097d461c91406791e240352549f958bf5bef27
 - **状态：** `CANDIDATE DESIGN RECORD; IMPLEMENTATION NOT VERIFIED; EXACT-HEAD CI NOT RUN`
 - **范围：** H-RJ-HW-01、ProducerRegistrationHighWater、ForgetFenceGeneration、Owner Snapshot Validator Contract、RecoveryJoin schema 与 runtime 一致性。
 - **上游权威依据：** Issue #25，已登记的修复设计评论 `7006145800`，源自派发 `REMEDIATE-HRJHW01-001`（会话 `6afecafc`）。
@@ -325,7 +325,7 @@ proof["owner_high_water"] == snapshot["work_item_high_water"]
 owner_local_sequence <= owner_high_water
 ```
 
-MUST 保留其行为，但其 D 域语义 MUST 收敛为：
+MUST 保留其行为，同时其 D 域语义收敛为：
 
 ```python
 owner_local_sequence \

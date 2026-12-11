@@ -29,7 +29,7 @@ document_metadata:
 - Regression tests: `python3 -m unittest discover -s 08-bmcp-protocol/tests -p 'test_protocol_index_consistency.py' -v`
 - Chinese counterpart: [BMCP 协议消息类型索引](../../zh-CN/08-bmcp-protocol/protocol-index.md)
 - Source: [08-bmcp-protocol/protocol-index.md](../../../08-bmcp-protocol/protocol-index.md)
-- Source revision: 1f47e1c063ab67d9faa176d7140f5f838e5211fd
+- Source revision: f10ece409f890c7fe6835e5645ef500b5656a337
 
 ## Inventory method and measured result
 
@@ -201,7 +201,7 @@ The RecoveryJoin schema, validator and conformance tests are present. The valida
 
 **Status: Phase 1 baseline DECIDED — BMCP Unified 1.2.17, adjudicated in `14-ai-development/adr/OWNER-RULING-2026-12-02-V3-APPROVED.md`.** `canonical current version` remains NOT DECLARED, and the 1.2.17 validator gap plus the version-release/publication rules remain OPEN. The proposal text retained in this section is the historical record of what that decision resolved; it does not by itself establish a canonical baseline, supersession, or archival disposition.
 
-The document frontmatter remains authoritative: `decision_status: Draft`, `verification_status: Unverified`, and `normative_status: Informative`. This section MUST NOT override or upgrade these metadata values.
+The document frontmatter remains authoritative: `decision_status: Under-Review`, `verification_status: Unverified`, and `normative_status: Normative`. This section MUST NOT override or upgrade these metadata values.
 
 ### Proposed Candidate Baseline
 
@@ -231,7 +231,7 @@ Until the applicable approvals are recorded, lifecycle dispositions remain propo
 
 **Status: Phase 1 baseline DECIDED — BMCP Unified 1.2.17, adjudicated in `14-ai-development/adr/OWNER-RULING-2026-12-02-V3-APPROVED.md`; `canonical current version` remains NOT DECLARED, and the 1.2.17 validator gap plus the version-release/publication rules remain OPEN.** The ledger rows below are the measured record that supported that decision, not an open ratification request.
 
-This ledger records measured schema artifacts, structural deltas, audit coverage, provenance conflicts, and unresolved candidate-baseline risks. It does not elevate the existing document metadata: `decision_status: Draft`, `verification_status: Unverified`, `normative_status: Informative`, and `canonical_status: Non-Canonical` remain unchanged (`08-bmcp-protocol/protocol-index.md` §document_metadata).
+This ledger records measured schema artifacts, structural deltas, audit coverage, provenance conflicts, and unresolved candidate-baseline risks. It does not independently elevate approval, verification, or canonical authority beyond the promoted document metadata (`decision_status: Under-Review`, `verification_status: Unverified`, `normative_status: Normative`, and `canonical_status: Non-Canonical`; `08-bmcp-protocol/protocol-index.md` §document_metadata).
 
 The existing declaration remains exactly: **canonical current version: NOT DECLARED** (`08-bmcp-protocol/protocol-index.md:114`). The observed highest artifact revision, 1.2.17, and the DECIDED Phase 1 baseline are not declarations of a canonical current version (`08-bmcp-protocol/protocol-index.md:114-121`; `08-bmcp-protocol/protocol-index.md:193-205`).
 
