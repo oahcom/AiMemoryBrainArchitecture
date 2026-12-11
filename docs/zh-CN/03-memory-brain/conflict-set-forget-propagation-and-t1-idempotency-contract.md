@@ -34,7 +34,7 @@ document_metadata:
 ---
 
 - Source: [Canonical specification](../../../03-memory-brain/conflict-set-forget-propagation-and-t1-idempotency-contract.md)
-- Source revision: 22e797bdf11b66d020ddd09609669538e2d39114
+- Source revision: 0f523f319ccea8fcb8fb54b449131760a4a6a116
 
 # ConflictSet/TypedSupersedes 遗忘传播与 Forget T1 幂等重入契约
 
@@ -55,11 +55,11 @@ document_metadata:
 
 **跨层权威边界：** Owner B（`02-domain-model/relationships-and-provenance.md`）保留领域实体、关系与领域标识/状态语义权威；Owner D（`03-memory-brain/canonical-memory-store.md`、`03-memory-brain/memory-lifecycle-manager.md` 及本契约）拥有规范记忆生命周期执行、Forget/Tombstone 传播与 Forget T1 幂等重入语义权威。`03-memory-brain/memory-lifecycle-manager.md` 中尚未收敛的 `Claim` 标识/修订 ADR 事项与本契约解耦，不得重新打开本文已冻结的 `{open, resolved, accepted_coexistence}` 枚举以及遗忘传播与 T1 重入不变量。
 
-**确定性遗留标签映射：** 持久化层的分歧标签（如 `Open`、`Adjudicated` 或 `Closed`）不具权威性，不得引入独立语义状态。任何持久化适配器均必须执行下述确定性映射，并在缺少必需的消歧证据或证据存在歧义时必须 fail-closed 拒绝：
+**确定性遗留标签映射：** 持久化层的分歧标签（如 `Open`、`Adjudicated` 或 `Closed`）不具权威性，不得引入独立语义状态。任何持久化适配器均必须执行下述确定性映射——只要存在成员被遗忘，该映射即严格从属于低于法定成员数的退场不变量及第 3 节第 3 项的遗忘后裁决失效规则——并在缺少必需的消歧证据或证据存在歧义时必须 fail-closed 拒绝：
 
 - `Open` 映射为 `open`（受低于法定成员数的退场不变量约束；其遗忘触发情形见第 3 节第 3 项；不足两条时退场）。
-- `Adjudicated` 必须严格依据已记录的权威裁决结果证据消歧：胜出/替代裁决映射为 `resolved`；明确的受限共存裁决映射为 `accepted_coexistence`；缺少权威裁决结果证据的历史记录必须 fail-closed 拒绝，严禁猜测状态。
-- `Closed` 必须严格依据权威生命周期/裁决证据消歧：显式权威退场或活跃未遗忘成员基数不足两条（无论源自第 3 节第 3 项的 Forget/Tombstone 还是其他权威生命周期事件）映射为已退场（排除出活跃 `ConflictSet` 状态）——当仍剩余两条及以上活跃未遗忘成员时，单凭曾发生遗忘事件绝不得直接推定退场（必须按第 3 节第 3 项处理：迁移至 `open`，或仅在具备明确非决定性证据时保留原裁决）；具备权威胜出证据且活跃未遗忘成员不少于两条的已裁决记录映射为 `resolved`；存在歧义或缺少证据的 `Closed` 记录必须 fail-closed 拒绝。
+- `Adjudicated` 必须严格依据已记录的权威裁决结果证据消歧（受活跃未遗忘成员基数 `>= 2` 约束，且只要存在成员被遗忘，即必须完整满足第 3 节第 3 项全部三条非决定性证据条件）：符合条件的胜出/替代裁决映射为 `resolved`；符合条件的明确受限共存裁决映射为 `accepted_coexistence`；对于遗忘后仍剩余 `>= 2` 条活跃未遗忘成员但不满足全部三条第 3 节第 3 项非决定性证据条件的记录，必须使既有裁决失效并映射为 `open`（不足两条时退场）；缺少权威裁决结果证据的历史记录必须 fail-closed 拒绝，严禁猜测状态。
+- `Closed` 必须严格依据权威生命周期/裁决证据消歧：显式权威退场或活跃未遗忘成员基数不足两条（无论源自第 3 节第 3 项的 Forget/Tombstone 还是其他权威生命周期事件）映射为已退场（排除出活跃 `ConflictSet` 状态）——当仍剩余两条及以上活跃未遗忘成员时，单凭曾发生遗忘事件绝不得直接推定退场（必须按第 3 节第 3 项处理：迁移至 `open`，或仅当存续权威证据完整满足第 3 节第 3 项全部三条非决定性证据条件时才保留 `resolved`/`accepted_coexistence`）；具备权威胜出证据、活跃未遗忘成员不少于两条、且（若存在成员被遗忘）完整满足第 3 节第 3 项全部三条非决定性证据条件的已裁决记录映射为 `resolved`；存在歧义或缺少证据的 `Closed` 记录必须 fail-closed 拒绝。
 - 任何未识别状态标记均必须 fail-closed 拒绝。
 
 **低于法定成员数的退场不变量（通用）：** 任何 `ConflictSet`，只要其活跃且未遗忘的成员基数低于两条，即必须退场并排除出活跃的 `{open, resolved, accepted_coexistence}` 状态集合；无论成员减少源自权威 Forget/Tombstone（该情形由第 3 节第 3 项规定）还是任何其他权威生命周期事件，均适用本不变量。退场过程不得泄露已遗忘或已退场成员的任何信息。
