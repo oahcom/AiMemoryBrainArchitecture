@@ -277,6 +277,8 @@ class RtContractTests(unittest.TestCase):
                             "successes:\n\n"
                             "---- rt04_evidence_construction_rejected stdout ----\n"
                             "RT04_EVIDENCE_CONSTRUCTION_REJECTED\n\n"
+                            "successes:\n"
+                            "    rt04_evidence_construction_rejected\n\n"
                             "test result: ok. 1 passed; 0 failed\n"
                         ),
                         "stderr": "",
@@ -354,6 +356,8 @@ class RtContractTests(unittest.TestCase):
                             "successes:\n\n"
                             "---- rt04_evidence_construction_rejected stdout ----\n"
                             "RT04_EVIDENCE_CONSTRUCTION_REJECTED\n\n"
+                            "successes:\n"
+                            "    rt04_evidence_construction_rejected\n\n"
                             "test result: ok. 1 passed; 0 failed\n"
                         ),
                         "stderr": "",
@@ -704,6 +708,9 @@ class RtContractTests(unittest.TestCase):
             "successes:\n\n"
             f"---- {case_b} stdout ----\n"
             "RT15_TRANSPORT_IDENTITY_AUTHORITY_PRESERVED\n\n"
+            "successes:\n"
+            f"    {case_a}\n"
+            f"    {case_b}\n\n"
             "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out\n"
         )
         self.assertTrue(_selector_passed_in_output("rt_15.rs", case_a, show_output))
@@ -887,7 +894,8 @@ class RtContractTests(unittest.TestCase):
         scoped_multi, passed_multi = _scope_test_output(
             "rt_04.rs", "rt04_evidence_construction_rejected", unscoped_multi
         )
-        self.assertTrue(passed_multi)
+        self.assertFalse(passed_multi)
+        self.assertEqual(scoped_multi, "")
         self.assertNotIn("RT04_EVIDENCE_CONSTRUCTION_REJECTED", scoped_multi)
 
     def test_gate_report_reconciliation_requires_isolated_single_test_stdout_block(self):
@@ -917,7 +925,8 @@ class RtContractTests(unittest.TestCase):
         scoped, passed = _scope_test_output(
             "rt_04.rs", "rt04_evidence_construction_rejected", external_only
         )
-        self.assertTrue(passed)
+        self.assertFalse(passed)
+        self.assertEqual(scoped, "")
         self.assertNotIn("RT04_EVIDENCE_CONSTRUCTION_REJECTED", scoped)
 
         registry, report = self._build_rt04_registry_and_report(rt04_stdout=external_only)
@@ -973,7 +982,7 @@ class RtContractTests(unittest.TestCase):
             check_rt_contract.subprocess.run = original_run
             check_rt_contract._is_executable_available = original_avail
         self.assertEqual(res["state"], "UNVERIFIED")
-        self.assertIn("marker was not observed", res["reason"])
+        self.assertIn("selector did not pass", res["reason"])
 
     def test_pytest_selector_rejects_external_stdout_marker(self):
         out = "FORGED_MARKER\nscripts/ci/test_x.py::test_one PASSED\n"
