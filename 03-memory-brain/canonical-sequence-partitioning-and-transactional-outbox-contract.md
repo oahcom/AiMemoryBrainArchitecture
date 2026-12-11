@@ -50,7 +50,7 @@ document_metadata:
 # Canonical Sequence Partitioning and Transactional Outbox Atomicity Contract (`SR21-01`)
 
 > **Status**: `Under-Review` / `Unverified` (Pure-Architecture Stage-1 Normative Contract for Issue `#3514` / `SR21-01`)
-> **Authority & Boundaries**: Complements `03-memory-brain/canonical-memory-store.md` (sequence-partitioning section) and `01-system-architecture/data-flows.md` (transactional-outbox section) via deferred Stage-2 back-links for zero file collision. Never touches `#3254`. Strictly binds to `I-13`, `I-16`, `I-20`, `I-22`, `I-23`, `I-24`; does **not** introduce `I-25`.
+> **Authority & Boundaries**: Complements `03-memory-brain/canonical-memory-store.md` (sequence-partitioning section) and `01-system-architecture/data-flows.md` (transactional-outbox section) via deferred Stage-2 back-links for zero file collision. Never touches `#3254`. Strictly binds to `I-13`, `I-16`, `I-20`, `I-22`, `I-23`, `I-24` without introducing any new invariant beyond `I-24`.
 
 ## 1. `CanonicalSequencePartitionContract` (`I-13`)
 
@@ -72,4 +72,4 @@ document_metadata:
 - `GATE-SR21-01-03`: Relay crash-replay proves `I-16` idempotent consumption and fail-closed `SECURITY_INTEGRITY_VIOLATION` on `payload_digest_sha256` mismatch.
 - `GATE-SR21-01-04`: Concurrent `Forget` atomically scrubs undispatched Outbox payloads to `NULL` / `SUPPRESSED_FORGET_TOMBSTONE` with zero relay leakage (`I-20`).
 - `GATE-SR21-01-05`: All retention, batch-size, and CDC slot ceilings are explicitly marked `TO_VALIDATE` (`I-22`).
-- `GATE-SR21-01-06`: Pure-Architecture compliance (zero `crates/**`, zero `I-25`, authoritative Owners A–I) and `I-23`/`I-24` bilingual mirror parity pass.
+- `GATE-SR21-01-06`: Pure-Architecture compliance (zero `crates/**`, no new invariants beyond `I-24`, authoritative Owners A–I) and `I-23`/`I-24` bilingual mirror parity pass.

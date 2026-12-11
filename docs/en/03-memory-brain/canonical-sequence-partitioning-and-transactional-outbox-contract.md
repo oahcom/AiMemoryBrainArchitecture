@@ -50,9 +50,9 @@ document_metadata:
 # Canonical Sequence Partitioning and Transactional Outbox Atomicity Contract (`SR21-01`)
 
 - Source: [Canonical root contract](../../../03-memory-brain/canonical-sequence-partitioning-and-transactional-outbox-contract.md)
-- Source revision: f51b32adc36899a1af7ff2588ae00f10614c8b89
+- Source revision: 3d82962efc1f6bd6bb3b3f25406cd6a4382dc677
 - Chinese counterpart: [权威序列分区键、租户间隔离定序与同事务 Outbox 原子派发契约](../../zh-CN/03-memory-brain/canonical-sequence-partitioning-and-transactional-outbox-contract.md)
-- Status: `Under-Review` / `Unverified` (Stage-1 Pure-Arch Contract for Issue `#3514` / `SR21-01`; binds to `I-13`, `I-16`, `I-20`, `I-22`, `I-23`, `I-24`; no `I-25`).
+- Status: `Under-Review` / `Unverified` (Stage-1 Pure-Arch Contract for Issue `#3514` / `SR21-01`; binds to `I-13`, `I-16`, `I-20`, `I-22`, `I-23`, `I-24`; no new invariant beyond `I-24`).
 
 ## 1. `CanonicalSequencePartitionContract` & `TransactionalOutboxAtomicityContract`
 
