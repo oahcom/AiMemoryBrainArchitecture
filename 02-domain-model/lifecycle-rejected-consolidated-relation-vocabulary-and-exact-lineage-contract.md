@@ -50,7 +50,7 @@ document_metadata:
 # `Rejected` / `Consolidated` Lifecycle, Two-Tier Relation Vocabulary, and Exact Lineage Compaction Contract (`COG-20261209-02`)
 
 > **Status**: `Under-Review` / `Unverified` (Pure-Architecture Stage-1 Normative Contract for Issue `#3198` / `COG-20261209-02`; related umbrella `#1866` / `#1865`)
-> **Authority & Boundaries**: Complements `02-domain-model/lifecycle-model.md` and `02-domain-model/relationships-and-provenance.md` (deferred Stage-2 back-links, `DECIDED (Phase 1)` ZH sync, and duplicate `## 11.` heading deduplication for zero file collision). Binds strictly to `I-01`, `I-05`, `I-16`, `I-20`, `I-23`, `I-24`, and `A2-4`; does **not** introduce `I-25`.
+> **Authority & Boundaries**: Complements `02-domain-model/lifecycle-model.md` and `02-domain-model/relationships-and-provenance.md` (deferred Stage-2 back-links, `DECIDED (Phase 1)` ZH sync, and duplicate `## 11.` heading deduplication for zero file collision). Binds strictly to `I-01`, `I-05`, `I-16`, `I-20`, `I-23`, `I-24`, and `A2-4` within the 24 canonical invariants (`I-01..I-24`).
 
 ## 1. Frozen Lifecycle Semantics (`Rejected` & `Consolidated`)
 
