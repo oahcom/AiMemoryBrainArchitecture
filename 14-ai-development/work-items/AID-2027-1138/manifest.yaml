@@ -68,7 +68,7 @@ session_evidence:
     executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-1138/prompt-v1.md
     executed_prompt_sha256: 653721f67fa9fd2f35647e3ef88c472affb29db22a42174d362ce5522283a9de
     executed_prompt_bytes: 1472
-    executed_prompt_provenance: NOT_VERIFIED
+    executed_prompt_provenance: VERIFIED
     session_reference_status: RECORDED
     session_evidence_ref: 14-ai-development/work-items/AID-2027-1138/session-evidence.md
 prompt_file: 14-ai-development/work-items/AID-2027-1138/prompt-v1.md
@@ -77,12 +77,12 @@ prompt_bytes: 1472
 prompt_file_blob_sha: b87be10d776f031b1b85b38c0f1273392e455b35
 prompt_file_commit_sha: null
 prompt_commit_trace_initial_registration: true
-prompt_status: RECONSTRUCTED_NOT_FROZEN
-prompt_provenance: NOT_VERIFIED
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
 review:
   required: true
   status: PENDING
-  implementation_identity: gemini-rmc-executor:oahcom0831-design
+  implementation_identity: d9ddba27-44e9-49d7-a53e-f50b940bde6e
   reviewer_identity: NOT_ASSIGNED
   evidence_refs:
     - 14-ai-development/work-items/AID-2027-1138/session-evidence.md

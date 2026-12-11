@@ -81,7 +81,7 @@ def load_orphan_ref_baseline(repo_root: Path, rel_path: str = DEFAULT_ORPHAN_BAS
     """Load pinned legacy orphan aid-claims refs (<AID> <40-hex-sha>)."""
     path = repo_root / rel_path
     if not path.is_file():
-        return {}
+        raise AuthorityIncompleteError(f"ORPHAN_BASELINE_MISSING: {path}")
     entries: dict[str, str] = {}
     for raw_line in path.read_text(encoding="utf-8").splitlines():
         line = raw_line.strip()
@@ -133,7 +133,7 @@ def read_authority_a(
             continue
         aid = refname[len(prefix_slash):]
         if not AID_RE.match(aid):
-            continue
+            raise AuthorityIncompleteError(f"A_REF_INVALID_NAME: {refname}")
         fingerprint_lines.append(f"{aid}:{sha}")
         blob_spec = f"{sha}:{records_dir}/{aid}.yaml"
         show = _git(repo_root, "show", blob_spec)
@@ -235,19 +235,20 @@ def read_tree_work_items(
     return aids, tree_commit
 
 
-def _policy_sets(policy: dict[str, Any]) -> tuple[dict[int, dict[str, Any]], set[int], dict[str, str]]:
+def _policy_sets(policy: dict[str, Any]) -> tuple[dict[int, dict[str, Any]], dict[int, set[str]], dict[str, str]]:
     approved_batches: dict[int, dict[str, Any]] = {}
     for pr_key, meta in (policy.get("approved_batch_prs") or {}).items():
         approved_batches[int(pr_key)] = meta
-    pending_prs: set[int] = set()
+    pending_pr_aids: dict[int, set[str]] = defaultdict(set)
     aid_to_q: dict[str, str] = {}
     for item in policy.get("owner_adjudication_queue") or []:
         qid = str(item.get("id", ""))
+        item_aids = [str(aid) for aid in (item.get("aids") or [])]
         for pr in item.get("prs") or []:
-            pending_prs.add(int(pr))
-        for aid in item.get("aids") or []:
-            aid_to_q[str(aid)] = qid
-    return approved_batches, pending_prs, aid_to_q
+            pending_pr_aids[int(pr)].update(item_aids)
+        for aid in item_aids:
+            aid_to_q[aid] = qid
+    return approved_batches, dict(pending_pr_aids), aid_to_q
 
 
 def build_reconciliation_report(
@@ -262,7 +263,7 @@ def build_reconciliation_report(
     tree_commit: str,
 ) -> dict[str, Any]:
     """Classify all 6 Issue #1759 slices deterministically and evaluate PR-to-AID cardinality."""
-    approved_batches, pending_prs, aid_to_q = _policy_sets(policy)
+    approved_batches, pending_pr_aids, aid_to_q = _policy_sets(policy)
     max_aids_per_pr = int((policy.get("cardinality") or {}).get("default_max_aids_per_pr", 1))
 
     # Slice A: ref-only IDs (in A without B) + duplicate branch/issue & null-issue detection
@@ -350,8 +351,9 @@ def build_reconciliation_report(
             allowed_aids = sorted(approved_batches[pr].get("aids") or [])
             extra = sorted(set(aids) - set(allowed_aids))
             disposition = "APPROVED_BATCH" if not extra else "UNAPPROVED_MULTI_AID_PR"
-        elif pr in pending_prs:
-            disposition = "OWNER_DECISION_REQUIRED"
+        elif pr in pending_pr_aids:
+            extra = sorted(set(aids) - pending_pr_aids[pr])
+            disposition = "OWNER_DECISION_REQUIRED" if not extra else "UNAPPROVED_MULTI_AID_PR"
         else:
             disposition = "UNAPPROVED_MULTI_AID_PR"
         entry = {

@@ -32,6 +32,9 @@ def _init_fixture_repo(root: Path) -> Path:
     _run_git(repo, "init", "-b", "main")
     _run_git(repo, "config", "user.name", "Test Bot")
     _run_git(repo, "config", "user.email", "test@example.com")
+    baseline = repo / rec.DEFAULT_ORPHAN_BASELINE
+    baseline.parent.mkdir(parents=True, exist_ok=True)
+    baseline.write_text("# test orphan ref baseline\n", encoding="utf-8")
     return repo
 
 
@@ -318,6 +321,55 @@ class TestReconcileWorkItemClaims(unittest.TestCase):
             baseline.write_text(f"AID-2026-957 {orphan_sha}\n", encoding="utf-8")
             rc_ok = rec.main(["--repo-root", str(repo), "--policy", str(policy_path)])
             self.assertEqual(rc_ok, 0)
+
+    def test_pending_pr_with_extra_unauthorized_aid_fails_closed(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            tmp = Path(td)
+            repo = _init_fixture_repo(tmp)
+            _commit_files(repo, {"README.md": "init\n"}, "init")
+            policy_path = tmp / "policy.yaml"
+            policy_path.write_text(yaml.safe_dump(_base_policy()), encoding="utf-8")
+            b_yaml = yaml.safe_dump({
+                "schema_version": 2,
+                "claims": [
+                    {"work_item_id": "AID-2026-151", "status": "MERGED", "pull_request": 1329, "history": []},
+                    {"work_item_id": "AID-2026-174", "status": "MERGED", "pull_request": 1329, "history": []},
+                    {"work_item_id": "AID-2026-888", "status": "CLAIMED", "pull_request": 1329, "history": []},
+                ],
+            })
+            _create_orphan_ref(repo, rec.DEFAULT_B_REF, {rec.DEFAULT_B_PATH: b_yaml}, "pending-extra")
+            rc = rec.main(["--repo-root", str(repo), "--policy", str(policy_path), "--enforce-cardinality"])
+            self.assertEqual(rc, 1)
+
+    def test_fail_closed_exit_2_on_missing_orphan_baseline_or_malformed_a_ref(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            tmp = Path(td)
+            repo = _init_fixture_repo(tmp)
+            _commit_files(repo, {"README.md": "init\n"}, "init")
+            policy_path = tmp / "policy.yaml"
+            policy_path.write_text(yaml.safe_dump(_base_policy()), encoding="utf-8")
+            _create_orphan_ref(
+                repo,
+                rec.DEFAULT_B_REF,
+                {rec.DEFAULT_B_PATH: yaml.safe_dump({"schema_version": 2, "claims": []})},
+                "empty-b",
+            )
+            # Missing orphan baseline -> exit 2
+            baseline = repo / rec.DEFAULT_ORPHAN_BASELINE
+            baseline.unlink()
+            rc_missing = rec.main(["--repo-root", str(repo), "--policy", str(policy_path)])
+            self.assertEqual(rc_missing, 2)
+
+            # Restore baseline, then add malformed A-ref name -> exit 2
+            baseline.write_text("# test orphan ref baseline\n", encoding="utf-8")
+            _create_orphan_ref(
+                repo,
+                f"{rec.DEFAULT_A_PREFIX}/not-a-valid-aid",
+                {"README.md": "bad ref\n"},
+                "bad-a-ref",
+            )
+            rc_bad_ref = rec.main(["--repo-root", str(repo), "--policy", str(policy_path)])
+            self.assertEqual(rc_bad_ref, 2)
 
 if __name__ == "__main__":
     unittest.main()

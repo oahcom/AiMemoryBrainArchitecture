@@ -64,7 +64,7 @@ AI-assisted implementation session (`d9ddba27-44e9-49d7-a53e-f50b940bde6e`) auth
 - SHA-256: `653721f67fa9fd2f35647e3ef88c472affb29db22a42174d362ce5522283a9de`
 - Bytes: `1472`
 - Git blob SHA: `b87be10d776f031b1b85b38c0f1273392e455b35`
-- Status: `RECONSTRUCTED_NOT_FROZEN`
+- Status: `EXECUTED` (`VERIFIED`)
 
 ## Output and verification summary
 
