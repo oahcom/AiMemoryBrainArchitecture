@@ -45,7 +45,7 @@ document_metadata:
 - 文档 ID：DOMAIN-ENTITIES-001
 - 版本：1.0
 - 源规范：[规范性原文](../../../02-domain-model/core-entities.md)
-- 源版本： 7fb8f94c099d702dc07c4827d04664ff1740fda6
+- 源版本： aa2c0d25034c946ed8162cbf69e8b6a56b7bc9e3
 - 对应英文：[Core Domain Entities](../../en/02-domain-model/core-entities.md)
 - 状态：除非另有明确标记，否则语义为 DECIDED
 - Owner：Memory Domain Model（MB-01）
@@ -135,7 +135,7 @@ FactRevision 不可变，并权威引用一个或多个精确、不可变的 Cla
 
 Fact 不是 Verified Claim 的别名，也不是客观真理标志。
 
-**Owner 裁决 D-2（`#1160`）——严禁将 Fact 作为 Evidence 引用：** `Fact` 或 `FactRevision` 是 Brain 派生的受治理结论，MUST NOT 被任何 `Claim`、`Relation` 或其他 `FactRevision` 作为 `Evidence` 引用（以 fail-closed 硬拒绝以防止自证循环；红例 `fact_revision_citing_fact_as_evidence_rejected`）。当同一外部证明制品既被捕获为 `Evidence`（`evidence_kind=attestation`）又被表示为 `Fact` 时，两者保持独立记录，并通过 `EvidenceLinkRef` 共享按 `(issuer, artifact_digest)` 键去重的唯一规范 `EvidenceRef`（参见 `02-domain-model/epistemic-and-temporal-semantics.md` §4.3）。
+**Owner 裁决 D-2（`#1160`）——严禁将 Fact 作为 Evidence 引用：** `Fact` 或 `FactRevision` 是 Brain 派生的受治理结论，MUST NOT 被任何 `Claim`、`Relation` 或其他 `FactRevision` 作为 `Evidence` 引用（以 fail-closed 硬拒绝以防止自证循环；红例 `fact_revision_citing_fact_as_evidence_rejected`）。当同一外部证明制品既被捕获为 `Evidence`（`evidence_kind=attestation`）又被表示为 `Fact` 时，两者保持独立记录，并通过 `EvidenceLinkRef` 共享按规范化 `(canonical_issuer_id, canonical_artifact_digest)`（由输入 `(issuer, artifact_digest)` 经 `CanonicalSourceIdentity` 规范化得出）去重的唯一规范 `EvidenceRef`（参见 `02-domain-model/epistemic-and-temporal-semantics.md` §4.3）。
 
 本逻辑实体定义不批准 DDL 或物理 Schema。
 ## 6. Entity（实体）

@@ -135,7 +135,7 @@ FactRevision binds one or more exact immutable `ClaimRevisionRef` values; the V3
 
 A Fact is not a Verified Claim alias or an objective-truth flag.
 
-**Owner Decision D-2 (`#1160`) — Fact MUST NOT be cited as Evidence:** A `Fact` or `FactRevision` is a Brain-derived conclusion and MUST NOT be cited as `Evidence` by any `Claim`, `Relation`, or other `FactRevision` (hard-rejected fail-closed to prevent self-supporting cycles; red case `fact_revision_citing_fact_as_evidence_rejected`). When an external attestation artifact is captured as `Evidence` (`evidence_kind=attestation`) and also represented as a `Fact`, both remain separate records sharing the single canonical `EvidenceRef` keyed on `(issuer, artifact_digest)` via `EvidenceLinkRef` (see `02-domain-model/epistemic-and-temporal-semantics.md` §4.3).
+**Owner Decision D-2 (`#1160`) — Fact MUST NOT be cited as Evidence:** A `Fact` or `FactRevision` is a Brain-derived conclusion and MUST NOT be cited as `Evidence` by any `Claim`, `Relation`, or other `FactRevision` (hard-rejected fail-closed to prevent self-supporting cycles; red case `fact_revision_citing_fact_as_evidence_rejected`). When an external attestation artifact is captured as `Evidence` (`evidence_kind=attestation`) and also represented as a `Fact`, both remain separate records sharing the single canonical `EvidenceRef` deduplicated by canonical `(canonical_issuer_id, canonical_artifact_digest)` (derived from input `(issuer, artifact_digest)` via `CanonicalSourceIdentity`) via `EvidenceLinkRef` (see `02-domain-model/epistemic-and-temporal-semantics.md` §4.3).
 
 This logical entity definition does not approve DDL or physical Schema.
 ## 6. Entity

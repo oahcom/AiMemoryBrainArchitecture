@@ -45,7 +45,7 @@ document_metadata:
 - 文档 ID：DOMAIN-EPISTEMIC-TEMPORAL-001
 - 版本：1.0
 - 源规范：[规范性原文](../../../02-domain-model/epistemic-and-temporal-semantics.md)（双语源版本权威源；在 Owner 审批前 GOV-DOC-002 canonical_status 保持 Non-Canonical）
-- 源版本： b1e2c8b7e1820dcca064b48c0a3c5c6e4b440de8
+- 源版本： 244b4b8c393c5be1133ac4c37b981cc8b068a537
 - 对应英文：[Epistemic and Temporal Semantics](../../en/02-domain-model/epistemic-and-temporal-semantics.md)
 - 状态：核心概念区分为 DECIDED；`COG-20261209-01`（Issue `#3197`，待审批及独立运行时验证）
 - Owner：Memory Domain Model（MB-01；Owner B）
@@ -137,7 +137,7 @@ stateDiagram-v2
 - **`evidence_kind=attestation` 的外部来源域：** `evidence_kind=attestation` 表示在 Brain 治理边界之外由外部签发或捕获的证明制品（如证书、签名声明、传感器捕获或签名日志），其真值不由 Brain 计算。其来源域 MUST 为外部，并 MUST 携带 `issuer` 身份与 `artifact_digest`（与 `02-domain-model/core-entities.md` §8 中的 `CanonicalSourceIdentity` 保持一致）。
 - **按派生关系严格区分：** `Evidence` 是被提交的外部输入（外部证明或捕获材料）；`Fact` / `FactRevision` 是 Brain 经由授权 `Resolution` 派生出的独立受治理结论（Brain 内部 Attestation）。外部 attestation 是**关于某事的证据**，而 `Fact` 是**针对某事的结论**。同一外部制品同时承担两种角色时，MUST 保持两条独立记录（`Evidence` 与 `Fact`/`FactRevision`）。
 - **严禁将 `Fact` / `FactRevision` 作为 `Evidence` 引用（硬拒绝）：** 任何 `Claim`、`Relation` 或其他 `FactRevision` 均 MUST NOT 将 `Fact` 或 `FactRevision` 作为 `Evidence` 引用（无论是作为 `Evidence.source_ref` 还是通过 `EvidenceLink`）。任何此类尝试均 MUST 以 fail-closed 硬拒绝（而非仅作不建议），因为 `Fact` 派生自 `Evidence`，引用 `Fact` 作为 `Evidence` 会形成自证循环（`fact_revision_citing_fact_as_evidence_rejected`）。若某外部证明制品已被捕获为 `Evidence` 并支撑某 `Fact`，下游引用 MUST 通过 `EvidenceLink` 指向该 `EvidenceRef`，绝不指向该 `Fact` 或 `FactRevision`。
-- **单一 `EvidenceRef` 去重：** 同一外部证明制品被捕获为 `Evidence` 时，MUST 按 `(issuer, artifact_digest)` 键去重并解析为唯一规范 `EvidenceRef`（`duplicate_external_attestation_yields_one_evidence_ref`）。基于该外部证明构建 `Fact` 时，`FactRevision` 通过 `EvidenceLinkRef` 引用同一个 `EvidenceRef`，Brain 与下游消费者均不得重复捕获为冗余 `EvidenceRef`。
+- **单一 `EvidenceRef` 去重：** 同一外部证明制品被捕获为 `Evidence` 时，MUST 按规范化 `(canonical_issuer_id, canonical_artifact_digest)`（由输入 `(issuer, artifact_digest)` 经 `CanonicalSourceIdentity` 规范化得出）去重并解析为唯一规范 `EvidenceRef`（`duplicate_external_attestation_yields_one_evidence_ref`）。基于该外部证明构建 `Fact` 时，`FactRevision` 通过 `EvidenceLinkRef` 引用同一个 `EvidenceRef`，Brain 与下游消费者均不得重复捕获为冗余 `EvidenceRef`。
 - **按主体授权与来源级 Forget/撤回边界：** 按请求主体/Scope 的访问授权（Owner I 权威，`09-security-governance/scope-and-revocation-policy.md`）在读取/查询时独立裁决；单一主体的 `DENY` 或按主体权限收回 MUST NOT 修改全局 `Evidence.availability_state`，亦不得使其他已授权主体的 `Fact` 失效。与之相对，来源级 `Forget`、外部 attestation 撤回或依据 Owner I 撤回契约执行的显式全局撤回，会更新该唯一共享记录的 `Evidence.availability_state`，并按 `02-domain-model/core-entities.md` §8 与 `02-domain-model/relationships-and-provenance.md` §12.3.1 的 `EvidenceLink` 支撑资格丧失规则传播至所有引用该记录的 `Fact`，不混淆 `Evidence` 与 `Fact` 身份，也不允许历史血缘授权披露已遗忘内容。
 
 ## 5. 时间模型
@@ -217,7 +217,7 @@ stateDiagram-v2
 - **GATE-EPI-01 — Schema 与字段归属：** 拒绝 `EvidenceAssessment.role`，拒绝 `HIGH | MODERATE | LOW | INSUFFICIENT` 之外的非 GRADE `strength_tier`，并强制 `EvidenceLink.role` 为唯一证据角色字段。
 - **GATE-EPI-02 — 时间代数：** 确定性性质/边界测试覆盖四端点 `TimeValue` 顺序、退化 `[t, t)` 拒绝、时区模式一致性、`±14h` `FLOATING_UNKNOWN` 边界（拒绝 UTC/单点强制转换）、未知边界及 `evaluate_temporal_overlap` 全部四种结果。
 - **GATE-EPI-03 — 追加式事件与校准语义：** 重放测试证明撤回不可变、幂等重试去重（及冲突载荷 `operation_id` 的 fail-closed 拒绝）、`ReinstatementLink` 强制 `SUPERSEDES_RETRACTION`、权威单调性（`>=`）、不自动复活 `FactOutcome::Revoked`（`OWNER-DECISION-FACT-RETRACTION-001`）、无 `[t2, t3)` 时间泄漏，以及 `calibration_status != CALIBRATED` 时 `calibrated_probability == null`（仅在 `CALIBRATED` 时为 `[0, 1]` 内有限实数）。
-- **GATE-EPI-04 — Evidence `attestation` 与规范 `Fact` 边界（Owner 裁决 D-2，`#1160`）：** fail-closed 拒绝测试证明 `fact_revision_citing_fact_as_evidence_rejected`（将任何 `Fact`/`FactRevision` 作为 `Evidence` 引用时直接硬拒绝，杜绝自证循环）与 `duplicate_external_attestation_yields_one_evidence_ref`（按 `(issuer, artifact_digest)` 捕获同一外部证明制品时仅产生唯一共享 `EvidenceRef`，供 `FactRevision` 通过 `EvidenceLinkRef` 引用）。
+- **GATE-EPI-04 — Evidence `attestation` 与规范 `Fact` 边界（Owner 裁决 D-2，`#1160`）：** fail-closed 拒绝测试证明 `fact_revision_citing_fact_as_evidence_rejected`（将任何 `Fact`/`FactRevision` 作为 `Evidence` 引用时直接硬拒绝，杜绝自证循环）与 `duplicate_external_attestation_yields_one_evidence_ref`（捕获同一外部证明制品——含归并至同一 `CanonicalSourceIdentity` 规范键 `(canonical_issuer_id, canonical_artifact_digest)` 的签发方别名或非规范摘要编码——时仅产生唯一共享 `EvidenceRef`，供 `FactRevision` 通过 `EvidenceLinkRef` 引用）。
 
 ## 12. 开放决策与接口
 

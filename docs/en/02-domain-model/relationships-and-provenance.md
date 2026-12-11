@@ -45,7 +45,7 @@ document_metadata:
 - Document ID: DOMAIN-REL-PROV-001
 - Version: 1.0
 - Source: [Normative source specification](../../../02-domain-model/relationships-and-provenance.md)
-- Source revision: 751fe3dcfe9525df1a950788134e877f3b755851
+- Source revision: e4927c2fb03e8ef440eab5dedfdf679cf7428137
 - Chinese counterpart: [关系与来源链模型](../../zh-CN/02-domain-model/relationships-and-provenance.md)
 - Status: Core semantics, two-tier SemVer relation vocabulary, GRADE `EvidenceStrengthTier` orthogonality, and exact non-probabilistic lineage compaction DECIDED (Phase 1 / `COG-20261209-02`); full canonical graph representation/persistence/traversal OPEN (Phase 2)
 - Owner: Memory Domain Model, with Evidence & Provenance and Entity/Relationship Managers executing the contracts
@@ -124,7 +124,7 @@ Historical `Evidence.evidential_role` values are migration hints only. They MUST
 
 One Evidence can be associated with multiple Claims through distinct EvidenceLink records. Each EvidenceLink independently records the role applicable to its exact target; role and strength MUST NOT be inferred from the Evidence record itself.
 
-**DECIDED (Owner Decision D-2, `#1160`):** `evidence_kind=attestation` represents an externally issued or captured artifact produced outside Brain's governance carrying `issuer` and `artifact_digest`, distinct from Brain-derived `Fact`/`FactRevision`. One external attestation artifact captured as `Evidence` MUST resolve to a single canonical `EvidenceRef` keyed on `(issuer, artifact_digest)` (`duplicate_external_attestation_yields_one_evidence_ref`) so that any `Fact` built on it links to that same `EvidenceRef` via `EvidenceLinkRef` without duplicate capture.
+**DECIDED (Owner Decision D-2, `#1160`):** `evidence_kind=attestation` represents an externally issued or captured artifact produced outside Brain's governance carrying `issuer` and `artifact_digest`, distinct from Brain-derived `Fact`/`FactRevision`. One external attestation artifact captured as `Evidence` MUST resolve to a single canonical `EvidenceRef` deduplicated by canonical `(canonical_issuer_id, canonical_artifact_digest)` (derived from input `(issuer, artifact_digest)` via `CanonicalSourceIdentity`; `duplicate_external_attestation_yields_one_evidence_ref`) so that any `Fact` built on it links to that same `EvidenceRef` via `EvidenceLinkRef` without duplicate capture.
 
 **DECIDED:** Evidence is not a truth score. A locator to mutable external URL is not guaranteed durable evidence. If source retention is prohibited or source unavailable, preserve permitted metadata and mark availability accurately.
 
@@ -171,7 +171,7 @@ FactRevision MUST authoritatively reference one or more exact ClaimRevisionRef, 
 
 A relationship between FactRevision and ClaimRevision is an explicit governed reference, not an implicit current-head relationship.
 
-**DECIDED (Owner Decision D-2, `#1160`) — Acyclic Fact-to-Evidence boundary:** A `Fact` or `FactRevision` MUST NOT be cited as `Evidence` (neither via `Evidence.source_ref` nor `EvidenceLink`) by another `FactRevision`, `Claim`, or `Relation`; any such attempt MUST be hard-rejected fail-closed (`fact_revision_citing_fact_as_evidence_rejected`), keeping `FactRevision -> EvidenceLink -> Evidence` strictly acyclic. Dependency traversal treats each external attestation `EvidenceRef` (deduplicated by `(issuer, artifact_digest)`) as a shared source leaf. Per-principal access authorization (`DENY` or single-principal revocation under Owner I's `09-security-governance/scope-and-revocation-policy.md`) is enforced per caller at read time and MUST NOT mutate global `Evidence.availability_state` or invalidate other authorized principals' `Fact` records; only source-level `Forget`, external attestation withdrawal, or explicitly governed global revocation updates `Evidence.availability_state` and propagates via §12.3.1 support-eligibility-loss rules.
+**DECIDED (Owner Decision D-2, `#1160`) — Acyclic Fact-to-Evidence boundary:** A `Fact` or `FactRevision` MUST NOT be cited as `Evidence` (neither via `Evidence.source_ref` nor `EvidenceLink`) by another `FactRevision`, `Claim`, or `Relation`; any such attempt MUST be hard-rejected fail-closed (`fact_revision_citing_fact_as_evidence_rejected`), keeping `FactRevision -> EvidenceLink -> Evidence` strictly acyclic. Dependency traversal treats each external attestation `EvidenceRef` (deduplicated by canonical `(canonical_issuer_id, canonical_artifact_digest)` via `CanonicalSourceIdentity`) as a shared source leaf. Per-principal access authorization (`DENY` or single-principal revocation under Owner I's `09-security-governance/scope-and-revocation-policy.md`) is enforced per caller at read time and MUST NOT mutate global `Evidence.availability_state` or invalidate other authorized principals' `Fact` records; only source-level `Forget`, external attestation withdrawal, or explicitly governed global revocation updates `Evidence.availability_state` and propagates via §12.3.1 support-eligibility-loss rules.
 
 Forget dependency discovery MUST traverse these references and their registered derivatives.
 

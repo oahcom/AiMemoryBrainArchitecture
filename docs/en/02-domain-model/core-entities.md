@@ -45,7 +45,7 @@ document_metadata:
 - Document ID: DOMAIN-ENTITIES-001
 - Version: 1.0
 - Source: [Normative source specification](../../../02-domain-model/core-entities.md)
-- Source revision: 7fb8f94c099d702dc07c4827d04664ff1740fda6
+- Source revision: aa2c0d25034c946ed8162cbf69e8b6a56b7bc9e3
 - Chinese counterpart: [核心领域实体](../../zh-CN/02-domain-model/core-entities.md)
 - Status: DECIDED semantics unless explicitly marked otherwise
 - Owner: Memory Domain Model (MB-01)
@@ -135,7 +135,7 @@ FactRevision is immutable and authoritatively references one or more exact immut
 
 A Fact is not a Verified Claim alias or an objective-truth flag.
 
-**Owner Decision D-2 (`#1160`) — Fact MUST NOT be cited as Evidence:** A `Fact` or `FactRevision` is a Brain-derived conclusion and MUST NOT be cited as `Evidence` by any `Claim`, `Relation`, or other `FactRevision` (hard-rejected fail-closed to prevent self-supporting cycles; red case `fact_revision_citing_fact_as_evidence_rejected`). When an external attestation artifact is captured as `Evidence` (`evidence_kind=attestation`) and also represented as a `Fact`, both remain separate records sharing the single canonical `EvidenceRef` keyed on `(issuer, artifact_digest)` via `EvidenceLinkRef` (see `02-domain-model/epistemic-and-temporal-semantics.md` §4.3).
+**Owner Decision D-2 (`#1160`) — Fact MUST NOT be cited as Evidence:** A `Fact` or `FactRevision` is a Brain-derived conclusion and MUST NOT be cited as `Evidence` by any `Claim`, `Relation`, or other `FactRevision` (hard-rejected fail-closed to prevent self-supporting cycles; red case `fact_revision_citing_fact_as_evidence_rejected`). When an external attestation artifact is captured as `Evidence` (`evidence_kind=attestation`) and also represented as a `Fact`, both remain separate records sharing the single canonical `EvidenceRef` deduplicated by canonical `(canonical_issuer_id, canonical_artifact_digest)` (derived from input `(issuer, artifact_digest)` via `CanonicalSourceIdentity`) via `EvidenceLinkRef` (see `02-domain-model/epistemic-and-temporal-semantics.md` §4.3).
 
 This logical entity definition does not approve DDL or physical Schema.
 ## 6. Entity
