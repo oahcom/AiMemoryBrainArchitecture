@@ -90,15 +90,52 @@ jobs:
           ref: ${{ steps.pr_meta.outputs.base_sha || github.sha }}
           persist-credentials: false
 
+      - name: Detect trusted validator availability on base commit
+        id: base_check
+        run: |
+          if [ -f "scripts/ci/fast_track/owner_ack_validator.py" ] && [ -f "tests/ci/fast_track/test_owner_ack_validator.py" ]; then
+            echo "validator_on_base=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "validator_on_base=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Run Fast-Track unit tests
+        if: steps.base_check.outputs.validator_on_base == 'true'
         run: |
           python3 -m unittest \
             tests.ci.fast_track.test_path_owner_resolver \
             tests.ci.fast_track.test_owner_ack_validator \
             -v
 
+      # Bootstrap-only path: when the PR base branch does not yet contain the
+      # fast-track validator (i.e. the bootstrap PR introducing it), check out
+      # the PR head into an isolated directory solely to execute unit tests.
+      # Live Owner ACK evaluation remains disabled (P1-7 fail-closed) until the
+      # validator is merged onto the trusted base branch.
+      - name: Check out PR head for bootstrap unit tests only
+        if: steps.base_check.outputs.validator_on_base != 'true'
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          path: _bootstrap_head
+          persist-credentials: false
+
+      - name: Run Fast-Track unit tests (bootstrap PR head)
+        if: steps.base_check.outputs.validator_on_base != 'true'
+        working-directory: _bootstrap_head
+        run: |
+          python3 -m unittest \
+            tests.ci.fast_track.test_path_owner_resolver \
+            tests.ci.fast_track.test_owner_ack_validator \
+            -v
+
+      - name: Skip live Owner ACK evaluation during bootstrap (P1-7)
+        if: steps.base_check.outputs.validator_on_base != 'true'
+        run: |
+          echo "Bootstrap mode: scripts/ci/fast_track/owner_ack_validator.py is not yet on base commit; unit tests passed on PR head while live Owner ACK verdict remains disabled per P1-7."
+
       - name: Run Owner ACK validator and update idempotent PR status comment
-        if: steps.pr_meta.outputs.is_release == 'true' && steps.pr_meta.outputs.pr_number != ''
+        if: steps.base_check.outputs.validator_on_base == 'true' && steps.pr_meta.outputs.is_release == 'true' && steps.pr_meta.outputs.pr_number != ''
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_REPOSITORY: ${{ github.repository }}
@@ -111,7 +148,7 @@ jobs:
             --post-comment
 
       - name: Upload verdict artifact
-        if: steps.pr_meta.outputs.is_release == 'true' && steps.pr_meta.outputs.pr_number != ''
+        if: steps.base_check.outputs.validator_on_base == 'true' && steps.pr_meta.outputs.is_release == 'true' && steps.pr_meta.outputs.pr_number != ''
         uses: actions/upload-artifact@v4
         with:
           name: fast-track-owner-ack-verdict
