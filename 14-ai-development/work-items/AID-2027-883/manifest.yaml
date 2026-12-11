@@ -1,0 +1,94 @@
+work_item_id: AID-2027-883
+title: "fix(ci): re-pin drifted system-quality-attributes.md citations in AID-2026-345 carrier-data.yaml"
+class: INFRA
+risk: UNASSESSED
+risk_rationale: >-
+  Re-pins two drifted line numbers (239 -> 249 and 253 -> 265) in
+  14-ai-development/work-items/AID-2026-345/carrier-data.yaml so
+  tests/session_evidence/test_aid_2026_345_carriers.py passes against current
+  01-system-architecture/system-quality-attributes.md on release/2026-12-10.
+  Does not modify crates/**, 00-governance/**, or 14-ai-development/work-items/INDEX.md.
+  No human Owner risk assessment is recorded.
+status: IN_PROGRESS
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: >-
+  User-authorized P0 CI self-test citation re-pin targeting release/2026-12-10.
+
+date: "2026-12-10"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: release/2026-12-10
+
+scope:
+  objective: >-
+    Unblock the repo-wide Session Evidence self-test (base) CI failure on
+    release/2026-12-10 by re-pinning two drifted line citations in
+    14-ai-development/work-items/AID-2026-345/carrier-data.yaml.
+  in_scope:
+    - "14-ai-development/work-items/AID-2026-345/carrier-data.yaml"
+    - "14-ai-development/work-items/AID-2027-883/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-883/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-883/session-evidence.md"
+  out_of_scope:
+    - "Modifying crates/**, 00-governance/**, or 14-ai-development/work-items/INDEX.md."
+    - "Altering normative architecture text in 01-system-architecture/system-quality-attributes.md."
+  acceptance_criteria:
+    - "python3 -m unittest discover -s tests/session_evidence -p 'test_*.py' passes with 0 failures."
+    - "AID-2027-883 has a create-only claim ref bound to PR #3874."
+    - "All local manifest schema, documentation links, and session identity checks pass."
+
+evidence:
+  record: "14-ai-development/work-items/AID-2027-883/session-evidence.md"
+  prompt: "14-ai-development/work-items/AID-2027-883/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2027-883/session-evidence.md"
+
+documentation:
+  - path: "01-system-architecture/system-quality-attributes.md"
+    relationship: reference
+
+session_evidence:
+  - role: implementation_authoring
+    issue_refs: []
+    implementing_ai_session: "NOT_AVAILABLE"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-883/prompt-v1.md"
+    executed_prompt_sha256: "71132b645a55c49bf2cb180ca316dfc77d7ca7d50a7b02b65c00923a342929eb"
+    executed_prompt_bytes: 817
+    executed_prompt_provenance: "VERIFIED"
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-883/session-evidence.md"
+
+prompt_file: "14-ai-development/work-items/AID-2027-883/prompt-v1.md"
+prompt_sha256: "71132b645a55c49bf2cb180ca316dfc77d7ca7d50a7b02b65c00923a342929eb"
+prompt_bytes: 817
+prompt_file_blob_sha: "d3a54c20601488fa802dfd2339bae613db309bb4"
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    Re-pinned R-09 citations in 14-ai-development/work-items/AID-2026-345/carrier-data.yaml
+    from lines 239 and 253 to lines 249 and 265 to match the current
+    01-system-architecture/system-quality-attributes.md on release/2026-12-10.
+  files_changed:
+    - "14-ai-development/work-items/AID-2026-345/carrier-data.yaml"
+    - "14-ai-development/work-items/AID-2027-883/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-883/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-883/session-evidence.md"
+  tests:
+    - "python3 -m unittest discover -s tests/session_evidence -p 'test_*.py'"
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
