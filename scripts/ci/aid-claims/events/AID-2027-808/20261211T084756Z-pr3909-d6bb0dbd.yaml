@@ -1,0 +1,12 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261211T084756Z-pr3909-d6bb0dbd
+work_item_id: AID-2027-808
+actor: oahcom
+created_at: '2026-12-11T08:47:56Z'
+reason: 'Rollup PR #3909 absorbs closed predecessor PR claim (Track CH27)'
+related_pr: 3909
+claim_ref_sha: 0605642d4d182076b562638e37fd8c91c9345d28
+issue_number: 3515
+source_branch: docs/issue-3515-sr21-02-delta-retention-snapshot-fallback-contract
+repository: oahcom/AiMemoryBrainArchitecture
