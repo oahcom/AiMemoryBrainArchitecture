@@ -43,10 +43,10 @@ documentation:
     blob_sha: "819dd044002389fe5bdc22e879e08fb57541a16f"
   - path: "08-bmcp-protocol/version-release-and-supersession-rule.en.md"
     relationship: design
-    blob_sha: "5c19d59543086a1f2fc6012a5d4a43567d449335"
+    blob_sha: "89789d95ae9a9fa51173c2964f27bb4a4f0dbd22"
   - path: "08-bmcp-protocol/version-release-and-supersession-rule.md"
     relationship: design
-    blob_sha: "aee89958fda85168c0136caa5c99f3fd4a2f60ab"
+    blob_sha: "8e31fc98e793e4da6ea8ec88358dfa18bdaf4008"
   - path: "13-engineering-decisions/adr/ADR-TEC-007.en.md"
     relationship: design
     blob_sha: "fc318a5603b884b87575cf97859c92038182ddde"

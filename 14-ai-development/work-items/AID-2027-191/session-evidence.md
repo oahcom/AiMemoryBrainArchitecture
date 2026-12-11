@@ -16,7 +16,7 @@ document_metadata:
         - "14-ai-development/work-items/AID-2027-191/manifest.yaml"
       revocation: null
     evidence_verification:
-      verification_status: VERIFIED_LOCAL_SNAPSHOT
+      verification_status: Unverified
       last_verified_date: "2026-12-10"
       last_verification_note: "Worker-session provenance for PR #3467 (AID-2027-191)."
     usage_status: Active
