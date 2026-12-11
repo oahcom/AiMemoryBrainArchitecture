@@ -196,9 +196,27 @@ Phase 1 的认知状态为：Observed、Reported、Inferred、Verified、Dispute
 
 Entity 是具有身份的指代对象。
 
-必须具有：entity_id、scope、entity_type、稳定身份元数据；可选 canonical label 和 aliases。
+必须具有：`entity_id`、`scope`、`entity_type`、`identity_status`、稳定身份元数据、`identity_evidence_refs`（按 `#1116` 为每条 Entity 身份修订的必填字段）；可选 canonical label 和 aliases。
 
 单次文本 mention、字符串或 embedding 本身不是 Entity。
+
+**DECIDED（Owner 裁决，Issue `#1167` — Entity 身份状态转换与历史引用解析）：**
+- **带修订与证据的身份断言：** 统一对齐 `#1108`/`#1112`/`#1115`/`#1116`，每个 `Entity` 均具有带修订版本与证据支撑的身份断言；`identity_evidence_refs` 是每条 Entity 身份修订上的必填非空字段。
+- **允许与禁止的状态转换（fail-closed）：** 五个规范身份状态为 `Provisional`、`Resolved`、`Merged`、`Split`、`Retired`。唯一允许的状态转换仅为：
+  - `Provisional → Resolved`
+  - `Resolved → Merged`
+  - `Resolved → Split`
+  - `Resolved → Retired`
+  其余所有转换 MUST 按 fail-closed 硬性拒绝，包括离开任一终态（`Merged`、`Split`、`Retired`）以及直接执行 `Provisional → Merged`（`provisional_entity_cannot_be_merge_source`）。
+- **按状态区分的服务语义：**
+  - `Provisional`：可读且可参与排序，但**不可作为权威关联键（NOT authoritative for joins）**（MUST NOT 用作权威 Join 键或合并源实体）。
+  - `Resolved`：权威状态，可用于常规服务、权威关联以及授权的 Merge/Split/Retire 源转换。
+  - `Merged`：通过显式重定向边（redirect edge）重定向至存活的 `Entity`。
+  - `Split`：仅能通过显式 `predecessor → successor` 血缘边解析（严禁隐式选择默认后继）。
+  - `Retired`：不在常规查询中对外提供服务，但仍须保留按历史引用可解析的能力以支撑审计与来源追溯。
+- **强制转换前置条件：** 每次允许的状态转换 MUST 记录非空 `identity_evidence_refs`、显式转换原因（`reason`）、已授权操作主体（`actor`），并通过 `Scope`/Permission 鉴权校验。
+- **仅重定向、严禁改写历史（`entity_merge_redirects_without_rewriting_history`）：** 在 `Resolved → Merged` 时，指向被合并旧 `entity_id` 的引用通过不可变重定向边解析到存活 `Entity`；已提交 `Memory Version`、`Claim`、`Relation` 与来源记录中的历史引用 MUST NEVER 被改写。在 `Resolved → Split` 时，写入显式 `predecessor → successor` 边并仅通过这些显式边完成解析（与 `02-domain-model/claim-identity-classification-and-entity-merge-split-lineage-contract.md` 一致）。
+- **禁止原地恢复（No reinstatement）：** `Retired` 身份 MUST NEVER 原地复活（硬性拒绝 `Retired → Resolved` 或 `Retired → Provisional`）。已退役指代对象若需回归，MUST 创建携带指向原退役前驱显式血缘的新 `Entity` 身份。
 
 ### 3.6 Relation
 

@@ -45,7 +45,7 @@ document_metadata:
 - Document ID: DOMAIN-ENTITIES-001
 - Version: 1.0
 - Source: [Normative source specification](../../../02-domain-model/core-entities.md)
-- Source revision: ae1429c4743cb14b7520931f94808858e93d7305
+- Source revision: 8f6b70c2cef3daf33ff2945c8e9a68f5b52a0b5c
 - Chinese counterpart: [核心领域实体](../../zh-CN/02-domain-model/core-entities.md)
 - Status: DECIDED semantics unless explicitly marked otherwise
 - Owner: Memory Domain Model (MB-01)
@@ -152,7 +152,7 @@ This logical entity definition does not approve DDL or physical Schema.
 | merged_into_entity_id | OpaqueId, nullable | Required when merged |
 | identity_evidence_refs | OpaqueId[], required | Resolution evidence or provisional reason |
 
-Same label does not prove same identity. Merge/split preserves redirects, history, and auditable reference migration.
+Same label does not prove same identity. Per Owner Decision (`#1167`, normative matrix in `02-domain-model/domain-model-overview.md` §3.5), `identity_evidence_refs` is a required non-empty field on every Entity identity revision (`#1116`); only `Provisional → Resolved`, `Resolved → Merged`, `Resolved → Split`, and `Resolved → Retired` are permitted (leaving `Merged`/`Split`/`Retired` and `Provisional → Merged` are hard-rejected, `provisional_entity_cannot_be_merge_source`). `Provisional` is readable/rankable but NOT authoritative for joins; `Resolved` is authoritative; `Merged` resolves via immutable redirect edge without rewriting historical references (`entity_merge_redirects_without_rewriting_history`); `Split` resolves only via explicit `predecessor → successor` edges; `Retired` is not served in ordinary queries, remains historically resolvable, and cannot be reinstated in place (returning requires a new `Entity` identity with lineage).
 
 ## 7. Relation
 

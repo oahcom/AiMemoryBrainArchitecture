@@ -188,9 +188,27 @@ Phase 1 epistemic statuses: Observed, Reported, Inferred, Verified, Disputed, Re
 ### 3.5 Entity
 Entity is an identity-bearing referent.
 
-Required semantics: entity_id, scope, entity_type, stable identity metadata, optional canonical label and aliases.
+Required semantics: `entity_id`, `scope`, `entity_type`, `identity_status`, stable identity metadata, `identity_evidence_refs` (required on every Entity identity revision per `#1116`), optional canonical label and aliases.
 
 A mention, string occurrence, or embedding is not an Entity by itself.
+
+**DECIDED (Owner Decision, Issue `#1167` — Entity Identity Status Transitions & Historical Reference Resolution):**
+- **Identity assertions with revision and evidence:** Reconciling `#1108`/`#1112`/`#1115`/`#1116`, every `Entity` carries versioned identity assertions backed by evidence; `identity_evidence_refs` is a required non-empty field on each Entity identity revision.
+- **Allowed vs. forbidden state transitions (fail-closed):** The five canonical identity statuses are `Provisional`, `Resolved`, `Merged`, `Split`, and `Retired`. The ONLY allowed transitions are:
+  - `Provisional → Resolved`
+  - `Resolved → Merged`
+  - `Resolved → Split`
+  - `Resolved → Retired`
+  All other transitions MUST be rejected fail-closed, including leaving any terminal state (`Merged`, `Split`, `Retired`) and any direct `Provisional → Merged` transition (`provisional_entity_cannot_be_merge_source`).
+- **Serving semantics by status:**
+  - `Provisional`: readable and rankable, **NOT authoritative for joins** (MUST NOT serve as an authoritative join key or merge source).
+  - `Resolved`: authoritative for serving, joins, and authorized merge/split/retire transitions.
+  - `Merged`: redirects to the surviving `Entity` via explicit redirect edge.
+  - `Split`: resolves ONLY through explicit `predecessor → successor` lineage edges (never by implicit default successor selection).
+  - `Retired`: not served in ordinary queries, while remaining resolvable by historical reference for audit and provenance.
+- **Mandatory transition prerequisites:** Every allowed transition MUST record non-empty `identity_evidence_refs`, explicit transition `reason`, authorized `actor`, and verified `Scope`/Permission authorization.
+- **Redirect, never rewrite (`entity_merge_redirects_without_rewriting_history`):** On `Resolved → Merged`, references to the merged `entity_id` resolve via an immutable redirect edge to the surviving `Entity`; historical references inside committed `Memory Version`, `Claim`, `Relation`, and provenance records MUST NEVER be rewritten. On `Resolved → Split`, explicit `predecessor → successor` edges are recorded and resolution proceeds exclusively through them (consistent with `02-domain-model/claim-identity-classification-and-entity-merge-split-lineage-contract.md`).
+- **No in-place reinstatement:** A `Retired` identity MUST NEVER be resurrected in place (`Retired → Resolved` or `Retired → Provisional` is hard-rejected). Returning a retired referent MUST create a new `Entity` identity with explicit provenance/lineage referencing the retired predecessor.
 
 ### 3.6 Relation
 Relation is a typed association.

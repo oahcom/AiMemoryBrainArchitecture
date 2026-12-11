@@ -45,7 +45,7 @@ document_metadata:
 - 文档 ID：DOMAIN-ENTITIES-001
 - 版本：1.0
 - 源规范：[规范性原文](../../../02-domain-model/core-entities.md)
-- 源版本： ae1429c4743cb14b7520931f94808858e93d7305
+- 源版本： 8f6b70c2cef3daf33ff2945c8e9a68f5b52a0b5c
 - 对应英文：[Core Domain Entities](../../en/02-domain-model/core-entities.md)
 - 状态：除非另有明确标记，否则语义为 DECIDED
 - Owner：Memory Domain Model（MB-01）
@@ -152,7 +152,7 @@ Fact 不是 Verified Claim 的别名，也不是客观真理标志。
 | merged_into_entity_id | OpaqueId，可空 | 合并时必填 |
 | identity_evidence_refs | OpaqueId[]，必填 | 身份解析证据或暂定原因 |
 
-名称相同不能证明身份相同。Merge/Split 必须保留 Redirect、历史和可审计的引用迁移记录。
+名称相同不能证明身份相同。依据 Owner 裁决（`#1167`，规范矩阵见 `02-domain-model/domain-model-overview.md` §3.5），`identity_evidence_refs` 为每条 Entity 身份修订上的必填非空字段（`#1116`）；仅允许 `Provisional → Resolved`、`Resolved → Merged`、`Resolved → Split`、`Resolved → Retired`（离开 `Merged`/`Split`/`Retired` 终态以及 `Provisional → Merged` 均硬性拒绝，`provisional_entity_cannot_be_merge_source`）。`Provisional` 可读可排序但不可作为权威关联键；`Resolved` 为权威状态；`Merged` 通过不可变重定向边解析且严禁改写历史引用（`entity_merge_redirects_without_rewriting_history`）；`Split` 仅通过显式 `predecessor → successor` 边解析；`Retired` 不在常规查询中提供服务、保留历史引用可解析性且禁止原地恢复（回归须创建带血缘的新 `Entity` 身份）。
 
 ## 7. Relation（关系）
 

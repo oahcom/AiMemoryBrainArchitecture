@@ -1,0 +1,118 @@
+work_item_id: AID-2027-1075
+title: 'docs(domain-model): define Entity identity status transitions and historical reference resolution (#1167)'
+class: DOC
+risk: UNASSESSED
+risk_rationale: 'Pure-architecture normative documentation revision recording Owner Decision for Issue #1167 across 02-domain-model and EN/ZH-CN mirrors; zero edits to crates/** or INDEX.md. No human Owner risk assessment is recorded.'
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: 'Wave 3 Slot 2 convergence for Issue #1167 targeting release/2026-12-12.'
+date: '2026-12-12'
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: release/2026-12-12
+base_commit_sha: c72d25639571977d978ce85e9683b10e2ee5b4bd
+scope:
+  objective: 'Record Owner Decision defining Entity identity status transitions, serving semantics, redirect-without-rewrite merge/split resolution, and no-reinstatement rules across 02-domain-model and EN/ZH-CN mirrors (#1167).'
+  in_scope:
+    - 02-domain-model/domain-model-overview.md
+    - docs/en/02-domain-model/domain-model-overview.md
+    - docs/zh-CN/02-domain-model/domain-model-overview.md
+    - 02-domain-model/core-entities.md
+    - docs/en/02-domain-model/core-entities.md
+    - docs/zh-CN/02-domain-model/core-entities.md
+    - 02-domain-model/lifecycle-model.md
+    - docs/en/02-domain-model/lifecycle-model.md
+    - docs/zh-CN/02-domain-model/lifecycle-model.md
+    - 14-ai-development/work-items/AID-2027-1075/manifest.yaml
+    - 14-ai-development/work-items/AID-2027-1075/prompt-v1.md
+    - 14-ai-development/work-items/AID-2027-1075/session-evidence.md
+  out_of_scope:
+    - Modifying crates/** or 14-ai-development/work-items/INDEX.md.
+    - Unlocking or merging directly into main.
+  acceptance_criteria:
+    - 'AID-2027-1075 has a create-only A claim ref and origin/work-item-claims projection bound to Issue #1167.'
+    - 'Owner Decision for Issue #1167 is normatively recorded in domain-model-overview.md §3.5 and reconciled in core-entities.md §6, lifecycle-model.md §6, and all EN/ZH-CN mirrors.'
+    - 'All PR paths are explicitly declared in manifest.yaml and pass local governance, bilingual, source-revision, and hygiene validators with 0 self-violations.'
+evidence:
+  record: 14-ai-development/work-items/AID-2027-1075/session-evidence.md
+  prompt: 14-ai-development/work-items/AID-2027-1075/prompt-v1.md
+  session: 14-ai-development/work-items/AID-2027-1075/session-evidence.md
+  implementation: NOT_APPLICABLE
+documentation:
+  - path: 02-domain-model/domain-model-overview.md
+    relationship: design
+  - path: docs/en/02-domain-model/domain-model-overview.md
+    relationship: reference
+  - path: docs/zh-CN/02-domain-model/domain-model-overview.md
+    relationship: reference
+  - path: 02-domain-model/core-entities.md
+    relationship: design
+  - path: docs/en/02-domain-model/core-entities.md
+    relationship: reference
+  - path: docs/zh-CN/02-domain-model/core-entities.md
+    relationship: reference
+  - path: 02-domain-model/lifecycle-model.md
+    relationship: design
+  - path: docs/en/02-domain-model/lifecycle-model.md
+    relationship: reference
+  - path: docs/zh-CN/02-domain-model/lifecycle-model.md
+    relationship: reference
+  - path: 14-ai-development/work-items/AID-2027-1075/manifest.yaml
+    relationship: evidence
+  - path: 14-ai-development/work-items/AID-2027-1075/prompt-v1.md
+    relationship: reference
+  - path: 14-ai-development/work-items/AID-2027-1075/session-evidence.md
+    relationship: evidence
+implementation:
+  status: IMPLEMENTED
+  summary: 'Recorded Issue #1167 Owner Decision across 02-domain-model/domain-model-overview.md, core-entities.md, lifecycle-model.md, and EN/ZH-CN mirrors with 1-to-1 Work Item AID-2027-1075.'
+  files_changed:
+    - 02-domain-model/domain-model-overview.md
+    - docs/en/02-domain-model/domain-model-overview.md
+    - docs/zh-CN/02-domain-model/domain-model-overview.md
+    - 02-domain-model/core-entities.md
+    - docs/en/02-domain-model/core-entities.md
+    - docs/zh-CN/02-domain-model/core-entities.md
+    - 02-domain-model/lifecycle-model.md
+    - docs/en/02-domain-model/lifecycle-model.md
+    - docs/zh-CN/02-domain-model/lifecycle-model.md
+  tests:
+    - python3 scripts/ci/check_work_item_manifest_schema.py --tree HEAD --baseline 14-ai-development/reports/work-item-manifest-ac4-baseline.json
+    - python3 scripts/ci/check_session_identity.py --preflight --base-ref c72d25639571977d978ce85e9683b10e2ee5b4bd
+    - python3 scripts/ci/check_work_item_placeholders.py
+    - python3 scripts/ci/check_repository_hygiene.py --base c72d25639571977d978ce85e9683b10e2ee5b4bd --head HEAD
+    - python3 scripts/check_bilingual_docs.py
+    - python3 scripts/check_source_revision_pointers.py
+session_evidence:
+  - role: 'Worker session for Issue #1167 and AID-2027-1075 registration.'
+    issue_refs:
+      - '#1167'
+    implementing_ai_session: NOT_AVAILABLE
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-1075/prompt-v1.md
+    executed_prompt_sha256: fa7c5dbb55fdae2e55a0673d918737916bbf411d6ca33437619bcda664f02f12
+    executed_prompt_bytes: 1803
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: 14-ai-development/work-items/AID-2027-1075/session-evidence.md
+prompt_file: 14-ai-development/work-items/AID-2027-1075/prompt-v1.md
+prompt_sha256: fa7c5dbb55fdae2e55a0673d918737916bbf411d6ca33437619bcda664f02f12
+prompt_bytes: 1803
+prompt_file_blob_sha: fb4ed1c392bb9b1158de4b857f4949b8c1d15e29
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - 14-ai-development/work-items/AID-2027-1075/session-evidence.md
+    - 14-ai-development/work-items/AID-2027-1075/prompt-v1.md
+  blocker_reason: Independent cold-start reviews and Owner acceptance are not claimed by this Work Item.
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

@@ -132,7 +132,7 @@ A Memory may aggregate Claims in different states. Runtime may exclude/qualify d
 
 ## 6. Entity and Relation lifecycle
 
-Entity identity status (provisional, resolved, merged, split, retired) is not Memory lifecycle. Merge/split requires redirects, identity evidence, reference migration, and audit lineage.
+Entity identity status (`Provisional`, `Resolved`, `Merged`, `Split`, `Retired`) is distinct from Memory lifecycle. Per Owner Decision (`#1167`, normative definition in `02-domain-model/domain-model-overview.md` §3.5), only `Provisional → Resolved`, `Resolved → Merged`, `Resolved → Split`, and `Resolved → Retired` are permitted; leaving `Merged`, `Split`, or `Retired` and transitioning `Provisional → Merged` are forbidden fail-closed (`provisional_entity_cannot_be_merge_source`). Every transition requires non-empty `identity_evidence_refs`, explicit `reason`, authorized `actor`, and `Scope`/Permission authorization. Merge resolves old references via immutable redirect edges without ever rewriting historical references (`entity_merge_redirects_without_rewriting_history`), Split writes and resolves exclusively through explicit `predecessor → successor` edges, and `Retired` forbids in-place reinstatement (requiring a new `Entity` identity with lineage).
 
 Relation state (proposed, active, superseded, retracted) is distinct. A Relation may have bounded Valid Time while its record lifecycle remains active.
 
