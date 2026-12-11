@@ -2882,4 +2882,39 @@ if __name__ == "__main__":
     unittest.main(verbosity=2)
 
 
+class FailClosedBatchBlobTests(unittest.TestCase):
+    def test_mismatched_missing_header_raises_incomplete(self) -> None:
+        git = checker.Git(Path("."))
+        with mock.patch.object(
+            git,
+            "resolve_commit",
+            side_effect=lambda rev, _ctx="": "a" * 40 if rev == "p" else "b" * 40,
+        ):
+            fake_proc = subprocess.CompletedProcess(
+                args=["git", "cat-file", "--batch"],
+                returncode=0,
+                stdout=b"unrelated-spec missing\n" + ("b" * 40 + ":x/manifest.yaml missing\n").encode("utf-8"),
+                stderr=b"",
+            )
+            with mock.patch("subprocess.run", return_value=fake_proc):
+                with self.assertRaises(checker.Incomplete):
+                    git.manifest_blobs_for_revisions("p", "c", ["x/manifest.yaml"])
 
+    def test_missing_after_blob_raises_incomplete_fail_closed(self) -> None:
+        fake_git = mock.Mock()
+        fake_git.first_parent_commits.return_value = ["b" * 40]
+        fake_git.changed_manifest_paths.return_value = [
+            "14-ai-development/work-items/AID-2026-001/manifest.yaml"
+        ]
+        fake_git.manifest_blobs_for_revisions.return_value = {
+            ("a" * 40, "14-ai-development/work-items/AID-2026-001/manifest.yaml"): b"work_item_id: AID-2026-001\n",
+            ("b" * 40, "14-ai-development/work-items/AID-2026-001/manifest.yaml"): None,
+        }
+        with self.assertRaises(checker.Incomplete):
+            checker.verify_unledgered_history(
+                fake_git,
+                "a" * 40,
+                "b" * 40,
+                [],
+                set(),
+            )

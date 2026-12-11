@@ -506,7 +506,7 @@ class Git:
                     f"malformed git cat-file --batch header for {spec}: {exc}"
                 ) from exc
 
-            if header == f"{spec} missing" or header.endswith(" missing"):
+            if header == f"{spec} missing":
                 blobs[(rev, path)] = None
                 continue
 
@@ -1857,7 +1857,15 @@ def verify_unledgered_history(
         for manifest_path in changed_paths:
             before_raw = blobs.get((parent, manifest_path))
             after_raw = blobs.get((commit, manifest_path))
-            if before_raw is None or after_raw is None:
+            if after_raw is None:
+                raise Incomplete(
+                    f"missing manifest blob for {manifest_path} at {commit}"
+                )
+            if before_raw is None:
+                if git.has_path(parent, manifest_path):
+                    raise Incomplete(
+                        f"missing parent manifest blob for {manifest_path} at {parent}"
+                    )
                 continue
             before = pin_map_for_manifest_bytes(git, parent, manifest_path, before_raw)
             after = pin_map_for_manifest_bytes(git, commit, manifest_path, after_raw)
