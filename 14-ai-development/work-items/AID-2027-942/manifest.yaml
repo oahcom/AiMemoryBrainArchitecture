@@ -8,11 +8,11 @@ id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: NOT_ASSIGNED
 acceptance_authority: NOT_ASSIGNED
-attribution: 'Track 26 1-to-1 Work Item registration for PR #3935 (Issue #3304) targeting release/2026-12-11.'
+attribution: 'Track 26 1-to-1 Work Item registration for PR #3935 (Issue #3304) targeting release/2026-12-12 (retargeted from release/2026-12-11).'
 date: '2026-12-11'
 repository: oahcom/AiMemoryBrainArchitecture
 pull_request: 3935
-base_branch: release/2026-12-11
+base_branch: release/2026-12-12
 base_commit_sha: "5a90c237461a029f376342a98040eaf6b5ee104d"
 scope:
   objective: 'Deliver PR #3935 (docs(domain-model): remove residual SQLite coupling from domain-extension-boundary (PR #3841 P1-01)) with 1-to-1 Work Item AID-2027-942 traceability.'

@@ -73,6 +73,11 @@ The exact Track 26 task prompt is archived verbatim in `14-ai-development/work-i
 - Claimed `AID-2027-942` atomically via `scripts/ci/claim_work_item.py` (`refs/heads/aid-claims/AID-2027-942` + `origin/work-item-claims` projection bound to PR `#3935`).
 - Preserved strict boundary: 0 changes to `crates/**` and `14-ai-development/work-items/INDEX.md`.
 
+## Base-branch retargeting reconciliation (2026-12-12)
+
+- Historical origin: PR `#3935` and `AID-2027-942` were initially registered against `origin/release/2026-12-11` (`3fe59d5f1497615d27bf487f44c187a13d528e49`, later advanced to `5a90c237461a029f376342a98040eaf6b5ee104d`); the executed historical prompt snapshot in `prompt-v1.md` is preserved unmodified.
+- Active PR target: PR `#3935` is retargeted to `release/2026-12-12` (cut from base SHA `5a90c237461a029f376342a98040eaf6b5ee104d`). `manifest.yaml` `base_branch` is reconciled to `release/2026-12-12` to match the live PR metadata and `base_commit_sha`.
+
 ## Verification boundary
 
 This Work Item covers the 3 PR path(s) and the 3 `AID-2027-942` Work Item files (6 files total). It does not modify `crates/**` or `14-ai-development/work-items/INDEX.md`.
