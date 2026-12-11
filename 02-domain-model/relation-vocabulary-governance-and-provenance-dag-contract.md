@@ -132,7 +132,7 @@ document_metadata:
 - Normative schema: embedded JSON Schema Draft 2020-12 in Section 7.1 below. It validates the registry entry shape, identity fields, layer/algebraic constraints, canonical-edge policy, paired-edge transaction envelope, provenance DAG policy, budget annotations, and error-code vocabulary.
 - Schema conformance tests: `python3 -m unittest discover -s 08-bmcp-protocol/tests/conformance -p test_relation_vocabulary_contract.py -v`.
 - JSON Schema does not prove registry-snapshot membership, cross-record identity uniqueness, authorization, transactional atomicity, concurrent reachability, or runtime quarantine. Those remain mandatory semantic/runtime enforcement obligations and MUST NOT be represented as already implemented by this schema-only Stage 1 artifact.
-- All numeric limits and deprecation windows remain `[TO_VALIDATE]`; this contract introduces no `I-25` and does not authorize implementation in `crates/**`.
+- All numeric limits and deprecation windows remain `[TO_VALIDATE]`; this contract introduces no new invariants beyond `I-01..I-24` and does not authorize implementation in `crates/**`.
 
 ### 7.1 Machine-Readable JSON Schema (Draft 2020-12)
 

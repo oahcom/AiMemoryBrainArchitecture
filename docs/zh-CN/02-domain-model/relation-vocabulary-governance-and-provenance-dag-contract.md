@@ -46,7 +46,7 @@ document_metadata:
 # 关系词表治理与溯源 DAG 契约（CM18-01）
 
 - 源规范：[`02-domain-model/relation-vocabulary-governance-and-provenance-dag-contract.md`](../../../02-domain-model/relation-vocabulary-governance-and-provenance-dag-contract.md)
-- 源版本：f0263c2764ad2d8d5abda95d46143951e4ccab8d
+- 源版本：7ae94fcb5e192fe17562af99f56b6c7315d16b20
 
 ## 1. 范围、非重叠边界与不变量
 - **关联 Issue / 赛道**：`#3655`（`CM18-01`、`INT-P1-06`，Owner B）。
@@ -134,7 +134,7 @@ document_metadata:
 - 规范 Schema：内嵌于下文第 7.1 节的 JSON Schema Draft 2020-12。它校验词表条目结构、身份字段、图层/代数约束、规范边策略、成对边事务封套、溯源 DAG 策略、预算标记及错误码词汇。
 - Schema 一致性测试：`python3 -m unittest discover -s 08-bmcp-protocol/tests/conformance -p test_relation_vocabulary_contract.py -v`。
 - JSON Schema 本身不能证明词表快照成员关系、跨记录身份唯一性、授权、事务原子性、并发可达性或运行时隔离。这些仍是强制的语义/运行时执行义务；不得将本 Stage 1 的纯 Schema 产物描述为已实现这些运行时能力。
-- 所有数值上限和弃用窗口继续标记 `[TO_VALIDATE]`；本契约不引入 `I-25`，也不授权修改 `crates/**`。
+- 所有数值上限和弃用窗口继续标记 `[TO_VALIDATE]`；本契约不引入超出 `I-01..I-24` 的新不变量，也不授权修改 `crates/**`。
 
 ### 7.1 机器可读 JSON Schema（Draft 2020-12）
 
