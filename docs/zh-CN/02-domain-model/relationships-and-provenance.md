@@ -45,7 +45,7 @@ document_metadata:
 - 文档 ID：DOMAIN-REL-PROV-001
 - 版本：1.0
 - 源规范：[规范性原文](../../../02-domain-model/relationships-and-provenance.md)
-- 源版本： 352f086b3cb54df2e1a9a809917066e90dfeb81f
+- 源版本： ed2c7b0c6fea44967c972b04b06acaf56eeba49a
 - 对应英文：[Relationships and Provenance Model](../../en/02-domain-model/relationships-and-provenance.md)
 - 状态：核心语义、两层 SemVer 关系词表、GRADE `EvidenceStrengthTier` 正交性与精确非概率血缘压缩为 DECIDED（Phase 1 / `COG-20261209-02`）；完整规范图表示/持久化/遍历为 OPEN（Phase 2）
 - Owner：Memory Domain Model；Evidence & Provenance 和 Entity/Relationship Manager 负责执行契约
@@ -125,6 +125,8 @@ Evidence 是用于支持、反驳或限定 Claim/Relation 的来源材料或观�
 一条 Evidence 可以通过不同的 EvidenceLink 关联多个 Claim。每条 EvidenceLink 独立记录适用于其精确目标的角色；不得从 Evidence 记录本身推断角色或强度。
 
 **DECIDED：** Evidence 不是 Truth Score。指向可变外部 URL 的 Locator 不保证构成持久证据。如果禁止保留来源，或来源不可用，应保留允许的元数据并准确标记可用状态。
+
+**DECIDED（Owner 决策 D-2 / Issue `#1169`）：** 面向 Relation 的 Evidence 关联与评估复用同一套统一参数化 `EvidenceLink` 契约，而非引入并行的 Relation 专用关联类型，并精确锚定不可变的 `RelationRevisionRef` 目标与 `(evidence_link_ref, assessment_ref)` 评估修订；完整规范条款与确定性验证向量见 `02-domain-model/relation-evidence-association-and-assessment-contract.md`。
 
 ## 5. Provenance 模型
 
