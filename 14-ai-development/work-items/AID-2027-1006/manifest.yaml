@@ -1,0 +1,88 @@
+work_item_id: AID-2027-1006
+title: "fix(hygiene): repair post-squash non-ancestor base_commit_sha pointers in AID-2027-580/922/866 (#3931)"
+class: DOC
+risk: UNASSESSED
+risk_rationale: "Backfills 1-to-1 Work Item AID-2027-1006 for PR #3940 (#3931); zero edits to crates/** or INDEX.md."
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: "Batch-73 1-to-1 Work Item registration for PR #3940 (#3931) targeting release/2026-12-12."
+date: "2026-12-11"
+repository: oahcom/AiMemoryBrainArchitecture
+pull_request: 3940
+base_branch: release/2026-12-12
+base_commit_sha: "6404a74845efdd87206e45c1b2ee5f7af72f5c15"
+scope:
+  objective: "Deliver PR #3940 (repair non-ancestor base_commit_sha pointers for AID-2027-580/922/866) with 1-to-1 Work Item AID-2027-1006 traceability."
+  in_scope:
+    - 14-ai-development/work-items/AID-2027-580/manifest.yaml
+    - 14-ai-development/work-items/AID-2027-866/manifest.yaml
+    - 14-ai-development/work-items/AID-2027-922/manifest.yaml
+    - 14-ai-development/work-items/AID-2027-1006/manifest.yaml
+    - 14-ai-development/work-items/AID-2027-1006/prompt-v1.md
+    - 14-ai-development/work-items/AID-2027-1006/session-evidence.md
+  out_of_scope:
+    - Modifying crates/** or 14-ai-development/work-items/INDEX.md.
+    - Unlocking or merging directly into main.
+  acceptance_criteria:
+    - "AID-2027-1006 has a create-only A claim ref and origin/work-item-claims projection bound to PR #3940."
+    - All PR paths are explicitly declared in manifest.yaml and pass local validators with 0 PR-scoped errors.
+evidence:
+  record: 14-ai-development/work-items/AID-2027-1006/session-evidence.md
+  prompt: 14-ai-development/work-items/AID-2027-1006/prompt-v1.md
+  session: 14-ai-development/work-items/AID-2027-1006/session-evidence.md
+  implementation: NOT_APPLICABLE
+documentation:
+  - path: scripts/ci/check_manifest_base_pointers.py
+    relationship: reference
+  - path: scripts/ci/baselines/manifest-base-pointers.txt
+    relationship: reference
+  - path: 14-ai-development/work-items/AID-2027-1006/manifest.yaml
+    relationship: evidence
+  - path: 14-ai-development/work-items/AID-2027-1006/prompt-v1.md
+    relationship: reference
+  - path: 14-ai-development/work-items/AID-2027-1006/session-evidence.md
+    relationship: evidence
+implementation:
+  status: IMPLEMENTED
+  summary: "Repair post-squash non-ancestor base_commit_sha pointers in AID-2027-580/922/866 plus 1-to-1 AID-2027-1006 Work Item bundle."
+  files_changed:
+    - 14-ai-development/work-items/AID-2027-580/manifest.yaml
+    - 14-ai-development/work-items/AID-2027-866/manifest.yaml
+    - 14-ai-development/work-items/AID-2027-922/manifest.yaml
+  tests:
+    - python3 scripts/ci/check_manifest_base_pointers.py --commit HEAD --baseline scripts/ci/baselines/manifest-base-pointers.txt
+    - python3 scripts/ci/check_repository_hygiene.py --base 077af476a51a7694ba823cc90ae14c69aeaf7672 --head HEAD
+session_evidence:
+  - role: "Worker session for PR #3940 (#3931) and AID-2027-1006 registration."
+    issue_refs:
+      - "#3931"
+    implementing_ai_session: ed325ce5-a06d-49a4-820f-8ceacf93a7bf
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-1006/prompt-v1.md
+    executed_prompt_sha256: 984a316f70eff5d853032eae02955591a272b47f1ed5a6aefaa3ff3909bddbbf
+    executed_prompt_bytes: 528
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: 14-ai-development/work-items/AID-2027-1006/session-evidence.md
+prompt_file: 14-ai-development/work-items/AID-2027-1006/prompt-v1.md
+prompt_sha256: 984a316f70eff5d853032eae02955591a272b47f1ed5a6aefaa3ff3909bddbbf
+prompt_bytes: 528
+prompt_file_blob_sha: ef0a4c05ac645ac7994d625a0b1d8b4c1143e120
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+review:
+  required: true
+  status: PENDING
+  implementation_identity: ed325ce5-a06d-49a4-820f-8ceacf93a7bf
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - 14-ai-development/work-items/AID-2027-1006/session-evidence.md
+    - 14-ai-development/work-items/AID-2027-1006/prompt-v1.md
+  blocker_reason: Independent cold-start reviews and Owner acceptance are not claimed by this Work Item.
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
