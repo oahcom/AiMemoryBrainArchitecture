@@ -1,0 +1,12 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261211T084756Z-pr3915-ecdc52c9
+work_item_id: AID-2027-196
+actor: oahcom
+created_at: '2026-12-11T08:47:56Z'
+reason: 'Rollup PR #3915 absorbs closed predecessor PR claim (Track CH27)'
+related_pr: 3915
+claim_ref_sha: 916a531f6d3e337a8d004cc1ce33fa7af58f1b98
+issue_number: null
+source_branch: arch/issue-3398-namespace-canonicalization-security-contract
+repository: oahcom/AiMemoryBrainArchitecture
