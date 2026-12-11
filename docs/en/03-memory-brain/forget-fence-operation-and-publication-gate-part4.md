@@ -53,9 +53,9 @@ document_metadata:
 # Forget Fence Atomicity — Part 4: JF-10 / COC Owner Decisions
 
 - Document ID: D-FORGET-GATE-001-P4
-- Source revision: cb2c00c1c86bc438c2f4bff3c5352467e9cb2b08
+- Source revision: 03a5ee490ae08c6c68b5f0806067ef8ed145978a
 - Source: [Complete root-level source document](../../../03-memory-brain/forget-fence-operation-and-publication-gate.md) — Part 4 of the four-part split reading set derived from the root-level canonical source artifact; it corresponds to the Phase 3.6.2 JF-10 / COC Owner-decision material. The root-level file remains the canonical source artifact; this split reading copy does not replace or supersede it.
-- Historical lineage: The root-level canonical source artifact `../../../03-memory-brain/forget-fence-operation-and-publication-gate.md` is currently represented by source revision `cb2c00c1c86bc438c2f4bff3c5352467e9cb2b08`. The earlier source revision `f333d17d520658ec07ad95c85f99fbdaef384a66` is retained as historical lineage evidence (commit `bb79adc92cf186bbd3acc7c081b1dff6561b1422`, 80,203 bytes; 626 lines (`wc -l`)); its historical source-body Blob `4da0b61ba3656a768ea56b4a2a24e09da4e21cd5` is preserved as lineage evidence, not as the current source revision or as evidence that the canonical source artifact is missing.
+- Historical lineage: The root-level canonical source artifact `../../../03-memory-brain/forget-fence-operation-and-publication-gate.md` is currently represented by source revision `03a5ee490ae08c6c68b5f0806067ef8ed145978a`. The earlier source revision `f333d17d520658ec07ad95c85f99fbdaef384a66` is retained as historical lineage evidence (commit `bb79adc92cf186bbd3acc7c081b1dff6561b1422`, 80,203 bytes; 626 lines (`wc -l`)); its historical source-body Blob `4da0b61ba3656a768ea56b4a2a24e09da4e21cd5` is preserved as lineage evidence, not as the current source revision or as evidence that the canonical source artifact is missing.
 - Chinese counterpart: [第 4 部分 — JF-10 / COC Owner 决议](../../zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate-part4.md)
 
 ## Phase 3.6.2 — D owner acceptance of revised JF-10 v2
@@ -115,7 +115,7 @@ D accepts the bridge's prospective-participant ordering and barrier requirements
 5. An unresolved or ambiguous participant keeps the barrier open. COC/I/Storage outage, timeout, missing row, stale replica or lost ACK cannot release the participant or permit effective fence completion.
 6. D and COC positions are typed, separate orders. D does not compare opaque values or infer order from wall-clock time; D consumes the authenticated bridge tuple and its own canonical fence/lineage evidence.
 
-This is D's exact-version architecture acceptance for D-owned fence/barrier semantics only. It does not approve I's sequencer implementation, Storage's database/XA capability, COC deployment/operator, H schema, implementation, conformance or production activation. D36 and JF10-COC-01..10 remain NOT RUN. JF-10 remains P0 OPEN; multi-policy-domain atomicity remains BLOCKED.
+**Phase 1 vs Phase 2 Decoupling Ruling (`PHASE2_DEFERRED`):** The `prepared-XID` / COC quorum bridge above is explicitly classified as **`PHASE2_DEFERRED`**. It MUST NOT deadlock or block Phase 1 `SQLiteDurabilityProfile-V1` (short physical transactions + persistent `PREPARED_HIDDEN` / `COMMITTED_VISIBLE` / `ABORTED_HIDDEN` Intent/Lease state machine in §7.1). Multi-policy-domain distributed atomicity remains `PHASE2_DEFERRED`. D36 and JF10-COC-01..10 remain `NOT RUN` (runtime execution unverified).
 
 
 ## Phase 3.6.2 — D exact acceptance of complete JF-10 ↔ COC decision bundle
@@ -146,6 +146,6 @@ This is D's exact-version architecture acceptance for D-owned fence/barrier sema
 - Storage must prove the selected DB's actual prepared-XID/lock retention, same-XID restart/failover recovery and atomic visibility transaction. D does not select or certify a DB engine.
 - I owns the sequencer, receipt consumption, PermissionEpoch and revocation effective point; D's acceptance does not certify I implementation or external governance.
 - C provider idempotency/outcome, H generated schema/parser/SDK interoperability, and COC consensus/quorum durability remain separately owned and unverified.
-- D36, JF10-01..13, Storage crash/fault and cross-owner conformance remain NOT RUN. JF-10 P0 remains OPEN; no production activation or merge is authorized.
+- **Phase 1 Specification Closure vs Runtime Verification:** Phase 1 `JF-10` specification semantics (`SQLiteDurabilityProfile-V1` + `PublicationGateCommitProof` + unified state machines) are **SPEC_CONVERGED**; distributed XA `prepared-XID` / COC quorum / multi-PolicyDomain atomicity are explicitly **`PHASE2_DEFERRED`** and do not block Phase 1 specification convergence. Runtime conformance suites (`D36`, `JF10-01..13`, Storage crash/fault injection) remain **`NOT RUN / RUNTIME_UNVERIFIED`**; no production activation is authorized without runtime evidence.
 
-> **Design-Stage Approval Boundary (2026-12-02):** This approval establishes the architecture contract and ownership boundaries only. It does not assert implementation conformance, runtime verification, storage transaction/CAS proof, authorization freshness, or global erasure completion. CR-P1-01 and JF-10 remain implementation-level OPEN until independently evidenced and accepted by the responsible owners.
+> **Design-Stage Approval Boundary (2026-12-10 Pure-Arch Convergence):** This specification establishes the converged Phase 1 architecture contract and Owners A–I ownership boundaries only (strictly preserving canonical invariants `I-01`–`I-24`; zero invariants beyond `I-01`–`I-24`). It does not assert implementation conformance, runtime verification, storage transaction/CAS proof, authorization freshness, or global erasure completion. `CR-P1-01` and `JF-10` remain runtime-implementation unverified until independently evidenced and accepted by the responsible owners.
