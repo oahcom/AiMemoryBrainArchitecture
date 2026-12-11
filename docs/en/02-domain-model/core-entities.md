@@ -45,7 +45,7 @@ document_metadata:
 - Document ID: DOMAIN-ENTITIES-001
 - Version: 1.0
 - Source: [Normative source specification](../../../02-domain-model/core-entities.md)
-- Source revision: 8f6b70c2cef3daf33ff2945c8e9a68f5b52a0b5c
+- Source revision: 297065d42e4923b22e4625d4d1770be92ee2f6db
 - Chinese counterpart: [核心领域实体](../../zh-CN/02-domain-model/core-entities.md)
 - Status: DECIDED semantics unless explicitly marked otherwise
 - Owner: Memory Domain Model (MB-01)
@@ -144,15 +144,17 @@ This logical entity definition does not approve DDL or physical Schema.
 | entity_type | String/enum, required | person, organization, project, agent, device, place, artifact, environment, concept |
 | canonical_label | String, required | Preferred display label |
 | aliases | AliasRecord[], required | Time- and scope-qualified names |
-| identity_status | Enum, required | provisional, resolved, merged, split, retired |
+| identity_status | Enum, required | Canonical lowercase enum `provisional, resolved, merged, split, retired` (active projection of `current_version_id` `EntityIdentityRevision`) |
 | scope_refs | ScopeRef[], required | Namespace |
 | external_identifiers | ExternalId[], required | Namespaced identifiers; uniqueness is scoped |
 | created_at | Instant, required | Creation time |
-| current_version_id | OpaqueId, required | Current identity/profile version |
-| merged_into_entity_id | OpaqueId, nullable | Required when merged |
-| identity_evidence_refs | OpaqueId[], required | Resolution evidence or provisional reason |
+| current_version_id | OpaqueId, required | Pointer to the active immutable `EntityIdentityRevision` (`revision_id`) |
+| merged_into_entity_id | OpaqueId, nullable | Required when `identity_status == merged` (projected from active `EntityIdentityRevision`) |
+| identity_evidence_refs | OpaqueId[], required | Non-empty resolution evidence or provisional reason owned by each immutable `EntityIdentityRevision` (`#1116`; projected here for the active revision) |
 
-Same label does not prove same identity. Per Owner Decision (`#1167`, normative matrix in `02-domain-model/domain-model-overview.md` §3.5), `identity_evidence_refs` is a required non-empty field on every Entity identity revision (`#1116`); only `Provisional → Resolved`, `Resolved → Merged`, `Resolved → Split`, and `Resolved → Retired` are permitted (leaving `Merged`/`Split`/`Retired` and `Provisional → Merged` are hard-rejected, `provisional_entity_cannot_be_merge_source`). `Provisional` is readable/rankable but NOT authoritative for joins; `Resolved` is authoritative; `Merged` resolves via immutable redirect edge without rewriting historical references (`entity_merge_redirects_without_rewriting_history`); `Split` resolves only via explicit `predecessor → successor` edges; `Retired` is not served in ordinary queries, remains historically resolvable, and cannot be reinstated in place (returning requires a new `Entity` identity with lineage).
+**Immutable `EntityIdentityRevision` contract (`#1116`, `#1167`):** Each identity state change appends an immutable `EntityIdentityRevision` owning `(revision_id, entity_id, identity_status, identity_evidence_refs, transition_reason, actor_ref, scope_refs, recorded_at, merged_into_entity_id?, split_successor_refs?)` and atomically advances `Entity.current_version_id`. Historical identity state and its exact `identity_evidence_refs` are recovered deterministically by resolving the historical `EntityIdentityRevision` rather than overwriting prior revisions.
+
+Same label does not prove same identity. Per Owner Decision (`#1167`, normative matrix in `02-domain-model/domain-model-overview.md` §3.5), `identity_evidence_refs` is a required non-empty field on every `EntityIdentityRevision` (`#1116`); canonical `identity_status` values are lowercase `provisional | resolved | merged | split | retired`, and only `provisional → resolved`, `resolved → merged`, `resolved → split`, and `resolved → retired` are permitted (leaving `merged`/`split`/`retired` and `provisional → merged` are hard-rejected, `provisional_entity_cannot_be_merge_source`). `provisional` is readable/rankable but NOT authoritative for joins; `resolved` is authoritative; `merged` resolves via immutable redirect edge without rewriting historical references (`entity_merge_redirects_without_rewriting_history`); `split` resolves only via explicit `predecessor → successor` edges; `retired` is not served in ordinary queries, remains historically resolvable, and cannot be reinstated in place (returning requires a new `Entity` identity with lineage).
 
 ## 7. Relation
 

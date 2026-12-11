@@ -44,6 +44,8 @@ document_metadata:
 
 - Document ID: DOMAIN-MODEL-001
 - Version: 2.0
+- Source: [Normative source specification](../../../02-domain-model/domain-model-overview.md)
+- Source revision: baed53af8bc7e367cb06a0fc1a58b55491e0e2e0
 - Status: DECIDED for the Phase 1 implementation contract
 - Owner: Memory Domain Model (MB-01)
 - Scope: logical domain semantics; not storage DDL, wire encoding, deployment topology, indexing, extraction algorithms, or LLM behavior
@@ -196,22 +198,22 @@ Required semantics: `entity_id`, `scope`, `entity_type`, `identity_status`, stab
 A mention, string occurrence, or embedding is not an Entity by itself.
 
 **DECIDED (Owner Decision, Issue `#1167` — Entity Identity Status Transitions & Historical Reference Resolution):**
-- **Identity assertions with revision and evidence:** Reconciling `#1108`/`#1112`/`#1115`/`#1116`, every `Entity` carries versioned identity assertions backed by evidence; `identity_evidence_refs` is a required non-empty field on each Entity identity revision.
-- **Allowed vs. forbidden state transitions (fail-closed):** The five canonical identity statuses are `Provisional`, `Resolved`, `Merged`, `Split`, and `Retired`. The ONLY allowed transitions are:
-  - `Provisional → Resolved`
-  - `Resolved → Merged`
-  - `Resolved → Split`
-  - `Resolved → Retired`
-  All other transitions MUST be rejected fail-closed, including leaving any terminal state (`Merged`, `Split`, `Retired`) and any direct `Provisional → Merged` transition (`provisional_entity_cannot_be_merge_source`).
+- **Immutable `EntityIdentityRevision` and evidence binding:** Reconciling `#1108`/`#1112`/`#1115`/`#1116`, every `Entity` carries versioned identity assertions modeled as immutable `EntityIdentityRevision` records (defined in `02-domain-model/core-entities.md` §6), where `Entity.current_version_id` points to the active revision and each immutable revision owns its `identity_status`, non-empty `identity_evidence_refs`, `transition_reason`, `actor_ref`, `scope_refs`, and `recorded_at`. Historical identity evidence is resolved deterministically from the exact historical `EntityIdentityRevision` (`#1116`).
+- **Canonical enum and allowed vs. forbidden transitions (fail-closed):** The five canonical `identity_status` enum values are lowercase `provisional`, `resolved`, `merged`, `split`, and `retired` (PascalCase prose names are display labels only). The ONLY allowed transitions are:
+  - `provisional → resolved`
+  - `resolved → merged`
+  - `resolved → split`
+  - `resolved → retired`
+  All other transitions MUST be rejected fail-closed, including leaving any terminal state (`merged`, `split`, `retired`) and any direct `provisional → merged` transition (`provisional_entity_cannot_be_merge_source`).
 - **Serving semantics by status:**
-  - `Provisional`: readable and rankable, **NOT authoritative for joins** (MUST NOT serve as an authoritative join key or merge source).
-  - `Resolved`: authoritative for serving, joins, and authorized merge/split/retire transitions.
-  - `Merged`: redirects to the surviving `Entity` via explicit redirect edge.
-  - `Split`: resolves ONLY through explicit `predecessor → successor` lineage edges (never by implicit default successor selection).
-  - `Retired`: not served in ordinary queries, while remaining resolvable by historical reference for audit and provenance.
-- **Mandatory transition prerequisites:** Every allowed transition MUST record non-empty `identity_evidence_refs`, explicit transition `reason`, authorized `actor`, and verified `Scope`/Permission authorization.
-- **Redirect, never rewrite (`entity_merge_redirects_without_rewriting_history`):** On `Resolved → Merged`, references to the merged `entity_id` resolve via an immutable redirect edge to the surviving `Entity`; historical references inside committed `Memory Version`, `Claim`, `Relation`, and provenance records MUST NEVER be rewritten. On `Resolved → Split`, explicit `predecessor → successor` edges are recorded and resolution proceeds exclusively through them (consistent with `02-domain-model/claim-identity-classification-and-entity-merge-split-lineage-contract.md`).
-- **No in-place reinstatement:** A `Retired` identity MUST NEVER be resurrected in place (`Retired → Resolved` or `Retired → Provisional` is hard-rejected). Returning a retired referent MUST create a new `Entity` identity with explicit provenance/lineage referencing the retired predecessor.
+  - `provisional`: readable and rankable, **NOT authoritative for joins** (MUST NOT serve as an authoritative join key or merge source).
+  - `resolved`: authoritative for serving, joins, and authorized merge/split/retire transitions.
+  - `merged`: redirects to the surviving `Entity` via explicit redirect edge.
+  - `split`: resolves ONLY through explicit `predecessor → successor` lineage edges (never by implicit default successor selection).
+  - `retired`: not served in ordinary queries, while remaining resolvable by historical reference for audit and provenance.
+- **Mandatory transition prerequisites:** Every allowed transition MUST record non-empty `identity_evidence_refs`, explicit transition `reason`, authorized `actor`, and verified `Scope`/Permission authorization on the new immutable `EntityIdentityRevision`.
+- **Redirect, never rewrite (`entity_merge_redirects_without_rewriting_history`):** On `resolved → merged`, references to the merged `entity_id` resolve via an immutable redirect edge to the surviving `Entity`; historical references inside committed `Memory Version`, `Claim`, `Relation`, and provenance records MUST NEVER be rewritten. On `resolved → split`, explicit `predecessor → successor` edges are recorded and resolution proceeds exclusively through them (aligned with the `CANDIDATE` Stage 1 contract `02-domain-model/claim-identity-classification-and-entity-merge-split-lineage-contract.md`, which remains pending independent Owner ratification).
+- **No in-place reinstatement:** A `retired` identity MUST NEVER be resurrected in place (`retired → resolved` or `retired → provisional` is hard-rejected). Returning a retired referent MUST create a new `Entity` identity with explicit provenance/lineage referencing the retired predecessor.
 
 ### 3.6 Relation
 Relation is a typed association.

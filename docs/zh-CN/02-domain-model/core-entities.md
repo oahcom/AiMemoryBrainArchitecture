@@ -45,7 +45,7 @@ document_metadata:
 - 文档 ID：DOMAIN-ENTITIES-001
 - 版本：1.0
 - 源规范：[规范性原文](../../../02-domain-model/core-entities.md)
-- 源版本： 8f6b70c2cef3daf33ff2945c8e9a68f5b52a0b5c
+- 源版本： 297065d42e4923b22e4625d4d1770be92ee2f6db
 - 对应英文：[Core Domain Entities](../../en/02-domain-model/core-entities.md)
 - 状态：除非另有明确标记，否则语义为 DECIDED
 - Owner：Memory Domain Model（MB-01）
@@ -144,15 +144,17 @@ Fact 不是 Verified Claim 的别名，也不是客观真理标志。
 | entity_type | String/enum，必填 | person、organization、project、agent、device、place、artifact、environment、concept |
 | canonical_label | String，必填 | 首选展示名称 |
 | aliases | AliasRecord[]，必填 | 带时间和 Scope 限定的别名 |
-| identity_status | Enum，必填 | provisional、resolved、merged、split、retired |
+| identity_status | Enum，必填 | 规范小写枚举 `provisional`、`resolved`、`merged`、`split`、`retired`（`current_version_id` 所指 `EntityIdentityRevision` 的当前投影） |
 | scope_refs | ScopeRef[]，必填 | 命名空间 |
 | external_identifiers | ExternalId[]，必填 | 带命名空间的标识符；唯一性受 Scope 限定 |
 | created_at | Instant，必填 | 创建时间 |
-| current_version_id | OpaqueId，必填 | 当前身份/档案版本 |
-| merged_into_entity_id | OpaqueId，可空 | 合并时必填 |
-| identity_evidence_refs | OpaqueId[]，必填 | 身份解析证据或暂定原因 |
+| current_version_id | OpaqueId，必填 | 指向当前活跃的不可变 `EntityIdentityRevision`（`revision_id`） |
+| merged_into_entity_id | OpaqueId，可空 | `identity_status == merged` 时必填（由当前 `EntityIdentityRevision` 投影） |
+| identity_evidence_refs | OpaqueId[]，必填 | 归属于每条不可变 `EntityIdentityRevision` 的非空身份解析证据或暂定原因（`#1116`；此处为当前修订投影） |
 
-名称相同不能证明身份相同。依据 Owner 裁决（`#1167`，规范矩阵见 `02-domain-model/domain-model-overview.md` §3.5），`identity_evidence_refs` 为每条 Entity 身份修订上的必填非空字段（`#1116`）；仅允许 `Provisional → Resolved`、`Resolved → Merged`、`Resolved → Split`、`Resolved → Retired`（离开 `Merged`/`Split`/`Retired` 终态以及 `Provisional → Merged` 均硬性拒绝，`provisional_entity_cannot_be_merge_source`）。`Provisional` 可读可排序但不可作为权威关联键；`Resolved` 为权威状态；`Merged` 通过不可变重定向边解析且严禁改写历史引用（`entity_merge_redirects_without_rewriting_history`）；`Split` 仅通过显式 `predecessor → successor` 边解析；`Retired` 不在常规查询中提供服务、保留历史引用可解析性且禁止原地恢复（回归须创建带血缘的新 `Entity` 身份）。
+**不可变 `EntityIdentityRevision` 契约（`#1116`、`#1167`）：** 每次身份状态变更均追加一条不可变 `EntityIdentityRevision`，归属字段 `(revision_id, entity_id, identity_status, identity_evidence_refs, transition_reason, actor_ref, scope_refs, recorded_at, merged_into_entity_id?, split_successor_refs?)`，并原子推进 `Entity.current_version_id`。任意历史身份状态及其精确 `identity_evidence_refs` 均通过读取对应历史 `EntityIdentityRevision` 确定性恢复，严禁覆写历史修订。
+
+名称相同不能证明身份相同。依据 Owner 裁决（`#1167`，规范矩阵见 `02-domain-model/domain-model-overview.md` §3.5），`identity_evidence_refs` 为每条 `EntityIdentityRevision` 上的必填非空字段（`#1116`）；规范 `identity_status` 枚举值为小写 `provisional | resolved | merged | split | retired`，仅允许 `provisional → resolved`、`resolved → merged`、`resolved → split`、`resolved → retired`（离开 `merged`/`split`/`retired` 终态以及 `provisional → merged` 均硬性拒绝，`provisional_entity_cannot_be_merge_source`）。`provisional` 可读可排序但不可作为权威关联键；`resolved` 为权威状态；`merged` 通过不可变重定向边解析且严禁改写历史引用（`entity_merge_redirects_without_rewriting_history`）；`split` 仅通过显式 `predecessor → successor` 边解析；`retired` 不在常规查询中提供服务、保留历史引用可解析性且禁止原地恢复（回归须创建带血缘的新 `Entity` 身份）。
 
 ## 7. Relation（关系）
 

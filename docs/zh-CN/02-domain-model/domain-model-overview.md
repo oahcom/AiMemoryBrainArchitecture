@@ -44,6 +44,8 @@ document_metadata:
 
 - 文档 ID：DOMAIN-MODEL-001
 - 版本：2.0
+- 源规范：[规范性原文](../../../02-domain-model/domain-model-overview.md)
+- 源版本： baed53af8bc7e367cb06a0fc1a58b55491e0e2e0
 - 状态：DECIDED（Phase 1 实现契约）
 - Owner：Memory Domain Model（MB-01）
 - 范围：逻辑领域语义；不定义存储 DDL、Wire 编码、部署拓扑、索引、提取算法或 LLM 行为
@@ -201,22 +203,22 @@ Entity 是具有身份的指代对象。
 单次文本 mention、字符串或 embedding 本身不是 Entity。
 
 **DECIDED（Owner 裁决，Issue `#1167` — Entity 身份状态转换与历史引用解析）：**
-- **带修订与证据的身份断言：** 统一对齐 `#1108`/`#1112`/`#1115`/`#1116`，每个 `Entity` 均具有带修订版本与证据支撑的身份断言；`identity_evidence_refs` 是每条 Entity 身份修订上的必填非空字段。
-- **允许与禁止的状态转换（fail-closed）：** 五个规范身份状态为 `Provisional`、`Resolved`、`Merged`、`Split`、`Retired`。唯一允许的状态转换仅为：
-  - `Provisional → Resolved`
-  - `Resolved → Merged`
-  - `Resolved → Split`
-  - `Resolved → Retired`
-  其余所有转换 MUST 按 fail-closed 硬性拒绝，包括离开任一终态（`Merged`、`Split`、`Retired`）以及直接执行 `Provisional → Merged`（`provisional_entity_cannot_be_merge_source`）。
+- **不可变 `EntityIdentityRevision` 与证据绑定：** 统一对齐 `#1108`/`#1112`/`#1115`/`#1116`，每个 `Entity` 均以不可变 `EntityIdentityRevision` 记录（定义见 `02-domain-model/core-entities.md` §6）承载带版本的身份断言；`Entity.current_version_id` 指向当前活跃修订，每条不可变修订归属并持有其自身的 `identity_status`、非空 `identity_evidence_refs`、`transition_reason`、`actor_ref`、`scope_refs` 与 `recorded_at`。任意历史状态的身份证据均通过读取对应的精确历史 `EntityIdentityRevision` 确定性恢复（`#1116`）。
+- **规范枚举与允许/禁止的状态转换（fail-closed）：** 五个规范 `identity_status` 枚举值为小写 `provisional`、`resolved`、`merged`、`split`、`retired`（首字母大写仅作正文展示名称）。唯一允许的状态转换仅为：
+  - `provisional → resolved`
+  - `resolved → merged`
+  - `resolved → split`
+  - `resolved → retired`
+  其余所有转换 MUST 按 fail-closed 硬性拒绝，包括离开任一终态（`merged`、`split`、`retired`）以及直接执行 `provisional → merged`（`provisional_entity_cannot_be_merge_source`）。
 - **按状态区分的服务语义：**
-  - `Provisional`：可读且可参与排序，但**不可作为权威关联键（NOT authoritative for joins）**（MUST NOT 用作权威 Join 键或合并源实体）。
-  - `Resolved`：权威状态，可用于常规服务、权威关联以及授权的 Merge/Split/Retire 源转换。
-  - `Merged`：通过显式重定向边（redirect edge）重定向至存活的 `Entity`。
-  - `Split`：仅能通过显式 `predecessor → successor` 血缘边解析（严禁隐式选择默认后继）。
-  - `Retired`：不在常规查询中对外提供服务，但仍须保留按历史引用可解析的能力以支撑审计与来源追溯。
-- **强制转换前置条件：** 每次允许的状态转换 MUST 记录非空 `identity_evidence_refs`、显式转换原因（`reason`）、已授权操作主体（`actor`），并通过 `Scope`/Permission 鉴权校验。
-- **仅重定向、严禁改写历史（`entity_merge_redirects_without_rewriting_history`）：** 在 `Resolved → Merged` 时，指向被合并旧 `entity_id` 的引用通过不可变重定向边解析到存活 `Entity`；已提交 `Memory Version`、`Claim`、`Relation` 与来源记录中的历史引用 MUST NEVER 被改写。在 `Resolved → Split` 时，写入显式 `predecessor → successor` 边并仅通过这些显式边完成解析（与 `02-domain-model/claim-identity-classification-and-entity-merge-split-lineage-contract.md` 一致）。
-- **禁止原地恢复（No reinstatement）：** `Retired` 身份 MUST NEVER 原地复活（硬性拒绝 `Retired → Resolved` 或 `Retired → Provisional`）。已退役指代对象若需回归，MUST 创建携带指向原退役前驱显式血缘的新 `Entity` 身份。
+  - `provisional`：可读且可参与排序，但**不可作为权威关联键（NOT authoritative for joins）**（MUST NOT 用作权威 Join 键或合并源实体）。
+  - `resolved`：权威状态，可用于常规服务、权威关联以及授权的 Merge/Split/Retire 源转换。
+  - `merged`：通过显式重定向边（redirect edge）重定向至存活的 `Entity`。
+  - `split`：仅能通过显式 `predecessor → successor` 血缘边解析（严禁隐式选择默认后继）。
+  - `retired`：不在常规查询中对外提供服务，但仍须保留按历史引用可解析的能力以支撑审计与来源追溯。
+- **强制转换前置条件：** 每次允许的状态转换 MUST 在新写入的不可变 `EntityIdentityRevision` 上记录非空 `identity_evidence_refs`、显式转换原因（`reason`）、已授权操作主体（`actor`），并通过 `Scope`/Permission 鉴权校验。
+- **仅重定向、严禁改写历史（`entity_merge_redirects_without_rewriting_history`）：** 在 `resolved → merged` 时，指向被合并旧 `entity_id` 的引用通过不可变重定向边解析到存活 `Entity`；已提交 `Memory Version`、`Claim`、`Relation` 与来源记录中的历史引用 MUST NEVER 被改写。在 `resolved → split` 时，写入显式 `predecessor → successor` 边并仅通过这些显式边完成解析（与尚待独立 Owner 批准的 `CANDIDATE` Stage 1 契约 `02-domain-model/claim-identity-classification-and-entity-merge-split-lineage-contract.md` 语义对齐）。
+- **禁止原地恢复（No reinstatement）：** `retired` 身份 MUST NEVER 原地复活（硬性拒绝 `retired → resolved` 或 `retired → provisional`）。已退役指代对象若需回归，MUST 创建携带指向原退役前驱显式血缘的新 `Entity` 身份。
 
 ### 3.6 Relation
 
