@@ -46,11 +46,11 @@ document_metadata:
 - Tracks: #3341 (CM13-01), B-ADR-FACT-CLAIM-001, B-DEC-006, B-P2-XO-05; Invariants `I-01, I-04, I-05, I-06, I-12, I-13, I-14, I-15, I-23, I-24`
 - Scope: Standalone logical ontology contract; avoids collisions with active edits on `core-entities.md` and `phase-2-domain-extension.md`; defines zero physical storage DDL or implementation claims.
 
-## 1. Controlled 6-Category `MemoryKind` & Non-Propositional Whitelist
+## 1. Controlled 5-Core + Governed `GOAL` `MemoryKind` & Non-Propositional Whitelist
 
-1. **Closed Core Enum**: `MemoryKind` is frozen to six mutually exclusive categories: `EPISODIC | SEMANTIC | PROCEDURAL_DESCRIPTION | PREFERENCE | GOAL | ENVIRONMENT_STATE`. Unlisted kinds MUST fail closed.
-2. **Non-Propositional Whitelist**: Only `EPISODIC` and `PROCEDURAL_DESCRIPTION` may carry an empty `claims[]` list. The four propositional kinds (`SEMANTIC`, `PREFERENCE`, `GOAL`, `ENVIRONMENT_STATE`) MUST satisfy `claims.len >= 1`.
-3. **Prospective & Execution Guards**: `GOAL` memories MUST NOT promote to `Verified` without explicit `outcome` Evidence (`I-06`). `PROCEDURAL_DESCRIPTION` MUST carry `executable: false` (`I-12`) to prevent prompt/action injection.
+1. **Frozen 5-Core Enum + Governed `GOAL` Extension**: Aligned with `02-domain-model/core-entities.md` and `02-domain-model/memory-kind-boundaries-and-candidate-lifecycle-disposition-contract.md` (`CM16-01`), the core `memory_kind` vocabulary is frozen to five mutually exclusive categories (`episodic` / `EPISODIC`, `semantic` / `SEMANTIC`, `procedural-description` / `PROCEDURAL_DESCRIPTION`, `preference` / `PREFERENCE`, `environment-state` / `ENVIRONMENT_STATE`), with prospective `GOAL` registered as a governed extension (`ext.owner-b.goal`, matching `^ext\.(owner-[a-i])\.[a-z][a-z0-9-]{2,48}$`). Unregistered or malformed kinds MUST fail closed with `ERR_UNREGISTERED_MEMORY_KIND`.
+2. **Non-Propositional Whitelist**: Only `episodic` (`EPISODIC`) and `procedural-description` (`PROCEDURAL_DESCRIPTION`) may carry an empty `claims[]` list. The propositional core kinds (`semantic`, `preference`, `environment-state`) and governed prospective `GOAL` (`ext.owner-b.goal`) MUST satisfy `claims.len >= 1`.
+3. **Prospective & Execution Guards**: Direct promotion of `GOAL` (`ext.owner-b.goal`) or other `goal`/`intent`/`plan` memories to a `Verified` `Fact` is strictly prohibited (`fact_promotion_policy == PROHIBITED`, aligned with `CM16-01` and `I-06`); when an explicit `outcome` Event/Evidence is observed, any resulting verified fact MUST be materialized as a separate `semantic` record linked via `Provenance` rather than promoting the `GOAL` record itself. `procedural-description` (`PROCEDURAL_DESCRIPTION`) MUST carry `execution_authority == DATA_ONLY_NON_EXECUTABLE` / `executable: false` (`I-12`) to prevent prompt/action injection.
 4. **Consolidation Immutability**: `EPISODIC -> SEMANTIC` derivation MUST create a new `Memory` linked via `Provenance(consolidation)`; in-place mutation of immutable episodic records is prohibited.
 
 ## 2. `B-ADR-FACT-CLAIM-001` Convergence & `Fact` Revocation State Machine
@@ -77,6 +77,6 @@ document_metadata:
 
 ## 5. Falsifiable Verification Gates
 
-- **Gate-CM13-01-A**: Fail-closed rejection of unknown `MemoryKind`, empty `claims[]` on propositional kinds, un-evidenced `GOAL` `Verified`, or `PROCEDURAL_DESCRIPTION` missing `executable: false`.
+- **Gate-CM13-01-A**: Fail-closed rejection (`ERR_UNREGISTERED_MEMORY_KIND`) of unregistered/malformed `MemoryKind`, empty `claims[]` on propositional kinds, any direct promotion of `GOAL` (`ext.owner-b.goal`) to `Verified` `Fact` (`I-06`), or `PROCEDURAL_DESCRIPTION` missing `executable: false` / `DATA_ONLY_NON_EXECUTABLE` (`I-12`).
 - **Gate-CM13-01-B**: Cross-document consistency on `B-ADR-FACT-CLAIM-001` (`0` `Evidence.role` residue) and deterministic `INVALIDATED` vs. `REASSESSMENT_REQUIRED` revocation transitions.
 - **Gate-CM13-01-C**: Zero resurrection across `[t2, t3)` retract/re-assert windows under all four bi-temporal predicates and strict `ConflictSet` non-empty/non-overwrite checks.
