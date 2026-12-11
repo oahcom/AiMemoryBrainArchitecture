@@ -3377,3 +3377,45 @@ class MarkdownSessionEvidenceRegressionTests(unittest.TestCase):
                 manifest,
                 "manifest.yaml",
             )
+
+    def test_fenced_role_heading_does_not_satisfy_evidence_role_requirement(self):
+        evidence_doc = (
+            "# Session Evidence\n\n"
+            "```markdown\n"
+            "## Session role / use case\n"
+            "Example inside fenced code block\n"
+            "```\n\n"
+            "## Actual AI input\n"
+            "Prompt text.\n\n"
+            "## AI-visible output\n"
+            "Output text.\n"
+        )
+        with self.assertRaisesRegex(
+            validate.ValidationError,
+            "missing Session role / use case",
+        ):
+            validate._validate_evidence_document(
+                evidence_doc,
+                "evidence.md",
+            )
+
+    def test_tilde_fenced_role_heading_does_not_satisfy_evidence_role_requirement(self):
+        evidence_doc = (
+            "# Session Evidence\n\n"
+            "~~~markdown\n"
+            "## 1. Session role / use case\n"
+            "Example inside tilde fenced code block\n"
+            "~~~\n\n"
+            "## Actual AI input\n"
+            "Prompt text.\n\n"
+            "## AI-visible output\n"
+            "Output text.\n"
+        )
+        with self.assertRaisesRegex(
+            validate.ValidationError,
+            "missing Session role / use case",
+        ):
+            validate._validate_evidence_document(
+                evidence_doc,
+                "evidence.md",
+            )

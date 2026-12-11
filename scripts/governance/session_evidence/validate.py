@@ -2753,14 +2753,17 @@ def _validate_evidence_document(
             f"{path}: evidence document is empty"
         )
 
+    unmasked_lines = _field_lines_without_fenced_code(text.splitlines())
+    unmasked_text = "\n".join(unmasked_lines)
+
     role_present = bool(
         re.search(
             r"(?im)^#{1,6}\s*(session role|session role / use case|role)\b",
-            text,
+            unmasked_text,
         )
     )
     if not role_present:
-        for line in text.splitlines():
+        for line in unmasked_lines:
             match = re.fullmatch(
                 r"#{1,6}\s+(.+?)\s*#*\s*",
                 line.strip(),

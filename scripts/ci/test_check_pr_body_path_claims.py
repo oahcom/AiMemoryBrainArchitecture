@@ -409,6 +409,26 @@ class CheckPRBodyPathClaimsTests(unittest.TestCase):
                 self.assertIn("separate literal path claim", output)
                 self.assertNotIn("CLAIM_PATH_MISSING", output)
 
+    def test_bash_sequence_brace_expansions_are_rejected(self) -> None:
+        sequence_cases = (
+            "reviews/x/item-{1..5}.md",
+            "reviews/x/item-{a..z}.md",
+            "reviews/x/item-{A..Z}.md",
+            "reviews/x/item-{01..10..2}.md",
+            "reviews/x/item-{-2..2..1}.md",
+        )
+        for expr in sequence_cases:
+            with self.subTest(expr=expr):
+                code, output = self.run_gate(f"Updated `{expr}`.")
+                self.assertEqual(code, 1, output)
+                self.assertIn(
+                    f"CLAIM_BRACE_EXPANSION_UNSUPPORTED {expr}",
+                    output,
+                )
+                self.assertIn("separate literal path claim", output)
+                self.assertNotIn("CLAIM_PATH_MISSING", output)
+                self.assertEqual(extract_claims(f"Updated `{expr}`."), [])
+
     def test_brace_expression_inside_fenced_block_is_ignored(self) -> None:
         body = (
             "Example:\n"

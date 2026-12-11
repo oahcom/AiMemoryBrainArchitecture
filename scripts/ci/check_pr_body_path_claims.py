@@ -88,6 +88,9 @@ BRACE_CANDIDATE_RE = re.compile(
 )
 
 BR_RE = re.compile(r"<br\s*/?>", re.IGNORECASE)
+BASH_SEQUENCE_BRACE_RE = re.compile(
+    r"^(?:[+-]?\d+\.\.[+-]?\d+|[A-Za-z]\.\.[A-Za-z])(?:\.\.[+-]?\d+)?$"
+)
 
 SECTION_RE = re.compile(
     r"§([A-Z]|[0-9]+(?:\.[0-9]+)*)(?![A-Za-z0-9_])"
@@ -209,6 +212,7 @@ def _is_unsupported_brace_expression(expr: str) -> bool:
 
     Preserves balanced single-token literal braces such as ``{curly}.md``
     while rejecting multi-entry shell brace expansions (``{a,b,c}``),
+    bash sequence expansions (``{1..5}``, ``{a..z}``, ``{01..10..2}``),
     empty braces (``{}``), nested braces (``{a,{b,c}}``), and unbalanced
     braces (unclosed ``{`` or unmatched ``}``).
     """
@@ -228,7 +232,11 @@ def _is_unsupported_brace_expression(expr: str) -> bool:
             if depth == 0:
                 return True
             inner = expr[group_start + 1 : idx]
-            if not inner or "," in inner:
+            if (
+                not inner
+                or "," in inner
+                or BASH_SEQUENCE_BRACE_RE.fullmatch(inner)
+            ):
                 return True
             depth = 0
             group_start = -1
