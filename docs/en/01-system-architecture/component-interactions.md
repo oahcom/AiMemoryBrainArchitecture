@@ -45,7 +45,7 @@ document_metadata:
 - Document ID: SYS-INTERACTIONS-001
 - Version: 1.0
 - Source: [Normative source specification](../../../01-system-architecture/component-interactions.md)
-- Source revision: 4768abd8172c46124491f92a1f33fe6a4531714a
+- Source revision: 253c958fed5628f03559de76b00714d0b9e95e37
 - Chinese counterpart: [组件交互](../../zh-CN/01-system-architecture/component-interactions.md)
 - Status: DECIDED for authority and primary collaboration; CANDIDATE for orchestration patterns and call topology; OPEN for protocol details delegated to Session H
 
@@ -142,7 +142,6 @@ The diagram shows logical dependencies, not mandatory synchronous calls. Governa
 |---|---|---|---|---|
 | Protocol Gateway / BMCP | Authenticated messages, capability profile, protocol version | Validated normalized request, protocol error, negotiated capability | Protocol session/negotiation state if specified | Interpret semantic truth or own memory |
 | Event Ingestion | Authorized event envelope, scope, source, idempotency key | Durable receipt, Event reference, processing status | Acceptance/idempotency record and ingress state | Wait for LLM compilation before durable acceptance |
-| Memory Observer (subcomponent of Memory Runtime / Owner F) | Normalized telemetry, observed state changes, retrieval/activation triggers, freshness and uncertainty signals | Bounded signals to F activation/ranking (transient) and E normal Event ingress route (durable memory-producing observations); never canonical writes | Observer cursor/derived state only (no canonical Memory, Event, or ContextVersion authority) | Persist Events of its own authority, infer facts, mint canonical IDs, commit canonical Memory, mutate ContextVersion, issue deliveries (`observer_emits_no_canonical_write`), inspect private Agent internals, or infer outcomes from plans |
 | Extraction & Normalization | Accepted Event/source reference | Candidate Memory/Claim proposals and extraction metadata | Processing checkpoint, not canonical truth | Bypass canonical lifecycle |
 | Evidence & Provenance | Candidate claims, source spans/references, derivation steps | Evidence links, provenance graph/records | Evidence/provenance records under Brain contract | Invent unsupported evidence |
 | Consolidation & Conflict | Candidate claims, canonical candidates, evidence | Consolidation proposal, conflict set, resolution proposal | Work-item state; not final canonical authority unless explicitly delegated | Silently overwrite conflicting claims |
@@ -331,3 +330,9 @@ Each cross-boundary workflow should carry correlation and causation IDs, actor/p
 - **DECIDED:** Retrieval returns candidates; Activation proposes; MCM commits context; Sync delivers; Adapter applies and acknowledges.
 - **DECIDED:** All external and cross-subsystem calls carry explicit scope, permission, version, correlation, and idempotency semantics as applicable.
 - **OPEN:** Exact protocol, identity, and storage mechanisms remain with the assigned sessions.
+
+## 14. Memory Observer (Owner F subcomponent, D-9 / `#1181`) input/output contract
+
+| Component | Inputs | Outputs | Authoritative state owned | Must not |
+|---|---|---|---|---|
+| Memory Observer (subcomponent of Memory Runtime / Owner F) | Normalized telemetry, observed state changes, retrieval/activation triggers, freshness and uncertainty signals | Bounded signals to F activation/ranking (transient) and E normal Event ingress route (durable memory-producing observations); never canonical writes | Observer cursor/derived state only (no canonical Memory, Event, or ContextVersion authority) | Persist Events of its own authority, infer facts, mint canonical IDs, commit canonical Memory, mutate ContextVersion, issue deliveries (`observer_emits_no_canonical_write`), inspect private Agent internals, or infer outcomes from plans |
