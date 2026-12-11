@@ -1145,6 +1145,179 @@ session_evidence:
             result.stdout,
         )
 
+    # ---------------------------------------------------------------
+    # Target-ref freeze mode (issue #1548)
+    # ---------------------------------------------------------------
+
+    def _commit_all(self, message="fixture commit"):
+        self.git("add", "-A")
+        self.git("commit", "-m", message)
+        return self.git("rev-parse", "HEAD").stdout.strip()
+
+    def _init_repo_with_baseline(self, entries=()):
+        self.write_baseline(entries)
+        self.git("init")
+        self.git("config", "user.email", "ratchet-test@example.invalid")
+        self.git("config", "user.name", "Ratchet Test")
+        return self._commit_all("initial commit with baseline")
+
+    def test_freeze_updates_existing_baseline_from_target_ref(self):
+        path_a = self.write_session("AID-FRZ-001", "ChatGPT-GPT-6")
+        rel_a = path_a.relative_to(self.root).as_posix()
+        self._init_repo_with_baseline([f"SESSION_UNPARSEABLE {rel_a}#1"])
+
+        # Target ref gains a second violation without updating the baseline.
+        path_b = self.write_session("AID-FRZ-002", "MIGRATION-POLICY")
+        rel_b = path_b.relative_to(self.root).as_posix()
+        target_ref = self._commit_all("target ref adds second violation")
+
+        result = self.run_checker("--freeze-from", target_ref)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual(
+            self.baseline.read_text(encoding="utf-8"),
+            BASELINE_HEADER
+            + f"SESSION_UNPARSEABLE {rel_a}#1\n"
+            + f"SESSION_UNPARSEABLE {rel_b}#1\n",
+        )
+
+        check = self.run_checker()
+        self.assertEqual(check.returncode, 0, check.stdout + check.stderr)
+        self.assertIn("2 violations, 2 baselined, 0 new", check.stdout)
+
+    def test_freeze_rejects_current_minus_ref_violation_and_preserves_baseline(self):
+        path_a = self.write_session("AID-FRZ-003", "ChatGPT-GPT-6")
+        rel_a = path_a.relative_to(self.root).as_posix()
+        target_ref = self._init_repo_with_baseline([f"SESSION_UNPARSEABLE {rel_a}#1"])
+        original_bytes = self.baseline.read_bytes()
+
+        # Working tree introduces a violation absent from target_ref.
+        path_new = self.write_session("AID-FRZ-004", "New-Unparseable-Label")
+        rel_new = path_new.relative_to(self.root).as_posix()
+
+        result = self.run_checker("--freeze-from", target_ref)
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("freeze refused", result.stderr)
+        self.assertIn(f"SESSION_UNPARSEABLE {rel_new}#1", result.stderr)
+        self.assertEqual(self.baseline.read_bytes(), original_bytes)
+
+    def test_freeze_requires_baseline_in_ref_tree_independent_of_working_tree(self):
+        self.write_session("AID-FRZ-005", "ChatGPT-GPT-6")
+        ref_without_baseline = self.commit_base_tree()
+
+        # Baseline exists in working tree ONLY, not in ref_without_baseline.
+        self.write_baseline()
+        original_bytes = self.baseline.read_bytes()
+
+        refused = self.run_checker("--freeze-from", ref_without_baseline)
+        self.assertEqual(refused.returncode, 2, refused.stdout + refused.stderr)
+        self.assertIn("does not contain", refused.stderr)
+        self.assertEqual(self.baseline.read_bytes(), original_bytes)
+
+        # Now commit the baseline in target_ref, then delete it from working tree.
+        ref_with_baseline = self._commit_all("add baseline to target ref")
+        self.baseline.unlink()
+        self.assertFalse(self.baseline.exists())
+
+        restored = self.run_checker("--freeze-from", ref_with_baseline)
+        self.assertEqual(restored.returncode, 0, restored.stdout + restored.stderr)
+        self.assertTrue(self.baseline.exists())
+        self.assertIn(
+            "SESSION_UNPARSEABLE 14-ai-development/work-items/AID-FRZ-005/manifest.yaml#1",
+            self.baseline.read_text(encoding="utf-8"),
+        )
+
+    def test_freeze_rejects_missing_ref_shallow_repo_and_unrelated_history(self):
+        self.write_session("AID-FRZ-006", "ChatGPT-GPT-6")
+        target_ref = self._init_repo_with_baseline()
+        original_bytes = self.baseline.read_bytes()
+
+        missing = self.run_checker("--freeze-from", "refs/heads/no-such-ref")
+        self.assertEqual(missing.returncode, 2)
+        self.assertIn("freeze cannot verify Git ref", missing.stderr)
+        self.assertEqual(self.baseline.read_bytes(), original_bytes)
+
+        # Unrelated orphan commit (no merge base with HEAD).
+        self.git("checkout", "--orphan", "unrelated-branch")
+        orphan_ref = self._commit_all("unrelated root commit")
+        self.git("checkout", target_ref)
+        no_merge_base = self.run_checker("--freeze-from", orphan_ref)
+        self.assertEqual(no_merge_base.returncode, 2)
+        self.assertIn("freeze cannot verify Git ref", no_merge_base.stderr)
+        self.assertEqual(self.baseline.read_bytes(), original_bytes)
+
+        # Shallow repository must be rejected.
+        shallow_file = self.root / ".git" / "shallow"
+        shallow_file.write_text(f"{target_ref}\n", encoding="utf-8")
+        shallow = self.run_checker("--freeze-from", target_ref)
+        self.assertEqual(shallow.returncode, 2)
+        self.assertIn("shallow repository", shallow.stderr)
+        self.assertEqual(self.baseline.read_bytes(), original_bytes)
+
+    def test_freeze_rejects_invalid_yaml_in_current_or_ref_tree(self):
+        self.write_session("AID-FRZ-007", "ChatGPT-GPT-6")
+        good_ref = self._init_repo_with_baseline()
+        original_bytes = self.baseline.read_bytes()
+
+        # Invalid YAML in current tree.
+        self.write_manifest("AID-FRZ-BAD-CUR", "session_evidence:\n  - [\n")
+        cur_bad = self.run_checker("--freeze-from", good_ref)
+        self.assertEqual(cur_bad.returncode, 2, cur_bad.stdout + cur_bad.stderr)
+        self.assertIn("SESSION_YAML_INVALID", cur_bad.stderr)
+        self.assertEqual(self.baseline.read_bytes(), original_bytes)
+
+        # Commit invalid YAML into a target ref, then repair working tree.
+        bad_ref = self._commit_all("ref with invalid yaml")
+        (self.work_items / "AID-FRZ-BAD-CUR" / "manifest.yaml").unlink()
+        ref_bad = self.run_checker("--freeze-from", bad_ref)
+        self.assertEqual(ref_bad.returncode, 2, ref_bad.stdout + ref_bad.stderr)
+        self.assertIn("invalid manifest YAML", ref_bad.stderr)
+        self.assertEqual(self.baseline.read_bytes(), original_bytes)
+
+    def test_freeze_is_idempotent_for_repeated_runs(self):
+        self.write_session("AID-FRZ-008", "ChatGPT-GPT-6")
+        target_ref = self._init_repo_with_baseline()
+
+        first = self.run_checker("--freeze-from", target_ref)
+        self.assertEqual(first.returncode, 0, first.stdout + first.stderr)
+        first_bytes = self.baseline.read_bytes()
+
+        second = self.run_checker("--freeze-from", target_ref)
+        self.assertEqual(second.returncode, 0, second.stdout + second.stderr)
+        self.assertEqual(first_bytes, self.baseline.read_bytes())
+
+    def test_freeze_is_mutually_exclusive_with_other_modes(self):
+        self.write_session("AID-FRZ-009", "ChatGPT-GPT-6")
+        target_ref = self._init_repo_with_baseline()
+
+        for extra in (
+            ("--write-baseline",),
+            ("--bootstrap-baseline", "--base-ref", target_ref),
+            ("--preflight", "--base-ref", target_ref),
+            ("--base-ref", target_ref),
+        ):
+            with self.subTest(extra=extra):
+                result = self.run_checker("--freeze-from", target_ref, *extra)
+                self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+
+    def test_freeze_recomputes_exclusively_from_ref_work_items_tree(self):
+        path_a = self.write_session("AID-FRZ-010", "ChatGPT-GPT-6")
+        path_b = self.write_session("AID-FRZ-011", "MIGRATION-POLICY")
+        rel_a = path_a.relative_to(self.root).as_posix()
+        rel_b = path_b.relative_to(self.root).as_posix()
+        target_ref = self._init_repo_with_baseline([f"SESSION_UNPARSEABLE {rel_a}#1"])
+
+        # Working tree fixes AID-FRZ-011, so current - ref is empty, yet freeze
+        # must record REF's full violation set (both AID-FRZ-010 and AID-FRZ-011).
+        self.write_session("AID-FRZ-011", UUID_V8_REAL)
+        result = self.run_checker("--freeze-from", target_ref)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual(
+            self.baseline.read_text(encoding="utf-8"),
+            BASELINE_HEADER
+            + f"SESSION_UNPARSEABLE {rel_a}#1\n"
+            + f"SESSION_UNPARSEABLE {rel_b}#1\n",
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

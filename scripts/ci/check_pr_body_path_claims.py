@@ -76,6 +76,17 @@ PATH_RE = re.compile(
     rf"(?::(?P<line>[0-9]+)(?:-(?P<end>[0-9]+))?)?"
 )
 
+# Match candidate path-like tokens (including commas) so shell-style brace
+# expansions such as ``dir/{a.md,b.md}`` and malformed brace expressions are
+# detected intact rather than truncated at the first comma into a misleading
+# CLAIM_PATH_MISSING diagnostic (issue #1764).
+BRACE_CANDIDATE_RE = re.compile(
+    rf"(?<![A-Za-z0-9_./-])"
+    rf"(?P<expr>(?:{ROOT_PATTERN})/"
+    rf"[A-Za-z0-9._~@+(){{}}\[\],-]+"
+    rf"(?:/[A-Za-z0-9._~@+(){{}}\[\],-]+)*)"
+)
+
 BR_RE = re.compile(r"<br\s*/?>", re.IGNORECASE)
 
 SECTION_RE = re.compile(
@@ -180,13 +191,98 @@ def extract_section(text: str, position: int) -> str | None:
     return None
 
 
-def extract_claims(body: str) -> list[Claim]:
-    """Extract bare paths, path:line, and path §section occurrences."""
+def _trim_outer_punctuation(expr: str) -> str:
+    """Strip trailing sentence punctuation outside any open brace group."""
+    depth = 0
+    for ch in expr:
+        if ch == "{":
+            depth += 1
+        elif ch == "}":
+            depth = max(0, depth - 1)
+    if depth != 0:
+        return expr
+    return expr.rstrip(".,")
+
+
+def _is_unsupported_brace_expression(expr: str) -> bool:
+    """Return True for brace-expanded or malformed-brace path expressions.
+
+    Preserves balanced single-token literal braces such as ``{curly}.md``
+    while rejecting multi-entry shell brace expansions (``{a,b,c}``),
+    empty braces (``{}``), nested braces (``{a,{b,c}}``), and unbalanced
+    braces (unclosed ``{`` or unmatched ``}``).
+    """
+    if "{" not in expr and "}" not in expr:
+        return False
+
+    depth = 0
+    group_start = -1
+
+    for idx, ch in enumerate(expr):
+        if ch == "{":
+            if depth > 0:
+                return True
+            depth = 1
+            group_start = idx
+        elif ch == "}":
+            if depth == 0:
+                return True
+            inner = expr[group_start + 1 : idx]
+            if not inner or "," in inner:
+                return True
+            depth = 0
+            group_start = -1
+
+    return depth != 0
+
+
+def extract_claims_and_syntax_violations(
+    body: str,
+) -> tuple[list[Claim], list[Violation]]:
+    """Extract valid path claims and syntax violations for brace expressions."""
     claims: list[Claim] = []
+    syntax_violations: dict[tuple[str, str, int, str], Violation] = {}
 
     for line in strip_fenced_blocks(body):
         for text in BR_RE.split(line):
+            blocked_spans: list[tuple[int, int]] = []
+
+            for brace_match in BRACE_CANDIDATE_RE.finditer(text):
+                raw_expr = brace_match.group("expr")
+                expr = _trim_outer_punctuation(raw_expr)
+                # Do not treat a surrounding wrapper "{valid/path.md}" as a
+                # malformed brace expression when the opening "{" precedes it.
+                if (
+                    "{" not in expr
+                    and expr.endswith("}")
+                    and brace_match.start() > 0
+                    and text[brace_match.start() - 1] == "{"
+                ):
+                    continue
+
+                if _is_unsupported_brace_expression(expr):
+                    span_end = brace_match.start() + len(expr)
+                    blocked_spans.append((brace_match.start(), span_end))
+                    violation = Violation(
+                        "CLAIM_BRACE_EXPANSION_UNSUPPORTED",
+                        expr,
+                        0,
+                        (
+                            f"CLAIM_BRACE_EXPANSION_UNSUPPORTED {expr}: "
+                            "brace-expanded or malformed brace path claims "
+                            "are not supported; write each path as a separate "
+                            "literal path claim"
+                        ),
+                    )
+                    syntax_violations[violation_key(violation)] = violation
+
             for match in PATH_RE.finditer(text):
+                if any(
+                    match.start() < end and match.end() > start
+                    for start, end in blocked_spans
+                ):
+                    continue
+
                 path = match.group("path")
                 line_text = match.group("line")
                 end_text = match.group("end")
@@ -209,6 +305,20 @@ def extract_claims(body: str) -> list[Claim]:
                     )
                 )
 
+    return claims, sorted(
+        syntax_violations.values(),
+        key=lambda item: (
+            item.code,
+            item.path,
+            item.line,
+            item.claimed or "",
+        ),
+    )
+
+
+def extract_claims(body: str) -> list[Claim]:
+    """Extract bare paths, path:line, and path §section occurrences."""
+    claims, _ = extract_claims_and_syntax_violations(body)
     return claims
 
 
@@ -456,7 +566,7 @@ def main(argv: list[str] | None = None) -> int:
         if not root.is_dir():
             raise InputError(f"repository root is not a directory: {root}")
 
-        claims = extract_claims(body)
+        claims, syntax_violations = extract_claims_and_syntax_violations(body)
         validate_head(root, sha)
 
         bare_count = sum(
@@ -472,7 +582,20 @@ def main(argv: list[str] | None = None) -> int:
             for claim in claims
         )
 
-        verified, violations = check_claims(root, sha, claims)
+        verified, claim_violations = check_claims(root, sha, claims)
+        combined = {
+            violation_key(v): v
+            for v in (*syntax_violations, *claim_violations)
+        }
+        violations = sorted(
+            combined.values(),
+            key=lambda item: (
+                item.code,
+                item.path,
+                item.line,
+                item.claimed or "",
+            ),
+        )
 
         for violation in violations:
             print(violation.message)

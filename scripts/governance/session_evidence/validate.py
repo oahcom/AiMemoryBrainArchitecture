@@ -2637,6 +2637,42 @@ def _validate_manifest_entry(
 # Evidence document validation
 # ---------------------------------------------------------------------------
 
+# Supported numeric section-prefix syntax for required Session Evidence
+# headings (issue #1779):
+#   - Single-level decimal number with trailing dot:  "3. Actual AI input"
+#   - Multi-level dotted decimal number with optional trailing dot:
+#     "3.1 Actual AI input" or "3.1. Actual AI input"
+#
+# Explicitly NOT supported: arbitrary punctuation ("3) ...", "3: ...",
+# "3 - ..."), non-numeric prefixes (Roman numerals or letters), bare
+# unpunctuated integers ("3 Actual AI input"), or approximate/partial titles.
+EVIDENCE_HEADING_NUMBER_PREFIX_RE = re.compile(
+    r"^(?:[0-9]+\.(?:[0-9]+\.?)*|[0-9]+(?:\.[0-9]+)+)\s+"
+)
+
+REQUIRED_ROLE_HEADINGS = frozenset(
+    {
+        "session role",
+        "session role / use case",
+        "role",
+    }
+)
+
+
+def _normalise_evidence_heading(raw_heading: str) -> str:
+    """Normalize a Markdown heading title for required Session Evidence sections.
+
+    Strips outer Markdown emphasis via ``_normalise_label`` and removes an
+    optional explicitly supported numeric section prefix
+    (``EVIDENCE_HEADING_NUMBER_PREFIX_RE``), then re-normalizes so that
+    ``## 3. Actual AI input`` and ``## **3. Actual AI input**`` normalize to
+    ``actual ai input`` while unrelated or merely similar titles do not match.
+    """
+    normalised = _normalise_label(raw_heading)
+    stripped = EVIDENCE_HEADING_NUMBER_PREFIX_RE.sub("", normalised, count=1)
+    return _normalise_label(stripped)
+
+
 def _parse_evidence_region(
     text: str,
     heading: str,
@@ -2655,7 +2691,7 @@ def _parse_evidence_region(
         if not match:
             continue
 
-        found = _normalise_label(match.group(1))
+        found = _normalise_evidence_heading(match.group(1))
         if found == heading_norm:
             start = index + 1
             break
@@ -2723,6 +2759,18 @@ def _validate_evidence_document(
             text,
         )
     )
+    if not role_present:
+        for line in text.splitlines():
+            match = re.fullmatch(
+                r"#{1,6}\s+(.+?)\s*#*\s*",
+                line.strip(),
+            )
+            if match and (
+                _normalise_evidence_heading(match.group(1))
+                in REQUIRED_ROLE_HEADINGS
+            ):
+                role_present = True
+                break
     if not role_present:
         raise ValidationError(
             f"{path}: missing Session role / use case"

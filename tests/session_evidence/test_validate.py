@@ -1051,6 +1051,136 @@ The implementation was completed and the validation results were reported.
         self.assertNotEqual(result, 0)
         self.assertIn("missing Session role / use case", output)
 
+    def test_evidence_document_accepts_numbered_required_headings(self):
+        # Issue #1779: explicitly supported numeric prefixes such as
+        # "## 1. Session role / use case", "## 3. Actual AI input", and
+        # "## 4.1. AI-visible output" normalize to the exact required heading.
+        cases = [
+            (
+                "single_level_dotted",
+                """## 1. Session role / use case
+
+IMPLEMENTER — repository implementation.
+
+## 3. Actual AI input
+
+The actual prompt supplied to the AI:
+Review the implementation requirements and produce the requested work.
+
+## 4. AI-visible output
+
+The actual output returned by the AI:
+The implementation was completed and the validation results were reported.
+""",
+            ),
+            (
+                "multi_level_dotted",
+                """### 1.1 Session role
+
+IMPLEMENTER — repository implementation.
+
+### 2.3. Actual AI input
+
+The actual prompt supplied to the AI:
+Review the implementation requirements and produce the requested work.
+
+### 2.4 AI-visible output
+
+The actual output returned by the AI:
+The implementation was completed and the validation results were reported.
+""",
+            ),
+            (
+                "numbered_role_and_emphasis",
+                """## 1. Role
+
+IMPLEMENTER — repository implementation.
+
+## **3. Actual AI input**
+
+The actual prompt supplied to the AI:
+Review the implementation requirements and produce the requested work.
+
+## 4. **AI-visible output**
+
+The actual output returned by the AI:
+The implementation was completed and the validation results were reported.
+""",
+            ),
+        ]
+        for label, evidence_text in cases:
+            with self.subTest(case=label):
+                world = make_valid_world()
+                _install_evidence_text(world, evidence_text)
+                self.install_world(world)
+                result, output = self.capture_validator()
+                self.assertEqual(result, 0, output)
+
+    def test_evidence_document_negative_control_aid_2026_435_missing_input(self):
+        # Issue #1779 negative control (PR #1728 / AID-2026-435): a document
+        # that omits the required "Actual AI input" section must remain
+        # rejected by the real validator entry point.
+        world = make_valid_world()
+        _install_evidence_text(
+            world,
+            """# Session role / use case
+
+Documentation-only branch-protection fact synchronization.
+
+## Work-item identity
+
+| Field | Value |
+| --- | --- |
+| Work item ID | AID-2026-435 |
+
+## AI-visible output
+
+Returned OLD/NEW replacement blocks for the specified source lines.
+
+## Execution and evidence status
+
+All details recorded.
+""",
+        )
+        self.install_world(world)
+        result, output = self.capture_validator()
+        self.assertNotEqual(result, 0)
+        self.assertIn("missing required section Actual AI input", output)
+
+    def test_evidence_document_rejects_unsupported_numbering_and_similar_headings(self):
+        # Issue #1779: unsupported punctuation, non-numeric prefixes, body
+        # text, level-7 headings, and partial/approximate titles must fail.
+        rejected_inputs = [
+            ("paren_prefix", "## 3) Actual AI input\n\nPrompt text.\n"),
+            ("colon_prefix", "## 3: Actual AI input\n\nPrompt text.\n"),
+            ("dash_prefix", "## 3 - Actual AI input\n\nPrompt text.\n"),
+            ("bare_integer", "## 3 Actual AI input\n\nPrompt text.\n"),
+            ("roman_prefix", "## III. Actual AI input\n\nPrompt text.\n"),
+            ("similar_title", "## 3. Actual AI input notes\n\nPrompt text.\n"),
+            ("body_text_only", "3. Actual AI input\n\nPrompt text.\n"),
+            ("level_7_heading", "####### 3. Actual AI input\n\nPrompt text.\n"),
+        ]
+        for label, bad_section in rejected_inputs:
+            with self.subTest(case=label):
+                world = make_valid_world()
+                _install_evidence_text(
+                    world,
+                    f"""# 1. Session role / use case
+
+IMPLEMENTER — repository implementation.
+
+{bad_section}
+## 4. AI-visible output
+
+The actual output returned by the AI:
+The implementation was completed and the validation results were reported.
+""",
+                )
+                self.install_world(world)
+                result, output = self.capture_validator()
+                self.assertNotEqual(result, 0, output)
+                self.assertIn("missing required section Actual AI input", output)
+
     def test_case_mismatched_path_is_rejected_with_every_other_rule_satisfied(self):
         # Manifest, Issue declaration and both PR scopes all name the same
         # wrong-case path; the tree holds only the lowercase one. A

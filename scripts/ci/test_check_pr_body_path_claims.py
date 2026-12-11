@@ -364,6 +364,66 @@ class CheckPRBodyPathClaimsTests(unittest.TestCase):
             ],
         )
 
+    def test_brace_expanded_path_claim_is_rejected_without_truncation(
+        self,
+    ) -> None:
+        expr = (
+            "14-ai-development/work-items/AID-2026-432/"
+            "{manifest.yaml,prompt-v1.md,session-evidence.md}"
+        )
+        code, output = self.run_gate(f"Updated `{expr}`.")
+
+        self.assertEqual(code, 1)
+        self.assertIn(
+            f"CLAIM_BRACE_EXPANSION_UNSUPPORTED {expr}",
+            output,
+        )
+        self.assertIn("separate literal path claim", output)
+        self.assertNotIn("CLAIM_PATH_MISSING", output)
+        self.assertEqual(extract_claims(f"Updated `{expr}`."), [])
+
+    def test_separate_literal_paths_are_accepted(self) -> None:
+        code, output = self.run_gate(
+            "Updated `reviews/x/REVIEW.md`, `scripts/ci/thing.py`, "
+            "and `reviews/x/REVIEW.md:3`."
+        )
+
+        self.assertEqual(code, 0)
+        self.assertIn("3/3 claims verified", output)
+        self.assertNotIn("CLAIM_BRACE_EXPANSION_UNSUPPORTED", output)
+
+    def test_malformed_brace_expressions_are_rejected(self) -> None:
+        malformed_cases = (
+            "14-ai-development/work-items/AID-2026-432/{manifest.yaml,prompt-v1.md",
+            "reviews/x/{REVIEW.md",
+            "reviews/x/REVIEW}.md",
+            "reviews/x/{}.md",
+            "reviews/x/{a,{b,c}}.md",
+            "reviews/x/{REVIEW.md,}",
+        )
+        for expr in malformed_cases:
+            with self.subTest(expr=expr):
+                code, output = self.run_gate(f"See `{expr}`.")
+                self.assertEqual(code, 1, output)
+                self.assertIn("CLAIM_BRACE_EXPANSION_UNSUPPORTED", output)
+                self.assertIn("separate literal path claim", output)
+                self.assertNotIn("CLAIM_PATH_MISSING", output)
+
+    def test_brace_expression_inside_fenced_block_is_ignored(self) -> None:
+        body = (
+            "Example:\n"
+            "```text\n"
+            "14-ai-development/work-items/AID-2026-432/"
+            "{manifest.yaml,prompt-v1.md,session-evidence.md}\n"
+            "```\n"
+            "Literal path: `reviews/x/REVIEW.md`.\n"
+        )
+        code, output = self.run_gate(body)
+
+        self.assertEqual(code, 0, output)
+        self.assertIn("1/1 claims verified", output)
+        self.assertNotIn("CLAIM_BRACE_EXPANSION_UNSUPPORTED", output)
+
 
 if __name__ == "__main__":
     unittest.main()
