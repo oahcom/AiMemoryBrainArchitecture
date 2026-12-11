@@ -13,7 +13,7 @@ document_metadata:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
-        - "14-ai-development/work-items/AID-2027-992/session-evidence.md"
+        - "14-ai-development/work-items/AID-2027-992/manifest.yaml"
       revocation: null
     evidence_verification:
       verification_status: Unverified
@@ -65,7 +65,8 @@ implementing_ai_session: NOT_EXPOSED_BY_PLATFORM
 - Repository: `oahcom/AiMemoryBrainArchitecture`
 - Pull Request: `#3379`
 - Related Issue: `#1865` (Issue AI-assisted work: `LEGACY_UNDECLARED`)
-- Target base branch: `release/2026-12-10` (base SHA: `88ec0983d2d39b085fe346dda07566c610d26a84`)
+- Target base branch: `release/2026-12-11` (base SHA: `3d73d6bdf6a54a38245be9dca94bbe21b4659c78`)
+- Effective timestamp: `2026-12-11T04:35:00Z`
 - Pre-evidence branch HEAD: `01a11e2f9f26e375d6673b19e653a99b83bdc5b5`
 
 ## Actual AI input
