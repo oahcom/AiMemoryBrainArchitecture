@@ -1,0 +1,12 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261211T084756Z-pr3909-a5d0fc9a
+work_item_id: AID-2027-632
+actor: oahcom
+created_at: '2026-12-11T08:47:56Z'
+reason: 'Rollup PR #3909 absorbs closed predecessor PR claim (Track CH27)'
+related_pr: 3909
+claim_ref_sha: 848d77374cc5781fe988774dc5191d282cd084a6
+issue_number: 3528
+source_branch: docs/issue-3528-sr22-05-ingress-recall-queue-isolation-retry-contract
+repository: oahcom/AiMemoryBrainArchitecture
