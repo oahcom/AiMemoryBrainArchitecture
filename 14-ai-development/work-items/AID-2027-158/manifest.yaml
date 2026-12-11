@@ -12,7 +12,7 @@ attribution: "User-authorized Stage 1 pure-architecture specification for Issue 
 date: "2026-12-10"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-11
-base_commit_sha: 88ec0983d2d39b085fe346dda07566c610d26a84
+base_commit_sha: 1f8951c616543f016acb9291eaf81462b4ef7876
 pull_request: 3579
 scope:
   objective: "Specify SEC14-04 ScopedProjectionEnvelope, RFC 8785 JCS domain-separated projection_digest, pre-emission full-page filtering, stateless AEAD cursor, and CWE-204/208/BudgetLeak MIA bounds."

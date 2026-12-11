@@ -48,7 +48,7 @@ document_metadata:
 - implementing_ai_session: NOT_AVAILABLE
 - reason: Session executed via authenticated CLI worktree without an external session URI.
 - target_branch: release/2026-12-11
-- base_commit_sha: 88ec0983d2d39b085fe346dda07566c610d26a84
+- base_commit_sha: 1f8951c616543f016acb9291eaf81462b4ef7876
 
 ## Authoring Scope and Verification Notes
 - Delivered 6 exclusive new files under `09-security-governance/`, `docs/en/09-security-governance/`, `docs/zh-CN/09-security-governance/`, and `14-ai-development/work-items/AID-2027-158/`.
