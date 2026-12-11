@@ -1,0 +1,12 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261211T084756Z-pr3907-b7dcabeb
+work_item_id: AID-2027-603
+actor: oahcom
+created_at: '2026-12-11T08:47:56Z'
+reason: 'Rollup PR #3907 absorbs closed predecessor PR claim (Track CH27)'
+related_pr: 3907
+claim_ref_sha: e90d4ddea29db31e425c90986deaab842ec4283c
+issue_number: 3473
+source_branch: docs/issue-3473-sr20-06-global-admission-barrier-cas-failover-contract
+repository: oahcom/AiMemoryBrainArchitecture
