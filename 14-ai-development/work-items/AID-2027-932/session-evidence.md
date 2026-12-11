@@ -48,7 +48,7 @@ document_metadata:
 
 ## Work item
 
-AID-2027-932 — Deliverable for Issue `#3455` (PR `#3608`) targeting `release/2026-12-10`.
+AID-2027-932 — Deliverable for Issue `#3455` (PR `#3608`) targeting `release/2026-12-11` (rebased onto `e143000ca5babd2a1c8bd75df840fcf66dd3c216`).
 
 - Parent Umbrella: #1865 (Refs #3455)
 
@@ -56,6 +56,7 @@ AID-2027-932 — Deliverable for Issue `#3455` (PR `#3608`) targeting `release/2
 
 | Related Issue | Issue AI-assisted work | Evidence refs for this Issue |
 | --- | --- | --- |
+| #3455 | YES | 14-ai-development/work-items/AID-2027-932/session-evidence.md |
 | #1865 | LEGACY_UNDECLARED | N/A |
 
 ## Session role / use case
