@@ -16,7 +16,7 @@ document_metadata:
         - "14-ai-development/work-items/AID-2027-514/manifest.yaml"
       revocation: null
     evidence_verification:
-      verification_status: VERIFIED_LOCAL_SNAPSHOT
+      verification_status: Unverified
       last_verified_date: null
       last_verification_note: "Re-assigned from colliding AID-2027-187 to unique AID-2027-514 for PR #3388."
     usage_status: Active
