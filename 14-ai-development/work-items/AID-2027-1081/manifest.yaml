@@ -64,8 +64,7 @@ implementation:
     - "Local check_work_item_documentation_links.py, check_manifest_blob_pins.py, check_repository_hygiene.py, check_bilingual_docs.py, python3 -m scripts.governance.session_evidence.validate."
 session_evidence:
   - role: "Worker session for follow-up doc-reference split PR #4011 (#3323; depends on #3982) AID-2027-1081 provenance registration."
-    issue_refs:
-      - "#3323"
+    issue_refs: []
     implementing_ai_session: "2463f090-2c23-47d2-a353-d822fb24f19b"
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-1081/prompt-v1.md"
     executed_prompt_sha256: "120240d6644ac05eb421995776d650ec2c797597962394ab52369bf387d7bbc5"
