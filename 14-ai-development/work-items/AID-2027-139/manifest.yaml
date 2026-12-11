@@ -43,13 +43,13 @@ evidence:
   prompt: "14-ai-development/work-items/AID-2027-139/prompt-v1.md"
   session: "14-ai-development/work-items/AID-2027-139/session-evidence.md"
   implementation: NOT_APPLICABLE
-  root_spec_blob_sha: "101bb818c4b72e78a935fc3a58d7eddd549aa420"
+  root_spec_blob_sha: "af4778c3be8895405f3f5f49ba1a08c533fb51af"
   claim_ref: "refs/heads/aid-claims/AID-2027-139"
   claim_commit_sha: "5d816012624f7d8bcf2a9846960a587ef80f9b47"
 documentation:
   - path: "05-memory-runtime/activation-two-stage-decision-and-conflict-preservation-contract.md"
     relationship: design
-    blob_sha: "101bb818c4b72e78a935fc3a58d7eddd549aa420"
+    blob_sha: "af4778c3be8895405f3f5f49ba1a08c533fb51af"
   - path: "docs/en/05-memory-runtime/activation-two-stage-decision-and-conflict-preservation-contract.md"
     relationship: design
   - path: "docs/zh-CN/05-memory-runtime/activation-two-stage-decision-and-conflict-preservation-contract.md"

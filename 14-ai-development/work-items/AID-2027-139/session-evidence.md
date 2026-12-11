@@ -57,6 +57,6 @@ implementing_ai_session: RECORDED
 - Prompt snapshot: `14-ai-development/work-items/AID-2027-139/prompt-v1.md` (SHA-256 `470ebeb50402308c2cb0cc97e2c0254d280f65c9857b914bffaef11dd6af8a6e`, 1230 bytes, blob `838090df33c233cae3ef8a31e2e2622d71ecc998`).
 
 ## AI-visible output
-- Authored `05-memory-runtime/activation-two-stage-decision-and-conflict-preservation-contract.md` (git blob `101bb818c4b72e78a935fc3a58d7eddd549aa420`) and 1:1:1 EN/ZH mirrors on `release/2026-12-10` (`base_commit_sha`: `f57ed70c859b0d061adc09b797e630a065c19847`), bound to pre-policy umbrella `#1869` while closing `#3413`.
+- Authored `05-memory-runtime/activation-two-stage-decision-and-conflict-preservation-contract.md` (git blob `af4778c3be8895405f3f5f49ba1a08c533fb51af`) and 1:1:1 EN/ZH mirrors on `release/2026-12-10` (`base_commit_sha`: `f57ed70c859b0d061adc09b797e630a065c19847`), bound to pre-policy umbrella `#1869` while closing `#3413`.
 - Atomic claim `AID-2027-139` (`refs/heads/aid-claims/AID-2027-139`, `5d816012624f7d8bcf2a9846960a587ef80f9b47`) bound to PR `#3531` via `schema_version: 2` `PR_BOUND` event and `work-item-claims` projection.
 - Zero edits to `crates/**`, `14-ai-development/work-items/INDEX.md`, or existing baseline files.

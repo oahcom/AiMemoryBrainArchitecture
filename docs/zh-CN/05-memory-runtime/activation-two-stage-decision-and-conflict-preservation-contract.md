@@ -18,7 +18,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "05-memory-runtime/activation-two-stage-decision-and-conflict-preservation-contract.md 的中文镜像（blob 101bb818c4b72e78a935fc3a58d7eddd549aa420）；门禁 GATE-SR-ACT-01..06 为 SPECIFIED / NOT RUN。"
+      last_verification_note: "05-memory-runtime/activation-two-stage-decision-and-conflict-preservation-contract.md 的中文镜像（blob af4778c3be8895405f3f5f49ba1a08c533fb51af）；门禁 GATE-SR-ACT-01..06 为 SPECIFIED / NOT RUN。"
     usage_status: Active
     modification_status: Modified
     supersession:
@@ -49,10 +49,10 @@ document_metadata:
 ---
 # 激活策略引擎两阶段词典序决策代数、15 维反注入特征隔离与冲突集原子保真契约
 - 源规范：[`05-memory-runtime/activation-two-stage-decision-and-conflict-preservation-contract.md`](../../../05-memory-runtime/activation-two-stage-decision-and-conflict-preservation-contract.md)
-- 源版本：101bb818c4b72e78a935fc3a58d7eddd549aa420
+- 源版本：af4778c3be8895405f3f5f49ba1a08c533fb51af
 
 **契约 ID**：`MR-SR17-04-001`（v1.0.0）| **议题追踪**：`SR17-04`（`#3413`，伞单 `#1869`）| **责任主体**：Owner F（主责）+ Owner G + Owner I
-**不变量**：`I-05`、`I-06`、`I-12`、`I-13`、`I-14`、`I-20`、`I-23`/`I-24`（零 `I-25`）。
+**不变量**：`I-05`、`I-06`、`I-12`、`I-13`、`I-14`、`I-20`、`I-23`/`I-24`（严格限于 `I-01`–`I-24`）。
 
 ## 1. 权威边界、零碰撞范围与威胁根因
 本规范是 `SR17-04`（`#3413`）面向 `release/2026-12-10` 阶段 1 独立收口的唯一规范性权威（Normative SSOT），关闭 `05-memory-runtime/activation-policy-engine.md`（L74–144）中的 `OPEN`/`TO_VALIDATE` 决策代数、冲突集形态、证据分级与反注入缺口。更新 `activation-policy-engine.md` 的阶段 2 反向指针严格滞后至 `#3387`/`#3388` 合入后执行。上游 `SR15-05`（`#3339`）热度标量与 PR `#3388`（`ATTENTION-COST-001`、`SufficiencyReport v2` 中的 `G` 与 `budget_remaining_tokens`）仅作只读消费。

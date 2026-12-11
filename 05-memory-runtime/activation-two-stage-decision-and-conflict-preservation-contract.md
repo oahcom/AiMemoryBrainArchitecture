@@ -49,7 +49,7 @@ document_metadata:
 ---
 # Activation Two-Stage Lexicographic Decision, 15-Dimensional Untrusted Feature Isolation, and Conflict-Set Preservation Contract
 **Contract ID**: `MR-SR17-04-001` (v1.0.0) | **Track**: `SR17-04` (`#3413`, Umbrella `#1869`) | **Owners**: Owner F (primary) + Owner G + Owner I
-**Invariants**: `I-05`, `I-06`, `I-12`, `I-13`, `I-14`, `I-20`, `I-23`/`I-24` (zero `I-25`).
+**Invariants**: `I-05`, `I-06`, `I-12`, `I-13`, `I-14`, `I-20`, `I-23`/`I-24` (strictly within `I-01`–`I-24`).
 
 ## 1. Authority, Zero-Collision Boundary, and Threat Root Causes
 This specification is the sole Normative SSOT for Stage 1 standalone closure of `SR17-04` (`#3413`) on `release/2026-12-10`, closing the `OPEN`/`TO_VALIDATE` decision-algebra, conflict-set, evidence-rubric, and anti-injection gaps in `05-memory-runtime/activation-policy-engine.md` (L74–144). Stage 2 back-pointer updates to `activation-policy-engine.md` are strictly deferred until after `#3387`/`#3388` merge. Upstream `SR15-05` (`#3339`) temperature scalars and PR `#3388` (`ATTENTION-COST-001`, `SufficiencyReport v2` `G`, `budget_remaining_tokens`) are consumed strictly read-only.
