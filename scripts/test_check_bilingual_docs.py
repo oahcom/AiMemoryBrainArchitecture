@@ -670,5 +670,109 @@ class GitOutputDecodingTests(unittest.TestCase):
             self.assertIn("decode", combined)
 
 
+class CompleteManifestDeclarationTests(unittest.TestCase):
+    """Regression tests for Issue #477: line-anchored COMPLETE manifest parsing."""
+
+    SRC_REL = "00-governance/fixture.md"
+    EN_REL = "docs/en/00-governance/fixture.md"
+    ZH_REL = "docs/zh-CN/00-governance/fixture.md"
+
+    def _commit_pair(self, root: Path) -> tuple[str, str]:
+        make_repo(root)
+        for rel, text in (
+            (self.SRC_REL, "# Fixture\n\nInitial source.\n"),
+            (self.EN_REL, "# Fixture\n\nInitial English body.\n"),
+            (self.ZH_REL, "# 样例\n\n初始中文正文。\n"),
+        ):
+            p = root / rel
+            p.parent.mkdir(parents=True, exist_ok=True)
+            p.write_text(text, encoding="utf-8")
+        git(root, "add", "-A")
+        git(root, "commit", "-q", "-m", "seed paired docs")
+        base = git(root, "rev-parse", "HEAD")
+        for rel, text in (
+            (self.SRC_REL, "# Fixture\n\nUpdated source.\n"),
+            (self.EN_REL, "# Fixture\n\nUpdated English body.\n"),
+            (self.ZH_REL, "# 样例\n\n更新后的中文正文。\n"),
+        ):
+            (root / rel).write_text(text, encoding="utf-8")
+        git(root, "add", "-A")
+        git(root, "commit", "-q", "-m", "update paired docs")
+        return base, git(root, "rev-parse", "HEAD")
+
+    def test_negation_substring_does_not_satisfy_complete_manifest(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            base, head = self._commit_pair(root)
+            body = "BILINGUAL-MANIFEST: COMPLETE 目前还不成立，本 PR 只改了一侧。"
+            code, combined = run_gate(root, base, head, body=body)
+        self.assertEqual(code, 1, combined)
+        self.assertIn("COMPLETE manifest", combined)
+
+    def test_unfilled_pr_template_line_does_not_satisfy_complete_manifest(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            base, head = self._commit_pair(root)
+            body = "- Manifest: BILINGUAL-MANIFEST: COMPLETE | PENDING | BILINGUAL-EXCEPTION: APPROVED"
+            code, combined = run_gate(root, base, head, body=body)
+        self.assertEqual(code, 1, combined)
+
+    def test_duplicate_complete_manifest_fails_closed(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            base, head = self._commit_pair(root)
+            body = "BILINGUAL-MANIFEST: COMPLETE\n\nBILINGUAL-MANIFEST: COMPLETE\n"
+            code, combined = run_gate(root, base, head, body=body)
+        self.assertEqual(code, 1, combined)
+        self.assertIn("Duplicate", combined)
+
+    def test_valid_manifest_does_not_exempt_single_sided_mirror_edit(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            base = make_repo(root)
+            head = commit_file(root, self.EN_REL)
+            body = (
+                "BILINGUAL-MANIFEST: COMPLETE\n"
+                "- Semantic parity reviewed by: reviewer-session-1\n"
+                "- Pairs covered: all pairs in this PR\n"
+            )
+            code, combined = run_gate(root, base, head, body=body)
+        self.assertEqual(code, 1, combined)
+
+    def test_line_anchored_and_template_manifest_with_attribution_pass(self) -> None:
+        for marker in (
+            "BILINGUAL-MANIFEST: COMPLETE",
+            "- Manifest: BILINGUAL-MANIFEST: COMPLETE",
+        ):
+            with self.subTest(marker=marker):
+                with tempfile.TemporaryDirectory() as tmp:
+                    root = Path(tmp)
+                    base, head = self._commit_pair(root)
+                    body = (
+                        f"{marker}\n"
+                        "- Semantic parity reviewed by: reviewer-session-1\n"
+                        "- Pairs covered: all pairs in this PR\n"
+                    )
+                    code, combined = run_gate(root, base, head, body=body)
+                self.assertEqual(code, 0, combined)
+                self.assertIn(
+                    "This is a structural gate only; semantic parity requires independent review.",
+                    combined,
+                )
+
+    def test_placeholder_attribution_fails_closed(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            base, head = self._commit_pair(root)
+            body = (
+                "BILINGUAL-MANIFEST: COMPLETE\n"
+                "- Semantic parity reviewed by: TBD\n"
+                "- Pairs covered: all pairs in this PR\n"
+            )
+            code, combined = run_gate(root, base, head, body=body)
+        self.assertEqual(code, 1, combined)
+        self.assertIn("Semantic parity reviewed by:", combined)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

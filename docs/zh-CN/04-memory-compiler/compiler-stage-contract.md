@@ -444,16 +444,16 @@ Schema、DDL、Public API、H Wire Format、Production Keys、Trust Root、Crypt
 
 | 检查 | 命令 | 结果 |
 |---|---|---|
-| 构建 | `cargo build --offline -p memory-compiler` | PASS，0 警告 |
-| 测试 | `cargo test --offline -p memory-compiler` | PASS，11 通过 / 0 失败 |
-| 依赖 | `Cargo.toml` 的 `[dependencies]` | 为空——纯 Rust，无 SQLite、无网络、无模型提供方 |
+| 构建 | `cargo build --offline -p memory-compiler` | 可复现检查；以当前 Head 实测结果为准 |
+| 测试 | `cargo test --offline -p memory-compiler` | 可复现检查；不在正文中硬编码静态测试数，以运行上述命令的实测结果为准 |
+| 依赖 | `crates/memory-compiler/Cargo.toml` 的 `[dependencies]` | 工作区与序列化依赖（`memory-domain`、`memory-context`、`memory-event-store`、`memory-store`、`serde`、`serde_json`、`sha2`）；`[dependencies]` 中无直接 SQLite、网络或模型提供方依赖 |
 
-实际使用的工具链：`cargo 1.100.0` / `rustc 1.100.0`。
+历史勘误（Issue #477）：本节早期快照曾硬编码 `11 通过`、声称 `[dependencies]` 为空，并引用本地
+`gcc`/`cc1` 无法构建 `libsqlite3-sys` 的环境缺陷。随着 `crates/memory-compiler` 演进，上述断言已
+与源码失真；依赖与测试数量事实一律以 `crates/memory-compiler/Cargo.toml` 及实时运行
+`cargo test --offline -p memory-compiler` 输出为唯一权威依据。
 
-本 crate 刻意不依赖任何东西。任何依赖 `libsqlite3-sys` 的 crate 在当前环境无法构建，因为本机
-`gcc` 缺少 `cc1`；这是环境缺陷，不是本 crate 的缺陷，也正是本 crate 不携带存储依赖的原因。
-
-这 11 个测试证明了什么：stage 管线独立执行两次准入，在六个条件全部成立之前拒绝暂存可见性，
+阶段管线单元测试证明了什么：stage 管线独立执行两次准入，在六个条件全部成立之前拒绝暂存可见性，
 抑制过期的 worker generation，并要求完整依赖闭包。它们没有证明什么：任何真实 Event Store、
 Storage 适配器、Fence 或授权服务的性质——这些在此均未实现。
 

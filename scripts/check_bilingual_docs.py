@@ -1401,6 +1401,57 @@ def declaration_applicable() -> bool:
     return os.environ.get("GITHUB_EVENT_NAME", "").strip() != "push"
 
 
+_COMPLETE_MANIFEST_LINES = frozenset({
+    "BILINGUAL-MANIFEST: COMPLETE",
+    "- Manifest: BILINGUAL-MANIFEST: COMPLETE",
+})
+_MANIFEST_PLACEHOLDERS = frozenset({
+    "TBD",
+    "TODO",
+    "N/A",
+    "PENDING",
+    "<身份>",
+    "<IDENTITY>",
+    "<路径列表>",
+})
+
+
+def parse_complete_manifest(body: str) -> tuple[bool, list[str]]:
+    """Parse line-anchored BILINGUAL-MANIFEST: COMPLETE declarations.
+
+    Rejects substring/prose mentions (e.g. negations or unfilled PR templates)
+    and duplicate declarations. When optional semantic-parity attribution lines
+    are present, rejects empty or placeholder values fail-closed.
+    """
+    errors: list[str] = []
+    lines = body.splitlines()
+    matches = [line.strip() for line in lines if line.strip() in _COMPLETE_MANIFEST_LINES]
+
+    for label in ("Semantic parity reviewed by:", "Pairs covered:"):
+        prefix = f"- {label}"
+        for line in lines:
+            stripped = line.strip()
+            if stripped.startswith(prefix):
+                value = stripped.split(":", 1)[1].strip()
+                if not value or value.upper() in _MANIFEST_PLACEHOLDERS:
+                    errors.append(
+                        f"Invalid '{label}' attribution in PR body: "
+                        "must provide a concrete non-placeholder value."
+                    )
+
+    if len(matches) > 1:
+        errors.append(
+            "Duplicate 'BILINGUAL-MANIFEST: COMPLETE' declaration in PR body; "
+            "at most one line-anchored declaration is allowed."
+        )
+        return False, errors
+
+    if len(matches) == 1 and not errors:
+        return True, errors
+
+    return False, errors
+
+
 def manifest_status(body: str) -> tuple[bool, bool]:
     """Return (COMPLETE manifest declared, fully documented exception approved).
 
@@ -1408,7 +1459,7 @@ def manifest_status(body: str) -> tuple[bool, bool]:
     false, and main() reports the declaration check as NOT_APPLICABLE for that
     event instead of reading that absence as an error.
     """
-    complete = "BILINGUAL-MANIFEST: COMPLETE" in body
+    complete, _ = parse_complete_manifest(body)
     return complete, approved_exception(body)
 
 
@@ -1983,7 +2034,7 @@ def main() -> int:
     for notice in check_policy_inheritance(body, changed):
         print(f"::notice::advisory (non-blocking): {notice}")
     exception = approved_exception(body)
-    complete = "BILINGUAL-MANIFEST: COMPLETE" in body
+    complete, manifest_errors = parse_complete_manifest(body)
 
     # A language-pair change must update both sides in the same PR.
     errors.extend(check_mirror_pairing(changed, statuses, exception))
@@ -1995,6 +2046,7 @@ def main() -> int:
         print(PUSH_DECLARATION_NOTICE)
         print(PUSH_DECLARATION_NOT_APPLICABLE)
     else:
+        errors.extend(manifest_errors)
         errors.extend(declaration_errors(changed, complete, exception))
 
     # A normative source-spec change requires paired reader/spec documents

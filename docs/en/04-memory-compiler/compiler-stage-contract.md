@@ -444,18 +444,19 @@ Schema, DDL, Public API, H Wire Format, production keys, Trust Root, Crypto Prof
 
 | Check | Command | Result |
 |---|---|---|
-| Build | `cargo build --offline -p memory-compiler` | PASS, 0 warnings |
-| Tests | `cargo test --offline -p memory-compiler` | PASS, 11 passed / 0 failed |
-| Dependencies | `Cargo.toml` `[dependencies]` | empty — pure Rust, no SQLite, no network, no model provider |
+| Build | `cargo build --offline -p memory-compiler` | Reproducible check; run command above for current head status |
+| Tests | `cargo test --offline -p memory-compiler` | Reproducible check; do not pin a static test count in prose — run command above for current count |
+| Dependencies | `crates/memory-compiler/Cargo.toml` `[dependencies]` | Workspace & serialization crates (`memory-domain`, `memory-context`, `memory-event-store`, `memory-store`, `serde`, `serde_json`, `sha2`); no direct SQLite, network, or model-provider dependency in `[dependencies]` |
 
-Toolchain actually used: `cargo 1.100.0` / `rustc 1.100.0`.
+Historical note (Issue #477): an earlier snapshot of this section hardcoded `11 passed`, claimed
+`[dependencies]` was empty, and cited a local `gcc`/`cc1` `libsqlite3-sys` build defect. Those
+assertions drifted as `crates/memory-compiler` evolved; `crates/memory-compiler/Cargo.toml` and
+live `cargo test --offline -p memory-compiler` output are the sole authoritative sources for
+dependency and test-count facts.
 
-The crate deliberately depends on nothing. Any crate depending on `libsqlite3-sys` cannot be built
-in the current environment because the local `gcc` installation lacks `cc1`; that is an environment
-defect, not a defect in this crate, and it is why this crate carries no storage dependency.
-
-What these 11 tests prove: the stage pipeline enforces the two admissions independently, refuses
-staged visibility before all six conditions hold, suppresses a late worker generation, and requires
-a complete dependency closure. What they do not prove: any property of a real Event Store, Storage
-adapter, Fence, or authorization service — none of those are implemented here.
+What the stage-pipeline unit tests prove: the stage pipeline enforces the two admissions
+independently, refuses staged visibility before all six conditions hold, suppresses a late worker
+generation, and requires a complete dependency closure. What they do not prove: any property of a
+real Event Store, Storage adapter, Fence, or authorization service — none of those are implemented
+here.
 
