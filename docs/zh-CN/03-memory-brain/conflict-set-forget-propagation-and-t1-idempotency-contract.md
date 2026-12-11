@@ -22,7 +22,7 @@ document_metadata:
     usage_status: "Active"
     modification_status: "Modified"
   authority:
-    canonical_status: "Candidate"
+    canonical_status: "Non-Canonical"
     canonical_scope: "ConflictSet 唯一状态枚举、TypedSupersedes 遗忘传播与 Forget T1 幂等重入等价性"
     canonical_scope_id: "memory-brain/conflict-set-forget-propagation-and-t1-idempotency"
     canonical_conflict_status: "None"

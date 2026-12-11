@@ -22,7 +22,7 @@ document_metadata:
     usage_status: "Active"
     modification_status: "Modified"
   authority:
-    canonical_status: "Candidate"
+    canonical_status: "Non-Canonical"
     canonical_scope: "ConflictSet SSOT state enum, TypedSupersedes forget propagation, and Forget T1 idempotent re-entry parity"
     canonical_scope_id: "memory-brain/conflict-set-forget-propagation-and-t1-idempotency"
     canonical_conflict_status: "None"
