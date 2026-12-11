@@ -1426,5 +1426,106 @@ class CommandLineTests(AuditTestCase):
         evaluate.assert_not_called()
 
 
+
+class GraphQLClientResilienceAndConcurrencyTests(unittest.TestCase):
+    """Regression tests for transient transport retries and thread-safe state."""
+
+    def test_transient_transport_errors_retry_and_recover(self):
+        import http.client
+        import urllib.error
+
+        attempts = iter(
+            [
+                urllib.error.URLError("temporary DNS failure"),
+                http.client.IncompleteRead(b"partial"),
+                (
+                    200,
+                    {},
+                    {
+                        "data": {
+                            "ok": True,
+                            "rateLimit": {"remaining": 4999, "cost": 1},
+                        }
+                    },
+                ),
+            ]
+        )
+        sleeps: list[float] = []
+
+        def fake_transport(query, variables, token):
+            item = next(attempts)
+            if isinstance(item, BaseException):
+                raise item
+            return item
+
+        client = checker.GraphQLClient(
+            token="test-token",
+            transport=fake_transport,
+            sleep=sleeps.append,
+            max_attempts=3,
+            retry_delay=1.5,
+            max_wait=30.0,
+        )
+
+        data = client.execute("query { ok }", {})
+
+        self.assertEqual(data["ok"], True)
+        self.assertEqual(client.requests, 3)
+        self.assertEqual(sleeps, [1.5, 3.0])
+
+    def test_transient_transport_error_exhausts_retries_fail_closed(self):
+        sleeps: list[float] = []
+
+        def always_timeout(query, variables, token):
+            raise TimeoutError("read timed out")
+
+        client = checker.GraphQLClient(
+            token="test-token",
+            transport=always_timeout,
+            sleep=sleeps.append,
+            max_attempts=3,
+            retry_delay=1.0,
+            max_wait=30.0,
+        )
+
+        with self.assertRaises(checker.IncompleteError) as ctx:
+            client.execute("query { ok }", {})
+
+        self.assertIn("transport failed after 3 attempt(s)", str(ctx.exception))
+        self.assertEqual(client.requests, 3)
+        self.assertEqual(sleeps, [1.0, 2.0])
+
+    def test_concurrent_execute_preserves_request_count_and_rate_limit(self):
+        from concurrent.futures import ThreadPoolExecutor
+
+        def fake_transport(query, variables, token):
+            return (
+                200,
+                {},
+                {
+                    "data": {
+                        "n": variables["n"],
+                        "rateLimit": {"remaining": 5000 - variables["n"]},
+                    }
+                },
+            )
+
+        client = checker.GraphQLClient(
+            token="test-token",
+            transport=fake_transport,
+            max_attempts=1,
+        )
+
+        total = 64
+        with ThreadPoolExecutor(max_workers=8) as pool:
+            results = list(
+                pool.map(lambda i: client.execute("q", {"n": i}), range(total))
+            )
+
+        self.assertEqual(len(results), total)
+        self.assertEqual(client.requests, total)
+        self.assertIsInstance(client.last_rate_limit, dict)
+        self.assertIn("remaining", client.last_rate_limit)
+
 if __name__ == "__main__":
     unittest.main()

@@ -24,10 +24,12 @@ INCOMPLETE, never PASS.
 from __future__ import annotations
 
 import argparse
+import http.client
 import json
 import os
 import re
 import sys
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -83,6 +85,13 @@ MERGEABLE_STATES = {
 
 RETRYABLE_STATUSES = {403, 429, 500, 502, 503, 504}
 TRANSIENT_STATUSES = {500, 502, 503, 504}
+TRANSIENT_EXCEPTIONS = (
+    urllib.error.URLError,
+    http.client.HTTPException,
+    ConnectionError,
+    TimeoutError,
+    OSError,
+)
 
 OPEN_PRS_QUERY = """
 query($owner: String!, $name: String!, $cursor: String) {
@@ -347,6 +356,7 @@ class GraphQLClient:
         self.max_attempts = max(1, int(max_attempts))
         self.retry_delay = max(0.0, float(retry_delay))
         self.max_wait = max(0.0, float(max_wait))
+        self._lock = threading.Lock()
         self.requests = 0
         self.last_rate_limit: dict[str, Any] | None = None
 
@@ -366,11 +376,33 @@ class GraphQLClient:
         status = 0
 
         for attempt in range(self.max_attempts):
-            self.requests += 1
+            with self._lock:
+                self.requests += 1
 
-            status, headers, payload = self.transport(
-                query, variables or {}, self.token
-            )
+            try:
+                status, headers, payload = self.transport(
+                    query, variables or {}, self.token
+                )
+            except TRANSIENT_EXCEPTIONS as exc:
+                delay = self._retry_delay(
+                    attempt,
+                    retry_after=None,
+                    reset_at=None,
+                )
+                if attempt + 1 >= self.max_attempts:
+                    raise IncompleteError(
+                        "GitHub GraphQL transport failed after "
+                        f"{self.max_attempts} attempt(s): "
+                        f"{type(exc).__name__}: {exc}"
+                    ) from exc
+                if delay is None:
+                    raise IncompleteError(
+                        "GitHub GraphQL transport retry wait exceeds "
+                        f"the bounded maximum of {self.max_wait:.0f}s: "
+                        f"{type(exc).__name__}: {exc}"
+                    ) from exc
+                self.sleep(delay)
+                continue
 
             message = _payload_message(payload)
             errors = (
@@ -414,9 +446,10 @@ class GraphQLClient:
                     )
 
                 rate_limit = data.get("rateLimit")
-                self.last_rate_limit = (
-                    rate_limit if isinstance(rate_limit, dict) else None
-                )
+                with self._lock:
+                    self.last_rate_limit = (
+                        rate_limit if isinstance(rate_limit, dict) else None
+                    )
 
                 return data
 
