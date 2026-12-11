@@ -777,13 +777,23 @@ def report_environment_degradation(exc: BindingEnvironmentUnavailable) -> None:
     )
 
 
-def capture() -> int:
+def _export_github_env(name: str, value: str) -> None:
+    env_file = os.environ.get("GITHUB_ENV", "")
+    if not env_file:
+        return
+    delimiter = f"GOV_DOC_001_{hashlib.sha256(value.encode('utf-8')).hexdigest()[:16]}"
+    while delimiter in value:
+        delimiter += "_X"
+    with Path(env_file).open("a", encoding="utf-8") as handle:
+        handle.write(f"{name}<<{delimiter}\n{value}\n{delimiter}\n")
+
+
+def capture(api: GitHubAPI | None = None) -> int:
     event_name = os.environ.get("GITHUB_EVENT_NAME", "")
     path = snapshot_path()
     path.parent.mkdir(parents=True, exist_ok=True)
 
     if event_name == "pull_request":
-        body = os.environ.get("PR_BODY", "")
         pr_number_text = os.environ.get("PR_NUMBER", "")
         head_sha = os.environ.get("HEAD_SHA", "")
         if not pr_number_text.isdigit() or int(pr_number_text) < 1:
@@ -791,11 +801,21 @@ def capture() -> int:
         if not re.fullmatch(r"[0-9a-f]{40}", head_sha):
             raise BindingError("HEAD_SHA is missing or invalid")
 
+        pr_number = int(pr_number_text)
+        if api is not None:
+            # Read the live PR body (matching finalize()) so reruns after a
+            # PR body edit bind and validate the current body instead of the
+            # frozen webhook payload, and propagate it to downstream steps.
+            body = api.get_pull_body(pr_number)
+            _export_github_env("PR_BODY", body)
+        else:
+            body = os.environ.get("PR_BODY", "")
+
         snapshot = {
             "event_name": "pull_request",
             "body_sha256": body_digest(body),
             "head_sha": head_sha,
-            "pr_number": int(pr_number_text),
+            "pr_number": pr_number,
             "check_run_name": CHECK_RUN_NAME,
         }
 
@@ -954,7 +974,18 @@ def main() -> int:
 
     try:
         if args.mode == "capture":
-            return capture()
+            capture_api: GitHubAPI | None = None
+            if (
+                os.environ.get("GITHUB_EVENT_NAME") == "pull_request"
+                and os.environ.get("GITHUB_TOKEN")
+                and os.environ.get("GITHUB_REPOSITORY")
+            ):
+                capture_api = GitHubAPI(
+                    token=os.environ.get("GITHUB_TOKEN", ""),
+                    repository=os.environ.get("GITHUB_REPOSITORY", ""),
+                    api_url=os.environ.get("GITHUB_API_URL", "https://api.github.com"),
+                )
+            return capture(capture_api)
 
         api = GitHubAPI(
             token=os.environ.get("GITHUB_TOKEN", ""),

@@ -451,6 +451,94 @@ class Git:
             and path.endswith("/manifest.yaml")
         )
 
+    def manifest_blobs_for_revisions(
+        self,
+        parent: str,
+        commit: str,
+        paths: list[str],
+    ) -> dict[tuple[str, str], bytes | None]:
+        """Fetch all parent:path and commit:path blobs in a single cat-file --batch call."""
+        if not paths:
+            return {}
+        resolved_parent = self.resolve_commit(parent, "history parent commit")
+        resolved_commit = self.resolve_commit(commit, "history commit")
+        specs: list[tuple[str, str, str]] = []
+        for path in paths:
+            specs.append((parent, path, f"{resolved_parent}:{path}"))
+            specs.append((commit, path, f"{resolved_commit}:{path}"))
+
+        payload = "".join(f"{spec}\n" for _, _, spec in specs).encode("utf-8")
+        try:
+            result = subprocess.run(
+                ["git", "cat-file", "--batch"],
+                cwd=self.root,
+                input=payload,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                check=False,
+            )
+        except OSError as exc:
+            raise Incomplete(f"cannot execute git cat-file --batch: {exc}") from exc
+
+        if result.returncode != 0:
+            detail = result.stderr.decode("utf-8", "replace").strip()
+            raise Incomplete(
+                detail or f"git cat-file --batch failed ({result.returncode})"
+            )
+
+        out = result.stdout
+        pos = 0
+        total = len(out)
+        blobs: dict[tuple[str, str], bytes | None] = {}
+
+        for rev, path, spec in specs:
+            nl = out.find(b"\n", pos)
+            if nl == -1:
+                raise Incomplete(
+                    f"malformed git cat-file --batch output: missing header for {spec}"
+                )
+            header_bytes = out[pos:nl]
+            pos = nl + 1
+            try:
+                header = header_bytes.decode("utf-8", "strict")
+            except UnicodeError as exc:
+                raise Incomplete(
+                    f"malformed git cat-file --batch header for {spec}: {exc}"
+                ) from exc
+
+            if header == f"{spec} missing" or header.endswith(" missing"):
+                blobs[(rev, path)] = None
+                continue
+
+            parts = header.split()
+            if len(parts) != 3:
+                raise Incomplete(
+                    f"malformed git cat-file --batch header for {spec}: {header!r}"
+                )
+            sha, obj_type, size_text = parts
+            if not HEX40.fullmatch(sha) or not size_text.isdigit():
+                raise Incomplete(
+                    f"malformed git cat-file --batch metadata for {spec}: {header!r}"
+                )
+            if obj_type != "blob":
+                raise Incomplete(
+                    f"unexpected Git object type {obj_type!r} for {spec}"
+                )
+            size = int(size_text)
+            end = pos + size
+            if end + 1 > total or out[end : end + 1] != b"\n":
+                raise Incomplete(
+                    f"truncated git cat-file --batch payload for {spec}"
+                )
+            blobs[(rev, path)] = out[pos:end]
+            pos = end + 1
+
+        if pos != total:
+            raise Incomplete(
+                f"unexpected trailing bytes ({total - pos}) in git cat-file --batch output"
+            )
+        return blobs
+
 
 def git_blob_sha(data: bytes) -> str:
     header = b"blob " + str(len(data)).encode("ascii") + b"\0"
@@ -1456,16 +1544,30 @@ def verify_blob_sha256_declarations(
     return pins, ok, mismatch, missing, incomplete, unbound, problems
 
 
-def pin_map_for_manifest(
+def pin_map_for_manifest_bytes(
     git: Git,
     commit: str,
     manifest_path: str,
+    raw: bytes,
 ) -> dict[tuple[str, str, str, str, str], Pin]:
-    # Only used to walk first-parent history: those commits predate the
-    # current prompt-pair rule and must stay extractable. The candidate's own
-    # declarations are validated strictly by read_all_pins().
-    pins = load_manifest_pins(
-        git, commit, manifest_path, allow_legacy_prompt_pairs=True
+    try:
+        document = yaml.safe_load(raw.decode("utf-8"))
+    except (UnicodeError, yaml.YAMLError) as exc:
+        raise Incomplete(
+            f"cannot parse manifest {manifest_path} at {commit}: {exc}"
+        ) from exc
+
+    if not isinstance(document, dict):
+        raise Incomplete(
+            f"manifest {manifest_path} at {commit} is not a YAML mapping"
+        )
+
+    pins = extract_manifest_pins(
+        manifest_path,
+        document,
+        commit,
+        allow_legacy_prompt_pairs=True,
+        git=git,
     )
     result: dict[tuple[str, str, str, str, str], Pin] = {}
     for pin in pins:
@@ -1477,6 +1579,19 @@ def pin_map_for_manifest(
             )
         result[pin.value_identity] = pin
     return result
+
+
+def pin_map_for_manifest(
+    git: Git,
+    commit: str,
+    manifest_path: str,
+) -> dict[tuple[str, str, str, str, str], Pin]:
+    # Only used to walk first-parent history: those commits predate the
+    # current prompt-pair rule and must stay extractable. The candidate's own
+    # declarations are validated strictly by read_all_pins().
+    resolved = git.resolve_commit(commit)
+    raw = git.object_bytes(resolved, manifest_path)
+    return pin_map_for_manifest_bytes(git, resolved, manifest_path, raw)
 
 
 def parse_ledger(raw: bytes) -> list[LedgerRecord]:
@@ -1735,17 +1850,17 @@ def verify_unledgered_history(
         tuple[tuple[str, str, str, str, str], str]
     ] = set()
 
+    parent = baseline
     for commit in commits:
-        parent = git.first_parent(commit)
-        if parent is None:
-            raise Incomplete(f"cannot inspect first parent of history commit {commit}")
-        for manifest_path in git.changed_manifest_paths(parent, commit):
-            if not git.has_path(parent, manifest_path):
+        changed_paths = git.changed_manifest_paths(parent, commit)
+        blobs = git.manifest_blobs_for_revisions(parent, commit, changed_paths)
+        for manifest_path in changed_paths:
+            before_raw = blobs.get((parent, manifest_path))
+            after_raw = blobs.get((commit, manifest_path))
+            if before_raw is None or after_raw is None:
                 continue
-            if not git.has_path(commit, manifest_path):
-                continue
-            before = pin_map_for_manifest(git, parent, manifest_path)
-            after = pin_map_for_manifest(git, commit, manifest_path)
+            before = pin_map_for_manifest_bytes(git, parent, manifest_path, before_raw)
+            after = pin_map_for_manifest_bytes(git, commit, manifest_path, after_raw)
 
             for value_identity in sorted(set(before).intersection(after)):
                 old_pin = before[value_identity]
@@ -1795,6 +1910,8 @@ def verify_unledgered_history(
                     )
                     continue
                 scanned_transitions.add(transition_key)
+
+        parent = commit
 
     for key, record in active_records.items():
         if key not in scanned_transitions:

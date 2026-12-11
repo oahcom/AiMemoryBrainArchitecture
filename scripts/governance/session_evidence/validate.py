@@ -2390,6 +2390,7 @@ def _yaml_scalar(value: str) -> Any:
 def parse_manifest_session_entries(
     manifest: str,
     manifest_path: str,
+    repo: str | None = None,
 ) -> list[dict]:
     lines = manifest.splitlines()
 
@@ -2431,6 +2432,7 @@ def parse_manifest_session_entries(
             entry,
             manifest_path,
             legacy=True,
+            repo=repo,
         )
         return [entry]
 
@@ -2545,15 +2547,38 @@ def parse_manifest_session_entries(
         _validate_manifest_entry(
             entry,
             f"{manifest_path} entry #{index}",
+            repo=repo,
         )
 
     return entries
+
+
+def _issue_ref_dedupe_key(
+    ref: str,
+    repo: str | None = None,
+) -> tuple:
+    stripped = ref.strip()
+    if re.fullmatch(r"#\d+", stripped):
+        return ("local_issue", int(stripped[1:]))
+    url_match = re.fullmatch(
+        r"https://github\.com/([^/]+)/([^/]+)/issues/(\d+)/?",
+        stripped,
+    )
+    if url_match:
+        owner = url_match.group(1).lower()
+        name = url_match.group(2).lower()
+        number = int(url_match.group(3))
+        if repo is not None and f"{owner}/{name}" == repo.lower():
+            return ("local_issue", number)
+        return ("url_issue", owner, name, number)
+    return ("raw", stripped)
 
 
 def _validate_manifest_entry(
     entry: dict,
     location: str,
     legacy: bool = False,
+    repo: str | None = None,
 ) -> None:
     required = ("role",) + MANIFEST_FIELDS
 
@@ -2577,18 +2602,23 @@ def _validate_manifest_entry(
             f"{location}: issue_refs must be a list"
         )
 
-    # OD-A3 permits an entry whose evidence is declared at PR scope
-    # without attribution to any linked Issue.
-    if len(refs) != len(set(refs)):
-        raise ValidationError(
-            f"{location}: duplicate issue_refs"
-        )
-
     for ref in refs:
         if not isinstance(ref, str):
             raise ValidationError(
                 f"{location}: invalid issue_refs value"
             )
+
+    # OD-A3 permits an entry whose evidence is declared at PR scope
+    # without attribution to any linked Issue. Deduplicate on normalized
+    # issue identity so forms like "#264" and "#0264" cannot bypass the check.
+    seen_ref_keys: set[tuple] = set()
+    for ref in refs:
+        key = _issue_ref_dedupe_key(ref, repo=repo)
+        if key in seen_ref_keys:
+            raise ValidationError(
+                f"{location}: duplicate issue_refs"
+            )
+        seen_ref_keys.add(key)
 
     for field in MANIFEST_FIELDS:
         value = entry[field]
@@ -3030,6 +3060,7 @@ def check_09_manifest_and_evidence_entries(
     entries = parse_manifest_session_entries(
         manifest_text,
         manifest_path,
+        repo=ctx.repo,
     )
 
     linked_numbers = set(ctx.issues)
