@@ -1,0 +1,12 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261211T084756Z-pr3913-d23c7760
+work_item_id: AID-2027-145
+actor: oahcom
+created_at: '2026-12-11T08:47:56Z'
+reason: 'Rollup PR #3913 absorbs closed predecessor PR claim (Track CH27)'
+related_pr: 3913
+claim_ref_sha: 48fb7f20a5d818866e250e0b4b7044cd1c2437e1
+issue_number: 3414
+source_branch: feat/issue-3414-scheduler-budget-fairness-vram-offload
+repository: oahcom/AiMemoryBrainArchitecture
