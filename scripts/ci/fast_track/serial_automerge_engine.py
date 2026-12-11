@@ -23,6 +23,7 @@ if __package__ in (None, ""):
 
 from scripts.ci.fast_track.owner_ack_models import (
     VERDICT_PROVENANCE_ALGORITHM,
+    VERDICT_PROVENANCE_ISSUER,
     compute_verdict_hmac,
 )
 from scripts.ci.fast_track.receipt_signer import (
@@ -455,12 +456,13 @@ def validate_ack_verdict(
                 f"Unsupported verdict provenance algorithm {prov.get('algorithm')!r}.",
             )
         issuer = prov.get("issuer")
-        if not isinstance(issuer, str) or not issuer.strip():
+        if issuer != VERDICT_PROVENANCE_ISSUER:
             raise AutomergeError(
                 "INVALID_VERDICT_PROVENANCE",
-                "Verdict provenance issuer must be non-empty.",
+                f"Untrusted verdict provenance issuer {issuer!r}; expected {VERDICT_PROVENANCE_ISSUER!r}.",
             )
-        _parse_utc_iso(prov.get("signed_at"), "INVALID_VERDICT_PROVENANCE", "verdict_provenance.signed_at")
+        signed_at = prov.get("signed_at")
+        _parse_utc_iso(signed_at, "INVALID_VERDICT_PROVENANCE", "verdict_provenance.signed_at")
         sig = prov.get("signature")
         if not isinstance(sig, str) or len(sig) != 64:
             raise AutomergeError(
@@ -468,7 +470,13 @@ def validate_ack_verdict(
                 "Verdict provenance signature must be a 64-char hex HMAC-SHA256 digest.",
             )
         try:
-            expected_sig = compute_verdict_hmac(verdict, hmac_secret)
+            expected_sig = compute_verdict_hmac(
+                verdict,
+                hmac_secret,
+                algorithm=prov["algorithm"],
+                issuer=issuer,
+                signed_at=signed_at,
+            )
         except ValueError as exc:
             raise AutomergeError("INVALID_VERDICT_PROVENANCE", str(exc)) from exc
         if not hmac.compare_digest(sig.lower(), expected_sig.lower()):

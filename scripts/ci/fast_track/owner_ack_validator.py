@@ -889,11 +889,18 @@ def main(argv: Sequence[str] | None = None) -> int:
         verdict["fast_track_eligible"] = False
         verdict["fast_track_status"] = STATUS_FALLBACK
 
-    hmac_secret = os.environ.get("FAST_TRACK_HMAC_SECRET") or os.environ.get(
-        "FAST_TRACK_RECEIPT_HMAC_SECRET", ""
-    )
-    if hmac_secret:
-        verdict = sign_verdict(verdict, hmac_secret)
+    hmac_secret = (
+        os.environ.get("FAST_TRACK_HMAC_SECRET")
+        or os.environ.get("FAST_TRACK_RECEIPT_HMAC_SECRET", "")
+    ).strip()
+    if not hmac_secret:
+        print(
+            "ERROR: missing required FAST_TRACK_HMAC_SECRET (or FAST_TRACK_RECEIPT_HMAC_SECRET); "
+            "refusing to emit unsigned fast-track verdict.",
+            file=sys.stderr,
+        )
+        return 2
+    verdict = sign_verdict(verdict, hmac_secret)
     markdown = render_status_markdown(verdict)
     verdict_json = json.dumps(verdict, indent=2, sort_keys=True)
 

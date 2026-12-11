@@ -264,9 +264,14 @@ class TestOwnerAckValidatorP1Fixes(unittest.TestCase):
             out_json = os.path.join(tmpdir, "verdict.json")
             with open(in_path, "w", encoding="utf-8") as fh:
                 json.dump(payload, fh)
-            exit_code = cli_main(
-                ["--input-json", in_path, "--output-json", out_json, "--strict"]
-            )
+            with mock.patch.dict(
+                os.environ,
+                {"FAST_TRACK_HMAC_SECRET": "unit-test-fast-track-hmac-secret"},
+                clear=False,
+            ):
+                exit_code = cli_main(
+                    ["--input-json", in_path, "--output-json", out_json, "--strict"]
+                )
             self.assertEqual(exit_code, 0)
             with open(out_json, "r", encoding="utf-8") as fh:
                 verdict = json.load(fh)
@@ -400,6 +405,78 @@ class TestOwnerAckValidatorP1Fixes(unittest.TestCase):
         self.assertEqual(len(requested_urls), 1)
         self.assertIn(f"ref={base_sha}", requested_urls[0])
         self.assertNotIn(f"ref={HEAD_SHA}", requested_urls[0])
+
+
+    def test_p1_cli_fails_closed_when_hmac_secret_missing(self) -> None:
+        payload = {
+            "repo": REPO,
+            "pr_number": PR_NUMBER,
+            "head_sha": HEAD_SHA,
+            "base_sha": "b" * 40,
+            "base_branch": "release/2026-12-12",
+            "head_commit_timestamp": HEAD_TS,
+            "pr_author": "pr-author",
+            "pr_labels": ["fast-track"],
+            "changed_files": [{"filename": "06-memory-context/spec.md"}],
+            "reviews": [],
+            "comments": [],
+        }
+        with tempfile.TemporaryDirectory() as tmpdir:
+            in_path = os.path.join(tmpdir, "input.json")
+            out_json = os.path.join(tmpdir, "verdict.json")
+            with open(in_path, "w", encoding="utf-8") as fh:
+                json.dump(payload, fh)
+            clean_env = {
+                k: v for k, v in os.environ.items()
+                if k not in ("FAST_TRACK_HMAC_SECRET", "FAST_TRACK_RECEIPT_HMAC_SECRET")
+            }
+            with mock.patch.dict(os.environ, clean_env, clear=True):
+                exit_code = cli_main(["--input-json", in_path, "--output-json", out_json])
+            self.assertEqual(exit_code, 2)
+            self.assertFalse(os.path.exists(out_json))
+
+    def test_p1_cli_signs_verdict_envelope_from_env_secret(self) -> None:
+        from scripts.ci.fast_track.owner_ack_models import (
+            VERDICT_PROVENANCE_ALGORITHM,
+            VERDICT_PROVENANCE_ISSUER,
+            compute_verdict_hmac,
+        )
+
+        secret = "cli-integration-hmac-secret-value"
+        payload = {
+            "repo": REPO,
+            "pr_number": PR_NUMBER,
+            "head_sha": HEAD_SHA,
+            "base_sha": "b" * 40,
+            "base_branch": "release/2026-12-12",
+            "head_commit_timestamp": HEAD_TS,
+            "pr_author": "pr-author",
+            "pr_labels": ["fast-track"],
+            "changed_files": [{"filename": "06-memory-context/spec.md"}],
+            "reviews": [],
+            "comments": [],
+        }
+        with tempfile.TemporaryDirectory() as tmpdir:
+            in_path = os.path.join(tmpdir, "input.json")
+            out_json = os.path.join(tmpdir, "verdict.json")
+            with open(in_path, "w", encoding="utf-8") as fh:
+                json.dump(payload, fh)
+            with mock.patch.dict(os.environ, {"FAST_TRACK_HMAC_SECRET": secret}, clear=False):
+                exit_code = cli_main(["--input-json", in_path, "--output-json", out_json])
+            self.assertEqual(exit_code, 0)
+            with open(out_json, "r", encoding="utf-8") as fh:
+                verdict = json.load(fh)
+        prov = verdict["verdict_provenance"]
+        self.assertEqual(prov["algorithm"], VERDICT_PROVENANCE_ALGORITHM)
+        self.assertEqual(prov["issuer"], VERDICT_PROVENANCE_ISSUER)
+        expected = compute_verdict_hmac(
+            verdict,
+            secret,
+            algorithm=prov["algorithm"],
+            issuer=prov["issuer"],
+            signed_at=prov["signed_at"],
+        )
+        self.assertEqual(prov["signature"], expected)
 
 
 if __name__ == "__main__":

@@ -852,5 +852,40 @@ class SerialAutomergeEngineTest(unittest.TestCase):
         self.assertEqual(transport.merge_calls, [])
 
 
+    def test_rejects_untrusted_verdict_provenance_issuer(self) -> None:
+        transport = MockFastTrackTransport(pr=self._base_pr(), check_runs=_all_green_checks())
+        unsigned = self._base_verdict(sign=False)
+        forged = sign_verdict(unsigned, self.SECRET, issuer="untrusted-third-party")
+        with self.assertRaises(AutomergeError) as ctx:
+            execute_serial_automerge(
+                transport=transport,
+                repo=self.REPO,
+                pr_number=self.PR_NUMBER,
+                verdict=forged,
+                hmac_secret=self.SECRET,
+                worker_session_id="w-1",
+                automerge_actor_id="41898282",
+            )
+        self.assertEqual(ctx.exception.code, "INVALID_VERDICT_PROVENANCE")
+        self.assertEqual(transport.merge_calls, [])
+
+    def test_rejects_tampered_verdict_provenance_signed_at(self) -> None:
+        transport = MockFastTrackTransport(pr=self._base_pr(), check_runs=_all_green_checks())
+        verdict = self._base_verdict()
+        verdict["verdict_provenance"]["signed_at"] = "2026-12-12T00:00:01Z"
+        with self.assertRaises(AutomergeError) as ctx:
+            execute_serial_automerge(
+                transport=transport,
+                repo=self.REPO,
+                pr_number=self.PR_NUMBER,
+                verdict=verdict,
+                hmac_secret=self.SECRET,
+                worker_session_id="w-1",
+                automerge_actor_id="41898282",
+            )
+        self.assertEqual(ctx.exception.code, "FORGED_VERDICT_SIGNATURE")
+        self.assertEqual(transport.merge_calls, [])
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -141,6 +141,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_REPOSITORY: ${{ github.repository }}
+          FAST_TRACK_HMAC_SECRET: ${{ secrets.FAST_TRACK_HMAC_SECRET }}
         run: |
           python3 -m scripts.ci.fast_track.owner_ack_validator \
             --repo "${GITHUB_REPOSITORY}" \

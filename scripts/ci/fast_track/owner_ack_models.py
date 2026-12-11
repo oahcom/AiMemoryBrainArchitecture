@@ -240,16 +240,35 @@ VERDICT_PROVENANCE_ALGORITHM = "HMAC-SHA256"
 VERDICT_PROVENANCE_ISSUER = "aimba-owner-ack-validator"
 
 
-def compute_verdict_hmac(verdict: Mapping[str, Any], hmac_secret: bytes | str) -> str:
-    """Compute canonical HMAC-SHA256 hex digest over a verdict excluding verdict_provenance."""
+def compute_verdict_hmac(
+    verdict: Mapping[str, Any],
+    hmac_secret: bytes | str,
+    *,
+    algorithm: str = VERDICT_PROVENANCE_ALGORITHM,
+    issuer: str = VERDICT_PROVENANCE_ISSUER,
+    signed_at: str | None = None,
+) -> str:
+    """Compute canonical HMAC-SHA256 hex digest over an explicit provenance+payload envelope."""
     secret_bytes = (
         hmac_secret.encode("utf-8") if isinstance(hmac_secret, str) else bytes(hmac_secret)
     )
     if not secret_bytes:
         raise ValueError("hmac_secret must be non-empty")
+    if not isinstance(algorithm, str) or not algorithm.strip():
+        raise ValueError("algorithm must be a non-empty string")
+    if not isinstance(issuer, str) or not issuer.strip():
+        raise ValueError("issuer must be a non-empty string")
+    if not isinstance(signed_at, str) or not signed_at.strip():
+        raise ValueError("signed_at must be a non-empty string")
     canonical_payload = {k: v for k, v in verdict.items() if k != "verdict_provenance"}
+    envelope = {
+        "algorithm": algorithm,
+        "issuer": issuer,
+        "signed_at": signed_at,
+        "payload": canonical_payload,
+    }
     serialized = _json.dumps(
-        canonical_payload,
+        envelope,
         sort_keys=True,
         separators=(",", ":"),
         ensure_ascii=True,
@@ -268,7 +287,13 @@ def sign_verdict(
     stamped = dict(verdict)
     stamped.pop("verdict_provenance", None)
     ts = signed_at or _datetime.now(_timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-    sig = compute_verdict_hmac(stamped, hmac_secret)
+    sig = compute_verdict_hmac(
+        stamped,
+        hmac_secret,
+        algorithm=VERDICT_PROVENANCE_ALGORITHM,
+        issuer=issuer,
+        signed_at=ts,
+    )
     stamped["verdict_provenance"] = {
         "algorithm": VERDICT_PROVENANCE_ALGORITHM,
         "issuer": issuer,

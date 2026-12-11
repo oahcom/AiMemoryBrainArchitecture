@@ -700,17 +700,22 @@ class TestOwnerAckValidator(unittest.TestCase):
             with open(in_path, "w", encoding="utf-8") as fh:
                 json.dump(payload, fh)
 
-            exit_code = cli_main(
-                [
-                    "--input-json",
-                    in_path,
-                    "--output-json",
-                    out_json,
-                    "--output-markdown",
-                    out_md,
-                    "--strict",
-                ]
-            )
+            with mock.patch.dict(
+                os.environ,
+                {"FAST_TRACK_HMAC_SECRET": "unit-test-fast-track-hmac-secret"},
+                clear=False,
+            ):
+                exit_code = cli_main(
+                    [
+                        "--input-json",
+                        in_path,
+                        "--output-json",
+                        out_json,
+                        "--output-markdown",
+                        out_md,
+                        "--strict",
+                    ]
+                )
             self.assertEqual(exit_code, 0)
             with open(out_json, "r", encoding="utf-8") as fh:
                 verdict = json.load(fh)

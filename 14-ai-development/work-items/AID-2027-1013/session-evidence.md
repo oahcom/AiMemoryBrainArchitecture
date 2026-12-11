@@ -62,20 +62,23 @@ Captured verbatim in `14-ai-development/work-items/AID-2027-1013/prompt-v1.md` (
 
 ## AI-visible output
 
-- Base: `release/2026-12-12` @ `base_commit_sha` `6981b9e68e08f44008cd4b823d2a2f4e0d14cde4`.
+- Base: `release/2026-12-12` @ `base_commit_sha` `c72d25639571977d978ce85e9683b10e2ee5b4bd`.
 - Claim: `AID-2027-1013` claimed via `scripts/ci/claim_work_item.py` (A ref + B ledger projection) and bound to PR `#3949` (Closes `#3958`).
-- Pinned changed CI/workflow/test files (6 files):
+- Pinned changed CI/workflow/test files (9 files):
 - `.github/workflows/fast-track-automerge.yml` (blob `5b16a72896b072c308420ca2563fb955359cba20`)
+- `.github/workflows/fast-track-owner-ack.yml` (blob `8ca01d1e3c83e1c3deb77de8d9c0c64138c11bf5`)
 - `.github/workflows/fast-track-train-verify.yml` (blob `3a9118ea0fdcb3a6c1e1b1faac75c159f0a83eb8`)
-- `scripts/ci/fast_track/owner_ack_validator.py` (blob `6f661fab67bca95e91c38b3feb1acb4d40e5b80a`)
-- `scripts/ci/fast_track/serial_automerge_engine.py` (blob `a4257c51faff324f47e6786350c495ded994c2d9`)
-- `tests/ci/fast_track/test_owner_ack_validator_p1.py` (blob `5609b467d15b4fa0e244ebedb2879a36b1ed8c3b`)
-- `tests/ci/fast_track/test_serial_automerge_engine.py` (blob `161ad07f344dbac5c7a36085050e14c2fcb801d7`)
+- `scripts/ci/fast_track/owner_ack_models.py` (blob `ba5d6a23b94311069427c635c0fe154898466645`)
+- `scripts/ci/fast_track/owner_ack_validator.py` (blob `4d40613d131e04c9cffdf9838055b4e450a9f0d7`)
+- `scripts/ci/fast_track/serial_automerge_engine.py` (blob `82a59ddb4cb060619b22b8d54afafb922fd5ec7c`)
+- `tests/ci/fast_track/test_owner_ack_validator.py` (blob `1b1a57427bbea84e0b54863a5e0063572a897c5d`)
+- `tests/ci/fast_track/test_owner_ack_validator_p1.py` (blob `6b461a6ff19366b73bbe318b8672b7e9614ee124`)
+- `tests/ci/fast_track/test_serial_automerge_engine.py` (blob `7d93a264fa6f67e01c03c5cb262dc009c1879449`)
 - Work Item bundle: `14-ai-development/work-items/AID-2027-1013/{manifest.yaml,prompt-v1.md,session-evidence.md}` (zero `04-memory-compiler/`, zero `crates/**`, zero `INDEX.md` edits).
 
 ## Verification boundary
 
-This Work Item covers the 6 PR path(s) and the 3 `AID-2027-1013` Work Item files (9 files total). It does not modify `04-memory-compiler/`, `crates/**`, or `14-ai-development/work-items/INDEX.md`.
+This Work Item covers the 9 PR path(s) and the 3 `AID-2027-1013` Work Item files (12 files total). It does not modify `04-memory-compiler/`, `crates/**`, or `14-ai-development/work-items/INDEX.md`.
 
 ## Acceptance and authority
 

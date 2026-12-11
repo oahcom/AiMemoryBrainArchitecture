@@ -1,13 +1,13 @@
 work_item_id: AID-2027-1013
 title: "fix(ci): enforce fast-track verdict binding, env-safe inputs, and --fail-on-strict (#3958)"
 class: CI
-risk: UNASSESSED
-risk_rationale: "Fast-track CI security hardening and verdict binding fix plus Session Evidence provenance bundle for PR #3949 (Closes #3958); zero Rust runtime changes."
+risk: LOW
+risk_rationale: "Fast-track CI security hardening, fail-closed verdict HMAC envelope signing/verification, and Session Evidence provenance bundle for PR #3949 (Closes #3958); zero Rust runtime changes."
 status: IN_PROGRESS
 id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
-accountable_owner: NOT_ASSIGNED
-acceptance_authority: NOT_ASSIGNED
+accountable_owner: "CI Governance (fast-track-automerge / owner-ack)"
+acceptance_authority: "aimba-release-train (release/2026-12-12)"
 attribution: "User-authorized AI-assisted authoring of PR #3949 fast-track CI security binding fix and AID-2027-1013 provenance bundle."
 date: "2026-12-11"
 repository: oahcom/AiMemoryBrainArchitecture
@@ -15,12 +15,15 @@ base_branch: release/2026-12-12
 base_commit_sha: "c72d25639571977d978ce85e9683b10e2ee5b4bd"
 pull_request: 3949
 scope:
-  objective: "Deliver fast-track CI command-injection fix, verdict repo/pr_number/base_branch binding, owner_ack_validator base_branch emission, trusted base_sha session-ratchet loading, and --fail-on-strict enforcement for PR #3949 (Closes #3958) with 1-to-1 Work Item AID-2027-1013 Session Evidence."
+  objective: "Deliver fast-track CI command-injection fix, verdict repo/pr_number/base_branch binding, fail-closed HMAC provenance envelope signing/verification with trusted issuer enforcement, trusted base_sha session-ratchet loading, and --fail-on-strict enforcement for PR #3949 (Closes #3958) with 1-to-1 Work Item AID-2027-1013 Session Evidence."
   in_scope:
     - ".github/workflows/fast-track-automerge.yml"
+    - ".github/workflows/fast-track-owner-ack.yml"
     - ".github/workflows/fast-track-train-verify.yml"
+    - "scripts/ci/fast_track/owner_ack_models.py"
     - "scripts/ci/fast_track/owner_ack_validator.py"
     - "scripts/ci/fast_track/serial_automerge_engine.py"
+    - "tests/ci/fast_track/test_owner_ack_validator.py"
     - "tests/ci/fast_track/test_owner_ack_validator_p1.py"
     - "tests/ci/fast_track/test_serial_automerge_engine.py"
     - "14-ai-development/work-items/AID-2027-1013/manifest.yaml"
@@ -40,21 +43,30 @@ documentation:
   - path: ".github/workflows/fast-track-automerge.yml"
     relationship: code
     blob_sha: "5b16a72896b072c308420ca2563fb955359cba20"
+  - path: ".github/workflows/fast-track-owner-ack.yml"
+    relationship: code
+    blob_sha: "8ca01d1e3c83e1c3deb77de8d9c0c64138c11bf5"
   - path: ".github/workflows/fast-track-train-verify.yml"
     relationship: code
     blob_sha: "3a9118ea0fdcb3a6c1e1b1faac75c159f0a83eb8"
+  - path: "scripts/ci/fast_track/owner_ack_models.py"
+    relationship: code
+    blob_sha: "ba5d6a23b94311069427c635c0fe154898466645"
   - path: "scripts/ci/fast_track/owner_ack_validator.py"
     relationship: code
-    blob_sha: "6f661fab67bca95e91c38b3feb1acb4d40e5b80a"
+    blob_sha: "4d40613d131e04c9cffdf9838055b4e450a9f0d7"
   - path: "scripts/ci/fast_track/serial_automerge_engine.py"
     relationship: code
-    blob_sha: "a4257c51faff324f47e6786350c495ded994c2d9"
+    blob_sha: "82a59ddb4cb060619b22b8d54afafb922fd5ec7c"
+  - path: "tests/ci/fast_track/test_owner_ack_validator.py"
+    relationship: code
+    blob_sha: "1b1a57427bbea84e0b54863a5e0063572a897c5d"
   - path: "tests/ci/fast_track/test_owner_ack_validator_p1.py"
     relationship: code
-    blob_sha: "5609b467d15b4fa0e244ebedb2879a36b1ed8c3b"
+    blob_sha: "6b461a6ff19366b73bbe318b8672b7e9614ee124"
   - path: "tests/ci/fast_track/test_serial_automerge_engine.py"
     relationship: code
-    blob_sha: "161ad07f344dbac5c7a36085050e14c2fcb801d7"
+    blob_sha: "7d93a264fa6f67e01c03c5cb262dc009c1879449"
   - path: "14-ai-development/work-items/AID-2027-1013/manifest.yaml"
     relationship: evidence
   - path: "14-ai-development/work-items/AID-2027-1013/prompt-v1.md"
@@ -63,16 +75,20 @@ documentation:
     relationship: evidence
 implementation:
   status: IMPLEMENTED
-  summary: "Enforced env-safe workflow_dispatch inputs, strict repo/pr_number/base_branch verdict binding, owner_ack_validator base_branch emission, trusted base_sha session-ratchet loading, and --fail-on-strict gate enforcement."
+  summary: "Enforced env-safe workflow_dispatch inputs, strict repo/pr_number/base_branch verdict binding, fail-closed HMAC-SHA256 provenance envelope signing and trusted issuer verification, trusted base_sha session-ratchet loading, and --fail-on-strict gate enforcement."
   files_changed:
     - ".github/workflows/fast-track-automerge.yml"
+    - ".github/workflows/fast-track-owner-ack.yml"
     - ".github/workflows/fast-track-train-verify.yml"
+    - "scripts/ci/fast_track/owner_ack_models.py"
     - "scripts/ci/fast_track/owner_ack_validator.py"
     - "scripts/ci/fast_track/serial_automerge_engine.py"
+    - "tests/ci/fast_track/test_owner_ack_validator.py"
     - "tests/ci/fast_track/test_owner_ack_validator_p1.py"
     - "tests/ci/fast_track/test_serial_automerge_engine.py"
   tests:
-    - "PYTHONPATH=. pytest tests/ci/fast_track -v"
+    - "PYTHONPATH=. python3 -m unittest discover -s tests/ci/fast_track -v"
+    - "python3 scripts/ci/check_test_reachability.py"
     - "python3 -m scripts.governance.session_evidence.validate"
     - "python3 scripts/ci/check_work_item_claims.py"
     - "python3 scripts/ci/check_work_item_uniqueness.py"
