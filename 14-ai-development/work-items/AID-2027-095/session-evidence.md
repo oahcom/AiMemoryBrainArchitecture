@@ -13,7 +13,7 @@ document_metadata:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
-        - "14-ai-development/work-items/AID-2027-095/session-evidence.md"
+        - "14-ai-development/work-items/AID-2027-095/manifest.yaml"
       revocation: null
     evidence_verification:
       verification_status: Unverified
@@ -60,7 +60,7 @@ Task prompt snapshot at `14-ai-development/work-items/AID-2027-095/prompt-v1.md`
 
 ## AI-visible output
 - Added the initial draft of `08-bmcp-protocol/stateless-aead-handle-and-a2a-delegation-security-contract.md` (initial draft blob SHA `8a8361302bc893eadf8e9cfc86760a17b0980d85`); the current root specification blob SHA is `d269cd73a55ac11f6ca0b5a89912be548e94995d`. Aligned the `docs/en/` and `docs/zh-CN/` mirrors with the current source revision.
-- Claimed `AID-2027-095` via `scripts/ci/claim_work_item.py` bound to Issue #3152 and PR #3231 on base `e479371c0e43739b67888350b859726e9da7cef6`.
+- Claimed `AID-2027-095` via `scripts/ci/claim_work_item.py` bound to Issue #3152 and PR #3231 on base `e143000ca5babd2a1c8bd75df840fcf66dd3c216 (release/2026-12-11; Effective timestamp: 2026-12-11T05:17:00Z)`.
 
 ## Verification boundary
 Adds only the three trilingual contract files and `14-ai-development/work-items/AID-2027-095/` (`manifest.yaml`, `prompt-v1.md`, `session-evidence.md`). Informative provenance record only; not Owner approval or merge authorization.
