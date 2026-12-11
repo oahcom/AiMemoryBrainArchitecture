@@ -1,4 +1,5 @@
 work_item_id: AID-2027-110
+pull_request: 3865
 title: "Phase 1 stateless authorization ruling and ADR for Issue #3229"
 class: DOC
 risk: R1
@@ -15,7 +16,7 @@ attribution: "AI-assisted architecture authoring under explicit user authorizati
 date: "2026-12-10"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-10
-base_commit_sha: "e479371c0e43739b67888350b859726e9da7cef6"
+base_commit_sha: "7f2da211c037c83510501eeecd507e78a28eded0"
 prompt_file: "14-ai-development/work-items/AID-2027-110/prompt-v1.md"
 prompt_sha256: "c06daa2f8966fbb10fe806fec22c5e835741d65ea0160326a8eab575287e0b1b"
 prompt_bytes: 598
