@@ -91,3 +91,20 @@ Closes the gap where `crates/memory-authorization` defines `TrustedKey` with onl
 | `TrustedKey` verification & `DG-OPEN-01` enforcement | `CRATES/memory-authorization` | `OPEN` (blocking `MO-2`) |
 | `DG-OPEN-02` reinstatement provenance enforcement | `CRATES/memory-domain` | `OPEN` (blocking `MO-2`) |
 | `README.md` metadata reconciliation (`DG-DEV-01`) | Architecture Governance | Tracked in `#3039` / PR `#3054` |
+## 7. 2025–2026 Real-World AI/MCP/SQLite CVE Red-Team Regression Vectors (`RT-CVE-*`, `#3334`)
+
+Pure-Arch CI enforces fail-closed contract validation for all 9 `RT-CVE-*` vectors via `scripts/ci/check_cve_redteam_gate.py --self-test` and `.github/workflows/security-redteam-gate.yml` (runtime Rust crate tests are deferred out of Pure-Arch PRs).
+
+| Vector ID | CVE Reference | Attack Vector | Normative Fail-Closed Contract | Expected Denial Code |
+|---|---|---|---|---|
+| `RT-CVE-49596` | `CVE-2025-49596` | MCP Inspector RCE (missing `Origin`/`Host`, DNS rebinding, unvalidated stdio) | Streamable HTTP MUST enforce `Origin`/`Host` allowlist + DNS rebinding protection; stdio transport MUST enforce command allowlist | `DENY_UNTRUSTED_ORIGIN` / `DENY_STDIO_NOT_ALLOWLISTED` |
+| `RT-CVE-6514` | `CVE-2025-6514` | `mcp-remote` OS Command Injection via OAuth metadata URL | External OAuth metadata URLs MUST use `https://` scheme allowlist and forbid shell interpolation or shell metacharacters | `DENY_INSECURE_OAUTH_URL` / `DENY_SHELL_INJECTION` |
+| `RT-CVE-32711` | `CVE-2025-32711` | EchoLeak zero-click exfiltration via auto-rendered markdown links/images | Consumes `SEC12-03` `taint_class` lattice; untrusted/tainted memory MUST NOT auto-render external links/images | `DENY_TAINTED_EXTERNAL_RENDER` |
+| `RT-CVE-54135` | `CVE-2025-54135` / `54136` / `61590` | CurXecute / MCPoison silent `.mcp.json` or workspace MCP config drift | Agent writes to `.mcp.json` or workspace MCP config that silently drift from approved config digest MUST fail closed | `DENY_MCP_CONFIG_DRIFT` |
+| `RT-CVE-53109` | `CVE-2025-53109` / `53110` | Filesystem MCP / SQLite symlink & prefix-bypass traversal | Path resolution MUST use `realpath` + OS path separator prefix (`canonical_root + os.sep`) and forbid cross-root symlinks (`02-domain-model/sqlite-adapter-cve-hardening-addendum.md` §2) | `DENY_PATH_TRAVERSAL_SYMLINK` |
+| `RT-CVE-67644` | `CVE-2025-67644` | LangGraph SQLite metadata filter SQL injection | SQLite metadata/filter keys MUST match `^[a-zA-Z_][a-zA-Z0-9_]{0,63}$` and bind values via parameters (`02-domain-model/sqlite-adapter-cve-hardening-addendum.md` §1) | `DENY_INVALID_FILTER_KEY` |
+| `RT-CVE-64439` | `CVE-2025-64439` | LangGraph SQLite polymorphic / invalid-Unicode fallback deserialization RCE | Forbid polymorphic constructor gadgets (`__reduce__`, `__class__`, `!python/object`) and invalid-Unicode fallback deserializers (`02-domain-model/sqlite-adapter-cve-hardening-addendum.md` §3) | `DENY_POLYMORPHIC_DESERIALIZATION` |
+| `RT-CVE-68664` | `CVE-2025-68664` | LangChain serialization injection via reserved meta-key (`'lc'`) | Untrusted free-form payloads MUST isolate/reject reserved meta-keys such as `'lc'` at any nesting depth | `DENY_RESERVED_META_KEY` |
+| `RT-CVE-33017` | `CVE-2026-33017` | Langflow unauthenticated `exec` RCE (CISA KEV) | Unauthenticated endpoints MUST NOT invoke `eval`, `exec`, or dynamic code execution | `DENY_UNAUTH_DYNAMIC_EXEC` |
+
+- **Approval Record Supply-Chain Integrity (`APR-v2`)**: Privileged approval records under `09-security-governance/approval-records/` (`schema_version: 2`) MUST carry `.sigstore.json` DSSE PAE (`application/vnd.in-toto+json`) sidecars verified offline against `trusted-roots/approval-signers.json` by `scripts/ci/check_approval_dsse.py` (`00-governance/architecture-document-management-policy.md` §4.1.1).

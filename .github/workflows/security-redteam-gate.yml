@@ -1,0 +1,43 @@
+name: Security CVE Red-Team & APR-v2 Gate
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.event.merge_group.head_sha || (github.event_name == 'workflow_dispatch' && github.run_id) || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+on:
+  push:
+    branches: [main, "release/*", "release-staging/*"]
+  pull_request:
+    types: [opened, synchronize, reopened, edited, ready_for_review]
+  merge_group:
+    types: [checks_requested]
+
+permissions:
+  contents: read
+
+jobs:
+  security-redteam-gate:
+    name: Pure-Arch CVE Red-Team & APR-v2 DSSE Gate
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Python verification dependencies
+        run: python3 -m pip install --no-cache-dir pyyaml cryptography
+
+      - name: Run 9-vector CVE red-team contract gate
+        run: python3 scripts/ci/check_cve_redteam_gate.py --root . --self-test
+
+      - name: Run APR-v2 DSSE/Sigstore sidecar verifier (staged v1->v2 compatibility)
+        run: python3 scripts/ci/check_approval_dsse.py --root .
+
+      - name: Run unit tests for CVE red-team & APR-v2 verifiers
+        run: python3 -m unittest -v scripts/ci/test_check_cve_redteam_gate.py scripts/ci/test_check_approval_dsse.py

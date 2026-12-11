@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "policy_ref": "00-governance/architecture-document-management-policy.md#4.1.1",
+  "allowed_algorithms": [
+    "Ed25519",
+    "ECDSA-P256-SHA256"
+  ],
+  "forbidden_proxy_identities": [
+    "coordinator session",
+    "coordinator session (AiMemoryBrainArchitecture)",
+    "github-actions[bot]",
+    "Architecture Governance",
+    "user-principal-delegated",
+    "user-authorized operator (delegated by account owner)"
+  ],
+  "oidc_issuers": [
+    {
+      "issuer": "https://token.actions.githubusercontent.com",
+      "purpose": "CI-only artifact attestation (never valid for human Owner approval)"
+    },
+    {
+      "issuer": "https://github.com/login/oauth",
+      "allowed_github_logins": [
+        "oahcom"
+      ]
+    }
+  ],
+  "trusted_keys": [
+    {
+      "key_id": "aimba-owner-oahcom-ed25519-2026-v1",
+      "github_login": "oahcom",
+      "algorithm": "Ed25519",
+      "status": "ACTIVE",
+      "not_before": "2026-01-01T00:00:00Z",
+      "not_after": "2027-12-31T23:59:59Z",
+      "public_key_pem": null,
+      "provisioning_status": "PENDING_OWNER_KEY_CEREMONY"
+    }
+  ]
+}

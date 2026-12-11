@@ -1,0 +1,115 @@
+work_item_id: AID-2027-1016
+title: "Pure-Arch APR-v2 DSSE/Sigstore contract, threat model update, SQLite CVE hardening, and 9-vector CVE red-team gate (#3334)"
+class: DOC
+risk: UNASSESSED
+risk_rationale: "Pure-Arch normative specifications, Python CI verifiers (<1000L), and CI workflow for Issue #3334; zero crates/** changes."
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: "User-authorized AI-assisted authoring of Issue #3334 Pure-Arch deliverables and AID-2027-1016 provenance bundle."
+date: "2026-12-12"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: release/2026-12-12
+base_commit_sha: "6981b9e68e08f44008cd4b823d2a2f4e0d14cde4"
+pull_request: null
+scope:
+  objective: "Deliver Pure-Arch CVE threat-model updates (9 RT-CVE-* vectors), SQLite CVE hardening addendum, APR-v2 DSSE/Sigstore contract & offline verifier, and Pure-Arch CVE red-team CI gate for #3334."
+  in_scope:
+    - "00-governance/architecture-document-management-policy.md"
+    - "00-governance/document-scope-registry.yaml"
+    - "02-domain-model/sqlite-adapter-cve-hardening-addendum.md"
+    - "docs/en/02-domain-model/sqlite-adapter-cve-hardening-addendum.md"
+    - "docs/zh-CN/02-domain-model/sqlite-adapter-cve-hardening-addendum.md"
+    - "09-security-governance/README.md"
+    - "docs/en/09-security-governance/README.md"
+    - "docs/zh-CN/09-security-governance/README.md"
+    - "09-security-governance/threat-model-and-adversarial-test-plan.md"
+    - "docs/en/09-security-governance/threat-model-and-adversarial-test-plan.md"
+    - "docs/zh-CN/09-security-governance/threat-model-and-adversarial-test-plan.md"
+    - "trusted-roots/approval-signers.json"
+    - "scripts/ci/check_approval_dsse.py"
+    - "scripts/ci/test_check_approval_dsse.py"
+    - "scripts/ci/check_cve_redteam_gate.py"
+    - "scripts/ci/test_check_cve_redteam_gate.py"
+    - "scripts/ci/check_repository_hygiene.py"
+    - ".github/workflows/security-redteam-gate.yml"
+    - "14-ai-development/work-items/AID-2027-1016/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-1016/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-1016/session-evidence.md"
+  out_of_scope:
+    - "Modifying crates/**, 08-bmcp-protocol/mcp-transport-and-memory-read-contract.md, or adding invariants beyond I-01..I-24."
+  acceptance_criteria:
+    - "All 9 RT-CVE-* vectors registered & verified via check_cve_redteam_gate.py --self-test; APR-v2 DSSE/Sigstore verifier & unit tests PASS; bilingual, hygiene, pure_arch_policy, and session_evidence validators PASS."
+evidence:
+  record: "14-ai-development/work-items/AID-2027-1016/session-evidence.md"
+  prompt: "14-ai-development/work-items/AID-2027-1016/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2027-1016/session-evidence.md"
+  implementation: NOT_APPLICABLE
+documentation:
+  - path: "00-governance/architecture-document-management-policy.md"
+    relationship: design
+  - path: "02-domain-model/sqlite-adapter-cve-hardening-addendum.md"
+    relationship: design
+  - path: "docs/en/02-domain-model/sqlite-adapter-cve-hardening-addendum.md"
+    relationship: design
+  - path: "docs/zh-CN/02-domain-model/sqlite-adapter-cve-hardening-addendum.md"
+    relationship: design
+  - path: "09-security-governance/README.md"
+    relationship: design
+  - path: "docs/en/09-security-governance/README.md"
+    relationship: design
+  - path: "docs/zh-CN/09-security-governance/README.md"
+    relationship: design
+  - path: "09-security-governance/threat-model-and-adversarial-test-plan.md"
+    relationship: design
+  - path: "docs/en/09-security-governance/threat-model-and-adversarial-test-plan.md"
+    relationship: design
+  - path: "docs/zh-CN/09-security-governance/threat-model-and-adversarial-test-plan.md"
+    relationship: design
+  - path: "14-ai-development/work-items/AID-2027-1016/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-1016/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-1016/session-evidence.md"
+    relationship: evidence
+implementation:
+  status: NOT_APPLICABLE
+  summary: "Pure-Arch specification, Python CI gate verifiers, and workflow only; zero crates/** or runtime Rust changes."
+  files_changed: []
+  tests:
+    - "python3 scripts/ci/check_cve_redteam_gate.py --root . --self-test"
+    - "python3 scripts/ci/check_approval_dsse.py --root ."
+    - "python3 -m unittest -v scripts/ci/test_check_cve_redteam_gate.py scripts/ci/test_check_approval_dsse.py"
+session_evidence:
+  - role: "Worker session for Issue #3334 (Batch-159) AID-2027-1016 Pure-Arch deliverables."
+    issue_refs:
+      - "#1868"
+    implementing_ai_session: "d4f8a2c1-7b3e-4e9a-8c5d-1f2e3a4b5c6d"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-1016/prompt-v1.md"
+    executed_prompt_sha256: "11b16e04dab4cf6773350f14b4598882eef0ce557315390e6495e7b9c2a69255"
+    executed_prompt_bytes: 979
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-1016/session-evidence.md"
+prompt_file: "14-ai-development/work-items/AID-2027-1016/prompt-v1.md"
+prompt_sha256: "11b16e04dab4cf6773350f14b4598882eef0ce557315390e6495e7b9c2a69255"
+prompt_bytes: 979
+prompt_file_blob_sha: "5e99528cb1c7446a84e154c69069c15b619d726a"
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "d4f8a2c1-7b3e-4e9a-8c5d-1f2e3a4b5c6d"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-1016/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-1016/prompt-v1.md"
+  blocker_reason: "Remote CI completion and Owner acceptance remain pending."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

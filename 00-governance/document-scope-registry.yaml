@@ -377,3 +377,8 @@ excluded:
     kind: not-documentation
     reason: "Developer tooling source, same as scripts."
     reason_zh: "开发者工具源码，同 scripts。"
+
+  trusted-roots:
+    kind: not-documentation
+    reason: "Cryptographic signer trust-root JSON registry for APR-v2 DSSE/Sigstore verification; policy rules are in 00-governance."
+    reason_zh: "用于 APR-v2 DSSE/Sigstore 验签的密码学签名信任根 JSON 注册表；规范条款位于 00-governance。"

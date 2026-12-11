@@ -91,3 +91,20 @@ document_metadata:
 | `TrustedKey` 验签与 `DG-OPEN-01` 运行时执行 | `CRATES/memory-authorization` | `OPEN`（阻塞 `MO-2`） |
 | `DG-OPEN-02` 恢复溯源强制执行 | `CRATES/memory-domain` | `OPEN`（阻塞 `MO-2`） |
 | `README.md` 元数据对账（`DG-DEV-01`） | Architecture Governance | 独立跟踪于 `#3039` / PR `#3054` |
+## 7. 2025–2026 实战 AI/MCP/SQLite CVE 红队回归向量契约（`RT-CVE-*`，`#3334`）
+
+Pure-Arch CI 通过 `scripts/ci/check_cve_redteam_gate.py --self-test` 与 `.github/workflows/security-redteam-gate.yml` 对全部 9 组 `RT-CVE-*` 向量执行 fail-closed 契约校验（Pure-Arch PR 不运行 Rust `cargo test --workspace`）。
+
+| 向量 ID | CVE 编号 | 攻击面 | 规范 Fail-Closed 契约 | 预期拒绝码 |
+|---|---|---|---|---|
+| `RT-CVE-49596` | `CVE-2025-49596` | MCP Inspector RCE（缺 `Origin`/`Host`、DNS Rebinding、未校验 stdio） | Streamable HTTP MUST 强制 `Origin`/`Host` 白名单与防 DNS Rebinding；stdio 传输 MUST 强制命令白名单 | `DENY_UNTRUSTED_ORIGIN` / `DENY_STDIO_NOT_ALLOWLISTED` |
+| `RT-CVE-6514` | `CVE-2025-6514` | `mcp-remote` 借 OAuth 元数据 URL 注入 OS 命令 | 外部 OAuth 元数据 URL MUST 仅允许 `https://` 协议白名单，并禁止 Shell 拼接与元字符 | `DENY_INSECURE_OAUTH_URL` / `DENY_SHELL_INJECTION` |
+| `RT-CVE-32711` | `CVE-2025-32711` | EchoLeak 零点击外泄（自动渲染外部 Markdown 链接/图片） | 消费 `SEC12-03` `taint_class` 污点格；不可信/带污点记忆 MUST 禁止自动渲染外链 | `DENY_TAINTED_EXTERNAL_RENDER` |
+| `RT-CVE-54135` | `CVE-2025-54135` / `54136` / `61590` | CurXecute / MCPoison 静默篡改 `.mcp.json` 或工作区 MCP 配置 | Agent 写入 `.mcp.json` 或工作区 MCP 配置若相对已审批摘要发生静默漂移，MUST fail-closed 阻断 | `DENY_MCP_CONFIG_DRIFT` |
+| `RT-CVE-53109` | `CVE-2025-53109` / `53110` | Filesystem MCP / SQLite 符号链接与前缀绕过 | 路径解析 MUST 使用 `realpath` + 操作系统路径分隔符前缀（`canonical_root + os.sep`）并禁止跨根 symlink（`02-domain-model/sqlite-adapter-cve-hardening-addendum.md` §2） | `DENY_PATH_TRAVERSAL_SYMLINK` |
+| `RT-CVE-67644` | `CVE-2025-67644` | LangGraph SQLite 元数据过滤键 SQL 注入 | SQLite 元数据/过滤键 MUST 匹配 `^[a-zA-Z_][a-zA-Z0-9_]{0,63}$` 并仅通过参数化绑定值（`02-domain-model/sqlite-adapter-cve-hardening-addendum.md` §1） | `DENY_INVALID_FILTER_KEY` |
+| `RT-CVE-64439` | `CVE-2025-64439` | LangGraph SQLite 多态/非法 Unicode 回退反序列化 RCE | 严禁多态构造器小工具（`__reduce__`、`__class__`、`!python/object`）与非法 Unicode 回退反序列化器（`02-domain-model/sqlite-adapter-cve-hardening-addendum.md` §3） | `DENY_POLYMORPHIC_DESERIALIZATION` |
+| `RT-CVE-68664` | `CVE-2025-68664` | LangChain 序列化注入（保留元键 `'lc'`） | 不可信自由载荷在任意嵌套深度 MUST 隔离/拒绝保留元键（如 `'lc'`） | `DENY_RESERVED_META_KEY` |
+| `RT-CVE-33017` | `CVE-2026-33017` | Langflow 未认证 `exec` RCE（CISA KEV） | 未认证端点 MUST 禁止调用 `eval`、`exec` 或任何动态代码执行 | `DENY_UNAUTH_DYNAMIC_EXEC` |
+
+- **审批记录供应链防篡改（`APR-v2`）**：`09-security-governance/approval-records/` 下的特权审批记录（`schema_version: 2`）MUST 附带 `.sigstore.json` DSSE PAE（`application/vnd.in-toto+json`）侧车，并由 `scripts/ci/check_approval_dsse.py` 依据 `trusted-roots/approval-signers.json` 执行离线验签（`00-governance/architecture-document-management-policy.md` §4.1.1）。
