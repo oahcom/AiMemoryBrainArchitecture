@@ -1,0 +1,161 @@
+---
+document_metadata:
+  steward: "B Owner / Domain Model Architect"
+  domain: "domain-model"
+  role: "design-specification"
+  lifecycle:
+    approval:
+      decision_status: "Draft"
+      approver: null
+      decision_date: null
+      approved_version: null
+      approval_scope:
+        type: "Full-document"
+      approval_applicability: "Not-Applicable-To-Current-Version"
+      evidence_reference:
+        - "Issue #1159"
+        - "14-ai-development/work-items/AID-2027-1062/session-evidence.md"
+      revocation: null
+    evidence_verification:
+      verification_status: "Unverified"
+      last_verified_date: null
+      last_verification_note: "Records Owner Decision D-1 for Issue #1159 as a standalone domain-model contract; formal post-PR Owner ratification pending."
+    usage_status: "Active"
+    modification_status: "Unchanged"
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: "Non-Canonical"
+    canonical_scope: null
+    canonical_scope_id: null
+    canonical_scope_keywords:
+      - "relation-revision-identity"
+      - "historical-reference"
+      - "relation-revision-ref"
+      - "domain-model"
+    canonical_conflict_status: "None"
+    canonical_conflict_resolution: null
+    normative_status: "Normative"
+  bilingual_counterpart:
+    source: "02-domain-model/relation-revision-identity-and-historical-reference-contract.md"
+    en: null
+    zh-CN: "docs/zh-CN/02-domain-model/relation-revision-identity-and-historical-reference-contract.md"
+    mirrors: []
+---
+
+# Relation Revision Identity and Exact Historical Reference Contract
+
+- Work Item: `AID-2027-1062` (Issue `#1159`, Owner Decision `D-1`, Frame `#1099`)
+- Owner: B — Domain Model Architect
+- Status: PROPOSED — pure domain-model architecture specification; no Rust code or DDL change authorized
+- Baseline: `6981b9e68e08f44008cd4b823d2a2f4e0d14cde4`
+- Language pair: this document, `docs/en/02-domain-model/relation-revision-identity-and-historical-reference-contract.md`, and `docs/zh-CN/02-domain-model/relation-revision-identity-and-historical-reference-contract.md` are normative semantic peers
+
+## 1. Purpose, Scope, and Authority Boundary
+
+This specification defines the normative domain-model contract for immutable `Relation` revision identity, expected-version head advancement, exact historical reference pinning, and canonical version-shape reconciliation across versioned domain objects. It records Owner Decision `D-1` (`DECIDED`, Issue `#1159`, Frame `#1099`) without modifying existing frozen or concurrently edited documents in `02-domain-model/`.
+
+- **In scope**: Logical identity versus immutable revision state for `Relation`; parented revision lineage and expected-version concurrency; exact `RelationRevisionRef` pinning in `MemoryVersion` versus explicit live-head references; reconciliation of the canonical versioned object list (`Entity`, `Relation`, `Provenance`, `ConflictSet` alongside `Memory`, `Context`, `Claim`, `Fact`); participation of `RelationRevisionRef` in provenance, authorization, and Forget traversal; and binding conformance invariants.
+- **Out of scope**: Prescribing Rust struct/enum/field names, physical database schemas, SQL DDL, storage indexes, or runtime wire encodings. No `crates/**` change is authorized by this specification.
+- **Cross-Owner authority boundary**:
+  - **Owner B (Domain Model Architect)** retains sole authority over domain-semantic identity, revision immutability, reference pinning semantics, and canonical object invariants.
+  - **Owner D (Storage / Canonical Commit & History)** retains sole authority over physical persistence, canonical commit ordering, CAS/MVCC storage enforcement, and recovery mechanics.
+  - **Owner I (Security / Authorization & Forget Policy)** retains sole authority over access-control policy evaluation, tenant/scope enforcement, and Forget/erasure retention policy.
+
+## 2. Unified Version Shape Principle
+
+Every versioned domain object in the AiMemoryBrainArchitecture canonical domain model MUST follow one uniform version shape, matching the established `ClaimRevision` pattern (`revision_ref`, `<object>_ref`, `parent_revision_ref`):
+
+1. **Stable Logical Identity (`<Object>Ref`)**: A permanent, immutable identifier representing the logical object across its entire lifecycle.
+2. **Immutable Revision Record (`<Object>Revision`)**: A write-once snapshot capturing the object's semantic state at a specific point in its lineage.
+3. **Immutable Revision Reference (`<Object>RevisionRef`)**: A unique, content- or version-addressable reference pointing to one exact `<Object>Revision`.
+4. **Explicit Parent Pointer (`parent_revision_ref`)**: Every versioned object revision MUST declare a `parent_revision_ref` field (`null`/absent exclusively for the initial revision `revision = 1`, and referencing the immediately preceding `<Object>RevisionRef` for every subsequent revision).
+
+No versioned object type may be declared in the canonical domain model without a `parent_revision_ref` field.
+
+## 3. Relation Identity vs. Immutable Revision State
+
+A `Relation` MUST separate stable identity from immutable revision state:
+
+- **`RelationRef` (Stable Identity)**: Permanently identifies the logical relation. Semantic modification of a relation MUST create a new `RelationRevision` under the same `RelationRef`; the alternative design of minting a new `RelationRef` identity on every semantic change is explicitly rejected.
+- **`RelationRevision` & `RelationRevisionRef` (Immutable Revision)**: Each semantic change produces a new immutable `RelationRevision` addressed by a distinct `RelationRevisionRef`.
+
+### 3.1 Field Partition Matrix
+
+| Partition | Mutability | Canonical Logical Attributes |
+| --- | --- | --- |
+| **Stable Identity** (`RelationRef`) | Immutable for life of relation | `RelationRef`, `relation_type` name, `scope_refs` owner scope |
+| **Immutable State per Revision** (`RelationRevision`) | Frozen at revision creation; never mutated in place | Endpoints (typed source/target referents), relation type-definition version (SemVer vocabulary version), directionality, qualifiers, valid time (`valid_from`, `valid_to`), epistemic status, evidence/provenance refs, lifecycle state |
+
+Nothing semantic in a `RelationRevision` is mutable in place. Changing an endpoint, upgrading the type-definition version, altering directionality or qualifiers, adjusting valid time, updating epistemic status, attaching or withdrawing evidence/provenance refs, or transitioning lifecycle state MUST emit a new `RelationRevision`.
+
+## 4. Lineage, Expected-Version Concurrency, and Lifecycle Transitions
+
+### 4.1 Parented Lineage and Monotonic Revision Numbers
+
+- Every `RelationRevision` MUST carry `parent_revision_ref` and a strictly monotonic integer `revision` (`1, 2, 3, ...`) scoped to its `RelationRef`.
+- Revision `1` has `parent_revision_ref = null`. For every revision `k > 1`, `parent_revision_ref` MUST equal the `RelationRevisionRef` of revision `k - 1`.
+
+### 4.2 Expected-Version Head Advancement
+
+- A relation's current head pointer tracks the latest committed `RelationRevisionRef` and `revision` for that `RelationRef`.
+- Consistent with optimistic expected-version concurrency (`#1109`), every head advance MUST supply an explicit expected head (`expected_head_revision_ref` / `expected_revision`).
+- If the supplied expectation does not match the current head at commit time, the head advance MUST fail closed and reject the stale expectation without mutating the current head or prior revisions. Silent last-writer-wins overwrites are forbidden.
+
+### 4.3 Correction, Supersession, Retraction, and Reinstatement
+
+- **Correction**: Correcting any semantic attribute (endpoints, qualifiers, valid time, epistemic status, or evidence refs) MUST append a new `RelationRevision` whose `parent_revision_ref` points to the prior head.
+- **Supersession**: Superseding a relation state MUST append a new `RelationRevision` recording the superseding lifecycle state and reference chain rather than overwriting the prior snapshot.
+- **Retraction**: Retracting a relation MUST be recorded as a new lifecycle `RelationRevision` (e.g., `retracted`) chained to the prior head so historical audits can reconstruct both pre-retraction and post-retraction states.
+- **No In-Place Reinstatement**: In-place mutation to clear a retraction flag or restore an earlier revision is strictly forbidden. Any policy-permitted reinstatement MUST be represented as a new parented `RelationRevision` chained to the current head, preserving the full retraction interval in lineage history.
+
+## 5. Exact Historical References vs. Live-Head References
+
+### 5.1 Pinning Rule for `MemoryVersion`
+
+- `MemoryVersion` MUST pin the **exact `RelationRevisionRef`** for every relation whose interpretation, validity, epistemic weight, or derivation depends on the relation's state at that version.
+- Pinning an exact `RelationRevisionRef` guarantees deterministic historical replay: subsequent corrections, supersessions, or retractions of the same `RelationRef` cannot retroactively alter the semantics of an already-committed `MemoryVersion`.
+
+### 5.2 Separate Field Rule for Live-Head Consumers
+
+- Referencing a bare `RelationRef` is ONLY permitted where the consumer explicitly intends to read the relation's **current** head state (for example, live navigation or current-graph projection).
+- Any contract or schema that permits a bare `RelationRef` MUST expose it under a **separate, explicitly distinct field name** (such as `current_relation_ref` or `live_relation_ref`), NEVER by overloading a historical revision pin field (`relation_revision_ref`) to accept either a revision reference or a bare logical identity.
+
+## 6. Canonical Versioned Object Reconciliation
+
+To eliminate split versioning models across the domain corpus (complementing `02-domain-model/relationships-and-provenance.md` and `02-domain-model/domain-extension-boundary.md`), the canonical versioned object list is reconciled so all eight core versioned objects share the identical `Ref + Revision + RevisionRef + parent_revision_ref` contract:
+
+| Canonical Object | Stable Identity | Immutable Revision | Revision Reference | Parent Pointer | Status after `D-1` |
+| --- | --- | --- | --- | --- | --- |
+| `Memory` | `MemoryRef` | `MemoryVersion` | `MemoryVersionRef` | `parent_revision_ref` | Aligned (pre-existing) |
+| `Context` | `ContextRef` | `ContextRevision` | `ContextRevisionRef` | `parent_revision_ref` | Aligned (pre-existing) |
+| `Claim` | `ClaimRef` | `ClaimRevision` | `ClaimRevisionRef` | `parent_revision_ref` | Aligned (pre-existing) |
+| `Fact` | `FactRef` | `FactRevision` | `FactRevisionRef` | `parent_revision_ref` | Aligned (pre-existing) |
+| `Entity` | `EntityRef` | `EntityRevision` | `EntityRevisionRef` | `parent_revision_ref` | Reconciled by `D-1` |
+| `Relation` | `RelationRef` | `RelationRevision` | `RelationRevisionRef` | `parent_revision_ref` | Reconciled by `D-1` |
+| `Provenance` | `ProvenanceRef` | `ProvenanceRevision` | `ProvenanceRevisionRef` | `parent_revision_ref` | Reconciled by `D-1` |
+| `ConflictSet` | `ConflictSetRef` | `ConflictSetRevision` | `ConflictSetRevisionRef` | `parent_revision_ref` | Reconciled by `D-1` |
+
+## 7. Provenance, Authorization, and Forget Traversal Integration
+
+Exact `RelationRevisionRef` identifiers participate as first-class nodes in cross-cutting governance and lifecycle traversals:
+
+- **Provenance traversal**: Derivation records and evidence chains cite exact `RelationRevisionRef` values so lineage inspection binds to the exact endpoints, qualifiers, valid time, and epistemic status that held when a conclusion was derived.
+- **Authorization traversal**: Owner I's scope and principal authorization checks evaluate both the relation's stable `scope_refs` owner scope and the target `RelationRevisionRef`'s immutable endpoints and evidence refs; widening or narrowing scope requires an authorized new relation or policy-governed boundary transition rather than silent mutation of `scope_refs`.
+- **Forget and erasure traversal**: When Owner I's Forget policy targets a memory, entity, claim, or relation revision, traversal resolves all exact `RelationRevisionRef` dependencies so tombstoning or erasure applies deterministically at revision granularity without silently corrupting unrelated historical references.
+
+## 8. Binding Conformance Invariants and Red Cases
+
+Downstream specifications and future implementation test suites (once authorized) MUST enforce the following binding invariants:
+
+1. **`relation_revision_rejects_stale_expected_head` (Mandatory Red Case)**: Given a `RelationRef` at head `revision = k` (`RelationRevisionRef = R_k`), any attempt to commit a new `RelationRevision` with `expected_revision < k` or `expected_head_revision_ref != R_k` MUST be rejected fail-closed; head MUST remain `R_k` and no partial revision may become visible.
+2. **`all_versioned_objects_declare_parent_revision_ref` (Mandatory Conformance Assertion)**: Every versioned canonical object type (`Memory`, `Context`, `Claim`, `Fact`, `Entity`, `Relation`, `Provenance`, `ConflictSet`) MUST declare `parent_revision_ref`; any schema or domain-model contract omitting `parent_revision_ref` on a versioned object MUST fail conformance validation.
+3. **`relation_semantic_change_preserves_stable_relation_ref`**: Updating endpoints, type-definition version, directionality, qualifiers, valid time, epistemic status, evidence/provenance refs, or lifecycle state MUST keep `RelationRef`, `relation_type`, and `scope_refs` invariant while allocating a new `RelationRevisionRef` with `revision = k + 1` and `parent_revision_ref = R_k`.
+4. **`relation_revision_immutable_no_in_place_reinstatement`**: Retracted or superseded `RelationRevision` snapshots MUST remain bit-for-bit semantically immutable; reinstatement MUST append a new parented revision rather than mutating a historical revision.
+5. **`memory_version_pins_exact_relation_revision_ref_distinct_from_live_ref`**: Historical `MemoryVersion` relation references MUST bind exclusively to `RelationRevisionRef`; bare `RelationRef` pointers MUST only appear in explicitly separated live-head fields.
