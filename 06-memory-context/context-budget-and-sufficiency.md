@@ -132,7 +132,7 @@ Measure token/byte/count utilization, stage latency, coverage by dimension, omit
 - **DECIDED:** vector budgets and multi-dimensional sufficiency; hard constraints precede ranking.
 - **CANDIDATE:** marginal coverage optimization and tier reserves.
 - **TO_VALIDATE:** weights, thresholds, tokenizer variance, compaction fidelity and latency.
-- **DECIDED:** the shared typed `TaskRequirementProfile` schema (`aimba/task-requirement-profile/v1`) is normatively specified in §10.1. **OPEN:** implementation integration with F/C; rendering/token accounting with H.
+- **DECIDED:** the shared typed `TaskRequirementProfile` schema (`aimba/task-requirement-profile/v1`), C/F/G field ownership with unknown-field fail-closed rejection, unified unknown-tokenizer fallback and `ERR_UNKNOWN_TOKENIZER_PROFILE` trigger, planning-estimate vs. post-render exact measurement binding, and G/H rendering plus BMCP/Adapter serialization contract bindings are normatively specified in §10.1 and aligned with `06-memory-context/task-requirement-graph-and-marginal-coverage-budget-contract.md` §3.
 
 
 ## 9. Phase 3.5 candidate integrity, typed freshness and producer constraints
@@ -187,15 +187,33 @@ All compiler, context, and runtime modules MUST consume one shared typed `TaskRe
 | `freshness_bounds` | Per-partition watermark + max staleness | Evaluated against F per-partition `IndexWatermark` and D/I authorities |
 | `fidelity_policy` | Stage-1 & Stage-2 thresholds | Pins `p_contra < 0.20`, `p_entail >= 0.85`, and `stage1_budget_ms < 5` |
 
-**Unknown tokenizer deterministic byte upper bound:** When `tokenizer_profile == UNKNOWN` (or tokenizer binary is unavailable), token count MUST be estimated using the conservative UTF-8 script-bucket byte upper bound:
+**C/F/G Field Ownership & Strict Unknown-Field Fail-Closed Rejection (`additionalProperties: false`):**
 
-`tokens_upper_bound = ceil(ascii_bytes / 2.5 + code_bytes / 1.8 + cjk_bytes / 1.5 + other_bytes / 1.0) + T_framing`
+| Owner Module | Normative Owned Fields in `aimba/task-requirement-profile/v1` | Cross-Module Boundary |
+|---|---|---|
+| `Owner C` (Memory Compiler) | `required_dimensions` (preservation facets), `mandatory_anchors` (compiled invariants), `fidelity_policy` | Supplies compaction/preservation constraints; cannot weaken `Owner G` budget caps or `P0` protection |
+| `Owner F` (Memory Runtime) | `task_class`, `environment_ref`, `freshness_bounds` (paired with per-partition `IndexWatermark`) | Supplies immutable retrieval/activation proposals; cannot assert Context membership or authorization |
+| `Owner G` (Memory Context) | `schema_id`, `profile_id`, `tokenizer_profile`, `budget_vector`, final merged `required_dimensions` & `mandatory_anchors` | Authoritative schema validator & sufficiency arbiter; re-verifies D/I authorities before Context publication |
+
+- **Unknown-Field Fail-Closed Rejection**: `aimba/task-requirement-profile/v1` enforces `additionalProperties: false`. Any unknown, undeclared, or unversioned field MUST be rejected fail-closed with `ERR_UNKNOWN_PROFILE_FIELD` prior to planning or candidate admission; unknown `schema_id` values fail closed identically.
+
+**Unified Unknown-Tokenizer Trigger (`ERR_UNKNOWN_TOKENIZER_PROFILE`) & Deterministic Byte Upper Bound (`BYTE_RATIO_FALLBACK`, aligned with `06-memory-context/task-requirement-graph-and-marginal-coverage-budget-contract.md` §3):**
+- **Fail-Closed Unregistered Profile (`ERR_UNKNOWN_TOKENIZER_PROFILE`)**: An unregistered, null, or omitted `tokenizer_profile` (`adapter_tokenizer_profile_id`) MUST fail closed immediately with `ERR_UNKNOWN_TOKENIZER_PROFILE` and MUST NOT silently fall back.
+- **Registered Profile Fallback (`BYTE_RATIO_FALLBACK`)**: Only a registered `tokenizer_profile` whose exact tokenizer is unavailable (or explicitly configured with `tokenizer_mode == BYTE_RATIO_FALLBACK`) degrades strictly along `EXACT_PREFLIGHT_API -> LOCAL_BPE_ESTIMATE -> BYTE_RATIO_FALLBACK` (with audit emission) using the unified conservative UTF-8 script-bucket byte upper bound:
+
+`tokens_upper_bound = max(ceil(ascii_bytes / 2.5 + code_bytes / 1.8 + cjk_bytes / 1.5 + other_bytes / 1.0), ceil(canonical_utf8_bytes / rho_min)) + T_framing`
 
 - `ascii_bytes`: UTF-8 bytes in plain ASCII prose (`0x00..0x7F` outside code/punctuation-dense blocks).
 - `code_bytes`: UTF-8 bytes inside structured code, JSON/YAML, identifiers, or symbol-dense syntax.
 - `cjk_bytes`: UTF-8 bytes in CJK Unified Ideographs and CJK punctuation ranges (`U+2E80..U+9FFF`, `U+F900..U+FAFF`, `U+3000..U+303F`).
 - `other_bytes`: All remaining UTF-8 bytes (including emoji, combining marks, and other non-Latin scripts), conservatively billed at `1.0` byte/token.
+- `rho_min`: Optional registered per-profile minimum bytes/token floor (`canonical_utf8_bytes / token`, `[TO_VALIDATE]`); when omitted, the script-bucket term governs; `rho_min <= 0`, non-finite values, `m_var < 0`, or `m_var >= 1` MUST fail closed with `ERR_INVALID_BUDGET_PARAMETER`.
 - `T_framing`: Deterministic non-negative integer overhead for role headers, delimiters, tool-schema wrappers, and `context_integrity_manifest`.
+
+**Planning-Estimate vs. Post-Render Exact Measurement Binding & G/H + BMCP/Adapter Serialization Contracts:**
+- Planning-phase counts (`LOCAL_BPE_ESTIMATE` and `BYTE_RATIO_FALLBACK`) are conservative planning upper bounds only and MUST NOT be reported as final inference consumption.
+- Prior to inference admission, `Owner G` MUST bind the post-render exact token and canonical UTF-8 byte measurement reported by `Owner H` over the final rendered/serialized payload; if post-render exact usage exceeds `(B_canon, T_eff)`, the runtime MUST re-enter deterministic `L1–L5` overflow degradation rather than emitting an over-budget payload.
+- Authoritative cross-layer rendering and wire-serialization bindings: `06-memory-context/task-requirement-graph-and-marginal-coverage-budget-contract.md` §3 (`CrossTokenizerBudgetAccountingContract`), `07-agent-integration/inference-boundary-model.md` & `07-agent-integration/applied-evidence-contract.md` (G/H rendering & Adapter boundary), and `08-bmcp-protocol/protocol-index.md` & `08-bmcp-protocol/canonical-declaration-jcs-and-receipt-crypto-profile-contract.md` (BMCP/Adapter canonical serialization).
 
 **Exact tier reserve accounting and overflow:** Given total integer token budget `B`:
 - `P0 = floor(B * 0.25)`, `P1 = floor(B * 0.45)`, `P2 = floor(B * 0.20)`, `Headroom = B - (P0 + P1 + P2)` (exactly 10% plus any deterministic integer floor remainder, guaranteeing `P0 + P1 + P2 + Headroom == B` with zero drift).

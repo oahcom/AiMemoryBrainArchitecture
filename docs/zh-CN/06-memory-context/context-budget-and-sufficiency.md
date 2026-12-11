@@ -45,7 +45,7 @@ document_metadata:
     zh-CN: null
 ---
 
-<!-- source-revision: b0af4798c20ea1069d0e18dda4b8b017ed9f12b4 -->
+<!-- source-revision: 0f5b6de08406f172c3fd3a492009a1f7b7f73e20 -->
 <!-- bilingual-pair: ../../en/06-memory-context/context-budget-and-sufficiency.md -->
 
 # 上下文预算与充分性
@@ -136,7 +136,7 @@ Planner 声明任务特定的需求配置并评估以下 10 项维度：
 - **DECIDED：** 向量预算与多维充分性；硬约束优先于排序。
 - **CANDIDATE：** 边际覆盖优化与分层预留。
 - **TO_VALIDATE：** 权重、阈值、分词器方差、压缩保真度与延迟。
-- **DECIDED：** 共享类型化 `TaskRequirementProfile` 模式（`aimba/task-requirement-profile/v1`）已在 §10.1 中作规范性定义。**OPEN：** 与 F/C 的实现集成；与 H 对齐的渲染/Token 记账。
+- **DECIDED：** 共享类型化 `TaskRequirementProfile` 模式（`aimba/task-requirement-profile/v1`）、C/F/G 字段归属与未知字段 Fail-Closed 拒收、统一的未知分词器兜底公式与 `ERR_UNKNOWN_TOKENIZER_PROFILE` 触发条件、规划估算 vs 渲染后精确实测绑定，以及 G/H 渲染与 BMCP/Adapter 序列化契约引用均已在 §10.1 中规范化定稿，并与 `06-memory-context/task-requirement-graph-and-marginal-coverage-budget-contract.md` §3 对齐。
 
 ## 9. Phase 3.5 候选完整性、类型化新鲜度与生产者约束
 
@@ -190,15 +190,33 @@ F 的 `RetrievalResult` 与 `ActivationRecommendation` 是不可变提案，而�
 | `freshness_bounds` | 按分区水位 + 最大陈旧度 | 对照 F 按分区 `IndexWatermark` 与 D/I 权威评估 |
 | `fidelity_policy` | Stage-1 与 Stage-2 阈值 | 固定 `p_contra < 0.20`、`p_entail >= 0.85` 与 `stage1_budget_ms < 5` |
 
-**未知分词器确定性字节上界：** 当 `tokenizer_profile == UNKNOWN`（或分词器二进制不可用）时，Token 数必须（MUST）使用保守的 UTF-8 脚本分桶字节上界估算：
+**C/F/G 字段归属与未知字段严格 Fail-Closed 拒收（`additionalProperties: false`）：**
 
-`tokens_upper_bound = ceil(ascii_bytes / 2.5 + code_bytes / 1.8 + cjk_bytes / 1.5 + other_bytes / 1.0) + T_framing`
+| 归属模块 | `aimba/task-requirement-profile/v1` 规范归属字段 | 跨模块职责边界 |
+|---|---|---|
+| `Owner C`（Memory Compiler） | `required_dimensions`（保留面向）、`mandatory_anchors`（编译不变量）、`fidelity_policy` | 提供压缩与保真约束；不得削弱 `Owner G` 预算上限或 `P0` 保护优先级 |
+| `Owner F`（Memory Runtime） | `task_class`、`environment_ref`、`freshness_bounds`（配对按分区 `IndexWatermark`） | 提供不可变检索/激活提案；不得断言 Context 成员资格或授权 |
+| `Owner G`（Memory Context） | `schema_id`、`profile_id`、`tokenizer_profile`、`budget_vector`、最终合并的 `required_dimensions` 与 `mandatory_anchors` | 权威 Schema 校验器与充分性裁决者；发布 Context 前独立向 D/I 复核权威状态 |
+
+- **未知字段 Fail-Closed 拒收**：`aimba/task-requirement-profile/v1` 强制 `additionalProperties: false`。任何未知、未声明或未版本化字段在规划或候选准入前必须（MUST）以 `ERR_UNKNOWN_PROFILE_FIELD` 失败封闭拒绝；未知 `schema_id` 同样 Fail-Closed 拒绝。
+
+**统一的未知分词器触发条件（`ERR_UNKNOWN_TOKENIZER_PROFILE`）与确定性字节上界（`BYTE_RATIO_FALLBACK`，与 `06-memory-context/task-requirement-graph-and-marginal-coverage-budget-contract.md` §3 对齐）：**
+- **未注册画像失败封闭（`ERR_UNKNOWN_TOKENIZER_PROFILE`）**：未注册、为空或缺失的 `tokenizer_profile`（`adapter_tokenizer_profile_id`）必须（MUST）立即以 `ERR_UNKNOWN_TOKENIZER_PROFILE` 失败封闭拒绝，严禁静默降级兜底。
+- **已注册画像降级兜底（`BYTE_RATIO_FALLBACK`）**：仅当已注册 `tokenizer_profile` 的精确分词器不可用（或显式配置 `tokenizer_mode == BYTE_RATIO_FALLBACK`）时，必须（MUST）严格沿 `EXACT_PREFLIGHT_API -> LOCAL_BPE_ESTIMATE -> BYTE_RATIO_FALLBACK` 降级并输出审计记录，统一采用保守 UTF-8 脚本分桶字节上界公式：
+
+`tokens_upper_bound = max(ceil(ascii_bytes / 2.5 + code_bytes / 1.8 + cjk_bytes / 1.5 + other_bytes / 1.0), ceil(canonical_utf8_bytes / rho_min)) + T_framing`
 
 - `ascii_bytes`：普通 ASCII 文本中的 UTF-8 字节（非代码/非高密度符号块中的 `0x00..0x7F`）。
 - `code_bytes`：结构化代码、JSON/YAML、标识符或符号密集语法中的 UTF-8 字节。
 - `cjk_bytes`：CJK 统一表意文字与 CJK 标点区间的 UTF-8 字节（`U+2E80..U+9FFF`、`U+F900..U+FAFF`、`U+3000..U+303F`）。
 - `other_bytes`：其余全部 UTF-8 字节（含 Emoji、组合标记及其他非拉丁文字），保守按 `1.0` 字节/Token 计费。
+- `rho_min`：可选的已注册画像最小字节/Token 下限（`canonical_utf8_bytes / token`，`[TO_VALIDATE]`）；未声明时由脚本分桶项主导；`rho_min <= 0`、非有限值、`m_var < 0` 或 `m_var >= 1` 必须（MUST）以 `ERR_INVALID_BUDGET_PARAMETER` 失败封闭拒绝。
 - `T_framing`：角色头、分隔符、工具 Schema 包装及 `context_integrity_manifest` 的确定性非负整数框架开销。
+
+**规划估算 vs 渲染后精确实测绑定与 G/H、BMCP/Adapter 序列化契约引用：**
+- 规划阶段计数（`LOCAL_BPE_ESTIMATE` 与 `BYTE_RATIO_FALLBACK`）仅作为保守规划上界，不得（MUST NOT）直接冒充最终推理实耗。
+- 在推理准入前，`Owner G` 必须（MUST）将规划估算绑定至 `Owner H` 对最终渲染/序列化载荷的精确实测 Token 与规范 UTF-8 字节数；若渲染后精确实测超出 `(B_canon, T_eff)`，运行时必须（MUST）重新进入确定性 `L1–L5` 溢出降级，严禁放行超预算载荷。
+- 跨层渲染与线协议序列化权威引用：`06-memory-context/task-requirement-graph-and-marginal-coverage-budget-contract.md` §3（`CrossTokenizerBudgetAccountingContract`）、`07-agent-integration/inference-boundary-model.md` 与 `07-agent-integration/applied-evidence-contract.md`（G/H 渲染与 Adapter 边界），以及 `08-bmcp-protocol/protocol-index.md` 与 `08-bmcp-protocol/canonical-declaration-jcs-and-receipt-crypto-profile-contract.md`（BMCP/Adapter 规范序列化）。
 
 **精确分层预留记账与溢出行为：** 给定总整数 Token 预算 `B`：
 - `P0 = floor(B * 0.25)`、`P1 = floor(B * 0.45)`、`P2 = floor(B * 0.20)`、`Headroom = B - (P0 + P1 + P2)`（精确 10% 加确定性整数向下取整余数，保证 `P0 + P1 + P2 + Headroom == B` 零漂移）。

@@ -38,12 +38,12 @@ document_metadata:
     zh-CN: null
 ---
 - 源规范：[`06-memory-context/task-requirement-graph-and-marginal-coverage-budget-contract.md`](../../../06-memory-context/task-requirement-graph-and-marginal-coverage-budget-contract.md)
-- 源版本：5301172799d1328f51b620f59fda85ac98d404b7
+- 源版本：12d491b8562861ee3ee3699f7832d8bfe54a91ad
 
 # 任务需求图、硬过滤依赖门控边际覆盖与跨分词器预算契约（`CM17-05`）
 
 - **跟踪 Issue**：`#3541`（`CM17-05`，收口 `MG-OPEN-01`）
-- **Stage 1 零冲突交付**：独立内存上下文契约文件，闭合 `06-memory-context/README.md` 与 `06-memory-context/context-budget-and-sufficiency.md` 中的 `MG-OPEN-01` 缺口（Stage 2 回链待重叠在途 PR 合入后执行）。
+- **Stage 2 双向回链对齐**：已与 `06-memory-context/context-budget-and-sufficiency.md`（§8、§10.1）、`07-agent-integration/inference-boundary-model.md` 及 `08-bmcp-protocol/protocol-index.md` 建立双向回链，闭合 `MG-OPEN-01` 与 `#1199` 缺口。
 - **零重叠边界**：L3 外科手术式证据压缩内部逻辑严格委托给 `CM16-04 (#3493)`。
 - **不变量**：`I-07`、`I-13`、`I-14`、`I-20`、`I-22`、`I-23`、`I-24`。
 - **Owner 归属**：主责 `Owner G`；会签 `Owner F`、`Owner C`、`Owner H`、`Owner D`、`Owner I`。
@@ -61,7 +61,7 @@ document_metadata:
 
 ## 3. `CrossTokenizerBudgetAccountingContract`（`Owner G` <-> `Owner H`）
 
-- **双轨对账公式与未知分词器失败封闭守卫**：同步强制硬合取约束 $\sum_{e \in S} \text{bytes}(e) \le B_{\text{canon}} \land \sum_{e \in S} \text{tokens}_{\text{mode}}(e) \le T_{\text{eff}}$，由 `adapter_tokenizer_profile_id` 与 $m_{\text{var}} = \text{tokenizer\_variance\_safety\_margin\_pct} / 100$（`[TO_VALIDATE]`）参数化。三种模式对账公式：`EXACT_PREFLIGHT_API` 采用 $T_{\text{eff}} = \lfloor T_{\text{exact}}(1 - m_{\text{var}}) \rfloor$；`LOCAL_BPE_ESTIMATE` 采用 $T_{\text{eff}} = \lfloor T_{\text{bpe}}(1 - m_{\text{var}}) \rfloor$；`BYTE_RATIO_FALLBACK` 采用 $T_{\text{eff}} = \lfloor (B_{\text{canon}} / \rho_{\min})(1 - m_{\text{var}}) \rfloor$，其中 $\rho_{\min}$ 量纲为 **bytes/token**（`canonical_utf8_bytes / token`，标 `[TO_VALIDATE]`），且必须（MUST）源自并绑定至各已注册 `adapter_tokenizer_profile_id`。对齐 `06-memory-context/context-budget-and-sufficiency.md`（§2），未注册或空的 `adapter_tokenizer_profile_id` 必须（MUST）失败封闭拒绝（`ERR_UNKNOWN_TOKENIZER_PROFILE`），而已注册画像缺乏精确分词器时保守退化至 `BYTE_RATIO_FALLBACK`（`bytes(e)/\rho_{\min}` 与保守字节/计数边界）；`\rho_{\min} <= 0`、非有限值、`m_var < 0` 或 `m_var >= 1` 必须（MUST）以 `ERR_INVALID_BUDGET_PARAMETER` 失败封闭拒绝。各模式必须（MUST）仅从当前激活计数器读取 `tokens_mode(e)`（`EXACT_PREFLIGHT_API` 服务端 preflight、`LOCAL_BPE_ESTIMATE` 本地 BPE 或 `BYTE_RATIO_FALLBACK` 规范 UTF-8 `bytes(e)/\rho_{\min}`），每次发生模式降级切换时必须（MUST）对 `S` 全量重算 `\sum tokens_mode(e)` 与 `T_eff`，且 preflight 不可用时必须（MUST）严格沿 `EXACT_PREFLIGHT_API -> LOCAL_BPE_ESTIMATE -> BYTE_RATIO_FALLBACK` 降级并输出审计记录。
+- **双轨对账公式与未知分词器失败封闭守卫**：同步强制硬合取约束 $\sum_{e \in S} \text{bytes}(e) \le B_{\text{canon}} \land \sum_{e \in S} \text{tokens}_{\text{mode}}(e) \le T_{\text{eff}}$，由 `adapter_tokenizer_profile_id` 与 $m_{\text{var}} = \text{tokenizer\_variance\_safety\_margin\_pct} / 100$（`[TO_VALIDATE]`）参数化。三种模式对账公式：`EXACT_PREFLIGHT_API` 采用 $T_{\text{eff}} = \lfloor T_{\text{exact}}(1 - m_{\text{var}}) \rfloor$；`LOCAL_BPE_ESTIMATE` 采用 $T_{\text{eff}} = \lfloor T_{\text{bpe}}(1 - m_{\text{var}}) \rfloor$；`BYTE_RATIO_FALLBACK` 采用 $T_{\text{eff}} = \lfloor (B_{\text{canon}} / \rho_{\min})(1 - m_{\text{var}}) \rfloor$，其中 $\rho_{\min}$ 量纲为 **bytes/token**（`canonical_utf8_bytes / token`，标 `[TO_VALIDATE]`），且必须（MUST）源自并绑定至各已注册 `adapter_tokenizer_profile_id`。对齐 `06-memory-context/context-budget-and-sufficiency.md`（§2、§10.1），未注册、为空或缺失的 `adapter_tokenizer_profile_id`（`tokenizer_profile`）必须（MUST）立即以 `ERR_UNKNOWN_TOKENIZER_PROFILE` 失败封闭拒绝，而已注册画像缺乏精确分词器时保守退化至 `BYTE_RATIO_FALLBACK`，统一采用 UTF-8 脚本分桶字节上界公式 `tokens_upper_bound = max(ceil(ascii_bytes / 2.5 + code_bytes / 1.8 + cjk_bytes / 1.5 + other_bytes / 1.0), ceil(canonical_utf8_bytes / rho_min)) + T_framing`；`\rho_{\min} <= 0`、非有限值、`m_var < 0` 或 `m_var >= 1` 必须（MUST）以 `ERR_INVALID_BUDGET_PARAMETER` 失败封闭拒绝。各模式必须（MUST）仅从当前激活计数器读取 `tokens_mode(e)`（`EXACT_PREFLIGHT_API` 服务端 preflight、`LOCAL_BPE_ESTIMATE` 本地 BPE 或 `BYTE_RATIO_FALLBACK` 统一脚本分桶/字节比率上界），每次发生模式降级切换时必须（MUST）对 `S` 全量重算 `\sum tokens_mode(e)` 与 `T_eff`，且 preflight 不可用时必须（MUST）严格沿 `EXACT_PREFLIGHT_API -> LOCAL_BPE_ESTIMATE -> BYTE_RATIO_FALLBACK` 降级并输出审计记录。规划阶段估算必须（MUST）绑定至 `Owner H` 对最终序列化载荷的渲染后精确实测（引用 `07-agent-integration/inference-boundary-model.md`、`07-agent-integration/applied-evidence-contract.md`、`08-bmcp-protocol/protocol-index.md`、`08-bmcp-protocol/canonical-declaration-jcs-and-receipt-crypto-profile-contract.md`），若渲染后实测超出 $(B_{\text{canon}}, T_{\text{eff}})$ 必须重新进入 `L1–L5` 溢出降级。
 - **固定 L1–L5 确定性降级序（对齐 `06-memory-context/context-budget-and-sufficiency.md` §7 P3/P2/P1 溢出顺序）**：
   L1–L4 每次修改集合 `S` 后，必须（MUST）对 `S` 全量重算规范 UTF-8 字节数、当前模式 Token 数、$T_{\text{eff}}$、双轨硬约束及必选/依赖底线可满足性：
   1. `L1`（`P3`）：丢弃冗余或低价值 `P3_BACKGROUND` 项。
