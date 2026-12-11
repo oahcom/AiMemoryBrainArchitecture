@@ -1,0 +1,132 @@
+work_item_id: AID-2027-1056
+title: "Wave-0 Approved-Status Provenance Part 1 (APR-2026-0044..0047 & 01/03/05/07 docs)"
+class: GOV
+risk: UNASSESSED
+risk_rationale: >-
+  Documentation provenance and approval-record remediation only (21 files total, 0 crates/**, zero overlap with PR #3954). Restores fail-closed approved-status provenance without weakening any CI check.
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: >-
+  Wave-0 Approved-Status Provenance split PR extracted from #3930 for Issue #1868
+  targeting release/2026-12-12.
+
+date: "2026-12-11"
+repository: oahcom/AiMemoryBrainArchitecture
+pull_request: null
+base_branch: release/2026-12-12
+base_commit_sha: 6981b9e68e08f44008cd4b823d2a2f4e0d14cde4
+
+scope:
+  objective: >-
+    Add approval records APR-2026-0044..0047 and retire stale machine-stamped Approved statuses to Under-Review (with synchronized Source revision pointers) across 01/03/05/07 docs and bilingual mirrors.
+  in_scope:
+    - "01-system-architecture/data-flows.md"
+    - "03-memory-brain/memory-brain-overview.md"
+    - "05-memory-runtime/phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.md"
+    - "05-memory-runtime/phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.zh-CN.md"
+    - "07-agent-integration/context-staging-and-cache-policy.md"
+    - "07-agent-integration/context-staging-and-cache-policy.zh-CN.md"
+    - "09-security-governance/approval-records/APR-2026-0044.yaml"
+    - "09-security-governance/approval-records/APR-2026-0045.yaml"
+    - "09-security-governance/approval-records/APR-2026-0046.yaml"
+    - "09-security-governance/approval-records/APR-2026-0047.yaml"
+    - "docs/en/01-system-architecture/data-flows.md"
+    - "docs/en/03-memory-brain/memory-brain-guide.md"
+    - "docs/en/03-memory-brain/memory-brain-overview.md"
+    - "docs/en/07-agent-integration/context-staging-and-cache-policy.md"
+    - "docs/zh-CN/01-system-architecture/data-flows.md"
+    - "docs/zh-CN/03-memory-brain/memory-brain-guide.md"
+    - "docs/zh-CN/03-memory-brain/memory-brain-overview.md"
+    - "docs/zh-CN/07-agent-integration/context-staging-and-cache-policy.md"
+    - "14-ai-development/work-items/AID-2027-1056/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-1056/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-1056/session-evidence.md"
+  out_of_scope:
+    - "Modifying crates/**, 04-memory-compiler/phase-1-event-store-contract*, or any file overlapping PR #3954."
+    - "Relaxing approved-status provenance or repository hygiene gates."
+  acceptance_criteria:
+    - "Combined with its sibling Wave-0 Provenance split PR, check_approved_status_provenance.py --baseline-base 6981b9e68e08f44008cd4b823d2a2f4e0d14cde4 reports 0 violations."
+    - "Total changed files <= 30 with 0 crates/** files and zero overlap with PR #3954."
+    - "test_check_document_management.py, check_document_management.py --require-changed, check_repository_hygiene.py, check_work_item_registry.py, check_bilingual_docs.py, and Session Evidence all exit 0."
+
+evidence:
+  record: "14-ai-development/work-items/AID-2027-1056/session-evidence.md"
+  prompt: "14-ai-development/work-items/AID-2027-1056/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2027-1056/session-evidence.md"
+  implementation: NOT_APPLICABLE
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2027-1056/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-1056/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-1056/session-evidence.md"
+    relationship: evidence
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    Recorded APR-2026-0044..0047 and retired stale machine-stamped Approved statuses to Under-Review across 01-system-architecture, 03-memory-brain, 05-memory-runtime, and 07-agent-integration docs and mirrors.
+  files_changed:
+    - "01-system-architecture/data-flows.md"
+    - "03-memory-brain/memory-brain-overview.md"
+    - "05-memory-runtime/phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.md"
+    - "05-memory-runtime/phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.zh-CN.md"
+    - "07-agent-integration/context-staging-and-cache-policy.md"
+    - "07-agent-integration/context-staging-and-cache-policy.zh-CN.md"
+    - "09-security-governance/approval-records/APR-2026-0044.yaml"
+    - "09-security-governance/approval-records/APR-2026-0045.yaml"
+    - "09-security-governance/approval-records/APR-2026-0046.yaml"
+    - "09-security-governance/approval-records/APR-2026-0047.yaml"
+    - "docs/en/01-system-architecture/data-flows.md"
+    - "docs/en/03-memory-brain/memory-brain-guide.md"
+    - "docs/en/03-memory-brain/memory-brain-overview.md"
+    - "docs/en/07-agent-integration/context-staging-and-cache-policy.md"
+    - "docs/zh-CN/01-system-architecture/data-flows.md"
+    - "docs/zh-CN/03-memory-brain/memory-brain-guide.md"
+    - "docs/zh-CN/03-memory-brain/memory-brain-overview.md"
+    - "docs/zh-CN/07-agent-integration/context-staging-and-cache-policy.md"
+  tests:
+    - "python3 scripts/ci/check_approved_status_provenance.py --baseline-base 6981b9e68e08f44008cd4b823d2a2f4e0d14cde4"
+    - "python3 scripts/test_check_document_management.py"
+    - "python3 scripts/check_document_management.py --require-changed 6981b9e68e08f44008cd4b823d2a2f4e0d14cde4"
+    - "python3 scripts/ci/check_repository_hygiene.py --base 6981b9e68e08f44008cd4b823d2a2f4e0d14cde4 --head HEAD"
+    - "python3 scripts/ci/check_work_item_registry.py --tree HEAD --mode required"
+    - "python3 scripts/check_bilingual_docs.py"
+
+session_evidence:
+  - role: "Wave-0 Approved-Status Provenance split remediation for Issue #1868 and AID-2027-1056."
+    issue_refs:
+      - "#1868"
+    implementing_ai_session: NOT_AVAILABLE
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-1056/prompt-v1.md"
+    executed_prompt_sha256: "3f4cc0b3c146cc7f96f3a46f1b6579fdbf988b1191be1df91693c8ddb358e164"
+    executed_prompt_bytes: 518
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-1056/session-evidence.md"
+
+prompt_file: "14-ai-development/work-items/AID-2027-1056/prompt-v1.md"
+prompt_sha256: "3f4cc0b3c146cc7f96f3a46f1b6579fdbf988b1191be1df91693c8ddb358e164"
+prompt_bytes: 518
+prompt_file_blob_sha: "b0c4807e8a739cc333cb1901b836294d58158eb2"
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-1056/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-1056/prompt-v1.md"
+  blocker_reason: "Independent reviews and Owner acceptance are pending PR creation."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

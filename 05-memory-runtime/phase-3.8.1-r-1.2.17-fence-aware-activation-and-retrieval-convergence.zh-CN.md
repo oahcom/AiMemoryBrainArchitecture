@@ -5,7 +5,7 @@ document_metadata:
   steward: "USER-PRINCIPAL-DELEGATED"
   lifecycle:
     approval:
-      decision_status: "Approved"
+      decision_status: "Under-Review"
       approver: "Architecture Governance"
       decision_date: "2026-12-09"
       approved_version:
@@ -32,7 +32,7 @@ document_metadata:
 # Phase 3.8.1-R — BMCP 1.2.17 感知 Fence 的激活与检索收敛（05-memory-runtime）
 
 > - 源文档：`05-memory-runtime/phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.md`
-> - 源版本：f2f980b21d951c2887bd48ad5ab878f7a85e6a64
+> - 源版本：d66fea2d94500495b0d010f3159e63c4530cfd56
 
 ## 1. 文档身份与状态
 
