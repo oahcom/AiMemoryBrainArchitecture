@@ -39,7 +39,7 @@ class FakeIssueClient:
         if self.compare_response is None:
             return {"status": "ahead", "total_commits": 0, "commits": []}
         return dict(self.compare_response)
-    def list_commits_between(self, base, head, max_pages=lc.COMMITS_FALLBACK_MAX_PAGES):
+    def list_commits_between(self, base, head, max_pages=lc.COMMITS_FALLBACK_MAX_PAGES, expected_count=None):
         self.commits_between_calls.append((base, head, max_pages))
         if self.commits_between_response is None:
             raise lc.ValidationError(f"fallback could not reach {base} from {head}")
@@ -128,24 +128,32 @@ class LifecycleTestSuite(unittest.TestCase):
         self.assertEqual((pc.comments[1], len(pc.comments[2]), pc.labels[2]), ([], 1, {lc.STAGE_LABELS["integrated_daily_branch"]}))
 
     def test_workflow_security_bootstrap_and_fork_rejection(self):
-        import yaml
+        import re
         wf = (Path(__file__).resolve().parents[2] / ".github/workflows/pr-issue-lifecycle.yml").read_text()
         for needle in ("permissions: {contents: read}", "validator=.trusted-base/scripts/ci/pr_issue_lifecycle.py", "first-merge bootstrap", "github.event.pull_request.head.repo.full_name == github.repository"):
             self.assertIn(needle, wf)
         self.assertRegex(wf, r"(?m)^\s+stage:.*required:\s*true\b")
-        doc = yaml.safe_load(wf)
-        conc = doc.get("concurrency")
-        self.assertIsInstance(conc, dict)
-        self.assertIs(conc.get("cancel-in-progress"), False)
-        self.assertIn("github.event.pull_request.number", str(conc.get("group", "")))
-        self.assertIn("inputs.pr_number", str(conc.get("group", "")))
-        validate_steps = doc["jobs"]["validate-pr-issue-link"]["steps"]
-        val_step = next(s for s in validate_steps if s.get("name") == "Validate PR-Issue linkage with trusted validator")
-        self.assertEqual(val_step["env"].get("GITHUB_TOKEN"), "${{ secrets.GITHUB_TOKEN }}")
-        for job in doc["jobs"].values():
-            for step in job.get("steps", []):
-                if str(step.get("uses", "")).startswith("actions/checkout@"):
-                    self.assertIs(step.get("with", {}).get("persist-credentials"), False)
+        # Stdlib-only verification of concurrency, validate step GITHUB_TOKEN, and checkout persist-credentials: false.
+        conc_match = re.search(r"(?ms)^concurrency:\n((?:[ \t]+.*\n)+)", wf)
+        self.assertIsNotNone(conc_match)
+        conc_block = conc_match.group(1)
+        self.assertRegex(conc_block, r"(?m)^\s+cancel-in-progress:\s*false\s*$")
+        self.assertIn("github.event.pull_request.number", conc_block)
+        self.assertIn("inputs.pr_number", conc_block)
+        val_step_match = re.search(
+            r"(?ms)^[ \t]+- name: Validate PR-Issue linkage with trusted validator\n(.*?)(?=^[ \t]+- |\n  [a-zA-Z0-9_-]+:|\Z)",
+            wf,
+        )
+        self.assertIsNotNone(val_step_match)
+        self.assertRegex(val_step_match.group(1), r'GITHUB_TOKEN:\s*"\$\{\{\s*secrets\.GITHUB_TOKEN\s*\}\}"')
+        step_blocks = re.findall(
+            r"(?ms)^([ \t]+- (?:name|uses):.*?)(?=^[ \t]+- (?:name|uses):|\n  [a-zA-Z0-9_-]+:|\Z)",
+            wf,
+        )
+        checkout_blocks = [blk for blk in step_blocks if re.search(r"uses:\s*actions/checkout@", blk)]
+        self.assertGreaterEqual(len(checkout_blocks), 3)
+        for blk in checkout_blocks:
+            self.assertRegex(blk, r"persist-credentials:\s*false\b")
         for repo in ("attacker/fork", None):
             with self.assertRaisesRegex(lc.ValidationError, "head repository must match"):
                 lc.require_same_repo_head({"pull_request": {"head": {"repo": {"full_name": repo} if repo else None}}}, REPO)
@@ -404,6 +412,44 @@ class LifecycleTestSuite(unittest.TestCase):
         }
         rc = run_main(payload, {"GITHUB_EVENT_NAME": "push", "GITHUB_TOKEN": "t", "GITHUB_REPOSITORY": REPO}, pc_short)
         self.assertEqual(rc, 1)
+
+        # _sync_push must also fail closed if fallback returns MORE commits than total_commits.
+        pc_excess = FakeIssueClient()
+        pc_excess.compare_response = {"status": "ahead", "total_commits": 2, "commits": [{"sha": m2}]}
+        pc_excess.commits_between_response = [m2, m1, base_a]
+        rc_excess = run_main(payload, {"GITHUB_EVENT_NAME": "push", "GITHUB_TOKEN": "t", "GITHUB_REPOSITORY": REPO}, pc_excess)
+        self.assertEqual(rc_excess, 1)
+
+    def test_list_commits_between_multihop_out_of_order_dag_and_malformed_sha_fail_closed(self):
+        # DAG: B -> X -> A -> A0, S -> A, M -> [B, S]
+        # Arriving in order [M, S, B, A, X, A0] must return exact [M, S] without leaking A or A0.
+        a0 = "0" * 40
+        a = "a" * 40
+        x = "e" * 40
+        b = "b" * 40
+        s = "5" * 40
+        m = "f" * 40
+        page_data = json.dumps([
+            {"sha": m, "parents": [{"sha": b}, {"sha": s}]},
+            {"sha": s, "parents": [{"sha": a}]},
+            {"sha": b, "parents": [{"sha": x}]},
+            {"sha": a, "parents": [{"sha": a0}]},
+            {"sha": x, "parents": [{"sha": a}]},
+            {"sha": a0, "parents": []},
+        ]).encode()
+        resp = mock.MagicMock()
+        resp.__enter__.return_value.read.return_value = page_data
+        with mock.patch("scripts.ci.pr_issue_lifecycle.urlreq.urlopen", return_value=resp):
+            walked = lc.GitHubIssueClient(REPO, token="tok").list_commits_between(b, m, max_pages=5)
+            self.assertEqual(walked, [m, s])
+
+        # Malformed non-40-hex SHA must raise GitHubAPIError fail-closed (not silently skipped).
+        bad_page = json.dumps([{"sha": "not-a-valid-sha", "parents": []}]).encode()
+        bad_resp = mock.MagicMock()
+        bad_resp.__enter__.return_value.read.return_value = bad_page
+        with mock.patch("scripts.ci.pr_issue_lifecycle.urlreq.urlopen", return_value=bad_resp):
+            with self.assertRaisesRegex(lc.GitHubAPIError, "malformed commit sha"):
+                lc.GitHubIssueClient(REPO, token="tok").list_commits_between(b, m, max_pages=5)
 
 if __name__ == "__main__":
     unittest.main()

@@ -1148,12 +1148,91 @@ class ReleaseApprovalSchemaContractTests(unittest.TestCase):
             prop_keys,
             frozenset({"owner", "release_sha", "session_id", "verdict", "rejected_prs", "summary"}),
         )
+        # Verify load_approval_schema() returns a deep copy and does not pollute @lru_cache.
+        schema["properties"]["owner"]["enum"].append("Z")
+        schema["required"].append("injected_field")
+        fresh = ra.load_approval_schema()
+        self.assertNotIn("Z", fresh["properties"]["owner"]["enum"])
+        self.assertNotIn("injected_field", fresh["required"])
+
+    @classmethod
+    def _validate_schema_stdlib(cls, instance: object, schema: dict, path: str = "$") -> None:
+        """Pure-stdlib JSON Schema Draft 2020-12 subset validator covering all approval schema rules."""
+        import re as _re
+
+        schema_type = schema.get("type")
+        if schema_type == "object":
+            if not isinstance(instance, dict):
+                raise ValueError(f"{path}: expected object, got {type(instance).__name__}")
+        elif schema_type == "string":
+            if not isinstance(instance, str):
+                raise ValueError(f"{path}: expected string, got {type(instance).__name__}")
+        elif schema_type == "integer":
+            if isinstance(instance, bool) or not isinstance(instance, int):
+                raise ValueError(f"{path}: expected integer, got {type(instance).__name__}")
+        elif schema_type == "array":
+            if not isinstance(instance, list):
+                raise ValueError(f"{path}: expected array, got {type(instance).__name__}")
+
+        if "const" in schema and instance != schema["const"]:
+            raise ValueError(f"{path}: expected const {schema['const']!r}, got {instance!r}")
+        if "enum" in schema and instance not in schema["enum"]:
+            raise ValueError(f"{path}: value {instance!r} not in enum {schema['enum']!r}")
+        if isinstance(instance, str):
+            if "minLength" in schema and len(instance) < int(schema["minLength"]):
+                raise ValueError(f"{path}: length {len(instance)} < minLength {schema['minLength']}")
+            if "pattern" in schema and _re.search(schema["pattern"], instance) is None:
+                raise ValueError(f"{path}: {instance!r} does not match pattern {schema['pattern']!r}")
+        if isinstance(instance, int) and not isinstance(instance, bool):
+            if "minimum" in schema and instance < int(schema["minimum"]):
+                raise ValueError(f"{path}: {instance} < minimum {schema['minimum']}")
+        if isinstance(instance, list):
+            if "minItems" in schema and len(instance) < int(schema["minItems"]):
+                raise ValueError(f"{path}: {len(instance)} items < minItems {schema['minItems']}")
+            if "maxItems" in schema and len(instance) > int(schema["maxItems"]):
+                raise ValueError(f"{path}: {len(instance)} items > maxItems {schema['maxItems']}")
+            if schema.get("uniqueItems") is True and len(set(instance)) != len(instance):
+                raise ValueError(f"{path}: duplicate items in array")
+            if "items" in schema and isinstance(schema["items"], dict):
+                for idx, elem in enumerate(instance):
+                    cls._validate_schema_stdlib(elem, schema["items"], f"{path}[{idx}]")
+        if isinstance(instance, dict):
+            for req in schema.get("required") or ():
+                if req not in instance:
+                    raise ValueError(f"{path}: missing required key {req!r}")
+            props = schema.get("properties") or {}
+            if schema.get("additionalProperties") is False or schema.get("unevaluatedProperties") is False:
+                extra = set(instance.keys()) - set(props.keys())
+                if extra:
+                    raise ValueError(f"{path}: unexpected properties {sorted(extra)!r}")
+            for key, sub_schema in props.items():
+                if key in instance and isinstance(sub_schema, dict):
+                    cls._validate_schema_stdlib(instance[key], sub_schema, f"{path}.{key}")
+            for sub in schema.get("allOf") or ():
+                if not isinstance(sub, dict):
+                    continue
+                if "if" in sub and "then" in sub:
+                    matched = True
+                    try:
+                        cls._validate_schema_stdlib(instance, sub["if"], path)
+                    except ValueError:
+                        matched = False
+                    if matched:
+                        cls._validate_schema_stdlib(instance, sub["then"], path)
+                else:
+                    cls._validate_schema_stdlib(instance, sub, path)
+
+    @classmethod
+    def _validate_approval_payload(cls, payload: dict, schema: dict) -> None:
+        cls._validate_schema_stdlib(payload, schema)
+        try:
+            from jsonschema import Draft202012Validator
+        except ModuleNotFoundError:
+            return
+        Draft202012Validator(schema).validate(payload)
 
     def test_parsed_approvals_validate_against_json_schema_and_negatives_fail(self) -> None:
-        from jsonschema import Draft202012Validator, ValidationError
-
         schema = ra.load_approval_schema()
-        validator = Draft202012Validator(schema)
         sid = "55555555-5555-4555-8555-555555555555"
 
         approve_text = (
@@ -1170,7 +1249,7 @@ class ReleaseApprovalSchemaContractTests(unittest.TestCase):
         )
         self.assertIsNotNone(approve_obj, reason)
         assert approve_obj is not None
-        validator.validate(approve_obj.to_dict())
+        self._validate_approval_payload(approve_obj.to_dict(), schema)
 
         reject_text = (
             f"AIMBA_RELEASE_APPROVAL:\nowner: I\nrelease_sha: {SHA}\n"
@@ -1186,7 +1265,7 @@ class ReleaseApprovalSchemaContractTests(unittest.TestCase):
         )
         self.assertIsNotNone(reject_obj, reason)
         assert reject_obj is not None
-        validator.validate(reject_obj.to_dict())
+        self._validate_approval_payload(reject_obj.to_dict(), schema)
 
         invalid_payloads = [
             {**approve_obj.to_dict(), "signed_sha": SHA},
@@ -1195,17 +1274,22 @@ class ReleaseApprovalSchemaContractTests(unittest.TestCase):
             {**approve_obj.to_dict(), "owner": "Z"},
             {**approve_obj.to_dict(), "release_sha": "not-a-sha"},
             {**approve_obj.to_dict(), "summary": ""},
+            {**reject_obj.to_dict(), "rejected_prs": [0]},
+            {**reject_obj.to_dict(), "rejected_prs": [3944, 3944]},
         ]
         for bad in invalid_payloads:
             with self.subTest(bad=bad):
-                with self.assertRaises(ValidationError):
-                    validator.validate(bad)
+                with self.assertRaises(ValueError):
+                    self._validate_schema_stdlib(bad, schema)
+                try:
+                    from jsonschema import Draft202012Validator, ValidationError as JsonSchemaValidationError
+                except ModuleNotFoundError:
+                    continue
+                with self.assertRaises(JsonSchemaValidationError):
+                    Draft202012Validator(schema).validate(bad)
 
     def test_uppercase_release_sha_normalized_to_lowercase_and_matches_schema(self) -> None:
-        from jsonschema import Draft202012Validator
-
         schema = ra.load_approval_schema()
-        validator = Draft202012Validator(schema)
         sid = "66666666-6666-4666-8666-666666666666"
         upper_sha = "A1B2C3D4E5" * 4
         text = (
@@ -1224,7 +1308,7 @@ class ReleaseApprovalSchemaContractTests(unittest.TestCase):
         assert parsed is not None
         self.assertEqual(parsed.release_sha, upper_sha.lower())
         self.assertEqual(parsed.to_dict()["release_sha"], upper_sha.lower())
-        validator.validate(parsed.to_dict())
+        self._validate_approval_payload(parsed.to_dict(), schema)
 
     def test_normative_governance_docs_align_with_release_approval_schema_fields(self) -> None:
         schema = ra.load_approval_schema()

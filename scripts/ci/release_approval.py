@@ -17,6 +17,7 @@ Enforces Fail-Closed release promotion:
 
 from __future__ import annotations
 
+import copy
 import json
 import os
 import re
@@ -63,7 +64,7 @@ def _load_approval_schema_cached(schema_path_str: str) -> dict[str, Any]:
 
 def load_approval_schema(schema_path: Path = DEFAULT_APPROVAL_SCHEMA_PATH) -> dict[str, Any]:
     """Lazily load and cache the single-source-of-truth AIMBA_RELEASE_APPROVAL JSON Schema."""
-    return dict(_load_approval_schema_cached(str(schema_path.resolve())))
+    return copy.deepcopy(_load_approval_schema_cached(str(schema_path.resolve())))
 
 
 def _approval_schema_keys() -> tuple[frozenset[str], frozenset[str]]:
