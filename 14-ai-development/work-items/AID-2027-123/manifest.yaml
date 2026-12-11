@@ -1,0 +1,92 @@
+work_item_id: AID-2027-123
+title: "Add D-E forget-fence producer admission, linearization, and publication gate addendum (#3376)"
+class: DOC
+risk: RECORDED
+risk_rationale: "Pure architecture specification addendum and bilingual mirrors for Issue #3376; zero Rust code, CI workflow, or #3050-locked file changes. No Owner risk sign-off is claimed."
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: Architecture Governance
+acceptance_authority: Architecture Governance
+attribution: "AI-assisted architecture specification authoring and Work Item registration for Issue #3376 / PR #3392."
+date: "2026-12-10"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: release/2026-12-11
+base_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
+pull_request: 3392
+pull_request_number: 3392
+issue_number: 3376
+prompt_file: "14-ai-development/work-items/AID-2027-123/prompt-v1.md"
+prompt_sha256: "6307c3f4ddbb751d98a8a6c74fc2fbbaf8d969626df178059a5d19c324e12694"
+prompt_bytes: 1331
+prompt_file_blob_sha: "03097357bf12b26ba31cad1743e95a2bee3d1540"
+prompt_file_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+scope:
+  objective: "Close D-E closed-world producer inventory seal, work-vs-fence linearization, idempotent four-state resolution, lease/DLQ fence guard, transitive dependency closure, typed D/I publication receipt isolation, and 22 deterministic fail-closed vectors FG-R01..FG-R22 in a zero-collision trilingual addendum for Issue #3376."
+  in_scope:
+    - "03-memory-brain/forget-fence-producer-admission-and-gate-contract-addendum.md"
+    - "docs/en/03-memory-brain/forget-fence-producer-admission-and-gate-contract-addendum.md"
+    - "docs/zh-CN/03-memory-brain/forget-fence-producer-admission-and-gate-contract-addendum.md"
+    - "14-ai-development/work-items/AID-2027-123/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-123/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-123/session-evidence.md"
+  out_of_scope:
+    - "Touching #3050-locked files, 14-ai-development/work-items/INDEX.md, crates/**, or adding I-25."
+    - "Claiming runtime implementation, executed fault tests, or remote CI pass prior to GitHub Actions completion."
+  acceptance_criteria:
+    - "FFG-AG-01: All 6 cross-authority contracts closed with zero OPEN semantic gaps."
+    - "FFG-AG-02: All 22 vectors FG-R01..FG-R22 have unique deterministic fail-closed outcomes."
+    - "FFG-AG-03: Zero #3050 overlap, zero crates/** or I-25 changes, 1:1:1 EN/ZH RFC 2119 parity, and total PR additions <= +470 lines."
+evidence:
+  record: "14-ai-development/work-items/AID-2027-123/session-evidence.md"
+  prompt: "14-ai-development/work-items/AID-2027-123/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2027-123/session-evidence.md"
+  implementation: NOT_APPLICABLE
+  root_spec_blob_sha: "3cc4dca8dfd5aa9457b971b3b3ad11236422cfec"
+  claim_ref: "refs/heads/aid-claims/AID-2027-123"
+  claim_commit_sha: "59b35acb1a6646693d691338a06300b84252dc38"
+documentation:
+  - path: "03-memory-brain/forget-fence-producer-admission-and-gate-contract-addendum.md"
+    relationship: design
+  - path: "docs/en/03-memory-brain/forget-fence-producer-admission-and-gate-contract-addendum.md"
+    relationship: design
+  - path: "docs/zh-CN/03-memory-brain/forget-fence-producer-admission-and-gate-contract-addendum.md"
+    relationship: design
+  - path: "14-ai-development/work-items/AID-2027-123/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-123/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-123/session-evidence.md"
+    relationship: evidence
+implementation:
+  status: NOT_APPLICABLE
+  summary: "Pure architecture specification addendum and Work Item provenance registration for Issue #3376 / PR #3392; no executable code or CI changes."
+  files_changed: []
+  tests:
+    - "Local repository governance, bilingual, source-revision, link, PR-body, and Work Item schema/registry validators."
+session_evidence:
+  - role: "AI-assisted architecture specification authoring and Work Item registration for Issue #3376 / PR #3392."
+    issue_refs:
+      - "#1867"
+    implementing_ai_session: "9e0be458-aa77-4256-aa9e-e3d05523080f"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-123/prompt-v1.md"
+    executed_prompt_sha256: "6307c3f4ddbb751d98a8a6c74fc2fbbaf8d969626df178059a5d19c324e12694"
+    executed_prompt_bytes: 1331
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-123/session-evidence.md"
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "9e0be458-aa77-4256-aa9e-e3d05523080f"
+  reviewer_identity: Architecture Governance
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-123/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-123/prompt-v1.md"
+  blocker_reason: "Pending independent cold-start reviews and Owner approval; remote CI execution is not pre-claimed."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
