@@ -1,0 +1,12 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261211T084756Z-pr3913-f7e5d194
+work_item_id: AID-2027-704
+actor: oahcom
+created_at: '2026-12-11T08:47:56Z'
+reason: 'Rollup PR #3913 absorbs closed predecessor PR claim (Track CH27)'
+related_pr: 3913
+claim_ref_sha: 3d664272dbe13c7048be1dc8cd7868c2da938c54
+issue_number: 3470
+source_branch: arch/e06-3470-fence-aware-six-checkpoint-closure
+repository: oahcom/AiMemoryBrainArchitecture
