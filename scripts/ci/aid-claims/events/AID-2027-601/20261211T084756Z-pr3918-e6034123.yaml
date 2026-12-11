@@ -1,0 +1,12 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261211T084756Z-pr3918-e6034123
+work_item_id: AID-2027-601
+actor: oahcom
+created_at: '2026-12-11T08:47:56Z'
+reason: 'Rollup PR #3918 absorbs closed predecessor PR claim (Track CH27)'
+related_pr: 3918
+claim_ref_sha: f66c99fb9fbc22e0cb695c2b5032bef7d913bc0c
+issue_number: 3469
+source_branch: docs/issue-3469-sr20-02-canonical-version-layout-cas-pagination-contract
+repository: oahcom/AiMemoryBrainArchitecture
