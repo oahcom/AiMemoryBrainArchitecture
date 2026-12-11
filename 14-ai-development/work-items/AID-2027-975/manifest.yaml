@@ -10,6 +10,7 @@ id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: NOT_ASSIGNED
 acceptance_authority: "Pending independent review and release-train merge on release/2026-12-11"
+attribution: "User-authorized AI-assisted authoring of PR #3618 (AID-2027-975) architecture specification and provenance bundle."
 date: "2026-12-11"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-11
