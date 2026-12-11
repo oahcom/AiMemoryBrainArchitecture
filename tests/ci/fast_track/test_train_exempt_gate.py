@@ -151,5 +151,58 @@ class TestTrainExemptGate(unittest.TestCase):
         self.assertEqual(unbound_decisions[0].reason_code, REASON_L04_DIRECT_PUSH)
 
 
+
+class TrainExemptGateMainWhitespaceSecretTest(unittest.TestCase):
+    """R1-01: train_exempt_gate.main must fail closed when FAST_TRACK_HMAC_SECRET is whitespace-only."""
+
+    def test_main_fails_closed_on_ascii_and_unicode_whitespace_env_secret(self) -> None:
+        from unittest import mock
+        from scripts.ci.fast_track import train_exempt_gate
+
+        target = "release/2026-12-11"
+        commit_sha = "c" * 40
+        head_sha = "h" * 40
+        patch_id = "patch-id-gate-ws"
+        receipt_json = _make_signed_receipt_json(
+            pr_number=5001,
+            head_sha=head_sha,
+            merge_commit_sha=commit_sha,
+            expected_patch_id=patch_id,
+            base_branch=target,
+        )
+        fake_git = FakeTrainGitClient()
+        fake_git.commits = [commit_sha]
+        fake_git.prs_by_commit[commit_sha] = [
+            PullRequestInfo(
+                pr_number=5001,
+                head_sha=head_sha,
+                merged_by_id=TEST_ACTOR_ID,
+            )
+        ]
+        fake_git.patch_ids[commit_sha] = patch_id
+        fake_git.receipts[build_receipt_ref(5001, head_sha)] = receipt_json
+        for bad_secret in ("   ", "\t\n ", "\u00a0", "\u3000", " \u00a0\u3000 "):
+            with self.subTest(secret=repr(bad_secret)):
+                with (
+                    mock.patch.dict("os.environ", {"FAST_TRACK_HMAC_SECRET": bad_secret}, clear=False),
+                    mock.patch.object(train_exempt_gate, "SubprocessGitClient", return_value=fake_git),
+                ):
+                    rc = train_exempt_gate.main(
+                        [
+                            "--base-ref",
+                            "main",
+                            "--head-ref",
+                            target,
+                            "--target-branch",
+                            target,
+                            "--github-repo",
+                            "oahcom/AiMemoryBrainArchitecture",
+                            "--actor-id",
+                            TEST_ACTOR_ID,
+                            "--fail-on-strict",
+                        ]
+                    )
+                    self.assertEqual(rc, 1)
+
 if __name__ == "__main__":
     unittest.main()

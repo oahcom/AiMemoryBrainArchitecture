@@ -2,7 +2,7 @@ work_item_id: AID-2027-1013
 title: "fix(ci): enforce fast-track verdict binding, env-safe inputs, and --fail-on-strict (#3958)"
 class: CI
 risk: LOW
-risk_rationale: "Fast-track CI security hardening, fail-closed verdict HMAC envelope signing/verification, and Session Evidence provenance bundle for PR #3949 (Closes #3958); zero Rust runtime changes."
+risk_rationale: "Fast-track CI security hardening, fail-closed verdict/receipt HMAC validation across ASCII and Unicode whitespace-only secrets, and Session Evidence provenance bundle for PR #3949 (Closes #3958); zero Rust runtime changes."
 status: IN_PROGRESS
 id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
@@ -12,10 +12,10 @@ attribution: "User-authorized AI-assisted authoring of PR #3949 fast-track CI se
 date: "2026-12-11"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-12
-base_commit_sha: "c72d25639571977d978ce85e9683b10e2ee5b4bd"
+base_commit_sha: "f94672bc821368861de3e97bbacef293c9b67efd"
 pull_request: 3949
 scope:
-  objective: "Deliver fast-track CI command-injection fix, verdict repo/pr_number/base_branch binding, fail-closed HMAC provenance envelope signing/verification with trusted issuer enforcement, trusted base_sha session-ratchet loading, and --fail-on-strict enforcement for PR #3949 (Closes #3958) with 1-to-1 Work Item AID-2027-1013 Session Evidence."
+  objective: "Deliver fast-track CI command-injection fix, verdict repo/pr_number/base_branch binding, unified fail-closed HMAC secret validation (rejecting empty and ASCII/Unicode whitespace-only secrets across producer, automerge, receipt verifier, and train gate), trusted base_sha session-ratchet loading, and --fail-on-strict enforcement for PR #3949 (Closes #3958) with 1-to-1 Work Item AID-2027-1013 Session Evidence."
   in_scope:
     - ".github/workflows/fast-track-automerge.yml"
     - ".github/workflows/fast-track-owner-ack.yml"
@@ -23,9 +23,13 @@ scope:
     - "scripts/ci/fast_track/owner_ack_models.py"
     - "scripts/ci/fast_track/owner_ack_validator.py"
     - "scripts/ci/fast_track/serial_automerge_engine.py"
+    - "scripts/ci/fast_track/train_commit_verifier.py"
+    - "scripts/ci/fast_track/train_exempt_gate.py"
     - "tests/ci/fast_track/test_owner_ack_validator.py"
     - "tests/ci/fast_track/test_owner_ack_validator_p1.py"
     - "tests/ci/fast_track/test_serial_automerge_engine.py"
+    - "tests/ci/fast_track/test_train_commit_verifier.py"
+    - "tests/ci/fast_track/test_train_exempt_gate.py"
     - "14-ai-development/work-items/AID-2027-1013/manifest.yaml"
     - "14-ai-development/work-items/AID-2027-1013/prompt-v1.md"
     - "14-ai-development/work-items/AID-2027-1013/session-evidence.md"
@@ -51,22 +55,34 @@ documentation:
     blob_sha: "3a9118ea0fdcb3a6c1e1b1faac75c159f0a83eb8"
   - path: "scripts/ci/fast_track/owner_ack_models.py"
     relationship: code
-    blob_sha: "533dd6464ca5c9f11022b55be3f4ce1a14a6c285"
+    blob_sha: "dbaa1e6c04be6ea6d082a611eb3dbf321c156dc9"
   - path: "scripts/ci/fast_track/owner_ack_validator.py"
     relationship: code
-    blob_sha: "4d40613d131e04c9cffdf9838055b4e450a9f0d7"
+    blob_sha: "9657a6ffbf9ea89964a2af5ddfc618fbbc0ed501"
   - path: "scripts/ci/fast_track/serial_automerge_engine.py"
     relationship: code
-    blob_sha: "d4c27ab5d3ba8e5027b67aa7d60f1b06e8db2cf9"
+    blob_sha: "22a19ec5deb77898673a688308aad76fb3be4ca5"
+  - path: "scripts/ci/fast_track/train_commit_verifier.py"
+    relationship: code
+    blob_sha: "7bf84acb47366b11c66caee8e8f480810fbd5b55"
+  - path: "scripts/ci/fast_track/train_exempt_gate.py"
+    relationship: code
+    blob_sha: "97d242d7c11592881ca3e0738dd7c5abbea436c3"
   - path: "tests/ci/fast_track/test_owner_ack_validator.py"
     relationship: code
     blob_sha: "1b1a57427bbea84e0b54863a5e0063572a897c5d"
   - path: "tests/ci/fast_track/test_owner_ack_validator_p1.py"
     relationship: code
-    blob_sha: "63191f57395f7346c706861761fd52adc0de8ba5"
+    blob_sha: "a3d2a9497f0116f6684b3d9a5ab0f5b13f796a5c"
   - path: "tests/ci/fast_track/test_serial_automerge_engine.py"
     relationship: code
-    blob_sha: "3b13e1bfdb330069bbb1aac7e614fdb3f9653af9"
+    blob_sha: "7fcd35a4bfdef99d024de9fcabafe51d45e27008"
+  - path: "tests/ci/fast_track/test_train_commit_verifier.py"
+    relationship: code
+    blob_sha: "f6e95f56fd1abb3701c13f7359594a0abc075326"
+  - path: "tests/ci/fast_track/test_train_exempt_gate.py"
+    relationship: code
+    blob_sha: "06e9849e94ad17fc5fcf17375f9b5d83cbf431bc"
   - path: "14-ai-development/work-items/AID-2027-1013/manifest.yaml"
     relationship: evidence
   - path: "14-ai-development/work-items/AID-2027-1013/prompt-v1.md"
@@ -75,7 +91,7 @@ documentation:
     relationship: evidence
 implementation:
   status: IMPLEMENTED
-  summary: "Enforced env-safe workflow_dispatch inputs, strict repo/pr_number/base_branch verdict binding, fail-closed HMAC-SHA256 provenance envelope signing and trusted issuer verification, trusted base_sha session-ratchet loading, and --fail-on-strict gate enforcement."
+  summary: "Enforced env-safe workflow_dispatch inputs, strict repo/pr_number/base_branch verdict binding, unified fail-closed HMAC secret validation across ASCII/Unicode whitespace-only secrets (owner_ack_models, owner_ack_validator, serial_automerge_engine, train_commit_verifier, train_exempt_gate), trusted base_sha session-ratchet loading, and --fail-on-strict gate enforcement."
   files_changed:
     - ".github/workflows/fast-track-automerge.yml"
     - ".github/workflows/fast-track-owner-ack.yml"
@@ -83,9 +99,13 @@ implementation:
     - "scripts/ci/fast_track/owner_ack_models.py"
     - "scripts/ci/fast_track/owner_ack_validator.py"
     - "scripts/ci/fast_track/serial_automerge_engine.py"
+    - "scripts/ci/fast_track/train_commit_verifier.py"
+    - "scripts/ci/fast_track/train_exempt_gate.py"
     - "tests/ci/fast_track/test_owner_ack_validator.py"
     - "tests/ci/fast_track/test_owner_ack_validator_p1.py"
     - "tests/ci/fast_track/test_serial_automerge_engine.py"
+    - "tests/ci/fast_track/test_train_commit_verifier.py"
+    - "tests/ci/fast_track/test_train_exempt_gate.py"
   tests:
     - "PYTHONPATH=. python3 -m unittest discover -s tests/ci/fast_track -v"
     - "python3 scripts/ci/check_test_reachability.py"

@@ -10,6 +10,11 @@ import re
 import subprocess
 from typing import Any, Callable, Mapping, Protocol, Sequence
 
+try:
+    from .owner_ack_models import normalize_hmac_secret_bytes
+except ImportError:  # pragma: no cover - direct script execution fallback
+    from owner_ack_models import normalize_hmac_secret_bytes  # type: ignore[no-redef]
+
 SCHEMA_VERSION_V1 = "aimba.fast_track.receipt.v1"
 DEFAULT_CONTROLLED_AUTOMERGE_ACTOR_ID = os.environ.get(
     "FAST_TRACK_AUTOMERGE_ACTOR_ID", "41898282"
@@ -127,9 +132,7 @@ def compute_payload_sha256(payload_dict: Mapping[str, Any]) -> str:
 def compute_receipt_hmac_from_payload_sha256(
     payload_sha256: str, secret: bytes | str
 ) -> str:
-    secret_bytes = secret.encode("utf-8") if isinstance(secret, str) else secret
-    if not secret_bytes:
-        raise ValueError("HMAC secret must not be empty")
+    secret_bytes = normalize_hmac_secret_bytes(secret)
     return hmac.new(
         secret_bytes, payload_sha256.encode("ascii"), hashlib.sha256
     ).hexdigest()
@@ -369,9 +372,10 @@ class TrainCommitVerifier:
         now_provider: Callable[[], datetime] | None = None,
     ) -> None:
         self.git_client = git_client
-        self.hmac_secret = (
-            hmac_secret.encode("utf-8") if isinstance(hmac_secret, str) else hmac_secret
-        )
+        try:
+            self.hmac_secret = normalize_hmac_secret_bytes(hmac_secret)
+        except ValueError:
+            self.hmac_secret = b""
         self.controlled_automerge_actor_id = str(controlled_automerge_actor_id).strip()
         self.expected_repo = (
             expected_repo.strip() or os.environ.get("GITHUB_REPOSITORY", "").strip()
@@ -460,7 +464,9 @@ class TrainCommitVerifier:
                 receipt_ref=receipt_ref,
             )
 
-        if not self.hmac_secret:
+        try:
+            secret_bytes = normalize_hmac_secret_bytes(self.hmac_secret)
+        except ValueError:
             return CommitVerificationResult(
                 commit_sha=commit_sha,
                 pr_number=pr.pr_number,
@@ -486,7 +492,7 @@ class TrainCommitVerifier:
             )
 
         expected_hmac = compute_receipt_hmac_from_payload_sha256(
-            actual_payload_sha256, self.hmac_secret
+            actual_payload_sha256, secret_bytes
         )
         if not hmac.compare_digest(expected_hmac, receipt.hmac_sha256):
             return CommitVerificationResult(

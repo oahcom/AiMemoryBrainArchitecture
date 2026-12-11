@@ -215,7 +215,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     if target_branch.startswith("origin/"):
         target_branch = target_branch[len("origin/") :]
 
-    hmac_secret = os.environ.get("FAST_TRACK_HMAC_SECRET", "")
+    hmac_secret = os.environ.get("FAST_TRACK_HMAC_SECRET", "").strip()
     git_client = SubprocessGitClient(repo_dir=args.repo_dir, github_repo=args.github_repo)
     verifier = TrainCommitVerifier(
         git_client=git_client,

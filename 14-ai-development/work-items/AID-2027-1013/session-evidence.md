@@ -62,23 +62,27 @@ Captured verbatim in `14-ai-development/work-items/AID-2027-1013/prompt-v1.md` (
 
 ## AI-visible output
 
-- Base: `release/2026-12-12` @ `base_commit_sha` `c72d25639571977d978ce85e9683b10e2ee5b4bd`.
+- Base: `release/2026-12-12` @ `base_commit_sha` `f94672bc821368861de3e97bbacef293c9b67efd` (initial origin `c72d25639571977d978ce85e9683b10e2ee5b4bd`).
 - Claim: `AID-2027-1013` claimed via `scripts/ci/claim_work_item.py` (A ref + B ledger projection) and bound to PR `#3949` (Closes `#3958`).
-- Pinned changed CI/workflow/test files (9 files):
+- Pinned changed CI/workflow/test files (13 files):
 - `.github/workflows/fast-track-automerge.yml` (blob `5b16a72896b072c308420ca2563fb955359cba20`)
 - `.github/workflows/fast-track-owner-ack.yml` (blob `8ca01d1e3c83e1c3deb77de8d9c0c64138c11bf5`)
 - `.github/workflows/fast-track-train-verify.yml` (blob `3a9118ea0fdcb3a6c1e1b1faac75c159f0a83eb8`)
-- `scripts/ci/fast_track/owner_ack_models.py` (blob `533dd6464ca5c9f11022b55be3f4ce1a14a6c285`)
-- `scripts/ci/fast_track/owner_ack_validator.py` (blob `4d40613d131e04c9cffdf9838055b4e450a9f0d7`)
-- `scripts/ci/fast_track/serial_automerge_engine.py` (blob `d4c27ab5d3ba8e5027b67aa7d60f1b06e8db2cf9`)
+- `scripts/ci/fast_track/owner_ack_models.py` (blob `dbaa1e6c04be6ea6d082a611eb3dbf321c156dc9`)
+- `scripts/ci/fast_track/owner_ack_validator.py` (blob `9657a6ffbf9ea89964a2af5ddfc618fbbc0ed501`)
+- `scripts/ci/fast_track/serial_automerge_engine.py` (blob `22a19ec5deb77898673a688308aad76fb3be4ca5`)
+- `scripts/ci/fast_track/train_commit_verifier.py` (blob `7bf84acb47366b11c66caee8e8f480810fbd5b55`)
+- `scripts/ci/fast_track/train_exempt_gate.py` (blob `97d242d7c11592881ca3e0738dd7c5abbea436c3`)
 - `tests/ci/fast_track/test_owner_ack_validator.py` (blob `1b1a57427bbea84e0b54863a5e0063572a897c5d`)
-- `tests/ci/fast_track/test_owner_ack_validator_p1.py` (blob `63191f57395f7346c706861761fd52adc0de8ba5`)
-- `tests/ci/fast_track/test_serial_automerge_engine.py` (blob `3b13e1bfdb330069bbb1aac7e614fdb3f9653af9`)
+- `tests/ci/fast_track/test_owner_ack_validator_p1.py` (blob `a3d2a9497f0116f6684b3d9a5ab0f5b13f796a5c`)
+- `tests/ci/fast_track/test_serial_automerge_engine.py` (blob `7fcd35a4bfdef99d024de9fcabafe51d45e27008`)
+- `tests/ci/fast_track/test_train_commit_verifier.py` (blob `f6e95f56fd1abb3701c13f7359594a0abc075326`)
+- `tests/ci/fast_track/test_train_exempt_gate.py` (blob `06e9849e94ad17fc5fcf17375f9b5d83cbf431bc`)
 - Work Item bundle: `14-ai-development/work-items/AID-2027-1013/{manifest.yaml,prompt-v1.md,session-evidence.md}` (zero `04-memory-compiler/`, zero `crates/**`, zero `INDEX.md` edits).
 
 ## Verification boundary
 
-This Work Item covers the 9 PR path(s) and the 3 `AID-2027-1013` Work Item files (12 files total). It does not modify `04-memory-compiler/`, `crates/**`, or `14-ai-development/work-items/INDEX.md`.
+This Work Item covers the 13 PR path(s) and the 3 `AID-2027-1013` Work Item files (16 files total). It does not modify `04-memory-compiler/`, `crates/**`, or `14-ai-development/work-items/INDEX.md`.
 
 ## Acceptance and authority
 
@@ -95,3 +99,8 @@ Informative provenance record only. Does not constitute Product Owner or Archite
 ### R1 P1-1 Remediation Note (2026-12-12)
 
 - Unified fail-closed rejection of whitespace-only `FAST_TRACK_HMAC_SECRET` across producer (`owner_ack_models.py`, `owner_ack_validator.py`) and consumer (`serial_automerge_engine.py`), added negative whitespace-only secret tests on both paths plus a fixed HMAC-SHA256 test vector assertion, and merged latest `origin/release/2026-12-12` (`f94672bc8213`).
+
+### R1-01 Remediation Note (2026-12-12)
+
+- Unified fail-closed HMAC secret validation via `normalize_hmac_secret_bytes` in `scripts/ci/fast_track/owner_ack_models.py`, reused across `compute_verdict_hmac`, `train_commit_verifier.py` (`compute_receipt_hmac_from_payload_sha256`, `TrainCommitVerifier.__init__`, `TrainCommitVerifier.verify_commit`), and `train_exempt_gate.py:main`, rejecting empty as well as ASCII (`"   "`, `"\t\r\n"`) and Unicode (`"\u00a0"`, `"\u3000"`) whitespace-only `str`/`bytes` secrets.
+- Added negative unit tests in `tests/ci/fast_track/test_train_commit_verifier.py` and `tests/ci/fast_track/test_train_exempt_gate.py`; full `tests/ci/fast_track` suite passes (117/117).

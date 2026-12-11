@@ -240,6 +240,26 @@ VERDICT_PROVENANCE_ALGORITHM = "HMAC-SHA256"
 VERDICT_PROVENANCE_ISSUER = "aimba-owner-ack-validator"
 
 
+def normalize_hmac_secret_bytes(secret: bytes | str) -> bytes:
+    """Validate and encode an HMAC secret, failing closed on empty or ASCII/Unicode whitespace-only values."""
+    if isinstance(secret, str):
+        if not secret.strip():
+            raise ValueError("hmac_secret must be non-empty")
+        return secret.encode("utf-8")
+    raw = bytes(secret)
+    if not raw:
+        raise ValueError("hmac_secret must be non-empty")
+    try:
+        decoded = raw.decode("utf-8")
+    except UnicodeDecodeError:
+        if not raw.strip():
+            raise ValueError("hmac_secret must be non-empty")
+        return raw
+    if not decoded.strip():
+        raise ValueError("hmac_secret must be non-empty")
+    return raw
+
+
 def compute_verdict_hmac(
     verdict: Mapping[str, Any],
     hmac_secret: bytes | str,
@@ -249,11 +269,7 @@ def compute_verdict_hmac(
     signed_at: str | None = None,
 ) -> str:
     """Compute canonical HMAC-SHA256 hex digest over an explicit provenance+payload envelope."""
-    secret_bytes = (
-        hmac_secret.encode("utf-8") if isinstance(hmac_secret, str) else bytes(hmac_secret)
-    )
-    if not secret_bytes.strip():
-        raise ValueError("hmac_secret must be non-empty")
+    secret_bytes = normalize_hmac_secret_bytes(hmac_secret)
     if not isinstance(algorithm, str) or not algorithm.strip():
         raise ValueError("algorithm must be a non-empty string")
     if not isinstance(issuer, str) or not issuer.strip():

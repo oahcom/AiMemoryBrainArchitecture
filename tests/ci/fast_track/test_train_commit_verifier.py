@@ -604,5 +604,83 @@ class SubprocessGitClientReceiptRefTest(unittest.TestCase):
             self.assertIsNone(client.read_receipt_ref(ref_name))
             self.assertIsNone(client.read_receipt_ref(build_receipt_ref(902, self.HEAD_SHA)))
 
+
+class WhitespaceHmacSecretFailClosedTest(unittest.TestCase):
+    """R1-01: ASCII and Unicode whitespace-only HMAC secrets must fail closed across all paths."""
+
+    WHITESPACE_SECRETS: tuple[bytes | str, ...] = (
+        "",
+        "   ",
+        "\t\r\n ",
+        "\u00a0",
+        "\u3000",
+        " \u00a0\u3000\t\n",
+        b"",
+        b"   ",
+        b"\t\r\n",
+        "\u00a0".encode("utf-8"),
+        "\u3000".encode("utf-8"),
+        " \u00a0\u3000".encode("utf-8"),
+    )
+
+    def test_compute_receipt_hmac_rejects_ascii_and_unicode_whitespace_secrets(self) -> None:
+        from scripts.ci.fast_track.owner_ack_models import (
+            compute_verdict_hmac,
+            normalize_hmac_secret_bytes,
+        )
+
+        payload_sha = "a" * 64
+        for bad_secret in self.WHITESPACE_SECRETS:
+            with self.subTest(secret=repr(bad_secret)):
+                with self.assertRaises(ValueError):
+                    normalize_hmac_secret_bytes(bad_secret)
+                with self.assertRaises(ValueError):
+                    compute_receipt_hmac_from_payload_sha256(payload_sha, bad_secret)
+                with self.assertRaises(ValueError):
+                    compute_verdict_hmac(
+                        {"pr_number": 3949},
+                        bad_secret,
+                        signed_at="2026-12-11T00:00:00Z",
+                    )
+
+    def test_verifier_fails_closed_on_ascii_and_unicode_whitespace_secrets(self) -> None:
+        target = "release/2026-12-11"
+        commit_sha = "1" * 40
+        head_sha = "2" * 40
+        patch_id = "patch-id-ws"
+        receipt_json = _make_signed_receipt_json(
+            pr_number=950,
+            head_sha=head_sha,
+            merge_commit_sha=commit_sha,
+            expected_patch_id=patch_id,
+            base_branch=target,
+        )
+        ref_name = build_receipt_ref(950, head_sha)
+        for bad_secret in self.WHITESPACE_SECRETS:
+            with self.subTest(secret=repr(bad_secret)):
+                git_client = FakeTrainGitClient()
+                git_client.commits = [commit_sha]
+                git_client.prs_by_commit[commit_sha] = [
+                    PullRequestInfo(
+                        pr_number=950,
+                        head_sha=head_sha,
+                        merged_by_id=TEST_ACTOR_ID,
+                    )
+                ]
+                git_client.patch_ids[commit_sha] = patch_id
+                git_client.receipts[ref_name] = receipt_json
+                verifier = TrainCommitVerifier(
+                    git_client=git_client,
+                    hmac_secret=bad_secret,
+                    controlled_automerge_actor_id=TEST_ACTOR_ID,
+                    expected_repo="oahcom/AiMemoryBrainArchitecture",
+                    now_provider=lambda: FIXED_NOW,
+                )
+                self.assertEqual(verifier.hmac_secret, b"")
+                result = verifier.verify_commit(commit_sha, target)
+                self.assertFalse(result.verified)
+                self.assertEqual(result.reason_code, REASON_L06_HMAC_MISMATCH)
+                self.assertIn("not configured", result.detail)
+
 if __name__ == "__main__":
     unittest.main()
