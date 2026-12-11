@@ -6,8 +6,8 @@ document_metadata:
   lifecycle:
     approval:
       decision_status: Under-Review
-      approver: NOT_RECORDED
-      decision_date: NOT_RECORDED
+      approver: null
+      decision_date: null
       approved_version: null
       approval_scope:
         type: Full-document
@@ -35,7 +35,7 @@ document_metadata:
 
 <!-- BILINGUAL-MANIFEST: COMPLETE -->
 - Source: [05-memory-runtime/fence-aware-six-checkpoint-closure-and-skew-contract.md](../../../05-memory-runtime/fence-aware-six-checkpoint-closure-and-skew-contract.md)
-- Source revision: 2366895ec2eaf0c694933e106005604badcdd86d
+- Source revision: 66e443b2303c3abd4889bf75b8b5f69b76536c21
 
 ## 1. 范围与规范性权威
 
