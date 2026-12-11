@@ -132,6 +132,18 @@ def local_dm12_errors(rel: str, meta: dict) -> list[str]:
     return errors
 
 
+def _git_tree_mode(
+    root: Path, rev: str, rel: str, git_fn: Callable[..., str | None]
+) -> str | None:
+    """Return the exact Git tree entry mode (e.g. '100644') for rev:rel."""
+    entry = git_fn(root, "ls-tree", "-z", rev, "--", rel, nul=True)
+    if not entry:
+        return None
+    record = entry.split("\0", 1)[0]
+    parts = record.split(" ", 2)
+    return parts[0] if len(parts) >= 3 and parts[0] else None
+
+
 def is_historical_archive_metadata_remediation(
     root: Path,
     merge_base: str,
@@ -146,6 +158,10 @@ def is_historical_archive_metadata_remediation(
     already-classified historical-archive document.
     """
     if not (root / schema_file).is_file():
+        return False
+    base_mode = _git_tree_mode(root, merge_base, rel, git_fn)
+    head_mode = _git_tree_mode(root, "HEAD", rel, git_fn)
+    if base_mode is None or head_mode is None or base_mode != head_mode:
         return False
     base_text = git_fn(root, "show", f"{merge_base}:{rel}", raw=True)
     head_text = git_fn(root, "show", f"HEAD:{rel}", raw=True)

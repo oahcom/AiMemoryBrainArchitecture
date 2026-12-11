@@ -86,6 +86,7 @@ def run_historical_archive_dm14_remediation(
         updated_content: str,
         *,
         include_schema: bool = True,
+        chmod_head: bool = False,
     ) -> list[str]:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -107,6 +108,8 @@ def run_historical_archive_dm14_remediation(
             base = git_fn(root, "rev-parse", "HEAD")
             target.write_text(updated_content, encoding="utf-8")
             git_fn(root, "add", "-A")
+            if chmod_head:
+                git_fn(root, "update-index", "--chmod=+x", "04-memory-compiler/phase-1-sample.md")
             git_fn(root, "commit", "-q", "-m", "update")
             return gate.historical_archive_change_errors(root, base)
 
@@ -187,6 +190,22 @@ def run_historical_archive_dm14_remediation(
         "DM14-P2c missing schema file fails closed",
         any("DM-14 historical-archive content is frozen" in e for e in missing_schema_errors),
         f"  errors: {missing_schema_errors}",
+    )
+
+    mode_tamper_errors = _run_case(
+        _make_doc(
+            archived_keys="archived_reason: null\n      archived_reference: null",
+            source_ref='"04-memory-compiler/phase-1-sample.md"',
+            en_ref="04-memory-compiler/phase-1-sample.md",
+            zh_ref="04-memory-compiler/phase-1-sample-zh-CN.md",
+        ),
+        _make_doc(),
+        chmod_head=True,
+    )
+    record(
+        "DM14-P2c file-mode change during metadata remediation fails closed",
+        any("DM-14 historical-archive content is frozen" in e for e in mode_tamper_errors),
+        f"  errors: {mode_tamper_errors}",
     )
 
 
