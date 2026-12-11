@@ -47,7 +47,7 @@ document_metadata:
 ---
 # 运行时注意力成本台账与 SufficiencyReport v2 契约
 - 源规范：[规范性原文](../../../05-memory-runtime/attention-cost-ledger-and-sufficiency-v2-contract.md)
-- 源版本：9c2a4a7da57d008ce4426ebbd0c0091ff935946e
+- 源版本：d27e9aaba0ed56cf55880b5b39c77ed40d1338ab
 > **纯架构收敛 SSOT（`05-memory-runtime`，Owner F，`#3201` / `COG-20261209-05` Part B）。** 在 `release/2026-12-11` 上收敛 Owner F 运行时注意力成本台账（§2，`GATE-AC-01`、`GATE-AC-02`）与 `SufficiencyReport` v2（`GATE-MC-01`）。纯文档契约：对 `crates/**`、`scripts/ci/**` 与 `.github/workflows/**` 零修改。
 ## 1. 权威边界与元认知非越权规则（`#3201` Part B）
 - **Owner F（`05-memory-runtime`）** 拥有运行时注意力成本台账计量与运行时侧充分性投影；**Owner G（`06-memory-context`）** 拥有 `ContextVersion` 与 `context-budget-and-sufficiency.md`；**Owner D（`03-memory-brain`）** 拥有 `ForgetFenceGeneration` 与规范 Claim；**Owner I（`09-security-governance`）** 拥有 `PermissionEpoch` 与外部动作授权。关联不变量：`I-05`、`I-07`、`I-14`、`I-20`、`I-23`、`I-24`。
