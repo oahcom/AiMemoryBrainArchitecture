@@ -1,3 +1,46 @@
+---
+document_metadata:
+  steward: "Architecture Governance"
+  domain: ai-development
+  role: normative-standard
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: null
+      decision_date: null
+      approved_version: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference: []
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: "2026-12-11"
+      last_verification_note: "This file has no machine-verifiable front-matter approval binding. Its body header records v1.0 adopted via PR #230 (merge 53aae842c390eac6d54f937af6cd2744dbe8d09d) and v1.1 adopted via PR #256 (merge 48a556491506d25e78be47957276bf3821797a0a) as prose evidence only."
+    usage_status: Active
+    modification_status: Modified
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: Non-Canonical
+    canonical_scope: null
+    canonical_scope_id: null
+    canonical_scope_keywords: []
+    canonical_conflict_status: None
+    canonical_conflict_resolution: null
+    normative_status: Normative
+  bilingual_counterpart:
+    source: null
+    en: "docs/en/14-ai-development/AI-EXEC-001.md"
+    zh-CN: null
+---
 # AI-EXEC-001 — AI Development Process Execution Rules
 # AI 开发流程执行细则
 
@@ -7,7 +50,7 @@
 - **Owner:** Integration Owner
 - **Tracking:** Issue #218 · Work Item [AID-2026-002](work-items/AID-2026-002/manifest.yaml) · 修订 Work Item [AID-2026-003](work-items/AID-2026-003/manifest.yaml)
 - **Upstream standards:** [AI-STD-001](ai-development-standard.md)、[AI-PROC-001](iteration-lifecycle.md)、[PR-GOVERNANCE-001](PR-GOVERNANCE-001.md)（ADOPTED）、[AI-PROMPT-STD-001](prompt-authoring-standard.md)、GOV-DOC-001
-- **Translation status:** COMPLETE — source-aligned English counterpart: `docs/en/14-ai-development/AI-EXEC-001.md` (translation commit `e0e20ed30b4a21c2e26d0a4c0903a63c0293a46f`; source commit `1f97c3fae65828266a0c3cb1d1e8d4e6cb330856`); bilingual closeout AID-2026-004 / Issue #218.
+- **Translation status:** COMPLETE — source-aligned English counterpart: `docs/en/14-ai-development/AI-EXEC-001.md` (initial translation commit `e0e20ed30b4a21c2e26d0a4c0903a63c0293a46f`; F-006 Annex B bilingual parity synced under Issue #991 / Work Item `AID-2027-1063`); bilingual closeout AID-2026-004 / Issue #218.
 
 > **定位**：本文不是新制度，而是让项目现有流程（AI-STD-001 / AI-PROC-001 / PR-GOVERNANCE-001）**真正运转起来**的执行细则。零脚本强制——PR-GOVERNANCE-001 §7 明确"模板/标签/评论/AI 自审不得冒充硬门禁"，本细则与之一致，只加运行纪律。
 > **本文不修改**任何上位文档条款；凡冲突处以上位文档为准，只补充"怎么跑、留什么痕、多久闭环"。

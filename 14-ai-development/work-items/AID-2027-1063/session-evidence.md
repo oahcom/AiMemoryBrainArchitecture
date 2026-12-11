@@ -27,7 +27,7 @@ document_metadata:
       effective_date: null
     archival:
       archived_date: null
-      archived_reason: null
+      archival_reason: null
       archival_reference: null
   authority:
     canonical_status: Non-Canonical
@@ -66,14 +66,15 @@ The exact task prompt is archived verbatim in `14-ai-development/work-items/AID-
 
 ## AI-visible output
 
-- `docs/en/14-ai-development/AI-EXEC-001.md` (single-line alignment at Appendix B L157)
+- `14-ai-development/AI-EXEC-001.md` (paired bilingual sync header + DM-01 `document_metadata` frontmatter)
+- `docs/en/14-ai-development/AI-EXEC-001.md` (Appendix B F-006 alignment + paired sync header + DM-01 `document_metadata` frontmatter)
 - `14-ai-development/work-items/AID-2027-1063/manifest.yaml`
 - `14-ai-development/work-items/AID-2027-1063/prompt-v1.md`
 - `14-ai-development/work-items/AID-2027-1063/session-evidence.md`
 
 ## Verification boundary
 
-Targets `release/2026-12-12` (`6981b9e68e08f44008cd4b823d2a2f4e0d14cde4`). Zero edits to `crates/**`, `.rs`, or `14-ai-development/work-items/INDEX.md`.
+Targets `release/2026-12-12` (`c72d25639571977d978ce85e9683b10e2ee5b4bd`). Zero edits to `crates/**`, `.rs`, or `14-ai-development/work-items/INDEX.md`.
 
 ## Acceptance and authority
 

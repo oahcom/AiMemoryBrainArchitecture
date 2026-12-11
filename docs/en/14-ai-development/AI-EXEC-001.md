@@ -1,3 +1,46 @@
+---
+document_metadata:
+  steward: "Architecture Governance"
+  domain: ai-development
+  role: normative-standard
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: null
+      decision_date: null
+      approved_version: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference: []
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: "2026-12-11"
+      last_verification_note: "This file has no machine-verifiable front-matter approval binding. Its body header records v1.0 adopted via PR #230 (merge 53aae842c390eac6d54f937af6cd2744dbe8d09d) and v1.1 adopted via PR #256 (merge 48a556491506d25e78be47957276bf3821797a0a) as prose evidence only."
+    usage_status: Active
+    modification_status: Modified
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: Non-Canonical
+    canonical_scope: null
+    canonical_scope_id: null
+    canonical_scope_keywords: []
+    canonical_conflict_status: None
+    canonical_conflict_resolution: null
+    normative_status: Normative
+  bilingual_counterpart:
+    source: "14-ai-development/AI-EXEC-001.md"
+    en: null
+    zh-CN: null
+---
 # AI-EXEC-001 — AI Development Process Execution Rules
 # AI Development Process Execution Rules (English counterpart)
 
@@ -8,9 +51,9 @@
 - **Tracking:** Issue #218 · Work Item [AID-2026-002](../../../14-ai-development/work-items/AID-2026-002/manifest.yaml) · Revision Work Item [AID-2026-003](../../../14-ai-development/work-items/AID-2026-003/manifest.yaml)
 - **Upstream standards:** [AI-STD-001](../../../14-ai-development/ai-development-standard.md), [AI-PROC-001](../../../14-ai-development/iteration-lifecycle.md), [PR-GOVERNANCE-001](../../../14-ai-development/PR-GOVERNANCE-001.md) (ADOPTED), [AI-PROMPT-STD-001](../../../14-ai-development/prompt-authoring-standard.md), GOV-DOC-001
 - **Source file:** `14-ai-development/AI-EXEC-001.md`
-- **Source commit:** `1f97c3fae65828266a0c3cb1d1e8d4e6cb330856` (coordinator-supplied)
-- **Source blob SHA:** `372a290359f9e9de2bd81d7901beb2f084e6e3a4` (coordinator-supplied)
-- **Translation status:** English counterpart; source-aligned pair. Chinese source remains authoritative for this batch.
+- **Source commit:** `4c38ae25b71383d661e4179622cafa04b66a046a` (PR #273 F-006 anchor; paired bilingual sync under Issue #991 / `AID-2027-1063`)
+- **Source blob SHA:** `dc320eb90074a0529c36335d22a24d32e5660ad7`
+- **Translation status:** English counterpart; source-aligned pair (Annex B F-006 aligned under Issue #991 / `AID-2027-1063`). Chinese source remains authoritative for this batch.
 
 > **Purpose and positioning:** This document does not establish a new governance system. It is an execution rulebook that makes the project's existing process (AI-STD-001 / AI-PROC-001 / PR-GOVERNANCE-001) **actually operate**. There is no script-based enforcement — PR-GOVERNANCE-001 §7 explicitly states that "templates/labels/comments/AI self-review must not be misrepresented as hard gates." These rules are consistent with that principle and add only operating discipline.
 > **This document does not amend** any provision in a higher-level document. Where a conflict exists, the higher-level document prevails; this document only supplements "how to run it, what evidence to leave, and how long closure may take."

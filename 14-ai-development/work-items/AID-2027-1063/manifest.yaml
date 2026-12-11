@@ -12,10 +12,11 @@ attribution: '1-to-1 Work Item registration for Issue #991 targeting release/202
 date: '2026-12-11'
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-12
-base_commit_sha: "6981b9e68e08f44008cd4b823d2a2f4e0d14cde4"
+base_commit_sha: "c72d25639571977d978ce85e9683b10e2ee5b4bd"
 scope:
   objective: 'Resolve Issue #991 by aligning docs/en/14-ai-development/AI-EXEC-001.md:157 with line 18 and 14-ai-development/AI-EXEC-001.md:152 (F-006).'
   in_scope:
+    - 14-ai-development/AI-EXEC-001.md
     - docs/en/14-ai-development/AI-EXEC-001.md
     - 14-ai-development/work-items/AID-2027-1063/manifest.yaml
     - 14-ai-development/work-items/AID-2027-1063/prompt-v1.md
@@ -32,9 +33,12 @@ evidence:
   session: 14-ai-development/work-items/AID-2027-1063/session-evidence.md
   implementation: NOT_APPLICABLE
 documentation:
+  - path: 14-ai-development/AI-EXEC-001.md
+    relationship: reference
+    blob_sha: dc320eb90074a0529c36335d22a24d32e5660ad7
   - path: docs/en/14-ai-development/AI-EXEC-001.md
     relationship: reference
-    blob_sha: fa348ef56e0eb3aaa570c9f87dae859487205628
+    blob_sha: a00ffe541c3ae7c87fab3193401b1249231e9f49
   - path: 14-ai-development/work-items/AID-2027-1063/manifest.yaml
     relationship: evidence
   - path: 14-ai-development/work-items/AID-2027-1063/prompt-v1.md
@@ -45,11 +49,12 @@ implementation:
   status: IMPLEMENTED
   summary: 'Single-line alignment of docs/en/14-ai-development/AI-EXEC-001.md:157 with F-006 seven-sections prompt structure plus AID-2027-1063 bundle.'
   files_changed:
+    - 14-ai-development/AI-EXEC-001.md
     - docs/en/14-ai-development/AI-EXEC-001.md
   tests:
-    - python3 scripts/ci/check_repository_hygiene.py --base 6981b9e68e08f44008cd4b823d2a2f4e0d14cde4 --head HEAD
+    - python3 scripts/ci/check_repository_hygiene.py --base c72d25639571977d978ce85e9683b10e2ee5b4bd --head HEAD
     - python3 scripts/ci/check_work_item_registry.py --tree HEAD --mode required
-    - python3 scripts/ci/check_session_identity.py --preflight --base-ref 6981b9e68e08f44008cd4b823d2a2f4e0d14cde4
+    - python3 scripts/ci/check_session_identity.py --preflight --base-ref c72d25639571977d978ce85e9683b10e2ee5b4bd
     - python3 scripts/check_bilingual_docs.py
 session_evidence:
   - role: 'Worker session for Issue #991 and AID-2027-1063 registration.'
