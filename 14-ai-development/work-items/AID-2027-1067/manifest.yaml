@@ -13,7 +13,7 @@ date: '2026-12-12'
 repository: oahcom/AiMemoryBrainArchitecture
 pull_request: 3972
 base_branch: release/2026-12-12
-base_commit_sha: c72d25639571977d978ce85e9683b10e2ee5b4bd
+base_commit_sha: f94672bc821368861de3e97bbacef293c9b67efd
 scope:
   objective: 'Deliver PR #3972 (Issue #477) with line-anchored BILINGUAL-MANIFEST: COMPLETE validation, repaired compiler-stage-contract §9 truth + GOV-DOC-002 metadata, and 1-to-1 Work Item AID-2027-1067 traceability.'
   in_scope:
@@ -69,7 +69,7 @@ implementation:
     - python3 scripts/ci/check_work_item_manifest_schema.py --tree HEAD --baseline 14-ai-development/reports/work-item-manifest-ac4-baseline.json
     - python3 scripts/ci/check_work_item_documentation_links.py --tree HEAD
     - python3 scripts/ci/check_work_item_placeholders.py
-    - python3 scripts/ci/check_repository_hygiene.py --base c72d25639571977d978ce85e9683b10e2ee5b4bd --head HEAD
+    - python3 scripts/ci/check_repository_hygiene.py --base f94672bc821368861de3e97bbacef293c9b67efd --head HEAD
 session_evidence:
   - role: 'Worker session for PR #3972 (Issue #477) and AID-2027-1067 registration.'
     issue_refs:

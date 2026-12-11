@@ -993,6 +993,7 @@ class CompleteManifestDeclarationTests(unittest.TestCase):
         cases = (
             ("negation_prose", "This PR does not declare BILINGUAL-EXCEPTION: APPROVED.\n" + fields),
             ("fenced_code", "```text\nBILINGUAL-EXCEPTION: APPROVED\n```\n" + fields),
+            ("mixed_indent_code", "   \tBILINGUAL-EXCEPTION: APPROVED\n" + fields),
             ("unclosed_html_comment", "<!-- hidden\nBILINGUAL-EXCEPTION: APPROVED\n" + fields),
             ("duplicate", "BILINGUAL-EXCEPTION: APPROVED\nBILINGUAL-EXCEPTION: APPROVED\n" + fields),
             (
@@ -1000,6 +1001,50 @@ class CompleteManifestDeclarationTests(unittest.TestCase):
                 "BILINGUAL-EXCEPTION: APPROVED\n"
                 + fields
                 + "- Exception Owner: TBD\n",
+            ),
+            (
+                "invented_label_suffix",
+                "BILINGUAL-EXCEPTION: APPROVED\n"
+                + fields.replace(
+                    "- Approval evidence: owner-comment-1\n",
+                    "- Approval evidence (invented): owner-comment-1\n",
+                ),
+            ),
+            (
+                "angle_placeholder",
+                "BILINGUAL-EXCEPTION: APPROVED\n"
+                + fields.replace("- Exception Owner: @owner\n", "- Exception Owner: <owner>\n"),
+            ),
+            (
+                "compound_placeholder",
+                "BILINGUAL-EXCEPTION: APPROVED\n"
+                + fields.replace("- Exception Owner: @owner\n", "- Exception Owner: pending-owner\n"),
+            ),
+            (
+                "unverified_placeholder",
+                "BILINGUAL-EXCEPTION: APPROVED\n"
+                + fields.replace("- Approval evidence: owner-comment-1\n", "- Approval evidence: UNVERIFIED\n"),
+            ),
+            (
+                "due_date_trailing_garbage",
+                "BILINGUAL-EXCEPTION: APPROVED\n"
+                + fields.replace("- Due date (YYYY-MM-DD): 2026-12-31\n", "- Due date (YYYY-MM-DD): 2026-12-31garbage\n"),
+            ),
+            (
+                "unsafe_missing_path",
+                "BILINGUAL-EXCEPTION: APPROVED\n"
+                + fields.replace(
+                    "- Missing counterpart path: docs/zh-CN/00-governance/fixture.md\n",
+                    "- Missing counterpart path: ../../outside.md\n",
+                ),
+            ),
+            (
+                "all_pairs_missing_path",
+                "BILINGUAL-EXCEPTION: APPROVED\n"
+                + fields.replace(
+                    "- Missing counterpart path: docs/zh-CN/00-governance/fixture.md\n",
+                    "- Missing counterpart path: all pairs in this PR\n",
+                ),
             ),
         )
         for name, body in cases:
@@ -1027,6 +1072,21 @@ class CompleteManifestDeclarationTests(unittest.TestCase):
                     )
                     code, combined = run_gate(root, base, head, body=body)
                 self.assertEqual(code, 0, combined)
+
+    def test_mixed_whitespace_indented_complete_manifest_is_ignored(self) -> None:
+        for prefix in ("   \t", " \t", "  \t"):
+            with self.subTest(prefix=repr(prefix)):
+                with tempfile.TemporaryDirectory() as tmp:
+                    root = Path(tmp)
+                    base, head = self._commit_pair(root)
+                    body = (
+                        f"{prefix}BILINGUAL-MANIFEST: COMPLETE\n"
+                        "- Semantic parity reviewed by: reviewer-session-1\n"
+                        "- Pairs covered: all pairs in this PR\n"
+                    )
+                    code, combined = run_gate(root, base, head, body=body)
+                self.assertEqual(code, 1, combined)
+                self.assertIn("COMPLETE manifest", combined)
 
 
 if __name__ == "__main__":

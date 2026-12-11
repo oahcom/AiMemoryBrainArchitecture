@@ -36,6 +36,47 @@ _PAIRS_COVERED_SPLIT_RE = re.compile(r"\s*(?:<->|↔|;|,)\s*")
 _PAIRS_COVERED_ITEM_RE = re.compile(
     r"^(?P<path>(?:[A-Za-z0-9_.-]+/)*[A-Za-z0-9_.-]+\.[A-Za-z0-9]+)(?:\s*\([^)]+\))?$"
 )
+_ISO_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+_EXCEPTION_FIELD_LABELS: tuple[tuple[str, frozenset[str]], ...] = (
+    ("Exception Owner", frozenset({"Exception Owner"})),
+    (
+        "Authoritative language/version",
+        frozenset({"Authoritative language/version"}),
+    ),
+    ("Missing counterpart path", frozenset({"Missing counterpart path"})),
+    ("Exact source revision", frozenset({"Exact source revision"})),
+    (
+        "Due date",
+        frozenset({
+            "Due date",
+            "Due date (YYYY-MM-DD)",
+            "Due date (YYYY-MM-DD, <=14 days)",
+            "Due date (YYYY-MM-DD, max 14 days)",
+        }),
+    ),
+    ("Tracking Issue/PR", frozenset({"Tracking Issue/PR"})),
+    (
+        "Approval evidence",
+        frozenset({
+            "Approval evidence",
+            "Approval evidence (link/comment)",
+            "Approval evidence (PR comment/link)",
+        }),
+    ),
+)
+
+
+def _leading_indent_columns(line: str) -> int:
+    """Compute CommonMark leading indentation width with 4-column tab stops."""
+    columns = 0
+    for ch in line:
+        if ch == " ":
+            columns += 1
+        elif ch == "\t":
+            columns += 4 - (columns % 4)
+        else:
+            break
+    return columns
 
 
 def _iter_non_fenced_lines(body: str) -> list[str]:
@@ -51,13 +92,13 @@ def _iter_non_fenced_lines(body: str) -> list[str]:
     for line in body.splitlines():
         stripped = line.strip()
         if fence_char is None:
+            if _leading_indent_columns(line) >= 4:
+                continue
             match = _FENCE_OPEN_RE.match(stripped)
             if match:
                 marker = match.group(1)
                 fence_char = marker[0]
                 fence_len = len(marker)
-                continue
-            if line.startswith("    ") or line.startswith("\t"):
                 continue
             non_fenced.append(line)
         else:
@@ -85,10 +126,8 @@ def _is_placeholder_value(value: str) -> bool:
     return False
 
 
-def _is_valid_pairs_covered_value(value: str) -> bool:
+def _is_valid_repo_relative_paths(value: str) -> bool:
     stripped = value.strip()
-    if _PAIRS_COVERED_ALL_RE.fullmatch(stripped):
-        return True
     items = [item.strip() for item in _PAIRS_COVERED_SPLIT_RE.split(stripped) if item.strip()]
     if not items:
         return False
@@ -100,6 +139,13 @@ def _is_valid_pairs_covered_value(value: str) -> bool:
         if any(seg in {".", ".."} for seg in segments):
             return False
     return True
+
+
+def _is_valid_pairs_covered_value(value: str) -> bool:
+    stripped = value.strip()
+    if _PAIRS_COVERED_ALL_RE.fullmatch(stripped):
+        return True
+    return _is_valid_repo_relative_paths(stripped)
 
 
 def parse_complete_manifest(body: str) -> tuple[bool, list[str]]:
@@ -173,34 +219,39 @@ def approved_exception(body: str) -> bool:
     """Parse line-anchored BILINGUAL-EXCEPTION: APPROVED declarations.
 
     Requires exactly one visible line-anchored declaration and exactly one
-    non-placeholder occurrence of each required exception field.
+    non-placeholder occurrence of each required exception field with exact
+    canonical labels, strict ISO date, and safe repo-relative missing path.
     """
     lines = _iter_non_fenced_lines(body)
     matches = [line.strip() for line in lines if line.strip() in _APPROVED_EXCEPTION_LINES]
     if len(matches) != 1:
         return False
-    labels = (
-        "Exception Owner:", "Authoritative language/version:",
-        "Missing counterpart path:", "Exact source revision:",
-        "Due date (YYYY-MM-DD", "Tracking Issue/PR:",
-        "Approval evidence",
-    )
+    label_to_field = {
+        alias: canonical
+        for canonical, aliases in _EXCEPTION_FIELD_LABELS
+        for alias in aliases
+    }
+    counts: dict[str, int] = {canonical: 0 for canonical, _ in _EXCEPTION_FIELD_LABELS}
     values: dict[str, str] = {}
-    for label in labels:
-        found = 0
-        value = ""
-        for line in lines:
-            if line.strip().startswith("- " + label):
-                found += 1
-                value = line.split(":", 1)[1].strip() if ":" in line else ""
-        if found != 1:
-            return False
-        values[label] = value
-    if not all(values.values()):
+    for line in lines:
+        stripped = line.strip()
+        if not stripped.startswith("- ") or ":" not in stripped:
+            continue
+        raw_label, raw_value = stripped[2:].split(":", 1)
+        canonical = label_to_field.get(raw_label.strip())
+        if canonical is None:
+            continue
+        counts[canonical] += 1
+        values[canonical] = raw_value.strip()
+    if any(count != 1 for count in counts.values()):
         return False
-    if any(value.upper() in {"TBD", "TODO", "N/A", "PENDING"} for value in values.values()):
+    if any(_is_placeholder_value(value) for value in values.values()):
         return False
-    due = values["Due date (YYYY-MM-DD"][:10]
+    if not _is_valid_repo_relative_paths(values["Missing counterpart path"]):
+        return False
+    due = values["Due date"]
+    if _ISO_DATE_RE.fullmatch(due) is None:
+        return False
     try:
         date.fromisoformat(due)
     except ValueError:
