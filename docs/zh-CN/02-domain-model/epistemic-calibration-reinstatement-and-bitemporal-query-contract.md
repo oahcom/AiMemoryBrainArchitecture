@@ -39,13 +39,13 @@ document_metadata:
 # 认识论校准、声明恢复与双时态查询契约（CM18-02）
 
 - 源规范：[`02-domain-model/epistemic-calibration-reinstatement-and-bitemporal-query-contract.md`](../../../02-domain-model/epistemic-calibration-reinstatement-and-bitemporal-query-contract.md)
-- 源版本：c04b66eb1c8732326280e01d3314efe3226a630b
+- 源版本：0ee1e1bdf972d128e73688c2847542ec2507f957
 
 ## 1. 范围、非重叠边界与不变量
 - **关联 Issue / 赛道**：`#3657`（`CM18-02`），主责 **Owner B（Domain Model）**；联合会签 `Owner A, D, E, F, G, I`。
 - **Stage 1 范围**：独立规范契约，闭环 `02-domain-model/epistemic-and-temporal-semantics.md` 审计发现的 4 类认知与审计故障：未校准原始分误作概率、原地反撤回破坏审计血缘、四轴时间混用污染历史视图、以及跨异构方法盲目聚合掩盖冲突。
 - **Stage 2 后续衔接**：既有重叠 PR 合入后，在 `02-domain-model/epistemic-and-temporal-semantics.md` 与 `02-domain-model/core-entities.md` 中补充最小反链。
-- **显式非重叠边界**：模糊时间区间代数与三值 Allen 逻辑委托 `CM17-01 (#3536)`；安全/密码学层擦除与防静默复活证明委托 `SEC19-06 (#3586)`。零 `crates/**` 改动，严禁引入 `I-25`。
+- **显式非重叠边界**：模糊时间区间代数与三值 Allen 逻辑委托 `CM17-01 (#3536)`；安全/密码学层擦除与防静默复活证明委托 `SEC19-06 (#3586)`。零 `crates/**` 改动，严格限定于 `I-01..I-24`。
 - **约束不变量**：`I-04`、`I-05`、`I-14`、`I-15`、`I-22`、`I-23`、`I-24`；与 `COG-20261209-01`（`OWNER-DECISION-FACT-RETRACTION-001`、权限单调性、无 `[t2, t3)` 时间渗漏）保持一致。
 - **经验阈值规则**：所有未实测统计阈值与时间窗口上限均显式标注 `[TO_VALIDATE]`，待可复现实证测量验证（遵循 `I-22` 实证测量纪律）。
 
@@ -104,7 +104,7 @@ document_metadata:
 - `GATE-CM18-02-02`：未校准、过期或样本不足记录进入概率决策必须触发 `ERR_EPI_TEMP_UNCALIBRATED_CONFIDENCE_REJECTED` 或 `ERR_EPI_TEMP_CALIBRATION_STALE_OR_UNDERPOWERED`。
 - `GATE-CM18-02-03`：原地修改 `RETRACTED` 触发 `ERR_EPI_TEMP_INPLACE_REINSTATEMENT_FORBIDDEN`；合法恢复必须创建新 ID（`reinstated_claim_id != prior_retracted_claim_id`）、保留原记录不可变 `RETRACTED` 状态、将 `lineage_relation: REINSTATES_AFTER_RETRACTION` 与 `ReinstatementLink(SUPERSEDES_RETRACTION)` 1:1 绑定、附带非空 `new_evidence_refs` 与新 `reassessed_confidence_ref`、强制执行跳数/环路守卫，无条件拒绝 ForgetFence 覆盖域恢复（`ERR_EPI_TEMP_FORGET_FENCE_REINSTATEMENT_DENIED`），并证明任意 `T2` 位于 `[t2, t3)` 时的时点查询 `B(T1, T2)` 均观测到已撤回状态（零 `reinstated_claim_id` 渗漏），而 `T2 >= t3` 观测到 `reinstated_claim_id` 且 `prior_retracted_claim_id` 永久保持 `RETRACTED`。
 - `GATE-CM18-02-04`：注入 `recorded_time < T2 < tx_from` 的迟到写入不得出现在 `B(T1, T2)` 中；未来 `known_by_t2 > current_tx_watermark` 触发 `ERR_EPI_TEMP_FUTURE_TX_TIME_FORBIDDEN`；时间轴混用触发 `ERR_EPI_TEMP_AXIS_CONFLATION_DETECTED`。
-- `GATE-CM18-02-05`：全量未实测阈值标注 `[TO_VALIDATE]` 待可复现实证测量验证（遵循 `I-22` 纪律），零 `I-25`、零 `crates/**` 改动。
+- `GATE-CM18-02-05`：全量未实测阈值标注 `[TO_VALIDATE]` 待可复现实证测量验证（遵循 `I-22` 纪律），严格限定 `I-01..I-24`、零 `crates/**` 改动。
 - `GATE-CM18-02-06`：`docs/{en,zh-CN}/` 双语镜像（含精确源版本指针）与 `CM17-01 (#3536)` / `SEC19-06 (#3586)` 委托边界 100% 对齐（`I-23`、`I-24`）。
 
 ## 7. 一手外部标准参考

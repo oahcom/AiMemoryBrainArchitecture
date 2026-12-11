@@ -39,13 +39,13 @@ document_metadata:
 # Epistemic Calibration, Reinstatement, and Bitemporal Query Contract (CM18-02)
 
 - Source: [`02-domain-model/epistemic-calibration-reinstatement-and-bitemporal-query-contract.md`](../../../02-domain-model/epistemic-calibration-reinstatement-and-bitemporal-query-contract.md)
-- Source revision: c04b66eb1c8732326280e01d3314efe3226a630b
+- Source revision: 0ee1e1bdf972d128e73688c2847542ec2507f957
 
 ## 1. Scope, Non-Overlap, and Invariants
 - **Issue / Track**: `#3657` (`CM18-02`), primary owner **Owner B (Domain Model)**; co-signers `Owner A, D, E, F, G, I`.
 - **Stage 1 Scope**: Standalone normative contract closing four epistemic and audit failure modes identified in `02-domain-model/epistemic-and-temporal-semantics.md`: raw uncalibrated scores treated as probabilities, in-place un-retraction destroying audit lineage, four-axis temporal conflation polluting historical views, and blind cross-method score aggregation masking conflict.
 - **Stage 2 Follow-Up**: Minimal cross-links into `02-domain-model/epistemic-and-temporal-semantics.md` and `02-domain-model/core-entities.md` after overlapping PRs merge.
-- **Explicit Non-Overlap**: Fuzzy temporal interval algebra and 3-valued Allen logic are delegated to `CM17-01 (#3536)`; cryptographic erasure and anti-resurrection security proofs are delegated to `SEC19-06 (#3586)`. Zero `crates/**` modifications and zero `I-25` introduction.
+- **Explicit Non-Overlap**: Fuzzy temporal interval algebra and 3-valued Allen logic are delegated to `CM17-01 (#3536)`; cryptographic erasure and anti-resurrection security proofs are delegated to `SEC19-06 (#3586)`. Zero `crates/**` modifications and strictly within `I-01..I-24`.
 - **Governing Invariants**: `I-04`, `I-05`, `I-14`, `I-15`, `I-22`, `I-23`, `I-24`; aligned with `COG-20261209-01` (`OWNER-DECISION-FACT-RETRACTION-001`, authority monotonicity, no `[t2, t3)` bleed).
 - **Empirical Threshold Rule**: All unmeasured statistical thresholds and window caps are explicitly tagged `[TO_VALIDATE]` pending reproducible empirical measurement (`I-22` empirical-measurement discipline).
 
@@ -104,7 +104,7 @@ document_metadata:
 - `GATE-CM18-02-02`: Uncalibrated, stale, or underpowered records entering probabilistic decisions MUST trigger `ERR_EPI_TEMP_UNCALIBRATED_CONFIDENCE_REJECTED` or `ERR_EPI_TEMP_CALIBRATION_STALE_OR_UNDERPOWERED`.
 - `GATE-CM18-02-03`: In-place modification of `RETRACTED` triggers `ERR_EPI_TEMP_INPLACE_REINSTATEMENT_FORBIDDEN`; legal reinstatement MUST create a new claim ID (`reinstated_claim_id != prior_retracted_claim_id`), preserve immutable `RETRACTED` status on the prior record, bind `lineage_relation: REINSTATES_AFTER_RETRACTION` 1:1 to a `ReinstatementLink(SUPERSEDES_RETRACTION)`, attach non-empty `new_evidence_refs` and fresh `reassessed_confidence_ref`, enforce hop/cycle guards, unconditionally deny ForgetFence-covered domain reinstatement (`ERR_EPI_TEMP_FORGET_FENCE_REINSTATEMENT_DENIED`), and prove that as-of queries `B(T1, T2)` for any `T2` in `[t2, t3)` observe the retracted state (zero bleed of `reinstated_claim_id`) while `T2 >= t3` observes `reinstated_claim_id` with `prior_retracted_claim_id` permanently `RETRACTED`.
 - `GATE-CM18-02-04`: Late write with `recorded_time < T2 < tx_from` MUST NOT appear in `B(T1, T2)`; future `known_by_t2 > current_tx_watermark` triggers `ERR_EPI_TEMP_FUTURE_TX_TIME_FORBIDDEN`; axis conflation triggers `ERR_EPI_TEMP_AXIS_CONFLATION_DETECTED`.
-- `GATE-CM18-02-05`: All unmeasured thresholds carry `[TO_VALIDATE]` pending reproducible empirical measurement (`I-22` discipline), zero `I-25`, zero `crates/**` modifications.
+- `GATE-CM18-02-05`: All unmeasured thresholds carry `[TO_VALIDATE]` pending reproducible empirical measurement (`I-22` discipline), strictly `I-01..I-24`, zero `crates/**` modifications.
 - `GATE-CM18-02-06`: `docs/{en,zh-CN}/` bilingual mirrors (with exact source revision pointers) and `CM17-01 (#3536)` / `SEC19-06 (#3586)` delegation boundaries are 100% aligned (`I-23`, `I-24`).
 
 ## 7. Primary External Standards References
