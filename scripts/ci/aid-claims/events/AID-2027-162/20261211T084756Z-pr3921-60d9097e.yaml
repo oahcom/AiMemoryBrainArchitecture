@@ -1,0 +1,12 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261211T084756Z-pr3921-60d9097e
+work_item_id: AID-2027-162
+actor: oahcom
+created_at: '2026-12-11T08:47:56Z'
+reason: 'Rollup PR #3921 absorbs closed predecessor PR claim (Track CH27)'
+related_pr: 3921
+claim_ref_sha: 01adfa2679da97f18bd5f70891789150d8d30744
+issue_number: null
+source_branch: docs/09-security-3247-break-glass-contract
+repository: oahcom/AiMemoryBrainArchitecture
