@@ -314,6 +314,31 @@ def main(
                 file=sys.stderr,
             )
             return 2
+        for branch_name, branch_contexts in protection.items():
+            if branch_contexts is None:
+                print(
+                    "::error::INCOMPLETE: input "
+                    f"{REPO_SLUG}/branches/{branch_name}.protection.required_status_checks.contexts "
+                    "returned None; the required set is unavailable",
+                    file=sys.stderr,
+                )
+                return 2
+            if not isinstance(branch_contexts, list) or not branch_contexts:
+                print(
+                    "::error::INCOMPLETE: input "
+                    f"{REPO_SLUG}/branches/{branch_name}.protection.required_status_checks.contexts "
+                    "is missing, empty, or not a list of required context strings",
+                    file=sys.stderr,
+                )
+                return 2
+            if not all(isinstance(context, str) for context in branch_contexts):
+                print(
+                    "::error::INCOMPLETE: input "
+                    f"{REPO_SLUG}/branches/{branch_name}.protection.required_status_checks.contexts "
+                    "contains a non-string context",
+                    file=sys.stderr,
+                )
+                return 2
         unproduced = [context for context in contexts if context not in produced]
         if unproduced:
             for context in unproduced:
