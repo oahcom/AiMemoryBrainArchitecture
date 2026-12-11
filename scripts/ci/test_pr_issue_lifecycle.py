@@ -108,8 +108,10 @@ class LifecycleTestSuite(unittest.TestCase):
     def test_workflow_security_bootstrap_and_fork_rejection(self):
         import yaml
         wf = (Path(__file__).resolve().parents[2] / ".github/workflows/pr-issue-lifecycle.yml").read_text()
-        for needle in ("permissions: {contents: read}", "validator=.trusted-base/scripts/ci/pr_issue_lifecycle.py", "first-merge bootstrap", "github.event.pull_request.head.repo.full_name == github.repository"):
+        for needle in ("permissions: {contents: read}", "validator=.trusted-base/scripts/ci/pr_issue_lifecycle.py", "refusing to fall back to untrusted PR checkout", "exit 1", "github.event.pull_request.head.repo.full_name == github.repository"):
             self.assertIn(needle, wf)
+        self.assertNotIn("validator=scripts/ci/pr_issue_lifecycle.py", wf)
+        self.assertNotIn("first-merge bootstrap", wf)
         self.assertRegex(wf, r"(?m)^\s+stage:.*required:\s*true\b")
         doc = yaml.safe_load(wf)
         conc = doc.get("concurrency")

@@ -18,6 +18,7 @@ scope:
   objective: "Pass GITHUB_TOKEN to Validate PR-Issue linkage with trusted validator in .github/workflows/pr-issue-lifecycle.yml with 1-to-1 Work Item AID-2027-1010 traceability."
   in_scope:
     - .github/workflows/pr-issue-lifecycle.yml
+    - scripts/ci/test_pr_issue_lifecycle.py
     - 14-ai-development/work-items/AID-2027-1010/manifest.yaml
     - 14-ai-development/work-items/AID-2027-1010/prompt-v1.md
     - 14-ai-development/work-items/AID-2027-1010/session-evidence.md
