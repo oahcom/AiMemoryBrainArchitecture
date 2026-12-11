@@ -1,0 +1,13 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261211T220343Z-pr4020-e1b25abd
+work_item_id: AID-2027-1140
+actor: oahcom0831-design
+created_at: '2026-12-11T22:03:43Z'
+reason: 'Bind AID-2027-1140 claim to PR #4020 (Refs #1872; non-default base release/2026-12-12
+  lacks GraphQL closingIssuesReferences)'
+related_pr: 4020
+claim_ref_sha: 0bac680b7a55447794a8eaa6caa66f6fa5d850a6
+issue_number: 1872
+source_branch: fix/ci-issue-closure-reconcile-and-bmcp-refs
+repository: oahcom/AiMemoryBrainArchitecture
