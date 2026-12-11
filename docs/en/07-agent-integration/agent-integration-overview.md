@@ -5,7 +5,7 @@ document_metadata:
   role: design-specification
   lifecycle:
     approval:
-      decision_status: Approved
+      decision_status: Under-Review
       approver: "Architecture Governance"
       decision_date: "2026-12-01"
       approved_version:
@@ -449,14 +449,21 @@ Live main snapshot at the start of this rebase/validation batch: `5a1964fa77f6df
 | Path | Blob SHA |
 |---|---|
 | `07-agent-integration/agent-integration-overview.md` | `073ff4ddf71fbcaf959107bb06ab724bfa48e63b` |
-| `07-agent-integration/adapter-capability-tiers.md` | `60bce314c36313a14dffe476a6f2a5cf7aa03b37` |
-| `07-agent-integration/inference-boundary-model.md` | `e2d5cb6abd9ec40da6e3680531de5944fc8b14df` |
+| `07-agent-integration/adapter-capability-tiers.md` | `95afd7cb57a21f6735e1500201e893efdcf933e5` |
+| `07-agent-integration/inference-boundary-model.md` | `f1f9667aa8ad3fd93acffa6d1d73b5813b752658` |
+| `07-agent-integration/applied-evidence-contract.md` | `75fadf36ac280cdd2539b6d8d0936dd481af21c3` |
+| `07-agent-integration/delivery-replay-and-currentness.md` | `a0aad7fe1725073311ea9582fa03fa281ae8bc7b` |
+| `07-agent-integration/context-staging-and-cache-policy.md` | `60402926111c5d1ff59268de2bcb27c26871933b` |
 | `07-agent-integration/telemetry-model.md` | `9bb4a77e4bd79caaf3e1faeaf77c6b42858998f0` |
 | `docs/en/07-agent-integration/agent-integration-guide.md` | `c4e076887634a9e8e46df076efb0f4b70d816e0a` |
 | `docs/zh-CN/07-agent-integration/agent-integration-guide.md` | `b68f90f70ccf0c79bc8063e70b9a084b605ba9bf` |
 
 Additional non-canonical translation and implementation-reference pins:
-- Chinese capability-tier reader translation: `07-agent-integration/adapter-capability-tiers.zh-CN.md`, Blob `85a77163d1761a38074678983ad8d89ccf25d040`; translation only, not a second source.
+- Chinese capability-tier reader translation: `07-agent-integration/adapter-capability-tiers.zh-CN.md`, Blob `e86235dc4c67c3298ae2fce029c1d0cbb21ae773`; translation only, not a second source.
+- Applied Evidence EN/ZH reader mirrors: `docs/en/07-agent-integration/applied-evidence-contract.md` Blob `ae6463b4da58d6a6162582f924876b38ed0bc4ed`; `docs/zh-CN/07-agent-integration/applied-evidence-contract.md` Blob `744a52f61c89f3865afb891cb71d79d13677f646`.
+- Inference Boundary EN/ZH mirrors: `docs/en/07-agent-integration/inference-boundary-model.md` Blob `868a7fe34cead46adffdd5e1639e844bb4333a16`; `docs/zh-CN/07-agent-integration/inference-boundary-model.md` Blob `883cbf9a40f77102734ef45d991c8bc88e9145b3`.
+- Delivery Replay ZH mirror Blob `c021552949d96265151cc3a1bc793b12ea42f7f2`; Context cache ZH mirror Blob `1812ca3f478c2a396e331dcce20b167705ef8ce5`.
+
 - PR #487 reference-model README: `crates/agent-integration/README.md`, Blob `ee68705248f80972232ebf28a4713554f377908e`.
 - PR #487 deterministic reference-model implementation: `crates/agent-integration/src/lib.rs`, Blob `125ebfb382a43c8e7ea79b547f86eaa7b611e202`. These are bounded in-memory reference evidence, not production Adapter/Runtime proof.
 
