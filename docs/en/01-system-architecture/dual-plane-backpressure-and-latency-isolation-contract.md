@@ -17,7 +17,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "English mirror for #3439 (PR #3593); verified against root blob 4af8f4617f8947c782036b3a7cb2aa840b3e54ac."
+      last_verification_note: "English mirror for #3439 (PR #3593); verified against root blob dc83bb4f208ace88145c03174c11a134ca270f38."
     usage_status: Active
     modification_status: Pending-Reapproval
     supersession:
@@ -39,7 +39,7 @@ document_metadata:
 ---
 
 - Source: [01-system-architecture/dual-plane-backpressure-and-latency-isolation-contract.md](../../../01-system-architecture/dual-plane-backpressure-and-latency-isolation-contract.md)
-- Source revision: 4af8f4617f8947c782036b3a7cb2aa840b3e54ac
+- Source revision: dc83bb4f208ace88145c03174c11a134ca270f38
 
 # Dual-Plane Topology Isolation, Backpressure Signal & Read P99 Amplification Isolation Contract (SR18-01)
 
@@ -59,38 +59,43 @@ document_metadata:
 - `TIER_2_PHYSICAL_PROCESS_SPLIT`: Triggered when `read_p99_amplification > 1.50x` accompanied by CPU `runq` delay `> 10 ms` or write stall rate `> 2%`; mandates physical process/container-level read/write separation.
 
 ## 3. Admission Decision, Backpressure Signal & Write Backlog Caps
-- **`AdmissionDecision` & `BackpressureSignal` Required Fields**: `decision` (`ACCEPT | DEGRADE_L1 | DEGRADE_L2 | SHED`), `retry_after_ms`, `queue_depth_ratio`, `sojourn_time_p95_ms`, `shed_reason` (`NONE | WRITE_BACKLOG_HARD_CAP | READ_CONCURRENCY_LIMIT | CODEL_SOJOURN_EXCEEDED | WAL_CHECKPOINT_LAG`), and `active_isolation_tier`.
+- **`AdmissionDecision` & `BackpressureSignal` Required Fields**: `decision` (`ACCEPT | DEGRADE_L1 | DEGRADE_L2 | SHED`), `retry_after_ms`, `queue_depth_ratio`, `sojourn_time_p95_ms`, `shed_reason` (`NONE | WRITE_BACKLOG_HARD_CAP | READ_CONCURRENCY_LIMIT | CODEL_SOJOURN_EXCEEDED | WAL_CHECKPOINT_LAG | READ_P99_AMPLIFICATION`), and `active_isolation_tier`.
   - **Decision-to-Reason & Retry Coupling**: `ACCEPT` MUST set `shed_reason = NONE` and `retry_after_ms = 0`; `DEGRADE_L1` and `DEGRADE_L2` MUST set a non-`NONE` `shed_reason` with `retry_after_ms >= 0` (`0` for immediate degraded execution, `> 0` when advising paced retry); `SHED` MUST set a non-`NONE` `shed_reason` and `retry_after_ms > 0`.
 - **Write-Plane Hard Caps & Capacity Normalization**:
   - Persistent write backlog cap: `persistent_backlog_cap_bytes = min(0.25 * free_disk_bytes, 512 MiB)` (reference cap `512 MiB`); in-memory write buffer cap: `mem_buffer_cap_bytes = 64 MiB`.
   - Normalized ratio: `queue_depth_ratio = clamp(max(mem_write_buffer_bytes / mem_buffer_cap_bytes, persistent_write_backlog_bytes / persistent_backlog_cap_bytes), 0.0, 1.0)`.
-- **Deterministic 4-State Admission Matrix & Precedence** (evaluated in strict order `SHED > DEGRADE_L2 > DEGRADE_L1 > ACCEPT`; `I-20` Forget and security metadata lanes MUST bypass write shedding):
+- **Read-Plane Concurrency Limit (`hard_limit`)**:
+  - `hard_limit = clamp(active_gradient2_limit, min_concurrency_limit, max_concurrency_limit)` per read worker instance (reference defaults: `min_concurrency_limit = 4`, `max_concurrency_limit = 256`), where `active_gradient2_limit` is the live limit computed by the Section 4 `Gradient2` controller.
+- **Deterministic 4-State Admission Matrix & Joint Arbitration** (evaluated in two steps: first select the highest-severity `decision` across all fired triggers using `SHED > DEGRADE_L2 > DEGRADE_L1 > ACCEPT`; second select the highest-precedence `shed_reason` exclusively from the triggers that produced that winning `decision`; `I-20` Forget and security metadata lanes MUST bypass write shedding):
   - **Write Plane**:
     - `queue_depth_ratio >= 1.00`: `SHED` (`WRITE_BACKLOG_HARD_CAP`, `retry_after_ms > 0`) for all non-forget writes.
     - `0.90 <= queue_depth_ratio < 1.00`: `SHED` (`WRITE_BACKLOG_HARD_CAP`, `retry_after_ms > 0`) for non-critical batch writes; `DEGRADE_L1` (`WRITE_BACKLOG_HARD_CAP`, `retry_after_ms >= 0`) for foreground interactive writes.
     - `0.70 <= queue_depth_ratio < 0.90`: `DEGRADE_L1` (`WRITE_BACKLOG_HARD_CAP`, `retry_after_ms = 0`) with alert and background task throttling.
-    - `wal_checkpoint_lag > 256 MiB` while `queue_depth_ratio < 0.90`: at least `DEGRADE_L1` (`WAL_CHECKPOINT_LAG`, `retry_after_ms >= 0`).
+    - `wal_checkpoint_lag > 256 MiB` while `queue_depth_ratio < 0.90`: `DEGRADE_L1` (`WAL_CHECKPOINT_LAG`, `retry_after_ms >= 0`).
     - `queue_depth_ratio < 0.70` and `wal_checkpoint_lag <= 256 MiB`: `ACCEPT` (`NONE`, `retry_after_ms = 0`).
   - **Read Plane**:
-    - `sojourn_time_p95_ms > 2 * TARGET` or `read_concurrency > hard_limit`: `SHED` (`CODEL_SOJOURN_EXCEEDED` or `READ_CONCURRENCY_LIMIT`, `retry_after_ms > 0`).
-    - `TARGET < sojourn_time_p95_ms <= 2 * TARGET` or `read_p99_amplification > 1.50x`: `DEGRADE_L2` (`CODEL_SOJOURN_EXCEEDED` or `READ_CONCURRENCY_LIMIT`, `retry_after_ms >= 0`).
-    - `read_p99_amplification > 1.35x` or `0.70 <= queue_depth_ratio < 0.90`: `DEGRADE_L1` (`READ_CONCURRENCY_LIMIT` or `WRITE_BACKLOG_HARD_CAP`, `retry_after_ms = 0`).
-    - Otherwise: `ACCEPT` (`NONE`, `retry_after_ms = 0`).
-  - **Reason Precedence (tie-breaking)**: `WRITE_BACKLOG_HARD_CAP > WAL_CHECKPOINT_LAG > CODEL_SOJOURN_EXCEEDED > READ_CONCURRENCY_LIMIT > NONE`.
+    - `sojourn_time_p95_ms > 2 * TARGET`: `SHED` (`CODEL_SOJOURN_EXCEEDED`, `retry_after_ms > 0`).
+    - `read_concurrency > hard_limit`: `SHED` (`READ_CONCURRENCY_LIMIT`, `retry_after_ms > 0`); `read_concurrency == hard_limit` stays admitted unless another trigger fires.
+    - `TARGET < sojourn_time_p95_ms <= 2 * TARGET`: `DEGRADE_L2` (`CODEL_SOJOURN_EXCEEDED`, `retry_after_ms >= 0`).
+    - `read_p99_amplification > 1.50x`: `DEGRADE_L2` (`READ_P99_AMPLIFICATION`, `retry_after_ms >= 0`).
+    - `1.35x < read_p99_amplification <= 1.50x`: `DEGRADE_L1` (`READ_P99_AMPLIFICATION`, `retry_after_ms = 0`).
+    - `0.70 <= queue_depth_ratio < 0.90` (shared-pool pressure): `DEGRADE_L1` (`WRITE_BACKLOG_HARD_CAP`, `retry_after_ms = 0`).
+    - Otherwise (`sojourn_time_p95_ms <= TARGET`, `read_concurrency <= hard_limit`, `read_p99_amplification <= 1.35x`, `queue_depth_ratio < 0.70`): `ACCEPT` (`NONE`, `retry_after_ms = 0`).
+  - **Reason Precedence (within the winning `decision` tier)**: `WRITE_BACKLOG_HARD_CAP > WAL_CHECKPOINT_LAG > CODEL_SOJOURN_EXCEEDED > READ_CONCURRENCY_LIMIT > READ_P99_AMPLIFICATION > NONE`.
 - **Transport / API Error Mapping**:
   - `ACCEPT`: HTTP `200` / gRPC `OK` (normal execution).
   - `DEGRADE_L1` / `DEGRADE_L2`: HTTP `200` / gRPC `OK` with `X-AIMBA-Degrade-Level` (`L1` / `L2`) and attached `BackpressureSignal` metadata (callers MUST honor `retry_after_ms` when `> 0`).
   - `SHED`: HTTP `429 Too Many Requests` / gRPC `RESOURCE_EXHAUSTED` with `Retry-After` derived from `retry_after_ms` and full `BackpressureSignal` payload (callers MUST apply `I-16` idempotent jittered backoff).
 
 ## 4. Read-Plane Adaptive Concurrency & Tiered Degradation
-- **Adaptive Control**: Uses `Gradient2` concurrency limiting paired with CoDel active queue management (`TARGET = min(5 ms, 0.10 * B_read_p95)`, `INTERVAL = 100 ms`) and interactive snapshot cap `max_read_snapshot_ms <= 2 * B_read_p99`.
+- **Adaptive Control**: Uses `Gradient2` concurrency limiting (`active_gradient2_limit` bounded by `[min_concurrency_limit, max_concurrency_limit]`) paired with CoDel active queue management (`TARGET = min(5 ms, 0.10 * B_read_p95)`, `INTERVAL = 100 ms`) and interactive snapshot cap `max_read_snapshot_ms <= 2 * B_read_p99`.
 - **Tiered Degradation**: `DEGRADE_L1` trims reranking and multi-branch recall depth; `DEGRADE_L2` returns minimal fast lexical recall. Neither tier MAY weaken `I-13` Scope enforcement or `I-20` ForgetFence filtering.
 
 ## 5. Falsifiable Verification Gates (`GATE-SR-DF-01..06`)
 | Gate ID | Scenario | Pass Criterion |
 | --- | --- | --- |
 | `GATE-SR-DF-01` | External `10x` batch write burst | Interactive read P99 amplification `<= 1.50x` against `5 min` steady-state `B_read_p99`; exceeding `1.35x` MUST emit topology-upgrade alert. |
-| `GATE-SR-DF-02` | Deterministic boundary matrix: `queue_depth_ratio` at `0.69` / `0.70` / `0.90` / `1.00` and read `sojourn_time_p95_ms` at `<= TARGET` / `(TARGET, 2 * TARGET]` / `> 2 * TARGET` across `ACCEPT` / `DEGRADE_L1` / `DEGRADE_L2` / `SHED` | `100%` exact `(decision, shed_reason, retry_after_ms, status_code)` match against Section 3 matrix, reason precedence, and coupling invariants across all 4 decisions; at `1.00`, non-forget writes return `SHED` (`HTTP 429` / `RESOURCE_EXHAUSTED`, `shed_reason = WRITE_BACKLOG_HARD_CAP`, `retry_after_ms > 0`) while `I-20` Forget passes `100%`. |
+| `GATE-SR-DF-02` | Full deterministic boundary & joint-arbitration matrix: `queue_depth_ratio` at `0.69` / `0.70` / `0.90` (foreground interactive vs non-critical batch) / `1.00`; `sojourn_time_p95_ms` at `<= TARGET` / `(TARGET, 2 * TARGET]` / `> 2 * TARGET`; `read_concurrency` at `== hard_limit` vs `> hard_limit`; `read_p99_amplification` at `1.35x` / `> 1.35x` / `1.50x` / `> 1.50x`; and simultaneous dual-plane triggers (e.g., write `queue_depth_ratio = 0.80` `DEGRADE_L1` + read `sojourn_time_p95_ms > 2 * TARGET` `SHED`) | `100%` exact `(decision, shed_reason, retry_after_ms, status_code)` match against Section 3 matrix, winning-decision joint arbitration (`SHED` paired with `CODEL_SOJOURN_EXCEEDED`, never a lower-tier trigger), and coupling invariants across `ACCEPT` / `DEGRADE_L1` / `DEGRADE_L2` / `SHED`; at `0.90`, batch writes return `SHED` while foreground interactive writes return `DEGRADE_L1`; at `1.00`, non-forget writes return `SHED` (`HTTP 429` / `RESOURCE_EXHAUSTED`, `shed_reason = WRITE_BACKLOG_HARD_CAP`, `retry_after_ms > 0`) while `I-20` Forget passes `100%`. |
 | `GATE-SR-DF-03` | Interactive read snapshot exceeding `2 * B_read_p99` | Timeout abort + metric emission triggered; `0` long read transactions stalling log-truncation checkpoint. |
 | `GATE-SR-DF-04` | `5x` read concurrency burst under `Gradient2` + CoDel | Queue sojourn P95 stays `<= 2 * TARGET` with zero cascading collapse. |
 | `GATE-SR-DF-05` | `DEGRADE_L1`/`L2` drill with cross-scope & forgotten fixtures | `0` `I-13` Scope leakage and `0` `I-20` forgotten-memory leakage. |
