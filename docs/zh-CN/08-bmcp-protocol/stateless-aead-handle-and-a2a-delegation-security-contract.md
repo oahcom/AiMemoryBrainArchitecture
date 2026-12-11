@@ -60,7 +60,7 @@ document_metadata:
    $$\text{Permit} \iff \text{VerifyChain}(\text{CapToken}, \text{PoP}) \land \text{NotRevoked}(\text{Root/Node/Epoch}) \land \text{PolicyEval}(\text{Principal}, \text{Action}, \text{MemoryResource}, \text{Context})$$
 2. **令牌规格选型：** 入口 IdP 必须（MUST）签发短命根令牌，并根据部署需求在以下两种规格中择一：面向 MCP 工具生态时使用 IETF AAT（`draft-niyikiza-oauth-attenuating-agent-tokens-02`）；需要丰富 Datalog 谓词时使用 Eclipse Biscuit v3.3。两者是可选的替代规格，不要求同时使用。RFC 8693 嵌套 `act` 声明仅具参考性，不得（MUST NOT）作为多跳委派密码学证明。
 3. **离线单调衰减与持有证明：** 每一跳委派必须（MUST）离线单调衰减权限（只减不增），通过 `cnf.jwk` 绑定下游公钥，强制要求 `aat-pop+jwt` 或 DPoP 持有证明（纯 Bearer 令牌必须（MUST）被拒绝），并强制约束 `del_max_depth <= 4`。
-4. **子树精准撤销与 PEP 优先级：** 撤销任一节点 `jti` 或 `revocation_id` 必须（MUST）使其整棵下游委派子树即时失效且不波及兄弟分支。已配置的策略执行适配器（PEP）必须（MUST）实施动态 ABAC（`PII`、`legal_hold`）、授权异常时 fail-closed，且 `forbid` 绝对优先于 `permit`。Cedar PEP 仅为可替换/后续接入目标，在 `CF-013` 闭环前不得（MUST NOT）作为强制前置条件。
+4. **子树精准撤销与 PEP 优先级：** 撤销任一节点 `jti` 或 `revocation_id` 必须（MUST）使其整棵下游委派子树即时失效且不波及兄弟分支。已配置的策略执行适配器（PEP）必须（MUST）实施动态 ABAC（`PII`、`legal_hold`）、授权异常时 fail-closed，且 `forbid` 绝对优先于 `permit`。IETF AAT / Eclipse Biscuit v3.3 × Cedar 双引擎门禁必须（MUST）对所有受保护调用执行 fail-closed 评估，零静默降级。
 
 ## 3. A2ABreak（`arXiv:2609.10871`）11 项协议漏洞免疫矩阵
 

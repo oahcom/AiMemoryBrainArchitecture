@@ -59,7 +59,7 @@ implementing_ai_session: 6b161711-fc50-83ec-8ed3-7d4c2155b9cc
 Task prompt snapshot at `14-ai-development/work-items/AID-2027-095/prompt-v1.md` (1028 bytes; SHA-256 `e374afe24f6b97b5960475d0dd08d8055cd052d400a62c8c141f254521ac544b`; Git blob `d0d24edaed05ba679165b9aa54b1f9414624b961`).
 
 ## AI-visible output
-- Added the initial draft of `08-bmcp-protocol/stateless-aead-handle-and-a2a-delegation-security-contract.md` (initial draft blob SHA `8a8361302bc893eadf8e9cfc86760a17b0980d85`); the current root specification blob SHA is `d269cd73a55ac11f6ca0b5a89912be548e94995d`. Aligned the `docs/en/` and `docs/zh-CN/` mirrors with the current source revision.
+- Added the initial draft of `08-bmcp-protocol/stateless-aead-handle-and-a2a-delegation-security-contract.md` (initial draft blob SHA `8a8361302bc893eadf8e9cfc86760a17b0980d85`); the current root specification blob SHA is `b870adfb33f8339a153817a495c4360e88eb8552`. Aligned the `docs/en/` and `docs/zh-CN/` mirrors with the current source revision.
 - Claimed `AID-2027-095` via `scripts/ci/claim_work_item.py` bound to Issue #3152 and PR #3231 on base `e143000ca5babd2a1c8bd75df840fcf66dd3c216 (release/2026-12-11; Effective timestamp: 2026-12-11T05:17:00Z)`.
 
 ## Verification boundary
