@@ -60,7 +60,7 @@ implementing_ai_session: 9a4c2e71-8d3b-4f6a-9c12-7e5b4a2f8d03
 Captured verbatim in `14-ai-development/work-items/AID-2027-1068/prompt-v1.md` (SHA-256 `e5f965dd52f75ddc237bf169fbb4a9859ae1fd1ce43a771c3e0c02b57113c12f`, 654 bytes, blob `7e38e63f49db7197f6e7790b03a318bdfc179596`).
 
 ## AI-visible output
-- Created 3 bilingual contract files (`07-agent-integration/telemetry-to-event-compilation-mapping-contract.md`, `docs/en/07-agent-integration/telemetry-to-event-compilation-mapping-contract.md`, `docs/zh-CN/07-agent-integration/telemetry-to-event-compilation-mapping-contract.md`) pinned to root blob `691b41cd3c8588f1379847a8cca116aa2b1f35dc` with 1:1:1 RFC 2119 verb parity.
+- Created 3 bilingual contract files (`07-agent-integration/telemetry-to-event-compilation-mapping-contract.md`, `docs/en/07-agent-integration/telemetry-to-event-compilation-mapping-contract.md`, `docs/zh-CN/07-agent-integration/telemetry-to-event-compilation-mapping-contract.md`) pinned to root blob `01c50813ccf52f97d310410c6603018173888680` with 1:1:1 RFC 2119 verb parity.
 - Claimed `AID-2027-1068` atomically and created `manifest.yaml`, `prompt-v1.md`, and `session-evidence.md`.
 
 ## Verification boundary

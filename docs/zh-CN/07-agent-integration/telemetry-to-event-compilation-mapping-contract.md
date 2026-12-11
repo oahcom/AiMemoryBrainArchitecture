@@ -18,7 +18,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: "2026-12-11"
-      last_verification_note: "07-agent-integration/telemetry-to-event-compilation-mapping-contract.md 的简体中文镜像（blob 691b41cd3c8588f1379847a8cca116aa2b1f35dc）；待 Owner 审批。"
+      last_verification_note: "07-agent-integration/telemetry-to-event-compilation-mapping-contract.md 的简体中文镜像（blob 01c50813ccf52f97d310410c6603018173888680）；待 Owner 审批。"
     usage_status: Active
     modification_status: Modified
     supersession:
@@ -89,7 +89,7 @@ document_metadata:
 
 1. **Task State 与快照**：E **MUST**（必须）将 `Task State` 转换作为按 `(scope, producer_id, task_id, idempotency_key | telemetry_id)` 去重的仅追加流接纳，并保留显式前驱链接（`parent_event_id` 与单调 Brain 接纳序）；周期快照 **SHOULD**（应当）支持确定性重放且不覆盖既有转换历史。
 2. **计划修订与撤回**：修订 `Plan Summary` 或将 `Pending Action` 标记为 `cancelled`/`unknown` 时 **MUST**（必须）发射新的仅追加 `planned` 或 `administrative` Event，且 **MUST NOT**（严禁）隐含已执行。
-3. **机械佐证（`extraction-and-normalization.md` §6.2）**：将前瞻信号或 `Outcome` 晋升为 `outcome` / `actual_outcome`（或 `Verified`）**MUST**（必须）同时满足 `GATE-COMP-01` / `AF-04-PLAN-NO-PROMOTE` 全部六条 fail-closed 谓词：(1) `evidence_span` 通过 `CanonicalSourceSpan` 摘要/边界校验且未过期、未遗忘；(2) `scope_refs` 与 `environment_scope_ref` 与候选命题精确匹配；(3) `matched_action_id` 与 `matched_target_ref` 与候选谓词及目标身份确定性匹配；(4) `execution_actor_ref` 为该动作类别与计划主体的 Owner I 授权/委托执行者；(5) `completion_status == succeeded`；(6) `CandidateProposition.plan_anchor_time_utc` 与 `executed_at_utc` 均 **MUST**（必须）源自受信任入站信封（严禁由模型推断），且须独立验证经签名/权威校验的 `causal_plan_binding_id` 在受信任执行关联账本中精确解析到 `proposition_ref`（或根 `EventRef`）以及时间序 `executed_at_utc >= plan_anchor_time_utc`；同一 Agent 会话自证 **MUST NOT**（严禁）构成佐证，任一失败 **MUST**（必须）以 `PLAN_TO_OUTCOME_PROMOTION_REJECTED` fail-closed 拒绝。
+3. **机械佐证（`extraction-and-normalization.md` §6.2）**：将前瞻信号或 `Outcome` 晋升为 `outcome` / `actual_outcome`（或 `Verified`）**MUST**（必须）同时满足 `GATE-COMP-01` / `AF-04-PLAN-NO-PROMOTE` 全部六条 fail-closed 谓词：(1) 具备有效、已解析且摘要验真的 `CandidateProposition.execution_evidence_ref`、受信任的 `ExecutionEvidenceRef.evidence_event_ref`、受允许的 `ExecutionEvidenceRef.evidence_source_kind`，以及通过 `CanonicalSourceSpan` 摘要/边界校验且未过期、未遗忘的 `evidence_span`；(2) `scope_refs` 与 `environment_scope_ref` 与候选命题精确匹配；(3) `matched_action_id` 与 `matched_target_ref` 与候选谓词及目标身份确定性匹配；(4) `execution_actor_ref` 为该动作类别与计划主体的 Owner I 授权/委托执行者；(5) `completion_status == succeeded`；(6) `CandidateProposition.plan_anchor_time_utc` 与 `executed_at_utc` 均 **MUST**（必须）源自受信任入站信封（严禁由模型推断），且须独立验证经签名/权威校验的 `causal_plan_binding_id` 在受信任执行关联账本中精确解析到 `proposition_ref`（或根 `EventRef`）以及时间序 `executed_at_utc >= plan_anchor_time_utc`；同一 Agent 会话自证 **MUST NOT**（严禁）构成佐证，任一失败 **MUST**（必须）以 `PLAN_TO_OUTCOME_PROMOTION_REJECTED` fail-closed 拒绝。
 4. **冲突与 Environment Delta 护栏**：相互冲突的 `Observation` 或 `Outcome` 信号 **MUST**（必须）保留为带显式冲突标记的独立不可变 Event；缺少 `environment_id` 或 `base_state_ref` 的 `Environment Delta` **MUST**（必须）fail-closed 拒绝且 **MUST NOT**（严禁）凭空合成增量；E **MAY**（可以）发射 `Inferred` 冲突注解供下游 B/D 裁决。
 
 ## 5. 确定性 Fail-Closed 负向断言
