@@ -18,7 +18,17 @@ scope: {acceptance_criteria: ['1:1:1 EN/ZH mirror alignment preserved; AID-2027-
 evidence: {implementation: NOT_APPLICABLE, prompt: 14-ai-development/work-items/AID-2027-178/prompt-v1.md, record: 14-ai-development/work-items/AID-2027-178/session-evidence.md, session: 14-ai-development/work-items/AID-2027-178/session-evidence.md}
 documentation: [{blob_sha: f6cfb26c2e4f06c7019482c22265aa0cfc9ced45, path: 09-security-governance/memory-poisoning-taint-lattice-and-i12-isolation-contract.md, relationship: design}, {blob_sha: 2c3195e5023c9a15314821dd0a85286dfedd45d4, path: 09-security-governance/zero-trust-delegation-channel-binding-and-epoch-causality-contract.md, relationship: design}, {blob_sha: a9e40d6b5b5fde1b01c26224e822908cbf71e898, path: docs/en/09-security-governance/memory-poisoning-taint-lattice-and-i12-isolation-contract.md, relationship: design}, {blob_sha: 2645e668f27a01ce071ad45c1b203bcf8df1ce37, path: docs/en/09-security-governance/zero-trust-delegation-channel-binding-and-epoch-causality-contract.md, relationship: design}, {blob_sha: a880e1acc5bc96ca414097170adfb07f65bec54c, path: docs/zh-CN/09-security-governance/memory-poisoning-taint-lattice-and-i12-isolation-contract.md, relationship: design}, {blob_sha: 4221a80231e16c11461d4fc7d92689acf4d97211, path: docs/zh-CN/09-security-governance/zero-trust-delegation-channel-binding-and-epoch-causality-contract.md, relationship: design}, {blob_sha: a85626ac503a72b4ec79b8e61fb0e4759612aaf5, path: 14-ai-development/work-items/AID-2027-178/manifest.yaml, relationship: evidence}, {blob_sha: fcef314cf9877468ce65db03f7c0d026f6f272af, path: 14-ai-development/work-items/AID-2027-178/prompt-v1.md, relationship: reference}, {blob_sha: 90a1572028152980a22b259643fed2d9b8680cff, path: 14-ai-development/work-items/AID-2027-178/session-evidence.md, relationship: evidence}]
 implementation: {files_changed: [], status: NOT_APPLICABLE, summary: Pure architecture specification PR; no Rust code or runtime behavior changes., tests: [Local check_bilingual_docs.py and scripts.governance.session_evidence.validate.]}
-session_evidence: [{executed_prompt_bytes: 568, executed_prompt_provenance: VERIFIED, executed_prompt_sha256: dac870dad2ff14eb5082c8301042aa232f01303031dbfa368bc53e253c68bba2, executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-178/prompt-v1.md, implementing_ai_session: a1fd9a7b-236c-4c8f-b515-bf0169783532, issue_refs: ['#1872'], role: 'Worker session for PR #3503 (#3331, #3332) AID-2027-178 provenance registration.', session_evidence_ref: 14-ai-development/work-items/AID-2027-178/session-evidence.md, session_reference_status: RECORDED}]
+session_evidence:
+  - role: 'Worker session for PR #3503 (#3331, #3332) AID-2027-178 provenance registration.'
+    executed_prompt_bytes: 568
+    executed_prompt_provenance: VERIFIED
+    executed_prompt_sha256: dac870dad2ff14eb5082c8301042aa232f01303031dbfa368bc53e253c68bba2
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-178/prompt-v1.md
+    implementing_ai_session: a1fd9a7b-236c-4c8f-b515-bf0169783532
+    issue_refs:
+    - '#1872'
+    session_evidence_ref: 14-ai-development/work-items/AID-2027-178/session-evidence.md
+    session_reference_status: RECORDED
 prompt_file: 14-ai-development/work-items/AID-2027-178/prompt-v1.md
 prompt_sha256: dac870dad2ff14eb5082c8301042aa232f01303031dbfa368bc53e253c68bba2
 prompt_bytes: 568
