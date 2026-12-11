@@ -130,7 +130,7 @@ An Issuer is accepted only when its trust configuration is active for the releva
 
 Issuer trust is explicit and non-transitive by default.
 
-Key rollover requires explicit key identifiers, registered versions, a bounded overlap/grace window, immediate revocation precedence and auditability; an old key is rejected after that boundary.
+Key rollover requires explicit key identifiers, registered versions, a bounded overlap/grace window, immediate revocation precedence and auditability; an unrevoked old/grace key MUST NOT sign, issue, or authorize new live protected requests and MAY be used strictly for offline read-only historical archive/recovery replay inside the registered grace boundary with an authenticated, integrity-bound historical timestamp covered by `not_before`/`not_after` (aligning with [di-authority-proof-envelope-and-key-rotation-contract.md](di-authority-proof-envelope-and-key-rotation-contract.md) §5), ending unconditionally at the registered grace boundary.
 
 The following conditions MUST fail closed:
 
