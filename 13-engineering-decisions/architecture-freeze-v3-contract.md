@@ -155,6 +155,8 @@ Phase 1 BMCP 仅开放只读能力。BMCP 写入、多 Agent Principal Registry 
 ### 冻结决策一：架构治理范围
 架构治理覆盖 **全部 14 个 workspace crates + `benchmarks/brain-bench`**，而不是仅覆盖 9 个 storage/runtime crates。
 
+> **纯架构边界与三方 SSOT 对齐（`FC-3` / `C-DEC-007`）**：依据 `ARCHITECTURE_ROADMAP.md` §0/§1.4（`FC-3`）与 `13-engineering-decisions/decision-register.md` §5.1（`C-DEC-007`）及 §5.3（`OD-01`–`OD-04`），上述 14 个物理 workspace crates（按四逻辑支柱映射至 12 个职责 crate + `brain-cli` 装配入口）与 `benchmarks/brain-bench` 仅构成 Phase 1 参考 Rust 工作区清点口径，`crates/**` 对纯架构逻辑分层具有零架构权威。
+
 ### 冻结决策二：领域纯值对象的唯一归属
 以下领域纯值对象唯一归属于 `memory-domain`（`L0`）：
 
