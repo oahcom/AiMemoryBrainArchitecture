@@ -14,7 +14,7 @@ document_metadata:
       approval_applicability: "Not-Applicable-To-Current-Version"
       evidence_reference:
         - "Issue #1159"
-        - "14-ai-development/work-items/AID-2027-1062/session-evidence.md"
+        - "14-ai-development/work-items/AID-2027-1065/session-evidence.md"
       revocation: null
     evidence_verification:
       verification_status: "Unverified"
@@ -51,7 +51,7 @@ document_metadata:
 
 # Relation Revision Identity and Exact Historical Reference Contract
 
-- Work Item: `AID-2027-1062` (Issue `#1159`, Owner Decision `D-1`, Frame `#1099`)
+- Work Item: `AID-2027-1065` (Issue `#1159`, Owner Decision `D-1`, Frame `#1099`)
 - Owner: B — Domain Model Architect
 - Status: PROPOSED — pure domain-model architecture specification; no Rust code or DDL change authorized
 - Baseline: `6981b9e68e08f44008cd4b823d2a2f4e0d14cde4`
