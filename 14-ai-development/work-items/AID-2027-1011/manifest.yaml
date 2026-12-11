@@ -1,0 +1,118 @@
+work_item_id: AID-2027-1011
+title: "Restore immutable v1 prompts, migrate v2, modularize doc gates, and add fail-closed prompt-snapshot DM-01 exemption (PR #3952, Closes #3951)"
+class: DOC
+risk: UNASSESSED
+risk_rationale: "Governance documentation and Python gate modularization / fail-closed prompt-snapshot.baseline DM-01 exemption for PR #3952 (Closes #3951); zero crates/** changes."
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: "User-authorized AI-assisted authoring of PR #3952 and AID-2027-1011 provenance bundle."
+date: "2026-12-12"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: release/2026-12-11
+base_commit_sha: "5a90c237461a029f376342a98040eaf6b5ee104d"
+pull_request: 3952
+scope:
+  objective: "Fix PR #3945 R1 compliance defects and PR #3952 P1 findings with bound AID-2027-1011 Session Evidence."
+  in_scope:
+    - "00-governance/architecture-document-management-policy.md"
+    - "00-governance/document-scope-registry.yaml"
+    - "14-ai-development/OPENCODE-AGENT-GUARDRAILS-001.en.md"
+    - "14-ai-development/OPENCODE-AGENT-GUARDRAILS-001.zh-CN.md"
+    - "14-ai-development/prompts/global/gemini-l0-orchestrator-contract-v1.en.md"
+    - "14-ai-development/prompts/global/gemini-l0-orchestrator-contract-v1.zh-CN.md"
+    - "14-ai-development/prompts/global/gemini-l0-orchestrator-contract-v2.en.md"
+    - "14-ai-development/prompts/global/gemini-l0-orchestrator-contract-v2.zh-CN.md"
+    - "scripts/check_bilingual_docs.py"
+    - "scripts/bilingual_docs/__init__.py"
+    - "scripts/bilingual_docs/_facade.py"
+    - "scripts/bilingual_docs/baseline.py"
+    - "scripts/bilingual_docs/declarations.py"
+    - "scripts/bilingual_docs/git_history.py"
+    - "scripts/bilingual_docs/pairing.py"
+    - "scripts/check_document_management.py"
+    - "scripts/document_management/__init__.py"
+    - "scripts/document_management/_facade.py"
+    - "scripts/document_management/collection.py"
+    - "scripts/document_management/constants.py"
+    - "scripts/document_management/relations.py"
+    - "scripts/document_management/schema_check.py"
+    - "scripts/document_management/scope_registry.py"
+    - "scripts/document_management/yaml_parser.py"
+    - "scripts/test_doc_mgmt_prompt_snapshot.py"
+    - "14-ai-development/work-items/AID-2027-1011/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-1011/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-1011/session-evidence.md"
+  out_of_scope:
+    - "Modifying crates/** or altering v1 prompt bytes relative to origin/main."
+  acceptance_criteria:
+    - "All new/modified files < 1,000 lines; 0 crates/** changes; 0 DM-01 errors on restored v1 prompts; Repository hygiene and Session Evidence gates pass."
+evidence:
+  record: "14-ai-development/work-items/AID-2027-1011/session-evidence.md"
+  prompt: "14-ai-development/work-items/AID-2027-1011/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2027-1011/session-evidence.md"
+  implementation: NOT_APPLICABLE
+documentation:
+  - path: "00-governance/architecture-document-management-policy.md"
+    relationship: design
+    blob_sha: "b6c3c59f00a71f38893632c8e501c34eebd70e31"
+  - path: "14-ai-development/OPENCODE-AGENT-GUARDRAILS-001.en.md"
+    relationship: design
+    blob_sha: "1e7a4e9b1239f49b504c5d4ad0e9551c8b24daf3"
+  - path: "14-ai-development/OPENCODE-AGENT-GUARDRAILS-001.zh-CN.md"
+    relationship: design
+    blob_sha: "8005045adb3bd27cc9b82ab71d167cee74d4fc1a"
+  - path: "14-ai-development/prompts/global/gemini-l0-orchestrator-contract-v2.en.md"
+    relationship: design
+    blob_sha: "4e0a88b6aeda79e7f3e0142d3d26282b21c41105"
+  - path: "14-ai-development/prompts/global/gemini-l0-orchestrator-contract-v2.zh-CN.md"
+    relationship: design
+    blob_sha: "fee89b7ce49849cd78718a772a97263982b3b4ab"
+  - path: "14-ai-development/work-items/AID-2027-1011/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-1011/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-1011/session-evidence.md"
+    relationship: evidence
+implementation:
+  status: NOT_APPLICABLE
+  summary: "Governance documentation and Python gate scripts only; no Rust code or runtime behavior changes."
+  files_changed: []
+  tests:
+    - "python3 scripts/test_check_bilingual_docs.py"
+    - "python3 scripts/test_check_document_management.py"
+    - "python3 -m unittest scripts/test_doc_mgmt_prompt_snapshot.py"
+    - "python3 scripts/check_document_management.py --require-changed origin/release/2026-12-11"
+session_evidence:
+  - role: "Worker session for PR #3952 (Closes #3951; legacy umbrella #1867) AID-2027-1011 provenance registration."
+    issue_refs:
+      - "#1867"
+    implementing_ai_session: "49384e80-95df-4fd3-b80e-36635feb1ca8"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-1011/prompt-v1.md"
+    executed_prompt_sha256: "cf2dd2ce9fc412af620a4b38c05b44204d737fd41686321f90f38c8dd9eacc6a"
+    executed_prompt_bytes: 1128
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-1011/session-evidence.md"
+prompt_file: "14-ai-development/work-items/AID-2027-1011/prompt-v1.md"
+prompt_sha256: "cf2dd2ce9fc412af620a4b38c05b44204d737fd41686321f90f38c8dd9eacc6a"
+prompt_bytes: 1128
+prompt_file_blob_sha: "e6be323c682ab8422122ae06847b66200cda40f4"
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "49384e80-95df-4fd3-b80e-36635feb1ca8"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-1011/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-1011/prompt-v1.md"
+  blocker_reason: "Remote CI completion and Owner acceptance remain pending."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

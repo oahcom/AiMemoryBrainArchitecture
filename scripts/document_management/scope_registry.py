@@ -28,6 +28,7 @@ from .constants import (  # noqa: E402
     HISTORICAL_ARCHIVE_INCLUDE,
     HISTORICAL_ARCHIVE_SCOPE,
     HISTORICAL_ARCHIVE_VERSION,
+    PROMPT_SNAPSHOT_SCOPE,
     REGISTRY_VERSION,
     SCHEMA_FILE,
     SCOPE_FIELDS,
@@ -596,6 +597,72 @@ def historical_archive_path(rel: str) -> bool:
             for pattern in HISTORICAL_ARCHIVE_INCLUDE
         )
     )
+
+
+def prompt_snapshot_members(
+    root: Path, targets: list[Path] | None = None,
+) -> set[str]:
+    """Return validated prompt-snapshot.baseline members for the DM-01 decision.
+
+    Fail-closed: if the registry or prompt-snapshot declaration is missing or
+    invalid, return an empty set so no DM-01 exemption is granted.
+    """
+    try:
+        loaded = registry(root)
+    except SystemExit:
+        return set()
+    if not isinstance(loaded, dict):
+        return set()
+    scopes = loaded.get(CATEGORIZED_KEY)
+    if not isinstance(scopes, dict):
+        return set()
+    node = scopes.get(PROMPT_SNAPSHOT_SCOPE)
+    if not isinstance(node, dict):
+        return set()
+    if any(key not in SCOPE_FIELDS for key in node):
+        return set()
+    recorded = scope_baseline(node)
+    if recorded is None or recorded[0] != "paths":
+        return set()
+    baseline_paths = recorded[1]
+    if len(baseline_paths) != len(set(baseline_paths)):
+        return set()
+    include = node.get("include")
+    exclude = node.get("exclude")
+    if exclude is None:
+        exclude = []
+    if not isinstance(include, list) or not include or not all(isinstance(p, str) for p in include):
+        return set()
+    if not isinstance(exclude, list) or not all(isinstance(p, str) for p in exclude):
+        return set()
+    patterns = list(include) + list(exclude)
+    if any(p.startswith("/") or ".." in p.split("/") for p in patterns):
+        return set()
+    if any(p.startswith(("docs/en/", "docs/zh-CN/")) for p in include):
+        return set()
+    for field in ("reason", "reason_zh"):
+        text_val = str(node.get(field) or "")
+        if not text_val.strip() or COUNT_CLAIM_RE.findall(text_val):
+            return set()
+    if targets is None:
+        targets, _ = collect_governed(root)
+    baseline_set = set(baseline_paths)
+    members: set[str] = set()
+    for path in targets:
+        try:
+            rel = path.relative_to(root).as_posix()
+        except ValueError:
+            continue
+        if (
+            rel in baseline_set
+            and path.is_file()
+            and inside_repo(root, rel)
+            and not rel.startswith(("docs/en/", "docs/zh-CN/"))
+            and any(fnmatchcase(rel, p) for p in include)
+            and not any(fnmatchcase(rel, p) for p in exclude)
+        ):
+            members.add(rel)
+    return members
 
 
 def historical_archive_members(

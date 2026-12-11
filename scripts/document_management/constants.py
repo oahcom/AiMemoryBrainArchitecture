@@ -121,6 +121,7 @@ SCOPE_FIELDS = {"baseline", "include", "exclude", "reason", "reason_zh"}
 # The predicate is executable code; the registry only names the identifier and
 # version, so an unimplemented version cannot be adopted by editing YAML.
 HISTORICAL_ARCHIVE_SCOPE = "historical-archive"
+PROMPT_SNAPSHOT_SCOPE = "prompt-snapshot"
 HISTORICAL_ARCHIVE_VERSION = "1"
 
 HISTORICAL_ARCHIVE_INCLUDE = (

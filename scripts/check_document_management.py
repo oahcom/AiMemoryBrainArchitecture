@@ -213,6 +213,7 @@ from document_management.scope_registry import (  # noqa: E402, F401
     historical_archive_members,
     historical_archive_path,
     pin_categorized_scopes,
+    prompt_snapshot_members,
     scope_baseline,
     steward_baseline_errors,
 )
@@ -384,6 +385,7 @@ def main() -> int:
         root, targets
     )
     errors.extend(historical_scope_errors)
+    prompt_snapshot_set = prompt_snapshot_members(root, targets)
 
     notes: list[str] = []
     unanswerable: list[str] = []
@@ -436,7 +438,7 @@ def main() -> int:
             archive_dm01_exempt = (
                 incremental
                 and not args.strict
-                and rel in historical_members
+                and (rel in historical_members or rel in prompt_snapshot_set)
             )
             if not archive_dm01_exempt and (rel in required or args.strict):
                 errors.append(f"DM-01 missing {GOVERNED_ENTRY} block: {rel}")
