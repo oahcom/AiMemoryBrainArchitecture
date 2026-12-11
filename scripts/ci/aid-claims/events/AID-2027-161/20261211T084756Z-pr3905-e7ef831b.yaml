@@ -1,0 +1,12 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261211T084756Z-pr3905-e7ef831b
+work_item_id: AID-2027-161
+actor: oahcom
+created_at: '2026-12-11T08:47:56Z'
+reason: 'Rollup PR #3905 absorbs closed predecessor PR claim (Track CH27)'
+related_pr: 3905
+claim_ref_sha: 2e3fb633a349dc4017fb79e79ee876f83af35ce4
+issue_number: null
+source_branch: arch/3043-stage2-workflow-topology-decouple
+repository: oahcom/AiMemoryBrainArchitecture
