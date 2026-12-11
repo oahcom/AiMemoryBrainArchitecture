@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2027-1061
+status: CLAIMED
+
+claim:
+  principal: oahcom0831-design
+  actor: oahcom0831-design
+  issue_number: 3220
+  pull_request_number: null
+  source_branch: docs/issue-3220-security-doc-baseline-sync
+  created_at: "2026-12-11T18:24:24Z"
+  expires_at: "2026-12-25T18:24:24Z"
+  nonce: "a2e32563057c8b5765a4c0faa7f0ba4e"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2027-1061/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2027-1061
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
