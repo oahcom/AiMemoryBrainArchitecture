@@ -50,9 +50,9 @@ document_metadata:
 # FTS5 物理擦除、分词版本锁与合规闭环契约（`SR19-06`）
 
 - 源规范：[根级完整规范文档](../../../10-storage-consistency/fts5-physical-erasure-tokenization-and-conformance-contract.md)
-- 源文件版本：6a41280bf229513add93d673de0b654d4909b498
+- 源文件版本：a19a0995471763c650d3ac89806e6807579afb11
 - 英文对应：[FTS5 Physical Erasure, Tokenization Version Lock, and Conformance Contract](../../en/10-storage-consistency/fts5-physical-erasure-tokenization-and-conformance-contract.md)
-- 状态：`Under-Review` / `Unverified`（面向 Issue `#3460` / `SR19-06` 的 Stage-1 Pure-Arch 规范契约；绑定既有 `I-13`、`I-16`、`I-20`、`I-22` 与 `GOV-DOC-001`/`002`，严禁新增 `I-25`）。
+- 状态：`Under-Review` / `Unverified`（面向 Issue `#3460` / `SR19-06` 的 Stage-1 Pure-Arch 规范契约；绑定既有 `I-13`、`I-16`、`I-20`、`I-22` 与 `GOV-DOC-001`/`002`，严禁新增超越 `I-24` 的顶层不变量）。
 
 ## 1. 外部内容模式与 `SQLite >= 3.54.0` 运行时下限
 

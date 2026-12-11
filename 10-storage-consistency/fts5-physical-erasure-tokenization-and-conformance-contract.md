@@ -50,7 +50,7 @@ document_metadata:
 # FTS5 Physical Erasure, Tokenization Version Lock, and Conformance Contract (`SR19-06`)
 
 > **Status**: `Under-Review` / `Unverified` (Pure-Architecture Stage-1 Normative Contract for Issue `#3460` / `SR19-06`)
-> **Authority & Boundaries**: Complements `10-storage-consistency/storage-physical-consistency-contract.md` (deferred Stage-2 back-link for zero file collision) and builds on `SR18-04` (`#3442` SQLite WAL/fsync durability). Strictly binds to canonical invariants `I-13`, `I-16`, `I-20`, `I-22`, and `GOV-DOC-001`/`GOV-DOC-002`; does **not** introduce `I-25`.
+> **Authority & Boundaries**: Complements `10-storage-consistency/storage-physical-consistency-contract.md` (deferred Stage-2 back-link for zero file collision) and builds on `SR18-04` (`#3442` SQLite WAL/fsync durability). Strictly binds to canonical invariants `I-13`, `I-16`, `I-20`, `I-22`, and `GOV-DOC-001`/`GOV-DOC-002`; does **not** introduce new top-level invariants beyond `I-24`.
 
 ## 1. External-Content Mode & Runtime Floor (`SQLite >= 3.54.0`)
 
