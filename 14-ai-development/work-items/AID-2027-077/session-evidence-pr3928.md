@@ -58,7 +58,8 @@ AI-assisted maintenance follow-up on PR `#3928` (`maint/aid-2027-077-manifest-ex
 
 ## Session identity
 
-- `implementing_ai_session`: `gemini-agent/c_632c7919ab8ae7fa` (`session_reference_status: RECORDED`)
+implementing_ai_session: 2e1f53cf-b687-47ba-b849-9d2b562e964c
+session_reference_status: RECORDED
 - `implementation_identity`: `AI-assisted maintenance update on PR #3928; local operator applied and verified`
 
 ## Actual AI input
