@@ -23,7 +23,7 @@ document_metadata:
     usage_status: "Active"
     modification_status: "Modified"
     supersession:
-      supersedes: 
+      supersedes:
         - "02-domain-model/phase-2-domain-extension.md"
       supersession_reason: "Supersedes frozen historical-archive document 02-domain-model/phase-2-domain-extension.md with the updated domain extension boundary specification from PR #3078 per GOV-DOC-002."
       effective_date: "2026-12-10"
@@ -134,13 +134,13 @@ An item may leave the Candidate Decision Zone only after its responsible Owner(s
 
 **Fact** is an independently identifiable governed Attestation. It is neither a Claim with higher confidence nor a synonym for Verified Claim.
 
-**FactRevision** is an immutable revision of that Attestation. It binds exact FactRef and FactRevisionRef; exact ClaimRevisionRef values; exact EvidenceRef and ProvenanceRef values; ScopeRef; valid-time and recorded/commit-time references; Attestor reference; exact Attestation Method identifier/version; I AuthorizationDecisionRef; outcome, rationale and correction/revocation lineage.
+**FactRevision** is an immutable revision of that Attestation. It binds exact FactRef and FactRevisionRef; exact ClaimRevisionRef values; exact EvidenceLinkRef and ProvenanceRef values (reaching EvidenceRef exclusively through EvidenceLink; any direct EvidenceRef field is migration-only, non-authoritative legacy data); ScopeRef; valid-time and recorded/commit-time references; Attestor reference; exact Attestation Method identifier/version; I AuthorizationDecisionRef; outcome, rationale and correction/revocation lineage.
 
 **Invariants (testable):**
 
 - FactRef and FactRevisionRef are distinct from ClaimRef and ClaimRevisionRef.
 - Every FactRevision pins one or more exact ClaimRevisionRef values; it never follows a Claim's current head. The plural set is required by `domain-model-overview.md` §8.1, item 3 (Shared Fact visibility): "A FactRevision linked to multiple ClaimRevisions may remain visible only if every disclosed dependency is independently authorized and not suppressed by an applicable Forget decision." Empty sets are rejected by `FactRevision::validate`.
-- Every FactRevision pins exact EvidenceRef and ProvenanceRef values and one Scope identity.
+- Every FactRevision pins exact EvidenceLinkRef and ProvenanceRef values and one Scope identity; FactRevision does not own direct authoritative EvidenceRef fields (any direct EvidenceRef field is migration-only, non-authoritative legacy data per `core-entities.md` §5A and `relationships-and-provenance.md` §5A).
 - Confidence alone and Verified status alone cannot create a Fact.
 - Correction, withdrawal or reassessment appends a FactRevision; prior revisions are not overwritten.
 - A FactRevision with missing or unresolved required authorization reference is not eligible for accepted canonical publication.
@@ -195,14 +195,14 @@ Evidence remains source material or an observation that supports, refutes, quali
 **Invariants (testable):**
 
 - Every Evidence has one stable EvidenceRef, one typed source reference, at least one ScopeRef and a recorded-at value.
-- Evidence role is explicit and limited to supports, refutes, qualifies or context-only.
+- Evidential role is owned exclusively by `EvidenceLink.role` relative to its exact target revision (using the governed `EvidenceLink` role vocabulary, including `supporting`, `contradicting`, `contextual`, and `context_only`); the `Evidence` record itself MUST NOT own a target-specific evidential role (per `core-entities.md` §8, `relationships-and-provenance.md` §4, and `epistemic-and-temporal-semantics.md` §4.1).
 - Evidence is not a confidence score or a Provenance record.
 - A mutable external URL alone is not durable retained evidence.
 - Source payload unavailable/restricted/forgotten is represented explicitly; missing content is never reconstructed or fabricated.
 - Evidence visibility is independently authorized and may be narrower than the associated Memory or Claim.
 - Evidence additions do not change Claim identity; they create a ClaimRevision when the assertion's evidence state changes.
 
-**Relationship to Phase 1:** Evidence is extended in place. Existing EvidenceRole variants remain semantically valid.
+**Relationship to Phase 1:** Evidence is extended in place as a source-level record. Any historical Phase 1 `Evidence`-level `EvidenceRole` field is migration-only, non-authoritative legacy data per `core-entities.md` §8 and `relationships-and-provenance.md` §4; authoritative evidential roles live exclusively on `EvidenceLink.role`.
 
 **PENDING CROSS-OWNER DECISION:** I owns access/authorization and privacy classification for protected source payloads. D owns canonical retention and Forget dependency handling. B does not define either policy.
 
@@ -282,7 +282,7 @@ The baseline `crates/memory-domain/src/lib.rs` is 679 lines with 13 unit tests. 
 | `MemoryVersion.claims` and `MemoryVersion::validate` | Replace or version the embedded Claim snapshot representation with exact immutable ClaimRevision references/snapshots; coordinate canonical persistence with D |
 | `Entity` struct | Add identity status, aliases, scoped external identifiers, identity evidence and merge/split lineage |
 | `Relation` struct | Replace untyped endpoint IDs with typed references; add directionality, qualifiers, valid time, epistemic/lifecycle state and Evidence references |
-| `Evidence` and `EvidenceRole` | Add kind, typed source, locator, observed/recorded times, collector, integrity and availability |
+| `Evidence` and `EvidenceLink.role` | Add kind, typed source, locator, observed/recorded times, collector, integrity and availability on `Evidence`; enforce authoritative evidential role exclusively on `EvidenceLink.role` (retaining legacy `EvidenceRole` only as non-authoritative migration data) |
 | `Provenance` and `MemorySource` | Add typed target/source edges, derivation method/version, input digests, parent lineage and explicit unavailability |
 | `TimeValue` and `TemporalRef` | Add precision/timezone/certainty/source phrase and explicit valid-time representation without conflating recorded time |
 | `DomainError` | Add deterministic errors for invalid typed references, revision parent/identity mismatch, invalid relation endpoints, ambiguous identity classification and incomplete lineage |
@@ -298,12 +298,12 @@ The eventual implementation must provide deterministic tests for at least:
 - DM2-02: invalid/mismatched revision parent rejected; accepted revisions are immutable.
 - DM2-03: all CI-01–CI-13 classification vectors produce the specified NEW_CLAIM/NEW_REVISION outcome.
 - DM2-04: exact ClaimRevisionRef resolution; no current-head substitution.
-- DM2-05: Fact and Claim identities are distinct; each FactRevision pins one or more exact immutable ClaimRevisionRef values, together with its Evidence and Provenance references.
+- DM2-05: Fact and Claim identities are distinct; each FactRevision pins one or more exact immutable ClaimRevisionRef values, together with its EvidenceLinkRef and Provenance references.
 - DM2-06: missing or invalid I authorization reference prevents Fact publication (after I decision is frozen).
 - DM2-07: Entity label alias does not merge identity; referent change requires new identity and lineage.
 - DM2-08: invalid typed Relation endpoint and unregistered relation type are rejected.
 - DM2-09: Relation time/scope/lifecycle dimensions remain independent.
-- DM2-10: Evidence role, availability and source scope are enforced independently.
+- DM2-10: `EvidenceLink.role`, Evidence availability, and source scope are enforced independently.
 - DM2-11: Provenance source/version lineage or explicit unavailable reason is mandatory.
 - DM2-12: common source ancestry is not counted as independent Evidence.
 - DM2-13: unknown/approximate time is not promoted to exact or timeless validity.

@@ -24,7 +24,7 @@ document_metadata:
     usage_status: "Active"
     modification_status: "Modified"
     supersession:
-      supersedes: 
+      supersedes:
         - "04-memory-compiler/phase-1-event-store-contract.md"
       supersession_reason: "Supersedes frozen historical-archive document 04-memory-compiler/phase-1-event-store-contract.md with the updated Event Store contract from PR #3183 per GOV-DOC-002."
       effective_date: "2026-12-10"
@@ -73,7 +73,7 @@ The ingress lifecycle comprises **4 progression states** on the happy path and *
 
 ### 2.1 State Definitions
 
-1. **`RECEIVED`**: Authenticated ingress request has passed envelope schema and Scope authorization checks and entered the Event Store ingress boundary.
+1. **`RECEIVED`**: Authenticated ingress request has passed envelope schema validation and entered the Event Store ingress boundary, prior to Scope authorization.
 2. **`DEDUP_CHECKED`**: Inside a single serializable write transaction, the store has evaluated `(producer_actor_ref, idempotency_key)` against the active idempotency ledger, Forget/Tombstone index, and both retention coordinates.
 3. **`DURABLY_APPENDED`**: The event envelope, payload reference/digest, receipt record, initial `Pending` processing state, compile-intent outbox row, and gap-free `commit_watermark` have been durably committed in the same transaction.
 4. **`RECEIPT_ISSUED`**: The deterministic `AcceptedReceipt` bound to the committed event and `commit_watermark` has been serialized and returned to the caller.

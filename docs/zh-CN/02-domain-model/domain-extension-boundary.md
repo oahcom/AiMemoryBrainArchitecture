@@ -133,13 +133,13 @@ Phase 1 边界是 `phase-1-domain-model-freeze.md` 中有明确范围的领域�
 
 **Fact** 是具有独立身份、受治理的 Attestation。它既不是高 Confidence 的 Claim，也不是 Verified Claim 的同义词。
 
-**FactRevision** 是该 Attestation 的不可变修订。它绑定精确 FactRef 和 FactRevisionRef；精确 ClaimRevisionRef 集合；精确 EvidenceRef 和 ProvenanceRef 集合；ScopeRef；valid-time 与 recorded/commit-time 引用；Attestor 引用；精确 Attestation Method 标识/版本；I AuthorizationDecisionRef；结果、理由及更正/撤销血缘。
+**FactRevision** 是该 Attestation 的不可变修订。它绑定精确 FactRef 和 FactRevisionRef；精确 ClaimRevisionRef 集合；精确 EvidenceLinkRef 和 ProvenanceRef 集合（EvidenceRef 仅通过 EvidenceLink 可达；任何直接 EvidenceRef 字段均为仅用于迁移的非权威历史数据）；ScopeRef；valid-time 与 recorded/commit-time 引用；Attestor 引用；精确 Attestation Method 标识/版本；I AuthorizationDecisionRef；结果、理由及更正/撤销血缘。
 
 **不变量（可测试）：**
 
 - FactRef、FactRevisionRef 与 ClaimRef、ClaimRevisionRef 相互独立。
 - 每个 FactRevision 固定一个或多个精确 ClaimRevisionRef；不得跟随 Claim 当前 Head。采用多值集合是因为 `domain-model-overview.md` §8.1 第 3 项（Shared Fact visibility） 明确写道：“A FactRevision linked to multiple ClaimRevisions may remain visible only if every disclosed dependency is independently authorized and not suppressed by an applicable Forget decision.” 空集合由 `FactRevision::validate` 拒绝。
-- 每个 FactRevision 固定精确 EvidenceRef、ProvenanceRef 和一个 Scope 身份。
+- 每个 FactRevision 固定精确 EvidenceLinkRef、ProvenanceRef 和一个 Scope 身份；FactRevision 不拥有直接的权威 EvidenceRef 字段（依据 `core-entities.md` §5A 与 `relationships-and-provenance.md` §5A，任何直接 EvidenceRef 字段均为仅用于迁移的非权威历史数据）。
 - Confidence 单独存在以及 Verified 状态单独存在均不得创建 Fact。
 - 更正、撤回或重新评估必须追加 FactRevision；不得覆盖历史 Revision。
 - 缺少必需授权引用或授权引用未解析的 FactRevision，不具备被接受并规范发布的资格。
@@ -194,14 +194,14 @@ Evidence 仍是支持、反驳、限定或提供上下文的来源材料/观察�
 **不变量（可测试）：**
 
 - 每个 Evidence 具有一个稳定 EvidenceRef、一个类型化来源引用、至少一个 ScopeRef 和记录时间。
-- Evidence 角色必须明确，且仅限 supports、refutes、qualifies 或 context-only。
+- 证据角色由 `EvidenceLink.role` 相对于其精确目标修订独占拥有（遵循受治理的 `EvidenceLink` 角色词汇表，包括 `supporting`、`contradicting`、`contextual` 与 `context_only`）；`Evidence` 记录本身严禁（MUST NOT）拥有面向特定目标的证据角色（依据 `core-entities.md` §8、`relationships-and-provenance.md` §4 与 `epistemic-and-temporal-semantics.md` §4.1）。
 - Evidence 不是 Confidence 分数，也不是 Provenance 记录。
 - 仅有可变外部 URL 不构成持久保留的 Evidence。
 - 来源 Payload 不可用/受限/已遗忘时必须显式表示；不得重建或伪造缺失内容。
 - Evidence 可见性必须独立授权，且可以比关联 Memory 或 Claim 更窄。
 - 新增 Evidence 不改变 Claim 身份；当断言的 Evidence 状态发生变化时，应创建 ClaimRevision。
 
-**与 Phase 1 的关系：** 在语义层面扩展现有 Evidence。现有 EvidenceRole 变体仍然有效。
+**与 Phase 1 的关系：** 在语义层面将现有 Evidence 扩展为来源级记录。依据 `core-entities.md` §8 与 `relationships-and-provenance.md` §4，任何历史 Phase 1 的 `Evidence` 级 `EvidenceRole` 字段均仅为非权威迁移遗留数据；权威证据角色完全归属于 `EvidenceLink.role`。
 
 **PENDING CROSS-OWNER DECISION：** I 拥有受保护来源 Payload 的访问/授权及隐私分类。D 拥有规范保留和 Forget 依赖处理。B 不定义这两类策略。
 
@@ -281,7 +281,7 @@ ScopeRef 仍是领域适用范围/命名空间引用，不是授权 Grant。OPEN
 | `MemoryVersion.claims` 与 `MemoryVersion::validate` | 用精确不可变 ClaimRevision 引用/快照替换或版本化嵌入 Claim 快照表示；与 D 协调规范持久化 |
 | `Entity` 结构体 | 增加 identity status、aliases、带 Scope 的外部标识符、identity Evidence 和 merge/split 血缘 |
 | `Relation` 结构体 | 将非类型化端点 ID 替换为类型化引用；增加 directionality、qualifiers、valid time、epistemic/lifecycle state 和 Evidence 引用 |
-| `Evidence` 与 `EvidenceRole` | 增加 kind、类型化来源、locator、观察/记录时间、collector、integrity 和 availability |
+| `Evidence` 与 `EvidenceLink.role` | 在 `Evidence` 上增加 kind、类型化来源、locator、观察/记录时间、collector、integrity 和 availability；将权威证据角色独占收敛至 `EvidenceLink.role`（历史 `EvidenceRole` 仅保留为非权威迁移数据） |
 | `Provenance` 与 `MemorySource` | 增加类型化 target/source edges、派生 method/version、输入 Digest、parent lineage 和显式不可用状态 |
 | `TimeValue` 与 `TemporalRef` | 增加 precision/timezone/certainty/source phrase 和显式 valid-time 表示，不与 recorded time 混淆 |
 | `DomainError` | 增加类型化引用错误、Revision parent/identity 不匹配、Relation endpoint 无效、身份分类歧义和血缘不完整等确定性错误 |
@@ -297,12 +297,12 @@ ScopeRef 仍是领域适用范围/命名空间引用，不是授权 Grant。OPEN
 - DM2-02：无效/不匹配的 Revision parent 被拒绝；已接受 Revision 不可变。
 - DM2-03：所有 CI-01–CI-13 分类向量产生规定的 NEW_CLAIM/NEW_REVISION 结果。
 - DM2-04：精确 ClaimRevisionRef 解析；禁止替换为当前 Head。
-- DM2-05：Fact 与 Claim 身份不同；每个 FactRevision 固定一个或多个精确、不可变的 ClaimRevisionRef，以及其 Evidence 和 Provenance 引用。
+- DM2-05：Fact 与 Claim 身份不同；每个 FactRevision 固定一个或多个精确、不可变的 ClaimRevisionRef，以及其 EvidenceLinkRef 和 Provenance 引用。
 - DM2-06：缺失或无效的 I 授权引用阻止 Fact 发布（I 决策冻结之后）。
 - DM2-07：Entity label/alias 不会合并身份；指代对象变化要求新身份和血缘。
 - DM2-08：无效类型化 Relation endpoint 和未注册 Relation 类型被拒绝。
 - DM2-09：Relation 的时间/Scope/lifecycle 维度保持独立。
-- DM2-10：Evidence role、availability 和 source Scope 独立执行约束。
+- DM2-10：`EvidenceLink.role`、Evidence availability 和 source Scope 独立执行约束。
 - DM2-11：Provenance source/version lineage 或显式 unavailable reason 为必需项。
 - DM2-12：共同来源祖先不得被计为独立 Evidence。
 - DM2-13：未知/近似时间不得升级为精确时间或永恒有效。
