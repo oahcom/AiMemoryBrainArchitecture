@@ -72,7 +72,7 @@ Event Store 是 `04-memory-compiler` 中 Source Event 的持久化入口 custody
 
 ### 2.1 状态定义
 
-1. **`RECEIVED`**：已认证的入口请求通过信封 Schema 与 Scope 授权校验，进入 Event Store 入口边界。
+1. **`RECEIVED`**：已认证的入口请求已通过信封 Schema 校验并进入 Event Store 入口边界，尚未执行 Scope 授权校验。
 2. **`DEDUP_CHECKED`**：在单一可串行化写事务内，存储已针对活跃幂等账本、Forget/Tombstone 索引及两个保留坐标完成 `(producer_actor_ref, idempotency_key)` 判定。
 3. **`DURABLY_APPENDED`**：Event 信封、Payload 引用/摘要、Receipt 记录、初始 `Pending` 处理状态、Compile Intent Outbox 记录及无空洞 `commit_watermark` 已在同一事务内持久提交。
 4. **`RECEIPT_ISSUED`**：绑定已提交 Event 与 `commit_watermark` 的确定性 `AcceptedReceipt` 已序列化并返回给调用方。
