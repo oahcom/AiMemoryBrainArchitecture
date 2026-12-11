@@ -1,0 +1,12 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261211T084756Z-pr3923-da08a8e1
+work_item_id: AID-2027-815
+actor: oahcom
+created_at: '2026-12-11T08:47:56Z'
+reason: 'Rollup PR #3923 absorbs closed predecessor PR claim (Track CH27)'
+related_pr: 3923
+claim_ref_sha: 4b6b5393482e82586cb148fe9ab0572a1d3c9fb9
+issue_number: 3558
+source_branch: arch/issue-3558-sec18-05-instruction-hierarchy-writeback-quarantine
+repository: oahcom/AiMemoryBrainArchitecture
