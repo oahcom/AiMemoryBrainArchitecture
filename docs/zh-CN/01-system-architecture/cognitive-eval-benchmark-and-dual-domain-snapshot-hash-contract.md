@@ -23,7 +23,7 @@ document_metadata:
 # 认知记忆六维评测基准门禁、双域快照哈希与质量权威规范收口契约（CM13-06）
 
 - 源规范：[源规范原文](../../../01-system-architecture/cognitive-eval-benchmark-and-dual-domain-snapshot-hash-contract.md)
-- Source revision: 848e93452bcb8c927dc725addccb2ada204bfc23
+- Source revision: ae14b1b876328c1c2e07c487c693d725afbee663
 - 对应英文：[Cognitive Memory Six-Dimension Evaluation Benchmark, Dual-Domain Snapshot Hash, and Quality Authority Closure Contract](../../en/01-system-architecture/cognitive-eval-benchmark-and-dual-domain-snapshot-hash-contract.md)
 
 - **范围与非声明**：针对 Issue `#3346`（`CM13-06`，基线 `release/2026-12-11`，归属 `01-system-architecture` 伞形议题 `#1865` 下的 Stage 1 独立契约）的候选纯架构规范（`Draft`）。覆盖认知记忆评测基准、双域快照哈希规范化及顶层质量/权威收口规则。原 Rust 实现与评测代码已迁移至 `oahcom/AiMemoryBrain#25`；本规范不得（MUST NOT）修改运行时代码目录或 CI 脚本，亦不宣称已获 Owner 批准。
@@ -32,7 +32,7 @@ document_metadata:
 ## 1. 外部一手基准与统计协议
 
 - **外部基准**：对齐 LoCoMo（Maharana et al., ACL '24, `arXiv:2402.17753`，32–35 会话 / 5 类 QA，人类 F1 = 87.9）、LongMemEval（Wu et al., ICLR '25, `arXiv:2410.10813`，500 题含 30 题 `_abs` 拒答，S ~115K / M ~1.5M tokens）、MemoryAgentBench（Hu et al., 2025, `arXiv:2507.05257`，Selective Forgetting 与测试时修订）、MemBench（Tan et al., ACL '25 Findings, `arXiv:2506.21605`，有效性×效率×容量）、BEIR（`arXiv:2104.08663`）与 MTEB（`arXiv:2210.07316`，BM25 零样本基线与双语泛化）及 IETF RFC 8785（JSON Canonicalization Scheme, JCS）。
-- **评测协议（收口 `QA-01/04/05/06`）**：每次发布评测必须（MUST）在 `QA-05` 的 12–16 GB VRAM 硬件包络（`HW-LOCAL-12G`、`HW-LOCAL-16G`、`HW-LOCAL-UMA-24G`）内，采用固定 Judge 模型与题项级配对百分位 Bootstrap 95% CI（$N \ge 200$ 题、$B \ge 1000$ 次重采样、双侧零假设 $H_0: \mu_{\text{cand}} = \mu_{\text{base}}$，$p < 0.05$，跨六个维度执行 Holm-Bonferroni 多重比较校正），在相同题集上运行四档强制对照（`no-memory` / `bm25-retrieval` / `brain-retrieval-only` / `brain-full-stack`）。有界 `[0, 1]` 指标的百分点退化定义为 $\Delta = (\mu_{\text{base}} - \mu_{\text{cand}}) \times 100$；当 `delta_pp_upper`（$\Delta$ 的 95% 配对 Bootstrap CI 上界）超过第 2 节上限时 CI 失败。`benchmarks/cognitive-eval/` 的 Runner 与夹具实现由下游 `oahcom/AiMemoryBrain#25` 依据本契约承接。
+- **评测协议（收口 `QA-01/04/05/06`）**：每次发布评测必须（MUST）在 `QA-05` 的 12–16 GB VRAM 硬件包络（`HW-LOCAL-12G`、`HW-LOCAL-16G`、`HW-LOCAL-UMA-24G`）内，采用固定 Judge 模型与题项级配对百分位 Bootstrap 95% CI（$N \ge 200$ 题、$B \ge 1000$ 次重采样、双侧零假设 $H_0: \mu_{\text{cand}} = \mu_{\text{base}}$，$p < 0.05$，跨六个维度执行 Holm-Bonferroni 多重比较校正），在相同题集上运行四档强制对照（`no-memory` / `bm25-retrieval` / `brain-retrieval-only` / `brain-full-stack`）。有界 `[0, 1]` 指标的百分点退化定义为 $\Delta = (\mu_{\text{base}} - \mu_{\text{cand}}) \times 100$；当 `delta_pp_upper`（$\Delta$ 的 95% 配对 Bootstrap CI 上界）超过第 2 节上限时 CI 失败。为确保配对 Bootstrap CI 上下界可复现，每次重采样 $b \in \{1,\dots,B\}$ 必须（MUST）使用由 `SHA-256(dataset_version || ":" || baseline_id || ":" || dimension)`（32 字节小端种子）播种的确定性 `ChaCha20` 伪随机数生成器，从 $\{0,\dots,N-1\}$ 中有放回均匀抽取 $N$ 个题项索引，在完全相同的抽样索引向量上同时评估基线与候选以计算 $\Delta_b$，并基于升序排列的 $\{\Delta_b\}_{b=1}^B$ 按 Hyndman & Fan Type 7 线性插值法（$h = p(B-1)$，$p \in \{0.025, 0.975\}$）计算 2.5% 与 97.5% 分位数作为 `[delta_pp_lower, delta_pp_upper]`。`benchmarks/cognitive-eval/` 的 Runner 与夹具实现由下游 `oahcom/AiMemoryBrain#25` 依据本契约承接。
 
 ## 2. 认知记忆六维评测矩阵
 
@@ -69,6 +69,6 @@ document_metadata:
 
 ## 5. 可证伪 CI 门禁
 
-1. **`Gate-CM13-06-A`（六维认知回归门禁）**：三时态混淆、冲突静默覆盖、Plan 误升格 Fact、无依据命题、Post-Forget/跨 Scope 泄露任一项 `> 0%`，或主维度 95% CI 退化超过第 2 节上限（召回 `delta_pp_upper > 1.5`；时序/更新/拒答 `delta_pp_upper > 2.0`），或缺失/失配 `aimba-eval-snapshot/jcs-v1` 摘要，必须（MUST）使 CI 失败。
+1. **`Gate-CM13-06-A`（六维认知回归门禁）**：三时态混淆、冲突静默覆盖、Plan 误升格 Fact、无依据命题、Post-Forget/跨 Scope 泄露、Context Remove 误改 Canonical 存储或压缩来源链丢失任一项 `> 0%`（或违背计数 `> 0`），或主维度 95% CI 退化超过第 2 节上限（召回 `delta_pp_upper > 1.5`；时序/更新/拒答 `delta_pp_upper > 2.0`），或缺失/失配 `aimba-eval-snapshot/jcs-v1` 摘要，必须（MUST）使 CI 失败。
 2. **`Gate-CM13-06-B`（双域哈希隔离门禁）**：规范引用 `zz-draft-*`、未经授权改动冻结的 V1 二进制布局、`aimba-eval-snapshot/jcs-v1` 出现未知字段或模式违背、或混用 V1 二进制 SHA-256 与 `RFC8785-JCS-1.0`，必须（MUST）使 CI 失败。
 3. **`Gate-CM13-06-C`（权威与双语节对等门禁）**：根文件出现 `Non-Canonical + Normative` 冲突、双语章节编号不对等（如 `ROADMAP` 漏 §1.4）或镜像 `Source revision` 滞后，必须（MUST）使 CI 失败（`I-23`/`I-24`）。

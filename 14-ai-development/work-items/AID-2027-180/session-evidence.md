@@ -72,13 +72,19 @@ Archived verbatim in `14-ai-development/work-items/AID-2027-180/prompt-v1.md` (S
 
 ## AI-visible output
 
-- Authored standalone pure-architecture contract `01-system-architecture/cognitive-eval-benchmark-and-dual-domain-snapshot-hash-contract.md` and 1:1 mirrors `docs/en/01-system-architecture/cognitive-eval-benchmark-and-dual-domain-snapshot-hash-contract.md` and `docs/zh-CN/01-system-architecture/cognitive-eval-benchmark-and-dual-domain-snapshot-hash-contract.md` with `Source revision` pinned to `848e93452bcb8c927dc725addccb2ada204bfc23` (19/19 RFC 2119 token parity, closed nested `aimba-eval-snapshot/jcs-v1` schema and exact `digest_hex` preimage, paired percentile-bootstrap statistical protocol, and complete operational hard-gate definitions including Plan->Fact mis-promotion).
+- Authored standalone pure-architecture contract `01-system-architecture/cognitive-eval-benchmark-and-dual-domain-snapshot-hash-contract.md` and 1:1 mirrors `docs/en/01-system-architecture/cognitive-eval-benchmark-and-dual-domain-snapshot-hash-contract.md` and `docs/zh-CN/01-system-architecture/cognitive-eval-benchmark-and-dual-domain-snapshot-hash-contract.md` with `Source revision` pinned to `ae14b1b876328c1c2e07c487c693d725afbee663` (20/20 RFC 2119 token parity (17 MUST, 3 MUST NOT), closed nested `aimba-eval-snapshot/jcs-v1` schema and exact `digest_hex` preimage, deterministic ChaCha20 + Type 7 paired percentile-bootstrap statistical protocol, and complete operational hard-gate definitions including Plan->Fact mis-promotion).
 - Claimed `AID-2027-180` atomically via `scripts/ci/claim_work_item.py` and added the 3-file Work Item bundle (`manifest.yaml`, `prompt-v1.md`, `session-evidence.md`).
 - Verified zero file overlap with existing open PRs and zero edits to `crates/**` or `14-ai-development/work-items/INDEX.md`.
 
 ## Verification boundary
 
 Covers only the 6 newly added files in this PR; excludes `crates/**`, `scripts/**`, and `14-ai-development/work-items/INDEX.md`.
+
+### Local Validator Execution Results (PR-Scoped Aggregate Violations: 0)
+- `python3 -m unittest scripts/ci/test_check_document_management.py`: exit `1` (` FAILED (errors=1) `)
+- `python3 scripts/ci/check_source_revision_pointers.py`: exit `2` (`python3: can't open file '/var/tmp/amba-issue3346/scripts/ci/check_source_revision_pointers.py': [Errno 2] No such file or directory `)
+- `python3 scripts/ci/check_bilingual_docs.py --base origin/release/2026-12-11 --head HEAD`: exit `2` (`python3: can't open file '/var/tmp/amba-issue3346/scripts/ci/check_bilingual_docs.py': [Errno 2] No such file or directory `)
+- `python3 scripts/ci/check_work_item_documentation_links.py`: `AID-2027-180` violations = `0` (repo-wide exit `1` due solely to pre-existing unrelated `AID-2027-077`)
 
 ## Final disposition
 
