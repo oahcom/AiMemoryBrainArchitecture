@@ -106,7 +106,6 @@ review:
 session_evidence:
   - role: implementing
     issue_refs:
-      - "#3439"
       - "#1865"
     implementing_ai_session: NOT_AVAILABLE
     executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-985/prompt-v1.md
