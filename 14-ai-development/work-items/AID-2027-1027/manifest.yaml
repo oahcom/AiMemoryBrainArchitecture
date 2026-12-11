@@ -20,6 +20,8 @@ prompt_file: "14-ai-development/work-items/AID-2027-1027/prompt-v1.md"
 prompt_sha256: "2c78d644867fb32d0891888cae6ca8519268a15faf0ee8d63c05860631d3d43d"
 prompt_bytes: 843
 prompt_file_blob_sha: "43249a4da4e7fcd07704ee302bbfa43077b0b5e5"
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
 session_evidence_file: "14-ai-development/work-items/AID-2027-1027/session-evidence.md"
 session_evidence:
   - role: IMPLEMENTER
@@ -69,6 +71,8 @@ review:
   reviewed_head_sha: null
 documentation:
   - path: 06-memory-context/context-version-contract-convergence.md
+    relationship: normative
+  - path: 06-memory-context/context-version-contract-convergence.zh-CN.md
     relationship: normative
 implementation:
   status: IMPLEMENTED
