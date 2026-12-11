@@ -227,6 +227,26 @@ class TestDm14FrontmatterMetadataRepair(unittest.TestCase):
             self.assertEqual(len(errors), 1)
             self.assertIn("DM-14 historical-archive content is frozen", errors[0])
 
+    def test_mode_change_fails_dm14(self) -> None:
+        """Changing Git file mode (100644 -> 100755) alongside repair must fail DM-14."""
+        with tempfile.TemporaryDirectory() as td:
+            base = {
+                HIST_REL: _make_doc(
+                    body=BODY_EN,
+                    archival_reason_key="archived_reason",
+                    archival_reference_key="archived_reference",
+                    include_bad_bilingual=True,
+                ),
+            }
+            head = {HIST_REL: _make_doc(body=BODY_EN)}
+            root, base_sha = _init_repo(Path(td), base, head)
+            (root / HIST_REL).chmod(0o755)
+            _git(root, "add", HIST_REL)
+            _git(root, "commit", "-m", "chmod 755")
+            errors = gate.historical_archive_change_errors(root, base_sha)
+            self.assertEqual(len(errors), 1)
+            self.assertIn("DM-14 historical-archive content is frozen", errors[0])
+
     def test_deletion_of_broken_archive_still_fails_dm14(self) -> None:
         """Deleting an existing historical-archive file remains strictly forbidden."""
         with tempfile.TemporaryDirectory() as td:

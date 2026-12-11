@@ -45,6 +45,8 @@ document_metadata:
 
 # Session Evidence — AID-2027-1020 (Issue #3304)
 
+## Work item
+
 - **Work Item ID:** `AID-2027-1020`
 - **Issue:** `#3304` (`fix(docs): repair #3183 DM-02/DM-12 front-matter regressions and add strict DM-14 metadata-repair whitelist`)
 - **Base Branch / SHA:** `release/2026-12-12` (`6981b9e68e08f44008cd4b823d2a2f4e0d14cde4`)
@@ -52,9 +54,21 @@ document_metadata:
 - **Claim Ref:** `refs/heads/aid-claims/AID-2027-1020` (`d2d30e8cdc929870f8f1b9443d0d3cf7360444e7`, principal `oahcom0831-design`)
 - **Date:** `2026-12-11`
 
-## Summary of Changes
+## Session role / use case
 
-1. Added `scripts/dm14_metadata_repair.py` implementing the strict 4-invariant narrow whitelist for DM-14 historical-archive front-matter metadata repair, with minimal wiring in `scripts/doc_mgmt_archive.py` and `scripts/check_document_management.py`.
+AI-assisted root-cause implementation, Wave-0 gate remediation, unit test verification, and Work Item provenance registration for Issue #3304 (`AID-2027-1020`) targeting `release/2026-12-12`.
+
+## Session identity
+
+- `implementing_ai_session`: `NOT_AVAILABLE` (platform session ID not exposed to the local worker execution environment; see `manifest.yaml` `session_reference_status: NOT_RECORDED`).
+
+## Actual AI input
+
+Captured verbatim in `14-ai-development/work-items/AID-2027-1020/prompt-v1.md` (SHA-256 `86eccccd0ac15f7940673951c55c71722d6a3e34785b3e19ff91d349771411e7`, 2142 bytes, Git blob `50aa0a1954ca55ac6d607ab3f8b2346b57f1a349`).
+
+## AI-visible output
+
+1. Added `scripts/dm14_metadata_repair.py` implementing the strict 4-invariant narrow whitelist for DM-14 historical-archive front-matter metadata repair (including Git tree-mode equality enforcement), with minimal wiring in `scripts/doc_mgmt_archive.py` and `scripts/check_document_management.py`.
 2. Repaired the 9 pre-existing `DM-02`/`DM-12` front-matter errors in `04-memory-compiler/phase-1-event-store-contract.md` and `04-memory-compiler/phase-1-event-store-contract-zh-CN.md` (body bytes 100% unchanged; 4 unclassified mirror stubs under `docs/{en,zh-CN}/` untouched).
-3. Added positive and negative unit tests in `tests/test_dm14_metadata_repair.py` covering valid 9-error repair, 1-byte body mutation, protected `decision_status` mutation, healthy-base front-matter edit, residual-error partial repair, and archive deletion.
-4. Registered independent Work Item bundle `14-ai-development/work-items/AID-2027-1020/` (`manifest.yaml`, `prompt-v1.md`, `session-evidence.md`).
+3. Added positive and negative unit tests in `tests/test_dm14_metadata_repair.py` covering valid 9-error repair, 1-byte body mutation, protected `decision_status` mutation, healthy-base front-matter edit, residual-error partial repair, Git file-mode mutation, and archive deletion.
+4. Registered independent Work Item bundle `14-ai-development/work-items/AID-2027-1020/` (`manifest.yaml`, `prompt-v1.md`, `session-evidence.md`) and wired `tests/test_dm14_metadata_repair.py` into `.github/workflows/document-management.yml`.

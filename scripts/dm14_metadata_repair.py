@@ -140,6 +140,15 @@ def _metadata_diff_is_strictly_repair(
     return archival_changed or bc_changed
 
 
+def _git_tree_mode(root: Path, rev: str, rel: str, git_fn: Callable) -> str | None:
+    """Return the Git tree mode (e.g. ``100644``) for ``rel`` at ``rev``."""
+    out = git_fn(root, "ls-tree", rev, "--", rel)
+    if not out:
+        return None
+    parts = out.strip().split(None, 3)
+    return parts[0] if parts else None
+
+
 def is_frontmatter_metadata_repair(
     root: Path,
     merge_base: str,
@@ -151,6 +160,11 @@ def is_frontmatter_metadata_repair(
     schema_file: str,
 ) -> bool:
     """Return True iff ``rel`` is a strict DM-02/DM-12 front-matter repair."""
+    base_mode = _git_tree_mode(root, merge_base, rel, git_fn)
+    head_mode = _git_tree_mode(root, "HEAD", rel, git_fn)
+    if base_mode != "100644" or head_mode != "100644":
+        return False
+
     base_text = git_fn(root, "show", f"{merge_base}:{rel}", raw=True)
     head_text = git_fn(root, "show", f"HEAD:{rel}", raw=True)
     if base_text is None or head_text is None:
