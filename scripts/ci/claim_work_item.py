@@ -17,7 +17,8 @@ rolled back because B failed; the only repair is a retried projection.
 
 Exit codes: 0 CLAIMED (A+B verified); 1 REFUSED (A already holds the id, or the
 id is already in the base tree); 2 INCOMPLETE (A undecided, or A claimed but the
-B projection is pending); 4 CONFIGURATION.
+B projection is pending); 3 CONFLICT (A/B identity or projection conflict, never
+overwritten); 4 CONFIGURATION.
 """
 from __future__ import annotations
 
@@ -42,6 +43,10 @@ PROJECTION_RETRIES = 5
 
 
 class Incomplete(RuntimeError):
+    pass
+
+
+class Conflict(RuntimeError):
     pass
 
 
@@ -139,7 +144,7 @@ def project_a_claim(args, report: dict) -> None:
     """Step 3: append the B projection row for an A claim that already won.
 
     Idempotent: the same A ref SHA never adds a second row. A conflicting
-    existing row is INCOMPLETE, never overwritten. A non-fast-forward push is
+    existing row raises Conflict, never overwritten. A non-fast-forward push is
     retried by re-reading the ledger; A is never contacted again.
     """
     work_item_id = args.id
@@ -168,7 +173,7 @@ def project_a_claim(args, report: dict) -> None:
             c for c in data["claims"] if c.get("work_item_id") == work_item_id
         ]
         if len(matches) > 1:
-            raise Incomplete(
+            raise Conflict(
                 f"ledger holds {len(matches)} rows for {work_item_id}; a duplicate "
                 "projection is data corruption and must be fixed by hand"
             )
@@ -181,7 +186,7 @@ def project_a_claim(args, report: dict) -> None:
                 and reservation.get("ref_commit_sha") == claim_commit
             ):
                 return  # idempotent: the projection already matches A
-            raise Incomplete(
+            raise Conflict(
                 f"ledger already holds {work_item_id} with reservation "
                 f"ref={reservation.get('ref')!r} "
                 f"sha={reservation.get('ref_commit_sha')!r}; refusing to overwrite "
@@ -332,7 +337,7 @@ def load_existing_a_claim(args) -> dict:
             f"{record.get('schema_version')!r}"
         )
     if record.get("work_item_id") != args.id:
-        raise Incomplete(
+        raise Conflict(
             f"A claim {claim_ref} declares "
             f"{record.get('work_item_id')!r}, expected {args.id}"
         )
@@ -356,7 +361,7 @@ def load_existing_a_claim(args) -> dict:
         )
 
     if args.pull_request is not None and args.pull_request != recorded_pr:
-        raise Incomplete(
+        raise Conflict(
             f"A claim {claim_ref} belongs to pull request "
             f"{recorded_pr!r}, not requested pull request "
             f"{args.pull_request}"
@@ -420,21 +425,33 @@ def main(argv: list[str] | None = None) -> int:
     if args.repair_projection:
         try:
             report = load_existing_a_claim(args)
+        except Conflict as exc:
+            print(f"A CLAIMED {args.id}; B PROJECTION CONFLICT: {exc}")
+            print("ERROR: B_PROJECTION_CONFLICT")
+            print("OUTCOME: CONFLICT")
+            return 3
         except Incomplete as exc:
             print(f"CLAIM INCOMPLETE: existing A claim could not be verified: {exc}")
             return 2
 
         try:
             project_a_claim(args, report)
+        except Conflict as exc:
+            print(f"A CLAIMED {args.id}; B PROJECTION CONFLICT: {exc}")
+            print("ERROR: B_PROJECTION_CONFLICT")
+            print("OUTCOME: CONFLICT")
+            return 3
         except Incomplete as exc:
             print(f"A CLAIMED {args.id}; B PROJECTION INCOMPLETE: {exc}")
             print("ERROR: B_PROJECTION_PENDING")
+            print("OUTCOME: PENDING")
             return 2
 
         print(
             f"CLAIMED {args.id}; existing A authority; "
             "B projection updated"
         )
+        print("OUTCOME: SUCCESS")
         return 0
 
     try:
@@ -456,12 +473,19 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         project_a_claim(args, report)
+    except Conflict as exc:
+        print(f"A CLAIMED {args.id}; B PROJECTION CONFLICT: {exc}")
+        print("ERROR: B_PROJECTION_CONFLICT")
+        print("OUTCOME: CONFLICT")
+        return 3
     except Incomplete as exc:
         print(f"A CLAIMED {args.id}; B PROJECTION INCOMPLETE: {exc}")
         print("ERROR: B_PROJECTION_PENDING")
+        print("OUTCOME: PENDING")
         return 2
 
     print(f"CLAIMED {args.id}; A authority; B projection updated")
+    print("OUTCOME: SUCCESS")
     return 0
 
 
