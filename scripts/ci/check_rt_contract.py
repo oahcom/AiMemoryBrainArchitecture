@@ -36,6 +36,21 @@ import sys
 import threading
 from pathlib import Path
 
+try:
+    from libtest_stdout_parser import (
+        rust_name_matches_selector as _rust_name_matches_selector,
+        rust_passed_test_count as _rust_passed_test_count,
+        rust_running_test_count as _rust_running_test_count,
+        scope_rust_stdout as _scope_rust_stdout,
+    )
+except ImportError:  # pragma: no cover
+    from scripts.ci.libtest_stdout_parser import (
+        rust_name_matches_selector as _rust_name_matches_selector,
+        rust_passed_test_count as _rust_passed_test_count,
+        rust_running_test_count as _rust_running_test_count,
+        scope_rust_stdout as _scope_rust_stdout,
+    )
+
 
 EXIT_PASS = 0
 EXIT_FAIL = 1
@@ -45,9 +60,6 @@ EXIT_REGISTRY_ERROR = 3
 TAIL_LINES = 12
 
 VALID_ID = re.compile(r"^RT-(0[1-9]|1[0-9]|20)$")
-_RUST_TEST_OK_RE = re.compile(r"^test\s+(\S+)\s+\.\.\.\s+ok$")
-_RUST_STDOUT_HEADER_RE = re.compile(r"^----\s+(\S+)\s+stdout\s+----$")
-_RUST_SECTION_BOUNDARY_RE = re.compile(r"^(?:successes:|failures:|test result:)")
 
 SCHEMA_VERSION = 1
 
@@ -482,78 +494,13 @@ def _extract_command_target_and_selector(command):
     return None, None
 
 
-def _rust_name_matches_selector(name, selector):
-    return name == selector or name.endswith("::" + selector)
-
-
 def _scope_test_output(target, selector, stdout):
     """Return (scoped_stdout, selector_passed) strictly from stdout."""
     if not target or not selector:
         return stdout, True
 
     if target.endswith(".rs"):
-        lines = stdout.splitlines()
-        boundary_idx = len(lines)
-        for idx, line in enumerate(lines):
-            if _RUST_SECTION_BOUNDARY_RE.match(line):
-                boundary_idx = idx
-                break
-
-        matching_result_lines = []
-        passed_names = set()
-        for line in lines[:boundary_idx]:
-            match = _RUST_TEST_OK_RE.match(line)
-            if not match:
-                continue
-            passed_names.add(match.group(1))
-            if _rust_name_matches_selector(match.group(1), selector):
-                matching_result_lines.append(line)
-
-        if not matching_result_lines:
-            return "", False
-
-        all_blocks = []
-        if boundary_idx < len(lines) and lines[boundary_idx].strip() == "successes:":
-            current_name = None
-            current_body = []
-            for line in lines[boundary_idx + 1:]:
-                if _RUST_SECTION_BOUNDARY_RE.match(line):
-                    break
-                header = _RUST_STDOUT_HEADER_RE.match(line)
-                if header:
-                    if current_name is not None:
-                        all_blocks.append((current_name, current_body))
-                    current_name = header.group(1)
-                    current_body = []
-                elif current_name is not None:
-                    current_body.append(line)
-            if current_name is not None:
-                all_blocks.append((current_name, current_body))
-
-        if all_blocks:
-            if any(name not in passed_names for name, _ in all_blocks):
-                return "", False
-            matching_blocks = [
-                body
-                for name, body in all_blocks
-                if _rust_name_matches_selector(name, selector)
-            ]
-            if len(matching_blocks) > 1:
-                return "", False
-            # Only trust captured stdout when this selector ran in strict
-            # single-test isolation; in multi-test libtest --show-output runs,
-            # any sibling test can emit a forged `---- <selector> stdout ----`
-            # header and marker indistinguishable from libtest's own delimiter.
-            if (
-                len(passed_names) == 1
-                and len(matching_result_lines) == 1
-                and len(matching_blocks) == 1
-            ):
-                scoped = list(matching_result_lines)
-                scoped.extend(matching_blocks[0])
-                return "\n".join(scoped), True
-
-        return "\n".join(matching_result_lines), True
+        return _scope_rust_stdout(selector, stdout)
 
     if target.endswith(".py"):
         selector_re = re.compile(
@@ -570,17 +517,6 @@ def _scope_test_output(target, selector, stdout):
 def _selector_passed_in_output(target, selector, output):
     _, passed = _scope_test_output(target, selector, output)
     return passed
-
-
-def _rust_passed_test_count(stdout):
-    count = 0
-    for line in stdout.splitlines():
-        if _RUST_SECTION_BOUNDARY_RE.match(line):
-            break
-        if _RUST_TEST_OK_RE.match(line):
-            count += 1
-    return count
-
 
 def reconcile_gate_report(
     registry,
@@ -711,7 +647,7 @@ def reconcile_gate_report(
                         if cmd_selector and not selector_passed:
                             continue
                         any_selector_passed = True
-                        if cmd_target.endswith(".rs") and _rust_passed_test_count(attempt_stdout) > 1:
+                        if cmd_target.endswith(".rs") and _rust_running_test_count(attempt_stdout) > 1:
                             any_multi_test_attempt = True
                         if re.search(marker, scoped_stdout, re.MULTILINE):
                             marker_matched = True
