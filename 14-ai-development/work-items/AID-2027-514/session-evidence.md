@@ -41,7 +41,8 @@ document_metadata:
 # Session Evidence — AID-2027-514 (PR #3388 / Issue #3201)
 ## Session role / use case
 Pure-architecture convergence for Issue #3201 Part B (`ATTENTION-COST-001` §2.6 ledger and `SufficiencyReport` v2 trilingual contract) under `05-memory-runtime/`, with independent 1-to-1 Work Item `AID-2027-514` (re-assigned from `AID-2027-187` to eliminate cross-PR collision with PR #3523).
-implementing_ai_session: 6b19912c-175c-83ec-b98c-53556be98f7c
+implementing_ai_session: NOT_EXPOSED_BY_PLATFORM
+- Orchestrator worker reference: `gemini-amba-issue3201` (platform session ID not exposed in UUID/conv_/ses_ format; provenance backfill executed via `6b1b8c18-f090-83ec-b356-66f4117b5e39`; prior PR #3245 R2 review lineage was `6b19912c-175c-83ec-b98c-53556be98f7c`)
 ## Actual AI input
 - Work Item ID: `AID-2027-514`
 - Related Issue: `#3201` (PR `#3388`)

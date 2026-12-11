@@ -1,7 +1,7 @@
 # Prompt Snapshot — AID-2027-514 (PR #3388 / Issue #3201)
 
 ## Task
-Backfill the independent 1-to-1 work-item bundle (`manifest.yaml`, `prompt-v1.md`, `session-evidence.md`) for PR #3388 (`Converge ATTENTION-COST-001 §2.6 ledger & SufficiencyReport v2 (#3201 Part B)`) on `release/2026-12-10`, without touching `14-ai-development/work-items/INDEX.md`, `crates/**`, or any baseline files.
+Backfill the independent 1-to-1 work-item bundle (`manifest.yaml`, `prompt-v1.md`, `session-evidence.md`) for PR #3388 (`Converge ATTENTION-COST-001 §2.6 ledger & SufficiencyReport v2 (#3201 Part B)`) on `release/2026-12-11`, without touching `14-ai-development/work-items/INDEX.md`, `crates/**`, or any baseline files.
 
 ## Declared Business Documentation
 - `05-memory-runtime/attention-cost-ledger-and-sufficiency-v2-contract.md`
