@@ -37,6 +37,12 @@ scope:
     - "docs/zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate-part4.md"
     - "docs/zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate.md"
     - "docs/zh-CN/03-memory-brain/memory-lifecycle-manager.md"
+    - "04-memory-compiler/forget-fence-and-derived-registration.md"
+    - "04-memory-compiler/forget-fence-and-derived-registration.zh-CN.md"
+    - "docs/en/04-memory-compiler/forget-fence-and-derived-registration-part1.md"
+    - "docs/zh-CN/04-memory-compiler/forget-fence-and-derived-registration-part1.md"
+    - "08-bmcp-protocol/h-rj-hw-01-typed-watermark-and-fence-binding-contract.md"
+    - "08-bmcp-protocol/h-rj-hw-01-typed-watermark-and-fence-binding-contract.zh-CN.md"
     - "14-ai-development/work-items/AID-2027-1012/manifest.yaml"
     - "14-ai-development/work-items/AID-2027-1012/prompt-v1.md"
     - "14-ai-development/work-items/AID-2027-1012/session-evidence.md"
@@ -111,6 +117,24 @@ documentation:
   - path: "docs/zh-CN/03-memory-brain/memory-lifecycle-manager.md"
     relationship: reference
     blob_sha: "2e8913361d40bda306be0d2a5a31a78905ef3b0a"
+  - path: "04-memory-compiler/forget-fence-and-derived-registration.md"
+    relationship: design
+    blob_sha: "ec53424bbc1589914abb8fc4463b3b01596e72f8"
+  - path: "04-memory-compiler/forget-fence-and-derived-registration.zh-CN.md"
+    relationship: reference
+    blob_sha: "607fbbcbda8b016657e581329c831bc14b825ef6"
+  - path: "docs/en/04-memory-compiler/forget-fence-and-derived-registration-part1.md"
+    relationship: reference
+    blob_sha: "d9488da433a1be3951b813fb3fd78adff8d7eda5"
+  - path: "docs/zh-CN/04-memory-compiler/forget-fence-and-derived-registration-part1.md"
+    relationship: reference
+    blob_sha: "a0b78a3c0550dd62452f3d5284c54b7047cf0eed"
+  - path: "08-bmcp-protocol/h-rj-hw-01-typed-watermark-and-fence-binding-contract.md"
+    relationship: design
+    blob_sha: "f0f47d4d0b2a356a8a1a4b565ff61f64e88946ca"
+  - path: "08-bmcp-protocol/h-rj-hw-01-typed-watermark-and-fence-binding-contract.zh-CN.md"
+    relationship: reference
+    blob_sha: "b7345c1fca56460266931610249903c158d79812"
   - path: "14-ai-development/work-items/AID-2027-1012/manifest.yaml"
     relationship: evidence
   - path: "14-ai-development/work-items/AID-2027-1012/prompt-v1.md"

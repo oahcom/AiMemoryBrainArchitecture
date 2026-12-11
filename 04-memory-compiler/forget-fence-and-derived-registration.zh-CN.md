@@ -67,7 +67,7 @@ document_metadata:
 | D 拥有的契约 | D 当前的语义决策 | E 的消费 / 边界 |
 |---|---|---|
 | ForgetOperation 身份 | 持久操作 ID；幂等请求键 + 规范化摘要；精确的类型化目标与目标集合摘要 | E 存储并传播 D 签发的操作/栅栏引用；绝不发明 Forget ID 或目标匹配 |
-| ForgetFenceCursor | `(forget_operation_id, fence_generation, target_set_digest)`；单调的 D 代号，与提交游标、权限 epoch 均不同 | 每个 worker/尝试记录观测到的类型化栅栏；在受保护读取与最终可见性边界刷新最新适用栅栏 |
+| ForgetFenceCursor | `(fence_scope_key, forget_operation_id, fence_generation, target_set_digest)`；单调的 D 代号，与提交游标、权限 epoch 均不同 | 每个 worker/尝试记录观测到的类型化栅栏；在受保护读取与最终可见性边界刷新最新适用栅栏 |
 | 生产者登记册 | 封闭世界的生产者类/登记账本；每个工作项在执行前登记，携带稳定的生产者/工作 ID、类别、源引用/修订、范围、操作/关联 ID、准入 CanonicalCommitCursor、观测栅栏与租约/尝试身份 | E 在入队/租约/运行前登记；入队不是准入；登记结果未知时以稳定工作 ID 求解，绝不假定 |
 | 生产者屏障 | 栅栏安装原子捕获生产者登记高水位；所有栅栏前已登记工作都必须达到持久终态处置 | E 在重试、DLQ、重放与迟到结果处理期间保持登记开启；任何条目都不会因租约过期或队列删除而消失 |
 | 栅栏后准入 | 引用被栅栏目标/血缘的新工作被拒绝、隔离，或仅作为抑制/清理工作准入 | 重新入队/重编译不能因新尝试或当前代号而获得正当性；D 重新评估源祖先 |

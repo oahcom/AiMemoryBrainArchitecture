@@ -73,7 +73,7 @@ Staged Artifact 必须 Private 且不可查询。Queue Membership、Accepted Rec
 | D-owned 契约 | D 当前语义决议 | E 的消费/边界 |
 |---|---|---|
 | ForgetOperation Identity | 持久化 Operation ID；幂等 Request Key + 规范化 Digest；准确 Typed Target 和 Target Set Digest | E 保存/传播 D 签发的 Operation/Fence Ref；不得自行发明 Forget ID 或目标匹配 |
-| ForgetFenceCursor | (forget_operation_id, fence_generation, target_set_digest)；单调 D Generation，独立于 Commit Cursor/Permission Epoch | 每个 Worker/Attempt 记录观察到的 Typed Fence；受保护读取和最终 Visibility Boundary 刷新最新适用 Fence |
+| ForgetFenceCursor | (fence_scope_key, forget_operation_id, fence_generation, target_set_digest)；单调 D Generation，独立于 Commit Cursor/Permission Epoch | 每个 Worker/Attempt 记录观察到的 Typed Fence；受保护读取和最终 Visibility Boundary 刷新最新适用 Fence |
 | Producer Registry | 封闭世界 Producer Class/Registration Ledger；每个 Work Item 执行前都必须登记稳定 Producer/Work ID、Class、Source Ref/Revision、Scope、Operation/Correlation ID、Admission CanonicalCommitCursor、Observed Fence 和 Lease/Attempt Identity | E 在 Queue/Lease/Run 前登记；Queue Insert 不等于 Admission；Registration Outcome 未知时按稳定 Work ID 查询，不能假定成功 |
 | Producer Barrier | Fence Installation 原子捕获 Producer Registration High-water；所有 Fence 前登记的 Work 必须达到持久化 Terminal Disposition | E 在 Retry、DLQ、Replay 和迟到结果处理中保持 Registration 开放；Lease 过期或 Queue 删除都不能使 Item 消失 |
 | Fence 后 Admission | 引用已 Fence Target/Lineage 的新 Work 被拒绝、隔离，或仅作为 Suppression/Cleanup Work 接纳 | Requeue/Recompile 不能通过新 Attempt 或当前 Generation 获得合法性；D 重新评估 Source Ancestry |
