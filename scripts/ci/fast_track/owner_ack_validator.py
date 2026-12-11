@@ -49,7 +49,9 @@ from scripts.ci.fast_track.owner_ack_models import (
     _is_aid_session_evidence_path,
     _parse_session_ratchet_yaml,
     _ratchet_context_dict,
+    compute_verdict_hmac,
     render_status_markdown,
+    sign_verdict,
 )
 
 from scripts.ci.fast_track.path_owner_resolver import (
@@ -249,6 +251,7 @@ def validate_owner_acks(
     diff_text: str | None = None,
     pr_body: str | None = None,
     base_branch: str | None = None,
+    base_sha: str | None = None,
 ) -> dict[str, Any]:
     """Validate full Owner ACKs for a PR and return a fast_track_ack_verdict.v1 dict."""
     _ = pr_body  # Explicitly ignored: PR body must never be parsed for ACK blocks (L-02).
@@ -480,6 +483,8 @@ def validate_owner_acks(
         "repo": repo,
         "pr_number": pr_number,
         "base_branch": base_branch,
+        "base_sha": base_sha,
+        "ack_ttl_hours": ack_ttl_hours,
         "head_sha": head_sha,
         "bound_head_sha": head_sha,
         "required_owners": [f"owner:{o}" for o in norm_required],
@@ -742,6 +747,7 @@ def _load_context_from_github(repo: str, pr_number: int, token: str) -> dict[str
         "repo": repo,
         "pr_number": pr_number,
         "base_branch": base_branch,
+        "base_sha": base_sha.strip(),
         "head_sha": head_sha,
         "head_commit_timestamp": head_commit_ts,
         "pr_author": pr_author,
@@ -875,6 +881,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         ack_ttl_hours=args.ack_ttl_hours,
         diff_text=data.get("diff_text"),
         base_branch=data.get("base_branch"),
+        base_sha=data.get("base_sha"),
     )
     if path_failures:
         verdict["failures"] = sorted(set(verdict["failures"]) | set(path_failures))
@@ -882,6 +889,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         verdict["fast_track_eligible"] = False
         verdict["fast_track_status"] = STATUS_FALLBACK
 
+    hmac_secret = os.environ.get("FAST_TRACK_HMAC_SECRET") or os.environ.get(
+        "FAST_TRACK_RECEIPT_HMAC_SECRET", ""
+    )
+    if hmac_secret:
+        verdict = sign_verdict(verdict, hmac_secret)
     markdown = render_status_markdown(verdict)
     verdict_json = json.dumps(verdict, indent=2, sort_keys=True)
 

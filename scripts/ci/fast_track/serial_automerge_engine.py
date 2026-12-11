@@ -6,6 +6,7 @@ import argparse
 import base64
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
+import hmac
 import json
 import os
 from pathlib import Path
@@ -20,6 +21,10 @@ if __package__ in (None, ""):
     if str(_REPO_ROOT) not in sys.path:
         sys.path.insert(0, str(_REPO_ROOT))
 
+from scripts.ci.fast_track.owner_ack_models import (
+    VERDICT_PROVENANCE_ALGORITHM,
+    compute_verdict_hmac,
+)
 from scripts.ci.fast_track.receipt_signer import (
     FastTrackReceipt,
     RELEASE_BRANCH_RE,
@@ -335,14 +340,36 @@ def _extract_label_names(raw_labels: Sequence[Any]) -> set[str]:
     return names
 
 
+ACK_MAX_TTL_HOURS = 168
+ACK_CLOCK_SKEW = timedelta(minutes=5)
+
+
+def _parse_utc_iso(value: Any, code: str, field_name: str) -> datetime:
+    if not isinstance(value, str) or not value.strip():
+        raise AutomergeError(code, f"{field_name} must be a non-empty UTC ISO-8601 timestamp.")
+    raw = value.strip()
+    if raw.endswith("Z"):
+        raw = raw[:-1] + "+00:00"
+    try:
+        parsed = datetime.fromisoformat(raw)
+    except ValueError as exc:
+        raise AutomergeError(code, f"Invalid {field_name} timestamp {value!r}.") from exc
+    if parsed.tzinfo is None:
+        raise AutomergeError(code, f"{field_name} timestamp {value!r} must include timezone.")
+    return parsed.astimezone(timezone.utc)
+
+
 def validate_ack_verdict(
     verdict: Mapping[str, Any],
     *,
     expected_repo: str | None = None,
     expected_pr_number: int | None = None,
     expected_base_branch: str | None = None,
+    expected_base_sha: str | None = None,
+    hmac_secret: bytes | str | None = None,
+    now: datetime | None = None,
 ) -> str:
-    """Validate fast_track_ack_verdict.v1 with mandatory repo/pr/base_branch binding."""
+    """Validate fast_track_ack_verdict.v1 with provenance HMAC, ACK TTL, and base_sha binding."""
     if not isinstance(verdict, Mapping):
         raise AutomergeError("INVALID_VERDICT", "Verdict must be a mapping.")
     if verdict.get("schema_version") != ACK_VERDICT_SCHEMA_VERSION:
@@ -403,6 +430,53 @@ def validate_ack_verdict(
             "INVALID_HEAD_SHA",
             f"Verdict head_sha must be an exact 40-char hex SHA, got {head_sha!r}.",
         )
+    verdict_base_sha = verdict.get("base_sha")
+    if not isinstance(verdict_base_sha, str) or not SHA40_RE.fullmatch(verdict_base_sha):
+        raise AutomergeError(
+            "INVALID_VERDICT_BASE_SHA",
+            f"Verdict base_sha must be an exact 40-char hex SHA, got {verdict_base_sha!r}.",
+        )
+    if expected_base_sha is not None and verdict_base_sha.lower() != expected_base_sha.lower():
+        raise AutomergeError(
+            "L07_BASE_SHA_STALE",
+            f"Verdict base_sha {verdict_base_sha!r} does not match live PR base_sha {expected_base_sha!r}.",
+        )
+
+    if hmac_secret is not None:
+        prov = verdict.get("verdict_provenance")
+        if not isinstance(prov, Mapping):
+            raise AutomergeError(
+                "INVALID_VERDICT_PROVENANCE",
+                "Verdict is missing required HMAC verdict_provenance block.",
+            )
+        if prov.get("algorithm") != VERDICT_PROVENANCE_ALGORITHM:
+            raise AutomergeError(
+                "INVALID_VERDICT_PROVENANCE",
+                f"Unsupported verdict provenance algorithm {prov.get('algorithm')!r}.",
+            )
+        issuer = prov.get("issuer")
+        if not isinstance(issuer, str) or not issuer.strip():
+            raise AutomergeError(
+                "INVALID_VERDICT_PROVENANCE",
+                "Verdict provenance issuer must be non-empty.",
+            )
+        _parse_utc_iso(prov.get("signed_at"), "INVALID_VERDICT_PROVENANCE", "verdict_provenance.signed_at")
+        sig = prov.get("signature")
+        if not isinstance(sig, str) or len(sig) != 64:
+            raise AutomergeError(
+                "INVALID_VERDICT_PROVENANCE",
+                "Verdict provenance signature must be a 64-char hex HMAC-SHA256 digest.",
+            )
+        try:
+            expected_sig = compute_verdict_hmac(verdict, hmac_secret)
+        except ValueError as exc:
+            raise AutomergeError("INVALID_VERDICT_PROVENANCE", str(exc)) from exc
+        if not hmac.compare_digest(sig.lower(), expected_sig.lower()):
+            raise AutomergeError(
+                "FORGED_VERDICT_SIGNATURE",
+                "Verdict provenance HMAC-SHA256 signature verification failed.",
+            )
+
     try:
         _validate_owner_coverage(
             verdict.get("required_owners", ()),
@@ -411,6 +485,29 @@ def validate_ack_verdict(
         )
     except ReceiptValidationError as exc:
         raise AutomergeError("INVALID_ACK_VERDICT", str(exc)) from exc
+
+    raw_ttl = verdict.get("ack_ttl_hours", ACK_MAX_TTL_HOURS)
+    if isinstance(raw_ttl, bool) or not isinstance(raw_ttl, int) or raw_ttl <= 0 or raw_ttl > ACK_MAX_TTL_HOURS:
+        raise AutomergeError(
+            "INVALID_ACK_TTL_HOURS",
+            f"Verdict ack_ttl_hours must be an integer in 1..{ACK_MAX_TTL_HOURS}, got {raw_ttl!r}.",
+        )
+    eval_now = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
+    max_age = timedelta(hours=raw_ttl)
+    for ack in verdict.get("acks", ()):
+        if not isinstance(ack, Mapping):
+            continue
+        ack_dt = _parse_utc_iso(ack.get("ack_timestamp"), "INVALID_ACK_TIMESTAMP", "ack.ack_timestamp")
+        if ack_dt > eval_now + ACK_CLOCK_SKEW:
+            raise AutomergeError(
+                "ACK_TIMESTAMP_IN_FUTURE",
+                f"ACK timestamp {ack.get('ack_timestamp')!r} exceeds allowed clock skew.",
+            )
+        if eval_now - ack_dt > max_age:
+            raise AutomergeError(
+                "L07_ACK_TTL_EXPIRED",
+                f"ACK for owner {ack.get('owner')!r} expired (age > {raw_ttl}h).",
+            )
     return head_sha.lower()
 
 
@@ -548,8 +645,11 @@ def execute_serial_automerge(
         expected_repo=repo,
         expected_pr_number=pr_number,
         expected_base_branch=base_branch,
+        hmac_secret=hmac_secret,
+        now=now,
     )
     verdict_base_branch = str(verdict["base_branch"])
+    verdict_base_sha = str(verdict["base_sha"]).lower()
 
     pr = transport.get_pull_request(repo, pr_number)
     resolved_base_branch, base_sha = validate_pr_state(
@@ -558,6 +658,11 @@ def execute_serial_automerge(
         expected_base_branch=verdict_base_branch,
         expected_pr_number=pr_number,
     )
+    if base_sha.lower() != verdict_base_sha:
+        raise AutomergeError(
+            "L07_BASE_SHA_STALE",
+            f"PR base_sha {base_sha!r} drifted from verified verdict base_sha {verdict_base_sha!r}.",
+        )
 
     check_runs = transport.list_check_runs(repo, verified_head_sha)
     validate_required_ci_checks(check_runs)

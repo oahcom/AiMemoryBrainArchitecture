@@ -12,7 +12,7 @@ attribution: "User-authorized AI-assisted authoring of PR #3949 fast-track CI se
 date: "2026-12-11"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-12
-base_commit_sha: "6981b9e68e08f44008cd4b823d2a2f4e0d14cde4"
+base_commit_sha: "c72d25639571977d978ce85e9683b10e2ee5b4bd"
 pull_request: 3949
 scope:
   objective: "Deliver fast-track CI command-injection fix, verdict repo/pr_number/base_branch binding, owner_ack_validator base_branch emission, trusted base_sha session-ratchet loading, and --fail-on-strict enforcement for PR #3949 (Closes #3958) with 1-to-1 Work Item AID-2027-1013 Session Evidence."

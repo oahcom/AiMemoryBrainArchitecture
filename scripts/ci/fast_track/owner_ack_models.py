@@ -229,3 +229,50 @@ def _is_aid_session_evidence_path(filename: str) -> bool:
     return False
 
 
+
+
+import hashlib as _hashlib
+import hmac as _hmac
+import json as _json
+from datetime import datetime as _datetime, timezone as _timezone
+
+VERDICT_PROVENANCE_ALGORITHM = "HMAC-SHA256"
+VERDICT_PROVENANCE_ISSUER = "aimba-owner-ack-validator"
+
+
+def compute_verdict_hmac(verdict: Mapping[str, Any], hmac_secret: bytes | str) -> str:
+    """Compute canonical HMAC-SHA256 hex digest over a verdict excluding verdict_provenance."""
+    secret_bytes = (
+        hmac_secret.encode("utf-8") if isinstance(hmac_secret, str) else bytes(hmac_secret)
+    )
+    if not secret_bytes:
+        raise ValueError("hmac_secret must be non-empty")
+    canonical_payload = {k: v for k, v in verdict.items() if k != "verdict_provenance"}
+    serialized = _json.dumps(
+        canonical_payload,
+        sort_keys=True,
+        separators=(",", ":"),
+        ensure_ascii=True,
+    ).encode("utf-8")
+    return _hmac.new(secret_bytes, serialized, _hashlib.sha256).hexdigest()
+
+
+def sign_verdict(
+    verdict: Mapping[str, Any],
+    hmac_secret: bytes | str,
+    *,
+    issuer: str = VERDICT_PROVENANCE_ISSUER,
+    signed_at: str | None = None,
+) -> dict[str, Any]:
+    """Return a copy of verdict stamped with HMAC-SHA256 verdict_provenance."""
+    stamped = dict(verdict)
+    stamped.pop("verdict_provenance", None)
+    ts = signed_at or _datetime.now(_timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    sig = compute_verdict_hmac(stamped, hmac_secret)
+    stamped["verdict_provenance"] = {
+        "algorithm": VERDICT_PROVENANCE_ALGORITHM,
+        "issuer": issuer,
+        "signed_at": ts,
+        "signature": sig,
+    }
+    return stamped

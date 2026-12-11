@@ -12,6 +12,7 @@ import types
 import unittest
 from unittest import mock
 
+from scripts.ci.fast_track.owner_ack_models import sign_verdict
 from scripts.ci.fast_track.receipt_signer import verify_fast_track_receipt
 from scripts.ci.fast_track.serial_automerge_engine import (
     ACK_VERDICT_SCHEMA_VERSION,
@@ -151,13 +152,16 @@ class SerialAutomergeEngineTest(unittest.TestCase):
     MERGE_SHA = "3" * 40
     SECRET = b"aimba-fast-track-engine-secret-32b!"
 
-    def _base_verdict(self, **overrides) -> dict:
+    def _base_verdict(self, *, sign: bool = True, ack_ts: str | None = None, **overrides) -> dict:
+        fresh_ts = ack_ts or datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
         data = {
             "schema_version": ACK_VERDICT_SCHEMA_VERSION,
             "fast_track_eligible": True,
             "repo": self.REPO,
             "pr_number": self.PR_NUMBER,
             "base_branch": "release/2026-12-10",
+            "base_sha": self.BASE_SHA,
+            "ack_ttl_hours": 168,
             "head_sha": self.HEAD_SHA,
             "required_owners": ["alice", "bob"],
             "acks": [
@@ -166,16 +170,20 @@ class SerialAutomergeEngineTest(unittest.TestCase):
                     "head_sha": self.HEAD_SHA,
                     "approved": True,
                     "owner_session_id": "11111111-1111-4111-8111-111111111111",
+                    "ack_timestamp": fresh_ts,
                 },
                 {
                     "owner": "bob",
                     "head_sha": self.HEAD_SHA,
                     "approved": True,
                     "owner_session_id": "22222222-2222-4222-8222-222222222222",
+                    "ack_timestamp": fresh_ts,
                 },
             ],
         }
         data.update(overrides)
+        if sign and "verdict_provenance" not in overrides:
+            data = sign_verdict(data, self.SECRET)
         return data
 
     def _base_pr(self, **overrides) -> dict:
@@ -203,7 +211,7 @@ class SerialAutomergeEngineTest(unittest.TestCase):
             transport=transport,
             repo=self.REPO,
             pr_number=self.PR_NUMBER,
-            verdict=self._base_verdict(),
+            verdict=self._base_verdict(ack_ts="2026-12-10T14:30:00Z"),
             hmac_secret=self.SECRET,
             worker_session_id="worker-3858",
             automerge_actor_id="41898282",
@@ -721,6 +729,127 @@ class SerialAutomergeEngineTest(unittest.TestCase):
             self.assertEqual(ctx.exception.code, "PR_NUMBER_MISMATCH")
             self.assertEqual(len(transport.merge_calls), 0)
             self.assertEqual(len(transport.persisted_refs), 0)
+
+
+
+    def test_rejects_missing_verdict_provenance(self) -> None:
+        transport = MockFastTrackTransport(pr=self._base_pr(), check_runs=_all_green_checks())
+        verdict = self._base_verdict(sign=False)
+        with self.assertRaises(AutomergeError) as ctx:
+            execute_serial_automerge(
+                transport=transport,
+                repo=self.REPO,
+                pr_number=self.PR_NUMBER,
+                verdict=verdict,
+                hmac_secret=self.SECRET,
+                worker_session_id="w-1",
+                automerge_actor_id="41898282",
+            )
+        self.assertEqual(ctx.exception.code, "INVALID_VERDICT_PROVENANCE")
+        self.assertEqual(transport.merge_calls, [])
+
+    def test_rejects_forged_verdict_signature(self) -> None:
+        transport = MockFastTrackTransport(pr=self._base_pr(), check_runs=_all_green_checks())
+        verdict = self._base_verdict()
+        verdict["fast_track_status"] = "TAMPERED"
+        with self.assertRaises(AutomergeError) as ctx:
+            execute_serial_automerge(
+                transport=transport,
+                repo=self.REPO,
+                pr_number=self.PR_NUMBER,
+                verdict=verdict,
+                hmac_secret=self.SECRET,
+                worker_session_id="w-1",
+                automerge_actor_id="41898282",
+            )
+        self.assertEqual(ctx.exception.code, "FORGED_VERDICT_SIGNATURE")
+        self.assertEqual(transport.merge_calls, [])
+
+    def test_rejects_expired_ack_ttl_l07(self) -> None:
+        transport = MockFastTrackTransport(pr=self._base_pr(), check_runs=_all_green_checks())
+        now_dt = datetime(2026, 12, 12, 12, 0, 0, tzinfo=timezone.utc)
+        expired_acks = [
+            {
+                "owner": "alice",
+                "head_sha": self.HEAD_SHA,
+                "approved": True,
+                "owner_session_id": "11111111-1111-4111-8111-111111111111",
+                "ack_timestamp": "2026-12-05T11:00:00Z",
+            },
+            {
+                "owner": "bob",
+                "head_sha": self.HEAD_SHA,
+                "approved": True,
+                "owner_session_id": "22222222-2222-4222-8222-222222222222",
+                "ack_timestamp": "2026-12-12T11:00:00Z",
+            },
+        ]
+        verdict = self._base_verdict(acks=expired_acks, ack_ttl_hours=168)
+        with self.assertRaises(AutomergeError) as ctx:
+            execute_serial_automerge(
+                transport=transport,
+                repo=self.REPO,
+                pr_number=self.PR_NUMBER,
+                verdict=verdict,
+                hmac_secret=self.SECRET,
+                worker_session_id="w-1",
+                automerge_actor_id="41898282",
+                now=now_dt,
+            )
+        self.assertEqual(ctx.exception.code, "L07_ACK_TTL_EXPIRED")
+        self.assertEqual(transport.merge_calls, [])
+
+    def test_rejects_stale_base_sha_l07(self) -> None:
+        drifted_pr = self._base_pr()
+        drifted_pr["base_sha"] = "9" * 40
+        transport = MockFastTrackTransport(pr=drifted_pr, check_runs=_all_green_checks())
+        verdict = self._base_verdict()
+        with self.assertRaises(AutomergeError) as ctx:
+            execute_serial_automerge(
+                transport=transport,
+                repo=self.REPO,
+                pr_number=self.PR_NUMBER,
+                verdict=verdict,
+                hmac_secret=self.SECRET,
+                worker_session_id="w-1",
+                automerge_actor_id="41898282",
+            )
+        self.assertEqual(ctx.exception.code, "L07_BASE_SHA_STALE")
+        self.assertEqual(transport.merge_calls, [])
+
+    def test_rejects_future_ack_timestamp(self) -> None:
+        transport = MockFastTrackTransport(pr=self._base_pr(), check_runs=_all_green_checks())
+        now_dt = datetime(2026, 12, 12, 12, 0, 0, tzinfo=timezone.utc)
+        future_acks = [
+            {
+                "owner": "alice",
+                "head_sha": self.HEAD_SHA,
+                "approved": True,
+                "owner_session_id": "11111111-1111-4111-8111-111111111111",
+                "ack_timestamp": "2026-12-12T13:00:00Z",
+            },
+            {
+                "owner": "bob",
+                "head_sha": self.HEAD_SHA,
+                "approved": True,
+                "owner_session_id": "22222222-2222-4222-8222-222222222222",
+                "ack_timestamp": "2026-12-12T11:55:00Z",
+            },
+        ]
+        verdict = self._base_verdict(acks=future_acks)
+        with self.assertRaises(AutomergeError) as ctx:
+            execute_serial_automerge(
+                transport=transport,
+                repo=self.REPO,
+                pr_number=self.PR_NUMBER,
+                verdict=verdict,
+                hmac_secret=self.SECRET,
+                worker_session_id="w-1",
+                automerge_actor_id="41898282",
+                now=now_dt,
+            )
+        self.assertEqual(ctx.exception.code, "ACK_TIMESTAMP_IN_FUTURE")
+        self.assertEqual(transport.merge_calls, [])
 
 
 if __name__ == "__main__":
