@@ -61,12 +61,12 @@ implementing_ai_session: NOT_AVAILABLE
 ## Prompt provenance
 
 - Prompt snapshot: `14-ai-development/work-items/AID-2027-1021/prompt-v1.md`
-- SHA-256: `bf2889a6d94bc9d060b25089035b0bdce0e587e48ed8dcba289fae009ce9b45a`
-- Bytes: `1586`
-- Git blob SHA: `51a42d782bf94bee6ffa6a6a5d8b7e657b23f9f2`
+- SHA-256: `816c388d7176c3da4605493aa474eff9d6e75766bb4584ea66adba590e2e3e18`
+- Bytes: `1991`
+- Git blob SHA: `473136127d70409c960f4fce3c9809cd221f59e0`
 ## Actual AI input
 
-- Prompt snapshot file: `14-ai-development/work-items/AID-2027-1021/prompt-v1.md` (`sha256: bf2889a6d94bc9d060b25089035b0bdce0e587e48ed8dcba289fae009ce9b45a`, `1586` bytes, blob `51a42d782bf94bee6ffa6a6a5d8b7e657b23f9f2`).
+- Prompt snapshot file: `14-ai-development/work-items/AID-2027-1021/prompt-v1.md` (`sha256: 816c388d7176c3da4605493aa474eff9d6e75766bb4584ea66adba590e2e3e18`, `1991` bytes, blob `473136127d70409c960f4fce3c9809cd221f59e0`).
 - Target repository and base branch: `oahcom/AiMemoryBrainArchitecture` targeting `release/2026-12-12`.
 
 ## AI-visible output
