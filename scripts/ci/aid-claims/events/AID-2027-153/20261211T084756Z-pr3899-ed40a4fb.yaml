@@ -1,0 +1,12 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261211T084756Z-pr3899-ed40a4fb
+work_item_id: AID-2027-153
+actor: oahcom
+created_at: '2026-12-11T08:47:56Z'
+reason: 'Rollup PR #3899 absorbs closed predecessor PR claim (Track CH27)'
+related_pr: 3899
+claim_ref_sha: d86091031d9c5b13eb4f0d65d6dc4c07e1cd8430
+issue_number: 3112
+source_branch: docs/issue-3112-testing-acceptance
+repository: oahcom/AiMemoryBrainArchitecture
