@@ -1,0 +1,93 @@
+work_item_id: AID-2027-505
+pull_request: 3873
+title: "Incremental Compatibility & Progressive Agent Guidance for Release Fast-Track"
+class: DOC
+risk: UNASSESSED
+risk_rationale: "Purely additive bilingual operational guidance and work-item evidence under 14-ai-development/; zero edits to crates/**, main, PR #3157 collision files, or legacy review workflows."
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: "AI-assisted under principal delegation (Issue #3861 / Umbrella #3855)"
+date: "2026-12-10"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: release/2026-12-11
+base_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
+scope:
+  objective: "Publish pure-incremental bilingual Owner ACK guidance and AID-2027-505 session evidence enabling progressive release/* fast-track adoption with 100% legacy fallback."
+  in_scope:
+    - "14-ai-development/prompts/fast-track/owner-ack-guidance-v1.en.md"
+    - "14-ai-development/prompts/fast-track/owner-ack-guidance-v1.zh-CN.md"
+    - "14-ai-development/work-items/AID-2027-505/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-505/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-505/session-evidence.md"
+  out_of_scope:
+    - "00-governance/document-scope-registry.yaml (PR #3157 collision guard)"
+    - "14-ai-development/prompts/global/gemini-l0-orchestrator-contract-v1.{en,zh-CN}.md (PR #3157 collision guard)"
+    - "crates/**"
+    - ".github/PULL_REQUEST_TEMPLATE.md"
+    - "Any modification to legacy non-fast-track PR review workflows"
+  acceptance_criteria:
+    - "Bilingual guidance clearly specifies release/* fast-track eligibility vs. 100% legacy fallback rules."
+    - "Documents AIMBA authoritative directory mapping matrix (no CODEOWNERS), AIMBA_OWNER_ACK 40-char head_sha binding, SessionIdentityRatchetContext mutual exclusion, distinct-account native APPROVED review, and automatic ACK invalidation on new push."
+    - "All local metadata (GOV-DOC-002) and strict work-item manifest schema gates pass with zero errors."
+related_issues:
+  - issue: "#1873"
+    linkage: LEGACY_UNDECLARED
+    evidence: N/A
+  - issue: "#3861"
+    linkage: PR_BOUND
+    evidence: "GitHub PR #3873 body (Closes #3861, Refs #3855)"
+evidence:
+  record: "14-ai-development/work-items/AID-2027-505/manifest.yaml"
+  prompt: "14-ai-development/work-items/AID-2027-505/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2027-505/session-evidence.md"
+  implementation: NOT_APPLICABLE
+documentation:
+  - path: "14-ai-development/prompts/fast-track/owner-ack-guidance-v1.en.md"
+    relationship: normative
+  - path: "14-ai-development/prompts/fast-track/owner-ack-guidance-v1.zh-CN.md"
+    relationship: reference
+implementation:
+  status: IMPLEMENTED
+  summary: "Added pure-incremental bilingual fast-track Owner ACK guidance and AID-2027-505 work-item evidence files."
+  files_changed:
+    - "14-ai-development/prompts/fast-track/owner-ack-guidance-v1.en.md"
+    - "14-ai-development/prompts/fast-track/owner-ack-guidance-v1.zh-CN.md"
+    - "14-ai-development/work-items/AID-2027-505/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-505/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-505/session-evidence.md"
+  tests:
+    - "check_work_item_manifest_schema.py --all-manifests --schema-driven --strict"
+    - "GOV-DOC-002 document_metadata validation"
+session_evidence:
+  - role: "AI-assisted bilingual guidance authoring for Issue #3861."
+    issue_refs:
+      - '#1865'
+    implementing_ai_session: NOT_AVAILABLE
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-505/prompt-v1.md"
+    executed_prompt_sha256: "ac0b625cb3f526cb42f91c8dc341e0f8d2ce13fbc2fc38a7cbd50c37f78d74c7"
+    executed_prompt_bytes: 371
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-505/session-evidence.md"
+prompt_file: "14-ai-development/work-items/AID-2027-505/prompt-v1.md"
+prompt_sha256: "ac0b625cb3f526cb42f91c8dc341e0f8d2ce13fbc2fc38a7cbd50c37f78d74c7"
+prompt_bytes: 371
+prompt_file_blob_sha: "4362c7ffd428be24b9e1cbce9af4673940c5a6b9"
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-505/session-evidence.md"
+  blocker_reason: "Awaiting independent Owner I review on release/2026-12-11 PR #3873"
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

@@ -1,0 +1,129 @@
+work_item_id: AID-2027-502
+pull_request: 3870
+title: "Track 3 Issue #3857: CI Pre-Approved Full-Owner Acknowledgement Validator and Workflow"
+class: CODE
+risk: UNASSESSED
+risk_rationale: >-
+  Adds an additive, non-blocking CI validator (scripts/ci/fast_track/path_owner_resolver.py
+  and scripts/ci/fast_track/owner_ack_validator.py), 23 adversarial/unit tests under
+  tests/ci/fast_track/, an informational workflow (.github/workflows/fast-track-owner-ack.yml),
+  and the AID-2027-502 Work Item evidence bundle for Issue #3857 (Refs #3855).
+  Modifies zero existing files, zero crates/** Rust code, and zero existing required contexts.
+  No human Owner risk assessment is recorded.
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: >-
+  Track 3 delivery for Issue #3857 (Parent Umbrella #3855, Legacy Umbrella #1873) targeting
+  release/2026-12-10, co-designed and adversarially reviewed with ChatGPT Session Ops
+  session 6b1ac871-98c8-83e8-8993-4eacbab12be8.
+
+date: "2026-12-10"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: release/2026-12-11
+base_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
+scope:
+  objective: >-
+    Deliver the additive, non-blocking CI full-Owner acknowledgement validator,
+    deterministic path-to-Owner resolver, 23 adversarial and regression unit tests,
+    and informational GitHub Actions workflow for Issue #3857 (Refs #3855), enforcing
+    L-01, L-02, L-03, L-05, and L-07 while preserving 100% backward compatibility
+    for legacy non-fast-track PRs.
+  in_scope:
+    - ".github/workflows/fast-track-owner-ack.yml"
+    - "scripts/ci/fast_track/owner_ack_validator.py"
+    - "scripts/ci/fast_track/path_owner_resolver.py"
+    - "tests/ci/fast_track/test_owner_ack_validator.py"
+    - "tests/ci/fast_track/test_path_owner_resolver.py"
+    - "14-ai-development/work-items/AID-2027-502/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-502/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-502/session-evidence.md"
+  out_of_scope:
+    - "Modifying crates/**, existing scripts/ci/*, existing scripts/governance/*, or existing .github/workflows/* files."
+    - "Modifying 14-ai-development/work-items/INDEX.md or adding the new workflow to required status contexts."
+    - "Implementing #3858 auto-merge execution or #3859 release train verification."
+  acceptance_criteria:
+    - "All 23 unit and adversarial tests under tests/ci/fast_track/ pass (PYTHONPATH=. python3 -m unittest discover -s tests/ci/fast_track -p 'test_*.py' -v)."
+    - "Default CLI mode is non-blocking for legacy PRs without Owner ACKs (FALLBACK_TO_TRAIN_STRICT_REVIEW, exit 0)."
+    - "L-01 (Owner union + unmapped/crates fail-closed), L-02 (anti-self-approval and forged comment rejection), L-03 (exact head_sha binding), L-05 (semantic diff drift), and L-07 (TTL expiration) are enforced."
+    - "AID-2027-502 Work Item bundle passes check_work_item_manifest_schema.py --workspace --strict, check_work_item_documentation_links.py, check_document_management.py, and session_evidence.validate."
+
+evidence:
+  record: "14-ai-development/work-items/AID-2027-502/session-evidence.md"
+  prompt: "14-ai-development/work-items/AID-2027-502/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2027-502/session-evidence.md"
+  implementation: "scripts/ci/fast_track/owner_ack_validator.py"
+
+documentation:
+  - path: ".github/workflows/fast-track-owner-ack.yml"
+    relationship: implementation
+  - path: "scripts/ci/fast_track/owner_ack_validator.py"
+    relationship: code
+  - path: "scripts/ci/fast_track/path_owner_resolver.py"
+    relationship: code
+  - path: "tests/ci/fast_track/test_owner_ack_validator.py"
+    relationship: code
+  - path: "tests/ci/fast_track/test_path_owner_resolver.py"
+    relationship: code
+  - path: "14-ai-development/work-items/AID-2027-502/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-502/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-502/session-evidence.md"
+    relationship: evidence
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    Additive CI full-Owner acknowledgement validator (owner_ack_validator.py,
+    path_owner_resolver.py), 23 unit/adversarial tests under tests/ci/fast_track/,
+    informational workflow .github/workflows/fast-track-owner-ack.yml, and the
+    AID-2027-502 provenance bundle (8 new files, 0 existing files modified).
+  files_changed:
+    - ".github/workflows/fast-track-owner-ack.yml"
+    - "scripts/ci/fast_track/owner_ack_validator.py"
+    - "scripts/ci/fast_track/path_owner_resolver.py"
+    - "tests/ci/fast_track/test_owner_ack_validator.py"
+    - "tests/ci/fast_track/test_path_owner_resolver.py"
+  tests:
+    - "PYTHONPATH=. python3 -m unittest discover -s tests/ci/fast_track -p 'test_*.py' -v"
+    - "python3 scripts/ci/check_work_item_manifest_schema.py --workspace --strict"
+    - "python3 scripts/ci/check_work_item_documentation_links.py --baseline 88ec0983d2d39b085fe346dda07566c610d26a84"
+    - "python3 scripts/check_document_management.py --require-changed 88ec0983d2d39b085fe346dda07566c610d26a84"
+    - "python3 -m scripts.governance.session_evidence.validate"
+
+session_evidence:
+  - role: "Track 3 implementation packaging, local gate verification, and ChatGPT dual-engine blueprint review (session 6b1ac871-98c8-83e8-8993-4eacbab12be8) for Issue #3857."
+    issue_refs:
+      - '#1865'
+    implementing_ai_session: NOT_AVAILABLE
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-502/prompt-v1.md"
+    executed_prompt_sha256: "2ff0294758fe764d00fc639ddf7a50f119a744e7d4e54a330de336da64615aa9"
+    executed_prompt_bytes: 2062
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-502/session-evidence.md"
+
+prompt_file: "14-ai-development/work-items/AID-2027-502/prompt-v1.md"
+prompt_sha256: "2ff0294758fe764d00fc639ddf7a50f119a744e7d4e54a330de336da64615aa9"
+prompt_bytes: 2062
+prompt_file_blob_sha: "f5c984e4aadf5b5491d4135df5b485fd292433bd"
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-502/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-502/prompt-v1.md"
+  blocker_reason: "Independent cold-start reviews and Owner ratification are not claimed by this Work Item; no reviewer UUID or approval is fabricated."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
