@@ -48,9 +48,9 @@ document_metadata:
 ---
 
 - 源规范：[根级完整规范文档](../../../00-governance/cross-owner-e2e-composition-acceptance-and-anti-vacuous-ci-contract.md)
-- 源文件版本：71958122d6d36625d999c809af779e79490b270d
+- 源文件版本：e07def72313ef53471d16ef043a3ad964de8a6bf
 - 英文对应：[Cross-Owner E2E Composition Acceptance Bundle, Anti-Vacuous CI Proof, and Staged Graduation Contract](../../en/00-governance/cross-owner-e2e-composition-acceptance-and-anti-vacuous-ci-contract.md)
-- 状态：`Under-Review` / `Unverified`（面向 Issue `#3633` / `PG6-05` 的 Stage-1 Pure-Arch 规范契约；绑定 `I-05`、`I-10`、`I-13`、`I-16`、`I-20`、`I-22`、`I-23`、`I-24`，严禁新增 `I-25`）。
+- 状态：`Under-Review` / `Unverified`（面向 Issue `#3633` / `PG6-05` 的 Stage-1 Pure-Arch 规范契约；绑定 `I-05`、`I-10`、`I-13`、`I-16`、`I-20`、`I-22`、`I-23`、`I-24`，严格限定 `I-01..I-24`）。
 
 ## 0. 范围、非目标与委托边界
 
@@ -77,7 +77,7 @@ document_metadata:
 - 本规范不授权修改 `crates/**`、运行时实现、CI workflow 实现、数据库变更或发布列车干预。
 - 保留 DEC-12 Gate A / Gate B 分离。Gate A 决策成功不代表 Gate B 证据已验收；两者均不能替代本契约要求的生产方、消费方及仲裁方独立检查。
 - 保留六条正交状态轴；不得把审批、证据验证、使用、修改、替代及归档状态合并为单一状态。本契约的晋升状态是额外决策轴，不替代原有六轴。
-- 仅绑定 `I-05`、`I-10`、`I-13`、`I-16`、`I-20`、`I-22`、`I-23`、`I-24`。`I-22` 管理显式 `[TO_VALIDATE]` 阈值登记；`I-23`、`I-24` 管理双语一致性。**严禁引入、推断或将 `I-25` 作为别名。**
+- 仅绑定 `I-05`、`I-10`、`I-13`、`I-16`、`I-20`、`I-22`、`I-23`、`I-24`。`I-22` 管理显式 `[TO_VALIDATE]` 阈值登记；`I-23`、`I-24` 管理双语一致性。**严禁引入、推断或将超出 `I-24` 范围的不变量 ID 作为别名。**
 
 ### 0.4 规范用语与 Fail-Closed 原则
 
@@ -97,7 +97,7 @@ document_metadata:
 | `target_commit_sha` | `^[0-9a-f]{40}$` | 精确 40 位小写十六进制 Git commit SHA；缩写、大写、tag、branch 或可移动引用均无效。 |
 | `git_tree_digest_sha256` | `^[0-9a-f]{64}$` | 目标提交对应规范 Git tree 身份的 SHA-256 摘要；必须重新计算并匹配。 |
 | `affected_spec_blobs` | 非空 `{path, blob_sha}` 数组 | 每份受影响规范均绑定精确 Git blob SHA；重复路径或非 40 位 blob ID 无效。 |
-| `invariant_bindings` | 无重复不变量 ID 数组 | 允许集合仅为 `I-05`、`I-10`、`I-13`、`I-16`、`I-20`、`I-22`、`I-23`、`I-24`，且每项须在 `00-governance/implementation-evidence/2026-11-26-a-i-storage-acceptance-matrix.md` 中解析至其 `OWNER_CONFIRMED` 的 `Authority Owner` 与 `Dependent Owners`；`I-25` 及未知或未映射 ID 均失败。 |
+| `invariant_bindings` | 无重复不变量 ID 数组 | 允许集合仅为 `I-05`、`I-10`、`I-13`、`I-16`、`I-20`、`I-22`、`I-23`、`I-24`，且每项须在 `00-governance/implementation-evidence/2026-11-26-a-i-storage-acceptance-matrix.md` 中解析至其 `OWNER_CONFIRMED` 的 `Authority Owner` 与 `Dependent Owners`；超出 `I-24` 范围的不变量 ID 及未知或未映射 ID 均失败。 |
 | `ci_proof` | `AntiVacuousCiProofPredicateV1` 对象 | 必须满足第 2 节所有谓词，并绑定相同目标提交。 |
 | `signoffs` | 含 `producer_owners`、`consumer_owners`、`governance_arbiter` 的对象 | 绑定至权威登记所要求 `Authority Owner`（`producer_owners`）、`Dependent Owners`（`consumer_owners`）与独立 `governance_arbiter`（默认 `Owner A`，`Owner A` 回避时为 `Governance Arbiter Delegate`）的三种独立验收职能；见第 1.2 节。 |
 | `issue_close_guard` | `{issue, all_linked_items_verified, stale_evidence_count}` 对象 | 对 `#1212`，仅当所有关联条目均为 `VERIFIED` 且陈旧证据数严格为零时允许关闭。 |
@@ -223,7 +223,7 @@ document_metadata:
 | `ERR_ACCEPT_E2E_UNILATERAL_SIGNOFF` | 生产/消费/仲裁角色缺失、重叠、未独立签名、非单射 `owner_role -> signer_identity` 信任根、跨角色重复 `signer_identity`/共享公钥，或 `signer_identity` 与 `jcs_bytes` 失配。 | 阻断转换；不得推定法定人数。 |
 | `ERR_ACCEPT_E2E_MISSING_NEGATIVE_QUOTA` | 负向或崩溃向量数低于登记配额。 | 拒绝证明并要求执行缺失向量。 |
 | `ERR_ACCEPT_E2E_CANARY_UNCAUGHT` | 未注入金丝雀缺陷、门禁未能检出，或金丝雀提交/门禁 workflow 摘要与当前验收对象不匹配。 | 拒绝证明；门禁有效性尚未得到证明。 |
-| `ERR_ACCEPT_E2E_INVALID_OWNER_OR_INVARIANT` | 未知 Owner、`ABSTAIN`、禁用的 `I-25`、未知或未映射决策/不变量、`producer_owners`/`consumer_owners` 偏离权威登记要求的 `Authority Owner`/`Dependent Owners`，或在 `Owner A ∉ R_prod ∪ R_cons`（无 Owner A 冲突）时调用 `Governance Arbiter Delegate`。 | 拒绝 Bundle 并保持 Fail-Closed。 |
+| `ERR_ACCEPT_E2E_INVALID_OWNER_OR_INVARIANT` | 未知 Owner、`ABSTAIN`、禁用的超范围不变量 ID（超出 `I-24`）、未知或未映射决策/不变量、`producer_owners`/`consumer_owners` 偏离权威登记要求的 `Authority Owner`/`Dependent Owners`，或在 `Owner A ∉ R_prod ∪ R_cons`（无 Owner A 冲突）时调用 `Governance Arbiter Delegate`。 | 拒绝 Bundle 并保持 Fail-Closed。 |
 | `ERR_ACCEPT_E2E_ISSUE_CLOSE_PREMATURE` | 关联项未验证或证据陈旧时请求关闭 `#1212`。 | 拒绝关闭，直至所有关联项当前且为 `VERIFIED`。 |
 
 ## 5. 可证伪验收门禁与阈值登记
@@ -233,7 +233,7 @@ document_metadata:
 | `GATE-PG6-05-01` | 仅使用规范文档、不提供有效证明对象却尝试晋升 `VERIFIED`。 | 返回 `ERR_ACCEPT_E2E_SPEC_ONLY_EVIDENCE`；状态不得成为 `VERIFIED`。 |
 | `GATE-PG6-05-02` | 注入零执行测试、缓存回放或路径过滤绕过。 | 零测试触发 `ERR_ACCEPT_E2E_VACUOUS_ZERO_TESTS`；回放/绕过触发 `ERR_ACCEPT_E2E_CACHE_REPLAY_FORBIDDEN`；不得绿色验收。 |
 | `GATE-PG6-05-03` | 负向/崩溃计数低于配额、注入的 canary 缺陷未被门禁检出，或重放 `canary_subject_commit_sha != subject_commit_sha` 或 `canary_gate_workflow_digest_sha256 != gate_workflow_digest_sha256` 的金丝雀运行。 | 触发 `ERR_ACCEPT_E2E_MISSING_NEGATIVE_QUOTA`、`ERR_ACCEPT_E2E_CANARY_UNCAUGHT` 和/或 `ERR_ACCEPT_E2E_STALE_COMMIT_SHA`；拒绝证明。 |
-| `GATE-PG6-05-04` | 缺少权威登记要求的 `Authority Owner`/`Dependent Owner`（含必需时的 `Storage/Consistency` 或 `Owner A`）或仲裁方签收、以 `R_prod`/`R_cons` 之外的任意互斥 Owner 替代签收、生产/消费角色重叠、`Owner A ∈ R_prod ∪ R_cons` 时未回避 `governance_arbiter`、在 `Owner A ∉ R_prod ∪ R_cons`（无 Owner A 冲突）时指定 `Governance Arbiter Delegate`、将 `governance_arbiter.owner_role` 置于 `producer_owners` 或 `consumer_owners` 中、跨不同角色复用同一 `signer_identity` 或公钥（非单射信任根）、`signer_identity` 与 `jcs_bytes` 不一致、提供无效/不可信的 `SignoffRecordV1` 签名，或使用 `ABSTAIN`、未知 Owner 或 `I-25`。 | 触发 `ERR_ACCEPT_E2E_UNILATERAL_SIGNOFF` 和/或 `ERR_ACCEPT_E2E_INVALID_OWNER_OR_INVARIANT`；禁止晋升。 |
+| `GATE-PG6-05-04` | 缺少权威登记要求的 `Authority Owner`/`Dependent Owner`（含必需时的 `Storage/Consistency` 或 `Owner A`）或仲裁方签收、以 `R_prod`/`R_cons` 之外的任意互斥 Owner 替代签收、生产/消费角色重叠、`Owner A ∈ R_prod ∪ R_cons` 时未回避 `governance_arbiter`、在 `Owner A ∉ R_prod ∪ R_cons`（无 Owner A 冲突）时指定 `Governance Arbiter Delegate`、将 `governance_arbiter.owner_role` 置于 `producer_owners` 或 `consumer_owners` 中、跨不同角色复用同一 `signer_identity` 或公钥（非单射信任根）、`signer_identity` 与 `jcs_bytes` 不一致、提供无效/不可信的 `SignoffRecordV1` 签名，或使用 `ABSTAIN`、未知 Owner 或超出 `I-24` 范围的不变量 ID。 | 触发 `ERR_ACCEPT_E2E_UNILATERAL_SIGNOFF` 和/或 `ERR_ACCEPT_E2E_INVALID_OWNER_OR_INVARIANT`；禁止晋升。 |
 | `GATE-PG6-05-05` | 签收后修改 commit/tree/blob 或门禁/workflow 摘要、证据过期，或关联项未验证即关闭 `#1212`。 | 触发 `INVALIDATED_ON_DRIFT` 与 `ERR_ACCEPT_E2E_STALE_COMMIT_SHA`；提前关闭触发 `ERR_ACCEPT_E2E_ISSUE_CLOSE_PREMATURE`。 |
 | `GATE-PG6-05-06` | 破坏 EN/zh-CN 对齐、遗漏必需不变量或校准前删除 `[TO_VALIDATE]`。 | 双语/Owner/不变量检查失败；所有未校准阈值必须依 `I-22` 显式登记。 |
 

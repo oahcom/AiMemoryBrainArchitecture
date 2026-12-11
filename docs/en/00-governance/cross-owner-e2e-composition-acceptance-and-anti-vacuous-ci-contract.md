@@ -48,9 +48,9 @@ document_metadata:
 ---
 
 - Source: [Canonical root contract](../../../00-governance/cross-owner-e2e-composition-acceptance-and-anti-vacuous-ci-contract.md)
-- Source revision: 71958122d6d36625d999c809af779e79490b270d
+- Source revision: e07def72313ef53471d16ef043a3ad964de8a6bf
 - Chinese counterpart: [跨 Owner E2E 组合验收包、防 CI 空过证明与分阶段晋升状态机契约](../../zh-CN/00-governance/cross-owner-e2e-composition-acceptance-and-anti-vacuous-ci-contract.md)
-- Status: `Under-Review` / `Unverified` (Stage-1 Pure-Arch contract for Issue `#3633` / `PG6-05`; binds `I-05`, `I-10`, `I-13`, `I-16`, `I-20`, `I-22`, `I-23`, `I-24`; no `I-25`).
+- Status: `Under-Review` / `Unverified` (Stage-1 Pure-Arch contract for Issue `#3633` / `PG6-05`; binds `I-05`, `I-10`, `I-13`, `I-16`, `I-20`, `I-22`, `I-23`, `I-24`; strictly `I-01..I-24`).
 
 ## 0. Scope, non-goals, and delegated boundaries
 
@@ -77,7 +77,7 @@ This contract addresses three independently falsifiable governance failures:
 - No `crates/**` changes, runtime implementation, CI workflow implementation, database mutation, or release-train intervention is authorized by this specification.
 - Preserve DEC-12 Gate A / Gate B separation. A successful Gate A decision does not imply Gate B evidence acceptance, and neither substitutes for this contract's independent producer, consumer, and arbiter checks.
 - Preserve six orthogonal status axes; never collapse approval, evidence verification, usage, modification, supersession, and archival into one status. This contract's graduation state is an additional decision-state axis, not a replacement for those six axes.
-- Bind only to `I-05`, `I-10`, `I-13`, `I-16`, `I-20`, `I-22`, `I-23`, and `I-24`. `I-22` governs explicit `[TO_VALIDATE]` registration; `I-23` and `I-24` govern bilingual parity. **`I-25` is forbidden and must not be introduced, inferred, or treated as an alias.**
+- Bind only to `I-05`, `I-10`, `I-13`, `I-16`, `I-20`, `I-22`, `I-23`, and `I-24`. `I-22` governs explicit `[TO_VALIDATE]` registration; `I-23` and `I-24` govern bilingual parity. **Any out-of-range invariant ID beyond `I-24` is forbidden and must not be introduced, inferred, or treated as an alias.**
 
 ### 0.4 Normative language and fail-closed rule
 
@@ -97,7 +97,7 @@ The bundle is the immutable, commit-pinned envelope for cross-owner acceptance. 
 | `target_commit_sha` | `^[0-9a-f]{40}$` | Exact lowercase 40-hex Git commit SHA; abbreviated, uppercase, tag, branch, or moving ref is invalid. |
 | `git_tree_digest_sha256` | `^[0-9a-f]{64}$` | SHA-256 digest of the canonical Git tree identity for the target commit; must be recomputed and match. |
 | `affected_spec_blobs` | non-empty array of `{path, blob_sha}` | Every affected normative document is path-pinned to its exact Git blob SHA; duplicate paths and non-40-hex blob IDs are invalid. |
-| `invariant_bindings` | unique array of invariant IDs | Allowed set is exactly `I-05`, `I-10`, `I-13`, `I-16`, `I-20`, `I-22`, `I-23`, `I-24`, each resolving to its `OWNER_CONFIRMED` `Authority Owner` and `Dependent Owners` in `00-governance/implementation-evidence/2026-11-26-a-i-storage-acceptance-matrix.md`; `I-25` and unknown or unmapped IDs fail. |
+| `invariant_bindings` | unique array of invariant IDs | Allowed set is exactly `I-05`, `I-10`, `I-13`, `I-16`, `I-20`, `I-22`, `I-23`, `I-24`, each resolving to its `OWNER_CONFIRMED` `Authority Owner` and `Dependent Owners` in `00-governance/implementation-evidence/2026-11-26-a-i-storage-acceptance-matrix.md`; any out-of-range invariant ID beyond `I-24` and unknown or unmapped IDs fail. |
 | `ci_proof` | `AntiVacuousCiProofPredicateV1` object | Must satisfy every predicate in Section 2 and identify the same target commit. |
 | `signoffs` | object with `producer_owners`, `consumer_owners`, `governance_arbiter` | Three distinct acceptance functions bound to the registry-required `Authority Owner` (`producer_owners`), `Dependent Owners` (`consumer_owners`), and independent `governance_arbiter` (`Owner A`, or `Governance Arbiter Delegate` upon `Owner A` recusal); see Section 1.2. |
 | `issue_close_guard` | object `{issue, all_linked_items_verified, stale_evidence_count}` | For `#1212`, closure is permitted only when all linked items are `VERIFIED` and stale evidence count is exactly zero. |
@@ -223,7 +223,7 @@ A change to `target_commit_sha`, `git_tree_digest_sha256`, any `affected_spec_bl
 | `ERR_ACCEPT_E2E_UNILATERAL_SIGNOFF` | Producer/consumer/arbiter role missing, overlapping, not independently signed, non-injective `owner_role -> signer_identity` trust root, duplicate `signer_identity`/shared public key across roles, or `signer_identity` mismatch with `jcs_bytes`. | Block transition; no implicit quorum. |
 | `ERR_ACCEPT_E2E_MISSING_NEGATIVE_QUOTA` | Negative or crash vector count is below the registered quota. | Reject proof and require the missing vectors to execute. |
 | `ERR_ACCEPT_E2E_CANARY_UNCAUGHT` | Canary defect was not injected, gate failed to detect it, or canary commit/gate-workflow digest does not match the current acceptance target. | Reject proof; gate is not demonstrated effective. |
-| `ERR_ACCEPT_E2E_INVALID_OWNER_OR_INVARIANT` | Unknown owner, `ABSTAIN`, forbidden `I-25`, unknown/unmapped decision or invariant, `producer_owners`/`consumer_owners` diverging from registry-required `Authority Owner`/`Dependent Owners`, or invoking `Governance Arbiter Delegate` when `Owner A ∉ R_prod ∪ R_cons` (no Owner A conflict). | Reject bundle and preserve fail-closed state. |
+| `ERR_ACCEPT_E2E_INVALID_OWNER_OR_INVARIANT` | Unknown owner, `ABSTAIN`, forbidden out-of-range invariant ID beyond `I-24`, unknown/unmapped decision or invariant, `producer_owners`/`consumer_owners` diverging from registry-required `Authority Owner`/`Dependent Owners`, or invoking `Governance Arbiter Delegate` when `Owner A ∉ R_prod ∪ R_cons` (no Owner A conflict). | Reject bundle and preserve fail-closed state. |
 | `ERR_ACCEPT_E2E_ISSUE_CLOSE_PREMATURE` | `#1212` close requested with unverified items or stale evidence. | Reject closure until all linked items are current and `VERIFIED`. |
 
 ## 5. Falsifiable acceptance gates and threshold registry
@@ -233,7 +233,7 @@ A change to `target_commit_sha`, `git_tree_digest_sha256`, any `affected_spec_bl
 | `GATE-PG6-05-01` | Attempt `VERIFIED` using only specification documents and no valid proof object. | `ERR_ACCEPT_E2E_SPEC_ONLY_EVIDENCE`; state cannot become `VERIFIED`. |
 | `GATE-PG6-05-02` | Inject zero executed tests, cache replay, or path-filter bypass. | Zero tests yields `ERR_ACCEPT_E2E_VACUOUS_ZERO_TESTS`; replay/bypass yields `ERR_ACCEPT_E2E_CACHE_REPLAY_FORBIDDEN`; no green acceptance. |
 | `GATE-PG6-05-03` | Submit negative/crash counts below quota, inject a canary defect that the gate does not catch, or replay a canary run with `canary_subject_commit_sha != subject_commit_sha` or `canary_gate_workflow_digest_sha256 != gate_workflow_digest_sha256`. | `ERR_ACCEPT_E2E_MISSING_NEGATIVE_QUOTA`, `ERR_ACCEPT_E2E_CANARY_UNCAUGHT`, and/or `ERR_ACCEPT_E2E_STALE_COMMIT_SHA`; proof rejected. |
-| `GATE-PG6-05-04` | Omit a registry-required `Authority Owner`/`Dependent Owner` (including `Storage/Consistency` or `Owner A` where required) or arbiter sign-off, substitute unrelated disjoint owners outside `R_prod`/`R_cons`, overlap producer/consumer, fail to recuse `Owner A` from `governance_arbiter` when `Owner A ∈ R_prod ∪ R_cons`, invoke `Governance Arbiter Delegate` when `Owner A ∉ R_prod ∪ R_cons` (no Owner A conflict), place `governance_arbiter.owner_role` inside `producer_owners` or `consumer_owners`, reuse one `signer_identity` or public key across distinct roles (non-injective trust root), mismatch `signer_identity` against `jcs_bytes`, supply an invalid/untrusted `SignoffRecordV1` signature, or use `ABSTAIN`, unknown owner, or `I-25`. | `ERR_ACCEPT_E2E_UNILATERAL_SIGNOFF` and/or `ERR_ACCEPT_E2E_INVALID_OWNER_OR_INVARIANT`; no graduation. |
+| `GATE-PG6-05-04` | Omit a registry-required `Authority Owner`/`Dependent Owner` (including `Storage/Consistency` or `Owner A` where required) or arbiter sign-off, substitute unrelated disjoint owners outside `R_prod`/`R_cons`, overlap producer/consumer, fail to recuse `Owner A` from `governance_arbiter` when `Owner A ∈ R_prod ∪ R_cons`, invoke `Governance Arbiter Delegate` when `Owner A ∉ R_prod ∪ R_cons` (no Owner A conflict), place `governance_arbiter.owner_role` inside `producer_owners` or `consumer_owners`, reuse one `signer_identity` or public key across distinct roles (non-injective trust root), mismatch `signer_identity` against `jcs_bytes`, supply an invalid/untrusted `SignoffRecordV1` signature, or use `ABSTAIN`, unknown owner, or any out-of-range invariant ID beyond `I-24`. | `ERR_ACCEPT_E2E_UNILATERAL_SIGNOFF` and/or `ERR_ACCEPT_E2E_INVALID_OWNER_OR_INVARIANT`; no graduation. |
 | `GATE-PG6-05-05` | Change commit/tree/blob or gate/workflow digest after signing, let evidence expire, or close `#1212` with an unverified item. | `INVALIDATED_ON_DRIFT` and `ERR_ACCEPT_E2E_STALE_COMMIT_SHA`; premature close yields `ERR_ACCEPT_E2E_ISSUE_CLOSE_PREMATURE`. |
 | `GATE-PG6-05-06` | Break EN/zh-CN parity, omit a required invariant, or remove a `[TO_VALIDATE]` marker before calibration. | Bilingual/owner/invariant checks fail; every uncalibrated threshold remains visibly registered under `I-22`. |
 
