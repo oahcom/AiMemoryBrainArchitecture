@@ -1,5 +1,5 @@
 work_item_id: AID-2027-122
-base_commit_sha: "fb4aa823bbce6942c8528cf34de1fa862ba0d0a9"
+base_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
 title: "Bind PR #3347 storage connection-local restore fence contract (#3226) to a dedicated Work Item"
 class: DOC
 risk: UNASSESSED

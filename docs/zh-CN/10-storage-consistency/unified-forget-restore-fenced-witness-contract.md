@@ -54,7 +54,7 @@ document_metadata:
 - 版本：1.1.0-draft
 - 状态：**Under-Review（候选 D/I 联合契约；依据 `14-ai-development/work-items/AID-2026-001/owner-d-i-forget-authority-matrix.md` §4，在 Owner D 与 Owner I 双方明确批复前不具规范性效力）**
 - 源规范：[候选源规范](../../../10-storage-consistency/unified-forget-restore-fenced-witness-contract.md)
-- 源版本：dfa219df2df6f0577a8aa534767799e2a40cb0d4
+- 源版本：b9d1bcff2f77ec3cd8b3693ba763589cfbb58304
 - 范围：纯架构收敛（#3375、#3336）；严守既有 24 条架构不变量（`I-01`–`I-24`；不新增不变量）；不声称已存在 Rust 实现或运行时一致性（§10 登记全部解冻后实施债务）。
 
 ## 1. 权威边界与端到端主链路
@@ -65,14 +65,19 @@ document_metadata:
 2. **封闭五域集合与锁顺序**：`DomainId` 恰好包含五个必需参与者（每项 `required = 1`）：`primary_canonical`（**D1**，后端无关逻辑主存储，包含逻辑子表面 **D1.a** 主规范表/元数据与 **D1.b** `context_version_store`，内部无环子锁序 `D1.a -> D1.b`；Phase 1 映射至共置主存储/统一事务工作单元，Phase 2+ 映射至独立主库）、`lexical_index`（**D2**）、`vector_index`（**D3**）、`event_store`（**D4**）与 `external_carrier`（**D5**）。D1.b 不是第六个 DomainId、独立回执或独立锁序。缺少、重复或未知注册一律拒绝接纳。所有跨域加锁必须（MUST）遵守 **Rank 0**（严禁持任何库锁发起网络/跨进程 RPC）并严格遵守升序 `D4 -> D1 (D1.a -> D1.b) -> D2 -> D3 -> D5`，禁止逆序加锁。
 3. **端到端主链路（`Canonical Write → Context Build → Forget → Old-Backup Restore`）**：
    - *Canonical Write*：D4 接纳源事件，D1 以 D 发行之 `object_generation` 提交规范真相；D2/D3/D5 为派生投影或内容寻址载体，绝不覆盖 D1/D4。
-   - *Context Build*：D1.b（`context_version_store`）将上下文头绑定到 D1 真相，并在最终单快照线性化提交/读取边界核验全局屏障与适用 D 围栏。    - *Forget*：D 将围栏安装与生产者准入/发布串行化；协调器在逻辑线性化前持久化全局拒绝准入屏障（`barrier_state = DENY`），对 D1–D5 执行 prepare/commit，并在异步物理清理完成前持续隐藏受影响内容。
+   - *Context Build*：D1.b（`context_version_store`）将上下文头绑定到 D1 真相，并在最终单快照线性化提交/读取边界核验全局屏障与适用 D 围栏。
+   - *Forget*：D 将围栏安装与生产者准入/发布串行化；协调器在逻辑线性化前持久化全局拒绝准入屏障（`barrier_state = DENY`），对 D1–D5 执行 prepare/commit，并在异步物理清理完成前持续隐藏受影响内容。
    - *Old-Backup Restore*：旧快照仅是数据而非权威。恢复在 `RESTORE_FENCED`（五门全闭）下执行，对账最新 D/I high-water，通过独立 `AntiRollbackWitness` 密封校验，遇任何 Witness 或权威回退即 fail-closed（`ABORTED_ROLLBACK_DETECTED`）。
 
 ## 2. 术语与身份标识
 
 - **IdempotencyToken**：限定于 `(tenant_scope, operation_kind, DomainId)` 的不透明令牌，绑定不可变规范请求摘要，严禁跨租户或跨操作复用。
 - **FenceScopeKey 与 FenceEpoch**：`fence_scope_key = (TenantId, PartitionId, ForgetTargetScopeDigest)`（遵循 #3178）。`FenceEpoch`（`fence_generation`）由 D 发行并**严格在精确 `fence_scope_key` 内**单调；不同分区或不同目标 Scope 的代次相互独立，严禁（MUST NOT）互相比较，也不得以提交游标、时间戳或权限 epoch 替代。
-- **BarrierState（`barrier_state ∈ {DENY, OPEN}`）**：运行时全局准入屏障状态枚举（`DENY` 阻断受保护流量；`OPEN` 放行正常非遗忘流量）。本契约中全部 `OPEN` 字面量均严格指代该运行时枚举值 `barrier_state = OPEN`，绝非治理未决项或待办状态。; **RestoreId 与 CoordinatorEpoch**：`RestoreId` 标识一次恢复谱系（重试复用）；`CoordinatorEpoch` 为严格单调的协调器 fencing 令牌，故障切换时必须严格递增，并与 `five-domain-physical-consistency-and-lock-order.md` 中的 `fencing_epoch` 共享同一共识租约权威源（§7.2）。; **ParticipantReceipt**：经持久化读回确认的回执，绑定 `DomainId`、操作/恢复 ID、规范语义 `request_digest`、`fence_generation`、`committed_epoch`、`rebound_epoch`（不变量：`committed_epoch <= rebound_epoch`，其中 `committed_epoch` 记录实际执行持久变更的任期，`rebound_epoch` 记录故障切换重绑定后的当前活跃任期）、参与者本地持久化位置、处置结果与完整性摘要。; **CoordinatorDecisionRecord**：协调器账本中记录经 Owner I 依据 JF-10（`storage-physical-consistency-contract.md` §2.4）授权之终态决策（`COMMIT` 或 `ABORT_PRE_COMMIT`）的持久化执行/审计证据（绝非独立决策权威），绑定 `operation_id`/`RestoreId`、`decision_epoch`（首次持久落盘该授权决策的 `CoordinatorEpoch`）、`takeover_epoch`（不变量：`decision_epoch <= takeover_epoch`，继任者接管时单调更新）与不可变 `semantic_seal_digest`。; **Witness tuple**：`(tenant_scope, witness_epoch, fence_scope_key, fence_generation, semantic_seal_digest)`，配合独立单任期信封 `issuer_tenure_meta`。`witness_epoch` 在 Witness 自身的 `tenant_scope` 账本域内严格单调；`fence_generation` 严格按精确 `fence_scope_key` 单调；`semantic_seal_digest` 承诺规范状态且严格排除 `CoordinatorEpoch`（§7.1）。
+- **BarrierState（`barrier_state ∈ {DENY, OPEN}`）**：运行时全局准入屏障状态枚举（`DENY` 阻断受保护流量；`OPEN` 放行正常非遗忘流量）。本契约中全部 `OPEN` 字面量均严格指代该运行时枚举值 `barrier_state = OPEN`，绝非治理未决项或待办状态。
+- **RestoreId 与 CoordinatorEpoch**：`RestoreId` 标识一次恢复谱系（重试复用）；`CoordinatorEpoch` 为严格单调的协调器 fencing 令牌，故障切换时必须严格递增，并与 `five-domain-physical-consistency-and-lock-order.md` 中的 `fencing_epoch` 共享同一共识租约权威源（§7.2）。
+- **ParticipantReceipt**：经持久化读回确认的回执，绑定 `DomainId`、操作/恢复 ID、规范语义 `request_digest`、`fence_generation`、`committed_epoch`、`rebound_epoch`（不变量：`committed_epoch <= rebound_epoch`，其中 `committed_epoch` 记录实际执行持久变更的任期，`rebound_epoch` 记录故障切换重绑定后的当前活跃任期）、参与者本地持久化位置、处置结果与完整性摘要。
+- **CoordinatorDecisionRecord**：协调器账本中记录经 Owner I 依据 JF-10（`storage-physical-consistency-contract.md` §2.4）授权之终态决策（`COMMIT` 或 `ABORT_PRE_COMMIT`）的持久化执行/审计证据（绝非独立决策权威），绑定 `operation_id`/`RestoreId`、`decision_epoch`（首次持久落盘该授权决策的 `CoordinatorEpoch`）、`takeover_epoch`（不变量：`decision_epoch <= takeover_epoch`，继任者接管时单调更新）与不可变 `semantic_seal_digest`。
+- **Witness tuple**：`(tenant_scope, witness_epoch, fence_scope_key, fence_generation, semantic_seal_digest)`，配合独立单任期信封 `issuer_tenure_meta`。`witness_epoch` 在 Witness 自身的 `tenant_scope` 账本域内严格单调；`fence_generation` 严格按精确 `fence_scope_key` 单调；`semantic_seal_digest` 承诺规范状态且严格排除 `CoordinatorEpoch`（§7.1）。
 - **隐藏（Hidden）**：对所有普通读取、搜索、导出、缓存、快照、投递与派生发布路径不可访问。
 
 ## 3. 后端无关参与者 Port（`memory-storage`）
@@ -220,12 +225,23 @@ trait AntiRollbackWitness: Send + Sync {
    - 在线 Lease `lease_ttl <= 30s`，在剩余有效期降至 `2 * clock_skew + 1 * rpc_deadline` 前续租；协调器与 Witness/租约权威最大允许时钟偏差 `clock_skew <= 2s`（超限即 Lease 失效）。Lease 过期以 Witness/租约权威单调/共识时间为准（协调器挂钟仅参考）；Lease 绝不授权较低 epoch。
    - 离线同步 Lease（与 `CloudExternalWitness` 断连期间）：受显式配置的有限整数 `max_offline_witness_sync_lease_ms` 约束，并按确定性硬件能力分级硬上限 `policy_upper_bound_ms(capability_tier)` 校验：`TIER_1_HW_MONOTONIC_NV <= 86_400_000` ms（24 小时）、`TIER_2_HW_KEY_ATTESTED_NO_NV <= 3_600_000` ms（1 小时）、`TIER_3_OS_KEYCHAIN_ONLY <= 900_000` ms（15 分钟）、`TIER_4_UNTRUSTED_SOFTWARE = 0` ms（禁止离线模式；未来任何分级上限调整均须经未决 Issue `#3582` 跟踪的 Owner I 版本化策略批准）。Tier 1–3 必须（MUST）满足严格双边校验 `0 < max_offline_witness_sync_lease_ms <= policy_upper_bound_ms(capability_tier)`，Tier 4 必须（MUST）强制 `max_offline_witness_sync_lease_ms == 0`。任何 `policy_upper_bound_ms(capability_tier)` 不可用、未校准、非有限或非法，或 `max_offline_witness_sync_lease_ms` 缺失、格式非法、非有限、越界（Tier 1–3 中 `<= 0` 或 `> policy_upper_bound_ms`；Tier 4 中 `!= 0`）的配置，均必须（MUST）fail-closed 拒绝（禁用离线模式，断连时进入 `DEGRADED_FENCED`）。实现一致性测试套件必须（MUST）覆盖边界用例：`0`、`policy_upper_bound_ms(tier)`、`policy_upper_bound_ms(tier) + 1`、Tier 4 非零值拒绝，以及策略上限缺失/未校准/非法时的拒绝。该 Lease 必须（MUST）密码学绑定证明 tuple、设备 attestation、能力分级与最后已确认 Witness 水位，并由跨休眠/重启连续且可硬件验证的非回滚单调时钟计量。Lease 过期、绑定缺失/越界或重启后时钟连续性不可证一律 fail-closed 进入 `DEGRADED_FENCED`，直至在线 Witness 对账成功（零挂钟回退或 Lease 重置）。
 4. **Witness 分区与离线租约 Fail-Closed 真值矩阵**：
-- 在线仲裁健康（`reachable >= Q_w`） | `lease_ttl <= 30s`、`remaining > 2*clock_skew + rpc`、`clock_skew <= 2s` | `semantic_seal_digest` 与单调 `CoordinatorEpoch` 有效 | 允许 `seal`、`verify`、`resolve_seal`、`read_high_water` ;; 在线仲裁健康 | 租约与时钟有效 | 相同 `semantic_seal_digest` 且 `issuer_tenure_meta.coordinator_epoch` 严格更新 | 幂等命中；返回持久化封印（零误报回滚）; 在线仲裁健康 | 租约与时钟有效 | 过期 `issuer_tenure_meta.coordinator_epoch` | 拒绝并返回 `STALE_COORDINATOR`；零写入 ;; 分区 / `< Q_w`（`> f` 不可用）或 `rpc > 5s` | 任意 | 任意 | 返回 `WITNESS_UNAVAILABLE` -> `DEGRADED_FENCED`；维持 `barrier_state = DENY`; 在线或分区 | 租约过期、`clock_skew > 2s` 或 `membership_epoch` 过期 | 任意 | 租约失效 -> `DEGRADED_FENCED`；维持 `barrier_state = DENY` ;; 断连（`CloudExternalWitness` 离线） | 有效 `0 < max_offline_witness_sync_lease_ms <= policy_upper_bound_ms(capability_tier)`（Tier 1–3；Tier 4 禁止）、硬件单调时钟、能力分级与 attestation 已验证 | 处于离线租约窗口内 | 仅允许本地只读围栏执行；**严禁**签发新全局恢复 `seal` 或解除屏障; 断连（离线） | 离线租约过期、配置缺失/`<=0`/`>policy_upper_bound_ms`/畸形（或 Tier 4 `!= 0`）、重启后时钟连续性不可证或 TPM NV 被清除 | 任意 | Fail-Closed 进入 `DEGRADED_FENCED`（或配置失效）直至在线 Witness 对账成功 ;; 任意 | 任意 | `semantic_seal_digest` 失配、回滚、分叉或签名/MAC 无效 | 终态 `ABORTED_ROLLBACK_DETECTED`；保持全门关闭
+
+   | Witness / 网络状态 | 租约与时钟状态 | 封印 / Epoch 条件 | 必选处置结果 |
+   | --- | --- | --- | --- |
+   | 在线仲裁健康（`reachable >= Q_w`） | `lease_ttl <= 30s`、`remaining > 2*clock_skew + rpc`、`clock_skew <= 2s` | `semantic_seal_digest` 与单调 `CoordinatorEpoch` 有效 | 允许 `seal`、`verify`、`resolve_seal`、`read_high_water` |
+   | 在线仲裁健康 | 租约与时钟有效 | 相同 `semantic_seal_digest` 且 `issuer_tenure_meta.coordinator_epoch` 严格更新 | 幂等命中；返回持久化封印（零误报回滚） |
+   | 在线仲裁健康 | 租约与时钟有效 | 过期 `issuer_tenure_meta.coordinator_epoch` | 拒绝并返回 `STALE_COORDINATOR`；零写入 |
+   | 分区 / `< Q_w`（`> f` 不可用）或 `rpc > 5s` | 任意 | 任意 | 返回 `WITNESS_UNAVAILABLE` -> `DEGRADED_FENCED`；维持 `barrier_state = DENY` |
+   | 在线或分区 | 租约过期、`clock_skew > 2s` 或 `membership_epoch` 过期 | 任意 | 租约失效 -> `DEGRADED_FENCED`；维持 `barrier_state = DENY` |
+   | 断连（`CloudExternalWitness` 离线） | 有效 `0 < max_offline_witness_sync_lease_ms <= policy_upper_bound_ms(capability_tier)`（Tier 1–3；Tier 4 禁止）、硬件单调时钟、能力分级与 attestation 已验证 | 处于离线租约窗口内 | 仅允许本地只读围栏执行；**严禁**签发新全局恢复 `seal` 或解除屏障 |
+   | 断连（离线） | 离线租约过期、配置缺失/`<=0`/`>policy_upper_bound_ms`/畸形（或 Tier 4 `!= 0`）、重启后时钟连续性不可证或 TPM NV 被清除 | 任意 | Fail-Closed 进入 `DEGRADED_FENCED`（或配置失效）直至在线 Witness 对账成功 |
+   | 任意 | 任意 | `semantic_seal_digest` 失配、回滚、分叉或签名/MAC 无效 | 终态 `ABORTED_ROLLBACK_DETECTED`；保持全门关闭 |
 
 ## 8. 跨域并发与可观测性不变量
 
 1. 围栏安装与生产者准入及最终发布串行化；所有重试、DLQ 重放与重建必须保留原始谱系身份并重新核验当前围栏与 `PermissionEpoch`。
-2. 结构化、租户脱敏的仅追加证据记录操作/恢复 ID、`DomainId`、阶段、`CoordinatorEpoch`（`committed_epoch`/`rebound_epoch`、`decision_epoch`/`takeover_epoch`）、`fence_scope_key`、`fence_generation`、处置结果、回执摘要、`witness_epoch`、`semantic_seal_digest`、转换结果与有界错误码（严禁记录原始载荷、密钥、凭据或敏感目标内容）。 3. 指标明确区分参与者不可用、Witness 不可用、完整性失败、权威过期、未知结果、degraded-fenced 时长与回滚检测。监控看板严禁（MUST NOT）将低错误率或超时流逝解释为开门许可。
+2. 结构化、租户脱敏的仅追加证据记录操作/恢复 ID、`DomainId`、阶段、`CoordinatorEpoch`（`committed_epoch`/`rebound_epoch`、`decision_epoch`/`takeover_epoch`）、`fence_scope_key`、`fence_generation`、处置结果、回执摘要、`witness_epoch`、`semantic_seal_digest`、转换结果与有界错误码（严禁记录原始载荷、密钥、凭据或敏感目标内容）。
+3. 指标明确区分参与者不可用、Witness 不可用、完整性失败、权威过期、未知结果、degraded-fenced 时长与回滚检测。监控看板严禁（MUST NOT）将低错误率或超时流逝解释为开门许可。
 
 ## 9. 一致性与崩溃注入验收矩阵（未来实现门禁）
 
