@@ -18,9 +18,9 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "No formal approval record, approver identity or decision date exists in this repository; recorded as NOT_RECORDED rather than inferred."
+      last_verification_note: "PG2-06 (#3369): DEC-19 Stage 1 binding-force clauses landed in §4.3.1, §5.2, and §9.1 (Informative non-binding prohibition row added in v1.29); decision_status remains Under-Review awaiting human Owner sign-off to unblock DEC-20."
     usage_status: Active
-    modification_status: Unchanged
+    modification_status: Modified
     supersession:
       supersedes: []
       supersession_reason: null
@@ -45,7 +45,7 @@ document_metadata:
 # Architecture Document Management Policy / 架构文档管理条例
 
 - Policy ID: GOV-DOC-002
-- Version: 1.28
+- Version: 1.29
 - Status: **NORMATIVE — PARTIALLY MACHINE-CHECKED** (see §9.1 for exactly which rules a machine can prove)
 - Owner: A — Principal Integration / Architecture Governance
 - Relation to GOV-DOC-001: **SUPPLEMENTARY — does not weaken, replace or waive GOV-DOC-001**
@@ -448,6 +448,7 @@ bilingual_counterpart:
 | Approval / evidence truth | Field presence and shape | Whether the decision or evidence is real |
 | Bilingual parity | Existence, language-directory match, group closure, metadata agreement | Semantic parity (GOV-DOC-001) |
 | `_unclassified` citation ban | Not verifiable in-repo | Enforced by readers and AI agents |
+| `Informative` non-binding prohibition (DEC-19 Stage 1) | `normative_status` enum validation (`Normative` vs `Informative`) and `usage_status: Active` independence (`DM-02`) <br><br>中文：`normative_status` 枚举校验（`Normative` 与 `Informative`）及与 `usage_status: Active` 的正交性校验（`DM-02`）。 | Ensuring `Informative` documents (including `Active` or `Pending-Reapproval` records) are never cited or enforced as a normative requirement source until Stage 2 checker rules are authorized under `DEC-20` <br><br>中文：确保 `Informative` 文档（含 `Active` 或 `Pending-Reapproval` 记录）绝不被引用或执行为规范要求来源，直至 `DEC-20` 授权 Stage 2 检查器规则。 |
 
 The table is the contract. A rule listed in the right column MUST NOT be described elsewhere as governed by CI.
 
@@ -521,3 +522,4 @@ Amendments require a `decision-record` role document, bilingual, approved by the
 | 1.26 | 2026-12-02 | Owner adjudication on GAP-27 sections 5-6. Adds `evidence_exemptions:` to the scope registry: exact-path, per-file entries that waive DM-01, DM-02 and DM-15 for an immutable `work-items/*/prompt-v*.md` snapshot whose sibling manifest declares `prompt_file`, `prompt_sha256`, `prompt_bytes` (or `executed_prompt_bytes`) and `prompt_file_blob_sha`. No prefix or wildcard is exempt, an entry matching anything other than exactly one existing file is an error, exempt files stay in the governed scan set and are counted and printed by path, and `scripts/ci/check_manifest_blob_pins.py` continues to compare the bytes independently. Registry version 3. |
 | 1.27 | 2026-12-03 | Owner ruling: `historical-archive` is defined by a versioned predicate instead of an enumerated path pin. Registry version 6 lets a categorized scope declare `baseline: {predicate, version}`; the gate implements `historical-archive@1` in `SCOPE_PREDICATES`, requires the declared include/exclude to agree with it, and refuses an unknown predicate or an unimplemented version even when membership is unchanged. 283 pinned paths are removed: a new work-item directory no longer stales the scope, so the pin no longer needs a human re-typing. `--pin` never generates or rewrites a predicate baseline. The content freeze is not relaxed but moved to the check it always needed: under `--require-changed REF` the merge-base-to-HEAD diff rejects modified, deleted, renamed and type-changed archive records, with unverifiable history reported INCOMPLETE. DM14-P1/P2/P3 prove the three properties. The predicate also carries a bounded DM-01 treatment: in non-strict incremental runs a fully validated member needs no metadata block, while `--strict`, `required` changed paths and invalid declarations keep the requirement. A full-tree run now states that the content freeze was NOT VERIFIED rather than leaving it silent. No other scope's path pin, no AID-2026-970 classification, and no DM-01..DM-13/DM-15 semantics change. |
 | 1.28 | 2026-12-09 | Documents the existing narrow DM-14 exception implemented by `_is_machine_approval_retirement()`: an already-classified historical-archive file may retire only a validated machine-stamped `Approved` status to `Under-Review` or `Draft`, with exact indentation and all other lines unchanged after line-ending normalization. No other historical-archive immutability rule changes. |
+| 1.29 | 2026-12-10 | PG2-06 (`#3369`): Adds the explicit `Informative` non-binding prohibition row to §9.1 (bilingual EN/ZH) aligning §4.3.1/§5.2 with DEC-19 Stage 1 and documents the staged unblocking boundary before DEC-20 Stage 2; preserves `decision_status: Under-Review` awaiting human Owner ratification and leaves the §9.2 `MANUAL-CONTROLS` block byte-identical. |

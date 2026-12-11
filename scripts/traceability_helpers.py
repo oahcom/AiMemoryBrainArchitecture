@@ -23,7 +23,8 @@ MANIFEST_TRACEABILITY_KEYS = MANIFEST_IDENTITY_KEYS | {
 }
 
 _YAML_COMMENT_TOKEN_RE = re.compile(
-    r'"(?:\\.|[^"\\])*(?:"|$)|\'(?:\'\'|[^\'])*(?:\'|$)|(?<![^\s])#.*$'
+    r'"(?:\\.|[^"\\])*(?:"|\Z)|\'(?:\'\'|[^\'])*(?:\'|\Z)|(?<![^\s])#',
+    re.DOTALL,
 )
 _FENCE_RE = re.compile(r"^[ \t]{0,3}```")
 _HTML_COMMENT_RE = re.compile(r"<!--.*?(-->|$)")

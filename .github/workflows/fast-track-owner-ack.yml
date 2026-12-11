@@ -1,0 +1,160 @@
+name: Fast-Track Owner ACK Validator
+
+on:
+  pull_request:
+    branches:
+      - 'release/**'
+    types:
+      - opened
+      - synchronize
+      - reopened
+      - labeled
+      - unlabeled
+      - ready_for_review
+  pull_request_review:
+    types:
+      - submitted
+      - edited
+      - dismissed
+  issue_comment:
+    types:
+      - created
+      - edited
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: fast-track-owner-ack-${{ github.event.pull_request.number || github.event.issue.number }}
+  cancel-in-progress: true
+
+jobs:
+  validate-fast-track-owner-ack:
+    name: Validate Fast-Track Owner ACKs
+    runs-on: ubuntu-latest
+    if: >-
+      github.event_name != 'issue_comment' ||
+      github.event.issue.pull_request != null
+    steps:
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Resolve PR number, base commit and target branch
+        id: pr_meta
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python3 - <<'EOF'
+          import json
+          import os
+          import urllib.request
+
+          with open(os.environ["GITHUB_EVENT_PATH"], "r", encoding="utf-8") as fh:
+              event = json.load(fh)
+
+          pr = event.get("pull_request")
+          if not pr and event.get("issue", {}).get("pull_request"):
+              pr_url = event["issue"]["pull_request"]["url"]
+              req = urllib.request.Request(
+                  pr_url,
+                  headers={
+                      "Accept": "application/vnd.github+json",
+                      "Authorization": f"Bearer {os.environ['GITHUB_TOKEN']}",
+                      "User-Agent": "aimba-fast-track-owner-ack",
+                  },
+              )
+              with urllib.request.urlopen(req, timeout=30) as resp:
+                  pr = json.loads(resp.read().decode("utf-8"))
+
+          pr_number = pr["number"] if pr else ""
+          base_ref = pr["base"]["ref"] if pr else ""
+          base_sha = pr["base"]["sha"] if pr else ""
+          is_release = base_ref.startswith("release/")
+
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+              out.write(f"pr_number={pr_number}\n")
+              out.write(f"base_sha={base_sha}\n")
+              out.write(f"is_release={'true' if is_release else 'false'}\n")
+          EOF
+
+      # Trusted-code checkout (P1-7): the PR base commit is checked out, never the
+      # PR head. A PR therefore cannot rewrite owner_ack_validator.py or
+      # path_owner_resolver.py to declare itself ELIGIBLE; every PR change,
+      # comment and review is read through the GitHub API instead.
+      - name: Check out the base commit only
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.pr_meta.outputs.base_sha || github.sha }}
+          persist-credentials: false
+
+      - name: Detect trusted validator availability on base commit
+        id: base_check
+        run: |
+          if [ -f "scripts/ci/fast_track/owner_ack_validator.py" ] && [ -f "tests/ci/fast_track/test_owner_ack_validator.py" ]; then
+            echo "validator_on_base=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "validator_on_base=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Run Fast-Track unit tests
+        if: steps.base_check.outputs.validator_on_base == 'true'
+        run: |
+          python3 -m unittest \
+            tests.ci.fast_track.test_path_owner_resolver \
+            tests.ci.fast_track.test_owner_ack_validator \
+            tests.ci.fast_track.test_owner_ack_validator_p1 \
+            -v
+
+      # Bootstrap-only path: when the PR base branch does not yet contain the
+      # fast-track validator (i.e. the bootstrap PR introducing it), check out
+      # the PR head into an isolated directory solely to execute unit tests.
+      # Live Owner ACK evaluation remains disabled (P1-7 fail-closed) until the
+      # validator is merged onto the trusted base branch.
+      - name: Check out PR head for bootstrap unit tests only
+        if: steps.base_check.outputs.validator_on_base != 'true'
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          path: _bootstrap_head
+          persist-credentials: false
+
+      - name: Run Fast-Track unit tests (bootstrap PR head)
+        if: steps.base_check.outputs.validator_on_base != 'true'
+        working-directory: _bootstrap_head
+        run: |
+          python3 -m unittest \
+            tests.ci.fast_track.test_path_owner_resolver \
+            tests.ci.fast_track.test_owner_ack_validator \
+            tests.ci.fast_track.test_owner_ack_validator_p1 \
+            -v
+
+      - name: Skip live Owner ACK evaluation during bootstrap (P1-7)
+        if: steps.base_check.outputs.validator_on_base != 'true'
+        run: |
+          echo "Bootstrap mode: scripts/ci/fast_track/owner_ack_validator.py is not yet on base commit; unit tests passed on PR head while live Owner ACK verdict remains disabled per P1-7."
+
+      - name: Run Owner ACK validator and update idempotent PR status comment
+        if: steps.base_check.outputs.validator_on_base == 'true' && steps.pr_meta.outputs.is_release == 'true' && steps.pr_meta.outputs.pr_number != ''
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: |
+          python3 -m scripts.ci.fast_track.owner_ack_validator \
+            --repo "${GITHUB_REPOSITORY}" \
+            --pr-number "${{ steps.pr_meta.outputs.pr_number }}" \
+            --output-json fast_track_ack_verdict.v1.json \
+            --output-markdown fast_track_ack_status.md \
+            --post-comment
+
+      - name: Upload verdict artifact
+        if: steps.base_check.outputs.validator_on_base == 'true' && steps.pr_meta.outputs.is_release == 'true' && steps.pr_meta.outputs.pr_number != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: fast-track-owner-ack-verdict
+          path: |
+            fast_track_ack_verdict.v1.json
+            fast_track_ack_status.md
+          if-no-files-found: ignore

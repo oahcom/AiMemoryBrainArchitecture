@@ -1,0 +1,80 @@
+work_item_id: AID-2027-457
+title: "Deterministic CI-01..CI-13 Claim Identity Classification and Entity Merge/Split Redirect Lineage Contract (Issue #3762 / CM19-02)"
+class: DOC
+risk: R1
+risk_rationale: "Stage 1 pure-architecture specification for Issue #3762 (CM19-02); strictly 6 exclusive new files, zero baseline or crates/** edits."
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: "AI-assisted Stage 1 architecture specification under explicit user authorization"
+date: "2026-12-10"
+repository: oahcom/AiMemoryBrainArchitecture
+pull_request: 3820
+branch: "docs/issue-3762-stage1-contract"
+base_branch: release/2026-12-11
+base_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
+prompt_file: "14-ai-development/work-items/AID-2027-457/prompt-v1.md"
+prompt_sha256: "f87a44d116956eeb5bcb519b65504768a4d1ebfe187ddf70c676ea9205d5b032"
+prompt_bytes: 1264
+prompt_file_blob_sha: "1baded7397457a0a41c510881bf89781d9aecf28"
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+scope:
+  objective: "Deliver zero-collision trilingual Stage 1 contract for Issue #3762 (CM19-02): Deterministic CI-01..CI-13 Claim Identity Classification and Entity Merge/Split Redirect Lineage Contract."
+  in_scope:
+    - "02-domain-model/claim-identity-classification-and-entity-merge-split-lineage-contract.md"
+    - "docs/en/02-domain-model/claim-identity-classification-and-entity-merge-split-lineage-contract.md"
+    - "docs/zh-CN/02-domain-model/claim-identity-classification-and-entity-merge-split-lineage-contract.md"
+    - "14-ai-development/work-items/AID-2027-457/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-457/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-457/session-evidence.md"
+  out_of_scope:
+    - crates/**
+    - 14-ai-development/work-items/INDEX.md
+    - All pre-existing baseline files touched by open PRs (deferred for post-merge folding)
+  acceptance_criteria:
+    - Strictly 6 exclusive new files (zero collision); 1:1:1 trilingual heading & RFC 2119 parity with exact source_revision pin; all local validators EXIT=0.
+evidence:
+  record: "14-ai-development/work-items/AID-2027-457/session-evidence.md"
+  prompt: "14-ai-development/work-items/AID-2027-457/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2027-457/session-evidence.md"
+  implementation: NOT_APPLICABLE
+documentation:
+  - path: "02-domain-model/claim-identity-classification-and-entity-merge-split-lineage-contract.md"
+    relationship: design
+    blob_sha: "1676b0a648d0d8c7fb2cab078f82a036954ee419"
+  - path: "docs/en/02-domain-model/claim-identity-classification-and-entity-merge-split-lineage-contract.md"
+    relationship: reference
+  - path: "docs/zh-CN/02-domain-model/claim-identity-classification-and-entity-merge-split-lineage-contract.md"
+    relationship: reference
+session_evidence:
+  - role: implementation_authoring
+    issue_refs:
+      - "#1866"
+    implementing_ai_session: NOT_AVAILABLE
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-457/prompt-v1.md"
+    executed_prompt_sha256: "f87a44d116956eeb5bcb519b65504768a4d1ebfe187ddf70c676ea9205d5b032"
+    executed_prompt_bytes: 1264
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-457/session-evidence.md"
+implementation:
+  status: NOT_APPLICABLE
+  summary: "Stage 1 pure-architecture specification only; no runtime code or crates/** changes."
+  files_changed: []
+  tests:
+    - 'Architecture/runtime tests: NOT RUN; rust-impl-out-of-scope'
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: "Independent cold-start reviews and Owner acceptance are pending."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

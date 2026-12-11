@@ -40,7 +40,7 @@ concurrency:
   # A merge_group run has no pull_request.number; key it on the group head so
   # two queue entries never share one group and cancel each other.
   group: work-item-id-claim-${{ github.event.pull_request.number || github.event.merge_group.head_sha || github.sha }}
-  cancel-in-progress: false
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 on:
   push:

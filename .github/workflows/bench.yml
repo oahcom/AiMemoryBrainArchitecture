@@ -37,10 +37,27 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Check Rust workspace availability
+        id: rust-workspace
+        shell: bash
+        run: |
+          if [[ ! -f Cargo.toml && ! -d crates ]]; then
+            echo "Rust workspace retired under #3043; skipping benchmark job."
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [[ ! -f Cargo.toml || ! -d crates ]]; then
+            echo "::error::Inconsistent Rust workspace state: Cargo.toml and crates/ must either both exist or both be absent." >&2
+            exit 1
+          fi
+          echo "available=true" >> "$GITHUB_OUTPUT"
+
       - name: Set up stable Rust
+        if: steps.rust-workspace.outputs.available == 'true'
         uses: dtolnay/rust-toolchain@stable
 
       - name: Cache Rust dependencies and build artifacts
+        if: steps.rust-workspace.outputs.available == 'true'
         uses: Swatinem/rust-cache@v2
         with:
           shared-key: brain-bench
@@ -50,16 +67,18 @@ jobs:
       # This catches compilation failures even when a target is not selected
       # by the smoke invocation below.
       - name: Compile all brain-bench targets
+        if: steps.rust-workspace.outputs.available == 'true'
         run: cargo bench -p brain-bench --no-run
 
       # Criterion test mode executes the selected benchmark functions without
       # collecting performance measurements or applying performance thresholds.
       - name: Run brain-bench smoke
+        if: steps.rust-workspace.outputs.available == 'true'
         run: cargo bench -p brain-bench --bench core -- --test
 
       # Preserve Criterion output even when compilation or the smoke fails.
       - name: Upload Criterion results
-        if: always()
+        if: always() && steps.rust-workspace.outputs.available == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: brain-bench-criterion-results

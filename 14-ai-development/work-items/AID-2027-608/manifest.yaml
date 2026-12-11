@@ -1,0 +1,90 @@
+work_item_id: AID-2027-608
+title: PG4-04 telemetry bounds, OTel GenAI crosswalk, redaction & I-06 guardrail contract (#3426)
+class: DOC
+risk: UNASSESSED
+risk_rationale: 'Backfills 1-to-1 Work Item AID-2027-608 for zero-collision PR #3645 (Issue #3426); zero edits to crates/** or INDEX.md. No human Owner risk assessment is recorded.'
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: 'Track BP 1-to-1 Work Item registration for PR #3645 (Issue #3426) targeting release/2026-12-10.'
+date: '2026-12-10'
+repository: oahcom/AiMemoryBrainArchitecture
+pull_request: 3645
+base_branch: release/2026-12-11
+base_commit_sha: 88ec0983d2d39b085fe346dda07566c610d26a84
+scope:
+  objective: 'Deliver PR #3645 (PG4-04 telemetry bounds, OTel GenAI crosswalk, redaction & I-06 guardrail contract (#3426)) with 1-to-1 Work Item AID-2027-608 traceability.'
+  in_scope:
+    - 07-agent-integration/telemetry-operational-bounds-otel-crosswalk-and-redaction-contract.md
+    - docs/en/07-agent-integration/telemetry-operational-bounds-otel-crosswalk-and-redaction-contract.md
+    - docs/zh-CN/07-agent-integration/telemetry-operational-bounds-otel-crosswalk-and-redaction-contract.md
+    - 14-ai-development/work-items/AID-2027-608/manifest.yaml
+    - 14-ai-development/work-items/AID-2027-608/prompt-v1.md
+    - 14-ai-development/work-items/AID-2027-608/session-evidence.md
+  out_of_scope:
+    - Modifying crates/** or 14-ai-development/work-items/INDEX.md.
+    - Unlocking or merging directly into main.
+  acceptance_criteria:
+    - 'AID-2027-608 has a create-only A claim ref and origin/work-item-claims projection bound to PR #3645 and Issue #3426.'
+    - All PR paths are explicitly declared in manifest.yaml and pass all 5 local validators with 0 new violations.
+evidence:
+  record: 14-ai-development/work-items/AID-2027-608/session-evidence.md
+  prompt: 14-ai-development/work-items/AID-2027-608/prompt-v1.md
+  session: 14-ai-development/work-items/AID-2027-608/session-evidence.md
+  implementation: NOT_APPLICABLE
+documentation:
+  - path: 07-agent-integration/telemetry-operational-bounds-otel-crosswalk-and-redaction-contract.md
+    relationship: design
+  - path: docs/en/07-agent-integration/telemetry-operational-bounds-otel-crosswalk-and-redaction-contract.md
+    relationship: reference
+  - path: docs/zh-CN/07-agent-integration/telemetry-operational-bounds-otel-crosswalk-and-redaction-contract.md
+    relationship: reference
+  - path: 14-ai-development/work-items/AID-2027-608/manifest.yaml
+    relationship: evidence
+  - path: 14-ai-development/work-items/AID-2027-608/prompt-v1.md
+    relationship: reference
+  - path: 14-ai-development/work-items/AID-2027-608/session-evidence.md
+    relationship: evidence
+implementation:
+  status: NOT_APPLICABLE
+  summary: PG4-04 telemetry bounds, OTel GenAI crosswalk, redaction & I-06 guardrail contract (#3426) plus 1-to-1 AID-2027-608 Work Item bundle.
+  files_changed: []
+  tests:
+    - python3 scripts/ci/check_work_item_documentation_links.py --tree HEAD
+    - python3 scripts/check_source_revision_pointers.py
+    - python3 scripts/check_document_management.py --require-changed origin/release/2026-12-10
+    - python3 scripts/check_bilingual_docs.py
+    - python3 scripts/ci/check_markdown_link_integrity.py --tree HEAD
+session_evidence:
+  - role: 'Worker session for PR #3645 (Issue #3426) and AID-2027-608 registration.'
+    issue_refs:
+      - '#1865'
+    implementing_ai_session: NOT_AVAILABLE
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-608/prompt-v1.md
+    executed_prompt_sha256: ce81166711b45d0cba46b09b179c60beb7d0127baf13f9fee8b240360d9aedd1
+    executed_prompt_bytes: 932
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: 14-ai-development/work-items/AID-2027-608/session-evidence.md
+prompt_file: 14-ai-development/work-items/AID-2027-608/prompt-v1.md
+prompt_sha256: ce81166711b45d0cba46b09b179c60beb7d0127baf13f9fee8b240360d9aedd1
+prompt_bytes: 932
+prompt_file_blob_sha: a01cbb617ed0b804c9958e333192ff2f7e66aecf
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - 14-ai-development/work-items/AID-2027-608/session-evidence.md
+    - 14-ai-development/work-items/AID-2027-608/prompt-v1.md
+  blocker_reason: Independent cold-start reviews and Owner acceptance are not claimed by this Work Item.
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

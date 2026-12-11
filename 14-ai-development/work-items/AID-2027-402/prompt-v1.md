@@ -1,0 +1,5 @@
+Author zero-collision Pure-Arch companion contract for Issue #3449 (SEC15-04, Phase 2 Readiness) targeting release/2026-12-10 in oahcom/AiMemoryBrainArchitecture:
+
+1. Add root contract `09-security-governance/confidential-runtime-tee-attestation-and-encrypted-retrieval-contract.md` and 1:1 bilingual mirrors `docs/en/09-security-governance/confidential-runtime-tee-attestation-and-encrypted-retrieval-contract.md` and `docs/zh-CN/09-security-governance/confidential-runtime-tee-attestation-and-encrypted-retrieval-contract.md` (pinned to exact root blob SHA), strictly preserving invariants I-01..I-24 with zero crates/** edits.
+2. Claim fresh work item ID `AID-2027-402` on refs/heads/aid-claims/AID-2027-402 and commit `14-ai-development/work-items/AID-2027-402/manifest.yaml`, `14-ai-development/work-items/AID-2027-402/prompt-v1.md`, and `14-ai-development/work-items/AID-2027-402/session-evidence.md` with UUIDv4 session identity.
+3. Bind pre-2026-12-01 Parent Umbrella `#1872` (LEGACY_UNDECLARED | N/A) and verify all local governance gates before opening the PR.

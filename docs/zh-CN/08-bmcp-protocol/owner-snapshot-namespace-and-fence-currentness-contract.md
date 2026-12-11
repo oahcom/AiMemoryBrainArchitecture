@@ -38,6 +38,8 @@ document_metadata:
   steward: "user-authorized operator (delegated by account owner)"
 ---
 
+# 所有者快照命名空间与 Fence 当前性契约
+
 ## 中文
 
 **1. 文档标识与状态**
@@ -199,7 +201,7 @@ D ProducerWork Registration Ledger Namespace 必须继续依照 NS-PR-01..05 及
 
 本节的六步 canonicalization 算法**仅适用于 NS-PR-01..05 定义的 D ProducerWork Registration Ledger Namespace**，即第 3.1 节第 3 项所述的 D 命名空间。不得将该算法应用于 Owner Snapshot Namespace 或 H Idempotency Namespace。
 
-Owner Snapshot Namespace 由其所属 Owner/Authority 在第 3.1 节规定的 Owner Snapshot 捕获/发布边界解析和验证。H Idempotency Namespace，包括其完整八维身份元组，由 H 幂等契约定义并约束（`docs/en/08-bmcp-protocol/h-idempotency-namespace-and-replay-boundary-contract.md`）。本节不定义、不规范化，也不改变这两种标识符。除 D ProducerWork Registration Ledger Namespace 之外的任何命名空间标识符，均必须遵循其自身所属契约的标识符规则。
+Owner Snapshot Namespace 由其所属 Owner/Authority 在第 3.1 节规定的 Owner Snapshot 捕获/发布边界解析和验证。H Idempotency Namespace，包括其唯一六字段身份元组（`tenant_id`、`owner_id`、`namespace`、`operation_type`、`idempotency_key`、`schema_major`），由 H 幂等契约定义并约束（`docs/en/08-bmcp-protocol/h-idempotency-namespace-and-replay-boundary-contract.md`）。本节不定义、不规范化，也不改变这两种标识符。除 D ProducerWork Registration Ledger Namespace 之外的任何命名空间标识符，均必须遵循其自身所属契约的标识符规则。
 
 仅对 D ProducerWork Registration Ledger Namespace，标识符必须严格按以下六步顺序规范化。百分号解码必须先于规范化与大小写折叠；对仍处于编码态的段执行规范化或折叠属禁止行为。
 
@@ -272,7 +274,7 @@ Canonicalization 必须产生唯一、可重复的 canonical representation。
 3. 每个值必须精确对应其各自权威操作的实际结果。调用方提供的值或从其他字段重建的值不得替代该结果。
 4. 禁止由 `admission_high_water` 推导 captured 或 installed。
 5. 禁止由 `owner_high_water` 推导 captured 或 installed。
-6. 前导零必须被接受，且不得改变数值；仅在同一来源域内允许比较时，比较必须基于数值进行，不得基于字符串形式进行。
+6. 除单独的 `0` 外，任何包含前导零的高水位字符串均为非规范输入，必须以 `INVALID_HIGH_WATER_FORMAT` 拒绝；不得先规范化再比较。
 7. 全部由零构成的表示必须视为数值零，零的 canonical 渲染为 `0`。
 8. 高水位值的 canonical 十进制渲染不得包含前导零；将收到的值按 canonical 形式重新输出时，必须精确保留其数值。
 9. 前导 `+` 或 `-` 号、首尾空白、千位分隔符、指数记法及小数部分均判定为 `INVALID`，不得被归一化为合法值。
@@ -395,7 +397,7 @@ ForgetFence Currentness Proof 不采用显式 TTL，不设置时间有效期上�
 | 任一高水位值的权威结果或来源绑定无法验证 | UNKNOWN | 拒绝；不得推定有效 |
 | 需要或尝试对 `captured` 与 `installed` 作跨源数值比较或排序判断 | UNKNOWN | 拒绝；未定义跨源比较 |
 | 证明接受取决于 `captured` 与 `installed` 之间的关系 | UNKNOWN | fail-closed；不得接受证明 |
-| 高水位值包含前导零 | 若该来源内的值本身有效则为 VALID | 规范化并保留其数值 |
+| 高水位值包含前导零 | INVALID | 使用 `INVALID_HIGH_WATER_FORMAT` 拒绝；不得将非法输入规范化 |
 | 必需签发主体字段缺失 | INVALID | 拒绝 |
 | 签发 Key 授权状态无法确认 | UNKNOWN | 不得通过 |
 | 签发 Authority 授权已撤销 | INVALID | 按范围拒绝 |
@@ -410,6 +412,9 @@ ForgetFence Currentness Proof 不采用显式 TTL，不设置时间有效期上�
 | 使用 Owner Snapshot Namespace 代替 H Idempotency Namespace | INVALID | 拒绝命名空间替代 |
 | 使用 Owner Snapshot Namespace 代替 D ProducerWork Registration Ledger Namespace | INVALID | 拒绝命名空间替代 |
 | 所需权威状态不可用或不完整 | UNKNOWN | 拒绝；不得降级接受 |
+
+
+STALE / INVALID 边界（Owner 裁决 #3324）：低于当前权威 Fence generation，或被更新 Fence 替换但未被明确撤销的历史 proof，必须判定为 `STALE`，不得折叠为 `INVALID`。只有格式/字段非法、明确绑定冲突、明确撤销或签发授权撤销才判定为 `INVALID`；权威状态不可用仍为 `UNKNOWN`。
 
 **9. 未决项（NOT_DECIDED）**
 
