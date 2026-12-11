@@ -213,6 +213,11 @@ def resolve_binding(
     events: list[dict],
     repository: str | None,
     pr_state_fn: Callable,
+    current_pull_request: int | None = None,
+    pull_request_head_ref: str | None = None,
+    claim_pr_fn: Callable[[dict, str | None], tuple[int | None, str]] | None = None,
+    open_pr_work_items_fn: Callable[[], dict[int, set[str]]] | None = None,
+    b_row: dict | None = None,
 ) -> tuple[int | None, list[str]]:
     """The pull request this claim authorises, and why it authorises none.
 
@@ -220,8 +225,9 @@ def resolve_binding(
     replaces it, and only a claim-verified closed-unmerged predecessor may hand
     it on: a merged predecessor finished through that path, and a still-open one
     would leave two pull requests holding the same delivery. Two or more events
-    are ambiguous and fail closed instead of falling back to the record, because
-    a duplicated binding is an integrity error, not an absent binding.
+    are ambiguous and fail closed unless all fail-closed rollup disambiguation
+    invariants hold (current OPEN rollup PR plus closed-unmerged predecessors
+    only, never timestamp ordering).
     """
     problems: list[str] = []
     claim = record.get("claim")
@@ -269,6 +275,34 @@ def resolve_binding(
             return -1, problems
         return recorded, problems
     if len(matching) > 1:
+        if (
+            current_pull_request is not None
+            and is_rollup_head_ref(pull_request_head_ref)
+            and claim_pr_fn is not None
+            and open_pr_work_items_fn is not None
+        ):
+            disambiguated, disambig_reason = disambiguate_rollup_pr_bound_events(
+                work_item_id=work_item_id,
+                record=record,
+                matching_events=matching,
+                current_pull_request=current_pull_request,
+                pull_request_head_ref=pull_request_head_ref,
+                repository=repository,
+                pr_state_fn=pr_state_fn,
+                claim_pr_fn=claim_pr_fn,
+                open_pr_work_items_fn=open_pr_work_items_fn,
+                b_row=b_row,
+            )
+            if disambiguated is not None:
+                return disambiguated, problems
+            identifiers = ", ".join(
+                sorted(str(event.get("event_id", "?")) for event in matching)
+            )
+            problems.append(
+                f"{len(matching)} PR_BOUND events bind this claim ref ({identifiers}); "
+                f"rollup disambiguation denied: {disambig_reason}"
+            )
+            return None, problems
         identifiers = ", ".join(
             sorted(str(event.get("event_id", "?")) for event in matching)
         )
@@ -483,10 +517,16 @@ def fetch_pr_state(
     )
     if not isinstance(payload, dict):
         raise incomplete_cls(f"pull request {pull_request} response is not an object")
-    if payload.get("merged_at"):
+    if payload.get("merged_at") or payload.get("merged") is True:
         state = "MERGED"
+    elif payload.get("state") == "open":
+        state = "OPEN"
+    elif payload.get("state") == "closed":
+        state = "CLOSED"
     else:
-        state = "OPEN" if payload.get("state") == "open" else "CLOSED"
+        raise incomplete_cls(
+            f"pull request {pull_request} has unknown state {payload.get('state')!r}"
+        )
     if cache is not None:
         cache[pull_request] = state
     return state
@@ -695,3 +735,108 @@ def rollup_inheritance_authorises(
         )
 
     return True, f"inherited from closed unmerged source PR #{source_pr}"
+
+
+def disambiguate_rollup_pr_bound_events(
+    *,
+    work_item_id: str,
+    record: dict | None,
+    matching_events: list[dict],
+    current_pull_request: int | None,
+    pull_request_head_ref: str | None,
+    repository: str | None,
+    pr_state_fn: Callable[[int, str | None], str],
+    claim_pr_fn: Callable[[dict, str | None], tuple[int | None, str]],
+    open_pr_work_items_fn: Callable[[], dict[int, set[str]]],
+    b_row: dict | None = None,
+) -> tuple[int | None, str]:
+    """Fail-closed disambiguation for duplicate PR_BOUND events on one claim ref.
+
+    Never selects by timestamp. Converges to ``current_pull_request`` iff ALL
+    invariants hold:
+      1. Current PR is a valid ``rollup/*`` PR and its verified state is OPEN.
+      2. Across all distinct ``related_pr`` values bound to this claim ref,
+         exactly one is ``current_pull_request`` (OPEN), and every other
+         distinct ``related_pr`` is verified CLOSED (unmerged).
+      3. All 5 ``rollup_inheritance_authorises`` invariants hold (valid CLAIMED
+         A record, matching CLAIMED B row if present, CLOSED predecessor, and
+         zero other OPEN PRs introducing ``work_item_id``).
+    """
+    if (
+        not is_rollup_head_ref(pull_request_head_ref)
+        or not isinstance(current_pull_request, int)
+        or isinstance(current_pull_request, bool)
+        or current_pull_request <= 0
+    ):
+        return None, "candidate is not a rollup/* pull request"
+
+    distinct_prs: set[int] = set()
+    for event in matching_events:
+        rel = event.get("related_pr")
+        if not isinstance(rel, int) or isinstance(rel, bool) or rel <= 0:
+            return None, f"PR_BOUND event carries invalid related_pr {rel!r}"
+        distinct_prs.add(rel)
+
+    if current_pull_request not in distinct_prs:
+        return (
+            None,
+            f"current rollup PR #{current_pull_request} is not among PR_BOUND "
+            f"targets {sorted(distinct_prs)}",
+        )
+
+    current_state = pr_state_fn(current_pull_request, repository)
+    if current_state != "OPEN":
+        return (
+            None,
+            f"current rollup PR #{current_pull_request} is {current_state}, "
+            "expected OPEN",
+        )
+
+    other_prs = sorted(pr for pr in distinct_prs if pr != current_pull_request)
+    for pr in other_prs:
+        state = pr_state_fn(pr, repository)
+        if state != "CLOSED":
+            return (
+                None,
+                f"competing PR_BOUND target #{pr} is {state}; disambiguation "
+                "requires every other bound PR to be CLOSED (unmerged)",
+            )
+
+    predecessor_pr = other_prs[0] if other_prs else None
+    ok, reason = rollup_inheritance_authorises(
+        work_item_id=work_item_id,
+        record=record,
+        effective_pull_request=predecessor_pr,
+        current_pull_request=current_pull_request,
+        pull_request_head_ref=pull_request_head_ref,
+        repository=repository,
+        pr_state_fn=pr_state_fn,
+        claim_pr_fn=claim_pr_fn,
+        open_pr_work_items_fn=open_pr_work_items_fn,
+        b_row=b_row,
+    )
+    if not ok:
+        return None, reason
+
+    claim = record.get("claim") if isinstance(record, dict) else None
+    recorded = claim.get("pull_request_number") if isinstance(claim, dict) else None
+    if (
+        isinstance(recorded, int)
+        and not isinstance(recorded, bool)
+        and recorded > 0
+        and recorded != current_pull_request
+    ):
+        rec_state = pr_state_fn(recorded, repository)
+        if rec_state != "CLOSED":
+            return (
+                None,
+                f"claim.pull_request_number #{recorded} is {rec_state}; "
+                "only a CLOSED (unmerged) predecessor may hand the binding on",
+            )
+
+    closed_desc = ", ".join(f"#{pr}" for pr in other_prs) or "recorded predecessor"
+    return (
+        current_pull_request,
+        f"disambiguated duplicate PR_BOUND events to OPEN rollup PR "
+        f"#{current_pull_request} (closed unmerged predecessor(s): {closed_desc})",
+    )

@@ -143,6 +143,49 @@ class RollupInheritanceFixture(unittest.TestCase):
         git(self.work, "checkout", "-f", self.base_sha)
         return sha
 
+    def publish_pr_bound_event(
+        self,
+        aid: str,
+        *,
+        event_id: str,
+        related_pr: int,
+        claim_ref_sha: str,
+        created_at: str,
+        source_branch: str = "docs/source-pr",
+        issue_number: int | None = None,
+    ) -> str:
+        git(self.work, "checkout", "--orphan", f"tmp-ev-{aid}-{event_id}")
+        git(self.work, "rm", "-rf", "--quiet", ".")
+        payload = {
+            "schema_version": 2,
+            "event_type": "PR_BOUND",
+            "event_id": event_id,
+            "work_item_id": aid,
+            "actor": "oahcom",
+            "created_at": created_at,
+            "reason": f"Bind {aid} to PR #{related_pr}",
+            "related_pr": related_pr,
+            "claim_ref_sha": claim_ref_sha,
+            "issue_number": issue_number,
+            "source_branch": source_branch,
+            "repository": REPO,
+        }
+        write_file(
+            self.work / f"scripts/ci/aid-claims/events/{aid}/{event_id}.yaml",
+            yaml.safe_dump(payload, sort_keys=False),
+        )
+        git(self.work, "add", ".")
+        git(self.work, "commit", "-m", f"event {aid}/{event_id}")
+        sha = git(self.work, "rev-parse", "HEAD")
+        git(
+            self.work,
+            "push",
+            "origin",
+            f"HEAD:refs/heads/aid-claim-events/{aid}/{event_id}",
+        )
+        git(self.work, "checkout", "-f", self.base_sha)
+        return sha
+
     def make_candidate(self, aids: list[str]) -> str:
         git(self.work, "checkout", "-f", self.base_sha)
         for aid in aids:
@@ -384,6 +427,124 @@ class RollupInheritanceFixture(unittest.TestCase):
             head_ref="rollup/domain-20261211",
             pr_states={3106: "CLOSED"},
             open_pr_work_items={3900: {aid}},
+        )
+        self.assertEqual(rc_c, 1)
+        self.assertEqual(rc_u, 1)
+
+    def _setup_duplicate_pr_bound_fixture(self, aid: str) -> str:
+        a_sha = self.publish_a_claim(
+            aid, pr_number=3796, source_branch="docs/source-pr"
+        )
+        self.publish_b_ledger([{
+            "work_item_id": aid,
+            "status": "CLAIMED",
+            "pull_request": 3796,
+            "repository": REPO,
+            "reservation": {
+                "ref": f"refs/heads/aid-claims/{aid}",
+                "ref_commit_sha": a_sha,
+            },
+        }])
+        # Earlier PR_BOUND targets the OPEN rollup PR (#3918).
+        self.publish_pr_bound_event(
+            aid,
+            event_id="20261211T084756Z-pr3918-aaaa1111",
+            related_pr=3918,
+            claim_ref_sha=a_sha,
+            created_at="2026-12-11T08:47:56Z",
+        )
+        # Later PR_BOUND targets the closed unmerged predecessor PR (#3796).
+        self.publish_pr_bound_event(
+            aid,
+            event_id="20261211T093206Z-bbbb2222",
+            related_pr=3796,
+            claim_ref_sha=a_sha,
+            created_at="2026-12-11T09:32:06Z",
+        )
+        return self.make_candidate([aid])
+
+    def test_duplicate_pr_bound_rollup_open_plus_later_closed_predecessor_passes(
+        self,
+    ) -> None:
+        aid = "AID-2027-961"
+        head = self._setup_duplicate_pr_bound_fixture(aid)
+        rc_c, rc_u = self.run_both(
+            head,
+            pr_number=3918,
+            head_ref="rollup/03-memory-brain-20261211",
+            pr_states={3918: "OPEN", 3796: "CLOSED"},
+            open_pr_work_items={3918: {aid}},
+        )
+        self.assertEqual(rc_c, 0)
+        self.assertEqual(rc_u, 0)
+
+    def test_duplicate_pr_bound_rejects_open_plus_open(self) -> None:
+        aid = "AID-2027-962"
+        head = self._setup_duplicate_pr_bound_fixture(aid)
+        rc_c, rc_u = self.run_both(
+            head,
+            pr_number=3918,
+            head_ref="rollup/03-memory-brain-20261211",
+            pr_states={3918: "OPEN", 3796: "OPEN"},
+            open_pr_work_items={3918: {aid}},
+        )
+        self.assertEqual(rc_c, 1)
+        self.assertEqual(rc_u, 1)
+
+    def test_duplicate_pr_bound_rejects_open_plus_merged(self) -> None:
+        aid = "AID-2027-963"
+        head = self._setup_duplicate_pr_bound_fixture(aid)
+        rc_c, rc_u = self.run_both(
+            head,
+            pr_number=3918,
+            head_ref="rollup/03-memory-brain-20261211",
+            pr_states={3918: "OPEN", 3796: "MERGED"},
+            open_pr_work_items={3918: {aid}},
+        )
+        self.assertEqual(rc_c, 1)
+        self.assertEqual(rc_u, 1)
+
+    def test_duplicate_pr_bound_rejects_unknown_pr_state(self) -> None:
+        aid = "AID-2027-964"
+        head = self._setup_duplicate_pr_bound_fixture(aid)
+        rc_c, rc_u = self.run_both(
+            head,
+            pr_number=3918,
+            head_ref="rollup/03-memory-brain-20261211",
+            pr_states={3918: "OPEN", 3796: "UNKNOWN"},
+            open_pr_work_items={3918: {aid}},
+        )
+        self.assertEqual(rc_c, 1)
+        self.assertEqual(rc_u, 1)
+
+        # Missing PR state with no API token must fail closed as INCOMPLETE (2).
+        saved_gh = os.environ.pop("GH_TOKEN", None)
+        saved_github = os.environ.pop("GITHUB_TOKEN", None)
+        try:
+            rc_c_inc, rc_u_inc = self.run_both(
+                head,
+                pr_number=3918,
+                head_ref="rollup/03-memory-brain-20261211",
+                pr_states={3918: "OPEN"},
+                open_pr_work_items={3918: {aid}},
+            )
+        finally:
+            if saved_gh is not None:
+                os.environ["GH_TOKEN"] = saved_gh
+            if saved_github is not None:
+                os.environ["GITHUB_TOKEN"] = saved_github
+        self.assertEqual(rc_c_inc, 2)
+        self.assertEqual(rc_u_inc, 2)
+
+    def test_duplicate_pr_bound_rejects_non_rollup_pr(self) -> None:
+        aid = "AID-2027-965"
+        head = self._setup_duplicate_pr_bound_fixture(aid)
+        rc_c, rc_u = self.run_both(
+            head,
+            pr_number=3918,
+            head_ref="feat/not-a-rollup",
+            pr_states={3918: "OPEN", 3796: "CLOSED"},
+            open_pr_work_items={3918: {aid}},
         )
         self.assertEqual(rc_c, 1)
         self.assertEqual(rc_u, 1)

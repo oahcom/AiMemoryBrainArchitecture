@@ -125,6 +125,7 @@ class Incomplete(RuntimeError):
 _PR_STATES: dict[int, str] | None = None
 _BRANCH_PRS: dict[str, int] | None = None
 _OPEN_PR_WORK_ITEMS: dict[int, set[str]] | None = None
+_PR_STATE_CACHE: dict[tuple[str, int], str] = {}
 _OPEN_PR_WORK_ITEMS_CACHE: dict[str, dict[int, set[str]]] = {}
 API_ROOT = "https://api.github.com"
 
@@ -168,12 +169,24 @@ def pr_state(pull_request: int, repository: str | None) -> str:
         raise Incomplete(
             f"pull request {pull_request} state needs --repository"
         )
+    cache_key = (repository, pull_request)
+    if cache_key in _PR_STATE_CACHE:
+        return _PR_STATE_CACHE[cache_key]
     payload = _api(f"/repos/{repository}/pulls/{pull_request}", _token())
     if not isinstance(payload, dict):
         raise Incomplete(f"pull request {pull_request} response is not an object")
-    if payload.get("merged_at"):
-        return "MERGED"
-    return "OPEN" if payload.get("state") == "open" else "CLOSED"
+    if payload.get("merged_at") or payload.get("merged") is True:
+        state = "MERGED"
+    elif payload.get("state") == "open":
+        state = "OPEN"
+    elif payload.get("state") == "closed":
+        state = "CLOSED"
+    else:
+        raise Incomplete(
+            f"pull request {pull_request} has unknown state {payload.get('state')!r}"
+        )
+    _PR_STATE_CACHE[cache_key] = state
+    return state
 
 
 def pr_for_branch(branch: str, repository: str | None) -> int | None:
@@ -253,6 +266,10 @@ def resolve_binding(
     claim_ref_sha: str,
     events: list[dict],
     repository: str | None,
+    current_pull_request: int | None = None,
+    pull_request_head_ref: str | None = None,
+    claim_pr_fn=None,
+    open_pr_work_items_fn=None,
 ) -> tuple[int | None, list[str]]:
     return _claim_events.resolve_binding(
         record,
@@ -261,6 +278,10 @@ def resolve_binding(
         events=events,
         repository=repository,
         pr_state_fn=pr_state,
+        current_pull_request=current_pull_request,
+        pull_request_head_ref=pull_request_head_ref,
+        claim_pr_fn=claim_pr_fn,
+        open_pr_work_items_fn=open_pr_work_items_fn,
     )
 
 
@@ -710,6 +731,7 @@ def _check(
     _PR_STATES = pr_states
     _BRANCH_PRS = branch_prs
     _OPEN_PR_WORK_ITEMS = open_pr_work_items
+    _PR_STATE_CACHE.clear()
     _OPEN_PR_WORK_ITEMS_CACHE.clear()
     base = resolve(base_ref, "base")
     head = resolve(head_ref, "candidate")
@@ -848,6 +870,10 @@ def _check(
                 claim_ref_sha=ref_sha,
                 events=bound_events,
                 repository=repository,
+                current_pull_request=pull_request,
+                pull_request_head_ref=pull_request_head_ref,
+                claim_pr_fn=claim_pull_request,
+                open_pr_work_items_fn=_get_open_pr_work_items,
             )
             if binding_problems:
                 violations.append(

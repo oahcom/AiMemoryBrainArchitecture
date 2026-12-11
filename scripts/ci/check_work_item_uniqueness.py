@@ -1210,6 +1210,49 @@ def check(
             return -1
         return None
 
+    def _matching_pr_bound_events(
+        work_item_id: str, record: dict | None, claim_ref_sha: str | None
+    ) -> list[dict]:
+        if not isinstance(record, dict) or not claim_ref_sha:
+            return []
+        claim = record.get("claim")
+        claim_dict = claim if isinstance(claim, dict) else None
+        return [
+            ev
+            for ev in event_records.get(work_item_id, [])
+            if ev.get("event_type") == "PR_BOUND"
+            and ev.get("work_item_id") == work_item_id
+            and ev.get("claim_ref_sha") == claim_ref_sha
+            and event_matches_claim_identity(ev, claim_dict)
+        ]
+
+    def _disambiguate_duplicate_pr_bound(
+        work_item_id: str,
+        record: dict | None,
+        claim_ref_sha: str | None,
+        *,
+        b_row: dict | None = None,
+    ) -> tuple[bool, bool, str]:
+        """Return ``(is_duplicate, authorised, reason)`` for duplicate PR_BOUND."""
+        if pull_request is None:
+            return False, False, ""
+        pr_bound = _matching_pr_bound_events(work_item_id, record, claim_ref_sha)
+        if len(pr_bound) <= 1:
+            return False, False, ""
+        resolved, reason = _claim_events.disambiguate_rollup_pr_bound_events(
+            work_item_id=work_item_id,
+            record=record,
+            matching_events=pr_bound,
+            current_pull_request=pull_request,
+            pull_request_head_ref=pull_request_head_ref,
+            repository=repository,
+            pr_state_fn=_pr_state,
+            claim_pr_fn=_claim_pr,
+            open_pr_work_items_fn=_open_pr_work_items,
+            b_row=b_row,
+        )
+        return True, resolved == pull_request and resolved is not None, reason
+
     event_records: dict[str, list[dict]] = {}
     rollup_inherited: dict[str, str] = {}
     try:
@@ -1403,6 +1446,21 @@ def check(
                     pull_request_head_ref
                 ):
                     a_rec = a_records.get(work_item_id)
+                    is_dup, dup_ok, dup_reason = _disambiguate_duplicate_pr_bound(
+                        work_item_id,
+                        a_rec,
+                        a_claims.get(work_item_id),
+                        b_row=claim,
+                    )
+                    if is_dup:
+                        if dup_ok:
+                            rollup_inherited[work_item_id] = dup_reason
+                            continue
+                        violations.append(
+                            f"{work_item_id} has duplicate PR_BOUND events; "
+                            f"rollup disambiguation denied: {dup_reason}"
+                        )
+                        continue
                     eff_pr = _effective_pr_from_events(
                         work_item_id, a_rec, a_claims.get(work_item_id)
                     )
@@ -1450,6 +1508,19 @@ def check(
                     )
                 elif in_a and not in_b:
                     record = a_records.get(work_item_id)
+                    is_dup, dup_ok, dup_reason = _disambiguate_duplicate_pr_bound(
+                        work_item_id, record, a_claims.get(work_item_id)
+                    )
+                    if is_dup:
+                        if dup_ok:
+                            rollup_inherited[work_item_id] = dup_reason
+                            continue
+                        violations.append(
+                            f"AID_ALREADY_CLAIMED {work_item_id} has duplicate "
+                            f"PR_BOUND events; rollup disambiguation denied: "
+                            f"{dup_reason}"
+                        )
+                        continue
                     eff_pr = _effective_pr_from_events(
                         work_item_id, record, a_claims.get(work_item_id)
                     )
@@ -1534,42 +1605,58 @@ def check(
                             "this AID's event evidence is malformed; no event can "
                             "authorize the requested pull request"
                         )
-                    elif not a_claim_authorises(
-                        record, pull_request, event_records,
-                        a_claims[work_item_id],
-                    ):
-                        eff_pr = _effective_pr_from_events(
-                            work_item_id, record, a_claims.get(work_item_id)
-                        )
-                        ok, reason = _claim_events.rollup_inheritance_authorises(
-                            work_item_id=work_item_id,
-                            record=record,
-                            effective_pull_request=eff_pr,
-                            current_pull_request=pull_request,
-                            pull_request_head_ref=pull_request_head_ref,
-                            repository=repository,
-                            pr_state_fn=_pr_state,
-                            claim_pr_fn=_claim_pr,
-                            open_pr_work_items_fn=_open_pr_work_items,
+                    else:
+                        is_dup, dup_ok, dup_reason = _disambiguate_duplicate_pr_bound(
+                            work_item_id,
+                            record,
+                            a_claims.get(work_item_id),
                             b_row=row,
                         )
-                        if ok:
-                            rollup_inherited[work_item_id] = reason
-                            continue
-                        owner = (record.get("claim") or {}).get("pull_request_number")
-                        violations.append(
-                            f"AID_ALREADY_CLAIMED {work_item_id} is claimed by "
-                            f"{aid_claims_prefix}{work_item_id} (pull request {owner}); "
-                            "only the claiming pull request may introduce the record."
-                            + (
-                                " This claim record has no PR binding; the record itself "
-                                "is immutable, so binding must be recorded with "
-                                "scripts/ci/bind_claim_to_pull_request.py or the work "
-                                "re-registered under a new AID"
-                                if owner is None
-                                else ""
+                        if is_dup:
+                            if dup_ok:
+                                rollup_inherited[work_item_id] = dup_reason
+                            else:
+                                violations.append(
+                                    f"AID_ALREADY_CLAIMED {work_item_id} has duplicate "
+                                    f"PR_BOUND events; rollup disambiguation denied: "
+                                    f"{dup_reason}"
+                                )
+                        elif not a_claim_authorises(
+                            record, pull_request, event_records,
+                            a_claims[work_item_id],
+                        ):
+                            eff_pr = _effective_pr_from_events(
+                                work_item_id, record, a_claims.get(work_item_id)
                             )
-                        )
+                            ok, reason = _claim_events.rollup_inheritance_authorises(
+                                work_item_id=work_item_id,
+                                record=record,
+                                effective_pull_request=eff_pr,
+                                current_pull_request=pull_request,
+                                pull_request_head_ref=pull_request_head_ref,
+                                repository=repository,
+                                pr_state_fn=_pr_state,
+                                claim_pr_fn=_claim_pr,
+                                open_pr_work_items_fn=_open_pr_work_items,
+                                b_row=row,
+                            )
+                            if ok:
+                                rollup_inherited[work_item_id] = reason
+                                continue
+                            owner = (record.get("claim") or {}).get("pull_request_number")
+                            violations.append(
+                                f"AID_ALREADY_CLAIMED {work_item_id} is claimed by "
+                                f"{aid_claims_prefix}{work_item_id} (pull request {owner}); "
+                                "only the claiming pull request may introduce the record."
+                                + (
+                                    " This claim record has no PR binding; the record itself "
+                                    "is immutable, so binding must be recorded with "
+                                    "scripts/ci/bind_claim_to_pull_request.py or the work "
+                                    "re-registered under a new AID"
+                                    if owner is None
+                                    else ""
+                                )
+                            )
                 else:
                     violations.append(
                         f"WORK_ITEM_ID_UNALLOCATED {work_item_id} is introduced by the "
