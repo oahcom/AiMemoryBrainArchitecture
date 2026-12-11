@@ -124,6 +124,8 @@ class Incomplete(RuntimeError):
 # Tests inject these maps instead, so no test touches the network.
 _PR_STATES: dict[int, str] | None = None
 _BRANCH_PRS: dict[str, int] | None = None
+_OPEN_PR_WORK_ITEMS: dict[int, set[str]] | None = None
+_OPEN_PR_WORK_ITEMS_CACHE: dict[str, dict[int, set[str]]] = {}
 API_ROOT = "https://api.github.com"
 
 
@@ -401,6 +403,7 @@ def validate_record(
     ref_sha: str,
     pull_request: int | None,
     effective_pull_request: int | None = None,
+    allow_rollup_inheritance: bool = False,
 ) -> list[str]:
     """Every reason this record cannot authorise the current change."""
     problems: list[str] = []
@@ -457,7 +460,12 @@ def validate_record(
         if effective_pull_request is None
         else effective_pull_request
     )
-    if bound not in (None, -1) and pull_request is not None and bound != pull_request:
+    if (
+        bound not in (None, -1)
+        and pull_request is not None
+        and bound != pull_request
+        and not allow_rollup_inheritance
+    ):
         problems.append(
             f"claim is bound to pull request {bound}, this change is {pull_request}"
         )
@@ -689,16 +697,20 @@ def _check(
     head_ref: str,
     remote: str,
     pull_request: int | None,
+    pull_request_head_ref: str | None = None,
     verify_all: bool,
     repo: str | None = None,
     repository: str | None = None,
     pr_states: dict[int, str] | None = None,
     branch_prs: dict[str, int] | None = None,
+    open_pr_work_items: dict[int, set[str]] | None = None,
 ) -> int:
-    global _GIT_CWD, _PR_STATES, _BRANCH_PRS
+    global _GIT_CWD, _PR_STATES, _BRANCH_PRS, _OPEN_PR_WORK_ITEMS
     _GIT_CWD = repo
     _PR_STATES = pr_states
     _BRANCH_PRS = branch_prs
+    _OPEN_PR_WORK_ITEMS = open_pr_work_items
+    _OPEN_PR_WORK_ITEMS_CACHE.clear()
     base = resolve(base_ref, "base")
     head = resolve(head_ref, "candidate")
 
@@ -726,6 +738,15 @@ def _check(
     checked = 0
     historical = 0
     quarantined = 0
+    rollup_inherited = 0
+
+    def _get_open_pr_work_items() -> dict[int, set[str]]:
+        return _claim_events.fetch_open_pr_work_items(
+            repository,
+            open_pr_work_items=_OPEN_PR_WORK_ITEMS,
+            cache=_OPEN_PR_WORK_ITEMS_CACHE,
+            incomplete_cls=Incomplete,
+        )
 
     # A manifest whose directory and declared id disagree is a tree fact this
     # change introduced or modified; a pre-existing one is not this PR's fault.
@@ -834,13 +855,47 @@ def _check(
                     f"commit={ref_sha}: {'; '.join(binding_problems)}"
                 )
                 continue
+        claim_block = record.get("claim")
+        claim_pr = (
+            claim_block.get("pull_request_number")
+            if isinstance(claim_block, dict)
+            else None
+        )
+        bound_pr = claim_pr if effective is None else effective
+        allow_rollup = False
+        rollup_reject_reason: str | None = None
+        if (
+            pull_request is not None
+            and _claim_events.is_rollup_head_ref(pull_request_head_ref)
+            and bound_pr != pull_request
+        ):
+            allow_rollup, rollup_reason = _claim_events.rollup_inheritance_authorises(
+                work_item_id=work_item_id,
+                record=record,
+                effective_pull_request=effective,
+                current_pull_request=pull_request,
+                pull_request_head_ref=pull_request_head_ref,
+                repository=repository,
+                pr_state_fn=pr_state,
+                claim_pr_fn=claim_pull_request,
+                open_pr_work_items_fn=_get_open_pr_work_items,
+            )
+            if allow_rollup:
+                rollup_inherited += 1
+            elif bound_pr is None:
+                rollup_reject_reason = rollup_reason
         problems = validate_record(
             record,
             work_item_id=work_item_id,
             ref_sha=ref_sha,
             pull_request=pull_request,
             effective_pull_request=effective,
+            allow_rollup_inheritance=allow_rollup,
         )
+        if rollup_reject_reason is not None and not problems:
+            problems.append(
+                f"rollup inheritance denied: {rollup_reject_reason}"
+            )
         if problems:
             violations.append(
                 f"CLAIM_INVALID {work_item_id} ref={CLAIM_REF_PREFIX}{work_item_id} "
@@ -905,6 +960,7 @@ def _check(
     summary = (
         f"base={base} head={head} claim_refs={len(claims)} "
         f"checked={checked} historical={historical} quarantined={quarantined} "
+        f"rollup_inherited={rollup_inherited} "
         f"violations={len(violations)} "
         f"mode={'verify-all' if verify_all else 'changed'}"
     )
@@ -915,6 +971,11 @@ def _check(
         return 1
     if historical:
         print(f"NOTE: HISTORICAL_CLAIM {historical} merged claim(s) accepted as evidence")
+    if rollup_inherited:
+        print(
+            f"NOTE: ROLLUP_INHERITED {rollup_inherited} closed-PR claim(s) "
+            "inherited by rollup PR"
+        )
     if checked == 0 and historical == 0:
         # Nothing was verified. "PASS (checked=0)" reads as a green gate while
         # having examined nothing, so the empty run gets its own verdict. The
@@ -939,6 +1000,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--head-ref", default="HEAD")
     parser.add_argument("--remote", default="origin")
     parser.add_argument("--pull-request", type=int, default=None)
+    parser.add_argument("--pull-request-head-ref", default=None)
     parser.add_argument("--repository", default=None)
     parser.add_argument("--verify-all", action="store_true")
     parser.add_argument("--repo", default=None, help="repository to inspect")
@@ -955,6 +1017,7 @@ def main(argv: list[str] | None = None) -> int:
             head_ref=args.head_ref,
             remote=args.remote,
             pull_request=args.pull_request,
+            pull_request_head_ref=args.pull_request_head_ref,
             verify_all=args.verify_all,
             repo=args.repo,
             repository=args.repository,

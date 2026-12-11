@@ -74,6 +74,12 @@ import subprocess
 import sys
 from pathlib import Path
 
+_CI_DIR = Path(__file__).resolve().parent
+if str(_CI_DIR) not in sys.path:
+    sys.path.insert(0, str(_CI_DIR))
+
+import work_item_claim_events as _claim_events
+
 ROOT = "14-ai-development/work-items"
 DEFAULT_REGISTRY = ROOT + "/registry/work-item-claims.yaml"
 AID_ID_RE = re.compile(r"AID-[0-9]{4}-[0-9]{3,4}\Z")
@@ -1134,7 +1140,78 @@ def check(
     aid_claims_prefix: str = CLAIM_REF_PREFIX,
     pull_request_head_ref: str | None = None,
     maintenance_authorized: bool = False,
+    pr_states: dict[int, str] | None = None,
+    branch_prs: dict[str, int] | None = None,
+    open_pr_work_items: dict[int, set[str]] | None = None,
 ) -> int:
+    pr_state_cache: dict[int, str] = {}
+    branch_pr_cache: dict[str, int | None] = {}
+    open_pr_cache: dict[str, dict[int, set[str]]] = {}
+
+    def _pr_state(num: int, repo_name: str | None) -> str:
+        return _claim_events.fetch_pr_state(
+            num,
+            repo_name,
+            pr_states=pr_states,
+            cache=pr_state_cache,
+            incomplete_cls=Incomplete,
+        )
+
+    def _claim_pr(claim: dict, repo_name: str | None) -> tuple[int | None, str]:
+        bound = claim.get("pull_request_number")
+        if isinstance(bound, int) and not isinstance(bound, bool) and bound > 0:
+            return bound, ""
+        branch = claim.get("source_branch")
+        if isinstance(branch, str) and branch.strip():
+            number = _claim_events.fetch_pr_for_branch(
+                branch.strip(),
+                repo_name,
+                branch_prs=branch_prs,
+                cache=branch_pr_cache,
+                incomplete_cls=Incomplete,
+            )
+            if number is not None:
+                return number, ""
+            return None, f"no pull request was ever opened for source_branch {branch!r}"
+        return None, "the claim names neither pull_request_number nor source_branch"
+
+    def _open_pr_work_items() -> dict[int, set[str]]:
+        return _claim_events.fetch_open_pr_work_items(
+            repository,
+            open_pr_work_items=open_pr_work_items,
+            cache=open_pr_cache,
+            incomplete_cls=Incomplete,
+        )
+
+    def _effective_pr_from_events(
+        work_item_id: str, record: dict | None, claim_ref_sha: str | None
+    ) -> int | None:
+        if not isinstance(record, dict) or not claim_ref_sha:
+            return None
+        claim = record.get("claim")
+        claim_dict = claim if isinstance(claim, dict) else None
+        events_for_id = [
+            ev
+            for ev in event_records.get(work_item_id, [])
+            if ev.get("work_item_id") == work_item_id
+            and ev.get("claim_ref_sha") == claim_ref_sha
+            and event_matches_claim_identity(ev, claim_dict)
+        ]
+        pr_bound = [
+            ev for ev in events_for_id if ev.get("event_type") == "PR_BOUND"
+        ]
+        if len(pr_bound) == 1:
+            rel = pr_bound[0].get("related_pr")
+            if isinstance(rel, int) and not isinstance(rel, bool) and rel > 0:
+                return rel
+        if not pr_bound and any(
+            ev.get("event_type") == "CLAIM_RELEASED" for ev in events_for_id
+        ):
+            return -1
+        return None
+
+    event_records: dict[str, list[dict]] = {}
+    rollup_inherited: dict[str, str] = {}
     try:
         if pull_request is not None and not repository:
             raise Incomplete(
@@ -1317,120 +1394,204 @@ def check(
         blocked.setdefault(claim["work_item_id"], claim)
 
     violations: list[str] = []
-    for work_item_id in sorted(introduced):
-        claim = blocked.get(work_item_id)
-        if claim is not None:
-            violations.append(
-                f"{work_item_id} is already {claim['status']} in the claim "
-                f"ledger by pull request {claim.get('pull_request')} "
-                f"({claim.get('repository')})"
-            )
-
-    if registry_ref:
-        ledger_by_id = {claim["work_item_id"]: claim for claim in claims}
-        historical: list[str] = []
-        violations.extend(a_problems)
+    historical: list[str] = []
+    try:
         for work_item_id in sorted(introduced):
-            in_a = work_item_id in a_claims
-            in_b = work_item_id in ledger_by_id
-            in_d = work_item_id in base_map
-            if in_d:
+            claim = blocked.get(work_item_id)
+            if claim is not None:
+                if registry_ref and _claim_events.is_rollup_head_ref(
+                    pull_request_head_ref
+                ):
+                    a_rec = a_records.get(work_item_id)
+                    eff_pr = _effective_pr_from_events(
+                        work_item_id, a_rec, a_claims.get(work_item_id)
+                    )
+                    ok, reason = _claim_events.rollup_inheritance_authorises(
+                        work_item_id=work_item_id,
+                        record=a_rec,
+                        effective_pull_request=eff_pr,
+                        current_pull_request=pull_request,
+                        pull_request_head_ref=pull_request_head_ref,
+                        repository=repository,
+                        pr_state_fn=_pr_state,
+                        claim_pr_fn=_claim_pr,
+                        open_pr_work_items_fn=_open_pr_work_items,
+                        b_row=claim,
+                    )
+                    if ok:
+                        rollup_inherited[work_item_id] = reason
+                        continue
                 violations.append(
-                    f"WORK_ITEM_ID_ALREADY_RESERVED {work_item_id} is already "
-                    f"present in the base tree at {base_map[work_item_id]}; a new "
-                    "id can never reuse a number the tree already owns"
+                    f"{work_item_id} is already {claim['status']} in the claim "
+                    f"ledger by pull request {claim.get('pull_request')} "
+                    f"({claim.get('repository')})"
                 )
-            elif in_b and not in_a:
-                violations.append(
-                    f"WORK_ITEM_ID_ALREADY_RESERVED {work_item_id} is registered "
-                    f"in {registry_source} but holds no "
-                    f"{aid_claims_prefix}{work_item_id}; the ledger cannot "
-                    "allocate a new id, and an existing row is a permanent "
-                    "reservation"
-                )
-            elif in_a and not in_b:
-                violations.append(
-                    f"WORK_ITEM_PROJECTION_INCOMPLETE {work_item_id} holds "
-                    f"{aid_claims_prefix}{work_item_id} but has no row in "
-                    f"{registry_source}; the A claim was never projected into the "
-                    "ledger, so the allocation is not READY"
-                )
-            elif in_a and in_b:
-                row = ledger_by_id[work_item_id]
-                reservation = row.get("reservation")
-                reservation = reservation if isinstance(reservation, dict) else {}
-                record = a_records.get(work_item_id)
-                if record is None:
-                    continue  # already reported by a_problems
-                # A row is a projection only when it says it projects the A ref.
-                # Historical rows point at the ledger itself; they are permanent
-                # reservations, not projections, and their original evidence is
-                # never rewritten (DUAL-AUTHORITY Q4/Q5).
-                is_projection = (
-                    reservation.get("ref") == f"{aid_claims_prefix}{work_item_id}"
-                )
-                if not is_projection:
-                    owner = row.get("pull_request")
-                    if pull_request is not None and owner != pull_request:
+
+        if registry_ref:
+            ledger_by_id = {claim["work_item_id"]: claim for claim in claims}
+            violations.extend(a_problems)
+            for work_item_id in sorted(introduced):
+                in_a = work_item_id in a_claims
+                in_b = work_item_id in ledger_by_id
+                in_d = work_item_id in base_map
+                if in_d:
+                    violations.append(
+                        f"WORK_ITEM_ID_ALREADY_RESERVED {work_item_id} is already "
+                        f"present in the base tree at {base_map[work_item_id]}; a new "
+                        "id can never reuse a number the tree already owns"
+                    )
+                elif in_b and not in_a:
+                    violations.append(
+                        f"WORK_ITEM_ID_ALREADY_RESERVED {work_item_id} is registered "
+                        f"in {registry_source} but holds no "
+                        f"{aid_claims_prefix}{work_item_id}; the ledger cannot "
+                        "allocate a new id, and an existing row is a permanent "
+                        "reservation"
+                    )
+                elif in_a and not in_b:
+                    record = a_records.get(work_item_id)
+                    eff_pr = _effective_pr_from_events(
+                        work_item_id, record, a_claims.get(work_item_id)
+                    )
+                    ok, reason = _claim_events.rollup_inheritance_authorises(
+                        work_item_id=work_item_id,
+                        record=record,
+                        effective_pull_request=eff_pr,
+                        current_pull_request=pull_request,
+                        pull_request_head_ref=pull_request_head_ref,
+                        repository=repository,
+                        pr_state_fn=_pr_state,
+                        claim_pr_fn=_claim_pr,
+                        open_pr_work_items_fn=_open_pr_work_items,
+                    )
+                    if ok:
+                        rollup_inherited[work_item_id] = reason
+                        continue
+                    violations.append(
+                        f"WORK_ITEM_PROJECTION_INCOMPLETE {work_item_id} holds "
+                        f"{aid_claims_prefix}{work_item_id} but has no row in "
+                        f"{registry_source}; the A claim was never projected into the "
+                        "ledger, so the allocation is not READY"
+                    )
+                elif in_a and in_b:
+                    row = ledger_by_id[work_item_id]
+                    reservation = row.get("reservation")
+                    reservation = reservation if isinstance(reservation, dict) else {}
+                    record = a_records.get(work_item_id)
+                    if record is None:
+                        continue  # already reported by a_problems
+                    # A row is a projection only when it says it projects the A ref.
+                    # Historical rows point at the ledger itself; they are permanent
+                    # reservations, not projections, and their original evidence is
+                    # never rewritten (DUAL-AUTHORITY Q4/Q5).
+                    is_projection = (
+                        reservation.get("ref") == f"{aid_claims_prefix}{work_item_id}"
+                    )
+                    if not is_projection:
+                        owner = row.get("pull_request")
+                        if pull_request is not None and owner != pull_request:
+                            eff_pr = _effective_pr_from_events(
+                                work_item_id, record, a_claims.get(work_item_id)
+                            )
+                            ok, reason = _claim_events.rollup_inheritance_authorises(
+                                work_item_id=work_item_id,
+                                record=record,
+                                effective_pull_request=eff_pr,
+                                current_pull_request=pull_request,
+                                pull_request_head_ref=pull_request_head_ref,
+                                repository=repository,
+                                pr_state_fn=_pr_state,
+                                claim_pr_fn=_claim_pr,
+                                open_pr_work_items_fn=_open_pr_work_items,
+                                b_row=row,
+                            )
+                            if ok:
+                                rollup_inherited[work_item_id] = reason
+                            else:
+                                violations.append(
+                                    f"AID_ALREADY_CLAIMED {work_item_id} is held by a "
+                                    f"historical ledger row owned by pull request {owner}; "
+                                    "only the owning pull request may introduce the record"
+                                )
+                        else:
+                            historical.append(work_item_id)
+                    elif (
+                        reservation.get("ref_commit_sha") != a_claims[work_item_id]
+                        or row.get("status") != record.get("status")
+                    ):
                         violations.append(
-                            f"AID_ALREADY_CLAIMED {work_item_id} is held by a "
-                            f"historical ledger row owned by pull request {owner}; "
-                            "only the owning pull request may introduce the record"
+                            f"A_B_PROJECTION_MISMATCH {work_item_id}: ledger row "
+                            f"(status={row.get('status')!r} "
+                            f"ref={reservation.get('ref')!r} "
+                            f"sha={reservation.get('ref_commit_sha')!r}) does not "
+                            f"match A (status={record.get('status')!r} "
+                            f"sha={a_claims[work_item_id]})"
                         )
-                    else:
-                        historical.append(work_item_id)
-                elif (
-                    reservation.get("ref_commit_sha") != a_claims[work_item_id]
-                    or row.get("status") != record.get("status")
-                ):
-                    violations.append(
-                        f"A_B_PROJECTION_MISMATCH {work_item_id}: ledger row "
-                        f"(status={row.get('status')!r} "
-                        f"ref={reservation.get('ref')!r} "
-                        f"sha={reservation.get('ref_commit_sha')!r}) does not "
-                        f"match A (status={record.get('status')!r} "
-                        f"sha={a_claims[work_item_id]})"
-                    )
-                elif pull_request is not None and event_problems_by_id.get(work_item_id):
-                    violations.extend(event_problems_by_id[work_item_id])
-                    violations.append(
-                        f"CLAIM_EVENT_EVIDENCE_INVALID {work_item_id}: "
-                        "this AID's event evidence is malformed; no event can "
-                        "authorize the requested pull request"
-                    )
-                elif not a_claim_authorises(
-                    record, pull_request, event_records,
-                    a_claims[work_item_id],
-                ):
-                    owner = (record.get("claim") or {}).get("pull_request_number")
-                    violations.append(
-                        f"AID_ALREADY_CLAIMED {work_item_id} is claimed by "
-                        f"{aid_claims_prefix}{work_item_id} (pull request {owner}); "
-                        "only the claiming pull request may introduce the record."
-                        + (
-                            " This claim record has no PR binding; the record itself "
-                            "is immutable, so binding must be recorded with "
-                            "scripts/ci/bind_claim_to_pull_request.py or the work "
-                            "re-registered under a new AID"
-                            if owner is None
-                            else ""
+                    elif pull_request is not None and event_problems_by_id.get(work_item_id):
+                        violations.extend(event_problems_by_id[work_item_id])
+                        violations.append(
+                            f"CLAIM_EVENT_EVIDENCE_INVALID {work_item_id}: "
+                            "this AID's event evidence is malformed; no event can "
+                            "authorize the requested pull request"
                         )
+                    elif not a_claim_authorises(
+                        record, pull_request, event_records,
+                        a_claims[work_item_id],
+                    ):
+                        eff_pr = _effective_pr_from_events(
+                            work_item_id, record, a_claims.get(work_item_id)
+                        )
+                        ok, reason = _claim_events.rollup_inheritance_authorises(
+                            work_item_id=work_item_id,
+                            record=record,
+                            effective_pull_request=eff_pr,
+                            current_pull_request=pull_request,
+                            pull_request_head_ref=pull_request_head_ref,
+                            repository=repository,
+                            pr_state_fn=_pr_state,
+                            claim_pr_fn=_claim_pr,
+                            open_pr_work_items_fn=_open_pr_work_items,
+                            b_row=row,
+                        )
+                        if ok:
+                            rollup_inherited[work_item_id] = reason
+                            continue
+                        owner = (record.get("claim") or {}).get("pull_request_number")
+                        violations.append(
+                            f"AID_ALREADY_CLAIMED {work_item_id} is claimed by "
+                            f"{aid_claims_prefix}{work_item_id} (pull request {owner}); "
+                            "only the claiming pull request may introduce the record."
+                            + (
+                                " This claim record has no PR binding; the record itself "
+                                "is immutable, so binding must be recorded with "
+                                "scripts/ci/bind_claim_to_pull_request.py or the work "
+                                "re-registered under a new AID"
+                                if owner is None
+                                else ""
+                            )
+                        )
+                else:
+                    violations.append(
+                        f"WORK_ITEM_ID_UNALLOCATED {work_item_id} is introduced by the "
+                        "candidate with no A claim ref, no ledger row and no base-tree "
+                        "record; allocate it through the claim writer first"
                     )
-            else:
-                violations.append(
-                    f"WORK_ITEM_ID_UNALLOCATED {work_item_id} is introduced by the "
-                    "candidate with no A claim ref, no ledger row and no base-tree "
-                    "record; allocate it through the claim writer first"
-                )
+    except Incomplete as exc:
+        print(f"WORK-ITEM UNIQUENESS: INCOMPLETE ({exc})")
+        return 2
 
     if registry_ref:
         summary += f" historical_reserved={len(historical)}"
+        if rollup_inherited:
+            summary += f" rollup_inherited={len(rollup_inherited)}"
         for work_item_id in historical:
             print(
                 f"NOTE: HISTORICAL_RESERVED {work_item_id} holds a ledger "
                 "reservation but no A projection; it stays permanently reserved "
                 "and its original evidence is not rewritten"
             )
+        for work_item_id, reason in sorted(rollup_inherited.items()):
+            print(f"NOTE: ROLLUP_INHERITED {work_item_id} ({reason})")
 
     if violations:
         for violation in violations:

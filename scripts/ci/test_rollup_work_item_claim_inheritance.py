@@ -1,0 +1,393 @@
+#!/usr/bin/env python3
+"""TDD tests for Fail-Closed Rollup PR work-item claim inheritance."""
+
+from __future__ import annotations
+
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+import yaml
+
+CI_DIR = Path(__file__).resolve().parent
+if str(CI_DIR) not in sys.path:
+    sys.path.insert(0, str(CI_DIR))
+
+import check_work_item_claims as claim_checker
+import check_work_item_uniqueness as uniq_checker
+
+REPO = "oahcom/AiMemoryBrainArchitecture"
+
+
+def git(cwd: Path, *args: str) -> str:
+    res = subprocess.run(
+        ["git", *args],
+        cwd=cwd,
+        text=True,
+        capture_output=True,
+        check=True,
+    )
+    return res.stdout.strip()
+
+
+def write_file(path: Path, content: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(content, encoding="utf-8")
+
+
+def manifest_yaml(aid: str) -> str:
+    return (
+        f"work_item_id: {aid}\n"
+        "title: Rollup inheritance fixture\n"
+        "status: active\n"
+    )
+
+
+def a_record_yaml(
+    aid: str,
+    *,
+    pr_number: int | None,
+    source_branch: str = "docs/source-pr",
+    status: str = "CLAIMED",
+) -> str:
+    data = {
+        "schema_version": 1,
+        "work_item_id": aid,
+        "status": status,
+        "claim": {
+            "principal": "oahcom",
+            "actor": "oahcom",
+            "created_at": "2026-12-11T00:00:00Z",
+            "expires_at": "2027-12-11T00:00:00Z",
+            "nonce": "deadbeef1234",
+            "pull_request_number": pr_number,
+            "source_branch": source_branch,
+        },
+        "target": {
+            "manifest_path": f"14-ai-development/work-items/{aid}/manifest.yaml",
+        },
+        "provenance": {
+            "claim_commit": "SELF",
+        },
+    }
+    return yaml.safe_dump(data, sort_keys=False)
+
+
+class RollupInheritanceFixture(unittest.TestCase):
+    def setUp(self) -> None:
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+        self.remote = self.root / "remote.git"
+        self.work = self.root / "work"
+        git(self.root, "init", "--bare", str(self.remote))
+        git(self.root, "clone", str(self.remote), str(self.work))
+        git(self.work, "config", "user.name", "Test")
+        git(self.work, "config", "user.email", "test@example.com")
+        write_file(self.work / "README.md", "base\n")
+        git(self.work, "add", "README.md")
+        git(self.work, "commit", "-m", "base")
+        self.base_sha = git(self.work, "rev-parse", "HEAD")
+        git(self.work, "push", "origin", "HEAD:refs/heads/main")
+        self._orig_cwd = Path.cwd()
+
+    def tearDown(self) -> None:
+        os.chdir(self._orig_cwd)
+        self.tmp.cleanup()
+
+    def publish_a_claim(
+        self,
+        aid: str,
+        *,
+        pr_number: int | None,
+        source_branch: str = "docs/source-pr",
+        status: str = "CLAIMED",
+    ) -> str:
+        git(self.work, "checkout", "--orphan", f"tmp-a-{aid}")
+        git(self.work, "rm", "-rf", "--quiet", ".")
+        write_file(
+            self.work / f"scripts/ci/aid-claims/records/{aid}.yaml",
+            a_record_yaml(
+                aid,
+                pr_number=pr_number,
+                source_branch=source_branch,
+                status=status,
+            ),
+        )
+        git(self.work, "add", ".")
+        git(self.work, "commit", "-m", f"claim {aid}")
+        sha = git(self.work, "rev-parse", "HEAD")
+        git(self.work, "push", "origin", f"HEAD:refs/heads/aid-claims/{aid}")
+        git(self.work, "checkout", "-f", self.base_sha)
+        return sha
+
+    def publish_b_ledger(self, rows: list[dict]) -> str:
+        git(self.work, "checkout", "--orphan", "tmp-b-ledger")
+        git(self.work, "rm", "-rf", "--quiet", ".")
+        write_file(
+            self.work / "14-ai-development/work-items/registry/work-item-claims.yaml",
+            yaml.safe_dump({"schema_version": 1, "claims": rows}, sort_keys=False),
+        )
+        git(self.work, "add", ".")
+        git(self.work, "commit", "-m", "ledger")
+        sha = git(self.work, "rev-parse", "HEAD")
+        git(self.work, "push", "origin", "HEAD:refs/heads/work-item-claims")
+        git(
+            self.work,
+            "fetch",
+            "origin",
+            "+refs/heads/work-item-claims:refs/remotes/origin/work-item-claims",
+        )
+        git(self.work, "checkout", "-f", self.base_sha)
+        return sha
+
+    def make_candidate(self, aids: list[str]) -> str:
+        git(self.work, "checkout", "-f", self.base_sha)
+        for aid in aids:
+            write_file(
+                self.work / f"14-ai-development/work-items/{aid}/manifest.yaml",
+                manifest_yaml(aid),
+            )
+        git(self.work, "add", ".")
+        git(self.work, "commit", "-m", "candidate")
+        return git(self.work, "rev-parse", "HEAD")
+
+    def run_both(
+        self,
+        head_sha: str,
+        *,
+        pr_number: int,
+        head_ref: str,
+        pr_states: dict[int, str],
+        branch_prs: dict[str, int] | None = None,
+        open_pr_work_items: dict[int, set[str]] | None = None,
+    ) -> tuple[int, int]:
+        os.chdir(self.work)
+        rc_claim = claim_checker.check(
+            base_ref=self.base_sha,
+            head_ref=head_sha,
+            remote="origin",
+            pull_request=pr_number,
+            pull_request_head_ref=head_ref,
+            verify_all=False,
+            repo=str(self.work),
+            repository=REPO,
+            pr_states=pr_states,
+            branch_prs=branch_prs or {},
+            open_pr_work_items=(
+                open_pr_work_items if open_pr_work_items is not None else {}
+            ),
+        )
+        rc_uniq = uniq_checker.check(
+            base_ref=self.base_sha,
+            head_ref=head_sha,
+            pull_request=pr_number,
+            repository=REPO,
+            registry_ref="refs/remotes/origin/work-item-claims",
+            remote="origin",
+            pull_request_head_ref=head_ref,
+            pr_states=pr_states,
+            branch_prs=branch_prs or {},
+            open_pr_work_items=(
+                open_pr_work_items if open_pr_work_items is not None else {}
+            ),
+        )
+        return rc_claim, rc_uniq
+
+    def test_rollup_inherits_closed_source_pr_passes(self) -> None:
+        aid = "AID-2027-951"
+        a_sha = self.publish_a_claim(aid, pr_number=3100)
+        self.publish_b_ledger([{
+            "work_item_id": aid,
+            "status": "CLAIMED",
+            "pull_request": 3100,
+            "repository": REPO,
+            "reservation": {
+                "ref": f"refs/heads/aid-claims/{aid}",
+                "ref_commit_sha": a_sha,
+            },
+        }])
+        head = self.make_candidate([aid])
+        rc_c, rc_u = self.run_both(
+            head,
+            pr_number=3900,
+            head_ref="rollup/domain-20261211",
+            pr_states={3100: "CLOSED"},
+            open_pr_work_items={3900: {aid}},
+        )
+        self.assertEqual(rc_c, 0)
+        self.assertEqual(rc_u, 0)
+
+    def test_rollup_inherits_legacy_a_only_and_null_pr_closed_passes(self) -> None:
+        aid_a_only = "AID-2027-952"
+        aid_null_b = "AID-2027-953"
+        self.publish_a_claim(
+            aid_a_only, pr_number=None, source_branch="docs/legacy-a-only"
+        )
+        a_sha2 = self.publish_a_claim(
+            aid_null_b, pr_number=None, source_branch="docs/legacy-null-b"
+        )
+        self.publish_b_ledger([{
+            "work_item_id": aid_null_b,
+            "status": "CLAIMED",
+            "pull_request": None,
+            "repository": REPO,
+            "reservation": {
+                "ref": f"refs/heads/aid-claims/{aid_null_b}",
+                "ref_commit_sha": a_sha2,
+            },
+        }])
+        head = self.make_candidate([aid_a_only, aid_null_b])
+        rc_c, rc_u = self.run_both(
+            head,
+            pr_number=3900,
+            head_ref="rollup/domain-20261211",
+            pr_states={3101: "CLOSED", 3102: "CLOSED"},
+            branch_prs={
+                "docs/legacy-a-only": 3101,
+                "docs/legacy-null-b": 3102,
+            },
+            open_pr_work_items={3900: {aid_a_only, aid_null_b}},
+        )
+        self.assertEqual(rc_c, 0)
+        self.assertEqual(rc_u, 0)
+
+    def test_rollup_rejects_when_source_pr_is_still_open(self) -> None:
+        aid = "AID-2027-954"
+        a_sha = self.publish_a_claim(aid, pr_number=3103)
+        self.publish_b_ledger([{
+            "work_item_id": aid,
+            "status": "CLAIMED",
+            "pull_request": 3103,
+            "repository": REPO,
+            "reservation": {
+                "ref": f"refs/heads/aid-claims/{aid}",
+                "ref_commit_sha": a_sha,
+            },
+        }])
+        head = self.make_candidate([aid])
+        rc_c, rc_u = self.run_both(
+            head,
+            pr_number=3900,
+            head_ref="rollup/domain-20261211",
+            pr_states={3103: "OPEN"},
+            open_pr_work_items={3900: {aid}},
+        )
+        self.assertEqual(rc_c, 1)
+        self.assertEqual(rc_u, 1)
+
+    def test_rollup_rejects_when_source_pr_is_merged(self) -> None:
+        aid = "AID-2027-959"
+        a_sha = self.publish_a_claim(aid, pr_number=3107)
+        self.publish_b_ledger([{
+            "work_item_id": aid,
+            "status": "CLAIMED",
+            "pull_request": 3107,
+            "repository": REPO,
+            "reservation": {
+                "ref": f"refs/heads/aid-claims/{aid}",
+                "ref_commit_sha": a_sha,
+            },
+        }])
+        head = self.make_candidate([aid])
+        rc_c, rc_u = self.run_both(
+            head,
+            pr_number=3900,
+            head_ref="rollup/domain-20261211",
+            pr_states={3107: "MERGED"},
+            open_pr_work_items={3900: {aid}},
+        )
+        self.assertEqual(rc_c, 1)
+        self.assertEqual(rc_u, 1)
+
+    def test_rollup_rejects_unclaimed_aid(self) -> None:
+        aid = "AID-2027-955"
+        self.publish_b_ledger([])
+        head = self.make_candidate([aid])
+        rc_c, rc_u = self.run_both(
+            head,
+            pr_number=3900,
+            head_ref="rollup/domain-20261211",
+            pr_states={},
+            open_pr_work_items={3900: {aid}},
+        )
+        self.assertEqual(rc_c, 1)
+        self.assertEqual(rc_u, 1)
+
+    def test_rollup_rejects_when_two_open_prs_collide_on_same_aid(self) -> None:
+        aid = "AID-2027-956"
+        a_sha = self.publish_a_claim(aid, pr_number=3104)
+        self.publish_b_ledger([{
+            "work_item_id": aid,
+            "status": "CLAIMED",
+            "pull_request": 3104,
+            "repository": REPO,
+            "reservation": {
+                "ref": f"refs/heads/aid-claims/{aid}",
+                "ref_commit_sha": a_sha,
+            },
+        }])
+        head = self.make_candidate([aid])
+        rc_c, rc_u = self.run_both(
+            head,
+            pr_number=3900,
+            head_ref="rollup/domain-a-20261211",
+            pr_states={3104: "CLOSED"},
+            open_pr_work_items={3900: {aid}, 3901: {aid}},
+        )
+        self.assertEqual(rc_c, 1)
+        self.assertEqual(rc_u, 1)
+
+    def test_non_rollup_pr_cannot_inherit_closed_source_pr(self) -> None:
+        aid = "AID-2027-957"
+        a_sha = self.publish_a_claim(aid, pr_number=3105)
+        self.publish_b_ledger([{
+            "work_item_id": aid,
+            "status": "CLAIMED",
+            "pull_request": 3105,
+            "repository": REPO,
+            "reservation": {
+                "ref": f"refs/heads/aid-claims/{aid}",
+                "ref_commit_sha": a_sha,
+            },
+        }])
+        head = self.make_candidate([aid])
+        rc_c, rc_u = self.run_both(
+            head,
+            pr_number=3902,
+            head_ref="feat/not-a-rollup",
+            pr_states={3105: "CLOSED"},
+            open_pr_work_items={3902: {aid}},
+        )
+        self.assertEqual(rc_c, 1)
+        self.assertEqual(rc_u, 1)
+
+    def test_rollup_rejects_abandoned_tombstone(self) -> None:
+        aid = "AID-2027-958"
+        a_sha = self.publish_a_claim(aid, pr_number=3106, status="ABANDONED")
+        self.publish_b_ledger([{
+            "work_item_id": aid,
+            "status": "ABANDONED",
+            "pull_request": 3106,
+            "repository": REPO,
+            "reservation": {
+                "ref": f"refs/heads/aid-claims/{aid}",
+                "ref_commit_sha": a_sha,
+            },
+        }])
+        head = self.make_candidate([aid])
+        rc_c, rc_u = self.run_both(
+            head,
+            pr_number=3900,
+            head_ref="rollup/domain-20261211",
+            pr_states={3106: "CLOSED"},
+            open_pr_work_items={3900: {aid}},
+        )
+        self.assertEqual(rc_c, 1)
+        self.assertEqual(rc_u, 1)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
