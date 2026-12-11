@@ -50,7 +50,7 @@ document_metadata:
 # Index Watermark Contiguity, Consumer Conformance Matrix, and RYW ForgetFence Contract (`SR18-02`)
 
 - Source: [Canonical root contract](../../../03-memory-brain/index-watermark-contiguity-and-consumer-conformance-contract.md)
-- Source revision: 9129a36064fcb206834a16f8cff29556cfd42c52
+- Source revision: f5dfe0d1f184e2f93bdf7a6fc25df47e1fddb027
 - Chinese counterpart: [索引水位线连续性（无空洞推进）、消费者合规矩阵与 RYW 围栏契约](../../zh-CN/03-memory-brain/index-watermark-contiguity-and-consumer-conformance-contract.md)
 - Status: `Under-Review` / `Unverified` (Pure-Architecture Stage-1 Normative Contract for Issue `#3440` / `SR18-02`; complements `03-memory-brain/commit-cursor-semantics.md` while preserving §2/§3/§4/§6/§7/§8 ownership and typed-cursor invariants, and aligns with `01-system-architecture/forget-fence-and-completion-contract.md` for scoped `ForgetFenceCursor` lineage semantics; zero overlap with `#3411`, `#3374`, and `#3254`; binds strictly to `I-01`, `I-13`, `I-16`, `I-20`, `I-23`/`I-24`, and `GOV-DOC-001`/`GOV-DOC-002`; does **not** introduce `traceability-invariant`).
 
@@ -80,6 +80,14 @@ A gap `[gap_start_seq, gap_end_seq]` within `(scope_key, index_channel_id, parti
 
 If `opened_at_ms + max_gap_wait_ms` expires without either legal closure path, `watermark_health` MUST transition to `STALLED_GAP` (freezing `highest_contiguous_cursor`) and trigger full or range `REBUILDING` from a consistent canonical snapshot cursor plus exclusive replay.
 
+### 2.1 `Owner D`-Signed `CommittedNoOpCoverageCredential` Verification Contract
+
+Every `committed NO_OP` coverage credential accepted to close a gap MUST satisfy the following normative schema and fail-closed verification rules:
+- **Canonical Signed Payload**: `{ schema_version: "sr18-02.committed_noop_credential.v1", issuer_id, key_id, consumer_id, authority_identity, epoch_or_incarnation, tenant_id, shard_id, gap_start_seq, gap_end_seq, issued_at_ms, signature_alg: "Ed25519", signature }`, where `gap_start_seq <= gap_end_seq` and `issuer_id` MUST match the authoritative `Owner D` identity for `partition.authority_identity`.
+- **Canonical Signed-Byte Representation**: Domain-separated prefix `b"AMBA-SR18-02-COMMITTED-NOOP-V1\x00"` followed by deterministic length-prefixed UTF-8 / big-endian `uint64` encoding of `(schema_version, issuer_id, key_id, consumer_id, authority_identity, epoch_or_incarnation, tenant_id, shard_id, gap_start_seq, gap_end_seq, issued_at_ms, signature_alg)` (excluding `signature`).
+- **Trusted Verification-Key Authority & Key Lifecycle**: `Owner F` and any verifying consumer MUST resolve `(issuer_id, key_id)` exclusively from the authoritative `Owner I` / `Owner D` key-trust registry (never from an unauthenticated inline public key). During planned key rotation, `Owner D` may publish overlapping active `key_id`s; any revoked, expired, unknown, or wrong-issuer `key_id` MUST immediately fail verification for unapplied credentials.
+- **Fail-Closed Verification Failure Behavior**: Missing fields, `ABORTED` markers, wrong `issuer_id`, unknown/revoked/expired `key_id`, `Ed25519` signature mismatch, payload-tampered fields, cross-partition tuple mismatch, or mismatched `consumer_id` MUST be rejected fail-closed with `REJECTED_INVALID_NOOP_CREDENTIAL`, leaving `highest_contiguous_cursor` unchanged and keeping the gap `OPEN` (or transitioning to `STALLED_GAP` on timeout).
+
 ## 3. E / F / G Downstream Consumer Conformance Matrix
 
 | Obligation | Normative Requirement across `Owner E` (Producer/Outbox), `Owner F` (`IndexWatermark` Authority), and `Owner G` (Projection/Context Consumer) |
@@ -101,7 +109,7 @@ Read requests may supply `min_required_commit_cursor` (partition-scoped `Canonic
 ## 5. Falsifiable Acceptance Gates (`GATE-SR-WMK-01`..`06`)
 
 1. **`GATE-SR-WMK-01`**: Injecting out-of-order `seq=102, 103` while delaying `seq=101` keeps `highest_contiguous_cursor == 100` and records `in_flight_gaps = [{ gap_start_seq: 101, gap_end_seq: 101, gap_state: OPEN }]`.
-2. **`GATE-SR-WMK-02`**: Letting `seq=101` exceed `max_gap_wait_ms` transitions to `STALLED_GAP` without advancing past `100`; injecting an `ABORTED` tombstone or unsigned/cross-partition/mismatched-`consumer_id` credential for `seq=101` is rejected fail-closed 100% of the time with `highest_contiguous_cursor == 100`, and advancement occurs ONLY after a verified `Owner D` `committed NO_OP` coverage credential bound to the exact `consumer_id` and partition (`RESOLVED_COMMITTED_NO_OP`) or snapshot+replay `REBUILDING` completes.
+2. **`GATE-SR-WMK-02`**: Letting `seq=101` exceed `max_gap_wait_ms` transitions to `STALLED_GAP` without advancing past `100`; injecting an `ABORTED` tombstone, unsigned credential, forged `Ed25519` signature, payload-tampered credential, wrong `issuer_id`, revoked/unknown `key_id`, cross-partition tuple mismatch, or mismatched-`consumer_id` credential for `seq=101` is rejected fail-closed (`REJECTED_INVALID_NOOP_CREDENTIAL`) 100% of the time with `highest_contiguous_cursor == 100`, and advancement occurs ONLY after a verified `Owner D` `committed NO_OP` coverage credential bound to the exact `consumer_id` and partition (`RESOLVED_COMMITTED_NO_OP`) or snapshot+replay `REBUILDING` completes.
 3. **`GATE-SR-WMK-03`**: Replaying a batch `3x` across crash restarts yields byte-identical index/projection state, `acknowledged_forget_fences`, and `highest_contiguous_cursor` (`I-16`).
 4. **`GATE-SR-WMK-04`**: With two concurrent active fence lineages `L1 = (scope_A, op_1, gen=2, digest_1)` and `L2 = (scope_A, op_2, gen=1, digest_2)` on the same partition, acknowledging only `L2` (or lagging `L1` at `gen=1`) causes both `STRICT_RYW` and `BOUNDED_WAIT_OR_STALE_FLAG` to return `REJECTED_FORGET_FENCE` 100% of the time; acknowledging `L1` at `gen=2` preserves `L2` without overwrite and unlocks reads ONLY when every active lineage satisfies exact `(fence_scope_key, forget_operation_id, target_set_digest)` parity; attempting a `fence_generation` regression on `L1` or supplying a mismatched `fence_scope_key` is rejected fail-closed 100% of the time.
 5. **`GATE-SR-WMK-05`**: Stalling one `scope_key` in `STALLED_GAP` causes zero watermark stall on all other `scope_key` partitions (`I-13`).

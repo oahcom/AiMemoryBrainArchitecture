@@ -8,7 +8,7 @@ id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: NOT_ASSIGNED
 acceptance_authority: NOT_ASSIGNED
-attribution: "Pre-governance AID-* 3-piece bundle backfill for zero-overlap PR #3606 (Issue #3440) targeting release/2026-12-11."
+attribution: "Pre-governance AID-* 3-piece bundle backfill for zero-overlap PR #3606 (Issue #3440), initially registered on release/2026-12-10 and aligned onto release/2026-12-11."
 date: "2026-12-10"
 repository: oahcom/AiMemoryBrainArchitecture
 pull_request: 3606
@@ -37,7 +37,7 @@ evidence:
 documentation:
   - path: "03-memory-brain/index-watermark-contiguity-and-consumer-conformance-contract.md"
     relationship: design
-    blob_sha: "9129a36064fcb206834a16f8cff29556cfd42c52"
+    blob_sha: "f5dfe0d1f184e2f93bdf7a6fc25df47e1fddb027"
   - path: "docs/en/03-memory-brain/index-watermark-contiguity-and-consumer-conformance-contract.md"
     relationship: reference
   - path: "docs/zh-CN/03-memory-brain/index-watermark-contiguity-and-consumer-conformance-contract.md"
@@ -59,7 +59,7 @@ implementation:
     - "python3 scripts/check_source_revision_pointers.py"
     - "python3 scripts/ci/check_line_endings.py"
 session_evidence:
-  - role: "Pre-governance Work Item backfill session for PR #3606 (Issue #3440)."
+  - role: "Pre-governance initial Work Item registration (2026-12-10 on release/2026-12-10) and subsequent 2026-12-11 release-branch alignment + P1-01 remediation for PR #3606 (Refs #3440)."
     issue_refs:
       - "#1867"
     implementing_ai_session: NOT_AVAILABLE
