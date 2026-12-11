@@ -60,11 +60,11 @@ session_evidence:
   - role: "AI-assisted Stage 1 documentation maintenance; no reviewer or Owner approval claimed."
     issue_refs:
       - "#1865"
-    implementing_ai_session: a5522496-a1d2-4b1f-83c2-556d0aaaf68e
+    implementing_ai_session: NOT_EXPOSED_BY_PLATFORM
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-082/prompt-v1.md"
     executed_prompt_sha256: "48dbb4de48d39844d034b9beafaea2f9222c0bb27a840b0c0363c83686be6fef"
     executed_prompt_bytes: 1783
-    executed_prompt_provenance: VERIFIED_LOCAL_SNAPSHOT
+    executed_prompt_provenance: VERIFIED
     session_reference_status: NOT_RECORDED
     session_evidence_ref: "14-ai-development/work-items/AID-2027-082/session-evidence.md"
     prompt_file_blob_sha: "939f99082fc590e07d301fc4e10afbfd2cad9308"
@@ -73,10 +73,10 @@ prompt_file: "14-ai-development/work-items/AID-2027-082/prompt-v1.md"
 prompt_sha256: "48dbb4de48d39844d034b9beafaea2f9222c0bb27a840b0c0363c83686be6fef"
 prompt_bytes: 1783
 prompt_file_blob_sha: "939f99082fc590e07d301fc4e10afbfd2cad9308"
-prompt_file_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
+prompt_file_commit_sha: null
 prompt_commit_trace_initial_registration: true
 prompt_status: EXECUTED
-prompt_provenance: VERIFIED_LOCAL_SNAPSHOT
+prompt_provenance: VERIFIED
 
 review:
   required: true
