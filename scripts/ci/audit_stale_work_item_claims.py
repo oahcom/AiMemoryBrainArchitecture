@@ -56,6 +56,62 @@ TERMINAL_UNREGISTERED = "TERMINAL_UNREGISTERED"
 INVALID_UNREGISTERED = "INVALID_UNREGISTERED"
 
 STALE_STATES = frozenset({STALE_CONTESTED, STALE_UNVERIFIED, STALE_INVALID})
+VALID_RECORD_STATUSES = frozenset({"CLAIMED"}) | frozenset(_claims.TERMINAL_STATUSES)
+
+
+def _validate_claim_record(record: object, work_item_id: str) -> str | None:
+    """Validate structural invariants of a parsed claim record before classification.
+
+    Returns a ``CLAIM_INVALID`` diagnostic string when malformed, or ``None`` when valid.
+    """
+    if not isinstance(record, dict):
+        return (
+            f"CLAIM_INVALID {work_item_id}: claim record must be a mapping, "
+            f"got {type(record).__name__}"
+        )
+
+    schema_version = record.get("schema_version")
+    if (
+        isinstance(schema_version, bool)
+        or not isinstance(schema_version, int)
+        or schema_version != 1
+    ):
+        return (
+            f"CLAIM_INVALID {work_item_id}: missing or unsupported "
+            f"schema_version={schema_version!r} (expected 1)"
+        )
+
+    rec_aid = record.get("work_item_id")
+    if not isinstance(rec_aid, str) or rec_aid != work_item_id:
+        return (
+            f"CLAIM_INVALID {work_item_id}: record work_item_id={rec_aid!r} "
+            f"does not match ref {work_item_id!r}"
+        )
+
+    status = record.get("status")
+    if not isinstance(status, str) or status not in VALID_RECORD_STATUSES:
+        return (
+            f"CLAIM_INVALID {work_item_id}: invalid claim status={status!r} "
+            f"(allowed: {sorted(VALID_RECORD_STATUSES)})"
+        )
+
+    claim = record.get("claim")
+    if claim is not None and not isinstance(claim, dict):
+        return (
+            f"CLAIM_INVALID {work_item_id}: field 'claim' must be a mapping, "
+            f"got {type(claim).__name__}"
+        )
+    if isinstance(claim, dict):
+        pr_num = claim.get("pull_request_number")
+        if pr_num is not None and (
+            isinstance(pr_num, bool) or not isinstance(pr_num, int) or pr_num <= 0
+        ):
+            return (
+                f"CLAIM_INVALID {work_item_id}: claim.pull_request_number={pr_num!r} "
+                "must be a positive integer or null"
+            )
+
+    return None
 
 
 @dataclass(frozen=True)
@@ -97,6 +153,19 @@ def _classify_in_base(
         )
 
     rec_status = record.get("status")
+    struct_err = _validate_claim_record(record, work_item_id)
+    if struct_err is not None:
+        return ClaimLifecycleRecord(
+            work_item_id=work_item_id,
+            ref=ref,
+            ref_sha=ref_sha,
+            in_base=True,
+            base_paths=base_paths,
+            lifecycle_state=STALE_INVALID,
+            record_status=rec_status if isinstance(rec_status, str) else None,
+            diagnostic=struct_err,
+        )
+
     if offline:
         return ClaimLifecycleRecord(
             work_item_id=work_item_id,
@@ -183,6 +252,19 @@ def _classify_unregistered(
         )
 
     status = record.get("status")
+    struct_err = _validate_claim_record(record, work_item_id)
+    if struct_err is not None:
+        return ClaimLifecycleRecord(
+            work_item_id=work_item_id,
+            ref=ref,
+            ref_sha=ref_sha,
+            in_base=False,
+            base_paths=[],
+            lifecycle_state=INVALID_UNREGISTERED,
+            record_status=status if isinstance(status, str) else None,
+            diagnostic=struct_err,
+        )
+
     if status == "CLAIMED":
         return ClaimLifecycleRecord(
             work_item_id=work_item_id,

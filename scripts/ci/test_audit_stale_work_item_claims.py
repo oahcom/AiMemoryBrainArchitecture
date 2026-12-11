@@ -22,6 +22,8 @@ import os
 import sys
 import unittest
 
+import yaml
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 if HERE not in sys.path:
     sys.path.insert(0, HERE)
@@ -274,6 +276,82 @@ class StaleWorkItemClaimLifecycleTests(unittest.TestCase):
         self.assertEqual(payload["audited_count"], 1)
         self.assertEqual(payload["stale_count"], 1)
         self.assertEqual(payload["records"][0]["lifecycle_state"], auditor.STALE_UNVERIFIED)
+
+
+    def test_malformed_in_base_claim_with_merged_pr_fails_closed_as_stale_invalid(self) -> None:
+        cases = [
+            (
+                "missing_schema_version",
+                "AID-2026-441",
+                lambda r: r.pop("schema_version", None),
+                "schema_version",
+            ),
+            (
+                "unsupported_schema_version",
+                "AID-2026-442",
+                lambda r: r.__setitem__("schema_version", 99),
+                "schema_version",
+            ),
+            (
+                "mismatched_work_item_id",
+                "AID-2026-443",
+                lambda r: r.__setitem__("work_item_id", "AID-2026-999"),
+                "does not match ref",
+            ),
+            (
+                "invalid_status",
+                "AID-2026-444",
+                lambda r: r.__setitem__("status", "BOGUS_STATUS"),
+                "invalid claim status",
+            ),
+            (
+                "invalid_claim_pr_number_type",
+                "AID-2026-445",
+                lambda r: r["claim"].__setitem__("pull_request_number", True),
+                "pull_request_number",
+            ),
+        ]
+        for label, aid, mutator, expected_diag in cases:
+            with self.subTest(case=label, aid=aid):
+                self._register_on_base(aid)
+                rec = yaml.safe_load(
+                    record_for(
+                        aid,
+                        claim={"pull_request_number": 1689, "source_branch": f"feat/{aid}"},
+                    )
+                )
+                mutator(rec)
+                self.fixture.claim(aid, yaml.safe_dump(rec, sort_keys=False))
+
+                report = auditor.audit_claims(
+                    base_ref=self.base,
+                    remote=self.fixture.path,
+                    repository=self.REPO,
+                    aids=[aid],
+                    repo=self.fixture.path,
+                    pr_states={1689: "MERGED"},
+                )
+                self.assertEqual(report["stale_count"], 1, report)
+                self.assertEqual(report["counts"].get(auditor.STALE_INVALID), 1, report)
+                self.assertEqual(report["counts"].get(auditor.RETIRED_HISTORICAL, 0), 0, report)
+                entry = report["records"][0]
+                self.assertEqual(entry["lifecycle_state"], auditor.STALE_INVALID)
+                self.assertIn("CLAIM_INVALID", entry["diagnostic"])
+                self.assertIn(expected_diag, entry["diagnostic"])
+
+                # Offline audit must also fail closed as STALE_INVALID (not STALE_UNVERIFIED).
+                offline_report = auditor.audit_claims(
+                    base_ref=self.base,
+                    remote=self.fixture.path,
+                    repository=self.REPO,
+                    aids=[aid],
+                    offline=True,
+                    repo=self.fixture.path,
+                )
+                self.assertEqual(
+                    offline_report["records"][0]["lifecycle_state"],
+                    auditor.STALE_INVALID,
+                )
 
 
 if __name__ == "__main__":
