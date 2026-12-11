@@ -1,0 +1,12 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261211T084756Z-pr3893-02c7b04d
+work_item_id: AID-2027-937
+actor: oahcom
+created_at: '2026-12-11T08:47:56Z'
+reason: 'Rollup PR #3893 absorbs closed predecessor PR claim (Track CH27)'
+related_pr: 3893
+claim_ref_sha: c516248137efbf1295a04b9a794c38d2fc98c018
+issue_number: 3428
+source_branch: arch/pg4-06-three-axis-acceptance-adr-closure-3428
+repository: oahcom/AiMemoryBrainArchitecture
