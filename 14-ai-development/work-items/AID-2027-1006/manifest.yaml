@@ -8,12 +8,12 @@ id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: NOT_ASSIGNED
 acceptance_authority: NOT_ASSIGNED
-attribution: "Batch-73 1-to-1 Work Item registration for PR #3940 (#3931) targeting release/2026-12-11."
+attribution: "Batch-73 1-to-1 Work Item registration for PR #3940 (#3931) targeting release/2026-12-12."
 date: "2026-12-11"
 repository: oahcom/AiMemoryBrainArchitecture
 pull_request: 3940
-base_branch: release/2026-12-11
-base_commit_sha: "077af476a51a7694ba823cc90ae14c69aeaf7672"
+base_branch: release/2026-12-12
+base_commit_sha: "6404a74845efdd87206e45c1b2ee5f7af72f5c15"
 scope:
   objective: "Deliver PR #3940 (repair non-ancestor base_commit_sha pointers for AID-2027-580/922/866) with 1-to-1 Work Item AID-2027-1006 traceability."
   in_scope:
@@ -57,13 +57,13 @@ implementation:
     - python3 scripts/ci/check_repository_hygiene.py --base 077af476a51a7694ba823cc90ae14c69aeaf7672 --head HEAD
 session_evidence:
   - role: "Worker session for PR #3940 (#3931) and AID-2027-1006 registration."
-    issue_refs: []
-    implementing_ai_session: NOT_AVAILABLE
+    issue_refs: [3931]
+    implementing_ai_session: ed325ce5-a06d-49a4-820f-8ceacf93a7bf
     executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-1006/prompt-v1.md
     executed_prompt_sha256: 984a316f70eff5d853032eae02955591a272b47f1ed5a6aefaa3ff3909bddbbf
     executed_prompt_bytes: 528
     executed_prompt_provenance: VERIFIED
-    session_reference_status: NOT_RECORDED
+    session_reference_status: RECORDED
     session_evidence_ref: 14-ai-development/work-items/AID-2027-1006/session-evidence.md
 prompt_file: 14-ai-development/work-items/AID-2027-1006/prompt-v1.md
 prompt_sha256: 984a316f70eff5d853032eae02955591a272b47f1ed5a6aefaa3ff3909bddbbf
@@ -76,7 +76,7 @@ prompt_provenance: VERIFIED
 review:
   required: true
   status: PENDING
-  implementation_identity: NOT_AVAILABLE
+  implementation_identity: ed325ce5-a06d-49a4-820f-8ceacf93a7bf
   reviewer_identity: NOT_ASSIGNED
   evidence_refs:
     - 14-ai-development/work-items/AID-2027-1006/session-evidence.md

@@ -55,10 +55,10 @@ AI-assisted Batch-73 Work Item provenance registration and validation for PR `#3
 
 ## Session identity
 
-implementing_ai_session: NOT_AVAILABLE
+implementing_ai_session: ed325ce5-a06d-49a4-820f-8ceacf93a7bf
 
-- `session_reference_status`: `NOT_RECORDED`.
-- No unrelated session or conversation UUID is substituted.
+- `session_reference_status`: `RECORDED`.
+- Recorded active execution session UUID `ed325ce5-a06d-49a4-820f-8ceacf93a7bf` during metadata repair.
 
 ## Actual AI input
 
@@ -66,7 +66,7 @@ The Batch-73 task prompt is archived verbatim in `14-ai-development/work-items/A
 
 ## AI-visible output
 
-Delivered all 6 path(s) on `origin/release/2026-12-11` (`077af476a51a7694ba823cc90ae14c69aeaf7672`):
+Delivered all 6 path(s) on `origin/release/2026-12-12` (`6404a74845efdd87206e45c1b2ee5f7af72f5c15`):
 - `14-ai-development/work-items/AID-2027-580/manifest.yaml`
 - `14-ai-development/work-items/AID-2027-866/manifest.yaml`
 - `14-ai-development/work-items/AID-2027-922/manifest.yaml`
