@@ -13,6 +13,7 @@ date: "2026-12-10"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-11
 base_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
+pull_request: 3432
 scope:
   objective: "Sync PR #3432 (pure-architecture split 4/4 of #3253 for Issue #3091: ADR-3091 logical layer topology reconciliation and 5 atomic DEP-UP-04 retirement predicates) onto latest origin/release/2026-12-11 and bind 1-to-1 Work Item AID-2027-333."
   in_scope:
