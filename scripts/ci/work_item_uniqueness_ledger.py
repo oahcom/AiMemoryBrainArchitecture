@@ -100,7 +100,6 @@ def resolve_commit(ref: str, label: str) -> str:
 
 
 
-_GIT_CWD: str | None = None
 
 
 def load_yaml(blob: bytes) -> object:

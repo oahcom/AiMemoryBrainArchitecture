@@ -50,7 +50,7 @@ document_metadata:
 # Out-of-Tree Work Item Claim Projection Ledger Cutover and In-Tree Bootstrap Retirement Policy (Issue #2025 Owner Option B)
 
 - Source document: [OUT-OF-TREE-CLAIM-LEDGER-CUTOVER-POLICY.md](./OUT-OF-TREE-CLAIM-LEDGER-CUTOVER-POLICY.md)
-- Source revision: `8778a7f2b25637c54b9cf9099ed5d2d11b6dbbd3`
+- Source revision: `c4263a764f9de4c1d3ada5d4110a79a556d46a55`
 - Status: `Draft` / `Unverified` (Issue `#2025` / PR `#3927` / `AID-2027-083`)
 - Authority order: Pursuant to ADR-010 and `WORK-ITEM-ID-CLAIM-CONSISTENCY-PROTOCOL-v1.en.md`, `refs/heads/aid-claims/<AID>` (created via HTTP 201 create-only ref creation) is the sole authoritative Work Item ID allocation source; `refs/heads/work-item-claims` and its `work-item-claims.yaml` serve strictly as a read-only projection and historical retention ledger.
 
