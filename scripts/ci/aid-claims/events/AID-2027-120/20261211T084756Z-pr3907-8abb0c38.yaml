@@ -1,0 +1,12 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261211T084756Z-pr3907-8abb0c38
+work_item_id: AID-2027-120
+actor: oahcom
+created_at: '2026-12-11T08:47:56Z'
+reason: 'Rollup PR #3907 absorbs closed predecessor PR claim (Track CH27)'
+related_pr: 3907
+claim_ref_sha: d0dfe999499e76e8650e12d965abd61b3f699ce5
+issue_number: null
+source_branch: docs/3222-authoritative-four-axis-watermark
+repository: oahcom/AiMemoryBrainArchitecture
