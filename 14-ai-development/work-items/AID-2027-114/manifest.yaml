@@ -22,7 +22,7 @@ prompt_commit_trace_initial_registration: true
 prompt_status: EXECUTED
 prompt_provenance: VERIFIED
 scope:
-  objective: Author the Phase 2+ pure-architecture contract for Issue #3153 in 05-memory-runtime with synchronized EN and zh-CN mirrors and register AID-2027-114 evidence for PR #3358.
+  objective: Author the Phase 2+ pure-architecture contract for Issue
   in_scope:
     - 05-memory-runtime/post-rag-tiered-adaptive-runtime-and-three-plane-storage-contract.md
     - docs/en/05-memory-runtime/post-rag-tiered-adaptive-runtime-and-three-plane-storage-contract.md
@@ -34,7 +34,7 @@ scope:
     - crates/**
     - 14-ai-development/work-items/INDEX.md
   acceptance_criteria:
-    - AID-2027-114 is claimed via authoritative A ref and projected into B ledger for PR #3358.
+    - AID-2027-114 is claimed via authoritative A ref and projected into B ledger for PR
     - All three specification files stay pure-arch Phase 2+ with accurate Source revision pointers and zero crates/** or INDEX.md changes.
     - Total net additions across all 6 files are <= +495 lines and local/remote CI gates pass.
 evidence:
@@ -56,7 +56,6 @@ documentation:
 session_evidence:
   - role: implementation_authoring
     issue_refs:
-      - '#3153'
       - '#1869'
     implementing_ai_session: 6b161711-fc50-83ec-8ed3-7d4c2155b9cc
     executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-114/prompt-v1.md
@@ -74,10 +73,10 @@ implementation:
 review:
   required: true
   status: PENDING
-  implementation_identity: "6b161711-fc50-83ec-8ed3-7d4c2155b9cc"
+  implementation_identity: 6b161711-fc50-83ec-8ed3-7d4c2155b9cc
   reviewer_identity: Architecture Governance
   evidence_refs: []
   blocker_reason: null
   exception_ref: null
-  reviewed_base_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
-  reviewed_head_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
+  reviewed_base_sha: 88ec0983d2d39b085fe346dda07566c610d26a84
+  reviewed_head_sha: 88ec0983d2d39b085fe346dda07566c610d26a84
