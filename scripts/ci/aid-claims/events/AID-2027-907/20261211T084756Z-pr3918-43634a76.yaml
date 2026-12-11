@@ -1,0 +1,12 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261211T084756Z-pr3918-43634a76
+work_item_id: AID-2027-907
+actor: oahcom
+created_at: '2026-12-11T08:47:56Z'
+reason: 'Rollup PR #3918 absorbs closed predecessor PR claim (Track CH27)'
+related_pr: 3918
+claim_ref_sha: 35ca462be989813dc4ce696d9d6db8aa6d72261c
+issue_number: 3518
+source_branch: docs/issue-3518-sr21-05-archived-restore-evidence-suppression-contract
+repository: oahcom/AiMemoryBrainArchitecture
