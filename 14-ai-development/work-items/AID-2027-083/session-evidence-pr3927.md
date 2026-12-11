@@ -82,7 +82,7 @@ implementing_ai_session: 5a1ff51a-d529-4d30-849e-e91940472dd2
 
 - Preserved historical PR `#3212` (`6b161711-fc50-83ec-8ed3-7d4c2155b9cc`) records in `prompt-v1.md`, `session-evidence.md`, and `manifest.yaml` (`session_evidence[0]`) without overwriting historical provenance.
 - Added `14-ai-development/work-items/AID-2027-083/prompt-v2-pr3927.md` and `14-ai-development/work-items/AID-2027-083/session-evidence-pr3927.md`, and appended `session_evidence[1]` in `manifest.yaml` bound to PR `#3927` and base SHA `3fe59d5f1497615d27bf487f44c187a13d528e49`.
-- Updated `manifest.yaml` title, `base_commit_sha`, `reviewed_base_sha`, `scope.in_scope`, `documentation`, `implementation.files_changed`, and `review.evidence_refs` to accurately reflect PR `#3927` (including `scripts/ci/in_tree_ledger_guard.py` and the bilingual cutover policy).
+- Updated `manifest.yaml` title, `base_commit_sha`, `reviewed_base_sha`, `scope.in_scope`, `documentation`, `implementation.files_changed`, and `review.evidence_refs` to accurately reflect PR `#3927` (including `scripts/ci/in_tree_ledger_guard.py`, `scripts/ci/work_item_uniqueness_ledger.py`, and the bilingual cutover policy).
 
 ## Acceptance boundary
 
