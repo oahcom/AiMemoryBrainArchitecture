@@ -1,0 +1,96 @@
+---
+document_metadata:
+  domain: memory-brain
+  role: design-specification
+  steward: "Owner D (Primary); Owner E (Compile Outbox); Owner I (Final Publish & DLQ Real-Time Authz)"
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: null
+      decision_date: null
+      approved_version: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference:
+        - "14-ai-development/work-items/AID-2027-146/manifest.yaml"
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: null
+      last_verification_note: "Stage 1 candidate architecture contract for Issue #3406; Owner D/E/I adjudication and runtime verification pending."
+    usage_status: Active
+    modification_status: Modified
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: Candidate
+    canonical_scope: "compile-outbox-forget-race-and-crash-window-contract"
+    canonical_scope_id: "memory-brain/compile-outbox-forget-race-and-crash-window-contract"
+    canonical_scope_keywords:
+      - "compile-outbox"
+      - "forget-fence-race"
+      - "crash-window-atomicity"
+      - "dlq-replay"
+    canonical_conflict_status: None
+    canonical_conflict_resolution: null
+    normative_status: Normative
+  bilingual_counterpart:
+    source: "03-memory-brain/compile-outbox-forget-race-and-crash-window-contract.md"
+    zh-CN: "docs/zh-CN/03-memory-brain/compile-outbox-forget-race-and-crash-window-contract.md"
+---
+# Compile Outbox vs. Forget Fence Race, 5 Crash-Window Atomic Commit, and Authoritative DLQ Replay Contract
+
+- Source: [Normative source specification](../../../03-memory-brain/compile-outbox-forget-race-and-crash-window-contract.md)
+- Source revision: 21b73ade36a311872f0d5f7beed29210be1a36c7
+- Owner: Owner D (Primary: authoritative publication & atomic transaction boundary); Owner E (Compile Outbox lease & backoff); Owner I (final publication & DLQ real-time authorization).
+- Status: **CANDIDATE (Stage 1 Architecture Contract)** — Tracks Issue `#3406` (`SEC14-03`); umbrella `#1872`; invariants `I-16`, `I-20`, `I-23`, `I-24`.
+- Baseline anchor: closes all 7 `UNRESOLVED — E/D/I` gaps in `05-memory-runtime/phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.md` (§2.5 `Proposed State Model`, `Required Durability and Recovery Properties`, and `UNRESOLVED — E/D/I Owner Decisions Required`).
+
+## 1. Scope and Phase 1 Authority Boundary
+This contract defines the normative architecture boundary closing all 7 `UNRESOLVED — E/D/I` compile-outbox gaps: monotonic lease fencing, bounded renewal, error classification and retry backoff, single-`AtomicWriteUnitOfWork` exclusive write-transaction 5-step atomic commit across crash windows `$C_1..C_5$`, strict `$T_{forget}/T_{pub}$` serialization, Draft 2020-12 `PublicationCompletionEvidence`, and authoritative DLQ replay. It does not freeze concrete Rust structs, abstract persistence schemas, or runtime implementation details (`rust-impl-out-of-scope`).
+
+## 2. State Machine and Monotonic Lease Fencing
+The compile-outbox state machine aligns candidate names from `phase-3.8.1` (`Pending`=`PENDING`, `Processing`=`IN_FLIGHT`, `Compiled`=`PUBLISHED`, `Suppressed`=`SupersededByForget`, `DeadLetter`=`DEAD_LETTERED`) and adds permanent rejection terminals `RejectedSchemaInvalid` and `RejectedAuthzRevoked`.
+1. Every claim or preemption MUST strictly increment `lease_fence_token: u64`, and the authoritative commit gate MUST verify `incoming.lease_fence_token == current_outbox.lease_fence_token` before writing any state (`I-16`).
+2. Bounded lease parameters MUST enforce `lease_ttl_ms = 30_000`, `max_renewals = 3`, and `max_total_lease_duration_ms = 120_000`; reaching any limit MUST auto-expire and release the lease without indefinite lock retention.
+3. Terminal states `PUBLISHED`, `SupersededByForget`, `RejectedSchemaInvalid`, and `RejectedAuthzRevoked` MUST be irreversible, and ordinary pending queries MUST exclude all terminal states and `DEAD_LETTERED`.
+
+## 3. 2xN Error Taxonomy and Single-Layer Full Jitter Backoff
+| Class | Error codes / triggers | Disposition & fail-closed rule |
+|---|---|---|
+| Permanent (Forget) | `ERR_FORGET_FENCE_SUPERSEDED` | MUST transition directly to `SupersededByForget`; MUST NOT retry and MUST NOT enter `DEAD_LETTERED`. |
+| Permanent (Reject) | `ERR_SCHEMA_INVALID`, `ERR_AUTHZ_REVOKED` | MUST transition directly to `RejectedSchemaInvalid` or `RejectedAuthzRevoked`; MUST NOT retry and MUST NOT enter `DEAD_LETTERED`. |
+| Retryable | Transient lock/IO/downstream faults | MUST apply single-layer Full Jitter backoff (`base = 1s`, `cap = 60s`, `max_attempts = 5`) with a 10% retry token-bucket budget; MUST enter `DEAD_LETTERED` only after exhausting all 5 attempts. |
+
+## 4. `AtomicWriteUnitOfWork` 5-Step Atomic Commit (`$C_1..C_5$`) and `$T_{forget}/T_{pub}$` Barrier
+All authoritative publication and outbox terminalization MUST execute inside one single-store `AtomicWriteUnitOfWork` exclusive write transaction, eliminating crash windows `$C_1..C_5$` (pre-fence check, post-fence read, pre-derived write, post-derived/pre-outbox write, pre-commit durable log flush) and prohibiting independent transaction coordinators. Owner D's `InstallForgetFence` and the `AtomicWriteUnitOfWork` final publication transaction MUST share the same serialization/linearization boundary (or an equivalent cross-boundary linearizable protocol), establishing a bilateral `$T_{forget}/T_{pub}$` total order across both the fence writer and the publisher so that exactly two outcomes are legal: publish-first (inventoried in the pre-fence barrier) or fence-first (publication rejected):
+1. Verify `incoming.lease_fence_token == current_outbox.lease_fence_token` and `current_outbox.state == IN_FLIGHT` (blocks zombie workers, preserves `I-16`).
+2. Under the shared `InstallForgetFence`/`AtomicWriteUnitOfWork` linearization boundary, read the latest durable `ForgetFence` epoch to verify target records and ancestors are not covered by Forget, and execute the `PublishDerivedIfFenceCurrent` final publication gate by synchronously validating Owner I's real-time authorization decision / `PermissionEpoch` (which MUST NOT be numerically compared with `ForgetFence` epoch/generation) together with durable `RegistrationReceipt` and complete `DependencyRegistrationReceipt` prerequisites (preserves `I-20`); §5 DLQ pre-replay checks MUST NOT substitute for this final publication gate.
+3. If covered by Forget, atomically set outbox state to `SupersededByForget` and `COMMIT` with zero derived writes; if Owner I authorization is revoked/denied, atomically set outbox state to `RejectedAuthzRevoked` and `COMMIT` with zero derived writes; if fence state, Owner I authorization/`PermissionEpoch`, or any required `RegistrationReceipt`/`DependencyRegistrationReceipt` is `UNKNOWN`, unavailable, or incomplete, publication MUST fail closed with zero derived visibility (keeping staged artifacts private and non-published).
+4. Otherwise atomically write the authoritative derived version and `PublicationCompletionEvidence` validated against JSON Schema Draft 2020-12 (`$schema: https://json-schema.org/draft/2020-12/schema`, `additionalProperties: false`, required fields: `event_id`, `compile_intent_id`, `work_item_id`, `attempt_id`, `lease_fence_token`, `published_version_id`, `forget_fence_epoch`, `canonical_commit_cursor`, `committed_at_utc`).
+5. In the same transaction, set outbox state to `PUBLISHED` and `COMMIT`; crash recovery after any `$C_1..C_5$` MUST converge idempotently from durable write-ahead transaction log state and MUST NOT rely on process-local memory.
+
+## 5. Authoritative DLQ Replay (`CompileOutboxReplayOperator`)
+1. `CompileOutboxReplayOperator` MAY initiate replay only for `DEAD_LETTERED` entries and MUST mint a fresh UUIDv7 `AttemptId` while preserving `origin_attempt_id` and prior attempt failure evidence.
+2. Before requeueing, replay MUST synchronously pass Owner I real-time authorization and Owner D real-time `ForgetFence` re-verification; if either check fails, the entry MUST transition to `RejectedAuthzRevoked` or `SupersededByForget` and MUST NOT perform blind redrive.
+
+## 6. Falsifiable Red-Team Gates (`GATE-SEC-OBX-01..06`) and Fail-Closed Counter-Examples
+| Gate | Fail-closed counter-example & verification criterion |
+|---|---|
+| `GATE-SEC-OBX-01` | Stale worker with superseded `lease_fence_token` submits after preemption; MUST reject 100% with zero derived or outbox side effects. |
+| `GATE-SEC-OBX-02` | High-concurrency `$T_{forget}/T_{pub}$` race across `InstallForgetFence` and `AtomicWriteUnitOfWork`; once Forget commits first, Publish MUST land in `SupersededByForget` with zero resurrected records, and any `UNKNOWN` fence/authz/receipt state MUST fail closed with zero visibility. |
+| `GATE-SEC-OBX-03` | Process crash injected at each `$C_1..C_5$` boundary with durable log recovery; restart MUST converge idempotently with zero duplicate versions or ghost publications. |
+| `GATE-SEC-OBX-04` | `ERR_FORGET_FENCE_SUPERSEDED` triggered during processing; MUST terminalize as `SupersededByForget` with DLQ count strictly `0`. |
+| `GATE-SEC-OBX-05` | `CompileOutboxReplayOperator` replays a forgotten or revoked DLQ entry; MUST intercept 100% via real-time Owner I + Owner D dual checks. |
+| `GATE-SEC-OBX-06` | `PublicationCompletionEvidence` Draft 2020-12 schema validation and `docs/{en,zh-CN}` mirror parity MUST pass 100% (`I-23`/`I-24`). |
+
+## 7. Authoritative References
+- Martin Kleppmann, [How to do distributed locking (Fencing Tokens)](https://martin.kleppmann.com/2016/02/08/how-to-do-distributed-locking.html); Microservices.io, [Transactional Outbox Pattern](https://microservices.io/patterns/data/transactional-outbox.html).
+- AWS Builders' Library, [Timeouts, retries, and backoff with jitter](https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/); Stripe, [Idempotent Requests](https://docs.stripe.com/api/idempotent_requests); AWS SQS, [Dead-Letter Queue Redrive](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-configure-dead-letter-queue-redrive.html).

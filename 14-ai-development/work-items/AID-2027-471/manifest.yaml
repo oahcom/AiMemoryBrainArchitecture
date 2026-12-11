@@ -1,0 +1,111 @@
+work_item_id: AID-2027-471
+title: "Issue #3740 (Wave SR24-04): Event Ingestion Payload-Byte Custody, SHA-256 Integrity, Compile-Intent Lease, and Startup Backfill Contract (Stage 1)"
+class: DOC
+risk: UNASSESSED
+risk_rationale: >-
+  Converges a Draft/Candidate standalone normative architecture contract and
+  its synchronized EN/ZH-CN mirrors for Issue #3740 (PR #3796) plus the 3-file AID-2027-471
+  Work Item bundle (6 files total). Defers Stage 2 cross-reference pointer
+  edits to a follow-up PR. Does not modify crates/**, scripts/**,
+  00-governance/**, or 14-ai-development/work-items/INDEX.md.
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: >-
+  Stage 1 standalone architecture specification and 1-to-1 Work Item
+  registration for Issue #3740 (PR #3796) targeting release/2026-12-10.
+
+date: "2026-12-10"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: release/2026-12-10
+base_commit_sha: "acf223d174a5894b200f029751b61f0e90e15177"
+branch: arch/sr24-04-event-payload-custody-dispatch-3740
+pull_request: 3796
+
+scope:
+  objective: >-
+    Normative design contract for event ingestion payload-byte custody, SHA-256 integrity, compile-intent fenced leasing, and startup backfill (Issue #3740 / Wave SR24-04)
+  in_scope:
+    - "03-memory-brain/event-payload-custody-and-compile-intent-dispatch-contract.md"
+    - "docs/en/03-memory-brain/event-payload-custody-and-compile-intent-dispatch-contract.md"
+    - "docs/zh-CN/03-memory-brain/event-payload-custody-and-compile-intent-dispatch-contract.md"
+    - "14-ai-development/work-items/AID-2027-471/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-471/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-471/session-evidence.md"
+  out_of_scope:
+    - "Modifying crates/**, scripts/**, 00-governance/**, or 14-ai-development/work-items/INDEX.md."
+    - "Stage 2 cross-reference pointer updates (deferred to a follow-up PR)."
+  acceptance_criteria:
+    - "Root spec and EN/ZH-CN mirrors satisfy GOV-DOC-001/002 metadata, Source revision pinning, and 1:1:1 RFC 2119 verb parity with 0 violations."
+    - "All 6 changed files are explicitly declared in manifest.yaml and pass scripts/ci/check_work_item_documentation_links.py --tree HEAD with 0 violations."
+
+evidence:
+  record: "14-ai-development/work-items/AID-2027-471/session-evidence.md"
+  prompt: "14-ai-development/work-items/AID-2027-471/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2027-471/session-evidence.md"
+  implementation: NOT_APPLICABLE
+
+documentation:
+  - path: "03-memory-brain/event-payload-custody-and-compile-intent-dispatch-contract.md"
+    relationship: design
+  - path: "docs/en/03-memory-brain/event-payload-custody-and-compile-intent-dispatch-contract.md"
+    relationship: reference
+  - path: "docs/zh-CN/03-memory-brain/event-payload-custody-and-compile-intent-dispatch-contract.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-471/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-471/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-471/session-evidence.md"
+    relationship: evidence
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    Stage 1 standalone architecture contract (root + EN + ZH-CN) for Issue #3740
+    (PR #3796) plus 3-file AID-2027-471 Work Item bundle. Zero runtime code or INDEX.md modifications.
+  files_changed:
+    - "03-memory-brain/event-payload-custody-and-compile-intent-dispatch-contract.md"
+    - "docs/en/03-memory-brain/event-payload-custody-and-compile-intent-dispatch-contract.md"
+    - "docs/zh-CN/03-memory-brain/event-payload-custody-and-compile-intent-dispatch-contract.md"
+  tests:
+    - "python3 scripts/check_source_revision_pointers.py"
+    - "python3 scripts/check_bilingual_docs.py"
+    - "python3 scripts/ci/check_work_item_documentation_links.py --tree HEAD"
+    - "python3 scripts/check_document_management.py --require-changed origin/release/2026-12-10"
+
+session_evidence:
+  - role: "Worker session for Issue #3740 (PR #3796) GOV-DOC-001/002 convergence and AID-2027-471 registration."
+    issue_refs:
+      - "#1865"
+    implementing_ai_session: NOT_AVAILABLE
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-471/prompt-v1.md"
+    executed_prompt_sha256: "d423117e48de6206c0a934128746aaa83584695ffcfd413b92875059ae6d3c9b"
+    executed_prompt_bytes: 406
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-471/session-evidence.md"
+
+prompt_file: "14-ai-development/work-items/AID-2027-471/prompt-v1.md"
+prompt_sha256: "d423117e48de6206c0a934128746aaa83584695ffcfd413b92875059ae6d3c9b"
+prompt_bytes: 406
+prompt_file_blob_sha: "b9157124c6b004cf8d8628e9256d4ff0dc14375d"
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-471/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-471/prompt-v1.md"
+  blocker_reason: "Independent reviews and Owner acceptance are not claimed by this Work Item."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

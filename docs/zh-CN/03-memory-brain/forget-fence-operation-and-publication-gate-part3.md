@@ -53,11 +53,11 @@ document_metadata:
 # Forget Fence 原子性 — 第 3 部分：Phase 3.6 线性化与证明矩阵
 
 - 文档 ID：D-FORGET-GATE-001-P3
-- 源文件版本：cb2c00c1c86bc438c2f4bff3c5352467e9cb2b08
+- 源文件版本：03a5ee490ae08c6c68b5f0806067ef8ed145978a
 - 源分支：session-d-memory-brain-2026-11-16
 - 对应英文：[Part 3 — Phase 3.6 Linearization and Proof Matrix](../../en/03-memory-brain/forget-fence-operation-and-publication-gate-part3.md)
 - 源规范：[完整的根级源文件](../../../03-memory-brain/forget-fence-operation-and-publication-gate.md) — 本文件是根级规范源拆分形成的四份阅读件中的第 3 部分，对应 Phase 3.6 线性化与证明矩阵内容。根级文件仍是规范正本；本拆分阅读件不替代或取代根级规范源。
-- 历史谱系：根级 canonical source artifact `../../../03-memory-brain/forget-fence-operation-and-publication-gate.md` 当前对应的源文件版本为 `cb2c00c1c86bc438c2f4bff3c5352467e9cb2b08`。较早的源文件版本 `f333d17d520658ec07ad95c85f99fbdaef384a66` 仅作为历史谱系证据保留（提交 `bb79adc92cf186bbd3acc7c081b1dff6561b1422`，80,203 字节；626 行（`wc -l`））；其历史源正文 Blob `4da0b61ba3656a768ea56b4a2a24e09da4e21cd5` 作为谱系证据保留，不代表当前源文件版本，也不表示 canonical source artifact 已经缺失。
+- 历史谱系：根级 canonical source artifact `../../../03-memory-brain/forget-fence-operation-and-publication-gate.md` 当前对应的源文件版本为 `03a5ee490ae08c6c68b5f0806067ef8ed145978a`。较早的源文件版本 `f333d17d520658ec07ad95c85f99fbdaef384a66` 仅作为历史谱系证据保留（提交 `bb79adc92cf186bbd3acc7c081b1dff6561b1422`，80,203 字节；626 行（`wc -l`））；其历史源正文 Blob `4da0b61ba3656a768ea56b4a2a24e09da4e21cd5` 作为谱系证据保留，不代表当前源文件版本，也不表示 canonical source artifact 已经缺失。
 
 # Phase 3.6 — Forget Fence Linearization & Atomicity Semantics
 
@@ -148,7 +148,8 @@ Linearization Point 是决定外部可观察顺序的单个持久化事件。下
 - CapturedByBarrier → Staged：Fence 前已运行 Work 可以继续 Staging，但不因此获得 Publish Permission；Final Gate 仍然适用。
 - Staged → DependencyRegistered：仅在完整必需 Dependency Set 拥有持久 Receipt 后。
 - DependencyRegistered → PublishEligible：仅在当前 Work/Attempt/Lease、Source Revision、Scope、Fence 和 Permission 检查通过后。
-- PublishEligible → Published：仅在原子/可线性化 Visibility Commit 和已提交 PublicationReceipt 时。
+- PublishEligible → Published：仅在原子/可线性化 Visibility Commit、已提交 `PublicationReceipt` 与 `PublicationGateCommitProof`（`intent_state = COMMITTED_VISIBLE`）时。
+- PublishEligible → Suppressed | Rejected | RetryPending：强制撤销/回滚迁移，当 `ForgetFenceCursor` 前进、`PermissionEpoch` 撤销/失效、租约过期或原子可见性提交前血缘校验失败时触发（保持 `intent_state = ABORTED_HIDDEN`）。
 - 任意非终态 → Suppressed：仅在具有持久抑制/隔离 Evidence，并证明没有任何 Attempt 以后还能 Publish 时。
 - 任意 Admission/Gate State → Rejected：仅在具有持久类型化拒绝 Receipt 时。
 - Registered/CapturedByBarrier/Staged/DependencyRegistered → RetryPending：必须保留 WorkItemId 和 Lineage；旧 Attempt/Lease 失效。
