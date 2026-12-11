@@ -38,7 +38,9 @@ scope:
     - "14-ai-development/work-items/AID-2027-999/manifest.yaml"
     - "14-ai-development/work-items/AID-2027-999/prompt-v1.md"
     - "14-ai-development/work-items/AID-2027-999/prompt-v2.md"
+    - "14-ai-development/work-items/AID-2027-999/session-evidence-2.md"
     - "14-ai-development/work-items/AID-2027-999/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-999/session-evidence-2.md"
     - "docs/en/01-system-architecture/data-flows.md"
     - "docs/en/03-memory-brain/memory-brain-guide.md"
     - "docs/en/03-memory-brain/memory-brain-overview.md"
@@ -119,6 +121,8 @@ documentation:
     relationship: reference
   - path: "14-ai-development/work-items/AID-2027-999/session-evidence.md"
     relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-999/session-evidence-2.md"
+    relationship: evidence
   - path: "docs/en/01-system-architecture/data-flows.md"
     relationship: reference
   - path: "docs/en/03-memory-brain/memory-brain-guide.md"
@@ -197,6 +201,7 @@ implementation:
     - 14-ai-development/work-items/AID-2027-999/prompt-v1.md
     - 14-ai-development/work-items/AID-2027-999/prompt-v2.md
     - 14-ai-development/work-items/AID-2027-999/session-evidence.md
+    - 14-ai-development/work-items/AID-2027-999/session-evidence-2.md
     - docs/en/01-system-architecture/data-flows.md
     - docs/en/03-memory-brain/memory-brain-guide.md
     - docs/en/03-memory-brain/memory-brain-overview.md
@@ -246,9 +251,10 @@ session_evidence:
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-999/prompt-v2.md"
     executed_prompt_sha256: "d828fa96b39b68d925da3924b24edc82c66c41e7cd9a494d9de1c15e805ac0b8"
     executed_prompt_bytes: 2919
+    prompt_file_blob_sha: "174941540eaa7e8da988131a431867058878666c"
     executed_prompt_provenance: VERIFIED
     session_reference_status: NOT_RECORDED
-    session_evidence_ref: "14-ai-development/work-items/AID-2027-999/session-evidence.md"
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-999/session-evidence-2.md"
 prompt_file: "14-ai-development/work-items/AID-2027-999/prompt-v1.md"
 prompt_sha256: "ecc63751ad57ab63a67ec583e72c5d03c4481eefd686a605341de945983cfd1c"
 prompt_bytes: 1203

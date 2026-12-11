@@ -48,11 +48,11 @@ document_metadata:
 
 ## Work item
 
-AID-2027-999 — fix(gov-doc-002): remediate phase-1-event-store-contract DM-02/DM-12 metadata and add fail-closed DM-14 remediation guard (PR `#3930`, linked umbrella Issue `#1868`, targeting `release/2026-12-12` at base commit `6404a74845efdd87206e45c1b2ee5f7af72f5c15`). Historical closed Issue `#3120` referenced in immutable `prompt-v1.md` covered only the initial narrower subset; the full 48-file remediation scope is governed under `#1868` and `AID-2027-999` (`prompt-v2.md`).
+AID-2027-999 — fix(gov-doc-002): remediate phase-1-event-store-contract DM-02/DM-12 metadata and add fail-closed DM-14 remediation guard (PR `#3930`, linked umbrella Issue `#1868`, targeting `release/2026-12-12` at base commit `6404a74845efdd87206e45c1b2ee5f7af72f5c15`). Historical closed Issue `#3120` referenced in immutable `prompt-v1.md` covered only the initial narrower subset; the full 49-file remediation scope is governed under `#1868` and `AID-2027-999` (`prompt-v2.md`).
 
 ## Session role / use case
 
-AI-assisted narrow fail-closed `DM-14` historical-archive metadata remediation guard (`is_historical_archive_metadata_remediation` in `scripts/historical_archive_dm_remediation.py`, wired into `scripts/doc_mgmt_archive.py`, restricting DM-12 edits strictly to invalid fields and removing unused duplicated helpers) with 12 TDD unit tests in `scripts/test_historical_archive_dm14_remediation.py` (wired into `.github/workflows/document-management.yml`), frontmatter remediation of `04-memory-compiler/phase-1-event-store-contract*.md` and their 4 `docs/en/` and `docs/zh-CN/` mirrors with byte-identical root normative bodies, `APR-2026-0044..0047`, and stale `Approved` -> `Under-Review` retirements with synchronized `Source revision` pointers across 48 changed files against `release/2026-12-12` base SHA `6404a74845efdd87206e45c1b2ee5f7af72f5c15`. Does not claim independent review, Owner ratification, or `AIMBA_REVIEW_EVIDENCE`.
+AI-assisted narrow fail-closed `DM-14` historical-archive metadata remediation guard (`is_historical_archive_metadata_remediation` in `scripts/historical_archive_dm_remediation.py`, wired into `scripts/doc_mgmt_archive.py`, restricting DM-12 edits strictly to invalid fields and removing unused duplicated helpers) with 12 TDD unit tests in `scripts/test_historical_archive_dm14_remediation.py` (wired into `.github/workflows/document-management.yml`), frontmatter remediation of `04-memory-compiler/phase-1-event-store-contract*.md` and their 4 `docs/en/` and `docs/zh-CN/` mirrors with byte-identical root normative bodies, `APR-2026-0044..0047`, and stale `Approved` -> `Under-Review` retirements with synchronized `Source revision` pointers across 49 changed files against `release/2026-12-12` base SHA `6404a74845efdd87206e45c1b2ee5f7af72f5c15`. Does not claim independent review, Owner ratification, or `AIMBA_REVIEW_EVIDENCE`.
 
 ## Session identity
 
@@ -81,7 +81,7 @@ AI-assisted narrow fail-closed `DM-14` historical-archive metadata remediation g
 
 ## Verification boundary
 
-This Work Item covers all 48 changed files of PR `#3930` against `release/2026-12-12` base SHA `6404a74845efdd87206e45c1b2ee5f7af72f5c15`.
+This Work Item covers all 49 changed files of PR `#3930` against `release/2026-12-12` base SHA `6404a74845efdd87206e45c1b2ee5f7af72f5c15`.
 
 ## Acceptance and authority
 
