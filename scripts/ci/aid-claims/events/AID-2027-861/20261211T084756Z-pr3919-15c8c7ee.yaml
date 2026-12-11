@@ -1,0 +1,12 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261211T084756Z-pr3919-15c8c7ee
+work_item_id: AID-2027-861
+actor: oahcom
+created_at: '2026-12-11T08:47:56Z'
+reason: 'Rollup PR #3919 absorbs closed predecessor PR claim (Track CH27)'
+related_pr: 3919
+claim_ref_sha: 325ae66190df83c96b26f41394314df2f44311b7
+issue_number: null
+source_branch: docs/issue-3634-pg6-06-cross-repo-policy-inheritance-dst-reopen
+repository: oahcom/AiMemoryBrainArchitecture
