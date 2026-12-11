@@ -56,7 +56,7 @@ session_evidence:
   - role: 'Worker session for PR #3699 (Refs #3529, umbrella #1867) and AID-2027-812 registration.'
     issue_refs:
       - '#1867'
-    implementing_ai_session: RECORDED
+    implementing_ai_session: NOT_AVAILABLE
     executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-812/prompt-v1.md
     executed_prompt_sha256: "7aa2856795f52871035949c949537e4734e01990ddd1ea0eaf1b628260124ed3"
     executed_prompt_bytes: 901
