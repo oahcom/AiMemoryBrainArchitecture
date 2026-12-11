@@ -48,7 +48,7 @@ document_metadata:
 
 ## Work item
 
-AID-2027-932 — Deliverable for Issue `#3455` (PR `#3608`) targeting `release/2026-12-11` (rebased onto `e143000ca5babd2a1c8bd75df840fcf66dd3c216`).
+AID-2027-932 — Deliverable for Issue `#3455` (PR `#3608`) originally authored against `release/2026-12-10` and rebased onto `release/2026-12-11` (`1f8951c616543f016acb9291eaf81462b4ef7876`).
 
 - Parent Umbrella: #1865 (Refs #3455)
 
