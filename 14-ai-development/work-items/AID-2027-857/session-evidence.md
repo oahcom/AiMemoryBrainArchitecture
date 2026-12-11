@@ -18,7 +18,7 @@ document_metadata:
       revocation: null
     evidence_verification:
       verification_status: Unverified
-      last_verified_date: "2026-12-10"
+      last_verified_date: null
       last_verification_note: null
     usage_status: Active
     modification_status: Unchanged
@@ -39,27 +39,11 @@ document_metadata:
     canonical_conflict_resolution: null
     normative_status: Informative
 ---
-
 # AID-2027-857 Session Evidence — PR #3751 (Issue #3657)
-
 ## Session role / use case
-
-Sync PR #3751 (Issue #3657) with `origin/release/2026-12-10` (`88ec0983d2d39b085fe346dda07566c610d26a84`), claim 1-to-1 Work Item `AID-2027-857`, package `manifest.yaml`, `prompt-v1.md`, and `session-evidence.md`, and verify all 8 local governance/hygiene/bilingual/link/manifest checks.
-
+Sync PR `#3751` (Issue `#3657`) with `origin/release/2026-12-11` (`88ec0983d2d39b085fe346dda07566c610d26a84`), claim 1-to-1 Work Item `AID-2027-857`, package `manifest.yaml`, `prompt-v1.md`, and `session-evidence.md`, and verify all 10 local governance/hygiene/bilingual/link/manifest/uniqueness checks.
 implementing_ai_session: NOT_EXPOSED_BY_PLATFORM
-
 ## Actual AI input
-
-- Work Item ID: `AID-2027-857`
-- Pull Request: `#3751`
-- Related Issue: `#3657`
-- Prompt snapshot: `14-ai-development/work-items/AID-2027-857/prompt-v1.md`
-- SHA-256: `1ad0c2e95a95a7326927faa02b4838f73113f7094d60b33d7c2f1a7bb601bf93`
-- Bytes: `867`
-- Git blob: `d86cb0283d2352f51228cbe5a2f64ace8da02f01`
-
+- Work Item: `AID-2027-857` | PR: `#3751` | Issue: `#3657` | Prompt: `14-ai-development/work-items/AID-2027-857/prompt-v1.md` (SHA-256 `1ad0c2e95a95a7326927faa02b4838f73113f7094d60b33d7c2f1a7bb601bf93`, 867 bytes, blob `d86cb0283d2352f51228cbe5a2f64ace8da02f01`).
 ## AI-visible output
-
-- Synced PR #3751 with `origin/release/2026-12-10` (`88ec0983d2d39b085fe346dda07566c610d26a84`).
-- Added 1-to-1 Work Item bundle under `14-ai-development/work-items/AID-2027-857/` (`manifest.yaml`, `prompt-v1.md`, `session-evidence.md`).
-- Verified zero new violations across manifest schema, documentation links, session identity preflight, placeholders, repository hygiene, bilingual docs, source revision pointers, and document management.
+- Synced PR `#3751` with `origin/release/2026-12-11` (`88ec0983d2d39b085fe346dda07566c610d26a84`), added 1-to-1 Work Item bundle under `14-ai-development/work-items/AID-2027-857/`, and verified zero own violations across all 10 local pure-architecture validators.
