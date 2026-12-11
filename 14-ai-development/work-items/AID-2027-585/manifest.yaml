@@ -72,20 +72,20 @@ implementation:
 session_evidence:
   - role: "Worker session for PR #3154 convergence and AID-2027-585 1-to-1 Work Item registration."
     issue_refs:
-      - "#1875"
+      - "#1865"
     implementing_ai_session: a3eb09fe-a0f2-402f-9ef1-7c9355bed680
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-585/prompt-v1.md"
     executed_prompt_sha256: "a3a2312624918cb3d5083252f22cd7daac0c89ae95c3a5ec22b5eb57ad9c25ea"
     executed_prompt_bytes: 1037
     executed_prompt_provenance: VERIFIED
-    session_reference_status: NOT_RECORDED
+    session_reference_status: RECORDED
     session_evidence_ref: "14-ai-development/work-items/AID-2027-585/session-evidence.md"
 
 prompt_file: "14-ai-development/work-items/AID-2027-585/prompt-v1.md"
 prompt_sha256: "a3a2312624918cb3d5083252f22cd7daac0c89ae95c3a5ec22b5eb57ad9c25ea"
 prompt_bytes: 1037
 prompt_file_blob_sha: "25d6d69ac234ae448e39ab0d598dcef10800404a"
-prompt_file_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
+prompt_file_commit_sha: null
 prompt_commit_trace_initial_registration: true
 prompt_status: EXECUTED
 prompt_provenance: VERIFIED
