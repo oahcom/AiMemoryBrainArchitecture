@@ -1,0 +1,12 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261211T084756Z-pr3911-4b043f2c
+work_item_id: AID-2027-857
+actor: oahcom
+created_at: '2026-12-11T08:47:56Z'
+reason: 'Rollup PR #3911 absorbs closed predecessor PR claim (Track CH27)'
+related_pr: 3911
+claim_ref_sha: 69f19c20d1673fd0529d70c3413f770908b9d637
+issue_number: null
+source_branch: arch/cm18-02-epistemic-calibration-bitemporal-3657
+repository: oahcom/AiMemoryBrainArchitecture
