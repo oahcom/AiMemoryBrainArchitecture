@@ -47,7 +47,7 @@ document_metadata:
 ---
 # Forget、保留、备份与物理擦除政策
 
-- 源文件版本：691899af36d5aca52da500b68426088b301aefa7
+- 源文件版本：5716b74f065b31f8f5a1ea5c1bf970cd43c6ddbe
 - 源规范：[09-security-governance/forget-retention-backup-and-erasure-policy.md](../../../09-security-governance/forget-retention-backup-and-erasure-policy.md)；本文件和英文文件均为镜像。
 
 ## 中文镜像状态
@@ -394,7 +394,7 @@ A retained backup is **BackupPending** or an explicitly approved **PolicyExcepti
 
 Transitions are monotonic in audit history. A terminal state is not silently edited. A later target discovery, inventory epoch change affecting coverage, invalid ACK, expired exception, failed restore suppression or evidence-integrity failure creates a new evaluation and Reopened state. Reopened does not erase the prior result; it marks the previous result superseded for current assurance.
 
-**D/I 双层对齐说明：** 本 §21 I 域全局状态机与 `01-system-architecture/forget-fence-and-completion-contract.md` §7.1 中的 D 域操作阶段之间为**多对一**映射（而非一对一映射）：`Requested` 对应 D 域 `Requested`（`Authorized` 为其准入里程碑）；`SuppressionEstablished`（或 §3.1 中的 `SuppressionPending`）与 `InventorySealed` 反映 I 域全局确认/封存视图，且不得颠倒 D 域 `FenceEstablished → InventoryOpen` 顺序；`BarrierPending` 对应 `BarrierDraining`；`TargetCleanupPending`、`ExternalCopyPending` 与 `BackupPending` 三个对账态多对一映射至 D 域 `TargetReconciliation`；`CompletionEvaluated`、`Completed` 与 `CompletedWithPolicyException` 三个评估/终态多对一映射至 D 域 `CanonicalSuppressionComplete`，并严格区分 D 域局部规范抑制完成边界（`CanonicalSuppressionComplete`）与 I 域全局完成边界（`Completed` / `CompletedWithPolicyException` 须在 I 域聚合衍生目标、外部副本、备份与例外证据并通过 §22 全局完成硬阻断检查后方可达成）。`Failed`（含准入前 `Rejected` 与 §3 `Cancelled`）对应 D 域 `Failed`；D 域 `Blocked` 仅是关联非终态挂起/重开状态（`ExternalCopyPending`、`BackupPending`、`Reopened`）的操作阶段，并非 I 域全局终态。
+**D/I 双层对齐说明：** 本 §21 I 域全局状态机与 `01-system-architecture/forget-fence-and-completion-contract.md` §7.1 中的 D 域操作阶段之间为**多对一**映射（而非一对一映射）：`Requested` 对应 D 域 `Requested`（`Authorized` 为其准入里程碑）；`InventorySealed` 与 `SuppressionEstablished`（§3.1 中的 `SuppressionPending` 仅为二者之间的非 §21 枚举等待子状态，非独立 §21 枚举成员）反映 I 域全局封存/确认视图，且不得颠倒 D 域 `FenceEstablished → InventoryOpen` 顺序；`BarrierPending` 对应 `BarrierDraining`；`TargetCleanupPending`、`ExternalCopyPending` 与 `BackupPending` 三个对账态多对一映射至 D 域 `TargetReconciliation`；`CompletionEvaluated`、`Completed` 与 `CompletedWithPolicyException` 三个评估/终态多对一映射至 D 域 `CanonicalSuppressionComplete`，并严格区分 D 域局部规范抑制完成边界（`CanonicalSuppressionComplete`）与 I 域全局完成边界（`Completed` / `CompletedWithPolicyException` 须在 I 域聚合衍生目标、外部副本、备份与例外证据并通过 §22 全局完成硬阻断检查后方可达成）。`Failed`（含准入前 `Rejected` 与 §3 `Cancelled`）对应 D 域 `Failed`；D 域 `Blocked` 仅是关联非终态挂起/重开状态（`ExternalCopyPending`、`BackupPending`、`Reopened`）的操作阶段，并非 I 域全局终态。
 
 ### 22. Global completion hard stops
 
