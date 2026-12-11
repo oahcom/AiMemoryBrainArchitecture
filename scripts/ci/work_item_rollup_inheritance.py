@@ -436,16 +436,14 @@ def rollup_inheritance_authorises(
     if source_pr is None:
         return False, f"source pull request cannot be resolved ({why or 'unknown'})"
 
-    if source_pr == current_pull_request:
-        return True, f"already bound to current PR #{current_pull_request}"
-
-    state = pr_state_fn(source_pr, repository)
-    if state != "CLOSED":
-        return (
-            False,
-            f"source pull request #{source_pr} is {state}; rollup inheritance "
-            "requires a CLOSED (unmerged) source pull request",
-        )
+    if source_pr != current_pull_request:
+        state = pr_state_fn(source_pr, repository)
+        if state != "CLOSED":
+            return (
+                False,
+                f"source pull request #{source_pr} is {state}; rollup inheritance "
+                "requires a CLOSED (unmerged) source pull request",
+            )
 
     open_map = open_pr_work_items_fn()
     colliding = sorted(
@@ -459,6 +457,9 @@ def rollup_inheritance_authorises(
             False,
             f"other open pull request(s) {peers} also introduce {work_item_id}",
         )
+
+    if source_pr == current_pull_request:
+        return True, f"already bound to current PR #{current_pull_request}"
 
     return True, f"inherited from closed unmerged source PR #{source_pr}"
 

@@ -874,5 +874,57 @@ class FetchOpenPrWorkItemsTests(unittest.TestCase):
         self.assertIn("OPEN", reason)
 
 
+    def test_current_rollup_pr_bound_with_colliding_open_pr_fails_closed(
+        self,
+    ) -> None:
+        import work_item_rollup_inheritance as rollup
+
+        record = {
+            "work_item_id": "AID-2027-251",
+            "status": "CLAIMED",
+            "claim": {"pull_request_number": 3002},
+        }
+        events = [
+            {"event_type": "PR_BOUND", "related_pr": 3999},
+            {"event_type": "PR_BOUND", "related_pr": 3002},
+        ]
+        states = {3999: "OPEN", 3002: "CLOSED", 4005: "OPEN"}
+        open_map = {
+            3999: {"AID-2027-251"},
+            4005: {"AID-2027-251"},
+        }
+        # Disambiguation picks current rollup PR #3999 (prior PR #3002 is CLOSED),
+        # and verify_rollup_inheritance MUST NOT early-return before checking open_map collision (#4005).
+        chosen, d_reason = rollup.disambiguate_rollup_pr_bound_events(
+            work_item_id="AID-2027-251",
+            record=record,
+            matching_events=events,
+            current_pull_request=3999,
+            pull_request_head_ref="rollup/test-r2-collision",
+            repository=REPO,
+            pr_state_fn=lambda pr, _repo: states[pr],
+            claim_pr_fn=lambda _claim, _repo: (3002, "from claim"),
+            open_pr_work_items_fn=lambda: open_map,
+        )
+        self.assertIsNone(chosen)
+        self.assertIn("#4005", d_reason)
+
+        ok, reason = getattr(rollup, "rollup_inheritance_authorises")(
+            work_item_id="AID-2027-251",
+            record=record,
+            b_row={"work_item_id": "AID-2027-251", "status": "CLAIMED", "pull_request": 3002},
+            current_pull_request=3999,
+            pull_request_head_ref="rollup/test-r2-collision",
+            repository=REPO,
+            effective_pull_request=3999,
+            pr_state_fn=lambda pr, _repo: states[pr],
+            claim_pr_fn=lambda _claim, _repo: (3002, "from claim"),
+            open_pr_work_items_fn=lambda: open_map,
+        )
+        self.assertFalse(ok)
+        self.assertIn("#4005", reason)
+        self.assertIn("AID-2027-251", reason)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
