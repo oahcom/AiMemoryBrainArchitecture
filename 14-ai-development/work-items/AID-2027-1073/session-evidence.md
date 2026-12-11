@@ -73,14 +73,15 @@ The exact task prompt is archived verbatim in `14-ai-development/work-items/AID-
   - `02-domain-model/relationships-and-provenance.md` (plus `docs/en/...` and `docs/zh-CN/...`)
 - Claimed `AID-2027-1073` atomically via `scripts/ci/claim_work_item.py` (`refs/heads/aid-claims/AID-2027-1073` + `origin/work-item-claims` projection bound to Issue `#1160`).
 - Preserved strict boundary: 0 changes to `crates/**` and `14-ai-development/work-items/INDEX.md`.
-- Recorded local preflight gate evidence on initial commit `25aa421aa39a7d1195dc6b0c7a42a829716f585e` (all exit code `0`, re-run after Round 1 remediation):
-  - `python3 scripts/check_source_revision_pointers.py` -> `STALE=0`, `BAD=0` (exit `0`)
+- Note on `prompt-v1.md`: `prompt-v1.md` is preserved verbatim as the immutable initial task snapshot; Round 1 and Round 2 review remediations refined the normative contract to keep per-principal access authorization strictly separate under Owner I's authority without mutating global `Evidence.availability_state`, and to make `(issuer, artifact_digest)` -> `CanonicalSourceIdentity` mapping fully deterministic and fail-closed.
+- Recorded local preflight gate evidence on committed SHA `9ebb6311d7ba8be21b7d8bddc77742e44c32897f` (and initial commit `25aa421aa39a7d1195dc6b0c7a42a829716f585e`, all exit code `0`):
+  - `python3 scripts/check_source_revision_pointers.py` -> `POINTERS=546, ACCURATE=542, STALE=0, BAD=0` (exit `0`)
   - `python3 scripts/check_bilingual_docs.py --base origin/release/2026-12-12` -> `PASS (12 changed paths inspected)` (exit `0`)
   - `python3 scripts/ci/check_work_item_manifest_schema.py --base origin/release/2026-12-12` -> `new_manifest_noncompliance: 0`, `regressions: 0` (exit `0`)
   - `python3 scripts/ci/check_session_identity.py --preflight --base origin/release/2026-12-12` -> `1 changed entries, 0 violations` (exit `0`)
   - `python3 scripts/ci/check_work_item_placeholders.py` -> `PASS (1442 file(s) scanned)` (exit `0`)
-  - `python3 scripts/ci/check_repository_hygiene.py --base origin/release/2026-12-12 --head <HEAD>` -> `review_contract_violation_count=0`, `Work-item manifest consistency violations=0`, `3 new path(s) checked` (exit `0`)
-- Addressed Round 1 review findings (P1-01 `issuer`/`artifact_digest` schema & `CanonicalSourceIdentity` mapping in `core-entities.md` §8; P1-02 separation of per-principal authorization from global `Evidence.availability_state` Forget/withdrawal propagation in `epistemic-and-temporal-semantics.md` §4.3 & `relationships-and-provenance.md` §5A; P2-01 concrete local gate command/exit-code log here).
+  - `python3 scripts/ci/check_repository_hygiene.py --base origin/release/2026-12-12 --head 9ebb6311d7ba8be21b7d8bddc77742e44c32897f` -> `review_contract_violation_count=0`, `Work-item manifest consistency violations=0`, `3 new path(s) checked` (exit `0`)
+- Addressed Round 1 review findings (P1-01 `issuer`/`artifact_digest` schema & `CanonicalSourceIdentity` mapping in `core-entities.md` §8; P1-02 separation of per-principal authorization from global `Evidence.availability_state` Forget/withdrawal propagation in `epistemic-and-temporal-semantics.md` §4.3 & `relationships-and-provenance.md` §5A; P2-01 concrete local gate command/exit-code log) and Round 2 review findings (P1-01 deterministic `canonical_issuer_id` + `<hash_alg>:<lowercase_hex>` `artifact_digest` normalization with `UNKNOWN` fail-closed rule; P2-01 summary-table `issuer`/`artifact_digest` alignment; P2-02 PR body / prompt-v1 clarification; P2-03 exact commit SHA gate binding).
 
 ## Verification boundary
 

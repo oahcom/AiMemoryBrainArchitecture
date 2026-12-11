@@ -45,7 +45,7 @@ document_metadata:
 - 文档 ID：DOMAIN-REL-PROV-001
 - 版本：1.0
 - 源规范：[规范性原文](../../../02-domain-model/relationships-and-provenance.md)
-- 源版本： 655b48b4cf42c549fdc5505a52a5fa7f99ed110b
+- 源版本： 751fe3dcfe9525df1a950788134e877f3b755851
 - 对应英文：[Relationships and Provenance Model](../../en/02-domain-model/relationships-and-provenance.md)
 - 状态：核心语义、两层 SemVer 关系词表、GRADE `EvidenceStrengthTier` 正交性与精确非概率血缘压缩为 DECIDED（Phase 1 / `COG-20261209-02`）；完整规范图表示/持久化/遍历为 OPEN（Phase 2）
 - Owner：Memory Domain Model；Evidence & Provenance 和 Entity/Relationship Manager 负责执行契约
@@ -171,7 +171,7 @@ FactRevision MUST 权威引用一个或多个精确 ClaimRevisionRef、EvidenceL
 
 FactRevision 与 ClaimRevision 之间的关系是明确的受治理引用，不是隐式的当前 Head 关系。
 
-**DECIDED（Owner 裁决 D-2，`#1160`）——Fact 到 Evidence 无环边界：** `Fact` 或 `FactRevision` MUST NOT 被其他 `FactRevision`、`Claim` 或 `Relation` 作为 `Evidence` 引用（无论是通过 `Evidence.source_ref` 还是 `EvidenceLink`）；任何此类尝试均 MUST 执行 fail-closed 硬拒绝（`fact_revision_citing_fact_as_evidence_rejected`），确保 `FactRevision -> EvidenceLink -> Evidence` 严格无环。依赖遍历将按 `(issuer, artifact_digest)` 去重的外部证明 `EvidenceRef` 视作共享源叶节点。按请求主体的访问授权（Owner I `09-security-governance/scope-and-permission-model.md` 下的 `DENY` 或单一主体权限收回）在读取时按调用方执行，MUST NOT 修改全局 `Evidence.availability_state` 或使其他已授权主体的 `Fact` 失效；仅来源级 `Forget`、外部 attestation 撤回或显式受治理的全局撤回会更新 `Evidence.availability_state` 并按 §12.3.1 支撑资格丧失规则向下传播。
+**DECIDED（Owner 裁决 D-2，`#1160`）——Fact 到 Evidence 无环边界：** `Fact` 或 `FactRevision` MUST NOT 被其他 `FactRevision`、`Claim` 或 `Relation` 作为 `Evidence` 引用（无论是通过 `Evidence.source_ref` 还是 `EvidenceLink`）；任何此类尝试均 MUST 执行 fail-closed 硬拒绝（`fact_revision_citing_fact_as_evidence_rejected`），确保 `FactRevision -> EvidenceLink -> Evidence` 严格无环。依赖遍历将按 `(issuer, artifact_digest)` 去重的外部证明 `EvidenceRef` 视作共享源叶节点。按请求主体的访问授权（Owner I `09-security-governance/scope-and-revocation-policy.md` 下的 `DENY` 或单一主体权限收回）在读取时按调用方执行，MUST NOT 修改全局 `Evidence.availability_state` 或使其他已授权主体的 `Fact` 失效；仅来源级 `Forget`、外部 attestation 撤回或显式受治理的全局撤回会更新 `Evidence.availability_state` 并按 §12.3.1 支撑资格丧失规则向下传播。
 
 Forget 依赖发现 MUST 遍历这些引用及其已登记的派生对象。
 
