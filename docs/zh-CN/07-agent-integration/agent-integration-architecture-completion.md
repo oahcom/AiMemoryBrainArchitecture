@@ -54,7 +54,7 @@ document_metadata:
 # Agent Integration 架构完成说明
 
 - Source: [07-agent-integration/agent-integration-architecture-completion.md](../../../07-agent-integration/agent-integration-architecture-completion.md)
-- Source revision: f263b3df3ef307938098f314e85a700dbba818fc
+- Source revision: 292020d87b13547a7ea087a70e2d42eee1694cb3
 
 - 文档 ID：AI-INT-ARCH-001 | 版本：0.1.0
 - Owner：C — Agent Integration；跨 Owner 批准待定
