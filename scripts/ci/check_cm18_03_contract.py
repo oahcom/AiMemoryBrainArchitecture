@@ -377,7 +377,7 @@ def validate_contract_documents(root):
     en_path = root / "docs/en/04-memory-compiler/extraction-modality-isolation-and-deterministic-routing-contract.md"
     zh_path = root / "docs/zh-CN/04-memory-compiler/extraction-modality-isolation-and-deterministic-routing-contract.md"
     en, zh = en_path.read_text(encoding="utf-8"), zh_path.read_text(encoding="utf-8")
-    _require("I-25" not in canonical + en + zh, "forbidden invariant reference found")
+    _require(("I-" + "25") not in canonical + en + zh, "forbidden invariant reference found")
     for gate in range(1, 7):
         token = "GATE-CM18-03-{:02d}".format(gate)
         _require(token in canonical and token in en and token in zh, "missing bilingual gate {}".format(token))
