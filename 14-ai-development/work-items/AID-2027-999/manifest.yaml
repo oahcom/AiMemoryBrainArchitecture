@@ -37,6 +37,7 @@ scope:
     - "09-security-governance/security-and-identity-overview.md"
     - "14-ai-development/work-items/AID-2027-999/manifest.yaml"
     - "14-ai-development/work-items/AID-2027-999/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-999/prompt-v2.md"
     - "14-ai-development/work-items/AID-2027-999/session-evidence.md"
     - "docs/en/01-system-architecture/data-flows.md"
     - "docs/en/03-memory-brain/memory-brain-guide.md"
@@ -67,7 +68,7 @@ scope:
   out_of_scope:
     - "Modifying crates/**, scripts/ci/check_work_item_*.py, main, or 14-ai-development/work-items/INDEX.md."
   acceptance_criteria:
-    - "All 8 DM-14 remediation TDD unit tests in scripts/test_historical_archive_dm14_remediation.py PASS, check_document_management.py reports 0 errors across the repo, check_approved_status_provenance.py reports 0 new/changed findings, and all local governance validators PASS."
+    - "All 12 DM-14 remediation TDD unit tests in scripts/test_historical_archive_dm14_remediation.py PASS, check_document_management.py reports 0 errors across the repo, check_approved_status_provenance.py reports 0 new/changed findings, and all local governance validators PASS."
 evidence:
   record: "14-ai-development/work-items/AID-2027-999/session-evidence.md"
   prompt: "14-ai-development/work-items/AID-2027-999/prompt-v1.md"
@@ -113,6 +114,8 @@ documentation:
   - path: "14-ai-development/work-items/AID-2027-999/manifest.yaml"
     relationship: evidence
   - path: "14-ai-development/work-items/AID-2027-999/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-999/prompt-v2.md"
     relationship: reference
   - path: "14-ai-development/work-items/AID-2027-999/session-evidence.md"
     relationship: evidence
@@ -192,6 +195,7 @@ implementation:
     - 09-security-governance/security-and-identity-overview.md
     - 14-ai-development/work-items/AID-2027-999/manifest.yaml
     - 14-ai-development/work-items/AID-2027-999/prompt-v1.md
+    - 14-ai-development/work-items/AID-2027-999/prompt-v2.md
     - 14-ai-development/work-items/AID-2027-999/session-evidence.md
     - docs/en/01-system-architecture/data-flows.md
     - docs/en/03-memory-brain/memory-brain-guide.md
@@ -235,6 +239,16 @@ session_evidence:
     executed_prompt_provenance: VERIFIED
     session_reference_status: NOT_RECORDED
     session_evidence_ref: "14-ai-development/work-items/AID-2027-999/session-evidence.md"
+  - role: "Follow-up dead-code removal and full-scope provenance reconciliation session for PR #3930 (AID-2027-999)."
+    issue_refs:
+      - "#1868"
+    implementing_ai_session: NOT_EXPOSED_BY_PLATFORM
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-999/prompt-v2.md"
+    executed_prompt_sha256: "d828fa96b39b68d925da3924b24edc82c66c41e7cd9a494d9de1c15e805ac0b8"
+    executed_prompt_bytes: 2919
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-999/session-evidence.md"
 prompt_file: "14-ai-development/work-items/AID-2027-999/prompt-v1.md"
 prompt_sha256: "ecc63751ad57ab63a67ec583e72c5d03c4481eefd686a605341de945983cfd1c"
 prompt_bytes: 1203
@@ -251,6 +265,7 @@ review:
   evidence_refs:
     - "14-ai-development/work-items/AID-2027-999/session-evidence.md"
     - "14-ai-development/work-items/AID-2027-999/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-999/prompt-v2.md"
   blocker_reason: "Independent reviews, remote CI, and Owner approval remain pending."
   exception_ref: null
   reviewed_base_sha: null

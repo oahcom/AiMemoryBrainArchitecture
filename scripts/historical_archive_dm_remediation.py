@@ -1,63 +1,11 @@
 #!/usr/bin/env python3
-"""Helpers for DM-14 historical-archive retirement and metadata remediation."""
+"""Helpers for DM-14 historical-archive metadata remediation."""
 
 from __future__ import annotations
 
 import copy
-import re
 from pathlib import Path
 from typing import Callable
-
-_DECISION_STATUS_BASE_RE = re.compile(r"^(?P<indent>[ \t]*)decision_status: Approved\Z")
-_DECISION_STATUS_HEAD_RE = re.compile(
-    r"^(?P<indent>[ \t]*)decision_status: (?:Under-Review|Draft)\Z"
-)
-
-
-def is_machine_approval_retirement(
-    root: Path,
-    merge_base: str,
-    rel: str,
-    *,
-    schema_file: str,
-    git_fn: Callable[..., str | None],
-    check_document_fn: Callable[..., tuple[list[str], dict | None]],
-    machine_approvers: set[str] | frozenset[str],
-    lf_fn: Callable[[str], str],
-) -> bool:
-    """Allow retiring a machine-stamped Approved status on an already-classified
-    historical-archive document when every other line in the file is identical."""
-    base_text = git_fn(root, "show", f"{merge_base}:{rel}", raw=True)
-    head_text = git_fn(root, "show", f"HEAD:{rel}", raw=True)
-    if base_text is None or head_text is None:
-        return False
-    schema_root = root if (root / schema_file).is_file() else None
-    base_errors, base_meta = check_document_fn(root / rel, base_text, schema_root)
-    head_errors, head_meta = check_document_fn(root / rel, head_text, schema_root)
-    if base_meta is None or head_meta is None or base_errors or head_errors:
-        return False
-    base_app = base_meta.get("lifecycle", {}).get("approval", {})
-    head_app = head_meta.get("lifecycle", {}).get("approval", {})
-    if (
-        base_app.get("decision_status") != "Approved"
-        or str(base_app.get("approver") or "").strip().lower() not in machine_approvers
-        or head_app.get("decision_status") not in ("Under-Review", "Draft")
-    ):
-        return False
-    base_lines = lf_fn(base_text).split("\n")
-    head_lines = lf_fn(head_text).split("\n")
-    if len(base_lines) != len(head_lines):
-        return False
-    diffs = [(b, h) for b, h in zip(base_lines, head_lines) if b != h]
-    if len(diffs) != 1:
-        return False
-    base_match = _DECISION_STATUS_BASE_RE.fullmatch(diffs[0][0])
-    head_match = _DECISION_STATUS_HEAD_RE.fullmatch(diffs[0][1])
-    return (
-        base_match is not None
-        and head_match is not None
-        and base_match.group("indent") == head_match.group("indent")
-    )
 
 
 def split_frontmatter_and_body(text: str) -> tuple[str, str] | None:
@@ -241,34 +189,3 @@ def is_historical_archive_metadata_remediation(
     if not remediated:
         return False
     return expected == head_meta
-
-
-def is_historical_archive_allowed_modification(
-    root: Path,
-    merge_base: str,
-    rel: str,
-    *,
-    schema_file: str,
-    git_fn: Callable[..., str | None],
-    check_document_fn: Callable[..., tuple[list[str], dict | None]],
-    machine_approvers: set[str] | frozenset[str],
-    lf_fn: Callable[[str], str],
-) -> bool:
-    """Return True if a modified historical-archive file is an allowed retirement or remediation."""
-    return is_machine_approval_retirement(
-        root,
-        merge_base,
-        rel,
-        schema_file=schema_file,
-        git_fn=git_fn,
-        check_document_fn=check_document_fn,
-        machine_approvers=machine_approvers,
-        lf_fn=lf_fn,
-    ) or is_historical_archive_metadata_remediation(
-        root,
-        merge_base,
-        rel,
-        schema_file=schema_file,
-        git_fn=git_fn,
-        check_document_fn=check_document_fn,
-    )
