@@ -1,0 +1,3 @@
+Deliver zero-collision Pure-Arch contract for SEC18-01 (Issue #3554) on release/2026-12-10 for oahcom/AiMemoryBrainArchitecture.
+Maintain 3 standalone files (09-security-governance/producer-identity-environment-binding-and-accepted-receipt-security-contract.md plus docs/en/ and docs/zh-CN/ mirrors) freezing AttestedProducerIdentityBinding, EnvironmentIsolationBinding, and NonAuthoritativeAcceptedReceipt without touching crates/** or 14-ai-development/work-items/INDEX.md.
+Bind unique AID-2027-330 to PR #3672 (Closes #3554; legacy umbrella #1868 LEGACY_UNDECLARED), author manifest.yaml / prompt-v1.md / session-evidence.md, verify local governance gates PASS, push, update PR body, and clean up worktree.

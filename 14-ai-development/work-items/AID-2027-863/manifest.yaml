@@ -1,0 +1,111 @@
+work_item_id: AID-2027-863
+title: "docs(memory-context): add context delta retention, snapshot hash, and gap fallback contract (CM18-05)"
+class: DOC
+risk: R1
+risk_rationale: >-
+  Pure-architecture documentation contract PR #3758 (Issue #3660) with 1:1
+  bilingual mirrors and AID-2027-863 work-item bundle; modifies zero Rust crates,
+  runtime code, or CI workflows.
+status: IMPLEMENTED
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-10"
+repository: oahcom/AiMemoryBrainArchitecture
+pull_request: 3758
+base_branch: release/2026-12-11
+base_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
+prompt_file: "14-ai-development/work-items/AID-2027-863/prompt-v1.md"
+prompt_sha256: "14c1275289af6af66004479977bed986a4477e44deb659a0ba12890c0e2e3249"
+prompt_bytes: 948
+prompt_file_blob_sha: "39a91bc191f8b8b2dc0d83cceaf149ade21b4910"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: >-
+    Deliver pure-architecture contract documentation for Issue #3660 (PR #3758)
+    with bilingual EN/zh-CN mirrors and 1-to-1 Work Item AID-2027-863 traceability.
+  in_scope:
+    - "06-memory-context/context-delta-retention-snapshot-hash-and-gap-fallback-contract.md"
+    - "06-memory-context/reference-model/test_context_delta_retention_contract.py"
+    - "docs/en/06-memory-context/context-delta-retention-snapshot-hash-and-gap-fallback-contract.md"
+    - "docs/zh-CN/06-memory-context/context-delta-retention-snapshot-hash-and-gap-fallback-contract.md"
+    - "14-ai-development/work-items/AID-2027-863/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-863/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-863/session-evidence.md"
+  out_of_scope:
+    - "crates/** Rust workspace code"
+    - "14-ai-development/work-items/INDEX.md"
+    - "main branch or branch protection rules"
+  contract:
+    - "All changed Markdown files carry valid GOV-DOC-002 metadata and bilateral EN/zh-CN parity."
+    - "Work Item AID-2027-863 3-piece bundle passes manifest schema, link, placeholder, and session-identity preflight checks."
+
+evidence:
+  - type: local_test
+    description: "Validated manifest schema, work-item documentation links, session identity preflight, placeholders, repository hygiene, bilingual docs, source revision pointers, and document management locally."
+    verification_status: VERIFIED
+
+documentation:
+  - path: "06-memory-context/context-delta-retention-snapshot-hash-and-gap-fallback-contract.md"
+    relationship: normative
+  - path: "06-memory-context/reference-model/test_context_delta_retention_contract.py"
+    relationship: normative
+  - path: "docs/en/06-memory-context/context-delta-retention-snapshot-hash-and-gap-fallback-contract.md"
+    relationship: reference
+  - path: "docs/zh-CN/06-memory-context/context-delta-retention-snapshot-hash-and-gap-fallback-contract.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-863/manifest.yaml"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-863/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-863/session-evidence.md"
+    relationship: evidence
+
+session_evidence:
+  - role: implementation_authoring
+    issue_refs:
+      - "#1870"
+    implementing_ai_session: "NOT_EXPOSED_BY_PLATFORM"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-863/prompt-v1.md"
+    executed_prompt_sha256: "14c1275289af6af66004479977bed986a4477e44deb659a0ba12890c0e2e3249"
+    executed_prompt_bytes: 948
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-863/session-evidence.md"
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    Completed AID-2027-863 3-piece Work Item bundle and release/2026-12-10 sync for
+    PR #3758 (Issue #3660).
+  files_changed:
+    - "06-memory-context/context-delta-retention-snapshot-hash-and-gap-fallback-contract.md"
+    - "06-memory-context/reference-model/test_context_delta_retention_contract.py"
+    - "docs/en/06-memory-context/context-delta-retention-snapshot-hash-and-gap-fallback-contract.md"
+    - "docs/zh-CN/06-memory-context/context-delta-retention-snapshot-hash-and-gap-fallback-contract.md"
+    - "14-ai-development/work-items/AID-2027-863/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-863/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-863/session-evidence.md"
+  tests:
+    - "PASS: check_work_item_manifest_schema.py"
+    - "PASS: check_work_item_documentation_links.py"
+    - "PASS: check_session_identity.py --preflight"
+    - "PASS: check_work_item_placeholders.py"
+    - "PASS: check_repository_hygiene.py"
+    - "PASS: check_bilingual_docs.py"
+    - "PASS: check_source_revision_pointers.py"
+    - "PASS: check_document_management.py"
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "Gemini App RMC coordinator mechanical packaging (AID-2027-863)"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
