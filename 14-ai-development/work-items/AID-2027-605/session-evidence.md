@@ -48,7 +48,7 @@ document_metadata:
 
 ## Work item
 
-AID-2027-605 — fix(ci): standardize workflow concurrency blocks to eliminate PR queue starvation (#3639) (#3639) (PR `#3642`, targeting `release/2026-12-10`).
+AID-2027-605 — fix(ci): standardize workflow concurrency blocks to eliminate PR queue starvation (#3639) (#3639) (PR `#3642`, targeting `release/2026-12-11`).
 
 ## Session role / use case
 
@@ -58,7 +58,7 @@ AI-assisted Track CJ2 cross-PR overlap resolution, atomic `AID-2027-605` 1-to-1 
 
 implementing_ai_session: 2633a5ac-1e50-4856-afb5-05520694bdeb
 
-- `session_reference_status`: `NOT_RECORDED`.
+- `session_reference_status`: `RECORDED`.
 - No unrelated session or conversation UUID is substituted.
 
 ## Actual AI input
@@ -68,7 +68,7 @@ The exact task prompt snapshot is archived verbatim in `14-ai-development/work-i
 ## AI-visible output
 
 - Claimed `AID-2027-605` atomically via `scripts/ci/claim_work_item.py` bound to PR `#3642`.
-- Resolved cross-PR file overlap against `release/2026-12-10` (`88ec0983d2d39b085fe346dda07566c610d26a84`).
+- Resolved cross-PR file overlap against `release/2026-12-11` (`b469602acc90fcf0d2a78b3ac8b3c7c5539f08e2`).
 - Preserved strict scope boundaries: 0 changes to `crates/**`, `main`, or `14-ai-development/work-items/INDEX.md`.
 - No reviewer UUIDs, independent cold-start reviews, approvals, or final platform CI conclusions are claimed in this evidence snapshot.
 
