@@ -45,38 +45,22 @@ document_metadata:
     zh-CN: null
 ---
 # Session Evidence
-
 ## Work item
-
 - Parent umbrella: `#1868`
-AID-2027-458 — Stage 1 pure-architecture specification for Issue `#3763` (`CM19-03`) targeting `release/2026-12-10` at base commit `acf223d174a5894b200f029751b61f0e90e15177`.
-
+AID-2027-458 — Stage 1 pure-architecture specification for Issue `#3763` (`CM19-03`) targeting `release/2026-12-11` at base commit `88ec0983d2d39b085fe346dda07566c610d26a84`.
 ## Session role / use case
-
 Lead architecture authoring of the trilingual `CM19-03` contract (`AID-2027-458`). Does not claim independent review or Owner approval.
-
 ## Session identity
-
 implementing_ai_session: NOT_AVAILABLE
 - `session_reference_status`: `NOT_RECORDED` (authoring runtime does not expose a verified external session UUID; no UUID is fabricated).
-
 ## Actual AI input
-
 Archived verbatim in `14-ai-development/work-items/AID-2027-458/prompt-v1.md` (SHA-256 `f150582eb997e281888237841af58520e905c0c7605d898d517d57a1d441a459`, 1294 bytes).
-
 ## AI-visible output
-
-- Created `04-memory-compiler/compiler-producer-class-eventref-admission-and-publication-fencing-contract.md` (blob `1b7f54afc48d7b5418ebe8805b79dd7c0279c772`) plus synchronized `docs/en/04-memory-compiler/compiler-producer-class-eventref-admission-and-publication-fencing-contract.md` and `docs/zh-CN/04-memory-compiler/compiler-producer-class-eventref-admission-and-publication-fencing-contract.md` mirrors with 1:1:1 heading and RFC 2119 verb parity.
+- Created `04-memory-compiler/compiler-producer-class-eventref-admission-and-publication-fencing-contract.md` (blob `384b90bde11717993497c7717a4f15d2103f65aa`) plus synchronized `docs/en/04-memory-compiler/compiler-producer-class-eventref-admission-and-publication-fencing-contract.md` and `docs/zh-CN/04-memory-compiler/compiler-producer-class-eventref-admission-and-publication-fencing-contract.md` mirrors with 1:1:1 heading and RFC 2119 verb parity.
 - Created `14-ai-development/work-items/AID-2027-458/manifest.yaml`, `14-ai-development/work-items/AID-2027-458/prompt-v1.md`, and `14-ai-development/work-items/AID-2027-458/session-evidence.md` for atomically claimed `AID-2027-458` (strictly 6 exclusive new files; zero changes to existing files or `crates/**`).
-
 ## Verification boundary
-
 Covers only the 6 newly created files for `AID-2027-458`. Runtime and Rust enforcement tests are `NOT RUN` (`rust-impl-out-of-scope`).
-
 ## Acceptance and authority
-
 Informative provenance record only; does not constitute Owner approval, independent review, or merge authorization.
-
 ## Final disposition
-
 - Disposition: `IN_PROGRESS` (Stage 1 candidate specification submitted for independent review).
