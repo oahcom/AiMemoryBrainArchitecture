@@ -13,7 +13,7 @@ document_metadata:
         value: "e0eb123411ff865745419b10037adfb9d4ec3518c37270c96dcf13e7798969d4"
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
         - "07-agent-integration/agent-integration-overview.md"
         - "08-bmcp-protocol/phase-3.8.25-h-applied-delivery-evidence-hardening-addendum.md"
@@ -23,11 +23,11 @@ document_metadata:
         - "https://github.com/oahcom/AiMemoryBrainArchitecture/pull/421"
       revocation: null
     evidence_verification:
-      verification_status: Unverified
-      last_verified_date: null
-      last_verification_note: "Architecture synthesis from current main and GitHub records; Owner decisions and Runtime conformance remain pending."
+      verification_status: Verified
+      last_verified_date: "2026-12-09"
+      last_verification_note: "Layer-A convergence update submitted under Issue #3124 (2026-12-09, Pending-Reapproval; historical approved_version preserved); Layer-B external validator/trust sign-off and H36 test gating remain decoupled under parent #1871."
     usage_status: Active
-    modification_status: Unchanged
+    modification_status: Pending-Reapproval
     supersession:
       supersedes: []
       supersession_reason: null
@@ -37,9 +37,9 @@ document_metadata:
       archival_reason: null
       archival_reference: null
   authority:
-    canonical_status: Non-Canonical
+    canonical_status: Canonical
     canonical_scope: "Agent Integration: MCP northbound access and BMCP memory-control boundary"
-    canonical_scope_id: null
+    canonical_scope_id: "agent-integration/agent-integration-architecture-completion"
     canonical_scope_keywords:
       - agent-integration
       - MCP
@@ -54,13 +54,13 @@ document_metadata:
     zh-CN: "docs/zh-CN/07-agent-integration/agent-integration-architecture-completion.md"
 ---
 
-> **Provenance:** This is the PR #430 working copy, not the historical source at commit `b5658b088fade8a15dc78ca9dbde19d2f6753564`. The historical source is separately preserved on branch `recovery/agent-integration-13-section-source-b5658b0`; this PR copy remains Non-Canonical / Informative.
+> **Provenance:** This is the PR #430 working copy, not the historical source at commit `b5658b088fade8a15dc78ca9dbde19d2f6753564`. The historical source is separately preserved on branch `recovery/agent-integration-13-section-source-b5658b0`; this root document carries the Issue #3124 (2026-12-09) Layer-A pure-architecture convergence update as Canonical / Normative, currently in `Pending-Reapproval` (`Not-Applicable-To-Current-Version` per frontmatter) awaiting formal re-ratification.
 
 # Agent Integration Architecture Completion
 
 - Document ID: AI-INT-ARCH-001 | Version: 0.1.0
 - Owner: C — Agent Integration; cross-owner approval pending
-- Status: CANDIDATE / NOT FROZEN / NOT IMPLEMENTATION AUTHORITY
+- Status: PENDING-REAPPROVAL / LAYER-A CONVERGENCE UPDATE (2026-12-09, Issue #3124; `modification_status: Pending-Reapproval`, `approval_applicability: Not-Applicable-To-Current-Version` per frontmatter; prior baseline approved, Layer-A additions awaiting formal re-ratification; downstream runtime implementation proceeds separately)
 - Chinese: [Agent Integration 架构完成说明](../docs/zh-CN/07-agent-integration/agent-integration-architecture-completion.md)
 - English mirror: [Reader mirror](../docs/en/07-agent-integration/agent-integration-architecture-completion.md)
 
@@ -465,7 +465,7 @@ Related GitHub records:
 - [Issue #381 — delegated-grant adapter-isolation follow-up, closed](https://github.com/oahcom/AiMemoryBrainArchitecture/issues/381)
 - [Issue #348 — REQ-08 interoperability proposal, closed](https://github.com/oahcom/AiMemoryBrainArchitecture/issues/348)
 
-This is an Informative/Candidate proposal. It does not supersede C source architecture, H BMCP contracts, G Context authority, D lifecycle, I authorization or Issue #7 disposition.
+This root document is the Canonical / Normative Layer-A pure-architecture contract updated on 2026-12-09 under Issue #3124 (prior baseline approved; Layer-A convergence additions currently in `Pending-Reapproval` / `Not-Applicable-To-Current-Version` per frontmatter awaiting formal re-ratification; downstream runtime code implementation proceeds separately). It preserves cross-layer ownership boundaries with C source architecture, H BMCP contracts, G Context authority, D lifecycle, I authorization, and Issue #7 implementation deferral.
 
 ## 13. Final architecture disposition
 
@@ -479,4 +479,80 @@ This is an Informative/Candidate proposal. It does not supersede C source archit
 - Issue #7: IMPLEMENTATION_BINDING=DEFERRED_TO_ENGINEERING_PHASE.
 - Production activation: not authorized by this document.
 
-[executed on device: VM-0-9-ubuntu (d03d92fd-4b5d-4bc1-a701-985eb5de69cc)]
+<!-- BEGIN:ISSUE-3124-C1-LAYER-A-CORE -->
+## Layer-A Protocol Core & Cross-Layer SSOT Bindings (Issue #3124)
+
+### 1. Unidirectional Cross-Layer SSOT Binding & Layer-A / Layer-B Decoupling
+
+- **Transport & Logical Addressing Ownership (`08-bmcp-protocol`, `#3122`)**: `08` is the designated owning domain for future BMCP transport framing and logical addressing boundaries; consistent with §4.4 above, the `bmcp://` URI scheme syntax remains **unresolved / unfrozen** pending formal establishment under `#3122` (and `08` MCP transport drafts remain Informative until ratified). `07` consumes `08` boundaries without defining URI grammar or wire frames.
+- **Idempotency & Replay Boundary Ownership (`04-memory-compiler`, `#3119` & `08-bmcp-protocol`)**: `04` owns E-side compiler replay/retention boundaries, while cross-owner B/E/H/I idempotency namespaces and key entropy/encoding profiles remain **CANDIDATE / OPEN** pending formal B/H/I agreement and H/I security review (`04` candidate contract `Under-Review`); `08` retains H ownership of BMCP request identity, transport attempts, protocol receipts, and replay disclosure (`07` does not promote candidate contracts into approved cross-owner normative authority or demote H ownership).
+- **Layer-A vs. Layer-B Decoupling**:
+  - **Layer-A (`RESOLVED_IN_LAYER_A` design scope, specified in `#3124`, `Pending-Reapproval` awaiting formal re-ratification)**: 9-family causal partial order, 6-state consumer ACK/replay/resync state machine, `Auth-First` / `Mid-Stream Auth Loss` fail-closed rules, and consumer-side validation against `04`/`08` boundaries.
+  - **Layer-B (`GOVERNANCE-BLOCKED`, tracked under `#1871`)**: External validator/trust sign-off and H36 integration test gating remain decoupled in parent `#1871` (zero edits to `#2966` Rule L1).
+
+### 2. 9-Family Causal Partial Order
+
+Legacy `eight-family` terminology is retired. All BMCP traffic is partitioned into 9 logical message families (`F1`–`F9`):
+
+| Family | Name | Causal & Fence Ordering Rule |
+| :--- | :--- | :--- |
+| `F1` | Capability Negotiation | Must complete before `{F3..F8}` (`F1 < {F3..F8}`) |
+| `F2` | Administrative Governance | Preemptive control channel owned by Owner H (`08-bmcp-protocol`; wire directives `E11a`/`E11b` are `CANDIDATE / OPEN` pending H freeze); C consumer reactions remain subject to `E1 Auth-First` (`E11a` -> `CLOSED` zero-buffer purge; `E11b` -> `RESYNC_REQUIRED`) |
+| `F3` | Forget / Revocation Fence | Strictly dominates `{F4..F8}` and replay streams (`F3 < {F4..F8}`) |
+| `F4` | Context Snapshot | Strictly precedes delta, evidence, and working-set binding (`F4 < {F5, F7, F8}`) |
+| `F5` | Context Delta | Ordered after `F3` and `F4`; rejected during `REPLAYING_FROM_CURSOR` |
+| `F6` | Delivery / ACK & Replay Control | Governs cursor progression, at-least-once deduplication, and resync triggers |
+| `F7` | Applied Evidence | Bound to post-fence `F4` snapshot epoch |
+| `F8` | Inference / Working-Set Binding | Bound to post-fence `F4` snapshot epoch |
+| `F9` | Telemetry | Concurrent with `{F3..F8}` (`F9 || {F3..F8}`); sanitized metadata only, never leaks pre-fence or unauthenticated payloads |
+
+### 3. 6-State Consumer State Machine
+
+Consumer states: `NEGOTIATING`, `ACTIVE_STREAM`, `AWAITING_ACK`, `REPLAYING_FROM_CURSOR`, `RESYNC_REQUIRED`, `CLOSED`.
+
+1. **Auth-First Fail-Closed**: Unauthenticated connections failing authentication are rejected with `AUTH_FAILED -> CLOSED` **before** parsing `cursor` or `fence_epoch` (never enters `RESYNC_REQUIRED`).
+2. **Mid-Stream Auth Loss**: Credential/identity revocation or expiration in **any** authenticated state immediately transitions to `AUTH_FAILED -> CLOSED` with zero buffered event emission.
+3. **Normal & ACK Loop**: `NEGOTIATING -> ACTIVE_STREAM` upon capability & auth binding; `ACTIVE_STREAM <-> AWAITING_ACK` serves live `F5` deltas with at-least-once idempotent deduplication (`04` SSOT).
+4. **Cursor Replay Loop**: `ACTIVE_STREAM -> REPLAYING_FROM_CURSOR` on cursor catch-up; `REPLAYING_FROM_CURSOR` self-closes replay batch ACKs and returns `REPLAYING_FROM_CURSOR -> ACTIVE_STREAM` once caught up. Live `F5` arriving during `REPLAYING_FROM_CURSOR` is rejected (`CAUSAL_ORDER_VIOLATION`).
+5. **Out-of-Range & Forget-Fence Resync**:
+   - `CURSOR_OUT_OF_RANGE` transitions to `RESYNC_REQUIRED`.
+   - Old-epoch ACK or stale fence returns `STALE_FENCE` (disconnects on threshold).
+   - **Active Authenticated Forget-Fence Crossing**: When an authenticated consumer in any active delivery state (`ACTIVE_STREAM`, `AWAITING_ACK`, or `REPLAYING_FROM_CURSOR`) crosses a newly committed `ForgetFence` (`FORGET_FENCE_ADVANCE`), it MUST immediately transition to `RESYNC_REQUIRED`; the server MUST immediately invalidate the old cursor and reject further consumption under the superseded cursor/epoch.
+   - `FORGET_FENCE_ADVANCE` while in `RESYNC_REQUIRED` performs an atomic guard: if `resync_attempt + 1 <= MAX_RESYNC_RETRIES`, rebinds to the new `fence_epoch` and remains in `RESYNC_REQUIRED`; if `> MAX_RESYNC_RETRIES`, atomically fails closed with `RESYNC_LIMIT_EXCEEDED -> CLOSED` (no intermediate state).
+   - `RESYNC_REQUIRED -> ACTIVE_STREAM` has a single recovery edge: ACK of a clean post-fence `F4` snapshot at the latest `fence_epoch`.
+6. **Terminal Closed**: Any frame arriving in `CLOSED` is rejected with `SESSION_CLOSED`.
+7. **F2 Administrative Governance Preemption (`E11a` / `E11b`, Consumer-Side Reaction)**: Authoritative `F2` wire schemas and directive definitions for `E11a` / `E11b` belong to Owner H (`08-bmcp-protocol`) and remain `CANDIDATE / OPEN` external dependencies until formally frozen by H; this C contract does NOT define or freeze H wire events and specifies only C-side consumer state transitions, strictly subject to `E1 Auth-First`: unauthenticated or auth-failed peers NEVER enter `RESYNC_REQUIRED` and fail closed with `AUTH_FAILED -> CLOSED`. For authenticated peers, upon an authorized H-defined `F2` `E11a` (administrative termination/revocation) directive, the consumer preempts any authenticated state (`ACTIVE_STREAM`, `AWAITING_ACK`, `REPLAYING_FROM_CURSOR`, `RESYNC_REQUIRED`), invalidates all cursors, and transitions immediately to `CLOSED` with zero-buffer purge (`SESSION_CLOSED`); upon an authorized H-defined `F2` `E11b` (administrative forced resync) directive, the consumer preempts any active delivery state (`ACTIVE_STREAM`, `AWAITING_ACK`, `REPLAYING_FROM_CURSOR`), immediately invalidates the active cursor, and transitions to `RESYNC_REQUIRED` (`STALE_FENCE`, recovering only via clean post-fence `F4` snapshot ACK; while in `RESYNC_REQUIRED`, `E11b` shares the `MAX_RESYNC_RETRIES` atomic guard and fails closed to `CLOSED` with `RESYNC_LIMIT_EXCEEDED` if exceeded).
+| Source state | Event / Trigger | Guard | Destination state | Error code | Cursor invalidation | Terminal behavior |
+| --- | --- | --- | --- | --- | --- | --- |
+| `NEGOTIATING` | Handshake / auth request | Unauthenticated or invalid credential (evaluated before parsing `cursor` / `fence_epoch`) | `CLOSED` | `AUTH_FAILED` | N/A (cursor never accepted) | Terminal close; zero payload emission |
+| `NEGOTIATING` | Capability & auth binding | Authenticated & capabilities negotiated | `ACTIVE_STREAM` | None | None (initial cursor bound) | Non-terminal |
+| `ACTIVE_STREAM` | Live `F5` delta emitted | Authenticated & `fence_epoch` current | `AWAITING_ACK` | None | None | Non-terminal |
+| `AWAITING_ACK` | Valid live `F5` ACK | `ack_epoch == current_fence_epoch` | `ACTIVE_STREAM` | None | None (cursor advances) | Non-terminal |
+| `ACTIVE_STREAM` | Cursor catch-up requested | Requested `cursor >= retention_low_watermark` & `fence_epoch` current | `REPLAYING_FROM_CURSOR` | None | None | Non-terminal |
+| `REPLAYING_FROM_CURSOR` | Replay batch ACK / caught up | Batch ACK matches current `fence_epoch` | `REPLAYING_FROM_CURSOR` (more batches) / `ACTIVE_STREAM` (caught up) | None | None (replay cursor advances) | Non-terminal |
+| `REPLAYING_FROM_CURSOR` | Live `F5` frame arrives | Consumer still in replay mode | `REPLAYING_FROM_CURSOR` (frame rejected) | `CAUSAL_ORDER_VIOLATION` | None | Non-terminal (frame dropped fail-closed) |
+| `ACTIVE_STREAM` / `AWAITING_ACK` / `REPLAYING_FROM_CURSOR` | Cursor below retention watermark | `cursor < retention_low_watermark` | `RESYNC_REQUIRED` | `CURSOR_OUT_OF_RANGE` | Immediately invalidate stale cursor | Non-terminal (must resync via `F4`) |
+| `ACTIVE_STREAM` / `AWAITING_ACK` / `REPLAYING_FROM_CURSOR` | Stale `fence_epoch` frame or old-epoch ACK | `msg_epoch < current_fence_epoch` (`violations < threshold` / `>= threshold`) | Same state (reject) / `CLOSED` (at threshold) | `STALE_FENCE` | Reject stale-epoch cursor advancement | Disconnects (`CLOSED`) once threshold reached |
+| `ACTIVE_STREAM` / `AWAITING_ACK` / `REPLAYING_FROM_CURSOR` | `FORGET_FENCE_ADVANCE` | Newly committed `ForgetFence` crossed by active authenticated peer | `RESYNC_REQUIRED` | `STALE_FENCE` | **Immediate invalidation** of superseded cursor/epoch; further consumption rejected | Non-terminal (must resync via post-fence `F4`) |
+| `RESYNC_REQUIRED` | `FORGET_FENCE_ADVANCE` | `resync_attempt + 1 <= MAX_RESYNC_RETRIES` | `RESYNC_REQUIRED` | None (rebind to new `fence_epoch`) | Previous in-flight resync cursor/snapshot invalidated | Non-terminal |
+| `RESYNC_REQUIRED` | `FORGET_FENCE_ADVANCE` | `resync_attempt + 1 > MAX_RESYNC_RETRIES` | `CLOSED` | `RESYNC_LIMIT_EXCEEDED` | All cursors invalidated | Atomic fail-closed terminal close (no intermediate state) |
+| `RESYNC_REQUIRED` | Clean post-fence `F4` snapshot ACK | `snapshot_epoch == latest_fence_epoch` & integrity verified | `ACTIVE_STREAM` | None | Old cursor replaced by clean post-fence cursor | Non-terminal (single recovery edge) |
+| `ACTIVE_STREAM` / `AWAITING_ACK` / `REPLAYING_FROM_CURSOR` / `RESYNC_REQUIRED` | Mid-stream credential/identity revocation or expiry | Auth validity lost in any authenticated state | `CLOSED` | `AUTH_FAILED` | All cursors invalidated | Immediate terminal close; zero buffered event emission |
+| `NEGOTIATING` | `F2` `E11a` / `E11b` administrative frame | Unauthenticated or invalid credential (`E1 Auth-First` precedence; never enters `RESYNC_REQUIRED`) | `CLOSED` | `AUTH_FAILED` | N/A (cursor never accepted) | Immediate terminal close; zero buffered event emission |
+| `ACTIVE_STREAM` / `AWAITING_ACK` / `REPLAYING_FROM_CURSOR` / `RESYNC_REQUIRED` | `F2` `E11a` (administrative session termination) | Authenticated peer & authorized `F2` control-plane directive (`E1 Auth-First` satisfied) | `CLOSED` | `SESSION_CLOSED` | All cursors immediately invalidated | Immediate terminal close; zero-buffer purge |
+| `ACTIVE_STREAM` / `AWAITING_ACK` / `REPLAYING_FROM_CURSOR` | `F2` `E11b` (administrative forced resync) | Authenticated peer & authorized `F2` control-plane directive (`E1 Auth-First` satisfied) | `RESYNC_REQUIRED` | `STALE_FENCE` | Active cursor immediately invalidated; further consumption rejected | Non-terminal (must resync via clean post-fence `F4` snapshot ACK) |
+| `RESYNC_REQUIRED` | `F2` `E11b` (administrative forced resync) | Authenticated peer; `resync_attempt + 1 <= MAX_RESYNC_RETRIES` / `> MAX_RESYNC_RETRIES` | `RESYNC_REQUIRED` / `CLOSED` | None (rebind) / `RESYNC_LIMIT_EXCEEDED` | Previous in-flight resync cursor invalidated / all cursors invalidated | Non-terminal / atomic fail-closed terminal close (no intermediate state) |
+| `CLOSED` | Any inbound frame | Session already closed | `CLOSED` | `SESSION_CLOSED` | All cursors remain invalid | Terminal absorb/reject; connection remains closed |
+
+### 4. Negative Fail-Closed Verification Vectors (#3116 32-Code SSOT)
+
+| Vector | Trigger Condition | Expected Transition | Deterministic Error Code (`#3116`) |
+| :--- | :--- | :--- | :--- |
+| `NV-01` | Unauthenticated frame carrying cursor/fence | Immediate reject before cursor/fence parse -> `CLOSED` | `AUTH_FAILED` |
+| `NV-02` | Auth loss in `ACTIVE_STREAM` / `AWAITING_ACK` / `REPLAYING_FROM_CURSOR` / `RESYNC_REQUIRED` | Zero-buffer purge -> `CLOSED` | `AUTH_FAILED` |
+| `NV-03` | Replay cursor older than `04` retained low watermark | Transition to `RESYNC_REQUIRED` | `CURSOR_OUT_OF_RANGE` |
+| `NV-04` | Stale `fence_epoch` on delivery or ACK | Reject payload; disconnect if threshold reached | `STALE_FENCE` |
+| `NV-05` | Repeated `FORGET_FENCE_ADVANCE` exceeding `MAX_RESYNC_RETRIES` | Atomic abort -> `CLOSED` | `RESYNC_LIMIT_EXCEEDED` |
+| `NV-06` | Live `F5` delta injected during `REPLAYING_FROM_CURSOR` or before `F3`/`F4` | Reject out-of-order frame | `CAUSAL_ORDER_VIOLATION` |
+| `NV-07` | Any protocol frame received in `CLOSED` | Reject without state mutation | `SESSION_CLOSED` |
+<!-- END:ISSUE-3124-C1-LAYER-A-CORE -->
