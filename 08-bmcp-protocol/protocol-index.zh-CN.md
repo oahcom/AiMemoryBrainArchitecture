@@ -196,7 +196,7 @@ RecoveryJoin Schema、Validator 和一致性测试均存在。Validator 检查 J
 | 线上族版本 | `schema_version = 1.3.0` | 标识协议族线上版本。 |
 | Phase 1 基线裁定 | BMCP Unified 1.2.17 = `DECIDED` | Owner 裁定记录见 `14-ai-development/adr/OWNER-RULING-2026-12-02-V3-APPROVED.md`。 |
 | Canonical-current 声明 | `NOT DECLARED` | Phase 1 裁定不构成 canonical-current 声明。 |
-| 索引文档元数据 | `Draft` / `Unverified` / `Non-Canonical` / `Informative` | 适用于本索引文档本身，不代表 Phase 1 基线裁定状态。 |
+| 索引文档元数据 | `Under-Review` / `Unverified` / `Non-Canonical` / `Normative` | 适用于本索引文档本身（按 Issue #3122 升级），不代表 Phase 1 基线裁定状态。 |
 
 上述维度相互独立。构件修订号和线上族版本标识不同的版本轴。Phase 1 基线裁定属于治理裁定。Canonical-current 状态属于独立的版本发布声明。索引 frontmatter 描述索引文档自身。
 

@@ -33,7 +33,7 @@ document_metadata:
 - **受 DM-14 冻结的历史归档源：** [`phase-3.8-h-rj-hw-01-typed-watermark-and-fence-binding-contract.md`](phase-3.8-h-rj-hw-01-typed-watermark-and-fence-binding-contract.md)
 - **拆分溯源：** Issue `#3122`（1 对 1 零丢失拆分；原 §8、§10、§11、§12 完整原样保留）。
 - 源规范：[h-rj-hw-01-typed-watermark-and-fence-binding-derivation-appendix.md](./h-rj-hw-01-typed-watermark-and-fence-binding-derivation-appendix.md)
-- 源版本：96b0ee5737e4fdb29da5fe6456efda805025243c
+- 源版本：00f40096d62527558a272a60e2fd116c1baa2b10
 
 ## 8. Validator 合一（方案 C、修改清单、版本化契约）
 

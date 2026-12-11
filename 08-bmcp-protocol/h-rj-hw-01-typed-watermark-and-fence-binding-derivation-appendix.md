@@ -632,4 +632,3 @@ The recommended next execution responsibilities are:
 After all three parties' required materials are available, complete verification MUST be rerun against the exact repaired HEAD.
 
 ---
-

@@ -200,7 +200,7 @@ The RecoveryJoin schema, validator and conformance tests are present. The valida
 | Wire family version | `schema_version = 1.3.0` | Identifies the protocol-family wire version. |
 | Phase 1 baseline decision | BMCP Unified 1.2.17 = `DECIDED` | Owner decision recorded in `14-ai-development/adr/OWNER-RULING-2026-12-02-V3-APPROVED.md`. |
 | Canonical-current declaration | `NOT DECLARED` | No canonical-current declaration is established by the Phase 1 decision. |
-| Index-document metadata | `Draft` / `Unverified` / `Non-Canonical` / `Informative` | Applies to this index document itself, not to the Phase 1 baseline decision. |
+| Index-document metadata | `Under-Review` / `Unverified` / `Non-Canonical` / `Normative` | Applies to this index document itself (promoted under Issue #3122), not to the Phase 1 baseline decision. |
 
 These dimensions are independent. Artifact revision and wire family version identify different version axes. The Phase 1 baseline decision is a governance decision. Canonical-current status is a separate release declaration. Index-document frontmatter describes the index document itself.
 
