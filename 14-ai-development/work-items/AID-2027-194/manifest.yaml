@@ -1,41 +1,101 @@
-work_item_id: "AID-2027-194"
-title: "docs(arch): converge ADR-TEC-005/006 & add CM13-05 multimodal envelope/I-20 cascade-forget contract (#3345)"
-class: "DOC"
-risk: "UNASSESSED"
-risk_rationale: "Pure-architecture PR #3509 Session Evidence registration (no crates/**, strictly within I-01..I-24)."
-status: "IN_PROGRESS"
-id_status: "CLAIMED"
-sponsor: "USER-PRINCIPAL-DELEGATED"
-accountable_owner: "NOT_ASSIGNED"
-acceptance_authority: "NOT_ASSIGNED"
-attribution: "User-authorized AI-assisted Session Evidence registration for PR #3509 (AID-2027-194)."
-date: "2026-12-10"
-repository: "oahcom/AiMemoryBrainArchitecture"
-base_branch: "release/2026-12-11"
-base_commit_sha: "3d73d6bdf6a54a38245be9dca94bbe21b4659c78"
+work_item_id: AID-2027-194
+title: 'docs(arch): converge ADR-TEC-005/006 & add CM13-05 multimodal envelope/I-20 cascade-forget contract (#3345)'
+class: DOC
+risk: UNASSESSED
+risk_rationale: 'Pure-architecture PR #3509 Session Evidence registration (no crates/**, strictly within I-01..I-24).'
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: 'User-authorized AI-assisted Session Evidence registration for PR #3509 (AID-2027-194).'
+date: '2026-12-10'
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: release/2026-12-11
+base_commit_sha: 3d73d6bdf6a54a38245be9dca94bbe21b4659c78
 pull_request: 3509
-scope: {"objective": "Register AID-2027-194 Session Evidence bundle for PR #3509.", "in_scope": ["02-domain-model/multimodal-asset-envelope-and-cross-modal-anchor-forget-contract.md", "13-engineering-decisions/adr/ADR-TEC-005.en.md", "13-engineering-decisions/adr/ADR-TEC-005.md", "13-engineering-decisions/adr/ADR-TEC-006.en.md", "13-engineering-decisions/adr/ADR-TEC-006.md", "docs/en/02-domain-model/multimodal-asset-envelope-and-cross-modal-anchor-forget-contract.md", "docs/zh-CN/02-domain-model/multimodal-asset-envelope-and-cross-modal-anchor-forget-contract.md", "14-ai-development/work-items/AID-2027-194/manifest.yaml", "14-ai-development/work-items/AID-2027-194/prompt-v1.md", "14-ai-development/work-items/AID-2027-194/session-evidence.md"], "out_of_scope": ["Modifying crates/**, CI workflows, existing PR docs, or adding new invariants beyond I-01..I-24."], "acceptance_criteria": ["AID-2027-194 claimed and bound to PR #3509 (umbrella #1865); local validators PASS."]}
-evidence: {"record": "14-ai-development/work-items/AID-2027-194/session-evidence.md", "prompt": "14-ai-development/work-items/AID-2027-194/prompt-v1.md", "session": "14-ai-development/work-items/AID-2027-194/session-evidence.md", "implementation": "NOT_APPLICABLE"}
-documentation: [{"path": "02-domain-model/multimodal-asset-envelope-and-cross-modal-anchor-forget-contract.md", "relationship": "design", "blob_sha": "297275a7e36b285b3ebad897c5fc3a642cabfacd"}, {"path": "13-engineering-decisions/adr/ADR-TEC-005.en.md", "relationship": "design", "blob_sha": "1404970e7b700bd878e53a6aa75dc37be590c5cf"}, {"path": "13-engineering-decisions/adr/ADR-TEC-005.md", "relationship": "design", "blob_sha": "1e008785943e9f866dae42c8c9efd0c345ec4145"}, {"path": "13-engineering-decisions/adr/ADR-TEC-006.en.md", "relationship": "design", "blob_sha": "4a93c2b3a29d6bf9ef7edce03a3022a851890b04"}, {"path": "13-engineering-decisions/adr/ADR-TEC-006.md", "relationship": "design", "blob_sha": "ce6499a6745f9b9dfdeaace03d929723e9988234"}, {"path": "docs/en/02-domain-model/multimodal-asset-envelope-and-cross-modal-anchor-forget-contract.md", "relationship": "design"}, {"path": "docs/zh-CN/02-domain-model/multimodal-asset-envelope-and-cross-modal-anchor-forget-contract.md", "relationship": "design"}, {"path": "14-ai-development/work-items/AID-2027-194/manifest.yaml", "relationship": "evidence"}, {"path": "14-ai-development/work-items/AID-2027-194/prompt-v1.md", "relationship": "reference"}, {"path": "14-ai-development/work-items/AID-2027-194/session-evidence.md", "relationship": "evidence"}]
-implementation: {"status": "NOT_APPLICABLE", "summary": "Pure-architecture PR provenance bundle.", "files_changed": [], "tests": ["session_evidence.validate, check_work_item_registry.py, check_session_identity.py --preflight"]}
-session_evidence: [{"role": "Worker session for PR #3509 (AID-2027-194).", "issue_refs": ["#1865"], "implementing_ai_session": "24e3dbd7-9280-4963-9606-6bf09ccc9fc5", "executed_prompt_snapshot_file": "14-ai-development/work-items/AID-2027-194/prompt-v1.md", "executed_prompt_sha256": "8148a08034952d01456dd09e0724bba87338662352e92f73b931eabc8795f04f", "executed_prompt_bytes": 697, "executed_prompt_provenance": "VERIFIED", "session_reference_status": "RECORDED", "session_evidence_ref": "14-ai-development/work-items/AID-2027-194/session-evidence.md"}]
-prompt_file: "14-ai-development/work-items/AID-2027-194/prompt-v1.md"
-prompt_sha256: "8148a08034952d01456dd09e0724bba87338662352e92f73b931eabc8795f04f"
+scope:
+  objective: 'Register AID-2027-194 Session Evidence bundle for PR #3509.'
+  in_scope:
+    - 02-domain-model/multimodal-asset-envelope-and-cross-modal-anchor-forget-contract.md
+    - 13-engineering-decisions/adr/ADR-TEC-005.en.md
+    - 13-engineering-decisions/adr/ADR-TEC-005.md
+    - 13-engineering-decisions/adr/ADR-TEC-006.en.md
+    - 13-engineering-decisions/adr/ADR-TEC-006.md
+    - docs/en/02-domain-model/multimodal-asset-envelope-and-cross-modal-anchor-forget-contract.md
+    - docs/zh-CN/02-domain-model/multimodal-asset-envelope-and-cross-modal-anchor-forget-contract.md
+    - 14-ai-development/work-items/AID-2027-194/manifest.yaml
+    - 14-ai-development/work-items/AID-2027-194/prompt-v1.md
+    - 14-ai-development/work-items/AID-2027-194/session-evidence.md
+  out_of_scope:
+    - Modifying crates/**, CI workflows, existing PR docs, or adding new invariants beyond I-01..I-24.
+  acceptance_criteria:
+    - 'AID-2027-194 claimed and bound to PR #3509 (umbrella #1865); local validators PASS.'
+evidence:
+  record: 14-ai-development/work-items/AID-2027-194/session-evidence.md
+  prompt: 14-ai-development/work-items/AID-2027-194/prompt-v1.md
+  session: 14-ai-development/work-items/AID-2027-194/session-evidence.md
+  implementation: NOT_APPLICABLE
+documentation:
+  - path: 02-domain-model/multimodal-asset-envelope-and-cross-modal-anchor-forget-contract.md
+    relationship: design
+    blob_sha: 297275a7e36b285b3ebad897c5fc3a642cabfacd
+  - path: 13-engineering-decisions/adr/ADR-TEC-005.en.md
+    relationship: design
+    blob_sha: 1404970e7b700bd878e53a6aa75dc37be590c5cf
+  - path: 13-engineering-decisions/adr/ADR-TEC-005.md
+    relationship: design
+    blob_sha: 1e008785943e9f866dae42c8c9efd0c345ec4145
+  - path: 13-engineering-decisions/adr/ADR-TEC-006.en.md
+    relationship: design
+    blob_sha: 4a93c2b3a29d6bf9ef7edce03a3022a851890b04
+  - path: 13-engineering-decisions/adr/ADR-TEC-006.md
+    relationship: design
+    blob_sha: ce6499a6745f9b9dfdeaace03d929723e9988234
+  - path: docs/en/02-domain-model/multimodal-asset-envelope-and-cross-modal-anchor-forget-contract.md
+    relationship: design
+  - path: docs/zh-CN/02-domain-model/multimodal-asset-envelope-and-cross-modal-anchor-forget-contract.md
+    relationship: design
+  - path: 14-ai-development/work-items/AID-2027-194/manifest.yaml
+    relationship: evidence
+  - path: 14-ai-development/work-items/AID-2027-194/prompt-v1.md
+    relationship: reference
+  - path: 14-ai-development/work-items/AID-2027-194/session-evidence.md
+    relationship: evidence
+implementation:
+  status: NOT_APPLICABLE
+  summary: Pure-architecture PR provenance bundle.
+  files_changed: []
+  tests:
+    - session_evidence.validate, check_work_item_registry.py, check_session_identity.py --preflight
+session_evidence:
+  - role: 'Worker session for PR #3509 (AID-2027-194).'
+    issue_refs:
+      - '#1865'
+    implementing_ai_session: 24e3dbd7-9280-4963-9606-6bf09ccc9fc5
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-194/prompt-v1.md
+    executed_prompt_sha256: 8148a08034952d01456dd09e0724bba87338662352e92f73b931eabc8795f04f
+    executed_prompt_bytes: 697
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: 14-ai-development/work-items/AID-2027-194/session-evidence.md
+prompt_file: 14-ai-development/work-items/AID-2027-194/prompt-v1.md
+prompt_sha256: 8148a08034952d01456dd09e0724bba87338662352e92f73b931eabc8795f04f
 prompt_bytes: 697
-prompt_file_blob_sha: "f13f191d8e9970a0d24869168a035fbd00a3cde5"
+prompt_file_blob_sha: f13f191d8e9970a0d24869168a035fbd00a3cde5
 prompt_file_commit_sha: null
 prompt_commit_trace_initial_registration: true
-prompt_status: "EXECUTED"
-prompt_provenance: "VERIFIED"
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
 review:
   required: true
-  status: "PENDING"
-  implementation_identity: "24e3dbd7-9280-4963-9606-6bf09ccc9fc5"
-  reviewer_identity: "NOT_ASSIGNED"
+  status: PENDING
+  implementation_identity: 24e3dbd7-9280-4963-9606-6bf09ccc9fc5
+  reviewer_identity: NOT_ASSIGNED
   evidence_refs:
-    - "14-ai-development/work-items/AID-2027-194/session-evidence.md"
-    - "14-ai-development/work-items/AID-2027-194/prompt-v1.md"
-  blocker_reason: "Independent reviews, remote CI, and Owner approval remain pending."
+    - 14-ai-development/work-items/AID-2027-194/session-evidence.md
+    - 14-ai-development/work-items/AID-2027-194/prompt-v1.md
+  blocker_reason: Independent reviews, remote CI, and Owner approval remain pending.
   exception_ref: null
   reviewed_base_sha: null
   reviewed_head_sha: null
