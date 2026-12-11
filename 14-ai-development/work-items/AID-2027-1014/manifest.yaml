@@ -1,0 +1,117 @@
+work_item_id: AID-2027-1014
+title: "BMCP protocol lifecycle SSOT, canonical validator consolidation, and zero-skip conformance CI (#3323)"
+class: DOC
+risk: UNASSESSED
+risk_rationale: "Pure-Arch BMCP protocol policy SSOT, validator consolidation, conformance CI hardening, and MCP/A2A contract update for #3323; zero crates/** changes."
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: "User-authorized AI-assisted authoring of Batch-154 (#3323) and AID-2027-1014 provenance bundle."
+date: "2026-12-11"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: release/2026-12-12
+base_commit_sha: "6404a74845efdd87206e45c1b2ee5f7af72f5c15"
+pull_request: null
+scope:
+  objective: "Implement Pure-Arch deliverables for reopened P0 issue #3323 with bound AID-2027-1014 Session Evidence."
+  in_scope:
+    - ".github/workflows/bmcp-conformance.yml"
+    - ".github/workflows/gates.yml"
+    - "08-bmcp-protocol/version-release-policy.yaml"
+    - "08-bmcp-protocol/version-lifecycle-state-machine.md"
+    - "08-bmcp-protocol/mcp-transport-and-memory-read-contract.md"
+    - "08-bmcp-protocol/mcp-transport-and-memory-read-contract.en.md"
+    - "08-bmcp-protocol/protocol-index.md"
+    - "08-bmcp-protocol/protocol-index.zh-CN.md"
+    - "08-bmcp-protocol/scripts/version_release_policy_rules.py"
+    - "08-bmcp-protocol/scripts/check_version_release_policy.py"
+    - "08-bmcp-protocol/validators/canonical_validator.py"
+    - "08-bmcp-protocol/validators/envelope_auth_validator.py"
+    - "08-bmcp-protocol/validators/gateway_attestation_validator.py"
+    - "08-bmcp-protocol/tests/test_version_release_policy.py"
+    - "08-bmcp-protocol/tests/conformance/provider_outcome/test_canonical_validator_coverage.py"
+    - "08-bmcp-protocol/tests/conformance/provider_outcome/test_provider_outcome.py"
+    - "08-bmcp-protocol/tests/conformance/provider_outcome/test_provider_outcome_validator.py"
+    - "08-bmcp-protocol/tests/conformance/provider_outcome/test_envelope_auth_validator.py"
+    - "08-bmcp-protocol/tests/conformance/provider_outcome/test_gateway_attestation_validator.py"
+    - "08-bmcp-protocol/tests/conformance/recovery_cutoff/test_unified_manifest_1_2_10.py"
+    - "docs/en/08-bmcp-protocol/version-lifecycle-state-machine.md"
+    - "docs/zh-CN/08-bmcp-protocol/version-lifecycle-state-machine.md"
+    - "docs/en/08-bmcp-protocol/protocol-index.md"
+    - "docs/zh-CN/08-bmcp-protocol/protocol-index.md"
+    - "14-ai-development/work-items/AID-2027-1014/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-1014/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-1014/session-evidence.md"
+  out_of_scope:
+    - "Modifying crates/**, benchmarks/**, Cargo.toml, Cargo.lock, *.rs, or adding invariants beyond I-01..I-24."
+  acceptance_criteria:
+    - "version-release-policy.yaml v1.1.0 enforces per-artifact sha256 and supersession_records; canonical_validator.py --verify-coverage passes 22/22; 607+ conformance tests pass with 0 skipped; bilingual, hygiene, pure-arch, and session_evidence gates pass."
+evidence:
+  record: "14-ai-development/work-items/AID-2027-1014/session-evidence.md"
+  prompt: "14-ai-development/work-items/AID-2027-1014/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2027-1014/session-evidence.md"
+  implementation: NOT_APPLICABLE
+documentation:
+  - path: "08-bmcp-protocol/version-lifecycle-state-machine.md"
+    relationship: normative
+  - path: "08-bmcp-protocol/mcp-transport-and-memory-read-contract.md"
+    relationship: normative
+  - path: "08-bmcp-protocol/mcp-transport-and-memory-read-contract.en.md"
+    relationship: normative
+  - path: "08-bmcp-protocol/protocol-index.md"
+    relationship: reference
+  - path: "08-bmcp-protocol/protocol-index.zh-CN.md"
+    relationship: reference
+  - path: "docs/en/08-bmcp-protocol/version-lifecycle-state-machine.md"
+    relationship: normative
+  - path: "docs/zh-CN/08-bmcp-protocol/version-lifecycle-state-machine.md"
+    relationship: normative
+  - path: "docs/en/08-bmcp-protocol/protocol-index.md"
+    relationship: reference
+  - path: "docs/zh-CN/08-bmcp-protocol/protocol-index.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-1014/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-1014/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-1014/session-evidence.md"
+    relationship: evidence
+implementation:
+  status: NOT_APPLICABLE
+  summary: "Pure-Arch BMCP protocol policy, validator, workflow, and specification update; zero crates/** or Rust changes."
+  files_changed: []
+  tests:
+    - "Local check_bilingual_docs.py, check_source_revision_pointers.py, check_document_management.py, check_repository_hygiene.py, pure_arch_guard.py, check_version_release_policy.py, canonical_validator.py --verify-coverage, 08-bmcp-protocol conformance unittest (zero-skip)."
+session_evidence:
+  - role: "Worker session for Batch-154 (#3323) AID-2027-1014 provenance registration."
+    issue_refs:
+      - "#1868"
+    implementing_ai_session: "c_21a50912ef07367a"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-1014/prompt-v1.md"
+    executed_prompt_sha256: "b97cc64fbfbd553c2e5651d882f763d17238ec1ddf48f2a28f118c4ee6be1bf1"
+    executed_prompt_bytes: 1229
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-1014/session-evidence.md"
+prompt_file: "14-ai-development/work-items/AID-2027-1014/prompt-v1.md"
+prompt_sha256: "b97cc64fbfbd553c2e5651d882f763d17238ec1ddf48f2a28f118c4ee6be1bf1"
+prompt_bytes: 1229
+prompt_file_blob_sha: "90a74afbacf4bdd14c0a0ca4553982b5d6b6bd33"
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "c_21a50912ef07367a"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-1014/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-1014/prompt-v1.md"
+  blocker_reason: "Remote CI completion and Owner acceptance remain pending."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

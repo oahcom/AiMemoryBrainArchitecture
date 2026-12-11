@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve()
 H_ROOT = ROOT.parents[3]
 sys.path.insert(0, str(H_ROOT / "validators"))
 
-from provider_outcome_validator import (  # noqa: E402
+from canonical_validator import (  # noqa: E402
     AuthorityChecks,
     DuplicateJSONKey,
     _candidate_digest_and_preimage,
@@ -107,11 +107,11 @@ class ProviderOutcomeValidatorUnitTests(unittest.TestCase):
 
 
     def test_10_validator_is_pinned_to_unified_1_2_14(self):
-        self.assertEqual(SCHEMA_ARTIFACT_REVISION, "1.2.14")
+        self.assertEqual(SCHEMA_ARTIFACT_REVISION, "1.2.17")
         self.assertEqual(WIRE_SCHEMA_VERSION, "1.3.0")
-        schema_path = H_ROOT / "schemas" / "bmcp.coc-jf10-unified-1.2.14.schema.json"
+        schema_path = H_ROOT / "schemas" / "bmcp.coc-jf10-unified-1.2.17.schema.json"
         schema = json.loads(schema_path.read_text(encoding="utf-8"))
-        self.assertTrue(schema["$id"].endswith("/1.2.14"))
+        self.assertTrue(schema["$id"].endswith("/1.2.17"))
         provider_branch = next(
             branch for branch in schema["oneOf"]
             if any(part.get("properties", {}).get("message_type", {}).get("const") == "C_PROVIDER_OUTCOME_RECORDED"
@@ -224,7 +224,7 @@ class ProviderOutcomeValidatorUnitTests(unittest.TestCase):
         self.assertTrue(_semantic_errors(missing_not_invoked_proof))
 
     def test_14_wire_mapping_does_not_accept_legacy_participant_intent_alias(self):
-        from provider_outcome_validator import WIRE_TO_C
+        from canonical_validator import WIRE_TO_C
         self.assertNotIn("participant_intent_ref", WIRE_TO_C)
         self.assertEqual(WIRE_TO_C["coc_participant_intent_ref"], "COCParticipantIntentRef")
         self.assertEqual(WIRE_TO_C["c_submit_outcome_digest"], "payload_digest")
@@ -297,7 +297,7 @@ class ProviderOutcomeValidatorUnitTests(unittest.TestCase):
             "verify_storage_resolution_proof": lambda wire, record: True,
         }
         checks = AuthorityChecks(**callbacks)
-        with patch("provider_outcome_validator._schema_errors", return_value=[]), patch("provider_outcome_validator._semantic_errors", return_value=[]), patch("provider_outcome_validator._candidate_digest_and_preimage", return_value=(digest, b"test-preimage")):
+        with patch("canonical_validator._schema_errors", return_value=[]), patch("canonical_validator._semantic_errors", return_value=[]), patch("canonical_validator._candidate_digest_and_preimage", return_value=(digest, b"test-preimage")):
             result = validate_provider_outcome(envelope, c_object, envelope_schema, c_schema, checks)
         self.assertEqual(result["status"], "VALID", result)
         self.assertEqual(result["errors"], [])
@@ -334,7 +334,7 @@ class ProviderOutcomeValidatorUnitTests(unittest.TestCase):
             "verify_currentness": lambda wire, record: True,
         }
         checks = AuthorityChecks(**callbacks)
-        with patch("provider_outcome_validator._schema_errors", return_value=[]), patch("provider_outcome_validator._semantic_errors", return_value=[]), patch("provider_outcome_validator._candidate_digest_and_preimage", return_value=(digest, b"test-preimage")):
+        with patch("canonical_validator._schema_errors", return_value=[]), patch("canonical_validator._semantic_errors", return_value=[]), patch("canonical_validator._candidate_digest_and_preimage", return_value=(digest, b"test-preimage")):
             result = validate_provider_outcome(envelope, c_object, envelope_schema, c_schema, checks)
         self.assertEqual(result["status"], "UNKNOWN")
         self.assertEqual(len(result["unknown"]), 3)
@@ -347,12 +347,12 @@ class ProviderOutcomeValidatorUnitTests(unittest.TestCase):
     def test_19_exact_current_bundle_and_owner_authority_seams(self):
         fixture_dir = ROOT.parent / "fixtures"
         c_schema = json.loads((fixture_dir / "c-submit-outcome-1.0.1.schema.json").read_text(encoding="utf-8"))
-        h_schema = json.loads((H_ROOT / "schemas" / "bmcp.coc-jf10-unified-1.2.14.schema.json").read_text(encoding="utf-8"))
+        h_schema = json.loads((H_ROOT / "schemas" / "bmcp.coc-jf10-unified-1.2.17.schema.json").read_text(encoding="utf-8"))
         self.assertEqual(c_schema["$id"], "urn:aimba:schema:c-submit-outcome:1.0.1")
-        self.assertEqual(h_schema["$defs"]["commonEnvelope"]["properties"]["schema_artifact_revision"]["const"], "1.2.14")
-        self.assertEqual(SCHEMA_ARTIFACT_REVISION, "1.2.14")
+        self.assertEqual(h_schema["$defs"]["commonEnvelope"]["properties"]["schema_artifact_revision"]["const"], "1.2.17")
+        self.assertEqual(SCHEMA_ARTIFACT_REVISION, "1.2.17")
         self.assertEqual(WIRE_SCHEMA_VERSION, "1.3.0")
-        from provider_outcome_validator import C_OBJECT_SCHEMA_URI, C_PROFILE_ID, BMCP_SCHEMA_URI, AuthorityChecks
+        from canonical_validator import C_OBJECT_SCHEMA_URI, C_PROFILE_ID, BMCP_SCHEMA_URI, AuthorityChecks
         self.assertEqual(C_OBJECT_SCHEMA_URI, "urn:aimba:schema:c-submit-outcome:1.0.1")
         self.assertEqual(BMCP_SCHEMA_URI, h_schema["$id"])
         self.assertEqual(C_PROFILE_ID, "AIMBA-C-CRYPTO-1.0")
@@ -450,7 +450,7 @@ class ProviderOutcomeValidatorUnitTests(unittest.TestCase):
 
 
     def test_26_full_path_rejects_every_present_duplicated_wire_field_mutation(self):
-        from provider_outcome_validator import WIRE_TO_C
+        from canonical_validator import WIRE_TO_C
         envelope, c_object, envelope_schema, c_object_schema, checks = self._full_validator_fixture()
         present = [
             (wire_name, object_name)
@@ -485,7 +485,7 @@ class ProviderOutcomeValidatorUnitTests(unittest.TestCase):
         self.assertIn("C payload_digest mismatch", result["errors"])
 
     def test_28_full_path_rejects_c_sequence_namespace_mismatch(self):
-        from provider_outcome_validator import _candidate_digest_and_preimage
+        from canonical_validator import _candidate_digest_and_preimage
         envelope, c_object, envelope_schema, c_object_schema, checks = self._full_validator_fixture()
         c_object["sequence_namespace_ref"] = "C/sequencer/attacker"
         digest, _ = _candidate_digest_and_preimage(c_object)
@@ -540,7 +540,7 @@ class ProviderOutcomeValidatorUnitTests(unittest.TestCase):
         self.assertIn("Storage resolution proof / same-GID authority verification contradiction", result["errors"])
 
     def test_32_c_p0_projection_covers_every_member_except_derived_digest_and_signature(self):
-        from provider_outcome_validator import _p0, _candidate_digest_and_preimage
+        from canonical_validator import _p0, _candidate_digest_and_preimage
 
         envelope, c_object, envelope_schema, c_object_schema, checks = self._full_validator_fixture()
         p0 = _p0(c_object)
@@ -551,7 +551,7 @@ class ProviderOutcomeValidatorUnitTests(unittest.TestCase):
 
 
     def test_32_every_present_c_p0_member_is_bound_by_schema_semantics_or_digest(self):
-        from provider_outcome_validator import _p0, WIRE_TO_C
+        from canonical_validator import _p0, WIRE_TO_C
         envelope, c_object, envelope_schema, c_object_schema, checks = self._full_validator_fixture()
         p0_fields = list(_p0(c_object))
         self.assertGreaterEqual(len(p0_fields), 60)
@@ -588,7 +588,7 @@ class ProviderOutcomeValidatorUnitTests(unittest.TestCase):
                 self.assertEqual(result["status"], "INVALID", result)
 
     def test_33_not_invoked_without_coc_intent_is_valid_only_with_explicit_absence_reason(self):
-        from provider_outcome_validator import _candidate_digest_and_preimage
+        from canonical_validator import _candidate_digest_and_preimage
         envelope, c_object, envelope_schema, c_object_schema, checks = self._full_validator_fixture()
         c_object["Outcome"] = "NOT_INVOKED"
         c_object["SideEffectStatus"] = "PROVEN_NONE"

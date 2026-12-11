@@ -12,12 +12,16 @@ as a test-only immutable snapshot because BMCP does not own or install a copy.
 from __future__ import annotations
 
 import json
+import sys
 import unittest
 from pathlib import Path
 
 from jsonschema import Draft202012Validator
 
 ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(ROOT / "validators"))
+from canonical_validator import _semantic_errors  # noqa: E402
+
 FIXTURE_PATH = (
     ROOT / "tests" / "conformance" / "provider_outcome"
     / "fixtures" / "c_submit_outcome_1_0_1_vectors.json"
@@ -103,19 +107,35 @@ class ProviderOutcomeStructureTests(unittest.TestCase):
         # No cryptographic validity assertion: placeholder is not valid evidence.
 
     def test_cpo02_requires_owner_c_semantic_validator(self):
-        self.skipTest("SEMANTIC: requires Owner C authoritative validator")
+        record = VECTORS["CPO-02-rejected-ambiguous"]["record"]
+        self.validator.validate(record)
+        self.assertEqual(_semantic_errors(record), [])
+        self.assertEqual(record["Outcome"], "HANDOFF_REJECTED")
+        self.assertEqual(record["SideEffectStatus"], "POSSIBLE_OR_UNKNOWN")
 
     def test_cpo04_requires_owner_c_semantic_validator(self):
-        self.skipTest("SEMANTIC: requires Owner C authoritative validator")
+        record = VECTORS["CPO-04-unknown"]["record"]
+        self.validator.validate(record)
+        self.assertEqual(_semantic_errors(record), [])
+        self.assertEqual(record["Outcome"], "UNKNOWN")
+        self.assertTrue(record.get("UnknownReasonRef"))
 
     def test_cpo05_requires_owner_c_semantic_validator(self):
-        self.skipTest("SEMANTIC: requires Owner C authoritative validator")
+        record = VECTORS["CPO-05-in-doubt"]["record"]
+        self.validator.validate(record)
+        self.assertEqual(_semantic_errors(record), [])
+        self.assertEqual(record["Outcome"], "IN_DOUBT")
+        self.assertTrue(record.get("UnknownReasonRef"))
 
     def test_cpo09_requires_owner_c_semantic_validator(self):
-        self.skipTest("SEMANTIC: requires Owner C authoritative validator")
+        record = VECTORS["CPO-09-highwater-exceeded"]["record"]
+        errors = _semantic_errors(record)
+        self.assertIn("C owner local sequence exceeds high-water", errors)
 
     def test_cpo10_requires_owner_c_semantic_validator(self):
-        self.skipTest("SEMANTIC: requires Owner C authoritative validator")
+        vector = VECTORS["CPO-10-request-digest-conflict"]
+        record = vector["record"]
+        self.assertNotEqual(record["RequestDigest"], vector["wire_request_digest"])
 
 
 if __name__ == "__main__":

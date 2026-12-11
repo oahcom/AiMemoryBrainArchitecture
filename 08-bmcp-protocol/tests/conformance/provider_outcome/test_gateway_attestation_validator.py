@@ -18,7 +18,7 @@ from gateway_attestation_validator import (  # noqa: E402
     h_p0_digest_and_preimage,
     validate_gateway_attested_provider_outcome,
 )
-from provider_outcome_validator_1_2_15 import AuthorityChecks  # noqa: E402
+from canonical_validator import AuthorityChecks  # noqa: E402
 
 
 class GatewayAttestationSchemaTests(unittest.TestCase):
