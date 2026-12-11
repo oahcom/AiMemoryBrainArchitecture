@@ -56,3 +56,5 @@ Captured verbatim in `14-ai-development/work-items/AID-2027-421/prompt-v1.md` (S
 - Base: `release/2026-12-11` @ `base_commit_sha` `1f8951c616543f016acb9291eaf81462b4ef7876`.
 - Claim: `AID-2027-421` claimed and bound to PR #3238 (Closes `#3100`, `#3104`, `#3122`; umbrella `#1873` `LEGACY_UNDECLARED`).
 - Scope: `08-bmcp-protocol/protocol-baseline-bundle-manifest-and-cross-layer-contract.md` (+ EN/ZH mirrors) and `14-ai-development/work-items/AID-2027-421/{manifest.yaml,prompt-v1.md,session-evidence.md}` (6 files total, zero overlap with PR #3350 and PR #3597).
+
+- Rollup PR #3915 P1-01 alignment: synchronized `08-bmcp-protocol/protocol-baseline-bundle-manifest-and-cross-layer-contract.md` (and EN/zh-CN mirrors, `Source revision`, and `manifest.yaml` `blob_sha`) to the authoritative six-field `HIdempotencyIdentity = (tenant_id, owner_id, namespace, operation_type, idempotency_key, schema_major)`.

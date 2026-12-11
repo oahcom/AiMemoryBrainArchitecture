@@ -35,7 +35,7 @@ evidence:
 documentation:
   - path: "08-bmcp-protocol/protocol-baseline-bundle-manifest-and-cross-layer-contract.md"
     relationship: design
-    blob_sha: "0d0801f076112dfeeefca5a4b5c0d8b536699ad2"
+    blob_sha: "06a68271cf342dd9aa35c63f5fd766ff75c6b005"
   - path: "docs/en/08-bmcp-protocol/protocol-baseline-bundle-manifest-and-cross-layer-contract.md"
     relationship: design
   - path: "docs/zh-CN/08-bmcp-protocol/protocol-baseline-bundle-manifest-and-cross-layer-contract.md"
