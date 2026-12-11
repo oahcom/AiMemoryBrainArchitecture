@@ -11,6 +11,7 @@ import os
 from pathlib import Path
 import subprocess
 import sys
+import time
 from typing import Any, Mapping, Protocol, Sequence
 import urllib.error
 import urllib.request
@@ -309,27 +310,36 @@ class GitHubRestTransport:
             check=False,
         )
         if check_proc.returncode != 0:
-            fetch_cmd = ["git"]
+            fetch_env = os.environ.copy()
             if self._token:
                 basic_auth = base64.b64encode(
                     f"x-access-token:{self._token}".encode("utf-8")
                 ).decode("ascii")
-                fetch_cmd.extend(
-                    ["-c", f"http.https://github.com/.extraheader=AUTHORIZATION: basic {basic_auth}"]
+                fetch_env["GIT_CONFIG_COUNT"] = "1"
+                fetch_env["GIT_CONFIG_KEY_0"] = "http.https://github.com/.extraheader"
+                fetch_env["GIT_CONFIG_VALUE_0"] = f"AUTHORIZATION: basic {basic_auth}"
+            fetch_cmd = ["git", "fetch", "--no-tags", "--depth=2", "origin", target_sha]
+            retry_delays = (1.0, 2.0)
+            fetch_proc: subprocess.CompletedProcess[str] | None = None
+            for attempt in range(len(retry_delays) + 1):
+                fetch_proc = subprocess.run(
+                    fetch_cmd,
+                    cwd=self._repo_dir,
+                    env=fetch_env,
+                    text=True,
+                    capture_output=True,
+                    check=False,
                 )
-            fetch_cmd.extend(["fetch", "--no-tags", "--depth=2", "origin", target_sha])
-            fetch_proc = subprocess.run(
-                fetch_cmd,
-                cwd=self._repo_dir,
-                text=True,
-                capture_output=True,
-                check=False,
-            )
-            if fetch_proc.returncode != 0:
+                if fetch_proc.returncode == 0:
+                    break
+                if attempt < len(retry_delays):
+                    time.sleep(retry_delays[attempt])
+            if fetch_proc is None or fetch_proc.returncode != 0:
+                rc = fetch_proc.returncode if fetch_proc is not None else -1
+                stderr = fetch_proc.stderr.strip() if fetch_proc is not None else ""
                 raise AutomergeError(
                     "PATCH_ID_COMPUTE_FAILED",
-                    f"git fetch failed for merge commit {target_sha} (rc={fetch_proc.returncode}): "
-                    f"{fetch_proc.stderr.strip()}",
+                    f"git fetch failed for merge commit {target_sha} (rc={rc}): {stderr}",
                 )
         try:
             return compute_commit_patch_id(target_sha, repo_dir=self._repo_dir)
@@ -660,33 +670,36 @@ def execute_serial_automerge(
             f"Merge API did not return a valid 40-char merge_commit_sha: {merge_resp!r}",
         )
 
-    expected_patch_id = transport.compute_expected_patch_id(
-        repo,
-        pr_number,
-        base_sha=base_sha,
-        head_sha=verified_head_sha,
-        merge_commit_sha=merge_commit_sha,
-    )
-
-    receipt = sign_fast_track_receipt(
-        secret=hmac_secret,
-        repo=repo,
-        base_branch=base_branch,
-        pr_number=pr_number,
-        head_sha=verified_head_sha,
-        merge_commit_sha=merge_commit_sha,
-        expected_patch_id=expected_patch_id,
-        worker_session_id=worker_session_id,
-        required_owners=required_owners,
-        acks=acks,
-        automerge_actor_id=automerge_actor_id,
-        issued_at=issued_at_str,
-        expires_at=expires_at_str,
-    )
-
     receipt_ref = build_receipt_ref(pr_number, verified_head_sha)
     commit_message = f"fast-track receipt PR #{pr_number} ({verified_head_sha[:12]})"
+    expected_patch_id: str | None = None
+    receipt: FastTrackReceipt | None = None
+    failed_stage = "compute_expected_patch_id"
     try:
+        expected_patch_id = transport.compute_expected_patch_id(
+            repo,
+            pr_number,
+            base_sha=base_sha,
+            head_sha=verified_head_sha,
+            merge_commit_sha=merge_commit_sha,
+        )
+        failed_stage = "sign_fast_track_receipt"
+        receipt = sign_fast_track_receipt(
+            secret=hmac_secret,
+            repo=repo,
+            base_branch=base_branch,
+            pr_number=pr_number,
+            head_sha=verified_head_sha,
+            merge_commit_sha=merge_commit_sha,
+            expected_patch_id=expected_patch_id,
+            worker_session_id=worker_session_id,
+            required_owners=required_owners,
+            acks=acks,
+            automerge_actor_id=automerge_actor_id,
+            issued_at=issued_at_str,
+            expires_at=expires_at_str,
+        )
+        failed_stage = "persist_receipt_ref"
         receipt_commit_sha = transport.persist_receipt_ref(
             repo,
             ref_name=receipt_ref,
@@ -696,6 +709,7 @@ def execute_serial_automerge(
     except Exception as exc:  # noqa: BLE001 - fail-closed with compensation manifest.
         compensation_manifest = {
             "status": "MERGE_SUCCEEDED_RECEIPT_PERSIST_FAILED",
+            "failed_stage": failed_stage,
             "idempotent_backfill_supported": True,
             "repo": repo,
             "pr_number": pr_number,
@@ -703,14 +717,18 @@ def execute_serial_automerge(
             "head_sha": verified_head_sha,
             "merge_commit_sha": merge_commit_sha,
             "expected_patch_id": expected_patch_id,
+            "worker_session_id": worker_session_id,
+            "automerge_actor_id": automerge_actor_id,
+            "issued_at": issued_at_str,
+            "expires_at": expires_at_str,
             "receipt_ref": receipt_ref,
             "commit_message": commit_message,
-            "receipt_payload_sha256": receipt.payload_sha256,
-            "receipt": receipt.to_dict(),
+            "receipt_payload_sha256": receipt.payload_sha256 if receipt is not None else None,
+            "receipt": receipt.to_dict() if receipt is not None else None,
             "error": str(exc),
         }
         raise ReceiptPersistenceError(
-            f"PR #{pr_number} merged as {merge_commit_sha} but persisting {receipt_ref} failed: {exc}",
+            f"PR #{pr_number} merged as {merge_commit_sha} but post-merge {failed_stage} for {receipt_ref} failed: {exc}",
             compensation_manifest=compensation_manifest,
         ) from exc
 

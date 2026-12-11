@@ -325,8 +325,10 @@ class SubprocessGitClient:
     def compute_patch_id(self, commit_sha: str) -> str:
         try:
             return compute_commit_patch_id(commit_sha, repo_dir=self.repo_dir)
-        except ValueError:
-            return ""
+        except ValueError as exc:
+            raise TrainVerificationIncompleteError(
+                f"Failed to compute patch-id for commit {commit_sha}: {exc}"
+            ) from exc
 
 
 class TrainCommitVerifier:

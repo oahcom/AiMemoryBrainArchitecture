@@ -66,6 +66,7 @@ class MockFastTrackTransport:
         merge_response: dict | None = None,
         merge_error: Exception | None = None,
         persist_error: Exception | None = None,
+        patch_id_error: Exception | None = None,
         patch_id: str = "d" * 40,
         receipt_commit_sha: str = "e" * 40,
     ) -> None:
@@ -74,6 +75,7 @@ class MockFastTrackTransport:
         self.merge_response = merge_response or {"merged": True, "sha": "f" * 40}
         self.merge_error = merge_error
         self.persist_error = persist_error
+        self.patch_id_error = patch_id_error
         self.patch_id = patch_id
         self.receipt_commit_sha = receipt_commit_sha
         self.merge_calls: list[dict] = []
@@ -116,6 +118,8 @@ class MockFastTrackTransport:
         head_sha: str,
         merge_commit_sha: str | None = None,
     ) -> str:
+        if self.patch_id_error is not None:
+            raise self.patch_id_error
         return self.patch_id
 
     def persist_receipt_ref(
@@ -658,6 +662,114 @@ class SerialAutomergeEngineTest(unittest.TestCase):
             self.assertIn(ctx_name, REQUIRED_CI_CHECKS)
         self.assertIn("Session Evidence", REQUIRED_CI_CHECKS)
         self.assertIn("enforce-release-base", REQUIRED_CI_CHECKS)
+
+    def test_r2_p0_2_post_merge_patch_id_failure_raises_compensation_manifest(self) -> None:
+        transport = MockFastTrackTransport(
+            pr=self._base_pr(),
+            check_runs=_all_green_checks(),
+            merge_response={"merged": True, "sha": self.MERGE_SHA},
+            patch_id_error=AutomergeError("GIT_DIFF_FAILED", "merge commit not yet visible"),
+        )
+        now = datetime(2026, 12, 10, 15, 0, 0, tzinfo=timezone.utc)
+        with self.assertRaises(ReceiptPersistenceError) as ctx:
+            execute_serial_automerge(
+                transport=transport,
+                repo=self.REPO,
+                pr_number=self.PR_NUMBER,
+                verdict=self._base_verdict(),
+                hmac_secret=self.SECRET,
+                worker_session_id="worker-3858",
+                automerge_actor_id="41898282",
+                now=now,
+            )
+        manifest = ctx.exception.compensation_manifest
+        self.assertEqual(manifest["status"], "MERGE_SUCCEEDED_RECEIPT_PERSIST_FAILED")
+        self.assertEqual(manifest["failed_stage"], "compute_expected_patch_id")
+        self.assertTrue(manifest["idempotent_backfill_supported"])
+        self.assertEqual(manifest["merge_commit_sha"], self.MERGE_SHA)
+        self.assertIsNone(manifest["expected_patch_id"])
+        self.assertIsNone(manifest["receipt"])
+
+    def test_r2_p1_6_and_p2_1_compute_expected_patch_id_fetches_missing_object_with_env_auth_and_retries(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            remote = Path(td, "remote.git")
+            work = Path(td, "work")
+            local = Path(td, "local")
+            subprocess.run(["git", "init", "--bare", "-q", str(remote)], check=True)
+            subprocess.run(["git", "clone", "-q", str(remote), str(work)], check=True)
+            subprocess.run(["git", "-C", str(work), "config", "user.email", "t@example.com"], check=True)
+            subprocess.run(["git", "-C", str(work), "config", "user.name", "T"], check=True)
+            Path(work, "a.txt").write_text("one\n", encoding="utf-8")
+            subprocess.run(["git", "-C", str(work), "add", "-A"], check=True)
+            subprocess.run(["git", "-C", str(work), "commit", "-q", "-m", "c1"], check=True)
+            subprocess.run(["git", "-C", str(work), "push", "-q", "origin", "HEAD:refs/heads/main"], check=True)
+
+            # Clone local BEFORE commit c2 exists so local lacks c2.
+            subprocess.run(["git", "clone", "-q", str(remote), str(local)], check=True)
+
+            # Push c2 to remote.
+            Path(work, "a.txt").write_text("two\n", encoding="utf-8")
+            subprocess.run(["git", "-C", str(work), "commit", "-q", "-am", "c2"], check=True)
+            c2_sha = subprocess.run(
+                ["git", "-C", str(work), "rev-parse", "HEAD"],
+                check=True,
+                text=True,
+                capture_output=True,
+            ).stdout.strip()
+            subprocess.run(["git", "-C", str(work), "push", "-q", "origin", "HEAD:refs/heads/main"], check=True)
+            expected = SubprocessGitClient(repo_dir=str(work)).compute_patch_id(c2_sha)
+
+            transport = GitHubRestTransport(token="ghs_secret_token_123", repo_dir=str(local))
+            real_run = subprocess.run
+            fetch_calls: list[tuple[list[str], dict[str, str] | None]] = []
+            attempts = {"fetch": 0}
+
+            def spy_run(cmd, *args, **kwargs):
+                if len(cmd) >= 4 and cmd[0] == "git" and "fetch" in cmd:
+                    attempts["fetch"] += 1
+                    fetch_calls.append((list(cmd), kwargs.get("env")))
+                    if attempts["fetch"] == 1:
+                        return subprocess.CompletedProcess(cmd, 1, stdout="", stderr="transient network error")
+                return real_run(cmd, *args, **kwargs)
+
+            with mock.patch("scripts.ci.fast_track.serial_automerge_engine.subprocess.run", side_effect=spy_run), mock.patch(
+                "scripts.ci.fast_track.serial_automerge_engine.time.sleep"
+            ) as mock_sleep:
+                got = transport.compute_expected_patch_id(
+                    self.REPO,
+                    self.PR_NUMBER,
+                    base_sha="0" * 40,
+                    head_sha="1" * 40,
+                    merge_commit_sha=c2_sha,
+                )
+            self.assertEqual(got, expected)
+            self.assertEqual(attempts["fetch"], 2)
+            mock_sleep.assert_called_once_with(1.0)
+            for cmd, env in fetch_calls:
+                # P2-1: token must NEVER appear on command line, only in GIT_CONFIG_* env.
+                self.assertNotIn("-c", cmd)
+                self.assertFalse(any("ghs_secret_token_123" in part for part in cmd))
+                self.assertIsNotNone(env)
+                self.assertEqual(env.get("GIT_CONFIG_COUNT"), "1")
+                self.assertEqual(env.get("GIT_CONFIG_KEY_0"), "http.https://github.com/.extraheader")
+                self.assertTrue(str(env.get("GIT_CONFIG_VALUE_0", "")).startswith("AUTHORIZATION: basic "))
+
+            # Exhausted fetch retries raise AutomergeError("PATCH_ID_COMPUTE_FAILED").
+            missing_sha = "9" * 40
+            with mock.patch(
+                "scripts.ci.fast_track.serial_automerge_engine.subprocess.run",
+                return_value=subprocess.CompletedProcess(["git"], 1, stdout="", stderr="not found"),
+            ), mock.patch("scripts.ci.fast_track.serial_automerge_engine.time.sleep") as mock_sleep2:
+                with self.assertRaises(AutomergeError) as err_ctx:
+                    transport.compute_expected_patch_id(
+                        self.REPO,
+                        self.PR_NUMBER,
+                        base_sha="0" * 40,
+                        head_sha="1" * 40,
+                        merge_commit_sha=missing_sha,
+                    )
+            self.assertEqual(err_ctx.exception.code, "PATCH_ID_COMPUTE_FAILED")
+            self.assertEqual(mock_sleep2.call_count, 2)
 
 
 if __name__ == "__main__":

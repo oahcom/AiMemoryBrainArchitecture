@@ -625,17 +625,17 @@ def _load_ratchet_context_from_github(
     head_sha: str,
     changed_files: Sequence[Mapping[str, Any]],
 ) -> dict[str, Any]:
-    """Build ratchet context from governed sources, never from PR free text (P1-3).
+    """Build ratchet context strictly from protected base_sha sources (P1-1 / P1-3).
 
     Precedence: `.governance/session-ratchet.yaml` strictly at the protected
-    `base_sha` (never from untrusted PR `head_sha`), else the
-    `session-evidence.md` files this PR touches (`implementing_ai_session`
-    lines). `allowed_roles_by_owner` only ever comes from the governed YAML; the
-    evidence fallback keeps the validator's documented default role set.
+    `base_sha` (never from untrusted PR `head_sha`), else existing governed
+    `session-evidence.md` files at `base_sha`. If neither exists on `base_sha`,
+    fail closed instead of trusting PR `head_sha` self-attestation.
     """
     if not isinstance(base_sha, str) or not _SHA40_RE.match(base_sha.strip()):
         raise GitHubContextError("invalid_or_missing_base_sha")
-    governed = _fetch_governed_ratchet_context(repo, token, base_sha.strip())
+    clean_base = base_sha.strip()
+    governed = _fetch_governed_ratchet_context(repo, token, clean_base)
     if governed is not None:
         return governed
 
@@ -648,13 +648,15 @@ def _load_ratchet_context_from_github(
             continue
         contents_url = (
             f"https://api.github.com/repos/{repo}/contents/"
-            f"{quote(filename)}?ref={head_sha}"
+            f"{quote(filename)}?ref={clean_base}"
         )
         try:
             evidence = _github_api_get_text(
                 contents_url, token, "application/vnd.github.raw"
             )
         except urllib.error.HTTPError as exc:
+            if exc.code == 404:
+                continue
             raise GitHubContextError(
                 f"session_evidence_fetch_failed:{filename}:HTTP_{exc.code}"
             ) from exc
@@ -662,6 +664,9 @@ def _load_ratchet_context_from_github(
             cleaned = session.strip()
             if cleaned and cleaned.lower() not in {s.lower() for s in producer_sessions}:
                 producer_sessions.append(cleaned)
+
+    if not producer_sessions:
+        raise GitHubContextError("missing_governed_session_ratchet_on_base")
 
     return {
         "worker_session_id": producer_sessions[0] if producer_sessions else None,
@@ -730,7 +735,6 @@ def _enrich_comments_minimized_via_graphql(
         if node_id not in minimized_by_id:
             raise GitHubContextError(f"graphql_comment_minimized_missing_node:{node_id}")
         enriched[idx]["is_minimized"] = minimized_by_id[node_id]
-        enriched[idx]["isMinimized"] = minimized_by_id[node_id]
     return enriched
 
 
@@ -875,11 +879,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     token = os.environ.get("GITHUB_TOKEN", "")
     context_error: str | None = None
     force_nonzero = False
+    pr_num = args.pr_number
     if args.input_json:
         with open(args.input_json, "r", encoding="utf-8") as fh:
             data = json.load(fh)
     else:
-        pr_num = args.pr_number
         if not pr_num and os.environ.get("GITHUB_EVENT_PATH"):
             with open(os.environ["GITHUB_EVENT_PATH"], "r", encoding="utf-8") as fh:
                 ev = json.load(fh)
@@ -911,7 +915,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     if context_error is not None:
         _emit_fallback_verdict(
             repo=args.repo,
-            pr_number=args.pr_number,
+            pr_number=pr_num,
             failures=[context_error],
             output_json=args.output_json,
             output_markdown=args.output_markdown,
@@ -970,6 +974,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     if path_failures:
         verdict["failures"] = sorted(set(verdict["failures"]) | set(path_failures))
         verdict["eligible"] = False
+        verdict["fast_track_eligible"] = False
         verdict["fast_track_status"] = STATUS_FALLBACK
 
     markdown = render_status_markdown(verdict)

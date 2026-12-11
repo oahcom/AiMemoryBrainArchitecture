@@ -9,6 +9,7 @@ import unittest
 import yaml
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
+OWNER_ACK_WF = REPO_ROOT / ".github" / "workflows" / "fast-track-owner-ack.yml"
 AUTOMERGE_WF = REPO_ROOT / ".github" / "workflows" / "fast-track-automerge.yml"
 TRAIN_VERIFY_WF = REPO_ROOT / ".github" / "workflows" / "fast-track-train-verify.yml"
 
@@ -29,7 +30,7 @@ def _iter_steps(workflow: dict) -> list[dict]:
 
 class TestFastTrackWorkflowsSecurity(unittest.TestCase):
     def test_no_shell_interpolation_and_no_persisted_credentials(self) -> None:
-        for wf_path in (AUTOMERGE_WF, TRAIN_VERIFY_WF):
+        for wf_path in (OWNER_ACK_WF, AUTOMERGE_WF, TRAIN_VERIFY_WF):
             wf = yaml.safe_load(wf_path.read_text(encoding="utf-8"))
             steps = _iter_steps(wf)
             checkout_count = 0
@@ -67,6 +68,26 @@ class TestFastTrackWorkflowsSecurity(unittest.TestCase):
         self.assertEqual(download_steps[0]["with"].get("name"), "fast-track-owner-ack-verdict")
         self.assertEqual(download_steps[0]["with"].get("run-id"), "${{ inputs.ack_run_id }}")
 
+        # P0-1: workflow run metadata must be verified before downloading artifact.
+        verify_indices = [
+            idx
+            for idx, s in enumerate(steps)
+            if s.get("name") == "Verify Owner ACK workflow run metadata"
+        ]
+        download_indices = [
+            idx
+            for idx, s in enumerate(steps)
+            if str(s.get("uses") or "").startswith("actions/download-artifact@")
+        ]
+        self.assertEqual(len(verify_indices), 1)
+        self.assertLess(verify_indices[0], download_indices[0])
+        verify_run = str(steps[verify_indices[0]].get("run") or "")
+        self.assertIn("/actions/runs/", verify_run)
+        self.assertIn(".github/workflows/fast-track-owner-ack.yml", verify_run)
+        self.assertIn('"completed"', verify_run)
+        self.assertIn('"success"', verify_run)
+        self.assertIn("repository", verify_run)
+
     def test_train_verify_workflow_fail_closed_fetch_bootstrap_and_gate(self) -> None:
         raw = TRAIN_VERIFY_WF.read_text(encoding="utf-8")
         wf = yaml.safe_load(raw)
@@ -74,11 +95,27 @@ class TestFastTrackWorkflowsSecurity(unittest.TestCase):
         self.assertIn("ls-remote --exit-code", raw)
         self.assertIn("verifier_on_base", raw)
         self.assertIn("train_gate_bootstrap", raw)
+        # P2-1: git auth passed via GIT_CONFIG_COUNT env vars, not CLI -c.
+        self.assertIn("GIT_CONFIG_COUNT", raw)
+        self.assertNotIn("git -c http.https://github.com/.extraheader=", raw)
+        # P1-2: explicit fetch of base and head refs.
+        self.assertIn("refs/remotes/origin/${BASE_REF}", raw)
+        self.assertIn("refs/remotes/origin/${HEAD_REF}", raw)
 
         steps = _iter_steps(wf)
         gate_steps = [s for s in steps if s.get("id") == "train_gate"]
         self.assertEqual(len(gate_steps), 1)
         self.assertIn("--fail-on-strict", gate_steps[0].get("run", ""))
+
+        bootstrap_steps = [s for s in steps if s.get("id") == "train_gate_bootstrap"]
+        self.assertEqual(len(bootstrap_steps), 1)
+        self.assertIn("exit 1", bootstrap_steps[0].get("run", ""))
+
+        upload_steps = [
+            s for s in steps if str(s.get("uses") or "").startswith("actions/upload-artifact@")
+        ]
+        self.assertEqual(len(upload_steps), 1)
+        self.assertEqual(upload_steps[0].get("if"), "always()")
 
 
 if __name__ == "__main__":

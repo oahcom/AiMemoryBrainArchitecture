@@ -5,6 +5,7 @@ from __future__ import annotations
 import unittest
 import json
 from pathlib import Path
+from unittest import mock
 
 from scripts.ci.fast_track.path_owner_resolver import (
     ChangedFile,
@@ -61,7 +62,7 @@ class TestPathOwnerResolver(unittest.TestCase):
             ("09-security-governance/policy.md", ("I",)),
             ("10-storage-consistency/wal.md", ("D",)),
             ("14-ai-development/workflow.md", ("A",)),
-            (".github/workflows/ci.yml", ("A",)),
+            (".github/workflows/ci.yml", ("A", "I")),
             ("scripts/tools/check.py", ("A",)),
             ("tests/unit/sample.py", ("A",)),
             (".governance/rules.md", ("I",)),
@@ -212,6 +213,33 @@ class TestPathOwnerResolver(unittest.TestCase):
         # Bilateral keywords from release-owners.json (Owner I) trigger overlay.
         res_kw = resolve_owners_for_changes(["03-memory-brain/retention_policy.md"])
         self.assertEqual(res_kw.required_owners, ("D", "I"))
+
+    def test_r2_p1_5_ci_workflow_and_script_security_overlay_adds_i(self) -> None:
+        for ci_path in (
+            ".github/workflows/ci.yml",
+            "scripts/ci/check_guard.py",
+            "tests/ci/test_guard.py",
+        ):
+            res = resolve_owners_for_changes([ci_path])
+            self.assertEqual(res.required_owners, ("A", "I"), msg=ci_path)
+            self.assertIn("ci_workflow_and_script_security", res.triggered_overlays)
+
+        # Non-CI scripts/tests remain Owner A only.
+        for non_ci_path in ("scripts/tools/check.py", "tests/unit/sample.py"):
+            res = resolve_owners_for_changes([non_ci_path])
+            self.assertEqual(res.required_owners, ("A",), msg=non_ci_path)
+
+    def test_r2_p1_5_longest_prefix_matching_supports_distinct_subdirs(self) -> None:
+        custom_map = dict(DIRECTORY_TO_OWNER)
+        custom_map["scripts/security"] = "I"
+        with mock.patch(
+            "scripts.ci.fast_track.path_owner_resolver.DIRECTORY_TO_OWNER",
+            custom_map,
+        ):
+            res_sec = resolve_owners_for_changes(["scripts/security/audit.py"])
+            self.assertEqual(res_sec.required_owners, ("I",))
+            res_tools = resolve_owners_for_changes(["scripts/tools/check.py"])
+            self.assertEqual(res_tools.required_owners, ("A",))
 
 
 if __name__ == "__main__":

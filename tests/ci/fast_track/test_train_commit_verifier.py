@@ -680,5 +680,21 @@ class SubprocessGitClientReceiptRefTest(unittest.TestCase):
             self.assertIsNone(client.read_receipt_ref(ref_name))
             self.assertIsNone(client.read_receipt_ref(build_receipt_ref(902, self.HEAD_SHA)))
 
+    def test_r2_p1_4_compute_patch_id_value_error_raises_incomplete(self) -> None:
+        with tempfile.TemporaryDirectory() as repo:
+            self._init_repo(repo)
+            with open(f"{repo}/a.txt", "w", encoding="utf-8") as fh:
+                fh.write("one\n")
+            self._git(repo, "add", "-A")
+            self._git(repo, "commit", "-q", "-m", "c1")
+            commit = self._git(repo, "rev-parse", "HEAD").strip()
+            client = SubprocessGitClient(repo_dir=repo)
+            with mock.patch(
+                "scripts.ci.fast_track.train_commit_verifier.compute_commit_patch_id",
+                side_effect=ValueError("malformed patch-id output"),
+            ):
+                with self.assertRaises(TrainVerificationIncompleteError):
+                    client.compute_patch_id(commit)
+
 if __name__ == "__main__":
     unittest.main()

@@ -29,11 +29,18 @@ jobs:
       - name: Fetch fast-track receipt refs
         env:
           GITHUB_TOKEN: ${{ github.token }}
+          BASE_REF: ${{ github.base_ref }}
+          HEAD_REF: ${{ github.head_ref }}
         run: |
           set -euo pipefail
-          AUTH_HEADER="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)"
-          if git -c "http.https://github.com/.extraheader=$AUTH_HEADER" ls-remote --exit-code --refs origin "refs/fast-track/receipts/*" >/dev/null 2>&1; then
-            git -c "http.https://github.com/.extraheader=$AUTH_HEADER" fetch origin "+refs/fast-track/receipts/*:refs/fast-track/receipts/*"
+          export GIT_CONFIG_COUNT=1
+          export GIT_CONFIG_KEY_0="http.https://github.com/.extraheader"
+          export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)"
+          git fetch --no-tags origin \
+            "+refs/heads/${BASE_REF}:refs/remotes/origin/${BASE_REF}" \
+            "+refs/heads/${HEAD_REF}:refs/remotes/origin/${HEAD_REF}"
+          if git ls-remote --exit-code --refs origin "refs/fast-track/receipts/*" >/dev/null 2>&1; then
+            git fetch origin "+refs/fast-track/receipts/*:refs/fast-track/receipts/*"
           else
             rc=$?
             if [ "$rc" -eq 2 ]; then
@@ -130,11 +137,14 @@ jobs:
             echo "strict_pr_count=0"
             echo "requires_strict_owner_review=true"
           } >> "$GITHUB_OUTPUT"
+          echo "Bootstrap fallback requires strict owner review; failing closed." >&2
+          exit 1
         env:
           BASE_REF: ${{ github.base_ref }}
           HEAD_REF: ${{ github.head_ref }}
 
       - name: Upload release train audit manifest
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: fast-track-train-manifest

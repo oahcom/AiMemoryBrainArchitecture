@@ -89,15 +89,15 @@ def _load_release_owners_ssot(
                 if norm.startswith(locale_prefix):
                     norm = norm[len(locale_prefix) :]
                     break
-            top_segment = norm.split("/", 1)[0]
-            if not top_segment:
+            norm = norm.strip("/")
+            if not norm:
                 continue
-            existing = ssot_dir_to_owner.get(top_segment)
+            existing = ssot_dir_to_owner.get(norm)
             if existing is not None and existing != owner_id:
                 raise PathResolutionError(
-                    f"Conflicting SSOT owners for '{top_segment}': {existing} vs {owner_id}."
+                    f"Conflicting SSOT owners for '{norm}': {existing} vs {owner_id}."
                 )
-            ssot_dir_to_owner[top_segment] = owner_id
+            ssot_dir_to_owner[norm] = owner_id
 
         for kw in entry.get("bilateral_path_keywords") or ():
             if isinstance(kw, str) and kw.strip() and kw.strip() not in bilateral_keywords:
@@ -129,6 +129,11 @@ HIGH_RISK_OVERLAY_RULES: tuple[tuple[str, re.Pattern[str], frozenset[str]], ...]
             r"(?:^|[/._-])(fast[-_]?track|session[-_]?identity|ratchet|receipt)(?:$|[/._-])",
             re.IGNORECASE,
         ),
+        frozenset({"I"}),
+    ),
+    (
+        "ci_workflow_and_script_security",
+        re.compile(r"^(?:\.github/workflows/|scripts/ci/|tests/ci/)"),
         frozenset({"I"}),
     ),
     *(
@@ -230,8 +235,15 @@ def _resolve_base_layer_owner(norm_path: str) -> str:
             f"Unmapped root-level path '{norm_path}': must reside under a mapped layer A-I."
         )
 
-    if top_segment in DIRECTORY_TO_OWNER and top_segment not in ROOT_FILE_OWNERS:
-        return DIRECTORY_TO_OWNER[top_segment]
+    best_prefix: str | None = None
+    for prefix in DIRECTORY_TO_OWNER:
+        if prefix in ROOT_FILE_OWNERS:
+            continue
+        if effective_path == prefix or effective_path.startswith(f"{prefix}/"):
+            if best_prefix is None or len(prefix) > len(best_prefix):
+                best_prefix = prefix
+    if best_prefix is not None:
+        return DIRECTORY_TO_OWNER[best_prefix]
 
     raise PathResolutionError(
         f"Unmapped path '{norm_path}': top segment '{top_segment}' is not in "

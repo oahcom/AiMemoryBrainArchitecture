@@ -221,7 +221,7 @@ class TestOwnerAckValidatorP1Fixes(unittest.TestCase):
                 urllib.error.HTTPError("u", 404, "Not Found", None, None),
                 evidence,
             ],
-        ):
+        ) as mocked_get:
             ctx = _load_ratchet_context_from_github(
                 REPO,
                 "token",
@@ -231,10 +231,34 @@ class TestOwnerAckValidatorP1Fixes(unittest.TestCase):
                     {"filename": "14-ai-development/work-items/AID-2027-501/session-evidence.md"}
                 ],
             )
+        self.assertEqual(mocked_get.call_count, 2)
+        for call in mocked_get.call_args_list:
+            self.assertIn(f"ref={BASE_SHA}", call[0][0])
+            self.assertNotIn(f"ref={HEAD_SHA}", call[0][0])
         self.assertEqual(ctx["worker_session_id"], UUID_WORKER)
         self.assertEqual(ctx["author_session_id"], UUID_AUTHOR)
         self.assertIsNone(ctx["committer_session_id"])
         self.assertEqual(ctx["allowed_roles_by_owner"], {})
+
+    def test_r2_p1_1_missing_ratchet_and_base_evidence_fails_closed(self) -> None:
+        with mock.patch(
+            "scripts.ci.fast_track.owner_ack_validator._github_api_get_text",
+            side_effect=urllib.error.HTTPError("u", 404, "Not Found", None, None),
+        ) as mocked_get:
+            with self.assertRaises(GitHubContextError) as exc_ctx:
+                _load_ratchet_context_from_github(
+                    REPO,
+                    "token",
+                    base_sha=BASE_SHA,
+                    head_sha=HEAD_SHA,
+                    changed_files=[
+                        {"filename": "14-ai-development/work-items/AID-2027-501/session-evidence.md"}
+                    ],
+                )
+        self.assertIn("missing_governed_session_ratchet_on_base", str(exc_ctx.exception))
+        for call in mocked_get.call_args_list:
+            self.assertIn(f"ref={BASE_SHA}", call[0][0])
+            self.assertNotIn(f"ref={HEAD_SHA}", call[0][0])
 
     def test_p1_3_cli_passes_allowed_roles_by_owner(self) -> None:
         ack_body = _make_ack_comment_body(
@@ -539,7 +563,121 @@ class TestOwnerAckValidatorP1Fixes(unittest.TestCase):
             ctx = _load_context_from_github(REPO, PR_NUMBER, "token")
         self.assertEqual(ctx["base_branch"], BASE_BRANCH)
         self.assertTrue(ctx["comments"][0]["is_minimized"])
-        self.assertTrue(ctx["comments"][0]["isMinimized"])
+        self.assertNotIn("isMinimized", ctx["comments"][0])
+
+    def test_r2_p1_6_graphql_enrichment_fail_closed_paths(self) -> None:
+        ack_body = _make_ack_comment_body(
+            owner="A",
+            owner_login="oahcom",
+            owner_session_id=UUID_OWNER_A,
+        )
+        base_routes = [
+            ("/commits/", _commit_payload(), ""),
+            ("contents/.governance/session-ratchet.yaml", f"worker_session_id: {UUID_WORKER}\n", ""),
+            (f"/pulls/{PR_NUMBER}/files?per_page=100", json.dumps([{"filename": "00-governance/a.md"}]), ""),
+            (f"/pulls/{PR_NUMBER}/reviews?per_page=100", "[]", ""),
+            (f"/pulls/{PR_NUMBER}", _pr_payload(1), ""),
+        ]
+        # 1. GraphQL non-empty errors fails closed.
+        routes_err = [
+            *base_routes[:-1],
+            (
+                f"/issues/{PR_NUMBER}/comments?per_page=100",
+                json.dumps([{"node_id": "IC_1", "user": {"login": "oahcom"}, "created_at": ACK_TS, "body": ack_body}]),
+                "",
+            ),
+            ("/graphql", json.dumps({"data": {"nodes": []}, "errors": [{"message": "forbidden"}]}), ""),
+            base_routes[-1],
+        ]
+        with mock.patch(
+            "scripts.ci.fast_track.owner_ack_validator.urllib.request.urlopen",
+            side_effect=_fake_urlopen(routes_err),
+        ):
+            with self.assertRaises(GitHubContextError) as exc_err:
+                _load_context_from_github(REPO, PR_NUMBER, "token")
+        self.assertIn("graphql_comment_minimized_lookup_failed", str(exc_err.exception))
+
+        # 2. GraphQL missing node (null entry) fails closed.
+        routes_missing_node = [
+            *base_routes[:-1],
+            (
+                f"/issues/{PR_NUMBER}/comments?per_page=100",
+                json.dumps([{"node_id": "IC_1", "user": {"login": "oahcom"}, "created_at": ACK_TS, "body": ack_body}]),
+                "",
+            ),
+            ("/graphql", json.dumps({"data": {"nodes": [None]}}), ""),
+            base_routes[-1],
+        ]
+        with mock.patch(
+            "scripts.ci.fast_track.owner_ack_validator.urllib.request.urlopen",
+            side_effect=_fake_urlopen(routes_missing_node),
+        ):
+            with self.assertRaises(GitHubContextError) as exc_node:
+                _load_context_from_github(REPO, PR_NUMBER, "token")
+        self.assertIn("graphql_comment_minimized_missing_node:IC_1", str(exc_node.exception))
+
+        # 3. Comment missing node_id fails closed.
+        routes_no_id = [
+            *base_routes[:-1],
+            (
+                f"/issues/{PR_NUMBER}/comments?per_page=100",
+                json.dumps([{"user": {"login": "oahcom"}, "created_at": ACK_TS, "body": ack_body}]),
+                "",
+            ),
+            base_routes[-1],
+        ]
+        with mock.patch(
+            "scripts.ci.fast_track.owner_ack_validator.urllib.request.urlopen",
+            side_effect=_fake_urlopen(routes_no_id),
+        ):
+            with self.assertRaises(GitHubContextError) as exc_no_id:
+                _load_context_from_github(REPO, PR_NUMBER, "token")
+        self.assertIn("node_id", str(exc_no_id.exception))
+
+    def test_r2_p1_3_context_error_uses_resolved_pr_num_and_path_failure_clears_fast_track_eligible(self) -> None:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            event_path = os.path.join(tmpdir, "event.json")
+            with open(event_path, "w", encoding="utf-8") as fh:
+                json.dump({"pull_request": {"number": PR_NUMBER}}, fh)
+            out_err = os.path.join(tmpdir, "ctx_err.json")
+            with mock.patch.dict(
+                os.environ,
+                {"GITHUB_TOKEN": "tok", "GITHUB_REPOSITORY": REPO, "GITHUB_EVENT_PATH": event_path},
+                clear=False,
+            ), mock.patch(
+                "scripts.ci.fast_track.owner_ack_validator._load_context_from_github",
+                side_effect=GitHubContextError("boom"),
+            ):
+                rc = cli_main(["--strict", "--output-json", out_err])
+            self.assertEqual(rc, 1)
+            with open(out_err, "r", encoding="utf-8") as fh:
+                v_err = json.load(fh)
+            self.assertEqual(v_err["pr_number"], PR_NUMBER)
+
+            # Unmapped path must set both eligible=False and fast_track_eligible=False.
+            in_path = os.path.join(tmpdir, "unmapped.json")
+            out_path = os.path.join(tmpdir, "unmapped_out.json")
+            payload = {
+                "repo": REPO,
+                "pr_number": PR_NUMBER,
+                "base_branch": BASE_BRANCH,
+                "head_sha": HEAD_SHA,
+                "head_commit_timestamp": HEAD_TS,
+                "pr_author": "oahcom",
+                "pr_labels": ["fast-track"],
+                "changed_files": [{"filename": "README.md"}],
+                "reviews": [],
+                "comments": [],
+                "ratchet_context": {"worker_session_id": UUID_WORKER},
+            }
+            with open(in_path, "w", encoding="utf-8") as fh:
+                json.dump(payload, fh)
+            rc_path = cli_main(["--input-json", in_path, "--output-json", out_path, "--strict"])
+            self.assertEqual(rc_path, 1)
+            with open(out_path, "r", encoding="utf-8") as fh:
+                v_path = json.load(fh)
+            self.assertFalse(v_path["eligible"])
+            self.assertFalse(v_path["fast_track_eligible"])
 
     def test_p1_9_cli_strict_missing_args_and_http_url_errors_fail_closed(self) -> None:
         with tempfile.TemporaryDirectory() as tmpdir:
