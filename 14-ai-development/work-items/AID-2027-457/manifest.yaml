@@ -32,8 +32,12 @@ scope:
     - "14-ai-development/work-items/AID-2027-457/manifest.yaml"
     - "14-ai-development/work-items/AID-2027-457/prompt-v1.md"
     - "14-ai-development/work-items/AID-2027-457/session-evidence.md"
-  out_of_scope: ["crates/**", "14-ai-development/work-items/INDEX.md", "All pre-existing baseline files touched by open PRs (deferred for post-merge folding)"]
-  acceptance_criteria: ["Strictly 6 exclusive new files (zero collision); 1:1:1 trilingual heading & RFC 2119 parity with exact source_revision pin; all local validators EXIT=0."]
+  out_of_scope:
+    - crates/**
+    - 14-ai-development/work-items/INDEX.md
+    - All pre-existing baseline files touched by open PRs (deferred for post-merge folding)
+  acceptance_criteria:
+    - Strictly 6 exclusive new files (zero collision); 1:1:1 trilingual heading & RFC 2119 parity with exact source_revision pin; all local validators EXIT=0.
 evidence:
   record: "14-ai-development/work-items/AID-2027-457/session-evidence.md"
   prompt: "14-ai-development/work-items/AID-2027-457/prompt-v1.md"
@@ -62,7 +66,8 @@ implementation:
   status: NOT_APPLICABLE
   summary: "Stage 1 pure-architecture specification only; no runtime code or crates/** changes."
   files_changed: []
-  tests: ["Architecture/runtime tests: NOT RUN; rust-impl-out-of-scope"]
+  tests:
+    - 'Architecture/runtime tests: NOT RUN; rust-impl-out-of-scope'
 review:
   required: true
   status: PENDING
