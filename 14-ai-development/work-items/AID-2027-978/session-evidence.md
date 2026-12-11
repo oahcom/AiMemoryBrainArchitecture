@@ -54,7 +54,7 @@ document_metadata:
 
 ## Session identity
 - Implementing AI session: `NOT_EXPOSED_BY_PLATFORM`
-- Session reference status: `NOT_RECORDED`
+- Session reference status: `NOT_AVAILABLE` — the platform did not expose the implementing session identity, so no session UUID is available to record.
 
 ## Work item and frozen baseline
 - Work Item ID: `AID-2027-978`
