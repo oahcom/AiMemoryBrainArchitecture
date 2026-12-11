@@ -15,6 +15,7 @@ date: "2026-12-10"
 repository: oahcom/AiMemoryBrainArchitecture
 pull_request: 3681
 base_branch: release/2026-12-11
+base_commit_sha: 7f2da211c037c83510501eeecd507e78a28eded0
 scope:
   objective: "Anchor PR #3259 and close residual #1191 Option C Runtime cache-key and MemoryReadPort projection isolation gap for Issue #3101."
   in_scope:
