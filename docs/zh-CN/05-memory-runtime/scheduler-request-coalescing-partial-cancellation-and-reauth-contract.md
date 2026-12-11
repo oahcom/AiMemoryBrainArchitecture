@@ -29,7 +29,7 @@ document_metadata:
       archival_reason: null
       archival_reference: null
   authority:
-    canonical_status: Candidate
+    canonical_status: Non-Canonical
     canonical_scope: "Normative design contract for scheduler authorization-safe coalescing, reference-counted partial cancellation, and dual re-authorization (Issue #3738 / Wave SR24-02)"
     canonical_scope_id: "memory-runtime/scheduler-coalescing-partial-cancel-reauth"
     canonical_scope_keywords:
