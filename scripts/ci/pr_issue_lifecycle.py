@@ -7,7 +7,8 @@ from urllib import error as urlerr, parse as urlparse, request as urlreq
 REF_RE = re.compile(r"(?i)\b(?P<kw>closes?|fixes?|resolves?|refs?)\s*:?[ \t]+(?P<refs>#[1-9][0-9]*(?:[ \t]*,[ \t]*#[1-9][0-9]*|[ \t]+#[1-9][0-9]*)*)")
 FENCE_RE = re.compile(r"^[ \t]{0,3}(`{3,}|~{3,})")
 FENCE_CLOSE_RE = re.compile(r"^[ \t]{0,3}(`{3,}|~{3,})[ \t]*$")
-INLINE_RE = re.compile(r"(`+).*?\1", re.S)
+INLINE_RE = re.compile(r"(`+)(.*?)\1", re.S)
+INLINE_ISSUE_NUM_RE = re.compile(r"^#[1-9][0-9]*$")
 HTML_COMMENT_RE = re.compile(r"<!--.*?-->", re.S)
 BLOCKQUOTE_RE = re.compile(r"^(?:[ \t]{0,3}>[ \t]?)*")
 NONPARA_RE = re.compile(r"^[ ]{0,3}(?:#{1,6}(?:[ \t]+|$)|(?:\*[ \t]*){3,}$|(?:-[ \t]*){3,}$|(?:_[ \t]*){3,}$)")
@@ -58,7 +59,11 @@ def _without_code(body: str) -> str:
             continue
         para[depth] = not (is_blank or bool(NONPARA_RE.match(content)))
         kept.append(content if depth else line)
-    return HTML_COMMENT_RE.sub("", INLINE_RE.sub("", "\n".join(kept)))
+    stripped_inline = INLINE_RE.sub(
+        lambda m: m.group(2) if INLINE_ISSUE_NUM_RE.fullmatch(m.group(2)) else "",
+        "\n".join(kept),
+    )
+    return HTML_COMMENT_RE.sub("", stripped_inline)
 
 def parse_issue_reference_details(body: str) -> tuple[tuple[int, bool], ...]:
     if not isinstance(body, str):
@@ -256,13 +261,18 @@ def _sync_push(client: GitHubIssueClient, payload: Mapping[str, object], branch:
             base_ok = (pr_base == "main" or pr_base.startswith("release/")) if branch == "main" else (pr_base == branch)
             if _is_pr_merged(pr) and base_ok and str(pr.get("merge_commit_sha") or (pr.get("head") or {}).get("sha") or "").lower() in pushed:
                 prs[int(pr["number"])] = pr
-    updated, exempted = [], 0
-    for pr in prs.values():
+    updated, exempted, failures = [], 0, []
+    for pr_num, pr in prs.items():
         try:
             updated.extend(LifecycleSyncEngine(client).sync(event_from_payload({"action": "closed", "pull_request": pr}, stage, reason or f"Promoted to {branch}", verified_push_branch=branch)))
         except ExemptedPR as exc:
             exempted += 1
             print(str(exc))
+        except ValidationError as exc:
+            failures.append(f"PR #{pr_num}: {exc}")
+    if failures:
+        summary = f"{stage} synchronized to {len(set(updated))} Issue(s) ({exempted} exempted) before failing on {len(failures)} PR(s): " + "; ".join(failures)
+        raise ValidationError(summary)
     return f"{stage} synchronized to {len(set(updated))} Issue(s) ({exempted} exempted)." if prs else f"No qualifying merged PRs for {branch} push; skipped."
 
 def main(argv: Sequence[str] | None = None) -> int:

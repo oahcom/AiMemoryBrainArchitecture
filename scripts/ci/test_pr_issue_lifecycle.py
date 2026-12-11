@@ -147,5 +147,36 @@ class LifecycleTestSuite(unittest.TestCase):
         lc.LifecycleSyncEngine(c2).sync(make_event("linked_in_review"))
         self.assertEqual(c2.labels[1] & lc.STATUS_LABELS, {lc.STAGE_LABELS["released_to_main"]})
 
+    def test_backticked_issue_numbers_in_markdown_table_and_fenced_exclusion(self):
+        pr3945_table = (
+            "| PR | Umbrella Issue | Reviewed `head_sha` |\n"
+            "| :--- | :--- | :--- |\n"
+            "| `#3909` | Closes `#3908` | `d6d5199fe4d8d337dc92726c4bbc02aebc74dcbb` |\n"
+            "| `#3899` | Closes `#3898` | `cceea842f38291b8ec89c40ed1fad1da2c6bd633` |\n"
+            "| `#3887` | Closes `#3886` | `4623b0f059bd68093eda6c77cd2b263ed1afa0eb` |\n"
+            "| `#3905` | Closes `#3904` | `51bcaf6cb0a8187cd364cdb73e0d1e32a18e8e27` |\n"
+            "```md\nCloses `#999`\n```\n"
+            "<!-- Closes `#888` -->\n"
+            "`Closes #777`\n"
+        )
+        self.assertEqual(lc.parse_issue_references(pr3945_table), (3908, 3898, 3886, 3904))
+        self.assertEqual(
+            lc.parse_issue_reference_details("Refs `#12`, `#13`; Fixes `#14`"),
+            ((12, False), (13, False), (14, True)),
+        )
+
+    def test_push_batch_continues_valid_prs_and_fails_closed_on_invalid_pr(self):
+        pc = FakeIssueClient()
+        pc.pull_requests = [
+            _pr("No issue reference here", "release/2026-12-12", True, num=201, merge_sha=SHA),
+            _pr("Closes #2", "release/2026-12-12", True, num=202, merge_sha=SHA),
+        ]
+        stderr = io.StringIO()
+        with contextlib.redirect_stderr(stderr):
+            rc = run_main({"ref": "refs/heads/release/2026-12-12", "commits": [{"id": SHA}], "head_commit": {"id": SHA}, "after": SHA}, {"GITHUB_EVENT_NAME": "push", "GITHUB_TOKEN": "t", "GITHUB_REPOSITORY": REPO}, pc)
+        self.assertEqual(rc, 1)
+        self.assertEqual((len(pc.comments[2]), pc.labels[2]), (1, {lc.STAGE_LABELS["integrated_daily_branch"]}))
+        self.assertIn("PR #201:", stderr.getvalue())
+
 if __name__ == "__main__":
     unittest.main()
