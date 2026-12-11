@@ -1,0 +1,86 @@
+---
+document_metadata:
+  domain: ai-development
+  role: work-record
+  steward: NOT_ASSIGNED
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: null
+      decision_date: null
+      approved_version: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference:
+        - "14-ai-development/work-items/AID-2027-1092/manifest.yaml"
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: null
+      last_verification_note: "Worker-session provenance record for PR #3996 (#3958); not Owner approval or remote CI verdict."
+    usage_status: Active
+    modification_status: Modified
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: Non-Canonical
+    canonical_scope: "Informative worker-session provenance for PR #3996 (#3958) and AID-2027-1092."
+    canonical_scope_id: "ai-development/AID-2027-1092-session-evidence"
+    canonical_scope_keywords:
+      - session-evidence
+    canonical_conflict_status: None
+    canonical_conflict_resolution: null
+    normative_status: Informative
+  bilingual_counterpart:
+    en: null
+    zh-CN: null
+---
+# Session Evidence
+
+## Work item
+
+AID-2027-1092 — PR #3996 (Refs `#3958`) on branch `fix/track1-fast-track-owner-ack-workflow-hardening`: fix(fast-track): harden fast-track-owner-ack workflow timeout and env-safe pr_number.
+
+## Session role / use case
+
+AI-assisted Session Evidence provenance registration for PR `#3996` (`Refs #3958`), pinning all 2 changed files and blob SHAs, running local governance/hygiene validators, and binding `AID-2027-1092` in PR `#3996` metadata.
+
+## Session identity
+
+implementing_ai_session: NOT_EXPOSED_BY_PLATFORM
+
+## Actual AI input
+
+Captured verbatim in `14-ai-development/work-items/AID-2027-1092/prompt-v1.md` (SHA-256 `8a17acc1050c2eb258acc617883fd44e39d322f6ccf8dcfe0168440983bb537e`, 226 bytes, blob `02909b879d4b7bd3358a3913fecacdc4db59356d`).
+
+## AI-visible output
+
+- Base: `release/2026-12-12` @ `base_commit_sha` `c72d25639571977d978ce85e9683b10e2ee5b4bd`.
+- Claim: `AID-2027-1092` claimed via `scripts/ci/claim_work_item.py` (A ref + B ledger projection) and bound to PR `#3996` (`Refs #3958`).
+- Pinned changed files (2 files):
+- `.github/workflows/fast-track-owner-ack.yml` (blob `d16d735ba4fe71509fceb66aaf49ab6e5de42965`)
+- `tests/ci/fast_track/test_owner_ack_workflow.py` (blob `6a2ce86bfbc5ae6554a16abfe5f1f30fc9f98516`)
+- Work Item bundle: `14-ai-development/work-items/AID-2027-1092/{manifest.yaml,prompt-v1.md,session-evidence.md}` (zero `crates/**`, zero `INDEX.md` edits).
+
+## Verification boundary
+
+This Work Item covers the 2 PR path(s) and the 3 `AID-2027-1092` Work Item files (5 files total). It does not modify `crates/**` or `14-ai-development/work-items/INDEX.md`.
+
+## Acceptance and authority
+
+Informative provenance record only. Does not constitute Product Owner or Architecture Governance approval, independent review, or merge authorization.
+
+## Final disposition
+
+- Effective timestamp: 2026-12-11T19:16:00Z
+- Related issue(s): `#3958`
+- Disposition: IMPLEMENTED for PR `#3996` and `AID-2027-1092` registration.
+- Reviewer identity: `NOT_ASSIGNED`.
+- Owner approval: `NOT_RECORDED`.

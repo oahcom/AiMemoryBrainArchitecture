@@ -1,0 +1,91 @@
+work_item_id: AID-2027-1092
+title: 'fix(fast-track): harden fast-track-owner-ack workflow timeout and env-safe pr_number'
+class: CI
+risk: UNASSESSED
+risk_rationale: 'Governance and provenance registration for PR #3996 (#3958); zero crates/** changes.'
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: 'User-authorized AI-assisted authoring and provenance registration for PR #3996 (AID-2027-1092).'
+date: '2026-12-11'
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: release/2026-12-12
+base_commit_sha: c72d25639571977d978ce85e9683b10e2ee5b4bd
+pull_request: 3996
+scope:
+  objective: 'Harden .github/workflows/fast-track-owner-ack.yml with env-safe PR_NUMBER binding and bounded timeout-minutes: 15 plus 5 regression unit tests in tests/ci/fast_track/test_owner_ack_workflow.py for PR #3996 (Refs #3958) with 1-to-1 Work Item AID-2027-1092 Session Evidence.'
+  in_scope:
+    - .github/workflows/fast-track-owner-ack.yml
+    - tests/ci/fast_track/test_owner_ack_workflow.py
+    - 14-ai-development/work-items/AID-2027-1092/manifest.yaml
+    - 14-ai-development/work-items/AID-2027-1092/prompt-v1.md
+    - 14-ai-development/work-items/AID-2027-1092/session-evidence.md
+  out_of_scope:
+    - Modifying crates/** or 14-ai-development/work-items/INDEX.md.
+    - Weakening CI gate scripts or assertions.
+  acceptance_criteria:
+    - 'All local governance, hygiene, schema, session identity, and registry validators exit 0 for PR #3996 (AID-2027-1092).'
+evidence:
+  record: 14-ai-development/work-items/AID-2027-1092/session-evidence.md
+  prompt: 14-ai-development/work-items/AID-2027-1092/prompt-v1.md
+  session: 14-ai-development/work-items/AID-2027-1092/session-evidence.md
+  implementation: .github/workflows/fast-track-owner-ack.yml
+documentation:
+  - path: .github/workflows/fast-track-owner-ack.yml
+    relationship: code
+    blob_sha: d16d735ba4fe71509fceb66aaf49ab6e5de42965
+  - path: tests/ci/fast_track/test_owner_ack_workflow.py
+    relationship: code
+    blob_sha: 6a2ce86bfbc5ae6554a16abfe5f1f30fc9f98516
+  - path: 14-ai-development/work-items/AID-2027-1092/manifest.yaml
+    relationship: evidence
+  - path: 14-ai-development/work-items/AID-2027-1092/prompt-v1.md
+    relationship: reference
+  - path: 14-ai-development/work-items/AID-2027-1092/session-evidence.md
+    relationship: evidence
+implementation:
+  status: IMPLEMENTED
+  summary: 'Eliminated shell interpolation of pr_number, added timeout-minutes: 15, added workflow regression tests, and registered AID-2027-1092 provenance bundle.'
+  files_changed:
+    - .github/workflows/fast-track-owner-ack.yml
+    - tests/ci/fast_track/test_owner_ack_workflow.py
+  tests:
+    - python3 scripts/ci/check_repository_hygiene.py
+    - python3 scripts/ci/check_work_item_registry.py --tree HEAD --root .
+    - python3 scripts/ci/check_work_item_manifest_schema.py
+    - python3 scripts/ci/check_session_identity.py
+    - python3 scripts/ci/check_manifest_base_pointers.py
+    - python3 scripts/ci/check_work_item_placeholders.py
+session_evidence:
+  - role: 'Worker session for PR #3996 (#3958) AID-2027-1092 provenance registration.'
+    issue_refs:
+      - '#3958'
+    implementing_ai_session: NOT_EXPOSED_BY_PLATFORM
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-1092/prompt-v1.md
+    executed_prompt_sha256: 8a17acc1050c2eb258acc617883fd44e39d322f6ccf8dcfe0168440983bb537e
+    executed_prompt_bytes: 226
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: 14-ai-development/work-items/AID-2027-1092/session-evidence.md
+prompt_file: 14-ai-development/work-items/AID-2027-1092/prompt-v1.md
+prompt_sha256: 8a17acc1050c2eb258acc617883fd44e39d322f6ccf8dcfe0168440983bb537e
+prompt_bytes: 226
+prompt_file_blob_sha: 02909b879d4b7bd3358a3913fecacdc4db59356d
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_EXPOSED_BY_PLATFORM
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - 14-ai-development/work-items/AID-2027-1092/session-evidence.md
+    - 14-ai-development/work-items/AID-2027-1092/prompt-v1.md
+  blocker_reason: Remote CI completion and Owner acceptance remain pending.
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
