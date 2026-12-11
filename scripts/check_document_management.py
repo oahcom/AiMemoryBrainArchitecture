@@ -63,6 +63,11 @@ from doc_mgmt_archive import (  # noqa: E402
     historical_archive_members as _archive_members,
     is_machine_approval_retirement as _archive_is_machine_approval_retirement,
 )
+from doc_mgmt_bilingual_v4 import (  # noqa: E402
+    PAIRING_MODES as _PAIRING_MODES,
+    validate_bilingual_v4_entry,
+    validate_target_prefix_v4,
+)
 from check_bilingual_docs import (  # noqa: E402
     GitOutputDecodeError,
     NORMATIVE_ROOTS as _BILINGUAL_ROOTS,
@@ -128,7 +133,7 @@ EVIDENCE_ENTRY_KEYS = {
 # in policy section 2 with a reason, not by borrowing another gate's constant.
 GOVERNED_ENTRY = "document_metadata"
 SCHEMA_FILE = "00-governance/architecture-document-metadata.schema.yaml"
-SCHEMA_VERSION = "3"
+SCHEMA_VERSION = "4"
 # The scope registry publishes a version; publishing one and never reading
 # it is the defect this gate keeps finding. A registry written for a
 # different shape must not be interpreted as if it were current.
@@ -300,6 +305,7 @@ APPLICABILITY = {
 # `Full-document` and the narrowing existed only in the reader's assumption.
 SCOPE_TYPES = {"Full-document"}
 VERSION_SCHEMES = {"git", "content-hash"}
+PAIRING_MODES = set(_PAIRING_MODES)
 
 # Unknown keys are errors. A misspelled governance field is otherwise invisible.
 TOP_KEYS = {"domain", "role", "lifecycle", "authority", "bilingual_counterpart", "steward"}
@@ -341,6 +347,8 @@ RESOLUTION_KEYS = {
     "resolution_evidence",
 }
 BILINGUAL_KEYS = {
+    "pairing_mode",
+    "exempt_reason",
     "source",
     "source_absence_reason",
     "en",
@@ -1122,6 +1130,13 @@ def check_document(path: Path, text: str, root: Path | None = None) -> tuple[lis
             meta["bilingual_counterpart"], "bilingual_counterpart", errors
         )
         errors += unknown_keys(counterpart_node, BILINGUAL_KEYS, "bilingual_counterpart")
+        if "pairing_mode" in counterpart_node:
+            _enum(
+                errors,
+                counterpart_node.get("pairing_mode"),
+                PAIRING_MODES,
+                "bilingual_counterpart.pairing_mode",
+            )
 
     # DM-02 closed enumerations.
     domain, role = meta.get("domain"), meta.get("role")
@@ -1625,6 +1640,7 @@ def check_scope_and_relations(root: Path, docs: dict[str, dict]) -> list[str]:
         node = meta.get("bilingual_counterpart")
         if not isinstance(node, dict):
             return []
+        pairing_mode = node.get("pairing_mode")
 
         targets: list[str] = []
         seen: set[str] = set()
@@ -1655,17 +1671,15 @@ def check_scope_and_relations(root: Path, docs: dict[str, dict]) -> list[str]:
                 return
             seen.add(target_rel)
 
-            if expected_prefix is not None:
-                if not target_rel.startswith(expected_prefix):
-                    errors.append(
-                        f"DM-12 {rel}: bilingual_counterpart.{field} must point "
-                        f"under {expected_prefix}, got {target_rel}"
-                    )
-            elif not target_rel.startswith(mirror_prefixes):
-                errors.append(
-                    f"DM-12 {rel}: bilingual_counterpart.mirrors entry must "
-                    f"point under docs/en/ or docs/zh-CN/, got {target_rel}"
-                )
+            validate_target_prefix_v4(
+                rel,
+                field,
+                target_rel,
+                expected_prefix,
+                mirror_prefixes,
+                pairing_mode,
+                errors,
+            )
 
             target_path = root / target_rel
             if target_path.is_symlink() or not target_path.is_file():
@@ -1729,6 +1743,9 @@ def check_scope_and_relations(root: Path, docs: dict[str, dict]) -> list[str]:
 
         own_source = source_of(meta, rel)
         absence_reason = absence_reason_of(meta)
+        validate_bilingual_v4_entry(
+            rel, counterpart, mirror_prefixes, own_source, errors
+        )
 
         if own_source == NO_AUTHORITATIVE_SOURCE:
             if not isinstance(absence_reason, str) or not absence_reason.strip():

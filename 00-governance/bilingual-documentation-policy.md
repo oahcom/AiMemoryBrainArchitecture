@@ -1,3 +1,55 @@
+---
+document_metadata:
+  steward: "A — Principal Integration / Architecture Governance"
+  domain: security-governance
+  role: normative-standard
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: null
+      decision_date: null
+      approved_version:
+        scheme: git
+        value: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Applicable-To-Current-Version
+      evidence_reference:
+        - "00-governance/bilingual-documentation-policy.md"
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: null
+      last_verification_note: "PG1-05 (#3327): Classified under Schema v4 with pairing_mode: embedded."
+    usage_status: Active
+    modification_status: Modified
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: Canonical
+    canonical_scope: "Governance: bilingual architecture documentation policy"
+    canonical_scope_id: "security-governance/bilingual-documentation-policy"
+    canonical_scope_keywords:
+      - bilingual-documentation
+      - gov-doc-001
+      - semantic-parity
+    canonical_conflict_status: None
+    canonical_conflict_resolution: null
+    normative_status: Normative
+  bilingual_counterpart:
+    pairing_mode: embedded
+    exempt_reason: null
+    source: null
+    en: null
+    zh-CN: null
+---
+
 # Bilingual Architecture Documentation Policy / 架构双语文档规范
 
 - Policy ID: GOV-DOC-001

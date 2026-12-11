@@ -25,6 +25,9 @@ document_metadata:
     canonical_status: Non-Canonical
     normative_status: Normative
     canonical_conflict_status: None
+  bilingual_counterpart:
+    pairing_mode: side-by-side
+    zh-CN: "01-system-architecture/ATTENTION-COST-001.zh-CN.md"
 ---
 
 # Attention and Context-Switching Cost Assessment

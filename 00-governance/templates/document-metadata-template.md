@@ -78,6 +78,13 @@ document_metadata:
     canonical_conflict_status: None # REQUIRED
     canonical_conflict_resolution: null
     normative_status: Informative   # REQUIRED
+
+  bilingual_counterpart:
+    pairing_mode: mirror            # mirror | side-by-side | embedded | exempt
+    exempt_reason: null
+    source: null
+    en: null
+    zh-CN: null
 ---
 ```
 

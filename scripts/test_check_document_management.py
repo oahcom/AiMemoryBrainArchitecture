@@ -2484,6 +2484,7 @@ def run_schema_agreement() -> None:
         "authority.canonical_status": gate.CANONICAL_STATUSES,
         "authority.canonical_conflict_status": gate.CONFLICT_STATUSES,
         "authority.normative_status": gate.NORMATIVE_STATUSES,
+        "bilingual_counterpart.pairing_mode": gate.PAIRING_MODES,
     }
 
     def node_at(dotted: str):
@@ -3894,14 +3895,14 @@ def run_schema_fail_closed() -> None:
             return proc.returncode, (proc.stdout + proc.stderr)
 
     # Empty fields: must stop, not silently check nothing.
-    code, out = with_schema('schema_version: "3"\nfields: {}\n')
+    code, out = with_schema('schema_version: "4"\nfields: {}\n')
     record("T33 empty fields stops the gate",
            code != 0 and "no fields mapping" in out or "no longer declares" in out,
            f"  exit {code}: {out.strip()[:160]}")
 
     # Fields without the four dimensions: also must stop.
     code, out = with_schema(
-        'schema_version: "3"\nfields:\n  domain:\n    kind: string\n'
+        'schema_version: "4"\nfields:\n  domain:\n    kind: string\n'
     )
     record("T34 schema missing the four dimensions stops the gate",
            code != 0 and ("no longer declares" in out or "fewer than" in out),
@@ -4277,7 +4278,7 @@ def run_declared_but_unread() -> None:
         root = Path(tmp)
         (root / "00-governance").mkdir()
         (root / gate.SCHEMA_FILE).write_text(
-            src.replace('schema_version: "3"', 'schema_version: "0"'), encoding="utf-8"
+            src.replace('schema_version: "4"', 'schema_version: "0"'), encoding="utf-8"
         )
         try:
             gate.schema(root)
@@ -5347,7 +5348,7 @@ def run_restored_guards() -> None:
     # A schema that keeps all four dimensions and the required leaves, so the
     # run reaches check_schema_keys instead of stopping at "no longer declares".
     mutated = (
-        'schema_version: "3"\n'
+        'schema_version: "4"\n'
         "fields:\n"
         "  domain:\n    kind: NOT_A_KIND\n    required: true\n"
         "  role:\n    kind: string\n    required: true\n"

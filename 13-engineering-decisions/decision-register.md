@@ -15,8 +15,10 @@ document_metadata:
     normative_status: Informative
     canonical_conflict_status: None
   bilingual_counterpart:
+    pairing_mode: side-by-side
+    exempt_reason: null
     source: null
-    en: null
+    en: "13-engineering-decisions/decision-register.en.md"
     zh-CN: null
 ---
 
@@ -269,6 +271,17 @@ ADR-RUN-004：
 ADR-RUN-004 保留其现有 Draft metadata 和 Candidate canonical status。
 
 本登记表不批准任何 RUN 决策。
+
+## 7.2 V3 架构冻结 Owner 裁决（OD-01..OD-04，自动生成）
+
+<!-- BEGIN V3-OD-SSOT-TABLE -->
+| 标识 | 状态 | 分区 | 主题 | 处置 |
+|---|---|---|---|---|
+| OD-01 | `Approved` | A–I / V3 Freeze | 单物理 SQLite 文件与统一写事务（源：`architecture-freeze-v3-contract.en.md` §2） | `INDEX_ONLY` |
+| OD-02 | `Approved` | A–I / V3 Freeze | 两阶段 Forget 与擦除保证（源：`architecture-freeze-v3-contract.en.md` §2） | `INDEX_ONLY` |
+| OD-03 | `Approved` | A–I / V3 Freeze | 缓存策略与校准驱动运行时参数（源：`architecture-freeze-v3-contract.en.md` §2） | `INDEX_ONLY` |
+| OD-04 | `Approved` | A–I / V3 Freeze | Phase 1 时间语义与只读 BMCP（源：`architecture-freeze-v3-contract.en.md` §2） | `INDEX_ONLY` |
+<!-- END V3-OD-SSOT-TABLE -->
 
 ## 8. 阅读与解释限制
 
