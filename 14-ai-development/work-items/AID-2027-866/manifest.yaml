@@ -11,8 +11,8 @@ acceptance_authority: NOT_ASSIGNED
 attribution: "User-authorized Track CJ2 overlap resolution and 1-to-1 Work Item registration for PR #3834."
 date: "2026-12-10"
 repository: oahcom/AiMemoryBrainArchitecture
-base_branch: release/2026-12-10
-base_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
+base_branch: release/2026-12-11
+base_commit_sha: "1f8951c616543f016acb9291eaf81462b4ef7876"
 pull_request: 3834
 scope:
   objective: "fix(ci): harden RT libtest stdout full-transcript parser and arch-gates checkout credentials"
