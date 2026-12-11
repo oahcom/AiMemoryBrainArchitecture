@@ -23,10 +23,10 @@ document_metadata:
 # Global Forget Inventory Completeness, Shadow Consumer Isolation, and Six-Owner Conformance Evidence Contract (SEC17-04)
 
 - Source: [Normative source specification](../../../09-security-governance/global-forget-inventory-completeness-and-cross-owner-evidence-contract.md)
-- Source revision: 4ab2a24b65e6784bf42f5fe09627bd6dfd500858
+- Source revision: 80f4fb92213a666eff3c65d260ac1959928c6ef2
 - Chinese counterpart: [全局遗忘清单完备性、影子消费者隔离与六域跨 Owner 符合性证据契约](../../zh-CN/09-security-governance/global-forget-inventory-completeness-and-cross-owner-evidence-contract.md)
 
-- **Scope & Non-Claims**: Candidate pure-architecture specification (`Draft`) for Issue `#3499` (`SEC17-04`, closing `INT-P0-03` and six-owner `Cross-Module Interface Mapping & Sign-off Matrix` evidence gaps on `release/2026-12-10`). Anchors existing invariants `I-05`, `I-13`, `I-20`, `I-23`, and `I-24`; new invariant IDs (such as `I-25`) MUST NOT be introduced. Does not modify `crates/**` or CI scripts, and does not claim Owner ratification or deployed runtime enforcement.
+- **Scope & Non-Claims**: Candidate pure-architecture specification (`Draft`) for Issue `#3499` (`SEC17-04`, closing `INT-P0-03` and six-owner `Cross-Module Interface Mapping & Sign-off Matrix` evidence gaps on `release/2026-12-10`). Anchors existing invariants `I-05`, `I-13`, `I-20`, `I-23`, and `I-24`; new invariant IDs beyond `I-24` MUST NOT be introduced. Does not modify `crates/**` or CI scripts, and does not claim Owner ratification or deployed runtime enforcement.
 - **Authoritative Owner Boundary (Strictly A–I)**: Lead `Owner I` (Security Governance), co-signatory `Owner A` (System Architecture), co-reviewers `Owner D` (Memory Brain), `Owner E` (Memory Compiler), `Owner F` (Memory Runtime), `Owner G` (Storage/Context), and `Owner H` (BMCP Protocol). Implementations and governance records MUST NOT invent a 10th `Storage Owner`; `Storage` tier durability/sanitization is jointly owned by `Owner G` + `Owner D` + `Owner I`.
 - **Zero-Overlap Partition**: Does not duplicate `SR20-01` (`Owner D` local 10-state `ProducerWork` DLQ) or PR `#3465` (outer 7-domain DSSE envelope). This contract specifies closed-world D/I inventory reconciliation, shadow-consumer admission quarantine, and the six-domain conformance payloads carried inside the DSSE envelope.
 

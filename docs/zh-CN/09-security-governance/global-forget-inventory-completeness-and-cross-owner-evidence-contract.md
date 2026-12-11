@@ -23,10 +23,10 @@ document_metadata:
 # 全局遗忘清单完备性、影子消费者隔离与六域跨 Owner 符合性证据契约（SEC17-04）
 
 - 源规范：[规范性原文](../../../09-security-governance/global-forget-inventory-completeness-and-cross-owner-evidence-contract.md)
-- 源版本：4ab2a24b65e6784bf42f5fe09627bd6dfd500858
+- 源版本：80f4fb92213a666eff3c65d260ac1959928c6ef2
 - 对应英文：[Global Forget Inventory Completeness, Shadow Consumer Isolation, and Six-Owner Conformance Evidence Contract](../../en/09-security-governance/global-forget-inventory-completeness-and-cross-owner-evidence-contract.md)
 
-- **范围与非声明**：针对 Issue `#3499`（`SEC17-04`，闭合 `INT-P0-03` 与六域 `Cross-Module Interface Mapping & Sign-off Matrix` 证据缺口，基线 `release/2026-12-10`）的候选纯架构规范（`Draft`）。严格锚定既有不变量 `I-05`、`I-13`、`I-20`、`I-23` 与 `I-24`，不得（MUST NOT）引入新不变量编号（如 `I-25`）。本规范不修改 `crates/**` 或 CI 脚本，亦不宣称已获 Owner 批准或已部署运行期强制实现。
+- **范围与非声明**：针对 Issue `#3499`（`SEC17-04`，闭合 `INT-P0-03` 与六域 `Cross-Module Interface Mapping & Sign-off Matrix` 证据缺口，基线 `release/2026-12-10`）的候选纯架构规范（`Draft`）。严格锚定既有不变量 `I-05`、`I-13`、`I-20`、`I-23` 与 `I-24`，不得（MUST NOT）在 `I-24` 之外引入新不变量编号。本规范不修改 `crates/**` 或 CI 脚本，亦不宣称已获 Owner 批准或已部署运行期强制实现。
 - **权威 Owner 边界（严格限定 A–I）**：主责 `Owner I`（Security Governance），联合签名 `Owner A`（System Architecture），协审 `Owner D`（Memory Brain）、`Owner E`（Memory Compiler）、`Owner F`（Memory Runtime）、`Owner G`（Storage/Context）与 `Owner H`（BMCP Protocol）。实现与治理记录不得（MUST NOT）虚构第 10 个 `Storage Owner`；`Storage` 层的持久化与清理证据由 `Owner G` + `Owner D` + `Owner I` 联合归属。
 - **零重叠边界**：不重复 `SR20-01`（`Owner D` 本地 10 态 `ProducerWork` DLQ）或 PR `#3465`（外层 7 域 DSSE 信封）。本契约定义 D/I 封闭世界清单对账、影子消费者准入隔离及填充在 DSSE 信封内的六域符合性证据载荷。
 
