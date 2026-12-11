@@ -77,3 +77,21 @@ AI-assisted implementation session (`d9ddba27-44e9-49d7-a53e-f50b940bde6e`) auth
 
 - `#1759` — `LEGACY_UNDECLARED` | `N/A`
 - `#1875` — `LEGACY_UNDECLARED` | `N/A`
+
+## Actual AI input
+
+Frozen worker prompt recorded in `14-ai-development/work-items/AID-2027-1138/prompt-v1.md` (Issue `#1759` / `Refs #1875`: implement deterministic, fail-closed claim record reconciliation policy, CLI, offline unit tests, and workflow wiring without mutating protected refs under ruleset `28372909`).
+
+## Actual AI output
+
+Added `scripts/ci/claim_reconciliation_policy.py` (11L), `scripts/ci/reconcile_work_item_claims.py` (621L), `scripts/ci/test_reconcile_work_item_claims.py` (323L), wired tests into `.github/workflows/work-item-id-claim.yml`, and registered `AID-2027-1138` work-item artifacts.
+
+## Key decisions
+
+- Stored canonical reconciliation policy in `scripts/ci/claim_reconciliation_policy.py` (with optional `--policy <yaml>` override) to satisfy repository hygiene exact-path allowlists without weakening CI.
+- Enforced fail-closed exit code `2` on missing/corrupt authorities or unlisted orphan refs and exit code `1` on PR-to-AID cardinality violations.
+- Never mutates protected `aid-claims/*` refs or `work-item-claims` directly (ruleset `28372909`).
+
+## Human verification and edits
+
+- Ran offline unit tests (`5/5 OK`), bilingual docs check, source revision pointers check, repository hygiene check, test reachability check (`174/174`), manifest parse (`743/743`), manifest schema check (`0` new noncompliance), session identity preflight (`PASS`), prompt-to-commit trace digest check, and live `scripts.governance.session_evidence.validate`.
