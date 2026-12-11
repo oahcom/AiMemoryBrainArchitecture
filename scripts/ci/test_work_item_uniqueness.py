@@ -1008,7 +1008,8 @@ class WorkItemUniquenessTests(unittest.TestCase):
             result = invoke(repo, base, head)
 
             self.assertIncomplete(result)
-            self.assertIn("bootstrap requires explicit authorization", result.stdout)
+            self.assertIn("in-tree ledger bootstrap is retired", result.stdout)
+            self.assertIn("origin/work-item-claims", result.stdout)
 
     def test_missing_base_is_incomplete(self):
         with tempfile.TemporaryDirectory() as temp:

@@ -56,13 +56,18 @@ Rules:
 Every status (``CLAIMED``, ``MERGED``, ``ABANDONED``, ``EXPIRED``) is a permanent
 reservation: a terminal state explains the lifecycle, it never releases the id.
 
-Authoritative ledger mode (``--registry-ref``): the ledger is read from that
-ref instead of the base tree, and a newly introduced id must also carry a
-blocking claim. When the pull request identity is supplied, that claim must
-belong to the candidate's own pull request; ``MERGED`` is never exempted, and
-a claim that was released (``ABANDONED``/``EXPIRED``) is reported separately
-from an id that was never registered. Without the flag the base-tree rule
-above is unchanged.
+Authoritative ledger mode (``--registry-ref``): ``origin/work-item-claims`` is
+the sole long-term out-of-tree authoritative claim ledger, and the unused
+one-time in-tree ledger bootstrap path is formally retired (Issue #2025). The
+ledger is read from ``--registry-ref`` instead of the base tree, a newly
+introduced id must also carry a blocking claim, and a candidate tree may never
+introduce an in-tree claim ledger file. When the pull request identity is
+supplied, that claim must belong to the candidate's own pull request;
+``MERGED`` is never exempted, and a claim that was released
+(``ABANDONED``/``EXPIRED``) is reported separately from an id that was never
+registered. Without the flag the local base-tree mode remains available for
+offline regression fixtures while still rejecting any candidate-supplied
+in-tree ledger.
 
 Exit codes: 0 PASS; 1 VIOLATION; 2 INCOMPLETE.
 """
@@ -446,14 +451,30 @@ def blob_at(commit: str, path: str) -> str | None:
     return None
 
 
-def load_claims(base: str, head: str, registry: str) -> tuple[list[dict], str]:
-    """Read the claim ledger from the target tree.
+def reject_candidate_in_tree_ledger(base: str, head: str, registry: str) -> None:
+    """Fail closed when a candidate introduces an in-tree claim ledger.
 
-    The target tree is the only authoritative source. A candidate may not
-    supply the ledger that decides its own occupancy: if the ledger is absent
-    from the target tree and present in the candidate, the gate is INCOMPLETE
-    and the ledger must be introduced by an explicitly authorized bootstrap
-    before it can block anything. When neither tree has it, the ledger is
+    ``origin/work-item-claims`` (``--registry-ref``) is the sole long-term
+    out-of-tree authoritative claim ledger; one-time in-tree ledger bootstrap
+    is formally retired (Issue #2025).
+    """
+    if blob_at(base, registry) is None and blob_at(head, registry) is not None:
+        raise Incomplete(
+            f"registry {registry} is absent from the target tree {base} "
+            "but present in the candidate; in-tree ledger bootstrap is "
+            "retired — origin/work-item-claims (--registry-ref) is the sole "
+            "authoritative out-of-tree ledger"
+        )
+
+
+def load_claims(base: str, head: str, registry: str) -> tuple[list[dict], str]:
+    """Read the claim ledger from the target tree (offline/legacy mode).
+
+    Production CI uses ``--registry-ref origin/work-item-claims`` as the sole
+    out-of-tree authoritative ledger; one-time in-tree ledger bootstrap is
+    retired (Issue #2025). A candidate may never supply an in-tree ledger: if
+    the ledger is absent from the target tree and present in the candidate, the
+    gate fails closed as INCOMPLETE. When neither tree has it, the ledger is
     empty. An unreadable or malformed ledger is INCOMPLETE.
     """
     text = blob_at(base, registry)
@@ -462,8 +483,9 @@ def load_claims(base: str, head: str, registry: str) -> tuple[list[dict], str]:
         if blob_at(head, registry) is not None:
             raise Incomplete(
                 f"registry {registry} is absent from the target tree {base} "
-                "but present in the candidate; a candidate-supplied ledger is "
-                "not authoritative and bootstrap requires explicit authorization"
+                "but present in the candidate; in-tree ledger bootstrap is "
+                "retired — origin/work-item-claims (--registry-ref) is the "
+                "sole authoritative out-of-tree ledger"
             )
         return [], "absent (no ledger in either tree)"
     try:
@@ -1154,6 +1176,7 @@ def check(
         a_records: dict[str, dict] = {}
         a_problems: list[str] = []
         if registry_ref:
+            reject_candidate_in_tree_ledger(base, head, registry)
             claims, registry_source = load_authoritative_registry(
                 registry_ref, registry
             )
@@ -1453,9 +1476,9 @@ def main(argv: list[str] | None = None) -> int:
         "--registry-ref",
         default=None,
         help=(
-            "authoritative ledger ref (for example origin/work-item-claims); "
-            "when set, the ledger is read from this ref and a newly introduced "
-            "id must carry a blocking claim"
+            "sole authoritative out-of-tree ledger ref (origin/work-item-claims); "
+            "when set, the ledger is read from this ref, in-tree ledger bootstrap "
+            "is rejected, and a newly introduced id must carry a blocking claim"
         ),
     )
     parser.add_argument(
