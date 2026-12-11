@@ -50,9 +50,9 @@ document_metadata:
 # BMCP 版本发布、`CANONICAL_CURRENT` 唯一宣告与 `1.2.17` 校验器对齐契约（`PG6-01`）
 
 - 源规范：[规范性原文](../../../08-bmcp-protocol/bmcp-version-publication-canonical-current-and-validator-parity-contract.md)
-- 源版本：80b0f0e2a9bb98fe4c94cebc2f40935774470a67
+- 源版本：67edcaeb08450051ed550e2cecf487be4abf830a
 - 英文镜像：[BMCP Version Publication, CANONICAL_CURRENT Declaration, and 1.2.17 Validator Parity Contract](../../en/08-bmcp-protocol/bmcp-version-publication-canonical-current-and-validator-parity-contract.md)
-- 状态：`Under-Review` / `Unverified`（面向 Issue `#3628` / `PG6-01` 的纯架构 Stage-1 规范契约；主责 `Owner H`，联合会签 `Owner A, C, D, G, I`；绑定 `I-16`、`I-22`、`I-23`、`I-24`；严禁新增 `I-25`，严禁触碰 `crates/**`）。
+- 状态：`Under-Review` / `Unverified`（面向 Issue `#3628` / `PG6-01` 的纯架构 Stage-1 规范契约；主责 `Owner H`，联合会签 `Owner A, C, D, G, I`；绑定 `I-16`、`I-22`、`I-23`、`I-24`；严格遵循 `I-01..I-24`，严禁触碰 `crates/**`）。
 
 ## 1. 权威来源、版本轴分离与非重叠边界
 
@@ -172,7 +172,7 @@ document_metadata:
   - `08-bmcp-protocol/protocol-index.md`（在 `BMCP-1.2.17-BASELINE-STATUS-01` 与冲突台账 `C-a..C-c` 旁补充 `PG6-01` 契约引用，并启用 `GATE-PG6-01-05` 的 Stage-2 机检）。
   - `08-bmcp-protocol/schema-nonempty-audit.md`（使 L5765-5773 陈旧 `inventory_epoch_ref` 叙述与 `#1999` 闭环及 `PG6-01` 分叉裁决对齐）。
   - `13-engineering-decisions/decision-register.md`（登记 `PG6-01` 版本发布与校验器对齐契约引用）。
-- **显式非声明边界**：本 Stage-1 规范契约**不**宣称 Rust 校验器已完成运行时一致性闭环，**不**宣称 Stage-2 契约指针机检已接入 `check_protocol_index.py`，**不**修改 `crates/**` 或 `version-release-policy.yaml`，**不**引入 `I-25`，且在缺乏正式 `Owner H + Owner A` 双签激活前**不**将 `canonical_current_declaration = NOT_DECLARED` 转为已激活宣告。
+- **显式非声明边界**：本 Stage-1 规范契约**不**宣称 Rust 校验器已完成运行时一致性闭环，**不**宣称 Stage-2 契约指针机检已接入 `check_protocol_index.py`，**不**修改 `crates/**` 或 `version-release-policy.yaml`，且在缺乏正式 `Owner H + Owner A` 双签激活前**不**将 `canonical_current_declaration = NOT_DECLARED` 转为已激活宣告。
 
 ## 8. 一手外部标准参考
 

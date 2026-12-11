@@ -50,9 +50,9 @@ document_metadata:
 # BMCP Version Publication, `CANONICAL_CURRENT` Declaration, and `1.2.17` Validator Parity Contract (`PG6-01`)
 
 - Source: [Normative source specification](../../../08-bmcp-protocol/bmcp-version-publication-canonical-current-and-validator-parity-contract.md)
-- Source revision: 80b0f0e2a9bb98fe4c94cebc2f40935774470a67
+- Source revision: 67edcaeb08450051ed550e2cecf487be4abf830a
 - Chinese counterpart: [BMCP 版本发布、CANONICAL_CURRENT 唯一宣告与 1.2.17 校验器对齐契约](../../zh-CN/08-bmcp-protocol/bmcp-version-publication-canonical-current-and-validator-parity-contract.md)
-- Status: `Under-Review` / `Unverified` (Pure-Architecture Stage-1 Normative Contract for Issue `#3628` / `PG6-01`; Primary Owner `Owner H`, cross-layer co-signers `Owner A, C, D, G, I`; binds to `I-16`, `I-22`, `I-23`, `I-24`; does **not** introduce `I-25`; touches **zero** files under `crates/**`).
+- Status: `Under-Review` / `Unverified` (Pure-Architecture Stage-1 Normative Contract for Issue `#3628` / `PG6-01`; Primary Owner `Owner H`, cross-layer co-signers `Owner A, C, D, G, I`; binds to `I-16`, `I-22`, `I-23`, `I-24`; touches **zero** files under `crates/**`).
 
 ## 1. Authority, Version Axes, and Non-Overlapping Boundaries
 
@@ -172,7 +172,7 @@ document_metadata:
   - `08-bmcp-protocol/protocol-index.md` (link to `PG6-01` contract alongside `BMCP-1.2.17-BASELINE-STATUS-01` and conflict register `C-a..C-c`, enabling Stage-2 machine verification for `GATE-PG6-01-05`).
   - `08-bmcp-protocol/schema-nonempty-audit.md` (reconcile L5765-5773 stale `inventory_epoch_ref` prose with `#1999` closure and `PG6-01` divergence adjudication).
   - `13-engineering-decisions/decision-register.md` (register `PG6-01` publication and validator parity contract reference).
-- **Explicit Non-Claims**: This Stage-1 normative contract does **not** claim runtime Rust validator conformance, does **not** claim Stage-2 contract-pointer CI enforcement is already wired into `check_protocol_index.py`, does **not** mutate `crates/**` or `version-release-policy.yaml`, does **not** introduce `I-25`, and does **not** convert `canonical_current_declaration = NOT_DECLARED` into an active declaration without formal `Owner H + Owner A` dual sign-off.
+- **Explicit Non-Claims**: This Stage-1 normative contract does **not** claim runtime Rust validator conformance, does **not** claim Stage-2 contract-pointer CI enforcement is already wired into `check_protocol_index.py`, does **not** mutate `crates/**` or `version-release-policy.yaml`, and does **not** convert `canonical_current_declaration = NOT_DECLARED` into an active declaration without formal `Owner H + Owner A` dual sign-off.
 
 ## 8. Primary External Standards References
 
