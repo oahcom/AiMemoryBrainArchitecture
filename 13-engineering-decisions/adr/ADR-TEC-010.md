@@ -33,7 +33,7 @@ document_metadata:
 
 采用 Cedar（CNCF/Rust）策略引擎、RFC 8785 JCS/Ed25519、NIST SP 800-88 Rev.2 DEK Crypto-shredding，以及本地校验 + 独立故障域外部 Witness 的双层防回滚；不假设 Windows/Apple 提供通用应用级 NV Counter API。
 
-Phase 1 定义两个不可互相替代、由 Owner I 治理的部署 profile：`LocalHardwareWitness` 是设备本地硬件信任根，位于 `brain.sqlite` 及其备份/恢复域之外，支持 Local-first 离线模式；`CloudExternalWitness` 是独立运营、位于本地主机及其备份/恢复域之外的服务，支持在线/多设备模式。启用云同步的离线运行 MUST 受有限正值配置 `max_offline_witness_sync_lease_ms` 约束，并以绑定硬件信任根的不可回滚单调时钟计量；租约仅由 `CloudExternalWitness` 认证对账签发、续期与撤销。活动 Witness 不可用、损坏、回滚、不完整或不可验证，或租约过期/不可验证时，恢复激活及受影响读写、发布、索引重建和投递 MUST 隔离并 fail-closed。全局 Forget 完成须等待租约持有设备完成对账，或租约到期/撤销。
+Phase 1 定义两个不可互相替代、由 Owner I 治理的部署 profile：`LocalHardwareWitness` 是设备本地硬件信任根，位于 `brain.sqlite` 及其备份/恢复域之外，支持 Local-first 离线模式；`CloudExternalWitness` 是独立运营、位于本地主机及其备份/恢复域之外的服务，支持在线/多设备模式。启用云同步的离线运行 MUST 强制执行 `6981b9e68` 四级 `max_offline_witness_sync_lease_ms` 硬上限（`TIER_1_HW_MONOTONIC_NV <= 86_400_000` ms / `24h`、`TIER_2_HW_KEY_ATTESTED_NO_NV <= 3_600_000` ms / `1h`、`TIER_3_OS_KEYCHAIN_ONLY = 0` ms、`TIER_4_UNTRUSTED_SOFTWARE = 0` ms；Tier 1–2 须满足 `0 < lease <= policy_upper_bound_ms(tier)` 且以绑定硬件信任根的不可回滚单调时钟计量，Tier 3–4 严禁离线租约并 fail-closed）；租约仅由 `CloudExternalWitness` 认证对账签发、续期与撤销。活动 Witness 不可用、损坏、回滚、不完整或不可验证，或租约过期/不可验证时，恢复激活及受影响读写、发布、索引重建和投递 MUST 隔离并 fail-closed。全局 Forget 完成须等待租约持有设备完成对账，或租约到期/撤销。
 
 ## Considered Options
 
