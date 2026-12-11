@@ -1,0 +1,104 @@
+work_item_id: AID-2027-884
+title: 'fix(ci): fail-closed rollup PR work-item claim inheritance'
+class: CI
+risk: UNASSESSED
+risk_rationale: 'Implements Fail-Closed Rollup PR work-item claim inheritance in CI claim/uniqueness checkers with 8 positive/negative TDD tests; zero edits to crates/** or INDEX.md. No human Owner risk assessment is recorded.'
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: 'Governance architecture lead 1-to-1 Work Item registration for PR #3929 targeting release/2026-12-11.'
+date: '2026-12-11'
+repository: oahcom/AiMemoryBrainArchitecture
+pull_request: 3929
+base_branch: release/2026-12-11
+base_commit_sha: "b469602acc90fcf0d2a78b3ac8b3c7c5539f08e2"
+scope:
+  objective: 'Deliver PR #3929 (fix(ci): fail-closed rollup PR work-item claim inheritance) with 1-to-1 Work Item AID-2027-884 traceability.'
+  in_scope:
+    - .github/workflows/document-management.yml
+    - .github/workflows/work-item-id-claim.yml
+    - scripts/ci/check_work_item_claims.py
+    - scripts/ci/check_work_item_uniqueness.py
+    - scripts/ci/test_rollup_work_item_claim_inheritance.py
+    - scripts/ci/work_item_claim_events.py
+    - 14-ai-development/work-items/AID-2027-884/manifest.yaml
+    - 14-ai-development/work-items/AID-2027-884/prompt-v1.md
+    - 14-ai-development/work-items/AID-2027-884/session-evidence.md
+  out_of_scope:
+    - Modifying crates/** or 14-ai-development/work-items/INDEX.md.
+    - Unlocking or merging directly into main.
+  acceptance_criteria:
+    - 'AID-2027-884 has a create-only A claim ref and origin/work-item-claims projection bound to PR #3929.'
+    - All 5 Fail-Closed Rollup inheritance invariants are enforced and verified by unit tests (237/237 PASS) and local validators with 0 self-violations.
+evidence:
+  record: 14-ai-development/work-items/AID-2027-884/session-evidence.md
+  prompt: 14-ai-development/work-items/AID-2027-884/prompt-v1.md
+  session: 14-ai-development/work-items/AID-2027-884/session-evidence.md
+  implementation: scripts/ci/work_item_claim_events.py
+documentation:
+  - path: .github/workflows/document-management.yml
+    relationship: implementation
+  - path: .github/workflows/work-item-id-claim.yml
+    relationship: implementation
+  - path: scripts/ci/check_work_item_claims.py
+    relationship: implementation
+  - path: scripts/ci/check_work_item_uniqueness.py
+    relationship: implementation
+  - path: scripts/ci/test_rollup_work_item_claim_inheritance.py
+    relationship: implementation
+  - path: scripts/ci/work_item_claim_events.py
+    relationship: implementation
+  - path: 14-ai-development/work-items/AID-2027-884/manifest.yaml
+    relationship: evidence
+  - path: 14-ai-development/work-items/AID-2027-884/prompt-v1.md
+    relationship: reference
+  - path: 14-ai-development/work-items/AID-2027-884/session-evidence.md
+    relationship: evidence
+implementation:
+  status: IMPLEMENTED
+  summary: 'Fail-Closed Rollup PR work-item claim inheritance across check_work_item_claims.py, check_work_item_uniqueness.py, work_item_claim_events.py, and CI workflows plus 1-to-1 AID-2027-884 Work Item bundle.'
+  files_changed:
+    - .github/workflows/document-management.yml
+    - .github/workflows/work-item-id-claim.yml
+    - scripts/ci/check_work_item_claims.py
+    - scripts/ci/check_work_item_uniqueness.py
+    - scripts/ci/test_rollup_work_item_claim_inheritance.py
+    - scripts/ci/work_item_claim_events.py
+  tests:
+    - PYTHONPATH=scripts/ci python3 -m unittest scripts/ci/test_rollup_work_item_claim_inheritance.py scripts/ci/test_work_item_claims.py scripts/ci/test_work_item_uniqueness.py scripts/ci/test_work_item_uniqueness_pr_bound.py scripts/ci/test_check_work_item_claims_in_base.py scripts/ci/test_claim_work_item_id.py
+    - python3 scripts/ci/check_work_item_manifest_schema.py --tree HEAD --baseline 14-ai-development/reports/work-item-manifest-ac4-baseline.json
+    - python3 scripts/ci/check_session_identity.py --preflight --base-ref b469602acc90fcf0d2a78b3ac8b3c7c5539f08e2
+    - python3 scripts/ci/check_repository_hygiene.py --base b469602acc90fcf0d2a78b3ac8b3c7c5539f08e2 --head HEAD
+    - python3 scripts/check_bilingual_docs.py
+session_evidence:
+  - role: 'Worker session for PR #3929 and AID-2027-884 registration.'
+    issue_refs: []
+    implementing_ai_session: NOT_AVAILABLE
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-884/prompt-v1.md
+    executed_prompt_sha256: 2bb355e3052a565e9d3aa33dde1c794220088e4069031d737bbe2644b816dca8
+    executed_prompt_bytes: 1114
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: 14-ai-development/work-items/AID-2027-884/session-evidence.md
+prompt_file: 14-ai-development/work-items/AID-2027-884/prompt-v1.md
+prompt_sha256: 2bb355e3052a565e9d3aa33dde1c794220088e4069031d737bbe2644b816dca8
+prompt_bytes: 1114
+prompt_file_blob_sha: 86338a9a90693e82be7a8ad08413e4fc1cef797c
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - 14-ai-development/work-items/AID-2027-884/session-evidence.md
+    - 14-ai-development/work-items/AID-2027-884/prompt-v1.md
+  blocker_reason: Independent cold-start reviews and Owner acceptance are not claimed by this Work Item.
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
