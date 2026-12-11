@@ -23,7 +23,7 @@ document_metadata:
 # Cognitive Memory Six-Dimension Evaluation Benchmark, Dual-Domain Snapshot Hash, and Quality Authority Closure Contract (CM13-06)
 
 - Source: [Source specification](../../../01-system-architecture/cognitive-eval-benchmark-and-dual-domain-snapshot-hash-contract.md)
-- Source revision: d66c7419b8361e1e069e672c296558aa0a6bf729
+- Source revision: 1165c05ebc8628dc0a00c9394b0526392e14443c
 - Chinese counterpart: [Cognitive Memory Six-Dimension Evaluation Benchmark, Dual-Domain Snapshot Hash, and Quality Authority Closure Contract](../../zh-CN/01-system-architecture/cognitive-eval-benchmark-and-dual-domain-snapshot-hash-contract.md)
 
 - **Scope & Non-Claims**: Candidate pure-architecture specification (`Draft`) for Issue `#3346` (`CM13-06` on `release/2026-12-11`, Stage 1 standalone contract under `01-system-architecture` umbrella `#1865`). Covers cognitive memory evaluation benchmarks, dual-domain snapshot hash canonicalization, and top-level quality/authority closure rules. Runtime Rust/eval implementation is migrated out to `oahcom/AiMemoryBrain#25`; this specification MUST NOT modify runtime code crates or CI scripts, and does not claim Owner ratification.

@@ -23,7 +23,7 @@ document_metadata:
 # 认知记忆六维评测基准门禁、双域快照哈希与质量权威规范收口契约（CM13-06）
 
 - 源规范：[源规范原文](../../../01-system-architecture/cognitive-eval-benchmark-and-dual-domain-snapshot-hash-contract.md)
-- Source revision: d66c7419b8361e1e069e672c296558aa0a6bf729
+- Source revision: 1165c05ebc8628dc0a00c9394b0526392e14443c
 - 对应英文：[Cognitive Memory Six-Dimension Evaluation Benchmark, Dual-Domain Snapshot Hash, and Quality Authority Closure Contract](../../en/01-system-architecture/cognitive-eval-benchmark-and-dual-domain-snapshot-hash-contract.md)
 
 - **范围与非声明**：针对 Issue `#3346`（`CM13-06`，基线 `release/2026-12-11`，归属 `01-system-architecture` 伞形议题 `#1865` 下的 Stage 1 独立契约）的候选纯架构规范（`Draft`）。覆盖认知记忆评测基准、双域快照哈希规范化及顶层质量/权威收口规则。原 Rust 实现与评测代码已迁移至 `oahcom/AiMemoryBrain#25`；本规范不得（MUST NOT）修改运行时代码目录或 CI 脚本，亦不宣称已获 Owner 批准。
