@@ -51,6 +51,8 @@ document_metadata:
 - Work Item ID: `AID-2027-472`
 - Issue: `#3741` (`Wave SR24-05`, Owner G)
 - Pull Request: `#3797`
+
+implementing_ai_session: fdec098b-a73d-4abc-a016-d0c8c239330a
 - Base branch: `origin/release/2026-12-10` (`acf223d174a5894b200f029751b61f0e90e15177`)
 
 ## Session role / use case

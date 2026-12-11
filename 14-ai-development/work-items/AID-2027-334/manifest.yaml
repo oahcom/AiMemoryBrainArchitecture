@@ -16,9 +16,27 @@ base_commit_sha: 88ec0983d2d39b085fe346dda07566c610d26a84
 pull_request: 3430
 scope:
   objective: "Sync PR #3430 (pure-architecture split 2/4 of #3253 for Issue #3091: EventStore durable write-set atomicity, compile-intent outbox, and commit-watermark handoff) onto latest origin/release/2026-12-11 and bind 1-to-1 Work Item AID-2027-334."
-  in_scope: ["10-storage-consistency/phase-1-eventstore-outbox-and-watermark-contract.md", "docs/en/10-storage-consistency/phase-1-eventstore-outbox-and-watermark-contract.md", "docs/zh-CN/10-storage-consistency/phase-1-eventstore-outbox-and-watermark-contract.md", "14-ai-development/work-items/AID-2027-334/manifest.yaml", "14-ai-development/work-items/AID-2027-334/prompt-v1.md", "14-ai-development/work-items/AID-2027-334/session-evidence.md"]
-  out_of_scope: ["Modifying crates/**, scripts/**, 00-governance/**, or historical-archive documents.", "Modifying 14-ai-development/work-items/INDEX.md.", "Merging PR #3430 or unlocking main."]
-  acceptance_criteria: ["AID-2027-334 has a create-only A claim ref and origin/work-item-claims projection bound to PR #3430.", "All 3 external documentation paths changed by PR #3430 are explicitly declared in manifest.yaml and pass scripts/ci/check_work_item_documentation_links.py --tree HEAD with 0 violations.", "PR #3430 targets release/2026-12-11 with latest baseline synced and explicit per-line changed paths (no brace expansion) in the PR body.", "Local gates (check_work_item_documentation_links.py, check_bilingual_docs.py, test_check_document_management.py) pass with 0 new violations."]
+  in_scope:
+    - "10-storage-consistency/phase-1-eventstore-outbox-and-watermark-contract.md"
+    - "docs/en/10-storage-consistency/phase-1-eventstore-outbox-and-watermark-contract.md"
+    - "docs/zh-CN/10-storage-consistency/phase-1-eventstore-outbox-and-watermark-contract.md"
+    - "14-ai-development/work-items/AID-2027-334/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-334/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-334/session-evidence.md"
+  out_of_scope:
+    - "Modifying crates/**, scripts/**, 00-governance/**, or historical-archive documents."
+    - "Modifying 14-ai-development/work-items/INDEX.md."
+    - "Merging PR #3430 or unlocking main."
+  acceptance_criteria:
+    - "AID-2027-334 has a create-only A claim ref and origin/work-item-claims projection\
+  \ bound to PR #3430."
+    - "All 3 external documentation paths changed by PR #3430 are explicitly declared in\
+  \ manifest.yaml and pass scripts/ci/check_work_item_documentation_links.py --tree\
+  \ HEAD with 0 violations."
+    - "PR #3430 targets release/2026-12-11 with latest baseline synced and explicit per-line\
+  \ changed paths (no brace expansion) in the PR body."
+    - "Local gates (check_work_item_documentation_links.py, check_bilingual_docs.py, test_check_document_management.py)\
+  \ pass with 0 new violations."
 evidence:
   record: "14-ai-development/work-items/AID-2027-334/session-evidence.md"
   prompt: "14-ai-development/work-items/AID-2027-334/prompt-v1.md"
@@ -42,7 +60,10 @@ implementation:
   status: NOT_APPLICABLE
   summary: "Documentation-only pure-architecture contract convergence across 3 zero-overlap bilingual files plus 3 AID-2027-334 Work Item bundle files. No runtime or Rust code modified."
   files_changed: []
-  tests: ["python3 scripts/ci/check_work_item_documentation_links.py --tree HEAD", "python3 scripts/check_bilingual_docs.py", "python3 scripts/test_check_document_management.py"]
+  tests:
+    - "python3 scripts/ci/check_work_item_documentation_links.py --tree HEAD"
+    - "python3 scripts/check_bilingual_docs.py"
+    - "python3 scripts/test_check_document_management.py"
 session_evidence:
   - role: "Worker session for Track T B2b baseline sync and AID-2027-334 registration on PR #3430."
     issue_refs:
