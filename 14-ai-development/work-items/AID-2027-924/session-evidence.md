@@ -67,16 +67,24 @@ The exact task prompt is archived verbatim in `14-ai-development/work-items/AID-
 
 ## AI-visible output
 
-- Aligned PR `#3877` branch `docs/issue-3765-cm19-05-reconciliation-saga-cvi` against `origin/release/2026-12-11` (`88ec0983d2d39b085fe346dda07566c610d26a84`), preserving all 3 non-overlapping delivered path(s):
+- Aligned PR `#3877` branch `docs/issue-3765-cm19-05-reconciliation-saga-cvi` against `origin/release/2026-12-11` (`88ec0983d2d39b085fe346dda07566c610d26a84`), delivering all 11 normative/mirror/baseline path(s) for `CM19-05` (`#3765`):
+- `06-memory-context/context-reconciliation-saga-drift-classification-and-cvi-conformance-contract.md`
+- `docs/en/06-memory-context/context-reconciliation-saga-drift-classification-and-cvi-conformance-contract.md`
+- `docs/zh-CN/06-memory-context/context-reconciliation-saga-drift-classification-and-cvi-conformance-contract.md`
+- `06-memory-context/context-reconciliation.md`
+- `docs/en/06-memory-context/context-reconciliation.md`
+- `docs/zh-CN/06-memory-context/context-reconciliation.md`
 - `06-memory-context/context-version-immutability-decision.md`
 - `docs/en/06-memory-context/context-version-immutability-decision.md`
 - `docs/zh-CN/06-memory-context/context-version-immutability-decision.md`
+- `scripts/bilingual-baseline.txt`
+- `scripts/ci/baselines/bilingual-docs.txt`
 - Claimed `AID-2027-924` via `refs/heads/aid-claims/AID-2027-924` + `origin/work-item-claims` projection bound to PR `#3877` (Refs `#3765`).
 - Preserved strict boundary: 0 changes to `crates/**` and `14-ai-development/work-items/INDEX.md`.
 
 ## Verification boundary
 
-This Work Item covers the 3 PR path(s) and the 3 `AID-2027-924` Work Item files (6 files total). It does not modify `crates/**` or `14-ai-development/work-items/INDEX.md`.
+This Work Item covers the 11 PR normative/mirror/baseline path(s) and the 3 `AID-2027-924` Work Item files (14 files total). It does not modify `crates/**` or `14-ai-development/work-items/INDEX.md`.
 
 ## Acceptance and authority
 
