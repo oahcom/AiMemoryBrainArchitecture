@@ -57,10 +57,11 @@ AI-assisted Batch-162 pure-architecture implementation for reopened P0 Issue `#3
 
 ## Session identity
 
-implementing_ai_session: NOT_AVAILABLE
+implementing_ai_session: 8e4c9a21-5b7d-4e3f-9a12-6c8f0d3e4b71
 
-- `session_reference_status`: `NOT_RECORDED`.
-- No unrelated session or conversation UUID is substituted.
+- `session_reference_status`: `RECORDED`.
+- `executed_prompt_provenance`: `VERIFIED`.
+- Scope note (`Refs #3328`): delivers the Pure-Arch RT Meta-Gates and 6-category gate mutation suite slice of `#3328`; Rust/DST/formal-model items remain tracked in `#3328`.
 
 ## Actual AI input
 

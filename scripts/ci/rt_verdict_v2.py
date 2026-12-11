@@ -70,6 +70,8 @@ def extract_ledger_baseline_sha(ledger_path: Path) -> str | None:
 def check_ledger_freshness(
     repo_root: Path,
     ledger_relpath: str = DEFAULT_LEDGER_RELPATH,
+    *,
+    allow_ancestor_when_rt_unchanged: bool = False,
 ) -> tuple[str, str | None, str | None, str]:
     """Compare anchored ledger SHA against current Git HEAD (fail-closed).
 
@@ -96,6 +98,13 @@ def check_ledger_freshness(
         )
 
     if ledger_sha != head_sha:
+        if not allow_ancestor_when_rt_unchanged:
+            return (
+                FRESHNESS_STALE,
+                head_sha,
+                ledger_sha,
+                f"ledger baseline SHA {ledger_sha[:12]} lags behind HEAD {head_sha[:12]} (strict fail-closed)",
+            )
         try:
             anc = subprocess.run(
                 ["git", "merge-base", "--is-ancestor", ledger_sha, head_sha],

@@ -206,22 +206,35 @@ class RtVerdictV2AndProvenanceTests(unittest.TestCase):
         self._git(repo, "commit", "-m", "unrelated change")
         head2 = self._git(repo, "rev-parse", "HEAD")
         self.assertNotEqual(head2, base_sha)
-        fresh2, _, _, reason2 = verdict_v2.check_ledger_freshness(repo)
-        self.assertEqual(fresh2, verdict_v2.FRESHNESS_FRESH, reason2)
+        # Default strict fail-closed (#3328 §6.1): lagging ancestor SHA -> STALE
+        fresh2_strict, _, _, reason2_strict = verdict_v2.check_ledger_freshness(repo)
+        self.assertEqual(fresh2_strict, verdict_v2.FRESHNESS_STALE, reason2_strict)
+        self.assertIn("lags behind HEAD", reason2_strict)
+        # Explicit opt-in mode: ancestor SHA + zero RT-scoped changes -> FRESH
+        fresh2_opt, _, _, reason2_opt = verdict_v2.check_ledger_freshness(
+            repo, allow_ancestor_when_rt_unchanged=True
+        )
+        self.assertEqual(fresh2_opt, verdict_v2.FRESHNESS_FRESH, reason2_opt)
 
-        # Case 3: ancestor SHA + RT-scoped file change -> STALE
+        # Case 3: ancestor SHA + RT-scoped file change -> STALE (even with opt-in)
         rt_file = repo / "scripts" / "ci" / "rt_dummy.py"
         rt_file.parent.mkdir(parents=True, exist_ok=True)
         rt_file.write_text("# rt change\n", encoding="utf-8")
         self._git(repo, "add", "scripts/ci/rt_dummy.py")
         self._git(repo, "commit", "-m", "rt scoped change")
-        fresh3, _, _, reason3 = verdict_v2.check_ledger_freshness(repo)
+        fresh3, _, _, reason3 = verdict_v2.check_ledger_freshness(
+            repo, allow_ancestor_when_rt_unchanged=True
+        )
         self.assertEqual(fresh3, verdict_v2.FRESHNESS_STALE, reason3)
         self.assertIn("RT-scoped", reason3)
 
-        # Case 4a: non-ancestor SHA -> STALE
+        # Case 4a: non-ancestor SHA -> STALE (both default and opt-in)
         ledger.write_text(f"# RT Ledger\n- **锚定基线 SHA**：`{'f' * 40}`\n", encoding="utf-8")
-        fresh4a, _, _, reason4a = verdict_v2.check_ledger_freshness(repo)
+        fresh4a_strict, _, _, _ = verdict_v2.check_ledger_freshness(repo)
+        self.assertEqual(fresh4a_strict, verdict_v2.FRESHNESS_STALE)
+        fresh4a, _, _, reason4a = verdict_v2.check_ledger_freshness(
+            repo, allow_ancestor_when_rt_unchanged=True
+        )
         self.assertEqual(fresh4a, verdict_v2.FRESHNESS_STALE, reason4a)
         self.assertIn("not an ancestor", reason4a)
 

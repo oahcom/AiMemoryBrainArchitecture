@@ -397,20 +397,15 @@ class RunReportTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as raw_root:
             root = Path(raw_root)
             report_path = root / "rt-gates-report.json"
-            code = self.run_main(
-                [
-                    "--file",
-                    str(self.registry_file(root, fixture_registry())),
-                    "--repo-root",
-                    str(root),
-                    "--report",
-                    str(report_path),
-                ]
-            )
+            code = self.run_main(["--file", str(self.registry_file(root, fixture_registry())), "--repo-root", str(root), "--report", str(report_path)])
             self.assertEqual(code, gate.EXIT_FILE_ERROR)
             self.assertFalse(report_path.exists())
             with self.assertRaises(gate.CommitShaResolutionError):
                 gate.git_commit_sha(root)
+
+    def _run_main_sha(self, argv: list[str]) -> int:
+        with mock.patch.object(gate, "git_commit_sha", return_value="a" * 40):
+            return self.run_main(argv)
 
     def test_unexecuted_gates_have_no_command_and_are_not_passed(self) -> None:
         registry = fixture_registry()
@@ -418,17 +413,7 @@ class RunReportTest(unittest.TestCase):
             root = Path(raw_root)
             materialise(root, registry)
             report_path = root / "rt-gates-report.json"
-            with mock.patch.object(gate, "git_commit_sha", return_value="a" * 40):
-                code = self.run_main(
-                    [
-                        "--file",
-                        str(self.registry_file(root, registry)),
-                        "--repo-root",
-                        str(root),
-                        "--report",
-                        str(report_path),
-                    ]
-                )
+            code = self._run_main_sha(["--file", str(self.registry_file(root, registry)), "--repo-root", str(root), "--report", str(report_path)])
             report = json.loads(report_path.read_text(encoding="utf-8"))
         self.assertEqual(code, 4)
         for row in report["gates"]:
@@ -445,20 +430,8 @@ class RunReportTest(unittest.TestCase):
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_text("def test_rt_01_ok():\n    assert True\n", encoding="utf-8")
             report_path = root / "rt-gates-report.json"
-            with mock.patch.object(gate, "git_commit_sha", return_value="a" * 40):
-                self.run_main(
-                    [
-                        "--file",
-                        str(self.registry_file(root, registry)),
-                        "--repo-root",
-                        str(root),
-                        "--run",
-                        "--report",
-                        str(report_path),
-                    ]
-                )
-            first = json.loads(report_path.read_text(encoding="utf-8")
-            )["gates"][0]
+            self._run_main_sha(["--file", str(self.registry_file(root, registry)), "--repo-root", str(root), "--run", "--report", str(report_path)])
+            first = json.loads(report_path.read_text(encoding="utf-8"))["gates"][0]
         self.assertEqual(first["state"], gate.STATE_PASSED)
         self.assertEqual(first["exit_code"], 0)
         self.assertIn("pytest", first["command"])
@@ -472,37 +445,21 @@ class RunReportTest(unittest.TestCase):
         registry = fixture_registry()
         registry["gates"][0]["planned_test_path"] = "fixture_tests/rt_01_ok.py"
         baseline = registry_with_registrations(registry, "2027-01-31")
-        baseline["registered_pending"] = [
-            entry
-            for entry in baseline["registered_pending"]
-            if entry["path"] != registry["gates"][0]["planned_test_path"]
-        ]
+        baseline["registered_pending"] = [e for e in baseline["registered_pending"] if e["path"] != registry["gates"][0]["planned_test_path"]]
         with tempfile.TemporaryDirectory() as raw_root:
             root = Path(raw_root)
             target = root / registry["gates"][0]["planned_test_path"]
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_text("def test_rt_01_ok():\n    assert True\n", encoding="utf-8")
             report_path = root / "rt-gates-report.json"
-            with mock.patch.object(gate, "git_commit_sha", return_value="a" * 40):
-                code = self.run_main(
-                    [
-                        "--file",
-                        str(self.registry_file(root, baseline)),
-                        "--repo-root",
-                        str(root),
-                        "--run",
-                        "--report",
-                        str(report_path),
-                    ]
-                )
+            code = self._run_main_sha(["--file", str(self.registry_file(root, baseline)), "--repo-root", str(root), "--run", "--report", str(report_path)])
             report = json.loads(report_path.read_text(encoding="utf-8"))
         self.assertEqual(code, 5)
         self.assertEqual(report["summary"]["passed"], 1)
         self.assertEqual(report["summary"]["registered_pending"], 19)
         self.assertEqual(report["summary"]["path_missing"], 19)
         self.assertEqual(report["gates"][0]["state"], gate.STATE_PASSED)
-        self.assertTrue(all(row["state"] == gate.STATE_REGISTERED_PENDING for row in report["gates"][1:])
-        )
+        self.assertTrue(all(row["state"] == gate.STATE_REGISTERED_PENDING for row in report["gates"][1:]))
 
     def test_real_failing_test_is_failed_and_exits_three(self) -> None:
         registry = fixture_registry()
@@ -513,18 +470,7 @@ class RunReportTest(unittest.TestCase):
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_text("def test_rt_01_bad():\n    assert False\n", encoding="utf-8")
             report_path = root / "rt-gates-report.json"
-            with mock.patch.object(gate, "git_commit_sha", return_value="a" * 40):
-                code = self.run_main(
-                    [
-                        "--file",
-                        str(self.registry_file(root, registry)),
-                        "--repo-root",
-                        str(root),
-                        "--run",
-                        "--report",
-                        str(report_path),
-                    ]
-                )
+            code = self._run_main_sha(["--file", str(self.registry_file(root, registry)), "--repo-root", str(root), "--run", "--report", str(report_path)])
             report = json.loads(report_path.read_text(encoding="utf-8"))
         self.assertEqual(code, 3)
         self.assertEqual(report["exit_code"], 3)
@@ -562,17 +508,7 @@ class RunReportTest(unittest.TestCase):
             # The stale report sits exactly where the CI artifact is written.
             planted = root / "rt-gates-report.json"
             planted.write_text(json.dumps(stale), encoding="utf-8")
-            with mock.patch.object(gate, "git_commit_sha", return_value="a" * 40):
-                code = self.run_main(
-                    [
-                        "--file",
-                        str(self.registry_file(root, registry)),
-                        "--repo-root",
-                        str(root),
-                        "--report",
-                        str(planted),
-                    ]
-                )
+            code = self._run_main_sha(["--file", str(self.registry_file(root, registry)), "--repo-root", str(root), "--report", str(planted)])
             fresh = json.loads(planted.read_text(encoding="utf-8"))
         self.assertEqual(code, 5)
         self.assertEqual(fresh["summary"]["passed"], 0)

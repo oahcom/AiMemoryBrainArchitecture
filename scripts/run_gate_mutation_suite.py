@@ -248,6 +248,91 @@ DEFAULT_MUTANTS: tuple[MutantSpec, ...] = (
         cwd_relpath="tests",
         pythonpath_relpaths=("scripts", "tests"),
     ),
+    MutantSpec(
+        mutant_id="M11-traceability-t01-duplicate-id-disabled",
+        gate="check_traceability",
+        target_relpath="scripts/check_traceability.py",
+        anchor=(
+            "        elif rid in seen:\n"
+            '            reporter.error("T-01 duplicate requirement_id {}".format(rid))'
+        ),
+        replacement="        elif rid in seen:\n            pass",
+        support_files=(
+            "scripts/check_traceability.py",
+            "scripts/traceability_helpers.py",
+            "scripts/test_check_traceability.py",
+        ),
+        test_target=(
+            "test_check_traceability."
+            "TraceabilityTests."
+            "test_t01_duplicate_requirement_id_fails"
+        ),
+        cwd_relpath="scripts",
+        pythonpath_relpaths=("scripts",),
+    ),
+    MutantSpec(
+        mutant_id="M12-bmcp-conformance-root-key-check-disabled",
+        gate="bmcp-conformance",
+        target_relpath="08-bmcp-protocol/scripts/check_version_release_policy.py",
+        anchor='    if not _check_keys(policy, ROOT_KEYS, ROOT_KEYS, "policy", errors):',
+        replacement="    if False:",
+        support_files=(
+            "08-bmcp-protocol/scripts/check_version_release_policy.py",
+            "08-bmcp-protocol/scripts/version_release_policy_rules.py",
+            "08-bmcp-protocol/tests/test_version_release_policy.py",
+        ),
+        test_target=(
+            "test_version_release_policy."
+            "VersionReleasePolicyTests."
+            "test_unknown_top_level_key_fails"
+        ),
+        cwd_relpath="08-bmcp-protocol/tests",
+        pythonpath_relpaths=("08-bmcp-protocol/scripts", "08-bmcp-protocol/tests"),
+    ),
+    MutantSpec(
+        mutant_id="M13-gov-doc-fail-closed-missing-member-bypass",
+        gate="gov_doc_fail_closed",
+        target_relpath="scripts/gov_doc_fail_closed.py",
+        anchor=(
+            "        if not path.is_file():\n"
+            "            errors.append(\n"
+            '                f"FAIL_CLOSED: {relative}: registered document is missing "\n'
+            '                "or is not a regular file"\n'
+            "            )\n"
+            "            continue"
+        ),
+        replacement="        if not path.is_file():\n            continue",
+        support_files=(
+            "scripts/gov_doc_fail_closed.py",
+            "scripts/check_document_management.py",
+            "scripts/check_owner_namespace_references.py",
+            "scripts/check_governance_operation_traceability.py",
+            "tests/test_ac3_fail_closed_fixtures.py",
+            "00-governance/architecture-document-metadata.schema.yaml",
+            "01-system-architecture/component-map.md",
+            "01-system-architecture/responsibility-matrix.md",
+            "docs/en/01-system-architecture/component-map.md",
+            "docs/en/01-system-architecture/responsibility-matrix.md",
+            "docs/zh-CN/01-system-architecture/component-map.md",
+            "docs/zh-CN/01-system-architecture/responsibility-matrix.md",
+            "01-system-architecture/component-interactions.md",
+            "01-system-architecture/data-flows.md",
+            "docs/en/01-system-architecture/component-interactions.md",
+            "docs/en/01-system-architecture/data-flows.md",
+            "docs/zh-CN/01-system-architecture/component-interactions.md",
+            "docs/zh-CN/01-system-architecture/data-flows.md",
+            "01-system-architecture/system-boundaries.md",
+            "docs/en/01-system-architecture/system-boundaries.md",
+            "docs/zh-CN/01-system-architecture/system-boundaries.md",
+        ),
+        test_target=(
+            "test_ac3_fail_closed_fixtures."
+            "FailClosedFixtureTests."
+            "test_owner_namespace_missing_member_fails_closed"
+        ),
+        cwd_relpath="tests",
+        pythonpath_relpaths=("scripts", "tests"),
+    ),
 )
 
 

@@ -757,6 +757,7 @@ def execute_registry(
     check_ledger=None,
     ledger_relpath=DEFAULT_LEDGER_RELPATH,
     verdict_out=None,
+    allow_unchanged_rt_ancestor=False,
 ):
     gates = registry["gates"]
     exclusions = registry["exclusions"]
@@ -810,7 +811,9 @@ def execute_registry(
     )
     if should_check_ledger:
         freshness, head_sha, ledger_sha, freshness_reason = check_ledger_freshness(
-            root_path, ledger_relpath=ledger_relpath
+            root_path,
+            ledger_relpath=ledger_relpath,
+            allow_ancestor_when_rt_unchanged=allow_unchanged_rt_ancestor,
         )
     else:
         freshness = FRESHNESS_FRESH
@@ -895,6 +898,12 @@ def main(argv=None):
         "--verdict-out",
         help="Optional path to write the Layer-12 three-axis rt_verdict_v2 JSON.",
     )
+    parser.add_argument(
+        "--allow-unchanged-rt-ancestor",
+        action="store_true",
+        default=False,
+        help="Opt in to treating an ancestor ledger SHA as FRESH when zero RT-scoped paths changed.",
+    )
 
     args = parser.parse_args(argv)
 
@@ -928,6 +937,7 @@ def main(argv=None):
             timeout=args.timeout,
             jobs=args.jobs,
             verdict_out=args.verdict_out,
+            allow_unchanged_rt_ancestor=args.allow_unchanged_rt_ancestor,
         )
 
     return code
