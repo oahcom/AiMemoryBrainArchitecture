@@ -1,0 +1,89 @@
+work_item_id: AID-2027-525
+title: "PR #3550: Add CM13-02 deterministic extraction and incremental consolidation contract (#3342)"
+class: DOC
+risk: R1
+risk_rationale: >-
+  Standalone Pure-Arch bilingual normative specification for Issue #3342
+  plus AID-2027-525 governance evidence bundle. Zero changes to crates/**,
+  14-ai-development/work-items/INDEX.md, or branch protection.
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: Architecture Governance
+acceptance_authority: Architecture Governance
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-10"
+repository: oahcom/AiMemoryBrainArchitecture
+pull_request: 3903
+base_branch: release/2026-12-11
+base_commit_sha: "b469602acc90fcf0d2a78b3ac8b3c7c5539f08e2"
+prompt_file: "14-ai-development/work-items/AID-2027-525/prompt-v1.md"
+prompt_sha256: "0468ccf9bfb35b9e0b8374613d38a99c4d9093b817322cb4862a201c418e26ba"
+prompt_bytes: 898
+prompt_file_blob_sha: "dd9e06b33757caf143b6a19c3a6b442b31b4fd61"
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: NOT_VERIFIED
+scope:
+  objective: >-
+    Add CM13-02 deterministic extraction and incremental consolidation contract across canonical and bilingual mirrors for Issue
+    #3342 / PR #3550, and register AID-2027-525 session evidence.
+  in_scope:
+    - "04-memory-compiler/deterministic-extraction-and-incremental-consolidation-contract.md"
+    - "docs/en/04-memory-compiler/deterministic-extraction-and-incremental-consolidation-contract.md"
+    - "docs/zh-CN/04-memory-compiler/deterministic-extraction-and-incremental-consolidation-contract.md"
+    - "14-ai-development/work-items/AID-2027-525/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-525/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-525/session-evidence.md"
+  out_of_scope:
+    - "crates/**"
+    - "14-ai-development/work-items/INDEX.md"
+    - "Branch protection rulesets or repository settings"
+  acceptance_criteria:
+    - "AID-2027-525 is claimed in A authority and projected in B ledger."
+    - "Local work-item manifest schema, documentation links, session identity, and placeholder checks pass with zero new violations."
+evidence:
+  record: "14-ai-development/work-items/AID-2027-525/session-evidence.md"
+  prompt: "14-ai-development/work-items/AID-2027-525/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2027-525/session-evidence.md"
+  implementation: "04-memory-compiler/deterministic-extraction-and-incremental-consolidation-contract.md"
+documentation:
+  - path: "04-memory-compiler/deterministic-extraction-and-incremental-consolidation-contract.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-525/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-525/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-525/session-evidence.md"
+    relationship: evidence
+session_evidence:
+  - role: implementation_authoring
+    issue_refs:
+      - "#1865"
+    implementing_ai_session: "NOT_EXPOSED_BY_PLATFORM"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-525/prompt-v1.md"
+    executed_prompt_sha256: "0468ccf9bfb35b9e0b8374613d38a99c4d9093b817322cb4862a201c418e26ba"
+    executed_prompt_bytes: 898
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-525/session-evidence.md"
+implementation:
+  status: NOT_APPLICABLE
+  summary: >-
+    Added standalone Pure-Arch normative contract for CM13-02 deterministic extraction, rules-first routing, two-stage constrained decoding, relative-time anchoring, and incremental consolidation algebra with EN/ZH mirrors, and registered AID-2027-525 evidence.
+  files_changed: []
+  tests:
+    - "Local governance validators: check_work_item_manifest_schema.py, check_work_item_documentation_links.py, check_session_identity.py --preflight, check_work_item_placeholders.py, and precheck_pr_body.py."
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "NOT_EXPOSED_BY_PLATFORM"
+  reviewer_identity: Architecture Governance
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-525/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-525/prompt-v1.md"
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
