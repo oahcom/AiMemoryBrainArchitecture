@@ -44,7 +44,7 @@ document_metadata:
 
 **Status:** Core distinctions DECIDED; `TimeValue`, irreversible retraction/reinstatement, GRADE `strength_tier`, and four-axis `ConfidenceRecord` contracts converged under `COG-20261209-01` (Issue `#3197`, pending approval and separate runtime verification).
 **Owner:** Memory Domain Model (MB-01; Owner B).
-**Content Authority:** This file is the sole normative content authority; `docs/en/` and `docs/zh-CN/` mirrors are structurally equivalent translations/views, not competing specifications.
+**Content Authority:** For bilingual mirror synchronization, this root file is the single source-revision authority (`docs/en/` and `docs/zh-CN/` mirrors are structurally equivalent translations/views, not competing specifications); formal `GOV-DOC-002` `canonical_status` in frontmatter remains `Non-Canonical` until Owner approval.
 **Linked Invariants & Authority Records:** `I-01`, `I-05`, `I-14`, `I-15`, `I-23`, `I-24`; `OWNER-DECISION-FACT-RETRACTION-001`.
 
 ## 1. Purpose and boundary
