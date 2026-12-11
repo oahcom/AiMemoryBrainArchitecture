@@ -49,13 +49,7 @@ documentation:
 implementation:
   status: NOT_APPLICABLE
   summary: 'Layer-04 idempotency closure companion, bilingual mirrors, and AID-2027-409 Work Item bundle (6 files total; Layer-08 excluded and owned separately) for PR #3350.'
-  files_changed:
-    - 04-memory-compiler/idempotency-namespace-and-receipt-verification-closure-contract.md
-    - docs/en/04-memory-compiler/idempotency-namespace-and-receipt-verification-closure-contract.md
-    - docs/zh-CN/04-memory-compiler/idempotency-namespace-and-receipt-verification-closure-contract.md
-    - 14-ai-development/work-items/AID-2027-409/manifest.yaml
-    - 14-ai-development/work-items/AID-2027-409/prompt-v1.md
-    - 14-ai-development/work-items/AID-2027-409/session-evidence.md
+  files_changed: []
   tests:
     - python3 scripts/ci/check_document_management.py
     - python3 scripts/ci/check_work_item_documentation_links.py --tree HEAD
