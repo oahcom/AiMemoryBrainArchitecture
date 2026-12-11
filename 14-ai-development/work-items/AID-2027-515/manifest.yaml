@@ -4,15 +4,15 @@ class: DOC
 risk: UNASSESSED
 risk_rationale: "Pure-architecture documentation PR #3532 for Issue #3103; zero edits to crates/**, CI gates, INDEX.md, or baseline files."
 status: IN_PROGRESS
-id_status: PROVISIONAL
+id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: NOT_ASSIGNED
 acceptance_authority: NOT_ASSIGNED
 attribution: "User-authorized Track AP 1-to-1 work-item backfill for PR #3532 (Issue #3103)."
 date: "2026-12-10"
 repository: oahcom/AiMemoryBrainArchitecture
-base_branch: release/2026-12-10
-base_commit_sha: acf223d174a5894b200f029751b61f0e90e15177
+base_branch: release/2026-12-11
+base_commit_sha: "e143000ca5babd2a1c8bd75df840fcf66dd3c216"
 pull_request: 3532
 scope:
   objective: "Add standalone Pure-Arch normative addendum under 02-domain-model/ with 1:1 EN/ZH mirrors and 1-to-1 Work Item AID-2027-515 for Issue #3103."

@@ -11,16 +11,16 @@ document_metadata:
       approved_version: null
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
         - "14-ai-development/work-items/AID-2027-515/manifest.yaml"
       revocation: null
     evidence_verification:
       verification_status: Unverified
-      last_verified_date: "2026-12-10"
+      last_verified_date: null
       last_verification_note: "Backfilled 1-to-1 work-item bundle AID-2027-515 for PR #3532."
     usage_status: Active
-    modification_status: Unchanged
+    modification_status: Modified
     supersession:
       supersedes: []
       supersession_reason: null
@@ -37,6 +37,9 @@ document_metadata:
     canonical_conflict_status: None
     canonical_conflict_resolution: null
     normative_status: Informative
+  bilingual_counterpart:
+    en: null
+    zh-CN: null
 ---
 
 # Session Evidence — AID-2027-515 (PR #3532 / Issue #3103)
