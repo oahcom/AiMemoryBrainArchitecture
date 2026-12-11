@@ -1,0 +1,41 @@
+work_item_id: AID-2027-159
+title: 'PR #3508: Converge ADR-TEC-003/004 and add SR15-03 hybrid-index/migration contract (#3337, #3374)'
+class: DOC
+risk: R1
+risk_rationale: Bilingual architecture contract and ADR convergence for hybrid index, tombstone reclamation, zero-downtime vector migration, and multi-backend routing plus AID-2027-159 evidence bundle. Zero changes to crates/**, 14-ai-development/work-items/INDEX.md, or branch protection.
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: user-authorized operator (delegated by account owner)
+date: '2026-12-10'
+repository: oahcom/AiMemoryBrainArchitecture
+pull_request: 3508
+base_branch: release/2026-12-11
+base_commit_sha: e143000ca5babd2a1c8bd75df840fcf66dd3c216
+prompt_file: 14-ai-development/work-items/AID-2027-159/prompt-v1.md
+prompt_sha256: 83cb86e4a9ea202a6eae9c258040a19fd561a73937bee75bacef24c5a2875bb6
+prompt_bytes: 1118
+prompt_file_blob_sha: ae53f53cedac0de5e1a7b109d4e18459b9012a12
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: NOT_VERIFIED
+scope: {acceptance_criteria: [AID-2027-159 is claimed in A authority and projected in B ledger., Local governance validators pass with zero new violations.], in_scope: [05-memory-runtime/hybrid-index-tombstone-reclamation-and-vector-migration-contract.md, docs/en/05-memory-runtime/hybrid-index-tombstone-reclamation-and-vector-migration-contract.md, docs/zh-CN/05-memory-runtime/hybrid-index-tombstone-reclamation-and-vector-migration-contract.md, 13-engineering-decisions/adr/ADR-TEC-003.md, 13-engineering-decisions/adr/ADR-TEC-003.en.md, 13-engineering-decisions/adr/ADR-TEC-004.md, 13-engineering-decisions/adr/ADR-TEC-004.en.md, 14-ai-development/work-items/AID-2027-159/manifest.yaml, 14-ai-development/work-items/AID-2027-159/prompt-v1.md, 14-ai-development/work-items/AID-2027-159/session-evidence.md], objective: 'Converge ADR-TEC-003/004 and add the active bilingual companion contract for hybrid index, tombstone reclamation, and zero-downtime vector migration for Issue #3337 and Issue #3374 (PR #3508), and register AID-2027-159 session evidence.', out_of_scope: [crates/**, 14-ai-development/work-items/INDEX.md, Branch protection rulesets or repository settings]}
+evidence: {implementation: NOT_APPLICABLE, prompt: 14-ai-development/work-items/AID-2027-159/prompt-v1.md, record: 14-ai-development/work-items/AID-2027-159/session-evidence.md, session: 14-ai-development/work-items/AID-2027-159/session-evidence.md}
+documentation: [{blob_sha: 7d52a79c6c3aa8ad3554f7a2431a2b74377ef2e8, path: 05-memory-runtime/hybrid-index-tombstone-reclamation-and-vector-migration-contract.md, relationship: reference}, {blob_sha: fc55995301a75b45f71ba7e2a102de017df6d103, path: 13-engineering-decisions/adr/ADR-TEC-003.md, relationship: reference}, {blob_sha: c93b7c0ad83da3570a28619e36ecc2830e7efdae, path: 13-engineering-decisions/adr/ADR-TEC-003.en.md, relationship: reference}, {blob_sha: 37e96506d25926920abf689df99f481dbe8fe943, path: 13-engineering-decisions/adr/ADR-TEC-004.md, relationship: reference}, {blob_sha: f13c86a12de64cb59e107a2f4d283d0103925cdc, path: 13-engineering-decisions/adr/ADR-TEC-004.en.md, relationship: reference}, {blob_sha: 65ba9a4c05c070284d7dd94d09ebeae6899c6a53, path: 14-ai-development/work-items/AID-2027-159/manifest.yaml, relationship: evidence}, {blob_sha: ae53f53cedac0de5e1a7b109d4e18459b9012a12, path: 14-ai-development/work-items/AID-2027-159/prompt-v1.md, relationship: reference}, {blob_sha: a9c57b9c3d99eef47e0d4a06c818e97ba4365f7c, path: 14-ai-development/work-items/AID-2027-159/session-evidence.md, relationship: evidence}]
+session_evidence: [{executed_prompt_bytes: 1118, executed_prompt_provenance: NOT_VERIFIED, executed_prompt_sha256: 83cb86e4a9ea202a6eae9c258040a19fd561a73937bee75bacef24c5a2875bb6, executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-159/prompt-v1.md, implementing_ai_session: NOT_EXPOSED_BY_PLATFORM, issue_refs: ['#1865'], role: implementation_authoring, session_evidence_ref: 14-ai-development/work-items/AID-2027-159/session-evidence.md, session_reference_status: NOT_RECORDED}]
+implementation: {files_changed: [], status: NOT_APPLICABLE, summary: 'Converged ADR-TEC-003/004 and added active bilingual companion contract for hybrid index, tombstone reclamation, and zero-downtime vector migration, and registered AID-2027-159 evidence.', tests: ['Local governance validators: check_bilingual_docs.py, check_document_management.py, check_repository_hygiene.py, check_pr_body_path_claims.py, check_session_identity.py --preflight, check_work_item_manifest_schema.py.']}
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_EXPOSED_BY_PLATFORM
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - 14-ai-development/work-items/AID-2027-159/session-evidence.md
+    - 14-ai-development/work-items/AID-2027-159/prompt-v1.md
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
