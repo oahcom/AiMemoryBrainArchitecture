@@ -1,0 +1,12 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261211T084756Z-pr3923-e519a490
+work_item_id: AID-2027-814
+actor: oahcom
+created_at: '2026-12-11T08:47:56Z'
+reason: 'Rollup PR #3923 absorbs closed predecessor PR claim (Track CH27)'
+related_pr: 3923
+claim_ref_sha: d0be887d14d3039a5b48efab801955a103a1ed2a
+issue_number: 3583
+source_branch: arch/e01-3583-parametric-unlearning-backflow-firewall
+repository: oahcom/AiMemoryBrainArchitecture
