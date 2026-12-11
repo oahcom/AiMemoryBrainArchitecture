@@ -50,7 +50,7 @@ document_metadata:
 # Memory Kind Boundaries, Candidate Rejection Disposition, and Consolidated Stage Contract (`CM16-01`)
 
 > **Status**: `Under-Review` / `Unverified` (Pure-Architecture Stage-1 Normative Contract for Issue `#3490` / `CM16-01`)
-> **Authority & Boundaries**: Complements `02-domain-model/core-entities.md` and `02-domain-model/lifecycle-model.md` via deferred Stage-2 back-links for zero file collision. Strictly binds to `I-04`, `I-05`, `I-06`, `I-12`, `I-14`, `I-23`, `I-24`; does **not** introduce `I-25`.
+> **Authority & Boundaries**: Complements `02-domain-model/core-entities.md` and `02-domain-model/lifecycle-model.md` via deferred Stage-2 back-links for zero file collision. Strictly binds to `I-04`, `I-05`, `I-06`, `I-12`, `I-14`, `I-23`, `I-24`; strictly within `I-01`–`I-24`.
 
 ## 1. `MemoryKindRegistryContract`
 

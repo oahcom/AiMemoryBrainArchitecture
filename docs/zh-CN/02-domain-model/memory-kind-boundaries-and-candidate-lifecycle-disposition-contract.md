@@ -50,9 +50,9 @@ document_metadata:
 # 记忆类别边界、候选拒收处置与整合派生阶段契约（`CM16-01`）
 
 - 源规范：[根级完整规范文档](../../../02-domain-model/memory-kind-boundaries-and-candidate-lifecycle-disposition-contract.md)
-- 源文件版本：826936bfddc9493f09c22f650f85e2df3e33888a
+- 源文件版本：0ec1f2efea71d1f459c711c0940a036ec890495f
 - 英文对应：[Memory Kind Boundaries, Candidate Rejection Disposition, and Consolidated Stage Contract](../../en/02-domain-model/memory-kind-boundaries-and-candidate-lifecycle-disposition-contract.md)
-- 状态：`Under-Review` / `Unverified`（面向 Issue `#3490` / `CM16-01` 的 Stage-1 Pure-Arch 规范契约；绑定 `I-04`、`I-05`、`I-06`、`I-12`、`I-14`、`I-23`、`I-24`，严禁新增 `I-25`）。
+- 状态：`Under-Review` / `Unverified`（面向 Issue `#3490` / `CM16-01` 的 Stage-1 Pure-Arch 规范契约；绑定 `I-04`、`I-05`、`I-06`、`I-12`、`I-14`、`I-23`、`I-24`，严格限于 `I-01`–`I-24`）。
 
 ## 1. `MemoryKindRegistryContract` 与 `CandidateRejectionDispositionContract`
 

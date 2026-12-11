@@ -50,9 +50,9 @@ document_metadata:
 # Memory Kind Boundaries, Candidate Rejection Disposition, and Consolidated Stage Contract (`CM16-01`)
 
 - Source: [Canonical root contract](../../../02-domain-model/memory-kind-boundaries-and-candidate-lifecycle-disposition-contract.md)
-- Source revision: 826936bfddc9493f09c22f650f85e2df3e33888a
+- Source revision: 0ec1f2efea71d1f459c711c0940a036ec890495f
 - Chinese counterpart: [记忆类别边界、候选拒收处置与整合派生阶段契约](../../zh-CN/02-domain-model/memory-kind-boundaries-and-candidate-lifecycle-disposition-contract.md)
-- Status: `Under-Review` / `Unverified` (Stage-1 Pure-Arch Contract for Issue `#3490` / `CM16-01`; binds to `I-04`, `I-05`, `I-06`, `I-12`, `I-14`, `I-23`, `I-24`; no `I-25`).
+- Status: `Under-Review` / `Unverified` (Stage-1 Pure-Arch Contract for Issue `#3490` / `CM16-01`; binds to `I-04`, `I-05`, `I-06`, `I-12`, `I-14`, `I-23`, `I-24`; strictly within `I-01`–`I-24`).
 
 ## 1. `MemoryKindRegistryContract` & `CandidateRejectionDispositionContract`
 
