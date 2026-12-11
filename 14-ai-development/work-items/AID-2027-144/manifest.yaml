@@ -1,5 +1,5 @@
 work_item_id: AID-2027-144
-pull_request: 3537
+pull_request: 3921
 title: "Security conformance evidence bundle, version-pinned acceptance, cross-layer identity binding, and durable receipt contract (Issue #3408)"
 class: DOC
 risk: R1
@@ -13,7 +13,7 @@ attribution: "AI-assisted Stage 1 architecture specification under explicit user
 date: "2026-12-10"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-11
-base_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
+base_commit_sha: "b469602acc90fcf0d2a78b3ac8b3c7c5539f08e2"
 prompt_file: "14-ai-development/work-items/AID-2027-144/prompt-v1.md"
 prompt_sha256: "b29de4e7d566855648beacd7d72eed9fc29ecd69efb71bdf9abef08909dea92c"
 prompt_bytes: 1169
@@ -55,6 +55,7 @@ documentation:
 session_evidence:
   - role: implementation_authoring
     issue_refs:
+      - "#3408"
       - "#1872"
     implementing_ai_session: NOT_RECORDED
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-144/prompt-v1.md"
@@ -72,12 +73,12 @@ implementation:
 review:
   required: true
   status: PENDING
-  implementation_identity: RECORDED
+  implementation_identity: "AI-assisted author-side specification; local operator applied and verified"
   reviewer_identity: Architecture Governance
   evidence_refs:
     - "14-ai-development/work-items/AID-2027-144/session-evidence.md"
     - "14-ai-development/work-items/AID-2027-144/prompt-v1.md"
   blocker_reason: "Independent cold-start reviews and Owner acceptance are pending."
   exception_ref: null
-  reviewed_base_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
+  reviewed_base_sha: null
   reviewed_head_sha: null
