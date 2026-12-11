@@ -52,7 +52,7 @@ document_metadata:
 - Document ID: D-FORGET-CONTRACT-001
 - Version: 1.0
 - Source branch: main
-- Source revision: 1c9614fdc7999e5aa6c355b6e09b8dd2a894ec76
+- Source revision: dbc86aa65a6e6f96292776fbc96facfb242e2151
 - Historical source branch head: 6b654d5cffaeb71b01f2b0750daa0abc14eb64b3 (provenance only)
 - Source: [01-system-architecture/forget-fence-and-completion-contract.md](../../../01-system-architecture/forget-fence-and-completion-contract.md); this English file and the Chinese counterpart are mirrors.
 - Chinese counterpart: [Canonical Forget Fence 与完成契约](../../zh-CN/01-system-architecture/forget-fence-and-completion-contract.md)

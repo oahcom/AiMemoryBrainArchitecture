@@ -47,7 +47,7 @@ document_metadata:
 ---
 # Forget、保留、备份与物理擦除政策
 
-- 源文件版本：5716b74f065b31f8f5a1ea5c1bf970cd43c6ddbe
+- 源文件版本：c08ef83070ce6a62c78a897df3b410d12fb1990c
 - 源规范：[09-security-governance/forget-retention-backup-and-erasure-policy.md](../../../09-security-governance/forget-retention-backup-and-erasure-policy.md)；本文件和英文文件均为镜像。
 
 ## 中文镜像状态
@@ -91,13 +91,14 @@ These states are separate. `Suppressed` does not mean `Cleaned`; `Cleaned` does 
 
 A request is authenticated and authorized against subject rights, resource ownership, scope, purpose, retention, legal hold and delegation. A request can be denied, narrowed, deferred or approved. A successful approval creates a durable operation linked to D's canonical `ForgetOperationId` and monotonically ordered `ForgetFence`.
 
-Recommended high-level phases:
+推荐高层阶段（与 §3.1 及 §21 对齐的 I 域全局顺序）：
 
-`Requested → Authorized → SuppressionCommitted → InventorySealed → CleanupInProgress → CompletionEvaluated → Completed | CompletedWithPolicyException | Failed | Cancelled`
+`Requested → Authorized → InventorySealed → (SuppressionPending) → SuppressionEstablished → CleanupInProgress → CompletionEvaluated → Completed | CompletedWithPolicyException | Failed | Cancelled`
 
 与 `01-system-architecture/forget-fence-and-completion-contract.md` §7 及下文 §21 的跨层对齐规范：
 - `Authorized` 是 §21 `Requested` 退出条件中的鉴权准入里程碑（位于 D 域建立围栏之前），而非独立的 §21 枚举状态。
-- D 域操作阶段顺序（`Requested → FenceEstablished → InventoryOpen → BarrierDraining → TargetReconciliation → CanonicalSuppressionComplete`）要求先建立立即抑制围栏（`FenceEstablished`）再打开依赖盘点（`InventoryOpen`），而 §21 表达的是 I 域全局编排视角（`InventorySealed` / `SuppressionEstablished`，在所有必需域确认前按 §3.1 维持 `SuppressionPending`）；D 域先建围栏再开盘点的顺序 MUST NOT 被颠倒。
+- `SuppressionCommitted` 是 D 域的立即围栏提交里程碑（`01` §7 `FenceEstablished`），与 I 域全局状态 `SuppressionEstablished` 不同。在 I 平面上，I 域 MUST 先签署 `InventorySealed` 方可进入非枚举的 §3.1 `SuppressionPending` 等待子状态，且仅当已签署 `InventorySealed`、D 域 `SuppressionCommitted`（`FenceEstablished`）及全部强制边界确认均达成后，方可进入 `SuppressionEstablished`。
+- D 域操作阶段顺序（`Requested → FenceEstablished → InventoryOpen → BarrierDraining → TargetReconciliation → CanonicalSuppressionComplete`）要求先建立立即抑制围栏（`FenceEstablished`）再打开依赖盘点（`InventoryOpen`），而 §21 表达的是 I 域全局编排视角（`InventorySealed` → `SuppressionEstablished`，在所有必需域确认前按 §3.1 维持 `SuppressionPending`）；D 域先建围栏再开盘点的顺序 MUST NOT 被颠倒。
 - `Cancelled` 为行政中止/撤回别名，统一收敛至 §21 `Failed`（或准入前 `Rejected`），并保留不可擦除审计记录。
 - D 域 `Blocked` 是关联非终态挂起（`CleanupInProgress`、`ExternalCopyPending`、`BackupPending` 或 `Reopened`）的操作阶段，MUST NOT 被视为 I 域全局终态。
 
