@@ -5,12 +5,10 @@ document_metadata:
   role: "reference"
   lifecycle:
     approval:
-      decision_status: "Under-Review"
-      approver: "Architecture Governance"
-      decision_date: "2026-12-09"
-      approved_version:
-        scheme: "content-hash"
-        value: "69e9148fbf9531d382411525d6a9188e91a176bb5693770f91d48e23855d3ca6"
+      decision_status: "Draft"
+      approver: null
+      decision_date: null
+      approved_version: null
       approval_scope:
         type: "Full-document"
       approval_applicability: "Not-Applicable-To-Current-Version"
@@ -31,7 +29,7 @@ document_metadata:
       archival_reason: null
       archival_reference: null
   authority:
-    canonical_status: "Canonical"
+    canonical_status: "Candidate"
     canonical_scope: "Public Type Ownership Registry"
     canonical_scope_id: "architecture/public-type-ownership"
     canonical_scope_keywords:
@@ -39,7 +37,7 @@ document_metadata:
       - "type-ownership"
     canonical_conflict_status: "None"
     canonical_conflict_resolution: null
-    normative_status: "Normative"
+    normative_status: "Informative"
   bilingual_counterpart:
     source: null
     en: null

@@ -5,12 +5,10 @@ document_metadata:
   role: "reference"
   lifecycle:
     approval:
-      decision_status: "Under-Review"
-      approver: "Architecture Governance"
-      decision_date: "2026-12-09"
-      approved_version:
-        scheme: "content-hash"
-        value: "be9785fc601377066a82081a77b467d0adbfe03c87a5bfd85edafd861ef49e79"
+      decision_status: "Draft"
+      approver: null
+      decision_date: null
+      approved_version: null
       approval_scope:
         type: "Full-document"
       approval_applicability: "Not-Applicable-To-Current-Version"
