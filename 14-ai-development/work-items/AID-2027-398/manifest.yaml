@@ -13,6 +13,7 @@ acceptance_authority: NOT_ASSIGNED
 attribution: "User-authorized pure-architecture contract delivery for Issue #3498 targeting release/2026-12-10."
 date: "2026-12-10"
 repository: oahcom/AiMemoryBrainArchitecture
+pull_request: 3744
 base_branch: release/2026-12-10
 scope:
   objective: "Close phase-3.8.1-r-1.2.17 L322/L380 promotion gate and forget-fence L498 via FenceAwareConvergenceStateMachine, UniversalVisibilityPredicateContract, BypassRejectionAndTelemetryContract, and six red-team gates for Issue #3498."
