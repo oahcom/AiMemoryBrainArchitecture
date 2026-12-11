@@ -1,0 +1,12 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261211T084756Z-pr3915-069813fb
+work_item_id: AID-2027-993
+actor: oahcom
+created_at: '2026-12-11T08:47:56Z'
+reason: 'Rollup PR #3915 absorbs closed predecessor PR claim (Track CH27)'
+related_pr: 3915
+claim_ref_sha: d138cf9d16cc85fc1bf843621e371c6c39e3eceb
+issue_number: null
+source_branch: arch/issue-3324-h-idempotency-fencing
+repository: oahcom/AiMemoryBrainArchitecture
