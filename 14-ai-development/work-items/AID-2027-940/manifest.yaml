@@ -10,14 +10,14 @@ id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: NOT_ASSIGNED
 acceptance_authority: NOT_ASSIGNED
-attribution: "User-authorized delivery for Issue #3787 (PR #3789) targeting release/2026-12-11."
+attribution: "User-authorized delivery for Issue #3787 (PR #3789); release target rolled over from release/2026-12-10 (frozen prompt-v1.md) to release/2026-12-11 (merge-base 1f8951c616543f016acb9291eaf81462b4ef7876) by explicit user authorization on 2026-12-11."
 date: "2026-12-10"
 repository: oahcom/AiMemoryBrainArchitecture
 pull_request: 3789
 base_branch: release/2026-12-11
 base_commit_sha: "1f8951c616543f016acb9291eaf81462b4ef7876"
 scope:
-  objective: "Deliver scoped change for Issue #3787 (PR #3789) bound 1-to-1 to AID-2027-940."
+  objective: "Deliver scoped change for Issue #3787 (PR #3789) bound 1-to-1 to AID-2027-940, rolled over from release/2026-12-10 (frozen prompt-v1.md) to release/2026-12-11 at base_commit_sha 1f8951c616543f016acb9291eaf81462b4ef7876."
   in_scope:
     - "02-domain-model/relationships-and-provenance.md"
     - "docs/en/02-domain-model/relationships-and-provenance.md"
