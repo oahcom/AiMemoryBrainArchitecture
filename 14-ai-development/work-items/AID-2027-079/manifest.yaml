@@ -8,7 +8,7 @@ risk_rationale: >-
   on two existing documents, and registers the already-recorded authoring
   session. It changes no Rust source, CI script, workflow, dependency, or
   production behavior.
-status: IMPLEMENTED
+status: IN_PROGRESS
 id_status: PROVISIONAL
 sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: USER-PRINCIPAL-DELEGATED
@@ -16,8 +16,8 @@ acceptance_authority: NOT_ASSIGNED
 attribution: "user-authorized operator (delegated by account owner)"
 date: "2026-12-09"
 repository: oahcom/AiMemoryBrainArchitecture
-base_branch: release/2026-12-10
-base_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
+base_branch: release/2026-12-11
+base_commit_sha: "e143000ca5babd2a1c8bd75df840fcf66dd3c216"
 working_branch: docs/issue-2826-opencode-guardrails-f01-f02
 tracking_issue: 2826
 pull_request: 3157
@@ -27,6 +27,7 @@ prompt_bytes: 652
 prompt_file_blob_sha: "eebf174a9f92f8627bbdeeca98efab8b81f0c95c"
 prompt_file_commit_sha: null
 prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
 prompt_provenance: VERIFIED
 
 scope:
@@ -106,7 +107,7 @@ session_evidence:
     prompt_file_commit_sha: null
 
 implementation:
-  status: IMPLEMENTED
+  status: NOT_APPLICABLE
   implementation_commit_sha: null
   summary: >-
     Rebased the original four-file F-01/F-02 documentation change onto the
@@ -118,45 +119,18 @@ implementation:
     pass. Prompt-to-commit trace remains blocked until the original worker
     prompt snapshot can be recovered; approved-status provenance still reports
     10 unrelated repository findings outside this PR.
-  files_changed:
-    - "14-ai-development/OPENCODE-AGENT-GUARDRAILS-001.en.md"
-    - "14-ai-development/OPENCODE-AGENT-GUARDRAILS-001.zh-CN.md"
-    - "14-ai-development/prompts/global/gemini-l0-orchestrator-contract-v1.en.md"
-    - "14-ai-development/prompts/global/gemini-l0-orchestrator-contract-v1.zh-CN.md"
-    - "14-ai-development/work-items/AID-2027-079/manifest.yaml"
-    - "14-ai-development/work-items/AID-2027-079/session-evidence.md"
-    - "14-ai-development/work-items/AID-2027-079/prompt-v1.md"
-  tests:
-    - "PASS: git diff --check origin/release/2026-12-09...HEAD (exit 0)."
-    - "PASS: scripts/check_document_management.py --require-changed origin/release/2026-12-09 (DM-01, DM-10, DM-14; exit 0)."
-    - "PASS: scripts/ci/check_work_item_manifest_schema.py --tree HEAD --baseline 14-ai-development/reports/work-item-manifest-ac4-baseline.json (exit 0); direct AID-2027-079 schema validation found 0 errors."
-    - "PASS: scripts/ci/check_work_item_claims.py --base-ref origin/release/2026-12-09 --head-ref HEAD --pull-request 3157 --repository oahcom/AiMemoryBrainArchitecture (1 claim checked; exit 0)."
-    - "PASS: scripts/ci/check_work_item_uniqueness.py with --registry-ref origin/work-item-claims, --pull-request 3157, and the exact source branch (introduced 1; duplicate declarations 0; exit 0)."
-    - "PASS: scripts/ci/check_work_item_documentation_links.py --root . --tree HEAD --baseline 5dd3778303cdde9f59add7840b835cb4f4d0170d (0 violations; exit 0)."
-    - "PASS: scripts/ci/check_session_identity.py --preflight --base-ref 5dd3778303cdde9f59add7840b835cb4f4d0170d --root . (1 changed entry; 0 violations; exit 0)."
-    - "PASS: scripts/ci/check_work_item_placeholders.py --root . (860 files scanned; exit 0)."
-    - "PASS: scripts/ci/check_pr_body_path_claims.py against the candidate PR body (14 of 14 path claims; exit 0)."
-    - "PASS: scripts/check_bilingual_docs.py incremental PR check (8 changed paths; 0 new gaps; exit 0)."
-    - "PASS: bilingual-docs gate ratchet (74 baseline findings; 0 regressions; exit 0)."
-    - "PASS: scripts/ci/check_repository_hygiene.py --base 5dd3778303cdde9f59add7840b835cb4f4d0170d --head HEAD (3 new paths; 0 review-contract findings; exit 0)."
-    - "PASS: scripts/ci/check_manifest_base_pointers.py --commit HEAD --baseline scripts/ci/baselines/manifest-base-pointers.txt (exit 0)."
-    - "PASS: scripts/ci/check_manifest_blob_pins.py --commit HEAD --diff-base 5dd3778303cdde9f59add7840b835cb4f4d0170d (exit 0)."
-    - "PASS: manifest-blob-pins ratchet (0 regressions; exit 0)."
-    - "PASS: manifest-blob-pins-unresolved ratchet (0 regressions; exit 0)."
-    - "PASS: python3 -m scripts.governance.session_evidence.validate (online PR #3157 validation after push; AI-SESSION-EVIDENCE: PRESENT; exit 0)."
-    - "PASS FOR THIS DIFF: scripts/ci/check_approved_status_provenance.py reports no new findings for either modified OPENCODE guardrail document after decision_status=Under-Review; the overall gate remains blocked by 10 unrelated NEW findings in other repository documents."
-    - "BLOCKED: prompt-to-commit trace audit reports AID-2027-079 primary_status=DIGEST_UNPINNED (findings: digest_unpinned, commit_unreachable; commit_unreachable is expected before PR merge); the actual F-01/F-02 implementation commit is recorded, but the original worker prompt is unavailable and no substitute prompt or fabricated blob pin was created."
-    - "INCOMPLETE: scripts/ci/precheck_pr_body.py cannot resolve Issue #2826 creation time offline; the authoritative online Session Evidence validator passed after push."
-    - "BASELINE NOTE: raw check_bilingual_docs_full.py reports 4 pre-existing phase-0 counterpart gaps; the CI bilingual ratchet passes with 0 regressions and none of the gaps are in this diff."
-    - "BASELINE NOTE: strict all-manifests schema audit reports 896 pre-existing legacy findings; the CI schema ratchet and direct AID-2027-079 schema validation pass."
+  files_changed: []
+  tests: []
 
 review:
   required: true
   status: PENDING
-  implementation_identity: "PR #3157 recorded authoring session conversation:6b14e986-9580-83ec-9151-02b4e3b553d1; follow-up execution session UUID not independently exposed"
+  implementation_identity: "NOT_APPLICABLE — DOC specification only; no runtime implementation."
   reviewer_identity: NOT_ASSIGNED
-  evidence_refs: []
-  blocker_reason: "Independent exact-HEAD review and Owner acceptance are not claimed."
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-079/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-079/prompt-v1.md"
+  blocker_reason: "Independent review and Owner acceptance are pending."
   exception_ref: null
   reviewed_base_sha: null
   reviewed_head_sha: null

@@ -6,7 +6,8 @@
 - Issue: [#2826](https://github.com/oahcom/AiMemoryBrainArchitecture/issues/2826)
 - Pull request: [#3157](https://github.com/oahcom/AiMemoryBrainArchitecture/pull/3157)
 - Branch: `docs/issue-2826-opencode-guardrails-f01-f02`
-- Integration base: `release/2026-12-09` at `5dd3778303cdde9f59add7840b835cb4f4d0170d`
+- Integration base: `release/2026-12-11` at `e143000ca5babd2a1c8bd75df840fcf66dd3c216`
+- Effective timestamp: `2026-12-11T05:17:00Z`
 
 ## Session role / use case
 
