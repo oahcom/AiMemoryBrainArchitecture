@@ -1,0 +1,12 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261211T084756Z-pr3913-3c525c05
+work_item_id: AID-2027-702
+actor: oahcom
+created_at: '2026-12-11T08:47:56Z'
+reason: 'Rollup PR #3913 absorbs closed predecessor PR claim (Track CH27)'
+related_pr: 3913
+claim_ref_sha: e291650271fa0ae8d75ba9de05ec9ef143ab22a4
+issue_number: 3457
+source_branch: arch/e06-3457-working-set-cache-partitioning
+repository: oahcom/AiMemoryBrainArchitecture
