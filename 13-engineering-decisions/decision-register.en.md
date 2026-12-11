@@ -198,6 +198,17 @@ The following remain open in the source record:
 - Provider API version and SDK/license pins.
 - Runtime repository and accountable engineering owner.
 
+### 5.3 V3 Architecture Freeze Owner Sign-Off Decisions (`OD-01`–`OD-04`)
+
+Source record: `13-engineering-decisions/architecture-freeze-v3-contract.en.md` §2 (Chinese mirror: `13-engineering-decisions/architecture-freeze-v3-contract.md` §2). The entries below index the four Owner sign-off decisions from the V3 freeze contract while preserving their historical version approval (`APR-2026-0008` / `APR-2026-0007`) and current revision `Under-Review / Pending-Reapproval` boundary; aligned with `C-DEC-007` / `FC-3` (14 workspace crates mapped across four logical pillars to 12 responsibility crates + `brain-cli` assembly entry, plus `benchmarks/brain-bench` as a test/benchmark member; `crates/**` has zero architectural authority over pure-architecture specifications).
+
+| ID | Status | Partition | Decision summary and scope qualification | Disposition |
+|---|---|---|---|---|
+| OD-01 | `DECIDED (Historical APR-2026-0008; current revision Under-Review / Pending-Reapproval)` | Storage / Architecture | Single physical SQLite file `brain.sqlite` coordinated by one `SqliteUnitOfWork`; multi-file layout rejected for Phase 1; `benchmarks/brain-bench` is governed within the 14-crate (+ `brain-bench`) reference workspace and MUST NOT bypass `memory-runtime` to claim production safety. | `INDEX_ONLY` |
+| OD-02 | `DECIDED (Historical APR-2026-0008; SLA values pending calibration)` | Security / Storage | Two-stage Forget SLA split (T1 online atomic suppression/invalidation + T2 async physical purge); plaintext SQLite claims at most **L3 SQLite Artifact Purge**, while L4 requires encryption plus key destruction; T1/T2 numeric bounds remain `[pending empirical calibration]`. | `INDEX_ONLY` |
+| OD-03 | `DECIDED (Historical APR-2026-0008; tunable params pending calibration)` | Runtime / Context | `CachePolicy::Balanced` is confirmed as the default policy; `Ephemeral vs K-turn`, `ThinkingWindow.k`, `ProjectionThresholds`, and other tunable parameters remain `[pending empirical calibration]` via `benchmarks/brain-bench` / `#2184` Calibration Suite. | `INDEX_ONLY` |
+| OD-04 | `DECIDED (Historical APR-2026-0008; Phase 2 features deferred)` | Domain / Protocol | Phase 1 adopts minimal time semantics and read-only BMCP; full bitemporal (`valid-time`/`system-time`) and BMCP write operations / multi-agent registry remain deferred behind Phase 2 gates. | `INDEX_ONLY` |
+
 ## 6. Core architecture ADR register
 
 This register preserves the ten core architecture ADRs’ identifiers, topics, initial recommendations, and historical blueprint statuses; `ADR-TEC-*` and `TEC-0NN` are separate identifiers linked by topic only.

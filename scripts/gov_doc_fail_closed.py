@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Fail-closed validation for registered GOV-DOC source/mirror groups.
 
-This module deliberately delegates metadata parsing and DM-12 semantics to
+This module deliberately delegates metadata parsing and DM-07/DM-11/DM-12/DM-13
+relation semantics to
 check_document_management.py. It does not implement a second YAML parser.
 """
 from __future__ import annotations
@@ -102,12 +103,11 @@ def validate_group(root: Path, registered_files: tuple[str, ...]) -> list[str]:
     if len(docs) != len(registered_files):
         return errors
 
-    # Existing DM-12 is the authority for source/mirror closure. Other DM
-    # relationship rules are outside this helper's narrow AC3 contract.
+    # Forward all cross-document relation violations (DM-07, DM-11, DM-12,
+    # DM-13, and any malformed relation paths) fail-closed without silent drops.
     relation_errors = check_scope_and_relations(root, docs)
     for item in relation_errors:
-        if item.startswith("DM-12 "):
-            errors.append(f"FAIL_CLOSED: {item}")
+        errors.append(f"FAIL_CLOSED: {item}")
 
     return errors
 

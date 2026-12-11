@@ -1,3 +1,47 @@
+---
+document_metadata:
+  steward: "A — Principal Integration / Architecture Governance"
+  domain: security-governance
+  role: normative-standard
+  lifecycle:
+    approval:
+      decision_status: Under-Review
+      approver: NOT_RECORDED
+      decision_date: NOT_RECORDED
+      approved_version: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference:
+        - "00-governance/bilingual-documentation-policy.md"
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: null
+      last_verification_note: "Issue #3327 Wave 1: Added GOV-DOC-002 document_metadata frontmatter to eliminate _unclassified governance escape for this single-file embedded bilingual policy."
+    usage_status: Active
+    modification_status: Modified
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: Canonical
+    canonical_scope: "Governance: bilingual architecture documentation policy"
+    canonical_scope_id: "security-governance/bilingual-documentation-policy"
+    canonical_scope_keywords:
+      - bilingual-documentation
+      - parity
+      - governance-policy
+    canonical_conflict_status: None
+    canonical_conflict_resolution: null
+    normative_status: Normative
+---
+
 # Bilingual Architecture Documentation Policy / 架构双语文档规范
 
 - Policy ID: GOV-DOC-001

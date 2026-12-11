@@ -196,6 +196,17 @@ C-DEC-006 提出使用 OTel trace context（采用 W3C Trace Context）进行因
 - Provider API version 与 SDK/license pins。
 - Runtime repository 与承担责任的 engineering owner。
 
+### 5.3 V3 架构冻结 Owner 签核决定索引（`OD-01`–`OD-04`）
+
+来源记录：`13-engineering-decisions/architecture-freeze-v3-contract.en.md` §2（中文对照：`13-engineering-decisions/architecture-freeze-v3-contract.md` §2）。以下条目仅索引 V3 冻结契约中的四项 Owner 签核决定，保留其历史版本批准（`APR-2026-0008` / `APR-2026-0007`）与当前修订 `Under-Review / Pending-Reapproval` 边界；与 `C-DEC-007` / `FC-3` 保持一致（14 个 workspace crates 按四逻辑支柱映射至 12 个职责 crate + `brain-cli` 装配入口，另含 `benchmarks/brain-bench` 作为测试/基准成员；`crates/**` 对纯架构规范零权威）。
+
+| 标识 | 状态 | 分区 | 决定摘要与范围限定 | 处置 |
+|---|---|---|---|---|
+| OD-01 | `DECIDED (Historical APR-2026-0008; current revision Under-Review / Pending-Reapproval)` | Storage / Architecture | 单一物理 SQLite 文件 `brain.sqlite` 与单一 `SqliteUnitOfWork` 原子提交；拒绝 Phase 1 多文件布局；`benchmarks/brain-bench` 纳入 14-crate（+ `brain-bench`）参考工作区治理，且不得绕过 `memory-runtime` 证明生产安全性。 | `INDEX_ONLY` |
+| OD-02 | `DECIDED (Historical APR-2026-0008; SLA values pending calibration)` | Security / Storage | Forget 双阶段 SLA 分离（T1 在线原子抑制/失效 + T2 异步物理清除）；明文 SQLite 最高声明 **L3 SQLite Artifact Purge**，L4 需加密与密钥销毁；T1/T2 数值保持 `[待实测校准]`。 | `INDEX_ONLY` |
+| OD-03 | `DECIDED (Historical APR-2026-0008; tunable params pending calibration)` | Runtime / Context | 确认 `CachePolicy::Balanced` 为默认策略；`Ephemeral vs K-turn`、`ThinkingWindow.k`、`ProjectionThresholds` 等可调参数保持 `[待实测校准]`，由 `benchmarks/brain-bench` / `#2184` Calibration Suite 实测校准。 | `INDEX_ONLY` |
+| OD-04 | `DECIDED (Historical APR-2026-0008; Phase 2 features deferred)` | Domain / Protocol | Phase 1 采用最小时间语义与只读 BMCP；完整双时态（`valid-time`/`system-time`）及 BMCP 写操作/多 Agent Registry 保留至 Phase 2 门禁之后。 | `INDEX_ONLY` |
+
 ## 6. 核心架构 ADR 登记
 
 本表保留十条核心架构 ADR 的标识、主题、初始建议及历史蓝图状态；`ADR-TEC-*` 与 `TEC-0NN` 是两套不同编号，仅按主题关联，不得互相替换。

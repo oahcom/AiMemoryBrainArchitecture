@@ -149,6 +149,8 @@ BMCP write operations and the multi-agent principal registry are Phase 2 capabil
 ### 1. Workspace Scope
 The frozen workspace consists of all 14 workspace crates plus `benchmarks/brain-bench`. The dependency graph and the responsibility boundaries below are normative. Implementations must not introduce dependencies that bypass the designated domain, storage, event, authorization, or runtime boundaries.
 
+> **Pure-Architecture Boundary & Three-Way SSOT Alignment (`FC-3` / `C-DEC-007`)**: Per `ARCHITECTURE_ROADMAP.md` §0/§1.4 (`FC-3`) and `13-engineering-decisions/decision-register.en.md` §5.1 (`C-DEC-007`) and §5.3 (`OD-01`–`OD-04`), the 14 physical workspace crates (mapped across four logical pillars to 12 responsibility crates + `brain-cli` assembly entry) plus `benchmarks/brain-bench` represent the Phase-1 reference Rust workspace inventory; `crates/**` has zero architectural authority over pure-architecture logical layers.
+
 ### 2. Domain Value Objects and Cursor Separation
 The following pure domain value objects belong in `memory-domain`:
 
