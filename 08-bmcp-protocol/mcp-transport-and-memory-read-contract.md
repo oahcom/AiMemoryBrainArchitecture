@@ -134,6 +134,12 @@ HTTP header 字段名比较 MUST 不区分大小写；适用的标准请求元�
 4. **CIMD 认证替代 DCR**：外部客户端注册与认证发现 MUST 采用 Client ID Metadata Document（CIMD）并弃用 DCR；未验证元数据、TLS 或签名失败时 MUST Fail-Closed 拒绝。
 5. **OpenTelemetry `_meta`（SEP-414）**：请求 `_meta` 中的 W3C `traceparent` 与 `tracestate` MUST 透传并绑定审计日志，且 MUST NOT 参与权限判定或租户路由。
 
+### 2.2.3 Streamable HTTP Origin/Host 校验、stdio 白名单与 OAuth/配置防漂移硬化（SEC12-06 / Issue #3334）
+
+1. **Origin/Host 与 DNS Rebinding 防护（`CVE-2025-49596`）**：本地与网关 Streamable HTTP 端点 MUST 强制校验 `Host` 与 `Origin` 精确白名单，拒绝跨源或非环回绑定请求；stdio 传输 MUST 仅允许受控命令白名单启动。
+2. **外部 OAuth 元数据 URL 约束（`CVE-2025-6514`）**：CIMD 与外部 OAuth 元数据发现 URL MUST 仅接受 `https://` 协议，MUST NOT 包含 Shell 元字符或经由 Shell 拼接执行。
+3. **工作区配置防静默漂移（`CVE-2025-54135` / `54136` / `61590`）**：`.mcp.json` 及工具配置清单的运行时摘要与已审批清单 SHA-256 不一致时 MUST Fail-Closed 阻断加载。
+
 ### 2.3 初始化通知与版本范围
 
 对于 MCP 协议版本 `2025-11-25` 及以前的版本，在 `initialize` 交互成功后，`notifications/initialized` 是用于表示初始化完成的 JSON-RPC notification。

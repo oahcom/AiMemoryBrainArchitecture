@@ -38,9 +38,7 @@ except Exception:  # pragma: no cover - fallback when PyYAML is absent
     yaml = None  # type: ignore[assignment]
 
 RECORDS_DIR = "09-security-governance/approval-records"
-DEFAULT_TRUSTED_ROOTS = (
-    "09-security-governance/approval-records/trusted-roots/approval-signers.json"
-)
+DEFAULT_TRUSTED_ROOTS = "trusted-roots/approval-signers.json"
 RECORD_ID_RE = re.compile(r"^APR-([0-9]{4})-([0-9]{4})$")
 SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
 SHA1_RE = re.compile(r"^[0-9a-f]{40}$")
@@ -162,6 +160,22 @@ def _load_yaml_file(path: Path) -> dict[str, Any]:
     return parsed
 
 
+def rfc9162_merkle_root(leaves: list[bytes]) -> str:
+    """Compute RFC 9162 domain-separated SHA-256 Merkle root hex digest."""
+    if not leaves:
+        return hashlib.sha256(b"").hexdigest()
+    nodes = [hashlib.sha256(b"\x00" + leaf).digest() for leaf in leaves]
+    while len(nodes) > 1:
+        nxt: list[bytes] = []
+        for i in range(0, len(nodes), 2):
+            if i + 1 < len(nodes):
+                nxt.append(hashlib.sha256(b"\x01" + nodes[i] + nodes[i + 1]).digest())
+            else:
+                nxt.append(nodes[i])
+        nodes = nxt
+    return nodes[0].hex()
+
+
 def _load_trusted_roots(path: Path | None) -> dict[str, dict[str, Any]]:
     if path is None or not path.is_file():
         return {}
@@ -174,7 +188,10 @@ def _load_trusted_roots(path: Path | None) -> dict[str, dict[str, Any]]:
     indexed: dict[str, dict[str, Any]] = {}
     for entry in signers:
         if isinstance(entry, dict) and isinstance(entry.get("key_id"), str):
-            indexed[entry["key_id"]] = entry
+            norm = dict(entry)
+            if not norm.get("public_key_pem") and isinstance(norm.get("public_key_pem_b64"), str):
+                norm["public_key_pem"] = base64.b64decode(norm["public_key_pem_b64"]).decode("utf-8")
+            indexed[norm["key_id"]] = norm
     return indexed
 
 

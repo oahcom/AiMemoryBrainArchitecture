@@ -5,6 +5,7 @@ on:
     branches: [main, "release/*"]
     paths:
       - "09-security-governance/**"
+      - "trusted-roots/**"
       - "docs/en/09-security-governance/**"
       - "docs/zh-CN/09-security-governance/**"
       - "scripts/ci/check_approval_dsse.py"
@@ -16,6 +17,7 @@ on:
     branches: [main]
     paths:
       - "09-security-governance/**"
+      - "trusted-roots/**"
       - "docs/en/09-security-governance/**"
       - "docs/zh-CN/09-security-governance/**"
       - "scripts/ci/check_approval_dsse.py"

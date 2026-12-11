@@ -407,5 +407,26 @@ class TestCheckApprovalDSSE(unittest.TestCase):
         self.assertEqual(dsse.main(["--self-test"]), 0)
 
 
+class TrustedRootsAndMerkleTests(unittest.TestCase):
+    def test_repo_trusted_roots_registry_loads(self) -> None:
+        roots_path = Path(__file__).resolve().parents[2] / dsse.DEFAULT_TRUSTED_ROOTS
+        self.assertTrue(roots_path.is_file(), f"missing {roots_path}")
+        roots = dsse._load_trusted_roots(roots_path)
+        self.assertIn("owner-i-ed25519-v1", roots)
+        self.assertIn("arch-gov-ed25519-v1", roots)
+        self.assertIn("BEGIN PUBLIC KEY", roots["owner-i-ed25519-v1"]["public_key_pem"])
+
+    def test_rfc9162_merkle_root_domain_separation(self) -> None:
+        import hashlib
+        empty = dsse.rfc9162_merkle_root([])
+        self.assertEqual(empty, hashlib.sha256(b"").hexdigest())
+        leaf_a = b"leaf-a"
+        leaf_b = b"leaf-b"
+        h_a = hashlib.sha256(b"\x00" + leaf_a).digest()
+        h_b = hashlib.sha256(b"\x00" + leaf_b).digest()
+        expected = hashlib.sha256(b"\x01" + h_a + h_b).hexdigest()
+        self.assertEqual(dsse.rfc9162_merkle_root([leaf_a, leaf_b]), expected)
+
+
 if __name__ == "__main__":
     unittest.main()
