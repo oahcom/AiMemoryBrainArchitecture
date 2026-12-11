@@ -16,7 +16,7 @@ document_metadata:
       revocation: null
     evidence_verification:
       verification_status: Unverified
-      last_verified_date: "2026-12-10"
+      last_verified_date: null
       last_verification_note: "Pure-architecture Phase 1 contract for Issue #3118; does not claim Tier 2 runtime crash/power-loss verification."
     usage_status: Active
     modification_status: Modified

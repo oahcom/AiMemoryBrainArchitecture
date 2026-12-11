@@ -16,7 +16,7 @@ document_metadata:
       revocation: null
     evidence_verification:
       verification_status: Unverified
-      last_verified_date: "2026-12-10"
+      last_verified_date: null
       last_verification_note: "Pure-architecture Phase 1 contract for Issue #3118; does not claim Tier 2 runtime crash/power-loss verification."
     usage_status: Active
     modification_status: Modified
@@ -48,7 +48,7 @@ document_metadata:
 # Phase 1 SQLiteDurabilityProfile-V1 Intent/Lease Fencing and Authority Boundary Contract
 
 - Source: [10-storage-consistency/sqlite-durability-profile-v1-intent-lease-fencing-contract.md](../../../10-storage-consistency/sqlite-durability-profile-v1-intent-lease-fencing-contract.md)
-- Source revision: 2b5891ad172a5adf6b5c6e4f7a6fde7a175ee205
+- Source revision: fec9f15e3d22fbd70098d24a0bb06e4200311235
 - Status: **Draft Proposed Contract / Informative (Pending Owner D/E Ratification)**
 - Authority note: This document is a **Draft Proposed Contract** (`normative_status: Informative`) pending Owner D/E ratification. RFC 2119 keywords (`MUST`, `MUST NOT`) in §§1–4 express **proposed** contract requirements that become binding only upon formal Owner ratification and promotion to `Normative`; this document does not claim current normative authority or Tier 2 runtime conformance.
 

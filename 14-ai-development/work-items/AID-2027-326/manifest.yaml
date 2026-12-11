@@ -7,14 +7,15 @@ risk_rationale: >-
   #3118 plus 3-file AID-2027-326 bundle on release/2026-12-10. Zero edits to
   crates/**, scripts/**, .github/workflows/**, or INDEX.md.
 status: IN_PROGRESS
-id_status: PROVISIONAL
+id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: NOT_ASSIGNED
 acceptance_authority: NOT_ASSIGNED
 attribution: "User-authorized pure-architecture contract delivery for Issue #3118."
 date: "2026-12-10"
 repository: oahcom/AiMemoryBrainArchitecture
-base_branch: release/2026-12-10
+base_branch: release/2026-12-11
+base_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
 scope:
   objective: "Deliver standalone pure-architecture contract and 1:1 bilingual mirrors for Issue #3118."
   in_scope:
@@ -40,6 +41,7 @@ evidence:
 documentation:
   - path: "10-storage-consistency/sqlite-durability-profile-v1-intent-lease-fencing-contract.md"
     relationship: design
+    blob_sha: "fec9f15e3d22fbd70098d24a0bb06e4200311235"
   - path: "docs/en/10-storage-consistency/sqlite-durability-profile-v1-intent-lease-fencing-contract.md"
     relationship: reference
   - path: "docs/zh-CN/10-storage-consistency/sqlite-durability-profile-v1-intent-lease-fencing-contract.md"
@@ -57,12 +59,9 @@ documentation:
   - path: "14-ai-development/work-items/AID-2027-326/session-evidence.md"
     relationship: evidence
 implementation:
-  status: IMPLEMENTED
+  status: NOT_APPLICABLE
   summary: "Standalone pure-architecture contract and 1:1 bilingual mirrors for Issue #3118."
-  files_changed:
-    - "10-storage-consistency/sqlite-durability-profile-v1-intent-lease-fencing-contract.md"
-    - "docs/en/10-storage-consistency/sqlite-durability-profile-v1-intent-lease-fencing-contract.md"
-    - "docs/zh-CN/10-storage-consistency/sqlite-durability-profile-v1-intent-lease-fencing-contract.md"
+  files_changed: []
   tests:
     - "python3 scripts/test_check_document_management.py"
     - "python3 scripts/check_source_revision_pointers.py"
