@@ -38,7 +38,7 @@ document_metadata:
     zh-CN: "docs/zh-CN/02-domain-model/memory-source-provenance-contract.md"
 ---
 - Source: [`02-domain-model/memory-source-provenance-contract.md`](../../../02-domain-model/memory-source-provenance-contract.md)
-- Source revision: 831ae4d42b1fd11f99557043bf8084e3e13a9c47
+- Source revision: 570755c051f5e13ec56e41bfc35c4654dfb93ce3
 
 # MemorySource vs. Provenance Source Edges Canonical Authority Contract (`#1168`)
 

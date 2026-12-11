@@ -29,7 +29,7 @@ document_metadata:
       archival_reason: null
       archival_reference: null
   authority:
-    canonical_status: Candidate
+    canonical_status: Canonical
     canonical_scope_id: "domain-model/memory-source-provenance-contract"
     canonical_conflict_status: None
     normative_status: Normative
