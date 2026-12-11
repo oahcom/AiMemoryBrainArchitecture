@@ -57,8 +57,8 @@ document_metadata:
 ## 1. `CanonicalSequencePartitionContract` & `TransactionalOutboxAtomicityContract`
 
 - Partitioned by `sequence_partition_key = (policy_domain_id, scope_partition_id)` with SHA-256 `partition_routing_hash` and gap-free per-partition `commit_seq: uint64` (`sequence_epoch = 1` single-store exclusive-write transaction, `>= 2` sharded log); explicitly no cross-tenant global total order (`I-13`).
-- `OutboxEventEnvelope` (11 mandatory fields, 6 `dispatch_state` values) appends strictly inside the same local ACID txn (zero dual-write); `idempotency_key` + `payload_digest_sha256` mismatch fails closed with `SECURITY_INTEGRITY_VIOLATION` (`I-16`).
-- `Forget` synchronously scrubs undispatched Outbox rows (`payload_bytes = NULL`, `SUPPRESSED_FORGET_TOMBSTONE`) and relays re-verify `forget_fence_generation` (`I-20`); retention/batch/CDC ceilings stay `TO_VALIDATE` (`I-22`).
+- `OutboxEventEnvelope` (11 mandatory fields, 6 `dispatch_state` values) MUST commit or abort atomically inside the same local ACID txn (zero dual-write); `idempotency_key` + `payload_digest_sha256` mismatch MUST fail closed with `SECURITY_INTEGRITY_VIOLATION` (`I-16`).
+- `Forget` MUST synchronously clear undispatched Outbox rows (`payload_bytes = NULL`, `SUPPRESSED_FORGET_TOMBSTONE`) and relays MUST re-verify `forget_fence_generation` (`I-20`); retention/batch/CDC ceilings stay `TO_VALIDATE` (`I-22`).
 
 ## 2. Falsifiable Acceptance Gates (`GATE-SR21-01-01`..`06`)
 
