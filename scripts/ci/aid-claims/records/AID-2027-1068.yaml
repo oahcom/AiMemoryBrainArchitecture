@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2027-1068
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: 1185
+  pull_request_number: 3977
+  source_branch: docs/issue-1185-telemetry-event-compilation-mapping
+  created_at: "2026-12-11T19:02:00Z"
+  expires_at: "2026-12-25T19:02:00Z"
+  nonce: "d9442359bf7917c9229c9ace52f92637"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2027-1068/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2027-1068
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
