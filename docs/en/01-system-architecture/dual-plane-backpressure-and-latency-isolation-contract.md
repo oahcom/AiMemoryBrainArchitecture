@@ -17,7 +17,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "English mirror for #3439 (PR #3593); verified against root blob dc83bb4f208ace88145c03174c11a134ca270f38."
+      last_verification_note: "English mirror for #3439 (PR #3593); verified against root blob 6fef1233f79527b84e062cd0b969a2d7ced32e61."
     usage_status: Active
     modification_status: Pending-Reapproval
     supersession:
@@ -39,7 +39,7 @@ document_metadata:
 ---
 
 - Source: [01-system-architecture/dual-plane-backpressure-and-latency-isolation-contract.md](../../../01-system-architecture/dual-plane-backpressure-and-latency-isolation-contract.md)
-- Source revision: dc83bb4f208ace88145c03174c11a134ca270f38
+- Source revision: 6fef1233f79527b84e062cd0b969a2d7ced32e61
 
 # Dual-Plane Topology Isolation, Backpressure Signal & Read P99 Amplification Isolation Contract (SR18-01)
 
@@ -63,7 +63,7 @@ document_metadata:
   - **Decision-to-Reason & Retry Coupling**: `ACCEPT` MUST set `shed_reason = NONE` and `retry_after_ms = 0`; `DEGRADE_L1` and `DEGRADE_L2` MUST set a non-`NONE` `shed_reason` with `retry_after_ms >= 0` (`0` for immediate degraded execution, `> 0` when advising paced retry); `SHED` MUST set a non-`NONE` `shed_reason` and `retry_after_ms > 0`.
 - **Write-Plane Hard Caps & Capacity Normalization**:
   - Persistent write backlog cap: `persistent_backlog_cap_bytes = min(0.25 * free_disk_bytes, 512 MiB)` (reference cap `512 MiB`); in-memory write buffer cap: `mem_buffer_cap_bytes = 64 MiB`.
-  - Normalized ratio: `queue_depth_ratio = clamp(max(mem_write_buffer_bytes / mem_buffer_cap_bytes, persistent_write_backlog_bytes / persistent_backlog_cap_bytes), 0.0, 1.0)`.
+  - Normalized ratio: if `persistent_backlog_cap_bytes == 0` (i.e., `free_disk_bytes == 0`), `queue_depth_ratio` MUST fail closed to `1.00` without division; otherwise `queue_depth_ratio = clamp(max(mem_write_buffer_bytes / mem_buffer_cap_bytes, persistent_write_backlog_bytes / persistent_backlog_cap_bytes), 0.0, 1.0)`.
 - **Read-Plane Concurrency Limit (`hard_limit`)**:
   - `hard_limit = clamp(active_gradient2_limit, min_concurrency_limit, max_concurrency_limit)` per read worker instance (reference defaults: `min_concurrency_limit = 4`, `max_concurrency_limit = 256`), where `active_gradient2_limit` is the live limit computed by the Section 4 `Gradient2` controller.
 - **Deterministic 4-State Admission Matrix & Joint Arbitration** (evaluated in two steps: first select the highest-severity `decision` across all fired triggers using `SHED > DEGRADE_L2 > DEGRADE_L1 > ACCEPT`; second select the highest-precedence `shed_reason` exclusively from the triggers that produced that winning `decision`; `I-20` Forget and security metadata lanes MUST bypass write shedding):
@@ -95,7 +95,7 @@ document_metadata:
 | Gate ID | Scenario | Pass Criterion |
 | --- | --- | --- |
 | `GATE-SR-DF-01` | External `10x` batch write burst | Interactive read P99 amplification `<= 1.50x` against `5 min` steady-state `B_read_p99`; exceeding `1.35x` MUST emit topology-upgrade alert. |
-| `GATE-SR-DF-02` | Full deterministic boundary & joint-arbitration matrix: `queue_depth_ratio` at `0.69` / `0.70` / `0.90` (foreground interactive vs non-critical batch) / `1.00`; `sojourn_time_p95_ms` at `<= TARGET` / `(TARGET, 2 * TARGET]` / `> 2 * TARGET`; `read_concurrency` at `== hard_limit` vs `> hard_limit`; `read_p99_amplification` at `1.35x` / `> 1.35x` / `1.50x` / `> 1.50x`; and simultaneous dual-plane triggers (e.g., write `queue_depth_ratio = 0.80` `DEGRADE_L1` + read `sojourn_time_p95_ms > 2 * TARGET` `SHED`) | `100%` exact `(decision, shed_reason, retry_after_ms, status_code)` match against Section 3 matrix, winning-decision joint arbitration (`SHED` paired with `CODEL_SOJOURN_EXCEEDED`, never a lower-tier trigger), and coupling invariants across `ACCEPT` / `DEGRADE_L1` / `DEGRADE_L2` / `SHED`; at `0.90`, batch writes return `SHED` while foreground interactive writes return `DEGRADE_L1`; at `1.00`, non-forget writes return `SHED` (`HTTP 429` / `RESOURCE_EXHAUSTED`, `shed_reason = WRITE_BACKLOG_HARD_CAP`, `retry_after_ms > 0`) while `I-20` Forget passes `100%`. |
+| `GATE-SR-DF-02` | Full deterministic boundary & joint-arbitration matrix: `queue_depth_ratio` at `0.69` / `0.70` / `0.90` (foreground interactive vs non-critical batch) / `1.00`; `sojourn_time_p95_ms` at `<= TARGET` / `(TARGET, 2 * TARGET]` / `> 2 * TARGET`; `read_concurrency` at `== hard_limit` vs `> hard_limit`; `read_p99_amplification` at `1.35x` / `> 1.35x` / `1.50x` / `> 1.50x`; and simultaneous dual-plane triggers (e.g., write `queue_depth_ratio = 0.80` `DEGRADE_L1` + read `sojourn_time_p95_ms > 2 * TARGET` `SHED`) | `100%` exact `(decision, shed_reason, status_code)` match and Section 3 `retry_after_ms` bound compliance (`= 0` for `ACCEPT`, `>= 0` for `DEGRADE_L1`/`DEGRADE_L2`, `> 0` for `SHED`) against Section 3 matrix, plus `free_disk_bytes = 0` fail-closed `queue_depth_ratio = 1.00` check,, winning-decision joint arbitration (`SHED` paired with `CODEL_SOJOURN_EXCEEDED`, never a lower-tier trigger), and coupling invariants across `ACCEPT` / `DEGRADE_L1` / `DEGRADE_L2` / `SHED`; at `0.90`, batch writes return `SHED` while foreground interactive writes return `DEGRADE_L1`; at `1.00`, non-forget writes return `SHED` (`HTTP 429` / `RESOURCE_EXHAUSTED`, `shed_reason = WRITE_BACKLOG_HARD_CAP`, `retry_after_ms > 0`) while `I-20` Forget passes `100%`. |
 | `GATE-SR-DF-03` | Interactive read snapshot exceeding `2 * B_read_p99` | Timeout abort + metric emission triggered; `0` long read transactions stalling log-truncation checkpoint. |
 | `GATE-SR-DF-04` | `5x` read concurrency burst under `Gradient2` + CoDel | Queue sojourn P95 stays `<= 2 * TARGET` with zero cascading collapse. |
 | `GATE-SR-DF-05` | `DEGRADE_L1`/`L2` drill with cross-scope & forgotten fixtures | `0` `I-13` Scope leakage and `0` `I-20` forgotten-memory leakage. |

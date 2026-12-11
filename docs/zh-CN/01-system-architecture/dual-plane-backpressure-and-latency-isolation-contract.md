@@ -17,7 +17,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "Issue #3439（PR #3593）中文镜像；已锁定 Root blob dc83bb4f208ace88145c03174c11a134ca270f38。"
+      last_verification_note: "Issue #3439（PR #3593）中文镜像；已锁定 Root blob 6fef1233f79527b84e062cd0b969a2d7ced32e61。"
     usage_status: Active
     modification_status: Pending-Reapproval
     supersession:
@@ -39,7 +39,7 @@ document_metadata:
 ---
 
 - 源规范：[01-system-architecture/dual-plane-backpressure-and-latency-isolation-contract.md](../../../01-system-architecture/dual-plane-backpressure-and-latency-isolation-contract.md)
-- 源版本：dc83bb4f208ace88145c03174c11a134ca270f38
+- 源版本：6fef1233f79527b84e062cd0b969a2d7ced32e61
 
 # 双平面拓扑隔离、背压信号与读 P99 放大隔离契约（SR18-01）
 
@@ -63,7 +63,7 @@ document_metadata:
   - **裁决与原因/退避耦合规则**：`ACCEPT` MUST 置 `shed_reason = NONE` 且 `retry_after_ms = 0`；`DEGRADE_L1` 与 `DEGRADE_L2` MUST 置非 `NONE` 的 `shed_reason` 且 `retry_after_ms >= 0`（`0` 表示立即降级执行，`> 0` 表示建议限速重试）；`SHED` MUST 置非 `NONE` 的 `shed_reason` 且 `retry_after_ms > 0`。
 - **写平面积压硬上限与容量归一化**：
   - 持久化写积压上限：`persistent_backlog_cap_bytes = min(0.25 * free_disk_bytes, 512 MiB)`（参考上限 `512 MiB`）；内存写缓冲上限：`mem_buffer_cap_bytes = 64 MiB`。
-  - 归一化水位：`queue_depth_ratio = clamp(max(mem_write_buffer_bytes / mem_buffer_cap_bytes, persistent_write_backlog_bytes / persistent_backlog_cap_bytes), 0.0, 1.0)`。
+  - 归一化水位：若 `persistent_backlog_cap_bytes == 0`（即 `free_disk_bytes == 0`），`queue_depth_ratio` MUST 不执行除法并 fail-closed 置为 `1.00`；否则 `queue_depth_ratio = clamp(max(mem_write_buffer_bytes / mem_buffer_cap_bytes, persistent_write_backlog_bytes / persistent_backlog_cap_bytes), 0.0, 1.0)`。
 - **读平面并发硬上限（`hard_limit`）**：
   - 单读工作实例 `hard_limit = clamp(active_gradient2_limit, min_concurrency_limit, max_concurrency_limit)`（参考默认值：`min_concurrency_limit = 4`，`max_concurrency_limit = 256`），其中 `active_gradient2_limit` 由第 4 节 `Gradient2` 控制器实时计算。
 - **确定性四态准入裁决矩阵与联合仲裁**（分两步裁决：第一步在全部命中触发条件中按 `SHED > DEGRADE_L2 > DEGRADE_L1 > ACCEPT` 取最高严重级 `decision`；第二步仅从产生该胜出 `decision` 的触发条件中按优先级选取 `shed_reason`；`I-20` Forget 与安全元数据通道 MUST 绕过写拒收）：
@@ -95,7 +95,7 @@ document_metadata:
 | 门禁编号 | 验证场景 | 通过判据 |
 | --- | --- | --- |
 | `GATE-SR-DF-01` | 外部 `10x` 批量写入洪峰 | 交互式读 P99 放大倍率 `<= 1.50x`（相对 `5 min` 稳态 `B_read_p99`）；超过 `1.35x` MUST 产出拓扑升级告警事件。 |
-| `GATE-SR-DF-02` | 全量确定性边界与联合仲裁矩阵：`queue_depth_ratio` 取 `0.69` / `0.70` / `0.90`（区分前台交互写与非关键批写） / `1.00`；`sojourn_time_p95_ms` 取 `<= TARGET` / `(TARGET, 2 * TARGET]` / `> 2 * TARGET`；`read_concurrency` 取 `== hard_limit` 与 `> hard_limit`；`read_p99_amplification` 取 `1.35x` / `> 1.35x` / `1.50x` / `> 1.50x`；及双平面并发触发（如写 `queue_depth_ratio = 0.80` `DEGRADE_L1` + 读 `sojourn_time_p95_ms > 2 * TARGET` `SHED`） | `ACCEPT` / `DEGRADE_L1` / `DEGRADE_L2` / `SHED` 下 `(decision, shed_reason, retry_after_ms, status_code)` 与第 3 节矩阵、胜出级联合仲裁（`SHED` 绑定 `CODEL_SOJOURN_EXCEEDED`，绝不返回低级触发原因）及耦合不变量 `100%` 精确匹配；`0.90` 水位非关键批写返回 `SHED` 而前台交互写返回 `DEGRADE_L1`；`1.00` 水位非遗忘写返回 `SHED`（`HTTP 429` / `RESOURCE_EXHAUSTED`、`shed_reason = WRITE_BACKLOG_HARD_CAP`、`retry_after_ms > 0`），`I-20` Forget `100%` 放行。 |
+| `GATE-SR-DF-02` | 全量确定性边界与联合仲裁矩阵：`queue_depth_ratio` 取 `0.69` / `0.70` / `0.90`（区分前台交互写与非关键批写） / `1.00`；`sojourn_time_p95_ms` 取 `<= TARGET` / `(TARGET, 2 * TARGET]` / `> 2 * TARGET`；`read_concurrency` 取 `== hard_limit` 与 `> hard_limit`；`read_p99_amplification` 取 `1.35x` / `> 1.35x` / `1.50x` / `> 1.50x`；及双平面并发触发（如写 `queue_depth_ratio = 0.80` `DEGRADE_L1` + 读 `sojourn_time_p95_ms > 2 * TARGET` `SHED`） | `ACCEPT` / `DEGRADE_L1` / `DEGRADE_L2` / `SHED` 下 `(decision, shed_reason, status_code)` 精确匹配且 `retry_after_ms` 满足第 3 节区间约束（`ACCEPT` 为 `= 0`、`DEGRADE_L1`/`L2` 为 `>= 0`、`SHED` 为 `> 0`），并覆盖 `free_disk_bytes = 0` 时 fail-closed `queue_depth_ratio = 1.00`，与第 3 节矩阵、胜出级联合仲裁（`SHED` 绑定 `CODEL_SOJOURN_EXCEEDED`，绝不返回低级触发原因）及耦合不变量 `100%` 精确匹配；`0.90` 水位非关键批写返回 `SHED` 而前台交互写返回 `DEGRADE_L1`；`1.00` 水位非遗忘写返回 `SHED`（`HTTP 429` / `RESOURCE_EXHAUSTED`、`shed_reason = WRITE_BACKLOG_HARD_CAP`、`retry_after_ms > 0`），`I-20` Forget `100%` 放行。 |
 | `GATE-SR-DF-03` | 交互式读快照超过 `2 * B_read_p99` | 触发超时中止与指标上报，`0` 个长读事务拖死日志截断检查点。 |
 | `GATE-SR-DF-04` | `Gradient2` + CoDel 下 `5x` 突发读并发 | 队列 sojourn P95 控制在 `<= 2 * TARGET` 内且无级联雪崩。 |
 | `GATE-SR-DF-05` | `DEGRADE_L1`/`L2` 降级注入跨 Scope 与已遗忘集 | `I-13` 跨 Scope 泄漏率为 `0`，`I-20` 已遗忘记忆泄漏率为 `0`。 |

@@ -49,7 +49,7 @@ document_metadata:
 
 ## Work item
 
-- Related issue(s): `#3439` (primary SR18-01 contract issue closed by PR #3593), `#1865` (pre-governance legacy architecture umbrella `LEGACY_UNDECLARED | N/A` referenced in PR #3593 Session Evidence table).
+- Related issue(s): `#3439` (primary SR18-01 contract issue targeted for closure on merge of PR #3593), `#1865` (pre-governance legacy architecture umbrella `LEGACY_UNDECLARED | N/A` referenced in PR #3593 Session Evidence table).
 
 AID-2027-985 — Pre-governance 1-to-1 Work Item registration and bundle backfill for PR #3593 (Issue #3439) targeting `release/2026-12-11` (`88ec0983d2d39b085fe346dda07566c610d26a84`; originally backfilled on 2026-12-10 before release-branch promotion; immutable `prompt-v1.md` preserves the original execution prompt verbatim).
 
