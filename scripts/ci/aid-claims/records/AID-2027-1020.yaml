@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2027-1020
+status: CLAIMED
+
+claim:
+  principal: oahcom0831-design
+  actor: oahcom0831-design
+  issue_number: null
+  pull_request_number: 3954
+  source_branch: fix/issue-3304-dm14-metadata-repair
+  created_at: "2026-12-11T16:58:20Z"
+  expires_at: "2026-12-25T16:58:20Z"
+  nonce: "c68edca44781cd685e75cc2e82df1f9c"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2027-1020/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2027-1020
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
