@@ -90,7 +90,6 @@ implementation:
 session_evidence:
   - role: "Worker session for Batch-163 (#3323 / PR #3982) AID-2027-1080 provenance registration."
     issue_refs:
-      - "#3323"
       - "#1868"
     implementing_ai_session: "7f3c9a42-6e1b-4d8a-9c5f-2b8e4a71d305"
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-1080/prompt-v1.md"
