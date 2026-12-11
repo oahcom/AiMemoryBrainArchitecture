@@ -71,13 +71,13 @@ Phase 1 单机参考实现（嵌入式事务存储）在全部 8 个生产维度
     4. `cryptographic_trust_root_provider_evidence_proof_sha256`
   - `dimension_verdicts`：覆盖第 1 节全部 8 维的逐项裁决字典（`PASS | FAIL | UNVERIFIED_FOR_L4`）
   - `status`：`L1_REFERENCE_ONLY | L4_CANDIDATE_UNDER_AUDIT | L4_GRADUATED_APPROVED`
-- **失败封闭准入**：缺失任一 `*_sha256` 证明摘要或任一维度裁决非 `PASS` 时，禁止进入 `L4_GRADUATED_APPROVED`。
+- **失败封闭准入**：缺失任一 `*_sha256` 证明摘要或任一维度裁决非 `PASS` 时，MUST 阻断进入 `L4_GRADUATED_APPROVED`。
 
 ## 3. `BDec011CrossOwnerGraduationGate` 与自动漂移降级
 
 - **五方原子联合签核**：强制要求 `Owner G`、`Owner D`、`Owner B`、`Owner I`、`Owner A` 五方原子会签，且满足 `distinct(signer_id) == 5` 防自批约束。
 - **规范 Owner 上限**：存储职责归属 `Owner G`，严禁出现第 10 个 `Storage` Owner。
-- **漂移自动降级**：`l4_engine_profile`、`schema_hash` 或 `fencing_impl_hash` 任一发生漂移时，`status` 自动回落为 `L1_REFERENCE_ONLY`，直至重新完成证据包签核。
+- **漂移自动降级**：`l4_engine_profile`、`schema_hash` 或 `fencing_impl_hash` 任一发生漂移时，`status` MUST 自动回落为 `L1_REFERENCE_ONLY`，直至重新完成证据包签核。
 
 ## 4. 可证伪验收门禁（`GATE-SR22-06-01`..`06`）
 
