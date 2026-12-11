@@ -43,7 +43,8 @@ documentation:
     relationship: reference
 session_evidence:
   - role: implementation_authoring
-    issue_refs: ["#1868"]
+    issue_refs:
+      - "#1868"
     implementing_ai_session: NOT_AVAILABLE
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-458/prompt-v1.md"
     executed_prompt_sha256: "f150582eb997e281888237841af58520e905c0c7605d898d517d57a1d441a459"
