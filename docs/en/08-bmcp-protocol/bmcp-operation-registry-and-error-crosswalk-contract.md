@@ -20,7 +20,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "English mirror of BMCP operation registry and error crosswalk contract (#3364); verified against root blob 03020ddd9332db0ad630fc72e36c0c01621cec51."
+      last_verification_note: "English mirror of BMCP operation registry and error crosswalk contract (#3364); verified against root blob 4ebaaead135a4da3d818652117d33b6713efa122."
     usage_status: Active
     modification_status: Pending-Reapproval
     supersession:
@@ -67,7 +67,7 @@ Every normative BMCP operation identifier MUST match the lowercase dot-delimited
 
 - `bmcp` is the fixed protocol prefix reserved exclusively for the nine logical BMCP families defined in `agent-integration-overview.md` §16.2.
 - `<family>` MUST be one of the nine canonical family slugs registered in Section 2.2.
-- `<action>` MUST be a verb or verb-object `snake_case` action identifier (e.g., `fetch`, `deliver`, `stream`, `handshake`, `advertise`, `submit_turn`) with unambiguous mutation and idempotency semantics.
+- `<action>` MUST be a verb or verb-object `snake_case` action identifier (e.g., `deliver`, `stream`, `handshake`, `advertise`, `submit_turn`) with unambiguous mutation and idempotency semantics.
 - `.v<N>` is a positive integer major contract version (`v1` for the initial baseline).
 
 ### 2.2 Nine-Family Normative Operation Registry
@@ -78,7 +78,7 @@ Each family preserves the family-level disposition in `agent-integration-overvie
 |---|---|---|---|---|---|
 | 1 | Telemetry | `telemetry` | `bmcp.telemetry.report_metrics.v1` (`Agent/Adapter -> Brain`), `bmcp.telemetry.report_health.v1` (`Agent/Adapter -> Brain`) | Non-mutating (advisory) | Best-effort deduplication by `message_id`; never advances state |
 | 2 | Event Ingress | `event_ingress` | `bmcp.event_ingress.submit_turn.v1` (`Producer/Agent -> Brain`), `bmcp.event_ingress.submit_observation.v1` (`Producer/Agent -> Brain`) | Mutating (durable ingress) | Mandatory `HIdempotencyIdentity` + bound `canonical_payload_sha256` (`I-16`) |
-| 3 | Context Snapshot | `context_snapshot` | `bmcp.context_snapshot.deliver.v1` (`Brain -> Adapter`), `bmcp.context_snapshot.fetch.v1` (`Adapter -> Brain` pull request returning a `Brain -> Adapter` snapshot payload) | Read / Fenced delivery | Version-fenced by snapshot epoch; safe to retry with same key |
+| 3 | Context Snapshot | `context_snapshot` | `bmcp.context_snapshot.deliver.v1` (`Brain -> Adapter`; any reverse-direction `Adapter -> Brain` pull operation is deferred pending an explicit C/G/H owner-approved direction exception) | Fenced inbound delivery | Version-fenced by snapshot epoch (`ContextRef`/`ContextVersion`); safe to retry with same key |
 | 4 | Context Delta | `context_delta` | `bmcp.context_delta.stream.v1` (`Brain -> Adapter`), `bmcp.context_delta.apply_patch.v1` (`Brain -> Adapter`) | Monotonic state delta | Strictly ordered by monotonic delta sequence / cursor fence |
 | 5 | Delivery | `delivery` | `bmcp.delivery.dispatch_envelope.v1` (`Brain -> Adapter`), `bmcp.delivery.confirm_receipt.v1` (`Adapter -> Brain` transport-receipt callback) | At-least-once delivery | Deduplicated by `HIdempotencyIdentity`; receipt != `Applied` (`I-18`) |
 | 6 | Acknowledgement | `acknowledgement` | `bmcp.acknowledgement.ack_delivery.v1` (`Adapter -> Brain`), `bmcp.acknowledgement.nack_delivery.v1` (`Adapter -> Brain`) | State notification | Idempotent per `(delivery_id, ack_type)`; MUST NOT forge Owner G `Applied` |

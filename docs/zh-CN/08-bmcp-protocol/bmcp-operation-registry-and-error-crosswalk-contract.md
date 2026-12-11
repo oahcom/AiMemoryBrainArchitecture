@@ -20,7 +20,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "BMCP 操作注册表与错误映射契约中文镜像（#3364）；已锁定 Root blob 03020ddd9332db0ad630fc72e36c0c01621cec51。"
+      last_verification_note: "BMCP 操作注册表与错误映射契约中文镜像（#3364）；已锁定 Root blob 4ebaaead135a4da3d818652117d33b6713efa122。"
     usage_status: Active
     modification_status: Pending-Reapproval
     supersession:
@@ -44,7 +44,7 @@ document_metadata:
 # BMCP 操作注册表、身份映射与结构化错误契约
 
 - 源规范：[规范性原文](../../../08-bmcp-protocol/bmcp-operation-registry-and-error-crosswalk-contract.md)
-- 源版本: 03020ddd9332db0ad630fc72e36c0c01621cec51
+- 源版本: 4ebaaead135a4da3d818652117d33b6713efa122
 - 英文镜像：[BMCP Operation Registry, Identity Crosswalk, and Structured Error Contract](../../en/08-bmcp-protocol/bmcp-operation-registry-and-error-crosswalk-contract.md)
 
 ## 1. 目的、范围与权属
@@ -71,7 +71,7 @@ document_metadata:
 
 - `bmcp` 为固定协议前缀，专用于 `agent-integration-overview.md` §16.2 定义的 9 个逻辑 BMCP 家族。
 - `<family>` MUST 为第 2.2 节注册的 9 个规范家族标识之一。
-- `<action>` MUST 为具备明确变更与幂等语义的动词或动宾蛇形命名（`snake_case`，例如 `fetch`、`deliver`、`stream`、`handshake`、`advertise`、`submit_turn`）。
+- `<action>` MUST 为具备明确变更与幂等语义的动词或动宾蛇形命名（`snake_case`，例如 `deliver`、`stream`、`handshake`、`advertise`、`submit_turn`）。
 - `.v<N>` 为正整数主契约版本（初始基线为 `v1`）。
 
 ### 2.2 九族规范操作注册表
@@ -82,7 +82,7 @@ document_metadata:
 |---|---|---|---|---|---|
 | 1 | Telemetry | `telemetry` | `bmcp.telemetry.report_metrics.v1`（`Agent/Adapter -> Brain`）、`bmcp.telemetry.report_health.v1`（`Agent/Adapter -> Brain`） | 非变更（建议性） | 基于 `message_id` 尽力去重；绝不推进状态 |
 | 2 | Event Ingress | `event_ingress` | `bmcp.event_ingress.submit_turn.v1`（`Producer/Agent -> Brain`）、`bmcp.event_ingress.submit_observation.v1`（`Producer/Agent -> Brain`） | 变更（持久化接入） | 强制 `HIdempotencyIdentity` + 绑定 `canonical_payload_sha256`（`I-16`） |
-| 3 | Context Snapshot | `context_snapshot` | `bmcp.context_snapshot.deliver.v1`（`Brain -> Adapter`）、`bmcp.context_snapshot.fetch.v1`（`Adapter -> Brain` 拉取请求，返回 `Brain -> Adapter` 快照载荷） | 只读 / 受围栏交付 | 按快照 epoch 实施版本围栏；相同键重试安全 |
+| 3 | Context Snapshot | `context_snapshot` | `bmcp.context_snapshot.deliver.v1`（`Brain -> Adapter`；任何反向 `Adapter -> Brain` 拉取操作均延期，须待 C/G/H 权属方显式批准方向例外后再定义） | 受围栏入站交付 | 按快照 epoch（`ContextRef`/`ContextVersion`）实施版本围栏；相同键重试安全 |
 | 4 | Context Delta | `context_delta` | `bmcp.context_delta.stream.v1`（`Brain -> Adapter`）、`bmcp.context_delta.apply_patch.v1`（`Brain -> Adapter`） | 单调状态增量 | 按单调增量序列 / 游标围栏严格保序 |
 | 5 | Delivery | `delivery` | `bmcp.delivery.dispatch_envelope.v1`（`Brain -> Adapter`）、`bmcp.delivery.confirm_receipt.v1`（`Adapter -> Brain` 传输回执回调） | 至少一次交付 | 按 `HIdempotencyIdentity` 去重；回执 != `Applied`（`I-18`） |
 | 6 | Acknowledgement | `acknowledgement` | `bmcp.acknowledgement.ack_delivery.v1`（`Adapter -> Brain`）、`bmcp.acknowledgement.nack_delivery.v1`（`Adapter -> Brain`） | 状态通知 | 按 `(delivery_id, ack_type)` 幂等；绝不得伪造 Owner G `Applied` |
