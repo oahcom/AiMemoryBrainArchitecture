@@ -1,4 +1,5 @@
 work_item_id: AID-2027-106
+pull_request: 3865
 title: 'Register PR #3187 production read-path architecture delivery and session evidence'
 class: DOC/ARCHITECTURE
 risk: R1
@@ -12,7 +13,7 @@ attribution: AI-assisted governance evidence registration and Session Evidence C
 date: '2026-12-09'
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-10
-base_commit_sha: 51bf4cfde34846cd09bcb1e5e3e5f18d9391f827
+base_commit_sha: 7f2da211c037c83510501eeecd507e78a28eded0
 prompt_file: 14-ai-development/work-items/AID-2027-106/prompt-v1.md
 prompt_sha256: caaae2aa30879f84e0038bcd24d6f4758f4c62f5ce401833ec9c5cd4b87238d8
 prompt_file_blob_sha: 0e47e242d04c6e8b31d6cfff8b14b04735562d46
