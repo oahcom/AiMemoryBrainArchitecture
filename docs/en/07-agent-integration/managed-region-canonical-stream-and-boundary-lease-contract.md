@@ -39,7 +39,7 @@ document_metadata:
 ---
 
 - Source: [07-agent-integration/managed-region-canonical-stream-and-boundary-lease-contract.md](../../../07-agent-integration/managed-region-canonical-stream-and-boundary-lease-contract.md)
-- Source revision: 587f1e7ed694aa174f11d7d582d089c4df229348
+- Source revision: 3f43e5356aa4b54e95f08dcfea1f475c84a65bff
 
 # Managed-Region Canonical Byte Stream (`v1+sha-256`), Anti-Spoofing Isolation & Boundary Lease Contract (`PG4-03`)
 
@@ -76,7 +76,7 @@ document_metadata:
    - Prefer `STRUCTURED_SLOT`.
    - Text fallback `NONCE_FENCED_ESCAPED` generates a `>= 128-bit` CSPRNG `boundary_nonce` that is **excluded from `managed_region_sha256`** to preserve prefix-cache stability, and deterministically escapes closing tags, nonce substrings, and reserved role tokens (e.g., `<|system|>`) prior to projection.
    - High-risk external sources MAY enforce `DATAMARKED_ESCAPED` (Spotlighting).
-3. **Egress Tool-Authority Guardrail**: High-risk tool invocations or state mutations MUST NEVER be authorized solely by text inside a Managed Region.
+3. **Egress Tool-Authority Guardrail**: High-risk tool invocations or state mutations MUST NOT be authorized solely by text inside a Managed Region.
 
 ## 3. Boundary Lease & Timeout Reconciliation State Machine (`I-16`)
 

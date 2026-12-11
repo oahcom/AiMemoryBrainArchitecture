@@ -73,7 +73,7 @@ document_metadata:
    - Prefer `STRUCTURED_SLOT`.
    - Text fallback `NONCE_FENCED_ESCAPED` generates a `>= 128-bit` CSPRNG `boundary_nonce` that is **excluded from `managed_region_sha256`** to preserve prefix-cache stability, and deterministically escapes closing tags, nonce substrings, and reserved role tokens (e.g., `<|system|>`) prior to projection.
    - High-risk external sources MAY enforce `DATAMARKED_ESCAPED` (Spotlighting).
-3. **Egress Tool-Authority Guardrail**: High-risk tool invocations or state mutations MUST NEVER be authorized solely by text inside a Managed Region.
+3. **Egress Tool-Authority Guardrail**: High-risk tool invocations or state mutations MUST NOT be authorized solely by text inside a Managed Region.
 
 ## 3. Boundary Lease & Timeout Reconciliation State Machine (`I-16`)
 
