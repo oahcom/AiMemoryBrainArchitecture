@@ -1,0 +1,95 @@
+work_item_id: AID-2027-516
+title: Freeze CM13-01 6-kind cognitive ontology, bi-temporal & ConflictSet contract (#3341)
+class: DOC
+risk: UNASSESSED
+risk_rationale: 'Pure-architecture documentation PR #3534 for Issue #3341; zero edits to crates/**, CI gates, INDEX.md, or baseline files.'
+status: IN_PROGRESS
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: 'User-authorized Track AP 1-to-1 work-item backfill for PR #3534 (Issue #3341).'
+date: '2026-12-10'
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: release/2026-12-11
+base_commit_sha: dc1ef060d3ac9a7d639e4e94993e80a3c9d344f8
+pull_request: 3534
+scope:
+  objective: 'Add standalone Pure-Arch contract CM13-01 under 02-domain-model/ with 1:1 EN/ZH mirrors and 1-to-1 Work Item AID-2027-516 for Issue #3341.'
+  in_scope:
+    - 02-domain-model/cognitive-ontology-bitemporal-conflictset-contract.md
+    - docs/en/02-domain-model/cognitive-ontology-bitemporal-conflictset-contract.md
+    - docs/zh-CN/02-domain-model/cognitive-ontology-bitemporal-conflictset-contract.md
+    - 14-ai-development/work-items/AID-2027-516/manifest.yaml
+    - 14-ai-development/work-items/AID-2027-516/prompt-v1.md
+    - 14-ai-development/work-items/AID-2027-516/session-evidence.md
+  out_of_scope:
+    - Modifying crates/**, scripts/**, 14-ai-development/work-items/INDEX.md, or any existing baseline specification.
+  acceptance_criteria:
+    - All files pass GOV-DOC-002, bilingual pairing, repository hygiene, markdown link integrity, and work-item manifest schema checks.
+evidence:
+  record: 14-ai-development/work-items/AID-2027-516/session-evidence.md
+  prompt: 14-ai-development/work-items/AID-2027-516/prompt-v1.md
+  session: 14-ai-development/work-items/AID-2027-516/session-evidence.md
+  implementation: NOT_APPLICABLE
+documentation:
+  - path: 02-domain-model/cognitive-ontology-bitemporal-conflictset-contract.md
+    relationship: design
+    blob_sha: 2c4d991e4234cc815456e95f8550c477342a2af5
+  - path: docs/en/02-domain-model/cognitive-ontology-bitemporal-conflictset-contract.md
+    relationship: design
+    blob_sha: 4b3f4184c882cd0b51cb7039268d4b06f366fd72
+  - path: docs/zh-CN/02-domain-model/cognitive-ontology-bitemporal-conflictset-contract.md
+    relationship: design
+    blob_sha: ccd1238d34e705a56f044273509067d1c3334a44
+  - path: 14-ai-development/work-items/AID-2027-516/manifest.yaml
+    relationship: evidence
+  - path: 14-ai-development/work-items/AID-2027-516/prompt-v1.md
+    relationship: reference
+    blob_sha: be4c59a06f6571e1b64fb523992b75fe166593e4
+  - path: 14-ai-development/work-items/AID-2027-516/session-evidence.md
+    relationship: evidence
+    blob_sha: 98447016372ed8347f27a2a74b0b2f6c46b865f6
+implementation:
+  status: IMPLEMENTED
+  summary: 'Pure-architecture trilingual contract and independent 1-to-1 work-item bundle AID-2027-516 for PR #3534.'
+  files_changed:
+    - 02-domain-model/cognitive-ontology-bitemporal-conflictset-contract.md
+    - docs/en/02-domain-model/cognitive-ontology-bitemporal-conflictset-contract.md
+    - docs/zh-CN/02-domain-model/cognitive-ontology-bitemporal-conflictset-contract.md
+  tests:
+    - python3 scripts/check_bilingual_docs.py
+    - python3 scripts/check_document_management.py --require-changed origin/release/2026-12-10
+    - python3 scripts/ci/check_repository_hygiene.py
+    - python3 scripts/ci/check_markdown_link_integrity.py --tree HEAD
+session_evidence:
+  - role: 'Track AP 1-to-1 work-item backfill for PR #3534 / AID-2027-516.'
+    issue_refs:
+      - '#1866'
+    implementing_ai_session: NOT_AVAILABLE
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-516/prompt-v1.md
+    executed_prompt_sha256: b94592908e8a6b06724a95aeb95bb10b7fdc95b941d9da6f79551a1f0f67a770
+    executed_prompt_bytes: 566
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: 14-ai-development/work-items/AID-2027-516/session-evidence.md
+prompt_file: 14-ai-development/work-items/AID-2027-516/prompt-v1.md
+prompt_sha256: b94592908e8a6b06724a95aeb95bb10b7fdc95b941d9da6f79551a1f0f67a770
+prompt_bytes: 566
+prompt_file_blob_sha: be4c59a06f6571e1b64fb523992b75fe166593e4
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - 14-ai-development/work-items/AID-2027-516/session-evidence.md
+    - 14-ai-development/work-items/AID-2027-516/prompt-v1.md
+  blocker_reason: Independent cold-start reviews and Owner acceptance are pending.
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
