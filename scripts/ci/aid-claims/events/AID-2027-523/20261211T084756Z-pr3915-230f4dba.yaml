@@ -1,0 +1,12 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261211T084756Z-pr3915-230f4dba
+work_item_id: AID-2027-523
+actor: oahcom
+created_at: '2026-12-11T08:47:56Z'
+reason: 'Rollup PR #3915 absorbs closed predecessor PR claim (Track CH27)'
+related_pr: 3915
+claim_ref_sha: d78549a3ead8d02c992895ce029ecabfced015fe
+issue_number: 3727
+source_branch: arch/issue-3727-bmcp-errata-inhabitability
+repository: oahcom/AiMemoryBrainArchitecture
