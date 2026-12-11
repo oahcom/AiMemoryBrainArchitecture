@@ -222,7 +222,7 @@ The requested `reviews/integration/phase-3-defghi-cross-module-contract-review.m
 - **DECIDED — CanonicalCommitCursor:** one globally ordered sequence per Canonical Memory authority, allocated only at successful durable canonical transaction commit.
 - **DECIDED — AggregateRevision:** independent per-aggregate revision sequence; every committed revision carries its CanonicalCommitCursor.
 - **DECIDED — LifecycleEventCursor:** independent contiguous per-Memory lifecycle stream; each event also records its enclosing CanonicalCommitCursor.
-- **DECIDED — ForgetFenceCursor:** D-owned tuple `(forget_operation_id, fence_generation, target_set_digest)`; independent of canonical commit, lifecycle, permission and index positions.
+- **DECIDED — ForgetFenceCursor:** D-owned tuple `(fence_scope_key, forget_operation_id, fence_generation, target_set_digest)`; independent of canonical commit, lifecycle, permission and index positions.
 - **DECIDED — Producer barrier semantics:** D's producer registry captures a registration high-water mark at fence installation; every pre-fence registration must reach durable terminal disposition. Queue deletion, lease expiry, timeout or worker loss is not terminal.
 - **DECIDED — Register-before-visible principle:** derivative registration precedes visibility and final gate rechecks latest fence; this is a semantic requirement, not a published callable API.
 - **OPEN / BLOCKING — D/E/Storage atomicity:** D has not specified callable registration/dependency/publication operations, complete receipt fields, a transaction owner, or a proven linearization protocol coupling final gate and Storage visibility. D-REV-P1-003's implementation-level race remains open.

@@ -222,7 +222,7 @@ I 已存在但为 CANDIDATE，尚未批准。它提议幂等命名空间 = 已�
 - **DECIDED —— CanonicalCommitCursor：** 每个 Canonical Memory 权威一个全局有序序列，仅在持久规范事务成功提交时分配。
 - **DECIDED —— AggregateRevision：** 按聚合独立的修订序列；每个已提交修订都携带其 CanonicalCommitCursor。
 - **DECIDED —— LifecycleEventCursor：** 按 Memory 独立的连续生命周期流；每个事件同时记录其所属的 CanonicalCommitCursor。
-- **DECIDED —— ForgetFenceCursor：** D 拥有的元组 `(forget_operation_id, fence_generation, target_set_digest)`；独立于规范提交、生命周期、权限与索引位置。
+- **DECIDED —— ForgetFenceCursor：** D 拥有的元组 `(fence_scope_key, forget_operation_id, fence_generation, target_set_digest)`；独立于规范提交、生命周期、权限与索引位置。
 - **DECIDED —— 生产者屏障语义：** D 的生产者登记处在栅栏安装时捕获登记高水位；每个栅栏前登记都必须达到持久终态处置。队列删除、租约过期、超时或 worker 丢失都不是终态。
 - **DECIDED —— 先登记后可见原则：** 派生品登记先于可见性，最终门重新检查最新栅栏；这是语义要求，不是已发布的可调用 API。
 - **OPEN / BLOCKING —— D/E/Storage 原子性：** D 尚未规定可调用的登记/依赖/发布操作、完整回执字段、事务所有者，或把最终门与 Storage 可见性耦合起来的已验证线性化协议。D-REV-P1-003 的实现级竞争仍为 OPEN。

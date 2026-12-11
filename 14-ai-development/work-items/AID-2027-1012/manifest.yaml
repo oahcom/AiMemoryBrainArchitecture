@@ -37,6 +37,8 @@ scope:
     - "docs/zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate-part4.md"
     - "docs/zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate.md"
     - "docs/zh-CN/03-memory-brain/memory-lifecycle-manager.md"
+    - "04-memory-compiler/decision-change-log.md"
+    - "04-memory-compiler/decision-change-log.zh-CN.md"
     - "04-memory-compiler/forget-fence-and-derived-registration.md"
     - "04-memory-compiler/forget-fence-and-derived-registration.zh-CN.md"
     - "docs/en/04-memory-compiler/forget-fence-and-derived-registration-part1.md"
@@ -117,6 +119,12 @@ documentation:
   - path: "docs/zh-CN/03-memory-brain/memory-lifecycle-manager.md"
     relationship: reference
     blob_sha: "2e8913361d40bda306be0d2a5a31a78905ef3b0a"
+  - path: "04-memory-compiler/decision-change-log.md"
+    relationship: design
+    blob_sha: "6462162a2c76b1ccc93dc48e5b303d1fb60c385c"
+  - path: "04-memory-compiler/decision-change-log.zh-CN.md"
+    relationship: reference
+    blob_sha: "6170781b4f642a52625957394d8595071a771d3c"
   - path: "04-memory-compiler/forget-fence-and-derived-registration.md"
     relationship: design
     blob_sha: "ec53424bbc1589914abb8fc4463b3b01596e72f8"
