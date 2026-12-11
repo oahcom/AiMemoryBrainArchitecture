@@ -5,7 +5,7 @@ document_metadata:
   steward: "B-DOMAIN-MODEL"
   lifecycle:
     approval:
-      decision_status: Draft
+      decision_status: Under-Review
       approver: null
       decision_date: null
       approved_version: null
