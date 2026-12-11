@@ -79,6 +79,9 @@ prompt_file: 14-ai-development/work-items/AID-2027-1074/prompt-v1.md
 prompt_sha256: a5a352eac2f10aa20537931ae7cf5b07ec4d3ff2a5a16755cb1b6d05e9b42761
 prompt_bytes: 556
 prompt_file_blob_sha: 3f5cb9416b6f48ad8c8a3608febb31a281043134
+prompt_file_commit_sha: db3d6a7772b76eb53a5fceb0d61dfdcc4675489a
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
 review:
   required: true
   status: PENDING
