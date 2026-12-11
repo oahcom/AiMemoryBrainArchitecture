@@ -12,15 +12,15 @@ status: IN_PROGRESS
 id_status: PROVISIONAL
 sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: USER-PRINCIPAL-DELEGATED
-acceptance_authority: NOT_ASSIGNED
+acceptance_authority: Architecture Governance
 attribution: "user-authorized operator (delegated by account owner)"
 date: "2026-12-09"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-11
-base_commit_sha: "e143000ca5babd2a1c8bd75df840fcf66dd3c216"
+base_commit_sha: "b469602acc90fcf0d2a78b3ac8b3c7c5539f08e2"
 working_branch: docs/issue-2826-opencode-guardrails-f01-f02
 tracking_issue: 2826
-pull_request: 3157
+pull_request: 3899
 prompt_file: "14-ai-development/work-items/AID-2027-079/prompt-v1.md"
 prompt_sha256: "8dbc5de5bc1de9f6e2a418d7bf35f91a79bb2b484728f20dfaae02f0a6c93e78"
 prompt_bytes: 652
@@ -126,7 +126,7 @@ review:
   required: true
   status: PENDING
   implementation_identity: "NOT_APPLICABLE — DOC specification only; no runtime implementation."
-  reviewer_identity: NOT_ASSIGNED
+  reviewer_identity: Architecture Governance
   evidence_refs:
     - "14-ai-development/work-items/AID-2027-079/session-evidence.md"
     - "14-ai-development/work-items/AID-2027-079/prompt-v1.md"

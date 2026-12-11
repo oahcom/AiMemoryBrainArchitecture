@@ -2,7 +2,7 @@
 document_metadata:
   domain: ai-development
   role: work-record
-  steward: NOT_ASSIGNED
+  steward: Architecture Governance
   lifecycle:
     approval:
       decision_status: Draft
@@ -95,6 +95,6 @@ Informative provenance record only. Does not constitute Product Owner or Archite
 ## Final disposition
 
 - Disposition: IMPLEMENTED for Issue `#3112` AC-1 and AC-3 documentation landing and `AID-2027-153` registration.
-- Reviewer identity: `NOT_ASSIGNED`.
+- Reviewer identity: `Architecture Governance`.
 - Owner approval: `NOT_RECORDED`.
 - Residual gate: independent cold-start reviews and all required/hard-gate CI checks must pass on the exact final 40-character HEAD SHA before merging into `release/2026-12-10`.

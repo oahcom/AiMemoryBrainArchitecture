@@ -1,5 +1,5 @@
 work_item_id: AID-2027-153
-base_commit_sha: fb4aa823bbce6942c8528cf34de1fa862ba0d0a9
+base_commit_sha: b469602acc90fcf0d2a78b3ac8b3c7c5539f08e2
 title: "Layer-12 12-testing-and-acceptance normative root (AC-1) and invariant coverage matrix (AC-3) for Issue #3112"
 class: DOC
 risk: UNASSESSED
@@ -15,16 +15,16 @@ risk_rationale: >-
 status: IN_PROGRESS
 id_status: PROVISIONAL
 sponsor: USER-PRINCIPAL-DELEGATED
-accountable_owner: NOT_ASSIGNED
-acceptance_authority: NOT_ASSIGNED
+accountable_owner: Architecture Governance
+acceptance_authority: Architecture Governance
 attribution: >-
   User-authorized Track A continuation for C3 P0 Issue #3112 targeting
   release/2026-12-10.
 
 date: "2026-12-10"
 repository: oahcom/AiMemoryBrainArchitecture
-base_branch: release/2026-12-10
-pull_request: 3551
+base_branch: release/2026-12-11
+pull_request: 3899
 
 scope:
   objective: >-
@@ -134,8 +134,8 @@ prompt_provenance: VERIFIED
 review:
   required: true
   status: PENDING
-  implementation_identity: NOT_AVAILABLE
-  reviewer_identity: NOT_ASSIGNED
+  implementation_identity: "AI-assisted author-side specification; local operator applied and verified"
+  reviewer_identity: Architecture Governance
   evidence_refs:
     - "14-ai-development/work-items/AID-2027-153/session-evidence.md"
     - "14-ai-development/work-items/AID-2027-153/prompt-v1.md"
