@@ -1,5 +1,5 @@
 work_item_id: AID-2027-990
-title: 'fix(work-items): batch forward-fix 10 manifest base_commit_sha/rebase_base_sha pointers (#3864)'
+title: 'fix(work-items): batch forward-fix 9 manifest base_commit_sha/rebase_base_sha pointers (10 fields, #3864)'
 class: DOC
 risk: UNASSESSED
 risk_rationale: 'Backfills 1-to-1 Work Item AID-2027-990 for PR #3865 (Issue #3864); zero edits to crates/** or INDEX.md. No human Owner risk assessment is recorded.'
@@ -13,9 +13,9 @@ date: '2026-12-10'
 repository: oahcom/AiMemoryBrainArchitecture
 pull_request: 3865
 base_branch: release/2026-12-10
-base_commit_sha: 88ec0983d2d39b085fe346dda07566c610d26a84
+base_commit_sha: 7f2da211c037c83510501eeecd507e78a28eded0
 scope:
-  objective: 'Deliver PR #3865 (fix(work-items): batch forward-fix 10 manifest base_commit_sha/rebase_base_sha pointers (#3864)) with 1-to-1 Work Item AID-2027-990 traceability.'
+  objective: 'Deliver PR #3865 (fix(work-items): batch forward-fix 9 manifest base_commit_sha/rebase_base_sha pointers / 10 fields (#3864)) with 1-to-1 Work Item AID-2027-990 traceability (12 files total).'
   in_scope:
     - 14-ai-development/work-items/AID-2027-085/manifest.yaml
     - 14-ai-development/work-items/AID-2027-088/manifest.yaml
@@ -51,7 +51,7 @@ documentation:
     relationship: evidence
 implementation:
   status: NOT_APPLICABLE
-  summary: 'fix(work-items): batch forward-fix 10 manifest base_commit_sha/rebase_base_sha pointers (#3864) plus 1-to-1 AID-2027-990 Work Item bundle.'
+  summary: 'fix(work-items): batch forward-fix 9 manifest base_commit_sha/rebase_base_sha pointers (10 fields, #3864; AID-2027-087 stripped to PR #3850 in 082c1d0bc) plus 1-to-1 AID-2027-990 Work Item bundle (12 files total).'
   files_changed:
     - 14-ai-development/work-items/AID-2027-085/manifest.yaml
     - 14-ai-development/work-items/AID-2027-088/manifest.yaml
@@ -64,10 +64,10 @@ implementation:
     - 14-ai-development/work-items/AID-2027-110/manifest.yaml
   tests:
     - python3 scripts/ci/check_work_item_manifest_schema.py --tree HEAD --baseline 14-ai-development/reports/work-item-manifest-ac4-baseline.json
-    - python3 scripts/ci/check_work_item_documentation_links.py --root . --tree HEAD --baseline 88ec0983d2d39b085fe346dda07566c610d26a84
-    - python3 scripts/ci/check_session_identity.py --preflight --base-ref 88ec0983d2d39b085fe346dda07566c610d26a84
+    - python3 scripts/ci/check_work_item_documentation_links.py --root . --tree HEAD --baseline 7f2da211c037c83510501eeecd507e78a28eded0
+    - python3 scripts/ci/check_session_identity.py --preflight --base-ref 7f2da211c037c83510501eeecd507e78a28eded0
     - python3 scripts/ci/check_work_item_placeholders.py --root .
-    - python3 scripts/ci/check_repository_hygiene.py --base 88ec0983d2d39b085fe346dda07566c610d26a84 --head HEAD
+    - python3 scripts/ci/check_repository_hygiene.py --base 7f2da211c037c83510501eeecd507e78a28eded0 --head HEAD
     - python3 scripts/check_bilingual_docs.py
 session_evidence:
   - role: 'Worker session for PR #3865 (Issue #3864) and AID-2027-990 registration.'
