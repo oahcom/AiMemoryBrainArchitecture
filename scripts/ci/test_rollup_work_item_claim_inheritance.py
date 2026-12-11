@@ -972,5 +972,21 @@ class FetchOpenPrWorkItemsTests(unittest.TestCase):
         self.assertIsNone(reject_ok)
 
 
+    def test_fetch_pr_for_branch_fails_closed_for_reused_branch(self) -> None:
+        import work_item_rollup_inheritance as rollup
+
+        with self.assertRaisesRegex(RuntimeError, "ambiguous source branch"):
+            rollup.fetch_pr_for_branch(
+                "docs/reused",
+                REPO,
+                incomplete_cls=RuntimeError,
+                api_fn=lambda _path, _token: [
+                    {"number": 3100, "state": "closed"},
+                    {"number": 3101, "state": "closed"},
+                ],
+                token_fn=lambda: "test-token",
+            )
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

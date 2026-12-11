@@ -126,7 +126,7 @@ def fetch_pr_for_branch(
     api_fn: Callable[[str, str], object] | None = None,
     token_fn: Callable[[], str] | None = None,
 ) -> int | None:
-    """Return the newest pull request number whose head branch is ``branch``."""
+    """Return the unique PR for ``branch``; ambiguity is incomplete."""
     if branch_prs is not None and branch in branch_prs:
         return branch_prs[branch]
     if cache is not None and branch in cache:
@@ -134,23 +134,56 @@ def fetch_pr_for_branch(
     if not repository or "/" not in repository:
         raise incomplete_cls(f"pull request for {branch!r} needs --repository")
     owner = repository.split("/")[0]
-    query = urllib.parse.urlencode(
-        {"head": f"{owner}:{branch}", "state": "all", "per_page": 100}
-    )
-    payload = _read_api(
-        f"/repos/{repository}/pulls?{query}",
-        incomplete_cls=incomplete_cls,
-        api_fn=api_fn,
-        token_fn=token_fn,
-    )
-    if not isinstance(payload, list):
-        raise incomplete_cls(f"pull request list for {branch!r} is not an array")
-    numbers = [
-        item.get("number")
-        for item in payload
-        if isinstance(item, dict) and isinstance(item.get("number"), int)
-    ]
-    result = max(numbers) if numbers else None
+    numbers: set[int] = set()
+    page = 1
+    while True:
+        query = urllib.parse.urlencode(
+            {
+                "head": f"{owner}:{branch}",
+                "state": "all",
+                "per_page": 100,
+                "page": page,
+            }
+        )
+        payload = _read_api(
+            f"/repos/{repository}/pulls?{query}",
+            incomplete_cls=incomplete_cls,
+            api_fn=api_fn,
+            token_fn=token_fn,
+        )
+        if not isinstance(payload, list):
+            raise incomplete_cls(
+                f"pull request list for {branch!r} is not an array"
+            )
+        for item in payload:
+            if not isinstance(item, dict):
+                raise incomplete_cls(
+                    f"pull request list for {branch!r} contains a non-object"
+                )
+            number = item.get("number")
+            if (
+                not isinstance(number, int)
+                or isinstance(number, bool)
+                or number <= 0
+            ):
+                raise incomplete_cls(
+                    f"pull request list for {branch!r} contains an invalid number"
+                )
+            numbers.add(number)
+        if len(numbers) > 1:
+            raise incomplete_cls(
+                f"ambiguous source branch {branch!r}: multiple pull requests "
+                f"{sorted(numbers)} share this branch; refusing claim inheritance"
+            )
+        if len(payload) < 100:
+            break
+        if page >= 30:
+            raise incomplete_cls(
+                f"pull request list for {branch!r} reached the 3,000-item "
+                "pagination ceiling; cannot establish a unique source PR"
+            )
+        page += 1
+    result = next(iter(numbers), None)
     if cache is not None:
         cache[branch] = result
     return result
