@@ -1,0 +1,12 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261211T084756Z-pr3913-3f95de9c
+work_item_id: AID-2027-552
+actor: oahcom
+created_at: '2026-12-11T08:47:56Z'
+reason: 'Rollup PR #3913 absorbs closed predecessor PR claim (Track CH27)'
+related_pr: 3913
+claim_ref_sha: 2eee068f2b99c82a04cb5b5d58913c3df39189ac
+issue_number: null
+source_branch: arch/issue-3249-index-healing-cutover-contract
+repository: oahcom/AiMemoryBrainArchitecture
