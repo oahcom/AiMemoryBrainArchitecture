@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2027-1133
+status: CLAIMED
+
+claim:
+  principal: oahcom0831-design
+  actor: oahcom0831-design
+  issue_number: null
+  pull_request_number: 3994
+  source_branch: fix/issue-3327-doc-gov-ssot-wave1
+  created_at: "2026-12-11T20:13:39Z"
+  expires_at: "2026-12-25T20:13:39Z"
+  nonce: "bdd21ad10204226d6a08adde2c2280af"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2027-1133/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2027-1133
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
