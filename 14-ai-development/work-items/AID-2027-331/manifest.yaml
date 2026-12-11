@@ -42,7 +42,7 @@ evidence:
 documentation:
   - path: "02-domain-model/procedural-multimodal-and-dsr-decay-priority-contract.md"
     relationship: design
-    blob_sha: "436938308c220de58025b9b76fb0802470d9533c"
+    blob_sha: "59d89b5b8055a34317201071ca3d9dae291415e0"
   - path: "docs/en/02-domain-model/procedural-multimodal-and-dsr-decay-priority-contract.md"
     relationship: design
   - path: "docs/zh-CN/02-domain-model/procedural-multimodal-and-dsr-decay-priority-contract.md"

@@ -17,7 +17,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "Candidate architecture contract for CM11-05 (#3288); pinned to Root blob 436938308c220de58025b9b76fb0802470d9533c; implementation verification pending."
+      last_verification_note: "Candidate architecture contract for CM11-05 (#3288); pinned to root blob 59d89b5b8055a34317201071ca3d9dae291415e0; implementation verification pending."
     usage_status: Active
     modification_status: Pending-Reapproval
     supersession:
@@ -39,7 +39,7 @@ document_metadata:
 ---
 
 - Source: [02-domain-model/procedural-multimodal-and-dsr-decay-priority-contract.md](../../../02-domain-model/procedural-multimodal-and-dsr-decay-priority-contract.md)
-- Source revision: 436938308c220de58025b9b76fb0802470d9533c
+- Source revision: 59d89b5b8055a34317201071ca3d9dae291415e0
 
 # Procedural Workflow Memory, Multimodal Source Anchors/Forget Closure & DSR Decay Priority Contract (CM11-05)
 
@@ -50,26 +50,26 @@ document_metadata:
 
 ## 2. Non-Executable Procedural Workflow Memory (`ProceduralArtifactRevision`)
 - **Required Fields**: `artifact_id`, `revision_id`, `scope_id`, `workflow_description` (strictly descriptive, non-executable prose/steps), `trigger_preconditions[]`, `source_evidence_refs[]`, `owner_i_admission_gate_status` (`PENDING | APPROVED | REJECTED`, informative mirror only), `owner_i_authorization_ref` (`AuthorizationDecisionRef` issued by Owner I), and `version_token`.
-- **Instruction Isolation & Independently Verifiable Authorization (`I-12`)**: Procedural memory MUST remain non-executable descriptive guidance (grounded in AWM, ExpeL, Voyager). Because memory is untrusted data, a self-asserted `owner_i_admission_gate_status` stored inside a memory record MUST NOT confer admission or execution authority. Any promotion or admission decision MUST be backed by an independently verifiable, content-bearing, outcome-bearing `AuthorizationDecisionRef` issued by Owner I and bound to the exact `artifact_id`, `revision_id`, `scope_id`, admission operation, and applicable policy version, validated through a record-backed Owner I validator; missing, stale, invalid, or unverifiable authorization MUST fail closed.
+- **Instruction Isolation & Independently Verifiable Authorization (`I-12`)**: Procedural memory MUST remain non-executable descriptive guidance (grounded in AWM, ExpeL, Voyager). Because memory is untrusted data, a self-asserted `owner_i_admission_gate_status` stored inside a memory record MUST NOT confer admission or execution authority. Any promotion or admission decision MUST pass `validate_authorization_decision` on an independently verifiable, content-bearing, outcome-bearing `AuthorizationDecisionRef` issued by Owner I (bound to exact `artifact_id`, `revision_id`, `scope_id`, admission operation, and applicable policy version, validated through a record-backed Owner I validator) AND MUST require the recorded `decision_kind` to equal `Approved` (aligned with `01-system-architecture/memory-kernel-core-contracts.md`); valid `Denied` or `Conditional` records MUST NOT satisfy unconditional admission, and missing, stale, invalid, or unverifiable authorization MUST fail closed.
 
 ## 3. Multimodal Source Anchors & Forget Closure
 - **Anchoring Entities**:
-  - `MultimodalSourceSpan`: binds `modality` (`IMAGE | AUDIO | VIDEO | DOCUMENT_PAGE`), `source_blob_ref`, `temporal_or_spatial_bounds`, `scope_id`, and `forget_fence_seq`.
-  - `CrossModalEntityAnchor`: links canonical domain entities to one or more `MultimodalSourceSpan` records with provenance traceability (`I-05`; aligned with M3-Agent and ColPali) and carries `forget_fence_seq`.
-- **Mandatory Multimodal Forget Fence, Anchor Invalidation & Async Cleanup (`I-20`)**: Aligned with `01-system-architecture/forget-fence-and-completion-contract.md`, forgetting any `MultimodalSourceSpan` MUST execute in two distinct phases:
-  1. **Atomic Fence Installation & Visibility Suppression**: Atomically advance `forget_fence_seq`, suppress ordinary visibility of the target `MultimodalSourceSpan`, and enumerate the complete direct and transitive dependency closure—explicitly including every referencing `CrossModalEntityAnchor` and all derived artifacts (`patch_vector_shard`, `keyframe_crop`, `asr_transcript_shard`).
-  2. **Asynchronous Per-Target Cleanup, Fence Validation & Owner I Completion**: Each derivative owner asynchronously tombstones/deletes its dependent targets (`CrossModalEntityAnchor`, `patch_vector_shard`, `keyframe_crop`, `asr_transcript_shard`), emits a verifiable `RedactionMaskRecord` and per-target acknowledgement (retrying partial cleanup failures), and validates the current `forget_fence_seq` before any publication or reuse so stale or concurrent derivation MUST NOT restore forgotten content. Owner I MUST NOT declare Forget terminal completion until complete dependency accounting and required per-target dispositions are verified.
+  - `MultimodalSourceSpan`: binds `modality` (`text | audio | image | video`), `blob_ref`, `time_range_ms`, `spatial_bbox`, and `source_digest`.
+  - `CrossModalEntityAnchor`: links canonical domain entities to one or more `MultimodalSourceSpan` records with provenance traceability (`I-05`; aligned with M3-Agent and ColPali), registers dependency edges register-before-visible, and carries `forget_fence_seq`.
+- **Mandatory Multimodal Forget Fence, Producer Barrier, Anchor Invalidation & Async Cleanup (`I-14`)**: Aligned with `01-system-architecture/forget-fence-and-completion-contract.md`, forgetting any `MultimodalSourceSpan` MUST execute in two distinct phases:
+  1. **Atomic Fence Installation, Producer Barrier & Visibility Suppression**: Atomically advance `forget_fence_seq`, capture the producer-registration high-water mark and pre-fence work barrier (tracking all queued and in-flight pre-fence work to terminal disposition before suppression proof closes), suppress ordinary visibility of the target `MultimodalSourceSpan`, and enumerate the complete direct and transitive register-before-visible dependency closure—explicitly including every referencing `CrossModalEntityAnchor` and all derived artifacts (`text_chunk`, `asr_transcript`, `visual_embedding`).
+  2. **Asynchronous Per-Target Cleanup, Atomic Publication Gate & Owner I Completion**: Each derivative owner asynchronously tombstones/deletes its dependent targets (`CrossModalEntityAnchor`, `text_chunk`, `asr_transcript`, `visual_embedding`), emits a verifiable `tombstone_receipt` and per-target acknowledgement (retrying partial cleanup failures), and enforces an atomic/linearizable final publication gate at the visibility-transition boundary that revalidates the latest `forget_fence_seq` AND checks both target and source lineage against active and terminal Forget fences—rejecting or quarantining any forbidden publication even when the worker supplies the current `forget_fence_seq`. Discovering an unregistered derivative post-fence MUST reopen/invalidate prior suppression or completion proof. Owner I MUST NOT declare Forget terminal completion until producer-barrier closure, complete dependency accounting, and required per-target dispositions are verified.
 
 ## 4. Hard Decay/Retention Precedence & Reverse Bilingual Drift Closure
 - **Strict Precedence Order (closing 6 lifecycle decay/retention scenarios)**:
   `Cognitive Decay (DSR) < Legal Hold < Governed Forget / Max TTL`
   - DSR cognitive decay (Difficulty/Stability/Retrievability, FSRS model) MAY demote retrieval rank or archive tiers, MUST NOT override an active `Legal Hold`, and MUST yield immediately to `Governed Forget` or hard `Max TTL` expiration.
-- **Reverse Bilingual Drift & `evidence_role` Retirement**: `02-domain-model/domain-model-overview.md`, `lifecycle-model.md`, `relationships-and-provenance.md`, and `docs/{en,zh-CN}/` mirrors MUST maintain 1:1 section parity (including `SYNC-03` and `## 13`, zero duplicate `## 11.` headings) and `0` residual occurrences of deprecated `evidence_role` (aligned with `CM11-01`).
+- **Reverse Bilingual Drift & `evidence_role` Retirement**: `02-domain-model/domain-model-overview.md`, `02-domain-model/lifecycle-model.md`, `docs/en/**`, and `docs/zh-CN/**` mirrors MUST maintain 1:1 section parity (including `SYNC-03` and `## 12`, zero duplicate `## 12` headings) and `0` residual occurrences of deprecated `evidence_role` (aligned with `EventEvidenceKind`).
 
 ## 5. Falsifiable Verification Gates (`GATE-CM11-05-01..04`)
 | Gate ID | Verification Target | Pass Criterion |
 | --- | --- | --- |
-| `GATE-CM11-05-01` | Multimodal Forget negative vector & fence check | After forgetting any `MultimodalSourceSpan`, `0` hits returned from `CrossModalEntityAnchor`, `patch_vector_shard`, `keyframe_crop`, or `asr_transcript_shard`, and `0` stale/concurrent derivations with `seq < forget_fence_seq` are published or reused. |
-| `GATE-CM11-05-02` | Procedural isolation & Owner I authorization gate (`I-12`) | `0` `ProceduralArtifactRevision` records bypass record-backed Owner I `AuthorizationDecisionRef` validation, fail open on missing/stale/invalid authorization, or auto-execute. |
+| `GATE-CM11-05-01` | Multimodal Forget negative vector, producer barrier & lineage gate | After forgetting any `MultimodalSourceSpan`: `0` hits from `CrossModalEntityAnchor`, `text_chunk`, `asr_transcript`, or `visual_embedding`; pre-fence in-flight producer work closes through the producer barrier; post-fence derivation attempts referencing fenced source lineage are rejected/quarantined at the atomic publication gate even when carrying the current `forget_fence_seq`; and post-fence unregistered-derivative discovery reopens/invalidates prior proof. |
+| `GATE-CM11-05-02` | Procedural isolation & Owner I `AuthorizationDecisionRef` authorization gate (`I-12`) | `0` `ProceduralArtifactRevision` records bypass `validate_authorization_decision` + `decision_kind == Approved`, accept valid `Denied` or `Conditional` records for unconditional admission, fail open on missing/stale/invalid authorization, or auto-execute. |
 | `GATE-CM11-05-03` | Decay vs retention precedence (6 scenarios) | `Cognitive Decay (DSR) < Legal Hold < Governed Forget / Max TTL` verified across all 6 scenarios: (1) DSR decay without hold, (2) DSR decay vs active Legal Hold, (3) active Legal Hold vs Governed Forget, (4) active Legal Hold vs hard Max TTL, (5) DSR decay vs Governed Forget, and (6) DSR decay vs hard Max TTL. |
-| `GATE-CM11-05-04` | Drift & `evidence_role` zero-residual lint | `100%` EN/zh-CN section/clause parity (`I-23`/`I-24`) and `0` occurrences of deprecated `evidence_role`. |
+| `GATE-CM11-05-04` | Drift & `evidence_role` zero-residual lint | `100%` EN/zh-CN section/clause parity (`SYNC-03`/`## 12`) and `0` occurrences of deprecated `evidence_role`. |
