@@ -58,12 +58,13 @@ AI-assisted Track CN8 Work Item provenance registration and validation for PR `#
 - File: `14-ai-development/work-items/AID-2027-927/prompt-v1.md`
 - SHA-256: `122ef1d42b7fbcfcc8fc6cdd9ddf4ab3a5e938b07dc3a2c61d80c73755e14339`
 - Size (bytes): `575`
-- Provenance: `VERIFIED`
+- Provenance: `NOT_VERIFIED` (`implementing_ai_session: NOT_AVAILABLE`; `session_reference_status: NOT_RECORDED`; `prompt-v1.md` is a frozen backfilled summary snapshot rather than a verified verbatim raw execution transcript)
 
 ## Scope and verification
 
 - Target PR: `#3867` (`arch/baseline-crates-authority-purge`)
-- Base commit: `88ec0983d2d39b085fe346dda07566c610d26a84`
+- Base branch: `release/2026-12-11`
+- Base commit: `1f8951c616543f016acb9291eaf81462b4ef7876`
 - Changed architecture documents (6 files):
   - `09-security-governance/scope-and-revocation-policy.md`
   - `10-storage-consistency/storage-physical-consistency-contract.md`
@@ -76,10 +77,17 @@ AI-assisted Track CN8 Work Item provenance registration and validation for PR `#
 
 ## Actual AI input
 
+Original raw implementing-session prompt payload was not recorded (`implementing_ai_session: NOT_AVAILABLE`, `session_reference_status: NOT_RECORDED`, `executed_prompt_provenance: NOT_VERIFIED`). The frozen backfilled summary snapshot recorded in `14-ai-development/work-items/AID-2027-927/prompt-v1.md` (`575` bytes, SHA-256 `122ef1d42b7fbcfcc8fc6cdd9ddf4ab3a5e938b07dc3a2c61d80c73755e14339`, untouched) reads verbatim:
+
 ```text
-Purge residual Rust-crates-as-authority references from 09-security-governance/scope-and-revocation-policy.md
-and 10-storage-consistency/storage-physical-consistency-contract.md along with their docs/en/ and docs/zh-CN/
-mirrors, and register 1-to-1 Work Item AID-2027-927 for PR #3867.
+# Executed Prompt Snapshot (AID-2027-927 / PR #3867)
+
+Purge residual Rust-crates-as-authority references (`crates/memory-domain`, `crates/memory-authorization`,
+`*.rs` line citations, and out-of-model Owner labels `CRATES` / `Pillar A`) from
+`09-security-governance/scope-and-revocation-policy.md` and
+`10-storage-consistency/storage-physical-consistency-contract.md` along with their 1:1 `docs/en/` and
+`docs/zh-CN/` mirrors, preserving Owner A-I pure-architecture authority boundaries and fail-closed
+semantics, and register 1-to-1 Work Item `AID-2027-927` for PR `#3867`.
 ```
 
 ## AI-visible output
