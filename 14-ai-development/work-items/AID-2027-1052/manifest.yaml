@@ -26,6 +26,7 @@ scope:
     - 13-engineering-decisions/architecture-freeze-v3-contract.md
     - 13-engineering-decisions/architecture-freeze-v3-contract.en.md
     - .ai/BASELINE_PROMPT.md
+    - .github/workflows/repository-hygiene.yml
     - 14-ai-development/work-items/AID-2027-1052/manifest.yaml
     - 14-ai-development/work-items/AID-2027-1052/prompt-v1.md
     - 14-ai-development/work-items/AID-2027-1052/session-evidence.md
@@ -65,6 +66,7 @@ implementation:
   status: IMPLEMENTED
   summary: 'Wave 1 zero-conflict fixes for Issue #3327: fail-closed DM-07/11/12/13 forwarding, bilingual-documentation-policy.md frontmatter, three-way V3 SSOT alignment, and regression tests.'
   files_changed:
+    - .github/workflows/repository-hygiene.yml
     - scripts/gov_doc_fail_closed.py
     - tests/test_gov_doc_fail_closed.py
     - tests/test_doc_gov_ssot_alignment.py
