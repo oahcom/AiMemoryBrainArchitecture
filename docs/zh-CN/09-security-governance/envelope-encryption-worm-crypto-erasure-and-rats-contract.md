@@ -50,7 +50,7 @@ document_metadata:
 # 三层信封加密、WORM/Litestream 密码学擦除、L0–L3 密态检索与 TEE RATS 远程证明契约（`SEC12-05`）
 
 - 源规范：[根级完整规范文档](../../../09-security-governance/envelope-encryption-worm-crypto-erasure-and-rats-contract.md)
-- 源文件版本：c89b5230be43598329f451557e184710725060e0
+- 源文件版本：00ca2f5ece9974d8e0d21a63d11eb2b456a46742
 - 英文对应：[Three-Tier Envelope Encryption, WORM/Litestream Cryptographic Erasure, L0–L3 Encrypted Retrieval, and TEE RATS Attestation Contract](../../en/09-security-governance/envelope-encryption-worm-crypto-erasure-and-rats-contract.md)
 
 > **状态**：`Under-Review` / `Unverified`（面向 Issue `#3333` / `SEC12-05` 的纯架构规范契约）
