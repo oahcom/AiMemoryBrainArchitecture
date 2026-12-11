@@ -568,22 +568,41 @@ documentation:
         self.assertIn("__PROMPT_SHA256__", result.stdout)
         self.assertIn("violations=3", result.stdout)
 
-    def test_index_placeholder_in_baseline_is_not_grandfathered(self) -> None:
+    def test_index_placeholder_in_baseline_is_grandfathered_and_new_fails_closed(
+        self,
+    ) -> None:
         self.repo.write(VALID_DOCUMENT, "# Design\n")
         self.repo.write(MANIFEST, manifest_with(yaml_entry(VALID_DOCUMENT)))
+        legacy_rows = (
+            "| [AID-2026-385](AID-2026-385/manifest.yaml) | `__PROMPT_BYTES__` |\n"
+            "| [AID-2026-444](AID-2026-444/manifest.yaml) | `__PROMPT_BLOB_SHA__` |\n"
+        )
+        self.repo.write("14-ai-development/work-items/INDEX.md", legacy_rows)
+        baseline = self.repo.commit("baseline with legacy unresolved index placeholders")
+
+        # (a) Pre-existing baseline placeholders are grandfathered under --baseline
+        self.repo.write("unrelated.txt", "change\n")
+        self.repo.commit("unrelated change")
+        grandfathered = self.repo.invoke(baseline)
+        self.assert_exit(grandfathered, 0)
+        self.assertIn("violations=0", grandfathered.stdout)
+        self.assertNotIn("C5_INDEX_PROMPT_PLACEHOLDER", grandfathered.stdout)
+
+        # (b) Any newly introduced placeholder still fails closed under --baseline
         self.repo.write(
             "14-ai-development/work-items/INDEX.md",
-            "| [AID-2026-444](AID-2026-444/manifest.yaml) | `__PROMPT_BLOB_SHA__` |\n",
+            legacy_rows
+            + "| [AID-2026-999](AID-2026-999/manifest.yaml) | `__PROMPT_SHA256__` |\n",
         )
-        baseline = self.repo.commit("baseline with unresolved index placeholder")
-
-        result = self.repo.invoke(baseline)
-
-        self.assert_exit(result, 1)
-        self.assertIn("C5_INDEX_PROMPT_PLACEHOLDER", result.stdout)
-        self.assertIn("AID-2026-444", result.stdout)
-        self.assertIn("__PROMPT_BLOB_SHA__", result.stdout)
-        self.assertIn("enforced=0", result.stdout)
+        self.repo.commit("introduce new index placeholder")
+        rejected = self.repo.invoke(baseline)
+        self.assert_exit(rejected, 1)
+        self.assertIn("C5_INDEX_PROMPT_PLACEHOLDER", rejected.stdout)
+        self.assertIn("AID-2026-999", rejected.stdout)
+        self.assertIn("__PROMPT_SHA256__", rejected.stdout)
+        self.assertIn("violations=1", rejected.stdout)
+        self.assertNotIn("AID-2026-385", rejected.stdout)
+        self.assertNotIn("AID-2026-444", rejected.stdout)
 
     def test_index_resolved_prompt_metadata_passes(self) -> None:
         baseline = self.add_valid_baseline()

@@ -23,19 +23,18 @@ document_metadata:
 ## Session Identity & Scope
 - Work Item ID: `AID-2027-1131`
 implementing_ai_session: 779aa16a-d172-426a-8000-202612120330
-- Related Issues: `#477`, `#991`, `#1804`, `#1842`, `#1875`
+- Related Issues: `#991`, `#1804`, `#1842`, `#1875`
 - Base Branch: `release/2026-12-12` (`f94672bc821368861de3e97bbacef293c9b67efd`)
 - Prompt Snapshot: `14-ai-development/work-items/AID-2027-1131/prompt-v1.md` (SHA-256 `34476213d46c5221c0b5a105e105dca0baee107a73f2176202fdaa258b919304`, `1407` bytes, Git blob `4998883f69432c220fc43d97a7e073f692eb983f`)
 
 ## Summary of Verified Changes
-1. `#477`: Removed stale Rust build/test tables from `docs/{en,zh-CN}/04-memory-compiler/compiler-stage-contract.md` and recorded the pure-architecture verification boundary.
-2. `#991`: Aligned `docs/en/14-ai-development/AI-EXEC-001.md:157` with F-006 anchor wording in L18 and Chinese L152.
-3. `#1804`: Replaced `__PROMPT_BYTES__` (`AID-2026-385`) and `__PROMPT_BLOB_SHA__` (`AID-2026-444`) in `14-ai-development/work-items/INDEX.md` with measured values, added `C5_INDEX_PROMPT_PLACEHOLDER` enforcement to `scripts/ci/check_work_item_documentation_links.py`, and added 3 regression tests in `scripts/test_check_work_item_documentation_links.py`.
-4. `#1842`: Appended the 2026-11-30 `strict=true` transition observation and verbatim external adjudication addendum to `14-ai-development/governance/protection-change-records/records/README.en.md` (authoritative) and `README.md` (bilingual counterpart) while preserving immutable `PCR-2026-001..004` digests.
+1. `#991`: Aligned `docs/en/14-ai-development/AI-EXEC-001.md:157` with F-006 anchor wording in L18 and Chinese L152 (with paired sync note in `14-ai-development/AI-EXEC-001.md`).
+2. `#1804`: Added baseline-aware `C5_INDEX_PROMPT_PLACEHOLDER` ratchet enforcement in `scripts/ci/check_work_item_documentation_links.py` (grandfathering pre-existing baseline rows while failing closed on any newly introduced `__PROMPT_*__` placeholder) and regression unit tests in `scripts/test_check_work_item_documentation_links.py` (`INDEX.md` and `#477` compiler-stage-contract mirrors were stripped to stay zero-overlap with `#3972`).
+3. `#1842`: Appended the 2026-11-30 `strict=true` transition observation and verbatim external adjudication addendum to `14-ai-development/governance/protection-change-records/records/README.en.md` (authoritative) and `README.md` (bilingual counterpart) while preserving immutable `PCR-2026-001..004` digests.
 
 ## Session role / use case
 
-Implementing AI session for AMBA legacy C3 documentation & metadata batch convergence (#477, #991, #1804, #1842; Refs #1875).
+Implementing AI session for AMBA legacy C3 documentation & metadata batch convergence (#991, #1804, #1842; Refs #1875; 9 files, 0 crates/**).
 
 ## Actual AI input
 

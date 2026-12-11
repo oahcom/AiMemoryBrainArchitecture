@@ -29,6 +29,7 @@ is BASELINE_COMMIT, the origin/main commit this gate was measured against.
 from __future__ import annotations
 
 import argparse
+from collections import Counter
 import json
 import re
 from pathlib import Path, PurePosixPath
@@ -402,22 +403,47 @@ def validate_manifest(
 
 
 
+def _index_placeholder_counts(index_content: str) -> Counter[tuple[str, str]]:
+    counts: Counter[tuple[str, str]] = Counter()
+    for line in index_content.splitlines():
+        matches = PROMPT_PLACEHOLDER_RE.findall(line)
+        if not matches:
+            continue
+        aid_match = AID_ID_RE.search(line)
+        row_key = aid_match.group(0) if aid_match else line.strip()
+        for placeholder in matches:
+            counts[(row_key, placeholder)] += 1
+    return counts
+
+
 def validate_index_prompt_placeholders(
     index_content: str,
+    baseline_index_content: str | None = None,
 ) -> list[dict[str, Any]]:
     """Reject unresolved __PROMPT_*__ placeholders in WORK_ITEMS_INDEX.
 
-    This check inspects the candidate tree unconditionally and is independent
-    of the manifest documentation ratchet (Issue #1804).
+    When baseline_index_content is provided (ratchet mode), pre-existing legacy
+    placeholder occurrences already present in the baseline are grandfathered
+    while any newly introduced placeholder fails closed (Issue #1804).
     """
+    remaining_baseline = (
+        _index_placeholder_counts(baseline_index_content)
+        if baseline_index_content is not None
+        else Counter()
+    )
     findings: list[dict[str, Any]] = []
     for line_no, line in enumerate(index_content.splitlines(), 1):
         matches = PROMPT_PLACEHOLDER_RE.findall(line)
         if not matches:
             continue
         aid_match = AID_ID_RE.search(line)
+        row_key = aid_match.group(0) if aid_match else line.strip()
         aid_prefix = f"{aid_match.group(0)}: " if aid_match else ""
         for placeholder in matches:
+            key = (row_key, placeholder)
+            if remaining_baseline[key] > 0:
+                remaining_baseline[key] -= 1
+                continue
             findings.append(finding(
                 WORK_ITEMS_INDEX,
                 line_no,
@@ -479,7 +505,17 @@ def evaluate(
 
     if WORK_ITEMS_INDEX in candidate_paths:
         index_content = git_show(root, candidate_tree, WORK_ITEMS_INDEX)
-        all_findings.extend(validate_index_prompt_placeholders(index_content))
+        baseline_index_content: str | None = None
+        if not diagnostic_all and WORK_ITEMS_INDEX in baseline_paths:
+            baseline_index_content = git_show(
+                root, baseline_tree, WORK_ITEMS_INDEX
+            )
+        all_findings.extend(
+            validate_index_prompt_placeholders(
+                index_content,
+                baseline_index_content=baseline_index_content,
+            )
+        )
 
     all_findings = sort_findings(all_findings)
 

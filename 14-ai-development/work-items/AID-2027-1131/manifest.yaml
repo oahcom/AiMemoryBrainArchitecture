@@ -71,7 +71,6 @@ implementation:
 session_evidence:
   - role: "Legacy C3 docs/metadata remediation worker session (AID-2027-1131)."
     issue_refs:
-      - "#477"
       - "#991"
       - "#1804"
       - "#1842"
