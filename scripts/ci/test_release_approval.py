@@ -1201,6 +1201,56 @@ class ReleaseApprovalSchemaContractTests(unittest.TestCase):
                 with self.assertRaises(ValidationError):
                     validator.validate(bad)
 
+    def test_uppercase_release_sha_normalized_to_lowercase_and_matches_schema(self) -> None:
+        from jsonschema import Draft202012Validator
+
+        schema = ra.load_approval_schema()
+        validator = Draft202012Validator(schema)
+        sid = "66666666-6666-4666-8666-666666666666"
+        upper_sha = "A1B2C3D4E5" * 4
+        text = (
+            f"AIMBA_RELEASE_APPROVAL:\nowner: D\nrelease_sha: {upper_sha}\n"
+            f"session_id: {sid}\nverdict: APPROVE\nrejected_prs: none\n"
+            "summary: Verified storage durability invariants with uppercase SHA input.\n"
+        )
+        parsed, reason = ra.parse_owner_approval(
+            text,
+            expected_owner="D",
+            expected_sha=upper_sha.lower(),
+            expected_session_id=sid,
+            require_expected_session_id=True,
+        )
+        self.assertIsNotNone(parsed, reason)
+        assert parsed is not None
+        self.assertEqual(parsed.release_sha, upper_sha.lower())
+        self.assertEqual(parsed.to_dict()["release_sha"], upper_sha.lower())
+        validator.validate(parsed.to_dict())
+
+    def test_normative_governance_docs_align_with_release_approval_schema_fields(self) -> None:
+        schema = ra.load_approval_schema()
+        required_fields = tuple(schema["required"])
+        rt_docs = (
+            REPO_ROOT / "00-governance/pure-arch-release-train-and-review-evidence-contract.md",
+            REPO_ROOT / "docs/en/00-governance/pure-arch-release-train-and-review-evidence-contract.md",
+            REPO_ROOT / "docs/zh-CN/00-governance/pure-arch-release-train-and-review-evidence-contract.md",
+        )
+        for doc in rt_docs:
+            content = doc.read_text(encoding="utf-8")
+            for field_name in required_fields:
+                self.assertIn(f"`{field_name}`", content, f"{doc} missing schema field {field_name}")
+            for legacy_field in ("signed_sha", "dual_sign_required", "dual_sign_approvals", "actor_handle"):
+                self.assertNotIn(legacy_field, content, f"{doc} still references legacy field {legacy_field}")
+
+        ft_docs = (
+            REPO_ROOT / "00-governance/release-fast-track-preapproval-contract.md",
+            REPO_ROOT / "docs/en/00-governance/release-fast-track-preapproval-contract.md",
+            REPO_ROOT / "docs/zh-CN/00-governance/release-fast-track-preapproval-contract.md",
+        )
+        for doc in ft_docs:
+            content = doc.read_text(encoding="utf-8")
+            self.assertIn("AIMBA_RELEASE_APPROVAL.release_sha", content, f"{doc} missing AIMBA_RELEASE_APPROVAL.release_sha")
+            self.assertNotIn("AIMBA_RELEASE_APPROVAL.signed_sha", content, f"{doc} still references legacy signed_sha")
+
 
 if __name__ == "__main__":
     unittest.main()

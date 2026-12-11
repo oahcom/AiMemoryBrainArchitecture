@@ -24,6 +24,7 @@ import subprocess
 import time
 import unicodedata
 from dataclasses import dataclass, field
+from functools import lru_cache
 from pathlib import Path
 from typing import Any, Callable, Mapping, Sequence
 
@@ -46,16 +47,36 @@ APPROVAL_BLOCK_RE = re.compile(
 KV_RE = re.compile(r"^\s*([a-zA-Z0-9_-]+)\s*:\s*(.*?)\s*$")
 
 
-def load_approval_schema(schema_path: Path = DEFAULT_APPROVAL_SCHEMA_PATH) -> dict[str, Any]:
-    """Load the single-source-of-truth AIMBA_RELEASE_APPROVAL JSON Schema."""
-    with schema_path.open("r", encoding="utf-8") as fh:
+@lru_cache(maxsize=4)
+def _load_approval_schema_cached(schema_path_str: str) -> dict[str, Any]:
+    path = Path(schema_path_str)
+    with path.open("r", encoding="utf-8") as fh:
         schema = json.load(fh)
-    if not isinstance(schema, dict) or not isinstance(schema.get("properties"), dict):
-        raise ValueError(f"Invalid AIMBA_RELEASE_APPROVAL schema at {schema_path}")
+    if (
+        not isinstance(schema, dict)
+        or not isinstance(schema.get("properties"), dict)
+        or not isinstance(schema.get("required"), list)
+    ):
+        raise ValueError(f"Invalid AIMBA_RELEASE_APPROVAL schema at {path}")
     return schema
 
 
-_ALLOWED_APPROVAL_KEYS = frozenset(load_approval_schema()["properties"].keys())
+def load_approval_schema(schema_path: Path = DEFAULT_APPROVAL_SCHEMA_PATH) -> dict[str, Any]:
+    """Lazily load and cache the single-source-of-truth AIMBA_RELEASE_APPROVAL JSON Schema."""
+    return dict(_load_approval_schema_cached(str(schema_path.resolve())))
+
+
+def _approval_schema_keys() -> tuple[frozenset[str], frozenset[str]]:
+    schema = _load_approval_schema_cached(str(DEFAULT_APPROVAL_SCHEMA_PATH.resolve()))
+    return frozenset(schema["properties"].keys()), frozenset(schema["required"])
+
+
+def __getattr__(name: str) -> Any:
+    if name == "_ALLOWED_APPROVAL_KEYS":
+        return _approval_schema_keys()[0]
+    if name == "_REQUIRED_APPROVAL_KEYS":
+        return _approval_schema_keys()[1]
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 PR_NUM_RE = re.compile(r"#?(\d+)")
 _FENCE_LINE_RE = re.compile(r"^\s*(`{3,}|~{3,})(.*)$")
 _TRAILING_FENCED_APPROVAL_RE = re.compile(
@@ -233,7 +254,7 @@ class OwnerApproval:
         """Serialize to the canonical AIMBA_RELEASE_APPROVAL JSON Schema object."""
         return {
             "owner": self.owner,
-            "release_sha": self.release_sha,
+            "release_sha": self.release_sha.lower(),
             "session_id": self.session_id,
             "verdict": self.verdict,
             "rejected_prs": list(self.rejected_prs),
@@ -438,6 +459,7 @@ def _parse_single_approval_block(
     expected_session_id: str | None = None,
     require_expected_session_id: bool = False,
 ) -> tuple[OwnerApproval | None, str]:
+    allowed_keys, required_keys = _approval_schema_keys()
     fields: dict[str, str] = {}
     extra_lines: list[str] = []
     seen_non_kv_after_fields = False
@@ -451,7 +473,7 @@ def _parse_single_approval_block(
                 seen_non_kv_after_fields = True
             continue
         key = m.group(1).strip().lower()
-        if key not in _ALLOWED_APPROVAL_KEYS:
+        if key not in allowed_keys:
             return None, f"Owner {expected_owner}: unknown field {key!r} in AIMBA_RELEASE_APPROVAL block (Fail-Closed)"
         if key in fields:
             return None, f"Owner {expected_owner}: duplicate field {key!r} in AIMBA_RELEASE_APPROVAL block (Fail-Closed)"
@@ -460,7 +482,7 @@ def _parse_single_approval_block(
             continue
         fields[key] = m.group(2).strip().strip("`")
 
-    missing_keys = sorted(_ALLOWED_APPROVAL_KEYS - set(fields.keys()))
+    missing_keys = sorted(required_keys - set(fields.keys()))
     if missing_keys:
         return None, (
             f"Owner {expected_owner}: missing required field(s) {', '.join(missing_keys)} "
@@ -468,15 +490,19 @@ def _parse_single_approval_block(
         )
 
     owner = fields["owner"].upper()
-    sha = fields["release_sha"]
+    raw_sha = fields["release_sha"].strip()
+    sha = raw_sha.lower()
+    expected_sha_norm = expected_sha.strip().lower()
     session_id = fields["session_id"]
     verdict = fields["verdict"].upper()
     summary = fields["summary"].strip()
 
     if owner != expected_owner.upper():
         return None, f"Owner mismatch: expected {expected_owner}, got {owner!r}"
-    if sha != expected_sha:
-        return None, f"Owner {expected_owner}: release_sha mismatch ({sha!r} != {expected_sha!r})"
+    if not re.fullmatch(r"[0-9a-f]{40}", sha):
+        return None, f"Owner {expected_owner}: invalid release_sha {raw_sha!r} (must be 40-char hex)"
+    if sha != expected_sha_norm:
+        return None, f"Owner {expected_owner}: release_sha mismatch ({sha!r} != {expected_sha_norm!r})"
     trusted_session_id = (expected_session_id or "").strip()
     if require_expected_session_id and not trusted_session_id:
         return None, f"Owner {expected_owner}: missing required dispatcher expected_session_id (Fail-Closed)"
@@ -629,9 +655,10 @@ def verify_all_owner_approvals(
 ) -> ApprovalGateDecision:
     """Verify every required B-I owner + Chief Owner A approved with distinct sessions (Fail-Closed on conflicts)."""
     required_all = [o.upper() for o in required_module_owners] + [chief_owner.upper()]
+    expected_sha_norm = expected_sha.strip().lower()
     all_by_owner: dict[str, list[OwnerApproval]] = {}
     for item in approvals:
-        if item.release_sha == expected_sha:
+        if item.release_sha.strip().lower() == expected_sha_norm:
             all_by_owner.setdefault(item.owner.upper(), []).append(item)
 
     conflict_owners: list[str] = []

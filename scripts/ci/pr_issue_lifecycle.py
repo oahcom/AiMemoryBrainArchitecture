@@ -141,18 +141,27 @@ class LifecycleSyncEngine:
                 continue
             if target not in labels:
                 self.client.add_label(n, target)
+            pre_comment_status = set(self.client.list_labels(n)) & STATUS_LABELS
+            if self._is_superseded(pre_comment_status, event.stage):
+                if target in pre_comment_status:
+                    self.client.remove_label(n, target)
+                continue
             if not any(marker in c for c in self.client.list_comments(n)):
                 self.client.add_comment(n, body)
             after_status = set(self.client.list_labels(n)) & STATUS_LABELS
             if self._is_superseded(after_status, event.stage):
                 if target in after_status:
                     self.client.remove_label(n, target)
-            elif target in after_status:
+                continue
+            if target in after_status:
                 for stale in sorted(after_status - {target}):
                     self.client.remove_label(n, stale)
             if event.stage == "released_to_main" and n in event.closing_issue_numbers and issue.get("state") != "closed":
                 self.client.close_issue(n)
         return event.issue_numbers
+
+COMMITS_FALLBACK_MAX_PAGES = 20
+
 
 class GitHubIssueClient:
     def __init__(self, repository: str, token: str | None = None, api_url: str = "https://api.github.com") -> None:
@@ -218,6 +227,28 @@ class GitHubIssueClient:
             if not batch or len(commits) >= total_commits or len(batch) < 100:
                 return {"status": status, "total_commits": total_commits, "commits": commits}
             page += 1
+    def list_commits_between(self, base: str, head: str, max_pages: int = COMMITS_FALLBACK_MAX_PAGES) -> list[str]:
+        base_lc, head_lc = base.lower(), head.lower()
+        shas: list[str] = []
+        seen: set[str] = set()
+        for page in range(1, max_pages + 1):
+            batch = self._request("GET", f"/commits?sha={urlparse.quote(head_lc, safe='')}&per_page=100&page={page}")
+            if not isinstance(batch, list):
+                raise GitHubAPIError(f"GitHub API returned a non-list for /commits?sha={head_lc}")
+            if not batch:
+                break
+            for item in batch:
+                sha = str((item or {}).get("sha") or "").strip().lower()
+                if not SHA_RE.fullmatch(sha):
+                    continue
+                if sha == base_lc:
+                    return shas
+                if sha not in seen:
+                    seen.add(sha)
+                    shas.append(sha)
+            if len(batch) < 100:
+                break
+        raise ValidationError(f"GitHub /commits fallback could not reach base {base_lc} from {head_lc} within {max_pages} pages ({len(shas)} commits scanned)")
     def remove_label(self, n: int, label: str) -> None:
         self._request("DELETE", f"/issues/{n}/labels/{urlparse.quote(label, safe='')}", ignore=("http error 404",))
 
@@ -277,7 +308,10 @@ def _sync_push(client: GitHubIssueClient, payload: Mapping[str, object], branch:
         shas = list(dict.fromkeys(c.lower() for c in raw_ids if SHA_RE.fullmatch(c)))
         total_commits = int(compared.get("total_commits", len(shas)))
         if total_commits > len(shas):
-            raise ValidationError(f"GitHub Compare API truncated commit range for {before}...{after}: returned {len(shas)} of {total_commits} commits")
+            if status == "ahead":
+                shas = client.list_commits_between(before, after)
+            else:
+                raise ValidationError(f"GitHub Compare API truncated commit range for {before}...{after} (status={status!r}): returned {len(shas)} of {total_commits} commits")
     else:
         payload_commits = payload.get("commits") or []
         if len(payload_commits) >= WEBHOOK_COMMIT_CAP:
