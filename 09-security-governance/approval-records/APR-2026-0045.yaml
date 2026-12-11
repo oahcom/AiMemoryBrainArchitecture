@@ -1,0 +1,16 @@
+schema_version: 1
+record_id: APR-2026-0045
+document_path: "14-ai-development/OPENCODE-AGENT-GUARDRAILS-001.zh-CN.md"
+decision: APPROVED
+document_version: "ff660b35db2243a53754e3f44f12155067b464ff1b240551139453b5082895e8"
+approver: "oahcom"
+approved_at: "2026-12-09T06:41:04+08:00"
+authority_ref: "OWNER-RULING-2026-12-09"
+external_anchor:
+  type: github_issue_comment
+  repository: oahcom/AiMemoryBrainArchitecture
+  issue: 3107
+  comment_id: 7533570737
+recorded_at: "2026-12-11T21:18:00+09:00"
+recorded_by: "coordinator session (AiMemoryBrainArchitecture)"
+change_type: INITIAL

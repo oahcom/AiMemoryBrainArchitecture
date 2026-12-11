@@ -1,8 +1,8 @@
 work_item_id: AID-2027-999
-title: "fix(gov-doc-002): remediate phase-1-event-store-contract DM-02/DM-12 metadata and add fail-closed DM-14 guard"
+title: "fix(gov-doc-002): remediate phase-1-event-store-contract DM-02/DM-12 metadata, DM-14 guard, and 40 approved-status provenance findings"
 class: GOVERNANCE
 risk: LOW
-risk_rationale: "Narrow fail-closed DM-14 metadata remediation guard (body byte-identical, baseline DM-02/DM-12 required, 0 residual errors) plus metadata-only fix on phase-1-event-store-contract root and mirrors; 0 changes to crates/** or runtime code."
+risk_rationale: "Narrow fail-closed DM-14 metadata remediation guard plus metadata-only DM-02/DM-12 remediation, 4 Owner-ratified approval records (Issue #3107#issuecomment-7533570737), and retirement of 36 stale machine-stamped Approved statuses to Under-Review with Source revision pointer sync; 0 changes to crates/** or runtime code."
 status: IN_PROGRESS
 id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
@@ -15,66 +15,232 @@ base_branch: release/2026-12-11
 base_commit_sha: "3fe59d5f1497615d27bf487f44c187a13d528e49"
 pull_request: 3930
 scope:
-  objective: "Remediate 9 pre-existing GOV-DOC-002 DM-02/DM-12 violations on phase-1-event-store-contract root and mirrors with a narrow fail-closed DM-14 guard and TDD tests."
+  objective: "Remediate 9 pre-existing GOV-DOC-002 DM-02/DM-12 violations on phase-1-event-store-contract with a narrow fail-closed DM-14 guard, and clear all 40 pre-existing approved-status provenance findings (4 Issue #3107 Owner-ratified APR records + 36 stale machine-stamped Approved -> Under-Review retirements with Source revision pointer sync)."
   in_scope:
-    - "scripts/check_document_management.py"
-    - "scripts/test_check_document_management.py"
-    - "04-memory-compiler/phase-1-event-store-contract.md"
+    - "01-system-architecture/forget-fence-and-completion-contract.md"
+    - "01-system-architecture/system-overview.md"
+    - "01-system-architecture/system-quality-attributes.md"
+    - "04-memory-compiler/compiler-overview.md"
+    - "04-memory-compiler/compiler-state-and-producer-admission.md"
+    - "04-memory-compiler/extraction-and-normalization.md"
     - "04-memory-compiler/phase-1-event-store-contract-zh-CN.md"
-    - "docs/en/04-memory-compiler/phase-1-event-store-contract.md"
-    - "docs/zh-CN/04-memory-compiler/phase-1-event-store-contract.md"
-    - "docs/en/04-memory-compiler/phase-1-event-store-contract-zh-CN.md"
-    - "docs/zh-CN/04-memory-compiler/phase-1-event-store-contract-zh-CN.md"
+    - "04-memory-compiler/phase-1-event-store-contract.md"
+    - "06-memory-context/context-versioning.md"
+    - "08-bmcp-protocol/version-release-and-supersession-rule.en.md"
+    - "08-bmcp-protocol/version-release-and-supersession-rule.md"
+    - "09-security-governance/approval-records/APR-2026-0044.yaml"
+    - "09-security-governance/approval-records/APR-2026-0045.yaml"
+    - "09-security-governance/approval-records/APR-2026-0046.yaml"
+    - "09-security-governance/approval-records/APR-2026-0047.yaml"
+    - "09-security-governance/forget-retention-backup-and-erasure-policy.md"
+    - "09-security-governance/global-forget-target-inventory-and-completion-evidence.md"
+    - "09-security-governance/principal-actor-and-authorization-contract.md"
+    - "09-security-governance/scope-and-revocation-policy.md"
+    - "09-security-governance/security-and-identity-overview.md"
     - "14-ai-development/work-items/AID-2027-999/manifest.yaml"
     - "14-ai-development/work-items/AID-2027-999/prompt-v1.md"
     - "14-ai-development/work-items/AID-2027-999/session-evidence.md"
+    - "docs/en/01-system-architecture/forget-fence-and-completion-contract.md"
+    - "docs/en/01-system-architecture/system-overview.md"
+    - "docs/en/01-system-architecture/system-quality-attributes.md"
+    - "docs/en/04-memory-compiler/compiler-overview.md"
+    - "docs/en/04-memory-compiler/compiler-state-and-producer-admission.md"
+    - "docs/en/04-memory-compiler/extraction-and-normalization.md"
+    - "docs/en/04-memory-compiler/phase-1-event-store-contract-zh-CN.md"
+    - "docs/en/04-memory-compiler/phase-1-event-store-contract.md"
+    - "docs/en/06-memory-context/context-versioning.md"
+    - "docs/en/09-security-governance/forget-retention-backup-and-erasure-policy.md"
+    - "docs/en/09-security-governance/global-forget-target-inventory-and-completion-evidence.md"
+    - "docs/en/09-security-governance/scope-and-revocation-policy.md"
+    - "docs/en/09-security-governance/security-and-identity-overview.md"
+    - "docs/zh-CN/01-system-architecture/forget-fence-and-completion-contract.md"
+    - "docs/zh-CN/01-system-architecture/system-overview.md"
+    - "docs/zh-CN/01-system-architecture/system-quality-attributes.md"
+    - "docs/zh-CN/04-memory-compiler/compiler-overview.md"
+    - "docs/zh-CN/04-memory-compiler/compiler-state-and-producer-admission.md"
+    - "docs/zh-CN/04-memory-compiler/extraction-and-normalization.md"
+    - "docs/zh-CN/04-memory-compiler/phase-1-event-store-contract-zh-CN.md"
+    - "docs/zh-CN/04-memory-compiler/phase-1-event-store-contract.md"
+    - "docs/zh-CN/06-memory-context/context-versioning.md"
+    - "docs/zh-CN/09-security-governance/forget-retention-backup-and-erasure-policy.md"
+    - "docs/zh-CN/09-security-governance/global-forget-target-inventory-and-completion-evidence.md"
+    - "docs/zh-CN/09-security-governance/scope-and-revocation-policy.md"
+    - "docs/zh-CN/09-security-governance/security-and-identity-overview.md"
+    - "scripts/check_document_management.py"
+    - "scripts/test_check_document_management.py"
   out_of_scope:
     - "Modifying crates/**, .github/**, scripts/ci/check_work_item_*.py, main, or 14-ai-development/work-items/INDEX.md."
   acceptance_criteria:
-    - "All 4 DM-14 remediation TDD unit tests PASS, check_document_management.py reports 0 errors across the repo, and all local governance validators PASS."
+    - "All 4 DM-14 remediation TDD unit tests PASS, check_document_management.py reports 0 errors across the repo, check_approved_status_provenance.py reports 0 new/changed findings, and all local governance validators PASS."
 evidence:
   record: "14-ai-development/work-items/AID-2027-999/session-evidence.md"
   prompt: "14-ai-development/work-items/AID-2027-999/prompt-v1.md"
   session: "14-ai-development/work-items/AID-2027-999/session-evidence.md"
   implementation: NOT_APPLICABLE
 documentation:
-  - path: "04-memory-compiler/phase-1-event-store-contract.md"
+  - path: "01-system-architecture/forget-fence-and-completion-contract.md"
+    relationship: normative
+  - path: "01-system-architecture/system-overview.md"
+    relationship: normative
+  - path: "01-system-architecture/system-quality-attributes.md"
+    relationship: normative
+  - path: "04-memory-compiler/compiler-overview.md"
+    relationship: normative
+  - path: "04-memory-compiler/compiler-state-and-producer-admission.md"
+    relationship: normative
+  - path: "04-memory-compiler/extraction-and-normalization.md"
     relationship: normative
   - path: "04-memory-compiler/phase-1-event-store-contract-zh-CN.md"
     relationship: normative
-  - path: "docs/en/04-memory-compiler/phase-1-event-store-contract.md"
-    relationship: reference
-  - path: "docs/zh-CN/04-memory-compiler/phase-1-event-store-contract.md"
-    relationship: reference
-  - path: "docs/en/04-memory-compiler/phase-1-event-store-contract-zh-CN.md"
-    relationship: reference
-  - path: "docs/zh-CN/04-memory-compiler/phase-1-event-store-contract-zh-CN.md"
-    relationship: reference
-  - path: "scripts/check_document_management.py"
-    relationship: implementation
-  - path: "scripts/test_check_document_management.py"
-    relationship: implementation
+  - path: "04-memory-compiler/phase-1-event-store-contract.md"
+    relationship: normative
+  - path: "06-memory-context/context-versioning.md"
+    relationship: normative
+  - path: "08-bmcp-protocol/version-release-and-supersession-rule.en.md"
+    relationship: normative
+  - path: "08-bmcp-protocol/version-release-and-supersession-rule.md"
+    relationship: normative
+  - path: "09-security-governance/approval-records/APR-2026-0044.yaml"
+    relationship: evidence
+  - path: "09-security-governance/approval-records/APR-2026-0045.yaml"
+    relationship: evidence
+  - path: "09-security-governance/approval-records/APR-2026-0046.yaml"
+    relationship: evidence
+  - path: "09-security-governance/approval-records/APR-2026-0047.yaml"
+    relationship: evidence
+  - path: "09-security-governance/forget-retention-backup-and-erasure-policy.md"
+    relationship: normative
+  - path: "09-security-governance/global-forget-target-inventory-and-completion-evidence.md"
+    relationship: normative
+  - path: "09-security-governance/principal-actor-and-authorization-contract.md"
+    relationship: normative
+  - path: "09-security-governance/scope-and-revocation-policy.md"
+    relationship: normative
+  - path: "09-security-governance/security-and-identity-overview.md"
+    relationship: normative
   - path: "14-ai-development/work-items/AID-2027-999/manifest.yaml"
     relationship: evidence
   - path: "14-ai-development/work-items/AID-2027-999/prompt-v1.md"
     relationship: reference
   - path: "14-ai-development/work-items/AID-2027-999/session-evidence.md"
     relationship: evidence
+  - path: "docs/en/01-system-architecture/forget-fence-and-completion-contract.md"
+    relationship: reference
+  - path: "docs/en/01-system-architecture/system-overview.md"
+    relationship: reference
+  - path: "docs/en/01-system-architecture/system-quality-attributes.md"
+    relationship: reference
+  - path: "docs/en/04-memory-compiler/compiler-overview.md"
+    relationship: reference
+  - path: "docs/en/04-memory-compiler/compiler-state-and-producer-admission.md"
+    relationship: reference
+  - path: "docs/en/04-memory-compiler/extraction-and-normalization.md"
+    relationship: reference
+  - path: "docs/en/04-memory-compiler/phase-1-event-store-contract-zh-CN.md"
+    relationship: reference
+  - path: "docs/en/04-memory-compiler/phase-1-event-store-contract.md"
+    relationship: reference
+  - path: "docs/en/06-memory-context/context-versioning.md"
+    relationship: reference
+  - path: "docs/en/09-security-governance/forget-retention-backup-and-erasure-policy.md"
+    relationship: reference
+  - path: "docs/en/09-security-governance/global-forget-target-inventory-and-completion-evidence.md"
+    relationship: reference
+  - path: "docs/en/09-security-governance/scope-and-revocation-policy.md"
+    relationship: reference
+  - path: "docs/en/09-security-governance/security-and-identity-overview.md"
+    relationship: reference
+  - path: "docs/zh-CN/01-system-architecture/forget-fence-and-completion-contract.md"
+    relationship: reference
+  - path: "docs/zh-CN/01-system-architecture/system-overview.md"
+    relationship: reference
+  - path: "docs/zh-CN/01-system-architecture/system-quality-attributes.md"
+    relationship: reference
+  - path: "docs/zh-CN/04-memory-compiler/compiler-overview.md"
+    relationship: reference
+  - path: "docs/zh-CN/04-memory-compiler/compiler-state-and-producer-admission.md"
+    relationship: reference
+  - path: "docs/zh-CN/04-memory-compiler/extraction-and-normalization.md"
+    relationship: reference
+  - path: "docs/zh-CN/04-memory-compiler/phase-1-event-store-contract-zh-CN.md"
+    relationship: reference
+  - path: "docs/zh-CN/04-memory-compiler/phase-1-event-store-contract.md"
+    relationship: reference
+  - path: "docs/zh-CN/06-memory-context/context-versioning.md"
+    relationship: reference
+  - path: "docs/zh-CN/09-security-governance/forget-retention-backup-and-erasure-policy.md"
+    relationship: reference
+  - path: "docs/zh-CN/09-security-governance/global-forget-target-inventory-and-completion-evidence.md"
+    relationship: reference
+  - path: "docs/zh-CN/09-security-governance/scope-and-revocation-policy.md"
+    relationship: reference
+  - path: "docs/zh-CN/09-security-governance/security-and-identity-overview.md"
+    relationship: reference
+  - path: "scripts/check_document_management.py"
+    relationship: implementation
+  - path: "scripts/test_check_document_management.py"
+    relationship: implementation
 implementation:
   status: IMPLEMENTED
-  summary: "Added fail-closed DM-14 historical-archive metadata remediation guard with 4 TDD unit tests and fixed 9 pre-existing DM-02/DM-12 metadata violations across 6 phase-1-event-store-contract files."
+  summary: "Added fail-closed DM-14 historical-archive metadata remediation guard with 4 TDD unit tests, fixed 9 pre-existing DM-02/DM-12 violations on phase-1-event-store-contract, recorded APR-2026-0044..0047 for 4 Issue #3107 Owner-ratified contracts, and retired 36 stale machine-stamped Approved statuses to Under-Review with synchronized Source revision pointers."
   files_changed:
-    - "scripts/check_document_management.py"
-    - "scripts/test_check_document_management.py"
-    - "04-memory-compiler/phase-1-event-store-contract.md"
-    - "04-memory-compiler/phase-1-event-store-contract-zh-CN.md"
-    - "docs/en/04-memory-compiler/phase-1-event-store-contract.md"
-    - "docs/zh-CN/04-memory-compiler/phase-1-event-store-contract.md"
-    - "docs/en/04-memory-compiler/phase-1-event-store-contract-zh-CN.md"
-    - "docs/zh-CN/04-memory-compiler/phase-1-event-store-contract-zh-CN.md"
+    - 01-system-architecture/forget-fence-and-completion-contract.md
+    - 01-system-architecture/system-overview.md
+    - 01-system-architecture/system-quality-attributes.md
+    - 04-memory-compiler/compiler-overview.md
+    - 04-memory-compiler/compiler-state-and-producer-admission.md
+    - 04-memory-compiler/extraction-and-normalization.md
+    - 04-memory-compiler/phase-1-event-store-contract-zh-CN.md
+    - 04-memory-compiler/phase-1-event-store-contract.md
+    - 06-memory-context/context-versioning.md
+    - 08-bmcp-protocol/version-release-and-supersession-rule.en.md
+    - 08-bmcp-protocol/version-release-and-supersession-rule.md
+    - 09-security-governance/approval-records/APR-2026-0044.yaml
+    - 09-security-governance/approval-records/APR-2026-0045.yaml
+    - 09-security-governance/approval-records/APR-2026-0046.yaml
+    - 09-security-governance/approval-records/APR-2026-0047.yaml
+    - 09-security-governance/forget-retention-backup-and-erasure-policy.md
+    - 09-security-governance/global-forget-target-inventory-and-completion-evidence.md
+    - 09-security-governance/principal-actor-and-authorization-contract.md
+    - 09-security-governance/scope-and-revocation-policy.md
+    - 09-security-governance/security-and-identity-overview.md
+    - 14-ai-development/work-items/AID-2027-999/manifest.yaml
+    - 14-ai-development/work-items/AID-2027-999/prompt-v1.md
+    - 14-ai-development/work-items/AID-2027-999/session-evidence.md
+    - docs/en/01-system-architecture/forget-fence-and-completion-contract.md
+    - docs/en/01-system-architecture/system-overview.md
+    - docs/en/01-system-architecture/system-quality-attributes.md
+    - docs/en/04-memory-compiler/compiler-overview.md
+    - docs/en/04-memory-compiler/compiler-state-and-producer-admission.md
+    - docs/en/04-memory-compiler/extraction-and-normalization.md
+    - docs/en/04-memory-compiler/phase-1-event-store-contract-zh-CN.md
+    - docs/en/04-memory-compiler/phase-1-event-store-contract.md
+    - docs/en/06-memory-context/context-versioning.md
+    - docs/en/09-security-governance/forget-retention-backup-and-erasure-policy.md
+    - docs/en/09-security-governance/global-forget-target-inventory-and-completion-evidence.md
+    - docs/en/09-security-governance/principal-actor-and-authorization-contract.md
+    - docs/en/09-security-governance/scope-and-revocation-policy.md
+    - docs/en/09-security-governance/security-and-identity-overview.md
+    - docs/zh-CN/01-system-architecture/forget-fence-and-completion-contract.md
+    - docs/zh-CN/01-system-architecture/system-overview.md
+    - docs/zh-CN/01-system-architecture/system-quality-attributes.md
+    - docs/zh-CN/04-memory-compiler/compiler-overview.md
+    - docs/zh-CN/04-memory-compiler/compiler-state-and-producer-admission.md
+    - docs/zh-CN/04-memory-compiler/extraction-and-normalization.md
+    - docs/zh-CN/04-memory-compiler/phase-1-event-store-contract-zh-CN.md
+    - docs/zh-CN/04-memory-compiler/phase-1-event-store-contract.md
+    - docs/zh-CN/06-memory-context/context-versioning.md
+    - docs/zh-CN/09-security-governance/forget-retention-backup-and-erasure-policy.md
+    - docs/zh-CN/09-security-governance/global-forget-target-inventory-and-completion-evidence.md
+    - docs/zh-CN/09-security-governance/principal-actor-and-authorization-contract.md
+    - docs/zh-CN/09-security-governance/scope-and-revocation-policy.md
+    - docs/zh-CN/09-security-governance/security-and-identity-overview.md
+    - scripts/check_document_management.py
+    - scripts/test_check_document_management.py
   tests:
     - "python3 scripts/test_check_document_management.py"
-    - "python3 scripts/check_document_management.py --base-ref origin/release/2026-12-11"
+    - "python3 scripts/check_document_management.py --require-changed 3fe59d5f1497615d27bf487f44c187a13d528e49"
+    - "python3 scripts/ci/check_approved_status_provenance.py --baseline-base 3fe59d5f1497615d27bf487f44c187a13d528e49"
 session_evidence:
   - role: "Worker session for PR #3930 (AID-2027-999)."
     issue_refs:

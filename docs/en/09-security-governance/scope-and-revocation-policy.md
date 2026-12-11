@@ -5,7 +5,7 @@ document_metadata:
   role: design-specification
   lifecycle:
     approval:
-      decision_status: Approved
+      decision_status: Under-Review
       approver: "Architecture Governance"
       decision_date: "2026-12-01"
       approved_version:
@@ -50,7 +50,7 @@ document_metadata:
 
 - Owner: Session I
 - Source: [Normative source specification](../../../09-security-governance/scope-and-revocation-policy.md)
-- Source revision: 51b15fe7abfa551e467e325177dee5433154e836
+- Source revision: 309a177f4a0ba0062310d1c7b6fc7c373967068e
 - Status: **DECIDED (Phase 1):** Revocation semantics, monotonic `PermissionEpoch` advancement and propagation, boundary-specific reauthorization matrix, and prohibition of silent reinstatement. External recipient proof and end-to-end enforcement evidence remain **OPEN**; these evidence gaps do not change or downgrade the DECIDED Phase 1 semantics.
 - Related: INT-P0-02, INT-P1-03, INT-X-03, INT-X-04.
 
