@@ -1,0 +1,12 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261211T084756Z-pr3915-04b11b9c
+work_item_id: AID-2027-427
+actor: oahcom
+created_at: '2026-12-11T08:47:56Z'
+reason: 'Rollup PR #3915 absorbs closed predecessor PR claim (Track CH27)'
+related_pr: 3915
+claim_ref_sha: 7fec57ff378b653378b6e3be57cae6451f510150
+issue_number: null
+source_branch: e08-3424-idempotency-key-profile-contract
+repository: oahcom/AiMemoryBrainArchitecture
