@@ -16,7 +16,7 @@ attribution: "user-authorized operator (delegated by account owner)"
 date: "2026-12-09"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-11
-base_commit_sha: "fb4aa823bbce6942c8528cf34de1fa862ba0d0a9"
+base_commit_sha: "b469602acc90fcf0d2a78b3ac8b3c7c5539f08e2"
 prompt_file: "14-ai-development/work-items/AID-2027-083/prompt-v1.md"
 prompt_sha256: "816c273525b6323afedbd2d9af8b7e1e8c225be7f2b7faf778a7d5bc8d523ec2"
 prompt_bytes: 1046
@@ -64,6 +64,10 @@ documentation:
     relationship: reference
   - path: "14-ai-development/governance/WORK-ITEM-ID-CLAIM-CONSISTENCY-PROTOCOL-v1.en.md"
     relationship: reference
+  - path: "14-ai-development/governance/OUT-OF-TREE-CLAIM-LEDGER-CUTOVER-POLICY.md"
+    relationship: normative
+  - path: "14-ai-development/governance/OUT-OF-TREE-CLAIM-LEDGER-CUTOVER-POLICY.en.md"
+    relationship: normative
 
 session_evidence:
   - role: implementation_authoring
@@ -96,7 +100,7 @@ review:
   required: true
   status: PENDING
   implementation_identity: "6b161711-fc50-83ec-8ed3-7d4c2155b9cc"
-  reviewer_identity: NOT_ASSIGNED
+  reviewer_identity: Architecture Governance
   evidence_refs:
     - "14-ai-development/work-items/AID-2027-083/session-evidence.md"
     - "14-ai-development/work-items/AID-2027-083/prompt-v1.md"
