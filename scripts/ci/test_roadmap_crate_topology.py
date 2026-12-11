@@ -2,6 +2,7 @@
 
 from pathlib import Path
 import re
+import tempfile
 import tomllib
 import unittest
 
@@ -180,13 +181,31 @@ def _extract_crate_table_rows(section: str) -> dict[str, str]:
     return rows
 
 
+def _resolve_rust_workspace_availability(cargo_toml: Path, crates_dir: Path) -> bool:
+    """Return True if both Cargo.toml and crates/ exist, False if both are absent, else fail closed."""
+    has_cargo_toml = cargo_toml.is_file()
+    has_crates_dir = crates_dir.is_dir()
+    if has_cargo_toml != has_crates_dir:
+        raise AssertionError(
+            "Inconsistent Rust workspace state: Cargo.toml and crates/ must either "
+            f"both exist or both be absent (cargo_toml={has_cargo_toml}, crates_dir={has_crates_dir})"
+        )
+    return has_cargo_toml
+
+
 class RoadmapCrateTopologyTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        with CARGO_TOML.open("rb") as cargo_file:
-            cls.cargo = tomllib.load(cargo_file)
+        cls.rust_workspace_available = _resolve_rust_workspace_availability(
+            CARGO_TOML, ROOT / "crates"
+        )
+        cls.cargo = {}
+        cls.members = []
+        if cls.rust_workspace_available:
+            with CARGO_TOML.open("rb") as cargo_file:
+                cls.cargo = tomllib.load(cargo_file)
+            cls.members = cls.cargo.get("workspace", {}).get("members", [])
 
-        cls.members = cls.cargo.get("workspace", {}).get("members", [])
         cls.roadmap_text = ROADMAP.read_text(encoding="utf-8")
         cls.v3_en_section = _extract_section(
             V3_CONTRACT_EN.read_text(encoding="utf-8"),
@@ -216,6 +235,9 @@ class RoadmapCrateTopologyTests(unittest.TestCase):
         return sorted(crate_directories)
 
     def test_workspace_defines_fourteen_physical_crates(self):
+        if not self.rust_workspace_available:
+            self.skipTest("Rust workspace retired under #3043")
+
         crate_directories = self._physical_crate_directories()
         self.assertEqual(
             len(crate_directories),
@@ -269,6 +291,24 @@ class RoadmapCrateTopologyTests(unittest.TestCase):
         )
 
     def test_v3_freeze_contract_lists_every_physical_crate(self):
+        self.assertEqual(
+            set(self.v3_en_rows),
+            set(self.v3_zh_rows),
+            "Frozen 14-crate tables in EN and ZH V3 contracts must match exactly",
+        )
+        self.assertEqual(
+            len(self.v3_en_rows),
+            EXPECTED_PHYSICAL_CRATE_COUNT + 1,
+            "Frozen V3 contract crate table must list exactly 14 physical crates plus brain-bench",
+        )
+        self.assertIn(
+            EXPECTED_BENCH_MEMBER,
+            self.v3_en_rows,
+            f"Frozen V3 contract crate table must include {EXPECTED_BENCH_MEMBER}",
+        )
+        if not self.rust_workspace_available:
+            self.skipTest("Rust workspace retired under #3043")
+
         crate_directories = self._physical_crate_directories()
 
         self.assertEqual(
@@ -349,6 +389,9 @@ class RoadmapCrateTopologyTests(unittest.TestCase):
         self.assertNotIn("ddl", runtime_zh.lower())
 
     def test_workspace_restricts_sqlite_ddl_strictly_to_two_owners_and_excludes_runtime(self):
+        if not self.rust_workspace_available:
+            self.skipTest("Rust workspace retired under #3043")
+
         ddl_crates = set()
         for crate_directory in self._physical_crate_directories():
             relative_path = crate_directory.relative_to(ROOT).as_posix()
@@ -473,6 +516,25 @@ class RoadmapCrateTopologyTests(unittest.TestCase):
             _extract_crate_table_rows(
                 "| `memory-domain` | first |\n| `memory-domain` | duplicate |\n"
             )
+
+    def test_resolve_rust_workspace_availability_fails_closed_on_partial_state(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            cargo = root / "Cargo.toml"
+            crates = root / "crates"
+
+            self.assertFalse(_resolve_rust_workspace_availability(cargo, crates))
+
+            cargo.write_text("[workspace]\n", encoding="utf-8")
+            with self.assertRaises(AssertionError):
+                _resolve_rust_workspace_availability(cargo, crates)
+
+            crates.mkdir()
+            self.assertTrue(_resolve_rust_workspace_availability(cargo, crates))
+
+            cargo.unlink()
+            with self.assertRaises(AssertionError):
+                _resolve_rust_workspace_availability(cargo, crates)
 
 
 if __name__ == "__main__":
