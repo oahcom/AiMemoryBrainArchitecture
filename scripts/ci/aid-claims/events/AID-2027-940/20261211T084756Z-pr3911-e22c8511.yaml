@@ -1,0 +1,12 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261211T084756Z-pr3911-e22c8511
+work_item_id: AID-2027-940
+actor: oahcom
+created_at: '2026-12-11T08:47:56Z'
+reason: 'Rollup PR #3911 absorbs closed predecessor PR claim (Track CH27)'
+related_pr: 3911
+claim_ref_sha: 23a2d7560e6ba815f85e0c1831deabb21c4b8511
+issue_number: 3787
+source_branch: fix/3787-3209-lineage-forget-contract
+repository: oahcom/AiMemoryBrainArchitecture
