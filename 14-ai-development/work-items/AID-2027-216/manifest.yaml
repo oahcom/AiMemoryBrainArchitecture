@@ -13,11 +13,77 @@ date: '2026-12-10'
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-11
 pull_request: 3743
-scope: {acceptance_criteria: ['Both contracts establish normative rules closing #3113 and #3151 with 1:1:1 Root/EN/ZH heading and RFC 2119 parity.', All mirror files pin exact 40-hex Root blob SHAs via Source revision / 源版本., All local governance, bilingual, hygiene, and session-evidence validators exit 0.], in_scope: [00-governance/ssot-single-writer-and-bilingual-drift-elimination-contract.md, docs/en/00-governance/ssot-single-writer-and-bilingual-drift-elimination-contract.md, docs/zh-CN/00-governance/ssot-single-writer-and-bilingual-drift-elimination-contract.md, 01-system-architecture/model-first-metamodel-and-dst-verification-contract.md, docs/en/01-system-architecture/model-first-metamodel-and-dst-verification-contract.md, docs/zh-CN/01-system-architecture/model-first-metamodel-and-dst-verification-contract.md, 14-ai-development/work-items/AID-2027-216/manifest.yaml, 14-ai-development/work-items/AID-2027-216/prompt-v1.md, 14-ai-development/work-items/AID-2027-216/session-evidence.md], objective: 'Deliver standalone canonical contracts and bilingual mirrors for Issue #3113 (SSOT single-writer and bilingual drift elimination) and Issue #3151 (Model-First CALM/LikeC4 metamodel, Alloy 6 / Quint Connect locked-invariant verification, Rust SQLite WAL DST, and five anti-cheating CI hard gates) on release/2026-12-11 with zero file collisions.', out_of_scope: [Modifying crates/**, scripts/**, existing shared indexes, or adding invariants beyond I-01..I-24.]}
-evidence: {implementation: NOT_APPLICABLE, prompt: 14-ai-development/work-items/AID-2027-216/prompt-v1.md, record: 14-ai-development/work-items/AID-2027-216/session-evidence.md, session: 14-ai-development/work-items/AID-2027-216/session-evidence.md}
-documentation: [{path: 00-governance/ssot-single-writer-and-bilingual-drift-elimination-contract.md, relationship: design}, {path: docs/en/00-governance/ssot-single-writer-and-bilingual-drift-elimination-contract.md, relationship: reference}, {path: docs/zh-CN/00-governance/ssot-single-writer-and-bilingual-drift-elimination-contract.md, relationship: reference}, {path: 01-system-architecture/model-first-metamodel-and-dst-verification-contract.md, relationship: design}, {path: docs/en/01-system-architecture/model-first-metamodel-and-dst-verification-contract.md, relationship: reference}, {path: docs/zh-CN/01-system-architecture/model-first-metamodel-and-dst-verification-contract.md, relationship: reference}, {path: 14-ai-development/work-items/AID-2027-216/manifest.yaml, relationship: evidence}, {path: 14-ai-development/work-items/AID-2027-216/prompt-v1.md, relationship: reference}, {path: 14-ai-development/work-items/AID-2027-216/session-evidence.md, relationship: evidence}]
-implementation: {files_changed: [], status: NOT_APPLICABLE, summary: 'Documentation-only delivery of two standalone Pure-Arch contracts (#3113 and #3151) with EN/ZH mirrors and AID-2027-216 Work Item bundle. Zero crates/** changes and zero invariants beyond I-01..I-24.', tests: [python3 scripts/check_line_endings.py, python3 scripts/check_fence_issuer.py, python3 scripts/check_bilingual_docs.py, python3 scripts/check_source_revision_pointers.py, python3 scripts/check_document_management.py --require-changed origin/release/2026-12-11, python3 scripts/ci/check_repository_hygiene.py, python3 -m scripts.governance.session_evidence.validate]}
-session_evidence: [{executed_prompt_bytes: 1282, executed_prompt_provenance: VERIFIED, executed_prompt_sha256: 493237004b157c6c0138d39b60e406d128098ac31a8f4b76d7b319e424e403e0, executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-216/prompt-v1.md, implementing_ai_session: NOT_AVAILABLE, issue_refs: ['#1865'], role: 'Worker session for #3113 and #3151 Pure-Arch delivery (AID-2027-216).', session_evidence_ref: 14-ai-development/work-items/AID-2027-216/session-evidence.md, session_reference_status: NOT_RECORDED}]
+scope:
+  acceptance_criteria:
+    - 'Both contracts establish normative rules closing #3113 and #3151 with 1:1:1 Root/EN/ZH heading and RFC 2119 parity.'
+    - All mirror files pin exact 40-hex Root blob SHAs via Source revision / 源版本.
+    - All local governance
+    - bilingual
+    - hygiene
+    - and session-evidence validators exit 0.
+  in_scope:
+    - 00-governance/ssot-single-writer-and-bilingual-drift-elimination-contract.md
+    - docs/en/00-governance/ssot-single-writer-and-bilingual-drift-elimination-contract.md
+    - docs/zh-CN/00-governance/ssot-single-writer-and-bilingual-drift-elimination-contract.md
+    - 01-system-architecture/model-first-metamodel-and-dst-verification-contract.md
+    - docs/en/01-system-architecture/model-first-metamodel-and-dst-verification-contract.md
+    - docs/zh-CN/01-system-architecture/model-first-metamodel-and-dst-verification-contract.md
+    - 14-ai-development/work-items/AID-2027-216/manifest.yaml
+    - 14-ai-development/work-items/AID-2027-216/prompt-v1.md
+    - 14-ai-development/work-items/AID-2027-216/session-evidence.md
+  objective: 'Deliver standalone canonical contracts and bilingual mirrors for Issue #3113 (SSOT single-writer and bilingual drift elimination) and Issue #3151 (Model-First CALM/LikeC4 metamodel, Alloy 6 / Quint Connect locked-invariant verification, Rust SQLite WAL DST, and five anti-cheating CI hard gates) on release/2026-12-11 with zero file collisions.'
+  out_of_scope:
+    - Modifying crates/**
+    - scripts/**
+    - existing shared indexes
+    - or adding invariants beyond I-01..I-24.
+evidence:
+  implementation: NOT_APPLICABLE
+  prompt: 14-ai-development/work-items/AID-2027-216/prompt-v1.md
+  record: 14-ai-development/work-items/AID-2027-216/session-evidence.md
+  session: 14-ai-development/work-items/AID-2027-216/session-evidence.md
+documentation:
+  - path: 00-governance/ssot-single-writer-and-bilingual-drift-elimination-contract.md
+    relationship: design
+  - path: docs/en/00-governance/ssot-single-writer-and-bilingual-drift-elimination-contract.md
+    relationship: reference
+  - path: docs/zh-CN/00-governance/ssot-single-writer-and-bilingual-drift-elimination-contract.md
+    relationship: reference
+  - path: 01-system-architecture/model-first-metamodel-and-dst-verification-contract.md
+    relationship: design
+  - path: docs/en/01-system-architecture/model-first-metamodel-and-dst-verification-contract.md
+    relationship: reference
+  - path: docs/zh-CN/01-system-architecture/model-first-metamodel-and-dst-verification-contract.md
+    relationship: reference
+  - path: 14-ai-development/work-items/AID-2027-216/manifest.yaml
+    relationship: evidence
+  - path: 14-ai-development/work-items/AID-2027-216/prompt-v1.md
+    relationship: reference
+  - path: 14-ai-development/work-items/AID-2027-216/session-evidence.md
+    relationship: evidence
+implementation:
+  files_changed: []
+  status: NOT_APPLICABLE
+  summary: 'Documentation-only delivery of two standalone Pure-Arch contracts (#3113 and #3151) with EN/ZH mirrors and AID-2027-216 Work Item bundle. Zero crates/** changes and zero invariants beyond I-01..I-24.'
+  tests:
+    - python3 scripts/check_line_endings.py
+    - python3 scripts/check_fence_issuer.py
+    - python3 scripts/check_bilingual_docs.py
+    - python3 scripts/check_source_revision_pointers.py
+    - python3 scripts/check_document_management.py --require-changed origin/release/2026-12-11
+    - python3 scripts/ci/check_repository_hygiene.py
+    - python3 -m scripts.governance.session_evidence.validate
+session_evidence:
+  - executed_prompt_bytes: 1282
+    executed_prompt_provenance: VERIFIED
+    executed_prompt_sha256: 493237004b157c6c0138d39b60e406d128098ac31a8f4b76d7b319e424e403e0
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-216/prompt-v1.md
+    implementing_ai_session: NOT_AVAILABLE
+    issue_refs:
+      - '#1865'
+    role: 'Worker session for #3113 and #3151 Pure-Arch delivery (AID-2027-216).'
+    session_evidence_ref: 14-ai-development/work-items/AID-2027-216/session-evidence.md
+    session_reference_status: NOT_RECORDED
 prompt_file: 14-ai-development/work-items/AID-2027-216/prompt-v1.md
 prompt_sha256: 493237004b157c6c0138d39b60e406d128098ac31a8f4b76d7b319e424e403e0
 prompt_bytes: 1282
