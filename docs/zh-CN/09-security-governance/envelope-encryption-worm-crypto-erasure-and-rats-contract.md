@@ -50,11 +50,11 @@ document_metadata:
 # 三层信封加密、WORM/Litestream 密码学擦除、L0–L3 密态检索与 TEE RATS 远程证明契约（`SEC12-05`）
 
 - 源规范：[根级完整规范文档](../../../09-security-governance/envelope-encryption-worm-crypto-erasure-and-rats-contract.md)
-- 源文件版本：8abdf6e2cd4fadcb0d9cdf93d67f5bb28deaff55
+- 源文件版本：c89b5230be43598329f451557e184710725060e0
 - 英文对应：[Three-Tier Envelope Encryption, WORM/Litestream Cryptographic Erasure, L0–L3 Encrypted Retrieval, and TEE RATS Attestation Contract](../../en/09-security-governance/envelope-encryption-worm-crypto-erasure-and-rats-contract.md)
 
 > **状态**：`Under-Review` / `Unverified`（面向 Issue `#3333` / `SEC12-05` 的纯架构规范契约）
-> **权威与不变量**：将 `ADR-TEC-010` 从 `CANDIDATE` 推进为工程可落地纯架构契约，协同 `ADR-TEC-002`、`SEC12-01`、`SEC12-02`、`SEC9-06`；严格绑定既有不变量 `I-13`、`I-20` 及 `GOV-DOC-001`/`GOV-DOC-002`，不引入 `I-25`。
+> **权威与不变量**：将 `ADR-TEC-010` 从 `CANDIDATE` 推进为工程可落地纯架构契约，协同 `ADR-TEC-002`、`SEC12-01`、`SEC12-02`、`SEC9-06`；严格绑定既有不变量 `I-13`、`I-20` 及 `GOV-DOC-001`/`GOV-DOC-002`，不引入新增规范不变量。
 
 ## 1. 零碰撞范围与上游折回边界
 本独立规范立即生效；为避免与并发 PR 碰撞，`13-engineering-decisions/adr/ADR-TEC-010.{md,en.md}`、`13-engineering-decisions/adr/ADR-TEC-002.{md,en.md}`（含恢复非空 `bilingual_counterpart`）、`09-security-governance/forget-retention-backup-and-erasure-policy.md`（§8/§10/§17）与 `10-storage-consistency/storage-physical-consistency-contract.md`（§6.3）的机械折回延后执行。

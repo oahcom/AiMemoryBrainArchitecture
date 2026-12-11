@@ -50,7 +50,7 @@ document_metadata:
 # Three-Tier Envelope Encryption, WORM/Litestream Cryptographic Erasure, L0–L3 Encrypted Retrieval, and TEE RATS Attestation Contract (`SEC12-05`)
 
 > **Status**: `Under-Review` / `Unverified` (Pure-Architecture Normative Contract for Issue `#3333` / `SEC12-05`)
-> **Authority & Invariants**: Advances `ADR-TEC-010` from `CANDIDATE` to an engineering-actionable Pure-Arch contract coordinated with `ADR-TEC-002`, `SEC12-01`, `SEC12-02`, and `SEC9-06`. Strictly binds to existing canonical invariants `I-13` and `I-20` plus `GOV-DOC-001`/`GOV-DOC-002`; does **not** introduce `I-25` (anti-rollback and anti-resurrection remain governed under `I-20` and `ADR-TEC-010`).
+> **Authority & Invariants**: Advances `ADR-TEC-010` from `CANDIDATE` to an engineering-actionable Pure-Arch contract coordinated with `ADR-TEC-002`, `SEC12-01`, `SEC12-02`, and `SEC9-06`. Strictly binds to existing canonical invariants `I-13` and `I-20` plus `GOV-DOC-001`/`GOV-DOC-002`; does **not** introduce any new canonical invariant (anti-rollback and anti-resurrection remain governed under `I-20` and `ADR-TEC-010`).
 
 ## 1. Zero-Collision Scope and Deferred Upstream Folding
 
