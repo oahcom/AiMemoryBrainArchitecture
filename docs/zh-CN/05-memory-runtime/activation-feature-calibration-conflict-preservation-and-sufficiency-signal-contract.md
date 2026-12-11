@@ -45,25 +45,26 @@ document_metadata:
 
 1. **封闭枚举定义**：
    - `TaskClass`（封闭 6 值枚举）：`{FACTUAL_LOOKUP, PROCEDURE_EXECUTION, DECISION_SUPPORT, CONTINUITY_RECALL, CONFLICT_AUDIT, SAFETY_VERIFICATION}`。
-   - `evidence_support_tier`（封闭 4 级序数枚举）：`{TIER_0_UNVERIFIED_INTENT, TIER_1_SINGLE_DERIVED, TIER_2_CORROBORATED_OBSERVATION, TIER_3_PRIMARY_VERIFIED}`；`TIER_0_UNVERIFIED_INTENT` 绝不得被提升或呈现为已验证事实（`I-06`）。
+   - `evidence_support_tier`（封闭 4 级序数枚举）：`{TIER_0_UNVERIFIED_INTENT, TIER_1_SINGLE_DERIVED, TIER_2_CORROBORATED_OBSERVATION, TIER_3_PRIMARY_VERIFIED}`；`TIER_0_UNVERIFIED_INTENT` MUST NEVER 被提升或呈现为已验证事实（`I-06`）。
 2. **Stage-1 至 Stage-2 硬门禁防火墙与异常/缺失特征故障关闭处理**：
-   - 仅携带 `stage1_gate_receipt.gate_passed == true` 的候选方可进入 Stage-2 排序；缺失、未校验或未通过回执必须以 `EXCLUDE_HARD_GATE` 硬拒绝（`I-13`、`I-20`）。
-   - 未知或缺失的 `evidence_support_tier` 值必须故障关闭钳位至 `TIER_0_UNVERIFIED_INTENT`。
-   - 任何 `NaN`、`Inf` 或越界数值特征/分数均必须立即触发 `RANKER_FALLBACK_TO_BASELINE`。
+   - 仅携带 `stage1_gate_receipt.gate_passed == true` 的候选方 MAY 进入 Stage-2 排序；缺失、未校验或未通过回执 MUST 以 `EXCLUDE_HARD_GATE` 硬拒绝（`I-13`、`I-20`）。
+   - 未知或缺失的 `evidence_support_tier` 值 MUST 故障关闭钳位至 `TIER_0_UNVERIFIED_INTENT`。
+   - 任何 `NaN`、`Inf` 或越界数值特征/分数均 MUST 立即触发 `RANKER_FALLBACK_TO_BASELINE`。
 3. **原子 `ConflictBundle` 协同激活（`I-14`）**：
-   - 严禁对 `ConflictBundle` 进行拆分或单边部分截断（例如将一侧放入 `recommend_now` 而丢弃或排除对立成员），触发时必须故障关闭并返回 `ERR_CONFLICT_BUNDLE_SPLIT_FORBIDDEN`。
-   - **超预算整包路由规则**：若完整 `ConflictBundle` 超出 `context_budget_remaining_tokens`，运行时必须将整个冲突包原子路由至 `require_explicit_recall`（当 `sufficiency_state == DEFICIT_REQUIRES_RECALL` 或冲突为阻断级）或 `recommend_deferred`（当处于 `MARGINAL_BUDGET` 且非阻断），绝不得输出单边子集。
+   - 严禁对 `ConflictBundle` 进行拆分或单边部分截断（例如将一侧放入 `recommend_now` 而丢弃或排除对立成员），触发时 MUST 故障关闭并返回 `ERR_CONFLICT_BUNDLE_SPLIT_FORBIDDEN`。
+   - **`ConflictSet` 标识映射与成员闭包**：每个 `ConflictBundle` MUST 携带与规范 `Conflict Set`（`INT-P1-02`）1:1 映射的确定性 `conflict_set_id`，以及经完整 `Conflict Set` 成员校验的 `member_closure_digest`；不完整或未校验的闭包 MUST 故障关闭并返回 `ERR_CONFLICT_BUNDLE_SPLIT_FORBIDDEN`。
+   - **超预算整包路由规则**：若完整 `ConflictBundle` 超出 `context_budget_remaining_tokens`，运行时 MUST 将整个冲突包原子路由至 `require_explicit_recall`（当冲突严重度为阻断级或 `sufficiency_state in {DEFICIT_REQUIRES_RECALL, SUFFICIENCY_SIGNAL_DEGRADED}` 时），且仅当冲突严重度为非阻断级且 `sufficiency_state in {SUFFICIENT, MARGINAL_BUDGET}` 时 MAY 原子路由至 `recommend_deferred`，绝不得输出单边子集。
 
 ## 3. `DeterministicBaselineToLearnedRankerPromotionContract`（`I-22`）
 
-1. 零 LLM 依赖的确定性规则/线性基线锁定为永久回退底座；所有数值权重、阈值与 ECE 容差均必须标注 `TO_VALIDATE`（`I-22`）。
-2. **`PromotionCertificate` 必填 `I-22` 字段**：`model_artifact_digest`、`feature_schema_version`、`calibration_dataset_digest`、`debiased_ece_score`（`TO_VALIDATE`）、`brier_score`（`TO_VALIDATE`）、`hard_gate_resurrection_count`（必须等于 `0`）、`conflict_bundle_atomicity_rate`（必须等于 `1.0`）、`issued_at_utc`、`expires_at_utc` 与 `issuer_signature`。
-3. **四项强制晋升门禁**：学习型排序器晋升必须同时满足：(a) `issuer_signature` 有效未过期且 `feature_schema_version` 匹配；(b) `debiased_ece_score` 与 `brier_score` 处于 `TO_VALIDATE` 容差内；(c) `hard_gate_resurrection_count == 0`；(d) `conflict_bundle_atomicity_rate == 1.0`。
-4. 任何标定退化、证书过期、Schema 违规或 `NaN`/`Inf`/越界异常均必须触发自动故障关闭回退（`RANKER_FALLBACK_TO_BASELINE`）。
+1. 零 LLM 依赖的确定性规则/线性基线锁定为永久回退底座；所有数值权重、阈值与 ECE 容差均 MUST 标注 `TO_VALIDATE`（`I-22`）。
+2. **`PromotionCertificate` 必填 `I-22` 字段**：`model_artifact_digest`、`feature_schema_version`、`calibration_dataset_digest`、`debiased_ece_score`（`TO_VALIDATE`）、`brier_score`（`TO_VALIDATE`）、`hard_gate_resurrection_count`（MUST 等于 `0`）、`conflict_bundle_atomicity_rate`（MUST 等于 `1.0`）、`issued_at_utc`、`expires_at_utc` 与 `issuer_signature`。
+3. **四项强制晋升门禁**：学习型排序器晋升 MUST 同时满足：(a) `issuer_signature` 有效未过期且 `feature_schema_version` 匹配；(b) `debiased_ece_score` 与 `brier_score` 处于 `TO_VALIDATE` 容差内；(c) `hard_gate_resurrection_count == 0`；(d) `conflict_bundle_atomicity_rate == 1.0`。
+4. 任何标定退化、证书过期、Schema 违规或 `NaN`/`Inf`/越界异常均 MUST 触发自动故障关闭回退（`RANKER_FALLBACK_TO_BASELINE`）。
 
 ## 4. `ContextSufficiencySignalContract`（`Owner G -> Owner F`）
 
-1. 信号字段与 Owner F 消费契约：`context_snapshot_epoch`、`scope_id`（`I-13`）、`context_budget_remaining_tokens`、`already_resident_memory_version_refs`（抑制驻留项重复重激活抖动）、`sufficiency_state`（封闭 4 值枚举 `{SUFFICIENT, MARGINAL_BUDGET, DEFICIT_REQUIRES_RECALL, SUFFICIENCY_SIGNAL_DEGRADED}`）与 `eviction_pressure`。Owner F 消费时必须（MUST）校验 `scope_id` 与新鲜度；缺失、过期或域失配时必须（MUST）失败封闭降级为 `SUFFICIENCY_SIGNAL_DEGRADED` 并启用保守预算上限。
+1. 信号字段与 Owner F 消费契约：`context_snapshot_epoch`、`scope_id`（`I-13`）、`context_budget_remaining_tokens`、`already_resident_memory_version_refs`（抑制驻留项重复重激活抖动）、`sufficiency_state`（封闭 4 值枚举 `{SUFFICIENT, MARGINAL_BUDGET, DEFICIT_REQUIRES_RECALL, SUFFICIENCY_SIGNAL_DEGRADED}`）与 `eviction_pressure`。Owner F 消费时 MUST 校验 `scope_id` 与新鲜度，缺失、过期或域失配时失败封闭降级为 `SUFFICIENCY_SIGNAL_DEGRADED` 并启用保守预算上限。
 2. **`ContextSufficiencySignal` 决策矩阵**：
 
 | 信号状态 | 激活与准入动作 | 超预算 `ConflictBundle` 路由 |
