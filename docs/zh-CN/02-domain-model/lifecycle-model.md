@@ -5,7 +5,7 @@ document_metadata:
   role: design-specification
   lifecycle:
     approval:
-      decision_status: Approved
+      decision_status: Under-Review
       approver: "Architecture Governance"
       decision_date: "2026-12-01"
       approved_version:
@@ -45,10 +45,11 @@ document_metadata:
 - 文档 ID：DOMAIN-LIFECYCLE-001
 - 版本：1.0
 - 源规范：[规范性原文](../../../02-domain-model/lifecycle-model.md)
-- 源版本： 2da8ac5b56e080d8ab618802bf75872090aafbd9
+- 源版本： fdc9e8ff359bcb5976086f94df6c8a5cd0828f50
 - 对应英文：[Memory Lifecycle Model](../../en/02-domain-model/lifecycle-model.md)
-- 状态：状态词汇及其区分为 DECIDED；策略阈值和部分转换为 OPEN
+- 状态：状态词汇、职责区分、`Rejected` 终态与 `Consolidated` 持久化阶段为 DECIDED（Phase 1 / `COG-20261209-02`）；保留/物理擦除策略阈值为 OPEN
 - Owner：Domain Model 定义生命周期语义；D 负责 Canonical Memory/Forget 语义及 Fence 顺序；I 负责授权与跨系统治理策略；Memory Lifecycle Manager 仅执行已获授权的 Canonical 状态转换
+- 关联不变量与约束：`I-01`、`I-05`、`I-16`、`I-20`、`I-23`、`I-24`；关联约束 `A2-4`
 
 ## 1. 目的与边界
 
@@ -65,10 +66,11 @@ Lifecycle 回答“该资产处于什么管理阶段？”Epistemic Status 回�
 | 状态 | 含义 | Runtime 默认资格 |
 |---|---|---|
 | Candidate | 等待校验、巩固或策略决策的提议资产 | 否；仅授权审查/Compiler 可访问 |
-| Consolidated | 已通过结构巩固、重复/冲突检查；但不一定已经普遍激活 | 仅由明确策略决定 |
+| Consolidated | **持久化阶段（Persisted Stage）：** 通过结构巩固与重复/冲突检查后的可持久化、崩溃可恢复阶段；非终态，且不默认激活 | 否；对默认 Runtime 读取不可见；仅显式策略/授权审查可访问 |
 | Active | 已接受，可在其 Scope 内正常检索/激活 | 是，但仍受 Scope、认知状态和策略过滤 |
 | Superseded | 当前用途已被后继资产取代；仍保留历史 | 默认当前检索排除 |
 | Archived | 按当前策略保留但不活跃 | 默认激活排除；允许授权历史访问 |
+| Rejected | 被拒绝 Candidate 的**终态（Terminal state）**；保留不可变的非内容审计信封，拒绝原因负载独立存储并可经授权 Forget 脱敏/擦除 | 否；对默认 Runtime 读取排除；仅授权审计/审查可访问 |
 | Forgotten | 受治理 Forget 已提交；内容访问被拒绝，删除/去标识化进度被跟踪 | 否；仅允许保留符合政策的 Tombstone |
 
 状态不代表真实性、相关性或可信度。
@@ -77,7 +79,7 @@ Lifecycle 回答“该资产处于什么管理阶段？”Epistemic Status 回�
 stateDiagram-v2
  [*] --> Candidate
  Candidate --> Consolidated: validation and consolidation accepted
- Candidate --> Archived: retained rejected candidate by policy
+ Candidate --> Rejected: validation or policy rejects candidate
  Consolidated --> Active: lifecycle policy approves
  Consolidated --> Candidate: rework required
  Active --> Superseded: successor replaces current role
@@ -88,22 +90,33 @@ stateDiagram-v2
  Active --> Forgotten: authorized Forget
  Superseded --> Forgotten: authorized Forget
  Archived --> Forgotten: authorized Forget
+ Rejected --> Forgotten: authorized Forget (sole permitted outgoing transition)
  Archived --> Active: explicit restore and revalidation
 ```
 
-Forgotten 对内容身份而言是终态。如果以后再次提供相同信息，必须创建新的 Memory Identity 和 Provenance，不得复活已遗忘内容。
+`Forgotten` 对内容身份而言是终态。如果以后再次提供相同信息，必须创建新的 Memory Identity 和 Provenance，不得复活已遗忘内容。
 
-**OPEN：** 被拒绝的 Candidate 是否需要独立终态，还是 Candidate→Archived 已足够。不得静默新增 Rejected 状态。
+**DECIDED（Phase 1 / `COG-20261209-02`）——`Rejected` 终态与审计分离：** `Rejected` 冻结为被拒绝 Candidate 的终态生命周期状态。`Rejected` **唯一**允许的出边转换是 `Rejected -> Forgotten`（经授权 Forget）。`Rejected` MUST NOT 转换为 `Candidate`、`Consolidated`、`Active`、`Superseded` 或 `Archived`。其不可变非内容审计信封 MUST 包含事件/迁移 ID、时间戳、前后状态及其他迁移元数据、策略/执行主体引用；该信封严格 append-only，Forget MUST NOT 修改或擦除它。拒绝原因负载 MUST 与信封分离存储，并 MAY 由授权 Forget 策略在不改变信封的前提下对其脱敏或擦除。重新引入此前被拒绝的内容 MUST 创建具有新 Memory 身份与新 provenance 的新对象。
+
+**DECIDED（Phase 1 / `COG-20261209-02`）——`Consolidated` 作为持久化阶段（Persisted Stage）：** `Consolidated` 冻结为**持久化阶段（Persisted Stage）**，既不是临时内存优化，也不是终态生命周期状态。处于 `Consolidated` 的 Memory MUST 连同其不可变版本快照、provenance 绑定和生命周期事件一并持久化存储，确保跨进程崩溃可恢复。`Consolidated` MUST 对默认 Runtime 读取不可见；仅显式策略授权的审查、Compiler 或生命周期激活路径可检视。在恢复过程中，若持久化的 `Consolidated` 状态、版本绑定或恢复元数据无效、不完整或无法验证，系统 MUST 执行 Fail-Closed（`FAIL_CLOSED`）：拒绝默认 Runtime 可见性、阻止向 `Active` 转换，并保留可审计的恢复失败状态。
 
 ## 4. 状态转换条件
 
 ### Candidate → Consolidated
 
-需要 Schema 校验、Scope 解析、Provenance 完整或明确记录不可用原因、Entity/Relation 检查、重复评估、冲突检测和 Lifecycle 决策。这不意味着所有 Claim 都已 Verified。
+需要 Schema 校验、Scope 解析、Provenance 完整或明确记录不可用原因、Entity/Relation 检查、重复评估、冲突检测和 Lifecycle 决策。这不意味着所有 Claim 都已 Verified。该转换 MUST 持久化提交 `Consolidated` 阶段，确保其具备崩溃可恢复性、对默认 Runtime 读取不可见，并在恢复无效或不完整时 Fail-Closed。
+
+### Candidate → Rejected
+
+需要将结构化拒绝原因负载与审计信封分离存储，并校验 Actor/策略引用及 Scope/权限；同时持久化 append-only 非内容审计信封，其中包含事件/迁移 ID、时间戳、迁移元数据和策略/执行主体引用。提交后 `Rejected` 即为终态，唯一允许的出边转换是 `Rejected -> Forgotten`。
 
 ### Consolidated → Active
 
-需要策略批准、授权、所需来源/Evidence 引用、不存在阻塞性 Governance 问题，以及明确的激活资格。仅凭 Confidence 或 Relevance 不得触发转换。
+需要策略批准、授权、所需来源/Evidence 引用、不存在阻塞性 Governance 问题、已验证持久化 `Consolidated` 阶段的崩溃恢复完整性，以及明确的激活资格。仅凭 Confidence 或 Relevance 不得触发转换。
+
+### Consolidated → Candidate
+
+需要明确的返工原因、Actor/策略引用，以及关联到持久化 `Consolidated` 版本的持久化生命周期事件。
 
 ### Active → Superseded
 
@@ -113,17 +126,17 @@ Forgotten 对内容身份而言是终态。如果以后再次提供相同信息�
 
 需要策略或授权操作、原因、Actor 和 Retention Class。Archive 不会删除或撤回 Claim。
 
-### 任意非 Forgotten 状态 → Forgotten
+### 任意非 Forgotten 状态（含 Rejected）→ Forgotten
 
-需要有效 Forget 触发、授权、依赖发现、传播计划和持久化 Governance 记录。在定义的治理屏障处拒绝普通内容访问；物理擦除可以异步完成，并单独跟踪。
+需要有效 Forget 触发、授权、依赖发现、传播计划和持久化 Governance 记录。在定义的治理屏障处拒绝普通内容访问；物理擦除可以异步完成，并单独跟踪。对于 `Rejected`，`Rejected -> Forgotten` 是其唯一允许的出边转换。授权 Forget 策略 MAY 脱敏或擦除独立存储的拒绝原因负载，但 MUST 原样保留不可变非内容审计信封（事件/迁移 ID、时间戳、迁移元数据及策略/执行主体引用）。
 
 ### Archived → Active
 
 恢复要求显式的恢复授权，并重新验证 Scope、证据与当前有效性，同时产生新版本或生命周期事件。
 
-**DECIDED（Phase 1）：** 禁止静默恢复。不得通过改写既有对象的状态、复用旧标识，或清空任何撤销、遗忘痕迹来恢复既有对象。恢复 MUST 通过追加携带新来源信息（provenance）的新 Revision 完成。历史记录 MUST 严格保持 append-only，不得通过生命周期状态变更覆盖或抹除历史。
+**DECIDED（Phase 1）：** 禁止静默恢复。MUST NOT 通过改写既有对象的状态、复用旧标识，或清空任何撤销、遗忘痕迹来恢复既有对象。恢复 MUST 通过追加携带新来源信息（provenance）的新 Revision 完成。历史生命周期事件及其非内容审计信封 MUST 严格 append-only 且不可变；独立存储的含内容负载字段（包括拒绝原因）仍受授权脱敏/擦除策略约束，MUST NOT 视为不可变信封的一部分。
 
-`Forgotten` 是终态，MUST NOT 转换为任何其他状态。对于已遗忘 Memory 的恢复请求，只能创建具有新 Memory 身份和新 provenance 的全新 Memory；原已遗忘 Memory 及其历史证据 MUST 保持不变。
+`Forgotten` 是终态，MUST NOT 转换为任何其他状态。对于已遗忘 Memory 的恢复请求，MUST 改为创建具有新 Memory 身份和新 provenance 的全新 Memory。对于已 Forgotten 的 `Rejected` Memory，非内容审计信封仍保持不可变且 append-only；其独立存储的拒绝原因负载 MUST 按授权 Forget 策略要求擦除或脱敏。
 
 ## 5. Claim 认知生命周期
 
@@ -139,7 +152,7 @@ Relation 状态（proposed、active、superseded、retracted）也独立存在�
 
 ## 7. Memory Versioning
 
-每次已提交变更都创建不可变 Memory Version，包含稳定 Memory ID、单调版本号、父版本、变更原因/Actor、不可变 Claim Snapshot、Provenance 引用和 Content Digest。
+每次已提交变更都创建不可变 Memory Version，包含稳定 Memory ID、单调版本号、父版本、非内容原因代码/策略或独立负载引用及 Actor、不可变 Claim Snapshot、Provenance 引用和 Content Digest；任何可脱敏/可擦除的含内容拒绝原因负载均 MUST NOT 复制写入不可变 Memory Version。
 
 当前版本指针必须原子推进。影响 Canonical 语义的 Lifecycle 转换，应记录在 Version/History 中，或记录为关联版本的追加式 Lifecycle Event。精确存储机制由 Canonical Store 负责。
 
@@ -162,17 +175,17 @@ Context Remove 只移除 Context Entry，绝不会调用上述 Forget 工作流�
 
 ## 9. 输入、输出与协作
 
-输入：Lifecycle Command、Memory ID/Current Version、Actor、Scope、Reason、Policy Reference、Expected State/Version、Idempotency Key。
+输入：Lifecycle Command、Memory ID/Current Version、Actor、Scope、Reason、Policy Reference、Expected State/Version、Idempotency Key。对于任何携带含内容负载（包括拒绝原因）的转换，正文仅路由至独立的可脱敏/可擦除负载字段；不得复制写入不可变审计信封、Lifecycle Event 或 Memory Version。
 
-输出：接受/拒绝的状态转换、Lifecycle Event/Version 引用、当前状态、Forget Job 引用和结构化错误。错误包括 NOT_FOUND、SCOPE_MISMATCH、PERMISSION_DENIED、INVALID_TRANSITION、STALE_VERSION、MISSING_SUCCESSOR、PROVENANCE_INCOMPLETE、FORGET_IN_PROGRESS、ALREADY_FORGOTTEN。
+输出：接受/拒绝的状态转换、Lifecycle Event/Version 引用、当前状态、Forget Job 引用和结构化错误。错误包括 NOT_FOUND、SCOPE_MISMATCH、PERMISSION_DENIED、INVALID_TRANSITION、STALE_VERSION、MISSING_SUCCESSOR、PROVENANCE_INCOMPLETE、FORGET_IN_PROGRESS、ALREADY_FORGOTTEN、ALREADY_REJECTED、RECOVERY_INTEGRITY_FAILED。
 
-Compiler 提交 Candidate 提案。Store 持久化已接受版本。Runtime 消费经过 Lifecycle 过滤的视图。MCM 协调指向 Superseded/Archived/Forgotten 资产的引用。Governance 拥有 Forget 授权和传播职责。
+Compiler 提交 Candidate 提案。Store 持久化已接受版本（包括持久化 `Consolidated` 阶段和终态 `Rejected` 记录）。Runtime 默认消费经过 Lifecycle 过滤的视图，排除 `Candidate`、`Consolidated`、`Superseded`、`Archived`、`Rejected` 与 `Forgotten`。MCM 协调指向 Superseded/Archived/Rejected/Forgotten 资产的引用。Governance 拥有 Forget 授权和传播职责。
 
 ## 10. 并发、幂等与恢复
 
 Lifecycle Command 在 Actor + Operation + Target + Key 范围内必须幂等。相同 Key/参数返回先前结果；相同 Key 配不同参数则拒绝。
 
-状态转换与 Version/Event 发布必须使用事务或可重放 Outbox。提交后、通知前崩溃时通过 Replay 恢复。Forget 阶段失败后访问拒绝必须继续生效并可重试；工作流不得过早报告完成。
+状态转换与 Version/Event 发布必须使用事务或可重放 Outbox。提交后、通知前崩溃时通过 Replay 恢复。持久化 `Consolidated` 记录 MUST 在进程崩溃后保留并从持久存储确定性恢复；任何无效、不完整或无法验证的 `Consolidated` 恢复状态 MUST fail-closed、继续对默认 Runtime 读取不可见，并在显式对账或 Forget 前阻止激活。Forget 阶段失败后访问拒绝必须继续生效并可重试；工作流不得过早报告完成。
 
 ## 11. 安全、性能与验收
 
@@ -182,7 +195,9 @@ Lifecycle Command 在 Actor + Operation + Target + Key 范围内必须幂等。�
 
 验收：
 - 无效转换必须确定性拒绝。
-- 每次转换都记录 Actor、Reason、Time、前后状态和 Version。
+- 每次转换的不可变审计信封仅记录 Actor、非内容原因代码/策略或独立负载引用、Time、前后状态和 Version；任何含内容的拒绝原因负载均须单独存储，并可按授权 Forget 策略脱敏/擦除。
+- `Rejected` 为终态且仅允许 `Rejected -> Forgotten`；其余全部出边均以 `INVALID_TRANSITION` 确定性拒绝。其非内容审计信封（事件/迁移 ID、时间戳、迁移元数据、策略/执行主体引用）不可变且 append-only；独立存储的拒绝原因负载可由授权 Forget 脱敏/擦除，且不得改变信封。
+- `Consolidated` 为持久化阶段，崩溃可恢复、对默认 Runtime 读取不可见，且在恢复无效或不完整时 Fail-Closed。
 - Superseded 资产保留历史和后继链接。
 - Archived 默认不参与激活，但可按策略读取。
 - Forget 及时阻止普通访问，并传播到派生物。
@@ -191,17 +206,20 @@ Lifecycle Command 在 Actor + Operation + Target + Key 范围内必须幂等。�
 - 并发变更不能静默覆盖。
 - Context Remove 不改变 Canonical Lifecycle。
 
+可证伪 CI 门禁：
+- **GATE-DOM-01 — 生命周期图（Lifecycle graph）：** 穷尽状态转换测试 MUST 证明 `Rejected -> Forgotten` 是 `Rejected` 的唯一允许出边（从 `Rejected` 出发的其余全部转换确定性失败），且 `Consolidated` 满足持久化、崩溃可恢复、对默认 Runtime 不可见以及恢复不确定或不完整时 Fail-Closed。
+
 ## 12. 开放决策与接口
 
-- **OPEN：** 被拒绝 Candidate 的终态。
-- **OPEN：** Consolidated 是持久化阶段还是临时评估结果。
-- **OPEN：** Archived 恢复要求。
+- **DECIDED（Phase 1 / `COG-20261209-02`）：** `Rejected` 冻结为被拒绝 Candidate 的终态；`Rejected -> Forgotten` 是唯一允许的出边转换。
+- **DECIDED（Phase 1 / `COG-20261209-02`）：** `Consolidated` 冻结为持久化阶段（Persisted Stage：持久存储、崩溃可恢复、对默认 Runtime 读取不可见、恢复无效/不完整时 Fail-Closed，且为非终态）。
+- **DECIDED（Phase 1）：** Archived 恢复是追加携带新 provenance 的新 Revision；禁止静默恢复已撤销、已关闭或已遗忘的对象。
 - **OPEN：** 物理删除和备份过期保证。
 - **TO_VALIDATE：** 依赖遍历和 Forget 传播容量。
 - Compiler 确认 Candidate 交接契约。
 - Store 确认 Lifecycle/Version/Current Pointer 的原子语义。
 - Governance 确认 Forget 工作流和完成证明。
-- Runtime/MCM 确认 Superseded、Archived、Forgotten 引用的处理行为。
+- Runtime/MCM 确认 Superseded、Archived、Rejected、Forgotten 引用的处理行为。
 
 
 ## 13. Forget 合同对齐提案——待 D/I 批准

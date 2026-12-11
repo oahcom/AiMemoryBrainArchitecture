@@ -1,0 +1,145 @@
+work_item_id: AID-2027-087
+title: "PR #3214: Converge TimeValue, retraction/reinstatement, and four-axis calibration contract (#3197)"
+class: DOC
+risk: R1
+risk_rationale: >-
+  Bilingual domain-model specification update for epistemic and temporal
+  semantics (GRADE enum, normalized TimeValue, irreversible retraction with
+  append-only ReinstatementLink, four-axis ConfidenceRecord calibration, and
+  Source revision pointer sync) plus AID-2027-087 evidence bundle. Zero
+  changes to crates/** or branch protection.
+status: IMPLEMENTED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: "B"
+acceptance_authority: "Owner B (Memory Domain Model; domain acceptance pending; no acceptance asserted)"
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-09"
+repository: oahcom/AiMemoryBrainArchitecture
+pull_request: 3850
+base_branch: release/2026-12-11
+base_commit_sha: "7f2da211c037c83510501eeecd507e78a28eded0"
+prompt_id: "AID-2027-087-PROMPT"
+prompt_version: "v1"
+prompt_file: "14-ai-development/work-items/AID-2027-087/prompt-v1.md"
+prompt_sha256: "17755fca41bb083f0287e72d285ef2a789c42fbd89e090b1ba92b9ba3a738d5a"
+prompt_bytes: 8640
+prompt_file_blob_sha: "a83ededa6f50bccb96c33b3e0d00c58a5996bccd"
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: RECONSTRUCTED_NOT_FROZEN
+prompt_provenance: NOT_VERIFIED
+
+scope:
+  objective: >-
+    Converge normative epistemic and temporal semantics across canonical and
+    bilingual mirrors for Issue #3197 / PR #3214, synchronize the Source
+    revision blob SHA pointer, and register AID-2027-087 session evidence.
+  in_scope:
+    - "02-domain-model/epistemic-and-temporal-semantics.md"
+    - "docs/en/02-domain-model/epistemic-and-temporal-semantics.md"
+    - "docs/zh-CN/02-domain-model/epistemic-and-temporal-semantics.md"
+    - "14-ai-development/work-items/AID-2027-087/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-087/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-087/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-087/session-evidence-v2.md"
+    - "14-ai-development/work-items/AID-2027-087/executed-prompt-6b196b36.source.txt"
+  out_of_scope:
+    - "14-ai-development/work-items/INDEX.md"
+    - "scripts/ci/**"
+    - "crates/**"
+    - "Branch protection rulesets or repository settings"
+  acceptance_criteria:
+    - "AID-2027-087 is claimed in A authority and projected in B ledger."
+    - "render_work_item_index.py --check, check_work_item_registry.py --tree HEAD, check_repository_hygiene.py, check_source_revision_pointers.py, check_bilingual_docs.py, and session_evidence.validate pass."
+
+evidence:
+  record: "14-ai-development/work-items/AID-2027-087/session-evidence.md"
+  prompt: "14-ai-development/work-items/AID-2027-087/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2027-087/session-evidence.md"
+  implementation: "02-domain-model/epistemic-and-temporal-semantics.md"
+
+documentation:
+  - path: "02-domain-model/epistemic-and-temporal-semantics.md"
+    relationship: reference
+  - path: "docs/en/02-domain-model/epistemic-and-temporal-semantics.md"
+    relationship: reference
+  - path: "docs/zh-CN/02-domain-model/epistemic-and-temporal-semantics.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-087/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-087/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-087/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-087/session-evidence-v2.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-087/executed-prompt-6b196b36.source.txt"
+    relationship: evidence
+
+session_evidence:
+  - role: implementation_authoring
+    issue_refs:
+      - "#3197"
+    implementing_ai_session: "6b161711-fc50-83ec-8ed3-7d4c2155b9cc"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-087/prompt-v1.md"
+    executed_prompt_sha256: "17755fca41bb083f0287e72d285ef2a789c42fbd89e090b1ba92b9ba3a738d5a"
+    executed_prompt_bytes: 8640
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-087/session-evidence.md"
+  - role: implementation_convergence
+    issue_refs:
+      - "#3849"
+    implementing_ai_session: "6b196b36-c854-83ee-b16b-04d869d3a85b"
+    so_mcp_job_id: "cgj_7ef15384-a0e8-4292-b8c7-75225279cb8d"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-087/executed-prompt-6b196b36.source.txt"
+    executed_prompt_sha256: "cc6f3f3da4e8b5f63a17754a8d1ac47d7c08c76ee47b67ee88d870e017e9b5b0"
+    prompt_file_blob_sha: "bd373b60607c605e0ea6f53b78bd62f039523a61"
+    executed_prompt_bytes: 1278
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-087/session-evidence-v2.md"
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    Converged epistemic and temporal semantics contract (GRADE strength_tier,
+    normalized TimeValue and evaluate_temporal_overlap, irreversible Retracted
+    and append-only ReinstatementLink, four-axis ConfidenceRecord calibration,
+    and CI gates GATE-EPI-01..03) with bilingual mirrors and Source revision
+    pointer synchronization, and registered AID-2027-087 evidence.
+  files_changed:
+    - "02-domain-model/epistemic-and-temporal-semantics.md"
+    - "docs/en/02-domain-model/epistemic-and-temporal-semantics.md"
+    - "docs/zh-CN/02-domain-model/epistemic-and-temporal-semantics.md"
+    - "14-ai-development/work-items/AID-2027-087/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-087/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-087/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-087/session-evidence-v2.md"
+    - "14-ai-development/work-items/AID-2027-087/executed-prompt-6b196b36.source.txt"
+  tests:
+    - "PASS: git diff --check."
+    - "PASS: check_work_item_placeholders.py (873 files scanned)."
+    - "PASS: render_work_item_index.py --check (snapshot structurally valid)."
+    - "PASS: check_source_revision_pointers.py (54 pointers; 48 accurate; 6 dereferenced; 0 stale/unresolved/bad)."
+    - "PASS: check_session_identity.py --preflight --base-ref origin/release/2026-12-09 (1 changed entry; 0 violations)."
+    - "PASS: check_work_item_manifest_schema.py on candidate tree (0 AC4 violations; 0 regressions; 117 historical legacy findings; exit 0)."
+    - "PASS: check_work_item_documentation_links.py on candidate tree (1 enforced; 458 grandfathered; 0 violations)."
+    - "PASS: check_repository_hygiene.py --base 4b4ffc98863cb029d2baf84351d9f786102f3e40 --head 3aaab0f4dda88c671cee64d1366e8b5cc4729e46 (0 new review-contract findings; 3 new paths admitted; exit 0)."
+    - "NOT_APPLICABLE: check_work_item_registry.py parsed 0 registry files; its empty-registry PASS does not validate work-item manifests."
+    - "PASS: check_bilingual_docs.py with PR_BODY, BASE_SHA, and HEAD_SHA (6 changed paths inspected; 74 frozen baseline entries; 0 new gaps)."
+    - "FAIL (unrelated whole-tree diagnostic): check_document_management.py --require-changed reported 9 errors in 04-memory-compiler documents; none are in this PR change set and this is not the GOV-DOC-001 workflow command."
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "6b161711-fc50-83ec-8ed3-7d4c2155b9cc"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-087/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-087/prompt-v1.md"
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

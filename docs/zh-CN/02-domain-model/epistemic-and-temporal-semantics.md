@@ -5,7 +5,7 @@ document_metadata:
   role: design-specification
   lifecycle:
     approval:
-      decision_status: Approved
+      decision_status: Under-Review
       approver: "Architecture Governance"
       decision_date: "2026-12-01"
       approved_version:
@@ -44,30 +44,31 @@ document_metadata:
 
 - 文档 ID：DOMAIN-EPISTEMIC-TEMPORAL-001
 - 版本：1.0
-- 源规范：[规范性原文](../../../02-domain-model/epistemic-and-temporal-semantics.md)
-- 源版本： 9522806bf127d26d23cfb1202e3a9b9dabb1e37b
+- 源规范：[规范性原文](../../../02-domain-model/epistemic-and-temporal-semantics.md)（双语源版本权威源；在 Owner 审批前 GOV-DOC-002 canonical_status 保持 Non-Canonical）
+- 源版本： fdadd1d4e2bda61bbcbd922e6c001ed71d04fec0
 - 对应英文：[Epistemic and Temporal Semantics](../../en/02-domain-model/epistemic-and-temporal-semantics.md)
-- 状态：核心概念区分为 DECIDED；校准和不确定时间表示部分为 OPEN
-- Owner：Memory Domain Model（MB-01）
+- 状态：核心概念区分为 DECIDED；`COG-20261209-01`（Issue `#3197`，待审批及独立运行时验证）
+- Owner：Memory Domain Model（MB-01；Owner B）
+- 关联不变量与权威记录：`I-01`、`I-05`、`I-14`、`I-15`、`I-23`、`I-24`；`OWNER-DECISION-FACT-RETRACTION-001`
 
 ## 1. 目的与边界
 
-Brain 必须保留各种声明，同时避免夸大其确定性，并区分事件发生时间与 Brain 获知或记录该信息的时间。本文定义语义字段和状态转换约束，不定义模型校准、验证算法或查询排序。
+Brain 保留各类断言而不过度夸大确定性，并严格区分事件发生时间与记录时间。本规范定义规范性领域字段、状态转换约束与可证伪契约门禁（保留 Owner B 下的 `EvidenceLink` / `Claim` / `Fact` 边界）；不定义校准、验证或排序算法，不授权在 `crates/**` 中实现代码，且在独立验证前不主张运行时一致性。
 
 ## 2. Epistemic Status（认知状态）
 
-**DECIDED：** Epistemic Status 回答“该命题基于什么、处于什么认知地位？”它独立于 Memory Lifecycle。
+**DECIDED：** Epistemic Status 回答“该命题的依据与认知地位是什么？”，独立于 Memory 生命周期。
 
 | 状态 | 含义 | 最低依据 |
 |---|---|---|
-| Observed | 对状态或事件的直接捕获观察 | Observer/Sensor/Adapter 身份、Scope、观察时间或明确未知 |
-| Reported | 某来源作出命题声明；Brain 尚未独立验证 | 可识别的报告来源及来源 Evidence |
-| Inferred | 通过声明的过程从前提推导而来 | 父级 Claim/Evidence、方法引用、派生时间 |
-| Verified | 通过声明的验证程序或权威 Attestation | 验证方法、验证者/来源、Evidence、验证时间 |
-| Disputed | 仍存在实质不兼容的 Claim 或 Evidence 立场，尚未解决 | Conflict 记录或不兼容立场引用 |
-| Retracted | 经授权来源/流程撤回先前声明，或该声明被判定无效 | 原因、Actor/Authority、时间、保留的原始声明 |
+| Observed | 对状态或事件的直接观察 | Observer/Sensor/Adapter 身份、Scope、观察时间或明确未知 |
+| Reported | 来源作出的命题声明，Brain 尚未独立验证 | 可识别报告来源及来源 Evidence |
+| Inferred | 通过声明过程从前提推导得出 | 父级 Claim/Evidence、方法引用、派生时间 |
+| Verified | 通过声明验证程序或权威 Attestation | 验证方法、验证者/来源、Evidence、验证时间 |
+| Disputed | 存在未解决的实质不兼容 Claim 或 Evidence 立场 | Conflict 记录或不兼容立场引用 |
+| Retracted | 经授权来源/流程撤回或判定无效的先前声明 | 原因、Actor/Authority、时间、保留的原始声明 |
 
-这不是线性的置信度等级。Observed 也可能进入 Disputed；Reported 以后可以被 Verified；Inferred 可以被 Retracted。Verified 不意味着永远真实。
+这不是线性置信度阶梯：Observed 可转为 Disputed，Reported 可转为 Verified，Inferred 可被 Retracted，Verified 亦不代表永恒为真。
 
 ```mermaid
 stateDiagram-v2
@@ -89,127 +90,127 @@ stateDiagram-v2
  Verified --> Retracted: verification invalidated
 ```
 
-状态转换以追加方式记录修订/事件。**OPEN：** 是否允许恢复已撤回命题。候选规则：创建具有 Correction/Reinstatement 语义的新 Claim 并关联原 Claim，而不是修改 Retracted Claim 本身。
+### 2.1 不可逆撤回与追加式恢复（`COG-20261209-01`）
+
+**DECIDED：** 状态转换采用追加式修订/事件记录。`Retracted` 在被撤回的 `ClaimRevision` 及其撤回事件上是终态且不可逆的：
+
+1. **追加式不可变性：** `Retracted` 状态转换及其底层 `ClaimRevision` MUST NOT 就地修改、覆写或删除。
+2. **显式 `ReinstatementLink`：** 恢复 MUST 仅通过追加指向不可变撤回记录的 `ReinstatementLink` 表示（自 `t3` 起续立命题效力时关联新的后继 `Claim` / `ClaimRevision`），绝不修改或删除原始撤回记录。
+3. **强制关系类型：** 每条 `ReinstatementLink` MUST 携带 `SUPERSEDES_RETRACTION` 关系。
+4. **权威单调性：** 签发恢复的 Actor 或治理决策权威级别在治理授权等级序下 MUST `>=` 原始撤回权威级别；更低、未知或不可比较权威级别的恢复尝试 MUST 执行 fail-closed 拒绝。
+5. **禁止自动复活 `FactOutcome::Revoked`：** 依据 `OWNER-DECISION-FACT-RETRACTION-001`，追加 `ReinstatementLink` MUST NOT 自动复活任何后继 `FactRevision` 为 `FactOutcome::Revoked` 的 `Fact`；重新确立 Fact 需要独立授权的 `Resolution` 与 `Attestation`。
+6. **禁止 `[t2, t3)` 时间泄漏：** 若在 `t2` 撤回并在 `t3`（`t3 >= t2`）恢复，`[t2, t3)` MUST NOT 被视为有效或追溯恢复；`[t2, t3)` 内的双时态与 as-of 查询 MUST 观察到已撤回状态。
+7. **确定性重放：** 完整事件与 Provenance 历史 MUST 被保留，使事件流重放确定性复现撤回、无效 `[t2, t3)` 窗口与 `t3` 之后的恢复状态。
 
 ## 3. Intent、Plan、Prediction 与 Outcome
 
-**DECIDED：** Intent、Plan、Goal、Prediction、Pending Action 和 Hypothetical 都是面向未来或带模态限定的陈述。没有 Outcome Evidence 时，不得将其提升为已完成 Event 或 Verified Claim。
-
-- planned：期望执行的未来动作；不代表已经执行。
-- pending：已提交/等待结果；Outcome 未知。
-- predicted：预测，不是观察。
-- attempted：已尝试动作；不代表成功。
-- outcome：已捕获的结果；解释仍需要 Evidence。
-- observed：已捕获的观察；观察者可靠性仍需单独限定。
-
-Agent 说“我将拯救这个世界”，只能支持一条 Reported Intent/Plan，不能证明世界已经获救。
+**DECIDED：** 面向未来或带模态限定的陈述（`intent`、`plan`、`goal`、`prediction`、`pending action`、`hypothetical`，含 `planned`、`pending`、`predicted`、`attempted` 状态）在缺少结果 Evidence 时 MUST NOT 提升为已完成的 `outcome` / `observed` Event 或 `Verified` Claim（例如 Agent 声明的意图仅支持 `Reported` 计划，而非已完成 Event）。
 
 ## 4. Confidence、Relevance、Trust、Evidence Strength
 
 | 维度 | 回答的问题 | 语义 |
 |---|---|---|
-| Confidence | 声明的方法在多大程度上估计该 Claim 得到支持？ | Claim 级别，受方法和校准约束 |
-| Relevance | 该资产现在对某项任务有多大用处？ | 依赖 Query/Context 的 Runtime 估计 |
+| Confidence | 声明方法估计该 Claim 得到多大支持？ | Claim 级别，受方法与校准限定 |
+| Relevance | 该资产当前对某任务有多大用处？ | 依赖 Query/Context 的 Runtime 估计 |
 | Trust | 某来源/Actor/通道在声明领域内有多可靠？ | Governance/来源评估 |
-| Evidence Strength | 某项具体 Evidence 对 Claim 的支持/反驳有多直接、实质？ | 针对 Claim-Evidence 关系的评估 |
+| Evidence Strength | 某条 Evidence 对 Claim 的支持/反驳有多直接？ | 针对特定 Claim-Evidence 链接的评估 |
 
-规则：
-1. Confidence 不等于真理；没有方法、量表和校准上下文时没有明确意义。
-2. Relevance 不得改变 Epistemic Status。
-3. 来源 Trust 不会自动转移给该来源产生的每个 Claim。
-4. Evidence Strength 只针对特定 Claim-Evidence 链接，不是 Evidence 的全局属性。
-5. 同一来源的多个副本不构成独立佐证。
-6. 缺失/未校准的 Confidence 保持 null/unknown，不得编造。
+规则：Confidence 不等于真理且需要方法、量表与校准上下文；Relevance MUST NOT 改变认知状态；来源 Trust 不自动转移至 Claim；Evidence Strength 仅作用于链接而非 Evidence 全局；同一来源的重复副本不构成独立佐证；缺失或未校准的 Confidence MUST 保持 `null`/unknown，且 MUST NOT 编造或视作已校准概率。
 
-**CANDIDATE：** Confidence 记录 = value、scale、method_ref、calibration_population、assessed_at。Evidence Assessment = claim_ref、evidence_ref、role、strength、method_ref。数值范围和聚合公式仍为 OPEN。
+### 4.1 `EvidenceAssessment` 与 GRADE `strength_tier` 契约（`COG-20261209-01`）
+
+**DECIDED：**
+- **关系角色的唯一归属：** `EvidenceLink.role` 是证据关系角色（`supporting`、`contradicting`、`contextual` 等）的唯一权威字段。`EvidenceAssessment` MUST NOT 定义或携带 `role`；携带 `EvidenceAssessment.role` 的载荷 MUST 执行 fail-closed 拒绝。
+- **规范字段：** `evidence_link_ref`、`claim_ref`、`evidence_ref`、`strength_tier`、`method_ref`、`assessed_at`。
+- **封闭四级 GRADE 枚举：** `strength_tier` MUST 为 `HIGH | MODERATE | LOW | INSUFFICIENT`；任何第五等级、别名或自由文本标签均 MUST NOT 被接受。
+
+### 4.2 四轴 `ConfidenceRecord` 与概率校准契约（`COG-20261209-01`）
+
+**DECIDED：**
+- **四个正交维度：** 证据强度（`EvidenceAssessment.strength_tier`）、认知置信度（`ConfidenceRecord.raw_score`）、时间确定性（`TimeValue.certainty`）与校准状态（`ConfidenceRecord.calibration_status`）MUST 保持独立，且 MUST NOT 合并为单一综合分数。
+- **规范字段：** `raw_score`、`scale`、`method_ref`、`calibration_population`、`calibration_status`（`CALIBRATED | UNCALIBRATED | STALE | UNKNOWN`）、`calibrated_probability`（`float | null`）、`assessed_at`。
+- **校准不变量（fail-closed）：** 只要 `calibration_status != CALIBRATED`，`calibrated_probability` MUST 为 `null`。非空 `calibrated_probability` MUST 仅在 `calibration_status == CALIBRATED` 时允许，MUST 为有限实数（非 `NaN`/`±Infinity`），且 MUST 位于 `[0, 1]` 内；任何违约或未知 `calibration_status` 均 MUST 执行 fail-closed 拒绝。
 
 ## 5. 时间模型
 
-最少包含三个时间轴：
-- **Event Time：** 被描述事件实际发生的时间。
-- **Recorded At：** Brain 持久化记录该信息的时间。
-- **Valid Time：** Claim 或 Relation 声称成立的时间区间。
+最少包含三个不可互替的时间轴：**Event Time**（事件实际发生时间；可未知/近似，推断时带方法与不确定性）、**Recorded At**（Brain 持久化接受时的不可变时间戳，重放时保留原值）与 **Valid Time**（命题成立区间；默认左闭右开 `[from, to)`，未知端点绝不代表“始终有效”，时间点断言 MUST NOT 编造持续时间）。
 
-三者不得相互替代。
-
-### Event Time
-
-可能未知、近似，或由来源报告。相关时保留来源时区/精度，并单独规范化。推断出的时间必须带有方法和不确定性。
-
-### Recorded At
-
-由 Brain 在持久化接受成功提交时赋值，不可变。Replay 保留原 Recorded At，并添加重放元数据。
-
-### Valid Time
-
-限定命题成立的时间。默认区间为左闭右开 [from, to)：
-- 起止均已知：有限区间；
-- 只有 from：开放结束区间；
-- 只有 to：起点未知；
-- 两者都没有：未知/未指定，不代表“始终有效”。
-
-时间点断言必须明确采用点语义，不得编造持续时间。
-
-**CANDIDATE：** 将 Canonical Version 提交时间作为第四个操作/事务时间轴，用于回答“Brain 在时间 T 认为事实是什么？”它不同于 Event Time 和 Valid Time。
+**CANDIDATE：** 保留规范版本提交时间作为第四个事务时间轴，用于回答“Brain 在时间 T 认为事实是什么？”。
 
 ## 6. 双时态历史与不确定时间
 
-**DECIDED：** 分别保留 Valid Time 历史和 Recorded Time 历史。新报告不得抹去旧 Claim 的历史有效性。
+**DECIDED：** 分别保留有效时间历史与记录时间历史；新报告 MUST NOT 抹去旧 Claim 的历史有效性。
 
-示例：2026-04-01 记录的信息称某设备自 2026-03-10 起一直位于 Room A。Event/Effective Time 是 2026-03-10，Recorded At 是 2026-04-01，Valid Time 从 2026-03-10 开始。
+### 6.1 规范化 `TimeValue` 表示（`COG-20261209-01`）
 
-**OPEN：** “五月初”“下午三点左右”“去年冬天”等表达的表示方式。候选 TimeValue 包含 lower_bound、upper_bound、precision、timezone、certainty 和 source_text。必须保留来源原话，避免制造虚假的精确度。
+**DECIDED：** 不确定或模糊时间表达 MUST 保留 `source_text` 且不得制造虚假精度。规范化 `TimeValue` MUST 携带：
+
+| 字段 | 类型 / 取值 | 语义 |
+|---|---|---|
+| `start_lower` | `timestamp \| null` | 最早可能开始时刻（`null` = 未知 / `-∞`） |
+| `start_upper` | `timestamp \| null` | 最晚可能开始时刻（`null` = 未知） |
+| `end_lower` | `timestamp \| null` | 最早可能结束时刻（`null` = 未知） |
+| `end_upper` | `timestamp \| null` | 最晚可能结束时刻（`null` = 未知 / `+∞`） |
+| `start_inclusive` | `bool`（默认 `true`） | 起始边界为闭（`[`）或开（`(`） |
+| `end_inclusive` | `bool`（默认 `false`） | 结束边界为闭（`]`）或开（`)`） |
+| `precision` | `enum`（`INSTANT \| SECOND \| MINUTE \| HOUR \| DAY \| MONTH \| SEASON \| YEAR \| UNKNOWN`） | 声明粒度，不得编造更细精度 |
+| `timezone_mode` | `enum`（`EXPLICIT_OFFSET \| IANA_TZ \| FLOATING_UNKNOWN`） | 时区限定模式 |
+| `timezone` | `string \| null` | 显式偏移量或 IANA 时区；当且仅当 `FLOATING_UNKNOWN` 时为 `null` |
+| `certainty` | `enum`（`EXACT \| APPROXIMATE \| INFERRED \| UNKNOWN`） | 时间确定性轴（独立于认知置信度） |
+| `source_text` | `string` | 来源时间原话 |
+
+**校验规则（fail-closed）：**
+1. 凡成对端点均已知时，`TimeValue` MUST 满足 `start_lower <= start_upper`、`end_lower <= end_upper`、`start_lower <= end_lower`、`start_upper <= end_upper` 且 `start_lower <= end_upper`。
+2. 当 `start_lower == end_upper`（两者均已知）时，仅当 `start_inclusive == true` 且 `end_inclusive == true` 作为时间点断言才有效；`[t, t)` 等退化开/半开区间 MUST 被拒绝。
+3. 当 `timezone_mode == FLOATING_UNKNOWN` 时 `timezone` MUST 为 `null`，当 `timezone_mode == EXPLICIT_OFFSET` 时 MUST 为合法的非空 UTC 偏移量（如 `Z` 或 `±HH:MM`），当 `timezone_mode == IANA_TZ` 时 MUST 为合法的非空 IANA 时区标识（如 `Asia/Tokyo`）；任何跨模式不匹配均 MUST 校验失败并返回 `INVALID_INPUT`。
+4. 任何端点倒置、退化边界或时区不一致均 MUST 确定性校验失败，且 MUST NOT 静默交换或强制修正。
+
+**`FLOATING_UNKNOWN` 有界时区不确定性：**
+- 当 `timezone_mode == FLOATING_UNKNOWN` 时，规范化 MUST NOT 强制转为 UTC 或单一时刻。
+- 投影至 UTC 比较轴时，规范化 MUST 将不确定性限定为 `±14h`：`effective_start_lower = start_lower - 14h`、`effective_end_lower = end_lower - 14h`、`effective_start_upper = start_upper + 14h`、`effective_end_upper = end_upper + 14h`，同时保留 `source_text` 与 `timezone_mode = FLOATING_UNKNOWN`。
+
+### 6.2 符号化 `evaluate_temporal_overlap(A, B)` 契约（`COG-20261209-01`）
+
+**DECIDED：** 重叠评估 MUST 在 `A` 与 `B` 的有效（含时区边界）四端点值上符号求值，并确定性返回 `{DEFINITELY_OVERLAPPING, DEFINITELY_DISJOINT, POSSIBLY_OVERLAPPING, INVALID_INPUT}`：
+
+1. **`INVALID_INPUT`：** 若 `A` 或 `B` 违反 §6.1 任一端点、边界或时区规则，以 fail-closed 返回。
+2. **`DEFINITELY_DISJOINT`：** 当且仅当最大可能范围 `[start_lower, end_upper]` 不可能相交时返回：
+   - `A.end_upper` 与 `B.start_lower` 均已知且（`A.end_upper < B.start_lower` 或（`A.end_upper == B.start_lower` 且非（`A.end_inclusive` 且 `B.start_inclusive`））），或
+   - `B.end_upper` 与 `A.start_lower` 均已知且（`B.end_upper < A.start_lower` 或（`B.end_upper == A.start_lower` 且非（`B.end_inclusive` 且 `A.start_inclusive`）））。
+   - 相邻半开区间 `[t1, t2)` 与 `[t2, t3)` 求值为 `DEFINITELY_DISJOINT`；闭区间 `[t1, t2]` 与 `[t2, t3]` 求值为 `DEFINITELY_OVERLAPPING`。
+3. **`DEFINITELY_OVERLAPPING`：** 当且仅当 `A` 与 `B` 各自具有已知且非空的保证核心 `[start_upper, end_lower]`（即 `start_upper < end_lower` 或（`start_upper == end_lower` 且 `start_inclusive` 且 `end_inclusive`））且保证核心相交时返回：
+   - （`A.start_upper < B.end_lower` 或（`A.start_upper == B.end_lower` 且 `A.start_inclusive` 且 `B.end_inclusive`）），且
+   - （`B.start_upper < A.end_lower` 或（`B.start_upper == A.end_lower` 且 `B.start_inclusive` 且 `A.end_inclusive`））。
+4. **`POSSIBLY_OVERLAPPING`：** 对所有其余合法输入返回（包括未知 `null` 端点或 `±14h` 包络重叠但保证核心未相交的情形）。未知边界 MUST NOT 坍缩为 `DEFINITELY_OVERLAPPING` 或 `DEFINITELY_DISJOINT`。
 
 ## 7. 冲突与时间共存
 
-如果 Subject、Predicate、Scope、Environment、Modality 或 Valid Time 不同，看似矛盾的 Claim 可能同时成立。冲突检测比较 Canonical Subject、Predicate/Polarity、Object Value、Scope/Environment、重叠 Valid Time、Epistemic Status/Evidence 和 Modality。
-
-只有在语义不兼容、Scope 兼容且有效时间重叠的 Claim 才是冲突候选。相同 Agent 在两个不同 Environment Scope 中的状态默认不构成冲突。
+仅当语义不兼容、Scope/Environment 兼容且 Valid Time 非不相交（`DEFINITELY_OVERLAPPING` 或 `POSSIBLY_OVERLAPPING`，并保留该分类）时才构成冲突候选。同一 Agent 在不同 Environment Scope 中默认不构成冲突。
 
 ## 8. 输入、输出与工作流
 
-输入：来源 Event/Evidence、Candidate Claim、时间表达式、Scope、方法/Actor 元数据。输出：规范化时间值、认知限定、校验问题和明确的不确定性。
+输入：来源 Event/Evidence、候选 Claim、时间表达式、Scope 与方法/Actor 元数据。输出：规范化 `TimeValue`（§6.1）、认知限定（§2）、`EvidenceAssessment`（§4.1）、`ConfidenceRecord`（§4.2）、校验错误及显式不确定性。
 
-工作流：
-1. 保留来源时间表达和归属。
-2. 只规范化 Evidence 能支持的内容。
-3. 在持久化接受成功提交时赋值 Recorded At。
-4. 在保留来源链和不确定性的前提下推导 Event Time。
-5. 只有声明本身支持时才赋值 Valid Time。
-6. 根据 Evidence/处理过程分配 Epistemic Status，而不是根据相似度。
-7. 区分时间共存与真实冲突。
-8. 输出带限定的 Claim 和 Provenance。
+工作流：（1）保留原始时间表达与归属；（2）按 §6.1 规范化时间并在持久化接受时赋值不可变 `Recorded At`；（3）严格依据证据/过程而非相似度分配认知状态；（4）通过 `evaluate_temporal_overlap`（§6.2）区分时间冲突与共存；（5）输出经校验的 `Claim`、`EvidenceAssessment`、`ConfidenceRecord` 与 Provenance。
 
 ## 9. 状态、并发与恢复
 
-Epistemic 变更采用追加修订/事件。并发的验证、撤回和争议操作必须携带期望 Claim/Version；过期操作应拒绝。来源时间派生的 Replay 必须确定性。模型辅助推断必须保留模型/方法版本和输入 Digest。
-
-时间解析失败时，保留来源文本并将规范化时间标记为 Unknown。Evidence 不可用时不得伪造验证。无法评估 Confidence 不应阻止保存 Reported Claim。
+认知变更采用携带期望 Claim/Version 与调用方唯一 `operation_id`（幂等键）的追加式修订/事件；过期并发操作 MUST 被拒绝，除非该 `operation_id` 匹配已持久化事件。携带相同 `operation_id` 与一致规范载荷的重复重试 MUST 返回原始持久化事件/结果且不重复追加记录，而以冲突载荷复用同一 `operation_id` MUST 执行 fail-closed 拒绝。历史时间戳迁移将精确时间戳映射为带显式时区/偏移的 `[t, t]`（缺失时区时映射为 `FLOATING_UNKNOWN` `±14h`），无法解析的值保留为未知（`source_text`）。来源时间派生与撤回/恢复历史的重放具有确定性；模型辅助推断保留模型/方法版本与输入摘要。时间解析失败时保留 `source_text` 并标记未知；缺少 Evidence 时 MUST NOT 伪造验证；当 `calibration_status != CALIBRATED` 且 `calibrated_probability == null` 时，缺失置信度不阻塞保存 `Reported` Claim。
 
 ## 10. 安全与性能
 
-时间元数据可能暴露作息和位置模式；必须应用 Scope 和 Permission 规则。时间索引在返回前必须进行 Scope 过滤。
+时间元数据可能暴露作息与位置；须执行 Scope 与权限规则，且时间索引返回前 MUST 完成 Scope 过滤。**TO_VALIDATE：** 时间查询延迟、冲突检测成本、规范化错误率及误判/漏判冲突率。
 
-**TO_VALIDATE：** 分别测量时间查询延迟、冲突检测成本、近似/相对/带时区表达的规范化错误率、误判冲突率和漏判冲突率。
+## 11. 验收测试与可证伪 CI 门禁
 
-## 11. 验收测试
+以下三项门禁在刻意构造的反例上均 MUST 失败，在合规输入上均通过：
 
-- 仅通过接收流程，Reported Intent 永远不会变成 Outcome。
-- Verified 必须具备方法和 Evidence。
-- Disputed 必须保留不兼容立场。
-- Retraction 必须保留历史声明及授权/原因。
-- Event Time 与 Recorded At 可以不同，且都可查询。
-- Valid Time 变化必须保留历史。
-- 未知时间不代表无限期有效。
-- 不同 Environment Scope 默认不构成冲突。
-- 更新 Relevance 不得改变 Epistemic Status。
-- 缺少方法/量表的 Confidence 必须拒绝或标记为未校准。
+- **GATE-EPI-01 — Schema 与字段归属：** 拒绝 `EvidenceAssessment.role`，拒绝 `HIGH | MODERATE | LOW | INSUFFICIENT` 之外的非 GRADE `strength_tier`，并强制 `EvidenceLink.role` 为唯一证据角色字段。
+- **GATE-EPI-02 — 时间代数：** 确定性性质/边界测试覆盖四端点 `TimeValue` 顺序、退化 `[t, t)` 拒绝、时区模式一致性、`±14h` `FLOATING_UNKNOWN` 边界（拒绝 UTC/单点强制转换）、未知边界及 `evaluate_temporal_overlap` 全部四种结果。
+- **GATE-EPI-03 — 追加式事件与校准语义：** 重放测试证明撤回不可变、幂等重试去重（及冲突载荷 `operation_id` 的 fail-closed 拒绝）、`ReinstatementLink` 强制 `SUPERSEDES_RETRACTION`、权威单调性（`>=`）、不自动复活 `FactOutcome::Revoked`（`OWNER-DECISION-FACT-RETRACTION-001`）、无 `[t2, t3)` 时间泄漏，以及 `calibration_status != CALIBRATED` 时 `calibrated_probability == null`（仅在 `CALIBRATED` 时为 `[0, 1]` 内有限实数）。
 
 ## 12. 开放决策与接口
 
-- **OPEN：** 模糊时间表示和 Claim 恢复机制。
-- **CANDIDATE：** 双时态查询契约：在 T 时有效，并且在 T2 时已知。
-- **TO_VALIDATE：** Confidence 校准、Evidence Strength 评估规则、来源 Trust 维护。
-- Compiler 提供 Modality、来源类型、派生方法和时间来源链。
-- Lifecycle Manager 保留不可变 Claim 历史。
-- Runtime 将 Relevance 视为任务相关属性，而不是 Canonical Truth。
+- **CANDIDATE：** 双时态查询契约（在 `T` 有效，在 `T2` 已知）。
+- **TO_VALIDATE：** 置信度校准算法、多评估聚合公式、证据强度评分细则、来源信任维护，以及 `crates/**` 中的独立运行时实现与一致性验证。
+- **接口：** Compiler 提供 Modality、来源类型、派生方法与时间来源链；Lifecycle Manager 保留不可变 Claim 历史；Runtime 将 Relevance 视为任务相关属性，而非规范真理。

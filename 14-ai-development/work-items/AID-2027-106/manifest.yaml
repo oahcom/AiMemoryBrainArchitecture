@@ -1,0 +1,93 @@
+work_item_id: AID-2027-106
+pull_request: 3865
+title: 'Register PR #3187 production read-path architecture delivery and session evidence'
+class: DOC/ARCHITECTURE
+risk: R1
+risk_rationale: 'This Work Item registers the documentation-only architecture delivery in PR #3187 and adds its governance evidence bundle. The registration commit itself edits this manifest and the session evidence record; the three normative contract documents it registers are documentation only. No executable code, scripts, CI workflows, or runtime behavior changes.'
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: NOT_ASSIGNED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: AI-assisted governance evidence registration and Session Evidence CI remediation
+date: '2026-12-09'
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: release/2026-12-10
+base_commit_sha: 7f2da211c037c83510501eeecd507e78a28eded0
+prompt_file: 14-ai-development/work-items/AID-2027-106/prompt-v1.md
+prompt_sha256: caaae2aa30879f84e0038bcd24d6f4758f4c62f5ce401833ec9c5cd4b87238d8
+prompt_file_blob_sha: 0e47e242d04c6e8b31d6cfff8b14b04735562d46
+prompt_commit_trace_initial_registration: true
+scope:
+  objective: 'Register PR #3187 and its Issue #3223 production read-path authority and restore-fence architecture contract under the uniquely claimed Work Item ID. The registered change set comprises the three normative documents together with this Work Item manifest, the exact prompt snapshot, and the session evidence record.'
+  in_scope:
+    - 08-bmcp-protocol/production-read-path-authority-and-restore-fence-gating-contract.md
+    - docs/en/08-bmcp-protocol/production-read-path-authority-and-restore-fence-gating-contract.md
+    - docs/zh-CN/08-bmcp-protocol/production-read-path-authority-and-restore-fence-gating-contract.md
+    - 14-ai-development/work-items/AID-2027-106/manifest.yaml
+    - 14-ai-development/work-items/AID-2027-106/prompt-v1.md
+    - 14-ai-development/work-items/AID-2027-106/session-evidence.md
+  out_of_scope:
+    - No changes to crates/** or executable implementation.
+    - No changes to scripts/** or .github/workflows/**.
+    - No changes to the three normative contract documents beyond the corrections recorded in implementation.summary.
+    - No changes to /home/ubuntu/AiMemoryBrainArchitecture or production services.
+evidence:
+  - type: pr_state
+    description: 'PR #3187 was verified open on docs/3129-production-read-path-authority-gating at HEAD 1413bd54de29963bd8826ca42c6bff1847202021, targeting release/2026-12-09 at base commit 3bb398e6f0df16377dda100061e5544ecfb274d5. This entry is a point-in-time registration record; the PR head and base have advanced since that observation and are not re-asserted here.'
+    verification_status: VERIFIED
+  - type: issue_state
+    description: 'Issue #3223 was verified open; its title and body identify the production read-path authority and RESTORE_FENCED architecture contract and explicitly link PR #3187.'
+    verification_status: VERIFIED
+  - type: live_work_item_claim
+    description: 'AID-2027-106 was allocated by the authoritative create-only claim ref refs/heads/aid-claims/AID-2027-106 at commit 73400244bebe2eb41171e48834f6222e14e8c2be, with its B ledger projection verified on refs/heads/work-item-claims.'
+    verification_status: VERIFIED
+  - type: session_registry
+    description: 'The session registry returned conversation 6b19694a-bc90-83e8-ab2a-bb29063bfe5f under account acct1 with created_at 2026-12-09T14:44:32Z. Transcript retrieval was attempted but returned a resource-limit error because the recorded session account was cooling down; no inaccessible transcript content is asserted.'
+    verification_status: VERIFIED
+  - type: evidence_erratum
+    description: 'The prompt snapshot 14-ai-development/work-items/AID-2027-106/prompt-v1.md is preserved byte-identically to the prompt text supplied for this work item. This establishes identity with the supplied work-item text only; it does not assert or establish that the recorded session executed those bytes. Whether the recorded session executed this snapshot remains a separate, unresolved question, explicitly recorded as `executed_prompt_provenance: NOT_VERIFIED`. The recorded branch token `docs/3129-production-readpath` is retained as a preserved typo. The real head branch is `docs/3129-production-read-path-authority-gating`, and the prompt instructs the operator to verify the branch against the live PR headRefName before acting. The snapshot is not rewritten because its digest is the evidence.'
+    verification_status: VERIFIED
+documentation:
+  - path: 08-bmcp-protocol/production-read-path-authority-and-restore-fence-gating-contract.md
+    relationship: normative
+  - path: docs/en/08-bmcp-protocol/production-read-path-authority-and-restore-fence-gating-contract.md
+    relationship: normative
+  - path: docs/zh-CN/08-bmcp-protocol/production-read-path-authority-and-restore-fence-gating-contract.md
+    relationship: normative
+  - path: 14-ai-development/work-items/AID-2027-106/prompt-v1.md
+    relationship: evidence
+  - path: 14-ai-development/work-items/AID-2027-106/session-evidence.md
+    relationship: evidence
+session_evidence:
+  - role: governance_evidence_registration_and_ci_remediation
+    issue_refs:
+      - '#3223'
+    implementing_ai_session: 6b19694a-bc90-83e8-ab2a-bb29063bfe5f
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-106/prompt-v1.md
+    executed_prompt_sha256: caaae2aa30879f84e0038bcd24d6f4758f4c62f5ce401833ec9c5cd4b87238d8
+    executed_prompt_bytes: 2527
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: 14-ai-development/work-items/AID-2027-106/session-evidence.md
+implementation:
+  status: NOT_APPLICABLE
+  summary: 'Documentation-only architecture delivery and governance evidence registration. The three normative contract documents separate read-only concurrent snapshots from private chunk staging and a short final publication fence; long I/O no longer spans an exclusive lock, and stale-version conflicts use explicit idempotent retry or fail-closed rejection. This change also includes the Work Item manifest, exact prompt snapshot, and session evidence record. No Rust, scripts, CI workflows, or runtime code changes.'
+  files_changed:
+    - 08-bmcp-protocol/production-read-path-authority-and-restore-fence-gating-contract.md
+    - docs/en/08-bmcp-protocol/production-read-path-authority-and-restore-fence-gating-contract.md
+    - docs/zh-CN/08-bmcp-protocol/production-read-path-authority-and-restore-fence-gating-contract.md
+    - 14-ai-development/work-items/AID-2027-106/manifest.yaml
+    - 14-ai-development/work-items/AID-2027-106/prompt-v1.md
+    - 14-ai-development/work-items/AID-2027-106/session-evidence.md
+  tests: []
+review:
+  required: true
+  status: PENDING
+  implementation_identity: oahcom
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

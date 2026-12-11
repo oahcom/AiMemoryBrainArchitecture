@@ -36,13 +36,13 @@ FORBIDDEN_ENV_KEYS = frozenset({
 })
 
 _WRAPPER_SCRIPT = r'''
-import ctypes, errno, fcntl, json, os, signal, socket, stat, struct, subprocess, sys, time
+import ctypes, errno, fcntl, json, os, select, signal, socket, stat, struct, subprocess, sys, time
 MS_RDONLY, MS_NOSUID, MS_NODEV, MS_NOEXEC = 1, 2, 4, 8
 MS_SYNCHRONOUS, MS_REMOUNT, MS_BIND = 16, 32, 4096
 MS_NOATIME, MS_NODIRATIME, MS_RELATIME = 1024, 2048, 1 << 21
 ST_RELATIME = 4096
 MS_MOVE, MS_REC, MS_PRIVATE = 8192, 1 << 14, 1 << 18
-PR_SET_PDEATHSIG, PR_GET_DUMPABLE, PR_SET_DUMPABLE, PR_SET_NO_NEW_PRIVS, PR_GET_NO_NEW_PRIVS = 1, 3, 4, 38, 39
+PR_SET_PDEATHSIG, PR_GET_PDEATHSIG, PR_GET_DUMPABLE, PR_SET_DUMPABLE, PR_SET_NO_NEW_PRIVS, PR_GET_NO_NEW_PRIVS = 1, 2, 3, 4, 38, 39
 
 def fail():
     sys.stderr.write("ISOLATION_UNAVAILABLE\n"); sys.stderr.flush(); os._exit(2)
@@ -64,24 +64,107 @@ def mapped(path, wanted):
     except (OSError, ValueError): pass
     return False
 
-def reap(code, message=None):
+_REAPING = False
+_LIVENESS = False
+_SPURIOUS_STDIN_CHUNKS = 0
+_SPURIOUS_STDIN_BYTES = 0
+_SPURIOUS_STDIN_MAX_CHUNKS = 64
+_SPURIOUS_STDIN_MAX_BYTES = 64 * 4096
+
+def _parent_eof(timeout=0, fd=0):
+    global _SPURIOUS_STDIN_CHUNKS, _SPURIOUS_STDIN_BYTES
+    try:
+        os.set_blocking(fd, False)
+        poller = select.poll()
+        poller.register(fd, select.POLLIN)
+        timeout_ms = max(1, int(timeout * 1000)) if timeout > 0 else 0
+        events = poller.poll(timeout_ms)
+        if not events:
+            return False
+        _, revents = events[0]
+        if revents & (select.POLLHUP | select.POLLERR | select.POLLNVAL):
+            return True
+        if revents & select.POLLIN:
+            for _ in range(_SPURIOUS_STDIN_MAX_CHUNKS):
+                try: chunk = os.read(fd, 4096)
+                except BlockingIOError: return False
+                if not chunk: return True
+                _SPURIOUS_STDIN_CHUNKS += 1
+                _SPURIOUS_STDIN_BYTES += len(chunk)
+                if _SPURIOUS_STDIN_CHUNKS >= _SPURIOUS_STDIN_MAX_CHUNKS or _SPURIOUS_STDIN_BYTES >= _SPURIOUS_STDIN_MAX_BYTES:
+                    return True
+            return True
+        return False
+    except OSError:
+        return True
+
+def reap(code, message=None, immediate=False):
+    global _REAPING
     signal.signal(signal.SIGTERM, signal.SIG_IGN)
+    if _REAPING: os._exit(code)
+    _REAPING = True
     if os.getpid() == 1:
-        try: os.kill(-1, signal.SIGTERM)
-        except OSError: pass
-        until = time.monotonic() + 5
-        while time.monotonic() < until:
-            try:
-                pid, _ = os.waitpid(-1, os.WNOHANG)
-                if pid == 0: time.sleep(.05)
-            except (ChildProcessError, OSError): break
+        if not immediate:
+            try: os.kill(-1, signal.SIGTERM)
+            except OSError: pass
+            until = time.monotonic() + 5
+            while time.monotonic() < until:
+                if _LIVENESS and _parent_eof():
+                    code, message = 2, "ISOLATION_UNAVAILABLE\n"
+                    break
+                try:
+                    pid, _ = os.waitpid(-1, os.WNOHANG)
+                    if pid == 0: time.sleep(.05)
+                except (ChildProcessError, OSError): break
         try: os.kill(-1, signal.SIGKILL)
         except OSError: pass
     if message: sys.stderr.write(message); sys.stderr.flush()
     os._exit(code)
 
+def _launch_candidate(cmd, work, env, liveness):
+    # Linux has no atomic poll()+execve(); _child_liveness_gate arms
+    # PR_SET_PDEATHSIG(SIGKILL), verifies getppid()==wrapper_pid, and polls
+    # liveness_fd before execve(), while post-Popen _parent_eof() kills proc
+    # and reaps immediately to bound any residual sub-syscall window.
+    if not liveness:
+        return subprocess.Popen(cmd, cwd=work, env=env, stdin=subprocess.DEVNULL, start_new_session=True)
+    if _parent_eof():
+        reap(2, "ISOLATION_UNAVAILABLE\n", immediate=True)
+    try:
+        libc = ctypes.CDLL(None, use_errno=True)
+        libc.prctl.argtypes = [ctypes.c_int, ctypes.c_ulong, ctypes.c_ulong, ctypes.c_ulong, ctypes.c_ulong]
+        libc.prctl.restype = ctypes.c_int
+        wrapper_pid = os.getpid()
+        liveness_fd = os.dup(0)
+    except (OSError, AttributeError):
+        reap(2, "ISOLATION_UNAVAILABLE\n", immediate=True)
+    def _child_liveness_gate():
+        try:
+            if libc.prctl(PR_SET_PDEATHSIG, signal.SIGKILL, 0, 0, 0) != 0: os._exit(2)
+            if os.getppid() != wrapper_pid: os._exit(2)
+            if _parent_eof(0, liveness_fd): os._exit(2)
+        except OSError: os._exit(2)
+        finally:
+            try: os.close(liveness_fd)
+            except OSError: pass
+    try:
+        proc = subprocess.Popen(
+            cmd, cwd=work, env=env, stdin=subprocess.DEVNULL,
+            start_new_session=True, pass_fds=(liveness_fd,),
+            preexec_fn=_child_liveness_gate,
+        )
+    finally:
+        try: os.close(liveness_fd)
+        except OSError: pass
+    if _parent_eof():
+        try: proc.kill()
+        except OSError: pass
+        reap(2, "ISOLATION_UNAVAILABLE\n", immediate=True)
+    return proc
+
 def main():
     if len(sys.argv) < 3: fail()
+    expected_ppid = os.getppid()
     cfg_path, cmd = sys.argv[1], sys.argv[2:]
     try:
         with open(cfg_path, encoding="utf-8") as fh: cfg = json.load(fh)
@@ -157,6 +240,15 @@ def main():
     libc.capset.restype = ctypes.c_int
     if libc.capset(ctypes.byref(header), data) != 0: fail()
     if libc.prctl(PR_SET_DUMPABLE, 0, 0, 0, 0) != 0 or libc.prctl(PR_GET_DUMPABLE, 0, 0, 0, 0) != 0: fail()
+    if libc.prctl(PR_SET_PDEATHSIG, signal.SIGKILL, 0, 0, 0) != 0: fail()
+    pdeathsig = ctypes.c_int(0)
+    if libc.prctl(PR_GET_PDEATHSIG, ctypes.addressof(pdeathsig), 0, 0, 0) != 0 or pdeathsig.value != signal.SIGKILL: fail()
+    if os.getppid() != expected_ppid: fail()
+    if cfg.get("parent_liveness_stdin"):
+        try:
+            if not stat.S_ISFIFO(os.fstat(0).st_mode): fail()
+            if _parent_eof(): fail()
+        except OSError: fail()
     if libc.prctl(PR_SET_NO_NEW_PRIVS, 1, 0, 0, 0) != 0 or libc.prctl(PR_GET_NO_NEW_PRIVS, 0, 0, 0, 0) != 1: fail()
     if os.getpid() != 1: fail()
     try:
@@ -178,11 +270,33 @@ def main():
     signal.signal(signal.SIGINT, signal.SIG_IGN)
     signal.signal(signal.SIGTERM, lambda *_: reap(124, "CANDIDATE_TIMEOUT: outer SIGTERM received\n"))
     env["HOME"], env["TMPDIR"] = home, tmp
+    global _LIVENESS
+    _LIVENESS = bool(cfg.get("parent_liveness_stdin"))
+    liveness = _LIVENESS
+    if liveness and _parent_eof():
+        try: os.close(ready_fd)
+        except OSError: pass
+        fail()
     try: os.write(ready_fd, b"READY\n"); os.close(ready_fd)
     except OSError: fail()
-    proc = subprocess.Popen(cmd, cwd=work, env=env, start_new_session=True)
-    try: code = proc.wait(timeout=timeout_s)
-    except subprocess.TimeoutExpired: reap(124, f"CANDIDATE_TIMEOUT: exceeded {timeout_s}s\n")
+    proc = _launch_candidate(cmd, work, env, liveness)
+    deadline = time.monotonic() + timeout_s
+    while True:
+        if liveness and _parent_eof():
+            reap(2, "ISOLATION_UNAVAILABLE\n", immediate=True)
+        code = proc.poll()
+        if code is not None:
+            break
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            reap(124, f"CANDIDATE_TIMEOUT: exceeded {timeout_s}s\n")
+        if liveness:
+            if _parent_eof(min(0.05, remaining)):
+                reap(2, "ISOLATION_UNAVAILABLE\n", immediate=True)
+        else:
+            time.sleep(min(0.05, remaining))
+    if liveness and _parent_eof():
+        reap(2, "ISOLATION_UNAVAILABLE\n", immediate=True)
     reap(code)
 
 if __name__ == "__main__": main()
@@ -415,13 +529,18 @@ def run_isolated_candidate(repo_dir: Path, base_sha: str, head_sha: str, command
             "mask_targets": mask_targets,
             "preserve_ro_targets": _preserve_ro_targets(mask_targets),
             "env": env, "ready_marker": str(marker),
+            "parent_liveness_stdin": runner is None,
         }
         fd = os.open(config, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
         with os.fdopen(fd, "w", encoding="utf-8") as fh: json.dump(cfg, fh)
         wrapped = _build_isolation_command(command, config_path=config, timeout_s=timeout_s, use_sudo=use_sudo, is_root=is_root)
         _, outer = _compute_timeouts(timeout_s)
+        liveness_fds: tuple[int, int] | None = os.pipe() if runner is None else None
         try:
-            proc = exec_runner(wrapped, cwd=str(src), env=env, capture_output=True, text=True, check=False, timeout=outer)
+            run_kwargs: dict[str, object] = {"cwd": str(src), "env": env, "capture_output": True, "text": True, "check": False, "timeout": outer}
+            if liveness_fds is not None:
+                run_kwargs["stdin"] = liveness_fds[0]
+            proc = exec_runner(wrapped, **run_kwargs)
         except subprocess.TimeoutExpired:
             if not _read_ready_marker(marker):
                 return CandidateResult(2, "", f"{ISOLATION_UNAVAILABLE_TOKEN}\n")
@@ -434,5 +553,9 @@ def run_isolated_candidate(repo_dir: Path, base_sha: str, head_sha: str, command
             return CandidateResult(2, "", f"{ISOLATION_UNAVAILABLE_TOKEN}\n")
         return CandidateResult(proc.returncode, proc.stdout, proc.stderr)
     finally:
+        if "liveness_fds" in locals() and liveness_fds is not None:
+            for lfd in liveness_fds:
+                try: os.close(lfd)
+                except OSError: pass
         _cleanup_readonly_tree(marker_dir, marker_st.st_dev, marker_st.st_ino)
         _cleanup_readonly_tree(temp_root, root_st.st_dev, root_st.st_ino)

@@ -1,0 +1,123 @@
+work_item_id: AID-2027-099
+pull_request: 3865
+title: "fix(02-domain-model): constrain PR #3177 §6 and §16–§18 to domain-model boundary (#3236)"
+class: DOC
+risk: R1
+risk_rationale: >-
+  Bilingual boundary remediation in scope-and-permission-model.md §6 and
+  §16–§18 plus AID-2027-099 evidence bundle. Zero changes to crates/**,
+  14-ai-development/work-items/INDEX.md, or branch protection.
+status: IMPLEMENTED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-09"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: release/2026-12-09
+base_commit_sha: "7f2da211c037c83510501eeecd507e78a28eded0"
+rebase_base_sha: "7f2da211c037c83510501eeecd507e78a28eded0"
+prompt_file: "14-ai-development/work-items/AID-2027-099/prompt-v1.md"
+prompt_sha256: "63bb7879bc07b264eda99d28ef6ba41485b5a7c8bbfb291f2c5a6c0caa7fda61"
+prompt_bytes: 2172
+prompt_file_blob_sha: "05bc2bad7b2e0eb48dc40ccb43fc08a643b79ef5"
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: NOT_VERIFIED
+
+scope:
+  objective: >-
+    Constrain §6 and §16–§18 of 02-domain-model/scope-and-permission-model.md
+    and its EN/ZH bilingual mirrors to the 02-domain-model authority boundary,
+    delegating runtime enforcement, policy evaluation, revocation, and
+    audit-sink failure/metric rules to 09-security-governance (Owner I) and
+    08-bmcp-protocol (Owner H) for Issue #3236, and register AID-2027-099
+    session evidence.
+  in_scope:
+    - "02-domain-model/scope-and-permission-model.md"
+    - "docs/en/02-domain-model/scope-and-permission-model.md"
+    - "docs/zh-CN/02-domain-model/scope-and-permission-model.md"
+    - "09-security-governance/scope-and-revocation-policy.md"
+    - "docs/en/09-security-governance/scope-and-revocation-policy.md"
+    - "docs/zh-CN/09-security-governance/scope-and-revocation-policy.md"
+    - "14-ai-development/work-items/AID-2027-099/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-099/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-099/session-evidence.md"
+  out_of_scope:
+    - "crates/**"
+    - "14-ai-development/work-items/INDEX.md"
+    - "08-bmcp-protocol/**"
+    - "Branch protection rulesets or repository settings"
+  acceptance_criteria:
+    - "AID-2027-099 is claimed in A authority and projected in B ledger."
+    - "All 3 bilingual mirror files satisfy GOV-DOC-001 parity and < 1,000 line limit."
+    - "Local governance validators and required CI gates pass."
+
+evidence:
+  record: "14-ai-development/work-items/AID-2027-099/session-evidence.md"
+  prompt: "14-ai-development/work-items/AID-2027-099/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2027-099/session-evidence.md"
+  implementation: "02-domain-model/scope-and-permission-model.md"
+
+documentation:
+  - path: "02-domain-model/scope-and-permission-model.md"
+    relationship: reference
+  - path: "docs/en/02-domain-model/scope-and-permission-model.md"
+    relationship: reference
+  - path: "docs/zh-CN/02-domain-model/scope-and-permission-model.md"
+    relationship: reference
+  - path: "09-security-governance/scope-and-revocation-policy.md"
+    relationship: reference
+  - path: "docs/en/09-security-governance/scope-and-revocation-policy.md"
+    relationship: reference
+  - path: "docs/zh-CN/09-security-governance/scope-and-revocation-policy.md"
+    relationship: reference
+
+session_evidence:
+  - role: implementation_authoring
+    issue_refs:
+      - "#3236"
+    implementing_ai_session: "b00946d5-f7ba-4146-9577-767c98a2b058"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-099/prompt-v1.md"
+    executed_prompt_sha256: "63bb7879bc07b264eda99d28ef6ba41485b5a7c8bbfb291f2c5a6c0caa7fda61"
+    executed_prompt_bytes: 2172
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-099/session-evidence.md"
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    Constrained §6 and §16–§18 of 02-domain-model/scope-and-permission-model.md
+    and its EN/ZH bilingual mirrors to the 02-domain-model authority boundary,
+    delegating runtime enforcement, Allow/Deny inheritance evaluation,
+    cross-request caching, and audit-sink I/O failure/metric rules to
+    09-security-governance (Owner I) and 08-bmcp-protocol (Owner H), and
+    registered AID-2027-099 session evidence.
+  files_changed:
+    - "02-domain-model/scope-and-permission-model.md"
+    - "docs/en/02-domain-model/scope-and-permission-model.md"
+    - "docs/zh-CN/02-domain-model/scope-and-permission-model.md"
+    - "09-security-governance/scope-and-revocation-policy.md"
+    - "docs/en/09-security-governance/scope-and-revocation-policy.md"
+    - "docs/zh-CN/09-security-governance/scope-and-revocation-policy.md"
+    - "14-ai-development/work-items/AID-2027-099/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-099/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-099/session-evidence.md"
+  tests:
+    - "Local governance validators: check_document_management.py, check_bilingual_docs.py, check_source_revision_pointers.py, check_markdown_link_integrity.py, check_work_item_manifest_schema.py, check_manifest_blob_pins.py, check_repository_hygiene.py."
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "b00946d5-f7ba-4146-9577-767c98a2b058"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-099/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-099/prompt-v1.md"
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: "defe85172ef9e95e6fb525b3d023ea0a6f6c3924"
+  reviewed_head_sha: null

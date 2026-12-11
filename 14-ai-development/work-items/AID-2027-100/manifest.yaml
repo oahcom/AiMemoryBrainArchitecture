@@ -1,0 +1,138 @@
+work_item_id: AID-2027-100
+pull_request: 3865
+title: "PR #3183: Remove SQLite bindings, align bilingual RFC 2119 terms, and clarify retention precedence"
+class: DOC
+risk: R1
+risk_rationale: >-
+  Normative bilingual contract remediation only. The work is confined to the
+  four Phase 1 Event Store contract documents and this standalone Work Item
+  evidence bundle; no runtime, Rust, crate, Cargo, CI, or shared index changes.
+status: IMPLEMENTED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-09"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: release/2026-12-09
+base_commit_sha: "7f2da211c037c83510501eeecd507e78a28eded0"
+prompt_file: "14-ai-development/work-items/AID-2027-100/prompt-v1.md"
+prompt_sha256: "c21d7b8ec5bd9d803a1b99e19f50c6fd7117fbf1e309abdec36569fc1c2ba7eb"
+prompt_bytes: 3739
+prompt_file_blob_sha: "652194bccd0c5043f253ee1c8f500905c7e5dc85"
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+
+scope:
+  objective: >-
+    Remediate the three confirmed P1 findings on PR #3183 by making the Phase 1
+    Event Store contract storage-engine-agnostic, aligning all 42 English and
+    Chinese RFC 2119 normative keyword pairs, and specifying unambiguous
+    precedence for the two-dimensional deduplication retention floor while
+    explicitly keeping CANDIDATE_ENCODING_V1 non-frozen and illustrative.
+  in_scope:
+    - "04-memory-compiler/phase-1-event-store-contract.md"
+    - "04-memory-compiler/phase-1-event-store-contract-zh-CN.md"
+    - "docs/en/04-memory-compiler/phase-1-event-store-contract.md"
+    - "docs/zh-CN/04-memory-compiler/phase-1-event-store-contract.md"
+    - "docs/en/04-memory-compiler/phase-1-event-store-contract-zh-CN.md"
+    - "docs/zh-CN/04-memory-compiler/phase-1-event-store-contract-zh-CN.md"
+    - "14-ai-development/work-items/AID-2027-100/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-100/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-100/session-evidence.md"
+  out_of_scope:
+    - "crates/**"
+    - "*.rs"
+    - "Cargo.*"
+    - "14-ai-development/work-items/INDEX.md"
+    - "GitHub Issue bodies"
+    - "scripts/ci/**"
+    - ".github/workflows/**"
+  acceptance_criteria:
+    - "P1-1: all six contract documents contain zero SQLite-specific engine or transaction bindings."
+    - "P1-2: exactly 42 RFC 2119 normative pairs are aligned EN/ZH with zero wording/strength or bold-emphasis mismatches."
+    - "P1-3: retention-floor comparison and precedence are explicit and bilingual; CANDIDATE_ENCODING_V1 is explicitly non-frozen illustrative only."
+    - "AID-2027-100 is claimed in A authority and projected into the work-item-claims B ledger."
+    - "The PR diff contains zero crates/** paths and zero INDEX.md changes."
+
+evidence:
+  record: "14-ai-development/work-items/AID-2027-100/session-evidence.md"
+  prompt: "14-ai-development/work-items/AID-2027-100/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2027-100/session-evidence.md"
+  implementation: "04-memory-compiler/phase-1-event-store-contract.md"
+
+documentation:
+  - path: "04-memory-compiler/phase-1-event-store-contract.md"
+    relationship: normative
+  - path: "04-memory-compiler/phase-1-event-store-contract-zh-CN.md"
+    relationship: normative
+  - path: "docs/en/04-memory-compiler/phase-1-event-store-contract.md"
+    relationship: reference
+  - path: "docs/zh-CN/04-memory-compiler/phase-1-event-store-contract.md"
+    relationship: reference
+  - path: "docs/en/04-memory-compiler/phase-1-event-store-contract-zh-CN.md"
+    relationship: reference
+  - path: "docs/zh-CN/04-memory-compiler/phase-1-event-store-contract-zh-CN.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-100/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-100/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-100/session-evidence.md"
+    relationship: evidence
+
+session_evidence:
+  - role: implementation_authoring
+    issue_refs:
+      - "#3120"
+    implementing_ai_session: NOT_AVAILABLE
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-100/prompt-v1.md"
+    executed_prompt_sha256: "c21d7b8ec5bd9d803a1b99e19f50c6fd7117fbf1e309abdec36569fc1c2ba7eb"
+    executed_prompt_bytes: 3739
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-100/session-evidence.md"
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    Removed the SQLite engine profile and SQLite-specific transaction syntax
+    from the bilingual Phase 1 Event Store contracts; normalized the normative
+    keyword vocabulary and emphasis to 42 ordered EN/ZH pairs; specified
+    Scope-first precedence, Forget and pruned-key tombstones, independent
+    commit-watermark and origin-timestamp floors, and the non-frozen
+    illustrative encoding boundary.
+  files_changed:
+    - "04-memory-compiler/phase-1-event-store-contract.md"
+    - "04-memory-compiler/phase-1-event-store-contract-zh-CN.md"
+    - "docs/en/04-memory-compiler/phase-1-event-store-contract.md"
+    - "docs/zh-CN/04-memory-compiler/phase-1-event-store-contract.md"
+    - "docs/en/04-memory-compiler/phase-1-event-store-contract-zh-CN.md"
+    - "docs/zh-CN/04-memory-compiler/phase-1-event-store-contract-zh-CN.md"
+    - "14-ai-development/work-items/AID-2027-100/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-100/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-100/session-evidence.md"
+  tests:
+    - "P1-1 engine-binding audit: PASS (0 SQLite-specific binding strings)."
+    - "P1-2 normative-pair audit: PASS (42 EN, 42 ZH, 0 mismatches)."
+    - "P1-3 retention precedence and candidate-format bilingual inspection: PASS."
+    - "scripts/check_bilingual_docs.py: PASS (12 changed paths inspected; 74 frozen baseline entries; 0 new gaps)."
+    - "scripts/ci/check_repository_hygiene.py: PASS (456 manifests; 0 consistency violations; 6 new Work Item paths admitted)."
+    - "scripts/ci/check_work_item_claims.py: PASS (AID-2027-100 A/B claim and PR #3183 binding)."
+    - "AID-2027-100 manifest YAML parse: PASS (9 documentation entries; 9 implementation files)."
+    - "git diff --check origin/release/2026-12-09...HEAD: PASS."
+    - "Full strict manifest schema sweep: exit 1 due 896 pre-existing historical non-authoritative violations; AC4=0 and no AID-2027-100 violation observed."
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: "178efb98264ac864c4cb67746271d8e4dc770a16"
+  reviewed_head_sha: null

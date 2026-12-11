@@ -45,10 +45,11 @@ document_metadata:
 - Document ID: DOMAIN-REL-PROV-001
 - Version: 1.0
 - Source: [Normative source specification](../../../02-domain-model/relationships-and-provenance.md)
-- Source revision: 028261af8e5552515f62fae841c9643fa6f3698d
+- Source revision: 6bdf7d9412785bae01a6ab4ede38ea5a98260973
 - Chinese counterpart: [关系与来源链模型](../../zh-CN/02-domain-model/relationships-and-provenance.md)
-- Status: Core semantics DECIDED; full canonical graph representation/persistence/traversal OPEN (Phase 2); lineage compaction CANDIDATE/OPEN
+- Status: Core semantics, two-tier SemVer relation vocabulary, GRADE `EvidenceStrengthTier` orthogonality, and exact non-probabilistic lineage compaction DECIDED (Phase 1 / `COG-20261209-02`); full canonical graph representation/persistence/traversal OPEN (Phase 2)
 - Owner: Memory Domain Model, with Evidence & Provenance and Entity/Relationship Managers executing the contracts
+- Linked Invariants & Constraints: `I-01`, `I-05`, `I-16`, `I-20`, `I-23`, `I-24`; linked constraint `A2-4`
 
 ## 1. Purpose and boundaries
 
@@ -78,6 +79,19 @@ Each vocabulary entry defines stable type ID/version, allowed endpoint types, in
 **DECIDED:** Relations may be temporal. Missing interval does not mean timeless. Inverse edges must follow canonical relation definition.
 
 **CANDIDATE:** Store one canonical directed edge and derive inverse traversal at query time unless explicit inverse records are required for audit/domain semantics.
+
+### 2.1 Two-tier SemVer-governed relation vocabulary (`COG-20261209-02`)
+
+The relation vocabulary MUST be governed as a strict two-tier SemVer-versioned namespace:
+
+1. **Core Kernel (`aimba.core.rel/*`):** Reserved for domain-model core relations governed by Architecture Governance. Breaking semantic or endpoint changes MUST increment the `MAJOR` version.
+2. **Controlled Extension Registry (`ext.<org>.<pack>/*`):** Reserved for organization- and pack-scoped extensions registered in a controlled extension registry with explicit namespace ownership, declared endpoint/qualifier schemas, and declared compatibility ranges.
+
+**Registry identity, version compatibility, and deterministic lookup (normative):**
+- Every registered relation entry MUST carry an immutable identity tuple `(registry_id, namespace, relation_type, semver)` using strict `MAJOR.MINOR.PATCH` SemVer syntax; implicit default versions, unversioned aliases, or wildcard version guessing MUST NOT be accepted.
+- Compatibility evaluation MUST be deterministic: a `MAJOR` version mismatch is incompatible; `MINOR` and `PATCH` compatibility MUST be evaluated strictly against the registered contract compatibility range.
+- Lookup MUST resolve deterministically against a pinned, immutable registry snapshot; non-deterministic fallback or silent namespace coercion is prohibited.
+- **Fail-Closed write behavior:** Any write attempting to use an unknown, unregistered, version-incompatible, unparseable, or unauthorized relation type (in either `aimba.core.rel/*` or `ext.<org>.<pack>/*`) MUST fail closed (`FAIL_CLOSED`) with a structured validation error and zero partial writes.
 
 ## 3. Relation cardinality and lifecycle
 
@@ -159,6 +173,16 @@ Forget dependency discovery MUST traverse these references and their registered 
 
 Historical lineage does not grant authorization to read forgotten content.
 
+## 5B. Exact non-probabilistic lineage compaction (`LineageCompactionCheckpoint`, `COG-20261209-02`)
+
+Lineage compaction MAY summarize intermediate derivation chains only through an authoritative `LineageCompactionCheckpoint` record that preserves exact source-identity and Forget-dependency completeness.
+
+- **Exact `Set<CanonicalSourceIdentity>` preservation:** `LineageCompactionCheckpoint` MUST preserve the exact `Set<CanonicalSourceIdentity>` (the canonical three-tuple `(identity_namespace, normalized_key, normalization_profile_version)` defined in §6) across compaction with zero false positives and zero false negatives.
+- **Prohibition of probabilistic membership structures:** Bloom Filters and all other probabilistic or lossy membership structures (including Cuckoo filters, HyperLogLog, sketches, or lossy hash summaries) are explicitly prohibited as the authority for lineage membership, source-independence checks, or Forget dependency decisions.
+- **Preservation of `forget_dependency_index_refs`:** `LineageCompactionCheckpoint` MUST preserve `forget_dependency_index_refs` intact through compaction, checkpoint persistence, and crash recovery. Compaction MUST NOT drop, weaken, or sever Forget dependency references.
+- **Required checkpoint contract & deterministic reconstruction:** Each `LineageCompactionCheckpoint` MUST persist `checkpoint_id`, `target_ref`, `covered_provenance_refs`, exact `canonical_source_identities` (`Set<CanonicalSourceIdentity>`), exact `canonical_source_version_identities` (`Set<CanonicalSourceVersionIdentity>` with governing profile/mapping versions), exact `provenance_ancestor_closure_refs` (authoritative Provenance ancestor reachability over the compacted derivation chain), `forget_dependency_index_refs`, `integrity_digest`, and `created_at`. Given the same prior checkpoint and canonical provenance records, reconstruction MUST be deterministic, verify `integrity_digest` on load and recovery, and reproduce the exact original `A2-4` pairwise independence decisions across all three §6 exclusion dimensions (canonical source identity, canonical source-version identity, and common Provenance ancestry).
+- **Fail-Closed on unverifiable membership:** Whenever exact `Set<CanonicalSourceIdentity>` membership, `canonical_source_version_identities`/profile mappings, authoritative Provenance ancestry closure, `forget_dependency_index_refs`, or checkpoint integrity cannot be proven (missing, corrupted, truncated, or unverifiable), the operation MUST fail closed (`FAIL_CLOSED`), block compaction commit, keep `A2-4` independence eligibility `UNKNOWN` (MUST NOT promote to independent support), reject any unsafe Forget-exclusion or source-independence assumption, and require deterministic reconstruction from authoritative canonical provenance records.
+
 ## 6. Evidence strength and independence
 
 Evidence strength is assessed relative to a Claim and role. It may depend on directness, integrity, temporal proximity, corroboration, contradiction, and source independence. It is distinct from source Trust and Claim Confidence.
@@ -174,6 +198,8 @@ When source identity or lineage is unavailable, redacted, or unverifiable, indep
 Provenance exposes common ancestry and source reuse. Duplicate derivatives MUST NOT inflate support, confidence, or corroboration. No numeric Evidence Strength formula is established by this rule.
 
 **TO_VALIDATE:** Evidence-strength rubric and independence assessment. No numeric formula is normative.
+
+**DECIDED (Phase 1 / `COG-20261209-02`) — GRADE `EvidenceStrengthTier` orthogonality to A2-4:** `EvidenceStrengthTier` is frozen as the exact four-tier GRADE enum: `HIGH | MODERATE | LOW | INSUFFICIENT` (SCREAMING_SNAKE_CASE), aligned with the authoritative link-scoped `EvidenceAssessment.strength_tier` contract in `02-domain-model/epistemic-and-temporal-semantics.md` §4.1 (bound to `evidence_link_ref`, `claim_ref`, and `evidence_ref`; link-scoped rather than source-global). `EvidenceStrengthTier` (`EvidenceAssessment.strength_tier`) MUST remain strictly orthogonal to `A2-4`: evidence quality tier MUST NOT be conflated with, substitute for, or weaken `A2-4` pairwise source independence, support counting, or withdrawal-propagation rules, and `A2-4` support-eligibility-loss transitions MUST NOT alter or conflate the link-scoped GRADE `EvidenceStrengthTier` (`EvidenceAssessment.strength_tier`) of a particular `EvidenceLink` / Claim-Evidence assessment.
 
 ## 7. Input/output contracts and workflow
 
@@ -220,36 +246,42 @@ Acceptance:
 - Unauthorized lineage/source references are not disclosed.
 - Forget dependency discovery reaches registered derivatives/projections.
 
+Falsifiable CI gates:
+- **GATE-DOM-02 — Vocabulary registry:** Schema and registry tests MUST accept only SemVer-valid `aimba.core.rel/*` core relations or registered `ext.<org>.<pack>/*` extension relations; unknown, unregistered, unauthorized, or version-incompatible write attempts MUST fail closed; `EvidenceStrengthTier` MUST remain exactly four GRADE tiers (`HIGH | MODERATE | LOW | INSUFFICIENT`, aligned with the link-scoped `EvidenceAssessment.strength_tier` contract in `02-domain-model/epistemic-and-temporal-semantics.md` §4.1) and independent of `A2-4`.
+- **GATE-DOM-03 — Exact lineage:** Compaction round-trip, property, and adversarial tests MUST prove exact `Set<CanonicalSourceIdentity>`, `canonical_source_version_identities`/profile-mapping, and authoritative Provenance ancestor-closure preservation before and after `LineageCompactionCheckpoint` (reproducing exact `A2-4` pairwise independence decisions for shared source versions and shared Provenance ancestors, and keeping unverifiable ancestry or version mappings `UNKNOWN` rather than independent), preserve `forget_dependency_index_refs`, fail closed when exact membership or ancestry cannot be proven, and reject Bloom-filter-backed or otherwise probabilistic membership as authoritative.
+
 ## 11. Open decisions and interfaces
 
 - **OPEN (Phase 2) — Full canonical Provenance graph:** full graph-class representation, graph persistence, and advanced full-graph traversal remain deferred to Phase 2. This deferral does not reopen or weaken the Phase 1 direct-causality DAG invariant.
 - Any Phase 1 lineage traversal MUST remain cycle-safe, terminate deterministically, avoid duplicate ancestry counting, and preserve source identity/version as a defensive traversal guard. This guard is not permission to persist self-references or causal cycles. Full-graph traversal semantics remain a Phase 2 boundary; Phase 2 deferral MUST NOT weaken the Phase 1 direct-causality strict-DAG write constraint.
 
-- **OPEN:** Relation vocabulary governance and extension compatibility.
+- **DECIDED (Phase 1 / `COG-20261209-02`):** Two-tier SemVer-governed relation vocabulary (`aimba.core.rel/*` core kernel + `ext.<org>.<pack>/*` controlled extension registry) with deterministic snapshot lookup and fail-closed writes.
+- **DECIDED (Phase 1 / `COG-20261209-02`):** Exact non-probabilistic lineage compaction via `LineageCompactionCheckpoint` preserving exact `Set<CanonicalSourceIdentity>` and `forget_dependency_index_refs`, prohibiting Bloom Filters / probabilistic authority, and failing closed on unverifiable membership.
+- **DECIDED (Phase 1 / `COG-20261209-02`):** GRADE `EvidenceStrengthTier` (`HIGH | MODERATE | LOW | INSUFFICIENT`, aligned with the link-scoped `EvidenceAssessment.strength_tier` contract in `02-domain-model/epistemic-and-temporal-semantics.md` §4.1) remains strictly four-tier and orthogonal to `A2-4`.
 - **CANDIDATE:** Canonical edge with derived inverse traversal.
 - **CLOSED for Phase 1:** direct Provenance causality is acyclic; full graph persistence/traversal is deferred to Phase 2.
-- **TO_VALIDATE:** Evidence rubric and lineage compaction threshold.
+- **TO_VALIDATE:** Evidence-strength operational rubric and compaction trigger thresholds (subject to exact `LineageCompactionCheckpoint` invariants).
 - **EIRLC (Entity Identity Resolution and Lifecycle Contract) — normative required outputs:** the canonical four-part unique key; deterministic conflict classes (equivalent-profile content conflict → quarantine/pending authorization; cross-profile → incomparable/no merge/no overwrite); explicit `active → merged | split | retired` lifecycle transitions; atomic successor and reference migration; and durable audit records. The Entity & Relationship Manager is the sole authoritative single writer for merge/split, using CAS and idempotent retries. No algorithmic choice may weaken these domain-level outcomes; unresolved identity MUST fail closed.
 - Compiler emits source version/locator and method/input digest.
 - Store guarantees target-version and provenance visibility.
 - Governance defines deletion/tombstone limits.
 
-## 11. Normative EvidenceLink, Provenance DAG and withdrawal decision (Bug-03)
+## 12. Normative EvidenceLink, Provenance DAG and withdrawal decision (Bug-03)
 
-### 11.1 Independent record boundaries
+### 12.1 Independent record boundaries
 Evidence (source-level) owns evidence_id, source identity/reference, kind, payload/locator, acquisition/recording times, integrity digest, collector, Scope, and source availability/revocation state. EvidenceLink (association-level) owns unique evidence_link_id, exact evidence_ref, exact target revision reference, supporting/contradicting/contextual role, optional assessment reference, creation time, active/retracted/invalidated lifecycle, and termination time/reason. Provenance (causal lineage) owns provenance_id, target_ref, direct source_edges, derivation_kind, method/version, derived_at, input_digest_refs, parent_provenance_refs, and unavailable_reason when incomplete. Their identities, fields and lifecycles are independent. EvidenceLink invalidation or retraction is strictly one-way and MUST NOT write back to, alter, or otherwise mutate the original Evidence record. Withdrawal of the source Evidence is the forward-propagation trigger: every valid EvidenceLink referencing that exact Evidence MUST deterministically transition to `INVALIDATED`. This propagation updates the associated EvidenceLink records only; it MUST NOT mutate the original Evidence record.
 
 **Normative supersession of historical Evidence-role definitions:** Any earlier normative document, including `02-domain-model/domain-model-overview.md`, that assigns a target-specific `evidence_role` or equivalent evidential role to Evidence is hereby explicitly superseded by this contract. Evidence MUST NOT carry or own a target-specific role. That role belongs exclusively to an independently identified EvidenceLink and MUST be evaluated using the exact target revision referenced by that EvidenceLink. Any historical implementation field storing a role on Evidence is migration-only historical data. It MUST NOT participate in support counting, withdrawal reassessment, or Fact admission decisions. Migration MUST preserve the historical value as non-authoritative metadata where retention is required; it MUST NOT silently promote that value into an authoritative EvidenceLink role without an explicit, uniquely verifiable target mapping.
 
-### 11.2 Phase 1 DAG decision; Phase 2 deferral
+### 12.2 Phase 1 DAG decision; Phase 2 deferral
 Phase 1 direct causal Provenance references are CLOSED as a strict DAG. Each record declares its target and direct inputs; self-parent and self-source references are forbidden. Cycle detection MUST operate on one unified directed causal graph whose node identities include the resolved object identity referenced by `target_ref` and the corresponding `provenance_id`. The graph MUST resolve and consistently associate each Provenance record with its exact target object identity. Both of the following edge classes MUST participate in the same cycle-detection graph: (a) `parent_provenance_refs`, represented as directed parent-Provenance-to-child-Provenance derivation edges; and (b) causal source relationships declared by `source_edges`, represented as directed source-object-to-derived-target-object edges. These edge classes MUST be normalized into the same graph, not checked independently or in separate cycle-detection passes. Every Phase 1 causal-Provenance write transaction MUST evaluate their combined graph against the latest committed graph while holding the authoritative serialized-arbitration boundary. Cycles formed through any combination of parent-Provenance and source-object relationships MUST be rejected and MUST FAIL_CLOSED, including cycles that do not exist within either edge class independently. Unresolvable node identities, unresolved `target_ref` or `parent_provenance_refs`, undeclared or out-of-boundary relationships, and source edges whose endpoints cannot be resolved into the unified graph MUST fail closed. The transaction MUST reject any self-parent, self-source, combined causal cycle, unresolved target, or out-of-boundary causal edge, and MUST commit zero partial writes. Cycle detection and the resulting Provenance writes MUST be one atomic transaction. A retry after a conflict MUST reload the latest committed graph and recompute cycle detection across both edge classes before attempting the write again. Full canonical graph-class representation, graph persistence, and advanced full-graph traversal remain OPEN (Phase 2). The Phase 2 deferral MUST NOT weaken the Phase 1 unified causal-DAG write invariant. Any cycle-safe lineage traversal in Phase 1 is only a defensive traversal guard, not authorization to write causal cycles; full-graph traversal remains within the Phase 2 boundary. No Phase 1 graph database or full-graph traversal is required.
 
 **Legacy ProvenanceGraph compatibility boundary (normative).** The existing `ProvenanceGraph` behavior that treats `parent_provenance_refs` as the sole derivation-edge source, does not interpret legacy `source_refs` as lineage, and tolerates unresolved/dangling references for later resolution is legacy and non-authoritative. It MUST NOT be used as an authoritative DAG-validation result or cycle-detection result, and MUST NOT authorize an authoritative Provenance write. The authoritative decision MUST be made at the authoritative write boundary by resolving and combining `parent_provenance_refs` and `source_edges` into one unified directed graph, performing cycle detection over that combined graph, and failing closed for unresolved, undeclared, or out-of-boundary references. The validation and corresponding write MUST be one atomic transaction with zero partial writes. Until implementation-stage authorization explicitly adopts a conforming implementation, this legacy behavior MUST be isolated behind an explicitly recorded compatibility boundary that prevents it from influencing authoritative validation, writes, or visibility.
 
 
-### 11.3 Deterministic Evidence withdrawal state transitions
+### 12.3 Deterministic Evidence withdrawal state transitions
 
-### 11.3.1 Unified support-eligibility-loss trigger contract
+### 12.3.1 Unified support-eligibility-loss trigger contract
 
 A `support-eligibility-loss` event occurs whenever an Evidence `availability_state` changes to `RESTRICTED`, `EXPIRED`, `FORGOTTEN`, `EXTERNAL_UNAVAILABLE`, or `RETRACTED`; whenever an EvidenceLink is independently governed to `RETRACTED`; or whenever an EvidenceLink becomes `INVALIDATED`. These are independent trigger classes: EvidenceLink retraction or invalidation MUST trigger propagation even when the source Evidence remains `ACTIVE`. Each event MUST identify every Fact whose support set may include the affected EvidenceLink and MUST trigger a complete recomputation of that Fact's entire support set against the latest committed Evidence availability, EvidenceLink lifecycle/role, and §6/A2-4 independence rules; recalculating only the changed link or applying a delta is insufficient.
 
@@ -307,7 +339,7 @@ Fact lifecycle ownership is normative: `UNSUPPORTED`, `REASSESSMENT_REQUIRED`, a
 
 Admission validation, independent V3 Attestation verification, Attestor authorization and independent `AuthorizationDecisionRef` verification, idempotency identity/digest conflict checks, and canonical persistence MUST execute as one atomic transaction. All required records MUST commit together only after every validation succeeds; otherwise the entire operation MUST be rejected without partial canonical records, partial FactRevisions, dangling bindings, or prematurely visible results. Rejection MUST be atomic and idempotent. The same idempotency key and canonical payload digest MUST return the original outcome; reuse of that key with a different digest MUST be rejected as an auditable conflict.
 
-## Cross-Owner Authority Boundary (Owner B / Owner D / Owner I)
+## 13. Cross-Owner Authority Boundary (Owner B / Owner D / Owner I)
 
 This clarification resolves the cross-owner authority boundary findings on PR #2938 (Issue #3107) without weakening any already-established Owner B domain-model semantics or domain-level persistence-port obligations:
 
