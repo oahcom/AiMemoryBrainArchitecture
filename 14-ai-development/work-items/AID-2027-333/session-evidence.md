@@ -56,7 +56,7 @@ implementing_ai_session: NOT_RECORDED
 - `session_reference_status`: `NOT_RECORDED`.
 - Neither the original branch commit (`a3874aecede78092a60055beb20b2affea9bc52a`) nor this Track T convergence runtime exposed a verified ChatGPT conversation UUID for PR `#3432`. No unrelated session or conversation UUID is substituted.
 ## Actual AI input
-The exact convergence task prompt is archived verbatim in `14-ai-development/work-items/AID-2027-333/prompt-v1.md` (SHA-256 `002dc0f08f93991becd326d2e349991a24b0a355f150da66e056212d7ead739b`, 1303 bytes).
+The exact convergence task prompt is archived verbatim in `14-ai-development/work-items/AID-2027-333/prompt-v1.md` (SHA-256 `e84585ff6d2fa0838626877560b4fc9b186a1af22d725b4d2176722cfc1d5ba2`, 1303 bytes).
 ## AI-visible output
 - Synced PR `#3432` (`arch/pr3253-s4-adr-3091-layer-topology`) cleanly onto `origin/release/2026-12-11` with 0 merge conflicts in `/home/ubuntu/.worktrees/wt-trackt-3432`.
 - Verified strict 0 file overlap against all 228 live `OPEN` PRs in `oahcom/AiMemoryBrainArchitecture`.
