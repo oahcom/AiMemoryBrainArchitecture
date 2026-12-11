@@ -50,9 +50,9 @@ document_metadata:
 # Canonical Read Snapshot Lease, Fence-Advance Abort, and Bounded Suppression Traversal Contract (`SR23-05`)
 
 - Source: [Canonical root contract](../../../03-memory-brain/canonical-read-snapshot-and-bounded-suppression-traversal-contract.md)
-- Source revision: 2c185b2c2cf503ad1b24759d8c5a3b16b9c02d02
+- Source revision: ce9f8a6d571937f22e5d637b8db2facf14aa193d
 - Chinese counterpart: [权威读快照租约、围栏前进中止与有界抑制传播图遍历契约](../../zh-CN/03-memory-brain/canonical-read-snapshot-and-bounded-suppression-traversal-contract.md)
-- Status: `Under-Review` / `Unverified` (Stage-1 Pure-Arch Contract for Issue `#3604` / `SR23-05`; binds to `I-13`, `I-16`, `I-20`, `I-22`, `I-23`, `I-24`; no `I-25`).
+- Status: `Under-Review` / `Unverified` (Stage-1 Pure-Arch Contract for Issue `#3604` / `SR23-05`; binds to `I-13`, `I-16`, `I-20`, `I-22`, `I-23`, `I-24`).
 
 ## 1. Logical Snapshot Lease & Fence-Advance Abort
 

@@ -50,7 +50,7 @@ document_metadata:
 # Canonical Read Snapshot Lease, Fence-Advance Abort, and Bounded Suppression Traversal Contract (`SR23-05`)
 
 > **Status**: `Under-Review` / `Unverified` (Pure-Architecture Stage-1 Normative Contract for Issue `#3604` / `SR23-05`)
-> **Authority & Boundaries**: Complements `05-memory-runtime/runtime-overview.md` (snapshot-read section) and `03-memory-brain/memory-lifecycle-manager.md` (suppression-traversal section) via deferred Stage-2 back-links for zero file collision. Zero-overlap delegation: `SR18-04` (`#3442`) owns embedded journal checkpoint starvation caps; `SR20-02` (`#3469`) owns append-only version layout & keyset pagination; `SR21-05` (`#3518`) owns archived restore prechecks. Strictly binds to `I-13`, `I-16`, `I-20`, `I-22`, `I-23`, `I-24`; does **not** introduce `I-25`.
+> **Authority & Boundaries**: Complements `05-memory-runtime/runtime-overview.md` (snapshot-read section) and `03-memory-brain/memory-lifecycle-manager.md` (suppression-traversal section) via deferred Stage-2 back-links for zero file collision. Zero-overlap delegation: `SR18-04` (`#3442`) owns embedded journal checkpoint starvation caps; `SR20-02` (`#3469`) owns append-only version layout & keyset pagination; `SR21-05` (`#3518`) owns archived restore prechecks. Strictly binds to `I-13`, `I-16`, `I-20`, `I-22`, `I-23`, `I-24`.
 
 ## 1. `CanonicalReadSnapshotHandleV1` (`I-13`, `I-20`, `I-22`)
 

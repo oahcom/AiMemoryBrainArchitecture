@@ -50,9 +50,9 @@ document_metadata:
 # 权威读快照租约、围栏前进中止与有界抑制传播图遍历契约（`SR23-05`）
 
 - 源规范：[根级完整规范文档](../../../03-memory-brain/canonical-read-snapshot-and-bounded-suppression-traversal-contract.md)
-- 源文件版本：2c185b2c2cf503ad1b24759d8c5a3b16b9c02d02
+- 源文件版本：ce9f8a6d571937f22e5d637b8db2facf14aa193d
 - 英文对应：[Canonical Read Snapshot Lease, Fence-Advance Abort, and Bounded Suppression Traversal Contract](../../en/03-memory-brain/canonical-read-snapshot-and-bounded-suppression-traversal-contract.md)
-- 状态：`Under-Review` / `Unverified`（面向 Issue `#3604` / `SR23-05` 的 Stage-1 Pure-Arch 规范契约；绑定 `I-13`、`I-16`、`I-20`、`I-22`、`I-23`、`I-24`，不新增 `I-25`）。
+- 状态：`Under-Review` / `Unverified`（面向 Issue `#3604` / `SR23-05` 的 Stage-1 Pure-Arch 规范契约；绑定 `I-13`、`I-16`、`I-20`、`I-22`、`I-23`、`I-24`）。
 
 ## 1. 逻辑读快照租约与围栏前进中止
 
