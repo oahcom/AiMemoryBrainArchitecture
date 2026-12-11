@@ -38,14 +38,14 @@ evidence:
 documentation:
   - path: "10-storage-consistency/five-domain-physical-consistency-and-lock-order.md"
     relationship: design
-    blob_sha: "2c6bc380790fc593bb7221a85b06a6a326b0d235"
+    blob_sha: "4f264feb18da8524c8d26b56c599c02422bfb891"
   - path: "docs/en/10-storage-consistency/five-domain-physical-consistency-and-lock-order.md"
     relationship: design
   - path: "docs/zh-CN/10-storage-consistency/five-domain-physical-consistency-and-lock-order.md"
     relationship: design
   - path: "10-storage-consistency/unified-forget-restore-fenced-witness-contract.md"
     relationship: design
-    blob_sha: "74ce933ea8fcad32646b005fa9df67688408af6e"
+    blob_sha: "b9d1bcff2f77ec3cd8b3693ba763589cfbb58304"
   - path: "docs/en/10-storage-consistency/unified-forget-restore-fenced-witness-contract.md"
     relationship: design
   - path: "docs/zh-CN/10-storage-consistency/unified-forget-restore-fenced-witness-contract.md"
