@@ -251,10 +251,9 @@ class VersionReleasePolicyTests(unittest.TestCase):
                     "type": "object",
                 }
                 path = self.schemas_dir / artifact["filename"]
-                path.write_text(
-                    json.dumps(schema, ensure_ascii=False) + "\n",
-                    encoding="utf-8",
-                )
+                raw = (json.dumps(schema, ensure_ascii=False) + "\n").encode("utf-8")
+                path.write_bytes(raw)
+                artifact["sha256"] = hashlib.sha256(raw).hexdigest()
 
     def _write_policy(self) -> None:
         self.policy_path.write_text(
@@ -580,6 +579,69 @@ class VersionReleasePolicyTests(unittest.TestCase):
         self.assertEqual(exit_code, 1)
         self.assertIn("FAIL", output.getvalue())
 
+    def test_frozen_artifact_single_byte_tamper_fails_with_sha256_mismatch(self) -> None:
+        frozen_path = self.schemas_dir / "bmcp.sample-1.2.10.schema.json"
+        frozen_path.write_bytes(frozen_path.read_bytes() + b" ")
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output):
+            exit_code = checker.main(["--root", str(self.root)])
+        self.assertEqual(exit_code, 1)
+        self.assertIn("FROZEN_ARTIFACT_SHA256_MISMATCH", output.getvalue())
+
+    def test_frozen_artifact_missing_sha256_fails(self) -> None:
+        self._find_artifact("1.2.10").pop("sha256", None)
+        self._write_policy()
+        self._assert_error("FROZEN_ARTIFACT_SHA256_MISSING")
+
+    def test_candidate_artifact_sha256_mismatch_fails(self) -> None:
+        candidate_path = self.schemas_dir / "bmcp.sample-1.2.9.schema.json"
+        candidate_path.write_bytes(candidate_path.read_bytes() + b" ")
+        self._assert_error("ARTIFACT_SHA256_MISMATCH")
+
+    def test_supersession_triple_evidence_refs_validated(self) -> None:
+        old_bytes = (self.schemas_dir / "bmcp.sample-1.2.9.schema.json").read_bytes()
+        new_bytes = (self.schemas_dir / "bmcp.sample-1.2.10.schema.json").read_bytes()
+        self.policy["supersession_records"] = [
+            {
+                "record_id": "sup-triple-bad",
+                "artifact": "bmcp.sample-1.2.9",
+                "successor": "bmcp.sample-1.2.10",
+                "signed_on": "2026-12-01",
+                "evidence_refs": ["OWNER_RULING_20261201#2"],
+                "content_summary": "Replacement",
+                "superseded_sha256": hashlib.sha256(old_bytes).hexdigest(),
+                "successor_sha256": hashlib.sha256(new_bytes).hexdigest(),
+                "record_signature": "sig-ref",
+                "signers": copy.deepcopy(SIGNERS),
+                "compatibility_diff_ref": f"{ADR_PATH}#ruling-2-baseline",
+                "migration_guide_ref": "nonexistent/migration.md",
+                "conformance_vector_ref": f"{ADR_PATH}#ruling-2-baseline",
+            }
+        ]
+        self._find_artifact("1.2.9")["status"] = "SUPERSEDED"
+        self._write_policy()
+        self._assert_error("migration_guide_ref does not exist in HEAD")
+
+    def test_real_repo_1_2_17_tamper_fails_with_frozen_sha256_mismatch(self) -> None:
+        repo_root = Path(__file__).resolve().parents[2]
+        real_policy = repo_root / "08-bmcp-protocol" / "version-release-policy.yaml"
+        real_schemas = repo_root / "08-bmcp-protocol" / "schemas"
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_root = Path(tmp)
+            tmp_proto = tmp_root / "08-bmcp-protocol"
+            tmp_schemas = tmp_proto / "schemas"
+            tmp_schemas.mkdir(parents=True)
+            (tmp_proto / "version-release-policy.yaml").write_bytes(real_policy.read_bytes())
+            for schema_file in real_schemas.glob("*.schema.json"):
+                (tmp_schemas / schema_file.name).write_bytes(schema_file.read_bytes())
+            target = tmp_schemas / "bmcp.coc-jf10-unified-1.2.17.schema.json"
+            target.write_bytes(target.read_bytes() + b"\n")
+            result = checker.audit_repository(tmp_root)
+            self.assertTrue(
+                any("FROZEN_ARTIFACT_SHA256_MISMATCH" in e for e in result["errors"]),
+                msg=f"expected FROZEN_ARTIFACT_SHA256_MISMATCH, got: {result['errors']}",
+            )
+
 
 class BaselineCanonicalSplitTests(unittest.TestCase):
     """O-16 (#2186): Phase 1 baseline is DECIDED; canonical-current is NOT DECLARED."""
@@ -611,10 +673,9 @@ class BaselineCanonicalSplitTests(unittest.TestCase):
                     "$id": artifact["schema_id"],
                     "type": "object",
                 }
-                (self.schemas_dir / artifact["filename"]).write_text(
-                    json.dumps(schema, ensure_ascii=False) + "\n",
-                    encoding="utf-8",
-                )
+                raw = (json.dumps(schema, ensure_ascii=False) + "\n").encode("utf-8")
+                (self.schemas_dir / artifact["filename"]).write_bytes(raw)
+                artifact["sha256"] = hashlib.sha256(raw).hexdigest()
 
     def _write_policy(self) -> None:
         self.policy_path.write_text(

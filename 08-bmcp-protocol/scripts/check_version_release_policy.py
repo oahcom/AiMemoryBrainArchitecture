@@ -33,6 +33,7 @@ DECISION_REFERENCE_KEYS = _rules.DECISION_REFERENCE_KEYS
 DECISION_REFERENCE_RE = _rules.DECISION_REFERENCE_RE
 FAMILY_KEYS = _rules.FAMILY_KEYS
 FILENAME_RE = _rules.FILENAME_RE
+FROZEN_ARTIFACT_STATUSES = _rules.FROZEN_ARTIFACT_STATUSES
 PHASE1_BASELINE_KEYS = _rules.PHASE1_BASELINE_KEYS
 PHASE_1_KEYS = _rules.PHASE_1_KEYS
 PHASE_2_CANDIDATE_KEYS = _rules.PHASE_2_CANDIDATE_KEYS
@@ -56,6 +57,7 @@ _validate_evidence_refs = _rules._validate_evidence_refs
 _rules_validate_repository_ref = _rules._validate_repository_ref
 _rules_validate_signers = _rules._validate_signers
 _valid_date = _rules._valid_date
+_valid_utc_timestamp = _rules._valid_utc_timestamp
 
 
 def _head_file_text(root: Path, relative: str) -> str | None:
@@ -466,6 +468,37 @@ def audit_repository(root: Path) -> dict[str, Any]:
         if schema.get("$id") != artifact["schema_id"]:
             errors.append(f"schema_id mismatch for {filename}: policy and on-disk $id differ")
 
+        actual_sha256 = hashlib.sha256(raw_bytes).hexdigest()
+        record = artifact["record"]
+        declared_sha256 = record.get("sha256")
+        if artifact["status"] in FROZEN_ARTIFACT_STATUSES:
+            if not isinstance(declared_sha256, str) or not SHA256_RE.fullmatch(declared_sha256):
+                errors.append(
+                    f"FROZEN_ARTIFACT_SHA256_MISSING: {filename} ({logical_id}) "
+                    "must declare a 64-character lowercase sha256"
+                )
+            elif actual_sha256 != declared_sha256:
+                errors.append(
+                    f"FROZEN_ARTIFACT_SHA256_MISMATCH: {filename} ({logical_id}) "
+                    f"expected {declared_sha256} got {actual_sha256}"
+                )
+        elif "sha256" in record:
+            if not isinstance(declared_sha256, str) or not SHA256_RE.fullmatch(declared_sha256):
+                errors.append(
+                    f"ARTIFACT_SHA256_INVALID: {filename} ({logical_id}) "
+                    "sha256 must be a 64-character lowercase hex digest"
+                )
+            elif actual_sha256 != declared_sha256:
+                errors.append(
+                    f"ARTIFACT_SHA256_MISMATCH: {filename} ({logical_id}) "
+                    f"expected {declared_sha256} got {actual_sha256}"
+                )
+
+        if "frozen_at_utc" in record and not _valid_utc_timestamp(record.get("frozen_at_utc")):
+            errors.append(
+                f"{filename} ({logical_id}) frozen_at_utc must be ISO-8601 UTC (YYYY-MM-DDTHH:MM:SSZ)"
+            )
+
     baseline = policy.get("phase1_baseline_declaration")
     baseline_id = "<none>"
     if not _is_object(baseline):
@@ -660,6 +693,21 @@ def audit_repository(root: Path) -> dict[str, Any]:
                 f"{where}.equivalence_evidence_refs",
                 errors,
             )
+
+        for evidence_key in (
+            "compatibility_diff_ref",
+            "migration_guide_ref",
+            "conformance_vector_ref",
+        ):
+            if evidence_key in record:
+                _validate_repository_ref(
+                    root,
+                    record.get(evidence_key),
+                    f"{where}.{evidence_key}",
+                    errors,
+                    warnings,
+                    require_fragment=False,
+                )
 
     for logical_id, artifact in registered.items():
         if artifact["status"] == "SUPERSEDED" and logical_id not in superseded_ids:

@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import json
 import re
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 from typing import Any, Callable
 
@@ -73,9 +73,12 @@ ARTIFACT_KEYS = {
     "filename",
     "schema_id",
     "status",
+    "sha256",
+    "frozen_at_utc",
     "decision_reference",
     "signers",
 }
+FROZEN_ARTIFACT_STATUSES = {"DECIDED", "SUPERSEDED", "ARCHIVED"}
 SIGNER_KEYS = {"role", "identity", "signed_on", "signature_ref"}
 CANONICAL_KEYS = {
     "artifact",
@@ -104,6 +107,9 @@ SUPERSESSION_KEYS = {
     "record_signature",
     "signers",
     "equivalence_evidence_refs",
+    "compatibility_diff_ref",
+    "migration_guide_ref",
+    "conformance_vector_ref",
 }
 PHASE_SCOPE_KEYS = {"phase_1", "phase_2_candidates"}
 PHASE_1_KEYS = {
@@ -199,6 +205,18 @@ def _valid_date(value: Any) -> bool:
     except ValueError:
         return False
     return re.fullmatch(r"\d{4}-\d{2}-\d{2}", value) is not None
+
+
+def _valid_utc_timestamp(value: Any) -> bool:
+    if not isinstance(value, str):
+        return False
+    if re.fullmatch(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z", value) is None:
+        return False
+    try:
+        datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        return False
+    return True
 
 
 def _parse_version(value: Any) -> tuple[int, int, int] | None:
