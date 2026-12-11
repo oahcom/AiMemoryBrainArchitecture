@@ -45,6 +45,8 @@ REQUIRED_ALLOWLIST_FIELDS = {
 }
 DEFAULT_WAIT_SECONDS = 480
 POLL_INTERVAL_SECONDS = 15
+CHECK_RUNS_PER_PAGE = 100
+MAX_CHECK_RUN_PAGES = 20
 
 HTTP_FETCHER: Callable[
     [str, dict[str, str], str, int],
@@ -179,15 +181,10 @@ def _load_allowlist(
     return validated, None
 
 
-def _validate_check_runs_payload(
+def _validate_check_runs_page(
     payload: object,
-) -> list[dict[str, Any]]:
-    """Return the check runs of a complete observation or raise.
-
-    A payload that cannot prove its own completeness (missing `total_count`,
-    empty list, `total_count` larger than the returned rows) is not evidence
-    of a healthy or unhealthy base; it is an incomplete observation.
-    """
+) -> tuple[int, list[dict[str, Any]]]:
+    """Validate a single check-runs API payload page and return (total_count, runs)."""
 
     if not isinstance(payload, dict):
         raise IncompleteVerdict(
@@ -219,6 +216,21 @@ def _validate_check_runs_payload(
             "check_runs_contains_non_object",
         )
 
+    return total_count, check_runs
+
+
+def _validate_check_runs_payload(
+    payload: object,
+) -> list[dict[str, Any]]:
+    """Return the check runs of a complete observation or raise.
+
+    A payload that cannot prove its own completeness (missing `total_count`,
+    empty list, `total_count` larger than the returned rows) is not evidence
+    of a healthy or unhealthy base; it is an incomplete observation.
+    """
+
+    total_count, check_runs = _validate_check_runs_page(payload)
+
     if not check_runs:
         raise IncompleteVerdict(
             "CHECK_RUNS_EMPTY",
@@ -247,30 +259,11 @@ def _load_check_runs_file(path: str) -> list[dict[str, Any]]:
     return _validate_check_runs_payload(payload)
 
 
-def _fetch_check_runs(
-    repo: str,
-    base_sha: str,
-) -> list[dict[str, Any]]:
-    api_url = os.environ.get(
-        "GITHUB_API_URL",
-        "https://api.github.com",
-    ).rstrip("/")
-
-    url = (
-        f"{api_url}/repos/{repo}/commits/{base_sha}"
-        "/check-runs?filter=latest&per_page=100"
-    )
-
-    headers = {
-        "Accept": "application/vnd.github+json",
-        "X-GitHub-Api-Version": "2022-11-28",
-    }
-
-    token = os.environ.get("GITHUB_TOKEN")
-    if token:
-        headers["Authorization"] = f"Bearer {token}"
-
-    fetcher = HTTP_FETCHER or _default_http_fetcher
+def _fetch_check_runs_page(
+    url: str,
+    headers: dict[str, str],
+    fetcher: Callable[[str, dict[str, str], str, int], tuple[int, bytes]],
+) -> tuple[int, list[dict[str, Any]]]:
     retry_delays = (5, 15, 45)
 
     for attempt in range(4):
@@ -304,9 +297,80 @@ def _fetch_check_runs(
                 _safe_detail(exc),
             ) from exc
 
-        return _validate_check_runs_payload(payload)
+        return _validate_check_runs_page(payload)
 
     raise IncompleteVerdict("RATE_LIMITED", "exhausted_retries")
+
+
+def _fetch_check_runs(
+    repo: str,
+    base_sha: str,
+) -> list[dict[str, Any]]:
+    api_url = os.environ.get(
+        "GITHUB_API_URL",
+        "https://api.github.com",
+    ).rstrip("/")
+
+    headers = {
+        "Accept": "application/vnd.github+json",
+        "X-GitHub-Api-Version": "2022-11-28",
+    }
+
+    token = os.environ.get("GITHUB_TOKEN")
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+
+    fetcher = HTTP_FETCHER or _default_http_fetcher
+    all_runs: list[dict[str, Any]] = []
+    seen_ids: set[int | str] = set()
+    expected_total: int | None = None
+
+    for page in range(1, MAX_CHECK_RUN_PAGES + 1):
+        url = (
+            f"{api_url}/repos/{repo}/commits/{base_sha}"
+            f"/check-runs?filter=latest&per_page={CHECK_RUNS_PER_PAGE}"
+            f"&page={page}"
+        )
+        total_count, page_runs = _fetch_check_runs_page(url, headers, fetcher)
+
+        if expected_total is None:
+            expected_total = total_count
+        elif total_count != expected_total:
+            raise IncompleteVerdict(
+                "CHECK_RUNS_TRUNCATED",
+                f"total_count_changed_{expected_total}_to_{total_count}",
+            )
+
+        if page == 1 and not page_runs:
+            raise IncompleteVerdict(
+                "CHECK_RUNS_EMPTY",
+                f"total_count={total_count}",
+            )
+
+        if not page_runs:
+            break
+
+        for run in page_runs:
+            run_id = run.get("id")
+            if isinstance(run_id, (int, str)) and not isinstance(run_id, bool):
+                if run_id in seen_ids:
+                    raise IncompleteVerdict(
+                        "CHECK_RUNS_TRUNCATED",
+                        f"duplicate_check_run_id={run_id}",
+                    )
+                seen_ids.add(run_id)
+
+        all_runs.extend(page_runs)
+        if len(all_runs) >= expected_total:
+            break
+
+    if len(all_runs) != expected_total:
+        raise IncompleteVerdict(
+            "CHECK_RUNS_TRUNCATED",
+            f"total_count={expected_total}_returned={len(all_runs)}",
+        )
+
+    return all_runs
 
 
 def _is_own_check_run(
