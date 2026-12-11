@@ -16,7 +16,7 @@ document_metadata:
         - "14-ai-development/work-items/AID-2027-095/session-evidence.md"
       revocation: null
     evidence_verification:
-      verification_status: VERIFIED_LOCAL_SNAPSHOT
+      verification_status: Unverified
       last_verified_date: "2026-12-09"
       last_verification_note: "Informative session provenance for PR #3231 (Issue #3152); not Owner approval."
     usage_status: Active
