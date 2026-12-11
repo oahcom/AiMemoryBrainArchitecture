@@ -72,7 +72,7 @@ Archived verbatim in `14-ai-development/work-items/AID-2027-180/prompt-v1.md` (S
 
 ## AI-visible output
 
-- Authored standalone pure-architecture contract `01-system-architecture/cognitive-eval-benchmark-and-dual-domain-snapshot-hash-contract.md` and 1:1 mirrors `docs/en/01-system-architecture/cognitive-eval-benchmark-and-dual-domain-snapshot-hash-contract.md` and `docs/zh-CN/01-system-architecture/cognitive-eval-benchmark-and-dual-domain-snapshot-hash-contract.md` with `Source revision` pinned to `cb2a7bfe4b053dfad7d0434be0c9eceeaa3b2f3d` (19/19 RFC 2119 token parity, closed `aimba-eval-snapshot/jcs-v1` schema and exact `digest_hex` preimage, paired-bootstrap statistical protocol, and operational hard-gate definitions).
+- Authored standalone pure-architecture contract `01-system-architecture/cognitive-eval-benchmark-and-dual-domain-snapshot-hash-contract.md` and 1:1 mirrors `docs/en/01-system-architecture/cognitive-eval-benchmark-and-dual-domain-snapshot-hash-contract.md` and `docs/zh-CN/01-system-architecture/cognitive-eval-benchmark-and-dual-domain-snapshot-hash-contract.md` with `Source revision` pinned to `848e93452bcb8c927dc725addccb2ada204bfc23` (19/19 RFC 2119 token parity, closed nested `aimba-eval-snapshot/jcs-v1` schema and exact `digest_hex` preimage, paired percentile-bootstrap statistical protocol, and complete operational hard-gate definitions including Plan->Fact mis-promotion).
 - Claimed `AID-2027-180` atomically via `scripts/ci/claim_work_item.py` and added the 3-file Work Item bundle (`manifest.yaml`, `prompt-v1.md`, `session-evidence.md`).
 - Verified zero file overlap with existing open PRs and zero edits to `crates/**` or `14-ai-development/work-items/INDEX.md`.
 
