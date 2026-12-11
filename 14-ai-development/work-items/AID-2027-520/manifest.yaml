@@ -1,59 +1,99 @@
 work_item_id: AID-2027-520
-title: "Core-Arch #3250 Compiler Deduplication SSOT and #3287 CM11-04 Attention Budget & Abstained Contract"
+title: 'Core-Arch #3250 Compiler Deduplication SSOT and #3287 CM11-04 Attention Budget & Abstained Contract'
 class: DOC
 risk: UNASSESSED
-risk_rationale: "Pure-Arch documentation-only delivery creating two standalone normative contracts and their bilingual mirrors for Issue #3250 and Issue #3287 under AID-2027-520. Does not modify crates/**, CI gates, shared indexes, or existing invariants (zero new invariants beyond I-01..I-24)."
+risk_rationale: 'Pure-Arch documentation-only delivery creating two standalone normative contracts and their bilingual mirrors for Issue #3250 and Issue #3287 under AID-2027-520. Does not modify crates/**, CI gates, shared indexes, or existing invariants (zero new invariants beyond I-01..I-24).'
 status: IN_PROGRESS
 id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: NOT_ASSIGNED
 acceptance_authority: NOT_ASSIGNED
-attribution: "User-authorized Pure-Arch delivery for Issue #3250 and Issue #3287 targeting release/2026-12-11."
-date: "2026-12-10"
+attribution: 'User-authorized Pure-Arch delivery for Issue #3250 and Issue #3287 targeting release/2026-12-11.'
+date: '2026-12-10'
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-11
-base_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
+base_commit_sha: 88ec0983d2d39b085fe346dda07566c610d26a84
 pull_request: 3641
 scope:
-  objective: "Eliminate the Memory Compiler deduplication SSOT split (#3250) and specify the CM11-04 runtime attention-degradation budget and metacognitive Abstained contract (#3287) via standalone zero-collision contracts and bilingual mirrors."
-  in_scope: ["04-memory-compiler/compiler-deduplication-ssot-and-partition-isolation-contract.md", "docs/en/04-memory-compiler/compiler-deduplication-ssot-and-partition-isolation-contract.md", "docs/zh-CN/04-memory-compiler/compiler-deduplication-ssot-and-partition-isolation-contract.md", "06-memory-context/cm11-04-attention-budget-and-abstained-contract.md", "docs/en/06-memory-context/cm11-04-attention-budget-and-abstained-contract.md", "docs/zh-CN/06-memory-context/cm11-04-attention-budget-and-abstained-contract.md", "04-memory-compiler/decision-change-log.md", "04-memory-compiler/decision-change-log.zh-CN.md", "04-memory-compiler/extraction-and-normalization.md", "docs/en/04-memory-compiler/extraction-and-normalization.md", "docs/zh-CN/04-memory-compiler/extraction-and-normalization.md", "01-system-architecture/ATTENTION-COST-001.en.md", "01-system-architecture/ATTENTION-COST-001.zh-CN.md", "01-system-architecture/component-interactions.md", "docs/en/01-system-architecture/component-interactions.md", "docs/zh-CN/01-system-architecture/component-interactions.md", "14-ai-development/work-items/AID-2027-520/manifest.yaml", "14-ai-development/work-items/AID-2027-520/prompt-v1.md", "14-ai-development/work-items/AID-2027-520/session-evidence.md"]
-  out_of_scope: ["Modifying crates/**, scripts/**, 00-governance/**, or shared architecture indexes.", "Introducing any new architecture invariant (zero new invariants beyond I-01..I-24; preserves I-01..I-24)."]
-  acceptance_criteria: ["All 6 contract files pass check_bilingual_docs.py, check_source_revision_pointers.py, check_document_management.py, and 1:1:1 RFC 2119 parity.", "Zero file overlap with open PRs and zero new invariant references beyond I-01..I-24.", "Session evidence validation passes with EXIT=0 against the live PR number and head_sha."]
+  objective: Eliminate the Memory Compiler deduplication SSOT split (#3250) and specify the CM11-04 runtime attention-degradation budget and metacognitive Abstained contract (#3287) via standalone zero-collision contracts and bilingual mirrors.
+  in_scope:
+    - 04-memory-compiler/compiler-deduplication-ssot-and-partition-isolation-contract.md
+    - docs/en/04-memory-compiler/compiler-deduplication-ssot-and-partition-isolation-contract.md
+    - docs/zh-CN/04-memory-compiler/compiler-deduplication-ssot-and-partition-isolation-contract.md
+    - 06-memory-context/cm11-04-attention-budget-and-abstained-contract.md
+    - docs/en/06-memory-context/cm11-04-attention-budget-and-abstained-contract.md
+    - docs/zh-CN/06-memory-context/cm11-04-attention-budget-and-abstained-contract.md
+    - 04-memory-compiler/decision-change-log.md
+    - 04-memory-compiler/decision-change-log.zh-CN.md
+    - 04-memory-compiler/extraction-and-normalization.md
+    - docs/en/04-memory-compiler/extraction-and-normalization.md
+    - docs/zh-CN/04-memory-compiler/extraction-and-normalization.md
+    - 01-system-architecture/ATTENTION-COST-001.en.md
+    - 01-system-architecture/ATTENTION-COST-001.zh-CN.md
+    - 01-system-architecture/component-interactions.md
+    - docs/en/01-system-architecture/component-interactions.md
+    - docs/zh-CN/01-system-architecture/component-interactions.md
+    - 14-ai-development/work-items/AID-2027-520/manifest.yaml
+    - 14-ai-development/work-items/AID-2027-520/prompt-v1.md
+    - 14-ai-development/work-items/AID-2027-520/session-evidence.md
+  out_of_scope:
+    - Modifying crates/**, scripts/**, 00-governance/**, or shared architecture indexes.
+    - Introducing any new architecture invariant (zero new invariants beyond I-01..I-24; preserves I-01..I-24).
+  acceptance_criteria:
+    - All 6 contract files pass check_bilingual_docs.py, check_source_revision_pointers.py, check_document_management.py, and 1:1:1 RFC 2119 parity.
+    - Zero file overlap with open PRs and zero new invariant references beyond I-01..I-24.
+    - Session evidence validation passes with EXIT=0 against the live PR number and head_sha.
 evidence:
-  record: "14-ai-development/work-items/AID-2027-520/session-evidence.md"
-  prompt: "14-ai-development/work-items/AID-2027-520/prompt-v1.md"
-  session: "14-ai-development/work-items/AID-2027-520/session-evidence.md"
+  record: 14-ai-development/work-items/AID-2027-520/session-evidence.md
+  prompt: 14-ai-development/work-items/AID-2027-520/prompt-v1.md
+  session: 14-ai-development/work-items/AID-2027-520/session-evidence.md
   implementation: NOT_APPLICABLE
 documentation:
-  - {path: "04-memory-compiler/compiler-deduplication-ssot-and-partition-isolation-contract.md", relationship: design}
-  - {path: "docs/en/04-memory-compiler/compiler-deduplication-ssot-and-partition-isolation-contract.md", relationship: reference}
-  - {path: "docs/zh-CN/04-memory-compiler/compiler-deduplication-ssot-and-partition-isolation-contract.md", relationship: reference}
-  - {path: "06-memory-context/cm11-04-attention-budget-and-abstained-contract.md", relationship: design}
-  - {path: "docs/en/06-memory-context/cm11-04-attention-budget-and-abstained-contract.md", relationship: reference}
-  - {path: "docs/zh-CN/06-memory-context/cm11-04-attention-budget-and-abstained-contract.md", relationship: reference}
-  - {path: "14-ai-development/work-items/AID-2027-520/manifest.yaml", relationship: evidence}
-  - {path: "14-ai-development/work-items/AID-2027-520/prompt-v1.md", relationship: reference}
-  - {path: "14-ai-development/work-items/AID-2027-520/session-evidence.md", relationship: evidence}
+  - path: 04-memory-compiler/compiler-deduplication-ssot-and-partition-isolation-contract.md
+    relationship: design
+  - path: docs/en/04-memory-compiler/compiler-deduplication-ssot-and-partition-isolation-contract.md
+    relationship: reference
+  - path: docs/zh-CN/04-memory-compiler/compiler-deduplication-ssot-and-partition-isolation-contract.md
+    relationship: reference
+  - path: 06-memory-context/cm11-04-attention-budget-and-abstained-contract.md
+    relationship: design
+  - path: docs/en/06-memory-context/cm11-04-attention-budget-and-abstained-contract.md
+    relationship: reference
+  - path: docs/zh-CN/06-memory-context/cm11-04-attention-budget-and-abstained-contract.md
+    relationship: reference
+  - path: 14-ai-development/work-items/AID-2027-520/manifest.yaml
+    relationship: evidence
+  - path: 14-ai-development/work-items/AID-2027-520/prompt-v1.md
+    relationship: reference
+  - path: 14-ai-development/work-items/AID-2027-520/session-evidence.md
+    relationship: evidence
 implementation:
   status: NOT_APPLICABLE
-  summary: "Documentation-only Pure-Arch contracts for Issue #3250 and Issue #3287 plus AID-2027-520 Work Item bundle. No Rust or CI code modified."
+  summary: 'Documentation-only Pure-Arch contracts for Issue #3250 and Issue #3287 plus AID-2027-520 Work Item bundle. No Rust or CI code modified.'
   files_changed: []
-  tests: ["python3 scripts/check_line_endings.py", "python3 scripts/check_fence_issuer.py", "python3 scripts/check_bilingual_docs.py", "python3 scripts/check_source_revision_pointers.py", "python3 scripts/check_document_management.py --require-changed origin/release/2026-12-11", "python3 scripts/ci/check_repository_hygiene.py", "python3 -m scripts.governance.session_evidence.validate"]
+  tests:
+    - python3 scripts/check_line_endings.py
+    - python3 scripts/check_fence_issuer.py
+    - python3 scripts/check_bilingual_docs.py
+    - python3 scripts/check_source_revision_pointers.py
+    - python3 scripts/check_document_management.py --require-changed origin/release/2026-12-11
+    - python3 scripts/ci/check_repository_hygiene.py
+    - python3 -m scripts.governance.session_evidence.validate
 session_evidence:
-  - role: "Worker session for Core-Arch #3250 and CM11-04 #3287 contracts under AID-2027-520."
+  - role: 'Worker session for Core-Arch #3250 and CM11-04 #3287 contracts under AID-2027-520.'
     issue_refs:
-      - "#1865"
+      - '#1865'
     implementing_ai_session: NOT_AVAILABLE
-    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-520/prompt-v1.md"
-    executed_prompt_sha256: "d84cb945ad3231107e020353176f3f4b2ad23de4c1e58b5b2e23d1b8c7a15e59"
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-520/prompt-v1.md
+    executed_prompt_sha256: d84cb945ad3231107e020353176f3f4b2ad23de4c1e58b5b2e23d1b8c7a15e59
     executed_prompt_bytes: 997
     executed_prompt_provenance: VERIFIED
     session_reference_status: NOT_RECORDED
-    session_evidence_ref: "14-ai-development/work-items/AID-2027-520/session-evidence.md"
-prompt_file: "14-ai-development/work-items/AID-2027-520/prompt-v1.md"
-prompt_sha256: "d84cb945ad3231107e020353176f3f4b2ad23de4c1e58b5b2e23d1b8c7a15e59"
+    session_evidence_ref: 14-ai-development/work-items/AID-2027-520/session-evidence.md
+prompt_file: 14-ai-development/work-items/AID-2027-520/prompt-v1.md
+prompt_sha256: d84cb945ad3231107e020353176f3f4b2ad23de4c1e58b5b2e23d1b8c7a15e59
 prompt_bytes: 997
-prompt_file_blob_sha: "006409e5148c635c7252ed395a7c15a8e9b126cf"
+prompt_file_blob_sha: 006409e5148c635c7252ed395a7c15a8e9b126cf
 prompt_file_commit_sha: null
 prompt_commit_trace_initial_registration: true
 prompt_status: EXECUTED
@@ -64,9 +104,9 @@ review:
   implementation_identity: NOT_AVAILABLE
   reviewer_identity: NOT_ASSIGNED
   evidence_refs:
-    - "14-ai-development/work-items/AID-2027-520/session-evidence.md"
-    - "14-ai-development/work-items/AID-2027-520/prompt-v1.md"
-  blocker_reason: "Independent cold-start review and Owner acceptance are pending PR creation."
+    - 14-ai-development/work-items/AID-2027-520/session-evidence.md
+    - 14-ai-development/work-items/AID-2027-520/prompt-v1.md
+  blocker_reason: Independent cold-start review and Owner acceptance are pending PR creation.
   exception_ref: null
   reviewed_base_sha: null
   reviewed_head_sha: null
