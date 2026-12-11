@@ -1,0 +1,12 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261211T084756Z-pr3893-8f992520
+work_item_id: AID-2027-333
+actor: oahcom
+created_at: '2026-12-11T08:47:56Z'
+reason: 'Rollup PR #3893 absorbs closed predecessor PR claim (Track CH27)'
+related_pr: 3893
+claim_ref_sha: 28910df51de17efdafb748d1262d6a4c997b932f
+issue_number: null
+source_branch: arch/pr3253-s4-adr-3091-layer-topology
+repository: oahcom/AiMemoryBrainArchitecture
