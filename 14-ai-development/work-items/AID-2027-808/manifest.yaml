@@ -8,7 +8,7 @@ id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: NOT_ASSIGNED
 acceptance_authority: NOT_ASSIGNED
-attribution: 'Track BS 1-to-1 Work Item registration for PR #3688 (Issue #3515) targeting release/2026-12-10.'
+attribution: 'Track BS 1-to-1 Work Item registration for PR #3688 (Issue #3515) targeting release/2026-12-11.'
 date: '2026-12-10'
 repository: oahcom/AiMemoryBrainArchitecture
 pull_request: 3688

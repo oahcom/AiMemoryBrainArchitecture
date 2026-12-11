@@ -17,7 +17,7 @@ document_metadata:
       revocation: null
     evidence_verification:
       verification_status: Unverified
-      last_verified_date: "2026-12-10"
+      last_verified_date: null
       last_verification_note: "Records Track BS 1-to-1 Work Item AID-2027-808 registration and provenance backfill for PR #3688 (Issue #3515); not Owner ratification or independent acceptance."
     usage_status: Active
     modification_status: Unchanged
@@ -51,9 +51,9 @@ document_metadata:
 - **Pull Request**: `#3688` (`docs/issue-3515-sr21-02-delta-retention-snapshot-fallback-contract`)
 - **Related Issue**: `#3515`
 - **AI-assisted work**: `YES`
-- **Base Commit SHA (`release/2026-12-10`)**: `88ec0983d2d39b085fe346dda07566c610d26a84`
+- **Base Commit SHA (`release/2026-12-11`)**: `88ec0983d2d39b085fe346dda07566c610d26a84`
 - **Pre-backfill Commit SHA**: `8d218d6bfd9840344cf3eea5be435227b48a7f10`
-- **Session ID**: `trackbs-backfill-3688-AID-2027-808`
+- **Backfill Tracking Reference (non-session)**: `trackbs-backfill-3688-AID-2027-808` (`implementing_ai_session: NOT_AVAILABLE`; `session_reference_status: NOT_RECORDED`)
 - **Generated At (UTC)**: `2026-12-10T15:38:07Z`
 
 ## Per-Issue AI Session Evidence
