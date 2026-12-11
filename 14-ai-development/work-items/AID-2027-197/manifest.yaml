@@ -49,9 +49,9 @@ documentation:
   - path: 13-engineering-decisions/rt-evidence-ledger.en.md
     relationship: design
   - path: docs/en/12-testing-and-acceptance/cross-module-conformance-guide.md
-    relationship: supporting-guide
+    relationship: reference
   - path: docs/zh-CN/12-testing-and-acceptance/cross-module-conformance-guide.md
-    relationship: supporting-guide
+    relationship: reference
   - path: 14-ai-development/work-items/AID-2027-197/manifest.yaml
     relationship: evidence
   - path: 14-ai-development/work-items/AID-2027-197/prompt-v1.md
