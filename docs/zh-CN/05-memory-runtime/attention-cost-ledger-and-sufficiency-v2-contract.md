@@ -18,7 +18,7 @@ document_metadata:
     evidence_verification:
       verification_status: "Unverified"
       last_verified_date: null
-      last_verification_note: "Pure-architecture normative contract convergence for #3201 Part B on release/2026-12-10; downstream Rust implementation and conformance tests remain unexecuted."
+      last_verification_note: "Pure-architecture normative contract convergence for #3201 Part B on release/2026-12-11; downstream Rust implementation and conformance tests remain unexecuted."
     usage_status: "Active"
     modification_status: "Unchanged"
     supersession:
@@ -47,13 +47,13 @@ document_metadata:
 ---
 # 运行时注意力成本台账与 SufficiencyReport v2 契约
 - 源规范：[规范性原文](../../../05-memory-runtime/attention-cost-ledger-and-sufficiency-v2-contract.md)
-- 源版本：d0ed0c12e69c7ffc1c127cdfa24dd37783f9c8df
-> **纯架构收敛 SSOT（`05-memory-runtime`，Owner F，`#3201` / `COG-20261209-05` Part B）。** 在 `release/2026-12-10` 上收敛 `ATTENTION-COST-001` §2.6（`GATE-AC-01`、`GATE-AC-02`）与 `SufficiencyReport` v2（`GATE-MC-01`）。纯文档契约：对 `crates/**`、`scripts/ci/**` 与 `.github/workflows/**` 零修改。
+- 源版本：36427eac77d1ae4b19b7c3c7e6705c8ed4000fe5
+> **纯架构收敛 SSOT（`05-memory-runtime`，Owner F，`#3201` / `COG-20261209-05` Part B）。** 在 `release/2026-12-11` 上收敛 `ATTENTION-COST-001` §2.6（`GATE-AC-01`、`GATE-AC-02`）与 `SufficiencyReport` v2（`GATE-MC-01`）。纯文档契约：对 `crates/**`、`scripts/ci/**` 与 `.github/workflows/**` 零修改。
 ## 1. 权威边界与元认知非越权规则（`#3201` Part B）
 - **Owner F（`05-memory-runtime`）** 拥有运行时注意力成本台账计量与运行时侧充分性投影；**Owner G（`06-memory-context`）** 拥有 `ContextVersion` 与 `context-budget-and-sufficiency.md`；**Owner D（`03-memory-brain`）** 拥有 `ForgetFenceGeneration` 与规范 Claim；**Owner I（`09-security-governance`）** 拥有 `PermissionEpoch` 与外部动作授权。关联不变量：`I-05`、`I-07`、`I-14`、`I-20`、`I-23`、`I-24`。
 - **元认知非越权与拆分范围：** `SufficiencyReport` v2 输出严格为 **只读且仅作建议（read-only and advisory）**，**MUST NOT** 变更 Claim、提升事实、覆盖 D/I 权威或授权外部动作。Part B 与 Part A（`preflight-matrix-and-stage0-transition-gate-contract.md`）配对；完整闭合 `#3201` 仍需 Phase-B 跨文档同步（`GATE-AC-02`）与下游可执行验收（`NOT RUN`）。
 ## 2. 运行时注意力成本台账 — `ATTENTION-COST-001` §2.6 绑定（`#3201` / `GATE-AC-01`、`GATE-AC-02`）
-本节定义绑定至 `01-system-architecture/ATTENTION-COST-001.en.md` §2.6 的规范性运行时台账扩展（保持中英双语语义等价）：
+本节定义规范性运行时台账扩展（指定编号 §2.6，待 Phase-B 回写跨文档引用至 `01-system-architecture/ATTENTION-COST-001.en.md`，其当前 §2.5 仅确立评估原则而不设数值权重；保持中英双语语义等价）：
 ### 2.1 逐转换/逐动作必需计量字段
 每次准入或拒绝的运行时转换/动作 **MUST** 输出结构化 §2.6 台账记录，包含：
 - `entry_id`、`timestamp_utc`、`session_id`、`task_id`、`transition_key`；
@@ -61,7 +61,9 @@ document_metadata:
 - `gate_class`（Part A §3.1）与 `backoff_layer`（Part A §3.2）显式归因字段；
 - `budget_unit`：字面量 `"attention_budget_units"`（所有窗口预算记账的统一规范整数单位）；
 - `compute_units`（uint64）、`token_budget_spent`（uint64）、`latency_ms`（uint64）（原始遥测维度）；
-- `estimated_cost`（uint64，单位 `attention_budget_units`）：由 Owner F 运行时依据生效的 `ATTENTION-COST-001` §2.6 策略权重三元组 `(w_compute_bp, w_token_bp, w_latency_bp)`（均为 `uint64` 整数基点，`10000 bp = 1.0`）在服务端权威计算的准入前成本上界，采用精确宽整数（`uint128`）中间算术且**严禁中间饱和**：`raw_u128 = u128(compute_units_est) * u128(w_compute_bp) + u128(tokens_est) * u128(w_token_bp) + u128(latency_ms_est) * u128(w_latency_bp)` 且 `estimated_cost = ceil_div_u128(raw_u128, 10000)`（严格向上取整以杜绝成本低估；若 `raw_u128` 发生 `uint128` 溢出或 `estimated_cost > uint64::MAX`，运行时 **MUST** 以 `UNACCOUNTED_TRANSITION_REJECTED` 失败关闭拒绝；客户端传入的成本值 **MUST** 被忽略）；
+- `cost_policy_version`：每个会话冻结的生效 **Owner F 运行时成本策略配置** 不可变版本 ID（权威权重策略来源；缺失、负值、非有限、全零或越界权重均以 `UNACCOUNTED_TRANSITION_REJECTED` 失败关闭）。默认权重与允许整数基点范围（`10000 bp = 1.0`，至少一项权重 `> 0`）：`w_compute_bp` 默认 `10000`（`[1, 1000000]`）、`w_token_bp` 默认 `10000`（`[1, 1000000]`）、`w_latency_bp` 默认 `100`（`[0, 1000000]`）；
+- `estimated_cost`（uint64，单位 `attention_budget_units`）：由 Owner F 运行时依据会话冻结权重三元组 `(w_compute_bp, w_token_bp, w_latency_bp)` 在服务端权威计算的准入前成本上界，采用精确宽整数（`uint128`）中间算术且**严禁中间饱和**：`raw_u128 = u128(compute_units_est) * u128(w_compute_bp) + u128(tokens_est) * u128(w_token_bp) + u128(latency_ms_est) * u128(w_latency_bp)` 且 `estimated_cost = ceil_div_u128(raw_u128, 10000)`（严格向上取整以杜绝成本低估；若 `raw_u128` 发生 `uint128` 溢出或 `estimated_cost > uint64::MAX`，运行时 **MUST** 以 `UNACCOUNTED_TRANSITION_REJECTED` 失败关闭拒绝；客户端传入的成本值 **MUST** 被忽略）；
+- `actual_cost`（`uint64`，单位 `attention_budget_units`，仅在 `IN_FLIGHT` 或准入前 `REJECTED_*` 时可为 `null`）：终态结算时必需的服务端权威已提交成本，依据实际计量遥测 `(compute_units, token_budget_spent, latency_ms)` 与**同一会话冻结权重三元组** `(w_compute_bp, w_token_bp, w_latency_bp)` 确定性计算：`actual_raw_u128 = u128(compute_units) * u128(w_compute_bp) + u128(token_budget_spent) * u128(w_token_bp) + u128(latency_ms) * u128(w_latency_bp)` 且 `actual_cost = ceil_div_u128(actual_raw_u128, 10000)`（若 `actual_raw_u128` 发生 `uint128` 溢出或 `actual_cost > uint64::MAX`，运行时 **MUST** 以 `UNACCOUNTED_TRANSITION_REJECTED` 失败关闭拒绝且零部分台账变更；客户端传入的实际成本值 **MUST** 被忽略）；
 - `window_budget_ceiling`（uint64）、`window_budget_spent`（uint64，当前窗口内预留额度内已结算实际成本与活跃预留的累计 `attention_budget_units`）、`window_overrun_debt`（`uint128`，严格单调不减、不可释放的精确超额债务，单位 `attention_budget_units`，在不可抢占步骤完成且 `actual_cost > reserved_total` 时通过 `checked_add_u128` 累算；窗口滚动后历史关闭窗口内的债务不可变保留，新窗口从 `0` 起算）与 `window_budget_remaining`（`uint64`，基于精确 `uint128` 总量 `total_used_u128 = u128(window_budget_spent) + window_overrun_debt` 计算：当 `total_used_u128 >= u128(window_budget_ceiling)` 时为 `0`，否则为 `u64(u128(window_budget_ceiling) - total_used_u128)`），满足 `window_budget_spent <= window_budget_ceiling`；
 - `accounting_status`：`ACCOUNTED` | `REJECTED_OVER_BUDGET` | `REJECTED_UNACCOUNTED`。
 ### 2.2 失败关闭预算与归因规则
@@ -70,7 +72,7 @@ document_metadata:
 3. **跨文档一致性（`GATE-AC-02`，Phase-A 定义 / Phase-B 同步）：** 本契约锁定权威 Phase-A 词表（`action_risk_class`、`adapter_tier`、`enforcement_guarantee` 与 §2.6 台账字段名）。待在途 PR（`#3046`、`#3060`、`#3240`、`#3242`）合并后，Phase-B 配对跨文档指针同步 **MUST** 在 `01-system-architecture/data-flows.md`、`component-interactions.md`、`system-overview.md`、`ATTENTION-COST-001`（中英）、`05-memory-runtime/activation-policy-engine.md`、`06-memory-context/context-budget-and-sufficiency.md` 与 `07-agent-integration/adapter-capability-tiers.md`（及受维护双语镜像）间保持完全一致的字段与枚举定义（在此之前 `GATE-AC-02` 保持 `PENDING_PHASE_B`）。
 ---
 ## 3. `SufficiencyReport` v2 只读元认知契约（`#3201` / `GATE-MC-01`）
-`SufficiencyReport` v2（`schema_version: "2.0"`）扩展 `06-memory-context/context-budget-and-sufficiency.md` §6.1 / §9.4，引入由 Runtime/Context 协作生成的共享只读 `metacognitive_signals` 块。
+`SufficiencyReport` v2（`schema_version: "2.0"`）扩展 `06-memory-context/context-budget-and-sufficiency.md` §6 / §9.4，引入由 Runtime/Context 协作生成的共享只读 `metacognitive_signals` 块。
 ### 3.1 版本化 Schema 结构
 - `schema_version`：字面量 `"2.0"`
 - `context_version_ref`、`requirement_profile_version`、`watermark_vector[]`（按分区四维水位线）
@@ -93,7 +95,7 @@ document_metadata:
 | 7 | `ENVIRONMENT_OR_SCOPE_MISMATCH` | 缺失、过期或错配的 `EnvironmentRef` / Scope 绑定。 |
 
 ### 3.3 `parametric_confabulation_risk` 分档与失败关闭不确定性
-- **分档：** `LOW`（`[0.00, 0.25)` / `0..2499 bp`）、`MODERATE`（`[0.25, 0.50)` / `2500..4999 bp`）、`HIGH`（`[0.50, 0.75)` / `5000..7499 bp`）、`CRITICAL`（`[0.75, 1.00]` / `7500..10000 bp`）。
+- **规范分值与分档：** `score_bp`（`0..=10000` 整数基点）为规范唯一真源；`normalized_score` **MUST** 等于 `score_bp / 10000.0`（精确 4 位小数表示；若 `score_bp`、`normalized_score` 与 `band` 不一致则以 `UNKNOWN_FAIL_CLOSED` 失败关闭）。分档：`LOW`（`[0.00, 0.25)` / `0..2499 bp`）、`MODERATE`（`[0.25, 0.50)` / `2500..4999 bp`）、`HIGH`（`[0.50, 0.75)` / `5000..7499 bp`）、`CRITICAL`（`[0.75, 1.00]` / `7500..10000 bp`）。
 - **失败关闭不确定性：** 若必需输入缺失或 `uncertainty_state == INDETERMINATE`，运行时 **MUST** 输出 `band = CRITICAL`（绝不得默认为 `0.0` / `LOW`），并将 `advisory_epistemic_posture` 置为 `UNKNOWN_FAIL_CLOSED`。
 ### 3.4 只读非越权不变量（`I-05, I-07, I-14, I-20, I-23, I-24`）
 `SufficiencyReport` v2 与 `advisory_epistemic_posture` **MUST NOT**：
