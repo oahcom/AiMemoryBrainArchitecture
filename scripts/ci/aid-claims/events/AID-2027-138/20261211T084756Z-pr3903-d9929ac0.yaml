@@ -1,0 +1,12 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261211T084756Z-pr3903-d9929ac0
+work_item_id: AID-2027-138
+actor: oahcom
+created_at: '2026-12-11T08:47:56Z'
+reason: 'Rollup PR #3903 absorbs closed predecessor PR claim (Track CH27)'
+related_pr: 3903
+claim_ref_sha: 36e4144b2adaf8275a09491063e24444c76b73c3
+issue_number: 3340
+source_branch: feat/issue-3340-eventstore-upcasting-outbox-sqlite
+repository: oahcom/AiMemoryBrainArchitecture
