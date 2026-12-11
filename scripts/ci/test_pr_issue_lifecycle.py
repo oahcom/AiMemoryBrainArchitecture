@@ -149,5 +149,15 @@ class LifecycleTestSuite(unittest.TestCase):
         lc.LifecycleSyncEngine(c2).sync(make_event("linked_in_review"))
         self.assertEqual(c2.labels[1] & lc.STATUS_LABELS, {lc.STAGE_LABELS["released_to_main"]})
 
+    def test_validate_pr_issue_linkage_step_passes_github_token(self):
+        import yaml
+        wf_path = Path(__file__).resolve().parents[2] / ".github/workflows/pr-issue-lifecycle.yml"
+        doc = yaml.safe_load(wf_path.read_text(encoding="utf-8"))
+        steps = doc["jobs"]["validate-pr-issue-link"]["steps"]
+        matching = [s for s in steps if s.get("name") == "Validate PR-Issue linkage with trusted validator"]
+        self.assertEqual(len(matching), 1, f"Expected exactly 1 trusted validator step, found {len(matching)}")
+        env = matching[0].get("env") or {}
+        self.assertEqual(env.get("GITHUB_TOKEN"), "${{ secrets.GITHUB_TOKEN }}")
+
 if __name__ == "__main__":
     unittest.main()

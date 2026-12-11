@@ -47,6 +47,7 @@ implementation:
   summary: "Passes GITHUB_TOKEN to Validate PR-Issue linkage with trusted validator in .github/workflows/pr-issue-lifecycle.yml and registers AID-2027-1010."
   files_changed:
     - .github/workflows/pr-issue-lifecycle.yml
+    - scripts/ci/test_pr_issue_lifecycle.py
   tests:
     - python3 -m unittest scripts/ci/test_pr_issue_lifecycle.py
     - python3 scripts/ci/check_repository_hygiene.py --base 6981b9e68e08f44008cd4b823d2a2f4e0d14cde4 --head HEAD

@@ -67,12 +67,13 @@ Captured verbatim in `14-ai-development/work-items/AID-2027-1010/prompt-v1.md` (
 ## AI-visible output
 
 - Added `GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}"` to `env:` of `Validate PR-Issue linkage with trusted validator` in `.github/workflows/pr-issue-lifecycle.yml` (matching `sync-issue-lifecycle`).
+- Added non-mocked workflow regression test `test_validate_pr_issue_linkage_step_passes_github_token` in `scripts/ci/test_pr_issue_lifecycle.py`.
 - Claimed `AID-2027-1010` atomically via `scripts/ci/claim_work_item.py` and created `14-ai-development/work-items/AID-2027-1010/{manifest.yaml,prompt-v1.md,session-evidence.md}`.
 - Verified local validators (`check_repository_hygiene.py`, `pure_arch_policy.py`, `check_work_item_uniqueness.py`, `check_work_item_manifest_schema.py`, `test_pr_issue_lifecycle.py`).
 
 ## Verification boundary
 
-This Work Item covers only `.github/workflows/pr-issue-lifecycle.yml` and `14-ai-development/work-items/AID-2027-1010/{manifest.yaml,prompt-v1.md,session-evidence.md}`. It does not modify `crates/**` or `14-ai-development/work-items/INDEX.md`.
+This Work Item covers only `.github/workflows/pr-issue-lifecycle.yml`, `scripts/ci/test_pr_issue_lifecycle.py`, and `14-ai-development/work-items/AID-2027-1010/{manifest.yaml,prompt-v1.md,session-evidence.md}`. It does not modify `crates/**` or `14-ai-development/work-items/INDEX.md`.
 
 ## Acceptance and authority
 
