@@ -35,7 +35,7 @@ evidence:
 documentation:
   - path: "05-memory-runtime/cache-publication-gate-reconnect-and-encrypted-spill-contract.md"
     relationship: design
-    blob_sha: "39b93c0c9077d382b87a62c5882ae02427ca67e3"
+    blob_sha: "f4f1bd697b51f1c3d58378a49972f62623d0e3c0"
   - path: "docs/en/05-memory-runtime/cache-publication-gate-reconnect-and-encrypted-spill-contract.md"
     relationship: design
   - path: "docs/zh-CN/05-memory-runtime/cache-publication-gate-reconnect-and-encrypted-spill-contract.md"

@@ -52,7 +52,7 @@ document_metadata:
 - 版本：1.0.0-draft
 - 状态：**Draft / Candidate**（Issue #3415 / `SR17-06` 拟议规范性架构目标；合入并通过 Owner 批准前非最终 SSOT）
 - 源规范：[规范性原文](../../../05-memory-runtime/cache-publication-gate-reconnect-and-encrypted-spill-contract.md)
-- 源版本：39b93c0c9077d382b87a62c5882ae02427ca67e3
+- 源版本：f4f1bd697b51f1c3d58378a49972f62623d0e3c0
 - 范围：`05-memory-runtime` 阶段 1 零碰撞规范性设计契约与可证伪验收门禁（`GATE-SR-CAC-01..06`）；阶段 2 对 `05-memory-runtime/working-set-and-cache.md`（缓存发布章节）与 `10-storage-consistency/storage-physical-consistency-contract.md`（物理一致性章节）的交叉引用更新滞后于 `#3386`/`#3336`/`#3337` 合入后单开小 PR。与 `SR15-04`（`#3338`）及 `#3386` 严格正交；零 `crates/**`、CI、`INDEX.md` 或超出 24 条规范不变量 `I-01`–`I-24` 的改动。
 
 ## 1. 权威边界、不变量与外部基线
@@ -62,9 +62,9 @@ document_metadata:
 
 ## 2. 缓存线性化发布门禁（`LinearizableCacheFillGate`）
 
-1. **分片级常驻不可驱逐栅栏**：每个分片/租户控制面必须（MUST）维护不可驱逐的 `FenceTuple = (permission_epoch: u64, forget_fence_gen: u64)` 与 `active_lease_watermark`。单键缓存驱逐严禁（MUST NOT）清除或重置栅栏状态（彻底消除驱逐失忆）。
-2. **两阶段回填发布**：回源读穿前，回填方必须（MUST）申请不可见槽位并获取 `FillLease { lease_id, key, scope_key, snap_perm_epoch, snap_forget_gen, expires_at_mono }`。
-3. **单点原子 CAS 提交**：回源返回后，回填方必须（MUST）在发布线性化边界执行权威 Owner D（`ForgetFence`）与 Owner I（`PermissionEpoch`）新鲜度校验（对齐 `05-memory-runtime/working-set-and-cache.md`），且严禁（MUST NOT）仅依赖分片常驻 `FenceTuple` 状态；槽位**仅当**单点原子临界区验证权威新鲜度且 `current_perm_epoch == snap_perm_epoch && current_forget_gen == snap_forget_gen && lease_id >= active_lease_watermark && mono_now <= expires_at_mono && item_tombstone_gen == 0` 全部成立时可（MAY）跃迁至 `VISIBLE_PUBLISHED`。任一谓词或权威新鲜度校验失败时，回填方必须（MUST）原子丢弃载荷并记录 `fill_gate_aborted_stale`。
+1. **分片级常驻不可驱逐栅栏**：每个分片/租户控制面必须（MUST）维护不可驱逐且绑定作用域的 `FenceTuple = (permission_epoch_binding: { permission_epoch_ref, perm_issuer, policy_domain, auth_scope }, forget_fence_identity: { forget_fence_ref, forget_fence_generation, forget_fence_cursor, fence_target_scope })` 与 `active_lease_watermark`，将 `PermissionEpoch` 绑定至其权威 Owner I 签发者（issuer）、策略域（policy domain）及授权作用域（authorization scope），并将 `ForgetFence` 绑定至完整的权威 Owner D 栅栏身份。单键缓存驱逐严禁（MUST NOT）清除或重置栅栏状态（彻底消除驱逐失忆）。
+2. **两阶段回填发布**：回源读穿前，回填方必须（MUST）申请不可见槽位并获取绑定作用域的 `FillLease { lease_id, key, scope_key, snap_perm_epoch_binding: { permission_epoch_ref, perm_issuer, policy_domain, auth_scope }, snap_forget_fence_identity: { forget_fence_ref, forget_fence_generation, forget_fence_cursor, fence_target_scope }, expires_at_mono }`。
+3. **单点原子 CAS 提交**：回源返回后，回填方必须（MUST）在发布线性化边界执行权威 Owner D（`ForgetFence` 完整栅栏身份：`forget_fence_ref`、`forget_fence_generation`、`forget_fence_cursor`、`fence_target_scope`）与 Owner I（绑定 `perm_issuer`、`policy_domain` 与 `auth_scope` 的 `PermissionEpoch`）新鲜度校验（对齐 `05-memory-runtime/working-set-and-cache.md`），且严禁（MUST NOT）仅依赖分片常驻 `FenceTuple` 状态；槽位**仅当**单点原子临界区验证权威新鲜度且 `current_perm_epoch_binding == snap_perm_epoch_binding && current_forget_fence_identity == snap_forget_fence_identity && lease_id >= active_lease_watermark && mono_now <= expires_at_mono && item_tombstone_gen == 0` 全部成立时可（MAY）跃迁至 `VISIBLE_PUBLISHED`。任一谓词或权威新鲜度校验失败时，回填方必须（MUST）原子丢弃载荷并记录 `fill_gate_aborted_stale`。
 4. **原子栅栏推进**：任意 `Forget` 或 `Revoke` 必须（MUST）在同一线性化序中原子推进 `FenceTuple` 与 `active_lease_watermark`，彻底封堵 `T1 check -> T2 Forget/Revoke -> T3 insert`（CWE-367）毒化竞态。
 
 ## 3. 6 步安全重连状态机（`ReconnectSafetyStateMachine`）
@@ -75,10 +75,10 @@ document_metadata:
 
 ## 4. 加密磁盘溢出分区与四态查询返回
 
-1. **分区独立 DEK 与 AAD 绑定（`EncryptedDiskSpillPartitionContract`）**：磁盘溢出必须（MUST）按 `(tenant_id, principal_id, session_id)` 物理隔离分区，并配备独立内存驻留 256-bit `DEK_P` 与 RFC 8452 `AEAD_AES_256_GCM_SIV`。严禁（MUST NOT）明文落盘。AAD 必须（MUST）绑定 `(tenant_id, principal_id, session_id, cache_key, item_version, permission_epoch, forget_fence_gen)`。常量时间认证 Tag 验签通过前运行时严禁（MUST NOT）释放任何明文字节，且单个 `DEK_P` 必须（MUST）在 `<= 2^30` 条记录或 `24h` 内轮换。
+1. **分区独立 DEK 与 AAD 绑定（`EncryptedDiskSpillPartitionContract`）**：磁盘溢出必须（MUST）按 `(tenant_id, principal_id, session_id)` 物理隔离分区，并配备独立内存驻留 256-bit `DEK_P` 与 RFC 8452 `AEAD_AES_256_GCM_SIV`。严禁（MUST NOT）明文落盘。AAD 必须（MUST）绑定 `(tenant_id, principal_id, session_id, cache_key, item_version, permission_epoch_ref, perm_issuer, policy_domain, auth_scope, forget_fence_ref, forget_fence_generation, forget_fence_cursor, fence_target_scope)`。常量时间认证 Tag 验签通过前运行时严禁（MUST NOT）释放任何明文字节，且单个 `DEK_P` 必须（MUST）在 `<= 2^30` 条记录或 `24h` 内轮换。
 2. **Purge 级加密碎纸**：触发 `Forget` 或 `Revoke` 时，运行时必须（MUST）依次执行：原子推进 `FenceTuple` -> 同步 `volatile zeroize` 销毁 `DEK_P` -> 独立解密探针验证 `KeyDestroyed` -> 签发 `CryptoShredReceipt` -> 异步 `unlink`/TRIM（NIST SP 800-88 Rev. 2 Purge）。`CryptoShredReceipt` 与主存与持久化日志擦除回执、二级索引墓碑共同构成 `FORGET_VERIFIED_CLOSED` 三证闭环（`I-20`）。
 3. **强类型四态 `CacheLookupOutcome`**：
-   - `FreshHit(Entry)`：已授权、Tag 验签通过、已在读线性化边界完成权威 Owner D（`ForgetFence`）与 Owner I（`PermissionEpoch`）新鲜度校验（对齐 `05-memory-runtime/working-set-and-cache.md`，不单独依赖分片常驻 `FenceTuple`）且匹配经校验 `FenceTuple` 的有效条目；若无法确认权威新鲜度，运行时严禁（MUST NOT）返回 `FreshHit`，且必须（MUST）返回 `FenceUnavailableFailClosed` 或 `StaleEntry`。
+   - `FreshHit(Entry)`：已授权、Tag 验签通过、已在读线性化边界完成完整权威 Owner D `ForgetFence` 身份（`forget_fence_ref`、`forget_fence_generation`、`forget_fence_cursor`、`fence_target_scope`）与绑定 `perm_issuer`、`policy_domain`、`auth_scope` 的 Owner I `PermissionEpoch` 新鲜度校验（对齐 `05-memory-runtime/working-set-and-cache.md`，不单独依赖分片常驻 `FenceTuple`）且匹配经校验的绑定作用域 `FenceTuple` 的有效条目；若无法确认权威新鲜度或绑定关系，运行时严禁（MUST NOT）返回 `FreshHit`，且必须（MUST）返回 `FenceUnavailableFailClosed` 或 `StaleEntry`。
    - `CacheMiss`：**仅当** I 面与 D 面权威均可达且目标键确不存在时可（MAY）返回。
    - `StaleEntry { EpochMismatch | FenceMismatch | LeaseExpired | DekShredded }`：必须（MUST）触发同步驱逐/碎纸，且严禁（MUST NOT）降级改写为 `CacheMiss` 或提权为 `FreshHit`。
    - `FenceUnavailableFailClosed { IPlane | DPlane }`：I 面或 D 面权威不可达时必须（MUST）失败关闭返回。
