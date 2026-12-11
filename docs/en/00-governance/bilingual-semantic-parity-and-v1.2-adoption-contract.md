@@ -50,7 +50,7 @@ document_metadata:
     zh-CN: "docs/zh-CN/00-governance/bilingual-semantic-parity-and-v1.2-adoption-contract.md"
 ---
 - Source: [Normative source specification](../../../00-governance/bilingual-semantic-parity-and-v1.2-adoption-contract.md)
-- Source revision: 6fe496b5b4b157e7861e569b08d43f02fa232e6a
+- Source revision: ac5d805158001499c3329f3ab6f436399c6241b4
 # Bilingual Semantic Parity and `GOV-DOC-001` v1.2 Adoption Contract
 - Contract ID: GOV-BILINGUAL-PARITY-001
 - Version: 1.2.0

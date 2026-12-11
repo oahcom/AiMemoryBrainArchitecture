@@ -50,7 +50,7 @@ document_metadata:
     en: "docs/en/00-governance/bilingual-semantic-parity-and-v1.2-adoption-contract.md"
 ---
 - 源规范：[规范性原文](../../../00-governance/bilingual-semantic-parity-and-v1.2-adoption-contract.md)
-- 源版本: 6fe496b5b4b157e7861e569b08d43f02fa232e6a
+- 源版本: ac5d805158001499c3329f3ab6f436399c6241b4
 # 双语语义等价与 `GOV-DOC-001` v1.2 采纳契约
 
 - 契约 ID：GOV-BILINGUAL-PARITY-001
