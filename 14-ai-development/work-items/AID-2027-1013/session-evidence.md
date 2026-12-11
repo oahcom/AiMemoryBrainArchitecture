@@ -1,0 +1,90 @@
+---
+document_metadata:
+  domain: ai-development
+  role: work-record
+  steward: NOT_ASSIGNED
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: null
+      decision_date: null
+      approved_version: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference:
+        - "14-ai-development/work-items/AID-2027-1013/manifest.yaml"
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: null
+      last_verification_note: "Worker-session provenance record for PR #3949 (Closes #3948); not Owner approval or remote CI verdict."
+    usage_status: Active
+    modification_status: Modified
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: Non-Canonical
+    canonical_scope: "Informative worker-session provenance for PR #3949 (Closes #3948) and AID-2027-1013."
+    canonical_scope_id: "ai-development/AID-2027-1013-session-evidence"
+    canonical_scope_keywords:
+      - session-evidence
+    canonical_conflict_status: None
+    canonical_conflict_resolution: null
+    normative_status: Informative
+  bilingual_counterpart:
+    en: null
+    zh-CN: null
+---
+# Session Evidence
+
+## Work item
+
+AID-2027-1013 — PR #3949 (Closes `#3948`) for fast-track CI security and verdict binding: enforce `repo`/`pr_number`/`base_branch` verdict binding, emit `base_branch` in `owner_ack_validator.py`, load governed `session-ratchet.yaml` from trusted `base_sha`, eliminate `workflow_dispatch` command injection via `env:` inputs, and enforce `--fail-on-strict`.
+
+## Session role / use case
+
+AI-assisted Session Evidence provenance registration for PR `#3949` (`Closes #3948`), pinning all 6 changed CI/workflow/test files and blob SHAs, running local validators, and binding `AID-2027-1013` in Issue `#3948` and PR `#3949` metadata.
+
+## Session identity
+
+implementing_ai_session: c7b83e41-29a4-4f16-9d5e-8a3b4c5d3949
+
+## Actual AI input
+
+Captured verbatim in `14-ai-development/work-items/AID-2027-1013/prompt-v1.md` (SHA-256 `15a27e85c2dc2d845fe5f330ec2d541de4195cb9f71fab25bd1900af49a10de9`, 798 bytes, blob `31570ebf0f7be5c182fbc34da618ace4dfbda39a`).
+
+## AI-visible output
+
+- Base: `release/2026-12-12` @ `base_commit_sha` `6404a74845efdd87206e45c1b2ee5f7af72f5c15`.
+- Claim: `AID-2027-1013` claimed via `scripts/ci/claim_work_item.py` (A ref + B ledger projection) and bound to PR `#3949` (Closes `#3948`).
+- Pinned changed CI/workflow/test files (6 files):
+- `.github/workflows/fast-track-automerge.yml` (blob `5b16a72896b072c308420ca2563fb955359cba20`)
+- `.github/workflows/fast-track-train-verify.yml` (blob `3a9118ea0fdcb3a6c1e1b1faac75c159f0a83eb8`)
+- `scripts/ci/fast_track/owner_ack_validator.py` (blob `6f661fab67bca95e91c38b3feb1acb4d40e5b80a`)
+- `scripts/ci/fast_track/serial_automerge_engine.py` (blob `0cd591cd8cbed04fe39ed8a90e3f23e59b958404`)
+- `tests/ci/fast_track/test_owner_ack_validator_p1.py` (blob `5609b467d15b4fa0e244ebedb2879a36b1ed8c3b`)
+- `tests/ci/fast_track/test_serial_automerge_engine.py` (blob `729dee84a30c61c91eb6bad1c1045cfffdaec6aa`)
+- Work Item bundle: `14-ai-development/work-items/AID-2027-1013/{manifest.yaml,prompt-v1.md,session-evidence.md}` (zero `04-memory-compiler/`, zero `crates/**`, zero `INDEX.md` edits).
+
+## Verification boundary
+
+This Work Item covers the 6 PR path(s) and the 3 `AID-2027-1013` Work Item files (9 files total). It does not modify `04-memory-compiler/`, `crates/**`, or `14-ai-development/work-items/INDEX.md`.
+
+## Acceptance and authority
+
+Informative provenance record only. Does not constitute Product Owner or Architecture Governance approval, independent review, or merge authorization.
+
+## Final disposition
+
+- Effective timestamp: 2026-12-11T16:37:30Z
+- Related issue(s): `#3948` (`Closes #3948`)
+- Disposition: IMPLEMENTED for PR `#3949` (`Closes #3948`) and `AID-2027-1013` registration.
+- Reviewer identity: `NOT_ASSIGNED`.
+- Owner approval: `NOT_RECORDED`.
