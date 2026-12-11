@@ -1,0 +1,12 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261211T084756Z-pr3923-4b7669ff
+work_item_id: AID-2027-806
+actor: oahcom
+created_at: '2026-12-11T08:47:56Z'
+reason: 'Rollup PR #3923 absorbs closed predecessor PR claim (Track CH27)'
+related_pr: 3923
+claim_ref_sha: 20f4671ffe333200bac8830d44de21543e80f50e
+issue_number: 3559
+source_branch: arch/issue-3559-sec18-06-external-recipient-registry-onward-erasure
+repository: oahcom/AiMemoryBrainArchitecture
