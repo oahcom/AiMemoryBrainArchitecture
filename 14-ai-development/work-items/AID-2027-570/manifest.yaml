@@ -1,0 +1,118 @@
+work_item_id: AID-2027-570
+title: "SEC16-03 Memory Egress Taint-Flow Lattice & Exfiltration Barrier Contract (PR #3720)"
+class: DOC
+risk: UNASSESSED
+risk_rationale: >-
+  Pure-architecture Stage 1 documentation specification and 1-to-1 Work Item
+  registration (AID-2027-570) for PR #3720 (Issue #3486) targeting release/2026-12-10.
+  Does not modify runtime Rust code (crates/**), CI gates, 00-governance/,
+  or 14-ai-development/work-items/INDEX.md. No human Owner risk assessment is recorded.
+status: IN_PROGRESS
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: >-
+  User-authorized Track BN compliance and 1-to-1 Work Item registration for
+  PR #3720 (Issue #3486) targeting release/2026-12-10.
+
+date: "2026-12-10"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: release/2026-12-10
+pull_request: 3720
+
+scope:
+  objective: >-
+    Deliver pure-architecture Stage 1 normative contract and 1:1 EN/zh-CN
+    mirrors for Issue #3486, and bind PR #3720 1-to-1 to AID-2027-570 on
+    release/2026-12-10 with zero file overlap against in-flight OPEN PRs.
+  in_scope:
+    - "09-security-governance/memory-egress-taint-flow-and-exfiltration-barrier-contract.md"
+    - "docs/en/09-security-governance/memory-egress-taint-flow-and-exfiltration-barrier-contract.md"
+    - "docs/zh-CN/09-security-governance/memory-egress-taint-flow-and-exfiltration-barrier-contract.md"
+    - "14-ai-development/work-items/AID-2027-570/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-570/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-570/session-evidence.md"
+  out_of_scope:
+    - "Modifying crates/**, scripts/**, 00-governance/**, or historical-archive documents."
+    - "Modifying 14-ai-development/work-items/INDEX.md or unrelated files."
+    - "Unlocking or merging directly into main."
+  acceptance_criteria:
+    - "AID-2027-570 has a create-only A claim ref and origin/work-item-claims projection bound to PR #3720."
+    - "All 3 external documentation paths changed by PR #3720 are explicitly declared in manifest.yaml and pass scripts/ci/check_work_item_documentation_links.py with 0 violations."
+    - "PR #3720 targets release/2026-12-10 with 0 file overlap against all other OPEN PRs and Closes #3486 in the PR body."
+    - "All 6 required platform CI checks, Repository hygiene (hard gate), and Bilingual docs coverage pass on the frozen 40-char HEAD SHA."
+    - "Two independent cold-start 6-dimensional reviews achieve 0 P0 / 0 P1 APPROVE on the frozen HEAD SHA prior to posting AIMBA_REVIEW_EVIDENCE."
+
+evidence:
+  record: "14-ai-development/work-items/AID-2027-570/session-evidence.md"
+  prompt: "14-ai-development/work-items/AID-2027-570/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2027-570/session-evidence.md"
+  implementation: NOT_APPLICABLE
+
+documentation:
+  - path: "09-security-governance/memory-egress-taint-flow-and-exfiltration-barrier-contract.md"
+    relationship: design
+    blob_sha: "2b54e6ef30833d9db3a1920bc4f8312a2ca74bd2"
+  - path: "docs/en/09-security-governance/memory-egress-taint-flow-and-exfiltration-barrier-contract.md"
+    relationship: reference
+  - path: "docs/zh-CN/09-security-governance/memory-egress-taint-flow-and-exfiltration-barrier-contract.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-570/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-570/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-570/session-evidence.md"
+    relationship: evidence
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    Documentation-only Stage 1 pure-architecture contract (09-security-governance/memory-egress-taint-flow-and-exfiltration-barrier-contract.md plus EN/zh-CN
+    mirrors) and 3-file AID-2027-570 Work Item bundle for PR #3720 (Issue #3486).
+    No runtime or Rust code modified.
+  files_changed:
+    - "09-security-governance/memory-egress-taint-flow-and-exfiltration-barrier-contract.md"
+    - "docs/en/09-security-governance/memory-egress-taint-flow-and-exfiltration-barrier-contract.md"
+    - "docs/zh-CN/09-security-governance/memory-egress-taint-flow-and-exfiltration-barrier-contract.md"
+  tests:
+    - "python3 scripts/ci/check_work_item_manifest_schema.py"
+    - "python3 scripts/ci/check_work_item_documentation_links.py"
+    - "python3 scripts/ci/check_session_identity.py --preflight --base-ref origin/release/2026-12-10"
+    - "python3 scripts/ci/check_work_item_placeholders.py"
+    - "python3 scripts/ci/check_repository_hygiene.py"
+    - "python3 scripts/check_bilingual_docs.py"
+
+session_evidence:
+  - role: "Worker session for Stage 1 specification compliance and AID-2027-570 registration on PR #3720."
+    issue_refs:
+      - "#1865"
+    implementing_ai_session: NOT_AVAILABLE
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-570/prompt-v1.md"
+    executed_prompt_sha256: "3a0e31d22ad9e2f366b76d58da79fee3f8e505edd9bf7d95c769ac15e613b394"
+    executed_prompt_bytes: 1245
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-570/session-evidence.md"
+
+prompt_file: "14-ai-development/work-items/AID-2027-570/prompt-v1.md"
+prompt_sha256: "3a0e31d22ad9e2f366b76d58da79fee3f8e505edd9bf7d95c769ac15e613b394"
+prompt_bytes: 1245
+prompt_file_blob_sha: "76dd02e0a26df13444255a2db9dadbbdf8497a46"
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-570/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-570/prompt-v1.md"
+  blocker_reason: "Independent cold-start reviews and Owner acceptance are not claimed by this Work Item; no reviewer UUID or approval is fabricated."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
