@@ -50,13 +50,13 @@ document_metadata:
 # Memory Kind Boundaries, Candidate Rejection Disposition, and Consolidated Stage Contract (`CM16-01`)
 
 - Source: [Canonical root contract](../../../02-domain-model/memory-kind-boundaries-and-candidate-lifecycle-disposition-contract.md)
-- Source revision: 9ab30d63aa6a349ce5b4f7cc7e7035e60f9302fa
+- Source revision: 826936bfddc9493f09c22f650f85e2df3e33888a
 - Chinese counterpart: [记忆类别边界、候选拒收处置与整合派生阶段契约](../../zh-CN/02-domain-model/memory-kind-boundaries-and-candidate-lifecycle-disposition-contract.md)
 - Status: `Under-Review` / `Unverified` (Stage-1 Pure-Arch Contract for Issue `#3490` / `CM16-01`; binds to `I-04`, `I-05`, `I-06`, `I-12`, `I-14`, `I-23`, `I-24`; no `I-25`).
 
 ## 1. `MemoryKindRegistryContract` & `CandidateRejectionDispositionContract`
 
-- MUST freeze 5 core `memory_kind` values + regex `^ext\.(owner-[a-i])\.[a-z][a-z0-9-]{2,48}$` (`ERR_UNREGISTERED_MEMORY_KIND`); every kind MUST carry `execution_authority == DATA_ONLY_NON_EXECUTABLE` (`I-12`), `procedural-description` MUST carry `untrusted_memory_data:procedural-description` and MUST NEVER enter instruction slots, and `fact_promotion_policy == PROHIBITED` for `preference`/`procedural-description`/`goal`/`intent`/`plan` (`I-06`).
+- MUST freeze 5 core `memory_kind` values + regex `^ext\.(owner-[a-i])\.[a-z][a-z0-9-]{2,48}$` (`ERR_UNREGISTERED_MEMORY_KIND`); every kind MUST carry `execution_authority == DATA_ONLY_NON_EXECUTABLE` (`I-12`), `procedural-description` MUST carry `untrusted_memory_data:procedural-description` and MUST NOT enter instruction slots, and `fact_promotion_policy == PROHIBITED` for `preference`/`procedural-description`/`goal`/`intent`/`plan` (`I-06`).
 - Segregated `CandidateDispositionLedger` records rejected candidates with `recall_index_eligibility: "NEVER_INDEXED"`, `AUDIT_AND_FORENSICS_ONLY`, `retention_ttl_seconds <= 365d`, and `IMMUTABLE_RESUBMIT_AS_NEW_CANDIDATE` (forbidding `Candidate -> Archived`).
 
 ## 2. `ConsolidationStageContract` & Acceptance Gates (`GATE-CM16-01-01`..`06`)

@@ -55,7 +55,7 @@ document_metadata:
 ## 1. `MemoryKindRegistryContract`
 
 - **Frozen Core & Governed Extensions**: Freezes the 5 core `memory_kind` values (`preference`, `episodic`, `procedural-description`, `semantic`, `environment-state`) plus governed extensions matching `^ext\.(owner-[a-i])\.[a-z][a-z0-9-]{2,48}$`. Unregistered or malformed kinds MUST fail closed with `ERR_UNREGISTERED_MEMORY_KIND`.
-- **Non-Executable Data Ceiling (`I-12`)**: Every `memory_kind` MUST carry `execution_authority == DATA_ONLY_NON_EXECUTABLE`. Specifically, `procedural-description` MUST carry `compiler_envelope_tag: "untrusted_memory_data:procedural-description"` and MUST NEVER enter system or developer instruction slots.
+- **Non-Executable Data Ceiling (`I-12`)**: Every `memory_kind` MUST carry `execution_authority == DATA_ONLY_NON_EXECUTABLE`. Specifically, `procedural-description` MUST carry `compiler_envelope_tag: "untrusted_memory_data:procedural-description"` and MUST NOT enter system or developer instruction slots.
 - **Fact Promotion Prohibition (`I-06`)**: `fact_promotion_policy == PROHIBITED` for `preference`, `procedural-description`, and all `goal`/`intent`/`plan` extensions.
 
 ## 2. `CandidateRejectionDispositionContract`
