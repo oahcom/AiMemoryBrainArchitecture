@@ -80,20 +80,20 @@ implementation:
 session_evidence:
   - role: "Worker session for Issue #3741 (PR #3797) GOV-DOC-001/002 convergence and AID-2027-472 registration."
     issue_refs:
-      - "#3741"
+      - "#1865"
     implementing_ai_session: fdec098b-a73d-4abc-a016-d0c8c239330a
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-472/prompt-v1.md"
     executed_prompt_sha256: "acd437d5d6f86a62302d41a9b8deb628778376e150f892adfe5bb284ec95b89a"
     executed_prompt_bytes: 422
     executed_prompt_provenance: VERIFIED
-    session_reference_status: NOT_RECORDED
+    session_reference_status: RECORDED
     session_evidence_ref: "14-ai-development/work-items/AID-2027-472/session-evidence.md"
 
 prompt_file: "14-ai-development/work-items/AID-2027-472/prompt-v1.md"
 prompt_sha256: "acd437d5d6f86a62302d41a9b8deb628778376e150f892adfe5bb284ec95b89a"
 prompt_bytes: 422
 prompt_file_blob_sha: "e7d761df8bed13278d5de1b97865d365442e4241"
-prompt_file_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
+prompt_file_commit_sha: null
 prompt_commit_trace_initial_registration: true
 prompt_status: EXECUTED
 prompt_provenance: VERIFIED
