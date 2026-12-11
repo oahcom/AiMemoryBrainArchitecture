@@ -270,6 +270,59 @@ class DeclaredCheckContextsTest(unittest.TestCase):
         with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
             self.assertEqual(checker.main(REPO, real), 0)
 
+    def test_is_protected_branch_matches_main_and_release_glob(self):
+        self.assertTrue(checker.is_protected_branch("main"))
+        self.assertTrue(checker.is_protected_branch("release/2026-12-12"))
+        self.assertFalse(checker.is_protected_branch("feature/foo"))
+
+    def test_multi_branch_main_and_release_pass(self):
+        self.write(DOC, DOC_TEXT)
+        self.write(".github/workflows/gates.yml", WORKFLOW)
+        errors = io.StringIO()
+        with redirect_stdout(io.StringIO()), redirect_stderr(errors):
+            rc = checker.main(
+                self.root,
+                protection={
+                    "main": DECLARED,
+                    "release/2026-12-12": ["audit"],
+                },
+            )
+        self.assertEqual(rc, 0, errors.getvalue())
+        self.assertIn("across 2 branch(es)", errors.getvalue())
+
+    def test_release_branch_undocumented_context_is_violation(self):
+        self.write(DOC, DOC_TEXT)
+        self.write(".github/workflows/gates.yml", WORKFLOW)
+        errors = io.StringIO()
+        with redirect_stdout(io.StringIO()), redirect_stderr(errors):
+            rc = checker.main(
+                self.root,
+                protection={
+                    "main": DECLARED,
+                    "release/2026-12-12": DECLARED + ["Release Only Gate"],
+                },
+            )
+        self.assertEqual(rc, 1, errors.getvalue())
+        self.assertIn("release/2026-12-12 requires 'Release Only Gate'", errors.getvalue())
+
+    def test_release_branch_unreadable_fetch_is_incomplete(self):
+        self.write(DOC, DOC_TEXT)
+        self.write(".github/workflows/gates.yml", WORKFLOW)
+
+        def flaky_fetch(**kwargs):
+            if kwargs.get("branch") == "release/2026-12-12":
+                raise OSError("network timeout")
+            return list(DECLARED)
+
+        original = checker.fetch_protected_contexts
+        checker.fetch_protected_contexts = flaky_fetch
+        self.addCleanup(setattr, checker, "fetch_protected_contexts", original)
+        errors = io.StringIO()
+        with redirect_stdout(io.StringIO()), redirect_stderr(errors):
+            rc = checker.main(self.root, branches=["main", "release/2026-12-12"])
+        self.assertEqual(rc, 2, errors.getvalue())
+        self.assertIn("branches/release/2026-12-12", errors.getvalue())
+
 
 if __name__ == "__main__":
     unittest.main()

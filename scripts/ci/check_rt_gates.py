@@ -105,9 +105,21 @@ try:
 except ImportError:  # pragma: no cover
     from scripts.ci.libtest_stdout_parser import extract_passed_rust_cases
 
+try:
+    from rt_gates_provenance import (
+        UNKNOWN_COMMIT_SHA,
+        CommitShaResolutionError,
+        resolve_commit_sha_strict,
+    )
+except ImportError:  # pragma: no cover
+    from scripts.ci.rt_gates_provenance import (
+        UNKNOWN_COMMIT_SHA,
+        CommitShaResolutionError,
+        resolve_commit_sha_strict,
+    )
+
 
 REPORT_SCHEMA_VERSION = 2
-UNKNOWN_COMMIT_SHA = "UNKNOWN"
 
 
 EXPECTED_IDS = tuple(f"RT-{number:02d}" for number in range(1, 21))
@@ -1783,29 +1795,12 @@ def state_exit_code(results: list[dict[str, Any]]) -> int:
 
 
 def git_commit_sha(repo_root: Path) -> str:
-    """Return HEAD's SHA, or UNKNOWN when git cannot answer.
+    """Return HEAD's concrete 40-hex SHA; fail closed if git cannot answer.
 
-    An unreadable repository is reported as UNKNOWN. Fabricating a plausible
-    SHA would let a report claim a commit it never ran against.
+    UNKNOWN commit SHAs are strictly disallowed (#3328): a report without a
+    concrete 40-hex HEAD SHA must never be emitted.
     """
-    try:
-        completed = subprocess.run(
-            ["git", "rev-parse", "HEAD"],
-            cwd=str(repo_root),
-            capture_output=True,
-            text=True,
-            timeout=60,
-            check=False,
-        )
-    except (OSError, subprocess.SubprocessError):
-        return UNKNOWN_COMMIT_SHA
-
-    if completed.returncode != 0:
-        return UNKNOWN_COMMIT_SHA
-
-    sha = completed.stdout.strip()
-
-    return sha or UNKNOWN_COMMIT_SHA
+    return resolve_commit_sha_strict(repo_root)
 
 
 def build_report(
@@ -2476,10 +2471,15 @@ def main(argv: list[str] | None = None) -> int:
     exit_code = state_exit_code(results)
 
     if args.report is not None:
-        write_report(
-            args.report,
-            build_report(results, args.repo_root.resolve(), exit_code),
-        )
+        try:
+            report = build_report(results, args.repo_root.resolve(), exit_code)
+        except CommitShaResolutionError as exc:
+            print(
+                f"E_UNKNOWN_COMMIT_SHA: {exc}",
+                file=sys.stderr,
+            )
+            return EXIT_FILE_ERROR
+        write_report(args.report, report)
 
     return exit_code
 

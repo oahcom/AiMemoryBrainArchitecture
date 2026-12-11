@@ -31,6 +31,9 @@ import json
 import os
 import re
 import sys
+import argparse
+import fnmatch
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
@@ -41,6 +44,7 @@ WORKFLOWS = ".github/workflows"
 # The branch whose protection payload is the protected side of the comparison.
 REPO_SLUG = "oahcom/AiMemoryBrainArchitecture"
 BRANCH = "main"
+PROTECTED_BRANCH_PATTERNS = ("main", "release/*")
 TIMEOUT_SECONDS = 20
 DEFAULT_API = "https://api.github.com"
 
@@ -151,6 +155,26 @@ def produced_contexts(workflow_text: str) -> set[str]:
     return found
 
 
+def is_protected_branch(branch: str) -> bool:
+    """Return True when `branch` matches `main` or `release/*`."""
+    return any(fnmatch.fnmatchcase(branch, pattern) for pattern in PROTECTED_BRANCH_PATTERNS)
+
+
+def resolve_target_branches(branches: list[str] | None = None) -> list[str]:
+    """Resolve target branches to verify (supports `main` and `release/*`)."""
+    if branches:
+        deduped: list[str] = []
+        for name in branches:
+            cleaned = name.strip()
+            if cleaned and cleaned not in deduped:
+                deduped.append(cleaned)
+        return deduped or [BRANCH]
+    base_ref = (os.environ.get("GITHUB_BASE_REF") or "").strip()
+    if base_ref and base_ref != BRANCH and is_protected_branch(base_ref):
+        return [BRANCH, base_ref]
+    return [BRANCH]
+
+
 def fetch_protected_contexts(
     api: str | None = None,
     repo: str = REPO_SLUG,
@@ -163,8 +187,9 @@ def fetch_protected_contexts(
     INCOMPLETE; this function never returns a value it did not read.
     """
     base = api or os.environ.get("GITHUB_API_URL") or DEFAULT_API
+    encoded_branch = urllib.parse.quote(branch, safe="/")
     request = urllib.request.Request(
-        f"{base.rstrip('/')}/repos/{repo}/branches/{branch}",
+        f"{base.rstrip('/')}/repos/{repo}/branches/{encoded_branch}",
         headers={
             "Accept": "application/vnd.github+json",
             "User-Agent": "declared-check-contexts",
@@ -185,8 +210,68 @@ def fetch_protected_contexts(
     return contexts
 
 
-def main(root: Path | None = None, protection: list[str] | None = None) -> int:
-    """`protection` injects the protected side; None reads it from the platform."""
+def _validate_branch_protection(
+    branch: str,
+    branch_protection: object,
+    contexts: list[str],
+    produced: set[str],
+) -> int:
+    """Validate one branch's required contexts against declared and produced sets."""
+    if branch_protection is None:
+        print(
+            "::error::INCOMPLETE: input "
+            f"{REPO_SLUG}/branches/{branch}.protection.required_status_checks.contexts "
+            "returned None; the required set is unavailable",
+            file=sys.stderr,
+        )
+        return 2
+    if not isinstance(branch_protection, list) or not branch_protection:
+        print(
+            "::error::INCOMPLETE: input "
+            f"{REPO_SLUG}/branches/{branch}.protection.required_status_checks.contexts "
+            "is missing, empty, or not a list of required context strings",
+            file=sys.stderr,
+        )
+        return 2
+    if not all(isinstance(context, str) for context in branch_protection):
+        print(
+            "::error::INCOMPLETE: input "
+            f"{REPO_SLUG}/branches/{branch}.protection.required_status_checks.contexts "
+            "contains a non-string context",
+            file=sys.stderr,
+        )
+        return 2
+    required_not_declared = sorted(set(branch_protection) - set(contexts))
+    declared_not_produced = sorted(set(contexts) - produced)
+    print(
+        f"CONTEXT COUNTS ({branch}): declared={len(contexts)} "
+        f"required={len(branch_protection)} produced={len(produced)}",
+        file=sys.stderr,
+    )
+    violated = False
+    for context in required_not_declared:
+        print(
+            f"::error::{branch} requires {context!r}, but {DOC_PATH} does not "
+            "declare it",
+            file=sys.stderr,
+        )
+        violated = True
+    for context in declared_not_produced:
+        print(
+            f"::error::{DOC_PATH} declares required check context "
+            f"{context!r}, but no job in {WORKFLOWS} produces it",
+            file=sys.stderr,
+        )
+        violated = True
+    return 1 if violated else 0
+
+
+def main(
+    root: Path | None = None,
+    protection: list[str] | dict[str, list[str]] | None = None,
+    branches: list[str] | None = None,
+) -> int:
+    """`protection` injects the protected side (list for main, or {branch: list}); None reads platform."""
     root = Path(root or ".").resolve()
     doc = root / DOC_PATH
 
@@ -219,6 +304,67 @@ def main(root: Path | None = None, protection: list[str] | None = None) -> int:
     produced: set[str] = set()
     for path in workflow_files_found:
         produced |= produced_contexts(path.read_text(encoding="utf-8"))
+
+    # Multi-branch path (`main` + `release/*`) when dict protection or explicit
+    # non-default branches are requested.
+    if isinstance(protection, dict):
+        if not protection:
+            print(
+                "::error::INCOMPLETE: branch protection mapping is empty",
+                file=sys.stderr,
+            )
+            return 2
+        unproduced = [context for context in contexts if context not in produced]
+        if unproduced:
+            for context in unproduced:
+                print(
+                    f"::error::{DOC_PATH} declares required check context "
+                    f"{context!r}, but no job in {WORKFLOWS} produces it",
+                    file=sys.stderr,
+                )
+            return 1
+        duplicates = sorted({context for context in contexts if contexts.count(context) > 1})
+        if duplicates:
+            for context in duplicates:
+                print(
+                    f"::error::{DOC_PATH} declares required check context "
+                    f"{context!r} more than once",
+                    file=sys.stderr,
+                )
+            return 1
+        worst = 0
+        for branch_name, branch_contexts in protection.items():
+            rc = _validate_branch_protection(branch_name, branch_contexts, contexts, produced)
+            if rc == 2:
+                return 2
+            if rc == 1:
+                worst = 1
+        if worst:
+            print("DECLARED CHECK CONTEXTS: VIOLATION", file=sys.stderr)
+            return 1
+        print(
+            f"::notice::{len(contexts)} declared across {len(protection)} branch(es), all produced",
+            file=sys.stderr,
+        )
+        print("DECLARED CHECK CONTEXTS: PASS", file=sys.stderr)
+        return 0
+
+    target_branches = resolve_target_branches(branches)
+    if protection is None and target_branches != [BRANCH]:
+        fetched: dict[str, list[str]] = {}
+        for branch_name in target_branches:
+            try:
+                fetched[branch_name] = fetch_protected_contexts(branch=branch_name)
+            except Exception as error:  # noqa: BLE001 - every failure is INCOMPLETE
+                print(
+                    "::error::INCOMPLETE: input "
+                    f"{REPO_SLUG}/branches/{branch_name}.protection.required_status_checks.contexts "
+                    "could not be read: "
+                    f"{type(error).__name__}: {error}",
+                    file=sys.stderr,
+                )
+                return 2
+        return main(root=root, protection=fetched)
 
     # Read and validate the required side before classifying any local
     # declaration/workflow disagreement. If the platform input is unavailable,
@@ -335,5 +481,19 @@ def main(root: Path | None = None, protection: list[str] | None = None) -> int:
     return 0
 
 
+def _parse_cli(argv: list[str] | None = None) -> tuple[str | None, list[str] | None]:
+    parser = argparse.ArgumentParser(description="Verify required ⊆ declared ⊆ produced contexts.")
+    parser.add_argument("root", nargs="?", default=None, help="Repository root.")
+    parser.add_argument(
+        "--branch",
+        action="append",
+        dest="branches",
+        help="Protected branch to check (repeatable; supports main and release/*).",
+    )
+    args = parser.parse_args(argv)
+    return args.root, args.branches
+
+
 if __name__ == "__main__":
-    sys.exit(main(sys.argv[1] if len(sys.argv) > 1 else None))
+    cli_root, cli_branches = _parse_cli()
+    sys.exit(main(cli_root, branches=cli_branches))
