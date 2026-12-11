@@ -1,0 +1,12 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261211T084756Z-pr3897-cd5edcba
+work_item_id: AID-2027-863
+actor: oahcom
+created_at: '2026-12-11T08:47:56Z'
+reason: 'Rollup PR #3897 absorbs closed predecessor PR claim (Track CH27)'
+related_pr: 3897
+claim_ref_sha: 9e8e84ec0e92f93425ca55c3a37f5b1e94042a94
+issue_number: null
+source_branch: arch/cm18-05-context-delta-retention-hash-3660
+repository: oahcom/AiMemoryBrainArchitecture
