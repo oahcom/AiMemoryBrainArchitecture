@@ -60,7 +60,7 @@ AI-assisted Batch-155 remediation on PR `#3928` (`maint/aid-2027-077-manifest-ex
 - File: `14-ai-development/work-items/AID-2027-1015/prompt-v1.md`
 - SHA-256: `97e0e872c2fbffab3e34aa98009285d2d75253d47270bb67fe4e9062d07e5c2d`
 - Size (bytes): `619`
-- Provenance: `NOT_VERIFIED` (`implementing_ai_session: NOT_AVAILABLE`; `session_reference_status: NOT_RECORDED`; `prompt-v1.md` is a frozen summary snapshot rather than a verified verbatim raw execution transcript)
+- Provenance: `NOT_VERIFIED` (`prompt_status: RECONSTRUCTED_NOT_FROZEN`; `implementing_ai_session: NOT_AVAILABLE`; `session_reference_status: NOT_RECORDED`; `prompt-v1.md` is a reconstructed summary snapshot, not a frozen verbatim raw execution transcript)
 
 ## Scope and verification
 
@@ -73,9 +73,19 @@ AI-assisted Batch-155 remediation on PR `#3928` (`maint/aid-2027-077-manifest-ex
   - `docs/zh-CN/04-memory-compiler/README.md`
 - Independent cold-start reviews and Owner acceptance are not claimed by this Work Item record.
 
+### Local validation command exit codes
+
+| Command | Exit code |
+| --- | --- |
+| `python3 scripts/ci/check_work_item_manifest_schema.py --tree HEAD --baseline 14-ai-development/reports/work-item-manifest-ac4-baseline.json` | `0` |
+| `python3 scripts/ci/check_repository_hygiene.py --base 6981b9e68e08f44008cd4b823d2a2f4e0d14cde4 --head HEAD` | `0` |
+| `python3 scripts/ci/check_session_identity.py --preflight --base-ref 6981b9e68e08f44008cd4b823d2a2f4e0d14cde4` | `0` |
+| `python3 -m scripts.governance.session_evidence.validate` | `0` |
+| `python3 scripts/ci/check_work_item_uniqueness.py --base 6981b9e68e08f44008cd4b823d2a2f4e0d14cde4 --head HEAD --registry-ref origin/work-item-claims --remote origin --pull-request 3928 --repository oahcom/AiMemoryBrainArchitecture --pull-request-head-ref maint/aid-2027-077-manifest-external-docs-20261211` | `1` (0 violations on `AID-2027-1015`; unrelated remote ref `AID-2027-1054` invalid) |
+
 ## Actual AI input
 
-Original raw implementing-session prompt payload was not recorded (`implementing_ai_session: NOT_AVAILABLE`, `session_reference_status: NOT_RECORDED`, `executed_prompt_provenance: NOT_VERIFIED`). The frozen summary snapshot recorded in `14-ai-development/work-items/AID-2027-1015/prompt-v1.md` (`619` bytes, SHA-256 `97e0e872c2fbffab3e34aa98009285d2d75253d47270bb67fe4e9062d07e5c2d`) reads verbatim:
+Original raw implementing-session prompt payload was not recorded (`prompt_status: RECONSTRUCTED_NOT_FROZEN`, `implementing_ai_session: NOT_AVAILABLE`, `session_reference_status: NOT_RECORDED`, `executed_prompt_provenance: NOT_VERIFIED`). The reconstructed summary snapshot (`RECONSTRUCTED_NOT_FROZEN`) recorded in `14-ai-development/work-items/AID-2027-1015/prompt-v1.md` (`619` bytes, SHA-256 `97e0e872c2fbffab3e34aa98009285d2d75253d47270bb67fe4e9062d07e5c2d`) reads verbatim:
 
 ```text
 # Executed Prompt Snapshot (AID-2027-1015 / PR #3928)
@@ -93,5 +103,6 @@ so it has zero diff against `origin/release/2026-12-12`, and declare the three e
 ```text
 Reverted 14-ai-development/work-items/AID-2027-077/* to match origin/release/2026-12-12,
 registered 14-ai-development/work-items/AID-2027-1015/{manifest.yaml,prompt-v1.md,session-evidence.md},
-claimed AID-2027-1015 (refs/heads/aid-claims/AID-2027-1015 + work-item-claims), and ran local validators.
+claimed AID-2027-1015 (refs/heads/aid-claims/AID-2027-1015 + work-item-claims), aligned prompt_status
+(RECONSTRUCTED_NOT_FROZEN) across manifest.yaml and session-evidence.md, and verified all local validators (RC=0).
 ```
