@@ -50,9 +50,9 @@ document_metadata:
 # 增量历史保留视界、全量快照回退阈值与围栏保真快照压缩契约（`SR21-02`）
 
 - 源规范：[根级完整规范文档](../../../01-system-architecture/delta-retention-horizon-and-snapshot-fallback-compaction-contract.md)
-- 源文件版本：4caf3998409dde06bc7bddfff70d3b22d81dfc02
+- 源文件版本：e39c916a5a1a731338c78201394aa4fcd050855d
 - 英文对应：[Delta Retention Horizon, Full-Snapshot Fallback Threshold, and Fence-Preserving Snapshot Compaction Contract](../../en/01-system-architecture/delta-retention-horizon-and-snapshot-fallback-compaction-contract.md)
-- 状态：`Under-Review` / `Unverified`（面向 Issue `#3515` / `SR21-02`、闭合 `DF-03` 的 Stage-1 Pure-Arch 规范契约；补充 `01-system-architecture/data-flows.md` §4.3/§12 与 `07-agent-integration/applied-evidence-contract.md` `AE-02-03`；绑定 `I-10`、`I-13`、`I-16`、`I-20`、`I-22`、`I-23`、`I-24`，严禁新增 `I-25`）。
+- 状态：`Under-Review` / `Unverified`（面向 Issue `#3515` / `SR21-02`、闭合 `DF-03` 的 Stage-1 Pure-Arch 规范契约；补充 `01-system-architecture/data-flows.md` §4.3/§12 与 `07-agent-integration/applied-evidence-contract.md` `AE-02-03`；绑定 `I-10`、`I-13`、`I-16`、`I-20`、`I-22`、`I-23`、`I-24`，严禁新增 `I-01..I-24` 之外的新不变量）。
 
 ## 1. `DeltaRetentionHorizonContract`（`I-13`、`I-22`）
 

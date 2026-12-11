@@ -37,7 +37,7 @@ evidence:
 documentation:
   - path: 01-system-architecture/delta-retention-horizon-and-snapshot-fallback-compaction-contract.md
     relationship: design
-    blob_sha: "4caf3998409dde06bc7bddfff70d3b22d81dfc02"
+    blob_sha: "e39c916a5a1a731338c78201394aa4fcd050855d"
   - path: docs/en/01-system-architecture/delta-retention-horizon-and-snapshot-fallback-compaction-contract.md
     relationship: reference
   - path: docs/zh-CN/01-system-architecture/delta-retention-horizon-and-snapshot-fallback-compaction-contract.md

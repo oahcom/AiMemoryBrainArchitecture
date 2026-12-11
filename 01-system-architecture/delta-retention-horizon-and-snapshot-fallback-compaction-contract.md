@@ -50,7 +50,7 @@ document_metadata:
 # Delta Retention Horizon, Full-Snapshot Fallback Threshold, and Fence-Preserving Snapshot Compaction Contract (`SR21-02`)
 
 > **Status**: `Under-Review` / `Unverified` (Pure-Architecture Stage-1 Normative Contract for Issue `#3515` / `SR21-02`, closing `DF-03`)
-> **Authority & Boundaries**: Complements `01-system-architecture/data-flows.md` (§4.3 Reconnect, offline, and version mismatch, §12 Open questions `DF-03`) and `07-agent-integration/applied-evidence-contract.md` (`AE-02-03`) via deferred Stage-2 back-links for zero file collision. Strictly binds to `I-10`, `I-13`, `I-16`, `I-20`, `I-22`, `I-23`, `I-24`; does **not** introduce `I-25`.
+> **Authority & Boundaries**: Complements `01-system-architecture/data-flows.md` (§4.3 Reconnect, offline, and version mismatch, §12 Open questions `DF-03`) and `07-agent-integration/applied-evidence-contract.md` (`AE-02-03`) via deferred Stage-2 back-links for zero file collision. Strictly binds to `I-10`, `I-13`, `I-16`, `I-20`, `I-22`, `I-23`, `I-24`; does **not** introduce any new invariant beyond `I-01..I-24`.
 
 ## 1. `DeltaRetentionHorizonContract` (`I-13`, `I-22`)
 
