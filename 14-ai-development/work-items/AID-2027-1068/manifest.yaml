@@ -1,0 +1,88 @@
+work_item_id: AID-2027-1068
+title: 'docs(domain-model): define Entity identity status FSM and historical reference resolution contract (#1167)'
+class: DOC
+risk: LOW
+risk_rationale: 'Standalone pure domain-model architecture contract recording Owner Decision for Issue #1167 across 6 new files with 0 crates/** changes and 0 overlap with active OPEN PRs.'
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: Architecture Governance
+acceptance_authority: Product Owner
+attribution: 'Pure-architecture Entity identity status FSM and historical reference resolution contract for Issue #1167 (AID-2027-1068).'
+date: '2026-12-12'
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: release/2026-12-12
+base_commit_sha: 'c72d25639571977d978ce85e9683b10e2ee5b4bd'
+scope:
+  objective: 'Deliver standalone Entity identity status FSM and historical reference resolution contract (Issue #1167, Owner Decision applying D-1 to Entity) with full bilingual mirrors and AID-2027-1068 traceability.'
+  in_scope:
+    - '02-domain-model/entity-identity-status-fsm-and-historical-reference-contract.md'
+    - 'docs/en/02-domain-model/entity-identity-status-fsm-and-historical-reference-contract.md'
+    - 'docs/zh-CN/02-domain-model/entity-identity-status-fsm-and-historical-reference-contract.md'
+    - '14-ai-development/work-items/AID-2027-1068/manifest.yaml'
+    - '14-ai-development/work-items/AID-2027-1068/prompt-v1.md'
+    - '14-ai-development/work-items/AID-2027-1068/session-evidence.md'
+  out_of_scope:
+    - 'Modifying crates/**, 14-ai-development/work-items/INDEX.md, or any files touched by active OPEN PRs.'
+  acceptance_criteria:
+    - 'All 6 new paths pass check_bilingual_docs.py, check_repository_hygiene.py, check_work_item_documentation_links.py, and have 0 self-violations in check_document_management.py.'
+evidence:
+  record: '14-ai-development/work-items/AID-2027-1068/session-evidence.md'
+  prompt: '14-ai-development/work-items/AID-2027-1068/prompt-v1.md'
+  session: '14-ai-development/work-items/AID-2027-1068/session-evidence.md'
+  implementation: NOT_APPLICABLE
+documentation:
+  - path: '02-domain-model/entity-identity-status-fsm-and-historical-reference-contract.md'
+    relationship: design
+  - path: 'docs/en/02-domain-model/entity-identity-status-fsm-and-historical-reference-contract.md'
+    relationship: reference
+  - path: 'docs/zh-CN/02-domain-model/entity-identity-status-fsm-and-historical-reference-contract.md'
+    relationship: reference
+  - path: '14-ai-development/work-items/AID-2027-1068/manifest.yaml'
+    relationship: evidence
+  - path: '14-ai-development/work-items/AID-2027-1068/prompt-v1.md'
+    relationship: reference
+  - path: '14-ai-development/work-items/AID-2027-1068/session-evidence.md'
+    relationship: evidence
+implementation:
+  status: IMPLEMENTED
+  summary: 'Authored standalone Entity identity status FSM and historical reference resolution contract triplet (#1167) and AID-2027-1068 Work Item bundle.'
+  files_changed:
+    - '02-domain-model/entity-identity-status-fsm-and-historical-reference-contract.md'
+    - 'docs/en/02-domain-model/entity-identity-status-fsm-and-historical-reference-contract.md'
+    - 'docs/zh-CN/02-domain-model/entity-identity-status-fsm-and-historical-reference-contract.md'
+  tests:
+    - 'python3 scripts/check_bilingual_docs.py'
+    - 'python3 scripts/ci/check_repository_hygiene.py'
+    - 'python3 scripts/ci/check_work_item_documentation_links.py'
+session_evidence:
+  - role: 'Domain-model specification authoring session for Issue #1167 (AID-2027-1068).'
+    issue_refs:
+      - '#1167'
+    implementing_ai_session: 779aa16a-d172-426a-8000-202612120350
+    executed_prompt_snapshot_file: '14-ai-development/work-items/AID-2027-1068/prompt-v1.md'
+    executed_prompt_sha256: '5f1c2ec01393706443833f9bef5fee71af05242cbd445ccacc2f06f96c5e44c3'
+    executed_prompt_bytes: 931
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: '14-ai-development/work-items/AID-2027-1068/session-evidence.md'
+prompt_file: '14-ai-development/work-items/AID-2027-1068/prompt-v1.md'
+prompt_sha256: '5f1c2ec01393706443833f9bef5fee71af05242cbd445ccacc2f06f96c5e44c3'
+prompt_bytes: 931
+prompt_file_blob_sha: '3f3487bf7d8f9876e5bd78f3fdf438a096cac0f0'
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+review:
+  required: true
+  status: PENDING
+  implementation_identity: 779aa16a-d172-426a-8000-202612120350
+  reviewer_identity: Architecture Governance
+  evidence_refs:
+    - '14-ai-development/work-items/AID-2027-1068/session-evidence.md'
+    - '14-ai-development/work-items/AID-2027-1068/prompt-v1.md'
+  blocker_reason: 'Independent review and CI execution pending.'
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
