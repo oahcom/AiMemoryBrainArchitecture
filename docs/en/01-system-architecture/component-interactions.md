@@ -45,7 +45,7 @@ document_metadata:
 - Document ID: SYS-INTERACTIONS-001
 - Version: 1.0
 - Source: [Normative source specification](../../../01-system-architecture/component-interactions.md)
-- Source revision: c07b6db6a8251ecbb0636e7eac278d2bd4896719
+- Source revision: 4768abd8172c46124491f92a1f33fe6a4531714a
 - Chinese counterpart: [组件交互](../../zh-CN/01-system-architecture/component-interactions.md)
 - Status: DECIDED for authority and primary collaboration; CANDIDATE for orchestration patterns and call topology; OPEN for protocol details delegated to Session H
 

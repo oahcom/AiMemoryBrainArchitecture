@@ -55,7 +55,7 @@ document_metadata:
 - 版本：1.0
 - Owner：Session F — Memory Runtime
 - 源规范：[05-memory-runtime/runtime-overview.md](../../../05-memory-runtime/runtime-overview.md)
-- 源版本：c772671a0ccf75ad1355764786f12eb44d46d44e
+- 源版本：8e03bfc378484bf13934c65c299eace2a37e8a39
 - 对应英文：[Memory Runtime Overview](../../en/05-memory-runtime/runtime-overview.md)
 - 状态：权威/安全边界已 DECIDED；拓扑为 CANDIDATE；数值预算为 TO_VALIDATE
 - 基线：main at e443b23f8a179ad12c163722ad93bc646fd3a80a
