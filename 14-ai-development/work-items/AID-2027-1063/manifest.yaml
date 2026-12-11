@@ -1,0 +1,83 @@
+work_item_id: AID-2027-1063
+title: 'docs(governance): align AI-EXEC-001 EN Annex B L157 with F-006 seven-sections prompt structure (#991)'
+class: DOC
+risk: LOW
+risk_rationale: 'Single-line EN mirror parity alignment in docs/en/14-ai-development/AI-EXEC-001.md:157 matching L18 and ZH L152 (F-006); zero edits to crates/** or INDEX.md.'
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: Architecture Governance
+acceptance_authority: Product Owner
+attribution: '1-to-1 Work Item registration for Issue #991 targeting release/2026-12-12.'
+date: '2026-12-11'
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: release/2026-12-12
+base_commit_sha: "6981b9e68e08f44008cd4b823d2a2f4e0d14cde4"
+scope:
+  objective: 'Resolve Issue #991 by aligning docs/en/14-ai-development/AI-EXEC-001.md:157 with line 18 and 14-ai-development/AI-EXEC-001.md:152 (F-006).'
+  in_scope:
+    - docs/en/14-ai-development/AI-EXEC-001.md
+    - 14-ai-development/work-items/AID-2027-1063/manifest.yaml
+    - 14-ai-development/work-items/AID-2027-1063/prompt-v1.md
+    - 14-ai-development/work-items/AID-2027-1063/session-evidence.md
+  out_of_scope:
+    - Modifying crates/** or 14-ai-development/work-items/INDEX.md.
+    - Unlocking or merging directly into main.
+  acceptance_criteria:
+    - 'AID-2027-1063 has a create-only A claim ref and origin/work-item-claims projection for Issue #991.'
+    - 'docs/en/14-ai-development/AI-EXEC-001.md:157 aligns with L18 and ZH L152 and passes local CI gates.'
+evidence:
+  record: 14-ai-development/work-items/AID-2027-1063/session-evidence.md
+  prompt: 14-ai-development/work-items/AID-2027-1063/prompt-v1.md
+  session: 14-ai-development/work-items/AID-2027-1063/session-evidence.md
+  implementation: NOT_APPLICABLE
+documentation:
+  - path: docs/en/14-ai-development/AI-EXEC-001.md
+    relationship: reference
+    blob_sha: fa348ef56e0eb3aaa570c9f87dae859487205628
+  - path: 14-ai-development/work-items/AID-2027-1063/manifest.yaml
+    relationship: evidence
+  - path: 14-ai-development/work-items/AID-2027-1063/prompt-v1.md
+    relationship: reference
+  - path: 14-ai-development/work-items/AID-2027-1063/session-evidence.md
+    relationship: evidence
+implementation:
+  status: IMPLEMENTED
+  summary: 'Single-line alignment of docs/en/14-ai-development/AI-EXEC-001.md:157 with F-006 seven-sections prompt structure plus AID-2027-1063 bundle.'
+  files_changed:
+    - docs/en/14-ai-development/AI-EXEC-001.md
+  tests:
+    - python3 scripts/ci/check_repository_hygiene.py --base 6981b9e68e08f44008cd4b823d2a2f4e0d14cde4 --head HEAD
+    - python3 scripts/ci/check_work_item_registry.py --tree HEAD --mode required
+    - python3 scripts/ci/check_session_identity.py --preflight --base-ref 6981b9e68e08f44008cd4b823d2a2f4e0d14cde4
+    - python3 scripts/check_bilingual_docs.py
+session_evidence:
+  - role: 'Worker session for Issue #991 and AID-2027-1063 registration.'
+    issue_refs:
+      - '#991'
+    implementing_ai_session: NOT_AVAILABLE
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-1063/prompt-v1.md
+    executed_prompt_sha256: 94337607d17f2e63a89cdfbfd9e7ac393ac66e24effc94a2154e6864c9662ccd
+    executed_prompt_bytes: 441
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: 14-ai-development/work-items/AID-2027-1063/session-evidence.md
+prompt_file: 14-ai-development/work-items/AID-2027-1063/prompt-v1.md
+prompt_sha256: 94337607d17f2e63a89cdfbfd9e7ac393ac66e24effc94a2154e6864c9662ccd
+prompt_bytes: 441
+prompt_file_blob_sha: 5eebae5ac761b5f8d031c811dcebdeefa3876e78
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-1063/session-evidence.md"
+  blocker_reason: "Independent cold-start reviews and Owner acceptance are tracked separately."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
