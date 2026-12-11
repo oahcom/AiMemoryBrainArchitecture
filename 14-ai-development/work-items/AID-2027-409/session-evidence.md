@@ -51,7 +51,7 @@ AID-2027-409 — PR `#3350` (Issue `#3119` Split 2/3: Layer-04 idempotency names
 ## Session role / use case
 AI-assisted Layer-04 contract convergence onto `origin/release/2026-12-11`, `AID-2027-409` Work Item registration, and review-blocker remediation (normative authority alignment, dangling companion link removal, payload-digest field inventory, and exact 6-file scope reconciliation).
 ## Session identity
-- Effective timestamp: 2026-12-11T03:48:22Z
+- Effective timestamp: 2026-12-11T06:20:00Z
 implementing_ai_session: NOT_EXPOSED_BY_PLATFORM
 - `session_reference_status`: `NOT_RECORDED`.
 - Platform runtime note: original Gemini remediation session identifier `gemini-c_bbf754b3b063a782` (recorded as informative note because `check_session_identity.py` requires UUID v4/v8, `conv_`, or `ses_` for `RECORDED`).
