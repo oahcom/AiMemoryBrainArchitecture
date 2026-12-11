@@ -54,7 +54,7 @@ document_metadata:
 - **核心字段**：
   - `attested_producer_id`：单一 SAN 的 SPIFFE URI，严格由 **Owner H** 传输层 mTLS/DPoP 握手提取，严禁采信请求 payload。
   - `proof_mechanism ∈ {MTLS_X509_SVID, DPOP_BOUND_TOKEN, ATTESTED_LOCAL_IPC_PEER}`、`credential_thumbprint`（SHA-256）、`attested_tenant_id`、`attested_project_id`、`attested_actor_ref`、`effective_scope_digest`、`binding_verified_at_ms`、`producer_cert_max_ttl_secs [TO_VALIDATE]`（`I-22`）。
-  - `payload_claim_verification ∈ {EXACT_MATCH, MISMATCH_REJECTED, UNVERIFIABLE_REJECTED}`：传输层证明与 payload 声明不一致MUST Fail-Closed 拒收，严禁静默覆盖（防 `CVE-2026-15583` 类混淆代理攻击）。
+  - `payload_claim_verification ∈ {EXACT_MATCH, MISMATCH_REJECTED, UNVERIFIABLE_REJECTED}`：传输层证明与 payload 声明不一致 MUST Fail-Closed 拒收，严禁静默覆盖（防 `CVE-2026-15583` 类混淆代理攻击）。
 - **Fail-Closed 错误码**：`ERR_PRODUCER_ATTESTATION_MISSING`、`ERR_PRODUCER_MULTI_SAN_AMBIGUOUS`、`ERR_PRODUCER_CLAIM_MISMATCH`、`ERR_PRODUCER_CERT_TTL_EXCEEDED`、`ERR_PRODUCER_PROOF_STALE_HOP`。
 
 ## 2. `EnvironmentIsolationBinding`（`INT-P1-04`）
