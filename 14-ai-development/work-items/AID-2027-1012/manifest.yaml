@@ -1,0 +1,134 @@
+work_item_id: AID-2027-1012
+title: "docs(03-memory-brain): align fence_generation, ForgetOperation 8-state enum, and ForgetFenceCursor (#3947)"
+class: DOC
+risk: UNASSESSED
+risk_rationale: "Pure-Arch normative specification consistency fix and Session Evidence provenance bundle for PR #3950 (Closes #3947; legacy umbrella #1867); zero Rust/CI changes."
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: "User-authorized AI-assisted authoring of PR #3950 specification consistency fix and AID-2027-1012 provenance bundle."
+date: "2026-12-11"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: release/2026-12-11
+base_commit_sha: "5a90c237461a029f376342a98040eaf6b5ee104d"
+pull_request: 3950
+scope:
+  objective: "Deliver Pure-Arch normative specification consistency fix for PR #3950 (Closes #3947; legacy umbrella #1867) with 1-to-1 Work Item AID-2027-1012 Session Evidence."
+  in_scope:
+    - "03-memory-brain/forget-fence-operation-and-publication-gate.md"
+    - "03-memory-brain/memory-lifecycle-manager.md"
+    - "docs/en/03-memory-brain/forget-fence-operation-and-publication-gate-part1.md"
+    - "docs/en/03-memory-brain/forget-fence-operation-and-publication-gate-part2.md"
+    - "docs/en/03-memory-brain/forget-fence-operation-and-publication-gate-part3.md"
+    - "docs/en/03-memory-brain/forget-fence-operation-and-publication-gate-part4.md"
+    - "docs/en/03-memory-brain/forget-fence-operation-and-publication-gate.md"
+    - "docs/en/03-memory-brain/memory-lifecycle-manager.md"
+    - "docs/zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate-part1.md"
+    - "docs/zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate-part2.md"
+    - "docs/zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate-part3.md"
+    - "docs/zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate-part4.md"
+    - "docs/zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate.md"
+    - "docs/zh-CN/03-memory-brain/memory-lifecycle-manager.md"
+    - "14-ai-development/work-items/AID-2027-1012/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-1012/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-1012/session-evidence.md"
+  out_of_scope:
+    - "Modifying crates/**, CI scripts, or 14-ai-development/work-items/INDEX.md."
+    - "Adding new invariants beyond I-01..I-24."
+  acceptance_criteria:
+    - "1:1:1 EN/ZH mirror alignment preserved; AID-2027-1012 claimed and bound to PR #3950; local session_evidence and structural validators EXIT=0."
+evidence:
+  record: "14-ai-development/work-items/AID-2027-1012/session-evidence.md"
+  prompt: "14-ai-development/work-items/AID-2027-1012/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2027-1012/session-evidence.md"
+  implementation: NOT_APPLICABLE
+documentation:
+  - path: "03-memory-brain/forget-fence-operation-and-publication-gate.md"
+    relationship: design
+    blob_sha: "ae13901b8906f19fb42bb7cdfeb1fe6476be52d9"
+  - path: "03-memory-brain/memory-lifecycle-manager.md"
+    relationship: design
+    blob_sha: "cef63deb05ae8a0baa4a214fddfb13a403577733"
+  - path: "docs/en/03-memory-brain/forget-fence-operation-and-publication-gate-part1.md"
+    relationship: reference
+    blob_sha: "59296947caf42a0b7e9a9f583cca1b8a0cc4220d"
+  - path: "docs/en/03-memory-brain/forget-fence-operation-and-publication-gate-part2.md"
+    relationship: reference
+    blob_sha: "d4aede15e481dcc3256cad8ae3a32fdb5cd11879"
+  - path: "docs/en/03-memory-brain/forget-fence-operation-and-publication-gate-part3.md"
+    relationship: reference
+    blob_sha: "30a38eb1bbbb55aa5d35b6602e37fc863b65b24b"
+  - path: "docs/en/03-memory-brain/forget-fence-operation-and-publication-gate-part4.md"
+    relationship: reference
+    blob_sha: "1336951e273edb38cd41368e7ae21565dc061666"
+  - path: "docs/en/03-memory-brain/forget-fence-operation-and-publication-gate.md"
+    relationship: reference
+    blob_sha: "c220adcda7e9d51e0f0a49a3c107f3e68a108c73"
+  - path: "docs/en/03-memory-brain/memory-lifecycle-manager.md"
+    relationship: reference
+    blob_sha: "657d7237263b2f2b198ca46f95860f70f7d565f7"
+  - path: "docs/zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate-part1.md"
+    relationship: reference
+    blob_sha: "c4fb062c9f50fd06bbf024357b71af6f290510cd"
+  - path: "docs/zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate-part2.md"
+    relationship: reference
+    blob_sha: "b3807ac6f89a324d7c68b3e6cbffc300052ca01b"
+  - path: "docs/zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate-part3.md"
+    relationship: reference
+    blob_sha: "c2a1d059d8cc825ee6acfc9071fd46f808cdd813"
+  - path: "docs/zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate-part4.md"
+    relationship: reference
+    blob_sha: "e638d8d35de30adaa56d238c1a6cf2ddd77c071d"
+  - path: "docs/zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate.md"
+    relationship: reference
+    blob_sha: "aabd45d8270687b43f637d597b9602d22dabb097"
+  - path: "docs/zh-CN/03-memory-brain/memory-lifecycle-manager.md"
+    relationship: reference
+    blob_sha: "2e8913361d40bda306be0d2a5a31a78905ef3b0a"
+  - path: "14-ai-development/work-items/AID-2027-1012/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-1012/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-1012/session-evidence.md"
+    relationship: evidence
+implementation:
+  status: NOT_APPLICABLE
+  summary: "Pure architecture specification PR; no Rust code or runtime behavior changes."
+  files_changed: []
+  tests:
+    - "python3 -m scripts.governance.session_evidence.validate"
+    - "python3 scripts/check_document_management.py --require-changed origin/release/2026-12-11"
+    - "python3 scripts/check_bilingual_docs.py"
+session_evidence:
+  - role: "Worker session for PR #3950 (Closes #3947; legacy umbrella #1867) AID-2027-1012 provenance registration."
+    issue_refs:
+      - "#1867"
+    implementing_ai_session: "70aed7e5-8f40-4e73-b916-28f7c3332cf4"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-1012/prompt-v1.md"
+    executed_prompt_sha256: "20618e93493c4d45c35919c9ac4ea96165d1f5d9fa9e65e6aa284c9ad86faffe"
+    executed_prompt_bytes: 662
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-1012/session-evidence.md"
+prompt_file: "14-ai-development/work-items/AID-2027-1012/prompt-v1.md"
+prompt_sha256: "20618e93493c4d45c35919c9ac4ea96165d1f5d9fa9e65e6aa284c9ad86faffe"
+prompt_bytes: 662
+prompt_file_blob_sha: "72b47bb089c2aa30ff23cebe5e6c2a145c680da8"
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "70aed7e5-8f40-4e73-b916-28f7c3332cf4"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-1012/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-1012/prompt-v1.md"
+  blocker_reason: "Remote CI completion and Owner acceptance remain pending."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
