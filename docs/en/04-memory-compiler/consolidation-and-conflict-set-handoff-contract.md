@@ -38,7 +38,7 @@ document_metadata:
     zh-CN: "docs/zh-CN/04-memory-compiler/consolidation-and-conflict-set-handoff-contract.md"
 ---
 - Source: [`04-memory-compiler/consolidation-and-conflict-set-handoff-contract.md`](../../../04-memory-compiler/consolidation-and-conflict-set-handoff-contract.md)
-- Source revision: 87c892b2d6fb6500b05bfa42c5444cf274493d8c
+- Source revision: e0db343252a50d1f376c55c62bff5d312beb8c4c
 
 # Compiler Consolidation Candidate Synthesis, Neutral `ConflictSet` Handoff & 4-Checkpoint `I-20` Gate Contract (`CM17-04`)
 
@@ -68,9 +68,9 @@ document_metadata:
 - **4-Checkpoint `I-20` ForgetFence & Owner D Barrier Linearization**: Mandatory fence verification at:
   1. `WINDOW_OPEN`: verify `d_forget_fence_cursor` and acquire Owner D `ProducerWorkItem` admission before reading window inputs.
   2. `PRE_CLUSTER`: re-verify `d_forget_fence_cursor` immediately before candidate clustering.
-  3. `PRE_SYNTHESIS_COMMIT`: atomically verify `ForgetFence` and `RegisterDerivedDependency` against Owner D's Producer Barrier before staging synthesis outputs.
-  4. `PRE_D_HANDOFF`: pass Owner D's final Publication/Handoff Gate linearizable with `InstallForgetFence` before `CandidateConflictProposal` visibility.
-  Any fence hit (`FORGET_FENCE_HIT`), `UNKNOWN`/`UNAVAILABLE` fence authority (`FORGET_FENCE_AUTHORITY_UNKNOWN`), closed D-side barrier (`PRODUCER_BARRIER_CLOSED`), or unverified dependency registration (`DEPENDENCY_REGISTRATION_FAILED`) MUST fail closed and execute `ABORT_IMMEDIATELY_AND_STRIP_AFFECTED_CANDIDATES` with zero forgotten-content echo in logs, summaries, or proposals. These failure codes map directly to Owner D's canonical dispositions: `FORGET_FENCE_HIT` -> `FORGOTTEN_TOMBSTONE`, `PRODUCER_BARRIER_CLOSED` / `DEPENDENCY_REGISTRATION_FAILED` -> `SUPPRESSED_NO_PUBLICATION`, and `FORGET_FENCE_AUTHORITY_UNKNOWN` -> `AUTHORITY_UNAVAILABLE_FAIL_CLOSED`.
+  3. `PRE_SYNTHESIS_COMMIT`: stage immutable synthesis outputs privately first, then verify `ForgetFence` and call/resolve `RegisterDerivedDependency` with Owner D before any visibility transition (staged outputs remain strictly private until `PublishDerivedIfFenceCurrent` commits visibility).
+  4. `PRE_D_HANDOFF`: re-verify `ForgetFence` and pass Owner D's `PublishDerivedIfFenceCurrent` final Publication/Handoff Gate linearizable with `InstallForgetFence` before `CandidateConflictProposal` visibility.
+  Any fence hit (`FORGET_FENCE_HIT`), `UNKNOWN`/`UNAVAILABLE` fence authority (`FORGET_FENCE_AUTHORITY_UNKNOWN`), closed D-side barrier (`PRODUCER_BARRIER_CLOSED`), or unverified dependency registration (`DEPENDENCY_REGISTRATION_FAILED`) MUST fail closed and execute `ABORT_IMMEDIATELY_AND_STRIP_AFFECTED_CANDIDATES` with zero forgotten-content echo in logs, summaries, or proposals. Disposition mapping strictly distinguishes Phase-1 Event Store ingress rejection outcomes from Owner D's canonical E-to-D terminal disposition vocabulary (`compiler-state-and-producer-admission.md` §C): `FORGOTTEN_TOMBSTONE` is exclusively the Event Store ingress rejection outcome (`phase-1-event-store-contract.md`), whereas on the E-to-D `CompleteProducerWork` boundary durable `FORGET_FENCE_HIT`, `PRODUCER_BARRIER_CLOSED`, or `DEPENDENCY_REGISTRATION_FAILED` outcomes map to `SUPPRESSED_NO_PUBLICATION` (or `CANCELLED_NO_OUTPUT` when durably cancelled with zero outputs), and transient `FORGET_FENCE_AUTHORITY_UNKNOWN` remains nonterminal `FAILED_PARKED` (fail-closed, zero publication, never closing Owner D's barrier) until authoritative fence verification succeeds or durable denial resolves it to `SUPPRESSED_NO_PUBLICATION`.
 - **Idempotency & Window Replay Rules (`I-16`, `I-22`)**:
   - Deterministic `idempotency_key` and `consolidation_candidate_id` MUST be computed via `RFC8785-JCS+SHA256` over `(scope_id, window_id, canonical_sorted(source_episodic_candidate_refs[]), input_episodes_digest, clustering_policy_version, schema_version)`.
   - Inputs MUST be sorted lexicographically by `(source_event_ts, episodic_candidate_id)` before hashing or clustering so replay ordering never alters candidate IDs.
