@@ -2,20 +2,20 @@ work_item_id: AID-2027-559
 title: "Pre-governance AID bundle for PR #3606 (Issue #3440)"
 class: DOC
 risk: UNASSESSED
-risk_rationale: "Documentation-only Pure-Arch normative contract (root + EN/zh-CN mirrors) and 1-to-1 Work Item registration (AID-2027-559) for PR #3606 (Issue #3440); zero edits to crates/**, INDEX.md, or main."
+risk_rationale: "Documentation-only Pure-Arch normative contract (root + EN/zh-CN mirrors) and 1-to-1 Work Item registration (AID-2027-559) for PR #3606 (Issue #3440)."
 status: IN_PROGRESS
 id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: NOT_ASSIGNED
 acceptance_authority: NOT_ASSIGNED
-attribution: "Pre-governance AID-* 3-piece bundle backfill for zero-overlap PR #3606 (Issue #3440), initially registered on release/2026-12-10 and aligned onto release/2026-12-11."
+attribution: "Pre-governance AID-* 3-piece bundle backfill for zero-overlap PR #3606 (Issue #3440) targeting release/2026-12-11."
 date: "2026-12-10"
 repository: oahcom/AiMemoryBrainArchitecture
 pull_request: 3606
 base_branch: release/2026-12-11
-base_commit_sha: "1f8951c616543f016acb9291eaf81462b4ef7876"
+base_commit_sha: "b469602acc90fcf0d2a78b3ac8b3c7c5539f08e2"
 scope:
-  objective: "Sync PR #3606 onto latest origin/release/2026-12-11 and register 1-to-1 Work Item AID-2027-559 covering all 3 changed documentation files."
+  objective: "Sync PR #3606 onto release/2026-12-11 and register 1-to-1 Work Item AID-2027-559 covering all 3 changed documentation files."
   in_scope:
     - "03-memory-brain/index-watermark-contiguity-and-consumer-conformance-contract.md"
     - "docs/en/03-memory-brain/index-watermark-contiguity-and-consumer-conformance-contract.md"
@@ -28,16 +28,34 @@ scope:
     - "Claiming independent cold-start review, Owner approval, or merging."
   acceptance_criteria:
     - "AID-2027-559 has a create-only A claim ref, schema_version 2 PR_BOUND event, and origin/work-item-claims projection bound to PR #3606."
-    - "All 3 documentation paths changed by PR #3606 are declared in manifest.yaml and pass all local governance validators with 0 new violations."
+    - "All 3 documentation paths changed by PR #3606 pass all local governance validators with 0 new violations."
 evidence:
   record: "14-ai-development/work-items/AID-2027-559/session-evidence.md"
   prompt: "14-ai-development/work-items/AID-2027-559/prompt-v1.md"
   session: "14-ai-development/work-items/AID-2027-559/session-evidence.md"
   implementation: NOT_APPLICABLE
+evidence_tiering:
+  repository: "oahcom/AiMemoryBrainArchitecture"
+  change_class: DOC_NORMATIVE
+  review_level: R1
+  evidence_level: "1"
+  assessed_by: NOT_ASSIGNED
+  assessed_at: ""
+  rationale: "Documentation-only Pure-Arch normative contract (root + EN/zh-CN mirrors) for PR #3606 (Issue #3440); zero edits to crates/** or scripts/**."
+  base_head: "88ec0983d2d39b085fe346dda07566c610d26a84"
+  classification_basis: "DOC_NORMATIVE Level-1 documentation-only change boundary"
+  classification_confirmed_by: NOT_ASSIGNED
+  classification_record: ""
+  downgrade_justification: ""
+  downgrade_confirmed_by: ""
+  downgrade_confirmation_record: ""
+  escalation_target: ""
+  checker_result: NOT_RUN
+  declaration_path: "evidence-declaration.yaml"
 documentation:
   - path: "03-memory-brain/index-watermark-contiguity-and-consumer-conformance-contract.md"
     relationship: design
-    blob_sha: "f5dfe0d1f184e2f93bdf7a6fc25df47e1fddb027"
+    blob_sha: "a84a64bac286893130e26c727e682ba1b108b6d3"
   - path: "docs/en/03-memory-brain/index-watermark-contiguity-and-consumer-conformance-contract.md"
     relationship: reference
   - path: "docs/zh-CN/03-memory-brain/index-watermark-contiguity-and-consumer-conformance-contract.md"
@@ -52,14 +70,14 @@ implementation:
   tests:
     - "python3 scripts/ci/check_work_item_manifest_schema.py --workspace"
     - "python3 scripts/ci/check_work_item_documentation_links.py"
-    - "python3 scripts/ci/check_session_identity.py --preflight --base-ref 1f8951c616543f016acb9291eaf81462b4ef7876"
+    - "python3 scripts/ci/check_session_identity.py --preflight --base-ref 88ec0983d2d39b085fe346dda07566c610d26a84"
     - "python3 scripts/ci/check_work_item_placeholders.py"
-    - "python3 scripts/ci/check_repository_hygiene.py --base 1f8951c616543f016acb9291eaf81462b4ef7876 --head HEAD"
+    - "python3 scripts/ci/check_repository_hygiene.py --base 88ec0983d2d39b085fe346dda07566c610d26a84 --head HEAD"
     - "python3 scripts/check_bilingual_docs.py"
     - "python3 scripts/check_source_revision_pointers.py"
     - "python3 scripts/ci/check_line_endings.py"
 session_evidence:
-  - role: "Pre-governance initial Work Item registration (2026-12-10 on release/2026-12-10) and subsequent 2026-12-11 release-branch alignment + P1-01 remediation for PR #3606 (Refs #3440)."
+  - role: "Pre-governance Work Item backfill session for PR #3606 (Issue #3440)."
     issue_refs:
       - "#1867"
     implementing_ai_session: NOT_AVAILABLE

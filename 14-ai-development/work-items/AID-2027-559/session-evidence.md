@@ -44,23 +44,12 @@ AID-2027-559 — Pre-governance 1-to-1 Work Item registration and bundle backfil
 AI-assisted pre-governance remediation: sync PR #3606 onto `origin/release/2026-12-11`, claim `AID-2027-559` via `scripts/ci/claim_work_item.py`, author the compliant 3-file Work Item bundle, and verify all local governance gates. Does not claim independent review, Owner ratification, or `AIMBA_REVIEW_EVIDENCE`.
 
 ## Session identity
-implementing_ai_session: NOT_AVAILABLE
-
-Neither the original PR branch nor this backfill runtime exposed a verified ChatGPT conversation UUID for PR #3606; no unrelated session UUID is substituted.
-
+implementing_ai_session: NOT_AVAILABLE (no verified ChatGPT UUID exposed).
 ## Actual AI input
-The exact initial pre-governance backfill task prompt (executed on `2026-12-10` when `release/2026-12-10` was the active release branch and `Closes #3440` was requested) is archived verbatim in `14-ai-development/work-items/AID-2027-559/prompt-v1.md` (SHA-256 `94444bf8f9eab1d9d27281294275e5069e89533286a099c742a698ff42e7ae88`, 1335 bytes).
-
-## Provenance & Release-Branch Alignment Note
-- `prompt-v1.md` is preserved verbatim without modification as the immutable historical registration prompt from `2026-12-10` (explaining its `release/2026-12-10` and `Closes #3440` wording, as well as the `2026-12-10` `PR_BOUND` claim event).
-- On `2026-12-11`, PR `#3606` was rebased onto the active daily release branch `origin/release/2026-12-11` (`1f8951c616543f016acb9291eaf81462b4ef7876`), aligned to `Refs #3440` in the PR body per release-train non-closing policy until final acceptance, and updated in §2.1 & `GATE-SR-WMK-02` to specify the `Owner D`-signed `CommittedNoOpCoverageCredential` verification contract (`f5dfe0d1f184e2f93bdf7a6fc25df47e1fddb027`).
-
+Archived in `14-ai-development/work-items/AID-2027-559/prompt-v1.md` (SHA-256 `94444bf8f9eab1d9d27281294275e5069e89533286a099c742a698ff42e7ae88`, 1335 bytes).
 ## AI-visible output
-- Synced PR #3606 onto `origin/release/2026-12-11` (`1f8951c616543f016acb9291eaf81462b4ef7876`, `behind_by == 0`), pinning root spec blob `f5dfe0d1f184e2f93bdf7a6fc25df47e1fddb027` across EN/ZH mirrors and `manifest.yaml`.
+- Synced PR #3606 onto `origin/release/2026-12-11` (`88ec0983d2d39b085fe346dda07566c610d26a84`), pinning root spec blob `a84a64bac286893130e26c727e682ba1b108b6d3` across EN/ZH mirrors and `manifest.yaml`.
 - Claimed `AID-2027-559` atomically (`refs/heads/aid-claims/AID-2027-559`, `PR_BOUND` event ref) with 0 changes to `crates/**`, `14-ai-development/work-items/INDEX.md`, or `main`.
 
-## Verification boundary
-Six files total: the 3 Pure-Arch documentation files of PR #3606 plus the 3 `AID-2027-559` Work Item files.
-
-## Acceptance and authority / final disposition
-Informative provenance record only: IMPLEMENTED for pre-governance `AID-2027-559` Work Item registration; reviewer identity `NOT_ASSIGNED`; Owner approval `PENDING`.
+## Verification boundary & disposition
+6 files (3 Pure-Arch docs + 3 `AID-2027-559` files). Informative provenance only: `IMPLEMENTED`; reviewer `NOT_ASSIGNED`; Owner approval `PENDING`.
