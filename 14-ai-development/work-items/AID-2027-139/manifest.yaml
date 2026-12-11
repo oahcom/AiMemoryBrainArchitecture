@@ -19,7 +19,7 @@ prompt_file: "14-ai-development/work-items/AID-2027-139/prompt-v1.md"
 prompt_sha256: "470ebeb50402308c2cb0cc97e2c0254d280f65c9857b914bffaef11dd6af8a6e"
 prompt_bytes: 1230
 prompt_file_blob_sha: "838090df33c233cae3ef8a31e2e2622d71ecc998"
-prompt_file_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
+prompt_file_commit_sha: null
 prompt_commit_trace_initial_registration: true
 prompt_status: EXECUTED
 prompt_provenance: VERIFIED
@@ -70,7 +70,7 @@ session_evidence:
   - role: "AI-assisted architecture specification authoring and Work Item registration for Issue #3413 (SR17-04)."
     issue_refs:
       - "#1869"
-    implementing_ai_session: RECORDED
+    implementing_ai_session: NOT_RECORDED
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-139/prompt-v1.md"
     executed_prompt_sha256: "470ebeb50402308c2cb0cc97e2c0254d280f65c9857b914bffaef11dd6af8a6e"
     executed_prompt_bytes: 1230
