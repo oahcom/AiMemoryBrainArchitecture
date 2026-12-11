@@ -46,7 +46,8 @@ implementation:
   tests: ["local-governance-10-gates-and-uniqueness"]
 session_evidence:
   - role: "Worker session for Issue #3449 (SEC15-04) Pure-Arch companion contract and AID-2027-402 registration."
-    issue_refs: ["#1872"]
+    issue_refs:
+      - "#1872"
     implementing_ai_session: "658816a7-90fe-4b30-a2f3-78127ccd6fb5"
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-402/prompt-v1.md"
     executed_prompt_sha256: "fcda7cacf1768a54c07b93ca109b5a87074051c7c1a4ac6ceaa5e927f607582e"
