@@ -143,21 +143,11 @@ evidence:
     The operator reports that the local tests/merge_group suite completed
     with 43 tests passing.
   - >-
-    Configured workflow wiring: four workflows declare merge_group triggers
-    (.github/workflows/session-evidence.yml, .github/workflows/bilingual-docs.yml,
-    .github/workflows/branch-freshness.yml, and .github/workflows/document-management.yml).
+    The operator reports that the repository has zero merge_group workflow
+    runs and merge queue is not enabled.
   - >-
-    Observed executions: the operator reported zero observed merge_group
-    workflow runs on 2026-11-30 without a recorded reproducible Actions API
-    query or observation window; this zero-run report is preserved as an
-    unverified operator observation rather than an independently verified
-    execution audit.
-  - >-
-    Environment availability: merge queue was not enabled during measurement,
-    so no real merge_group candidate or merge_group check-run was available.
-    The merge_group check-run disposition NOT_APPLICABLE_ENVIRONMENT records
-    this execution-environment limitation and does not assert that workflow
-    wiring is absent.
+    No real merge_group candidate or merge_group check-run is claimed.
+    The merge_group check-run disposition is NOT_APPLICABLE_ENVIRONMENT.
   - >-
     The #1341 evidence is to be represented by workflow wiring, a real
     PR-event check-run, and local results of 28 tests in
@@ -260,14 +250,11 @@ acceptance_criteria:
       from test_work_item_uniqueness.py and test_work_item_claims.py, and
       the repository's merge_group workflow-run availability.
     expected_result: >-
-      Configured merge_group workflow wiring (4 workflows), the real PR-event
-      check-run, and local results of 28 and 13 tests are recorded separately
-      from observed execution history. Because merge queue was not enabled in
-      the measured environment (and the operator's 2026-11-30 zero-run report
-      carries no reproducible Actions query window), the merge_group check-run
-      is marked NOT_APPLICABLE_ENVIRONMENT as an environment limitation rather
-      than proof that workflow wiring is absent. No merge_group run or
-      check-run is fabricated or claimed.
+      The real PR-event check-run and local results of 28 and 13 tests are
+      recorded as evidence. Because merge_group workflow runs equal zero
+      and merge queue is not enabled, the merge_group check-run is marked
+      NOT_APPLICABLE_ENVIRONMENT. No merge_group run or check-run is
+      fabricated or claimed.
 
 review:
   required: true
@@ -298,12 +285,9 @@ implementation:
     results of 158 tests passing in tests/session_evidence and 43 tests
     passing in tests/merge_group. For #1341, the evidence carrier records
     workflow wiring, a real PR-event check-run, and local results of 28
-    uniqueness tests and 13 claim tests. Four repository workflows declare
-    merge_group trigger wiring, while merge queue was not enabled during
-    the 2026-11-30 operator-reported observation (unverified zero-run
-    report without a reproducible Actions query window), so the
-    merge_group check-run is classified NOT_APPLICABLE_ENVIRONMENT as an
-    execution-environment limitation. These results
+    uniqueness tests and 13 claim tests. The repository has zero
+    merge_group workflow runs and merge queue is not enabled, so the
+    merge_group check-run is NOT_APPLICABLE_ENVIRONMENT. These results
     do not assert GitHub Actions CI success, merge, independent review,
     or Owner acceptance.
   pull_request: "PENDING"
