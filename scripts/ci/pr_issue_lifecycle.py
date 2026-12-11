@@ -193,6 +193,15 @@ class GitHubIssueClient:
         return [x["name"] for x in self._all_pages(f"/issues/{n}/labels")]
     def list_comments(self, n: int) -> list[str]:
         return [x.get("body", "") for x in self._all_pages(f"/issues/{n}/comments")]
+    def list_comment_records(self, n: int) -> list[dict[str, object]]:
+        return [
+            {
+                "body": x.get("body", ""),
+                "author_association": x.get("author_association", ""),
+                "user": x.get("user") or {},
+            }
+            for x in self._all_pages(f"/issues/{n}/comments")
+        ]
     def add_comment(self, n: int, body: str) -> None:
         self._request("POST", f"/issues/{n}/comments", {"body": body})
     def add_label(self, n: int, label: str) -> None:
@@ -276,9 +285,12 @@ def _run_remediation_gate_in_process(
     base_ref: str = "",
     require_index: bool = False,
     require_evidence: bool = False,
-    comments_fetcher: Callable[[int], Sequence[str]] | None = None,
+    comments_fetcher: Callable[[int], Sequence[str | Mapping[str, object]]] | None = None,
+    session_provenance_db: str = "",
+    require_session_provenance: bool = False,
 ) -> str | None:
     try:
+        from scripts.ci.remediation_net_diff import build_sqlite_session_verifier
         from scripts.ci.same_issue_remediation_gate import (
             RemediationGateError,
             evaluate_same_issue_remediation_gate,
@@ -289,6 +301,7 @@ def _run_remediation_gate_in_process(
             load_unverified_index_from_git_ref,
         )
     except ImportError:
+        from remediation_net_diff import build_sqlite_session_verifier  # type: ignore[no-redef]
         from same_issue_remediation_gate import (  # type: ignore[no-redef]
             RemediationGateError,
             evaluate_same_issue_remediation_gate,
@@ -330,7 +343,7 @@ def _run_remediation_gate_in_process(
         candidate_ref = f"origin/{base_branch}"
         chk = subprocess.run(["git", "-C", str(repo_root), "rev-parse", "--verify", "--quiet", candidate_ref], capture_output=True, text=True, check=False)
         resolved_target_ref = candidate_ref if chk.returncode == 0 else (pr_base_sha or candidate_ref)
-    evidence_comments: Sequence[str] = ()
+    evidence_comments: Sequence[str | Mapping[str, object]] = ()
     if require_evidence and comments_fetcher is not None:
         try:
             evidence_comments = tuple(comments_fetcher(int(pr["number"])))
@@ -338,6 +351,7 @@ def _run_remediation_gate_in_process(
             raise ValidationError(
                 f"Same-Issue Remediation Gate Fail-Closed: failed to fetch PR comments for evidence verification: {exc}"
             ) from exc
+    sess_verifier = build_sqlite_session_verifier(session_provenance_db) if session_provenance_db else None
     try:
         res = evaluate_same_issue_remediation_gate(
             pr_number=int(pr["number"]),
@@ -352,6 +366,8 @@ def _run_remediation_gate_in_process(
             strip_code_fn=_without_code,
             issue_parser=parse_issue_references,
             require_evidence_on_remediation=require_evidence,
+            session_verifier=sess_verifier,
+            require_session_verifier=require_session_provenance,
         )
     except RemediationGateError as exc:
         raise ValidationError(str(exc)) from exc
@@ -372,6 +388,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         ("--base-ref", {"default": os.environ.get("AIMBA_RELEASE_BASE_REF", "")}),
         ("--require-unverified-index", {"action": "store_true"}),
         ("--require-remediation-evidence", {"action": "store_true"}),
+        ("--session-provenance-db", {"default": os.environ.get("AIMBA_SESSION_PROVENANCE_DB", "")}),
+        ("--require-session-provenance", {"action": "store_true"}),
     ):
         parser.add_argument(opt, **kw)
     args = parser.parse_args(argv)
@@ -398,7 +416,9 @@ def main(argv: Sequence[str] | None = None) -> int:
                 base_ref=args.base_ref,
                 require_index=args.require_unverified_index,
                 require_evidence=args.require_remediation_evidence,
-                comments_fetcher=gh_client.list_comments if gh_client else None,
+                comments_fetcher=gh_client.list_comment_records if gh_client else None,
+                session_provenance_db=args.session_provenance_db,
+                require_session_provenance=args.require_session_provenance,
             )
             print("PR-Issue validation passed: " + ", ".join(f"#{n}" for n in ev.issue_numbers))
             if rem_audit:

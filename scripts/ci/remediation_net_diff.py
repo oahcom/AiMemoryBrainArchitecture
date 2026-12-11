@@ -18,6 +18,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+import sqlite3
 import shutil
 import subprocess
 import tempfile
@@ -29,6 +30,7 @@ from typing import Any
 SHA40_RE = re.compile(r"^[0-9a-fA-F]{40}$")
 SHA256_RE = re.compile(r"^[0-9a-fA-F]{64}$")
 UUID_RE = re.compile(r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
+TRUSTED_COMMENT_ASSOCIATIONS = frozenset({"OWNER", "MEMBER", "COLLABORATOR"})
 AIMBA_EVIDENCE_RE = re.compile(
     r"<!--\s*AIMBA_REVIEW_EVIDENCE:\s*(\{.*?\})\s*-->",
     re.DOTALL,
@@ -313,6 +315,7 @@ def validate_remediation_review_evidence(
     expected_remediation_base_sha: str,
     expected_net_diff_sha256: str,
     session_verifier: Callable[[Mapping[str, str], str], tuple[bool, str]] | None = None,
+    require_session_verifier: bool = False,
 ) -> None:
     """Fail-Closed validation of ``AIMBA_REVIEW_EVIDENCE`` remediation bindings."""
     if not isinstance(evidence, Mapping):
@@ -372,10 +375,130 @@ def validate_remediation_review_evidence(
             f"AIMBA_REVIEW_EVIDENCE net_diff_sha256 mismatch: got {net_sha!r}, expected {exp_digest!r}"
         )
 
-    if session_verifier is not None:
+    if session_verifier is None:
+        if require_session_verifier:
+            raise RemediationEvidenceError(
+                "AIMBA_REVIEW_EVIDENCE Fail-Closed: authoritative session_verifier is required but unavailable"
+            )
+    else:
         ev_map = {k: str(v) for k, v in evidence.items() if v is not None}
         ok_s, s_reason = session_verifier(ev_map, exp_head)
         if not ok_s:
             raise RemediationEvidenceError(
                 f"AIMBA_REVIEW_EVIDENCE session provenance failed: {s_reason}"
             )
+
+
+def filter_authorized_comments(
+    comments: Sequence[str | Mapping[str, object]],
+    *,
+    allowed_associations: frozenset[str] = TRUSTED_COMMENT_ASSOCIATIONS,
+    allowed_authors: frozenset[str] | None = None,
+) -> tuple[str, ...]:
+    """Filter comment records by author association/allowlist (Fail-Closed on untrusted records).
+
+    Plain ``str`` entries are preserved for backwards compatibility with legacy callers;
+    structured comment dicts MUST carry an authorized ``author_association`` (default:
+    OWNER/MEMBER/COLLABORATOR) or match ``allowed_authors``.
+    """
+    authorized: list[str] = []
+    for item in comments:
+        if isinstance(item, str):
+            authorized.append(item)
+            continue
+        if not isinstance(item, Mapping):
+            continue
+        assoc = str(item.get("author_association") or "").strip().upper()
+        user_obj = item.get("user")
+        author = (
+            str(user_obj.get("login") or "").strip().lower()
+            if isinstance(user_obj, Mapping)
+            else str(item.get("author") or "").strip().lower()
+        )
+        if allowed_authors is not None and author in {a.lower() for a in allowed_authors}:
+            authorized.append(str(item.get("body") or ""))
+        elif assoc in allowed_associations:
+            authorized.append(str(item.get("body") or ""))
+    return tuple(authorized)
+
+
+def build_sqlite_session_verifier(
+    db_path: str | Path,
+) -> Callable[[Mapping[str, str], str], tuple[bool, str]]:
+    """Build a read-only SQLite SSOT session-provenance verifier (Fail-Closed).
+
+    Verifies against ``chatgpt_jobs`` in the authoritative ``so-mcp`` SQLite database:
+    - ``worker_session`` has at least one succeeded ``session.send`` job.
+    - ``reviewer_1`` and ``reviewer_2`` each have a succeeded ``session.create`` and a
+      succeeded ``session.send`` job bound to ``expected_head_sha`` with durable reply receipt.
+    - All 3 session UUIDs are distinct; missing/unreadable DB or missing rows fail closed.
+    """
+    resolved = Path(db_path)
+
+    def _verify(ev: Mapping[str, str], expected_head_sha: str) -> tuple[bool, str]:
+        if not resolved.is_file():
+            return False, f"session provenance SQLite DB not found: {resolved}"
+        head = expected_head_sha.strip().lower()
+        worker = str(ev.get("worker_session") or "").strip().lower()
+        rev1 = str(ev.get("reviewer_1") or "").strip().lower()
+        rev2 = str(ev.get("reviewer_2") or "").strip().lower()
+        if not all(UUID_RE.fullmatch(s) for s in (worker, rev1, rev2)) or len({worker, rev1, rev2}) != 3:
+            return False, "worker_session, reviewer_1, and reviewer_2 must be 3 distinct canonical UUIDs"
+        try:
+            con = sqlite3.connect(f"file:{resolved}?mode=ro", uri=True)
+            try:
+                cur = con.cursor()
+                cur.execute(
+                    "SELECT COUNT(*) FROM chatgpt_jobs WHERE lower(conversation_id) = ? "
+                    "AND operation = 'session.send' AND status = 'succeeded'",
+                    (worker,),
+                )
+                if int(cur.fetchone()[0]) < 1:
+                    return False, f"worker_session {worker} has no succeeded session.send in SQLite SSOT"
+
+                reply_digests: set[str] = set()
+                for role, sess_id in (("reviewer_1", rev1), ("reviewer_2", rev2)):
+                    cur.execute(
+                        "SELECT COUNT(*) FROM chatgpt_jobs WHERE lower(conversation_id) = ? "
+                        "AND operation = 'session.create' AND status = 'succeeded'",
+                        (sess_id,),
+                    )
+                    if int(cur.fetchone()[0]) < 1:
+                        return False, f"{role} {sess_id} has no succeeded cold-start session.create in SQLite SSOT"
+                    cur.execute(
+                        "SELECT request_json, result_json FROM chatgpt_jobs "
+                        "WHERE lower(conversation_id) = ? AND operation = 'session.send' "
+                        "AND status = 'succeeded' ORDER BY created_at DESC",
+                        (sess_id,),
+                    )
+                    rows = cur.fetchall()
+                    matched_digest: str | None = None
+                    for req_raw, res_raw in rows:
+                        req_txt = str(req_raw or "")
+                        if head not in req_txt.lower():
+                            continue
+                        try:
+                            res_obj = json.loads(res_raw or "{}")
+                        except json.JSONDecodeError:
+                            continue
+                        if not isinstance(res_obj, dict):
+                            continue
+                        digest = str(res_obj.get("reply_sha256") or "").strip().lower()
+                        if res_obj.get("receipt_durable") is True and SHA256_RE.fullmatch(digest):
+                            matched_digest = digest
+                            break
+                    if not matched_digest:
+                        return (
+                            False,
+                            f"{role} {sess_id} lacks a durable SHA-bound ({head[:12]}) session.send receipt in SQLite SSOT",
+                        )
+                    reply_digests.add(matched_digest)
+                if len(reply_digests) != 2:
+                    return False, "reviewer_1 and reviewer_2 must have distinct durable reply_sha256 digests"
+            finally:
+                con.close()
+        except sqlite3.Error as exc:
+            return False, f"SQLite session provenance error: {exc}"
+        return True, "ok"
+
+    return _verify

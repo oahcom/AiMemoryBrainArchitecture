@@ -22,6 +22,7 @@ try:
         NetDiffError,
         RemediationEvidenceError,
         compute_net_diff,
+        filter_authorized_comments,
         parse_review_evidence,
         validate_remediation_review_evidence,
     )
@@ -37,6 +38,7 @@ except ImportError:
         NetDiffError,
         RemediationEvidenceError,
         compute_net_diff,
+        filter_authorized_comments,
         parse_review_evidence,
         validate_remediation_review_evidence,
     )
@@ -132,12 +134,13 @@ def evaluate_same_issue_remediation_gate(
     target_ref: str | None = None,
     pr_base_sha: str | None = None,
     pr_head_sha: str | None = None,
-    evidence_comments: Sequence[str] = (),
+    evidence_comments: Sequence[str | Mapping[str, object]] = (),
     strip_code_fn: Callable[[str], str] | None = None,
     issue_parser: Callable[[str], tuple[int, ...]] | None = None,
     on_demand_verifier: Callable[[DeltaCandidate], bool] | None = None,
     require_evidence_on_remediation: bool = False,
     session_verifier: Callable[[Mapping[str, str], str], tuple[bool, str]] | None = None,
+    require_session_verifier: bool = False,
 ) -> RemediationGateResult:
     """Evaluate the upstream Fail-Closed Same-Issue Remediation Gate."""
     issue_tuple = tuple(dict.fromkeys(int(i) for i in issue_numbers))
@@ -229,15 +232,16 @@ def evaluate_same_issue_remediation_gate(
                 "Remediation AIMBA_REVIEW_EVIDENCE validation requires local Git net diff context "
                 "(repo_root, pr_base_sha, pr_head_sha)."
             )
-        if not evidence_comments:
+        authorized_comments = filter_authorized_comments(evidence_comments)
+        if not authorized_comments:
             raise RemediationGateError(
                 f"Same-Issue Remediation Gate BLOCKED PR #{pr_number}: "
-                f"missing AIMBA_REVIEW_EVIDENCE binding remediation_base_sha={rem_base_sha} "
+                f"missing authorized AIMBA_REVIEW_EVIDENCE binding remediation_base_sha={rem_base_sha} "
                 f"and net_diff_sha256={net_digest}."
             )
         last_err: Exception | None = None
         verified_ev = False
-        for comment in reversed(evidence_comments):
+        for comment in reversed(authorized_comments):
             try:
                 ev = parse_review_evidence(comment)
                 validate_remediation_review_evidence(
@@ -246,6 +250,7 @@ def evaluate_same_issue_remediation_gate(
                     expected_remediation_base_sha=rem_base_sha,
                     expected_net_diff_sha256=net_digest,
                     session_verifier=session_verifier,
+                    require_session_verifier=require_session_verifier,
                 )
                 verified_ev = True
                 break
