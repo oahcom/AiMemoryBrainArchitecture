@@ -105,6 +105,7 @@ jobs:
           python3 -m unittest \
             tests.ci.fast_track.test_path_owner_resolver \
             tests.ci.fast_track.test_owner_ack_validator \
+            tests.ci.fast_track.test_owner_ack_validator_p1 \
             -v
 
       # Bootstrap-only path: when the PR base branch does not yet contain the
@@ -127,6 +128,7 @@ jobs:
           python3 -m unittest \
             tests.ci.fast_track.test_path_owner_resolver \
             tests.ci.fast_track.test_owner_ack_validator \
+            tests.ci.fast_track.test_owner_ack_validator_p1 \
             -v
 
       - name: Skip live Owner ACK evaluation during bootstrap (P1-7)

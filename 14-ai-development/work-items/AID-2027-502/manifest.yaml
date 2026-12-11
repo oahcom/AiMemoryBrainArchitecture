@@ -33,9 +33,11 @@ scope:
     for legacy non-fast-track PRs.
   in_scope:
     - ".github/workflows/fast-track-owner-ack.yml"
+    - "scripts/ci/fast_track/owner_ack_models.py"
     - "scripts/ci/fast_track/owner_ack_validator.py"
     - "scripts/ci/fast_track/path_owner_resolver.py"
     - "tests/ci/fast_track/test_owner_ack_validator.py"
+    - "tests/ci/fast_track/test_owner_ack_validator_p1.py"
     - "tests/ci/fast_track/test_path_owner_resolver.py"
     - "14-ai-development/work-items/AID-2027-502/manifest.yaml"
     - "14-ai-development/work-items/AID-2027-502/prompt-v1.md"
@@ -59,11 +61,15 @@ evidence:
 documentation:
   - path: ".github/workflows/fast-track-owner-ack.yml"
     relationship: implementation
+  - path: "scripts/ci/fast_track/owner_ack_models.py"
+    relationship: code
   - path: "scripts/ci/fast_track/owner_ack_validator.py"
     relationship: code
   - path: "scripts/ci/fast_track/path_owner_resolver.py"
     relationship: code
   - path: "tests/ci/fast_track/test_owner_ack_validator.py"
+    relationship: code
+  - path: "tests/ci/fast_track/test_owner_ack_validator_p1.py"
     relationship: code
   - path: "tests/ci/fast_track/test_path_owner_resolver.py"
     relationship: code
@@ -83,9 +89,11 @@ implementation:
     AID-2027-502 provenance bundle (8 new files, 0 existing files modified).
   files_changed:
     - ".github/workflows/fast-track-owner-ack.yml"
+    - "scripts/ci/fast_track/owner_ack_models.py"
     - "scripts/ci/fast_track/owner_ack_validator.py"
     - "scripts/ci/fast_track/path_owner_resolver.py"
     - "tests/ci/fast_track/test_owner_ack_validator.py"
+    - "tests/ci/fast_track/test_owner_ack_validator_p1.py"
     - "tests/ci/fast_track/test_path_owner_resolver.py"
   tests:
     - "PYTHONPATH=. python3 -m unittest discover -s tests/ci/fast_track -p 'test_*.py' -v"
