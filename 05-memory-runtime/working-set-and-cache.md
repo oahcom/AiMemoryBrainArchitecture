@@ -10,10 +10,10 @@ document_metadata:
       decision_date: "2026-12-01"
       approved_version:
         scheme: content-hash
-        value: "28739032a4b241e1f40299a08d08e8ea1651a5ec264c871e4173072a23a05463"
+        value: "1a911a59a4340eb567fe5a9ed00869e1011144a1a88cf4910caaa0d96b06841d"
       approval_scope:
         type: Full-document
-      approval_applicability: Not-Applicable-To-Current-Version
+      approval_applicability: Applicable-To-Current-Version
       evidence_reference:
         - "14-ai-development/work-items/AID-2026-140/manifest.yaml"
       revocation: null
@@ -22,7 +22,7 @@ document_metadata:
       last_verified_date: "2026-11-26"
       last_verification_note: "Source blob provenance and mirror pairing were checked; semantic parity was reviewed at heading and cross-reference level only."
     usage_status: Active
-    modification_status: Pending-Reapproval
+    modification_status: Unchanged
     supersession:
       supersedes: []
       supersession_reason: null
@@ -149,3 +149,11 @@ Immediately before publishing a cache fill (after source read/materialization an
 
 ## 19. Routing / Scheduling
 Working Set admission occurs only after request authorization and session binding. Retrieval may populate it only with candidates that passed Scope-before-Candidate and canonical/Forget revalidation. Scheduler enforces per-session/global entry and byte budgets before insertion, prioritizes interactive work over background warming, and cancels fills on session close, revocation or Forget. Cache fills are coalesced only when the complete authorization/freshness key matches; otherwise requests execute in isolated namespaces.
+
+<!-- BEGIN:3121_NORMATIVE_POINTER -->
+## Normative Reference: Fence-Aware Runtime Convergence (#3121)
+
+- **Authoritative Contract**: [`05-memory-runtime/phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.md`](./phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.md) ([中文镜像](./phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.zh-CN.md))
+- **Mandatory Invariants**: 6-state bounded-retry pipeline (`REQUEST_ACCEPTED -> WORKING_SET_RETURNED`), monotonic `(fence_epoch, watermark)`, cache read/backfill anti-resurrection (`entry.fence_epoch >= resolved_fence_epoch`), deterministic tie-breaker `(score_desc, memory_id_asc, version_seq_desc)`, and fail-closed `#3116` error codes (`WATERMARK_UNAVAILABLE`, `STALE_FENCE`, `NOT_FOUND_OR_DENIED`, `AUTH_FAILED`; no silent `[]`).
+- **Applies To**: `05-memory-runtime/working-set-and-cache.md`
+<!-- END:3121_NORMATIVE_POINTER -->

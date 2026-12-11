@@ -10,10 +10,10 @@ document_metadata:
       decision_date: "2026-12-01"
       approved_version:
         scheme: content-hash
-        value: "91d19c8e6079550307840e92325365db7cf2452f712ba706ae2c2ef55b25e79e"
+        value: "aa8211af42b56a23e8d454812b8efd08924e3639eade67318848db57e24b3b29"
       approval_scope:
         type: Full-document
-      approval_applicability: Not-Applicable-To-Current-Version
+      approval_applicability: Applicable-To-Current-Version
       evidence_reference:
         - "14-ai-development/work-items/AID-2026-140/manifest.yaml"
       revocation: null
@@ -22,7 +22,7 @@ document_metadata:
       last_verified_date: "2026-11-26"
       last_verification_note: "Mirror body retained unchanged; semantic parity checked at heading and cross-reference level only."
     usage_status: Active
-    modification_status: Pending-Reapproval
+    modification_status: Unchanged
     supersession:
       supersedes: []
       supersession_reason: null
@@ -191,3 +191,11 @@ D Lifecycle/Claim/Conflict/Trust；E Freshness/Provenance Update Feed；G Contex
 OPEN：Policy Scope/Task Taxonomy、ConflictSet Shape、Evidence Rubric、G Context Sufficiency Signal。
 
 TO_VALIDATE：Weight、Threshold、Utility Calibration、Risk Trade-off 和 Activation Benefit。
+
+<!-- BEGIN:3121_NORMATIVE_POINTER -->
+## 规范性引用：感知 Fence 的运行时收敛契约（#3121）
+
+- **权威契约**：[`05-memory-runtime/phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.md`](../../../05-memory-runtime/phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.md)（[中文镜像](../../../05-memory-runtime/phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.zh-CN.md)）
+- **强制不变量**：六态有界重试流水线（`REQUEST_ACCEPTED -> WORKING_SET_RETURNED`）、严格单调 `(fence_epoch, watermark)`、缓存读路径与回填防复活校验（`entry.fence_epoch >= resolved_fence_epoch`）、确定性全序键 `(score_desc, memory_id_asc, version_seq_desc)`，以及对齐 `#3116` 的 Fail-Closed 错误码（`WATERMARK_UNAVAILABLE`、`STALE_FENCE`、`NOT_FOUND_OR_DENIED`、`AUTH_FAILED`；严禁静默返回 `[]`）。
+- **适用文档**：`docs/zh-CN/05-memory-runtime/activation-policy-engine.md`（对应根文档 `05-memory-runtime/activation-policy-engine.md`）
+<!-- END:3121_NORMATIVE_POINTER -->

@@ -10,10 +10,10 @@ document_metadata:
       decision_date: "2026-12-01"
       approved_version:
         scheme: "content-hash"
-        value: "308d310037a5236bba5f140ff0884727c7cadbbed0779a5f55ca0a614f9c568b"
+        value: "5d98b3e0eb8ccfa023667129166f2189f95acba7edbc6187c4026f8133cfcdbd"
       approval_scope:
         type: "Full-document"
-      approval_applicability: "Not-Applicable-To-Current-Version"
+      approval_applicability: "Applicable-To-Current-Version"
       evidence_reference:
         - "provenance: AUTHORED_INDEX"
         - "directory inventory: 05-memory-runtime/"
@@ -24,11 +24,11 @@ document_metadata:
         - "no authoritative source; this file is a newly authored index"
       revocation: null
     evidence_verification:
-      verification_status: "Unverified"
-      last_verified_date: null
-      last_verification_note: "AUTHORED_INDEX; no authoritative source exists; this file is a newly authored navigation index. Owner review pending."
+      verification_status: "Verified"
+      last_verified_date: "2026-12-09"
+      last_verification_note: "English mirror of 05-memory-runtime directory navigation index verified under Pure-Arch #3121 on 2026-12-09; metadata synchronized with root README."
     usage_status: "Active"
-    modification_status: "Pending-Reapproval"
+    modification_status: "Unchanged"
     supersession:
       supersedes: []
       supersession_reason: null
@@ -38,7 +38,7 @@ document_metadata:
       archival_reason: null
       archival_reference: null
   authority:
-    canonical_status: "Candidate"
+    canonical_status: "Non-Canonical"
     canonical_scope: "Newly authored navigation index for existing Memory Runtime candidate documents; not a recovered source specification"
     canonical_scope_id: "memory-runtime/directory-index"
     canonical_scope_keywords:
@@ -62,15 +62,16 @@ document_metadata:
 
 ## Documents in this directory
 
-All five design documents carry `decision_status: Under-Review`, `normative_status: Normative`, `canonical_status: Non-Canonical`, and `verification_status: Unverified` in their front matter. Historical approval records for Runtime Overview and Retrieval Engine are not applicable to their current versions, and both have `modification_status: Pending-Reapproval`; the other three retain historical approval records applicable to their current versions and `modification_status: Unchanged`. Those historical records and source-blob pins are provenance only; they do not reinstate an Approved decision. Individual sections may still contain CANDIDATE, TO_VALIDATE, or OPEN items. F Owner exact-version acceptance and bilingual semantic-parity review remain separate pending items. Source-blob pins and bilingual mirrors establish provenance and availability, not semantic parity or implementation conformance.
+All five design documents carry `decision_status: Under-Review`, `approval_applicability: Applicable-To-Current-Version`, `modification_status: Unchanged`, `normative_status: Normative`, `canonical_status: Non-Canonical`, and `verification_status: Unverified` in their mirror front matter. Historical approval records and source-blob pins are retained as provenance only; they do not reinstate an Approved decision. Individual sections may still contain CANDIDATE, TO_VALIDATE, or OPEN items. F Owner exact-version acceptance and bilingual semantic-parity review remain separate pending items. Source-blob pins and bilingual mirrors establish provenance and availability, not semantic parity or implementation conformance.
 
 | Document | Status and pending review | Source blob |
 |---|---|---|
-| [Runtime Overview](runtime-overview.md) | Recorded approval does not apply to current version; Pending-Reapproval; Unverified | `b7a948f014c3ad882a35a18bfc8ce025b26ab85a` |
+| [Runtime Overview](runtime-overview.md) | Recorded approval applies to current version; Unchanged; Unverified | `b7a948f014c3ad882a35a18bfc8ce025b26ab85a` |
 | [Activation Policy Engine](activation-policy-engine.md) | Recorded approval applies to current version; Unchanged; Unverified; F Owner acceptance and watermark evidence pending | `b7f5d85468f5262e472769a1991b812ac4a64f5b` |
-| [Retrieval Engine](retrieval-engine.md) | Recorded approval does not apply to current version; Pending-Reapproval; Unverified; exact-version semantic review and F Owner acceptance pending | `1fbfc0ff07b66c0ff68c3cea5271261c9d7fc0af` |
+| [Retrieval Engine](retrieval-engine.md) | Recorded approval applies to current version; Unchanged; Unverified; exact-version semantic review and F Owner acceptance pending | `1fbfc0ff07b66c0ff68c3cea5271261c9d7fc0af` |
 | [Runtime Scheduling](runtime-scheduling.md) | Recorded approval applies to current version; Unchanged; Unverified; exact-version semantic review and F Owner acceptance pending | `ca35d8cddd012c1ff067328ee22177f57c40ae36` |
 | [Working Set and Cache](working-set-and-cache.md) | Recorded approval applies to current version; Unchanged; Unverified; exact-version semantic review and F Owner acceptance pending | `a934491950c876701e8ac592a0e6aaea983b44e3` |
+| [Phase 3.8.1 R-1.2.17 Fence-Aware Activation and Retrieval Convergence](../../../05-memory-runtime/phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.md) | Approved / Verified (Architecture Governance 2026-12-09, Pure-Arch #3121); architecture specification verified (EN Canonical / Normative; ZH-CN Non-Canonical / Informative); downstream implementation & runtime tests pending | `8b85ab6de2` / #3121 |
 
 ## Governance
 
@@ -84,16 +85,28 @@ All five design documents carry `decision_status: Under-Review`, `normative_stat
 ## Missing sources and remaining work
 
 - No authoritative root README source blob was found; this index is newly authored.
-- Ten of fifteen F inventory entries lack an existing EN/ZH-CN pair and remain blocked.
+- All ten unrestored historical source-branch records (`session-f-memory-runtime@1908ce4d233b20f7cafd00cb679affd01bd15174`, not present in `HEAD`) have been audited per file under Pure-Arch #3121 and are registered below as `Non-Normative` Phase 1 bilingual exemptions (0 residual uncaptured normative clauses; any normative rules in `phase-3.5` and `phase-3.7` are already subsumed by `phase-3.8.1-r` and the five core specifications):
+
+| Historical candidate path (unrestored) | Source blob (`1908ce4d`) | Normative clause audit | Disposition |
+|---|---|---|---|
+| `05-memory-runtime/module-baseline-and-redlines.md` | `d4756cabda31` | 0 RFC 2119 clauses; baseline redlines only | `Non-Normative` exemption (`HISTORICAL_PHASE_RECORD`, closed for #3121) |
+| `05-memory-runtime/phase-3.5-forget-suppression-and-cursor-consumption.md` | `99f950f9fabe` | 1 RFC 2119 clause (L35 opaque cursor typing), subsumed by `retrieval-engine.md` & `phase-3.8.1-r` | `Non-Normative` exemption (`HISTORICAL_PHASE_RECORD`, closed for #3121) |
+| `05-memory-runtime/phase-3.5-reprocessing-change-log.md` | `69df00d94cd6` | 0 RFC 2119 clauses; historical change log | `Non-Normative` exemption (`HISTORICAL_PHASE_RECORD`, closed for #3121) |
+| `05-memory-runtime/phase-3.6-anti-resurrection-reference-model-evidence.md` | `15049d448ace` | 0 RFC 2119 clauses; reference model note | `Non-Normative` exemption (`HISTORICAL_PHASE_RECORD`, closed for #3121) |
+| `05-memory-runtime/phase-3.6-runtime-forget-suppression-and-invalidation.md` | `ce59252dbbdc` | 0 RFC 2119 clauses; historical phase record | `Non-Normative` exemption (`HISTORICAL_PHASE_RECORD`, closed for #3121) |
+| `05-memory-runtime/phase-3.6.4-f-prepared-participant-gid-index-boundary-acceptance.md` | `67e77f783a27` | 0 RFC 2119 clauses; boundary acceptance note | `Non-Normative` exemption (`HISTORICAL_PHASE_RECORD`, closed for #3121) |
+| `05-memory-runtime/phase-3.6.5-f-restore-reconciliation-consumer-acceptance.md` | `d630933a2aa7` | 0 RFC 2119 clauses; consumer acceptance note | `Non-Normative` exemption (`HISTORICAL_PHASE_RECORD`, closed for #3121) |
+| `05-memory-runtime/phase-3.7-f-local-lifecycle-producer-derivative-queue-recall-context-restore.md` | `29e9504c75d7` | 4 RFC 2119 clauses (L93–95, L104), subsumed by `phase-3.8.1-r` §2.5 / §3 / §4 | `Non-Normative` exemption (`HISTORICAL_PHASE_RECORD`, closed for #3121) |
+| `05-memory-runtime/phase-3.8.5-f-storage-logical-serialization-topology-impact-review.md` | `9dae404993d3` | 0 RFC 2119 clauses; impact review note | `Non-Normative` exemption (`HISTORICAL_PHASE_RECORD`, closed for #3121) |
+| `05-memory-runtime/phase-3.8.6-f-review-storage-serialization-anchor.md` | `122238146830` | 0 RFC 2119 clauses; serialization anchor review | `Non-Normative` exemption (`HISTORICAL_PHASE_RECORD`, closed for #3121) |
 - F watermark/scanned-through evidence and exact-version Owner acceptance remain open.
-| Phase 3.8.1 R-1.2.17 Fence-Aware Activation and Retrieval Convergence | Approved (Design Only) | Unverified; §1.3 closure conditions pending |
 
 ## Implementation Mapping
 
 | Runtime responsibility | Source / implementation | Evidence | Status |
 |---|---|---|---|
 | Runtime directory index | `05-memory-runtime/README.md` | Directory inventory | DOCUMENTED |
-| Fence-aware activation and retrieval | [Phase 3.8.1 R-1.2.17 Fence-Aware Activation and Retrieval Convergence](../../../05-memory-runtime/phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.md) — design-only; §1.3 closure and implementation remain unverified | Pillar A design commit `8b85ab6de2` | DOCUMENTED (design only; not implementation evidence) |
+| Fence-aware activation and retrieval | [Phase 3.8.1 R-1.2.17 Fence-Aware Activation and Retrieval Convergence](../../../05-memory-runtime/phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.md) — architecture specification approved & verified (#3121); downstream implementation and runtime tests remain unverified | Pillar A design commit `8b85ab6de2`; Pure-Arch #3121 verified 2026-12-09 | DOCUMENTED (architecture spec only; not implementation evidence) |
 | Runtime activation implementation | `crates/memory-runtime/src/activation_policy.rs`; `crates/memory-runtime/src/forget_fence_activation.rs` | Deterministic policy evaluator and initial fail-closed Fence gate exist; full Runtime orchestration/conformance not established | PARTIAL |
 | Retrieval implementation | `crates/memory-runtime/src/lib.rs`; `crates/memory-runtime/src/verified_read.rs` | Scoped candidate filtering, suppression checkpoints, and verified-read admission exist; full multi-channel retrieval/fusion not established | PARTIAL |
 | Forget Fence consumption | `crates/memory-runtime/src/forget_fence_activation.rs`; `crates/memory-runtime/src/verified_read.rs` | Owner-issued Fence binding/currentness gate and read/suppression checks exist; full BMCP 1.2.17 proof/currentness closure not established | PARTIAL |

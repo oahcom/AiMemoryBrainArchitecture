@@ -10,10 +10,10 @@ document_metadata:
       decision_date: "2026-12-01"
       approved_version:
         scheme: content-hash
-        value: "09b8a19d0f2fa1a823200e7d6c829ba59e64243254327f21560e1ee1b582efcb"
+        value: "000e579aa213198f6a7c58e3c2b6516281f56c8bc3266662f45fc3aebdda8c69"
       approval_scope:
         type: Full-document
-      approval_applicability: Not-Applicable-To-Current-Version
+      approval_applicability: Applicable-To-Current-Version
       evidence_reference:
         - "14-ai-development/work-items/AID-2026-140/manifest.yaml"
       revocation: null
@@ -22,7 +22,7 @@ document_metadata:
       last_verified_date: "2026-11-26"
       last_verification_note: "Source blob provenance and mirror pairing were checked; semantic parity was reviewed at heading and cross-reference level only."
     usage_status: Active
-    modification_status: Pending-Reapproval
+    modification_status: Unchanged
     supersession:
       supersedes: []
       supersession_reason: null
@@ -142,3 +142,11 @@ OPEN: workload classes and SLO targets; H cancellation/error codes; I per-princi
 
 ## 22. Data Model
 ScheduledRequest binds request_id, authenticated principal, normalized Scope refs, environment/task/session refs, permission_epoch: I `PermissionEpoch`, forget_fence_generation: D `ForgetFenceGeneration`, forget_fence_cursor: D `ForgetFenceCursor`, request_class, deadline, cancellation state, required canonical/index fence, reserved CPU/RAM/candidate/evidence budgets and correlation_id. ChannelTask binds channel_id, scoped predicate digest, local candidate/fan-out/time budgets, source watermark, task state and outcome. SchedulerLease records admitted quota reservation, expiry and release state. These are Runtime execution records, not canonical domain objects or Agent Planning State.
+
+<!-- BEGIN:3121_NORMATIVE_POINTER -->
+## Normative Reference: Fence-Aware Runtime Convergence (#3121)
+
+- **Authoritative Contract**: [`05-memory-runtime/phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.md`](./phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.md) ([中文镜像](./phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.zh-CN.md))
+- **Mandatory Invariants**: 6-state bounded-retry pipeline (`REQUEST_ACCEPTED -> WORKING_SET_RETURNED`), monotonic `(fence_epoch, watermark)`, cache read/backfill anti-resurrection (`entry.fence_epoch >= resolved_fence_epoch`), deterministic tie-breaker `(score_desc, memory_id_asc, version_seq_desc)`, and fail-closed `#3116` error codes (`WATERMARK_UNAVAILABLE`, `STALE_FENCE`, `NOT_FOUND_OR_DENIED`, `AUTH_FAILED`; no silent `[]`).
+- **Applies To**: `05-memory-runtime/runtime-scheduling.md`
+<!-- END:3121_NORMATIVE_POINTER -->

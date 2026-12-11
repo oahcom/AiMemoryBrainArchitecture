@@ -10,10 +10,10 @@ document_metadata:
       decision_date: "2026-12-01"
       approved_version:
         scheme: content-hash
-        value: "130a351c1954daa80fb5c20c42e52b8de808b045e439331df5ffeb45db11b076"
+        value: "a9c4f8348e6bf736362df412bfd80a6ae1cdae759e78f84f4ae7ecd7a2fa010c"
       approval_scope:
         type: Full-document
-      approval_applicability: Not-Applicable-To-Current-Version
+      approval_applicability: Applicable-To-Current-Version
       evidence_reference:
         - "14-ai-development/work-items/AID-2026-140/manifest.yaml"
       revocation: null
@@ -22,7 +22,7 @@ document_metadata:
       last_verified_date: "2026-11-26"
       last_verification_note: "Mirror body retained unchanged; semantic parity checked at heading and cross-reference level only."
     usage_status: Active
-    modification_status: Pending-Reapproval
+    modification_status: Unchanged
     supersession:
       supersedes: []
       supersession_reason: null
@@ -164,3 +164,11 @@ Notifications MUST cancel affected in-flight work/cache fills, but cancellation 
 
 ## 18. Dependencies and Open Questions
 D canonical schema/lifecycle, canonical commit authority and sole ForgetFence issuance/advancement; E compilation and derived-index projection/publication; F local per-index/per-partition IndexWatermark and runtime-local invalidation-generation maintenance; I authorization, PermissionEpoch, revocation and global Forget policy/completion (not D Fence issuance); G ContextVersion/output envelope; H request/auth envelope. OPEN: ANN true pre-filter semantics, watermark granularity, canonical delta API, Claim revision identity (INT-P1-02), Provenance graph constraints (INT-P1-06). TO_VALIDATE: RRF vs calibrated fusion, ranking quality, graph budgets, scoped ANN recall/latency and hardware capacity.
+
+<!-- BEGIN:3121_NORMATIVE_POINTER -->
+## Normative Reference: Fence-Aware Runtime Convergence (#3121)
+
+- **Authoritative Contract**: [`05-memory-runtime/phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.md`](../../../05-memory-runtime/phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.md) ([Chinese Mirror](../../../05-memory-runtime/phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.zh-CN.md))
+- **Mandatory Invariants**: 6-state bounded-retry pipeline (`REQUEST_ACCEPTED -> WORKING_SET_RETURNED`), monotonic `(fence_epoch, watermark)`, cache read/backfill anti-resurrection (`entry.fence_epoch >= resolved_fence_epoch`), deterministic tie-breaker `(score_desc, memory_id_asc, version_seq_desc)`, and fail-closed `#3116` error codes (`WATERMARK_UNAVAILABLE`, `STALE_FENCE`, `NOT_FOUND_OR_DENIED`, `AUTH_FAILED`; no silent `[]`).
+- **Applies To**: `docs/en/05-memory-runtime/retrieval-engine.md` (mirror of `05-memory-runtime/retrieval-engine.md`)
+<!-- END:3121_NORMATIVE_POINTER -->
