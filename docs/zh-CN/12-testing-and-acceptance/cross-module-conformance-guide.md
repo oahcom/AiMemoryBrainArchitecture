@@ -8,6 +8,7 @@ document_metadata:
       decision_status: Draft
     evidence_verification:
       verification_status: Unverified
+      last_verification_note: "中文镜像已锚定至规范根目录 12-testing-and-acceptance/cross-module-conformance-guide.md（Issue #3112 AC-1）。"
     usage_status: Active
     modification_status: Modified
   authority:
@@ -15,22 +16,19 @@ document_metadata:
     canonical_conflict_status: None
     normative_status: Normative
   bilingual_counterpart:
-    source: "NO_AUTHORITATIVE_SOURCE"
-    source_absence_reason: "No non-mirror authoritative counterpart exists: this document is published only as the docs/en and docs/zh-CN mirror pair, and the root-level decision register does not carry a copy of it."
+    source: "12-testing-and-acceptance/cross-module-conformance-guide.md"
     en: "docs/en/12-testing-and-acceptance/cross-module-conformance-guide.md"
     zh-CN: null
 ---
 
-
-
-
 # 跨模块一致性与故障注入指南
 
 - 文档 ID：DOC-TEST-001
-- 版本：1.0
+- 版本：1.1
 - 协调方：A — Principal Integration
 - 参与方：B/C/D/E/F/G/H/I、Storage/Consistency、Testing/QA、Engineering
-- 源规范：A Owner 分支中的 Phase 3 Cross-Module Conformance and Fault-Injection Plan
+- 源规范：[跨模块一致性与故障注入指南（规范源）](../../../12-testing-and-acceptance/cross-module-conformance-guide.md)
+- 源版本：eab152991ef6b9b0a2a320225077b0ef124886a0
 - 对应英文：[Cross-Module Conformance & Fault-Injection Guide](../../en/12-testing-and-acceptance/cross-module-conformance-guide.md)
 - 状态：TO_VALIDATE 测试设计；不声称任何测试已经执行或通过
 
@@ -42,6 +40,8 @@ document_metadata:
 - FAIL：存在可复现反例。
 - PASS：必须有版本化测试代码/流程、声明的环境、确定性 Fixture、预期与实际结果、日志/产物引用以及可复现的再次运行。
 - TO_VALIDATE：候选测试设计或契约仍待审查。
+
+关于统一的三轴裁决状态机（Axis 1 设计就绪态：`TO_VALIDATE` / `DESIGN_FROZEN`；Axis 2 单次执行态：`NOT_RUN` / `BLOCKED` / `FAIL` / `PASS`；Axis 3 V3 覆盖完整态：`UNVERIFIED` / `PARTIAL` / `PROVEN`），见 `13-engineering-decisions/layer-12-testing-and-acceptance-governance.md` 与 `12-testing-and-acceptance/invariant-coverage-matrix.md`。
 
 静态文档一致性不等于运行时 Conformance。测试计划不证明测试已经通过。架构描述或事务边界的文档记录，也不能证明运行时已经实现该边界。
 
@@ -131,5 +131,18 @@ PASS 必须具备：
 3. 集成 Index、Cache、Context 和 Adapter 证明，同时保持 Index 和 Cache 的派生数据属性。
 4. 执行安全和防复活故障测试。
 5. 正确性关键行为稳定后，再执行代表性性能/资源 Benchmark。
+
+## 6. Layer-12 统一权威资产索引
+
+随着 `12-testing-and-acceptance/` 注册入 `NORMATIVE_ROOTS` 与 `00-governance/document-scope-registry.yaml`，原先分散在四处的测试与验收资产纳入统一优先级层级（保留历史记录，不做删除）：
+
+| 资产层级 | 仓库路径 | 权威定位与边界 |
+|---|---|---|
+| **L12-A 跨模块一致性指南（规范根）** | `12-testing-and-acceptance/cross-module-conformance-guide.md`（`DOC-TEST-001`）及镜像 `docs/{en,zh-CN}/12-testing-and-acceptance/cross-module-conformance-guide.md` | Layer-12 权威根入口，承载 `TC-01..TC-12` 套件、关键故障注入场景与 PASS 证据字段契约（本文档）。 |
+| **L12-B 逐条不变量双向覆盖矩阵（规范根）** | `12-testing-and-acceptance/invariant-coverage-matrix.md`（`DOC-TEST-002`）及镜像 `docs/{en,zh-CN}/12-testing-and-acceptance/invariant-coverage-matrix.md` | Layer-12 权威根入口，承载 `I-01..I-24` ↔ `TC-01..TC-12` ↔ `RT-01..RT-20` 双向覆盖矩阵及未闭环项可证伪纯架构判据。 |
+| **L12-C 治理总入口与三轴状态机** | `13-engineering-decisions/layer-12-testing-and-acceptance-governance.{md,en.md}` | 工程决策记录，定义三轴裁决状态机（设计就绪态 / 单次执行态 / V3 覆盖完整态）。 |
+| **L12-D 实时 RT 实证台账与机器契约** | `13-engineering-decisions/rt-evidence-ledger.{md,en.md}`、`scripts/ci/rt_contract.json`、`scripts/ci/rt_gates.json` | `RT-01..RT-20` 实时执行裁决、`coverage_complete` 布尔值、基线 SHA 与可执行 CI 门禁命令的唯一权威源。 |
+| **L12-E 对抗测试场景清单** | `docs/architecture-convergence/ARCH-CONVERGENCE-001-ADVERSARIAL-TEST-MATRIX.md` | 跨层故障注入与对抗场景清单（`Draft` / `Unverified`），作为 `DOC-TEST-001` 测试设计输入。 |
+| **L12-F 历史存储验收工作记录** | `00-governance/implementation-evidence/2026-11-26-a-i-storage-acceptance-matrix.md` | 历史存储验收工作记录（`work-record`），不构成规范批准或实时运行时 PASS 证明。 |
 
 详细测试目录见 [A Owner 分支 Conformance Plan](https://github.com/oahcom/AiMemoryBrainArchitecture/blob/session-a-integration-2026-11-16/reviews/integration/cross-module-conformance-plan.md)。

@@ -1,0 +1,144 @@
+work_item_id: AID-2027-153
+title: "Layer-12 12-testing-and-acceptance normative root (AC-1) and invariant coverage matrix (AC-3) for Issue #3112"
+class: DOC
+risk: UNASSESSED
+risk_rationale: >-
+  Establishes the repo-root 12-testing-and-acceptance/ normative domain
+  (DOC-TEST-001 and DOC-TEST-002 with EN/zh-CN mirrors), registers it in
+  NORMATIVE_ROOTS and 00-governance/document-scope-registry.yaml, eliminates
+  NO_AUTHORITATIVE_SOURCE on cross-module-conformance-guide mirrors, and adds
+  the per-invariant I-01..I-24 <-> TC-01..TC-12 <-> RT-01..RT-20 bidirectional
+  coverage matrix with falsifiable pure-architecture closure criteria. Does not
+  modify runtime Rust code (crates/**), 14-ai-development/work-items/INDEX.md,
+  or any PR #3466 file. No human Owner risk assessment is recorded.
+status: IN_PROGRESS
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: >-
+  User-authorized Track A continuation for C3 P0 Issue #3112 targeting
+  release/2026-12-10.
+
+date: "2026-12-10"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: release/2026-12-10
+pull_request: 3551
+
+scope:
+  objective: >-
+    Complete remaining AC-1 and AC-3 requirements of Issue #3112 by creating
+    the canonical 12-testing-and-acceptance/ normative root, registering it in
+    NORMATIVE_ROOTS and document-scope-registry.yaml, removing
+    NO_AUTHORITATIVE_SOURCE from cross-module-conformance-guide mirrors, and
+    publishing the I-01..I-24 <-> TC-01..TC-12 <-> RT-01..RT-20 bidirectional
+    coverage matrix with falsifiable pure-architecture closure criteria.
+  in_scope:
+    - "00-governance/document-scope-registry.yaml"
+    - "12-testing-and-acceptance/cross-module-conformance-guide.md"
+    - "12-testing-and-acceptance/invariant-coverage-matrix.md"
+    - "docs/en/12-testing-and-acceptance/cross-module-conformance-guide.md"
+    - "docs/en/12-testing-and-acceptance/invariant-coverage-matrix.md"
+    - "docs/zh-CN/12-testing-and-acceptance/cross-module-conformance-guide.md"
+    - "docs/zh-CN/12-testing-and-acceptance/invariant-coverage-matrix.md"
+    - "scripts/check_bilingual_docs.py"
+    - "14-ai-development/work-items/AID-2027-153/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-153/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-153/session-evidence.md"
+  out_of_scope:
+    - "Modifying crates/** or 14-ai-development/work-items/INDEX.md."
+    - "Modifying any file touched by open PR #3466 (including 13-engineering-decisions/layer-12-testing-and-acceptance-governance.md, 13-engineering-decisions/layer-12-testing-and-acceptance-governance.en.md, and 00-governance/architecture-document-management-policy.md)."
+    - "Merging the pull request or altering branch protection."
+  acceptance_criteria:
+    - "AID-2027-153 has a create-only A claim ref and origin/work-item-claims projection bound to Issue #3112."
+    - "12-testing-and-acceptance/ is registered in scripts/check_bilingual_docs.py (NORMATIVE_ROOTS) and 00-governance/document-scope-registry.yaml, and NO_AUTHORITATIVE_SOURCE is eliminated on cross-module-conformance-guide mirrors."
+    - "12-testing-and-acceptance/invariant-coverage-matrix.md (plus EN/zh-CN mirrors) provides per-invariant bidirectional coverage across I-01..I-24, TC-01..TC-12, and RT-01..RT-20 with falsifiable pure-architecture closure criteria."
+    - "All 8 external changed paths are explicitly declared in manifest.yaml and pass scripts/ci/check_work_item_documentation_links.py --tree HEAD with 0 violations."
+    - "test_check_document_management.py, check_source_revision_pointers.py, and check_bilingual_docs.py pass with 0 failures and 0 violations."
+
+evidence:
+  record: "14-ai-development/work-items/AID-2027-153/session-evidence.md"
+  prompt: "14-ai-development/work-items/AID-2027-153/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2027-153/session-evidence.md"
+  implementation: NOT_APPLICABLE
+
+documentation:
+  - path: "00-governance/document-scope-registry.yaml"
+    relationship: normative
+  - path: "12-testing-and-acceptance/cross-module-conformance-guide.md"
+    relationship: design
+  - path: "12-testing-and-acceptance/invariant-coverage-matrix.md"
+    relationship: design
+  - path: "docs/en/12-testing-and-acceptance/cross-module-conformance-guide.md"
+    relationship: reference
+  - path: "docs/en/12-testing-and-acceptance/invariant-coverage-matrix.md"
+    relationship: reference
+  - path: "docs/zh-CN/12-testing-and-acceptance/cross-module-conformance-guide.md"
+    relationship: reference
+  - path: "docs/zh-CN/12-testing-and-acceptance/invariant-coverage-matrix.md"
+    relationship: reference
+  - path: "scripts/check_bilingual_docs.py"
+    relationship: code
+  - path: "14-ai-development/work-items/AID-2027-153/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-153/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-153/session-evidence.md"
+    relationship: evidence
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    Established Layer-12 12-testing-and-acceptance/ normative root (DOC-TEST-001
+    and DOC-TEST-002 with EN/zh-CN mirrors), registered it in NORMATIVE_ROOTS
+    and document-scope-registry.yaml, eliminated NO_AUTHORITATIVE_SOURCE on
+    cross-module-conformance-guide mirrors, and added the AID-2027-153 Work Item
+    bundle (11 files total; 0 changes to crates/**, INDEX.md, or PR #3466 files).
+  files_changed:
+    - "00-governance/document-scope-registry.yaml"
+    - "12-testing-and-acceptance/cross-module-conformance-guide.md"
+    - "12-testing-and-acceptance/invariant-coverage-matrix.md"
+    - "docs/en/12-testing-and-acceptance/cross-module-conformance-guide.md"
+    - "docs/en/12-testing-and-acceptance/invariant-coverage-matrix.md"
+    - "docs/zh-CN/12-testing-and-acceptance/cross-module-conformance-guide.md"
+    - "docs/zh-CN/12-testing-and-acceptance/invariant-coverage-matrix.md"
+    - "scripts/check_bilingual_docs.py"
+  tests:
+    - "python3 scripts/test_check_document_management.py"
+    - "python3 scripts/check_source_revision_pointers.py"
+    - "python3 scripts/check_bilingual_docs.py"
+    - "python3 scripts/ci/check_work_item_documentation_links.py --tree HEAD"
+
+session_evidence:
+  - role: "Worker session for Issue #3112 Layer-12 12-testing-and-acceptance AC-1/AC-3 landing and AID-2027-153 registration."
+    issue_refs:
+      - "#1865"
+    implementing_ai_session: NOT_AVAILABLE
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-153/prompt-v1.md"
+    executed_prompt_sha256: "97836940094d7d6b937d8533b98800814322f65a7d829b598445b0bb1b496895"
+    executed_prompt_bytes: 1851
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-153/session-evidence.md"
+
+prompt_file: "14-ai-development/work-items/AID-2027-153/prompt-v1.md"
+prompt_sha256: "97836940094d7d6b937d8533b98800814322f65a7d829b598445b0bb1b496895"
+prompt_bytes: 1851
+prompt_file_blob_sha: "5a74610a42309bbc5e980af7d48d534a376813bb"
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-153/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-153/prompt-v1.md"
+  blocker_reason: "Independent cold-start reviews and Owner acceptance are not claimed by this Work Item; no reviewer UUID or approval is fabricated."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

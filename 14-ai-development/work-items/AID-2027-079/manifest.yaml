@@ -1,0 +1,136 @@
+work_item_id: AID-2027-079
+title: "Converge PR #3157 F-01/F-02 bilingual guardrails, DM-10 lifecycle and Session Evidence"
+class: DOC
+risk: R1
+risk_rationale: >-
+  Documentation-only convergence for Issue #2826 / PR #3157. The change
+  updates bilingual normative wording and the approval applicability metadata
+  on two existing documents, and registers the already-recorded authoring
+  session. It changes no Rust source, CI script, workflow, dependency, or
+  production behavior.
+status: IN_PROGRESS
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-09"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: release/2026-12-11
+base_commit_sha: "e143000ca5babd2a1c8bd75df840fcf66dd3c216"
+working_branch: docs/issue-2826-opencode-guardrails-f01-f02
+tracking_issue: 2826
+pull_request: 3157
+prompt_file: "14-ai-development/work-items/AID-2027-079/prompt-v1.md"
+prompt_sha256: "8dbc5de5bc1de9f6e2a418d7bf35f91a79bb2b484728f20dfaae02f0a6c93e78"
+prompt_bytes: 652
+prompt_file_blob_sha: "eebf174a9f92f8627bbdeeca98efab8b81f0c95c"
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+
+scope:
+  objective: >-
+    Complete the F-01/F-02 bilingual normative parity, make DM-10 approval
+    applicability accurately stale after body changes, and bind the PR's
+    AI-assisted authoring evidence to an atomically claimed AID Work Item.
+  in_scope:
+    - "14-ai-development/OPENCODE-AGENT-GUARDRAILS-001.en.md"
+    - "14-ai-development/OPENCODE-AGENT-GUARDRAILS-001.zh-CN.md"
+    - "14-ai-development/prompts/global/gemini-l0-orchestrator-contract-v1.en.md"
+    - "14-ai-development/prompts/global/gemini-l0-orchestrator-contract-v1.zh-CN.md"
+    - "14-ai-development/work-items/AID-2027-079/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-079/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-079/prompt-v1.md"
+  out_of_scope:
+    - "crates/** and all Rust source or Cargo manifests"
+    - "scripts/**, .github/**, workflows, and CI policy changes"
+    - "Editing Issue #2826 body or changing its state"
+    - "Merging PR #3157 or asserting Owner acceptance"
+  contract:
+    - "Both OPENCODE guardrail documents retain historical owner-approval evidence but mark the current decision Under-Review, current verification Unverified, modification Pending-Reapproval, and approval not applicable to the current version."
+    - "Each of the three new English MUST obligations has a matching Chinese 必须（MUST） token."
+    - "The UTF-8 encoding requirement is explicit in both Chinese F-01 translations."
+    - "The four bilingual documents retain paired structure and equivalent normative meaning."
+    - "AI-assisted work is bound to this valid, claimed AID manifest; no NONE placeholder remains in the PR body."
+    - "No crates/** path is changed."
+
+evidence:
+  - type: session_reference
+    description: >-
+      PR #3157 records AI-assisted work YES and authoring session
+      conversation:6b14e986-9580-83ec-9151-02b4e3b553d1; the Issue #2826 evidence
+      table also records conversation:6b14797a-4050-83e9-9cd8-f5f76706038a.
+      See this Work Item's session-evidence.md.
+    verification_status: RECORDED
+  - type: claim
+    description: >-
+      scripts/ci/claim_work_item.py returned exit 0: CLAIMED AID-2027-079;
+      A authority; B projection updated. Claim commit: 0d58c95f8583922c4a000a5817ff68241233f715; B projection commit: 4873b3c25bce2f26f09aa690859840b21e0a9301.
+    verification_status: VERIFIED
+  - type: related_issue_session_reference
+    description: >-
+      Issue #2826 also records conversation:6b14797a-4050-83e9-9cd8-f5f76706038a
+      as a related session reference. It is recorded as Issue context only and
+      is not attributed as the implementing session in this manifest.
+    verification_status: RECORDED
+
+documentation:
+  - path: "14-ai-development/OPENCODE-AGENT-GUARDRAILS-001.en.md"
+    relationship: normative
+  - path: "14-ai-development/OPENCODE-AGENT-GUARDRAILS-001.zh-CN.md"
+    relationship: normative
+  - path: "14-ai-development/prompts/global/gemini-l0-orchestrator-contract-v1.en.md"
+    relationship: normative
+  - path: "14-ai-development/prompts/global/gemini-l0-orchestrator-contract-v1.zh-CN.md"
+    relationship: normative
+  - path: "14-ai-development/work-items/AID-2027-079/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-079/prompt-v1.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-079/manifest.yaml"
+    relationship: reference
+
+session_evidence:
+  - role: original_implementation_authoring
+    issue_refs:
+      - "#2826"
+    implementing_ai_session: "6b14e986-9580-83ec-9151-02b4e3b553d1"
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-079/session-evidence.md"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-079/prompt-v1.md"
+    executed_prompt_sha256: "8dbc5de5bc1de9f6e2a418d7bf35f91a79bb2b484728f20dfaae02f0a6c93e78"
+    executed_prompt_bytes: 652
+    executed_prompt_provenance: VERIFIED
+    prompt_file_blob_sha: "eebf174a9f92f8627bbdeeca98efab8b81f0c95c"
+    prompt_file_commit_sha: null
+
+implementation:
+  status: NOT_APPLICABLE
+  implementation_commit_sha: null
+  summary: >-
+    Rebased the original four-file F-01/F-02 documentation change onto the
+    latest release/2026-12-09 base; corrected OpenCode approval lifecycle and
+    current-version verification state, added Under-Review metadata to both
+    Gemini contracts, re-pinned the DM-14 prompt-snapshot scope, corrected
+    bilingual MUST / UTF-8 wording, and registered the PR's recorded authoring
+    session and AID claim. Local in-scope validators and online Session Evidence
+    pass. Prompt-to-commit trace remains blocked until the original worker
+    prompt snapshot can be recovered; approved-status provenance still reports
+    10 unrelated repository findings outside this PR.
+  files_changed: []
+  tests: []
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "NOT_APPLICABLE — DOC specification only; no runtime implementation."
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-079/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-079/prompt-v1.md"
+  blocker_reason: "Independent review and Owner acceptance are pending."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
