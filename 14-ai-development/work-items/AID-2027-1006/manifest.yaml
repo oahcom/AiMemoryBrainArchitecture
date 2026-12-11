@@ -35,12 +35,10 @@ evidence:
   session: 14-ai-development/work-items/AID-2027-1006/session-evidence.md
   implementation: NOT_APPLICABLE
 documentation:
-  - path: 14-ai-development/work-items/AID-2027-580/manifest.yaml
-    relationship: evidence
-  - path: 14-ai-development/work-items/AID-2027-866/manifest.yaml
-    relationship: evidence
-  - path: 14-ai-development/work-items/AID-2027-922/manifest.yaml
-    relationship: evidence
+  - path: scripts/ci/check_manifest_base_pointers.py
+    relationship: reference
+  - path: scripts/ci/baselines/manifest-base-pointers.txt
+    relationship: reference
   - path: 14-ai-development/work-items/AID-2027-1006/manifest.yaml
     relationship: evidence
   - path: 14-ai-development/work-items/AID-2027-1006/prompt-v1.md
