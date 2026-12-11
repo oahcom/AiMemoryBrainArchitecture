@@ -2,6 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/oahcom/AiMemoryBrainArchitecture/blob/main/00-governance/schemas/aimba-release-approval.schema.json",
   "title": "AIMBA_RELEASE_APPROVAL (Release Train Sign-Off Contract)",
+  "$comment": "Non-JSON-Schema cross-field semantic validator rules (MANDATORY): (1) when dual_sign_required == true, dual_sign_approvals.owner_d.actor_handle MUST differ from dual_sign_approvals.owner_i.actor_handle and dual_sign_approvals.owner_d.session_uuid MUST differ from dual_sign_approvals.owner_i.session_uuid; (2) dual_sign_approvals.owner_d.signed_sha and dual_sign_approvals.owner_i.signed_sha MUST both equal top-level signed_sha (and live train_head_sha); (3) affected_domains MUST cover 100% of independently computed diff-affected Owner domains, and any Forget/Fence/Auth diff MUST independently force dual_sign_required == true; (4) adversarial negative cases MUST be rejected: reused actor_handle or session_uuid across owner_d/owner_i, mismatched per-signer signed_sha != top-level signed_sha, omitted affected_domains vs computed diff domains, or dual_sign_required=false on Forget/Fence/Auth diffs.",
   "description": "Machine-readable JSON Schema for release train approval records (Issue #3401 / PG3-06). Enforces signed_sha binding, full Owner B-I domain coverage, and independent Owner D + Owner I dual approval for Forget/Fence/Auth diffs.",
   "type": "object",
   "unevaluatedProperties": false,
@@ -75,7 +76,7 @@
           "Owner I"
         ]
       },
-      "description": "All affected Owner domains covered by this release sign-off."
+      "description": "All affected Owner domains covered by this release sign-off; semantic validator MUST verify full coverage against independently determined diff-affected domains."
     },
     "rejected_prs": {
       "type": "array",
@@ -107,7 +108,7 @@
           "$ref": "#/$defs/dualSigner"
         }
       },
-      "description": "Required when dual_sign_required is true; Owner D and Owner I MUST have distinct actor_handle and session_uuid."
+      "description": "Required when dual_sign_required is true; semantic validator MUST enforce distinct actor_handle, distinct session_uuid, and per-signer signed_sha == top-level signed_sha across owner_d and owner_i."
     }
   },
   "allOf": [
@@ -117,7 +118,18 @@
         "required": ["dual_sign_required"]
       },
       "then": {
-        "required": ["dual_sign_approvals"]
+        "required": ["dual_sign_approvals"],
+        "properties": {
+          "dual_sign_approvals": {
+            "required": ["owner_d", "owner_i"]
+          },
+          "affected_domains": {
+            "allOf": [
+              { "contains": { "const": "Owner D" } },
+              { "contains": { "const": "Owner I" } }
+            ]
+          }
+        }
       }
     }
   ],

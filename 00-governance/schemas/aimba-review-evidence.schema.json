@@ -2,6 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/oahcom/AiMemoryBrainArchitecture/blob/main/00-governance/schemas/aimba-review-evidence.schema.json",
   "title": "AIMBA_REVIEW_EVIDENCE (Cold-Start Dual-Review Evidence Contract)",
+  "$comment": "Non-JSON-Schema cross-field semantic validator rules (MANDATORY): (1) every review_verdicts[*].reviewed_head_sha MUST equal top-level head_sha, and head_sha/merge_base_sha MUST match live PR.head.sha and PR.merge_base; (2) review_verdicts[0].reviewer_session_uuid, review_verdicts[1].reviewer_session_uuid, and session_identities.author_session_uuid (worker_session) MUST be pairwise distinct (|{u_0,u_1,u_2}| == 3) and review_verdicts[*].reviewer_session_uuid MUST match session_identities.reviewer_session_uuids with consecutive rounds [1, 2]; (3) adversarial negative cases MUST be rejected: stale reviewed_head_sha != head_sha, self-review (reviewer == author/worker session), duplicate reviewer UUID (u_1 == u_2) or spoofed distinct_session_count, and ready_for_release=true with session_evidence_conclusion=FAIL, non-CLEAN_PASS verdict, or nonzero p0_count/p1_count.",
   "description": "Machine-readable 11-field JSON Schema for PR cold-start review evidence (Issue #3401 / PG3-06). Binds author and two independent consecutive cold-start reviewer sessions to exact PR head_sha and merge_base_sha.",
   "type": "object",
   "unevaluatedProperties": false,
@@ -85,7 +86,7 @@
           }
         }
       },
-      "description": "Consecutive cold-start review verdicts bound to head_sha."
+      "description": "Consecutive cold-start review verdicts bound to head_sha. Semantic validator MUST verify every reviewed_head_sha == top-level head_sha and pairwise distinctness against author_session_uuid (worker_session)."
     },
     "finding_counts": {
       "type": "object",
@@ -186,7 +187,7 @@
     },
     "ready_for_release": {
       "type": "boolean",
-      "description": "True only when CI is SUCCESS, session_evidence_conclusion is PASS or NOT_APPLICABLE, |{u_0,u_1,u_2}| >= 3, cold_start_verified == true, p0_count == 0, p1_count == 0, and two consecutive verdicts are CLEAN_PASS."
+      "description": "True only when CI is SUCCESS, session_evidence_conclusion is PASS or NOT_APPLICABLE, review_verdicts has exactly 2 CLEAN_PASS rounds with cold_start_verified == true and p0_count == 0 / p1_count == 0, |{u_0,u_1,u_2}| == 3 (pairwise distinct from worker_session/author and each other), every reviewed_head_sha == head_sha, and bilingual parity_verified == true."
     }
   },
   "allOf": [
@@ -198,6 +199,21 @@
       "then": {
         "properties": {
           "ci_conclusion": { "const": "SUCCESS" },
+          "session_evidence_conclusion": {
+            "enum": ["PASS", "NOT_APPLICABLE"]
+          },
+          "review_verdicts": {
+            "minItems": 2,
+            "maxItems": 2,
+            "items": {
+              "properties": {
+                "cold_start_verified": { "const": true },
+                "verdict": { "const": "CLEAN_PASS" },
+                "p0_count": { "const": 0 },
+                "p1_count": { "const": 0 }
+              }
+            }
+          },
           "finding_counts": {
             "properties": {
               "p0_count": { "const": 0 },

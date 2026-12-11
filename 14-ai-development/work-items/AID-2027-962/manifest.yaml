@@ -57,17 +57,17 @@ documentation:
     relationship: design
   - path: "00-governance/pure-arch-release-train-and-review-evidence-contract.md"
     relationship: design
-    blob_sha: "33dd2d6454296d744a4e4f149ecb2acffd7d143d"
+    blob_sha: "bed06608d9fd15ef096e2c14408e25851799d4d5"
   - path: "docs/en/00-governance/pure-arch-release-train-and-review-evidence-contract.md"
     relationship: design
   - path: "docs/zh-CN/00-governance/pure-arch-release-train-and-review-evidence-contract.md"
     relationship: design
   - path: "00-governance/schemas/aimba-review-evidence.schema.json"
     relationship: design
-    blob_sha: "e32c698cf7ac4dd94d97b549a3531d7f6367407a"
+    blob_sha: "0331937927b78dd849c1d81d174b15b912f27eee"
   - path: "00-governance/schemas/aimba-release-approval.schema.json"
     relationship: design
-    blob_sha: "f9f63c3718dfe64e858b175d464ecd35e7981047"
+    blob_sha: "7f56310674ca977917a17f5da4b3f7270ab98753"
   - path: "14-ai-development/work-items/AID-2027-962/manifest.yaml"
     relationship: evidence
   - path: "14-ai-development/work-items/AID-2027-962/prompt-v1.md"

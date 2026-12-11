@@ -43,7 +43,7 @@ document_metadata:
 # 纯架构三层发布列车、双轮冷启动审查证据与基线提示词对齐契约
 
 - 源规范：[规范性原文](../../../00-governance/pure-arch-release-train-and-review-evidence-contract.md)
-- 源版本：33dd2d6454296d744a4e4f149ecb2acffd7d143d
+- 源版本：bed06608d9fd15ef096e2c14408e25851799d4d5
 - 英文镜像：[Pure-Architecture Release Train, Cold-Start Review Evidence, and Baseline Prompt Alignment Contract](../../en/00-governance/pure-arch-release-train-and-review-evidence-contract.md)
 
 **权威与范围：** 本契约位于 `00-governance/`，追踪 Issue #3401（关联 #1865）。**Owner A（Architecture Authority）** 与 **`META_GOV`（Release Governance）** 共同主责；高危 **Forget / Fence / Auth** 域变更 MUST 具备独立的 **Owner D + Owner I** 联合双批。本契约严格保持 24 条架构不变量（`I-01`–`I-24`）。
@@ -80,8 +80,8 @@ document_metadata:
 
 ## 5. `AIMBA_REVIEW_EVIDENCE` 与 `AIMBA_RELEASE_APPROVAL` 契约
 
-1. **`AIMBA_REVIEW_EVIDENCE`（JSON Schema Draft 2020-12 / in-toto Statement v1）：** 机器可读 Schema 定义于 `00-governance/schemas/aimba-review-evidence.schema.json`（包含 11 个必填字段：`pr_number`、`head_sha`、`merge_base_sha`、`ci_conclusion`、`session_evidence_conclusion`、`review_verdicts`、`finding_counts`、`session_identities`、`six_dimension_coverage`、`bilingual_manifest`、`ready_for_release`）。每个 `ready-for-release` PR MUST 通过该 Schema 校验，并记录 `author_session_uuid`（$u_0$）与连续两次冷启动 `reviewer_session_uuid`（$u_1, u_2$），满足 $|\{u_0, u_1, u_2\}| = 3$、`cold_start_verified == true`、`p0_count == 0`、`p1_count == 0` 与 `verdict == CLEAN_PASS`。证据 MUST 绑定精确 `PR.head.sha` 与 `PR.merge_base`；任意新推送或 merge-base 漂移 MUST 使既有证据自动失活。
-2. **`AIMBA_RELEASE_APPROVAL`（JSON Schema Draft 2020-12）：** 机器可读 Schema 定义于 `00-governance/schemas/aimba-release-approval.schema.json`。发布签字 MUST 通过该 Schema 校验，携带 `decision == "AIMBA_RELEASE_APPROVAL: APPROVE"`、`signed_sha == train_head_sha`，并覆盖全部受影响 `Owner B–I` 域及 `Owner A / META_GOV`。凡 diff 触及 **Forget / Fence / Auth** 域，MUST 强制 `dual_sign_required: true`，且要求独立的 `Owner D` 与 `Owner I`（`dual_sign_approvals.owner_d` 与 `dual_sign_approvals.owner_i`，其 `actor_handle` 与 `session_uuid` 均互异）联合双批。
+1. **`AIMBA_REVIEW_EVIDENCE`（JSON Schema Draft 2020-12 / in-toto Statement v1）：** 机器可读 Schema 定义于 `00-governance/schemas/aimba-review-evidence.schema.json`（包含 11 个必填字段：`pr_number`、`head_sha`、`merge_base_sha`、`ci_conclusion`、`session_evidence_conclusion`、`review_verdicts`、`finding_counts`、`session_identities`、`six_dimension_coverage`、`bilingual_manifest`、`ready_for_release`）。当 `ready_for_release == true` 时，Schema 强制 `ci_conclusion == "SUCCESS"`、`session_evidence_conclusion` 属于 `["PASS", "NOT_APPLICABLE"]`、`review_verdicts` 长度满足 `minItems == 2` 且 `maxItems == 2` 且每轮均满足 `cold_start_verified == true`、`verdict == "CLEAN_PASS"`、`p0_count == 0` 与 `p1_count == 0`，且 `parity_verified == true`。鉴于 JSON Schema Draft 2020-12 无法表达跨字段等式或不等式约束，配套语义校验器 MUST 额外强制：(a) 两次审查的 `review_verdicts[*].reviewed_head_sha` MUST 均等于顶层 `head_sha`（及实时 `PR.head.sha` / `PR.merge_base`）；(b) 两名审查员会话（$u_1, u_2$）MUST 与 `author_session_uuid`（`worker_session`，$u_0$）及彼此两两互异（$|\{u_0, u_1, u_2\}| = 3$）并与 `session_identities.reviewer_session_uuids` 一致；(c) 对抗性负例校验 MUST 拒绝过期 `reviewed_head_sha != head_sha`、自审（`u_1 == u_0` 或 `u_2 == u_0`）、重复审查员会话（`u_1 == u_2`）或伪造 `distinct_session_count`，以及 `ready_for_release == true` 但 `session_evidence_conclusion == "FAIL"`、非 `CLEAN_PASS` 结论或非零 `p0_count`/`p1_count`。任意新推送或 merge-base 漂移 MUST 使既有证据自动失活。
+2. **`AIMBA_RELEASE_APPROVAL`（JSON Schema Draft 2020-12）：** 机器可读 Schema 定义于 `00-governance/schemas/aimba-release-approval.schema.json`。发布签字 MUST 通过该 Schema 校验，携带 `decision == "AIMBA_RELEASE_APPROVAL: APPROVE"`、`signed_sha == train_head_sha`，并覆盖全部受影响 `Owner B–I` 域及 `Owner A / META_GOV`。当 `dual_sign_required == true`（凡 diff 触及 **Forget / Fence / Auth** 域均为必选）时，Schema 强制 `dual_sign_approvals` 同时包含 `owner_d` 与 `owner_i` 且要求 `affected_domains` 同时包含 `Owner D` 与 `Owner I`。鉴于 JSON Schema 无法表达跨字段互异或外部 diff 覆盖校验，配套语义校验器 MUST 额外强制：(a) `dual_sign_approvals.owner_d.actor_handle != dual_sign_approvals.owner_i.actor_handle`；(b) `dual_sign_approvals.owner_d.session_uuid != dual_sign_approvals.owner_i.session_uuid`；(c) 两位签批人的 `signed_sha` MUST 均等于顶层 `signed_sha`（及实时 `train_head_sha`）；(d) `affected_domains` MUST 100% 覆盖基于 diff 独立判定的受影响域（并对 Forget/Fence/Auth 变更独立判定 `dual_sign_required == true`）；(e) 对抗性负例校验 MUST 拒绝在 `owner_d`/`owner_i` 间复用 `actor_handle` 或 `session_uuid`、签批人 `signed_sha` 不一致、遗漏受影响域，或在 Forget/Fence/Auth 变更上提交 `dual_sign_required == false`。
 
 ## 6. 可证伪治理门禁（`GATE-GOV-RT-01..06`）
 
@@ -90,6 +90,6 @@ document_metadata:
 | `GATE-GOV-RT-01` | 纯架构仓洁净度 | 零 `crates/**`、零 `.rs`、零第 25 条不变量、`.ai/BASELINE_PROMPT.md` 清单完备 |
 | `GATE-GOV-RT-02` | 三层列车路由 | 零普通 Topic PR 直合 `main` |
 | `GATE-GOV-RT-03` | 1-CST-Day 滚动窗口守卫 | 未来或过期 `release/*` 分支触发 fail-closed |
-| `GATE-GOV-RT-04` | 冷启动双审 Schema | `|{u_0, u_1, u_2}| == 3`、`cold_start_verified == true`、`p0_count == 0`、`p1_count == 0` |
-| `GATE-GOV-RT-05` | 精确 SHA 与 merge-base 绑定 | 任意 `head_sha` 或 `merge_base` 变更均使既有审查证据失活 |
-| `GATE-GOV-RT-06` | `AIMBA_RELEASE_APPROVAL` 与 D/I 双批 | 全量 `Owner B–I` 覆盖；Forget/Fence/Auth 强制独立 `Owner D + Owner I` |
+| `GATE-GOV-RT-04` | 冷启动双审 Schema 与语义校验器 | 恰好 2 轮 `CLEAN_PASS`（`p0=p1=0`）、`session_evidence_conclusion in {PASS,NOT_APPLICABLE}`、`|\u007bu_0, u_1, u_2\u007d| == 3` 两两互异；对抗性负例一律拒绝 |
+| `GATE-GOV-RT-05` | 精确 SHA 与 merge-base 绑定 | 两次 `reviewed_head_sha == head_sha == PR.head.sha` 且 `merge_base_sha == PR.merge_base`；过期 SHA 或漂移触发 fail-closed |
+| `GATE-GOV-RT-06` | `AIMBA_RELEASE_APPROVAL` 与 D/I 双批 | 独立校验全量 `Owner B–I` 覆盖；Forget/Fence/Auth 强制互异 `actor_handle`/`session_uuid`、签批人 `signed_sha == signed_sha` 与负例拒绝 |
