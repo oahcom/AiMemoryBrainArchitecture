@@ -106,7 +106,7 @@ document_metadata:
 ### 3.2 硬隔离安全围栏
 
 1. **零规范记忆写入（`I-07`）**：更新 `SalienceProfile` 必须（MUST）对规范记忆版本链执行 **0 次**写入，严禁（MUST NOT）创建新规范记忆版本。
-2. **零遗忘 / 归档触发（`I-08`、`I-20`）**：显著性跌至 `salience_floor` 或低于排序阈值仅允许将条目降权至 `P3` 或淘汰出活跃上下文，严禁（MUST NOT）触发规范生命周期转为 `Archived` 或 `Forgotten`，严禁（MUST NOT）推进 `ForgetFence`。
+2. **零遗忘 / 归档触发（`I-08`、`I-20`）**：显著性跌至 `salience_floor` 或低于排序阈值仅允许（MAY ONLY）将条目降权至 `P3` 或淘汰出活跃上下文，严禁（MUST NOT）触发规范生命周期转为 `Archived` 或 `Forgotten`，严禁（MUST NOT）推进 `ForgetFence`。
 3. **严格非零下界不变量**：即使在极端时间流逝（$\Delta t \to 10^6\text{s}$ 及以上）下，有效显著性必须（MUST）保持 $\ge \text{salience\_floor} > 0$。
 
 ## 4. 前瞻记忆触发契约
