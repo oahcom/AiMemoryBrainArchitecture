@@ -39,7 +39,7 @@ document_metadata:
 ---
 
 - 源规范：[09-security-governance/anti-replay-nonce-window-and-pre-commit-recheck-contract.md](../../../09-security-governance/anti-replay-nonce-window-and-pre-commit-recheck-contract.md)
-- 源版本：20469924eda9dabdd99dc124f7e3e22e1551de0d
+- 源版本：be3d9a1711b30f8a30671c944be09b4821c7db6d
 
 # 防重放 Nonce 留存窗口、时钟偏移信封与 N9 提交前/披露前线性化复核契约（`SEC16-02`）
 
@@ -66,7 +66,7 @@ document_metadata:
 
 ## 3. `N9LinearizationRecheckProtocol`（N9 闭环）
 
-- **Phase 1（单存储 SQLite 原子事务）**：在同一 `BEGIN IMMEDIATE` `SqliteUnitOfWork` 事务 `COMMIT` 前，PEP MUST 原子复核 `(principal_revoked == false, i_permission_epoch == pinned_epoch, authoritative_forget_fence_generation == pinned_fence)`。读路径在字节外发前 MUST 执行 `N9_POST_READ_EPOCH_CHECK`。
+- **Phase 1（单存储 SQLite 原子事务与带围栏披露）**：在同一 `BEGIN IMMEDIATE` `SqliteUnitOfWork` 事务 `COMMIT` 前，PEP MUST 原子复核 `(principal_revoked == false, i_permission_epoch == pinned_epoch, authoritative_forget_fence_generation == pinned_fence)`。读路径与导出路径 MUST 缓冲受保护响应字节，并在单节点串行化披露屏障（持有与并发主体撤销、`PermissionEpoch` 推进及 `ForgetFence` 推进串行化的 SQLite 纪元/围栏读屏障互斥锁）下执行 `N9_POST_READ_EPOCH_CHECK`，将其原子绑定至首字节披露线性化点；任意并发推进或权威源不可达 MUST 中止外发，确保零字节披露。
 - **Phase 2+（分布式/拆仓提交与披露线性化）**：
   - **带围栏原子提交**：写路径 MUST 将最终 `(principal_revoked == false, i_permission_epoch == pinned_epoch, authoritative_forget_fence_generation == pinned_fence)` 复核与受保护提交绑定为存储线性化点处的不可分割带围栏比较并提交操作（fencing-token / OCC 条件写）；任意在提交前竞态发生的主体撤销或纪元/围栏推进 MUST 触发存储协调器原子中止，确保零落盘写入。
   - **带围栏披露前屏障**：读路径与导出路径 MUST 缓冲受保护响应字节，直至线性化 `ReadIndex` / 带围栏权威屏障在首字节外发前的披露线性化点确认已钉住的 `(principal_revoked == false, i_permission_epoch == pinned_epoch, authoritative_forget_fence_generation == pinned_fence)` 仍成立；任意并发推进或权威源不可达 MUST 中止外发，确保零字节披露。
