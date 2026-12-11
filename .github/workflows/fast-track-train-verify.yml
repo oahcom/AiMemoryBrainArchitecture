@@ -24,6 +24,7 @@ jobs:
         with:
           fetch-depth: 0
           ref: ${{ github.event.pull_request.base.sha || github.base_ref }}
+          persist-credentials: false
 
       - name: Fetch fast-track receipt refs
         run: |
@@ -40,16 +41,27 @@ jobs:
 
       - name: Run release train commit verifier & generate manifest
         id: train_gate
+        shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
           GITHUB_REPOSITORY: ${{ github.repository }}
           FAST_TRACK_HMAC_SECRET: ${{ secrets.FAST_TRACK_HMAC_SECRET }}
           FAST_TRACK_AUTOMERGE_ACTOR_ID: ${{ vars.FAST_TRACK_AUTOMERGE_ACTOR_ID || '41898282' }}
+          BASE_REF: ${{ github.base_ref }}
+          HEAD_REF: ${{ github.head_ref }}
         run: |
+          if ! [[ "${HEAD_REF}" =~ ^release/[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]; then
+            echo "Invalid release head_ref format: ${HEAD_REF}" >&2
+            exit 1
+          fi
+          if ! [[ "${BASE_REF}" =~ ^[A-Za-z0-9._/-]+$ ]]; then
+            echo "Invalid base_ref format: ${BASE_REF}" >&2
+            exit 1
+          fi
           python3 -m scripts.ci.fast_track.train_exempt_gate \
-            --base-ref "origin/${{ github.base_ref }}" \
-            --head-ref "origin/${{ github.head_ref }}" \
-            --target-branch "${{ github.head_ref }}" \
+            --base-ref "origin/${BASE_REF}" \
+            --head-ref "origin/${HEAD_REF}" \
+            --target-branch "${HEAD_REF}" \
             --output-json "fast-track-train-manifest.json" \
             --github-output "${GITHUB_OUTPUT}"
 
