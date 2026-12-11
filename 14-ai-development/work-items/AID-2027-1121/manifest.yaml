@@ -1,0 +1,136 @@
+work_item_id: AID-2027-1121
+title: 'chore(gov): add release/* push trigger to GOV-DOC-002 and zh-CN AI-EXEC counterparts (Track 4)'
+class: GOVERNANCE
+risk: UNASSESSED
+risk_rationale: 'Governance and provenance registration for PR #3998 (#1875); zero crates/** changes.'
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: 'User-authorized AI-assisted authoring and provenance registration for PR #3998 (AID-2027-1121).'
+date: '2026-12-11'
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: release/2026-12-12
+base_commit_sha: c72d25639571977d978ce85e9683b10e2ee5b4bd
+pull_request: 3998
+scope:
+  objective: 'Add release/* push trigger to .github/workflows/document-management.yml and add synchronized zh-CN counterparts for AI-EXEC-001/002/ROLLOUT-001 plus steward-adoption baseline refresh for PR #3998 (Refs #1875) with 1-to-1 Work Item AID-2027-1121 Session Evidence.'
+  in_scope:
+    - .github/workflows/document-management.yml
+    - 14-ai-development/AI-EXEC-001.md
+    - 14-ai-development/AI-EXEC-002.md
+    - 14-ai-development/AI-EXEC-ROLLOUT-001.md
+    - 14-ai-development/reports/steward-adoption-baseline.json
+    - docs/en/14-ai-development/AI-EXEC-001.md
+    - docs/en/14-ai-development/AI-EXEC-002.md
+    - docs/en/14-ai-development/AI-EXEC-ROLLOUT-001.md
+    - docs/zh-CN/14-ai-development/AI-EXEC-001.md
+    - docs/zh-CN/14-ai-development/AI-EXEC-002.md
+    - docs/zh-CN/14-ai-development/AI-EXEC-ROLLOUT-001.md
+    - 14-ai-development/work-items/AID-2027-1121/manifest.yaml
+    - 14-ai-development/work-items/AID-2027-1121/prompt-v1.md
+    - 14-ai-development/work-items/AID-2027-1121/session-evidence.md
+  out_of_scope:
+    - Modifying crates/** or 14-ai-development/work-items/INDEX.md.
+    - Weakening CI gate scripts or assertions.
+  acceptance_criteria:
+    - 'All local governance, hygiene, schema, session identity, and registry validators exit 0 for PR #3998 (AID-2027-1121).'
+evidence:
+  record: 14-ai-development/work-items/AID-2027-1121/session-evidence.md
+  prompt: 14-ai-development/work-items/AID-2027-1121/prompt-v1.md
+  session: 14-ai-development/work-items/AID-2027-1121/session-evidence.md
+  implementation: .github/workflows/document-management.yml
+documentation:
+  - path: .github/workflows/document-management.yml
+    relationship: code
+    blob_sha: 766b6823c14ced1b1d7f7c73e109da415eed0f7d
+  - path: 14-ai-development/AI-EXEC-001.md
+    relationship: normative
+    blob_sha: f25b2935f24ad688e001fa530538d5b5fb399f9e
+  - path: 14-ai-development/AI-EXEC-002.md
+    relationship: normative
+    blob_sha: 7844efe6cfc79e12d892d47c1dc047842a8fcc77
+  - path: 14-ai-development/AI-EXEC-ROLLOUT-001.md
+    relationship: normative
+    blob_sha: 414ecd852030a22c1d2ab83e5bc33c16dd349e13
+  - path: 14-ai-development/reports/steward-adoption-baseline.json
+    relationship: normative
+    blob_sha: 8cb1f0b4b5ea5a299e6ab014fdc167f5c89a3d65
+  - path: docs/en/14-ai-development/AI-EXEC-001.md
+    relationship: normative
+    blob_sha: 09aecf12e1d909ca18528f0d995083e231f2f8b8
+  - path: docs/en/14-ai-development/AI-EXEC-002.md
+    relationship: normative
+    blob_sha: ae210b759af365e28640c768f89e9025911c939b
+  - path: docs/en/14-ai-development/AI-EXEC-ROLLOUT-001.md
+    relationship: normative
+    blob_sha: 47b3779ab10e2090a8325dedd6b33e241cd348cd
+  - path: docs/zh-CN/14-ai-development/AI-EXEC-001.md
+    relationship: normative
+    blob_sha: 55cc02e978500a91428b33e0f46e9a46394fc9ea
+  - path: docs/zh-CN/14-ai-development/AI-EXEC-002.md
+    relationship: normative
+    blob_sha: b75d1aa7919c89743943e75b0c3b576d79c244c4
+  - path: docs/zh-CN/14-ai-development/AI-EXEC-ROLLOUT-001.md
+    relationship: normative
+    blob_sha: 38b5f6b293774c906b982fdc582bb6faff087481
+  - path: 14-ai-development/work-items/AID-2027-1121/manifest.yaml
+    relationship: evidence
+  - path: 14-ai-development/work-items/AID-2027-1121/prompt-v1.md
+    relationship: reference
+  - path: 14-ai-development/work-items/AID-2027-1121/session-evidence.md
+    relationship: evidence
+implementation:
+  status: IMPLEMENTED
+  summary: Added release/* push trigger to GOV-DOC-002, added 3 zh-CN AI-EXEC bilingual counterparts, refreshed steward-adoption baseline, and registered AID-2027-1121 provenance bundle.
+  files_changed:
+    - .github/workflows/document-management.yml
+    - 14-ai-development/AI-EXEC-001.md
+    - 14-ai-development/AI-EXEC-002.md
+    - 14-ai-development/AI-EXEC-ROLLOUT-001.md
+    - 14-ai-development/reports/steward-adoption-baseline.json
+    - docs/en/14-ai-development/AI-EXEC-001.md
+    - docs/en/14-ai-development/AI-EXEC-002.md
+    - docs/en/14-ai-development/AI-EXEC-ROLLOUT-001.md
+    - docs/zh-CN/14-ai-development/AI-EXEC-001.md
+    - docs/zh-CN/14-ai-development/AI-EXEC-002.md
+    - docs/zh-CN/14-ai-development/AI-EXEC-ROLLOUT-001.md
+  tests:
+    - python3 scripts/ci/check_repository_hygiene.py
+    - python3 scripts/ci/check_work_item_registry.py --tree HEAD --root .
+    - python3 scripts/ci/check_work_item_manifest_schema.py
+    - python3 scripts/ci/check_session_identity.py
+    - python3 scripts/ci/check_manifest_base_pointers.py
+    - python3 scripts/ci/check_work_item_placeholders.py
+session_evidence:
+  - role: 'Worker session for PR #3998 (#1875) AID-2027-1121 provenance registration.'
+    issue_refs:
+      - '#1875'
+    implementing_ai_session: NOT_EXPOSED_BY_PLATFORM
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-1121/prompt-v1.md
+    executed_prompt_sha256: b152915046b48aff29ae18ce6923eaca4d5a74c1185dc523d6eeacf98f22ae76
+    executed_prompt_bytes: 215
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: 14-ai-development/work-items/AID-2027-1121/session-evidence.md
+prompt_file: 14-ai-development/work-items/AID-2027-1121/prompt-v1.md
+prompt_sha256: b152915046b48aff29ae18ce6923eaca4d5a74c1185dc523d6eeacf98f22ae76
+prompt_bytes: 215
+prompt_file_blob_sha: 213e1ae4a45b0fb14399b93ccee4b507fd9026d9
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_EXPOSED_BY_PLATFORM
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - 14-ai-development/work-items/AID-2027-1121/session-evidence.md
+    - 14-ai-development/work-items/AID-2027-1121/prompt-v1.md
+  blocker_reason: Remote CI completion and Owner acceptance remain pending.
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
