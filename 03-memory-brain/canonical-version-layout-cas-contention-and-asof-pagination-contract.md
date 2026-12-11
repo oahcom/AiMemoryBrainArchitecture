@@ -29,7 +29,7 @@ document_metadata:
       archival_reason: null
       archival_reference: null
   authority:
-    canonical_status: "Canonical"
+    canonical_status: "Candidate"
     canonical_scope: "Dual-table append-only canonical layout, compact current projection, CAS contention/coalescing, 4-level outbox lag, keyset as-of pagination, and lazy ContentRef dereference"
     canonical_scope_id: "memory-brain/canonical-version-layout-cas-asof-pagination"
     canonical_scope_keywords:
