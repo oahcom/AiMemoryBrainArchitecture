@@ -50,7 +50,7 @@ document_metadata:
 # Stratified Agent-Memory Workload Corpus, Paired Baseline Ablation, and Label Adjudication Methodology Contract (`CM16-06`)
 
 > **Status**: `Under-Review` / `Unverified` (Pure-Architecture Stage-1 Normative Contract for Issue `#3495` / `CM16-06`, closing `QA-01`, `QA-04`, `QA-06`)
-> **Authority & Boundaries**: Complements `01-system-architecture/system-quality-attributes.md` (`QA-01`, `QA-04`, `QA-06`) via deferred Stage-2 back-links for zero file collision. Strictly binds to `I-06`, `I-13`, `I-14`, `I-15`, `I-20`, `I-22`, `I-23`, `I-24`; does **not** introduce `I-25`.
+> **Authority & Boundaries**: Complements `01-system-architecture/system-quality-attributes.md` (`QA-01`, `QA-04`, `QA-06`) via deferred Stage-2 back-links for zero file collision. Strictly binds to `I-06`, `I-13`, `I-14`, `I-15`, `I-20`, `I-22`, `I-23`, `I-24` (strictly within the 24 canonical invariants `I-01`–`I-24`).
 
 ## 1. `StratifiedWorkloadCorpusSpec` (Closes `QA-01`)
 

@@ -50,9 +50,9 @@ document_metadata:
 # Stratified Agent-Memory Workload Corpus, Paired Baseline Ablation, and Label Adjudication Methodology Contract (`CM16-06`)
 
 - Source: [Canonical root contract](../../../01-system-architecture/agent-memory-workload-corpus-and-adjudication-methodology-contract.md)
-- Source revision: 50b9dda6c9455c69afd7e7c9756cee873480a012
+- Source revision: 7a456d57068a22cb1782fc3b978054caadaba22a
 - Chinese counterpart: [分层智能体记忆工作负载语料、配对基线消融与标注裁决方法学契约](../../zh-CN/01-system-architecture/agent-memory-workload-corpus-and-adjudication-methodology-contract.md)
-- Status: `Under-Review` / `Unverified` (Stage-1 Pure-Arch Contract for Issue `#3495` / `CM16-06`, closing `QA-01`, `QA-04`, `QA-06`; binds to `I-06`, `I-13`, `I-14`, `I-15`, `I-20`, `I-22`, `I-23`, `I-24`; does **not** introduce `I-25`).
+- Status: `Under-Review` / `Unverified` (Stage-1 Pure-Arch Contract for Issue `#3495` / `CM16-06`, closing `QA-01`, `QA-04`, `QA-06`; binds to `I-06`, `I-13`, `I-14`, `I-15`, `I-20`, `I-22`, `I-23`, `I-24`; strictly within canonical `I-01`–`I-24`).
 
 ## 1. `StratifiedWorkloadCorpusSpec` (Closes `QA-01`)
 
