@@ -1,0 +1,12 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261211T084756Z-pr3897-092209a3
+work_item_id: AID-2027-910
+actor: oahcom
+created_at: '2026-12-11T08:47:56Z'
+reason: 'Rollup PR #3897 absorbs closed predecessor PR claim (Track CH27)'
+related_pr: 3897
+claim_ref_sha: 4e40aad54aef95445fb018818798f77e87d1c9c8
+issue_number: 3493
+source_branch: arch/issue-3493-cm16-04-surgical-compaction-writer-contention
+repository: oahcom/AiMemoryBrainArchitecture
