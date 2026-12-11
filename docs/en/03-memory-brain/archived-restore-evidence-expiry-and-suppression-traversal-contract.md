@@ -50,9 +50,9 @@ document_metadata:
 # Archived Restore Prechecks, Evidence Expiry Quarantine, and Bounded Suppression Traversal Contract (`SR21-05`)
 
 - Source: [Canonical root contract](../../../03-memory-brain/archived-restore-evidence-expiry-and-suppression-traversal-contract.md)
-- Source revision: 8094d22d68a58d2a4b1dcb91798856d534bdfe0d
+- Source revision: e5e4f03edfafb54a697463ff48518d1bddfce2a3
 - Chinese counterpart: [归档记忆恢复前置校验、证据过期隔离与有界抑制依赖图遍历契约](../../zh-CN/03-memory-brain/archived-restore-evidence-expiry-and-suppression-traversal-contract.md)
-- Status: `Under-Review` / `Unverified` (Stage-1 Pure-Arch Contract for Issue `#3518` / `SR21-05`; binds to `I-05`, `I-06`, `I-13`, `I-16`, `I-20`, `I-22`, `I-23`, `I-24`; no `I-25`).
+- Status: `Under-Review` / `Unverified` (Stage-1 Pure-Arch Contract for Issue `#3518` / `SR21-05`; binds to `I-05`, `I-06`, `I-13`, `I-16`, `I-20`, `I-22`, `I-23`, `I-24`; invariant set unchanged).
 
 ## 1. Archived Restore Prechecks & Evidence Expiry Quarantine
 

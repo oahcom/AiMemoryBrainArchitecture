@@ -50,7 +50,7 @@ document_metadata:
 # Archived Restore Prechecks, Evidence Expiry Quarantine, and Bounded Suppression Traversal Contract (`SR21-05`)
 
 > **Status**: `Under-Review` / `Unverified` (Pure-Architecture Stage-1 Normative Contract for Issue `#3518` / `SR21-05`)
-> **Authority & Boundaries**: Complements `03-memory-brain/memory-lifecycle-manager.md` (restore-precheck and suppression-traversal sections) via deferred Stage-2 back-links for zero file collision. Strictly binds to `I-05`, `I-06`, `I-13`, `I-16`, `I-20`, `I-22`, `I-23`, `I-24`; does **not** introduce `I-25`.
+> **Authority & Boundaries**: Complements `03-memory-brain/memory-lifecycle-manager.md` (restore-precheck and suppression-traversal sections) via deferred Stage-2 back-links for zero file collision. Strictly binds to `I-05`, `I-06`, `I-13`, `I-16`, `I-20`, `I-22`, `I-23`, `I-24`; does **not** introduce new invariants beyond `I-01..I-24`.
 
 ## 1. `ArchivedRestoreAndEvidenceExpiryContract` (`I-05`, `I-06`, `I-13`, `I-16`, `I-20`)
 
