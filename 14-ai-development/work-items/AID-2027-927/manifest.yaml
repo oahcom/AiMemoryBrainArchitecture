@@ -13,7 +13,7 @@ date: '2026-12-11'
 repository: oahcom/AiMemoryBrainArchitecture
 pull_request: 3867
 base_branch: release/2026-12-11
-base_commit_sha: "b469602acc90fcf0d2a78b3ac8b3c7c5539f08e2"
+base_commit_sha: "3fe59d5f1497615d27bf487f44c187a13d528e49"
 scope:
   objective: 'Deliver PR #3867 (docs(arch): purge crates-as-authority residue from 09/10 contracts) with 1-to-1 Work Item AID-2027-927 traceability.'
   in_scope:
@@ -65,10 +65,10 @@ implementation:
     - docs/zh-CN/10-storage-consistency/storage-physical-consistency-contract.md
   tests:
     - python3 scripts/ci/check_work_item_manifest_schema.py --tree HEAD --baseline 14-ai-development/reports/work-item-manifest-ac4-baseline.json
-    - python3 scripts/ci/check_work_item_documentation_links.py --root . --tree HEAD --baseline fb4aa823bbce6942c8528cf34de1fa862ba0d0a9
-    - python3 scripts/ci/check_session_identity.py --preflight --base-ref fb4aa823bbce6942c8528cf34de1fa862ba0d0a9
+    - python3 scripts/ci/check_work_item_documentation_links.py --root . --tree HEAD --baseline 3fe59d5f1497615d27bf487f44c187a13d528e49
+    - python3 scripts/ci/check_session_identity.py --preflight --base-ref 3fe59d5f1497615d27bf487f44c187a13d528e49
     - python3 scripts/ci/check_work_item_placeholders.py --root .
-    - python3 scripts/ci/check_repository_hygiene.py --base fb4aa823bbce6942c8528cf34de1fa862ba0d0a9 --head HEAD
+    - python3 scripts/ci/check_repository_hygiene.py --base 3fe59d5f1497615d27bf487f44c187a13d528e49 --head HEAD
     - python3 scripts/check_bilingual_docs.py
     - python3 scripts/ci/check_manifest_base_pointers.py --root .
 session_evidence:

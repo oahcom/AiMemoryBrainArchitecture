@@ -64,7 +64,7 @@ AI-assisted Track CN8 Work Item provenance registration and validation for PR `#
 
 - Target PR: `#3867` (`arch/baseline-crates-authority-purge`)
 - Base branch: `release/2026-12-11`
-- Base commit: `fb4aa823bbce6942c8528cf34de1fa862ba0d0a9`
+- Base commit: `3fe59d5f1497615d27bf487f44c187a13d528e49`
 - Changed architecture documents (6 files):
   - `09-security-governance/scope-and-revocation-policy.md`
   - `10-storage-consistency/storage-physical-consistency-contract.md`
