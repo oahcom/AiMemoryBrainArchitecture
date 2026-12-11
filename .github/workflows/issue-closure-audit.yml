@@ -28,7 +28,11 @@ permissions:
   issues: read
 
 concurrency:
-  group: ${{ github.workflow }}-issue-${{ github.event.issue.number || inputs.issue_number || github.event_name }}
+  # Share one queue per event class (1 running + at most 1 pending) so bulk
+  # issue closures cannot fan out unbounded queued runs across repo runners.
+  # Keep cancel-in-progress: false so an in-flight audit is never aborted
+  # mid-execution; the 6-hourly schedule (--reconcile-closed) sweeps bursts.
+  group: ${{ github.workflow }}-${{ github.event_name }}
   cancel-in-progress: false
 
 jobs:
