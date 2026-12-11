@@ -60,7 +60,7 @@ document_metadata:
 - 归属：user-authorized operator (delegated by account owner)；代理登记，非自然人 Owner 签署
 - Canonical 源文件：[10-storage-consistency/storage-physical-consistency-contract.md](../../../10-storage-consistency/storage-physical-consistency-contract.md)
 - 源规范：[10-storage-consistency/storage-physical-consistency-contract.md](../../../10-storage-consistency/storage-physical-consistency-contract.md)
-- 源版本：3172ff52d07ab3886577a2d6d602b273562cc1d9
+- 源版本：7171cfc9b21be2f5e1dab26e483fb2611a8e0424
 - English mirror：[EN](../../en/10-storage-consistency/storage-physical-consistency-contract.md)
 
 
@@ -96,8 +96,8 @@ document_metadata:
 
 ### 2.2 各 Owner 的必要写集合
 
-- **D canonical commit：** D 拥有 canonical identity、version/lifecycle 语义、canonical commit cursor 和 canonical change identity。D 同时拥有 producer admission ledger、admission barrier、publication eligibility 和 visibility publication gate。物理事务必须原子持久化不可变 canonical version、current pointer/CAS、D sequence/cursor 引用、D 幂等结果、D commit receipt 及 D canonical-change outbox。Storage 只提供物理原子性，不得创造或重新分配 D 标识。
-- **E compiler/work lifecycle：** E 拥有 Accepted receipt、compiler state、compiler 内部 admitted-work lifecycle 和 compile-intent 语义。E 不拥有 D 的 producer admission ledger、admission barrier、publication eligibility 或 visibility publication gate。E 的 accepted envelope/digest/receipt/state 与 E compile-intent outbox 必须在 E 选择的事务边界内原子提交。这不是 D canonical-change outbox，也不会使事件成为 canonical。除非存在明确获接受的跨 Owner 协议，E 与 D 提交属于不同 Owner 事务。
+- **D canonical commit：** D 拥有 canonical identity、version/lifecycle 语义、canonical commit cursor 和 canonical change identity。D 同时拥有权威 producer admission ledger 持久化、admission barrier、publication eligibility 和 visibility publication gate 裁决职责（权威账本持久化与可见性裁决，区别于 E 的 producer 执行工作流）。物理事务必须原子持久化不可变 canonical version、current pointer/CAS、D sequence/cursor 引用、D 幂等结果、D commit receipt 及 D canonical-change outbox。Storage 只提供物理原子性，不得创造或重新分配 D 标识。
+- **E compiler/work lifecycle：** E 拥有 Accepted receipt、compiler state 以及 producer 执行生命周期（attempts、leases、derivations、dependency registration、compiler 内部 admitted-work 工作流、publication enforcement 与 compile-intent 语义，见 `04-memory-compiler/phase-3.6-joint-producer-publication-decision.md` §Scope）。E 不拥有 D 的权威 producer admission ledger 持久化、admission barrier、publication eligibility 或 visibility publication gate 裁决。E 的 accepted envelope/digest/receipt/state 与 E compile-intent outbox 必须在 E 选择的事务边界内原子提交。这不是 D canonical-change outbox，也不会使事件成为 canonical。除非存在明确获接受的跨 Owner 协议，E 与 D 提交属于不同 Owner 事务。
 - **G context/delivery：** G 拥有 ContextVersion、delivery intent 及其 delivery-state 投影；G 根据自身合同独占 Applied 决策权。G 自身的 version/intent/ledger 记录及 G receipt 必须具有可恢复的物理边界。Storage receipt 不等于 Delivered、Accepted-by-Adapter 或 Applied。
 - **I authorization：** I 拥有 authorization decision、PermissionEpoch、retention/global Forget policy 和 Global Forget Completion。Storage 持久化或验证其引用，不签发 I 决策。
 
@@ -305,8 +305,8 @@ Namespace 是 partition/scope 属性，不能替代 typed target identity、sour
 
 | 域 | 拥有 | Storage 可以做 | Storage 不得做 |
 |---|---|---|---|
-| D — canonical commit 与 Forget | Canonical identity/version/lifecycle、D commit cursor/outbox identity、ForgetOperation/Fence generation 和 D-domain proof、producer admission ledger/barrier、publication eligibility 和 visibility publication gate | 原子持久化 D 提供的值；执行经验证的 D Fence 投影；返回物理回执 | Storage MUST NOT 签发 canonical identity/cursor/Fence generation；Owner D MUST 作为这些值的唯一签发者。Storage MUST NOT 重定义 lineage 或签发 canonical 或 Forget proof |
-| E — compiler | Accepted receipt、compiler state、compiler 内部 admitted-work lifecycle 和 compile intent | 在 E 事务中原子持久化 E 提供的状态/回执/outbox | 把 E acceptance 当作 D canonical commit；签发 E receipt 语义；代表 E 发布 |
+| D — canonical commit 与 Forget | Canonical identity/version/lifecycle、D commit cursor/outbox identity、ForgetOperation/Fence generation 和 D-domain proof、权威 producer admission ledger 持久化/barrier、publication eligibility 和 visibility publication gate 裁决 | 原子持久化 D 提供的值；执行经验证的 D Fence 投影；返回物理回执 | Storage MUST NOT 签发 canonical identity/cursor/Fence generation；Owner D MUST 作为这些值的唯一签发者。Storage MUST NOT 重定义 lineage 或签发 canonical 或 Forget proof |
+| E — compiler | Accepted receipt、compiler state、producer 执行生命周期（attempts、leases、derivations、dependency registration、compiler 内部 admitted-work 工作流、publication enforcement）和 compile intent | 在 E 事务中原子持久化 E 提供的状态/回执/outbox | 把 E acceptance 当作 D canonical commit；签发 E receipt 语义；代表 E 发布 |
 | F — retrieval/index | Index generation、scan watermark、coverage 和 retrieval result | 持久化索引/检查点数据并执行可见性门控 | 推进 F watermark，或从 Storage commit receipt 推断扫描覆盖 |
 | G — context/delivery | ContextVersion、delivery intent/projection 和 Applied decision | 持久化 G 记录/回执；隐藏 prepared 或过期版本；提供可恢复读取 | 签发 Delivered、Accepted-by-Adapter 或 Applied；从 Storage durability 推断 Applied |
 | H — protocol | Wire/transport/ACK evidence | 持久化提供的证据引用 | 签发 H ACK 或协议状态 |

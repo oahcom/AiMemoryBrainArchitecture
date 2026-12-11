@@ -6,8 +6,8 @@ risk_rationale: 'Backfills 1-to-1 Work Item AID-2027-927 for PR #3867 (parent #1
 status: IN_PROGRESS
 id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
-accountable_owner: NOT_ASSIGNED
-acceptance_authority: NOT_ASSIGNED
+accountable_owner: 'Owner I (09-security-governance), Owner D (10-storage-consistency)'
+acceptance_authority: 'aimba-release-train (release/2026-12-11)'
 attribution: 'Track CN8 1-to-1 Work Item registration for PR #3867 targeting release/2026-12-11.'
 date: '2026-12-11'
 repository: oahcom/AiMemoryBrainArchitecture
