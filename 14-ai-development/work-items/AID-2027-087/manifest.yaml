@@ -16,7 +16,8 @@ acceptance_authority: "Owner B (Memory Domain Model; domain acceptance pending; 
 attribution: "user-authorized operator (delegated by account owner)"
 date: "2026-12-09"
 repository: oahcom/AiMemoryBrainArchitecture
-base_branch: release/2026-12-09
+pull_request: 3850
+base_branch: release/2026-12-11
 base_commit_sha: "7f2da211c037c83510501eeecd507e78a28eded0"
 prompt_id: "AID-2027-087-PROMPT"
 prompt_version: "v1"
@@ -41,6 +42,8 @@ scope:
     - "14-ai-development/work-items/AID-2027-087/manifest.yaml"
     - "14-ai-development/work-items/AID-2027-087/prompt-v1.md"
     - "14-ai-development/work-items/AID-2027-087/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-087/session-evidence-v2.md"
+    - "14-ai-development/work-items/AID-2027-087/executed-prompt-6b196b36.source.txt"
   out_of_scope:
     - "14-ai-development/work-items/INDEX.md"
     - "scripts/ci/**"
@@ -69,6 +72,10 @@ documentation:
     relationship: reference
   - path: "14-ai-development/work-items/AID-2027-087/session-evidence.md"
     relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-087/session-evidence-v2.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-087/executed-prompt-6b196b36.source.txt"
+    relationship: evidence
 
 session_evidence:
   - role: implementation_authoring
@@ -81,6 +88,18 @@ session_evidence:
     executed_prompt_provenance: NOT_VERIFIED
     session_reference_status: RECORDED
     session_evidence_ref: "14-ai-development/work-items/AID-2027-087/session-evidence.md"
+  - role: implementation_convergence
+    issue_refs:
+      - "#3849"
+    implementing_ai_session: "6b196b36-c854-83ee-b16b-04d869d3a85b"
+    so_mcp_job_id: "cgj_7ef15384-a0e8-4292-b8c7-75225279cb8d"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-087/executed-prompt-6b196b36.source.txt"
+    executed_prompt_sha256: "cc6f3f3da4e8b5f63a17754a8d1ac47d7c08c76ee47b67ee88d870e017e9b5b0"
+    prompt_file_blob_sha: "bd373b60607c605e0ea6f53b78bd62f039523a61"
+    executed_prompt_bytes: 1278
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-087/session-evidence-v2.md"
 
 implementation:
   status: IMPLEMENTED
@@ -97,6 +116,8 @@ implementation:
     - "14-ai-development/work-items/AID-2027-087/manifest.yaml"
     - "14-ai-development/work-items/AID-2027-087/prompt-v1.md"
     - "14-ai-development/work-items/AID-2027-087/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-087/session-evidence-v2.md"
+    - "14-ai-development/work-items/AID-2027-087/executed-prompt-6b196b36.source.txt"
   tests:
     - "PASS: git diff --check."
     - "PASS: check_work_item_placeholders.py (873 files scanned)."
