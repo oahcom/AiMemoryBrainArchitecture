@@ -6,8 +6,8 @@ document_metadata:
   lifecycle:
     approval:
       decision_status: "Under-Review"
-      approver: "Architecture Governance"
-      decision_date: "2026-12-10"
+      approver: null
+      decision_date: null
       approved_version: null
       approval_scope:
         type: "Full-document"
@@ -19,13 +19,13 @@ document_metadata:
       verification_status: "Unverified"
       last_verified_date: null
       last_verification_note: "Layer-05 IndexHealingController 权威快照刷新与三阶段有界追赶切流的纯逻辑契约。"
-    usage_status: "Active"
+    usage_status: "Superseded"
     modification_status: "Modified"
   authority:
     canonical_status: "Non-Canonical"
     canonical_scope: "Layer-05 IndexHealingController 权威刷新不变量与三阶段有界切流活性"
     canonical_conflict_status: "None"
-    normative_status: "Normative"
+    normative_status: "Informative"
   bilingual_counterpart:
     source: "05-memory-runtime/index-healing-authority-refresh-and-cutover-contract.md"
     en: "docs/en/05-memory-runtime/index-healing-authority-refresh-and-cutover-contract.md"
@@ -36,6 +36,8 @@ document_metadata:
 - Source revision: b96938c9e71c9b908a0b30256a1e9fdbf4b26cd0
 
 # Layer-05 IndexHealingController 权威快照刷新与有界切流契约
+
+> **已替代（Issue #3249 双 Canonical 仲裁，2026-12-12）：** 本三状态摘要文档（`RT-IH-CUTOVER-001`）已标记为 **Superseded / Non-Canonical / Informative**。Issue `#3249` 的唯一 Canonical SSOT 为 [`05-memory-runtime/index-healing-authority-refresh-and-bounded-cutover-contract.md`](index-healing-authority-refresh-and-bounded-cutover-contract.md)（完整五状态模型：`Healthy`、`Quarantined`、`CatchingUp`、`ShadowRebuilding`、`Verifying`，并保留 `IH-INV-01`/`IH-INV-02`/`CUTOVER_BUDGET_EXHAUSTED` 语义）。
 
 - 规范 ID：RT-IH-CUTOVER-001
 - 版本：1.0

@@ -41,6 +41,7 @@ document_metadata:
 - Domain: Memory Runtime (05-memory-runtime), Owner F.
 - Contract class: normative runtime architecture specification; design review pending.
 - Issue: Layer-05 #3249, IndexHealingController stale-authority quarantine livelock.
+- Supersession (SSOT arbitration): Sole Canonical 5-state SSOT (`Healthy`, `Quarantined`, `CatchingUp`, `ShadowRebuilding`, `Verifying`) for `#3249`, superseding `05-memory-runtime/index-healing-authority-refresh-and-cutover-contract.md` (`RT-IH-CUTOVER-001`) while preserving its `IH-INV-01`/`IH-INV-02`/`CUTOVER_BUDGET_EXHAUSTED` fail-closed semantics.
 - Baseline: 3bb398e6f0df16377dda100061e5544ecfb274d5.
 - Implementation posture: this document records verified divergence and defines the target contract. It changes zero files under crates/**. Runtime implementation and regression tests are separate follow-up work.
 - Boundary: F owns index healing, projection catch-up, shadow validation, and cutover. D/I/G authority is not transferred to F.

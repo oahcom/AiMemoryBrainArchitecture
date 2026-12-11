@@ -6,11 +6,9 @@ document_metadata:
   lifecycle:
     approval:
       decision_status: Under-Review
-      approver: "Architecture Governance"
-      decision_date: "2026-12-01"
-      approved_version:
-        scheme: content-hash
-        value: "4f198a43db7305d822f548bd5d701ecc9002a71f0e8f676cd8c683ce3e781bef"
+      approver: null
+      decision_date: null
+      approved_version: null
       approval_scope:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
@@ -605,8 +603,8 @@ Cross-partition content-level arbitration across different memory identities
 (different `tenant_id`, `policy_domain`, or `scope_id`), including byte-identical
 rendered content, is prohibited: no global cross-partition content-deduplication
 rule is inferred. Within-partition deduplication in `crates/memory-compiler/src/pipeline.rs`
-is governed by `04-memory-compiler/compiler-deduplication-ssot-and-partition-isolation-contract.md`
-(Issue #3250), bounded strictly to a single `(tenant_id, policy_domain, scope_id)` partition
+is governed by `04-memory-compiler/compilation-deduplication-and-required-preservation-contract.md`
+(`MC-DEDUP-001`, unifying Issue #3250 and superseding `compiler-deduplication-ssot-and-partition-isolation-contract.md`), bounded strictly to a single trusted `CompilationPartitionKey` partition
 and non-transitive.
 
 ### 5. #1183 — normative source restoration

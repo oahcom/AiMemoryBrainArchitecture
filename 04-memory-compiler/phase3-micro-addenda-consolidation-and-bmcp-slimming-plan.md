@@ -49,7 +49,7 @@ document_metadata:
 3. **Historical Process Retirement**: Historical phase acceptance notes and superseded micro-addenda MUST be marked `Superseded` or archived out of the active normative root, forbidding new `phase-3.x.y-*` micro-addenda creation.
 ## 3. `08-bmcp-protocol` Normative Slimming Rules
 1. **Audit Ledger Decoupling**: Machine-generated audit ledgers (`schema-nonempty-audit.md` and `.zh-CN.md`, `11,560` lines) MUST be demoted from the normative protocol root into generated/archived audit storage.
-2. **Monolithic Addendum Decomposition**: `phase-3.8-h-rj-hw-01-typed-watermark-and-fence-binding-contract.md` (`2,826` lines on `release/2026-12-11`; `2,827` in issue snapshot) MUST be split into independently reviewable minimal contract clauses or folded directly into the core BMCP protocol specification (`08-bmcp-protocol/bmcp-protocol-spec.md`), alongside folding `phase-3.8.25-h-*` and `phase-3.8.26-h-*`.
+2. **Monolithic Addendum Decomposition**: `phase-3.8-h-rj-hw-01-typed-watermark-and-fence-binding-contract.md` (`2,826` lines on `release/2026-12-11`; `2,827` in issue snapshot) MUST be split into independently reviewable minimal contract clauses or folded directly into the core BMCP protocol contracts (`08-bmcp-protocol/h-rj-hw-01-typed-watermark-and-fence-binding-contract.md` and `08-bmcp-protocol/h-c-g-cross-authority-joinproof-and-applied-contract.md`), alongside folding `phase-3.8.25-h-*` and `phase-3.8.26-h-*`.
 3. **Stage-2 Auditable Retirement Mapping**: Every Stage-2 physical consolidation PR MUST reference its exact row IDs (`#1..#32`) from the per-file disposition ledger in Section 4, recording source blob SHA, target main-spec section anchor (for `Fold-In` / `Decompose & Fold-In`), or `Superseded` / archival pointer (for `Archive / Supersede`) before retiring any active file.
 ## 4. Per-File `phase-3.*` Inventory & Stage-2 Disposition Ledger (32 Files)
 The following ledger enumerates 100% of the `32` root/EN `phase-3.*` addenda (`7,950` lines total) across `04-memory-compiler/` (`16` files, `2,584` lines), `05-memory-runtime/` (`1` file, `584` lines), `06-memory-context/` (`12` files, `1,873` lines), and `08-bmcp-protocol/` (`3` files, `2,909` lines) on `release/2026-12-11`. Every Stage-2 consolidation action MUST update the corresponding row status so `GATE-ARCH-SLIM-01` is mechanically verifiable.
@@ -72,7 +72,7 @@ The following ledger enumerates 100% of the `32` root/EN `phase-3.*` addenda (`7
 | 14 | `04-memory-compiler/` | `phase-3.8.5-e-storage-logical-serialization-topology-review.md` | 93 | `Archive / Supersede` | `04-memory-compiler/compiler-overview.md` |
 | 15 | `04-memory-compiler/` | `phase-3.8.6-e-review-storage-serialization-anchor.md` | 69 | `Archive / Supersede` | `04-memory-compiler/compiler-overview.md` |
 | 16 | `04-memory-compiler/` | `phase-3.8.7-e-1.2.17-producer-registration-highwater-convergence.md` | 459 | `Fold-In -> Main Spec` | `04-memory-compiler/compiler-overview.md` |
-| 17 | `05-memory-runtime/` | `phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.md` | 584 | `Fold-In -> Main Spec` | `05-memory-runtime/runtime-architecture.md` |
+| 17 | `05-memory-runtime/` | `phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.md` | 584 | `Fold-In -> Main Spec` | `05-memory-runtime/runtime-overview.md` |
 | 18 | `06-memory-context/` | `phase-3.6-applied-forget-reconciliation-contract.md` | 313 | `Fold-In -> Main Spec` | `06-memory-context/context-versioning.md` |
 | 19 | `06-memory-context/` | `phase-3.6.2-g-jf10-coc-bridge-applied-evidence-acceptance.md` | 84 | `Archive / Supersede` | `06-memory-context/context-architecture.md` |
 | 20 | `06-memory-context/` | `phase-3.6.3-g-coc-durable-protocol-applied-boundary-acceptance.md` | 59 | `Archive / Supersede` | `06-memory-context/context-architecture.md` |
@@ -85,9 +85,9 @@ The following ledger enumerates 100% of the `32` root/EN `phase-3.*` addenda (`7
 | 27 | `06-memory-context/` | `phase-3.8.4-g-c-provider-outcome-consumer-review.md` | 66 | `Archive / Supersede` | `06-memory-context/context-architecture.md` |
 | 28 | `06-memory-context/` | `phase-3.8.5-g-storage-logical-serialization-topology-impact-review.md` | 42 | `Archive / Supersede` | `06-memory-context/context-architecture.md` |
 | 29 | `06-memory-context/` | `phase-3.8.6-g-review-storage-serialization-anchor.md` | 19 | `Archive / Supersede` | `06-memory-context/context-architecture.md` |
-| 30 | `08-bmcp-protocol/` | `phase-3.8-h-rj-hw-01-typed-watermark-and-fence-binding-contract.md` | 2826 | `Decompose & Fold-In` | `08-bmcp-protocol/bmcp-protocol-spec.md` |
-| 31 | `08-bmcp-protocol/` | `phase-3.8.25-h-applied-delivery-evidence-hardening-addendum.md` | 45 | `Fold-In -> Main Spec` | `08-bmcp-protocol/bmcp-protocol-spec.md` |
-| 32 | `08-bmcp-protocol/` | `phase-3.8.26-h-applied-delivery-evidence-csubmitoutcome-join-addendum.md` | 38 | `Fold-In -> Main Spec` | `08-bmcp-protocol/bmcp-protocol-spec.md` |
+| 30 | `08-bmcp-protocol/` | `phase-3.8-h-rj-hw-01-typed-watermark-and-fence-binding-contract.md` | 2826 | `Decompose & Fold-In` | `08-bmcp-protocol/h-rj-hw-01-typed-watermark-and-fence-binding-contract.md` |
+| 31 | `08-bmcp-protocol/` | `phase-3.8.25-h-applied-delivery-evidence-hardening-addendum.md` | 45 | `Fold-In -> Main Spec` | `08-bmcp-protocol/h-c-g-cross-authority-joinproof-and-applied-contract.md` |
+| 32 | `08-bmcp-protocol/` | `phase-3.8.26-h-applied-delivery-evidence-csubmitoutcome-join-addendum.md` | 38 | `Fold-In -> Main Spec` | `08-bmcp-protocol/h-c-g-cross-authority-joinproof-and-applied-contract.md` |
 
 ## 5. Falsifiable Verification Gates (`GATE-ARCH-SLIM-01..04`)
 
