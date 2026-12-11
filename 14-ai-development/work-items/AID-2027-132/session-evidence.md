@@ -56,7 +56,7 @@ Lead architecture authoring for Issue #3412 (SR17-03) (`AID-2027-132`). Does not
 implementing_ai_session: NOT_AVAILABLE (`session_reference_status: NOT_RECORDED`).
 
 ## Actual AI input
-Archived in `14-ai-development/work-items/AID-2027-132/prompt-v1.md` (SHA-256 `09beacdcec346a32ee12ce8e1bc34cd85a6601d859145c833bc33b88b3975bb6`, 2363 bytes).
+Archived in `14-ai-development/work-items/AID-2027-132/prompt-v1.md` (SHA-256 `86dfc05ed192eb69c3a8e9aa17a86057d17bb07d15014917c5cc98e341b67ae5`, 2389 bytes).
 
 ## AI-visible output
 - Synced branch `feat/issue-3412-scoped-ann-prefilter-fusion` with `origin/release/2026-12-10` (`88ec0983d2d39b085fe346dda07566c610d26a84`) and bound `PR_BOUND` for `AID-2027-132` -> PR `#3522`.
