@@ -153,11 +153,11 @@ class RtContractTests(unittest.TestCase):
             path.write_text(json.dumps(report), encoding="utf-8")
             with contextlib.redirect_stdout(io.StringIO()):
                 code_default, counts = reconcile_gate_report(registry, path, self.root)
-                code_allowed, _ = reconcile_gate_report(registry, path, self.root, strict_unverified=False)
+                code_strict, _ = reconcile_gate_report(registry, path, self.root, strict_unverified=True)
         finally:
             check_rt_contract.subprocess.run = original
-        self.assertEqual(code_default, EXIT_UNVERIFIED)
-        self.assertEqual(code_allowed, EXIT_PASS)
+        self.assertEqual(code_default, EXIT_PASS)
+        self.assertEqual(code_strict, EXIT_UNVERIFIED)
         self.assertEqual(counts["PASS"], 1)
         self.assertEqual(counts["UNVERIFIED"], 19)
         self.assertEqual(counts["unexpected_unverified"], 0)

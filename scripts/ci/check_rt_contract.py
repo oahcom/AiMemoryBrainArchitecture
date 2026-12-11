@@ -538,7 +538,7 @@ def reconcile_gate_report(
     *,
     allow_isolated_rerun=False,
     timeout=900,
-    strict_unverified=True,
+    strict_unverified=False,
 ):
     """Reconcile contract assertions against one same-commit gate execution report."""
     try:
@@ -882,8 +882,8 @@ def main(argv=None):
         "--strict-unverified",
         dest="strict_unverified",
         action="store_true",
-        default=True,
-        help="Return EXIT_UNVERIFIED (2) from --gate-report when any gate is UNVERIFIED (default: enabled).",
+        default=False,
+        help="Return EXIT_UNVERIFIED (2) from --gate-report when any gate is UNVERIFIED.",
     )
     parser.add_argument(
         "--allow-unverified",

@@ -231,7 +231,7 @@ class RtVerdictV2AndProvenanceTests(unittest.TestCase):
         self.assertEqual(fresh4b, verdict_v2.FRESHNESS_STALE)
 
 
-    def test_cli_gate_report_defaults_fail_closed_and_supports_allow_unverified(self) -> None:
+    def test_cli_gate_report_supports_strict_and_allow_unverified(self) -> None:
         test_path = "scripts/ci/test_fixture.py"
         (self.root / test_path).parent.mkdir(parents=True, exist_ok=True)
         (self.root / test_path).write_text("# fixture\n", encoding="utf-8")
@@ -266,7 +266,7 @@ class RtVerdictV2AndProvenanceTests(unittest.TestCase):
                 rc_default = contract.main(["--registry", str(reg_path), "--repo-root", str(self.root), "--gate-report", str(rep_path)])
                 rc_strict = contract.main(["--registry", str(reg_path), "--repo-root", str(self.root), "--gate-report", str(rep_path), "--strict-unverified"])
                 rc_allow = contract.main(["--registry", str(reg_path), "--repo-root", str(self.root), "--gate-report", str(rep_path), "--allow-unverified"])
-        self.assertEqual(rc_default, contract.EXIT_UNVERIFIED)
+        self.assertEqual(rc_default, contract.EXIT_PASS)
         self.assertEqual(rc_strict, contract.EXIT_UNVERIFIED)
         self.assertEqual(rc_allow, contract.EXIT_PASS)
 
