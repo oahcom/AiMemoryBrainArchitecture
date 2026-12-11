@@ -38,7 +38,7 @@ document_metadata:
     zh-CN: null
 ---
 - 源规范：[`04-memory-compiler/consolidation-and-conflict-set-handoff-contract.md`](../../../04-memory-compiler/consolidation-and-conflict-set-handoff-contract.md)
-- 源版本：e0db343252a50d1f376c55c62bff5d312beb8c4c
+- 源版本：1d5456c019ebb1750843ed1517b1396bd8c17c89
 
 # 编译器整合候选合成、中性 `ConflictSet` 移交与 4 检查点 `I-20` 门禁契约（`CM17-04`）
 
@@ -70,7 +70,7 @@ document_metadata:
   2. `PRE_CLUSTER`：在候选聚类前立即重新校验 `d_forget_fence_cursor`。
   3. `PRE_SYNTHESIS_COMMIT`：先将不可变合成输出私密暂存，随后在任何可见性转换之前校验 `ForgetFence` 并向 Owner D 调用/解析 `RegisterDerivedDependency`（在 `PublishDerivedIfFenceCurrent` 提交可见性前，暂存输出保持严格私密）。
   4. `PRE_D_HANDOFF`：在 `CandidateConflictProposal` 可见前，重新校验 `ForgetFence` 并通过与 `InstallForgetFence` 可线性化的 Owner D `PublishDerivedIfFenceCurrent` 最终发布/移交门禁。
-  任何栅栏命中（`FORGET_FENCE_HIT`）、`UNKNOWN`/`UNAVAILABLE` 栅栏权威状态（`FORGET_FENCE_AUTHORITY_UNKNOWN`）、已关闭的 D 侧屏障（`PRODUCER_BARRIER_CLOSED`）或未校验的依赖登记（`DEPENDENCY_REGISTRATION_FAILED`）MUST 失败封闭并执行 `ABORT_IMMEDIATELY_AND_STRIP_AFFECTED_CANDIDATES`，且在日志、摘要或提案中零遗忘内容回显。处置状态映射严格区分第一阶段事件存储入口拒绝结果与 Owner D 规范的 E-to-D 终态处置词汇表（`compiler-state-and-producer-admission.md` §C）：`FORGOTTEN_TOMBSTONE` 仅为事件存储入口拒绝结果（`phase-1-event-store-contract.md`）；而在 E-to-D `CompleteProducerWork` 边界上，持久化的 `FORGET_FENCE_HIT`、`PRODUCER_BARRIER_CLOSED` 或 `DEPENDENCY_REGISTRATION_FAILED` 结果映射至 `SUPPRESSED_NO_PUBLICATION`（若在零输出时持久取消则映射至 `CANCELLED_NO_OUTPUT`），瞬时 `FORGET_FENCE_AUTHORITY_UNKNOWN` 则保持非终态 `FAILED_PARKED`（失败封闭、零发布且绝不关闭 Owner D 屏障），直至权威栅栏校验恢复成功或持久化拒绝将其收敛为 `SUPPRESSED_NO_PUBLICATION`。
+  持久化拒绝——即栅栏命中（`FORGET_FENCE_HIT`）、已关闭的 D 侧屏障（`PRODUCER_BARRIER_CLOSED`）或未校验的依赖登记（`DEPENDENCY_REGISTRATION_FAILED`）——MUST 失败封闭并执行 `ABORT_IMMEDIATELY_AND_STRIP_AFFECTED_CANDIDATES`，且在日志、摘要或提案中零遗忘内容回显。相反，瞬时 `UNKNOWN`/`UNAVAILABLE` 栅栏权威状态（`FORGET_FENCE_AUTHORITY_UNKNOWN`）MUST NOT 推断中止或剥离/丢弃私密暂存状态；其 MUST 失败封闭、零发布且零遗忘内容回显，进入非终态 `FAILED_PARKED`（对应 `compiler-state-and-producer-admission.md` §2 与 §C 中的 `UNKNOWN_RECONCILIATION`），同时保留私密暂存状态与稳定操作身份以待 Owner D 权威对账（绝不关闭 Owner D 屏障），直至权威栅栏校验恢复成功或持久化拒绝将其收敛为 `SUPPRESSED_NO_PUBLICATION`。处置状态映射严格区分第一阶段事件存储入口拒绝结果与 Owner D 规范的 E-to-D 终态处置词汇表（`compiler-state-and-producer-admission.md` §C）：`FORGOTTEN_TOMBSTONE` 仅为事件存储入口拒绝结果（`phase-1-event-store-contract.md`）；而在 E-to-D `CompleteProducerWork` 边界上，持久化的 `FORGET_FENCE_HIT`、`PRODUCER_BARRIER_CLOSED` 或 `DEPENDENCY_REGISTRATION_FAILED` 结果映射至 `SUPPRESSED_NO_PUBLICATION`（若在零输出时持久取消则映射至 `CANCELLED_NO_OUTPUT`）。
 - **幂等与窗口重放规则（`I-16`、`I-22`）**：
   - 确定性 `idempotency_key` 与 `consolidation_candidate_id` MUST 基于 `(scope_id, window_id, canonical_sorted(source_episodic_candidate_refs[]), input_episodes_digest, clustering_policy_version, schema_version)` 通过 `RFC8785-JCS+SHA256` 计算。
   - 输入 MUST 在哈希或聚类前按 `(source_event_ts, episodic_candidate_id)` 字典序排序，确保重放顺序绝不改变候选 ID。
@@ -83,6 +83,6 @@ document_metadata:
 1. **`GATE-CM17-04-01`**：整合严格输出 `NEUTRAL_CANDIDATE_PROPOSITION` 或 `NEUTRAL_EXTRACTION_IR`；任何 `ClaimRef`/`FactRef` 铸造失败封闭。
 2. **`GATE-CM17-04-02`**：完整保留全部 `source_episodic_candidate_refs[]` 与异议离群点，无静默丢失。
 3. **`GATE-CM17-04-03`**：`CandidateConflictProposal` 携带全部 §15 信封字段、`>= 2` 竞争引用及幂等/冲突/超时 D 移交语义，并阻断编译器侧胜者裁决（`I-14`）。
-4. **`GATE-CM17-04-04`**：全部 4 个 `I-20` ForgetFence 检查点与 Owner D 生产者屏障 / 依赖登记 / 发布门禁线性化，并在 `FORGET_FENCE_HIT`、`FORGET_FENCE_AUTHORITY_UNKNOWN`、`PRODUCER_BARRIER_CLOSED` 或 `DEPENDENCY_REGISTRATION_FAILED` 时中止并剥离受影响候选，且零遗忘内容回显。
+4. **`GATE-CM17-04-04`**：全部 4 个 `I-20` ForgetFence 检查点与 Owner D 生产者屏障 / 依赖登记 / 发布门禁线性化：持久化拒绝（`FORGET_FENCE_HIT`、`PRODUCER_BARRIER_CLOSED`、`DEPENDENCY_REGISTRATION_FAILED`）执行 `ABORT_IMMEDIATELY_AND_STRIP_AFFECTED_CANDIDATES`（`SUPPRESSED_NO_PUBLICATION`/`CANCELLED_NO_OUTPUT`），而瞬时 `FORGET_FENCE_AUTHORITY_UNKNOWN` 失败封闭进入非终态 `FAILED_PARKED` 并保留私密状态与稳定操作身份以待 Owner D 对账，全部保持零遗忘内容回显。
 5. **`GATE-CM17-04-05`**：重放相同整合窗口通过规范排序与 `IDEMPOTENCY_CONFLICT` 守卫产生完全一致的 `idempotency_key` 与候选 ID（`I-16`），且与 `CM15-03 (#3419)` / `CM15-04 (#3420)` 零重叠。
 6. **`GATE-CM17-04-06`**：双语 `docs/en/` 与 `docs/zh-CN/` 一致性（`I-23`/`I-24`）及全部数值阈值的 `[TO_VALIDATE]` 标注（`I-22`）100% 通过。
