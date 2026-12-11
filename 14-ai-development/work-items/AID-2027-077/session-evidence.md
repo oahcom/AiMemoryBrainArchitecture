@@ -82,3 +82,8 @@ This Work Item adds only `14-ai-development/work-items/AID-2027-077/{manifest.ya
 ## Acceptance and authority
 
 Informative provenance record only. Does not constitute Owner approval, independent acceptance, or merge authorization.
+
+## Maintenance Entry — PR #3928 (2026-12-11)
+
+- Historical PR `#3069` provenance above is preserved verbatim.
+- PR `#3928` (`maint/aid-2027-077-manifest-external-docs-20261211`, base `release/2026-12-11` @ `b469602acc90fcf0d2a78b3ac8b3c7c5539f08e2`) declares the three external `04-memory-compiler` README reading guides in `manifest.yaml` and records its independent maintenance session evidence at `14-ai-development/work-items/AID-2027-077/session-evidence-pr3928.md` with verified prompt snapshot `14-ai-development/work-items/AID-2027-077/prompt-v2-pr3928.md` (892 bytes; SHA-256 `f7d303b0430959c54dbcbfe5b1279c2f27c4c676e4c6d39ea52ce6cacd47c4f5`).
