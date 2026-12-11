@@ -50,7 +50,7 @@ document_metadata:
 # Formal Scope Composition Meet-Semilattice Algebra and Shared-Scope `I-20` Quarantine Contract (`CM17-03`)
 
 > **Status**: `Under-Review` / `Unverified` (Pure-Architecture Stage-1 Normative Contract for Issue `#3539` / `CM17-03`)
-> **Authority & Boundaries**: Complements `02-domain-model/scope-and-permission-model.md` (§Scope and Permission Model, §8 Inputs and outputs, §14 Open decisions and interfaces) and `02-domain-model/phase-1-domain-model-freeze.md` (§7 Decision status after this freeze) via deferred Stage-2 back-links for zero file collision, while upholding `ScopeRef ≠ Grant` (`phase-2-domain-extension.md` §4 Phase 2 exclusions and ownership boundary). Strictly binds to `I-13`, `I-20`, `I-22`, `I-23`, `I-24`; does **not** introduce `I-25`.
+> **Authority & Boundaries**: Complements `02-domain-model/scope-and-permission-model.md` (§Scope and Permission Model, §8 Inputs and outputs, §14 Open decisions and interfaces) and `02-domain-model/phase-1-domain-model-freeze.md` (§7 Decision status after this freeze) via deferred Stage-2 back-links for zero file collision, while upholding `ScopeRef ≠ Grant` (`phase-2-domain-extension.md` §4 Phase 2 exclusions and ownership boundary). Strictly binds to `I-13`, `I-20`, `I-22`, `I-23`, `I-24`; introduces no new invariants.
 
 ## 1. `FormalScopeLatticeAndHierarchyContract` (`I-13`, `I-22`)
 

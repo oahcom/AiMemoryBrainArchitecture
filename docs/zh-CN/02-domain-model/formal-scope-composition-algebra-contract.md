@@ -50,9 +50,9 @@ document_metadata:
 # 形式化 Scope 组合半格代数与共享作用域 `I-20` 隔离契约（`CM17-03`）
 
 - 源规范：[根级完整规范文档](../../../02-domain-model/formal-scope-composition-algebra-contract.md)
-- 源文件版本：3787e8e53468c0e55f93bb66bef8853af17a6af7
+- 源文件版本：82b9a642bb712987d4313d47e143898cf5a668ed
 - 英文对应：[Formal Scope Composition Meet-Semilattice Algebra and Shared-Scope I-20 Quarantine Contract](../../en/02-domain-model/formal-scope-composition-algebra-contract.md)
-- 状态：`Under-Review` / `Unverified`（面向 Issue `#3539` / `CM17-03` 的 Stage-1 Pure-Arch 规范契约；绑定 `I-13`、`I-20`、`I-22`、`I-23`、`I-24`，严禁新增 `I-25`）。
+- 状态：`Under-Review` / `Unverified`（面向 Issue `#3539` / `CM17-03` 的 Stage-1 Pure-Arch 规范契约；绑定 `I-13`、`I-20`、`I-22`、`I-23`、`I-24`，不引入新不变量）。
 
 ## 1. 交半格 Scope 代数与多所有者 `I-20` 隔离
 

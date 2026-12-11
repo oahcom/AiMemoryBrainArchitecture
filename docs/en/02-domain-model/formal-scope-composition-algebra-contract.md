@@ -51,9 +51,9 @@ document_metadata:
 
 - Source specification: [Canonical root contract](../../../02-domain-model/formal-scope-composition-algebra-contract.md)
 - Source: [02-domain-model/formal-scope-composition-algebra-contract.md](../../../02-domain-model/formal-scope-composition-algebra-contract.md)
-- Source revision: 3787e8e53468c0e55f93bb66bef8853af17a6af7
+- Source revision: 82b9a642bb712987d4313d47e143898cf5a668ed
 - Chinese counterpart: [形式化 Scope 组合半格代数与共享作用域 I-20 隔离契约](../../zh-CN/02-domain-model/formal-scope-composition-algebra-contract.md)
-- Status: `Under-Review` / `Unverified` (Stage-1 Pure-Arch Contract for Issue `#3539` / `CM17-03`; binds to `I-13`, `I-20`, `I-22`, `I-23`, `I-24`; no `I-25`).
+- Status: `Under-Review` / `Unverified` (Stage-1 Pure-Arch Contract for Issue `#3539` / `CM17-03`; binds to `I-13`, `I-20`, `I-22`, `I-23`, `I-24`; introduces no new invariants).
 
 ## 1. Meet-Semilattice Scope Algebra & Multi-Owner `I-20` Quarantine
 
