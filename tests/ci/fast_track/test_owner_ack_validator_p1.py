@@ -82,6 +82,7 @@ def _pr_payload(changed_files: int) -> str:
             "changed_files": changed_files,
             "user": {"login": "oahcom"},
             "head": {"sha": HEAD_SHA},
+            "base": {"ref": "release/2026-12-12", "sha": "b" * 40},
             "labels": [{"name": "fast-track"}],
         }
     )
@@ -373,6 +374,32 @@ class TestOwnerAckValidatorP1Fixes(unittest.TestCase):
             now=EVAL_NOW,
         )
         self.assertTrue(within_skew["eligible"], msg=within_skew["failures"])
+
+
+
+    def test_p1_ratchet_fetches_governed_yaml_from_trusted_base_sha(self) -> None:
+        base_sha = "b" * 40
+        requested_urls: list[str] = []
+
+        def fake_get_text(url: str, token: str, accept: str) -> str:
+            requested_urls.append(url)
+            return f"worker_session_id: {UUID_WORKER}\n"
+
+        with mock.patch(
+            "scripts.ci.fast_track.owner_ack_validator._github_api_get_text",
+            side_effect=fake_get_text,
+        ):
+            ctx = _load_ratchet_context_from_github(
+                REPO,
+                "token",
+                head_sha=HEAD_SHA,
+                base_sha=base_sha,
+                changed_files=[],
+            )
+        self.assertEqual(ctx["worker_session_id"], UUID_WORKER)
+        self.assertEqual(len(requested_urls), 1)
+        self.assertIn(f"ref={base_sha}", requested_urls[0])
+        self.assertNotIn(f"ref={HEAD_SHA}", requested_urls[0])
 
 
 if __name__ == "__main__":

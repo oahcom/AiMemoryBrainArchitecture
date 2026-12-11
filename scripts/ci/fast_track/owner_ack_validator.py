@@ -617,15 +617,18 @@ def _load_ratchet_context_from_github(
     *,
     head_sha: str,
     changed_files: Sequence[Mapping[str, Any]],
+    base_sha: str | None = None,
 ) -> dict[str, Any]:
     """Build ratchet context from governed sources, never from PR free text (P1-3).
 
-    Precedence: `.governance/session-ratchet.yaml` at `head_sha` when it exists,
-    else the `session-evidence.md` files this PR touches (`implementing_ai_session`
+    Precedence: `.governance/session-ratchet.yaml` at trusted `base_sha` (never
+    untrusted PR `head_sha` when `base_sha` is supplied) when it exists, else
+    the `session-evidence.md` files this PR touches (`implementing_ai_session`
     lines). `allowed_roles_by_owner` only ever comes from the governed YAML; the
     evidence fallback keeps the validator's documented default role set.
     """
-    governed = _fetch_governed_ratchet_context(repo, token, head_sha)
+    trusted_ref = base_sha if base_sha else head_sha
+    governed = _fetch_governed_ratchet_context(repo, token, trusted_ref)
     if governed is not None:
         return governed
 
@@ -715,11 +718,16 @@ def _load_context_from_github(repo: str, pr_number: int, token: str) -> dict[str
     commit_committer = commit_data.get("committer") or {}
     pr_author = (pr_data.get("user") or {}).get("login") or ""
 
+    base_sha = (pr_data.get("base") or {}).get("sha")
+    if not isinstance(base_sha, str) or not base_sha.strip():
+        raise GitHubContextError("missing_pr_base_sha")
+
     ratchet_context = _load_ratchet_context_from_github(
         repo,
         token,
         head_sha=head_sha,
         changed_files=nested_changed_files,
+        base_sha=base_sha.strip(),
     )
     ratchet_context["worker_login"] = (
         commit_author.get("login") if isinstance(commit_author, Mapping) else None
