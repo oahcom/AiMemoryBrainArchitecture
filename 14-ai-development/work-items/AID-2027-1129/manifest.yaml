@@ -2,7 +2,7 @@ work_item_id: AID-2027-1129
 title: 'docs(domain-model): define per-Relation EvidenceLink association contract (#1169)'
 class: DOC
 risk: UNASSESSED
-risk_rationale: 'Records Owner Decision D-2 for Issue #1169 as 6 exclusive new files under 02-domain-model and 14-ai-development/work-items/AID-2027-1129; zero edits to crates/** or INDEX.md. No human Owner risk assessment is recorded.'
+risk_rationale: 'Records Owner Decision D-2 for Issue #1169 across 6 new files and 3 synchronized cross-reference updates under 02-domain-model (plus EN/ZH-CN mirrors) and 14-ai-development/work-items/AID-2027-1129; zero edits to crates/** or INDEX.md. No human Owner risk assessment is recorded.'
 status: IN_PROGRESS
 id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
@@ -20,6 +20,9 @@ scope:
     - 02-domain-model/relation-evidence-association-and-assessment-contract.md
     - docs/en/02-domain-model/relation-evidence-association-and-assessment-contract.md
     - docs/zh-CN/02-domain-model/relation-evidence-association-and-assessment-contract.md
+    - 02-domain-model/relationships-and-provenance.md
+    - docs/en/02-domain-model/relationships-and-provenance.md
+    - docs/zh-CN/02-domain-model/relationships-and-provenance.md
     - 14-ai-development/work-items/AID-2027-1129/manifest.yaml
     - 14-ai-development/work-items/AID-2027-1129/prompt-v1.md
     - 14-ai-development/work-items/AID-2027-1129/session-evidence.md
@@ -28,7 +31,7 @@ scope:
     - Unlocking or merging directly into main.
   acceptance_criteria:
     - 'AID-2027-1129 has a schema-valid live claim ref bound to Issue #1169 and its PR.'
-    - All 6 exclusive new files pass bilingual, source-revision, document-management, manifest-schema, and repository-hygiene gates with 0 self-violations.
+    - All 9 changed files pass bilingual, source-revision, document-management, manifest-schema, and repository-hygiene gates with 0 self-violations.
 evidence:
   record: 14-ai-development/work-items/AID-2027-1129/session-evidence.md
   prompt: 14-ai-development/work-items/AID-2027-1129/prompt-v1.md
@@ -40,6 +43,12 @@ documentation:
   - path: docs/en/02-domain-model/relation-evidence-association-and-assessment-contract.md
     relationship: reference
   - path: docs/zh-CN/02-domain-model/relation-evidence-association-and-assessment-contract.md
+    relationship: reference
+  - path: 02-domain-model/relationships-and-provenance.md
+    relationship: design
+  - path: docs/en/02-domain-model/relationships-and-provenance.md
+    relationship: reference
+  - path: docs/zh-CN/02-domain-model/relationships-and-provenance.md
     relationship: reference
   - path: 14-ai-development/work-items/AID-2027-1129/manifest.yaml
     relationship: evidence
@@ -54,6 +63,9 @@ implementation:
     - 02-domain-model/relation-evidence-association-and-assessment-contract.md
     - docs/en/02-domain-model/relation-evidence-association-and-assessment-contract.md
     - docs/zh-CN/02-domain-model/relation-evidence-association-and-assessment-contract.md
+    - 02-domain-model/relationships-and-provenance.md
+    - docs/en/02-domain-model/relationships-and-provenance.md
+    - docs/zh-CN/02-domain-model/relationships-and-provenance.md
   tests:
     - python3 scripts/ci/check_work_item_manifest_schema.py --tree HEAD --baseline 14-ai-development/reports/work-item-manifest-ac4-baseline.json
     - python3 scripts/ci/check_work_item_documentation_links.py --tree HEAD
