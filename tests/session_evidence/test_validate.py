@@ -3419,3 +3419,30 @@ class MarkdownSessionEvidenceRegressionTests(unittest.TestCase):
                 evidence_doc,
                 "evidence.md",
             )
+
+    def test_approximate_role_headings_are_rejected(self):
+        for bad_heading in (
+            "## Session role / use case notes",
+            "## 1. Session role / use case notes",
+            "## Role playing",
+            "## Session role: extra context",
+            "## Role summary",
+        ):
+            with self.subTest(bad_heading=bad_heading):
+                evidence_doc = (
+                    "# Session Evidence\n\n"
+                    f"{bad_heading}\n"
+                    "Not an exact role heading.\n\n"
+                    "## Actual AI input\n"
+                    "Prompt text.\n\n"
+                    "## AI-visible output\n"
+                    "Output text.\n"
+                )
+                with self.assertRaisesRegex(
+                    validate.ValidationError,
+                    "missing Session role / use case",
+                ):
+                    validate._validate_evidence_document(
+                        evidence_doc,
+                        "evidence.md",
+                    )

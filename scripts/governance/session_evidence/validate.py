@@ -2754,26 +2754,19 @@ def _validate_evidence_document(
         )
 
     unmasked_lines = _field_lines_without_fenced_code(text.splitlines())
-    unmasked_text = "\n".join(unmasked_lines)
 
-    role_present = bool(
-        re.search(
-            r"(?im)^#{1,6}\s*(session role|session role / use case|role)\b",
-            unmasked_text,
+    role_present = False
+    for line in unmasked_lines:
+        match = re.fullmatch(
+            r"#{1,6}\s+(.+?)\s*#*\s*",
+            line.strip(),
         )
-    )
-    if not role_present:
-        for line in unmasked_lines:
-            match = re.fullmatch(
-                r"#{1,6}\s+(.+?)\s*#*\s*",
-                line.strip(),
-            )
-            if match and (
-                _normalise_evidence_heading(match.group(1))
-                in REQUIRED_ROLE_HEADINGS
-            ):
-                role_present = True
-                break
+        if match and (
+            _normalise_evidence_heading(match.group(1))
+            in REQUIRED_ROLE_HEADINGS
+        ):
+            role_present = True
+            break
     if not role_present:
         raise ValidationError(
             f"{path}: missing Session role / use case"

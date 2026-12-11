@@ -1319,5 +1319,80 @@ session_evidence:
         )
 
 
+
+    def _load_checker_module(self):
+        import importlib.util
+
+        mod_name = "check_session_identity_under_test"
+        if mod_name in sys.modules:
+            return sys.modules[mod_name]
+        spec = importlib.util.spec_from_file_location(
+            mod_name,
+            Path(__file__).resolve().parent / "check_session_identity.py",
+        )
+        assert spec is not None and spec.loader is not None
+        mod = importlib.util.module_from_spec(spec)
+        sys.modules[mod_name] = mod
+        spec.loader.exec_module(mod)
+        return mod
+
+    def test_write_baseline_bytes_uses_fsync_and_atomic_replace(self):
+        import os
+        from unittest import mock
+
+        mod = self._load_checker_module()
+        target = self.baseline
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text("OLD_CONTENT\n", encoding="utf-8", newline="\n")
+
+        fsync_calls = []
+        replace_calls = []
+        orig_fsync = os.fsync
+        orig_replace = os.replace
+
+        def spy_fsync(fd):
+            fsync_calls.append(fd)
+            return orig_fsync(fd)
+
+        def spy_replace(src, dst):
+            replace_calls.append((Path(src), Path(dst)))
+            return orig_replace(src, dst)
+
+        with mock.patch.object(mod.os, "fsync", side_effect=spy_fsync), mock.patch.object(
+            mod.os, "replace", side_effect=spy_replace
+        ):
+            mod._write_baseline_bytes(target, {"SESSION_UNPARSEABLE a#1"})
+
+        self.assertEqual(len(fsync_calls), 1)
+        self.assertEqual(len(replace_calls), 1)
+        self.assertEqual(replace_calls[0][0].parent, target.parent)
+        self.assertEqual(replace_calls[0][1], target)
+        self.assertEqual(
+            target.read_text(encoding="utf-8"),
+            BASELINE_HEADER + "SESSION_UNPARSEABLE a#1\n",
+        )
+        leftovers = [p for p in target.parent.iterdir() if p.name.endswith(".tmp")]
+        self.assertEqual(leftovers, [])
+
+    def test_write_baseline_bytes_preserves_existing_file_and_cleans_temp_on_error(self):
+        from unittest import mock
+
+        mod = self._load_checker_module()
+        target = self.baseline
+        target.parent.mkdir(parents=True, exist_ok=True)
+        original = BASELINE_HEADER + "SESSION_UNPARSEABLE keep#1\n"
+        target.write_text(original, encoding="utf-8", newline="\n")
+
+        with mock.patch.object(
+            mod.os, "replace", side_effect=OSError("simulated atomic replace failure")
+        ):
+            with self.assertRaisesRegex(OSError, "simulated atomic replace failure"):
+                mod._write_baseline_bytes(target, {"SESSION_UNPARSEABLE new#1"})
+
+        self.assertEqual(target.read_text(encoding="utf-8"), original)
+        leftovers = [p for p in target.parent.iterdir() if p.name.endswith(".tmp")]
+        self.assertEqual(leftovers, [])
+
+
 if __name__ == "__main__":
     unittest.main()

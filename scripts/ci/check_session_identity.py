@@ -31,6 +31,7 @@ from __future__ import annotations
 
 import argparse
 import io
+import os
 import re
 import shutil
 import subprocess
@@ -361,7 +362,29 @@ def _write_baseline_bytes(path: Path, identities: set[str]) -> None:
     body = BASELINE_HEADER
     if identities:
         body += "\n".join(sorted(identities)) + "\n"
-    path.write_text(body, encoding="utf-8", newline="\n")
+    tmp_path: Path | None = None
+    try:
+        with tempfile.NamedTemporaryFile(
+            mode="w",
+            encoding="utf-8",
+            newline="\n",
+            dir=path.parent,
+            prefix=f".{path.name}.",
+            suffix=".tmp",
+            delete=False,
+        ) as handle:
+            tmp_path = Path(handle.name)
+            handle.write(body)
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(tmp_path, path)
+    except BaseException:
+        if tmp_path is not None:
+            try:
+                tmp_path.unlink(missing_ok=True)
+            except OSError:
+                pass
+        raise
 
 
 def _git(root: Path, *args: str) -> subprocess.CompletedProcess:
