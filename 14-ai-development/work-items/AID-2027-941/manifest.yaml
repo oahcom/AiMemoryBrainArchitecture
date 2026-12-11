@@ -1,20 +1,22 @@
 work_item_id: AID-2027-941
 title: "fix(ci): paginate base-branch-health check-runs and drop stale #2180 allowlist entry (Refs #2693)"
 class: CI
-risk: UNASSESSED
+risk: R2
 risk_rationale: >-
-  Adds scoped delivery for Issue #2693 (PR #3842) with zero overlap against
-  in-flight PRs and zero edits to crates/** or 14-ai-development/work-items/INDEX.md.
+  Hardens CI base-branch-health pagination with fail-closed check-run ID
+  validation and drops the stale #2180 allowlist entry for Issue #2693
+  (PR #3842). Zero overlap against in-flight PRs and zero edits to crates/**
+  or 14-ai-development/work-items/INDEX.md.
 status: IN_PROGRESS
 id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
-accountable_owner: NOT_ASSIGNED
-acceptance_authority: NOT_ASSIGNED
-attribution: "User-authorized delivery for Issue #2693 (PR #3842) targeting release/2026-12-10."
-date: "2026-12-10"
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: "Integration Owner (Owner acceptance not recorded)"
+attribution: "User-authorized delivery for Issue #2693 (PR #3842) targeting release/2026-12-11."
+date: "2026-12-11"
 repository: oahcom/AiMemoryBrainArchitecture
-base_branch: release/2026-12-10
-base_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
+base_branch: release/2026-12-11
+base_commit_sha: "1f8951c616543f016acb9291eaf81462b4ef7876"
 pull_request: 3842
 scope:
   objective: "Deliver scoped change for Issue #2693 (PR #3842) bound 1-to-1 to AID-2027-941."
@@ -55,21 +57,24 @@ implementation:
     - "scripts/ci/config/base-health-allowlist.yaml"
     - "scripts/ci/test_check_base_branch_health.py"
   tests:
-    - "python3 scripts/check_document_management.py --require-changed origin/release/2026-12-10"
+    - "pytest -q scripts/ci/test_check_base_branch_health.py"
+    - "python3 scripts/check_document_management.py --require-changed origin/release/2026-12-11"
     - "python3 scripts/check_source_revision_pointers.py"
     - "python3 scripts/check_bilingual_docs.py"
     - "python3 scripts/ci/check_work_item_documentation_links.py --tree HEAD"
     - "python3 scripts/ci/check_work_item_manifest_schema.py --all-manifests --schema-driven"
+    - "python3 scripts/ci/check_repository_hygiene.py"
+    - "python3 scripts/ci/check_manifest_base_pointers.py"
 session_evidence:
   - role: "Worker session for Issue #2693 (PR #3842) and AID-2027-941 registration."
     issue_refs:
-      - "#1865"
-    implementing_ai_session: NOT_AVAILABLE
+      - "#2693"
+    implementing_ai_session: "gemini-pr3842-v2-fix"
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-941/prompt-v1.md"
     executed_prompt_sha256: "08f3bd7b91c78619ad099a7a107d8ea3535a9afb03df0ba3d0a3695a56e628c6"
     executed_prompt_bytes: 494
     executed_prompt_provenance: VERIFIED
-    session_reference_status: NOT_RECORDED
+    session_reference_status: RECORDED
     session_evidence_ref: "14-ai-development/work-items/AID-2027-941/session-evidence.md"
 prompt_file: "14-ai-development/work-items/AID-2027-941/prompt-v1.md"
 prompt_sha256: "08f3bd7b91c78619ad099a7a107d8ea3535a9afb03df0ba3d0a3695a56e628c6"
@@ -82,7 +87,7 @@ prompt_provenance: VERIFIED
 review:
   required: true
   status: PENDING
-  implementation_identity: NOT_AVAILABLE
+  implementation_identity: "gemini-pr3842-v2-fix"
   reviewer_identity: NOT_ASSIGNED
   evidence_refs:
     - "14-ai-development/work-items/AID-2027-941/session-evidence.md"

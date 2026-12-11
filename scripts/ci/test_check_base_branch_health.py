@@ -25,6 +25,7 @@ def make_run(
     conclusion: str | None = "success",
     completed_at: str | None = "2026-12-01T06:00:21Z",
     details_url: str | None = None,
+    run_id: int | None = 1,
 ) -> dict:
     run = {
         "name": name,
@@ -32,6 +33,8 @@ def make_run(
         "conclusion": conclusion,
         "completed_at": completed_at,
     }
+    if run_id is not None:
+        run["id"] = run_id
     if details_url is not None:
         run["details_url"] = details_url
     return run
@@ -709,8 +712,10 @@ class BaseBranchHealthTests(unittest.TestCase):
     def test_paginated_check_runs_across_multiple_pages_passes(self) -> None:
         self.empty_allowlist()
         calls = []
-        page_one = [make_run(f"Check {i}") for i in range(100)]
-        page_two = [make_run(f"Check {i}") for i in range(100, 125)]
+        page_one = [make_run(f"Check {i}", run_id=i + 1) for i in range(100)]
+        page_two = [
+            make_run(f"Check {i}", run_id=i + 1) for i in range(100, 125)
+        ]
 
         def fetcher(url, headers, context, timeout):
             calls.append(url)
@@ -744,7 +749,10 @@ class BaseBranchHealthTests(unittest.TestCase):
             if url.endswith("&page=1"):
                 return 200, json.dumps({
                     "total_count": 125,
-                    "check_runs": [make_run(f"Check {i}") for i in range(100)],
+                    "check_runs": [
+                        make_run(f"Check {i}", run_id=i + 1)
+                        for i in range(100)
+                    ],
                 }).encode("utf-8")
             return 200, json.dumps({
                 "total_count": 125,
@@ -770,11 +778,17 @@ class BaseBranchHealthTests(unittest.TestCase):
             if url.endswith("&page=1"):
                 return 200, json.dumps({
                     "total_count": 300,
-                    "check_runs": [make_run(f"Check {i}") for i in range(100)],
+                    "check_runs": [
+                        make_run(f"Check {i}", run_id=i + 1)
+                        for i in range(100)
+                    ],
                 }).encode("utf-8")
             return 200, json.dumps({
                 "total_count": 200,
-                "check_runs": [make_run(f"Check {i}") for i in range(100, 200)],
+                "check_runs": [
+                    make_run(f"Check {i}", run_id=i + 1)
+                    for i in range(100, 200)
+                ],
             }).encode("utf-8")
 
         code, output = self.invoke(fetcher=fetcher)
@@ -814,6 +828,64 @@ class BaseBranchHealthTests(unittest.TestCase):
             "BASE_BRANCH_HEALTH INCOMPLETE "
             "CHECK_RUNS_TRUNCATED duplicate_check_run_id=100\n",
         )
+
+    def test_paginated_check_runs_missing_id_is_incomplete(self) -> None:
+        self.empty_allowlist()
+        run_without_id = make_run("Green check", run_id=None)
+
+        def fetcher(url, headers, context, timeout):
+            return api_response([run_without_id])
+
+        code, output = self.invoke(fetcher=fetcher)
+
+        self.assertEqual(code, 2)
+        self.assertEqual(
+            output,
+            "BASE_BRANCH_HEALTH INCOMPLETE "
+            "CHECK_RUNS_INVALID check_run_id_missing_or_invalid\n",
+        )
+        self.assertNotIn("BASE_BRANCH_HEALTH PASS", output)
+
+    def test_paginated_check_runs_invalid_and_bool_ids_are_incomplete(self) -> None:
+        self.empty_allowlist()
+        invalid_ids = [None, True, False, "123", 0, -5, 1.5, [], {}]
+
+        for bad_id in invalid_ids:
+            with self.subTest(bad_id=bad_id):
+                bad_run = {**make_run("Green check"), "id": bad_id}
+
+                def fetcher(url, headers, context, timeout, run=bad_run):
+                    return api_response([run])
+
+                code, output = self.invoke(fetcher=fetcher)
+
+                self.assertEqual(code, 2)
+                self.assertEqual(
+                    output,
+                    "BASE_BRANCH_HEALTH INCOMPLETE "
+                    "CHECK_RUNS_INVALID check_run_id_missing_or_invalid\n",
+                )
+                self.assertNotIn("BASE_BRANCH_HEALTH PASS", output)
+
+    def test_paginated_check_runs_duplicate_id_within_page_is_incomplete(self) -> None:
+        self.empty_allowlist()
+        runs = [
+            make_run("Check A", run_id=42),
+            make_run("Check B", run_id=42),
+        ]
+
+        def fetcher(url, headers, context, timeout):
+            return api_response(runs)
+
+        code, output = self.invoke(fetcher=fetcher)
+
+        self.assertEqual(code, 2)
+        self.assertEqual(
+            output,
+            "BASE_BRANCH_HEALTH INCOMPLETE "
+            "CHECK_RUNS_TRUNCATED duplicate_check_run_id=42\n",
+        )
+        self.assertNotIn("BASE_BRANCH_HEALTH PASS", output)
 
 
 class CheckedInAllowlistTests(unittest.TestCase):

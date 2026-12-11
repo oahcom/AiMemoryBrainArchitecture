@@ -322,7 +322,7 @@ def _fetch_check_runs(
 
     fetcher = HTTP_FETCHER or _default_http_fetcher
     all_runs: list[dict[str, Any]] = []
-    seen_ids: set[int | str] = set()
+    seen_ids: set[int] = set()
     expected_total: int | None = None
 
     for page in range(1, MAX_CHECK_RUN_PAGES + 1):
@@ -350,16 +350,26 @@ def _fetch_check_runs(
         if not page_runs:
             break
 
+        page_ids: set[int] = set()
         for run in page_runs:
             run_id = run.get("id")
-            if isinstance(run_id, (int, str)) and not isinstance(run_id, bool):
-                if run_id in seen_ids:
-                    raise IncompleteVerdict(
-                        "CHECK_RUNS_TRUNCATED",
-                        f"duplicate_check_run_id={run_id}",
-                    )
-                seen_ids.add(run_id)
+            if (
+                isinstance(run_id, bool)
+                or not isinstance(run_id, int)
+                or run_id <= 0
+            ):
+                raise IncompleteVerdict(
+                    "CHECK_RUNS_INVALID",
+                    "check_run_id_missing_or_invalid",
+                )
+            if run_id in seen_ids or run_id in page_ids:
+                raise IncompleteVerdict(
+                    "CHECK_RUNS_TRUNCATED",
+                    f"duplicate_check_run_id={run_id}",
+                )
+            page_ids.add(run_id)
 
+        seen_ids.update(page_ids)
         all_runs.extend(page_runs)
         if len(all_runs) >= expected_total:
             break
