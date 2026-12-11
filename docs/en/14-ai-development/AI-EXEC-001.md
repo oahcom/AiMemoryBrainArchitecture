@@ -8,8 +8,8 @@
 - **Tracking:** Issue #218 · Work Item [AID-2026-002](../../../14-ai-development/work-items/AID-2026-002/manifest.yaml) · Revision Work Item [AID-2026-003](../../../14-ai-development/work-items/AID-2026-003/manifest.yaml)
 - **Upstream standards:** [AI-STD-001](../../../14-ai-development/ai-development-standard.md), [AI-PROC-001](../../../14-ai-development/iteration-lifecycle.md), [PR-GOVERNANCE-001](../../../14-ai-development/PR-GOVERNANCE-001.md) (ADOPTED), [AI-PROMPT-STD-001](../../../14-ai-development/prompt-authoring-standard.md), GOV-DOC-001
 - **Source file:** `14-ai-development/AI-EXEC-001.md`
-- **Source commit:** `1f97c3fae65828266a0c3cb1d1e8d4e6cb330856` (coordinator-supplied)
-- **Source blob SHA:** `372a290359f9e9de2bd81d7901beb2f084e6e3a4` (coordinator-supplied)
+- **Source commit:** `4c38ae25b71383d661e4179622cafa04b66a046a` (git log HEAD for `14-ai-development/AI-EXEC-001.md`)
+- **Source blob SHA:** `58af59af266b81109269156ea667df1a15edfb7b` (verified 40-char git blob SHA)
 - **Translation status:** English counterpart; source-aligned pair. Chinese source remains authoritative for this batch.
 
 > **Purpose and positioning:** This document does not establish a new governance system. It is an execution rulebook that makes the project's existing process (AI-STD-001 / AI-PROC-001 / PR-GOVERNANCE-001) **actually operate**. There is no script-based enforcement — PR-GOVERNANCE-001 §7 explicitly states that "templates/labels/comments/AI self-review must not be misrepresented as hard gates." These rules are consistent with that principle and add only operating discipline.
@@ -154,5 +154,5 @@ When adding any governance/evidence/process document (e.g. PR enforcement or mer
 
 - This document **does not modify** any provision definition in AI-STD-001 / AI-PROC-001 / PR-GOVERNANCE-001 / AI-PROMPT-STD-001.
 - Where conflicts exist, higher-level documents prevail; this document only supplements "how to run it, what evidence to leave, and how long closure may take."
-- The Owner issued a binding ruling on the three conflicts among the higher-level standards on 2026-11-18. See [AI-EXEC-UNIFICATION-RULING-001](../../../14-ai-development/AI-EXEC-UNIFICATION-RULING-001.md): prompts are unified to 15 items; the verification stage uses VERIFIED (TESTED is used only to describe test evidence); SHA-256 must be recorded, and NOT_VERIFIED indicates only an evidence limitation, not a waiver. Through the SUPERSEDE relationship, this ruling replaces the previous deferred and temporary execution interpretations; all other provisions of the upstream standards remain unchanged.
+- The Owner issued a binding ruling on the three conflicts among the higher-level standards on 2026-11-18. See [AI-EXEC-UNIFICATION-RULING-001](../../../14-ai-development/AI-EXEC-UNIFICATION-RULING-001.md): prompts are unified to the seven-section structure with 15 content obligations mapped per AI-PROMPT-STD-001 §4 (post-#269 anchor, F-006 revision); the verification stage uses VERIFIED (TESTED is used only to describe test evidence); SHA-256 must be recorded, and NOT_VERIFIED indicates only an evidence limitation, not a waiver. Through the SUPERSEDE relationship, this ruling replaces the previous deferred and temporary execution interpretations; all other provisions of the upstream standards remain unchanged.
 - Revisions to this rulebook itself follow the daily governance window in §7.

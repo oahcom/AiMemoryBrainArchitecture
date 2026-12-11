@@ -442,20 +442,16 @@ Schema, DDL, Public API, H Wire Format, production keys, Trust Root, Crypto Prof
 
 ## 9. Verification performed
 
-| Check | Command | Result |
+| Check | Scope / Command | Status |
 |---|---|---|
-| Build | `cargo build --offline -p memory-compiler` | PASS, 0 warnings |
-| Tests | `cargo test --offline -p memory-compiler` | PASS, 11 passed / 0 failed |
-| Dependencies | `Cargo.toml` `[dependencies]` | empty — pure Rust, no SQLite, no network, no model provider |
+| Initial baseline (historical snapshot) | `cargo build --offline -p memory-compiler` / `cargo test --offline -p memory-compiler` | Historical baseline at contract introduction: 11 unit tests, empty `[dependencies]` (`cargo 1.100.0` / `rustc 1.100.0`) |
+| Current crate test inventory | `crates/memory-compiler/src` + `crates/memory-compiler/tests` | 204 `#[test]` functions (verified in CI by `rust-workspace-test`; local `cargo test` NOT RUN in pure-architecture doc updates) |
+| Current `[dependencies]` | `crates/memory-compiler/Cargo.toml` | 7 dependencies (`memory-domain`, `memory-context`, `memory-event-store`, `memory-store`, `serde`, `serde_json`, `sha2`) — no `rusqlite`/`libsqlite3-sys`, no network, no model provider in `[dependencies]` |
+| Current `[dev-dependencies]` | `crates/memory-compiler/Cargo.toml` | `memory-storage-sqlite`, `memory-event-store` (`testing` feature) for integration test harnesses only |
 
-Toolchain actually used: `cargo 1.100.0` / `rustc 1.100.0`.
-
-The crate deliberately depends on nothing. Any crate depending on `libsqlite3-sys` cannot be built
-in the current environment because the local `gcc` installation lacks `cc1`; that is an environment
-defect, not a defect in this crate, and it is why this crate carries no storage dependency.
-
-What these 11 tests prove: the stage pipeline enforces the two admissions independently, refuses
-staged visibility before all six conditions hold, suppresses a late worker generation, and requires
-a complete dependency closure. What they do not prove: any property of a real Event Store, Storage
-adapter, Fence, or authorization service — none of those are implemented here.
+What the in-crate test suite proves: the stage pipeline enforces the two admissions independently,
+refuses staged visibility before all six conditions hold, suppresses a late worker generation, and
+requires a complete dependency closure. What it does not prove: production durability, distributed
+atomicity, canonical commit authority, or production authorization services — those remain governed
+by external authority boundaries and are explicitly marked `NOT IMPLEMENTED` or `NOT APPROVED`.
 
