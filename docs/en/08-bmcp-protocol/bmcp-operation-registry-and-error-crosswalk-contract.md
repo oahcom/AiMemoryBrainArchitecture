@@ -20,7 +20,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "English mirror of BMCP operation registry and error crosswalk contract (#3364); verified against root blob 36e49b4f8ae877b3c63e10677927f4ec9d61c1cc."
+      last_verification_note: "English mirror of BMCP operation registry and error crosswalk contract (#3364); verified against root blob 7c1b0034acde9f6111461e51419370721af31d99."
     usage_status: Active
     modification_status: Pending-Reapproval
     supersession:
@@ -44,7 +44,7 @@ document_metadata:
 # BMCP Operation Registry, Identity Crosswalk, and Structured Error Contract
 
 - Source: [Normative source specification](../../../08-bmcp-protocol/bmcp-operation-registry-and-error-crosswalk-contract.md)
-- Source revision: 36e49b4f8ae877b3c63e10677927f4ec9d61c1cc
+- Source revision: 7c1b0034acde9f6111461e51419370721af31d99
 - Chinese counterpart: [BMCP 操作注册表、身份映射与结构化错误契约](../../zh-CN/08-bmcp-protocol/bmcp-operation-registry-and-error-crosswalk-contract.md)
 
 ## 1. Purpose, Scope, and Ownership
@@ -99,16 +99,19 @@ Every normative BMCP operation identifier MUST match the lowercase dot-delimited
 
 ### 3.1 Cross-Layer Identity Ownership & Association Mapping
 
-All C-owned and H-owned identities are **application-layer contract fields** carried explicitly inside the BMCP envelope. Because MCP `2026-07-28` (`SEP-2567` / `SEP-2575`) removes transport-level `Mcp-Session-Id` guarantees in stateless Streamable HTTP deployments, `AgentSessionId` and all other C/H identifiers MUST remain strictly decoupled from transport or MCP session headers.
+Consistent with `07-agent-integration/agent-integration-overview.md` §17, **C retains its four Agent identifiers and H owns the three protocol identifiers**; no 1:1 C-to-H field conversion or unfrozen wire serialization crosswalk is created by this contract. Because MCP `2026-07-28` (`SEP-2567` / `SEP-2575`) removes transport-level `Mcp-Session-Id` guarantees in stateless Streamable HTTP deployments, all C-local and H-wire identifiers MUST remain strictly decoupled from transport or MCP session headers. This crosswalk strictly separates four layers:
 
-Consistent with `agent-integration-overview.md` §17, **C retains its four Agent identifiers and H owns the three protocol identifiers**; this contract defines cross-layer association semantics without collapsing C and H lifecycles into a 1:1 wire identity conversion or redefining H's `HIdempotencyIdentity`.
+1. **C-local identity retention**: `AgentSessionId`, `AgentTurnId`, `AgentRequestId`, and `AgentAttemptId` are owned and retained locally by Owner C and are NOT unconditionally forced onto the H-owned BMCP wire envelope.
+2. **H-owned wire identity**: `message_id`, `correlation_id`, and `causation_id` are H-owned protocol fields carried explicitly on the BMCP wire envelope.
+3. **Permitted local diagnostic/trace association**: C-local correlation ledgers MAY associate an `AgentAttemptId` with `0..N` physical H messages (`message_id`) for observability and reconciliation without turning that local trace link into an H wire contract.
+4. **Explicitly authorized cross-layer propagation**: Any wire propagation of C-owned fields across the C/H boundary remains unfrozen unless explicitly authorized by a dedicated joint C+H wire schema profile.
 
 | Layer / Owner | Field Name | Scope & Mutability | Required Propagation & Cross-Layer Association |
 |---|---|---|---|
-| Owner C (4-tuple) | `AgentSessionId` | Logical agent session; immutable across turns within a session | Carried explicitly in BMCP envelope; NEVER derived from or invalidated by transport `Mcp-Session-Id` |
+| Owner C (4-tuple) | `AgentSessionId` | Logical agent session; immutable across turns within a session | Retained locally by Owner C (propagated on wire only when explicitly authorized by a joint C+H profile); NEVER derived from or invalidated by transport `Mcp-Session-Id` |
 | Owner C (4-tuple) | `AgentTurnId` | Single conversational/execution turn within `AgentSessionId`; immutable per turn | Scopes all C requests emitted during a turn; associates with `correlation_id` when turn initiates a workflow |
 | Owner C (4-tuple) | `AgentRequestId` | Single logical C intent/action within a turn; **immutable across retries** | Retained by C across retries; associates with (but does not replace or redefine) H's `HIdempotencyIdentity` |
-| Owner C (4-tuple) | `AgentAttemptId` | C-side Agent invocation attempt identity; **rotates on every C-side retry** | Retained by C (NOT an H transport attempt and NOT an idempotency key); one `AgentAttemptId` MAY associate with `1..N` physical H messages (`message_id`) across transport resends or reconciliation probes |
+| Owner C (4-tuple) | `AgentAttemptId` | C-side Agent invocation attempt identity; **rotates on every C-side retry** | Retained locally by C (NOT an H transport attempt and NOT an idempotency key); one `AgentAttemptId` MAY locally associate with `0..N` physical H messages (`message_id`) across transport resends or reconciliation probes |
 | Owner H (3-tuple) | `message_id` | Globally unique per physical BMCP message/envelope; **rotates on every wire transmission** | Owned by H; distinct per physical wire message and recorded alongside associated `AgentAttemptId` in diagnostics |
 | Owner H (3-tuple) | `correlation_id` | End-to-end logical workflow/transaction chain identifier; immutable across hops | Preserved across multi-hop request/response/callback chains; MUST NOT overwrite `causation_id` |
 | Owner H (3-tuple) | `causation_id` | Exact `message_id` (or source event ID) of the immediate triggering predecessor | Forms a strict causal DAG; MUST point to the immediate predecessor, never generalized to root `correlation_id` |
@@ -135,7 +138,7 @@ Every BMCP error response MUST emit a machine-readable `bmcp_error` object align
 | `bmcp_category` | `string` (Enum) | Exact uppercase category code from Section 4.2 |
 | `owner` | `string` | Accountable architecture owner (`Owner C`, `Owner H`, `Owner F`, `Owner G`, `Owner I`, or explicit composite) |
 | `retry_disposition` | `string` (Enum) | Strictly one of `RETRY_SAME_KEY`, `RECONCILE_FIRST`, or `DO_NOT_RETRY` |
-| `outcome_certainty` | `string` (Enum) | Strictly one of `PROVEN_NONE`, `PROVEN_COMMITTED`, or `SIDE_EFFECT_UNKNOWN` |
+| `outcome_certainty` | `string` (Enum) | Strictly one of `PROVEN_NONE`, `PROVEN_COMMITTED` (authoritative durable commit evidence only, never handoff acceptance alone), or `SIDE_EFFECT_UNKNOWN` |
 | `sanitized_detail` | `string` | Human-readable diagnostic scrubbed of secrets, tokens, raw PII, and internal stack traces |
 
 ### 4.2 JSON-RPC 2.0 Reserved Code Crosswalk (`-32030`..`-32036`)
@@ -157,7 +160,7 @@ The JSON-RPC 2.0 application error range **`-32030` through `-32036`** is reserv
 Aligned with MCP `2025-11-25` and `2026-07-28` Server Tools specifications, BMCP over MCP MUST preserve the strict separation between **protocol errors** and **tool execution errors**:
 
 1. **Protocol Errors (JSON-RPC `error` object)**: Failures detected at the JSON-RPC / MCP protocol or dispatch boundary (e.g., unknown tool/operation `-32032`, malformed envelope/identity `-32030`, protocol-layer authorization rejection `-32033`, or recall boundary violation `-32034`) MUST be returned as a **JSON-RPC `error` object** (`error.code` in `-32030..-32036`, `error.message`, and `error.data.bmcp_error`) and MUST NOT be wrapped as a tool `result`.
-2. **Tool Execution Errors (`result.isError: true`)**: Application/domain execution failures occurring inside an invoked MCP tool (e.g., idempotency digest conflict `-32031`, transient backpressure `-32035`, or indeterminate downstream outcome `-32036`) MUST be returned as a **tool `result` with `isError: true`** carrying the structured `bmcp_error` object inside `structuredContent.bmcp_error` (with MCP `2026-07-28` `resultType` set per the negotiated tool schema when applicable) rather than free-text only.
+2. **Tool Execution Errors (`result.isError: true`)**: Application/domain execution failures occurring inside an invoked MCP tool (e.g., idempotency digest conflict `-32031`, transient backpressure `-32035`, or indeterminate downstream outcome `-32036`) MUST be returned as a **tool `result` with `isError: true`** carrying the structured `bmcp_error` object inside `structuredContent.bmcp_error` (with MCP `2026-07-28` `resultType` set per the negotiated tool schema when applicable) rather than free-text only. Because Section 4.2 defines a 1:1 bijection between `bmcp_category` and `-32030..-32036`, receivers deterministically recover the numeric application code from `bmcp_category` (and implementations MAY optionally mirror it as `structuredContent.bmcp_error.bmcp_code`).
 3. **Programmatic Inspection & Non-Forgery**: Clients and adapters MUST branch solely on `bmcp_error.retry_disposition` and `bmcp_error.outcome_certainty` (never heuristic `content[].text` parsing). Transport-level HTTP `2xx` or MCP `isError: false` confirms only wire-level envelope delivery and MUST NOT forge Owner E `Accepted` or Owner G `Applied` (`I-18`).
 
 ## 5. `C-DEC-003` Five-State Handoff & Replay Safety Alignment (`PG2-04`)
@@ -166,19 +169,19 @@ Aligned with MCP `2025-11-25` and `2026-07-28` Server Tools specifications, BMCP
 
 *Status note: `C-DEC-003` remains `CANDIDATE (exact joint adoption OPEN)` in `13-engineering-decisions/decision-register.md` until formal C/H/G joint ratification. This section defines the normative target matrix for that adoption.*
 
-| `C-DEC-003` `provider_outcome` | `outcome_certainty` (`SideEffectStatus`) | Mandatory `retry_disposition` | Owner G `Applied` Transition Predicate |
+| `C-DEC-003` `provider_outcome` | Evidence Basis & Side-Effect Certainty | Mandatory `retry_disposition` | Owner G `Applied` Transition Predicate |
 |---|---|---|---|
-| `HANDOFF_ACCEPTED` | `PROVEN_COMMITTED` *(handoff boundary only)* | `DO_NOT_RETRY` | **NOT automatically `Applied`**. Owner G `Applied` remains `FALSE` until authoritative E/G durable commit and witness verification complete (`I-18`). |
-| `HANDOFF_REJECTED` | `PROVEN_NONE` | `DO_NOT_RETRY` *(or `RETRY_SAME_KEY` solely when paired with `-32035`)* | `FALSE` (non-applied; safe to surface deterministic failure or retry same key if `-32035`). |
-| `NOT_INVOKED` | `PROVEN_NONE` | `RETRY_SAME_KEY` *(rotate `AgentAttemptId` & `message_id`)* | `FALSE` (remote side effect guaranteed absent; safe to retry under `R-ID-02`). |
-| `UNKNOWN` | `SIDE_EFFECT_UNKNOWN` | `RECONCILE_FIRST` | **BLOCKED (`PENDING_RECONCILIATION`)**. Owner G MUST NOT transition to `Applied` or terminal failure until `PG2-04` reconciliation resolves authoritative state. |
-| `IN_DOUBT` | `SIDE_EFFECT_UNKNOWN` | `RECONCILE_FIRST` | **BLOCKED (`PENDING_RECONCILIATION`)**. Owner G MUST NOT transition to `Applied` or terminal failure until `PG2-04` reconciliation resolves authoritative state. |
+| `HANDOFF_ACCEPTED` | **Handoff boundary accepted only**; does NOT establish provider execution completion or `PROVEN_COMMITTED` side-effect commitment (`EXECUTION_NOT_REPORTED` / pending authoritative provider, E, and G evidence per `TR1C-POE-MUST-05`) | `DO_NOT_RETRY` *(await or reconcile downstream execution/E/G evidence)* | **NOT automatically `Applied`**. Owner G `Applied` remains `FALSE` until authoritative E/G durable commit and witness verification complete (`I-10`, `I-18`). |
+| `HANDOFF_REJECTED` | Explicit handoff-boundary rejection; `PROVEN_NONE` | `DO_NOT_RETRY` *(or `RETRY_SAME_KEY` solely when paired with `-32035`)* | `FALSE` (non-applied; safe to surface deterministic failure or retry same key if `-32035`). |
+| `NOT_INVOKED` | Affirmative C-owned pre-egress evidence establishes Attempt did not cross egress; `PROVEN_NONE` | `RETRY_SAME_KEY` *(rotate `AgentAttemptId` & `message_id`)* | `FALSE` (remote side effect guaranteed absent; safe to retry under `R-ID-02`). |
+| `UNKNOWN` | Boundary crossing or authoritative outcome cannot be established from available evidence; `SIDE_EFFECT_UNKNOWN` | `RECONCILE_FIRST` | **BLOCKED (`PENDING_RECONCILIATION`)**. Owner G MUST NOT transition to `Applied` or terminal failure until `PG2-04` reconciliation resolves whether egress occurred and authoritative state. |
+| `IN_DOUBT` | Handoff or side effect may have occurred, but authoritative outcome is unavailable; `SIDE_EFFECT_UNKNOWN` | `RECONCILE_FIRST` *(preserve until reconciled and **suppress unsafe new Attempts** against the same logical intent)* | **BLOCKED (`PENDING_RECONCILIATION`)**. Owner G MUST NOT transition to `Applied` or terminal failure and C MUST suppress unsafe new Attempts until `PG2-04` reconciliation resolves authoritative state. |
 
 ### 5.2 Replay Safety Iron Law (MCP `2026-07-28` `SEP-2575`)
 
 Under MCP `2026-07-28` (`SEP-2575`), SSE `Last-Event-ID` stream resumability is removed from stateless Streamable HTTP transports. Therefore:
 
-1. **No Optimistic Downgrade to `PROVEN_NONE`**: Any broken connection, premature EOF, gateway reset, or response timeout during an MCP Streamable HTTP BMCP invocation MUST be classified as `provider_outcome = UNKNOWN` or `IN_DOUBT` with `outcome_certainty = SIDE_EFFECT_UNKNOWN` and error code `-32036` (`BMCP_OUTCOME_INDETERMINATE`); it MUST NOT be downgraded to `PROVEN_NONE` or `NOT_INVOKED`.
+1. **Evidence-Based Classification & No Optimistic Downgrade**: Transport or local failures with affirmative C-owned pre-egress evidence that the Attempt never crossed egress classify as `NOT_INVOKED` (`PROVEN_NONE`). By contrast, any post-egress or indeterminate broken connection, premature EOF, gateway reset, or response timeout during an MCP Streamable HTTP BMCP invocation MUST be classified as `provider_outcome = UNKNOWN` (boundary crossing indeterminate) or `IN_DOUBT` (handoff/side effect may have occurred; suppress unsafe new Attempts) with `outcome_certainty = SIDE_EFFECT_UNKNOWN` and error code `-32036` (`BMCP_OUTCOME_INDETERMINATE`); it MUST NOT be optimistically downgraded to `PROVEN_NONE` or `NOT_INVOKED`.
 2. **Mandatory `RECONCILE_FIRST` via `PG2-04`**: Before issuing a new logical request or advancing any terminal state machine, the adapter MUST execute `RECONCILE_FIRST` against the `PG2-04` C-side local ledger and perform dual-side idempotency verification using the original `HIdempotencyIdentity`.
 3. **Status-Code Non-Forgery (`I-18`)**: Neither HTTP `2xx`, JSON-RPC `result`, nor MCP `isError: false` may forge Owner E `Accepted` or Owner G `Applied`; only an authoritative durable state proof from the owning subsystem satisfies the G `Applied` transition predicate.
 
@@ -202,6 +205,8 @@ Implementations and future conformance suites MUST verify the following falsifia
 | Invariant | How This Contract Enforces It |
 |---|---|
 | `I-01` | Preserves single source of truth for the 9 BMCP families while isolating F-owned `f.recall.*` outside BMCP |
+| `I-10` | Keeps context delivery `Applied` strictly gated on explicit Adapter acknowledgement and Owner G witness proof (`context_delivery` family & Section 5.1; never auto-applied on `HANDOFF_ACCEPTED`) |
+| `I-11` | Preserves the defined inference-context assembly boundary by separating `context_delivery` / `turn_state` protocol operations from C-side inference execution and runtime assembly |
 | `I-13` / `I-20` | Enforces explicit scope/permission, cross-tenant/cross-principal identity isolation, and valid authority/epoch fences (`I-13`, `R-ID-04`) together with forgetting/retention governance boundaries (`I-20`) before accepting `forget_revocation`, `admin_governance`, or state-mutating operations |
 | `I-16` | Binds mutating operations to H's `HIdempotencyIdentity` + immutable `canonical_payload_sha256` (`R-ID-02`, `R-ID-05`, `-32031`) |
 | `I-18` | Prohibits transport `2xx`, MCP `isError: false`, or `HANDOFF_ACCEPTED` from forging E `Accepted` or G `Applied` |

@@ -20,7 +20,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "BMCP 操作注册表与错误映射契约中文镜像（#3364）；已锁定 Root blob 36e49b4f8ae877b3c63e10677927f4ec9d61c1cc。"
+      last_verification_note: "BMCP 操作注册表与错误映射契约中文镜像（#3364）；已锁定 Root blob 7c1b0034acde9f6111461e51419370721af31d99。"
     usage_status: Active
     modification_status: Pending-Reapproval
     supersession:
@@ -44,7 +44,7 @@ document_metadata:
 # BMCP 操作注册表、身份映射与结构化错误契约
 
 - 源规范：[规范性原文](../../../08-bmcp-protocol/bmcp-operation-registry-and-error-crosswalk-contract.md)
-- 源版本: 36e49b4f8ae877b3c63e10677927f4ec9d61c1cc
+- 源版本: 7c1b0034acde9f6111461e51419370721af31d99
 - 英文镜像：[BMCP Operation Registry, Identity Crosswalk, and Structured Error Contract](../../en/08-bmcp-protocol/bmcp-operation-registry-and-error-crosswalk-contract.md)
 
 ## 1. 目的、范围与权属
@@ -99,16 +99,19 @@ document_metadata:
 
 ### 3.1 跨层身份权属与关联映射表
 
-所有 C 归属与 H 归属身份均为**应用层契约字段**，必须在 BMCP 信封中显式携带。由于 MCP `2026-07-28`（`SEP-2567` / `SEP-2575`）在无状态 Streamable HTTP 部署中移除了传输层 `Mcp-Session-Id` 保证，`AgentSessionId` 及全部 C/H 身份字段 MUST 与传输层或 MCP 会话头严格解耦。
+与 `07-agent-integration/agent-integration-overview.md` §17 保持一致，**C 保留其四个 Agent 标识，H 拥有三个协议标识**；本契约不创建 1:1 C-H 字段转换或未冻结的线缆序列化映射。由于 MCP `2026-07-28`（`SEP-2567` / `SEP-2575`）在无状态 Streamable HTTP 部署中移除了传输层 `Mcp-Session-Id` 保证，全部 C 本地与 H 线缆身份字段 MUST 与传输层或 MCP 会话头严格解耦。本映射严格区分四个层级：
 
-与 `agent-integration-overview.md` §17 保持一致，**C 保留其四个 Agent 标识，H 拥有三个协议标识**；本契约定义跨层关联语义，而不将 C 与 H 生命周期合并为 1:1 线缆身份转换，也不重定义 H 的 `HIdempotencyIdentity`。
+1. **C 本地身份保留**：`AgentSessionId`、`AgentTurnId`、`AgentRequestId` 与 `AgentAttemptId` 由 Owner C 本地拥有并保留，不无条件强制写入 H 归属的 BMCP 线缆信封。
+2. **H 归属线缆身份**：`message_id`、`correlation_id` 与 `causation_id` 为 H 归属协议字段，在 BMCP 线缆信封中显式携带。
+3. **允许的本地诊断/追踪关联**：C 侧本地关联账本 MAY 将一个 `AgentAttemptId` 关联至 `0..N` 条物理 H 消息（`message_id`）用于可观测性与对账，但不得将该本地追踪关联升格为 H 线缆契约。
+4. **显式授权的跨层传播**：任何 C 归属字段跨 C/H 边界的线缆传播均保持未冻结状态，除非经专门的 C+H 联合线缆模式 profile 显式授权。
 
 | 层级 / 权属 | 字段名 | 作用域与可变性 | 必需传播与跨层关联 |
 |---|---|---|---|
-| Owner C（四元组） | `AgentSessionId` | 逻辑 Agent 会话；会话内跨轮次不可变 | 在 BMCP 信封中显式携带；绝不从传输层 `Mcp-Session-Id` 派生或受其失效影响 |
+| Owner C（四元组） | `AgentSessionId` | 逻辑 Agent 会话；会话内跨轮次不可变 | 由 Owner C 本地保留（仅在 C+H 联合 profile 显式授权时线缆传播）；绝不从传输层 `Mcp-Session-Id` 派生或受其失效影响 |
 | Owner C（四元组） | `AgentTurnId` | `AgentSessionId` 内的单次对话/执行轮次；单轮不可变 | 界定单轮内发出的全部 C 请求；轮次发起工作流时关联至 `correlation_id` |
 | Owner C（四元组） | `AgentRequestId` | 单轮内的单个逻辑 C 意图/动作；**跨重试不可变** | 由 C 在重试间保留；与 H 的 `HIdempotencyIdentity` 关联（但不替代或重定义后者） |
-| Owner C（四元组） | `AgentAttemptId` | C 侧 Agent 调用尝试标识；**每次 C 侧重试轮换** | 由 C 保留（不是 H 传输尝试，也不是幂等键）；单个 `AgentAttemptId` 在传输重发或对账探测中可关联 `1..N` 条物理 H 消息（`message_id`） |
+| Owner C（四元组） | `AgentAttemptId` | C 侧 Agent 调用尝试标识；**每次 C 侧重试轮换** | 由 C 本地保留（不是 H 传输尝试，也不是幂等键）；单个 `AgentAttemptId` 在传输重发或对账探测中可在本地关联 `0..N` 条物理 H 消息（`message_id`） |
 | Owner H（三元组） | `message_id` | 单条物理 BMCP 消息/信封全局唯一；**每次物理线缆传输轮换** | 归属 H；每次物理线缆消息均唯一，并在诊断日志中记录关联的 `AgentAttemptId` |
 | Owner H（三元组） | `correlation_id` | 端到端逻辑工作流/事务链标识；跨跳不可变 | 在多跳请求/响应/回调链中保持不变；MUST NOT 覆盖 `causation_id` |
 | Owner H（三元组） | `causation_id` | 直接触发当前消息的前驱 `message_id`（或源事件 ID） | 构成严格因果 DAG；MUST 指向直接前驱，严禁泛化为根 `correlation_id` |
@@ -135,7 +138,7 @@ document_metadata:
 | `bmcp_category` | `string`（枚举） | 第 4.2 节定义的大写错误分类码 |
 | `owner` | `string` | 权责架构 Owner（`Owner C`、`Owner H`、`Owner F`、`Owner G`、`Owner I` 或显式组合） |
 | `retry_disposition` | `string`（枚举） | 严格限定为 `RETRY_SAME_KEY`、`RECONCILE_FIRST` 或 `DO_NOT_RETRY` 之一 |
-| `outcome_certainty` | `string`（枚举） | 严格限定为 `PROVEN_NONE`、`PROVEN_COMMITTED` 或 `SIDE_EFFECT_UNKNOWN` 之一 |
+| `outcome_certainty` | `string`（枚举） | 严格限定为 `PROVEN_NONE`、`PROVEN_COMMITTED`（仅限权威持久化提交证据，绝非单独交接接收）或 `SIDE_EFFECT_UNKNOWN` 之一 |
 | `sanitized_detail` | `string` | 脱敏后的人类可读诊断文本（禁止包含密钥、令牌、原始 PII 或内部堆栈） |
 
 ### 4.2 JSON-RPC 2.0 保留错误码映射表（`-32030`..`-32036`）
@@ -157,7 +160,7 @@ JSON-RPC 2.0 应用错误码区间 **`-32030` 至 `-32036`** 专供本契约保�
 对齐 MCP `2025-11-25` 与 `2026-07-28` 服务端工具规范，基于 MCP 承载的 BMCP MUST 严格区分**协议错误**与**工具执行错误**：
 
 1. **协议错误（JSON-RPC `error` 对象）**：在 JSON-RPC / MCP 协议或分发边界检测到的失败（例如未知工具/操作 `-32032`、信封或身份格式非法 `-32030`、协议层鉴权拒绝 `-32033`、召回边界越权 `-32034`）MUST 作为 **JSON-RPC `error` 对象**返回（`error.code` 位于 `-32030..-32036`、`error.message` 与 `error.data.bmcp_error`），MUST NOT 包装为工具 `result`。
-2. **工具执行错误（`result.isError: true`）**：在已调用 MCP 工具内部发生的应用/领域执行失败（例如幂等摘要冲突 `-32031`、瞬时背压 `-32035`、下游结果不确定 `-32036`）MUST 作为 **`result.isError: true` 的工具结果**返回，并在 `structuredContent.bmcp_error` 中携带结构化 `bmcp_error` 对象（适用时按 MCP `2026-07-28` 已协商工具模式设置 `resultType`），禁止仅返回自由文本。
+2. **工具执行错误（`result.isError: true`）**：在已调用 MCP 工具内部发生的应用/领域执行失败（例如幂等摘要冲突 `-32031`、瞬时背压 `-32035`、下游结果不确定 `-32036`）MUST 作为 **`result.isError: true` 的工具结果**返回，并在 `structuredContent.bmcp_error` 中携带结构化 `bmcp_error` 对象（适用时按 MCP `2026-07-28` 已协商工具模式设置 `resultType`），禁止仅返回自由文本。由于第 4.2 节定义了 `bmcp_category` 与 `-32030..-32036` 的 1:1 双射，接收方可由 `bmcp_category` 确定性恢复数值应用错误码（实现亦 MAY 在 `structuredContent.bmcp_error.bmcp_code` 中可选镜像该数值码）。
 3. **程序化判定与防伪造**：客户端与适配器 MUST 仅依据 `bmcp_error.retry_disposition` 与 `bmcp_error.outcome_certainty` 分支（严禁启发式解析 `content[].text`）。传输层 HTTP `2xx` 或 MCP `isError: false` 仅证明线缆层信封送达，MUST NOT 伪造 Owner E `Accepted` 或 Owner G `Applied`（`I-18`）。
 
 ## 5. `C-DEC-003` 五态交接与重放安全对齐（`PG2-04`）
@@ -166,19 +169,19 @@ JSON-RPC 2.0 应用错误码区间 **`-32030` 至 `-32036`** 专供本契约保�
 
 *状态说明：`C-DEC-003` 在 `13-engineering-decisions/decision-register.md` 中仍为 `CANDIDATE (exact joint adoption OPEN)`，待 C/H/G 联合正式批准。本节定义供联合批准采纳的规范目标矩阵。*
 
-| `C-DEC-003` `provider_outcome` | `outcome_certainty`（`SideEffectStatus`） | 强制 `retry_disposition` | Owner G `Applied` 迁移谓词 |
+| `C-DEC-003` `provider_outcome` | 证据依据与副作用确定性 | 强制 `retry_disposition` | Owner G `Applied` 迁移谓词 |
 |---|---|---|---|
-| `HANDOFF_ACCEPTED` | `PROVEN_COMMITTED` *（仅限交接边界）* | `DO_NOT_RETRY` | **不自动构成 `Applied`**。在权威 E/G 持久化提交与见证校验完成前，Owner G `Applied` 保持 `FALSE`（`I-18`）。 |
-| `HANDOFF_REJECTED` | `PROVEN_NONE` | `DO_NOT_RETRY` *（仅在伴随 `-32035` 时允许 `RETRY_SAME_KEY`）* | `FALSE`（未应用；可安全上报确定性失败或在 `-32035` 下同键重试）。 |
-| `NOT_INVOKED` | `PROVEN_NONE` | `RETRY_SAME_KEY` *（轮换 `AgentAttemptId` 与 `message_id`）* | `FALSE`（远端副作用确证不存在；按 `R-ID-02` 安全重试）。 |
-| `UNKNOWN` | `SIDE_EFFECT_UNKNOWN` | `RECONCILE_FIRST` | **阻断（`PENDING_RECONCILIATION`）**。在 `PG2-04` 对账解析出权威状态前，Owner G MUST NOT 迁移至 `Applied` 或终态失败。 |
-| `IN_DOUBT` | `SIDE_EFFECT_UNKNOWN` | `RECONCILE_FIRST` | **阻断（`PENDING_RECONCILIATION`）**。在 `PG2-04` 对账解析出权威状态前，Owner G MUST NOT 迁移至 `Applied` 或终态失败。 |
+| `HANDOFF_ACCEPTED` | **仅限交接边界已接收**；不构成提供方执行完成或 `PROVEN_COMMITTED` 副作用提交（按 `TR1C-POE-MUST-05` 处于 `EXECUTION_NOT_REPORTED` / 待权威提供方、E 与 G 证据） | `DO_NOT_RETRY` *（等待或对账下游执行/E/G 证据）* | **不自动构成 `Applied`**。在权威 E/G 持久化提交与见证校验完成前，Owner G `Applied` 保持 `FALSE`（`I-10`、`I-18`）。 |
+| `HANDOFF_REJECTED` | 显式交接边界拒绝；`PROVEN_NONE` | `DO_NOT_RETRY` *（仅在伴随 `-32035` 时允许 `RETRY_SAME_KEY`）* | `FALSE`（未应用；可安全上报确定性失败或在 `-32035` 下同键重试）。 |
+| `NOT_INVOKED` | C 归属的肯定性出站前证据确证该 Attempt 未越过出站边界；`PROVEN_NONE` | `RETRY_SAME_KEY` *（轮换 `AgentAttemptId` 与 `message_id`）* | `FALSE`（远端副作用确证不存在；按 `R-ID-02` 安全重试）。 |
+| `UNKNOWN` | 依据现有证据无法判定是否越过边界或权威结果；`SIDE_EFFECT_UNKNOWN` | `RECONCILE_FIRST` | **阻断（`PENDING_RECONCILIATION`）**。在 `PG2-04` 对账解析是否出站与权威状态前，Owner G MUST NOT 迁移至 `Applied` 或终态失败。 |
+| `IN_DOUBT` | 交接或副作用可能已发生，但权威结果不可得；`SIDE_EFFECT_UNKNOWN` | `RECONCILE_FIRST` *（保留直至对账完成并**抑制针对同一逻辑意图的不安全新 Attempt**）* | **阻断（`PENDING_RECONCILIATION`）**。在 `PG2-04` 对账解析出权威状态前，Owner G MUST NOT 迁移至 `Applied` 或终态失败，且 C MUST 抑制不安全的新 Attempt。 |
 
 ### 5.2 重放安全铁律（MCP `2026-07-28` `SEP-2575`）
 
 在 MCP `2026-07-28`（`SEP-2575`）中，无状态 Streamable HTTP 传输移除了 SSE `Last-Event-ID` 断点续传能力。因此：
 
-1. **严禁乐观降级为 `PROVEN_NONE`**：MCP Streamable HTTP 调用过程中的任何连接中断、提前 EOF、网关重置或响应超时，MUST 归类为 `provider_outcome = UNKNOWN` 或 `IN_DOUBT`、`outcome_certainty = SIDE_EFFECT_UNKNOWN` 及错误码 `-32036`（`BMCP_OUTCOME_INDETERMINATE`）；MUST NOT 降级为 `PROVEN_NONE` 或 `NOT_INVOKED`。
+1. **基于证据分类与严禁乐观降级**：具有 C 归属肯定性出站前证据（确证 Attempt 未越过出站边界）的传输或本地失败归类为 `NOT_INVOKED`（`PROVEN_NONE`）。反之，MCP Streamable HTTP 调用过程中的任何出站后或无法判定是否出站的连接中断、提前 EOF、网关重置或响应超时，MUST 归类为 `provider_outcome = UNKNOWN`（边界穿越不确定）或 `IN_DOUBT`（交接/副作用可能已发生，需抑制不安全新 Attempt）、`outcome_certainty = SIDE_EFFECT_UNKNOWN` 及错误码 `-32036`（`BMCP_OUTCOME_INDETERMINATE`）；MUST NOT 乐观降级为 `PROVEN_NONE` 或 `NOT_INVOKED`。
 2. **强制经 `PG2-04` 执行 `RECONCILE_FIRST`**：在发起新逻辑请求或推进终态状态机前，适配器 MUST 先针对 `PG2-04` C 侧本地账本执行 `RECONCILE_FIRST`，并使用原始 `HIdempotencyIdentity` 完成双端幂等核验。
 3. **状态码不可伪造终态（`I-18`）**：HTTP `2xx`、JSON-RPC `result` 或 MCP `isError: false` 均不可伪造 Owner E `Accepted` 或 Owner G `Applied`；唯有权责子系统的权威持久化状态证明才满足 G `Applied` 迁移谓词。
 
@@ -202,6 +205,8 @@ JSON-RPC 2.0 应用错误码区间 **`-32030` 至 `-32036`** 专供本契约保�
 | 不变量 | 本契约的落地约束 |
 |---|---|
 | `I-01` | 维护 9 大 BMCP 家族单一事实来源，并将 Owner F 所属 `f.recall.*` 严格隔离于 BMCP 之外 |
+| `I-10` | 将上下文投递的 `Applied` 严格门控于显式适配器确认与 Owner G 见证证明（`context_delivery` 家族与第 5.1 节；绝不因 `HANDOFF_ACCEPTED` 自动置为 `Applied`） |
+| `I-11` | 通过将 `context_delivery` / `turn_state` 协议操作与 C 侧推理执行及运行时装配解耦，维护既定的推理上下文装配边界 |
 | `I-13` / `I-20` | 在接收 `forget_revocation`、`admin_governance` 或状态变更操作前，强制校验显式作用域/权限、跨租户/跨主体身份隔离与有效权威/epoch 围栏（`I-13`、`R-ID-04`）及遗忘与保留治理边界（`I-20`） |
 | `I-16` | 将变更操作绑定至 H 的 `HIdempotencyIdentity` + 不可变 `canonical_payload_sha256`（`R-ID-02`、`R-ID-05`、`-32031`） |
 | `I-18` | 严禁传输层 `2xx`、MCP `isError: false` 或 `HANDOFF_ACCEPTED` 伪造 E `Accepted` 或 G `Applied` |
