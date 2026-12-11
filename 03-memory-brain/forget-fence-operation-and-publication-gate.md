@@ -19,7 +19,7 @@ document_metadata:
     evidence_verification:
       verification_status: "Unverified"
       last_verified_date: null
-      last_verification_note: "Source body matches source blob; design-stage contract aligned to Owners A–I (Owner D for canonical Fence/Cursor & publish gate, Owner I for anti-rollback Witness; no tenth Owner); CR-P1-01, JF-10, and implementation verification remain OPEN/Unverified."
+      last_verification_note: "Pure-Arch contract converged for SEC12-01 + SEC13-01 (Refs #3329, #3380): canonical 7-state ForgetOperation and 10-state ProducerWork unified with PublishEligible revocation edges, PublicationGateCommitProof added, and Phase 1 SQLiteDurabilityProfile-V1 decoupled from PHASE2_DEFERRED XA/COC; Owners A–I aligned (no tenth Owner); runtime implementation and fault-injection execution remain NOT RUN / Unverified."
     usage_status: "Active"
     modification_status: "Pending-Reapproval"
     supersession:
@@ -51,8 +51,8 @@ document_metadata:
 # Forget Fence Atomicity, Producer Admission and Publication Gate
 
 **Owner:** Session D — Memory Brain Principal Architect  
-**Status:** D operation semantics DECIDED; D/E interface schema, physical storage execution realization under Owners D/I governance, and cross-owner conformance OPEN.
-**Addresses:** CR-P1-01, D-REV-P1-003.
+**Status:** Pure-Arch specification contract CONVERGED for Phase 1 (`SQLiteDurabilityProfile-V1`, unified state machines, and `PublicationGateCommitProof`); multi-domain XA/COC explicitly `PHASE2_DEFERRED`; runtime implementation and fault-injection execution remain `NOT RUN / RUNTIME_UNVERIFIED`.
+**Addresses:** CR-P1-01, D-REV-P1-003, JF-10 v2 (Phase 1 decoupling), Refs #3329 / #3380 (strictly within canonical invariants `I-01`–`I-24`; zero invariants beyond `I-01`–`I-24`).
 
 D owns canonical ForgetOperation, ForgetFence, producer-registration/barrier ledger, dependency inventory semantics, canonical transaction/Fence/Cursor serialization, and canonical publication eligibility. E owns compiler work/attempt/lease/retry/DLQ/replay state and invokes these contracts. I owns authenticated identity, authorization, PermissionEpoch, anti-rollback Witness governance, and restore anti-rollback adjudication. No tenth Owner exists outside Owners A–I; physical storage execution provides execution and conformance evidence under Owners D and I contracts. H owns wire/Adapter ACK; F owns index behavior; G owns Context behavior.
 
@@ -180,15 +180,17 @@ The names below are normative semantic operations, not assertions that public AP
 - **Linearization point:** consistent read/snapshot over barrier ledger, dependency inventory and target inventory at explicit versioned checkpoints. DRAINED is valid only for those immutable checkpoints; later-discovered pre-fence work or late derivative invalidates current completion and forces reconciliation.
 - **Rule:** only D asserts D-local canonical barrier result. I decides whether it suffices for global Forget; it is not physical-erasure evidence.
 
-## 4. Registration/Fence/Publish state transitions
+## 4. Unified Registration / Fence / Publish State Machines (Canonical Single-Enum Convergence)
 
-ProducerClass: UNREGISTERED -> ENABLED -> DISABLED or QUARANTINED. New admission requires ENABLED; existing work remains tracked.
+To eliminate dual-naming divergence between §4, Phase 3.6 §3, and Phase 3.6.2, this specification freezes **one canonical enum** per state machine across the entire document:
 
-ProducerWork: ABSENT -> REGISTERED -> QUEUED -> LEASED -> RUNNING -> STAGED -> DEPENDENCY_REGISTERED -> PUBLISH_PENDING -> PUBLISHED -> TERMINAL. Retry returns to QUEUED with same WorkItemId and new AttemptId. DLQ remains barrier-open. Lease expiry is an attempt condition, not terminal. Suppression/quarantine can terminate only after durable no-publication evidence. Recompile creates a new DerivationRunId explicitly linked to original lineage.
-
-Forget: REQUESTED -> FENCE_INSTALLED + immutable BarrierSnapshot -> BARRIER_OPEN -> BARRIER_DRAINED -> TARGET_RECONCILIATION -> D_CANONICAL_SUPPRESSION_PROVEN. Registry gap, late derivative, unknown lease/publication or missing dependency blocks/reopens proof.
-
-Publish: PRIVATE_STAGED -> DEPENDENCIES_DURABLE -> FINAL_GATE_PENDING -> (atomic fence + permission + visibility commit) -> VISIBLE. Any rejection remains private/quarantined. There is no intermediate "gate approved, artifact visible later" permission state.
+- **`ProducerClass`:** `UNREGISTERED -> ENABLED -> DISABLED | QUARANTINED`. New admission requires `ENABLED`; existing work remains tracked in all active barriers.
+- **`ProducerWork` (Canonical 10-state enum, aligned with Phase 3.6 §3):** `Registered`, `CapturedByBarrier`, `Staged`, `DependencyRegistered`, `PublishEligible`, `Published`, `Suppressed`, `Rejected`, `RetryPending`, `Terminal` (starting from logical `ABSENT` prior to durable `RegisterProducerWork`).
+  - Execution sub-phases (`QUEUED`, `LEASED`, `RUNNING`) are execution-attempt sub-statuses owned by `AttemptId`/`LeaseId` within `Registered` or `RetryPending` and MUST NOT be modeled as conflicting top-level barrier states.
+  - **Mandatory `PublishEligible` revocation edges:** `PublishEligible` is a revocable pre-commit evaluation, NEVER a durable bearer permit. Any change to `ForgetFenceCursor`, `PermissionEpoch`, lease liveness, or lineage prior to atomic visibility commit MUST transition `PublishEligible -> Suppressed | Rejected | RetryPending`.
+  - Retry returns to `RetryPending -> Registered` with the same `WorkItemId` and a new `AttemptId`/`LeaseEpoch`. DLQ remains barrier-open. Lease expiry is an attempt condition, not `Terminal`. Suppression/quarantine enters `Terminal` only after durable no-publication evidence. Recompile creates a new `DerivationRunId` explicitly linked to original lineage.
+- **`ForgetOperation` (Canonical 7-state lifecycle + failure disposition, aligned with Phase 3.6.2):** `Requested -> FenceEstablished -> InventoryOpen -> BarrierDraining -> TargetReconciliation -> CanonicalSuppressionComplete`, plus non-happy-path dispositions `Blocked` (reopenable upon reconciliation) and `Failed` (legacy shorthand `FENCE_INSTALLED`, `BARRIER_OPEN`, `BARRIER_DRAINED`, `D_CANONICAL_SUPPRESSION_PROVEN` map 1:1 to `FenceEstablished`, `InventoryOpen`, `BarrierDraining`, and `CanonicalSuppressionComplete`). Registry gap, late derivative, unknown lease/publication, or missing dependency transitions to `Blocked` and reopens proof.
+- **`Publish` (Visibility commit boundary):** `PRIVATE_STAGED -> DEPENDENCIES_DURABLE -> FINAL_GATE_PENDING -> (atomic fence + permission + visibility commit via PublicationGateCommitProof) -> VISIBLE`. Any rejection remains private/quarantined (`ABORTED_HIDDEN`). There is no intermediate "gate approved, artifact visible later" permission state.
 
 ## 5. Registration/Fence race: only two legal outcomes
 
@@ -231,6 +233,19 @@ Every PublicationReceipt binds:
 - PublicationOperationId, request digest, visibility commit ID/CanonicalCommitCursor where applicable, final disposition.
 
 Do not place FenceGeneration and PermissionEpoch in a shared integer field or compare them numerically. Do not omit AttemptId when delayed workers may return after lease replacement. Receipt is immutable and non-reconstructive: identifiers, digests and outcomes only, no forgotten plaintext.
+
+### 7.1 `PublicationGateCommitProof` Field-Level Contract (Phase 1 Intent/Lease vs `PHASE2_DEFERRED` XA/COC)
+
+Every visibility commit under Phase 1 `SQLiteDurabilityProfile-V1` MUST emit an immutable **`PublicationGateCommitProof`** (wrapped in `AIMBA-TRUST-CHAIN`: RFC 8785 JCS + `Ed25519 | EcdsaP256Fixed`) with strict namespace separation and zero cross-coordinator physical DB lock holding:
+
+| Field | Type / Enum | Normative Requirement |
+|---|---|---|
+| `fence_cursor` | `ForgetFenceCursor` | D-owned typed tuple `(forget_operation_id, forget_fence_generation, target_set_digest)`; MUST NOT share a numeric namespace with `permission_attestation` |
+| `permission_attestation` | `{ policy_domain_id, permission_epoch_opaque, decision_ref, decision_nonce, valid_at_intent_id }` | I-owned current authorization attestation bound to the exact `intent_id`; opaque epoch MUST NOT be numerically compared with `forget_fence_generation` |
+| `intent_id` | Stable opaque UUID/ULID | Persistent Phase 1 intent identity recorded in short physical transactions without holding DB write locks while awaiting Owner I |
+| `fencing_lease_epoch` | `u64` (strictly monotonic) | Rejects stale workers or replayed commits after lease replacement |
+| `intent_state` | `PREPARED_HIDDEN \| COMMITTED_VISIBLE \| ABORTED_HIDDEN` | Ambiguous/timeout intents remain `PREPARED_HIDDEN` (non-visible) and keep any overlapping Forget barrier open until idempotent reconciliation resolves Owner I's durable decision |
+| `phase2_xa_coc_extension` | `PHASE2_DEFERRED` | Distributed XA `prepared-XID`, multi-partition 2PC, and multi-PolicyDomain COC quorum are explicitly `PHASE2_DEFERRED` and MUST NOT block Phase 1 `SQLiteDurabilityProfile-V1` convergence |
 
 ## 8. E / Storage / I interface mapping
 
@@ -391,7 +406,8 @@ A linearization point is the single durable event that determines the externally
 - CapturedByBarrier -> Staged: may occur for already-running pre-fence work, but does not confer publish permission; the final gate still applies.
 - Staged -> DependencyRegistered: only after the complete required dependency set has durable receipts.
 - DependencyRegistered -> PublishEligible: only after current work/attempt/lease, source revisions, Scope, Fence and Permission checks pass.
-- PublishEligible -> Published: only at the atomic/linearizable visibility commit with a committed PublicationReceipt.
+- PublishEligible -> Published: only at the atomic/linearizable visibility commit with a committed `PublicationReceipt` and `PublicationGateCommitProof` (`intent_state = COMMITTED_VISIBLE`).
+- PublishEligible -> Suppressed | Rejected | RetryPending: mandatory revocation/rollback transition whenever `ForgetFenceCursor` advances, `PermissionEpoch` revokes/stales, lease expires, or lineage fails validation before atomic visibility commit (leaving `intent_state = ABORTED_HIDDEN`).
 - Any nonterminal state -> Suppressed: only with durable suppression/quarantine evidence and proof that no attempt can later publish.
 - Any admission/gate state -> Rejected: only with a durable typed rejection receipt.
 - Registered/CapturedByBarrier/Staged/DependencyRegistered -> RetryPending: only while preserving WorkItemId and lineage; old attempt/lease is invalidated.
@@ -590,7 +606,7 @@ D accepts the bridge's prospective-participant ordering and barrier requirements
 5. An unresolved or ambiguous participant keeps the barrier open. COC/I/Storage outage, timeout, missing row, stale replica or lost ACK cannot release the participant or permit effective fence completion.
 6. D and COC positions are typed, separate orders. D does not compare opaque values or infer order from wall-clock time; D consumes the authenticated bridge tuple and its own canonical fence/lineage evidence.
 
-This is D's exact-version architecture acceptance for D-owned fence/barrier semantics only. It does not approve I's sequencer implementation, Storage's database/XA capability, COC deployment/operator, H schema, implementation, conformance or production activation. D36 and JF10-COC-01..10 remain NOT RUN. JF-10 remains P0 OPEN; multi-policy-domain atomicity remains BLOCKED.
+**Phase 1 vs Phase 2 Decoupling Ruling (`PHASE2_DEFERRED`):** The `prepared-XID` / COC quorum bridge above is explicitly classified as **`PHASE2_DEFERRED`**. It MUST NOT deadlock or block Phase 1 `SQLiteDurabilityProfile-V1` (short physical transactions + persistent `PREPARED_HIDDEN` / `COMMITTED_VISIBLE` / `ABORTED_HIDDEN` Intent/Lease state machine in §7.1). Multi-policy-domain distributed atomicity remains `PHASE2_DEFERRED`. D36 and JF10-COC-01..10 remain `NOT RUN` (runtime execution unverified).
 
 
 ## Phase 3.6.2 — D exact acceptance of complete JF-10 ↔ COC decision bundle
@@ -621,6 +637,6 @@ This is D's exact-version architecture acceptance for D-owned fence/barrier sema
 - Storage must prove the selected DB's actual prepared-XID/lock retention, same-XID restart/failover recovery and atomic visibility transaction. D does not select or certify a DB engine.
 - I owns the sequencer, receipt consumption, PermissionEpoch and revocation effective point; D's acceptance does not certify I implementation or external governance.
 - C provider idempotency/outcome, H generated schema/parser/SDK interoperability, and COC consensus/quorum durability remain separately owned and unverified.
-- D36, JF10-01..13, Storage crash/fault and cross-owner conformance remain NOT RUN. JF-10 P0 remains OPEN; no production activation or merge is authorized.
+- **Phase 1 Specification Closure vs Runtime Verification:** Phase 1 `JF-10` specification semantics (`SQLiteDurabilityProfile-V1` + `PublicationGateCommitProof` + unified state machines) are **SPEC_CONVERGED**; distributed XA `prepared-XID` / COC quorum / multi-PolicyDomain atomicity are explicitly **`PHASE2_DEFERRED`** and do not block Phase 1 specification convergence. Runtime conformance suites (`D36`, `JF10-01..13`, Storage crash/fault injection) remain **`NOT RUN / RUNTIME_UNVERIFIED`**; no production activation is authorized without runtime evidence.
 
-> **Design-Stage Approval Boundary (2026-12-02):** This approval establishes the architecture contract and ownership boundaries only. It does not assert implementation conformance, runtime verification, storage transaction/CAS proof, authorization freshness, or global erasure completion. CR-P1-01 and JF-10 remain implementation-level OPEN until independently evidenced and accepted by the responsible owners.
+> **Design-Stage Approval Boundary (2026-12-10 Pure-Arch Convergence):** This specification establishes the converged Phase 1 architecture contract and Owners A–I ownership boundaries only (strictly preserving canonical invariants `I-01`–`I-24`; zero invariants beyond `I-01`–`I-24`). It does not assert implementation conformance, runtime verification, storage transaction/CAS proof, authorization freshness, or global erasure completion. `CR-P1-01` and `JF-10` remain runtime-implementation unverified until independently evidenced and accepted by the responsible owners.

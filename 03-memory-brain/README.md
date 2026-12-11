@@ -5,7 +5,7 @@ document_metadata:
   role: index
   lifecycle:
     approval:
-      decision_status: Approved
+      decision_status: Under-Review
       approver: "Architecture Governance"
       decision_date: "2026-12-01"
       approved_version:
@@ -40,7 +40,7 @@ document_metadata:
     canonical_scope_keywords: []
     canonical_conflict_status: None
     canonical_conflict_resolution: null
-    normative_status: Normative
+    normative_status: Informative
   bilingual_counterpart:
     source: null
     en: "docs/en/03-memory-brain/README.md"
@@ -49,7 +49,7 @@ document_metadata:
 
 # Memory Brain — Canonical Source Index
 
-This index identifies the four D-owned source artifacts restored from the exact Owner-branch snapshot below. Their presence in this Draft PR is a candidate-source restoration for review; it does not constitute D Owner acceptance, cross-Owner acceptance, Governance approval, or effective normative promotion.
+This index catalogs the D-owned source specifications under `03-memory-brain/`, including the four source artifacts restored from the exact Owner-branch snapshot below as well as `commit-cursor-semantics.md` and `memory-brain-guide.md`. This README is an `Informative` navigation index; it does not itself constitute D Owner acceptance, cross-Owner acceptance, Governance approval, or effective normative promotion.
 
 - Source branch: `session-d-memory-brain-2026-11-16`
 - Source commit: `b525e1f8fee2471a131e4a38efda99804045e424`
@@ -63,6 +63,8 @@ This index identifies the four D-owned source artifacts restored from the exact 
 | [canonical-memory-store.md](./canonical-memory-store.md) | `6b37c91033fda21f072e2a3bde6f274663b1e76e` | `d47366d1ca04da37ff77f6edd31fe42efc93e0f9` | INT-P0-01 ADR-blocked; detailed model CANDIDATE |
 | [memory-lifecycle-manager.md](./memory-lifecycle-manager.md) | `8b972035b449e1eab546aedc9cc5b30581600c65` | `453d42592942d0508b00a4b8c5ed9320b9ced3f7` | state separation DECIDED; thresholds/transitions OPEN |
 | [forget-fence-operation-and-publication-gate.md](./forget-fence-operation-and-publication-gate.md) | `4da0b61ba3656a768ea56b4a2a24e09da4e21cd5` | `c6f343011a8be0fa0d4bae2659ecffc33d9557ac` | D semantics DECIDED; E/Storage/I enforcement OPEN |
+| [commit-cursor-semantics.md](./commit-cursor-semantics.md) | `e4d3713ad2cabad237c2148ff00205408cc1e75d` | `1ade5d27690dae71b94c355468952cbcc23587eb` | `Canonical` / `Normative`; D canonical commit cursor, SSI/TTL, cold-compaction, and §10 common-cut proof semantics DECIDED; storage/E/F/G conformance OPEN |
+| [memory-brain-guide.md](./memory-brain-guide.md) | `322f73dadd69d3223028928cffcc15ed23e0c70d` | `322f73dadd69d3223028928cffcc15ed23e0c70d` | `Informative` companion guide for `03-memory-brain/` source documents |
 
 The source files preserve their original source bodies. GOV-DOC-002 metadata is prepended as a governance wrapper; the original Owner-branch Blob SHAs remain pinned in each document's `evidence_reference`.
 
