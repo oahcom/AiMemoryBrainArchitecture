@@ -1,0 +1,12 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261211T084756Z-pr3903-e7995762
+work_item_id: AID-2027-707
+actor: oahcom
+created_at: '2026-12-11T08:47:56Z'
+reason: 'Rollup PR #3903 absorbs closed predecessor PR claim (Track CH27)'
+related_pr: 3903
+claim_ref_sha: db1dd7a75ac8cfb62d7a6a467815747a92b57728
+issue_number: 3491
+source_branch: docs/issue-3491-cm16-02-multimodal-source-span-gpu-hysteresis-contract
+repository: oahcom/AiMemoryBrainArchitecture
