@@ -13,7 +13,7 @@ document_metadata:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
-        - "14-ai-development/work-items/AID-2027-1066/manifest.yaml"
+        - "14-ai-development/work-items/AID-2027-1069/manifest.yaml"
       revocation: null
     evidence_verification:
       verification_status: Unverified
@@ -48,7 +48,7 @@ document_metadata:
 
 # Entity 身份状态迁移与历史引用解析契约
 
-> 原文：`02-domain-model/entity-identity-status-transitions-and-historical-reference-resolution-contract.md` · Source revision: `deacfe10b849b710b814c1e3f0e2074bb0eab5d4`
+> 原文：`02-domain-model/entity-identity-status-transitions-and-historical-reference-resolution-contract.md` · Source revision: `f435d0fd4b48f9c561c1533dc8de36f6cbb0c7ac`
 
 - 负责人：Owner B（主责，领域模型）；Owner D（Memory Brain 权威提交）与 Owner I（鉴权与 Scope）联合评审。
 - 状态：**CANDIDATE（Stage 1 纯架构契约）** — 关联 Issue `#1167`；约束不变量 `I-04`、`I-05`、`I-13`、`I-14`、`I-16`、`I-23`、`I-24`。

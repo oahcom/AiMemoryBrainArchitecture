@@ -1,4 +1,4 @@
-work_item_id: AID-2027-1066
+work_item_id: AID-2027-1069
 title: "docs(02-domain-model): define Entity identity_status transitions and historical reference resolution (#1167)"
 class: ARCHITECTURE
 risk: UNASSESSED
@@ -20,9 +20,9 @@ scope:
     - 02-domain-model/entity-identity-status-transitions-and-historical-reference-resolution-contract.md
     - docs/en/02-domain-model/entity-identity-status-transitions-and-historical-reference-resolution-contract.md
     - docs/zh-CN/02-domain-model/entity-identity-status-transitions-and-historical-reference-resolution-contract.md
-    - 14-ai-development/work-items/AID-2027-1066/manifest.yaml
-    - 14-ai-development/work-items/AID-2027-1066/prompt-v1.md
-    - 14-ai-development/work-items/AID-2027-1066/session-evidence.md
+    - 14-ai-development/work-items/AID-2027-1069/manifest.yaml
+    - 14-ai-development/work-items/AID-2027-1069/prompt-v1.md
+    - 14-ai-development/work-items/AID-2027-1069/session-evidence.md
   out_of_scope:
     - Modifying crates/**, 14-ai-development/work-items/INDEX.md, or existing baseline documents.
     - Stage 2 runtime implementation or schema DDL freeze.
@@ -30,9 +30,9 @@ scope:
     - "All 6 exclusive new files pass local governance, bilingual, source-revision, and document-management validators."
     - "Root, EN, and ZH-CN mirrors maintain 1:1:1 RFC 2119 verb parity and exact 40-char blob SHA pinning."
 evidence:
-  record: 14-ai-development/work-items/AID-2027-1066/session-evidence.md
-  prompt: 14-ai-development/work-items/AID-2027-1066/prompt-v1.md
-  session: 14-ai-development/work-items/AID-2027-1066/session-evidence.md
+  record: 14-ai-development/work-items/AID-2027-1069/session-evidence.md
+  prompt: 14-ai-development/work-items/AID-2027-1069/prompt-v1.md
+  session: 14-ai-development/work-items/AID-2027-1069/session-evidence.md
   implementation: NOT_APPLICABLE
 documentation:
   - path: 02-domain-model/entity-identity-status-transitions-and-historical-reference-resolution-contract.md
@@ -41,11 +41,11 @@ documentation:
     relationship: normative
   - path: docs/zh-CN/02-domain-model/entity-identity-status-transitions-and-historical-reference-resolution-contract.md
     relationship: normative
-  - path: 14-ai-development/work-items/AID-2027-1066/manifest.yaml
+  - path: 14-ai-development/work-items/AID-2027-1069/manifest.yaml
     relationship: evidence
-  - path: 14-ai-development/work-items/AID-2027-1066/prompt-v1.md
+  - path: 14-ai-development/work-items/AID-2027-1069/prompt-v1.md
     relationship: reference
-  - path: 14-ai-development/work-items/AID-2027-1066/session-evidence.md
+  - path: 14-ai-development/work-items/AID-2027-1069/session-evidence.md
     relationship: evidence
 implementation:
   status: NOT_APPLICABLE
@@ -53,17 +53,17 @@ implementation:
   files_changed: []
   tests: []
 session_evidence:
-  - role: "Worker session for Issue #1167 Stage 1 pure-architecture contract (AID-2027-1066)."
+  - role: "Worker session for Issue #1167 Stage 1 pure-architecture contract (AID-2027-1069)."
     issue_refs:
       - "#1167"
     implementing_ai_session: 8cd53afa-d42a-4fa1-bfed-7598d32f6fde
-    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-1066/prompt-v1.md
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-1069/prompt-v1.md
     executed_prompt_sha256: dbda049802eb745a48fb00380c5095dbc0012306605735acfa52c0c413317d97
     executed_prompt_bytes: 532
     executed_prompt_provenance: VERIFIED
     session_reference_status: RECORDED
-    session_evidence_ref: 14-ai-development/work-items/AID-2027-1066/session-evidence.md
-prompt_file: 14-ai-development/work-items/AID-2027-1066/prompt-v1.md
+    session_evidence_ref: 14-ai-development/work-items/AID-2027-1069/session-evidence.md
+prompt_file: 14-ai-development/work-items/AID-2027-1069/prompt-v1.md
 prompt_sha256: dbda049802eb745a48fb00380c5095dbc0012306605735acfa52c0c413317d97
 prompt_bytes: 532
 prompt_file_blob_sha: 60c3ff8f781b2b0618239b52d5c712953328443d
@@ -77,8 +77,8 @@ review:
   implementation_identity: 8cd53afa-d42a-4fa1-bfed-7598d32f6fde
   reviewer_identity: NOT_ASSIGNED
   evidence_refs:
-    - 14-ai-development/work-items/AID-2027-1066/session-evidence.md
-    - 14-ai-development/work-items/AID-2027-1066/prompt-v1.md
+    - 14-ai-development/work-items/AID-2027-1069/session-evidence.md
+    - 14-ai-development/work-items/AID-2027-1069/prompt-v1.md
   blocker_reason: Independent cold-start reviews and Owner acceptance are not claimed by this Work Item.
   exception_ref: null
   reviewed_base_sha: null
