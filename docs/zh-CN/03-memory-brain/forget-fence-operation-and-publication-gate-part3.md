@@ -53,11 +53,11 @@ document_metadata:
 # Forget Fence 原子性 — 第 3 部分：Phase 3.6 线性化与证明矩阵
 
 - 文档 ID：D-FORGET-GATE-001-P3
-- 源文件版本：7f891903cb17450eca496ec744fb8ac4c44f6c97
+- 源文件版本：ae13901b8906f19fb42bb7cdfeb1fe6476be52d9
 - 源分支：session-d-memory-brain-2026-11-16
 - 对应英文：[Part 3 — Phase 3.6 Linearization and Proof Matrix](../../en/03-memory-brain/forget-fence-operation-and-publication-gate-part3.md)
 - 源规范：[完整的根级源文件](../../../03-memory-brain/forget-fence-operation-and-publication-gate.md) — 本文件是根级规范源拆分形成的四份阅读件中的第 3 部分，对应 Phase 3.6 线性化与证明矩阵内容。根级文件仍是规范正本；本拆分阅读件不替代或取代根级规范源。
-- 历史谱系：根级 canonical source artifact `../../../03-memory-brain/forget-fence-operation-and-publication-gate.md` 当前对应的源文件版本为 `7f891903cb17450eca496ec744fb8ac4c44f6c97`。较早的源文件版本 `f333d17d520658ec07ad95c85f99fbdaef384a66` 仅作为历史谱系证据保留（提交 `bb79adc92cf186bbd3acc7c081b1dff6561b1422`，80,203 字节；626 行（`wc -l`））；其历史源正文 Blob `4da0b61ba3656a768ea56b4a2a24e09da4e21cd5` 作为谱系证据保留，不代表当前源文件版本，也不表示 canonical source artifact 已经缺失。
+- 历史谱系：根级 canonical source artifact `../../../03-memory-brain/forget-fence-operation-and-publication-gate.md` 当前对应的源文件版本为 `ae13901b8906f19fb42bb7cdfeb1fe6476be52d9`。较早的源文件版本 `f333d17d520658ec07ad95c85f99fbdaef384a66` 仅作为历史谱系证据保留（提交 `bb79adc92cf186bbd3acc7c081b1dff6561b1422`，80,203 字节；626 行（`wc -l`））；其历史源正文 Blob `4da0b61ba3656a768ea56b4a2a24e09da4e21cd5` 作为谱系证据保留，不代表当前源文件版本，也不表示 canonical source artifact 已经缺失。
 
 # Phase 3.6 — Forget Fence Linearization & Atomicity Semantics
 

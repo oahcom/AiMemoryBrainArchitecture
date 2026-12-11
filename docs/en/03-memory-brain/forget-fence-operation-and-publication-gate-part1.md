@@ -54,9 +54,9 @@ document_metadata:
 
 - Document ID: D-FORGET-GATE-001-P1
 - Source branch: session-d-memory-brain-2026-11-16
-- Source revision: 7f891903cb17450eca496ec744fb8ac4c44f6c97
+- Source revision: ae13901b8906f19fb42bb7cdfeb1fe6476be52d9
 - Source: [Complete root-level source document](../../../03-memory-brain/forget-fence-operation-and-publication-gate.md) — Part 1 of the four-part split reading set derived from the root-level canonical source artifact; it corresponds to source sections 1–5. The root-level file remains the canonical source artifact; this split reading copy does not replace or supersede it.
-- Historical lineage: The root-level canonical source artifact `../../../03-memory-brain/forget-fence-operation-and-publication-gate.md` is currently represented by source revision `7f891903cb17450eca496ec744fb8ac4c44f6c97`. The earlier source revision `f333d17d520658ec07ad95c85f99fbdaef384a66` is retained as historical lineage evidence (commit `bb79adc92cf186bbd3acc7c081b1dff6561b1422`, 80,203 bytes; 626 lines (`wc -l`)); its historical source-body Blob `4da0b61ba3656a768ea56b4a2a24e09da4e21cd5` is preserved as lineage evidence, not as the current source revision or as evidence that the canonical source artifact is missing.
+- Historical lineage: The root-level canonical source artifact `../../../03-memory-brain/forget-fence-operation-and-publication-gate.md` is currently represented by source revision `ae13901b8906f19fb42bb7cdfeb1fe6476be52d9`. The earlier source revision `f333d17d520658ec07ad95c85f99fbdaef384a66` is retained as historical lineage evidence (commit `bb79adc92cf186bbd3acc7c081b1dff6561b1422`, 80,203 bytes; 626 lines (`wc -l`)); its historical source-body Blob `4da0b61ba3656a768ea56b4a2a24e09da4e21cd5` is preserved as lineage evidence, not as the current source revision or as evidence that the canonical source artifact is missing.
 - Chinese counterpart: [Part 1 — 遗忘栅栏原子性、Producer Admission 与发布 Gate](../../zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate-part1.md)
 - Source sections: 1–5
 
@@ -83,7 +83,7 @@ document_metadata:
 | RegistrationReceipt | D | Durable admission result bound to work ID, request digest, class, source lineage/scope, registry version and registration sequence |
 | ProducerRegistrationSequence / HighWater | D ledger | Monotonic position in producer-work ledger; not a canonical cursor, fence generation or permission epoch |
 | ForgetFenceGeneration | D Forget authority | Monotonic generation in the ForgetFence namespace |
-| ForgetFenceCursor | D | Typed tuple (ForgetOperationId, ForgetFenceGeneration, TargetSetDigest); installation CanonicalCommitCursor is separate audit evidence |
+| ForgetFenceCursor | D | Typed tuple (fence_scope_key, forget_operation_id, fence_generation, target_set_digest); installation CanonicalCommitCursor is separate audit evidence |
 | PermissionEpoch | I | Opaque authorization/revocation epoch in I policy namespace |
 | DerivedArtifactRef/version | E artifact identity; registered in D inventory | Immutable staged derivative identity/version |
 | DependencyRegistrationId / Receipt | D inventory | Stable idempotency identity and durable artifact/source-lineage evidence |

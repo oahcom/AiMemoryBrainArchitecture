@@ -54,9 +54,9 @@ document_metadata:
 
 - Document ID: D-FORGET-GATE-001-P2
 - Source branch: session-d-memory-brain-2026-11-16
-- Source revision: 7f891903cb17450eca496ec744fb8ac4c44f6c97
+- Source revision: ae13901b8906f19fb42bb7cdfeb1fe6476be52d9
 - Source: [Complete root-level source document](../../../03-memory-brain/forget-fence-operation-and-publication-gate.md) — Part 2 of the four-part split reading set derived from the root-level canonical source artifact; it corresponds to source sections 6–11. The root-level file remains the canonical source artifact; this split reading copy does not replace or supersede it.
-- Historical lineage: The root-level canonical source artifact `../../../03-memory-brain/forget-fence-operation-and-publication-gate.md` is currently represented by source revision `7f891903cb17450eca496ec744fb8ac4c44f6c97`. The earlier source revision `f333d17d520658ec07ad95c85f99fbdaef384a66` is retained as historical lineage evidence (commit `bb79adc92cf186bbd3acc7c081b1dff6561b1422`, 80,203 bytes; 626 lines (`wc -l`)); its historical source-body Blob `4da0b61ba3656a768ea56b4a2a24e09da4e21cd5` is preserved as lineage evidence, not as the current source revision or as evidence that the canonical source artifact is missing.
+- Historical lineage: The root-level canonical source artifact `../../../03-memory-brain/forget-fence-operation-and-publication-gate.md` is currently represented by source revision `ae13901b8906f19fb42bb7cdfeb1fe6476be52d9`. The earlier source revision `f333d17d520658ec07ad95c85f99fbdaef384a66` is retained as historical lineage evidence (commit `bb79adc92cf186bbd3acc7c081b1dff6561b1422`, 80,203 bytes; 626 lines (`wc -l`)); its historical source-body Blob `4da0b61ba3656a768ea56b4a2a24e09da4e21cd5` is preserved as lineage evidence, not as the current source revision or as evidence that the canonical source artifact is missing.
 - Chinese counterpart: [Part 2 — 可见性边界、证据、故障矩阵与裁决](../../zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate-part2.md)
 - Source sections: 6–11
 
@@ -96,7 +96,7 @@ Every visibility commit under Phase 1 `SQLiteDurabilityProfile-V1` MUST emit an 
 
 | Field | Type / Enum | Normative Requirement |
 |---|---|---|
-| `fence_cursor` | `ForgetFenceCursor` | D-owned typed tuple `(forget_operation_id, fence_generation, target_set_digest)`; MUST NOT share a numeric namespace with `permission_attestation` |
+| `fence_cursor` | `ForgetFenceCursor` | D-owned typed tuple `(fence_scope_key, forget_operation_id, fence_generation, target_set_digest)`; MUST NOT share a numeric namespace with `permission_attestation` |
 | `permission_attestation` | `{ policy_domain_id, permission_epoch_opaque, decision_ref, decision_nonce, valid_at_intent_id }` | I-owned current authorization attestation bound to the exact `intent_id`; opaque epoch MUST NOT be numerically compared with `fence_generation` |
 | `intent_id` | Stable opaque UUID/ULID | Persistent Phase 1 intent identity recorded in short physical transactions without holding DB write locks while awaiting Owner I |
 | `fencing_lease_epoch` | `u64` (strictly monotonic) | Rejects stale workers or replayed commits after lease replacement |

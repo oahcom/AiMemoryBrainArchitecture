@@ -53,9 +53,9 @@ document_metadata:
 # Forget Fence Atomicity — Part 4: JF-10 / COC Owner Decisions
 
 - Document ID: D-FORGET-GATE-001-P4
-- Source revision: 7f891903cb17450eca496ec744fb8ac4c44f6c97
+- Source revision: ae13901b8906f19fb42bb7cdfeb1fe6476be52d9
 - Source: [Complete root-level source document](../../../03-memory-brain/forget-fence-operation-and-publication-gate.md) — Part 4 of the four-part split reading set derived from the root-level canonical source artifact; it corresponds to the Phase 3.6.2 JF-10 / COC Owner-decision material. The root-level file remains the canonical source artifact; this split reading copy does not replace or supersede it.
-- Historical lineage: The root-level canonical source artifact `../../../03-memory-brain/forget-fence-operation-and-publication-gate.md` is currently represented by source revision `7f891903cb17450eca496ec744fb8ac4c44f6c97`. The earlier source revision `f333d17d520658ec07ad95c85f99fbdaef384a66` is retained as historical lineage evidence (commit `bb79adc92cf186bbd3acc7c081b1dff6561b1422`, 80,203 bytes; 626 lines (`wc -l`)); its historical source-body Blob `4da0b61ba3656a768ea56b4a2a24e09da4e21cd5` is preserved as lineage evidence, not as the current source revision or as evidence that the canonical source artifact is missing.
+- Historical lineage: The root-level canonical source artifact `../../../03-memory-brain/forget-fence-operation-and-publication-gate.md` is currently represented by source revision `ae13901b8906f19fb42bb7cdfeb1fe6476be52d9`. The earlier source revision `f333d17d520658ec07ad95c85f99fbdaef384a66` is retained as historical lineage evidence (commit `bb79adc92cf186bbd3acc7c081b1dff6561b1422`, 80,203 bytes; 626 lines (`wc -l`)); its historical source-body Blob `4da0b61ba3656a768ea56b4a2a24e09da4e21cd5` is preserved as lineage evidence, not as the current source revision or as evidence that the canonical source artifact is missing.
 - Chinese counterpart: [第 4 部分 — JF-10 / COC Owner 决议](../../zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate-part4.md)
 
 ## Phase 3.6.2 — D owner acceptance of revised JF-10 v2

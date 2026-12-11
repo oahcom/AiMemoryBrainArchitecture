@@ -49,14 +49,14 @@ document_metadata:
   steward: "Owner D（规范 Fence/Cursor 与发布门控）与 Owner I（防回滚 Witness 与全局 Forget）；Owner A–I 之外无第十 Owner"
 ---
 
-> 源版本：`7f891903cb17450eca496ec744fb8ac4c44f6c97`
+> 源版本：`ae13901b8906f19fb42bb7cdfeb1fe6476be52d9`
 
 # Forget Fence Operation 与 Publication Gate（遗忘栅栏操作与发布门）
 
 - 文档 ID：D-FORGET-GATE-001
 - 版本：1.0（拆分式双语伴随文档）
 - 源分支：session-d-memory-brain-2026-11-16
-- 源文件版本：7f891903cb17450eca496ec744fb8ac4c44f6c97
+- 源文件版本：ae13901b8906f19fb42bb7cdfeb1fe6476be52d9
 - 源规范：[完整的根级源文件](../../../03-memory-brain/forget-fence-operation-and-publication-gate.md)
 - 英文对应：[Forget Fence Operation and Publication Gate](../../en/03-memory-brain/forget-fence-operation-and-publication-gate.md)
 - 状态：Phase 1 纯架构规范契约已收敛（`SQLiteDurabilityProfile-V1`、统一状态机与 `PublicationGateCommitProof`）；多域 XA/COC 显式标记为 `PHASE2_DEFERRED`；运行时实现与故障注入执行仍为 `NOT RUN / RUNTIME_UNVERIFIED`。
@@ -67,7 +67,7 @@ document_metadata:
 
 `03-memory-brain/forget-fence-operation-and-publication-gate.md`
 
-在历史源文件版本 `f333d17d520658ec07ad95c85f99fbdaef384a66`（提交 `bb79adc92cf186bbd3acc7c081b1dff6561b1422`）下，该根级 canonical source artifact 曾为 80,203 字节、626 行（`wc -l`）。这是历史快照，并非当前源文件版本；当前源文件版本为 `7f891903cb17450eca496ec744fb8ac4c44f6c97`（见上方“源文件版本”）。在早期审查基线提交 `40afc35eb83761aa0f64dac893198bb064542a49` 中，Blob `807b9f4c9e5656ce767c5c55f0e5945e48ff159f` 曾为 77,668 字节、626 行。其 metadata 声明 `canonical_status: Canonical`、`normative_status: Informative`。它包含完整且未拆分的源正文，包括原始操作契约、Phase 3.6 线性化与证明材料，以及 Phase 3.6.2 JF-10 / COC Owner 决议。
+在历史源文件版本 `f333d17d520658ec07ad95c85f99fbdaef384a66`（提交 `bb79adc92cf186bbd3acc7c081b1dff6561b1422`）下，该根级 canonical source artifact 曾为 80,203 字节、626 行（`wc -l`）。这是历史快照，并非当前源文件版本；当前源文件版本为 `ae13901b8906f19fb42bb7cdfeb1fe6476be52d9`（见上方“源文件版本”）。在早期审查基线提交 `40afc35eb83761aa0f64dac893198bb064542a49` 中，Blob `807b9f4c9e5656ce767c5c55f0e5945e48ff159f` 曾为 77,668 字节、626 行。其 metadata 声明 `canonical_status: Canonical`、`normative_status: Informative`。它包含完整且未拆分的源正文，包括原始操作契约、Phase 3.6 线性化与证明材料，以及 Phase 3.6.2 JF-10 / COC Owner 决议。
 
 下方链接的四份文档是该完整 canonical source artifact 的双语拆分阅读派生件。它们将源材料组织为并行阅读的四个部分，不替代根级 canonical source artifact，也不独立建立新的 canonical authority。
 
@@ -164,7 +164,7 @@ document_metadata:
 
 ## SEC12-01 / SEC13-01 纯架构收敛增量（Refs #3329, #3380）
 
-根级完整规范源文件（`03-memory-brain/forget-fence-operation-and-publication-gate.md`，源文件版本 `7f891903cb17450eca496ec744fb8ac4c44f6c97`）已完成以下 Phase 1 纯架构收敛更新（严格保持 24 条规范架构不变量 `I-01`–`I-24`，严禁新增 `I-01`–`I-24` 之外的不变量，且 `Owner A–I 之外无第十 Owner`）：
+根级完整规范源文件（`03-memory-brain/forget-fence-operation-and-publication-gate.md`，源文件版本 `ae13901b8906f19fb42bb7cdfeb1fe6476be52d9`）已完成以下 Phase 1 纯架构收敛更新（严格保持 24 条规范架构不变量 `I-01`–`I-24`，严禁新增 `I-01`–`I-24` 之外的不变量，且 `Owner A–I 之外无第十 Owner`）：
 
 1. **统一状态机（§4 与 Phase 3.6 §3）：** 冻结唯一规范的 8 态 `ForgetOperation` 枚举（6 个正向推进阶段 `Requested -> FenceEstablished -> InventoryOpen -> BarrierDraining -> TargetReconciliation -> CanonicalSuppressionComplete`，外加可重开 `Blocked` 与终态失败处置 `Failed`）与 10 态 `ProducerWork` 枚举（`Registered`..`Terminal`），并补齐 `PublishEligible -> Suppressed | Rejected | RetryPending` 撤销回退边。
 2. **`PublicationGateCommitProof`（§7.1）：** 显式分离 `fence_cursor: ForgetFenceCursor` 与 `permission_attestation`，并在 `AIMBA-TRUST-CHAIN` 下绑定 Phase 1 短事务持久化 Intent 字段（`intent_id`、`fencing_lease_epoch`、`intent_state: PREPARED_HIDDEN | COMMITTED_VISIBLE | ABORTED_HIDDEN`）。

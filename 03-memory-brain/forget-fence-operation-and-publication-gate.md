@@ -81,7 +81,7 @@ D owns canonical ForgetOperation, ForgetFence, producer-registration/barrier led
 | RegistrationReceipt | D | Durable admission result bound to work ID, request digest, class, source lineage/scope, registry version and registration sequence |
 | ProducerRegistrationSequence / HighWater | D ledger | Monotonic position in producer-work ledger; not a canonical cursor, fence generation or permission epoch |
 | ForgetFenceGeneration | D Forget authority | Monotonic generation in the ForgetFence namespace |
-| ForgetFenceCursor | D | Typed tuple (ForgetOperationId, ForgetFenceGeneration, TargetSetDigest); installation CanonicalCommitCursor is separate audit evidence |
+| ForgetFenceCursor | D | Typed tuple (fence_scope_key, forget_operation_id, fence_generation, target_set_digest); installation CanonicalCommitCursor is separate audit evidence |
 | PermissionEpoch | I | Opaque authorization/revocation epoch in I policy namespace |
 | DerivedArtifactRef/version | E artifact identity; registered in D inventory | Immutable staged derivative identity/version |
 | DependencyRegistrationId / Receipt | D inventory | Stable idempotency identity and durable artifact/source-lineage evidence |
@@ -240,7 +240,7 @@ Every visibility commit under Phase 1 `SQLiteDurabilityProfile-V1` MUST emit an 
 
 | Field | Type / Enum | Normative Requirement |
 |---|---|---|
-| `fence_cursor` | `ForgetFenceCursor` | D-owned typed tuple `(forget_operation_id, fence_generation, target_set_digest)`; MUST NOT share a numeric namespace with `permission_attestation` |
+| `fence_cursor` | `ForgetFenceCursor` | D-owned typed tuple `(fence_scope_key, forget_operation_id, fence_generation, target_set_digest)`; MUST NOT share a numeric namespace with `permission_attestation` |
 | `permission_attestation` | `{ policy_domain_id, permission_epoch_opaque, decision_ref, decision_nonce, valid_at_intent_id }` | I-owned current authorization attestation bound to the exact `intent_id`; opaque epoch MUST NOT be numerically compared with `fence_generation` |
 | `intent_id` | Stable opaque UUID/ULID | Persistent Phase 1 intent identity recorded in short physical transactions without holding DB write locks while awaiting Owner I |
 | `fencing_lease_epoch` | `u64` (strictly monotonic) | Rejects stale workers or replayed commits after lease replacement |
