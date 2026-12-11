@@ -1,0 +1,13 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261211T222654Z-pr3999-c6ea0d5f
+work_item_id: AID-2027-1072
+actor: oahcom
+created_at: '2026-12-11T22:26:54Z'
+reason: 'Bind AID-2027-1072 claim to PR #3999 (Closes #1257; non-default base release/2026-12-12
+  lacks GraphQL closingIssuesReferences)'
+related_pr: 3999
+claim_ref_sha: e18866914b3d5499f4f54f2dbff28a15c7a643bb
+issue_number: 1257
+source_branch: docs/issue-1257-archival-block-option-c
+repository: oahcom/AiMemoryBrainArchitecture
