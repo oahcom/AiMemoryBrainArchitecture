@@ -83,14 +83,13 @@ session_evidence:
     executed_prompt_sha256: "c77e0ac7178f8fb4bdb75110b0cb85fbece8b80fd7cd6bf9d3e612a6270a00c5"
     executed_prompt_bytes: 1279
     executed_prompt_provenance: VERIFIED
-    session_reference_status: NOT_RECORDED
+    session_reference_status: RECORDED
     session_evidence_ref: "14-ai-development/work-items/AID-2027-327/session-evidence.md"
 
 prompt_file: "14-ai-development/work-items/AID-2027-327/prompt-v1.md"
 prompt_sha256: "c77e0ac7178f8fb4bdb75110b0cb85fbece8b80fd7cd6bf9d3e612a6270a00c5"
 prompt_bytes: 1279
 prompt_file_blob_sha: "69465bba3542eb3c08831794152084341f10761f"
-prompt_file_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
 prompt_commit_trace_initial_registration: true
 prompt_status: EXECUTED
 prompt_provenance: VERIFIED
