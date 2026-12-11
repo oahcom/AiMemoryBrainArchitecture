@@ -49,42 +49,48 @@ document_metadata:
 
 # C Telemetry to B Event and E Compilation Semantic Mapping Contract
 
-- **Issue**: #1185 (cross-domain semantic closure; does not authorize Stage 2 implementation or schema DDL)
-- **Owners**: C (telemetry envelope), B (Event/Claim epistemic semantics), E (deterministic compilation), H (wire schema), I (trust/authorization)
+- **Issue**: #1185 (Stage 1 pure-architecture cross-domain semantic closure; does not authorize Stage 2 implementation or schema DDL)
+- **Owners**: C (telemetry envelope), B (Event/Claim epistemic authority), E (deterministic compilation & `Inferred` semantics), H (wire schema), I (trust/authorization)
 
 ## 1. Authority Boundary & Core Invariants
 
-1. Every C telemetry signal type MUST map deterministically to exactly one B Event classification or an explicit non-persistent disposition.
-2. An Agent-reported `Outcome` or `Task State=completed` signal MUST NOT be promoted to `observed`, `outcome`, or `Verified` without independent corroborating Evidence.
+1. Every C telemetry signal type in `07-agent-integration/telemetry-model.md` §5 (§5.1–§5.10) MUST map deterministically to exactly one B Event classification or an explicit non-persistent disposition; any unmapped or unknown signal type MUST be dropped and counted, and MUST NOT be guessed.
+2. **Epistemic authority**: Owner B owns `Claim` epistemic classification (`Reported`, `Observed`, `Inferred`, `Verified`); Owner C reports telemetry and MUST NOT classify Claims. `Reported` may originate from Agent or external sources; `Observed` requires environment/tool observation; `Inferred` belongs exclusively to Owner E compilation; `Verified` requires independent corroboration satisfying Issue `#1169` and `04-memory-compiler/extraction-and-normalization.md` §8.
 3. Prospective signals (`Intent`, `Plan Summary`, `Pending Action`) MUST remain non-completed and MUST NOT emit completion memories by ingestion alone.
-4. E compilation MUST preserve the immutable raw telemetry payload and provenance lineage, and MUST NOT mint canonical `Claim` or `Fact` identities outside B/D contracts.
+4. E compilation MUST preserve the immutable raw telemetry payload and provenance lineage via canonical B §2.3 Event fields (`source_type`, `source_id`, `payload_ref`, immutable Brain-acceptance `recorded_at`, `scope_refs`, `schema_version`, `retention_class`), distinguishing trusted Brain `recorded_at` from producer-reported timestamps, and MUST NOT mint canonical `Claim` or `Fact` identities outside B/D contracts.
 5. Any signal lacking authenticated `Principal`, valid `Scope`, or monotonic sequence metadata MUST fail closed and MUST NOT be silently downgraded or ingested.
 
-## 2. Deterministic Signal-to-Event Mapping Table
+## 2. Deterministic Signal-to-Event Mapping Table (§5.1–§5.10)
 
-| C Telemetry Signal | B Event Classification | `source_kind` | Required Timestamps | Idempotency Tuple | Max Candidate Claim Status |
+Canonical `telemetry-model.md` source kinds (`agent`, `environment`, `user`, `tool`, `external`) map 1:1 to B §2.3 `source_type` (`agent_telemetry`, `environment_evidence`, `user_input`, `tool_evidence`, `external_evidence`).
+
+| C Telemetry Signal (§5) | B Event Classification / Disposition | Canonical `source_type` | Timestamps (`producer` / `Brain`) | Idempotency Tuple | Max Candidate Claim Status |
 |---|---|---|---|---|---|
-| `Task State` (transition/snapshot) | `reported` | `agent_telemetry` | `occurred_at`, `ingested_at` | `(scope, session, task, seq, state_hash)` | `Reported` |
-| `Intent` | `planned` | `agent_telemetry` | `occurred_at`, `ingested_at` | `(scope, session, turn, intent_id, rev)` | `Reported` (prospective) |
-| `Plan Summary` (create/revise) | `planned` | `agent_telemetry` | `occurred_at`, `ingested_at` | `(scope, session, plan_id, plan_rev)` | `Reported` (prospective) |
-| `Pending Action` (emit/cancel/abandon) | `attempted` or `administrative` | `agent_telemetry` | `occurred_at`, `ingested_at` | `(scope, session, action_id, state_seq)` | `Reported` (prospective) |
-| `Observation` (agent-reported) | `reported` | `agent_telemetry` | `observed_at`, `ingested_at` | `(scope, session, obs_id, payload_hash)` | `Reported` |
-| `Observation` (env/tool-verified) | `observed` | `tool_or_env_evidence` | `observed_at`, `ingested_at` | `(scope, tool_call_id, evidence_hash)` | `Observed` |
-| `Outcome` (agent-reported) | `reported` | `agent_telemetry` | `occurred_at`, `ingested_at` | `(scope, session, task, attempt_id)` | `Reported` |
-| `Outcome` (env/tool-corroborated) | `outcome` | `tool_or_env_evidence` | `occurred_at`, `observed_at`, `ingested_at` | `(scope, task, attempt_id, evidence_hash)` | `Observed` / `Verified` |
+| `Task State` (§5.1) | `reported` | `agent_telemetry` | `occurred_at` / `recorded_at` | `(scope_refs, task_ref, transition_id)` | `Reported` |
+| `Intent` (§5.2) | `planned` | `agent_telemetry` | `occurred_at` / `recorded_at` | `(scope_refs, session_id, turn_id, intent_id, rev)` | `Reported` (prospective) |
+| `Plan Summary` (§5.3) | `planned` | `agent_telemetry` | `occurred_at` / `recorded_at` | `(scope_refs, session_id, plan_id, plan_rev)` | `Reported` (prospective) |
+| `Active Entities` (§5.4) | Non-persistent working-set hint (ephemeral) | `agent_telemetry` | `occurred_at` / `recorded_at` | `(scope_refs, session_id, turn_id, entity_set_hash)` | None (no durable Claim) |
+| `Pending Action` (§5.5) | `attempted` or `administrative` | `agent_telemetry` | `occurred_at` / `recorded_at` | `(scope_refs, session_id, action_id, state_seq)` | `Reported` (prospective) |
+| `Observation` (§5.6, agent) | `reported` | `agent_telemetry` | `observed_at` / `recorded_at` | `(scope_refs, session_id, obs_id, payload_hash)` | `Reported` |
+| `Observation` (§5.6, env/tool) | `observed` | `environment_evidence` / `tool_evidence` | `observed_at` / `recorded_at` | `(scope_refs, tool_call_id, evidence_hash)` | `Observed` |
+| `Outcome` (§5.7, agent) | `reported` | `agent_telemetry` | `occurred_at` / `recorded_at` | `(scope_refs, task_ref, attempt_id)` | `Reported` |
+| `Outcome` (§5.7, corroborated) | `outcome` | `environment_evidence` / `tool_evidence` | `occurred_at`, `observed_at` / `recorded_at` | `(scope_refs, task_ref, attempt_id, evidence_hash)` | `Observed` (or `Verified` only if §3.3 + `#1169` pass) |
+| `Uncertainty` (§5.8) | Non-persistent epistemic signal (or `reported` annotation) | `agent_telemetry` | `occurred_at` / `recorded_at` | `(scope_refs, session_id, turn_id, uncertainty_id)` | None (modifier only; `Inferred` via E) |
+| `Risk Signal` (§5.9) | `administrative` (safety/policy audit) | `agent_telemetry` / `environment_evidence` | `occurred_at` / `recorded_at` | `(scope_refs, session_id, risk_id, seq)` | `Reported` / `Observed` |
+| `Environment Delta` (§5.10) | `observed` (with immutable `payload_ref`) | `environment_evidence` | `observed_at` / `recorded_at` | `(scope_refs, env_id, delta_seq, evidence_hash)` | `Observed` |
 
-## 3. Lifecycle, State Machine & Corroboration Rules
+## 3. Lifecycle, Mechanical Corroboration & Conflict Rules
 
-1. **Task State & Snapshots**: E MUST ingest `Task State` updates as an append-only event stream linked via `parent_event_id`; periodic snapshots SHOULD deduplicate by `state_hash` without overwriting prior history.
+1. **Task State & Snapshots**: E MUST ingest `Task State` transitions as an append-only stream deduplicated by `(task_ref, transition_id)` with explicit predecessor linkage (`parent_event_id` and monotonic sequence); periodic snapshots SHOULD support deterministic replay without overwriting prior transition history.
 2. **Plan Revisions & Withdrawal**: Revising a `Plan Summary` or marking a `Pending Action` withdrawn/abandoned MUST emit a new append-only `planned` or `administrative` Event and MUST NOT imply execution.
-3. **Independent Corroboration**: Independent corroboration requires an external, I-authorized tool receipt or environment witness whose `source_kind` is `tool_or_env_evidence`; self-attestation by the same Agent session MUST NOT satisfy corroboration.
-4. **Contradiction & Unknowns**: Conflicting `Observation` or `Outcome` signals MUST be retained as distinct immutable Events with explicit conflict markers; E MAY surface candidate conflict annotations for downstream resolution.
+3. **Mechanical Corroboration (`extraction-and-normalization.md` §8 & `#1169`)**: Promoting an `Outcome` to `observed`/`outcome` (or `Verified` under `#1169`) MUST verify all six fail-closed checks: (a) evidence integrity and source validity, (b) exact `scope_refs` and environment matching, (c) action and target matching, (d) Owner I-authorized execution actor, (e) successful completion proof, and (f) independently verified causal binding and temporal ordering; self-attestation by the same Agent session MUST NOT satisfy corroboration.
+4. **Contradiction & Unknowns**: Conflicting `Observation` or `Outcome` signals MUST be retained as distinct immutable Events with explicit conflict markers; E MAY emit `Inferred` conflict annotations for downstream B/D resolution.
 
 ## 4. Deterministic Fail-Closed Negative Assertions
 
 - **NEG-01 (Plan-only)**: Ingesting `Intent` or `Plan Summary` MUST NOT produce an `outcome` Event or `Verified` Claim.
 - **NEG-02 (Attempted-only)**: Ingesting `Pending Action` MUST NOT imply execution or produce a completion memory.
-- **NEG-03 (Agent self-reported Outcome)**: An `Outcome` with `source_kind=agent_telemetry` MUST map to `reported`, never `observed` or `Verified`.
-- **NEG-04 (Contradictory Observation)**: Contradictory `Observation` payloads MUST NOT overwrite prior Events and MUST fail promotion to `Verified`.
-- **NEG-05 (Duplicate Snapshot)**: Replaying an identical `Task State` tuple MUST be idempotent and MUST NOT mint a duplicate Event.
-- **NEG-06 (Missing Authority/Scope)**: Any telemetry envelope missing I-verified `Principal` or `Scope` MUST be rejected fail-closed.
+- **NEG-03 (Agent self-reported Outcome)**: An `Outcome` with `source_type=agent_telemetry` MUST map to `reported`, never `observed` or `Verified`.
+- **NEG-04 (Contradictory / Uncorroborated)**: Contradictory `Observation` payloads or missing 6-point corroboration MUST NOT overwrite prior Events and MUST fail promotion to `Verified`.
+- **NEG-05 (Duplicate Transition)**: Replaying an identical `(task_ref, transition_id)` tuple MUST be idempotent and MUST NOT mint a duplicate Event.
+- **NEG-06 (Unknown Signal / Missing Authority)**: Unmapped signal types MUST be dropped and counted, and envelopes missing I-verified `Principal` or `scope_refs` MUST fail closed.
