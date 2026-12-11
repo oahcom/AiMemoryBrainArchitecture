@@ -1,109 +1,67 @@
 work_item_id: AID-2027-401
-title: "1-to-1 Work Item registration for PR #3611 (Issue #3092 phase-3 addenda consolidation & BMCP slimming)"
+title: '1-to-1 Work Item registration for PR #3611 (Issue #3092 phase-3 addenda consolidation & BMCP slimming)'
 class: DOC
 risk: UNASSESSED
-risk_rationale: >-
-  Pure-architecture documentation and 1-to-1 Work Item registration (AID-2027-401)
-  for PR #3611 (Issue #3092) targeting release/2026-12-11. Does not
-  modify crates/**, scripts/**, 00-governance/**, or INDEX.md. No human Owner
-  risk assessment is recorded.
+risk_rationale: 'Pure-architecture documentation and 1-to-1 Work Item registration (AID-2027-401) for PR #3611 (Issue #3092) targeting release/2026-12-11. Does not modify crates/**, scripts/**, 00-governance/**, or INDEX.md. No human Owner risk assessment is recorded.'
 status: IN_PROGRESS
 id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: NOT_ASSIGNED
 acceptance_authority: NOT_ASSIGNED
-attribution: >-
-  User-authorized Track S synchronization and 1-to-1 Work Item registration
-  for PR #3611 (Issue #3092) targeting release/2026-12-11.
-
-date: "2026-12-10"
+attribution: 'User-authorized Track S synchronization and 1-to-1 Work Item registration for PR #3611 (Issue #3092) targeting release/2026-12-11.'
+date: '2026-12-10'
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-11
 base_commit_sha: 88ec0983d2d39b085fe346dda07566c610d26a84
 pull_request: 3611
-
 branch: arch/issue-3092-phase3-addenda-consolidation-and-bmcp-slimming
 scope:
-  objective: >-
-    Sync PR #3611 with latest origin/release/2026-12-11 and bind its 3 pure-architecture documentation files (04-memory-compiler/phase3-micro-addenda-consolidation-and-bmcp-slimming-plan.md and 1:1 EN/zh-CN mirrors) to independent Work Item AID-2027-401 without modifying INDEX.md.
-  in_scope:
-    - "04-memory-compiler/phase3-micro-addenda-consolidation-and-bmcp-slimming-plan.md"
-    - "docs/en/04-memory-compiler/phase3-micro-addenda-consolidation-and-bmcp-slimming-plan.md"
-    - "docs/zh-CN/04-memory-compiler/phase3-micro-addenda-consolidation-and-bmcp-slimming-plan.md"
-    - "14-ai-development/work-items/AID-2027-401/manifest.yaml"
-    - "14-ai-development/work-items/AID-2027-401/prompt-v1.md"
-    - "14-ai-development/work-items/AID-2027-401/session-evidence.md"
-  out_of_scope:
-    - "Modifying crates/**, scripts/**, or 00-governance/**."
-    - "Modifying 14-ai-development/work-items/INDEX.md or unlocking/merging directly into main."
-  acceptance_criteria:
-    - "AID-2027-401 has a create-only A claim ref and origin/work-item-claims projection bound 1-to-1 to PR #3611."
-    - "All 3 external documentation paths introduced by PR #3611 are explicitly declared in manifest.yaml and pass scripts/ci/check_work_item_documentation_links.py --tree HEAD with 0 new violations."
-    - "PR #3611 is synced with latest origin/release/2026-12-11 and lists all changed paths explicitly one per line (no brace expansion) in the PR body."
-
+  objective: 'Sync PR #3611 with latest origin/release/2026-12-11 and bind its 3 pure-architecture documentation files (04-memory-compiler/phase3-micro-addenda-consolidation-and-bmcp-slimming-plan.md and 1:1 EN/zh-CN mirrors) to independent Work Item AID-2027-401 without modifying INDEX.md.'
+  in_scope: [04-memory-compiler/phase3-micro-addenda-consolidation-and-bmcp-slimming-plan.md, docs/en/04-memory-compiler/phase3-micro-addenda-consolidation-and-bmcp-slimming-plan.md, docs/zh-CN/04-memory-compiler/phase3-micro-addenda-consolidation-and-bmcp-slimming-plan.md, 14-ai-development/work-items/AID-2027-401/manifest.yaml, 14-ai-development/work-items/AID-2027-401/prompt-v1.md, 14-ai-development/work-items/AID-2027-401/session-evidence.md]
+  out_of_scope: [Modifying crates/**, scripts/**, or 00-governance/**., Modifying 14-ai-development/work-items/INDEX.md or unlocking/merging directly into main.]
+  acceptance_criteria: ['AID-2027-401 has a create-only A claim ref and origin/work-item-claims projection bound 1-to-1 to PR #3611.', 'All 3 external documentation paths introduced by PR #3611 are explicitly declared in manifest.yaml and pass scripts/ci/check_work_item_documentation_links.py --tree HEAD with 0 new violations.', 'PR #3611 is synced with latest origin/release/2026-12-11 and lists all changed paths explicitly one per line (no brace expansion) in the PR body.']
 evidence:
-  record: "14-ai-development/work-items/AID-2027-401/session-evidence.md"
-  prompt: "14-ai-development/work-items/AID-2027-401/prompt-v1.md"
-  session: "14-ai-development/work-items/AID-2027-401/session-evidence.md"
+  record: 14-ai-development/work-items/AID-2027-401/session-evidence.md
+  prompt: 14-ai-development/work-items/AID-2027-401/prompt-v1.md
+  session: 14-ai-development/work-items/AID-2027-401/session-evidence.md
   implementation: NOT_APPLICABLE
-
 documentation:
-  - path: "04-memory-compiler/phase3-micro-addenda-consolidation-and-bmcp-slimming-plan.md"
-    relationship: design
-  - path: "docs/en/04-memory-compiler/phase3-micro-addenda-consolidation-and-bmcp-slimming-plan.md"
-    relationship: reference
-  - path: "docs/zh-CN/04-memory-compiler/phase3-micro-addenda-consolidation-and-bmcp-slimming-plan.md"
-    relationship: reference
-  - path: "14-ai-development/work-items/AID-2027-401/manifest.yaml"
-    relationship: evidence
-  - path: "14-ai-development/work-items/AID-2027-401/prompt-v1.md"
-    relationship: reference
-  - path: "14-ai-development/work-items/AID-2027-401/session-evidence.md"
-    relationship: evidence
-
+  - {path: 04-memory-compiler/phase3-micro-addenda-consolidation-and-bmcp-slimming-plan.md, relationship: design}
+  - {path: docs/en/04-memory-compiler/phase3-micro-addenda-consolidation-and-bmcp-slimming-plan.md, relationship: reference}
+  - {path: docs/zh-CN/04-memory-compiler/phase3-micro-addenda-consolidation-and-bmcp-slimming-plan.md, relationship: reference}
+  - {path: 14-ai-development/work-items/AID-2027-401/manifest.yaml, relationship: evidence}
+  - {path: 14-ai-development/work-items/AID-2027-401/prompt-v1.md, relationship: reference}
+  - {path: 14-ai-development/work-items/AID-2027-401/session-evidence.md, relationship: evidence}
 implementation:
   status: NOT_APPLICABLE
-  summary: >-
-    Pure-architecture documentation contract plus 1:1 EN/zh-CN mirrors and
-    3-file AID-2027-401 Work Item bundle for PR #3611 (Issue #3092).
-    No runtime or Rust code modified.
+  summary: 'Pure-architecture documentation contract plus 1:1 EN/zh-CN mirrors and 3-file AID-2027-401 Work Item bundle for PR #3611 (Issue #3092). No runtime or Rust code modified.'
   files_changed: []
-  tests:
-    - "python3 scripts/ci/check_work_item_documentation_links.py --tree HEAD"
-    - "python3 scripts/check_source_revision_pointers.py"
-    - "python3 scripts/check_bilingual_docs.py"
-    - "python3 scripts/test_check_document_management.py"
-
+  tests: [python3 scripts/ci/check_work_item_documentation_links.py --tree HEAD, python3 scripts/check_source_revision_pointers.py, python3 scripts/check_bilingual_docs.py, python3 scripts/test_check_document_management.py]
 session_evidence:
-  - role: "Worker session for Track S branch synchronization and AID-2027-401 Work Item registration on PR #3611."
-    issue_refs:
-      - "#1868"
+  - role: 'Worker session for Track S branch synchronization and AID-2027-401 Work Item registration on PR #3611.'
+    issue_refs: ['#1868']
     implementing_ai_session: NOT_AVAILABLE
-    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-401/prompt-v1.md"
-    executed_prompt_sha256: "5790448d51a8383cef1e1a90a5ea69f7d046cbf571c796d7373d8c88ddb55752"
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-401/prompt-v1.md
+    executed_prompt_sha256: 5790448d51a8383cef1e1a90a5ea69f7d046cbf571c796d7373d8c88ddb55752
     executed_prompt_bytes: 666
     executed_prompt_provenance: VERIFIED
     session_reference_status: NOT_RECORDED
-    session_evidence_ref: "14-ai-development/work-items/AID-2027-401/session-evidence.md"
-
-prompt_file: "14-ai-development/work-items/AID-2027-401/prompt-v1.md"
-prompt_sha256: "5790448d51a8383cef1e1a90a5ea69f7d046cbf571c796d7373d8c88ddb55752"
+    session_evidence_ref: 14-ai-development/work-items/AID-2027-401/session-evidence.md
+prompt_file: 14-ai-development/work-items/AID-2027-401/prompt-v1.md
+prompt_sha256: 5790448d51a8383cef1e1a90a5ea69f7d046cbf571c796d7373d8c88ddb55752
 prompt_bytes: 666
-prompt_file_blob_sha: "ec9f784bab4f6a9548c5a0f37716f3e182f97f6c"
+prompt_file_blob_sha: ec9f784bab4f6a9548c5a0f37716f3e182f97f6c
 prompt_file_commit_sha: null
 prompt_commit_trace_initial_registration: true
 prompt_status: EXECUTED
 prompt_provenance: VERIFIED
-
 review:
   required: true
   status: PENDING
   implementation_identity: NOT_AVAILABLE
   reviewer_identity: NOT_ASSIGNED
-  evidence_refs:
-    - "14-ai-development/work-items/AID-2027-401/session-evidence.md"
-    - "14-ai-development/work-items/AID-2027-401/prompt-v1.md"
-  blocker_reason: "Independent cold-start reviews and Owner acceptance are not claimed by this Work Item; no reviewer UUID or approval is fabricated."
+  evidence_refs: []
+  blocker_reason: Independent cold-start reviews and Owner acceptance are not claimed by this Work Item; no reviewer UUID or approval is fabricated.
   exception_ref: null
   reviewed_base_sha: null
   reviewed_head_sha: null

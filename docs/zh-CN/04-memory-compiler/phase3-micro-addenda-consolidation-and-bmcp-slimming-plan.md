@@ -17,7 +17,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "对照根规范（blob 779651d562ace2e84eb230f7c3e28c4711ca8d8c）核验双语结构与 RFC 2119 模态词 1:1:1 守恒，覆盖 Issue #3092 纯架构收敛范围。"
+      last_verification_note: "对照根规范（blob 7370f7daffc23976d1990cdfc3ee284e7a469c80）核验双语结构与 RFC 2119 模态词 1:1:1 守恒，覆盖 Issue #3092 纯架构收敛范围。"
     usage_status: Active
     modification_status: Pending-Reapproval
     supersession:
@@ -37,31 +37,21 @@ document_metadata:
     en: "docs/en/04-memory-compiler/phase3-micro-addenda-consolidation-and-bmcp-slimming-plan.md"
     zh-CN: null
 ---
-
 - 源规范: [04-memory-compiler/phase3-micro-addenda-consolidation-and-bmcp-slimming-plan.md](../../../04-memory-compiler/phase3-micro-addenda-consolidation-and-bmcp-slimming-plan.md)
-- 源版本: 779651d562ace2e84eb230f7c3e28c4711ca8d8c
-
+- 源版本: 7370f7daffc23976d1990cdfc3ee284e7a469c80
 # `phase-3.*` 微型增补收敛与 `08-bmcp-protocol` 规范瘦身契约（#3092）
-
 ## 1. 范围与审计基线清单
 - **范围**：定义收口 `#3092` 的跨层规范收敛、退役与瘦身规则，覆盖 `04-memory-compiler/`、`05-memory-runtime/`、`06-memory-context/` 与 `08-bmcp-protocol/` 四层。
-- **已核实基线体量**：
-  - `04-memory-compiler/`：26 个根/英文文档中含 16 个 `phase-3.*` 微型增补（`6,067` 行，占比 `61.5%`）。
-  - `06-memory-context/`：23 个根/英文文档中含 12 个 `phase-3.*` 微型增补（`4,694` 行，占比 `52.2%`）。
-  - `05-memory-runtime/`：`phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.md`。
-  - `08-bmcp-protocol/`：16 个根/英文文档共 `12,051` 行（超过 `02`+`03`+`05`+`07`+`09`+`10` 六层总和 `10,889` 行），主要膨胀源为 `phase-3.8-h-rj-hw-01-typed-watermark-and-fence-binding-contract.md`（`2,827` 行）及机器审计台账 `schema-nonempty-audit*.md`（中英合计 `11,560` 行）。
+- **已核实基线体量**： `04-memory-compiler/`：26 个根/英文文档中含 16 个 `phase-3.*` 微型增补（`6,067` 行，占比 `61.5%`）。; `06-memory-context/`：23 个根/英文文档中含 12 个 `phase-3.*` 微型增补（`4,694` 行，占比 `52.2%`）。; `05-memory-runtime/`：`phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.md`。; `08-bmcp-protocol/`：16 个根/英文文档共 `12,051` 行（超过 `02`+`03`+`05`+`07`+`09`+`10` 六层总和 `10,889` 行），主要膨胀源为 `phase-3.8-h-rj-hw-01-typed-watermark-and-fence-binding-contract.md`（`2,827` 行）及机器审计台账 `schema-nonempty-audit*.md`（中英合计 `11,560` 行）。
 - **不变量与阶段二延后**：强制满足 `I-01`（单一权威事实源）与 `I-23`/`I-24`（双语一致性）；对热点主规范的物理合并与归档延后至在途 PR 合入后的阶段二执行以避免冲突。
-
 ## 2. 收敛与退役规则（`04`/`05`/`06`）
 1. **禁止以索引替代收敛**：仅新增目录索引（如 `#3068`）MUST NOT 替代将有效规范条款并入各层主规范（`compiler-overview.md`、`context-architecture.md`、`context-versioning.md`）。
 2. **有效条款并入**：所有仍生效的 `phase-3.*` 规范不变量与字段契约 MUST 携带明确来源标签并入所属层主规范。
 3. **历史过程文档退役**：历史阶段验收说明与被替代微型增补 MUST 统一标记 `Superseded` 或移出活跃规范根目录，并禁止继续新增 `phase-3.x.y-*` 碎片补丁。
-
 ## 3. `08-bmcp-protocol` 规范瘦身规则
 1. **审计台账解耦**：纯机器生成审计台账（`schema-nonempty-audit.md` 与 `.zh-CN.md`，`11,560` 行）MUST 从活跃协议规范根目录降级移至生成/归档台账存储。
 2. **巨型增补拆分**：`phase-3.8-h-rj-hw-01-typed-watermark-and-fence-binding-contract.md`（`release/2026-12-11` 基线 `2,826` 行；议题快照 `2,827` 行）MUST 拆分为可独立审查的最小契约条款或直接并入 BMCP 核心协议规范（`08-bmcp-protocol/bmcp-protocol-spec.md`），并同步收敛 `phase-3.8.25-h-*` 与 `phase-3.8.26-h-*`。
 3. **阶段二可审计退役映射**：每个阶段二物理收敛 PR MUST 显式引用第 4 节逐文件处置台账中的行号（`#1..#32`），在退役任何活跃文件前记录源文件 blob SHA、目标主规范章节锚点（适用于并入/拆分并入项）或 `Superseded`/归档指针（适用于归档/替代项）。
-
 ## 4. 逐文件 `phase-3.*` 清单与阶段二处置台账（共 32 篇）
 下表完整列出 `release/2026-12-11` 上 `04-memory-compiler/`（`16` 篇，`2,584` 行）、`05-memory-runtime/`（`1` 篇，`584` 行）、`06-memory-context/`（`12` 篇，`1,873` 行）与 `08-bmcp-protocol/`（`3` 篇，`2,909` 行）合计 `32` 篇根/英文 `phase-3.*` 增补（总计 `7,950` 行）的 `100%` 清单。所有阶段二收敛动作 MUST 同步更新对应行状态，确保 `GATE-ARCH-SLIM-01` 可机械审计核验。
 
@@ -101,6 +91,7 @@ document_metadata:
 | 32 | `08-bmcp-protocol/` | `phase-3.8.26-h-applied-delivery-evidence-csubmitoutcome-join-addendum.md` | 38 | 并入主规范（Fold-In） | `08-bmcp-protocol/bmcp-protocol-spec.md` |
 
 ## 5. 可证伪验证门禁（`GATE-ARCH-SLIM-01..04`）
+
 | 门禁编号 | 验证目标 | 通过判据 |
 | --- | --- | --- |
 | `GATE-ARCH-SLIM-01` | `phase-3.*` 退役台账（`04`/`05`/`06`/`08`） | 第 4 节逐文件台账 `32/32`（`100%`）具备可审计阶段二映射，且全部落地为“已并入目标主规范”或 `Superseded`/已归档。 |

@@ -17,7 +17,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "Candidate pure-architecture consolidation plan for Issue #3092; pinned to Root blob 779651d562ace2e84eb230f7c3e28c4711ca8d8c; implementation verification pending."
+      last_verification_note: "Candidate pure-architecture consolidation plan for Issue #3092; pinned to Root blob 7370f7daffc23976d1990cdfc3ee284e7a469c80; implementation verification pending."
     usage_status: Active
     modification_status: Pending-Reapproval
     supersession:
@@ -37,31 +37,21 @@ document_metadata:
     en: null
     zh-CN: "docs/zh-CN/04-memory-compiler/phase3-micro-addenda-consolidation-and-bmcp-slimming-plan.md"
 ---
-
 - Source: [04-memory-compiler/phase3-micro-addenda-consolidation-and-bmcp-slimming-plan.md](../../../04-memory-compiler/phase3-micro-addenda-consolidation-and-bmcp-slimming-plan.md)
-- Source revision: 779651d562ace2e84eb230f7c3e28c4711ca8d8c
-
+- Source revision: 7370f7daffc23976d1990cdfc3ee284e7a469c80
 # Phase-3.* Micro-Addenda Consolidation & 08-BMCP Normative Slimming Contract (#3092)
-
 ## 1. Scope & Baseline Inventory
 - **Scope**: Defines the normative consolidation, retirement, and slimming rules closing `#3092` across four layers (`04-memory-compiler/`, `05-memory-runtime/`, `06-memory-context/`, and `08-bmcp-protocol/`).
-- **Verified Baseline Footprint**:
-  - `04-memory-compiler/`: 16 of 26 root/EN docs are `phase-3.*` micro-addenda (`6,067` lines, `61.5%`).
-  - `06-memory-context/`: 12 of 23 root/EN docs are `phase-3.*` micro-addenda (`4,694` lines, `52.2%`).
-  - `05-memory-runtime/`: `phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.md`.
-  - `08-bmcp-protocol/`: 16 root/EN docs totaling `12,051` lines (exceeding layers `02`+`03`+`05`+`07`+`09`+`10` combined at `10,889` lines), dominated by `phase-3.8-h-rj-hw-01-typed-watermark-and-fence-binding-contract.md` (`2,827` lines) and machine audit ledgers `schema-nonempty-audit*.md` (`11,560` lines across EN/zh-CN).
+- **Verified Baseline Footprint**: `04-memory-compiler/`: 16 of 26 root/EN docs are `phase-3.*` micro-addenda (`6,067` lines, `61.5%`).; `06-memory-context/`: 12 of 23 root/EN docs are `phase-3.*` micro-addenda (`4,694` lines, `52.2%`).; `05-memory-runtime/`: `phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.md`.; `08-bmcp-protocol/`: 16 root/EN docs totaling `12,051` lines (exceeding layers `02`+`03`+`05`+`07`+`09`+`10` combined at `10,889` lines), dominated by `phase-3.8-h-rj-hw-01-typed-watermark-and-fence-binding-contract.md` (`2,827` lines) and machine audit ledgers `schema-nonempty-audit*.md` (`11,560` lines across EN/zh-CN).
 - **Invariants & Stage-2 Deferral**: Enforces `I-01` (single authoritative source) and `I-23`/`I-24` (bilingual parity). Physical file folding/archival across hot specs is sequenced in Stage 2 after in-flight PRs merge to avoid merge conflicts.
-
 ## 2. Consolidation & Retirement Rules (`04`/`05`/`06`)
 1. **No Index-Only Patching**: Adding directory indexes (as in `#3068`) MUST NOT substitute for folding active normative clauses into layer main specs (`compiler-overview.md`, `context-architecture.md`, `context-versioning.md`).
 2. **Active Clause Fold-In**: Every still-active normative invariant or field contract in `phase-3.*` addenda MUST be folded into its owning layer's main specification with explicit provenance tags.
 3. **Historical Process Retirement**: Historical phase acceptance notes and superseded micro-addenda MUST be marked `Superseded` or archived out of the active normative root, forbidding new `phase-3.x.y-*` micro-addenda creation.
-
 ## 3. `08-bmcp-protocol` Normative Slimming Rules
 1. **Audit Ledger Decoupling**: Machine-generated audit ledgers (`schema-nonempty-audit.md` and `.zh-CN.md`, `11,560` lines) MUST be demoted from the normative protocol root into generated/archived audit storage.
 2. **Monolithic Addendum Decomposition**: `phase-3.8-h-rj-hw-01-typed-watermark-and-fence-binding-contract.md` (`2,826` lines on `release/2026-12-11`; `2,827` in issue snapshot) MUST be split into independently reviewable minimal contract clauses or folded directly into the core BMCP protocol specification (`08-bmcp-protocol/bmcp-protocol-spec.md`), alongside folding `phase-3.8.25-h-*` and `phase-3.8.26-h-*`.
 3. **Stage-2 Auditable Retirement Mapping**: Every Stage-2 physical consolidation PR MUST reference its exact row IDs (`#1..#32`) from the per-file disposition ledger in Section 4, recording source blob SHA, target main-spec section anchor (for `Fold-In` / `Decompose & Fold-In`), or `Superseded` / archival pointer (for `Archive / Supersede`) before retiring any active file.
-
 ## 4. Per-File `phase-3.*` Inventory & Stage-2 Disposition Ledger (32 Files)
 The following ledger enumerates 100% of the `32` root/EN `phase-3.*` addenda (`7,950` lines total) across `04-memory-compiler/` (`16` files, `2,584` lines), `05-memory-runtime/` (`1` file, `584` lines), `06-memory-context/` (`12` files, `1,873` lines), and `08-bmcp-protocol/` (`3` files, `2,909` lines) on `release/2026-12-11`. Every Stage-2 consolidation action MUST update the corresponding row status so `GATE-ARCH-SLIM-01` is mechanically verifiable.
 
@@ -101,6 +91,7 @@ The following ledger enumerates 100% of the `32` root/EN `phase-3.*` addenda (`7
 | 32 | `08-bmcp-protocol/` | `phase-3.8.26-h-applied-delivery-evidence-csubmitoutcome-join-addendum.md` | 38 | `Fold-In -> Main Spec` | `08-bmcp-protocol/bmcp-protocol-spec.md` |
 
 ## 5. Falsifiable Verification Gates (`GATE-ARCH-SLIM-01..04`)
+
 | Gate ID | Verification Target | Pass Criterion |
 | --- | --- | --- |
 | `GATE-ARCH-SLIM-01` | `phase-3.*` retirement ledger (`04`/`05`/`06`/`08`) | `100%` (`32/32`) of the per-file ledger rows in Section 4 resolved with auditable Stage-2 mapping as either folded into target main spec (`Fold-In` / `Decompose & Fold-In`) or marked `Superseded`/archived (`Archive / Supersede`). |
