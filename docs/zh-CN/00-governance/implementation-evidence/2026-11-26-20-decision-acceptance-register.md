@@ -1,5 +1,6 @@
 ---
 document_metadata:
+  steward: "A — Principal Integration / Architecture Governance"
   domain: architecture
   role: work-record
   lifecycle:
@@ -17,9 +18,9 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "Informative Chinese mirror; no Owner acceptance implied."
+      last_verification_note: "PG2-06 (#3369)：中文镜像与规范源同步（基线 SHA 刷新至 7a301d4d15f9804f94898364c820860df6a7928f、消除 DEC-13 内部矛盾、补齐 7 角色 CONDITIONAL 可证伪解除判据与 DEC-19 -> DEC-20 分阶段解锁协议）。"
     usage_status: Active
-    modification_status: Unchanged
+    modification_status: Modified
     supersession:
       supersedes: []
       supersession_reason: null
@@ -48,7 +49,7 @@ document_metadata:
 > 本文件是证据登记，不是 Owner 接受、规范生效、实现授权、实现验证或生产符合性声明。
 > 授权归属：`user-authorized operator (delegated by account owner)`（代理决策者，不是自然人签名）。
 > Owner 指定日期：2026-11-26。GitHub 实际登记时间可能早于该日期；两者分别保留。
-> 观察到的 main 基线：`6314a65bd8be48c1a4bb0768e9960c4c808110ab`；合并前必须重新核对 HEAD。
+> 观察到的基线：`release/2026-12-10` HEAD `7a301d4d15f9804f94898364c820860df6a7928f`（2026-12-10 于 PG2-06 / `#3369` 刷新；保留 2026-11-25 `main` 历史基线观察值 `6314a65bd8be48c1a4bb0768e9960c4c808110ab` 供审计溯源）。
 
 ## 计数与状态规则
 
@@ -56,7 +57,7 @@ document_metadata:
 
 状态：OPEN = 已记录方向但验收证据不全；PARTIAL = 有部分组成/文档证据但仍缺必要接受门；BLOCKED = 明确前置条件或权威证据阻塞；VERIFIED 仅在所有验收条件及所需 Owner 接受均有证据时使用。本表不将任何项目标为 VERIFIED。
 
-六种状态必须分开：Direction Approved、Owner Accepted、Normative Source Effective、Implementation Authorized、Implementation Verified、Production Conformant。
+六种状态必须（MUST）分开：Direction Approved、Owner Accepted、Normative Source Effective、Implementation Authorized、Implementation Verified、Production Conformant。
 
 ## 决策清单
 
@@ -80,8 +81,8 @@ document_metadata:
 | DEC-16 | I 规范源逐文件恢复：A | [#1202 评论 7174318902](https://github.com/oahcom/AiMemoryBrainArchitecture/issues/1202#issuecomment-7174318902) | A；I；逐文件要求的联合/依赖 Owner | 每个文件登记 path/blob/role/dependencies/reviewers/mirror/eligibility；依赖 ADR 和治理批准先于单文件恢复；禁止整分支合并 | 逐文件资格矩阵；Blob；审批；main tree 核验 | OPEN |
 | DEC-17 | H BMCP 规范源逐文件恢复：A | [#1203 评论 7174319680](https://github.com/oahcom/AiMemoryBrainArchitecture/issues/1203#issuecomment-7174319680) | A；H；C/G 等协议依赖 Owner | H 精确文件清单和协议覆盖；逐文件依赖/联合审查/治理审批；禁止整分支合并；恢复不等于协议冻结或 conformance | 文件清单、Blob、镜像、审批、main 核验；conformance 独立核验 | OPEN |
 | DEC-18 | Phase 1 语义冻结与工程授权：A，保持 DEFERRED | [#1197 评论 7174320446](https://github.com/oahcom/AiMemoryBrainArchitecture/issues/1197#issuecomment-7174320446) | A；Phase 1 领域 Owner；工程授权另行负责 | 保留 `IMPLEMENTATION_BINDING=DEFERRED_TO_ENGINEERING_PHASE`；Phase 1 仅语义冻结；历史 Rust 工作不构成新授权；不得暗示 Runtime/Storage/生产启动 | 精确措辞审查；检索所有 implementation-next-step 表述；双语一致 | OPEN |
-| DEC-19 | governance binding-force 规则 Stage 1：A | [#1037 裁决 7153761392](https://github.com/oahcom/AiMemoryBrainArchitecture/issues/1037#issuecomment-7153761392)，顺序约束 [7154085008](https://github.com/oahcom/AiMemoryBrainArchitecture/issues/1037#issuecomment-7154085008) | A；C 治理审查 | `normative_status` 决定约束力；Informative 仅对已发生事实有权威性，不是要求来源；Active 不使 Informative 生效；Pending-Reapproval 不改变分类；changelog 和中英同文件一致 | 精确条款差异；同文件双语语义审查；确认未扩大 checker/schema 授权 | OPEN |
-| DEC-20 | schema/checker/migration/test 授权 Stage 2，等待 Stage 1：A | [#1049 评论 7174322035](https://github.com/oahcom/AiMemoryBrainArchitecture/issues/1049#issuecomment-7174322035) | A；另行指定治理 Owner、实施 Owner、验收 Owner | #1037 完成前不得开始；另行 AID 必须明确 schema、checker、migration、tests、责任 Owner、验收权威；本决定本身不授权实施 | 核验 #1037 完成；审查独立 AID 范围和权威；本工作流不改代码/schema/checker | BLOCKED |
+| DEC-19 | governance binding-force 规则 Stage 1：A | [#1037 裁决 7153761392](https://github.com/oahcom/AiMemoryBrainArchitecture/issues/1037#issuecomment-7153761392)，顺序约束 [7154085008](https://github.com/oahcom/AiMemoryBrainArchitecture/issues/1037#issuecomment-7154085008) | A；C 治理审查 | `00-governance/architecture-document-management-policy.md`（v1.29，PR `#3055` 合入后解锁）：`normative_status` 决定约束力；Informative 仅对已发生事实有权威性，不是要求来源；Active 不使 Informative 生效；Pending-Reapproval 不改变分类；§9.1 `Informative` 非约束禁令行与 changelog/中英同文件一致 | 精确条款差异；同文件双语语义审查；确认未扩大 checker/schema 授权；等待人工 Owner 签批 GOV-DOC-002 | OPEN（Stage 1 条款已在 v1.29 落地；待人工 Owner 签批） |
+| DEC-20 | schema/checker/migration/test 授权 Stage 2，等待 Stage 1：A | [#1049 评论 7174322035](https://github.com/oahcom/AiMemoryBrainArchitecture/issues/1049#issuecomment-7174322035) | A；另行指定治理 Owner、实施 Owner、验收 Owner | **分阶段解锁协议（`DEC-19 -> DEC-20`）**：Stage 2 保持 `BLOCKED`，直至 (a) DEC-19 Stage 1（`GOV-DOC-002` v1.29+）获人工 Owner 显式签批（`decision_status: Approved` 且绑定 `approved_version`），且 (b) 另行独立 AID 明确 schema、checker、migration、tests、责任 Owner 与验收权威；本决定本身不授权实施 | 核验 DEC-19 人工 Owner 签批与精确 Blob 固定点；审查独立 AID 范围和权威；本工作流不改代码/schema/checker | BLOCKED |
 
 ## 重复方向与先后关系
 
@@ -117,7 +118,7 @@ document_metadata:
 
 **计数：** 24/24 项映射已裁决；相对先前提案，2 项 Authority Owner 作了修订（I-05 D→E；I-14 D→B）；3 组依赖 Owner 作了修订（I-02 增加 C/I/Storage；I-13 与 I-21 移除 A，因为 A 负责协调而不执行这些领域边界）；其余映射按矩阵所列理由确认或保留。行级 Gate A 追踪：24 行 VERIFIABLE，0 行 BLOCKED_WITH_REASON。精确版本 Owner 处置：24 行仍为 PENDING（权威 Owner 与每一位列出的依赖 Owner 必须分别对其权威责任行作出回应）。
 
-**DEC-12 / Gate A 状态：** `OWNER_CONFIRMED_GATE_A_PENDING`；Gate A 仍为 **PARTIAL / OPEN**，不得标记 CLOSED。本委托映射裁决只完成责任分配任务，不满足精确版本跨 Owner 处置或完整 A–I + Storage/Consistency 端到端组合审查包。Gate A 尚缺：(1) Owner A 及每一位相关权威/依赖 Owner 提交精确版本 ACCEPT/REJECT/CONDITIONAL/BLOCKED 处置；(2) 所有端到端流程的 current-main 来源/版本固定点及完整边界合同，包括签发者、请求/响应、身份/游标/幂等范围、线性化点、持久回执、失败/Unknown、重放/恢复和可见性；(3) 解决或明确处置 D/E/F/I 缺失的规范根/合同，以及 Storage/Consistency 来源/接受固定点；(4) 一份经回读核验、包含 EN/ZH-CN 语义与来源修订一致性的精确版本审查包。当前 Invariants 来源依据 DEC-13 仍未获批准；此处不推定任何批准。
+**DEC-12 / Gate A 状态：** `OWNER_CONFIRMED_GATE_A_PENDING`；Gate A 仍为 **PARTIAL / OPEN**，不得标记 CLOSED。本委托映射裁决只完成责任分配任务，不满足精确版本跨 Owner 处置或完整 A–I + Storage/Consistency 端到端组合审查包。Gate A 尚缺：(1) 依据下文可证伪解除判据逐项解除 7 个角色的 `CONDITIONAL` 保留并回读精确版本证据（10 个角色代理处置已登记：3 ACCEPT / 7 CONDITIONAL / 0 REJECT）；(2) 所有端到端流程的当前基线来源/版本固定点及完整边界合同，包括签发者、请求/响应、身份/游标/幂等范围、线性化点、持久回执、失败/Unknown、重放/恢复和可见性；(3) 解决或明确处置 D/E/F/I 缺失的规范根/合同，以及 Storage/Consistency 来源/接受固定点；(4) 一份经回读核验、包含 EN/ZH-CN 语义与来源修订一致性的精确版本审查包。**DEC-13 口径对齐说明**：`00-governance/architecture-invariants.md`（及 EN/ZH-CN 镜像）已通过 `AID-2026-096`（`#1189#issuecomment-7185429832`，精确六 Blob 范围）于 `2026-11-26` 登记为 `Approved`，与上方 `DEC-13` 清单行及 Gate A 收口表保持一致；P-01–P-16 实现符合性仍独立且未验证。
 
 **Gate B：** 仍为 NOT VERIFIED，且独立于 Gate A。不得从本次 Gate A 追踪裁决推定生产集成、故障/恢复测试、端到端符合性或生产 Owner 接受。#1212 保持 OPEN。
 
@@ -138,10 +139,24 @@ document_metadata:
 | Owner F | — | I-01, I-02, I-03, I-04, I-05, I-13, I-14, I-15, I-16, I-19, I-20, I-21, I-22, I-23, I-24 | **CONDITIONAL** | The F-domain normative source root/contract is not present as a complete current-main review pin. IMPL2 must restore or formally disposition and pin the missing source; F then verifies the exact retrieval/derived-record boundary. F is not re-assigned source restoration. | 该处置由代理登记，非自然人 Owner 签署; date: 2026-11-26 |
 | Owner G | I-08, I-09, I-10, I-17, I-19 | I-01, I-02, I-03, I-04, I-05, I-06, I-07, I-11, I-12, I-13, I-14, I-15, I-16, I-18, I-20, I-21, I-22, I-23, I-24 | **ACCEPT** | Accepts its assigned context-versioning, delivery and compaction responsibilities and row-level review criteria; no G-specific reservation is recorded against the mapping. | 该处置由代理登记，非自然人 Owner 签署; date: 2026-11-26 |
 | Owner H | I-16, I-18 | I-01, I-02, I-03, I-04, I-06, I-09, I-10, I-11, I-12, I-13, I-17, I-20, I-21, I-22, I-23, I-24 | **CONDITIONAL** | The exact idempotency namespace, linearization and durable replay/Unknown contract still needs one reconciled source pin across H, E and Storage/Consistency. H accepts its protocol authority subject to that exact contract being recorded. | 该处置由代理登记，非自然人 Owner 签署; date: 2026-11-26 |
-| Owner I | I-13, I-20 | I-01, I-02, I-03, I-04, I-05, I-08, I-12, I-14, I-21, I-22, I-23, I-24 | **CONDITIONAL** | The current-main security-governance normative root is absent and DEC-13 approval metadata remains unverified. IMPL2 must restore or formally disposition and pin the source; I's policy acceptance remains conditional on exact-source and approval evidence. | 该处置由代理登记，非自然人 Owner 签署; date: 2026-11-26 |
+| Owner I | I-13, I-20 | I-01, I-02, I-03, I-04, I-05, I-08, I-12, I-14, I-21, I-22, I-23, I-24 | **CONDITIONAL** | 当前基线缺失安全治理规范根（`09-security-governance/`），需由 IMPL2 恢复或正式处置并固定精确 Blob；DEC-13 批准元数据已登记（`AID-2026-096`，2026-11-26），因此 Owner I 剩余保留严格限定于精确规范源恢复与策略边界核验。 | 该处置由代理登记，非自然人 Owner 签署; date: 2026-11-26 |
 | Storage/Consistency | — | I-01, I-02, I-03, I-04, I-05, I-07, I-08, I-09, I-10, I-13, I-14, I-15, I-16, I-17, I-19, I-20, I-21, I-22, I-23, I-24 | **CONDITIONAL** | The exact physical transaction, durability, crash/restart, restore and visibility contract is not pinned in the review package. The exact source and evidence must be recorded and Storage/Consistency's own review disposition read back. | 该处置由代理登记，非自然人 Owner 签署; date: 2026-11-26 |
 
 **Counts:** 10 role dispositions; 3 ACCEPT; 7 CONDITIONAL; 0 REJECT. Roles covered: Owner A, B, C, D, E, F, G, H, I, and Storage/Consistency. The Authority/Dependent row coverage is derived from the 24 adjudicated invariant rows above; it is not an independent human signature.
+
+### 7 个 `CONDITIONAL` Gate A 角色的可证伪解除判据（PG2-06 / `#3369`）
+
+任一角色的 `CONDITIONAL` 处置**仅当**下表对应的机器可核验退出谓词绑定精确 40 位提交 SHA 并在审查包中回读通过后，方可转为 `DISCHARGED`：
+
+| 角色 | 可证伪退出谓词（最低机器可核验证据） |
+|---|---|
+| **Owner A** | 完整 A–I + Storage/Consistency 组合审查包绑定单一 40 位基线 SHA，且 `check_bilingual_docs.py`、`check_document_management.py`、`check_markdown_link_integrity.py`、`check_source_revision_pointers.py` 对包内文件全部 `0` 报错。 |
+| **Owner D** | 规范存储源（`03-canonical-store/` 或受治理替代固定点）恢复并固定精确 40 位 Blob SHA，覆盖 `I-01`/`I-07` 权威、单 UoW 提交与 `ForgetFence` 线性化点，并记录 Owner D 审查意见。 |
+| **Owner E** | 编译器回执、幂等命名空间与生产者/阶段规范契约（`04-memory-compiler/`）固定精确 40 位 Blob SHA，核验 `I-05` 溯源与不创设规范真值原则，并记录 Owner E 审查意见。 |
+| **Owner F** | 检索/运行时规范源（`05-memory-runtime/` 或受治理替代固定点）固定精确 40 位 Blob SHA，核验连续 `scanned_through` 水位证明（`DEC-09`）与 Forget 可见性边界，并记录 Owner F 审查意见。 |
+| **Owner H** | 跨 H、E 与 Storage/Consistency 对齐单一精确版本幂等命名空间、线性化点、持久回执与 `Unknown`/重放契约（`I-16`/`I-18`），并记录 Owner H 审查意见。 |
+| **Owner I** | 安全治理规范源（`09-security-governance/` 或受治理替代固定点）恢复并固定精确 40 位 Blob SHA，覆盖 `I-13`/`I-20` 授权、保留与全局 Forget 闭环（`DEC-13` 批准已由 `AID-2026-096` 满足），并记录 Owner I 审查意见。 |
+| **Storage/Consistency** | 物理事务、持久性、崩溃/重启、WAL/恢复与可见性契约（`ADR-TEC-001` / 存储契约）固定精确 40 位 Blob SHA，并由 Storage/Consistency 针对崩溃恢复判据回读确认。 |
 
 ## Gate A closeout checklist — current disposition
 
