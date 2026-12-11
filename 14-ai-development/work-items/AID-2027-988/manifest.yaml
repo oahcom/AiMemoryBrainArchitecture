@@ -26,7 +26,7 @@ scope:
   out_of_scope:
     - "Modifying crates/**, scripts/**, 00-governance/**, or shared READMEs/indices."
   acceptance_criteria:
-    - "A9-1..A9-4 from Issue #2914 are fully specified with zero I-25 and zero crates/** changes."
+    - "A9-1..A9-4 from Issue #2914 are fully specified with invariant set unchanged and zero crates/** changes."
     - "Root, EN, and ZH documents maintain 1:1:1 heading tree and RFC 2119 parity with exact root blob SHA pointers."
     - "All local CI/governance validators and session_evidence.validate exit 0 on the final PR HEAD SHA."
 evidence:
@@ -59,15 +59,15 @@ session_evidence:
       - "#2914"
     implementing_ai_session: NOT_AVAILABLE
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-988/prompt-v1.md"
-    executed_prompt_sha256: "c577848fc3634424d8a74fb925b58106e9ab717d09042f8e392179c158c99307"
-    executed_prompt_bytes: 592
+    executed_prompt_sha256: "d356b13f69a790dd055de47188c941d65fcffdc6639388e00d36c0af12e9d175"
+    executed_prompt_bytes: 616
     executed_prompt_provenance: VERIFIED
     session_reference_status: NOT_RECORDED
     session_evidence_ref: "14-ai-development/work-items/AID-2027-988/session-evidence.md"
 prompt_file: "14-ai-development/work-items/AID-2027-988/prompt-v1.md"
-prompt_sha256: "c577848fc3634424d8a74fb925b58106e9ab717d09042f8e392179c158c99307"
-prompt_bytes: 592
-prompt_file_blob_sha: "eee29e8175b1bdfe94552ec5e1c3ec6651bacbe6"
+prompt_sha256: "d356b13f69a790dd055de47188c941d65fcffdc6639388e00d36c0af12e9d175"
+prompt_bytes: 616
+prompt_file_blob_sha: "926a158b8a1afd0db597027b7363c7ae4f79c075"
 prompt_file_commit_sha: null
 prompt_commit_trace_initial_registration: true
 prompt_status: EXECUTED
