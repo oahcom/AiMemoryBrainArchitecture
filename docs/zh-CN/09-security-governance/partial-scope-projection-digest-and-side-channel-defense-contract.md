@@ -51,7 +51,7 @@ document_metadata:
 # Partial-Scope 投影域分离摘要、无状态 AEAD 游标与抗侧信道防御契约（SEC14-04）
 
 - 源规范：[规范性原文](../../../09-security-governance/partial-scope-projection-digest-and-side-channel-defense-contract.md)
-- 源版本: 094303c1b97474a9dd0f4273d6370b6e925a735a
+- 源版本: bebeb43990f3dec3abce515551d3fafb61f8a274
 
 ## 1. 范围、锚定基线与非目标
 
@@ -86,7 +86,7 @@ projection_digest = "sha256:" || hex(SHA256("aimba:scoped-proj:v1\n" || JCS(auth
 | 状态 | 进入前置条件 | 规范性状态迁移 | Fail-Closed 退出 |
 |---|---|---|---|
 | `UNVALIDATED` | 原始请求与主体上下文 | 计算 `AuthoritativePrincipalScopes ∩ RequestedScopeSelector` | `REJECTED_UNIFORM_404` |
-| `SCOPE_INTERSECTED` | 已验证 `effective_scope` 与游标 AAD | 拒绝非法/重放游标；否则下推预过滤 | `REJECTED_CURSOR_INVALID` |
+| `SCOPE_INTERSECTED` | 已验证 `effective_scope` 与游标 AAD | 拒绝遭篡改、过期或跨主体/跨作用域重放游标（启用有界消费状态时亦拒绝同主体重放游标）；否则下推预过滤 | `REJECTED_CURSOR_INVALID` |
 | `PRE_FILTERED` | 已授权子集就绪 | 非尾页填满 `page_size`；仅在预过滤后执行预算截断 | `REJECTED_UNIFORM_404` |
 | `CANONICALIZED` | 引用已裁剪排序且生成 `JCS(authorized_subset)` | 计算域分离 `projection_digest` | `REJECTED_UNIFORM_404` |
 | `ENVELOPE_EMITTED` | 通过禁出字段扫描且 `is_canonical: false` | 发射统一信封或 `items: []` | `REJECTED_UNIFORM_404` |
@@ -98,7 +98,7 @@ projection_digest = "sha256:" || hex(SHA256("aimba:scoped-proj:v1\n" || JCS(auth
 | `GATE-SEC-PROJ-01` | 禁出字段静态/动态扫描 | 零出现 `memory_version_id`、`content_digest`、`total_count`、`filtered_count`、`redacted_count`、`hidden_ref_count`；且 `is_canonical === false`。 |
 | `GATE-SEC-PROJ-02` | 摘要不可区分性 | 修改不可见作用域字段或不可见 `provenance_refs` 后，低权限主体的 `projection_digest` 保持比特级不变。 |
 | `GATE-SEC-PROJ-03` | 满页不变量 | 在含 90% 不可见记录的数据集上分页查询，全部非尾页满足 `len(items) == page_size` 且无计数泄露。 |
-| `GATE-SEC-PROJ-04` | AEAD 游标防篡改与防跨主体重放 | 跨主体重放或翻转 1 bit 密文/AAD 时 100% 拒绝，且返回完全一致的无差异错误。 |
+| `GATE-SEC-PROJ-04` | AEAD 游标防篡改与跨主体/跨作用域重放防御 | 跨主体/跨作用域重放、过期游标/密钥纪元或翻转 1 bit 密文/AAD 时 100% 拒绝，且返回完全一致的无差异错误（启用有界消费状态时同步验证同主体防重放）。 |
 | `GATE-SEC-PROJ-05` | 存在性、时序与 MIA 量化边界 | `404`/空集形状完全一致；DudeCT Welch's `|t| < 4.5`；BudgetLeak MIA ROC AUC `<= 0.52`。 |
 | `GATE-SEC-PROJ-06` | 双语规范对等 | `docs/en` 与 `docs/zh-CN` 在摘要公式、AAD 元组、禁出字段与统计阈值上 100% 一致（`I-23`/`I-24`）。 |
 

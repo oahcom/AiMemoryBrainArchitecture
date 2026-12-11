@@ -36,7 +36,7 @@ evidence:
 documentation:
   - path: "09-security-governance/partial-scope-projection-digest-and-side-channel-defense-contract.md"
     relationship: design
-    blob_sha: "094303c1b97474a9dd0f4273d6370b6e925a735a"
+    blob_sha: "bebeb43990f3dec3abce515551d3fafb61f8a274"
   - path: "docs/en/09-security-governance/partial-scope-projection-digest-and-side-channel-defense-contract.md"
     relationship: reference
   - path: "docs/zh-CN/09-security-governance/partial-scope-projection-digest-and-side-channel-defense-contract.md"

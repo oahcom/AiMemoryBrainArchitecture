@@ -51,7 +51,7 @@ document_metadata:
 # Partial-Scope Projection Digest, Stateless AEAD Cursor, and Side-Channel Defense Contract (SEC14-04)
 
 - Source: [Normative source specification](../../../09-security-governance/partial-scope-projection-digest-and-side-channel-defense-contract.md)
-- Source revision: 094303c1b97474a9dd0f4273d6370b6e925a735a
+- Source revision: bebeb43990f3dec3abce515551d3fafb61f8a274
 
 ## 1. Scope, Anchors, and Non-Goals
 
@@ -86,7 +86,7 @@ Single-object unauthorized reads and non-existent object reads MUST return an id
 | State | Entry Precondition | Normative Transition | Fail-Closed Exit |
 |---|---|---|---|
 | `UNVALIDATED` | Raw request + principal context | Intersect `AuthoritativePrincipalScopes ∩ RequestedScopeSelector` | `REJECTED_UNIFORM_404` |
-| `SCOPE_INTERSECTED` | Verified `effective_scope` + cursor AAD check | Reject invalid/replayed cursor; else push down pre-filter | `REJECTED_CURSOR_INVALID` |
+| `SCOPE_INTERSECTED` | Verified `effective_scope` + cursor AAD check | Reject tampered, expired, or cross-principal/cross-scope replayed cursor (and same-principal replayed cursor when bounded consumption state is enabled); else push down pre-filter | `REJECTED_CURSOR_INVALID` |
 | `PRE_FILTERED` | Authorized subset ready | Fill `page_size` (non-terminal); apply budget strictly post-filter | `REJECTED_UNIFORM_404` |
 | `CANONICALIZED` | Pruned + sorted refs, `JCS(authorized_subset)` | Compute domain-separated `projection_digest` | `REJECTED_UNIFORM_404` |
 | `ENVELOPE_EMITTED` | Forbidden-field scrub passed, `is_canonical: false` | Emit uniform envelope or `items: []` | `REJECTED_UNIFORM_404` |
@@ -98,7 +98,7 @@ Single-object unauthorized reads and non-existent object reads MUST return an id
 | `GATE-SEC-PROJ-01` | Forbidden-field static/dynamic scan | Zero occurrences of `memory_version_id`, `content_digest`, `total_count`, `filtered_count`, `redacted_count`, `hidden_ref_count`; `is_canonical === false`. |
 | `GATE-SEC-PROJ-02` | Digest indistinguishability | Mutating hidden-Scope fields or hidden `provenance_refs` keeps low-privilege `projection_digest` bit-for-bit identical. |
 | `GATE-SEC-PROJ-03` | Full-page invariant | On a dataset with 90% hidden records, all non-terminal pages satisfy `len(items) == page_size` with zero count leak. |
-| `GATE-SEC-PROJ-04` | AEAD cursor tamper/replay defense | Cross-principal replay or 1-bit ciphertext/AAD mutation is 100% rejected with identical non-differentiating error. |
+| `GATE-SEC-PROJ-04` | AEAD cursor tamper & cross-principal/scope replay defense | Cross-principal/cross-scope replay, expired cursor/epoch, or 1-bit ciphertext/AAD mutation is 100% rejected with identical non-differentiating error (strict same-principal anti-replay verified when bounded consumption state is enabled). |
 | `GATE-SEC-PROJ-05` | Existence, timing, and MIA bounds | Identical `404`/empty-list shape; DudeCT Welch's `|t| < 4.5`; BudgetLeak MIA ROC AUC `<= 0.52`. |
 | `GATE-SEC-PROJ-06` | Bilingual normative parity | `docs/en` and `docs/zh-CN` match 100% on digest formula, AAD tuple, forbidden fields, and thresholds (`I-23`/`I-24`). |
 

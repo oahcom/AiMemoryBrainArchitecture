@@ -53,7 +53,7 @@ document_metadata:
 ## Authoring Scope and Verification Notes
 - Delivered 6 exclusive new files under `09-security-governance/`, `docs/en/09-security-governance/`, `docs/zh-CN/09-security-governance/`, and `14-ai-development/work-items/AID-2027-158/`.
 - Zero edits to `crates/**`, `14-ai-development/work-items/INDEX.md`, or any existing baseline specification.
-- Root blob SHA pinned in EN and ZH-CN mirrors: `094303c1b97474a9dd0f4273d6370b6e925a735a`.
+- Root blob SHA pinned in EN and ZH-CN mirrors: `bebeb43990f3dec3abce515551d3fafb61f8a274`.
 
 ## Session role / use case
 Primary authoring and governance convergence session for Issue #3407 (SEC14-04, AID-2027-158).
