@@ -193,6 +193,9 @@ ALLOWED_DATA_PATHS = frozenset({
     # AID-2026-514: admit the base-health exemption data consumed only by
     # check_base_branch_health.py. Exact path; no directory-wide YAML allowance.
     "scripts/ci/config/base-health-allowlist.yaml",
+    # Issue #3334 (SEC12-06 / AID-2027-1023): offline cryptographic trust-root
+    # signer registry JSON consumed by check_approval_dsse.py. Exact path only.
+    "trusted-roots/approval-signers.json",
 })
 
 # AID-2026-345: admit only the carrier data file required by this work item.

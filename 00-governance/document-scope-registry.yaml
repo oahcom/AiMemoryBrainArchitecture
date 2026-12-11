@@ -377,3 +377,8 @@ excluded:
     kind: not-documentation
     reason: "Developer tooling source, same as scripts."
     reason_zh: "开发者工具源码，同 scripts。"
+
+  trusted-roots:
+    kind: not-documentation
+    reason: "Offline cryptographic trust-root signer registry JSON consumed by CI DSSE/Sigstore verification gates; governance rules themselves live in 09-security-governance."
+    reason_zh: "供 CI DSSE/Sigstore 验签门禁消费的离线密码学信任根签名者注册表 JSON；治理规则本身位于 09-security-governance。"
