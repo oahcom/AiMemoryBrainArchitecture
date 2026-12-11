@@ -1,3 +1,53 @@
+---
+document_metadata:
+  steward: "Architecture Governance"
+  domain: memory-compiler
+  role: design-specification
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: null
+      decision_date: null
+      approved_version:
+        scheme: content-hash
+        value: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference: []
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: null
+      last_verification_note: "Language mirror updated under Issue #477 (PR #3972): repaired stale §9 dependency/test claims to match live crates/memory-compiler/Cargo.toml and added GOV-DOC-002 frontmatter. No separate root file exists under 04-memory-compiler/ at this PR base; independent semantic review and CI remain pending."
+    usage_status: Active
+    modification_status: Modified
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: Non-Canonical
+    canonical_scope: "Memory Compiler Stage Contract (bilingual mirror)"
+    canonical_scope_id: "memory-compiler/compiler-stage-contract"
+    canonical_scope_keywords:
+      - memory-compiler
+      - compiler-stage
+      - contract
+    canonical_conflict_status: None
+    canonical_conflict_resolution: null
+    normative_status: Informative
+  bilingual_counterpart:
+    source: NO_AUTHORITATIVE_SOURCE
+    source_absence_reason: "No separate root file exists at 04-memory-compiler/compiler-stage-contract.md on this PR base; per DM-12 this bilingual mirror pair is recorded as a closed source-less group linked to its language counterpart."
+    en: null
+    zh-CN: "docs/zh-CN/04-memory-compiler/compiler-stage-contract.md"
+---
+
 <!-- Target: docs/en/04-memory-compiler/compiler-stage-contract.md | Insert: new standalone compiler-stage contract; no modification to existing contracts. -->
 
 # Memory Compiler Stage Contract

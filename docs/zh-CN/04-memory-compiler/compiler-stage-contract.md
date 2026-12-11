@@ -1,3 +1,53 @@
+---
+document_metadata:
+  steward: "Architecture Governance"
+  domain: memory-compiler
+  role: design-specification
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: null
+      decision_date: null
+      approved_version:
+        scheme: content-hash
+        value: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference: []
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: null
+      last_verification_note: "语言镜像已按 Issue #477（PR #3972）更新：修正 §9 过时依赖与测试表述以对齐 crates/memory-compiler/Cargo.toml 实态并补齐 GOV-DOC-002 元数据。当前 PR 基线的 04-memory-compiler/ 根目录下无独立同名源文件；独立语义审查与 CI 仍待完成。"
+    usage_status: Active
+    modification_status: Modified
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: Non-Canonical
+    canonical_scope: "Memory Compiler Stage Contract (bilingual mirror)"
+    canonical_scope_id: "memory-compiler/compiler-stage-contract"
+    canonical_scope_keywords:
+      - memory-compiler
+      - compiler-stage
+      - contract
+    canonical_conflict_status: None
+    canonical_conflict_resolution: null
+    normative_status: Informative
+  bilingual_counterpart:
+    source: NO_AUTHORITATIVE_SOURCE
+    source_absence_reason: "No separate root file exists at 04-memory-compiler/compiler-stage-contract.md on this PR base; per DM-12 this bilingual mirror pair is recorded as a closed source-less group linked to its language counterpart."
+    en: "docs/en/04-memory-compiler/compiler-stage-contract.md"
+    zh-CN: null
+---
+
 <!-- 目标：docs/zh-CN/04-memory-compiler/compiler-stage-contract.md | 插入：新增独立 Compiler Stage 契约，不修改现有契约。 -->
 
 # Memory Compiler Stage 契约

@@ -1,0 +1,101 @@
+work_item_id: AID-2027-1067
+title: 'fix(bilingual): line-anchor BILINGUAL-MANIFEST: COMPLETE and repair stale compiler-stage-contract claims (#477)'
+class: GOV
+risk: UNASSESSED
+risk_rationale: 'Hardens bilingual gate declaration parsing, repairs stale §9 claims in docs/{en,zh-CN}/04-memory-compiler/compiler-stage-contract.md with GOV-DOC-002 metadata, and registers 1-to-1 Work Item AID-2027-1067 for PR #3972 (Issue #477); zero edits to crates/** or INDEX.md.'
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: 'Wave 2 Track A 1-to-1 Work Item registration for PR #3972 (Issue #477) targeting release/2026-12-12.'
+date: '2026-12-12'
+repository: oahcom/AiMemoryBrainArchitecture
+pull_request: 3972
+base_branch: release/2026-12-12
+base_commit_sha: c72d25639571977d978ce85e9683b10e2ee5b4bd
+scope:
+  objective: 'Deliver PR #3972 (Issue #477) with line-anchored BILINGUAL-MANIFEST: COMPLETE validation, repaired compiler-stage-contract §9 truth + GOV-DOC-002 metadata, and 1-to-1 Work Item AID-2027-1067 traceability.'
+  in_scope:
+    - .github/PULL_REQUEST_TEMPLATE.md
+    - 14-ai-development/PR-GOVERNANCE-001.md
+    - docs/en/04-memory-compiler/compiler-stage-contract.md
+    - docs/zh-CN/04-memory-compiler/compiler-stage-contract.md
+    - scripts/check_bilingual_docs.py
+    - scripts/test_check_bilingual_docs.py
+    - 14-ai-development/work-items/AID-2027-1067/manifest.yaml
+    - 14-ai-development/work-items/AID-2027-1067/prompt-v1.md
+    - 14-ai-development/work-items/AID-2027-1067/session-evidence.md
+  out_of_scope:
+    - Modifying crates/** or 14-ai-development/work-items/INDEX.md.
+    - Merging directly into main.
+  acceptance_criteria:
+    - 'AID-2027-1067 has a create-only A claim ref and origin/work-item-claims projection bound to PR #3972 and Issue #477.'
+    - All PR paths are explicitly declared in manifest.yaml and pass local validators with 0 PR-attributable violations.
+evidence:
+  record: 14-ai-development/work-items/AID-2027-1067/session-evidence.md
+  prompt: 14-ai-development/work-items/AID-2027-1067/prompt-v1.md
+  session: 14-ai-development/work-items/AID-2027-1067/session-evidence.md
+  implementation: NOT_APPLICABLE
+documentation:
+  - path: 14-ai-development/PR-GOVERNANCE-001.md
+    relationship: reference
+  - path: docs/en/04-memory-compiler/compiler-stage-contract.md
+    relationship: reference
+  - path: docs/zh-CN/04-memory-compiler/compiler-stage-contract.md
+    relationship: reference
+  - path: 14-ai-development/work-items/AID-2027-1067/manifest.yaml
+    relationship: evidence
+  - path: 14-ai-development/work-items/AID-2027-1067/prompt-v1.md
+    relationship: reference
+  - path: 14-ai-development/work-items/AID-2027-1067/session-evidence.md
+    relationship: evidence
+implementation:
+  status: IMPLEMENTED
+  summary: 'Line-anchors BILINGUAL-MANIFEST: COMPLETE with mandatory attribution, repairs stale §9 claims in docs/{en,zh-CN}/04-memory-compiler/compiler-stage-contract.md with GOV-DOC-002 metadata, and registers 1-to-1 Work Item AID-2027-1067.'
+  files_changed:
+    - .github/PULL_REQUEST_TEMPLATE.md
+    - 14-ai-development/PR-GOVERNANCE-001.md
+    - docs/en/04-memory-compiler/compiler-stage-contract.md
+    - docs/zh-CN/04-memory-compiler/compiler-stage-contract.md
+    - scripts/check_bilingual_docs.py
+    - scripts/test_check_bilingual_docs.py
+  tests:
+    - python3 -m unittest scripts/test_check_bilingual_docs.py
+    - python3 scripts/check_bilingual_docs.py
+    - python3 scripts/ci/check_test_reachability.py
+    - python3 scripts/ci/check_work_item_manifest_schema.py --tree HEAD --baseline 14-ai-development/reports/work-item-manifest-ac4-baseline.json
+    - python3 scripts/ci/check_work_item_documentation_links.py --tree HEAD
+    - python3 scripts/ci/check_work_item_placeholders.py
+    - python3 scripts/ci/check_repository_hygiene.py --base c72d25639571977d978ce85e9683b10e2ee5b4bd --head HEAD
+session_evidence:
+  - role: 'Worker session for PR #3972 (Issue #477) and AID-2027-1067 registration.'
+    issue_refs:
+      - '#477'
+    implementing_ai_session: NOT_AVAILABLE
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-1067/prompt-v1.md
+    executed_prompt_sha256: 15ae42bd5fcc2bf0fd44bce415cc922078aad393918975ee980bed61b53ee203
+    executed_prompt_bytes: 1234
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: 14-ai-development/work-items/AID-2027-1067/session-evidence.md
+prompt_file: 14-ai-development/work-items/AID-2027-1067/prompt-v1.md
+prompt_sha256: 15ae42bd5fcc2bf0fd44bce415cc922078aad393918975ee980bed61b53ee203
+prompt_bytes: 1234
+prompt_file_blob_sha: 084af1b3a7dd891e11ea21addbf4f30498a69824
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - 14-ai-development/work-items/AID-2027-1067/session-evidence.md
+    - 14-ai-development/work-items/AID-2027-1067/prompt-v1.md
+  blocker_reason: Independent cold-start reviews and Owner acceptance are pending for this HEAD.
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
