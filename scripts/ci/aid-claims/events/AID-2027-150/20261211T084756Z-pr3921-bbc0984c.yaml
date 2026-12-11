@@ -1,0 +1,12 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261211T084756Z-pr3921-bbc0984c
+work_item_id: AID-2027-150
+actor: oahcom
+created_at: '2026-12-11T08:47:56Z'
+reason: 'Rollup PR #3921 absorbs closed predecessor PR claim (Track CH27)'
+related_pr: 3921
+claim_ref_sha: 2e77cc82a254b7057fa96f706b004db8bdb82997
+issue_number: 3382
+source_branch: feat/sec13-02-06-federation-kms-i12-poisoning
+repository: oahcom/AiMemoryBrainArchitecture
