@@ -1,5 +1,5 @@
 work_item_id: AID-2027-083
-title: "PR #3212: Retire in-tree ledger bootstrap and solidify origin/work-item-claims (#2025)"
+title: "PR #3927 (rebuilt from #3212): Retire in-tree ledger bootstrap and solidify origin/work-item-claims (#2025)"
 class: GOV
 risk: R1
 risk_rationale: >-
@@ -16,7 +16,7 @@ attribution: "user-authorized operator (delegated by account owner)"
 date: "2026-12-09"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-11
-base_commit_sha: "b469602acc90fcf0d2a78b3ac8b3c7c5539f08e2"
+base_commit_sha: "3fe59d5f1497615d27bf487f44c187a13d528e49"
 prompt_file: "14-ai-development/work-items/AID-2027-083/prompt-v1.md"
 prompt_sha256: "816c273525b6323afedbd2d9af8b7e1e8c225be7f2b7faf778a7d5bc8d523ec2"
 prompt_bytes: 1046
@@ -35,11 +35,16 @@ scope:
     AID-2027-083 session evidence.
   in_scope:
     - "scripts/ci/check_work_item_uniqueness.py"
+    - "scripts/ci/in_tree_ledger_guard.py"
     - "scripts/ci/test_work_item_claims.py"
     - "scripts/ci/test_work_item_uniqueness.py"
+    - "14-ai-development/governance/OUT-OF-TREE-CLAIM-LEDGER-CUTOVER-POLICY.md"
+    - "14-ai-development/governance/OUT-OF-TREE-CLAIM-LEDGER-CUTOVER-POLICY.en.md"
     - "14-ai-development/work-items/AID-2027-083/manifest.yaml"
     - "14-ai-development/work-items/AID-2027-083/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-083/prompt-v2-pr3927.md"
     - "14-ai-development/work-items/AID-2027-083/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-083/session-evidence-pr3927.md"
   out_of_scope:
     - "crates/**"
     - "Branch protection rulesets or repository settings"
@@ -58,7 +63,11 @@ documentation:
     relationship: evidence
   - path: "14-ai-development/work-items/AID-2027-083/prompt-v1.md"
     relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-083/prompt-v2-pr3927.md"
+    relationship: reference
   - path: "14-ai-development/work-items/AID-2027-083/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-083/session-evidence-pr3927.md"
     relationship: evidence
   - path: "14-ai-development/governance/WORK-ITEM-ID-CLAIM-CONSISTENCY-PROTOCOL-v1.md"
     relationship: reference
@@ -79,32 +88,51 @@ session_evidence:
     executed_prompt_provenance: NOT_VERIFIED
     session_reference_status: RECORDED
     session_evidence_ref: "14-ai-development/work-items/AID-2027-083/session-evidence.md"
+  - role: implementation_authoring
+    issue_refs: []
+    implementing_ai_session: "gemini-agent/c_fdc46f9c41f39224"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-083/prompt-v2-pr3927.md"
+    executed_prompt_sha256: "46610abd73a24702eafa8b8d1edd89038eebf4cc801a3b8c375e56a30213dd42"
+    executed_prompt_bytes: 985
+    prompt_file_blob_sha: "df01677eeb63e40fffdb8d92424cf2c78b0356fa"
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-083/session-evidence-pr3927.md"
 
 implementation:
   status: IMPLEMENTED
   summary: >-
     Solidified origin/work-item-claims as the sole out-of-tree claim ledger,
     retired the unused in-tree ledger bootstrap path with fail-closed
-    diagnostics, updated unit tests, and registered AID-2027-083 evidence.
+    diagnostics via scripts/ci/in_tree_ledger_guard.py, added bilingual
+    cutover policy, updated unit tests, and registered dual-record
+    AID-2027-083 evidence for PR #3927.
   files_changed:
     - "scripts/ci/check_work_item_uniqueness.py"
+    - "scripts/ci/in_tree_ledger_guard.py"
     - "scripts/ci/test_work_item_claims.py"
     - "scripts/ci/test_work_item_uniqueness.py"
+    - "14-ai-development/governance/OUT-OF-TREE-CLAIM-LEDGER-CUTOVER-POLICY.md"
+    - "14-ai-development/governance/OUT-OF-TREE-CLAIM-LEDGER-CUTOVER-POLICY.en.md"
     - "14-ai-development/work-items/AID-2027-083/manifest.yaml"
     - "14-ai-development/work-items/AID-2027-083/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-083/prompt-v2-pr3927.md"
     - "14-ai-development/work-items/AID-2027-083/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-083/session-evidence-pr3927.md"
   tests:
-    - "Local governance validators: render_work_item_index.py --check, check_work_item_registry.py --tree HEAD, check_repository_hygiene.py, and scripts.governance.session_evidence.validate."
+    - "Local governance validators: render_work_item_index.py --check, check_work_item_registry.py --tree HEAD, check_repository_hygiene.py, check_bilingual_docs.py, check_pr_body_path_claims.py, scripts.governance.session_evidence.validate, and in_tree_ledger_guard / uniqueness unit tests."
 
 review:
   required: true
   status: PENDING
-  implementation_identity: "6b161711-fc50-83ec-8ed3-7d4c2155b9cc"
+  implementation_identity: "gemini-agent/c_fdc46f9c41f39224"
   reviewer_identity: Architecture Governance
   evidence_refs:
     - "14-ai-development/work-items/AID-2027-083/session-evidence.md"
     - "14-ai-development/work-items/AID-2027-083/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-083/session-evidence-pr3927.md"
+    - "14-ai-development/work-items/AID-2027-083/prompt-v2-pr3927.md"
   blocker_reason: null
   exception_ref: null
-  reviewed_base_sha: "fb4aa823bbce6942c8528cf34de1fa862ba0d0a9"
+  reviewed_base_sha: "3fe59d5f1497615d27bf487f44c187a13d528e49"
   reviewed_head_sha: null

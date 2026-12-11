@@ -84,3 +84,7 @@ implementing_ai_session: 6b161711-fc50-83ec-8ed3-7d4c2155b9cc
 ## Acceptance boundary
 
 Informative provenance record only. Does not constitute Owner approval, independent review, or merge authorization.
+
+## PR #3927 Continuation Reference
+
+Historical PR `#3212` records above are preserved verbatim. The rebuilt continuation on `release/2026-12-11` (PR `#3927`, branch `chore/issue-2025-retire-in-tree-ledger-bootstrap-v2`, base SHA `3fe59d5f1497615d27bf487f44c187a13d528e49`) is documented in `14-ai-development/work-items/AID-2027-083/session-evidence-pr3927.md` and `manifest.yaml` (`session_evidence[1]`).
