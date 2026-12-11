@@ -48,11 +48,11 @@ document_metadata:
 
 ## Work item
 
-AID-2027-999 — fix(gov-doc-002): remediate phase-1-event-store-contract DM-02/DM-12 metadata and add fail-closed DM-14 remediation guard (PR `#3930`, Issue `#3120`, targeting `release/2026-12-11`).
+AID-2027-999 — fix(gov-doc-002): remediate phase-1-event-store-contract DM-02/DM-12 metadata and add fail-closed DM-14 remediation guard (PR `#3930`, Issue `#3120`, targeting `release/2026-12-12`).
 
 ## Session role / use case
 
-AI-assisted narrow fail-closed `DM-14` historical-archive metadata remediation guard (`is_historical_archive_metadata_remediation` in `scripts/historical_archive_dm_remediation.py`, wired into `scripts/doc_mgmt_archive.py`) with 8 TDD unit tests in `scripts/test_historical_archive_dm14_remediation.py` (wired into `.github/workflows/document-management.yml`), frontmatter remediation of `04-memory-compiler/phase-1-event-store-contract*.md` and their 4 `docs/en/` and `docs/zh-CN/` mirrors with byte-identical root normative bodies, `APR-2026-0044..0047`, and stale `Approved` -> `Under-Review` retirements with synchronized `Source revision` pointers across 47 changed files against `release/2026-12-11` base SHA `5a90c237461a029f376342a98040eaf6b5ee104d`. Does not claim independent review, Owner ratification, or `AIMBA_REVIEW_EVIDENCE`.
+AI-assisted narrow fail-closed `DM-14` historical-archive metadata remediation guard (`is_historical_archive_metadata_remediation` in `scripts/historical_archive_dm_remediation.py`, wired into `scripts/doc_mgmt_archive.py`) with 12 TDD unit tests in `scripts/test_historical_archive_dm14_remediation.py` (wired into `.github/workflows/document-management.yml`), frontmatter remediation of `04-memory-compiler/phase-1-event-store-contract*.md` and their 4 `docs/en/` and `docs/zh-CN/` mirrors with byte-identical root normative bodies, `APR-2026-0044..0047`, and stale `Approved` -> `Under-Review` retirements with synchronized `Source revision` pointers across 47 changed files against `release/2026-12-12` base SHA `6404a74845efdd87206e45c1b2ee5f7af72f5c15`. Does not claim independent review, Owner ratification, or `AIMBA_REVIEW_EVIDENCE`.
 
 ## Session identity
 
@@ -69,14 +69,14 @@ The exact task prompt snapshot is archived verbatim in `14-ai-development/work-i
 
 - Claimed `AID-2027-999` atomically via `scripts/ci/claim_work_item.py` bound directly to PR `#3930`.
 - Added `is_historical_archive_metadata_remediation()` in `scripts/historical_archive_dm_remediation.py` (wired into `scripts/doc_mgmt_archive.py`) enforcing Git tree-mode equality, byte-identical Markdown body, pre-existing `DM-02`/`DM-12` baseline error, and zero residual metadata errors.
-- Added 8-case TDD test suite `scripts/test_historical_archive_dm14_remediation.py` (1 positive + 7 negative fail-closed cases, including Git tree-mode mismatch) and wired it into `.github/workflows/document-management.yml`.
+- Added 12-case TDD test suite `scripts/test_historical_archive_dm14_remediation.py` (1 positive + 11 negative fail-closed cases, including Git tree-mode mismatch) and wired it into `.github/workflows/document-management.yml`.
 - Fixed all 9 pre-existing `DM-02`/`DM-12` errors on `04-memory-compiler/phase-1-event-store-contract.md` and `04-memory-compiler/phase-1-event-store-contract-zh-CN.md` (0 body byte changes) and added compliant `document_metadata` + exact 40-char Root blob SHA `Source revision:` pointers to all 4 `docs/en/` and `docs/zh-CN/` mirrors.
 - Recorded `APR-2026-0044..0047` and retired stale machine-stamped `Approved` statuses to `Under-Review` with synchronized `Source revision` pointers.
 - Preserved strict scope boundaries: 0 changes to `crates/**`, `main`, `scripts/ci/check_work_item_*.py`, or `14-ai-development/work-items/INDEX.md`.
 
 ## Verification boundary
 
-This Work Item covers all 47 changed files of PR `#3930` against `release/2026-12-11` base SHA `5a90c237461a029f376342a98040eaf6b5ee104d`.
+This Work Item covers all 47 changed files of PR `#3930` against `release/2026-12-12` base SHA `6404a74845efdd87206e45c1b2ee5f7af72f5c15`.
 
 ## Acceptance and authority
 

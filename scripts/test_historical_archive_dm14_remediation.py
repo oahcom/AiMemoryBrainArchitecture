@@ -27,6 +27,7 @@ def run_historical_archive_dm14_remediation(
         en_ref: str = "docs/en/04-memory-compiler/phase-1-sample.md",
         zh_ref: str = "docs/zh-CN/04-memory-compiler/phase-1-sample.md",
         source_ref: str = "null",
+        mirrors_yaml: str = "[]",
         steward: str = "Architecture Governance",
         decision_status: str = "Draft",
         normative_status: str = "Normative",
@@ -76,7 +77,7 @@ def run_historical_archive_dm14_remediation(
             f"    source: {source_ref}\n"
             f'    en: "{en_ref}"\n'
             f'    zh-CN: "{zh_ref}"\n'
-            "    mirrors: []\n"
+            f"    mirrors: {mirrors_yaml}\n"
             "---\n"
             f"{body}"
         )
@@ -206,6 +207,46 @@ def run_historical_archive_dm14_remediation(
         "DM14-P2c file-mode change during metadata remediation fails closed",
         any("DM-14 historical-archive content is frozen" in e for e in mode_tamper_errors),
         f"  errors: {mode_tamper_errors}",
+    )
+
+    valid_zh_tamper_errors = _run_case(
+        _make_doc(en_ref="04-memory-compiler/phase-1-sample.md"),
+        _make_doc(zh_ref="docs/zh-CN/04-memory-compiler/phase-1-tampered.md"),
+    )
+    record(
+        "DM14-P2c repairing invalid en while tampering valid zh-CN fails closed",
+        any("DM-14 historical-archive content is frozen" in e for e in valid_zh_tamper_errors),
+        f"  errors: {valid_zh_tamper_errors}",
+    )
+
+    valid_en_tamper_errors = _run_case(
+        _make_doc(zh_ref="04-memory-compiler/phase-1-sample-zh-CN.md"),
+        _make_doc(en_ref="docs/en/04-memory-compiler/phase-1-tampered.md"),
+    )
+    record(
+        "DM14-P2c repairing invalid zh-CN while tampering valid en fails closed",
+        any("DM-14 historical-archive content is frozen" in e for e in valid_en_tamper_errors),
+        f"  errors: {valid_en_tamper_errors}",
+    )
+
+    valid_mirrors_tamper_errors = _run_case(
+        _make_doc(en_ref="04-memory-compiler/phase-1-sample.md"),
+        _make_doc(mirrors_yaml='["docs/en/04-memory-compiler/phase-1-extra.md"]'),
+    )
+    record(
+        "DM14-P2c repairing invalid en while tampering valid mirrors fails closed",
+        any("DM-14 historical-archive content is frozen" in e for e in valid_mirrors_tamper_errors),
+        f"  errors: {valid_mirrors_tamper_errors}",
+    )
+
+    valid_source_tamper_errors = _run_case(
+        _make_doc(en_ref="04-memory-compiler/phase-1-sample.md", source_ref="null"),
+        _make_doc(source_ref='"NO_AUTHORITATIVE_SOURCE"'),
+    )
+    record(
+        "DM14-P2c repairing invalid en while tampering valid source fails closed",
+        any("DM-14 historical-archive content is frozen" in e for e in valid_source_tamper_errors),
+        f"  errors: {valid_source_tamper_errors}",
     )
 
 

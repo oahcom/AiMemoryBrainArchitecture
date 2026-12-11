@@ -76,60 +76,86 @@ def split_frontmatter_and_body(text: str) -> tuple[str, str] | None:
     return None
 
 
-def local_dm12_errors(rel: str, meta: dict) -> list[str]:
-    """Self-contained per-file DM-12 bilingual_counterpart shape checks."""
+def local_dm12_invalid_fields(rel: str, meta: dict) -> tuple[list[str], set[str]]:
+    """Self-contained per-file DM-12 bilingual_counterpart checks returning (errors, invalid_fields)."""
     node = meta.get("bilingual_counterpart")
     if not isinstance(node, dict):
-        return []
+        return ([], set())
     errors: list[str] = []
+    invalid_fields: set[str] = set()
     seen: set[str] = set()
     mirror_prefixes = ("docs/en/", "docs/zh-CN/")
+    is_mirror = rel.startswith(mirror_prefixes)
     for field, expected_prefix in (("en", "docs/en/"), ("zh-CN", "docs/zh-CN/")):
         val = node.get(field)
         if val is None:
             continue
         if not isinstance(val, str):
             errors.append(f"DM-12 {rel}: bilingual_counterpart.{field} must be a string")
+            invalid_fields.add(field)
             continue
         if val == rel:
             errors.append(f"DM-12 {rel}: bilingual_counterpart.{field} points to itself")
+            invalid_fields.add(field)
             continue
         if val in seen:
             errors.append(f"DM-12 {rel}: counterpart {val} is declared more than once")
+            invalid_fields.add(field)
             continue
         seen.add(val)
         if not val.startswith(expected_prefix):
             errors.append(
                 f"DM-12 {rel}: bilingual_counterpart.{field} must point under {expected_prefix}"
             )
+            invalid_fields.add(field)
     mirrors = node.get("mirrors")
     if mirrors is not None:
         if not isinstance(mirrors, list):
             errors.append(f"DM-12 {rel}: bilingual_counterpart.mirrors must be a list")
+            invalid_fields.add("mirrors")
         else:
             for item in mirrors:
                 if not isinstance(item, str):
                     errors.append(
                         f"DM-12 {rel}: bilingual_counterpart.mirrors entry must be a string"
                     )
+                    invalid_fields.add("mirrors")
                 elif item == rel:
                     errors.append(
                         f"DM-12 {rel}: bilingual_counterpart.mirrors points to itself"
                     )
+                    invalid_fields.add("mirrors")
                 elif item in seen:
                     errors.append(
                         f"DM-12 {rel}: counterpart {item} is declared more than once"
                     )
+                    invalid_fields.add("mirrors")
                 else:
                     seen.add(item)
                     if not item.startswith(mirror_prefixes):
                         errors.append(
                             f"DM-12 {rel}: bilingual_counterpart.mirrors entry must point under docs/en/ or docs/zh-CN/"
                         )
+                        invalid_fields.add("mirrors")
     source = node.get("source")
-    if isinstance(source, str) and source == rel:
-        errors.append(f"DM-12 {rel}: bilingual_counterpart.source points to itself")
-    return errors
+    if source is not None:
+        if not isinstance(source, str):
+            errors.append(f"DM-12 {rel}: bilingual_counterpart.source must be a string")
+            invalid_fields.add("source")
+        elif source == rel:
+            errors.append(f"DM-12 {rel}: bilingual_counterpart.source points to itself")
+            invalid_fields.add("source")
+        elif not is_mirror and source != "NO_AUTHORITATIVE_SOURCE":
+            errors.append(
+                f"DM-12 {rel}: non-mirror document must not declare bilingual_counterpart.source={source!r}"
+            )
+            invalid_fields.add("source")
+    return (errors, invalid_fields)
+
+
+def local_dm12_errors(rel: str, meta: dict) -> list[str]:
+    """Self-contained per-file DM-12 bilingual_counterpart shape checks."""
+    return local_dm12_invalid_fields(rel, meta)[0]
 
 
 def _git_tree_mode(
@@ -195,11 +221,22 @@ def is_historical_archive_metadata_remediation(
                     archival[canonical_key] = archival.pop(legacy_key)
                     remediated = True
 
-    if local_dm12_errors(rel, base_meta) and "bilingual_counterpart" in head_meta:
-        expected["bilingual_counterpart"] = copy.deepcopy(
-            head_meta["bilingual_counterpart"]
-        )
-        remediated = True
+    base_dm12_errors, invalid_dm12_fields = local_dm12_invalid_fields(rel, base_meta)
+    if (
+        base_dm12_errors
+        and invalid_dm12_fields
+        and isinstance(expected.get("bilingual_counterpart"), dict)
+        and isinstance(head_meta.get("bilingual_counterpart"), dict)
+    ):
+        exp_bc = expected["bilingual_counterpart"]
+        head_bc = head_meta["bilingual_counterpart"]
+        for field in invalid_dm12_fields:
+            if field in head_bc:
+                exp_bc[field] = copy.deepcopy(head_bc[field])
+                remediated = True
+            elif field in exp_bc:
+                exp_bc.pop(field)
+                remediated = True
 
     if not remediated:
         return False
