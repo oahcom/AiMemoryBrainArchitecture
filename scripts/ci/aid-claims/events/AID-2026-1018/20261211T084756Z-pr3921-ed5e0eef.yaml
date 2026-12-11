@@ -1,0 +1,12 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261211T084756Z-pr3921-ed5e0eef
+work_item_id: AID-2026-1018
+actor: oahcom
+created_at: '2026-12-11T08:47:56Z'
+reason: 'Rollup PR #3921 absorbs closed predecessor PR claim (Track CH27)'
+related_pr: 3921
+claim_ref_sha: 34f5523f7159a955a990a71292020e43fa235eb7
+issue_number: 3220
+source_branch: docs/09-security-3220-di-authority-proof-envelope
+repository: oahcom/AiMemoryBrainArchitecture
