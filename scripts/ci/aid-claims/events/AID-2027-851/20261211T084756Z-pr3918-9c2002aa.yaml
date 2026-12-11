@@ -1,0 +1,12 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261211T084756Z-pr3918-9c2002aa
+work_item_id: AID-2027-851
+actor: oahcom
+created_at: '2026-12-11T08:47:56Z'
+reason: 'Rollup PR #3918 absorbs closed predecessor PR claim (Track CH27)'
+related_pr: 3918
+claim_ref_sha: f28ce1d7facd47ef12704fd0385ae64ee5af5c84
+issue_number: null
+source_branch: docs/issue-3604-sr23-05-canonical-read-snapshot-suppression-contract
+repository: oahcom/AiMemoryBrainArchitecture
