@@ -36,14 +36,14 @@ evidence:
   record: 14-ai-development/work-items/AID-2027-425/session-evidence.md
   session: 14-ai-development/work-items/AID-2027-425/session-evidence.md
 documentation:
-  - blob_sha: 0bcc72eca85c3bbaba0721fd2e7ba7321dcda9f4
+  - blob_sha: 5e5119e8b301d24569f9a75bbfad6bd6ccbe6e30
     path: 01-system-architecture/data-flows-sync-tombstone-isolation-addendum.md
     relationship: design
   - path: docs/en/01-system-architecture/data-flows-sync-tombstone-isolation-addendum.md
     relationship: design
   - path: docs/zh-CN/01-system-architecture/data-flows-sync-tombstone-isolation-addendum.md
     relationship: design
-  - blob_sha: 0e57d7a290f605513e9702b2343913f5d442f47b
+  - blob_sha: 53db9e63605e8a0dedd41bd32dc323fa0de453c2
     path: 03-memory-brain/memory-lifecycle-state-and-suppression-addendum.md
     relationship: design
   - path: docs/en/03-memory-brain/memory-lifecycle-state-and-suppression-addendum.md

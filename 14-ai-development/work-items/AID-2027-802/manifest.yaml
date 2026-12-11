@@ -36,7 +36,7 @@ evidence:
   implementation: NOT_APPLICABLE
 documentation:
   - path: 01-system-architecture/agent-memory-workload-corpus-and-adjudication-methodology-contract.md
-    blob_sha: "50b9dda6c9455c69afd7e7c9756cee873480a012"
+    blob_sha: "7a456d57068a22cb1782fc3b978054caadaba22a"
     relationship: design
   - path: docs/en/01-system-architecture/agent-memory-workload-corpus-and-adjudication-methodology-contract.md
     relationship: reference

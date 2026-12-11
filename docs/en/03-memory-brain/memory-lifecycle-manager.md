@@ -52,7 +52,7 @@ document_metadata:
 - Document ID: D-LIFECYCLE-001
 - Version: 1.0
 - Source branch: session-d-memory-brain-2026-11-16
-- Source revision: 62d30dc176184af2f0da94d9c80eb467aaecf12e
+- Source revision: 1acc792a6d4aa7daa61df0936b4be7ed254b4215
 - Source branch head audited: 6b654d5cffaeb71b01f2b0750daa0abc14eb64b3
 - Source: [03-memory-brain/memory-lifecycle-manager.md](../../../03-memory-brain/memory-lifecycle-manager.md); this English file and the Chinese counterpart are mirrors.
 - Chinese counterpart: [Memory Lifecycle Manager](../../zh-CN/03-memory-brain/memory-lifecycle-manager.md)

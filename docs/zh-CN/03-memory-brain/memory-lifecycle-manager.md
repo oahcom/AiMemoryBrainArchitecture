@@ -52,7 +52,7 @@ document_metadata:
 - 文档 ID：D-LIFECYCLE-001
 - 版本：1.0
 - 源分支：session-d-memory-brain-2026-11-16
-- 源文件版本：62d30dc176184af2f0da94d9c80eb467aaecf12e
+- 源文件版本：1acc792a6d4aa7daa61df0936b4be7ed254b4215
 - 审查时源分支 HEAD：6b654d5cffaeb71b01f2b0750daa0abc14eb64b3
 - 源规范：[03-memory-brain/memory-lifecycle-manager.md](../../../03-memory-brain/memory-lifecycle-manager.md)；本文件和英文文件均为镜像。
 - 对应英文：[Memory Lifecycle Manager](../../en/03-memory-brain/memory-lifecycle-manager.md)
