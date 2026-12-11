@@ -49,10 +49,14 @@ implementing_ai_session: NOT_AVAILABLE
 Neither the original PR branch nor this backfill runtime exposed a verified ChatGPT conversation UUID for PR #3606; no unrelated session UUID is substituted.
 
 ## Actual AI input
-The exact pre-governance backfill task prompt is archived verbatim in `14-ai-development/work-items/AID-2027-559/prompt-v1.md` (SHA-256 `94444bf8f9eab1d9d27281294275e5069e89533286a099c742a698ff42e7ae88`, 1335 bytes).
+The exact initial pre-governance backfill task prompt (executed on `2026-12-10` when `release/2026-12-10` was the active release branch and `Closes #3440` was requested) is archived verbatim in `14-ai-development/work-items/AID-2027-559/prompt-v1.md` (SHA-256 `94444bf8f9eab1d9d27281294275e5069e89533286a099c742a698ff42e7ae88`, 1335 bytes).
+
+## Provenance & Release-Branch Alignment Note
+- `prompt-v1.md` is preserved verbatim without modification as the immutable historical registration prompt from `2026-12-10` (explaining its `release/2026-12-10` and `Closes #3440` wording, as well as the `2026-12-10` `PR_BOUND` claim event).
+- On `2026-12-11`, PR `#3606` was rebased onto the active daily release branch `origin/release/2026-12-11` (`1f8951c616543f016acb9291eaf81462b4ef7876`), aligned to `Refs #3440` in the PR body per release-train non-closing policy until final acceptance, and updated in §2.1 & `GATE-SR-WMK-02` to specify the `Owner D`-signed `CommittedNoOpCoverageCredential` verification contract (`f5dfe0d1f184e2f93bdf7a6fc25df47e1fddb027`).
 
 ## AI-visible output
-- Synced PR #3606 onto `origin/release/2026-12-11` (`1f8951c616543f016acb9291eaf81462b4ef7876`, `behind_by == 0`), pinning root spec blob `9129a36064fcb206834a16f8cff29556cfd42c52` across EN/ZH mirrors and `manifest.yaml`.
+- Synced PR #3606 onto `origin/release/2026-12-11` (`1f8951c616543f016acb9291eaf81462b4ef7876`, `behind_by == 0`), pinning root spec blob `f5dfe0d1f184e2f93bdf7a6fc25df47e1fddb027` across EN/ZH mirrors and `manifest.yaml`.
 - Claimed `AID-2027-559` atomically (`refs/heads/aid-claims/AID-2027-559`, `PR_BOUND` event ref) with 0 changes to `crates/**`, `14-ai-development/work-items/INDEX.md`, or `main`.
 
 ## Verification boundary

@@ -50,7 +50,7 @@ document_metadata:
 # 索引水位线连续性（无空洞推进）、消费者合规矩阵与 RYW 围栏契约（`SR18-02`）
 
 - 源规范：[根级完整规范文档](../../../03-memory-brain/index-watermark-contiguity-and-consumer-conformance-contract.md)
-- 源版本：9129a36064fcb206834a16f8cff29556cfd42c52
+- 源版本：f5dfe0d1f184e2f93bdf7a6fc25df47e1fddb027
 - 英文对应：[Index Watermark Contiguity, Consumer Conformance Matrix, and RYW ForgetFence Contract](../../en/03-memory-brain/index-watermark-contiguity-and-consumer-conformance-contract.md)
 - 状态：`Under-Review` / `Unverified`（面向 Issue `#3440` / `SR18-02` 的 Stage-1 Pure-Arch 规范契约；补充 `03-memory-brain/commit-cursor-semantics.md` 并严格保留其 §2/§3/§4/§6/§7/§8 归属与类型化游标不变量，并与 `01-system-architecture/forget-fence-and-completion-contract.md` 的作用域 `ForgetFenceCursor` 谱系语义对齐，与 `#3411`、`#3374`、`#3254` 零重叠；严格绑定 `I-01`、`I-13`、`I-16`、`I-20`、`I-23`/`I-24` 与 `GOV-DOC-001`/`GOV-DOC-002`，**严禁**新增 `traceability-invariant`）。
 
@@ -80,6 +80,14 @@ document_metadata:
 
 若 `opened_at_ms + max_gap_wait_ms` 到期仍未通过上述任一合法路径闭环，`watermark_health` 必须（MUST）转入 `STALLED_GAP`（冻结 `highest_contiguous_cursor`），并从一致的权威快照游标叠加独占重放触发全量或区间 `REBUILDING`。
 
+### 2.1 `Owner D` 签发 `CommittedNoOpCoverageCredential` 验签契约
+
+任何用于关闭空洞的已提交 `NO_OP` 覆盖凭证必须（MUST）满足以下规范模式与 Fail-Closed 验签规则：
+- **规范签名载荷（Canonical Signed Payload）**：`{ schema_version: "sr18-02.committed_noop_credential.v1", issuer_id, key_id, consumer_id, authority_identity, epoch_or_incarnation, tenant_id, shard_id, gap_start_seq, gap_end_seq, issued_at_ms, signature_alg: "Ed25519", signature }`，其中 `gap_start_seq <= gap_end_seq` 且 `issuer_id` 必须（MUST）匹配 `partition.authority_identity` 对应的权威 `Owner D` 身份。
+- **规范签名原文字节表示**：域分离前缀 `b"AMBA-SR18-02-COMMITTED-NOOP-V1\x00"` 后接 `(schema_version, issuer_id, key_id, consumer_id, authority_identity, epoch_or_incarnation, tenant_id, shard_id, gap_start_seq, gap_end_seq, issued_at_ms, signature_alg)` 的确定性长度前缀 UTF-8 / 大端 `uint64` 编码（不含 `signature`）。
+- **受信任验签密钥权威与密钥生命周期**：`Owner F` 及任何验签消费者必须（MUST）仅从权威 `Owner I` / `Owner D` 密钥信任注册表解析 `(issuer_id, key_id)`（绝不得信任凭证内嵌的未鉴权公钥）。在计划密钥轮换期间，`Owner D` 可发布重叠生效的多个 `key_id`；任何已撤销、已过期、未知或签发方错误的 `key_id` 必须（MUST）立即对未应用凭证 Fail-Closed 验签失败。
+- **Fail-Closed 验签失败处置**：缺失字段、`ABORTED` 标记、错误 `issuer_id`、未知/已撤销/已过期 `key_id`、`Ed25519` 签名不匹配、载荷字段被篡改、跨分区元组失配或 `consumer_id` 不匹配均必须（MUST）以 `REJECTED_INVALID_NOOP_CREDENTIAL` Fail-Closed 拒收，保持 `highest_contiguous_cursor` 不变并维持空洞 `OPEN`（或超时转入 `STALLED_GAP`）。
+
 ## 3. E / F / G 下游消费者合规矩阵
 
 | 合规义务 | 面向 `Owner E`（生产/发件箱）、`Owner F`（`IndexWatermark` 权威）与 `Owner G`（投影/上下文消费）的规范要求 |
@@ -101,7 +109,7 @@ document_metadata:
 ## 5. 可证伪验收门禁（`GATE-SR-WMK-01`..`06`）
 
 1. **`GATE-SR-WMK-01`**：乱序注入 `seq=102, 103` 并延迟 `seq=101` 时，`highest_contiguous_cursor` 严格停留在 `100`，且 `in_flight_gaps` 记录 `[{ gap_start_seq: 101, gap_end_seq: 101, gap_state: OPEN }]`。
-2. **`GATE-SR-WMK-02`**：`seq=101` 超过 `max_gap_wait_ms` 未达时转入 `STALLED_GAP` 且水位绝不越过 `100`；针对 `seq=101` 注入 `ABORTED` 墓碑或未签名/跨分区/`consumer_id` 不匹配凭证时 100% Fail-Closed 拒收并保持 `highest_contiguous_cursor == 100`，仅在经验证的绑定到精确 `consumer_id` 与分区的 `Owner D` 已提交 `NO_OP` 覆盖凭证（`RESOLVED_COMMITTED_NO_OP`）或快照+重放 `REBUILDING` 完成后才允许推进。
+2. **`GATE-SR-WMK-02`**：`seq=101` 超过 `max_gap_wait_ms` 未达时转入 `STALLED_GAP` 且水位绝不越过 `100`；针对 `seq=101` 注入 `ABORTED` 墓碑、未签名凭证、伪造 `Ed25519` 签名、载荷篡改凭证、错误 `issuer_id`、已撤销/未知 `key_id`、跨分区元组失配或 `consumer_id` 不匹配凭证时 100% Fail-Closed 拒收（`REJECTED_INVALID_NOOP_CREDENTIAL`）并保持 `highest_contiguous_cursor == 100`，仅在经验证的绑定到精确 `consumer_id` 与分区的 `Owner D` 已提交 `NO_OP` 覆盖凭证（`RESOLVED_COMMITTED_NO_OP`）或快照+重放 `REBUILDING` 完成后才允许推进。
 3. **`GATE-SR-WMK-03`**：跨崩溃重启重放同一批次 `3x` 后，索引/投影状态、`acknowledged_forget_fences` 与 `highest_contiguous_cursor` 逐字节一致（`I-16`）。
 4. **`GATE-SR-WMK-04`**：同一分区存在两条并发活动围栏谱系 `L1 = (scope_A, op_1, gen=2, digest_1)` 与 `L2 = (scope_A, op_2, gen=1, digest_2)` 时，仅确认 `L2`（或 `L1` 滞后于 `gen=1`）会导致 `STRICT_RYW` 与 `BOUNDED_WAIT_OR_STALE_FLAG` 100% 返回 `REJECTED_FORGET_FENCE`；确认 `L1` 达到 `gen=2` 时保留 `L2` 不被覆盖，仅当全部活动谱系均满足精确 `(fence_scope_key, forget_operation_id, target_set_digest)` 对齐时方可放行读取；尝试在 `L1` 上回退 `fence_generation` 或提供不匹配的 `fence_scope_key` 时 100% Fail-Closed 拒收。
 5. **`GATE-SR-WMK-05`**：单个 `scope_key` 进入 `STALLED_GAP` 时，其他 `scope_key` 分区水位零停滞（`I-13`）。
