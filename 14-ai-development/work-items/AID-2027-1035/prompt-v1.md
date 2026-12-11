@@ -1,0 +1,4 @@
+Implement the Pure-Arch governance contract and executable read-only dual-authority claim reconciler for Issue #1759 (chore(governance): reconcile the ledger-only, ref-only and multi-AID claim records) targeting release/2026-12-12:
+1. Author bilingual normative contract across 14-ai-development/CLAIM-RECORD-RECONCILIATION-CONTRACT-001.{md,zh-CN.md} and docs/{en,zh-CN}/14-ai-development/CLAIM-RECORD-RECONCILIATION-CONTRACT-001.md covering all 6 exception slices, PR-to-AID cardinality enforcement, all 12 Owner adjudication questions, and resumable fail-closed migration protocol.
+2. Add scripts/ci/reconcile_claim_authorities.py and scripts/ci/test_reconcile_claim_authorities.py (< 1000L each) and wire into .github/workflows/pure-arch-guard.yml.
+3. Zero changes to crates/** or historical claim records.

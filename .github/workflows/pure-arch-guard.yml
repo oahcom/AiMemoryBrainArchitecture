@@ -42,3 +42,9 @@ jobs:
         env:
           PYTHONPATH: scripts/ci
         run: python3 -m unittest scripts/ci/test_pure_arch_guard.py -v
+      - name: Verify claim-record reconciliation contract and unit tests (#1759)
+        env:
+          PYTHONPATH: scripts/ci
+        run: |
+          python3 scripts/ci/reconcile_claim_authorities.py --verify-contract
+          python3 -m unittest scripts/ci/test_reconcile_claim_authorities.py -v

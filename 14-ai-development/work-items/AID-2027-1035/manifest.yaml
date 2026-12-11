@@ -1,0 +1,81 @@
+work_item_id: AID-2027-1035
+title: 'chore(governance): add dual-authority claim reconciler, cardinality gate, and bilingual contract (#1759)'
+class: CODE
+risk: UNASSESSED
+risk_rationale: 'Read-only dual-authority claim reconciler, PR-to-AID cardinality gate, and 4-file bilingual governance contract for Issue #1759; zero edits to crates/** or historical claim records.'
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: 'Batch-180 Work Item registration for Issue #1759 targeting release/2026-12-12.'
+date: '2026-12-12'
+repository: oahcom/AiMemoryBrainArchitecture
+issue: 1759
+base_branch: release/2026-12-12
+base_commit_sha: "f94672bc821368861de3e97bbacef293c9b67efd"
+prompt_file_blob_sha: "51cbb070ae7edab0b94eb340983cd911f02dd068"
+session_evidence:
+  - role: implementation
+    issue_refs:
+      - "#1759"
+    implementing_ai_session: "4e8c92a1-7b3d-4c1f-9a2e-6d5b8f1035a2"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-1035/prompt-v1.md"
+    executed_prompt_sha256: "7775ff858684c632b8e13f743e7957d379d72c6b8c9cbc37ecfea82b31b56b87"
+    executed_prompt_bytes: 810
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-1035/session-evidence.md"
+scope:
+  objective: 'Deliver read-only dual-authority claim reconciler, PR-to-AID cardinality enforcement, resumable fail-closed migration planner, and bilingual governance contract for Issue #1759.'
+  in_scope:
+    - 14-ai-development/CLAIM-RECORD-RECONCILIATION-CONTRACT-001.md
+    - 14-ai-development/CLAIM-RECORD-RECONCILIATION-CONTRACT-001.zh-CN.md
+    - docs/en/14-ai-development/CLAIM-RECORD-RECONCILIATION-CONTRACT-001.md
+    - docs/zh-CN/14-ai-development/CLAIM-RECORD-RECONCILIATION-CONTRACT-001.md
+    - scripts/ci/reconcile_claim_authorities.py
+    - scripts/ci/test_reconcile_claim_authorities.py
+    - .github/workflows/pure-arch-guard.yml
+    - 14-ai-development/work-items/AID-2027-1035/manifest.yaml
+    - 14-ai-development/work-items/AID-2027-1035/prompt-v1.md
+    - 14-ai-development/work-items/AID-2027-1035/session-evidence.md
+  out_of_scope:
+    - Modifying crates/**, benchmarks/**, or rewriting historical claim refs or ledger rows.
+  acceptance_criteria:
+    - 'reconcile_claim_authorities.py classifies all 6 exception slices and enforces 1:1 PR-to-AID cardinality fail-closed.'
+    - 'All 4 bilingual contract docs exist with full parity and all 12 Owner adjudication questions.'
+    - 'All local CI validators and unit tests pass RC=0.'
+evidence:
+  record: 14-ai-development/work-items/AID-2027-1035/session-evidence.md
+  prompt: 14-ai-development/work-items/AID-2027-1035/prompt-v1.md
+  session: 14-ai-development/work-items/AID-2027-1035/session-evidence.md
+  implementation: NOT_APPLICABLE
+documentation:
+  - path: 14-ai-development/CLAIM-RECORD-RECONCILIATION-CONTRACT-001.md
+    relationship: normative
+implementation:
+  status: IMPLEMENTED
+  summary: 'Added 4-file bilingual claim-record reconciliation contract, read-only dual-authority reconciler & PR-to-AID cardinality gate, and deterministic unit tests for Issue #1759.'
+  files_changed:
+    - 14-ai-development/CLAIM-RECORD-RECONCILIATION-CONTRACT-001.md
+    - 14-ai-development/CLAIM-RECORD-RECONCILIATION-CONTRACT-001.zh-CN.md
+    - docs/en/14-ai-development/CLAIM-RECORD-RECONCILIATION-CONTRACT-001.md
+    - docs/zh-CN/14-ai-development/CLAIM-RECORD-RECONCILIATION-CONTRACT-001.md
+    - scripts/ci/reconcile_claim_authorities.py
+    - scripts/ci/test_reconcile_claim_authorities.py
+    - .github/workflows/pure-arch-guard.yml
+  tests:
+    - python3 scripts/ci/reconcile_claim_authorities.py --verify-contract
+    - python3 -m unittest scripts/ci/test_reconcile_claim_authorities.py -v
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - 14-ai-development/work-items/AID-2027-1035/session-evidence.md
+    - 14-ai-development/work-items/AID-2027-1035/prompt-v1.md
+  blocker_reason: Independent cold-start reviews and Owner acceptance are not claimed by this Work Item.
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
