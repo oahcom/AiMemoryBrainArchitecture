@@ -3221,180 +3221,6 @@ def run_historical_archive_p2() -> None:
             _assert_frozen(label, fname, _commit_and_errors(base_doc, f"retire {fname}"))
 
 
-def run_historical_archive_dm14_remediation() -> None:
-    """DM14-P2c: surgical fail-closed historical-archive DM-02/DM-12 remediation."""
-    print("historical-archive DM-14 metadata remediation")
-    import check_document_management as gate
-
-    def _make_doc(
-        *,
-        archived_keys: str = "archival_reason: null\n      archival_reference: null",
-        en_ref: str = "docs/en/04-memory-compiler/phase-1-sample.md",
-        zh_ref: str = "docs/zh-CN/04-memory-compiler/phase-1-sample.md",
-        source_ref: str = "null",
-        steward: str = "Architecture Governance",
-        decision_status: str = "Draft",
-        normative_status: str = "Normative",
-        body: str = "\n# Phase 1 Sample\n\nNormative body.\n",
-    ) -> str:
-        return (
-            "---\n"
-            "document_metadata:\n"
-            f'  steward: "{steward}"\n'
-            '  domain: "memory-compiler"\n'
-            '  role: "normative-standard"\n'
-            "  lifecycle:\n"
-            "    approval:\n"
-            f'      decision_status: "{decision_status}"\n'
-            "      approver: null\n"
-            "      decision_date: null\n"
-            "      approved_version: null\n"
-            "      approval_scope:\n"
-            '        type: "Full-document"\n'
-            '      approval_applicability: "Not-Applicable-To-Current-Version"\n'
-            "      evidence_reference:\n"
-            '        - "Issue #3120"\n'
-            "      revocation: null\n"
-            "    evidence_verification:\n"
-            '      verification_status: "Unverified"\n'
-            "      last_verified_date: null\n"
-            '      last_verification_note: "Pending review."\n'
-            '    usage_status: "Active"\n'
-            '    modification_status: "Modified"\n'
-            "    supersession:\n"
-            "      supersedes: []\n"
-            "      supersession_reason: null\n"
-            "      effective_date: null\n"
-            "    archival:\n"
-            "      archived_date: null\n"
-            f"      {archived_keys}\n"
-            "  authority:\n"
-            '    canonical_status: "Non-Canonical"\n'
-            "    canonical_scope: null\n"
-            "    canonical_scope_id: null\n"
-            "    canonical_scope_keywords:\n"
-            '      - "phase-1-sample"\n'
-            '    canonical_conflict_status: "None"\n'
-            "    canonical_conflict_resolution: null\n"
-            f'    normative_status: "{normative_status}"\n'
-            "  bilingual_counterpart:\n"
-            f"    source: {source_ref}\n"
-            f'    en: "{en_ref}"\n'
-            f'    zh-CN: "{zh_ref}"\n'
-            "    mirrors: []\n"
-            "---\n"
-            f"{body}"
-        )
-
-    def _run_case(
-        initial_content: str,
-        updated_content: str,
-        *,
-        include_schema: bool = True,
-    ) -> list[str]:
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            if include_schema:
-                schema_dst = root / gate.SCHEMA_FILE
-                schema_dst.parent.mkdir(parents=True, exist_ok=True)
-                shutil.copyfile(
-                    Path(__file__).resolve().parent.parent / gate.SCHEMA_FILE,
-                    schema_dst,
-                )
-            target = root / "04-memory-compiler" / "phase-1-sample.md"
-            target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_text(initial_content, encoding="utf-8")
-            _git(root, "init", "-q")
-            _git(root, "config", "user.email", "test@example.com")
-            _git(root, "config", "user.name", "Test")
-            _git(root, "add", "-A")
-            _git(root, "commit", "-q", "-m", "base")
-            base = _git(root, "rev-parse", "HEAD")
-            target.write_text(updated_content, encoding="utf-8")
-            _git(root, "add", "-A")
-            _git(root, "commit", "-q", "-m", "update")
-            return gate.historical_archive_change_errors(root, base)
-
-    pos_errors = _run_case(
-        _make_doc(
-            archived_keys="archived_reason: null\n      archived_reference: null",
-            source_ref='"04-memory-compiler/phase-1-sample.md"',
-            en_ref="04-memory-compiler/phase-1-sample.md",
-            zh_ref="04-memory-compiler/phase-1-sample-zh-CN.md",
-        ),
-        _make_doc(),
-    )
-    record(
-        "DM14-P2c byte-identical body clearing legacy archival keys and DM-12 passes",
-        pos_errors == [],
-        f"  errors: {pos_errors}",
-    )
-
-    body_errors = _run_case(
-        _make_doc(archived_keys="archived_reason: null\n      archived_reference: null"),
-        _make_doc(body="\n# Phase 1 Sample\n\nNormative body!\n"),
-    )
-    record(
-        "DM14-P2c 1-byte body edit during remediation fails closed",
-        any("DM-14 historical-archive content is frozen" in e for e in body_errors),
-        f"  errors: {body_errors}",
-    )
-
-    clean_errors = _run_case(
-        _make_doc(),
-        _make_doc(steward="Other Steward"),
-    )
-    record(
-        "DM14-P2c already-clean historical doc metadata edit fails closed",
-        any("DM-14 historical-archive content is frozen" in e for e in clean_errors),
-        f"  errors: {clean_errors}",
-    )
-
-    residual_errors = _run_case(
-        _make_doc(
-            archived_keys="archived_reason: null\n      archived_reference: null",
-            en_ref="04-memory-compiler/phase-1-sample.md",
-        ),
-        _make_doc(en_ref="04-memory-compiler/phase-1-sample.md"),
-    )
-    record(
-        "DM14-P2c residual DM-12 violation after partial remediation fails closed",
-        any("DM-14 historical-archive content is frozen" in e for e in residual_errors),
-        f"  errors: {residual_errors}",
-    )
-
-    auth_tamper_errors = _run_case(
-        _make_doc(archived_keys="archived_reason: null\n      archived_reference: null"),
-        _make_doc(normative_status="Informative"),
-    )
-    record(
-        "DM14-P2c fixing DM-02 while tampering authority fails closed",
-        any("DM-14 historical-archive content is frozen" in e for e in auth_tamper_errors),
-        f"  errors: {auth_tamper_errors}",
-    )
-
-    approval_tamper_errors = _run_case(
-        _make_doc(archived_keys="archived_reason: null\n      archived_reference: null"),
-        _make_doc(decision_status="Under-Review"),
-    )
-    record(
-        "DM14-P2c fixing DM-02 while tampering lifecycle.approval fails closed",
-        any("DM-14 historical-archive content is frozen" in e for e in approval_tamper_errors),
-        f"  errors: {approval_tamper_errors}",
-    )
-
-    missing_schema_errors = _run_case(
-        _make_doc(archived_keys="archived_reason: null\n      archived_reference: null"),
-        _make_doc(),
-        include_schema=False,
-    )
-    record(
-        "DM14-P2c missing schema file fails closed",
-        any("DM-14 historical-archive content is frozen" in e for e in missing_schema_errors),
-        f"  errors: {missing_schema_errors}",
-    )
-
-
 def run_historical_archive_p3() -> None:
     """DM14-P3: an unsupported predicate version fails closed."""
     print("historical-archive predicate P3")
@@ -7000,6 +6826,7 @@ def run_evidence_exemptions() -> None:
 
 def main() -> int:
     print("check_document_management self-check")
+    from test_historical_archive_dm14_remediation import make_runner as _make_dm14_remediation_runner
     runners = (
         run_parser,
         run_fields,
@@ -7021,7 +6848,7 @@ def main() -> int:
         run_historical_archive_p2,
         run_historical_archive_p3,
         run_historical_archive_p4,
-        run_historical_archive_dm14_remediation,
+        _make_dm14_remediation_runner(record, _git),
         run_historical_archive_p5,
         run_historical_archive_p6,
         run_historical_archive_p7,
@@ -7061,10 +6888,7 @@ def main() -> int:
             runner()
         except Exception as exc:
             failure_name = f"{runner.__name__} section failure"
-            print(
-                f"[FAIL] {runner.__name__} raised "
-                f"{type(exc).__name__}: {exc}"
-            )
+            print(f"[FAIL] {runner.__name__} raised {type(exc).__name__}: {exc}")
             RESULTS.append(False)
             RESULTS_BY_NAME[failure_name] = False
 
@@ -7079,8 +6903,7 @@ def main() -> int:
         print("FAIL: no cases executed")
         return 1
     if UNEXPECTED_SKIPS:
-        print(f"FAIL: {len(UNEXPECTED_SKIPS)} unregistered skip(s): "
-              + "; ".join(UNEXPECTED_SKIPS))
+        print(f"FAIL: {len(UNEXPECTED_SKIPS)} unregistered skip(s): " + "; ".join(UNEXPECTED_SKIPS))
         return 1
     if total != EXPECTED_AGGREGATE:
         print(f"FAIL: expected {EXPECTED_AGGREGATE} executed and skipped "
