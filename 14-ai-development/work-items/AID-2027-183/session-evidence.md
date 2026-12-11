@@ -58,6 +58,7 @@ Independent 1-to-1 work-item backfill for PR #3387 (`Converge 4x3 preflight matr
 - Verified `python3 scripts/ci/check_work_item_documentation_links.py --tree HEAD` reports zero new violations.
 
 ## Accountable session identity
-implementing_ai_session: 6b19912c-175c-83ec-b98c-53556be98f7c
+implementing_ai_session: NOT_EXPOSED_BY_PLATFORM
+- Orchestrator worker reference: `gemini-amba-issue3201` (platform session ID not exposed in UUID/conv_/ses_ format; provenance backfill executed via `6b1b8c18-f090-83ec-b356-66f4117b5e39`; prior PR #3245 R2 review lineage was `6b19912c-175c-83ec-b98c-53556be98f7c`)
 - Accountable Owner / Acceptance Authority: `Architecture Governance` (Domain Steward: `Owner F (Memory Runtime)`)
 - Issue Reference: `#3201` (Part A)
