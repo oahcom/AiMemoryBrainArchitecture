@@ -47,6 +47,12 @@ document_metadata:
 
 # Session Evidence — AID-2027-1053 (Issue #3118 Closure)
 
+## Session role / use case
+
+AI-assisted pure-architecture documentation closure for Issue `#3118` (parent umbrella `#1867`) targeting `release/2026-12-12`, retiring the residual `OPEN-STORAGE-01 remains open` wording in `10-storage-consistency/storage-physical-consistency-contract.md` and its EN/ZH-CN mirrors, and registering Work Item `AID-2027-1053`. This record does not claim independent cold-start review, Owner ratification, or Tier 2 runtime conformance.
+
+## Work item metadata
+
 - **Work Item ID:** `AID-2027-1053`
 - **Related Issue(s):** `#3118`, `#1867`
 - **Target Base Branch:** `release/2026-12-12` (`6981b9e68e08f44008cd4b823d2a2f4e0d14cde4`)
@@ -54,10 +60,14 @@ document_metadata:
 - **Prompt Snapshot:** `14-ai-development/work-items/AID-2027-1053/prompt-v1.md`
   - `sha256`: `55f7ed9725dcb0e28a786bc8a0aa6c89866fc005dd3775adeb7924d1a61b17ec`
   - `bytes`: `1524`
-  - `git_blob_sha`: `3155a777e402e1052c0ff35f3de71f8e998e2bfe`
+  - `git_blob_sha`: `e5cb229bdd41e7818d176744382bfa647f01e548`
 - **Claim Authority Ref:** `refs/heads/aid-claims/AID-2027-1053`
 
-## Summary of Changes
+## Actual AI input
+
+The exact task prompt is archived verbatim in `14-ai-development/work-items/AID-2027-1053/prompt-v1.md` (`sha256: 55f7ed9725dcb0e28a786bc8a0aa6c89866fc005dd3775adeb7924d1a61b17ec`, `1524` bytes, Git blob SHA `e5cb229bdd41e7818d176744382bfa647f01e548`).
+
+## AI-visible output
 
 1. Replaced the residual `OPEN-STORAGE-01 remains open` declaration in `10-storage-consistency/storage-physical-consistency-contract.md` (line 116) and its bilingual mirrors (`docs/en/10-storage-consistency/storage-physical-consistency-contract.md` line 112, `docs/zh-CN/10-storage-consistency/storage-physical-consistency-contract.md` line 119) with a normative reference to the landed `10-storage-consistency/sqlite-durability-profile-v1-intent-lease-fencing-contract.md`.
 2. Updated the EN and ZH-CN mirror source revision pointers to `6e0c19db1b966c045426a30017695f5e8220941d`.
