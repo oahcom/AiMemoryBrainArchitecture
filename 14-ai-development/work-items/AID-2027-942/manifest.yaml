@@ -13,7 +13,7 @@ date: '2026-12-11'
 repository: oahcom/AiMemoryBrainArchitecture
 pull_request: 3935
 base_branch: release/2026-12-11
-base_commit_sha: "3fe59d5f1497615d27bf487f44c187a13d528e49"
+base_commit_sha: "5a90c237461a029f376342a98040eaf6b5ee104d"
 scope:
   objective: 'Deliver PR #3935 (docs(domain-model): remove residual SQLite coupling from domain-extension-boundary (PR #3841 P1-01)) with 1-to-1 Work Item AID-2027-942 traceability.'
   in_scope:
@@ -55,13 +55,13 @@ implementation:
     - docs/en/02-domain-model/domain-extension-boundary.md
     - docs/zh-CN/02-domain-model/domain-extension-boundary.md
   tests:
-    - python3 scripts/ci/check_repository_hygiene.py --base 3fe59d5f1497615d27bf487f44c187a13d528e49 --head HEAD
-    - python3 scripts/ci/check_pr_body_path_claims.py --base 3fe59d5f1497615d27bf487f44c187a13d528e49 --head HEAD
+    - python3 scripts/ci/check_repository_hygiene.py --base 5a90c237461a029f376342a98040eaf6b5ee104d --head HEAD
+    - python3 scripts/ci/check_pr_body_path_claims.py --base 5a90c237461a029f376342a98040eaf6b5ee104d --head HEAD
     - python3 scripts/ci/check_work_item_claims.py --pull-request 3935
     - python3 scripts/ci/check_work_item_uniqueness.py
-    - python3 scripts/ci/check_work_item_documentation_links.py --root . --tree HEAD --baseline 3fe59d5f1497615d27bf487f44c187a13d528e49
+    - python3 scripts/ci/check_work_item_documentation_links.py --root . --tree HEAD --baseline 5a90c237461a029f376342a98040eaf6b5ee104d
     - python3 scripts/check_bilingual_docs.py
-    - python3 scripts/ci/check_session_identity.py --preflight --base-ref 3fe59d5f1497615d27bf487f44c187a13d528e49
+    - python3 scripts/ci/check_session_identity.py --preflight --base-ref 5a90c237461a029f376342a98040eaf6b5ee104d
 session_evidence:
   - role: 'Worker session for PR #3935 (Issue #3304) and AID-2027-942 registration.'
     issue_refs:

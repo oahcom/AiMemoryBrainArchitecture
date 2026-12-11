@@ -101,7 +101,7 @@ BMCP 契约中的 ProducerWork Registration Ledger Namespace 和 ForgetFence Cur
 
 ### Phase 1 Local-first 隔离声明与候选决策区
 
-Phase 1 边界是 `phase-1-domain-model-freeze.md` 中有明确范围的领域语义：Event → Memory → MemoryVersion → Claim → ScopeRef → Provenance 引用这一最小闭环、Scope/Permission 分离，以及不依赖模型和外部服务的确定性领域校验。该 Freeze 将 Phase 1 实施范围标记为 `DECIDED`，但其元数据中的正式批准状态仍为 Draft、证据核验状态仍为 Unverified；它不授权 Runtime、存储集成、生产实现或部署。`phase-1-memory-store.md` 要求每项操作具有非空且已解析的 Scope，并明确 Scope 兼容性不等于权限 Grant。独立的 `phase-1-storage-trait-contract.md` 存储适配器边界仅定义不依赖具体存储引擎的抽象本地持久化契约（引用完整性、有界竞争处理，以及 Version/当前指针/提交日志/幂等回执写入集的原子事务）；该契约明确不证明跨进程或多主机线性一致性、分布式协调、故障转移安全、生产就绪性或部署拓扑。在本规格中，**Local-first** 仅指这一有界的本地持久化契约，不代表具体存储引擎配置、分布式协调模型或完整部署架构。Phase 2 MUST NOT 破坏、重写或静默扩大 Phase 1 领域语义及这些有证据边界的持久化保证。所有 Phase 2 未决扩展统一归入**候选决策区（Candidate Decision Zone）**。每个 `PENDING` 或 `OPEN` 条目仍属未决、未批准、未冻结；不得将其表述为已冻结决议，也不得将其视为实施或反向回流相关语义的授权。
+Phase 1 边界是 `phase-1-domain-model-freeze.md` 中有明确范围的领域语义：Event → Memory → MemoryVersion → Claim → ScopeRef → Provenance 引用这一最小闭环、Scope/Permission 分离，以及不依赖模型和外部服务的确定性领域校验。该 Freeze 将 Phase 1 实施范围标记为 `DECIDED`，但其元数据中的正式批准状态仍为 Draft、证据核验状态仍为 Unverified；它不授权 Runtime、存储集成、生产实现或部署。`phase-1-memory-store.md` 要求每项操作具有非空且已解析的 Scope，并明确 Scope 兼容性不等于权限 Grant。独立的 `phase-1-storage-trait-contract.md` 存储适配器边界仅定义不依赖具体存储引擎的抽象本地持久化契约（涵盖不可变 Version、当前版本 CAS、幂等记录与规范提交序列的可恢复提交边界，以及 Scope 授权、身份不匹配拒绝、基于 `expected_current_version` 的乐观并发控制与幂等冲突处理）；该契约明确不证明跨进程或多主机线性一致性、分布式协调、故障转移安全、生产就绪性或部署拓扑。在本规格中，**Local-first** 仅指这一有界的本地持久化契约，不代表具体存储引擎配置、分布式协调模型或完整部署架构。Phase 2 MUST NOT 破坏、重写或静默扩大 Phase 1 领域语义及这些有证据边界的持久化保证。所有 Phase 2 未决扩展统一归入**候选决策区（Candidate Decision Zone）**。每个 `PENDING` 或 `OPEN` 条目仍属未决、未批准、未冻结；不得将其表述为已冻结决议，也不得将其视为实施或反向回流相关语义的授权。
 
 **Phase 1 领域边界不变量（仅限 Owner B 范围）：**
 - MUST NOT 将未经批准的 Phase 2 Schema 或语义反向回流至 Phase 1。
