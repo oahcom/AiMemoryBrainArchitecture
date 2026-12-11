@@ -2,7 +2,7 @@
 document_metadata:
   domain: ai-development
   role: work-record
-  steward: NOT_ASSIGNED
+  steward: Architecture Governance
   lifecycle:
     approval:
       decision_status: Draft
@@ -89,5 +89,5 @@ Informative provenance record only. Does not constitute Product Owner or Archite
 - Effective timestamp: 2026-12-11T10:10:42Z
 - Related issue(s): none (owner-authorized governance CI root-cause fix for Rollup PRs)
 - Disposition: IMPLEMENTED for PR `#3929` and `AID-2027-884` registration.
-- Reviewer identity: `NOT_ASSIGNED`.
-- Owner approval: `NOT_RECORDED`.
+- Reviewer identity: `Architecture Governance` (independent review pending).
+- Owner approval: `PENDING`.

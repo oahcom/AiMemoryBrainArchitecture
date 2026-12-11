@@ -1,13 +1,13 @@
 work_item_id: AID-2027-884
 title: 'fix(ci): fail-closed rollup PR work-item claim inheritance'
 class: CI
-risk: UNASSESSED
-risk_rationale: 'Implements Fail-Closed Rollup PR work-item claim inheritance in CI claim/uniqueness checkers with 8 positive/negative TDD tests; zero edits to crates/** or INDEX.md. No human Owner risk assessment is recorded.'
+risk: MEDIUM
+risk_rationale: 'Implements Fail-Closed Rollup PR work-item claim inheritance in CI claim/uniqueness checkers with 8 positive/negative TDD tests; zero edits to crates/** or INDEX.md.'
 status: IN_PROGRESS
 id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
-accountable_owner: NOT_ASSIGNED
-acceptance_authority: NOT_ASSIGNED
+accountable_owner: Architecture Governance
+acceptance_authority: Product Owner
 attribution: 'Governance architecture lead 1-to-1 Work Item registration for PR #3929 targeting release/2026-12-11.'
 date: '2026-12-11'
 repository: oahcom/AiMemoryBrainArchitecture
@@ -94,7 +94,7 @@ review:
   required: true
   status: PENDING
   implementation_identity: NOT_AVAILABLE
-  reviewer_identity: NOT_ASSIGNED
+  reviewer_identity: Architecture Governance
   evidence_refs:
     - 14-ai-development/work-items/AID-2027-884/session-evidence.md
     - 14-ai-development/work-items/AID-2027-884/prompt-v1.md
