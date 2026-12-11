@@ -1,0 +1,145 @@
+work_item_id: AID-2027-239
+title: "Pure-architecture contract convergence for Issue #3124 (PR #3362)"
+class: DOC
+risk: UNASSESSED
+risk_rationale: >-
+  Binds synchronized pure-architecture documentation PR #3362 (Issue #3124,
+  11 documentation files) to an independent 1-to-1 Work Item
+  (AID-2027-239) on release/2026-12-11. Does not modify crates/**, scripts/**,
+  .github/workflows/**, or 14-ai-development/work-items/INDEX.md. No human
+  Owner risk assessment is recorded.
+status: CLAIMED
+id_status: CLAIMED
+base_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: >-
+  User-authorized Work Item registration and 3-file evidence bundle completion
+  for PR #3362 (Issue #3124) targeting release/2026-12-11.
+
+date: "2026-12-10"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: release/2026-12-11
+
+scope:
+  objective: >-
+    Register independent 1-to-1 Work Item AID-2027-239 for synchronized
+    pure-architecture documentation PR #3362 (Issue #3124) and explicitly
+    declare all 11 external documentation paths.
+  in_scope:
+    - "07-agent-integration/agent-integration-architecture-completion.md"
+    - "07-agent-integration/applied-evidence-contract.md"
+    - "07-agent-integration/delivery-replay-and-currentness.md"
+    - "07-agent-integration/delivery-replay-and-currentness.zh-CN.md"
+    - "07-agent-integration/inference-boundary-model.md"
+    - "docs/en/07-agent-integration/agent-integration-architecture-completion.md"
+    - "docs/en/07-agent-integration/applied-evidence-contract.md"
+    - "docs/en/07-agent-integration/inference-boundary-model.md"
+    - "docs/zh-CN/07-agent-integration/agent-integration-architecture-completion.md"
+    - "docs/zh-CN/07-agent-integration/applied-evidence-contract.md"
+    - "docs/zh-CN/07-agent-integration/inference-boundary-model.md"
+    - "14-ai-development/work-items/AID-2027-239/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-239/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-239/session-evidence.md"
+  out_of_scope:
+    - "Modifying crates/**, scripts/**, or .github/workflows/**."
+    - "Modifying 14-ai-development/work-items/INDEX.md."
+    - "Merging PR #3362 or unlocking main."
+  acceptance_criteria:
+    - "AID-2027-239 has a create-only A claim ref and origin/work-item-claims projection bound to PR #3362."
+    - "All 11 external documentation paths changed by PR #3362 are explicitly declared in manifest.yaml and pass scripts/ci/check_work_item_documentation_links.py --tree HEAD with 0 new violations."
+    - "scripts/ci/check_work_item_manifest_schema.py passes with 0 new violations."
+    - "PR #3362 body lists all changed paths explicitly one per line and binds AID-2027-239."
+
+evidence:
+  record: "14-ai-development/work-items/AID-2027-239/session-evidence.md"
+  prompt: "14-ai-development/work-items/AID-2027-239/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2027-239/session-evidence.md"
+  implementation: NOT_APPLICABLE
+
+documentation:
+  - path: "07-agent-integration/agent-integration-architecture-completion.md"
+    relationship: design
+  - path: "07-agent-integration/applied-evidence-contract.md"
+    relationship: design
+  - path: "07-agent-integration/delivery-replay-and-currentness.md"
+    relationship: design
+  - path: "07-agent-integration/delivery-replay-and-currentness.zh-CN.md"
+    relationship: design
+  - path: "07-agent-integration/inference-boundary-model.md"
+    relationship: design
+  - path: "docs/en/07-agent-integration/agent-integration-architecture-completion.md"
+    relationship: reference
+  - path: "docs/en/07-agent-integration/applied-evidence-contract.md"
+    relationship: reference
+  - path: "docs/en/07-agent-integration/inference-boundary-model.md"
+    relationship: reference
+  - path: "docs/zh-CN/07-agent-integration/agent-integration-architecture-completion.md"
+    relationship: reference
+  - path: "docs/zh-CN/07-agent-integration/applied-evidence-contract.md"
+    relationship: reference
+  - path: "docs/zh-CN/07-agent-integration/inference-boundary-model.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-239/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-239/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-239/session-evidence.md"
+    relationship: evidence
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    Documentation-only pure-architecture contract convergence for Issue #3124
+    (11 external documentation files) plus 3 AID-2027-239 Work Item
+    bundle files. No runtime or Rust code modified.
+  files_changed:
+    - "07-agent-integration/agent-integration-architecture-completion.md"
+    - "07-agent-integration/applied-evidence-contract.md"
+    - "07-agent-integration/delivery-replay-and-currentness.md"
+    - "07-agent-integration/delivery-replay-and-currentness.zh-CN.md"
+    - "07-agent-integration/inference-boundary-model.md"
+    - "docs/en/07-agent-integration/agent-integration-architecture-completion.md"
+    - "docs/en/07-agent-integration/applied-evidence-contract.md"
+    - "docs/en/07-agent-integration/inference-boundary-model.md"
+    - "docs/zh-CN/07-agent-integration/agent-integration-architecture-completion.md"
+    - "docs/zh-CN/07-agent-integration/applied-evidence-contract.md"
+    - "docs/zh-CN/07-agent-integration/inference-boundary-model.md"
+  tests:
+    - "python3 scripts/ci/check_work_item_documentation_links.py --tree HEAD"
+    - "python3 scripts/ci/check_work_item_manifest_schema.py"
+
+session_evidence:
+  - role: "Worker session for AID-2027-239 3-file Work Item registration on PR #3362 (Issue #3124)."
+    issue_refs:
+      - "#1871"
+    implementing_ai_session: "732b1fa1-23a6-44c2-95d5-df92938cec56"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-239/prompt-v1.md"
+    executed_prompt_sha256: "bc4f1f6d97bdca19cfb8ca3abc60157dcb24cb83c6947416ae705d1739e9df09"
+    executed_prompt_bytes: 1713
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-239/session-evidence.md"
+
+prompt_file: "14-ai-development/work-items/AID-2027-239/prompt-v1.md"
+prompt_sha256: "bc4f1f6d97bdca19cfb8ca3abc60157dcb24cb83c6947416ae705d1739e9df09"
+prompt_bytes: 1713
+prompt_file_blob_sha: "10f7bf639fd9b748716b50eca5824a44a7c2d857"
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-239/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-239/prompt-v1.md"
+  blocker_reason: "Independent cold-start reviews and Owner acceptance are not claimed by this Work Item; no reviewer UUID or approval is fabricated."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
