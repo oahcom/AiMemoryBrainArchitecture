@@ -56,7 +56,7 @@ implementing_ai_session: NOT_AVAILABLE (`session_reference_status`: `NOT_RECORDE
 ## Actual AI input
 Archived verbatim in `14-ai-development/work-items/AID-2027-501/prompt-v1.md` (SHA-256 `2237fa962494a9c033c57d19676c5f2a2e6be1f8eef11a880bbd3aba11c46ea9`, 3073 bytes).
 ## AI-visible output
-- Created `00-governance/release-fast-track-preapproval-contract.md` (blob `8e7d01948e0979322bfb4b5a2d6a14f7e0531b4a`) and synchronized `docs/en/00-governance/release-fast-track-preapproval-contract.md` and `docs/zh-CN/00-governance/release-fast-track-preapproval-contract.md` mirrors with 1:1:1 heading and RFC 2119 verb parity.
+- Created `00-governance/release-fast-track-preapproval-contract.md` (blob `030de4f8f7b5863bff2915ad30433c016681c43e`) and synchronized `docs/en/00-governance/release-fast-track-preapproval-contract.md` and `docs/zh-CN/00-governance/release-fast-track-preapproval-contract.md` mirrors with 1:1:1 heading and RFC 2119 verb parity.
 - Created `14-ai-development/work-items/AID-2027-501/manifest.yaml`, `prompt-v1.md`, and `session-evidence.md` (strictly 6 exclusive new files; zero baseline or `crates/**` changes).
 ## Verification boundary
 Covers only the 6 newly created files for `AID-2027-501`. Runtime and Rust enforcement tests are `NOT RUN` (`rust-impl-out-of-scope`). Platform CI remains authoritative for merge admission.

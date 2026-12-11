@@ -45,7 +45,7 @@ evidence:
 documentation:
   - path: "00-governance/release-fast-track-preapproval-contract.md"
     relationship: design
-    blob_sha: "8e7d01948e0979322bfb4b5a2d6a14f7e0531b4a"
+    blob_sha: "030de4f8f7b5863bff2915ad30433c016681c43e"
   - path: "docs/en/00-governance/release-fast-track-preapproval-contract.md"
     relationship: reference
   - path: "docs/zh-CN/00-governance/release-fast-track-preapproval-contract.md"
