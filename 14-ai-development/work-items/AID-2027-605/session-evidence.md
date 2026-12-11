@@ -16,7 +16,7 @@ document_metadata:
         - "14-ai-development/work-items/AID-2027-605/session-evidence.md"
       revocation: null
     evidence_verification:
-      verification_status: VERIFIED_LOCAL_SNAPSHOT
+      verification_status: Unverified
       last_verified_date: "2026-12-10"
       last_verification_note: "Records Track CJ2 overlap resolution and AID-2027-605 1-to-1 Work Item registration for PR #3642; not Owner ratification or independent acceptance."
     usage_status: Active
