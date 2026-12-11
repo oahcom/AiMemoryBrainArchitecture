@@ -1,13 +1,13 @@
 work_item_id: AID-2027-999
 title: "fix(gov-doc-002): remediate phase-1-event-store-contract DM-02/DM-12 metadata and add fail-closed DM-14 guard"
 class: GOVERNANCE
-risk: UNASSESSED
+risk: LOW
 risk_rationale: "Narrow fail-closed DM-14 metadata remediation guard (body byte-identical, baseline DM-02/DM-12 required, 0 residual errors) plus metadata-only fix on phase-1-event-store-contract root and mirrors; 0 changes to crates/** or runtime code."
 status: IN_PROGRESS
 id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
-accountable_owner: NOT_ASSIGNED
-acceptance_authority: NOT_ASSIGNED
+accountable_owner: Architecture Governance
+acceptance_authority: Product Owner
 attribution: "User-authorized Option A atomic remediation for PR #3930 (AID-2027-999)."
 date: "2026-12-11"
 repository: oahcom/AiMemoryBrainArchitecture
@@ -98,7 +98,7 @@ review:
   required: true
   status: PENDING
   implementation_identity: NOT_AVAILABLE
-  reviewer_identity: NOT_ASSIGNED
+  reviewer_identity: Architecture Governance
   evidence_refs:
     - "14-ai-development/work-items/AID-2027-999/session-evidence.md"
     - "14-ai-development/work-items/AID-2027-999/prompt-v1.md"

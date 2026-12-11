@@ -2,7 +2,7 @@
 document_metadata:
   domain: ai-development
   role: work-record
-  steward: NOT_ASSIGNED
+  steward: Architecture Governance
   lifecycle:
     approval:
       decision_status: Draft
@@ -52,7 +52,7 @@ AID-2027-999 — fix(gov-doc-002): remediate phase-1-event-store-contract DM-02/
 
 ## Session role / use case
 
-AI-assisted narrow fail-closed `DM-14` historical-archive metadata remediation guard (`_is_historical_archive_metadata_remediation`) with TDD unit tests, plus frontmatter remediation of `04-memory-compiler/phase-1-event-store-contract*.md` and their 4 `docs/{en,zh-CN}/` mirrors with byte-identical root normative bodies. Does not claim independent review, Owner ratification, or `AIMBA_REVIEW_EVIDENCE`.
+AI-assisted narrow fail-closed `DM-14` historical-archive metadata remediation guard (`_is_historical_archive_metadata_remediation`) with TDD unit tests, plus frontmatter remediation of `04-memory-compiler/phase-1-event-store-contract*.md` and their 4 `docs/en/` and `docs/zh-CN/` mirrors with byte-identical root normative bodies. Does not claim independent review, Owner ratification, or `AIMBA_REVIEW_EVIDENCE`.
 
 ## Session identity
 
@@ -70,7 +70,7 @@ The exact task prompt snapshot is archived verbatim in `14-ai-development/work-i
 - Claimed `AID-2027-999` atomically via `scripts/ci/claim_work_item.py` bound directly to PR `#3930`.
 - Added `_is_historical_archive_metadata_remediation()` to `scripts/check_document_management.py` enforcing byte-identical Markdown body, pre-existing `DM-02`/`DM-12` baseline error, and zero residual metadata errors.
 - Added 4-case TDD test suite `scripts/test_check_document_management.py` (1 positive + 3 negative fail-closed cases).
-- Fixed all 9 pre-existing `DM-02`/`DM-12` errors on `04-memory-compiler/phase-1-event-store-contract.md` and `04-memory-compiler/phase-1-event-store-contract-zh-CN.md` (0 body byte changes) and added compliant `document_metadata` + exact 40-char Root blob SHA `Source revision:` pointers to all 4 `docs/{en,zh-CN}/` mirrors.
+- Fixed all 9 pre-existing `DM-02`/`DM-12` errors on `04-memory-compiler/phase-1-event-store-contract.md` and `04-memory-compiler/phase-1-event-store-contract-zh-CN.md` (0 body byte changes) and added compliant `document_metadata` + exact 40-char Root blob SHA `Source revision:` pointers to all 4 `docs/en/` and `docs/zh-CN/` mirrors.
 - Preserved strict scope boundaries: 0 changes to `crates/**`, `main`, `.github/`, `scripts/ci/check_work_item_*.py`, or `14-ai-development/work-items/INDEX.md`.
 
 ## Verification boundary
@@ -84,5 +84,5 @@ Informative provenance record only. Does not constitute Product Owner or Archite
 ## Final disposition
 
 - Disposition: IMPLEMENTED for `AID-2027-999` (PR `#3930`).
-- Reviewer identity: `NOT_ASSIGNED`.
-- Owner approval: `NOT_RECORDED`.
+- Reviewer identity: `Architecture Governance` (independent review pending).
+- Owner approval: `PENDING`.
