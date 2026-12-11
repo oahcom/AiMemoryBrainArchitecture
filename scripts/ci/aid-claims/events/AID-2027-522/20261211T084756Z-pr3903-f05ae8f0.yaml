@@ -1,0 +1,12 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261211T084756Z-pr3903-f05ae8f0
+work_item_id: AID-2027-522
+actor: oahcom
+created_at: '2026-12-11T08:47:56Z'
+reason: 'Rollup PR #3903 absorbs closed predecessor PR claim (Track CH27)'
+related_pr: 3903
+claim_ref_sha: f555fcdd96d4d99cc1e84c70479b18d19158433a
+issue_number: null
+source_branch: docs/w1-t3-pr3-idempotency-digest-retention-ssot
+repository: oahcom/AiMemoryBrainArchitecture
