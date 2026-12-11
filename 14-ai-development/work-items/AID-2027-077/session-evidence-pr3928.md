@@ -27,7 +27,7 @@ document_metadata:
       effective_date: null
     archival:
       archived_date: null
-      archived_reason: null
+      archival_reason: null
       archival_reference: null
   authority:
     canonical_status: Non-Canonical
@@ -52,6 +52,10 @@ document_metadata:
 
 `AID-2027-077` — Maintenance follow-up on PR `#3928` (`maint/aid-2027-077-manifest-external-docs-20261211`, base `release/2026-12-11` @ `b469602acc90fcf0d2a78b3ac8b3c7c5539f08e2`). Declares the three external `04-memory-compiler` README documents in `manifest.yaml` while preserving historical PR `#3069` records verbatim.
 
+## Session role / use case
+
+AI-assisted maintenance follow-up on PR `#3928` (`maint/aid-2027-077-manifest-external-docs-20261211`): declare the three external `04-memory-compiler` README documents in `AID-2027-077/manifest.yaml` and record independent maintenance session evidence without modifying historical PR `#3069` records or claiming Owner approval.
+
 ## Session identity
 
 - `implementing_ai_session`: `NOT_RECORDED` (`session_reference_status: NOT_RECORDED`)
@@ -61,7 +65,16 @@ document_metadata:
 
 Task prompt snapshot stored at `14-ai-development/work-items/AID-2027-077/prompt-v2-pr3928.md` (892 bytes; SHA-256 `f7d303b0430959c54dbcbfe5b1279c2f27c4c676e4c6d39ea52ce6cacd47c4f5`; `executed_prompt_provenance: VERIFIED`).
 
+## AI-visible output
+
+- Added `04-memory-compiler/README.md`, `docs/en/04-memory-compiler/README.md`, and `docs/zh-CN/04-memory-compiler/README.md` (`relationship: reference`) plus the PR `#3928` evidence/prompt files to `14-ai-development/work-items/AID-2027-077/manifest.yaml`.
+- Appended `session_evidence[1]` with verified prompt snapshot `14-ai-development/work-items/AID-2027-077/prompt-v2-pr3928.md` and pinned `prompt_file_blob_sha` while preserving PR `#3069` historical records verbatim.
+
 ## Verification boundary
 
 - Preserves historical PR `#3069` (`6b182513-70a8-83ee-86f7-903578985aeb`) records in `manifest.yaml` and `session-evidence.md` untouched.
 - Modifies only `14-ai-development/work-items/AID-2027-077/*`. Does not claim Owner approval or independent acceptance.
+
+## Acceptance and authority
+
+Informative maintenance provenance record only. Does not constitute Owner approval, independent acceptance, or merge authorization.
