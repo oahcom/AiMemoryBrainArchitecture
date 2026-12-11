@@ -17,6 +17,7 @@ base_commit_sha: 88ec0983d2d39b085fe346dda07566c610d26a84
 scope:
   objective: 'Deliver PR #3852 (fix(gov,bmcp): split DM-14 archive gate, harden retirement bounds, remove sys.path pollution, and fix multiline YAML comment stripping (#3851)) with 1-to-1 Work Item AID-2027-921 traceability.'
   in_scope:
+    - .github/workflows/repository-hygiene.yml
     - 08-bmcp-protocol/scripts/check_version_release_policy.py
     - 08-bmcp-protocol/tests/test_version_release_policy.py
     - scripts/check_document_management.py
@@ -40,6 +41,8 @@ evidence:
   session: 14-ai-development/work-items/AID-2027-921/session-evidence.md
   implementation: NOT_APPLICABLE
 documentation:
+  - path: .github/workflows/repository-hygiene.yml
+    relationship: reference
   - path: 08-bmcp-protocol/scripts/check_version_release_policy.py
     relationship: reference
   - path: 08-bmcp-protocol/tests/test_version_release_policy.py
@@ -66,6 +69,7 @@ implementation:
   status: IMPLEMENTED
   summary: 'fix(gov,bmcp): split DM-14 archive gate, harden retirement bounds, remove sys.path pollution, and fix multiline YAML comment stripping (#3851) plus 1-to-1 AID-2027-921 Work Item bundle.'
   files_changed:
+    - .github/workflows/repository-hygiene.yml
     - 08-bmcp-protocol/scripts/check_version_release_policy.py
     - 08-bmcp-protocol/tests/test_version_release_policy.py
     - scripts/check_document_management.py
