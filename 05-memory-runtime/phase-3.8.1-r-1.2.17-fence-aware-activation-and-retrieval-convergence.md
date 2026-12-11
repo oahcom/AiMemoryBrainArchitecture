@@ -13,7 +13,7 @@ document_metadata:
         value: "b1e4b3960ca4bd0f6461187fbf5c3d1cc39e1afc35bde87fb478ba70ce57e305"
       approval_scope:
         type: "Full-document"
-      approval_applicability: "Applicable-To-Current-Version"
+      approval_applicability: "Not-Applicable-To-Current-Version"
       evidence_reference:
         - "Owner F/R design-stage approval 2026-12-02 (sections 3.1-3.6 & 4.1-4.4 approved; implementation unverified)"
       revocation: null
@@ -22,7 +22,7 @@ document_metadata:
       last_verified_date: "2026-12-09"
       last_verification_note: "Architecture specification verified under Pure-Arch #3121 on 2026-12-09 (Owner F/R design-stage approval completed 2026-12-02; deterministic fence-aware convergence contract §1.4 bound to #3116 32-code SSOT)."
     usage_status: "Active"
-    modification_status: "Unchanged"
+    modification_status: "Pending-Reapproval"
   authority:
     canonical_status: "Canonical"
     canonical_scope: "Fence-aware activation and retrieval convergence normative contract for Memory Runtime"

@@ -13,7 +13,7 @@ document_metadata:
         value: "8e09b7633e8b110073cbda8deeb1775ce75576520ef43f3e7e410c72eb683a02"
       approval_scope:
         type: "Full-document"
-      approval_applicability: "Applicable-To-Current-Version"
+      approval_applicability: "Not-Applicable-To-Current-Version"
       evidence_reference:
         - "Owner F/R 设计阶段批准 2026-12-02（§3.1-§3.6 与 §4.1-§4.4 已批准；实现未验证）"
       revocation: null
@@ -22,7 +22,7 @@ document_metadata:
       last_verified_date: "2026-12-09"
       last_verification_note: "架构规范已于 2026-12-09 按 Pure-Arch #3121 完成验证（Owner F/R 设计阶段批准已于 2026-12-02 完成；§1.4 确定性 Fence-Aware 收敛契约已绑定 #3116 32 码 SSOT）。"
     usage_status: "Active"
-    modification_status: "Unchanged"
+    modification_status: "Pending-Reapproval"
   authority:
     canonical_status: "Non-Canonical"
     normative_status: "Informative"
