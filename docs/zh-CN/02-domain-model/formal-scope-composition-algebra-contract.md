@@ -56,7 +56,7 @@ document_metadata:
 
 ## 1. 交半格 Scope 代数与多所有者 `I-20` 隔离
 
-- 在 `ScopeTuple`（`environment_id ∈ {prod, staging, dev, sandbox}`、`lifecycle_status ∈ {ACTIVE, QUARANTINED, REVOKED, TOMBSTONED}`）上定义有界交半格：仅允许收窄交运算（`⊓`），严禁隐式并集扩权（`⊔`），定义 6 项 Fail-Closed 错误码（`UNRESOLVED_SCOPE`、`INCOMPATIBLE_PARENT`、`CYCLE_IN_SCOPE_ANCESTRY`、`MISSING_ENVIRONMENT_SCOPE`、`FORBIDDEN_CROSS_SCOPE_REFERENCE`、`INVALID_SCOPE_STATUS`），数值上限标 `TO_VALIDATE`（`I-22`）。
+- 在 `ScopeTuple`（`environment_id ∈ {prod, staging, dev, sandbox}`、`lifecycle_status ∈ {ACTIVE, QUARANTINED, REVOKED, TOMBSTONED}`）上定义有界交半格：仅允许收窄交运算（`⊓`），严禁隐式并集扩权（`⊔`）且 MUST Fail-Closed，定义 6 项 Fail-Closed 错误码（`UNRESOLVED_SCOPE`、`INCOMPATIBLE_PARENT`、`CYCLE_IN_SCOPE_ANCESTRY`、`MISSING_ENVIRONMENT_SCOPE`、`FORBIDDEN_CROSS_SCOPE_REFERENCE`、`INVALID_SCOPE_STATUS`），数值上限标 `TO_VALIDATE`（`I-22`）。
 - 多所有者强制 `CONST_INTERSECTION_ONLY` 并保留不可变 `provenance_origin_owners`；任一共有人撤销或 `I-20` 遗忘围栏触发时，共享作用域及所有后代在 `propagation_sla_ms [TO_VALIDATE]` 内转入 `SHARED_SCOPE_QUARANTINED`。
 
 ## 2. 跨 Scope 白名单、`ScopeRef ≠ Grant` 与门禁（`GATE-CM17-03-01`..`06`）

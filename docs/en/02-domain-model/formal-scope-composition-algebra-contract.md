@@ -57,7 +57,7 @@ document_metadata:
 
 ## 1. Meet-Semilattice Scope Algebra & Multi-Owner `I-20` Quarantine
 
-- Bounded meet-semilattice over `ScopeTuple` (`environment_id ∈ {prod, staging, dev, sandbox}`, `lifecycle_status ∈ {ACTIVE, QUARANTINED, REVOKED, TOMBSTONED}`): narrowing-only meet (`⊓`), union widening (`⊔`) forbidden, 6 fail-closed error codes (`UNRESOLVED_SCOPE`, `INCOMPATIBLE_PARENT`, `CYCLE_IN_SCOPE_ANCESTRY`, `MISSING_ENVIRONMENT_SCOPE`, `FORBIDDEN_CROSS_SCOPE_REFERENCE`, `INVALID_SCOPE_STATUS`), bounds `TO_VALIDATE` (`I-22`).
+- Bounded meet-semilattice over `ScopeTuple` (`environment_id ∈ {prod, staging, dev, sandbox}`, `lifecycle_status ∈ {ACTIVE, QUARANTINED, REVOKED, TOMBSTONED}`): narrowing-only meet (`⊓`), union widening (`⊔`) is forbidden and MUST fail closed, 6 fail-closed error codes (`UNRESOLVED_SCOPE`, `INCOMPATIBLE_PARENT`, `CYCLE_IN_SCOPE_ANCESTRY`, `MISSING_ENVIRONMENT_SCOPE`, `FORBIDDEN_CROSS_SCOPE_REFERENCE`, `INVALID_SCOPE_STATUS`), bounds `TO_VALIDATE` (`I-22`).
 - `CONST_INTERSECTION_ONLY` across co-owners with sticky `provenance_origin_owners`; any single-owner revocation or `I-20` ForgetFence transitions shared scope + descendants to `SHARED_SCOPE_QUARANTINED` within `propagation_sla_ms [TO_VALIDATE]`.
 
 ## 2. Cross-Scope Allowlist, `ScopeRef ≠ Grant` & Gates (`GATE-CM17-03-01`..`06`)
