@@ -48,7 +48,7 @@ implementing_ai_session: NOT_AVAILABLE (no verified ChatGPT UUID exposed).
 ## Actual AI input
 Archived in `14-ai-development/work-items/AID-2027-559/prompt-v1.md` (SHA-256 `94444bf8f9eab1d9d27281294275e5069e89533286a099c742a698ff42e7ae88`, 1335 bytes).
 ## AI-visible output
-- Synced PR #3606 onto `origin/release/2026-12-11` (`88ec0983d2d39b085fe346dda07566c610d26a84`), pinning root spec blob `a84a64bac286893130e26c727e682ba1b108b6d3` across EN/ZH mirrors and `manifest.yaml`.
+- Synced PR #3606 onto `origin/release/2026-12-11` (`88ec0983d2d39b085fe346dda07566c610d26a84`), pinning root spec blob `f6c9504a077057fe3179b868d064984f51820ed5` across EN/ZH mirrors and `manifest.yaml` (incorporating commit `10763770e59a27a2f3ca25ff57254f6fca70ac43` 228-byte Ed25519 golden vector + `TrustedKey` lifecycle and R1 `P1-01` §4/`GATE-SR-WMK-04` stored-ack `forget_operation_id`/`target_set_digest` parity).
 - Claimed `AID-2027-559` atomically (`refs/heads/aid-claims/AID-2027-559`, `PR_BOUND` event ref) with 0 changes to `crates/**`, `14-ai-development/work-items/INDEX.md`, or `main`.
 
 ## Verification boundary & disposition

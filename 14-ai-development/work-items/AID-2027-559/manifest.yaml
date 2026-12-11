@@ -55,7 +55,7 @@ evidence_tiering:
 documentation:
   - path: "03-memory-brain/index-watermark-contiguity-and-consumer-conformance-contract.md"
     relationship: design
-    blob_sha: "a84a64bac286893130e26c727e682ba1b108b6d3"
+    blob_sha: "f6c9504a077057fe3179b868d064984f51820ed5"
   - path: "docs/en/03-memory-brain/index-watermark-contiguity-and-consumer-conformance-contract.md"
     relationship: reference
   - path: "docs/zh-CN/03-memory-brain/index-watermark-contiguity-and-consumer-conformance-contract.md"
