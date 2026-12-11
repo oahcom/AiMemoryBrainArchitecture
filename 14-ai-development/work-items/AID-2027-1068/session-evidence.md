@@ -46,38 +46,30 @@ document_metadata:
 # Session Evidence
 
 ## Work item
-
 AID-2027-1068 — Stage 1 pure-architecture bilingual contract for Issue #1185 (C telemetry to B Event and E compilation semantic mapping).
 
 ## Session role / use case
-
 AI-assisted Stage 1 pure-architecture documentation authoring for Issue #1185. Does not claim independent review, Owner ratification, or remote CI verdict.
 
 ## Session identity
-
 implementing_ai_session: 9a4c2e71-8d3b-4f6a-9c12-7e5b4a2f8d03
 
 - `session_reference_status`: `RECORDED`.
 
 ## Actual AI input
-
 Captured verbatim in `14-ai-development/work-items/AID-2027-1068/prompt-v1.md` (SHA-256 `e5f965dd52f75ddc237bf169fbb4a9859ae1fd1ce43a771c3e0c02b57113c12f`, 654 bytes, blob `7e38e63f49db7197f6e7790b03a318bdfc179596`).
 
 ## AI-visible output
-
-- Created 3 bilingual contract files (`07-agent-integration/telemetry-to-event-compilation-mapping-contract.md`, `docs/en/07-agent-integration/telemetry-to-event-compilation-mapping-contract.md`, `docs/zh-CN/07-agent-integration/telemetry-to-event-compilation-mapping-contract.md`) pinned to root blob `59d4a0ae46d87d025a1b332bcade7bb6f7e81499` with 1:1:1 RFC 2119 verb parity.
+- Created 3 bilingual contract files (`07-agent-integration/telemetry-to-event-compilation-mapping-contract.md`, `docs/en/07-agent-integration/telemetry-to-event-compilation-mapping-contract.md`, `docs/zh-CN/07-agent-integration/telemetry-to-event-compilation-mapping-contract.md`) pinned to root blob `691b41cd3c8588f1379847a8cca116aa2b1f35dc` with 1:1:1 RFC 2119 verb parity.
 - Claimed `AID-2027-1068` atomically and created `manifest.yaml`, `prompt-v1.md`, and `session-evidence.md`.
 
 ## Verification boundary
-
 Strictly 6 exclusive new files under `07-agent-integration/`, `docs/en/`, `docs/zh-CN/`, and `14-ai-development/work-items/AID-2027-1068/`. Zero edits to `crates/**`, `INDEX.md`, or existing baseline files.
 
 ## Acceptance and authority
-
 Informative provenance record only. Does not constitute Owner approval or merge authorization.
 
 ## Final disposition
-
 - Effective timestamp: 2026-12-11T19:22:00Z
 - Work Item ID: AID-2027-1068
 - Related issue(s): #1185
