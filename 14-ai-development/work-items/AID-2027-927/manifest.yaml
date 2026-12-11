@@ -13,7 +13,7 @@ date: '2026-12-11'
 repository: oahcom/AiMemoryBrainArchitecture
 pull_request: 3867
 base_branch: release/2026-12-11
-base_commit_sha: fb4aa823bbce6942c8528cf34de1fa862ba0d0a9
+base_commit_sha: "b469602acc90fcf0d2a78b3ac8b3c7c5539f08e2"
 scope:
   objective: 'Deliver PR #3867 (docs(arch): purge crates-as-authority residue from 09/10 contracts) with 1-to-1 Work Item AID-2027-927 traceability.'
   in_scope:
