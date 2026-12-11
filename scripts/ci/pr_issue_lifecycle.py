@@ -276,6 +276,7 @@ def _run_remediation_gate_in_process(
     base_ref: str = "",
     require_index: bool = False,
     require_evidence: bool = False,
+    comments_fetcher: Callable[[int], Sequence[str]] | None = None,
 ) -> str | None:
     try:
         from scripts.ci.same_issue_remediation_gate import (
@@ -329,6 +330,14 @@ def _run_remediation_gate_in_process(
         candidate_ref = f"origin/{base_branch}"
         chk = subprocess.run(["git", "-C", str(repo_root), "rev-parse", "--verify", "--quiet", candidate_ref], capture_output=True, text=True, check=False)
         resolved_target_ref = candidate_ref if chk.returncode == 0 else (pr_base_sha or candidate_ref)
+    evidence_comments: Sequence[str] = ()
+    if require_evidence and comments_fetcher is not None:
+        try:
+            evidence_comments = tuple(comments_fetcher(int(pr["number"])))
+        except (OSError, ValueError, GitHubAPIError) as exc:
+            raise ValidationError(
+                f"Same-Issue Remediation Gate Fail-Closed: failed to fetch PR comments for evidence verification: {exc}"
+            ) from exc
     try:
         res = evaluate_same_issue_remediation_gate(
             pr_number=int(pr["number"]),
@@ -339,6 +348,7 @@ def _run_remediation_gate_in_process(
             target_ref=resolved_target_ref or None,
             pr_base_sha=pr_base_sha,
             pr_head_sha=pr_head_sha,
+            evidence_comments=evidence_comments,
             strip_code_fn=_without_code,
             issue_parser=parse_issue_references,
             require_evidence_on_remediation=require_evidence,
@@ -377,7 +387,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             require_same_repo_head(payload, args.repository)
         if args.validate_only:
             tok = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN") or None
-            ev = event_from_payload(payload, args.stage, args.reason, resolver=GitHubIssueClient(args.repository, token=tok).get_issue if args.repository else None)
+            gh_client = GitHubIssueClient(args.repository, token=tok) if args.repository else None
+            ev = event_from_payload(payload, args.stage, args.reason, resolver=gh_client.get_issue if gh_client else None)
             rem_audit = _run_remediation_gate_in_process(
                 payload,
                 ev.issue_numbers,
@@ -387,6 +398,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 base_ref=args.base_ref,
                 require_index=args.require_unverified_index,
                 require_evidence=args.require_remediation_evidence,
+                comments_fetcher=gh_client.list_comments if gh_client else None,
             )
             print("PR-Issue validation passed: " + ", ".join(f"#{n}" for n in ev.issue_numbers))
             if rem_audit:

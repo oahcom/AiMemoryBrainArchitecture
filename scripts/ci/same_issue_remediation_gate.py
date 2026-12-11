@@ -137,6 +137,7 @@ def evaluate_same_issue_remediation_gate(
     issue_parser: Callable[[str], tuple[int, ...]] | None = None,
     on_demand_verifier: Callable[[DeltaCandidate], bool] | None = None,
     require_evidence_on_remediation: bool = False,
+    session_verifier: Callable[[Mapping[str, str], str], tuple[bool, str]] | None = None,
 ) -> RemediationGateResult:
     """Evaluate the upstream Fail-Closed Same-Issue Remediation Gate."""
     issue_tuple = tuple(dict.fromkeys(int(i) for i in issue_numbers))
@@ -244,6 +245,7 @@ def evaluate_same_issue_remediation_gate(
                     expected_head_sha=pr_head_sha,
                     expected_remediation_base_sha=rem_base_sha,
                     expected_net_diff_sha256=net_digest,
+                    session_verifier=session_verifier,
                 )
                 verified_ev = True
                 break
@@ -282,6 +284,7 @@ def evaluate_remediation_clearance(
     pr_head_sha: str | None = None,
     reviewed_net_files: Iterable[str] | None = None,
     is_explicit_revert_of: Mapping[int, str] | None = None,
+    session_verifier: Callable[[Mapping[str, str], str], tuple[bool, str]] | None = None,
 ) -> ClearanceDecision:
     """Downstream ``release_train.py`` clearance evaluator (SQLite SSOT + anti-laundering).
 
@@ -347,7 +350,9 @@ def evaluate_remediation_clearance(
         rem_base_sha = net_res.remediation_base_sha
         net_digest = net_res.net_diff_sha256
         if effective_reviewed_files is None:
-            effective_reviewed_files = set(net_res.target_paths)
+            # Anti-laundering: use ONLY files modified by the candidate remediation PR,
+            # never the predecessor union (predecessor files cannot self-satisfy coverage).
+            effective_reviewed_files = set(net_res.remediation_pr_paths)
         # Validate AIMBA_REVIEW_EVIDENCE binds remediation_base_sha + net_diff_sha256.
         ev_ok = False
         ev_err = "missing AIMBA_REVIEW_EVIDENCE"
@@ -359,6 +364,7 @@ def evaluate_remediation_clearance(
                     expected_head_sha=head_sha,
                     expected_remediation_base_sha=rem_base_sha,
                     expected_net_diff_sha256=net_digest,
+                    session_verifier=session_verifier,
                 )
                 ev_ok = True
                 break

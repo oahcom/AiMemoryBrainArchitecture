@@ -21,13 +21,14 @@ import re
 import shutil
 import subprocess
 import tempfile
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 SHA40_RE = re.compile(r"^[0-9a-fA-F]{40}$")
 SHA256_RE = re.compile(r"^[0-9a-fA-F]{64}$")
+UUID_RE = re.compile(r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
 AIMBA_EVIDENCE_RE = re.compile(
     r"<!--\s*AIMBA_REVIEW_EVIDENCE:\s*(\{.*?\})\s*-->",
     re.DOTALL,
@@ -62,6 +63,8 @@ class NetDiffResult:
     isolated_mode: str
     diff_bytes: bytes
     net_diff_sha256: str
+    predecessor_paths: tuple[str, ...] = ()
+    remediation_pr_paths: tuple[str, ...] = ()
 
 
 def _validate_sha40(value: object, name: str) -> str:
@@ -234,9 +237,15 @@ def compute_net_diff(
     chain_commits = tuple(dict.fromkeys([*sorted_preds, *pr_commits]))
     chain_set = set(chain_commits)
 
-    path_set: set[str] = set()
-    for c in chain_commits:
-        path_set.update(_commit_files(repo_root, c))
+    pred_path_set: set[str] = set()
+    for c in sorted_preds:
+        pred_path_set.update(_commit_files(repo_root, c))
+    rem_path_set: set[str] = set()
+    for c in pr_commits:
+        rem_path_set.update(_commit_files(repo_root, c))
+    path_set: set[str] = pred_path_set | rem_path_set
+    predecessor_paths = tuple(sorted(pred_path_set))
+    remediation_pr_paths = tuple(sorted(rem_path_set))
     target_paths = tuple(sorted(path_set))
     if not target_paths:
         raise NetDiffError("remediation chain touches zero files")
@@ -276,6 +285,8 @@ def compute_net_diff(
         isolated_mode=mode,
         diff_bytes=diff_bytes,
         net_diff_sha256=digest,
+        predecessor_paths=predecessor_paths,
+        remediation_pr_paths=remediation_pr_paths,
     )
 
 
@@ -301,6 +312,7 @@ def validate_remediation_review_evidence(
     expected_head_sha: str,
     expected_remediation_base_sha: str,
     expected_net_diff_sha256: str,
+    session_verifier: Callable[[Mapping[str, str], str], tuple[bool, str]] | None = None,
 ) -> None:
     """Fail-Closed validation of ``AIMBA_REVIEW_EVIDENCE`` remediation bindings."""
     if not isinstance(evidence, Mapping):
@@ -324,14 +336,19 @@ def validate_remediation_review_evidence(
             f"AIMBA_REVIEW_EVIDENCE verdict must be 'APPROVE_2X', got {verdict!r}"
         )
 
-    sessions = [
-        str(evidence.get("worker_session") or "").strip(),
-        str(evidence.get("reviewer_1") or "").strip(),
-        str(evidence.get("reviewer_2") or "").strip(),
-    ]
-    if any(not s for s in sessions) or len({s.lower() for s in sessions}) != 3:
+    session_fields = (
+        ("worker_session", str(evidence.get("worker_session") or "").strip()),
+        ("reviewer_1", str(evidence.get("reviewer_1") or "").strip()),
+        ("reviewer_2", str(evidence.get("reviewer_2") or "").strip()),
+    )
+    for field_name, val in session_fields:
+        if not val or not UUID_RE.fullmatch(val):
+            raise RemediationEvidenceError(
+                f"AIMBA_REVIEW_EVIDENCE {field_name} must be a canonical UUID, got {val!r}"
+            )
+    if len({val.lower() for _, val in session_fields}) != 3:
         raise RemediationEvidenceError(
-            "AIMBA_REVIEW_EVIDENCE requires 3 distinct non-empty sessions "
+            "AIMBA_REVIEW_EVIDENCE requires 3 distinct UUID sessions "
             "(worker_session, reviewer_1, reviewer_2)"
         )
 
@@ -354,3 +371,11 @@ def validate_remediation_review_evidence(
         raise RemediationEvidenceError(
             f"AIMBA_REVIEW_EVIDENCE net_diff_sha256 mismatch: got {net_sha!r}, expected {exp_digest!r}"
         )
+
+    if session_verifier is not None:
+        ev_map = {k: str(v) for k, v in evidence.items() if v is not None}
+        ok_s, s_reason = session_verifier(ev_map, exp_head)
+        if not ok_s:
+            raise RemediationEvidenceError(
+                f"AIMBA_REVIEW_EVIDENCE session provenance failed: {s_reason}"
+            )
