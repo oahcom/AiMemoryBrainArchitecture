@@ -13,6 +13,7 @@ if str(REPO_ROOT / "scripts") not in sys.path:
     sys.path.insert(0, str(REPO_ROOT / "scripts"))
 
 import check_document_management as gate  # noqa: E402
+from dm14_metadata_repair import _mirror_entry_flagged_as_invalid  # noqa: E402
 
 HIST_REL = "04-memory-compiler/phase-1-event-store-contract.md"
 HIST_ZH_REL = "04-memory-compiler/phase-1-event-store-contract-zh-CN.md"
@@ -565,6 +566,233 @@ class TestDm14FrontmatterMetadataRepair(unittest.TestCase):
                     errors = gate.historical_archive_change_errors(root, base_sha)
                     self.assertEqual(len(errors), 1)
                     self.assertIn("DM-14 historical-archive content is frozen", errors[0])
+
+    def test_deleting_head_counterpart_and_removing_archive_mirror_fails_dm14(self) -> None:
+        """Deleting a valid counterpart in HEAD while removing its archive mirror pointer must fail DM-14."""
+        with tempfile.TemporaryDirectory() as td:
+            base_source_bc = (
+                "  bilingual_counterpart:\n"
+                f'    en: "{MIRROR_EN_REL}"\n'
+                f'    zh-CN: "{MIRROR_ZH_REL}"\n'
+                "    mirrors:\n"
+                f'      - "{MIRROR_EN_ALT_REL}"\n'
+            )
+            head_source_bc = (
+                "  bilingual_counterpart:\n"
+                f'    en: "{MIRROR_EN_REL}"\n'
+                f'    zh-CN: "{MIRROR_ZH_REL}"\n'
+                "    mirrors: []\n"
+            )
+            mirror_en_bc = (
+                "  bilingual_counterpart:\n"
+                f'    source: "{HIST_REL}"\n'
+                f'    zh-CN: "{MIRROR_ZH_REL}"\n'
+                "    mirrors: []\n"
+            )
+            mirror_zh_bc = (
+                "  bilingual_counterpart:\n"
+                f'    source: "{HIST_REL}"\n'
+                f'    en: "{MIRROR_EN_REL}"\n'
+                "    mirrors: []\n"
+            )
+            base = {
+                HIST_REL: _make_doc(body=BODY_EN, bilingual_block=base_source_bc),
+                MIRROR_EN_REL: _make_doc(body=BODY_EN, bilingual_block=mirror_en_bc),
+                MIRROR_EN_ALT_REL: _make_doc(body=BODY_EN, bilingual_block=mirror_en_bc),
+                MIRROR_ZH_REL: _make_doc(body=BODY_ZH, bilingual_block=mirror_zh_bc),
+            }
+            head = {
+                HIST_REL: _make_doc(body=BODY_EN, bilingual_block=head_source_bc),
+                MIRROR_EN_REL: _make_doc(body=BODY_EN, bilingual_block=mirror_en_bc),
+                MIRROR_EN_ALT_REL: None,
+                MIRROR_ZH_REL: _make_doc(body=BODY_ZH, bilingual_block=mirror_zh_bc),
+            }
+            root, base_sha = _init_repo(Path(td), base, head)
+            errors = gate.historical_archive_change_errors(root, base_sha)
+            self.assertEqual(len(errors), 1)
+            self.assertIn("DM-14 historical-archive content is frozen", errors[0])
+
+    def test_deleting_head_counterpart_alongside_unrelated_dm02_repair_fails_dm14(self) -> None:
+        """Deleting a valid HEAD counterpart cannot piggyback on an unrelated DM-02 repair."""
+        with tempfile.TemporaryDirectory() as td:
+            base_source_bc = (
+                "  bilingual_counterpart:\n"
+                f'    en: "{MIRROR_EN_REL}"\n'
+                f'    zh-CN: "{MIRROR_ZH_REL}"\n'
+                "    mirrors:\n"
+                f'      - "{MIRROR_EN_ALT_REL}"\n'
+            )
+            head_source_bc = (
+                "  bilingual_counterpart:\n"
+                f'    en: "{MIRROR_EN_REL}"\n'
+                f'    zh-CN: "{MIRROR_ZH_REL}"\n'
+                "    mirrors: []\n"
+            )
+            mirror_en_bc = (
+                "  bilingual_counterpart:\n"
+                f'    source: "{HIST_REL}"\n'
+                f'    zh-CN: "{MIRROR_ZH_REL}"\n'
+                "    mirrors: []\n"
+            )
+            mirror_zh_bc = (
+                "  bilingual_counterpart:\n"
+                f'    source: "{HIST_REL}"\n'
+                f'    en: "{MIRROR_EN_REL}"\n'
+                "    mirrors: []\n"
+            )
+            base = {
+                HIST_REL: _make_doc(
+                    body=BODY_EN,
+                    archival_reason_key="archived_reason",
+                    bilingual_block=base_source_bc,
+                ),
+                MIRROR_EN_REL: _make_doc(body=BODY_EN, bilingual_block=mirror_en_bc),
+                MIRROR_EN_ALT_REL: _make_doc(body=BODY_EN, bilingual_block=mirror_en_bc),
+                MIRROR_ZH_REL: _make_doc(body=BODY_ZH, bilingual_block=mirror_zh_bc),
+            }
+            head = {
+                HIST_REL: _make_doc(
+                    body=BODY_EN,
+                    archival_reason_key="archival_reason",
+                    bilingual_block=head_source_bc,
+                ),
+                MIRROR_EN_REL: _make_doc(body=BODY_EN, bilingual_block=mirror_en_bc),
+                MIRROR_EN_ALT_REL: None,
+                MIRROR_ZH_REL: _make_doc(body=BODY_ZH, bilingual_block=mirror_zh_bc),
+            }
+            root, base_sha = _init_repo(Path(td), base, head)
+            errors = gate.historical_archive_change_errors(root, base_sha)
+            self.assertEqual(len(errors), 1)
+            self.assertIn("DM-14 historical-archive content is frozen", errors[0])
+
+    def test_mirrors_index_regex_does_not_conflate_1_and_10(self) -> None:
+        """Flagging mirrors[10] must allow pruning index 10 but reject pruning index 1."""
+        # Direct DM-02 regex index check: mirrors[10] must not match idx=1 (and vice versa).
+        self.assertTrue(
+            _mirror_entry_flagged_as_invalid(
+                HIST_REL,
+                10,
+                "bad-entry",
+                base_bc={},
+                head_mirrors=[],
+                base_dm02=["DM-02 bilingual_counterpart.mirrors[10] invalid entry"],
+                base_dm12=[],
+            )
+        )
+        self.assertFalse(
+            _mirror_entry_flagged_as_invalid(
+                HIST_REL,
+                1,
+                MIRROR_EN_ALT_REL,
+                base_bc={},
+                head_mirrors=[],
+                base_dm02=["DM-02 bilingual_counterpart.mirrors[10] invalid entry"],
+                base_dm12=[],
+            )
+        )
+        self.assertFalse(
+            _mirror_entry_flagged_as_invalid(
+                HIST_REL,
+                10,
+                MIRROR_EN_ALT_REL,
+                base_bc={},
+                head_mirrors=[],
+                base_dm02=["DM-02 bilingual_counterpart.mirrors[1] invalid entry"],
+                base_dm12=[],
+            )
+        )
+
+        # End-to-end Git test with 11 mirrors where mirrors[10] points to itself.
+        extra_mirrors = [
+            f"docs/en/04-memory-compiler/phase-1-event-store-contract-m{i}.md"
+            for i in range(10)
+        ]
+        mirror_en_bc = (
+            "  bilingual_counterpart:\n"
+            f'    source: "{HIST_REL}"\n'
+            f'    zh-CN: "{MIRROR_ZH_REL}"\n'
+            "    mirrors: []\n"
+        )
+        mirror_zh_bc = (
+            "  bilingual_counterpart:\n"
+            f'    source: "{HIST_REL}"\n'
+            f'    en: "{MIRROR_EN_REL}"\n'
+            "    mirrors: []\n"
+        )
+        base_mirrors_yaml = (
+            "".join(f'      - "{p}"\n' for p in extra_mirrors)
+            + f'      - "{HIST_REL}"\n'
+        )
+        base_source_bc = (
+            "  bilingual_counterpart:\n"
+            f'    en: "{MIRROR_EN_REL}"\n'
+            f'    zh-CN: "{MIRROR_ZH_REL}"\n'
+            "    mirrors:\n"
+            f"{base_mirrors_yaml}"
+        )
+        base_files: dict[str, str] = {
+            HIST_REL: _make_doc(body=BODY_EN, bilingual_block=base_source_bc),
+            MIRROR_EN_REL: _make_doc(body=BODY_EN, bilingual_block=mirror_en_bc),
+            MIRROR_ZH_REL: _make_doc(body=BODY_ZH, bilingual_block=mirror_zh_bc),
+        }
+        for p in extra_mirrors:
+            base_files[p] = _make_doc(body=BODY_EN, bilingual_block=mirror_en_bc)
+
+        # Negative: dropping valid mirrors[1] alongside invalid mirrors[10] must fail.
+        with tempfile.TemporaryDirectory() as td:
+            kept_without_1 = [p for i, p in enumerate(extra_mirrors) if i != 1]
+            head_bad_bc = (
+                "  bilingual_counterpart:\n"
+                f'    en: "{MIRROR_EN_REL}"\n'
+                f'    zh-CN: "{MIRROR_ZH_REL}"\n'
+                "    mirrors:\n"
+                + "".join(f'      - "{p}"\n' for p in kept_without_1)
+            )
+            head_bad = dict(base_files)
+            head_bad[HIST_REL] = _make_doc(body=BODY_EN, bilingual_block=head_bad_bc)
+            head_bad[extra_mirrors[1]] = _make_doc(body=BODY_EN)
+            root, base_sha = _init_repo(Path(td), base_files, head_bad)
+            errors = gate.historical_archive_change_errors(root, base_sha)
+            self.assertEqual(len(errors), 1)
+            self.assertIn("DM-14 historical-archive content is frozen", errors[0])
+
+        # Positive: dropping only invalid mirrors[10] must pass.
+        with tempfile.TemporaryDirectory() as td:
+            head_good_bc = (
+                "  bilingual_counterpart:\n"
+                f'    en: "{MIRROR_EN_REL}"\n'
+                f'    zh-CN: "{MIRROR_ZH_REL}"\n'
+                "    mirrors:\n"
+                + "".join(f'      - "{p}"\n' for p in extra_mirrors)
+            )
+            head_good = dict(base_files)
+            head_good[HIST_REL] = _make_doc(body=BODY_EN, bilingual_block=head_good_bc)
+            root, base_sha = _init_repo(Path(td), base_files, head_good)
+            self.assertEqual(gate.historical_archive_change_errors(root, base_sha), [])
+
+    def test_append_only_archive_addition_allowed_while_rename_fails_dm14(self) -> None:
+        """DM-14 historical-archive is append-only: status A is allowed, status R is rejected."""
+        new_archive = "04-memory-compiler/phase-1-new-archive-record.md"
+        renamed_archive = "04-memory-compiler/phase-1-event-store-contract-renamed.md"
+        with tempfile.TemporaryDirectory() as td:
+            base = {HIST_REL: _make_doc(body=BODY_EN)}
+            head = {
+                HIST_REL: _make_doc(body=BODY_EN),
+                new_archive: _make_doc(body=BODY_EN),
+            }
+            root, base_sha = _init_repo(Path(td), base, head)
+            self.assertEqual(gate.historical_archive_change_errors(root, base_sha), [])
+
+        with tempfile.TemporaryDirectory() as td:
+            base = {HIST_REL: _make_doc(body=BODY_EN)}
+            head = {
+                HIST_REL: None,
+                renamed_archive: _make_doc(body=BODY_EN),
+            }
+            root, base_sha = _init_repo(Path(td), base, head)
+            errors = gate.historical_archive_change_errors(root, base_sha)
+            self.assertEqual(len(errors), 1)
+            self.assertIn("DM-14 historical-archive content is frozen", errors[0])
 
 
 if __name__ == "__main__":

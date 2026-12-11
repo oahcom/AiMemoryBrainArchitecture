@@ -13,8 +13,12 @@ errors (evaluated strictly from ``HEAD``); (4) invoked strictly for Git status
 
 from __future__ import annotations
 
+import re
+import tempfile
 from pathlib import Path
 from typing import Callable
+
+_MIRROR_INDEX_RE = re.compile(r"bilingual_counterpart\.mirrors\[(\d+)\]")
 
 _ARCHIVAL_KEY_RENAMES: tuple[tuple[str, str], ...] = (
     ("archived_reason", "archival_reason"),
@@ -76,28 +80,25 @@ def _frontmatter_prefix(frontmatter_body: str) -> str:
 
 
 def _git_tree_mode(root: Path, rev: str, rel: str, git_fn: Callable) -> str | None:
-    """Return the Git tree mode (e.g. ``100644``) for ``rel`` at ``rev``."""
-    out = git_fn(root, "ls-tree", rev, "--", rel)
+    """Return the Git tree mode (e.g. ``100644``) for exact path ``rel`` at ``rev``."""
+    out = git_fn(root, "ls-tree", "-z", rev, "--", rel, nul=True)
     if not out:
         return None
-    parts = out.strip().split(None, 3)
-    return parts[0] if parts else None
+    for record in out.split("\0"):
+        if not record or "\t" not in record:
+            continue
+        meta_part, path_part = record.split("\t", 1)
+        if path_part == rel:
+            parts = meta_part.split(" ", 2)
+            return parts[0] if parts else None
+    return None
 
 
-def _collect_counterpart_docs(
-    root: Path,
-    rev: str,
-    rel: str,
-    meta: dict,
-    git_fn: Callable,
-    check_document_fn: Callable,
-    schema_root: Path | None,
-) -> dict[str, dict]:
-    """Build minimal docs map strictly from Git ``rev`` for evaluating DM-12."""
-    docs: dict[str, dict] = {rel: meta}
+def _extract_counterpart_candidates(meta: dict) -> list[str]:
+    """Return raw counterpart path strings declared in ``meta``."""
     bc = meta.get("bilingual_counterpart")
     if not isinstance(bc, dict):
-        return docs
+        return []
     candidates: list[str] = []
     for key in ("source", "en", "zh-CN"):
         val = bc.get(key)
@@ -106,18 +107,70 @@ def _collect_counterpart_docs(
     mirrors = bc.get("mirrors")
     if isinstance(mirrors, list):
         candidates.extend(v for v in mirrors if isinstance(v, str) and v)
-    for target in candidates:
-        if target in docs or target.startswith("/") or ".." in Path(target).parts:
-            continue
-        if _git_tree_mode(root, rev, target, git_fn) != "100644":
-            continue
-        target_text = git_fn(root, "show", f"{rev}:{target}", raw=True)
-        if target_text is None:
-            continue
-        _, target_meta = check_document_fn(root / target, target_text, schema_root)
-        if isinstance(target_meta, dict):
-            docs[target] = target_meta
-    return docs
+    return candidates
+
+
+def _materialize_rev_file(rev_root: Path, rel: str) -> None:
+    """Create a regular placeholder file at ``rev_root / rel``."""
+    target_path = rev_root / rel
+    target_path.parent.mkdir(parents=True, exist_ok=True)
+    target_path.touch()
+
+
+def _evaluate_revision_dm12(
+    root: Path,
+    rev: str,
+    rel: str,
+    meta: dict,
+    *,
+    git_fn: Callable,
+    check_document_fn: Callable,
+    check_scope_and_relations_fn: Callable,
+    schema_root: Path | None,
+) -> list[str]:
+    """Evaluate DM-12 strictly against an isolated Git ``rev`` tree view.
+
+    Materializes only regular files present in Git ``rev`` (verified via
+    ``git ls-tree``) inside a temporary directory so ``check_scope_and_relations_fn``
+    never inspects the working tree (e.g., HEAD deletions or uncommitted edits).
+    """
+    with tempfile.TemporaryDirectory(prefix="dm14-rev-") as td:
+        rev_root = Path(td)
+        _materialize_rev_file(rev_root, rel)
+        docs: dict[str, dict] = {rel: meta}
+        visited: set[str] = {rel}
+        pending: list[str] = _extract_counterpart_candidates(meta)
+
+        while pending:
+            raw_target = pending.pop(0)
+            target = _normalize_rel_entry(raw_target)
+            if (
+                target is None
+                or target in visited
+                or "\\" in target
+                or target.startswith("/")
+                or target.endswith("/")
+                or ".." in Path(target).parts
+            ):
+                continue
+            visited.add(target)
+            mode = _git_tree_mode(root, rev, target, git_fn)
+            if mode not in ("100644", "100755"):
+                continue
+            _materialize_rev_file(rev_root, target)
+            target_text = git_fn(root, "show", f"{rev}:{target}", raw=True)
+            if target_text is None:
+                continue
+            _, target_meta = check_document_fn(root / target, target_text, schema_root)
+            if isinstance(target_meta, dict):
+                docs[target] = target_meta
+                pending.extend(_extract_counterpart_candidates(target_meta))
+
+        return [
+            e
+            for e in check_scope_and_relations_fn(rev_root, docs)
+            if e.startswith("DM-12 ")
+        ]
 
 
 def _archival_is_key_repair_only(base_archival: object, head_archival: object) -> bool:
@@ -179,10 +232,15 @@ def _mirror_entry_flagged_as_invalid(
     base_dm12: list[str],
 ) -> bool:
     """Return True iff ``mirrors[idx]`` (``entry``) is explicitly flagged by DM-02/DM-12."""
-    idx_token = f"bilingual_counterpart.mirrors[{idx}]"
-    if any(idx_token in e for e in base_dm02):
+    flagged_dm02_indices = {
+        int(match) for e in base_dm02 for match in _MIRROR_INDEX_RE.findall(e)
+    }
+    if idx in flagged_dm02_indices:
         return True
-    if any(e == f"DM-12 {rel}: {idx_token} points to itself" for e in base_dm12):
+    if any(
+        e == f"DM-12 {rel}: bilingual_counterpart.mirrors[{idx}] points to itself"
+        for e in base_dm12
+    ):
         return True
 
     target = _normalize_rel_entry(entry)
@@ -399,18 +457,26 @@ def is_frontmatter_metadata_repair(
     if base_other:
         return False
 
-    base_docs = _collect_counterpart_docs(
-        root, merge_base, rel, base_meta, git_fn, check_document_fn, schema_root
+    base_dm12 = _evaluate_revision_dm12(
+        root,
+        merge_base,
+        rel,
+        base_meta,
+        git_fn=git_fn,
+        check_document_fn=check_document_fn,
+        check_scope_and_relations_fn=check_scope_and_relations_fn,
+        schema_root=schema_root,
     )
-    head_docs = _collect_counterpart_docs(
-        root, "HEAD", rel, head_meta, git_fn, check_document_fn, schema_root
+    head_dm12 = _evaluate_revision_dm12(
+        root,
+        "HEAD",
+        rel,
+        head_meta,
+        git_fn=git_fn,
+        check_document_fn=check_document_fn,
+        check_scope_and_relations_fn=check_scope_and_relations_fn,
+        schema_root=schema_root,
     )
-    base_dm12 = [
-        e for e in check_scope_and_relations_fn(root, base_docs) if e.startswith("DM-12 ")
-    ]
-    head_dm12 = [
-        e for e in check_scope_and_relations_fn(root, head_docs) if e.startswith("DM-12 ")
-    ]
     if head_dm12:
         return False
     if not (base_dm02 or base_dm12):

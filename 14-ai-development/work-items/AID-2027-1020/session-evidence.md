@@ -49,7 +49,7 @@ document_metadata:
 
 - **Work Item ID:** `AID-2027-1020`
 - **Issue:** `#3304` (`fix(docs): repair #3183 DM-02/DM-12 front-matter regressions and add strict DM-14 metadata-repair whitelist`)
-- **Base Branch / SHA:** `release/2026-12-12` (`f94672bc821368861de3e97bbacef293c9b67efd`)
+- **Base Branch / SHA:** `release/2026-12-12` (`88607ad7c0adfec6c39dd7469d90a0118942f87e`)
 - **Source Branch:** `fix/issue-3304-dm14-metadata-repair`
 - **Claim Ref:** `refs/heads/aid-claims/AID-2027-1020` (`d2d30e8cdc929870f8f1b9443d0d3cf7360444e7`, principal `oahcom0831-design`)
 - **Date:** `2026-12-11`

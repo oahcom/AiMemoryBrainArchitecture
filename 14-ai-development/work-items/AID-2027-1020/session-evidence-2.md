@@ -50,7 +50,7 @@ document_metadata:
 
 - **Work Item ID:** `AID-2027-1020` (supersedes pre-claim draft ID `AID-2027-116` recorded in immutable `prompt-v1.md`)
 - **Issue / PR:** `#3304` / PR `#3954` (`fix(docs): repair #3183 DM-02/DM-12 regressions and add strict DM-14 metadata-repair whitelist (#3304)`)
-- **Base Branch / SHA:** `release/2026-12-12` (`f94672bc821368861de3e97bbacef293c9b67efd`)
+- **Base Branch / SHA:** `release/2026-12-12` (`88607ad7c0adfec6c39dd7469d90a0118942f87e`)
 - **Source Branch:** `fix/issue-3304-dm14-metadata-repair`
 - **Claim Ref:** `refs/heads/aid-claims/AID-2027-1020` (`d2d30e8cdc929870f8f1b9443d0d3cf7360444e7`, principal `oahcom0831-design`)
 - **Date:** `2026-12-11`
@@ -65,7 +65,7 @@ Follow-up orphan-claim ref pinning (`AID-2027-1054` and `AID-2027-1066` in `scri
 
 ## Actual AI input
 
-Captured verbatim in `14-ai-development/work-items/AID-2027-1020/prompt-v2.md` (SHA-256 `3fd490ce9de6b5589db2939602b1b507bebe9fd1322e2031d321d9b2f6837445`, 2411 bytes, Git blob `3bb37c08bb46edcdbeb5682c3c30660a6da7ac99`). Immutable `14-ai-development/work-items/AID-2027-1020/prompt-v1.md` was preserved byte-for-byte untouched. `prompt-v2.md` 为基线同步前基于历史 merge-base `c72d25639571977d978ce85e9683b10e2ee5b4bd` 编写的不可变提示词，当前最终基线为 `f94672bc821368861de3e97bbacef293c9b67efd`。
+Captured verbatim in `14-ai-development/work-items/AID-2027-1020/prompt-v2.md` (SHA-256 `3fd490ce9de6b5589db2939602b1b507bebe9fd1322e2031d321d9b2f6837445`, 2411 bytes, Git blob `3bb37c08bb46edcdbeb5682c3c30660a6da7ac99`). Immutable `14-ai-development/work-items/AID-2027-1020/prompt-v1.md` was preserved byte-for-byte untouched. `prompt-v2.md` 为基线同步前基于历史 merge-base `c72d25639571977d978ce85e9683b10e2ee5b4bd` 编写的不可变提示词，当前最终基线为 `88607ad7c0adfec6c39dd7469d90a0118942f87e`。
 
 ## AI-visible output
 
@@ -75,3 +75,4 @@ Captured verbatim in `14-ai-development/work-items/AID-2027-1020/prompt-v2.md` (
 4. Re-verified all local governance, hygiene, work-item, session-identity, bilingual, and DM-14 unit test gates and aligned the PR `#3954` description (exact 13 changed files, verified claim ref `d2d30e8cdc929870f8f1b9443d0d3cf7360444e7`, semicolon-delimited session evidence references, and exact HEAD verification evidence).
 5. Closed cold-start review `r2` (`6b1c56b6-ea1c-83ec-b6ce-20d27533f688`) P1-01..P1-04 after merging `origin/release/2026-12-12` (`f94672bc821368861de3e97bbacef293c9b67efd`): tightened `bilingual_counterpart` repair whitelist in `scripts/dm14_metadata_repair.py` to explicit 1-to-1 error-mapped actions (forbidding `source`/`en`/`zh-CN`/`source_absence_reason` rewrites), isolated `_collect_counterpart_docs()` strictly to `git show <merge_base>:<target>` vs `git show HEAD:<target>`, added negative unit tests for `source`/`en`/`zh-CN` rewrites and healthy-base dual-file mutation, verified `BILINGUAL-EXCEPTION: APPROVED` is structurally required by `scripts/check_bilingual_docs.py` for the untouched unclassified mirror stubs, and corrected `session-evidence.md` Base SHA to `f94672bc821368861de3e97bbacef293c9b67efd`.
 6. Closed cold-start review P1-01 and P1-02: bound each removed `bilingual_counterpart.mirrors` entry 1-to-1 to an explicit `DM-02`/`DM-12` error in `scripts/dm14_metadata_repair.py` (blob `946141839eb6b8c52c9f88357643b1b8e2fd75fb`), enforced byte-for-byte equality on raw opening/closing front-matter delimiter lines in `split_closed_frontmatter()`, and added mixed valid/invalid `mirrors` pruning plus `---`/`...` swap, trailing-space, and CRLF/LF delimiter unit tests in `tests/test_dm14_metadata_repair.py` (blob `2e3322fc7a870466bd0e168c5dfabffd5d628aa0`).
+7. Closed R1+R2 P1 findings on merge-base `88607ad7c0adfec6c39dd7469d90a0118942f87e`: isolated base/HEAD DM-12 evaluation in `scripts/dm14_metadata_repair.py` onto per-revision temporary trees materialized strictly from `git ls-tree`/`git show` (blocking HEAD counterpart deletion + archive mirror removal bypass), switched `mirrors[idx]` DM-02 index matching to exact regex integer extraction (`mirrors[1]` vs `mirrors[10]`), aligned `manifest.yaml`/`session-evidence*.md`/PR `#3954` base SHA to `88607ad7c0adfec6c39dd7469d90a0118942f87e`, aligned PR `#3954` Invariant 4 wording with DM-14 append-only `A` semantics, and added regression tests for all three in `tests/test_dm14_metadata_repair.py`.
