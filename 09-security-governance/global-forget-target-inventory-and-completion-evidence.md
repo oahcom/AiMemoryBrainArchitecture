@@ -51,7 +51,7 @@ document_metadata:
 # Global Forget Target Inventory and Completion Evidence Contract
 
 - Owner: Session I — Security, Identity & Governance
-- Status: **CANDIDATE global governance contract; D/E/F/G/H/Storage conformance OPEN**
+- Status: **CANDIDATE global governance contract; C/D/E/F/G/H conformance OPEN**
 - Related: CR-P1-05, CR-P0-02, INT-P0-02, INT-P0-03, INT-X-02, INT-X-03, CT-004, CT-009..014, CT-020.
 - Companion: `forget-retention-backup-and-erasure-policy.md`
 
@@ -61,8 +61,8 @@ This document defines the I-owned closed-world inventory and the evidence I requ
 
 - I owns Producer Domain Inventory Epoch, target registration policy, Target Inventory Seal, global evidence vector, exception policy and global state evaluation.
 - D owns canonical ForgetOperation, ForgetFence, canonical dependency inventory, producer registration high-water and per-operation work-item barrier.
-- E/F/G/H own their respective producer/consumer execution and local evidence.
-- Storage/backup operators own backup catalog, restore quarantine, expiry and physical-erasure execution.
+- C/E/F/G/H own their respective producer/consumer execution and local evidence.
+- Owner G (Memory Context & Storage/Context) owns backup catalog, restore quarantine, expiry and physical-erasure execution (folding legacy standalone Storage/backup operators).
 - External recipients own their own deletion actions; I records verifiable evidence only.
 
 ## 2. Non-interchangeable epochs and barriers
@@ -263,7 +263,7 @@ A PolicyException requires:
 - isolation, encryption, access restriction and no-derivation/no-delivery controls;
 - risk owner, user-disclosure requirement and signed audit record.
 
-Approval is class-specific: Legal + Privacy for legal hold; Storage owner + Privacy/Security for backup delay; Privacy/Legal + data owner + Security for external non-response; Legal/Privacy + audit owner for regulatory retention; service owner + Security (and Privacy if retention involved) for availability exception; Legal/Privacy + Security + product/data owner for provider retention. Operator/request handler cannot self-approve. I architect alone cannot accept legal/privacy risk.
+Approval is class-specific: Legal + Privacy for legal hold; Owner G (Storage/Context) + Privacy/Security for backup delay; Privacy/Legal + data owner + Security for external non-response; Legal/Privacy + audit owner for regulatory retention; service owner + Security (and Privacy if retention involved) for availability exception; Legal/Privacy + Security + product/data owner for provider retention. Operator/request handler cannot self-approve. I architect alone cannot accept legal/privacy risk.
 
 Expired/revoked exception ceases to satisfy completion and forces Reopened. Unknown is not relabeled Confirmed.
 
@@ -278,7 +278,7 @@ Expired/revoked exception ceases to satisfy completion and forces Reopened. Unkn
 | I-FGT-05 | H UNSUPPORTED | Unknown or approved exception | Confirmed | H + I + approver | Capability profile, missing capability, alternative control, approval |
 | I-FGT-06 | G Context Delivery Pending | TargetCleanupPending | Completed | G + H | Delivery/Context refs, pending state and reconciliation |
 | I-FGT-07 | F watermark behind fence | TargetCleanupPending/Unknown | Confirmed runtime cleanup | F + I | Partition, watermark refs, lag and retry |
-| I-FGT-08 | Backup restore contains forgotten target | BackupPending/Failed until quarantined | Visible serving state | Storage + I + D | Restore job, quarantine, ledger replay, suppression test |
+| I-FGT-08 | Backup restore contains forgotten target | BackupPending/Failed until quarantined | Visible serving state | G + I + D | Restore job, quarantine, ledger replay, suppression test |
 | I-FGT-09 | External recipient no ACK | ExternalCopyPending/Unknown or exception | Confirmed | I + recipient owner | Request receipt, retry/escalation and exception |
 | I-FGT-10 | PolicyException expires | Reopened | CompletedWithPolicyException | Approver + I + target owner | Expiry/revocation event and renewed proof |
 | I-FGT-11 | Permission revocation concurrent with Forget | Deny stale authority; cleanup only under current service authority | Reuse stale ALLOW or merge epochs | I + D/E/F/G/H | Principal/issuer, PermissionEpoch, D fence, decision and race outcome |
@@ -304,7 +304,7 @@ Completed is prohibited while any of the following holds:
 
 - **CR-P1-05:** I-side target/evidence/ACK mapping is specified here as a candidate governance contract. D/E/F/G/H implementation evidence remains required.
 - **CR-P0-02 / INT-P0-02:** identity semantics are clarified in the I identity contracts; B still owns ActorRef/ScopeRef types and H transport binding. Joint approval is OPEN.
-- **INT-P0-03:** remains OPEN. D/E/Storage atomic registration/publication conformance and F/G/H target evidence are not proven by this policy document.
+- **INT-P0-03:** remains OPEN. D/E/G (Storage/Context) atomic registration/publication conformance and C/F/G/H target evidence are not proven by this policy document.
 - **B Fact/Claim ADR:** remains ADR-BLOCKED. No schema decision is made here.
 
 ## 15. Non-claims
@@ -346,7 +346,7 @@ This addendum supplements the existing architecture contract without superseding
 
 5. **Idempotency and Retry:** Participating modules MUST implement idempotent Forget handling and preserve sufficient operation identity to prevent retries from silently duplicating or bypassing required effects.
 
-6. **Canonical Storage:** Storage MUST define verifiable deletion semantics for canonical records, derived indexes, replicas, caches, and other governed persistence surfaces, including any explicitly documented exceptions.
+6. **Canonical Storage (Owner G):** Owner G (Storage/Context) MUST define verifiable deletion semantics for canonical records, derived indexes, replicas, caches, and other governed persistence surfaces, including any explicitly documented exceptions.
 
 7. **Derived Data and Access:** Context, adapters, and downstream consumers MUST prevent forgotten information from being reintroduced through stale snapshots, cached results, reconstructed context, or subsequent synchronization.
 
@@ -356,14 +356,18 @@ This addendum supplements the existing architecture contract without superseding
 
 ### Cross-Module Interface Mapping & Sign-off Matrix
 
-| Module | Interface Contract with I | Sign-off Responsibility | Verifiable Execution Evidence Artifact | Acceptance | Execution Proof |
+> **Canonical Alignment (`SEC20-05` / Issue `#3772`)**: This 8-party sign-off matrix is single-source aligned with [`global-forget-shared-envelope-owner-alignment-and-signoff-contract.md`](global-forget-shared-envelope-owner-alignment-and-signoff-contract.md) (`TenFamilyOwnerAlignmentMatrixV1` & `ExactVersionCrossOwnerSignoffReceiptV1`). The uncanonical standalone `Storage` row is folded into `Owner G` (Memory Context & Storage/Context), `Owner C` (Agent Integration) and `Owner A` (Architecture Governance) are explicitly included, and every `Acceptance` transition requires an exact-version (`spec_git_sha` + `doc_blob_sha256`) DSSE/in-toto signoff receipt covering all 8 required signatories (`Owner I` + `Owner A, C, D, E, F, G, H`).
+
+| Canonical Owner | Interface Contract with Owner I (`FGT_FAM_*` Coverage) | Sign-off Responsibility | Verifiable Execution Evidence Artifact | Acceptance | Execution Proof |
 |---|---|---|---|---|---|
-| D | Forget request identity, scope, and propagation acknowledgment | D Owner | Request/acknowledgment trace and failure tests | PENDING | REQUIRED |
-| E | Forget state transition and lifecycle completion reporting | E Owner | State-transition trace and lifecycle tests | PENDING | REQUIRED |
-| F | Forget propagation to context and derived representations | F Owner | Context invalidation trace and regression tests | PENDING | REQUIRED |
-| G | Forget enforcement at governance and policy boundaries | G Owner | Policy decision records and enforcement tests | PENDING | REQUIRED |
-| H | Forget propagation through integration and downstream interfaces | H Owner | Integration acknowledgment trace and E2E tests | PENDING | REQUIRED |
-| Storage | Canonical deletion, derived-index cleanup, and persistence verification | Storage Owner | Deletion receipts, consistency checks, and recovery tests | PENDING | REQUIRED |
+| Owner I (Primary) | Global Forget inventory epoch, anti-rollback anchor, onward-copy governance, audit/credential revocation (`FGT_FAM_06`, `FGT_FAM_07`, `FGT_FAM_09` governance, `FGT_FAM_10B`) | Owner I | Inventory seal, anti-rollback anchor verification, audit/revocation proofs | PENDING | REQUIRED |
+| Owner A | Cross-domain architecture governance, bilingual parity, and exact-version 8-party signoff closure (`I-22`, `I-23`, `I-24`) | Owner A | Exact-version signoff quorum audit and bilingual/source-revision parity record | PENDING | REQUIRED |
+| Owner C | Agent Integration staging buffers, local caches, and inference-context assembly boundary invalidation (`FGT_FAM_05`; `I-11`, `I-12`) | Owner C | Agent cache/staging purge ACKs and inference-boundary invalidation tests | PENDING | REQUIRED |
+| Owner D | Canonical Forget operation, sole `ForgetFenceCursor` / `WorkItemBarrier` authority, and dependency lineage (`FGT_FAM_01`) | Owner D | Fence linearization receipt, request/acknowledgment trace, and failure tests | PENDING | REQUIRED |
+| Owner E | Producer registration, admitted-work barrier drain, and compiler lifecycle completion reporting (`FGT_FAM_02`) | Owner E | Producer barrier drain trace, state-transition trace, and lifecycle tests | PENDING | REQUIRED |
+| Owner F | Derived-index / FTS5 disposable projection purge, `IndexWatermark`, and retrieval cache invalidation (`FGT_FAM_03`) | Owner F | Per-partition purge/rebuild trace, watermark verification, and regression tests | PENDING | REQUIRED |
+| Owner G | Context membership/delivery reconciliation, physical storage/WAL/media erasure, and backup/restore quarantine execution (`FGT_FAM_04`, `FGT_FAM_08`, `FGT_FAM_09` execution; folds prior standalone `Storage`) | Owner G | Context reconciliation trace, deletion receipts, consistency checks, and recovery tests | PENDING | REQUIRED |
+| Owner H | Adapter managed-region suppression, BMCP wire session/queue coverage, and protocol recall (`FGT_FAM_10A`) | Owner H | Adapter capability/clear ACKs, BMCP recall trace, and E2E tests | PENDING | REQUIRED |
 
 
 ## Bug-07 convergence — shared Forget metadata and anti-rollback record
@@ -372,18 +376,18 @@ All ten domain-local Forget records MUST use one shared typed envelope: `ForgetO
 
 The ten records are an explicit record-family mapping, not a claim that the nine broad target classes above are one-to-one with records. The same shared envelope in the preceding paragraph is mandatory on every row; row-specific fields are additive only:
 
-| # | Domain-local record family | Accountable domain/owner | Record-specific evidence carried in addition to the shared envelope |
+| # | Domain-local record family | Accountable canonical owner (`Owner C–I`) | Record-specific evidence carried in addition to the shared envelope |
 |---:|---|---|---|
-| 1 | Canonical Forget operation and fence record | D | Immutable operation/fence reference, generation, suppression linearization receipt and canonical dependency lineage |
-| 2 | Producer registration and admitted-work barrier record | E consuming D authority | Producer class/instance, registration receipt, `ProducerRegistrationHighWater`, `WorkItemBarrier`, work/attempt terminal disposition |
-| 3 | Derived-index and retrieval-projection record | F | Projection identity/generation, `IndexWatermark`, purge/rebuild result and source lineage; indexes remain disposable views |
-| 4 | Context membership and delivery record | G | Context revision/snapshot/delta, delivery intent/receipt, stale-delivery cancellation and reconciliation watermark |
-| 5 | Adapter managed-region record | H | Authenticated adapter/region identity, declared capabilities, clear/quarantine ACK and session/queue coverage |
-| 6 | Producer/recipient domain registry record | I | `ProducerDomainInventoryEpoch`, registry version, complete authenticated member enumeration, scope/capability coverage and inventory seal |
-| 7 | Independent anti-rollback control-plane anchor record | I | I control-plane high-water, independently witnessed checkpoint, external-anchor receipt, D-anchor reference and integrity/audit verification |
-| 8 | Physical storage/media erasure record | Storage | Per-primary/replica/WAL/cache/object/media disposition, deletion receipt, physical postcondition or separately approved retention-exception reference |
-| 9 | External recipient and onward-copy record | Recipient owner / I governance | Recipient identity, onward-copy scope, delivery/recall/deletion receipt, provider limitation and unresolved status |
-| 10 | Backup/replica/restore-path record | Storage + I control-plane governance | Backup-set/object-version identity, quarantine/expiry/deletion evidence, restore-path binding and post-restore catch-up proof |
+| 1 | Canonical Forget operation and fence record (`FGT_FAM_01`) | Owner D | Immutable operation/fence reference, generation, suppression linearization receipt and canonical dependency lineage |
+| 2 | Producer registration and admitted-work barrier record (`FGT_FAM_02`) | Owner E (consuming Owner D authority) | Producer class/instance, registration receipt, `ProducerRegistrationHighWater`, `WorkItemBarrier`, work/attempt terminal disposition |
+| 3 | Derived-index and retrieval-projection record (`FGT_FAM_03`) | Owner F | Projection identity/generation, `IndexWatermark`, purge/rebuild result and source lineage; indexes remain disposable views |
+| 4 | Context membership and delivery record (`FGT_FAM_04`) | Owner G | Context revision/snapshot/delta, delivery intent/receipt, stale-delivery cancellation and reconciliation watermark |
+| 5 | Adapter managed-region record (`FGT_FAM_10A`; Agent staging/cache aligned to Owner C `FGT_FAM_05`) | Owner H (with Owner C for Agent staging/cache `FGT_FAM_05`) | Authenticated adapter/region identity, declared capabilities, clear/quarantine ACK, session/queue coverage, and Owner C inference-boundary purge proof |
+| 6 | Producer/recipient domain registry record (`FGT_FAM_06`) | Owner I | `ProducerDomainInventoryEpoch`, registry version, complete authenticated member enumeration, scope/capability coverage and inventory seal |
+| 7 | Independent anti-rollback control-plane anchor record (`FGT_FAM_07`) | Owner I | I control-plane high-water, independently witnessed checkpoint, external-anchor receipt, D-anchor reference and integrity/audit verification |
+| 8 | Physical storage/media erasure record (`FGT_FAM_08`) | Owner G (Storage/Context; folds standalone `Storage`) | Per-primary/replica/WAL/cache/object/media disposition, deletion receipt, physical postcondition or separately approved retention-exception reference |
+| 9 | External recipient, onward-copy, and security audit/credential record (`FGT_FAM_10A` protocol / `FGT_FAM_10B` audit) | Owner H (BMCP recall) / Owner I (governance, audit & credential revocation) | Recipient identity, onward-copy scope, delivery/recall/deletion receipt, provider limitation, audit tombstone, credential revocation, and unresolved status |
+| 10 | Backup/replica/restore-path record (`FGT_FAM_09`) | Owner G (`accountable_owner`, Storage/Context execution) + Owner I (`governance_owner_opt`, control-plane governance) | Backup-set/object-version identity, quarantine/expiry/deletion evidence, restore-path binding and post-restore catch-up proof |
 
 The nine broad inventory classes in §3.1 are coverage categories, not the record count. Derived/copied artifacts are represented under F or their owning recipient/storage record; audit/observability references are evidence attached to the relevant record. The ten rows above are the exhaustive domain-local record-family mapping for the shared envelope. A missing row, owner, member enumeration or evidence binding is an inventory gap and blocks a sealed/complete result.
 

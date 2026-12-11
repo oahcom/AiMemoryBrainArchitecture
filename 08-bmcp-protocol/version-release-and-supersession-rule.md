@@ -35,7 +35,7 @@ document_metadata:
 
 本规则定义 BMCP schema artifact 的版本排序、发布状态、权威裁决引用、双签要求和 supersession（废止/替代）条件。目标是让协议基线的状态可以由仓库内 policy 与磁盘 artifact 独立、可重复地审计，并在证据不完整或状态冲突时 fail-closed。
 
-本规则适用于 `08-bmcp-protocol/schemas/` 中登记的 BMCP schema artifact。当前 Phase 1 唯一 `DECIDED` 协议基线为 `bmcp.coc-jf10-unified-1.2.17`，对应外部 Owner 裁决 `#2062`、`#1999`，裁决依据由符号引用 `OWNER_RULING_20261201#2` 登记。
+本规则适用于 `08-bmcp-protocol/schemas/` 中登记的 BMCP schema artifact。当前 Phase 1 唯一 `DECIDED` 协议基线为 `bmcp.coc-jf10-unified-1.2.17`，对应外部 Owner 裁决 `#2186`、`#2062`、`#1999`，裁决依据由符号引用 `OWNER_RULING_20261202#16`（及前序 `OWNER_RULING_20261201#2`）登记；全局 `Canonical Current` 显式保持 `NOT_DECLARED`。
 
 本规则不把版本号最大值自动解释为当前权威版本。未获得合法裁决引用和完整双签的 artifact 不得标记为 `DECIDED`。
 
@@ -138,8 +138,9 @@ BMCP artifact 版本采用 `MAJOR.MINOR.PATCH` 三段式语义版本。比较时
 Phase 1 唯一 `DECIDED` 协议基线为：
 
 - artifact：`bmcp.coc-jf10-unified-1.2.17`；
-- `decision_reference`：`OWNER_RULING_20261201#2`；
-- 关联工作项：`#2062`、`#1999`；
+- `decision_reference`：`OWNER_RULING_20261202#16`（延续 `OWNER_RULING_20261201#2`）；
+- 全局 `Canonical Current`：`NOT_DECLARED`；
+- 关联工作项：`#2186`、`#2062`、`#1999`、`#3366`；
 - 必需签署方：H Owner、Architecture Owner。
 
 其他 artifact 不得因为与该基线同 family、版本更低或已被历史使用而自动获得 `DECIDED` 状态。
@@ -211,10 +212,18 @@ policy 采用 JSON-compatible YAML 子集。JSON 是合法 YAML；本规则有�
 | 项目 | 当前值 |
 |---|---|
 | Phase 1 唯一 `DECIDED` 基线 | `bmcp.coc-jf10-unified-1.2.17` |
-| 决策引用 | `OWNER_RULING_20261201#2` |
-| 关联工作项 | `#2062`、`#1999` |
+| 全局 `Canonical Current` | `NOT_DECLARED` |
+| 决策引用 | `OWNER_RULING_20261202#16`（及 `OWNER_RULING_20261201#2`） |
+| 关联工作项 | `#2186`、`#2062`、`#1999`、`#3366` |
 | 双签角色 | H Owner、Architecture Owner |
 | `1.3.0` 特性 | `CANDIDATE`，`Phase-2` |
 | `1.3.0` 是否阻塞 Phase 1 | 否 |
 | supersession | 仅由有效签名记录触发 |
+| 历史退役（`1.2.0–1.2.16`） | 不自动归类为 `Deprecated`/`Superseded`/`Archived`；当前 `version-lifecycle-state-machine.md` §3 6×6 矩阵禁止直接 `Candidate -> Archived`；Issue `#3366` 提出的 `archival_records` / 制品级 `sha256` 方案待 `#3184` 合入后与状态机修订及 `check_version_release_policy.py` 升级协同激活 |
 | 索引权威性 | `protocol-index.md` 不属于本规则判定输入 |
+
+## 10. 统一密码学验签基座、历史归档与 `1.2.17 -> 1.3.0` 晋升门禁（Issue #3366 / PG2-03）
+
+1. **外层签名信封与 TUF 双角色信任根**：全仓 BMCP 协议制品外层签名统一采用 `DSSE-v1` + `DSSEv1-PAE` + `RFC 8785 JCS`，信任根锚定 `TUF-ROOT-METADATA-V1` 双角色法定人数（`H_OWNER` + `ARCHITECTURE_OWNER`）。算法白名单为 `Ed25519`（RFC 8032，首选）与 `ECDSA-P256-SHA256`；显式禁止 `none`、`RSA-PKCS1v1.5`、`SHA-1`、`Ed25519ph`。`AUTHORITY_SCOPE` 与 `KEY_SCOPE` 独立吊销，密钥轮换重叠窗口为 `30` 天，最大时钟偏移为 `300s`，离线验签包对齐 Sigstore Bundle 语义；任何验签失败、结果不确定、验签服务不可用或元数据缺失均 Fail-Closed 返回 `DENY`。该外层信封由 `PG2-06`（in-toto Statement v1）复用，并与 `PG2-04`（SCITT 透明日志收据）、`PG2-05`（运行期委托信任链）保持零循环依赖分层。
+2. **制品摘要锁定、历史退役边界与跨 PR 顺序约束**：在目标规范中，`version-release-policy.yaml` 中所有已注册制品（含 `1.2.17` 所在全量 32 份制品）MUST 在注册表升级激活后钉死基于磁盘精确字节计算的实测 `sha256`；对 `1.2.0–1.2.16` 等历史 `CANDIDATE` 制品，依据 `version-lifecycle-state-machine.md` §3–§4（第 67、85、93 行），现行 6×6 矩阵严格禁止直接 `Candidate -> Archived` 且严禁自动归类为 `Deprecated`/`Superseded`/`Archived`，任何历史处置均须经 Owner H 与 Owner A 正式联合裁决并严格遵守 `allowed_artifact_statuses` 封闭四值枚举（`CANDIDATE` / `DECIDED` / `SUPERSEDED` / `ARCHIVED`），严禁伪造 `Superseded` 记录。**跨 PR 激活与零碰撞边界**：(a) 鉴于在途 PR `#3184` 尚未合入且现行 CI 校验器 `08-bmcp-protocol/scripts/check_version_release_policy.py` 严格拒绝未声明的顶层 `archival_records` 与制品级 `sha256` 键（且 Issue `#3366` 禁止在本纯规范 PR 中修改 Python CI 脚本），当前 `version-release-policy.yaml` 保持既有闭合 schema 与 `cryptographic_verification: NOT_IMPLEMENTED` 状态不变，待 `#3184` 合入后的协同 PR 联合修订状态机、升级校验器并激活落盘；(b) Issue `#3366` 提及的 `08-bmcp-protocol/owner-snapshot-namespace-and-fence-currentness-contract.md`（§7/§9）当前由在途 OPEN PR `#3597` 独占维护，本 PR 不修改该文件以保证零合并冲突，相关密钥/权威分离条款在 `#3597` 合入后闭环对齐。
+3. **`1.2.17 -> 1.3.0` 防静默降级晋升门禁**：`1.3.0` 及后续版本进入晋升评审时 MUST 强制满足 `JSON Schema Draft 2020-12` + `unevaluatedProperties: false`，并显式区分 `#3184` 确立的三条版本轴（`schema_artifact_revision` / `schema_version` / `protocol_version`），禁止任何隐式降级或跨轴混用。

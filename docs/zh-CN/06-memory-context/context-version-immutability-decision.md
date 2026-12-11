@@ -48,6 +48,9 @@ document_metadata:
     en: "docs/en/06-memory-context/context-version-immutability-decision.md"
 ---
 # ContextVersion 不可变性决议
+
+- 源规范： [06-memory-context/context-version-immutability-decision.md](../../../06-memory-context/context-version-immutability-decision.md)
+- 源版本： 8adfeaa2ea950d6023e348774f24c4d1c69e27ad
 决议 ID：CV-IMM-01
 授权人：user-authorized operator (delegated by account owner)
 日期：2026-11-26
@@ -91,3 +94,5 @@ Owner：G；依赖边界为 B、D、I、C/H 与 Storage/Consistency
 
 ## 权威边界
 G 拥有 ContextVersion 语义和精确版本验收。B 拥有被引用领域对象的身份/Revision；D/I 拥有 Forget 权威/策略；C/H 拥有交付和推理边界证据；Storage 拥有物理原子性/持久性/恢复。此决议冻结有序 SHA-256 快照摘要算法（`ContextSnapshotCanonicalization-V1`，`sha256:` 加 64 位小写十六进制），不选择存储拓扑、Wire 编码或超出语义不变量的实现细节。#1144 和 #1151 在各自证据及 Owner 验收完成前保持 OPEN。不修改产品/Runtime 代码、测试、Schema、Validator、Workflow、部署或生产状态。
+
+- **CM19-05 规范性配套契约（`#3765`）**：声明式 `CVI-01..08` 正/负向一致性测试向量与 Fail-Closed 错误码（`ERR_CM19_CVI01_IMMUTABLE_VERSION_MUTATION`、`ERR_CM19_CVI05_MUTABLE_STATE_EMBEDDED`）详见 [context-reconciliation-saga-drift-classification-and-cvi-conformance-contract.md](context-reconciliation-saga-drift-classification-and-cvi-conformance-contract.md)。

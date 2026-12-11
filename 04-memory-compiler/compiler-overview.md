@@ -525,7 +525,7 @@ PR #459's merged verification reported 31 compiler tests and 141 workspace tests
 | §12 requires authorization at ingress, every lease, source dereference, canonical write and replay; cache keys must bind scope, epoch and source version. | Authorization decision validation and publication-fence suppression have tests, but the complete boundary-by-boundary authorization contract is not demonstrated. | PARTIAL | `crates/memory-compiler/tests/authorization_authority.rs`; `crates/memory-compiler/tests/authoritative_fence_suppression.rs` |
 | §14 requires the complete operational metric family and prohibits raw content in metric labels. | The supplied implementation evidence does not establish the required metrics or label-safety behavior. | PARTIAL | NOT VERIFIED |
 | §20.2 requires nine candidate IR validity conditions, including digest/span binding, explicit unknowns and source-linked provenance. | Evidence attachment and normalization interfaces exist; conformance to all nine conditions is not established. | PARTIAL | `crates/memory-compiler/src/evidence.rs`; `crates/memory-compiler/src/lib.rs` |
-| §25 requires consumer acceptance evidence; MC-AT-19 and MC-AT-20 remain PLANNED_NOT_RUN. | The acceptance matrix does not establish completed execution of these two consumer-mapping-blocked rows. | PARTIAL | `crates/memory-compiler/tests/feature_matrix.rs` |
+| §25 requires consumer acceptance evidence; MC-AT-09 and MC-AT-10 remain PLANNED_NOT_RUN. | The acceptance matrix does not establish completed execution of these two consumer-mapping-blocked rows. | PARTIAL | `crates/memory-compiler/tests/feature_matrix.rs` |
 
 ## Unimplemented items
 
@@ -537,7 +537,7 @@ PR #459's merged verification reported 31 compiler tests and 141 workspace tests
 | Arbitrary-stage recovery | `resume` accepts an already supplied `NormalizedIR` and runs only Staging through PublicationGate; it does not reconstruct NormalizedIR or persist a publication receipt. | CRATES/Compiler | MO-2 |
 | Durable lease provider | Production durable lease acquisition, ownership and recovery are not established by the local admission ledger. | CRATES/Compiler | MO-3 |
 | Cross-service publication atomicity | Atomic publication across the required services and durable canonical visibility boundary remains unimplemented. | Architecture Owner | MO-3 |
-| MC-AT-19 and MC-AT-20 consumer acceptance | Both acceptance rows remain PLANNED_NOT_RUN because consumer mapping is blocked. | CRATES/Context | MO-3 |
+| MC-AT-09 and MC-AT-10 consumer acceptance | Both acceptance rows remain PLANNED_NOT_RUN because consumer mapping is blocked. | CRATES/Context | MO-3 |
 | Seven production Runtime integration prerequisites | §26 identifies the reference compiler as non-production Runtime integration; Issue #7 is CLOSED (not_planned) and DEFERRED_TO_ENGINEERING_PHASE, with the seven production prerequisites not authorized. | Architecture Owner | MO-3 |
 | §13 queue partitioning and quantitative budgets | Required queue separation, backpressure policy and numerical performance budgets are not established by the supplied implementation evidence. | CRATES/Runtime | MO-2 |
 | §14 complete observability metric family | Backlog, per-stage latency, DLQ rate, commit lag, watermark lag and Forget-fence cancellation metrics are not established as a complete implementation. | CRATES/Runtime | MO-2 |

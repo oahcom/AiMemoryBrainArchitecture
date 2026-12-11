@@ -38,6 +38,8 @@ document_metadata:
   steward: "user-authorized operator (delegated by account owner)"
 ---
 
+# Owner Snapshot Namespace and Fence Currentness Contract
+
 ## English
 
 **1. Document identity and status**
@@ -200,7 +202,7 @@ These namespace-separation requirements are additive design proposals. They do n
 
 The six-step canonicalization algorithm in this section applies **only** to the D ProducerWork Registration Ledger Namespace defined by NS-PR-01..05 (the D namespace identified in item 3 of section 3.1). It MUST NOT be applied to the Owner Snapshot Namespace or the H Idempotency Namespace.
 
-The Owner Snapshot Namespace is resolved and validated by its owning Owner/Authority at the Owner Snapshot capture/publication boundary under section 3.1. The H Idempotency Namespace, including its complete eight-dimensional identity tuple, is defined and constrained by the H idempotency contract (`docs/en/08-bmcp-protocol/h-idempotency-namespace-and-replay-boundary-contract.md`). This section does not define, canonicalize, or alter either of those identifiers. Any namespace identifier other than the D ProducerWork Registration Ledger Namespace MUST use the identifier rules of its own governing contract.
+The Owner Snapshot Namespace is resolved and validated by its owning Owner/Authority at the Owner Snapshot capture/publication boundary under section 3.1. The H Idempotency Namespace, including its canonical six-field identity tuple (`tenant_id`, `owner_id`, `namespace`, `operation_type`, `idempotency_key`, `schema_major`), is defined and constrained by the H idempotency contract (`docs/en/08-bmcp-protocol/h-idempotency-namespace-and-replay-boundary-contract.md`). This section does not define, canonicalize, or alter either of those identifiers. Any namespace identifier other than the D ProducerWork Registration Ledger Namespace MUST use the identifier rules of its own governing contract.
 
 For the D ProducerWork Registration Ledger Namespace only, identifiers MUST be canonicalized in the following six steps, in exactly this order. Decoding MUST precede normalization and case folding; applying either to a still-encoded segment is prohibited.
 
@@ -273,7 +275,7 @@ Additional requirements:
 3. Each value MUST correspond exactly to the actual result of its respective authoritative operation. A caller-supplied value or a value reconstructed from another field MUST NOT substitute for that result.
 4. Deriving `captured` or `installed` from `admission_high_water` is prohibited.
 5. Deriving `captured` or `installed` from `owner_high_water` is prohibited.
-6. Leading zeros MUST be accepted and MUST NOT change the value. Where a comparison within one source domain is permitted, it MUST be performed on the numeric value, never on the string form.
+6. ; leading zeros are forbidden and MUST be rejected as `INVALID` with `INVALID_HIGH_WATER_FORMAT`. Where a comparison within one source domain is permitted, it MUST be performed on the numeric value, never on the string form.
 7. A representation consisting solely of zeros MUST be treated as the value zero, and the canonical rendering of zero is `0`.
 8. The canonical decimal rendering of a high-water value MUST NOT contain leading zeros. Re-emitting a received value in canonical form MUST preserve its numeric value exactly.
 9. A leading `+` or `-` sign, surrounding whitespace, thousands separators, exponent notation, and fractional parts MUST be classified as `INVALID`. They MUST NOT be normalized into a valid value.
@@ -396,7 +398,7 @@ Specific signature algorithms, key registry schemas, key revocation timestamps, 
 | The authoritative result or source binding for either high-water value cannot be verified | UNKNOWN | Reject; do not infer validity |
 | A cross-source numeric comparison or ordering claim between `captured` and `installed` is required or attempted | UNKNOWN | Reject; no cross-source comparison is defined |
 | Proof acceptance depends on a relationship between `captured` and `installed` | UNKNOWN | Fail closed; do not accept the proof |
-| High-water value contains leading zeros | VALID for that source-local value if otherwise valid | Canonicalize and preserve its numeric value |
+| High-water value contains leading zeros | INVALID | Reject with `INVALID_HIGH_WATER_FORMAT`; never canonicalize malformed input |
 | Mandatory issuer identity field missing | INVALID | Reject |
 | Issuer Key authorization cannot be confirmed | UNKNOWN | MUST NOT pass |
 | Issuing Authority authorization revoked | INVALID | Reject at scope level |
@@ -411,6 +413,9 @@ Specific signature algorithms, key registry schemas, key revocation timestamps, 
 | Owner Snapshot Namespace supplied in place of H Idempotency Namespace | INVALID | Reject namespace substitution |
 | Owner Snapshot Namespace supplied in place of D ProducerWork Registration Ledger Namespace | INVALID | Reject namespace substitution |
 | Required authoritative state is unavailable or incomplete | UNKNOWN | Reject; no degraded acceptance |
+
+
+STALE / INVALID boundary (Owner ruling #3324): A proof with a lower generation than the authoritative current Fence generation, or a proof superseded by a newer Fence without explicit revocation, MUST be STALE, never collapsed into INVALID. Only malformed/missing fields, explicit binding conflict, explicit revocation, or revoked issuer authorization is INVALID; unavailable authoritative state remains UNKNOWN.
 
 **9. NOT_DECIDED items**
 

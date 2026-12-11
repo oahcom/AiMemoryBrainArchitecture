@@ -1,0 +1,85 @@
+work_item_id: AID-2027-129
+title: "Cache linearizable publication gate, 6-step safe reconnect, and encrypted disk spill shredding contract (#3415)"
+class: DOC
+risk: LOW
+risk_rationale: "Stage 1 Draft/Candidate pure architecture specification for Issue #3415 (SR17-06); zero Rust/CI changes and no human Owner risk assessment recorded."
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: Architecture Governance
+acceptance_authority: Architecture Governance
+attribution: "User-authorized AI-assisted authoring of Issue #3415 (SR17-06) architecture specification and AID-2027-129 provenance bundle."
+date: "2026-12-10"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: release/2026-12-10
+pull_request: 3482
+base_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
+scope:
+  objective: "Deliver Stage 1 zero-collision Draft/Candidate normative contract for 05-memory-runtime (Issue #3415 / SR17-06) covering LinearizableCacheFillGate, ReconnectSafetyStateMachine, EncryptedDiskSpillPartitionContract, 4-state CacheLookupOutcome, and GATE-SR-CAC-01..06."
+  in_scope:
+    - "05-memory-runtime/cache-publication-gate-reconnect-and-encrypted-spill-contract.md"
+    - "docs/en/05-memory-runtime/cache-publication-gate-reconnect-and-encrypted-spill-contract.md"
+    - "docs/zh-CN/05-memory-runtime/cache-publication-gate-reconnect-and-encrypted-spill-contract.md"
+    - "14-ai-development/work-items/AID-2027-129/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-129/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-129/session-evidence.md"
+  out_of_scope:
+    - "Modifying crates/**, CI workflows, INDEX.md, or Stage 2 cross-reference files (working-set-and-cache.md, storage-physical-consistency-contract.md); adding any invariant beyond the 24 canonical invariants I-01–I-24; overlapping SR15-04 (#3338) or #3386."
+  acceptance_criteria:
+    - "1:1:1 RFC 2119 alignment across Root/EN/ZH files covering GATE-SR-CAC-01..06; AID-2027-129 atomically claimed and bound to PR; all local validators EXIT=0; net additions <= +495 lines."
+evidence:
+  record: "14-ai-development/work-items/AID-2027-129/session-evidence.md"
+  prompt: "14-ai-development/work-items/AID-2027-129/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2027-129/session-evidence.md"
+  implementation: NOT_APPLICABLE
+documentation:
+  - path: "05-memory-runtime/cache-publication-gate-reconnect-and-encrypted-spill-contract.md"
+    relationship: design
+    blob_sha: "055bf866b7cdaa4377cbe7da5ea3aa1fac8d8949"
+  - path: "docs/en/05-memory-runtime/cache-publication-gate-reconnect-and-encrypted-spill-contract.md"
+    relationship: design
+  - path: "docs/zh-CN/05-memory-runtime/cache-publication-gate-reconnect-and-encrypted-spill-contract.md"
+    relationship: design
+  - path: "14-ai-development/work-items/AID-2027-129/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-129/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-129/session-evidence.md"
+    relationship: evidence
+implementation:
+  status: NOT_APPLICABLE
+  summary: "Stage 1 pure architecture specification PR; no Rust code, runtime behavior, or remote CI pass is claimed."
+  files_changed: []
+  tests:
+    - "Local bilingual, source-revision, markdown-link, GOV-DOC-001/002, work-item schema/registry/placeholders/base-pointers, session-identity, repository-hygiene, and session-evidence validators."
+session_evidence:
+  - role: "Worker session for Issue #3415 (SR17-06) Stage 1 architecture specification authoring and AID-2027-129 provenance registration."
+    issue_refs:
+      - "#1869"
+    implementing_ai_session: "f4a9c2e1-6d38-4b72-9e15-3c8a7d0f2b64"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-129/prompt-v1.md"
+    executed_prompt_sha256: "081f0fe24eb89a2253c0c528601c02a4721729a0032989158ffedd222bc2513d"
+    executed_prompt_bytes: 1054
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-129/session-evidence.md"
+prompt_file: "14-ai-development/work-items/AID-2027-129/prompt-v1.md"
+prompt_sha256: "081f0fe24eb89a2253c0c528601c02a4721729a0032989158ffedd222bc2513d"
+prompt_bytes: 1054
+prompt_file_blob_sha: "60c2515802e112e83c83e9ce2bfbc56c407cfd96"
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "f4a9c2e1-6d38-4b72-9e15-3c8a7d0f2b64"
+  reviewer_identity: Architecture Governance
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-129/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-129/prompt-v1.md"
+  blocker_reason: "Independent cold-start reviews, remote CI completion, and Owner F/D/I approval remain pending."
+  exception_ref: null
+  reviewed_base_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
+  reviewed_head_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"

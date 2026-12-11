@@ -47,7 +47,7 @@ document_metadata:
 - 历史源分支：`session-e-memory-compiler-2026-11-16`（仅记录来源）。
 - 历史源 Blob：`c18780403de2d1dbcf471bdb8abdaa009a4a78e1`。
 - 源规范：[`04-memory-compiler/extraction-and-normalization.md`](../../../04-memory-compiler/extraction-and-normalization.md)；`release/2026-12-08` 观测快照 `d53fea4e74cbb71e5f9f8bbebf2ad49b4c3cf742` 来源 Blob：`96ff9830cdb20131368b9d90f55f91f0f862580d`（历史 Stage-A 根 Blob：`53403e2a5d8728638084eed50a4087f1d12c6713`）；本文与英文文件均为该根源文件的非规范语言镜像。
-- Source revision：166d7724d23974c7ff1fec715dbd128c9a8a96c7
+- Source revision：3fe7f6029d3f0c55b83d67dae12ff6875aa9ac02
 - 冻结基线配对提取规范来源：英文 Blob `e6aad4b7504fa61fd0feb8b1da7aa8801103bc60`；简体中文 Blob `8dd0b5b29ecd37ceac6750c4ad8fa07c1c46cb4c`（main `c58878fce24528a0842b4f8887c93ddbf465b566`）。
 - 状态：认知、时间、Scope 和 Trust 约束已 DECIDED；Extraction IR/模型路由为 CANDIDATE；准确率/成本为 TO_VALIDATE
 - Owner：Memory Compiler / MC-02
@@ -339,7 +339,7 @@ Prompt Injection 控制措施：维护 Source Type/Trust Label；启发式识别
 - **Extraction → Evidence：** Source Span 和准确 Locator；Evidence Manager 校验并持久化 Source Ref。
 - **Extraction → Entity Manager：** 带 Scope 的 EntityMention 和 Identity Evidence；Entity Manager 返回 Provisional/Resolved Ref 及 Ambiguity。
 - **Extraction → Consolidation：** Candidate Proposition、Modality、Time、Scope、Qualifier 和 Method Receipt。
-- **Admission 边界：** Rust `admission` 模块是本地 SQLite 参考 Ledger。`MemoryCompiler::compile()` 要求预先登记的本地 Producer Work/Dependency Receipt，并在注入式 Publication Authority 通过后写入本地 Publication Receipt；`AdmissionStore::open()` 使用 WAL 与 `synchronous=FULL`。它不是 D 权威 Producer Registration、D-owned ForgetFence、I PermissionEpoch 或 Storage Commit/Visibility Authority，也不证明跨服务 Atomicity。该 Ledger 不保存 `StageExecution`、Stage Result 或 Next-stage Intent。Execution State/Retry/Lease/Recovery 仍是五阶段的横切生命周期层；当前内存 `resume` 仅从调用方提供的 `NormalizedIR` 继续执行 Staging 和 PublicationGate，不会从本地 Ledger 重建 `NormalizedIR`，也不会持久化本地 Publication Receipt，且未实现 §6.3 持久化 Crash Recovery（见 [Compiler 总览](compiler-overview.md) §28）。
+- **Admission 边界：** Rust `admission` 模块是本地 SQLite 参考 Ledger。`MemoryCompiler::compile()` 要求预先登记的本地 Producer Work/Dependency Receipt，并在注入式 Publication Authority 通过后写入本地 Publication Receipt；`AdmissionStore::open()` 使用 WAL 与 `synchronous=FULL`。它不是 D 权威 Producer Registration、D-owned ForgetFence、I PermissionEpoch 或 Storage Commit/Visibility Authority，也不证明跨服务 Atomicity。该 Ledger 不保存 `StageExecution`、Stage Result 或 Next-stage Intent。Execution State/Retry/Lease/Recovery 仍是五阶段的横切生命周期层；当前内存 `resume` 仅从调用方提供的 `NormalizedIR` 继续执行 Staging 和 PublicationGate，不会从本地 Ledger 重建 `NormalizedIR`，也不会持久化本地 Publication Receipt，且未实现 [Compiler 总览](compiler-overview.md) §6.3 / §28 持久化 Crash Recovery（区别于本文 §6.3 `EntityMention` / `TimeMention`）。
 - **D：** 接收中立 Candidate Proposition。D 接受 Option A + I1 语义，并拥有 Canonical Identity、不可变 Revision、Currentness、Lifecycle、ConflictSet Lifecycle 和 D ForgetFence。D Transaction/Currentness 与 Migration/Compatibility Contract 仍为 OPEN；E 不分配 Canonical ID，也不写入 Canonical Record。
 - **H/C：** Source Classification 和 Telemetry Semantics 必须一致；保留 Observation/Outcome 区别。
 - **I：** Data Classification、允许的处理方式、Source Access 和 Forget Fence 共同约束 Extraction。

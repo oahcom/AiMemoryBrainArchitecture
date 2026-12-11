@@ -10,7 +10,7 @@ document_metadata:
       decision_date: "2026-12-01"
       approved_version:
         scheme: content-hash
-        value: "b8403301ff1fb4fb4594d4e665ff7b1f457008cdb40f9726c6b5da9285f99c27"
+        value: "6e0b7026fc7dc8bbdd40c92d7a48c8f9965e07deeb3c88df6d089f8958bb80cc"
       approval_scope:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
@@ -49,12 +49,14 @@ document_metadata:
     en: null
     zh-CN: "docs/zh-CN/05-memory-runtime/runtime-overview.md"
 ---
+- Source: [05-memory-runtime/runtime-overview.md](../../../05-memory-runtime/runtime-overview.md)
+- Source revision: c772671a0ccf75ad1355764786f12eb44d46d44e
 # Memory Runtime Overview
 
 **Owner:** Session F — Memory Runtime  
 **Status:** DECIDED for authority/safety boundaries; CANDIDATE for topology; TO_VALIDATE for numeric budgets.  
 **Baseline:** main at e443b23f8a179ad12c163722ad93bc646fd3a80a.  
-**Phase 3.5 dependency review:** D/E/I/G/H/C/B owner-branch contracts are present and were re-read at the exact heads historically recorded in `phase-3.5-forget-suppression-and-cursor-consumption.md`（未提交、未恢复，见 [GAP-01](../../governance/documentation-gaps.md)）. F's consumer semantics are DECIDED; callable cross-module schemas, Storage realization and runtime conformance remain OPEN. No wire schema is frozen by this document.
+**Phase 3.5 dependency review:** D/E/I/G/H/C/B owner-branch contracts are present and were re-read at the exact heads historically recorded in `phase-3.5-forget-suppression-and-cursor-consumption.md` (unsubmitted and not restored; see [GAP-01](../../governance/documentation-gaps.md)). F's consumer semantics are DECIDED; callable cross-module schemas, Storage realization and runtime conformance remain OPEN. No wire schema is frozen by this document.
 
 ## 1. Purpose
 Memory Runtime is the Brain's bounded online read/activation execution layer. It interprets Recall, authorizes scope, routes retrieval across canonical and derived representations, produces evidence-bearing candidates, recommends activation, and maintains disposable Working Sets/caches. It is not an Agent Runtime, planner, tool executor, canonical store, compiler, or Context Version authority. Default Recall is deterministic and does not synchronously invoke a large LLM.
@@ -83,7 +85,9 @@ WorkingSet independently binds the current I `PermissionEpoch` (including policy
 RecallRequest is immutable after admission. RetrievalResult is an immutable response snapshot. Candidate references identify exact Memory Version. WorkingSetEntry is a bounded projection/reference with invalidation metadata.
 
 ## 6. Routing / Scheduling
-Classify as structured lookup, entity-centric, lexical, semantic, temporal, relation traversal, provenance expansion or hybrid. Select deterministic channels from query features and explicit filters. Parallelize within request budgets. Bound graph/evidence work. No LLM required on default path; optional query rewrite is CANDIDATE, disabled by default, never trusted for authorization.
+Classify as structured lookup, entity-centric, lexical, semantic, temporal, relation traversal, provenance expansion, or hybrid. Select deterministic channels from query features and explicit filters. Parallelize within request budgets. Bound graph/evidence work. No LLM required on default path; optional query rewrite is CANDIDATE, disabled by default, never trusted for authorization.
+
+Cross-workload scheduling, admission, and edge power/thermal/memory governance are owned by `ResourceBudgetCoordinator` in [`runtime-scheduling.md`](runtime-scheduling.md) (`SR15-04`): five-level priority (`P0_SAFETY_SYNC`..`BG_MAINT`), the repository-wide single-source three-tier hardware profile & CoDel (RFC 8289) table (`Edge-Mobile 48 MiB 20/150 ms`, `Edge-Desktop 256 MiB 15/100 ms`, `Server 1 GiB 10/100 ms`), the four-state power/thermal/memory FSM (`S0_NORMAL -> S1_CONSERVE -> S2_THROTTLED -> S3_EMERGENCY` with `30 s` recovery hysteresis, `I-09`/`I-15`, and hard `P0_SAFETY_SYNC` exemption), and the conditional edge deferred-autocheckpoint storage-adapter exemption bounded by `[SR15-06]` `64 MiB` soft / `256 MiB` hard WAL ceilings with checkpoint-starvation escalation.
 
 ## 7. Request Sequence
     Agent/Adapter -> Runtime: Recall(query, scopes, purpose, budgets)
@@ -120,13 +124,15 @@ Each candidate carries Memory ID, exact Memory Version ID, canonical status/vers
 If E publication lags canonical commit: satisfy a required fence via bounded canonical delta/read-through or wait within deadline; otherwise return explicitly partial/stale with observed and required generations. Never claim index completeness below the fence. Canonical state remains authoritative.
 
 ## 11. Cache Semantics
-Cache key includes authenticated principal, normalized Scope set, environment, I `PermissionEpoch`/policy version, query fingerprint, retrieval config version, index generation/freshness fence and D `CanonicalCommitCursor` and D `ForgetFenceGeneration`/`ForgetFenceCursor`. Cache hits revalidate revocation/Forget and canonical version before disclosure. Sensitive evidence payloads are not cached by default.
+Cache key includes authenticated principal, normalized Scope set, environment, I `PermissionEpoch`/policy version, query fingerprint, retrieval config version, index generation/freshness fence, and D `CanonicalCommitCursor` and D `ForgetFenceGeneration`/`ForgetFenceCursor`. Cache hits revalidate revocation/Forget and canonical version before disclosure. Sensitive evidence payloads are not cached by default.
+
+Working Set and shared partitioned caches MUST apply the [`working-set-and-cache.md`](working-set-and-cache.md) (`SR15-04`) contracts: scan-resistant eviction (`S3-FIFO` or equivalent `W-TinyLFU`), stampede prevention (`XFetch` probabilistic early refresh + `tenant+key`-isolated Single-Flight coalescing), and the formal **Cache Fill Publication Gate** (§20).
 
 ## 12. Failure Handling
 Auth/policy unavailable: fail closed. Canonical store unavailable: do not trust index-only results for lifecycle/Forget guarantees. Index unavailable: bounded safe canonical fallback or explicit partial/unavailable. Channel timeout: partial with omission. Cancellation: stop fan-out and prevent late result insertion. Version mismatch: discard/retry boundedly or mark stale. Evidence unavailable: retain reference/status, never fabricate excerpt.
 
 ## 13. Performance Budget
-Budget admission, authorization, canonical validation, per-channel search, graph fan-out, fusion/ranking, evidence expansion and serialization. Bound candidate count, graph depth/fan-out, evidence bytes and wall-clock. Numeric thresholds are TO_VALIDATE on declared CPU/RAM/disk/GPU and representative corpus. No fixed P95/P99 claim.
+Budget admission, authorization, canonical validation, per-channel search, graph fan-out, fusion/ranking, evidence expansion, and serialization. Bound candidate count, graph depth/fan-out, evidence bytes, and wall-clock. Hardware-tier working-set memory ceilings (`48 MiB` / `256 MiB` / `1 GiB`) and CoDel `TARGET`/`INTERVAL` parameters are normatively established in [`runtime-scheduling.md`](runtime-scheduling.md) §6 (`SR15-04`); per-channel numeric thresholds remain TO_VALIDATE on declared CPU/RAM/disk/GPU and representative corpus. No fixed P95/P99 claim.
 
 ## 14. Observability
 Trace request -> auth checkpoints -> channel spans -> canonical revalidation -> fusion/rank -> activation -> G handoff. Record channel latency, authorized candidate counts, stale suppression, watermarks, partial reasons, cache hit/miss, invalidation, cancellation and saturation. Avoid raw query/evidence and high-cardinality metric labels.
@@ -137,7 +143,7 @@ D -> F: canonical read/commit state, lifecycle and sole authoritative ForgetFenc
 All are provisional until D/E/G/H/I review. Each needs schema version, correlation ID, auth context, typed errors, retryability, freshness and partial semantics.
 
 ## 16. Test Scenarios
-Cross-user/Agent/instance/task/environment negative Recall; assert Scope predicate before ANN/lexical/graph candidate materialization; unauthorized graph target; revocation between channel completion and serialization; Forget during query; lagging watermark; disputed/retracted/superseded state; Evidence stricter than Memory; inert prompt-injection content; channel timeout/cancellation never yields false completeness.
+Cross-user/Agent/instance/task/environment negative Recall; assert Scope predicate before ANN/lexical/graph candidate materialization; unauthorized graph target; revocation between channel completion and serialization; Forget during query; lagging watermark; disputed/retracted/superseded state; Evidence stricter than Memory; inert prompt-injection content; channel timeout/cancellation never yields false completeness; and `SR15-04` falsifiable CI gates (`Gate-SR15-04-A` thermal/memory FSM fault injection in `runtime-scheduling.md`, `Gate-SR15-04-B` scan pollution & stampede stress and `Gate-SR15-04-C` bilingual security clause & publication gate integrity in `working-set-and-cache.md`).
 
 ## 17. Dependencies
 D canonical schema/lifecycle, canonical commit and Forget-fence authority; E compilation and derived-index projection/publication; F local IndexWatermark/invalidation-generation maintenance; G Context contract; H authenticated protocol; I identity, Scope, Permission, revocation and global Forget policy/completion; storage/observability infrastructure.
@@ -172,7 +178,7 @@ Reprocessing source heads: D `da8e5882d0b238d765d00b2225b79eea45a483b1`; E `c2f1
 
 **Status: DECIDED (Phase 1, scope-limited).** The Owner ruling makes only the following clauses `DECIDED` for Phase 1: BMCP `1.2.17` is the sole Phase 1 protocol baseline; the already-merged strong types `ActorRef`, `ScopeRef`, and monotonic `Epoch` in `crates/memory-domain` and `crates/memory-authorization` are the authoritative identity, scope, and epoch baseline; and reinstatement after revocation MUST NOT occur silently. Any permitted reinstatement MUST be represented as a new append-only Revision/Claim carrying new provenance. These decisions are limited to the stated baseline and safety/identity semantics; they do not assert that any implementation, integration, or test is complete.
 
-**Residual status: CANDIDATE (Phase-2).** Features that exceed BMCP `1.2.17`, including BMCP `1.3.0` additions, and cross-owner federation details remain `CANDIDATE (Phase-2)` and are not prerequisites for Phase 1 freeze or integration. External federation and key-rotation details are likewise deferred to Phase 2. This scope-limited decision does not upgrade those residual proposals or claim acceptance of their schemas or operational procedures. The actual front matter records `decision_status: Approved`, `approval_applicability: Not-Applicable-To-Current-Version`, `modification_status: Pending-Reapproval`, `verification_status: Unverified`, and `normative_status: Normative`. The historical approval therefore does not apply to the current version. No implementation or test completion is asserted.
+**Residual status: CANDIDATE (Phase-2).** Features that exceed BMCP `1.2.17`, including BMCP `1.3.0` additions, and cross-owner federation details remain `CANDIDATE (Phase-2)` and are not prerequisites for Phase 1 freeze or integration. External federation and key-rotation details are likewise deferred to Phase 2. This scope-limited decision does not upgrade those residual proposals or claim acceptance of their schemas or operational procedures. The actual front matter records `decision_status: Under-Review`, `approval_applicability: Not-Applicable-To-Current-Version`, `modification_status: Pending-Reapproval`, `verification_status: Unverified`, and `normative_status: Normative`; historical approval therefore does not apply to the current version. No implementation or test completion is asserted.
 
 ### Runtime Contract and Ownership
 
@@ -300,21 +306,21 @@ Until the required approvals and evidence are recorded, all cross-owner interfac
 | §7: Agent-to-Runtime-to-I/D/E request sequence completes authorization, canonical checks, channel retrieval, fusion, and return. | Verified-read and suppression primitives exist, but complete multi-channel orchestration, fusion, and the end-to-end request sequence are not established. | PARTIAL | `crates/memory-runtime/src/verified_read.rs`; `crates/memory-runtime/src/lib.rs` |
 | §8: Scope-before-Candidate and independent authorization of edges, targets, and evidence are mandatory. | Verified-read candidate admission and scoped candidate generation exist for the implemented path; authorization of every backend, graph edge/target, and Evidence dereference is not established. | PARTIAL | `crates/memory-runtime/src/verified_read.rs`; `crates/memory-runtime/src/lib.rs`; `crates/memory-authorization/src/lib.rs` |
 | §9: Scope and Permission are both required; authorization failure is fail-closed. | Verified-read admission and suppression gates fail closed for their checked dimensions; end-to-end Recall enforcement remains unestablished. | PARTIAL | `crates/memory-runtime/src/verified_read.rs`; `crates/memory-runtime/src/lib.rs`; `crates/memory-authorization/src/lib.rs` |
-| §10–§11: Exact version/generation freshness and authorization-aware cache keys are mandatory. | The verified-read path validates FTS5/Vector partition watermarks; complete per-channel/candidate freshness vectors and Runtime cache validation are not mapped. | PARTIAL | `crates/memory-runtime/src/verified_read.rs`; `crates/memory-store/src/lib.rs`; `crates/memory-context/src/budget.rs` |
+| §10–§11: Exact version/generation freshness and authorization-aware cache keys are mandatory. | Verified-read validates FTS5/Vector partition watermarks; complete per-channel/per-candidate freshness vectors and Runtime cache validation are not mapped. | PARTIAL | `crates/memory-runtime/src/verified_read.rs`; `crates/memory-store/src/lib.rs`; `crates/memory-context/src/budget.rs` |
 | §12–§14: Failure handling, calibrated performance budgets, and privacy-safe observability are required. | Context budget and delivery lifecycle reporting exist, but Runtime fallback, numerical calibration, and Runtime trace coverage are not verified. | PARTIAL | `crates/memory-context/src/observability.rs` |
-| §19: Admission, exact-hit canonical revalidation, final serialization, and G handoff require repeated authorization and Forget-fence checks. | Runtime verified-read, suppression, and final-emission checkpoints have partial implementation and test coverage; the complete end-to-end sequence including G handoff is not established. | PARTIAL | `crates/memory-runtime/src/lib.rs`; `crates/memory-runtime/tests/retrieval_suppression.rs`; `crates/brain-cli/tests/forget_excludes_from_context.rs`; `crates/agent-integration/tests/context_snapshot_delivery.rs` |
+| §19: Admission, exact-hit canonical revalidation, final serialization, and G handoff require repeated authorization and Forget-fence checks. | Runtime verified-read, suppression, and final output checkpoints have partial implementation and test coverage; complete end-to-end sequence including G handoff is not established. | PARTIAL | `crates/memory-runtime/src/lib.rs`; `crates/memory-runtime/tests/retrieval_suppression.rs`; `crates/brain-cli/tests/forget_excludes_from_context.rs`; `crates/agent-integration/tests/context_snapshot_delivery.rs` |
 
 ## Unimplemented items
 
 | Item | Why not implemented | Owner of the gap | Blocking milestone |
 |---|---|---|---|
-| Runtime session lifecycle | The `memory-runtime` crate exists, but no RuntimeSession lifecycle implementation is mapped in the reviewed sources. | CRATES/Runtime | MO-1 |
+| Runtime session lifecycle | `memory-runtime` crate exists, but RuntimeSession lifecycle implementation is not mapped in the reviewed sources. | CRATES/Runtime | MO-1 |
 | RecallRequest and RetrievalResult types | CandidateRecord and ActivationDecision types exist, but complete RecallRequest and RetrievalResult envelopes are not mapped. | CRATES/Runtime | MO-1 |
-| Full Scope-before-Candidate coverage | A scoped candidate-generation and verified-read path exists; enforcement across every retrieval backend/channel is not established. | CRATES/Runtime | MO-2 |
-| Complete per-channel watermark and freshness vectors | FTS5/Vector partition watermark validation exists; complete channel/candidate completeness and freshness reporting is not mapped. | CRATES/Runtime | MO-2 |
+| Full Scope-before-Candidate coverage | Scoped candidate generation and verified-read paths exist; enforcement across every retrieval backend/channel is not established. | CRATES/Runtime | MO-2 |
+| Complete per-channel watermark and freshness vectors | FTS5/Vector partition watermark verification exists; complete channel/candidate completeness and freshness reporting is not mapped. | CRATES/Runtime | MO-2 |
 | Runtime cache and Working Set | No authorization-aware Recall cache or Runtime Working Set implementation exists. | CRATES/Runtime | MO-2 |
 | Recall cancellation | No Runtime cancellation lifecycle or cancellation checkpoints are implemented. | CRATES/Runtime | MO-2 |
-| Complete ActivationRecommendation envelope | ActivationPolicyEngine and the fail-closed Fence gate produce ActivationDecision; the complete ActivationRecommendation envelope and return path are not mapped. | CRATES/Runtime | MO-2 |
+| Complete ActivationRecommendation envelope | ActivationPolicyEngine and fail-closed Fence gate produce ActivationDecision; complete ActivationRecommendation envelope and return path are not mapped. | CRATES/Runtime | MO-2 |
 | §16 negative consistency matrix | Cross-user, Agent, instance, task, and environment isolation; revocation races; concurrent Forget; watermark lag; and lazy prompt-injection scenarios lack a verified Runtime negative-test matrix. | CRATES/Runtime | MO-3 |
 | §13 numerical performance-budget calibration | Numerical thresholds remain TO_VALIDATE; no P95/P99 performance commitment is established. | Architecture Owner | MO-3 |
 | §15 interface freeze | D/E/I-to-F interfaces remain provisional and have not reached a verified frozen implementation contract. | Architecture Owner | MO-4 |
@@ -330,3 +336,11 @@ Until the required approvals and evidence are recorded, all cross-owner interfac
 | Canonical read and storage commit primitives consumed by Runtime | CRATES/Storage | Owner Ruling 2026-12-01; `crates/memory-store/`; `crates/memory-storage/` |
 | Context budget and delivery primitives consumed by Runtime | CRATES/Context | Owner Ruling 2026-12-01; `crates/memory-context/` |
 | Entry-document consistency and governance metadata | ARCH_DOC | Owner Ruling 2026-12-01; `scripts/check_bilingual_docs.py` |
+
+<!-- BEGIN:3121_NORMATIVE_POINTER -->
+## Normative Reference: Fence-Aware Runtime Convergence (#3121)
+
+- **Authoritative Contract**: [`05-memory-runtime/phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.md`](../../../05-memory-runtime/phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.md) ([Chinese Mirror](../../../05-memory-runtime/phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.zh-CN.md))
+- **Mandatory Invariants**: 6-state bounded-retry pipeline (`REQUEST_ACCEPTED -> WORKING_SET_RETURNED`), monotonic `(fence_epoch, watermark)`, cache read/backfill anti-resurrection (`entry.fence_epoch >= resolved_fence_epoch`), deterministic tie-breaker `(score_desc, memory_id_asc, version_seq_desc)`, and fail-closed `#3116` error codes (`WATERMARK_UNAVAILABLE`, `STALE_FENCE`, `NOT_FOUND_OR_DENIED`, `AUTH_FAILED`; no silent `[]`).
+- **Applies To**: `docs/en/05-memory-runtime/runtime-overview.md` (mirror of `05-memory-runtime/runtime-overview.md`)
+<!-- END:3121_NORMATIVE_POINTER -->

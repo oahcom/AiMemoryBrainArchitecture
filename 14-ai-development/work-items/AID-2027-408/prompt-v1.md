@@ -1,0 +1,7 @@
+# Executed Prompt Snapshot (AID-2027-408 / Issue #3723)
+
+Deliver a zero-collision Stage 1 pure-architecture specification PR targeting `release/2026-12-10` for Issue `#3723` (`PG7-01`, Domain `07-agent-integration`, pre-policy parent umbrella `#1873`) with strictly 6 exclusive new files (zero edits to `crates/**`, strictly preserving `I-01`–`I-24`, zero edits to files touched by concurrent open PRs):
+
+1. Author `07-agent-integration/adapter-reconnect-fence-first-and-retry-provenance-contract.md` and synchronized `docs/en/07-agent-integration/adapter-reconnect-fence-first-and-retry-provenance-contract.md` + `docs/zh-CN/07-agent-integration/adapter-reconnect-fence-first-and-retry-provenance-contract.md` mirrors pinning the exact root blob SHA with 1:1:1 heading and RFC 2119 verb parity.
+2. Objective: Deliver zero-collision trilingual Stage 1 contract for Issue #3723 (Wave PG7-01): adapter-reconnect-bootstrap/v1 one-way FSM and MAC restart integrity, inference-boundary-correlation/v1 UUIDv7 and in_flight_immutable retry provenance, partial-application-outcome/v1 fail-closed rejection, 11 error codes, and GATE-PG7-01-01..06.
+3. Register atomically claimed `AID-2027-408` (`manifest.yaml`, `prompt-v1.md`, `session-evidence.md`), pass all local governance, bilingual, source-revision, work-item, prompt-commit-trace, and session-evidence validators with `EXIT=0`, push, and open PR targeting `release/2026-12-10` with `BILINGUAL-MANIFEST: COMPLETE`.

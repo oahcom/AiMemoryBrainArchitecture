@@ -28,14 +28,14 @@ document_metadata:
 
 # BMCP Version Release and Supersession Rule
 
-> **Lifecycle authority update (Issue #2912):** The four values below describe the existing machine-checked artifact-registry status, not the complete BMCP lifecycle. The six independent lifecycle states, transition matrix, and request disposition are normatively defined in [BMCP Protocol Version Lifecycle State Machine](../docs/en/08-bmcp-protocol/version-lifecycle-state-machine.md). Where the older shorthand is ambiguous, the six-state specification governs; the YAML registry schema remains closed and is not extended by this note.
+> **Lifecycle authority update (Issue #2912):** The four values below describe the existing machine-checked artifact-registry status, not the complete BMCP lifecycle. The six independent lifecycle states, transition matrix, and request disposition are normatively defined in [BMCP Protocol Version Lifecycle State Machine](version-lifecycle-state-machine.md). Where the older shorthand is ambiguous, the six-state specification governs; the YAML registry schema remains closed and is not extended by this note.
 
 
 ## 1. Purpose and Scope
 
 This rule defines version ordering, release status, authoritative decision references, dual-signature requirements, and supersession conditions for BMCP schema artifacts. Its purpose is to make protocol-baseline status independently and reproducibly auditable from the repository policy and on-disk artifacts, while failing closed when evidence is incomplete or status is inconsistent.
 
-This rule applies to BMCP schema artifacts registered under `08-bmcp-protocol/schemas/`. The sole `DECIDED` Phase 1 protocol baseline is `bmcp.coc-jf10-unified-1.2.17`, corresponding to external Owner ruling items `#2062` and `#1999`, with its basis registered under the symbolic reference `OWNER_RULING_20261201#2`.
+This rule applies to BMCP schema artifacts registered under `08-bmcp-protocol/schemas/`. The sole `DECIDED` Phase 1 protocol baseline is `bmcp.coc-jf10-unified-1.2.17`, corresponding to external Owner ruling items `#2186`, `#2062`, and `#1999`, with its basis registered under the symbolic reference `OWNER_RULING_20261202#16` (continuing `OWNER_RULING_20261201#2`); the global `Canonical Current` slot remains explicitly `NOT_DECLARED`.
 
 This rule does not treat the numerically highest version as automatically authoritative. An artifact without a valid decision reference and complete dual-signature records must not be marked `DECIDED`.
 
@@ -138,8 +138,9 @@ Each signatory record must contain an explicit role, signer identity, signing da
 The sole `DECIDED` Phase 1 protocol baseline is:
 
 - Artifact: `bmcp.coc-jf10-unified-1.2.17`;
-- `decision_reference`: `OWNER_RULING_20261201#2`;
-- Associated work items: `#2062`, `#1999`;
+- `decision_reference`: `OWNER_RULING_20261202#16` (continuing `OWNER_RULING_20261201#2`);
+- Global `Canonical Current`: `NOT_DECLARED`;
+- Associated work items: `#2186`, `#2062`, `#1999`, `#3366`;
 - Required signatories: H Owner and Architecture Owner.
 
 No other artifact may become `DECIDED` merely because it belongs to the same family, has a lower version, or has been used historically.
@@ -211,10 +212,18 @@ The checker must not automatically repair the policy, rewrite schemas, modify th
 | Item | Current value |
 |---|---|
 | Sole `DECIDED` Phase 1 baseline | `bmcp.coc-jf10-unified-1.2.17` |
-| Decision reference | `OWNER_RULING_20261201#2` |
-| Associated work items | `#2062`, `#1999` |
+| Global `Canonical Current` | `NOT_DECLARED` |
+| Decision reference | `OWNER_RULING_20261202#16` (and `OWNER_RULING_20261201#2`) |
+| Associated work items | `#2186`, `#2062`, `#1999`, `#3366` |
 | Dual-signature roles | H Owner, Architecture Owner |
 | `1.3.0` features | `CANDIDATE`, `Phase-2` |
 | Do `1.3.0` features block Phase 1? | No |
 | Supersession | Triggered only by a valid signed record |
+| Historical retirement (`1.2.0–1.2.16`) | Never auto-classified as `Deprecated`/`Superseded`/`Archived`; active `version-lifecycle-state-machine.md` §3 6x6 matrix prohibits direct `Candidate -> Archived`; Issue `#3366` `archival_records`/per-artifact `sha256` proposal awaits post-`#3184` coordinated state-machine amendment and `check_version_release_policy.py` upgrade |
 | Index authority | `protocol-index.md` is not an input to this rule |
+
+## 10. Unified Cryptographic Verification Foundation, Historical Archival, and `1.2.17 -> 1.3.0` Promotion Gate (Issue #3366 / PG2-03)
+
+1. **Outer Signing Envelope and TUF Dual-Role Trust Root**: Repository-wide BMCP protocol artifacts standardize on the `DSSE-v1` + `DSSEv1-PAE` + `RFC 8785 JCS` outer signing envelope anchored to `TUF-ROOT-METADATA-V1` dual-role quorum (`H_OWNER` + `ARCHITECTURE_OWNER`). Allowed algorithms are `Ed25519` (RFC 8032, preferred) and `ECDSA-P256-SHA256`; `none`, `RSA-PKCS1v1.5`, `SHA-1`, and `Ed25519ph` are explicitly prohibited. `AUTHORITY_SCOPE` and `KEY_SCOPE` are revoked independently, key rotation uses a `30`-day overlap window, maximum clock skew is `300s`, and offline verification bundles align with Sigstore Bundle semantics; any verification failure, indeterminate result, unavailable verification service, or missing metadata fails closed (`DENY`). This outer envelope is reused by `PG2-06` (in-toto Statement v1) and maintains zero-cycle layering with `PG2-04` (SCITT transparency receipts) and `PG2-05` (runtime delegation trust chain).
+2. **Artifact Digest Pinning, Historical Retirement Boundary, and Cross-PR Sequencing**: Under the target specification, every registered artifact in `version-release-policy.yaml` (all 32 registered artifacts including `1.2.17`) MUST pin its measured lowercase `sha256` digest computed from exact on-disk file bytes once the registry schema upgrade is activated; for historical pre-baseline `CANDIDATE` artifacts (`1.2.0–1.2.16`), per `version-lifecycle-state-machine.md` §3–§4 (lines 67, 85, 93), the active 6x6 matrix strictly prohibits direct `Candidate -> Archived` and forbids auto-classifying `1.2.0–1.2.16` as `Deprecated`, `Superseded`, or `Archived`, so any retirement disposition requires formal Owner H + Owner A joint adjudication while strictly preserving the closed 4-value `allowed_artifact_statuses` enum (`CANDIDATE`, `DECIDED`, `SUPERSEDED`, `ARCHIVED`) without fabricating `Superseded` records. **Cross-PR Activation and Zero-Collision Boundaries**: (a) Because in-flight PR `#3184` is still open and the active CI validator `08-bmcp-protocol/scripts/check_version_release_policy.py` strictly rejects undeclared top-level `archival_records` and per-artifact `sha256` keys (and Issue `#3366` forbids modifying Python CI scripts in this pure-spec PR), `version-release-policy.yaml` retains its current closed schema and `cryptographic_verification: NOT_IMPLEMENTED` status until a coordinated post-`#3184` PR jointly amends `version-lifecycle-state-machine.md`, upgrades the validator, and activates the registry entries; (b) `08-bmcp-protocol/owner-snapshot-namespace-and-fence-currentness-contract.md` (§7/§9), referenced by Issue `#3366`, is exclusively modified by in-flight OPEN PR `#3597`, so this PR intentionally leaves it untouched to maintain zero merge collision and sequences its authority/key-separation closure after `#3597` merges.
+3. **`1.2.17 -> 1.3.0` Anti-Silent-Downgrade Promotion Gate**: Promotion of `1.3.0` and subsequent versions MUST enforce `JSON Schema Draft 2020-12` with `unevaluatedProperties: false` and explicitly preserve the three version axes established in `#3184` (`schema_artifact_revision`, `schema_version`, `protocol_version`), forbidding silent downgrade or cross-axis conflation.

@@ -10,6 +10,7 @@ import sys
 from pathlib import Path, PurePosixPath
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from ci.hygiene_schema_rules import is_allowed_hygiene_schema_path
 from traceability_helpers import (
     check_work_item_index_membership, manifest_identity_is_valid,
 )
@@ -22,7 +23,6 @@ from traceability_helpers import (
 # 2026-11-24.8 PASSes apart. From this version the unqualified run exits 2 with
 # SKIPPED and the head-tree half must be requested with --head-tree-only, so a
 # 2026-11-27.1 PASS with no "SKIPPED" in it means admission actually ran.
-#
 # 2026-11-27.2 is a rule change on the head-tree half: index membership fails
 # closed when either side of the relation is absent, where it used to return no
 # violations over an empty set (AID-2026-199, #1212). The two versions are
@@ -572,7 +572,7 @@ def is_allowed_new_path(path):
     if path == CLAIM_CARRIER_DATA_PATH:
         return True
 
-    if WORK_ITEM_REGISTRY_SCHEMA_RE.fullmatch(path):
+    if WORK_ITEM_REGISTRY_SCHEMA_RE.fullmatch(path) or is_allowed_hygiene_schema_path(path):
         return True
 
     if REGISTRY_ADJUDICATION_SCHEMA_RE.fullmatch(path):

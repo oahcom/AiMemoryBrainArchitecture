@@ -1,0 +1,85 @@
+work_item_id: AID-2027-330
+title: "SEC18-01 producer identity, environment isolation & non-authoritative AcceptedReceipt contract (#3554)"
+class: DOC
+risk: UNASSESSED
+risk_rationale: "Standalone Pure-Arch specification contract for Issue #3554; zero Rust/CI changes and no human Owner risk assessment recorded."
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: "User-authorized AI-assisted authoring of Issue #3554 pure-architecture specification and AID-2027-330 provenance bundle."
+date: "2026-12-10"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: release/2026-12-10
+base_commit_sha: "acf223d174a5894b200f029751b61f0e90e15177"
+pull_request: 3672
+scope:
+  objective: "Deliver standalone zero-collision Pure-Arch contract for SEC18-01 (#3554) freezing AttestedProducerIdentityBinding, EnvironmentIsolationBinding, and NonAuthoritativeAcceptedReceipt with 1:1 EN/zh-CN mirrors and AID-2027-330 provenance."
+  in_scope:
+    - "09-security-governance/producer-identity-environment-binding-and-accepted-receipt-security-contract.md"
+    - "docs/en/09-security-governance/producer-identity-environment-binding-and-accepted-receipt-security-contract.md"
+    - "docs/zh-CN/09-security-governance/producer-identity-environment-binding-and-accepted-receipt-security-contract.md"
+    - "14-ai-development/work-items/AID-2027-330/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-330/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-330/session-evidence.md"
+  out_of_scope:
+    - "Modifying crates/**, CI workflows, or 14-ai-development/work-items/INDEX.md; introducing invariants beyond I-01..I-24."
+  acceptance_criteria:
+    - "1:1:1 heading tree and RFC 2119 verb parity across root/EN/ZH mirrors; AID-2027-330 bound to PR #3672; all local governance and documentation-link validators pass with 0 new violations."
+evidence:
+  record: "14-ai-development/work-items/AID-2027-330/session-evidence.md"
+  prompt: "14-ai-development/work-items/AID-2027-330/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2027-330/session-evidence.md"
+  implementation: NOT_APPLICABLE
+documentation:
+  - path: "09-security-governance/producer-identity-environment-binding-and-accepted-receipt-security-contract.md"
+    relationship: design
+    blob_sha: "69275c9288942c05e41823ed9c21e96354e13519"
+  - path: "docs/en/09-security-governance/producer-identity-environment-binding-and-accepted-receipt-security-contract.md"
+    relationship: design
+  - path: "docs/zh-CN/09-security-governance/producer-identity-environment-binding-and-accepted-receipt-security-contract.md"
+    relationship: design
+  - path: "14-ai-development/work-items/AID-2027-330/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-330/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-330/session-evidence.md"
+    relationship: evidence
+implementation:
+  status: NOT_APPLICABLE
+  summary: "Pure architecture specification PR; no Rust code, runtime behavior, or remote CI pass is claimed."
+  files_changed: []
+  tests:
+    - "Local work-item documentation links, bilingual-docs, and document-management validators."
+session_evidence:
+  - role: "Worker session for Issue #3554 architecture specification and AID-2027-330 provenance registration."
+    issue_refs:
+      - "#1868"
+    implementing_ai_session: "97748417-03e6-4755-99f3-a2c71fa8da28"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-330/prompt-v1.md"
+    executed_prompt_sha256: "cfd6a4551010dd5eaba87167cf935c457e7e113e1be9dd5d1df684f82527b72a"
+    executed_prompt_bytes: 710
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-330/session-evidence.md"
+prompt_file: "14-ai-development/work-items/AID-2027-330/prompt-v1.md"
+prompt_sha256: "cfd6a4551010dd5eaba87167cf935c457e7e113e1be9dd5d1df684f82527b72a"
+prompt_bytes: 710
+prompt_file_blob_sha: "805d436ac3bb09f741596249202123c1996e1dab"
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "97748417-03e6-4755-99f3-a2c71fa8da28"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-330/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-330/prompt-v1.md"
+  blocker_reason: "Independent cold-start reviews, remote CI completion, and Owner approval remain pending."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
