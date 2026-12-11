@@ -16,7 +16,7 @@ document_metadata:
         - "14-ai-development/work-items/AID-2027-805/session-evidence.md"
       revocation: null
     evidence_verification:
-      verification_status: VERIFIED_LOCAL_SNAPSHOT
+      verification_status: Unverified
       last_verified_date: null
       last_verification_note: "Records Track BS 1-to-1 Work Item AID-2027-805 registration and provenance backfill for PR #3677 (Issue #3471); not Owner ratification or independent acceptance."
     usage_status: Active
@@ -58,7 +58,7 @@ AI-assisted Track BS Work Item provenance registration and validation for PR `#3
 
 implementing_ai_session: da083d5c-d859-4d7b-8c5b-6b20d213ee12
 
-- `session_reference_status`: `NOT_RECORDED`.
+- `session_reference_status`: `RECORDED`.
 - No unrelated session or conversation UUID is substituted.
 
 ## Actual AI input
