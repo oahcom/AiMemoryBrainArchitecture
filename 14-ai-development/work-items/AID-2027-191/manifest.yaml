@@ -11,8 +11,8 @@ acceptance_authority: Architecture Governance
 attribution: "User-authorized AI-assisted Session Evidence registration for PR #3467 (AID-2027-191)."
 date: "2026-12-10"
 repository: oahcom/AiMemoryBrainArchitecture
-base_branch: release/2026-12-10
-base_commit_sha: "3f63f546a4313f268290abcd1398d328d57a6cdd"
+base_branch: release/2026-12-11
+base_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
 pull_request: 3467
 branch: arch/pg2-03-bmcp-dsse-adr-007
 scope:
@@ -40,19 +40,19 @@ evidence:
 documentation:
   - path: "08-bmcp-protocol/historical-schema-retirement-and-validator-governance.md"
     relationship: design
-    blob_sha: "87f5647c4f7aae697a938fbce432f638a4fc6df8"
+    blob_sha: "819dd044002389fe5bdc22e879e08fb57541a16f"
   - path: "08-bmcp-protocol/version-release-and-supersession-rule.en.md"
     relationship: design
-    blob_sha: "98562b1855293391027118ee78e24d74feadfa58"
+    blob_sha: "5c19d59543086a1f2fc6012a5d4a43567d449335"
   - path: "08-bmcp-protocol/version-release-and-supersession-rule.md"
     relationship: design
-    blob_sha: "41d38a6881f361b77e1b6818a6f155c069f07efb"
+    blob_sha: "aee89958fda85168c0136caa5c99f3fd4a2f60ab"
   - path: "13-engineering-decisions/adr/ADR-TEC-007.en.md"
     relationship: design
-    blob_sha: "c86381ad7369360ef1015800f3eccadbaebb3977"
+    blob_sha: "fc318a5603b884b87575cf97859c92038182ddde"
   - path: "13-engineering-decisions/adr/ADR-TEC-007.md"
     relationship: design
-    blob_sha: "db489a892b93c8fbafcfd8429ee73081fa4cf209"
+    blob_sha: "aef45315060782fbc539d3e776c804d6c23b4e8e"
   - path: "docs/en/08-bmcp-protocol/historical-schema-retirement-and-validator-governance.md"
     relationship: design
   - path: "docs/zh-CN/08-bmcp-protocol/historical-schema-retirement-and-validator-governance.md"
@@ -84,7 +84,7 @@ prompt_file: "14-ai-development/work-items/AID-2027-191/prompt-v1.md"
 prompt_sha256: "055528a342125c42cdac8d13fd395a2cdcc6ffccdb1f85943f177bd9fd12e581"
 prompt_bytes: 730
 prompt_file_blob_sha: "9a128361222590257f8a9e94ab0d1cc791ab5937"
-prompt_file_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
+prompt_file_commit_sha: null
 prompt_commit_trace_initial_registration: true
 prompt_status: EXECUTED
 prompt_provenance: VERIFIED
@@ -98,5 +98,5 @@ review:
     - "14-ai-development/work-items/AID-2027-191/prompt-v1.md"
   blocker_reason: "Independent reviews, remote CI, and Owner approval remain pending."
   exception_ref: null
-  reviewed_base_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
-  reviewed_head_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
+  reviewed_base_sha: null
+  reviewed_head_sha: null

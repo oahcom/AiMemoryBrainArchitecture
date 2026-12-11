@@ -20,7 +20,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: "2026-12-09"
-      last_verification_note: "English mirror of historical schema retirement and validator convergence governance contract (#3132, #3366); verified against root blob 87f5647c4f7aae697a938fbce432f638a4fc6df8."
+      last_verification_note: "English mirror of historical schema retirement and validator convergence governance contract (#3132, #3366); verified against root blob 819dd044002389fe5bdc22e879e08fb57541a16f."
     usage_status: Active
     modification_status: Pending-Reapproval
     supersession:
@@ -43,7 +43,7 @@ document_metadata:
 # Historical Schema Retirement and Validator Convergence Governance
 
 - Source: [Normative source specification](../../../08-bmcp-protocol/historical-schema-retirement-and-validator-governance.md)
-- Source revision: 87f5647c4f7aae697a938fbce432f638a4fc6df8
+- Source revision: 819dd044002389fe5bdc22e879e08fb57541a16f
 - Chinese counterpart: [历史 Schema 退场与校验器收敛治理契约](../../zh-CN/08-bmcp-protocol/historical-schema-retirement-and-validator-governance.md)
 
 **Authority & Scope:** Protocol directory governance contract under `08-bmcp-protocol/` tracking Issue #3132 (related: #1873, #3104, #3122). This document **introduces zero parallel lifecycle states**; it projects schema freeze, retirement, and validator convergence strictly onto the authoritative **6-state BMCP lifecycle** in `08-bmcp-protocol/version-lifecycle-state-machine.md` and the machine-checked registry `08-bmcp-protocol/version-release-policy.yaml`.
@@ -67,7 +67,7 @@ Every historical version (including `1.2.0`–`1.2.16`) is governed solely by th
 | `Superseded` | Frozen (read-only) | Runtime ingress rejected fail-closed (`PROTOCOL_VERSION_RETIRED`); retains supersession pointer and audit mapping | Audit read-only mapping + offline archive integrity check to enter `Archived` |
 | `Archived` | Frozen terminal | Offline provenance check only; zero runtime dispatch; irreversible | Terminal (no outgoing transitions) |
 
-**No Automatic Inference & `Candidate -> Archived` Retirement for `1.2.0`–`1.2.16` (Issue #3366):** Pre-baseline historical `Candidate` artifacts (`1.2.0`–`1.2.16`) that were never promoted to `DECIDED` retire directly along the `Candidate -> Archived` governance edge through explicit Owner H + Owner A joint `archival_records` entries in `version-release-policy.yaml` (with measured on-disk `sha256` digests), closing the legacy freeze debt without fabricating `Superseded` records or altering the closed 4-value `allowed_artifact_statuses` enum. Transitioning any active baseline artifact to `Deprecated` or `Superseded` continues to require explicit Owner H + Owner A joint adjudication, active Admission Close Fence, zero in-flight proof, compatibility-window closure proof, and valid `supersession_records`.
+**No Automatic Inference & `Candidate -> Archived` Retirement for `1.2.0`–`1.2.16` (Issue #3366):** Under the target governance contract, pre-baseline historical `Candidate` artifacts (`1.2.0`–`1.2.16`) that were never promoted to `DECIDED` retire directly along the `Candidate -> Archived` governance edge through explicit Owner H + Owner A joint `archival_records` entries in `version-release-policy.yaml` (with measured on-disk `sha256` digests), closing the legacy freeze debt without fabricating `Superseded` records or altering the closed 4-value `allowed_artifact_statuses` enum. Because PR `#3184` is still open and the active CI validator `08-bmcp-protocol/scripts/check_version_release_policy.py` strictly rejects `archival_records` and per-artifact `sha256` keys until upgraded, `version-release-policy.yaml` retains its existing validated schema in this pure-spec PR and activates these entries in the coordinated post-`#3184` validator/registry PR. Transitioning any active baseline artifact to `Deprecated` or `Superseded` continues to require explicit Owner H + Owner A joint adjudication, active Admission Close Fence, zero in-flight proof, compatibility-window closure proof, and valid `supersession_records`.
 
 ## 3. Validator Convergence & Fail-Closed Ingress
 

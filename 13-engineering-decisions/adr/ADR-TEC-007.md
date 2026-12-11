@@ -22,7 +22,7 @@ document_metadata:
 
 # ADR-TEC-007：BMCP 编码、传输与跨 Agent 边界
 
-- **Status**：`Under-Review`（依据 Issue `#3366` / `OWNER_RULING_20261202#16` 形成编码与传输抽象裁决草案，与 frontmatter `decision_status: Under-Review` 保持一致，待正式人工签署存证落盘后再升格为 `Accepted`，严禁新增 `I-01..I-24` 之外的不变量）
+- **Status**：`Under-Review`（依据 Issue `#3366` / `OWNER_RULING_20261202#16` 形成编码与传输抽象裁决草案，与 frontmatter `decision_status: Under-Review` 保持严格一致；须待 Owner H 与 Architecture Owner 正式人工签署并落盘批准存证后再升格为 `Approved`，严禁新增 `I-01..I-24` 之外的不变量）
 - **Related Issue**：`#3366`、`#3145`、`#3142`、`#1865`；登记表 §6；关联不变量：`I-01`、`I-18`、`I-20`
 - **English counterpart / 英文镜像**：[ADR-TEC-007.en.md](ADR-TEC-007.en.md)
 

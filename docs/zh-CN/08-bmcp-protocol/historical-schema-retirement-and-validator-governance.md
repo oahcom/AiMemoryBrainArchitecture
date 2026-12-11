@@ -20,7 +20,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: "2026-12-09"
-      last_verification_note: "历史 Schema 退场与校验器收敛治理契约中文镜像（#3132, #3366）；已锁定 Root blob 87f5647c4f7aae697a938fbce432f638a4fc6df8。"
+      last_verification_note: "历史 Schema 退场与校验器收敛治理契约中文镜像（#3132, #3366）；已锁定 Root blob 819dd044002389fe5bdc22e879e08fb57541a16f。"
     usage_status: Active
     modification_status: Pending-Reapproval
     supersession:
@@ -43,7 +43,7 @@ document_metadata:
 # 历史 Schema 退场与校验器收敛治理契约
 
 - 源规范：[规范性原文](../../../08-bmcp-protocol/historical-schema-retirement-and-validator-governance.md)
-- 源版本: 87f5647c4f7aae697a938fbce432f638a4fc6df8
+- 源版本: 819dd044002389fe5bdc22e879e08fb57541a16f
 - 英文镜像：[Historical Schema Retirement and Validator Convergence Governance](../../en/08-bmcp-protocol/historical-schema-retirement-and-validator-governance.md)
 
 **权威与范围：** 本契约位于 `08-bmcp-protocol/`，追踪 Issue #3132（关联 #1873、#3104、#3122）。本文件**不引入任何并行生命周期状态机**，所有历史 Schema 冻结、退场与校验器收敛规则严格映射至 `08-bmcp-protocol/version-lifecycle-state-machine.md` 定义的权威 **6 状态 BMCP 生命周期**及机检注册表 `08-bmcp-protocol/version-release-policy.yaml`。
@@ -67,7 +67,7 @@ document_metadata:
 | `Superseded` | 冻结（只读） | 运行时入口 fail-closed 拒绝（`PROTOCOL_VERSION_RETIRED`）；保留替代指针与审计映射 | 审计只读映射与离线归档完整性就绪后进入 `Archived` |
 | `Archived` | 冻结终态 | 仅离线溯源完整性检查；零运行时分发；不可逆 | 终态（无出边迁移） |
 
-**严禁自动推断与 `1.2.0`–`1.2.16` 的 `Candidate -> Archived` 退役（Issue #3366）：** 从未进入 `DECIDED` 的基线前历史 `Candidate` 制品（`1.2.0`–`1.2.16`）经由 Owner H 与 Owner A 联合签署的 `version-release-policy.yaml` 顶层 `archival_records`（绑定磁盘实测 `sha256`）沿 `Candidate -> Archived` 治理边直接退役，清零历史冻结遗留债，且不伪造 `Superseded` 记录、不突破封闭四值 `allowed_artifact_statuses` 枚举。已生效基线迁入 `Deprecated` 或 `Superseded` 仍须具备 Owner H 与 Owner A 正式联合裁决、持续生效的 Admission Close Fence、零在途证明、兼容窗口关闭证明及有效 `supersession_records`。
+**严禁自动推断与 `1.2.0`–`1.2.16` 的 `Candidate -> Archived` 退役（Issue #3366）：** 在目标治理契约中，从未进入 `DECIDED` 的基线前历史 `Candidate` 制品（`1.2.0`–`1.2.16`）经由 Owner H 与 Owner A 联合签署的 `version-release-policy.yaml` 顶层 `archival_records`（绑定磁盘实测 `sha256`）沿 `Candidate -> Archived` 治理边直接退役，清零历史冻结遗留债，且不伪造 `Superseded` 记录、不突破封闭四值 `allowed_artifact_statuses` 枚举。鉴于 PR `#3184` 仍处于开启状态且现行 CI 校验器 `08-bmcp-protocol/scripts/check_version_release_policy.py` 在升级前严格拒绝 `archival_records` 与制品级 `sha256` 键，本纯规范 PR 保持 `version-release-policy.yaml` 既有已通过校验的 schema，并在 `#3184` 合入后的校验器与注册表协同 PR 中激活落盘。已生效基线迁入 `Deprecated` 或 `Superseded` 仍须具备 Owner H 与 Owner A 正式联合裁决、持续生效的 Admission Close Fence、零在途证明、兼容窗口关闭证明及有效 `supersession_records`。
 
 ## 3. 校验器收敛与 Fail-Closed 入口
 

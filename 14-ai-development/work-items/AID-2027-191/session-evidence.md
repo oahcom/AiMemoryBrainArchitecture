@@ -52,6 +52,6 @@ implementing_ai_session: f8faedca-67fc-406a-8ecd-73c5c5756948
 ## Actual AI input
 Captured verbatim in `14-ai-development/work-items/AID-2027-191/prompt-v1.md` (SHA-256 `055528a342125c42cdac8d13fd395a2cdcc6ffccdb1f85943f177bd9fd12e581`, 730 bytes, blob `9a128361222590257f8a9e94ab0d1cc791ab5937`).
 ## AI-visible output
-- Base: `release/2026-12-10` @ `3f63f546a4313f268290abcd1398d328d57a6cdd`.
+- Base: `release/2026-12-11` @ `88ec0983d2d39b085fe346dda07566c610d26a84`.
 - Claim: `AID-2027-191` on `refs/heads/aid-claims/AID-2027-191` for PR #3467 (umbrella `#1873` `LEGACY_UNDECLARED`).
 - Scope: 3 `AID-2027-191` provenance files only; zero edits to existing docs, `crates/**`, or new invariants beyond `I-01..I-24`.

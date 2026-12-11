@@ -219,11 +219,11 @@ policy 采用 JSON-compatible YAML 子集。JSON 是合法 YAML；本规则有�
 | `1.3.0` 特性 | `CANDIDATE`，`Phase-2` |
 | `1.3.0` 是否阻塞 Phase 1 | 否 |
 | supersession | 仅由有效签名记录触发 |
-| 历史退役（`1.2.0–1.2.16`） | 经 `archival_records` 走 `Candidate -> Archived`（不伪造 `Superseded`） |
+| 历史退役（`1.2.0–1.2.16`） | 目标规范经 `archival_records` 走 `Candidate -> Archived`（不伪造 `Superseded`）；待 `#3184` 合入与 `check_version_release_policy.py` 协同升级后激活写入 `version-release-policy.yaml` |
 | 索引权威性 | `protocol-index.md` 不属于本规则判定输入 |
 
 ## 10. 统一密码学验签基座、历史归档与 `1.2.17 -> 1.3.0` 晋升门禁（Issue #3366 / PG2-03）
 
 1. **外层签名信封与 TUF 双角色信任根**：全仓 BMCP 协议制品外层签名统一采用 `DSSE-v1` + `DSSEv1-PAE` + `RFC 8785 JCS`，信任根锚定 `TUF-ROOT-METADATA-V1` 双角色法定人数（`H_OWNER` + `ARCHITECTURE_OWNER`）。算法白名单为 `Ed25519`（RFC 8032，首选）与 `ECDSA-P256-SHA256`；显式禁止 `none`、`RSA-PKCS1v1.5`、`SHA-1`、`Ed25519ph`。`AUTHORITY_SCOPE` 与 `KEY_SCOPE` 独立吊销，密钥轮换重叠窗口为 `30` 天，最大时钟偏移为 `300s`，离线验签包对齐 Sigstore Bundle 语义；任何验签失败、服务不可用或结果不确定均 Fail-Closed 返回 `DENY`。该外层信封由 `PG2-06`（in-toto Statement v1）复用，并与 `PG2-04`（SCITT 透明日志收据）、`PG2-05`（运行期委托信任链）保持零循环依赖分层。
-2. **制品摘要锁定与无伪造退役（`archival_records`）**：`version-release-policy.yaml` 中所有已注册制品（含 `1.2.17` 所在全量 32 份制品）MUST 钉死基于磁盘精确字节计算的实测 `sha256`。`1.2.0–1.2.16` 等从未进入 `DECIDED` 的历史 `CANDIDATE` 制品通过顶层 `archival_records` 经 `Candidate -> Archived` 边退役，严格遵守 `allowed_artifact_statuses` 封闭四值枚举（`CANDIDATE` / `DECIDED` / `SUPERSEDED` / `ARCHIVED`），严禁伪造 `Superseded` 记录。
+2. **制品摘要锁定与无伪造退役（`archival_records`）及注册表激活时序边界**：在目标规范中，`version-release-policy.yaml` 中所有已注册制品（含 `1.2.17` 所在全量 32 份制品）MUST 钉死基于磁盘精确字节计算的实测 `sha256`，且 `1.2.0–1.2.16` 等从未进入 `DECIDED` 的历史 `CANDIDATE` 制品通过顶层 `archival_records` 经 `Candidate -> Archived` 边退役，严格遵守 `allowed_artifact_statuses` 封闭四值枚举（`CANDIDATE` / `DECIDED` / `SUPERSEDED` / `ARCHIVED`），严禁伪造 `Superseded` 记录。**当前注册表激活门禁**：鉴于在途 PR `#3184` 尚未合入且现行 CI 校验器 `08-bmcp-protocol/scripts/check_version_release_policy.py` 严格拒绝未声明的顶层 `archival_records` 与制品级 `sha256` 键（且 Issue `#3366` 禁止在本纯规范 PR 中修改 Python CI 脚本），当前 `version-release-policy.yaml` 保持既有闭合 schema 与 `cryptographic_verification: NOT_IMPLEMENTED` 状态不变，待 `#3184` 合入后的校验器与注册表协同 PR 一次性激活落盘。
 3. **`1.2.17 -> 1.3.0` 防静默降级晋升门禁**：`1.3.0` 及后续版本进入晋升评审时 MUST 强制满足 `JSON Schema Draft 2020-12` + `unevaluatedProperties: false`，并显式区分 `#3184` 确立的三条版本轴（`schema_artifact_revision` / `schema_version` / `protocol_version`），禁止任何隐式降级或跨轴混用。
