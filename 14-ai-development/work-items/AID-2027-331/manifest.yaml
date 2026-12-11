@@ -12,7 +12,7 @@ attribution: "User-authorized AI-assisted authoring of Issue #3288 pure-architec
 date: "2026-12-11"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-11
-base_commit_sha: "dc1ef060d3ac9a7d639e4e94993e80a3c9d344f8"
+base_commit_sha: "b469602acc90fcf0d2a78b3ac8b3c7c5539f08e2"
 pull_request: 3596
 branch: arch/issue-3288-cm11-05-procedural-multimodal-dsr-decay-contract
 scope:
@@ -42,7 +42,7 @@ evidence:
 documentation:
   - path: "02-domain-model/procedural-multimodal-and-dsr-decay-priority-contract.md"
     relationship: design
-    blob_sha: "860bca0e8ae58d80cb1bb52e3ff42a3510ce4c3c"
+    blob_sha: "8a063fd8ddb7a2b1ca55662f6f4908bd63786bac"
   - path: "docs/en/02-domain-model/procedural-multimodal-and-dsr-decay-priority-contract.md"
     relationship: design
   - path: "docs/zh-CN/02-domain-model/procedural-multimodal-and-dsr-decay-priority-contract.md"
@@ -78,12 +78,12 @@ session_evidence:
     issue_refs:
       - "#3288"
       - "#1866"
-    implementing_ai_session: "d15d484e-8b5f-4457-a3b3-6bd343567161"
+    implementing_ai_session: "NOT_RECORDED"
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-331/prompt-v1.md"
     executed_prompt_sha256: "566520e6285ee938f821f55505effa207f4b07589a76fa7cd37ec070893abe6c"
     executed_prompt_bytes: 644
     executed_prompt_provenance: VERIFIED
-    session_reference_status: RECORDED
+    session_reference_status: NOT_RECORDED
     session_evidence_ref: "14-ai-development/work-items/AID-2027-331/session-evidence.md"
 prompt_file: "14-ai-development/work-items/AID-2027-331/prompt-v1.md"
 prompt_sha256: "566520e6285ee938f821f55505effa207f4b07589a76fa7cd37ec070893abe6c"
@@ -95,7 +95,7 @@ prompt_provenance: VERIFIED
 review:
   required: true
   status: PENDING
-  implementation_identity: "d15d484e-8b5f-4457-a3b3-6bd343567161"
+  implementation_identity: "AI-assisted author-side specification; local operator applied and verified"
   reviewer_identity: Architecture Governance
   evidence_refs:
     - "14-ai-development/work-items/AID-2027-331/session-evidence.md"
