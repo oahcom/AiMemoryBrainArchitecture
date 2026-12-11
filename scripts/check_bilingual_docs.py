@@ -1405,6 +1405,10 @@ _COMPLETE_MANIFEST_LINES = frozenset({
     "BILINGUAL-MANIFEST: COMPLETE",
     "- Manifest: BILINGUAL-MANIFEST: COMPLETE",
 })
+_APPROVED_EXCEPTION_LINES = frozenset({
+    "BILINGUAL-EXCEPTION: APPROVED",
+    "- Manifest: BILINGUAL-EXCEPTION: APPROVED",
+})
 _REQUIRED_MANIFEST_ATTRIBUTION_LABELS = (
     "Semantic parity reviewed by:",
     "Pairs covered:",
@@ -1419,12 +1423,15 @@ _MANIFEST_PLACEHOLDER_ZH_TOKENS = ("待定", "待审", "未审", "占位")
 _MANIFEST_ANGLE_TEMPLATE_RE = re.compile(r"<[A-Za-z0-9_\u4e00-\u9fff][^>]*>")
 _FENCE_OPEN_RE = re.compile(r"^(`{3,}|~{3,})")
 _PAIRS_COVERED_ALL_RE = re.compile(r"^all pairs(?: in this pr)?$", re.IGNORECASE)
-_PAIRS_COVERED_PATH_RE = re.compile(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_./-]+\.[A-Za-z0-9]+")
+_PAIRS_COVERED_SPLIT_RE = re.compile(r"\s*(?:<->|↔|;|,)\s*")
+_PAIRS_COVERED_ITEM_RE = re.compile(
+    r"^[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)+\.[A-Za-z0-9]+(?:\s*\([^)]+\))?$"
+)
 
 
 def _iter_non_fenced_lines(body: str) -> list[str]:
-    """Return lines outside Markdown fenced code blocks (``` or ~~~)."""
-    result: list[str] = []
+    """Return visible lines outside Markdown code blocks and HTML comments."""
+    non_fenced: list[str] = []
     fence_char: str | None = None
     fence_len = 0
     for line in body.splitlines():
@@ -1436,7 +1443,9 @@ def _iter_non_fenced_lines(body: str) -> list[str]:
                 fence_char = marker[0]
                 fence_len = len(marker)
                 continue
-            result.append(line)
+            if line.startswith("    ") or line.startswith("\t"):
+                continue
+            non_fenced.append(line)
         else:
             if (
                 stripped
@@ -1445,7 +1454,8 @@ def _iter_non_fenced_lines(body: str) -> list[str]:
             ):
                 fence_char = None
                 fence_len = 0
-    return result
+    cleaned = re.sub(r"<!--.*?-->", "", "\n".join(non_fenced), flags=re.DOTALL)
+    return cleaned.splitlines()
 
 
 def _is_placeholder_value(value: str) -> bool:
@@ -1465,7 +1475,12 @@ def _is_valid_pairs_covered_value(value: str) -> bool:
     stripped = value.strip()
     if _PAIRS_COVERED_ALL_RE.fullmatch(stripped):
         return True
-    return _PAIRS_COVERED_PATH_RE.search(stripped) is not None
+    if ".." in stripped:
+        return False
+    items = [item.strip() for item in _PAIRS_COVERED_SPLIT_RE.split(stripped) if item.strip()]
+    if not items:
+        return False
+    return all(_PAIRS_COVERED_ITEM_RE.fullmatch(item) is not None for item in items)
 
 
 def parse_complete_manifest(body: str) -> tuple[bool, list[str]]:
@@ -1637,7 +1652,8 @@ def check_normative_root_departures(exception: bool) -> list[str]:
 
 def approved_exception(body: str) -> bool:
     lines = _iter_non_fenced_lines(body)
-    if not any("BILINGUAL-EXCEPTION: APPROVED" in line for line in lines):
+    matches = [line.strip() for line in lines if line.strip() in _APPROVED_EXCEPTION_LINES]
+    if len(matches) != 1:
         return False
     labels = (
         "Exception Owner:", "Authoritative language/version:",

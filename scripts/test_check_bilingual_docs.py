@@ -922,17 +922,83 @@ class CompleteManifestDeclarationTests(unittest.TestCase):
         self.assertIn("cannot declare both", combined)
 
     def test_pairs_covered_requires_paths_or_all_pairs_scope(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            base, head = self._commit_pair(root)
-            body = (
+        bad_values = (
+            "looks good to me",
+            "reviewed docs/en/example.md and other unrelated items",
+            "docs/../secret.md",
+        )
+        for value in bad_values:
+            with self.subTest(value=value):
+                with tempfile.TemporaryDirectory() as tmp:
+                    root = Path(tmp)
+                    base, head = self._commit_pair(root)
+                    body = (
+                        "BILINGUAL-MANIFEST: COMPLETE\n"
+                        "- Semantic parity reviewed by: reviewer-session-1\n"
+                        f"- Pairs covered: {value}\n"
+                    )
+                    code, combined = run_gate(root, base, head, body=body)
+                self.assertEqual(code, 1, combined)
+                self.assertIn("Pairs covered:", combined)
+
+    def test_indented_code_and_html_comment_do_not_satisfy_complete_manifest(self) -> None:
+        cases = (
+            (
+                "four_space_indented",
+                "    BILINGUAL-MANIFEST: COMPLETE\n"
+                "    - Semantic parity reviewed by: reviewer-session-1\n"
+                "    - Pairs covered: all pairs in this PR\n",
+            ),
+            (
+                "tab_indented",
+                "\tBILINGUAL-MANIFEST: COMPLETE\n"
+                "\t- Semantic parity reviewed by: reviewer-session-1\n"
+                "\t- Pairs covered: all pairs in this PR\n",
+            ),
+            (
+                "html_comment",
+                "<!--\n"
                 "BILINGUAL-MANIFEST: COMPLETE\n"
                 "- Semantic parity reviewed by: reviewer-session-1\n"
-                "- Pairs covered: looks good to me\n"
-            )
-            code, combined = run_gate(root, base, head, body=body)
-        self.assertEqual(code, 1, combined)
-        self.assertIn("Pairs covered:", combined)
+                "- Pairs covered: all pairs in this PR\n"
+                "-->\n",
+            ),
+        )
+        for name, body in cases:
+            with self.subTest(case=name):
+                with tempfile.TemporaryDirectory() as tmp:
+                    root = Path(tmp)
+                    base, head = self._commit_pair(root)
+                    code, combined = run_gate(root, base, head, body=body)
+                self.assertEqual(code, 1, combined)
+                self.assertIn("COMPLETE manifest", combined)
+
+    def test_exception_negation_fenced_and_duplicate_do_not_bypass_gate(self) -> None:
+        fields = (
+            "- Exception Owner: @owner\n"
+            "- Authoritative language/version: en v1\n"
+            "- Missing counterpart path: docs/zh-CN/00-governance/fixture.md\n"
+            "- Exact source revision: abc1234\n"
+            "- Due date (YYYY-MM-DD): 2026-12-31\n"
+            "- Tracking Issue/PR: #477\n"
+            "- Approval evidence: owner-comment-1\n"
+        )
+        cases = (
+            ("negation_prose", "This PR does not declare BILINGUAL-EXCEPTION: APPROVED.\n" + fields),
+            ("fenced_code", "```text\nBILINGUAL-EXCEPTION: APPROVED\n```\n" + fields),
+            ("duplicate", "BILINGUAL-EXCEPTION: APPROVED\nBILINGUAL-EXCEPTION: APPROVED\n" + fields),
+        )
+        for name, body in cases:
+            with self.subTest(case=name):
+                with tempfile.TemporaryDirectory() as tmp:
+                    root = Path(tmp)
+                    _, base = self._commit_pair(root)
+                    (root / self.EN_REL).write_text("# Fixture\n\nEnglish-only update.\n", encoding="utf-8")
+                    git(root, "add", "-A")
+                    git(root, "commit", "-q", "-m", "en-only update")
+                    head = git(root, "rev-parse", "HEAD")
+                    code, combined = run_gate(root, base, head, body=body)
+                self.assertEqual(code, 1, combined)
 
 
 if __name__ == "__main__":
