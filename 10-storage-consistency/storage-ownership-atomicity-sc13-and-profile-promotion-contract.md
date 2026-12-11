@@ -17,7 +17,7 @@ document_metadata:
       revocation: null
     evidence_verification:
       verification_status: Unverified
-      last_verified_date: "2026-12-10"
+      last_verified_date: null
       last_verification_note: "Companion architecture contract for Issue #3102 (CF-005/CF-007/CF-014, #1867); pending independent review and Owner ratification."
     usage_status: Active
     modification_status: Modified
@@ -48,13 +48,9 @@ document_metadata:
     en: "docs/en/10-storage-consistency/storage-ownership-atomicity-sc13-and-profile-promotion-contract.md"
     zh-CN: "docs/zh-CN/10-storage-consistency/storage-ownership-atomicity-sc13-and-profile-promotion-contract.md"
 ---
-
 # Storage Row Ownership, Physical Atomicity, SC-13 Restore, and Profile Promotion Contract
-
 **Authority & Scope:** Companion normative architecture specification under `10-storage-consistency/` closing the architectural definition boundary of Issue `#3102` (`CF-005`, `CF-007`, `CF-014`, `#1867`). This document complements `storage-physical-consistency-contract.md` without modifying or superseding it (Stage-2 back-link is deferred to avoid concurrent edit overlap with open PR `#3867`). It operates strictly within existing invariants `I-01`–`I-24`, introduces no new invariant, and binds no implementation crates or engine-specific physical file artifacts. It does not promote any Candidate or Draft contract to Approved, close implementation evidence, or claim backend conformance.
-
 ## 1. Logical Row Ownership and Physical Atomicity (CF-007)
-
 The logical owner of a row or state transition is determined by the domain fact represented, not by the database file, table name, adapter, or transaction that persists it. The following ownership split is mandatory:
 
 | Record or fact | Sole logical authority | Storage responsibility | Prohibited interpretation |
@@ -66,17 +62,11 @@ The logical owner of a row or state transition is determined by the domain fact 
 | Atomic transaction, durable commit-log position, checkpoint, visibility pointer, and storage receipt | Storage execution role | Enforce atomicity, durability ordering, hidden-before-commit visibility, and deterministic recovery evidence. | Storage metadata MUST NOT become a domain authority or a substitute for Owner-issued proof. |
 
 A transaction MUST contain every physical record required by its owning domain's accepted write-set contract, including the immutable payload, guarded head/pointer update, owner-issued identity references, idempotency result, durable receipt, and required outbox/intent rows. All such records MUST commit atomically within the declared resource boundary. If a write set crosses resources, it is not a single ACID transaction: a separately accepted coordinator protocol, durable participant decisions, idempotent replay, and a hidden-until-terminal visibility gate are required. Without them, the operation MUST remain `UNKNOWN` and hidden.
-
 The Storage adapter MUST NOT claim ownership merely because it stores a row. Table placement and adapter boundaries are physical implementation choices; they cannot transfer D/E/G/I domain authority. A missing or ambiguous authority proof, failed CAS, partial write, or uncertain commit MUST leave the affected operation unpublished and fail closed.
-
 ## 2. SC-13 Restore Forget Authority Alignment and Crash/Failover Boundary (CF-007, #1867)
-
 SC-13 restore validation MUST use two independent current authority anchors before activation: (1) Owner D's authoritative `ForgetFence` generation, target-set digest, and lineage/high-water proof; and (2) Owner I's independent `PermissionEpoch`/revocation anchor and lineage proof. Backup-embedded values are comparison evidence only. Neither anchor may be derived from the backup, a Storage-local sequence, the other Owner's value, or a locally reconstructed maximum.
-
 The restore manifest, artifact digest, tenant/namespace, target scope, schema generation, D anchor, I anchor, and resolved activation path MUST identify the exact same restore artifact. Missing, stale, ahead-of-authority, conflicting, unverifiable, or cross-lineage values; path substitution; or partial activation MUST reject or quarantine the restore. Activation is atomic with the validated path/metadata binding. Before and after activation, ordinary reads, retrieval, indexing, compilation, publication, delivery, and canonical mutation remain blocked until both authority lineages and all required projections are reconciled and a catch-up proof binds the exact artifact, scope, D/I high-waters, applied range, and zero unresolved targets.
-
 After process crash, host restart, or coordinator failover, the successor MUST retain the deny/visibility barrier, fence the stale lease holder, resolve the original operation identity and durable terminal decision, re-read both D and I anchors, reconcile every affected projection, and verify the catch-up proof before releasing the barrier. A timeout, missing acknowledgement, lease expiry, absent local row, or partial participant success is not proof of `ABORT` or `COMMIT`. If either authority or the recovery cut is unavailable or ambiguous, the system MUST remain `UNKNOWN`, inactive/hidden, and fail closed. Recovery MUST NOT mint a replacement operation identity or lower an authority high-water.
-
 ## 3. Phase 1 Local-First vs. Phase 2+ Server Profile and L4 Architecture Promotion Gates (CF-014)
 
 | Dimension | Phase 1 Local-first embedded profile | Phase 2+ server-backed profile (candidate boundary) |
@@ -87,15 +77,7 @@ After process crash, host restart, or coordinator failover, the successor MUST r
 | Promotion gate | Phase 1 embedded profile remains the frozen baseline design target; runtime conformance requires separate reproducible evidence. | Requires an explicit Owner-ratified ADR for L4 architecture promotion, Owner D/E/G/I boundary review, migration/rollback plan, crash/failover and SC-13 restore evidence, and independent acceptance before production use. |
 
 **Phase 2+ server-profile candidate boundary & L4 architecture promotion prerequisites (CF-014):** Any Phase 2+ server-backed profile (including a PostgreSQL-class server profile candidate) is strictly bounded as an unratified architecture candidate. Promoting a Phase 2+ server profile to L4 architecture acceptance MUST satisfy all five prerequisites:
-
-1. An explicit Owner-ratified Architecture Decision Record (ADR) scoping deployment topology, tenant isolation, and non-goals;
-2. Owner D, E, G, and I boundary review confirming zero transfer of domain authority or `ForgetFence`/`PermissionEpoch` issuance to Storage;
-3. Reproducible transactional isolation, durable commit-log persistence, crash/failover, and SC-13 dual-anchor restore conformance evidence against the same Owner contracts;
-4. A verified migration and rollback runbook preserving hidden-before-commit visibility;
-5. Where L4 Media-Level Irrecoverability is claimed, a verified encryption and irreversible key-destruction design with independent evidence.
-
+(1) An explicit Owner-ratified Architecture Decision Record (ADR) scoping deployment topology, tenant isolation, and non-goals; (2) Owner D, E, G, and I boundary review confirming zero transfer of domain authority or `ForgetFence`/`PermissionEpoch` issuance to Storage; (3) Reproducible transactional isolation, durable commit-log persistence, crash/failover, and SC-13 dual-anchor restore conformance evidence against the same Owner contracts; (4) A verified migration and rollback runbook preserving hidden-before-commit visibility; (5) Where L4 Media-Level Irrecoverability is claimed, a verified encryption and irreversible key-destruction design with independent evidence.
 Storage Forget assurance remains a separate four-level ladder: L1 Logical Suppression, L2 Index Erasure, L3 Storage Artifact Purge, and L4 Media-Level Irrecoverability. Unencrypted storage artifacts MUST NOT claim L4. L4 requires a verified encryption design and evidence that all relevant keys have been irreversibly destroyed; deleting primary store, durable commit-log, auxiliary persistence artifacts, backups, or index files alone is insufficient. A profile or document declaration is not evidence that any assurance level has been achieved.
-
 ## 4. Acceptance Boundary and Non-Claims
-
 This Stage-1 companion contract closes the architecture-definition scope of Issue `#3102` (`CF-005` navigation alignment via `10-storage-consistency/README.md`, `CF-007` D/Storage ownership & SC-13 restore/failover boundary, and `CF-014` Phase 1 vs. Phase 2+ L4 architecture promotion gates) with zero concurrent edit overlap against open PR `#3867`. Integration with `storage-physical-consistency-contract.md` is anchored immediately through the authoritative layer index `10-storage-consistency/README.md`; a non-substantive Stage-2 back-link inside `storage-physical-consistency-contract.md` is explicitly deferred until PR `#3867` merges. Backend conformance, crash/power-loss tests, restore execution, physical artifact purge, and L4 key-destruction evidence remain separate verification gates and MUST remain unverified until independently demonstrated.

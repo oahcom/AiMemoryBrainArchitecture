@@ -2,9 +2,7 @@ work_item_id: AID-2027-931
 title: "docs(storage): converge #3102 authority and profile gates"
 class: DOC
 risk: UNASSESSED
-risk_rationale: >-
-  Adds scoped delivery for Issue #3102 (PR #3291) with zero overlap against
-  in-flight PRs and zero edits to crates/** or 14-ai-development/work-items/INDEX.md.
+risk_rationale: "Adds scoped delivery for Issue #3102 (PR #3291) with zero overlap against in-flight PRs and zero edits to crates/** or 14-ai-development/work-items/INDEX.md."
 status: IN_PROGRESS
 id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
@@ -57,15 +55,9 @@ documentation:
   - path: "14-ai-development/work-items/AID-2027-931/session-evidence.md"
     relationship: evidence
 implementation:
-  status: IMPLEMENTED
+  status: NOT_APPLICABLE
   summary: "Scoped delivery for Issue #3102 (PR #3291) plus AID-2027-931 bundle."
-  files_changed:
-    - "10-storage-consistency/README.md"
-    - "10-storage-consistency/storage-ownership-atomicity-sc13-and-profile-promotion-contract.md"
-    - "docs/en/10-storage-consistency/README.md"
-    - "docs/en/10-storage-consistency/storage-ownership-atomicity-sc13-and-profile-promotion-contract.md"
-    - "docs/zh-CN/10-storage-consistency/README.md"
-    - "docs/zh-CN/10-storage-consistency/storage-ownership-atomicity-sc13-and-profile-promotion-contract.md"
+  files_changed: []
   tests:
     - "python3 scripts/check_document_management.py --require-changed origin/release/2026-12-11"
     - "python3 scripts/check_source_revision_pointers.py"
