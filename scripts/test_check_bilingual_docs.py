@@ -773,6 +773,78 @@ class CompleteManifestDeclarationTests(unittest.TestCase):
         self.assertEqual(code, 1, combined)
         self.assertIn("Semantic parity reviewed by:", combined)
 
+    def test_missing_attribution_fields_fail_closed(self) -> None:
+        cases = (
+            ("bare_complete", "BILINGUAL-MANIFEST: COMPLETE\n"),
+            (
+                "missing_pairs",
+                "BILINGUAL-MANIFEST: COMPLETE\n"
+                "- Semantic parity reviewed by: reviewer-session-1\n",
+            ),
+            (
+                "missing_reviewer",
+                "BILINGUAL-MANIFEST: COMPLETE\n"
+                "- Pairs covered: docs/en/00-governance/fixture.md <-> docs/zh-CN/00-governance/fixture.md\n",
+            ),
+        )
+        for name, body in cases:
+            with self.subTest(case=name):
+                with tempfile.TemporaryDirectory() as tmp:
+                    root = Path(tmp)
+                    base, head = self._commit_pair(root)
+                    code, combined = run_gate(root, base, head, body=body)
+                self.assertEqual(code, 1, combined)
+                self.assertIn("Missing required", combined)
+
+    def test_compound_pending_and_template_placeholders_fail_closed(self) -> None:
+        cases = (
+            ("pending-3acct-independent-review", "all pairs"),
+            ("TBD (review pending)", "all pairs"),
+            ("<reviewer-session>", "all pairs"),
+            ("reviewer-session-1", "PENDING: all pairs"),
+            ("reviewer-session-1", "<路径列表>"),
+            ("待审", "all pairs"),
+        )
+        for reviewer, pairs in cases:
+            with self.subTest(reviewer=reviewer, pairs=pairs):
+                with tempfile.TemporaryDirectory() as tmp:
+                    root = Path(tmp)
+                    base, head = self._commit_pair(root)
+                    body = (
+                        "BILINGUAL-MANIFEST: COMPLETE\n"
+                        f"- Semantic parity reviewed by: {reviewer}\n"
+                        f"- Pairs covered: {pairs}\n"
+                    )
+                    code, combined = run_gate(root, base, head, body=body)
+                self.assertEqual(code, 1, combined)
+                self.assertIn("non-placeholder", combined)
+
+    def test_duplicate_attribution_fields_fail_closed(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            base, head = self._commit_pair(root)
+            body = (
+                "BILINGUAL-MANIFEST: COMPLETE\n"
+                "- Semantic parity reviewed by: reviewer-session-1\n"
+                "- Semantic parity reviewed by: reviewer-session-2\n"
+                "- Pairs covered: docs/en/00-governance/fixture.md <-> docs/zh-CN/00-governance/fixture.md\n"
+            )
+            code, combined = run_gate(root, base, head, body=body)
+        self.assertEqual(code, 1, combined)
+        self.assertIn("Duplicate '- Semantic parity reviewed by:'", combined)
+
+    def test_crlf_and_indentation_with_arrow_pairs_pass(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            base, head = self._commit_pair(root)
+            body = (
+                "  - Manifest: BILINGUAL-MANIFEST: COMPLETE  \r\n"
+                "  - Semantic parity reviewed by: acct3, acct10 (independent review)\r\n"
+                "  - Pairs covered: docs/en/00-governance/fixture.md <-> docs/zh-CN/00-governance/fixture.md\r\n"
+            )
+            code, combined = run_gate(root, base, head, body=body)
+        self.assertEqual(code, 0, combined)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

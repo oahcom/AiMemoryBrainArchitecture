@@ -171,6 +171,10 @@ Once a PR meets MERGE criteria, integrate it promptly; do not leave verified, in
 
 PR 满足 MERGE 条件后应及时合入，不得为了堆积审查轮次而搁置已验证、独立且无冲突的工作。使用仓库允许的合并方式并传入预期 Head SHA。合并后必须从目标分支回读，并记录真实 merge commit SHA。
 
+When GOV-DOC-001 applies, `BILINGUAL-MANIFEST: COMPLETE` is a **structural-completeness declaration only** — the automated gate verifies paired paths and metadata, not semantic parity across languages. Semantic parity remains an independent reviewer responsibility (§5). A PR declaring `BILINGUAL-MANIFEST: COMPLETE` MUST provide exactly one line-anchored declaration together with concrete, non-placeholder `- Semantic parity reviewed by:` and `- Pairs covered:` attribution lines (at most one value per attribution field).
+
+适用 GOV-DOC-001 时，`BILINGUAL-MANIFEST: COMPLETE` **仅代表结构完整性声明**——自动化门禁只核验成对路径与元数据，不证明双语语义等价。双语语义一致性仍属独立审查者职责（见 §5）。声明 `BILINGUAL-MANIFEST: COMPLETE` 的 PR 必须提供唯一一条行级声明，并附带具体、非占位符的 `- Semantic parity reviewed by:` 与 `- Pairs covered:` 归因行（每个归因字段最多出现一次）。
+
 ### 6.1 Review disposition lock / 审查处置锁
 
 A pull request MUST NOT be merged while any formal review is in `REQUEST_CHANGES` state, or while any material blocking review finding remains unresolved and unverified.

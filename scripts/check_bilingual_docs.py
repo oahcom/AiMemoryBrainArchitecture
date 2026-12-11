@@ -1405,39 +1405,65 @@ _COMPLETE_MANIFEST_LINES = frozenset({
     "BILINGUAL-MANIFEST: COMPLETE",
     "- Manifest: BILINGUAL-MANIFEST: COMPLETE",
 })
-_MANIFEST_PLACEHOLDERS = frozenset({
-    "TBD",
-    "TODO",
-    "N/A",
-    "PENDING",
-    "<身份>",
-    "<IDENTITY>",
-    "<路径列表>",
-})
+_REQUIRED_MANIFEST_ATTRIBUTION_LABELS = (
+    "Semantic parity reviewed by:",
+    "Pairs covered:",
+)
+_MANIFEST_PLACEHOLDER_TOKEN_RE = re.compile(
+    r"(?:^|[\s:/,;()\[\]\-_])"
+    r"(?:TBD|TODO|PENDING|N/A|NONE|PLACEHOLDER|UNVERIFIED|WIP|FIXME)"
+    r"(?:$|[\s:/,;()\[\]\-_])",
+    re.IGNORECASE,
+)
+_MANIFEST_PLACEHOLDER_ZH_TOKENS = ("待定", "待审", "未审", "占位")
+_MANIFEST_ANGLE_TEMPLATE_RE = re.compile(r"<[A-Za-z0-9_\u4e00-\u9fff][^>]*>")
+
+
+def _is_placeholder_value(value: str) -> bool:
+    stripped = value.strip()
+    if not stripped:
+        return True
+    if _MANIFEST_ANGLE_TEMPLATE_RE.search(stripped):
+        return True
+    if _MANIFEST_PLACEHOLDER_TOKEN_RE.search(stripped):
+        return True
+    if any(token in stripped for token in _MANIFEST_PLACEHOLDER_ZH_TOKENS):
+        return True
+    return False
 
 
 def parse_complete_manifest(body: str) -> tuple[bool, list[str]]:
     """Parse line-anchored BILINGUAL-MANIFEST: COMPLETE declarations.
 
     Rejects substring/prose mentions (e.g. negations or unfilled PR templates)
-    and duplicate declarations. When optional semantic-parity attribution lines
-    are present, rejects empty or placeholder values fail-closed.
+    and duplicate declarations. When BILINGUAL-MANIFEST: COMPLETE is declared,
+    requires exactly one non-placeholder '- Semantic parity reviewed by:' line
+    and one non-placeholder '- Pairs covered:' line (fail-closed).
     """
     errors: list[str] = []
     lines = body.splitlines()
     matches = [line.strip() for line in lines if line.strip() in _COMPLETE_MANIFEST_LINES]
 
-    for label in ("Semantic parity reviewed by:", "Pairs covered:"):
+    attr_counts: dict[str, int] = {}
+    for label in _REQUIRED_MANIFEST_ATTRIBUTION_LABELS:
         prefix = f"- {label}"
+        found = 0
         for line in lines:
             stripped = line.strip()
             if stripped.startswith(prefix):
+                found += 1
                 value = stripped.split(":", 1)[1].strip()
-                if not value or value.upper() in _MANIFEST_PLACEHOLDERS:
+                if _is_placeholder_value(value):
                     errors.append(
                         f"Invalid '{label}' attribution in PR body: "
                         "must provide a concrete non-placeholder value."
                     )
+        attr_counts[label] = found
+        if found > 1:
+            errors.append(
+                f"Duplicate '- {label}' attribution in PR body; "
+                "at most one value per attribution field is allowed."
+            )
 
     if len(matches) > 1:
         errors.append(
@@ -1446,8 +1472,15 @@ def parse_complete_manifest(body: str) -> tuple[bool, list[str]]:
         )
         return False, errors
 
-    if len(matches) == 1 and not errors:
-        return True, errors
+    if len(matches) == 1:
+        for label in _REQUIRED_MANIFEST_ATTRIBUTION_LABELS:
+            if attr_counts[label] == 0:
+                errors.append(
+                    f"Missing required '- {label}' attribution in PR body for "
+                    "'BILINGUAL-MANIFEST: COMPLETE' declaration."
+                )
+        if not errors:
+            return True, errors
 
     return False, errors
 
