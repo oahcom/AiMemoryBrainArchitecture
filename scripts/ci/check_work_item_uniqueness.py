@@ -714,6 +714,14 @@ def check(
                     )
                 elif in_a and not in_b:
                     record = a_records.get(work_item_id)
+                    if pull_request is not None and event_problems_by_id.get(work_item_id):
+                        violations.extend(event_problems_by_id[work_item_id])
+                        violations.append(
+                            f"CLAIM_EVENT_EVIDENCE_INVALID {work_item_id}: "
+                            "this AID's event evidence is malformed; no event can "
+                            "authorize the requested pull request"
+                        )
+                        continue
                     ok, dup_reason = rollup_ctx.try_inherit(
                         work_item_id, record, a_claims.get(work_item_id)
                     )

@@ -549,6 +549,54 @@ class RollupInheritanceFixture(unittest.TestCase):
         self.assertEqual(rc_c, 1)
         self.assertEqual(rc_u, 1)
 
+    def test_a_only_rollup_malformed_event_evidence_fails_closed(self) -> None:
+        import contextlib
+        import io
+
+        aid = "AID-2027-969"
+        self.publish_a_claim(
+            aid, pr_number=3797, source_branch="docs/source-a-only-malformed"
+        )
+        # Keep B ledger present (so registry_ref branch runs) but WITHOUT aid -> in_a and not in_b.
+        self.publish_b_ledger([])
+        # Publish a malformed event record under refs/heads/aid-claim-events/<aid>/<event_id>.
+        event_id = "20261211T100000Z-malformed"
+        git(self.work, "checkout", "--orphan", f"tmp-bad-event-{aid}")
+        git(self.work, "rm", "-rf", ".")
+        write_file(
+            self.work / f"scripts/ci/aid-claims/events/{aid}/{event_id}.yaml",
+            "schema_version: 2\nevent_type: INVALID_EVENT_TYPE\n",
+        )
+        git(self.work, "add", ".")
+        git(self.work, "commit", "-m", f"malformed event {aid}/{event_id}")
+        git(
+            self.work,
+            "push",
+            "origin",
+            f"HEAD:refs/heads/aid-claim-events/{aid}/{event_id}",
+        )
+        git(self.work, "checkout", "-f", self.base_sha)
+
+        head = self.make_candidate([aid])
+        os.chdir(self.work)
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(buf):
+            rc_uniq = uniq_checker.check(
+                base_ref=self.base_sha,
+                head_ref=head,
+                pull_request=3919,
+                repository=REPO,
+                registry_ref="refs/remotes/origin/work-item-claims",
+                remote="origin",
+                pull_request_head_ref="rollup/03-memory-brain-20261211",
+                pr_states={3797: "CLOSED", 3919: "OPEN"},
+                branch_prs={},
+                open_pr_work_items={3919: {aid}},
+            )
+        output = buf.getvalue()
+        self.assertEqual(rc_uniq, 1, msg=output)
+        self.assertIn("CLAIM_EVENT_EVIDENCE_INVALID", output)
+
 
 
 
