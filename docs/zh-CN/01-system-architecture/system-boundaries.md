@@ -41,7 +41,7 @@ document_metadata:
 - 文档 ID：SYS-BOUNDARIES-001
 - 版本：1.0
 - 源规范：[规范性原文](../../../01-system-architecture/system-boundaries.md)
-- 源版本：4a08c1877947ba431dd99c73f20ccd8b431e1fd2
+- 源版本：59d9a5030ef4aa93794160a7387ef16700fd4ae5
 - 对应英文：[System Boundaries](../../en/01-system-architecture/system-boundaries.md)
 - 状态：明确标记的部分为 DECIDED；CANDIDATE/OPEN 项仍不具规范约束力
 
@@ -380,3 +380,4 @@ Owner F 只读消费不可变水位推进事件。上游发布者分别向 F 发
 ### 16.6 明确的下游责任边界
 
 Bug-02 仅定义架构级预算、Owner 分配和依赖方向。Bug-04 负责具体多分区游标协议；Bug-07 负责具体遗忘控制面协议；Bug-08 负责具体跨权威事务/崩溃恢复协议。本责任划分不修改或取代 §15.8 所列非目标，包括不修改 Prepare-Hidden/Bug-08。本节不定义上述协议的实现 Schema、算法、数据库参数或代码。
+关于环境接入污点边界、遥测丢弃记账及非规范性 AC8 注意力成本账本，参见 `01-system-architecture/environment-ingress-telemetry-and-attention-cost-contract.md`。

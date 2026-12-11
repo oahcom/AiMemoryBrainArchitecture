@@ -601,9 +601,13 @@ does not reach the existing resolve_idempotency path.
 
 Therefore this ruling is not implementation evidence.
 
-Content-level arbitration across different memory identities,
-including byte-identical rendered content, remains unresolved.
-No global content-deduplication rule is inferred.
+Cross-partition content-level arbitration across different memory identities
+(different `tenant_id`, `policy_domain`, or `scope_id`), including byte-identical
+rendered content, is prohibited: no global cross-partition content-deduplication
+rule is inferred. Within-partition deduplication in `crates/memory-compiler/src/pipeline.rs`
+is governed by `04-memory-compiler/compiler-deduplication-ssot-and-partition-isolation-contract.md`
+(Issue #3250), bounded strictly to a single `(tenant_id, policy_domain, scope_id)` partition
+and non-transitive.
 
 ### 5. #1183 — normative source restoration
 
