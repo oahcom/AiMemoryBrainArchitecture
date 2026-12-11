@@ -1,0 +1,12 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261211T084756Z-pr3921-38a43bd9
+work_item_id: AID-2027-709
+actor: oahcom
+created_at: '2026-12-11T08:47:56Z'
+reason: 'Rollup PR #3921 absorbs closed predecessor PR claim (Track CH27)'
+related_pr: 3921
+claim_ref_sha: 7bb5bd88f68c913c34acfa602773e5d7df0565c8
+issue_number: 3586
+source_branch: e09-3586-silent-reinstatement-prevention-contract
+repository: oahcom/AiMemoryBrainArchitecture
