@@ -40,6 +40,9 @@ document_metadata:
 
 # Context Reconciliation Resumable Saga, 11-Class Drift Matrix, G-CON-01..07 & CVI-01..08 Conformance Contract (CM19-05)
 
+- Source: [06-memory-context/context-reconciliation-saga-drift-classification-and-cvi-conformance-contract.md](../../../06-memory-context/context-reconciliation-saga-drift-classification-and-cvi-conformance-contract.md)
+- Source revision: 1d76e5eb0fb4cd12a6f96eb667f39288a0225218
+
 ## 1. Scope, Owners, Invariants & Non-Overlap
 
 - **Scope & Issue Binding**: Closes `#3765` (`CM19-05`). Freezes the field-level normative contracts for:

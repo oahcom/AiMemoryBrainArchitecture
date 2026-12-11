@@ -40,6 +40,9 @@ document_metadata:
 
 # Context Reconciliation
 
+- Source: [06-memory-context/context-reconciliation.md](../../../06-memory-context/context-reconciliation.md)
+- Source revision: 3228579549fea2dfeb3517ce08ba2d89be9bd52b
+
 **Status:** DECIDED safety ordering; CANDIDATE workflow implementation
 **Owner:** Session G
 **Related:** INT-P0-02, INT-P0-03, INT-P1-06

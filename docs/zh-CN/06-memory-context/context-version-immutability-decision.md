@@ -48,6 +48,9 @@ document_metadata:
     en: "docs/en/06-memory-context/context-version-immutability-decision.md"
 ---
 # ContextVersion 不可变性决议
+
+- 源规范： [06-memory-context/context-version-immutability-decision.md](../../../06-memory-context/context-version-immutability-decision.md)
+- 源版本： 8adfeaa2ea950d6023e348774f24c4d1c69e27ad
 决议 ID：CV-IMM-01
 授权人：user-authorized operator (delegated by account owner)
 日期：2026-11-26

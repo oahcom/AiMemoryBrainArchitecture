@@ -40,6 +40,9 @@ document_metadata:
 
 # 上下文协调可恢复 Saga、11 类漂移矩阵、G-CON-01..07 与 CVI-01..08 一致性契约（CM19-05）
 
+- 源规范： [06-memory-context/context-reconciliation-saga-drift-classification-and-cvi-conformance-contract.md](../../../06-memory-context/context-reconciliation-saga-drift-classification-and-cvi-conformance-contract.md)
+- 源版本： 1d76e5eb0fb4cd12a6f96eb667f39288a0225218
+
 ## 1. 作用域、Owner、不变量与非重叠边界
 
 - **作用域与 Issue 绑定**：关闭 `#3765`（`CM19-05`）。冻结以下字段级规范契约：

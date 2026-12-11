@@ -48,6 +48,9 @@ document_metadata:
     zh-CN: "docs/zh-CN/06-memory-context/context-version-immutability-decision.md"
 ---
 # ContextVersion Immutability Decision
+
+- Source: [06-memory-context/context-version-immutability-decision.md](../../../06-memory-context/context-version-immutability-decision.md)
+- Source revision: 8adfeaa2ea950d6023e348774f24c4d1c69e27ad
 Decision ID: CV-IMM-01
 Authority: user-authorized operator (delegated by account owner)
 Date: 2026-11-26

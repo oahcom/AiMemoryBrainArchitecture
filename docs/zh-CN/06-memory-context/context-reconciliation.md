@@ -40,6 +40,9 @@ document_metadata:
 
 # 上下文协调（Context Reconciliation）
 
+- 源规范： [06-memory-context/context-reconciliation.md](../../../06-memory-context/context-reconciliation.md)
+- 源版本： 3228579549fea2dfeb3517ce08ba2d89be9bd52b
+
 **Status:** DECIDED 安全顺序；CANDIDATE 工作流实现
 **Owner:** Session G
 **Related:** INT-P0-02, INT-P0-03, INT-P1-06
