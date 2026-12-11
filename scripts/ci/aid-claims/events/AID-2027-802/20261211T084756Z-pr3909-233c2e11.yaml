@@ -1,0 +1,12 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261211T084756Z-pr3909-233c2e11
+work_item_id: AID-2027-802
+actor: oahcom
+created_at: '2026-12-11T08:47:56Z'
+reason: 'Rollup PR #3909 absorbs closed predecessor PR claim (Track CH27)'
+related_pr: 3909
+claim_ref_sha: a7b2ed4cce19b8f051b6a66e542b08f267140d45
+issue_number: 3495
+source_branch: docs/issue-3495-cm16-06-agent-memory-workload-corpus-adjudication-contract
+repository: oahcom/AiMemoryBrainArchitecture
