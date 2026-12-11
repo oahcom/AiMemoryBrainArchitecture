@@ -1,0 +1,103 @@
+work_item_id: AID-2027-865
+title: "feat(governance): add append-only protection-change-records ledger and validator (#1946)"
+class: GOVERNANCE
+risk: UNASSESSED
+risk_rationale: "Register independent 1-to-1 Work Item 3-file bundle for PR #3156 (#1946); no crates/**, main, or INDEX.md touched."
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: "User-authorized Track CJ2 overlap resolution and 1-to-1 Work Item registration for PR #3156."
+date: "2026-12-10"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: release/2026-12-10
+base_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
+pull_request: 3156
+scope:
+  objective: "feat(governance): add append-only protection-change-records ledger and validator (#1946)"
+  in_scope:
+    - ".github/workflows/protection-change-records.yml"
+    - "14-ai-development/governance/protection-change-records/README.en.md"
+    - "14-ai-development/governance/protection-change-records/README.md"
+    - "14-ai-development/governance/protection-change-records/records/README.en.md"
+    - "14-ai-development/governance/protection-change-records/records/README.md"
+    - "scripts/governance/check_protection_change_records.py"
+    - "tests/test_check_protection_change_records.py"
+    - "14-ai-development/work-items/AID-2027-865/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-865/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-865/session-evidence.md"
+  out_of_scope:
+    - "Modifying crates/**, main, branch protection, or 14-ai-development/work-items/INDEX.md."
+  acceptance_criteria:
+    - "AID-2027-865 claimed and bound 1-to-1 to PR #3156; zero overlap with peer PRs; all local validators PASS."
+evidence:
+  record: "14-ai-development/work-items/AID-2027-865/session-evidence.md"
+  prompt: "14-ai-development/work-items/AID-2027-865/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2027-865/session-evidence.md"
+  implementation: NOT_APPLICABLE
+documentation:
+  - path: ".github/workflows/protection-change-records.yml"
+    relationship: implementation
+  - path: "14-ai-development/governance/protection-change-records/README.en.md"
+    relationship: design
+  - path: "14-ai-development/governance/protection-change-records/README.md"
+    relationship: design
+  - path: "14-ai-development/governance/protection-change-records/records/README.en.md"
+    relationship: design
+  - path: "14-ai-development/governance/protection-change-records/records/README.md"
+    relationship: design
+  - path: "scripts/governance/check_protection_change_records.py"
+    relationship: implementation
+  - path: "tests/test_check_protection_change_records.py"
+    relationship: implementation
+  - path: "14-ai-development/work-items/AID-2027-865/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-865/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-865/session-evidence.md"
+    relationship: evidence
+implementation:
+  status: IMPLEMENTED
+  summary: "PR #3156 scoped changes with AID-2027-865 3-piece bundle."
+  files_changed:
+    - ".github/workflows/protection-change-records.yml"
+    - "14-ai-development/governance/protection-change-records/README.en.md"
+    - "14-ai-development/governance/protection-change-records/README.md"
+    - "14-ai-development/governance/protection-change-records/records/README.en.md"
+    - "14-ai-development/governance/protection-change-records/records/README.md"
+    - "scripts/governance/check_protection_change_records.py"
+    - "tests/test_check_protection_change_records.py"
+  tests:
+    - "8 local governance checks + check_test_reachability.py + session_evidence.validate"
+session_evidence:
+  - role: "Worker session for PR #3156 (AID-2027-865)."
+    issue_refs:
+      - "#1946"
+    implementing_ai_session: NOT_AVAILABLE
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-865/prompt-v1.md"
+    executed_prompt_sha256: "640002d403937cd8cddb73d66005d6d08b602b0c6336185c79aafb938567c000"
+    executed_prompt_bytes: 798
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-865/session-evidence.md"
+prompt_file: "14-ai-development/work-items/AID-2027-865/prompt-v1.md"
+prompt_sha256: "640002d403937cd8cddb73d66005d6d08b602b0c6336185c79aafb938567c000"
+prompt_bytes: 798
+prompt_file_blob_sha: "ca8d64eb87553f8749902671f3c79b11e15937ba"
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-865/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-865/prompt-v1.md"
+  blocker_reason: "Independent reviews, remote CI, and Owner approval remain pending."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
