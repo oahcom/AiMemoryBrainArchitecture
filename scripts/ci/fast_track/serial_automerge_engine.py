@@ -350,10 +350,14 @@ def validate_ack_verdict(
             "INVALID_VERDICT_SCHEMA",
             f"Expected schema_version={ACK_VERDICT_SCHEMA_VERSION!r}, got {verdict.get('schema_version')!r}.",
         )
-    if verdict.get("fast_track_eligible") is not True:
+    if (
+        verdict.get("fast_track_eligible") is not True
+        or verdict.get("eligible") is False
+        or verdict.get("fast_track_status") == "FALLBACK_TO_TRAIN_STRICT_REVIEW"
+    ):
         raise AutomergeError(
             "VERDICT_NOT_ELIGIBLE",
-            "fast_track_eligible must be strictly True.",
+            "fast_track_eligible must be strictly True and not fallback to strict review.",
         )
     if verdict.get("requires_strict_owner_review") is True:
         raise AutomergeError(

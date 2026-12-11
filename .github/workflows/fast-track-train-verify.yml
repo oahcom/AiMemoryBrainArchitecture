@@ -43,13 +43,15 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GITHUB_REPOSITORY: ${{ github.repository }}
+          BASE_REF: ${{ github.base_ref }}
+          HEAD_REF: ${{ github.head_ref }}
           FAST_TRACK_HMAC_SECRET: ${{ secrets.FAST_TRACK_HMAC_SECRET }}
           FAST_TRACK_AUTOMERGE_ACTOR_ID: ${{ vars.FAST_TRACK_AUTOMERGE_ACTOR_ID || '41898282' }}
         run: |
           python3 -m scripts.ci.fast_track.train_exempt_gate \
-            --base-ref "origin/${{ github.base_ref }}" \
-            --head-ref "origin/${{ github.head_ref }}" \
-            --target-branch "${{ github.head_ref }}" \
+            --base-ref "origin/${BASE_REF}" \
+            --head-ref "origin/${HEAD_REF}" \
+            --target-branch "${HEAD_REF}" \
             --output-json "fast-track-train-manifest.json" \
             --github-output "${GITHUB_OUTPUT}" \
             --fail-on-strict

@@ -248,6 +248,7 @@ def validate_owner_acks(
     now: datetime | None = None,
     diff_text: str | None = None,
     pr_body: str | None = None,
+    base_branch: str | None = None,
 ) -> dict[str, Any]:
     """Validate full Owner ACKs for a PR and return a fast_track_ack_verdict.v1 dict."""
     _ = pr_body  # Explicitly ignored: PR body must never be parsed for ACK blocks (L-02).
@@ -478,6 +479,7 @@ def validate_owner_acks(
         "fast_track_eligible": eligible,
         "repo": repo,
         "pr_number": pr_number,
+        "base_branch": base_branch,
         "head_sha": head_sha,
         "bound_head_sha": head_sha,
         "required_owners": [f"owner:{o}" for o in norm_required],
@@ -726,9 +728,12 @@ def _load_context_from_github(repo: str, pr_number: int, token: str) -> dict[str
         commit_committer.get("login") if isinstance(commit_committer, Mapping) else None
     )
 
+    base_branch = (pr_data.get("base") or {}).get("ref")
+
     return {
         "repo": repo,
         "pr_number": pr_number,
+        "base_branch": base_branch,
         "head_sha": head_sha,
         "head_commit_timestamp": head_commit_ts,
         "pr_author": pr_author,
@@ -861,10 +866,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         ratchet_context=ratchet_ctx,
         ack_ttl_hours=args.ack_ttl_hours,
         diff_text=data.get("diff_text"),
+        base_branch=data.get("base_branch"),
     )
     if path_failures:
         verdict["failures"] = sorted(set(verdict["failures"]) | set(path_failures))
         verdict["eligible"] = False
+        verdict["fast_track_eligible"] = False
         verdict["fast_track_status"] = STATUS_FALLBACK
 
     markdown = render_status_markdown(verdict)

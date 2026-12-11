@@ -647,6 +647,59 @@ class SerialAutomergeEngineTest(unittest.TestCase):
         self.assertIn("steps.verify_verdict.outputs.requires_strict_owner_review == 'false'", automerge_yml)
         self.assertIn("--fail-on-strict", train_verify_yml)
 
+        in_run_tv = False
+        run_indent_tv = 0
+        for line in train_verify_yml.splitlines():
+            stripped = line.lstrip()
+            indent = len(line) - len(stripped)
+            if stripped.startswith("run:"):
+                in_run_tv = True
+                run_indent_tv = indent
+                self.assertNotIn("${{ github.head_ref", line)
+                self.assertNotIn("${{ github.base_ref", line)
+                continue
+            if in_run_tv:
+                if stripped and indent <= run_indent_tv:
+                    in_run_tv = False
+                else:
+                    self.assertNotIn("${{ github.head_ref", line)
+                    self.assertNotIn("${{ github.base_ref", line)
+
+    def test_p1_owner_ack_validator_emits_base_branch_for_engine_binding(self) -> None:
+        from scripts.ci.fast_track.owner_ack_validator import validate_owner_acks
+
+        verdict = validate_owner_acks(
+            repo=self.REPO,
+            pr_number=self.PR_NUMBER,
+            base_branch="release/2026-12-12",
+            head_sha=self.HEAD_SHA,
+            head_commit_timestamp="2026-12-11T00:00:00Z",
+            pr_author="worker-user",
+            required_owners=["A"],
+            reviews=[],
+            comments=[],
+        )
+        self.assertEqual(verdict["base_branch"], "release/2026-12-12")
+        self.assertEqual(verdict["repo"], self.REPO)
+        self.assertEqual(verdict["pr_number"], self.PR_NUMBER)
+
+    def test_p1_fallback_status_verdict_rejected_by_engine(self) -> None:
+        transport = MockFastTrackTransport(
+            pr=self._base_pr(), check_runs=_all_green_checks()
+        )
+        with self.assertRaises(AutomergeError) as ctx:
+            execute_serial_automerge(
+                transport=transport,
+                repo=self.REPO,
+                pr_number=self.PR_NUMBER,
+                verdict=self._base_verdict(fast_track_status="FALLBACK_TO_TRAIN_STRICT_REVIEW"),
+                hmac_secret=self.SECRET,
+                worker_session_id="worker-3858",
+                automerge_actor_id="41898282",
+            )
+        self.assertEqual(ctx.exception.code, "VERDICT_NOT_ELIGIBLE")
+        self.assertEqual(len(transport.merge_calls), 0)
+
 
 if __name__ == "__main__":
     unittest.main()
