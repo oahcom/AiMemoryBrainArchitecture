@@ -12,7 +12,7 @@ attribution: 'User-authorized GOV-DOC-002 Wave 5 provenance cleanup and Work Ite
 date: '2026-12-10'
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-11
-base_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
+base_commit_sha: "1f8951c616543f016acb9291eaf81462b4ef7876"
 pull_request: 3060
 scope:
   objective: 'Retire machine/delegated-stamped decision_status Approved to Under-Review on 6 complete zero-overlap bilingual atomic units (17 docs) for PR #3060 targeting release/2026-12-11 and bind PR #3060 to dedicated Work Item AID-2027-112.'
@@ -147,5 +147,5 @@ review:
     - 14-ai-development/work-items/AID-2027-112/prompt-v1.md
   blocker_reason: Independent cold-start reviews are conducted post-push on the frozen 40-char HEAD SHA.
   exception_ref: null
-  reviewed_base_sha: 88ec0983d2d39b085fe346dda07566c610d26a84
+  reviewed_base_sha: 1f8951c616543f016acb9291eaf81462b4ef7876
   reviewed_head_sha: null
