@@ -13,7 +13,7 @@ attribution: "AI-assisted under principal delegation (Issue #3861 / Umbrella #38
 date: "2026-12-10"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-11
-base_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
+base_commit_sha: "b469602acc90fcf0d2a78b3ac8b3c7c5539f08e2"
 scope:
   objective: "Publish pure-incremental bilingual Owner ACK guidance and AID-2027-505 session evidence enabling progressive release/* fast-track adoption with 100% legacy fallback."
   in_scope:

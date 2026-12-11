@@ -21,7 +21,7 @@ attribution: >-
 date: "2026-12-10"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-11
-base_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
+base_commit_sha: "b469602acc90fcf0d2a78b3ac8b3c7c5539f08e2"
 scope:
   objective: >-
     Deliver the fail-closed release/* serial automerge engine and signed
