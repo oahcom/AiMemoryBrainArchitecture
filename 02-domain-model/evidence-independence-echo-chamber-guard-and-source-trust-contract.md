@@ -62,17 +62,20 @@ Three distinct first-class identity types enforce UUIDv7 primary IDs and determi
 
 ## 3. `SourceTrustDecayAndRubricCalibrationContract`
 
-- **Half-Life Exponential Trust Decay**:
+> **Boundary Alignment (`02-domain-model/relationships-and-provenance.md:55`)**: `02-domain-model` owns only the canonical domain-model carriers, field invariants, and revocation/rubric metadata schemas below; runtime trust-scoring computation, exponential decay evaluation, and calibration weight execution are delegated to downstream scoring layers.
+
+- **Half-Life Exponential Trust Decay (Downstream Reference Formula & Domain Metadata)**:
+  Domain model carries `(T_base, T_floor, H(s), derivation_hop_discount)` metadata fields (all marked `[TO_VALIDATE]`) for downstream scoring layers to evaluate:
   $$T_{\text{eff}}(s, t) = T_{\text{floor}} + (T_{\text{base}} - T_{\text{floor}}) \cdot 2^{-\Delta t / H(s)}$$
-  combined with multi-hop derivation discount (all `T_base`, `T_floor`, `H(s)`, and hop-discount parameters marked `[TO_VALIDATE]`).
-- **Immediate Revocation & Compromise Demotion**: On `REVOKED` or `COMPROMISED` status bound to Owner D `revocation_authority_event_id`, effective trust zeroes immediately and sole-supported claims demote to `UNVERIFIED_NEEDS_RECORROBORATION`.
-- **4-Dimension Evidence-Strength Rubric**: `(capture_fidelity_tier, freshness, effective_source_trust, independence_class)` with all calibration weights explicitly `[TO_VALIDATE]` (`I-22`).
+  combined with multi-hop derivation discount.
+- **Immediate Revocation & Compromise Demotion**: Owner I retains sole decision authority over `REVOKED` or `COMPROMISED` source revocation events (`revocation_authority_event_id` issued exclusively by Owner I per `02-domain-model/relationships-and-provenance.md:330` and `02-domain-model/core-entities.md:444-446`); Owner D consumes and enforces that event so downstream effective trust zeroes immediately and sole-supported claims demote to `UNVERIFIED_NEEDS_RECORROBORATION`.
+- **4-Dimension Evidence-Strength Rubric Carriers**: Domain model carries `(capture_fidelity_tier, freshness, effective_source_trust, independence_class)` metadata fields while delegating rubric scoring evaluation to downstream layers, with all calibration weights explicitly `[TO_VALIDATE]` (`I-22`).
 
 ## 4. Falsifiable Acceptance Gates (`GATE-CM17-02-01`..`06`)
 
 1. **`GATE-CM17-02-01`**: `SourceRef`, `EvidenceRecordRef`, and `ProvenanceEdgeRef` enforce distinct UUIDv7 IDs and deterministic SHA256 dedup keys (`B-DEC-005`).
 2. **`GATE-CM17-02-02`**: `SELF_ECHO_DERIVED` inputs produce `effective_confidence_delta == 0.0` and `BLOCK_SELF_ECHO_INFLATION` under recursive recall/re-extraction loops.
 3. **`GATE-CM17-02-03`**: Correlated same-origin evidence is bounded by `max_cluster_cumulative_weight` and cannot satisfy `min_independent_clusters_for_verified` alone.
-4. **`GATE-CM17-02-04`**: `REVOKED`/`COMPROMISED` source events bound to Owner D immediately zero trust and demote sole-supported claims to `UNVERIFIED_NEEDS_RECORROBORATION`.
+4. **`GATE-CM17-02-04`**: `REVOKED`/`COMPROMISED` source events with Owner I-issued `revocation_authority_event_id` consumed/enforced by Owner D immediately zero downstream effective trust and demote sole-supported claims to `UNVERIFIED_NEEDS_RECORROBORATION`.
 5. **`GATE-CM17-02-05`**: Zero overlap with `CM15-02 (#3418)` DAG cycle/compaction logic; all numeric thresholds tagged `[TO_VALIDATE]` (`I-22`).
 6. **`GATE-CM17-02-06`**: Bilingual `docs/en/` & `docs/zh-CN/` parity (`I-23`/`I-24`) and Stage 1 zero-collision standalone creation pass 100%.

@@ -41,7 +41,7 @@ evidence:
 documentation:
   - path: 02-domain-model/evidence-independence-echo-chamber-guard-and-source-trust-contract.md
     relationship: normative
-    blob_sha: 9041ee733f334dfcc2a1dce39ee11cbcb96d3b76
+    blob_sha: b9b21b833a577d841802758c43b78b149c19d7f4
   - path: docs/en/02-domain-model/evidence-independence-echo-chamber-guard-and-source-trust-contract.md
     relationship: reference
   - path: docs/zh-CN/02-domain-model/evidence-independence-echo-chamber-guard-and-source-trust-contract.md

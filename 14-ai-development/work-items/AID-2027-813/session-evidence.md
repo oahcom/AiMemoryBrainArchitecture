@@ -71,7 +71,7 @@ The exact task prompt is archived verbatim in `14-ai-development/work-items/AID-
 - `02-domain-model/evidence-independence-echo-chamber-guard-and-source-trust-contract.md`
 - `docs/en/02-domain-model/evidence-independence-echo-chamber-guard-and-source-trust-contract.md`
 - `docs/zh-CN/02-domain-model/evidence-independence-echo-chamber-guard-and-source-trust-contract.md`
-- Root contract blob SHA `9041ee733f334dfcc2a1dce39ee11cbcb96d3b76` pinned in `docs/en/` and `docs/zh-CN/` `- Source revision:` pointers.
+- Root contract blob SHA `b9b21b833a577d841802758c43b78b149c19d7f4` pinned in `docs/en/` and `docs/zh-CN/` `- Source revision:` pointers.
 - Claimed `AID-2027-813` via `refs/heads/aid-claims/AID-2027-813` + `PR_BOUND` event + `origin/work-item-claims` projection bound to PR `#3700` (Refs `#3538`).
 - Preserved strict boundary: 0 changes to `crates/**` and `14-ai-development/work-items/INDEX.md`, zero invariants beyond I-01..I-24.
 

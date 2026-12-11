@@ -38,7 +38,7 @@ document_metadata:
     zh-CN: null
 ---
 - 源规范：[`02-domain-model/evidence-independence-echo-chamber-guard-and-source-trust-contract.md`](../../../02-domain-model/evidence-independence-echo-chamber-guard-and-source-trust-contract.md)
-- 源版本：9041ee733f334dfcc2a1dce39ee11cbcb96d3b76
+- 源版本：b9b21b833a577d841802758c43b78b149c19d7f4
 
 # 证据独立性、回音室反膨胀守卫与信源信任衰减契约（`CM17-02`）
 
@@ -64,17 +64,20 @@ document_metadata:
 
 ## 3. `SourceTrustDecayAndRubricCalibrationContract`
 
-- **半衰期指数信任衰减**：
+> **边界对齐（`02-domain-model/relationships-and-provenance.md:55`）**：`02-domain-model` 仅定义规范领域模型载体、字段不变量与撤销/量表元数据模式；运行时信任评分计算、指数衰减求值与校准权重执行均委托下游评分层完成。
+
+- **半衰期指数信任衰减（下游参考公式与领域元数据）**：
+  领域模型承载 `(T_base, T_floor, H(s), derivation_hop_discount)` 元数据字段（全部标注 `[TO_VALIDATE]`），供下游评分层求值：
   $$T_{\text{eff}}(s, t) = T_{\text{floor}} + (T_{\text{base}} - T_{\text{floor}}) \cdot 2^{-\Delta t / H(s)}$$
-  并叠加多跳派生折减（所有 `T_base`、`T_floor`、`H(s)` 与跳数折减参数均标注 `[TO_VALIDATE]`）。
-- **即时撤销与失陷降级**：绑定 Owner D `revocation_authority_event_id` 的 `REVOKED` 或 `COMPROMISED` 状态立即将有效信任归零，并将单源支撑断言降级为 `UNVERIFIED_NEEDS_RECORROBORATION`。
-- **四维证据强度量表**：`(capture_fidelity_tier, freshness, effective_source_trust, independence_class)`，全部校准权重显式标注 `[TO_VALIDATE]`（`I-22`）。
+  并叠加多跳派生折减。
+- **即时撤销与失陷降级**：Owner I 保留 `REVOKED` 或 `COMPROMISED` 来源撤销事件的唯一决策权威（`revocation_authority_event_id` 严格由 Owner I 签发，对齐 `02-domain-model/relationships-and-provenance.md:330` 与 `02-domain-model/core-entities.md:444-446`）；Owner D 消费并执行该事件，使下游有效信任立即归零并将单源支撑断言降级为 `UNVERIFIED_NEEDS_RECORROBORATION`。
+- **四维证据强度量表载体**：领域模型承载 `(capture_fidelity_tier, freshness, effective_source_trust, independence_class)` 元数据字段，并将量表评分求值委托下游层执行，全部校准权重显式标注 `[TO_VALIDATE]`（`I-22`）。
 
 ## 4. 可证伪验收门禁（`GATE-CM17-02-01`..`06`）
 
 1. **`GATE-CM17-02-01`**：`SourceRef`、`EvidenceRecordRef` 与 `ProvenanceEdgeRef` 强制使用独立 UUIDv7 ID 与确定性 SHA256 去重键（`B-DEC-005`）。
 2. **`GATE-CM17-02-02`**：在递归召回/重提取循环中，`SELF_ECHO_DERIVED` 输入恒产生 `effective_confidence_delta == 0.0` 与 `BLOCK_SELF_ECHO_INFLATION`。
 3. **`GATE-CM17-02-03`**：同源相关证据受 `max_cluster_cumulative_weight` 上限约束，单独无法满足 `min_independent_clusters_for_verified`。
-4. **`GATE-CM17-02-04`**：绑定 Owner D 的 `REVOKED`/`COMPROMISED` 事件立即归零信任并将单源断言降级为 `UNVERIFIED_NEEDS_RECORROBORATION`。
+4. **`GATE-CM17-02-04`**：由 Owner I 签发 `revocation_authority_event_id` 并由 Owner D 消费执行的 `REVOKED`/`COMPROMISED` 来源事件立即将下游有效信任归零，并将单源断言降级为 `UNVERIFIED_NEEDS_RECORROBORATION`。
 5. **`GATE-CM17-02-05`**：与 `CM15-02 (#3418)` DAG 环检测/压缩逻辑零重叠；所有数值阈值标注 `[TO_VALIDATE]`（`I-22`）。
 6. **`GATE-CM17-02-06`**：`docs/en/` 与 `docs/zh-CN/` 双语对等（`I-23`/`I-24`）及 Stage 1 零碰撞独立创建 100% 通过。
