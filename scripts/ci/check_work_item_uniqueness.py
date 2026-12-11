@@ -893,7 +893,7 @@ def read_aid_claim_events(
         "related_pr",
         "claim_ref_sha",
     }
-    allowed_types = {"RENEWED", "PR_BOUND", "ABANDONED", "EXPIRED"}
+    allowed_types = {"RENEWED", "PR_BOUND", "CLAIM_RELEASED", "ABANDONED", "EXPIRED"}
 
     parsed: dict[str, list[dict]] = {}
     problems: list[str] = []
@@ -1037,6 +1037,22 @@ def event_binds_claim(
     # Zero matches is not bound; two or more exact matches are ambiguous.
     return len(matching) == 1
 
+
+def event_releases_claim(
+    events: dict[str, list[dict]], work_item_id: str, pull_request: int,
+    claim_ref_sha: str, claim: dict | None = None,
+) -> bool:
+    """Return True when an auditable CLAIM_RELEASED event revoked pull_request."""
+    return any(
+        event.get("event_type") == "CLAIM_RELEASED"
+        and event.get("work_item_id") == work_item_id
+        and event.get("related_pr") == pull_request
+        and event.get("claim_ref_sha") == claim_ref_sha
+        and event_matches_claim_identity(event, claim)
+        for event in events.get(work_item_id, [])
+    )
+
+
 def a_claim_authorises(
     record: dict, pull_request: int | None,
     events: dict[str, list[dict]] | None = None,
@@ -1045,20 +1061,35 @@ def a_claim_authorises(
     """A CLAIMED record authorises only its explicit PR number or one exact event.
 
     A push remains post-merge and needs no PR binding. Multiple matching events
-    are treated as ambiguous and therefore do not authorise.
+    are treated as ambiguous and therefore do not authorise. A matching
+    CLAIM_RELEASED event revokes the recorded pull_request_number's
+    authorisation deterministically (including if that PR is later reopened),
+    unless a single unambiguous PR_BOUND event explicitly binds the candidate.
     """
     if record.get("status") != "CLAIMED":
         return False
     if pull_request is None:
         return True
     claim = record.get("claim")
-    if isinstance(claim, dict) and claim.get("pull_request_number") == pull_request:
+    claim_dict = claim if isinstance(claim, dict) else None
+    work_item_id = record.get("work_item_id", "")
+    if claim_dict is not None and claim_dict.get("pull_request_number") == pull_request:
+        if (
+            events is not None
+            and claim_ref_sha
+            and event_releases_claim(
+                events, work_item_id, pull_request, claim_ref_sha, claim_dict
+            )
+        ):
+            return event_binds_claim(
+                events, work_item_id, pull_request, claim_ref_sha, claim_dict
+            )
         return True
     return bool(
         events is not None and claim_ref_sha
-        and event_binds_claim(events, record.get("work_item_id", ""),
-                              pull_request, claim_ref_sha,
-                              claim if isinstance(claim, dict) else None)
+        and event_binds_claim(
+            events, work_item_id, pull_request, claim_ref_sha, claim_dict
+        )
     )
 
 

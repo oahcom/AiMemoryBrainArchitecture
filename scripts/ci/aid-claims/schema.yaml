@@ -67,8 +67,32 @@ claim:
 # GitHub-verifiable state. A hand-edited status field never decides anything.
 events:
   required: [work_item_id, event_type, actor, created_at, reason, related_pr, claim_ref_sha]
-  types: [RENEWED, PR_BOUND, ABANDONED, EXPIRED]
+  types: [RENEWED, PR_BOUND, CLAIM_RELEASED, ABANDONED, EXPIRED]
   append_only: true
+
+  # Authoritative claim liveness and release semantics across pull-request
+  # lifecycle states (#1765). Both System A (check_work_item_claims.py) and
+  # System B (check_work_item_uniqueness.py) enforce the same rules.
+  claim_liveness:
+    open_pr: "claim remains actively held by the bound PR; transfer or release is forbidden"
+    closed_unmerged_pr: >-
+      closing a PR does not silently auto-release the claim; ownership remains
+      occupied until an auditable CLAIM_RELEASED event (or a PR_BOUND transfer
+      verified against the closed-unmerged predecessor) is appended
+    merged_pr: >-
+      claim transitions to historical evidence once the manifest is on base;
+      never transferable or reusable
+    reopened_pr: >-
+      deterministic: if CLAIM_RELEASED or a valid PR_BOUND transfer to another
+      PR was recorded while closed, reopening the predecessor PR does not
+      restore authorization or create a competing authority
+    expired_claim: "permanent tombstone; never reissued"
+    abandoned_claim: "permanent tombstone; never reissued"
+    explicitly_released: >-
+      CLAIM_RELEASED revokes the closed-unmerged PR's authorization without
+      deleting the immutable claim ref; reuse requires a single explicit
+      PR_BOUND event
+    unavailable_pr_lookup: "fail_closed (INCOMPLETE / CLAIM_UNVERIFIED; never treated as free)"
 
   # PR_BOUND v2 adds the two identity fields a binding must record, and the
   # negative rules that read them. Both are checked by the writer against live

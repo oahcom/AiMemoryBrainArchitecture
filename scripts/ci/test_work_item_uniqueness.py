@@ -1512,6 +1512,112 @@ class AClaimBranchAuthorisationTests(unittest.TestCase):
             )
         )
 
+    def test_claim_released_revokes_recorded_pr_binding(self):
+        record = self.make_record(pull_request_number=42)
+        events = {
+            self.WORK_ITEM_ID: [
+                self.make_event(pull_request=42, event_type="CLAIM_RELEASED"),
+            ],
+        }
+
+        self.assertFalse(
+            a_claim_authorises(
+                record,
+                42,
+                events=events,
+                claim_ref_sha=self.CLAIM_REF_SHA,
+            )
+        )
+
+    def test_claim_released_then_pr_bound_authorises_replacement_only(self):
+        record = self.make_record(pull_request_number=42)
+        events = {
+            self.WORK_ITEM_ID: [
+                self.make_event(pull_request=42, event_type="CLAIM_RELEASED"),
+                self.make_event(pull_request=99, event_type="PR_BOUND"),
+            ],
+        }
+
+        self.assertFalse(
+            a_claim_authorises(
+                record,
+                42,
+                events=events,
+                claim_ref_sha=self.CLAIM_REF_SHA,
+            )
+        )
+        self.assertTrue(
+            a_claim_authorises(
+                record,
+                99,
+                events=events,
+                claim_ref_sha=self.CLAIM_REF_SHA,
+            )
+        )
+
+    def test_claim_released_for_other_sha_or_pr_does_not_revoke(self):
+        record = self.make_record(pull_request_number=42)
+        events_other_sha = {
+            self.WORK_ITEM_ID: [
+                self.make_event(
+                    pull_request=42,
+                    claim_ref_sha="2" * 40,
+                    event_type="CLAIM_RELEASED",
+                ),
+            ],
+        }
+        events_other_pr = {
+            self.WORK_ITEM_ID: [
+                self.make_event(pull_request=41, event_type="CLAIM_RELEASED"),
+            ],
+        }
+
+        self.assertTrue(
+            a_claim_authorises(
+                record,
+                42,
+                events=events_other_sha,
+                claim_ref_sha=self.CLAIM_REF_SHA,
+            )
+        )
+        self.assertTrue(
+            a_claim_authorises(
+                record,
+                42,
+                events=events_other_pr,
+                claim_ref_sha=self.CLAIM_REF_SHA,
+            )
+        )
+
+    def test_read_aid_claim_events_accepts_claim_released(self):
+        from unittest import mock
+        import subprocess
+        import check_work_item_uniqueness as mod
+
+        event_yaml = (
+            f"work_item_id: {self.WORK_ITEM_ID}\n"
+            "event_type: CLAIM_RELEASED\n"
+            "actor: oahcom\n"
+            "created_at: '2026-12-12T00:00:00Z'\n"
+            "reason: 'PR #42 closed unmerged'\n"
+            "related_pr: 42\n"
+            f"claim_ref_sha: '{self.CLAIM_REF_SHA}'\n"
+        )
+        fake_proc = subprocess.CompletedProcess(
+            args=["git", "show"],
+            returncode=0,
+            stdout=event_yaml.encode("utf-8"),
+            stderr=b"",
+        )
+        with mock.patch.object(mod, "run_git", return_value=fake_proc):
+            parsed, problems = mod.read_aid_claim_events(
+                {self.WORK_ITEM_ID: {"20261212T000000Z-rel001": "a" * 40}},
+                {self.WORK_ITEM_ID: self.CLAIM_REF_SHA},
+            )
+        self.assertEqual(problems, [])
+        self.assertEqual(len(parsed[self.WORK_ITEM_ID]), 1)
+        self.assertEqual(parsed[self.WORK_ITEM_ID][0]["event_type"], "CLAIM_RELEASED")
+
 class AClaimBranchWorkflowTests(unittest.TestCase):
     """Both uniqueness workflow jobs pass head-ref identity for PR candidates."""
 
