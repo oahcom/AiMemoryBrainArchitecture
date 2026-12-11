@@ -1,0 +1,12 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261211T084756Z-pr3909-825698f8
+work_item_id: AID-2027-554
+actor: oahcom
+created_at: '2026-12-11T08:47:56Z'
+reason: 'Rollup PR #3909 absorbs closed predecessor PR claim (Track CH27)'
+related_pr: 3909
+claim_ref_sha: 49fcd72c09c94d6fb479eca0a5240cb9b53ff7b6
+issue_number: null
+source_branch: arch/issue-3147-nfr-sleep-time-compiler-eval-baseline
+repository: oahcom/AiMemoryBrainArchitecture
