@@ -40,10 +40,10 @@ evidence:
 documentation:
   - path: "09-security-governance/scope-and-revocation-policy.md"
     relationship: normative
-    blob_sha: "183d19cd7c4cbf46c275a33226ed4660a0e552e5"
+    blob_sha: "a2ce1892856576778dc687c9c1fdb45cf555bea1"
   - path: "09-security-governance/principal-actor-and-authorization-contract.md"
     relationship: normative
-    blob_sha: "e195b548aac1c54a7f0ea5d01032ae1f191fab57"
+    blob_sha: "3891d0e271b463e46633d107d7c21fcc389ab38f"
   - path: "docs/en/09-security-governance/scope-and-revocation-policy.md"
     relationship: reference
   - path: "docs/zh-CN/09-security-governance/scope-and-revocation-policy.md"
