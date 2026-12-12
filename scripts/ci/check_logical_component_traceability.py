@@ -35,6 +35,11 @@ COMPONENT_REGISTRY: dict[str, tuple[str, str, str | None]] = {
     "canonical store": ("canonical store", "canonical store", None),
     "lifecycle manager": ("lifecycle manager", "lifecycle", None),
     "entity & relation manager": ("entity & relation manager", "entity/relation", None),
+    "memory observer": (
+        "memory observer",
+        "activation",
+        None,
+    ),
     "memory observer (owner f)": (
         "memory observer (subcomponent of memory runtime / owner f)",
         "activation",
