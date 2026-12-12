@@ -80,8 +80,8 @@ ALLOWED_SKIPS = {
         "symlink creation unavailable on this platform",
 }
 
-# Aggregate contract: 428 executed and skipped test cases.
-EXPECTED_AGGREGATE = 428
+# Aggregate contract: 429 executed and skipped test cases.
+EXPECTED_AGGREGATE = 429
 
 
 def doc(body: str) -> str:
