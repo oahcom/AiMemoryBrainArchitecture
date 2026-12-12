@@ -11,7 +11,7 @@ acceptance_authority: NOT_ASSIGNED
 attribution: 'PG1-05 V3 freeze SSOT and Metadata Schema v4 delivery for Issue #3327 targeting release/2026-12-12.'
 date: '2026-12-12'
 repository: oahcom/AiMemoryBrainArchitecture
-pull_request: null
+pull_request: 4006
 base_branch: release/2026-12-12
 base_commit_sha: 6981b9e68e08f44008cd4b823d2a2f4e0d14cde4
 scope:
@@ -139,8 +139,7 @@ implementation:
     - python3 scripts/ci/check_module_doc_map.py
 session_evidence:
   - role: 'Worker session for Issue #3327 (PG1-05) and AID-2027-1083 registration.'
-    issue_refs:
-      - '#3327'
+    issue_refs: []
     implementing_ai_session: NOT_AVAILABLE
     executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-1083/prompt-v1.md
     executed_prompt_sha256: 19d22e16ca61f44cb41b6ed8344862ab566634c04585708eea3c68b706d8d140

@@ -104,6 +104,10 @@ def check_ssot(root: Path) -> list[str]:
     crate_count = str(freeze["workspace_crate_count"])
     bench_pkg = str(freeze["benchmark_package"])
     decisions = freeze["owner_signoff_decisions"]
+    crate_count_pat = re.compile(
+        rf"(?<!\d){re.escape(crate_count)}(?:\s*个)?(?:\s+workspace)?[\s-]+crates?\b",
+        re.IGNORECASE,
+    )
 
     # 1. Check architecture-freeze-v3-contract.en.md & .md
     for key in ("normative_ssot", "informative_mirror"):
@@ -113,7 +117,7 @@ def check_ssot(root: Path) -> list[str]:
             errors.append(f"SSOT_DRIFT: missing freeze contract {rel}")
             continue
         text = path.read_text(encoding="utf-8")
-        if f"{crate_count}" not in text or bench_pkg not in text:
+        if not crate_count_pat.search(text) or bench_pkg not in text:
             errors.append(
                 f"SSOT_DRIFT: {rel} does not match workspace_crate_count={crate_count} "
                 f"and benchmark_package={bench_pkg}"

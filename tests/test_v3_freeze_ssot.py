@@ -69,6 +69,32 @@ class V3FreezeSsotTests(unittest.TestCase):
         errs = ssot.check_ssot(root)
         self.assertTrue(any(".ai/BASELINE_PROMPT.md" in e for e in errs), errs)
 
+    def test_freeze_contract_crate_count_drift_not_masked_by_unrelated_number_fails(
+        self,
+    ) -> None:
+        root = self._copy_fixture()
+        p = root / "13-engineering-decisions/architecture-freeze-v3-contract.en.md"
+        text = p.read_text(encoding="utf-8")
+        mutated = (
+            text.replace("14 crates", "13 crates")
+            .replace("14 workspace crates", "13 workspace crates")
+            .replace("14-crate", "13-crate")
+            + "\nSee 14-ai-development/work-items for unrelated path reference.\n"
+        )
+        self.assertNotEqual(text, mutated)
+        self.assertIn("14-ai-development", mutated)
+        p.write_text(mutated, encoding="utf-8")
+        errs = ssot.check_ssot(root)
+        self.assertTrue(
+            any(
+                "architecture-freeze-v3-contract.en.md" in e
+                and "workspace_crate_count=14" in e
+                for e in errs
+            ),
+            errs,
+        )
+        self.assertEqual(ssot.main(["--root", str(root)]), 1)
+
 
 if __name__ == "__main__":
     unittest.main()
