@@ -668,6 +668,24 @@ class CanonicalValidatorCoverageTests(unittest.TestCase):
         self.assertTrue(_cv.check_breaking_changes({"$defs": {"x": True}}, {"$defs": {"x": False}}))
         self.assertTrue(_cv.check_breaking_changes({"$defs": {"x": True}}, {"$defs": {"x": {"type": "string"}}}))
 
+    def test_20_contains_true_and_min_contains_zero_removal(self) -> None:
+        """Adding contains: true (default minContains=1) or removing minContains: 0 rejects empty arrays."""
+        import canonical_validator as _cv
+
+        b_add_true = _cv.check_breaking_changes({"type": "array"}, {"type": "array", "contains": True})
+        self.assertTrue(b_add_true, "missed absent -> contains: true (rejects [])")
+
+        b_rm_zero = _cv.check_breaking_changes(
+            {"type": "array", "contains": {"type": "string"}, "minContains": 0},
+            {"type": "array", "contains": {"type": "string"}},
+        )
+        self.assertTrue(b_rm_zero, "missed removal of minContains: 0")
+
+        self.assertEqual(
+            _cv.check_breaking_changes({"type": "array"}, {"type": "array", "contains": True, "minContains": 0}),
+            [],
+        )
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

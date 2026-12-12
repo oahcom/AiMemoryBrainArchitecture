@@ -197,13 +197,20 @@ def _check_contains(
 
     old_min = old_schema.get("minContains", _ABSENT)
     new_min = new_schema.get("minContains", _ABSENT)
-    if new_min is not _ABSENT:
-        if isinstance(new_min, bool) or not isinstance(new_min, int) or new_min < 0:
-            breaks.append(f"{path}: malformed minContains {new_min!r} (fail-closed)")
-        elif new_has_contains:
-            eff_old_min = old_min if (old_has_contains and isinstance(old_min, int) and not isinstance(old_min, bool)) else 1
-            if new_min > eff_old_min:
-                breaks.append(f"{path}: minContains tightened from {eff_old_min} to {new_min}")
+    new_min_malformed = new_min is not _ABSENT and (
+        isinstance(new_min, bool) or not isinstance(new_min, int) or new_min < 0
+    )
+    if new_min_malformed:
+        breaks.append(f"{path}: malformed minContains {new_min!r} (fail-closed)")
+    elif new_has_contains:
+        eff_old_min = (
+            old_min
+            if (old_has_contains and isinstance(old_min, int) and not isinstance(old_min, bool))
+            else (1 if old_has_contains else 0)
+        )
+        eff_new_min = new_min if (isinstance(new_min, int) and not isinstance(new_min, bool)) else 1
+        if eff_new_min > eff_old_min:
+            breaks.append(f"{path}: minContains tightened from {eff_old_min} to {eff_new_min}")
 
     old_max = old_schema.get("maxContains", _ABSENT)
     new_max = new_schema.get("maxContains", _ABSENT)
