@@ -36,6 +36,10 @@ evidence:
   session: 14-ai-development/work-items/AID-2027-1217/session-evidence.md
   implementation: NOT_APPLICABLE
 documentation:
+  - path: 01-system-architecture/component-interactions.md
+    relationship: reference
+  - path: 01-system-architecture/responsibility-matrix.md
+    relationship: reference
   - path: 14-ai-development/work-items/AID-2027-1217/manifest.yaml
     relationship: evidence
   - path: 14-ai-development/work-items/AID-2027-1217/prompt-v1.md
