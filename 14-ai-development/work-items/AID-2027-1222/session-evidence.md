@@ -70,5 +70,5 @@ Captured verbatim in `14-ai-development/work-items/AID-2027-1222/prompt-v1.md` (
 ## AI-visible output
 
 1. Updated `.github/workflows/gates.yml` (`jobs.prompt-commit-trace`) to inject `EVENT_FORCED` and `REF_NAME` and fall back to `git merge-base HEAD_SHA origin/main` on force-pushed `release-staging/*` branches while preserving strict fail-closed behavior on `main` and `release/*`.
-2. Added RED->GREEN workflow base-resolution tests in `scripts/ci/test_check_prompt_commit_trace.py`.
+2. Added RED->GREEN workflow base-resolution tests in `scripts/ci/test_check_prompt_commit_trace_base_resolution.py`.
 3. Registered Work Item bundle `14-ai-development/work-items/AID-2027-1222/` (`manifest.yaml`, `prompt-v1.md`, `session-evidence.md`) and claimed `refs/heads/aid-claims/AID-2027-1222` for PR `#4054`.

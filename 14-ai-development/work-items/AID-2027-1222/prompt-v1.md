@@ -47,4 +47,4 @@ document_metadata:
 
 ## Executed Instruction
 
-Remediate PR #4054 (`fix/prompt-trace-staging-force-push-base`): update `.github/workflows/gates.yml` (`jobs.prompt-commit-trace`) so force-pushed `release-staging/*` events with an unreachable `EVENT_BEFORE` fall back to `git merge-base HEAD_SHA origin/main` while preserving strict fail-closed exit 2 on `main` and `release/*`, add tests in `scripts/ci/test_check_prompt_commit_trace.py`, and register work item `AID-2027-1222` (`manifest.yaml`, `prompt-v1.md`, `session-evidence.md`) to satisfy Session Evidence.
+Remediate PR #4054 (`fix/prompt-trace-staging-force-push-base`): update `.github/workflows/gates.yml` (`jobs.prompt-commit-trace`) so force-pushed `release-staging/*` events with an unreachable `EVENT_BEFORE` fall back to `git merge-base HEAD_SHA origin/main` while preserving strict fail-closed exit 2 on `main` and `release/*`, add tests in `scripts/ci/test_check_prompt_commit_trace_base_resolution.py`, and register work item `AID-2027-1222` (`manifest.yaml`, `prompt-v1.md`, `session-evidence.md`) to satisfy Session Evidence.
