@@ -21,6 +21,30 @@ def compute_since_timestamp(
     return timestamp_text_fn(datetime.now(timezone.utc) - timedelta(hours=since_hours))
 
 
+def _parse_iso_utc(value: Any) -> datetime | None:
+    """Parse a timezone-aware ISO-8601 timestamp into UTC, or return None if invalid."""
+    if not isinstance(value, str) or not value.strip():
+        return None
+    candidate = value.strip()
+    if candidate.endswith("Z"):
+        candidate = candidate[:-1] + "+00:00"
+    try:
+        parsed = datetime.fromisoformat(candidate)
+    except ValueError:
+        return None
+    if parsed.tzinfo is None:
+        return None
+    return parsed.astimezone(timezone.utc)
+
+
+def _closed_at_within_window(issue: Mapping[str, Any], since_dt: datetime) -> bool:
+    """Strictly enforce closed_at >= since_dt; conservatively skip missing or unparseable closed_at."""
+    closed_dt = _parse_iso_utc(issue.get("closed_at"))
+    if closed_dt is None:
+        return False
+    return closed_dt >= since_dt
+
+
 def list_closed_issues_paginated(
     client: Any,
     repo: str,
@@ -33,6 +57,11 @@ def list_closed_issues_paginated(
     retryable_error_cls: type[Exception],
     permanent_error_cls: type[Exception],
 ) -> list[dict[str, Any]]:
+    since_dt: datetime | None = None
+    if since is not None:
+        since_dt = _parse_iso_utc(since)
+        if since_dt is None:
+            raise permanent_error_cls(f"invalid since timestamp: {since!r}")
     url = (
         f"{client.api_url}/repos/{repo}/issues"
         f"?state=closed&sort=updated&direction=desc&per_page={per_page}&page=1"
@@ -49,6 +78,8 @@ def list_closed_issues_paginated(
             if not isinstance(issue, dict):
                 raise permanent_error_cls("closed Issues response contains a non-object")
             if "pull_request" not in issue and issue.get("state") == "closed":
+                if since_dt is not None and not _closed_at_within_window(issue, since_dt):
+                    continue
                 if len(found) >= max_issues:
                     if since is not None:
                         raise retryable_error_cls(
@@ -103,8 +134,7 @@ def filter_fixture_closed_issues(
         ):
             continue
         if since_dt is not None:
-            ts_raw = issue.get("updated_at") or issue.get("closed_at")
-            if ts_raw is not None and parse_ts_fn(ts_raw, "issue timestamp") < since_dt:
+            if not _closed_at_within_window(issue, since_dt):
                 continue
         filtered.append(dict(issue))
     return filtered[:max_issues]

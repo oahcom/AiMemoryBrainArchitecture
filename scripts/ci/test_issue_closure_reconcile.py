@@ -30,8 +30,14 @@ WORKFLOW = ROOT / ".github" / "workflows" / "issue-closure-audit.yml"
 class IssueClosureReconcileTestCase(unittest.TestCase):
     def test_closed_issue_list_paginates_beyond_default_max_issues_with_since(self):
         client = GitHubClient(token="test-token")
-        page1 = [{"number": 1000 + i, "state": "closed"} for i in range(100)]
-        page2 = [{"number": 2000 + i, "state": "closed"} for i in range(50)]
+        page1 = [
+            {"number": 1000 + i, "state": "closed", "closed_at": "2026-12-11T06:00:00Z"}
+            for i in range(100)
+        ]
+        page2 = [
+            {"number": 2000 + i, "state": "closed", "closed_at": "2026-12-11T06:00:00Z"}
+            for i in range(50)
+        ]
         responses = [
             (
                 page1,
@@ -55,8 +61,14 @@ class IssueClosureReconcileTestCase(unittest.TestCase):
     def test_closed_issue_list_follows_rel_next_even_when_page_shorter_than_per_page(self):
         client = GitHubClient(token="test-token")
         # Page 1 has fewer items than per_page (100) yet carries Link rel="next".
-        page1 = [{"number": 1100 + i, "state": "closed"} for i in range(40)]
-        page2 = [{"number": 2100 + i, "state": "closed"} for i in range(25)]
+        page1 = [
+            {"number": 1100 + i, "state": "closed", "closed_at": "2026-12-11T06:00:00Z"}
+            for i in range(40)
+        ]
+        page2 = [
+            {"number": 2100 + i, "state": "closed", "closed_at": "2026-12-11T06:00:00Z"}
+            for i in range(25)
+        ]
         responses = [
             (
                 page1,
@@ -97,8 +109,14 @@ class IssueClosureReconcileTestCase(unittest.TestCase):
 
     def test_bounded_since_window_fails_closed_when_max_issues_exceeded(self):
         client = GitHubClient(token="test-token")
-        page1 = [{"number": 1000 + i, "state": "closed"} for i in range(100)]
-        page2 = [{"number": 2000 + i, "state": "closed"} for i in range(51)]
+        page1 = [
+            {"number": 1000 + i, "state": "closed", "closed_at": "2026-12-11T06:00:00Z"}
+            for i in range(100)
+        ]
+        page2 = [
+            {"number": 2000 + i, "state": "closed", "closed_at": "2026-12-11T06:00:00Z"}
+            for i in range(51)
+        ]
         responses = [
             (
                 page1,
@@ -249,6 +267,72 @@ class IssueClosureReconcileTestCase(unittest.TestCase):
             self.assertEqual(by_num[3102]["verdict"], "VERIFIED")
             self.assertNotIn(3103, by_num)
 
+    def test_since_window_strictly_filters_by_closed_at_not_updated_at_and_skips_invalid(self):
+        now = datetime.now(timezone.utc)
+        recent_ts = (now - timedelta(hours=1)).isoformat(timespec="seconds").replace("+00:00", "Z")
+        old_closed_ts = (now - timedelta(hours=72)).isoformat(timespec="seconds").replace("+00:00", "Z")
+        since_ts = (now - timedelta(hours=12)).isoformat(timespec="seconds").replace("+00:00", "Z")
+
+        # 1. Live GitHubClient.list_closed_issues must skip historically closed issues whose
+        # updated_at was bumped by recent comments/label edits, and skip missing/invalid closed_at.
+        client = GitHubClient(token="test-token")
+        api_page = [
+            {"number": 4101, "state": "closed", "closed_at": recent_ts, "updated_at": recent_ts},
+            {"number": 4102, "state": "closed", "closed_at": old_closed_ts, "updated_at": recent_ts},
+            {"number": 4103, "state": "closed", "updated_at": recent_ts},
+            {"number": 4104, "state": "closed", "closed_at": None, "updated_at": recent_ts},
+            {"number": 4105, "state": "closed", "closed_at": "", "updated_at": recent_ts},
+            {"number": 4106, "state": "closed", "closed_at": "not-a-date", "updated_at": recent_ts},
+            {"number": 4107, "state": "closed", "closed_at": "2026-12-12T00:00:00", "updated_at": recent_ts},
+        ]
+        with patch.object(client, "_request", return_value=(api_page, None)):
+            matched = client.list_closed_issues("owner/repo", 100, since=since_ts)
+        self.assertEqual([item["number"] for item in matched], [4101])
+
+        # 2. End-to-end reconcile --enforce --since-hours 12 must never audit or reopen those issues.
+        fixture = {
+            "issues": [
+                {"number": 4201, "state": "closed", "closed_at": recent_ts, "updated_at": recent_ts, "labels": []},
+                {"number": 4202, "state": "closed", "closed_at": old_closed_ts, "updated_at": recent_ts, "labels": []},
+                {"number": 4203, "state": "closed", "updated_at": recent_ts, "labels": []},
+                {"number": 4204, "state": "closed", "closed_at": "", "updated_at": recent_ts, "labels": []},
+                {"number": 4205, "state": "closed", "closed_at": "invalid-ts", "updated_at": recent_ts, "labels": []},
+            ],
+            "timelines": {
+                "4201": [[{"id": 9201, "event": "closed", "created_at": recent_ts, "actor": {"id": 42}}]],
+                "4202": [[{"id": 9202, "event": "closed", "created_at": old_closed_ts, "actor": {"id": 42}}]],
+            },
+        }
+        with tempfile.TemporaryDirectory() as tmpdir:
+            tmp_path = Path(tmpdir)
+            fixture_file = tmp_path / "fixture.json"
+            out_file = tmp_path / "out.json"
+            fixture_file.write_text(json.dumps(fixture), encoding="utf-8")
+
+            rc = main(
+                [
+                    "--repo",
+                    "oahcom/AiMemoryBrainArchitecture",
+                    "--reconcile-closed",
+                    "--enforce",
+                    "--since-hours",
+                    "12",
+                    "--max-issues",
+                    "200",
+                    "--fixture",
+                    str(fixture_file),
+                    "--output-json",
+                    str(out_file),
+                ]
+            )
+            self.assertEqual(rc, 0)
+            payload = json.loads(out_file.read_text(encoding="utf-8"))
+            self.assertEqual(payload["totals"]["issues_audited"], 1)
+            self.assertEqual(payload["totals"]["enforced_reopened"], 1)
+            audited_nums = [r["issue_number"] for r in payload["results"]]
+            self.assertEqual(audited_nums, [4201])
+            for skipped in (4202, 4203, 4204, 4205):
+                self.assertNotIn(skipped, audited_nums)
 
     def test_workflow_runs_unit_tests_on_pull_request_without_live_audit(self):
         data = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))
