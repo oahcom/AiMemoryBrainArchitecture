@@ -65,7 +65,7 @@ AI-assisted implementation, unit test verification, and Work Item provenance reg
 
 ## Actual AI input
 
-Captured verbatim in `14-ai-development/work-items/AID-2027-1222/prompt-v1.md` (SHA-256 `6d3180ad55406f6881ba963e4fb87e1ad4842857a294a5454b10f6c714d3f84b`, 1915 bytes, Git blob `25b58409108eafd6d3fdf3d45fdd4ec4756d8f5c`).
+Captured verbatim in `14-ai-development/work-items/AID-2027-1222/prompt-v1.md` (SHA-256 `6ff5f6a013a0384c6d578ff014df6bae25d6d5fd7ff8de805756e823ba59cbb8`, 1931 bytes, Git blob `01fdb28d40d657bcd4bf826f6b9d0bc64c362361`).
 
 ## AI-visible output
 
