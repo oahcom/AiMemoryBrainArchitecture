@@ -54,6 +54,20 @@ class FastTrackWorkflowSecurityTests(unittest.TestCase):
                             )
             self.assertGreater(checkout_count, 0, f"{name} must have at least one checkout step")
 
+    def test_automerge_workflow_guards_verdict_path_and_requires_live_owner_ack(self) -> None:
+        doc = yaml.safe_load((WORKFLOW_DIR / "fast-track-automerge.yml").read_text(encoding="utf-8"))
+        on_cfg = doc.get("on") if "on" in doc else doc[True]
+        inputs = on_cfg["workflow_dispatch"]["inputs"]
+        self.assertIs(inputs["verdict_path"]["required"], False)
+        steps = doc["jobs"]["serial-automerge"]["steps"]
+        exec_steps = [
+            s for s in steps if "scripts.ci.fast_track.serial_automerge_engine" in str(s.get("run", ""))
+        ]
+        self.assertEqual(len(exec_steps), 1)
+        run_cmd = exec_steps[0]["run"]
+        self.assertIn("--require-live-owner-ack", run_cmd)
+        self.assertIn("/*|*..*", run_cmd)
+
 
 if __name__ == "__main__":
     unittest.main()

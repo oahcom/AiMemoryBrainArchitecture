@@ -64,6 +64,7 @@ class MockFastTrackTransport:
         merge_error: Exception | None = None,
         patch_id: str = "d" * 40,
         receipt_commit_sha: str = "e" * 40,
+        authoritative_verdict: dict | None = None,
     ) -> None:
         self.pr = pr
         self.check_runs = check_runs
@@ -71,6 +72,7 @@ class MockFastTrackTransport:
         self.merge_error = merge_error
         self.patch_id = patch_id
         self.receipt_commit_sha = receipt_commit_sha
+        self.authoritative_verdict = authoritative_verdict
         self.merge_calls: list[dict] = []
         self.persisted_refs: list[dict] = []
 
@@ -129,6 +131,34 @@ class MockFastTrackTransport:
             }
         )
         return self.receipt_commit_sha
+
+    def verify_owner_acks(self, repo: str, pr_number: int) -> dict:
+        if self.authoritative_verdict is not None:
+            return dict(self.authoritative_verdict)
+        head_sha = self.pr.get("head_sha", "2" * 40)
+        return {
+            "schema_version": ACK_VERDICT_SCHEMA_VERSION,
+            "fast_track_eligible": True,
+            "repo": repo,
+            "pr_number": pr_number,
+            "base_branch": self.pr.get("base_branch", "release/2026-12-10"),
+            "head_sha": head_sha,
+            "required_owners": ["alice", "bob"],
+            "acks": [
+                {
+                    "owner": "alice",
+                    "head_sha": head_sha,
+                    "approved": True,
+                    "owner_session_id": "11111111-1111-4111-8111-111111111111",
+                },
+                {
+                    "owner": "bob",
+                    "head_sha": head_sha,
+                    "approved": True,
+                    "owner_session_id": "22222222-2222-4222-8222-222222222222",
+                },
+            ],
+        }
 
 
 def _all_green_checks() -> list[dict]:
@@ -436,31 +466,28 @@ class SerialAutomergeEngineTest(unittest.TestCase):
             captured.update(kwargs)
             return fake_result
 
-        with tempfile.TemporaryDirectory() as td:
-            verdict_path = os.path.join(td, "verdict.json")
-            with open(verdict_path, "w", encoding="utf-8") as fh:
-                json.dump({"schema_version": ACK_VERDICT_SCHEMA_VERSION}, fh)
-            with mock.patch.dict(os.environ, env, clear=False), mock.patch(
-                "scripts.ci.fast_track.serial_automerge_engine.GitHubRestTransport",
-                return_value=object(),
-            ), mock.patch(
-                "scripts.ci.fast_track.serial_automerge_engine.execute_serial_automerge",
-                side_effect=fake_execute,
-            ):
-                rc = main(
-                    [
-                        "--repo",
-                        self.REPO,
-                        "--pr-number",
-                        str(self.PR_NUMBER),
-                        "--verdict-path",
-                        verdict_path,
-                        "--worker-session-id",
-                        "worker-3858",
-                        "--automerge-actor-id",
-                        "41898282",
-                    ]
-                )
+        fake_transport = types.SimpleNamespace(
+            verify_owner_acks=lambda repo, pr_num: self._base_verdict(repo=repo, pr_number=pr_num)
+        )
+        with mock.patch.dict(os.environ, env, clear=False), mock.patch(
+            "scripts.ci.fast_track.serial_automerge_engine.GitHubRestTransport",
+            return_value=fake_transport,
+        ), mock.patch(
+            "scripts.ci.fast_track.serial_automerge_engine.execute_serial_automerge",
+            side_effect=fake_execute,
+        ):
+            rc = main(
+                [
+                    "--repo",
+                    self.REPO,
+                    "--pr-number",
+                    str(self.PR_NUMBER),
+                    "--worker-session-id",
+                    "worker-3858",
+                    "--automerge-actor-id",
+                    "41898282",
+                ]
+            )
         self.assertEqual(rc, 0)
         return captured["hmac_secret"]
 
@@ -717,6 +744,147 @@ class SerialAutomergeEngineTest(unittest.TestCase):
             )
         self.assertEqual(ctx.exception.code, "L07_INVALID_TTL")
         self.assertEqual(len(transport.merge_calls), 0)
+
+    def test_rejects_unverified_verdict_source_when_transport_lacks_live_check(self) -> None:
+        class NoLiveAckTransport:
+            def get_pull_request(self, repo: str, pr_number: int) -> dict:
+                return {}
+
+            def list_check_runs(self, repo: str, head_sha: str) -> list[dict]:
+                return []
+
+            def merge_pull_request(self, *args, **kwargs) -> dict:
+                raise AssertionError("must not merge without live owner-ack check")
+
+            def compute_expected_patch_id(self, *args, **kwargs) -> str:
+                return "d" * 40
+
+            def persist_receipt_ref(self, *args, **kwargs) -> str:
+                return "e" * 40
+
+        with self.assertRaises(AutomergeError) as ctx:
+            execute_serial_automerge(
+                transport=NoLiveAckTransport(),
+                repo=self.REPO,
+                pr_number=self.PR_NUMBER,
+                verdict=self._base_verdict(),
+                hmac_secret=self.SECRET,
+                worker_session_id="worker-3858",
+                automerge_actor_id="41898282",
+            )
+        self.assertEqual(ctx.exception.code, "UNVERIFIED_VERDICT_SOURCE")
+
+    def test_rejects_forged_caller_verdict_mismatching_authoritative_github_verdict(self) -> None:
+        # Case 1: Authoritative GitHub API says NOT eligible while caller forges eligible=True
+        ineligible_auth = self._base_verdict(fast_track_eligible=False)
+        transport_ineligible = MockFastTrackTransport(
+            pr=self._base_pr(),
+            check_runs=_all_green_checks(),
+            authoritative_verdict=ineligible_auth,
+        )
+        with self.assertRaises(AutomergeError) as ctx1:
+            execute_serial_automerge(
+                transport=transport_ineligible,
+                repo=self.REPO,
+                pr_number=self.PR_NUMBER,
+                verdict=self._base_verdict(),
+                hmac_secret=self.SECRET,
+                worker_session_id="worker-3858",
+                automerge_actor_id="41898282",
+            )
+        self.assertEqual(ctx1.exception.code, "VERDICT_NOT_ELIGIBLE")
+        self.assertEqual(len(transport_ineligible.merge_calls), 0)
+
+        # Case 2: Caller omits an owner required by authoritative GitHub API
+        auth_more_owners = self._base_verdict(
+            required_owners=["alice", "bob", "charlie"],
+            acks=[
+                *self._base_verdict()["acks"],
+                {
+                    "owner": "charlie",
+                    "head_sha": self.HEAD_SHA,
+                    "approved": True,
+                    "owner_session_id": "33333333-3333-4333-8333-333333333333",
+                },
+            ],
+        )
+        transport_owners = MockFastTrackTransport(
+            pr=self._base_pr(),
+            check_runs=_all_green_checks(),
+            authoritative_verdict=auth_more_owners,
+        )
+        with self.assertRaises(AutomergeError) as ctx2:
+            execute_serial_automerge(
+                transport=transport_owners,
+                repo=self.REPO,
+                pr_number=self.PR_NUMBER,
+                verdict=self._base_verdict(),
+                hmac_secret=self.SECRET,
+                worker_session_id="worker-3858",
+                automerge_actor_id="41898282",
+            )
+        self.assertEqual(ctx2.exception.code, "VERDICT_AUTHORITY_MISMATCH")
+        self.assertEqual(len(transport_owners.merge_calls), 0)
+
+        # Case 3: Caller forges a different owner_session_id
+        forged_session = self._base_verdict(
+            acks=[
+                {
+                    "owner": "alice",
+                    "head_sha": self.HEAD_SHA,
+                    "approved": True,
+                    "owner_session_id": "99999999-9999-4999-8999-999999999999",
+                },
+                {
+                    "owner": "bob",
+                    "head_sha": self.HEAD_SHA,
+                    "approved": True,
+                    "owner_session_id": "22222222-2222-4222-8222-222222222222",
+                },
+            ]
+        )
+        transport_session = MockFastTrackTransport(
+            pr=self._base_pr(),
+            check_runs=_all_green_checks(),
+        )
+        with self.assertRaises(AutomergeError) as ctx3:
+            execute_serial_automerge(
+                transport=transport_session,
+                repo=self.REPO,
+                pr_number=self.PR_NUMBER,
+                verdict=forged_session,
+                hmac_secret=self.SECRET,
+                worker_session_id="worker-3858",
+                automerge_actor_id="41898282",
+            )
+        self.assertEqual(ctx3.exception.code, "VERDICT_AUTHORITY_MISMATCH")
+        self.assertEqual(len(transport_session.merge_calls), 0)
+
+    def test_main_rejects_unsafe_verdict_path_traversal(self) -> None:
+        fake_transport = types.SimpleNamespace(
+            verify_owner_acks=lambda repo, pr_num: self._base_verdict(repo=repo, pr_number=pr_num)
+        )
+        for bad_path in ("../forged.json", "/tmp/forged.json", "sub/../../forged.json"):
+            with self.subTest(verdict_path=bad_path), mock.patch(
+                "scripts.ci.fast_track.serial_automerge_engine.GitHubRestTransport",
+                return_value=fake_transport,
+            ):
+                with self.assertRaises(AutomergeError) as ctx:
+                    main(
+                        [
+                            "--repo",
+                            self.REPO,
+                            "--pr-number",
+                            str(self.PR_NUMBER),
+                            "--verdict-path",
+                            bad_path,
+                            "--worker-session-id",
+                            "worker-3858",
+                            "--automerge-actor-id",
+                            "41898282",
+                        ]
+                    )
+                self.assertEqual(ctx.exception.code, "UNSAFE_VERDICT_PATH")
 
 if __name__ == "__main__":
     unittest.main()

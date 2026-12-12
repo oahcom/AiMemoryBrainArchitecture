@@ -16,8 +16,9 @@ on:
         required: true
         type: string
       verdict_path:
-        description: Path to fast_track_ack_verdict.v1 JSON file
-        required: true
+        description: Optional workspace-relative path to fast_track_ack_verdict.v1 JSON file (always cross-checked against live GitHub API owner-ack verification)
+        required: false
+        default: ""
         type: string
       worker_session_id:
         description: Non-blank worker session identifier
@@ -76,9 +77,19 @@ jobs:
             echo "::error::worker_session_id must be a non-blank string"
             exit 1
           fi
-          python3 -m scripts.ci.fast_track.serial_automerge_engine \
+          set -- \
             --repo "${INPUT_REPO}" \
             --pr-number "${INPUT_PR_NUMBER}" \
-            --verdict-path "${INPUT_VERDICT_PATH}" \
             --worker-session-id "${INPUT_WORKER_SESSION_ID}" \
-            --automerge-actor-id "${FAST_TRACK_AUTOMERGE_ACTOR_ID}"
+            --automerge-actor-id "${FAST_TRACK_AUTOMERGE_ACTOR_ID}" \
+            --require-live-owner-ack
+          if [ -n "${INPUT_VERDICT_PATH}" ]; then
+            case "${INPUT_VERDICT_PATH}" in
+              /*|*..*|*\\*)
+                echo "::error::verdict_path must be a safe workspace-relative path without traversal"
+                exit 1
+                ;;
+            esac
+            set -- "$@" --verdict-path "${INPUT_VERDICT_PATH}"
+          fi
+          python3 -m scripts.ci.fast_track.serial_automerge_engine "$@"

@@ -140,6 +140,9 @@ class FastTrackTransport(Protocol):
     ) -> str:
         """Persist signed receipt JSON to protected Git Ref and return commit SHA."""
 
+    def verify_owner_acks(self, repo: str, pr_number: int) -> Mapping[str, Any]:
+        """Independently recompute and verify Owner ACKs via the GitHub API."""
+
 
 class GitHubRestTransport:
     """Production GitHub REST API v3 transport using Python stdlib urllib."""
@@ -375,6 +378,28 @@ class GitHubRestTransport:
         )
         return ref_resp.get("object", {}).get("sha", commit_sha)
 
+    def verify_owner_acks(self, repo: str, pr_number: int) -> Mapping[str, Any]:
+        """Independently recompute and verify Owner ACKs via the GitHub API."""
+        from scripts.ci.fast_track.owner_ack_validator import (
+            _load_context_from_github,
+            validate_owner_acks,
+        )
+
+        ctx = _load_context_from_github(repo, pr_number, self._token)
+        return validate_owner_acks(
+            repo=ctx["repo"],
+            pr_number=ctx["pr_number"],
+            head_sha=ctx["head_sha"],
+            head_commit_timestamp=ctx["head_commit_timestamp"],
+            changed_files=ctx["changed_files"],
+            labels=ctx["labels"],
+            reviews=ctx["reviews"],
+            issue_comments=ctx["issue_comments"],
+            pr_body=ctx["pr_body"],
+            ratchet=ctx["ratchet"],
+            allowed_roles_by_owner=ctx.get("allowed_roles_by_owner"),
+        )
+
 
 def _extract_label_names(raw_labels: Sequence[Any]) -> set[str]:
     names: set[str] = set()
@@ -420,44 +445,57 @@ def is_docs_only_fast_track_pr(changed_files: Sequence[Any] | None) -> bool:
     return True
 
 
-def validate_ack_verdict(
+def _normalize_ack_key(ack: Mapping[str, Any]) -> tuple[str, str, str, str]:
+    owner = str(ack.get("owner", "")).strip()
+    if owner.startswith("owner:"):
+        owner = owner.split(":", 1)[1].strip()
+    return (
+        owner,
+        str(ack.get("owner_login", "")).strip().lower(),
+        str(ack.get("owner_session_id", "")).strip().lower(),
+        str(ack.get("head_sha", "")).strip().lower(),
+    )
+
+
+def _validate_single_verdict_shape(
     verdict: Mapping[str, Any],
     *,
     expected_repo: str | None = None,
     expected_pr_number: int | None = None,
+    source_label: str = "Verdict",
 ) -> str:
-    """Validate fast_track_ack_verdict.v1 and return verified 40-char head_sha."""
     if not isinstance(verdict, Mapping):
-        raise AutomergeError("INVALID_VERDICT", "Verdict must be a mapping.")
+        raise AutomergeError("INVALID_VERDICT", f"{source_label} must be a mapping.")
     if verdict.get("schema_version") != ACK_VERDICT_SCHEMA_VERSION:
         raise AutomergeError(
             "INVALID_VERDICT_SCHEMA",
-            f"Expected schema_version={ACK_VERDICT_SCHEMA_VERSION!r}, got {verdict.get('schema_version')!r}.",
+            f"{source_label} expected schema_version={ACK_VERDICT_SCHEMA_VERSION!r}, "
+            f"got {verdict.get('schema_version')!r}.",
         )
     if verdict.get("fast_track_eligible") is not True:
         raise AutomergeError(
             "VERDICT_NOT_ELIGIBLE",
-            "fast_track_eligible must be strictly True.",
+            f"{source_label} fast_track_eligible must be strictly True.",
         )
     if expected_repo is not None:
         verdict_repo = verdict.get("repo")
         if not isinstance(verdict_repo, str) or verdict_repo.strip() != expected_repo:
             raise AutomergeError(
                 "VERDICT_REPO_MISMATCH",
-                f"Verdict repo {verdict_repo!r} does not match expected repo {expected_repo!r}.",
+                f"{source_label} repo {verdict_repo!r} does not match expected repo {expected_repo!r}.",
             )
     if expected_pr_number is not None:
         verdict_pr = verdict.get("pr_number")
         if isinstance(verdict_pr, bool) or verdict_pr != expected_pr_number:
             raise AutomergeError(
                 "VERDICT_PR_NUMBER_MISMATCH",
-                f"Verdict pr_number {verdict_pr!r} does not match expected PR #{expected_pr_number}.",
+                f"{source_label} pr_number {verdict_pr!r} does not match expected PR #{expected_pr_number}.",
             )
     head_sha = verdict.get("head_sha")
     if not isinstance(head_sha, str) or not SHA40_RE.fullmatch(head_sha):
         raise AutomergeError(
             "INVALID_HEAD_SHA",
-            f"Verdict head_sha must be an exact 40-char hex SHA, got {head_sha!r}.",
+            f"{source_label} head_sha must be an exact 40-char hex SHA, got {head_sha!r}.",
         )
     try:
         _validate_owner_coverage(
@@ -468,6 +506,63 @@ def validate_ack_verdict(
     except ReceiptValidationError as exc:
         raise AutomergeError("INVALID_ACK_VERDICT", str(exc)) from exc
     return head_sha.lower()
+
+
+def validate_ack_verdict(
+    verdict: Mapping[str, Any],
+    *,
+    expected_repo: str | None = None,
+    expected_pr_number: int | None = None,
+    authoritative_verdict: Mapping[str, Any] | None = None,
+    require_authoritative: bool = False,
+) -> str:
+    """Validate fast_track_ack_verdict.v1 and cross-check against authoritative GitHub API verdict."""
+    head_sha = _validate_single_verdict_shape(
+        verdict,
+        expected_repo=expected_repo,
+        expected_pr_number=expected_pr_number,
+        source_label="Verdict",
+    )
+    if require_authoritative and authoritative_verdict is None:
+        raise AutomergeError(
+            "UNVERIFIED_VERDICT_SOURCE",
+            "Authoritative GitHub API owner-ack verification is required before fast-track automerge.",
+        )
+    if authoritative_verdict is not None:
+        auth_head_sha = _validate_single_verdict_shape(
+            authoritative_verdict,
+            expected_repo=expected_repo,
+            expected_pr_number=expected_pr_number,
+            source_label="Authoritative GitHub API verdict",
+        )
+        if head_sha != auth_head_sha:
+            raise AutomergeError(
+                "VERDICT_AUTHORITY_MISMATCH",
+                f"Caller verdict head_sha {head_sha!r} does not match authoritative GitHub API head_sha {auth_head_sha!r}.",
+            )
+        req_caller = {str(o).strip() for o in verdict.get("required_owners", ())}
+        req_auth = {str(o).strip() for o in authoritative_verdict.get("required_owners", ())}
+        if req_caller != req_auth:
+            raise AutomergeError(
+                "VERDICT_AUTHORITY_MISMATCH",
+                f"Caller required_owners {sorted(req_caller)!r} do not match authoritative {sorted(req_auth)!r}.",
+            )
+        auth_acks = {
+            _normalize_ack_key(a)
+            for a in authoritative_verdict.get("acks", ())
+            if isinstance(a, Mapping) and a.get("approved") is True
+        }
+        caller_acks = {
+            _normalize_ack_key(a)
+            for a in verdict.get("acks", ())
+            if isinstance(a, Mapping) and a.get("approved") is True
+        }
+        if not caller_acks or not caller_acks.issubset(auth_acks):
+            raise AutomergeError(
+                "VERDICT_AUTHORITY_MISMATCH",
+                "Caller verdict acks are not backed by authoritative GitHub API owner approvals.",
+            )
+    return head_sha
 
 
 def validate_required_ci_checks(
@@ -585,6 +680,8 @@ def execute_serial_automerge(
     hmac_secret: bytes | str,
     worker_session_id: str,
     automerge_actor_id: str,
+    authoritative_verdict: Mapping[str, Any] | None = None,
+    require_authoritative_verdict: bool = True,
     now: datetime | None = None,
     ttl_seconds: int = DEFAULT_RECEIPT_TTL_SECONDS,
     persist_max_attempts: int = DEFAULT_PERSIST_MAX_ATTEMPTS,
@@ -601,10 +698,15 @@ def execute_serial_automerge(
     except ReceiptValidationError as exc:
         raise AutomergeError(exc.code, str(exc)) from exc
 
+    resolved_authoritative = authoritative_verdict
+    if resolved_authoritative is None and hasattr(transport, "verify_owner_acks"):
+        resolved_authoritative = transport.verify_owner_acks(repo, pr_number)
     verified_head_sha = validate_ack_verdict(
         verdict,
         expected_repo=repo,
         expected_pr_number=pr_number,
+        authoritative_verdict=resolved_authoritative,
+        require_authoritative=require_authoritative_verdict,
     )
     verdict_base_branch = verdict.get("base_branch")
     if verdict_base_branch is not None and not isinstance(verdict_base_branch, str):
@@ -752,10 +854,20 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Execute serial fast-track automerge for a release/* PR.")
     parser.add_argument("--repo", required=True, help="Target repository in owner/name format.")
     parser.add_argument("--pr-number", required=True, type=int, help="Pull request number.")
-    parser.add_argument("--verdict-path", required=True, help="Path to fast_track_ack_verdict.v1 JSON file.")
+    parser.add_argument(
+        "--verdict-path",
+        default="",
+        help="Optional workspace-relative path to fast_track_ack_verdict.v1 JSON file (cross-checked against GitHub API).",
+    )
     parser.add_argument("--worker-session-id", required=True, help="Worker session identifier.")
     parser.add_argument("--automerge-actor-id", required=True, help="Automerge actor identifier.")
     parser.add_argument("--ttl-seconds", type=int, default=DEFAULT_RECEIPT_TTL_SECONDS, help="Receipt TTL in seconds.")
+    parser.add_argument(
+        "--require-live-owner-ack",
+        action="store_true",
+        default=True,
+        help="Always verify owner approvals directly via GitHub API (default: enabled, fail-closed).",
+    )
     args = parser.parse_args(argv)
     if not args.automerge_actor_id.strip().isdigit():
         parser.error("--automerge-actor-id must be a numeric GitHub actor ID (e.g. 41898282).")
@@ -764,15 +876,27 @@ def main(argv: Sequence[str] | None = None) -> int:
     hmac_secret = os.environ.get("FAST_TRACK_HMAC_SECRET") or os.environ.get(
         "FAST_TRACK_RECEIPT_HMAC_SECRET", ""
     )
-    with open(args.verdict_path, "r", encoding="utf-8") as fh:
-        verdict = json.load(fh)
-
     transport = GitHubRestTransport(token=github_token)
+    authoritative_verdict = transport.verify_owner_acks(args.repo, args.pr_number)
+    verdict_path = str(args.verdict_path or "").strip()
+    if verdict_path:
+        norm_vp = verdict_path.replace("\\", "/")
+        if norm_vp.startswith("/") or ".." in norm_vp.split("/"):
+            raise AutomergeError(
+                "UNSAFE_VERDICT_PATH",
+                f"verdict_path must be a safe workspace-relative path, got {verdict_path!r}.",
+            )
+        with open(verdict_path, "r", encoding="utf-8") as fh:
+            verdict = json.load(fh)
+    else:
+        verdict = authoritative_verdict
     result = execute_serial_automerge(
         transport=transport,
         repo=args.repo,
         pr_number=args.pr_number,
         verdict=verdict,
+        authoritative_verdict=authoritative_verdict,
+        require_authoritative_verdict=True,
         hmac_secret=hmac_secret,
         worker_session_id=args.worker_session_id,
         automerge_actor_id=args.automerge_actor_id.strip(),
