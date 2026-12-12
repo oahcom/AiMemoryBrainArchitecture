@@ -52,14 +52,16 @@ document_metadata:
 
 ## 2. Tiered Operational Bounds, Retention & Activation SLO (`I-20`, `I-22`)
 
-| Tier | Covered Events | Sampling Policy | Payload Cap (Min / Enh) | Max Retention | Activation SLO (`I-22` Baseline-Bound) |
+| Tier | Covered Events | Sampling Policy | Payload Cap (Min / Enh) | Operational Default Retention Ceiling *(Non-Normative; Subject to Owner I Policy)* | Activation SLO (`I-22` Baseline-Bound) |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | `T0_CRITICAL` | `CONFIRMED_OUTCOME`, `PENDING_ACTION`, security/Forget audit | `ALWAYS_ON` (100%) | `8 KiB` / `32 KiB` | `<= 90d` (redacted audit `<= 365d`) | `P50 <= 150ms`, `P95 <= 500ms`, `P99 <= 1500ms` |
 | `T1_OPERATIONAL` | `OBSERVATION`, `TOOL_CALL`, `MEMORY_RETRIEVAL`, `MODEL_CALL` summaries | TraceID tail-sampling (errors/slow 100%, normal `10%-100%`) | `4 KiB` / `16 KiB` | `<= 30d` | `P50 <= 500ms`, `P95 <= 2000ms`, `P99 <= 5000ms` |
 | `T2_DIAGNOSTIC` | High-frequency heartbeats, `PLAN` drafts | Rate-limited or `1%-10%` (`<= 1 event / 5s` per Agent) | `2 KiB` / `4 KiB` | `<= 7d` | Drop-first under backpressure (`dropped_t2_events_total`); never block main path |
 
 - **Batch & Attribute Caps**: Single OTLP batch `<= 2 MiB` (50% headroom under default 4 MiB gRPC limit); attribute count `<= 32` (Min) / `<= 64` (Enh). Oversized payload truncation MUST emit `payload_truncated=true` and `original_payload_sha256`.
-- **Forget Coupling (`I-20`)**: Triggering Forget MUST complete cascade deletion or equivalent pseudonym-salt crypto-shredding within `<= 24h`.
+- **Retention & Legal-Hold Authority Deferral (`I-20`)**: Authoritative retention ceilings, legal holds, and privacy exceptions are owned exclusively by `Owner I` (`09-security-governance/`). The per-tier durations above (`90d` / `365d` / `30d` / `7d`) are non-normative operational telemetry defaults only; whenever an authoritative `Owner I` policy or active legal hold specifies a stricter or overriding retention rule, the telemetry pipeline MUST enforce `Owner I`'s directive.
+- **Forget Coupling & Authority Deferral (`I-20`)**: Authoritative Forget lifecycle semantics, completion SLAs, and target-inventory coverage are owned exclusively by `Owner D` (`03-memory-brain/`) and `Owner I` (`09-security-governance/global-forget-target-inventory-and-completion-evidence.md`). Owner C's telemetry layer MUST consume D/I-issued Forget directives and execute bounded telemetry sink deletion or equivalent pseudonym-salt crypto-shredding within the D/I-mandated deadline (`24h` is recorded here solely as a non-normative operational telemetry default pending bilateral exact-version D/I ratification).
+- **Forget Operational Failure-Recovery & Observability**: Telemetry Forget execution MUST fail closed on partial deletion across heterogeneous sinks, unavailable/unresponsive sinks, failed pseudonym-salt crypto-shredding, or uncertain completion status: the telemetry layer MUST NOT emit a `COMPLETED` receipt until all registered sinks and salt stores confirm completion; any partial, unavailable, failed-shred, or indeterminate outcome MUST record durable, tamper-evident reconciliation telemetry (`forget_op_id`, `sink_id`, `failure_class`, `attempt_count`, `last_error_code`) and surface bounded retry/escalation status back to `Owner D`/`Owner I` Forget completion tracking.
 - **Measurement Honesty (`I-22`)**: Every `telemetry_to_activation_slo_ms` claim MUST bind to a reproducible hardware and load profile.
 
 ## 3. `I-06` Epistemic Mutual Exclusion & Pre-Export `Redaction Gate`
@@ -76,7 +78,7 @@ document_metadata:
 - `GATE-INT-TEL-03`: Negative cases (`PENDING_ACTION` with `verified_outcome_digest`, or `CONFIRMED_OUTCOME` lacking `verification_source`) are 100% rejected or downgraded (`I-06`).
 - `GATE-INT-TEL-04`: Under oversize payload and backpressure injection, `T0_CRITICAL` maintains 100% sampling with truncation digests, while `T2` sheds first without blocking execution.
 - `GATE-INT-TEL-05`: Injecting raw memory plaintext, cross-scope raw IDs, and PII/secrets yields `0` plaintext leakage in exported telemetry (`I-12`/`I-13`).
-- `GATE-INT-TEL-06`: `T0/T1/T2` retention caps, Forget `<= 24h` coupling (`I-20`), and baseline-bound `telemetry_to_activation_slo_ms` (`I-22`) are declared with 100% EN/zh-CN parity (`I-23`/`I-24`).
+- `GATE-INT-TEL-06`: `T0/T1/T2` operational default retention ceilings explicitly defer authoritative policy/legal-hold ownership to `Owner I`, Forget execution defers normative SLA/lifecycle authority to `Owner D`/`Owner I` with fail-closed partial-deletion/unavailable-sink/failed-crypto-shred/uncertain-completion recovery observability (`I-20`), `telemetry_to_activation_slo_ms` is baseline-bound (`I-22`), and EN/zh-CN parity is 100% (`I-23`/`I-24`).
 
 ## 5. Primary Normative References
 
