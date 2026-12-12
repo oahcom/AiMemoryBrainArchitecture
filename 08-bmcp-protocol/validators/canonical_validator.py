@@ -453,7 +453,11 @@ def _check_constraint_tightening(
                 elif new_val < old_val:
                     breaks.append(f"{path}: {key} tightened from {old_val!r} to {new_val!r}")
 
-    if new_schema.get("uniqueItems") is True and old_schema.get("uniqueItems") is not True:
+    if "uniqueItems" in new_schema and not isinstance(new_schema["uniqueItems"], bool):
+        breaks.append(f"{path}: uniqueItems cannot be proven compatible (malformed {new_schema['uniqueItems']!r})")
+    elif "uniqueItems" in old_schema and not isinstance(old_schema["uniqueItems"], bool):
+        breaks.append(f"{path}: uniqueItems cannot be proven compatible (old malformed {old_schema['uniqueItems']!r})")
+    elif new_schema.get("uniqueItems") is True and old_schema.get("uniqueItems") is not True:
         breaks.append(f"{path}: uniqueItems tightened to true")
 
     if "multipleOf" in new_schema:

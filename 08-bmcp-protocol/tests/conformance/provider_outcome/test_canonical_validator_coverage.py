@@ -710,6 +710,37 @@ class CanonicalValidatorCoverageTests(unittest.TestCase):
             [],
         )
 
+    def test_22_unique_items_malformed_fail_closed(self) -> None:
+        """Malformed non-boolean uniqueItems values in old or new schema must fail closed."""
+        import canonical_validator as _cv
+
+        for bad_val in ("yes", 1, 0, None, []):
+            b_new = _cv.check_breaking_changes(
+                {"type": "array"},
+                {"type": "array", "uniqueItems": bad_val},
+            )
+            self.assertTrue(b_new, f"missed malformed new uniqueItems={bad_val!r}")
+            b_old = _cv.check_breaking_changes(
+                {"type": "array", "uniqueItems": bad_val},
+                {"type": "array"},
+            )
+            self.assertTrue(b_old, f"missed malformed old uniqueItems={bad_val!r}")
+
+        self.assertEqual(
+            _cv.check_breaking_changes(
+                {"type": "array", "uniqueItems": False},
+                {"type": "array", "uniqueItems": False},
+            ),
+            [],
+        )
+        self.assertEqual(
+            _cv.check_breaking_changes(
+                {"type": "array", "uniqueItems": True},
+                {"type": "array", "uniqueItems": False},
+            ),
+            [],
+        )
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
