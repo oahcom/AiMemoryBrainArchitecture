@@ -71,5 +71,5 @@ Captured verbatim in `14-ai-development/work-items/AID-2027-1228/prompt-v1.md`.
 ## AI-visible output
 
 1. Updated `scripts/ci/bind_claim_to_pull_request.py` to query `repository.defaultBranchRef`, `pullRequest.baseRefName`, and `pullRequest.body`, reusing `scripts/ci/pr_issue_lifecycle.py:parse_issue_references` strictly for non-default `release/*` base branches while preserving fail-closed guards.
-2. Expanded `scripts/ci/test_bind_claim_to_pull_request.py` (42 passed, 41 subtests passed).
+2. Expanded `scripts/ci/test_bind_claim_to_pull_request.py` (33 passed, 26 subtests passed; 42 passed, 41 subtests passed combined with `scripts/ci/test_work_item_id_width.py`).
 3. Claimed `refs/heads/aid-claims/AID-2027-1228` bound to PR `#4058` and Issue `#4057`, and registered Work Item bundle `14-ai-development/work-items/AID-2027-1228/` (`manifest.yaml`, `prompt-v1.md`, `session-evidence.md`).
