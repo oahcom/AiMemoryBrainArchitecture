@@ -54,10 +54,10 @@ document_metadata:
 
 - 文档 ID：D-FORGET-GATE-001-P1
 - 源分支：session-d-memory-brain-2026-11-16
-- 源文件版本：03a5ee490ae08c6c68b5f0806067ef8ed145978a
+- 源文件版本：ae13901b8906f19fb42bb7cdfeb1fe6476be52d9
 - 对应英文：[Part 1 — Forget Fence Atomicity, Producer Admission and Publication Gate](../../en/03-memory-brain/forget-fence-operation-and-publication-gate-part1.md)
 - 源规范：[完整的根级源文件](../../../03-memory-brain/forget-fence-operation-and-publication-gate.md) — 本文件是根级规范源拆分形成的四份阅读件中的第 1 部分，对应源文件第 1–5 节。根级文件仍是规范正本；本拆分阅读件不替代或取代根级规范源。
-- 历史谱系：根级 canonical source artifact `../../../03-memory-brain/forget-fence-operation-and-publication-gate.md` 当前对应的源文件版本为 `03a5ee490ae08c6c68b5f0806067ef8ed145978a`。较早的源文件版本 `f333d17d520658ec07ad95c85f99fbdaef384a66` 仅作为历史谱系证据保留（提交 `bb79adc92cf186bbd3acc7c081b1dff6561b1422`，80,203 字节；626 行（`wc -l`））；其历史源正文 Blob `4da0b61ba3656a768ea56b4a2a24e09da4e21cd5` 作为谱系证据保留，不代表当前源文件版本，也不表示 canonical source artifact 已经缺失。
+- 历史谱系：根级 canonical source artifact `../../../03-memory-brain/forget-fence-operation-and-publication-gate.md` 当前对应的源文件版本为 `ae13901b8906f19fb42bb7cdfeb1fe6476be52d9`。较早的源文件版本 `f333d17d520658ec07ad95c85f99fbdaef384a66` 仅作为历史谱系证据保留（提交 `bb79adc92cf186bbd3acc7c081b1dff6561b1422`，80,203 字节；626 行（`wc -l`））；其历史源正文 Blob `4da0b61ba3656a768ea56b4a2a24e09da4e21cd5` 作为谱系证据保留，不代表当前源文件版本，也不表示 canonical source artifact 已经缺失。
 - 覆盖源规范第 1–5 节
 
 ## 1. 规范性不变量
@@ -83,7 +83,7 @@ document_metadata:
 | RegistrationReceipt | D | 持久化 Admission 结果，绑定 Work ID、Request Digest、Class、Source Lineage/Scope、Registry Version 和 Registration Sequence |
 | ProducerRegistrationSequence / HighWater | D Ledger | Producer Work Ledger 中的单调位置；不是 Canonical Cursor、Fence Generation 或 Permission Epoch |
 | ForgetFenceGeneration | D Forget Authority | ForgetFence Namespace 中的单调 Generation |
-| ForgetFenceCursor | D | 类型化 Tuple：(ForgetOperationId, ForgetFenceGeneration, TargetSetDigest)；Installation CanonicalCommitCursor 是独立审计证据 |
+| ForgetFenceCursor | D | 类型化 Tuple：(fence_scope_key, forget_operation_id, fence_generation, target_set_digest)；Installation CanonicalCommitCursor 是独立审计证据 |
 | PermissionEpoch | I | I Policy Namespace 中不透明的授权/撤销 Epoch |
 | DerivedArtifactRef/version | E Artifact Identity；登记在 D Inventory | 不可变 Staged Derivative 身份/版本 |
 | DependencyRegistrationId / Receipt | D Inventory | 稳定幂等身份和持久化 Artifact/Source Lineage 证据 |
@@ -191,7 +191,7 @@ ProducerRegistrationSequence、CanonicalCommitCursor、AggregateRevision、Lifec
   - 执行子阶段（`QUEUED`、`LEASED`、`RUNNING`）是由 `AttemptId`/`LeaseId` 持有的执行尝试子状态，归属于 `Registered` 或 `RetryPending` 内部，不得 (MUST NOT) 建模为相互冲突的顶层 Barrier 状态。
   - **强制 `PublishEligible` 撤销边：** `PublishEligible` 是可撤销的提交前评估，绝非持久持有型许可（bearer permit）。在原子可见性提交前，若 `ForgetFenceCursor`、`PermissionEpoch`、租约活性或血缘发生任何变化，必须 (MUST) 迁移为 `PublishEligible -> Suppressed | Rejected | RetryPending`。
   - 重试以相同的 `WorkItemId` 与新的 `AttemptId`/`LeaseEpoch` 返回 `RetryPending -> Registered`。DLQ 保持 Barrier-open。租约过期属于尝试条件，而非 `Terminal`。Suppression/Quarantine 仅在具备持久化“不再发布”证据后方可进入 `Terminal`。重编译创建显式链接至原始血缘的新 `DerivationRunId`。
-- **`ForgetOperation`（规范 7 态生命周期 + 失败处置，与 Phase 3.6.2 对齐）：** `Requested -> FenceEstablished -> InventoryOpen -> BarrierDraining -> TargetReconciliation -> CanonicalSuppressionComplete`，外加非正常路径处置 `Blocked`（经对账后可重新打开）与 `Failed`（历史简写 `FENCE_INSTALLED`、`BARRIER_OPEN`、`BARRIER_DRAINED`、`D_CANONICAL_SUPPRESSION_PROVEN` 分别与 `FenceEstablished`、`InventoryOpen`、`BarrierDraining`、`CanonicalSuppressionComplete` 一一映射）。Registry Gap、迟到派生物、未知租约/发布或缺失依赖会转入 `Blocked` 并重新打开 Proof。
+- **`ForgetOperation`（规范 8 态枚举，与 Phase 3.6.2 对齐）：** 包含 6 个正向推进状态（`Requested -> FenceEstablished -> InventoryOpen -> BarrierDraining -> TargetReconciliation -> CanonicalSuppressionComplete`）与 2 个非正常路径操作状态：`Blocked`（经对账后可重新打开）与 `Failed`（终态失败处置，区别于 `CanonicalSuppressionComplete`）。历史简写 `FENCE_INSTALLED`、`BARRIER_OPEN`、`BARRIER_DRAINED`、`D_CANONICAL_SUPPRESSION_PROVEN` 分别与 `FenceEstablished`、`InventoryOpen`、`BarrierDraining`、`CanonicalSuppressionComplete` 一一映射。Registry Gap、迟到派生物、未知租约/发布或缺失依赖会转入 `Blocked` 并重新打开 Proof。
 - **`Publish`（可见性提交边界）：** `PRIVATE_STAGED -> DEPENDENCIES_DURABLE -> FINAL_GATE_PENDING ->（通过 PublicationGateCommitProof 执行 Fence + Permission + Visibility 原子提交）-> VISIBLE`。任何拒绝均保持私有/隔离（`ABORTED_HIDDEN`）。不存在“Gate 已批准，Artifact 稍后才可见”的中间许可状态。
 
 ## 5. Registration/Fence 竞争：只有两种合法结果
