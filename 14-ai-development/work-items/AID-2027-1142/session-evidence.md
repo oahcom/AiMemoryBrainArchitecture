@@ -58,10 +58,19 @@ Minimal P1 root-cause remediation for `#1199` on `release/2026-12-12` unifying u
 See verbatim snapshot in `14-ai-development/work-items/AID-2027-1142/prompt-v1.md`.
 
 ## AI-visible output
-- Updated `06-memory-context/context-budget-and-sufficiency.md` (blob `9f175307d2b9b4c48a15f980bc1aaec0d516872a`) and `06-memory-context/task-requirement-graph-and-marginal-coverage-budget-contract.md` (blob `a19d6ebd70d09825a72476d8f6f12c26abc42ba1`), closing pure-architecture specification gaps (`explicit_omissions`, `source_provenance`, required `rho_min`, fail-closed `"UNKNOWN"` `tokenizer_profile`, and explicit downstream delivery boundary for `#1199` Resolution 7 executable conformance tests).
+- Updated `06-memory-context/context-budget-and-sufficiency.md` (blob `78e402893798289a746ef2dbbf76ca827b8a7139`) and `06-memory-context/task-requirement-graph-and-marginal-coverage-budget-contract.md` (blob `e0d7bbe6e2c020c5963f71718cf528d9c2c91ebd`), closing pure-architecture specification gaps (`explicit_omissions`, `source_provenance`, required `rho_min`, fail-closed `"UNKNOWN"` `tokenizer_profile`, and explicit downstream delivery boundary for `#1199` Resolution 7 executable conformance tests).
 - Updated `docs/en/` and `docs/zh-CN/` bilingual mirrors with matching `Source revision` blob SHAs.
 - Registered `AID-2027-1142` manifest, prompt snapshot, and session evidence.
 
 ## Verification
 - `python3 scripts/check_source_revision_pointers.py`
 - `python3 scripts/ci/check_manifest_parse.py`
+
+## Verified Document Blob SHAs
+
+- `06-memory-context/context-budget-and-sufficiency.md` (blob `78e402893798289a746ef2dbbf76ca827b8a7139`)
+- `06-memory-context/task-requirement-graph-and-marginal-coverage-budget-contract.md` (blob `e0d7bbe6e2c020c5963f71718cf528d9c2c91ebd`)
+- `docs/en/06-memory-context/context-budget-and-sufficiency.md` (blob `9f94ffd065ad68db0b0ea0a37ba5e4ecf823fc77`)
+- `docs/zh-CN/06-memory-context/context-budget-and-sufficiency.md` (blob `478f3c0b22e35f11db34ddcc7dcf55d65f3dcd1e`)
+- `docs/en/06-memory-context/task-requirement-graph-and-marginal-coverage-budget-contract.md` (blob `575ba17ea1c7972474bd00a930035ecf0587435f`)
+- `docs/zh-CN/06-memory-context/task-requirement-graph-and-marginal-coverage-budget-contract.md` (blob `61aaa9e26d4236e23ac142af7ded85e347d45874`)
