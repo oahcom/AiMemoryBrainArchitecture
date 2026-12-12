@@ -114,6 +114,90 @@ class LogicalComponentTraceabilityTest(unittest.TestCase):
             codes = {(f.code, f.component) for f in findings}
             self.assertIn(("MISSING_SUBCOMPONENT_OWNERSHIP", "Memory Observer (Owner F)"), codes)
 
+    def test_captures_inline_node_and_edge_declarations_and_fails_closed(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            root = self._copy_arch_docs(Path(td))
+            ci_path = root / "01-system-architecture/component-interactions.md"
+            text = ci_path.read_text(encoding="utf-8")
+            mutated = text.replace(
+                "  GW --> ING\n",
+                '  PG["Inline Phantom Left"] --> ING\n'
+                '  GW -->|dispatches| PHR["Inline Phantom Right"]\n'
+                '  GW --> MID(Inline Rounded Node) --> RET\n',
+                1,
+            )
+            self.assertNotEqual(text, mutated)
+            ci_path.write_text(mutated, encoding="utf-8")
+
+            components, findings = mod.check_traceability(root)
+            for expected in ("Inline Phantom Left", "Inline Phantom Right", "Inline Rounded Node"):
+                self.assertIn(expected, components)
+            codes = {(f.code, f.component) for f in findings}
+            self.assertIn(("MISSING_IO_CONTRACT", "Inline Phantom Left"), codes)
+            self.assertIn(("MISSING_OWNER_MAPPING", "Inline Phantom Left"), codes)
+            self.assertIn(("MISSING_IO_CONTRACT", "Inline Phantom Right"), codes)
+            self.assertIn(("MISSING_OWNER_MAPPING", "Inline Phantom Right"), codes)
+            self.assertIn(("MISSING_IO_CONTRACT", "Inline Rounded Node"), codes)
+            self.assertIn(("MISSING_OWNER_MAPPING", "Inline Rounded Node"), codes)
+            self.assertEqual(mod.main(["--repo-root", str(root)]), 1)
+
+    def test_inline_known_components_with_edges_pass_without_duplicates(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            root = self._copy_arch_docs(Path(td))
+            ci_path = root / "01-system-architecture/component-interactions.md"
+            text = ci_path.read_text(encoding="utf-8")
+            mutated = text.replace(
+                "  GW --> ING\n",
+                '  GW["Protocol Gateway / BMCP"] --> ING["Event Ingestion"]\n',
+                1,
+            )
+            self.assertNotEqual(text, mutated)
+            ci_path.write_text(mutated, encoding="utf-8")
+
+            components, findings = mod.check_traceability(root)
+            self.assertEqual(findings, [], msg=f"Unexpected findings: {findings}")
+            self.assertEqual(len(components), 17)
+            self.assertEqual(mod.main(["--repo-root", str(root)]), 0)
+
+    def test_fails_closed_on_malformed_or_unparseable_mermaid_nodes(self) -> None:
+        adversarial_lines = [
+            '  PG["Unclosed Quote] --> ING',
+            "  PG[Unclosed Bracket --> ING",
+            "  GW --> PG[Extra Closing]]",
+            "  PG[] --> ING",
+            '  PG[""] --> ING',
+            "  PG[Nested [Bracket]] --> ING",
+            "  GW -->|unclosed edge label ING",
+            "  GW -->",
+        ]
+        for bad_line in adversarial_lines:
+            with self.subTest(bad_line=bad_line):
+                with tempfile.TemporaryDirectory() as td:
+                    root = self._copy_arch_docs(Path(td))
+                    ci_path = root / "01-system-architecture/component-interactions.md"
+                    text = ci_path.read_text(encoding="utf-8")
+                    mutated = text.replace("  GW --> ING\n", f"{bad_line}\n", 1)
+                    self.assertNotEqual(text, mutated)
+                    ci_path.write_text(mutated, encoding="utf-8")
+
+                    _, findings = mod.check_traceability(root)
+                    self.assertTrue(
+                        any(f.code == "MALFORMED_MERMAID_NODE" for f in findings),
+                        msg=f"Expected MALFORMED_MERMAID_NODE for {bad_line!r}, got {findings}",
+                    )
+                    self.assertEqual(mod.main(["--repo-root", str(root)]), 1)
+                    with self.assertRaises(mod.MermaidParseError):
+                        mod.parse_mermaid_logical_components(mutated)
+
+    def test_fails_closed_on_unclosed_mermaid_fence_or_subgraph(self) -> None:
+        unclosed_fence = "```mermaid\nflowchart TB\n  GW[Protocol Gateway / BMCP]\n"
+        with self.assertRaises(mod.MermaidParseError):
+            mod.parse_mermaid_logical_components(unclosed_fence)
+
+        unclosed_subgraph = "```mermaid\nflowchart TB\n  subgraph Integration\n    GW[Protocol Gateway / BMCP]\n```\n"
+        with self.assertRaises(mod.MermaidParseError):
+            mod.parse_mermaid_logical_components(unclosed_subgraph)
+
 
 if __name__ == "__main__":
     unittest.main()

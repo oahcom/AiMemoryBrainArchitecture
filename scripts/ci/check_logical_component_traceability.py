@@ -19,9 +19,43 @@ from dataclasses import dataclass
 from pathlib import Path
 
 OWNER_RE = re.compile(r"\bOwner\s+[A-I]\b")
-SUBGRAPH_RE = re.compile(r"^\s*subgraph\s+([A-Za-z0-9_-]+)\b")
-NODE_RE = re.compile(r"^\s*([A-Za-z][A-Za-z0-9_]*)\s*\[([^\]]+)\]\s*$")
+SUBGRAPH_RE = re.compile(r"^\s*subgraph\s+([A-Za-z0-9_-]+)\b(.*)$")
+MERMAID_HEADER_RE = re.compile(r"^(?:flowchart|graph)\s+(?:TB|TD|BT|RL|LR)\b", re.IGNORECASE)
+MERMAID_DIRECTIVE_RE = re.compile(
+    r"^(?:direction\s+(?:TB|TD|BT|RL|LR)|classDef|class|style|linkStyle|click|accTitle|accDescr)\b",
+    re.IGNORECASE,
+)
+NODE_ID_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*(?:-(?![->.ox\s])[A-Za-z0-9_]+)*")
+CLASS_SHORTHAND_RE = re.compile(r":::[A-Za-z_][A-Za-z0-9_-]*")
+EDGE_OP_RE = re.compile(
+    r"(?:<--+>|<==+>|<-+\.-+>|--+>|---+|-+\.+-+>|-\.-+|==+>|===+|o--+o|x--+x|--+[ox]|[ox]--+|~~~+)"
+)
+INLINE_TEXT_EDGE_RES = (
+    re.compile(r"--\s+(.+?)\s+(?:--+>|---+|--+[ox])"),
+    re.compile(r"-\.\s+(.+?)\s+\.-+>"),
+    re.compile(r"-\.\s+(.+?)\s+\.-"),
+    re.compile(r"==\s+(.+?)\s+(?:==+>|===+)"),
+)
+# Ordered longest-opener-first so multi-character Mermaid node shapes match before single-character ones.
+NODE_SHAPE_DELIMITERS: tuple[tuple[str, tuple[str, ...]], ...] = (
+    ("(((", (")))",)),
+    ("((", ("))",)),
+    ("([", ("])",)),
+    ("[(", (")]",)),
+    ("[[", ("]]",)),
+    ("[/", ("/]", "\\]")),
+    ("[\\", ("\\]", "/]")),
+    ("{{", ("}}",)),
+    ("[", ("]",)),
+    ("(", (")",)),
+    ("{", ("}",)),
+    (">", ("]",)),
+)
 PLACEHOLDER_VALUES = {"", "-", "—", "n/a", "na", "tbd", "todo", "open", "none", "unassigned", "unowned"}
+
+
+class MermaidParseError(ValueError):
+    """Raised when §2 Mermaid syntax contains malformed or unparseable node/edge declarations."""
 
 # Explicit canonical mapping from normalized §2 Mermaid component names to:
 #   (normalized_io_matrix_name, responsibility_matrix_capability_column, required_boundary_token_or_None)
@@ -73,33 +107,268 @@ def _is_placeholder(text: str) -> bool:
     return _norm(text) in PLACEHOLDER_VALUES
 
 
-def parse_mermaid_logical_components(md_text: str) -> list[str]:
-    """Extract named internal logical components from §2 Mermaid flowchart."""
+def _strip_mermaid_comment(line: str) -> str:
+    """Strip trailing %% comments outside quoted strings."""
+    in_quotes = False
+    escaped = False
+    for idx, ch in enumerate(line):
+        if in_quotes:
+            if escaped:
+                escaped = False
+            elif ch == "\\":
+                escaped = True
+            elif ch == '"':
+                in_quotes = False
+            continue
+        if ch == '"':
+            in_quotes = True
+        elif ch == "%" and idx + 1 < len(line) and line[idx + 1] == "%":
+            return line[:idx]
+    return line
+
+
+def _validate_subgraph_tail(tail: str, line_no: int) -> None:
+    """Ensure optional subgraph title brackets/quotes are balanced."""
+    stripped = tail.strip()
+    if not stripped:
+        return
+    if stripped.startswith("["):
+        if not stripped.endswith("]"):
+            raise MermaidParseError(f"Line {line_no}: unclosed subgraph title bracket: {stripped!r}")
+        inner = stripped[1:-1].strip()
+        if inner.startswith('"') and (len(inner) < 2 or not inner.endswith('"')):
+            raise MermaidParseError(f"Line {line_no}: unclosed quote in subgraph title: {stripped!r}")
+    elif stripped.startswith('"') and (len(stripped) < 2 or not stripped.endswith('"')):
+        raise MermaidParseError(f"Line {line_no}: unclosed quote in subgraph title: {stripped!r}")
+
+
+def _parse_node_expr(text: str, pos: int, line_no: int) -> tuple[str, str | None, int]:
+    """Parse one Mermaid node reference or node declaration starting at `pos`."""
+    n = len(text)
+    while pos < n and text[pos] in " \t":
+        pos += 1
+    m_id = NODE_ID_RE.match(text, pos)
+    if not m_id:
+        raise MermaidParseError(f"Line {line_no}: expected node identifier near {text[pos:pos + 24]!r}")
+    node_id = m_id.group(0)
+    pos = m_id.end()
+
+    ws_end = pos
+    while ws_end < n and text[ws_end] in " \t":
+        ws_end += 1
+
+    matched_opener: str | None = None
+    matched_closers: tuple[str, ...] = ()
+    shape_start = ws_end
+    for opener, closers in NODE_SHAPE_DELIMITERS:
+        if opener == ">" and ws_end != pos:
+            continue
+        if text.startswith(opener, shape_start):
+            matched_opener = opener
+            matched_closers = closers
+            break
+
+    label: str | None = None
+    if matched_opener is not None:
+        i = shape_start + len(matched_opener)
+        if i < n and text[i] == '"':
+            i += 1
+            buf: list[str] = []
+            closed_quote = False
+            while i < n:
+                ch = text[i]
+                if ch == "\\" and i + 1 < n and text[i + 1] in ('"', "\\"):
+                    buf.append(text[i + 1])
+                    i += 2
+                    continue
+                if ch == '"':
+                    closed_quote = True
+                    i += 1
+                    break
+                buf.append(ch)
+                i += 1
+            if not closed_quote:
+                raise MermaidParseError(f"Line {line_no}: unclosed quoted label for node '{node_id}'")
+            closer_used = next((c for c in matched_closers if text.startswith(c, i)), None)
+            if closer_used is None:
+                raise MermaidParseError(
+                    f"Line {line_no}: expected closing delimiter {matched_closers} after quoted label for node '{node_id}'"
+                )
+            pos = i + len(closer_used)
+            label = "".join(buf).strip()
+        else:
+            opener_family = matched_opener[0]
+            forbidden_in_unquoted = {'"'}
+            if opener_family in ("[", "(", "{"):
+                forbidden_in_unquoted.add(opener_family)
+            label_start = i
+            closer_used = None
+            while i < n:
+                closer_used = next((c for c in matched_closers if text.startswith(c, i)), None)
+                if closer_used is not None:
+                    break
+                if text[i] in forbidden_in_unquoted:
+                    raise MermaidParseError(
+                        f"Line {line_no}: malformed unquoted label character {text[i]!r} in node '{node_id}'"
+                    )
+                i += 1
+            if closer_used is None:
+                raise MermaidParseError(
+                    f"Line {line_no}: unclosed node shape {matched_opener!r} for node '{node_id}'"
+                )
+            label = text[label_start:i].strip()
+            pos = i + len(closer_used)
+
+        if not label:
+            raise MermaidParseError(f"Line {line_no}: empty label for node '{node_id}'")
+
+    m_cls = CLASS_SHORTHAND_RE.match(text, pos)
+    if m_cls:
+        pos = m_cls.end()
+
+    return node_id, label, pos
+
+
+def _consume_edge_connector(text: str, pos: int, line_no: int) -> int | None:
+    """Consume one Mermaid edge connector (including optional edge label) at `pos`."""
+    n = len(text)
+    while pos < n and text[pos] in " \t":
+        pos += 1
+
+    for pat in INLINE_TEXT_EDGE_RES:
+        m = pat.match(text, pos)
+        if m:
+            return m.end()
+
+    m_op = EDGE_OP_RE.match(text, pos)
+    if not m_op:
+        return None
+    pos = m_op.end()
+
+    while pos < n and text[pos] in " \t":
+        pos += 1
+    if pos < n and text[pos] == "|":
+        end_pipe = text.find("|", pos + 1)
+        if end_pipe == -1:
+            raise MermaidParseError(f"Line {line_no}: unclosed edge label '|...'")
+        pos = end_pipe + 1
+    return pos
+
+
+def _parse_mermaid_statement_line(line: str, line_no: int) -> list[tuple[str, str | None]]:
+    """Parse a Mermaid node/edge statement line (including inline node+edge chains and `;` splits)."""
+    parsed: list[tuple[str, str | None]] = []
+    n = len(line)
+    pos = 0
+    while True:
+        while pos < n and line[pos] in " \t":
+            pos += 1
+        if pos >= n:
+            break
+        node_id, label, pos = _parse_node_expr(line, pos, line_no)
+        parsed.append((node_id, label))
+
+        while True:
+            while pos < n and line[pos] in " \t":
+                pos += 1
+            if pos >= n:
+                return parsed
+            if line[pos] == ";":
+                pos += 1
+                break
+            if line[pos] == "&":
+                pos += 1
+                node_id, label, pos = _parse_node_expr(line, pos, line_no)
+                parsed.append((node_id, label))
+                continue
+            next_pos = _consume_edge_connector(line, pos, line_no)
+            if next_pos is not None:
+                pos = next_pos
+                while pos < n and line[pos] in " \t":
+                    pos += 1
+                if pos >= n or line[pos] == ";":
+                    raise MermaidParseError(f"Line {line_no}: dangling edge operator with no target node")
+                node_id, label, pos = _parse_node_expr(line, pos, line_no)
+                parsed.append((node_id, label))
+                continue
+            raise MermaidParseError(f"Line {line_no}: unexpected syntax near {line[pos:pos + 24]!r}")
+    return parsed
+
+
+def parse_mermaid_diagram(md_text: str) -> tuple[list[str], list[Finding]]:
+    """Extract named internal logical components and syntax findings from §2 Mermaid flowchart."""
     in_mermaid = False
-    current_subgraph: str | None = None
+    subgraph_stack: list[str] = []
     components: list[str] = []
-    for raw_line in md_text.splitlines():
+    seen_keys: set[tuple[str, str]] = set()
+    findings: list[Finding] = []
+
+    for line_no, raw_line in enumerate(md_text.splitlines(), start=1):
         line = raw_line.strip()
         if line.startswith("```mermaid"):
             in_mermaid = True
             continue
         if in_mermaid and line.startswith("```"):
+            in_mermaid = False
             break
         if not in_mermaid:
             continue
-        m_sub = SUBGRAPH_RE.match(raw_line)
+        cleaned = _strip_mermaid_comment(raw_line).strip()
+        if not cleaned:
+            continue
+        if MERMAID_HEADER_RE.match(cleaned) or MERMAID_DIRECTIVE_RE.match(cleaned):
+            continue
+        m_sub = SUBGRAPH_RE.match(cleaned)
         if m_sub:
-            current_subgraph = m_sub.group(1)
+            try:
+                _validate_subgraph_tail(m_sub.group(2), line_no)
+            except MermaidParseError as exc:
+                findings.append(Finding("MALFORMED_MERMAID_NODE", f"line:{line_no}", str(exc)))
+            subgraph_stack.append(m_sub.group(1))
             continue
-        if line == "end":
-            current_subgraph = None
+        if cleaned == "end":
+            if not subgraph_stack:
+                findings.append(
+                    Finding("MALFORMED_MERMAID_SYNTAX", f"line:{line_no}", f"Line {line_no}: unmatched 'end' outside subgraph")
+                )
+            else:
+                subgraph_stack.pop()
             continue
-        if current_subgraph == "External":
+
+        try:
+            nodes = _parse_mermaid_statement_line(cleaned, line_no)
+        except MermaidParseError as exc:
+            findings.append(Finding("MALFORMED_MERMAID_NODE", f"line:{line_no}", str(exc)))
             continue
-        m_node = NODE_RE.match(raw_line)
-        if m_node:
-            label = m_node.group(2).strip().strip('"')
-            components.append(label)
+
+        if "External" in subgraph_stack:
+            continue
+        for node_id, label in nodes:
+            if label is None:
+                continue
+            dedup_key = (node_id, _norm(label))
+            if dedup_key not in seen_keys:
+                seen_keys.add(dedup_key)
+                components.append(label)
+
+    if in_mermaid:
+        findings.append(Finding("MALFORMED_MERMAID_SYNTAX", "<diagram>", "Unclosed ```mermaid code fence"))
+    if subgraph_stack:
+        findings.append(
+            Finding(
+                "MALFORMED_MERMAID_SYNTAX",
+                "<diagram>",
+                f"Unclosed subgraph block(s): {', '.join(subgraph_stack)}",
+            )
+        )
+    return components, findings
+
+
+def parse_mermaid_logical_components(md_text: str) -> list[str]:
+    """Extract named internal logical components from §2 Mermaid flowchart; fail closed on syntax errors."""
+    components, parse_findings = parse_mermaid_diagram(md_text)
+    if parse_findings:
+        raise MermaidParseError("; ".join(f.detail for f in parse_findings))
     return components
 
 
@@ -168,12 +437,12 @@ def check_traceability(repo_root: Path) -> tuple[list[str], list[Finding]]:
     interactions_text = interactions_path.read_text(encoding="utf-8")
     matrix_text = matrix_path.read_text(encoding="utf-8")
 
-    components = parse_mermaid_logical_components(interactions_text)
+    components, parse_findings = parse_mermaid_diagram(interactions_text)
     io_contracts = parse_io_contracts(interactions_text)
     crosswalk = parse_owner_crosswalk(matrix_text)
 
-    findings: list[Finding] = []
-    if not components:
+    findings: list[Finding] = list(parse_findings)
+    if not components and not parse_findings:
         findings.append(Finding("NO_COMPONENTS_FOUND", "<diagram>", "No logical components parsed from §2 Mermaid diagram"))
         return components, findings
 
