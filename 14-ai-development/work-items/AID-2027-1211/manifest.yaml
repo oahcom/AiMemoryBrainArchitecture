@@ -13,7 +13,7 @@ date: '2026-12-12'
 repository: oahcom/AiMemoryBrainArchitecture
 pull_request: 4046
 base_branch: release/2026-12-12
-base_commit_sha: "d3e905a7ae05f081f820192fbeb14b87ca3b11b0"
+base_commit_sha: "a7dc812d0652d9a92a816c543fd199899481d746"
 scope:
   objective: 'Reconcile bmcp-operation-registry-and-error-crosswalk-contract.md §§4.2-4.3 SSOT with production-read-path-authority-and-restore-fence-gating-contract.md §5.1 (-32035/-32033/-32036) across root and EN/zh-CN mirrors and add machine-verifiable conformance test.'
   in_scope:
