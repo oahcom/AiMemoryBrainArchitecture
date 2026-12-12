@@ -535,12 +535,19 @@ def _enforce_missing_evidence(
     comments = client.list_comments(repo, issue_number)
     has_marker = any(marker in str(c.get("body") or "") for c in comments)
 
-    # 2. Pre-write live state & generation recheck immediately before mutating.
+    # 2. Pre-write live state & full generation recheck immediately before mutating.
     latest_issue = client.get_issue(repo, issue_number)
     if has_marker and latest_issue.get("state") != "closed":
         return "SKIPPED_ALREADY_ENFORCED"
-    latest_issue_gen = _issue_generation(latest_issue)
-    if latest_issue_gen.get("issue_closed_at") != expected_generation.get("issue_closed_at"):
+    _issue_generation(latest_issue)
+    latest_timeline = client.get_timeline(repo, issue_number)
+    latest_generation = _generation_from_observation(latest_issue, latest_timeline.events)
+    if (
+        latest_generation.get("issue_closed_at") != expected_generation.get("issue_closed_at")
+        or latest_generation.get("latest_closed_event_id")
+        != expected_generation.get("latest_closed_event_id")
+        or latest_generation.get("actor_id") != expected_generation.get("actor_id")
+    ):
         raise StaleGenerationError(
             "Issue closure generation changed immediately before enforcement write"
         )

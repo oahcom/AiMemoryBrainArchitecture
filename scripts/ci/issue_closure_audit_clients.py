@@ -39,7 +39,6 @@ WAIVER_LABELS = frozenset({
     "duplicate",
     "invalid",
     "wontfix",
-    "needs-owner-triage",
 })
 WAIVER_STATE_REASONS = frozenset({"not_planned", "duplicate"})
 
@@ -515,7 +514,12 @@ class FixtureClient:
     def get_timeline(self, repo: str, issue_number: int) -> TimelineEvidence:
         del repo
         call = self.timeline_calls.get(issue_number, 0)
-        phase = "initial" if call == 0 else "final"
+        if call == 0:
+            phase = "initial"
+        elif call == 1:
+            phase = "final"
+        else:
+            phase = "pre_write"
         self._error(issue_number, phase)
         self.timeline_calls[issue_number] = call + 1
 
@@ -524,12 +528,23 @@ class FixtureClient:
                 "initial_pages",
                 self.fixture.get("timeline_pages"),
             )
-        else:
+        elif call == 1:
             pages = self.fixture.get(
                 "final_pages",
                 self.fixture.get(
                     "recheck_timeline_pages",
                     self.fixture.get("timeline_pages"),
+                ),
+            )
+        else:
+            pages = self.fixture.get(
+                "pre_write_timeline_pages",
+                self.fixture.get(
+                    "final_pages",
+                    self.fixture.get(
+                        "recheck_timeline_pages",
+                        self.fixture.get("timeline_pages"),
+                    ),
                 ),
             )
         if pages is None and isinstance(self.fixture.get("timelines"), Mapping):

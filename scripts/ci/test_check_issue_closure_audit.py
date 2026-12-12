@@ -20,6 +20,7 @@ from check_issue_closure_audit import (
     PER_PAGE,
     AuditState,
     FixtureClient,
+    WAIVER_LABELS,
     GitHubClient,
     PermanentAuditError,
     RetryableAuditError,
@@ -1321,6 +1322,75 @@ class ActiveEnforcementTestCase(unittest.TestCase):
         self.assertEqual(client.reopened_issues, [])
         self.assertEqual(client.deleted_comment_ids, [])
         self.assertEqual(client.comments, [])
+
+    def test_enforce_does_not_waive_needs_owner_triage_label(self):
+        self.assertNotIn("needs-owner-triage", WAIVER_LABELS)
+        fixture = self._base_fixture()
+        fixture["issue"]["labels"] = [{"name": "needs-owner-triage"}]
+        client = FixtureClient(fixture)
+        result = audit_issue(
+            client, "oahcom/AiMemoryBrainArchitecture", 2692, enforce=True
+        )
+        self.assertEqual(result.verdict, "ENFORCED_REOPENED")
+        self.assertEqual(result.enforcement_action, "REOPENED_MISSING_EVIDENCE")
+        self.assertEqual(client.reopened_issues, [2692])
+
+    def test_enforce_aborts_on_same_timestamp_different_closed_event_id_toctou(self):
+        fixture = self._base_fixture(
+            pre_write_issue={
+                "number": 2692,
+                "state": "closed",
+                "closed_at": "2026-12-04T06:00:00Z",
+                "labels": [],
+            },
+            pre_write_timeline_pages=[
+                [
+                    {
+                        "id": 777002,
+                        "event": "closed",
+                        "created_at": "2026-12-04T06:00:00Z",
+                        "actor": {"id": 42},
+                    },
+                ]
+            ],
+        )
+        client = FixtureClient(fixture)
+        result = audit_issue(
+            client, "oahcom/AiMemoryBrainArchitecture", 2692, enforce=True
+        )
+        self.assertEqual(result.verdict, "STALE_GENERATION")
+        self.assertTrue(result.stale_generation)
+        self.assertEqual(client.reopened_issues, [])
+        self.assertEqual(client.comments, [])
+
+    def test_enforce_aborts_on_same_timestamp_different_actor_id_toctou(self):
+        fixture = self._base_fixture(
+            pre_write_issue={
+                "number": 2692,
+                "state": "closed",
+                "closed_at": "2026-12-04T06:00:00Z",
+                "labels": [],
+            },
+            pre_write_timeline_pages=[
+                [
+                    {
+                        "id": 777001,
+                        "event": "closed",
+                        "created_at": "2026-12-04T06:00:00Z",
+                        "actor": {"id": 99},
+                    }
+                ]
+            ],
+        )
+        client = FixtureClient(fixture)
+        result = audit_issue(
+            client, "oahcom/AiMemoryBrainArchitecture", 2692, enforce=True
+        )
+        self.assertEqual(result.verdict, "STALE_GENERATION")
+        self.assertTrue(result.stale_generation)
+        self.assertEqual(client.reopened_issues, [])
+        self.assertEqual(client.comments, [])
+
 
 if __name__ == "__main__":
     unittest.main()
