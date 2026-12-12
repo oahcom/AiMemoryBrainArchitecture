@@ -163,6 +163,7 @@ Same label does not prove same identity. Merge/split preserves redirects, histor
 | parent_revision_ref | RelationRevisionRef, nullable | Null only for initial revision (`revision = 1`); exact prior `RelationRevisionRef` otherwise |
 | revision | PositiveInteger, required | Monotonic per `RelationRef`; never reused |
 | relation_type | String, required | Controlled typed vocabulary |
+| relation_type_version | SemVer / RegistrySnapshotRef, required | Immutable relation type-definition vocabulary version frozen per RelationRevision (per #1106 / #1159) |
 | subject_ref / object_ref | TypedObjectRef, required | Typed endpoints |
 | directionality | Enum, required | directed, symmetric, inverse-paired |
 | qualifiers | TypedMap, required | Role, modality, environment, source |

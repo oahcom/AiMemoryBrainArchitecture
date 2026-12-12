@@ -45,7 +45,7 @@ document_metadata:
 - 文档 ID：DOMAIN-ENTITIES-001
 - 版本：1.0
 - 源规范：[规范性原文](../../../02-domain-model/core-entities.md)
-- 源版本： 483d02fc8d3c29b09bbce2422b458186dbf21e5f
+- 源版本： 9fd2b0d08f42259a3db65d1453a043dc41bc4279
 - 对应英文：[Core Domain Entities](../../en/02-domain-model/core-entities.md)
 - 状态：除非另有明确标记，否则语义为 DECIDED
 - Owner：Memory Domain Model（MB-01）
@@ -163,6 +163,7 @@ Fact 不是 Verified Claim 的别名，也不是客观真理标志。
 | parent_revision_ref | RelationRevisionRef，可空 | 仅初始修订（`revision = 1`）为空；其余指向紧邻前驱 `RelationRevisionRef` |
 | revision | PositiveInteger，必填 | 单个 `RelationRef` 内单调递增，永不复用 |
 | relation_type | String，必填 | 受控的类型化词汇 |
+| relation_type_version | SemVer / RegistrySnapshotRef，必填 | 按 RelationRevision 不可变冻结的关系类型定义词汇版本（依据 #1106 / #1159） |
 | subject_ref / object_ref | TypedObjectRef，必填 | 类型化端点 |
 | directionality | Enum，必填 | directed、symmetric、inverse-paired |
 | qualifiers | TypedMap，必填 | 角色、模态、环境、来源 |
