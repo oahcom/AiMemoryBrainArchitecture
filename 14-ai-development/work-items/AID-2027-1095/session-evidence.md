@@ -60,6 +60,7 @@ AI-assisted implementation and regression-test closure for the remaining two acc
 - File: `14-ai-development/work-items/AID-2027-1095/prompt-v1.md`
 - SHA-256: `ca60f59ce89d7eeeb066f9b685ba00eb590356cca6116115a2ebc56da55771c2`
 - Size (bytes): `1337`
+- Git blob SHA: `ee9e9fa9d7d2dd65137894ed8a84a9e56c0d5fd9`
 - Provenance: `NOT_VERIFIED` (`prompt_status: RECONSTRUCTED_NOT_FROZEN`; `implementing_ai_session: NOT_AVAILABLE`; `session_reference_status: NOT_RECORDED`; `prompt-v1.md` is a reconstructed summary snapshot, not a frozen verbatim raw execution transcript)
 
 ## Scope and verification
