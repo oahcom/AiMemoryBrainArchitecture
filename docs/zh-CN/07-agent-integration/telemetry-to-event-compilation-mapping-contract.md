@@ -18,7 +18,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: "2026-12-11"
-      last_verification_note: "07-agent-integration/telemetry-to-event-compilation-mapping-contract.md 的简体中文镜像（blob 1a60df28afc96c6c92d34aa0b4aa17b54afa37ee）；待 Owner 审批。"
+      last_verification_note: "07-agent-integration/telemetry-to-event-compilation-mapping-contract.md 的简体中文镜像（blob d46d19c508e3ed321079169c029d9b3a43de3e63）；待 Owner 审批。"
     usage_status: Active
     modification_status: Modified
     supersession:
@@ -58,7 +58,7 @@ document_metadata:
 2. **认识论权威**：Owner B 拥有 `Claim` 认识论分类权（`Reported`、`Observed`、`Inferred`、`Verified`）；Owner C 仅上报遥测且 **MUST NOT**（严禁）对 Claim 分类。`Reported` 来自 Agent、用户或外部报告；`Observed` 须源自环境或工具观测；`Inferred` 专属于 Owner E 编译产出；`Verified` 须经满足 `04-memory-compiler/extraction-and-normalization.md` §6.2（`GATE-COMP-01` / `AF-04-PLAN-NO-PROMOTE`）的独立机械佐证。
 3. **前瞻信号与入站 Evidence 边界**：前瞻性信号（`Intent`、`Plan Summary`、`Pending Action`）**MUST**（必须）保持未完成态，**MUST NOT**（严禁）仅凭入站生成完成记忆，且 **MUST NOT**（严禁）作为其自身执行的 `Evidence`。入站时，每条获准接纳的 `Observation` 与 `Outcome` 信号 **MUST**（必须）通过 Event-to-Evidence 关联绑定至按经 Owner I 验真的签发者与制品摘要建键的规范不可变 `EvidenceRef`（依 Issue #1160 去重规则，引用同一外部制品的不同 Event 复用该规范 `EvidenceRef`，同时保留逐 Event 的 `(event_id, payload_ref, source_type, source_id, recorded_at)` 溯源）。
 4. E 编译 **MUST**（必须）通过 B §2.3（`02-domain-model/phase-1-domain-model-freeze.md` §2.3）全部 12 个规范 Event 字段保留不可变原始遥测载荷与溯源血缘，且 **MUST NOT**（严禁）在 B/D 契约之外铸造规范 `Claim` 或 `Fact` 身份。
-5. 任何缺少经 Owner I 认证的 `producer_id`、有效 `scope` 或必需 `schema_version` 的信号 **MUST**（必须）fail-closed 拒绝，且 **MUST NOT**（严禁）静默降级或接纳。映射表解析必须（MUST）按 `(schema_version, signal_type)`（以 `event_kind` 作为规范 `signal_type`，遵循 `07-agent-integration/telemetry-model.md`）确定性版本化并以此二元组为键；未知的 `(schema_version, signal_type)` 组合必须（MUST）Fail-Closed 拒绝。
+5. 任何缺少经 Owner I 认证的 `producer_id`、有效 `scope` 或必需 `schema_version` 的信号 **MUST**（必须）fail-closed 拒绝，且 **MUST NOT**（严禁）静默降级或接纳。映射表解析必须（MUST）按主键 `(schema_version, signal_type)`（以 `event_kind` 作为规范 `signal_type`，遵循 `07-agent-integration/telemetry-model.md`）确定性版本化，并在 §3 存在条件分支时强制执行第二级判定分发：`Pending Action` 按 `status` 分发（`{planned, ready}` → `planned`、`{submitted, in_progress, awaiting_result}` → `attempted`、`{cancelled, unknown}` → `administrative`），`Observation`、`Outcome`、`Risk Signal` 与 `Environment Delta` 按经认证的 `source_kind` 分发（`{environment, tool}` 对比 `{agent, agent_report, user, external}`）。每个合法组合必须（MUST）唯一解析至恰好一行 §3 输出；任何未知 `(schema_version, signal_type)`、缺失或未知的必需判定字段、或多行歧义匹配必须（MUST）Fail-Closed 拒绝。
 
 ## 2. 规范 B §2.3 Event 信封与来源分类映射
 
