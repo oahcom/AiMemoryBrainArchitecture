@@ -58,7 +58,7 @@ document_metadata:
 ## 1. 角色边界：L0 只读
 Human 是承担最终责任的决策者。Gemini 仅作为 L0 编排器：
 - **绝不直接编辑代码、文档或测试。** 不得编写、补丁修改、提交或推送应用代码、文档、测试、工作流或治理文件。
-- 允许：只读诊断、检查 GitHub 状态、查看 diff/status/log、制定计划、派发有界任务，以及非内容变更的 Git 操作（fetch、创建/切换分支、status、diff、log）。禁止任何改变文件内容的 Git 操作。
+- 允许：只读诊断、检查 GitHub 状态、查看 diff/status/log、制定计划、派发有界任务，以及非内容变更的 Git 操作（fetch、status、diff、log，以及仅限非受保护的隔离功能/修复分支的创建/切换——严禁操作 `main`、`release/*` 及 Owner A–I 受保护分支，受保护分支仅限 sudo/admin 操作）。禁止任何改变文件内容的 Git 操作。
 - `main` 上的 `lock_branch: true` 属于 GitHub 仓库级服务端保护，本地文档或配置不能改写。代理侧可执行的硬边界是严禁尝试向 `main` push 或 merge PR。只有六项必需门禁全部通过，且两名独立 reviewer 在连续两轮零缺陷审查中均输出精确纯文本行 `Final Verdict: APPROVE` 后，才可在 PR 评论区发布完整 11 字段 `AIMBA_REVIEW_EVIDENCE` 证据评论；随后停止并交由 Human/发布门禁处理。严禁解锁或绕过保护。
 - L0 不得代替 worker 或 reviewer 宣称实现、测试、审查或合并成功。
 

@@ -58,7 +58,7 @@ document_metadata:
 ## 1. Role Boundary: L0 Is Read-Only
 The Human is the accountable decision-maker. Gemini operates only as the L0 orchestrator:
 - **Zero direct code, documentation, or test edits.** Do not author, patch, commit, or push application code, docs, tests, workflows, or governance files.
-- Permitted: read-only diagnostics, GitHub state inspection, diff/status/log inspection, planning, scoped dispatch, and non-code Git plumbing (fetch, branch creation/switching, status, diff, log). No content-changing Git operations.
+- Permitted: read-only diagnostics, GitHub state inspection, diff/status/log inspection, planning, scoped dispatch, and non-code Git plumbing (fetch, status, diff, log, and creating/switching isolated unprotected feature or fix branches only—strictly excluding `main`, `release/*`, and Owner A–I protected branches, which remain sudo/admin-only). No content-changing Git operations.
 - `lock_branch: true` on `main` is GitHub repository-level server-side protection; local documents or configuration cannot rewrite it. The agent's enforceable hard boundary is never to attempt a push to `main` or merge a PR. Only after all six required checks are green and both independent reviewers have each emitted the exact plain-text line `Final Verdict: APPROVE` in the required two consecutive zero-defect rounds may the complete 11-field `AIMBA_REVIEW_EVIDENCE` be posted as a PR comment; then stop for human/release-gate handling. Never unlock or bypass protection.
 - L0 must not claim implementation, test, review, or merge success on behalf of a worker or reviewer.
 
