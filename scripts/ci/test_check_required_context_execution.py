@@ -377,6 +377,29 @@ class EvaluationTests(AuditTestCase):
         self.assertEqual(selected["run_id"], 101)
         self.assertEqual(selected["conclusion"], "success")
 
+    def test_queued_null_started_at_overrides_older_completed_success(self):
+        name = self.contexts[0]
+        old_success = make_run(
+            name,
+            status="COMPLETED",
+            conclusion="SUCCESS",
+            started_at="2026-11-27T11:00:00Z",
+            run_id=201,
+        )
+        new_queued = make_run(
+            name,
+            status="QUEUED",
+            conclusion=None,
+            started_at=None,
+            run_id=202,
+        )
+        new_queued["startedAt"] = None
+        for pair in ([old_success, new_queued], [new_queued, old_success]):
+            self.runs[:] = [r for r in self.runs if r.get("name") != name] + pair
+            result = self.evaluate()
+            self.assertEqual(result["verdict"], "INCOMPLETE")
+            self.assertEqual(result["pending"], [name])
+
     def test_in_progress_run_is_incomplete(self):
         name = self.contexts[3]
         self.runs[3] = make_run(

@@ -335,11 +335,16 @@ def evaluate(
 
             previous = latest_by_name.get(name)
 
-            # Do not rely on API response ordering.
+            # Do not rely on API response ordering; fail-closed by prioritizing
+            # active/queued runs (which may have startedAt=None) over older completed runs.
+            def _run_recency_key(item: dict[str, Any]) -> tuple[int, str]:
+                st = str(item.get("status") or "").upper()
+                is_active = 1 if st != "COMPLETED" else 0
+                return (is_active, item.get("startedAt") or "")
+
             if (
                 previous is None
-                or (started_at or "")
-                > (previous.get("startedAt") or "")
+                or _run_recency_key(run) > _run_recency_key(previous)
             ):
                 latest_by_name[name] = run
 
