@@ -1,0 +1,176 @@
+schema_version: "2"
+work_item_id: AID-2027-1232
+title: "CI and governance repair for PR #4071 — release synchronization, work-item evidence, and fail-closed validator verification"
+class: GOV
+risk: UNASSESSED
+risk_rationale: >-
+  This work registers provenance for the PR #4071 CI workflow refactor and
+  repairs its governance evidence package. It does not weaken, bypass, or
+  alter the semantics of any fail-closed check. The only source merge is the
+  requested current release/2026-12-13 base synchronization.
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: >-
+  CI and Governance Worker execution for PR #4071, tracked by umbrella Issue
+  #4063, targeting release/2026-12-13.
+date: "2026-12-12"
+repository: oahcom/AiMemoryBrainArchitecture
+pull_request: 4071
+base_branch: release/2026-12-13
+base_commit_sha: "a3dffbc7792b001b4d7f2f97be9fbf50d4b1666e"
+branch: ci/compress-workflows-wave1
+scope:
+  objective: >-
+    Synchronize PR #4071 with release/2026-12-13 without conflicts; allocate
+    the unique AID-2027-1232 claim; register its complete manifest, exact prompt
+    snapshot, and session evidence; update the generated work-item index and
+    migration inventory; and run document metadata, structural, registry,
+    manifest-schema, and workflow YAML validators without relaxing any
+    fail-closed behavior.
+  in_scope:
+    - ".github/workflows/aid-2026-001-manifest-validation.yml"
+    - ".github/workflows/aid-2026-001-reference-model.yml"
+    - ".github/workflows/arch-gates.yml"
+    - ".github/workflows/bench.yml"
+    - ".github/workflows/bmcp-conformance.yml"
+    - ".github/workflows/claim-authority-drift.yml"
+    - ".github/workflows/fast-track-owner-ack.yml"
+    - ".github/workflows/g-applied-reference-model.yml"
+    - ".github/workflows/gates.yml"
+    - ".github/workflows/h-applied-delivery-evidence-conformance.yml"
+    - ".github/workflows/issue-closure-audit.yml"
+    - ".github/workflows/main-audits-and-models.yml"
+    - ".github/workflows/markdown-link-integrity.yml"
+    - ".github/workflows/owner-governance-traceability.yml"
+    - ".github/workflows/pr-base-release-guard.yml"
+    - ".github/workflows/pr-issue-lifecycle.yml"
+    - ".github/workflows/publication-protocol-reference-model.yml"
+    - ".github/workflows/pure-arch-guard.yml"
+    - ".github/workflows/repository-hygiene.yml"
+    - ".github/workflows/required-context-audit.yml"
+    - ".github/workflows/session-identity-ratchet.yml"
+    - ".github/workflows/test-reachability.yml"
+    - "scripts/test_check_required_contexts_merge_group.py"
+    - "14-ai-development/work-items/AID-2027-1232/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-1232/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-1232/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+    - "00-governance/registry-migration/inventory.yaml"
+  out_of_scope:
+    - "Pushing to main or release/2026-12-13."
+    - "Changing required-check names, fail-closed semantics, or governance acceptance criteria."
+    - "Modifying the original /home/ubuntu/AiMemoryBrainArchitecture checkout."
+  acceptance_criteria:
+    - "PR #4071 contains the exact current release/2026-12-13 base commit as an ancestor and the merge has zero conflicts."
+    - "AID-2027-1232 has one authoritative create-only refs/heads/aid-claims/AID-2027-1232 claim bound to PR #4071 and the correct source branch."
+    - "The manifest, immutable prompt snapshot, and session-evidence record are present and mutually consistent."
+    - "The PR body has a compliant Session Evidence declaration and mapping table without inventing an Issue-level attribution."
+    - "GOV-DOC-001, GOV-DOC-002, check_work_item_registry.py, check_work_item_manifest_schema.py, and workflow YAML syntax validation pass."
+    - "No Fail-Closed guard is weakened or bypassed."
+evidence:
+  record: "14-ai-development/work-items/AID-2027-1232/session-evidence.md"
+  prompt: "14-ai-development/work-items/AID-2027-1232/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2027-1232/session-evidence.md"
+  implementation: NOT_APPLICABLE
+documentation:
+  - path: "14-ai-development/work-items/AID-2027-1232/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-1232/prompt-v1.md"
+    relationship: reference
+    blob_sha: "6b73424c640292e38cf455d85cb6ec7013605012"
+  - path: "14-ai-development/work-items/AID-2027-1232/session-evidence.md"
+    relationship: evidence
+  - path: "00-governance/registry-migration/inventory.yaml"
+    relationship: reference
+  - path: ".github/workflows/arch-gates.yml"
+    relationship: implementation
+  - path: ".github/workflows/gates.yml"
+    relationship: implementation
+  - path: ".github/workflows/main-audits-and-models.yml"
+    relationship: implementation
+  - path: ".github/workflows/pr-issue-lifecycle.yml"
+    relationship: implementation
+  - path: ".github/workflows/repository-hygiene.yml"
+    relationship: implementation
+  - path: ".github/workflows/session-identity-ratchet.yml"
+    relationship: implementation
+  - path: "scripts/test_check_required_contexts_merge_group.py"
+    relationship: implementation
+implementation:
+  status: IN_PROGRESS
+  summary: >-
+    Merged the current release/2026-12-13 base with zero conflicts, created
+    the authoritative AID-2027-1232 claim ref bound to PR #4071, and authored the
+    complete three-file work-item evidence package plus migration inventory
+    entry and generated index row. Final Session Evidence Gate and remote CI
+    remain pending publication of the PR commit and compliant PR body.
+  files_changed:
+    - ".github/workflows/aid-2026-001-manifest-validation.yml"
+    - ".github/workflows/aid-2026-001-reference-model.yml"
+    - ".github/workflows/arch-gates.yml"
+    - ".github/workflows/bench.yml"
+    - ".github/workflows/bmcp-conformance.yml"
+    - ".github/workflows/claim-authority-drift.yml"
+    - ".github/workflows/fast-track-owner-ack.yml"
+    - ".github/workflows/g-applied-reference-model.yml"
+    - ".github/workflows/gates.yml"
+    - ".github/workflows/h-applied-delivery-evidence-conformance.yml"
+    - ".github/workflows/issue-closure-audit.yml"
+    - ".github/workflows/main-audits-and-models.yml"
+    - ".github/workflows/markdown-link-integrity.yml"
+    - ".github/workflows/owner-governance-traceability.yml"
+    - ".github/workflows/pr-base-release-guard.yml"
+    - ".github/workflows/pr-issue-lifecycle.yml"
+    - ".github/workflows/publication-protocol-reference-model.yml"
+    - ".github/workflows/pure-arch-guard.yml"
+    - ".github/workflows/repository-hygiene.yml"
+    - ".github/workflows/required-context-audit.yml"
+    - ".github/workflows/session-identity-ratchet.yml"
+    - ".github/workflows/test-reachability.yml"
+    - "scripts/test_check_required_contexts_merge_group.py"
+    - "00-governance/registry-migration/inventory.yaml"
+    - "14-ai-development/work-items/AID-2027-1232/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-1232/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-1232/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "python3 scripts/check_document_management.py --require-changed <base-sha>"
+    - "python3 scripts/check_bilingual_docs.py with BASE_SHA and HEAD_SHA"
+    - "python3 scripts/ci/check_work_item_registry.py --tree <candidate-tree>"
+    - "python3 scripts/ci/check_work_item_manifest_schema.py --tree <candidate-tree> --baseline 14-ai-development/reports/work-item-manifest-ac4-baseline.json"
+    - "PyYAML safe_load_all for all modified .github/workflows/*.yml files"
+    - "git diff --check"
+session_evidence:
+  - role: "CI and governance worker for PR #4071; work-item provenance registration and local validation."
+    issue_refs: []
+    implementing_ai_session: NOT_AVAILABLE
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-1232/prompt-v1.md"
+    executed_prompt_sha256: "156d1615a30873ee6b653ece957c51c8a81e32ebc3d8047782833eb6a7c5e818"
+    executed_prompt_bytes: 1851
+    executed_prompt_provenance: VERIFIED
+    prompt_file_blob_sha: "6b73424c640292e38cf455d85cb6ec7013605012"
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-1232/session-evidence.md"
+prompt_file: "14-ai-development/work-items/AID-2027-1232/prompt-v1.md"
+prompt_sha256: "156d1615a30873ee6b653ece957c51c8a81e32ebc3d8047782833eb6a7c5e818"
+prompt_bytes: 1851
+prompt_file_blob_sha: "6b73424c640292e38cf455d85cb6ec7013605012"
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-1232/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-1232/prompt-v1.md"
+  blocker_reason: "Independent cold-start reviews and Owner acceptance are not claimed by this Work Item."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
