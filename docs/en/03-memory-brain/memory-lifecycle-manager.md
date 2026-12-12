@@ -52,7 +52,7 @@ document_metadata:
 - Document ID: D-LIFECYCLE-001
 - Version: 1.0
 - Source branch: session-d-memory-brain-2026-11-16
-- Source revision: 1acc792a6d4aa7daa61df0936b4be7ed254b4215
+- Source revision: cef63deb05ae8a0baa4a214fddfb13a403577733
 - Source branch head audited: 6b654d5cffaeb71b01f2b0750daa0abc14eb64b3
 - Source: [03-memory-brain/memory-lifecycle-manager.md](../../../03-memory-brain/memory-lifecycle-manager.md); this English file and the Chinese counterpart are mirrors.
 - Chinese counterpart: [Memory Lifecycle Manager](../../zh-CN/03-memory-brain/memory-lifecycle-manager.md)
@@ -205,7 +205,8 @@ ForgetOperation has its own durable state machine, independent of Memory lifecyc
 | BarrierDraining | All pre-fence registered work must reach a terminal fenced outcome; no unregistered producer may bypass admission |
 | TargetReconciliation | Per-target suppression/cleanup acknowledgements are collected; unknown/failed targets remain explicit |
 | CanonicalSuppressionComplete | D's closed producer barrier and canonical-domain suppression proof are durable; does not assert global policy completion or physical erasure |
-| Blocked / Failed | Coverage, authorization, dependency or target evidence is insufficient; resumable where safe |
+| Blocked | Coverage, authorization, dependency or target evidence is insufficient or temporarily unavailable; safely resumable/reopenable upon reconciliation |
+| Failed | Terminal failure disposition (not resumable in place); active fence suppression remains enforced while requiring explicit superseding operation or governance disposition |
 
 There is no generic D-owned Complete state meaning the whole system has forgotten data. I may attach a separate governance completion attestation. D records its reference but does not manufacture it.
 
