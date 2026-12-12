@@ -82,7 +82,7 @@ def _run_git(
     binary: bool = False,
 ) -> subprocess.CompletedProcess[Any]:
     return subprocess.run(
-        ["git", "-C", str(repo_root), *args],
+        ["git", "--literal-pathspecs", "-C", str(repo_root), *args],
         capture_output=True,
         text=not binary,
         check=False,

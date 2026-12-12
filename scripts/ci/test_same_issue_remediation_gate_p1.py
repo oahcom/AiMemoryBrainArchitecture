@@ -682,5 +682,34 @@ class SameIssueRemediationGateP1Tests(unittest.TestCase):
             self.assertEqual(res_boot.returncode, 0, res_boot.stderr)
             self.assertIn("Bootstrap mode (AIMBA_REQUIRE_UNVERIFIED_INDEX=0): trusted base validator", res_boot.stdout)
 
+
+
+class TestLiteralPathspecHardening(unittest.TestCase):
+    def test_git_runner_enforces_literal_pathspecs(self) -> None:
+        import subprocess
+        rnd_path = Path(__file__).resolve().parent / "remediation_net_diff.py"
+        src = rnd_path.read_text(encoding="utf-8")
+        self.assertIn('"--literal-pathspecs"', src)
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            subprocess.run(["git", "init", "-q"], cwd=repo, check=True)
+            subprocess.run(["git", "config", "user.email", "t@t.local"], cwd=repo, check=True)
+            subprocess.run(["git", "config", "user.name", "t"], cwd=repo, check=True)
+            (repo / "a.txt").write_text("v1\n", encoding="utf-8")
+            subprocess.run(["git", "add", "."], cwd=repo, check=True)
+            subprocess.run(["git", "commit", "-q", "-m", "base"], cwd=repo, check=True)
+            base_sha = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=repo, text=True).strip()
+            (repo / "a.txt").write_text("v2\n", encoding="utf-8")
+            subprocess.run(["git", "add", "."], cwd=repo, check=True)
+            subprocess.run(["git", "commit", "-q", "-m", "head"], cwd=repo, check=True)
+            head_sha = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=repo, text=True).strip()
+            res = subprocess.run(
+                ["git", "--literal-pathspecs", "-C", str(repo), "diff", base_sha, head_sha, "--", ":(glob)*.txt"],
+                capture_output=True, text=True, check=False,
+            )
+            self.assertEqual(res.returncode, 0)
+            self.assertEqual(res.stdout.strip(), "")
+
+
 if __name__ == "__main__":
     unittest.main()
