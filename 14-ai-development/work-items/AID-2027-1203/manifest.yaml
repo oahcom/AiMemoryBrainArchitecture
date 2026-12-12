@@ -1,0 +1,104 @@
+work_item_id: AID-2027-1203
+title: 'ci(workflows): enable PR-scoped cancel-in-progress concurrency for document-management.yml'
+class: CODE
+risk: LOW
+risk_rationale: 'Enables PR-scoped cancel-in-progress concurrency on read-only document-management.yml (remaining #3875 gap) while keeping push/merge_group non-cancelling, and updates corresponding workflow-shape unit tests; zero edits to crates/**.'
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: "CI Governance (workflow-concurrency)"
+acceptance_authority: "aimba-release-train (release/2026-12-12)"
+attribution: 'Batch-246 Work Item registration for Issue #3875 remaining PR-scoped cancel-in-progress concurrency increment in document-management.yml targeting release/2026-12-12.'
+date: '2026-12-12'
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: release/2026-12-12
+base_commit_sha: "9743196158394f449e2545ee8b7e347fe1545ab4"
+scope:
+  objective: 'Complete Issue #3875 per-PR concurrency cancellation by updating .github/workflows/document-management.yml from literal cancel-in-progress: false to cancel-in-progress: ${{ github.event_name == ''pull_request'' }} and aligning workflow-shape checks and unit tests.'
+  in_scope:
+    - .github/workflows/document-management.yml
+    - scripts/check_required_contexts_merge_group.py
+    - scripts/test_check_required_contexts_merge_group.py
+    - scripts/ci/test_work_item_uniqueness.py
+    - 14-ai-development/work-items/AID-2027-1203/manifest.yaml
+    - 14-ai-development/work-items/AID-2027-1203/prompt-v1.md
+    - 14-ai-development/work-items/AID-2027-1203/session-evidence.md
+  out_of_scope:
+    - Modifying crates/**, benchmarks/**, or non-PR-cancelling mutation workflows such as pr-issue-lifecycle.yml.
+  acceptance_criteria:
+    - '.github/workflows/document-management.yml sets cancel-in-progress: ${{ github.event_name == ''pull_request'' }} while preserving per-PR/event group isolation.'
+    - 'scripts/check_required_contexts_merge_group.py and its unit tests enforce PR-scoped cancel-in-progress and reject both literal true and literal false.'
+    - 'scripts/ci/test_work_item_uniqueness.py verifies the PR-scoped cancel-in-progress expression without weakening assertions.'
+evidence:
+  record: 14-ai-development/work-items/AID-2027-1203/session-evidence.md
+  prompt: 14-ai-development/work-items/AID-2027-1203/prompt-v1.md
+  session: 14-ai-development/work-items/AID-2027-1203/session-evidence.md
+  implementation: .github/workflows/document-management.yml
+documentation:
+  - path: ".github/workflows/document-management.yml"
+    relationship: code
+    blob_sha: "a22d20ceaee2649270c9eb14cf21728031970c35"
+  - path: "scripts/check_required_contexts_merge_group.py"
+    relationship: code
+    blob_sha: "34632986f089bbbfeb83ce9902101d25991fe088"
+  - path: "scripts/test_check_required_contexts_merge_group.py"
+    relationship: code
+    blob_sha: "52b5c92c00d5575cf5fffe99a096dc0b22b42d25"
+  - path: "scripts/ci/test_work_item_uniqueness.py"
+    relationship: code
+    blob_sha: "d4f3671f55ced70e7e2902946d5e2f6e88a9ec65"
+  - path: "14-ai-development/work-items/AID-2027-1203/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-1203/prompt-v1.md"
+    relationship: reference
+    blob_sha: "848329c839ba17e2342455792047aed3deab6bb3"
+  - path: "14-ai-development/work-items/AID-2027-1203/session-evidence.md"
+    relationship: evidence
+    blob_sha: "5b0aa9a4141e8f10a43c7b74b8386d3fb0741383"
+implementation:
+  status: IMPLEMENTED
+  summary: "Enabled PR-scoped cancel-in-progress concurrency in .github/workflows/document-management.yml and aligned required-context and work-item-uniqueness workflow assertions for Issue #3875."
+  files_changed:
+    - ".github/workflows/document-management.yml"
+    - "scripts/check_required_contexts_merge_group.py"
+    - "scripts/test_check_required_contexts_merge_group.py"
+    - "scripts/ci/test_work_item_uniqueness.py"
+  tests:
+    - "python3 scripts/check_required_contexts_merge_group.py"
+    - "PYTHONPATH=scripts python3 -m unittest scripts/test_check_required_contexts_merge_group.py"
+    - "PYTHONPATH=scripts/ci python3 -m unittest test_work_item_uniqueness.WorkItemUniquenessTests.test_workflow_serializes_by_target_and_fetches_latest_base"
+    - "python3 scripts/ci/check_test_reachability.py"
+    - "python3 scripts/ci/check_repository_hygiene.py"
+session_evidence:
+  - role: "Worker session for Issue #3875 (AID-2027-1203) enabling PR-scoped cancel-in-progress concurrency in document-management.yml."
+    issue_refs:
+      - "#3875"
+    implementing_ai_session: "conv_546a8c7a70e1d14d12a52c789a95867f"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-1203/prompt-v1.md"
+    executed_prompt_sha256: "05316c157de97f49af11cfdc2f5f5a5df7b5a3fb26e7851a6c0ffb6837dac2e4"
+    executed_prompt_bytes: 907
+    prompt_file_blob_sha: "848329c839ba17e2342455792047aed3deab6bb3"
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-1203/session-evidence.md"
+prompt_file: "14-ai-development/work-items/AID-2027-1203/prompt-v1.md"
+prompt_version: "v1"
+prompt_sha256: "05316c157de97f49af11cfdc2f5f5a5df7b5a3fb26e7851a6c0ffb6837dac2e4"
+prompt_bytes: 907
+prompt_file_blob_sha: "848329c839ba17e2342455792047aed3deab6bb3"
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "conv_546a8c7a70e1d14d12a52c789a95867f"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - 14-ai-development/work-items/AID-2027-1203/session-evidence.md
+    - 14-ai-development/work-items/AID-2027-1203/prompt-v1.md
+  blocker_reason: Independent cold-start reviews and Owner acceptance are not claimed by this Work Item.
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

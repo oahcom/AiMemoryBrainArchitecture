@@ -115,7 +115,7 @@ class GateTest(unittest.TestCase):
                     code = gate.main(root, protection=protection)
             return code, error.getvalue()
 
-    def isolated(self, group: str = MAIN_GROUP, cancel: str = "false",
+    def isolated(self, group: str = MAIN_GROUP, cancel: str = "${{ github.event_name == 'pull_request' }}",
                  queue: str = "") -> str:
         return ISOLATED.format(group=group, cancel=cancel, queue=queue)
 
@@ -264,7 +264,8 @@ class GateTest(unittest.TestCase):
                 group="${{ github.workflow }}-${{ github.event_name }}-"
                 "${{ github.event.pull_request.number || github.ref }}"
             ),
-            "cancel in progress": self.isolated(cancel="true"),
+            "cancel in progress true": self.isolated(cancel="true"),
+            "cancel in progress false": self.isolated(cancel="false"),
         }
         for label, text in cases.items():
             with self.subTest(label):
