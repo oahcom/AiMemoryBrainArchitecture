@@ -1318,6 +1318,78 @@ session_evidence:
             + f"SESSION_UNPARSEABLE {rel_b}#1\n",
         )
 
+    def _assert_freeze_mutation_killed(
+        self,
+        target_snippet: str,
+        replacement: str,
+        test_method_name: str,
+    ) -> None:
+        from unittest import mock
+
+        source = SCRIPT.read_text(encoding="utf-8")
+        self.assertEqual(
+            source.count(target_snippet),
+            1,
+            f"expected unique mutation target in {SCRIPT.name}",
+        )
+        mutated_source = source.replace(target_snippet, replacement, 1)
+        compile(mutated_source, "mutated_check_session_identity.py", "exec")
+
+        with tempfile.TemporaryDirectory() as mutation_dir:
+            mutated_script = Path(mutation_dir) / "check_session_identity.py"
+            mutated_script.write_text(mutated_source, encoding="utf-8")
+
+            probe = SessionIdentityTests(test_method_name)
+            probe.setUp()
+            try:
+                with mock.patch.object(
+                    sys.modules[__name__], "SCRIPT", mutated_script
+                ):
+                    with self.assertRaises(AssertionError):
+                        getattr(probe, test_method_name)()
+            finally:
+                probe.tearDown()
+
+    def test_freeze_v1_mutation_removal_of_current_minus_ref_fails_assertions(self):
+        target_snippet = (
+            "        introduced = current_identities - ref_identities\n"
+            "        if introduced:\n"
+            "            print(\n"
+            '                "ERROR: freeze refused; current tree contains violations "\n'
+            '                "not present in the target ref tree:",\n'
+            "                file=sys.stderr,\n"
+            "            )\n"
+            "            for identity in sorted(introduced):\n"
+            '                print(f"  {identity}", file=sys.stderr)\n'
+            "            return 1\n"
+        )
+        self._assert_freeze_mutation_killed(
+            target_snippet,
+            "        introduced = set()\n",
+            "test_freeze_rejects_current_minus_ref_violation_and_preserves_baseline",
+        )
+
+    def test_freeze_v2_mutation_removal_of_ref_baseline_check_fails_assertions(self):
+        target_snippet = (
+            "        exists_in_ref = _git(\n"
+            "            root,\n"
+            '            "cat-file",\n'
+            '            "-e",\n'
+            '            f"{resolved_ref}:{baseline_repo_path}",\n'
+            "        )\n"
+            "        if exists_in_ref.returncode != 0:\n"
+            "            raise RuntimeError(\n"
+            '                f"freeze refused: target ref {target_ref} does not contain "\n'
+            '                f"{baseline_repo_path}; use --bootstrap-baseline --base-ref REF "\n'
+            '                "for initial creation"\n'
+            "            )\n"
+        )
+        self._assert_freeze_mutation_killed(
+            target_snippet,
+            "        pass\n",
+            "test_freeze_requires_baseline_in_ref_tree_independent_of_working_tree",
+        )
+
 
 
     def _load_checker_module(self):
