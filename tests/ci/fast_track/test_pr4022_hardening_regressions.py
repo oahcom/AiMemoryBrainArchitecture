@@ -289,6 +289,10 @@ class TestPR4022HardeningRegressions(unittest.TestCase):
                 "body": f"<!-- AIMBA_OWNER_ACK {json.dumps(payload)} -->",
             }
 
+        ratchet_ctx = owner_ack_validator.SessionIdentityRatchetContext(
+            trusted_logins_by_owner={"I": frozenset({"reviewer-i"})},
+            allowed_roles_by_owner={"I": frozenset({"owner:i"})},
+        )
         # Cross-PR replay (#4021 replayed on #4022)
         v_cross_pr = owner_ack_validator.validate_owner_acks(
             repo="oahcom/AiMemoryBrainArchitecture",
@@ -301,6 +305,7 @@ class TestPR4022HardeningRegressions(unittest.TestCase):
             required_owners=["I"],
             reviews=[_make_review(4021, head_sha)],
             comments=[],
+            ratchet_context=ratchet_ctx,
         )
         self.assertFalse(v_cross_pr["eligible"])
         self.assertIn("owner:I:pr_number_mismatch", v_cross_pr["failures"])
@@ -317,6 +322,7 @@ class TestPR4022HardeningRegressions(unittest.TestCase):
             required_owners=["I"],
             reviews=[_make_review(True, head_sha)],
             comments=[],
+            ratchet_context=ratchet_ctx,
         )
         self.assertFalse(v_bool_pr["eligible"])
         self.assertIn("owner:I:pr_number_mismatch", v_bool_pr["failures"])
@@ -333,6 +339,7 @@ class TestPR4022HardeningRegressions(unittest.TestCase):
             required_owners=["I"],
             reviews=[_make_review(4022, stale_sha)],
             comments=[],
+            ratchet_context=ratchet_ctx,
         )
         self.assertFalse(v_stale["eligible"])
         self.assertIn("owner:I:head_sha_mismatch", v_stale["failures"])
@@ -349,6 +356,7 @@ class TestPR4022HardeningRegressions(unittest.TestCase):
             required_owners=["I"],
             reviews=[_make_review(4022, head_sha)],
             comments=[],
+            ratchet_context=ratchet_ctx,
         )
         self.assertTrue(v_ok["eligible"])
         self.assertEqual(v_ok["acks"][0]["pr_number"], 4022)
@@ -827,6 +835,162 @@ class TestPR4022HardeningRegressions(unittest.TestCase):
                 owner_ack_validator._enrich_changed_files_with_git_tree(
                     "oahcom/AiMemoryBrainArchitecture", head_sha, files_data, "tok"
                 )
+
+    def test_r2_p1_cross_account_non_owner_impersonation_rejected(self) -> None:
+        head_sha = "a" * 40
+        sid = "44444444-4444-4444-8444-444444444444"
+        payload = {
+            "owner": "I",
+            "repo": "oahcom/AiMemoryBrainArchitecture",
+            "pr_number": 4022,
+            "head_sha": head_sha,
+            "owner_login": "random-collaborator",
+            "owner_session_id": sid,
+            "owner_role": "owner:I",
+            "ack_timestamp": "2026-12-12T08:00:00Z",
+        }
+        reviews = [
+            {
+                "id": 201,
+                "user": {"login": "random-collaborator"},
+                "state": "APPROVED",
+                "commit_id": head_sha,
+                "submitted_at": "2026-12-12T08:00:00Z",
+                "body": f"<!-- AIMBA_OWNER_ACK {json.dumps(payload)} -->",
+            }
+        ]
+        # Case 1: configured trusted_logins_by_owner excludes collaborator
+        v_untrusted = owner_ack_validator.validate_owner_acks(
+            repo="oahcom/AiMemoryBrainArchitecture",
+            pr_number=4022,
+            base_branch="release/2026-12-12",
+            base_sha="b" * 40,
+            head_sha=head_sha,
+            head_commit_timestamp="2026-12-12T07:00:00Z",
+            pr_author="alice",
+            required_owners=["I"],
+            reviews=reviews,
+            comments=[],
+            ratchet_context=owner_ack_validator.SessionIdentityRatchetContext(
+                trusted_logins_by_owner={"I": frozenset({"oahcom"})},
+                allowed_roles_by_owner={"I": frozenset({"owner:i"})},
+            ),
+        )
+        self.assertFalse(v_untrusted["eligible"])
+        self.assertEqual(v_untrusted["fast_track_status"], "FALLBACK_TO_TRAIN_STRICT_REVIEW")
+        self.assertIn("owner:I:untrusted_owner_login:random-collaborator", v_untrusted["failures"])
+
+        # Case 2: empty trusted_logins_by_owner also fails closed (no fallback)
+        v_empty = owner_ack_validator.validate_owner_acks(
+            repo="oahcom/AiMemoryBrainArchitecture",
+            pr_number=4022,
+            base_branch="release/2026-12-12",
+            base_sha="b" * 40,
+            head_sha=head_sha,
+            head_commit_timestamp="2026-12-12T07:00:00Z",
+            pr_author="alice",
+            required_owners=["I"],
+            reviews=reviews,
+            comments=[],
+            ratchet_context=owner_ack_validator.SessionIdentityRatchetContext(
+                allowed_roles_by_owner={"I": frozenset({"owner:i"})},
+            ),
+        )
+        self.assertFalse(v_empty["eligible"])
+        self.assertEqual(v_empty["fast_track_status"], "FALLBACK_TO_TRAIN_STRICT_REVIEW")
+        self.assertIn("owner:I:untrusted_owner_login:random-collaborator", v_empty["failures"])
+
+    def test_r2_p1_shared_account_unbound_owner_session_impersonation_rejected(self) -> None:
+        head_sha = "a" * 40
+        bound_sid = "66666666-6666-4666-8666-666666666666"
+        unbound_sid = "77777777-7777-4777-8777-777777777777"
+        payload = {
+            "owner": "I",
+            "repo": "oahcom/AiMemoryBrainArchitecture",
+            "pr_number": 4022,
+            "head_sha": head_sha,
+            "owner_login": "oahcom",
+            "owner_session_id": unbound_sid,
+            "owner_role": "owner:I",
+            "ack_timestamp": "2026-12-12T08:00:00Z",
+        }
+        comments = [
+            {
+                "id": 301,
+                "user": {"login": "oahcom"},
+                "created_at": "2026-12-12T08:00:00Z",
+                "is_minimized": False,
+                "body": f"<!-- AIMBA_OWNER_ACK {json.dumps(payload)} -->",
+            }
+        ]
+        # Case 1: trusted login, but session_id is not bound to owner I
+        v_unbound = owner_ack_validator.validate_owner_acks(
+            repo="oahcom/AiMemoryBrainArchitecture",
+            pr_number=4022,
+            base_branch="release/2026-12-12",
+            base_sha="b" * 40,
+            head_sha=head_sha,
+            head_commit_timestamp="2026-12-12T07:00:00Z",
+            pr_author="oahcom",
+            required_owners=["I"],
+            reviews=[],
+            comments=comments,
+            ratchet_context=owner_ack_validator.SessionIdentityRatchetContext(
+                worker_session_id="11111111-1111-4111-8111-111111111111",
+                trusted_logins_by_owner={"I": frozenset({"oahcom"})},
+                trusted_session_ids_by_owner={"I": frozenset({bound_sid})},
+                allowed_roles_by_owner={"I": frozenset({"owner:i"})},
+            ),
+        )
+        self.assertFalse(v_unbound["eligible"])
+        self.assertEqual(v_unbound["fast_track_status"], "FALLBACK_TO_TRAIN_STRICT_REVIEW")
+        self.assertIn("owner:I:unbound_shared_owner_session_id", v_unbound["failures"])
+
+        # Case 2: missing trusted_session_ids_by_owner fails closed
+        v_missing_map = owner_ack_validator.validate_owner_acks(
+            repo="oahcom/AiMemoryBrainArchitecture",
+            pr_number=4022,
+            base_branch="release/2026-12-12",
+            base_sha="b" * 40,
+            head_sha=head_sha,
+            head_commit_timestamp="2026-12-12T07:00:00Z",
+            pr_author="oahcom",
+            required_owners=["I"],
+            reviews=[],
+            comments=comments,
+            ratchet_context=owner_ack_validator.SessionIdentityRatchetContext(
+                worker_session_id="11111111-1111-4111-8111-111111111111",
+                trusted_logins_by_owner={"I": frozenset({"oahcom"})},
+                allowed_roles_by_owner={"I": frozenset({"owner:i"})},
+            ),
+        )
+        self.assertFalse(v_missing_map["eligible"])
+        self.assertEqual(v_missing_map["fast_track_status"], "FALLBACK_TO_TRAIN_STRICT_REVIEW")
+        self.assertIn("owner:I:unbound_shared_owner_session_id", v_missing_map["failures"])
+
+        # Case 3: missing allowed_roles_by_owner fails closed even with bound session
+        payload_bound = {**payload, "owner_session_id": bound_sid}
+        comments_bound = [{**comments[0], "body": f"<!-- AIMBA_OWNER_ACK {json.dumps(payload_bound)} -->"}]
+        v_no_role = owner_ack_validator.validate_owner_acks(
+            repo="oahcom/AiMemoryBrainArchitecture",
+            pr_number=4022,
+            base_branch="release/2026-12-12",
+            base_sha="b" * 40,
+            head_sha=head_sha,
+            head_commit_timestamp="2026-12-12T07:00:00Z",
+            pr_author="oahcom",
+            required_owners=["I"],
+            reviews=[],
+            comments=comments_bound,
+            ratchet_context=owner_ack_validator.SessionIdentityRatchetContext(
+                worker_session_id="11111111-1111-4111-8111-111111111111",
+                trusted_logins_by_owner={"I": frozenset({"oahcom"})},
+                trusted_session_ids_by_owner={"I": frozenset({bound_sid})},
+            ),
+        )
+        self.assertFalse(v_no_role["eligible"])
+        self.assertEqual(v_no_role["fast_track_status"], "FALLBACK_TO_TRAIN_STRICT_REVIEW")
+        self.assertIn("owner:I:role_mismatch:owner:I", v_no_role["failures"])
 
 if __name__ == "__main__":
     unittest.main()

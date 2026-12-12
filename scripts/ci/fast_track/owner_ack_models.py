@@ -31,9 +31,9 @@ class SessionIdentityRatchetContext:
     committer_login: str | None = None
     retired_session_ids: frozenset[str] = field(default_factory=frozenset)
     allowed_roles_by_owner: Mapping[str, frozenset[str]] = field(default_factory=dict)
-    default_allowed_roles: frozenset[str] = field(
-        default_factory=lambda: frozenset({"owner", "architect"})
-    )
+    trusted_logins_by_owner: Mapping[str, frozenset[str]] = field(default_factory=dict)
+    trusted_session_ids_by_owner: Mapping[str, frozenset[str]] = field(default_factory=dict)
+    default_allowed_roles: frozenset[str] = field(default_factory=frozenset)
 
     def has_producer_session_ids(self) -> bool:
         return any(
@@ -74,9 +74,36 @@ class SessionIdentityRatchetContext:
                 if r.strip().lower() not in _FORBIDDEN_OWNER_ROLES
             }
         else:
-            allowed = {r.strip().lower() for r in self.default_allowed_roles}
-            allowed.add(f"owner:{owner.lower()}")
+            allowed = {
+                r.strip().lower()
+                for r in self.default_allowed_roles
+                if r.strip().lower() not in _FORBIDDEN_OWNER_ROLES
+            }
         return norm_role in allowed
+
+    def is_login_trusted_for_owner(self, owner: str, login: str) -> bool:
+        norm_owner = owner.strip().upper()
+        norm_login = login.strip().lower()
+        if not norm_owner or not norm_login:
+            return False
+        trusted = self.trusted_logins_by_owner.get(norm_owner)
+        if not trusted:
+            return False
+        return norm_login in {
+            item.strip().lower() for item in trusted if isinstance(item, str) and item.strip()
+        }
+
+    def is_shared_session_bound_to_owner(self, owner: str, session_id: str) -> bool:
+        norm_owner = owner.strip().upper()
+        norm_sid = session_id.strip().lower()
+        if not norm_owner or not norm_sid:
+            return False
+        bound = self.trusted_session_ids_by_owner.get(norm_owner)
+        if not bound:
+            return False
+        return norm_sid in {
+            item.strip().lower() for item in bound if isinstance(item, str) and item.strip()
+        }
 
 
 
@@ -172,6 +199,23 @@ def _yaml_scalar(value: str) -> Any:
 
 
 
+def _normalize_owner_str_map(raw_map: Any, field_name: str) -> dict[str, list[str]]:
+    if raw_map is None:
+        return {}
+    if not isinstance(raw_map, Mapping):
+        raise GitHubContextError(f"{field_name}_not_a_mapping")
+    out: dict[str, list[str]] = {}
+    for owner, values in raw_map.items():
+        if isinstance(values, str):
+            values = [values]
+        if not isinstance(values, Sequence):
+            raise GitHubContextError(f"{field_name}_entry_not_a_list")
+        out[str(owner).strip().upper()] = [
+            str(v).strip() for v in values if str(v).strip()
+        ]
+    return out
+
+
 def _ratchet_context_dict(raw: Mapping[str, Any]) -> dict[str, Any]:
     """Normalize a governed ratchet mapping into SessionIdentityRatchetContext kwargs."""
     allowed_raw = raw.get("allowed_roles_by_owner") or {}
@@ -203,6 +247,8 @@ def _ratchet_context_dict(raw: Mapping[str, Any]) -> dict[str, Any]:
         "committer_login": _first(raw.get("committer_login")),
         "retired_session_ids": _sessions("retired_session_ids"),
         "allowed_roles_by_owner": allowed_roles_by_owner,
+        "trusted_logins_by_owner": _normalize_owner_str_map(raw.get("trusted_logins_by_owner"), "trusted_logins_by_owner"),
+        "trusted_session_ids_by_owner": _normalize_owner_str_map(raw.get("trusted_session_ids_by_owner"), "trusted_session_ids_by_owner"),
     }
 
 

@@ -344,6 +344,12 @@ def validate_owner_acks(
             )
             continue
 
+        if not ctx.is_login_trusted_for_owner(owner, author_login_norm):
+            failures.append(
+                f"owner:{owner}:untrusted_owner_login:{author_login_norm}"
+            )
+            continue
+
         ack_login = payload.get("owner_login")
         if ack_login is not None and str(ack_login).strip().lower() != author_login_norm:
             failures.append(f"owner:{owner}:owner_login_mismatch")
@@ -405,6 +411,12 @@ def validate_owner_acks(
         owner_sid_clean = owner_sid.strip().lower()
         if owner_sid_clean in forbidden_sids:
             failures.append(f"owner:{owner}:session_id_collision_or_retired")
+            continue
+        if (
+            ack_channel == "shared_account_ratchet_comment"
+            and not ctx.is_shared_session_bound_to_owner(owner, owner_sid_clean)
+        ):
+            failures.append(f"owner:{owner}:unbound_shared_owner_session_id")
             continue
 
         owner_role = str(payload.get("owner_role") or payload.get("role") or "")

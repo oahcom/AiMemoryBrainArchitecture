@@ -188,6 +188,44 @@ def _upsert_idempotent_comment(
         _github_api_request(post_url, token, method="POST", payload={"body": body_markdown})
 
 
+_RELEASE_OWNERS_PATH = "scripts/ci/config/release-owners.json"
+
+
+def _fetch_trusted_logins_from_release_owners(
+    repo: str, token: str, ref: str
+) -> dict[str, list[str]]:
+    """Load per-owner trusted GitHub logins strictly from protected base ref."""
+    url = (
+        f"https://api.github.com/repos/{repo}/contents/"
+        f"{quote(_RELEASE_OWNERS_PATH)}?ref={ref}"
+    )
+    try:
+        raw = _github_api_get_text(url, token, "application/vnd.github.raw")
+    except urllib.error.HTTPError as exc:
+        if exc.code == 404:
+            return {}
+        raise GitHubContextError(f"release_owners_fetch_failed:HTTP_{exc.code}") from exc
+    try:
+        parsed = json.loads(raw)
+    except ValueError as exc:
+        raise GitHubContextError(f"invalid_release_owners_json:{exc}") from exc
+    owners_map = parsed.get("owners") if isinstance(parsed, Mapping) else None
+    if not isinstance(owners_map, Mapping):
+        raise GitHubContextError("invalid_release_owners_schema")
+    out: dict[str, list[str]] = {}
+    for owner_id, cfg in owners_map.items():
+        if not isinstance(cfg, Mapping):
+            continue
+        raw_logins = cfg.get("trusted_logins")
+        if isinstance(raw_logins, str):
+            raw_logins = [raw_logins]
+        if isinstance(raw_logins, Sequence):
+            clean = [str(x).strip().lower() for x in raw_logins if str(x).strip()]
+            if clean:
+                out[str(owner_id).strip().upper()] = clean
+    return out
+
+
 def _fetch_governed_ratchet_context(
     repo: str, token: str, ref: str
 ) -> dict[str, Any] | None:
@@ -224,8 +262,11 @@ def _load_ratchet_context_from_github(
     if not isinstance(base_sha, str) or not _SHA40_RE.match(base_sha.strip()):
         raise GitHubContextError("invalid_or_missing_base_sha")
     clean_base = base_sha.strip()
+    trusted_logins = _fetch_trusted_logins_from_release_owners(repo, token, clean_base)
     governed = _fetch_governed_ratchet_context(repo, token, clean_base)
     if governed is not None:
+        if not governed.get("trusted_logins_by_owner") and trusted_logins:
+            governed["trusted_logins_by_owner"] = trusted_logins
         return governed
 
     producer_sessions: list[str] = []
@@ -269,6 +310,8 @@ def _load_ratchet_context_from_github(
         "committer_login": None,
         "retired_session_ids": [],
         "allowed_roles_by_owner": {},
+        "trusted_logins_by_owner": trusted_logins,
+        "trusted_session_ids_by_owner": {},
     }
 
 
@@ -668,6 +711,20 @@ def main(argv: Sequence[str] | None = None) -> int:
                 allowed_roles_by_owner[str(owner_key)] = frozenset(
                     str(role) for role in roles
                 )
+    def _freeze_owner_map(raw_map: Any, *, lower_values: bool) -> dict[str, frozenset[str]]:
+        out: dict[str, frozenset[str]] = {}
+        if isinstance(raw_map, Mapping):
+            for k, vals in raw_map.items():
+                if isinstance(vals, str):
+                    vals = [vals]
+                if isinstance(vals, Sequence):
+                    out[str(k).strip().upper()] = frozenset(
+                        str(v).strip().lower() if lower_values else str(v).strip()
+                        for v in vals
+                        if str(v).strip()
+                    )
+        return out
+
     ratchet_ctx = SessionIdentityRatchetContext(
         worker_session_id=ratchet_raw.get("worker_session_id"),
         author_session_id=ratchet_raw.get("author_session_id"),
@@ -676,6 +733,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         committer_login=ratchet_raw.get("committer_login"),
         retired_session_ids=frozenset(ratchet_raw.get("retired_session_ids") or ()),
         allowed_roles_by_owner=allowed_roles_by_owner,
+        trusted_logins_by_owner=_freeze_owner_map(
+            ratchet_raw.get("trusted_logins_by_owner"), lower_values=True
+        ),
+        trusted_session_ids_by_owner=_freeze_owner_map(
+            ratchet_raw.get("trusted_session_ids_by_owner"), lower_values=True
+        ),
     )
 
     verdict = validate_owner_acks(

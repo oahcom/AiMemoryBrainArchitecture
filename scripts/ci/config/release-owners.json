@@ -21,6 +21,9 @@
         "docs/en/12-testing-and-acceptance/",
         "scripts/",
         ".github/"
+      ],
+      "trusted_logins": [
+        "oahcom"
       ]
     },
     "B": {
@@ -32,6 +35,9 @@
         "02-domain-model/",
         "docs/en/02-domain-model/",
         "docs/zh-CN/02-domain-model/"
+      ],
+      "trusted_logins": [
+        "oahcom"
       ]
     },
     "C": {
@@ -43,6 +49,9 @@
         "07-agent-integration/",
         "docs/en/07-agent-integration/",
         "docs/zh-CN/07-agent-integration/"
+      ],
+      "trusted_logins": [
+        "oahcom"
       ]
     },
     "D": {
@@ -61,6 +70,9 @@
         "docs/zh-CN/03-memory-brain/",
         "docs/en/10-storage-consistency/",
         "docs/zh-CN/10-storage-consistency/"
+      ],
+      "trusted_logins": [
+        "oahcom"
       ]
     },
     "E": {
@@ -72,6 +84,9 @@
         "04-memory-compiler/",
         "docs/en/04-memory-compiler/",
         "docs/zh-CN/04-memory-compiler/"
+      ],
+      "trusted_logins": [
+        "oahcom"
       ]
     },
     "F": {
@@ -83,6 +98,9 @@
         "05-memory-runtime/",
         "docs/en/05-memory-runtime/",
         "docs/zh-CN/05-memory-runtime/"
+      ],
+      "trusted_logins": [
+        "oahcom"
       ]
     },
     "G": {
@@ -94,6 +112,9 @@
         "06-memory-context/",
         "docs/en/06-memory-context/",
         "docs/zh-CN/06-memory-context/"
+      ],
+      "trusted_logins": [
+        "oahcom"
       ]
     },
     "H": {
@@ -106,6 +127,9 @@
         "08-bmcp-protocol/",
         "docs/en/08-bmcp-protocol/",
         "docs/zh-CN/08-bmcp-protocol/"
+      ],
+      "trusted_logins": [
+        "oahcom"
       ]
     },
     "I": {
@@ -129,6 +153,9 @@
         "security",
         "retention",
         "legal_hold"
+      ],
+      "trusted_logins": [
+        "oahcom"
       ]
     }
   }

@@ -112,6 +112,11 @@ class TestOwnerAckValidatorP1Fixes(unittest.TestCase):
             ("/commits/", _commit_payload(), ""),
             ("/git/trees/", json.dumps({"truncated": False, "tree": [{"path": f"docs/en/00-governance/f{i}.md", "mode": "100644"} for i in range(100)] + [{"path": "docs/en/00-governance/owner.md", "mode": "100644"}]}), ""),
             (
+                "contents/scripts/ci/config/release-owners.json",
+                json.dumps({"owners": {"A": {"trusted_logins": ["oahcom"]}, "I": {"trusted_logins": ["oahcom"]}}}),
+                "",
+            ),
+            (
                 "contents/.governance/session-ratchet.yaml",
                 f"worker_session_id: {UUID_WORKER}\n",
                 "",
@@ -191,9 +196,14 @@ class TestOwnerAckValidatorP1Fixes(unittest.TestCase):
             "allowed_roles_by_owner:\n"
             "  I: [owner:I, architect]\n"
         )
+        def _gov_side_effect(url: str, token: str, accept: str = "") -> str:
+            if "release-owners.json" in url:
+                return json.dumps({"owners": {"I": {"trusted_logins": ["oahcom"]}}})
+            return governed
+
         with mock.patch(
             "scripts.ci.fast_track.owner_ack_validator._github_api_get_text",
-            return_value=governed,
+            side_effect=_gov_side_effect,
         ) as mocked_get:
             ctx = _load_ratchet_context_from_github(
                 REPO, "token", base_sha=BASE_SHA, head_sha=HEAD_SHA, changed_files=[]
@@ -219,6 +229,7 @@ class TestOwnerAckValidatorP1Fixes(unittest.TestCase):
         with mock.patch(
             "scripts.ci.fast_track.owner_ack_validator._github_api_get_text",
             side_effect=[
+                json.dumps({"owners": {"I": {"trusted_logins": ["oahcom"]}}}),
                 urllib.error.HTTPError("u", 404, "Not Found", None, None),
                 evidence,
             ],
@@ -232,7 +243,7 @@ class TestOwnerAckValidatorP1Fixes(unittest.TestCase):
                     {"filename": "14-ai-development/work-items/AID-2027-501/session-evidence.md"}
                 ],
             )
-        self.assertEqual(mocked_get.call_count, 2)
+        self.assertEqual(mocked_get.call_count, 3)
         for call in mocked_get.call_args_list:
             self.assertIn(f"ref={BASE_SHA}", call[0][0])
             self.assertNotIn(f"ref={HEAD_SHA}", call[0][0])
@@ -288,6 +299,8 @@ class TestOwnerAckValidatorP1Fixes(unittest.TestCase):
             ],
             "ratchet_context": {
                 "worker_session_id": UUID_WORKER,
+                "trusted_logins_by_owner": {"I": ["oahcom"]},
+                "trusted_session_ids_by_owner": {"I": [UUID_OWNER_I]},
                 "allowed_roles_by_owner": {"I": ["chief-steward"]},
             },
         }
@@ -543,6 +556,11 @@ class TestOwnerAckValidatorP1Fixes(unittest.TestCase):
         routes = [
             ("/commits/", _commit_payload(), ""),
             ("/git/trees/", json.dumps({"truncated": False, "tree": [{"path": "00-governance/a.md", "mode": "100644"}]}), ""),
+            (
+                "contents/scripts/ci/config/release-owners.json",
+                json.dumps({"owners": {"A": {"trusted_logins": ["oahcom"]}, "I": {"trusted_logins": ["oahcom"]}}}),
+                "",
+            ),
             ("contents/.governance/session-ratchet.yaml", f"worker_session_id: {UUID_WORKER}\n", ""),
             (f"/pulls/{PR_NUMBER}/files?per_page=100", json.dumps([{"filename": "00-governance/a.md"}]), ""),
             (f"/pulls/{PR_NUMBER}/reviews?per_page=100", "[]", ""),
