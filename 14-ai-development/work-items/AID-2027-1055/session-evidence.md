@@ -66,7 +66,7 @@ Captured verbatim in `14-ai-development/work-items/AID-2027-1055/prompt-v1.md` (
 
 ## AI-visible output
 
-- Reconciled `03-memory-brain/producer-barrier-registry-dlq-and-late-derivative-contract.md` §2, §3, and `GATE-SR20-01-04` and synchronized `docs/en` and `docs/zh-CN` mirrors (canonical blob `cceec0c3e91ffd87e3f56fef6a8575bcb13df137`).
+- Reconciled `03-memory-brain/producer-barrier-registry-dlq-and-late-derivative-contract.md` §2, §3, and `GATE-SR20-01-04` and synchronized `docs/en` and `docs/zh-CN` mirrors (canonical blob `05ce1fbcac6400bbb35e3228d35603f8dedb10ee`).
 - Claimed `AID-2027-1055` atomically via `scripts/ci/claim_work_item.py` and created `14-ai-development/work-items/AID-2027-1055/{manifest.yaml,prompt-v1.md,session-evidence.md}`.
 - Verified local validators (`check_repository_hygiene.py`, `pure_arch_policy.py`, `check_work_item_uniqueness.py`, `check_work_item_manifest_schema.py`, `check_bilingual_docs.py`).
 
