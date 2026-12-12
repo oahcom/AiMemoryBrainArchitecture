@@ -146,8 +146,8 @@ DEFAULT_MUTANTS: tuple[MutantSpec, ...] = (
         mutant_id="M05-merge-group-const-false-if-disabled",
         gate="check_required_contexts_merge_group",
         target_relpath="scripts/check_required_contexts_merge_group.py",
-        anchor="    if lowered in _CONST_FALSE_EXPRS:",
-        replacement="    if False:",
+        anchor="    return not _gha_truthy(folded)",
+        replacement="    return False",
         support_files=(
             "scripts/check_required_contexts_merge_group.py",
             "scripts/check_declared_check_contexts.py",

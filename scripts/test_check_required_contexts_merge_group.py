@@ -611,6 +611,45 @@ class TestStandardizedWorkflowConcurrency(unittest.TestCase):
         ):
             self.assertFalse(is_constant_false_if(expr), f"unexpected constant-false: {expr}")
 
+    def test_is_constant_false_if_boolean_constant_folding(self) -> None:
+        from check_required_contexts_merge_group import is_constant_false_if
+
+        for expr in (
+            "${{ true && false }}",
+            "${{ false && true }}",
+            "${{ (false) }}",
+            "${{ (true && false) }}",
+            "${{ ((true) && !(true)) }}",
+            "${{ !(true) }}",
+            "${{ !(!false) }}",
+            "${{ false || false }}",
+            "${{ (false || (true && false)) }}",
+            "${{ github.event_name == 'push' && false }}",
+            "${{ (true && github.event_name == 'push') && (1 == 2) }}",
+            "${{ !('a' == 'a') }}",
+            "${{ '' || 0 || null }}",
+            "true && false",
+            "(false)",
+        ):
+            self.assertTrue(is_constant_false_if(expr), f"expected constant-false: {expr}")
+
+        for expr in (
+            "${{ true && true }}",
+            "${{ false || true }}",
+            "${{ !(false) }}",
+            "${{ !(!true) }}",
+            "${{ (true) }}",
+            "${{ github.event_name == 'push' }}",
+            "${{ github.event_name == 'push' && true }}",
+            "${{ false || github.event_name == 'push' }}",
+            "${{ !contains(github.event.pull_request.labels.*.name, 'skip') }}",
+            "${{ success() && vars.ENABLE_GATE != '0' }}",
+            "${{ needs.setup.outputs.run == 'true' }}",
+            "",
+            "${{ }}",
+        ):
+            self.assertFalse(is_constant_false_if(expr), f"unexpected constant-false: {expr}")
+
 
 if __name__ == "__main__":
     unittest.main()

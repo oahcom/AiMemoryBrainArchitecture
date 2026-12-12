@@ -55,14 +55,19 @@ NUMBERS = {
     )
 }
 
-_CONST_FALSE_EXPRS = frozenset({"false", "0", "null", "none", "''", '""', "!true"})
 _EXPR_WRAP_RE = re.compile(r"^\$\{\{\s*(.*?)\s*\}\}$", re.DOTALL)
-_FALSE_AND_RE = re.compile(r"^false\s*&&", re.IGNORECASE)
-_NEGATED_TRUE_RE = re.compile(r"^!\s*(?:\(\s*true\s*\)|true)$", re.IGNORECASE)
-_INEQUAL_LITERAL_RE = re.compile(r"""^(\d+|'[^']*'|"[^"]*")\s*==\s*(\d+|'[^']*'|"[^"]*")$""")
-_CONST_FALSE_NEQ_RE = re.compile(
-    r"""^(\d+|'[^']*'|"[^"]*"|true|false|null)\s*!=\s*(\d+|'[^']*'|"[^"]*"|true|false|null)$""",
-    re.IGNORECASE,
+_UNKNOWN = object()
+_EXPR_TOKEN_RE = re.compile(
+    r"""\s*(?:
+        (?P<OP>&&|\|\||==|!=|<=|>=|[!()<>])
+        |(?P<SSTR>'(?:''|[^'])*')
+        |(?P<DSTR>"(?:\\.|[^"])*")
+        |(?P<NUM>\d+(?:\.\d+)?)
+        |(?P<IDENT>[A-Za-z_][A-Za-z0-9_-]*)
+        |(?P<PUNCT>[.,\[\]])
+        |(?P<OTHER>.)
+    )""",
+    re.VERBOSE,
 )
 
 
@@ -184,6 +189,192 @@ def parse_workflow_ast(text: str) -> WorkflowAST:
     )
 
 
+def _gha_truthy(value: Any) -> bool:
+    if isinstance(value, bool):
+        return value
+    if value is None:
+        return False
+    if isinstance(value, (int, float)):
+        return value != 0
+    if isinstance(value, str):
+        return value != ""
+    return True
+
+
+def _gha_compare(op: str, left: Any, right: Any) -> Any:
+    if left is _UNKNOWN or right is _UNKNOWN:
+        return _UNKNOWN
+    if op in ("==", "!="):
+        if isinstance(left, str) and isinstance(right, str):
+            eq = left.casefold() == right.casefold()
+        elif isinstance(left, bool) and isinstance(right, bool):
+            eq = left == right
+        elif left is None and right is None:
+            eq = True
+        elif (
+            isinstance(left, (int, float))
+            and not isinstance(left, bool)
+            and isinstance(right, (int, float))
+            and not isinstance(right, bool)
+        ):
+            eq = left == right
+        else:
+            return _UNKNOWN
+        return eq if op == "==" else not eq
+    if (
+        isinstance(left, (int, float))
+        and not isinstance(left, bool)
+        and isinstance(right, (int, float))
+        and not isinstance(right, bool)
+    ):
+        if op == "<":
+            return left < right
+        if op == "<=":
+            return left <= right
+        if op == ">":
+            return left > right
+        if op == ">=":
+            return left >= right
+    return _UNKNOWN
+
+
+class _GhaExprConstFolder:
+    """3-valued constant folder for GitHub Actions `if:` boolean expressions."""
+
+    def __init__(self, expr: str) -> None:
+        self.tokens: list[tuple[str, str]] = [
+            (m.lastgroup or "OTHER", m.group(m.lastgroup or 0))
+            for m in _EXPR_TOKEN_RE.finditer(expr)
+        ]
+        self.pos = 0
+
+    def _peek(self) -> tuple[str, str] | None:
+        return self.tokens[self.pos] if self.pos < len(self.tokens) else None
+
+    def _advance(self) -> tuple[str, str]:
+        tok = self.tokens[self.pos]
+        self.pos += 1
+        return tok
+
+    def parse(self) -> Any:
+        if not self.tokens:
+            return _UNKNOWN
+        val = self._parse_or()
+        if self.pos != len(self.tokens):
+            return _UNKNOWN
+        return val
+
+    def _parse_or(self) -> Any:
+        left = self._parse_and()
+        while self._peek() == ("OP", "||"):
+            self._advance()
+            right = self._parse_and()
+            if (left is not _UNKNOWN and _gha_truthy(left)) or (
+                right is not _UNKNOWN and _gha_truthy(right)
+            ):
+                left = True
+            elif left is not _UNKNOWN and right is not _UNKNOWN:
+                left = False
+            else:
+                left = _UNKNOWN
+        return left
+
+    def _parse_and(self) -> Any:
+        left = self._parse_cmp()
+        while self._peek() == ("OP", "&&"):
+            self._advance()
+            right = self._parse_cmp()
+            if (left is not _UNKNOWN and not _gha_truthy(left)) or (
+                right is not _UNKNOWN and not _gha_truthy(right)
+            ):
+                left = False
+            elif left is not _UNKNOWN and right is not _UNKNOWN:
+                left = True
+            else:
+                left = _UNKNOWN
+        return left
+
+    def _parse_cmp(self) -> Any:
+        left = self._parse_unary()
+        while (tok := self._peek()) is not None and tok[0] == "OP" and tok[1] in (
+            "==", "!=", "<", "<=", ">", ">="
+        ):
+            _, op = self._advance()
+            right = self._parse_unary()
+            left = _gha_compare(op, left, right)
+        return left
+
+    def _parse_unary(self) -> Any:
+        if self._peek() == ("OP", "!"):
+            self._advance()
+            operand = self._parse_unary()
+            if operand is _UNKNOWN:
+                return _UNKNOWN
+            return not _gha_truthy(operand)
+        return self._parse_primary()
+
+    def _consume_balanced(self, open_ch: str, close_ch: str) -> None:
+        depth = 1
+        while depth > 0 and self._peek() is not None:
+            _, val = self._advance()
+            if val == open_ch:
+                depth += 1
+            elif val == close_ch:
+                depth -= 1
+
+    def _parse_primary(self) -> Any:
+        tok = self._peek()
+        if tok is None:
+            return _UNKNOWN
+        kind, val = tok
+        if kind == "OP" and val == "(":
+            self._advance()
+            inner = self._parse_or()
+            if self._peek() == ("OP", ")"):
+                self._advance()
+                return inner
+            return _UNKNOWN
+        if kind == "SSTR":
+            self._advance()
+            return val[1:-1].replace("''", "'")
+        if kind == "DSTR":
+            self._advance()
+            return val[1:-1].replace('\\"', '"')
+        if kind == "NUM":
+            self._advance()
+            return float(val) if "." in val else int(val)
+        if kind == "IDENT":
+            self._advance()
+            is_dynamic = False
+            while (nxt := self._peek()) is not None:
+                if nxt == ("OP", "("):
+                    is_dynamic = True
+                    self._advance()
+                    self._consume_balanced("(", ")")
+                elif nxt == ("PUNCT", "["):
+                    is_dynamic = True
+                    self._advance()
+                    self._consume_balanced("[", "]")
+                elif nxt == ("PUNCT", "."):
+                    is_dynamic = True
+                    self._advance()
+                    if (attr := self._peek()) is not None and attr[0] in ("IDENT", "NUM", "OTHER"):
+                        self._advance()
+                else:
+                    break
+            if is_dynamic:
+                return _UNKNOWN
+            low = val.casefold()
+            if low == "true":
+                return True
+            if low == "false":
+                return False
+            if low in ("null", "none"):
+                return None
+            return _UNKNOWN
+        return _UNKNOWN
+
+
 def is_constant_false_if(condition: Any) -> bool:
     """Return True if a GitHub Actions job `if:` expression is provably constant-false."""
     if condition is None:
@@ -198,20 +389,12 @@ def is_constant_false_if(condition: Any) -> bool:
     match = _EXPR_WRAP_RE.match(expr)
     if match:
         expr = match.group(1).strip()
-    lowered = expr.casefold()
-    if lowered in _CONST_FALSE_EXPRS:
-        return True
-    if _NEGATED_TRUE_RE.match(lowered):
-        return True
-    if _FALSE_AND_RE.match(lowered):
-        return True
-    eq_match = _INEQUAL_LITERAL_RE.match(lowered)
-    if eq_match and eq_match.group(1).strip("'\"") != eq_match.group(2).strip("'\""):
-        return True
-    neq_match = _CONST_FALSE_NEQ_RE.match(lowered)
-    if neq_match and neq_match.group(1).strip("'\"") == neq_match.group(2).strip("'\""):
-        return True
-    return False
+    if not expr:
+        return False
+    folded = _GhaExprConstFolder(expr).parse()
+    if folded is _UNKNOWN:
+        return False
+    return not _gha_truthy(folded)
 
 
 def job_contexts(text: str) -> dict[str, int]:
