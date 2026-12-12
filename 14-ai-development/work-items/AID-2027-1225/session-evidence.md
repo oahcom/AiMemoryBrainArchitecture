@@ -53,6 +53,6 @@ document_metadata:
 
 ## Summary of verified changes
 
-1. Updated `09-security-governance/zero-trust-memory-write-and-retrieval-side-channel-contract.md` and its `docs/en/` and `docs/zh-CN/` mirrors with `#3880` replacement traceability, Section 4 post-merge wiring confirmation, and synchronized root blob revision pointers.
-2. Wired `ADV-14` (L1–L5 write pipeline `ZT-WRITE-NEG-01..05` and R1–R3 retrieval side-channel `ZT-RET-NEG-06..16`) into `09-security-governance/threat-model-and-adversarial-test-plan.md` and its bilingual mirrors.
-3. Added non-destructive post-recovery navigation pointers in `09-security-governance/README.md` and its bilingual mirrors without altering existing `AID-2026-109` / `DG-DEV-01` statements.
+1. Added non-destructive post-recovery navigation pointers in `09-security-governance/README.md` and its `docs/en/` and `docs/zh-CN/` mirrors referencing `zero-trust-memory-write-and-retrieval-side-channel-contract.md` (`#3880`) without altering existing `AID-2026-109` / `DG-DEV-01` statements.
+2. Wired `ADV-14` (L1–L5 write pipeline `ZT-WRITE-NEG-01..05` and R1–R3 retrieval side-channel `ZT-RET-NEG-06..16`) into `09-security-governance/threat-model-and-adversarial-test-plan.md` and its `docs/en/` and `docs/zh-CN/` mirrors (`NOT RUN`).
+3. Recorded `AID-2027-1225` work-item traceability (`manifest.yaml`, `prompt-v1.md`, `session-evidence.md`); `zero-trust-memory-write-and-retrieval-side-channel-contract.md` and its mirrors were not modified in this PR.
