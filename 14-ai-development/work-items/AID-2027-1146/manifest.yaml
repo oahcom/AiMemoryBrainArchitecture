@@ -25,6 +25,7 @@ scope:
     - docs/en/00-governance/release-fast-track-preapproval-contract.md
     - docs/zh-CN/00-governance/pure-arch-release-train-and-review-evidence-contract.md
     - docs/zh-CN/00-governance/release-fast-track-preapproval-contract.md
+    - scripts/ci/config/release-owners.json
     - scripts/ci/pr_issue_lifecycle.py
     - scripts/ci/release_approval.py
     - scripts/ci/test_pr_issue_lifecycle.py
@@ -77,6 +78,7 @@ implementation:
     - docs/en/00-governance/release-fast-track-preapproval-contract.md
     - docs/zh-CN/00-governance/pure-arch-release-train-and-review-evidence-contract.md
     - docs/zh-CN/00-governance/release-fast-track-preapproval-contract.md
+    - scripts/ci/config/release-owners.json
     - scripts/ci/pr_issue_lifecycle.py
     - scripts/ci/release_approval.py
     - scripts/ci/test_pr_issue_lifecycle.py

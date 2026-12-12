@@ -130,7 +130,7 @@ class LifecycleTestSuite(unittest.TestCase):
     def test_workflow_security_bootstrap_and_fork_rejection(self):
         import re
         wf = (Path(__file__).resolve().parents[2] / ".github/workflows/pr-issue-lifecycle.yml").read_text()
-        for needle in ("permissions: {contents: read}", "validator=.trusted-base/scripts/ci/pr_issue_lifecycle.py", "first-merge bootstrap", "github.event.pull_request.head.repo.full_name == github.repository"):
+        for needle in ("permissions: {contents: read}", "validator=.trusted-base/scripts/ci/pr_issue_lifecycle.py", "github.event.pull_request.head.repo.full_name == github.repository"):
             self.assertIn(needle, wf)
         self.assertRegex(wf, r"(?m)^\s+stage:.*required:\s*true\b")
         # Stdlib-only verification of concurrency, validate step GITHUB_TOKEN, and checkout persist-credentials: false.
@@ -145,7 +145,13 @@ class LifecycleTestSuite(unittest.TestCase):
             wf,
         )
         self.assertIsNotNone(val_step_match)
-        self.assertRegex(val_step_match.group(1), r'GITHUB_TOKEN:\s*"\$\{\{\s*secrets\.GITHUB_TOKEN\s*\}\}"')
+        val_step_block = val_step_match.group(1)
+        self.assertRegex(val_step_block, r'GITHUB_TOKEN:\s*"\$\{\{\s*secrets\.GITHUB_TOKEN\s*\}\}"')
+        # Fail-closed: when GITHUB_TOKEN is present in pull_request context, never fall back to untrusted PR head code.
+        self.assertRegex(val_step_block, r'if \[ ! -f "\$validator" \]; then[\s\S]*?exit 1[\s\S]*?fi')
+        self.assertNotIn("validator=scripts/ci/pr_issue_lifecycle.py", val_step_block)
+        self.assertNotIn("falling back", val_step_block)
+        self.assertNotIn("first-merge bootstrap", val_step_block)
         step_blocks = re.findall(
             r"(?ms)^([ \t]+- (?:name|uses):.*?)(?=^[ \t]+- (?:name|uses):|\n  [a-zA-Z0-9_-]+:|\Z)",
             wf,
