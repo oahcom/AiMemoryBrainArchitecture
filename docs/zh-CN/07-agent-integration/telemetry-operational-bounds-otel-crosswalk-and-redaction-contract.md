@@ -39,7 +39,7 @@ document_metadata:
 ---
 
 - 源规范：[07-agent-integration/telemetry-operational-bounds-otel-crosswalk-and-redaction-contract.md](../../../07-agent-integration/telemetry-operational-bounds-otel-crosswalk-and-redaction-contract.md)
-- 源版本：ec21c98763159e3a9a35877238cb34403886433a
+- 源版本：9bee44ec702a35c216619a852a400d7557a1290b
 
 # 遥测运行限额、OTel GenAI 映射、导出前脱敏与 `I-06` 认识论护栏契约（`PG4-04`）
 
@@ -64,7 +64,7 @@ document_metadata:
 - **批量与属性上限**：单次 OTLP 批次 `<= 2 MiB`（为 4 MiB gRPC 默认上限留 50% 余量）；属性数 `<= 32`（Min）/ `<= 64`（Enh）；超限截断必须（MUST）携带 `payload_truncated=true` 与 `original_payload_sha256`。
 - **保留期与法定保全权威让渡（`I-20`）**：权威保留上限、法定保全（Legal Hold）与隐私例外完全归 `Owner I`（`09-security-governance/`）所有。上表中的分级时长（`90d` / `365d` / `30d` / `7d`）仅为非规范运行默认遥测值；凡 `Owner I` 权威策略或生效中的法定保全指定了更严格或覆盖性保留规则时，遥测管线必须（MUST）执行 `Owner I` 指令。
 - **Forget 联动与权威让渡（`I-20`）**：权威 Forget 生命周期语义、完成 SLA 与目标清单覆盖完全归 `Owner D`（`03-memory-brain/`）与 `Owner I`（`09-security-governance/global-forget-target-inventory-and-completion-evidence.md`）所有。Owner C 遥测层必须（MUST）消费 D/I 下发的 Forget 指令，并在 D/I 规定期限内完成有界遥测 Sink 删除或等效假名盐值 Crypto-Shredding（此处记录的 `24h` 仅作双边精确版本 D/I 批准前的非规范运行默认遥测值）。
-- **Forget 运行故障恢复与可观测性契约**：遥测 Forget 执行在面对异构 Sink 部分删除、Sink 不可用/无响应、假名盐值 Crypto-Shredding 失败或完成状态不确定时必须（MUST）Fail-Closed：在所有已注册 Sink 与盐值存储确认完成前，遥测层严禁（MUST NOT）签发 `COMPLETED` 回执；任何部分删除、不可用、销毁失败或不确定结果均必须（MUST）记录持久化、防篡改对账遥测（含 `forget_op_id`、`sink_id`、`failure_class`、`attempt_count`、`last_error_code`），并将有界重试/升级状态回传至 `Owner D`/`Owner I` 的 Forget 完成跟踪链路。
+- **Forget 运行故障恢复与证据契约绑定**：遥测 Forget 执行在面对异构 Sink 部分删除、Sink 不可用/无响应、假名盐值 Crypto-Shredding 失败或完成状态不确定时必须（MUST）Fail-Closed。每条遥测对账记录与完成回执均必须（MUST）遵循 Owner I 规范逐目标证据模式（`09-security-governance/global-forget-target-inventory-and-completion-evidence.md` §§6–8），强制绑定 `ForgetOperationId`、`TargetId`（已注册 Sink/盐值存储标识）、清单封签 ID/版本（inventory seal ID/version）、精确 `ScopeRef` 覆盖、D 域 `ForgetFence` 引用、能力/证据契约版本、尝试 ID（attempt ID）、目标状态（`Pending | Confirmed | Failed | Unknown | PolicyException`）、时间戳、已认证生产者/责任方身份、完整性证明、校验方与审计关联（并附运行诊断字段 `sink_id`、`failure_class`、`attempt_count`、`last_error_code`）。遥测局部 `Confirmed` 回执仅证明 Owner C 遥测子系统 Sink/盐值存储完成，绝不构成 D 域规范 Forget 完成或 I 域全局 Forget 完成。任何缺失、不完整或不可验证证据必须（MUST）Fail-Closed 映射为 `Unknown` 或 `Failed`（严禁映射为 `Confirmed`），重试耗尽时必须（MUST）将未决目标上报升级至 `Owner D`/`Owner I` 完成跟踪链路，严禁静默成功。
 - **度量诚实性（`I-22`）**：所有 `telemetry_to_activation_slo_ms` 声明必须（MUST）绑定可复现硬件与负载基线。
 
 ## 3. `I-06` 认识论互斥与导出前 `Redaction Gate`
@@ -81,7 +81,7 @@ document_metadata:
 - `GATE-INT-TEL-03`：`PENDING_ACTION` 携带 `verified_outcome_digest` 或缺少 `verification_source` 的 `CONFIRMED_OUTCOME` 负例 100% 拒绝或降级（`I-06`）。
 - `GATE-INT-TEL-04`：超限载荷与背压注入下，`T0_CRITICAL` 保持 100% 采样并附截断摘要，`T2` 优先降级不阻断主路径。
 - `GATE-INT-TEL-05`：注入原始记忆明文、跨 Scope 原始标识与 PII/密钥后，导出流明文泄漏率为 `0`（`I-12`/`I-13`）。
-- `GATE-INT-TEL-06`：`T0/T1/T2` 运行默认保留上限明确向 `Owner I` 让渡权威策略/法定保全归属，Forget 执行向 `Owner D`/`Owner I` 让渡规范 SLA/生命周期权威并具备部分删除/Sink 不可用/Crypto-Shred 失败/完成不确定时的 Fail-Closed 恢复可观测性（`I-20`），`telemetry_to_activation_slo_ms` 绑定基线（`I-22`），同变更集双语 100% 对等（`I-23`/`I-24`）。
+- `GATE-INT-TEL-06`：`T0/T1/T2` 运行默认保留上限明确向 `Owner I` 让渡权威策略/法定保全归属，Forget 执行向 `Owner D`/`Owner I` 让渡规范 SLA/生命周期权威，遥测局部回执严格绑定 Owner I §§6–8 逐目标证据模式（并与 D/I 全局完成明确隔离），缺失/不可验证/部分删除/销毁失败结果均 Fail-Closed 映射为 `Unknown`/`Failed`（`I-20`），`telemetry_to_activation_slo_ms` 绑定基线（`I-22`），同变更集双语 100% 对等（`I-23`/`I-24`）。
 
 ## 5. 一手规范参考
 
