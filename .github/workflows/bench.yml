@@ -78,7 +78,7 @@ jobs:
 
       # Preserve Criterion output even when compilation or the smoke fails.
       - name: Upload Criterion results
-        if: steps.rust-workspace.outputs.available == 'true' && (failure() || github.event_name != 'pull_request')
+        if: "!cancelled() && steps.rust-workspace.outputs.available == 'true' && (failure() || github.event_name != 'pull_request')"
         uses: actions/upload-artifact@v4
         with:
           name: brain-bench-criterion-results

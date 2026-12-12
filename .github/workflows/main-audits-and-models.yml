@@ -48,16 +48,23 @@ jobs:
           cache-dependency-path: 08-bmcp-protocol/tests/conformance/provider_outcome/requirements.txt
 
       - name: Install pinned Python dependencies
+        id: python_deps
         run: |
           python -m pip install --disable-pip-version-check \
             PyYAML==6.0.2 \
             -r 08-bmcp-protocol/tests/conformance/provider_outcome/requirements.txt
 
       - name: Install conformance Node dependencies
+        id: h_applied_npm_ci
+        if: always() && !cancelled() && steps.python_deps.outcome == 'success'
+        continue-on-error: true
         working-directory: 08-bmcp-protocol/tests/conformance
         run: npm ci
 
       - name: AID-2026-001 Manifest strict YAML parse and required-field checks
+        id: aid_2026_001_manifest
+        if: always() && !cancelled() && steps.python_deps.outcome == 'success'
+        continue-on-error: true
         run: |
           python - <<'PY'
           from pathlib import Path
@@ -135,34 +142,61 @@ jobs:
           PY
 
       - name: AID-2026-001 reference model tests
+        id: aid_2026_001_ref_model
+        if: always() && !cancelled() && steps.python_deps.outcome == 'success'
+        continue-on-error: true
         run: |
           python -m unittest discover -s 14-ai-development/work-items/AID-2026-001/reference-model -v
 
       - name: G Applied durable-ledger reference model tests
+        id: g_applied_ref_model
+        if: always() && !cancelled() && steps.python_deps.outcome == 'success'
+        continue-on-error: true
         run: python -m unittest discover -s 06-memory-context/reference-model -p "test_*.py" -v
 
       - name: H Applied Delivery Evidence schema and semantic conformance tests
+        id: h_applied_delivery_evidence
+        if: always() && !cancelled() && steps.h_applied_npm_ci.outcome == 'success'
+        continue-on-error: true
         run: python -m unittest discover -s 08-bmcp-protocol/tests/conformance/applied_delivery_evidence -p 'test_*.py' -v
 
       - name: H Applied RecoveryJoin schema and semantic conformance tests
+        id: h_applied_recovery_join
+        if: always() && !cancelled() && steps.h_applied_npm_ci.outcome == 'success'
+        continue-on-error: true
         run: python -m unittest discover -s 08-bmcp-protocol/tests/conformance/recovery_cutoff -p 'test_recovery_join*.py' -v
 
       - name: H Applied C provider outcome crypto profile interoperability tests
+        id: h_applied_c_crypto
+        if: always() && !cancelled() && steps.h_applied_npm_ci.outcome == 'success'
+        continue-on-error: true
         working-directory: 08-bmcp-protocol/tests/conformance
         run: python -m unittest discover -s provider_outcome -p 'test_c_crypto_profile*interop.py' -v
 
       - name: H Applied I crypto profile interoperability tests
+        id: h_applied_i_crypto
+        if: always() && !cancelled() && steps.h_applied_npm_ci.outcome == 'success'
+        continue-on-error: true
         working-directory: 08-bmcp-protocol/tests/conformance
         run: python -m unittest discover -s recovery_cutoff -p 'test_i_crypto_profile.py' -v
 
       - name: H Applied HRC semantic conformance tests
+        id: h_applied_hrc_semantics
+        if: always() && !cancelled() && steps.h_applied_npm_ci.outcome == 'success'
+        continue-on-error: true
         working-directory: 08-bmcp-protocol/tests/conformance
         run: python -m unittest discover -s recovery_cutoff -p 'test_hrc_semantics.py' -v
 
       - name: Publication Protocol reference model tests
+        id: publication_protocol_ref_model
+        if: always() && !cancelled() && steps.python_deps.outcome == 'success'
+        continue-on-error: true
         run: python -m unittest discover -s 13-engineering-decisions/technology-research/TECH-REALITY-001-A/owner-remediation/reference-model -p 'test_publication_protocol.py' -v
 
       - name: Markdown link integrity (ratchet)
+        id: markdown_link_integrity
+        if: always() && !cancelled() && steps.python_deps.outcome == 'success'
+        continue-on-error: true
         shell: bash
         run: |
           set -euo pipefail
@@ -170,6 +204,9 @@ jobs:
           python scripts/ci/check_markdown_link_integrity.py --tree "$GITHUB_SHA"
 
       - name: Owner governance traceability (advisory)
+        id: owner_governance_traceability
+        if: always() && !cancelled() && steps.python_deps.outcome == 'success'
+        continue-on-error: true
         shell: bash
         run: |
           set -euo pipefail
@@ -177,6 +214,9 @@ jobs:
           python3 scripts/ci/check_owner_governance_traceability.py --baseline scripts/ci/baselines/owner-governance-traceability.txt
 
       - name: Self-test claim authority drift checker
+        id: claim_drift_selftest
+        if: always() && !cancelled() && steps.python_deps.outcome == 'success'
+        continue-on-error: true
         run: |
           python -m unittest discover \
             -s scripts/ci \
@@ -184,6 +224,9 @@ jobs:
             -v
 
       - name: Fetch A claim refs
+        id: claim_drift_fetch_a
+        if: always() && !cancelled() && steps.python_deps.outcome == 'success'
+        continue-on-error: true
         shell: bash
         run: |
           set -euo pipefail
@@ -195,6 +238,9 @@ jobs:
           fi
 
       - name: Fetch and verify B claim ledger ref
+        id: claim_drift_fetch_b
+        if: always() && !cancelled() && steps.claim_drift_fetch_a.outcome == 'success'
+        continue-on-error: true
         shell: bash
         run: |
           set -euo pipefail
@@ -211,6 +257,9 @@ jobs:
           fi
 
       - name: Compare claim authorities
+        id: claim_drift_compare
+        if: always() && !cancelled() && steps.claim_drift_fetch_a.outcome == 'success' && steps.claim_drift_fetch_b.outcome == 'success'
+        continue-on-error: true
         shell: bash
         run: |
           set +e
@@ -231,3 +280,58 @@ jobs:
 
           echo "CLAIM-AUTHORITY-DRIFT: ${verdict}" >> "$GITHUB_STEP_SUMMARY"
           exit "$code"
+
+      - name: Aggregate main audits and reference models verdict
+        if: always() && !cancelled()
+        shell: bash
+        env:
+          OUTCOME_PYTHON_DEPS: ${{ steps.python_deps.outcome }}
+          OUTCOME_H_APPLIED_NPM_CI: ${{ steps.h_applied_npm_ci.outcome }}
+          OUTCOME_AID_2026_001_MANIFEST: ${{ steps.aid_2026_001_manifest.outcome }}
+          OUTCOME_AID_2026_001_REF_MODEL: ${{ steps.aid_2026_001_ref_model.outcome }}
+          OUTCOME_G_APPLIED_REF_MODEL: ${{ steps.g_applied_ref_model.outcome }}
+          OUTCOME_H_APPLIED_DELIVERY_EVIDENCE: ${{ steps.h_applied_delivery_evidence.outcome }}
+          OUTCOME_H_APPLIED_RECOVERY_JOIN: ${{ steps.h_applied_recovery_join.outcome }}
+          OUTCOME_H_APPLIED_C_CRYPTO: ${{ steps.h_applied_c_crypto.outcome }}
+          OUTCOME_H_APPLIED_I_CRYPTO: ${{ steps.h_applied_i_crypto.outcome }}
+          OUTCOME_H_APPLIED_HRC_SEMANTICS: ${{ steps.h_applied_hrc_semantics.outcome }}
+          OUTCOME_PUBLICATION_PROTOCOL_REF_MODEL: ${{ steps.publication_protocol_ref_model.outcome }}
+          OUTCOME_MARKDOWN_LINK_INTEGRITY: ${{ steps.markdown_link_integrity.outcome }}
+          OUTCOME_OWNER_GOVERNANCE_TRACEABILITY: ${{ steps.owner_governance_traceability.outcome }}
+          OUTCOME_CLAIM_DRIFT_SELFTEST: ${{ steps.claim_drift_selftest.outcome }}
+          OUTCOME_CLAIM_DRIFT_FETCH_A: ${{ steps.claim_drift_fetch_a.outcome }}
+          OUTCOME_CLAIM_DRIFT_FETCH_B: ${{ steps.claim_drift_fetch_b.outcome }}
+          OUTCOME_CLAIM_DRIFT_COMPARE: ${{ steps.claim_drift_compare.outcome }}
+        run: |
+          set -euo pipefail
+          failed=()
+          check_outcome() {
+            local label="$1"
+            local val="$2"
+            if [ "$val" = "failure" ]; then
+              failed+=("$label")
+            fi
+          }
+          check_outcome "python_deps" "$OUTCOME_PYTHON_DEPS"
+          check_outcome "h_applied_npm_ci" "$OUTCOME_H_APPLIED_NPM_CI"
+          check_outcome "aid_2026_001_manifest" "$OUTCOME_AID_2026_001_MANIFEST"
+          check_outcome "aid_2026_001_ref_model" "$OUTCOME_AID_2026_001_REF_MODEL"
+          check_outcome "g_applied_ref_model" "$OUTCOME_G_APPLIED_REF_MODEL"
+          check_outcome "h_applied_delivery_evidence" "$OUTCOME_H_APPLIED_DELIVERY_EVIDENCE"
+          check_outcome "h_applied_recovery_join" "$OUTCOME_H_APPLIED_RECOVERY_JOIN"
+          check_outcome "h_applied_c_crypto" "$OUTCOME_H_APPLIED_C_CRYPTO"
+          check_outcome "h_applied_i_crypto" "$OUTCOME_H_APPLIED_I_CRYPTO"
+          check_outcome "h_applied_hrc_semantics" "$OUTCOME_H_APPLIED_HRC_SEMANTICS"
+          check_outcome "publication_protocol_ref_model" "$OUTCOME_PUBLICATION_PROTOCOL_REF_MODEL"
+          check_outcome "markdown_link_integrity" "$OUTCOME_MARKDOWN_LINK_INTEGRITY"
+          check_outcome "owner_governance_traceability" "$OUTCOME_OWNER_GOVERNANCE_TRACEABILITY"
+          check_outcome "claim_drift_selftest" "$OUTCOME_CLAIM_DRIFT_SELFTEST"
+          check_outcome "claim_drift_fetch_a" "$OUTCOME_CLAIM_DRIFT_FETCH_A"
+          check_outcome "claim_drift_fetch_b" "$OUTCOME_CLAIM_DRIFT_FETCH_B"
+          check_outcome "claim_drift_compare" "$OUTCOME_CLAIM_DRIFT_COMPARE"
+          if [ "${#failed[@]}" -gt 0 ]; then
+            echo "::error::Main audits and reference models failed (${#failed[@]} step(s)): ${failed[*]}"
+            printf ' - %s\n' "${failed[@]}"
+            exit 1
+          fi
+          echo "All main audits and reference models passed."

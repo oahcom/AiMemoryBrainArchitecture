@@ -145,7 +145,7 @@ jobs:
       # The report is evidence of this run only, so it must survive a failing
       # step; a missing report would hide why the gate is red.
       - name: Upload RT gate report
-        if: steps.rt-scope.outputs.run_rt == 'true' && (failure() || github.event_name != 'pull_request')
+        if: "!cancelled() && steps.rt-scope.outputs.run_rt == 'true' && (failure() || github.event_name != 'pull_request')"
         uses: actions/upload-artifact@v4
         with:
           name: rt-gates-report
@@ -244,7 +244,7 @@ jobs:
             --report target/dependency-check.json
 
       - name: Upload architecture report
-        if: steps.layering-scope.outputs.run_layering == 'true' && (failure() || github.event_name != 'pull_request')
+        if: "!cancelled() && steps.layering-scope.outputs.run_layering == 'true' && (failure() || github.event_name != 'pull_request')"
         uses: actions/upload-artifact@v4
         with:
           name: crate-layering-report
@@ -332,7 +332,7 @@ jobs:
         run: python3 scripts/ci/public_api_snapshot.py --mode check
 
       - name: Upload public API diff
-        if: steps.api-scope.outputs.run_api == 'true' && (failure() || github.event_name != 'pull_request')
+        if: "!cancelled() && steps.api-scope.outputs.run_api == 'true' && (failure() || github.event_name != 'pull_request')"
         uses: actions/upload-artifact@v4
         with:
           name: public-api-snapshot-report

@@ -309,6 +309,7 @@ class TestStandardizedWorkflowConcurrency(unittest.TestCase):
         "claim-authority-drift.yml",
         "g-applied-reference-model.yml",
         "h-applied-delivery-evidence-conformance.yml",
+        "main-audits-and-models.yml",
         "markdown-link-integrity.yml",
         "owner-governance-traceability.yml",
         "protection-fingerprint.yml",

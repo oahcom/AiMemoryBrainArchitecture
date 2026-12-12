@@ -23,7 +23,11 @@ jobs:
   guard:
     name: enforce-release-base
     if: >-
-      (github.event.action != 'labeled' && github.event.action != 'unlabeled') ||
+      (github.event.action != 'labeled' &&
+        github.event.action != 'unlabeled' &&
+        (github.event.action != 'edited' ||
+          github.event.changes.body != null ||
+          github.event.changes.base != null)) ||
       github.event.label.name == 'allow-stale-release-carryover' ||
       github.event.label.name == 'allow-main-base'
     runs-on: ubuntu-latest

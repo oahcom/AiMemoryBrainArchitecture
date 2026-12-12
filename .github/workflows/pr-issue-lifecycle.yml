@@ -18,7 +18,9 @@ jobs:
     if: >-
       github.event_name == 'workflow_dispatch' ||
       (github.event_name == 'pull_request' &&
-        ((github.event.action != 'labeled' && github.event.action != 'unlabeled') ||
+        ((github.event.action != 'labeled' &&
+          github.event.action != 'unlabeled' &&
+          (github.event.action != 'edited' || github.event.changes.body != null)) ||
           github.event.label.name == 'no-issue-required'))
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -49,7 +51,9 @@ jobs:
     if: >-
       (github.event_name == 'pull_request_target' &&
         github.event.pull_request.head.repo.full_name == github.repository &&
-        ((github.event.action != 'labeled' && github.event.action != 'unlabeled') ||
+        ((github.event.action != 'labeled' &&
+          github.event.action != 'unlabeled' &&
+          (github.event.action != 'edited' || github.event.changes.body != null)) ||
           github.event.label.name == 'no-issue-required' ||
           github.event.label.name == 'owner-blocked' ||
           github.event.label.name == 'release-blocked' ||
