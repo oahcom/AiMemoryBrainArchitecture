@@ -13,7 +13,7 @@ date: "2026-12-13"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-13
 base_commit_sha: "a5d24031a949e6e15f5139fbc1ab0b4ee9fe3838"
-pull_request: null
+pull_request: 4079
 scope:
   objective: "Deliver bilingual Umbrella #3908 convergence & promotion ledger for 01-system-architecture and add ledger pointers to system-architecture-specification.md (Root/EN/zh-CN)."
   in_scope:
