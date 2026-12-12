@@ -71,7 +71,7 @@ document_metadata:
 | **Owner F** | `05-memory-runtime` |
 | **Owner G** | `06-memory-context` |
 | **Owner H** | `08-bmcp-protocol` |
-| **Owner I** | `00-governance`、`09-security-governance`、`10-storage-consistency`、`14-ai-development`、`.github`、`scripts`、`tests`、`.governance`（含 CI 治理前缀 `.github/`、`scripts/ci/`、`tests/ci/`） |
+| **Owner I** | `00-governance`、`09-security-governance`、`10-storage-consistency`、`14-ai-development`、`.github`、`scripts`、`tests`、`.governance`、`trusted-roots`（含 CI 治理前缀 `.github/`、`scripts/ci/`、`tests/ci/`） |
 ### 3.2 路径归一化、双语剥离、重命名与 Fail-Closed 规则
 1. **路径安全归一化**：所有路径必须为合法相对 POSIX 路径；空路径、NUL 字节（`\x00`）、反斜杠（`\`）、前导 `/` 或 `.`/`..` 目录穿越段立即 Fail-Closed（`PathResolutionError`）。 2. **禁止前缀**：任何 `crates/` 下路径在快车道严格禁止并立即 Fail-Closed。 3. **双语镜像前缀剥离**：剥离 `docs/en/` 与 `docs/zh-CN/` 前缀后再匹配顶级目录（保留根文件 `ARCHITECTURE_ROADMAP.md`，其余必须包含 `<layer>/<subpath>`）。 4. **增/改/删/重命名双路径覆盖**：必须评估全部变更文件；**重命名/复制**必须同时解析 `filename` 与 `previous_filename`；**删除**必须解析原路径。 5. **未映射路径与空集合 Fail-Closed**：`changed_files` 为空或任意顶级目录未映射到 `A`–`I` 时抛出 `PathResolutionError` 并拒入快车道（`FALLBACK_TO_TRAIN_STRICT_REVIEW`）。 6. **高危域联动叠加（`HIGH_RISK_OVERLAY_RULES`）**： - `security_forget_fence_auth`：大小写不敏感匹配 `(?:^|[/._-])(forget|fence|auth)(?:$|[/._-])`，并入 **`{"D", "I"}`**； - `governance_fast_track_ratchet_receipt`：大小写不敏感匹配 `(?:^|[/._-])(fast[-_]?track|ratchet|receipt)(?:$|[/._-])`，并入 **`{"I"}`**。 7. **Owner 标签（`owner:A`..`owner:I`）**：合法 `owner:[A-I]` 标签并入 `required_owners`；畸形 `owner:*` 标签 Fail-Closed。
 ## 4. 机读接口契约（`#3857`、`#3858`、`#3859`）
