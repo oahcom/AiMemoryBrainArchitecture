@@ -58,7 +58,7 @@
 **Observable acceptance criteria:**
 1. `check_work_item_documentation_links.py` blocks all unresolved `__PROMPT_*__` placeholders in `INDEX.md` with zero silent grandfathering, and `INDEX.md` contains zero `__PROMPT_*__` placeholders.
 2. `check_prompt_commit_trace.py` rejects `IMPLEMENTED` (and post-implementation) work items from `initial_registration_eligible`, verified by unit tests wired in `.github/workflows/gates.yml`.
-3. `AID-2027-1131/manifest.yaml` keeps pre-merge `implementation.status: PROPOSED` consistent with `prompt_commit_trace_initial_registration: true` and `prompt_file_commit_sha: null`, with synchronized `prompt_sha256`, `prompt_bytes`, and `prompt_file_blob_sha`.
+3. `AID-2027-1131/manifest.yaml` keeps pre-merge `implementation.status: IN_PROGRESS` consistent with `prompt_commit_trace_initial_registration: true` and `prompt_file_commit_sha: null`, with synchronized `prompt_sha256`, `prompt_bytes`, and `prompt_file_blob_sha`.
 4. `AID-2027-1131/prompt-v1.md` implements all 7 `AI-STD-001 §5.1` structural sections per `AI-EXEC-002.md`.
 5. All unit tests, `check_test_reachability.py`, bilingual, source-revision pointer, document-management, repository hygiene, WICU, pure-architecture redlines, and `session_evidence.validate` exit `0`.
 
