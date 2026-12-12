@@ -136,5 +136,48 @@ class InitialRegistrationImplementationStatusTests(unittest.TestCase):
             self.assertEqual(violations, ["NEW_FINDINGS:AID-2027-9999:NO_TRACE"])
 
 
+    def test_audit_and_ratchet_block_implemented_in_branch_without_commit_trace(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            _git(root, "init")
+            _git(root, "config", "user.email", "test@example.com")
+            _git(root, "config", "user.name", "Test")
+            (root / "README.md").write_text("base\n", encoding="utf-8")
+            _git(root, "add", "README.md")
+            _git(root, "commit", "-m", "base")
+            base_sha = _git(root, "rev-parse", "HEAD")
+
+            item_dir = root / "14-ai-development" / "work-items" / "AID-2027-9998"
+            item_dir.mkdir(parents=True)
+            prompt_file = item_dir / "prompt-v1.md"
+            prompt_file.write_bytes(self.PROMPT_BYTES)
+            blob_sha = _git(root, "hash-object", str(prompt_file))
+            sha256 = hashlib.sha256(self.PROMPT_BYTES).hexdigest()
+
+            manifest = (
+                "work_item_id: AID-2027-9998\n"
+                "status: IN_PROGRESS\n"
+                f"prompt_file: \"{self.PROMPT_PATH}\"\n"
+                f"prompt_sha256: \"{sha256}\"\n"
+                f"prompt_bytes: {len(self.PROMPT_BYTES)}\n"
+                f"prompt_file_blob_sha: \"{blob_sha}\"\n"
+                "prompt_file_commit_sha: null\n"
+                "prompt_commit_trace_initial_registration: true\n"
+                "implementation:\n"
+                "  status: IMPLEMENTED_IN_BRANCH\n"
+            )
+            (item_dir / "manifest.yaml").write_text(manifest, encoding="utf-8")
+            _git(root, "add", ".")
+            _git(root, "commit", "-m", "add implemented_in_branch item claiming initial registration")
+            head_sha = _git(root, "rev-parse", "HEAD")
+
+            rows = audit(root, head_sha, base_sha)
+            summary = summarize(rows)
+            self.assertEqual(len(rows), 1)
+            self.assertFalse(rows[0]["initial_registration_eligible"])
+            violations = ratchet_violations(summary, {"manifests": {}}, set(), {})
+            self.assertEqual(violations, ["NEW_FINDINGS:AID-2027-9998:NO_TRACE"])
+
+
 if __name__ == "__main__":
     unittest.main()
