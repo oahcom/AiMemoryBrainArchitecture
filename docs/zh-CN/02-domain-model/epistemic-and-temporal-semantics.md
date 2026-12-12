@@ -45,7 +45,7 @@ document_metadata:
 - 文档 ID：DOMAIN-EPISTEMIC-TEMPORAL-001
 - 版本：1.0
 - 源规范：[规范性原文](../../../02-domain-model/epistemic-and-temporal-semantics.md)（双语源版本权威源；在 Owner 审批前 GOV-DOC-002 canonical_status 保持 Non-Canonical）
-- 源版本： fdadd1d4e2bda61bbcbd922e6c001ed71d04fec0
+- 源版本： 6fddf4685739b5c1fad97b14ad02896e31042fce
 - 对应英文：[Epistemic and Temporal Semantics](../../en/02-domain-model/epistemic-and-temporal-semantics.md)
 - 状态：核心概念区分为 DECIDED；`COG-20261209-01`（Issue `#3197`，待审批及独立运行时验证）
 - Owner：Memory Domain Model（MB-01；Owner B）
@@ -96,7 +96,7 @@ stateDiagram-v2
 
 1. **追加式不可变性：** `Retracted` 状态转换及其底层 `ClaimRevision` MUST NOT 就地修改、覆写或删除。
 2. **显式 `ReinstatementLink`：** 恢复 MUST 仅通过追加指向不可变撤回记录的 `ReinstatementLink` 表示（自 `t3` 起续立命题效力时关联新的后继 `Claim` / `ClaimRevision`），绝不修改或删除原始撤回记录。
-3. **强制关系类型：** 每条 `ReinstatementLink` MUST 携带 `SUPERSEDES_RETRACTION` 关系。
+3. **强制关系类型：** 每条 `ReinstatementLink` MUST 携带已在 `02-domain-model/relationships-and-provenance.md` §2.1 登记的核心内核 SemVer 关系 `aimba.core.rel/supersedes_retraction`（`semver: 1.0.0`，不可变身份四元组 `("aimba.core.rel", "aimba.core.rel", "aimba.core.rel/supersedes_retraction", "1.0.0")`）。简短符号标签 `SUPERSEDES_RETRACTION` 仅为非权威简写；写入路径中裸用无版本 `SUPERSEDES_RETRACTION` MUST 依 `GATE-DOM-02` 执行 fail-closed 拒绝。
 4. **权威单调性：** 签发恢复的 Actor 或治理决策权威级别在治理授权等级序下 MUST `>=` 原始撤回权威级别；更低、未知或不可比较权威级别的恢复尝试 MUST 执行 fail-closed 拒绝。
 5. **禁止自动复活 `FactOutcome::Revoked`：** 依据 `OWNER-DECISION-FACT-RETRACTION-001`，追加 `ReinstatementLink` MUST NOT 自动复活任何后继 `FactRevision` 为 `FactOutcome::Revoked` 的 `Fact`；重新确立 Fact 需要独立授权的 `Resolution` 与 `Attestation`。
 6. **禁止 `[t2, t3)` 时间泄漏：** 若在 `t2` 撤回并在 `t3`（`t3 >= t2`）恢复，`[t2, t3)` MUST NOT 被视为有效或追溯恢复；`[t2, t3)` 内的双时态与 as-of 查询 MUST 观察到已撤回状态。
@@ -207,7 +207,7 @@ stateDiagram-v2
 
 - **GATE-EPI-01 — Schema 与字段归属：** 拒绝 `EvidenceAssessment.role`，拒绝 `HIGH | MODERATE | LOW | INSUFFICIENT` 之外的非 GRADE `strength_tier`，并强制 `EvidenceLink.role` 为唯一证据角色字段。
 - **GATE-EPI-02 — 时间代数：** 确定性性质/边界测试覆盖四端点 `TimeValue` 顺序、退化 `[t, t)` 拒绝、时区模式一致性、`±14h` `FLOATING_UNKNOWN` 边界（拒绝 UTC/单点强制转换）、未知边界及 `evaluate_temporal_overlap` 全部四种结果。
-- **GATE-EPI-03 — 追加式事件与校准语义：** 重放测试证明撤回不可变、幂等重试去重（及冲突载荷 `operation_id` 的 fail-closed 拒绝）、`ReinstatementLink` 强制 `SUPERSEDES_RETRACTION`、权威单调性（`>=`）、不自动复活 `FactOutcome::Revoked`（`OWNER-DECISION-FACT-RETRACTION-001`）、无 `[t2, t3)` 时间泄漏，以及 `calibration_status != CALIBRATED` 时 `calibrated_probability == null`（仅在 `CALIBRATED` 时为 `[0, 1]` 内有限实数）。
+- **GATE-EPI-03 — 追加式事件与校准语义：** 重放测试证明撤回不可变、幂等重试去重（及冲突载荷 `operation_id` 的 fail-closed 拒绝）、`ReinstatementLink` 强制携带已登记核心内核关系 `aimba.core.rel/supersedes_retraction`（`1.0.0`，符号标签 `SUPERSEDES_RETRACTION`，裸用无版本标识符写入依 `GATE-DOM-02` fail-closed 拒绝）、权威单调性（`>=`）、不自动复活 `FactOutcome::Revoked`（`OWNER-DECISION-FACT-RETRACTION-001`）、无 `[t2, t3)` 时间泄漏，以及 `calibration_status != CALIBRATED` 时 `calibrated_probability == null`（仅在 `CALIBRATED` 时为 `[0, 1]` 内有限实数）。
 
 ## 12. 开放决策与接口
 

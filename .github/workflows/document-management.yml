@@ -40,6 +40,9 @@ jobs:
       - name: Self-check the gate
         run: python3 scripts/test_check_document_management.py
 
+      - name: Run DM-14 metadata-repair unit tests
+        run: python3 -m unittest tests/test_dm14_metadata_repair.py
+
       - name: Run v65 isolation and fail-closed unit tests
         run: PYTHONPATH=scripts/governance/merge_group python3 -m unittest scripts/governance/merge_group/test_v65_isolation_and_v14.py scripts/governance/merge_group/test_v65_fail_closed_and_dm14.py
       - name: Self-test work-item uniqueness gate
