@@ -30,12 +30,21 @@ from datetime import datetime, timezone
 from enum import Enum
 from pathlib import Path
 from typing import Any, Mapping, Sequence
-from issue_closure_reconcile import (
-    compute_since_timestamp,
-    filter_fixture_closed_issues,
-    list_closed_issues_paginated,
-    lookup_fixture_issue,
-)
+
+try:
+    from scripts.ci.issue_closure_reconcile import (
+        compute_since_timestamp,
+        filter_fixture_closed_issues,
+        list_closed_issues_paginated,
+        lookup_fixture_issue,
+    )
+except ImportError:
+    from issue_closure_reconcile import (
+        compute_since_timestamp,
+        filter_fixture_closed_issues,
+        list_closed_issues_paginated,
+        lookup_fixture_issue,
+    )
 
 
 try:

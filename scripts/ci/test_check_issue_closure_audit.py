@@ -15,22 +15,25 @@ from unittest.mock import patch
 
 import yaml
 
-from check_issue_closure_audit import (
-    MAX_ISSUE_LIST_PAGES,
-    PER_PAGE,
-    AuditState,
-    FixtureClient,
-    GitHubClient,
-    PermanentAuditError,
-    RetryableAuditError,
-    StaleGenerationError,
-    _event_generation,
-    _next_page_url,
-    _parse_link_header,
-    _validate_repo,
-    audit_issue,
-    main,
-)
+try:
+    from scripts.ci import check_issue_closure_audit as _audit_mod
+except ImportError:
+    import check_issue_closure_audit as _audit_mod
+
+MAX_ISSUE_LIST_PAGES = _audit_mod.MAX_ISSUE_LIST_PAGES
+PER_PAGE = _audit_mod.PER_PAGE
+AuditState = _audit_mod.AuditState
+FixtureClient = _audit_mod.FixtureClient
+GitHubClient = _audit_mod.GitHubClient
+PermanentAuditError = _audit_mod.PermanentAuditError
+RetryableAuditError = _audit_mod.RetryableAuditError
+StaleGenerationError = _audit_mod.StaleGenerationError
+_event_generation = _audit_mod._event_generation
+_next_page_url = _audit_mod._next_page_url
+_parse_link_header = _audit_mod._parse_link_header
+_validate_repo = _audit_mod._validate_repo
+audit_issue = _audit_mod.audit_issue
+main = _audit_mod.main
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -648,7 +651,7 @@ class TimelinePaginationTestCase(unittest.TestCase):
 class HttpClientContractTestCase(unittest.TestCase):
     def test_request_object_is_explicitly_get_only(self):
         client = GitHubClient(token="test-token")
-        with patch("check_issue_closure_audit.urllib.request.urlopen") as urlopen:
+        with patch.object(_audit_mod.urllib.request, "urlopen") as urlopen:
             urlopen.return_value.__enter__.return_value.read.return_value = b"{}"
             urlopen.return_value.__enter__.return_value.headers.get.return_value = None
             client._request("https://api.github.com/example")
@@ -660,16 +663,18 @@ class HttpClientContractTestCase(unittest.TestCase):
         client = GitHubClient(token="test-token")
         incomplete = http.client.IncompleteRead(b"partial response", 100)
 
-        with patch(
-            "check_issue_closure_audit.urllib.request.urlopen",
+        with patch.object(
+            _audit_mod.urllib.request,
+            "urlopen",
             side_effect=incomplete,
         ):
             result = audit_issue(client, "owner/repo", 42)
 
         self.assertEqual(result.state, AuditState.AUDIT_RETRYABLE_FAILURE)
 
-        with patch(
-            "check_issue_closure_audit.urllib.request.urlopen",
+        with patch.object(
+            _audit_mod.urllib.request,
+            "urlopen",
             side_effect=http.client.IncompleteRead(b"partial response", 100),
         ):
             self.assertEqual(
@@ -686,8 +691,9 @@ class HttpClientContractTestCase(unittest.TestCase):
             {},
             None,
         )
-        with patch(
-            "check_issue_closure_audit.urllib.request.urlopen",
+        with patch.object(
+            _audit_mod.urllib.request,
+            "urlopen",
             side_effect=error,
         ):
             with self.assertRaises(RetryableAuditError):
@@ -702,8 +708,9 @@ class HttpClientContractTestCase(unittest.TestCase):
             {},
             None,
         )
-        with patch(
-            "check_issue_closure_audit.urllib.request.urlopen",
+        with patch.object(
+            _audit_mod.urllib.request,
+            "urlopen",
             side_effect=error,
         ):
             with self.assertRaises(RetryableAuditError):
@@ -718,8 +725,9 @@ class HttpClientContractTestCase(unittest.TestCase):
             {},
             None,
         )
-        with patch(
-            "check_issue_closure_audit.urllib.request.urlopen",
+        with patch.object(
+            _audit_mod.urllib.request,
+            "urlopen",
             side_effect=error,
         ):
             with self.assertRaises(PermanentAuditError):
@@ -734,8 +742,9 @@ class HttpClientContractTestCase(unittest.TestCase):
             {},
             None,
         )
-        with patch(
-            "check_issue_closure_audit.urllib.request.urlopen",
+        with patch.object(
+            _audit_mod.urllib.request,
+            "urlopen",
             side_effect=error,
         ):
             with self.assertRaises(RetryableAuditError):
@@ -884,6 +893,16 @@ class WorkflowContractTestCase(unittest.TestCase):
         for relative_path in paths:
             with self.subTest(path=relative_path):
                 self.assertTrue((ROOT / relative_path).is_file())
+
+    def test_package_qualified_import_from_repo_root(self):
+        proc = subprocess.run(
+            [sys.executable, "-c", "import scripts.ci.check_issue_closure_audit"],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(proc.returncode, 0, msg=proc.stderr)
 
 
 
