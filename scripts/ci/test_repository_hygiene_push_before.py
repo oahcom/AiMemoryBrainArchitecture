@@ -197,6 +197,47 @@ class RepositoryHygienePushBeforeTests(unittest.TestCase):
             self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
             self.assertEqual(outputs.get("before_sha"), "")
 
+    def test_orphan_history_merge_base_failure_fails_closed_exit_2(self) -> None:
+        step = self._load_push_before_step()
+        with tempfile.TemporaryDirectory() as td:
+            tmpdir = Path(td)
+            self._init_repo_with_main_and_staging(tmpdir)
+
+            def git(*args: str) -> str:
+                proc = subprocess.run(
+                    ["git", *args],
+                    cwd=tmpdir,
+                    capture_output=True,
+                    text=True,
+                    check=True,
+                )
+                return proc.stdout.strip()
+
+            git("checkout", "--orphan", "release-staging/orphan-2026-12-12")
+            git("rm", "-rf", ".")
+            (tmpdir / "orphan.txt").write_text("orphan\n", encoding="utf-8")
+            git("add", "orphan.txt")
+            git("commit", "-m", "orphan commit with no common ancestor")
+            orphan_head = git("rev-parse", "HEAD")
+
+            proc, outputs = self._run_push_before_step(
+                tmpdir,
+                step["run"],
+                {
+                    "GITHUB_EVENT_NAME": "push",
+                    "EVENT_BEFORE": "4" * 40,
+                    "EVENT_FORCED": "true",
+                    "REF_NAME": "release-staging/orphan-2026-12-12",
+                    "HEAD_SHA": orphan_head,
+                },
+            )
+            self.assertEqual(proc.returncode, 2, proc.stdout + proc.stderr)
+            self.assertIn(
+                "failed to resolve authoritative merge-base against origin/main",
+                proc.stdout + proc.stderr,
+            )
+            self.assertEqual(outputs, {})
+
 
 if __name__ == "__main__":
     unittest.main()
