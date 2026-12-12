@@ -32,7 +32,7 @@ from scripts.ci.fast_track.receipt_signer import (
 
 ACK_VERDICT_SCHEMA_VERSION = "fast_track_ack_verdict.v1"
 
-REQUIRED_CI_CHECKS: tuple[str, ...] = (
+DEFAULT_REQUIRED_CI_CHECKS: tuple[str, ...] = (
     "rust-workspace-test",
     "BMCP conformance suite (hard gate)",
     "GOV-DOC-001 structural checks",
@@ -42,6 +42,54 @@ REQUIRED_CI_CHECKS: tuple[str, ...] = (
     "Session Evidence",
     "enforce-release-base",
 )
+
+FAST_TRACK_EXTRA_CI_CHECKS: tuple[str, ...] = (
+    "Session Evidence",
+    "enforce-release-base",
+)
+
+MAIN_REQUIRED_CONTEXTS_CONFIG = (
+    Path(__file__).resolve().parents[1] / "config" / "main-required-contexts.json"
+)
+
+
+def load_required_ci_checks(config_path: Path | None = None) -> tuple[str, ...]:
+    """Load active required CI checks from main-required-contexts.json with fallback."""
+    target = config_path or MAIN_REQUIRED_CONTEXTS_CONFIG
+    try:
+        payload = json.loads(target.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError):
+        return DEFAULT_REQUIRED_CI_CHECKS
+
+    if not isinstance(payload, Mapping):
+        return DEFAULT_REQUIRED_CI_CHECKS
+
+    inventories = payload.get("inventories")
+    if not isinstance(inventories, list) or not inventories:
+        return DEFAULT_REQUIRED_CI_CHECKS
+
+    active = next(
+        (
+            inv
+            for inv in reversed(inventories)
+            if isinstance(inv, Mapping) and inv.get("effective_until") is None
+        ),
+        inventories[-1] if isinstance(inventories[-1], Mapping) else None,
+    )
+    if not isinstance(active, Mapping):
+        return DEFAULT_REQUIRED_CI_CHECKS
+
+    raw_contexts = active.get("contexts")
+    if not isinstance(raw_contexts, list) or not raw_contexts:
+        return DEFAULT_REQUIRED_CI_CHECKS
+    if not all(isinstance(ctx, str) and ctx.strip() for ctx in raw_contexts):
+        return DEFAULT_REQUIRED_CI_CHECKS
+
+    merged = list(dict.fromkeys([*(ctx.strip() for ctx in raw_contexts), *FAST_TRACK_EXTRA_CI_CHECKS]))
+    return tuple(merged)
+
+
+REQUIRED_CI_CHECKS: tuple[str, ...] = load_required_ci_checks()
 
 BLOCKING_LABELS: frozenset[str] = frozenset(
     {
@@ -366,8 +414,12 @@ def validate_ack_verdict(verdict: Mapping[str, Any]) -> str:
     return head_sha.lower()
 
 
-def validate_required_ci_checks(check_runs: Sequence[Mapping[str, Any]]) -> None:
-    """Enforce Fail-Closed COMPLETED + SUCCESS for all 8 required CI checks."""
+def validate_required_ci_checks(
+    check_runs: Sequence[Mapping[str, Any]],
+    required_checks: Sequence[str] | None = None,
+) -> None:
+    """Enforce Fail-Closed COMPLETED + SUCCESS for all required CI checks."""
+    expected_checks = REQUIRED_CI_CHECKS if required_checks is None else tuple(required_checks)
     latest_by_name: dict[str, Mapping[str, Any]] = {}
     for run in check_runs:
         if not isinstance(run, Mapping):
@@ -386,7 +438,7 @@ def validate_required_ci_checks(check_runs: Sequence[Mapping[str, Any]]) -> None
 
     missing: list[str] = []
     failed: list[str] = []
-    for required_name in REQUIRED_CI_CHECKS:
+    for required_name in expected_checks:
         run = latest_by_name.get(required_name)
         if run is None:
             missing.append(required_name)

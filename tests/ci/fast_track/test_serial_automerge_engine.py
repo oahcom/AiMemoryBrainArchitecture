@@ -17,9 +17,11 @@ from scripts.ci.fast_track.serial_automerge_engine import (
     ACK_VERDICT_SCHEMA_VERSION,
     AutomergeError,
     CasShaMismatchError,
+    DEFAULT_REQUIRED_CI_CHECKS,
     GitHubRestTransport,
     REQUIRED_CI_CHECKS,
     execute_serial_automerge,
+    load_required_ci_checks,
     main,
 )
 
@@ -504,6 +506,50 @@ class SerialAutomergeEngineTest(unittest.TestCase):
         self.assertEqual(ctx.exception.code, "BLOCKING_LABEL_PRESENT")
         self.assertEqual(len(transport.merge_calls), 0)
         self.assertEqual(len(transport.persisted_refs), 0)
+
+    def test_load_required_ci_checks_reads_active_inventory_and_falls_back(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            cfg = Path(td) / "main-required-contexts.json"
+            cfg.write_text(
+                json.dumps(
+                    {
+                        "schema_version": "1",
+                        "inventories": [
+                            {
+                                "effective_from": "2026-12-01T00:00:00Z",
+                                "effective_until": "2026-12-12T00:00:00Z",
+                                "contexts": ["old-check"],
+                            },
+                            {
+                                "effective_from": "2026-12-12T00:00:00Z",
+                                "effective_until": None,
+                                "contexts": ["ci-rust-arch", "ci-docs-protocol-hygiene"],
+                            },
+                        ],
+                    }
+                ),
+                encoding="utf-8",
+            )
+            loaded = load_required_ci_checks(cfg)
+            self.assertEqual(
+                loaded,
+                (
+                    "ci-rust-arch",
+                    "ci-docs-protocol-hygiene",
+                    "Session Evidence",
+                    "enforce-release-base",
+                ),
+            )
+
+            # Missing or malformed config falls back safely to DEFAULT_REQUIRED_CI_CHECKS.
+            self.assertEqual(
+                load_required_ci_checks(Path(td) / "missing.json"),
+                DEFAULT_REQUIRED_CI_CHECKS,
+            )
+            cfg.write_text("{not-json", encoding="utf-8")
+            self.assertEqual(load_required_ci_checks(cfg), DEFAULT_REQUIRED_CI_CHECKS)
+            cfg.write_text(json.dumps({"inventories": []}), encoding="utf-8")
+            self.assertEqual(load_required_ci_checks(cfg), DEFAULT_REQUIRED_CI_CHECKS)
 
 
 if __name__ == "__main__":

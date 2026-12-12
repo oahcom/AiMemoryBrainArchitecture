@@ -36,8 +36,10 @@ class FakeGitHubAPI:
         self.fail_patch = fail_patch
         self.check_run_found = check_run_found
         self.patched_summary = None
+        self.find_calls = []
 
     def find_current_check_run(self, head_sha, run_id, run_attempt, check_name):
+        self.find_calls.append((head_sha, run_id, run_attempt, check_name))
         if not self.check_run_found:
             raise binding.BindingError("current Check Run not found")
         return 12345, self.summary
@@ -1198,6 +1200,49 @@ class MainExitCodeTests(unittest.TestCase):
         self.assertEqual(rc, 3)
         self.assertIn("PR body changed", stderr)
         self.assertNotIn("GOV_DOC_001_INPUT_BOUND", stdout)
+
+    def test_check_run_name_env_override_and_default_compatibility(self):
+        with patch.dict(os.environ, {}, clear=True):
+            self.assertEqual(binding.resolve_check_run_name(), binding.CHECK_RUN_NAME)
+        with patch.dict(os.environ, {"CHECK_RUN_NAME": "   "}, clear=True):
+            self.assertEqual(binding.resolve_check_run_name(), binding.CHECK_RUN_NAME)
+        with patch.dict(os.environ, {"CHECK_RUN_NAME": "ci-docs-protocol-hygiene"}, clear=True):
+            self.assertEqual(binding.resolve_check_run_name(), "ci-docs-protocol-hygiene")
+
+        with tempfile.TemporaryDirectory() as tempdir:
+            env = {
+                "RUNNER_TEMP": tempdir,
+                "GITHUB_EVENT_NAME": "pull_request",
+                "PR_NUMBER": "1728",
+                "PR_BODY": self.BODY,
+                "HEAD_SHA": self.SHA,
+                "CHECK_RUN_NAME": "ci-docs-protocol-hygiene",
+            }
+            with patch.dict(os.environ, env, clear=True):
+                rc = binding.capture()
+            self.assertEqual(rc, 0)
+            snapshot = json.loads(
+                (Path(tempdir) / "gov-doc-001-input.json").read_text(encoding="utf-8")
+            )
+            self.assertEqual(snapshot["check_run_name"], "ci-docs-protocol-hygiene")
+
+            finalize_env = {
+                "RUNNER_TEMP": tempdir,
+                "GITHUB_EVENT_NAME": "pull_request",
+                "GITHUB_RUN_ID": "987654",
+                "GITHUB_RUN_ATTEMPT": "1",
+                "CHECK_RUN_NAME": "ci-docs-protocol-hygiene",
+            }
+            api = FakeGitHubAPI(live_body=self.BODY)
+            with patch.dict(os.environ, finalize_env, clear=True):
+                rc = binding.finalize(api)
+            self.assertEqual(rc, 0)
+            self.assertEqual(api.find_calls[-1][3], "ci-docs-protocol-hygiene")
+
+            # Mismatched CHECK_RUN_NAME must still fail closed.
+            with patch.dict(os.environ, {**finalize_env, "CHECK_RUN_NAME": "other-job"}, clear=True):
+                with self.assertRaises(binding.BindingError):
+                    binding.finalize(api)
 
 
 if __name__ == "__main__":

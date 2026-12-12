@@ -1,0 +1,836 @@
+name: CI Docs, Protocol & Hygiene
+
+on:
+  pull_request:
+    branches: [main, "release/*"]
+    types: [opened, synchronize, reopened, edited, ready_for_review]
+  merge_group:
+    types: [checks_requested]
+  push:
+    branches: [main, "release/*", "release-staging/*"]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || format('{0}-{1}', github.event_name, github.ref) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+  pull-requests: read
+  checks: write
+  actions: read
+  issues: read
+
+jobs:
+  ci-docs-protocol-hygiene:
+    name: ci-docs-protocol-hygiene
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Resolve effective push/dispatch before SHA
+        id: push_before
+        shell: bash
+        env:
+          GITHUB_EVENT_NAME: ${{ github.event_name }}
+          EVENT_BEFORE: ${{ github.event.before || '' }}
+        run: |
+          set -euo pipefail
+          BEFORE_SHA="$EVENT_BEFORE"
+          ZERO_SHA="0000000000000000000000000000000000000000"
+          if { [ "$GITHUB_EVENT_NAME" = "push" ] && [ "$BEFORE_SHA" = "$ZERO_SHA" ]; } || [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+            git rev-parse --verify origin/main >/dev/null 2>&1 || git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
+            BEFORE_SHA="$(git merge-base HEAD origin/main)" || {
+              echo "::error::INCOMPLETE: failed to resolve authoritative merge-base against origin/main" >&2
+              exit 2
+            }
+            test -n "$BEFORE_SHA" || {
+              echo "::error::INCOMPLETE: empty merge-base against origin/main" >&2
+              exit 2
+            }
+          fi
+          echo "before_sha=${BEFORE_SHA}" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Python
+        id: setup_python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install repository pinned Python test and parser dependencies
+        id: python_deps
+        run: python -m pip install --quiet --disable-pip-version-check PyYAML==6.0.2 pytest==8.3.5 "jsonschema>=4.23,<5"
+
+      - name: Set up Node.js for BMCP conformance
+        id: setup_node
+        if: github.event_name != 'pull_request' || github.event.action != 'edited'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Resolve current PR context
+        id: pr_context
+        if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha }}
+        run: python3 scripts/ci/pr_context.py --github-env
+
+      - name: Segment 1 - GOV-DOC-001
+        id: seg_gov_doc_001
+        if: always() && !cancelled() && steps.python_deps.outcome == 'success'
+        continue-on-error: true
+        shell: bash
+        env:
+          CHECK_RUN_NAME: ci-docs-protocol-hygiene
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_RUN_ID: ${{ github.run_id }}
+          GITHUB_RUN_ATTEMPT: ${{ github.run_attempt }}
+          GITHUB_EVENT_NAME: ${{ github.event_name }}
+          MERGE_GROUP_BASE_SHA: ${{ github.event.merge_group.base_sha }}
+          MERGE_GROUP_HEAD_SHA: ${{ github.event.merge_group.head_sha }}
+          MERGE_GROUP_BASE_REF: ${{ github.event.merge_group.base_ref }}
+          MERGE_GROUP_HEAD_REF: ${{ github.event.merge_group.head_ref }}
+        run: |
+          set -uo pipefail
+          failed=()
+          run_check() {
+            local label="$1"
+            shift
+            echo "::group::GOV-DOC-001: ${label}"
+            if ! "$@"; then
+              failed+=("$label")
+            fi
+            echo "::endgroup::"
+          }
+          run_check "test_check_bilingual_docs" python3 scripts/test_check_bilingual_docs.py
+          run_check "test_outside_root" bash -euo pipefail -c 'cd scripts && python3 -m unittest test_check_bilingual_docs_outside_root'
+          run_check "test_mirror_exception" python3 -m unittest scripts.test_check_bilingual_docs_mirror_exception
+          run_check "test_bilingual_v65_helpers" python3 -m unittest scripts.test_bilingual_v65_helpers
+          run_check "test_gate_normative_roots" python3 -m unittest scripts.governance.evidence.test_gate_normative_roots
+          run_check "test_owner_namespace_refs" bash -euo pipefail -c 'cd tests && python3 -m unittest -v test_check_owner_namespace_references.py'
+          run_check "test_ac3_fail_closed_fixtures" bash -euo pipefail -c 'cd tests && python3 -m unittest -v test_ac3_fail_closed_fixtures.py'
+          run_check "check_owner_namespace_refs" python3 scripts/check_owner_namespace_references.py --check --require-group-closure
+          run_check "test_gov_op_traceability" bash -euo pipefail -c 'cd tests && python3 -m unittest -v test_check_governance_operation_traceability.py'
+          run_check "check_gov_op_traceability" python3 scripts/check_governance_operation_traceability.py --check --require-group-closure
+          run_check "test_pr_context" python3 scripts/ci/test_pr_context.py
+
+          if [ "$GITHUB_EVENT_NAME" = "pull_request" ] || [ "$GITHUB_EVENT_NAME" = "merge_group" ]; then
+            run_check "bind_gov_doc_001_capture" python3 scripts/ci/bind_gov_doc_001_input.py capture
+          fi
+
+          if [ "$GITHUB_EVENT_NAME" = "merge_group" ]; then
+            run_check "check_bilingual_docs_merge_group" bash -euo pipefail -c '
+              if [ ! -f scripts/governance/merge_group/candidate.py ]; then
+                echo "::error::QUEUE_MEMBERSHIP_INCOMPLETE: trusted checkout lacks candidate.py"
+                exit 2
+              fi
+              python3 scripts/governance/merge_group/candidate.py \
+                --output "$RUNNER_TEMP/merge-group-members.json" \
+                --exec "python3 scripts/check_bilingual_docs.py"
+            '
+          else
+            run_check "check_bilingual_docs" python3 scripts/check_bilingual_docs.py
+          fi
+
+          if [ "$GITHUB_EVENT_NAME" = "pull_request" ] || [ "$GITHUB_EVENT_NAME" = "merge_group" ]; then
+            run_check "bind_gov_doc_001_finalize" python3 scripts/ci/bind_gov_doc_001_input.py finalize
+          fi
+
+          if [ "${#failed[@]}" -gt 0 ]; then
+            echo "::error::Segment GOV-DOC-001 failed (${#failed[@]} sub-check(s)): ${failed[*]}"
+            exit 1
+          fi
+
+      - name: Segment 2 - BMCP conformance
+        id: seg_bmcp_conformance
+        if: always() && !cancelled() && steps.setup_python.outcome == 'success' && steps.setup_node.outcome == 'success' && (github.event_name != 'pull_request' || github.event.action != 'edited')
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -uo pipefail
+          failed=()
+          venv="${RUNNER_TEMP:-/tmp}/bmcp-conformance-venv"
+          req="08-bmcp-protocol/tests/conformance/provider_outcome/requirements.txt"
+          if python3 -m venv --clear "$venv" \
+             && "$venv/bin/python" -m pip install --quiet --disable-pip-version-check -r "$req"; then
+            export PATH="$venv/bin:$PATH"
+            echo "using bmcp venv at $venv"
+          else
+            echo "::warning::pinned dependency install failed; falling back to the system interpreter"
+            if ! python3 -c "import importlib.util as u, sys; m = [x for x in ('jsonschema', 'rfc8785', 'cryptography') if u.find_spec(x) is None]; sys.exit('system interpreter is missing: ' + ', '.join(m)) if m else print('system interpreter already satisfies the pinned imports')"; then
+              failed+=("bmcp_python_deps")
+            fi
+          fi
+
+          if ! (
+            set -euo pipefail
+            command -v node >/dev/null || { echo "::error::node is not installed on this runner"; exit 1; }
+            command -v npm >/dev/null || { echo "::error::npm is not installed on this runner"; exit 1; }
+            cd 08-bmcp-protocol/tests/conformance
+            if node -e "require.resolve('canonicalize')" >/dev/null 2>&1; then
+              echo "canonicalize already resolvable; skipping npm ci"
+            else
+              npm ci --no-audit --no-fund
+            fi
+          ); then
+            failed+=("bmcp_node_deps")
+          fi
+
+          run_check() {
+            local label="$1"
+            shift
+            echo "::group::BMCP conformance: ${label}"
+            if ! "$@"; then
+              failed+=("$label")
+            fi
+            echo "::endgroup::"
+          }
+          run_check "check_protocol_index" python3 08-bmcp-protocol/scripts/check_protocol_index.py
+          run_check "check_version_release_policy" python3 08-bmcp-protocol/scripts/check_version_release_policy.py
+          run_check "test_version_release_policy_script" python3 08-bmcp-protocol/tests/test_version_release_policy.py
+          run_check "conformance_suite" python3 -m unittest discover -s 08-bmcp-protocol/tests/conformance
+          run_check "test_version_release_policy_unittest" python3 -m unittest 08-bmcp-protocol/tests/test_version_release_policy.py
+
+          if [ "${#failed[@]}" -gt 0 ]; then
+            echo "::error::Segment BMCP conformance failed (${#failed[@]} sub-check(s)): ${failed[*]}"
+            exit 1
+          fi
+
+      - name: Segment 3 - Test reachability
+        id: seg_test_reachability
+        if: always() && !cancelled() && steps.python_deps.outcome == 'success' && (github.event_name != 'pull_request' || github.event.action != 'edited')
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -uo pipefail
+          failed=()
+          run_check() {
+            local label="$1"
+            shift
+            echo "::group::Test reachability: ${label}"
+            if ! "$@"; then
+              failed+=("$label")
+            fi
+            echo "::endgroup::"
+          }
+          run_check "check_test_reachability" python3 scripts/ci/check_test_reachability.py
+          run_check "test_claim_issue" python3 -m unittest scripts/ci/test_claim_issue.py -v
+          run_check "test_release_approval" python3 -m unittest scripts/ci/test_release_approval.py -v
+          if [ "${#failed[@]}" -gt 0 ]; then
+            echo "::error::Segment Test reachability failed (${#failed[@]} sub-check(s)): ${failed[*]}"
+            exit 1
+          fi
+
+      - name: Segment 4 - Repository hygiene
+        id: seg_repository_hygiene
+        if: always() && !cancelled() && steps.python_deps.outcome == 'success'
+        continue-on-error: true
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_EVENT_NAME: ${{ github.event_name }}
+          PR_ACTION: ${{ github.event.action || '' }}
+          PR_BASE_SHA: ${{ github.event.merge_group.base_sha || github.event.pull_request.base.sha || steps.push_before.outputs.before_sha }}
+          PR_HEAD_SHA: ${{ github.event.merge_group.head_sha || github.event.pull_request.head.sha || github.sha }}
+          BASELINE_REF: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || steps.push_before.outputs.before_sha }}
+          GITHUB_EVENT_BEFORE: ${{ steps.push_before.outputs.before_sha }}
+          GITHUB_EVENT_MERGE_GROUP_BASE_SHA: ${{ github.event.merge_group.base_sha || '' }}
+          MERGE_GROUP_BASE_SHA: ${{ github.event.merge_group.base_sha }}
+          MERGE_GROUP_HEAD_SHA: ${{ github.event.merge_group.head_sha }}
+          MERGE_GROUP_BASE_REF: ${{ github.event.merge_group.base_ref }}
+          MERGE_GROUP_HEAD_REF: ${{ github.event.merge_group.head_ref }}
+        run: |
+          set -uo pipefail
+          failed=()
+          run_check() {
+            local label="$1"
+            shift
+            echo "::group::Repository hygiene: ${label}"
+            if ! "$@"; then
+              failed+=("$label")
+            fi
+            echo "::endgroup::"
+          }
+
+          run_pr_body_checks() {
+            run_check "test_check_pr_body_path_claims" python3 scripts/ci/test_check_pr_body_path_claims.py
+            run_check "test_precheck_pr_body" python3 -m scripts.ci.test_precheck_pr_body
+            if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
+              run_check "check_pr_body_path_claims_live" bash -euo pipefail -c '
+                live_env="$(mktemp)"
+                trap "rm -f \"$live_env\"" EXIT
+                GITHUB_ENV="$live_env" python3 scripts/ci/pr_context.py --github-env --live-pr
+                python3 - "$live_env" <<'\''PY'\''
+                import os, subprocess, sys
+                env = os.environ.copy()
+                lines = open(sys.argv[1], encoding="utf-8").read().splitlines()
+                i = 0
+                while i < len(lines):
+                    line = lines[i]
+                    if "<<" in line:
+                        key, delim = line.split("<<", 1)
+                        i += 1
+                        buf = []
+                        while i < len(lines) and lines[i] != delim:
+                            buf.append(lines[i])
+                            i += 1
+                        env[key] = "\n".join(buf)
+                    elif "=" in line:
+                        key, val = line.split("=", 1)
+                        env[key] = val
+                    i += 1
+                raise SystemExit(subprocess.call(["python3", "scripts/ci/check_pr_body_path_claims.py"], env=env))
+                PY
+              '
+            elif [ "$GITHUB_EVENT_NAME" = "merge_group" ]; then
+              run_check "check_pr_body_path_claims_merge_group" bash -euo pipefail -c '
+                test -f scripts/governance/merge_group/candidate.py || { echo "::error::Missing scripts/governance/merge_group/candidate.py"; exit 2; }
+                python3 scripts/governance/merge_group/candidate.py \
+                  --output "$RUNNER_TEMP/merge-group-members.json" \
+                  --exec "python3 scripts/ci/check_pr_body_path_claims.py"
+              '
+            else
+              echo "SKIPPED(no-pull-request-body): ${GITHUB_EVENT_NAME} event"
+            fi
+          }
+
+          if [ "$GITHUB_EVENT_NAME" = "pull_request" ] && [ "$PR_ACTION" = "edited" ]; then
+            run_pr_body_checks
+            echo "PR body/title edit only (head commit unchanged): Repository hygiene ran PR body validation and skipped unchanged-tree scans." >> "$GITHUB_STEP_SUMMARY"
+            if [ "${#failed[@]}" -gt 0 ]; then
+              echo "::error::Segment Repository hygiene (edited PR body checks) failed (${#failed[@]} sub-check(s)): ${failed[*]}"
+              exit 1
+            fi
+            exit 0
+          fi
+
+          run_check "test_check_repository_hygiene" python3 scripts/test_check_repository_hygiene.py
+          run_check "test_hygiene_schema_rules" python3 scripts/ci/test_hygiene_schema_rules.py
+          run_check "check_repository_hygiene" python3 scripts/ci/check_repository_hygiene.py --base "$PR_BASE_SHA" --head "$PR_HEAD_SHA"
+          run_pr_body_checks
+          run_check "test_check_manifest_parse" bash -euo pipefail -c 'cd scripts/ci && python3 -m unittest test_check_manifest_parse'
+          run_check "check_manifest_parse" python3 scripts/ci/check_manifest_parse.py
+
+          run_check "manifest_blob_pin_baseline_and_negative" bash -euo pipefail -c '
+            BASE_SHA="$(python3 scripts/ci/resolve_manifest_blob_pin_base.py)"
+            set +e
+            python3 scripts/ci/check_manifest_blob_pins.py --commit "$BASE_SHA" --allow-missing-ledger --allow-missing-reference-mode --allow-legacy-prompt-pairs
+            base_status=$?
+            python3 scripts/ci/assert_manifest_blob_pin_negative.py --commit 9a2063ae1fa5d905b3817cd4eddba065a06daa73
+            negative_status=$?
+            python3 scripts/ci/check_manifest_blob_pins.py --commit "$GITHUB_SHA" --diff-base "$BASE_SHA"
+            candidate_status=$?
+            set -e
+            [ "$base_status" -gt 1 ] && echo "::warning::Base manifest blob-pin measurement incomplete (ref=$BASE_SHA, exit=$base_status)"
+            if [ "$negative_status" -gt 1 ] || [ "$candidate_status" -gt 1 ]; then exit 2; fi
+            if [ "$negative_status" -ne 0 ]; then exit 1; fi
+          '
+          run_check "ratchet_manifest_blob_pins" bash -euo pipefail -c '
+            test -n "$BASELINE_REF" || exit 2
+            git cat-file -e "${BASELINE_REF}^{commit}" 2>/dev/null || git fetch --no-tags origin "$BASELINE_REF"
+            python3 scripts/ci/gate_ratchet.py --baseline-id manifest-blob-pins --baseline scripts/ci/baselines/manifest-blob-pins.txt --baseline-ref "$BASELINE_REF" --format schema --command "python3 scripts/ci/filter_manifest_blob_pin_diagnostics.py --scope blob -- python3 scripts/ci/check_manifest_blob_pins.py --commit HEAD"
+          '
+          run_check "ratchet_manifest_blob_pins_unresolved" bash -euo pipefail -c '
+            test -n "$BASELINE_REF" || exit 2
+            python3 scripts/ci/gate_ratchet.py --baseline-id manifest-blob-pins-unresolved --baseline scripts/ci/baselines/manifest-blob-pins-unresolved.txt --baseline-ref "$BASELINE_REF" --format schema --command "python3 scripts/ci/filter_manifest_blob_pin_diagnostics.py --scope unresolved -- python3 scripts/ci/check_manifest_blob_pins.py --commit HEAD"
+          '
+          run_check "test_manifest_blob_pin_suite" bash -euo pipefail -c '
+            python3 scripts/ci/test_check_manifest_blob_pins.py
+            python3 scripts/ci/test_failure_set_diff.py
+            python3 tests/test_manifest_pin_ledger.py
+            python3 scripts/ci/test_filter_manifest_blob_pin_diagnostics.py
+            python3 -m unittest scripts.ci.test_repository_hygiene_ratchet
+            python3 -m unittest discover -s scripts/ci/tests -p "test_review_contract_baseline.py"
+            python3 -m unittest discover -s scripts/ci/tests -p "test_migrate_review_contract.py"
+            python3 -m unittest scripts/ci/test_resolve_manifest_blob_pin_base.py scripts/ci/test_assert_manifest_blob_pin_negative.py
+          '
+          run_check "manifest_base_pointer_baseline_and_ratchet" bash -euo pipefail -c '
+            BASE_SHA="$(python3 scripts/ci/resolve_manifest_blob_pin_base.py)"
+            set +e
+            base_output="$(python3 scripts/ci/check_manifest_base_pointers.py --commit "$BASE_SHA" --baseline scripts/ci/baselines/manifest-base-pointers.txt 2>&1)"
+            base_status=$?
+            printf "%s\n" "$base_output"
+            base_new_only=0
+            if [ "$base_status" -eq 1 ] && printf "%s\n" "$base_output" | grep -q "^BASELINE_NEW " && ! printf "%s\n" "$base_output" | grep -q "^BASELINE_STALE "; then
+              base_new_only=1
+            fi
+            python3 scripts/ci/test_check_manifest_base_pointers.py
+            negative_status=$?
+            python3 scripts/ci/check_manifest_base_pointers.py --commit "$GITHUB_SHA" --baseline scripts/ci/baselines/manifest-base-pointers.txt
+            candidate_status=$?
+            set -e
+            if [ "$base_status" -gt 1 ] || [ "$negative_status" -gt 1 ] || [ "$candidate_status" -gt 1 ]; then exit 2; fi
+            if [ "$negative_status" -ne 0 ] || [ "$candidate_status" -ne 0 ]; then exit 1; fi
+            if [ "$base_status" -ne 0 ] && [ "$base_new_only" -ne 1 ]; then exit 1; fi
+            CANDIDATE_SHA="$(git rev-parse HEAD)"
+            python3 scripts/ci/gate_ratchet.py --baseline-ref "$BASELINE_REF" --baseline-id manifest-base-pointers --baseline scripts/ci/baselines/manifest-base-pointers.txt --format schema --command "python3 scripts/ci/check_manifest_base_pointers.py --commit \"$CANDIDATE_SHA\" | sed -n '\''/^INVALID /p; /^POLICY /p; /^INCOMPLETE /p'\''"
+          '
+          run_check "line_endings" bash -euo pipefail -c 'python3 scripts/test_check_line_endings.py && python3 scripts/ci/check_line_endings.py'
+          run_check "test_reachability_and_ledgers" bash -euo pipefail -c '
+            python3 scripts/ci/test_check_test_reachability.py
+            python3 -m unittest discover -s scripts/ci -p "test_work_item_id_width.py" -v
+            python3 scripts/ci/test_scope_classification_ledgers.py
+            python3 scripts/ci/check_test_reachability.py
+          '
+          run_check "source_revision_pointers" bash -euo pipefail -c 'python3 scripts/test_check_source_revision_pointers.py && python3 scripts/check_source_revision_pointers.py'
+          run_check "unreachable_self_checks" bash -euo pipefail -c '
+            for f in \
+              08-bmcp-protocol/tests/test_protocol_index_consistency.py \
+              scripts/ci/test_bind_session_evidence_input.py \
+              scripts/ci/test_bind_gov_doc_001_input.py \
+              scripts/ci/test_red_required_merges_debt.py \
+              scripts/ci/test_roadmap_crate_topology.py \
+              scripts/ci/test_claim_issue.py \
+              scripts/ci/test_release_approval.py \
+              13-engineering-decisions/technology-research/TECH-REALITY-001-A/owner-remediation/reference-model/test_i_authorization_security.py \
+              reviews/architecture-breakthrough/memory-ir-compiler/prototype/test_shadow_corpus.py \
+              reviews/req06-evaluation-pilot/test_evaluate.py \
+              scripts/governance/bilingual/test_bilingual_scripts.py \
+              scripts/governance/evidence/test_evidence_tiering.py \
+              scripts/governance/evidence/test_template_example_executable.py \
+              scripts/test_check_source_revision_pointers.py \
+              scripts/test_doc_mgmt_archive_dm14.py \
+              scripts/test_precheck_delivery.py \
+              tests/test_check_bilingual_docs_full.py \
+              tests/test_policy_inheritance.py; do
+              python3 -m unittest "$f"
+            done
+            (cd experiments/req08-local-agent-exchange-proof && python3 -m unittest test_exchange_demo)
+            (cd experiments/req08-portable-exchange-fixture && python3 -m unittest test_portable_exchange)
+            (cd scripts/governance/status_migration && python3 -m unittest test_status_migration)
+            python3 -m unittest discover -s scripts/ci -p "test_check_base_branch_health.py" -v
+            (cd scripts && python3 -m unittest test_check_traceability test_check_traceability_rules test_check_traceability_sanitize)
+          '
+          run_check "index_traceability" python3 scripts/check_traceability.py --index-only
+          run_check "declared_check_contexts" bash -euo pipefail -c '
+            python3 scripts/check_declared_check_contexts.py
+            (cd scripts && python3 -m unittest -v test_check_declared_check_contexts)
+            python3 scripts/check_required_contexts_merge_group.py
+            (cd scripts && python3 -m unittest -v test_check_required_contexts_merge_group)
+            python3 scripts/probe_declared_check_contexts.py
+            python3 scripts/run_declared_check_contexts_mutation_tests.py
+          '
+          run_check "session_evidence_shape_and_claim_carrier" bash -euo pipefail -c '
+            python3 scripts/check_session_evidence_workflow_shape.py
+            (cd scripts && python3 -m unittest test_check_session_evidence_workflow_shape)
+            python3 scripts/ci/verify_claim_carrier.py --root .
+            python3 -m unittest tests.claim_carrier.test_verify_claim_carrier -v
+          '
+
+          if [ "${#failed[@]}" -gt 0 ]; then
+            echo "::error::Segment Repository hygiene failed (${#failed[@]} sub-check(s)): ${failed[*]}"
+            exit 1
+          fi
+
+      - name: Segment 5 - Work Item manifest schema
+        id: seg_work_item_manifest_schema
+        if: always() && !cancelled() && steps.python_deps.outcome == 'success' && (github.event_name != 'pull_request' || github.event.action != 'edited')
+        continue-on-error: true
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          EVENT_BEFORE: ${{ steps.push_before.outputs.before_sha }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          MERGE_GROUP_BASE_SHA: ${{ github.event.merge_group.base_sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          DOC_LINK_BASELINE: ${{ github.event.merge_group.base_sha || github.event.pull_request.base.sha || steps.push_before.outputs.before_sha || github.sha }}
+          BASELINE_REF: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || steps.push_before.outputs.before_sha }}
+        run: |
+          set -uo pipefail
+          failed=()
+          run_check() {
+            local label="$1"
+            shift
+            echo "::group::Work Item manifest schema: ${label}"
+            if ! "$@"; then
+              failed+=("$label")
+            fi
+            echo "::endgroup::"
+          }
+          run_check "module_doc_map" bash -euo pipefail -c 'python3 scripts/ci/check_module_doc_map.py --self-test && python3 scripts/ci/check_module_doc_map.py'
+          run_check "schema_nonempty_audit" python3 08-bmcp-protocol/schemas/test_nonempty_audit.py
+          run_check "req01_signatures" bash -euo pipefail -c '
+            python3 scripts/ci/check_req_assessment_signatures.py
+            python3 -m unittest scripts.ci.test_check_req_assessment_signatures
+            root="$(mktemp -d)"
+            trap "rm -rf \"$root\"" EXIT
+            for f in reviews/architecture/SYS-RISK-001.en.md reviews/architecture/SYS-RISK-001.zh-CN.md \
+                     reviews/complexity/architecture-complexity-assessment.en.md \
+                     reviews/complexity/architecture-complexity-assessment.zh-CN.md; do
+              for field in assessor assessed_version evidence_baseline; do
+                rm -rf "$root"
+                mkdir -p "$root/reviews/architecture" "$root/reviews/complexity"
+                cp reviews/architecture/SYS-RISK-001.*.md "$root/reviews/architecture/"
+                cp reviews/complexity/architecture-complexity-assessment.*.md "$root/reviews/complexity/"
+                grep -v "^- $field:" "$root/$f" > "$root/$f.tmp" && mv "$root/$f.tmp" "$root/$f"
+                if python3 scripts/ci/check_req_assessment_signatures.py --root "$root" >/dev/null 2>&1; then
+                  echo "MUTATION SURVIVED: $f / $field"
+                  exit 1
+                fi
+              done
+            done
+          '
+          run_check "bilingual_ratchet" bash -euo pipefail -c '
+            python3 scripts/ci/test_gate_ratchet.py
+            test -n "$BASELINE_REF" || exit 2
+            git cat-file -e "${BASELINE_REF}^{commit}" 2>/dev/null || git fetch --no-tags origin "$BASELINE_REF"
+            python3 scripts/ci/gate_ratchet.py --baseline-id bilingual-docs --baseline scripts/ci/baselines/bilingual-docs.txt --baseline-ref "$BASELINE_REF" --format paths --command "python3 scripts/check_bilingual_docs_full.py"
+          '
+          run_check "wi_manifest_tests_and_gates" bash -euo pipefail -c '
+            python3 scripts/test_check_document_management_sequence_mapping.py
+            python3 scripts/test_check_work_item_manifest_schema.py
+            python -m pytest -q scripts/test_build_legacy_ledger.py scripts/test_autofill_work_item_manifests.py scripts/test_apply_manifest_proposals.py
+            python3 scripts/ci/test_work_item_manifest_schema_workflow.py
+            python3 scripts/ci/test_check_work_item_placeholders.py
+            python3 scripts/ci/check_work_item_placeholders.py --root .
+            python scripts/ci/check_work_item_manifest_schema.py --tree HEAD --baseline "14-ai-development/reports/work-item-manifest-ac4-baseline.json"
+            python3 scripts/test_check_work_item_documentation_links.py
+            python3 scripts/ci/check_work_item_documentation_links.py --root . --tree HEAD --baseline "$DOC_LINK_BASELINE"
+            python3 scripts/ci/test_work_item_manifest_schema_gate.py
+            python3 scripts/ci/check_work_item_documentation_links.py --root . --tree HEAD --all
+            python scripts/ci/check_work_item_manifest_schema.py --tree HEAD --baseline "14-ai-development/reports/work-item-manifest-ac4-baseline.json" --batch-report
+            python -m unittest scripts.ci.test_check_work_item_registry -v
+            python scripts/ci/check_work_item_registry.py --tree HEAD
+            python -m unittest scripts.test_check_work_item_id_available -v
+            python scripts/ci/check_work_item_id_available.py --work-item-id AID-9999-999 --repository oahcom/AiMemoryBrainArchitecture --json
+          '
+          run_check "prompt_commit_trace" bash -euo pipefail -c '
+            python -m unittest scripts.ci.test_check_prompt_commit_trace scripts.ci.test_run_captured -v
+            case "$EVENT_NAME" in
+              pull_request)
+                test -n "$PR_BASE_SHA" || exit 2
+                git fetch --no-tags origin main
+                git cat-file -e "${PR_BASE_SHA}^{commit}" || exit 2
+                BASE_SHA="$(git merge-base "$HEAD_SHA" "$PR_BASE_SHA")"
+                ;;
+              push|workflow_dispatch)
+                [[ "$EVENT_BEFORE" =~ ^[0-9a-f]{40}$ ]] || exit 2
+                BASE_SHA="$EVENT_BEFORE"
+                ;;
+              merge_group)
+                test -n "$MERGE_GROUP_BASE_SHA" || exit 2
+                BASE_SHA="$MERGE_GROUP_BASE_SHA"
+                ;;
+              *) exit 2 ;;
+            esac
+            git cat-file -e "${BASE_SHA}^{commit}" || exit 2
+            python scripts/ci/run_captured.py "$RUNNER_TEMP/main-baseline.stdout.json" -- python scripts/ci/check_prompt_commit_trace.py --commit "$BASE_SHA" --base "$BASE_SHA" --emit-baseline "$RUNNER_TEMP/main-baseline.json"
+            python scripts/ci/run_captured.py "$RUNNER_TEMP/pr-snapshot.stdout.json" -- python scripts/ci/check_prompt_commit_trace.py --commit "$HEAD_SHA" --base "$BASE_SHA" --emit-baseline "$RUNNER_TEMP/pr-snapshot.json"
+            test -s 14-ai-development/work-items/AID-2026-291/baseline.json || exit 1
+            python scripts/ci/check_prompt_commit_trace.py --commit "$HEAD_SHA" --base "$BASE_SHA" --baseline 14-ai-development/work-items/AID-2026-291/baseline.json --base-snapshot "$RUNNER_TEMP/main-baseline.json"
+          '
+          run_check "fence_issuer_and_single_uow" bash -euo pipefail -c '
+            python3 scripts/ci/check_fence_issuer.py --self-test
+            python3 scripts/ci/check_fence_issuer.py
+            python -m pytest -q scripts/ci/test_check_fence_issuer.py
+            python3 scripts/ci/check_single_uow.py --self-test
+            python3 scripts/ci/check_single_uow.py
+          '
+          if [ "${#failed[@]}" -gt 0 ]; then
+            echo "::error::Segment Work Item manifest schema failed (${#failed[@]} sub-check(s)): ${failed[*]}"
+            exit 1
+          fi
+
+      - name: Segment 6 - GOV-DOC-002
+        id: seg_gov_doc_002
+        if: always() && !cancelled() && steps.python_deps.outcome == 'success' && (github.event_name != 'pull_request' || github.event.action != 'edited')
+        continue-on-error: true
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_REF: ${{ github.event.pull_request.base.ref || github.event.merge_group.base_ref }}
+          PR_HEAD_REF: ${{ github.event.pull_request.head.ref || github.event.merge_group.head_ref }}
+          MG_BASE: ${{ github.event.merge_group.base_sha }}
+          MG_HEAD: ${{ github.event.merge_group.head_sha }}
+          MG_HEAD_REF: ${{ github.event.merge_group.head_ref }}
+          PUSH_BEFORE: ${{ steps.push_before.outputs.before_sha }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          CANDIDATE_SHA: ${{ github.sha }}
+          REPOSITORY: ${{ github.repository }}
+          PR_AUTHOR_LOGIN: ${{ github.event.pull_request.user.login || '' }}
+          PR_AUTHOR_ASSOCIATION: ${{ github.event.pull_request.author_association || '' }}
+          ACTOR_LOGIN: ${{ github.actor }}
+          REPOSITORY_OWNER: ${{ github.repository_owner }}
+        run: |
+          set -uo pipefail
+          failed=()
+          run_check() {
+            local label="$1"
+            shift
+            echo "::group::GOV-DOC-002: ${label}"
+            if ! "$@"; then
+              failed+=("$label")
+            fi
+            echo "::endgroup::"
+          }
+          run_check "gov_doc_002_unit_tests" bash -euo pipefail -c '
+            python3 scripts/test_check_document_management.py
+            python3 -m unittest tests/test_dm14_metadata_repair.py
+            PYTHONPATH=scripts/governance/merge_group python3 -m unittest scripts/governance/merge_group/test_v65_isolation_and_v14.py scripts/governance/merge_group/test_v65_fail_closed_and_dm14.py
+            python3 scripts/ci/test_work_item_uniqueness.py
+            python3 scripts/ci/test_bind_claim_to_pull_request.py
+            python3 scripts/ci/test_work_item_uniqueness_pr_bound.py
+            python3 scripts/ci/test_work_item_claims.py
+          '
+          run_check "work_item_uniqueness" bash -euo pipefail -c '
+            if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+              echo "::notice::workflow_dispatch: skipping event-bound work-item uniqueness diff check"
+              exit 0
+            fi
+            git fetch origin "+refs/heads/work-item-claims:refs/remotes/origin/work-item-claims" || exit 3
+            git rev-parse --verify -q "refs/remotes/origin/work-item-claims^{commit}" >/dev/null || exit 3
+            MAINTENANCE_AUTH_ARGS=()
+            if [ "$EVENT_NAME" = "pull_request" ] && [ "$PR_AUTHOR_ASSOCIATION" = "OWNER" ] && [ "$PR_AUTHOR_LOGIN" = "$REPOSITORY_OWNER" ] && [ "$ACTOR_LOGIN" = "$REPOSITORY_OWNER" ]; then
+              MAINTENANCE_AUTH_ARGS+=(--maintenance-actor-authorized)
+            fi
+            if [ "$EVENT_NAME" = "pull_request" ]; then
+              test -n "$BASE_REF" && test -n "$CANDIDATE_SHA" && test -n "${PR_NUMBER:-}" && test -n "$PR_HEAD_REF" || exit 2
+              git fetch origin "+refs/heads/${BASE_REF}:refs/remotes/origin/${BASE_REF}"
+              python3 scripts/ci/check_work_item_uniqueness.py --base "refs/remotes/origin/$BASE_REF" --head "$CANDIDATE_SHA" --registry-ref refs/remotes/origin/work-item-claims --remote origin --pull-request "$PR_NUMBER" --pull-request-head-ref "$PR_HEAD_REF" --repository "$REPOSITORY" "${MAINTENANCE_AUTH_ARGS[@]}"
+            elif [ "$EVENT_NAME" = "merge_group" ]; then
+              [[ "$MG_BASE" =~ ^[0-9a-fA-F]{40}$ ]] && [[ "$MG_HEAD" =~ ^[0-9a-fA-F]{40}$ ]] && test -n "$MG_HEAD_REF" && test -n "${PR_NUMBER:-}" || exit 2
+              BRANCH="${MG_HEAD_REF#refs/heads/}"
+              python3 scripts/ci/check_work_item_uniqueness.py --base "$MG_BASE" --head "$MG_HEAD" --registry-ref refs/remotes/origin/work-item-claims --remote origin --pull-request "$PR_NUMBER" --pull-request-head-ref "$BRANCH" --repository "$REPOSITORY"
+            elif [ "$EVENT_NAME" = "push" ]; then
+              [[ "$PUSH_BEFORE" =~ ^[0-9a-fA-F]{40}$ ]] || exit 2
+              python3 scripts/ci/check_work_item_uniqueness.py --base "$PUSH_BEFORE" --head "$CANDIDATE_SHA" --registry-ref refs/remotes/origin/work-item-claims --remote origin
+            else
+              exit 2
+            fi
+          '
+          run_check "doc_mgmt_census_and_metadata" bash -euo pipefail -c '
+            PIN="${BASE_SHA:-$GITHUB_SHA}"
+            set +e
+            python3 scripts/check_document_management.py --list-missing --json --pin "$PIN"
+            status=$?
+            set -e
+            if [ "$status" -ne 0 ] && [ "$status" -ne 2 ]; then exit "$status"; fi
+            REF="${BASE_SHA:-${PUSH_BEFORE:-}}"
+            if [ -n "$REF" ] && [ "$REF" != "0000000000000000000000000000000000000000" ]; then
+              python3 scripts/check_document_management.py --require-changed "$REF" || {
+                s=$?
+                [ "$s" -eq 3 ] && exit 0
+                exit "$s"
+              }
+            else
+              python3 scripts/check_document_management.py
+            fi
+          '
+          run_check "approved_status_provenance" bash -euo pipefail -c '
+            BASELINE_BASE="${PR_BASE_SHA:-${MG_BASE:-${PUSH_BEFORE:-}}}"
+            if [[ ! "$BASELINE_BASE" =~ ^[0-9a-fA-F]{40}$ ]] || [[ "$BASELINE_BASE" == "0000000000000000000000000000000000000000" ]]; then
+              echo "::error::approved-status provenance requires a valid event base SHA"
+              exit 2
+            fi
+            python3 scripts/ci/check_approved_status_provenance.py --baseline-base "$BASELINE_BASE"
+          '
+          run_check "generated_indexes" bash -euo pipefail -c '
+            python3 scripts/test_supersession_index.py
+            python3 scripts/supersession_index.py --check
+            (cd scripts && python3 -m unittest test_render_work_item_index)
+            python3 scripts/render_work_item_index.py --check
+          '
+          if [ "${#failed[@]}" -gt 0 ]; then
+            echo "::error::Segment GOV-DOC-002 failed (${#failed[@]} sub-check(s)): ${failed[*]}"
+            exit 1
+          fi
+
+      - name: Segment 7 - pure-arch-guard
+        id: seg_pure_arch_guard
+        if: always() && !cancelled() && github.event_name == 'pull_request' && github.event.action != 'edited'
+        continue-on-error: true
+        shell: bash
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -uo pipefail
+          failed=()
+          base_wt="${RUNNER_TEMP:-/tmp}/pure-arch-guard-base"
+          cleanup() {
+            git worktree remove --force "$base_wt" >/dev/null 2>&1 || rm -rf "$base_wt"
+          }
+          trap cleanup EXIT
+
+          echo "::group::pure-arch-guard: enforce base policy"
+          if git worktree add --detach "$base_wt" "$BASE_SHA" >/dev/null 2>&1; then
+            if ! (cd "$base_wt" && python3 scripts/ci/pure_arch_guard.py); then
+              failed+=("pure_arch_guard_enforce")
+            fi
+          else
+            echo "::error::failed to create detached worktree for BASE_SHA=${BASE_SHA}"
+            failed+=("pure_arch_guard_base_worktree")
+          fi
+          echo "::endgroup::"
+
+          echo "::group::pure-arch-guard: head unit tests"
+          if ! PYTHONPATH=scripts/ci python3 -m unittest scripts/ci/test_pure_arch_guard.py -v; then
+            failed+=("test_pure_arch_guard")
+          fi
+          echo "::endgroup::"
+
+          if [ "${#failed[@]}" -gt 0 ]; then
+            echo "::error::Segment pure-arch-guard failed (${#failed[@]} sub-check(s)): ${failed[*]}"
+            exit 1
+          fi
+
+      - name: Segment 8 - work-item-id-claim
+        id: seg_work_item_id_claim
+        if: always() && !cancelled() && steps.python_deps.outcome == 'success' && (github.event_name == 'pull_request' || github.event_name == 'merge_group') && github.event.action != 'edited'
+        continue-on-error: true
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE_REF: ${{ github.event.pull_request.base.ref }}
+          MERGE_GROUP_BASE_SHA: ${{ github.event.merge_group.base_sha }}
+          CANDIDATE_SHA: ${{ github.sha }}
+          REPOSITORY: ${{ github.repository }}
+          GITHUB_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -uo pipefail
+          failed=()
+          run_check() {
+            local label="$1"
+            shift
+            echo "::group::work-item-id-claim: ${label}"
+            if ! "$@"; then
+              failed+=("$label")
+            fi
+            echo "::endgroup::"
+          }
+          run_check "test_claim_tools" python -m unittest scripts/ci/test_claim_work_item_id.py scripts/ci/test_check_work_item_claims_in_base.py
+          run_check "verify_work_item_id_claims" bash -euo pipefail -c '
+            git fetch origin "+refs/heads/aid-claims/*:refs/remotes/origin/aid-claims/*" || {
+              echo "::error::cannot fetch refs/heads/aid-claims/*; verdict is INCOMPLETE"
+              exit 2
+            }
+            test -n "${CANDIDATE_SHA}" || exit 2
+            case "${EVENT_NAME}" in
+              pull_request)
+                test -n "${PR_BASE_REF}" || exit 2
+                git fetch origin "+refs/heads/${PR_BASE_REF}:refs/remotes/origin/${PR_BASE_REF}"
+                BASE="refs/remotes/origin/${PR_BASE_REF}"
+                ;;
+              merge_group)
+                if ! printf "%s" "${MERGE_GROUP_BASE_SHA}" | grep -Eq "^[0-9a-f]{40}$" || [ "${MERGE_GROUP_BASE_SHA}" = "0000000000000000000000000000000000000000" ]; then
+                  exit 2
+                fi
+                BASE="${MERGE_GROUP_BASE_SHA}"
+                ;;
+              *) exit 2 ;;
+            esac
+            test -n "${PR_NUMBER:-}" || exit 2
+            python3 scripts/ci/check_work_item_claims.py \
+              --base-ref "${BASE}" \
+              --head-ref "${CANDIDATE_SHA}" \
+              --pull-request "${PR_NUMBER}" \
+              --repository "${REPOSITORY}"
+          '
+          if [ "${#failed[@]}" -gt 0 ]; then
+            echo "::error::Segment work-item-id-claim failed (${#failed[@]} sub-check(s)): ${failed[*]}"
+            exit 1
+          fi
+
+      - name: Segment 9 - required-context-drift
+        id: seg_required_context_drift
+        if: always() && !cancelled() && (github.event_name != 'pull_request' || github.event.action != 'edited')
+        continue-on-error: true
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          GITHUB_REF: ${{ github.ref }}
+          GITHUB_TOKEN: ${{ secrets.REPO_ADMIN_TOKEN || secrets.PROTECTION_FINGERPRINT_TOKEN || secrets.GITHUB_TOKEN }}
+        run: |
+          set -uo pipefail
+          failed=()
+          echo "::group::required-context-drift: self-tests"
+          if ! python3 scripts/ci/test_check_required_context_drift.py; then
+            failed+=("test_check_required_context_drift")
+          fi
+          echo "::endgroup::"
+
+          echo "::group::required-context-drift: check"
+          output_file="$(mktemp)"
+          trap 'rm -f "$output_file"' EXIT
+          set +e
+          if [ "$EVENT_NAME" = "push" ] && [ "$GITHUB_REF" = "refs/heads/main" ]; then
+            python3 scripts/ci/check_required_context_drift.py --require-clean 2>&1 | tee "$output_file"
+            status=${PIPESTATUS[0]}
+          else
+            python3 scripts/ci/check_required_context_drift.py --diff-base origin/main 2>&1 | tee "$output_file"
+            status=${PIPESTATUS[0]}
+          fi
+          set -e
+          tail -n 1 "$output_file" >> "$GITHUB_STEP_SUMMARY" || true
+          if [ "$status" -ne 0 ]; then
+            failed+=("check_required_context_drift")
+          fi
+          echo "::endgroup::"
+
+          if [ "${#failed[@]}" -gt 0 ]; then
+            echo "::error::Segment required-context-drift failed (${#failed[@]} sub-check(s)): ${failed[*]}"
+            exit 1
+          fi
+
+      - name: Aggregate ci-docs-protocol-hygiene verdict
+        if: always() && !cancelled()
+        shell: bash
+        env:
+          OUTCOME_PUSH_BEFORE: ${{ steps.push_before.outcome }}
+          OUTCOME_SETUP_PYTHON: ${{ steps.setup_python.outcome }}
+          OUTCOME_PYTHON_DEPS: ${{ steps.python_deps.outcome }}
+          OUTCOME_SETUP_NODE: ${{ steps.setup_node.outcome }}
+          OUTCOME_PR_CONTEXT: ${{ steps.pr_context.outcome }}
+          OUTCOME_GOV_DOC_001: ${{ steps.seg_gov_doc_001.outcome }}
+          OUTCOME_BMCP_CONFORMANCE: ${{ steps.seg_bmcp_conformance.outcome }}
+          OUTCOME_TEST_REACHABILITY: ${{ steps.seg_test_reachability.outcome }}
+          OUTCOME_REPOSITORY_HYGIENE: ${{ steps.seg_repository_hygiene.outcome }}
+          OUTCOME_WORK_ITEM_MANIFEST_SCHEMA: ${{ steps.seg_work_item_manifest_schema.outcome }}
+          OUTCOME_GOV_DOC_002: ${{ steps.seg_gov_doc_002.outcome }}
+          OUTCOME_PURE_ARCH_GUARD: ${{ steps.seg_pure_arch_guard.outcome }}
+          OUTCOME_WORK_ITEM_ID_CLAIM: ${{ steps.seg_work_item_id_claim.outcome }}
+          OUTCOME_REQUIRED_CONTEXT_DRIFT: ${{ steps.seg_required_context_drift.outcome }}
+        run: |
+          set -euo pipefail
+          failed=()
+          check_outcome() {
+            local label="$1"
+            local val="$2"
+            if [ "$val" = "failure" ]; then
+              failed+=("$label")
+            fi
+          }
+          check_outcome "push_before" "$OUTCOME_PUSH_BEFORE"
+          check_outcome "setup_python" "$OUTCOME_SETUP_PYTHON"
+          check_outcome "python_deps" "$OUTCOME_PYTHON_DEPS"
+          check_outcome "setup_node" "$OUTCOME_SETUP_NODE"
+          check_outcome "pr_context" "$OUTCOME_PR_CONTEXT"
+          check_outcome "GOV-DOC-001" "$OUTCOME_GOV_DOC_001"
+          check_outcome "BMCP conformance" "$OUTCOME_BMCP_CONFORMANCE"
+          check_outcome "Test reachability" "$OUTCOME_TEST_REACHABILITY"
+          check_outcome "Repository hygiene" "$OUTCOME_REPOSITORY_HYGIENE"
+          check_outcome "Work Item manifest schema" "$OUTCOME_WORK_ITEM_MANIFEST_SCHEMA"
+          check_outcome "GOV-DOC-002" "$OUTCOME_GOV_DOC_002"
+          check_outcome "pure-arch-guard" "$OUTCOME_PURE_ARCH_GUARD"
+          check_outcome "work-item-id-claim" "$OUTCOME_WORK_ITEM_ID_CLAIM"
+          check_outcome "required-context-drift" "$OUTCOME_REQUIRED_CONTEXT_DRIFT"
+          if [ "${#failed[@]}" -gt 0 ]; then
+            echo "::error::ci-docs-protocol-hygiene aggregated verdict failed (${#failed[@]} segment(s)): ${failed[*]}"
+            {
+              echo "## ci-docs-protocol-hygiene failed segments"
+              for item in "${failed[@]}"; do
+                echo "- ${item}"
+              done
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          echo "All applicable ci-docs-protocol-hygiene segments passed."

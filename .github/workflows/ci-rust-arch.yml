@@ -1,0 +1,319 @@
+name: CI Rust & Architecture
+
+on:
+  pull_request:
+    branches: [main, "release/*"]
+  merge_group:
+    types: [checks_requested]
+  push:
+    branches: [main, "release/*", "release-staging/*"]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || format('{0}-{1}', github.event_name, github.ref) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  ci-rust-arch:
+    name: ci-rust-arch
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      CARGO_PROFILE_DEV_DEBUG: "0"
+      CARGO_PROFILE_TEST_DEBUG: "0"
+      CARGO_BUILD_JOBS: "2"
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Detect Rust and Architecture scope changes (Fail-Closed)
+        id: scope
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          emit_all() {
+            echo "run_any=true" >> "$GITHUB_OUTPUT"
+            echo "run_rust=true" >> "$GITHUB_OUTPUT"
+            echo "run_rt=true" >> "$GITHUB_OUTPUT"
+            echo "run_layering=true" >> "$GITHUB_OUTPUT"
+            echo "run_api=true" >> "$GITHUB_OUTPUT"
+          }
+
+          if [ "$EVENT_NAME" != "pull_request" ]; then
+            emit_all
+            exit 0
+          fi
+          if [ -z "$PR_BASE_SHA" ] || [ -z "$PR_HEAD_SHA" ]; then
+            emit_all
+            exit 0
+          fi
+          if ! CHANGED=$(git diff --no-renames --name-only "${PR_BASE_SHA}...${PR_HEAD_SHA}"); then
+            emit_all
+            exit 0
+          fi
+          if [ -z "$CHANGED" ]; then
+            emit_all
+            exit 0
+          fi
+
+          match_scope() {
+            local pattern="$1"
+            set +e
+            grep -E "$pattern" <<< "$CHANGED" >/dev/null
+            local rc=$?
+            set -e
+            if [ "$rc" -eq 0 ]; then
+              echo "true"
+            elif [ "$rc" -eq 1 ]; then
+              echo "false"
+            else
+              echo "true"
+            fi
+          }
+
+          RUN_RUST="$(match_scope '(^crates/|^benchmarks/|^08-bmcp-protocol/|(^|/)Cargo\.(toml|lock)$|^rust-toolchain|^\.?rustfmt\.toml$|^\.?clippy\.toml$|\.rs$|^\.cargo/|^scripts/check_fmt|^scripts/test_check_fmt|^\.github/workflows/(ci-rust-arch|rust-phase1)\.yml$)')"
+          RUN_RT="$(match_scope '(^crates/|^benchmarks/|(^|/)Cargo\.(toml|lock)$|^rust-toolchain|^\.?cargo/|^\.?rustfmt\.toml$|^\.?clippy\.toml$|\.rs$|^scripts/ci/|^research_reports/|^13-engineering-decisions/|^\.github/workflows/(ci-rust-arch|arch-gates)\.yml$)')"
+          RUN_LAYERING="$(match_scope '(^crates/|^benchmarks/|(^|/)Cargo\.(toml|lock)$|^rust-toolchain|^\.?cargo/|\.rs$|^scripts/ci/|^\.github/workflows/(ci-rust-arch|arch-gates)\.yml$)')"
+          RUN_API="$(match_scope '(^crates/|^benchmarks/|(^|/)Cargo\.(toml|lock)$|^rust-toolchain|^\.?cargo/|\.rs$|^scripts/ci/|^\.github/workflows/(ci-rust-arch|arch-gates)\.yml$)')"
+
+          if [ "$RUN_RUST" = "true" ] || [ "$RUN_RT" = "true" ] || [ "$RUN_LAYERING" = "true" ] || [ "$RUN_API" = "true" ]; then
+            RUN_ANY="true"
+          else
+            RUN_ANY="false"
+            echo "Rust/Architecture inputs unchanged on PR (docs/metadata only); fast-skipping ci-rust-arch execution. Full suite still runs unconditionally on push to release-staging/*, release/*, main, merge_group, and workflow_dispatch." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+          echo "run_any=${RUN_ANY}" >> "$GITHUB_OUTPUT"
+          echo "run_rust=${RUN_RUST}" >> "$GITHUB_OUTPUT"
+          echo "run_rt=${RUN_RT}" >> "$GITHUB_OUTPUT"
+          echo "run_layering=${RUN_LAYERING}" >> "$GITHUB_OUTPUT"
+          echo "run_api=${RUN_API}" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Python
+        id: setup_python
+        if: steps.scope.outputs.run_any == 'true'
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Set up stable Rust
+        id: setup_rust
+        if: steps.scope.outputs.run_any == 'true'
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - name: Record resolved Rust toolchain version
+        id: rust_toolchain_version
+        if: steps.scope.outputs.run_any == 'true'
+        shell: bash
+        run: echo "version=$(rustc --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Rust dependencies and build artifacts
+        id: rust_cache
+        if: steps.scope.outputs.run_any == 'true'
+        uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: ci-rust-arch
+          key: ${{ hashFiles('Cargo.lock') }}-${{ steps.rust_toolchain_version.outputs.version }}
+
+      - name: Segment 1 - rust-workspace-test
+        id: seg_rust_workspace_test
+        if: always() && !cancelled() && steps.scope.outputs.run_rust == 'true' && steps.setup_rust.outcome == 'success' && steps.setup_python.outcome == 'success'
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -uo pipefail
+          if [ -f "$HOME/.cargo/env" ]; then . "$HOME/.cargo/env"; fi
+          failed=()
+          run_check() {
+            local label="$1"
+            shift
+            echo "::group::rust-workspace-test: ${label}"
+            if ! "$@"; then
+              failed+=("$label")
+            fi
+            echo "::endgroup::"
+          }
+          run_check "test_check_fmt" python3 scripts/test_check_fmt.py
+          run_check "check_fmt" python3 scripts/check_fmt.py --expect "$GITHUB_SHA"
+          run_check "cargo_clippy" cargo clippy --workspace --all-targets -- -D warnings
+          run_check "cargo_test_targets" cargo test --workspace --all-targets --no-fail-fast
+          run_check "cargo_test_doc" cargo test --workspace --doc --no-fail-fast
+          if [ "${#failed[@]}" -gt 0 ]; then
+            echo "::error::Segment rust-workspace-test failed (${#failed[@]} sub-check(s)): ${failed[*]}"
+            exit 1
+          fi
+
+      - name: Segment 2 - rt-gates
+        id: seg_rt_gates
+        if: always() && !cancelled() && steps.scope.outputs.run_rt == 'true' && steps.setup_rust.outcome == 'success' && steps.setup_python.outcome == 'success'
+        continue-on-error: true
+        shell: bash
+        env:
+          RT19_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || (startsWith(github.ref, 'refs/heads/release-staging/') && 'origin/main') || (startsWith(github.ref, 'refs/heads/release/') && 'origin/main') || (github.event.before != '0000000000000000000000000000000000000000' && github.event.before) || 'origin/main' }}
+        run: |
+          set -uo pipefail
+          failed=()
+          run_check() {
+            local label="$1"
+            shift
+            echo "::group::rt-gates: ${label}"
+            if ! "$@"; then
+              failed+=("$label")
+            fi
+            echo "::endgroup::"
+          }
+          run_check "install_pytest" python -m pip install --quiet --disable-pip-version-check pytest==8.3.5
+          run_check "check_rt_gates_selftest" python scripts/ci/check_rt_gates.py --self-test
+          run_check "test_check_rt_gates" python -m unittest discover -s scripts/ci -p "test_check_rt_gates.py" -v
+          run_check "test_check_rt_contract" python -m unittest discover -s scripts/ci -p "test_check_rt_contract.py" -v
+          run_check "test_rt_stdout_isolation_security" python -m unittest discover -s scripts/ci -p "test_rt_stdout_isolation_security.py" -v
+          run_check "test_libtest_stdout_parser" python -m unittest discover -s scripts/ci -p "test_libtest_stdout_parser.py" -v
+          run_check "check_rt_gates_run" python scripts/ci/check_rt_gates.py --run --report rt-gates-report.json
+          if [ -f rt-gates-report.json ]; then
+            run_check "check_rt_contract" python scripts/ci/check_rt_contract.py --gate-report rt-gates-report.json
+          else
+            failed+=("check_rt_contract(missing-report)")
+          fi
+          if [ "${#failed[@]}" -gt 0 ]; then
+            echo "::error::Segment rt-gates failed (${#failed[@]} sub-check(s)): ${failed[*]}"
+            exit 1
+          fi
+
+      - name: Upload RT gate report
+        if: "!cancelled() && steps.scope.outputs.run_rt == 'true' && (steps.seg_rt_gates.outcome == 'failure' || github.event_name != 'pull_request')"
+        uses: actions/upload-artifact@v4
+        with:
+          name: ci-rust-arch-rt-gates-report
+          path: rt-gates-report.json
+          if-no-files-found: warn
+          retention-days: 3
+
+      - name: Segment 3 - crate-layering
+        id: seg_crate_layering
+        if: always() && !cancelled() && steps.scope.outputs.run_layering == 'true' && steps.setup_rust.outcome == 'success' && steps.setup_python.outcome == 'success'
+        continue-on-error: true
+        shell: bash
+        env:
+          RT19_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || (startsWith(github.ref, 'refs/heads/release-staging/') && 'origin/main') || (startsWith(github.ref, 'refs/heads/release/') && 'origin/main') || (github.event.before != '0000000000000000000000000000000000000000' && github.event.before) || 'origin/main' }}
+          LCS_LAYERING_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || (startsWith(github.ref, 'refs/heads/release-staging/') && 'origin/main') || (startsWith(github.ref, 'refs/heads/release/') && 'origin/main') || (github.event.before != '0000000000000000000000000000000000000000' && github.event.before) || 'origin/main' }}
+        run: |
+          set -uo pipefail
+          failed=()
+          run_check() {
+            local label="$1"
+            shift
+            echo "::group::crate-layering: ${label}"
+            if ! "$@"; then
+              failed+=("$label")
+            fi
+            echo "::endgroup::"
+          }
+          run_check "check_crate_layering_selftest" python3 scripts/ci/check_crate_layering.py --self-test
+          run_check "test_git_ref_read" python3 -m unittest discover -s scripts/ci -p "test_git_ref_read.py" -v
+          run_check "test_rt_19" python3 -m unittest discover -s scripts/ci -p "test_rt_19_*.py" -v
+          run_check "test_rt_20" python3 -m unittest discover -s scripts/ci -p "test_rt_20_*.py" -v
+          run_check "check_crate_layering_ratchet" python3 scripts/ci/check_crate_layering.py --mode ratchet --report target/dependency-check.json
+          if [ "${#failed[@]}" -gt 0 ]; then
+            echo "::error::Segment crate-layering failed (${#failed[@]} sub-check(s)): ${failed[*]}"
+            exit 1
+          fi
+
+      - name: Upload crate-layering report
+        if: "!cancelled() && steps.scope.outputs.run_layering == 'true' && (steps.seg_crate_layering.outcome == 'failure' || github.event_name != 'pull_request')"
+        uses: actions/upload-artifact@v4
+        with:
+          name: ci-rust-arch-crate-layering-report
+          path: target/dependency-check.json
+          if-no-files-found: ignore
+          retention-days: 3
+
+      - name: Segment 4 - public-api-snapshot
+        id: seg_public_api_snapshot
+        if: always() && !cancelled() && steps.scope.outputs.run_api == 'true' && steps.setup_rust.outcome == 'success' && steps.setup_python.outcome == 'success'
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -uo pipefail
+          failed=()
+          run_check() {
+            local label="$1"
+            shift
+            echo "::group::public-api-snapshot: ${label}"
+            if ! "$@"; then
+              failed+=("$label")
+            fi
+            echo "::endgroup::"
+          }
+          run_check "install_nightly" rustup toolchain install nightly-2026-11-30 --profile minimal --component rust-src
+          run_check "install_cargo_public_api" cargo +stable install cargo-public-api --version 0.53.0 --locked
+          run_check "verify_public_api_version" cargo +stable public-api --version
+          run_check "verify_nightly_rustc" rustup run nightly-2026-11-30 rustc --version
+          run_check "public_api_snapshot_selftest" python3 scripts/ci/public_api_snapshot.py --self-test
+          run_check "public_api_snapshot_check" python3 scripts/ci/public_api_snapshot.py --mode check
+          if [ "${#failed[@]}" -gt 0 ]; then
+            echo "::error::Segment public-api-snapshot failed (${#failed[@]} sub-check(s)): ${failed[*]}"
+            exit 1
+          fi
+
+      - name: Upload public API snapshot diff
+        if: "!cancelled() && steps.scope.outputs.run_api == 'true' && (steps.seg_public_api_snapshot.outcome == 'failure' || github.event_name != 'pull_request')"
+        uses: actions/upload-artifact@v4
+        with:
+          name: ci-rust-arch-public-api-snapshot-report
+          path: target/public-api-snapshot/
+          if-no-files-found: ignore
+          retention-days: 3
+
+      - name: Aggregate ci-rust-arch verdict
+        if: always() && !cancelled()
+        shell: bash
+        env:
+          OUTCOME_SCOPE: ${{ steps.scope.outcome }}
+          OUTCOME_SETUP_PYTHON: ${{ steps.setup_python.outcome }}
+          OUTCOME_SETUP_RUST: ${{ steps.setup_rust.outcome }}
+          OUTCOME_RUST_TOOLCHAIN_VERSION: ${{ steps.rust_toolchain_version.outcome }}
+          OUTCOME_SEG_RUST_WORKSPACE_TEST: ${{ steps.seg_rust_workspace_test.outcome }}
+          OUTCOME_SEG_RT_GATES: ${{ steps.seg_rt_gates.outcome }}
+          OUTCOME_SEG_CRATE_LAYERING: ${{ steps.seg_crate_layering.outcome }}
+          OUTCOME_SEG_PUBLIC_API_SNAPSHOT: ${{ steps.seg_public_api_snapshot.outcome }}
+        run: |
+          set -euo pipefail
+          failed=()
+          check_outcome() {
+            local label="$1"
+            local val="$2"
+            if [ "$val" = "failure" ]; then
+              failed+=("$label")
+            fi
+          }
+          check_outcome "scope" "$OUTCOME_SCOPE"
+          check_outcome "setup_python" "$OUTCOME_SETUP_PYTHON"
+          check_outcome "setup_rust" "$OUTCOME_SETUP_RUST"
+          check_outcome "rust_toolchain_version" "$OUTCOME_RUST_TOOLCHAIN_VERSION"
+          check_outcome "rust-workspace-test" "$OUTCOME_SEG_RUST_WORKSPACE_TEST"
+          check_outcome "rt-gates" "$OUTCOME_SEG_RT_GATES"
+          check_outcome "crate-layering" "$OUTCOME_SEG_CRATE_LAYERING"
+          check_outcome "public-api-snapshot" "$OUTCOME_SEG_PUBLIC_API_SNAPSHOT"
+          if [ "${#failed[@]}" -gt 0 ]; then
+            echo "::error::ci-rust-arch aggregated verdict failed (${#failed[@]} segment(s)): ${failed[*]}"
+            {
+              echo "## ci-rust-arch failed segments"
+              for item in "${failed[@]}"; do
+                echo "- ${item}"
+              done
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          echo "All applicable ci-rust-arch segments passed."
