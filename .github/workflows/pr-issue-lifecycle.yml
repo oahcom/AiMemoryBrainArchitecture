@@ -18,19 +18,24 @@ jobs:
     if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    permissions: {contents: read, issues: read}
+    permissions: {contents: read, issues: read, pull-requests: read}
     steps:
       - uses: actions/checkout@v4
-        with: {fetch-depth: 1, persist-credentials: false}
+        with: {fetch-depth: 0, persist-credentials: false}
       - name: Run lifecycle unit tests
-        run: python3 -m unittest scripts/ci/test_pr_issue_lifecycle.py
+        run: python3 -m unittest scripts/ci/test_pr_issue_lifecycle.py scripts/ci/test_same_issue_remediation_gate.py scripts/ci/test_same_issue_remediation_gate_p1.py
       - name: Checkout trusted base validator
         uses: actions/checkout@v4
         if: github.event_name == 'pull_request'
         with: {ref: "${{ github.event.pull_request.base.sha }}", path: .trusted-base, fetch-depth: 1, persist-credentials: false}
       - name: Validate PR-Issue linkage with trusted validator
         if: github.event_name == 'pull_request'
-        env: {GITHUB_EVENT_PATH: "${{ github.event_path }}"}
+        env:
+          GITHUB_EVENT_PATH: "${{ github.event_path }}"
+          GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}"
+          AIMBA_UNVERIFIED_INDEX_REF: "${{ vars.AIMBA_UNVERIFIED_INDEX_REF || 'refs/heads/ci/unverified-index' }}"
+          AIMBA_REQUIRE_UNVERIFIED_INDEX: "${{ vars.AIMBA_REQUIRE_UNVERIFIED_INDEX || '0' }}"
+          AIMBA_SESSION_PROVENANCE_DB: "${{ vars.AIMBA_SESSION_PROVENANCE_DB || '' }}"
         shell: bash
         run: |
           set -euo pipefail
@@ -39,7 +44,26 @@ jobs:
             echo "::notice::Trusted base validator absent (first-merge bootstrap); falling back to scripts/ci/pr_issue_lifecycle.py"
             validator=scripts/ci/pr_issue_lifecycle.py
           fi
-          python3 "$validator" --validate-only --repo "${GITHUB_REPOSITORY}"
+          extra_args=()
+          if python3 "$validator" --help | grep -q -- '--require-unverified-index'; then
+            if git fetch --depth=1 origin "${AIMBA_UNVERIFIED_INDEX_REF}:refs/remotes/origin/ci/unverified-index" 2>/dev/null; then
+              extra_args+=(--unverified-index-ref "refs/remotes/origin/ci/unverified-index" --require-unverified-index --require-remediation-evidence --require-session-provenance)
+            elif [ "$AIMBA_REQUIRE_UNVERIFIED_INDEX" = "0" ]; then
+              echo "::notice::Bootstrap mode (AIMBA_REQUIRE_UNVERIFIED_INDEX=0): ${AIMBA_UNVERIFIED_INDEX_REF} is not yet provisioned on origin; skipping remediation gate until provisioned or AIMBA_REQUIRE_UNVERIFIED_INDEX=1."
+            else
+              echo "::error::Fail-Closed: unable to fetch required unverified index ref ${AIMBA_UNVERIFIED_INDEX_REF} (AIMBA_REQUIRE_UNVERIFIED_INDEX=${AIMBA_REQUIRE_UNVERIFIED_INDEX})." >&2
+              extra_args+=(--unverified-index-ref "${AIMBA_UNVERIFIED_INDEX_REF}" --require-unverified-index --require-remediation-evidence --require-session-provenance)
+            fi
+            if [ -n "$AIMBA_SESSION_PROVENANCE_DB" ]; then
+              extra_args+=(--session-provenance-db "$AIMBA_SESSION_PROVENANCE_DB")
+            fi
+          elif [ "$AIMBA_REQUIRE_UNVERIFIED_INDEX" = "0" ]; then
+            echo "::notice::Bootstrap mode (AIMBA_REQUIRE_UNVERIFIED_INDEX=0): trusted base validator ${validator} does not yet support --require-unverified-index; remediation gate skipped for this base commit."
+          else
+            echo "::error::Fail-Closed: trusted base validator ${validator} does not support --require-unverified-index while AIMBA_REQUIRE_UNVERIFIED_INDEX=${AIMBA_REQUIRE_UNVERIFIED_INDEX}." >&2
+            exit 1
+          fi
+          python3 "$validator" --validate-only --repo "${GITHUB_REPOSITORY}" "${extra_args[@]}"
   sync-issue-lifecycle:
     name: Synchronize Issue lifecycle
     if: (github.event_name == 'pull_request_target' && github.event.pull_request.head.repo.full_name == github.repository) || ((github.event_name == 'push' || github.event_name == 'workflow_dispatch') && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/release/')))

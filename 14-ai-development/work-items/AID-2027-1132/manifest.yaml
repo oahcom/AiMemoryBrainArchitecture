@@ -1,0 +1,133 @@
+work_item_id: AID-2027-1132
+title: "feat(ci): hardened Same-Issue Remediation Gate and Unverified Index Projection (#4015)"
+class: CODE
+risk: UNASSESSED
+risk_rationale: >-
+  Adds Fail-Closed Same-Issue Remediation Gate and Unverified Index Projection modules
+  (scripts/ci/unverified_index.py, scripts/ci/remediation_net_diff.py,
+  scripts/ci/same_issue_remediation_gate.py), integrates in-process validation into
+  scripts/ci/pr_issue_lifecycle.py with zero new CI workflows or jobs, and wires
+  scripts/ci/test_same_issue_remediation_gate.py into the existing pr-issue-lifecycle.yml
+  unit test step for Test reachability. Zero edits to crates/** or INDEX.md.
+  No human Owner risk assessment is recorded.
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: >-
+  1-to-1 Work Item AID-2027-1132 for Issue #4015 targeting release/2026-12-12.
+date: "2026-12-12"
+repository: oahcom/AiMemoryBrainArchitecture
+pull_request: 4017
+base_branch: release/2026-12-12
+base_commit_sha: "f94672bc821368861de3e97bbacef293c9b67efd"
+scope:
+  objective: >-
+    Deliver the hardened, zero-new-CI-job, strictly Fail-Closed Same-Issue Remediation Gate
+    and Unverified Index Projection for Issue #4015: in-process pr_issue_lifecycle.py
+    integration, deterministic commit/path-level net diff isolation with AIMBA_REVIEW_EVIDENCE
+    binding, pure-local Git watermark incremental scanning, multi-predecessor chain coverage,
+    multi-issue/rollup intersection with anti-laundering clearance, and tamper-resistant SQLite
+    SSOT verification without GraphQL closingIssuesReferences.
+  in_scope:
+    - ".github/workflows/pr-issue-lifecycle.yml"
+    - "scripts/ci/pr_issue_lifecycle.py"
+    - "scripts/ci/unverified_index.py"
+    - "scripts/ci/remediation_net_diff.py"
+    - "scripts/ci/same_issue_remediation_gate.py"
+    - "scripts/ci/test_same_issue_remediation_gate.py"
+    - "scripts/ci/test_same_issue_remediation_gate_p1.py"
+    - "14-ai-development/work-items/AID-2027-1132/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-1132/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-1132/session-evidence.md"
+  out_of_scope:
+    - "Adding any new GitHub Actions workflow, CI job, or checkout step."
+    - "Modifying crates/**, 14-ai-development/work-items/INDEX.md, or any concurrent PR."
+    - "Unlocking or merging directly into main."
+  acceptance_criteria:
+    - "All 19 tests in test_pr_issue_lifecycle.py, test_same_issue_remediation_gate.py, and test_same_issue_remediation_gate_p1.py pass."
+    - "check_test_reachability.py reports 0 unreachable test files."
+    - "All single files are under 1000 lines and zero new CI jobs are added."
+    - "All local Work Item, session-evidence, line-ending, and repository hygiene checks pass with exit code 0."
+evidence:
+  record: "14-ai-development/work-items/AID-2027-1132/session-evidence.md"
+  prompt: "14-ai-development/work-items/AID-2027-1132/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2027-1132/session-evidence.md"
+  implementation: "scripts/ci/same_issue_remediation_gate.py"
+documentation:
+  - path: ".github/workflows/pr-issue-lifecycle.yml"
+    relationship: implementation
+  - path: "scripts/ci/pr_issue_lifecycle.py"
+    relationship: code
+  - path: "scripts/ci/unverified_index.py"
+    relationship: code
+  - path: "scripts/ci/remediation_net_diff.py"
+    relationship: code
+  - path: "scripts/ci/same_issue_remediation_gate.py"
+    relationship: code
+  - path: "scripts/ci/test_same_issue_remediation_gate.py"
+    relationship: code
+  - path: "scripts/ci/test_same_issue_remediation_gate_p1.py"
+    relationship: code
+  - path: "14-ai-development/work-items/AID-2027-1132/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-1132/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-1132/session-evidence.md"
+    relationship: evidence
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    Implemented hardened Fail-Closed Same-Issue Remediation Gate and Unverified Index
+    Projection across scripts/ci/{unverified_index,remediation_net_diff,same_issue_remediation_gate}.py,
+    integrated in-process into scripts/ci/pr_issue_lifecycle.py, wired unit tests in
+    .github/workflows/pr-issue-lifecycle.yml (zero new CI jobs), and added 1-to-1 Work Item
+    AID-2027-1132 for Issue #4015.
+  files_changed:
+    - ".github/workflows/pr-issue-lifecycle.yml"
+    - "scripts/ci/pr_issue_lifecycle.py"
+    - "scripts/ci/unverified_index.py"
+    - "scripts/ci/remediation_net_diff.py"
+    - "scripts/ci/same_issue_remediation_gate.py"
+    - "scripts/ci/test_same_issue_remediation_gate.py"
+    - "scripts/ci/test_same_issue_remediation_gate_p1.py"
+  tests:
+    - "python3 -m unittest scripts/ci/test_pr_issue_lifecycle.py scripts/ci/test_same_issue_remediation_gate.py scripts/ci/test_same_issue_remediation_gate_p1.py -v"
+    - "python3 scripts/ci/check_test_reachability.py"
+    - "python3 scripts/ci/check_work_item_manifest_schema.py --tree HEAD --baseline 14-ai-development/reports/work-item-manifest-ac4-baseline.json"
+    - "python3 scripts/ci/check_work_item_documentation_links.py --tree HEAD"
+    - "python3 scripts/ci/check_repository_hygiene.py --base f94672bc821368861de3e97bbacef293c9b67efd --head HEAD"
+    - "python3 -m scripts.governance.session_evidence.validate"
+    - "python3 scripts/ci/check_line_endings.py"
+session_evidence:
+  - role: "Implementation and local validation for Issue #4015 and Work Item AID-2027-1132."
+    issue_refs:
+      - "#4019"
+    implementing_ai_session: NOT_AVAILABLE
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-1132/prompt-v1.md"
+    executed_prompt_sha256: "6379ceed8578962ac68d9821ef6e2bff859d437fa51a302673ab594eb2b39a57"
+    executed_prompt_bytes: 2270
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-1132/session-evidence.md"
+prompt_file: "14-ai-development/work-items/AID-2027-1132/prompt-v1.md"
+prompt_sha256: "6379ceed8578962ac68d9821ef6e2bff859d437fa51a302673ab594eb2b39a57"
+prompt_bytes: 2270
+prompt_file_blob_sha: "159410ee9fa713a3a33deceb0d4b9431c3db4aae"
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: RECONSTRUCTED_NOT_FROZEN
+prompt_provenance: NOT_VERIFIED
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-1132/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-1132/prompt-v1.md"
+  blocker_reason: "Independent cold-start reviews and Owner acceptance are not claimed by this Work Item."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
