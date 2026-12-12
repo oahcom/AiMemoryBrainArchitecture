@@ -38,7 +38,7 @@ document_metadata:
     zh-CN: null
 ---
 - 源规范：[`02-domain-model/memory-source-provenance-contract.md`](../../../02-domain-model/memory-source-provenance-contract.md)
-- 源版本：21ae057beb90912648a71a0e8355b5ab49304b46
+- 源版本：2aee38026d5e6ea3115b6219dff6432b3bb87709
 
 # MemorySource 与 Provenance 源边规范权威契约（`#1168`）
 
@@ -51,6 +51,7 @@ document_metadata:
 1. **`Provenance`（`Provenance.source_edges[]`）是唯一的规范派生血缘权威**，覆盖所有 `MemoryVersion`、`ClaimRevision`、`RelationRevision`、`FactRevision` 与 `ContextVersion` 的 `source -> derived_target` 关系。
 2. **`MemorySource` 是受约束的规范特化记录**，一对一绑定到底层某条 `Provenance.source_edges[]` 边，仅复述 `role`、`source_ref` 与 `memory_source_id`（与 `#1168` Owner Decision C1 #4 及 `crates/memory-domain/src/lib.rs:437-441` 一致）；**不是**与之竞争的独立血缘真相，亦不单独持有 locator、Scope、time、availability 或 digest 权威。
 3. 每条 `MemorySource` 必须通过外部不可变关联 `provenance_edge_ref = (provenance_id, edge_index)` 绑定至其权威 `Provenance.source_edges[]` 条目（保持 `crates/memory-domain/src/lib.rs:437-441` 现有三字段 Rust 结构；后续 `#1105` 中任何持久化字段演进均须保持严格一对一绑定语义）。
+4. **规范优先级与历史文本衔接**：依据 `#1168` Owner Decision C1 #4，本契约是 `MemorySource` 与 `Provenance.source_edges` 字段归属及基数的唯一规范权威。`02-domain-model/core-entities.md:225`、`02-domain-model/relationships-and-provenance.md:158` 与 `02-domain-model/phase-2-domain-extension.md:161` 中将 `locator`、`Scope`、`time`、`availability` 或 `digest` 归属给 `MemorySource` 的冲突历史表述**在此被明确取代**，在后续合入后同步清理前视为非规范历史文本（为严守零冲突交付边界，本 PR 不修改上述在途文件）。
 
 ## 2. 权威字段归属矩阵
 
@@ -65,7 +66,7 @@ document_metadata:
 
 - **`MSP-01`（禁止孤儿 `MemorySource`）**：创建或持久化缺少有效不可变 `Provenance` 或越界 `edge_index` 的 `MemorySource` 必须 fail-closed 拒绝（`ORPHAN_MEMORY_SOURCE_REJECTED`）。
 - **`MSP-02`（精确字段与目标一致）**：`MemorySource` 仅复述 `role`、`source_ref`（精确版本化引用）与 `memory_source_id`；其复述的 `source_ref` 与 `role` 必须与 `Provenance.source_edges[edge_index]` 完全一致，且绑定边的 `Provenance.target_ref` / `Provenance.source_edges[edge_index].target_ref` 必须与归属 `MemoryVersion` 或派生目标完全一致。任何源、角色或目标分歧均须 fail-closed（`MEMORY_SOURCE_PROVENANCE_DIVERGENCE`），严禁静默覆盖 `Provenance`。
-- **`MSP-03`（有界基数与防重复膨胀）**：每条 `Provenance.source_edges[edge_index]` 至多映射 `0..1` 条规范 `MemorySource` 记录。同一 `(source_ref, target_ref, role)` 内的多个字节/行/区间定位必须收拢于权威边定位字段（`Provenance.source_edges[edge_index].locator_spans[]`），禁止生成重复 `MemorySource` 行。
+- **`MSP-03`（条件基数与防重复膨胀）**：`Provenance.source_edges[edge_index]` 与 `MemorySource` 之间的基数严格按派生目标类型区分：(a) 目标为 `Memory` / `MemoryVersion` 的每条 `Provenance.source_edges[edge_index]` 必须映射**恰好 `1` 条（`1..1`）**规范 `MemorySource` 记录（缺失须以 `MISSING_MEMORY_SOURCE_FOR_MEMORY_TARGET` fail-closed 拒绝）；(b) 目标**非** `Memory` / `MemoryVersion`（如 `ClaimRevision`、`RelationRevision`、`FactRevision`、`ContextVersion`）的每条 `Provenance.source_edges[edge_index]` 允许映射 **`0` 条（`0..0`）** `MemorySource` 记录；(c) 任何 `MemorySource` 均不得脱离**恰好 `1` 条**底层 `Provenance.source_edges[edge_index]` 条目独立存在（`ORPHAN_MEMORY_SOURCE_REJECTED`）。同一 `(source_ref, target_ref, role)` 内的多个字节/行/区间定位必须收拢于权威边定位字段（`Provenance.source_edges[edge_index].locator_spans[]`），禁止生成重复 `MemorySource` 行。
 - **`MSP-04`（不可变性与纠偏血缘）**：提交后 `Provenance` 与 `MemorySource` 均禁止原地修改。归因纠偏必须创建新 `Provenance` 修订（指向原 `parent_provenance_refs`）及对应的新绑定 `MemorySource`；历史回放精确解析当时的 `(Provenance, MemorySource)` 修订对。
 - **`MSP-05`（重复信源独立性）**：认知独立性与回音室反膨胀评估必须基于规范 `Provenance` 祖先 DAG 根节点（`source_ref` + `parent_provenance_refs`）去重，严禁按 `MemorySource` 原始行数计数。
 - **`MSP-06`（授权与全局 Forget 闭包）**：
@@ -73,6 +74,8 @@ document_metadata:
   - **Forget 闭包**：全局遗忘（`ForgetOperation`）必须以 `Provenance.source_edges` 为权威依赖边集进行登记与遍历；权威边可用性流转与绑定 `MemorySource` 投影更新是否在同一 `fence_generation` 内原子提交，仍属于 Owner D 的 `PENDING CROSS-OWNER DECISION`（见 `02-domain-model/phase-2-domain-extension.md`），不得在本契约中视为单方面冻结的运行时保证。
 
 ## 4. 验证与一致性门禁（`GATE-MSP-01` .. `GATE-MSP-04`）
+
+> **Stage 1 边界说明**：`GATE-MSP-01` .. `GATE-MSP-04` 为 **Stage 1 纯架构规范验收标准**；可执行运行时一致性测试留待 Stage 2/3 Rust 实现工作项（由 `#1105` 跟踪）落地，本纯文档 PR 不主张亦不要求可执行运行时测试。
 
 | 门禁编号 | 必需验证场景 | 预期 Fail-Closed 结果 |
 | --- | --- | --- |
