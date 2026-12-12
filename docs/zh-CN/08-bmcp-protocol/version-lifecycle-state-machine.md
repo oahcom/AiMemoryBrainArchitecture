@@ -36,7 +36,7 @@ document_metadata:
 # BMCP 协议版本生命周期状态机与请求处置规范
 
 - 源规范：[08-bmcp-protocol/version-lifecycle-state-machine.md](../../../08-bmcp-protocol/version-lifecycle-state-machine.md)
-- 源版本：541ee674ba4e22705b63cd7769b2dcd573eeb1fa
+- 源版本：c137f1ce8545ba4aa2c73b0bbad2fbe91021d6d4
 
 ## 1. 权威、范围与机器校验边界
 
@@ -223,6 +223,6 @@ document_metadata:
 
 ## 8. 验证与非目标
 
-本次规范变更不修改 `scripts/ci/**`、`crates/**`、Rust 协议编解码或 BMCP checker。实际 workflow 名称为 `BMCP conformance canary`（`.github/workflows/bmcp-conformance.yml`），其 job 名称为 `BMCP conformance suite (canary)`，调用 `08-bmcp-protocol/scripts/check_version_release_policy.py`、`08-bmcp-protocol/tests/test_version_release_policy.py`，并运行 `python3 -m unittest discover -s 08-bmcp-protocol/tests/conformance`。其 policy checker 对 YAML 是严格 JSON 解析、重复键拒绝、顶层/嵌套键封闭、artifact 注册与磁盘 schema 对齐、双签、证据引用、SHA-256 和 supersession 结构校验。本次保留这些既有字段和值形状；完整 suite 是否通过必须以 CI 实际结果为准。
+本次规范变更不修改 `scripts/ci/**`、`crates/**`、Rust 协议编解码或 BMCP checker。实际 workflow 名称为 `Existing gates`（`.github/workflows/gates.yml`），其 job 名称为 `BMCP conformance suite (hard gate)`，调用 `08-bmcp-protocol/scripts/check_version_release_policy.py`、`08-bmcp-protocol/tests/test_version_release_policy.py`，并运行 `python3 -m unittest discover -s 08-bmcp-protocol/tests/conformance`。其 policy checker 对 YAML 是严格 JSON 解析、重复键拒绝、顶层/嵌套键封闭、artifact 注册与磁盘 schema 对齐、双签、证据引用、SHA-256 和 supersession 结构校验。本次保留这些既有字段和值形状；完整 suite 是否通过必须以 CI 实际结果为准。
 
 非目标：不声明 Canonical Current；不裁决 `1.2.0–1.2.16` 的具体废止关系；不触碰 ForgetFence Bug-07、密码学签名闭环 Bug-09 或 ContextVersion Bug-05；不声称生产实现、宿主机实战或密码学验证已完成。

@@ -36,7 +36,7 @@ document_metadata:
 # BMCP Protocol Version Lifecycle State Machine and Request Disposition
 
 - Source: [08-bmcp-protocol/version-lifecycle-state-machine.md](../../../08-bmcp-protocol/version-lifecycle-state-machine.md)
-- Source revision: 541ee674ba4e22705b63cd7769b2dcd573eeb1fa
+- Source revision: c137f1ce8545ba4aa2c73b0bbad2fbe91021d6d4
 
 ## 1. Authority, scope, and machine-validation boundary
 
@@ -223,6 +223,6 @@ These are minimum downstream-consumer obligations, not claims that code or runti
 
 ## 8. Verification and non-goals
 
-This documentation change does not modify `scripts/ci/**`, `crates/**`, Rust protocol codecs, or the BMCP checker. The actual workflow is named `BMCP conformance canary` (`.github/workflows/bmcp-conformance.yml`), and its job is named `BMCP conformance suite (canary)`; it invokes `08-bmcp-protocol/scripts/check_version_release_policy.py`, `08-bmcp-protocol/tests/test_version_release_policy.py`, and `python3 -m unittest discover -s 08-bmcp-protocol/tests/conformance`. The policy checker strictly parses JSON-compatible YAML, rejects duplicate keys, enforces closed top-level/nested key sets, checks registry-to-disk schema alignment, dual signatures, evidence references, SHA-256, and supersession structure. This change preserves the existing YAML fields and value shapes. Whether the full suite passes must be established by actual CI results.
+This documentation change does not modify `scripts/ci/**`, `crates/**`, Rust protocol codecs, or the BMCP checker. The actual workflow is named `Existing gates` (`.github/workflows/gates.yml`), and its job is named `BMCP conformance suite (hard gate)`; it invokes `08-bmcp-protocol/scripts/check_version_release_policy.py`, `08-bmcp-protocol/tests/test_version_release_policy.py`, and `python3 -m unittest discover -s 08-bmcp-protocol/tests/conformance`. The policy checker strictly parses JSON-compatible YAML, rejects duplicate keys, enforces closed top-level/nested key sets, checks registry-to-disk schema alignment, dual signatures, evidence references, SHA-256, and supersession structure. This change preserves the existing YAML fields and value shapes. Whether the full suite passes must be established by actual CI results.
 
 Non-goals: do not declare a Canonical Current; do not decide the specific retirement relationships for `1.2.0–1.2.16`; do not touch ForgetFence Bug-07, cryptographic-signature closure Bug-09, or ContextVersion Bug-05; do not claim production implementation, host production exercise, or cryptographic verification.

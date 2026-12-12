@@ -1,6 +1,15 @@
 name: Issue Closure Audit
 
 on:
+  pull_request:
+    paths:
+      - '.github/workflows/issue-closure-audit.yml'
+      - 'scripts/ci/check_issue_closure_audit.py'
+      - 'scripts/ci/issue_closure_audit_clients.py'
+      - 'scripts/ci/issue_closure_reconcile.py'
+      - 'scripts/ci/test_check_issue_closure_audit.py'
+      - 'scripts/ci/test_check_issue_closure_audit_enforcement.py'
+      - 'scripts/ci/test_issue_closure_reconcile.py'
   issues:
     types:
       - closed
@@ -28,16 +37,44 @@ permissions:
   issues: read
 
 concurrency:
-  group: ${{ github.workflow }}-issue-${{ github.event.issue.number || inputs.issue_number || github.event_name }}
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.issue.number || 'sweep' }}
   cancel-in-progress: false
 
 jobs:
+  unit-tests:
+    name: Issue closure audit unit tests
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install PyYAML
+        run: python3 -m pip install --disable-pip-version-check PyYAML==6.0.2
+
+      - name: Run unit tests
+        run: |
+          python3 -m unittest discover -s scripts/ci -p 'test_check_issue_closure_audit.py' -v
+          python3 -m unittest discover -s scripts/ci -p 'test_check_issue_closure_audit_enforcement.py' -v
+          python3 -m unittest discover -s scripts/ci -p 'test_issue_closure_reconcile.py' -v
+
   audit:
     name: Issue closure audit
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     permissions:
       contents: read
       issues: write
+      pull-requests: read
 
     steps:
       - name: Checkout
@@ -54,7 +91,10 @@ jobs:
         run: python3 -m pip install --disable-pip-version-check PyYAML==6.0.2
 
       - name: Self-test
-        run: python3 -m unittest discover -s scripts/ci -p 'test_check_issue_closure_audit.py' -v
+        run: |
+          python3 -m unittest discover -s scripts/ci -p 'test_check_issue_closure_audit.py' -v
+          python3 -m unittest discover -s scripts/ci -p 'test_check_issue_closure_audit_enforcement.py' -v
+          python3 -m unittest discover -s scripts/ci -p 'test_issue_closure_reconcile.py' -v
 
       - name: Run issue closure audit
         env:
@@ -82,10 +122,20 @@ jobs:
             if [[ "${INPUT_ENFORCE:-false}" == "true" ]]; then
               args+=(--enforce)
             fi
+          elif [[ "$EVENT_NAME" == "schedule" ]]; then
+            args+=(
+              --reconcile-closed
+              --enforce
+              --since-hours 12
+              --max-issues 1000
+            )
           else
             args+=(--reconcile-closed)
             if [[ -n "${INPUT_MAX_ISSUES:-}" ]]; then
               args+=(--max-issues "$INPUT_MAX_ISSUES")
+            fi
+            if [[ "${INPUT_ENFORCE:-false}" == "true" ]]; then
+              args+=(--enforce)
             fi
           fi
 

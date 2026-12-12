@@ -15,22 +15,25 @@ from unittest.mock import patch
 
 import yaml
 
-from check_issue_closure_audit import (
-    MAX_ISSUE_LIST_PAGES,
-    PER_PAGE,
-    AuditState,
-    FixtureClient,
-    GitHubClient,
-    PermanentAuditError,
-    RetryableAuditError,
-    StaleGenerationError,
-    _event_generation,
-    _next_page_url,
-    _parse_link_header,
-    _validate_repo,
-    audit_issue,
-    main,
-)
+try:
+    from scripts.ci import check_issue_closure_audit as _audit_mod
+except ImportError:
+    import check_issue_closure_audit as _audit_mod
+
+MAX_ISSUE_LIST_PAGES = _audit_mod.MAX_ISSUE_LIST_PAGES
+PER_PAGE = _audit_mod.PER_PAGE
+AuditState = _audit_mod.AuditState
+FixtureClient = _audit_mod.FixtureClient
+GitHubClient = _audit_mod.GitHubClient
+PermanentAuditError = _audit_mod.PermanentAuditError
+RetryableAuditError = _audit_mod.RetryableAuditError
+StaleGenerationError = _audit_mod.StaleGenerationError
+_event_generation = _audit_mod._event_generation
+_next_page_url = _audit_mod._next_page_url
+_parse_link_header = _audit_mod._parse_link_header
+_validate_repo = _audit_mod._validate_repo
+audit_issue = _audit_mod.audit_issue
+main = _audit_mod.main
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -648,7 +651,7 @@ class TimelinePaginationTestCase(unittest.TestCase):
 class HttpClientContractTestCase(unittest.TestCase):
     def test_request_object_is_explicitly_get_only(self):
         client = GitHubClient(token="test-token")
-        with patch("check_issue_closure_audit.urllib.request.urlopen") as urlopen:
+        with patch.object(_audit_mod.urllib.request, "urlopen") as urlopen:
             urlopen.return_value.__enter__.return_value.read.return_value = b"{}"
             urlopen.return_value.__enter__.return_value.headers.get.return_value = None
             client._request("https://api.github.com/example")
@@ -660,16 +663,18 @@ class HttpClientContractTestCase(unittest.TestCase):
         client = GitHubClient(token="test-token")
         incomplete = http.client.IncompleteRead(b"partial response", 100)
 
-        with patch(
-            "check_issue_closure_audit.urllib.request.urlopen",
+        with patch.object(
+            _audit_mod.urllib.request,
+            "urlopen",
             side_effect=incomplete,
         ):
             result = audit_issue(client, "owner/repo", 42)
 
         self.assertEqual(result.state, AuditState.AUDIT_RETRYABLE_FAILURE)
 
-        with patch(
-            "check_issue_closure_audit.urllib.request.urlopen",
+        with patch.object(
+            _audit_mod.urllib.request,
+            "urlopen",
             side_effect=http.client.IncompleteRead(b"partial response", 100),
         ):
             self.assertEqual(
@@ -686,8 +691,9 @@ class HttpClientContractTestCase(unittest.TestCase):
             {},
             None,
         )
-        with patch(
-            "check_issue_closure_audit.urllib.request.urlopen",
+        with patch.object(
+            _audit_mod.urllib.request,
+            "urlopen",
             side_effect=error,
         ):
             with self.assertRaises(RetryableAuditError):
@@ -702,8 +708,26 @@ class HttpClientContractTestCase(unittest.TestCase):
             {},
             None,
         )
-        with patch(
-            "check_issue_closure_audit.urllib.request.urlopen",
+        with patch.object(
+            _audit_mod.urllib.request,
+            "urlopen",
+            side_effect=error,
+        ):
+            with self.assertRaises(RetryableAuditError):
+                client._request("https://api.github.com/example")
+
+    def test_http_401_is_retryable(self):
+        client = GitHubClient(token="test-token")
+        error = __import__("urllib.error").error.HTTPError(
+            "https://api.github.com/example",
+            401,
+            "unauthorized",
+            {},
+            None,
+        )
+        with patch.object(
+            _audit_mod.urllib.request,
+            "urlopen",
             side_effect=error,
         ):
             with self.assertRaises(RetryableAuditError):
@@ -718,12 +742,64 @@ class HttpClientContractTestCase(unittest.TestCase):
             {},
             None,
         )
-        with patch(
-            "check_issue_closure_audit.urllib.request.urlopen",
+        with patch.object(
+            _audit_mod.urllib.request,
+            "urlopen",
             side_effect=error,
         ):
             with self.assertRaises(PermanentAuditError):
                 client._request("https://api.github.com/example")
+
+    def test_http_422_is_permanent(self):
+        client = GitHubClient(token="test-token")
+        error = __import__("urllib.error").error.HTTPError(
+            "https://api.github.com/example",
+            422,
+            "unprocessable entity",
+            {},
+            None,
+        )
+        with patch.object(
+            _audit_mod.urllib.request,
+            "urlopen",
+            side_effect=error,
+        ):
+            with self.assertRaises(PermanentAuditError):
+                client._request("https://api.github.com/example")
+
+    def test_list_comments_follows_next_url_on_short_page(self):
+        client = GitHubClient(token="test-token")
+        page2_url = (
+            "https://api.github.com/repos/owner/repo/issues/42/comments"
+            "?per_page=100&page=2"
+        )
+        responses = [
+            ([{"id": 1, "body": "first"}], f'<{page2_url}>; rel="next"'),
+            ([{"id": 2, "body": "<!-- aimba-closure-audit:gen=777001 -->"}], None),
+        ]
+        with patch.object(client, "_request", side_effect=responses) as req:
+            comments = client.list_comments("owner/repo", 42)
+        self.assertEqual([c["id"] for c in comments], [1, 2])
+        self.assertEqual(req.call_count, 2)
+        self.assertEqual(req.call_args_list[1].args[0], page2_url)
+
+    def test_list_comments_fails_closed_when_exceeding_max_pages(self):
+        client = GitHubClient(token="test-token")
+
+        def _always_next(url, method="GET", body=None):
+            del method, body
+            page = int(url.rsplit("page=", 1)[-1])
+            next_url = (
+                f"https://api.github.com/repos/owner/repo/issues/42/comments"
+                f"?per_page=100&page={page + 1}"
+            )
+            return ([{"id": page, "body": f"comment {page}"}], f'<{next_url}>; rel="next"')
+
+        with patch.object(client, "_request", side_effect=_always_next) as req:
+            with self.assertRaises(RetryableAuditError) as ctx:
+                client.list_comments("owner/repo", 42)
+        self.assertIn("pagination exceeded", str(ctx.exception))
+        self.assertEqual(req.call_count, 20)
 
     def test_http_500_is_retryable(self):
         client = GitHubClient(token="test-token")
@@ -734,8 +810,9 @@ class HttpClientContractTestCase(unittest.TestCase):
             {},
             None,
         )
-        with patch(
-            "check_issue_closure_audit.urllib.request.urlopen",
+        with patch.object(
+            _audit_mod.urllib.request,
+            "urlopen",
             side_effect=error,
         ):
             with self.assertRaises(RetryableAuditError):
@@ -850,7 +927,7 @@ class WorkflowContractTestCase(unittest.TestCase):
         job_permissions = data["jobs"]["audit"]["permissions"]
         self.assertEqual(
             job_permissions,
-            {"contents": "read", "issues": "write"},
+            {"contents": "read", "issues": "write", "pull-requests": "read"},
         )
 
     def test_workflow_runs_tests_before_audit(self):
@@ -885,441 +962,16 @@ class WorkflowContractTestCase(unittest.TestCase):
             with self.subTest(path=relative_path):
                 self.assertTrue((ROOT / relative_path).is_file())
 
+    def test_package_qualified_import_from_repo_root(self):
+        proc = subprocess.run(
+            [sys.executable, "-c", "import scripts.ci.check_issue_closure_audit"],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(proc.returncode, 0, msg=proc.stderr)
 
-
-
-class ActiveEnforcementTestCase(unittest.TestCase):
-    def _base_fixture(self, **overrides):
-        fixture = {
-            "issue": {
-                "number": 2692,
-                "state": "closed",
-                "closed_at": "2026-12-04T06:00:00Z",
-                "labels": [],
-            },
-            "timeline_pages": [
-                [
-                    {
-                        "id": 777001,
-                        "event": "closed",
-                        "created_at": "2026-12-04T06:00:00Z",
-                        "actor": {"id": 42},
-                    }
-                ]
-            ],
-        }
-        fixture.update(overrides)
-        return fixture
-
-    def test_enforce_reopens_issue_without_evidence(self):
-        client = FixtureClient(self._base_fixture())
-        result = audit_issue(
-            client, "oahcom/AiMemoryBrainArchitecture", 2692, enforce=True
-        )
-        self.assertEqual(result.verdict, "ENFORCED_REOPENED")
-        self.assertEqual(result.enforcement_action, "REOPENED_MISSING_EVIDENCE")
-        self.assertEqual(client.reopened_issues, [2692])
-        self.assertEqual(client.added_labels, [(2692, ["closure-audit-reopened"])])
-        self.assertEqual(len(client.comments), 1)
-        self.assertIn("aimba-closure-audit:gen=777001", client.comments[0]["body"])
-
-    def test_enforce_keeps_closed_when_commit_evidence_present(self):
-        fixture = self._base_fixture(
-            compare_statuses={"abc123def456": "ahead"},
-            timeline_pages=[
-                [
-                    {
-                        "id": 777002,
-                        "event": "closed",
-                        "created_at": "2026-12-04T06:00:00Z",
-                        "actor": {"id": 42},
-                        "commit_id": "abc123def456",
-                    }
-                ]
-            ]
-        )
-        client = FixtureClient(fixture)
-        result = audit_issue(
-            client, "oahcom/AiMemoryBrainArchitecture", 2692, enforce=True
-        )
-        self.assertEqual(result.verdict, "VERIFIED")
-        self.assertEqual(result.enforcement_action, "ENFORCE_EVIDENCE_OK")
-        self.assertEqual(result.evidence_status, "EVIDENCE_COMMIT_IN_MAIN:abc123def456")
-        self.assertEqual(client.reopened_issues, [])
-
-    def test_enforce_reopens_when_commit_not_in_main(self):
-        fixture = self._base_fixture(
-            compare_statuses={"deadbeef0001": "behind"},
-            timeline_pages=[
-                [
-                    {
-                        "id": 777010,
-                        "event": "closed",
-                        "created_at": "2026-12-12T01:00:00Z",
-                        "actor": {"id": 42},
-                        "commit_id": "deadbeef0001",
-                    }
-                ]
-            ],
-        )
-        client = FixtureClient(fixture)
-        result = audit_issue(
-            client, "oahcom/AiMemoryBrainArchitecture", 2692, enforce=True
-        )
-        self.assertEqual(result.verdict, "ENFORCED_REOPENED")
-        self.assertEqual(result.enforcement_action, "REOPENED_MISSING_EVIDENCE")
-        self.assertEqual(result.evidence_status, "COMMIT_NOT_IN_MAIN:deadbeef0001")
-        self.assertEqual(client.reopened_issues, [2692])
-        self.assertIn("non-`main` branch", client.comments[0]["body"])
-
-    def test_enforce_reopens_when_pr_merged_only_to_release_branch(self):
-        fixture = self._base_fixture(
-            pull_requests={
-                "3940": {
-                    "number": 3940,
-                    "state": "closed",
-                    "merged_at": "2026-12-12T01:00:00Z",
-                    "base": {"ref": "release/2026-12-12"},
-                    "merge_commit_sha": "relsha123456",
-                }
-            },
-            compare_statuses={"relsha123456": "behind"},
-            timeline_pages=[
-                [
-                    {
-                        "event": "cross-referenced",
-                        "source": {
-                            "issue": {
-                                "number": 3940,
-                                "state": "closed",
-                                "pull_request": {
-                                    "url": "https://api.github.com/repos/oahcom/AiMemoryBrainArchitecture/pulls/3940",
-                                    "merged_at": "2026-12-12T01:00:00Z",
-                                },
-                            }
-                        },
-                    },
-                    {
-                        "id": 777011,
-                        "event": "closed",
-                        "created_at": "2026-12-12T01:00:05Z",
-                        "actor": {"id": 42},
-                    },
-                ]
-            ],
-        )
-        client = FixtureClient(fixture)
-        result = audit_issue(
-            client, "oahcom/AiMemoryBrainArchitecture", 2692, enforce=True
-        )
-        self.assertEqual(result.verdict, "ENFORCED_REOPENED")
-        self.assertEqual(result.enforcement_action, "REOPENED_MISSING_EVIDENCE")
-        self.assertEqual(
-            result.evidence_status,
-            "PR_MERGED_TO_NON_MAIN_ONLY:#3940->release/2026-12-12",
-        )
-        self.assertEqual(client.reopened_issues, [2692])
-        self.assertIn("PR_MERGED_TO_NON_MAIN_ONLY:#3940->release/2026-12-12", client.comments[0]["body"])
-
-    def test_enforce_reopens_when_connected_pr_merged_only_to_release_branch(self):
-        fixture = self._base_fixture(
-            pull_requests={
-                "3941": {
-                    "number": 3941,
-                    "state": "closed",
-                    "merged_at": "2026-12-12T01:00:00Z",
-                    "base": {"ref": "release/2026-12-12"},
-                    "merge_commit_sha": "relsha999999",
-                }
-            },
-            compare_statuses={"relsha999999": "diverged"},
-            timeline_pages=[
-                [
-                    {
-                        "id": 777012,
-                        "event": "connected",
-                        "source": {
-                            "issue": {
-                                "number": 3941,
-                                "pull_request": {
-                                    "url": "https://api.github.com/repos/oahcom/AiMemoryBrainArchitecture/pulls/3941",
-                                },
-                            }
-                        },
-                    },
-                    {
-                        "id": 777013,
-                        "event": "closed",
-                        "created_at": "2026-12-12T01:00:05Z",
-                        "actor": {"id": 42},
-                    },
-                ]
-            ],
-        )
-        client = FixtureClient(fixture)
-        result = audit_issue(
-            client, "oahcom/AiMemoryBrainArchitecture", 2692, enforce=True
-        )
-        self.assertEqual(result.verdict, "ENFORCED_REOPENED")
-        self.assertEqual(
-            result.evidence_status,
-            "PR_MERGED_TO_NON_MAIN_ONLY:#3941->release/2026-12-12",
-        )
-        self.assertEqual(client.reopened_issues, [2692])
-
-    def test_enforce_keeps_closed_when_pr_merged_directly_to_main(self):
-        fixture = self._base_fixture(
-            pull_requests={
-                "3950": {
-                    "number": 3950,
-                    "state": "closed",
-                    "merged_at": "2026-12-12T02:00:00Z",
-                    "base": {"ref": "main"},
-                    "merge_commit_sha": "mainsha12345",
-                }
-            },
-            timeline_pages=[
-                [
-                    {
-                        "event": "cross-referenced",
-                        "source": {
-                            "issue": {
-                                "number": 3950,
-                                "state": "closed",
-                                "pull_request": {
-                                    "url": "https://api.github.com/repos/oahcom/AiMemoryBrainArchitecture/pulls/3950",
-                                    "merged_at": "2026-12-12T02:00:00Z",
-                                },
-                            }
-                        },
-                    },
-                    {
-                        "id": 777014,
-                        "event": "closed",
-                        "created_at": "2026-12-12T02:00:05Z",
-                        "actor": {"id": 42},
-                    },
-                ]
-            ],
-        )
-        client = FixtureClient(fixture)
-        result = audit_issue(
-            client, "oahcom/AiMemoryBrainArchitecture", 2692, enforce=True
-        )
-        self.assertEqual(result.verdict, "VERIFIED")
-        self.assertEqual(result.enforcement_action, "ENFORCE_EVIDENCE_OK")
-        self.assertEqual(result.evidence_status, "EVIDENCE_PR_MERGED_TO_MAIN:#3950")
-        self.assertEqual(client.reopened_issues, [])
-
-    def test_enforce_keeps_closed_when_release_pr_merge_commit_promoted_to_main(self):
-        fixture = self._base_fixture(
-            pull_requests={
-                "3951": {
-                    "number": 3951,
-                    "state": "closed",
-                    "merged_at": "2026-12-12T02:00:00Z",
-                    "base": {"ref": "release/2026-12-12"},
-                    "merge_commit_sha": "promotedsha99",
-                }
-            },
-            compare_statuses={"promotedsha99": "identical"},
-            timeline_pages=[
-                [
-                    {
-                        "event": "cross-referenced",
-                        "source": {
-                            "issue": {
-                                "number": 3951,
-                                "state": "closed",
-                                "pull_request": {
-                                    "url": "https://api.github.com/repos/oahcom/AiMemoryBrainArchitecture/pulls/3951",
-                                    "merged_at": "2026-12-12T02:00:00Z",
-                                },
-                            }
-                        },
-                    },
-                    {
-                        "id": 777015,
-                        "event": "closed",
-                        "created_at": "2026-12-12T02:00:05Z",
-                        "actor": {"id": 42},
-                    },
-                ]
-            ],
-        )
-        client = FixtureClient(fixture)
-        result = audit_issue(
-            client, "oahcom/AiMemoryBrainArchitecture", 2692, enforce=True
-        )
-        self.assertEqual(result.verdict, "VERIFIED")
-        self.assertEqual(result.enforcement_action, "ENFORCE_EVIDENCE_OK")
-        self.assertEqual(
-            result.evidence_status,
-            "EVIDENCE_PR_PROMOTED_TO_MAIN:#3951:promotedsha9",
-        )
-        self.assertEqual(client.reopened_issues, [])
-
-    def test_enforce_reopens_when_cross_referenced_pr_is_closed_but_unmerged(self):
-        fixture = self._base_fixture(
-            timeline_pages=[
-                [
-                    {
-                        "event": "cross-referenced",
-                        "source": {
-                            "issue": {
-                                "number": 3960,
-                                "state": "closed",
-                                "pull_request": {
-                                    "url": "https://api.github.com/repos/oahcom/AiMemoryBrainArchitecture/pulls/3960",
-                                    "merged_at": None,
-                                },
-                            }
-                        },
-                    },
-                    {
-                        "id": 777016,
-                        "event": "closed",
-                        "created_at": "2026-12-12T02:10:00Z",
-                        "actor": {"id": 42},
-                    },
-                ]
-            ],
-        )
-        client = FixtureClient(fixture)
-        result = audit_issue(
-            client, "oahcom/AiMemoryBrainArchitecture", 2692, enforce=True
-        )
-        self.assertEqual(result.verdict, "ENFORCED_REOPENED")
-        self.assertEqual(result.enforcement_action, "REOPENED_MISSING_EVIDENCE")
-        self.assertEqual(result.evidence_status, "PR_NOT_MERGED:#3960")
-        self.assertEqual(client.reopened_issues, [2692])
-
-    def test_enforce_reopens_when_cross_repo_pr_snippet_collides_with_local_pr_number(
-        self,
-    ):
-        for url_field, url_value in (
-            ("url", "https://api.github.com/repos/other-org/other-repo/pulls/3950"),
-            ("html_url", "https://github.com/other-org/other-repo/pull/3950"),
-        ):
-            with self.subTest(url_field=url_field):
-                fixture = self._base_fixture(
-                    pull_requests={
-                        "3950": {
-                            "number": 3950,
-                            "state": "closed",
-                            "merged_at": "2026-12-12T02:00:00Z",
-                            "base": {"ref": "main"},
-                            "merge_commit_sha": "mainsha12345",
-                        }
-                    },
-                    timeline_pages=[
-                        [
-                            {
-                                "event": "cross-referenced",
-                                "source": {
-                                    "issue": {
-                                        "number": 3950,
-                                        "state": "closed",
-                                        "pull_request": {
-                                            url_field: url_value,
-                                            "merged_at": "2026-12-12T02:00:00Z",
-                                        },
-                                    }
-                                },
-                            },
-                            {
-                                "id": 777016,
-                                "event": "closed",
-                                "created_at": "2026-12-12T02:00:05Z",
-                                "actor": {"id": 42},
-                            },
-                        ]
-                    ],
-                )
-                client = FixtureClient(fixture)
-                result = audit_issue(
-                    client, "oahcom/AiMemoryBrainArchitecture", 2692, enforce=True
-                )
-                self.assertEqual(result.verdict, "ENFORCED_REOPENED")
-                self.assertEqual(result.enforcement_action, "REOPENED_MISSING_EVIDENCE")
-                self.assertEqual(result.evidence_status, "MISSING_CLOSURE_EVIDENCE")
-                self.assertEqual(client.reopened_issues, [2692])
-
-    def test_github_client_compare_commit_to_main_and_not_found(self):
-        client = GitHubClient(token="test-token")
-        with patch.object(client, "_request", return_value=({"status": "ahead"}, None)) as req:
-            self.assertEqual(
-                client.compare_commit_to_main("oahcom/AiMemoryBrainArchitecture", "abc123"),
-                "ahead",
-            )
-        self.assertEqual(
-            req.call_args.args[0],
-            "https://api.github.com/repos/oahcom/AiMemoryBrainArchitecture/compare/abc123...main",
-        )
-
-        with patch.object(
-            client,
-            "_request",
-            side_effect=PermanentAuditError("GitHub API HTTP 404: Not Found"),
-        ):
-            self.assertEqual(
-                client.compare_commit_to_main("oahcom/AiMemoryBrainArchitecture", "missing000"),
-                "not_found",
-            )
-
-    def test_enforce_keeps_closed_when_waiver_label_present(self):
-        fixture = self._base_fixture()
-        fixture["issue"]["labels"] = [{"name": "closure-waived"}]
-        client = FixtureClient(fixture)
-        result = audit_issue(
-            client, "oahcom/AiMemoryBrainArchitecture", 2692, enforce=True
-        )
-        self.assertEqual(result.verdict, "VERIFIED")
-        self.assertEqual(result.enforcement_action, "ENFORCE_WAIVED")
-        self.assertEqual(client.reopened_issues, [])
-
-    def test_enforce_is_idempotent_for_same_generation(self):
-        fixture = self._base_fixture(
-            comments=[
-                {"id": 100, "body": "<!-- aimba-closure-audit:gen=777001 -->"}
-            ]
-        )
-        client = FixtureClient(fixture)
-        result = audit_issue(
-            client, "oahcom/AiMemoryBrainArchitecture", 2692, enforce=True
-        )
-        self.assertEqual(result.verdict, "VERIFIED")
-        self.assertEqual(result.enforcement_action, "SKIPPED_ALREADY_ENFORCED")
-        self.assertEqual(client.reopened_issues, [])
-        self.assertEqual(len(client.comments), 1)
-
-    def test_enforce_aborts_when_stale_before_write(self):
-        fixture = self._base_fixture(
-            pre_write_issue={
-                "number": 2692,
-                "state": "open",
-                "closed_at": None,
-            }
-        )
-        client = FixtureClient(fixture)
-        result = audit_issue(
-            client, "oahcom/AiMemoryBrainArchitecture", 2692, enforce=True
-        )
-        self.assertEqual(result.verdict, "STALE_GENERATION")
-        self.assertTrue(result.stale_generation)
-        self.assertEqual(client.reopened_issues, [])
-        self.assertEqual(client.comments, [])
-
-    def test_enforce_rolls_back_marker_comment_when_reopen_fails(self):
-        fixture = self._base_fixture(simulate_error={"reopen": "http_503"})
-        client = FixtureClient(fixture)
-        result = audit_issue(
-            client, "oahcom/AiMemoryBrainArchitecture", 2692, enforce=True
-        )
-        self.assertEqual(result.verdict, "RETRYABLE_FAILURE")
-        self.assertEqual(client.reopened_issues, [])
-        self.assertEqual(len(client.deleted_comment_ids), 1)
-        self.assertEqual(client.comments, [])
 
 
 if __name__ == "__main__":
