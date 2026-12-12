@@ -51,13 +51,13 @@ document_metadata:
 # Memory Activation Policy Engine（记忆激活策略引擎）
 
 > - 源文档：`05-memory-runtime/activation-policy-engine.md`
-> - 源版本：c5765d6e43b3a85791b2b0b73b84ddf9ba77ca6b
+> - 源版本：0432cec36f9acf87eee87075b3a0d6cbbe77f740
 
 - 文档 ID：F-ACTIVATION-001
 - 版本：1.0
 - Owner：Session F — MR-02
 - 源分支：session-f-memory-runtime
-- 源 Blob：b7f5d85468f5262e472769a1991b812ac4a64f5b
+- 源 Blob：0432cec36f9acf87eee87075b3a0d6cbbe77f740
 - 对应英文：[Memory Activation Policy Engine](../../en/05-memory-runtime/activation-policy-engine.md)
 - 状态：边界语义已 DECIDED；Policy Model 为 CANDIDATE；权重/阈值为 TO_VALIDATE
 

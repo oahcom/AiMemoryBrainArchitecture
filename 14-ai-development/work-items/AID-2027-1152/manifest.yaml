@@ -45,16 +45,16 @@ evidence:
 documentation:
   - path: "01-system-architecture/ATTENTION-COST-001.en.md"
     relationship: normative
-    blob_sha: "fc0182c30e9b4a60b921e3c14b76cccf33966b2b"
+    blob_sha: "a6444d48ad35673b1205bfc640570ed8ca40d48a"
   - path: "01-system-architecture/ATTENTION-COST-001.zh-CN.md"
     relationship: normative
-    blob_sha: "077e4108589fa17a7f78d9a9541db60d66cba63f"
+    blob_sha: "89437e166f03bc135e1a720ebfea38513e5ba597"
   - path: "05-memory-runtime/activation-policy-engine.md"
     relationship: normative
     blob_sha: "0432cec36f9acf87eee87075b3a0d6cbbe77f740"
   - path: "05-memory-runtime/attention-cost-ledger-and-sufficiency-v2-contract.md"
     relationship: normative
-    blob_sha: "d27e9aaba0ed56cf55880b5b39c77ed40d1338ab"
+    blob_sha: "ca9e36aaab7af01b75df243864588ded69350166"
   - path: "06-memory-context/context-budget-and-sufficiency.md"
     relationship: normative
     blob_sha: "97c0f3217b8d6db6242a32030e5f9db0f4d86a5e"
@@ -66,19 +66,19 @@ documentation:
     blob_sha: "ca4bc7fe36bdd6a3f1a768ac0462b2bea6a08f67"
   - path: "docs/en/05-memory-runtime/activation-policy-engine.md"
     relationship: normative
-    blob_sha: "4a434a1209da533b9e1b6f7f41b4443dc803c63b"
+    blob_sha: "684634395f66222ac5c12fed7fa90c917bdcfdbe"
   - path: "docs/en/05-memory-runtime/attention-cost-ledger-and-sufficiency-v2-contract.md"
     relationship: normative
-    blob_sha: "1e73f7d6e3cfeaa24bebc2f51a02c3d3a5bdd7a9"
+    blob_sha: "7abf1798cb072c4b2f6a34cadddd9d09c8f55975"
   - path: "docs/en/06-memory-context/context-budget-and-sufficiency.md"
     relationship: normative
     blob_sha: "31c16faf023cf3ae20e777a0cc915ea4453249a0"
   - path: "docs/zh-CN/05-memory-runtime/activation-policy-engine.md"
     relationship: normative
-    blob_sha: "1401b78204e928c9afe0e02adad28f404040edc2"
+    blob_sha: "0c4528c5a089849a88c275dcd11cd5298dc475cb"
   - path: "docs/zh-CN/05-memory-runtime/attention-cost-ledger-and-sufficiency-v2-contract.md"
     relationship: normative
-    blob_sha: "9bc1d406bf5355344290b8e2fd152f4877b11a35"
+    blob_sha: "2efd102dcb98ba6776fb90ba44b09f74d32575b9"
   - path: "docs/zh-CN/06-memory-context/context-budget-and-sufficiency.md"
     relationship: normative
     blob_sha: "651c608ad3d6d3cb90a014f6e4d5ee30cc5ce0d3"
@@ -119,15 +119,15 @@ session_evidence:
       - "#3201"
     implementing_ai_session: "NOT_EXPOSED_BY_PLATFORM"
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-1152/prompt-v1.md"
-    executed_prompt_sha256: "d10a6d1f5bd5a4a9d85d8d0f30aa61ed2c2a93d5cd0f3e72d2d06f6eacbe2b6d"
+    executed_prompt_sha256: "3897aa346cfde9317855815244f5550a5bb06f226c8b8d13c0455dbfcfb0a16c"
     executed_prompt_bytes: 924
     executed_prompt_provenance: VERIFIED
     session_reference_status: NOT_RECORDED
     session_evidence_ref: "14-ai-development/work-items/AID-2027-1152/session-evidence.md"
 prompt_file: "14-ai-development/work-items/AID-2027-1152/prompt-v1.md"
-prompt_sha256: "d10a6d1f5bd5a4a9d85d8d0f30aa61ed2c2a93d5cd0f3e72d2d06f6eacbe2b6d"
+prompt_sha256: "3897aa346cfde9317855815244f5550a5bb06f226c8b8d13c0455dbfcfb0a16c"
 prompt_bytes: 924
-prompt_file_blob_sha: "257faa993954818fd03a9c83bd157038a6ddecba"
+prompt_file_blob_sha: "29c957fa3f51d32f5d43220589ba2c0fa65cb735"
 prompt_file_commit_sha: null
 prompt_commit_trace_initial_registration: true
 prompt_status: EXECUTED

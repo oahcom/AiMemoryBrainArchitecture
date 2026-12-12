@@ -157,7 +157,7 @@ document_metadata:
 
 - **身份与关联字段：** `entry_id`、`timestamp_utc`（RFC-3339 毫秒精度）、`session_id`、`task_id`、`transition_key`。
 - **预检与门禁归因：** `action_risk_class`（`Read-Only-Internal` | `Reversible-Local` | `Policy-Sensitive` | `Irreversible-External`）、`adapter_tier`（`Tier-1` | `Tier-2`（`controlled_hook` / `bypassed`） | `Tier-3`）、`gate_class`（`NO_OP_EQUIVALENT` | `FAST_PATH_DETERMINISTIC` | `BOUNDED_THROTTLED` | `SLOW_PATH_ELIGIBLE` | `HARD_REJECT_TERMINAL`）以及 `backoff_layer`（`NONE` | `ONE_SHOT_RETIREMENT` | `REJECTION_BACKOFF` | `SLOW_PATH_BAND`）。
-- **预算单位与原始遥测：** `budget_unit`（字面量 `"attention_budget_units"`）、`compute_units`（`uint64`）、`token_budget_spent`（`uint64`）、`latency_ms`（`uint64`）及 `cost_policy_version`（按会话冻结的不可变整数基点权重三元组 `(w_compute_bp, w_token_bp, w_latency_bp)`，`10000 bp = 1.0`，默认值 `10000` / `10000` / `100`）。
+- **预算单位与原始遥测：** `budget_unit`（字面量 `"attention_budget_units"`）、`compute_units`（`uint64`）、`token_budget_spent`（`uint64`）、`latency_ms`（`uint64`）及 `cost_policy_version`（按会话冻结的生效 Owner F 运行时成本策略配置不可变版本 ID，该版本绑定对应的整数基点权重三元组 `(w_compute_bp, w_token_bp, w_latency_bp)`，`10000 bp = 1.0`，默认值 `10000` / `10000` / `100`）。
 - **服务端权威成本与窗口记账：** `estimated_cost`（`uint64`，仅由服务端以精确 `uint128` 向上取整 `ceil_div_u128(raw_u128, 10000)` 计算；客户端传入的成本值 **MUST** 忽略）、`actual_cost`（`uint64`，在 `RESERVED_IN_FLIGHT` 或准入前拒绝时为 `null`）、`window_budget_ceiling`（`uint64`）、`window_budget_spent`（`uint64`）、`window_overrun_debt`（`uint128`，严格单调不可释放的超支债务）、`window_budget_remaining`（`uint64`）以及 `accounting_status`（`RESERVED_IN_FLIGHT` | `ACCOUNTED` | `REJECTED_OVER_BUDGET` | `REJECTED_UNACCOUNTED`）。
 
 #### 2.6.2 有界预算、归因与 Fail-Closed 规则（`GATE-AC-01`、`GATE-AC-02`）
