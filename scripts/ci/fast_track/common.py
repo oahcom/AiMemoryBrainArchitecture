@@ -6,6 +6,7 @@ from datetime import datetime, timezone
 import hashlib
 import hmac
 import json
+from pathlib import Path
 import re
 import subprocess
 from typing import Any, Mapping, Sequence
@@ -166,3 +167,70 @@ def compute_commit_patch_id(commit_sha: str, *, repo_dir: str = ".") -> str:
     raise ValueError(
         f"git patch-id --stable produced no 40-char hex patch id for {normalized_sha}: {patch_proc.stdout!r}"
     )
+
+
+def extract_reported_parent_sha(merge_resp: Mapping[str, Any]) -> str | None:
+    """Extract first parent SHA if surfaced by a merge response payload."""
+    if isinstance(merge_resp.get("parent_sha"), str):
+        return merge_resp["parent_sha"].strip().lower()
+    parents = merge_resp.get("parents")
+    if isinstance(parents, list) and parents:
+        first_p = parents[0]
+        if isinstance(first_p, Mapping) and isinstance(first_p.get("sha"), str):
+            return first_p["sha"].strip().lower()
+        if isinstance(first_p, str):
+            return first_p.strip().lower()
+    return None
+
+
+def build_base_sha_race_manifest(
+    *,
+    repo: str,
+    pr_number: int,
+    base_branch: str | None,
+    head_sha: str,
+    merge_sha: str,
+    expected_base_sha: str,
+    actual_parent_sha: str,
+    worker_session_id: str | None = None,
+    automerge_actor_id: str | None = None,
+    issued_at: str | None = None,
+    expires_at: str | None = None,
+    receipt_ref: str | None = None,
+) -> dict[str, Any]:
+    """Build structured auditable recovery manifest for post-merge BASE_SHA_RACE_DETECTED."""
+    return {
+        "reason": "BASE_SHA_RACE_DETECTED",
+        "status": "MERGE_SUCCEEDED_BASE_SHA_RACE_DETECTED",
+        "failed_stage": "verify_merge_parent_sha",
+        "idempotent_backfill_supported": False,
+        "repo": repo,
+        "pr_number": pr_number,
+        "base_branch": base_branch,
+        "head_sha": head_sha,
+        "merge_sha": merge_sha,
+        "merge_commit_sha": merge_sha,
+        "expected_base_sha": expected_base_sha,
+        "actual_parent_sha": actual_parent_sha,
+        "worker_session_id": worker_session_id,
+        "automerge_actor_id": automerge_actor_id,
+        "issued_at": issued_at,
+        "expires_at": expires_at,
+        "receipt_ref": receipt_ref,
+    }
+
+
+def persist_compensation_manifest(
+    manifest_path: str | Path | None,
+    manifest: Mapping[str, Any],
+) -> Path | None:
+    """Persist compensation/recovery manifest JSON to disk when a path is provided."""
+    if not manifest_path:
+        return None
+    target = Path(manifest_path)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(
+        json.dumps(dict(manifest), indent=2, sort_keys=True) + "\n",
+        encoding="utf-8",
+    )
+    return target

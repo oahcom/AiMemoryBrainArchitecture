@@ -503,17 +503,29 @@ class TestPR4022HardeningRegressions(unittest.TestCase):
                 return {"merged": True, "sha": merge_sha, "parent_sha": drifted_base_sha}
 
         t_race = _PostMergeRaceTransport()
-        with self.assertRaises(serial_automerge_engine.AutomergeError) as ctx_race:
-            serial_automerge_engine.execute_serial_automerge(
-                repo="oahcom/AiMemoryBrainArchitecture",
-                pr_number=4022,
-                verdict=verdict,
-                hmac_secret="x" * 64,
-                worker_session_id="11111111-1111-4111-8111-111111111111",
-                automerge_actor_id="41898282",
-                transport=t_race,
-            )
-        self.assertEqual(ctx_race.exception.code, "BASE_SHA_RACE_DETECTED")
+        with tempfile.TemporaryDirectory() as tmpdir:
+            race_manifest_path = Path(tmpdir) / "recovery" / "base_race_manifest.json"
+            with self.assertRaises(serial_automerge_engine.ReceiptPersistenceError) as ctx_race:
+                serial_automerge_engine.execute_serial_automerge(
+                    repo="oahcom/AiMemoryBrainArchitecture",
+                    pr_number=4022,
+                    verdict=verdict,
+                    hmac_secret="x" * 64,
+                    worker_session_id="11111111-1111-4111-8111-111111111111",
+                    automerge_actor_id="41898282",
+                    transport=t_race,
+                    compensation_manifest_path=race_manifest_path,
+                )
+            self.assertEqual(ctx_race.exception.code, "BASE_SHA_RACE_DETECTED")
+            self.assertTrue(race_manifest_path.is_file())
+            persisted = json.loads(race_manifest_path.read_text(encoding="utf-8"))
+            self.assertEqual(persisted["reason"], "BASE_SHA_RACE_DETECTED")
+            self.assertEqual(persisted["pr_number"], 4022)
+            self.assertEqual(persisted["merge_sha"], merge_sha)
+            self.assertEqual(persisted["expected_base_sha"], base_sha)
+            self.assertEqual(persisted["actual_parent_sha"], drifted_base_sha)
+            self.assertEqual(persisted["head_sha"], head_sha)
+            self.assertEqual(ctx_race.exception.compensation_manifest["merge_sha"], merge_sha)
 
         # Case C: GitHubRestTransport checks live ref before PUT /merge and parent after
         rest = serial_automerge_engine.GitHubRestTransport(token="tok")
