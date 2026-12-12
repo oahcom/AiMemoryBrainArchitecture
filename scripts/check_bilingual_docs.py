@@ -12,7 +12,6 @@ import tempfile
 import subprocess
 import sys
 import re
-from collections import Counter
 from pathlib import Path
 
 _SCRIPTS_DIR = str(Path(__file__).resolve().parent)
@@ -21,7 +20,7 @@ if _SCRIPTS_DIR not in sys.path:
 
 from bilingual_manifest_parser import (  # noqa: E402
     approved_exception,
-    manifest_status,
+    manifest_status,  # noqa: F401 - re-exported for scripts/ci/test_pr_context.py
     parse_complete_manifest,
 )
 

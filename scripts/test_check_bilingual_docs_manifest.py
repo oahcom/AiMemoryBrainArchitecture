@@ -392,6 +392,11 @@ class CompleteManifestDeclarationTests(unittest.TestCase):
                 + fields.replace("- Due date (YYYY-MM-DD): 2026-12-31\n", "- Due date (YYYY-MM-DD): 2026-12-31garbage\n"),
             ),
             (
+                "impossible_calendar_date",
+                "BILINGUAL-EXCEPTION: APPROVED\n"
+                + fields.replace("- Due date (YYYY-MM-DD): 2026-12-31\n", "- Due date (YYYY-MM-DD): 2026-02-30\n"),
+            ),
+            (
                 "unsafe_missing_path",
                 "BILINGUAL-EXCEPTION: APPROVED\n"
                 + fields.replace(
@@ -555,6 +560,10 @@ class CompleteManifestDeclarationTests(unittest.TestCase):
             "nobody—",
             "未复核",
             "未经审查",
+            "待确认",
+            "待补充",
+            "待填写",
+            "未确定",
         )
         for reviewer in rejected_reviewers:
             with self.subTest(reviewer=reviewer):
@@ -630,6 +639,21 @@ class CompleteManifestDeclarationTests(unittest.TestCase):
                     head = git(root, "rev-parse", "HEAD")
                     code, combined = run_gate(root, base, head, body=body)
                 self.assertEqual(code, 1, combined)
+
+    def test_nested_list_fenced_block_closes_cleanly_before_real_manifest(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            base, head = self._commit_pair(root)
+            body = (
+                "- - ```text\n"
+                "      example only\n"
+                "    ```\n"
+                "BILINGUAL-MANIFEST: COMPLETE\n"
+                "- Semantic parity reviewed by: reviewer-session-1\n"
+                "- Pairs covered: all pairs in this PR\n"
+            )
+            code, combined = run_gate(root, base, head, body=body)
+        self.assertEqual(code, 0, combined)
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

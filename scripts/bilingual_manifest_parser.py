@@ -39,7 +39,14 @@ _MANIFEST_UNREVIEWED_PHRASE_RE = re.compile(
 _MANIFEST_PLACEHOLDER_ZH_TOKENS = (
     "待定",
     "待审",
+    "待确认",
+    "待补充",
+    "待填写",
+    "待核实",
+    "待完善",
+    "待补全",
     "未审",
+    "未确定",
     "未复核",
     "未经审查",
     "占位",
@@ -100,10 +107,14 @@ def _leading_indent_columns(line: str) -> int:
     return columns
 
 
-def _strip_container_prefixes(line: str) -> tuple[str, int]:
-    """Strip leading CommonMark blockquote and list-item container markers."""
+def _strip_container_prefixes(line: str) -> tuple[str, int, int]:
+    """Strip leading CommonMark blockquote and list-item container markers.
+
+    Returns (remaining_text, blockquote_depth, list_indent_columns).
+    """
     rest = line
     blockquote_depth = 0
+    list_indent = 0
     while _leading_indent_columns(rest) < 4:
         bq_match = _BLOCKQUOTE_PREFIX_RE.match(rest)
         if bq_match:
@@ -112,10 +123,11 @@ def _strip_container_prefixes(line: str) -> tuple[str, int]:
             continue
         list_match = _LIST_MARKER_PREFIX_RE.match(rest)
         if list_match:
+            list_indent += len(list_match.group(0).expandtabs(4))
             rest = rest[list_match.end():]
             continue
         break
-    return rest, blockquote_depth
+    return rest, blockquote_depth, list_indent
 
 
 def _iter_non_fenced_lines(body: str) -> list[str]:
@@ -130,11 +142,12 @@ def _iter_non_fenced_lines(body: str) -> list[str]:
     fence_char: str | None = None
     fence_len = 0
     fence_blockquote_depth = 0
+    fence_list_indent = 0
     for line in body.splitlines():
         if fence_char is None:
             if _leading_indent_columns(line) >= 4:
                 continue
-            candidate, bq_depth = _strip_container_prefixes(line)
+            candidate, bq_depth, list_indent = _strip_container_prefixes(line)
             if _leading_indent_columns(candidate) < 4:
                 content_after_indent = candidate.lstrip(" ")
                 match = _FENCE_OPEN_RE.match(content_after_indent)
@@ -145,6 +158,7 @@ def _iter_non_fenced_lines(body: str) -> list[str]:
                         fence_char = marker[0]
                         fence_len = len(marker)
                         fence_blockquote_depth = bq_depth
+                        fence_list_indent = list_indent
                         continue
             non_fenced.append(line)
         else:
@@ -154,7 +168,7 @@ def _iter_non_fenced_lines(body: str) -> list[str]:
                 if not bq_match:
                     break
                 candidate = candidate[bq_match.end():]
-            if _leading_indent_columns(candidate) >= 4:
+            if _leading_indent_columns(candidate) >= fence_list_indent + 4:
                 continue
             stripped_closing = candidate.lstrip(" ").rstrip(" \t")
             if (
@@ -165,6 +179,7 @@ def _iter_non_fenced_lines(body: str) -> list[str]:
                 fence_char = None
                 fence_len = 0
                 fence_blockquote_depth = 0
+                fence_list_indent = 0
     cleaned = _HTML_COMMENT_RE.sub("", "\n".join(non_fenced))
     return cleaned.splitlines()
 
