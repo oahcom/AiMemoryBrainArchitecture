@@ -12,7 +12,7 @@ attribution: "User-authorized AI-assisted authoring of Issue #3201 ATTENTION-COS
 date: "2026-12-11"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-12
-base_commit_sha: "f94672bc821368861de3e97bbacef293c9b67efd"
+base_commit_sha: "ecd1f4dfc662e389ddfdcc63393f2d8153d3b1ea"
 scope:
   objective: "Deliver ATTENTION-COST-001 §2.6 (EN/ZH) runtime attention-cost ledger and collision-free Phase-B cross-document sync across activation-policy-engine, context-budget-and-sufficiency, adapter-capability-tiers, and attention-cost-ledger-and-sufficiency-v2-contract (plus maintained bilingual mirrors) for Issue #3201 (COG-20261209-05)."
   in_scope:
@@ -56,16 +56,16 @@ evidence:
 documentation:
   - path: "01-system-architecture/ATTENTION-COST-001.en.md"
     relationship: normative
-    blob_sha: "a65bfd48d6c9fdcaa50795c118ede9c37a052837"
+    blob_sha: "332085dda09f063296c19406672a665740efeffb"
   - path: "01-system-architecture/ATTENTION-COST-001.zh-CN.md"
     relationship: normative
-    blob_sha: "96d1eb947566f6ce37dd5517c8a3256c90727139"
+    blob_sha: "67665a0be55ed47c84ede62e369dc11e1200ed53"
   - path: "05-memory-runtime/activation-policy-engine.md"
     relationship: normative
     blob_sha: "0432cec36f9acf87eee87075b3a0d6cbbe77f740"
   - path: "05-memory-runtime/attention-cost-ledger-and-sufficiency-v2-contract.md"
     relationship: normative
-    blob_sha: "ac8abf9b4a33dc8acfd8910a602b371fa3bd9c71"
+    blob_sha: "cf7384df31e5854f52c3f044e4dffcc1f9ca3589"
   - path: "06-memory-context/context-budget-and-sufficiency.md"
     relationship: normative
     blob_sha: "97c0f3217b8d6db6242a32030e5f9db0f4d86a5e"
@@ -80,7 +80,7 @@ documentation:
     blob_sha: "684634395f66222ac5c12fed7fa90c917bdcfdbe"
   - path: "docs/en/05-memory-runtime/attention-cost-ledger-and-sufficiency-v2-contract.md"
     relationship: normative
-    blob_sha: "c42a98bacb6f8cb1afdfbcccaeff8cfe56acbddb"
+    blob_sha: "d9c200400ee96b37af6daa7dbf4a4499cc8d4536"
   - path: "docs/en/06-memory-context/context-budget-and-sufficiency.md"
     relationship: normative
     blob_sha: "4749d6b92c3d9803db3bbe13b68b538f8d09f528"
@@ -89,7 +89,7 @@ documentation:
     blob_sha: "0c4528c5a089849a88c275dcd11cd5298dc475cb"
   - path: "docs/zh-CN/05-memory-runtime/attention-cost-ledger-and-sufficiency-v2-contract.md"
     relationship: normative
-    blob_sha: "aac4e4c65179b843645aabb32469919f3c1aeb5d"
+    blob_sha: "34a71145b5f73a03b82ba7a4f8fd734bd3c58bd2"
   - path: "docs/zh-CN/06-memory-context/context-budget-and-sufficiency.md"
     relationship: normative
     blob_sha: "8b1657d7917d9b8cc28b668676ea797c27f0394a"
