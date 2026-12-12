@@ -15,7 +15,7 @@ sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: NOT_ASSIGNED
 acceptance_authority: NOT_ASSIGNED
 attribution: >-
-  Deferred 3-file 08-bmcp-protocol follow-up for Issue #3947 / PR #4044
+  Deferred 2-file active 08-bmcp-protocol follow-up for Issue #3947 / PR #4044
   (split from PR #3950 to stay within the <=30-file limit) targeting
   release/2026-12-12.
 
@@ -65,7 +65,7 @@ documentation:
     relationship: evidence
   - path: "14-ai-development/work-items/AID-2027-1206/prompt-v1.md"
     relationship: reference
-    blob_sha: "d17b3a0f5f1241f9f0738a1d9821db17a6a5da26"
+    blob_sha: "66858d564bbb9cb379c79d9bf52c6626ca316098"
   - path: "14-ai-development/work-items/AID-2027-1206/session-evidence.md"
     relationship: evidence
 
@@ -89,17 +89,17 @@ session_evidence:
       - "#3947"
     implementing_ai_session: NOT_EXPOSED_BY_PLATFORM
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-1206/prompt-v1.md"
-    executed_prompt_sha256: "75fd2854674be9433d0589a1ebaad6f5816dea2f31fee976bd60a81a9f006e17"
-    executed_prompt_bytes: 2538
-    prompt_file_blob_sha: "d17b3a0f5f1241f9f0738a1d9821db17a6a5da26"
+    executed_prompt_sha256: "a1417d92796e50e6dc3923ae4d8e46fa21f926233287b10fc8a1a4284a1f6896"
+    executed_prompt_bytes: 2663
+    prompt_file_blob_sha: "66858d564bbb9cb379c79d9bf52c6626ca316098"
     executed_prompt_provenance: VERIFIED
     session_reference_status: NOT_RECORDED
     session_evidence_ref: "14-ai-development/work-items/AID-2027-1206/session-evidence.md"
 
 prompt_file: "14-ai-development/work-items/AID-2027-1206/prompt-v1.md"
-prompt_sha256: "75fd2854674be9433d0589a1ebaad6f5816dea2f31fee976bd60a81a9f006e17"
-prompt_bytes: 2538
-prompt_file_blob_sha: "d17b3a0f5f1241f9f0738a1d9821db17a6a5da26"
+prompt_sha256: "a1417d92796e50e6dc3923ae4d8e46fa21f926233287b10fc8a1a4284a1f6896"
+prompt_bytes: 2663
+prompt_file_blob_sha: "66858d564bbb9cb379c79d9bf52c6626ca316098"
 prompt_file_commit_sha: null
 prompt_commit_trace_initial_registration: true
 prompt_status: EXECUTED

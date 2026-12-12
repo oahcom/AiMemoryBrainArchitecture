@@ -65,7 +65,7 @@ AI-assisted normative documentation alignment and Work Item provenance registrat
 
 ## Actual AI input
 
-Captured verbatim in `14-ai-development/work-items/AID-2027-1206/prompt-v1.md` (SHA-256 `75fd2854674be9433d0589a1ebaad6f5816dea2f31fee976bd60a81a9f006e17`, 2538 bytes, Git blob `d17b3a0f5f1241f9f0738a1d9821db17a6a5da26`).
+Captured verbatim in `14-ai-development/work-items/AID-2027-1206/prompt-v1.md` (SHA-256 `a1417d92796e50e6dc3923ae4d8e46fa21f926233287b10fc8a1a4284a1f6896`, 2663 bytes, Git blob `66858d564bbb9cb379c79d9bf52c6626ca316098`).
 
 ## AI-visible output
 
