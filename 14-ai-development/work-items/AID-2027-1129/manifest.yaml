@@ -87,7 +87,7 @@ implementation:
 session_evidence:
   - role: 'Worker session for Issue #1169 and AID-2027-1129 registration.'
     issue_refs:
-      - '#1169'
+      - '#1866'
     implementing_ai_session: NOT_AVAILABLE
     executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-1129/prompt-v1.md
     executed_prompt_sha256: 4c25b5964a83312c01fd81ed4e62344663099bc56456f98f24c51cab03a1f61a

@@ -72,7 +72,7 @@ Informative provenance record only. Does not constitute Owner approval or merge 
 ## Final disposition
 - Effective timestamp: 2026-12-11T19:30:00Z
 - Work Item ID: AID-2027-1129
-- Related issue(s): #1169
+- Related issue(s): #1866
 - AI-assisted work: YES
 - Disposition: IMPLEMENTED for Stage 1 pure-architecture contract (`AID-2027-1129`).
 - Reviewer identity: `NOT_ASSIGNED`.
