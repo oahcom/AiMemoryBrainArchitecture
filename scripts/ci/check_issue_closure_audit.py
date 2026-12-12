@@ -393,8 +393,23 @@ def _has_closure_evidence(
             if pr_number not in pr_cache:
                 try:
                     pr_cache[pr_number] = client.get_pull_request(repo, pr_number)
-                except PermanentAuditError:
-                    pr_cache[pr_number] = None
+                except PermanentAuditError as exc:
+                    msg = str(exc)
+                    msg_lower = msg.lower()
+                    if (
+                        "http 404" in msg_lower
+                        or "http 422" in msg_lower
+                        or "http_404" in msg_lower
+                        or "http_422" in msg_lower
+                        or (
+                            "github api http " not in msg_lower
+                            and "fixture pr #" in msg_lower
+                            and "not found" in msg_lower
+                        )
+                    ):
+                        pr_cache[pr_number] = None
+                    else:
+                        raise
             fetched = pr_cache[pr_number]
             if isinstance(fetched, Mapping):
                 return pr_number, fetched

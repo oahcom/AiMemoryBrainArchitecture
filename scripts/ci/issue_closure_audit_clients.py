@@ -32,6 +32,7 @@ USER_AGENT = "issue-closure-audit/1.1"
 PER_PAGE = 100
 MAX_TIMELINE_PAGES = 1000
 MAX_ISSUE_LIST_PAGES = 20
+MAX_COMMENT_PAGES = 20
 DEFAULT_MAX_ISSUES = 100
 REOPEN_LABEL = "closure-audit-reopened"
 WAIVER_LABELS = frozenset({
@@ -193,9 +194,9 @@ class GitHubClient:
             message = f"GitHub API HTTP {status}"
             if resp_body:
                 message += f": {resp_body}"
-            if status in (403, 429) or status >= 500:
+            if status in (401, 403, 429) or status >= 500:
                 raise RetryableAuditError(message) from exc
-            if status in (404, 410, 422, 401):
+            if status in (404, 410, 422):
                 raise PermanentAuditError(message) from exc
             raise PermanentAuditError(message) from exc
         except http.client.HTTPException as exc:
@@ -231,14 +232,18 @@ class GitHubClient:
         )
         comments: list[dict[str, Any]] = []
         pages = 0
-        while pages < 20:
+        while True:
+            if pages >= MAX_COMMENT_PAGES:
+                raise RetryableAuditError(
+                    f"comments pagination exceeded {MAX_COMMENT_PAGES} pages"
+                )
             payload, link_header = self._request(url)
             pages += 1
             if not isinstance(payload, list):
                 raise RetryableAuditError("comments API response is not a JSON array")
             comments.extend(c for c in payload if isinstance(c, dict))
             next_url = _next_page_url(link_header)
-            if not next_url or len(payload) < PER_PAGE:
+            if not next_url:
                 break
             url = self._validate_next_page_url(next_url)
         return comments
@@ -411,7 +416,7 @@ class FixtureClient:
             return
         if kind in ("network", "network_unreachable", "timeout", "dns", "url"):
             raise RetryableAuditError(f"fixture simulated {kind}")
-        if kind in ("invalid_json", "http_429", "http_403", "http_500", "http_503"):
+        if kind in ("invalid_json", "http_401", "http_403", "http_429", "http_500", "http_503"):
             raise RetryableAuditError(f"fixture simulated {kind}")
         if kind in ("http_404", "http_410", "http_422", "invalid_parameters"):
             raise PermanentAuditError(f"fixture simulated {kind}")

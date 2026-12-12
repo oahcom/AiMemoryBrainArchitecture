@@ -716,6 +716,23 @@ class HttpClientContractTestCase(unittest.TestCase):
             with self.assertRaises(RetryableAuditError):
                 client._request("https://api.github.com/example")
 
+    def test_http_401_is_retryable(self):
+        client = GitHubClient(token="test-token")
+        error = __import__("urllib.error").error.HTTPError(
+            "https://api.github.com/example",
+            401,
+            "unauthorized",
+            {},
+            None,
+        )
+        with patch.object(
+            _audit_mod.urllib.request,
+            "urlopen",
+            side_effect=error,
+        ):
+            with self.assertRaises(RetryableAuditError):
+                client._request("https://api.github.com/example")
+
     def test_http_404_is_permanent(self):
         client = GitHubClient(token="test-token")
         error = __import__("urllib.error").error.HTTPError(
@@ -732,6 +749,57 @@ class HttpClientContractTestCase(unittest.TestCase):
         ):
             with self.assertRaises(PermanentAuditError):
                 client._request("https://api.github.com/example")
+
+    def test_http_422_is_permanent(self):
+        client = GitHubClient(token="test-token")
+        error = __import__("urllib.error").error.HTTPError(
+            "https://api.github.com/example",
+            422,
+            "unprocessable entity",
+            {},
+            None,
+        )
+        with patch.object(
+            _audit_mod.urllib.request,
+            "urlopen",
+            side_effect=error,
+        ):
+            with self.assertRaises(PermanentAuditError):
+                client._request("https://api.github.com/example")
+
+    def test_list_comments_follows_next_url_on_short_page(self):
+        client = GitHubClient(token="test-token")
+        page2_url = (
+            "https://api.github.com/repos/owner/repo/issues/42/comments"
+            "?per_page=100&page=2"
+        )
+        responses = [
+            ([{"id": 1, "body": "first"}], f'<{page2_url}>; rel="next"'),
+            ([{"id": 2, "body": "<!-- aimba-closure-audit:gen=777001 -->"}], None),
+        ]
+        with patch.object(client, "_request", side_effect=responses) as req:
+            comments = client.list_comments("owner/repo", 42)
+        self.assertEqual([c["id"] for c in comments], [1, 2])
+        self.assertEqual(req.call_count, 2)
+        self.assertEqual(req.call_args_list[1].args[0], page2_url)
+
+    def test_list_comments_fails_closed_when_exceeding_max_pages(self):
+        client = GitHubClient(token="test-token")
+
+        def _always_next(url, method="GET", body=None):
+            del method, body
+            page = int(url.rsplit("page=", 1)[-1])
+            next_url = (
+                f"https://api.github.com/repos/owner/repo/issues/42/comments"
+                f"?per_page=100&page={page + 1}"
+            )
+            return ([{"id": page, "body": f"comment {page}"}], f'<{next_url}>; rel="next"')
+
+        with patch.object(client, "_request", side_effect=_always_next) as req:
+            with self.assertRaises(RetryableAuditError) as ctx:
+                client.list_comments("owner/repo", 42)
+        self.assertIn("pagination exceeded", str(ctx.exception))
+        self.assertEqual(req.call_count, 20)
 
     def test_http_500_is_retryable(self):
         client = GitHubClient(token="test-token")

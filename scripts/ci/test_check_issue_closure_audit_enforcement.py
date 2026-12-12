@@ -523,6 +523,121 @@ class ActiveEnforcementTestCase(unittest.TestCase):
         self.assertEqual(client.reopened_issues, [])
         self.assertEqual(client.comments, [])
 
+    def test_enforce_fails_closed_on_pr_lookup_http_401_and_403_without_reopen(self):
+        """HTTP 401/403 on get_pull_request must fail-closed and never reopen."""
+        for err_kind in ("http_401", "http_403"):
+            with self.subTest(err_kind=err_kind):
+                fixture = self._base_fixture(
+                    timeline_pages=[
+                        [
+                            {
+                                "id": 777020,
+                                "event": "cross-referenced",
+                                "created_at": "2026-12-12T02:00:00Z",
+                                "source": {
+                                    "issue": {
+                                        "number": 3999,
+                                        "pull_request": {
+                                            "url": "https://api.github.com/repos/oahcom/AiMemoryBrainArchitecture/pulls/3999"
+                                        },
+                                    }
+                                },
+                            },
+                            {
+                                "id": 777021,
+                                "event": "closed",
+                                "created_at": "2026-12-12T02:00:05Z",
+                                "actor": {"id": 42},
+                            },
+                        ]
+                    ],
+                    simulate_error={"get_pull_request": err_kind},
+                )
+                client = FixtureClient(fixture)
+                result = audit_issue(
+                    client, "oahcom/AiMemoryBrainArchitecture", 2692, enforce=True
+                )
+                self.assertEqual(result.verdict, "RETRYABLE_FAILURE")
+                self.assertEqual(client.reopened_issues, [])
+                self.assertEqual(client.comments, [])
+
+    def test_enforce_fails_closed_on_non_404_422_permanent_pr_error(self):
+        """Non-404/422 PermanentAuditError from get_pull_request must not cache None or reopen."""
+        fixture = self._base_fixture(
+            timeline_pages=[
+                [
+                    {
+                        "id": 777025,
+                        "event": "cross-referenced",
+                        "created_at": "2026-12-12T02:00:00Z",
+                        "source": {
+                            "issue": {
+                                "number": 3997,
+                                "pull_request": {
+                                    "url": "https://api.github.com/repos/oahcom/AiMemoryBrainArchitecture/pulls/3997"
+                                },
+                            }
+                        },
+                    },
+                    {
+                        "id": 777026,
+                        "event": "closed",
+                        "created_at": "2026-12-12T02:00:05Z",
+                        "actor": {"id": 42},
+                    },
+                ]
+            ],
+        )
+        client = FixtureClient(fixture)
+        with patch.object(
+            client,
+            "get_pull_request",
+            side_effect=PermanentAuditError("GitHub API HTTP 401: Bad credentials"),
+        ):
+            result = audit_issue(
+                client, "oahcom/AiMemoryBrainArchitecture", 2692, enforce=True
+            )
+        self.assertEqual(result.verdict, "PERMANENT_FAILURE")
+        self.assertEqual(client.reopened_issues, [])
+        self.assertEqual(client.comments, [])
+
+    def test_enforce_treats_pr_lookup_http_404_and_422_as_missing_pr(self):
+        """HTTP 404/422 on get_pull_request treats PR as nonexistent (not blocking auth error)."""
+        for err_kind in ("http_404", "http_422"):
+            with self.subTest(err_kind=err_kind):
+                fixture = self._base_fixture(
+                    timeline_pages=[
+                        [
+                            {
+                                "id": 777030,
+                                "event": "cross-referenced",
+                                "created_at": "2026-12-12T02:00:00Z",
+                                "source": {
+                                    "issue": {
+                                        "number": 3998,
+                                        "pull_request": {
+                                            "url": "https://api.github.com/repos/oahcom/AiMemoryBrainArchitecture/pulls/3998"
+                                        },
+                                    }
+                                },
+                            },
+                            {
+                                "id": 777031,
+                                "event": "closed",
+                                "created_at": "2026-12-12T02:00:05Z",
+                                "actor": {"id": 42},
+                            },
+                        ]
+                    ],
+                    simulate_error={"get_pull_request": err_kind},
+                )
+                client = FixtureClient(fixture)
+                result = audit_issue(
+                    client, "oahcom/AiMemoryBrainArchitecture", 2692, enforce=True
+                )
+                self.assertEqual(result.verdict, "ENFORCED_REOPENED")
+                self.assertEqual(client.reopened_issues, [2692])
+
 
 if __name__ == "__main__":
     unittest.main()
