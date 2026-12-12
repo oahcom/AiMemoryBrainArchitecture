@@ -45,7 +45,7 @@ document_metadata:
 - Document ID: DOMAIN-REL-PROV-001
 - Version: 1.0
 - Source: [Normative source specification](../../../02-domain-model/relationships-and-provenance.md)
-- Source revision: 9f6dff7a9a078fb6d091f836c196b8c055397679
+- Source revision: 6d464b12ca737b97932767a0d2e7bec3427641fa
 - Chinese counterpart: [关系与来源链模型](../../zh-CN/02-domain-model/relationships-and-provenance.md)
 - Status: Core semantics, two-tier SemVer relation vocabulary, GRADE `EvidenceStrengthTier` orthogonality, and exact non-probabilistic lineage compaction DECIDED (Phase 1 / `COG-20261209-02`); full canonical graph representation/persistence/traversal OPEN (Phase 2)
 - Owner: Memory Domain Model, with Evidence & Provenance and Entity/Relationship Managers executing the contracts
@@ -131,6 +131,8 @@ Historical `Evidence.evidential_role` values are migration hints only. They MUST
 One Evidence can be associated with multiple Claims through distinct EvidenceLink records. Each EvidenceLink independently records the role applicable to its exact target; role and strength MUST NOT be inferred from the Evidence record itself.
 
 **DECIDED:** Evidence is not a truth score. A locator to mutable external URL is not guaranteed durable evidence. If source retention is prohibited or source unavailable, preserve permitted metadata and mark availability accurately.
+
+**DECIDED (Owner Decision D-2 / Issue `#1169`):** Per-Relation Evidence association and assessment reuse the same unified parameterized `EvidenceLink` contract rather than introducing a parallel Relation-only association type, pinning exact immutable `RelationRevisionRef` targets and `(evidence_link_ref, assessment_ref)` assessment revisions; see `02-domain-model/relation-evidence-association-and-assessment-contract.md` for full normative rules and deterministic verification vectors.
 
 ## 5. Provenance model
 

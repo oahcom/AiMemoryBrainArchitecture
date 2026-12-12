@@ -127,6 +127,8 @@ One Evidence can be associated with multiple Claims through distinct EvidenceLin
 
 **DECIDED:** Evidence is not a truth score. A locator to mutable external URL is not guaranteed durable evidence. If source retention is prohibited or source unavailable, preserve permitted metadata and mark availability accurately.
 
+**DECIDED (Owner Decision D-2 / Issue `#1169`):** Per-Relation Evidence association and assessment reuse the same unified parameterized `EvidenceLink` contract rather than introducing a parallel Relation-only association type, pinning exact immutable `RelationRevisionRef` targets and `(evidence_link_ref, assessment_ref)` assessment revisions; see `02-domain-model/relation-evidence-association-and-assessment-contract.md` for full normative rules and deterministic verification vectors.
+
 ## 5. Provenance model
 
 Provenance is traceable origin and derivation history of a Memory, Memory Version, Claim, Relation, or Evidence. It answers:

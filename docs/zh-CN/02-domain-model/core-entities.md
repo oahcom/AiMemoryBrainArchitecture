@@ -45,7 +45,7 @@ document_metadata:
 - 文档 ID：DOMAIN-ENTITIES-001
 - 版本：1.0
 - 源规范：[规范性原文](../../../02-domain-model/core-entities.md)
-- 源版本： ae1429c4743cb14b7520931f94808858e93d7305
+- 源版本： ab0ee495a6ee31e4f92d438a6efca0d71f6cf485
 - 对应英文：[Core Domain Entities](../../en/02-domain-model/core-entities.md)
 - 状态：除非另有明确标记，否则语义为 DECIDED
 - Owner：Memory Domain Model（MB-01）
@@ -165,7 +165,7 @@ Fact 不是 Verified Claim 的别名，也不是客观真理标志。
 | qualifiers | TypedMap，必填 | 角色、模态、环境、来源 |
 | valid_time | TimeInterval，可空 | 声明的有效区间 |
 | epistemic_status | Enum，必填 | 认知状态词汇 |
-| evidence_refs | OpaqueId[]，必填 | 支持/反驳引用 |
+| evidence_refs | OpaqueId[]，必填 | 历史兼容的裸 `EvidenceRef` 列表；在评估语义下为非权威字段——消费方 MUST NOT 仅凭裸 `evidence_refs` 推断支持、反驳或强度；权威评估语义以按 `02-domain-model/relation-evidence-association-and-assessment-contract.md` 精确锁定的 `(evidence_link_ref, assessment_ref)` 对为准 |
 | scope_refs | ScopeRef[]，必填 | 适用范围/可见范围 |
 | lifecycle_state | Enum，必填 | proposed、active、superseded、retracted |
 | created_at | Instant，必填 | 记录创建时间 |
@@ -191,7 +191,7 @@ Relation Type 必须声明允许的端点类型、逆向/对称语义和唯一�
 | scope_refs | ScopeRef[]，必填 | Evidence 访问范围 |
 | availability_state | Enum，必填 | ACTIVE、RESTRICTED、EXPIRED、FORGOTTEN、EXTERNAL_UNAVAILABLE、RETRACTED；来源撤回 MUST 将 Evidence 转为不可逆的 `RETRACTED`。该状态属于来源级生命周期；EvidenceLink 的 `INVALIDATED` 属于独立的关联级生命周期，两者不得混淆。来源撤回时，引用该 Evidence 的有效 EvidenceLink MUST 转为 `INVALIDATED`，但该转换 MUST NOT 改变 EvidenceLink 生命周期以外的来源级状态。 |
 
-Evidence 记录属于来源级对象，MUST NOT 持有目标特定的证据角色。`supporting`、`contradicting` 和 `contextual` 专属于 EvidenceLink 关联级角色，因为同一 Evidence 对不同目标可以具有不同角色。EvidenceLink.role 是支撑计数和撤回重新评估的唯一权威字段。
+Evidence 记录属于来源级对象，MUST NOT 持有目标特定的证据角色。`supporting`、`contradicting`、`contextual` 和 `context_only` 专属于 EvidenceLink 关联级角色，因为同一 Evidence 对不同目标可以具有不同角色。EvidenceLink.role 是支撑计数和撤回重新评估的唯一权威字段。
 
 **历史 Evidence 角色规范的明确取代：** 任何较早规范文档（包括 `02-domain-model/domain-model-overview.md`）中将目标特定的 `evidence_role` 或等价证据角色归属于 Evidence 的表述，均由本契约明确取代（superseded）。Evidence MUST NOT 承载或拥有目标特定角色。该角色唯一属于具有独立身份的 EvidenceLink，并 MUST 根据该 EvidenceLink 所引用的精确目标修订进行判定。历史实现中存储在 Evidence 上的角色字段仅可作为 migration-only 历史数据保留，MUST NOT 参与支撑计数、撤回重新评估或 Fact 准入判定。需要保留时，迁移 MUST 将历史值作为非权威元数据保存；未经明确且唯一可验证的目标映射，MUST NOT 将历史值静默提升为权威 EvidenceLink 角色。
 
@@ -381,7 +381,7 @@ Phase 1 采用 Option A+I1。**Claim** 是带归属信息的命题，可能未�
 | Claim / ClaimRevision | 稳定 claim_id/ClaimRef；每个不可变 ClaimRevision 拥有独立修订身份、父修订引用、命题、认知状态、有效时间、精确 Evidence/Provenance 引用及 Scope | Claim 身份持续存在；修订不可变。未验证、有争议、已取代、被拒绝是认知/修订状态，不构成 Fact 准入。 |
 | Fact / FactRevision | 独立稳定 FactRef；不可变 FactRevision 绑定精确 ClaimRevisionRef、EvidenceLink 引用、Provenance 引用、Scope、Attestor、Method/Version 和 AuthorizationDecisionRef | Fact 生命周期状态唯一归属于可变 Fact 聚合，绝不归属于不可变 FactRevision。聚合 MUST 持久化且仅允许 `ACTIVE`、`UNSUPPORTED`、`REASSESSMENT_REQUIRED`、`INVALIDATED` 四种 `lifecycle_state`，单调递增的 `aggregate_revision`，以及单独保存的当前不可变 `current_fact_revision_ref`。每次聚合变更 MUST 递增 `aggregate_revision`。CAS MUST 以 `expected_revision` 对应当前 `aggregate_revision`；MUST NOT 使用 FactRevisionRef 作为 CAS token。`INVALIDATED` 必须经过独立明确的治理决定。可见性 MUST 仅以权威 Fact 聚合为唯一依据，并携带 fencing generation。读取方和投影 MUST 验证当前聚合修订及 fencing generation；无法验证、无法确认新鲜度或顺序时 MUST fail-closed。任何支持资格丧失的来源可用性转换一经提交，所有可能受影响的 Fact MUST 立即激活可见性保护。只有基于最新已提交来源可用状态完成全部受影响 EvidenceLink 与 Fact 支撑状态的全量重算，并将聚合及可见性状态原子提交后，才可解除保护。新增支撑 MUST NOT 自动使 `UNSUPPORTED` 恢复为 `ACTIVE`；必须先进入 `REASSESSMENT_REQUIRED`，再完成重新评估、独立授权、有效 V3 Attestation 和成功的聚合 CAS，方可恢复 `ACTIVE`。陈旧或竞争状态转换 MUST 被拒绝并记录审计。 | 独立治理的已采信断言，不是客观真理标志；仅独立、有效且角色为 supporting 的 EvidenceLink 计入支撑；contradicting（反驳型）和 contextual（上下文型）关联 MUST NOT 计入。此类支撑全部丧失时按确定性撤回规则改变可见性/状态。A2-4 中，独立有效支撑 EvidenceLink MUST 满足 `EvidenceLink.lifecycle_state = ACTIVE`、角色为 `supporting`，并引用 `availability_state = ACTIVE` 的来源级 Evidence。独立性按来源级成对判定：只有引用不同 `evidence_id` 且不同、可验证的 `source_identity` 的链接才可互相计为独立支撑；引用同一 Evidence 或具有相同 `source_identity` 的链接 MUST NOT 互相计为独立支撑。 |
 | Evidence（来源级） | evidence_id、evidence_kind、source_ref、source_identity、source_version_identity、payload_ref/locator、observed_at、recorded_at、collector_ref、integrity_digest、source_reliability_ref、scope_refs | 来源身份和来源版本身份是独立规范化引用。每次来源侧可用性转换至 `RESTRICTED`、`EXPIRED`、`FORGOTTEN`、`EXTERNAL_UNAVAILABLE` 或 `RETRACTED`，MUST 在 Evidence 记录本体上持久化权威当前可用状态及元数据，并向所有引用该来源的有效 EvidenceLink 触发正向传播；仅 `RETRACTED` 状态不可逆。 |
-| EvidenceLink（关联级） | 唯一 evidence_link_id、精确 evidence_ref、精确目标修订引用、支持/反驳/上下文角色、可选 assessment_ref、created_at | 独立 active/retracted/invalidated 关联生命周期，并记录 ended_at/reason。EvidenceLink 失效或撤回 MUST NOT 回写、改变或以其他方式篡改原始 Evidence 记录本体。正向传播仅更新 EvidenceLink 记录状态。 |
+| EvidenceLink（关联级） | 唯一 evidence_link_id、精确 evidence_ref、精确目标修订引用、支持/反驳/上下文/仅上下文（context_only）角色、可选 assessment_ref、created_at | 独立 active/retracted/invalidated 关联生命周期，并记录 ended_at/reason。EvidenceLink 失效或撤回 MUST NOT 回写、改变或以其他方式篡改原始 Evidence 记录本体。正向传播仅更新 EvidenceLink 记录状态。 |
 | Provenance（因果级） | provenance_id、target_ref、直接 source_edges、derivation_kind、method_ref/version、derived_at、input_digest_refs、parent_provenance_refs、不完整时的 unavailable_reason | 不可变派生记录。新派生创建新的 Provenance 记录；绝不改写既有血缘。 |
 
 五类记录拥有不同身份、字段归属和生命周期。引用必须绑定精确不可变修订；Evidence 是来源材料，EvidenceLink 是绑定目标的关联，Provenance 记录派生过程，不代表证据强度或授权。
