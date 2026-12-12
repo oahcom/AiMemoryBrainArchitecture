@@ -53,7 +53,7 @@ document_metadata:
 
 - Work Item：`AID-2027-1065`（Issue `#1159`，Owner Decision `D-1`，Frame `#1099`）
 - 源规范：[主规范文档](../../../02-domain-model/relation-revision-identity-and-historical-reference-contract.md)
-- 源版本：d02eed032a1c300cabb2f9e10b0f8df6766f4942
+- 源版本：52124b332f2f652cd076f5962dad688b72d8cbaf
 - Owner：B — Domain Model Architect
 - 状态：PROPOSED — 纯领域模型架构规格；未授权任何 Rust 代码或 DDL 变更
 - 基线：`6981b9e68e08f44008cd4b823d2a2f4e0d14cde4`
@@ -93,7 +93,7 @@ AiMemoryBrainArchitecture 规范领域模型中的每一个版本化领域对象
 | 分区 | 可变性 | 规范逻辑属性 |
 | --- | --- | --- |
 | **稳定标识**（`RelationRef`） | 关系全生命周期不可变 | `RelationRef`、`relation_type` 名称、`scope_refs` 归属作用域 |
-| **单修订不可变状态**（`RelationRevision`） | 修订创建即冻结；严禁就地修改 | 端点（带类型的源/目标指代对象）、关系类型定义版本（SemVer 词表版本）、方向性、限定符、有效时间（`valid_from`、`valid_to`）、认识论状态、证据/溯源引用、生命周期状态 |
+| **单修订不可变状态**（`RelationRevision`） | 修订创建即冻结；严禁就地修改 | 端点（带类型的源/目标指代对象）、关系类型定义版本（`relation_type_version`：同时提供时以 `RegistrySnapshotRef` 为权威；裸 `SemVer` 必须唯一解析至不可变注册表快照，否则 fail-closed）、方向性、限定符、有效时间（`valid_from`、`valid_to`）、认识论状态、证据/溯源引用、生命周期状态 |
 
 `RelationRevision` 中的任何语义字段均不得就地修改。更改端点、升级类型定义版本、调整方向性或限定符、修改有效时间、更新认识论状态、增删证据/溯源引用或转换生命周期状态，都必须生成新的 `RelationRevision`。
 
@@ -117,6 +117,18 @@ AiMemoryBrainArchitecture 规范领域模型中的每一个版本化领域对象
 - **撤回（Retraction）**：撤回关系必须记录为新的生命周期 `RelationRevision`（如 `retracted`）并链接到先前头修订，以便历史审计能够同时重建撤回前与撤回后的状态。
 - **禁止就地恢复（No In-Place Reinstatement）**：严禁就地修改以清除撤回标记或覆写早期修订。任何策略允许的恢复都必须表示为链接到当前头修订的新父指针 `RelationRevision`，在血缘历史中完整保留撤回区间。
 
+### 4.4 跨标识拓扑血缘（`RelationTopologyTransition`）
+
+由于 `parent_revision_ref` 严格仅链接**同一** `RelationRef` 线性链内的相邻修订（且新创建的后继 `RelationRef` 在 `revision = 1` 时 `parent_revision_ref = null`），Entity `merge`（N 对 1 / 1 对 1）与 `split`（1 对 N）产生的跨标识拓扑血缘严禁重载到 `parent_revision_ref` 中。每次跨 `RelationRef` 的端点拓扑转换都必须在与终态 `superseded` 前驱修订及后继修订相同的原子 CAS 事务中，写入一条不可变的逻辑 **`RelationTopologyTransition`** 记录：
+
+- **`transition_id`**：稳定的不可变转换标识（`OpaqueId`），用于审计索引与幂等重试去重。
+- **`transition_kind`**：受控枚举（`merge`、`split`、`replace`）。
+- **`predecessor_revision_refs`**：非空 `RelationRevisionRef[]`，精确钉定参与本次转换的全部终态 `superseded` 前驱修订。
+- **`successor_revision_refs`**：非空 `RelationRevisionRef[]`，精确钉定本次转换产生的全部存续或新创建的后继修订。
+- **`endpoint_successor_mapping`**：显式、无歧义的映射，将每个被取代的端点引用映射至其后继 `Entity` 端点引用及对应的后继 `RelationRevisionRef`。
+- **`reason` 与 `provenance_ref`**：可审计的转换原因、触发本次 Entity 合并/拆分的溯源引用以及提交时间戳（`committed_at`）。
+- **Fail-Closed 与遍历绑定**：若任一前驱头指针期望过期，或任一后继引用 / `endpoint_successor_mapping` 条目无法确定性校验，整个转换必须 fail-closed、实现零部分写入并保留可审计失败记录。已提交的 `RelationTopologyTransition` 记录永久不可变，纳入溯源（Provenance）遍历以及 **Owner D / Owner I** 的 Forget 依赖遍历，确保跨标识血缘确定性可审计与可擦除。
+
 ## 5. 精确历史引用与实时头引用
 
 ### 5.1 `MemoryVersion` 的钉定规则
@@ -128,6 +140,12 @@ AiMemoryBrainArchitecture 规范领域模型中的每一个版本化领域对象
 
 - 仅当消费者明确意图读取关系的**当前**头状态（例如实时图谱浏览或当前视图投影）时，才允许引用裸 `RelationRef`。
 - 任何允许裸 `RelationRef` 的契约或 Schema 都必须使用**独立、显式区分的字段名**（如 `current_relation_ref` 或 `live_relation_ref`），严禁复用或重载历史修订钉定字段（`relation_revision_ref`）来混装修订引用与裸逻辑标识。
+
+### 5.3 旧版历史引用迁移与不可还原历史引用
+
+- 在 `D-1` 之前按旧版裸 `OpaqueId[]` 模型写入的历史 `MemoryVersion.relation_refs` 记录，在迁移、回填或历史回放期间严禁静默绑定至关系的当前实时头（`RelationRef` head）。
+- 仅当能够确定性且可验证地还原该 `MemoryVersion` 提交时刻生效的确切 `RelationRevision`（例如仅存在单一不可变修订，或存在权威审计/时间证明唯一确定该修订）时，才允许将旧版 `OpaqueId` 引用升级为精确 `RelationRevisionRef`。
+- 凡无法确定性还原其确切历史 `RelationRevisionRef` 的旧版引用（例如底层关系在 `D-1` 之前经历过多次未版本化的语义修改），历史回放与迁移必须将其显式保留为不可还原状态（`UNKNOWN` / `UNRESOLVABLE_LEGACY_REF`）并附带可审计溯源，严禁伪造精确修订钉定或回退至实时头。
 
 ## 6. 规范版本化对象清单对齐
 

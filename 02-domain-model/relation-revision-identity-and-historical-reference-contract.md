@@ -91,7 +91,7 @@ A `Relation` MUST separate stable identity from immutable revision state:
 | Partition | Mutability | Canonical Logical Attributes |
 | --- | --- | --- |
 | **Stable Identity** (`RelationRef`) | Immutable for life of relation | `RelationRef`, `relation_type` name, `scope_refs` owner scope |
-| **Immutable State per Revision** (`RelationRevision`) | Frozen at revision creation; never mutated in place | Endpoints (typed source/target referents), relation type-definition version (SemVer vocabulary version), directionality, qualifiers, valid time (`valid_from`, `valid_to`), epistemic status, evidence/provenance refs, lifecycle state |
+| **Immutable State per Revision** (`RelationRevision`) | Frozen at revision creation; never mutated in place | Endpoints (typed source/target referents), relation type-definition version (`relation_type_version`: `RegistrySnapshotRef` authoritative when supplied; bare `SemVer` MUST resolve uniquely to an immutable registry snapshot or fail closed), directionality, qualifiers, valid time (`valid_from`, `valid_to`), epistemic status, evidence/provenance refs, lifecycle state |
 
 Nothing semantic in a `RelationRevision` is mutable in place. Changing an endpoint, upgrading the type-definition version, altering directionality or qualifiers, adjusting valid time, updating epistemic status, attaching or withdrawing evidence/provenance refs, or transitioning lifecycle state MUST emit a new `RelationRevision`.
 
@@ -115,6 +115,18 @@ Nothing semantic in a `RelationRevision` is mutable in place. Changing an endpoi
 - **Retraction**: Retracting a relation MUST be recorded as a new lifecycle `RelationRevision` (e.g., `retracted`) chained to the prior head so historical audits can reconstruct both pre-retraction and post-retraction states.
 - **No In-Place Reinstatement**: In-place mutation to clear a retraction flag or restore an earlier revision is strictly forbidden. Any policy-permitted reinstatement MUST be represented as a new parented `RelationRevision` chained to the current head, preserving the full retraction interval in lineage history.
 
+### 4.4 Cross-Identity Topology Lineage (`RelationTopologyTransition`)
+
+Because `parent_revision_ref` strictly links consecutive revisions within a **single** `RelationRef` linear chain (and any newly minted successor `RelationRef` has `parent_revision_ref = null` at `revision = 1`), cross-identity Entity `merge` (N-to-1 / 1-to-1) and `split` (1-to-N) lineage MUST NOT be overloaded onto `parent_revision_ref`. Instead, every cross-`RelationRef` endpoint topology transition MUST emit an immutable logical **`RelationTopologyTransition`** record committed atomically in the same CAS transaction as the terminal `superseded` predecessor revision(s) and the successor revision(s):
+
+- **`transition_id`**: Stable immutable transition identity (`OpaqueId`), used for audit indexing and idempotent retry deduplication.
+- **`transition_kind`**: Controlled enum (`merge`, `split`, `replace`).
+- **`predecessor_revision_refs`**: Non-empty `RelationRevisionRef[]` pinning every terminal `superseded` predecessor revision participating in the transition.
+- **`successor_revision_refs`**: Non-empty `RelationRevisionRef[]` pinning every surviving or newly minted successor revision created by the transition.
+- **`endpoint_successor_mapping`**: Explicit, unambiguous mapping from each superseded endpoint reference to its successor `Entity` endpoint reference(s) and corresponding successor `RelationRevisionRef`(s).
+- **`reason` & `provenance_ref`**: Auditable transition rationale and triggering Entity merge/split provenance reference, plus commit timestamp (`committed_at`).
+- **Fail-Closed & Traversal Binding**: If any predecessor head expectation is stale, or if any successor reference or `endpoint_successor_mapping` entry cannot be deterministically validated, the entire transition MUST fail closed with zero partial writes and an auditable failure record. Committed `RelationTopologyTransition` records are immutable, participate in Provenance traversal and **Owner D / Owner I** Forget dependency traversal so cross-identity lineage remains deterministically auditable and erasable.
+
 ## 5. Exact Historical References vs. Live-Head References
 
 ### 5.1 Pinning Rule for `MemoryVersion`
@@ -126,6 +138,12 @@ Nothing semantic in a `RelationRevision` is mutable in place. Changing an endpoi
 
 - Referencing a bare `RelationRef` is ONLY permitted where the consumer explicitly intends to read the relation's **current** head state (for example, live navigation or current-graph projection).
 - Any contract or schema that permits a bare `RelationRef` MUST expose it under a **separate, explicitly distinct field name** (such as `current_relation_ref` or `live_relation_ref`), NEVER by overloading a historical revision pin field (`relation_revision_ref`) to accept either a revision reference or a bare logical identity.
+
+### 5.3 Legacy Reference Migration and Unresolvable Historical References
+
+- Pre-`D-1` historical `MemoryVersion.relation_refs` records written under the legacy bare `OpaqueId[]` model MUST NOT be silently bound to a relation's current live head (`RelationRef` head) during migration, backfill, or historical replay.
+- A legacy `OpaqueId` reference may be upgraded to an exact `RelationRevisionRef` ONLY when the exact `RelationRevision` active at the `MemoryVersion` commit point can be deterministically and verifiably reconstructed (for example, a single immutable revision existed or an authoritative audit/temporal proof uniquely identifies the revision).
+- Whenever a legacy reference's exact historical `RelationRevisionRef` cannot be deterministically reconstructed (for example, the underlying relation underwent multiple unversioned semantic mutations prior to `D-1`), historical replay and migration MUST preserve it as explicitly unresolvable (`UNKNOWN` / `UNRESOLVABLE_LEGACY_REF`) with auditable provenance rather than fabricating a precise revision pin or falling back to live head.
 
 ## 6. Canonical Versioned Object Reconciliation
 
