@@ -69,17 +69,17 @@ Captured verbatim in `14-ai-development/work-items/AID-2027-1077/prompt-v1.md` (
 - `00-governance/implementation-evidence/2026-11-26-20-decision-acceptance-register.md` (blob `c67b5c9d7db7b6e6818537a44a9f51dbe4310cd3`)
 - `01-system-architecture/cognitive-eval-benchmark-and-dual-domain-snapshot-hash-contract.md` (blob `1165c05ebc8628dc0a00c9394b0526392e14443c`)
 - `01-system-architecture/system-overview.md` (blob `8b1234de360a4be3fbc6c989b13c641db27cf469`)
-- `02-domain-model/belief-revision-and-evidence-retraction-protocol.md` (blob `cd7450b33b892961a1ff6a045a95b6187418fd70`)
+- `02-domain-model/belief-revision-and-evidence-retraction-protocol.md` (blob `053db72fd19b94cef7e17b67f3d45b71ce60a60b`)
 - `docs/en/00-governance/bilingual-semantic-parity-and-v1.2-adoption-contract.md` (blob `0cfb37d7ed031d06a3706ace4f86081defe6555c`)
 - `docs/en/00-governance/implementation-evidence/2026-11-26-20-decision-acceptance-register.md` (blob `5301dad95e334a2418b94f6a9ef9a1d295684971`)
 - `docs/en/01-system-architecture/cognitive-eval-benchmark-and-dual-domain-snapshot-hash-contract.md` (blob `cb8cf444820a32d88b180c7c6b2b730cd4a90abd`)
 - `docs/en/01-system-architecture/system-overview.md` (blob `e38e075efc7e1fdc8d28925f3022c4f24a66bc89`)
-- `docs/en/02-domain-model/belief-revision-and-evidence-retraction-protocol.md` (blob `f9cab25af76de746cd390e5085ba065719330a56`)
+- `docs/en/02-domain-model/belief-revision-and-evidence-retraction-protocol.md` (blob `6ef6b027eee40d2894bcc1d3605c0f131dfbc816`)
 - `docs/zh-CN/00-governance/bilingual-semantic-parity-and-v1.2-adoption-contract.md` (blob `c4a1df3675d9bd7de7b083457458a6075b01b9ee`)
 - `docs/zh-CN/00-governance/implementation-evidence/2026-11-26-20-decision-acceptance-register.md` (blob `febb4751244fdfc66f55b5160b862c29c5681d94`)
 - `docs/zh-CN/01-system-architecture/cognitive-eval-benchmark-and-dual-domain-snapshot-hash-contract.md` (blob `c3d3ac8c70c121a0e77633bc560b209cbb3fa01f`)
 - `docs/zh-CN/01-system-architecture/system-overview.md` (blob `b294b88ec8fa2affc92d075158ea54542e97fbe6`)
-- `docs/zh-CN/02-domain-model/belief-revision-and-evidence-retraction-protocol.md` (blob `0cef48208eefbae86ca44892a648c610584c5bee`)
+- `docs/zh-CN/02-domain-model/belief-revision-and-evidence-retraction-protocol.md` (blob `9d416ac1d2cf1371e197b7c044f595affba52c34`)
 - Work Item bundle: `14-ai-development/work-items/AID-2027-1077/{manifest.yaml,prompt-v1.md,session-evidence.md}` (zero `crates/**`, zero `INDEX.md` edits).
 
 ## Verification boundary
