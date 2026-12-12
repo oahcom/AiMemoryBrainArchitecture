@@ -46,9 +46,9 @@ implementing_ai_session: 420cd22e-5e27-4c51-abde-49bd01298bfa
 ## Actual AI input
 - Issue `#1163` problem statement, resolution points 1–8, acceptance criteria, Owner Decision (`2026-11-25T21:01:23Z`), and `14-ai-development/work-items/AID-2027-1087/prompt-v1.md` (`blob_sha: 7ba4a0099967db36225ce178ae400d284ea1e419`).
 ## AI-visible output
-- `02-domain-model/relation-lifecycle-transitions-and-visibility-contract.md` (`blob_sha: 17c99dc47c3cbf33f9ed43a68422b3d0120be8ef`)
-- `docs/en/02-domain-model/relation-lifecycle-transitions-and-visibility-contract.md` (`blob_sha: 53ee64d368d57a0927e2bf2b3d181b7252fdeb96`, `Source revision: 17c99dc47c3cbf33f9ed43a68422b3d0120be8ef`)
-- `docs/zh-CN/02-domain-model/relation-lifecycle-transitions-and-visibility-contract.md` (`blob_sha: 2806d6958094ef00f1403c38b9a84c200fa93a69`, `Source revision: 17c99dc47c3cbf33f9ed43a68422b3d0120be8ef`)
+- `02-domain-model/relation-lifecycle-transitions-and-visibility-contract.md` (`blob_sha: 66397fc2f1bb222dab5cc3355a656eb62b41df43`)
+- `docs/en/02-domain-model/relation-lifecycle-transitions-and-visibility-contract.md` (`blob_sha: 36879682f854c8d16a122c162027a12efb6b1f3c`, `Source revision: 66397fc2f1bb222dab5cc3355a656eb62b41df43`)
+- `docs/zh-CN/02-domain-model/relation-lifecycle-transitions-and-visibility-contract.md` (`blob_sha: fe4b3bc97184bc3aaf3929227ec61c5a298a2de2`, `Source revision: 66397fc2f1bb222dab5cc3355a656eb62b41df43`)
 - `14-ai-development/work-items/AID-2027-1087/manifest.yaml`, `14-ai-development/work-items/AID-2027-1087/prompt-v1.md`, `14-ai-development/work-items/AID-2027-1087/session-evidence.md`
 ## Verification boundary
 - Local governance/hygiene gates executed on `vm-43-ubuntu`; zero edits to `crates/**`, shared docs, or `14-ai-development/work-items/INDEX.md`; contract status recorded as `SPEC-DEFINED`.

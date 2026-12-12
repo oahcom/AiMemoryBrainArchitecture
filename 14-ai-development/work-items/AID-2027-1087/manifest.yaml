@@ -48,7 +48,7 @@ documentation:
     blob_sha: 7ba4a0099967db36225ce178ae400d284ea1e419
   - path: 14-ai-development/work-items/AID-2027-1087/session-evidence.md
     relationship: evidence
-    blob_sha: 106ee431d84780074edf6d84d37658c37fcfdd26
+    blob_sha: 7ed204659c3562df8f4e5e166d6350e84d67b6aa
 implementation:
   status: IMPLEMENTED
   summary: 'Stage 1 pure-architecture normative contract for Issue #1163 with synchronized EN/ZH-CN mirrors; zero runtime code changes.'
