@@ -53,7 +53,7 @@ document_metadata:
 
 - Work Item：`AID-2027-1065`（Issue `#1159`，Owner Decision `D-1`，Frame `#1099`）
 - 源规范：[主规范文档](../../../02-domain-model/relation-revision-identity-and-historical-reference-contract.md)
-- 源版本：9235fc5cf4dce8af0a1c01ad2262dd03a2a4bac4
+- 源版本：d02eed032a1c300cabb2f9e10b0f8df6766f4942
 - Owner：B — Domain Model Architect
 - 状态：PROPOSED — 纯领域模型架构规格；未授权任何 Rust 代码或 DDL 变更
 - 基线：`6981b9e68e08f44008cd4b823d2a2f4e0d14cde4`
