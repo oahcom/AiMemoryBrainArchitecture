@@ -499,5 +499,54 @@ class CanonicalValidatorCoverageTests(unittest.TestCase):
             )
         )
 
+    def test_16_breaking_change_detector_catches_default_open_additional_properties_and_items_narrowing(self):
+        # Default-open additionalProperties (omitted / true) narrowed to schema dict or malformed
+        self.assertTrue(
+            check_breaking_changes(
+                {"type": "object"},
+                {"type": "object", "additionalProperties": {"type": "string"}},
+            )
+        )
+        self.assertTrue(
+            check_breaking_changes(
+                {"type": "object", "additionalProperties": True},
+                {"type": "object", "additionalProperties": {"type": "integer"}},
+            )
+        )
+        self.assertEqual(
+            check_breaking_changes(
+                {"type": "object", "additionalProperties": {"type": "string"}},
+                {"type": "object", "additionalProperties": True},
+            ),
+            [],
+        )
+
+        # Default-open array items (omitted / true) narrowed to schema dict or false
+        self.assertTrue(
+            check_breaking_changes(
+                {"type": "array"},
+                {"type": "array", "items": {"type": "string"}},
+            )
+        )
+        self.assertTrue(
+            check_breaking_changes(
+                {"type": "array"},
+                {"type": "array", "items": False},
+            )
+        )
+        self.assertTrue(
+            check_breaking_changes(
+                {"type": "array", "items": True},
+                {"type": "array", "items": {"type": "integer"}},
+            )
+        )
+        self.assertEqual(
+            check_breaking_changes(
+                {"type": "array"},
+                {"type": "array", "items": True},
+            ),
+            [],
+        )
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

@@ -534,8 +534,12 @@ def check_breaking_changes(
     if "additionalProperties" in old_schema or "additionalProperties" in new_schema:
         if old_ap is not False and new_ap is False:
             breaks.append(f"{path}: additionalProperties tightened to false")
+        elif old_ap is True and isinstance(new_ap, dict):
+            breaks.append(f"{path}: additionalProperties narrowed from true to schema constraint")
         elif isinstance(old_ap, dict) and isinstance(new_ap, dict):
             breaks.extend(check_breaking_changes(old_ap, new_ap, path=f"{path}.additionalProperties"))
+        elif not isinstance(new_ap, (dict, bool)):
+            breaks.append(f"{path}: malformed additionalProperties {new_ap!r} (fail-closed)")
 
     old_props = old_schema.get("properties")
     new_props = new_schema.get("properties")
@@ -582,16 +586,19 @@ def check_breaking_changes(
                             check_breaking_changes(old_def, new_defs[def_name], path=f"{path}.{defs_key}.{def_name}")
                         )
 
-    if "items" in old_schema:
-        old_items = old_schema["items"]
-        if "items" not in new_schema:
+    if "items" in old_schema or "items" in new_schema:
+        old_items = old_schema.get("items", True)
+        new_items = new_schema.get("items", True)
+        if "items" in old_schema and "items" not in new_schema:
             breaks.append(f"{path}.items: items schema removed")
-        else:
-            new_items = new_schema["items"]
-            if old_items is not False and new_items is False:
-                breaks.append(f"{path}.items: items tightened to false")
-            elif isinstance(old_items, dict) and isinstance(new_items, dict):
-                breaks.extend(check_breaking_changes(old_items, new_items, path=f"{path}.items"))
+        elif old_items is not False and new_items is False:
+            breaks.append(f"{path}.items: items tightened to false")
+        elif old_items is True and isinstance(new_items, dict):
+            breaks.append(f"{path}.items: added items schema constraint")
+        elif isinstance(old_items, dict) and isinstance(new_items, dict):
+            breaks.extend(check_breaking_changes(old_items, new_items, path=f"{path}.items"))
+        elif not isinstance(new_items, (dict, bool)):
+            breaks.append(f"{path}.items: malformed items schema {new_items!r} (fail-closed)")
 
     for comb in ("oneOf", "anyOf"):
         old_branches = old_schema.get(comb)
