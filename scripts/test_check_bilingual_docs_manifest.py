@@ -536,5 +536,32 @@ class CompleteManifestDeclarationTests(unittest.TestCase):
                 self.assertEqual(code, 1, combined)
                 self.assertIn("placeholder", combined.lower())
 
+    def test_complete_manifest_rejects_sentence_punctuation_bypass_values(self) -> None:
+        rejected_reviewers = (
+            "not reviewed.",
+            "nobody.",
+            "unreviewed!",
+            "TBD.",
+            "未审查。",
+            "TODO?",
+            "skipped!",
+            "no one.",
+            "尚未审查！",
+            "未核验？",
+        )
+        for reviewer in rejected_reviewers:
+            with self.subTest(reviewer=reviewer):
+                with tempfile.TemporaryDirectory() as tmp:
+                    root = Path(tmp)
+                    base, head = self._commit_pair(root)
+                    body = (
+                        "BILINGUAL-MANIFEST: COMPLETE\n"
+                        f"- Semantic parity reviewed by: {reviewer}\n"
+                        "- Pairs covered: all pairs in this PR\n"
+                    )
+                    code, combined = run_gate(root, base, head, body=body)
+                self.assertEqual(code, 1, combined)
+                self.assertIn("placeholder", combined.lower())
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

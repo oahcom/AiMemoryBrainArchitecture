@@ -22,18 +22,18 @@ _REQUIRED_MANIFEST_ATTRIBUTION_LABELS = (
     "Pairs covered:",
 )
 _MANIFEST_PLACEHOLDER_TOKEN_RE = re.compile(
-    r"(?:^|[\s:/,;()\[\]\-_])"
+    r"(?:^|[\s:/,;()\[\]\-_.!?。！？])"
     r"(?:TBD|TODO|PENDING|N/A|NONE|PLACEHOLDER|UNVERIFIED|WIP|FIXME)"
-    r"(?:$|[\s:/,;()\[\]\-_])",
+    r"(?:$|[\s:/,;()\[\]\-_.!?。！？])",
     re.IGNORECASE,
 )
 _MANIFEST_UNREVIEWED_PHRASE_RE = re.compile(
-    r"(?:^|[\s:/,;()\[\]\-_])"
+    r"(?:^|[\s:/,;()\[\]\-_.!?。！？])"
     r"(?:no[\s\-_]+one|noone|nobody|not[\s\-_]+reviewed|unreviewed"
     r"|not[\s\-_]+assigned|unassigned|not[\s\-_]+applicable"
     r"|not[\s\-_]+checked|not[\s\-_]+verified|not[\s\-_]+yet[\s\-_]+reviewed"
     r"|not[\s\-_]+performed|not[\s\-_]+completed|skipped|尚未审查|未核验)"
-    r"(?:$|[\s:/,;()\[\]\-_])",
+    r"(?:$|[\s:/,;()\[\]\-_.!?。！？])",
     re.IGNORECASE,
 )
 _MANIFEST_PLACEHOLDER_ZH_TOKENS = ("待定", "待审", "未审", "占位", "无人", "尚未审查", "未核验")
