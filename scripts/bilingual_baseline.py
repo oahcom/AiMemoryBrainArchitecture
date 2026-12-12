@@ -118,9 +118,8 @@ def _file_add_commit(source: str) -> str | None:
     return commits or None
 
 
-def _embedded_sources_in_revision(revision: str, gate_path: str) -> set[str]:
-    """Return keys in EMBEDDED_BILINGUAL_SOURCES at one Git revision."""
-    content = _git_log_output("show", f"{revision}:{gate_path}")
+def _parse_embedded_sources_literal(content: str) -> set[str] | None:
+    """Parse a literal EMBEDDED_BILINGUAL_SOURCES dict from Python source."""
     tree = ast.parse(content)
     for node in tree.body:
         target = None
@@ -130,8 +129,31 @@ def _embedded_sources_in_revision(revision: str, gate_path: str) -> set[str]:
         elif isinstance(node, ast.Assign) and len(node.targets) == 1:
             target, value = node.targets[0], node.value
         if isinstance(target, ast.Name) and target.id == "EMBEDDED_BILINGUAL_SOURCES":
-            literal = ast.literal_eval(value)
+            try:
+                literal = ast.literal_eval(value)
+            except (ValueError, SyntaxError):
+                return None
             return set(literal)
+    return None
+
+
+def _embedded_sources_in_revision(revision: str, gate_path: str) -> set[str]:
+    """Return keys in EMBEDDED_BILINGUAL_SOURCES at one Git revision."""
+    content = _git_log_output("show", f"{revision}:{gate_path}")
+    parsed = _parse_embedded_sources_literal(content)
+    if parsed is not None:
+        return parsed
+    # When check_bilingual_docs.py delegates EMBEDDED_BILINGUAL_SOURCES to
+    # scripts/bilingual_config.py, inspect the config module at the same revision.
+    config_path = "scripts/bilingual_config.py"
+    if gate_path != config_path:
+        try:
+            config_content = _git_log_output("show", f"{revision}:{config_path}")
+        except subprocess.CalledProcessError:
+            return set()
+        config_parsed = _parse_embedded_sources_literal(config_content)
+        if config_parsed is not None:
+            return config_parsed
     return set()
 
 
@@ -140,7 +162,8 @@ def _registration_add_commit(source: str) -> str | None:
     _require_full_git_history()
     gate_path = "scripts/check_bilingual_docs.py"
     commits = _git_log_output(
-        "log", "--format=%H", "-S", f'"{source}"', "HEAD", "--", gate_path
+        "log", "--format=%H", "-S", f'"{source}"', "HEAD", "--", gate_path,
+        "scripts/bilingual_config.py",
     )
     for commit in commits.splitlines():
         try:

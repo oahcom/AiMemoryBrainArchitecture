@@ -74,7 +74,11 @@ The task prompt snapshot is archived verbatim in `14-ai-development/work-items/A
   - `14-ai-development/PR-GOVERNANCE-001.md`
   - `docs/en/04-memory-compiler/compiler-stage-contract.md` (with GOV-DOC-002 frontmatter added)
   - `docs/zh-CN/04-memory-compiler/compiler-stage-contract.md` (with GOV-DOC-002 frontmatter added)
+  - `scripts/bilingual_baseline.py`
+  - `scripts/bilingual_config.py`
   - `scripts/bilingual_manifest_parser.py`
+  - `scripts/bilingual_pairing.py`
+  - `scripts/bilingual_policy_checks.py`
   - `scripts/check_bilingual_docs.py`
   - `scripts/governance/evidence/test_gate_normative_roots.py`
   - `scripts/governance/evidence/test_gate_normative_roots_catchup.py`
@@ -84,7 +88,7 @@ The task prompt snapshot is archived verbatim in `14-ai-development/work-items/A
 
 ## Verification boundary
 
-This Work Item covers the 10 PR paths and the 3 `AID-2027-1067` Work Item files (13 files total). It does not modify `crates/**` or `14-ai-development/work-items/INDEX.md`.
+This Work Item covers the 14 PR paths (including the 4 modularized bilingual helper modules `scripts/bilingual_baseline.py`, `scripts/bilingual_config.py`, `scripts/bilingual_pairing.py`, `scripts/bilingual_policy_checks.py`) and the 3 `AID-2027-1067` Work Item files (17 files total). It does not modify `crates/**` or `14-ai-development/work-items/INDEX.md`.
 
 ## Acceptance and authority
 
