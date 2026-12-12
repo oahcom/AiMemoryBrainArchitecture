@@ -26,7 +26,7 @@ document_metadata:
 
 This ledger provides the single authoritative mapping between `RT-01`–`RT-20` in the V3 frozen contract (`13-engineering-decisions/architecture-freeze-v3-contract.md` §4, covering `OD-01`–`OD-04`, `BR-01`–`BR-05b`, `NT-02`–`NT-10`) and the machine-enforced registries (`scripts/ci/rt_gates.json` and `scripts/ci/rt_contract.json`, executed by `scripts/ci/check_rt_gates.py` and `scripts/ci/check_rt_contract.py` in `.github/workflows/arch-gates.yml`).
 
-- **Anchored baseline SHA**: `6981b9e68e08f44008cd4b823d2a2f4e0d14cde4` (`2026-12-12`, `release/2026-12-12`, `0 crates/**`; includes `#3328` three-axis verdict schema `scripts/ci/schemas/rt_verdict_v2.schema.json`, fail-closed exit code `2` & ledger freshness checks in `check_rt_contract.py`, and strict `UNKNOWN` SHA rejection in `check_rt_gates.py`; `rt_gates.json` static audit `path_missing=0`, `registered_pending=0`).
+- **Anchored baseline SHA**: `e03322e509abc908742f22022474ea9daf6103c5` (`2026-12-12`, `release/2026-12-12`, `0 crates/**`; includes `#3328` three-axis verdict schema `scripts/ci/schemas/rt_verdict_v2.schema.json`, fail-closed exit code `2` & ledger freshness checks in `check_rt_contract.py`, and strict `UNKNOWN` SHA rejection in `check_rt_gates.py`; `rt_gates.json` static audit `path_missing=0`, `registered_pending=0`).
 - **Tracked issues**: Parent `#2620`, Umbrella `#1865`–`#1873`, and NT-10 benchmark tracking `#1874`.
 - **Three-tier fail-closed verdicts**:
   - `PROVEN`: Locatable tests and source at the baseline SHA cover every V3 frozen invariant for the gate with zero tautologies, zero false-green markers, zero skips, and zero production-path bypasses.

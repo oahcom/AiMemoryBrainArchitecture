@@ -17,6 +17,7 @@ base_commit_sha: 6981b9e68e08f44008cd4b823d2a2f4e0d14cde4
 scope:
   objective: 'Deliver the pure-architecture RT Meta-Gates and 6-category gate mutation suite slice (Refs #3328): Layer-12 RT verdict v2 strict freshness, fail-closed SHA provenance, YAML AST merge_group meta-gate, release/* branch protection coverage, governance traceability default closure, and 6-category 100%-kill mutation suite; Rust/DST/formal-model items remain tracked in #3328.'
   in_scope:
+    - .github/workflows/arch-gates.yml
     - scripts/ci/hygiene_schema_rules.py
     - scripts/ci/schemas/rt_verdict_v2.schema.json
     - scripts/ci/rt_verdict_v2.py
@@ -38,10 +39,11 @@ scope:
     - 13-engineering-decisions/rt-evidence-ledger.en.md
     - 14-ai-development/work-items/AID-2027-1025/manifest.yaml
     - 14-ai-development/work-items/AID-2027-1025/prompt-v1.md
+    - 14-ai-development/work-items/AID-2027-1025/prompt-v2.md
     - 14-ai-development/work-items/AID-2027-1025/session-evidence.md
   out_of_scope:
     - Modifying crates/**, benchmarks/**, or 14-ai-development/work-items/INDEX.md.
-    - Modifying protected .github/workflows/*.yml files shared with PR #3941.
+    - Modifying protected .github/workflows/*.yml files outside the minimal --allow-unverified / --allow-unchanged-rt-ancestor flag update in .github/workflows/arch-gates.yml (lines 94-97).
     - Rust runtime trace replay, DST simulation harness, and formal-model workflow wiring (remain tracked in Issue #3328).
   acceptance_criteria:
     - 'rt_verdict_v2.schema.json defines claim_status, evidence_freshness, and gate_action; check_rt_contract.py execute_registry returns EXIT_UNVERIFIED (2) on UNVERIFIED > 0 or stale/UNKNOWN ledger SHA.'
@@ -64,12 +66,15 @@ documentation:
     relationship: evidence
   - path: 14-ai-development/work-items/AID-2027-1025/prompt-v1.md
     relationship: reference
+  - path: 14-ai-development/work-items/AID-2027-1025/prompt-v2.md
+    relationship: reference
   - path: 14-ai-development/work-items/AID-2027-1025/session-evidence.md
     relationship: evidence
 implementation:
   status: IMPLEMENTED
   summary: 'Implements pure-arch RT Meta-Gates and 6-category 100%-kill gate mutation suite slice (Refs #3328); Rust/DST/formal-model items remain tracked in #3328.'
   files_changed:
+    - .github/workflows/arch-gates.yml
     - scripts/ci/hygiene_schema_rules.py
     - scripts/ci/schemas/rt_verdict_v2.schema.json
     - scripts/ci/rt_verdict_v2.py
@@ -129,6 +134,7 @@ review:
   evidence_refs:
     - 14-ai-development/work-items/AID-2027-1025/session-evidence.md
     - 14-ai-development/work-items/AID-2027-1025/prompt-v1.md
+    - 14-ai-development/work-items/AID-2027-1025/prompt-v2.md
   blocker_reason: Independent cold-start reviews and Owner acceptance are not claimed by this Work Item.
   exception_ref: null
   reviewed_base_sha: null

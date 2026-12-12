@@ -26,7 +26,7 @@ document_metadata:
 
 本台账提供 V3 冻结契约（`13-engineering-decisions/architecture-freeze-v3-contract.md` §4，涵盖 `OD-01`–`OD-04`、`BR-01`–`BR-05b`、`NT-02`–`NT-10`）中 `RT-01`–`RT-20` 与机读注册表（`scripts/ci/rt_gates.json`、`scripts/ci/rt_contract.json`，由 `scripts/ci/check_rt_gates.py` 与 `scripts/ci/check_rt_contract.py` 在 `.github/workflows/arch-gates.yml` 执行）之间的单一权威映射。
 
-- **锚定基线 SHA**：`6981b9e68e08f44008cd4b823d2a2f4e0d14cde4`（`2026-12-12`，`release/2026-12-12`，`0 crates/**`；已纳入 `#3328` 三轴裁决 Schema `scripts/ci/schemas/rt_verdict_v2.schema.json`、`check_rt_contract.py` 退出码 `2` 与账本保鲜 fail-closed、`check_rt_gates.py` 禁用 `UNKNOWN` SHA，`rt_gates.json` 静态审计 `path_missing=0`、`registered_pending=0`）。
+- **锚定基线 SHA**：`e03322e509abc908742f22022474ea9daf6103c5`（`2026-12-12`，`release/2026-12-12`，`0 crates/**`；已纳入 `#3328` 三轴裁决 Schema `scripts/ci/schemas/rt_verdict_v2.schema.json`、`check_rt_contract.py` 退出码 `2` 与账本保鲜 fail-closed、`check_rt_gates.py` 禁用 `UNKNOWN` SHA，`rt_gates.json` 静态审计 `path_missing=0`、`registered_pending=0`）。
 - **关联跟踪单**：父单 `#2620`、Umbrella `#1865`–`#1873` 与 NT-10 基准单 `#1874`。
 - **三档诚实覆盖判定（Fail-Closed）**：
   - `PROVEN`：基线 SHA 上可定位的测试与源码完整覆盖该 RT 全部 V3 冻结不变量，无同义反复、无假绿标记、无跳测、无生产路径绕过。

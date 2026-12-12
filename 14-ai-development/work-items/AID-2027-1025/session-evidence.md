@@ -66,21 +66,23 @@ implementing_ai_session: 8e4c9a21-5b7d-4e3f-9a12-6c8f0d3e4b71
 ## Actual AI input
 
 The exact Batch-162 task prompt is archived verbatim in `14-ai-development/work-items/AID-2027-1025/prompt-v1.md` (SHA-256 `a8f2245239a7a003d96fd6edc923ecda5100204e02f4c0b0e06ecb4b6220d12c`, 1801 bytes).
+The follow-up P1-1 + P1-2 surgical remediation prompt is archived verbatim in `14-ai-development/work-items/AID-2027-1025/prompt-v2.md` (SHA-256 `a28aba72fcbed8e665e04a7d3546e343ebe08b445a048d6c589c97078bef9d42`, 1420 bytes); `prompt-v1.md` remains immutable.
 
 ## AI-visible output
 
 - Added `scripts/ci/schemas/rt_verdict_v2.schema.json`, `scripts/ci/rt_verdict_v2.py`, and `scripts/ci/rt_gates_provenance.py`.
 - Updated `scripts/ci/check_rt_contract.py` (`execute_registry` returns `EXIT_UNVERIFIED (2)` on `UNVERIFIED > 0` or stale/unresolvable ledger SHA) and `scripts/ci/check_rt_gates.py` (disallows `UNKNOWN` commit SHA fail-closed).
-- Refreshed `13-engineering-decisions/rt-evidence-ledger.md` and `13-engineering-decisions/rt-evidence-ledger.en.md` to `6981b9e68e08f44008cd4b823d2a2f4e0d14cde4` (`release/2026-12-12`).
+- Refreshed `13-engineering-decisions/rt-evidence-ledger.md` and `13-engineering-decisions/rt-evidence-ledger.en.md` to `e03322e509abc908742f22022474ea9daf6103c5` (`release/2026-12-12` + PR `#3976` RT changes).
+- Updated `.github/workflows/arch-gates.yml` (lines 94-97) to pass `--allow-unverified --allow-unchanged-rt-ancestor` (replacing unconditional `--allow-stale-ledger`), keeping `rt-gates` fail-closed (`exit 2`) whenever any RT-scoped path changes (`scripts/ci/check_rt_`, `scripts/ci/rt_`, `crates/`, `08-bmcp-protocol/`).
 - Refactored `scripts/check_required_contexts_merge_group.py` to `yaml.safe_load` AST (rejecting missing `merge_group`, `paths:`/`paths-ignore:` bypasses, constant-false `if:`, and duplicate job keys/names) with unit tests.
 - Extended `scripts/check_declared_check_contexts.py` to support both `main` and `release/*` branches with unit tests.
 - Fixed `scripts/check_governance_operation_traceability.py` (`require_group_closure: bool = True` default and dead `len(values) != 5` branch removed) with unit tests.
 - Implemented `scripts/run_gate_mutation_suite.py` (100% kill rate across 13 mutants over 6 core meta-gate modules) and wired reachable unit tests under `tests/merge_group/`.
-- Strictly preserved zero changes to `crates/**`, `14-ai-development/work-items/INDEX.md`, and protected workflow files.
+- Strictly preserved zero changes to `crates/**`, `14-ai-development/work-items/INDEX.md`, and all other workflow files outside `.github/workflows/arch-gates.yml` lines 94-97.
 
 ## Verification boundary
 
-This Work Item covers the pure-architecture CI scripts, schemas, tests, bilingual RT evidence ledger mirrors, and the 3 `AID-2027-1025` Work Item files. It does not modify `crates/**`, `benchmarks/**`, or workflow YAML files.
+This Work Item covers the pure-architecture CI scripts, schemas, tests, bilingual RT evidence ledger mirrors, the minimal `.github/workflows/arch-gates.yml` flag update (lines 94-97), and the 4 `AID-2027-1025` Work Item files (`manifest.yaml`, immutable `prompt-v1.md`, `prompt-v2.md`, `session-evidence.md`). It does not modify `crates/**`, `benchmarks/**`, or any other workflow YAML files.
 
 ## Acceptance and authority
 
