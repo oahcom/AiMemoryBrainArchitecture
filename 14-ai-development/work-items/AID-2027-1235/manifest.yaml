@@ -34,6 +34,7 @@ scope:
     - "08-bmcp-protocol/bmcp-umbrella-1873-convergence-and-ratification-ledger.md"
     - "08-bmcp-protocol/bmcp-umbrella-1873-convergence-and-ratification-ledger.en.md"
     - "08-bmcp-protocol/protocol-index.md"
+    - "08-bmcp-protocol/protocol-index.zh-CN.md"
     - "docs/en/08-bmcp-protocol/protocol-index.md"
     - "docs/zh-CN/08-bmcp-protocol/protocol-index.md"
     - "14-ai-development/work-items/AID-2027-1235/manifest.yaml"
@@ -66,12 +67,15 @@ documentation:
   - path: "08-bmcp-protocol/protocol-index.md"
     relationship: reference
     blob_sha: "bfc3c64a4e35a9de4e6ac8c1e655ac60e167384e"
+  - path: "08-bmcp-protocol/protocol-index.zh-CN.md"
+    relationship: reference
+    blob_sha: "fb2b1230d56982459c89e69cb2a8ff823d7d10c8"
   - path: "docs/en/08-bmcp-protocol/protocol-index.md"
     relationship: reference
-    blob_sha: "bde0e94a047204aa598aeeaf0cbd3f6e701a5e6c"
+    blob_sha: "3e07fe25bcdcd718477db19f7890bbc6bae2cbab"
   - path: "docs/zh-CN/08-bmcp-protocol/protocol-index.md"
     relationship: reference
-    blob_sha: "4fa85da002601fe3031eacc4c66d25fa9bc255d8"
+    blob_sha: "d834380cf1653a6cd14eb09a971bf2a8da771cce"
   - path: "14-ai-development/work-items/AID-2027-1235/manifest.yaml"
     relationship: evidence
   - path: "14-ai-development/work-items/AID-2027-1235/prompt-v1.md"
@@ -89,6 +93,7 @@ implementation:
     - "08-bmcp-protocol/bmcp-umbrella-1873-convergence-and-ratification-ledger.md"
     - "08-bmcp-protocol/bmcp-umbrella-1873-convergence-and-ratification-ledger.en.md"
     - "08-bmcp-protocol/protocol-index.md"
+    - "08-bmcp-protocol/protocol-index.zh-CN.md"
     - "docs/en/08-bmcp-protocol/protocol-index.md"
     - "docs/zh-CN/08-bmcp-protocol/protocol-index.md"
   tests:
