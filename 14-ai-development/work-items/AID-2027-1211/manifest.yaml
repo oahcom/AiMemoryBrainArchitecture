@@ -1,0 +1,115 @@
+work_item_id: AID-2027-1211
+title: 'fix(bmcp): reconcile registry §§4.2-4.3 SSOT with read-path §5.1 channels and add conformance test'
+class: SPEC
+risk: LOW
+risk_rationale: 'Pure-architecture BMCP registry §§4.2-4.3 and read-path §5.1 error crosswalk reconciliation across root/EN/zh-CN plus Python conformance test; zero edits to crates/** or INDEX.md.'
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: "Owner H (08-bmcp-protocol)"
+acceptance_authority: "aimba-release-train (release/2026-12-12)"
+attribution: 'Stage 1 Owner H P1 remediation for PR #4046 targeting release/2026-12-12.'
+date: '2026-12-12'
+repository: oahcom/AiMemoryBrainArchitecture
+pull_request: 4046
+base_branch: release/2026-12-12
+base_commit_sha: "a7dc812d0652d9a92a816c543fd199899481d746"
+scope:
+  objective: 'Reconcile bmcp-operation-registry-and-error-crosswalk-contract.md §§4.2-4.3 SSOT with production-read-path-authority-and-restore-fence-gating-contract.md §5.1 (-32035/-32033/-32036) across root and EN/zh-CN mirrors and add machine-verifiable conformance test.'
+  in_scope:
+    - 08-bmcp-protocol/bmcp-operation-registry-and-error-crosswalk-contract.md
+    - 08-bmcp-protocol/production-read-path-authority-and-restore-fence-gating-contract.md
+    - docs/en/08-bmcp-protocol/bmcp-operation-registry-and-error-crosswalk-contract.md
+    - docs/en/08-bmcp-protocol/production-read-path-authority-and-restore-fence-gating-contract.md
+    - docs/zh-CN/08-bmcp-protocol/bmcp-operation-registry-and-error-crosswalk-contract.md
+    - docs/zh-CN/08-bmcp-protocol/production-read-path-authority-and-restore-fence-gating-contract.md
+    - 08-bmcp-protocol/tests/conformance/test_bmcp_read_path_error_crosswalk.py
+    - 14-ai-development/work-items/AID-2027-1211/manifest.yaml
+    - 14-ai-development/work-items/AID-2027-1211/prompt-v1.md
+    - 14-ai-development/work-items/AID-2027-1211/session-evidence.md
+  out_of_scope:
+    - Modifying crates/**, benchmarks/**, or 14-ai-development/work-items/INDEX.md.
+  acceptance_criteria:
+    - 'Root and EN/zh-CN registry §§4.2-4.3 and read-path §5.1 error crosswalks reconcile and pass 08-bmcp-protocol/tests/conformance/test_bmcp_read_path_error_crosswalk.py.'
+    - 'All work-item, session-evidence, and repository-hygiene gates pass with 0 violations.'
+evidence:
+  record: 14-ai-development/work-items/AID-2027-1211/session-evidence.md
+  prompt: 14-ai-development/work-items/AID-2027-1211/prompt-v1.md
+  session: 14-ai-development/work-items/AID-2027-1211/session-evidence.md
+  implementation: 08-bmcp-protocol/production-read-path-authority-and-restore-fence-gating-contract.md
+documentation:
+  - path: "08-bmcp-protocol/bmcp-operation-registry-and-error-crosswalk-contract.md"
+    relationship: normative
+    blob_sha: "cac167bdd096795e7871a5678a28490688b11387"
+  - path: "08-bmcp-protocol/production-read-path-authority-and-restore-fence-gating-contract.md"
+    relationship: normative
+    blob_sha: "ce64d534ef1770e6aaf18035bc6431c2fc07213d"
+  - path: "docs/en/08-bmcp-protocol/bmcp-operation-registry-and-error-crosswalk-contract.md"
+    relationship: normative
+    blob_sha: "9665ebf75da0474632a608f3b27f60ae220699e1"
+  - path: "docs/en/08-bmcp-protocol/production-read-path-authority-and-restore-fence-gating-contract.md"
+    relationship: normative
+    blob_sha: "46950252668c647aaed652b796dcfba7db6daf54"
+  - path: "docs/zh-CN/08-bmcp-protocol/bmcp-operation-registry-and-error-crosswalk-contract.md"
+    relationship: normative
+    blob_sha: "962cdb01881002dc249090666dfa11c1e62cab3b"
+  - path: "docs/zh-CN/08-bmcp-protocol/production-read-path-authority-and-restore-fence-gating-contract.md"
+    relationship: normative
+    blob_sha: "3d603e106356a00068d297538a9c6a896ca767ec"
+  - path: "08-bmcp-protocol/tests/conformance/test_bmcp_read_path_error_crosswalk.py"
+    relationship: code
+    blob_sha: "f8165bca6f802d073a513ac22f92847a488a6728"
+  - path: "14-ai-development/work-items/AID-2027-1211/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-1211/prompt-v1.md"
+    relationship: reference
+    blob_sha: "a9cec93c7d474a2487c8821ef55190bd87cfad03"
+  - path: "14-ai-development/work-items/AID-2027-1211/session-evidence.md"
+    relationship: evidence
+implementation:
+  status: IMPLEMENTED
+  summary: "Reconciled BMCP registry §§4.2-4.3 SSOT with read-path §5.1 error crosswalk (-32035/-32033/-32036) across root/EN/zh-CN and added hardened conformance test."
+  files_changed:
+    - "08-bmcp-protocol/bmcp-operation-registry-and-error-crosswalk-contract.md"
+    - "08-bmcp-protocol/production-read-path-authority-and-restore-fence-gating-contract.md"
+    - "docs/en/08-bmcp-protocol/bmcp-operation-registry-and-error-crosswalk-contract.md"
+    - "docs/en/08-bmcp-protocol/production-read-path-authority-and-restore-fence-gating-contract.md"
+    - "docs/zh-CN/08-bmcp-protocol/bmcp-operation-registry-and-error-crosswalk-contract.md"
+    - "docs/zh-CN/08-bmcp-protocol/production-read-path-authority-and-restore-fence-gating-contract.md"
+    - "08-bmcp-protocol/tests/conformance/test_bmcp_read_path_error_crosswalk.py"
+  tests:
+    - "python3 -m unittest 08-bmcp-protocol/tests/conformance/test_bmcp_read_path_error_crosswalk.py"
+    - "python3 scripts/check_source_revision_pointers.py"
+    - "python3 scripts/ci/check_repository_hygiene.py"
+session_evidence:
+  - role: "Authoring and governance-registration session for PR #4046 (AID-2027-1211) remediating Stage 1 Owner H P1 findings."
+    issue_refs: []
+    implementing_ai_session: "6b1cda9f-4490-83ee-82c5-0d103456a4f4"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-1211/prompt-v1.md"
+    executed_prompt_sha256: "28a942cd9f34aaab4d54392eaf9a0db66e8089f8fd1aa153196c519ec064b9c2"
+    executed_prompt_bytes: 1023
+    prompt_file_blob_sha: "a9cec93c7d474a2487c8821ef55190bd87cfad03"
+    executed_prompt_provenance: NOT_AVAILABLE
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-1211/session-evidence.md"
+prompt_file: "14-ai-development/work-items/AID-2027-1211/prompt-v1.md"
+prompt_version: "v1"
+prompt_sha256: "28a942cd9f34aaab4d54392eaf9a0db66e8089f8fd1aa153196c519ec064b9c2"
+prompt_bytes: 1023
+prompt_file_blob_sha: "a9cec93c7d474a2487c8821ef55190bd87cfad03"
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: NOT_AVAILABLE
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "6b1cda9f-4490-83ee-82c5-0d103456a4f4"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - 14-ai-development/work-items/AID-2027-1211/session-evidence.md
+    - 14-ai-development/work-items/AID-2027-1211/prompt-v1.md
+  blocker_reason: Independent cold-start reviews and Owner acceptance are not claimed by this Work Item.
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
