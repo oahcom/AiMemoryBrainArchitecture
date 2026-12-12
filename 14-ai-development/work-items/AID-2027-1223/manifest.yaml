@@ -1,4 +1,4 @@
-work_item_id: AID-2027-1021
+work_item_id: AID-2027-1223
 title: 'docs(04-memory-compiler): converge B/E/H/I idempotency namespace SSOT and 4-stage verification order (#3119)'
 class: DOC
 risk: UNASSESSED
@@ -20,9 +20,9 @@ scope:
     - 04-memory-compiler/accepted-receipt-and-idempotency-contract.md
     - docs/en/04-memory-compiler/accepted-receipt-and-idempotency-contract.md
     - docs/zh-CN/04-memory-compiler/accepted-receipt-and-idempotency-contract.md
-    - 14-ai-development/work-items/AID-2027-1021/manifest.yaml
-    - 14-ai-development/work-items/AID-2027-1021/prompt-v1.md
-    - 14-ai-development/work-items/AID-2027-1021/session-evidence.md
+    - 14-ai-development/work-items/AID-2027-1223/manifest.yaml
+    - 14-ai-development/work-items/AID-2027-1223/prompt-v1.md
+    - 14-ai-development/work-items/AID-2027-1223/session-evidence.md
   out_of_scope:
     - Modifying crates/**, scripts/ci/**, .github/workflows/**, 08-bmcp-protocol/**, or 09-security-governance/**.
     - Modifying any file touched by PR #3930, #3918, #3944, or #3945.
@@ -31,9 +31,9 @@ scope:
     - '04-memory-compiler/accepted-receipt-and-idempotency-contract.md and its EN/ZH mirrors contain the complete B/E/H/I 6-field namespace table, 4-stage pre-ledger verification order, 22..128B key profile, Layer-09 key-state verification matrix, payload-hash covered fields, and N-01..N-09 fail-closed vectors with 0 remaining OPEN/pending markers at 04:292.'
     - 'All local pure-arch, bilingual, source-pointer, document-management, manifest-schema, and hygiene validators pass with 0 violations.'
 evidence:
-  record: 14-ai-development/work-items/AID-2027-1021/session-evidence.md
-  prompt: 14-ai-development/work-items/AID-2027-1021/prompt-v1.md
-  session: 14-ai-development/work-items/AID-2027-1021/session-evidence.md
+  record: 14-ai-development/work-items/AID-2027-1223/session-evidence.md
+  prompt: 14-ai-development/work-items/AID-2027-1223/prompt-v1.md
+  session: 14-ai-development/work-items/AID-2027-1223/session-evidence.md
   implementation: NOT_APPLICABLE
 documentation:
   - path: 04-memory-compiler/accepted-receipt-and-idempotency-contract.md
@@ -42,15 +42,15 @@ documentation:
     relationship: reference
   - path: docs/zh-CN/04-memory-compiler/accepted-receipt-and-idempotency-contract.md
     relationship: reference
-  - path: 14-ai-development/work-items/AID-2027-1021/manifest.yaml
+  - path: 14-ai-development/work-items/AID-2027-1223/manifest.yaml
     relationship: evidence
-  - path: 14-ai-development/work-items/AID-2027-1021/prompt-v1.md
+  - path: 14-ai-development/work-items/AID-2027-1223/prompt-v1.md
     relationship: reference
-  - path: 14-ai-development/work-items/AID-2027-1021/session-evidence.md
+  - path: 14-ai-development/work-items/AID-2027-1223/session-evidence.md
     relationship: evidence
 implementation:
   status: IMPLEMENTED
-  summary: 'Converged 04-memory-compiler/accepted-receipt-and-idempotency-contract.md and EN/ZH mirrors for Issue #3119 plus 1-to-1 AID-2027-1021 Work Item bundle.'
+  summary: 'Converged 04-memory-compiler/accepted-receipt-and-idempotency-contract.md and EN/ZH mirrors for Issue #3119 plus 1-to-1 AID-2027-1223 Work Item bundle.'
   files_changed:
     - 04-memory-compiler/accepted-receipt-and-idempotency-contract.md
     - docs/en/04-memory-compiler/accepted-receipt-and-idempotency-contract.md
@@ -65,17 +65,17 @@ implementation:
     - python3 scripts/ci/check_repository_hygiene.py --base ecd1f4dfc662e389ddfdcc63393f2d8153d3b1ea --head HEAD
     - python3 scripts/ci/check_markdown_link_integrity.py --tree HEAD
 session_evidence:
-  - role: 'Worker session for Issue #3119 pure-arch SSOT convergence and AID-2027-1021 registration.'
+  - role: 'Worker session for Issue #3119 pure-arch SSOT convergence and AID-2027-1223 registration.'
     issue_refs:
       - '#1868'
     implementing_ai_session: NOT_EXPOSED_BY_PLATFORM
-    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-1021/prompt-v1.md
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-1223/prompt-v1.md
     executed_prompt_sha256: 816c388d7176c3da4605493aa474eff9d6e75766bb4584ea66adba590e2e3e18
     executed_prompt_bytes: 1991
     executed_prompt_provenance: VERIFIED
     session_reference_status: NOT_RECORDED
-    session_evidence_ref: 14-ai-development/work-items/AID-2027-1021/session-evidence.md
-prompt_file: 14-ai-development/work-items/AID-2027-1021/prompt-v1.md
+    session_evidence_ref: 14-ai-development/work-items/AID-2027-1223/session-evidence.md
+prompt_file: 14-ai-development/work-items/AID-2027-1223/prompt-v1.md
 prompt_sha256: 816c388d7176c3da4605493aa474eff9d6e75766bb4584ea66adba590e2e3e18
 prompt_bytes: 1991
 prompt_file_blob_sha: 473136127d70409c960f4fce3c9809cd221f59e0
@@ -89,8 +89,8 @@ review:
   implementation_identity: NOT_EXPOSED_BY_PLATFORM
   reviewer_identity: NOT_ASSIGNED
   evidence_refs:
-    - 14-ai-development/work-items/AID-2027-1021/session-evidence.md
-    - 14-ai-development/work-items/AID-2027-1021/prompt-v1.md
+    - 14-ai-development/work-items/AID-2027-1223/session-evidence.md
+    - 14-ai-development/work-items/AID-2027-1223/prompt-v1.md
   blocker_reason: Independent cold-start reviews and Owner acceptance are not claimed by this Work Item.
   exception_ref: null
   reviewed_base_sha: null

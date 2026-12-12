@@ -13,12 +13,12 @@ document_metadata:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
-        - "14-ai-development/work-items/AID-2027-1021/session-evidence.md"
+        - "14-ai-development/work-items/AID-2027-1223/session-evidence.md"
       revocation: null
     evidence_verification:
       verification_status: Unverified
       last_verified_date: "2026-12-11"
-      last_verification_note: "Records AI-assisted pure-architecture SSOT convergence for Issue #3119 (AID-2027-1021) on release/2026-12-12; does not claim Owner ratification or independent acceptance."
+      last_verification_note: "Records AI-assisted pure-architecture SSOT convergence for Issue #3119 (AID-2027-1223) on release/2026-12-12; does not claim Owner ratification or independent acceptance."
     usage_status: Active
     modification_status: Unchanged
     supersession:
@@ -31,8 +31,8 @@ document_metadata:
       archival_reference: null
   authority:
     canonical_status: Non-Canonical
-    canonical_scope: "Informative worker-session provenance for Issue #3119 and AID-2027-1021."
-    canonical_scope_id: "ai-development/AID-2027-1021-session-evidence"
+    canonical_scope: "Informative worker-session provenance for Issue #3119 and AID-2027-1223."
+    canonical_scope_id: "ai-development/AID-2027-1223-session-evidence"
     canonical_scope_keywords:
       - "session-evidence"
       - "issue-3119"
@@ -48,11 +48,11 @@ document_metadata:
 
 ## Work item
 
-AID-2027-1021 — docs(04-memory-compiler): converge B/E/H/I idempotency namespace SSOT and 4-stage verification order (#3119).
+AID-2027-1223 — docs(04-memory-compiler): converge B/E/H/I idempotency namespace SSOT and 4-stage verification order (#3119).
 
 ## Session role / use case
 
-AI-assisted pure-architecture contract convergence for Issue `#3119` on `release/2026-12-12` (`ecd1f4dfc662e389ddfdcc63393f2d8153d3b1ea`), claiming `AID-2027-1021` atomically via `scripts/ci/claim_work_item.py` and synchronizing `04-memory-compiler/accepted-receipt-and-idempotency-contract.md` with its `docs/en/` and `docs/zh-CN/` mirrors. This record does not claim independent review, Owner ratification, or `AIMBA_REVIEW_EVIDENCE`.
+AI-assisted pure-architecture contract convergence for Issue `#3119` on `release/2026-12-12` (`ecd1f4dfc662e389ddfdcc63393f2d8153d3b1ea`), claiming `AID-2027-1223` atomically via `scripts/ci/claim_work_item.py` and synchronizing `04-memory-compiler/accepted-receipt-and-idempotency-contract.md` with its `docs/en/` and `docs/zh-CN/` mirrors. This record does not claim independent review, Owner ratification, or `AIMBA_REVIEW_EVIDENCE`.
 
 ## Session identity
 
@@ -61,19 +61,19 @@ session_reference_status: NOT_RECORDED
 
 ## Prompt provenance
 
-- Prompt snapshot: `14-ai-development/work-items/AID-2027-1021/prompt-v1.md`
+- Prompt snapshot: `14-ai-development/work-items/AID-2027-1223/prompt-v1.md`
 - SHA-256: `816c388d7176c3da4605493aa474eff9d6e75766bb4584ea66adba590e2e3e18`
 - Bytes: `1991`
 - Git blob SHA: `473136127d70409c960f4fce3c9809cd221f59e0`
 ## Actual AI input
 
-- Prompt snapshot file: `14-ai-development/work-items/AID-2027-1021/prompt-v1.md` (`sha256: 816c388d7176c3da4605493aa474eff9d6e75766bb4584ea66adba590e2e3e18`, `1991` bytes, blob `473136127d70409c960f4fce3c9809cd221f59e0`).
+- Prompt snapshot file: `14-ai-development/work-items/AID-2027-1223/prompt-v1.md` (`sha256: 816c388d7176c3da4605493aa474eff9d6e75766bb4584ea66adba590e2e3e18`, `1991` bytes, blob `473136127d70409c960f4fce3c9809cd221f59e0`).
 - Target repository and base branch: `oahcom/AiMemoryBrainArchitecture` targeting `release/2026-12-12`.
 
 ## AI-visible output
 
 - Updated `04-memory-compiler/accepted-receipt-and-idempotency-contract.md` and synchronized bilingual mirrors `docs/en/04-memory-compiler/accepted-receipt-and-idempotency-contract.md` and `docs/zh-CN/04-memory-compiler/accepted-receipt-and-idempotency-contract.md`.
-- Registered Work Item `AID-2027-1021` (`manifest.yaml`, `prompt-v1.md`, `session-evidence.md`) for PR `#3953`.
+- Registered Work Item `AID-2027-1223` (`manifest.yaml`, `prompt-v1.md`, `session-evidence.md`) for PR `#3953`.
 
 ## Verification boundary
 
