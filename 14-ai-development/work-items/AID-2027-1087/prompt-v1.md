@@ -1,0 +1,9 @@
+# Work Item Prompt — AID-2027-1087 (Issue #1163)
+
+Deliver a standalone normative architecture contract closing Issue #1163 (`[DOMAIN MODEL] Define Relation lifecycle transitions and current-versus-historical visibility`) on `release/2026-12-12` with strict zero overlap against all active OPEN PRs and existing shared files:
+
+1. Create a brand-new standalone normative contract under `02-domain-model/relation-lifecycle-transitions-and-visibility-contract.md` with strict 3-way bilingual synchronization (`docs/en/02-domain-model/relation-lifecycle-transitions-and-visibility-contract.md` and `docs/zh-CN/02-domain-model/relation-lifecycle-transitions-and-visibility-contract.md`) without modifying any existing shared document, README, `14-ai-development/work-items/INDEX.md`, or `crates/**`.
+2. Record the authoritative Owner Decision (2026-11-25) reconciling Owner B's enum, `#1159` D-1 immutable Relation revision identity, `#1173` governed reinstatement, and Owner D's branch state machine.
+3. Define allowed transitions (`Proposed -> Active -> Superseded`, `Proposed -> Active -> Retracted`, `Proposed -> Rejected`) and forbidden transitions (no terminal state exit, no `Retracted -> Active`).
+4. Define mandatory write-serialization-point guards (`reason`, `actor`, `authority`, Owner I `Scope`/`Permission`, and `evidence`), supersession/retraction/reinstatement invariants, `read_current` vs explicit historical revision visibility, concurrency/idempotency/pinning/Forget interactions, deterministic rejection codes, and the required red conformance tests (`relation_transition_rejects_terminal_state_exit`, `read_current_excludes_superseded_and_retracted`).
+5. Omit the unused `archival:` block in newly created `document_metadata` frontmatter, and pass all local repository hygiene, architecture guard, bilingual, work-item registry, manifest, placeholder, and session-evidence gates.

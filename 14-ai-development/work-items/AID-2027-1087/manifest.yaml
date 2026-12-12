@@ -1,0 +1,95 @@
+work_item_id: AID-2027-1087
+title: 'docs(domain-model): define Relation lifecycle transitions and visibility contract (#1163)'
+class: ARCHITECTURE_DOC
+risk: UNASSESSED
+risk_rationale: 'Pure Stage 1 normative architecture specification recording Owner Decision for Issue #1163 with synchronized EN/ZH-CN mirrors and 1-to-1 Work Item registration; zero edits to crates/**, shared docs, or INDEX.md. No human Owner risk assessment is recorded.'
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: 'Track CK7 1-to-1 Work Item registration for Issue #1163 targeting release/2026-12-12.'
+date: '2026-12-11'
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: release/2026-12-12
+pull_request: 4008
+base_commit_sha: ecd1f4dfc662e389ddfdcc63393f2d8153d3b1ea
+issue_refs:
+  - "#1163"
+scope:
+  objective: 'Track Issue #1163 with a standalone zero-overlap Stage 1 normative contract recording the Owner Decision on Relation lifecycle transitions, guards, supersession/retraction/reinstatement, current-vs-historical visibility, and binding red cases.'
+  in_scope:
+    - 02-domain-model/relation-lifecycle-transitions-and-visibility-contract.md
+    - docs/en/02-domain-model/relation-lifecycle-transitions-and-visibility-contract.md
+    - docs/zh-CN/02-domain-model/relation-lifecycle-transitions-and-visibility-contract.md
+    - 14-ai-development/work-items/AID-2027-1087/manifest.yaml
+    - 14-ai-development/work-items/AID-2027-1087/prompt-v1.md
+    - 14-ai-development/work-items/AID-2027-1087/session-evidence.md
+  out_of_scope:
+    - 'crates/** runtime implementation (not authorized by Owner ruling)'
+    - '14-ai-development/work-items/INDEX.md'
+    - 'Any existing shared document in 02-domain-model/ or active OPEN PR files'
+evidence:
+  record: 14-ai-development/work-items/AID-2027-1087/session-evidence.md
+  prompt: 14-ai-development/work-items/AID-2027-1087/prompt-v1.md
+  session: 14-ai-development/work-items/AID-2027-1087/session-evidence.md
+documentation:
+  - path: 02-domain-model/relation-lifecycle-transitions-and-visibility-contract.md
+    relationship: normative
+    blob_sha: 52b339832dc1d2fa74d4ee497897b0b80e42b7aa
+  - path: docs/en/02-domain-model/relation-lifecycle-transitions-and-visibility-contract.md
+    relationship: normative
+    blob_sha: c679c9ae034162f65ee1cc3e6a4eb309720bcc48
+  - path: docs/zh-CN/02-domain-model/relation-lifecycle-transitions-and-visibility-contract.md
+    relationship: normative
+    blob_sha: eae262aeb1ace4fd0f98c9b1e3724f44e4afc4be
+  - path: 14-ai-development/work-items/AID-2027-1087/prompt-v1.md
+    relationship: evidence
+    blob_sha: 7ba4a0099967db36225ce178ae400d284ea1e419
+  - path: 14-ai-development/work-items/AID-2027-1087/session-evidence.md
+    relationship: evidence
+    blob_sha: 7ed204659c3562df8f4e5e166d6350e84d67b6aa
+implementation:
+  status: IMPLEMENTED
+  summary: 'Stage 1 pure-architecture normative contract for Issue #1163 with synchronized EN/ZH-CN mirrors; zero runtime code changes.'
+  files_changed:
+    - 02-domain-model/relation-lifecycle-transitions-and-visibility-contract.md
+    - docs/en/02-domain-model/relation-lifecycle-transitions-and-visibility-contract.md
+    - docs/zh-CN/02-domain-model/relation-lifecycle-transitions-and-visibility-contract.md
+    - 14-ai-development/work-items/AID-2027-1087/manifest.yaml
+    - 14-ai-development/work-items/AID-2027-1087/prompt-v1.md
+    - 14-ai-development/work-items/AID-2027-1087/session-evidence.md
+  tests: []
+session_evidence:
+  - role: 'Worker session for Issue #1163 normative contract and AID-2027-1087 registration.'
+    implementing_ai_session: 420cd22e-5e27-4c51-abde-49bd01298bfa
+    session_reference_status: RECORDED
+    session_evidence_ref: 14-ai-development/work-items/AID-2027-1087/session-evidence.md
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-1087/prompt-v1.md
+    executed_prompt_sha256: 727b55f56cbb340391c9847496cce63a40e793f995cb566018bb8354bdf3cd07
+    executed_prompt_bytes: 1898
+    executed_prompt_provenance: VERIFIED
+    issue_refs:
+      - "#1163"
+    evidence_refs:
+      - 14-ai-development/work-items/AID-2027-1087/session-evidence.md
+prompt_file: 14-ai-development/work-items/AID-2027-1087/prompt-v1.md
+prompt_sha256: 727b55f56cbb340391c9847496cce63a40e793f995cb566018bb8354bdf3cd07
+prompt_bytes: 1898
+prompt_file_blob_sha: 7ba4a0099967db36225ce178ae400d284ea1e419
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+review:
+  required: true
+  status: PENDING
+  implementation_identity: 420cd22e-5e27-4c51-abde-49bd01298bfa
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - 14-ai-development/work-items/AID-2027-1087/session-evidence.md
+    - 14-ai-development/work-items/AID-2027-1087/prompt-v1.md
+  blocker_reason: Independent cold-start reviews and Owner acceptance are not claimed by this Work Item.
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

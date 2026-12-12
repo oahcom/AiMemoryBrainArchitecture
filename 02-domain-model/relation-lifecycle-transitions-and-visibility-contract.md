@@ -1,0 +1,109 @@
+---
+document_metadata:
+  domain: domain-model
+  role: normative-standard
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: null
+      decision_date: null
+      approved_version: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference: []
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: null
+      last_verification_note: "SPEC-DEFINED normative contract recording Owner Decision on Issue #1163 (2026-11-25); no runtime code change authorized."
+    usage_status: Active
+    modification_status: Modified
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+  authority:
+    canonical_status: Candidate
+    canonical_scope: "relation-lifecycle-transitions-and-visibility-contract"
+    canonical_scope_id: "domain-model/relation-lifecycle-transitions-and-visibility-contract"
+    canonical_scope_keywords:
+      - "relation-lifecycle"
+      - "lifecycle-transitions"
+      - "historical-visibility"
+      - "issue-1163"
+    normative_status: Normative
+    canonical_conflict_status: None
+    canonical_conflict_resolution: null
+  steward: "Architecture Governance"
+  bilingual_counterpart:
+    source: null
+    en: "docs/en/02-domain-model/relation-lifecycle-transitions-and-visibility-contract.md"
+    zh-CN: "docs/zh-CN/02-domain-model/relation-lifecycle-transitions-and-visibility-contract.md"
+---
+
+# Relation Lifecycle Transitions and Current-Versus-Historical Visibility Contract
+**Scope & Status:** Issue `#1163` (`SPEC-DEFINED`, Owner Decision 2026-11-25; no runtime code change or `IMPL-VERIFIED` claim). Reconciles Owner B's lifecycle enum (`02-domain-model/core-entities.md` §7, `relationships-and-provenance.md` §3), `#1159` D-1 immutable revision identity (`RelationRef`, `RelationRevision` / `RelationRevisionRef`, `parent_revision_ref`, monotonic `revision`, and explicit `current_head_revision_ref`), `#1173` governed reinstatement, and Owner D's branch-pinned proposal (`entity-and-relationship-manager.md` §7) into **one unified revision-based state machine** where every immutable `RelationRevision` payload is never mutated in place and lifecycle transitions are recorded in a separate append-only `RelationRevisionDisposition` carrier.
+
+## 1. Cross-Owner Authority Boundaries
+| Owner | Authoritative Responsibility | Explicit Non-Responsibility |
+|---|---|---|
+| **Owner B (`domain-model`)** | Owns Relation lifecycle taxonomy, allowed/forbidden transition rules, guard predicates, supersession/retraction/reinstatement semantics, and current-vs-historical visibility semantics. | Does not decide graph retrieval ranking (Owner F), storage DDL/indexes (Owner D), or authorization/Forget policy (Owner I). |
+| **Owner D (`memory-brain`)** | Owns canonical write serialization, atomic revision commit, CAS concurrency/idempotency execution, historical revision lookup, and `Forget`/`ForgetFence` dependency traversal. | Does not redefine lifecycle transition rules or weaken Owner I authorization checks. |
+| **Owner I (`security-policy`)** | Owns `Scope`/`Permission` authorization policy, actor authority verification, and `Forget` policy. | Does not redefine Domain Model state taxonomy. |
+| **Owner F (`memory-retrieval`)** | Consumes `read_current` and explicit historical revision reads for graph retrieval and ranking. | MUST NOT surface `Superseded`, `Retracted`, `Proposed`, or `Rejected` revisions in current graph traversal. |
+
+## 2. Unified Relation Lifecycle State Machine
+Per `#1159` D-1, every Relation splits stable identity (`RelationRef` / `relation_id`, `relation_type`, `scope_refs`), immutable revision payload (`RelationRevision` / `RelationRevisionRef` carrying `relation_revision_id`, `relation_id`, `parent_revision_ref` — `null` only on initial `revision == 1` and REQUIRED on every successor/reinstatement revision — and strictly monotonic `revision` integer `1, 2, ...`), and an explicit `current_head_revision_ref` pointer (separate from bare `RelationRef`, pointing to the sole `Active` revision or `null`). `RelationRevision` payload bytes MUST NOT be mutated in place. Lifecycle progression for each `relation_revision_id` is recorded exclusively in a separate append-only `RelationRevisionDisposition` carrier (`disposition_id`, `relation_revision_id`, `from_state`, `to_state`, `transition_reason`, `actor_ref`, `authority_ref`, `evidence_refs`, optional `successor_revision_ref`, `recorded_at`); a revision's effective `lifecycle_state` is its latest appended disposition from the closed set below:
+| State | Meaning | Terminal for Revision? | Visible in `read_current`? |
+|---|---|---|---|
+| `Proposed` | Candidate Relation revision awaiting activation or rejection. | No | No |
+| `Active` | Authoritatively committed, currently serving Relation revision. | No | **Yes (sole state)** |
+| `Rejected` | Disposition-only terminal state for a `Proposed` candidate revision declined before activation. | **Yes** | No |
+| `Superseded` | Formerly `Active` revision replaced by a governed successor revision of the same `relation_id`. | **Yes** | No |
+| `Retracted` | Formerly `Active` revision withdrawn from current truth with preserved retraction reason and history. | **Yes** | No |
+- **Normative Enum Boundary (`core-entities.md` §7):** `02-domain-model/core-entities.md` §7 defines the 4-value baseline enum (`proposed`, `active`, `superseded`, `retracted`) for committed `Relation` records. Per Issue `#1163` Owner Decision (2026-11-25), `Rejected` is normatively bounded as a disposition-level terminal state inside the append-only `RelationRevisionDisposition` carrier exclusively for declined pre-activation `Proposed` candidates and MUST NOT be emitted as an activated `Relation` state in `read_current` or to consumers constrained to `core-entities.md` §7's 4-value baseline enum; any future table update to `core-entities.md` §7 is deferred to a separate coordinated schema-reconciliation work item outside this contract's scope.
+- **Allowed transitions (exhaustive, per `#1163` Owner Decision):** (1) `(none) -> Proposed` (initial candidate revision creation); (2) `Proposed -> Active`; (3) `Proposed -> Rejected`; (4) `Active -> Superseded`; (5) `Active -> Retracted`.
+- **Forbidden transitions (MUST fail closed):** Direct `(none) -> Active` bypass (`INVALID_LIFECYCLE_TRANSITION`; every revision MUST enter `Proposed` and pass `Proposed -> Active` with all Section 3 guards); any terminal-state exit (`Superseded -> *`, `Retracted -> *`, `Rejected -> *`); direct reinstatement (`Retracted -> Active`, which MUST follow Section 4 per `#1173`); and reverse/skip transitions (`Active -> Proposed`, `Active -> Rejected`, `Proposed -> Superseded`, `Proposed -> Retracted`).
+
+## 3. Mandatory Transition Guards
+Every lifecycle transition MUST be evaluated atomically at Owner D's write serialization point and MUST satisfy all five guards:
+1. **Non-empty `reason`:** Structured, non-empty `transition_reason` is mandatory; missing/empty reason is treated as unauthorized silent deletion and MUST be rejected (`MISSING_TRANSITION_REASON`).
+2. **Authenticated `actor`:** A verifiable `ActorRef` identifying the initiating principal MUST be present (`MISSING_TRANSITION_ACTOR`).
+3. **Transition `authority`:** The actor MUST hold explicit authority for the specific transition kind (`INSUFFICIENT_TRANSITION_AUTHORITY`).
+4. **Owner I `Scope`/`Permission` check:** Owner I authorization MUST be verified against canonical `ScopeRef`s and target operation at the write serialization point (never cached from an earlier read) (`AUTHORIZATION_SCOPE_DENIED`).
+5. **Required `evidence`:** Every transition asserting or withdrawing facts (`Proposed -> Active`, `Active -> Superseded`, `Active -> Retracted`, including governed reinstatement `R_reinstated` activation) MUST attach provenance/evidence per `02-domain-model/relationships-and-provenance.md` (`MISSING_TRANSITION_EVIDENCE`); no path may bypass `Proposed -> Active` to enter `Active` without evidence.
+
+## 4. Supersession, Retraction, and Reinstatement Semantics
+- **Supersession (`Active -> Superseded`, single atomic write transaction):** MUST commit a new immutable successor `R_next` with `parent_revision_ref == R_prev.relation_revision_id`, strictly monotonic `R_next.revision == max(all_prior_revisions) + 1` across all prior revisions of the same `relation_id` (including previously `Rejected` `Proposed` revisions; never `R_prev.revision + 1`), and valid `successor_revision_ref` (`SUPERSESSION_MISSING_SUCCESSOR`); MUST preserve `R_next.relation_id == R_prev.relation_id` (`SUPERSESSION_IDENTITY_MISMATCH`); MUST satisfy `#1106`/`#1110` endpoint and relation-type compatibility, else retract `R_prev` and create a distinct Relation (`SUPERSESSION_INCOMPATIBLE_ENDPOINTS`); MUST append a terminal `Superseded` `RelationRevisionDisposition` for `R_prev` with forward link to `R_next` and atomically advance `current_head_revision_ref` to `R_next` without mutating or deleting `R_prev`'s immutable payload.
+- **Retraction (`Active -> Retracted`) & Reinstatement (`#1173`):** Retraction appends a terminal `Retracted` `RelationRevisionDisposition` for `R_prev` and atomically clears `current_head_revision_ref` to `null`; `R_prev` MUST remain immutable and historically resolvable with its original payload plus appended retraction timestamp, actor, authority, evidence, and reason; `Retracted -> Active` on `R_prev` is forbidden (`TERMINAL_STATE_EXIT_FORBIDDEN`). Re-establishing a retracted relationship MUST create a **new immutable revision** (`R_reinstated`) with `parent_revision_ref == R_prev.relation_revision_id` and strictly monotonic `revision == max(all_prior_revisions) + 1` across all prior revisions of the same `relation_id` (including previously `Rejected` `Proposed` revisions; never `R_prev.revision + 1`), progressing through governed `Proposed -> Active` with fresh evidence, reason, actor, and Owner I authorization to set `current_head_revision_ref = R_reinstated`, leaving `R_prev` and its `Retracted` disposition immutable.
+
+## 5. Current-Versus-Historical Visibility Semantics
+| Read API / Query Mode | Allowed States Returned | Normative Semantics |
+|---|---|---|
+| **`read_current` / current graph traversal** | **`Active` only** | MUST resolve strictly via explicit `current_head_revision_ref` (returning empty when `null`) and exclude `Proposed`, `Rejected`, `Superseded`, and `Retracted` revisions deterministically. |
+| **Explicit historical read (`read_revision(relation_revision_id)`)** | Any committed state | MUST accept exact `relation_revision_id` and return **that exact immutable `RelationRevision`** (with `parent_revision_ref` and monotonic `revision`) together with its appended `RelationRevisionDisposition` — NEVER silently substituting `current_head_revision_ref`. |
+| **As-of historical query (`read_as_of(relation_id, as_of_cursor)`)** | Exact revision at `as_of_cursor` | Deterministic point-in-time resolution of the exact `RelationRevisionRef` and effective disposition at `as_of_cursor` without mutating or hiding superseded/retracted audit history. |
+
+## 6. Concurrency, Idempotency, Pinning, and Forget Interaction
+1. **CAS Concurrency & Idempotency:** Transitions and head advances execute via expected-version CAS on `expected_head_revision_ref` (or `expected_revision_id`), monotonic `expected_revision`, and `expected_lifecycle_state` at Owner D's write serialization point; stale expectations or concurrent conflicts MUST fail closed (`CONCURRENT_TRANSITION_CONFLICT`), while retries with identical idempotency key and payload return the recorded outcome without duplicating revisions or dispositions.
+2. **Exact Revision Pinning (`MemoryVersion`, `Evidence`, `Provenance`):** MUST pin exact immutable `RelationRevisionRef`s (per `#1159`, `#1120`), never bare `RelationRef` or mutable `current_head_revision_ref` (which is permitted only on a separate explicitly named current-head field for live reads); later supersession/retraction MUST NOT retroactively rewrite historical pins.
+3. **`Forget` Dependency Traversal:** Owner D's `Forget`/`ForgetFence` traversal MUST cover all revisions (including `Superseded` and `Retracted`) per Owner I's Forget policy; forgotten revisions MUST fail closed on both current and historical reads.
+
+## 7. Deterministic Rejection Codes and Mandatory Red Conformance Cases
+- **Rejection Codes (all fail-closed):** `TERMINAL_STATE_EXIT_FORBIDDEN` (exit from `Superseded`/`Retracted`/`Rejected`, incl. `Retracted -> Active`); `INVALID_LIFECYCLE_TRANSITION` (not in Section 2 allowed list); `MISSING_TRANSITION_REASON`; `MISSING_TRANSITION_ACTOR`; `INSUFFICIENT_TRANSITION_AUTHORITY`; `AUTHORIZATION_SCOPE_DENIED` (Owner I write-point denial); `MISSING_TRANSITION_EVIDENCE`; `SUPERSESSION_MISSING_SUCCESSOR`; `SUPERSESSION_IDENTITY_MISMATCH`; `SUPERSESSION_INCOMPATIBLE_ENDPOINTS`; `CONCURRENT_TRANSITION_CONFLICT` (CAS mismatch).
+- **Mandatory Adversarial Red Cases:** Any future implementation claiming `IMPL-VERIFIED` for Issue `#1163` MUST pass at minimum:
+| Test Suite / Case ID | Scenario | Expected Outcome |
+|---|---|---|
+| `relation_transition_rejects_terminal_state_exit` | Attempt `Superseded -> Active`, `Retracted -> Active`, `Retracted -> Superseded`, `Rejected -> Active`. | Fail closed with `TERMINAL_STATE_EXIT_FORBIDDEN`; revision unchanged. |
+| `read_current_excludes_superseded_and_retracted` | Populate `Proposed`/`Active`/`Rejected`/`Superseded`/`Retracted`; invoke `read_current` & current traversal. | Returns **only** `Active`; zero non-`Active` rows returned. |
+| `historical_read_returns_exact_revision_without_substitution` | Call `read_revision(R_superseded)` and `read_revision(R_retracted)` after a newer revision becomes `Active`. | Returns exact historical revision with terminal disposition; never substitutes `Active`. |
+| `transition_without_reason_rejected_as_deletion` | Attempt `Active -> Retracted` or `Active -> Superseded` with empty/null `transition_reason`. | Fail closed with `MISSING_TRANSITION_REASON`; state unchanged. |
+| `transition_without_actor_rejected` | Attempt `Proposed -> Active`, `Active -> Superseded`, or `Active -> Retracted` with missing/unverifiable `actor_ref`. | Fail closed with `MISSING_TRANSITION_ACTOR`; revision state and `current_head_revision_ref` unchanged. |
+| `transition_with_insufficient_authority_rejected` | Attempt lifecycle transition with authenticated `actor_ref` lacking authority (`authority_ref`) for the requested transition kind. | Fail closed with `INSUFFICIENT_TRANSITION_AUTHORITY`; revision state and disposition log unchanged. |
+| `transition_denied_by_owner_i_scope_policy` | Attempt lifecycle transition where Owner I `Scope`/`Permission` authorization fails at Owner D's write serialization point (incl. stale cached read). | Fail closed with `AUTHORIZATION_SCOPE_DENIED`; revision state and `current_head_revision_ref` unchanged. |
+| `transition_without_evidence_rejected` | Attempt `Proposed -> Active`, `Active -> Superseded`, `Active -> Retracted`, or `R_reinstated` activation with missing/empty `evidence_refs`. | Fail closed with `MISSING_TRANSITION_EVIDENCE`; no revision enters `Active`. |
+| `supersession_without_successor_or_mismatched_endpoints_rejected` | Attempt `Active -> Superseded` with missing successor ref, mismatched `relation_id`, or incompatible endpoints. | Fail closed with `SUPERSESSION_MISSING_SUCCESSOR` / `SUPERSESSION_IDENTITY_MISMATCH` / `SUPERSESSION_INCOMPATIBLE_ENDPOINTS`. |
+| `reinstatement_creates_new_revision_preserving_retracted_predecessor` | Reinstate retracted relationship per `#1173` via governed new revision after a prior `Rejected` `Proposed` revision. | New `Active` revision with `revision == max(all_prior_revisions) + 1` (no collision with `Rejected` revision) and lineage link; prior `Retracted` revision remains immutable and `Retracted`. |
+| `relation_revision_rejects_stale_expected_head` | Attempt supersession/retraction or head advance with stale `expected_head_revision_ref` or stale monotonic `expected_revision`. | Fail closed with `CONCURRENT_TRANSITION_CONFLICT`; `current_head_revision_ref` and disposition log unchanged. |
+| `direct_none_to_active_bypass_rejected` | Attempt `(none) -> Active` without entering `Proposed` and satisfying Section 3 guards including evidence. | Fail closed with `INVALID_LIFECYCLE_TRANSITION`; no revision enters `Active`. |
