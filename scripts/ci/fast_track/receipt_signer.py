@@ -341,6 +341,42 @@ compute_hmac_sha256 = _compute_hmac_sha256
 normalize_owner = _normalize_owner
 
 
+def validate_receipt_signing_inputs(
+    *,
+    secret: bytes | str,
+    repo: str,
+    base_branch: str,
+    pr_number: int,
+    head_sha: str,
+    expected_patch_id: str,
+    worker_session_id: str,
+    required_owners: Sequence[str],
+    acks: Sequence[Mapping[str, Any]],
+    automerge_actor_id: str,
+    issued_at: str,
+    expires_at: str,
+) -> None:
+    """Validate all pre-merge receipt signing inputs fail-closed before merging."""
+    _coerce_secret(secret)
+    normalized_head = _validate_sha40(head_sha, "head_sha")
+    payload: dict[str, Any] = {
+        "schema_version": SCHEMA_VERSION,
+        "repo": repo,
+        "base_branch": base_branch,
+        "pr_number": pr_number,
+        "head_sha": normalized_head,
+        "merge_commit_sha": "0" * 40,
+        "expected_patch_id": expected_patch_id.strip() if isinstance(expected_patch_id, str) else expected_patch_id,
+        "worker_session_id": worker_session_id.strip() if isinstance(worker_session_id, str) else worker_session_id,
+        "required_owners": list(required_owners),
+        "acks": [dict(a) if isinstance(a, Mapping) else a for a in acks],
+        "automerge_actor_id": automerge_actor_id.strip() if isinstance(automerge_actor_id, str) else automerge_actor_id,
+        "issued_at": issued_at,
+        "expires_at": expires_at,
+    }
+    _validate_payload_fields(payload)
+
+
 def sign_fast_track_receipt(
     *,
     secret: bytes | str,

@@ -677,5 +677,46 @@ class SerialAutomergeEngineTest(unittest.TestCase):
         self.assertEqual(len(rust_transport.merge_calls), 0)
 
 
+    def test_blank_worker_session_id_fails_closed_before_merge(self) -> None:
+        for bad_session in ("", "   ", "\t\n "):
+            transport = MockFastTrackTransport(
+                pr=self._base_pr(),
+                check_runs=_all_green_checks(),
+                merge_response={"merged": True, "sha": self.MERGE_SHA},
+            )
+            with self.subTest(worker_session_id=bad_session):
+                with self.assertRaises(AutomergeError) as ctx:
+                    execute_serial_automerge(
+                        transport=transport,
+                        repo=self.REPO,
+                        pr_number=self.PR_NUMBER,
+                        verdict=self._base_verdict(),
+                        hmac_secret=self.SECRET,
+                        worker_session_id=bad_session,
+                        automerge_actor_id="41898282",
+                    )
+                self.assertEqual(ctx.exception.code, "MISSING_FIELD")
+                self.assertEqual(len(transport.merge_calls), 0)
+
+    def test_invalid_receipt_ttl_fails_closed_before_merge(self) -> None:
+        transport = MockFastTrackTransport(
+            pr=self._base_pr(),
+            check_runs=_all_green_checks(),
+            merge_response={"merged": True, "sha": self.MERGE_SHA},
+        )
+        with self.assertRaises(AutomergeError) as ctx:
+            execute_serial_automerge(
+                transport=transport,
+                repo=self.REPO,
+                pr_number=self.PR_NUMBER,
+                verdict=self._base_verdict(),
+                hmac_secret=self.SECRET,
+                worker_session_id="worker-3858",
+                automerge_actor_id="41898282",
+                ttl_seconds=0,
+            )
+        self.assertEqual(ctx.exception.code, "L07_INVALID_TTL")
+        self.assertEqual(len(transport.merge_calls), 0)
+
 if __name__ == "__main__":
     unittest.main()

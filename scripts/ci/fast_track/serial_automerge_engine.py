@@ -32,6 +32,7 @@ from scripts.ci.fast_track.receipt_signer import (
     format_utc_timestamp,
     sign_fast_track_receipt,
     validate_hmac_secret,
+    validate_receipt_signing_inputs,
 )
 
 ACK_VERDICT_SCHEMA_VERSION = "fast_track_ack_verdict.v1"
@@ -650,6 +651,29 @@ def execute_serial_automerge(
             f"Computed expected_patch_id must be a non-empty string, got {expected_patch_id!r}.",
         )
 
+    issued_dt = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
+    expires_dt = issued_dt + timedelta(seconds=ttl_seconds)
+    required_owners = verdict.get("required_owners", ())
+    acks = verdict.get("acks", ())
+
+    try:
+        validate_receipt_signing_inputs(
+            secret=hmac_secret,
+            repo=repo,
+            base_branch=base_branch,
+            pr_number=pr_number,
+            head_sha=verified_head_sha,
+            expected_patch_id=expected_patch_id,
+            worker_session_id=worker_session_id,
+            required_owners=required_owners,
+            acks=acks,
+            automerge_actor_id=automerge_actor_id,
+            issued_at=format_utc_timestamp(issued_dt),
+            expires_at=format_utc_timestamp(expires_dt),
+        )
+    except ReceiptValidationError as exc:
+        raise AutomergeError(exc.code, str(exc)) from exc
+
     merge_resp = transport.merge_pull_request(
         repo,
         pr_number,
@@ -667,12 +691,6 @@ def execute_serial_automerge(
             "INVALID_MERGE_COMMIT_SHA",
             f"Merge API did not return a valid 40-char merge_commit_sha: {merge_resp!r}",
         )
-
-    issued_dt = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
-    expires_dt = issued_dt + timedelta(seconds=ttl_seconds)
-
-    required_owners = verdict.get("required_owners", ())
-    acks = verdict.get("acks", ())
 
     receipt = sign_fast_track_receipt(
         secret=hmac_secret,

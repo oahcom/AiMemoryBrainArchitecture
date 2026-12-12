@@ -20,7 +20,7 @@ on:
         required: true
         type: string
       worker_session_id:
-        description: Worker session identifier
+        description: Non-blank worker session identifier
         required: true
         type: string
 
@@ -72,6 +72,10 @@ jobs:
           INPUT_WORKER_SESSION_ID: ${{ inputs.worker_session_id }}
           FAST_TRACK_AUTOMERGE_ACTOR_ID: ${{ vars.FAST_TRACK_AUTOMERGE_ACTOR_ID || '41898282' }}
         run: |
+          if [ -z "$(printf '%s' "${INPUT_WORKER_SESSION_ID}" | tr -d '[:space:]')" ]; then
+            echo "::error::worker_session_id must be a non-blank string"
+            exit 1
+          fi
           python3 -m scripts.ci.fast_track.serial_automerge_engine \
             --repo "${INPUT_REPO}" \
             --pr-number "${INPUT_PR_NUMBER}" \
