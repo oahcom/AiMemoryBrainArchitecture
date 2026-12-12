@@ -25,6 +25,12 @@ scope:
     - scripts/ci/check_rt_contract.py
     - scripts/ci/test_check_rt_contract.py
     - scripts/ci/check_rt_gates.py
+    - scripts/ci/rt_gates/__init__.py
+    - scripts/ci/rt_gates/constants.py
+    - scripts/ci/rt_gates/evaluator.py
+    - scripts/ci/rt_gates/registry.py
+    - scripts/ci/rt_gates/runner.py
+    - scripts/ci/rt_gates/self_test.py
     - scripts/ci/test_check_rt_gates.py
     - scripts/ci/test_rt_stdout_isolation_security.py
     - scripts/check_required_contexts_merge_group.py
@@ -83,6 +89,12 @@ implementation:
     - scripts/ci/check_rt_contract.py
     - scripts/ci/test_check_rt_contract.py
     - scripts/ci/check_rt_gates.py
+    - scripts/ci/rt_gates/__init__.py
+    - scripts/ci/rt_gates/constants.py
+    - scripts/ci/rt_gates/evaluator.py
+    - scripts/ci/rt_gates/registry.py
+    - scripts/ci/rt_gates/runner.py
+    - scripts/ci/rt_gates/self_test.py
     - scripts/ci/test_check_rt_gates.py
     - scripts/ci/test_rt_stdout_isolation_security.py
     - scripts/check_required_contexts_merge_group.py

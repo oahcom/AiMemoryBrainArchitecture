@@ -243,6 +243,38 @@ class RtVerdictV2AndProvenanceTests(unittest.TestCase):
         fresh4b, _, _, _ = verdict_v2.check_ledger_freshness(repo)
         self.assertEqual(fresh4b, verdict_v2.FRESHNESS_STALE)
 
+    def test_check_ledger_freshness_marks_rt19_rt20_nt10_and_arch_gates_stale(self) -> None:
+        for relpath in (
+            "scripts/ci/test_rt_19_crate_layering.py",
+            "scripts/ci/test_rt_20_crate_graph.py",
+            "benchmarks/brain-bench/benches/nt10.rs",
+            ".github/workflows/arch-gates.yml",
+        ):
+            with self.subTest(relpath=relpath):
+                with tempfile.TemporaryDirectory() as sub_tmp:
+                    repo = Path(sub_tmp) / "repo"
+                    repo.mkdir(parents=True, exist_ok=True)
+                    self._git(repo, "init", "-b", "main")
+                    self._git(repo, "config", "user.email", "ci@example.com")
+                    self._git(repo, "config", "user.name", "CI")
+                    (repo / "README.md").write_text("init\n", encoding="utf-8")
+                    self._git(repo, "add", "README.md")
+                    self._git(repo, "commit", "-m", "init")
+                    base_sha = self._git(repo, "rev-parse", "HEAD")
+                    ledger = repo / verdict_v2.DEFAULT_LEDGER_RELPATH
+                    ledger.parent.mkdir(parents=True, exist_ok=True)
+                    ledger.write_text(f"# RT Ledger\n- **锚定基线 SHA**：`{base_sha}`\n", encoding="utf-8")
+                    target = repo / relpath
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    target.write_text("# modified\n", encoding="utf-8")
+                    self._git(repo, "add", relpath)
+                    self._git(repo, "commit", "-m", f"touch {relpath}")
+                    fresh, _, _, reason = verdict_v2.check_ledger_freshness(
+                        repo, allow_ancestor_when_rt_unchanged=True
+                    )
+                    self.assertEqual(fresh, verdict_v2.FRESHNESS_STALE, reason)
+                    self.assertIn("RT-scoped", reason)
+
 
     def test_cli_gate_report_supports_strict_and_allow_unverified(self) -> None:
         test_path = "scripts/ci/test_fixture.py"

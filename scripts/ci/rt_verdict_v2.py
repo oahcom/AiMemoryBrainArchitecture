@@ -21,6 +21,11 @@ DEFAULT_LEDGER_RELPATH = "13-engineering-decisions/rt-evidence-ledger.md"
 RT_SCOPE_PREFIXES: tuple[str, ...] = (
     "scripts/ci/check_rt_",
     "scripts/ci/rt_",
+    "scripts/ci/test_rt_",
+    "scripts/ci/schemas/rt_verdict_v2.schema.json",
+    "benchmarks/brain-bench/",
+    ".github/workflows/arch-gates.yml",
+    "13-engineering-decisions/rt-evidence-ledger",
     "crates/",
     "08-bmcp-protocol/",
 )
