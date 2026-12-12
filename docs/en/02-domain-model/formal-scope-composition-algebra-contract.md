@@ -51,7 +51,7 @@ document_metadata:
 
 - Source specification: [Canonical root contract](../../../02-domain-model/formal-scope-composition-algebra-contract.md)
 - Source: [02-domain-model/formal-scope-composition-algebra-contract.md](../../../02-domain-model/formal-scope-composition-algebra-contract.md)
-- Source revision: 49a88e8455be5ea1e7a69d4d8bc38b999782719e
+- Source revision: e0d1038bbfa69e7ed95e2939ea85617445c3240f
 - Chinese counterpart: [形式化 Scope 组合半格代数与共享作用域 I-20 隔离契约](../../zh-CN/02-domain-model/formal-scope-composition-algebra-contract.md)
 - Status: `Under-Review` / `Unverified` (Stage-1 Pure-Arch Contract for Issue `#3539` / `CM17-03`; binds to `I-13`, `I-20`, `I-22`, `I-23`, `I-24`; introduces no new invariants).
 
@@ -59,7 +59,7 @@ document_metadata:
 
 - **Bounded Meet-Semilattice**: `(S, <=, meet, bottom)` over `ScopeTuple { scope_id, tenant_id, owner_ids, parent_scope_id, ancestry_path, environment_id ∈ {prod, staging, dev, sandbox}, environment_version, lifecycle_status ∈ {ACTIVE, QUARANTINED, REVOKED, TOMBSTONED} }`. `environment_version` is a mandatory non-empty version pin for every environment-bound `ScopeTuple`; missing, null, or unversioned `environment_version` MUST fail closed with `UNVERSIONED_ENVIRONMENT_SCOPE`.
 - **Ownership Scope Cardinality (Phase 1 Single-Ownership vs. Phase 2 Multi-Ownership Boundary)**:
-  - **Phase 1 (`DECIDED`, Single-Ownership Lock)**: Every canonical Memory asset MUST have exactly one explicit ownership Scope (`|owner_ids| == 1`, aligned with `02-domain-model/scope-and-permission-model.md` §5.1 & §14 and `02-domain-model/phase-1-domain-model-freeze.md`). Any multi-owner `ScopeTuple` (`|owner_ids| > 1`) submitted under Phase 1 execution MUST fail closed (`FORBIDDEN_CROSS_SCOPE_REFERENCE`); cross-party collaboration in Phase 1 requires explicit Governance grants (`09-security-governance`).
+  - **Phase 1 (`DECIDED`, Single-Ownership Lock)**: Every canonical Memory asset MUST designate **exactly one** ownership Scope among its declared Scope references (aligned with `02-domain-model/scope-and-permission-model.md` §5.1 & §14 and `02-domain-model/phase-1-domain-model-freeze.md`); declaring zero or multiple ownership-designated Scope references MUST fail closed (`FORBIDDEN_CROSS_SCOPE_REFERENCE` or unresolved ownership). Separately, `owner_ids` on a `ScopeTuple` identifies the co-owner set bound to that ownership-designated Scope: under Phase 1 execution, the single ownership-designated Scope MUST satisfy `|owner_ids| == 1`, and any multi-owner `ScopeTuple` (`|owner_ids| > 1`) MUST fail closed (`FORBIDDEN_CROSS_SCOPE_REFERENCE`); cross-party collaboration in Phase 1 requires explicit Governance grants (`09-security-governance`).
   - **Phase 2 (`CANDIDATE`, Multi-Ownership Extension Boundary)**: Multi-owner shared scopes (`2 <= |owner_ids| <= max_co_owners_per_shared_scope [TO_VALIDATE]`) are strictly scoped to Phase 2 under §2 (`MultiOwnerSharedScopeCompositionContract`) with intersection-only semantics (`CONST_INTERSECTION_ONLY`), immutable `provenance_origin_owners`, and single-owner `I-20` quarantine.
 - **Narrowing-Only Composition**: Scope composition supports meet (`⊓`, narrowing) ONLY; implicit union widening (`⊔`) is strictly forbidden and MUST fail closed.
 - **7 Fail-Closed Error Codes**: `UNRESOLVED_SCOPE`, `INCOMPATIBLE_PARENT`, `CYCLE_IN_SCOPE_ANCESTRY`, `MISSING_ENVIRONMENT_SCOPE`, `UNVERSIONED_ENVIRONMENT_SCOPE`, `FORBIDDEN_CROSS_SCOPE_REFERENCE`, `INVALID_SCOPE_STATUS`.

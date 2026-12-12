@@ -45,7 +45,7 @@ document_metadata:
 - 文档 ID：DOMAIN-SCOPE-PERMISSION-001
 - 版本：1.0
 - 源规范：[规范性原文](../../../02-domain-model/scope-and-permission-model.md)
-- 源版本：d88bc3feccc4d9365e8b72bef821ba2a9003a553
+- 源版本：000a817c40ea69d792acede2bebf77a111507fce
 - 对应英文：[Scope and Permission Model](../../en/02-domain-model/scope-and-permission-model.md)
 - 状态：Draft（与 frontmatter `decision_status: Draft` 一致；分离与隔离、`ScopeRef` 非凭证语义、单一所有权及禁止隐式继承已与 `09-security-governance` 及不变量 `I-13` 语义收敛、正式 Owner 核准待定；策略语言与角色/属性模型、Issuer 联邦及外部 I/H Owner 批准为 OPEN）
 - Owner：Domain Model 定义语义；Scope、Permission & Governance Engine 负责执行
@@ -93,7 +93,7 @@ Domain Model 定义 Scope 类型、对象绑定、组合语义和引用约束。
 - created_at 和可选 closed_at；
 - policy_ref：Governance 策略选择器。
 
-Agent Scope 在此基础上增加 agent_id、可选 agent_instance_id、Owner Scope 和 Policy。Environment Scope 绑定 environment_kind、environment_identity、Tenant/Project Parent、可选 Environment Version 和 Status。
+Agent Scope 在此基础上增加 agent_id、可选 agent_instance_id、Owner Scope 和 Policy。Environment Scope 绑定 environment_kind、environment_identity、Tenant/Project Parent、必填非空 environment_version（缺失、为空或未版本化时必须以 UNVERSIONED_ENVIRONMENT_SCOPE Fail-Closed 拒绝）和 Status。
 
 Display Name、Task Title、Agent Label 和 World Name 永远不能作为安全的唯一 Namespace Key。
 
@@ -192,7 +192,7 @@ Permission 是针对 Actor、Action、Resource、Scope、Context 和 Policy Vers
 
 输出：Allow/Deny、Decision ID、Reason Code、义务（脱敏、只读、过期时间）和决策时间。拒绝不得超出策略允许范围泄露受保护对象是否存在或其内容。
 
-Domain Validation 另行返回 Scope 未解析、父级不兼容、缺少 Environment Scope、禁止跨 Scope 引用或 Scope 状态无效等结果。语义合法的对象仍可能被授权系统拒绝。
+Domain Validation 另行返回 Scope 未解析、父级不兼容、缺少 Environment Scope、未版本化 Environment Scope（UNVERSIONED_ENVIRONMENT_SCOPE）、禁止跨 Scope 引用或 Scope 状态无效等结果。语义合法的对象仍可能被授权系统拒绝。
 
 ## 9. Scope 解析工作流
 

@@ -88,7 +88,7 @@ A typed Scope reference includes:
 - created_at and optional closed_at;
 - policy_ref: governance policy selector.
 
-Agent Scope specializes this with agent_id, optional agent_instance_id, owner scope, and policy. Environment Scope binds environment_kind, environment_identity, tenant/project parent, optional environment version, and status.
+Agent Scope specializes this with agent_id, optional agent_instance_id, owner scope, and policy. Environment Scope binds environment_kind, environment_identity, tenant/project parent, mandatory non-empty environment_version (missing, null, or unversioned values MUST fail closed with UNVERSIONED_ENVIRONMENT_SCOPE), and status.
 
 Display names, task titles, Agent labels, and world names are never safe unique namespace keys.
 
@@ -187,7 +187,7 @@ Authorization input: authenticated actor, action, typed resource, effective scop
 
 Output: allow/deny, decision ID, reason code, obligations (redaction, read-only, expiry), decision time. Denial must not disclose protected existence/content beyond policy.
 
-Domain validation separately returns unresolved scope, incompatible parent, missing environment scope, forbidden cross-scope reference, or invalid scope status. Authorization may deny a semantically valid object.
+Domain validation separately returns unresolved scope, incompatible parent, missing environment scope, unversioned environment scope (UNVERSIONED_ENVIRONMENT_SCOPE), forbidden cross-scope reference, or invalid scope status. Authorization may deny a semantically valid object.
 
 ## 9. Scope resolution workflow
 
