@@ -45,7 +45,7 @@ document_metadata:
 - 文档 ID：DOMAIN-ENTITIES-001
 - 版本：1.0
 - 源规范：[规范性原文](../../../02-domain-model/core-entities.md)
-- 源版本： ae1429c4743cb14b7520931f94808858e93d7305
+- 源版本： f224228ecef0c411796ea09de6dbf0200f58cbda
 - 对应英文：[Core Domain Entities](../../en/02-domain-model/core-entities.md)
 - 状态：除非另有明确标记，否则语义为 DECIDED
 - Owner：Memory Domain Model（MB-01）
@@ -165,7 +165,7 @@ Fact 不是 Verified Claim 的别名，也不是客观真理标志。
 | qualifiers | TypedMap，必填 | 角色、模态、环境、来源 |
 | valid_time | TimeInterval，可空 | 声明的有效区间 |
 | epistemic_status | Enum，必填 | 认知状态词汇 |
-| evidence_refs | OpaqueId[]，必填 | 支持/反驳引用 |
+| evidence_refs | OpaqueId[]，必填 | 历史兼容的裸 `EvidenceRef` 列表；在评估语义下为非权威字段——消费方 MUST NOT 仅凭裸 `evidence_refs` 推断支持、反驳或强度；权威评估语义以按 `02-domain-model/relation-evidence-association-and-assessment-contract.md` 精确锁定的 `(evidence_link_ref, assessment_ref)` 对为准 |
 | scope_refs | ScopeRef[]，必填 | 适用范围/可见范围 |
 | lifecycle_state | Enum，必填 | proposed、active、superseded、retracted |
 | created_at | Instant，必填 | 记录创建时间 |

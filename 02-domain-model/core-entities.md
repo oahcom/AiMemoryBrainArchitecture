@@ -165,7 +165,7 @@ Same label does not prove same identity. Merge/split preserves redirects, histor
 | qualifiers | TypedMap, required | Role, modality, environment, source |
 | valid_time | TimeInterval, nullable | Asserted validity interval |
 | epistemic_status | Enum, required | Epistemic vocabulary |
-| evidence_refs | OpaqueId[], required | Support/refutation references |
+| evidence_refs | OpaqueId[], required | Legacy compatibility bare `EvidenceRef` list; non-authoritative for assessment semantics — consumers MUST NOT infer support, refutation, or strength from bare `evidence_refs` alone; authoritative assessment semantics are governed by pinned `(evidence_link_ref, assessment_ref)` pairs per `02-domain-model/relation-evidence-association-and-assessment-contract.md` |
 | scope_refs | ScopeRef[], required | Applicability/visibility |
 | lifecycle_state | Enum, required | proposed, active, superseded, retracted |
 | created_at | Instant, required | Record creation |

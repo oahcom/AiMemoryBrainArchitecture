@@ -45,7 +45,7 @@ document_metadata:
 - Document ID: DOMAIN-ENTITIES-001
 - Version: 1.0
 - Source: [Normative source specification](../../../02-domain-model/core-entities.md)
-- Source revision: ae1429c4743cb14b7520931f94808858e93d7305
+- Source revision: f224228ecef0c411796ea09de6dbf0200f58cbda
 - Chinese counterpart: [核心领域实体](../../zh-CN/02-domain-model/core-entities.md)
 - Status: DECIDED semantics unless explicitly marked otherwise
 - Owner: Memory Domain Model (MB-01)
@@ -165,7 +165,7 @@ Same label does not prove same identity. Merge/split preserves redirects, histor
 | qualifiers | TypedMap, required | Role, modality, environment, source |
 | valid_time | TimeInterval, nullable | Asserted validity interval |
 | epistemic_status | Enum, required | Epistemic vocabulary |
-| evidence_refs | OpaqueId[], required | Support/refutation references |
+| evidence_refs | OpaqueId[], required | Legacy compatibility bare `EvidenceRef` list; non-authoritative for assessment semantics — consumers MUST NOT infer support, refutation, or strength from bare `evidence_refs` alone; authoritative assessment semantics are governed by pinned `(evidence_link_ref, assessment_ref)` pairs per `02-domain-model/relation-evidence-association-and-assessment-contract.md` |
 | scope_refs | ScopeRef[], required | Applicability/visibility |
 | lifecycle_state | Enum, required | proposed, active, superseded, retracted |
 | created_at | Instant, required | Record creation |
