@@ -346,8 +346,8 @@ def check_documentation_roots(root, rows, results):
         )
 
 
-def check_bijection(rows, discovered_crates, results):
-    """Validate uniqueness and row-by-row crate/document pairing."""
+def check_row_uniqueness(rows, results):
+    """Validate that crate names and documentation roots are unique across rows."""
     problems = 0
 
     crate_rows = {}
@@ -382,6 +382,13 @@ def check_bijection(rows, discovered_crates, results):
                     ", ".join(str(number) for number in line_numbers),
                 ),
             )
+
+    return problems, crate_rows, doc_root_rows
+
+
+def check_bijection(rows, discovered_crates, results):
+    """Validate uniqueness and row-by-row crate/document pairing."""
+    problems, crate_rows, _ = check_row_uniqueness(rows, results)
 
     discovered_set = set(discovered_crates)
     mapped_set = set(crate_rows)
@@ -519,8 +526,22 @@ def validate_mapping(root, mapping_file):
         ) from error
 
     rows = parse_mapping_table(markdown)
-    has_cargo_toml = (root / "Cargo.toml").is_file()
-    has_crates_dir = (root / "crates").is_dir()
+    cargo_toml_path = root / "Cargo.toml"
+    crates_dir_path = root / "crates"
+    cargo_toml_exists = cargo_toml_path.exists() or cargo_toml_path.is_symlink()
+    crates_dir_exists = crates_dir_path.exists() or crates_dir_path.is_symlink()
+
+    if cargo_toml_exists and not cargo_toml_path.is_file():
+        raise InputError(
+            "Invalid Rust workspace state: Cargo.toml exists but is not a regular file."
+        )
+    if crates_dir_exists and not crates_dir_path.is_dir():
+        raise InputError(
+            "Invalid Rust workspace state: crates exists but is not a directory."
+        )
+
+    has_cargo_toml = cargo_toml_exists
+    has_crates_dir = crates_dir_exists
     if has_cargo_toml != has_crates_dir:
         raise InputError(
             "Inconsistent Rust workspace state: Cargo.toml (exists={}) and "
@@ -537,18 +558,20 @@ def validate_mapping(root, mapping_file):
             rows,
             results,
         )
+        uniqueness_problems, _, _ = check_row_uniqueness(rows, results)
         add_result(
             results,
             CHECK_CRATE_MANIFESTS,
             True,
             "pure-architecture state (Cargo.toml and crates/ absent); crate manifest check skipped",
         )
-        add_result(
-            results,
-            CHECK_BIJECTION,
-            True,
-            "pure-architecture state (Cargo.toml and crates/ absent); crate bijection check skipped",
-        )
+        if uniqueness_problems == 0:
+            add_result(
+                results,
+                CHECK_BIJECTION,
+                True,
+                "pure-architecture state (Cargo.toml and crates/ absent); row uniqueness validated, crate bijection check skipped",
+            )
         add_result(
             results,
             CHECK_ROW_COUNT,
@@ -915,6 +938,109 @@ def run_self_tests():
         except InputError:
             only_crates_fails = True
         record("crates/ without Cargo.toml fails closed", only_crates_fails)
+
+        # Case 8: pure-architecture mode must still fail on duplicate crate rows.
+        pure_dup_crate_root = base / "pure-dup-crate"
+        pure_dup_crate_mapping, pure_dup_crate_rows = create_self_test_fixture(
+            pure_dup_crate_root
+        )
+        (pure_dup_crate_root / "Cargo.toml").unlink()
+        shutil.rmtree(pure_dup_crate_root / "crates")
+        pure_dup_crate_mapping.write_text(
+            pure_dup_crate_mapping.read_text(encoding="utf-8").replace(
+                pure_dup_crate_rows[1],
+                pure_dup_crate_rows[1].replace(
+                    "`fixture-crate-02`",
+                    "`fixture-crate-01`",
+                ),
+                1,
+            ),
+            encoding="utf-8",
+        )
+        try:
+            pure_dup_crate_result = validate_mapping(
+                pure_dup_crate_root,
+                pure_dup_crate_mapping,
+            )
+            pure_dup_crate_fails = (
+                pure_dup_crate_result[0] == 1
+                and any(
+                    item["check_id"] == CHECK_BIJECTION
+                    and item["status"] == "FAIL"
+                    and "duplicate crate" in item["detail"]
+                    for item in pure_dup_crate_result[1]
+                )
+            )
+        except InputError:
+            pure_dup_crate_fails = False
+        record(
+            "pure-architecture duplicate crate fails",
+            pure_dup_crate_fails,
+        )
+
+        # Case 9: pure-architecture mode must still fail on duplicate doc_root rows.
+        pure_dup_doc_root = base / "pure-dup-doc"
+        pure_dup_doc_mapping, pure_dup_doc_rows = create_self_test_fixture(
+            pure_dup_doc_root
+        )
+        (pure_dup_doc_root / "Cargo.toml").unlink()
+        shutil.rmtree(pure_dup_doc_root / "crates")
+        pure_dup_doc_mapping.write_text(
+            pure_dup_doc_mapping.read_text(encoding="utf-8").replace(
+                pure_dup_doc_rows[1],
+                pure_dup_doc_rows[1].replace(
+                    "`fixture-doc-02`",
+                    "`fixture-doc-01`",
+                ),
+                1,
+            ),
+            encoding="utf-8",
+        )
+        try:
+            pure_dup_doc_result = validate_mapping(
+                pure_dup_doc_root,
+                pure_dup_doc_mapping,
+            )
+            pure_dup_doc_fails = (
+                pure_dup_doc_result[0] == 1
+                and any(
+                    item["check_id"] == CHECK_BIJECTION
+                    and item["status"] == "FAIL"
+                    and "duplicate documentation root" in item["detail"]
+                    for item in pure_dup_doc_result[1]
+                )
+            )
+        except InputError:
+            pure_dup_doc_fails = False
+        record(
+            "pure-architecture duplicate documentation root fails",
+            pure_dup_doc_fails,
+        )
+
+        # Case 10: wrong file types for Cargo.toml or crates must fail closed with InputError.
+        cargo_dir_root = base / "cargo-is-dir"
+        cargo_dir_mapping, _ = create_self_test_fixture(cargo_dir_root)
+        (cargo_dir_root / "Cargo.toml").unlink()
+        shutil.rmtree(cargo_dir_root / "crates")
+        (cargo_dir_root / "Cargo.toml").mkdir()
+        cargo_dir_fails = False
+        try:
+            validate_mapping(cargo_dir_root, cargo_dir_mapping)
+        except InputError:
+            cargo_dir_fails = True
+        record("Cargo.toml directory fails closed", cargo_dir_fails)
+
+        crates_file_root = base / "crates-is-file"
+        crates_file_mapping, _ = create_self_test_fixture(crates_file_root)
+        (crates_file_root / "Cargo.toml").unlink()
+        shutil.rmtree(crates_file_root / "crates")
+        (crates_file_root / "crates").write_text("not a dir\n", encoding="utf-8")
+        crates_file_fails = False
+        try:
+            validate_mapping(crates_file_root, crates_file_mapping)
+        except InputError:
+            crates_file_fails = True
+        record("crates regular file fails closed", crates_file_fails)
 
     if failures:
         return 1

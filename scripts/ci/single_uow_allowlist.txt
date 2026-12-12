@@ -1,2 +1,0 @@
-# Single-UoW allowlist (ratchet: entries may only be removed).
-# Format: <path>:<line>  # source: <normalised source>  # reason: <why>  # added-by: <who/which item>

@@ -36,7 +36,6 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 REQUIRED_CONTEXTS_PATH = (
     REPO_ROOT / "scripts/ci/config/main-required-contexts.json"
 )
-RT_GATES_PATH = REPO_ROOT / "scripts/ci/rt_gates.json"
 ALLOWLIST_PATH = (
     REPO_ROOT / "scripts/ci/config/base-health-allowlist.yaml"
 )
@@ -76,47 +75,6 @@ def read_tracked_files(root: Path) -> list[Path]:
         ),
         key=lambda path: path.relative_to(root).as_posix(),
     )
-
-
-def expected_rust_snapshot(root: Path) -> dict[str, dict[str, int]]:
-    """Independently calculate Rust file and line counts."""
-    result: dict[str, dict[str, int]] = {}
-
-    for relative in (
-        Path("crates"),
-        Path("benchmarks/brain-bench"),
-    ):
-        directory = root / relative
-
-        paths = sorted(
-            (
-                path
-                for path in directory.rglob("*.rs")
-                if path.is_file()
-                and not any(
-                    part in IGNORED_PARTS
-                    for part in path.relative_to(root).parts
-                )
-            ),
-            key=lambda path: path.relative_to(root).as_posix(),
-        ) if directory.is_dir() else []
-
-        line_count = sum(
-            len(
-                path.read_text(
-                    encoding="utf-8",
-                    errors="replace",
-                ).splitlines()
-            )
-            for path in paths
-        )
-
-        result[relative.as_posix()] = {
-            "files": len(paths),
-            "lines": line_count,
-        }
-
-    return result
 
 
 def expected_marker_statistics(root: Path) -> dict[str, Any]:
@@ -185,17 +143,6 @@ def load_expected_contexts() -> list[str]:
         raise AssertionError("No active required-context inventory.")
 
     return active[-1]["contexts"]
-
-
-def load_expected_gates() -> dict[str, int]:
-    document = json.loads(
-        RT_GATES_PATH.read_text(encoding="utf-8")
-    )
-
-    return {
-        "registered_pending": len(document["registered_pending"]),
-        "gates": len(document["gates"]),
-    }
 
 
 def load_expected_exemptions() -> list[dict[str, str]]:
@@ -369,7 +316,6 @@ class TestGenerateBaselineDigest(unittest.TestCase):
         self.assertEqual(
             ci_rules["pre_push_checks"],
             [
-                "cargo fmt --all",
                 "python3 scripts/ci/check_test_reachability.py",
             ],
         )
@@ -462,11 +408,6 @@ class TestGenerateBaselineDigest(unittest.TestCase):
                 ),
                 mock.patch.object(
                     generate_baseline_digest,
-                    "count_rust_files",
-                    return_value={"files": 0, "lines": 0},
-                ),
-                mock.patch.object(
-                    generate_baseline_digest,
                     "count_marker_occurrences",
                     return_value={
                         "by_directory": {},
@@ -483,11 +424,6 @@ class TestGenerateBaselineDigest(unittest.TestCase):
                     generate_baseline_digest,
                     "load_required_contexts",
                     return_value=["x" * MAX_DIGEST_BYTES],
-                ),
-                mock.patch.object(
-                    generate_baseline_digest,
-                    "load_gate_counts",
-                    return_value={"registered_pending": 0, "gates": 0},
                 ),
             ):
                 with self.assertRaisesRegex(
@@ -541,11 +477,9 @@ class TestGenerateBaselineDigest(unittest.TestCase):
             "The active inventory must retain all three core required contexts.",
         )
 
-    def test_rt_gates_counts_are_accurate(self) -> None:
-        expected = load_expected_gates()
-        actual = self.document["rt_gates"]
-
-        self.assertEqual(actual, expected)
+    def test_retired_rust_and_rt_fields_are_absent(self) -> None:
+        self.assertNotIn("rt_gates", self.document)
+        self.assertNotIn("rust_snapshot", self.document)
 
     def test_active_allowlist_exemptions_are_accurate(self) -> None:
         expected = load_expected_exemptions()
@@ -602,24 +536,6 @@ class TestGenerateBaselineDigest(unittest.TestCase):
 
                     with self.assertRaises(ValueError):
                         load_active_allowlist(repo_root)
-
-    def test_rust_snapshot_is_accurate_and_empty_in_pure_arch(self) -> None:
-        expected = expected_rust_snapshot(REPO_ROOT)
-        actual = self.document["rust_snapshot"]
-
-        self.assertEqual(actual, expected)
-
-        self.assertEqual(
-            set(actual),
-            {
-                "crates",
-                "benchmarks/brain-bench",
-            },
-        )
-
-        for directory in actual.values():
-            self.assertEqual(directory["files"], 0)
-            self.assertEqual(directory["lines"], 0)
 
     def test_marker_classification_is_accurate_and_nonempty(self) -> None:
         expected = expected_marker_statistics(REPO_ROOT)

@@ -23,12 +23,12 @@ name: Work item ID claim
 # request yields INCOMPLETE, never a guessed number. A merge queue therefore
 # validates one pull request at a time; a batch is not silently accepted.
 #
-# Platform state at 2026-12-03: main carries no merge queue rule, so the
-# merge_group path below is dormant and is not a live gate. It is kept so that
-# turning a merge queue on cannot silently skip this check, and so this file no
-# longer claims coverage it does not have. The required set that does exist is
-# rust-workspace-test, BMCP conformance suite (hard gate), GOV-DOC-001
-# structural checks and Test reachability; this context is not among them.
+# Platform state: main carries no merge queue rule, so the merge_group path
+# below is dormant and is not a live gate. It is kept so that turning a merge
+# queue on cannot silently skip this check, and so this file no longer claims
+# coverage it does not have. The pure-architecture required set is BMCP
+# conformance suite (hard gate), GOV-DOC-001 structural checks, and Test
+# reachability; this context is not among them.
 #
 # push to main is post-merge: the atomic claim already decided ownership before
 # the merge, so the push run is skipped by design and is not part of the gate.

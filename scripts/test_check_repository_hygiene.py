@@ -1458,103 +1458,36 @@ class RepositoryHygieneTests(unittest.TestCase):
 
         self.assert_admission_fails(base, head, "gate-output.log")
 
-    def test_rt_evidence_capture_families_are_admitted(self):
-        paths = (
+    def test_retired_rt_evidence_capture_logs_are_rejected(self):
+        self.assertFalse(
+            hasattr(check_repository_hygiene, "RT_EVIDENCE_CAPTURE_RE")
+        )
+        retired_paths = (
             "scripts/ci/rt-evidence/rt-01-single-uow.log",
-            "scripts/ci/rt-evidence/rt-02-planned-targets.log",
-            "scripts/ci/rt-evidence/rt-05-replay-rejection.log",
-            "scripts/ci/rt-evidence/rt-07-watermark-conversion.log",
-            "scripts/ci/rt-evidence/rt-14-purge-state-audit.log",
-            "scripts/ci/rt-evidence/rt-18-catalog-parity.log",
-            "scripts/ci/rt-evidence/rt-19-removal-proof.log",
-            "scripts/ci/rt-evidence/rt-20-concurrent-stress.log",
             "scripts/ci/rt-evidence/m09-rt01-07-run.log",
             "scripts/ci/rt-evidence/m09-rt01-07-verdict.txt",
-            "scripts/ci/rt-evidence/m09-rt08-14-run.log",
-            "scripts/ci/rt-evidence/m09-rt08-14-verdict.txt",
-            "scripts/ci/rt-evidence/m09-rt15-20-run.log",
-            "scripts/ci/rt-evidence/m09-rt15-20-verdict.txt",
-            "scripts/ci/rt-evidence/m09-rt21-27-run.log",
-            "scripts/ci/rt-evidence/m09-rt21-27-verdict.txt",
+            "scripts/ci/rt-evidence/sub/m09-rt08-14-run.log",
+            "scripts/ci/rt-evidence/m09-rt08-14-run.json",
+            "gate-output.log",
         )
+        for path in retired_paths:
+            self.assertFalse(
+                check_repository_hygiene.is_allowed_new_path(path),
+                msg=f"retired RT evidence path must be refused: {path}",
+            )
+
         base = self.seed_base()
         head = self.commit({
-            path: "captured RT evidence\n"
-            for path in paths
+            "scripts/ci/rt-evidence/rt-01-single-uow.log": "retired\n",
         })
-
-        for path in paths:
-            self.assertIsNotNone(
-                check_repository_hygiene.RT_EVIDENCE_CAPTURE_RE.fullmatch(
-                    path
-                ),
-                msg=f"expected RT evidence admission match: {path}",
-            )
-
-        self.assert_admission_passes(base, head)
-
-    def test_rt_evidence_capture_pattern_rejects_unapproved_shapes(self):
-        rejected_by_rt_pattern = (
-            "gate-output.log",
-            "scripts/ci/rt-evidence/sub/m09-rt08-14-run.log",
-            "scripts/ci/rt-evidence/M09-RT08-14-RUN.LOG",
-            "scripts/ci/rt-evidence/m09-rt08-14-run.json",
-            "scripts/ci/rt-evidence/notes.md",
-            "scripts/ci/rt-evidence/../rt-evidence/x.log",
-            "scripts/ci/rt-evidence/",
-            "scripts/ci/rt-evidence-m09-rt08-14-run.log",
+        self.assert_admission_fails(
+            base, head, "scripts/ci/rt-evidence/rt-01-single-uow.log"
         )
 
-        for path in rejected_by_rt_pattern:
-            self.assertIsNone(
-                check_repository_hygiene.RT_EVIDENCE_CAPTURE_RE.fullmatch(
-                    path
-                ),
-                msg=f"unexpected RT evidence admission match: {path}",
-            )
-
-        # Existing global Markdown admission remains unchanged. The RT
-        # evidence regex must not be mistaken for the Markdown policy.
+        # Existing global Markdown admission remains unchanged.
         self.assertTrue(
             check_repository_hygiene.is_allowed_new_path(
                 "scripts/ci/rt-evidence/notes.md"
-            )
-        )
-
-        # These paths must also be refused by the complete admission policy.
-        self.assertFalse(
-            check_repository_hygiene.is_allowed_new_path(
-                "scripts/ci/rt-evidence/sub/m09-rt08-14-run.log"
-            )
-        )
-        self.assertFalse(
-            check_repository_hygiene.is_allowed_new_path(
-                "scripts/ci/rt-evidence/M09-RT08-14-RUN.LOG"
-            )
-        )
-        self.assertFalse(
-            check_repository_hygiene.is_allowed_new_path(
-                "scripts/ci/rt-evidence/m09-rt08-14-run.json"
-            )
-        )
-        self.assertFalse(
-            check_repository_hygiene.is_allowed_new_path(
-                "scripts/ci/rt-evidence/../rt-evidence/x.log"
-            )
-        )
-        self.assertFalse(
-            check_repository_hygiene.is_allowed_new_path(
-                "scripts/ci/rt-evidence/"
-            )
-        )
-        self.assertFalse(
-            check_repository_hygiene.is_allowed_new_path(
-                "scripts/ci/rt-evidence-m09-rt08-14-run.log"
-            )
-        )
-        self.assertFalse(
-            check_repository_hygiene.is_allowed_new_path(
-                "gate-output.log"
             )
         )
 
