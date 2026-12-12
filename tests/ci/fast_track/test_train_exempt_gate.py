@@ -25,6 +25,7 @@ from tests.ci.fast_track.test_train_commit_verifier import (
     TEST_REPO,
     TEST_SECRET,
     _make_signed_receipt_json,
+    _sha,
 )
 
 
@@ -61,12 +62,13 @@ class TestTrainExemptGate(unittest.TestCase):
 
     def test_mixed_train_two_fast_track_and_one_legacy_pr(self) -> None:
         target = "release/2026-12-11"
-        self._register_valid_fast_track_pr("c1", 1001, "h1001", target)
-        self._register_valid_fast_track_pr("c2", 1002, "h1002", target)
+        self._register_valid_fast_track_pr(_sha("c1"), 1001, _sha("h1001"), target)
+        self._register_valid_fast_track_pr(_sha("c2"), 1002, _sha("h1002"), target)
 
-        self.git.commits.append("c3")
-        self.git.prs_by_commit["c3"] = [
-            PullRequestInfo(pr_number=1003, head_sha="h1003", merged_by_id="123456")
+        c3 = _sha("c3")
+        self.git.commits.append(c3)
+        self.git.prs_by_commit[c3] = [
+            PullRequestInfo(pr_number=1003, head_sha=_sha("h1003"), merged_by_id="123456")
         ]
 
         manifest = self.gate.evaluate_train("main", target, target)
@@ -118,12 +120,14 @@ class TestTrainExemptGate(unittest.TestCase):
 
     def test_multi_commit_pr_fails_closed_if_any_commit_unbound(self) -> None:
         target = "release/2026-12-11"
-        self._register_valid_fast_track_pr("c_ok", 3001, "h3001", target)
-        self.git.commits.append("c_bad")
-        self.git.prs_by_commit["c_bad"] = [
-            PullRequestInfo(pr_number=3001, head_sha="h3001", merged_by_id=TEST_ACTOR_ID)
+        h3001 = _sha("h3001")
+        c_bad = _sha("c_bad")
+        self._register_valid_fast_track_pr(_sha("c_ok"), 3001, h3001, target)
+        self.git.commits.append(c_bad)
+        self.git.prs_by_commit[c_bad] = [
+            PullRequestInfo(pr_number=3001, head_sha=h3001, merged_by_id=TEST_ACTOR_ID)
         ]
-        self.git.patch_ids["c_bad"] = "tampered-patch-id"
+        self.git.patch_ids[c_bad] = "tampered-patch-id"
 
         manifest = self.gate.evaluate_train("main", target, target)
         self.assertEqual(manifest.total_commits, 2)
@@ -137,9 +141,10 @@ class TestTrainExemptGate(unittest.TestCase):
 
     def test_unbound_direct_push_commit_forces_strict_review(self) -> None:
         target = "release/2026-12-11"
-        self._register_valid_fast_track_pr("c_ft", 4001, "h4001", target)
-        self.git.commits.append("c_unbound")
-        self.git.prs_by_commit["c_unbound"] = []
+        self._register_valid_fast_track_pr(_sha("c_ft"), 4001, _sha("h4001"), target)
+        c_unbound = _sha("c_unbound")
+        self.git.commits.append(c_unbound)
+        self.git.prs_by_commit[c_unbound] = []
 
         manifest = self.gate.evaluate_train("main", target, target)
         self.assertEqual(manifest.skipped_pr_count, 1)

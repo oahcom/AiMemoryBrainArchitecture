@@ -24,6 +24,7 @@ jobs:
         with:
           fetch-depth: 0
           ref: ${{ github.event.pull_request.base.sha || github.base_ref }}
+          persist-credentials: false
 
       - name: Fetch fast-track receipt refs
         run: |
@@ -45,11 +46,13 @@ jobs:
           GITHUB_REPOSITORY: ${{ github.repository }}
           FAST_TRACK_HMAC_SECRET: ${{ secrets.FAST_TRACK_HMAC_SECRET }}
           FAST_TRACK_AUTOMERGE_ACTOR_ID: ${{ vars.FAST_TRACK_AUTOMERGE_ACTOR_ID || '41898282' }}
+          PR_BASE_REF: ${{ github.base_ref }}
+          PR_HEAD_REF: ${{ github.head_ref }}
         run: |
           python3 -m scripts.ci.fast_track.train_exempt_gate \
-            --base-ref "origin/${{ github.base_ref }}" \
-            --head-ref "origin/${{ github.head_ref }}" \
-            --target-branch "${{ github.head_ref }}" \
+            --base-ref "origin/${PR_BASE_REF}" \
+            --head-ref "origin/${PR_HEAD_REF}" \
+            --target-branch "${PR_HEAD_REF}" \
             --output-json "fast-track-train-manifest.json" \
             --github-output "${GITHUB_OUTPUT}"
 

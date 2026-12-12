@@ -33,6 +33,7 @@ from tests.ci.fast_track.test_owner_ack_validator import (
 
 HEAD_SHA = "a" * 40
 ALT_SHA = "b" * 40
+BASE_SHA = "c" * 40
 REPO = "oahcom/AiMemoryBrainArchitecture"
 PR_NUMBER = 3857
 HEAD_TS = "2026-12-10T10:00:00Z"
@@ -81,6 +82,7 @@ def _pr_payload(changed_files: int) -> str:
             "number": PR_NUMBER,
             "changed_files": changed_files,
             "user": {"login": "oahcom"},
+            "base": {"sha": BASE_SHA},
             "head": {"sha": HEAD_SHA},
             "labels": [{"name": "fast-track"}],
         }
@@ -192,7 +194,7 @@ class TestOwnerAckValidatorP1Fixes(unittest.TestCase):
             return_value=governed,
         ):
             ctx = _load_ratchet_context_from_github(
-                REPO, "token", head_sha=HEAD_SHA, changed_files=[]
+                REPO, "token", base_sha=BASE_SHA, head_sha=HEAD_SHA, changed_files=[]
             )
         self.assertEqual(ctx["worker_session_id"], UUID_WORKER)
         self.assertEqual(ctx["author_session_id"], UUID_AUTHOR)
@@ -204,30 +206,67 @@ class TestOwnerAckValidatorP1Fixes(unittest.TestCase):
         parsed = _parse_session_ratchet_yaml(governed)
         self.assertEqual(parsed["allowed_roles_by_owner"]["I"], ["owner:I", "architect"])
 
-    def test_p1_3_evidence_fallback_provides_producer_sessions(self) -> None:
-        evidence = (
-            f"implementing_ai_session: {UUID_WORKER}\n"
-            f"implementing_ai_session: {UUID_AUTHOR}\n"
-        )
+    def test_p1_3_missing_base_ratchet_yaml_fails_closed_without_reading_head_evidence(self) -> None:
+        requested_urls: list[str] = []
+
+        def _fake_get(url: str, token: str, accept: str) -> str:
+            requested_urls.append(url)
+            if ".governance/session-ratchet.yaml" in url:
+                raise urllib.error.HTTPError(url, 404, "Not Found", None, None)
+            return f"implementing_ai_session: {UUID_WORKER}\n"
+
         with mock.patch(
             "scripts.ci.fast_track.owner_ack_validator._github_api_get_text",
-            side_effect=[
-                urllib.error.HTTPError("u", 404, "Not Found", None, None),
-                evidence,
-            ],
+            side_effect=_fake_get,
         ):
             ctx = _load_ratchet_context_from_github(
                 REPO,
                 "token",
+                base_sha=BASE_SHA,
                 head_sha=HEAD_SHA,
                 changed_files=[
                     {"filename": "14-ai-development/work-items/AID-2027-501/session-evidence.md"}
                 ],
             )
-        self.assertEqual(ctx["worker_session_id"], UUID_WORKER)
-        self.assertEqual(ctx["author_session_id"], UUID_AUTHOR)
+        self.assertEqual(len(requested_urls), 1)
+        self.assertIn(f"ref={BASE_SHA}", requested_urls[0])
+        self.assertIsNone(ctx["worker_session_id"])
+        self.assertIsNone(ctx["author_session_id"])
         self.assertIsNone(ctx["committer_session_id"])
         self.assertEqual(ctx["allowed_roles_by_owner"], {})
+
+        ratchet_ctx = SessionIdentityRatchetContext(
+            worker_session_id=ctx["worker_session_id"],
+            author_session_id=ctx["author_session_id"],
+            committer_session_id=ctx["committer_session_id"],
+            worker_login="oahcom",
+            committer_login="oahcom",
+        )
+        verdict = validate_owner_acks(
+            repo=REPO,
+            pr_number=PR_NUMBER,
+            head_sha=HEAD_SHA,
+            head_commit_timestamp=HEAD_TS,
+            pr_author="oahcom",
+            required_owners=["I"],
+            reviews=[],
+            comments=[
+                {
+                    "author_login": "oahcom",
+                    "created_at": "2026-12-10T11:00:00Z",
+                    "body": _make_ack_comment_body(
+                        owner="I",
+                        owner_login="oahcom",
+                        owner_session_id=UUID_OWNER_I,
+                        owner_role="owner:I",
+                    ),
+                }
+            ],
+            ratchet_context=ratchet_ctx,
+            now=EVAL_NOW,
+        )
+        self.assertFalse(verdict["eligible"])
+        self.assertIn("owner:I:missing_ratchet_producer_session_ids", verdict["failures"])
 
     def test_p1_3_cli_passes_allowed_roles_by_owner(self) -> None:
         ack_body = _make_ack_comment_body(
@@ -373,6 +412,154 @@ class TestOwnerAckValidatorP1Fixes(unittest.TestCase):
             now=EVAL_NOW,
         )
         self.assertTrue(within_skew["eligible"], msg=within_skew["failures"])
+
+    def test_r1_ratchet_yaml_loaded_strictly_from_base_sha_not_head_sha(self) -> None:
+        requested_urls: list[str] = []
+
+        def _fake_get(url: str, token: str, accept: str) -> str:
+            requested_urls.append(url)
+            return f"worker_session_id: {UUID_WORKER}\n"
+
+        with mock.patch(
+            "scripts.ci.fast_track.owner_ack_validator._github_api_get_text",
+            side_effect=_fake_get,
+        ):
+            ctx = _load_ratchet_context_from_github(
+                REPO, "token", base_sha=BASE_SHA, head_sha=HEAD_SHA, changed_files=[]
+            )
+        self.assertEqual(ctx["worker_session_id"], UUID_WORKER)
+        self.assertEqual(len(requested_urls), 1)
+        self.assertIn(f"ref={BASE_SHA}", requested_urls[0])
+        self.assertNotIn(f"ref={HEAD_SHA}", requested_urls[0])
+
+        with self.assertRaises(GitHubContextError):
+            _load_ratchet_context_from_github(
+                REPO, "token", base_sha="not-a-sha", head_sha=HEAD_SHA, changed_files=[]
+            )
+
+    def test_r1_commented_review_does_not_clear_changes_requested_veto(self) -> None:
+        verdict = validate_owner_acks(
+            repo=REPO,
+            pr_number=PR_NUMBER,
+            head_sha=HEAD_SHA,
+            head_commit_timestamp=HEAD_TS,
+            pr_author="oahcom",
+            required_owners=["I"],
+            reviews=[
+                {
+                    "author_login": "reviewer-veto",
+                    "state": "CHANGES_REQUESTED",
+                    "submitted_at": "2026-12-10T10:30:00Z",
+                    "commit_id": HEAD_SHA,
+                    "body": "Blocking issue",
+                },
+                {
+                    "author_login": "reviewer-veto",
+                    "state": "COMMENTED",
+                    "submitted_at": "2026-12-10T11:30:00Z",
+                    "commit_id": HEAD_SHA,
+                    "body": "Follow-up clarification comment",
+                },
+            ],
+            comments=[
+                {
+                    "author_login": "oahcom",
+                    "created_at": ACK_TS,
+                    "is_minimized": False,
+                    "body": _make_ack_comment_body(
+                        owner="I",
+                        owner_login="oahcom",
+                        owner_session_id=UUID_OWNER_I,
+                    ),
+                }
+            ],
+            ratchet_context=_base_ratchet_ctx(),
+            now=EVAL_NOW,
+        )
+        self.assertFalse(verdict["eligible"])
+        self.assertEqual(verdict["vetoed_by_changes_requested"], ["reviewer-veto"])
+        self.assertIn("unresolved_changes_requested_veto:reviewer-veto", verdict["failures"])
+
+    def test_r1_strict_mode_missing_github_context_exits_nonzero(self) -> None:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            out_json = os.path.join(tmpdir, "verdict.json")
+            with mock.patch.dict(
+                os.environ,
+                {"GITHUB_TOKEN": "", "GITHUB_REPOSITORY": "", "GITHUB_EVENT_PATH": ""},
+                clear=False,
+            ):
+                rc = cli_main(["--strict", "--output-json", out_json])
+            self.assertEqual(rc, 1)
+            with open(out_json, "r", encoding="utf-8") as fh:
+                verdict = json.load(fh)
+        self.assertFalse(verdict["eligible"])
+        self.assertFalse(verdict["fast_track_eligible"])
+        self.assertIn("missing_github_context_or_input_json", verdict["failures"])
+
+    def test_r1_eligible_false_on_invalid_head_timestamp_and_path_failures_sync(self) -> None:
+        verdict = validate_owner_acks(
+            repo=REPO,
+            pr_number=PR_NUMBER,
+            head_sha=HEAD_SHA,
+            head_commit_timestamp="not-a-timestamp",
+            pr_author="oahcom",
+            required_owners=["I"],
+            reviews=[],
+            comments=[
+                {
+                    "author_login": "oahcom",
+                    "created_at": ACK_TS,
+                    "is_minimized": False,
+                    "body": _make_ack_comment_body(
+                        owner="I",
+                        owner_login="oahcom",
+                        owner_session_id=UUID_OWNER_I,
+                        ack_timestamp=(EVAL_NOW + timedelta(minutes=1)).isoformat(),
+                    ),
+                }
+            ],
+            ratchet_context=_base_ratchet_ctx(),
+            now=EVAL_NOW,
+        )
+        self.assertFalse(verdict["eligible"])
+        self.assertFalse(verdict["fast_track_eligible"])
+        self.assertTrue(
+            any(f.startswith("invalid_head_commit_timestamp:") for f in verdict["failures"])
+        )
+
+        # Path failure in CLI must set both eligible and fast_track_eligible to False.
+        payload = {
+            "repo": REPO,
+            "pr_number": PR_NUMBER,
+            "head_sha": HEAD_SHA,
+            "head_commit_timestamp": HEAD_TS,
+            "pr_author": "oahcom",
+            "pr_labels": ["fast-track"],
+            "changed_files": [{"filename": "crates/memory-domain/src/lib.rs"}],
+            "reviews": [],
+            "comments": [],
+            "ratchet_context": {"worker_session_id": UUID_WORKER},
+        }
+        with tempfile.TemporaryDirectory() as tmpdir:
+            in_path = os.path.join(tmpdir, "in.json")
+            out_path = os.path.join(tmpdir, "out.json")
+            with open(in_path, "w", encoding="utf-8") as fh:
+                json.dump(payload, fh)
+            rc = cli_main(["--input-json", in_path, "--output-json", out_path, "--strict"])
+            self.assertEqual(rc, 1)
+            with open(out_path, "r", encoding="utf-8") as fh:
+                out = json.load(fh)
+        self.assertFalse(out["eligible"])
+        self.assertFalse(out["fast_track_eligible"])
+
+    def test_r1_stdlib_yaml_fallback_preserves_quoted_hash(self) -> None:
+        from scripts.ci.fast_track import owner_ack_models
+
+        sample = 'worker_login: "bot#1" # trailing comment\nworker_session_id: ' + UUID_WORKER + "\n"
+        with mock.patch.object(owner_ack_models, "_yaml", None):
+            parsed = _parse_session_ratchet_yaml(sample)
+        self.assertEqual(parsed["worker_login"], "bot#1")
+        self.assertEqual(parsed["worker_session_id"], UUID_WORKER)
 
 
 if __name__ == "__main__":

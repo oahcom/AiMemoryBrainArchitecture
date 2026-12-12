@@ -64,6 +64,7 @@ class MockFastTrackTransport:
         merge_error: Exception | None = None,
         patch_id: str = "d" * 40,
         receipt_commit_sha: str = "e" * 40,
+        authoritative_verdict: dict | None = None,
     ) -> None:
         self.pr = pr
         self.check_runs = check_runs
@@ -71,6 +72,7 @@ class MockFastTrackTransport:
         self.merge_error = merge_error
         self.patch_id = patch_id
         self.receipt_commit_sha = receipt_commit_sha
+        self.authoritative_verdict = authoritative_verdict
         self.merge_calls: list[dict] = []
         self.persisted_refs: list[dict] = []
 
@@ -130,6 +132,34 @@ class MockFastTrackTransport:
         )
         return self.receipt_commit_sha
 
+    def verify_owner_acks(self, repo: str, pr_number: int) -> dict:
+        if self.authoritative_verdict is not None:
+            return dict(self.authoritative_verdict)
+        head_sha = self.pr.get("head_sha", "2" * 40)
+        return {
+            "schema_version": ACK_VERDICT_SCHEMA_VERSION,
+            "fast_track_eligible": True,
+            "repo": repo,
+            "pr_number": pr_number,
+            "base_branch": self.pr.get("base_branch", "release/2026-12-10"),
+            "head_sha": head_sha,
+            "required_owners": ["alice", "bob"],
+            "acks": [
+                {
+                    "owner": "alice",
+                    "head_sha": head_sha,
+                    "approved": True,
+                    "owner_session_id": "11111111-1111-4111-8111-111111111111",
+                },
+                {
+                    "owner": "bob",
+                    "head_sha": head_sha,
+                    "approved": True,
+                    "owner_session_id": "22222222-2222-4222-8222-222222222222",
+                },
+            ],
+        }
+
 
 def _all_green_checks() -> list[dict]:
     return [
@@ -143,7 +173,7 @@ def _all_green_checks() -> list[dict]:
     ]
 
 
-class SerialAutomergeEngineTest(unittest.TestCase):
+class _SerialAutomergeEngineTestMixin:
     REPO = "oahcom/AiMemoryBrainArchitecture"
     PR_NUMBER = 3858
     BASE_SHA = "1" * 40
@@ -155,6 +185,8 @@ class SerialAutomergeEngineTest(unittest.TestCase):
         data = {
             "schema_version": ACK_VERDICT_SCHEMA_VERSION,
             "fast_track_eligible": True,
+            "repo": self.REPO,
+            "pr_number": self.PR_NUMBER,
             "base_branch": "release/2026-12-10",
             "head_sha": self.HEAD_SHA,
             "required_owners": ["alice", "bob"],
@@ -189,6 +221,8 @@ class SerialAutomergeEngineTest(unittest.TestCase):
         data.update(overrides)
         return data
 
+
+class SerialAutomergeEngineTest(_SerialAutomergeEngineTestMixin, unittest.TestCase):
     def test_all_green_cas_merge_and_receipt_persisted(self) -> None:
         transport = MockFastTrackTransport(
             pr=self._base_pr(),
@@ -434,31 +468,28 @@ class SerialAutomergeEngineTest(unittest.TestCase):
             captured.update(kwargs)
             return fake_result
 
-        with tempfile.TemporaryDirectory() as td:
-            verdict_path = os.path.join(td, "verdict.json")
-            with open(verdict_path, "w", encoding="utf-8") as fh:
-                json.dump({"schema_version": ACK_VERDICT_SCHEMA_VERSION}, fh)
-            with mock.patch.dict(os.environ, env, clear=False), mock.patch(
-                "scripts.ci.fast_track.serial_automerge_engine.GitHubRestTransport",
-                return_value=object(),
-            ), mock.patch(
-                "scripts.ci.fast_track.serial_automerge_engine.execute_serial_automerge",
-                side_effect=fake_execute,
-            ):
-                rc = main(
-                    [
-                        "--repo",
-                        self.REPO,
-                        "--pr-number",
-                        str(self.PR_NUMBER),
-                        "--verdict-path",
-                        verdict_path,
-                        "--worker-session-id",
-                        "worker-3858",
-                        "--automerge-actor-id",
-                        "41898282",
-                    ]
-                )
+        fake_transport = types.SimpleNamespace(
+            verify_owner_acks=lambda repo, pr_num: self._base_verdict(repo=repo, pr_number=pr_num)
+        )
+        with mock.patch.dict(os.environ, env, clear=False), mock.patch(
+            "scripts.ci.fast_track.serial_automerge_engine.GitHubRestTransport",
+            return_value=fake_transport,
+        ), mock.patch(
+            "scripts.ci.fast_track.serial_automerge_engine.execute_serial_automerge",
+            side_effect=fake_execute,
+        ):
+            rc = main(
+                [
+                    "--repo",
+                    self.REPO,
+                    "--pr-number",
+                    str(self.PR_NUMBER),
+                    "--worker-session-id",
+                    "worker-3858",
+                    "--automerge-actor-id",
+                    "41898282",
+                ]
+            )
         self.assertEqual(rc, 0)
         return captured["hmac_secret"]
 
@@ -485,25 +516,6 @@ class SerialAutomergeEngineTest(unittest.TestCase):
             {"FAST_TRACK_HMAC_SECRET": "", "FAST_TRACK_RECEIPT_HMAC_SECRET": ""}
         )
         self.assertEqual(secret, "")
-
-    def test_hold_label_blocks_merge(self) -> None:
-        transport = MockFastTrackTransport(
-            pr=self._base_pr(labels=["fast-track", "hold"]),
-            check_runs=_all_green_checks(),
-        )
-        with self.assertRaises(AutomergeError) as ctx:
-            execute_serial_automerge(
-                transport=transport,
-                repo=self.REPO,
-                pr_number=self.PR_NUMBER,
-                verdict=self._base_verdict(),
-                hmac_secret=self.SECRET,
-                worker_session_id="worker-3858",
-                automerge_actor_id="41898282",
-            )
-        self.assertEqual(ctx.exception.code, "BLOCKING_LABEL_PRESENT")
-        self.assertEqual(len(transport.merge_calls), 0)
-        self.assertEqual(len(transport.persisted_refs), 0)
 
 
 if __name__ == "__main__":

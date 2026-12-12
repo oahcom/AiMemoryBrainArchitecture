@@ -16,11 +16,12 @@ on:
         required: true
         type: string
       verdict_path:
-        description: Path to fast_track_ack_verdict.v1 JSON file
-        required: true
+        description: Optional workspace-relative path to fast_track_ack_verdict.v1 JSON file (always cross-checked against live GitHub API owner-ack verification)
+        required: false
+        default: ""
         type: string
       worker_session_id:
-        description: Worker session identifier
+        description: Non-blank worker session identifier
         required: true
         type: string
 
@@ -39,6 +40,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Set up Python 3.11
         uses: actions/setup-python@v5
@@ -64,10 +67,35 @@ jobs:
           PYTHONPATH: .
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           FAST_TRACK_HMAC_SECRET: ${{ secrets.FAST_TRACK_HMAC_SECRET }}
+          INPUT_REPO: ${{ inputs.repo }}
+          INPUT_PR_NUMBER: ${{ inputs.pr_number }}
+          INPUT_BASE_BRANCH: ${{ inputs.base_branch }}
+          INPUT_VERDICT_PATH: ${{ inputs.verdict_path }}
+          INPUT_WORKER_SESSION_ID: ${{ inputs.worker_session_id }}
+          FAST_TRACK_AUTOMERGE_ACTOR_ID: ${{ vars.FAST_TRACK_AUTOMERGE_ACTOR_ID || '41898282' }}
         run: |
-          python3 -m scripts.ci.fast_track.serial_automerge_engine \
-            --repo "${{ inputs.repo }}" \
-            --pr-number "${{ inputs.pr_number }}" \
-            --verdict-path "${{ inputs.verdict_path }}" \
-            --worker-session-id "${{ inputs.worker_session_id }}" \
-            --automerge-actor-id "${{ vars.FAST_TRACK_AUTOMERGE_ACTOR_ID || '41898282' }}"
+          if [ -z "$(printf '%s' "${INPUT_BASE_BRANCH}" | tr -d '[:space:]')" ]; then
+            echo "::error::base_branch must be a non-blank string"
+            exit 1
+          fi
+          if [ -z "$(printf '%s' "${INPUT_WORKER_SESSION_ID}" | tr -d '[:space:]')" ]; then
+            echo "::error::worker_session_id must be a non-blank string"
+            exit 1
+          fi
+          set -- \
+            --repo "${INPUT_REPO}" \
+            --pr-number "${INPUT_PR_NUMBER}" \
+            --base-branch "${INPUT_BASE_BRANCH}" \
+            --worker-session-id "${INPUT_WORKER_SESSION_ID}" \
+            --automerge-actor-id "${FAST_TRACK_AUTOMERGE_ACTOR_ID}" \
+            --require-live-owner-ack
+          if [ -n "${INPUT_VERDICT_PATH}" ]; then
+            case "${INPUT_VERDICT_PATH}" in
+              /*|*..*|*\\*)
+                echo "::error::verdict_path must be a safe workspace-relative path without traversal"
+                exit 1
+                ;;
+            esac
+            set -- "$@" --verdict-path "${INPUT_VERDICT_PATH}"
+          fi
+          python3 -m scripts.ci.fast_track.serial_automerge_engine "$@"
