@@ -1,0 +1,126 @@
+work_item_id: AID-2027-1226
+title: "Pure-architecture audit ledger for 12 historical REQs and [待实测校准] calibration inventory (Issue #2699)"
+class: DOC
+risk: UNASSESSED
+risk_rationale: >-
+  Pure-architecture governance documentation slice for Issue #2699 targeting
+  release/2026-12-12. Does not modify crates/**, benchmarks/**, *.rs, Cargo.*,
+  scripts/**, .github/**, or 14-ai-development/work-items/INDEX.md. No human
+  Owner risk assessment is recorded.
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: >-
+  Pure-architecture historical REQ audit and [待实测校准] governance ledger for
+  Issue #2699 targeting release/2026-12-12.
+
+date: "2026-12-12"
+repository: oahcom/AiMemoryBrainArchitecture
+pull_request: 4074
+base_branch: release/2026-12-12
+base_commit_sha: a3dffbc7792b001b4d7f2f97be9fbf50d4b1666e
+
+scope:
+  objective: >-
+    Deliver the pure-architecture structured audit ledger for the 12 historical
+    top-level REQs (#262-#266, #345-#351) and the 5-tier inventory of live
+    [待实测校准] placeholders for Issue #2699 without modifying forbidden
+    code or benchmark paths.
+  in_scope:
+    - "13-engineering-decisions/req-2699-historical-audit-and-calibration-ledger.md"
+    - "13-engineering-decisions/req-2699-historical-audit-and-calibration-ledger.en.md"
+    - "13-engineering-decisions/README.md"
+    - "13-engineering-decisions/README.en.md"
+    - "14-ai-development/work-items/AID-2027-1226/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-1226/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-1226/session-evidence.md"
+  out_of_scope:
+    - "Modifying crates/**, benchmarks/**, *.rs, Cargo.*, scripts/**, or .github/**."
+    - "Modifying 14-ai-development/work-items/INDEX.md."
+    - "Running empirical LLM calibration benchmarks prior to #2690 and Owner budget sign-off."
+  acceptance_criteria:
+    - "Structured audit table covers all 12 historical REQs with live state and Owner triage recommendation."
+    - "Live [待实测校准] inventory classifies all 118 occurrences across 24 files under pure-arch governance tiers."
+    - "Repository hygiene, manifest schema, base pointers, placeholders, and pure-arch guard all pass."
+
+evidence:
+  record: "14-ai-development/work-items/AID-2027-1226/session-evidence.md"
+  prompt:
+    - "14-ai-development/work-items/AID-2027-1226/prompt-v1.md"
+  session:
+    - "14-ai-development/work-items/AID-2027-1226/session-evidence.md"
+  implementation: NOT_APPLICABLE
+
+documentation:
+  - path: "13-engineering-decisions/req-2699-historical-audit-and-calibration-ledger.md"
+    relationship: design
+    blob_sha: "93a2d0bfdd6a0b2429da10ed7647a4e0ef8b42d5"
+  - path: "13-engineering-decisions/req-2699-historical-audit-and-calibration-ledger.en.md"
+    relationship: design
+    blob_sha: "470edafdc6c5ca04b0f2b73debfc25ebbcb6d58a"
+  - path: "13-engineering-decisions/README.md"
+    relationship: reference
+    blob_sha: "980f76cc151a35be0d15511b127599961ae25845"
+  - path: "13-engineering-decisions/README.en.md"
+    relationship: reference
+    blob_sha: "0756ef1bd294a74a2888bb73e739eb4c41554da7"
+  - path: "14-ai-development/work-items/AID-2027-1226/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-1226/prompt-v1.md"
+    relationship: reference
+    blob_sha: "3d50fc5bfc9c484e65bf1849cf6628d548ef0598"
+  - path: "14-ai-development/work-items/AID-2027-1226/session-evidence.md"
+    relationship: evidence
+
+implementation:
+  status: NOT_APPLICABLE
+  summary: >-
+    Pure-architecture bilingual governance ledger for Issue #2699 covering the
+    12 historical top-level REQs and 118 live [待实测校准] placeholders.
+  files_changed:
+    - "13-engineering-decisions/req-2699-historical-audit-and-calibration-ledger.md"
+    - "13-engineering-decisions/req-2699-historical-audit-and-calibration-ledger.en.md"
+    - "13-engineering-decisions/README.md"
+    - "13-engineering-decisions/README.en.md"
+  tests:
+    - "python3 scripts/ci/check_repository_hygiene.py --base origin/release/2026-12-12 --head HEAD"
+    - "python3 scripts/ci/check_work_item_manifest_schema.py --tree HEAD --baseline 14-ai-development/reports/work-item-manifest-ac4-baseline.json"
+    - "python3 scripts/ci/check_manifest_base_pointers.py --commit HEAD"
+    - "python3 scripts/ci/check_work_item_placeholders.py"
+
+session_evidence:
+  - role: "Pure-architecture historical REQ audit and calibration ledger for Issue #2699 (AID-2027-1226)."
+    issue_refs:
+      - "#2699"
+    implementing_ai_session: NOT_EXPOSED_BY_PLATFORM
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-1226/prompt-v1.md"
+    executed_prompt_sha256: "17d17b7d9390c21136eb93034827e632d7f4d4646329fc1f7d31ec36280bf398"
+    executed_prompt_bytes: 1063
+    prompt_file_blob_sha: "3d50fc5bfc9c484e65bf1849cf6628d548ef0598"
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-1226/session-evidence.md"
+
+prompt_file: "14-ai-development/work-items/AID-2027-1226/prompt-v1.md"
+prompt_sha256: "17d17b7d9390c21136eb93034827e632d7f4d4646329fc1f7d31ec36280bf398"
+prompt_bytes: 1063
+prompt_file_blob_sha: "3d50fc5bfc9c484e65bf1849cf6628d548ef0598"
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_EXPOSED_BY_PLATFORM
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-1226/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-1226/prompt-v1.md"
+  blocker_reason: "Independent reviews and Owner acceptance are pending."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
