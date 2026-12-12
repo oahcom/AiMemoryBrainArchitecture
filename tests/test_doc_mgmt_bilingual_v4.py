@@ -278,5 +278,23 @@ class SchemaV4AndFailClosedTests(unittest.TestCase):
         self.assertTrue(any(e.startswith("FAIL_CLOSED: DM-13 ") for e in errs13), errs13)
 
 
+    def test_group_pairing_mode_mismatch_fails_closed(self) -> None:
+        root = self.make_root()
+        a = "01-system-architecture/pair.en.md"
+        b = "01-system-architecture/pair.zh-CN.md"
+        self._write(root, a, _doc_block(bc_lines=f'  bilingual_counterpart:\n    pairing_mode: side-by-side\n    zh-CN: "{b}"\n'))
+        self._write(root, b, _doc_block(bc_lines=f'  bilingual_counterpart:\n    source: "{a}"\n'))
+        errs = self._run_dm12(root, (a, b))
+        self.assertTrue(any("pairing_mode" in e and "disagrees" in e for e in errs), errs)
+
+        root2 = self.make_root()
+        c = "01-system-architecture/pair2.en.md"
+        d = "01-system-architecture/pair2.zh-CN.md"
+        self._write(root2, c, _doc_block(bc_lines=f'  bilingual_counterpart:\n    pairing_mode: side-by-side\n    zh-CN: "{d}"\n'))
+        self._write(root2, d, _doc_block(bc_lines='  bilingual_counterpart:\n    pairing_mode: embedded\n'))
+        errs2 = self._run_dm12(root2, (c, d))
+        self.assertTrue(any("pairing_mode" in e and "disagrees" in e for e in errs2), errs2)
+
+
 if __name__ == "__main__":
     unittest.main()

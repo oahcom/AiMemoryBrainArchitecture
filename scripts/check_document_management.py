@@ -66,6 +66,7 @@ from doc_mgmt_archive import (  # noqa: E402
 from doc_mgmt_bilingual_v4 import (  # noqa: E402
     PAIRING_MODES as _PAIRING_MODES,
     validate_bilingual_v4_entry,
+    validate_group_pairing_mode_v4,
     validate_target_prefix_v4,
 )
 from check_bilingual_docs import (  # noqa: E402
@@ -1829,6 +1830,14 @@ def check_scope_and_relations(root: Path, docs: dict[str, dict]) -> list[str]:
                         f"with {target_rel} ({theirs!r})"
                     )
 
+            validate_group_pairing_mode_v4(
+                rel,
+                counterpart,
+                target_rel,
+                other.get("bilingual_counterpart"),
+                errors,
+            )
+
             # Only one carrier of canonical authority; a mirror is a copy.
             if (
                 dig(other, "authority", "canonical_status") == "Canonical"
@@ -1860,6 +1869,14 @@ def check_scope_and_relations(root: Path, docs: dict[str, dict]) -> list[str]:
                 "is not a classified governed document"
             )
             continue
+
+        validate_group_pairing_mode_v4(
+            rel,
+            meta.get("bilingual_counterpart"),
+            source_rel,
+            docs[source_rel].get("bilingual_counterpart"),
+            errors,
+        )
 
         if rel not in listed_by_source[source_rel]:
             errors.append(

@@ -117,3 +117,26 @@ def validate_target_prefix_v4(
             f"DM-12 {rel}: bilingual_counterpart.mirrors entry must "
             f"point under docs/en/ or docs/zh-CN/, got {target_rel}"
         )
+def effective_pairing_mode_v4(counterpart: dict | None) -> str:
+    """Return explicit pairing_mode or legacy default 'mirror' for linked groups."""
+    if not isinstance(counterpart, dict):
+        return "mirror"
+    mode = counterpart.get("pairing_mode")
+    return mode if isinstance(mode, str) and mode else "mirror"
+
+
+def validate_group_pairing_mode_v4(
+    rel: str,
+    counterpart: dict | None,
+    target_rel: str,
+    other_counterpart: dict | None,
+    errors: list[str],
+) -> None:
+    """Ensure every member of a bilingual counterpart group agrees on pairing_mode."""
+    mine = effective_pairing_mode_v4(counterpart)
+    theirs = effective_pairing_mode_v4(other_counterpart)
+    if mine != theirs:
+        errors.append(
+            f"DM-12 {rel}: bilingual_counterpart.pairing_mode {mine!r} "
+            f"disagrees with {target_rel} ({theirs!r})"
+        )
