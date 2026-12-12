@@ -189,6 +189,8 @@ Applied Acknowledgement（应用确认）
 
 Applied 只能证明 Adapter 在约定边界应用了对应版本，不能证明模型一定注意到、理解或遵循这些记忆。
 
+主动预检准入（正交 4×3 `action_risk_class` × `adapter_tier` 矩阵）、零 LLM 的 Stage-0 五类转换节流门禁（`one_shot_retirement`、`rejection_backoff`、`slow_path_band`）、`ATTENTION-COST-001` §2.6 运行时台账及只读 `SufficiencyReport` v2（`#3201` / `COG-20261209-05` / `GATE-AC-02`）由 `05-memory-runtime/preflight-matrix-and-stage0-transition-gate-contract.md` 与 `05-memory-runtime/attention-cost-ledger-and-sufficiency-v2-contract.md` 规范约束；`Irreversible-External` 与 `Policy-Sensitive` 动作在 `Tier-3` 或绕过的 `Tier-2` 上必须 fail-closed 返回 `FAIL_CLOSED_UNSUPPORTED`（`enforcement_guarantee = NONE`）。
+
 ### 5.3 遗忘与撤销
 
 ~~~text

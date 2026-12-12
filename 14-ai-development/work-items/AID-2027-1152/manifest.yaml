@@ -29,12 +29,23 @@ scope:
     - "docs/zh-CN/05-memory-runtime/activation-policy-engine.md"
     - "docs/zh-CN/05-memory-runtime/attention-cost-ledger-and-sufficiency-v2-contract.md"
     - "docs/zh-CN/06-memory-context/context-budget-and-sufficiency.md"
+    - "01-system-architecture/data-flows.md"
+    - "01-system-architecture/component-interactions.md"
+    - "01-system-architecture/system-overview.md"
+    - "05-memory-runtime/preflight-matrix-and-stage0-transition-gate-contract.md"
+    - "docs/en/01-system-architecture/data-flows.md"
+    - "docs/en/01-system-architecture/component-interactions.md"
+    - "docs/en/01-system-architecture/system-overview.md"
+    - "docs/en/05-memory-runtime/preflight-matrix-and-stage0-transition-gate-contract.md"
+    - "docs/zh-CN/01-system-architecture/data-flows.md"
+    - "docs/zh-CN/01-system-architecture/component-interactions.md"
+    - "docs/zh-CN/01-system-architecture/system-overview.md"
+    - "docs/zh-CN/05-memory-runtime/preflight-matrix-and-stage0-transition-gate-contract.md"
     - "14-ai-development/work-items/AID-2027-1152/manifest.yaml"
     - "14-ai-development/work-items/AID-2027-1152/prompt-v1.md"
     - "14-ai-development/work-items/AID-2027-1152/session-evidence.md"
   out_of_scope:
     - "Modifying crates/**, .github/workflows/**, or 14-ai-development/work-items/INDEX.md."
-    - "Editing 01-system-architecture/data-flows.md, component-interactions.md, or system-overview.md while open PRs #3978/#3986/#3991 touch those files."
   acceptance_criteria:
     - "ATTENTION-COST-001.en.md and ATTENTION-COST-001.zh-CN.md §2.6 and collision-free Phase-B cross-doc pointers are bilingual-aligned; all local hygiene, work-item uniqueness, registry, schema, session-identity, bilingual, and document-management checks pass with zero owned errors."
 evidence:
@@ -54,7 +65,7 @@ documentation:
     blob_sha: "0432cec36f9acf87eee87075b3a0d6cbbe77f740"
   - path: "05-memory-runtime/attention-cost-ledger-and-sufficiency-v2-contract.md"
     relationship: normative
-    blob_sha: "ff8ea6f29c1864efbd53a9c7ed2b06540c92df4c"
+    blob_sha: "ac8abf9b4a33dc8acfd8910a602b371fa3bd9c71"
   - path: "06-memory-context/context-budget-and-sufficiency.md"
     relationship: normative
     blob_sha: "97c0f3217b8d6db6242a32030e5f9db0f4d86a5e"
@@ -69,7 +80,7 @@ documentation:
     blob_sha: "684634395f66222ac5c12fed7fa90c917bdcfdbe"
   - path: "docs/en/05-memory-runtime/attention-cost-ledger-and-sufficiency-v2-contract.md"
     relationship: normative
-    blob_sha: "e30feca857b0e356ef676f3b1c34a7cddaf0e9ed"
+    blob_sha: "519876794fa58e68e2f168e3c0b55e02ba8af902"
   - path: "docs/en/06-memory-context/context-budget-and-sufficiency.md"
     relationship: normative
     blob_sha: "4749d6b92c3d9803db3bbe13b68b538f8d09f528"
@@ -78,10 +89,46 @@ documentation:
     blob_sha: "0c4528c5a089849a88c275dcd11cd5298dc475cb"
   - path: "docs/zh-CN/05-memory-runtime/attention-cost-ledger-and-sufficiency-v2-contract.md"
     relationship: normative
-    blob_sha: "0eed1316383de1b84a77ace9e83faa327e57716a"
+    blob_sha: "bc1a4e47d9184b807c2745eaa25763a1e7790242"
   - path: "docs/zh-CN/06-memory-context/context-budget-and-sufficiency.md"
     relationship: normative
     blob_sha: "8b1657d7917d9b8cc28b668676ea797c27f0394a"
+  - path: "01-system-architecture/data-flows.md"
+    relationship: normative
+    blob_sha: "b7c41acf25d25eec11d8994c3de501e4c0a01af0"
+  - path: "01-system-architecture/component-interactions.md"
+    relationship: normative
+    blob_sha: "9dceba249feafa3a5a297fee9652e97fd723d7b5"
+  - path: "01-system-architecture/system-overview.md"
+    relationship: normative
+    blob_sha: "2d5c3923df4865effba7be4552a8d5078f7a9800"
+  - path: "05-memory-runtime/preflight-matrix-and-stage0-transition-gate-contract.md"
+    relationship: normative
+    blob_sha: "be10746f6f3faf6e9532edf4908ce496d6334ca5"
+  - path: "docs/en/01-system-architecture/data-flows.md"
+    relationship: normative
+    blob_sha: "6708c60c4024f324f5061b03e0dece292e43cadb"
+  - path: "docs/en/01-system-architecture/component-interactions.md"
+    relationship: normative
+    blob_sha: "f3518f06f5d0961404a4814c268b7a4be6bbad51"
+  - path: "docs/en/01-system-architecture/system-overview.md"
+    relationship: normative
+    blob_sha: "f58d4c9b7517ab9bf7843f8d0f484472c55ddd71"
+  - path: "docs/en/05-memory-runtime/preflight-matrix-and-stage0-transition-gate-contract.md"
+    relationship: normative
+    blob_sha: "a68b8f78035f5148c7756280104e5400a56f695c"
+  - path: "docs/zh-CN/01-system-architecture/data-flows.md"
+    relationship: normative
+    blob_sha: "59fd170f563caa36b0cbb741b097b8dd9dec6939"
+  - path: "docs/zh-CN/01-system-architecture/component-interactions.md"
+    relationship: normative
+    blob_sha: "409d84422b4378d5c233b018dad9c1f99e65a156"
+  - path: "docs/zh-CN/01-system-architecture/system-overview.md"
+    relationship: normative
+    blob_sha: "8254bd243f68cf2dee7fad09e4a73b8d63d85f46"
+  - path: "docs/zh-CN/05-memory-runtime/preflight-matrix-and-stage0-transition-gate-contract.md"
+    relationship: normative
+    blob_sha: "2c425ec5e479ea968219e6e990cea2fc1bbfb8a3"
   - path: "14-ai-development/work-items/AID-2027-1152/manifest.yaml"
     relationship: evidence
   - path: "14-ai-development/work-items/AID-2027-1152/prompt-v1.md"
@@ -105,6 +152,18 @@ implementation:
     - "docs/zh-CN/05-memory-runtime/activation-policy-engine.md"
     - "docs/zh-CN/05-memory-runtime/attention-cost-ledger-and-sufficiency-v2-contract.md"
     - "docs/zh-CN/06-memory-context/context-budget-and-sufficiency.md"
+    - "01-system-architecture/data-flows.md"
+    - "01-system-architecture/component-interactions.md"
+    - "01-system-architecture/system-overview.md"
+    - "05-memory-runtime/preflight-matrix-and-stage0-transition-gate-contract.md"
+    - "docs/en/01-system-architecture/data-flows.md"
+    - "docs/en/01-system-architecture/component-interactions.md"
+    - "docs/en/01-system-architecture/system-overview.md"
+    - "docs/en/05-memory-runtime/preflight-matrix-and-stage0-transition-gate-contract.md"
+    - "docs/zh-CN/01-system-architecture/data-flows.md"
+    - "docs/zh-CN/01-system-architecture/component-interactions.md"
+    - "docs/zh-CN/01-system-architecture/system-overview.md"
+    - "docs/zh-CN/05-memory-runtime/preflight-matrix-and-stage0-transition-gate-contract.md"
   tests:
     - "TMPDIR=/var/tmp python3 scripts/ci/check_repository_hygiene.py --base origin/release/2026-12-12 --head HEAD"
     - "TMPDIR=/var/tmp python3 scripts/ci/check_work_item_uniqueness.py --base origin/release/2026-12-12 --head HEAD"
