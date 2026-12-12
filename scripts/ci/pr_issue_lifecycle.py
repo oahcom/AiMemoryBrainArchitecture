@@ -158,7 +158,7 @@ class GitHubIssueClient:
     def __init__(self, repository: str, token: str | None = None, api_url: str = "https://api.github.com") -> None:
         if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repository):
             raise ValueError("repository must be owner/name")
-        self.repository, self.token, self.api_url = repository, token, api_url.rstrip("/")
+        self.repository, self.token, self.api_url = repository, (token.strip() or None) if isinstance(token, str) else None, api_url.rstrip("/")
 
     def _request(self, method: str, path: str, payload=None, ignore: tuple[str, ...] = ()):
         data = json.dumps(payload).encode() if payload is not None else None
@@ -281,7 +281,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         if ev_name == "pull_request_target":
             require_same_repo_head(payload, args.repository)
         if args.validate_only:
-            tok = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN") or None
+            tok = (os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN") or "").strip() or None
             ev = event_from_payload(payload, args.stage, args.reason, resolver=GitHubIssueClient(args.repository, token=tok).get_issue if args.repository else None)
             print("PR-Issue validation passed: " + ", ".join(f"#{n}" for n in ev.issue_numbers))
             return 0

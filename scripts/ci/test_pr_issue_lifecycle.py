@@ -64,7 +64,7 @@ class LifecycleTestSuite(unittest.TestCase):
                 cls.assert_called_once_with(REPO, token=tok or None)
 
     def test_client_headers_and_422_label_race(self):
-        for tok, expected_auth in ((None, None), ("test-token", "Bearer test-token")):
+        for tok, expected_auth in ((None, None), ("", None), ("   ", None), ("test-token", "Bearer test-token"), (" test-token ", "Bearer test-token")):
             with mock.patch("scripts.ci.pr_issue_lifecycle.urlreq.urlopen") as u:
                 u.return_value.__enter__.return_value.read.return_value = b'{"state":"open"}'
                 lc.GitHubIssueClient(REPO, token=tok).get_issue(12)
@@ -117,6 +117,9 @@ class LifecycleTestSuite(unittest.TestCase):
         self.assertIs(conc.get("cancel-in-progress"), False)
         self.assertIn("github.event.pull_request.number", str(conc.get("group", "")))
         self.assertIn("inputs.pr_number", str(conc.get("group", "")))
+        val_steps = doc["jobs"]["validate-pr-issue-link"]["steps"]
+        val_step = next(s for s in val_steps if s.get("name") == "Validate PR-Issue linkage with trusted validator")
+        self.assertEqual(val_step.get("env", {}).get("GITHUB_TOKEN"), "${{ secrets.GITHUB_TOKEN }}")
         for repo in ("attacker/fork", None):
             with self.assertRaisesRegex(lc.ValidationError, "head repository must match"):
                 lc.require_same_repo_head({"pull_request": {"head": {"repo": {"full_name": repo} if repo else None}}}, REPO)
