@@ -1,4 +1,4 @@
-work_item_id: AID-2027-1216
+work_item_id: AID-2027-1217
 title: 'ci(architecture): add fail-closed logical component traceability gate (split from #3986, Refs #1181)'
 class: GOV
 risk: UNASSESSED
@@ -11,6 +11,7 @@ acceptance_authority: NOT_ASSIGNED
 attribution: 'Follow-up CI split from PR #3986 (Issue #1181) targeting release/2026-12-12.'
 date: '2026-12-12'
 repository: oahcom/AiMemoryBrainArchitecture
+pull_request: 4048
 base_branch: release/2026-12-12
 base_commit_sha: ecd1f4dfc662e389ddfdcc63393f2d8153d3b1ea
 scope:
@@ -19,9 +20,9 @@ scope:
     - .github/workflows/logical-component-traceability.yml
     - scripts/ci/check_logical_component_traceability.py
     - scripts/ci/test_check_logical_component_traceability.py
-    - 14-ai-development/work-items/AID-2027-1216/manifest.yaml
-    - 14-ai-development/work-items/AID-2027-1216/prompt-v1.md
-    - 14-ai-development/work-items/AID-2027-1216/session-evidence.md
+    - 14-ai-development/work-items/AID-2027-1217/manifest.yaml
+    - 14-ai-development/work-items/AID-2027-1217/prompt-v1.md
+    - 14-ai-development/work-items/AID-2027-1217/session-evidence.md
   out_of_scope:
     - Modifying architecture documentation (covered by PR #3986 / AID-2027-1153).
     - Modifying crates/**, scripts/ci/release_train*.py, or 14-ai-development/work-items/INDEX.md.
@@ -30,27 +31,27 @@ scope:
     - 'Fail-closed logical component traceability check (`scripts/ci/check_logical_component_traceability.py`) and positive/negative unit tests (`scripts/ci/test_check_logical_component_traceability.py`) verify every named internal logical component has an explicit Owner and non-placeholder Input/Output contract (passing once PR #3986 merges).'
     - 'Follow-up PR stays <= 30 files (6 files total), 0 crates/**, and passes check_work_item_claims.py, check_work_item_uniqueness.py, check_document_management.py, and check_repository_hygiene.py.'
 evidence:
-  record: 14-ai-development/work-items/AID-2027-1216/session-evidence.md
-  prompt: 14-ai-development/work-items/AID-2027-1216/prompt-v1.md
-  session: 14-ai-development/work-items/AID-2027-1216/session-evidence.md
+  record: 14-ai-development/work-items/AID-2027-1217/session-evidence.md
+  prompt: 14-ai-development/work-items/AID-2027-1217/prompt-v1.md
+  session: 14-ai-development/work-items/AID-2027-1217/session-evidence.md
   implementation: NOT_APPLICABLE
 documentation:
-  - path: 14-ai-development/work-items/AID-2027-1216/manifest.yaml
+  - path: 14-ai-development/work-items/AID-2027-1217/manifest.yaml
     relationship: evidence
-  - path: 14-ai-development/work-items/AID-2027-1216/prompt-v1.md
+  - path: 14-ai-development/work-items/AID-2027-1217/prompt-v1.md
     relationship: reference
-  - path: 14-ai-development/work-items/AID-2027-1216/session-evidence.md
+  - path: 14-ai-development/work-items/AID-2027-1217/session-evidence.md
     relationship: evidence
 implementation:
   status: IMPLEMENTED
-  summary: 'Moved the 3 logical component traceability workflow/script/test files from PR #3986 into a dedicated 6-file follow-up PR registered under AID-2027-1216 (Refs #1181, depends on #3986).'
+  summary: 'Moved the 3 logical component traceability workflow/script/test files from PR #3986 into a dedicated 6-file follow-up PR registered under AID-2027-1217 (Refs #1181, depends on #3986).'
   files_changed:
     - .github/workflows/logical-component-traceability.yml
     - scripts/ci/check_logical_component_traceability.py
     - scripts/ci/test_check_logical_component_traceability.py
-    - 14-ai-development/work-items/AID-2027-1216/manifest.yaml
-    - 14-ai-development/work-items/AID-2027-1216/prompt-v1.md
-    - 14-ai-development/work-items/AID-2027-1216/session-evidence.md
+    - 14-ai-development/work-items/AID-2027-1217/manifest.yaml
+    - 14-ai-development/work-items/AID-2027-1217/prompt-v1.md
+    - 14-ai-development/work-items/AID-2027-1217/session-evidence.md
   tests:
     - python3 scripts/ci/check_repository_hygiene.py --base ecd1f4dfc662e389ddfdcc63393f2d8153d3b1ea --head HEAD
     - python3 scripts/check_document_management.py --require-changed ecd1f4dfc662e389ddfdcc63393f2d8153d3b1ea
@@ -58,20 +59,20 @@ implementation:
     - python3 scripts/ci/check_manifest_base_pointers.py --commit HEAD
     - python3 -m unittest -v scripts/ci/test_check_logical_component_traceability.py
 session_evidence:
-  - role: 'Worker session splitting 3 logical component traceability CI files from PR #3986 into AID-2027-1216.'
+  - role: 'Worker session splitting 3 logical component traceability CI files from PR #3986 into AID-2027-1217.'
     issue_refs:
       - "#1181"
     implementing_ai_session: NOT_AVAILABLE
-    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-1216/prompt-v1.md
-    executed_prompt_sha256: d1bd2edfa57f86aef425709173711a04a3975a9280e2fe677d4aa6f49d1104c3
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-1217/prompt-v1.md
+    executed_prompt_sha256: e810fef2042a0504022088c9ef9ffbe51f05cabdf7b024aae8afceb45fd43d8d
     executed_prompt_bytes: 940
     executed_prompt_provenance: VERIFIED
     session_reference_status: NOT_RECORDED
-    session_evidence_ref: 14-ai-development/work-items/AID-2027-1216/session-evidence.md
-prompt_file: 14-ai-development/work-items/AID-2027-1216/prompt-v1.md
-prompt_sha256: d1bd2edfa57f86aef425709173711a04a3975a9280e2fe677d4aa6f49d1104c3
+    session_evidence_ref: 14-ai-development/work-items/AID-2027-1217/session-evidence.md
+prompt_file: 14-ai-development/work-items/AID-2027-1217/prompt-v1.md
+prompt_sha256: e810fef2042a0504022088c9ef9ffbe51f05cabdf7b024aae8afceb45fd43d8d
 prompt_bytes: 940
-prompt_file_blob_sha: e4b961bf90de745e5459ea348378b7418a5ff640
+prompt_file_blob_sha: b530f69bdca292c71f841e7c9d0903f6bf941596
 prompt_file_commit_sha: null
 prompt_commit_trace_initial_registration: true
 prompt_status: EXECUTED
@@ -82,8 +83,8 @@ review:
   implementation_identity: NOT_AVAILABLE
   reviewer_identity: NOT_ASSIGNED
   evidence_refs:
-    - 14-ai-development/work-items/AID-2027-1216/session-evidence.md
-    - 14-ai-development/work-items/AID-2027-1216/prompt-v1.md
+    - 14-ai-development/work-items/AID-2027-1217/session-evidence.md
+    - 14-ai-development/work-items/AID-2027-1217/prompt-v1.md
   blocker_reason: Independent cold-start reviews and Owner acceptance are not claimed by this Work Item.
   exception_ref: null
   reviewed_base_sha: null
