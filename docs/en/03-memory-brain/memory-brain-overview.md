@@ -5,7 +5,7 @@ document_metadata:
   steward: "user-authorized operator (delegated by account owner)"
   lifecycle:
     approval:
-      decision_status: Approved
+      decision_status: Under-Review
       approver: "Architecture Governance"
       decision_date: "2026-12-01"
       approved_version:
@@ -52,7 +52,7 @@ document_metadata:
 - Document ID: D-MEMORY-BRAIN-001
 - Version: 1.0
 - Source branch: session-d-memory-brain-2026-11-16
-- Source revision: bf2448395090e0d6fe6c96c95c3dfe64dbeddc06
+- Source revision: 468d84739544ac236c8d362d0f344a5525993268
 - Historical source blob: `b4ed712ac0626ab127cccfd205c50a9013df01fb` retained; the current root normative source is `03-memory-brain/memory-brain-overview.md` in the current main tree.
 - Source branch head audited: 6b654d5cffaeb71b01f2b0750daa0abc14eb64b3
 - Source: [03-memory-brain/memory-brain-overview.md](../../../03-memory-brain/memory-brain-overview.md) exists in the current main tree as the root normative source; this document is its bilingual mirror.
