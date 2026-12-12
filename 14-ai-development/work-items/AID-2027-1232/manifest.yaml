@@ -20,7 +20,7 @@ date: "2026-12-12"
 repository: oahcom/AiMemoryBrainArchitecture
 pull_request: 4071
 base_branch: release/2026-12-13
-base_commit_sha: "a3dffbc7792b001b4d7f2f97be9fbf50d4b1666e"
+base_commit_sha: "a5d24031a949e6e15f5139fbc1ab0b4ee9fe3838"
 branch: ci/compress-workflows-wave1
 scope:
   objective: >-
