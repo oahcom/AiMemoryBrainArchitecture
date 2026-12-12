@@ -61,6 +61,8 @@ on:
     types: [checks_requested]
   push:
     branches: [main, "release/*", "release-staging/*"]
+  schedule:
+    - cron: "37 3 * * *"
   workflow_dispatch:
 
 permissions:
@@ -68,35 +70,58 @@ permissions:
   issues: read
 
 jobs:
-  module-doc-map:
-    name: Module documentation map (hard gate)
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-
-      - name: Run module documentation map self-tests
-        run: python3 scripts/ci/check_module_doc_map.py --self-test
-
-      - name: Validate module documentation map
-        run: python3 scripts/ci/check_module_doc_map.py
-
   conformance:
     name: BMCP conformance suite (hard gate)
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Detect BMCP protocol relevant changes (Fail-Closed)
+        id: bmcp-scope
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT_NAME" != "pull_request" ]; then
+            echo "run_bmcp=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [ -z "$PR_BASE_SHA" ] || [ -z "$PR_HEAD_SHA" ]; then
+            echo "run_bmcp=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if ! CHANGED=$(git diff --no-renames --name-only "${PR_BASE_SHA}...${PR_HEAD_SHA}"); then
+            echo "run_bmcp=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [ -z "$CHANGED" ]; then
+            echo "run_bmcp=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          set +e
+          grep -E '(^08-bmcp-protocol/|^docs/|^scripts/ci/.*(protocol|version_release)|^\.github/workflows/gates\.yml$)' <<< "$CHANGED" >/dev/null
+          GREP_RC=$?
+          set -e
+          if [ "$GREP_RC" -eq 0 ]; then
+            echo "run_bmcp=true" >> "$GITHUB_OUTPUT"
+          elif [ "$GREP_RC" -eq 1 ]; then
+            echo "run_bmcp=false" >> "$GITHUB_OUTPUT"
+            echo "BMCP protocol inputs unchanged on PR; skipping venv/Node 22 and conformance suite. Full conformance suite still runs unconditionally on push and merge_group." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "run_bmcp=true" >> "$GITHUB_OUTPUT"
+          fi
 
       # The GitHub-hosted runner is ephemeral. Install the pinned dependencies
       # into a job-local venv so the suite does not depend on image-global state.
       - name: Prepare pinned Python dependencies
+        if: steps.bmcp-scope.outputs.run_bmcp == 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -114,9 +139,11 @@ jobs:
       # Pin the Node major version and install the lockfile-defined package set
       # in this clean job environment; do not depend on a warm node_modules tree.
       - uses: actions/setup-node@v4
+        if: steps.bmcp-scope.outputs.run_bmcp == 'true'
         with:
           node-version: 22
       - name: Install conformance Node dependencies
+        if: steps.bmcp-scope.outputs.run_bmcp == 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -134,6 +161,7 @@ jobs:
       # suite below already checks out, so it runs here: one job, one
       # context, same predicate, one less runner.
       - name: Check protocol index against schema message types
+        if: steps.bmcp-scope.outputs.run_bmcp == 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -141,7 +169,7 @@ jobs:
           python3 08-bmcp-protocol/scripts/check_protocol_index.py
 
       - name: Check version release policy and self-tests
-        if: always()
+        if: always() && steps.bmcp-scope.outputs.run_bmcp == 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -152,121 +180,17 @@ jobs:
       # (585 tests, 27 skipped, 0 failures). Verified before wiring it as a hard
       # gate; if it were not green it would have been a ratchet instead.
       - name: Run the full conformance suite
-        if: always()
+        if: always() && steps.bmcp-scope.outputs.run_bmcp == 'true'
         shell: bash
         run: |
           set -euo pipefail
           python3 -m unittest discover -s 08-bmcp-protocol/tests/conformance
           python3 -m unittest 08-bmcp-protocol/tests/test_version_release_policy.py
 
-  schema-nonempty:
-    name: Schema non-empty audit (hard gate)
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          # merge_group: github.sha is the queue candidate head; pull_request:
-          # the PR head. Never the base.
-          ref: ${{ github.event.merge_group.head_sha || github.event.pull_request.head.sha || github.sha }}
-
-      # HARD GATE, not a ratchet. GAP-09 is closed: `6897e53c` registered all
-      # 5599 constraints across the 32 schemas, and this audit now exits 0 on
-      # main. A green gate must be hard -- keeping the ratchet would let the
-      # baseline file sit there as a standing exemption, which is precisely the
-      # failure mode GAP-10 records. The baseline file was deleted in the same
-      # change as this step.
-      #
-      # Any single unregistered or stale constraint fails the run. The audit
-      # prints one offending constraint per line on stdout and exits 1.
-      - name: Run the schema non-empty audit
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 08-bmcp-protocol/schemas/test_nonempty_audit.py
-      - name: Enforce REQ-01 assessment signature attachment (required gate)
-        run: python3 scripts/ci/check_req_assessment_signatures.py
-      - name: Test REQ-01 assessment signature checker
-        run: python3 -m unittest scripts.ci.test_check_req_assessment_signatures
-      - name: Mutation check — deleting a signature field must fail the gate
-        shell: bash
-        run: |
-          set -uo pipefail
-          set +e
-          root="$(mktemp -d)"
-          mkdir -p "$root/reviews/architecture" "$root/reviews/complexity"
-          cp reviews/architecture/SYS-RISK-001.*.md "$root/reviews/architecture/"
-          cp reviews/complexity/architecture-complexity-assessment.*.md "$root/reviews/complexity/"
-          python3 scripts/ci/check_req_assessment_signatures.py --root "$root"
-          baseline_exit=$?
-          echo "baseline_exit=$baseline_exit"
-          if [ "$baseline_exit" -ne 0 ]; then exit 1; fi
-          for f in reviews/architecture/SYS-RISK-001.en.md reviews/architecture/SYS-RISK-001.zh-CN.md \
-                   reviews/complexity/architecture-complexity-assessment.en.md \
-                   reviews/complexity/architecture-complexity-assessment.zh-CN.md; do
-            for field in assessor assessed_version evidence_baseline; do
-              rm -rf "$root"
-              mkdir -p "$root/reviews/architecture" "$root/reviews/complexity"
-              cp reviews/architecture/SYS-RISK-001.*.md "$root/reviews/architecture/"
-              cp reviews/complexity/architecture-complexity-assessment.*.md "$root/reviews/complexity/"
-              grep -v "^- $field:" "$root/$f" > "$root/$f.tmp" && mv "$root/$f.tmp" "$root/$f"
-              python3 scripts/ci/check_req_assessment_signatures.py --root "$root" >/dev/null 2>&1
-              code=$?
-              echo "mutation file=$f field=$field exit=$code"
-              if [ "$code" -eq 0 ]; then echo "MUTATION SURVIVED: $f / $field"; exit 1; fi
-            done
-          done
-          echo "MUTATION OK: 12 of 12 deletions rejected"
-
-  bilingual:
-    name: Bilingual docs coverage (ratchet)
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v4
-      # A wrapped gate that crashes with an empty baseline used to be reported
-      # as PASS. This runs the wrapper's own tests, including that shape.
-      - name: Self-check the ratchet wrapper
-        run: python3 scripts/ci/test_gate_ratchet.py
-      # GOV-DOC-001 full scan: 71 normative paths lack an en/zh-CN counterpart.
-      # 71 is the entry count of scripts/ci/baselines/bilingual-docs.txt, the
-      # baseline handed to the ratchet below; scripts/ci/test_gate_ratchet.py
-      # asserts the comment and that file agree, so change both together.
-      # Red on main, so ratchet rather than gate.
-      - name: Ratchet the GOV-DOC-001 full scan
-        env:
-          GITHUB_EVENT_NAME: ${{ github.event_name }}
-          BASELINE_REF: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          ZERO_SHA="0000000000000000000000000000000000000000"
-          if [ "$GITHUB_EVENT_NAME" = "push" ] && [ "$BASELINE_REF" = "$ZERO_SHA" ]; then
-            if [ "$(git rev-parse --is-shallow-repository)" = "true" ]; then
-              git fetch --no-tags --unshallow origin
-            fi
-            git rev-parse --verify origin/main >/dev/null 2>&1 || git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
-            BASELINE_REF="$(git merge-base HEAD origin/main)" || {
-              echo "::error::INCOMPLETE: failed to resolve authoritative merge-base against origin/main for all-zero push before SHA" >&2
-              exit 2
-            }
-          fi
-          test -n "$BASELINE_REF" || {
-            echo "INCOMPLETE: event has no authoritative base commit"
-            exit 2
-          }
-          if ! git cat-file -e "${BASELINE_REF}^{commit}" 2>/dev/null; then
-            git fetch --no-tags origin "$BASELINE_REF"
-          fi
-          python3 scripts/ci/gate_ratchet.py \
-            --baseline-id bilingual-docs \
-            --baseline scripts/ci/baselines/bilingual-docs.txt \
-            --baseline-ref "$BASELINE_REF" \
-            --format paths \
-            --command "python3 scripts/check_bilingual_docs_full.py"
 
   work-item-manifest-schema:
     name: Work Item manifest schema (read-only baseline)
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -319,22 +243,129 @@ jobs:
   # change the answer. An empty registry is a legal PASS during the migration --
   # the per-check NOT_APPLICABLE event records which check had nothing to read,
   # and a record that is present but malformed still fails.
-  work-item-registry:
-    name: Work Item registry validator (hard gate)
+
+  governance-gates:
+    name: Governance gates (consolidated)
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout repository with full history
+        uses: actions/checkout@v4
         with:
-          # A prompt pin is verified against the commit each record declares, so
-          # the history has to be present, not only the tip.
           fetch-depth: 0
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
-      - uses: actions/setup-python@v5
+          ref: ${{ github.event.merge_group.head_sha || github.event.pull_request.head.sha || github.sha }}
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
         with:
           python-version: "3.13"
-      - name: Install the pinned parsers
-        run: python -m pip install --quiet --disable-pip-version-check PyYAML==6.0.2 "jsonschema>=4.23,<5"
+
+      - name: Install pinned Python dependencies
+        run: python -m pip install --quiet --disable-pip-version-check PyYAML==6.0.2 "jsonschema>=4.23,<5" pytest==8.3.5
+
+      # --- Module documentation map (hard gate) ---
+      - name: Run module documentation map self-tests
+        run: python3 scripts/ci/check_module_doc_map.py --self-test
+
+      - name: Validate module documentation map
+        run: python3 scripts/ci/check_module_doc_map.py
+
+
+      # --- Schema non-empty audit (hard gate) ---
+      # HARD GATE, not a ratchet. GAP-09 is closed: `6897e53c` registered all
+      # 5599 constraints across the 32 schemas, and this audit now exits 0 on
+      # main. A green gate must be hard -- keeping the ratchet would let the
+      # baseline file sit there as a standing exemption, which is precisely the
+      # failure mode GAP-10 records. The baseline file was deleted in the same
+      # change as this step.
+      #
+      # Any single unregistered or stale constraint fails the run. The audit
+      # prints one offending constraint per line on stdout and exits 1.
+      - name: Run the schema non-empty audit
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 08-bmcp-protocol/schemas/test_nonempty_audit.py
+      - name: Enforce REQ-01 assessment signature attachment (required gate)
+        run: python3 scripts/ci/check_req_assessment_signatures.py
+      - name: Test REQ-01 assessment signature checker
+        run: python3 -m unittest scripts.ci.test_check_req_assessment_signatures
+      - name: Mutation check — deleting a signature field must fail the gate
+        shell: bash
+        run: |
+          set -uo pipefail
+          set +e
+          root="$(mktemp -d)"
+          mkdir -p "$root/reviews/architecture" "$root/reviews/complexity"
+          cp reviews/architecture/SYS-RISK-001.*.md "$root/reviews/architecture/"
+          cp reviews/complexity/architecture-complexity-assessment.*.md "$root/reviews/complexity/"
+          python3 scripts/ci/check_req_assessment_signatures.py --root "$root"
+          baseline_exit=$?
+          echo "baseline_exit=$baseline_exit"
+          if [ "$baseline_exit" -ne 0 ]; then exit 1; fi
+          for f in reviews/architecture/SYS-RISK-001.en.md reviews/architecture/SYS-RISK-001.zh-CN.md \
+                   reviews/complexity/architecture-complexity-assessment.en.md \
+                   reviews/complexity/architecture-complexity-assessment.zh-CN.md; do
+            for field in assessor assessed_version evidence_baseline; do
+              rm -rf "$root"
+              mkdir -p "$root/reviews/architecture" "$root/reviews/complexity"
+              cp reviews/architecture/SYS-RISK-001.*.md "$root/reviews/architecture/"
+              cp reviews/complexity/architecture-complexity-assessment.*.md "$root/reviews/complexity/"
+              grep -v "^- $field:" "$root/$f" > "$root/$f.tmp" && mv "$root/$f.tmp" "$root/$f"
+              python3 scripts/ci/check_req_assessment_signatures.py --root "$root" >/dev/null 2>&1
+              code=$?
+              echo "mutation file=$f field=$field exit=$code"
+              if [ "$code" -eq 0 ]; then echo "MUTATION SURVIVED: $f / $field"; exit 1; fi
+            done
+          done
+          echo "MUTATION OK: 12 of 12 deletions rejected"
+
+
+      # --- Bilingual docs coverage (ratchet) ---
+      # A wrapped gate that crashes with an empty baseline used to be reported
+      # as PASS. This runs the wrapper's own tests, including that shape.
+      - name: Self-check the ratchet wrapper
+        run: python3 scripts/ci/test_gate_ratchet.py
+      # GOV-DOC-001 full scan: 71 normative paths lack an en/zh-CN counterpart.
+      # 71 is the entry count of scripts/ci/baselines/bilingual-docs.txt, the
+      # baseline handed to the ratchet below; scripts/ci/test_gate_ratchet.py
+      # asserts the comment and that file agree, so change both together.
+      # Red on main, so ratchet rather than gate.
+      - name: Ratchet the GOV-DOC-001 full scan
+        env:
+          GITHUB_EVENT_NAME: ${{ github.event_name }}
+          BASELINE_REF: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          ZERO_SHA="0000000000000000000000000000000000000000"
+          if [ "$GITHUB_EVENT_NAME" = "push" ] && [ "$BASELINE_REF" = "$ZERO_SHA" ]; then
+            if [ "$(git rev-parse --is-shallow-repository)" = "true" ]; then
+              git fetch --no-tags --unshallow origin
+            fi
+            git rev-parse --verify origin/main >/dev/null 2>&1 || git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
+            BASELINE_REF="$(git merge-base HEAD origin/main)" || {
+              echo "::error::INCOMPLETE: failed to resolve authoritative merge-base against origin/main for all-zero push before SHA" >&2
+              exit 2
+            }
+          fi
+          test -n "$BASELINE_REF" || {
+            echo "INCOMPLETE: event has no authoritative base commit"
+            exit 2
+          }
+          if ! git cat-file -e "${BASELINE_REF}^{commit}" 2>/dev/null; then
+            git fetch --no-tags origin "$BASELINE_REF"
+          fi
+          python3 scripts/ci/gate_ratchet.py \
+            --baseline-id bilingual-docs \
+            --baseline scripts/ci/baselines/bilingual-docs.txt \
+            --baseline-ref "$BASELINE_REF" \
+            --format paths \
+            --command "python3 scripts/check_bilingual_docs_full.py"
+
+
+      # --- Work Item registry validator (hard gate) ---
       - name: Self-check the registry validator
         run: python -m unittest scripts.ci.test_check_work_item_registry -v
       - name: Validate the registry in the candidate tree
@@ -348,20 +379,42 @@ jobs:
       - name: Smoke the work-item ID availability preflight on an unclaimed ID
         run: python scripts/ci/check_work_item_id_available.py --work-item-id AID-9999-999 --repository oahcom/AiMemoryBrainArchitecture --json
 
+
+      # --- Fence/Cursor single-issuer & Single-UOW gates ---
+      - name: Fence/Cursor gate self-test
+        run: python3 scripts/ci/check_fence_issuer.py --self-test
+
+      - name: Fence/Cursor single-issuer check
+        run: python3 scripts/ci/check_fence_issuer.py
+      - run: |
+          python -m pytest -q scripts/ci/test_check_fence_issuer.py
+
+      - name: Single-UOW self-test
+        run: python3 scripts/ci/check_single_uow.py --self-test
+
+      - name: Single-UOW gate
+        run: python3 scripts/ci/check_single_uow.py
+
   prompt-commit-trace:
     name: Prompt-to-commit trace (ratchet)
+    if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout repository with full history
+        uses: actions/checkout@v4
         with:
           fetch-depth: 0
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
-      - uses: actions/setup-python@v5
+          ref: ${{ github.sha }}
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
         with:
           python-version: "3.13"
-      - name: Install pinned YAML parser
-        run: python -m pip install PyYAML==6.0.2
+
+      - name: Install pinned Python dependencies
+        run: python -m pip install --quiet --disable-pip-version-check PyYAML==6.0.2
+
       - name: Resolve authoritative comparison base
         shell: bash
         env:
@@ -419,7 +472,7 @@ jobs:
               BASE_SHA="$MERGE_GROUP_BASE_SHA"
               ;;
 
-            workflow_dispatch)
+            workflow_dispatch|schedule)
               git fetch --no-tags origin main
               BASE_SHA="$(git merge-base "$HEAD_SHA" FETCH_HEAD)"
               ;;
@@ -598,31 +651,3 @@ jobs:
             exit 1
           }
           python scripts/ci/check_prompt_commit_trace.py --commit "$HEAD_SHA" --base "$BASE_SHA" --baseline 14-ai-development/work-items/AID-2026-291/baseline.json --base-snapshot "$RUNNER_TEMP/main-baseline.json"
-
-  fence-issuer:
-    name: Fence/Cursor single-issuer gate (advisory)
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-
-      - name: Fence/Cursor gate self-test
-        run: python3 scripts/ci/check_fence_issuer.py --self-test
-
-      - name: Fence/Cursor single-issuer check
-        run: python3 scripts/ci/check_fence_issuer.py
-      - run: |
-          python -m pip install pytest==8.3.5
-          python -m pytest -q scripts/ci/test_check_fence_issuer.py
-
-      - name: Single-UOW self-test
-        run: python3 scripts/ci/check_single_uow.py --self-test
-
-      - name: Single-UOW gate
-        run: python3 scripts/ci/check_single_uow.py

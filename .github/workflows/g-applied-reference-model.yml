@@ -7,6 +7,9 @@ concurrency:
 on:
   push:
     branches: [main]
+    paths:
+      - "06-memory-context/reference-model/**"
+      - ".github/workflows/g-applied-reference-model.yml"
   workflow_dispatch:
 permissions:
   contents: read

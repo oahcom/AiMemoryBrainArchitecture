@@ -1513,7 +1513,7 @@ class AClaimBranchAuthorisationTests(unittest.TestCase):
         )
 
 class AClaimBranchWorkflowTests(unittest.TestCase):
-    """Both uniqueness workflow jobs pass head-ref identity for PR candidates."""
+    """Consolidated document-management workflow passes head-ref identity for PR candidates."""
 
     def test_both_jobs_pass_head_ref_for_pr_and_merge_group(self):
         workflow = WORKFLOW.read_text(encoding="utf-8")
@@ -1527,79 +1527,57 @@ class AClaimBranchWorkflowTests(unittest.TestCase):
             workflow,
         )
 
-        # document-management and work-item-uniqueness each invoke the
-        # checker once for pull_request and once for merge_group.
+        # Consolidated document-management job invokes the checker once for
+        # pull_request and once for merge_group.
         self.assertEqual(
             workflow.count('--pull-request-head-ref "$PR_HEAD_REF"'),
-            2,
+            1,
         )
         self.assertEqual(
             workflow.count('--pull-request-head-ref "$BRANCH"'),
-            2,
+            1,
         )
         self.assertEqual(
             workflow.count("--pull-request-head-ref"),
-            4,
+            2,
         )
 
-        # Both required-context jobs independently validate and resolve
-        # the PR context before their business steps.
+        # The required-context job validates and resolves PR context before
+        # running its business steps.
         self.assertEqual(
             workflow.count("python3 scripts/ci/pr_context.py --github-env"),
-            2,
+            1,
         )
         self.assertEqual(
             workflow.count("Self-check PR context resolution"),
-            2,
+            1,
         )
 
-        # The helper must forward optional arguments to the checker.
-        self.assertIn(
-            '"$@"',
-            workflow,
+    def test_push_paths_do_not_pass_head_ref(self):
+        workflow = WORKFLOW.read_text(encoding="utf-8")
+
+        if_dispatches = workflow.split(
+            'if [ "$EVENT_NAME" = "pull_request" ]; then'
+        )[1:]
+        self.assertEqual(len(if_dispatches), 1)
+
+        if_dispatch = if_dispatches[0]
+        push_branch = if_dispatch.split(
+            'elif [ "$EVENT_NAME" = "push" ]; then',
+            1,
         )
+        self.assertEqual(len(push_branch), 2)
 
-def test_push_paths_do_not_pass_head_ref(self):
-    workflow = WORKFLOW.read_text(encoding="utf-8")
+        push_block = push_branch[1].split(
+            'elif [ "$EVENT_NAME" =',
+            1,
+        )[0]
 
-    # Job 1: work-item-uniqueness uses a shell case statement.
-    case_dispatches = workflow.split('case "$EVENT_NAME" in')[1:]
-    self.assertEqual(len(case_dispatches), 1)
-
-    case_push = case_dispatches[0].split("            push)", 1)
-    self.assertEqual(len(case_push), 2)
-    case_push_block = case_push[1].split("            *)", 1)[0]
-
-    self.assertNotIn(
-        "--pull-request-head-ref",
-        case_push_block,
-        "work-item-uniqueness push path must not pass --pull-request-head-ref",
-    )
-
-    # Job 2: document-management uses an if/elif event dispatch chain.
-    if_dispatches = workflow.split(
-        'if [ "$EVENT_NAME" = "pull_request" ]; then'
-    )[1:]
-    self.assertEqual(len(if_dispatches), 1)
-
-    if_dispatch = if_dispatches[0]
-    push_branch = if_dispatch.split(
-        'elif [ "$EVENT_NAME" = "push" ]; then',
-        1,
-    )
-    self.assertEqual(len(push_branch), 2)
-
-    # Stop at the next event branch or the end of this dispatch block.
-    push_block = push_branch[1].split(
-        'elif [ "$EVENT_NAME" =',
-        1,
-    )[0]
-
-    self.assertNotIn(
-        "--pull-request-head-ref",
-        push_block,
-        "document-management push path must not pass --pull-request-head-ref",
-    )
+        self.assertNotIn(
+            "--pull-request-head-ref",
+            push_block,
+            "document-management push path must not pass --pull-request-head-ref",
+        )
 
 
 class BProjectionOwnershipTests(unittest.TestCase):

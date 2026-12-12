@@ -7,6 +7,14 @@ concurrency:
 on:
   push:
     branches: [main]
+    paths:
+      - "**/*.md"
+      - "14-ai-development/work-items/**/manifest.yaml"
+      - "scripts/check_document_management.py"
+      - "scripts/ci/check_owner_governance_traceability.py"
+      - "scripts/ci/baselines/owner-governance-traceability.txt"
+      - "tests/session_evidence/test_check_owner_governance_traceability.py"
+      - ".github/workflows/owner-governance-traceability.yml"
   workflow_dispatch:
 permissions:
   contents: read

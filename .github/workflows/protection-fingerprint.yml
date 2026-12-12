@@ -8,6 +8,14 @@ on:
   push:
     branches:
       - main
+    paths:
+      - "scripts/ci/check_protection_fingerprint.py"
+      - "scripts/ci/test_check_protection_fingerprint.py"
+      - "scripts/ci/aimba_fingerprint_v1.py"
+      - "scripts/ci/test_aimba_fingerprint_v1.py"
+      - "scripts/ci/baselines/protection-fingerprint.json"
+      - "scripts/ci/config/main-required-contexts.json"
+      - ".github/workflows/protection-fingerprint.yml"
   schedule:
     - cron: "0 3 * * *"
   workflow_dispatch:
