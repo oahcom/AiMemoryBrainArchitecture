@@ -48,9 +48,9 @@ document_metadata:
 ## Work item
 
 - **Work Item ID:** `AID-2027-1206`
-- **Issue:** `#3947` (deferred 3-file `08-bmcp-protocol` follow-up from PR `#3950`)
+- **Issue:** `#3947` (deferred `08-bmcp-protocol` follow-up from PR `#3950`)
 - **Pull Request:** `#4044`
-- **Base Branch / SHA:** `release/2026-12-12` (`1a7a3e4ce6cc67b3869b13762d030aa475a7d761`)
+- **Base Branch / SHA:** `release/2026-12-12` (`d3e905a7ae05f081f820192fbeb14b87ca3b11b0`)
 - **Source Branch:** `docs/issue-3947-bmcp-fence-cursor-4tuple`
 - **Claim Ref:** `refs/heads/aid-claims/AID-2027-1206` (`1c9af347f68d40da8903123b18a8637ad763a559`)
 - **Date:** `2026-12-12`
@@ -69,8 +69,8 @@ Captured verbatim in `14-ai-development/work-items/AID-2027-1206/prompt-v1.md` (
 
 ## AI-visible output
 
-1. Aligned `ForgetFenceCursor` from 3-tuple `(forget_operation_id, fence_generation, target_set_digest)` to canonical 4-tuple `(fence_scope_key, forget_operation_id, fence_generation, target_set_digest)` across the 3 deferred `08-bmcp-protocol` H-RJ-HW-01 contract files (4 occurrences total):
+1. Aligned `ForgetFenceCursor` from 3-tuple `(forget_operation_id, fence_generation, target_set_digest)` to canonical 4-tuple `(fence_scope_key, forget_operation_id, fence_generation, target_set_digest)` across the active `08-bmcp-protocol` H-RJ-HW-01 bilingual contract pair:
    - `08-bmcp-protocol/h-rj-hw-01-typed-watermark-and-fence-binding-contract.md` (blob `f0f47d4d0b2a356a8a1a4b565ff61f64e88946ca`)
    - `08-bmcp-protocol/h-rj-hw-01-typed-watermark-and-fence-binding-contract.zh-CN.md` (blob `75a643659240dd6b3c02b17c053758d849da7814`, `源版本` updated to `f0f47d4d0b2a356a8a1a4b565ff61f64e88946ca`)
-   - `08-bmcp-protocol/phase-3.8-h-rj-hw-01-typed-watermark-and-fence-binding-contract.md` (blob `7821956dc29105ad1250b992a11b7ec3cae2b558`)
+   - Note: `08-bmcp-protocol/phase-3.8-h-rj-hw-01-typed-watermark-and-fence-binding-contract.md` (2,826L) is a frozen DM-14 `historical-archive` document preserved verbatim in-place (superseded by the active bilingual pair above).
 2. Registered Work Item bundle `14-ai-development/work-items/AID-2027-1206/manifest.yaml`, `14-ai-development/work-items/AID-2027-1206/prompt-v1.md`, and `14-ai-development/work-items/AID-2027-1206/session-evidence.md`, bound to PR `#4044` via `refs/heads/aid-claims/AID-2027-1206`.

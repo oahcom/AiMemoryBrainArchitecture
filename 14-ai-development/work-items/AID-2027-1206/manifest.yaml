@@ -3,11 +3,12 @@ title: "Align ForgetFenceCursor 4-tuple across deferred 08-bmcp-protocol H-RJ-HW
 class: DOC
 risk: UNASSESSED
 risk_rationale: >-
-  Aligns the 4 remaining 3-tuple ForgetFenceCursor occurrences in 3 deferred
-  08-bmcp-protocol H-RJ-HW-01 contract files to the canonical 4-tuple
+  Aligns the remaining 3-tuple ForgetFenceCursor occurrences in the active
+  08-bmcp-protocol H-RJ-HW-01 bilingual contract pair to the canonical 4-tuple
   (fence_scope_key, forget_operation_id, fence_generation, target_set_digest)
-  and updates the zh-CN Source revision pointer. Documentation-only change;
-  does not touch crates/**, schemas, or CI gate scripts.
+  and updates the zh-CN Source revision pointer while preserving the frozen
+  DM-14 historical-archive phase-3.8 file verbatim in-place. Documentation-only
+  change; does not touch crates/**, schemas, or CI gate scripts.
 status: IN_PROGRESS
 id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
@@ -22,25 +23,26 @@ date: "2026-12-12"
 repository: oahcom/AiMemoryBrainArchitecture
 pull_request: 4044
 base_branch: release/2026-12-12
-base_commit_sha: 1a7a3e4ce6cc67b3869b13762d030aa475a7d761
+base_commit_sha: d3e905a7ae05f081f820192fbeb14b87ca3b11b0
 
 scope:
   objective: >-
-    Complete the deferred 3-file 08-bmcp-protocol ForgetFenceCursor 4-tuple
-    alignment for Issue #3947 across the H-RJ-HW-01 contract documents and
+    Complete the deferred 08-bmcp-protocol ForgetFenceCursor 4-tuple
+    alignment for Issue #3947 across the active H-RJ-HW-01 contract pair and
     register AID-2027-1206 provenance for PR #4044.
   in_scope:
     - "08-bmcp-protocol/h-rj-hw-01-typed-watermark-and-fence-binding-contract.md"
     - "08-bmcp-protocol/h-rj-hw-01-typed-watermark-and-fence-binding-contract.zh-CN.md"
-    - "08-bmcp-protocol/phase-3.8-h-rj-hw-01-typed-watermark-and-fence-binding-contract.md"
     - "14-ai-development/work-items/AID-2027-1206/manifest.yaml"
     - "14-ai-development/work-items/AID-2027-1206/prompt-v1.md"
     - "14-ai-development/work-items/AID-2027-1206/session-evidence.md"
   out_of_scope:
     - "Modifying crates/**, scripts/**, or .github/**."
     - "Modifying 14-ai-development/work-items/INDEX.md."
+    - "Modifying frozen DM-14 historical archive 08-bmcp-protocol/phase-3.8-h-rj-hw-01-typed-watermark-and-fence-binding-contract.md (preserved verbatim in-place)."
   acceptance_criteria:
-    - "All 4 occurrences in the 3 deferred 08-bmcp-protocol H-RJ-HW-01 files use the 4-tuple (fence_scope_key, forget_operation_id, fence_generation, target_set_digest)."
+    - "Both active 08-bmcp-protocol H-RJ-HW-01 contract files (en and zh-CN) use the 4-tuple (fence_scope_key, forget_operation_id, fence_generation, target_set_digest)."
+    - "Frozen DM-14 historical archive 08-bmcp-protocol/phase-3.8-h-rj-hw-01-typed-watermark-and-fence-binding-contract.md remains unmodified."
     - "The zh-CN Source revision pointer matches the updated English root blob SHA."
     - "Repository hygiene, work-item manifest schema, work-item claims, and work-item uniqueness validators pass."
 
@@ -59,9 +61,6 @@ documentation:
   - path: "08-bmcp-protocol/h-rj-hw-01-typed-watermark-and-fence-binding-contract.zh-CN.md"
     relationship: normative
     blob_sha: "75a643659240dd6b3c02b17c053758d849da7814"
-  - path: "08-bmcp-protocol/phase-3.8-h-rj-hw-01-typed-watermark-and-fence-binding-contract.md"
-    relationship: normative
-    blob_sha: "7821956dc29105ad1250b992a11b7ec3cae2b558"
   - path: "14-ai-development/work-items/AID-2027-1206/manifest.yaml"
     relationship: evidence
   - path: "14-ai-development/work-items/AID-2027-1206/prompt-v1.md"
@@ -73,12 +72,11 @@ documentation:
 implementation:
   status: NOT_APPLICABLE
   summary: >-
-    Documentation-only 4-tuple ForgetFenceCursor alignment across 3 deferred
-    08-bmcp-protocol H-RJ-HW-01 contract files for Issue #3947 / PR #4044.
+    Documentation-only 4-tuple ForgetFenceCursor alignment across the active
+    08-bmcp-protocol H-RJ-HW-01 bilingual contract pair for Issue #3947 / PR #4044.
   files_changed:
     - "08-bmcp-protocol/h-rj-hw-01-typed-watermark-and-fence-binding-contract.md"
     - "08-bmcp-protocol/h-rj-hw-01-typed-watermark-and-fence-binding-contract.zh-CN.md"
-    - "08-bmcp-protocol/phase-3.8-h-rj-hw-01-typed-watermark-and-fence-binding-contract.md"
   tests:
     - "python3 scripts/ci/check_repository_hygiene.py --base origin/release/2026-12-12 --head HEAD"
     - "python3 scripts/ci/check_work_item_manifest_schema.py --tree HEAD --baseline 14-ai-development/reports/work-item-manifest-ac4-baseline.json"
