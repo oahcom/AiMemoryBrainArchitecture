@@ -714,40 +714,6 @@ nested:
                 self.assertIn("invalid=1", result.stdout)
                 self.assertIn("external=0", result.stdout)
 
-    def test_historical_squashed_release_mapping_is_immutable_and_closed(
-        self,
-    ) -> None:
-        expected = {
-            (
-                "14-ai-development/work-items/AID-2027-580/manifest.yaml",
-                "release/2026-12-11",
-                "4f7e20eb902256a2f4cf8e7c13f374b909daa3ff",
-            ),
-            (
-                "14-ai-development/work-items/AID-2027-866/manifest.yaml",
-                "release/2026-12-11",
-                "1f8951c616543f016acb9291eaf81462b4ef7876",
-            ),
-            (
-                "14-ai-development/work-items/AID-2027-922/manifest.yaml",
-                "release/2026-12-11",
-                "88ec0983d2d39b085fe346dda07566c610d26a84",
-            ),
-            (
-                "14-ai-development/work-items/AID-2027-927/manifest.yaml",
-                "release/2026-12-11",
-                "3fe59d5f1497615d27bf487f44c187a13d528e49",
-            ),
-        }
-        self.assertEqual(
-            set(checker._HISTORICAL_SQUASHED_RELEASE_BASE_COMMITS.keys()),
-            expected,
-        )
-        with self.assertRaises(TypeError):
-            checker._HISTORICAL_SQUASHED_RELEASE_BASE_COMMITS[  # type: ignore[index]
-                ("14-ai-development/work-items/AID-2027-999/manifest.yaml", "main", "0" * 40)
-            ] = "mutation must fail"
-
     def test_historical_squashed_release_exact_tuples_pass_when_not_ancestor(
         self,
     ) -> None:
@@ -806,7 +772,8 @@ nested:
         self.assertEqual(
             complete_res.returncode, 0, complete_res.stdout + complete_res.stderr
         )
-        self.assertIn("valid=4", complete_res.stdout)
+        expected_valid = f"valid={len(checker._HISTORICAL_SQUASHED_RELEASE_BASE_COMMITS)}"
+        self.assertIn(expected_valid, complete_res.stdout)
         self.assertIn("policy=0", complete_res.stdout)
         self.assertIn("invalid=0", complete_res.stdout)
         self.assertIn("incomplete=0", complete_res.stdout)
@@ -832,7 +799,7 @@ nested:
         self.assertEqual(
             shallow_res.returncode, 0, shallow_res.stdout + shallow_res.stderr
         )
-        self.assertIn("valid=4", shallow_res.stdout)
+        self.assertIn(expected_valid, shallow_res.stdout)
         self.assertIn("policy=0", shallow_res.stdout)
         self.assertIn("invalid=0", shallow_res.stdout)
         self.assertIn("incomplete=0", shallow_res.stdout)

@@ -292,6 +292,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          git fetch --no-tags origin '+refs/heads/release/*:refs/remotes/origin/release/*'
           BASE_SHA="$(python3 scripts/ci/resolve_manifest_blob_pin_base.py)"
           echo "Resolved merge-candidate base for base pointers: $BASE_SHA"
 
@@ -315,7 +316,8 @@ jobs:
           fi
 
           # Negative cases are exercised in real temporary Git repositories.
-          python3 scripts/ci/test_check_manifest_base_pointers.py
+          python3 scripts/ci/test_check_manifest_base_pointers.py && \
+            python3 scripts/ci/test_check_manifest_base_pointers_release_promotion.py
           negative_status=$?
 
           # Candidate verification uses the same read-only exact-set baseline.
