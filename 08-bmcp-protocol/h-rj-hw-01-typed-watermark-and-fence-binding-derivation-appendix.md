@@ -200,7 +200,7 @@ Further requirements:
 6. At least one independently hardcoded expected fixture MUST be retained to prevent shared implementation and tests from reproducing the same error.
 7. The composed path MUST use the shared validator implementation and MUST NOT duplicate another copy of the validation logic.
 
-## 10. Conformance test vectors V01–V24
+## 10. Conformance test vectors V01–V27
 
 ### 10.1 Test status
 
@@ -240,10 +240,13 @@ If the actual schema is upgraded to 1.0.3, the file name and test naming MUST mi
 | V18 | I allowlist alignment | Use the complete set containing `producer_domain_inventory_epoch_ref` and `permission_epoch` | Both validators MUST return the same result | 1.2.17:17–21 | recovery_join |
 | V19 | C allowlist alignment | Add `provider_idempotency_namespace_ref` and `final_request_boundary_generation` | Both validators MUST return the same result | 1.2.17:27–30 | recovery_join |
 | V20 | Fence generation beyond highwater | `forget_fence_generation="6"`; high-water=`"5"` | INVALID | ForgetFence namespace monotonicity | recovery_join |
-| V21 | Target digest mismatch | `evidence.target_set_digest` differs from `currentness_proof.target_set_digest` | INVALID | D ForgetFenceCursor tuple | recovery_join |
+| V21 | Target digest mismatch | `evidence.target_set_digest` differs from `currentness_proof.target_set_digest` | INVALID | D ForgetFenceCursor 4-tuple | recovery_join |
 | V22 | UNKNOWN signature | Fence currentness proof signature verifier returns UNKNOWN | UNKNOWN | Existing RJ102-13 semantics | recovery_join |
 | V23 | Missing producer namespace | Delete `snapshot.producer_registration_sequence_namespace_ref` | UNKNOWN | Namespace authority unavailable | recovery_join |
 | V24 | Missing producer high-water | Delete `producer_registration_high_water` from D snapshot | UNKNOWN | 1.2.17:60–65 | recovery_join |
+| V25 | Fence scope key mismatch | `evidence.fence_scope_key="scope-A"`; `currentness_proof.fence_scope_key="scope-B"` | INVALID | D ForgetFenceCursor 4-tuple; §5.9 | recovery_join |
+| V26 | Missing fence scope key | Delete `fence_scope_key` from `evidence` or `currentness_proof` | INVALID or UNKNOWN (fail-closed; never VALID) | D ForgetFenceCursor 4-tuple; §5.7, §5.9 | recovery_join |
+| V27 | Fence scope key namespace substitution | Set `evidence.fence_scope_key = evidence.forget_fence_namespace_ref` when they differ from authoritative D `fence_scope_key` | INVALID | §5.7, §5.9 | recovery_join |
 
 ### 10.3 V16 dual-validator requirements
 
