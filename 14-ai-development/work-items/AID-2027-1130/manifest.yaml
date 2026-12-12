@@ -75,7 +75,7 @@ documentation:
     blob_sha: 5dc0df9f4c958f29cc398fc046de2848cd0f8f8d
   - path: 10-storage-consistency/five-domain-physical-consistency-and-lock-order.md
     relationship: normative
-    blob_sha: 39b99ec5d98be694c77ba9054164a211ad93018f
+    blob_sha: 395ef7576043161f3a82d4f9b02a0631a8295fa1
   - path: 10-storage-consistency/unified-forget-restore-fenced-witness-contract.md
     relationship: normative
     blob_sha: 4c5fcd10a77ab172e02d9fe2da5da8908f939438
@@ -102,7 +102,7 @@ documentation:
     blob_sha: f38945849d2decf904723d8399f1a15e377acf9c
   - path: docs/en/10-storage-consistency/five-domain-physical-consistency-and-lock-order.md
     relationship: normative
-    blob_sha: 56c2e9831dd6dfaba8deeb056cca72835e51d97c
+    blob_sha: b12bfa2f4ad60c952a4d14713bb2395fb4e18c5a
   - path: docs/en/10-storage-consistency/unified-forget-restore-fenced-witness-contract.md
     relationship: normative
     blob_sha: 6611ad5f394978b20f9c960af5a682f982cb2ac6
@@ -129,7 +129,7 @@ documentation:
     blob_sha: 25eb935620613e5ebbb12d6a240edae0f28c1724
   - path: docs/zh-CN/10-storage-consistency/five-domain-physical-consistency-and-lock-order.md
     relationship: normative
-    blob_sha: 88dd14a19542f7ee25c4cfacc6c640ad1e69b322
+    blob_sha: 4d64ceccd93e852fddfe9e74592ea9a80cddaf66
   - path: docs/zh-CN/10-storage-consistency/unified-forget-restore-fenced-witness-contract.md
     relationship: normative
     blob_sha: fc34dc70cd1dadeacda32f2b32e16795a3b1963a
