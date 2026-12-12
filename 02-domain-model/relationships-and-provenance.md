@@ -88,6 +88,12 @@ The relation vocabulary MUST be governed as a strict two-tier SemVer-versioned n
 - Lookup MUST resolve deterministically against a pinned, immutable registry snapshot; non-deterministic fallback or silent namespace coercion is prohibited.
 - **Fail-Closed write behavior:** Any write attempting to use an unknown, unregistered, version-incompatible, unparseable, or unauthorized relation type (in either `aimba.core.rel/*` or `ext.<org>.<pack>/*`) MUST fail closed (`FAIL_CLOSED`) with a structured validation error and zero partial writes.
 
+**Registered Core Kernel relation entries (normative):**
+
+| `registry_id` | `namespace` | `relation_type` | `semver` | Compatibility Range | Directionality & Endpoint Constraints | Symbolic Label (Non-Authoritative) |
+|---|---|---|---|---|---|---|
+| `aimba.core.rel` | `aimba.core.rel` | `aimba.core.rel/supersedes_retraction` | `1.0.0` | `>=1.0.0, <2.0.0` | Directed (`ReinstatementLink`: superseding `Claim` / `ClaimRevision` -> immutable `Retracted` record); non-symmetric; self-edge forbidden; subject to `02-domain-model/epistemic-and-temporal-semantics.md` §2.1 | `SUPERSEDES_RETRACTION` (prose/diagnostic shorthand only; bare unversioned `SUPERSEDES_RETRACTION` on writes MUST fail closed per `GATE-DOM-02`) |
+
 ## 3. Relation cardinality and lifecycle
 
 Relations are generally many-to-many. Uniqueness depends on relation type, scope, and overlapping validity. Endpoints may be Entity, Claim, Event, Memory, or other declared object types.
