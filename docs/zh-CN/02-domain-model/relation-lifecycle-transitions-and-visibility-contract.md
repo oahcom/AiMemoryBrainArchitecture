@@ -36,7 +36,7 @@ document_metadata:
 ---
 
 # Relation 生命周期迁移与当前/历史可见性规范契约
-Source revision: `52b339832dc1d2fa74d4ee497897b0b80e42b7aa`
+Source revision: `7357f63d7dd7de9804a8ac228cc999012cc10b4d`
 **适用范围与状态：** Issue `#1163`（`SPEC-DEFINED`，记录 2026-11-25 Owner 裁决；不授权运行时代码改动，亦不声称 `IMPL-VERIFIED`）。将 Owner B 生命周期枚举（`02-domain-model/core-entities.md` §7、`relationships-and-provenance.md` §3）、`#1159` D-1 不可变修订身份（`RelationRef`、`RelationRevision` / `RelationRevisionRef`、`parent_revision_ref`、单调递增 `revision` 与显式 `current_head_revision_ref`）、`#1173` 受治恢复与 Owner D 分支提案（`entity-and-relationship-manager.md` §7）收敛为**统一的基于不可变修订的状态机**：每个不可变 `RelationRevision` 载荷严禁原地修改，生命周期迁移统一记录于独立的仅追加 `RelationRevisionDisposition` 载体中。
 
 ## 1. 跨 Owner 权责边界
@@ -54,9 +54,15 @@ Source revision: `52b339832dc1d2fa74d4ee497897b0b80e42b7aa`
 | `Proposed` | 等待激活或拒绝的候选 Relation 修订。 | 否 | 否 |
 | `Active` | 已权威提交、当前生效提供服务的 Relation 修订。 | 否 | **是（唯一状态）** |
 | `Rejected` | 仅限处置层的终态，用于记录激活前被拒绝的 `Proposed` 候选修订。 | **是** | 否 |
-| `Superseded` | 曾为 `Active`、已被同一 `relation_id` 受治后继修订替代的修订。 | **是** | 否 |
+| `Superseded` | 曾为 `Active`、已被同一 `relation_id` 受治后继修订替代，或因端点合并/分裂被 1-to-N 显式新后继 `Relation` 替代的修订。 | **是** | 否 |
 | `Retracted` | 曾为 `Active`、已从当前真值撤回但保留撤回原因与历史的修订。 | **是** | 否 |
-- **规范枚举边界（`core-entities.md` §7）：** `02-domain-model/core-entities.md` §7 为已提交 `Relation` 记录定义了 4 值基线枚举（`proposed`、`active`、`superseded`、`retracted`）。依 Issue `#1163` Owner 裁决（2026-11-25），`Rejected` 被规范限定为仅追加 `RelationRevisionDisposition` 载体中的处置层终态，仅用于激活前被拒绝的 `Proposed` 候选修订，**不得（MUST NOT）**作为已激活 `Relation` 状态输出给 `read_current` 或受 `core-entities.md` §7 四值基线枚举约束的消费方；后续如更新 `core-entities.md` §7 枚举表，须由本契约范围之外的独立协调工作项完成。
+- **规范派生投影与枚举序列化映射（`core-entities.md` §7）：** `02-domain-model/core-entities.md` §7 中的 `Relation.lifecycle_state` 是由权威 `RelationRevision` + `RelationRevisionDisposition` 头状态确定性计算出的**只读派生投影（read-only derived projection）**（绝不独立修改）。其 4 值基线存储/线缆枚举与下述 PascalCase 规范生命周期状态严格 1:1 映射；依 Issue `#1163` Owner 裁决（2026-11-25），`Rejected` 被规范限定为 `RelationRevisionDisposition` 中的处置层终态，仅用于激活前被拒绝的 `Proposed` 候选修订，**不得（MUST NOT）**作为 `Relation.lifecycle_state` 输出给 `read_current` 或受 `core-entities.md` §7 四值基线枚举约束的消费方（后续如更新 `core-entities.md` §7 枚举表，须由本契约范围之外的独立协调工作项完成）：
+  | 规范态（PascalCase） | `core-entities.md` §7 存储/线缆枚举（小写） | 投影范围 |
+  |---|---|---|
+  | `Proposed` | `proposed` | 派生 `Relation.lifecycle_state` |
+  | `Active` | `active` | 派生 `Relation.lifecycle_state`（`read_current` 唯一状态） |
+  | `Superseded` | `superseded` | 派生 `Relation.lifecycle_state` |
+  | `Retracted` | `retracted` | 派生 `Relation.lifecycle_state` |
 - **允许的迁移（穷尽清单，依 `#1163` Owner 裁决）：** (1) `(none) -> Proposed`（初始候选修订创建）；(2) `Proposed -> Active`；(3) `Proposed -> Rejected`；(4) `Active -> Superseded`；(5) `Active -> Retracted`。
 - **禁止的迁移（必须 FAIL-CLOSED）：** 直接 `(none) -> Active` 旁路（返回 `INVALID_LIFECYCLE_TRANSITION`；每个修订**必须（MUST）**先进入 `Proposed` 并经满足全部第 3 节守卫的 `Proposed -> Active` 激活）；任何终态迁出（`Superseded -> *`、`Retracted -> *`、`Rejected -> *`）；直接恢复（`Retracted -> Active`，**必须（MUST）**按第 4 节及 `#1173` 执行）；逆向/跳级迁移（`Active -> Proposed`、`Active -> Rejected`、`Proposed -> Superseded`、`Proposed -> Retracted`）。
 
@@ -69,7 +75,9 @@ Source revision: `52b339832dc1d2fa74d4ee497897b0b80e42b7aa`
 5. **必需 `evidence`：** 所有断言或撤回事实的迁移（`Proposed -> Active`、`Active -> Superseded`、`Active -> Retracted`，含受治恢复新修订 `R_reinstated` 的激活）**必须（MUST）**按 `02-domain-model/relationships-and-provenance.md` 附带溯源/证据（`MISSING_TRANSITION_EVIDENCE`）；任何路径均不得绕过 `Proposed -> Active` 无证据进入 `Active`。
 
 ## 4. 替代、撤回与受治恢复语义
-- **替代（`Active -> Superseded`，单写事务原子提交）：** **必须（MUST）**原子提交新不可变后继 `R_next`（满足 `parent_revision_ref == R_prev.relation_revision_id`、跨越同一 `relation_id` 全部历史修订的严格单调递增 `R_next.revision == max(all_prior_revisions) + 1`（含此前曾被 `Rejected` 的 `Proposed` 修订；严禁使用 `R_prev.revision + 1`）并绑定有效 `successor_revision_ref`，否则返回 `SUPERSESSION_MISSING_SUCCESSOR`）；**必须（MUST）**保持 `R_next.relation_id == R_prev.relation_id`（`SUPERSESSION_IDENTITY_MISMATCH`）；**必须（MUST）**符合 `#1106`/`#1110` 端点与关系类型兼容规则，否则须撤回 `R_prev` 并创建独立 Relation（`SUPERSESSION_INCOMPATIBLE_ENDPOINTS`）；**必须（MUST）**为 `R_prev` 追加终态 `Superseded` `RelationRevisionDisposition`（含指向 `R_next` 的前向链接）并原子推进 `current_head_revision_ref` 至 `R_next`，**不得（MUST NOT）**修改或删除 `R_prev` 的不可变载荷。
+- **替代（`Active -> Superseded`，单写事务原子提交）：**
+  - **同身份就地修订演进：** 当端点与 `relation_type` 符合 `#1106`/`#1110` 兼容规则时，替代**必须（MUST）**原子提交单个新不可变后继 `R_next`（保持 `R_next.relation_id == R_prev.relation_id`，否则返回 `SUPERSESSION_IDENTITY_MISMATCH`；满足 `parent_revision_ref == R_prev.relation_revision_id`、跨越同一 `relation_id` 全部历史修订的严格单调递增 `R_next.revision == max(all_prior_revisions) + 1`（含此前曾被 `Rejected` 的 `Proposed` 修订；严禁使用 `R_prev.revision + 1`）并绑定有效 `successor_revision_ref`，否则返回 `SUPERSESSION_MISSING_SUCCESSOR`），为 `R_prev` 追加终态 `Superseded` `RelationRevisionDisposition`（含指向 `R_next` 的前向链接），并原子推进 `current_head_revision_ref` 至 `R_next`，**不得（MUST NOT）**修改或删除 `R_prev` 的不可变载荷。对不兼容端点或关系类型尝试同 `relation_id` 就地替代**必须（MUST）**失败关闭（`SUPERSESSION_INCOMPATIBLE_ENDPOINTS`）。
+  - **端点合并/分裂与跨 Relation 替代（`relationships-and-provenance.md` §3）：** 当活跃 Relation 的任一端点发生 Merge 或 Split（或因端点不兼容需跨身份替代）时，所有受影响的活跃 Relation **必须（MUST）**在单次原子 CAS 事务中统一转为 **`Superseded`**（绝不使用 `Retracted` 处理端点合并/分裂导致的不兼容端点），原子将原 Relation 的 `current_head_revision_ref` 清空为 `null`，并记录指向 **1-to-N** 新建后继 `Relation` 记录与后继 Entity 端点的显式后继引用及无歧义端点到后继映射记录（明确允许 Endpoint Split 产生 **1-to-N** 多个显式后继 `Relation`）。每个新后继 `Relation` 各自维护唯一的 `current_head_revision_ref`，从而同时保证单头唯一性与被替代/后继 Relation 的 `Forget` 遍历语义一致。
 - **撤回（`Active -> Retracted`）与受治恢复（`#1173`）：** 撤回为 `R_prev` 追加终态 `Retracted` `RelationRevisionDisposition` 并原子将 `current_head_revision_ref` 清空为 `null`；`R_prev` **必须（MUST）**保持不可变且历史可查，保留原载荷及追加的撤回时间、actor、authority、evidence 与 reason；禁止对 `R_prev` 执行 `Retracted -> Active`（`TERMINAL_STATE_EXIT_FORBIDDEN`）。重新建立已撤回关系**必须（MUST）**创建**新的不可变修订**（`R_reinstated`，满足 `parent_revision_ref == R_prev.relation_revision_id` 与跨越同一 `relation_id` 全部历史修订的严格单调递增 `revision == max(all_prior_revisions) + 1`（含此前曾被 `Rejected` 的 `Proposed` 修订；严禁使用 `R_prev.revision + 1`）），经受治 `Proposed -> Active` 附带新证据、原因、actor 与 Owner I 授权将 `current_head_revision_ref` 更新为 `R_reinstated`，`R_prev` 及其 `Retracted` 处置记录保持不可变。
 
 ## 5. 当前与历史可见性语义
