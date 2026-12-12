@@ -48,6 +48,11 @@ scope:
     - 14-ai-development/work-items/AID-2027-1008/prompt-v1.md
     - 14-ai-development/work-items/AID-2027-1008/session-evidence.md
     - scripts/ci/test_work_item_uniqueness.py
+    - scripts/ci/test_work_item_uniqueness_baselines.py
+    - scripts/ci/test_work_item_uniqueness_ownership.py
+    - scripts/ci/work_item_uniqueness_core_mixins.py
+    - scripts/ci/work_item_uniqueness_ledger_mixins.py
+    - scripts/ci/work_item_uniqueness_test_support.py
   out_of_scope:
     - Modifying crates/** or 14-ai-development/work-items/INDEX.md.
     - Modifying historical AID-2026-* manifests.
@@ -115,7 +120,22 @@ documentation:
     relationship: evidence
   - path: scripts/ci/test_work_item_uniqueness.py
     relationship: code
-    blob_sha: "00db0f4c004482c4edb2df724e5292f79acbe87d"
+    blob_sha: "4a33eb34e819fbd6a163f00a54e7dce4015494b7"
+  - path: scripts/ci/test_work_item_uniqueness_baselines.py
+    relationship: code
+    blob_sha: "18bca6197a95e86022f7ec72b8e07a217d760386"
+  - path: scripts/ci/test_work_item_uniqueness_ownership.py
+    relationship: code
+    blob_sha: "14906b159e4b7ef75e4417748be72371a5f7e11d"
+  - path: scripts/ci/work_item_uniqueness_core_mixins.py
+    relationship: code
+    blob_sha: "13fa80d54e22cbbdb445aa8f8e7a580008d7c6a4"
+  - path: scripts/ci/work_item_uniqueness_ledger_mixins.py
+    relationship: code
+    blob_sha: "5f898888a4651a9f3a5da4b40cdd07fdfff45ede"
+  - path: scripts/ci/work_item_uniqueness_test_support.py
+    relationship: code
+    blob_sha: "8fe3b8f1860cfc39035e8e57085249695013f116"
 implementation:
   status: IMPLEMENTED
   summary: Consolidates PR governance workflows, bounds bulk-close concurrency, and registers 1-to-1 AID-2027-1008 Work Item
@@ -147,6 +167,11 @@ implementation:
     - .github/workflows/session-identity-ratchet.yml
     - .github/workflows/test-reachability.yml
     - scripts/ci/test_work_item_uniqueness.py
+    - scripts/ci/test_work_item_uniqueness_baselines.py
+    - scripts/ci/test_work_item_uniqueness_ownership.py
+    - scripts/ci/work_item_uniqueness_core_mixins.py
+    - scripts/ci/work_item_uniqueness_ledger_mixins.py
+    - scripts/ci/work_item_uniqueness_test_support.py
   tests:
     - python3 scripts/ci/check_repository_hygiene.py --base 5a90c237461a029f376342a98040eaf6b5ee104d --head HEAD
     - python3 scripts/ci/check_pr_body_path_claims.py --head HEAD

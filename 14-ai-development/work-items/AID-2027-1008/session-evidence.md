@@ -94,13 +94,18 @@ The Track 46 task prompt snapshot is archived in `14-ai-development/work-items/A
   - `.github/workflows/session-identity-ratchet.yml`
   - `.github/workflows/test-reachability.yml` (deleted; consolidated into `.github/workflows/repository-hygiene.yml`)
 - Updated test file:
-  - `scripts/ci/test_work_item_uniqueness.py` (blob `00db0f4c004482c4edb2df724e5292f79acbe87d`)
+  - `scripts/ci/test_work_item_uniqueness.py` (blob `4a33eb34e819fbd6a163f00a54e7dce4015494b7`)
+  - `scripts/ci/test_work_item_uniqueness_baselines.py` (blob `18bca6197a95e86022f7ec72b8e07a217d760386`)
+  - `scripts/ci/test_work_item_uniqueness_ownership.py` (blob `14906b159e4b7ef75e4417748be72371a5f7e11d`)
+  - `scripts/ci/work_item_uniqueness_core_mixins.py` (blob `13fa80d54e22cbbdb445aa8f8e7a580008d7c6a4`)
+  - `scripts/ci/work_item_uniqueness_ledger_mixins.py` (blob `5f898888a4651a9f3a5da4b40cdd07fdfff45ede`)
+  - `scripts/ci/work_item_uniqueness_test_support.py` (blob `8fe3b8f1860cfc39035e8e57085249695013f116`)
 - Claimed `AID-2027-1008` atomically via `scripts/ci/claim_work_item.py` (`refs/heads/aid-claims/AID-2027-1008` + `origin/work-item-claims` projection bound to PR `#3941`).
 - Preserved strict boundary: 0 changes to `crates/**`, `14-ai-development/work-items/INDEX.md`, or historical `AID-2026-*` manifests.
 
 ## Verification boundary
 
-This Work Item covers all 25 PR `#3941` workflow changes (including deleted `.github/workflows/test-reachability.yml`), `scripts/ci/test_work_item_uniqueness.py`, and the 3 `AID-2027-1008` Work Item files (29 files total). It does not modify `crates/**` or `14-ai-development/work-items/INDEX.md`.
+This Work Item covers all 25 PR `#3941` workflow changes (including deleted `.github/workflows/test-reachability.yml`), `scripts/ci/test_work_item_uniqueness.py` and its 5 modularized test/support modules (`test_work_item_uniqueness_baselines.py`, `test_work_item_uniqueness_ownership.py`, `work_item_uniqueness_core_mixins.py`, `work_item_uniqueness_ledger_mixins.py`, `work_item_uniqueness_test_support.py`), and the 3 `AID-2027-1008` Work Item files (34 files total). It does not modify `crates/**` or `14-ai-development/work-items/INDEX.md`.
 
 ## Acceptance and authority
 
