@@ -19,7 +19,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "Classified as Non-Canonical Informative; the document records telemetry semantics and asserts no Runtime implementation or approval."
+      last_verification_note: "Classified as Non-Canonical Informative (canonical source blob 99579a732dc2d05549752bdae8f44d5d65886bfc); the document records telemetry semantics and asserts no Runtime implementation or approval."
     usage_status: Active
     modification_status: Pending-Reapproval
     supersession:
@@ -47,6 +47,9 @@ document_metadata:
 ---
 
 # Agent Telemetry Model
+
+- Source: [07-agent-integration/telemetry-model.md](../../../07-agent-integration/telemetry-model.md)
+- Source revision: 99579a732dc2d05549752bdae8f44d5d65886bfc
 
 **Status:** DECIDED semantic boundaries; CANDIDATE field profiles; TO_VALIDATE operational limits  
 **Owner:** Session C — Agent Integration boundary pre-design  

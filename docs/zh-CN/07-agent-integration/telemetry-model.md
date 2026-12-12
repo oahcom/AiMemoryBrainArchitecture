@@ -19,7 +19,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "登记为非规范信息性文档；本文只记录遥测语义，不主张 Runtime 实现或审批。"
+      last_verification_note: "登记为非规范信息性文档（Canonical 源 Blob 99579a732dc2d05549752bdae8f44d5d65886bfc）；本文只记录遥测语义，不主张 Runtime 实现或审批。"
     usage_status: Active
     modification_status: Pending-Reapproval
     supersession:
@@ -47,6 +47,9 @@ document_metadata:
 ---
 
 # Agent Telemetry Model（Agent 遥测模型）
+
+- 源规范：[07-agent-integration/telemetry-model.md](../../../07-agent-integration/telemetry-model.md)
+- 源版本：99579a732dc2d05549752bdae8f44d5d65886bfc
 
 **状态：**语义边界 DECIDED；字段 profiles CANDIDATE；运行限制 TO_VALIDATE  
 **Owner：**Session C — Agent 集成边界预设计  
