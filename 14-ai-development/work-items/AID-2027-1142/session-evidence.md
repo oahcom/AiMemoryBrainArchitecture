@@ -70,7 +70,7 @@ See verbatim snapshot in `14-ai-development/work-items/AID-2027-1142/prompt-v1.m
 
 - `06-memory-context/context-budget-and-sufficiency.md` (blob `78e402893798289a746ef2dbbf76ca827b8a7139`)
 - `06-memory-context/task-requirement-graph-and-marginal-coverage-budget-contract.md` (blob `e0d7bbe6e2c020c5963f71718cf528d9c2c91ebd`)
-- `docs/en/06-memory-context/context-budget-and-sufficiency.md` (blob `9f94ffd065ad68db0b0ea0a37ba5e4ecf823fc77`)
-- `docs/zh-CN/06-memory-context/context-budget-and-sufficiency.md` (blob `478f3c0b22e35f11db34ddcc7dcf55d65f3dcd1e`)
+- `docs/en/06-memory-context/context-budget-and-sufficiency.md` (blob `a11ac533c6b44782cbdf6d15e02862fec5daad21`)
+- `docs/zh-CN/06-memory-context/context-budget-and-sufficiency.md` (blob `437bcd7e7b4d47537818598a61bc189faf268705`)
 - `docs/en/06-memory-context/task-requirement-graph-and-marginal-coverage-budget-contract.md` (blob `aef30d5fce307f9aa94c3008f90f5c003c0338d5`)
 - `docs/zh-CN/06-memory-context/task-requirement-graph-and-marginal-coverage-budget-contract.md` (blob `56064cbe5a07e5325cc86361ad476b56684c03de`)
