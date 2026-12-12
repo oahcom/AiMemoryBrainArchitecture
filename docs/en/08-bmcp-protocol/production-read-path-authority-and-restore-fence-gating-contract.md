@@ -43,7 +43,7 @@ document_metadata:
 ---
 
 - Source: [Normative source specification](../../../08-bmcp-protocol/production-read-path-authority-and-restore-fence-gating-contract.md)
-- Source revision: fd2d96cd77a9a7c8c0d17aa44ec0708ab2dc1cbc
+- Source revision: 0ee7b8b5b356fbfe1c6a189bd31e63874a1ab774
 
 # Production Read-Path Authority and Restore-Fence Gating Contract
 
