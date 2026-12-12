@@ -539,6 +539,7 @@ def reconcile_gate_report(
     allow_isolated_rerun=False,
     timeout=900,
     strict_unverified=False,
+    allow_stale_ledger=False,
     check_ledger=None,
     ledger_relpath=DEFAULT_LEDGER_RELPATH,
     allow_unchanged_rt_ancestor=False,
@@ -750,7 +751,7 @@ def reconcile_gate_report(
         write_verdict_v2(Path(verdict_out), verdict)
     if counts["FAIL"] or counts["unexpected_unverified"]:
         return EXIT_FAIL, counts
-    if freshness != FRESHNESS_FRESH:
+    if not allow_stale_ledger and freshness != FRESHNESS_FRESH:
         return verdict_exit if verdict_exit != EXIT_PASS else EXIT_UNVERIFIED, counts
     if strict_unverified and counts["UNVERIFIED"]:
         return verdict_exit if verdict_exit != EXIT_PASS else EXIT_UNVERIFIED, counts
@@ -925,7 +926,13 @@ def main(argv=None):
         "--allow-unverified",
         dest="strict_unverified",
         action="store_false",
-        help="Explicitly allow expected_unverified gates in --gate-report to return EXIT_PASS (0) (stale ledgers still fail closed).",
+        help="Explicitly allow expected_unverified gates in --gate-report to return EXIT_PASS (0) (stale ledgers still fail closed unless --allow-stale-ledger is also set).",
+    )
+    parser.add_argument(
+        "--allow-stale-ledger",
+        action="store_true",
+        default=False,
+        help="Explicitly allow non-FRESH ledger freshness in --gate-report PR reconciliation while preserving truthful RT VERDICT V2 output and fail-closed on FAIL/unexpected_unverified.",
     )
     parser.add_argument(
         "--verdict-out",
@@ -959,6 +966,7 @@ def main(argv=None):
                 allow_isolated_rerun=True,
                 timeout=args.timeout,
                 strict_unverified=args.strict_unverified,
+                allow_stale_ledger=args.allow_stale_ledger,
                 verdict_out=args.verdict_out,
                 allow_unchanged_rt_ancestor=args.allow_unchanged_rt_ancestor,
             )
