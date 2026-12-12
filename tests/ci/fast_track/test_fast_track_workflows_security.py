@@ -363,5 +363,25 @@ class TestFastTrackWorkflowsSecurity(unittest.TestCase):
         self.assertEqual(upload_steps[0].get("if"), "always()")
 
 
+
+
+    def test_train_verify_workflow_pins_all_actions_to_40_char_sha(self) -> None:
+        workflow_path = (
+            Path(__file__).resolve().parents[3]
+            / ".github"
+            / "workflows"
+            / "fast-track-train-verify.yml"
+        )
+        content = workflow_path.read_text(encoding="utf-8")
+        uses_refs = re.findall(r"uses:\s*([^\s#]+)", content)
+        self.assertTrue(uses_refs, "Expected at least one action in fast-track-train-verify.yml")
+        for ref in uses_refs:
+            self.assertRegex(
+                ref,
+                r"@[0-9a-f]{40}$",
+                f"Unpinned action ref in fast-track-train-verify.yml: {ref}",
+            )
+
+
 if __name__ == "__main__":
     unittest.main()
