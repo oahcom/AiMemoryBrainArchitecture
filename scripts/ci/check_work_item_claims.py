@@ -70,9 +70,11 @@ import yaml
 
 try:  # run directly: python scripts/ci/check_work_item_claims.py
     from check_work_item_uniqueness import event_matches_claim_identity
+    import release_promotion_claim as _release_promotion
     import work_item_claim_events as _claim_events
 except ImportError:  # imported as scripts.ci.check_work_item_claims
     from scripts.ci.check_work_item_uniqueness import event_matches_claim_identity
+    from scripts.ci import release_promotion_claim as _release_promotion
     from scripts.ci import work_item_claim_events as _claim_events
 
 AID_RE = re.compile(r"AID-[0-9]{4}-[0-9]{3,4}\Z")
@@ -694,6 +696,12 @@ def _check(
     repository: str | None = None,
     pr_states: dict[int, str] | None = None,
     branch_prs: dict[str, int] | None = None,
+    base_branch: str | None = None,
+    head_branch: str | None = None,
+    head_repository: str | None = None,
+    pr_head_sha: str | None = None,
+    pr_info_fn=None,
+    resolve_promotion_from_pr: bool = False,
 ) -> int:
     global _GIT_CWD, _PR_STATES, _BRANCH_PRS
     _GIT_CWD = repo
@@ -726,6 +734,7 @@ def _check(
     checked = 0
     historical = 0
     quarantined = 0
+    promoted_notes: list[str] = []
 
     # A manifest whose directory and declared id disagree is a tree fact this
     # change introduced or modified; a pre-existing one is not this PR's fault.
@@ -834,12 +843,22 @@ def _check(
                     f"commit={ref_sha}: {'; '.join(binding_problems)}"
                 )
                 continue
+        validate_pull_request, validate_effective, promo_note = _release_promotion.resolve_claim_validation_pr(
+            record=record, work_item_id=work_item_id, pull_request=pull_request,
+            effective=effective, head_commit=head, base_branch=base_branch,
+            head_branch=head_branch, pr_head_sha=pr_head_sha,
+            repository=repository, head_repository=head_repository,
+            remote=remote, manifest_path=canonical_path, try_git_fn=try_git,
+            pr_info_fn=pr_info_fn, resolve_promotion_from_pr=resolve_promotion_from_pr, incomplete_exc_cls=Incomplete,
+        )
+        if promo_note:
+            promoted_notes.append(promo_note)
         problems = validate_record(
             record,
             work_item_id=work_item_id,
             ref_sha=ref_sha,
-            pull_request=pull_request,
-            effective_pull_request=effective,
+            pull_request=validate_pull_request,
+            effective_pull_request=validate_effective,
         )
         if problems:
             violations.append(
@@ -915,6 +934,8 @@ def _check(
         return 1
     if historical:
         print(f"NOTE: HISTORICAL_CLAIM {historical} merged claim(s) accepted as evidence")
+    for note in promoted_notes:
+        print(f"NOTE: RELEASE_PROMOTION_CLAIM {note}")
     if checked == 0 and historical == 0:
         # Nothing was verified. "PASS (checked=0)" reads as a green gate while
         # having examined nothing, so the empty run gets its own verdict. The
@@ -940,6 +961,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--remote", default="origin")
     parser.add_argument("--pull-request", type=int, default=None)
     parser.add_argument("--repository", default=None)
+    parser.add_argument("--base-branch", default=None)
+    parser.add_argument("--head-branch", default=None)
+    parser.add_argument("--head-repository", default=None)
+    parser.add_argument("--pr-head-sha", default=None)
+    parser.add_argument("--resolve-promotion-from-pr", action="store_true")
     parser.add_argument("--verify-all", action="store_true")
     parser.add_argument("--repo", default=None, help="repository to inspect")
     args = parser.parse_args(argv)
@@ -958,6 +984,11 @@ def main(argv: list[str] | None = None) -> int:
             verify_all=args.verify_all,
             repo=args.repo,
             repository=args.repository,
+            base_branch=args.base_branch,
+            head_branch=args.head_branch,
+            head_repository=args.head_repository,
+            pr_head_sha=args.pr_head_sha,
+            resolve_promotion_from_pr=args.resolve_promotion_from_pr,
         )
     except Incomplete as exc:
         print(f"WORK ITEM ID CLAIM: INCOMPLETE ({exc})")

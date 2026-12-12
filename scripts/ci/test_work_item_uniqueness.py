@@ -1078,37 +1078,28 @@ class WorkItemUniquenessTests(unittest.TestCase):
         self.assertIn(checker, branch)
         self.assertLess(branch.index(fetch), branch.index(checker))
 
-    # Acceptance row 7: the pull_request enforcement command must use
-    # github.sha, which identifies the generated merge candidate. Reverting
-    # to github.event.pull_request.head.sha makes this assertion fail.
+    # Acceptance row 7: the pull_request enforcement command must pass
+    # github.sha (the generated merge candidate) to --head, never PR head SHA.
     def test_workflow_checks_github_merge_candidate_not_pr_head(self):
         workflow = WORKFLOW.read_text(encoding="utf-8")
-
-        self.assertIn(
-            "CANDIDATE_SHA: ${{ github.sha }}",
-            workflow,
-        )
-        self.assertIn(
-            '--head "$CANDIDATE_SHA"',
-            workflow,
-        )
-        self.assertNotIn(
-            "github.event.pull_request.head.sha",
-            workflow,
-        )
-
-        self.assertIn(
-            "github.event.pull_request.base.ref",
-            workflow,
-        )
-
         enforcement_step = workflow.split("Enforce work-item uniqueness")[1].split(
             "- name:"
         )[0]
+        enforcement_run = enforcement_step.split("run: |", 1)[-1]
+
+        self.assertIn("CANDIDATE_SHA: ${{ github.sha }}", enforcement_step)
+        self.assertIn('--head "$CANDIDATE_SHA"', enforcement_run)
+        self.assertNotIn(
+            "CANDIDATE_SHA: ${{ github.event.pull_request.head.sha",
+            enforcement_step,
+        )
+        self.assertNotIn("github.event.pull_request.head.sha", enforcement_run)
+        self.assertNotIn('--head "$PR_HEAD_SHA"', enforcement_run)
+        self.assertIn("github.event.pull_request.base.ref", enforcement_step)
         # The event payload's base SHA can be stale by the time the job runs.
         # The step may export it for other steps, but the decision itself must
         # diff against the freshly fetched branch ref.
-        self.assertNotIn("$PR_BASE", enforcement_step.split("run: |", 1)[-1])
+        self.assertNotIn("$PR_BASE", enforcement_run)
 
         self.assertLess(
             workflow.index("- name: Self-check the gate"),
