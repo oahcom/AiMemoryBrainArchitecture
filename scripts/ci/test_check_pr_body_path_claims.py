@@ -444,6 +444,80 @@ class CheckPRBodyPathClaimsTests(unittest.TestCase):
         self.assertIn("1/1 claims verified", output)
         self.assertNotIn("CLAIM_BRACE_EXPANSION_UNSUPPORTED", output)
 
+    def test_top_level_brace_expansion_rejected_even_when_both_files_exist(
+        self,
+    ) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            subprocess.run(["git", "init", "-q"], cwd=repo, check=True)
+            (repo / "reviews").mkdir(parents=True)
+            (repo / "reviews/a.md").write_text("# A\n", encoding="utf-8")
+            (repo / "reviews/b.md").write_text("# B\n", encoding="utf-8")
+            subprocess.run(
+                [
+                    "git",
+                    "-c",
+                    "user.email=test@example.com",
+                    "-c",
+                    "user.name=Test",
+                    "add",
+                    ".",
+                ],
+                cwd=repo,
+                check=True,
+            )
+            subprocess.run(
+                [
+                    "git",
+                    "-c",
+                    "user.email=test@example.com",
+                    "-c",
+                    "user.name=Test",
+                    "commit",
+                    "-q",
+                    "-m",
+                    "fixture",
+                ],
+                cwd=repo,
+                check=True,
+            )
+            sha = subprocess.check_output(
+                ["git", "rev-parse", "HEAD"],
+                cwd=repo,
+                text=True,
+            ).strip()
+
+            def run_in_repo(body: str) -> tuple[int, str]:
+                buf = StringIO()
+                with redirect_stdout(buf):
+                    rc = main(
+                        [
+                            "--root",
+                            str(repo),
+                            "--head",
+                            sha,
+                            "--body",
+                            body,
+                        ]
+                    )
+                return rc, buf.getvalue()
+
+            # Multi-path brace expansion must be rejected even when both files exist.
+            expr = "{reviews/a.md,reviews/b.md}"
+            code, output = run_in_repo(f"Updated `{expr}`.")
+            self.assertEqual(code, 1, output)
+            self.assertIn(
+                f"CLAIM_BRACE_EXPANSION_UNSUPPORTED {expr}",
+                output,
+            )
+            self.assertNotIn("CLAIM_PATH_MISSING", output)
+            self.assertEqual(extract_claims(f"Updated `{expr}`."), [])
+
+            # Genuine single-path wrapper remains accepted.
+            ok_code, ok_output = run_in_repo("Updated `{reviews/a.md}`.")
+            self.assertEqual(ok_code, 0, ok_output)
+            self.assertIn("1/1 claims verified", ok_output)
+
 
 if __name__ == "__main__":
     unittest.main()

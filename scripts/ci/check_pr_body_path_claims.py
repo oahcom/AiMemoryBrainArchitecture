@@ -258,19 +258,24 @@ def extract_claims_and_syntax_violations(
             for brace_match in BRACE_CANDIDATE_RE.finditer(text):
                 raw_expr = brace_match.group("expr")
                 expr = _trim_outer_punctuation(raw_expr)
+                span_start = brace_match.start()
                 # Do not treat a surrounding wrapper "{valid/path.md}" as a
                 # malformed brace expression when the opening "{" precedes it.
                 if (
                     "{" not in expr
                     and expr.endswith("}")
-                    and brace_match.start() > 0
-                    and text[brace_match.start() - 1] == "{"
+                    and span_start > 0
+                    and text[span_start - 1] == "{"
                 ):
-                    continue
+                    wrapped_expr = f"{{{expr}"
+                    if not _is_unsupported_brace_expression(wrapped_expr):
+                        continue
+                    expr = wrapped_expr
+                    span_start -= 1
 
                 if _is_unsupported_brace_expression(expr):
-                    span_end = brace_match.start() + len(expr)
-                    blocked_spans.append((brace_match.start(), span_end))
+                    span_end = span_start + len(expr)
+                    blocked_spans.append((span_start, span_end))
                     violation = Violation(
                         "CLAIM_BRACE_EXPANSION_UNSUPPORTED",
                         expr,
