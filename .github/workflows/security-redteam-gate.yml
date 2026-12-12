@@ -13,6 +13,8 @@ on:
       - "scripts/ci/test_check_approval_dsse.py"
       - "scripts/ci/test_check_cve_redteam_gate.py"
       - ".github/workflows/security-redteam-gate.yml"
+  merge_group:
+    types: [checks_requested]
   push:
     branches: [main]
     paths:
@@ -54,8 +56,11 @@ jobs:
       - name: Validate repository APR records (ratchet mode + history immutability)
         env:
           BASE_REF: ${{ github.base_ref }}
+          MG_BASE_SHA: ${{ github.event.merge_group.base_sha }}
         run: |
-          if [ -n "${BASE_REF}" ]; then
+          if [ -n "${MG_BASE_SHA}" ]; then
+            python3 scripts/ci/check_approval_dsse.py --root . --mode ratchet --base-ref "${MG_BASE_SHA}"
+          elif [ -n "${BASE_REF}" ]; then
             python3 scripts/ci/check_approval_dsse.py --root . --mode ratchet --base-ref "origin/${BASE_REF}"
           else
             python3 scripts/ci/check_approval_dsse.py --root . --mode ratchet
