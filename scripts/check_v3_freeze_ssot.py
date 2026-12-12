@@ -95,6 +95,20 @@ def apply_render(root: Path, index: dict) -> None:
         path.write_text(updated, encoding="utf-8", newline="\n")
 
 
+ANY_CRATE_COUNT_PAT = re.compile(
+    r"(?<![A-Za-z0-9_-])(\d+)(?:\s*个)?(?:\s*(?:workspace|physical\s+Cargo|物理\s*Cargo|Rust))?[\s-]+crates?\b",
+    re.IGNORECASE,
+)
+
+
+def _find_conflicting_crate_counts(text: str, expected_count: str) -> list[str]:
+    return sorted({
+        m.group(1)
+        for m in ANY_CRATE_COUNT_PAT.finditer(text)
+        if m.group(1) != expected_count
+    })
+
+
 def check_ssot(root: Path) -> list[str]:
     errors: list[str] = []
     index = load_index(root)
@@ -122,10 +136,7 @@ def check_ssot(root: Path) -> list[str]:
         rf"(?<![A-Za-z0-9_-]){re.escape(crate_count)}(?:\s*个)?(?:\s*(?:workspace|physical\s+Cargo|物理\s*Cargo))?[\s-]+crates?\b",
         re.IGNORECASE,
     )
-    any_crate_count_pat = re.compile(
-        r"(?<![A-Za-z0-9_-])(\d+)(?:\s*个)?(?:\s*(?:workspace|physical\s+Cargo|物理\s*Cargo))?[\s-]+crates?\b",
-        re.IGNORECASE,
-    )
+
 
     # 1. Check architecture-freeze-v3-contract.en.md & .md
     for key in ("normative_ssot", "informative_mirror"):
@@ -140,10 +151,7 @@ def check_ssot(root: Path) -> list[str]:
                 f"SSOT_DRIFT: {rel} does not match workspace_crate_count={crate_count} "
                 f"and benchmark_package={bench_pkg}"
             )
-        conflicting_counts = sorted({
-            m.group(1) for m in any_crate_count_pat.finditer(text)
-            if m.group(1) != crate_count
-        })
+        conflicting_counts = _find_conflicting_crate_counts(text, crate_count)
         if conflicting_counts:
             errors.append(
                 f"SSOT_DRIFT: {rel} contains conflicting crate count claims {conflicting_counts} "
@@ -180,6 +188,12 @@ def check_ssot(root: Path) -> list[str]:
             errors.append(
                 f"SSOT_DRIFT: {rel} missing C-DEC-007 {crate_count}-crate / FC-3 reference"
             )
+        dr_conflicts = _find_conflicting_crate_counts(text, crate_count)
+        if dr_conflicts:
+            errors.append(
+                f"SSOT_DRIFT: {rel} contains conflicting crate count claims {dr_conflicts} "
+                f"(expected workspace_crate_count={crate_count})"
+            )
 
     # 3. Check .ai/BASELINE_PROMPT.md
     bp_path = root / bp["path"]
@@ -201,6 +215,12 @@ def check_ssot(root: Path) -> list[str]:
         if v3_owners not in bp_text:
             errors.append(
                 f"SSOT_DRIFT: {bp['path']} missing '{v3_owners}'"
+            )
+        bp_conflicts = _find_conflicting_crate_counts(bp_text, bp_crates)
+        if bp_conflicts:
+            errors.append(
+                f"SSOT_DRIFT: {bp['path']} contains conflicting crate count claims {bp_conflicts} "
+                f"(expected workspace_crate_count={bp_crates})"
             )
 
     return errors

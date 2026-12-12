@@ -160,5 +160,39 @@ class V3FreezeSsotTests(unittest.TestCase):
         self.assertTrue(any("owner_signoff_decisions IDs" in e for e in errs_dup), errs_dup)
 
 
+
+    def test_decision_register_zh_contradictory_crate_count_fails(self) -> None:
+        root = self._copy_fixture()
+        p = root / "13-engineering-decisions/decision-register.md"
+        text = p.read_text(encoding="utf-8")
+        p.write_text(text + "\n补充说明：当前工作区共有 13 个 workspace crates。\n", encoding="utf-8")
+        errs = ssot.check_ssot(root)
+        self.assertTrue(
+            any("SSOT_DRIFT:" in e and "decision-register.md" in e and "conflicting crate count" in e for e in errs),
+            errs,
+        )
+
+    def test_decision_register_en_contradictory_crate_count_fails(self) -> None:
+        root = self._copy_fixture()
+        p = root / "13-engineering-decisions/decision-register.en.md"
+        text = p.read_text(encoding="utf-8")
+        p.write_text(text + "\nNote: The workspace contains 13 crates.\n", encoding="utf-8")
+        errs = ssot.check_ssot(root)
+        self.assertTrue(
+            any("SSOT_DRIFT:" in e and "decision-register.en.md" in e and "conflicting crate count" in e for e in errs),
+            errs,
+        )
+
+    def test_baseline_prompt_contradictory_crate_count_alongside_valid_count_fails(self) -> None:
+        root = self._copy_fixture()
+        p = root / ".ai/BASELINE_PROMPT.md"
+        text = p.read_text(encoding="utf-8")
+        p.write_text(text + "\nThe workspace contains 13 Rust crates.\n", encoding="utf-8")
+        errs = ssot.check_ssot(root)
+        self.assertTrue(
+            any("SSOT_DRIFT:" in e and ".ai/BASELINE_PROMPT.md" in e and "conflicting crate count" in e for e in errs),
+            errs,
+        )
+
 if __name__ == "__main__":
     unittest.main()
