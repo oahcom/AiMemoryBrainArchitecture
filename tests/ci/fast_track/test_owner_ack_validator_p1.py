@@ -762,5 +762,168 @@ class TestOwnerAckValidatorP1Fixes(unittest.TestCase):
             self.assertIn("github_url_error:connection refused", v_url["failures"])
 
 
+    def test_p1_10_dismissed_after_approved_revokes_owner_approval(self) -> None:
+        ack_body = _make_ack_comment_body(
+            owner="A",
+            owner_session_id=UUID_OWNER_A,
+            owner_login="owner-a",
+        )
+        verdict = validate_owner_acks(
+            repo=REPO,
+            pr_number=PR_NUMBER,
+            base_branch=BASE_BRANCH,
+            base_sha=BASE_SHA,
+            head_sha=HEAD_SHA,
+            head_commit_timestamp=HEAD_TS,
+            pr_author="oahcom",
+            required_owners=["A"],
+            reviews=[
+                {
+                    "author_login": "owner-a",
+                    "state": "APPROVED",
+                    "commit_id": HEAD_SHA,
+                    "submitted_at": "2026-12-10T11:00:00Z",
+                    "body": ack_body,
+                },
+                {
+                    "author_login": "owner-a",
+                    "state": "DISMISSED",
+                    "commit_id": HEAD_SHA,
+                    "submitted_at": "2026-12-10T11:10:00Z",
+                    "body": "Dismissed stale approval",
+                },
+            ],
+            comments=[],
+            ratchet_context=_base_ratchet_ctx(),
+            now=EVAL_NOW,
+        )
+        self.assertFalse(verdict["eligible"])
+        self.assertEqual(verdict["fast_track_status"], STATUS_FALLBACK)
+        self.assertNotIn("owner:A", verdict["approved_owners"])
+        self.assertIn("owner:A", verdict["missing_owners"])
+
+    def test_p1_11_dismissed_after_changes_requested_clears_veto_without_approving(self) -> None:
+        # Case 1: Single reviewer CHANGES_REQUESTED -> DISMISSED clears veto, does not approve.
+        verdict_no_approval = validate_owner_acks(
+            repo=REPO,
+            pr_number=PR_NUMBER,
+            base_branch=BASE_BRANCH,
+            base_sha=BASE_SHA,
+            head_sha=HEAD_SHA,
+            head_commit_timestamp=HEAD_TS,
+            pr_author="oahcom",
+            required_owners=["A"],
+            reviews=[
+                {
+                    "author_login": "owner-a",
+                    "state": "CHANGES_REQUESTED",
+                    "commit_id": HEAD_SHA,
+                    "submitted_at": "2026-12-10T10:30:00Z",
+                    "body": "Needs fixes",
+                },
+                {
+                    "author_login": "owner-a",
+                    "state": "DISMISSED",
+                    "commit_id": HEAD_SHA,
+                    "submitted_at": "2026-12-10T10:40:00Z",
+                    "body": "Dismissed",
+                },
+            ],
+            comments=[],
+            ratchet_context=_base_ratchet_ctx(),
+            now=EVAL_NOW,
+        )
+        self.assertFalse(verdict_no_approval["eligible"])
+        self.assertEqual(verdict_no_approval["fast_track_status"], STATUS_FALLBACK)
+        self.assertFalse(
+            any(f.startswith("unresolved_changes_requested_veto:") for f in verdict_no_approval["failures"])
+        )
+        self.assertIn("owner:A", verdict_no_approval["missing_owners"])
+
+        # Case 2: Another reviewer's dismissed CHANGES_REQUESTED no longer vetoes valid approval.
+        ack_body = _make_ack_comment_body(
+            owner="A",
+            owner_session_id=UUID_OWNER_A,
+            owner_login="owner-a",
+        )
+        verdict_unblocked = validate_owner_acks(
+            repo=REPO,
+            pr_number=PR_NUMBER,
+            base_branch=BASE_BRANCH,
+            base_sha=BASE_SHA,
+            head_sha=HEAD_SHA,
+            head_commit_timestamp=HEAD_TS,
+            pr_author="oahcom",
+            required_owners=["A"],
+            reviews=[
+                {
+                    "author_login": "veto-reviewer",
+                    "state": "CHANGES_REQUESTED",
+                    "commit_id": HEAD_SHA,
+                    "submitted_at": "2026-12-10T10:30:00Z",
+                    "body": "Blocking issue",
+                },
+                {
+                    "author_login": "veto-reviewer",
+                    "state": "DISMISSED",
+                    "commit_id": HEAD_SHA,
+                    "submitted_at": "2026-12-10T10:40:00Z",
+                    "body": "Veto dismissed",
+                },
+                {
+                    "author_login": "owner-a",
+                    "state": "APPROVED",
+                    "commit_id": HEAD_SHA,
+                    "submitted_at": "2026-12-10T11:00:00Z",
+                    "body": ack_body,
+                },
+            ],
+            comments=[],
+            ratchet_context=_base_ratchet_ctx(),
+            now=EVAL_NOW,
+        )
+        self.assertTrue(verdict_unblocked["eligible"])
+        self.assertEqual(verdict_unblocked["fast_track_status"], STATUS_ELIGIBLE)
+        self.assertEqual(verdict_unblocked["approved_owners"], ["owner:A"])
+
+    def test_p1_12_commented_after_approved_preserves_owner_approval(self) -> None:
+        ack_body = _make_ack_comment_body(
+            owner="A",
+            owner_session_id=UUID_OWNER_A,
+            owner_login="owner-a",
+        )
+        verdict = validate_owner_acks(
+            repo=REPO,
+            pr_number=PR_NUMBER,
+            base_branch=BASE_BRANCH,
+            base_sha=BASE_SHA,
+            head_sha=HEAD_SHA,
+            head_commit_timestamp=HEAD_TS,
+            pr_author="oahcom",
+            required_owners=["A"],
+            reviews=[
+                {
+                    "author_login": "owner-a",
+                    "state": "APPROVED",
+                    "commit_id": HEAD_SHA,
+                    "submitted_at": "2026-12-10T11:00:00Z",
+                    "body": ack_body,
+                },
+                {
+                    "author_login": "owner-a",
+                    "state": "COMMENTED",
+                    "commit_id": HEAD_SHA,
+                    "submitted_at": "2026-12-10T11:15:00Z",
+                    "body": "Follow-up non-blocking note",
+                },
+            ],
+            comments=[],
+            ratchet_context=_base_ratchet_ctx(),
+            now=EVAL_NOW,
+        )
+        self.assertTrue(verdict["eligible"])
+        self.assertEqual(verdict["fast_track_status"], STATUS_ELIGIBLE)
+        self.assertEqual(verdict["approved_owners"], ["owner:A"])
+
 if __name__ == "__main__":
     unittest.main()

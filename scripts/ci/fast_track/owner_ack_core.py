@@ -27,7 +27,7 @@ _ACK_BLOCK_RE = re.compile(
 )
 _OWNER_NORM_RE = re.compile(r"^(?:owner:)?([A-I])$")
 _HUNK_HEADER_RE = re.compile(r"^@@ -\d+(?:,\d+)? \+\d+(?:,\d+)? @@(.*)$")
-_DECISION_REVIEW_STATES: frozenset[str] = frozenset({"APPROVED", "CHANGES_REQUESTED"})
+_DECISION_REVIEW_STATES: frozenset[str] = frozenset({"APPROVED", "CHANGES_REQUESTED", "DISMISSED"})
 _KNOWN_ACK_KEYS: frozenset[str] = frozenset(
     {
         "schema_version",
@@ -147,7 +147,7 @@ def _extract_ack_payloads(body: str) -> tuple[list[dict[str, Any]], list[str]]:
 def _active_reviews_by_reviewer(
     reviews: Sequence[Mapping[str, Any]],
 ) -> dict[str, Mapping[str, Any]]:
-    """Determine each reviewer's latest decision review (APPROVED/CHANGES_REQUESTED)."""
+    """Determine each reviewer's latest decision review (APPROVED/CHANGES_REQUESTED/DISMISSED)."""
     latest: dict[str, tuple[datetime, int, Mapping[str, Any]]] = {}
     for idx, review in enumerate(reviews):
         state = str(review.get("state", "")).strip().upper()
