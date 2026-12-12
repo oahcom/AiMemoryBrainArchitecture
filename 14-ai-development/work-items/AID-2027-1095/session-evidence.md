@@ -77,7 +77,7 @@ AI-assisted implementation and regression-test closure for the remaining two acc
 
 | Command | Exit code |
 | --- | --- |
-| `python3 -m unittest scripts/ci/test_work_item_claims.py` | `0` (38/38 passed) |
+| `python3 -m unittest scripts/ci/test_work_item_claims.py` | `0` (43/43 passed) |
 | `python3 scripts/ci/check_test_reachability.py` | `0` |
 | `python3 scripts/ci/check_repository_hygiene.py --base origin/release/2026-12-12 --head HEAD` | `0` |
 | `python3 scripts/check_bilingual_docs.py` | `0` |
@@ -103,7 +103,7 @@ Close the remaining two acceptance criteria gaps for Issue #1791 (`Add safe resu
 ```text
 Updated scripts/ci/claim_work_item.py to distinguish Conflict (exit 3, ERROR: B_PROJECTION_CONFLICT, OUTCOME: CONFLICT)
 from Incomplete/pending (exit 2, ERROR: B_PROJECTION_PENDING, OUTCOME: PENDING) and SUCCESS (exit 0, OUTCOME: SUCCESS);
-added 7 real bare-git-repo --repair-projection regression tests to scripts/ci/test_work_item_claims.py (38/38 passing);
+added 7 real bare-git-repo --repair-projection regression tests to scripts/ci/test_work_item_claims.py (43/43 passing);
 claimed AID-2027-1095 and registered 14-ai-development/work-items/AID-2027-1095/{manifest.yaml,prompt-v1.md,session-evidence.md};
 verified all local unit tests and governance/hygiene/bilingual/reachability/session-evidence validators exit 0.
 ```
