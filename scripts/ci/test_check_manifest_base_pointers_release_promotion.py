@@ -21,189 +21,17 @@ class ManifestBasePointerReleasePromotionTests(unittest.TestCase):
     commit_manifest_at = base_tests.ManifestBasePointerTests.commit_manifest_at
     run_checker = base_tests.ManifestBasePointerTests.run_checker
 
-    def test_historical_squashed_release_mapping_is_immutable_and_closed(
+    def test_no_hardcoded_historical_exemption_table_on_release_promotion(
         self,
     ) -> None:
-        expected = {
-            (
-                "14-ai-development/work-items/AID-2027-580/manifest.yaml",
-                "release/2026-12-11",
-                "4f7e20eb902256a2f4cf8e7c13f374b909daa3ff",
-            ),
-            (
-                "14-ai-development/work-items/AID-2027-866/manifest.yaml",
-                "release/2026-12-11",
-                "1f8951c616543f016acb9291eaf81462b4ef7876",
-            ),
-            (
-                "14-ai-development/work-items/AID-2027-922/manifest.yaml",
-                "release/2026-12-11",
-                "88ec0983d2d39b085fe346dda07566c610d26a84",
-            ),
-            (
-                "14-ai-development/work-items/AID-2027-927/manifest.yaml",
-                "release/2026-12-11",
-                "3fe59d5f1497615d27bf487f44c187a13d528e49",
-            ),
-            (
-                "14-ai-development/work-items/AID-2027-1002/manifest.yaml",
-                "release/2026-12-10",
-                "acf223d174a5894b200f029751b61f0e90e15177",
-            ),
-            (
-                "14-ai-development/work-items/AID-2027-1003/manifest.yaml",
-                "release/2026-12-10",
-                "88ec0983d2d39b085fe346dda07566c610d26a84",
-            ),
-            (
-                "14-ai-development/work-items/AID-2027-1015/manifest.yaml",
-                "release/2026-12-12",
-                "c72d25639571977d978ce85e9683b10e2ee5b4bd",
-            ),
-            (
-                "14-ai-development/work-items/AID-2027-1026/manifest.yaml",
-                "release/2026-12-12",
-                "f94672bc821368861de3e97bbacef293c9b67efd",
-            ),
-            (
-                "14-ai-development/work-items/AID-2027-1139/manifest.yaml",
-                "release/2026-12-12",
-                "f94672bc821368861de3e97bbacef293c9b67efd",
-            ),
-            (
-                "14-ai-development/work-items/AID-2027-123/manifest.yaml",
-                "release/2026-12-11",
-                "b469602acc90fcf0d2a78b3ac8b3c7c5539f08e2",
-            ),
-            (
-                "14-ai-development/work-items/AID-2027-127/manifest.yaml",
-                "release/2026-12-10",
-                "88ec0983d2d39b085fe346dda07566c610d26a84",
-            ),
-            (
-                "14-ai-development/work-items/AID-2027-130/manifest.yaml",
-                "release/2026-12-11",
-                "88ec0983d2d39b085fe346dda07566c610d26a84",
-            ),
-            (
-                "14-ai-development/work-items/AID-2027-136/manifest.yaml",
-                "release/2026-12-11",
-                "88ec0983d2d39b085fe346dda07566c610d26a84",
-            ),
-            (
-                "14-ai-development/work-items/AID-2027-146/manifest.yaml",
-                "release/2026-12-11",
-                "1f8951c616543f016acb9291eaf81462b4ef7876",
-            ),
-            (
-                "14-ai-development/work-items/AID-2027-326/manifest.yaml",
-                "release/2026-12-11",
-                "88ec0983d2d39b085fe346dda07566c610d26a84",
-            ),
-            (
-                "14-ai-development/work-items/AID-2027-415/manifest.yaml",
-                "release/2026-12-11",
-                "88ec0983d2d39b085fe346dda07566c610d26a84",
-            ),
-            (
-                "14-ai-development/work-items/AID-2027-517/manifest.yaml",
-                "release/2026-12-11",
-                "88ec0983d2d39b085fe346dda07566c610d26a84",
-            ),
-            (
-                "14-ai-development/work-items/AID-2027-559/manifest.yaml",
-                "release/2026-12-11",
-                "b469602acc90fcf0d2a78b3ac8b3c7c5539f08e2",
-            ),
-            (
-                "14-ai-development/work-items/AID-2027-601/manifest.yaml",
-                "release/2026-12-11",
-                "88ec0983d2d39b085fe346dda07566c610d26a84",
-            ),
-            (
-                "14-ai-development/work-items/AID-2027-631/manifest.yaml",
-                "release/2026-12-11",
-                "88ec0983d2d39b085fe346dda07566c610d26a84",
-            ),
-            (
-                "14-ai-development/work-items/AID-2027-803/manifest.yaml",
-                "release/2026-12-10",
-                "88ec0983d2d39b085fe346dda07566c610d26a84",
-            ),
-            (
-                "14-ai-development/work-items/AID-2027-851/manifest.yaml",
-                "release/2026-12-11",
-                "88ec0983d2d39b085fe346dda07566c610d26a84",
-            ),
-            (
-                "14-ai-development/work-items/AID-2027-909/manifest.yaml",
-                "release/2026-12-11",
-                "88ec0983d2d39b085fe346dda07566c610d26a84",
-            ),
-            (
-                "14-ai-development/work-items/AID-2027-933/manifest.yaml",
-                "release/2026-12-11",
-                "88ec0983d2d39b085fe346dda07566c610d26a84",
-            ),
-            (
-                "14-ai-development/work-items/AID-2027-978/manifest.yaml",
-                "release/2026-12-11",
-                "88ec0983d2d39b085fe346dda07566c610d26a84",
-            ),
-            (
-                "14-ai-development/work-items/AID-2027-981/manifest.yaml",
-                "release/2026-12-10",
-                "88ec0983d2d39b085fe346dda07566c610d26a84",
-            ),
-            (
-                "14-ai-development/work-items/AID-2027-994/manifest.yaml",
-                "release/2026-12-11",
-                "88ec0983d2d39b085fe346dda07566c610d26a84",
-            ),
-        }
-        self.assertEqual(
-            set(checker._HISTORICAL_SQUASHED_RELEASE_BASE_COMMITS.keys()),
-            expected,
+        self.assertFalse(
+            hasattr(checker, "_HISTORICAL_SQUASHED_RELEASE_BASE_COMMITS")
         )
-        with self.assertRaises(TypeError):
-            checker._HISTORICAL_SQUASHED_RELEASE_BASE_COMMITS[  # type: ignore[index]
-                ("14-ai-development/work-items/AID-2027-999/manifest.yaml", "main", "0" * 40)
-            ] = "mutation must fail"
+        self.assertFalse(
+            hasattr(checker, "is_exempt_historical_squashed_release_base")
+        )
 
-
-    def test_historical_squashed_release_includes_23_dec12_promotion_tuples(
-        self,
-    ) -> None:
-        expected_23 = {
-            ("14-ai-development/work-items/AID-2027-1002/manifest.yaml", "release/2026-12-10", "acf223d174a5894b200f029751b61f0e90e15177"),
-            ("14-ai-development/work-items/AID-2027-1003/manifest.yaml", "release/2026-12-10", "88ec0983d2d39b085fe346dda07566c610d26a84"),
-            ("14-ai-development/work-items/AID-2027-1015/manifest.yaml", "release/2026-12-12", "c72d25639571977d978ce85e9683b10e2ee5b4bd"),
-            ("14-ai-development/work-items/AID-2027-1026/manifest.yaml", "release/2026-12-12", "f94672bc821368861de3e97bbacef293c9b67efd"),
-            ("14-ai-development/work-items/AID-2027-1139/manifest.yaml", "release/2026-12-12", "f94672bc821368861de3e97bbacef293c9b67efd"),
-            ("14-ai-development/work-items/AID-2027-123/manifest.yaml", "release/2026-12-11", "b469602acc90fcf0d2a78b3ac8b3c7c5539f08e2"),
-            ("14-ai-development/work-items/AID-2027-127/manifest.yaml", "release/2026-12-10", "88ec0983d2d39b085fe346dda07566c610d26a84"),
-            ("14-ai-development/work-items/AID-2027-130/manifest.yaml", "release/2026-12-11", "88ec0983d2d39b085fe346dda07566c610d26a84"),
-            ("14-ai-development/work-items/AID-2027-136/manifest.yaml", "release/2026-12-11", "88ec0983d2d39b085fe346dda07566c610d26a84"),
-            ("14-ai-development/work-items/AID-2027-146/manifest.yaml", "release/2026-12-11", "1f8951c616543f016acb9291eaf81462b4ef7876"),
-            ("14-ai-development/work-items/AID-2027-326/manifest.yaml", "release/2026-12-11", "88ec0983d2d39b085fe346dda07566c610d26a84"),
-            ("14-ai-development/work-items/AID-2027-415/manifest.yaml", "release/2026-12-11", "88ec0983d2d39b085fe346dda07566c610d26a84"),
-            ("14-ai-development/work-items/AID-2027-517/manifest.yaml", "release/2026-12-11", "88ec0983d2d39b085fe346dda07566c610d26a84"),
-            ("14-ai-development/work-items/AID-2027-559/manifest.yaml", "release/2026-12-11", "b469602acc90fcf0d2a78b3ac8b3c7c5539f08e2"),
-            ("14-ai-development/work-items/AID-2027-601/manifest.yaml", "release/2026-12-11", "88ec0983d2d39b085fe346dda07566c610d26a84"),
-            ("14-ai-development/work-items/AID-2027-631/manifest.yaml", "release/2026-12-11", "88ec0983d2d39b085fe346dda07566c610d26a84"),
-            ("14-ai-development/work-items/AID-2027-803/manifest.yaml", "release/2026-12-10", "88ec0983d2d39b085fe346dda07566c610d26a84"),
-            ("14-ai-development/work-items/AID-2027-851/manifest.yaml", "release/2026-12-11", "88ec0983d2d39b085fe346dda07566c610d26a84"),
-            ("14-ai-development/work-items/AID-2027-909/manifest.yaml", "release/2026-12-11", "88ec0983d2d39b085fe346dda07566c610d26a84"),
-            ("14-ai-development/work-items/AID-2027-933/manifest.yaml", "release/2026-12-11", "88ec0983d2d39b085fe346dda07566c610d26a84"),
-            ("14-ai-development/work-items/AID-2027-978/manifest.yaml", "release/2026-12-11", "88ec0983d2d39b085fe346dda07566c610d26a84"),
-            ("14-ai-development/work-items/AID-2027-981/manifest.yaml", "release/2026-12-10", "88ec0983d2d39b085fe346dda07566c610d26a84"),
-            ("14-ai-development/work-items/AID-2027-994/manifest.yaml", "release/2026-12-11", "88ec0983d2d39b085fe346dda07566c610d26a84"),
-        }
-        self.assertEqual(len(expected_23), 23)
-        missing = expected_23 - set(checker._HISTORICAL_SQUASHED_RELEASE_BASE_COMMITS)
-        self.assertEqual(missing, set())
-
-    def test_release_branch_ancestor_fallback_allows_local_and_origin_release_refs(
+    def test_release_branch_provenance_allows_local_and_origin_release_refs(
         self,
     ) -> None:
         self.git("checkout", "-b", "release/2026-12-12")
@@ -212,20 +40,18 @@ class ManifestBasePointerReleasePromotionTests(unittest.TestCase):
         self.git("commit", "-m", "release train base commit")
         rel_base_sha = self.git_text("rev-parse", "HEAD")
 
-        (self.root / "rel-tip.txt").write_text("rel-2\n", encoding="utf-8")
-        self.git("add", "rel-tip.txt")
-        self.git("commit", "-m", "release train tip commit")
+        manifest_rel = "14-ai-development/work-items/AID-2027-9991/manifest.yaml"
+        manifest_extra = (
+            "repository: oahcom/AiMemoryBrainArchitecture\n"
+            "base_branch: release/2026-12-12\n"
+            f"base_commit_sha: {rel_base_sha}\n"
+        )
+        self.commit_manifest_at(manifest_rel, "AID-2027-9991", manifest_extra)
         rel_tip_sha = self.git_text("rev-parse", "HEAD")
 
         # Switch back to diverged main and simulate cherry-picked staging promotion
         self.git("checkout", "main")
-        target = self.commit_manifest_at(
-            "14-ai-development/work-items/AID-2027-9991/manifest.yaml",
-            "AID-2027-9991",
-            "repository: oahcom/AiMemoryBrainArchitecture\n"
-            "base_branch: release/2026-12-12\n"
-            f"base_commit_sha: {rel_base_sha}\n",
-        )
+        target = self.commit_manifest_at(manifest_rel, "AID-2027-9991", manifest_extra)
 
         # Case 1: local refs/heads/release/2026-12-12 present
         local_res = self.run_checker(target)
@@ -241,7 +67,7 @@ class ManifestBasePointerReleasePromotionTests(unittest.TestCase):
         self.assertIn("valid=1", origin_res.stdout)
         self.assertIn("policy=0", origin_res.stdout)
 
-    def test_release_branch_ancestor_fallback_fails_closed_on_negative_cases(
+    def test_release_branch_provenance_fails_closed_on_negative_cases(
         self,
     ) -> None:
         self.git("checkout", "-b", "release/2026-12-12")
@@ -265,6 +91,7 @@ class ManifestBasePointerReleasePromotionTests(unittest.TestCase):
             ("base_branch_main_with_rel_sha", "main", rel_sha, "POLICY "),
             ("cross_branch_unrelated_sha", "release/2026-12-12", side_sha, "POLICY "),
             ("missing_release_branch_ref", "release/2026-12-13", rel_sha, "POLICY "),
+            ("unrecorded_manifest_on_release_ref", "release/2026-12-12", rel_sha, "POLICY "),
         ]
         for idx, (label, base_branch, sha, expected_prefix) in enumerate(negative_cases, 1):
             with self.subTest(case=label):
@@ -279,6 +106,7 @@ class ManifestBasePointerReleasePromotionTests(unittest.TestCase):
                 res = self.run_checker(target)
                 self.assertEqual(res.returncode, 1, res.stdout + res.stderr)
                 self.assertIn(expected_prefix, res.stdout)
+
 
 if __name__ == "__main__":
     unittest.main()
