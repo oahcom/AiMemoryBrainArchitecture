@@ -12,6 +12,11 @@ from typing import Callable
 
 import yaml
 
+try:
+    from work_item_claim_liveness import replay_claim_binding_events
+except ModuleNotFoundError:
+    from scripts.ci.work_item_claim_liveness import replay_claim_binding_events
+
 CLAIM_REF_PREFIX = "refs/heads/aid-claims/"
 ATTESTATION_PATH_TEMPLATE = "scripts/ci/aid-claims/attestations/{work_item_id}.yaml"
 EVENT_REF_PREFIX = "refs/heads/aid-claim-events/"
@@ -206,79 +211,18 @@ def resolve_binding(
 ) -> tuple[int | None, list[str]]:
     """The pull request this claim authorises, and why it authorises none.
 
-    Zero valid events leave the record's own binding in force. One event
-    replaces it, and only a claim-verified closed-unmerged predecessor may hand
-    it on: a merged predecessor finished through that path, and a still-open one
-    would leave two pull requests holding the same delivery. Two or more events
-    are ambiguous and fail closed instead of falling back to the record, because
-    a duplicated binding is an integrity error, not an absent binding.
+    Delegates to ``replay_claim_binding_events`` so System A and System B
+    enforce the exact same chronological ``PR_BOUND`` / ``CLAIM_RELEASED``
+    authorization state machine and closed-unmerged predecessor contract.
     """
-    problems: list[str] = []
-    claim = record.get("claim")
-    recorded = claim.get("pull_request_number") if isinstance(claim, dict) else None
-    if recorded is not None and (
-        isinstance(recorded, bool) or not isinstance(recorded, int) or recorded <= 0
-    ):
-        problems.append(
-            f"claim.pull_request_number {recorded!r} is not a positive integer"
-        )
-        return None, problems
-
-    released = [
-        event
-        for event in events
-        if event.get("event_type") == CLAIM_RELEASED
-        and event.get("work_item_id") == work_item_id
-        and event.get("claim_ref_sha") == claim_ref_sha
-    ]
-    for event in released:
-        released_pr = event.get("related_pr")
-        if recorded is not None and released_pr != recorded:
-            problems.append(
-                f"CLAIM_RELEASED for {work_item_id} references PR {released_pr}, "
-                f"but the recorded claim is bound to PR {recorded}; refusing release"
-            )
-            return None, problems
-        state = pr_state_fn(released_pr, repository)
-        if state != "CLOSED":
-            problems.append(
-                f"CLAIM_RELEASED for {work_item_id} PR {released_pr} is {state}; "
-                "only closed-unmerged PRs may be released"
-            )
-            return None, problems
-
-    matching = [
-        event
-        for event in events
-        if event.get("event_type") == PR_BOUND
-        and event.get("work_item_id") == work_item_id
-        and event.get("claim_ref_sha") == claim_ref_sha
-    ]
-    if not matching:
-        if released:
-            return -1, problems
-        return recorded, problems
-    if len(matching) > 1:
-        identifiers = ", ".join(
-            sorted(str(event.get("event_id", "?")) for event in matching)
-        )
-        problems.append(
-            f"{len(matching)} PR_BOUND events bind this claim ref ({identifiers}); "
-            "a duplicated binding is ambiguous and none of them may authorise use"
-        )
-        return None, problems
-
-    effective = matching[0].get("related_pr")
-    if recorded is not None and recorded != effective:
-        state = pr_state_fn(recorded, repository)
-        if state != "CLOSED":
-            problems.append(
-                f"binding transfer {recorded} -> {effective} is not authorised: "
-                f"pull request {recorded} is {state}, and only a closed, unmerged "
-                "pull request may hand the binding on"
-            )
-            return None, problems
-    return effective, problems
+    return replay_claim_binding_events(
+        record,
+        work_item_id=work_item_id,
+        claim_ref_sha=claim_ref_sha,
+        events=events,
+        repository=repository,
+        pr_state_fn=pr_state_fn,
+    )
 
 
 def read_quarantine(

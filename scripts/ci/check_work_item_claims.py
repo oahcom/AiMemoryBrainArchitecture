@@ -457,7 +457,12 @@ def validate_record(
         if effective_pull_request is None
         else effective_pull_request
     )
-    if bound not in (None, -1) and pull_request is not None and bound != pull_request:
+    if bound == -1 and pull_request is not None:
+        problems.append(
+            f"claim was explicitly released (CLAIM_RELEASED) and has no active "
+            f"PR_BOUND binding for pull request {pull_request}"
+        )
+    elif bound not in (None, -1) and pull_request is not None and bound != pull_request:
         problems.append(
             f"claim is bound to pull request {bound}, this change is {pull_request}"
         )

@@ -1709,7 +1709,7 @@ class BindingTransferTests(unittest.TestCase):
         self.assertEqual(code, 1, output)
         self.assertIn("violates the event contract", output)
 
-    def test_claim_released_on_closed_unmerged_pr_allows_unrelated_pr(self):
+    def test_claim_released_without_pr_bound_rejects_unrelated_pr(self):
         head = self.head(self.OLD)
         event = self.make_event(
             "20261201T080000Z-444444444444",
@@ -1717,12 +1717,10 @@ class BindingTransferTests(unittest.TestCase):
             event_type="CLAIM_RELEASED",
         )
         self.fixture.write_event(self.AID, event["event_id"], event)
-
-        code, output = self.check(
-            head, self.NEW, pr_states={self.OLD: "CLOSED"}
-        )
-
-        self.assertEqual(code, 0, output)
+        code, output = self.check(head, self.NEW, pr_states={self.OLD: "CLOSED"})
+        self.assertEqual(code, 1, output)
+        self.assertIn("CLAIM_RELEASED", output)
+        self.assertIn("PR_BOUND", output)
 
     def test_claim_released_on_open_or_merged_pr_fails_closed(self):
         head = self.head(self.OLD)

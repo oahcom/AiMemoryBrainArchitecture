@@ -893,7 +893,7 @@ def read_aid_claim_events(
         "related_pr",
         "claim_ref_sha",
     }
-    allowed_types = {"RENEWED", "PR_BOUND", "ABANDONED", "EXPIRED"}
+    allowed_types = {"RENEWED", "PR_BOUND", "CLAIM_RELEASED", "ABANDONED", "EXPIRED"}
 
     parsed: dict[str, list[dict]] = {}
     problems: list[str] = []
@@ -988,78 +988,47 @@ def read_aid_claim_events(
 
     return parsed, problems
 
-def event_matches_claim_identity(event: dict, claim: dict | None) -> bool:
-    """The negative identity checks a v2 PR_BOUND event must survive.
-
-    A matching pull request number and claim-ref SHA are necessary but not
-    sufficient: the event may only confirm what the claim already records.
-
-    * ``issue_number`` must equal the claim's. A claim that records an issue
-      must be matched by an event that records it; a claim that records none
-      can never be given one by an event.
-    * ``source_branch`` must equal the claim's. Equality is a negative check
-      only — protocol R4: a branch name is not proof of pull request identity,
-      so it can veto a binding but never authorize one.
-
-    ``schema_version: 1`` events assert neither field, so there is nothing to
-    contradict: they are read under the contract that was in force when they
-    were published and keep authorizing (protocol R4.1.1). Twelve such events
-    exist on main, and one of them — AID-2026-466 -> #1881 — binds a claim that
-    records ``issue_number: 1701``. Comparing its absent field against the
-    claim's would revoke a binding that already decided a merge, so the
-    comparison is scoped to the version that introduced the field. A v2 event
-    missing either field is rejected by read_aid_claim_events.
-    """
-    if event.get("schema_version", 1) < 2:
-        return True
-    claim = claim if isinstance(claim, dict) else {}
-    if event.get("issue_number") != claim.get("issue_number"):
-        return False
-    claim_branch = claim.get("source_branch")
-    if not isinstance(claim_branch, str) or event.get("source_branch") != claim_branch:
-        return False
-    return True
-
-
-def event_binds_claim(
-    events: dict[str, list[dict]], work_item_id: str, pull_request: int,
-    claim_ref_sha: str, claim: dict | None = None,
-) -> bool:
-    matching = [
-        event
-        for event in events.get(work_item_id, [])
-        if event.get("event_type") == "PR_BOUND"
-        and event.get("work_item_id") == work_item_id
-        and event.get("related_pr") == pull_request
-        and event.get("claim_ref_sha") == claim_ref_sha
-        and event_matches_claim_identity(event, claim)
-    ]
-    # Zero matches is not bound; two or more exact matches are ambiguous.
-    return len(matching) == 1
+try:
+    from work_item_claim_liveness import (
+        event_binds_claim,
+        event_matches_claim_identity,
+        resolve_effective_bound_pr,
+    )
+except ModuleNotFoundError:
+    from scripts.ci.work_item_claim_liveness import (
+        event_binds_claim,
+        event_matches_claim_identity,
+        resolve_effective_bound_pr,
+    )
 
 def a_claim_authorises(
     record: dict, pull_request: int | None,
     events: dict[str, list[dict]] | None = None,
     claim_ref_sha: str | None = None,
+    *,
+    pr_state_fn=None,
+    repository: str | None = None,
 ) -> bool:
-    """A CLAIMED record authorises only its explicit PR number or one exact event.
+    """A CLAIMED record authorises only its single authoritative bound PR.
 
-    A push remains post-merge and needs no PR binding. Multiple matching events
-    are treated as ambiguous and therefore do not authorise.
+    A push remains post-merge and needs no PR binding. Binding transfers
+    (``PR_BOUND``) and explicit releases (``CLAIM_RELEASED``) are replayed in
+    chronological order via ``resolve_effective_bound_pr()`` so that at most one
+    PR is authorised at any point in time and ambiguous event sequences fail
+    closed.
     """
     if record.get("status") != "CLAIMED":
         return False
     if pull_request is None:
         return True
-    claim = record.get("claim")
-    if isinstance(claim, dict) and claim.get("pull_request_number") == pull_request:
-        return True
-    return bool(
-        events is not None and claim_ref_sha
-        and event_binds_claim(events, record.get("work_item_id", ""),
-                              pull_request, claim_ref_sha,
-                              claim if isinstance(claim, dict) else None)
+    effective_pr = resolve_effective_bound_pr(
+        record,
+        events=events,
+        claim_ref_sha=claim_ref_sha,
+        pr_state_fn=pr_state_fn,
+        repository=repository,
     )
+    return effective_pr == pull_request
 
 
 def is_own_claim(
@@ -1260,6 +1229,7 @@ def check(
                     pull_request,
                     event_records,
                     a_claims.get(work_item_id),
+                    repository=repository,
                 )
             )
             b_owned = any(
@@ -1401,6 +1371,7 @@ def check(
                 elif not a_claim_authorises(
                     record, pull_request, event_records,
                     a_claims[work_item_id],
+                    repository=repository,
                 ):
                     owner = (record.get("claim") or {}).get("pull_request_number")
                     violations.append(
