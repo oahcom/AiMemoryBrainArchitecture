@@ -153,6 +153,8 @@ Intent and plan fields are prospective state, not proof of outcomes. The Brain o
 
 **CANDIDATE:** combine asynchronous pre-activation during Agent work with synchronous checks before high-impact or irreversible actions. Trigger thresholds and scoring weights require validation.
 
+**Normative Preflight, Stage-0 Throttling, Attention-Cost Ledger, and SufficiencyReport v2 (`#3201` / `COG-20261209-05` / `GATE-AC-02`):** Action risk (`action_risk_class`) and Adapter capability (`adapter_tier`) are orthogonal axes governed by `05-memory-runtime/preflight-matrix-and-stage0-transition-gate-contract.md`, `05-memory-runtime/attention-cost-ledger-and-sufficiency-v2-contract.md`, and `01-system-architecture/ATTENTION-COST-001.en.md` §2.6. `Irreversible-External` and `Policy-Sensitive` actions fail closed as `FAIL_CLOSED_UNSUPPORTED` (`enforcement_guarantee = NONE`) on `Tier-3` or bypassed `Tier-2`; Stage-0 enforces a zero-LLM five-class transition gate with three backoff layers (`one_shot_retirement`, `rejection_backoff`, `slow_path_band`); `SufficiencyReport` v2 is strictly read-only and advisory.
+
 ## 8. Context application boundary
 
 The Brain is the logical authority for the memory context it manages. The Adapter is the execution point that applies a package or change set.

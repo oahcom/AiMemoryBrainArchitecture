@@ -189,6 +189,8 @@ Applied Acknowledgement
 
 Applied proves that the Adapter applied the corresponding version at the agreed boundary. It does not prove that the model noticed, understood, or followed the memory.
 
+Proactive preflight admission, Stage-0 zero-LLM transition throttling (`one_shot_retirement`, `rejection_backoff`, `slow_path_band`), the `ATTENTION-COST-001` §2.6 runtime ledger, and read-only `SufficiencyReport` v2 (`#3201` / `COG-20261209-05` / `GATE-AC-02`) are governed by `05-memory-runtime/preflight-matrix-and-stage0-transition-gate-contract.md` and `05-memory-runtime/attention-cost-ledger-and-sufficiency-v2-contract.md`, where `Irreversible-External` and `Policy-Sensitive` actions fail closed as `FAIL_CLOSED_UNSUPPORTED` (`enforcement_guarantee = NONE`) on `Tier-3` or bypassed `Tier-2`.
+
 ### 5.3 Forget and revocation
 
 ~~~text

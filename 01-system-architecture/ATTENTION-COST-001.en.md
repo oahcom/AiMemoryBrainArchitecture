@@ -5,7 +5,7 @@ document_metadata:
   role: research
   lifecycle:
     approval:
-      decision_status: Approved
+      decision_status: Under-Review
       approver: "Architecture Governance"
       decision_date: "2026-12-01"
       approved_version:
@@ -13,14 +13,14 @@ document_metadata:
         value: "5c6150b02646c1524384c80660a14bb4af96f7140c36a0db845f96fc330bb987"
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference: []
     evidence_verification:
-      verification_status: Verified
+      verification_status: Unverified
       last_verified_date: null
       last_verification_note: null
     usage_status: Active
-    modification_status: Unchanged
+    modification_status: Pending-Reapproval
   authority:
     canonical_status: Non-Canonical
     normative_status: Normative
@@ -146,6 +146,26 @@ A separate cross-file transition count may be maintained:
 | Adjudication round | Subsequent decision | Distinct decision records for the same AC |
 
 The categories must remain separate. A combined score requires an explicit weighting policy, which this assessment does not establish.
+
+### 2.6 Runtime attention-cost ledger (Issue #3201 / COG-20261209-05)
+
+While §§2.1–2.5 measure repository-engineering attention cost, runtime memory-activation and state-transition paths require a bounded, machine-checkable per-transition and per-action accounting ledger. Normative runtime enforcement is co-owned with Owner F in `05-memory-runtime/attention-cost-ledger-and-sufficiency-v2-contract.md` (§2) and paired with the orthogonal 4×3 preflight matrix and Stage-0 zero-LLM transition gate in `05-memory-runtime/preflight-matrix-and-stage0-transition-gate-contract.md` (§§2–3). Linked invariants: `I-05`, `I-07`, `I-14`, `I-20`, `I-23`, `I-24`.
+
+#### 2.6.1 Mandatory per-transition / per-action ledger fields
+
+Every admitted or rejected runtime transition or action **MUST** emit a structured §2.6 ledger record containing:
+
+- **Identity & correlation:** `entry_id`, `timestamp_utc` (RFC-3339 millisecond precision), `session_id`, `task_id`, `transition_key`.
+- **Preflight & gate attribution:** `action_risk_class` (`Read-Only-Internal` | `Reversible-Local` | `Policy-Sensitive` | `Irreversible-External` | `UNATTRIBUTED`), `adapter_tier` (`Tier-1` | `Tier-2` (`controlled_hook` / `bypassed`) | `Tier-3` | `UNATTRIBUTED`), `gate_class` (`NO_OP_EQUIVALENT` | `FAST_PATH_DETERMINISTIC` | `BOUNDED_THROTTLED` | `SLOW_PATH_ELIGIBLE` | `HARD_REJECT_TERMINAL` | `UNATTRIBUTED`), and `backoff_layer` (`NONE` | `ONE_SHOT_RETIREMENT` | `REJECTION_BACKOFF` | `SLOW_PATH_BAND` | `UNATTRIBUTED`). The explicit `UNATTRIBUTED` sentinel is permitted **strictly** on `REJECTED_UNACCOUNTED` records when the corresponding attribution field is missing or invalid (keeping missing/invalid attribution distinct from valid `NONE`); all `RESERVED_IN_FLIGHT`, `ACCOUNTED`, and `REJECTED_OVER_BUDGET` records **MUST** carry valid non-sentinel attribution values.
+- **Budget unit & raw telemetry:** `budget_unit` (literal `"attention_budget_units"`), `compute_units` (`uint64 | null`), `token_budget_spent` (`uint64 | null`), `latency_ms` (`uint64 | null`) (required non-null `uint64` for `ACCOUNTED` records; `null` permitted strictly on `REJECTED_UNACCOUNTED` when the corresponding raw telemetry input is missing, invalid, or unmeasured, or while `RESERVED_IN_FLIGHT` / pre-admission `REJECTED_OVER_BUDGET` prior to metered execution; implementations **MUST NOT** substitute `0` for unavailable or invalid telemetry so measured zero remains distinct from missing/invalid input), and `cost_policy_version` (`string`, or `null` strictly on `REJECTED_UNACCOUNTED` when the session policy config is missing/invalid; immutable non-empty UTF-8 config version ID of the active Owner F Runtime Cost Policy Config frozen per session, binding the integer basis-point weight triple `(w_compute_bp, w_token_bp, w_latency_bp)` where `10000 bp = 1.0`, defaults `10000` / `10000` / `100`).
+- **Server-authoritative cost & window accounting:** `estimated_cost` (`uint64`, or `null` strictly on `REJECTED_UNACCOUNTED` when cost inputs/policy weights are missing, invalid, or overflowing; required non-null for `RESERVED_IN_FLIGHT`, `ACCOUNTED`, and `REJECTED_OVER_BUDGET`, computed strictly server-side via exact `uint128` upward-rounded `ceil_div_u128(raw_u128, 10000)`; client-supplied costs **MUST** be ignored), `actual_cost` (`uint128` — guaranteed non-overflowing for all valid `uint64` metered telemetry and `<= 1,000,000` basis-point weights so post-execution irreversible actions can never be dropped by `uint64` overflow — or `null` while `RESERVED_IN_FLIGHT` or pre-admission rejected), `window_budget_ceiling` (`uint64`), `window_budget_spent` (`uint64`), `window_overrun_debt` (`uint128`, monotonic non-releasable overrun debt), `window_budget_remaining` (`uint64`), and `accounting_status` (`RESERVED_IN_FLIGHT` | `ACCOUNTED` | `REJECTED_OVER_BUDGET` | `REJECTED_UNACCOUNTED`).
+
+#### 2.6.2 Bounded budgets, attribution, and fail-closed rules (`GATE-AC-01`, `GATE-AC-02`)
+
+1. **Zero unaccounted transitions:** Any transition missing a valid §2.6 ledger entry, missing or invalid `(gate_class, backoff_layer)` attribution, or presenting missing/invalid/overflowing cost or policy-weight inputs **MUST** fail closed with `UNACCOUNTED_TRANSITION_REJECTED`, durably emitting a `REJECTED_UNACCOUNTED` rejection ledger record (distinct from `REJECTED_OVER_BUDGET`) with `estimated_cost = null` when uncomputable, `cost_policy_version = null` when policy config is missing/invalid, `actual_cost = null`, `null` (never `0`) for any unavailable/invalid raw telemetry dimension (`compute_units`, `token_budget_spent`, `latency_ms`), `UNATTRIBUTED` for any missing/invalid attribution field, and zero partial mutation to `window_budget_spent` or `window_overrun_debt`.
+2. **Bounded window reservation & rollover finality:** Pre-admission checks `u128(window_budget_spent) + window_overrun_debt + u128(estimated_cost) <= u128(window_budget_ceiling)` atomically; any excess or overflow **MUST** fail closed with `ATTENTION_BUDGET_EXCEEDED` before slow-path work. Multi-window reservations track immutable per-window `reserved_slices`; closed-window unconsumed reservations settle as non-refundable `forfeited_closed_reservation`, while any non-preemptible `actual_cost > reserved_total` excess accrues strictly to monotonic `window_overrun_debt` (`OVERRUN_DEBT_RECORDED`).
+3. **Cross-document vocabulary parity & verification boundary:** Exact field and enum names defined above are locked across `05-memory-runtime/attention-cost-ledger-and-sufficiency-v2-contract.md`, `05-memory-runtime/preflight-matrix-and-stage0-transition-gate-contract.md`, `05-memory-runtime/activation-policy-engine.md`, `06-memory-context/context-budget-and-sufficiency.md`, and `07-agent-integration/adapter-capability-tiers.{md,zh-CN.md}` (`GATE-AC-02`). Executable conformance tests for `GATE-AC-01` and `GATE-AC-02` remain downstream implementation acceptance gates (`NOT RUN` in this docs-only repository).
+
 
 ## 3. Baseline repository observations
 
