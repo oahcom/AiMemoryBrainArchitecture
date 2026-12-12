@@ -12,7 +12,7 @@ attribution: 'Minimal root-cause remediation AID-2027-1202 for #1737 targeting r
 date: '2026-12-12'
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-12
-base_commit_sha: "ecd1f4dfc662e389ddfdcc63393f2d8153d3b1ea"
+base_commit_sha: "a7dc812d0652d9a92a816c543fd199899481d746"
 scope:
   objective: 'Record the authoritative post-merge addendum for AID-2026-426 in AID-2027-1202 (without mutating immutable historical AID-2026-426/manifest.yaml under WORK_ITEM_MANIFEST_NOT_OWNED or frozen AID-2026-426/session-evidence.md under DM-14) to separately record configured merge_group workflow triggers (10 repo-wide at 786e2af1d1c6e55f0250ccbf835e429aa578243f: session-evidence.yml, bilingual-docs.yml, branch-freshness.yml, document-management.yml, gates.yml, markdown-link-integrity.yml, repository-hygiene.yml, runner-admission-policy.yml, rust-phase1.yml, session-identity-ratchet.yml, of which 4 were #1341-scoped; 14 in the historical release/2026-12-12 workflow-inventory snapshot at 5dc2358506d339af4348ec078835591c019f7818 (historical inventory only; not the current PR base)), two point-in-time Actions API snapshots (2026-12-12T00:18:23Z and 2026-12-12T10:11:37.509Z), returning total_count: 0 in currently retained/API-visible records; older or expired executions are NOT_INDEPENDENTLY_VERIFIABLE, and NOT_APPLICABLE_ENVIRONMENT as an execution/environment limitation.'
   in_scope:
