@@ -1,0 +1,117 @@
+---
+document_metadata:
+  domain: ai-development
+  role: work-record
+  steward: NOT_ASSIGNED
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: null
+      decision_date: null
+      approved_version: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference:
+        - "14-ai-development/work-items/AID-2027-1022/session-evidence.md"
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: "2026-12-11"
+      last_verification_note: "Records 1-to-1 Work Item AID-2027-1022 registration and provenance closure for replacement PR #3955 (Closes #3951); not Owner ratification or independent acceptance."
+    usage_status: Active
+    modification_status: Unchanged
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: Non-Canonical
+    canonical_scope: "Informative worker-session provenance for replacement PR #3955 (Closes #3951) and AID-2027-1022."
+    canonical_scope_id: "ai-development/AID-2027-1022-session-evidence"
+    canonical_scope_keywords:
+      - "session-evidence"
+      - "pr-3955"
+      - "issue-3951"
+    canonical_conflict_status: None
+    canonical_conflict_resolution: null
+    normative_status: Informative
+  bilingual_counterpart:
+    en: null
+    zh-CN: null
+---
+# Session Evidence
+
+## Work item
+
+AID-2027-1022 — fix(governance): restore v1 immutable prompts to v2 and split oversized gate scripts (PR `#3955`, Closes `#3951`, superseding `#3952`).
+
+## Session role / use case
+
+AI-assisted replacement PR authoring and 1-to-1 Work Item provenance registration for PR `#3955` (`fix/issue-3951-pr3945-r1-compliance-v2`) aligned to `origin/release/2026-12-12` (`f94672bc821368861de3e97bbacef293c9b67efd`; historical origin `6981b9e68e08f44008cd4b823d2a2f4e0d14cde4`), delivering 25 PR paths (28 total files with 3 Work Item files) from superseded PR `#3952` and claiming `AID-2027-1022` atomically via `scripts/ci/claim_work_item.py`. This record does not claim independent review, Owner ratification, or `AIMBA_REVIEW_EVIDENCE`.
+
+## Session identity
+
+implementing_ai_session: ed325ce5-a06d-49a4-820f-8ceacf93a7bf
+
+- `session_reference_status`: `RECORDED`.
+
+## Actual AI input
+
+The exact prompt is archived verbatim in `14-ai-development/work-items/AID-2027-1022/prompt-v1.md` (SHA-256 `980b3cd90a3d34d051a6d0c57e9ed75e45db9903c8fb9aedec7f9f8c3e1b0786`, 472 bytes).
+
+## AI-visible output
+
+- Delivered 25 PR path(s) onto `origin/release/2026-12-12` (`f94672bc821368861de3e97bbacef293c9b67efd`; historical origin `6981b9e68e08f44008cd4b823d2a2f4e0d14cde4`):
+  - `.github/workflows/repository-hygiene.yml` (blob `0a637636be8db73b7a5afb55e516a47c00c8e61b`)
+  - `00-governance/architecture-document-management-policy.md`
+  - `00-governance/document-scope-registry.yaml`
+  - `14-ai-development/prompts/global/gemini-l0-orchestrator-contract-v1.en.md`
+  - `14-ai-development/prompts/global/gemini-l0-orchestrator-contract-v1.zh-CN.md`
+  - `14-ai-development/prompts/global/gemini-l0-orchestrator-contract-v2.en.md`
+  - `14-ai-development/prompts/global/gemini-l0-orchestrator-contract-v2.zh-CN.md`
+  - `scripts/bilingual_docs/__init__.py`
+  - `scripts/bilingual_docs/_facade.py`
+  - `scripts/bilingual_docs/baseline.py`
+  - `scripts/bilingual_docs/declarations.py`
+  - `scripts/bilingual_docs/git_history.py`
+  - `scripts/bilingual_docs/pairing.py`
+  - `scripts/check_bilingual_docs.py`
+  - `scripts/check_document_management.py`
+  - `scripts/document_management/__init__.py`
+  - `scripts/document_management/_facade.py`
+  - `scripts/document_management/collection.py`
+  - `scripts/document_management/constants.py`
+  - `scripts/document_management/relations.py`
+  - `scripts/document_management/schema_check.py`
+  - `scripts/document_management/scope_registry.py`
+  - `scripts/document_management/yaml_parser.py`
+  - `scripts/test_doc_mgmt_archive_dm14.py`
+  - `scripts/test_document_management_facade.py` (blob `e90fa62fec9164a63f6a906e5911abee72a55371`)
+- Claimed `AID-2027-1022` atomically via `scripts/ci/claim_work_item.py` (`refs/heads/aid-claims/AID-2027-1022` + `origin/work-item-claims` projection bound to PR `#3955`).
+- Preserved strict boundary: 0 changes to `crates/**` and `14-ai-development/work-items/INDEX.md`.
+
+## Verification boundary
+
+This Work Item covers the 25 PR path(s) and the 3 `AID-2027-1022` Work Item files (28 files total). It does not modify `crates/**` or `14-ai-development/work-items/INDEX.md`.
+
+## Acceptance and authority
+
+Informative provenance record only. Does not constitute Product Owner or Architecture Governance approval, independent review, or merge authorization.
+
+## Final disposition
+
+- Effective timestamp: 2026-12-11T17:20:00Z
+- Related issue(s): #3951
+- Disposition: IMPLEMENTED for PR `#3955` (superseding `#3952`) and `AID-2027-1022` registration.
+- Reviewer identity: `NOT_ASSIGNED`.
+- Owner approval: `NOT_RECORDED`.
+
+### R1 Governance P1-01 / P1-02 / P1-03 Remediation Note (2026-12-12)
+
+- P1-02: Added `scripts/test_document_management_facade.py` (blob `e90fa62fec9164a63f6a906e5911abee72a55371`) to `manifest.yaml` (`scope.in_scope`, `documentation`, `implementation.files_changed`) and `session-evidence.md` (25 PR paths + 3 Work Item files = 28 files total, including `.github/workflows/repository-hygiene.yml` test-reachability wiring).
+- P1-03: Aligned `base_commit_sha` to `origin/release/2026-12-12` HEAD `f94672bc821368861de3e97bbacef293c9b67efd` while preserving historical origin note (`6981b9e68e08f44008cd4b823d2a2f4e0d14cde4`); `prompt-v1.md` left byte-identical.
