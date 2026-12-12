@@ -69,7 +69,7 @@ evidence:
 documentation:
   - path: ".github/workflows/repository-hygiene.yml"
     relationship: code
-    blob_sha: "0a637636be8db73b7a5afb55e516a47c00c8e61b"
+    blob_sha: "b99859df7945410bdfa2b113a72412ba17349140"
   - path: "00-governance/architecture-document-management-policy.md"
     relationship: design
   - path: "00-governance/document-scope-registry.yaml"
