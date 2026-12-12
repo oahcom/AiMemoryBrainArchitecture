@@ -1,0 +1,97 @@
+work_item_id: AID-2027-1142
+title: 'docs(memory-context): close #1199 P1 budget/tokenizer/schema-ownership gaps'
+class: DOC
+risk: LOW
+risk_rationale: 'Pure-architecture documentation remediation for #1199 unifying unknown-tokenizer fallback & ERR_UNKNOWN_TOKENIZER_PROFILE trigger, clearing §8 OPEN, adding C/F/G ownership, unknown-field fail-closed rejection, post-render exact binding, and G/H + BMCP/Adapter refs with bilingual mirrors; zero edits to crates/**.'
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: 'Owner G (06-memory-context)'
+acceptance_authority: 'aimba-release-train (release/2026-12-12)'
+attribution: 'Minimal P1 root-cause remediation AID-2027-1142 for #1199 targeting release/2026-12-12.'
+date: '2026-12-12'
+repository: oahcom/AiMemoryBrainArchitecture
+pull_request: 4026
+base_branch: release/2026-12-12
+base_commit_sha: "88607ad7c0adfec6c39dd7469d90a0118942f87e"
+scope:
+  objective: 'Close #1199 pure-architecture specification P1 gaps (TaskRequirementProfile explicit_omissions/source_provenance, required rho_min, fail-closed UNKNOWN tokenizer_profile, and Resolution 7 downstream test delivery boundary) across context-budget-and-sufficiency.md and task-requirement-graph-and-marginal-coverage-budget-contract.md with bilingual parity.'
+  in_scope:
+    - 06-memory-context/context-budget-and-sufficiency.md
+    - 06-memory-context/task-requirement-graph-and-marginal-coverage-budget-contract.md
+    - docs/en/06-memory-context/context-budget-and-sufficiency.md
+    - docs/zh-CN/06-memory-context/context-budget-and-sufficiency.md
+    - docs/en/06-memory-context/task-requirement-graph-and-marginal-coverage-budget-contract.md
+    - docs/zh-CN/06-memory-context/task-requirement-graph-and-marginal-coverage-budget-contract.md
+    - 14-ai-development/work-items/AID-2027-1142/manifest.yaml
+    - 14-ai-development/work-items/AID-2027-1142/prompt-v1.md
+    - 14-ai-development/work-items/AID-2027-1142/session-evidence.md
+  out_of_scope:
+    - Modifying crates/** or runtime Rust code.
+    - Delivering executable #1199 Resolution 7 cross-owner runtime conformance tests (unknown tokenizer, changed renderer, protocol overhead, Unicode, profile-version mismatch), which are normatively specified under GATE-CTX-01 / GATE-CM17-05-05 for downstream implementation-phase delivery.
+  acceptance_criteria:
+    - 'Unknown-tokenizer fallback formula and ERR_UNKNOWN_TOKENIZER_PROFILE trigger are unified across §10.1 and §3.'
+    - 'Residual OPEN in §8 is cleared; C/F/G ownership, unknown-field fail-closed rejection, post-render exact measurement binding, and G/H + BMCP/Adapter refs are added.'
+    - 'Bilingual mirrors pass check_source_revision_pointers.py with STALE=0, BAD=0.'
+evidence:
+  record: 14-ai-development/work-items/AID-2027-1142/session-evidence.md
+  prompt: 14-ai-development/work-items/AID-2027-1142/prompt-v1.md
+  session: 14-ai-development/work-items/AID-2027-1142/session-evidence.md
+  implementation: NOT_APPLICABLE
+documentation:
+  - path: 06-memory-context/context-budget-and-sufficiency.md
+    relationship: normative
+  - path: 06-memory-context/task-requirement-graph-and-marginal-coverage-budget-contract.md
+    relationship: normative
+  - path: docs/en/06-memory-context/context-budget-and-sufficiency.md
+    relationship: normative
+  - path: docs/zh-CN/06-memory-context/context-budget-and-sufficiency.md
+    relationship: normative
+  - path: docs/en/06-memory-context/task-requirement-graph-and-marginal-coverage-budget-contract.md
+    relationship: normative
+  - path: docs/zh-CN/06-memory-context/task-requirement-graph-and-marginal-coverage-budget-contract.md
+    relationship: normative
+  - path: 14-ai-development/work-items/AID-2027-1142/manifest.yaml
+    relationship: evidence
+  - path: 14-ai-development/work-items/AID-2027-1142/prompt-v1.md
+    relationship: reference
+  - path: 14-ai-development/work-items/AID-2027-1142/session-evidence.md
+    relationship: evidence
+implementation:
+  status: NOT_APPLICABLE
+  summary: 'Documentation-only P1 root-cause remediation for #1199.'
+  files_changed: []
+  tests:
+    - python3 scripts/check_source_revision_pointers.py
+    - python3 scripts/ci/check_manifest_parse.py
+session_evidence:
+  - role: 'Minimal P1 root-cause remediation for #1199 (AID-2027-1142).'
+    issue_refs:
+      - '#1199'
+    implementing_ai_session: NOT_AVAILABLE
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-1142/prompt-v1.md
+    executed_prompt_sha256: 85dd5a5b5fa5a886c284a15aedc2a1d0343e642a16ab6b345bef3542a83db501
+    executed_prompt_bytes: 1004
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: 14-ai-development/work-items/AID-2027-1142/session-evidence.md
+prompt_file: 14-ai-development/work-items/AID-2027-1142/prompt-v1.md
+prompt_sha256: 85dd5a5b5fa5a886c284a15aedc2a1d0343e642a16ab6b345bef3542a83db501
+prompt_bytes: 1004
+prompt_file_blob_sha: dceaa6fa83ea0811b30868fceb43fc14a219738e
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: RECONSTRUCTED_NOT_FROZEN
+prompt_provenance: NOT_VERIFIED
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+  evidence_refs:
+    - 14-ai-development/work-items/AID-2027-1142/session-evidence.md
+    - 14-ai-development/work-items/AID-2027-1142/prompt-v1.md
+  blocker_reason: null
+  exception_ref: null
