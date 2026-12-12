@@ -79,7 +79,7 @@ documentation:
     blob_sha: "4985aee911fc837b9a65726f13a350bd6fed5565"
   - path: "docs/zh-CN/09-security-governance/global-forget-target-inventory-and-completion-evidence.md"
     relationship: reference
-    blob_sha: "6ee8a7d121177ff5598d59dc2113e67af006d3c5"
+    blob_sha: "a0dcc19c4c042ecb3df01fc46794bef1cb75cbfe"
   - path: "14-ai-development/work-items/AID-2027-1151/manifest.yaml"
     relationship: evidence
   - path: "14-ai-development/work-items/AID-2027-1151/prompt-v1.md"
