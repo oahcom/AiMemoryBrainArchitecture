@@ -18,7 +18,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: "2026-12-11"
-      last_verification_note: "07-agent-integration/telemetry-to-event-compilation-mapping-contract.md 的简体中文镜像（blob 279f0ef09d84b1ecad4497e869182bd83afba235）；待 Owner 审批。"
+      last_verification_note: "07-agent-integration/telemetry-to-event-compilation-mapping-contract.md 的简体中文镜像（blob 43b5258a9294d063ace933960f530bbc1b54b04a）；待 Owner 审批。"
     usage_status: Active
     modification_status: Modified
     supersession:
@@ -66,7 +66,7 @@ document_metadata:
 - **身份与载荷字段**：`event_id` = 由 `(producer_id, telemetry_id)` 确定性生成的命名空间绑定；`event_kind` = 规范 `signal_type`（§5.1–§5.10）；`source_id` = 经 I 认证的 `producer_id`（附 `agent_id`/`agent_instance_id` 溯源）；`payload_ref` = 指向保留类型化 `payload` 的不可变内容寻址引用。
 - **时间、作用域与治理字段**：`event_time` = 生产方 `occurred_at`（Observation/Environment Delta 取 `observed_at`；未知则保持 `null`）；`recorded_at` = 权威不可变 Brain 接纳时间戳（忽略生产方提供值）；`scope_refs` = 经 I 验真的 `scope`；`classification` = §3 分类；`schema_version` = 校验通过的信封 `schema_version`；`retention_class` = D/I 策略保留级别；`idempotency_key` = 可重试写入时取信封 `idempotency_key`，否则取 §3 确定性元组。
 
-## 3. 确定性信号到事件映射表（§5.1–§5.10）
+## 3. 确定性信号到事件映射表（`schema_version: 1.0`，§5.1–§5.10）
 
 | C 遥测信号（§5） | B Event 分类 / 处置 | 规范 `source_type` | `event_time` / `recorded_at` | 确定性幂等元组 | 最高候选 Claim 状态 |
 |---|---|---|---|---|---|
@@ -74,29 +74,29 @@ document_metadata:
 | `Intent`（§5.2） | `planned` | `agent_telemetry` | `occurred_at` / `recorded_at` | `(scope, producer_id, intent_id, status, idempotency_key \| telemetry_id)` | `Reported`（前瞻） |
 | `Plan Summary`（§5.3） | `planned` | `agent_telemetry` | `updated_at` 或 `occurred_at` / `recorded_at` | `(scope, producer_id, plan_id, plan_revision)` | `Reported`（前瞻） |
 | `Active Entities`（§5.4） | 非持久化工作集提示（瞬态） | `agent_telemetry` | `occurred_at` / `recorded_at` | `(scope, producer_id, telemetry_id)` | 无（不生成持久化 Claim） |
-| `Pending Action`（§5.5，`planned`/`ready`/`submitted`/`in_progress`/`awaiting_result`） | `attempted` | `agent_telemetry` | `occurred_at` / `recorded_at` | `(scope, producer_id, action_id, status, idempotency_key \| telemetry_id)` | `Reported`（前瞻） |
+| `Pending Action`（§5.5，`planned`/`ready` 对比 `submitted`/`in_progress`/`awaiting_result`） | `planned` 对比 `attempted` | `agent_telemetry` | `occurred_at` / `recorded_at` | `(scope, producer_id, action_id, status, idempotency_key \| telemetry_id)` | `Reported`（前瞻） |
 | `Pending Action`（§5.5，`cancelled`/`unknown`） | `administrative` | `agent_telemetry` | `occurred_at` / `recorded_at` | `(scope, producer_id, action_id, status, idempotency_key \| telemetry_id)` | `Reported`（非完成） |
 | `Observation`（§5.6，`agent_report`/`user`/`external`） | `reported` | `agent_telemetry` / `user_input` / `external_evidence` | `observed_at` / `recorded_at` | `(scope, producer_id, observation_id)` | `Reported` |
 | `Observation`（§5.6，`environment`/`tool`） | `observed` | `environment_evidence` / `tool_evidence` | `observed_at` / `recorded_at` | `(scope, producer_id, observation_id)` | `Observed` |
 | `Outcome`（§5.7，`agent_report`/`user`/`external`） | `reported` | `agent_telemetry` / `user_input` / `external_evidence` | `occurred_at` / `recorded_at` | `(scope, producer_id, outcome_id)` | `Reported` |
 | `Outcome`（§5.7，`environment`/`tool`） | `outcome`（§4.3 通过；否则 `observed`） | `environment_evidence` / `tool_evidence` | `occurred_at` 或 `observed_at` / `recorded_at` | `(scope, producer_id, outcome_id)` | `Verified`（§4.3 通过；否则 `Observed`） |
 | `Uncertainty`（§5.8） | `reported`（认识论注解） | `agent_telemetry` | `occurred_at` / `recorded_at` | `(scope, producer_id, telemetry_id)` | `Reported`（修饰器；经 E 可生成 `Inferred`） |
-| `Risk Signal`（§5.9，`agent`/`agent_report`） | `administrative` | `agent_telemetry` | `occurred_at` / `recorded_at` | `(scope, producer_id, risk_id, mitigation_state)` | `Reported` |
+| `Risk Signal`（§5.9，`agent`/`agent_report`/`user`/`external`） | `administrative` | `agent_telemetry` / `user_input` / `external_evidence` | `occurred_at` / `recorded_at` | `(scope, producer_id, risk_id, mitigation_state)` | `Reported` |
 | `Risk Signal`（§5.9，`environment`/`tool`） | `administrative` | `environment_evidence` / `tool_evidence` | `occurred_at` / `recorded_at` | `(scope, producer_id, risk_id, mitigation_state)` | `Observed` |
-| `Environment Delta`（§5.10，有效 `base_state_ref`） | `observed` | `environment_evidence` | `observed_at` / `recorded_at` | `(scope, environment_id, base_state_ref, new_state_ref \| observation_id)` | `Observed` |
+| `Environment Delta`（§5.10，有效 `base_state_ref`；`environment`/`tool` 对比 `agent_report`/`user`/`external`） | `observed` 对比 `reported` | `environment_evidence` / `tool_evidence` 对比 `agent_telemetry` / `user_input` / `external_evidence` | `observed_at` / `recorded_at` | `(scope, environment_id, base_state_ref, new_state_ref \| observation_id)` | `Observed` 对比 `Reported` |
 
 ## 4. 生命周期、机械佐证与冲突规则
 
 1. **Task State 与快照**：E **MUST**（必须）将 `Task State` 转换作为按 `(scope, producer_id, task_id, idempotency_key | telemetry_id)` 去重的仅追加流接纳，并保留显式前驱链接（`parent_event_id` 与单调 Brain 接纳序）；周期快照 **SHOULD**（应当）支持确定性重放且不覆盖既有转换历史。
 2. **计划修订与撤回**：修订 `Plan Summary` 或将 `Pending Action` 标记为 `cancelled`/`unknown` 时 **MUST**（必须）发射新的仅追加 `planned` 或 `administrative` Event，且 **MUST NOT**（严禁）隐含已执行。
-3. **机械佐证（`extraction-and-normalization.md` §6.2）**：将前瞻信号或 `Outcome` 晋升为 `outcome` / `actual_outcome`（或 `Verified`）**MUST**（必须）同时满足 `GATE-COMP-01` / `AF-04-PLAN-NO-PROMOTE` 全部六条 fail-closed 谓词：(1) 具备有效、已解析且摘要验真的 `CandidateProposition.execution_evidence_ref`、受信任的 `ExecutionEvidenceRef.evidence_event_ref`、受允许的 `ExecutionEvidenceRef.evidence_source_kind`，以及通过 `CanonicalSourceSpan` 摘要/边界校验且未过期、未遗忘的 `evidence_span`；(2) `scope_refs` 与 `environment_scope_ref` 与候选命题精确匹配；(3) `matched_action_id` 与 `matched_target_ref` 与候选谓词及目标身份确定性匹配；(4) `execution_actor_ref` 为该动作类别与计划主体的 Owner I 授权/委托执行者；(5) `completion_status == succeeded`；(6) `CandidateProposition.plan_anchor_time_utc` 与 `executed_at_utc` 均 **MUST**（必须）源自受信任入站信封（严禁由模型推断），且须独立验证经签名/权威校验的 `causal_plan_binding_id` 在受信任执行关联账本中精确解析到 `proposition_ref`（或根 `EventRef`）以及时间序 `executed_at_utc >= plan_anchor_time_utc`；同一 Agent 会话自证 **MUST NOT**（严禁）构成佐证，任一失败 **MUST**（必须）以 `PLAN_TO_OUTCOME_PROMOTION_REJECTED` fail-closed 拒绝。
+3. **机械佐证（`extraction-and-normalization.md` §6.2）**：将前瞻信号或 `Outcome` 晋升为 `outcome` / `actual_outcome`（或 `Verified`）**MUST**（必须）同时满足 `GATE-COMP-01` / `AF-04-PLAN-NO-PROMOTE` 全部六条 fail-closed 谓词：(1) 具备有效、已解析且摘要验真的 `CandidateProposition.execution_evidence_ref`、受信任的 `ExecutionEvidenceRef.evidence_event_ref`、受允许的 `ExecutionEvidenceRef.evidence_source_kind`，以及通过 `CanonicalSourceSpan` 摘要/边界校验且未过期、未遗忘的 `evidence_span`；(2) `scope_refs` 与 `environment_scope_ref` 与候选命题精确匹配；(3) `matched_action_id` 与 `matched_target_ref` 与候选谓词及目标身份确定性匹配；(4) `execution_actor_ref` 为该动作类别与计划主体的 Owner I 授权/委托执行者；(5) `completion_status == succeeded`；(6) `CandidateProposition.plan_anchor_time_utc` 与 `executed_at_utc` 均 **MUST**（必须）源自受信任入站信封（严禁由模型推断），且须独立验证经签名/权威校验的 `causal_plan_binding_id` 在受信任执行关联账本中精确解析到 `proposition_ref`（或根 `EventRef`）以及时间序 `executed_at_utc >= plan_anchor_time_utc`（或依据 §6.2 直接源自 `meta_event_wrapper == null` 且无确定性前瞻/引语/假设线索的受信任非叙事观测/执行回执入站信封，并通过 Stage I 确定性非 LLM 字段映射与命题-观测对应校验）；同一 Agent 会话自证 **MUST NOT**（严禁）构成佐证，任一失败 **MUST**（必须）以 `PLAN_TO_OUTCOME_PROMOTION_REJECTED` fail-closed 拒绝。
 4. **冲突与 Environment Delta 护栏**：相互冲突的 `Observation` 或 `Outcome` 信号 **MUST**（必须）保留为带显式冲突标记的独立不可变 Event；缺少 `environment_id` 或 `base_state_ref` 的 `Environment Delta` **MUST**（必须）fail-closed 拒绝且 **MUST NOT**（严禁）凭空合成增量；E **MAY**（可以）发射 `Inferred` 冲突注解供下游 B/D 裁决。
 
-## 5. 确定性 Fail-Closed 负向断言
+## 5. 确定性 Fail-Closed 负向断言（Stage 1 契约；可执行测试与 #449 留待 Stage 2）
 
 - **NEG-01（仅计划）**：接纳 `Intent` 或 `Plan Summary` **MUST NOT**（严禁）产生 `outcome` Event、执行 `Evidence` 或 `Verified` Claim。
 - **NEG-02（仅尝试）**：接纳 `Pending Action` **MUST NOT**（严禁）隐含执行或产生完成记忆。
 - **NEG-03（Agent 自报 Outcome）**：`source_type=agent_telemetry` 的 `Outcome` **MUST**（必须）映射为 `reported`，绝不可为 `observed` 或 `Verified`。
-- **NEG-04（冲突 / 无佐证）**：冲突 `Observation` 或缺失 §6.2 六谓词佐证（含模型推断的 `plan_anchor_time_utc`）**MUST NOT**（严禁）覆盖既有 Event，且 **MUST**（必须）以 `PLAN_TO_OUTCOME_PROMOTION_REJECTED` 拒绝晋升。
-- **NEG-05（重复转换）**：重放相同 `(scope, producer_id, task_id, idempotency_key | telemetry_id)` 元组 **MUST**（必须）幂等且 **MUST NOT**（严禁）铸造重复 Event。
+- **NEG-04（冲突 / 无佐证）**：冲突 `Observation` 或缺失 §4.3 佐证/对应校验（含模型推断的 `plan_anchor_time_utc`）**MUST NOT**（严禁）覆盖既有 Event，且 **MUST**（必须）以 `PLAN_TO_OUTCOME_PROMOTION_REJECTED` 拒绝晋升。
+- **NEG-05（重复转换）**：重放相同 `(scope, producer_id, task_id, idempotency_key | telemetry_id)` 元组 **MUST**（必须）幂等且 **MUST NOT**（严禁）铸造重复 Event；若相同元组对应不同 payload digest，则 **MUST**（必须）按冲突 fail-closed 拒绝。
 - **NEG-06（未知信号 / 缺失权威）**：未映射信号类型 **MUST**（必须）丢弃并计数，缺少 I 验真 `producer_id` 或 `scope` 的信封 **MUST**（必须）fail-closed 拒绝。

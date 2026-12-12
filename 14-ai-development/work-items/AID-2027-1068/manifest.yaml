@@ -13,7 +13,7 @@ date: "2026-12-11"
 repository: oahcom/AiMemoryBrainArchitecture
 pull_request: 3977
 base_branch: release/2026-12-12
-base_commit_sha: f94672bc821368861de3e97bbacef293c9b67efd
+base_commit_sha: ecd1f4dfc662e389ddfdcc63393f2d8153d3b1ea
 scope:
   objective: "Define deterministic C telemetry to B Event and E compilation semantic mapping contract for Issue #1185."
   in_scope:
@@ -29,7 +29,7 @@ scope:
     - 14-ai-development/work-items/AID-2027-1068/session-evidence.md
   out_of_scope:
     - Modifying crates/** or 14-ai-development/work-items/INDEX.md.
-    - Stage 2 runtime implementation or schema DDL freeze.
+    - Stage 2 runtime implementation, executable negative tests (#449 traceability), or schema DDL freeze.
   acceptance_criteria:
     - "All 10 PR files (7 new files plus 3 telemetry-model.md cross-link mirror updates) pass local governance, bilingual, source-revision, and document-management validators."
     - "Root, EN, and ZH-CN mirrors maintain 1:1:1 RFC 2119 verb parity and exact 40-char blob SHA pinning."
