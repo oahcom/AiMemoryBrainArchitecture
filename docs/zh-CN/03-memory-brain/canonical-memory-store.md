@@ -189,7 +189,7 @@ Canonical Transaction 边界包含 Identity/Version 行、Current Pointer、Comm
 | AggregateRevision | D；单个 Aggregate Identity | 单个 Aggregate 内单调递增的 Revision；不可全局比较；已提交 Revision 同时携带 CanonicalCommitCursor |
 | LifecycleEventCursor | D；单个 Memory Lifecycle Stream | (memory_id, lifecycle_event_sequence, event_id)；在单个 Memory Stream 内连续；每个 Event 也记录所属 CanonicalCommitCursor |
 | IndexWatermark | F；单个 Index/Channel/Partition | (index_id, partition_id, applied_through: CanonicalCommitCursor, coverage/schema metadata)；仅表示 Partition 覆盖进度，绝不是 Forget Proof |
-| ForgetFenceCursor | D；Operation + 受影响 Target Set | (forget_operation_id, fence_generation, target_set_digest)；单调抑制 Epoch，不是 Commit Position 或 Index Watermark |
+| ForgetFenceCursor | D；Operation + 受影响 Target Set | (fence_scope_key, forget_operation_id, fence_generation, target_set_digest)；单调抑制 Epoch，不是 Commit Position 或 Index Watermark |
 
 ContextVersion 仍由 G 拥有。BMCP Delivery/Request ID 仍由 H 拥有。I 的 Permission/Revocation Epoch 仍由 I 拥有。D 不定义这些字段的 Wire Encoding。
 
