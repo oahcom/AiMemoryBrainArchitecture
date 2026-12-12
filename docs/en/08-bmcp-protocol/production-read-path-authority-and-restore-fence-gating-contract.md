@@ -43,7 +43,7 @@ document_metadata:
 ---
 
 - Source: [Normative source specification](../../../08-bmcp-protocol/production-read-path-authority-and-restore-fence-gating-contract.md)
-- Source revision: eea9f3ad7eac1ebf8635f3d2f6e661b2d0e02a10
+- Source revision: c582e5fda24f8a36afc5d6ecfa44dfdfe29e8a0c
 
 # Production Read-Path Authority and Restore-Fence Gating Contract
 
@@ -93,7 +93,7 @@ Internal decisions MUST distinguish stale/expired epoch, epoch-authority unavail
 
 ### 5.1 Registered Wire-Error and Client-Response Crosswalk
 
-Every protected-read failure MUST map deterministically to the registered RFC 9457 `bmcp_error` object and JSON-RPC 2.0 application error range (`-32030`..`-32036`) defined in `08-bmcp-protocol/bmcp-operation-registry-and-error-crosswalk-contract.md` (§4.1–§4.3). Code `-32020` (reserved for `#3184` schema retirement governance) MUST NOT be overloaded. Clients and adapters MUST branch programmatically on `bmcp_error.bmcp_category`, `retry_disposition`, and `outcome_certainty` (never free-text parsing), and `sanitized_detail` MUST remain generic and non-disclosing across all rows:
+Every protected-read failure MUST map deterministically to the registered RFC 9457 `bmcp_error` object and JSON-RPC 2.0 application error range (`-32030`..`-32036`) defined in `08-bmcp-protocol/bmcp-operation-registry-and-error-crosswalk-contract.md` (§4.1–§4.3). Code `-32020` (reserved for `#3184` schema retirement governance) MUST NOT be overloaded. Clients and adapters MUST branch solely on `bmcp_error.retry_disposition` and `bmcp_error.outcome_certainty` (never heuristic free-text parsing; `bmcp_error.bmcp_category` is diagnostic/telemetry classification only per registry §4.3), and `sanitized_detail` MUST remain generic and non-disclosing across all rows:
 
 | Internal Protected-Read Failure Class | JSON-RPC Code | `bmcp_category` | `error_type` (RFC 9457 URN) | MCP Error Channel | `retry_disposition` | `outcome_certainty` | Client-Response & Disclosure Rule |
 |---|---|---|---|---|---|---|---|

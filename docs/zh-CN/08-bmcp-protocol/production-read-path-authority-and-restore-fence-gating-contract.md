@@ -43,7 +43,7 @@ document_metadata:
 ---
 
 - Source: [规范源文档](../../../08-bmcp-protocol/production-read-path-authority-and-restore-fence-gating-contract.md)
-- Source revision: eea9f3ad7eac1ebf8635f3d2f6e661b2d0e02a10
+- Source revision: c582e5fda24f8a36afc5d6ecfa44dfdfe29e8a0c
 
 # 生产读取路径权威与恢复围栏门控契约
 
@@ -93,7 +93,7 @@ document_metadata:
 
 ### 5.1 已注册线级错误与客户端响应映射表
 
-每类受保护读取失败都必须确定性地映射至 `08-bmcp-protocol/bmcp-operation-registry-and-error-crosswalk-contract.md`（§4.1–§4.3）中已注册的 RFC 9457 `bmcp_error` 对象及 JSON-RPC 2.0 应用错误码区间（`-32030`..`-32036`）。严禁复用或重载错误码 `-32020`（保留用于 `#3184` 历史 Schema 退役治理）。客户端与适配器必须仅基于 `bmcp_error.bmcp_category`、`retry_disposition` 与 `outcome_certainty` 进行程序化分支（严禁解析自由文本），且所有行的 `sanitized_detail` 必须保持通用且不披露敏感信息：
+每类受保护读取失败都必须确定性地映射至 `08-bmcp-protocol/bmcp-operation-registry-and-error-crosswalk-contract.md`（§4.1–§4.3）中已注册的 RFC 9457 `bmcp_error` 对象及 JSON-RPC 2.0 应用错误码区间（`-32030`..`-32036`）。严禁复用或重载错误码 `-32020`（保留用于 `#3184` 历史 Schema 退役治理）。客户端与适配器必须仅基于 `bmcp_error.retry_disposition` 与 `bmcp_error.outcome_certainty` 进行程序化分支（严禁启发式自由文本解析；依注册表 §4.3，`bmcp_error.bmcp_category` 仅作遥测/诊断分类），且所有行的 `sanitized_detail` 必须保持通用且不披露敏感信息：
 
 | 内部受保护读取失败类别 | JSON-RPC 错误码 | `bmcp_category` | `error_type`（RFC 9457 URN） | MCP 错误通道 | `retry_disposition` | `outcome_certainty` | 客户端响应与非披露规则 |
 |---|---|---|---|---|---|---|---|

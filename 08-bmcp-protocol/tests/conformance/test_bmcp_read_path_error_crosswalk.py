@@ -147,12 +147,61 @@ class BmcpReadPathErrorCrosswalkTest(unittest.TestCase):
             self.assertNotIn("RESTORE_FENCED", t36)
 
             # Non-disclosure / fail-closed invariants on disclosure column
-            for (code, _chan), row in by_key.items():
-                disc_lower = row["disclosure"].lower()
-                self.assertTrue(
-                    any(tok in disc_lower for tok in ("zero-byte", "零字节", "no payload", "不得泄露", "non-disclosure", "不泄露", "forbidden", "禁止", "不得", "must not", "never")),
-                    f"{path} {code} disclosure rule missing fail-closed/non-disclosure constraint: {row['disclosure']}",
+            raw_text = path.read_text(encoding="utf-8")
+            is_zh = "zh-CN" in path.parts
+            if is_zh:
+                self.assertIn(
+                    "必须仅基于 `bmcp_error.retry_disposition` 与 `bmcp_error.outcome_certainty` 进行程序化分支",
+                    raw_text,
+                    f"{path} §5.1 branching rule must align with registry §4.3 SSOT",
                 )
+                self.assertNotIn("仅基于 `bmcp_error.bmcp_category`", raw_text)
+            else:
+                self.assertIn(
+                    "MUST branch solely on `bmcp_error.retry_disposition` and `bmcp_error.outcome_certainty`",
+                    raw_text,
+                    f"{path} §5.1 branching rule must align with registry §4.3 SSOT",
+                )
+                self.assertNotIn("branch programmatically on `bmcp_error.bmcp_category`", raw_text)
+
+            for (code, chan), row in by_key.items():
+                disc_lower = row["disclosure"].lower()
+                if code in ("-32030", "-32033", "-32035"):
+                    self.assertTrue(
+                        ("zero-byte" in disc_lower) or ("零字节" in disc_lower),
+                        f"{path} ({code}, {chan}) missing zero-byte fail-closed rule: {row['disclosure']}",
+                    )
+                if code == "-32030":
+                    if is_zh:
+                        self.assertIn("原始证据", row["disclosure"])
+                        self.assertIn("凭据", row["disclosure"])
+                    else:
+                        self.assertIn("raw evidence", disc_lower)
+                        self.assertIn("credentials", disc_lower)
+                elif code == "-32033":
+                    if is_zh:
+                        self.assertIn("不得回退至缓存", row["disclosure"])
+                        self.assertIn("sanitized_detail", row["disclosure"])
+                    else:
+                        self.assertIn("never fall back to cache", disc_lower)
+                        self.assertIn("sanitized_detail", disc_lower)
+                elif code == "-32035":
+                    if is_zh:
+                        self.assertIn("游标", row["disclosure"])
+                        self.assertIn("提交版本", row["disclosure"])
+                        self.assertIn("围栏代际", row["disclosure"])
+                    else:
+                        self.assertIn("cursor", disc_lower)
+                        self.assertIn("commit version", disc_lower)
+                        self.assertIn("fence generation", disc_lower)
+                elif code == "-32036":
+                    self.assertIn("fail-closed", disc_lower)
+                    if is_zh:
+                        self.assertIn("不得回退至缓存", row["disclosure"])
+                        self.assertIn("恢复/围栏", row["disclosure"])
+                    else:
+                        self.assertIn("never fall back to cache", disc_lower)
+                        self.assertIn("restore/fence", disc_lower)
 
     def test_registry_mirror_metadata_tracks_root_blob_sha(self) -> None:
         root_sha = subprocess.check_output(
