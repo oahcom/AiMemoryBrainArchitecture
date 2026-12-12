@@ -18,7 +18,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: "2026-12-11"
-      last_verification_note: "ZH-CN mirror synchronized with root 02-domain-model/relation-evidence-association-and-assessment-contract.md blob c13ee65cdbb98f504d9a41bc654abdd9d40bed0e."
+      last_verification_note: "ZH-CN mirror synchronized with root 02-domain-model/relation-evidence-association-and-assessment-contract.md blob 97be2596c50e598702a75b45f5ec93956ff2638f."
     usage_status: Active
     modification_status: Unchanged
     supersession:
@@ -41,7 +41,7 @@ document_metadata:
 # 按 Relation 粒度的 Evidence 关联与评估契约
 
 **状态：** Owner 决策 D-2 已落档（Issue `#1169`，`2026-11-25T21:01:34Z`）；Stage 1 纯架构候选契约（`02-domain-model`）。  
-**Source revision:** `02-domain-model/relation-evidence-association-and-assessment-contract.md` @ `c13ee65cdbb98f504d9a41bc654abdd9d40bed0e`
+**Source revision:** `02-domain-model/relation-evidence-association-and-assessment-contract.md` @ `97be2596c50e598702a75b45f5ec93956ff2638f`
 
 ## 1. 目的与范围
 本契约记录 Issue `#1169` 的 Owner 决策 D-2，在 `02-domain-model/relationships-and-provenance.md`（§2、§4）与 `02-domain-model/core-entities.md`（§7、§8）基础上补充按 Relation 粒度的 Evidence 关联与评估语义，并与 `#1103`（Claim–Evidence 关联）、`#1159`（Relation 历史修订身份）及 `#1160`（规范 `EvidenceRef` 去重）保持协同。
@@ -55,7 +55,7 @@ document_metadata:
 ## 3. 规范字段与精确修订锚定
 每条面向 Relation 的 `EvidenceLink` 评估修订必须（MUST）包含：
 - `evidence_link_id` 与不可变的 `assessment_revision_id`；
-- `target_revision_ref`，精确绑定不可变的 `RelationRevisionRef`（遵循 `#1159`），绝不指向可变的 Relation 当前头别名；
+- `target_revision_ref`，精确绑定不可变的 `RelationRevisionRef`——该类型当前为前向引用、待 `#1159` 在 `02-domain-model/core-entities.md` §7 正式冻结的不可变修订引用契约（最小结构边界：`(relation_id, revision_id)` 不可变元组；在 `#1159` 冻结前，消费者严禁（MUST NOT）假定 `core-entities.md` §7 已存在该类型）——绝不指向可变的 Relation 当前头别名；
 - `evidence_ref`，绑定规范 `EvidenceRef`；
 - `role`，取值自受治理的 `EvidenceLink` 角色词表（`supporting`、`contradicting`、`contextual`、`context_only`，任何后续扩展均遵循 `02-domain-model/relationships-and-provenance.md` §4 由 Owner B 治理）；
 - 可选的 `strength` 与 `assessment_method`（方法标识及版本，仅描述过程而非真实性证明）；

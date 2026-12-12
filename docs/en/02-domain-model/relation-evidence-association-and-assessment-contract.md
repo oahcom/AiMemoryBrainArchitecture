@@ -18,7 +18,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: "2026-12-11"
-      last_verification_note: "EN mirror synchronized with root 02-domain-model/relation-evidence-association-and-assessment-contract.md blob c13ee65cdbb98f504d9a41bc654abdd9d40bed0e."
+      last_verification_note: "EN mirror synchronized with root 02-domain-model/relation-evidence-association-and-assessment-contract.md blob 97be2596c50e598702a75b45f5ec93956ff2638f."
     usage_status: Active
     modification_status: Unchanged
     supersession:
@@ -41,7 +41,7 @@ document_metadata:
 # Per-Relation Evidence Association and Assessment Contract
 
 **Status:** Owner Decision D-2 RECORDED (Issue `#1169`, `2026-11-25T21:01:34Z`); Candidate Stage 1 Pure-Architecture Contract (`02-domain-model`).  
-**Source revision:** `02-domain-model/relation-evidence-association-and-assessment-contract.md` @ `c13ee65cdbb98f504d9a41bc654abdd9d40bed0e`
+**Source revision:** `02-domain-model/relation-evidence-association-and-assessment-contract.md` @ `97be2596c50e598702a75b45f5ec93956ff2638f`
 
 ## 1. Purpose and Scope
 This contract records Owner Decision D-2 for Issue `#1169` and extends `02-domain-model/relationships-and-provenance.md` (§2, §4) and `02-domain-model/core-entities.md` (§7, §8) with per-Relation Evidence association and assessment semantics. It coordinates with `#1103` (Claim–Evidence association), `#1159` (Relation historical revision identity), and `#1160` (canonical EvidenceRef deduplication).
@@ -55,7 +55,7 @@ This contract records Owner Decision D-2 for Issue `#1169` and extends `02-domai
 ## 3. Canonical Fields and Exact Revision Pinning
 Every Relation-targeted `EvidenceLink` assessment revision MUST carry:
 - `evidence_link_id` and immutable `assessment_revision_id`;
-- `target_revision_ref` binding an exact immutable `RelationRevisionRef` (per `#1159`), never a mutable Relation head alias;
+- `target_revision_ref` binding an exact immutable `RelationRevisionRef` — currently a forward-referenced immutable revision-reference contract pending formal freeze by `#1159` in `02-domain-model/core-entities.md` §7 (minimal structural boundary: immutable `(relation_id, revision_id)` tuple; consumers MUST NOT assume `RelationRevisionRef` is already frozen in `core-entities.md` §7 prior to `#1159` closure) — never a mutable Relation head alias;
 - `evidence_ref` binding a canonical `EvidenceRef`;
 - `role` from the governed `EvidenceLink` role vocabulary (`supporting`, `contradicting`, `contextual`, `context_only`, with any future additions governed by Owner B per `02-domain-model/relationships-and-provenance.md` §4);
 - optional `strength` and `assessment_method` (method identifier and version, describing process rather than truth proof);

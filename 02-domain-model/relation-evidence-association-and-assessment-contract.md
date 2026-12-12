@@ -54,7 +54,7 @@ This contract records Owner Decision D-2 for Issue `#1169` and extends `02-domai
 ## 3. Canonical Fields and Exact Revision Pinning
 Every Relation-targeted `EvidenceLink` assessment revision MUST carry:
 - `evidence_link_id` and immutable `assessment_revision_id`;
-- `target_revision_ref` binding an exact immutable `RelationRevisionRef` (per `#1159`), never a mutable Relation head alias;
+- `target_revision_ref` binding an exact immutable `RelationRevisionRef` — currently a forward-referenced immutable revision-reference contract pending formal freeze by `#1159` in `02-domain-model/core-entities.md` §7 (minimal structural boundary: immutable `(relation_id, revision_id)` tuple; consumers MUST NOT assume `RelationRevisionRef` is already frozen in `core-entities.md` §7 prior to `#1159` closure) — never a mutable Relation head alias;
 - `evidence_ref` binding a canonical `EvidenceRef`;
 - `role` from the governed `EvidenceLink` role vocabulary (`supporting`, `contradicting`, `contextual`, `context_only`, with any future additions governed by Owner B per `02-domain-model/relationships-and-provenance.md` §4);
 - optional `strength` and `assessment_method` (method identifier and version, describing process rather than truth proof);
