@@ -33,6 +33,7 @@ scope:
     - 13-engineering-decisions/v3-freeze-ssot-index.yaml
     - scripts/check_document_management.py
     - scripts/check_v3_freeze_ssot.py
+    - scripts/ci/check_repository_hygiene.py
     - scripts/doc_mgmt_bilingual_v4.py
     - scripts/gov_doc_fail_closed.py
     - scripts/test_check_document_management.py
@@ -85,6 +86,8 @@ documentation:
     relationship: reference
   - path: scripts/check_v3_freeze_ssot.py
     relationship: reference
+  - path: scripts/ci/check_repository_hygiene.py
+    relationship: reference
   - path: scripts/doc_mgmt_bilingual_v4.py
     relationship: reference
   - path: scripts/gov_doc_fail_closed.py
@@ -121,6 +124,7 @@ implementation:
     - 13-engineering-decisions/v3-freeze-ssot-index.yaml
     - scripts/check_document_management.py
     - scripts/check_v3_freeze_ssot.py
+    - scripts/ci/check_repository_hygiene.py
     - scripts/doc_mgmt_bilingual_v4.py
     - scripts/gov_doc_fail_closed.py
     - scripts/test_check_document_management.py
