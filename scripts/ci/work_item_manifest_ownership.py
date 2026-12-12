@@ -58,10 +58,7 @@ def collect_touched_manifest_targets(
             match = record_re.match(old_path)
             if match is not None:
                 work_item_id = match.group("dir")
-                if (
-                    work_item_id in base_map
-                    and old_path in base_map[work_item_id]
-                ):
+                if work_item_id in base_map:
                     results.append((action, work_item_id, old_path))
                     seen_ids.add(work_item_id)
 

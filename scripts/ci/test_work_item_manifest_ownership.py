@@ -188,5 +188,35 @@ class MergeBaseManifestOwnershipTests(unittest.TestCase):
             self.assertIn("INCOMPLETE", output)
             self.assertIn("merge-base", output)
 
+    def test_lagging_pr_delete_or_modify_after_base_yaml_to_yml_rename_is_rejected(self):
+        with tempfile.TemporaryDirectory() as temp:
+            repo, _ = init_repo(Path(temp))
+            merge_base, work_item_id = self.make_existing(repo)
+
+            git(repo, "checkout", "-b", "lagging-pr-delete", merge_base)
+            head_delete = delete_path(repo, RECORD, "unauthorized delete of old manifest.yaml")
+
+            git(repo, "checkout", "-b", "lagging-pr-modify", merge_base)
+            head_modify = commit_file(
+                repo, RECORD, record(work_item_id, "tampered"), "unauthorized modify of old manifest.yaml"
+            )
+
+            git(repo, "checkout", "-b", "advanced-base", merge_base)
+            renamed_path = f"14-ai-development/work-items/{work_item_id}/manifest.yml"
+            git(repo, "mv", RECORD, renamed_path)
+            git(repo, "commit", "-m", "rename manifest.yaml to manifest.yml on base")
+            base = git(repo, "rev-parse", "HEAD")
+
+            for action, head in (("action=D", head_delete), ("action=M", head_modify)):
+                result, output = check_with_authority(
+                    repo, base, head,
+                    a_records={work_item_id: claimed_record(work_item_id, 7)},
+                    a_claims={work_item_id: "a" * 40},
+                )
+                self.assertEqual(result, 1, output)
+                self.assertIn("WORK_ITEM_MANIFEST_NOT_OWNED", output)
+                self.assertIn(work_item_id, output)
+                self.assertIn(action, output)
+
 if __name__ == "__main__":
     unittest.main()
