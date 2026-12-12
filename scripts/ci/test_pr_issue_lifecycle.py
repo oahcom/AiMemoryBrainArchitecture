@@ -117,6 +117,16 @@ class LifecycleTestSuite(unittest.TestCase):
         self.assertIs(conc.get("cancel-in-progress"), False)
         self.assertIn("github.event.pull_request.number", str(conc.get("group", "")))
         self.assertIn("inputs.pr_number", str(conc.get("group", "")))
+        validate_steps = doc["jobs"]["validate-pr-issue-link"]["steps"]
+        trusted_step = next(
+            (s for s in validate_steps if s.get("name") == "Validate PR-Issue linkage with trusted validator"),
+            None,
+        )
+        self.assertIsNotNone(trusted_step)
+        self.assertEqual(
+            (trusted_step.get("env") or {}).get("GITHUB_TOKEN"),
+            "${{ secrets.GITHUB_TOKEN }}",
+        )
         for repo in ("attacker/fork", None):
             with self.assertRaisesRegex(lc.ValidationError, "head repository must match"):
                 lc.require_same_repo_head({"pull_request": {"head": {"repo": {"full_name": repo} if repo else None}}}, REPO)
