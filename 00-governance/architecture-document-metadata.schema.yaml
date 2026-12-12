@@ -197,6 +197,31 @@ fields:
             kind: nullable-string
           effective_date:
             kind: nullable-string
+      # Owner Decision C (#1257, 2026-11-29): `lifecycle.archival` (including
+      # `archival_reference`) is declared UNUSED and NOT part of the active
+      # required contract. Corpus measurement: 195 declared / 0 non-null at
+      # 515b7144; 1999 declared / 0 non-null at c72d25639571.
+      # - Omitted from `00-governance/templates/document-metadata-template.md`;
+      #   `scripts/check_document_management.py` emits zero errors or warnings
+      #   when `archival` is absent on non-`Archived` documents.
+      # - Retained here strictly as an optional backward-compatible mapping for
+      #   existing documents and DM-05 (`usage_status: Archived`) without
+      #   requiring future adoption.
+      # - Historical prose `superseded by` disposition (47 docs at 515b7144;
+      #   115 docs at c72d25639571): RETAINED in place without mandatory
+      #   retroactive migration, because prose notes express partial/section
+      #   supersession rather than whole-document archival; future whole-document
+      #   supersession uses `lifecycle.supersession.supersedes` when applicable.
+      # Owner 裁定 C（#1257，2026-11-29）：声明 `lifecycle.archival`（含
+      # `archival_reference`）当前未使用，不属于现行必需契约（实测 515b7144 为
+      # 195 声明 / 0 非空；c72d25639571 为 1999 声明 / 0 非空）。
+      # - 已从新文档模板 `00-governance/templates/document-metadata-template.md` 移除；
+      #   非 `Archived` 文档省略该块时，`scripts/check_document_management.py` 零报错零告警。
+      # - 仅作为可选向后兼容映射保留，以兼容存量文档与 DM-05（`usage_status: Archived`），
+      #   不承担未来必需契约义务。
+      # - 历史散文 `superseded by` 文档处置（515b7144 实测 47 份；c72d25639571 实测 115 份）：
+      #   原样保留，不强制回溯迁移；其表达的是章节/局部替代而非整篇归档，未来整篇替代在适用时
+      #   使用 `lifecycle.supersession.supersedes`。
       archival:
         kind: mapping
         fields:
