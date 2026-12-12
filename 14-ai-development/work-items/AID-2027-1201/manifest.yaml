@@ -1,5 +1,5 @@
 work_item_id: AID-2027-1201
-title: "Enforce main-only issue closure evidence and switch global contract to zh-CN (Issue #4032)"
+title: "Enforce main-only issue closure evidence and switch global contract to zh-CN (Issue #4038)"
 class: GOV
 risk: UNASSESSED
 risk_rationale: >-
@@ -16,13 +16,13 @@ accountable_owner: NOT_ASSIGNED
 acceptance_authority: NOT_ASSIGNED
 attribution: >-
   Implementation and AID-2027-1201 session evidence registration for Issue
-  #4032 / PR #4021 targeting release/2026-12-12.
+  #4038 / PR #4021 targeting release/2026-12-12.
 
 date: "2026-12-12"
 repository: oahcom/AiMemoryBrainArchitecture
 pull_request: 4021
 base_branch: release/2026-12-12
-base_commit_sha: 88607ad7c0adfec6c39dd7469d90a0118942f87e
+base_commit_sha: 9743196158394f449e2545ee8b7e347fe1545ab4
 
 scope:
   objective: >-
@@ -83,12 +83,12 @@ implementation:
   tests:
     - "python3 -m pytest scripts/ci/test_check_issue_closure_audit.py scripts/ci/test_release_approval.py -q"
     - "python3 -m scripts.governance.session_evidence.validate"
-    - "python3 scripts/ci/check_repository_hygiene.py --base 88607ad7c0adfec6c39dd7469d90a0118942f87e --head HEAD"
+    - "python3 scripts/ci/check_repository_hygiene.py --base 9743196158394f449e2545ee8b7e347fe1545ab4 --head HEAD"
 
 session_evidence:
-  - role: "Implementation and AID-2027-1201 session provenance closure for Issue #4032 / PR #4021."
+  - role: "Implementation and AID-2027-1201 session provenance closure for Issue #4038 / PR #4021."
     issue_refs:
-      - "#4032"
+      - "#4038"
     implementing_ai_session: NOT_EXPOSED_BY_PLATFORM
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-1201/prompt-v1.md"
     executed_prompt_sha256: "d50246ad756659927ba8497d5e299fe9ce9321b9408b4ab3025ad52eeacc1255"

@@ -18,7 +18,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: "2026-12-12"
-      last_verification_note: "Records Issue #4032 / PR #4021 implementation and AID-2027-1201 registration; not Owner ratification."
+      last_verification_note: "Records Issue #4038 / PR #4021 implementation and AID-2027-1201 registration; not Owner ratification."
     usage_status: Active
     modification_status: Modified
     supersession:
@@ -31,11 +31,11 @@ document_metadata:
       archival_reference: null
   authority:
     canonical_status: Non-Canonical
-    canonical_scope: "Informative worker-session provenance for Issue #4032 and AID-2027-1201."
+    canonical_scope: "Informative worker-session provenance for Issue #4038 and AID-2027-1201."
     canonical_scope_id: "ai-development/aid-2027-1201-session-evidence"
     canonical_scope_keywords:
       - "session-evidence"
-      - "issue-4032"
+      - "issue-4038"
       - "pr-4021"
       - "aid-2027-1201"
     canonical_conflict_status: None
@@ -43,21 +43,21 @@ document_metadata:
     normative_status: Informative
 ---
 
-# Session Evidence — AID-2027-1201 (Issue #4032 / PR #4021)
+# Session Evidence — AID-2027-1201 (Issue #4038 / PR #4021)
 
 ## Work item
 
 - **Work Item ID:** `AID-2027-1201`
-- **Issue:** `#4032` (`fix(ci): enforce main-only issue closure evidence and switch global contract to zh-CN`)
+- **Issue:** `#4038` (`fix(ci): enforce main-only issue closure evidence and switch global contract to zh-CN`)
 - **Pull Request:** `#4021`
-- **Base Branch / SHA:** `release/2026-12-12` (`88607ad7c0adfec6c39dd7469d90a0118942f87e`)
+- **Base Branch / SHA:** `release/2026-12-12` (`9743196158394f449e2545ee8b7e347fe1545ab4`)
 - **Source Branch:** `fix/issue-closure-main-only-and-zh-contract`
 - **Claim Ref:** `refs/heads/aid-claims/AID-2027-1201` (`62015b4ad8d93efa7101d0408d0298fa49d537ae`, principal `oahcom`)
 - **Date:** `2026-12-12`
 
 ## Session role / use case
 
-AI-assisted implementation, unit test verification, and Work Item provenance registration for Issue #4032 / PR #4021 (`AID-2027-1201`) targeting `release/2026-12-12`.
+AI-assisted implementation, unit test verification, and Work Item provenance registration for Issue #4038 / PR #4021 (`AID-2027-1201`) targeting `release/2026-12-12`.
 
 ## Session identity
 
