@@ -69,7 +69,7 @@ The exact Track 80 task prompt is archived verbatim in `14-ai-development/work-i
 
 - Fixed `scripts/gov_doc_fail_closed.py` to forward all `check_scope_and_relations()` violations (`DM-07`, `DM-11`, `DM-12`, `DM-13`) fail-closed and added `tests/test_gov_doc_fail_closed.py`.
 - Added GOV-DOC-002 `document_metadata` YAML frontmatter to `00-governance/bilingual-documentation-policy.md` and verified `ARCHITECTURE_ROADMAP.md` has 0 violations.
-- Aligned three-way V3 SSOT across `13-engineering-decisions/decision-register.{md,en.md}`, `13-engineering-decisions/architecture-freeze-v3-contract.{md,en.md}`, and `.ai/BASELINE_PROMPT.md`, with positive/negative drift tests in `tests/test_doc_gov_ssot_alignment.py`.
+- Aligned three-way V3 SSOT across `13-engineering-decisions/decision-register.md`, `13-engineering-decisions/decision-register.en.md`, `13-engineering-decisions/architecture-freeze-v3-contract.md`, `13-engineering-decisions/architecture-freeze-v3-contract.en.md`, and `.ai/BASELINE_PROMPT.md`, with positive/negative drift tests in `tests/test_doc_gov_ssot_alignment.py`.
 - Claimed `AID-2027-1133` atomically via `scripts/ci/claim_work_item_id.py` (`refs/heads/aid-claims/AID-2027-1133`).
 - Deferred all files overlapping `#3930/#3954/#3955` to Wave 2 and preserved 0 edits to `crates/**` and `14-ai-development/work-items/INDEX.md`.
 
