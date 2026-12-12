@@ -402,9 +402,9 @@ def check_breaking_changes(
         if not old_set.issubset(new_set):
             breaks.append(f"{path}: wire type changed from {old_type!r} to {new_type!r}")
 
+    old_ap = old_schema.get("additionalProperties", True)
+    new_ap = new_schema.get("additionalProperties", True)
     if "additionalProperties" in old_schema or "additionalProperties" in new_schema:
-        old_ap = old_schema.get("additionalProperties", True)
-        new_ap = new_schema.get("additionalProperties", True)
         if old_ap is not False and new_ap is False:
             breaks.append(f"{path}: additionalProperties tightened to false")
         elif isinstance(old_ap, dict) and isinstance(new_ap, dict):
@@ -428,6 +428,12 @@ def check_breaking_changes(
                             path=f"{path}.properties.{prop_name}",
                         )
                     )
+    if old_ap is False and isinstance(new_props, dict):
+        old_prop_names = set(old_props) if isinstance(old_props, dict) else set()
+        for prop_name in sorted(set(new_props) - old_prop_names):
+            breaks.append(
+                f"{path}.properties.{prop_name}: added property under closed object (additionalProperties: false)"
+            )
 
     for defs_key in ("$defs", "definitions"):
         old_defs = old_schema.get(defs_key)
@@ -759,8 +765,17 @@ def verify_coverage(
                 if art_id:
                     artifact_files[art_id] = entry["filename"]
     supersession_pairs_checked = 0
-    for rec in policy.get("supersession_records") or []:
+    raw_supersession_records = policy.get("supersession_records")
+    if raw_supersession_records is not None and not isinstance(raw_supersession_records, list):
+        failures.append(
+            f"supersession_records: expected list, got {type(raw_supersession_records).__name__}"
+        )
+        raw_supersession_records = []
+    for idx, rec in enumerate(raw_supersession_records or []):
         if not isinstance(rec, dict):
+            failures.append(
+                f"supersession_records[{idx}]: malformed non-dict entry ({type(rec).__name__})"
+            )
             continue
         old_id, new_id = rec.get("artifact"), rec.get("successor")
         old_fn, new_fn = artifact_files.get(old_id), artifact_files.get(new_id)

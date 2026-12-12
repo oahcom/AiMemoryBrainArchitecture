@@ -201,5 +201,76 @@ class CanonicalValidatorCoverageTests(unittest.TestCase):
         self.assertTrue(any("has breaking changes" in f for f in res["failures"]), res["failures"])
 
 
+    def test_11_breaking_change_detector_catches_added_property_on_closed_object(self):
+        closed_base = {
+            "type": "object",
+            "required": ["a"],
+            "properties": {"a": {"type": "string"}},
+            "additionalProperties": False,
+        }
+        added_prop = copy.deepcopy(closed_base)
+        added_prop["properties"]["b"] = {"type": "integer"}
+        breaks = check_breaking_changes(closed_base, added_prop)
+        self.assertTrue(
+            any("added property under closed object" in b and "$.properties.b" in b for b in breaks),
+            breaks,
+        )
+
+    def test_12_verify_coverage_real_unmocked_breaking_supersession_pair_and_malformed_record(self):
+        from unittest import mock
+        import canonical_validator as cv
+
+        real_load_policy = cv.load_policy
+        real_load_schemas = cv.load_all_schemas
+
+        def patched_policy_closed_break(*args, **kwargs):
+            pol = copy.deepcopy(real_load_policy(*args, **kwargs))
+            pol["families"][0]["artifacts"].extend([
+                {"id": "synthetic-closed-1.0.0", "version": "1.0.0", "filename": "synthetic-closed-1.0.0.schema.json"},
+                {"id": "synthetic-closed-1.0.1", "version": "1.0.1", "filename": "synthetic-closed-1.0.1.schema.json"},
+            ])
+            pol["supersession_records"] = [
+                {"artifact": "synthetic-closed-1.0.0", "successor": "synthetic-closed-1.0.1"},
+                "malformed-non-dict-record",
+            ]
+            return pol
+
+        def patched_schemas(*args, **kwargs):
+            sc = dict(real_load_schemas(*args, **kwargs))
+            sc["synthetic-closed-1.0.0.schema.json"] = {
+                "type": "object",
+                "required": ["id"],
+                "properties": {"id": {"type": "string"}},
+                "additionalProperties": False,
+            }
+            sc["synthetic-closed-1.0.1.schema.json"] = {
+                "type": "object",
+                "required": ["id"],
+                "properties": {"id": {"type": "string"}, "extra": {"type": "string"}},
+                "additionalProperties": False,
+            }
+            return sc
+
+        # Do NOT mock check_breaking_changes: exercise real breaking-change detection end-to-end.
+        with mock.patch.object(cv, "load_policy", side_effect=patched_policy_closed_break), mock.patch.object(
+            cv, "load_all_schemas", side_effect=patched_schemas
+        ):
+            res = cv.verify_coverage()
+
+        self.assertEqual(res["supersession_pairs_checked"], 1)
+        self.assertTrue(
+            any(
+                "synthetic-closed-1.0.0 -> synthetic-closed-1.0.1 has breaking changes" in f
+                and "added property under closed object" in f
+                for f in res["failures"]
+            ),
+            res["failures"],
+        )
+        self.assertTrue(
+            any("supersession_records[1]: malformed non-dict entry" in f for f in res["failures"]),
+            res["failures"],
+        )
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

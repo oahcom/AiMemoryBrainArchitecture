@@ -52,7 +52,7 @@ document_metadata:
 
 | Related Issue | Issue AI-assisted work | Evidence refs for this Issue |
 | --- | --- | --- |
-| #3323 | YES | 14-ai-development/work-items/AID-2027-1080/session-evidence.md |
+| #3323 | NO | N/A |
 | #1868 | LEGACY_UNDECLARED | N/A |
 
 ## Work item
