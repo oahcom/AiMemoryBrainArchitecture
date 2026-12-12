@@ -32,7 +32,9 @@ jobs:
           fetch-depth: 0
 
       - name: Self-check changed-path fail-closed behavior
-        run: python3 scripts/test_check_bilingual_docs.py
+        run: |
+          python3 scripts/test_check_bilingual_docs.py
+          python3 scripts/test_check_bilingual_docs_manifest.py
 
       # Run from scripts so the test's same-directory checker import resolves.
       - name: Self-check Markdown outside-root handling
