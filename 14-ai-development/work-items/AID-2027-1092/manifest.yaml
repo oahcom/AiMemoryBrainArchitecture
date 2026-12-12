@@ -37,13 +37,13 @@ evidence:
 documentation:
   - path: .github/workflows/fast-track-owner-ack.yml
     relationship: code
-    blob_sha: be55d2de9bf3d9a36e8a298aeb38838316965ebe
+    blob_sha: b8b9862f9cca42c3029a2bf327822c3e66235383
   - path: .github/workflows/fast-track-owner-ack-tests.yml
     relationship: code
     blob_sha: 58445b5569c6697a46562c72cdad583ec558f04b
   - path: tests/ci/fast_track/test_owner_ack_workflow.py
     relationship: code
-    blob_sha: da5656c11c62e5f425abed7ccb00e54bd33c3622
+    blob_sha: 07d84dcfa2489475bfa698851915e80923fa2e95
   - path: 14-ai-development/work-items/AID-2027-1092/manifest.yaml
     relationship: evidence
   - path: 14-ai-development/work-items/AID-2027-1092/prompt-v1.md

@@ -50,11 +50,11 @@ AID-2027-1092 — PR #3996 (Refs `#3958`) on branch `fix/track1-fast-track-owner
 
 ### Orthogonal collaboration with `#3958` / `AID-2027-1013`
 
-`AID-2027-1092` is an orthogonal Track 1 workflow-hardening sub-item referencing Issue `#3958` (`Refs #3958`) alongside `AID-2027-1013` (which tracks the primary `#3958` fast-track scope). `AID-2027-1092` is strictly scoped to `.github/workflows/fast-track-owner-ack.yml` and `tests/ci/fast_track/test_owner_ack_workflow.py` (plus its own `AID-2027-1092` work-item bundle) with zero file-ownership overlap with `AID-2027-1013`, and neither work item supersedes the other.
+`AID-2027-1092` is an orthogonal Track 1 workflow-hardening sub-item referencing Issue `#3958` (`Refs #3958`) alongside `AID-2027-1013` (which tracks the primary `#3958` fast-track scope). `AID-2027-1092` is strictly scoped to `.github/workflows/fast-track-owner-ack.yml`, `.github/workflows/fast-track-owner-ack-tests.yml`, and `tests/ci/fast_track/test_owner_ack_workflow.py` (plus its own `AID-2027-1092` work-item bundle) with zero file-ownership overlap with `AID-2027-1013`, and neither work item supersedes the other.
 
 ## Session role / use case
 
-AI-assisted Session Evidence provenance registration for PR `#3996` (`Refs #3958`), pinning all 2 changed files and blob SHAs, running local governance/hygiene/reachability validators, and binding `AID-2027-1092` in PR `#3996` metadata.
+AI-assisted Session Evidence provenance registration for PR `#3996` (`Refs #3958`), pinning all 3 changed files and blob SHAs, running local governance/hygiene/reachability validators, and binding `AID-2027-1092` in PR `#3996` metadata.
 
 ## Session identity
 
@@ -73,14 +73,15 @@ Captured verbatim in `14-ai-development/work-items/AID-2027-1092/prompt-v1.md` (
 
 - Base: `release/2026-12-12` @ `base_commit_sha` `f94672bc821368861de3e97bbacef293c9b67efd` (historical initial branch baseline prior to `release/2026-12-12` sync merge: `c72d25639571977d978ce85e9683b10e2ee5b4bd`).
 - Claim: `AID-2027-1092` claimed via `scripts/ci/claim_work_item.py` (A ref + B ledger projection) and bound to PR `#3996` (`Refs #3958`).
-- Pinned changed files (2 files):
-- `.github/workflows/fast-track-owner-ack.yml` (blob `be55d2de9bf3d9a36e8a298aeb38838316965ebe`)
-- `tests/ci/fast_track/test_owner_ack_workflow.py` (blob `da5656c11c62e5f425abed7ccb00e54bd33c3622`)
+- Pinned changed files (3 files):
+- `.github/workflows/fast-track-owner-ack.yml` (blob `b8b9862f9cca42c3029a2bf327822c3e66235383`)
+- `.github/workflows/fast-track-owner-ack-tests.yml` (blob `58445b5569c6697a46562c72cdad583ec558f04b`)
+- `tests/ci/fast_track/test_owner_ack_workflow.py` (blob `07d84dcfa2489475bfa698851915e80923fa2e95`)
 - Work Item bundle: `14-ai-development/work-items/AID-2027-1092/manifest.yaml`, `14-ai-development/work-items/AID-2027-1092/prompt-v1.md`, and `14-ai-development/work-items/AID-2027-1092/session-evidence.md` (zero `crates/**`, zero `INDEX.md` edits).
 
 ## Verification boundary
 
-This Work Item covers the 2 PR path(s) and the 3 `AID-2027-1092` Work Item files (5 files total). It does not modify `crates/**` or `14-ai-development/work-items/INDEX.md`, and does not overlap with `AID-2027-1013`.
+This Work Item covers the 3 PR path(s) and the 3 `AID-2027-1092` Work Item files (6 files total). It does not modify `crates/**` or `14-ai-development/work-items/INDEX.md`, and does not overlap with `AID-2027-1013`.
 
 ## Acceptance and authority
 

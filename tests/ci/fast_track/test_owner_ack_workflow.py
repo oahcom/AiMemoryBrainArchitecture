@@ -96,6 +96,23 @@ class FastTrackOwnerAckWorkflowTests(unittest.TestCase):
         )
         self.assertIn('--pr-number "${PR_NUMBER}"', step["run"])
 
+    def test_pyyaml_installed_before_workflow_unit_tests(self) -> None:
+        steps = self.data["jobs"]["validate-fast-track-owner-ack"]["steps"]
+        pyyaml_idx = None
+        test_idx = None
+        for idx, step in enumerate(steps):
+            run_script = str(step.get("run", ""))
+            if "PyYAML==" in run_script and "pip install" in run_script:
+                pyyaml_idx = idx
+            if "tests.ci.fast_track.test_owner_ack_workflow" in run_script:
+                test_idx = idx
+        self.assertIsNotNone(
+            pyyaml_idx,
+            "Workflow must install pinned PyYAML before running test_owner_ack_workflow",
+        )
+        self.assertIsNotNone(test_idx)
+        self.assertLess(pyyaml_idx, test_idx)
+
 
 if __name__ == "__main__":
     unittest.main()

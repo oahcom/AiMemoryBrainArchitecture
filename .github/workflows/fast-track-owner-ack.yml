@@ -102,6 +102,10 @@ jobs:
             echo "validator_on_base=false" >> "$GITHUB_OUTPUT"
           fi
 
+      - name: Install pinned PyYAML
+        if: steps.base_check.outputs.validator_on_base == 'true'
+        run: python3 -m pip install --quiet --disable-pip-version-check PyYAML==6.0.2
+
       - name: Run Fast-Track unit tests
         if: steps.base_check.outputs.validator_on_base == 'true'
         run: |
