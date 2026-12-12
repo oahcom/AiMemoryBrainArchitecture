@@ -20,7 +20,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "Language mirror synchronized with canonical root blob d720914078f5c06cc1c40d20b1dace0da8bfc4ff aligning Layer-04 B/E/H/I idempotency contract with Normative Layer-08 §3.5 6-field HIdempotencyIdentity (Owner ruling #3324), Layer-09 GRACE verification matrix, HMAC-SHA256 post-Forget tombstone lookup token, and N-01..N-09 fail-closed vectors on release/2026-12-12. Owner ratification and runtime conformance remain NOT RUN."
+      last_verification_note: "Language mirror synchronized with canonical root blob cec37f7a23667e9a6cbbdc67b4faa0ef9e322ef8 aligning Layer-04 B/E/H/I idempotency contract with Normative Layer-08 §3.5 6-field HIdempotencyIdentity (Owner ruling #3324), Layer-09 GRACE verification matrix, HMAC-SHA256 post-Forget tombstone lookup token, and N-01..N-09 fail-closed vectors on release/2026-12-12. Owner ratification and runtime conformance remain NOT RUN."
     usage_status: Active
     modification_status: Pending-Reapproval
     supersession:
@@ -51,7 +51,7 @@ document_metadata:
 - Version: 1.0
 - Canonical source: [Accepted Receipt, Compiler Completion and Idempotency Contract](../../../04-memory-compiler/accepted-receipt-and-idempotency-contract.md)
 Historical source observation revision (HISTORICAL_ONLY): `9cef7e293b90c2988ae85461ed4df040abb5b8f8` (live PR base revision is resolved dynamically from GitHub PR #2885 metadata on `release/2026-12-07`; canonical source blob `f6578f7fc72c32e81ef79e151bc66f2eab3edc96` unchanged)
-- PR base source Blob: `d720914078f5c06cc1c40d20b1dace0da8bfc4ff`
+- PR base source Blob: `cec37f7a23667e9a6cbbdc67b4faa0ef9e322ef8`
 
 These pins identify the canonical root source as it exists at the current
 PR base; they do not identify the historical commit where its content
@@ -97,6 +97,8 @@ Preferred transaction:
 If payload storage and metadata DB are separate, the immutable payload is durably staged and verified first; metadata transaction references it. A crash can leave an orphan staged blob but cannot expose an Accepted event pointing to missing/mutable bytes. WAL alternative must have a durable commit marker binding all acceptance records. Exact Storage product/replication/fsync requirements remain OPEN.
 
 ## 3. Idempotency and authenticated namespace (Layer-04 Normative Convergence — Owner ruling #3324)
+
+> **Governance & Issue Scope Reconciliation (`#3119` / Owner Ruling `#3324` / `#2877`):** Owner ruling `#3324` supersedes the pre-ruling `#3119` draft assumption by establishing Layer-08 §3.5 (`08-bmcp-protocol/h-idempotency-namespace-and-replay-boundary-contract.md`) as the sole normative authority for the 6-field `HIdempotencyIdentity` wire tuple, while this Layer-04 document remains the sole normative SSOT for compiler-side accepted-receipt issuance, 4-stage serial pre-ledger validation order, replay orchestration, and Layer-09/E-layer retention reconciliation. The EN and ZH mirrors (`docs/en/` and `docs/zh-CN/`) of this Layer-04 document are synchronized in lockstep solely to satisfy the repository's mandatory bilingual CI gates (`Bilingual docs coverage` / `check_bilingual_docs.py`) without modifying Layer-08 or expanding `#3119` into `#2877`'s separate historical backfill.
 
 `08-bmcp-protocol/h-idempotency-namespace-and-replay-boundary-contract.md` (`Normative`, Owner ruling `#3324`, §3.1 & §3.5) is the sole authoritative owner of the 6-field `HIdempotencyIdentity`. Layer-04 does not define a competing tuple; this section normatively embeds the deterministic injective B/E/H/I cross-layer projection into Layer-08's 6-tuple, the `h2e-op:v2:` Event Store projection, the 4-stage serial pre-ledger verification order, Layer-09 key-lifecycle consumption, semantic request digest coverage, retention-horizon reconciliation, and post-Forget tombstone semantics. Companion closure details live in `idempotency-namespace-and-receipt-verification-closure-contract.md` (`H-IDEMPOTENCY-SSOT-001`) and `idempotency-digest-and-retention-reconciliation-contract.md` (`H-IDEMPOTENCY-DIGEST-RETENTION-001`).
 

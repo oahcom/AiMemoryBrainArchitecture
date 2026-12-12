@@ -52,7 +52,7 @@ AID-2027-1021 — docs(04-memory-compiler): converge B/E/H/I idempotency namespa
 
 ## Session role / use case
 
-AI-assisted pure-architecture contract convergence for Issue `#3119` on `release/2026-12-12` (`6981b9e68e08f44008cd4b823d2a2f4e0d14cde4`), claiming `AID-2027-1021` atomically via `scripts/ci/claim_work_item.py` and synchronizing `04-memory-compiler/accepted-receipt-and-idempotency-contract.md` with its `docs/en/` and `docs/zh-CN/` mirrors. This record does not claim independent review, Owner ratification, or `AIMBA_REVIEW_EVIDENCE`.
+AI-assisted pure-architecture contract convergence for Issue `#3119` on `release/2026-12-12` (`ecd1f4dfc662e389ddfdcc63393f2d8153d3b1ea`), claiming `AID-2027-1021` atomically via `scripts/ci/claim_work_item.py` and synchronizing `04-memory-compiler/accepted-receipt-and-idempotency-contract.md` with its `docs/en/` and `docs/zh-CN/` mirrors. This record does not claim independent review, Owner ratification, or `AIMBA_REVIEW_EVIDENCE`.
 
 ## Session identity
 
@@ -87,3 +87,9 @@ session_reference_status: NOT_RECORDED
 
 - Effective timestamp: 2026-12-12T03:42:00Z
 - Submitted via PR `#3953` (`docs/issue-3119-idempotency-ssot-closure` -> `release/2026-12-12`) for CI verification and independent cold-start review.
+
+## R1 independent cold-start review remediation (2026-12-12)
+
+- Linked Issues: `#3119`, `#3324`, `#1868`.
+- Addressed R1 reviewer (`6b1d0965-f2e4-83ec-9b7c-2859c013e9f4`) findings `F-01`, `F-02`, `F-03`, and `F-05`: added explicit `#3119`/`#3324`/`#2877` authority & bilingual-gate scope reconciliation across root/EN/ZH documents, updated EN/ZH canonical source blob pointer to `cec37f7a23667e9a6cbbdc67b4faa0ef9e322ef8`, bound `#3119` and `#3324` in `manifest.yaml` `issue_refs`, and aligned `base_commit_sha` to `ecd1f4dfc662e389ddfdcc63393f2d8153d3b1ea`.
+- Independent re-review and Owner ratification remain `PENDING`.
