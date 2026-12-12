@@ -46,19 +46,19 @@ documentation:
     blob_sha: "eea9f3ad7eac1ebf8635f3d2f6e661b2d0e02a10"
   - path: "docs/en/08-bmcp-protocol/bmcp-operation-registry-and-error-crosswalk-contract.md"
     relationship: normative
-    blob_sha: "c43189810f3f9111e530e21af8674520ee44e87f"
+    blob_sha: "0755678a55887ac72cdcf544309cf7b188865730"
   - path: "docs/en/08-bmcp-protocol/production-read-path-authority-and-restore-fence-gating-contract.md"
     relationship: normative
     blob_sha: "a2626c756d35b77dcb07eabf74e187f44dc305f3"
   - path: "docs/zh-CN/08-bmcp-protocol/bmcp-operation-registry-and-error-crosswalk-contract.md"
     relationship: normative
-    blob_sha: "471b94b20d8388df674eefd7955e157f709c8e22"
+    blob_sha: "a65305c412f22c1c54bd5ae12976e9f479437dbc"
   - path: "docs/zh-CN/08-bmcp-protocol/production-read-path-authority-and-restore-fence-gating-contract.md"
     relationship: normative
     blob_sha: "065a6be742472632ffc1d02f3d34e03b106b4ae6"
   - path: "08-bmcp-protocol/tests/conformance/test_bmcp_read_path_error_crosswalk.py"
     relationship: code
-    blob_sha: "2cc954dfe2631765e883510c7de3daf9e12388db"
+    blob_sha: "3d9ca502b1932fe856bf85f5a40021b2ee19e715"
   - path: "14-ai-development/work-items/AID-2027-1211/manifest.yaml"
     relationship: evidence
   - path: "14-ai-development/work-items/AID-2027-1211/prompt-v1.md"

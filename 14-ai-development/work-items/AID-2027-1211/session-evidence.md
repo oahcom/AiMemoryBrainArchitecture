@@ -14,11 +14,11 @@ NOT_RECORDED: The original verbatim prompt issued to session `6b1cda9f-4490-83ee
 ## AI-visible output
 - `08-bmcp-protocol/bmcp-operation-registry-and-error-crosswalk-contract.md` (blob `3ae471d2cce1bd32d72f129a3320533006bc8792`)
 - `08-bmcp-protocol/production-read-path-authority-and-restore-fence-gating-contract.md` (blob `eea9f3ad7eac1ebf8635f3d2f6e661b2d0e02a10`)
-- `docs/en/08-bmcp-protocol/bmcp-operation-registry-and-error-crosswalk-contract.md` (blob `c43189810f3f9111e530e21af8674520ee44e87f`)
+- `docs/en/08-bmcp-protocol/bmcp-operation-registry-and-error-crosswalk-contract.md` (blob `0755678a55887ac72cdcf544309cf7b188865730`)
 - `docs/en/08-bmcp-protocol/production-read-path-authority-and-restore-fence-gating-contract.md` (blob `a2626c756d35b77dcb07eabf74e187f44dc305f3`)
-- `docs/zh-CN/08-bmcp-protocol/bmcp-operation-registry-and-error-crosswalk-contract.md` (blob `471b94b20d8388df674eefd7955e157f709c8e22`)
+- `docs/zh-CN/08-bmcp-protocol/bmcp-operation-registry-and-error-crosswalk-contract.md` (blob `a65305c412f22c1c54bd5ae12976e9f479437dbc`)
 - `docs/zh-CN/08-bmcp-protocol/production-read-path-authority-and-restore-fence-gating-contract.md` (blob `065a6be742472632ffc1d02f3d34e03b106b4ae6`)
-- `08-bmcp-protocol/tests/conformance/test_bmcp_read_path_error_crosswalk.py` (blob `2cc954dfe2631765e883510c7de3daf9e12388db`)
+- `08-bmcp-protocol/tests/conformance/test_bmcp_read_path_error_crosswalk.py` (blob `3d9ca502b1932fe856bf85f5a40021b2ee19e715`)
 
 ## Verification
 - `python3 -m unittest 08-bmcp-protocol/tests/conformance/test_bmcp_read_path_error_crosswalk.py`

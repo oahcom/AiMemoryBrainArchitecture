@@ -20,7 +20,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "BMCP 操作注册表与错误映射契约中文镜像（#3364）；已锁定 Root blob 4ebaaead135a4da3d818652117d33b6713efa122。"
+      last_verification_note: "BMCP 操作注册表与错误映射契约中文镜像（#3364）；已对齐 Root blob 3ae471d2cce1bd32d72f129a3320533006bc8792（待正式核验）。"
     usage_status: Active
     modification_status: Pending-Reapproval
     supersession:

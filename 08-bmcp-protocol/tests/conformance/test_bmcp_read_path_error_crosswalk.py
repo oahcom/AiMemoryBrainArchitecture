@@ -3,6 +3,8 @@ against BMCP operation registry §§4.2–4.3 SSOT across root, EN, and zh-CN mi
 """
 from __future__ import annotations
 
+import subprocess
+
 from pathlib import Path
 import re
 import unittest
@@ -143,6 +145,31 @@ class BmcpReadPathErrorCrosswalkTest(unittest.TestCase):
             t36 = by_key[("-32036", "TOOL_EXECUTION_ERROR")]["failure_class"]
             self.assertIn("Streamable HTTP", t36)
             self.assertNotIn("RESTORE_FENCED", t36)
+
+            # Non-disclosure / fail-closed invariants on disclosure column
+            for (code, _chan), row in by_key.items():
+                disc_lower = row["disclosure"].lower()
+                self.assertTrue(
+                    any(tok in disc_lower for tok in ("zero-byte", "零字节", "no payload", "不得泄露", "non-disclosure", "不泄露", "forbidden", "禁止", "不得", "must not", "never")),
+                    f"{path} {code} disclosure rule missing fail-closed/non-disclosure constraint: {row['disclosure']}",
+                )
+
+    def test_registry_mirror_metadata_tracks_root_blob_sha(self) -> None:
+        root_sha = subprocess.check_output(
+            ["git", "hash-object", str(REGISTRY_MIRRORS[0])], text=True
+        ).strip()
+        for mirror_path in REGISTRY_MIRRORS[1:]:
+            text = mirror_path.read_text(encoding="utf-8")
+            self.assertNotIn(
+                "4ebaaead135a4da3d818652117d33b6713efa122",
+                text,
+                f"{mirror_path} still references stale pre-PR root blob SHA",
+            )
+            self.assertIn(
+                root_sha,
+                text,
+                f"{mirror_path} metadata does not reference current root blob SHA {root_sha}",
+            )
 
 
 if __name__ == "__main__":
