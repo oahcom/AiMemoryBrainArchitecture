@@ -1,0 +1,97 @@
+work_item_id: AID-2027-1147
+title: 'docs(10-storage-consistency): purge crates-as-authority residue from Layer-10 contracts and mirrors (F1-A)'
+class: DOC
+risk: LOW
+risk_rationale: 'Pure-architecture documentation remediation for #1867 (U-03-10 F1-A) purging crates-as-authority residue from two Layer-10 canonical contracts and their bilingual mirrors; zero edits to crates/**.'
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: 'Owner D (Storage & Consistency)'
+acceptance_authority: 'aimba-release-train (release/2026-12-12)'
+attribution: 'Governance work-item registration AID-2027-1147 for PR #4028 (Refs #1867) targeting release/2026-12-12.'
+date: '2026-12-12'
+repository: oahcom/AiMemoryBrainArchitecture
+pull_request: 4028
+base_branch: release/2026-12-12
+base_commit_sha: "88607ad7c0adfec6c39dd7469d90a0118942f87e"
+scope:
+  objective: 'Purge crates-as-authority residue from Layer-10 contracts and synchronize docs/en/ and docs/zh-CN/ mirrors under U-03-10 (#1867).'
+  in_scope:
+    - 10-storage-consistency/authoritative-four-axis-watermark-and-version-fence-contract.md
+    - 10-storage-consistency/forget-t2-streaming-and-vector-binary-encoding-contract.md
+    - docs/en/10-storage-consistency/authoritative-four-axis-watermark-and-version-fence-contract.md
+    - docs/en/10-storage-consistency/forget-t2-streaming-and-vector-binary-encoding-contract.md
+    - docs/zh-CN/10-storage-consistency/authoritative-four-axis-watermark-and-version-fence-contract.md
+    - docs/zh-CN/10-storage-consistency/forget-t2-streaming-and-vector-binary-encoding-contract.md
+    - 14-ai-development/work-items/AID-2027-1147/manifest.yaml
+    - 14-ai-development/work-items/AID-2027-1147/prompt-v1.md
+    - 14-ai-development/work-items/AID-2027-1147/session-evidence.md
+  out_of_scope:
+    - Modifying crates/** or runtime Rust code.
+  acceptance_criteria:
+    - 'Zero crates/ architecture-authority residue across all 6 changed Layer-10 files.'
+    - 'docs/en/ and docs/zh-CN/ mirrors match canonical source_revision blob SHAs.'
+    - 'AID-2027-1147 manifest, prompt snapshot, and session evidence pass manifest parse, schema, and hygiene gates.'
+evidence:
+  record: 14-ai-development/work-items/AID-2027-1147/session-evidence.md
+  prompt: 14-ai-development/work-items/AID-2027-1147/prompt-v1.md
+  session: 14-ai-development/work-items/AID-2027-1147/session-evidence.md
+  implementation: NOT_APPLICABLE
+documentation:
+  - path: 10-storage-consistency/authoritative-four-axis-watermark-and-version-fence-contract.md
+    relationship: normative
+  - path: 10-storage-consistency/forget-t2-streaming-and-vector-binary-encoding-contract.md
+    relationship: normative
+  - path: docs/en/10-storage-consistency/authoritative-four-axis-watermark-and-version-fence-contract.md
+    relationship: normative
+  - path: docs/en/10-storage-consistency/forget-t2-streaming-and-vector-binary-encoding-contract.md
+    relationship: normative
+  - path: docs/zh-CN/10-storage-consistency/authoritative-four-axis-watermark-and-version-fence-contract.md
+    relationship: normative
+  - path: docs/zh-CN/10-storage-consistency/forget-t2-streaming-and-vector-binary-encoding-contract.md
+    relationship: normative
+  - path: 14-ai-development/work-items/AID-2027-1147/manifest.yaml
+    relationship: evidence
+  - path: 14-ai-development/work-items/AID-2027-1147/prompt-v1.md
+    relationship: reference
+  - path: 14-ai-development/work-items/AID-2027-1147/session-evidence.md
+    relationship: evidence
+implementation:
+  status: NOT_APPLICABLE
+  summary: 'Purge crates-as-authority residue from Layer-10 contracts and synchronize docs/en/ and docs/zh-CN/ mirrors under U-03-10 (#1867).'
+  files_changed: []
+  tests:
+    - python3 scripts/ci/check_manifest_parse.py
+    - python3 scripts/ci/check_repository_hygiene.py
+    - python3 scripts/ci/check_work_item_manifest_schema.py
+session_evidence:
+  - role: 'Governance work-item evidence registration for PR #4028 (F1-A Layer-10 crates/ purge, Refs #1867).'
+    issue_refs:
+      - '#1867'
+    implementing_ai_session: NOT_AVAILABLE
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-1147/prompt-v1.md
+    executed_prompt_sha256: e91c3ceffa88f7e97e74d495931859634540659e72587d29cea5b33494fd1454
+    executed_prompt_bytes: 816
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: 14-ai-development/work-items/AID-2027-1147/session-evidence.md
+prompt_file: 14-ai-development/work-items/AID-2027-1147/prompt-v1.md
+prompt_sha256: e91c3ceffa88f7e97e74d495931859634540659e72587d29cea5b33494fd1454
+prompt_bytes: 816
+prompt_file_blob_sha: d598e0e74f305504bb2d0c29118235d75f3d6a70
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: RECONSTRUCTED_NOT_FROZEN
+prompt_provenance: NOT_VERIFIED
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+  evidence_refs:
+    - 14-ai-development/work-items/AID-2027-1147/session-evidence.md
+    - 14-ai-development/work-items/AID-2027-1147/prompt-v1.md
+  blocker_reason: null
+  exception_ref: null
