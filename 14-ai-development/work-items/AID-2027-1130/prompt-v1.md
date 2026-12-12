@@ -1,0 +1,1 @@
+Register 1-to-1 Work Item provenance bundle AID-2027-1130 for PR #3990 (fix/track3-06-13-sec-storage-convergence targeting release/2026-12-12, Refs #1872, Refs #1867) and verify all local governance and hygiene validators pass.

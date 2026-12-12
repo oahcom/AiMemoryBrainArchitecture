@@ -43,7 +43,7 @@ document_metadata:
 ---
 
 - Source: [规范源文档](../../../08-bmcp-protocol/production-read-path-authority-and-restore-fence-gating-contract.md)
-- Source revision: fd2d96cd77a9a7c8c0d17aa44ec0708ab2dc1cbc
+- Source revision: 2cd7bc91a2becab347b5103856e0c357ab521f2a
 
 # 生产读取路径权威与恢复围栏门控契约
 
@@ -102,7 +102,7 @@ document_metadata:
 | Canonical Commit 陈旧、快照冲突、披露提交边界 `fencing_token` 陈旧，或准入租约争用/超时（`STORAGE_BUSY_RETRYABLE`） | `-32035` | `BMCP_TRANSIENT_BACKPRESSURE` | `urn:aimba:bmcp:error:transient-backpressure` | 工具执行错误（`result.isError: true`，`structuredContent.bmcp_error`） | `RETRY_SAME_KEY` *（依第 3 节读语义：作为全新受保护读取重试，重新执行完整第 2 节准入并绑定新快照与新 `fencing_token`）* | `PROVEN_NONE` *（发射前零字节中止）* | 丢弃未发布暂存内容并零字节中止；不得泄漏游标位置、提交版本或围栏代际 |
 | 纪元权威不可用、`ForgetFence` 未知/不可用、恢复围栏/未知（`RESTORE_FENCED` / `UNKNOWN`）、串行化协调者不可用/超时，或强制审计落盘失败 | `-32036` | `BMCP_OUTCOME_INDETERMINATE` | `urn:aimba:bmcp:error:outcome-indeterminate` | 工具执行错误（`result.isError: true`，`structuredContent.bmcp_error`） | `RECONCILE_FIRST` *（调用方等待权威/恢复就绪后重新执行完整第 2 节准入）* | `SIDE_EFFECT_UNKNOWN` | 严格保持 `bmcp-operation-registry-and-error-crosswalk-contract.md` §4.2 已注册的 `-32036` `SIDE_EFFECT_UNKNOWN` 线缆分类；服务端对未发布单元零字节 fail-closed；不得回退至缓存或披露恢复/围栏内部细节 |
 
-每次拒绝及租约生命周期转换都必须生成有序、防篡改的审计证据，且不含秘密或内容。共享准入获取/维持失败、最终发布栅栏验证失败或必要审计失败时，必须中止发布并丢弃暂存输出。消费侧纪元同步必须有界：单次尝试不超过 100 ms，最多三次，总计不超过 250 ms；某分区连续失败五次后，其本地断路器开启 30 秒。准入/转换等待必须有界；超时必须 fail-closed，不得回退到缓存或无限重试。
+每次拒绝及租约生命周期转换都必须生成有序、防篡改的审计证据，且不含秘密或内容。共享准入获取/维持失败、最终发布栅栏验证失败或必要审计失败时，必须中止发布并丢弃暂存输出。消费侧 `PermissionEpoch` 重同步必须（MUST）严格遵循 Owner I 在 `09-security-governance/scope-and-revocation-policy.md`（§4.1、§6.2）中的权威边界：按 `(policy_domain, issuer)` 独立启动单一 **5 秒**单调重同步截止时间，该截止时间内最多执行 **3** 次权威重同步尝试且指数退避上限为 **1 秒**；超时或不可用时仅针对受损 `(policy_domain, issuer)` 返回确定性 fail-closed 拒绝（`PERMISSION_EPOCH_RESYNC_FAILED`），不得开启 30 秒断路器或全局断路器，并在该域收到经认证的连续高水位响应后立即恢复。准入/转换等待必须有界；超时必须 fail-closed，不得回退到缓存或无限重试。
 
 ## 6. 冻结的实现债务与验收
 

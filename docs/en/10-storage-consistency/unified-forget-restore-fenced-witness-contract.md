@@ -54,7 +54,7 @@ document_metadata:
 - Version: 1.1.0-draft
 - Status: **Under-Review (Candidate joined D/I contract; non-normative pending bilateral Owner D + Owner I ratification per `14-ai-development/work-items/AID-2026-001/owner-d-i-forget-authority-matrix.md` §4)**
 - Source: [Candidate source specification](../../../10-storage-consistency/unified-forget-restore-fenced-witness-contract.md)
-- Source revision: 4a1d7282fe0575e1936db590dd0dc0f8d699cab7
+- Source revision: 4c5fcd10a77ab172e02d9fe2da5da8908f939438
 - Scope: pure architecture convergence (#3375, #3336); strictly honors existing 24 architecture invariants (`I-01`–`I-24`; no new invariants); no Rust code or runtime conformance is claimed (§10 registers all unfreeze-deferred work).
 
 ## 1. Authority Boundaries and End-to-End Chain
@@ -255,7 +255,7 @@ These vectors are required future conformance tests (not claimed as executed). P
 | `F-01` | Target spans D1 (incl. D1.b), D2, D3, D4, D5 | All 5 prepare & commit one D fence; D1.b covered by D1 (`D1.a -> D1.b`); zero domain omitted |
 | `F-02` | Crash after participant prepare, before coordinator commit | All 5 stay fenced or resolve to proven abort; same token resumes |
 | `F-03` | Lost participant commit ACK after durable commit | `resolve_forget` returns original receipt; zero duplicate logical effect |
-| `F-04` / `F-05` | Replay same token with identical digest (`F-04`) vs changed target digest (`F-05`) | Identical receipts (`F-04`); `IDEMPOTENCY_CONFLICT` + zero visibility change (`F-05`) |
+| `F-04` / `F-05` | Replay same token with identical digest (`F-04`) vs conflicting duplicate with same `ForgetOperationId`/`RestoreId` and changed semantic `request_digest` (`F-05`) | Identical receipts (`F-04`); reject conflicting duplicate with `IDEMPOTENCY_CONFLICT` without triggering `ABORTED_ROLLBACK_DETECTED`, proving zero pollution of the original `ForgetOperationId`/`RestoreId` durable record and receipts, continued recoverability/completion of a non-terminal original operation under its original `request_digest` (while an already-terminal operation stays terminal), and zero visibility change or global `DENY` bypass (`F-05`) |
 | `F-06` | Race producer admission/final publication with fence install | One serialized order; zero post-fence visible derivative |
 | `F-07` / `F-08` | Missing/duplicate/stale participant (`F-07`); retry/DLQ/late result on forgotten ancestry (`F-08`) | Admission rejected or fenced, never partial success (`F-07`); reject/quarantine, zero publication (`F-08`) |
 | `F-09` | Crash before/after Forget `barrier_state: DENY -> OPEN` barrier CAS, concurrent Forget/Restore operation, or stale Forget CAS | Barrier stays `DENY` until 5 durable `commit_forget` read-backs & matching `(ForgetOperationId, barrier_epoch, CoordinatorEpoch)` CAS succeed; stale/concurrent CAS fails with `SERIALIZATION_CONFLICT`; forgotten targets remain fence-suppressed after lift |

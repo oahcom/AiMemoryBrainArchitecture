@@ -48,8 +48,8 @@ This document closes Issue `#3112` AC-3 by providing a complete, per-invariant b
 1. **Single Authority for Live Verdicts**: Live `RT-01..RT-20` coverage booleans (`coverage_complete`), baseline SHAs, and runnable commands remain exclusively governed by `13-engineering-decisions/rt-evidence-ledger.{md,en.md}`, `scripts/ci/rt_contract.json`, and `scripts/ci/rt_gates.json`. This matrix records architectural traceability and falsifiable closure predicates without overriding live ledger verdicts.
 2. **Three-Axis Verdict Alignment**: Per `13-engineering-decisions/layer-12-testing-and-acceptance-governance.en.md`, every item MUST be evaluated across three orthogonal axes:
    - **Axis 1 (Design Readiness)**: `TO_VALIDATE` | `DESIGN_FROZEN`.
-   - **Axis 2 (Execution Result)**: `NOT_RUN` | `BLOCKED` | `FAIL` | `PASS`.
-   - **Axis 3 (V3 Coverage State)**: `UNVERIFIED` | `PARTIAL` | `PROVEN` (`PROVEN` requires `DESIGN_FROZEN` + `PASS` + `coverage_complete == true`).
+   - **Axis 2 (Execution & Evidence Integrity)**: `NOT_RUN` | `BLOCKED` | `FAIL` | `PASS`.
+   - **Axis 3 (Proof Depth)**: `UNVERIFIED` | `TESTED` | `DST_CHECKED` | `PROVEN` (legacy `PARTIAL` maps transitionally to `TESTED`; `PROVEN` requires `DESIGN_FROZEN` + `PASS` satisfying `AV-01..AV-06` + `coverage_complete == true` with dual-key formal & DST evidence).
 3. **Fail-Closed Rule for Unmapped or Tautological Items**: Any invariant lacking an explicit `TC-*` or `RT-*` mapping, or mapped only to a tautological test (such as `RT-08`), MUST remain `UNVERIFIED` / `NON_RT_DESIGN_ONLY` until its falsifiable pure-architecture criterion below is satisfied by executable evidence.
 
 ## 2. Forward Matrix: `I-01..I-24` → Layers (01–10 / Governance) → `TC-01..TC-12` → `RT-01..RT-20` & Falsifiable Closure Criteria
