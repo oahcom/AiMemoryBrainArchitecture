@@ -101,7 +101,7 @@ BMCP 契约中的 ProducerWork Registration Ledger Namespace 和 ForgetFence Cur
 
 ### Phase 1 Local-first 隔离声明与候选决策区
 
-Phase 1 边界是 `phase-1-domain-model-freeze.md` 中有明确范围的领域语义：Event → Memory → MemoryVersion → Claim → ScopeRef → Provenance 引用这一最小闭环、Scope/Permission 分离，以及不依赖模型和外部服务的确定性领域校验。该 Freeze 将 Phase 1 实施范围标记为 `DECIDED`，但其元数据中的正式批准状态仍为 Draft、证据核验状态仍为 Unverified；它不授权 Runtime、存储集成、生产实现或部署。`phase-1-memory-store.md` 要求每项操作具有非空且已解析的 Scope，并明确 Scope 兼容性不等于权限 Grant。独立的 `phase-1-storage-trait-contract.md` 存储适配器边界仅定义不依赖具体存储引擎的抽象本地持久化契约（涵盖不可变 Version、当前版本 CAS、幂等记录与规范提交序列的可恢复提交边界，以及 Scope 授权、身份不匹配拒绝、基于 `expected_current_version` 的乐观并发控制与幂等语义——对相同键与相同请求摘要，后端可重放原始回执；对相同键但不同请求摘要，后端 MUST 返回 `IdempotencyConflict`）；该契约明确不证明跨进程或多主机线性一致性、分布式协调、故障转移安全、生产就绪性或部署拓扑。在本规格中，**Local-first** 仅指这一有界的本地持久化契约，不代表具体存储引擎配置、分布式协调模型或完整部署架构。Phase 2 MUST NOT 破坏、重写或静默扩大 Phase 1 领域语义及这些有证据边界的持久化保证。所有 Phase 2 未决扩展统一归入**候选决策区（Candidate Decision Zone）**。每个 `PENDING` 或 `OPEN` 条目仍属未决、未批准、未冻结；不得将其表述为已冻结决议，也不得将其视为实施或反向回流相关语义的授权。
+Phase 1 边界是 `phase-1-domain-model-freeze.md` 中有明确范围的领域语义：Event → Memory → MemoryVersion → Claim → ScopeRef → Provenance 引用这一最小闭环、Scope/Permission 分离，以及不依赖模型和外部服务的确定性领域校验。该 Freeze 将 Phase 1 实施范围标记为 `DECIDED`，但其元数据中的正式批准状态仍为 Draft、证据核验状态仍为 Unverified；它不授权 Runtime、存储集成、生产实现或部署。`phase-1-memory-store.md` 要求每项操作具有非空且已解析的 Scope，并明确 Scope 兼容性不等于权限 Grant。独立的 `phase-1-storage-trait-contract.md` 存储适配器边界仅定义不依赖具体存储引擎的抽象、后端中立存储适配器契约（涵盖不可变 Version、当前版本 CAS、幂等记录与规范提交序列的可恢复提交边界，以及 Scope 授权、身份不匹配拒绝、基于 `expected_current_version` 的乐观并发控制与幂等语义——对相同键与相同请求摘要，后端可重放原始回执；对相同键但不同请求摘要，后端 MUST 返回 `IdempotencyConflict`）；该契约明确不证明跨进程或多主机线性一致性、分布式协调、故障转移安全、生产就绪性或部署拓扑。在本规格中，**Local-first** 仅表示仓库 Phase 1 的架构定位，而不代表上述后端中立存储适配器契约对后端部署施加本地限制；该契约不选择具体存储引擎，也不确立仅限本地、分布式或完整的部署拓扑。Phase 2 MUST NOT 破坏、重写或静默扩大 Phase 1 领域语义及这些有证据边界的持久化保证。所有 Phase 2 未决扩展统一归入**候选决策区（Candidate Decision Zone）**。每个 `PENDING` 或 `OPEN` 条目仍属未决、未批准、未冻结；不得将其表述为已冻结决议，也不得将其视为实施或反向回流相关语义的授权。
 
 **Phase 1 领域边界不变量（仅限 Owner B 范围）：**
 - MUST NOT 将未经批准的 Phase 2 Schema 或语义反向回流至 Phase 1。
@@ -363,7 +363,7 @@ Entity、Relation 和 Evidence 的 Phase 1 结构体保持源码兼容；Phase 2
 - Phase 2：上述条目仅在表中注明的范围内达到 TYPED；NOT TYPED 条目仍未完成。实现尚未接受，必须经过独立复审。
 - Phase 3：未评估，且不声称完成。
 
-上述 Phase 1 领域边界仍是基线，并与 Phase 2 候选决策区严格隔离。此处引用的持久化行为仅限抽象本地存储适配器契约（`phase-1-storage-trait-contract.md`），不代表任何具体存储引擎、分布式运行能力或完整部署架构。上表中的 `TYPED` 条目仅为分支内增量候选类型实验，不代表验收或 Schema 冻结。在满足 §8 解除/退出条件之前，任何 Phase 2 候选 Schema 或语义均不得反向回流 Phase 1。
+上述 Phase 1 领域边界仍是基线，并与 Phase 2 候选决策区严格隔离。此处引用的持久化行为仅限抽象、后端中立的存储适配器契约（`phase-1-storage-trait-contract.md`），不代表任何具体存储引擎、分布式运行能力或完整部署架构。上表中的 `TYPED` 条目仅为分支内增量候选类型实验，不代表验收或 Schema 冻结。在满足 §8 解除/退出条件之前，任何 Phase 2 候选 Schema 或语义均不得反向回流 Phase 1。
 
 代码和测试已提交到本分支。测试执行情况另行报告；不声称自我批准或验收。
 ## 10. 参考资料
