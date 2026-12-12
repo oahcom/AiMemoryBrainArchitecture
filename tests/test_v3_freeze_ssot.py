@@ -194,5 +194,62 @@ class V3FreezeSsotTests(unittest.TestCase):
             errs,
         )
 
+    def test_index_workspace_crate_count_mismatch_between_freeze_and_baseline_prompt_fails(
+        self,
+    ) -> None:
+        root = self._copy_fixture()
+        idx = root / "13-engineering-decisions/v3-freeze-ssot-index.yaml"
+        idx_text = idx.read_text(encoding="utf-8")
+        head, tail = idx_text.split("baseline_prompt:", 1)
+        mutated_tail = tail.replace("workspace_crate_count: 14", "workspace_crate_count: 13", 1)
+        self.assertNotEqual(tail, mutated_tail)
+        idx.write_text(head + "baseline_prompt:" + mutated_tail, encoding="utf-8")
+        # Align BASELINE_PROMPT.md to 13 so only the index cross-source mismatch triggers
+        bp = root / ".ai/BASELINE_PROMPT.md"
+        bp_text = bp.read_text(encoding="utf-8")
+        bp.write_text(bp_text.replace("14 Rust crates", "13 Rust crates"), encoding="utf-8")
+        errs = ssot.check_ssot(root)
+        self.assertTrue(
+            any(
+                "SSOT_DRIFT:" in e
+                and "v3_freeze_contract.workspace_crate_count=14" in e
+                and "baseline_prompt.workspace_crate_count=13" in e
+                for e in errs
+            ),
+            errs,
+        )
+        self.assertEqual(ssot.main(["--root", str(root)]), 1)
+
+    def test_index_pure_arch_rule_binding_and_missing_fails(self) -> None:
+        root = self._copy_fixture()
+        idx = root / "13-engineering-decisions/v3-freeze-ssot-index.yaml"
+        text = idx.read_text(encoding="utf-8")
+
+        # Changed rule value must be enforced rather than hardcoded FC-3
+        changed = text.replace('pure_arch_rule: "FC-3"', 'pure_arch_rule: "FC-9"', 1)
+        self.assertNotEqual(text, changed)
+        idx.write_text(changed, encoding="utf-8")
+        errs_changed = ssot.check_ssot(root)
+        self.assertTrue(
+            any("decision-register.md" in e and "FC-9" in e for e in errs_changed),
+            errs_changed,
+        )
+        self.assertTrue(
+            any("decision-register.en.md" in e and "FC-9" in e for e in errs_changed),
+            errs_changed,
+        )
+
+        # Empty value must fail explicitly
+        empty = text.replace('pure_arch_rule: "FC-3"', 'pure_arch_rule: ""', 1)
+        idx.write_text(empty, encoding="utf-8")
+        errs_empty = ssot.check_ssot(root)
+        self.assertTrue(any("pure_arch_rule" in e for e in errs_empty), errs_empty)
+
+        # Missing key must fail explicitly
+        missing = text.replace('  pure_arch_rule: "FC-3"\n', "", 1)
+        idx.write_text(missing, encoding="utf-8")
+        errs_missing = ssot.check_ssot(root)
+        self.assertTrue(any("pure_arch_rule" in e for e in errs_missing), errs_missing)
+
 if __name__ == "__main__":
     unittest.main()

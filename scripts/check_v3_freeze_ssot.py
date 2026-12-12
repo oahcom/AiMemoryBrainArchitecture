@@ -118,6 +118,20 @@ def check_ssot(root: Path) -> list[str]:
 
     crate_count = str(freeze["workspace_crate_count"])
     bench_pkg = str(freeze["benchmark_package"])
+    bp_crate_count = str(bp["workspace_crate_count"])
+    if crate_count != bp_crate_count:
+        errors.append(
+            f"SSOT_DRIFT: {INDEX_REL} v3_freeze_contract.workspace_crate_count={crate_count} "
+            f"does not match baseline_prompt.workspace_crate_count={bp_crate_count}"
+        )
+    raw_pure_arch_rule = freeze.get("pure_arch_rule")
+    pure_arch_rule = (
+        str(raw_pure_arch_rule).strip() if raw_pure_arch_rule is not None else ""
+    )
+    if not pure_arch_rule:
+        errors.append(
+            f"SSOT_DRIFT: {INDEX_REL} missing or empty v3_freeze_contract.pure_arch_rule"
+        )
     decisions = freeze.get("owner_signoff_decisions")
     if not isinstance(decisions, list):
         errors.append(f"SSOT_DRIFT: {INDEX_REL} owner_signoff_decisions must be a list")
@@ -184,9 +198,11 @@ def check_ssot(root: Path) -> list[str]:
                 f"SSOT_DRIFT: {rel} V3-OD-SSOT-TABLE block is missing or out of sync with {INDEX_REL}"
             )
         c_dec_007_lines = [ln for ln in text.splitlines() if "C-DEC-007" in ln]
-        if not any(crate_count_pat.search(ln) and "FC-3" in ln for ln in c_dec_007_lines):
+        if pure_arch_rule and not any(
+            crate_count_pat.search(ln) and pure_arch_rule in ln for ln in c_dec_007_lines
+        ):
             errors.append(
-                f"SSOT_DRIFT: {rel} missing C-DEC-007 {crate_count}-crate / FC-3 reference"
+                f"SSOT_DRIFT: {rel} missing C-DEC-007 {crate_count}-crate / {pure_arch_rule} reference"
             )
         dr_conflicts = _find_conflicting_crate_counts(text, crate_count)
         if dr_conflicts:
