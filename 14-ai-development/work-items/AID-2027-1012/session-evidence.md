@@ -50,7 +50,7 @@ AID-2027-1012 — PR #3950 (Closes `#3947`; canonical Session Evidence umbrella 
 
 ## Session role / use case
 
-AI-assisted Session Evidence provenance registration for PR `#3950`, pinning all 26 changed documentation files and blob SHAs, running local validators, and binding `AID-2027-1012` in PR `#3950` metadata.
+AI-assisted Session Evidence provenance registration for PR `#3950`, pinning all 28 changed documentation files and blob SHAs, running local validators, and binding `AID-2027-1012` in PR `#3950` metadata.
 
 ## Session identity
 
@@ -58,13 +58,13 @@ implementing_ai_session: 70aed7e5-8f40-4e73-b916-28f7c3332cf4
 
 ## Actual AI input
 
-Captured verbatim in `14-ai-development/work-items/AID-2027-1012/prompt-v1.md` (SHA-256 `20618e93493c4d45c35919c9ac4ea96165d1f5d9fa9e65e6aa284c9ad86faffe`, 662 bytes, blob `72b47bb089c2aa30ff23cebe5e6c2a145c680da8`).
+Captured verbatim in `14-ai-development/work-items/AID-2027-1012/prompt-v1.md` (SHA-256 `bd9e252ecdec3bbfc5f378ed6c4b75e556edff33212401693f95f99c89ef488a`, 724 bytes, blob `5c2380f20e88390fef5e008b73d5ac04901b4895`).
 
 ## AI-visible output
 
 - Base: `release/2026-12-12` @ `base_commit_sha` `f94672bc821368861de3e97bbacef293c9b67efd` (historical origin `6404a74845efdd87206e45c1b2ee5f7af72f5c15`).
 - Claim: `AID-2027-1012` bound to PR `#3950` (Closes `#3947`; canonical Session Evidence umbrella `#1867` `LEGACY_UNDECLARED | N/A`).
-- Pinned changed documentation files (26 files):
+- Pinned changed documentation files (28 files):
 - `03-memory-brain/canonical-memory-store.md` (blob `ebf801edb0d942ea6d72a0eeff7383fa91d5d152`)
 - `03-memory-brain/commit-cursor-semantics.md` (blob `014e57fb45114c89b6247f925b519100fd03866b`)
 - `03-memory-brain/forget-fence-operation-and-publication-gate.md` (blob `ae13901b8906f19fb42bb7cdfeb1fe6476be52d9`)
@@ -85,6 +85,8 @@ Captured verbatim in `14-ai-development/work-items/AID-2027-1012/prompt-v1.md` (
 - `docs/zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate-part4.md` (blob `e638d8d35de30adaa56d238c1a6cf2ddd77c071d`)
 - `docs/zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate.md` (blob `aabd45d8270687b43f637d597b9602d22dabb097`)
 - `docs/zh-CN/03-memory-brain/memory-lifecycle-manager.md` (blob `2e8913361d40bda306be0d2a5a31a78905ef3b0a`)
+- `04-memory-compiler/decision-change-log.md` (blob `6462162a2c76b1ccc93dc48e5b303d1fb60c385c`)
+- `04-memory-compiler/decision-change-log.zh-CN.md` (blob `6170781b4f642a52625957394d8595071a771d3c`)
 - `04-memory-compiler/forget-fence-and-derived-registration.md` (blob `ec53424bbc1589914abb8fc4463b3b01596e72f8`)
 - `04-memory-compiler/forget-fence-and-derived-registration.zh-CN.md` (blob `607fbbcbda8b016657e581329c831bc14b825ef6`)
 - `docs/en/04-memory-compiler/forget-fence-and-derived-registration-part1.md` (blob `d9488da433a1be3951b813fb3fd78adff8d7eda5`)
@@ -95,7 +97,7 @@ Captured verbatim in `14-ai-development/work-items/AID-2027-1012/prompt-v1.md` (
 
 ## Verification boundary
 
-This Work Item covers the 26 PR path(s) and the 3 `AID-2027-1012` Work Item files (29 files total). It does not modify `crates/**` or `14-ai-development/work-items/INDEX.md`.
+This Work Item covers the 28 PR path(s) and the 3 `AID-2027-1012` Work Item files (31 files total). It does not modify `crates/**` or `14-ai-development/work-items/INDEX.md`.
 
 ## Acceptance and authority
 
