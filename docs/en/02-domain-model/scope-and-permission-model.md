@@ -45,7 +45,7 @@ document_metadata:
 - Document ID: DOMAIN-SCOPE-PERMISSION-001
 - Version: 1.0
 - Source: [Normative source specification](../../../02-domain-model/scope-and-permission-model.md)
-- Source revision: 543fc522598375bb8e738d638e06780e3cdc9213
+- Source revision: 8347cecd6b5e5ab4be2ac5d068434174bc4f2813
 - Chinese counterpart: [Scope 与 Permission 模型](../../zh-CN/02-domain-model/scope-and-permission-model.md)
 - Status: Draft (aligned with frontmatter `decision_status: Draft`; separation and isolation, non-credential `ScopeRef` semantics, single ownership, and no implicit inheritance semantically converged with `09-security-governance` and invariant `I-13`, formal Owner approval pending; policy language and role/attribute model, issuer federation and external I/H Owner ratification OPEN)
 - Owner: Domain Model defines semantics; Scope, Permission & Governance Engine enforces them
