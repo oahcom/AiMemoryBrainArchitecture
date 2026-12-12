@@ -338,7 +338,19 @@ class StaleWorkItemClaimLifecycleTests(unittest.TestCase):
                 "invalid_claim_expires_at_format",
                 "AID-2026-450",
                 lambda r: r["claim"].__setitem__("expires_at", "2026-12-12 00:00:00"),
-                "not UTC RFC 3339",
+                "valid UTC RFC 3339 timestamp",
+            ),
+            (
+                "impossible_claim_expiry_calendar_and_clock",
+                "AID-2026-456",
+                lambda r: r["claim"].__setitem__("expires_at", "2026-02-30T25:99:99Z"),
+                "valid UTC RFC 3339 timestamp",
+            ),
+            (
+                "impossible_claim_creation_date",
+                "AID-2026-457",
+                lambda r: r["claim"].__setitem__("created_at", "2026-02-30T25:99:99Z"),
+                "valid UTC RFC 3339 timestamp",
             ),
             (
                 "missing_claim_nonce",
@@ -414,6 +426,135 @@ class StaleWorkItemClaimLifecycleTests(unittest.TestCase):
                     offline_report["records"][0]["lifecycle_state"],
                     auditor.STALE_INVALID,
                 )
+
+
+    def _write_terminal_event(self, aid: str, claim_sha: str, event_type: str, event_id: str) -> None:
+        self.fixture.write_event(
+            aid,
+            event_id,
+            {
+                "schema_version": 1,
+                "event_type": event_type,
+                "event_id": event_id,
+                "work_item_id": aid,
+                "actor": "tester",
+                "created_at": "2026-12-12T10:00:00Z",
+                "reason": f"terminal {event_type} event",
+                "related_pr": 9001,
+                "claim_ref_sha": claim_sha,
+            },
+        )
+
+    def test_unregistered_claimed_record_projects_abandoned_and_expired_events(self) -> None:
+        for index, event_type in enumerate(("ABANDONED", "EXPIRED"), start=1):
+            with self.subTest(event_type=event_type):
+                aid = f"AID-2027-91{index:02d}"
+                claim_sha = self.fixture.claim(
+                    aid,
+                    record_for(aid, claim={"pull_request_number": 9001, "source_branch": f"feat/{aid}"}),
+                )
+                self._write_terminal_event(aid, claim_sha, event_type, f"evt-terminal-{index}")
+                report = auditor.audit_claims(
+                    base_ref=self.base,
+                    remote=self.fixture.path,
+                    repository=self.REPO,
+                    repo=self.fixture.path,
+                    pr_states={},
+                )
+                entry = next(row for row in report["records"] if row["work_item_id"] == aid)
+                self.assertEqual(entry["lifecycle_state"], auditor.TERMINAL_UNREGISTERED)
+                self.assertEqual(entry["record_status"], event_type)
+                self.assertIn(f"terminal {event_type} event", entry["diagnostic"])
+
+    def test_unregistered_corrupt_and_conflicting_terminal_event_chains_fail_closed(self) -> None:
+        corrupt_aid = "AID-2027-9201"
+        corrupt_sha = self.fixture.claim(
+            corrupt_aid,
+            record_for(corrupt_aid, claim={"pull_request_number": 9001, "source_branch": "feat/corrupt"}),
+        )
+        self.fixture.write_event(
+            corrupt_aid,
+            "evt-corrupt",
+            {
+                "schema_version": 1,
+                "event_type": "ABANDONED",
+                "event_id": "evt-corrupt",
+                "work_item_id": corrupt_aid,
+                "actor": "tester",
+                "created_at": "2026-02-30T25:99:99Z",
+                "reason": "invalid timestamp",
+                "related_pr": 9001,
+                "claim_ref_sha": corrupt_sha,
+            },
+        )
+        conflict_aid = "AID-2027-9202"
+        conflict_sha = self.fixture.claim(
+            conflict_aid,
+            record_for(conflict_aid, claim={"pull_request_number": 9001, "source_branch": "feat/conflict"}),
+        )
+        self._write_terminal_event(conflict_aid, conflict_sha, "ABANDONED", "evt-abandoned")
+        self._write_terminal_event(conflict_aid, conflict_sha, "EXPIRED", "evt-expired")
+        binding_aid = "AID-2027-9203"
+        binding_sha = self.fixture.claim(
+            binding_aid,
+            record_for(binding_aid, claim={"pull_request_number": 9001, "source_branch": "feat/binding"}),
+        )
+        for event_id, related_pr in (("evt-bind-a", 9002), ("evt-bind-b", 9003)):
+            self.fixture.write_event(
+                binding_aid,
+                event_id,
+                {
+                    "schema_version": 1,
+                    "event_type": "PR_BOUND",
+                    "event_id": event_id,
+                    "work_item_id": binding_aid,
+                    "actor": "tester",
+                    "created_at": "2026-12-12T10:00:00Z",
+                    "reason": "duplicate binding",
+                    "related_pr": related_pr,
+                    "claim_ref_sha": binding_sha,
+                },
+            )
+
+        report = auditor.audit_claims(
+            base_ref=self.base,
+            remote=self.fixture.path,
+            repository=self.REPO,
+            repo=self.fixture.path,
+            pr_states={},
+        )
+        entries = {row["work_item_id"]: row for row in report["records"]}
+        self.assertEqual(entries[corrupt_aid]["lifecycle_state"], auditor.INVALID_UNREGISTERED)
+        self.assertIn("CLAIM_INVALID", entries[corrupt_aid]["diagnostic"])
+        self.assertEqual(entries[conflict_aid]["lifecycle_state"], auditor.INVALID_UNREGISTERED)
+        self.assertIn("conflicting terminal claim events", entries[conflict_aid]["diagnostic"])
+        self.assertEqual(entries[binding_aid]["lifecycle_state"], auditor.INVALID_UNREGISTERED)
+        self.assertIn("PR_BOUND events bind this claim ref", entries[binding_aid]["diagnostic"])
+
+    def test_missing_requested_aid_is_diagnostic_and_cli_fails_closed(self) -> None:
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            rc = auditor.main([
+                "--base-ref", self.base,
+                "--remote", self.fixture.path,
+                "--repo", self.fixture.path,
+                "--aid", "AID-2027-9999",
+                "--offline", "--json",
+            ])
+        self.assertEqual(rc, 2)
+        payload = json.loads(buf.getvalue())
+        self.assertEqual(payload["audited_count"], 0)
+        self.assertEqual(payload["missing_aids"], ["AID-2027-9999"])
+        self.assertEqual(payload["missing_aid_count"], 1)
+        self.assertIn("CLAIM_REF_MISSING AID-2027-9999", payload["diagnostics"][0])
+
+    def test_cli_requires_explicit_base_ref_instead_of_origin_main(self) -> None:
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            rc = auditor.main(["--remote", self.fixture.path, "--repo", self.fixture.path, "--offline"])
+        self.assertEqual(rc, 2)
+        self.assertIn("explicit --base-ref is required", buf.getvalue())
+
 
 
 if __name__ == "__main__":

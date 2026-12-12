@@ -8,6 +8,7 @@ fixtures and monkeypatches on ``check_work_item_claims`` remain authoritative.
 from __future__ import annotations
 
 import re
+from datetime import datetime
 from typing import Callable
 
 import yaml
@@ -88,6 +89,19 @@ def fetch_event_refs(
         )
 
 
+def _valid_utc_timestamp(value: object) -> bool:
+    """Validate UTC RFC3339 syntax and reject impossible calendar/time values."""
+    if not isinstance(value, str) or re.fullmatch(
+        r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z", value
+    ) is None:
+        return False
+    try:
+        datetime.fromisoformat(value[:-1] + "+00:00")
+    except ValueError:
+        return False
+    return True
+
+
 def _event_values_valid(event: dict, event_id: str) -> bool:
     """The event schema's required values.
 
@@ -116,11 +130,7 @@ def _event_values_valid(event: dict, event_id: str) -> bool:
         and event.get("event_type") in EVENT_TYPES
         and isinstance(event.get("actor"), str)
         and bool(event["actor"].strip())
-        and isinstance(event.get("created_at"), str)
-        and re.fullmatch(
-            r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?Z", event["created_at"]
-        )
-        is not None
+        and _valid_utc_timestamp(event.get("created_at"))
         and isinstance(event.get("reason"), str)
         and bool(event["reason"].strip())
         and isinstance(related_pr, int)

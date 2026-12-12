@@ -2,17 +2,17 @@ work_item_id: AID-2027-1074
 title: 'fix(governance): add stale work-item claim ref lifecycle auditor and regression tests (#1831)'
 class: GOV
 risk: UNASSESSED
-risk_rationale: 'Adds read-only claim ref lifecycle auditor, regression tests, workflow reachability registration, and 1-to-1 Work Item AID-2027-1074 for Issue #1831 targeting release/2026-12-12; zero edits to crates/**, INDEX.md, or active Track 93 PR files. No human Owner risk assessment is recorded.'
+risk_rationale: 'Adds read-only claim ref lifecycle auditor, regression tests, workflow reachability registration, and 1-to-1 Work Item AID-2027-1074 for Issue #1831 originally registered against release/2026-12-12; remediation targets release/2026-12-13; zero edits to crates/**, INDEX.md, or active Track 93 PR files. No human Owner risk assessment is recorded.'
 status: IN_PROGRESS
 id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: NOT_ASSIGNED
 acceptance_authority: NOT_ASSIGNED
-attribution: 'Track 97 1-to-1 Work Item registration for Issue #1831 targeting release/2026-12-12.'
+attribution: 'Track 97 1-to-1 Work Item registration for Issue #1831; original registration targeted release/2026-12-12, and PR #4004 remediation is rebased onto release/2026-12-13.'
 date: '2026-12-12'
 repository: oahcom/AiMemoryBrainArchitecture
-base_branch: release/2026-12-12
-base_commit_sha: c72d25639571977d978ce85e9683b10e2ee5b4bd
+base_branch: release/2026-12-13
+base_commit_sha: 32d2f0ca9365a3abc4030162829d4c4bade65dab
 scope:
   objective: 'Deliver read-only lifecycle classification for immutable aid-claims/AID-* refs after manifest registration and pin Issue #1831 regression tests under AID-2027-1074.'
   in_scope:

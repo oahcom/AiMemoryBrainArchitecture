@@ -37,6 +37,7 @@ from __future__ import annotations
 import argparse
 import json
 import re
+from datetime import datetime
 import sys
 from dataclasses import asdict, dataclass
 
@@ -66,6 +67,17 @@ REQUIRED_CLAIM_IDENTITY_FIELDS = (
     "nonce",
 )
 UTC_RFC3339_RE = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$")
+
+
+def _valid_utc_timestamp(value: object) -> bool:
+    """Require the repository's UTC RFC3339 spelling and a real calendar time."""
+    if not isinstance(value, str) or UTC_RFC3339_RE.fullmatch(value) is None:
+        return False
+    try:
+        datetime.fromisoformat(value[:-1] + "+00:00")
+    except ValueError:
+        return False
+    return True
 
 
 def _validate_claim_record(
@@ -118,9 +130,10 @@ def _validate_claim_record(
             return f"CLAIM_INVALID {work_item_id}: claim.{key} is missing or invalid"
     for key in ("created_at", "expires_at"):
         val = claim[key]
-        if not UTC_RFC3339_RE.match(val):
+        if not _valid_utc_timestamp(val):
             return (
-                f"CLAIM_INVALID {work_item_id}: claim.{key}={val!r} is not UTC RFC 3339"
+                f"CLAIM_INVALID {work_item_id}: claim.{key}={val!r} "
+                "is not a valid UTC RFC 3339 timestamp"
             )
     pr_num = claim.get("pull_request_number")
     if pr_num is not None and (
@@ -280,6 +293,8 @@ def _classify_unregistered(
     *,
     work_item_id: str,
     ref_sha: str,
+    event_refs: dict[str, dict[str, str]],
+    repository: str | None,
 ) -> ClaimLifecycleRecord:
     ref = f"{_claims.CLAIM_REF_PREFIX}{work_item_id}"
     record, reason = _claims.read_record(ref_sha, work_item_id)
@@ -310,6 +325,151 @@ def _classify_unregistered(
             lifecycle_state=INVALID_UNREGISTERED,
             record_status=status if isinstance(status, str) else None,
             diagnostic=struct_err,
+        )
+
+    bound_events, event_problems = _events.read_claim_events(
+        event_refs,
+        work_item_id,
+        ref_sha,
+        record,
+        try_git_fn=_claims.try_git,
+        event_matches_claim_identity_fn=_claims.event_matches_claim_identity,
+    )
+    if event_problems:
+        return ClaimLifecycleRecord(
+            work_item_id=work_item_id,
+            ref=ref,
+            ref_sha=ref_sha,
+            in_base=False,
+            base_paths=[],
+            lifecycle_state=INVALID_UNREGISTERED,
+            record_status=status if isinstance(status, str) else None,
+            diagnostic=(
+                f"CLAIM_INVALID {work_item_id}: corrupt claim event chain: "
+                + "; ".join(event_problems)
+            ),
+        )
+
+    try:
+        effective, binding_problems = _events.resolve_binding(
+            record,
+            work_item_id=work_item_id,
+            claim_ref_sha=ref_sha,
+            events=bound_events,
+            repository=repository,
+            pr_state_fn=_claims.pr_state,
+        )
+    except _claims.Incomplete as exc:
+        binding_problems = [str(exc)]
+        effective = None
+    if binding_problems:
+        return ClaimLifecycleRecord(
+            work_item_id=work_item_id,
+            ref=ref,
+            ref_sha=ref_sha,
+            in_base=False,
+            base_paths=[],
+            lifecycle_state=INVALID_UNREGISTERED,
+            record_status=status if isinstance(status, str) else None,
+            diagnostic=(
+                f"CLAIM_INVALID {work_item_id}: conflicting claim event chain: "
+                + "; ".join(binding_problems)
+            ),
+        )
+
+    terminal_events = [
+        event for event in bound_events
+        if event.get("event_type") in {"ABANDONED", "EXPIRED"}
+    ]
+    if len(terminal_events) > 1:
+        return ClaimLifecycleRecord(
+            work_item_id=work_item_id,
+            ref=ref,
+            ref_sha=ref_sha,
+            in_base=False,
+            base_paths=[],
+            lifecycle_state=INVALID_UNREGISTERED,
+            record_status=status if isinstance(status, str) else None,
+            diagnostic=(
+                f"CLAIM_INVALID {work_item_id}: conflicting terminal claim events: "
+                + ", ".join(sorted(str(event.get("event_type")) for event in terminal_events))
+            ),
+        )
+
+    if terminal_events:
+        terminal_event = terminal_events[0]
+        terminal_at = datetime.fromisoformat(terminal_event["created_at"][:-1] + "+00:00")
+        later_events = [
+            event for event in bound_events
+            if event is not terminal_event
+            and datetime.fromisoformat(event["created_at"][:-1] + "+00:00") >= terminal_at
+        ]
+        if later_events:
+            return ClaimLifecycleRecord(
+                work_item_id=work_item_id,
+                ref=ref,
+                ref_sha=ref_sha,
+                in_base=False,
+                base_paths=[],
+                lifecycle_state=INVALID_UNREGISTERED,
+                record_status=status if isinstance(status, str) else None,
+                diagnostic=(
+                    f"CLAIM_INVALID {work_item_id}: lifecycle event(s) occur at or after "
+                    "the terminal event: "
+                    + ", ".join(sorted(str(event.get("event_type")) for event in later_events))
+                ),
+            )
+        terminal_status = terminal_event["event_type"]
+        if status in _claims.TERMINAL_STATUSES and status != terminal_status:
+            return ClaimLifecycleRecord(
+                work_item_id=work_item_id,
+                ref=ref,
+                ref_sha=ref_sha,
+                in_base=False,
+                base_paths=[],
+                lifecycle_state=INVALID_UNREGISTERED,
+                record_status=status,
+                diagnostic=(
+                    f"CLAIM_INVALID {work_item_id}: record terminal status {status} "
+                    f"conflicts with {terminal_status} event"
+                ),
+            )
+        if effective == -1:
+            detail = "terminal event conflicts with released claim"
+            return ClaimLifecycleRecord(
+                work_item_id=work_item_id,
+                ref=ref,
+                ref_sha=ref_sha,
+                in_base=False,
+                base_paths=[],
+                lifecycle_state=INVALID_UNREGISTERED,
+                record_status=status if isinstance(status, str) else None,
+                diagnostic=f"CLAIM_INVALID {work_item_id}: conflicting claim event chain: {detail}",
+            )
+        related_pr = terminal_events[0].get("related_pr")
+        if isinstance(effective, int) and not isinstance(effective, bool) and effective > 0 and related_pr != effective:
+            return ClaimLifecycleRecord(
+                work_item_id=work_item_id,
+                ref=ref,
+                ref_sha=ref_sha,
+                in_base=False,
+                base_paths=[],
+                lifecycle_state=INVALID_UNREGISTERED,
+                record_status=status if isinstance(status, str) else None,
+                diagnostic=(
+                    f"CLAIM_INVALID {work_item_id}: {terminal_status} event PR {related_pr} "
+                    f"conflicts with effective claim PR {effective}"
+                ),
+            )
+        return ClaimLifecycleRecord(
+            work_item_id=work_item_id,
+            ref=ref,
+            ref_sha=ref_sha,
+            in_base=False,
+            base_paths=[],
+            lifecycle_state=TERMINAL_UNREGISTERED,
+            record_status=terminal_status,
+            diagnostic=f"terminal {terminal_status} event; permanent tombstone, never reissued",
         )
 
     if status == "CLAIMED":
@@ -348,7 +508,7 @@ def _classify_unregistered(
 
 def audit_claims(
     *,
-    base_ref: str = "origin/main",
+    base_ref: str | None = None,
     remote: str = "origin",
     repository: str | None = None,
     aids: list[str] | None = None,
@@ -358,6 +518,10 @@ def audit_claims(
     branch_prs: dict[str, int] | None = None,
 ) -> dict:
     """Classify all (or selected) ``aid-claims/AID-*`` refs against ``base_ref``."""
+    if not base_ref:
+        raise _claims.Incomplete(
+            "an explicit --base-ref is required; refusing to default to origin/main"
+        )
     _claims._GIT_CWD = repo
     _claims._PR_STATES = pr_states
     _claims._BRANCH_PRS = branch_prs
@@ -370,8 +534,10 @@ def audit_claims(
     base_ids, _ = _claims.manifest_map_at(base_sha)
 
     selected = sorted(claims)
+    missing_aids: list[str] = []
     if aids:
         wanted = set(aids)
+        missing_aids = sorted(wanted - set(claims))
         selected = [aid for aid in selected if aid in wanted]
 
     records: list[ClaimLifecycleRecord] = []
@@ -391,6 +557,8 @@ def audit_claims(
             entry = _classify_unregistered(
                 work_item_id=work_item_id,
                 ref_sha=ref_sha,
+                event_refs=event_refs,
+                repository=repository,
             )
         records.append(entry)
         counts[entry.lifecycle_state] = counts.get(entry.lifecycle_state, 0) + 1
@@ -403,6 +571,12 @@ def audit_claims(
         "audited_count": len(records),
         "in_base_count": sum(1 for r in records if r.in_base),
         "stale_count": len(stale),
+        "missing_aids": missing_aids,
+        "missing_aid_count": len(missing_aids),
+        "diagnostics": [
+            f"CLAIM_REF_MISSING {aid}: no {_claims.CLAIM_REF_PREFIX}{aid} ref exists"
+            for aid in missing_aids
+        ],
         "counts": counts,
         "records": [asdict(r) for r in records],
     }
@@ -410,7 +584,7 @@ def audit_claims(
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--base-ref", default="origin/main")
+    parser.add_argument("--base-ref", default=None, help="required base tree/ref to audit")
     parser.add_argument("--remote", default="origin")
     parser.add_argument("--repository", default=None)
     parser.add_argument("--repo", default=None, help="git repository path")
@@ -462,6 +636,10 @@ def main(argv: list[str] | None = None) -> int:
             f"stale={report['stale_count']} counts={report['counts']}"
         )
 
+    for diagnostic in report.get("diagnostics", []):
+        print(diagnostic, file=sys.stderr)
+    if report.get("missing_aid_count", 0):
+        return 2
     if args.fail_on_stale and report["stale_count"] > 0:
         return 1
     return 0
