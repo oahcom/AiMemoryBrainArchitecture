@@ -125,8 +125,10 @@ class LifecycleSyncEngine:
 
     @staticmethod
     def _is_superseded(labels: set[str], stage: str) -> bool:
-        return ("issue-sync:released" in labels and stage != "released_to_main") or (
-            "issue-sync:integrated" in labels and stage in ("linked_in_review", "in_release_train")
+        return (
+            ("issue-sync:released" in labels and stage != "released_to_main")
+            or ("issue-sync:integrated" in labels and stage in ("linked_in_review", "in_release_train"))
+            or ("issue-sync:in-train" in labels and stage == "linked_in_review")
         )
 
     def sync(self, event: LifecycleEvent) -> tuple[int, ...]:

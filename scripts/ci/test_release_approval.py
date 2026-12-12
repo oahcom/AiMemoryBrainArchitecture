@@ -1517,5 +1517,19 @@ class ReleaseApprovalSchemaContractTests(unittest.TestCase):
         self.assertEqual(res_cross.rejected_owners, ("A",))
 
 
+    def test_owner_routing_config_and_schema_changes_require_all_module_owners(self) -> None:
+        cfg = ra.load_release_owners()
+        expected_all = sorted(k.upper() for k in cfg["owners"] if k.upper() != str(cfg["chief_owner"]).upper())
+        for gov_path in (
+            "scripts/ci/config/release-owners.json",
+            "scripts/ci/release_approval.py",
+            "00-governance/schemas/aimba-release-approval.schema.json",
+        ):
+            with self.subTest(gov_path=gov_path):
+                impacted, chief = ra.resolve_impacted_owners([gov_path], cfg)
+                self.assertEqual(chief, "A")
+                self.assertEqual(impacted, expected_all)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -340,6 +340,11 @@ def resolve_impacted_owners(
     chief = str(config["chief_owner"]).upper()
     impacted: set[str] = set()
 
+    governance_self_paths = {
+        "scripts/ci/config/release-owners.json",
+        "scripts/ci/release_approval.py",
+        "00-governance/schemas/aimba-release-approval.schema.json",
+    }
     for raw_path in changed_paths:
         norm = raw_path.strip()
         while norm.startswith("./"):
@@ -348,6 +353,12 @@ def resolve_impacted_owners(
         if not norm:
             continue
         lower = norm.lower()
+        if lower in governance_self_paths:
+            for owner_id in owners_map:
+                oid = str(owner_id).upper()
+                if oid != chief:
+                    impacted.add(oid)
+            continue
         for owner_id, spec in owners_map.items():
             oid = str(owner_id).upper()
             if oid == chief:

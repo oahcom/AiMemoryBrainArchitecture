@@ -487,5 +487,17 @@ class LifecycleTestSuite(unittest.TestCase):
             self.assertEqual(rc, 1)
             spy_pulls.assert_not_called()
 
+    def test_in_train_supersedes_linked_in_review(self) -> None:
+        self.assertTrue(
+            lc.LifecycleSyncEngine._is_superseded({"issue-sync:in-train"}, "linked_in_review")
+        )
+        self.assertFalse(
+            lc.LifecycleSyncEngine._is_superseded({"issue-sync:in-train"}, "integrated_daily_branch")
+        )
+        self.assertFalse(
+            lc.LifecycleSyncEngine._is_superseded({"issue-sync:in-train"}, "released_to_main")
+        )
+
+
 if __name__ == "__main__":
     unittest.main()
