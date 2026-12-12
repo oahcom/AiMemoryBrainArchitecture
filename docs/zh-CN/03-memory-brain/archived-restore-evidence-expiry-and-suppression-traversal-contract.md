@@ -50,7 +50,7 @@ document_metadata:
 # 归档记忆恢复前置校验、证据过期隔离与有界抑制依赖图遍历契约（`SR21-05`）
 
 - 源规范：[根级完整规范文档](../../../03-memory-brain/archived-restore-evidence-expiry-and-suppression-traversal-contract.md)
-- 源文件版本：e5e4f03edfafb54a697463ff48518d1bddfce2a3
+- 源文件版本：c2180462a7c9794edbb98b14730e64463c44db8b
 - 英文对应：[Archived Restore Prechecks, Evidence Expiry Quarantine, and Bounded Suppression Traversal Contract](../../en/03-memory-brain/archived-restore-evidence-expiry-and-suppression-traversal-contract.md)
 - 状态：`Under-Review` / `Unverified`（面向 Issue `#3518` / `SR21-05` 的 Stage-1 Pure-Arch 规范契约；绑定 `I-05`、`I-06`、`I-13`、`I-16`、`I-20`、`I-22`、`I-23`、`I-24`，不变量集合保持不变）。
 
