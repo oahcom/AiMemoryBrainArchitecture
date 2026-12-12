@@ -23,14 +23,14 @@ scope:
     - docs/en/08-bmcp-protocol/production-read-path-authority-and-restore-fence-gating-contract.md
     - docs/zh-CN/08-bmcp-protocol/bmcp-operation-registry-and-error-crosswalk-contract.md
     - docs/zh-CN/08-bmcp-protocol/production-read-path-authority-and-restore-fence-gating-contract.md
-    - scripts/test_bmcp_read_path_error_crosswalk.py
+    - 08-bmcp-protocol/tests/conformance/test_bmcp_read_path_error_crosswalk.py
     - 14-ai-development/work-items/AID-2027-1211/manifest.yaml
     - 14-ai-development/work-items/AID-2027-1211/prompt-v1.md
     - 14-ai-development/work-items/AID-2027-1211/session-evidence.md
   out_of_scope:
     - Modifying crates/**, benchmarks/**, or 14-ai-development/work-items/INDEX.md.
   acceptance_criteria:
-    - 'Root and EN/zh-CN registry §§4.2-4.3 and read-path §5.1 error crosswalks reconcile and pass scripts/test_bmcp_read_path_error_crosswalk.py.'
+    - 'Root and EN/zh-CN registry §§4.2-4.3 and read-path §5.1 error crosswalks reconcile and pass 08-bmcp-protocol/tests/conformance/test_bmcp_read_path_error_crosswalk.py.'
     - 'All work-item, session-evidence, and repository-hygiene gates pass with 0 violations.'
 evidence:
   record: 14-ai-development/work-items/AID-2027-1211/session-evidence.md
@@ -56,14 +56,14 @@ documentation:
   - path: "docs/zh-CN/08-bmcp-protocol/production-read-path-authority-and-restore-fence-gating-contract.md"
     relationship: normative
     blob_sha: "065a6be742472632ffc1d02f3d34e03b106b4ae6"
-  - path: "scripts/test_bmcp_read_path_error_crosswalk.py"
+  - path: "08-bmcp-protocol/tests/conformance/test_bmcp_read_path_error_crosswalk.py"
     relationship: code
-    blob_sha: "ca0dec47019e27877b05b97830ac64288bc3d86e"
+    blob_sha: "2cc954dfe2631765e883510c7de3daf9e12388db"
   - path: "14-ai-development/work-items/AID-2027-1211/manifest.yaml"
     relationship: evidence
   - path: "14-ai-development/work-items/AID-2027-1211/prompt-v1.md"
     relationship: reference
-    blob_sha: "29bcf3a89a821899d4430df2c463a1d50a9ccfda"
+    blob_sha: "a9cec93c7d474a2487c8821ef55190bd87cfad03"
   - path: "14-ai-development/work-items/AID-2027-1211/session-evidence.md"
     relationship: evidence
 implementation:
@@ -76,9 +76,9 @@ implementation:
     - "docs/en/08-bmcp-protocol/production-read-path-authority-and-restore-fence-gating-contract.md"
     - "docs/zh-CN/08-bmcp-protocol/bmcp-operation-registry-and-error-crosswalk-contract.md"
     - "docs/zh-CN/08-bmcp-protocol/production-read-path-authority-and-restore-fence-gating-contract.md"
-    - "scripts/test_bmcp_read_path_error_crosswalk.py"
+    - "08-bmcp-protocol/tests/conformance/test_bmcp_read_path_error_crosswalk.py"
   tests:
-    - "python3 -m unittest scripts/test_bmcp_read_path_error_crosswalk.py"
+    - "python3 -m unittest 08-bmcp-protocol/tests/conformance/test_bmcp_read_path_error_crosswalk.py"
     - "python3 scripts/check_source_revision_pointers.py"
     - "python3 scripts/ci/check_repository_hygiene.py"
 session_evidence:
@@ -86,17 +86,17 @@ session_evidence:
     issue_refs: []
     implementing_ai_session: "6b1cda9f-4490-83ee-82c5-0d103456a4f4"
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-1211/prompt-v1.md"
-    executed_prompt_sha256: "1f981a8b95a87b09278714cbb4779cf31fb97fce593dab3099241d5d99817afe"
-    executed_prompt_bytes: 996
-    prompt_file_blob_sha: "29bcf3a89a821899d4430df2c463a1d50a9ccfda"
+    executed_prompt_sha256: "28a942cd9f34aaab4d54392eaf9a0db66e8089f8fd1aa153196c519ec064b9c2"
+    executed_prompt_bytes: 1023
+    prompt_file_blob_sha: "a9cec93c7d474a2487c8821ef55190bd87cfad03"
     executed_prompt_provenance: NOT_AVAILABLE
     session_reference_status: RECORDED
     session_evidence_ref: "14-ai-development/work-items/AID-2027-1211/session-evidence.md"
 prompt_file: "14-ai-development/work-items/AID-2027-1211/prompt-v1.md"
 prompt_version: "v1"
-prompt_sha256: "1f981a8b95a87b09278714cbb4779cf31fb97fce593dab3099241d5d99817afe"
-prompt_bytes: 996
-prompt_file_blob_sha: "29bcf3a89a821899d4430df2c463a1d50a9ccfda"
+prompt_sha256: "28a942cd9f34aaab4d54392eaf9a0db66e8089f8fd1aa153196c519ec064b9c2"
+prompt_bytes: 1023
+prompt_file_blob_sha: "a9cec93c7d474a2487c8821ef55190bd87cfad03"
 prompt_file_commit_sha: null
 prompt_commit_trace_initial_registration: true
 prompt_status: EXECUTED

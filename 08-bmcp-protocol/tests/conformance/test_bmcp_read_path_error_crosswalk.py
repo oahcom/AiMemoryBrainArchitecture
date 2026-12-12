@@ -7,7 +7,7 @@ from pathlib import Path
 import re
 import unittest
 
-REPO_ROOT = Path(__file__).resolve().parent.parent
+REPO_ROOT = Path(__file__).resolve().parents[3]
 REGISTRY_MIRRORS = [
     REPO_ROOT / "08-bmcp-protocol/bmcp-operation-registry-and-error-crosswalk-contract.md",
     REPO_ROOT / "docs/en/08-bmcp-protocol/bmcp-operation-registry-and-error-crosswalk-contract.md",
