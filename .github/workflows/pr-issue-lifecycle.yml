@@ -13,31 +13,36 @@ on:
       reason: {description: 'Auditable transition reason', required: false, type: string}
 permissions: {contents: read}
 jobs:
-  validate-pr-issue-link:
-    name: Validate PR-Issue linkage
+  test-pr-issue-lifecycle:
+    name: Run PR-Issue lifecycle unit tests
     if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    permissions: {contents: read, issues: read}
+    permissions: {}
     steps:
       - uses: actions/checkout@v4
         with: {fetch-depth: 1, persist-credentials: false}
       - name: Run lifecycle unit tests
         run: python3 -m unittest scripts/ci/test_pr_issue_lifecycle.py
+  validate-pr-issue-link:
+    name: Validate PR-Issue linkage
+    if: github.event_name == 'pull_request_target' && github.event.action != 'closed'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {contents: read, issues: read}
+    steps:
       - name: Checkout trusted base validator
         uses: actions/checkout@v4
-        if: github.event_name == 'pull_request'
         with: {ref: "${{ github.event.pull_request.base.sha }}", path: .trusted-base, fetch-depth: 1, persist-credentials: false}
       - name: Validate PR-Issue linkage with trusted validator
-        if: github.event_name == 'pull_request'
-        env: {GITHUB_EVENT_PATH: "${{ github.event_path }}"}
+        env: {GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}", GITHUB_EVENT_PATH: "${{ github.event_path }}"}
         shell: bash
         run: |
           set -euo pipefail
           validator=.trusted-base/scripts/ci/pr_issue_lifecycle.py
           if [ ! -f "$validator" ]; then
-            echo "::notice::Trusted base validator absent (first-merge bootstrap); falling back to scripts/ci/pr_issue_lifecycle.py"
-            validator=scripts/ci/pr_issue_lifecycle.py
+            echo "::error::Trusted base validator missing at $validator; refusing to execute untrusted PR code"
+            exit 1
           fi
           python3 "$validator" --validate-only --repo "${GITHUB_REPOSITORY}"
   sync-issue-lifecycle:

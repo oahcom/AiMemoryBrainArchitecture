@@ -48,6 +48,9 @@ jobs:
       - name: Self-test work-item uniqueness gate
         run: python3 scripts/ci/test_work_item_uniqueness.py
 
+      - name: Self-test merge-base manifest ownership helper
+        run: python3 scripts/ci/test_work_item_manifest_ownership.py
+
       - name: Self-test the claim ledger gate
         run: python3 scripts/ci/test_work_item_claims.py
 
@@ -277,6 +280,9 @@ jobs:
 
       - name: Self-test work-item uniqueness gate
         run: python3 scripts/ci/test_work_item_uniqueness.py
+
+      - name: Self-test merge-base manifest ownership helper
+        run: python3 scripts/ci/test_work_item_manifest_ownership.py
 
       - name: Self-test PR-bound claim event gate
         run: |
