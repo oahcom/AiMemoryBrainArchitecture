@@ -68,9 +68,9 @@ The exact task prompt is archived verbatim in `14-ai-development/work-items/AID-
 ## AI-visible output
 
 - Recorded the `#1167` Owner Decision across 3 canonical domain-model specifications and 6 EN/ZH-CN mirrors based on `origin/release/2026-12-12` (`c72d25639571977d978ce85e9683b10e2ee5b4bd`):
-  - `02-domain-model/domain-model-overview.md` (plus `docs/en/...` and `docs/zh-CN/...`)
-  - `02-domain-model/core-entities.md` (plus `docs/en/...` and `docs/zh-CN/...`)
-  - `02-domain-model/lifecycle-model.md` (plus `docs/en/...` and `docs/zh-CN/...`)
+  - `02-domain-model/domain-model-overview.md`, `docs/en/02-domain-model/domain-model-overview.md`, `docs/zh-CN/02-domain-model/domain-model-overview.md`
+  - `02-domain-model/core-entities.md`, `docs/en/02-domain-model/core-entities.md`, `docs/zh-CN/02-domain-model/core-entities.md`
+  - `02-domain-model/lifecycle-model.md`, `docs/en/02-domain-model/lifecycle-model.md`, `docs/zh-CN/02-domain-model/lifecycle-model.md`
 - Claimed `AID-2027-1154` atomically via `scripts/ci/claim_work_item.py` (`refs/heads/aid-claims/AID-2027-1154` + `origin/work-item-claims` projection bound to Issue `#1167`).
 - Preserved strict boundary: 0 changes to `crates/**` and `14-ai-development/work-items/INDEX.md`.
 - Scope boundary note for Issue `#1167`: this pure-architecture PR (`Refs #1167`) closes all 6 Owner Decisions and the architecture-level concurrency/CAS/idempotency/atomicity/Canonical-Reference-Migration coordination contract; deterministic transition test implementation in `crates/**` remains an explicitly tracked downstream implementation follow-up because the Owner Decision forbids code modifications in this PR.
