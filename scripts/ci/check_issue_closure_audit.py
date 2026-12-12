@@ -261,11 +261,77 @@ def _issue_label_names(issue: Mapping[str, Any]) -> set[str]:
     return names
 
 
+def _extract_pr_number(
+    src_issue: Mapping[str, Any] | None,
+    pr: Mapping[str, Any] | None,
+) -> int | None:
+    for candidate in (
+        src_issue.get("number") if isinstance(src_issue, Mapping) else None,
+        pr.get("number") if isinstance(pr, Mapping) else None,
+    ):
+        if isinstance(candidate, int) and not isinstance(candidate, bool) and candidate > 0:
+            return candidate
+    if isinstance(pr, Mapping):
+        for url_key in ("url", "html_url"):
+            url_val = pr.get(url_key)
+            if isinstance(url_val, str):
+                match = re.search(r"/(?:pulls|pull)/(\d+)(?:$|[/?#])", url_val)
+                if match:
+                    return int(match.group(1))
+    return None
+
+
+def _extract_repo_from_pr_url(url_val: str) -> str | None:
+    parsed = urllib.parse.urlparse(url_val.strip())
+    path = parsed.path or ""
+    api_match = re.search(r"/repos/([^/]+/[^/]+)/(?:pulls|issues)/\d+(?:$|/)", path)
+    if api_match:
+        return api_match.group(1).strip().lower()
+    web_match = re.match(r"^/([^/]+/[^/]+)/(?:pull|pulls|issues)/\d+(?:$|/)", path)
+    if web_match:
+        return web_match.group(1).strip().lower()
+    return None
+
+
+def _is_other_repo_source(
+    src_issue: Mapping[str, Any] | None,
+    repo: str | None,
+    pr_snippet: Mapping[str, Any] | None = None,
+) -> bool:
+    if not repo:
+        return False
+    repo_lower = repo.strip().lower()
+    if isinstance(src_issue, Mapping):
+        repo_obj = src_issue.get("repository")
+        if isinstance(repo_obj, Mapping):
+            full_name = repo_obj.get("full_name")
+            if isinstance(full_name, str) and full_name.strip():
+                if full_name.strip().lower() != repo_lower:
+                    return True
+        repo_url = src_issue.get("repository_url")
+        if isinstance(repo_url, str) and "/repos/" in repo_url:
+            tail = repo_url.split("/repos/", 1)[1].strip("/").lower()
+            if tail and tail != repo_lower:
+                return True
+    if isinstance(pr_snippet, Mapping):
+        for url_key in ("url", "html_url"):
+            url_val = pr_snippet.get(url_key)
+            if isinstance(url_val, str) and url_val.strip():
+                pr_repo = _extract_repo_from_pr_url(url_val)
+                if pr_repo and pr_repo != repo_lower:
+                    return True
+    return False
+
+
 def _has_closure_evidence(
     issue: Mapping[str, Any],
     events: Sequence[Mapping[str, Any]],
+    *,
+    client: GitHubClient | FixtureClient | None = None,
+    repo: str | None = None,
+    main_branch: str = "main",
 ) -> tuple[bool, str]:
-    """Check whether a closed Issue has verifiable merged-PR/commit evidence or a waiver."""
+    """Check whether a closed Issue has verifiable main-branch merge evidence or a waiver."""
     state_reason = str(issue.get("state_reason") or "").strip().lower()
     if state_reason in WAIVER_STATE_REASONS:
         return True, f"WAIVED_STATE_REASON:{state_reason}"
@@ -275,6 +341,80 @@ def _has_closure_evidence(
     if waiver_hit:
         return True, f"WAIVED_LABEL:{waiver_hit[0]}"
 
+    commit_in_main_cache: dict[str, bool] = {}
+    pr_cache: dict[int, dict[str, Any] | None] = {}
+    non_main_pr_reason: str | None = None
+    non_main_commit_reason: str | None = None
+    unmerged_pr_reason: str | None = None
+
+    def _commit_in_main(commit_sha: str) -> bool:
+        sha = commit_sha.strip()
+        if not sha or client is None or not repo:
+            return False
+        if sha not in commit_in_main_cache:
+            status = client.compare_commit_to_main(repo, sha, main_branch=main_branch)
+            commit_in_main_cache[sha] = status in ("ahead", "identical")
+        return commit_in_main_cache[sha]
+
+    def _resolve_pr(
+        src_issue: Mapping[str, Any] | None,
+        pr_snippet: Mapping[str, Any] | None,
+    ) -> tuple[int | None, Mapping[str, Any] | None]:
+        pr_number = _extract_pr_number(src_issue, pr_snippet)
+        if isinstance(pr_snippet, Mapping):
+            has_base = isinstance(pr_snippet.get("base"), Mapping) and bool(
+                pr_snippet.get("base", {}).get("ref")
+            )
+            has_merged_at = "merged_at" in pr_snippet
+            if has_merged_at and not pr_snippet.get("merged_at"):
+                return pr_number, pr_snippet
+            if has_base and has_merged_at:
+                return pr_number, pr_snippet
+        if pr_number is not None and client is not None and repo:
+            if pr_number not in pr_cache:
+                try:
+                    pr_cache[pr_number] = client.get_pull_request(repo, pr_number)
+                except PermanentAuditError:
+                    pr_cache[pr_number] = None
+            fetched = pr_cache[pr_number]
+            if isinstance(fetched, Mapping):
+                return pr_number, fetched
+        return pr_number, pr_snippet if isinstance(pr_snippet, Mapping) else None
+
+    def _evaluate_pr_evidence(
+        src_issue: Mapping[str, Any] | None,
+        pr_snippet: Mapping[str, Any] | None,
+    ) -> tuple[bool, str | None]:
+        nonlocal non_main_pr_reason, unmerged_pr_reason
+        if _is_other_repo_source(src_issue, repo, pr_snippet):
+            return False, None
+        pr_number, pr_data = _resolve_pr(src_issue, pr_snippet)
+        pr_tag = f"#{pr_number}" if pr_number is not None else "unknown"
+        if not isinstance(pr_data, Mapping):
+            return False, None
+
+        merged_at = pr_data.get("merged_at")
+        if not isinstance(merged_at, str) or not merged_at.strip():
+            if unmerged_pr_reason is None:
+                unmerged_pr_reason = f"PR_NOT_MERGED:{pr_tag}"
+            return False, None
+
+        base = pr_data.get("base")
+        base_ref = str(base.get("ref") or "").strip() if isinstance(base, Mapping) else ""
+        if base_ref == main_branch:
+            return True, f"EVIDENCE_PR_MERGED_TO_MAIN:{pr_tag}"
+
+        merge_commit_sha = pr_data.get("merge_commit_sha")
+        if isinstance(merge_commit_sha, str) and merge_commit_sha.strip():
+            sha = merge_commit_sha.strip()
+            if _commit_in_main(sha):
+                return True, f"EVIDENCE_PR_PROMOTED_TO_MAIN:{pr_tag}:{sha[:12]}"
+
+        if non_main_pr_reason is None:
+            target = base_ref or "unknown"
+            non_main_pr_reason = f"PR_MERGED_TO_NON_MAIN_ONLY:{pr_tag}->{target}"
+        return False, None
+
     for event in events:
         if not isinstance(event, Mapping):
             continue
@@ -282,14 +422,36 @@ def _has_closure_evidence(
         if kind == "closed":
             commit_id = event.get("commit_id")
             if isinstance(commit_id, str) and commit_id.strip():
-                return True, f"EVIDENCE_COMMIT:{commit_id.strip()[:12]}"
+                sha = commit_id.strip()
+                if _commit_in_main(sha):
+                    return True, f"EVIDENCE_COMMIT_IN_MAIN:{sha[:12]}"
+                if non_main_commit_reason is None:
+                    non_main_commit_reason = f"COMMIT_NOT_IN_MAIN:{sha[:12]}"
             source = event.get("source")
             if isinstance(source, Mapping):
                 src_issue = source.get("issue")
-                if isinstance(src_issue, Mapping) and isinstance(src_issue.get("pull_request"), Mapping):
-                    return True, "EVIDENCE_CLOSED_BY_PR"
+                if isinstance(src_issue, Mapping) and isinstance(
+                    src_issue.get("pull_request"), Mapping
+                ):
+                    ok, reason = _evaluate_pr_evidence(
+                        src_issue, src_issue.get("pull_request")
+                    )
+                    if ok and reason:
+                        return True, reason
         elif kind == "connected":
-            return True, "EVIDENCE_CONNECTED_PR"
+            source = event.get("source")
+            src_issue = source.get("issue") if isinstance(source, Mapping) else None
+            pr_snippet: Mapping[str, Any] | None = None
+            if isinstance(src_issue, Mapping) and isinstance(
+                src_issue.get("pull_request"), Mapping
+            ):
+                pr_snippet = src_issue.get("pull_request")
+            elif isinstance(event.get("pull_request"), Mapping):
+                pr_snippet = event.get("pull_request")
+            if pr_snippet is not None or isinstance(src_issue, Mapping):
+                ok, reason = _evaluate_pr_evidence(src_issue, pr_snippet)
+                if ok and reason:
+                    return True, reason
         elif kind == "cross-referenced":
             source = event.get("source")
             if isinstance(source, Mapping):
@@ -297,9 +459,16 @@ def _has_closure_evidence(
                 if isinstance(src_issue, Mapping):
                     pr = src_issue.get("pull_request")
                     if isinstance(pr, Mapping):
-                        if pr.get("merged_at") or src_issue.get("state") == "closed":
-                            return True, "EVIDENCE_CROSS_REFERENCED_PR"
+                        ok, reason = _evaluate_pr_evidence(src_issue, pr)
+                        if ok and reason:
+                            return True, reason
 
+    if non_main_pr_reason is not None:
+        return False, non_main_pr_reason
+    if non_main_commit_reason is not None:
+        return False, non_main_commit_reason
+    if unmerged_pr_reason is not None:
+        return False, unmerged_pr_reason
     return False, "MISSING_CLOSURE_EVIDENCE"
 
 
@@ -345,6 +514,7 @@ def _enforce_missing_evidence(
     repo: str,
     issue_number: int,
     expected_generation: Mapping[str, Any],
+    evidence_status: str = "MISSING_CLOSURE_EVIDENCE",
 ) -> str:
     """Enforce closure gate with idempotency, pre-write recheck, and rollback."""
     event_id = int(expected_generation["latest_closed_event_id"])
@@ -364,13 +534,32 @@ def _enforce_missing_evidence(
         )
 
     # 3. Write-ahead marker comment -> reopen -> label, rolling back comment if reopen fails.
+    if evidence_status.startswith("PR_MERGED_TO_NON_MAIN_ONLY:") or evidence_status.startswith(
+        "COMMIT_NOT_IN_MAIN:"
+    ):
+        reason_line = (
+            f"This Issue was closed (closure event `{event_id}`), but the linked PR/commit "
+            f"has only landed on a non-`main` branch and has **not** yet been promoted into `main` "
+            f"(`{evidence_status}`)."
+        )
+    elif evidence_status.startswith("PR_NOT_MERGED:"):
+        reason_line = (
+            f"This Issue was closed (closure event `{event_id}`), but the linked PR was closed "
+            f"without being merged into `main` (`{evidence_status}`)."
+        )
+    else:
+        reason_line = (
+            f"This Issue was closed (closure event `{event_id}`) without a linked PR/commit "
+            f"merged into `main`, or explicit waiver (`not_planned`, `duplicate`, or `closure-waived`) "
+            f"(`{evidence_status}`)."
+        )
+
     comment_body = (
         f"{marker}\n"
-        f"### Issue Closure Audit — Reopened (Missing Merged PR/Commit Evidence)\n\n"
-        f"This Issue was closed (closure event `{event_id}`) without a linked merged PR, "
-        f"closing commit, or explicit waiver (`not_planned`, `duplicate`, or `closure-waived`).\n\n"
+        f"### Issue Closure Audit — Reopened (Missing `main`-Branch Merge Evidence)\n\n"
+        f"{reason_line}\n\n"
         f"To close this Issue validly:\n"
-        f"- Link and merge a PR that closes `#{issue_number}` via the daily release train, **or**\n"
+        f"- Promote the linked PR/commit into `main` via the daily release train, **or**\n"
         f"- Close with reason `not_planned`/`duplicate`, or add label `closure-waived`.\n"
     )
     comment_id = client.create_comment(repo, issue_number, comment_body)
@@ -457,6 +646,8 @@ def audit_issue(
             has_evidence, evidence_status = _has_closure_evidence(
                 second_issue,
                 second_timeline.events,
+                client=client,
+                repo=repo,
             )
             if has_evidence:
                 enforcement_action = (
@@ -470,6 +661,7 @@ def audit_issue(
                     repo,
                     issue_number,
                     end_generation,
+                    evidence_status=evidence_status,
                 )
                 if enforcement_action == "REOPENED_MISSING_EVIDENCE":
                     context.transition(AuditState.AUDIT_ENFORCED_REOPENED)

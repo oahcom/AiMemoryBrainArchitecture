@@ -265,6 +265,36 @@ class GitHubClient:
         url = f"{self.api_url}/repos/{repo}/issues/{issue_number}/labels"
         self._request(url, method="POST", body={"labels": list(labels)})
 
+    def compare_commit_to_main(
+        self,
+        repo: str,
+        commit_sha: str,
+        main_branch: str = "main",
+    ) -> str:
+        base = urllib.parse.quote(commit_sha.strip(), safe="")
+        head = urllib.parse.quote(main_branch.strip(), safe="")
+        url = f"{self.api_url}/repos/{repo}/compare/{base}...{head}"
+        try:
+            payload, _ = self._request(url)
+        except PermanentAuditError as exc:
+            message = str(exc)
+            if "HTTP 404" in message or "HTTP 422" in message:
+                return "not_found"
+            raise
+        if not isinstance(payload, dict):
+            raise RetryableAuditError("compare API response is not a JSON object")
+        status = payload.get("status")
+        if not isinstance(status, str) or not status.strip():
+            raise RetryableAuditError("compare API response missing status")
+        return status.strip().lower()
+
+    def get_pull_request(self, repo: str, pr_number: int) -> dict[str, Any]:
+        url = f"{self.api_url}/repos/{repo}/pulls/{pr_number}"
+        payload, _ = self._request(url)
+        if not isinstance(payload, dict):
+            raise RetryableAuditError("pull request API response is not a JSON object")
+        return payload
+
     def get_timeline(self, repo: str, issue_number: int) -> TimelineEvidence:
         url = (
             f"{self.api_url}/repos/{repo}/issues/{issue_number}/timeline"
@@ -453,6 +483,33 @@ class FixtureClient:
         del repo
         self._error(issue_number, "add_labels")
         self.added_labels.append((issue_number, list(labels)))
+
+    def compare_commit_to_main(
+        self,
+        repo: str,
+        commit_sha: str,
+        main_branch: str = "main",
+    ) -> str:
+        del repo, main_branch
+        self._error(0, "compare")
+        sha = commit_sha.strip()
+        statuses = self.fixture.get("compare_statuses")
+        if isinstance(statuses, Mapping) and sha in statuses:
+            return str(statuses[sha]).strip().lower()
+        commits_in_main = self.fixture.get("commits_in_main")
+        if isinstance(commits_in_main, list) and sha in commits_in_main:
+            return "ahead"
+        return "behind"
+
+    def get_pull_request(self, repo: str, pr_number: int) -> dict[str, Any]:
+        del repo
+        self._error(pr_number, "get_pull_request")
+        prs = self.fixture.get("pull_requests")
+        if isinstance(prs, Mapping):
+            for key in (str(pr_number), pr_number):
+                if key in prs and isinstance(prs[key], Mapping):
+                    return dict(prs[key])
+        raise PermanentAuditError(f"fixture PR #{pr_number} not found")
 
     def get_timeline(self, repo: str, issue_number: int) -> TimelineEvidence:
         del repo
