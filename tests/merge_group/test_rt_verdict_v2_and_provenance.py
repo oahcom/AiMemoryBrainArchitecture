@@ -550,5 +550,53 @@ class RtVerdictV2AndProvenanceTests(unittest.TestCase):
         self.assertEqual(verdict_data["gate_action"], "BLOCK_RELEASE")
 
 
+    def test_check_ledger_freshness_squash_merge_and_post_rt_updates(self) -> None:
+        repo, base_sha = self._init_git_repo()
+        ledger = repo / verdict_v2.DEFAULT_LEDGER_RELPATH
+        ledger.parent.mkdir(parents=True, exist_ok=True)
+        ledger.write_text(f"# RT Ledger\n- **锚定基线 SHA**：`{base_sha}`\n", encoding="utf-8")
+        self._git(repo, "add", verdict_v2.DEFAULT_LEDGER_RELPATH)
+        self._git(repo, "commit", "-m", "anchor ledger at base")
+        base_sha = self._git(repo, "rev-parse", "HEAD")
+        ledger.write_text(f"# RT Ledger\n- **锚定基线 SHA**：`{base_sha}`\n", encoding="utf-8")
+        self._git(repo, "add", verdict_v2.DEFAULT_LEDGER_RELPATH)
+        self._git(repo, "commit", "-m", "update ledger to base_sha")
+        base_sha = self._git(repo, "rev-parse", "HEAD")
+
+        # Squash-merge commit: updates both RT-scoped file and ledger while keeping base_sha anchored
+        rt_file = repo / "scripts" / "ci" / "rt_dummy.py"
+        rt_file.parent.mkdir(parents=True, exist_ok=True)
+        rt_file.write_text("# squash rt change\n", encoding="utf-8")
+        ledger.write_text(f"# RT Ledger\n- **锚定基线 SHA**：`{base_sha}`\n<!-- refreshed -->\n", encoding="utf-8")
+        self._git(repo, "add", "scripts/ci/rt_dummy.py", verdict_v2.DEFAULT_LEDGER_RELPATH)
+        self._git(repo, "commit", "-m", "squash merge PR touching RT and ledger")
+
+        fresh_strict, _, _, _ = verdict_v2.check_ledger_freshness(repo)
+        self.assertEqual(fresh_strict, verdict_v2.FRESHNESS_STALE)
+
+        fresh_squash, _, _, reason_squash = verdict_v2.check_ledger_freshness(
+            repo, allow_ancestor_when_rt_unchanged=True
+        )
+        self.assertEqual(fresh_squash, verdict_v2.FRESHNESS_FRESH, reason_squash)
+
+        # Later RT-scoped commit without updating ledger -> STALE
+        rt_file.write_text("# later rt change without ledger\n", encoding="utf-8")
+        self._git(repo, "add", "scripts/ci/rt_dummy.py")
+        self._git(repo, "commit", "-m", "later rt change without ledger")
+        fresh_after_rt, _, _, reason_after_rt = verdict_v2.check_ledger_freshness(
+            repo, allow_ancestor_when_rt_unchanged=True
+        )
+        self.assertEqual(fresh_after_rt, verdict_v2.FRESHNESS_STALE, reason_after_rt)
+
+        # Follow-up commit updating ledger after RT-scoped commit -> FRESH
+        ledger.write_text(f"# RT Ledger\n- **锚定基线 SHA**：`{base_sha}`\n<!-- refreshed2 -->\n", encoding="utf-8")
+        self._git(repo, "add", verdict_v2.DEFAULT_LEDGER_RELPATH)
+        self._git(repo, "commit", "-m", "refresh ledger after rt change")
+        fresh_refreshed, _, _, reason_refreshed = verdict_v2.check_ledger_freshness(
+            repo, allow_ancestor_when_rt_unchanged=True
+        )
+        self.assertEqual(fresh_refreshed, verdict_v2.FRESHNESS_FRESH, reason_refreshed)
+
+
 if __name__ == "__main__":
     unittest.main()
