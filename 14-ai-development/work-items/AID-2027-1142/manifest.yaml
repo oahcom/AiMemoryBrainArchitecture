@@ -15,7 +15,7 @@ pull_request: 4026
 base_branch: release/2026-12-12
 base_commit_sha: "88607ad7c0adfec6c39dd7469d90a0118942f87e"
 scope:
-  objective: 'Close #1199 P1 gaps in context-budget-and-sufficiency.md and task-requirement-graph-and-marginal-coverage-budget-contract.md with bilingual parity.'
+  objective: 'Close #1199 pure-architecture specification P1 gaps (TaskRequirementProfile explicit_omissions/source_provenance, required rho_min, fail-closed UNKNOWN tokenizer_profile, and Resolution 7 downstream test delivery boundary) across context-budget-and-sufficiency.md and task-requirement-graph-and-marginal-coverage-budget-contract.md with bilingual parity.'
   in_scope:
     - 06-memory-context/context-budget-and-sufficiency.md
     - 06-memory-context/task-requirement-graph-and-marginal-coverage-budget-contract.md
@@ -28,6 +28,7 @@ scope:
     - 14-ai-development/work-items/AID-2027-1142/session-evidence.md
   out_of_scope:
     - Modifying crates/** or runtime Rust code.
+    - Delivering executable #1199 Resolution 7 cross-owner runtime conformance tests (unknown tokenizer, changed renderer, protocol overhead, Unicode, profile-version mismatch), which are normatively specified under GATE-CTX-01 / GATE-CM17-05-05 for downstream implementation-phase delivery.
   acceptance_criteria:
     - 'Unknown-tokenizer fallback formula and ERR_UNKNOWN_TOKENIZER_PROFILE trigger are unified across §10.1 and §3.'
     - 'Residual OPEN in §8 is cleared; C/F/G ownership, unknown-field fail-closed rejection, post-render exact measurement binding, and G/H + BMCP/Adapter refs are added.'

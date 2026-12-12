@@ -45,7 +45,7 @@ document_metadata:
     zh-CN: null
 ---
 
-<!-- source-revision: 0f5b6de08406f172c3fd3a492009a1f7b7f73e20 -->
+<!-- source-revision: ddc35e23d0caa6fd5f5b6798983ffb63a4a4d312 -->
 <!-- bilingual-pair: ../../en/06-memory-context/context-budget-and-sufficiency.md -->
 
 # 上下文预算与充分性
@@ -185,23 +185,25 @@ F 的 `RetrievalResult` 与 `ActivationRecommendation` 是不可变提案，而�
 | `environment_ref` | 类型化 `EnvironmentRef` | 必须满足 `EnvMatchFailClosed`（`caller_env_ref == context.environment_ref`） |
 | `required_dimensions` | §3 维度的非空集合 | 强制语义、实体、关系、时间、证据、风险与不确定性需求 |
 | `mandatory_anchors` | 类型化锚点列表 | 受保护 P0 锚点（Scope、环境、任务不变量、关键风险/冲突引用） |
-| `tokenizer_profile` | 已知配置 ID 或 `UNKNOWN` | 控制精确记账或保守字节上界估算 |
+| `tokenizer_profile` | 已注册 `adapter_tokenizer_profile_id`（非空） | 必须指向已注册分词器画像；`"UNKNOWN"`、未注册、为空或缺失值必须以 `ERR_UNKNOWN_TOKENIZER_PROFILE` 失败封闭拒绝 |
 | `budget_vector` | 总 Token 上限、字节上限、条目上限、延迟上限 | 驱动确定性 25/45/20/10 分层预留划分 |
 | `freshness_bounds` | 按分区水位 + 最大陈旧度 | 对照 F 按分区 `IndexWatermark` 与 D/I 权威评估 |
 | `fidelity_policy` | Stage-1 与 Stage-2 阈值 | 固定 `p_contra < 0.20`、`p_entail >= 0.85` 与 `stage1_budget_ms < 5` |
+| `explicit_omissions` | 类型化省略声明列表（可为空 `[]`） | 显式非静默省略声明（范围/维度/类别排除及原因码）；严禁豁免受保护 `P0`、风险、不确定性或溯源需求 |
+| `source_provenance` | 类型化来源溯源描述符（`producer_module`、`source_refs[]`、`captured_at`） | 不可变记录各画像面向由哪一 `Owner C` / `Owner F` / Agent 来源提供及其修订谱系，保障可审计性 |
 
 **C/F/G 字段归属与未知字段严格 Fail-Closed 拒收（`additionalProperties: false`）：**
 
 | 归属模块 | `aimba/task-requirement-profile/v1` 规范归属字段 | 跨模块职责边界 |
 |---|---|---|
-| `Owner C`（Memory Compiler） | `required_dimensions`（保留面向）、`mandatory_anchors`（编译不变量）、`fidelity_policy` | 提供压缩与保真约束；不得削弱 `Owner G` 预算上限或 `P0` 保护优先级 |
-| `Owner F`（Memory Runtime） | `task_class`、`environment_ref`、`freshness_bounds`（配对按分区 `IndexWatermark`） | 提供不可变检索/激活提案；不得断言 Context 成员资格或授权 |
-| `Owner G`（Memory Context） | `schema_id`、`profile_id`、`tokenizer_profile`、`budget_vector`、最终合并的 `required_dimensions` 与 `mandatory_anchors` | 权威 Schema 校验器与充分性裁决者；发布 Context 前独立向 D/I 复核权威状态 |
+| `Owner C`（Memory Compiler） | `required_dimensions`（保留面向）、`mandatory_anchors`（编译不变量）、`fidelity_policy`、`explicit_omissions`（提案）、`source_provenance`（编译器/Agent 面向） | 提供压缩/保真约束与非静默省略提案；不得削弱 `Owner G` 预算上限或 `P0` 保护优先级 |
+| `Owner F`（Memory Runtime） | `task_class`、`environment_ref`、`freshness_bounds`（配对按分区 `IndexWatermark`）、`source_provenance`（运行时检索面向） | 提供不可变检索/激活提案；不得断言 Context 成员资格或授权 |
+| `Owner G`（Memory Context） | `schema_id`、`profile_id`、`tokenizer_profile`、`budget_vector`、最终合并的 `required_dimensions`、`mandatory_anchors`、经校验的 `explicit_omissions` 与固定的 `source_provenance` | 权威 Schema 校验器与充分性裁决者；拒绝任何针对 `P0`/风险/不确定性/溯源的省略声明，并在发布 Context 前独立向 D/I 复核权威状态 |
 
 - **未知字段 Fail-Closed 拒收**：`aimba/task-requirement-profile/v1` 强制 `additionalProperties: false`。任何未知、未声明或未版本化字段在规划或候选准入前必须（MUST）以 `ERR_UNKNOWN_PROFILE_FIELD` 失败封闭拒绝；未知 `schema_id` 同样 Fail-Closed 拒绝。
 
 **统一的未知分词器触发条件（`ERR_UNKNOWN_TOKENIZER_PROFILE`）与确定性字节上界（`BYTE_RATIO_FALLBACK`，与 `06-memory-context/task-requirement-graph-and-marginal-coverage-budget-contract.md` §3 对齐）：**
-- **未注册画像失败封闭（`ERR_UNKNOWN_TOKENIZER_PROFILE`）**：未注册、为空或缺失的 `tokenizer_profile`（`adapter_tokenizer_profile_id`）必须（MUST）立即以 `ERR_UNKNOWN_TOKENIZER_PROFILE` 失败封闭拒绝，严禁静默降级兜底。
+- **未注册画像失败封闭（`ERR_UNKNOWN_TOKENIZER_PROFILE`）**：未注册、`"UNKNOWN"`、为空或缺失的 `tokenizer_profile`（`adapter_tokenizer_profile_id`）必须（MUST）立即以 `ERR_UNKNOWN_TOKENIZER_PROFILE` 失败封闭拒绝，严禁静默降级兜底。
 - **已注册画像降级兜底（`BYTE_RATIO_FALLBACK`）**：仅当已注册 `tokenizer_profile` 的精确分词器不可用（或显式配置 `tokenizer_mode == BYTE_RATIO_FALLBACK`）时，必须（MUST）严格沿 `EXACT_PREFLIGHT_API -> LOCAL_BPE_ESTIMATE -> BYTE_RATIO_FALLBACK` 降级并输出审计记录，统一采用保守 UTF-8 脚本分桶字节上界公式：
 
 `tokens_upper_bound = max(ceil(ascii_bytes / 2.5 + code_bytes / 1.8 + cjk_bytes / 1.5 + other_bytes / 1.0), ceil(canonical_utf8_bytes / rho_min)) + T_framing`
@@ -210,7 +212,7 @@ F 的 `RetrievalResult` 与 `ActivationRecommendation` 是不可变提案，而�
 - `code_bytes`：结构化代码、JSON/YAML、标识符或符号密集语法中的 UTF-8 字节。
 - `cjk_bytes`：CJK 统一表意文字与 CJK 标点区间的 UTF-8 字节（`U+2E80..U+9FFF`、`U+F900..U+FAFF`、`U+3000..U+303F`）。
 - `other_bytes`：其余全部 UTF-8 字节（含 Emoji、组合标记及其他非拉丁文字），保守按 `1.0` 字节/Token 计费。
-- `rho_min`：可选的已注册画像最小字节/Token 下限（`canonical_utf8_bytes / token`，`[TO_VALIDATE]`）；未声明时由脚本分桶项主导；`rho_min <= 0`、非有限值、`m_var < 0` 或 `m_var >= 1` 必须（MUST）以 `ERR_INVALID_BUDGET_PARAMETER` 失败封闭拒绝。
+- `rho_min`：**必填的**已注册画像最小字节/Token 下限（`canonical_utf8_bytes / token`，`[TO_VALIDATE]`），在进入 `BYTE_RATIO_FALLBACK` 时必须（MUST）源自并绑定至各已注册 `adapter_tokenizer_profile_id`（与 `task-requirement-graph-and-marginal-coverage-budget-contract.md` §3 中的 `T_eff = floor((B_canon / rho_min)(1 - m_var))` 严格一致）；缺失、为空、`rho_min <= 0`、非有限值、`m_var < 0` 或 `m_var >= 1` 必须（MUST）以 `ERR_INVALID_BUDGET_PARAMETER` 失败封闭拒绝。
 - `T_framing`：角色头、分隔符、工具 Schema 包装及 `context_integrity_manifest` 的确定性非负整数框架开销。
 
 **规划估算 vs 渲染后精确实测绑定与 G/H、BMCP/Adapter 序列化契约引用：**
@@ -242,6 +244,6 @@ F 的 `RetrievalResult` 与 `ActivationRecommendation` 是不可变提案，而�
 
 **交付边界：** `GATE-CTX-01..03` 是消费这些契约的 Rust/crate 实现阶段必须满足的下游验收门禁。它们要求在该实现工作流中提供可执行的 schema/属性、符号/NLI、回退、保留及 ForgetFence 测试，并接入 CI。**本 `0 crates/**` 纯文档 PR 不交付这些测试，也不声称已执行这些门禁**；本 PR 仅记录其规范性验收标准。下游实现 PR 必须将可执行测试套件接入 CI，并在声明实现符合性前证明三个门禁全部通过。
 
-- **`GATE-CTX-01`（Profile 与预算）：** Schema 测试校验 `aimba/task-requirement-profile/v1`；属性测试验证 `ceil(ascii/2.5 + code/1.8 + cjk/1.5 + other/1.0) + T_framing` 与精确 `25/45/20/10` 预留记账（含未知分词器、舍入与溢出用例）。
+- **`GATE-CTX-01`（Profile 与预算——含 `#1199` Resolution 7 跨 Owner 一致性测试套件）：** Schema 测试校验 `aimba/task-requirement-profile/v1`（含 `explicit_omissions`、`source_provenance` 与 `additionalProperties: false`）；跨 Owner 一致性与属性测试验证 `max(ceil(ascii/2.5 + code/1.8 + cjk/1.5 + other/1.0), ceil(canonical_utf8_bytes / rho_min)) + T_framing`、精确 `25/45/20/10` 预留记账、未知分词器（`ERR_UNKNOWN_TOKENIZER_PROFILE`）、渲染器变更、协议框架开销（`T_framing`）、Unicode 脚本分桶/CJK/Emoji 核算、画像版本不匹配、舍入与溢出用例。
 - **`GATE-CTX-02`（保真度 Fail-Closed）：** Stage-1 确定性符号测试验证 `< 5ms` 目标与 I-07 字段/溯源检查；Stage-2 边界测试证明在 `p_contra >= 0.20` 或 `p_entail < 0.85` 时拒绝，且分数缺失/非法或校验器不可用时返回 `COMPACTION_VALIDATION_FAILED`。
 - **`GATE-CTX-03`（快照回退与保留）：** 定义于 `06-memory-context/context-versioning.md` §7.1；边界测试覆盖全部六个 OR 回退谓词（`C_fence | C_integrity | C_schema | C_span(>50) | C_bytes(>=0.70) | C_replay(>50ms)`）、`100 条 / 24h / max(4xSnapshot, 16MiB)` 保留上限，以及立即 `ForgetFence` 截断且零跨栅栏 Delta。

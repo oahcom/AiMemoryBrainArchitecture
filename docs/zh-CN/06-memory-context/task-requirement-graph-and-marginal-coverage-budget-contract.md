@@ -38,12 +38,12 @@ document_metadata:
     zh-CN: null
 ---
 - 源规范：[`06-memory-context/task-requirement-graph-and-marginal-coverage-budget-contract.md`](../../../06-memory-context/task-requirement-graph-and-marginal-coverage-budget-contract.md)
-- 源版本：12d491b8562861ee3ee3699f7832d8bfe54a91ad
+- 源版本：a19d6ebd70d09825a72476d8f6f12c26abc42ba1
 
 # 任务需求图、硬过滤依赖门控边际覆盖与跨分词器预算契约（`CM17-05`）
 
 - **跟踪 Issue**：`#3541`（`CM17-05`，收口 `MG-OPEN-01`）
-- **Stage 2 双向回链对齐**：已与 `06-memory-context/context-budget-and-sufficiency.md`（§8、§10.1）、`07-agent-integration/inference-boundary-model.md` 及 `08-bmcp-protocol/protocol-index.md` 建立双向回链，闭合 `MG-OPEN-01` 与 `#1199` 缺口。
+- **Stage 2 双向回链对齐**：已与 `06-memory-context/context-budget-and-sufficiency.md`（§8、§10.1）、`07-agent-integration/inference-boundary-model.md` 及 `08-bmcp-protocol/protocol-index.md` 建立双向回链，闭合 `MG-OPEN-01` 与 `#1199` 的纯架构规范缺口（`#1199` Resolution 7 要求的可执行跨 Owner 一致性测试套件归属下游实现阶段按 §4 交付）。
 - **零重叠边界**：L3 外科手术式证据压缩内部逻辑严格委托给 `CM16-04 (#3493)`。
 - **不变量**：`I-07`、`I-13`、`I-14`、`I-20`、`I-22`、`I-23`、`I-24`。
 - **Owner 归属**：主责 `Owner G`；会签 `Owner F`、`Owner C`、`Owner H`、`Owner D`、`Owner I`。
@@ -61,7 +61,7 @@ document_metadata:
 
 ## 3. `CrossTokenizerBudgetAccountingContract`（`Owner G` <-> `Owner H`）
 
-- **双轨对账公式与未知分词器失败封闭守卫**：同步强制硬合取约束 $\sum_{e \in S} \text{bytes}(e) \le B_{\text{canon}} \land \sum_{e \in S} \text{tokens}_{\text{mode}}(e) \le T_{\text{eff}}$，由 `adapter_tokenizer_profile_id` 与 $m_{\text{var}} = \text{tokenizer\_variance\_safety\_margin\_pct} / 100$（`[TO_VALIDATE]`）参数化。三种模式对账公式：`EXACT_PREFLIGHT_API` 采用 $T_{\text{eff}} = \lfloor T_{\text{exact}}(1 - m_{\text{var}}) \rfloor$；`LOCAL_BPE_ESTIMATE` 采用 $T_{\text{eff}} = \lfloor T_{\text{bpe}}(1 - m_{\text{var}}) \rfloor$；`BYTE_RATIO_FALLBACK` 采用 $T_{\text{eff}} = \lfloor (B_{\text{canon}} / \rho_{\min})(1 - m_{\text{var}}) \rfloor$，其中 $\rho_{\min}$ 量纲为 **bytes/token**（`canonical_utf8_bytes / token`，标 `[TO_VALIDATE]`），且必须（MUST）源自并绑定至各已注册 `adapter_tokenizer_profile_id`。对齐 `06-memory-context/context-budget-and-sufficiency.md`（§2、§10.1），未注册、为空或缺失的 `adapter_tokenizer_profile_id`（`tokenizer_profile`）必须（MUST）立即以 `ERR_UNKNOWN_TOKENIZER_PROFILE` 失败封闭拒绝，而已注册画像缺乏精确分词器时保守退化至 `BYTE_RATIO_FALLBACK`，统一采用 UTF-8 脚本分桶字节上界公式 `tokens_upper_bound = max(ceil(ascii_bytes / 2.5 + code_bytes / 1.8 + cjk_bytes / 1.5 + other_bytes / 1.0), ceil(canonical_utf8_bytes / rho_min)) + T_framing`；`\rho_{\min} <= 0`、非有限值、`m_var < 0` 或 `m_var >= 1` 必须（MUST）以 `ERR_INVALID_BUDGET_PARAMETER` 失败封闭拒绝。各模式必须（MUST）仅从当前激活计数器读取 `tokens_mode(e)`（`EXACT_PREFLIGHT_API` 服务端 preflight、`LOCAL_BPE_ESTIMATE` 本地 BPE 或 `BYTE_RATIO_FALLBACK` 统一脚本分桶/字节比率上界），每次发生模式降级切换时必须（MUST）对 `S` 全量重算 `\sum tokens_mode(e)` 与 `T_eff`，且 preflight 不可用时必须（MUST）严格沿 `EXACT_PREFLIGHT_API -> LOCAL_BPE_ESTIMATE -> BYTE_RATIO_FALLBACK` 降级并输出审计记录。规划阶段估算必须（MUST）绑定至 `Owner H` 对最终序列化载荷的渲染后精确实测（引用 `07-agent-integration/inference-boundary-model.md`、`07-agent-integration/applied-evidence-contract.md`、`08-bmcp-protocol/protocol-index.md`、`08-bmcp-protocol/canonical-declaration-jcs-and-receipt-crypto-profile-contract.md`），若渲染后实测超出 $(B_{\text{canon}}, T_{\text{eff}})$ 必须重新进入 `L1–L5` 溢出降级。
+- **双轨对账公式与未知分词器失败封闭守卫**：同步强制硬合取约束 $\sum_{e \in S} \text{bytes}(e) \le B_{\text{canon}} \land \sum_{e \in S} \text{tokens}_{\text{mode}}(e) \le T_{\text{eff}}$，由 `adapter_tokenizer_profile_id` 与 $m_{\text{var}} = \text{tokenizer\_variance\_safety\_margin\_pct} / 100$（`[TO_VALIDATE]`）参数化。三种模式对账公式：`EXACT_PREFLIGHT_API` 采用 $T_{\text{eff}} = \lfloor T_{\text{exact}}(1 - m_{\text{var}}) \rfloor$；`LOCAL_BPE_ESTIMATE` 采用 $T_{\text{eff}} = \lfloor T_{\text{bpe}}(1 - m_{\text{var}}) \rfloor$；`BYTE_RATIO_FALLBACK` 采用 $T_{\text{eff}} = \lfloor (B_{\text{canon}} / \rho_{\min})(1 - m_{\text{var}}) \rfloor$，其中 $\rho_{\min}$ 量纲为 **bytes/token**（`canonical_utf8_bytes / token`，标 `[TO_VALIDATE]`），且必须（MUST）源自并绑定至各已注册 `adapter_tokenizer_profile_id`。对齐 `06-memory-context/context-budget-and-sufficiency.md`（§2、§10.1），未注册、`"UNKNOWN"`、为空或缺失的 `adapter_tokenizer_profile_id`（`tokenizer_profile`）必须（MUST）立即以 `ERR_UNKNOWN_TOKENIZER_PROFILE` 失败封闭拒绝，而已注册画像缺乏精确分词器时保守退化至 `BYTE_RATIO_FALLBACK`，统一采用 UTF-8 脚本分桶字节上界公式 `tokens_upper_bound = max(ceil(ascii_bytes / 2.5 + code_bytes / 1.8 + cjk_bytes / 1.5 + other_bytes / 1.0), ceil(canonical_utf8_bytes / rho_min)) + T_framing`；缺失、为空、`\rho_{\min} <= 0`、非有限值、`m_var < 0` 或 `m_var >= 1` 必须（MUST）以 `ERR_INVALID_BUDGET_PARAMETER` 失败封闭拒绝。各模式必须（MUST）仅从当前激活计数器读取 `tokens_mode(e)`（`EXACT_PREFLIGHT_API` 服务端 preflight、`LOCAL_BPE_ESTIMATE` 本地 BPE 或 `BYTE_RATIO_FALLBACK` 统一脚本分桶/字节比率上界），每次发生模式降级切换时必须（MUST）对 `S` 全量重算 `\sum tokens_mode(e)` 与 `T_eff`，且 preflight 不可用时必须（MUST）严格沿 `EXACT_PREFLIGHT_API -> LOCAL_BPE_ESTIMATE -> BYTE_RATIO_FALLBACK` 降级并输出审计记录。规划阶段估算必须（MUST）绑定至 `Owner H` 对最终序列化载荷的渲染后精确实测（引用 `07-agent-integration/inference-boundary-model.md`、`07-agent-integration/applied-evidence-contract.md`、`08-bmcp-protocol/protocol-index.md`、`08-bmcp-protocol/canonical-declaration-jcs-and-receipt-crypto-profile-contract.md`），若渲染后实测超出 $(B_{\text{canon}}, T_{\text{eff}})$ 必须重新进入 `L1–L5` 溢出降级。
 - **固定 L1–L5 确定性降级序（对齐 `06-memory-context/context-budget-and-sufficiency.md` §7 P3/P2/P1 溢出顺序）**：
   L1–L4 每次修改集合 `S` 后，必须（MUST）对 `S` 全量重算规范 UTF-8 字节数、当前模式 Token 数、$T_{\text{eff}}$、双轨硬约束及必选/依赖底线可满足性：
   1. `L1`（`P3`）：丢弃冗余或低价值 `P3_BACKGROUND` 项。
@@ -72,9 +72,11 @@ document_metadata:
 
 ## 4. 可证伪验收门禁（`GATE-CM17-05-01`..`06`）
 
+**交付边界：** `GATE-CM17-05-01..05`（含 `#1199` Resolution 7 要求的未知分词器、渲染器变更、协议框架开销、Unicode 及画像版本不匹配跨 Owner 一致性测试）是消费本契约的 Rust/crate 下游实现阶段强制验收门禁。**本 `0 crates/**` 纯架构规范 PR 不交付、亦不声称已执行上述运行时测试**；本 PR 仅验证规范契约对齐与双语对等（`GATE-CM17-05-06`）。
+
 1. **`GATE-CM17-05-01`**：`TaskRequirementGraph` 拒绝环路并校验规范 `Owner F`/`Owner C` <-> `Owner G` Schema 边界。
 2. **`GATE-CM17-05-02`**：阶段 A 硬过滤在阶段 B 打分前 100% 阻断 `I-13`/`I-20`/过期/环境不匹配候选。
 3. **`GATE-CM17-05-03`**：阶段 B 强制在 $F(S)$ 上执行受约束依赖门控贪心选择（不宣称次模 $(1-1/e)$ 近似保证）与依赖覆盖下限门控、对 `cost(e) <= 0`/非法成本执行 `ERR_INVALID_CANDIDATE_COST` 失败封闭拒绝、按 4 键 `(priority_tier_rank, -p0_conflict_floor_gain, cost(e), canonical_candidate_id)` 确定性平局决胜，且底线无法满足时输出 `SUFFICIENCY_INCOMPLETE` + `unmet_requirements[]` + `OverflowPlan`。
 4. **`GATE-CM17-05-04`**：`CONFLICT_DISCLOSURE`（`I-14`）在 L1–L5 全降级序中永不被静默截断。
-5. **`GATE-CM17-05-05`**：跨 `G <-> H` 双轨字节/Token 核算严格强制 `adapter_tokenizer_profile_id`（`ERR_UNKNOWN_TOKENIZER_PROFILE`）、三模式对账公式、降级链路与安全余量（`[TO_VALIDATE]`，`I-22`）。
+5. **`GATE-CM17-05-05`**：跨 `G <-> H` 双轨字节/Token 核算严格强制 `adapter_tokenizer_profile_id`（`ERR_UNKNOWN_TOKENIZER_PROFILE`）、各画像必填 `rho_min`（`ERR_INVALID_BUDGET_PARAMETER`）、三模式对账公式、降级链路、安全余量（`[TO_VALIDATE]`，`I-22`）及 `#1199` Resolution 7 跨 Owner 一致性测试场景（未知分词器、渲染器变更、协议框架开销、Unicode、画像版本不匹配）。
 6. **`GATE-CM17-05-06`**：`docs/en/` 与 `docs/zh-CN/` 双语对等（`I-23`/`I-24`）及 Stage 1 零碰撞独立创建 100% 通过。

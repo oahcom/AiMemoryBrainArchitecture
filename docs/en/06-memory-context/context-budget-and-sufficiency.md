@@ -45,7 +45,7 @@ document_metadata:
     zh-CN: "docs/zh-CN/06-memory-context/context-budget-and-sufficiency.md"
 ---
 
-<!-- source-revision: 0f5b6de08406f172c3fd3a492009a1f7b7f73e20 -->
+<!-- source-revision: ddc35e23d0caa6fd5f5b6798983ffb63a4a4d312 -->
 <!-- bilingual-pair: ../../zh-CN/06-memory-context/context-budget-and-sufficiency.md -->
 
 # Context Budget and Sufficiency
@@ -185,23 +185,25 @@ All compiler, context, and runtime modules MUST consume one shared typed `TaskRe
 | `environment_ref` | Typed `EnvironmentRef` | Must satisfy `EnvMatchFailClosed` (`caller_env_ref == context.environment_ref`) |
 | `required_dimensions` | Non-empty set of §3 dimensions | Mandatory semantic, entity, relation, temporal, evidence, risk, and uncertainty requirements |
 | `mandatory_anchors` | Typed anchor list | Protected P0 anchors (Scope, Environment, task invariants, critical risk/conflict refs) |
-| `tokenizer_profile` | Known profile ID or `UNKNOWN` | Controls exact vs. conservative byte upper-bound accounting |
+| `tokenizer_profile` | Registered `adapter_tokenizer_profile_id` (non-empty) | Must reference a registered tokenizer profile; `"UNKNOWN"`, unregistered, null, or omitted values fail closed with `ERR_UNKNOWN_TOKENIZER_PROFILE` |
 | `budget_vector` | Total token cap, byte cap, entry cap, latency cap | Drives deterministic 25/45/20/10 reserve partitioning |
 | `freshness_bounds` | Per-partition watermark + max staleness | Evaluated against F per-partition `IndexWatermark` and D/I authorities |
 | `fidelity_policy` | Stage-1 & Stage-2 thresholds | Pins `p_contra < 0.20`, `p_entail >= 0.85`, and `stage1_budget_ms < 5` |
+| `explicit_omissions` | Typed omission-declaration list (may be empty `[]`) | Explicit non-silent omission declarations (scope/dimension/category exclusions and reason codes); prohibited from waiving protected `P0`, risk, uncertainty, or provenance requirements |
+| `source_provenance` | Typed provenance descriptor (`producer_module`, `source_refs[]`, `captured_at`) | Immutable attribution of which `Owner C` / `Owner F` / Agent source supplied each profile facet and revision lineage for auditability |
 
 **C/F/G Field Ownership & Strict Unknown-Field Fail-Closed Rejection (`additionalProperties: false`):**
 
 | Owner Module | Normative Owned Fields in `aimba/task-requirement-profile/v1` | Cross-Module Boundary |
 |---|---|---|
-| `Owner C` (Memory Compiler) | `required_dimensions` (preservation facets), `mandatory_anchors` (compiled invariants), `fidelity_policy` | Supplies compaction/preservation constraints; cannot weaken `Owner G` budget caps or `P0` protection |
-| `Owner F` (Memory Runtime) | `task_class`, `environment_ref`, `freshness_bounds` (paired with per-partition `IndexWatermark`) | Supplies immutable retrieval/activation proposals; cannot assert Context membership or authorization |
-| `Owner G` (Memory Context) | `schema_id`, `profile_id`, `tokenizer_profile`, `budget_vector`, final merged `required_dimensions` & `mandatory_anchors` | Authoritative schema validator & sufficiency arbiter; re-verifies D/I authorities before Context publication |
+| `Owner C` (Memory Compiler) | `required_dimensions` (preservation facets), `mandatory_anchors` (compiled invariants), `fidelity_policy`, `explicit_omissions` (proposals), `source_provenance` (compiler/Agent facets) | Supplies compaction/preservation constraints and non-silent omission proposals; cannot weaken `Owner G` budget caps or `P0` protection |
+| `Owner F` (Memory Runtime) | `task_class`, `environment_ref`, `freshness_bounds` (paired with per-partition `IndexWatermark`), `source_provenance` (runtime retrieval facets) | Supplies immutable retrieval/activation proposals; cannot assert Context membership or authorization |
+| `Owner G` (Memory Context) | `schema_id`, `profile_id`, `tokenizer_profile`, `budget_vector`, final merged `required_dimensions`, `mandatory_anchors`, validated `explicit_omissions`, and pinned `source_provenance` | Authoritative schema validator & sufficiency arbiter; rejects any omission targeting `P0`/risk/uncertainty/provenance and re-verifies D/I authorities before Context publication |
 
 - **Unknown-Field Fail-Closed Rejection**: `aimba/task-requirement-profile/v1` enforces `additionalProperties: false`. Any unknown, undeclared, or unversioned field MUST be rejected fail-closed with `ERR_UNKNOWN_PROFILE_FIELD` prior to planning or candidate admission; unknown `schema_id` values fail closed identically.
 
 **Unified Unknown-Tokenizer Trigger (`ERR_UNKNOWN_TOKENIZER_PROFILE`) & Deterministic Byte Upper Bound (`BYTE_RATIO_FALLBACK`, aligned with `06-memory-context/task-requirement-graph-and-marginal-coverage-budget-contract.md` §3):**
-- **Fail-Closed Unregistered Profile (`ERR_UNKNOWN_TOKENIZER_PROFILE`)**: An unregistered, null, or omitted `tokenizer_profile` (`adapter_tokenizer_profile_id`) MUST fail closed immediately with `ERR_UNKNOWN_TOKENIZER_PROFILE` and MUST NOT silently fall back.
+- **Fail-Closed Unregistered Profile (`ERR_UNKNOWN_TOKENIZER_PROFILE`)**: An unregistered, `"UNKNOWN"`, null, or omitted `tokenizer_profile` (`adapter_tokenizer_profile_id`) MUST fail closed immediately with `ERR_UNKNOWN_TOKENIZER_PROFILE` and MUST NOT silently fall back.
 - **Registered Profile Fallback (`BYTE_RATIO_FALLBACK`)**: Only a registered `tokenizer_profile` whose exact tokenizer is unavailable (or explicitly configured with `tokenizer_mode == BYTE_RATIO_FALLBACK`) degrades strictly along `EXACT_PREFLIGHT_API -> LOCAL_BPE_ESTIMATE -> BYTE_RATIO_FALLBACK` (with audit emission) using the unified conservative UTF-8 script-bucket byte upper bound:
 
 `tokens_upper_bound = max(ceil(ascii_bytes / 2.5 + code_bytes / 1.8 + cjk_bytes / 1.5 + other_bytes / 1.0), ceil(canonical_utf8_bytes / rho_min)) + T_framing`
@@ -210,7 +212,7 @@ All compiler, context, and runtime modules MUST consume one shared typed `TaskRe
 - `code_bytes`: UTF-8 bytes inside structured code, JSON/YAML, identifiers, or symbol-dense syntax.
 - `cjk_bytes`: UTF-8 bytes in CJK Unified Ideographs and CJK punctuation ranges (`U+2E80..U+9FFF`, `U+F900..U+FAFF`, `U+3000..U+303F`).
 - `other_bytes`: All remaining UTF-8 bytes (including emoji, combining marks, and other non-Latin scripts), conservatively billed at `1.0` byte/token.
-- `rho_min`: Optional registered per-profile minimum bytes/token floor (`canonical_utf8_bytes / token`, `[TO_VALIDATE]`); when omitted, the script-bucket term governs; `rho_min <= 0`, non-finite values, `m_var < 0`, or `m_var >= 1` MUST fail closed with `ERR_INVALID_BUDGET_PARAMETER`.
+- `rho_min`: **Required** registered per-profile minimum bytes/token floor (`canonical_utf8_bytes / token`, `[TO_VALIDATE]`) sourced from and bound to each registered `adapter_tokenizer_profile_id` when `BYTE_RATIO_FALLBACK` is invoked (matching `T_eff = floor((B_canon / rho_min)(1 - m_var))` in `task-requirement-graph-and-marginal-coverage-budget-contract.md` §3); missing, null, `rho_min <= 0`, non-finite values, `m_var < 0`, or `m_var >= 1` MUST fail closed with `ERR_INVALID_BUDGET_PARAMETER`.
 - `T_framing`: Deterministic non-negative integer overhead for role headers, delimiters, tool-schema wrappers, and `context_integrity_manifest`.
 
 **Planning-Estimate vs. Post-Render Exact Measurement Binding & G/H + BMCP/Adapter Serialization Contracts:**
@@ -242,6 +244,6 @@ Every compaction output MUST pass both stages sequentially before candidate admi
 
 **Delivery boundary:** `GATE-CTX-01..03` are mandatory downstream implementation-phase acceptance gates for the Rust/crate implementation that consumes these contracts. They require executable schema/property, symbolic/NLI, fallback, retention, and ForgetFence tests plus CI integration in that implementation workstream. They are **not delivered or claimed as executed by this `0 crates/**` documentation-only PR**; this PR records their normative acceptance criteria only. The downstream implementation PR(s) MUST wire the executable suites into CI and demonstrate all three gates before claiming implementation conformance.
 
-- **`GATE-CTX-01` (Profile & Budget):** Schema tests validate `aimba/task-requirement-profile/v1`; property tests verify `ceil(ascii/2.5 + code/1.8 + cjk/1.5 + other/1.0) + T_framing` and exact `25/45/20/10` reserve accounting including unknown-tokenizer, rounding, and overflow cases.
+- **`GATE-CTX-01` (Profile & Budget — including `#1199` Resolution 7 cross-owner conformance suite):** Schema tests validate `aimba/task-requirement-profile/v1` (including `explicit_omissions`, `source_provenance`, and `additionalProperties: false`); cross-owner conformance and property tests verify `max(ceil(ascii/2.5 + code/1.8 + cjk/1.5 + other/1.0), ceil(canonical_utf8_bytes / rho_min)) + T_framing`, exact `25/45/20/10` reserve accounting, unknown tokenizer (`ERR_UNKNOWN_TOKENIZER_PROFILE`), changed renderer, protocol overhead (`T_framing`), Unicode script-bucket/CJK/emoji accounting, profile-version mismatch, rounding, and overflow cases.
 - **`GATE-CTX-02` (Fidelity Fail-Closed):** Stage-1 deterministic symbolic tests verify `< 5ms` target and I-07 field/provenance checks; Stage-2 boundary tests prove rejection at `p_contra >= 0.20` or `p_entail < 0.85`, and prove missing/invalid scores or validator outage return `COMPACTION_VALIDATION_FAILED`.
 - **`GATE-CTX-03` (Snapshot Fallback & Retention):** Defined in `06-memory-context/context-versioning.md` §7.1; boundary tests cover all six OR fallback predicates (`C_fence | C_integrity | C_schema | C_span(>50) | C_bytes(>=0.70) | C_replay(>50ms)`), the `100-entry / 24h / max(4xSnapshot, 16MiB)` retention caps, and immediate `ForgetFence` truncation with zero cross-fence Delta.
