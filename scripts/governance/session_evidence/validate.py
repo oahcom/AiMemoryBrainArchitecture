@@ -1156,17 +1156,13 @@ PR_MAPPING_TABLE_GUIDANCE = (
 )
 
 
-def _normalise_label(value: str) -> str:
-    # A Markdown list marker is presentation, not part of the field name.
-    # The repository's own PR template writes every field as "- Label: value".
-    value = re.sub(r"^[-*+]\s+", "", value.strip())
-    # Markdown emphasis around a field label is presentation as well:
-    # "- **AI-assisted work:** YES" and "## **AI-assisted work**" name the
-    # same field as their plain forms. Only the outer emphasis pair is
-    # removed; nothing inside the label is rewritten.
-    value = re.sub(r"^(?:\*\*|__)", "", value)
-    value = re.sub(r"(?:\*\*|__)$", "", value)
-    return re.sub(r"\s+", " ", value.lower())
+from .heading_normalization import (
+    EVIDENCE_HEADING_NUMBER_PREFIX_RE,
+    REQUIRED_ROLE_HEADINGS,
+    has_required_role_heading as _has_required_role_heading,
+    normalise_evidence_heading as _normalise_evidence_heading,
+    normalise_label as _normalise_label,
+)
 def _normalise_field_label(value: str) -> str | None:
     """Normalize a field label without accepting inline-code labels."""
     value = value.strip()
@@ -2637,42 +2633,6 @@ def _validate_manifest_entry(
 # Evidence document validation
 # ---------------------------------------------------------------------------
 
-# Supported numeric section-prefix syntax for required Session Evidence
-# headings (issue #1779):
-#   - Single-level decimal number with trailing dot:  "3. Actual AI input"
-#   - Multi-level dotted decimal number with optional trailing dot:
-#     "3.1 Actual AI input" or "3.1. Actual AI input"
-#
-# Explicitly NOT supported: arbitrary punctuation ("3) ...", "3: ...",
-# "3 - ..."), non-numeric prefixes (Roman numerals or letters), bare
-# unpunctuated integers ("3 Actual AI input"), or approximate/partial titles.
-EVIDENCE_HEADING_NUMBER_PREFIX_RE = re.compile(
-    r"^(?:[0-9]+\.(?:[0-9]+\.?)*|[0-9]+(?:\.[0-9]+)+)\s+"
-)
-
-REQUIRED_ROLE_HEADINGS = frozenset(
-    {
-        "session role",
-        "session role / use case",
-        "role",
-    }
-)
-
-
-def _normalise_evidence_heading(raw_heading: str) -> str:
-    """Normalize a Markdown heading title for required Session Evidence sections.
-
-    Strips outer Markdown emphasis via ``_normalise_label`` and removes an
-    optional explicitly supported numeric section prefix
-    (``EVIDENCE_HEADING_NUMBER_PREFIX_RE``), then re-normalizes so that
-    ``## 3. Actual AI input`` and ``## **3. Actual AI input**`` normalize to
-    ``actual ai input`` while unrelated or merely similar titles do not match.
-    """
-    normalised = _normalise_label(raw_heading)
-    stripped = EVIDENCE_HEADING_NUMBER_PREFIX_RE.sub("", normalised, count=1)
-    return _normalise_label(stripped)
-
-
 def _parse_evidence_region(
     text: str,
     heading: str,
@@ -2753,20 +2713,10 @@ def _validate_evidence_document(
             f"{path}: evidence document is empty"
         )
 
-    unmasked_lines = _field_lines_without_fenced_code(text.splitlines())
-
-    role_present = False
-    for line in unmasked_lines:
-        match = re.fullmatch(
-            r"#{1,6}\s+(.+?)\s*#*\s*",
-            line.strip(),
-        )
-        if match and (
-            _normalise_evidence_heading(match.group(1))
-            in REQUIRED_ROLE_HEADINGS
-        ):
-            role_present = True
-            break
+    role_present = _has_required_role_heading(
+        text,
+        _field_lines_without_fenced_code,
+    )
     if not role_present:
         raise ValidationError(
             f"{path}: missing Session role / use case"

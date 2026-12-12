@@ -1326,18 +1326,23 @@ session_evidence:
     ) -> None:
         from unittest import mock
 
-        source = SCRIPT.read_text(encoding="utf-8")
+        helper_script = SCRIPT.parent / "session_identity_freeze.py"
+        source = helper_script.read_text(encoding="utf-8")
         self.assertEqual(
             source.count(target_snippet),
             1,
-            f"expected unique mutation target in {SCRIPT.name}",
+            f"expected unique mutation target in {helper_script.name}",
         )
         mutated_source = source.replace(target_snippet, replacement, 1)
-        compile(mutated_source, "mutated_check_session_identity.py", "exec")
+        compile(mutated_source, "mutated_session_identity_freeze.py", "exec")
 
         with tempfile.TemporaryDirectory() as mutation_dir:
             mutated_script = Path(mutation_dir) / "check_session_identity.py"
-            mutated_script.write_text(mutated_source, encoding="utf-8")
+            mutated_script.write_text(
+                SCRIPT.read_text(encoding="utf-8"), encoding="utf-8"
+            )
+            mutated_helper = Path(mutation_dir) / "session_identity_freeze.py"
+            mutated_helper.write_text(mutated_source, encoding="utf-8")
 
             probe = SessionIdentityTests(test_method_name)
             probe.setUp()
@@ -1371,7 +1376,7 @@ session_evidence:
 
     def test_freeze_v2_mutation_removal_of_ref_baseline_check_fails_assertions(self):
         target_snippet = (
-            "        exists_in_ref = _git(\n"
+            "        exists_in_ref = git_fn(\n"
             "            root,\n"
             '            "cat-file",\n'
             '            "-e",\n'
