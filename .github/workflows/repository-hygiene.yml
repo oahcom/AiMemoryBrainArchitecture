@@ -423,6 +423,9 @@ jobs:
       - name: Verify source revision pointers
         run: python3 scripts/check_source_revision_pointers.py
 
+      - name: Verify V3 architecture freeze SSOT consistency
+        run: python3 scripts/check_v3_freeze_ssot.py
+
       # Each listed file is unreachable by unittest discover; discovery here would silently run
       # nothing. The explicit list is the defect tracked by #834.
       - name: Run unreachable self-checks from the repository root
@@ -445,6 +448,8 @@ jobs:
             scripts/test_doc_mgmt_archive_dm14.py \
             scripts/test_precheck_delivery.py \
             tests/test_check_bilingual_docs_full.py \
+            tests/test_doc_mgmt_bilingual_v4.py \
+            tests/test_v3_freeze_ssot.py \
             tests/test_policy_inheritance.py; do
             echo "Running $f"
             python3 -m unittest "$f"

@@ -1,0 +1,37 @@
+schema_version: "1"
+
+v3_freeze_contract:
+  normative_ssot: "13-engineering-decisions/architecture-freeze-v3-contract.en.md"
+  informative_mirror: "13-engineering-decisions/architecture-freeze-v3-contract.md"
+  workspace_crate_count: 14
+  benchmark_package: "benchmarks/brain-bench"
+  pure_arch_rule: "FC-3"
+  owner_signoff_decisions:
+    - id: "OD-01"
+      status: "Approved"
+      title_en: "Single Physical SQLite File and Unified Write Transaction"
+      title_zh: "单物理 SQLite 文件与统一写事务"
+    - id: "OD-02"
+      status: "Approved"
+      title_en: "Two-Stage Forget and Erasure Guarantees"
+      title_zh: "两阶段 Forget 与擦除保证"
+    - id: "OD-03"
+      status: "Approved"
+      title_en: "Cache Policy and Calibration-Driven Runtime Parameters"
+      title_zh: "缓存策略与校准驱动运行时参数"
+    - id: "OD-04"
+      status: "Approved"
+      title_en: "Phase 1 Time Semantics and Read-Only BMCP"
+      title_zh: "Phase 1 时间语义与只读 BMCP"
+
+decision_register:
+  zh_path: "13-engineering-decisions/decision-register.md"
+  en_path: "13-engineering-decisions/decision-register.en.md"
+  begin_marker: "<!-- BEGIN V3-OD-SSOT-TABLE -->"
+  end_marker: "<!-- END V3-OD-SSOT-TABLE -->"
+
+baseline_prompt:
+  path: ".ai/BASELINE_PROMPT.md"
+  required_ci_count: 6
+  workspace_crate_count: 14
+  v3_owner_contracts: "B/D/I v3"

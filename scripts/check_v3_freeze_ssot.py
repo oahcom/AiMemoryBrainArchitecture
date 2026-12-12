@@ -1,0 +1,217 @@
+#!/usr/bin/env python3
+"""V3 architecture freeze SSOT consistency checker and table renderer.
+
+Verifies zero three-way drift across:
+  1. 13-engineering-decisions/v3-freeze-ssot-index.yaml (machine-readable index)
+  2. 13-engineering-decisions/architecture-freeze-v3-contract.en.md (.md)
+  3. 13-engineering-decisions/decision-register.md (.en.md)
+  4. .ai/BASELINE_PROMPT.md
+"""
+from __future__ import annotations
+
+import argparse
+import re
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from governance_registry import ParseError, parse_yaml_subset  # noqa: E402
+
+INDEX_REL = "13-engineering-decisions/v3-freeze-ssot-index.yaml"
+REQUIRED_OWNER_DECISIONS = ("OD-01", "OD-02", "OD-03", "OD-04")
+
+
+def load_index(root: Path) -> dict:
+    index_path = root / INDEX_REL
+    if not index_path.is_file():
+        raise SystemExit(f"SSOT_DRIFT: missing index {INDEX_REL}")
+    try:
+        data = parse_yaml_subset(index_path.read_text(encoding="utf-8"))
+    except ParseError as exc:
+        raise SystemExit(f"SSOT_DRIFT: invalid {INDEX_REL}: {exc}") from exc
+    if not isinstance(data, dict) or str(data.get("schema_version")) != "1":
+        raise SystemExit(f"SSOT_DRIFT: unsupported schema_version in {INDEX_REL}")
+    return data
+
+
+def render_od_table(index: dict, lang: str) -> str:
+    reg = index["decision_register"]
+    begin = reg["begin_marker"]
+    end = reg["end_marker"]
+    decisions = index["v3_freeze_contract"]["owner_signoff_decisions"]
+    if lang == "zh":
+        header = (
+            "| 标识 | 状态 | 分区 | 主题 | 处置 |\n"
+            "|---|---|---|---|---|"
+        )
+        rows = [
+            f"| {d['id']} | `{d['status']}` | A–I / V3 Freeze | "
+            f"{d['title_zh']}（源：`architecture-freeze-v3-contract.en.md` §2） | `INDEX_ONLY` |"
+            for d in decisions
+        ]
+    else:
+        header = (
+            "| ID | Status | Partition | Topic | Disposition |\n"
+            "|---|---|---|---|---|"
+        )
+        rows = [
+            f"| {d['id']} | `{d['status']}` | A–I / V3 Freeze | "
+            f"{d['title_en']} (source: `architecture-freeze-v3-contract.en.md` §2) | `INDEX_ONLY` |"
+            for d in decisions
+        ]
+    return "\n".join([begin, header, *rows, end])
+
+
+def _extract_block(text: str, begin: str, end: str) -> str | None:
+    b_idx = text.find(begin)
+    e_idx = text.find(end)
+    if b_idx == -1 or e_idx == -1 or e_idx < b_idx:
+        return None
+    if text.count(begin) != 1 or text.count(end) != 1:
+        return None
+    return text[b_idx : e_idx + len(end)]
+
+
+def apply_render(root: Path, index: dict) -> None:
+    reg = index["decision_register"]
+    for lang, rel in (("zh", reg["zh_path"]), ("en", reg["en_path"])):
+        path = root / rel
+        text = path.read_text(encoding="utf-8")
+        rendered = render_od_table(index, lang)
+        existing = _extract_block(text, reg["begin_marker"], reg["end_marker"])
+        if existing is not None:
+            updated = text.replace(existing, rendered, 1)
+        else:
+            anchor = "## 8."
+            idx = text.find(anchor)
+            if idx == -1:
+                raise SystemExit(f"SSOT_DRIFT: cannot find anchor '{anchor}' in {rel}")
+            sec_title = (
+                "## 7.2 V3 架构冻结 Owner 裁决（OD-01..OD-04，自动生成）\n\n"
+                if lang == "zh"
+                else "## 7.2 V3 Architecture Freeze Owner Decisions (OD-01..OD-04, generated)\n\n"
+            )
+            updated = text[:idx] + sec_title + rendered + "\n\n" + text[idx:]
+        path.write_text(updated, encoding="utf-8", newline="\n")
+
+
+def check_ssot(root: Path) -> list[str]:
+    errors: list[str] = []
+    index = load_index(root)
+    freeze = index["v3_freeze_contract"]
+    reg = index["decision_register"]
+    bp = index["baseline_prompt"]
+
+    crate_count = str(freeze["workspace_crate_count"])
+    bench_pkg = str(freeze["benchmark_package"])
+    decisions = freeze.get("owner_signoff_decisions")
+    if not isinstance(decisions, list):
+        errors.append(f"SSOT_DRIFT: {INDEX_REL} owner_signoff_decisions must be a list")
+        decisions = []
+    decision_ids = [d.get("id") for d in decisions if isinstance(d, dict)]
+    if (
+        len(decision_ids) != len(decisions)
+        or len(decision_ids) != len(set(decision_ids))
+        or tuple(decision_ids) != REQUIRED_OWNER_DECISIONS
+    ):
+        errors.append(
+            f"SSOT_DRIFT: {INDEX_REL} owner_signoff_decisions IDs must be exactly "
+            f"{list(REQUIRED_OWNER_DECISIONS)} without duplicates, got {decision_ids!r}"
+        )
+    crate_count_pat = re.compile(
+        rf"(?<!\d){re.escape(crate_count)}(?:\s*个)?(?:\s*(?:workspace|physical\s+Cargo|物理\s*Cargo))?[\s-]+crates?\b",
+        re.IGNORECASE,
+    )
+
+    # 1. Check architecture-freeze-v3-contract.en.md & .md
+    for key in ("normative_ssot", "informative_mirror"):
+        rel = freeze[key]
+        path = root / rel
+        if not path.is_file():
+            errors.append(f"SSOT_DRIFT: missing freeze contract {rel}")
+            continue
+        text = path.read_text(encoding="utf-8")
+        if not crate_count_pat.search(text) or bench_pkg not in text:
+            errors.append(
+                f"SSOT_DRIFT: {rel} does not match workspace_crate_count={crate_count} "
+                f"and benchmark_package={bench_pkg}"
+            )
+        for d in decisions:
+            did = d["id"]
+            status = d["status"]
+            # Match section heading followed by Decision: Approved(.) / Owner 状态：Approved / 裁决：Approved
+            pat = re.compile(
+                rf"^##\s+(?:\d+\.\d+\s+)?{re.escape(did)}\b(?:(?!\n##\s).)*?(?:\*\*Decision:\s*{re.escape(status)}\.?\*\*|Owner\s*状态[：:]\s*{re.escape(status)}|\*\*决定[：:]\s*{re.escape(status)}\.?\*\*|\*\*裁决[：:]\s*{re.escape(status)}\.?\*\*)",
+                re.S | re.M,
+            )
+            if not pat.search(text):
+                errors.append(
+                    f"SSOT_DRIFT: {rel} missing {did} with status {status}"
+                )
+
+    # 2. Check decision-register.md and decision-register.en.md rendered blocks + C-DEC-007
+    for lang, rel in (("zh", reg["zh_path"]), ("en", reg["en_path"])):
+        path = root / rel
+        if not path.is_file():
+            errors.append(f"SSOT_DRIFT: missing decision register {rel}")
+            continue
+        text = path.read_text(encoding="utf-8")
+        expected_block = render_od_table(index, lang)
+        actual_block = _extract_block(text, reg["begin_marker"], reg["end_marker"])
+        if actual_block != expected_block:
+            errors.append(
+                f"SSOT_DRIFT: {rel} V3-OD-SSOT-TABLE block is missing or out of sync with {INDEX_REL}"
+            )
+        c_dec_007_lines = [ln for ln in text.splitlines() if "C-DEC-007" in ln]
+        if not any(crate_count_pat.search(ln) and "FC-3" in ln for ln in c_dec_007_lines):
+            errors.append(
+                f"SSOT_DRIFT: {rel} missing C-DEC-007 {crate_count}-crate / FC-3 reference"
+            )
+
+    # 3. Check .ai/BASELINE_PROMPT.md
+    bp_path = root / bp["path"]
+    if not bp_path.is_file():
+        errors.append(f"SSOT_DRIFT: missing {bp['path']}")
+    else:
+        bp_text = bp_path.read_text(encoding="utf-8")
+        req_ci = str(bp["required_ci_count"])
+        bp_crates = str(bp["workspace_crate_count"])
+        v3_owners = str(bp["v3_owner_contracts"])
+        if f"Required CI ({req_ci})" not in bp_text:
+            errors.append(
+                f"SSOT_DRIFT: {bp['path']} missing 'Required CI ({req_ci})'"
+            )
+        if f"{bp_crates} Rust crates" not in bp_text or "zero architecture authority" not in bp_text:
+            errors.append(
+                f"SSOT_DRIFT: {bp['path']} missing '{bp_crates} Rust crates' or 'zero architecture authority'"
+            )
+        if v3_owners not in bp_text:
+            errors.append(
+                f"SSOT_DRIFT: {bp['path']} missing '{v3_owners}'"
+            )
+
+    return errors
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[1])
+    parser.add_argument("--render", action="store_true", help="Render OD table into decision-register files")
+    args = parser.parse_args(argv)
+    root = args.root.resolve()
+    if args.render:
+        index = load_index(root)
+        apply_render(root, index)
+        print("Rendered V3-OD-SSOT-TABLE into decision-register.md and decision-register.en.md")
+        return 0
+    errors = check_ssot(root)
+    if errors:
+        for err in errors:
+            print(err, file=sys.stderr)
+        return 1
+    print("PASS: V3 freeze SSOT consistency verified across index, freeze contracts, decision-register, and BASELINE_PROMPT.")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

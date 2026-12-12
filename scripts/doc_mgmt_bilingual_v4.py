@@ -1,0 +1,119 @@
+#!/usr/bin/env python3
+"""DM-12 Schema v4 pairing_mode validation helpers.
+
+Extracted as a standalone <500-line module so check_document_management.py
+stays modular while enforcing explicit bilingual pairing modes:
+  - mirror: docs/en/... <-> docs/zh-CN/...
+  - side-by-side: same-directory .md / .en.md / .zh-CN.md pairs
+  - embedded: single-file bilingual document
+  - exempt: explicitly exempted with non-empty exempt_reason
+"""
+from __future__ import annotations
+
+from pathlib import Path
+
+PAIRING_MODES = frozenset({"mirror", "side-by-side", "embedded", "exempt"})
+
+
+def validate_bilingual_v4_entry(
+    rel: str,
+    counterpart: dict,
+    mirror_prefixes: tuple[str, ...],
+    own_source: str | None,
+    errors: list[str],
+) -> None:
+    """Validate Schema v4 pairing_mode and exempt_reason invariants."""
+    pairing_mode = counterpart.get("pairing_mode")
+    exempt_reason = counterpart.get("exempt_reason")
+    has_targets = bool(
+        own_source
+        or counterpart.get("en")
+        or counterpart.get("zh-CN")
+        or counterpart.get("mirrors")
+    )
+
+    if exempt_reason is not None and pairing_mode != "exempt":
+        errors.append(
+            f"DM-12 {rel}: bilingual_counterpart.exempt_reason is only valid "
+            "when pairing_mode is 'exempt'"
+        )
+
+    if pairing_mode == "exempt":
+        if not isinstance(exempt_reason, str) or not exempt_reason.strip():
+            errors.append(
+                f"DM-12 {rel}: pairing_mode 'exempt' requires a non-empty "
+                "exempt_reason"
+            )
+        if has_targets:
+            errors.append(
+                f"DM-12 {rel}: pairing_mode 'exempt' must not declare "
+                "counterpart paths or source"
+            )
+        return
+
+    if pairing_mode == "embedded":
+        if has_targets:
+            errors.append(
+                f"DM-12 {rel}: pairing_mode 'embedded' must not declare "
+                "external counterpart paths or source"
+            )
+        return
+
+    if pairing_mode == "side-by-side":
+        if rel.startswith(mirror_prefixes):
+            errors.append(
+                f"DM-12 {rel}: pairing_mode 'side-by-side' is invalid under "
+                "docs/en/ or docs/zh-CN/"
+            )
+        if not has_targets:
+            errors.append(
+                f"DM-12 {rel}: pairing_mode 'side-by-side' requires at least "
+                "one non-null counterpart (null counterpart is forbidden)"
+            )
+        return
+
+    if pairing_mode == "mirror" and not has_targets:
+        errors.append(
+            f"DM-12 {rel}: pairing_mode 'mirror' requires at least one "
+            "non-null counterpart"
+        )
+
+
+def validate_target_prefix_v4(
+    rel: str,
+    field: str,
+    target_rel: str,
+    expected_prefix: str | None,
+    mirror_prefixes: tuple[str, ...],
+    pairing_mode: str | None,
+    errors: list[str],
+) -> None:
+    """Enforce path placement rules for mirror vs side-by-side counterparts."""
+    if pairing_mode == "side-by-side":
+        if target_rel.startswith(mirror_prefixes):
+            errors.append(
+                f"DM-12 {rel}: side-by-side bilingual_counterpart.{field} must "
+                "be in the same directory, not under docs/en/ or docs/zh-CN/, "
+                f"got {target_rel}"
+            )
+            return
+        expected_dir = Path(rel).parent
+        if Path(target_rel).parent != expected_dir:
+            errors.append(
+                f"DM-12 {rel}: side-by-side bilingual_counterpart.{field} must "
+                f"be in the same directory ({expected_dir.as_posix()}), "
+                f"got {target_rel}"
+            )
+        return
+
+    if expected_prefix is not None:
+        if not target_rel.startswith(expected_prefix):
+            errors.append(
+                f"DM-12 {rel}: bilingual_counterpart.{field} must point "
+                f"under {expected_prefix}, got {target_rel}"
+            )
+    elif not target_rel.startswith(mirror_prefixes):
+        errors.append(
+            f"DM-12 {rel}: bilingual_counterpart.mirrors entry must "
+            f"point under docs/en/ or docs/zh-CN/, got {target_rel}"
+        )

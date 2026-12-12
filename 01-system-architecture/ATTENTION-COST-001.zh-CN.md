@@ -25,6 +25,9 @@ document_metadata:
     canonical_status: Non-Canonical
     normative_status: Normative
     canonical_conflict_status: None
+  bilingual_counterpart:
+    pairing_mode: side-by-side
+    source: "01-system-architecture/ATTENTION-COST-001.en.md"
 ---
 
 # 注意力与上下文切换成本评估

@@ -1,0 +1,173 @@
+work_item_id: AID-2027-1083
+title: 'docs(governance): V3 architecture freeze SSOT index and Metadata Schema v4 (#3327)'
+class: DOC
+risk: UNASSESSED
+risk_rationale: 'Governance SSOT index, Metadata Schema v4 pairing_mode enforcement, fail-closed forwarding, and unit tests for Issue #3327; zero edits to crates/** or INDEX.md. No human Owner risk assessment is recorded.'
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: 'PG1-05 V3 freeze SSOT and Metadata Schema v4 delivery for Issue #3327 targeting release/2026-12-12.'
+date: '2026-12-12'
+repository: oahcom/AiMemoryBrainArchitecture
+pull_request: 4006
+base_branch: release/2026-12-12
+base_commit_sha: 6981b9e68e08f44008cd4b823d2a2f4e0d14cde4
+scope:
+  objective: 'Deliver AMBA P0 Issue #3327 (PG1-05 V3 architecture freeze SSOT index and Metadata Schema v4) with 1-to-1 Work Item AID-2027-1083 traceability.'
+  in_scope:
+    - .github/workflows/repository-hygiene.yml
+    - 00-governance/architecture-document-management-policy.md
+    - 00-governance/architecture-document-metadata.schema.yaml
+    - 00-governance/bilingual-documentation-policy.md
+    - 00-governance/registry-migration/inventory.rules.md
+    - 00-governance/registry-migration/inventory.rules.zh-CN.md
+    - 00-governance/registry-migration/policy.md
+    - 00-governance/registry-migration/policy.zh-CN.md
+    - 00-governance/templates/document-metadata-template.md
+    - 01-system-architecture/ATTENTION-COST-001.en.md
+    - 01-system-architecture/ATTENTION-COST-001.zh-CN.md
+    - 13-engineering-decisions/decision-register.en.md
+    - 13-engineering-decisions/decision-register.md
+    - 13-engineering-decisions/v3-freeze-ssot-index.yaml
+    - scripts/check_document_management.py
+    - scripts/check_v3_freeze_ssot.py
+    - scripts/ci/check_repository_hygiene.py
+    - scripts/doc_mgmt_bilingual_v4.py
+    - scripts/gov_doc_fail_closed.py
+    - scripts/test_check_document_management.py
+    - tests/test_doc_mgmt_bilingual_v4.py
+    - tests/test_v3_freeze_ssot.py
+    - 14-ai-development/work-items/AID-2027-1083/manifest.yaml
+    - 14-ai-development/work-items/AID-2027-1083/prompt-v1.md
+    - 14-ai-development/work-items/AID-2027-1083/session-evidence.md
+  out_of_scope:
+    - Modifying crates/**, 14-ai-development/work-items/INDEX.md, or #3954 files.
+    - Unlocking or merging directly into main.
+  acceptance_criteria:
+    - 'AID-2027-1083 has a create-only A claim ref and origin/work-item-claims projection linked to Issue #3327.'
+    - All local governance, bilingual, hygiene, pure-architecture, and unit test gates pass with zero self-violations.
+evidence:
+  record: 14-ai-development/work-items/AID-2027-1083/session-evidence.md
+  prompt: 14-ai-development/work-items/AID-2027-1083/prompt-v1.md
+  session: 14-ai-development/work-items/AID-2027-1083/session-evidence.md
+  implementation: NOT_APPLICABLE
+documentation:
+  - path: .github/workflows/repository-hygiene.yml
+    relationship: reference
+  - path: 00-governance/architecture-document-management-policy.md
+    relationship: design
+  - path: 00-governance/architecture-document-metadata.schema.yaml
+    relationship: design
+  - path: 00-governance/bilingual-documentation-policy.md
+    relationship: design
+  - path: 00-governance/registry-migration/inventory.rules.md
+    relationship: design
+  - path: 00-governance/registry-migration/inventory.rules.zh-CN.md
+    relationship: design
+  - path: 00-governance/registry-migration/policy.md
+    relationship: design
+  - path: 00-governance/registry-migration/policy.zh-CN.md
+    relationship: design
+  - path: 00-governance/templates/document-metadata-template.md
+    relationship: design
+  - path: 01-system-architecture/ATTENTION-COST-001.en.md
+    relationship: design
+  - path: 01-system-architecture/ATTENTION-COST-001.zh-CN.md
+    relationship: design
+  - path: 13-engineering-decisions/decision-register.en.md
+    relationship: design
+  - path: 13-engineering-decisions/decision-register.md
+    relationship: design
+  - path: 13-engineering-decisions/v3-freeze-ssot-index.yaml
+    relationship: design
+  - path: scripts/check_document_management.py
+    relationship: reference
+  - path: scripts/check_v3_freeze_ssot.py
+    relationship: reference
+  - path: scripts/ci/check_repository_hygiene.py
+    relationship: reference
+  - path: scripts/doc_mgmt_bilingual_v4.py
+    relationship: reference
+  - path: scripts/gov_doc_fail_closed.py
+    relationship: reference
+  - path: scripts/test_check_document_management.py
+    relationship: reference
+  - path: tests/test_doc_mgmt_bilingual_v4.py
+    relationship: reference
+  - path: tests/test_v3_freeze_ssot.py
+    relationship: reference
+  - path: 14-ai-development/work-items/AID-2027-1083/manifest.yaml
+    relationship: evidence
+  - path: 14-ai-development/work-items/AID-2027-1083/prompt-v1.md
+    relationship: reference
+  - path: 14-ai-development/work-items/AID-2027-1083/session-evidence.md
+    relationship: evidence
+implementation:
+  status: IMPLEMENTED
+  summary: 'V3 architecture freeze SSOT index + checker, Metadata Schema v4 pairing_mode validator + policy/template updates, and gov_doc_fail_closed DM-07/11/12/13 forwarding for Issue #3327.'
+  files_changed:
+    - .github/workflows/repository-hygiene.yml
+    - 00-governance/architecture-document-management-policy.md
+    - 00-governance/architecture-document-metadata.schema.yaml
+    - 00-governance/bilingual-documentation-policy.md
+    - 00-governance/registry-migration/inventory.rules.md
+    - 00-governance/registry-migration/inventory.rules.zh-CN.md
+    - 00-governance/registry-migration/policy.md
+    - 00-governance/registry-migration/policy.zh-CN.md
+    - 00-governance/templates/document-metadata-template.md
+    - 01-system-architecture/ATTENTION-COST-001.en.md
+    - 01-system-architecture/ATTENTION-COST-001.zh-CN.md
+    - 13-engineering-decisions/decision-register.en.md
+    - 13-engineering-decisions/decision-register.md
+    - 13-engineering-decisions/v3-freeze-ssot-index.yaml
+    - scripts/check_document_management.py
+    - scripts/check_v3_freeze_ssot.py
+    - scripts/ci/check_repository_hygiene.py
+    - scripts/doc_mgmt_bilingual_v4.py
+    - scripts/gov_doc_fail_closed.py
+    - scripts/test_check_document_management.py
+    - tests/test_doc_mgmt_bilingual_v4.py
+    - tests/test_v3_freeze_ssot.py
+  tests:
+    - python3 -m pytest -q scripts/test_check_document_management.py tests/test_ac3_fail_closed_fixtures.py tests/test_doc_mgmt_bilingual_v4.py tests/test_v3_freeze_ssot.py
+    - python3 scripts/check_document_management.py --require-changed origin/release/2026-12-12
+    - python3 scripts/check_bilingual_docs.py
+    - python3 scripts/ci/check_test_reachability.py
+    - python3 scripts/ci/check_work_item_registry.py --tree HEAD --mode required
+    - python3 scripts/ci/check_work_item_uniqueness.py --base 6981b9e68e08f44008cd4b823d2a2f4e0d14cde4 --head HEAD
+    - python3 scripts/ci/check_repository_hygiene.py --base 6981b9e68e08f44008cd4b823d2a2f4e0d14cde4 --head HEAD
+    - python3 scripts/check_v3_freeze_ssot.py
+    - python3 scripts/ci/pure_arch_guard.py
+    - python3 scripts/ci/check_module_doc_map.py
+session_evidence:
+  - role: 'Worker session for Issue #3327 (PG1-05) and AID-2027-1083 registration.'
+    issue_refs: []
+    implementing_ai_session: NOT_AVAILABLE
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-1083/prompt-v1.md
+    executed_prompt_sha256: 19d22e16ca61f44cb41b6ed8344862ab566634c04585708eea3c68b706d8d140
+    executed_prompt_bytes: 2342
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: 14-ai-development/work-items/AID-2027-1083/session-evidence.md
+prompt_file: 14-ai-development/work-items/AID-2027-1083/prompt-v1.md
+prompt_sha256: 19d22e16ca61f44cb41b6ed8344862ab566634c04585708eea3c68b706d8d140
+prompt_bytes: 2342
+prompt_file_blob_sha: 081835799da8e6973eed2a6e349c52e09a0ce505
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - 14-ai-development/work-items/AID-2027-1083/session-evidence.md
+    - 14-ai-development/work-items/AID-2027-1083/prompt-v1.md
+  blocker_reason: Independent cold-start reviews and Owner acceptance are not claimed by this Work Item.
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

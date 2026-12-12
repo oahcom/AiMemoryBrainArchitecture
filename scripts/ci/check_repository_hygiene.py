@@ -193,6 +193,9 @@ ALLOWED_DATA_PATHS = frozenset({
     # AID-2026-514: admit the base-health exemption data consumed only by
     # check_base_branch_health.py. Exact path; no directory-wide YAML allowance.
     "scripts/ci/config/base-health-allowlist.yaml",
+    # AID-2027-1083: admit the V3 freeze SSOT index consumed by
+    # scripts/check_v3_freeze_ssot.py. Exact path; no directory-wide YAML allowance.
+    "13-engineering-decisions/v3-freeze-ssot-index.yaml",
 })
 
 # AID-2026-345: admit only the carrier data file required by this work item.
