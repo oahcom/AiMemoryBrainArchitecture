@@ -460,3 +460,7 @@ Of the 22 registered `message_type` entries, 3 carry dedicated semantic validato
 ### Capability Negotiation (`adapter-capability-and-applied-attestation.md`) Exit-from-`CANDIDATE` Gate
 
 Promotion out of `CANDIDATE` MUST satisfy: (1) dedicated semantic validator enforcing `1.2.17` baseline and explicit capability allowlist (zero silent downgrade); (2) conformance pass on positive negotiation, unsupported-capability fail-closed rejection, and Applied Attestation binding; (3) `H_OWNER` + `ARCHITECTURE_OWNER` ratification in `version-release-policy.yaml` without altering `canonical_current_declaration`.
+
+### Umbrella `#1873` (`U-08-BMCP`) Convergence & Ratification Ledger
+
+- [`bmcp-umbrella-1873-convergence-and-ratification-ledger.en.md`](../../../08-bmcp-protocol/bmcp-umbrella-1873-convergence-and-ratification-ledger.en.md) (Chinese sibling: [`bmcp-umbrella-1873-convergence-and-ratification-ledger.md`](../../../08-bmcp-protocol/bmcp-umbrella-1873-convergence-and-ratification-ledger.md)): Consolidates child issues (`#348`, `#874`, `#1203`, `#1849`), `BMCP-1.2.17-BASELINE-STATUS-01`, the 22-type conformance matrix, and the `H_OWNER` + `ARCHITECTURE_OWNER` ratification exit gate without promoting `1.2.17` to `canonical-current`.
