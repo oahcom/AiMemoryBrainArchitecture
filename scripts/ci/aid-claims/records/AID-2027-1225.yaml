@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2027-1225
+status: CLAIMED
+
+claim:
+  principal: oahcom0831-design
+  actor: oahcom0831-design
+  issue_number: 3880
+  pull_request_number: null
+  source_branch: docs/issue-3880-zero-trust-index-closure
+  created_at: "2026-12-12T15:29:57Z"
+  expires_at: "2026-12-26T15:29:57Z"
+  nonce: "25cee68e90fe3ec067d644b4d200f465"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2027-1225/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2027-1225
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
