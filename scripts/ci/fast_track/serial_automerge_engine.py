@@ -33,12 +33,9 @@ from scripts.ci.fast_track.receipt_signer import (
 ACK_VERDICT_SCHEMA_VERSION = "fast_track_ack_verdict.v1"
 
 REQUIRED_CI_CHECKS: tuple[str, ...] = (
-    "rust-workspace-test",
     "BMCP conformance suite (hard gate)",
     "GOV-DOC-001 structural checks",
     "Test reachability",
-    "rt-gates",
-    "crate-layering",
     "Session Evidence",
     "enforce-release-base",
 )

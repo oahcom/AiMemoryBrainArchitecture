@@ -519,9 +519,54 @@ def validate_mapping(root, mapping_file):
         ) from error
 
     rows = parse_mapping_table(markdown)
-    discovered_crates = discover_crates(root)
+    has_cargo_toml = (root / "Cargo.toml").is_file()
+    has_crates_dir = (root / "crates").is_dir()
+    if has_cargo_toml != has_crates_dir:
+        raise InputError(
+            "Inconsistent Rust workspace state: Cargo.toml (exists={}) and "
+            "crates/ (exists={}) must either both exist or both be absent.".format(
+                has_cargo_toml,
+                has_crates_dir,
+            )
+        )
 
     results = []
+    if not has_cargo_toml and not has_crates_dir:
+        check_documentation_roots(
+            root,
+            rows,
+            results,
+        )
+        add_result(
+            results,
+            CHECK_CRATE_MANIFESTS,
+            True,
+            "pure-architecture state (Cargo.toml and crates/ absent); crate manifest check skipped",
+        )
+        add_result(
+            results,
+            CHECK_BIJECTION,
+            True,
+            "pure-architecture state (Cargo.toml and crates/ absent); crate bijection check skipped",
+        )
+        add_result(
+            results,
+            CHECK_ROW_COUNT,
+            True,
+            "pure-architecture state (Cargo.toml and crates/ absent); crate row-count check skipped",
+        )
+        problems = count_problems(results)
+        doc_roots = len(set(row["doc_root"] for row in rows))
+        return (
+            1 if problems else 0,
+            results,
+            len(rows),
+            0,
+            doc_roots,
+            problems,
+        )
+
+    discovered_crates = discover_crates(root)
 
     check_crate_manifests(
         root,
@@ -607,6 +652,10 @@ def emit_json(results, rows, crates, doc_roots, problems):
 def create_self_test_fixture(root, crate_count=14):
     """Create a temporary repository with a complete mapping fixture."""
     root.mkdir(parents=True, exist_ok=True)
+    (root / "Cargo.toml").write_text(
+        '[workspace]\nmembers = ["crates/*"]\n',
+        encoding="utf-8",
+    )
     crates_directory = root / "crates"
     crates_directory.mkdir(parents=True, exist_ok=True)
 
@@ -827,6 +876,45 @@ def run_self_tests():
             manifest_fails = False
 
         record("missing Cargo.toml fails", manifest_fails)
+
+        # Case 6: pure-architecture state (both Cargo.toml and crates/ absent) passes.
+        pure_arch_root = base / "pure-arch"
+        pure_arch_mapping, _ = create_self_test_fixture(pure_arch_root)
+        (pure_arch_root / "Cargo.toml").unlink()
+        shutil.rmtree(pure_arch_root / "crates")
+        try:
+            pure_arch_result = validate_mapping(
+                pure_arch_root,
+                pure_arch_mapping,
+            )
+            pure_arch_passes = (
+                pure_arch_result[0] == 0
+                and pure_arch_result[3] == 0
+            )
+        except InputError:
+            pure_arch_passes = False
+        record("pure-architecture dual-absent state passes", pure_arch_passes)
+
+        # Case 7: single-sided workspace absence must fail closed with InputError.
+        only_cargo_root = base / "only-cargo"
+        only_cargo_mapping, _ = create_self_test_fixture(only_cargo_root)
+        shutil.rmtree(only_cargo_root / "crates")
+        only_cargo_fails = False
+        try:
+            validate_mapping(only_cargo_root, only_cargo_mapping)
+        except InputError:
+            only_cargo_fails = True
+        record("Cargo.toml without crates/ fails closed", only_cargo_fails)
+
+        only_crates_root = base / "only-crates"
+        only_crates_mapping, _ = create_self_test_fixture(only_crates_root)
+        (only_crates_root / "Cargo.toml").unlink()
+        only_crates_fails = False
+        try:
+            validate_mapping(only_crates_root, only_crates_mapping)
+        except InputError:
+            only_crates_fails = True
+        record("crates/ without Cargo.toml fails closed", only_crates_fails)
 
     if failures:
         return 1

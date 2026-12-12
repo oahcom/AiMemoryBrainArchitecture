@@ -62,6 +62,10 @@ def make_repo(tmp: Path) -> Path:
         ignore=shutil.ignore_patterns(".git", "target", "__pycache__"),
         symlinks=True,
     )
+    code_path = repo / CODE_FILE
+    if not code_path.exists():
+        code_path.parent.mkdir(parents=True, exist_ok=True)
+        code_path.write_text("v1\n", encoding="utf-8")
     git(repo, "init", "-q", ".")
     git(repo, "config", "user.email", "self-check@example.invalid")
     git(repo, "config", "user.name", "self-check")
@@ -100,6 +104,7 @@ def main() -> int:
         #   NEW_CODE_FILE added here, absent on the branch -> hidden
         #   DOC_FILE      changed here and on the branch   -> ambiguous (governed)
         (repo / CODE_FILE).write_text("v2\n", encoding="utf-8")
+        (repo / NEW_CODE_FILE).parent.mkdir(parents=True, exist_ok=True)
         (repo / NEW_CODE_FILE).write_text("new\n", encoding="utf-8")
         (repo / DOC_FILE).write_text("doc2\n", encoding="utf-8")
         git(repo, "add", "-A")
