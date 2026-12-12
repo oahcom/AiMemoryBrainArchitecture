@@ -1,0 +1,99 @@
+work_item_id: AID-2027-1138
+title: 'chore(governance): add deterministic claim record reconciliation tooling and policy (#1759)'
+class: CODE
+risk: LOW
+risk_rationale: 'Adds read-only/dry-run reconciliation tooling, declarative policy config, offline unit tests, and workflow test wiring for Issue #1759 (Refs #1875); zero direct mutations to protected refs or crates/**.'
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: 'Architecture Governance (14-ai-development)'
+acceptance_authority: 'aimba-release-train (release/2026-12-12)'
+attribution: 'Batch-181 Pure-Arch implementation of Issue #1759 (Refs #1875) under Work Item AID-2027-1138 targeting release/2026-12-12.'
+date: '2026-12-11'
+repository: oahcom/AiMemoryBrainArchitecture
+pull_request: 4016
+base_branch: release/2026-12-12
+base_commit_sha: "f94672bc821368861de3e97bbacef293c9b67efd"
+scope:
+  objective: 'Provide deterministic, fail-closed reconciliation classification, cardinality enforcement, resumable migration planning, and post-migration verification for Issue #1759 (Refs #1875) without violating ruleset 28372909.'
+  in_scope:
+    - scripts/ci/claim_reconciliation_policy.py
+    - scripts/ci/reconcile_work_item_claims.py
+    - scripts/ci/test_reconcile_work_item_claims.py
+    - .github/workflows/work-item-id-claim.yml
+    - 14-ai-development/work-items/AID-2027-1138/manifest.yaml
+    - 14-ai-development/work-items/AID-2027-1138/prompt-v1.md
+    - 14-ai-development/work-items/AID-2027-1138/session-evidence.md
+  out_of_scope:
+    - Mutating protected refs (release/*, main, work-item-claims, aid-claims/*) directly from this PR.
+    - Touching crates/** or ATTENTION-COST-001.{en,zh-CN}.md.
+  acceptance_criteria:
+    - 'All 6 Issue #1759 slices (A..F) and all 12 Owner adjudication items (Q01..Q12) are deterministically represented in policy and CLI output.'
+    - 'Fail-closed exit 2 on missing/corrupt authorities or unlisted orphan refs; exit 1 on unapproved multi-AID PR cardinality violations.'
+    - 'All 15 offline unit tests and all repository CI validators pass locally with RC=0.'
+evidence:
+  record: 14-ai-development/work-items/AID-2027-1138/session-evidence.md
+  prompt: 14-ai-development/work-items/AID-2027-1138/prompt-v1.md
+  session: 14-ai-development/work-items/AID-2027-1138/session-evidence.md
+  implementation: scripts/ci/reconcile_work_item_claims.py
+documentation:
+  - path: 14-ai-development/work-items/AID-2027-1138/manifest.yaml
+    relationship: evidence
+  - path: 14-ai-development/work-items/AID-2027-1138/prompt-v1.md
+    relationship: reference
+  - path: 14-ai-development/work-items/AID-2027-1138/session-evidence.md
+    relationship: evidence
+  - path: 14-ai-development/governance/WORK-ITEM-ID-CLAIM-CONSISTENCY-PROTOCOL-v1.md
+    relationship: reference
+    blob_sha: c9685500af5b7ab5220c10d973ddf2b67b9d1315
+  - path: 14-ai-development/governance/WORK-ITEM-ID-CLAIM-CONSISTENCY-PROTOCOL-v1.en.md
+    relationship: reference
+    blob_sha: 61df3ac8c65671188e0cb1746d0050d65ecc0ca2
+implementation:
+  status: IMPLEMENTED
+  summary: 'Implemented deterministic claim-record reconciliation policy, CLI, offline unit tests, and workflow wiring for Issue #1759.'
+  files_changed:
+    - scripts/ci/claim_reconciliation_policy.py
+    - scripts/ci/reconcile_work_item_claims.py
+    - scripts/ci/test_reconcile_work_item_claims.py
+    - .github/workflows/work-item-id-claim.yml
+  tests:
+    - python3 -m unittest scripts/ci/test_reconcile_work_item_claims.py -v
+    - python3 scripts/ci/check_repository_hygiene.py --base f94672bc821368861de3e97bbacef293c9b67efd --head HEAD
+    - python3 scripts/ci/check_test_reachability.py
+    - python3 scripts/ci/check_manifest_parse.py
+    - python3 scripts/ci/check_work_item_manifest_schema.py
+    - python3 scripts/ci/check_session_identity.py --preflight --base-ref origin/release/2026-12-12
+    - python3 -m scripts.governance.session_evidence.validate
+session_evidence:
+  - role: 'Batch-181 implementation session for Issue #1759 (Refs #1875) under AID-2027-1138.'
+    issue_refs:
+      - '#1759'
+      - '#1875'
+    implementing_ai_session: "d9ddba27-44e9-49d7-a53e-f50b940bde6e"
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-1138/prompt-v1.md
+    executed_prompt_sha256: 653721f67fa9fd2f35647e3ef88c472affb29db22a42174d362ce5522283a9de
+    executed_prompt_bytes: 1472
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: 14-ai-development/work-items/AID-2027-1138/session-evidence.md
+prompt_file: 14-ai-development/work-items/AID-2027-1138/prompt-v1.md
+prompt_sha256: 653721f67fa9fd2f35647e3ef88c472affb29db22a42174d362ce5522283a9de
+prompt_bytes: 1472
+prompt_file_blob_sha: b87be10d776f031b1b85b38c0f1273392e455b35
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+review:
+  required: true
+  status: PENDING
+  implementation_identity: d9ddba27-44e9-49d7-a53e-f50b940bde6e
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - 14-ai-development/work-items/AID-2027-1138/session-evidence.md
+    - 14-ai-development/work-items/AID-2027-1138/prompt-v1.md
+  blocker_reason: Independent cold-start reviews and Owner acceptance are not claimed by this Work Item.
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
