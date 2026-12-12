@@ -51,6 +51,7 @@ class InitialRegistrationImplementationStatusTests(unittest.TestCase):
         )
 
     def test_post_implementation_statuses_are_rejected(self) -> None:
+        self.assertIn("IN_REVIEW", POST_IMPLEMENTATION_STATUSES)
         for status in sorted(POST_IMPLEMENTATION_STATUSES):
             with self.subTest(impl_status=status):
                 doc = {
@@ -66,6 +67,21 @@ class InitialRegistrationImplementationStatusTests(unittest.TestCase):
                     "implementation": {"status": "PROPOSED"},
                 }
                 self.assertFalse(self._check_eligible(doc))
+
+    def test_in_review_status_is_rejected(self) -> None:
+        impl_doc = {
+            "status": "IN_PROGRESS",
+            "prompt_commit_trace_initial_registration": True,
+            "implementation": {"status": "IN_REVIEW"},
+        }
+        self.assertFalse(self._check_eligible(impl_doc))
+
+        top_doc = {
+            "status": "IN_REVIEW",
+            "prompt_commit_trace_initial_registration": True,
+            "implementation": {"status": "PROPOSED"},
+        }
+        self.assertFalse(self._check_eligible(top_doc))
 
     def test_pre_implementation_statuses_remain_eligible(self) -> None:
         for status in ("PROPOSED", "NOT_STARTED", "DISPATCHED", "IN_PROGRESS", ""):
