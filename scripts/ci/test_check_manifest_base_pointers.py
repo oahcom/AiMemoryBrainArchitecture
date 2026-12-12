@@ -15,30 +15,6 @@ sys.path.insert(0, str(SCRIPT.parent))
 import check_manifest_base_pointers as checker  # noqa: E402
 
 
-class _StubNonAncestorGit:
-    """Minimal Git stub where every queried SHA is a local non-ancestor commit."""
-
-    def object_type(self, sha: str) -> str:
-        return "commit"
-
-    def is_ancestor(self, ancestor: str, descendant: str) -> bool:
-        return False
-
-    def resolve_release_branch(self, branch: str) -> str | None:
-        return None
-
-    def list_release_branches(self) -> list[str]:
-        return []
-
-    def has_common_ancestor(self, commit_a: str, commit_b: str) -> bool:
-        return False
-
-    def read_manifest_base_pointer(
-        self, commit: str, manifest: str
-    ) -> tuple[str | None, str | None] | None:
-        return None
-
-
 class ManifestBasePointerTests(unittest.TestCase):
     def setUp(self) -> None:
         self.temp = tempfile.TemporaryDirectory(prefix="base-pointer-test-")

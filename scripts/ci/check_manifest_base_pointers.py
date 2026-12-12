@@ -171,15 +171,15 @@ class Git:
             )
         return result.stdout
 
-    def resolve_target(self, value: str, *, flag: str = "--commit") -> str:
+    def resolve_target(self, value: str) -> str:
         if not isinstance(value, str) or not HEX40.fullmatch(value):
-            raise GitFailure(f"{flag} must be a full 40-character commit SHA")
+            raise GitFailure("--commit must be a full 40-character commit SHA")
         output = self.require(
             "rev-parse", "--verify", "--end-of-options", f"{value}^{{commit}}"
         )
         resolved = output.decode("ascii", "strict").strip()
         if not HEX40.fullmatch(resolved):
-            raise GitFailure(f"{flag} did not resolve to a full commit SHA")
+            raise GitFailure("--commit did not resolve to a full commit SHA")
         return resolved.lower()
 
     def is_shallow_or_partial(self) -> bool:
@@ -816,7 +816,7 @@ def inspect_pointer(
 
 def scan_commit(root: Path, commit: str) -> tuple[Scan, str]:
     git = Git(root)
-    target = git.resolve_target(commit, flag="--commit")
+    target = git.resolve_target(commit)
     shallow_or_partial = git.is_shallow_or_partial()
     manifests = git.list_manifests(target)
 
