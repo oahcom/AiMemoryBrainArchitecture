@@ -63,22 +63,22 @@ documentation:
     blob_sha: 0d5a87009f410439fc6d7c01baba962353b1f14e
   - path: 08-bmcp-protocol/production-read-path-authority-and-restore-fence-gating-contract.md
     relationship: normative
-    blob_sha: ab2c19baa71a0816f53dd1cdf4771bfc201405e1
+    blob_sha: 2cd7bc91a2becab347b5103856e0c357ab521f2a
   - path: 09-security-governance/envelope-encryption-worm-crypto-erasure-and-rats-contract.md
     relationship: normative
     blob_sha: 00ca2f5ece9974d8e0d21a63d11eb2b456a46742
   - path: 09-security-governance/forget-anti-rollback-recovery-addendum.md
     relationship: normative
-    blob_sha: 85be580be5f3cd5172f1f06cda6e168d86021795
+    blob_sha: 6afa587d77d44072bd86c1ffca3af42c27a9c268
   - path: 09-security-governance/local-hardware-witness-keychain-attestation-and-offline-lease-contract.md
     relationship: normative
-    blob_sha: 133d042519870b7258626f3a0deefcc45bdb9ae2
+    blob_sha: 5dc0df9f4c958f29cc398fc046de2848cd0f8f8d
   - path: 10-storage-consistency/five-domain-physical-consistency-and-lock-order.md
     relationship: normative
-    blob_sha: 7da4f2d96fe294389acad80552bc01cc95bcf935
+    blob_sha: 39b99ec5d98be694c77ba9054164a211ad93018f
   - path: 10-storage-consistency/unified-forget-restore-fenced-witness-contract.md
     relationship: normative
-    blob_sha: 1923232c8acbc0cd5233b71811d5290313cdf8fb
+    blob_sha: 4c5fcd10a77ab172e02d9fe2da5da8908f939438
   - path: 12-testing-and-acceptance/cross-module-conformance-guide.md
     relationship: normative
     blob_sha: fb38773aefccd3c85217ef5bb032728fa6404705
@@ -90,22 +90,22 @@ documentation:
     blob_sha: 56012b9a4589b15b21ef6b254d5188053b8cc63d
   - path: docs/en/08-bmcp-protocol/production-read-path-authority-and-restore-fence-gating-contract.md
     relationship: normative
-    blob_sha: 4a68ed20826c0d5746d003cc9ea18843e48cec1a
+    blob_sha: 38707ebf819d1c21aeacf06a81d836a3f2efdd43
   - path: docs/en/09-security-governance/envelope-encryption-worm-crypto-erasure-and-rats-contract.md
     relationship: normative
     blob_sha: c55cd0d3ee4f80e1d7c5a5f094e9e12a373af88a
   - path: docs/en/09-security-governance/forget-anti-rollback-recovery-addendum.md
     relationship: normative
-    blob_sha: 6d515efc813967ab13e0eef62b307463c611d620
+    blob_sha: 9e884574e47f62edea0342ff7747b16b88c471bc
   - path: docs/en/09-security-governance/local-hardware-witness-keychain-attestation-and-offline-lease-contract.md
     relationship: normative
-    blob_sha: 72926fc15df61aeb467ad2e52339e8accb311b52
+    blob_sha: f38945849d2decf904723d8399f1a15e377acf9c
   - path: docs/en/10-storage-consistency/five-domain-physical-consistency-and-lock-order.md
     relationship: normative
-    blob_sha: fa639570f5359105ee441816f28abd31e009baf4
+    blob_sha: 56c2e9831dd6dfaba8deeb056cca72835e51d97c
   - path: docs/en/10-storage-consistency/unified-forget-restore-fenced-witness-contract.md
     relationship: normative
-    blob_sha: 393fa618f752dd03a11ab001634167dfdcb0a543
+    blob_sha: 6611ad5f394978b20f9c960af5a682f982cb2ac6
   - path: docs/en/12-testing-and-acceptance/cross-module-conformance-guide.md
     relationship: normative
     blob_sha: c79420d93591db369b4f0f32b74ef3e8229191b6
@@ -117,22 +117,22 @@ documentation:
     blob_sha: 6b335ac41d60415e7152d1911c6af111d8efb22c
   - path: docs/zh-CN/08-bmcp-protocol/production-read-path-authority-and-restore-fence-gating-contract.md
     relationship: normative
-    blob_sha: d1d686b190934897aff140b1caaf02ff7c5e2f3a
+    blob_sha: 38e73c92a8342107f9e87e9d168e0f113c6c0fc1
   - path: docs/zh-CN/09-security-governance/envelope-encryption-worm-crypto-erasure-and-rats-contract.md
     relationship: normative
     blob_sha: ba69b22c7d23181bafe739332b1dcd081f89c288
   - path: docs/zh-CN/09-security-governance/forget-anti-rollback-recovery-addendum.md
     relationship: normative
-    blob_sha: 1d2db4f84fbe16b0fa9ce77d2744dbeb27569120
+    blob_sha: 878476f5f9017a3391f823d1ed370bdef1ba9fe4
   - path: docs/zh-CN/09-security-governance/local-hardware-witness-keychain-attestation-and-offline-lease-contract.md
     relationship: normative
-    blob_sha: 687553546ab6bdddf8909140407f57a7cb800a88
+    blob_sha: 25eb935620613e5ebbb12d6a240edae0f28c1724
   - path: docs/zh-CN/10-storage-consistency/five-domain-physical-consistency-and-lock-order.md
     relationship: normative
-    blob_sha: d1d5b3324abd71e979d36c698ec2a75857cda7f5
+    blob_sha: 88dd14a19542f7ee25c4cfacc6c640ad1e69b322
   - path: docs/zh-CN/10-storage-consistency/unified-forget-restore-fenced-witness-contract.md
     relationship: normative
-    blob_sha: 1e59168e8c56434ef580c663a91e7a4c738e2051
+    blob_sha: fc34dc70cd1dadeacda32f2b32e16795a3b1963a
   - path: docs/zh-CN/12-testing-and-acceptance/cross-module-conformance-guide.md
     relationship: normative
     blob_sha: 32b52502420b8dd3a210be2d70ce9a758f05fa92
