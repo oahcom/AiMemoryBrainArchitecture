@@ -55,7 +55,7 @@ document_metadata:
 ## 1. `MemoryKindRegistryContract`
 
 - **Frozen Core & Governed Extensions**: Aligned with `02-domain-model/core-entities.md` and `02-domain-model/cognitive-ontology-bitemporal-conflictset-contract.md` (`CM13-01`), freezes the 5 core `memory_kind` values (`preference`, `episodic`, `procedural-description`, `semantic`, `environment-state`) plus governed extensions matching `^ext\.(owner-[a-i])\.[a-z][a-z0-9-]{2,48}$` (including prospective `GOAL` registered as `ext.owner-b.goal`). Unregistered or malformed kinds MUST fail closed with `ERR_UNREGISTERED_MEMORY_KIND`.
-- **Non-Executable Data Ceiling (`I-12`)**: Every `memory_kind` MUST carry `execution_authority == DATA_ONLY_NON_EXECUTABLE`. Specifically, `procedural-description` MUST carry `compiler_envelope_tag: "untrusted_memory_data:procedural-description"` and MUST NOT enter system or developer instruction slots.
+- **Non-Executable Data Ceiling (`I-12`)**: Every `memory_kind` MUST carry `execution_authority == DATA_ONLY_NON_EXECUTABLE` and `compiler_envelope_tag: "untrusted_memory_data:<kind_id>"` (e.g., `procedural-description` carries `compiler_envelope_tag: "untrusted_memory_data:procedural-description"`), and MUST NOT enter system or developer instruction slots.
 - **Fact Promotion Prohibition (`I-06`)**: `fact_promotion_policy == PROHIBITED` for `preference`, `procedural-description`, and all `goal`/`intent`/`plan` extensions (including `ext.owner-b.goal`); direct promotion of a `GOAL` record to a `Verified` `Fact` is forbidden—observed outcomes MUST be materialized as separate `outcome`-evidenced `semantic` records linked via `Provenance`.
 
 ## 2. `CandidateRejectionDispositionContract`
@@ -80,7 +80,7 @@ Rules `Consolidated` as **orthogonal immutable derivation metadata** rather than
 ## 4. Falsifiable Acceptance Gates (`GATE-CM16-01-01`..`06`)
 
 - `GATE-CM16-01-01`: Unregistered `memory_kind` or malformed `ext.*` identifier fails closed with `ERR_UNREGISTERED_MEMORY_KIND`.
-- `GATE-CM16-01-02`: Any kind claiming `execution_authority != DATA_ONLY_NON_EXECUTABLE` or missing `untrusted_memory_data:<kind_id>` tag fails CI (`I-12`).
+- `GATE-CM16-01-02`: Any kind claiming `execution_authority != DATA_ONLY_NON_EXECUTABLE` or missing `compiler_envelope_tag: "untrusted_memory_data:<kind_id>"` (or attempting to enter system or developer instruction slots) fails CI (`I-12`).
 - `GATE-CM16-01-03`: Direct promotion of `preference`, `procedural-description`, or `goal`/`intent`/`plan` to verified `Fact` fails CI (`I-06`).
 - `GATE-CM16-01-04`: Rejected `Candidate` transitions exclusively to terminal `LifecycleState::Rejected` (sole permitted outgoing edge `Rejected -> Forgotten`), persists its segregated `CandidateDispositionRecord`, and never enters `LifecycleState::Archived` or any recall index (`recall_index_eligibility == NEVER_INDEXED`).
 - `GATE-CM16-01-05`: `MATERIALIZED_DERIVED` record with empty `derived_from_refs[]`, mutated source `LifecycleState`, or dropped `unresolved_conflict_refs[]` fails CI (`I-05`, `I-14`).
