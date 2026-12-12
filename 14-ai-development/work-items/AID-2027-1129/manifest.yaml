@@ -13,7 +13,7 @@ date: '2026-12-11'
 repository: oahcom/AiMemoryBrainArchitecture
 pull_request: 4010
 base_branch: release/2026-12-12
-base_commit_sha: d3e905a7ae05f081f820192fbeb14b87ca3b11b0
+base_commit_sha: ecd1f4dfc662e389ddfdcc63393f2d8153d3b1ea
 scope:
   objective: 'Record Owner Decision D-2 for Issue #1169 defining per-Relation EvidenceLink association and assessment semantics with synchronized EN/ZH-CN mirrors.'
   in_scope:
@@ -81,7 +81,7 @@ implementation:
   tests:
     - python3 scripts/ci/check_work_item_manifest_schema.py --tree HEAD --baseline 14-ai-development/reports/work-item-manifest-ac4-baseline.json
     - python3 scripts/ci/check_work_item_documentation_links.py --tree HEAD
-    - python3 scripts/ci/check_repository_hygiene.py --base d3e905a7ae05f081f820192fbeb14b87ca3b11b0 --head HEAD
+    - python3 scripts/ci/check_repository_hygiene.py --base ecd1f4dfc662e389ddfdcc63393f2d8153d3b1ea --head HEAD
     - python3 scripts/check_bilingual_docs.py
     - python3 scripts/check_source_revision_pointers.py
 session_evidence:

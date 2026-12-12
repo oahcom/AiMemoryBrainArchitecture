@@ -64,7 +64,7 @@ Captured verbatim in `14-ai-development/work-items/AID-2027-1129/prompt-v1.md` (
 - Claimed `AID-2027-1129` atomically and created 3 work-item files (`14-ai-development/work-items/AID-2027-1129/manifest.yaml`, `14-ai-development/work-items/AID-2027-1129/prompt-v1.md`, `14-ai-development/work-items/AID-2027-1129/session-evidence.md`).
 
 ## Verification boundary
-12 files total under `02-domain-model/`, `docs/en/`, `docs/zh-CN/`, and `14-ai-development/work-items/AID-2027-1129/` (6 new files plus 6 synchronized updates to `relationships-and-provenance.md`, `core-entities.md`, and their EN/ZH-CN mirrors). Base Branch / Commit: `release/2026-12-12` @ `d3e905a7ae05f081f820192fbeb14b87ca3b11b0`. Zero edits to `crates/**` or `INDEX.md`.
+12 files total under `02-domain-model/`, `docs/en/`, `docs/zh-CN/`, and `14-ai-development/work-items/AID-2027-1129/` (6 new files plus 6 synchronized updates to `relationships-and-provenance.md`, `core-entities.md`, and their EN/ZH-CN mirrors). Base Branch / Commit: `release/2026-12-12` @ `ecd1f4dfc662e389ddfdcc63393f2d8153d3b1ea`. Zero edits to `crates/**` or `INDEX.md`.
 
 ## Acceptance and authority
 Informative provenance record only. Does not constitute Owner approval or merge authorization.
