@@ -566,6 +566,132 @@ class TestDm14FrontmatterMetadataRepair(unittest.TestCase):
                     self.assertEqual(len(errors), 1)
                     self.assertIn("DM-14 historical-archive content is frozen", errors[0])
 
+    def test_dropping_bilingual_block_with_valid_protected_en_fails_dm14(self) -> None:
+        """Dropping bilingual_counterpart when a valid protected `en` target exists must fail DM-14."""
+        with tempfile.TemporaryDirectory() as td:
+            base_source_bc = (
+                "  bilingual_counterpart:\n"
+                f'    en: "{MIRROR_EN_REL}"\n'
+                f'    zh-CN: "{HIST_ZH_REL}"\n'
+                "    mirrors: []\n"
+            )
+            mirror_en_bc = (
+                "  bilingual_counterpart:\n"
+                f'    source: "{HIST_REL}"\n'
+                f'    zh-CN: "{MIRROR_ZH_REL}"\n'
+                "    mirrors: []\n"
+            )
+            base = {
+                HIST_REL: _make_doc(body=BODY_EN, bilingual_block=base_source_bc),
+                MIRROR_EN_REL: _make_doc(body=BODY_EN, bilingual_block=mirror_en_bc),
+            }
+            head = {
+                HIST_REL: _make_doc(body=BODY_EN),
+                MIRROR_EN_REL: _make_doc(body=BODY_EN),
+            }
+            root, base_sha = _init_repo(Path(td), base, head)
+            errors = gate.historical_archive_change_errors(root, base_sha)
+            self.assertEqual(len(errors), 1)
+            self.assertIn("DM-14 historical-archive content is frozen", errors[0])
+
+    def test_dropping_bilingual_block_with_valid_protected_en_zh_and_bad_source_fails_dm14(self) -> None:
+        """Dropping bilingual_counterpart on a bad `source` error while `en`/`zh-CN` are valid must fail DM-14."""
+        with tempfile.TemporaryDirectory() as td:
+            base_source_bc = (
+                "  bilingual_counterpart:\n"
+                f'    source: "{MIRROR_EN_REL}"\n'
+                f'    en: "{MIRROR_EN_REL}"\n'
+                f'    zh-CN: "{MIRROR_ZH_REL}"\n'
+                "    mirrors: []\n"
+            )
+            mirror_en_bc = (
+                "  bilingual_counterpart:\n"
+                f'    source: "{HIST_REL}"\n'
+                f'    zh-CN: "{MIRROR_ZH_REL}"\n'
+                "    mirrors: []\n"
+            )
+            mirror_zh_bc = (
+                "  bilingual_counterpart:\n"
+                f'    source: "{HIST_REL}"\n'
+                f'    en: "{MIRROR_EN_REL}"\n'
+                "    mirrors: []\n"
+            )
+            base = {
+                HIST_REL: _make_doc(body=BODY_EN, bilingual_block=base_source_bc),
+                MIRROR_EN_REL: _make_doc(body=BODY_EN, bilingual_block=mirror_en_bc),
+                MIRROR_ZH_REL: _make_doc(body=BODY_ZH, bilingual_block=mirror_zh_bc),
+            }
+            head = {
+                HIST_REL: _make_doc(body=BODY_EN),
+                MIRROR_EN_REL: _make_doc(body=BODY_EN),
+                MIRROR_ZH_REL: _make_doc(body=BODY_ZH),
+            }
+            root, base_sha = _init_repo(Path(td), base, head)
+            errors = gate.historical_archive_change_errors(root, base_sha)
+            self.assertEqual(len(errors), 1)
+            self.assertIn("DM-14 historical-archive content is frozen", errors[0])
+
+    def test_dropping_bilingual_block_with_valid_mirror_and_bad_en_zh_fails_dm14(self) -> None:
+        """Dropping bilingual_counterpart when a valid `mirrors` entry exists alongside bad en/zh-CN must fail DM-14."""
+        with tempfile.TemporaryDirectory() as td:
+            base_source_bc = (
+                "  bilingual_counterpart:\n"
+                f'    source: "{HIST_REL}"\n'
+                f'    en: "{HIST_REL}"\n'
+                f'    zh-CN: "{HIST_ZH_REL}"\n'
+                "    mirrors:\n"
+                f'      - "{MIRROR_EN_REL}"\n'
+            )
+            mirror_en_bc = (
+                "  bilingual_counterpart:\n"
+                f'    source: "{HIST_REL}"\n'
+                "    mirrors: []\n"
+            )
+            base = {
+                HIST_REL: _make_doc(body=BODY_EN, bilingual_block=base_source_bc),
+                MIRROR_EN_REL: _make_doc(body=BODY_EN, bilingual_block=mirror_en_bc),
+            }
+            head = {
+                HIST_REL: _make_doc(body=BODY_EN),
+                MIRROR_EN_REL: _make_doc(body=BODY_EN),
+            }
+            root, base_sha = _init_repo(Path(td), base, head)
+            errors = gate.historical_archive_change_errors(root, base_sha)
+            self.assertEqual(len(errors), 1)
+            self.assertIn("DM-14 historical-archive content is frozen", errors[0])
+
+    def test_dropping_bilingual_block_when_counterpart_still_points_back_fails_dm14(self) -> None:
+        """Removing bilingual_counterpart on one file while a base counterpart still names it as source at HEAD must fail DM-14."""
+        with tempfile.TemporaryDirectory() as td:
+            base = {
+                HIST_REL: _make_doc(
+                    body=BODY_EN,
+                    archival_reason_key="archived_reason",
+                    archival_reference_key="archived_reference",
+                    include_bad_bilingual=True,
+                ),
+                HIST_ZH_REL: _make_doc(
+                    body=BODY_ZH,
+                    archival_reason_key="archived_reason",
+                    archival_reference_key="archived_reference",
+                    include_bad_bilingual=True,
+                ),
+            }
+            # Only HIST_REL drops bilingual_counterpart; HIST_ZH_REL still points to HIST_REL at HEAD.
+            head = {
+                HIST_REL: _make_doc(body=BODY_EN),
+                HIST_ZH_REL: _make_doc(
+                    body=BODY_ZH,
+                    archival_reason_key="archived_reason",
+                    archival_reference_key="archived_reference",
+                    include_bad_bilingual=True,
+                ),
+            }
+            root, base_sha = _init_repo(Path(td), base, head)
+            errors = gate.historical_archive_change_errors(root, base_sha)
+            self.assertEqual(len(errors), 1)
+            self.assertIn("DM-14 historical-archive content is frozen", errors[0])
+
 
 if __name__ == "__main__":
     unittest.main()

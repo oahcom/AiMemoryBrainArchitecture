@@ -223,6 +223,15 @@ def _mirror_entry_flagged_as_invalid(
     return False
 
 
+def _protected_lang_key_structurally_invalid(
+    rel: str, key: str, rel_dm12: list[str]
+) -> bool:
+    """Return True iff ``bilingual_counterpart.<key>`` (en/zh-CN) has a structural DM-12 error."""
+    self_err = f"DM-12 {rel}: bilingual_counterpart.{key} points to itself"
+    prefix_err = f"DM-12 {rel}: bilingual_counterpart.{key} must point under "
+    return any(e == self_err or e.startswith(prefix_err) for e in rel_dm12)
+
+
 def _bilingual_counterpart_is_repair_only(
     rel: str,
     base_meta: dict,
@@ -235,9 +244,11 @@ def _bilingual_counterpart_is_repair_only(
 
     Permitted actions (never mutating ``source``, ``en``, ``zh-CN``, or
     ``source_absence_reason``):
-    1. Complete removal of a structurally invalid ``bilingual_counterpart``
-       block when base has a non-mapping ``DM-02`` error or a structural
-       self-pointer/prefix/source ``DM-12`` error on ``rel``.
+    1. Complete removal of a ``bilingual_counterpart`` block ONLY when:
+       (a) base has a non-mapping ``DM-02`` error on ``bilingual_counterpart``, or
+       (b) ``rel`` is outside ``docs/en/`` and ``docs/zh-CN/`` AND every key
+           present in ``base_bc`` is individually proven structurally invalid
+           (or empty ``mirrors``) with zero valid protected counterpart targets.
     2. In-place removal of unknown keys explicitly flagged by ``DM-02`` and/or
        strict pruning of invalid ``mirrors`` entries explicitly flagged by
        ``DM-02``/``DM-12`` on ``rel``.
@@ -252,13 +263,80 @@ def _bilingual_counterpart_is_repair_only(
     rel_dm12 = [e for e in base_dm12 if e.startswith(f"DM-12 {rel}: ")]
 
     if not head_has:
-        has_type_error = (not isinstance(base_bc, dict)) and any(
-            "bilingual_counterpart" in e for e in base_dm02
-        )
+        if not isinstance(base_bc, dict):
+            return any("bilingual_counterpart" in e for e in base_dm02)
+
+        # Documents under language mirror roots must always declare a source;
+        # deleting their entire bilingual_counterpart block is never allowed.
+        if rel.startswith(("docs/en/", "docs/zh-CN/")):
+            return False
+
+        if not base_bc:
+            return False
+
+        has_proven_invalid_key = False
+        for key, value in base_bc.items():
+            if key not in _BILINGUAL_ALLOWED_KEYS:
+                if not any(
+                    f"bilingual_counterpart.{key}" in e and "unknown key" in e
+                    for e in base_dm02
+                ):
+                    return False
+                has_proven_invalid_key = True
+                continue
+
+            if key in ("en", "zh-CN"):
+                if value is None:
+                    continue
+                if not _protected_lang_key_structurally_invalid(rel, key, rel_dm12):
+                    return False
+                has_proven_invalid_key = True
+                continue
+
+            if key == "source":
+                if value is None:
+                    continue
+                # Outside docs/en/ and docs/zh-CN/, a document can never legally
+                # declare bilingual_counterpart.source under DM-12 reverse closure.
+                has_proven_invalid_key = True
+                continue
+
+            if key == "source_absence_reason":
+                if value is None:
+                    continue
+                if not any("source_absence_reason" in e for e in rel_dm12):
+                    return False
+                has_proven_invalid_key = True
+                continue
+
+            if key == "mirrors":
+                if value is None or value == []:
+                    continue
+                if not isinstance(value, list):
+                    if not any(
+                        "bilingual_counterpart.mirrors" in e
+                        for e in (*base_dm02, *rel_dm12)
+                    ):
+                        return False
+                    has_proven_invalid_key = True
+                    continue
+                for idx, entry in enumerate(value):
+                    if not _mirror_entry_flagged_as_invalid(
+                        rel,
+                        idx,
+                        entry,
+                        base_bc=base_bc,
+                        head_mirrors=[],
+                        base_dm02=base_dm02,
+                        base_dm12=base_dm12,
+                    ):
+                        return False
+                has_proven_invalid_key = True
+
         has_structural_dm12 = any(
             token in e for e in rel_dm12 for token in _BILINGUAL_REMOVAL_ERROR_TOKENS
         )
-        return has_type_error or has_structural_dm12
+        return has_proven_invalid_key and has_structural_dm12
 
     if not isinstance(base_bc, dict) or not isinstance(head_bc, dict):
         return False
@@ -405,6 +483,20 @@ def is_frontmatter_metadata_repair(
     head_docs = _collect_counterpart_docs(
         root, "HEAD", rel, head_meta, git_fn, check_document_fn, schema_root
     )
+    # Also load counterpart targets referenced in base_meta at HEAD so removing
+    # or pruning bilingual_counterpart entries cannot hide dangling DM-12
+    # reverse-closure references from counterparts still pointing to rel.
+    for base_target in base_docs:
+        if base_target in head_docs:
+            continue
+        if _git_tree_mode(root, "HEAD", base_target, git_fn) != "100644":
+            continue
+        target_text = git_fn(root, "show", f"HEAD:{base_target}", raw=True)
+        if target_text is None:
+            continue
+        _, target_meta = check_document_fn(root / base_target, target_text, schema_root)
+        if isinstance(target_meta, dict):
+            head_docs[base_target] = target_meta
     base_dm12 = [
         e for e in check_scope_and_relations_fn(root, base_docs) if e.startswith("DM-12 ")
     ]
