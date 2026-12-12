@@ -30,7 +30,9 @@ Dependencies: Python standard library and PyYAML.
 from __future__ import annotations
 
 import argparse
+import importlib.util
 import io
+import os
 import re
 import shutil
 import subprocess
@@ -54,6 +56,20 @@ except ImportError:
 DEFAULT_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_BASELINE = Path("scripts/ci/baselines/session-identity.txt")
 WORK_ITEMS = "14-ai-development/work-items"
+
+
+def _load_freeze_helper():
+    helper_path = Path(__file__).resolve().parent / "session_identity_freeze.py"
+    mod_name = f"_session_identity_freeze_{abs(hash(str(helper_path)))}"
+    if mod_name in sys.modules:
+        return sys.modules[mod_name]
+    spec = importlib.util.spec_from_file_location(mod_name, helper_path)
+    if spec is None or spec.loader is None:
+        raise ImportError(f"cannot load {helper_path}")
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[mod_name] = module
+    spec.loader.exec_module(module)
+    return module
 
 UUID_RE = re.compile(
     r"^[0-9a-fA-F]{8}-"
@@ -357,11 +373,7 @@ def _write_baseline(path: Path, violations: list[Violation]) -> int:
 
 
 def _write_baseline_bytes(path: Path, identities: set[str]) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    body = BASELINE_HEADER
-    if identities:
-        body += "\n".join(sorted(identities)) + "\n"
-    path.write_text(body, encoding="utf-8", newline="\n")
+    _load_freeze_helper().write_baseline_bytes(path, identities, BASELINE_HEADER)
 
 
 def _git(root: Path, *args: str) -> subprocess.CompletedProcess:
@@ -987,90 +999,42 @@ def _bootstrap_baseline(
     current_violations: list[Violation],
 ) -> int:
     """Create the baseline from a verified target-branch Git tree."""
-    if not base_ref:
-        print(
-            "ERROR: --bootstrap-baseline requires --base-ref REF",
-            file=sys.stderr,
-        )
-        return 2
+    return _load_freeze_helper().bootstrap_baseline(
+        root,
+        baseline_path,
+        base_ref,
+        current_violations,
+        git_fn=_git,
+        git_text_fn=_git_text,
+        baseline_repo_path_fn=_baseline_repo_path,
+        extract_archive_fn=_extract_work_items_archive,
+        scan_tree_fn=scan_tree,
+        identities_fn=_identities,
+        parse_baseline_fn=_parse_baseline,
+        write_baseline_bytes_fn=_write_baseline_bytes,
+    )
 
-    try:
-        shallow = _git_text(root, "rev-parse", "--is-shallow-repository")
-        if shallow == "true":
-            raise RuntimeError(
-                "shallow repository; fetch complete history before bootstrap"
-            )
 
-        resolved_ref = _git_text(root, "rev-parse", "--verify", f"{base_ref}^{{commit}}")
-        _git_text(root, "merge-base", "HEAD", resolved_ref)
-
-        baseline_repo_path = _baseline_repo_path(root, baseline_path)
-        exists_in_base = _git(
-            root,
-            "cat-file",
-            "-e",
-            f"{resolved_ref}:{baseline_repo_path}",
-        )
-        if exists_in_base.returncode == 0:
-            raise RuntimeError(
-                "bootstrap refused: target base tree already contains "
-                f"{baseline_repo_path}; baseline deletion cannot reset the ratchet"
-            )
-
-        # Distinguish a genuinely absent path from an invalid/unreadable tree.
-        _git_text(root, "cat-file", "-e", f"{resolved_ref}^{{tree}}")
-
-        base_root = _extract_work_items_archive(root, resolved_ref)
-        try:
-            base_violations, _ = scan_tree(base_root)
-        finally:
-            import shutil
-            shutil.rmtree(base_root, ignore_errors=True)
-
-        if any(v.code == "SESSION_YAML_INVALID" for v in base_violations):
-            raise RuntimeError(
-                "bootstrap refused: target base tree contains invalid manifest YAML"
-            )
-
-        base_identities = _identities(base_violations)
-
-        if any(v.code == "SESSION_YAML_INVALID" for v in current_violations):
-            raise RuntimeError(
-                "bootstrap refused: current tree contains SESSION_YAML_INVALID"
-            )
-
-        current_identities = _identities(current_violations)
-        introduced = current_identities - base_identities
-        if introduced:
-            print(
-                "ERROR: bootstrap refused; current tree contains violations "
-                "not present in the target base tree:",
-                file=sys.stderr,
-            )
-            for identity in sorted(introduced):
-                print(f"  {identity}", file=sys.stderr)
-            return 1
-
-        # A previous successful bootstrap in this working tree is accepted
-        # only when its bytes parse to exactly the same base-tree debt set.
-        if baseline_path.exists():
-            existing = _parse_baseline(baseline_path)
-            if existing != base_identities:
-                raise RuntimeError(
-                    "bootstrap refused: existing working-tree baseline "
-                    "does not exactly match the target base tree"
-                )
-
-        _write_baseline_bytes(baseline_path, base_identities)
-        print(
-            f"SESSION IDENTITY BASELINE: bootstrapped {len(base_identities)} "
-            f"entries from {resolved_ref} into {baseline_path.as_posix()}"
-        )
-        return 0
-
-    except (OSError, UnicodeError, ValueError, RuntimeError) as exc:
-        print(f"ERROR: bootstrap cannot verify Git base: {exc}", file=sys.stderr)
-        return 2
+def _freeze_baseline(
+    root: Path,
+    baseline_path: Path,
+    target_ref: str,
+    current_violations: list[Violation],
+) -> int:
+    """Update an existing baseline strictly from a verified target-ref Git tree."""
+    return _load_freeze_helper().freeze_baseline(
+        root,
+        baseline_path,
+        target_ref,
+        current_violations,
+        git_fn=_git,
+        git_text_fn=_git_text,
+        baseline_repo_path_fn=_baseline_repo_path,
+        extract_archive_fn=_extract_work_items_archive,
+        scan_tree_fn=scan_tree,
+        identities_fn=_identities,
+        write_baseline_bytes_fn=_write_baseline_bytes,
+    )
 
 
 def _print_check_result(
@@ -1176,6 +1140,11 @@ def main(argv: list[str] | None = None) -> int:
         help="explicitly create the initial baseline from --base-ref",
     )
     parser.add_argument(
+        "--freeze-from",
+        metavar="REF",
+        help="update an existing baseline exclusively from target Git REF",
+    )
+    parser.add_argument(
         "--preflight",
         action="store_true",
         help="validate only newly added or identity-modified session entries",
@@ -1196,10 +1165,11 @@ def main(argv: list[str] | None = None) -> int:
         bool(args.write_baseline),
         bool(args.bootstrap_baseline),
         bool(args.preflight),
+        args.freeze_from is not None,
     ]) > 1:
         parser.error(
-            "--write-baseline, --bootstrap-baseline and "
-            "--preflight are mutually exclusive"
+            "--write-baseline, --bootstrap-baseline, --preflight "
+            "and --freeze-from are mutually exclusive"
         )
 
     if args.preflight and not args.base_ref:
@@ -1259,6 +1229,14 @@ def main(argv: list[str] | None = None) -> int:
             root,
             baseline_path,
             args.base_ref,
+            violations,
+        )
+
+    if args.freeze_from is not None:
+        return _freeze_baseline(
+            root,
+            baseline_path,
+            args.freeze_from,
             violations,
         )
 

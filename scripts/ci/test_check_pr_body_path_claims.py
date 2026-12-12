@@ -364,6 +364,160 @@ class CheckPRBodyPathClaimsTests(unittest.TestCase):
             ],
         )
 
+    def test_brace_expanded_path_claim_is_rejected_without_truncation(
+        self,
+    ) -> None:
+        expr = (
+            "14-ai-development/work-items/AID-2026-432/"
+            "{manifest.yaml,prompt-v1.md,session-evidence.md}"
+        )
+        code, output = self.run_gate(f"Updated `{expr}`.")
+
+        self.assertEqual(code, 1)
+        self.assertIn(
+            f"CLAIM_BRACE_EXPANSION_UNSUPPORTED {expr}",
+            output,
+        )
+        self.assertIn("separate literal path claim", output)
+        self.assertNotIn("CLAIM_PATH_MISSING", output)
+        self.assertEqual(extract_claims(f"Updated `{expr}`."), [])
+
+    def test_separate_literal_paths_are_accepted(self) -> None:
+        code, output = self.run_gate(
+            "Updated `reviews/x/REVIEW.md`, `scripts/ci/thing.py`, "
+            "and `reviews/x/REVIEW.md:3`."
+        )
+
+        self.assertEqual(code, 0)
+        self.assertIn("3/3 claims verified", output)
+        self.assertNotIn("CLAIM_BRACE_EXPANSION_UNSUPPORTED", output)
+
+    def test_malformed_brace_expressions_are_rejected(self) -> None:
+        malformed_cases = (
+            "14-ai-development/work-items/AID-2026-432/{manifest.yaml,prompt-v1.md",
+            "reviews/x/{REVIEW.md",
+            "reviews/x/REVIEW}.md",
+            "reviews/x/{}.md",
+            "reviews/x/{a,{b,c}}.md",
+            "reviews/x/{REVIEW.md,}",
+        )
+        for expr in malformed_cases:
+            with self.subTest(expr=expr):
+                code, output = self.run_gate(f"See `{expr}`.")
+                self.assertEqual(code, 1, output)
+                self.assertIn("CLAIM_BRACE_EXPANSION_UNSUPPORTED", output)
+                self.assertIn("separate literal path claim", output)
+                self.assertNotIn("CLAIM_PATH_MISSING", output)
+
+    def test_bash_sequence_brace_expansions_are_rejected(self) -> None:
+        sequence_cases = (
+            "reviews/x/item-{1..5}.md",
+            "reviews/x/item-{a..z}.md",
+            "reviews/x/item-{A..Z}.md",
+            "reviews/x/item-{01..10..2}.md",
+            "reviews/x/item-{-2..2..1}.md",
+        )
+        for expr in sequence_cases:
+            with self.subTest(expr=expr):
+                code, output = self.run_gate(f"Updated `{expr}`.")
+                self.assertEqual(code, 1, output)
+                self.assertIn(
+                    f"CLAIM_BRACE_EXPANSION_UNSUPPORTED {expr}",
+                    output,
+                )
+                self.assertIn("separate literal path claim", output)
+                self.assertNotIn("CLAIM_PATH_MISSING", output)
+                self.assertEqual(extract_claims(f"Updated `{expr}`."), [])
+
+    def test_brace_expression_inside_fenced_block_is_ignored(self) -> None:
+        body = (
+            "Example:\n"
+            "```text\n"
+            "14-ai-development/work-items/AID-2026-432/"
+            "{manifest.yaml,prompt-v1.md,session-evidence.md}\n"
+            "```\n"
+            "Literal path: `reviews/x/REVIEW.md`.\n"
+        )
+        code, output = self.run_gate(body)
+
+        self.assertEqual(code, 0, output)
+        self.assertIn("1/1 claims verified", output)
+        self.assertNotIn("CLAIM_BRACE_EXPANSION_UNSUPPORTED", output)
+
+    def test_top_level_brace_expansion_rejected_even_when_both_files_exist(
+        self,
+    ) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            subprocess.run(["git", "init", "-q"], cwd=repo, check=True)
+            (repo / "reviews").mkdir(parents=True)
+            (repo / "reviews/a.md").write_text("# A\n", encoding="utf-8")
+            (repo / "reviews/b.md").write_text("# B\n", encoding="utf-8")
+            subprocess.run(
+                [
+                    "git",
+                    "-c",
+                    "user.email=test@example.com",
+                    "-c",
+                    "user.name=Test",
+                    "add",
+                    ".",
+                ],
+                cwd=repo,
+                check=True,
+            )
+            subprocess.run(
+                [
+                    "git",
+                    "-c",
+                    "user.email=test@example.com",
+                    "-c",
+                    "user.name=Test",
+                    "commit",
+                    "-q",
+                    "-m",
+                    "fixture",
+                ],
+                cwd=repo,
+                check=True,
+            )
+            sha = subprocess.check_output(
+                ["git", "rev-parse", "HEAD"],
+                cwd=repo,
+                text=True,
+            ).strip()
+
+            def run_in_repo(body: str) -> tuple[int, str]:
+                buf = StringIO()
+                with redirect_stdout(buf):
+                    rc = main(
+                        [
+                            "--root",
+                            str(repo),
+                            "--head",
+                            sha,
+                            "--body",
+                            body,
+                        ]
+                    )
+                return rc, buf.getvalue()
+
+            # Multi-path brace expansion must be rejected even when both files exist.
+            expr = "{reviews/a.md,reviews/b.md}"
+            code, output = run_in_repo(f"Updated `{expr}`.")
+            self.assertEqual(code, 1, output)
+            self.assertIn(
+                f"CLAIM_BRACE_EXPANSION_UNSUPPORTED {expr}",
+                output,
+            )
+            self.assertNotIn("CLAIM_PATH_MISSING", output)
+            self.assertEqual(extract_claims(f"Updated `{expr}`."), [])
+
+            # Genuine single-path wrapper remains accepted.
+            ok_code, ok_output = run_in_repo("Updated `{reviews/a.md}`.")
+            self.assertEqual(ok_code, 0, ok_output)
+            self.assertIn("1/1 claims verified", ok_output)
+
 
 if __name__ == "__main__":
     unittest.main()
