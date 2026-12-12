@@ -95,6 +95,7 @@ class BmcpReadPathErrorCrosswalkTest(unittest.TestCase):
     def test_registry_and_read_path_mirrors_conform_to_ssot(self) -> None:
         expected_row_keys = [
             ("-32030", "PROTOCOL_ERROR"),
+            ("-32032", "PROTOCOL_ERROR"),
             ("-32033", "PROTOCOL_ERROR"),
             ("-32033", "TOOL_EXECUTION_ERROR"),
             ("-32035", "TOOL_EXECUTION_ERROR"),
@@ -106,7 +107,7 @@ class BmcpReadPathErrorCrosswalkTest(unittest.TestCase):
         base_reg = registries[0]
         for reg, path in zip(registries, REGISTRY_MIRRORS):
             self.assertEqual(set(reg.keys()), set(base_reg.keys()), f"Registry code set mismatch in {path}")
-            for code in ("-32030", "-32033", "-32035", "-32036"):
+            for code in ("-32030", "-32032", "-32033", "-32035", "-32036"):
                 for field in ("category", "urn", "retry", "certainty"):
                     self.assertEqual(reg[code][field], base_reg[code][field], f"Registry mirror drift in {path} {code}")
             self.assertIn("STORAGE_BUSY_RETRYABLE", reg["-32035"]["trigger"], f"{path} -32035 missing STORAGE_BUSY_RETRYABLE")
@@ -128,11 +129,19 @@ class BmcpReadPathErrorCrosswalkTest(unittest.TestCase):
                     )
                 self.assertTrue(row["disclosure"], f"{path} {code} missing disclosure rule")
 
-            # -32033 Protocol Error covers PermissionEpoch / ForgetFence / RESTORE_FENCED
+            # -32032 Protocol Error covers unregistered operation / unsupported major version / unnegotiated capability
+            p32 = by_key[("-32032", "PROTOCOL_ERROR")]["failure_class"]
+            self.assertTrue(
+                ("capability" in p32.lower()) or ("协议能力" in p32),
+                f"{path} -32032 must cover unnegotiated capability: {p32}",
+            )
+            # -32033 Protocol Error covers PermissionEpoch / ForgetFence / RESTORE_FENCED and MUST NOT absorb capability denial
             p33 = by_key[("-32033", "PROTOCOL_ERROR")]["failure_class"]
             self.assertIn("PermissionEpoch", p33)
             self.assertIn("ForgetFence", p33)
             self.assertIn("RESTORE_FENCED", p33)
+            self.assertNotIn("capability", p33.lower())
+            self.assertNotIn("能力", p33)
             # -32033 Tool Execution Error covers in-tool pre-disclosure stale fencing_token / snapshot conflict
             t33 = by_key[("-32033", "TOOL_EXECUTION_ERROR")]["failure_class"]
             self.assertIn("fencing_token", t33)
@@ -166,7 +175,7 @@ class BmcpReadPathErrorCrosswalkTest(unittest.TestCase):
 
             for (code, chan), row in by_key.items():
                 disc_lower = row["disclosure"].lower()
-                if code in ("-32030", "-32033", "-32035"):
+                if code in ("-32030", "-32032", "-32033", "-32035"):
                     self.assertTrue(
                         ("zero-byte" in disc_lower) or ("零字节" in disc_lower),
                         f"{path} ({code}, {chan}) missing zero-byte fail-closed rule: {row['disclosure']}",
@@ -178,6 +187,13 @@ class BmcpReadPathErrorCrosswalkTest(unittest.TestCase):
                     else:
                         self.assertIn("raw evidence", disc_lower)
                         self.assertIn("credentials", disc_lower)
+                elif code == "-32032":
+                    if is_zh:
+                        self.assertIn("不得回退至缓存", row["disclosure"])
+                        self.assertIn("sanitized_detail", row["disclosure"])
+                    else:
+                        self.assertIn("never fall back to cache", disc_lower)
+                        self.assertIn("sanitized_detail", disc_lower)
                 elif code == "-32033":
                     if is_zh:
                         self.assertIn("不得回退至缓存", row["disclosure"])
