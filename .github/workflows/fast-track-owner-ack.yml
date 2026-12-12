@@ -34,8 +34,14 @@ jobs:
     name: Validate Fast-Track Owner ACKs
     runs-on: ubuntu-latest
     if: >-
-      github.event_name != 'issue_comment' ||
-      github.event.issue.pull_request != null
+      (github.event_name != 'issue_comment' ||
+       (github.event.issue.pull_request != null &&
+        (contains(github.event.comment.body, 'AIMBA_OWNER_ACK') ||
+         (github.event.action == 'edited' && contains(github.event.changes.body.from, 'AIMBA_OWNER_ACK'))))) &&
+      (github.event_name != 'pull_request' ||
+       (github.event.action != 'labeled' && github.event.action != 'unlabeled') ||
+       github.event.label.name == 'fast-track' ||
+       startsWith(github.event.label.name, 'owner:'))
     steps:
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -158,3 +164,4 @@ jobs:
             fast_track_ack_verdict.v1.json
             fast_track_ack_status.md
           if-no-files-found: ignore
+          retention-days: 7
