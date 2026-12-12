@@ -1,3 +1,53 @@
+---
+document_metadata:
+  steward: "Architecture Governance"
+  domain: memory-compiler
+  role: design-specification
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: null
+      decision_date: null
+      approved_version:
+        scheme: content-hash
+        value: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference: []
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: null
+      last_verification_note: "语言镜像已按 Issue #477（PR #3972）更新：修正 §9 过时依赖与测试表述以对齐 crates/memory-compiler/Cargo.toml 实态并补齐 GOV-DOC-002 元数据。当前 PR 基线的 04-memory-compiler/ 根目录下无独立同名源文件；独立语义审查与 CI 仍待完成。"
+    usage_status: Active
+    modification_status: Modified
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: Non-Canonical
+    canonical_scope: "Memory Compiler Stage Contract (bilingual mirror)"
+    canonical_scope_id: "memory-compiler/compiler-stage-contract"
+    canonical_scope_keywords:
+      - memory-compiler
+      - compiler-stage
+      - contract
+    canonical_conflict_status: None
+    canonical_conflict_resolution: null
+    normative_status: Informative
+  bilingual_counterpart:
+    source: NO_AUTHORITATIVE_SOURCE
+    source_absence_reason: "No separate root file exists at 04-memory-compiler/compiler-stage-contract.md on this PR base; per DM-12 this bilingual mirror pair is recorded as a closed source-less group linked to its language counterpart."
+    en: "docs/en/04-memory-compiler/compiler-stage-contract.md"
+    zh-CN: null
+---
+
 <!-- 目标：docs/zh-CN/04-memory-compiler/compiler-stage-contract.md | 插入：新增独立 Compiler Stage 契约，不修改现有契约。 -->
 
 # Memory Compiler Stage 契约
@@ -444,16 +494,16 @@ Schema、DDL、Public API、H Wire Format、Production Keys、Trust Root、Crypt
 
 | 检查 | 命令 | 结果 |
 |---|---|---|
-| 构建 | `cargo build --offline -p memory-compiler` | PASS，0 警告 |
-| 测试 | `cargo test --offline -p memory-compiler` | PASS，11 通过 / 0 失败 |
-| 依赖 | `Cargo.toml` 的 `[dependencies]` | 为空——纯 Rust，无 SQLite、无网络、无模型提供方 |
+| 构建 | `cargo build --offline -p memory-compiler` | 可复现检查；以当前 Head 实测结果为准 |
+| 测试 | `cargo test --offline -p memory-compiler` | 可复现检查；不在正文中硬编码静态测试数，以运行上述命令的实测结果为准 |
+| 依赖 | `crates/memory-compiler/Cargo.toml` 的 `[dependencies]` | 工作区与序列化依赖（`memory-domain`、`memory-context`、`memory-event-store`、`memory-store`、`serde`、`serde_json`、`sha2`）；`[dependencies]` 中无直接 SQLite、网络或模型提供方依赖 |
 
-实际使用的工具链：`cargo 1.100.0` / `rustc 1.100.0`。
+历史勘误（Issue #477）：本节早期快照曾硬编码 `11 通过`、声称 `[dependencies]` 为空，并引用本地
+`gcc`/`cc1` 无法构建 `libsqlite3-sys` 的环境缺陷。随着 `crates/memory-compiler` 演进，上述断言已
+与源码失真；依赖与测试数量事实一律以 `crates/memory-compiler/Cargo.toml` 及实时运行
+`cargo test --offline -p memory-compiler` 输出为唯一权威依据。
 
-本 crate 刻意不依赖任何东西。任何依赖 `libsqlite3-sys` 的 crate 在当前环境无法构建，因为本机
-`gcc` 缺少 `cc1`；这是环境缺陷，不是本 crate 的缺陷，也正是本 crate 不携带存储依赖的原因。
-
-这 11 个测试证明了什么：stage 管线独立执行两次准入，在六个条件全部成立之前拒绝暂存可见性，
+阶段管线单元测试证明了什么：stage 管线独立执行两次准入，在六个条件全部成立之前拒绝暂存可见性，
 抑制过期的 worker generation，并要求完整依赖闭包。它们没有证明什么：任何真实 Event Store、
 Storage 适配器、Fence 或授权服务的性质——这些在此均未实现。
 

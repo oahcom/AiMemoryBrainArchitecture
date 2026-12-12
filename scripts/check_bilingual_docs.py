@@ -9,12 +9,20 @@ from __future__ import annotations
 import ast
 import os
 import tempfile
-from datetime import date
 import subprocess
 import sys
 import re
-from collections import Counter
 from pathlib import Path
+
+_SCRIPTS_DIR = str(Path(__file__).resolve().parent)
+if _SCRIPTS_DIR not in sys.path:
+    sys.path.insert(0, _SCRIPTS_DIR)
+
+from bilingual_manifest_parser import (  # noqa: E402
+    approved_exception,
+    manifest_status,  # noqa: F401 - re-exported for scripts/ci/test_pr_context.py
+    parse_complete_manifest,
+)
 
 NORMATIVE_ROOTS = {
     "00-governance", "01-system-architecture", "02-domain-model", "03-memory-brain",
@@ -1401,16 +1409,6 @@ def declaration_applicable() -> bool:
     return os.environ.get("GITHUB_EVENT_NAME", "").strip() != "push"
 
 
-def manifest_status(body: str) -> tuple[bool, bool]:
-    """Return (COMPLETE manifest declared, fully documented exception approved).
-
-    A push event has no PR body, so a push caller passes "": both values are
-    false, and main() reports the declaration check as NOT_APPLICABLE for that
-    event instead of reading that absence as an error.
-    """
-    complete = "BILINGUAL-MANIFEST: COMPLETE" in body
-    return complete, approved_exception(body)
-
 
 def declaration_errors(
     changed: set[str],
@@ -1499,36 +1497,6 @@ def check_normative_root_departures(exception: bool) -> list[str]:
             if not (len(fields) == 3 and fields[0].startswith("R")):
                 raise RuntimeError(f"Unexpected name-status record: {line!r}")
     return errors
-
-
-def approved_exception(body: str) -> bool:
-    if "BILINGUAL-EXCEPTION: APPROVED" not in body:
-        return False
-    labels = (
-        "Exception Owner:", "Authoritative language/version:",
-        "Missing counterpart path:", "Exact source revision:",
-        "Due date (YYYY-MM-DD", "Tracking Issue/PR:",
-        "Approval evidence",
-    )
-    values: dict[str, str] = {}
-    lines = body.splitlines()
-    for label in labels:
-        value = ""
-        for line in lines:
-            if line.strip().startswith("- " + label):
-                value = line.split(":", 1)[1].strip() if ":" in line else ""
-                break
-        values[label] = value
-    if not all(values.values()):
-        return False
-    if any(value.upper() in {"TBD", "TODO", "N/A", "PENDING"} for value in values.values()):
-        return False
-    due = values["Due date (YYYY-MM-DD"][:10]
-    try:
-        date.fromisoformat(due)
-    except ValueError:
-        return False
-    return True
 
 
 def check_policy_inheritance(body: str, changed: set[str]) -> list[str]:
@@ -1983,18 +1951,26 @@ def main() -> int:
     for notice in check_policy_inheritance(body, changed):
         print(f"::notice::advisory (non-blocking): {notice}")
     exception = approved_exception(body)
-    complete = "BILINGUAL-MANIFEST: COMPLETE" in body
+    complete, manifest_errors = parse_complete_manifest(body)
+
+    push_event = not declaration_applicable()
+    if not push_event and complete and exception:
+        errors.append(
+            "PR body cannot declare both 'BILINGUAL-MANIFEST: COMPLETE' and "
+            "'BILINGUAL-EXCEPTION: APPROVED'; choose one status."
+        )
+        exception = False
 
     # A language-pair change must update both sides in the same PR.
     errors.extend(check_mirror_pairing(changed, statuses, exception))
 
-    push_event = not declaration_applicable()
     if push_event:
         # A push has no PR body; report the declaration as not applicable.
         # Structural pairing checks remain enforced.
         print(PUSH_DECLARATION_NOTICE)
         print(PUSH_DECLARATION_NOT_APPLICABLE)
     else:
+        errors.extend(manifest_errors)
         errors.extend(declaration_errors(changed, complete, exception))
 
     # A normative source-spec change requires paired reader/spec documents

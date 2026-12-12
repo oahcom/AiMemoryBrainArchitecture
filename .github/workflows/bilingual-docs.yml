@@ -32,7 +32,9 @@ jobs:
           fetch-depth: 0
 
       - name: Self-check changed-path fail-closed behavior
-        run: python3 scripts/test_check_bilingual_docs.py
+        run: |
+          python3 scripts/test_check_bilingual_docs.py
+          python3 scripts/test_check_bilingual_docs_manifest.py
 
       # Run from scripts so the test's same-directory checker import resolves.
       - name: Self-check Markdown outside-root handling
@@ -50,7 +52,9 @@ jobs:
       # Builds fixture repositories under a temporary ROOT, so it must run
       # before the real gate below and does not read this checkout's index.
       - name: Self-check the pairing and root-departure rules
-        run: python3 -m unittest scripts.governance.evidence.test_gate_normative_roots
+        run: |
+          python3 -m unittest scripts.governance.evidence.test_gate_normative_roots
+          python3 -m unittest scripts.governance.evidence.test_gate_normative_roots_catchup
 
       - name: "Test and check #1196 owner-namespace references"
         shell: bash
