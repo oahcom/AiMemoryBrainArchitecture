@@ -68,7 +68,8 @@
         "authorization",
         "security",
         "retention",
-        "legal_hold"
+        "legal_hold",
+        "auth"
       ]
     },
     "E": {
@@ -135,7 +136,8 @@
         "authorization",
         "security",
         "retention",
-        "legal_hold"
+        "legal_hold",
+        "auth"
       ]
     }
   }

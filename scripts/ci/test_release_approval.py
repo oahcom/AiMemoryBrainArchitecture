@@ -1367,5 +1367,46 @@ class ReleaseApprovalSchemaContractTests(unittest.TestCase):
         self.assertTrue(accepted.approved)
         self.assertEqual(accepted.missing_owners, ())
 
+    def test_auth_bilateral_keyword_triggers_owner_d_and_i_with_boundary_matching(self) -> None:
+        config = ra.load_release_owners()
+        auth_changed = [
+            "crates/memory-runtime/src/auth_guard.py",
+            "crates/memory-runtime/src/auth-policy.rs",
+        ]
+        module_owners, chief = ra.resolve_impacted_owners(auth_changed, config)
+        self.assertEqual(chief, "A")
+        self.assertEqual(module_owners, ["D", "F", "I"])
+
+        # Auth-only path without Owner D approval must fail closed
+        missing_d = [
+            ra.OwnerApproval("F", SHA, "sess-f-auth", "APPROVE", (), "Verified runtime auth guard enforcement."),
+            ra.OwnerApproval("I", SHA, "sess-i-auth", "APPROVE", (), "Verified security auth policy boundary."),
+            ra.OwnerApproval("A", SHA, "sess-a-auth", "APPROVE", (), "Verified integration contract alignment."),
+        ]
+        rejected = ra.verify_all_owner_approvals(module_owners, chief, missing_d, expected_sha=SHA)
+        self.assertFalse(rejected.approved)
+        self.assertEqual(rejected.missing_owners, ("D",))
+
+        accepted = ra.verify_all_owner_approvals(
+            module_owners,
+            chief,
+            missing_d + [
+                ra.OwnerApproval("D", SHA, "sess-d-auth", "APPROVE", (), "Verified storage auth boundary semantics."),
+            ],
+            expected_sha=SHA,
+        )
+        self.assertTrue(accepted.approved)
+        self.assertEqual(accepted.missing_owners, ())
+
+        # Substring lookalikes (authentic/author/authority) must NOT trigger bilateral D/I
+        non_auth_changed = [
+            "crates/memory-runtime/src/authentic_notes.rs",
+            "crates/memory-runtime/src/author_profile.rs",
+            "crates/memory-runtime/src/authority_view.rs",
+        ]
+        non_auth_owners, non_auth_chief = ra.resolve_impacted_owners(non_auth_changed, config)
+        self.assertEqual(non_auth_chief, "A")
+        self.assertEqual(non_auth_owners, ["F"])
+
 if __name__ == "__main__":
     unittest.main()

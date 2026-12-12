@@ -355,7 +355,10 @@ def resolve_impacted_owners(
             if any(norm.startswith(p) for p in prefixes):
                 impacted.add(oid)
             keywords = spec.get("bilateral_path_keywords") or []
-            if any(kw.lower() in lower for kw in keywords):
+            if any(
+                re.search(rf"(?:^|[^a-z0-9]){re.escape(kw.lower())}(?:$|[^a-z0-9])", lower)
+                for kw in keywords
+            ):
                 impacted.add(oid)
 
     return sorted(impacted), chief

@@ -451,5 +451,35 @@ class LifecycleTestSuite(unittest.TestCase):
             with self.assertRaisesRegex(lc.GitHubAPIError, "malformed commit sha"):
                 lc.GitHubIssueClient(REPO, token="tok").list_commits_between(b, m, max_pages=5)
 
+    def test_sync_push_fails_closed_when_compare_over_returns_commits(self):
+        base_sha = "0" * 39 + "1"
+        c1 = "1" * 40
+        c2 = "2" * 40
+        c3 = "3" * 40
+        payload = {
+            "ref": "refs/heads/release/2026-12-12",
+            "before": base_sha,
+            "after": c3,
+            "forced": False,
+            "commits": [{"id": c3}],
+            "head_commit": {"id": c3},
+        }
+        pc = FakeIssueClient()
+        pc.compare_response = {
+            "status": "ahead",
+            "total_commits": 2,
+            "commits": [{"sha": c1}, {"sha": c2}, {"sha": c3}],
+        }
+        with mock.patch.object(pc, "pulls_for_commit", wraps=pc.pulls_for_commit) as spy_pulls:
+            with self.assertRaisesRegex(lc.ValidationError, "exceeding total_commits=2"):
+                lc._sync_push(pc, payload, "release/2026-12-12", "test")
+            rc = run_main(
+                payload,
+                {"GITHUB_EVENT_NAME": "push", "GITHUB_TOKEN": "t", "GITHUB_REPOSITORY": REPO},
+                pc,
+            )
+            self.assertEqual(rc, 1)
+            spy_pulls.assert_not_called()
+
 if __name__ == "__main__":
     unittest.main()

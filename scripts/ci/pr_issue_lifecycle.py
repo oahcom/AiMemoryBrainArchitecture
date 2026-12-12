@@ -366,6 +366,10 @@ def _sync_push(client: GitHubIssueClient, payload: Mapping[str, object], branch:
         raw_ids = [str(item.get("sha") or item.get("id") or "") for item in compared.get("commits") or []]
         shas = list(dict.fromkeys(c.lower() for c in raw_ids if SHA_RE.fullmatch(c)))
         total_commits = int(compared.get("total_commits", len(shas)))
+        if len(shas) > total_commits:
+            raise ValidationError(
+                f"GitHub Compare API returned {len(shas)} commits for {before}...{after}, exceeding total_commits={total_commits}"
+            )
         if total_commits > len(shas):
             if status == "ahead":
                 shas = client.list_commits_between(before, after, expected_count=total_commits)
