@@ -38,7 +38,7 @@ document_metadata:
     zh-CN: null
 ---
 - 源规范：[`09-security-governance/local-hardware-witness-keychain-attestation-and-offline-lease-contract.md`](../../../09-security-governance/local-hardware-witness-keychain-attestation-and-offline-lease-contract.md)
-- 源版本：133d042519870b7258626f3a0deefcc45bdb9ae2
+- 源版本：5dc0df9f4c958f29cc398fc046de2848cd0f8f8d
 
 # 端侧本地硬件防回滚见证、OS Keychain 分级与离线同步租约契约（`SEC19-02`）
 
@@ -57,7 +57,7 @@ document_metadata:
   4. `TIER_4_UNTRUSTED_SOFTWARE`（严禁承载高敏遗忘证明，离线租约硬上限 = `0` ms）
 - **`attestation_evidence`**：`firmware_version_hash`、`pcr_or_boot_state_digest`（防范 `CVE-2025-59321` 类无 PCR 绑定解封）。
 - **`monotonic_anchor`**：`nv_counter_index_handle`、`tpm_clock_info: {hw_clock_ms, reset_count, restart_count, clock_safe_flag}`。
-- **`nv_wear_protection_policy`**：`min_increment_interval_ms: 60000 [TO_VALIDATE]`、`max_increments_per_24h: 256 [TO_VALIDATE]`，仅允许 ForgetFence/Lease 纪元变更触发；四级离线租约硬上限与 `6981b9e68` 对齐（`TIER_1_HW_MONOTONIC_NV <= 86_400_000` ms / `24h`、`TIER_2_HW_KEY_ATTESTED_NO_NV <= 3_600_000` ms / `1h`、`TIER_3_OS_KEYCHAIN_ONLY = 0` ms、`TIER_4_UNTRUSTED_SOFTWARE = 0` ms；Tier 1–2 强制 `0 < max_offline_witness_sync_lease_ms <= policy_upper_bound_ms(tier)`，Tier 3–4 强制 `max_offline_witness_sync_lease_ms == 0`，后续任何上限调整均须经 `#3582` 下 Owner I 版本化策略批准）。
+- **`nv_wear_protection_policy`**：`min_increment_interval_ms: 60000 [TO_VALIDATE]`、`max_increments_per_24h: 256 [TO_VALIDATE]`，仅允许 ForgetFence/Lease 纪元变更触发；四级离线租约上限与 `#3970` / `#3582`（`I-22`）对齐（`TIER_1_HW_MONOTONIC_NV = [TO_VALIDATE]`（暂定上限待 `#3582` 下 Owner I 校准）、`TIER_2_HW_KEY_ATTESTED_NO_NV = [TO_VALIDATE]`（经 `#3582` 下 Owner I 校准批准后严格短于 Tier 1）、`TIER_3_OS_KEYCHAIN_ONLY = 0` ms、`TIER_4_UNTRUSTED_SOFTWARE = 0` ms；在 `#3582` 完成 Owner I 版本化校准批准前，任何未校准的 Tier 1–2 数值上限均不具规范性效力；校准后 Tier 1–2 强制 `0 < max_offline_witness_sync_lease_ms <= policy_upper_bound_ms(tier)`，Tier 3–4 强制 `max_offline_witness_sync_lease_ms == 0`，缺失/未校准 `[TO_VALIDATE]`/越界上限一律 fail closed）。
 
 ## 2. `OfflineWitnessSyncLeaseV1`
 
