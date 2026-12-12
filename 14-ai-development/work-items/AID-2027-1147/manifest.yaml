@@ -6,7 +6,7 @@ risk_rationale: 'Pure-architecture documentation remediation for #1867 (U-03-10 
 status: IN_PROGRESS
 id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
-accountable_owner: 'Owner C (10-storage-consistency)'
+accountable_owner: 'Owner D (Storage & Consistency)'
 acceptance_authority: 'aimba-release-train (release/2026-12-12)'
 attribution: 'Governance work-item registration AID-2027-1147 for PR #4028 (Refs #1867) targeting release/2026-12-12.'
 date: '2026-12-12'
