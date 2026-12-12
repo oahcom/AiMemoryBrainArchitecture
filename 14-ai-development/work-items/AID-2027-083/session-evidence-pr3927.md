@@ -51,7 +51,7 @@ document_metadata:
 ## Session role / use case
 
 - Role: `implementation_authoring`
-- Scope: Continuation and dual-record provenance alignment for PR `#3927` (`chore/issue-2025-retire-in-tree-ledger-bootstrap-v2`), rebuilding PR `#3212` onto `release/2026-12-12` (`c72d25639571977d978ce85e9683b10e2ee5b4bd`) to implement Owner Option B for Issue `#2025` (solidifying `origin/work-item-claims`, retiring the in-tree ledger bootstrap path via `scripts/ci/in_tree_ledger_guard.py`, and publishing the bilingual cutover policy).
+- Scope: Continuation and dual-record provenance alignment for PR `#3927` (`chore/issue-2025-retire-in-tree-ledger-bootstrap-v2`), rebuilding PR `#3212` onto `release/2026-12-13` (`c72d25639571977d978ce85e9683b10e2ee5b4bd`) to implement Owner Option B for Issue `#2025` (solidifying `origin/work-item-claims`, retiring the in-tree ledger bootstrap path via `scripts/ci/in_tree_ledger_guard.py`, and publishing the bilingual cutover policy).
 - Note on Issue `#2025` declaration: Issue `#2025` declares `AI-assisted work: NO`; therefore `session_evidence[1].issue_refs` is intentionally `[]` in `manifest.yaml` in compliance with `scripts/governance/session_evidence/validate.py`.
 
 ## Session identity
@@ -67,7 +67,7 @@ implementing_ai_session: 5a1ff51a-d529-4d30-849e-e91940472dd2
 - Pull Request: `#3927` (rebuilt continuation of historical PR `#3212`)
 - Branch: `chore/issue-2025-retire-in-tree-ledger-bootstrap-v2`
 - Related Issue: `#2025` (Issue AI-assisted work: `NO`)
-- Target base branch: `release/2026-12-12` (base SHA: `c72d25639571977d978ce85e9683b10e2ee5b4bd`)
+- Target base branch: `release/2026-12-13` (base SHA: `c72d25639571977d978ce85e9683b10e2ee5b4bd`)
 - Pre-alignment branch HEAD: `45986da3f98ff7f77755f44a1bc1c0a2abeb9923`
 
 ## Actual AI input
