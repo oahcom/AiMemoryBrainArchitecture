@@ -67,7 +67,7 @@ The task prompt snapshot is archived in `14-ai-development/work-items/AID-2027-1
 
 ## AI-visible output
 
-- Delivered 21 governance/script/test paths on `feat/issue-3327-pg1-05-gov-ssot-schema-v4` from `origin/release/2026-12-12` (`6981b9e68e08f44008cd4b823d2a2f4e0d14cde4`):
+- Delivered 22 governance/script/test paths on `feat/issue-3327-pg1-05-gov-ssot-schema-v4` from `origin/release/2026-12-12` (`6981b9e68e08f44008cd4b823d2a2f4e0d14cde4`):
 - `.github/workflows/repository-hygiene.yml`
 - `00-governance/architecture-document-management-policy.md`
 - `00-governance/architecture-document-metadata.schema.yaml`
@@ -84,6 +84,7 @@ The task prompt snapshot is archived in `14-ai-development/work-items/AID-2027-1
 - `13-engineering-decisions/v3-freeze-ssot-index.yaml`
 - `scripts/check_document_management.py`
 - `scripts/check_v3_freeze_ssot.py`
+- `scripts/ci/check_repository_hygiene.py`
 - `scripts/doc_mgmt_bilingual_v4.py`
 - `scripts/gov_doc_fail_closed.py`
 - `scripts/test_check_document_management.py`
@@ -94,7 +95,7 @@ The task prompt snapshot is archived in `14-ai-development/work-items/AID-2027-1
 
 ## Verification boundary
 
-This Work Item covers the 21 delivered paths and 3 `AID-2027-1083` Work Item files (24 files total).
+This Work Item covers the 22 delivered paths and 3 `AID-2027-1083` Work Item files (25 files total).
 
 ## Acceptance and authority
 
