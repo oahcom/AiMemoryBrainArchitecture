@@ -1,0 +1,1 @@
+Register 1-to-1 Work Item provenance bundle AID-2027-1092 for PR #3996 (fix/track1-fast-track-owner-ack-workflow-hardening targeting release/2026-12-12, Refs #3958) and verify all local governance and hygiene validators pass.

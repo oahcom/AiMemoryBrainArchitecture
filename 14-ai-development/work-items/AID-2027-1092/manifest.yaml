@@ -1,0 +1,98 @@
+work_item_id: AID-2027-1092
+title: 'fix(fast-track): harden fast-track-owner-ack workflow timeout and env-safe pr_number'
+class: CI
+risk: UNASSESSED
+risk_rationale: 'Orthogonal Track 1 workflow-hardening sub-item for PR #3996 (Refs #3958, non-overlapping with AID-2027-1013); zero crates/** changes.'
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: 'User-authorized AI-assisted authoring and provenance registration for PR #3996 (AID-2027-1092, orthogonal Track 1 workflow-hardening sub-item alongside #3958 / AID-2027-1013).'
+date: '2026-12-11'
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: release/2026-12-12
+base_commit_sha: ecd1f4dfc662e389ddfdcc63393f2d8153d3b1ea
+pull_request: 3996
+scope:
+  objective: 'Orthogonal Track 1 workflow-hardening sub-item referencing #3958 alongside AID-2027-1013 (non-overlapping file scope): harden .github/workflows/fast-track-owner-ack.yml with env-safe PR_NUMBER binding, bounded timeout-minutes: 15, and removal of untrusted PR-head checkout/execution (keeping if [ -f "tests/ci/fast_track/test_owner_ack_workflow.py" ]; then on the trusted base workspace without _pr_head_workflow_test, preserving the P1-7 trusted-base validator boundary), plus 7 regression unit tests in tests/ci/fast_track/test_owner_ack_workflow.py for PR #3996.'
+  in_scope:
+    - .github/workflows/fast-track-owner-ack.yml
+    - .github/workflows/fast-track-owner-ack-tests.yml
+    - tests/ci/fast_track/test_owner_ack_workflow.py
+    - 14-ai-development/work-items/AID-2027-1092/manifest.yaml
+    - 14-ai-development/work-items/AID-2027-1092/prompt-v1.md
+    - 14-ai-development/work-items/AID-2027-1092/session-evidence.md
+  out_of_scope:
+    - Modifying crates/** or 14-ai-development/work-items/INDEX.md.
+    - Overlapping or superseding AID-2027-1013 (#3958 primary scope).
+    - Weakening CI gate scripts or assertions.
+  acceptance_criteria:
+    - 'All 40 fast-track unit tests (33 existing fast-track tests + 7 workflow regression tests) and all local governance, reachability, hygiene, schema, prompt-commit-trace, source-revision, and PR body path-claim validators exit 0 for PR #3996 (AID-2027-1092).'
+evidence:
+  record: 14-ai-development/work-items/AID-2027-1092/session-evidence.md
+  prompt: 14-ai-development/work-items/AID-2027-1092/prompt-v1.md
+  session: 14-ai-development/work-items/AID-2027-1092/session-evidence.md
+  implementation: .github/workflows/fast-track-owner-ack.yml
+documentation:
+  - path: .github/workflows/fast-track-owner-ack.yml
+    relationship: code
+    blob_sha: b8b9862f9cca42c3029a2bf327822c3e66235383
+  - path: .github/workflows/fast-track-owner-ack-tests.yml
+    relationship: code
+    blob_sha: 58445b5569c6697a46562c72cdad583ec558f04b
+  - path: tests/ci/fast_track/test_owner_ack_workflow.py
+    relationship: code
+    blob_sha: 07d84dcfa2489475bfa698851915e80923fa2e95
+  - path: 14-ai-development/work-items/AID-2027-1092/manifest.yaml
+    relationship: evidence
+  - path: 14-ai-development/work-items/AID-2027-1092/prompt-v1.md
+    relationship: reference
+  - path: 14-ai-development/work-items/AID-2027-1092/session-evidence.md
+    relationship: evidence
+implementation:
+  status: IMPLEMENTED
+  summary: 'Eliminated shell interpolation of pr_number, added timeout-minutes: 15, removed untrusted PR-head checkout/execution while keeping the trusted-base existence-guarded workflow regression test step (if [ -f "tests/ci/fast_track/test_owner_ack_workflow.py" ]; then, without _pr_head_workflow_test) and preserving the P1-7 trusted-base validator boundary, added 7 workflow regression tests, and registered AID-2027-1092 provenance bundle.'
+  files_changed:
+    - .github/workflows/fast-track-owner-ack.yml
+    - .github/workflows/fast-track-owner-ack-tests.yml
+    - tests/ci/fast_track/test_owner_ack_workflow.py
+  tests:
+    - python3 -m unittest tests.ci.fast_track.test_path_owner_resolver tests.ci.fast_track.test_owner_ack_validator tests.ci.fast_track.test_owner_ack_validator_p1 tests.ci.fast_track.test_owner_ack_workflow -v
+    - python3 scripts/ci/check_test_reachability.py
+    - python3 scripts/ci/check_repository_hygiene.py
+    - python3 scripts/ci/check_work_item_manifest_schema.py
+    - python3 scripts/ci/check_prompt_commit_trace.py
+    - python3 scripts/check_source_revision_pointers.py
+    - python3 scripts/ci/check_pr_body_path_claims.py
+session_evidence:
+  - role: 'Worker session for PR #3996 (AID-2027-1092, orthogonal Track 1 workflow-hardening sub-item referencing #3958 alongside AID-2027-1013). Note: prompt-v1.md integrity (SHA-256/blob) is verified; platform-level implementation session execution ID is NOT_EXPOSED_BY_PLATFORM / NOT_RECORDED.'
+    issue_refs:
+      - '#3958'
+    implementing_ai_session: NOT_EXPOSED_BY_PLATFORM
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-1092/prompt-v1.md
+    executed_prompt_sha256: 8a17acc1050c2eb258acc617883fd44e39d322f6ccf8dcfe0168440983bb537e
+    executed_prompt_bytes: 226
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: 14-ai-development/work-items/AID-2027-1092/session-evidence.md
+prompt_file: 14-ai-development/work-items/AID-2027-1092/prompt-v1.md
+prompt_sha256: 8a17acc1050c2eb258acc617883fd44e39d322f6ccf8dcfe0168440983bb537e
+prompt_bytes: 226
+prompt_file_blob_sha: 02909b879d4b7bd3358a3913fecacdc4db59356d
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_EXPOSED_BY_PLATFORM
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - 14-ai-development/work-items/AID-2027-1092/session-evidence.md
+    - 14-ai-development/work-items/AID-2027-1092/prompt-v1.md
+  blocker_reason: Remote CI completion and Owner acceptance remain pending.
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

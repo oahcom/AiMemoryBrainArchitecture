@@ -33,6 +33,7 @@ jobs:
   validate-fast-track-owner-ack:
     name: Validate Fast-Track Owner ACKs
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     if: >-
       github.event_name != 'issue_comment' ||
       github.event.issue.pull_request != null
@@ -72,11 +73,13 @@ jobs:
           pr_number = pr["number"] if pr else ""
           base_ref = pr["base"]["ref"] if pr else ""
           base_sha = pr["base"]["sha"] if pr else ""
+          head_sha = pr["head"]["sha"] if pr else ""
           is_release = base_ref.startswith("release/")
 
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
               out.write(f"pr_number={pr_number}\n")
               out.write(f"base_sha={base_sha}\n")
+              out.write(f"head_sha={head_sha}\n")
               out.write(f"is_release={'true' if is_release else 'false'}\n")
           EOF
 
@@ -99,6 +102,10 @@ jobs:
             echo "validator_on_base=false" >> "$GITHUB_OUTPUT"
           fi
 
+      - name: Install pinned PyYAML
+        if: steps.base_check.outputs.validator_on_base == 'true'
+        run: python3 -m pip install --quiet --disable-pip-version-check PyYAML==6.0.2
+
       - name: Run Fast-Track unit tests
         if: steps.base_check.outputs.validator_on_base == 'true'
         run: |
@@ -107,44 +114,27 @@ jobs:
             tests.ci.fast_track.test_owner_ack_validator \
             tests.ci.fast_track.test_owner_ack_validator_p1 \
             -v
-
-      # Bootstrap-only path: when the PR base branch does not yet contain the
-      # fast-track validator (i.e. the bootstrap PR introducing it), check out
-      # the PR head into an isolated directory solely to execute unit tests.
-      # Live Owner ACK evaluation remains disabled (P1-7 fail-closed) until the
-      # validator is merged onto the trusted base branch.
-      - name: Check out PR head for bootstrap unit tests only
-        if: steps.base_check.outputs.validator_on_base != 'true'
-        uses: actions/checkout@v4
-        with:
-          ref: ${{ github.sha }}
-          path: _bootstrap_head
-          persist-credentials: false
-
-      - name: Run Fast-Track unit tests (bootstrap PR head)
-        if: steps.base_check.outputs.validator_on_base != 'true'
-        working-directory: _bootstrap_head
-        run: |
-          python3 -m unittest \
-            tests.ci.fast_track.test_path_owner_resolver \
-            tests.ci.fast_track.test_owner_ack_validator \
-            tests.ci.fast_track.test_owner_ack_validator_p1 \
-            -v
+          if [ -f "tests/ci/fast_track/test_owner_ack_workflow.py" ]; then
+            python3 -m unittest \
+              tests.ci.fast_track.test_owner_ack_workflow \
+              -v
+          fi
 
       - name: Skip live Owner ACK evaluation during bootstrap (P1-7)
         if: steps.base_check.outputs.validator_on_base != 'true'
         run: |
-          echo "Bootstrap mode: scripts/ci/fast_track/owner_ack_validator.py is not yet on base commit; unit tests passed on PR head while live Owner ACK verdict remains disabled per P1-7."
+          echo "Bootstrap mode: scripts/ci/fast_track/owner_ack_validator.py is not yet on trusted base commit; untrusted PR head is never checked out or executed in this privileged workflow and live Owner ACK verdict remains disabled per P1-7."
 
       - name: Run Owner ACK validator and update idempotent PR status comment
         if: steps.base_check.outputs.validator_on_base == 'true' && steps.pr_meta.outputs.is_release == 'true' && steps.pr_meta.outputs.pr_number != ''
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_REPOSITORY: ${{ github.repository }}
+          PR_NUMBER: ${{ steps.pr_meta.outputs.pr_number }}
         run: |
           python3 -m scripts.ci.fast_track.owner_ack_validator \
             --repo "${GITHUB_REPOSITORY}" \
-            --pr-number "${{ steps.pr_meta.outputs.pr_number }}" \
+            --pr-number "${PR_NUMBER}" \
             --output-json fast_track_ack_verdict.v1.json \
             --output-markdown fast_track_ack_status.md \
             --post-comment
