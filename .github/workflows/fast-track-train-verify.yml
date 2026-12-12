@@ -4,15 +4,36 @@ on:
   pull_request:
     branches:
       - main
+      - 'release/*'
 
 permissions:
   contents: read
   pull-requests: read
 
 jobs:
+  fast-track-unit-tests:
+    name: Fast-Track Unit Tests (PR Head)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout PR head
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Run fast-track unit tests
+        run: |
+          python3 -S -m unittest discover -s tests/ci/fast_track -p "test_*.py" -v
+
   verify-release-train:
     name: Verify Release Train Commits & Emit Exemption Manifest
-    if: startsWith(github.head_ref, 'release/')
+    if: github.base_ref == 'main' && startsWith(github.head_ref, 'release/')
     runs-on: ubuntu-latest
     outputs:
       requires_strict_owner_review: ${{ steps.train_gate.outputs.requires_strict_owner_review || steps.train_gate_bootstrap.outputs.requires_strict_owner_review }}

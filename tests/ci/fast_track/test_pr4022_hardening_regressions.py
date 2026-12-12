@@ -96,8 +96,15 @@ class TestPR4022HardeningRegressions(unittest.TestCase):
             REPO_ROOT / ".github" / "workflows" / "fast-track-train-verify.yml"
         ).read_text(encoding="utf-8")
         self.assertNotIn("_bootstrap_head", wf_text)
-        self.assertEqual(wf_text.count("uses: actions/checkout@"), 1)
-        self.assertIn("ref: ${{ github.event.pull_request.base.sha || github.base_ref }}", wf_text)
+        self.assertIn("- 'release/*'", wf_text)
+        self.assertIn("  verify-release-train:", wf_text)
+        unit_block, verify_block = wf_text.split("  verify-release-train:", 1)
+        self.assertIn("  fast-track-unit-tests:", unit_block)
+        self.assertNotIn("secrets.", unit_block)
+        self.assertIn("persist-credentials: false", unit_block)
+        self.assertEqual(verify_block.count("uses: actions/checkout@"), 1)
+        self.assertIn("ref: ${{ github.event.pull_request.base.sha || github.base_ref }}", verify_block)
+        self.assertIn("github.base_ref == 'main' && startsWith(github.head_ref, 'release/')", verify_block)
 
     def test_p1_1_ack_run_id_emitted_and_verified_in_automerge_workflow(self) -> None:
         verdict = owner_ack_validator.validate_owner_acks(
