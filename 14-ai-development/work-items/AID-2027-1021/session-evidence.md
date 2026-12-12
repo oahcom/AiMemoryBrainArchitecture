@@ -56,7 +56,8 @@ AI-assisted pure-architecture contract convergence for Issue `#3119` on `release
 
 ## Session identity
 
-implementing_ai_session: NOT_AVAILABLE
+implementing_ai_session: NOT_EXPOSED_BY_PLATFORM (platform conversation ref: c_e3969aff72f23476; not UUID/conv_32+/ses_26)
+session_reference_status: NOT_RECORDED
 
 ## Prompt provenance
 
@@ -84,4 +85,5 @@ implementing_ai_session: NOT_AVAILABLE
 
 ## Final disposition
 
+- Effective timestamp: 2026-12-12T03:42:00Z
 - Submitted via PR `#3953` (`docs/issue-3119-idempotency-ssot-closure` -> `release/2026-12-12`) for CI verification and independent cold-start review.
