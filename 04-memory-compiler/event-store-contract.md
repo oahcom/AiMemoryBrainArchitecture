@@ -127,6 +127,12 @@ If the process crashes, restarts, or loses the client transport after `DURABLY_A
 2. **Zero Visibility on Uncommitted/Aborted Appends:** Any rolled-back, conflicted (`IDEMPOTENCY_CONFLICT`), expired (`IDEMPOTENCY_WINDOW_EXPIRED`), tombstoned (`FORGOTTEN_TOMBSTONE`), or failed (`APPEND_FAILED`) submission **MUST NOT** advance `commit_watermark` and **MUST NOT** become visible to `05-memory-runtime` readers.
 3. **Read-Your-Writes Handoff:** `AcceptedReceipt.commit_watermark` serves as the durable lower bound for downstream `05-memory-runtime` visibility checks; readers **MUST** observe only events with `event.commit_watermark <= published_commit_watermark`.
 
+### 5.1 Cross-Module Handoff & Invariant Binding
+
+- **Storage Serialization (`#3118`):** Atomic `DEDUP_CHECKED -> DURABLY_APPENDED` linearization, gap-free `commit_watermark` allocation, and `ALREADY_COMMITTED` crash-reentry detection are bound to the single `BEGIN IMMEDIATE` transaction contract in `10-storage-consistency`.
+- **Receipt & Idempotency Namespace (`#3119`):** `AcceptedReceipt` fields and `CANDIDATE_ENCODING_V1` cross-domain identity alignment follow [accepted-receipt-and-idempotency-contract.md](./accepted-receipt-and-idempotency-contract.md).
+- **Runtime Visibility (`05-memory-runtime`):** Downstream read-your-writes visibility and fence-aware cache convergence consume `published_commit_watermark` per [fence-aware-retrieval-and-cache-convergence-contract.md](../05-memory-runtime/fence-aware-retrieval-and-cache-convergence-contract.md) (invariants `I-05`, `I-14`).
+
 ## 6. Deduplication Retention Lower-Bound Specification
 
 The Event Store **MUST** maintain an explicit, persisted two-coordinate `dedup_retention_lower_bound = (commit_watermark_floor, origin_timestamp_utc_floor)`. The coordinates are independent and are compared only with their respective floors; cross-dimension comparisons are undefined:
@@ -137,7 +143,7 @@ The Event Store **MUST** maintain an explicit, persisted two-coordinate `dedup_r
 
 ## 7. Negative Fail-Closed Conformance Vectors
 
-All Phase 1 Event Store implementations **MUST** pass the following 6 falsifiable negative/recovery vectors using exact `SCREAMING_SNAKE_CASE` error codes:
+All Phase 1 Event Store implementations **MUST** pass the following 7 falsifiable negative/recovery vectors using exact `SCREAMING_SNAKE_CASE` error codes:
 
 | Vector ID | Scenario & Input | Expected State / Error Code | Mandatory Invariant |
 | --- | --- | --- | --- |
@@ -147,6 +153,7 @@ All Phase 1 Event Store implementations **MUST** pass the following 6 falsifiabl
 | `ES-NEG-04` | Concurrent write admission held beyond the configured contention budget (`STORAGE_BUSY_RETRYABLE`) | `APPEND_FAILED` / `STORAGE_BUSY_RETRYABLE` | Atomic rollback; zero receipt; `commit_watermark` unchanged; safe to retry with same key |
 | `ES-REC-05` | Crash injected after `DURABLY_APPENDED` commit and before `RECEIPT_ISSUED` transmission; caller retries same key + digest | `ALREADY_COMMITTED` -> `DUPLICATE_REPLAYED` -> `RECEIPT_ISSUED` | Reconstructed `AcceptedReceipt` matches original `event_id`, `receipt_id`, `accepted_at`, `commit_watermark`; zero duplicate outbox row |
 | `ES-NEG-06` | Post-pruning submission reusing pruned `(producer_actor_ref, caller_idempotency_key)` + same `payload_digest` with fresh `origin_timestamp_utc` and new `event_id` | `IDEMPOTENCY_WINDOW_EXPIRED` | Durable pruned-key tombstone rejects fresh-attestation replay fail-closed; zero re-append; `commit_watermark` unchanged |
+| `ES-NEG-07` | Ingress submission missing gateway-attested `origin_timestamp_utc` or failing cryptographic tuple attestation | `ATTESTATION_INVALID` | Fail-closed rejection prior to `DEDUP_CHECKED`; zero DB mutation; zero `commit_watermark` advance; zero receipt |
 
 ## 8. Non-Goals and Architecture Boundaries
 

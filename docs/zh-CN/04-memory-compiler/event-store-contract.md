@@ -125,6 +125,12 @@ Event Store 是 `04-memory-compiler` 中 Source Event 的持久化入口 custody
 2. **未提交/中止写入零可见**：任何回滚、冲突（`IDEMPOTENCY_CONFLICT`）、超窗（`IDEMPOTENCY_WINDOW_EXPIRED`）、墓碑拦截（`FORGOTTEN_TOMBSTONE`）或失败（`APPEND_FAILED`）提交均**不得**推进 `commit_watermark`，且**不得**对 `05-memory-runtime` 读路径可见。
 3. **Read-Your-Writes 移交边界**：`AcceptedReceipt.commit_watermark` 作为下游 `05-memory-runtime` 可见性下界；读路径**必须**仅暴露 `event.commit_watermark <= published_commit_watermark` 的事件。
 
+### 5.1 跨模块移交与不变量绑定
+
+- **存储序列化（`#3118`）**：`DEDUP_CHECKED -> DURABLY_APPENDED` 原子线性化、无空洞 `commit_watermark` 分配与 `ALREADY_COMMITTED` 崩溃重入检测绑定至 `10-storage-consistency` 的单 `BEGIN IMMEDIATE` 事务契约。
+- **回执与幂等命名空间（`#3119`）**：`AcceptedReceipt` 字段与 `CANDIDATE_ENCODING_V1` 跨域身份对齐遵循 [accepted-receipt-and-idempotency-contract.md](./accepted-receipt-and-idempotency-contract.md)。
+- **运行时可见性（`05-memory-runtime`）**：下游 Read-Your-Writes 可见性与 Fence-Aware 缓存收敛依据 [fence-aware-retrieval-and-cache-convergence-contract.md](../05-memory-runtime/fence-aware-retrieval-and-cache-convergence-contract.md) 消费 `published_commit_watermark`（绑定不变量 `I-05`、`I-14`）。
+
 ## 6. 去重保留下界（`dedup_retention_lower_bound`）规范
 
 Event Store **必须**维护显式持久化的双坐标 `dedup_retention_lower_bound = (commit_watermark_floor, origin_timestamp_utc_floor)`。两个坐标彼此独立，只能分别与各自下界比较；不定义跨维度比较：
@@ -135,7 +141,7 @@ Event Store **必须**维护显式持久化的双坐标 `dedup_retention_lower_b
 
 ## 7. 负向 Fail-Closed 一致性测试向量
 
-所有 Phase 1 Event Store 实现**必须**通过以下 6 组可证伪负向/恢复测试向量，并绑定精确 `SCREAMING_SNAKE_CASE` 错误码：
+所有 Phase 1 Event Store 实现**必须**通过以下 7 组可证伪负向/恢复测试向量，并绑定精确 `SCREAMING_SNAKE_CASE` 错误码：
 
 | 向量编号 | 场景与输入 | 预期状态 / 错误码 | 强制不变量 |
 | --- | --- | --- | --- |
@@ -145,6 +151,7 @@ Event Store **必须**维护显式持久化的双坐标 `dedup_retention_lower_b
 | `ES-NEG-04` | 并发写入准入等待超过配置争用预算（`STORAGE_BUSY_RETRYABLE`） | `APPEND_FAILED` / `STORAGE_BUSY_RETRYABLE` | 原子回滚；零 Receipt；`commit_watermark` 不变；可使用同一键安全重试 |
 | `ES-REC-05` | 在 `DURABLY_APPENDED` 提交后、`RECEIPT_ISSUED` 返回前注入崩溃；调用方以同键同摘要重试 | `ALREADY_COMMITTED` -> `DUPLICATE_REPLAYED` -> `RECEIPT_ISSUED` | 重建的 `AcceptedReceipt` 与原 `event_id`、`receipt_id`、`accepted_at`、`commit_watermark` 完全一致；零重复 Outbox 行 |
 | `ES-NEG-06` | 去重行清理后复用已清理 `(producer_actor_ref, caller_idempotency_key)` + 同 `payload_digest`，但携带新 `origin_timestamp_utc` 与新 `event_id` 提交 | `IDEMPOTENCY_WINDOW_EXPIRED` | 持久化已清理键墓碑以 Fail-Closed 拒绝新证明重放；零重新追加；`commit_watermark` 不变 |
+| `ES-NEG-07` | 入口提交缺失网关证明的 `origin_timestamp_utc` 或逻辑提交元组密码学证明校验失败 | `ATTESTATION_INVALID` | 在进入 `DEDUP_CHECKED` 前 Fail-Closed 拒绝；零数据库变更；`commit_watermark` 不推进；零 Receipt |
 
 ## 8. 非目标与架构边界
 
