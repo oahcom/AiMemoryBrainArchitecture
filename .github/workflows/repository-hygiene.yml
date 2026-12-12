@@ -321,6 +321,7 @@ jobs:
           # Candidate verification uses the same read-only exact-set baseline.
           python3 scripts/ci/check_manifest_base_pointers.py \
             --commit "$GITHUB_SHA" \
+            --base-commit "$BASE_SHA" \
             --baseline scripts/ci/baselines/manifest-base-pointers.txt
           candidate_status=$?
 
@@ -374,7 +375,7 @@ jobs:
             --baseline-id manifest-base-pointers \
             --baseline scripts/ci/baselines/manifest-base-pointers.txt \
             --format schema \
-            --command "python3 scripts/ci/check_manifest_base_pointers.py --commit \"$CANDIDATE_SHA\" | sed -n '/^INVALID /p; /^POLICY /p; /^INCOMPLETE /p'"
+            --command "python3 scripts/ci/check_manifest_base_pointers.py --commit \"$CANDIDATE_SHA\" --base-commit \"$BASELINE_REF\" | sed -n '/^INVALID /p; /^POLICY /p; /^INCOMPLETE /p'"
 
       - name: Self-check manifest blob pin verification
         run: |
