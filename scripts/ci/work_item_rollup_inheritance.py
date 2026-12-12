@@ -315,20 +315,25 @@ def fetch_open_pr_work_items(
             raise incomplete_cls("open pull request list response is not an array")
         for item in payload:
             if not isinstance(item, dict):
-                continue
-            num = item.get("number")
-            if isinstance(num, int) and not isinstance(num, bool):
-                base_obj = item.get("base")
-                head_obj = item.get("head")
-                base_sha = base_obj.get("sha") if isinstance(base_obj, dict) else None
-                head_sha = head_obj.get("sha") if isinstance(head_obj, dict) else None
-                open_prs.append(
-                    (
-                        num,
-                        base_sha if isinstance(base_sha, str) and base_sha else None,
-                        head_sha if isinstance(head_sha, str) and head_sha else None,
-                    )
+                raise incomplete_cls(
+                    "open pull request list contains a non-object entry"
                 )
+            num = item.get("number")
+            if not isinstance(num, int) or isinstance(num, bool) or num <= 0:
+                raise incomplete_cls(
+                    f"open pull request entry has invalid number: {num!r}"
+                )
+            base_obj = item.get("base")
+            head_obj = item.get("head")
+            base_sha = base_obj.get("sha") if isinstance(base_obj, dict) else None
+            head_sha = head_obj.get("sha") if isinstance(head_obj, dict) else None
+            open_prs.append(
+                (
+                    num,
+                    base_sha if isinstance(base_sha, str) and base_sha else None,
+                    head_sha if isinstance(head_sha, str) and head_sha else None,
+                )
+            )
         if len(payload) < 100:
             break
         page += 1
@@ -349,12 +354,20 @@ def fetch_open_pr_work_items(
                 )
             for entry in files:
                 if not isinstance(entry, dict):
-                    continue
+                    raise incomplete_cls(
+                        f"pull request #{pr_num} files response contains a non-object entry"
+                    )
                 status = entry.get("status")
-                if status not in ("added", "renamed", "copied", "modified"):
-                    continue
+                if not isinstance(status, str) or not status:
+                    raise incomplete_cls(
+                        f"pull request #{pr_num} file entry has invalid status: {status!r}"
+                    )
                 filename = entry.get("filename")
-                if not isinstance(filename, str):
+                if not isinstance(filename, str) or not filename:
+                    raise incomplete_cls(
+                        f"pull request #{pr_num} file entry has invalid filename: {filename!r}"
+                    )
+                if status not in ("added", "renamed", "copied", "modified"):
                     continue
                 match = WORK_ITEM_MANIFEST_RE.match(filename)
                 if not match:

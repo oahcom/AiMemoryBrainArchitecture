@@ -449,6 +449,63 @@ class FetchOpenPrWorkItemsTests(unittest.TestCase):
                 token_fn=lambda: "test-token",
             )
 
+    def test_fetch_open_pr_work_items_fails_closed_on_malformed_pr_entries(self) -> None:
+        import work_item_rollup_inheritance as rollup
+
+        for bad_item, pattern in [
+            ("not-a-dict", "non-object entry"),
+            ({"number": "3999"}, "invalid number"),
+            ({"number": True}, "invalid number"),
+            ({"number": 0}, "invalid number"),
+        ]:
+            with self.subTest(bad_item=bad_item):
+                with unittest.mock.patch.object(
+                    rollup,
+                    "github_api_json",
+                    return_value=[bad_item],
+                ):
+                    with self.assertRaisesRegex(RuntimeError, pattern):
+                        rollup.fetch_open_pr_work_items(
+                            REPO,
+                            incomplete_cls=RuntimeError,
+                            cache={},
+                        )
+
+    def test_fetch_open_pr_work_items_fails_closed_on_malformed_file_entries(self) -> None:
+        import work_item_rollup_inheritance as rollup
+
+        for bad_entry, pattern in [
+            ("not-a-dict", "non-object entry"),
+            ({"filename": "README.md", "status": None}, "invalid status"),
+            ({"filename": None, "status": "added"}, "invalid filename"),
+            ({"filename": "", "status": "added"}, "invalid filename"),
+        ]:
+            with self.subTest(bad_entry=bad_entry):
+                def fake_api(path: str, *, incomplete_cls=RuntimeError):
+                    if "/pulls?" in path:
+                        return [
+                            {
+                                "number": 4001,
+                                "base": {"sha": "a" * 40},
+                                "head": {"sha": "b" * 40},
+                            }
+                        ]
+                    if "/pulls/4001/files?" in path:
+                        return [bad_entry]
+                    raise AssertionError(f"unexpected path: {path}")
+
+                with unittest.mock.patch.object(
+                    rollup,
+                    "github_api_json",
+                    side_effect=fake_api,
+                ):
+                    with self.assertRaisesRegex(RuntimeError, pattern):
+                        rollup.fetch_open_pr_work_items(
+                            REPO,
+                            incomplete_cls=RuntimeError,
+                            cache={},
+                        )
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
