@@ -5,7 +5,7 @@ risk: R1
 risk_rationale: >-
   Pure-architecture documentation and CI conflict-matrix validation closure for Issue #3229 targeting release/2026-12-13. Tags §4.2 Leases and §4 Decision cache entries as CANDIDATE (Phase 2) across root/en/zh-CN mirrors, updates 09-security-governance README and ruling §6 sync note, and adds scripts/ci/test_phase1_stateless_auth_conflict_matrix.py. Zero changes to crates/**, benchmarks/**, *.rs, or Cargo.*.
 status: IN_PROGRESS
-id_status: UNCLAIMED
+id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: NOT_ASSIGNED
 acceptance_authority: NOT_ASSIGNED
@@ -13,7 +13,7 @@ attribution: >-
   Pure-architecture closure and AID-2027-1242 session evidence registration for Issue #3229 targeting release/2026-12-13.
 date: "2026-12-13"
 repository: oahcom/AiMemoryBrainArchitecture
-pull_request: null
+pull_request: 4084
 base_branch: release/2026-12-13
 base_commit_sha: "858b0ca823d97bb715ff71c214cf31b658b41359"
 
