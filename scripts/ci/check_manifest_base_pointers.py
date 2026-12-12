@@ -28,6 +28,7 @@ import subprocess
 import sys
 from dataclasses import dataclass
 from pathlib import Path
+from types import MappingProxyType
 from typing import Any
 from urllib.parse import urlsplit
 
@@ -76,6 +77,58 @@ EXCLUDED_TOP_LEVEL_SUBTREES = {"review"}
 EXCLUDED_SUFFIXES = ("_note", "_source")
 
 BASELINE_PREFIXES = ("INVALID ", "POLICY ", "INCOMPLETE ")
+
+# Closed, provenance-preserving exemption for the 4 pre-squash release/2026-12-11
+# base commits orphaned from main's ancestry when PR #3884 squash-merged
+# release/2026-12-11 into main (Refs #3931). Historical manifests remain immutable;
+# each entry is pinned to exact (manifest_rel_path, base_branch, base_commit_sha)
+# so full, single-branch, and shallow checkouts of main/release-staging pass
+# without weakening ancestry enforcement for any other work item, branch, or SHA.
+_HISTORICAL_SQUASHED_RELEASE_BASE_COMMITS: MappingProxyType[
+    tuple[str, str, str], str
+] = MappingProxyType(
+    {
+        (
+            "14-ai-development/work-items/AID-2027-580/manifest.yaml",
+            "release/2026-12-11",
+            "4f7e20eb902256a2f4cf8e7c13f374b909daa3ff",
+        ): "PR #3884 squash-merged release/2026-12-11 into main (PR #3549)",
+        (
+            "14-ai-development/work-items/AID-2027-866/manifest.yaml",
+            "release/2026-12-11",
+            "1f8951c616543f016acb9291eaf81462b4ef7876",
+        ): "PR #3884 squash-merged release/2026-12-11 into main (PR #3834)",
+        (
+            "14-ai-development/work-items/AID-2027-922/manifest.yaml",
+            "release/2026-12-11",
+            "88ec0983d2d39b085fe346dda07566c610d26a84",
+        ): "PR #3884 squash-merged release/2026-12-11 into main (PR #3863)",
+        (
+            "14-ai-development/work-items/AID-2027-927/manifest.yaml",
+            "release/2026-12-11",
+            "3fe59d5f1497615d27bf487f44c187a13d528e49",
+        ): "PR #3884 squash-merged release/2026-12-11 into main (PR #3867)",
+    }
+)
+
+
+def is_exempt_historical_squashed_release_base(
+    manifest: str,
+    pointer: str,
+    field: str,
+    base_branch: str | None,
+    sha: str,
+) -> bool:
+    """Return True only for exact pinned pre-squash release/2026-12-11 pointers."""
+    if pointer != "/base_commit_sha" or field != "base_commit_sha":
+        return False
+    if not isinstance(base_branch, str) or not base_branch.strip():
+        return False
+    return (
+        manifest,
+        base_branch.strip(),
+        sha,
+    ) in _HISTORICAL_SQUASHED_RELEASE_BASE_COMMITS
 
 
 @dataclass(frozen=True)
@@ -391,6 +444,7 @@ def inspect_pointer(
     target: str,
     shallow_or_partial: bool,
     repository: str = SELF_REPOSITORY,
+    base_branch: str | None = None,
 ) -> None:
     if is_explanatory_field(field):
         scan.excluded += 1
@@ -537,6 +591,11 @@ def inspect_pointer(
 
     object_type = git.object_type(sha)
     if object_type is None:
+        if is_exempt_historical_squashed_release_base(
+            manifest, pointer, field, base_branch, sha
+        ):
+            scan.valid += 1
+            return
         category = "INCOMPLETE" if shallow_or_partial else "INVALID"
         reason = (
             "object_missing_in_incomplete_object_database"
@@ -567,6 +626,12 @@ def inspect_pointer(
         return
 
     if ancestor is True:
+        scan.valid += 1
+        return
+
+    if is_exempt_historical_squashed_release_base(
+        manifest, pointer, field, base_branch, sha
+    ):
         scan.valid += 1
         return
 
@@ -624,6 +689,12 @@ def scan_commit(root: Path, commit: str) -> tuple[Scan, str]:
             continue
 
         repository = normalize_repository(document.get("repository"))
+        raw_base_branch = document.get("base_branch")
+        base_branch = (
+            raw_base_branch.strip()
+            if isinstance(raw_base_branch, str) and raw_base_branch.strip()
+            else None
+        )
 
         for pointer, field, value in walk_fields(document):
             if is_explanatory_field(field):
@@ -639,6 +710,7 @@ def scan_commit(root: Path, commit: str) -> tuple[Scan, str]:
                 target,
                 shallow_or_partial,
                 repository,
+                base_branch=base_branch,
             )
 
     scan.findings.sort(key=lambda finding: finding.line)
