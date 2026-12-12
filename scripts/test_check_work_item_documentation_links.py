@@ -608,6 +608,29 @@ documentation:
         self.assertIn("AID-2026-444", rejected.stdout)
         self.assertIn("violations=3", rejected.stdout)
 
+    def test_index_wrapped_and_non_prompt_placeholders_are_rejected(self) -> None:
+        baseline = self.add_valid_baseline()
+        self.repo.write(
+            "14-ai-development/work-items/INDEX.md",
+            "| Work Item | Prompt |\n"
+            "| --- | --- |\n"
+            "| [AID-2026-388](AID-2026-388/manifest.yaml) | SHA-256 `__9c6ef41a0e9ac1230f989638293bfb071c18f499b265e9c499a99067ae563306__`, `__5193__` bytes |\n"
+            "| [AID-2026-399](AID-2026-399/manifest.yaml) | `__SHA256__`, `__prompt_bytes__`, `__init__` |\n",
+        )
+        self.repo.commit("add wrapped and non-prompt placeholders to index")
+
+        result = self.repo.invoke(baseline)
+
+        self.assert_exit(result, 1)
+        self.assertIn("C5_INDEX_PROMPT_PLACEHOLDER", result.stdout)
+        self.assertIn("AID-2026-388", result.stdout)
+        self.assertIn("__9c6ef41a0e9ac1230f989638293bfb071c18f499b265e9c499a99067ae563306__", result.stdout)
+        self.assertIn("__5193__", result.stdout)
+        self.assertIn("__SHA256__", result.stdout)
+        self.assertIn("__prompt_bytes__", result.stdout)
+        self.assertNotIn("__init__", result.stdout)
+        self.assertIn("violations=4", result.stdout)
+
     def test_index_resolved_prompt_metadata_passes(self) -> None:
         baseline = self.add_valid_baseline()
         self.repo.write(

@@ -73,7 +73,10 @@ RULE_ORDER = {
     "C5_INDEX_PROMPT_PLACEHOLDER": 5,
 }
 
-PROMPT_PLACEHOLDER_RE = re.compile(r"__PROMPT_[A-Za-z0-9_]+__")
+PROMPT_PLACEHOLDER_RE = re.compile(r"__[A-Za-z0-9][A-Za-z0-9_-]*__")
+PYTHON_DUNDER_ALLOWLIST = frozenset({
+    "__init__", "__main__", "__name__", "__file__", "__all__", "__future__",
+})
 AID_ID_RE = re.compile(r"\bAID-\d{4}-\d+\b")
 
 
@@ -413,7 +416,10 @@ def validate_index_prompt_placeholders(
     """
     findings: list[dict[str, Any]] = []
     for line_no, line in enumerate(index_content.splitlines(), 1):
-        matches = PROMPT_PLACEHOLDER_RE.findall(line)
+        matches = [
+            m for m in PROMPT_PLACEHOLDER_RE.findall(line)
+            if m not in PYTHON_DUNDER_ALLOWLIST
+        ]
         if not matches:
             continue
         aid_match = AID_ID_RE.search(line)
