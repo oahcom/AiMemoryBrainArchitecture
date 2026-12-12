@@ -1,6 +1,14 @@
 name: Issue Closure Audit
 
 on:
+  pull_request:
+    paths:
+      - '.github/workflows/issue-closure-audit.yml'
+      - 'scripts/ci/check_issue_closure_audit.py'
+      - 'scripts/ci/issue_closure_audit_clients.py'
+      - 'scripts/ci/issue_closure_reconcile.py'
+      - 'scripts/ci/test_check_issue_closure_audit.py'
+      - 'scripts/ci/test_issue_closure_reconcile.py'
   issues:
     types:
       - closed
@@ -32,8 +40,34 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  unit-tests:
+    name: Issue closure audit unit tests
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install PyYAML
+        run: python3 -m pip install --disable-pip-version-check PyYAML==6.0.2
+
+      - name: Run unit tests
+        run: |
+          python3 -m unittest discover -s scripts/ci -p 'test_check_issue_closure_audit.py' -v
+          python3 -m unittest discover -s scripts/ci -p 'test_issue_closure_reconcile.py' -v
+
   audit:
     name: Issue closure audit
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     permissions:
       contents: read

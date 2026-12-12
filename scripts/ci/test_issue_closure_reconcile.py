@@ -223,5 +223,30 @@ class IssueClosureReconcileTestCase(unittest.TestCase):
             self.assertNotIn(3103, by_num)
 
 
+    def test_workflow_runs_unit_tests_on_pull_request_without_live_audit(self):
+        data = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))
+        triggers = data.get("on", data.get(True))
+        self.assertIn("pull_request", triggers)
+        pr_paths = triggers["pull_request"]["paths"]
+        self.assertIn(".github/workflows/issue-closure-audit.yml", pr_paths)
+        self.assertIn("scripts/ci/check_issue_closure_audit.py", pr_paths)
+        self.assertIn("scripts/ci/issue_closure_reconcile.py", pr_paths)
+        self.assertIn("scripts/ci/test_check_issue_closure_audit.py", pr_paths)
+        self.assertIn("scripts/ci/test_issue_closure_reconcile.py", pr_paths)
+
+        unit_job = data["jobs"]["unit-tests"]
+        self.assertEqual(unit_job["permissions"], {"contents": "read"})
+        unit_run = "\n".join(
+            step.get("run", "") for step in unit_job["steps"]
+        )
+        self.assertIn("test_check_issue_closure_audit.py", unit_run)
+        self.assertIn("test_issue_closure_reconcile.py", unit_run)
+
+        audit_job = data["jobs"]["audit"]
+        self.assertEqual(
+            audit_job.get("if"), "github.event_name != 'pull_request'"
+        )
+
+
 if __name__ == "__main__":
     unittest.main()
