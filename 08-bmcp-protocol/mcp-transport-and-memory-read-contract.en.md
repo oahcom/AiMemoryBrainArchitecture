@@ -134,6 +134,12 @@ Building on the self-contained request metadata (§2.2.1) and handshake-free exe
 4. **CIMD Authentication**: External client registration and auth discovery MUST use Client ID Metadata Document (CIMD) in place of deprecated DCR; unverified metadata, TLS, or signature failures MUST fail closed.
 5. **OpenTelemetry `_meta` (SEP-414)**: W3C `traceparent` and `tracestate` in `_meta` MUST propagate to audit logs and MUST NOT influence authorization or tenant routing.
 
+### 2.2.3 Streamable HTTP Origin/Host Validation, stdio Allowlist, and OAuth/Config Drift Hardening (SEC12-06 / Issue #3334)
+
+1. **Origin/Host & DNS Rebinding Defense (`CVE-2025-49596`)**: Local and gateway Streamable HTTP endpoints MUST enforce strict `Host` and `Origin` allowlists; stdio transport MUST restrict child process launch to an explicit command allowlist.
+2. **External OAuth Metadata URL Constraints (`CVE-2025-6514`)**: CIMD and external OAuth metadata URLs MUST use `https://` only and MUST NOT contain shell metacharacters or undergo shell interpolation.
+3. **Workspace Config Drift Blocking (`CVE-2025-54135` / `54136` / `61590`)**: Any SHA-256 mismatch between `.mcp.json` or workspace tool configuration and the approved manifest MUST fail closed.
+
 ### 2.3 Initialization Notifications and Version Scope
 
 For MCP protocol versions `2025-11-25` and earlier, after a successful `initialize` exchange, `notifications/initialized` is a JSON-RPC notification used to signal completion of initialization.

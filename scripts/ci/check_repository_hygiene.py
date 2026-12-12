@@ -193,20 +193,18 @@ ALLOWED_DATA_PATHS = frozenset({
     # AID-2026-514: admit the base-health exemption data consumed only by
     # check_base_branch_health.py. Exact path; no directory-wide YAML allowance.
     "scripts/ci/config/base-health-allowlist.yaml",
+    # Issue #3334 (SEC12-06): trust-root signer registry JSON (exact path only).
+    "trusted-roots/approval-signers.json",
 })
 
 # AID-2026-345: admit only the carrier data file required by this work item.
 # This is deliberately an exact path, not a work-item-wide YAML allowance.
-AID_293_CARRIER_DATA_PATH = (
-    "14-ai-development/work-items/AID-2026-345/carrier-data.yaml"
-)
+AID_293_CARRIER_DATA_PATH = "14-ai-development/work-items/AID-2026-345/carrier-data.yaml"
 
 # #262 AC6 (AID-2026-345): the claim carrier is data, and only this exact path
 # is admitted. A directory pattern would admit any future YAML beside it, which
 # is how an unreviewed data file becomes evidence.
-CLAIM_CARRIER_DATA_PATH = (
-    "reviews/architecture/claim-verification/claims.yaml"
-)
+CLAIM_CARRIER_DATA_PATH = "reviews/architecture/claim-verification/claims.yaml"
 
 REQUIREMENTS_FILE_RE = re.compile(r"requirements(?:-[A-Za-z0-9_.-]+)?\.txt\Z")
 FULL_SHA_RE = re.compile(r"[0-9a-fA-F]{40}\Z")

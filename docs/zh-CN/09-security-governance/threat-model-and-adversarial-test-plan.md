@@ -91,3 +91,19 @@ document_metadata:
 | `TrustedKey` 验签与 `DG-OPEN-01` 运行时执行 | `CRATES/memory-authorization` | `OPEN`（阻塞 `MO-2`） |
 | `DG-OPEN-02` 恢复溯源强制执行 | `CRATES/memory-domain` | `OPEN`（阻塞 `MO-2`） |
 | `README.md` 元数据对账（`DG-DEV-01`） | Architecture Governance | 独立跟踪于 `#3039` / PR `#3054` |
+
+## 7. 2025–2026 实战 AI/MCP/SQLite CVE 红队回归矩阵（SEC12-06 / Issue #3334）
+
+闭合 `SEC12-06`（`#3334`）跨层防线：覆盖 `APR-2026` v2 DSSE/Sigstore 防篡改（`scripts/ci/check_approval_dsse.py`、`trusted-roots/approval-signers.json`、`09-security-governance/approval-records/SCHEMA-v2.md`）、MCP 传输硬化（`08-bmcp-protocol/mcp-transport-and-memory-read-contract.md` §2.2.3）、SQLite/存储边界防逃逸（`02-domain-model/phase-1-sqlite-adapter-contract.md`）与 9 组实战 CVE CI 红队门禁（`.github/workflows/security-redteam-gate.yml`、`scripts/ci/check_cve_redteam_gate.py`）。
+
+| 向量 ID | 参考 CVE | 规范控制与 Fail-Closed 断言 |
+|---|---|---|
+| `RT-CVE-49596` | `CVE-2025-49596` | Streamable HTTP MUST 强制校验 `Host` 与 `Origin` 白名单防御 DNS Rebinding；stdio 传输 MUST 强制命令白名单。 |
+| `RT-CVE-6514` | `CVE-2025-6514` | 外部 OAuth 元数据 URL MUST 仅允许 `https://` 且严禁 Shell 拼接与元字符。 |
+| `RT-CVE-32711` | `CVE-2025-32711` | 直接消费 `SEC12-03` `taint_class`：`taint_class >= tool_untrusted` 的载荷 MUST 阻断外部 Markdown 图片/外链自动外泄渲染。 |
+| `RT-CVE-54135` | `CVE-2025-54135` / `54136` / `61590` | `.mcp.json` 或工作区配置相对已审批 SHA-256 清单发生静默漂移 MUST Fail-Closed 拒绝（`DENY_MCP_CONFIG_DRIFT`）。 |
+| `RT-CVE-53109` | `CVE-2025-53109` / `53110` | 文件与 SQLite 路径解析 MUST 强制 `realpath` + 分隔符前缀校验并禁止跨根 symlink（`DENY_PATH_ESCAPE_OR_SYMLINK`）。 |
+| `RT-CVE-67644` | `CVE-2025-67644` | SQLite 过滤键 MUST 严格匹配正则白名单 `^[a-zA-Z_][a-zA-Z0-9_]{0,63}$`，任何 SQL 片段 MUST Fail-Closed 拒绝。 |
+| `RT-CVE-64439` | `CVE-2025-64439` | 非法 UTF-8 或孤立代理项 MUST 立即拒绝且禁止回退反序列化（`DENY_INVALID_UTF8_NO_FALLBACK`）。 |
+| `RT-CVE-68664` | `CVE-2025-68664` | 不可信载荷中含保留序列化元键（`lc`、`__type__`、`__reduce__`）MUST 拒绝（`DENY_RESERVED_META_KEY`）。 |
+| `RT-CVE-33017` | `CVE-2026-33017` | 未认证端点 MUST 拒绝且严禁任何动态 `eval`/`exec` 执行（`DENY_DYNAMIC_EVAL_EXEC_FORBIDDEN`）。 |

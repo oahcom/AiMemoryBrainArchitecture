@@ -60,6 +60,7 @@ DIRECTORY_TO_OWNER: dict[str, str] = {
     "scripts": "I",
     "tests": "I",
     ".governance": "I",
+    "trusted-roots": "I",
 }
 
 # Mapped root-level single files allowed without a subdirectory segment.
