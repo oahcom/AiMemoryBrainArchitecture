@@ -545,5 +545,104 @@ documentation:
         self.assertIn("C1_DOC_PATH_EXISTS", result.stdout)
 
 
+    # -- Issue #1804: INDEX.md unresolved prompt placeholders ------------
+
+    def test_index_unresolved_prompt_placeholders_are_rejected(self) -> None:
+        baseline = self.add_valid_baseline()
+        self.repo.write(
+            "14-ai-development/work-items/INDEX.md",
+            "| Work Item | Prompt |\n"
+            "| --- | --- |\n"
+            "| [AID-2026-385](AID-2026-385/manifest.yaml) | `__PROMPT_BYTES__` bytes |\n"
+            "| [AID-2026-388](AID-2026-388/manifest.yaml) | `__PROMPT_SHA256__`, `__PROMPT_BYTES__` |\n",
+        )
+        self.repo.commit("add unresolved prompt placeholders to index")
+
+        result = self.repo.invoke(baseline)
+
+        self.assert_exit(result, 1)
+        self.assertIn("C5_INDEX_PROMPT_PLACEHOLDER", result.stdout)
+        self.assertIn("AID-2026-385", result.stdout)
+        self.assertIn("__PROMPT_BYTES__", result.stdout)
+        self.assertIn("AID-2026-388", result.stdout)
+        self.assertIn("__PROMPT_SHA256__", result.stdout)
+        self.assertIn("violations=3", result.stdout)
+
+    def test_index_placeholder_in_baseline_is_not_grandfathered_and_fails_closed(
+        self,
+    ) -> None:
+        self.repo.write(VALID_DOCUMENT, "# Design\n")
+        self.repo.write(MANIFEST, manifest_with(yaml_entry(VALID_DOCUMENT)))
+        legacy_rows = (
+            "| [AID-2026-385](AID-2026-385/manifest.yaml) | `__PROMPT_BYTES__` |\n"
+            "| [AID-2026-444](AID-2026-444/manifest.yaml) | `__PROMPT_BLOB_SHA__` |\n"
+        )
+        self.repo.write("14-ai-development/work-items/INDEX.md", legacy_rows)
+        baseline = self.repo.commit("baseline with legacy unresolved index placeholders")
+
+        # (a) Pre-existing unresolved placeholders must NOT be grandfathered under --baseline
+        self.repo.write("unrelated.txt", "change\n")
+        self.repo.commit("unrelated change")
+        blocked_legacy = self.repo.invoke(baseline)
+        self.assert_exit(blocked_legacy, 1)
+        self.assertIn("C5_INDEX_PROMPT_PLACEHOLDER", blocked_legacy.stdout)
+        self.assertIn("AID-2026-385", blocked_legacy.stdout)
+        self.assertIn("__PROMPT_BYTES__", blocked_legacy.stdout)
+        self.assertIn("AID-2026-444", blocked_legacy.stdout)
+        self.assertIn("__PROMPT_BLOB_SHA__", blocked_legacy.stdout)
+        self.assertIn("violations=2", blocked_legacy.stdout)
+
+        # (b) Newly introduced placeholders are reported alongside existing ones
+        self.repo.write(
+            "14-ai-development/work-items/INDEX.md",
+            legacy_rows
+            + "| [AID-2026-999](AID-2026-999/manifest.yaml) | `__PROMPT_SHA256__` |\n",
+        )
+        self.repo.commit("introduce new index placeholder")
+        rejected = self.repo.invoke(baseline)
+        self.assert_exit(rejected, 1)
+        self.assertIn("C5_INDEX_PROMPT_PLACEHOLDER", rejected.stdout)
+        self.assertIn("AID-2026-999", rejected.stdout)
+        self.assertIn("__PROMPT_SHA256__", rejected.stdout)
+        self.assertIn("AID-2026-385", rejected.stdout)
+        self.assertIn("AID-2026-444", rejected.stdout)
+        self.assertIn("violations=3", rejected.stdout)
+
+    def test_index_wrapped_and_non_prompt_placeholders_are_rejected(self) -> None:
+        baseline = self.add_valid_baseline()
+        self.repo.write(
+            "14-ai-development/work-items/INDEX.md",
+            "| Work Item | Prompt |\n"
+            "| --- | --- |\n"
+            "| [AID-2026-388](AID-2026-388/manifest.yaml) | SHA-256 `__9c6ef41a0e9ac1230f989638293bfb071c18f499b265e9c499a99067ae563306__`, `__5193__` bytes |\n"
+            "| [AID-2026-399](AID-2026-399/manifest.yaml) | `__SHA256__`, `__prompt_bytes__`, `__init__` |\n",
+        )
+        self.repo.commit("add wrapped and non-prompt placeholders to index")
+
+        result = self.repo.invoke(baseline)
+
+        self.assert_exit(result, 1)
+        self.assertIn("C5_INDEX_PROMPT_PLACEHOLDER", result.stdout)
+        self.assertIn("AID-2026-388", result.stdout)
+        self.assertIn("__9c6ef41a0e9ac1230f989638293bfb071c18f499b265e9c499a99067ae563306__", result.stdout)
+        self.assertIn("__5193__", result.stdout)
+        self.assertIn("__SHA256__", result.stdout)
+        self.assertIn("__prompt_bytes__", result.stdout)
+        self.assertNotIn("__init__", result.stdout)
+        self.assertIn("violations=4", result.stdout)
+
+    def test_index_resolved_prompt_metadata_passes(self) -> None:
+        baseline = self.add_valid_baseline()
+        self.repo.write(
+            "14-ai-development/work-items/INDEX.md",
+            "| [AID-2026-385](AID-2026-385/manifest.yaml) | SHA-256 `c93589fe20ef5de529c3e0b677d313c288576c9b897de924383d822ef0bbbd4d`, `5525` bytes |\n",
+        )
+        self.repo.commit("resolved index prompt metadata")
+
+        result = self.repo.invoke(baseline)
+
+        self.assert_exit(result, 0)
+        self.assertIn("violations=0", result.stdout)
+
 if __name__ == "__main__":
     unittest.main()

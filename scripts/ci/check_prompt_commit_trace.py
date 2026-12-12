@@ -23,6 +23,13 @@ PLACEHOLDERS = {
     "", "PENDING", "NOT_STARTED", "NOT_VERIFIED", "NOT_RECORDED",
     "NOT_APPLICABLE", "N/A", "NULL", "NONE",
 }
+POST_IMPLEMENTATION_STATUSES = frozenset({
+    "IMPLEMENTED", "IMPLEMENTED_IN_BRANCH", "IMPLEMENTED_ACCEPTANCE_PENDING",
+    "IN_REVIEW", "VERIFIED", "INDEPENDENTLY_VERIFIED", "REVIEWED",
+    "ACCEPTED", "ACCEPTED_WITH_CONDITIONS", "APPROVED", "MERGED",
+    "DELIVERED", "COMPLETE", "FIXED", "CLOSED", "CLOSED_AT_MERGE",
+    "CLOSED_MERGED",
+})
 PRIMARY = (
     "NO_TRACE",
     "DIGEST_UNPINNED",
@@ -200,6 +207,17 @@ def initial_registration_eligible(
     """
     if doc.get("prompt_commit_trace_initial_registration") is not True:
         return False
+
+    # A work item already marked as IMPLEMENTED (or beyond) cannot use the
+    # initial-registration bootstrap exception to bypass commit traceability.
+    top_status = str(doc.get("status") or "").strip().upper()
+    if top_status in POST_IMPLEMENTATION_STATUSES or top_status.startswith("IMPLEMENTED_"):
+        return False
+    impl_section = doc.get("implementation")
+    if isinstance(impl_section, dict):
+        impl_status = str(impl_section.get("status") or "").strip().upper()
+        if impl_status in POST_IMPLEMENTATION_STATUSES or impl_status.startswith("IMPLEMENTED_"):
+            return False
 
     expected_prompt = (
         Path(manifest_path).parent / "prompt-v1.md"
