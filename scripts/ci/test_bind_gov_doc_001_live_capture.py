@@ -17,7 +17,7 @@ import urllib.error
 from email.message import Message
 
 import bind_gov_doc_001_input as binding
-from test_bind_gov_doc_001_input import FakeGitHubAPI
+from test_bind_gov_doc_001_input import FakeGitHubAPI, MainExitCodeTests
 
 
 class LiveCaptureRerunRegressionTests(unittest.TestCase):
@@ -130,6 +130,80 @@ class LiveCaptureRerunRegressionTests(unittest.TestCase):
                         "GET",
                         "/repos/oahcom/AiMemoryBrainArchitecture/check-runs/12345",
                     )
+
+
+class PostPatchReadbackThrottleTests(unittest.TestCase):
+    def test_post_patch_readback_installation_throttle_fails_closed(self):
+        """P1-01 regression: installation throttle on post-PATCH readback MUST fail closed."""
+        patched = {"count": 0}
+        readbacks = {"count": 0}
+
+        class _Resp:
+            def __init__(self, payload):
+                self._raw = json.dumps(payload).encode("utf-8")
+                self.headers = Message()
+
+            def read(self):
+                return self._raw
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+        def fake_urlopen(request, timeout=30):
+            url = request.full_url
+            method = request.get_method()
+            if method == "GET" and "/actions/runs/" in url:
+                return _Resp(
+                    {
+                        "jobs": [
+                            {
+                                "id": 777,
+                                "name": binding.CHECK_RUN_NAME,
+                                "check_run_url": "https://api.github.com/repos/oahcom/AiMemoryBrainArchitecture/check-runs/777",
+                            }
+                        ]
+                    }
+                )
+            if method == "GET" and url.endswith("/check-runs/777"):
+                if patched["count"] == 0:
+                    return _Resp(
+                        {
+                            "id": 777,
+                            "name": binding.CHECK_RUN_NAME,
+                            "head_sha": MainExitCodeTests.SHA,
+                            "output": {"summary": "initial summary"},
+                        }
+                    )
+                readbacks["count"] += 1
+                hdrs = Message()
+                hdrs["X-RateLimit-Remaining"] = "0"
+                raise urllib.error.HTTPError(
+                    url,
+                    403,
+                    "Forbidden",
+                    hdrs,
+                    io.BytesIO(
+                        b'{"message":"API rate limit exceeded for installation ID 12345."}'
+                    ),
+                )
+            if method == "PATCH" and url.endswith("/check-runs/777"):
+                patched["count"] += 1
+                return _Resp({"id": 777})
+            raise AssertionError(f"unexpected request: {method} {url}")
+
+        helper = MainExitCodeTests()
+        with tempfile.TemporaryDirectory() as tempdir:
+            rc, stdout, stderr = helper.run_finalize(tempdir, fake_urlopen)
+
+        self.assertEqual(patched["count"], 1)
+        self.assertGreaterEqual(readbacks["count"], 1)
+        self.assertEqual(rc, 2)
+        self.assertNotIn("GOV_DOC_001_INPUT_VALIDATED_BINDING_UNAVAILABLE", stdout)
+        self.assertNotIn("GOV_DOC_001_INPUT_BOUND", stdout)
+        self.assertIn("quota exhausted", stderr.lower())
 
 
 if __name__ == "__main__":

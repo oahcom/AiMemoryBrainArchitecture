@@ -57,3 +57,25 @@ def has_duplicate_issue_refs(
             return True
         seen_ref_keys.add(key)
     return False
+
+
+def parse_positive_issue_number(raw: str, original: str, error_cls: type[Exception]) -> int:
+    """Parse a positive GitHub issue number (>= 1) or raise error_cls."""
+    number = int(raw)
+    if number < 1:
+        raise error_cls(f"Invalid GitHub Issue reference: {original}")
+    return number
+
+
+def classify_issue_refs_block_line(line: str, manifest_path: str, error_cls: type[Exception]) -> tuple[str, str | None]:
+    """Classify a line while inside an issue_refs YAML block list."""
+    if not line.strip() or line.lstrip().startswith("#"):
+        return ("skip", None)
+    issue_item = re.match(r"^ {6,}-\s*(.*?)\s*$", line)
+    if issue_item:
+        return ("item", issue_item.group(1))
+    if re.match(r"^[a-zA-Z0-9_]+\s*:", line):
+        return ("exit_section", None)
+    if re.match(r"^ {4}([a-z0-9_]+)\s*:\s*(.*?)\s*$", line):
+        return ("field", None)
+    raise error_cls(f"{manifest_path}: malformed issue_refs entry: {line.strip()!r}")

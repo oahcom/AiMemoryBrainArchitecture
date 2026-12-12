@@ -99,7 +99,13 @@ from pathlib import PurePosixPath
 from typing import Any
 
 from .blob_pins import BlobPinError, verify_blob_pins
-from .issue_ref_dedupe import _issue_ref_dedupe_key, has_duplicate_issue_refs, is_valid_issue_ref
+from .issue_ref_dedupe import (
+    _issue_ref_dedupe_key,
+    classify_issue_refs_block_line,
+    has_duplicate_issue_refs,
+    is_valid_issue_ref,
+    parse_positive_issue_number,
+)
 
 
 class ValidationError(Exception):
@@ -2078,12 +2084,7 @@ def _normalise_issue_reference(
     value = value.strip()
 
     if re.fullmatch(r"#\d+", value):
-        number = int(value[1:])
-        if number < 1:
-            raise ValidationError(
-                f"Invalid GitHub Issue reference: {value}"
-            )
-        return number
+        return parse_positive_issue_number(value[1:], value, ValidationError)
 
     expected = re.fullmatch(
         r"https://github\.com/([^/]+)/([^/]+)/issues/(\d+)/?",
@@ -2102,12 +2103,7 @@ def _normalise_issue_reference(
             f"Issue reference belongs to another repository: {value}"
         )
 
-    number = int(expected.group(3))
-    if number < 1:
-        raise ValidationError(
-            f"Invalid GitHub Issue reference: {value}"
-        )
-    return number
+    return parse_positive_issue_number(expected.group(3), value, ValidationError)
 
 
 def _canonical_issue_url(number: int, repo: str) -> str:
@@ -2515,27 +2511,15 @@ def parse_manifest_session_entries(
             )
 
         if in_issue_refs:
-            if not line.strip() or line.lstrip().startswith("#"):
+            action, payload = classify_issue_refs_block_line(line, manifest_path, ValidationError)
+            if action == "skip":
                 continue
-
-            issue_item = re.match(
-                r"^ {6,}-\s*(.*?)\s*$",
-                line,
-            )
-            if issue_item:
-                current["issue_refs"].append(
-                    _yaml_scalar(issue_item.group(1))
-                )
+            if action == "item":
+                current["issue_refs"].append(_yaml_scalar(payload))
                 continue
-
-            if re.match(r"^[a-zA-Z0-9_]+\s*:", line):
+            if action == "exit_section":
                 in_issue_refs = False
                 continue
-
-            if not re.match(r"^ {4}([a-z0-9_]+)\s*:\s*(.*?)\s*$", line):
-                raise ValidationError(
-                    f"{manifest_path}: malformed issue_refs entry: {line.strip()!r}"
-                )
 
         field = re.match(
             r"^ {4}([a-z0-9_]+)\s*:\s*(.*?)\s*$",
