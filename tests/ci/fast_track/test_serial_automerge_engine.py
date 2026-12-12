@@ -23,6 +23,7 @@ from scripts.ci.fast_track.serial_automerge_engine import (
     execute_serial_automerge,
     load_required_ci_checks,
     main,
+    validate_required_ci_checks,
 )
 
 def _make_repo_diffs() -> tuple[str, str]:
@@ -550,6 +551,36 @@ class SerialAutomergeEngineTest(unittest.TestCase):
             self.assertEqual(load_required_ci_checks(cfg), DEFAULT_REQUIRED_CI_CHECKS)
             cfg.write_text(json.dumps({"inventories": []}), encoding="utf-8")
             self.assertEqual(load_required_ci_checks(cfg), DEFAULT_REQUIRED_CI_CHECKS)
+
+            # An entry missing the effective_until key must not shadow an explicit effective_until=None entry.
+            cfg.write_text(
+                json.dumps(
+                    {
+                        "schema_version": "1",
+                        "inventories": [
+                            {
+                                "effective_from": "2026-12-12T00:00:00Z",
+                                "effective_until": None,
+                                "contexts": ["ci-rust-arch"],
+                            },
+                            {
+                                "effective_from": "2026-12-13T00:00:00Z",
+                                "contexts": ["missing-key-entry"],
+                            },
+                        ],
+                    }
+                ),
+                encoding="utf-8",
+            )
+            self.assertEqual(
+                load_required_ci_checks(cfg),
+                ("ci-rust-arch", "Session Evidence", "enforce-release-base"),
+            )
+
+    def test_validate_required_ci_checks_rejects_empty_required_list(self) -> None:
+        with self.assertRaises(AutomergeError) as ctx:
+            validate_required_ci_checks(_all_green_checks(), required_checks=())
+        self.assertEqual(ctx.exception.code, "EMPTY_REQUIRED_CHECKS")
 
 
 if __name__ == "__main__":

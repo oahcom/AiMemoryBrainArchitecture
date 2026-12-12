@@ -72,7 +72,7 @@ def load_required_ci_checks(config_path: Path | None = None) -> tuple[str, ...]:
         (
             inv
             for inv in reversed(inventories)
-            if isinstance(inv, Mapping) and inv.get("effective_until") is None
+            if isinstance(inv, Mapping) and "effective_until" in inv and inv["effective_until"] is None
         ),
         inventories[-1] if isinstance(inventories[-1], Mapping) else None,
     )
@@ -420,6 +420,11 @@ def validate_required_ci_checks(
 ) -> None:
     """Enforce Fail-Closed COMPLETED + SUCCESS for all required CI checks."""
     expected_checks = REQUIRED_CI_CHECKS if required_checks is None else tuple(required_checks)
+    if not expected_checks:
+        raise AutomergeError(
+            "EMPTY_REQUIRED_CHECKS",
+            "Required CI checks list must not be empty.",
+        )
     latest_by_name: dict[str, Mapping[str, Any]] = {}
     for run in check_runs:
         if not isinstance(run, Mapping):

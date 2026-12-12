@@ -31,6 +31,8 @@ jobs:
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          # Matches document-management.yml / repository-hygiene.yml: subsequent
+          # `git fetch origin` steps rely on anonymous read access for this public repo.
           persist-credentials: false
 
       - name: Resolve effective push/dispatch before SHA
@@ -55,6 +57,10 @@ jobs:
             }
           fi
           echo "before_sha=${BEFORE_SHA}" >> "$GITHUB_OUTPUT"
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+            echo "BASE_SHA=${BEFORE_SHA}" >> "$GITHUB_ENV"
+            echo "HEAD_SHA=${GITHUB_SHA}" >> "$GITHUB_ENV"
+          fi
 
       - name: Set up Python
         id: setup_python
@@ -68,14 +74,13 @@ jobs:
 
       - name: Set up Node.js for BMCP conformance
         id: setup_node
-        if: github.event_name != 'pull_request' || github.event.action != 'edited'
         uses: actions/setup-node@v4
         with:
           node-version: 22
 
       - name: Resolve current PR context
         id: pr_context
-        if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
+        if: github.event_name == 'pull_request' || github.event_name == 'merge_group' || github.event_name == 'push'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PR_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
@@ -151,7 +156,7 @@ jobs:
 
       - name: Segment 2 - BMCP conformance
         id: seg_bmcp_conformance
-        if: always() && !cancelled() && steps.setup_python.outcome == 'success' && steps.setup_node.outcome == 'success' && (github.event_name != 'pull_request' || github.event.action != 'edited')
+        if: always() && !cancelled() && steps.setup_python.outcome == 'success' && steps.setup_node.outcome == 'success'
         continue-on-error: true
         shell: bash
         run: |
@@ -206,7 +211,7 @@ jobs:
 
       - name: Segment 3 - Test reachability
         id: seg_test_reachability
-        if: always() && !cancelled() && steps.python_deps.outcome == 'success' && (github.event_name != 'pull_request' || github.event.action != 'edited')
+        if: always() && !cancelled() && steps.python_deps.outcome == 'success'
         continue-on-error: true
         shell: bash
         run: |
@@ -237,7 +242,6 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_EVENT_NAME: ${{ github.event_name }}
-          PR_ACTION: ${{ github.event.action || '' }}
           PR_BASE_SHA: ${{ github.event.merge_group.base_sha || github.event.pull_request.base.sha || steps.push_before.outputs.before_sha }}
           PR_HEAD_SHA: ${{ github.event.merge_group.head_sha || github.event.pull_request.head.sha || github.sha }}
           BASELINE_REF: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || steps.push_before.outputs.before_sha }}
@@ -264,32 +268,38 @@ jobs:
             run_check "test_check_pr_body_path_claims" python3 scripts/ci/test_check_pr_body_path_claims.py
             run_check "test_precheck_pr_body" python3 -m scripts.ci.test_precheck_pr_body
             if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
-              run_check "check_pr_body_path_claims_live" bash -euo pipefail -c '
+              run_pr_body_live_check() {
+                local live_env
                 live_env="$(mktemp)"
-                trap "rm -f \"$live_env\"" EXIT
-                GITHUB_ENV="$live_env" python3 scripts/ci/pr_context.py --github-env --live-pr
-                python3 - "$live_env" <<'\''PY'\''
-                import os, subprocess, sys
-                env = os.environ.copy()
-                lines = open(sys.argv[1], encoding="utf-8").read().splitlines()
-                i = 0
-                while i < len(lines):
-                    line = lines[i]
-                    if "<<" in line:
-                        key, delim = line.split("<<", 1)
-                        i += 1
-                        buf = []
-                        while i < len(lines) and lines[i] != delim:
-                            buf.append(lines[i])
-                            i += 1
-                        env[key] = "\n".join(buf)
-                    elif "=" in line:
-                        key, val = line.split("=", 1)
-                        env[key] = val
-                    i += 1
-                raise SystemExit(subprocess.call(["python3", "scripts/ci/check_pr_body_path_claims.py"], env=env))
-                PY
-              '
+                GITHUB_ENV="$live_env" python3 scripts/ci/pr_context.py --github-env --live-pr || {
+                  local rc=$?
+                  rm -f "$live_env"
+                  return "$rc"
+                }
+                python3 -c 'import os, subprocess, sys
+          env = os.environ.copy()
+          lines = open(sys.argv[1], encoding="utf-8").read().splitlines()
+          i = 0
+          while i < len(lines):
+              line = lines[i]
+              if "<<" in line:
+                  key, delim = line.split("<<", 1)
+                  i += 1
+                  buf = []
+                  while i < len(lines) and lines[i] != delim:
+                      buf.append(lines[i])
+                      i += 1
+                  env[key] = "\n".join(buf)
+              elif "=" in line:
+                  key, val = line.split("=", 1)
+                  env[key] = val
+              i += 1
+          raise SystemExit(subprocess.call(["python3", "scripts/ci/check_pr_body_path_claims.py"], env=env))' "$live_env"
+                local rc=$?
+                rm -f "$live_env"
+                return "$rc"
+              }
+              run_check "check_pr_body_path_claims_live" run_pr_body_live_check
             elif [ "$GITHUB_EVENT_NAME" = "merge_group" ]; then
               run_check "check_pr_body_path_claims_merge_group" bash -euo pipefail -c '
                 test -f scripts/governance/merge_group/candidate.py || { echo "::error::Missing scripts/governance/merge_group/candidate.py"; exit 2; }
@@ -301,16 +311,6 @@ jobs:
               echo "SKIPPED(no-pull-request-body): ${GITHUB_EVENT_NAME} event"
             fi
           }
-
-          if [ "$GITHUB_EVENT_NAME" = "pull_request" ] && [ "$PR_ACTION" = "edited" ]; then
-            run_pr_body_checks
-            echo "PR body/title edit only (head commit unchanged): Repository hygiene ran PR body validation and skipped unchanged-tree scans." >> "$GITHUB_STEP_SUMMARY"
-            if [ "${#failed[@]}" -gt 0 ]; then
-              echo "::error::Segment Repository hygiene (edited PR body checks) failed (${#failed[@]} sub-check(s)): ${failed[*]}"
-              exit 1
-            fi
-            exit 0
-          fi
 
           run_check "test_check_repository_hygiene" python3 scripts/test_check_repository_hygiene.py
           run_check "test_hygiene_schema_rules" python3 scripts/ci/test_hygiene_schema_rules.py
@@ -432,7 +432,7 @@ jobs:
 
       - name: Segment 5 - Work Item manifest schema
         id: seg_work_item_manifest_schema
-        if: always() && !cancelled() && steps.python_deps.outcome == 'success' && (github.event_name != 'pull_request' || github.event.action != 'edited')
+        if: always() && !cancelled() && steps.python_deps.outcome == 'success'
         continue-on-error: true
         shell: bash
         env:
@@ -524,8 +524,39 @@ jobs:
             git cat-file -e "${BASE_SHA}^{commit}" || exit 2
             python scripts/ci/run_captured.py "$RUNNER_TEMP/main-baseline.stdout.json" -- python scripts/ci/check_prompt_commit_trace.py --commit "$BASE_SHA" --base "$BASE_SHA" --emit-baseline "$RUNNER_TEMP/main-baseline.json"
             python scripts/ci/run_captured.py "$RUNNER_TEMP/pr-snapshot.stdout.json" -- python scripts/ci/check_prompt_commit_trace.py --commit "$HEAD_SHA" --base "$BASE_SHA" --emit-baseline "$RUNNER_TEMP/pr-snapshot.json"
+            python scripts/ci/run_captured.py "$RUNNER_TEMP/main-summary.json" -- python scripts/ci/check_prompt_commit_trace.py --commit "$BASE_SHA" --base "$BASE_SHA" --baseline "$RUNNER_TEMP/main-baseline.json" --base-snapshot "$RUNNER_TEMP/main-baseline.json" --json
+            python scripts/ci/run_captured.py "$RUNNER_TEMP/pr-summary.json" -- python scripts/ci/check_prompt_commit_trace.py --commit "$HEAD_SHA" --base "$BASE_SHA" --baseline "$RUNNER_TEMP/main-baseline.json" --base-snapshot "$RUNNER_TEMP/main-baseline.json" --json
             test -s 14-ai-development/work-items/AID-2026-291/baseline.json || exit 1
             python scripts/ci/check_prompt_commit_trace.py --commit "$HEAD_SHA" --base "$BASE_SHA" --baseline 14-ai-development/work-items/AID-2026-291/baseline.json --base-snapshot "$RUNNER_TEMP/main-baseline.json"
+          '
+          run_check "pct_historical_regression" bash -euo pipefail -c '
+            REGRESSION_HEAD=bdb4b0d4
+            REGRESSION_BASE=460f437e
+            git cat-file -e "$REGRESSION_HEAD^{commit}"
+            git cat-file -e "$REGRESSION_BASE^{commit}"
+            python scripts/ci/check_prompt_commit_trace.py --commit "$REGRESSION_BASE" --base "$REGRESSION_BASE" --emit-baseline "$RUNNER_TEMP/historical-base-snapshot.json" > "$RUNNER_TEMP/historical-base-snapshot.stdout.json"
+            set +e
+            python scripts/ci/check_prompt_commit_trace.py --commit "$REGRESSION_HEAD" --base "$REGRESSION_BASE" --baseline "$RUNNER_TEMP/historical-base-snapshot.json" --base-snapshot "$RUNNER_TEMP/historical-base-snapshot.json" > "$RUNNER_TEMP/historical-ratchet.stdout.txt" 2>&1
+            rc=$?
+            set -e
+            cat "$RUNNER_TEMP/historical-ratchet.stdout.txt"
+            if grep -Fq "RATCHET NEW_FINDINGS:AID-2026-265:" "$RUNNER_TEMP/historical-ratchet.stdout.txt"; then
+              echo "::error::AID-2026-265 was incorrectly classified as new"
+              exit 1
+            fi
+            if grep -Fq "RATCHET NEW_FINDINGS:AID-2026-291:" "$RUNNER_TEMP/historical-ratchet.stdout.txt"; then
+              echo "::error::base-existing AID-2026-291 NO_TRACE was incorrectly classified as new"
+              exit 1
+            fi
+            if grep -Eq "RATCHET NEW_FINDINGS:AID-2026-10(1|2):" "$RUNNER_TEMP/historical-ratchet.stdout.txt"; then
+              echo "::error::AID-2026-101/102 base-existing findings were incorrectly classified as new"
+              exit 1
+            fi
+            if [ "$rc" -ne 0 ]; then
+              echo "::error::historical ratchet invocation exited $rc"
+              exit "$rc"
+            fi
+            echo "HISTORICAL_RATCHET_REGRESSION: PASS"
           '
           run_check "fence_issuer_and_single_uow" bash -euo pipefail -c '
             python3 scripts/ci/check_fence_issuer.py --self-test
@@ -539,9 +570,24 @@ jobs:
             exit 1
           fi
 
+      - name: Upload immutable prompt-commit-trace snapshot artifacts
+        id: upload_pct_snapshots
+        if: always() && !cancelled() && steps.python_deps.outcome == 'success'
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: ci-docs-protocol-hygiene-prompt-commit-trace-snapshots
+          path: |
+            ${{ runner.temp }}/main-baseline.json
+            ${{ runner.temp }}/pr-snapshot.json
+            ${{ runner.temp }}/main-summary.json
+            ${{ runner.temp }}/pr-summary.json
+          if-no-files-found: warn
+          retention-days: 7
+
       - name: Segment 6 - GOV-DOC-002
         id: seg_gov_doc_002
-        if: always() && !cancelled() && steps.python_deps.outcome == 'success' && (github.event_name != 'pull_request' || github.event.action != 'edited')
+        if: always() && !cancelled() && steps.python_deps.outcome == 'success'
         continue-on-error: true
         shell: bash
         env:
@@ -645,7 +691,7 @@ jobs:
 
       - name: Segment 7 - pure-arch-guard
         id: seg_pure_arch_guard
-        if: always() && !cancelled() && github.event_name == 'pull_request' && github.event.action != 'edited'
+        if: always() && !cancelled() && github.event_name == 'pull_request'
         continue-on-error: true
         shell: bash
         env:
@@ -684,7 +730,7 @@ jobs:
 
       - name: Segment 8 - work-item-id-claim
         id: seg_work_item_id_claim
-        if: always() && !cancelled() && steps.python_deps.outcome == 'success' && (github.event_name == 'pull_request' || github.event_name == 'merge_group') && github.event.action != 'edited'
+        if: always() && !cancelled() && steps.python_deps.outcome == 'success' && (github.event_name == 'pull_request' || github.event_name == 'merge_group')
         continue-on-error: true
         shell: bash
         env:
@@ -742,7 +788,7 @@ jobs:
 
       - name: Segment 9 - required-context-drift
         id: seg_required_context_drift
-        if: always() && !cancelled() && (github.event_name != 'pull_request' || github.event.action != 'edited')
+        if: always() && !cancelled()
         continue-on-error: true
         shell: bash
         env:
