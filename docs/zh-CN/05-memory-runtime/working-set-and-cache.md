@@ -122,6 +122,8 @@ Cache Key 必须绑定所有可能改变可见性/语义的维度：
 缺少任何必需维度时，不得缓存受保护结果。Cache Key 本身不是 Authorization；Hit 必须通过当前 Authorization 和 Canonical/Forget Validation。
 
 受保护的键/命名空间还绑定适用的 Agent/instance/task/session/environment、index+partition+generation+watermark+coverage/schema、查询/过滤指纹（query/filter fingerprint）、检索配置（retrieval configuration）、时间有效性（temporal validity）以及 Evidence 访问等级（Evidence access class）；缺失任一维度即禁止准入。键本身不是授权：每次缓存命中均重新验证 I `PermissionEpoch`、D 围栏/生命周期（fence/lifecycle）以及独立的 Evidence/Provenance 授权。
+
+**部分作用域投影缓存键隔离（`#1191` Option C / Issue #3101）：** 每个 `MemoryVersion` 或投影条目的缓存键还 MUST 绑定 `projection_kind`（`CANONICAL` 或 `PARTIAL_SCOPE_PROJECTION`）；当 `projection_kind` 为 `PARTIAL_SCOPE_PROJECTION` 时，MUST 绑定 `authorized_scope_fingerprint`（已校验 `ScopeContext` 与策略版本的规范摘要）。`PARTIAL_SCOPE_PROJECTION` 条目 MUST NOT 填充、覆盖或别名为 `CANONICAL` 缓存槽位（别名冲突以 `CACHE_KEY_PROJECTION_ALIASING` 拒绝），且其 `entity_refs`、`relation_refs`、`source_refs` 与 `provenance_refs` MUST 严格基于 I 授权可见的 `claim_revision_refs` 子集衍生，严禁直接复制规范数组。当任意 `(policy_domain, issuer)` 的 `PermissionEpoch` 推进或重同步超时（`PERMISSION_EPOCH_RESYNC_FAILED`）时，所有受影响的 `PARTIAL_SCOPE_PROJECTION` 缓存条目 MUST 依据 `09-security-governance/partial-scope-projection-cache-and-read-port-isolation-contract.md` 立即失效。
 ## 8. Invalidation 与 Forget — INT-P0-03
 
 Forget 是异步 Physical Cleanup 之前的 Logical Access Barrier。D 发布持久化 Forget Fence 后：

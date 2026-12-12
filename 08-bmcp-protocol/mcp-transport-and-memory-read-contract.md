@@ -301,6 +301,15 @@ MemoryReadPort MUST 仅接受由受信任的认证边界提供的身份上下文
 2. **网关侧 OAuth / mTLS 所有权校验**：每次跨 Agent 请求 MUST 在网关线性化入口独立验证调用方 OAuth/mTLS 对目标资源、租户及 `contextId` 的所有权；校验不可用或结果不确定时 MUST Default-Deny。
 3. **委派请求的 Fail-Closed 入口校验**：任何声称具备委派或多跳授权的跨 Agent 请求，若缺少由外部治理、可验证且证明有效权限未放大的委派证据，MUST 在网关入口 Fail-Closed 拒绝；本文件不定义委派令牌 Schema、签发流程或溯源图语义（按第 1 节仍属 OPEN/OUT OF SCOPE）。
 
+### 4.5 MemoryReadPort 非规范 Partial-Scope Projection 响应隔离契约（#1191 Option C / Issue #3101）
+
+依据 `09-security-governance/scope-and-revocation-policy.md` §15.1 与 `09-security-governance/partial-scope-projection-cache-and-read-port-isolation-contract.md`，当 `MemoryReadPort` 返回部分作用域投影（`#1128` Option B / `#1191` Option C）时，响应契约 MUST 显式区分非规范投影与规范 `MemoryVersion`：
+
+1. **强制响应判别字段**：每个携带部分作用域投影的 `MemoryReadPort` 响应 MUST 显式设置 `projection_mode: "PARTIAL_SCOPE_PROJECTION"`、`is_canonical_memory_version: false` 以及 `aggregate_derivation_policy: "DERIVED_FROM_AUTHORIZED_CLAIMS_ONLY"`。
+2. **权威成员集与衍生边界（`#1191` Option C）**：`claim_revision_refs` 为唯一权威成员集合；`entity_refs`、`relation_refs`、`source_refs` 与 `provenance_refs` MUST 仅从 I 授权可见的 `ClaimRevision` 子集确定性衍生，MUST NOT 复制规范 `MemoryVersion` 引用数组或预计算聚合摘要。
+3. **下游非规范禁止复用意图**：调用方与下游 Context 组装器 MUST NOT 将 `is_canonical_memory_version: false` 的响应视为完整规范 `MemoryVersion`，亦 MUST NOT 将其标识复用作规范缓存键。
+4. **Fail-Closed 拒绝**：部分作用域投影响应缺少上述元数据或元数据自相矛盾时，MUST 以 `NON_CANONICAL_PROJECTION_CONTRACT_VIOLATION` fail-closed 拒绝；若已授权 `ClaimRevision` 子集为空或授权处于 `Unknown` / `RevocationPending`，MUST 以 `SCOPE_PROJECTION_DENIED` fail-closed 拒绝且不得返回任何部分载荷。
+
 ## 5. MemoryReadPort 六类错误的协议可见映射
 
 ### 5.1 统一规则

@@ -301,6 +301,15 @@ Strictly as fail-closed gateway/MCP ingress guardrails (without settling full A2
 2. **Gateway OAuth / mTLS Ownership Check**: Every cross-agent request MUST verify caller OAuth/mTLS ownership over the target resource, tenant, and `contextId` at the gateway linearization point; unavailable or indeterminate verification MUST default-deny.
 3. **Fail-Closed Delegated-Call Ingress Check**: Any cross-agent request claiming delegated or multi-hop authority MUST be rejected fail-closed at ingress unless externally governed, verifiable delegation evidence proving non-escalating effective scope is present and validated; this document does NOT define delegation-token schemas, issuance, or provenance-graph semantics (which remain OPEN/OUT OF SCOPE per Section 1).
 
+### 4.5 MemoryReadPort Non-Canonical Partial-Scope Projection Response Isolation (#1191 Option C / Issue #3101)
+
+Per `09-security-governance/scope-and-revocation-policy.md` §15.1 and `09-security-governance/partial-scope-projection-cache-and-read-port-isolation-contract.md`, whenever `MemoryReadPort` returns a partial-scope projection (`#1128` Option B / `#1191` Option C), the response contract MUST explicitly discriminate the non-canonical projection from a canonical `MemoryVersion`:
+
+1. **Mandatory discrimination fields**: Every `MemoryReadPort` response carrying a partial-scope projection MUST explicitly set `projection_mode: "PARTIAL_SCOPE_PROJECTION"`, `is_canonical_memory_version: false`, and `aggregate_derivation_policy: "DERIVED_FROM_AUTHORIZED_CLAIMS_ONLY"`.
+2. **Authoritative membership and derivation boundary (`#1191` Option C)**: `claim_revision_refs` is the sole authoritative membership set; `entity_refs`, `relation_refs`, `source_refs`, and `provenance_refs` MUST be deterministically derived strictly from the I-authorized visible `ClaimRevision` subset, and MUST NOT copy canonical `MemoryVersion` reference arrays or precomputed aggregate summaries.
+3. **No canonical reuse**: Clients and downstream context assemblers MUST NOT treat a response with `is_canonical_memory_version: false` as a complete canonical `MemoryVersion` or reuse its identifier as a canonical cache key.
+4. **Fail-closed rejection**: Missing or contradictory projection metadata on a partial-scope response MUST fail closed with `NON_CANONICAL_PROJECTION_CONTRACT_VIOLATION`; if the authorized `ClaimRevision` subset is empty or authorization state is `Unknown` / `RevocationPending`, the boundary MUST fail closed with `SCOPE_PROJECTION_DENIED` and emit zero partial payload.
+
 ## 5. Protocol-Visible Mapping of the Six MemoryReadPort Errors
 
 ### 5.1 Uniform Rule

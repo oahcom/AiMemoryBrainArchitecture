@@ -646,6 +646,15 @@ Break-glass is a separate, short-lived human/admin path and MUST NOT be treated 
 
 Break-glass MUST NOT authorize outside its explicit action/resource/Scope/audience bindings, bypass issuer verification, identity binding, epoch continuity, revocation checks, ForgetFence checks or any fail-closed condition. An unavailable policy authority, uncertain high-water mark or unverifiable revocation state MUST block protected Break-glass operations. Break-glass MUST NOT implicitly grant `delegate`, validate downstream delegation, or extend/reinstate revoked grantor authority; downstream delegation MUST independently satisfy Section 13. Break-glass MUST NOT be used for routine automation, scheduled jobs, background retries, ordinary Adapter operation or recurring service authorization. Automated operations MUST use independently verifiable Principal, scope and authorization; an expired Break-glass record MUST NOT be reused as standing permission.
 
+<a id="partial-scope-projection-and-anti-leakage"></a>
+### 15.1 部分作用域投影与防泄露（#1191 Option C）
+
+部分作用域投影（`#1128` Option B）由 `#1191` Option C 正式提供规范性约束（取代原信息性补充文件 `partial-scope-projection-addendum.md`）：
+
+1. **权威成员集（`#1191` Option C）：** 在任意 `MemoryVersion` 披露中，`claim_revision_refs` MUST 作为唯一权威成员集合。`entity_refs`、`relation_refs`、`source_refs` 与 `provenance_refs` MUST 仅基于 I 授权可见的 `ClaimRevision` 子集确定性衍生。实现 MUST NOT 将规范 `MemoryVersion` 的引用数组或预计算聚合摘要直接复制到部分作用域投影中。
+2. **空集或不确定状态 Fail-Closed：** 若已授权 `ClaimRevision` 子集为空，或授权状态处于 `Unknown` / `RevocationPending`，边界 MUST fail-closed（按防探测规则返回 `SCOPE_PROJECTION_DENIED` 或 `RESOURCE_NOT_FOUND`），且不得输出任何部分载荷。
+3. **跨层缓存与 `MemoryReadPort` 隔离：** 非规范部分作用域投影 MUST 在 Runtime 缓存键（`05-memory-runtime/working-set-and-cache.md` §7，通过 `projection_kind: CANONICAL | PARTIAL_SCOPE_PROJECTION` 与 `authorized_scope_fingerprint`）以及 `MemoryReadPort` 响应（`08-bmcp-protocol/mcp-transport-and-memory-read-contract.md` §4.5，通过 `projection_mode: "PARTIAL_SCOPE_PROJECTION"` 与 `is_canonical_memory_version: false`）中与规范 `MemoryVersion` 显式区分，具体契约见 `09-security-governance/partial-scope-projection-cache-and-read-port-isolation-contract.md`。
+
 
 <a id="credential-freshness-key-rollover-anti-replay"></a>
 ## 16. Credential freshness, key rollover and anti-replay

@@ -333,6 +333,15 @@ Break-glass is a separate, short-lived human/admin path and MUST NOT be treated 
 
 Break-glass MUST NOT authorize outside its explicit action/resource/Scope/audience bindings, bypass issuer verification, identity binding, epoch continuity, revocation checks, ForgetFence checks or any fail-closed condition. An unavailable policy authority, uncertain high-water mark or unverifiable revocation state MUST block protected Break-glass operations. Break-glass MUST NOT implicitly grant `delegate`, validate downstream delegation, or extend/reinstate revoked grantor authority; downstream delegation MUST independently satisfy Section 13. Break-glass MUST NOT be used for routine automation, scheduled jobs, background retries, ordinary Adapter operation or recurring service authorization. Automated operations MUST use independently verifiable Principal, scope and authorization; an expired Break-glass record MUST NOT be reused as standing permission.
 
+<a id="partial-scope-projection-and-anti-leakage"></a>
+### 15.1 Partial-Scope Projection and Anti-Leakage (#1191 Option C)
+
+Partial-scope projection (`#1128` Option B) is governed normatively by `#1191` Option C (superseding the former `partial-scope-projection-addendum.md` informative note):
+
+1. **Authoritative membership (`#1191` Option C):** Within any `MemoryVersion` disclosure, `claim_revision_refs` MUST be the sole authoritative membership set. `entity_refs`, `relation_refs`, `source_refs`, and `provenance_refs` MUST be deterministically derived strictly from the I-authorized visible `ClaimRevision` subset. Implementations MUST NOT copy canonical `MemoryVersion` reference arrays or precomputed aggregate summaries into a partial-scope projection.
+2. **Fail-closed empty / uncertain visibility:** If the authorized `ClaimRevision` subset is empty or authorization state is `Unknown` or `RevocationPending`, the boundary MUST fail closed (`SCOPE_PROJECTION_DENIED` or `RESOURCE_NOT_FOUND` per anti-oracle rules) and emit zero partial payload.
+3. **Cross-layer cache and `MemoryReadPort` isolation:** Non-canonical partial-scope projections MUST be explicitly partitioned from canonical `MemoryVersion` entries in Runtime cache keys (`05-memory-runtime/working-set-and-cache.md` §7, via `projection_kind: CANONICAL | PARTIAL_SCOPE_PROJECTION` and `authorized_scope_fingerprint`) and explicitly discriminated in `MemoryReadPort` responses (`08-bmcp-protocol/mcp-transport-and-memory-read-contract.md` §4.5, via `projection_mode: "PARTIAL_SCOPE_PROJECTION"` and `is_canonical_memory_version: false`), per `09-security-governance/partial-scope-projection-cache-and-read-port-isolation-contract.md`.
+
 
 <a id="credential-freshness-key-rollover-anti-replay"></a>
 ## 16. Credential freshness, key rollover and anti-replay
