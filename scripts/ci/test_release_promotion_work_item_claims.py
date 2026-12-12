@@ -12,6 +12,7 @@ import tempfile
 from datetime import date
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 import yaml
 
@@ -282,9 +283,23 @@ class _PromotionFixture:
 
 
 class ReleasePromotionWorkItemClaimTests(unittest.TestCase):
+    FROZEN_CST_TODAY = date(2026, 12, 12)
+
     def setUp(self) -> None:
         self._tmp = tempfile.TemporaryDirectory()
         self.fx = _PromotionFixture(Path(self._tmp.name))
+        cst_patcher = patch.object(
+            promo, "current_cst_date", return_value=self.FROZEN_CST_TODAY
+        )
+        cst_patcher.start()
+        self.addCleanup(cst_patcher.stop)
+        alt_promo = sys.modules.get("scripts.ci.release_promotion_claim")
+        if alt_promo is not None and alt_promo is not promo:
+            alt_patcher = patch.object(
+                alt_promo, "current_cst_date", return_value=self.FROZEN_CST_TODAY
+            )
+            alt_patcher.start()
+            self.addCleanup(alt_patcher.stop)
 
     def tearDown(self) -> None:
         self._tmp.cleanup()
