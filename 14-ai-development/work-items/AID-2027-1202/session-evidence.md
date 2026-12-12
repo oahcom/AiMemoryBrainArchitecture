@@ -3,7 +3,7 @@
 ## Session role / use case
 
 - Role: IMPLEMENTER (minimal documentation/evidence remediation for Issue `#1737` targeting `release/2026-12-12`, base `5dc2358506d339af4348ec078835591c019f7818`).
-- Use case: Record the authoritative Issue `#1737` post-merge addendum in `14-ai-development/work-items/AID-2027-1202/manifest.yaml`, `14-ai-development/work-items/AID-2027-1202/session-evidence.md`, and `14-ai-development/work-items/AID-2026-426/session-evidence.md` (preserving immutable historical `14-ai-development/work-items/AID-2026-426/manifest.yaml` unchanged under `WORK_ITEM_MANIFEST_NOT_OWNED`) to separately record configured `merge_group` workflow triggers, observed zero runs with reproducible GitHub Actions API query and observation window (`2026-12-12T00:18:23Z`), and `NOT_APPLICABLE_ENVIRONMENT` as an execution/environment limitation rather than absence of workflow wiring.
+- Use case: Record the authoritative Issue `#1737` post-merge addendum in `14-ai-development/work-items/AID-2027-1202/manifest.yaml` and `14-ai-development/work-items/AID-2027-1202/session-evidence.md` (preserving immutable historical `14-ai-development/work-items/AID-2026-426/manifest.yaml` unchanged under `WORK_ITEM_MANIFEST_NOT_OWNED` and frozen `14-ai-development/work-items/AID-2026-426/session-evidence.md` unchanged under `DM-14` historical-archive freeze) to separately record configured `merge_group` workflow triggers, observed zero runs with reproducible GitHub Actions API query and observation window (`2026-12-12T00:18:23Z`), and `NOT_APPLICABLE_ENVIRONMENT` as an execution/environment limitation rather than absence of workflow wiring.
 - Related Issues: `#1737`.
 
 ## Actual AI input
@@ -13,12 +13,13 @@
 
 ## AI-visible output
 
-- Updated `14-ai-development/work-items/AID-2026-426/session-evidence.md` and registered `14-ai-development/work-items/AID-2027-1202/{manifest.yaml,prompt-v1.md,session-evidence.md}` (preserving immutable historical `14-ai-development/work-items/AID-2026-426/manifest.yaml` unchanged) so all three evidence records agree 1-to-1 on:
+- Registered `14-ai-development/work-items/AID-2027-1202/{manifest.yaml,prompt-v1.md,session-evidence.md}` (preserving immutable historical `14-ai-development/work-items/AID-2026-426/manifest.yaml` under `WORK_ITEM_MANIFEST_NOT_OWNED` and frozen `14-ai-development/work-items/AID-2026-426/session-evidence.md` under `DM-14`) so the addendum records agree 1-to-1 on:
   - Configured `merge_group` workflow triggers: 10 repo-wide workflows at post-merge audit target `786e2af1d1c6e55f0250ccbf835e429aa578243f` (`session-evidence.yml`, `bilingual-docs.yml`, `branch-freshness.yml`, `document-management.yml`, `gates.yml`, `markdown-link-integrity.yml`, `repository-hygiene.yml`, `runner-admission-policy.yml`, `rust-phase1.yml`, `session-identity-ratchet.yml`, of which 4 were `#1341`-scoped: `session-evidence.yml`, `bilingual-docs.yml`, `branch-freshness.yml`, `document-management.yml`); 14 workflows on `release/2026-12-12` at `5dc2358506d339af4348ec078835591c019f7818` (`arch-gates.yml`, `bilingual-docs.yml`, `bmcp-conformance.yml`, `branch-freshness.yml`, `document-management.yml`, `gates.yml`, `protection-change-records.yml`, `repository-hygiene.yml`, `required-context-drift.yml`, `rust-phase1.yml`, `session-evidence.yml`, `session-identity-ratchet.yml`, `test-reachability.yml`, `work-item-id-claim.yml`).
   - Observed executions (`2026-12-12T00:18:23Z`): `gh api "repos/oahcom/AiMemoryBrainArchitecture/actions/runs?event=merge_group&per_page=1" --jq '{total_count: .total_count}'` -> `{"total_count": 0}`.
   - `NOT_APPLICABLE_ENVIRONMENT` explicitly scoped as an execution/environment limitation (GitHub merge queue not enabled; no real `merge_group` candidate available), not proof that `merge_group` workflow wiring is absent.
 - Targeted local verification passed: `scripts/ci/check_manifest_parse.py`, `scripts/ci/check_repository_hygiene.py`, `scripts/ci/check_work_item_manifest_schema.py`, `scripts/ci/check_work_item_documentation_links.py`, and `scripts/governance/session_evidence/validate.py` evidence document validation.
 
-## Post-Merge Immutability Note (`WORK_ITEM_MANIFEST_NOT_OWNED`)
+## Post-Merge Immutability Note (`WORK_ITEM_MANIFEST_NOT_OWNED` & `DM-14`)
 - Historical `14-ai-development/work-items/AID-2026-426/manifest.yaml` is immutable to non-Owner PRs under `scripts/ci/check_work_item_uniqueness.py` (`WORK_ITEM_MANIFEST_NOT_OWNED`).
-- Therefore, PR #4035 preserves `AID-2026-426/manifest.yaml` unchanged and carries the authoritative Issue `#1737` factual addendum in `AID-2027-1202/manifest.yaml`, `AID-2027-1202/session-evidence.md`, and `AID-2026-426/session-evidence.md`.
+- Historical `14-ai-development/work-items/AID-2026-426/session-evidence.md` is frozen under `scripts/check_document_management.py` (`DM-14 historical-archive content is frozen`).
+- Therefore, PR #4035 preserves both historical `AID-2026-426` files unchanged and carries the authoritative Issue `#1737` factual addendum in `AID-2027-1202/manifest.yaml` and `AID-2027-1202/session-evidence.md`.

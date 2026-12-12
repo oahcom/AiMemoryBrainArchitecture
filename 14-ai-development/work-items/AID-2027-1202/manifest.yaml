@@ -2,7 +2,7 @@ work_item_id: AID-2027-1202
 title: 'docs(aid-2026-426): distinguish merge_group workflow wiring from observed runs (#1737)'
 class: DOC
 risk: LOW
-risk_rationale: 'Evidence-only documentation remediation for #1737 via AID-2027-1202 addendum and AID-2026-426/session-evidence.md (preserving immutable historical AID-2026-426/manifest.yaml under WORK_ITEM_MANIFEST_NOT_OWNED); distinguishes configured merge_group triggers from observed runs with reproducible API query and observation window; zero edits to crates/** or workflow logic.'
+risk_rationale: 'Evidence-only documentation remediation for #1737 via AID-2027-1202 addendum (preserving immutable historical AID-2026-426/manifest.yaml under WORK_ITEM_MANIFEST_NOT_OWNED and frozen AID-2026-426/session-evidence.md under DM-14); distinguishes configured merge_group triggers from observed runs with reproducible API query and observation window; zero edits to crates/** or workflow logic.'
 status: IN_PROGRESS
 id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
@@ -14,19 +14,18 @@ repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-12
 base_commit_sha: "5dc2358506d339af4348ec078835591c019f7818"
 scope:
-  objective: 'Record the authoritative post-merge addendum for AID-2026-426 in AID-2027-1202 and AID-2026-426/session-evidence.md (without mutating immutable historical AID-2026-426/manifest.yaml) to separately record configured merge_group workflow triggers (10 repo-wide at 786e2af1d1c6e55f0250ccbf835e429aa578243f: session-evidence.yml, bilingual-docs.yml, branch-freshness.yml, document-management.yml, gates.yml, markdown-link-integrity.yml, repository-hygiene.yml, runner-admission-policy.yml, rust-phase1.yml, session-identity-ratchet.yml, of which 4 were #1341-scoped; 14 on release/2026-12-12 at 5dc2358506d339af4348ec078835591c019f7818), observed zero runs with reproducible API query and observation window (2026-12-12T00:18:23Z), and NOT_APPLICABLE_ENVIRONMENT as an execution/environment limitation.'
+  objective: 'Record the authoritative post-merge addendum for AID-2026-426 in AID-2027-1202 (without mutating immutable historical AID-2026-426/manifest.yaml under WORK_ITEM_MANIFEST_NOT_OWNED or frozen AID-2026-426/session-evidence.md under DM-14) to separately record configured merge_group workflow triggers (10 repo-wide at 786e2af1d1c6e55f0250ccbf835e429aa578243f: session-evidence.yml, bilingual-docs.yml, branch-freshness.yml, document-management.yml, gates.yml, markdown-link-integrity.yml, repository-hygiene.yml, runner-admission-policy.yml, rust-phase1.yml, session-identity-ratchet.yml, of which 4 were #1341-scoped; 14 on release/2026-12-12 at 5dc2358506d339af4348ec078835591c019f7818), observed zero runs with reproducible API query and observation window (2026-12-12T00:18:23Z), and NOT_APPLICABLE_ENVIRONMENT as an execution/environment limitation.'
   in_scope:
-    - 14-ai-development/work-items/AID-2026-426/session-evidence.md
     - 14-ai-development/work-items/AID-2027-1202/manifest.yaml
     - 14-ai-development/work-items/AID-2027-1202/prompt-v1.md
     - 14-ai-development/work-items/AID-2027-1202/session-evidence.md
   out_of_scope:
-    - Modifying crates/**, workflow YAML triggers, runtime scripts, or immutable historical 14-ai-development/work-items/AID-2026-426/manifest.yaml (owner-only under WORK_ITEM_MANIFEST_NOT_OWNED).
+    - Modifying crates/**, workflow YAML triggers, runtime scripts, or immutable historical 14-ai-development/work-items/AID-2026-426/manifest.yaml (WORK_ITEM_MANIFEST_NOT_OWNED) or frozen 14-ai-development/work-items/AID-2026-426/session-evidence.md (DM-14 historical-archive freeze).
   acceptance_criteria:
-    - 'AID-2027-1202 addendum and AID-2026-426/session-evidence.md distinguish configured merge_group workflow wiring (10 repo-wide workflows at 786e2af1d1c6e55f0250ccbf835e429aa578243f: session-evidence.yml, bilingual-docs.yml, branch-freshness.yml, document-management.yml, gates.yml, markdown-link-integrity.yml, repository-hygiene.yml, runner-admission-policy.yml, rust-phase1.yml, session-identity-ratchet.yml, of which 4 were #1341-scoped; 14 on release/2026-12-12 at 5dc2358506d339af4348ec078835591c019f7818) from observed workflow executions.'
+    - 'AID-2027-1202 addendum distinguishes configured merge_group workflow wiring (10 repo-wide workflows at 786e2af1d1c6e55f0250ccbf835e429aa578243f: session-evidence.yml, bilingual-docs.yml, branch-freshness.yml, document-management.yml, gates.yml, markdown-link-integrity.yml, repository-hygiene.yml, runner-admission-policy.yml, rust-phase1.yml, session-identity-ratchet.yml, of which 4 were #1341-scoped; 14 on release/2026-12-12 at 5dc2358506d339af4348ec078835591c019f7818) from observed workflow executions.'
     - 'The zero-run statement identifies its observation window (2026-12-12T00:18:23Z) and reproducible GitHub Actions API evidence source.'
     - 'NOT_APPLICABLE_ENVIRONMENT is explained as an execution/environment limitation (merge queue not enabled), not proof that no workflow wiring exists.'
-    - 'AID-2027-1202 manifest.yaml, AID-2027-1202/session-evidence.md, and AID-2026-426/session-evidence.md agree without violating WORK_ITEM_MANIFEST_NOT_OWNED.'
+    - 'AID-2027-1202 manifest.yaml and AID-2027-1202/session-evidence.md agree without violating WORK_ITEM_MANIFEST_NOT_OWNED or DM-14 historical-archive freeze.'
 evidence:
   record: 14-ai-development/work-items/AID-2027-1202/session-evidence.md
   prompt: 14-ai-development/work-items/AID-2027-1202/prompt-v1.md
