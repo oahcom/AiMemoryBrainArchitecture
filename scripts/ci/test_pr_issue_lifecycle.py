@@ -123,6 +123,10 @@ class LifecycleTestSuite(unittest.TestCase):
         self.assertTrue(any("test_pr_issue_lifecycle.py" in str(s.get("run", "")) for s in test_job["steps"]))
         self.assertFalse(any("GITHUB_TOKEN" in (s.get("env") or {}) for s in test_job["steps"]))
         validate_job = doc["jobs"]["validate-pr-issue-link"]
+        validate_if = str(validate_job.get("if", ""))
+        self.assertIn("github.event_name == 'pull_request_target'", validate_if)
+        self.assertNotIn("github.event_name == 'pull_request'", validate_if)
+        self.assertIn("github.event.action != 'closed'", validate_if)
         self.assertEqual(validate_job.get("permissions"), {"contents": "read", "issues": "read"})
         validate_steps = validate_job["steps"]
         self.assertFalse(any("test_pr_issue_lifecycle.py" in str(s.get("run", "")) for s in validate_steps))

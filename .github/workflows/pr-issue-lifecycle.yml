@@ -26,7 +26,7 @@ jobs:
         run: python3 -m unittest scripts/ci/test_pr_issue_lifecycle.py
   validate-pr-issue-link:
     name: Validate PR-Issue linkage
-    if: github.event_name == 'pull_request'
+    if: github.event_name == 'pull_request_target' && github.event.action != 'closed'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions: {contents: read, issues: read}
