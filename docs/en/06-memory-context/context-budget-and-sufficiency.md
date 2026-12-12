@@ -45,7 +45,7 @@ document_metadata:
     zh-CN: "docs/zh-CN/06-memory-context/context-budget-and-sufficiency.md"
 ---
 
-<!-- source-revision: ddc35e23d0caa6fd5f5b6798983ffb63a4a4d312 -->
+<!-- source-revision: 9f175307d2b9b4c48a15f980bc1aaec0d516872a -->
 <!-- bilingual-pair: ../../zh-CN/06-memory-context/context-budget-and-sufficiency.md -->
 
 # Context Budget and Sufficiency
@@ -72,7 +72,7 @@ Budget is a vector:
 - compaction cost and expected expansion cost;
 - per-tier reserved capacity and protected-entry constraints.
 
-Tokenizer/model identity is a rendering constraint, not a canonical-memory dependency. Unknown tokenizer means conservative byte/count estimates and non-exact token estimates.
+Tokenizer/model identity is a rendering constraint, not a canonical-memory dependency. Conservative byte/count upper-bound fallback (`BYTE_RATIO_FALLBACK`, §10.1) applies **only** when a registered `tokenizer_profile` is declared whose exact tokenizer is unavailable; any unregistered, `"UNKNOWN"`, null, or omitted `tokenizer_profile` MUST fail closed immediately with `ERR_UNKNOWN_TOKENIZER_PROFILE` and MUST NOT fall back.
 
 ## 3. Sufficiency dimensions
 
@@ -159,11 +159,11 @@ Compaction cannot convert disputed/reported/inferred material into verified stat
 ### 9.4 Budget reporting and safe degradation
 
 The sufficiency report adds:
-- exact ContextVersion and requirement-profile version;
+- exact `ContextVersion`, `requirement_profile` version (`profile_id`), and `rendering/tokenizer_profile` identifier (`adapter_tokenizer_profile_id`);
 - per-dimension coverage and omissions;
 - per-index/per-partition IndexWatermark vector and completeness gaps;
 - canonical commit/fence references and current PermissionEpoch decision;
-- budget vector (token estimate/profile, bytes, entries, relation/provenance bounds, latency/CPU);
+- budget vector (planning estimate vs. post-render exact token/byte measurements, `rendering/tokenizer_profile`, managed-region digest, entries, relation/provenance bounds, latency/CPU), durably bound to the committed `ContextVersion` and delivery evidence so historical budget decisions remain reproducible post hoc;
 - compacted source membership and validation/digest profile;
 - blocked/deferred refs without leaking unauthorized existence or counts.
 
@@ -218,6 +218,7 @@ All compiler, context, and runtime modules MUST consume one shared typed `TaskRe
 **Planning-Estimate vs. Post-Render Exact Measurement Binding & G/H + BMCP/Adapter Serialization Contracts:**
 - Planning-phase counts (`LOCAL_BPE_ESTIMATE` and `BYTE_RATIO_FALLBACK`) are conservative planning upper bounds only and MUST NOT be reported as final inference consumption.
 - Prior to inference admission, `Owner G` MUST bind the post-render exact token and canonical UTF-8 byte measurement reported by `Owner H` over the final rendered/serialized payload; if post-render exact usage exceeds `(B_canon, T_eff)`, the runtime MUST re-enter deterministic `L1–L5` overflow degradation rather than emitting an over-budget payload.
+- **Durable Persistence Binding (#1199 AC #5):** The committed `ContextVersion` and its delivery evidence MUST durably persist and bind the `requirement_profile` version (`profile_id`), `rendering/tokenizer_profile` identifier (`adapter_tokenizer_profile_id`), post-render exact token and canonical UTF-8 byte measurements, and the managed-region digest so that every historical budget decision can be audited and reproduced post hoc.
 - Authoritative cross-layer rendering and wire-serialization bindings: `06-memory-context/task-requirement-graph-and-marginal-coverage-budget-contract.md` §3 (`CrossTokenizerBudgetAccountingContract`), `07-agent-integration/inference-boundary-model.md` & `07-agent-integration/applied-evidence-contract.md` (G/H rendering & Adapter boundary), and `08-bmcp-protocol/protocol-index.md` & `08-bmcp-protocol/canonical-declaration-jcs-and-receipt-crypto-profile-contract.md` (BMCP/Adapter canonical serialization).
 
 **Exact tier reserve accounting and overflow:** Given total integer token budget `B`:

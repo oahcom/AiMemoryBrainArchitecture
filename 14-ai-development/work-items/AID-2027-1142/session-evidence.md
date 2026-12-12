@@ -58,7 +58,7 @@ Minimal P1 root-cause remediation for `#1199` on `release/2026-12-12` unifying u
 See verbatim snapshot in `14-ai-development/work-items/AID-2027-1142/prompt-v1.md`.
 
 ## AI-visible output
-- Updated `06-memory-context/context-budget-and-sufficiency.md` (blob `ddc35e23d0caa6fd5f5b6798983ffb63a4a4d312`) and `06-memory-context/task-requirement-graph-and-marginal-coverage-budget-contract.md` (blob `a19d6ebd70d09825a72476d8f6f12c26abc42ba1`), closing pure-architecture specification gaps (`explicit_omissions`, `source_provenance`, required `rho_min`, fail-closed `"UNKNOWN"` `tokenizer_profile`, and explicit downstream delivery boundary for `#1199` Resolution 7 executable conformance tests).
+- Updated `06-memory-context/context-budget-and-sufficiency.md` (blob `9f175307d2b9b4c48a15f980bc1aaec0d516872a`) and `06-memory-context/task-requirement-graph-and-marginal-coverage-budget-contract.md` (blob `a19d6ebd70d09825a72476d8f6f12c26abc42ba1`), closing pure-architecture specification gaps (`explicit_omissions`, `source_provenance`, required `rho_min`, fail-closed `"UNKNOWN"` `tokenizer_profile`, and explicit downstream delivery boundary for `#1199` Resolution 7 executable conformance tests).
 - Updated `docs/en/` and `docs/zh-CN/` bilingual mirrors with matching `Source revision` blob SHAs.
 - Registered `AID-2027-1142` manifest, prompt snapshot, and session evidence.
 

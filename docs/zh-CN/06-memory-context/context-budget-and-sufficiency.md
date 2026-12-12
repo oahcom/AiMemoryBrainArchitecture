@@ -45,7 +45,7 @@ document_metadata:
     zh-CN: null
 ---
 
-<!-- source-revision: ddc35e23d0caa6fd5f5b6798983ffb63a4a4d312 -->
+<!-- source-revision: 9f175307d2b9b4c48a15f980bc1aaec0d516872a -->
 <!-- bilingual-pair: ../../en/06-memory-context/context-budget-and-sufficiency.md -->
 
 # 上下文预算与充分性
@@ -72,7 +72,7 @@ Budget Manager 在有界受管区域内分配上下文资源，同时保留任�
 - 压缩成本与预期展开成本；
 - 分层保留容量与受保护条目约束。
 
-分词器/模型身份是渲染约束，而非规范记忆依赖。未知分词器意味着采用保守的字节/计数上界估算而非精确 Token 数。
+分词器/模型身份是渲染约束，而非规范记忆依赖。保守字节/计数上界回退（`BYTE_RATIO_FALLBACK`，§10.1）**仅适用于**已注册 `tokenizer_profile` 但精确分词器不可用的场景；任何未注册、`"UNKNOWN"`、为空（null）或省略的 `tokenizer_profile` 必须（MUST）立即以 `ERR_UNKNOWN_TOKENIZER_PROFILE` 失败封闭拒绝，严禁静默回退。
 
 ## 3. 充分性维度
 
@@ -159,11 +159,11 @@ F 的 `RetrievalResult` 与 `ActivationRecommendation` 是不可变提案，而�
 ### 9.4 预算报告与安全降级
 
 充分性报告补充：
-- 精确 `ContextVersion` 与需求配置版本；
+- 精确 `ContextVersion`、`requirement_profile` 版本（`profile_id`）及 `rendering/tokenizer_profile` 标识（`adapter_tokenizer_profile_id`）；
 - 分维度覆盖与省略项；
 - 按索引/按分区的 `IndexWatermark` 向量与完整性缺口；
 - 规范提交/栅栏引用与当前 `PermissionEpoch` 决策；
-- 预算向量（Token 估算/配置、字节、条目、关系/溯源上界、延迟/CPU）；
+- 预算向量（规划估算与渲染后精确 Token/字节实测值、`rendering/tokenizer_profile`、受管区域摘要 managed-region digest、条目、关系/溯源上界、延迟/CPU），并持久化绑定至已提交 `ContextVersion` 及交付证据（delivery evidence），确保历史预算决策事后可复现；
 - 压缩源成员关系与验证/摘要配置；
 - 在不泄露未授权存在性或数量前提下的受阻/延后引用。
 
@@ -218,6 +218,7 @@ F 的 `RetrievalResult` 与 `ActivationRecommendation` 是不可变提案，而�
 **规划估算 vs 渲染后精确实测绑定与 G/H、BMCP/Adapter 序列化契约引用：**
 - 规划阶段计数（`LOCAL_BPE_ESTIMATE` 与 `BYTE_RATIO_FALLBACK`）仅作为保守规划上界，不得（MUST NOT）直接冒充最终推理实耗。
 - 在推理准入前，`Owner G` 必须（MUST）将规划估算绑定至 `Owner H` 对最终渲染/序列化载荷的精确实测 Token 与规范 UTF-8 字节数；若渲染后精确实测超出 `(B_canon, T_eff)`，运行时必须（MUST）重新进入确定性 `L1–L5` 溢出降级，严禁放行超预算载荷。
+- **持久化绑定要求（#1199 AC #5）：** 已提交的 `ContextVersion` 及其交付证据（delivery evidence）必须（MUST）持久化绑定 `requirement_profile` 版本（`profile_id`）、`rendering/tokenizer_profile` 标识（`adapter_tokenizer_profile_id`）、渲染后精确 Token 与规范 UTF-8 字节实测值以及受管区域摘要（managed-region digest），确保所有历史预算决策均可事后审计与复现。
 - 跨层渲染与线协议序列化权威引用：`06-memory-context/task-requirement-graph-and-marginal-coverage-budget-contract.md` §3（`CrossTokenizerBudgetAccountingContract`）、`07-agent-integration/inference-boundary-model.md` 与 `07-agent-integration/applied-evidence-contract.md`（G/H 渲染与 Adapter 边界），以及 `08-bmcp-protocol/protocol-index.md` 与 `08-bmcp-protocol/canonical-declaration-jcs-and-receipt-crypto-profile-contract.md`（BMCP/Adapter 规范序列化）。
 
 **精确分层预留记账与溢出行为：** 给定总整数 Token 预算 `B`：
