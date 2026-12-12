@@ -383,5 +383,25 @@ class TestFastTrackWorkflowsSecurity(unittest.TestCase):
             )
 
 
+
+
+    def test_owner_ack_workflow_pins_all_actions_to_40_char_sha(self) -> None:
+        workflow_path = (
+            Path(__file__).resolve().parents[3]
+            / ".github"
+            / "workflows"
+            / "fast-track-owner-ack.yml"
+        )
+        content = workflow_path.read_text(encoding="utf-8")
+        uses_refs = re.findall(r"uses:\s*([^\s#]+)", content)
+        self.assertTrue(uses_refs, "Expected at least one action in fast-track-owner-ack.yml")
+        for ref in uses_refs:
+            self.assertRegex(
+                ref,
+                r"@[0-9a-f]{40}$",
+                f"Unpinned action ref in fast-track-owner-ack.yml: {ref}",
+            )
+
+
 if __name__ == "__main__":
     unittest.main()
