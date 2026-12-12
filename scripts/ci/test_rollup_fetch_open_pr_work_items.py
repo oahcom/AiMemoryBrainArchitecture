@@ -201,7 +201,7 @@ class FetchOpenPrWorkItemsTests(unittest.TestCase):
                 "content": base64.b64encode(content.encode("utf-8")).decode("ascii"),
             }
 
-        for idx, file_status in enumerate(("added", "renamed", "copied"), start=1):
+        for idx, file_status in enumerate(("added", "renamed", "copied", "changed"), start=1):
             head_sha = f"{idx}" * 40
             manifest_path = "14-ai-development/work-items/AID-2027-100/manifest.yaml"
 
@@ -478,6 +478,7 @@ class FetchOpenPrWorkItemsTests(unittest.TestCase):
             ("not-a-dict", "non-object entry"),
             ({"filename": "README.md", "status": None}, "invalid status"),
             ({"filename": "14-ai-development/work-items/AID-2027-999/manifest.yaml", "status": "bogus_status"}, "invalid status"),
+            ({"filename": "14-ai-development/work-items/AID-2027-999/manifest.yaml", "status": "unchanged"}, "invalid status"),
             ({"filename": None, "status": "added"}, "invalid filename"),
             ({"filename": "", "status": "added"}, "invalid filename"),
         ]:

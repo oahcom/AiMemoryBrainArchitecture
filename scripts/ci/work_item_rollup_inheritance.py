@@ -367,9 +367,9 @@ def fetch_open_pr_work_items(
                     raise incomplete_cls(
                         f"pull request #{pr_num} file entry has invalid filename: {filename!r}"
                     )
-                if status in ("removed", "changed", "unchanged"):
+                if status == "removed":
                     continue
-                if status not in ("added", "renamed", "copied", "modified"):
+                if status not in ("added", "renamed", "copied", "modified", "changed"):
                     raise incomplete_cls(
                         f"pull request #{pr_num} file entry has invalid status: {status!r}"
                     )
