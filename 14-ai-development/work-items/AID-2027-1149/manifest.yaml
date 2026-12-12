@@ -10,7 +10,8 @@ risk_rationale: >-
   scripts/check_document_management.py, adds positive/negative unit tests, and
   pins immutable orphan claim refs AID-2027-1054 and AID-2027-1066 in
   scripts/ci/baselines/aid-claim-orphan-refs.txt. Does not modify crates/**,
-  docs/{en,zh-CN}/ mirrors, or branch protections.
+  14-ai-development/work-items/INDEX.md, or branch protections; synchronizes
+  governed bilingual mirrors under docs/en/** and docs/zh-CN/**.
 status: IN_PROGRESS
 id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
@@ -44,13 +45,15 @@ scope:
     - ".github/workflows/document-management.yml"
     - "04-memory-compiler/phase-1-event-store-contract.md"
     - "04-memory-compiler/phase-1-event-store-contract-zh-CN.md"
+    - "docs/en/**"
+    - "docs/zh-CN/**"
     - "14-ai-development/work-items/AID-2027-1149/manifest.yaml"
     - "14-ai-development/work-items/AID-2027-1149/prompt-v1.md"
     - "14-ai-development/work-items/AID-2027-1149/prompt-v2.md"
     - "14-ai-development/work-items/AID-2027-1149/session-evidence.md"
     - "14-ai-development/work-items/AID-2027-1149/session-evidence-2.md"
   out_of_scope:
-    - "Modifying crates/**, docs/en/**, docs/zh-CN/**, or 14-ai-development/work-items/INDEX.md."
+    - "Modifying crates/** or 14-ai-development/work-items/INDEX.md."
     - "Modifying immutable 14-ai-development/work-items/AID-2027-1149/prompt-v1.md."
     - "Relaxing DM-14 deletion, rename, type-change, body-edit, or non-repair metadata checks."
   acceptance_criteria:

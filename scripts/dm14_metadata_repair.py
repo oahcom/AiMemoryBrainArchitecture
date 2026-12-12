@@ -13,6 +13,9 @@ errors (evaluated strictly from ``HEAD``); (4) invoked strictly for Git status
 
 from __future__ import annotations
 
+import os
+import tempfile
+from collections import deque
 from pathlib import Path
 from typing import Callable
 
@@ -84,41 +87,95 @@ def _git_tree_mode(root: Path, rev: str, rel: str, git_fn: Callable) -> str | No
     return parts[0] if parts else None
 
 
-def _collect_counterpart_docs(
-    root: Path,
-    rev: str,
-    rel: str,
-    meta: dict,
-    git_fn: Callable,
-    check_document_fn: Callable,
-    schema_root: Path | None,
-) -> dict[str, dict]:
-    """Build minimal docs map strictly from Git ``rev`` for evaluating DM-12."""
-    docs: dict[str, dict] = {rel: meta}
+def _bilingual_targets(meta: dict) -> list[str]:
     bc = meta.get("bilingual_counterpart")
     if not isinstance(bc, dict):
-        return docs
-    candidates: list[str] = []
-    for key in ("source", "en", "zh-CN"):
-        val = bc.get(key)
-        if isinstance(val, str) and val and val != "NO_AUTHORITATIVE_SOURCE":
-            candidates.append(val)
-    mirrors = bc.get("mirrors")
-    if isinstance(mirrors, list):
-        candidates.extend(v for v in mirrors if isinstance(v, str) and v)
-    for target in candidates:
-        if target in docs or target.startswith("/") or ".." in Path(target).parts:
-            continue
-        if _git_tree_mode(root, rev, target, git_fn) != "100644":
-            continue
-        target_text = git_fn(root, "show", f"{rev}:{target}", raw=True)
-        if target_text is None:
-            continue
-        _, target_meta = check_document_fn(root / target, target_text, schema_root)
-        if isinstance(target_meta, dict):
-            docs[target] = target_meta
+        return []
+    targets = [
+        bc[k] for k in ("source", "en", "zh-CN")
+        if isinstance(bc.get(k), str) and bc[k] and bc[k] != "NO_AUTHORITATIVE_SOURCE"
+    ]
+    if isinstance(bc.get("mirrors"), list):
+        targets.extend(v for v in bc["mirrors"] if isinstance(v, str) and v)
+    return targets
+
+
+def _load_doc_at_rev(root: Path, rev: str, rel: str, git_fn: Callable, check_doc: Callable, schema_root: Path | None) -> dict | None:
+    if not rel or rel.startswith("/") or ".." in Path(rel).parts:
+        return None
+    if _git_tree_mode(root, rev, rel, git_fn) != "100644":
+        return None
+    text = git_fn(root, "show", f"{rev}:{rel}", raw=True)
+    if text is None:
+        return None
+    _, meta = check_doc(root / rel, text, schema_root)
+    return meta if isinstance(meta, dict) else None
+
+
+def _collect_counterpart_docs(
+    root: Path, rev: str, rel: str, meta: dict, git_fn: Callable, check_document_fn: Callable, schema_root: Path | None,
+) -> dict[str, dict]:
+    """Build outgoing + reverse-referencing counterpart closure strictly from Git rev."""
+    docs: dict[str, dict] = {rel: meta}
+    queue: deque[str] = deque([rel])
+    grep_out = git_fn(root, "grep", "-l", "-F", "--", rel, rev, "--", "*.md")
+    if grep_out:
+        prefix = f"{rev}:"
+        for line in grep_out.splitlines():
+            cand = (line[len(prefix):] if line.startswith(prefix) else line).strip()
+            if not cand or cand in docs:
+                continue
+            cmeta = _load_doc_at_rev(root, rev, cand, git_fn, check_document_fn, schema_root)
+            if cmeta is not None and rel in _bilingual_targets(cmeta):
+                docs[cand] = cmeta
+                queue.append(cand)
+    while queue:
+        cur = queue.popleft()
+        for target in _bilingual_targets(docs[cur]):
+            if target in docs:
+                continue
+            tmeta = _load_doc_at_rev(root, rev, target, git_fn, check_document_fn, schema_root)
+            if tmeta is not None:
+                docs[target] = tmeta
+                queue.append(target)
     return docs
 
+
+def _evaluate_dm12_at_rev(
+    root: Path, rev: str, docs: dict[str, dict], git_fn: Callable, check_scope_and_relations_fn: Callable,
+) -> list[str]:
+    """Evaluate DM-12 against an isolated view of Git rev (never live worktree)."""
+    all_paths: set[str] = set(docs.keys())
+    for meta in docs.values():
+        for t in _bilingual_targets(meta):
+            if t and not t.startswith("/") and ".." not in Path(t).parts:
+                all_paths.add(t)
+    ancestors = {"/".join(Path(ps).parts[:i]) for ps in all_paths for i in range(1, len(Path(ps).parts))}
+    with tempfile.TemporaryDirectory() as tmp:
+        vroot = Path(tmp)
+        sdirs: set[str] = set()
+        for anc in sorted(ancestors, key=lambda s: (s.count("/"), s)):
+            ap = anc.split("/")
+            if any("/".join(ap[:i]) in sdirs for i in range(1, len(ap))):
+                continue
+            if _git_tree_mode(root, rev, anc, git_fn) == "120000":
+                sdirs.add(anc)
+                lp = vroot / anc
+                lp.parent.mkdir(parents=True, exist_ok=True)
+                os.symlink("__git_symlink__", lp)
+        for ps in sorted(all_paths):
+            pp = ps.split("/")
+            if any("/".join(pp[:i]) in sdirs for i in range(1, len(pp))):
+                continue
+            mode = _git_tree_mode(root, rev, ps, git_fn)
+            dest = vroot / ps
+            if mode == "100644":
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                dest.write_bytes(b"")
+            elif mode == "120000":
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                os.symlink("__git_symlink__", dest)
+        return [e for e in check_scope_and_relations_fn(vroot, docs) if e.startswith("DM-12 ")]
 
 def _archival_is_key_repair_only(base_archival: object, head_archival: object) -> bool:
     """Allow only renaming mistyped archival keys while preserving all values."""
@@ -483,26 +540,19 @@ def is_frontmatter_metadata_repair(
     head_docs = _collect_counterpart_docs(
         root, "HEAD", rel, head_meta, git_fn, check_document_fn, schema_root
     )
-    # Also load counterpart targets referenced in base_meta at HEAD so removing
-    # or pruning bilingual_counterpart entries cannot hide dangling DM-12
-    # reverse-closure references from counterparts still pointing to rel.
-    for base_target in base_docs:
-        if base_target in head_docs:
+    carry: deque[str] = deque(t for t in base_docs if t not in head_docs)
+    while carry:
+        bt = carry.popleft()
+        if bt in head_docs:
             continue
-        if _git_tree_mode(root, "HEAD", base_target, git_fn) != "100644":
-            continue
-        target_text = git_fn(root, "show", f"HEAD:{base_target}", raw=True)
-        if target_text is None:
-            continue
-        _, target_meta = check_document_fn(root / base_target, target_text, schema_root)
-        if isinstance(target_meta, dict):
-            head_docs[base_target] = target_meta
-    base_dm12 = [
-        e for e in check_scope_and_relations_fn(root, base_docs) if e.startswith("DM-12 ")
-    ]
-    head_dm12 = [
-        e for e in check_scope_and_relations_fn(root, head_docs) if e.startswith("DM-12 ")
-    ]
+        bt_meta = _load_doc_at_rev(root, "HEAD", bt, git_fn, check_document_fn, schema_root)
+        if bt_meta is not None:
+            head_docs[bt] = bt_meta
+            for nxt in _bilingual_targets(bt_meta):
+                if nxt not in head_docs:
+                    carry.append(nxt)
+    base_dm12 = _evaluate_dm12_at_rev(root, merge_base, base_docs, git_fn, check_scope_and_relations_fn)
+    head_dm12 = _evaluate_dm12_at_rev(root, "HEAD", head_docs, git_fn, check_scope_and_relations_fn)
     if head_dm12:
         return False
     if not (base_dm02 or base_dm12):

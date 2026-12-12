@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -688,6 +690,95 @@ class TestDm14FrontmatterMetadataRepair(unittest.TestCase):
                 ),
             }
             root, base_sha = _init_repo(Path(td), base, head)
+            errors = gate.historical_archive_change_errors(root, base_sha)
+            self.assertEqual(len(errors), 1)
+            self.assertIn("DM-14 historical-archive content is frozen", errors[0])
+
+
+    def test_reverse_closure_mirror_unlisted_by_source_fails_dm14(self) -> None:
+        """P1-04: Mirror pointing to HIST_REL not listed by HIST_REL must fail DM-14 via reverse closure."""
+        with tempfile.TemporaryDirectory() as td:
+            mirror_bc = (
+                "  bilingual_counterpart:\n"
+                f'    source: "{HIST_REL}"\n'
+                "    en: null\n"
+                "    zh-CN: null\n"
+                "    mirrors: []\n"
+            )
+            base = {
+                HIST_REL: _make_doc(
+                    body=BODY_EN,
+                    archival_reason_key="archived_reason",
+                    archival_reference_key="archived_reference",
+                ),
+                MIRROR_EN_REL: _make_doc(body=BODY_EN, bilingual_block=mirror_bc),
+            }
+            head = {
+                HIST_REL: _make_doc(body=BODY_EN),
+                MIRROR_EN_REL: _make_doc(body=BODY_EN, bilingual_block=mirror_bc),
+            }
+            root, base_sha = _init_repo(Path(td), base, head)
+            errors = gate.historical_archive_change_errors(root, base_sha)
+            self.assertEqual(len(errors), 1)
+            self.assertIn("DM-14 historical-archive content is frozen", errors[0])
+
+    def test_head_symlink_counterpart_cannot_spoof_base_dm12_error(self) -> None:
+        """P1-05: Replacing a healthy 100644 counterpart with a symlink at HEAD must not spoof base DM-12."""
+        with tempfile.TemporaryDirectory() as td:
+            source_bc = (
+                "  bilingual_counterpart:\n"
+                "    source: null\n"
+                f'    en: "{MIRROR_EN_REL}"\n'
+                "    zh-CN: null\n"
+                "    mirrors: []\n"
+            )
+            mirror_bc = (
+                "  bilingual_counterpart:\n"
+                f'    source: "{HIST_REL}"\n'
+                "    en: null\n"
+                "    zh-CN: null\n"
+                "    mirrors: []\n"
+            )
+            base = {
+                HIST_REL: _make_doc(body=BODY_EN, bilingual_block=source_bc),
+                MIRROR_EN_REL: _make_doc(body=BODY_EN, bilingual_block=mirror_bc),
+            }
+            root, base_sha = _init_repo(Path(td), base, {HIST_REL: _make_doc(body=BODY_EN)})
+            mp = root / MIRROR_EN_REL
+            mp.unlink()
+            os.symlink("nonexistent-target.md", mp)
+            subprocess.run(["git", "add", "-A"], cwd=root, check=True, capture_output=True)
+            subprocess.run(["git", "commit", "-m", "symlink"], cwd=root, check=True, capture_output=True)
+            errors = gate.historical_archive_change_errors(root, base_sha)
+            self.assertEqual(len(errors), 1)
+            self.assertIn("DM-14 historical-archive content is frozen", errors[0])
+
+    def test_head_symlinked_parent_dir_rejected_by_dm14(self) -> None:
+        """P1-05: Replacing a counterpart parent dir with a symlink at HEAD must not spoof base DM-12."""
+        with tempfile.TemporaryDirectory() as td:
+            source_bc = (
+                "  bilingual_counterpart:\n"
+                "    source: null\n"
+                f'    en: "{MIRROR_EN_REL}"\n'
+                "    zh-CN: null\n"
+                "    mirrors: []\n"
+            )
+            mirror_bc = (
+                "  bilingual_counterpart:\n"
+                f'    source: "{HIST_REL}"\n'
+                "    en: null\n"
+                "    zh-CN: null\n"
+                "    mirrors: []\n"
+            )
+            base = {
+                HIST_REL: _make_doc(body=BODY_EN, bilingual_block=source_bc),
+                MIRROR_EN_REL: _make_doc(body=BODY_EN, bilingual_block=mirror_bc),
+            }
+            root, base_sha = _init_repo(Path(td), base, {HIST_REL: _make_doc(body=BODY_EN)})
+            shutil.rmtree(root / "docs" / "en")
+            os.symlink("zh-CN", root / "docs" / "en")
+            subprocess.run(["git", "add", "-A"], cwd=root, check=True, capture_output=True)
+            subprocess.run(["git", "commit", "-m", "symlink parent"], cwd=root, check=True, capture_output=True)
             errors = gate.historical_archive_change_errors(root, base_sha)
             self.assertEqual(len(errors), 1)
             self.assertIn("DM-14 historical-archive content is frozen", errors[0])
