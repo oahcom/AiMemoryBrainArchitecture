@@ -38,7 +38,7 @@ document_metadata:
     zh-CN: "docs/zh-CN/06-memory-context/task-requirement-graph-and-marginal-coverage-budget-contract.md"
 ---
 - Source: [`06-memory-context/task-requirement-graph-and-marginal-coverage-budget-contract.md`](../../../06-memory-context/task-requirement-graph-and-marginal-coverage-budget-contract.md)
-- Source revision: a19d6ebd70d09825a72476d8f6f12c26abc42ba1
+- Source revision: e0d7bbe6e2c020c5963f71718cf528d9c2c91ebd
 
 # Task Requirement Graph, Hard-Filtered Dependency-Gated Marginal Coverage & Cross-Tokenizer Budget Contract (`CM17-05`)
 

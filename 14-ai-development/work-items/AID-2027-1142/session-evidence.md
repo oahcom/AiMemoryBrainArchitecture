@@ -72,5 +72,5 @@ See verbatim snapshot in `14-ai-development/work-items/AID-2027-1142/prompt-v1.m
 - `06-memory-context/task-requirement-graph-and-marginal-coverage-budget-contract.md` (blob `e0d7bbe6e2c020c5963f71718cf528d9c2c91ebd`)
 - `docs/en/06-memory-context/context-budget-and-sufficiency.md` (blob `9f94ffd065ad68db0b0ea0a37ba5e4ecf823fc77`)
 - `docs/zh-CN/06-memory-context/context-budget-and-sufficiency.md` (blob `478f3c0b22e35f11db34ddcc7dcf55d65f3dcd1e`)
-- `docs/en/06-memory-context/task-requirement-graph-and-marginal-coverage-budget-contract.md` (blob `575ba17ea1c7972474bd00a930035ecf0587435f`)
-- `docs/zh-CN/06-memory-context/task-requirement-graph-and-marginal-coverage-budget-contract.md` (blob `61aaa9e26d4236e23ac142af7ded85e347d45874`)
+- `docs/en/06-memory-context/task-requirement-graph-and-marginal-coverage-budget-contract.md` (blob `aef30d5fce307f9aa94c3008f90f5c003c0338d5`)
+- `docs/zh-CN/06-memory-context/task-requirement-graph-and-marginal-coverage-budget-contract.md` (blob `56064cbe5a07e5325cc86361ad476b56684c03de`)
