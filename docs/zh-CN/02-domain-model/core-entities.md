@@ -45,7 +45,7 @@ document_metadata:
 - 文档 ID：DOMAIN-ENTITIES-001
 - 版本：1.0
 - 源规范：[规范性原文](../../../02-domain-model/core-entities.md)
-- 源版本： ae1429c4743cb14b7520931f94808858e93d7305
+- 源版本： 4cda708ea24de0866d83ea555ebbbfc30e0e3f9c
 - 对应英文：[Core Domain Entities](../../en/02-domain-model/core-entities.md)
 - 状态：除非另有明确标记，否则语义为 DECIDED
 - Owner：Memory Domain Model（MB-01）
@@ -110,7 +110,8 @@ Accepted 不代表已验证真实性。Planned/Predicted 不是 Outcome。同一
 | author_kind / author_ref | Enum + ActorRef，必填 | compiler、lifecycle_manager、authorized_user、governance、migration |
 | change_reason | Enum/string，必填 | extraction、consolidation、correction、verification、retraction、migration |
 | claims | ClaimSnapshot[]，必填 | 不可变命题集合 |
-| entity_refs / relation_refs | OpaqueId[]，必填 | 明确的类型化引用 |
+| entity_refs | OpaqueId[]，必填 | 明确的类型化 Entity 引用 |
+| relation_refs | RelationRevisionRef[]，必填 | 依据 Owner Decision D-1（#1159）钉定的精确不可变 RelationRevisionRef；严禁与裸实时头 RelationRef 重载（实时头读取须使用 current_relation_ref / live_relation_ref 等独立字段） |
 | provenance_refs | OpaqueId[]，必填 | 来源血缘或明确的不可用原因 |
 | content_digest | String，必填 | Canonical 语义内容摘要 |
 | schema_version | String，必填 | Domain Schema 版本 |
@@ -154,11 +155,14 @@ Fact 不是 Verified Claim 的别名，也不是客观真理标志。
 
 名称相同不能证明身份相同。Merge/Split 必须保留 Redirect、历史和可审计的引用迁移记录。
 
-## 7. Relation（关系）
+## 7. Relation 与 RelationRevision（关系及修订）
 
 | 字段 | 类型/是否可空 | 含义与约束 |
 |---|---|---|
-| relation_id | OpaqueId，必填 | 稳定关系身份 |
+| relation_id | RelationRef（OpaqueId），必填 | 稳定关系身份（依据 Owner Decision D-1 / #1159 跨语义修订保持不可变） |
+| relation_revision_ref | RelationRevisionRef，必填 | 指向某一精确 Relation 状态的不可变修订身份 |
+| parent_revision_ref | RelationRevisionRef，可空 | 仅初始修订（`revision = 1`）为空；其余指向紧邻前驱 `RelationRevisionRef` |
+| revision | PositiveInteger，必填 | 单个 `RelationRef` 内单调递增，永不复用 |
 | relation_type | String，必填 | 受控的类型化词汇 |
 | subject_ref / object_ref | TypedObjectRef，必填 | 类型化端点 |
 | directionality | Enum，必填 | directed、symmetric、inverse-paired |
@@ -170,7 +174,7 @@ Fact 不是 Verified Claim 的别名，也不是客观真理标志。
 | lifecycle_state | Enum，必填 | proposed、active、superseded、retracted |
 | created_at | Instant，必填 | 记录创建时间 |
 
-Relation Type 必须声明允许的端点类型、逆向/对称语义和唯一性约束。共同出现不等于 Relation。
+Relation Type 必须声明允许的端点类型、逆向/对称语义和唯一性约束。共同出现不等于 Relation。依据 `02-domain-model/relation-revision-identity-and-historical-reference-contract.md`（`#1159`，Owner Decision `D-1`），稳定标识包含 `RelationRef`、`relation_type` 名称与 `scope_refs`；所有语义与生命周期属性均按 `RelationRevision` 不可变冻结，仅允许通过期望版本头指针校验推进，严禁就地修改。
 
 ## 8. Evidence（证据）
 

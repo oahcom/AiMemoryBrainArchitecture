@@ -52,7 +52,7 @@ document_metadata:
 
 Phase 1 uses these canonical domain objects:
 
-Event, Memory, MemoryVersion, Claim, ClaimRevision, Fact, FactRevision, Entity, Relation, Evidence, Provenance, MemorySource, MemoryContext, ContextEntry, ScopeRef, ActorRef, and TemporalRef.
+Event, Memory, MemoryVersion, Claim, ClaimRevision, Fact, FactRevision, Entity, Relation, RelationRevision, Evidence, Provenance, MemorySource, MemoryContext, ContextEntry, ScopeRef, ActorRef, and TemporalRef.
 
 Claim and Fact are distinct canonical domain objects.
 
@@ -175,7 +175,7 @@ Memory identity does not change when content is revised, consolidated, supersede
 ### 3.3 MemoryVersion
 MemoryVersion is an immutable semantic snapshot.
 
-Required semantics: memory_version_id, memory_id, monotonic version_number, created_at, claims, entity_refs, relation_refs, source_refs, provenance_refs.
+Required semantics: memory_version_id, memory_id, monotonic version_number, created_at, claims, entity_refs, relation_refs (exact immutable `RelationRevisionRef` pins per Owner Decision `D-1` / `#1159`; bare live-head `RelationRef` reads MUST use a separate field name), source_refs, provenance_refs.
 
 A candidate Memory may temporarily have no Claim; canonical commit must satisfy its owning subsystem's acceptance rules.
 
@@ -198,7 +198,7 @@ A mention, string occurrence, or embedding is not an Entity by itself.
 ### 3.6 Relation
 Relation is a typed association.
 
-Required semantics: relation_id, relation_type, typed endpoints, scope, optional temporal_ref, optional evidence/provenance references.
+Required semantics: stable `RelationRef` (`relation_id`), immutable parented `RelationRevision` (`RelationRevisionRef`, `parent_revision_ref`, monotonic `revision` per `02-domain-model/relation-revision-identity-and-historical-reference-contract.md`), relation_type, typed endpoints, scope, optional temporal_ref, optional evidence/provenance references.
 
 Co-occurrence alone does not create a Relation. If an association has its own role, time, scope, evidence, or lifecycle, represent it as an explicit association object.
 

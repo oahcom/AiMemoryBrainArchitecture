@@ -67,17 +67,26 @@ The exact Track CJ56 task prompt is archived verbatim in `14-ai-development/work
 
 ## AI-visible output
 
-- Created isolated branch `docs/issue-1159-relation-revision-identity` from `origin/release/2026-12-12` (`6981b9e68e08f44008cd4b823d2a2f4e0d14cde4`), delivering 3 new zero-overlap bilingual domain-model contract files:
-- `02-domain-model/relation-revision-identity-and-historical-reference-contract.md`
-- `docs/en/02-domain-model/relation-revision-identity-and-historical-reference-contract.md`
-- `docs/zh-CN/02-domain-model/relation-revision-identity-and-historical-reference-contract.md`
+- Updated branch `docs/issue-1159-relation-revision-identity` merged cleanly with `origin/release/2026-12-12` (`d3e905a7ae05f081f820192fbeb14b87ca3b11b0`), delivering the standalone `RelationRevision` contract and remediating adversarial review P1-01 (`MemoryVersion.relation_refs` -> `RelationRevisionRef` binding across `relationships-and-provenance.md`, `core-entities.md`, and `domain-model-overview.md`) and P1-02 (endpoint merge/split multi-successor lineage alignment with the single-`RelationRef` linear revision chain) across all 12 bilingual domain-model files:
+- `02-domain-model/relation-revision-identity-and-historical-reference-contract.md` (`blob_sha`: `9235fc5cf4dce8af0a1c01ad2262dd03a2a4bac4`)
+- `docs/en/02-domain-model/relation-revision-identity-and-historical-reference-contract.md` (`blob_sha`: `fa8ba5f29d3b44b74caedf4a9ee5f52aa695d4a2`)
+- `docs/zh-CN/02-domain-model/relation-revision-identity-and-historical-reference-contract.md` (`blob_sha`: `d1a92d8e993a75b9d7cb8a7875a1fe7d7bad3098`)
+- `02-domain-model/relationships-and-provenance.md` (`blob_sha`: `9cf5694352777e0d3c368024713f4bf1a6e8de07`)
+- `docs/en/02-domain-model/relationships-and-provenance.md` (`blob_sha`: `f7210064b2a56b9dcadc55778af05fe1855c2438`)
+- `docs/zh-CN/02-domain-model/relationships-and-provenance.md` (`blob_sha`: `b00f3e8478bc1ce1ca4d8f2ba711a14807694e6c`)
+- `02-domain-model/core-entities.md` (`blob_sha`: `4cda708ea24de0866d83ea555ebbbfc30e0e3f9c`)
+- `docs/en/02-domain-model/core-entities.md` (`blob_sha`: `fbe21dc9d368e3ea99583362ebf7da4d24591bb3`)
+- `docs/zh-CN/02-domain-model/core-entities.md` (`blob_sha`: `c182e265959a03c9cab4d0a39c392f24737e8137`)
+- `02-domain-model/domain-model-overview.md` (`blob_sha`: `c740429b9d0a5e1e7b85dd1968a99eae6763e4da`)
+- `docs/en/02-domain-model/domain-model-overview.md` (`blob_sha`: `3592cdccaf58052f62260b436218286c427b89e8`)
+- `docs/zh-CN/02-domain-model/domain-model-overview.md` (`blob_sha`: `e575db34b9b139b399704ae15775b65fae63b85e`)
 - Claimed `AID-2027-1065` atomically via `scripts/ci/claim_work_item.py` (`refs/heads/aid-claims/AID-2027-1065` + `origin/work-item-claims` projection bound to Issue `#1159`).
 - Preserved strict boundary: 0 changes to `crates/**` and `14-ai-development/work-items/INDEX.md`.
 - Verified all local CI validators pass with 0 self-violations.
 
 ## Verification boundary
 
-This Work Item covers the 3 new domain-model specification files and the 3 `AID-2027-1065` Work Item files (6 files total). It does not modify `crates/**`, `14-ai-development/work-items/INDEX.md`, or any file touched by active OPEN PRs.
+This Work Item covers the 12 bilingual domain-model specification files (4 canonical roots + 8 EN/zh-CN mirrors) and the 3 `AID-2027-1065` Work Item files (15 files total). It does not modify `crates/**` or `14-ai-development/work-items/INDEX.md`.
 
 ## Acceptance and authority
 

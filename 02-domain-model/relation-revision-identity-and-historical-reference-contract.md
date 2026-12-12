@@ -59,7 +59,7 @@ document_metadata:
 
 ## 1. Purpose, Scope, and Authority Boundary
 
-This specification defines the normative domain-model contract for immutable `Relation` revision identity, expected-version head advancement, exact historical reference pinning, and canonical version-shape reconciliation across versioned domain objects. It records Owner Decision `D-1` (`DECIDED`, Issue `#1159`, Frame `#1099`) without modifying existing frozen or concurrently edited documents in `02-domain-model/`.
+This specification defines the normative domain-model contract for immutable `Relation` revision identity, expected-version head advancement, exact historical reference pinning, and canonical version-shape reconciliation across versioned domain objects. It records Owner Decision `D-1` (`DECIDED`, Issue `#1159`, Frame `#1099`) and is normatively synchronized with `02-domain-model/relationships-and-provenance.md`, `02-domain-model/core-entities.md`, and `02-domain-model/domain-model-overview.md`.
 
 - **In scope**: Logical identity versus immutable revision state for `Relation`; parented revision lineage and expected-version concurrency; exact `RelationRevisionRef` pinning in `MemoryVersion` versus explicit live-head references; reconciliation of the canonical versioned object list (`Entity`, `Relation`, `Provenance`, `ConflictSet` alongside `Memory`, `Context`, `Claim`, `Fact`); participation of `RelationRevisionRef` in provenance, authorization, and Forget traversal; and binding conformance invariants.
 - **Out of scope**: Prescribing Rust struct/enum/field names, physical database schemas, SQL DDL, storage indexes, or runtime wire encodings. No `crates/**` change is authorized by this specification.
@@ -83,8 +83,8 @@ No versioned object type may be declared in the canonical domain model without a
 
 A `Relation` MUST separate stable identity from immutable revision state:
 
-- **`RelationRef` (Stable Identity)**: Permanently identifies the logical relation. Semantic modification of a relation MUST create a new `RelationRevision` under the same `RelationRef`; the alternative design of minting a new `RelationRef` identity on every semantic change is explicitly rejected.
-- **`RelationRevision` & `RelationRevisionRef` (Immutable Revision)**: Each semantic change produces a new immutable `RelationRevision` addressed by a distinct `RelationRevisionRef`.
+- **`RelationRef` (Stable Identity)**: Permanently identifies the logical relation. Any semantic modification to a single logical relation MUST create a new `RelationRevision` under the same `RelationRef`; the alternative design of minting a new `RelationRef` identity on every semantic change is explicitly rejected. The sole bounded exception where new `RelationRef` identities are minted is an atomic endpoint-lifecycle topology transition (specifically an Entity endpoint `split` or multi-edge replacement per `02-domain-model/relationships-and-provenance.md` §3), where the affected active `Relation` appends a terminal `superseded` `RelationRevision` on its own linear chain and links explicitly to each distinct successor `RelationRef`.
+- **`RelationRevision` & `RelationRevisionRef` (Immutable Revision)**: Each semantic or lifecycle change on a `RelationRef` produces a new immutable `RelationRevision` addressed by a distinct `RelationRevisionRef`.
 
 ### 3.1 Field Partition Matrix
 
@@ -111,7 +111,7 @@ Nothing semantic in a `RelationRevision` is mutable in place. Changing an endpoi
 ### 4.3 Correction, Supersession, Retraction, and Reinstatement
 
 - **Correction**: Correcting any semantic attribute (endpoints, qualifiers, valid time, epistemic status, or evidence refs) MUST append a new `RelationRevision` whose `parent_revision_ref` points to the prior head.
-- **Supersession**: Superseding a relation state MUST append a new `RelationRevision` recording the superseding lifecycle state and reference chain rather than overwriting the prior snapshot.
+- **Supersession (including Endpoint Merge/Split Alignment with `02-domain-model/relationships-and-provenance.md` §3)**: Superseding a relation state MUST append a new `RelationRevision` (`lifecycle_state = superseded`, chained via `parent_revision_ref` on the existing `RelationRef`) rather than overwriting or mutating prior snapshots. When an Entity endpoint `merge` or `split` affects an active `Relation`, that `Relation` appends a `superseded` `RelationRevision` in the same atomic transaction recording explicit successor reference(s) and an unambiguous endpoint-to-successor mapping; where an endpoint `split` requires multiple replacement relations (1-to-N topology), each replacement edge is created as a distinct `RelationRef` (initial `revision = 1`, `parent_revision_ref = null`) carrying explicit predecessor lineage back to the superseded `RelationRevisionRef`.
 - **Retraction**: Retracting a relation MUST be recorded as a new lifecycle `RelationRevision` (e.g., `retracted`) chained to the prior head so historical audits can reconstruct both pre-retraction and post-retraction states.
 - **No In-Place Reinstatement**: In-place mutation to clear a retraction flag or restore an earlier revision is strictly forbidden. Any policy-permitted reinstatement MUST be represented as a new parented `RelationRevision` chained to the current head, preserving the full retraction interval in lineage history.
 

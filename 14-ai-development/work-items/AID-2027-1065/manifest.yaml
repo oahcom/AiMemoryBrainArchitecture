@@ -13,13 +13,22 @@ date: '2026-12-12'
 repository: oahcom/AiMemoryBrainArchitecture
 pull_request: 3983
 base_branch: release/2026-12-12
-base_commit_sha: 6981b9e68e08f44008cd4b823d2a2f4e0d14cde4
+base_commit_sha: d3e905a7ae05f081f820192fbeb14b87ca3b11b0
 scope:
   objective: 'Deliver standalone immutable Relation revision identity and exact historical reference contract (Issue #1159, Owner Decision D-1) with 1-to-1 Work Item AID-2027-1065 traceability.'
   in_scope:
     - 02-domain-model/relation-revision-identity-and-historical-reference-contract.md
     - docs/en/02-domain-model/relation-revision-identity-and-historical-reference-contract.md
     - docs/zh-CN/02-domain-model/relation-revision-identity-and-historical-reference-contract.md
+    - 02-domain-model/relationships-and-provenance.md
+    - docs/en/02-domain-model/relationships-and-provenance.md
+    - docs/zh-CN/02-domain-model/relationships-and-provenance.md
+    - 02-domain-model/core-entities.md
+    - docs/en/02-domain-model/core-entities.md
+    - docs/zh-CN/02-domain-model/core-entities.md
+    - 02-domain-model/domain-model-overview.md
+    - docs/en/02-domain-model/domain-model-overview.md
+    - docs/zh-CN/02-domain-model/domain-model-overview.md
     - 14-ai-development/work-items/AID-2027-1065/manifest.yaml
     - 14-ai-development/work-items/AID-2027-1065/prompt-v1.md
     - 14-ai-development/work-items/AID-2027-1065/session-evidence.md
@@ -41,6 +50,24 @@ documentation:
     relationship: reference
   - path: docs/zh-CN/02-domain-model/relation-revision-identity-and-historical-reference-contract.md
     relationship: reference
+  - path: 02-domain-model/relationships-and-provenance.md
+    relationship: design
+  - path: docs/en/02-domain-model/relationships-and-provenance.md
+    relationship: reference
+  - path: docs/zh-CN/02-domain-model/relationships-and-provenance.md
+    relationship: reference
+  - path: 02-domain-model/core-entities.md
+    relationship: design
+  - path: docs/en/02-domain-model/core-entities.md
+    relationship: reference
+  - path: docs/zh-CN/02-domain-model/core-entities.md
+    relationship: reference
+  - path: 02-domain-model/domain-model-overview.md
+    relationship: design
+  - path: docs/en/02-domain-model/domain-model-overview.md
+    relationship: reference
+  - path: docs/zh-CN/02-domain-model/domain-model-overview.md
+    relationship: reference
   - path: 14-ai-development/work-items/AID-2027-1065/manifest.yaml
     relationship: evidence
   - path: 14-ai-development/work-items/AID-2027-1065/prompt-v1.md
@@ -54,12 +81,21 @@ implementation:
     - 02-domain-model/relation-revision-identity-and-historical-reference-contract.md
     - docs/en/02-domain-model/relation-revision-identity-and-historical-reference-contract.md
     - docs/zh-CN/02-domain-model/relation-revision-identity-and-historical-reference-contract.md
+    - 02-domain-model/relationships-and-provenance.md
+    - docs/en/02-domain-model/relationships-and-provenance.md
+    - docs/zh-CN/02-domain-model/relationships-and-provenance.md
+    - 02-domain-model/core-entities.md
+    - docs/en/02-domain-model/core-entities.md
+    - docs/zh-CN/02-domain-model/core-entities.md
+    - 02-domain-model/domain-model-overview.md
+    - docs/en/02-domain-model/domain-model-overview.md
+    - docs/zh-CN/02-domain-model/domain-model-overview.md
   tests:
     - python3 scripts/ci/check_work_item_manifest_schema.py --tree HEAD --baseline 14-ai-development/reports/work-item-manifest-ac4-baseline.json
     - python3 scripts/ci/check_work_item_documentation_links.py --tree HEAD
-    - python3 scripts/ci/check_session_identity.py --preflight --base-ref 6981b9e68e08f44008cd4b823d2a2f4e0d14cde4
+    - python3 scripts/ci/check_session_identity.py --preflight --base-ref d3e905a7ae05f081f820192fbeb14b87ca3b11b0
     - python3 scripts/ci/check_work_item_placeholders.py
-    - python3 scripts/ci/check_repository_hygiene.py --base 6981b9e68e08f44008cd4b823d2a2f4e0d14cde4 --head HEAD
+    - python3 scripts/ci/check_repository_hygiene.py --base d3e905a7ae05f081f820192fbeb14b87ca3b11b0 --head HEAD
     - python3 scripts/check_bilingual_docs.py
     - python3 scripts/check_source_revision_pointers.py
     - python3 scripts/ci/check_markdown_link_integrity.py --tree HEAD

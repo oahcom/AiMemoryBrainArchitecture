@@ -53,7 +53,7 @@ document_metadata:
 
 - Work Item：`AID-2027-1065`（Issue `#1159`，Owner Decision `D-1`，Frame `#1099`）
 - 源规范：[主规范文档](../../../02-domain-model/relation-revision-identity-and-historical-reference-contract.md)
-- 源版本：c8ebd2f16dd48be6028ab14d4a5af7a13a46860e
+- 源版本：9235fc5cf4dce8af0a1c01ad2262dd03a2a4bac4
 - Owner：B — Domain Model Architect
 - 状态：PROPOSED — 纯领域模型架构规格；未授权任何 Rust 代码或 DDL 变更
 - 基线：`6981b9e68e08f44008cd4b823d2a2f4e0d14cde4`
@@ -61,7 +61,7 @@ document_metadata:
 
 ## 1. 目标、范围与权责边界
 
-本规格定义不可变 `Relation`（关系）修订标识、期望版本头指针推进、精确历史引用钉定，以及跨版本化领域对象的统一版本形态对齐契约。本文完整记录 Owner Decision `D-1`（`DECIDED`，Issue `#1159`，Frame `#1099`），且不修改 `02-domain-model/` 下任何已冻结或被其他在途 PR 编辑的文档。
+本规格定义不可变 `Relation`（关系）修订标识、期望版本头指针推进、精确历史引用钉定，以及跨版本化领域对象的统一版本形态对齐契约。本文完整记录 Owner Decision `D-1`（`DECIDED`，Issue `#1159`，Frame `#1099`），并与 `02-domain-model/relationships-and-provenance.md`、`02-domain-model/core-entities.md` 及 `02-domain-model/domain-model-overview.md` 保持规范性同步。
 
 - **范围内**：`Relation` 的稳定逻辑标识与不可变修订状态切分；带父指针的修订血缘与期望版本并发控制；`MemoryVersion` 中精确 `RelationRevisionRef` 钉定与显式实时头引用的区分；规范版本化对象清单对齐（`Entity`、`Relation`、`Provenance`、`ConflictSet` 与 `Memory`、`Context`、`Claim`、`Fact` 保持一致）；`RelationRevisionRef` 参与溯源、鉴权与 Forget 遍历；以及约束性合规不变量。
 - **范围外**：不规定 Rust 结构体/枚举/字段名、物理数据库 Schema、SQL DDL、存储索引或运行时线协议编码。本规格未授权任何 `crates/**` 变更。
@@ -85,8 +85,8 @@ AiMemoryBrainArchitecture 规范领域模型中的每一个版本化领域对象
 
 `Relation` 必须严格区分稳定标识与不可变修订状态：
 
-- **`RelationRef`（稳定标识）**：永久标识同一逻辑关系。关系的任何语义变更都必须在同一 `RelationRef` 下创建新的 `RelationRevision`；严禁采用“每次语义变更生成新 `RelationRef` 标识”的设计方案。
-- **`RelationRevision` 与 `RelationRevisionRef`（不可变修订）**：每次语义变更都产出一个新的不可变 `RelationRevision`，由唯一的 `RelationRevisionRef` 寻址。
+- **`RelationRef`（稳定标识）**：永久标识同一逻辑关系。对单一逻辑关系的任何语义变更都必须在同一 `RelationRef` 下创建新的 `RelationRevision`；严禁采用“每次语义变更生成新 `RelationRef` 标识”的设计方案。唯一允许生成新 `RelationRef` 标识的受控边界是原子端点生命周期拓扑转换（具体为依据 `02-domain-model/relationships-and-provenance.md` §3 的 Entity 端点 `split` 或多边替代场景）：此时受影响的活跃 `Relation` 仍在其自身线性修订链上追加终态 `superseded` `RelationRevision`，并显式链接至各独立后继 `RelationRef`。
+- **`RelationRevision` 与 `RelationRevisionRef`（不可变修订）**：同一 `RelationRef` 上的每次语义或生命周期变更都产出一个新的不可变 `RelationRevision`，由唯一的 `RelationRevisionRef` 寻址。
 
 ### 3.1 字段分区矩阵
 
@@ -113,7 +113,7 @@ AiMemoryBrainArchitecture 规范领域模型中的每一个版本化领域对象
 ### 4.3 纠错、取代、撤回与恢复
 
 - **纠错（Correction）**：修正任何语义属性（端点、限定符、有效时间、认识论状态或证据引用）必须追加新的 `RelationRevision`，并将其 `parent_revision_ref` 指向先前头修订。
-- **取代（Supersession）**：取代关系状态必须追加新的 `RelationRevision` 以记录取代生命周期状态与引用链，不得覆盖先前快照。
+- **取代（Supersession，含与 `02-domain-model/relationships-and-provenance.md` §3 端点合并/拆分语义对齐）**：取代关系状态必须在既有 `RelationRef` 上通过 `parent_revision_ref` 追加新的 `RelationRevision`（`lifecycle_state = superseded`），不得覆盖或就地修改先前快照。当 Entity 端点 `merge` 或 `split` 影响活跃 `Relation` 时，该 `Relation` 须在同一原子事务中追加 `superseded` `RelationRevision`，记录显式后继引用及无歧义的端点到后继端点映射；若端点 `split` 产生多条替代关系（1 对 N 拓扑），每条替代边作为独立 `RelationRef` 创建（初始 `revision = 1`、`parent_revision_ref = null`），并携带指向被取代 `RelationRevisionRef` 的显式前驱血缘。
 - **撤回（Retraction）**：撤回关系必须记录为新的生命周期 `RelationRevision`（如 `retracted`）并链接到先前头修订，以便历史审计能够同时重建撤回前与撤回后的状态。
 - **禁止就地恢复（No In-Place Reinstatement）**：严禁就地修改以清除撤回标记或覆写早期修订。任何策略允许的恢复都必须表示为链接到当前头修订的新父指针 `RelationRevision`，在血缘历史中完整保留撤回区间。
 
