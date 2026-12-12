@@ -13,7 +13,7 @@ date: '2026-12-12'
 repository: oahcom/AiMemoryBrainArchitecture
 pull_request: 4045
 base_branch: release/2026-12-12
-base_commit_sha: "d3e905a7ae05f081f820192fbeb14b87ca3b11b0"
+base_commit_sha: "a7dc812d0652d9a92a816c543fd199899481d746"
 scope:
   objective: 'Defer normative retention, legal-hold, and Forget lifecycle/SLA authority in telemetry-operational-bounds-otel-crosswalk-and-redaction-contract.md to Owners I and D, mark telemetry durations as non-normative operational defaults, and add fail-closed Forget failure-recovery observability.'
   in_scope:
@@ -27,7 +27,7 @@ scope:
     - Modifying crates/**, benchmarks/**, or 14-ai-development/work-items/INDEX.md.
   acceptance_criteria:
     - 'Canonical root and EN/zh-CN mirrors explicitly defer retention/legal-hold authority to Owner I and Forget lifecycle/SLA authority to Owners D/I.'
-    - 'Source revision pointers in EN/zh-CN mirrors match root blob SHA 2b34ef7e08a01d8175b688e39b3f6a4a7aae8b49.'
+    - 'Source revision pointers in EN/zh-CN mirrors match root blob SHA 9dcf48106ae5b359a5609ca76eac0a840452c308.'
     - 'All work-item, session-evidence, and repository-hygiene gates pass with 0 violations.'
 evidence:
   record: 14-ai-development/work-items/AID-2027-1210/session-evidence.md
@@ -37,13 +37,13 @@ evidence:
 documentation:
   - path: "07-agent-integration/telemetry-operational-bounds-otel-crosswalk-and-redaction-contract.md"
     relationship: normative
-    blob_sha: "2b34ef7e08a01d8175b688e39b3f6a4a7aae8b49"
+    blob_sha: "9dcf48106ae5b359a5609ca76eac0a840452c308"
   - path: "docs/en/07-agent-integration/telemetry-operational-bounds-otel-crosswalk-and-redaction-contract.md"
     relationship: normative
-    blob_sha: "2f888a27f605c3b97b52cdd1362a7c2d28653532"
+    blob_sha: "6fc12719dc7b247bde7abfac8415d20700172efa"
   - path: "docs/zh-CN/07-agent-integration/telemetry-operational-bounds-otel-crosswalk-and-redaction-contract.md"
     relationship: normative
-    blob_sha: "bd9ae3fc080e3abec07de472a4de4cfea20b051d"
+    blob_sha: "5e73cac477e8cd7db956eb241028d544546d9d7c"
   - path: "14-ai-development/work-items/AID-2027-1210/manifest.yaml"
     relationship: evidence
   - path: "14-ai-development/work-items/AID-2027-1210/prompt-v1.md"
