@@ -206,17 +206,18 @@ class TestOwnerAckValidatorP1Fixes(unittest.TestCase):
         parsed = _parse_session_ratchet_yaml(governed)
         self.assertEqual(parsed["allowed_roles_by_owner"]["I"], ["owner:I", "architect"])
 
-    def test_p1_3_evidence_fallback_provides_producer_sessions(self) -> None:
-        evidence = (
-            f"implementing_ai_session: {UUID_WORKER}\n"
-            f"implementing_ai_session: {UUID_AUTHOR}\n"
-        )
+    def test_p1_3_missing_base_ratchet_yaml_fails_closed_without_reading_head_evidence(self) -> None:
+        requested_urls: list[str] = []
+
+        def _fake_get(url: str, token: str, accept: str) -> str:
+            requested_urls.append(url)
+            if ".governance/session-ratchet.yaml" in url:
+                raise urllib.error.HTTPError(url, 404, "Not Found", None, None)
+            return f"implementing_ai_session: {UUID_WORKER}\n"
+
         with mock.patch(
             "scripts.ci.fast_track.owner_ack_validator._github_api_get_text",
-            side_effect=[
-                urllib.error.HTTPError("u", 404, "Not Found", None, None),
-                evidence,
-            ],
+            side_effect=_fake_get,
         ):
             ctx = _load_ratchet_context_from_github(
                 REPO,
@@ -227,10 +228,45 @@ class TestOwnerAckValidatorP1Fixes(unittest.TestCase):
                     {"filename": "14-ai-development/work-items/AID-2027-501/session-evidence.md"}
                 ],
             )
-        self.assertEqual(ctx["worker_session_id"], UUID_WORKER)
-        self.assertEqual(ctx["author_session_id"], UUID_AUTHOR)
+        self.assertEqual(len(requested_urls), 1)
+        self.assertIn(f"ref={BASE_SHA}", requested_urls[0])
+        self.assertIsNone(ctx["worker_session_id"])
+        self.assertIsNone(ctx["author_session_id"])
         self.assertIsNone(ctx["committer_session_id"])
         self.assertEqual(ctx["allowed_roles_by_owner"], {})
+
+        ratchet_ctx = SessionIdentityRatchetContext(
+            worker_session_id=ctx["worker_session_id"],
+            author_session_id=ctx["author_session_id"],
+            committer_session_id=ctx["committer_session_id"],
+            worker_login="oahcom",
+            committer_login="oahcom",
+        )
+        verdict = validate_owner_acks(
+            repo=REPO,
+            pr_number=PR_NUMBER,
+            head_sha=HEAD_SHA,
+            head_commit_timestamp=HEAD_TS,
+            pr_author="oahcom",
+            required_owners=["I"],
+            reviews=[],
+            comments=[
+                {
+                    "author_login": "oahcom",
+                    "created_at": "2026-12-10T11:00:00Z",
+                    "body": _make_ack_comment_body(
+                        owner="I",
+                        owner_login="oahcom",
+                        owner_session_id=UUID_OWNER_I,
+                        owner_role="owner:I",
+                    ),
+                }
+            ],
+            ratchet_context=ratchet_ctx,
+            now=EVAL_NOW,
+        )
+        self.assertFalse(verdict["eligible"])
+        self.assertIn("owner:I:missing_ratchet_producer_session_ids", verdict["failures"])
 
     def test_p1_3_cli_passes_allowed_roles_by_owner(self) -> None:
         ack_body = _make_ack_comment_body(

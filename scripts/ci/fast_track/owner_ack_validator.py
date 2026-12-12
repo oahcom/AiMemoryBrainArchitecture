@@ -619,13 +619,13 @@ def _load_ratchet_context_from_github(
     head_sha: str,
     changed_files: Sequence[Mapping[str, Any]],
 ) -> dict[str, Any]:
-    """Build ratchet context from governed sources, never from PR free text (P1-3).
+    """Build ratchet context strictly from trusted base_sha governed sources (P1-3).
 
-    Precedence: `.governance/session-ratchet.yaml` strictly at trusted `base_sha`
-    when it exists (never from untrusted PR `head_sha`), else the
-    `session-evidence.md` files this PR touches (`implementing_ai_session` lines).
-    `allowed_roles_by_owner` only ever comes from the governed YAML; the evidence
-    fallback keeps the validator's documented default role set.
+    Loads `.governance/session-ratchet.yaml` strictly at trusted `base_sha`.
+    When absent at `base_sha`, fails closed by returning empty producer session
+    IDs rather than falling back to PR-author-controlled `head_sha` files (such
+    as `session-evidence.md`), so shared-account ACKs cannot spoof producer
+    session IDs.
     """
     if not isinstance(base_sha, str) or not _SHA40_RE.match(base_sha):
         raise GitHubContextError("missing_or_invalid_trusted_base_sha")
@@ -633,38 +633,10 @@ def _load_ratchet_context_from_github(
     if governed is not None:
         return governed
 
-    producer_sessions: list[str] = []
-    for entry in changed_files:
-        filename = str(entry.get("filename") or "")
-        if not filename.endswith("/session-evidence.md"):
-            continue
-        if not _is_aid_session_evidence_path(filename):
-            continue
-        contents_url = (
-            f"https://api.github.com/repos/{repo}/contents/"
-            f"{quote(filename)}?ref={head_sha}"
-        )
-        try:
-            evidence = _github_api_get_text(
-                contents_url, token, "application/vnd.github.raw"
-            )
-        except urllib.error.HTTPError as exc:
-            raise GitHubContextError(
-                f"session_evidence_fetch_failed:{filename}:HTTP_{exc.code}"
-            ) from exc
-        for session in _EVIDENCE_SESSION_RE.findall(evidence):
-            cleaned = session.strip()
-            if cleaned and cleaned.lower() not in {s.lower() for s in producer_sessions}:
-                producer_sessions.append(cleaned)
-
     return {
-        "worker_session_id": producer_sessions[0] if producer_sessions else None,
-        "author_session_id": (
-            producer_sessions[1] if len(producer_sessions) > 1 else None
-        ),
-        "committer_session_id": (
-            producer_sessions[2] if len(producer_sessions) > 2 else None
-        ),
+        "worker_session_id": None,
+        "author_session_id": None,
+        "committer_session_id": None,
         "worker_login": None,
         "committer_login": None,
         "retired_session_ids": [],

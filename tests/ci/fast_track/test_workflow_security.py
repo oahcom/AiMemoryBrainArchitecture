@@ -66,7 +66,10 @@ class FastTrackWorkflowSecurityTests(unittest.TestCase):
         self.assertEqual(len(exec_steps), 1)
         run_cmd = exec_steps[0]["run"]
         self.assertIn("--require-live-owner-ack", run_cmd)
+        self.assertIn("--base-branch", run_cmd)
         self.assertIn("/*|*..*", run_cmd)
+        step_env = exec_steps[0].get("env") or {}
+        self.assertEqual(step_env.get("INPUT_BASE_BRANCH"), "${{ inputs.base_branch }}")
 
 
 if __name__ == "__main__":

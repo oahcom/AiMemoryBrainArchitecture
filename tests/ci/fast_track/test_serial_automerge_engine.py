@@ -1078,5 +1078,39 @@ class SerialAutomergeEngineTest(unittest.TestCase):
         self.assertEqual(docs_api_transport.files_calls, 1)
         self.assertEqual(res.merge_commit_sha, self.MERGE_SHA)
 
+    def test_expected_base_branch_mismatch_rejected_fail_closed(self) -> None:
+        transport = MockFastTrackTransport(
+            pr=self._base_pr(base_branch="release/2026-12-12"),
+            check_runs=_all_green_checks(),
+            merge_response={"merged": True, "sha": self.MERGE_SHA},
+        )
+        with self.assertRaises(AutomergeError) as ctx_mismatch:
+            execute_serial_automerge(
+                transport=transport,
+                repo=self.REPO,
+                pr_number=self.PR_NUMBER,
+                verdict=self._base_verdict(),
+                expected_base_branch="release/2026-12-13",
+                hmac_secret=self.SECRET,
+                worker_session_id="worker-3974",
+                automerge_actor_id="41898282",
+            )
+        self.assertEqual(ctx_mismatch.exception.code, "BASE_BRANCH_MISMATCH")
+        self.assertEqual(len(transport.merge_calls), 0)
+
+        with self.assertRaises(AutomergeError) as ctx_invalid:
+            execute_serial_automerge(
+                transport=transport,
+                repo=self.REPO,
+                pr_number=self.PR_NUMBER,
+                verdict=self._base_verdict(),
+                expected_base_branch="forged-concurrency-group",
+                hmac_secret=self.SECRET,
+                worker_session_id="worker-3974",
+                automerge_actor_id="41898282",
+            )
+        self.assertEqual(ctx_invalid.exception.code, "INVALID_BASE_BRANCH")
+        self.assertEqual(len(transport.merge_calls), 0)
+
 if __name__ == "__main__":
     unittest.main()

@@ -727,6 +727,7 @@ def execute_serial_automerge(
     hmac_secret: bytes | str,
     worker_session_id: str,
     automerge_actor_id: str,
+    expected_base_branch: str | None = None,
     authoritative_verdict: Mapping[str, Any] | None = None,
     require_authoritative_verdict: bool = True,
     now: datetime | None = None,
@@ -759,11 +760,24 @@ def execute_serial_automerge(
     if verdict_base_branch is not None and not isinstance(verdict_base_branch, str):
         raise AutomergeError("INVALID_BASE_BRANCH", "verdict.base_branch must be a string if provided.")
 
+    if expected_base_branch is not None:
+        if not isinstance(expected_base_branch, str) or not RELEASE_BRANCH_RE.fullmatch(expected_base_branch):
+            raise AutomergeError(
+                "INVALID_BASE_BRANCH",
+                f"expected_base_branch {expected_base_branch!r} does not match ^release/\\d{{4}}-\\d{{2}}-\\d{{2}}$.",
+            )
+        if verdict_base_branch is not None and verdict_base_branch != expected_base_branch:
+            raise AutomergeError(
+                "BASE_BRANCH_MISMATCH",
+                f"verdict base_branch {verdict_base_branch!r} does not match expected_base_branch {expected_base_branch!r}.",
+            )
+
     pr = transport.get_pull_request(repo, pr_number)
+    effective_expected_base = expected_base_branch if expected_base_branch is not None else verdict_base_branch
     base_branch, base_sha = validate_pr_state(
         pr,
         expected_head_sha=verified_head_sha,
-        expected_base_branch=verdict_base_branch,
+        expected_base_branch=effective_expected_base,
     )
 
     check_runs = transport.list_check_runs(repo, verified_head_sha)
@@ -904,6 +918,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--repo", required=True, help="Target repository in owner/name format.")
     parser.add_argument("--pr-number", required=True, type=int, help="Pull request number.")
     parser.add_argument(
+        "--base-branch",
+        default=None,
+        help="Expected target release/* branch (enforced against live PR baseRefName to bind concurrency.group).",
+    )
+    parser.add_argument(
         "--verdict-path",
         default="",
         help="Optional workspace-relative path to fast_track_ack_verdict.v1 JSON file (cross-checked against GitHub API).",
@@ -944,6 +963,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         repo=args.repo,
         pr_number=args.pr_number,
         verdict=verdict,
+        expected_base_branch=args.base_branch,
         authoritative_verdict=authoritative_verdict,
         require_authoritative_verdict=True,
         hmac_secret=hmac_secret,
