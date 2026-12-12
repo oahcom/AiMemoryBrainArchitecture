@@ -52,6 +52,8 @@ document_metadata:
 
 # Phase 1 Event Store Contract
 
+> **Authoritative Successor & Frozen-Archive Redirect (`GOV-DOC-002` / `DM-14`):** This English mirror of `04-memory-compiler/event-store-contract.md` (ZH-CN mirror: `docs/zh-CN/04-memory-compiler/event-store-contract.md`) reflects the sole active normative successor for Phase 1 Event Store semantics. The legacy files `04-memory-compiler/phase-1-event-store-contract.md` and `04-memory-compiler/phase-1-event-store-contract-zh-CN.md` (along with their legacy mirrors under `docs/*/04-memory-compiler/phase-1-event-store-contract*.md`) are frozen `historical-archive` records under `DM-14`, carry zero normative force, and must not be modified in place. All authoritative Phase 1 Event Store requirements—specifically including §2.1 `RECEIVED` semantics (authenticated ingress request has passed envelope schema validation and entered the Event Store ingress boundary, **prior to Scope authorization**)—are governed exclusively by `04-memory-compiler/event-store-contract.md`.
+
 - **Document ID:** `E-PHASE1-EVENT-STORE-001`
 - **Parent Umbrella:** `#1868` (`04-memory-compiler`)
 - **Tracking Issue:** `#3120`
