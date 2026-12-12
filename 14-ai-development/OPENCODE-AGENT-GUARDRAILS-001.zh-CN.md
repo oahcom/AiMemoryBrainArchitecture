@@ -89,7 +89,7 @@ document_metadata:
 - [本地 OpenCode 启动指南（中文）](LOCAL-OPENCODE-LAUNCH-001.zh-CN.md)及[英文对应文档](LOCAL-OPENCODE-LAUNCH-001.en.md)
 - [PR 治理规范](PR-GOVERNANCE-001.md)
 - [全局 ChatGPT 会话契约 v2（英文）](prompts/global/chatgpt-session-contract-v2.en.md)及[中文](prompts/global/chatgpt-session-contract-v2.zh-CN.md)
-- [Gemini L0 编排器契约 v1（英文）](prompts/global/gemini-l0-orchestrator-contract-v1.en.md)及[中文](prompts/global/gemini-l0-orchestrator-contract-v1.zh-CN.md)
+- [Gemini L0 编排器契约 v2（英文）](prompts/global/gemini-l0-orchestrator-contract-v2.en.md)及[中文](prompts/global/gemini-l0-orchestrator-contract-v2.zh-CN.md)
 
 ## 4. 发布 Owner 权限
 
