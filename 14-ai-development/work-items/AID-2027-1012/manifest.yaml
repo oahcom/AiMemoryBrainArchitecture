@@ -60,7 +60,7 @@ evidence:
 documentation:
   - path: "03-memory-brain/canonical-memory-store.md"
     relationship: design
-    blob_sha: "ebf801edb0d942ea6d72a0eeff7383fa91d5d152"
+    blob_sha: "001322667224bc23ccef91eb5c387f35acf1a5e3"
   - path: "03-memory-brain/commit-cursor-semantics.md"
     relationship: design
     blob_sha: "014e57fb45114c89b6247f925b519100fd03866b"
@@ -72,7 +72,7 @@ documentation:
     blob_sha: "cef63deb05ae8a0baa4a214fddfb13a403577733"
   - path: "docs/en/03-memory-brain/canonical-memory-store.md"
     relationship: reference
-    blob_sha: "22fe18418a036e93f412038e1e145443e08d252f"
+    blob_sha: "7bfc6881c1e45b11ac08ca5a33f55e6eff7a8c23"
   - path: "docs/en/03-memory-brain/commit-cursor-semantics.md"
     relationship: reference
     blob_sha: "4254808cf55e51c5d6d7d681ef17cb9ca4bed348"
@@ -96,7 +96,7 @@ documentation:
     blob_sha: "657d7237263b2f2b198ca46f95860f70f7d565f7"
   - path: "docs/zh-CN/03-memory-brain/canonical-memory-store.md"
     relationship: reference
-    blob_sha: "6d45c709909b4610973476c40d7775926edca218"
+    blob_sha: "60aa33961c36475ad48e02016cfcecc3425e5643"
   - path: "docs/zh-CN/03-memory-brain/commit-cursor-semantics.md"
     relationship: reference
     blob_sha: "54af487b0c47916b3435b98590832b359d53397a"
