@@ -632,7 +632,7 @@ class EvaluationTests(AuditTestCase):
     def test_check_run_without_name_is_incomplete(self):
         self.fake.prs[1469] = PR(
             1469,
-            runs=list(self.runs) + [{"status": "COMPLETED"}],
+            runs=list(self.runs) + [{"__typename": "CheckRun", "status": "COMPLETED"}],
             now=self.current_time,
         )
 
@@ -657,6 +657,58 @@ class EvaluationTests(AuditTestCase):
 
         self.assertEqual(result["verdict"], "INCOMPLETE")
         self.assertIn("DeploymentStatus", result["error"])
+
+    def test_missing_typename_is_incomplete(self):
+        for bad_run in (
+            {
+                "name": "missing-typename-key",
+                "status": "COMPLETED",
+                "conclusion": "SUCCESS",
+            },
+            {
+                "__typename": None,
+                "name": "null-typename",
+                "status": "COMPLETED",
+                "conclusion": "SUCCESS",
+            },
+        ):
+            with self.subTest(bad_run=bad_run):
+                self.fake.prs[1469] = PR(
+                    1469,
+                    runs=list(self.runs) + [bad_run],
+                    now=self.current_time,
+                )
+
+                result = self.evaluate()
+
+                self.assertEqual(result["verdict"], "INCOMPLETE")
+                self.assertIn("unexpected status context type None", result["error"])
+
+    def test_declared_contexts_error_branches_raise_incomplete_with_doc_path(self):
+        cases = (
+            ("missing marker", "no marker here\n"),
+            ("missing opening fence", "<!-- declared-check-contexts -->\nno fence\n"),
+            ("empty fence", "<!-- declared-check-contexts -->\n```\n```\n"),
+            (
+                "duplicate contexts",
+                "<!-- declared-check-contexts -->\n```\nctx-a\nctx-a\n```\n",
+            ),
+        )
+        for label, doc_text in cases:
+            with self.subTest(label=label):
+                with self.assertRaises(checker.IncompleteError) as ctx:
+                    checker.declared_contexts(doc_text)
+                self.assertIn(str(checker.DOC_PATH), str(ctx.exception))
+
+    def test_print_human_writes_error_to_stderr(self):
+        import io
+        from contextlib import redirect_stderr, redirect_stdout
+
+        out, err = io.StringIO(), io.StringIO()
+        result = checker._result("INCOMPLETE", error="boom-detail")
+        with redirect_stdout(out), redirect_stderr(err):
+            checker.print_human(result)
+        self.assertIn("Error: boom-detail", err.getvalue())
 
     def test_legacy_status_context_is_ignored(self):
         self.fake.prs[1469] = PR(

@@ -62,6 +62,7 @@ try:
     )
     from .required_context_parsing import (
         CHECK_RUNS_PAGE_LIMIT,
+        DOC_PATH,
         FENCE_RE,
         MARKER,
         MERGEABLE_STATES,
@@ -105,6 +106,7 @@ except ImportError:
     )
     from required_context_parsing import (
         CHECK_RUNS_PAGE_LIMIT,
+        DOC_PATH,
         FENCE_RE,
         MARKER,
         MERGEABLE_STATES,
@@ -131,7 +133,6 @@ DEFAULT_MIN_AGE_SECONDS = 600
 REQUIRED_CONTEXTS_CONFIG_PATH = Path(
     "scripts/ci/config/main-required-contexts.json"
 )
-DOC_PATH = Path("14-ai-development/PR-GOVERNANCE-001.md")
 
 SCHEDULABLE_STATES = {"clean", "unstable", "behind", "blocked"}
 
@@ -296,7 +297,7 @@ def evaluate(
             if typename == "StatusContext":
                 continue
 
-            if typename not in (None, "CheckRun"):
+            if typename != "CheckRun":
                 raise IncompleteError(
                     f"unexpected status context type {typename!r}"
                 )

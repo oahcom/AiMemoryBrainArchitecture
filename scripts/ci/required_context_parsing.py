@@ -7,7 +7,9 @@ strictly below 1000 LOC while preserving full backward compatibility.
 from __future__ import annotations
 
 import re
+import sys
 from datetime import datetime, timezone
+from pathlib import Path
 from typing import Any, Callable
 
 try:
@@ -15,6 +17,7 @@ try:
 except ImportError:
     from required_context_graphql_client import IncompleteError, PR_QUERY
 
+DOC_PATH = Path("14-ai-development/PR-GOVERNANCE-001.md")
 MARKER = "<!-- declared-check-contexts"
 FENCE_RE = re.compile(r"^```")
 CHECK_RUNS_PAGE_LIMIT = 10
