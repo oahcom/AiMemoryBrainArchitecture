@@ -12,7 +12,7 @@ Minimal P1 root-cause remediation for `#1175` on `release/2026-12-12` adding Pha
 See verbatim snapshot in `14-ai-development/work-items/AID-2027-1141/prompt-v1.md`.
 
 ## AI-visible output
-- Updated `02-domain-model/formal-scope-composition-algebra-contract.md` (blob `030be63ee299dbea9415b2a4b70ccdfb9bd65807`) and `02-domain-model/scope-and-permission-model.md` (blob `000a817c40ea69d792acede2bebf77a111507fce`).
+- Updated `02-domain-model/formal-scope-composition-algebra-contract.md` (blob `791d264ba20ccb1d0481a60d07a7313490c89770`) and `02-domain-model/scope-and-permission-model.md` (blob `bf2ec597524057d7fe45cfae02b3d6625af5b08a`).
 - Updated `docs/en/` and `docs/zh-CN/` bilingual mirrors with matching `Source revision` blob SHAs:
   - `docs/en/02-domain-model/formal-scope-composition-algebra-contract.md`
   - `docs/zh-CN/02-domain-model/formal-scope-composition-algebra-contract.md`
