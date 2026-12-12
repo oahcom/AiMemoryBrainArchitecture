@@ -50,7 +50,7 @@ document_metadata:
 # 权威序列分区键、租户间隔离定序与同事务 Outbox 原子派发契约（`SR21-01`）
 
 - 源规范：[根级完整规范文档](../../../03-memory-brain/canonical-sequence-partitioning-and-transactional-outbox-contract.md)
-- 源文件版本：3d82962efc1f6bd6bb3b3f25406cd6a4382dc677
+- 源文件版本：286ed8545d11d9ce9febb61164ddb30956836e8c
 - 英文对应：[Canonical Sequence Partitioning and Transactional Outbox Atomicity Contract](../../en/03-memory-brain/canonical-sequence-partitioning-and-transactional-outbox-contract.md)
 - 状态：`Under-Review` / `Unverified`（面向 Issue `#3514` / `SR21-01` 的 Stage-1 Pure-Arch 规范契约；绑定 `I-13`、`I-16`、`I-20`、`I-22`、`I-23`、`I-24`，严禁在 `I-24` 之外新增不变量）。
 

@@ -29,7 +29,7 @@ document_metadata:
       archival_reason: null
       archival_reference: null
   authority:
-    canonical_status: "Canonical"
+    canonical_status: "Candidate"
     canonical_scope: "Per-tenant CanonicalSequencePartitionContract eliminating HOL blocking and sequence side-channels, and same-transaction TransactionalOutboxAtomicityContract with Forget suppression"
     canonical_scope_id: "memory-brain/canonical-sequence-partitioning-transactional-outbox"
     canonical_scope_keywords:

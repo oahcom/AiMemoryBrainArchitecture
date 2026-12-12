@@ -29,7 +29,7 @@ document_metadata:
       archival_reason: null
       archival_reference: null
   authority:
-    canonical_status: "Canonical"
+    canonical_status: "Candidate"
     canonical_scope: "Fail-closed archived memory restore precheck sequence, expired-evidence quarantine, and cycle-safe bounded suppression traversal closing memory-lifecycle-manager restore-precheck and suppression-traversal sections"
     canonical_scope_id: "memory-brain/archived-restore-evidence-expiry-suppression-traversal"
     canonical_scope_keywords:

@@ -19,7 +19,7 @@ document_metadata:
     usage_status: "Active"
     modification_status: "Pending-Reapproval"
   authority:
-    canonical_status: "Canonical"
+    canonical_status: "Candidate"
     canonical_scope: "DLQ_PARKED auto-convergence under active ForgetFence, unified D/E ProducerWork state table, and Layer-04 stale OPEN supersession"
     canonical_scope_id: "memory-brain/forget-barrier-dlq-state-unification"
     canonical_scope_keywords:

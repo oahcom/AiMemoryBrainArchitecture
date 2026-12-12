@@ -37,7 +37,7 @@ document_metadata:
 ---
 # Forget Barrier DLQ Convergence and D/E State Machine Unification Addendum
 - Source: [Canonical root-level source document](../../../03-memory-brain/forget-barrier-dlq-convergence-and-state-machine-unification-addendum.md)
-- Source revision: 75699c5a34157d145325fcd064412d96d6ac3f20
+- Source revision: b21c5ee8e571d4f7bc8c4c0176fc3d6b42e80c5d
 - Chinese counterpart: [Forget Barrier DLQ 收敛与 D/E 状态机统一附录](../../zh-CN/03-memory-brain/forget-barrier-dlq-convergence-and-state-machine-unification-addendum.md)
 - Status: Under-Review (Pure-Arch normative addendum for Issue `#3094`; runtime conformance remains `OPEN/Unverified`); Invariants: `I-01`, `I-11`, `I-13`, `I-16`, `I-20` (strictly within `I-01..I-24`; bilingual & metadata parity governed by `GOV-DOC-001` / `GOV-DOC-002`).
 ## 1. Scope and Zero-Collision Addendum Boundary
