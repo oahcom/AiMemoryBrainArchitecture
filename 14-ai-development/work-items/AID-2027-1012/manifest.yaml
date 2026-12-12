@@ -43,14 +43,13 @@ scope:
     - "04-memory-compiler/forget-fence-and-derived-registration.zh-CN.md"
     - "docs/en/04-memory-compiler/forget-fence-and-derived-registration-part1.md"
     - "docs/zh-CN/04-memory-compiler/forget-fence-and-derived-registration-part1.md"
-    - "08-bmcp-protocol/h-rj-hw-01-typed-watermark-and-fence-binding-contract.md"
-    - "08-bmcp-protocol/h-rj-hw-01-typed-watermark-and-fence-binding-contract.zh-CN.md"
     - "14-ai-development/work-items/AID-2027-1012/manifest.yaml"
     - "14-ai-development/work-items/AID-2027-1012/prompt-v1.md"
     - "14-ai-development/work-items/AID-2027-1012/session-evidence.md"
   out_of_scope:
     - "Modifying crates/**, CI scripts, or 14-ai-development/work-items/INDEX.md."
     - "Adding new invariants beyond I-01..I-24."
+    - "08-bmcp-protocol/h-rj-hw-01-typed-watermark-and-fence-binding-contract{.md,.zh-CN.md} (deferred to a dedicated 2-file follow-up PR to keep PR #3950 <= 30 files)."
   acceptance_criteria:
     - "1:1:1 EN/ZH mirror alignment preserved; AID-2027-1012 claimed and bound to PR #3950; local session_evidence and structural validators EXIT=0."
 evidence:
@@ -137,12 +136,6 @@ documentation:
   - path: "docs/zh-CN/04-memory-compiler/forget-fence-and-derived-registration-part1.md"
     relationship: reference
     blob_sha: "a0b78a3c0550dd62452f3d5284c54b7047cf0eed"
-  - path: "08-bmcp-protocol/h-rj-hw-01-typed-watermark-and-fence-binding-contract.md"
-    relationship: design
-    blob_sha: "f0f47d4d0b2a356a8a1a4b565ff61f64e88946ca"
-  - path: "08-bmcp-protocol/h-rj-hw-01-typed-watermark-and-fence-binding-contract.zh-CN.md"
-    relationship: reference
-    blob_sha: "b7345c1fca56460266931610249903c158d79812"
   - path: "14-ai-development/work-items/AID-2027-1012/manifest.yaml"
     relationship: evidence
   - path: "14-ai-development/work-items/AID-2027-1012/prompt-v1.md"

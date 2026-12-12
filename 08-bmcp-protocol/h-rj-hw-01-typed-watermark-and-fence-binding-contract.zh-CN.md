@@ -437,7 +437,7 @@ D 控制契约 §3 已定义：
 
 ```text
 ForgetFenceCursor =
-(fence_scope_key, forget_operation_id, fence_generation, target_set_digest)
+(forget_operation_id, fence_generation, target_set_digest)
 ```
 
 因此，FenceGeneration MUST 与 ForgetOperation 和目标集合一起验证。

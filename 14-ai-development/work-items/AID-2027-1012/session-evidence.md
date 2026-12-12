@@ -50,7 +50,7 @@ AID-2027-1012 — PR #3950 (Closes `#3947`; canonical Session Evidence umbrella 
 
 ## Session role / use case
 
-AI-assisted Session Evidence provenance registration for PR `#3950`, pinning all 28 changed documentation files and blob SHAs, running local validators, and binding `AID-2027-1012` in PR `#3950` metadata.
+AI-assisted Session Evidence provenance registration for PR `#3950`, pinning all 26 changed documentation files and blob SHAs (29 files total including the 3 `AID-2027-1012` Work Item files; 2-file `08-bmcp-protocol` `ForgetFenceCursor` update deferred to follow-up PR), running local validators, and binding `AID-2027-1012` in PR `#3950` metadata.
 
 ## Session identity
 
@@ -64,7 +64,7 @@ Captured verbatim in `14-ai-development/work-items/AID-2027-1012/prompt-v1.md` (
 
 - Base: `release/2026-12-12` @ `base_commit_sha` `f94672bc821368861de3e97bbacef293c9b67efd` (historical origin `6404a74845efdd87206e45c1b2ee5f7af72f5c15`).
 - Claim: `AID-2027-1012` bound to PR `#3950` (Closes `#3947`; canonical Session Evidence umbrella `#1867` `LEGACY_UNDECLARED | N/A`).
-- Pinned changed documentation files (28 files):
+- Pinned changed documentation files (26 files):
 - `03-memory-brain/canonical-memory-store.md` (blob `ebf801edb0d942ea6d72a0eeff7383fa91d5d152`)
 - `03-memory-brain/commit-cursor-semantics.md` (blob `014e57fb45114c89b6247f925b519100fd03866b`)
 - `03-memory-brain/forget-fence-operation-and-publication-gate.md` (blob `ae13901b8906f19fb42bb7cdfeb1fe6476be52d9`)
@@ -91,13 +91,12 @@ Captured verbatim in `14-ai-development/work-items/AID-2027-1012/prompt-v1.md` (
 - `04-memory-compiler/forget-fence-and-derived-registration.zh-CN.md` (blob `607fbbcbda8b016657e581329c831bc14b825ef6`)
 - `docs/en/04-memory-compiler/forget-fence-and-derived-registration-part1.md` (blob `d9488da433a1be3951b813fb3fd78adff8d7eda5`)
 - `docs/zh-CN/04-memory-compiler/forget-fence-and-derived-registration-part1.md` (blob `a0b78a3c0550dd62452f3d5284c54b7047cf0eed`)
-- `08-bmcp-protocol/h-rj-hw-01-typed-watermark-and-fence-binding-contract.md` (blob `f0f47d4d0b2a356a8a1a4b565ff61f64e88946ca`)
-- `08-bmcp-protocol/h-rj-hw-01-typed-watermark-and-fence-binding-contract.zh-CN.md` (blob `b7345c1fca56460266931610249903c158d79812`)
+- Deferred 2-file follow-up (`08-bmcp-protocol`, restored to `origin/release/2026-12-12` to satisfy `<= 30f` PR cap): `08-bmcp-protocol/h-rj-hw-01-typed-watermark-and-fence-binding-contract.md` (L439) and `08-bmcp-protocol/h-rj-hw-01-typed-watermark-and-fence-binding-contract.zh-CN.md` (L440) (`ForgetFenceCursor` 3-tuple -> 4-tuple adding `fence_scope_key`).
 - Work Item bundle: `14-ai-development/work-items/AID-2027-1012/{manifest.yaml,prompt-v1.md,session-evidence.md}` (zero `crates/**`, zero CI scripts, zero `INDEX.md` edits).
 
 ## Verification boundary
 
-This Work Item covers the 28 PR path(s) and the 3 `AID-2027-1012` Work Item files (31 files total). It does not modify `crates/**` or `14-ai-development/work-items/INDEX.md`.
+This Work Item covers the 26 PR documentation path(s) and the 3 `AID-2027-1012` Work Item files (29 files total, `<= 30f`). It does not modify `crates/**`, `08-bmcp-protocol/**`, or `14-ai-development/work-items/INDEX.md`.
 
 ## Acceptance and authority
 

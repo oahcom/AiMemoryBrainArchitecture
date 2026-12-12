@@ -436,7 +436,7 @@ D control contract §3 defines:
 
 ```text
 ForgetFenceCursor =
-(fence_scope_key, forget_operation_id, fence_generation, target_set_digest)
+(forget_operation_id, fence_generation, target_set_digest)
 ```
 
 Therefore, FenceGeneration MUST be validated together with its ForgetOperation and target set.
