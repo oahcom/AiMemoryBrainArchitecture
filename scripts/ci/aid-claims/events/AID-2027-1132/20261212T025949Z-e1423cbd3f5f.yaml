@@ -1,0 +1,12 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261212T025949Z-e1423cbd3f5f
+work_item_id: AID-2027-1132
+actor: oahcom0831-design
+created_at: '2026-12-12T02:59:49Z'
+reason: 'Bind AID-2027-1132 claim to PR #4017 (release/2026-12-12 target, Issue #4015)'
+related_pr: 4017
+claim_ref_sha: 25024555626e2a534772e7c6814fdff1f95171b9
+issue_number: 4015
+source_branch: feat/same-issue-remediation-gate-4015
+repository: oahcom/AiMemoryBrainArchitecture
