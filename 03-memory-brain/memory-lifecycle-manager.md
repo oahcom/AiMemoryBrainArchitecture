@@ -199,7 +199,8 @@ ForgetOperation has its own durable state machine, independent of Memory lifecyc
 | BarrierDraining | All pre-fence registered work is required to reach a terminal, fenced outcome; no unregistered producer may bypass admission. |
 | TargetReconciliation | Per-target suppression/cleanup acknowledgements are collected; unknown/failed targets remain explicit. |
 | CanonicalSuppressionComplete | D's closed producer barrier and canonical-domain suppression proof are durable. Does not assert global policy completion or physical erasure. |
-| Blocked / Failed | Coverage, authorization, dependency or target evidence is insufficient; operation remains resumable where safe. |
+| Blocked | Coverage, authorization, dependency or target evidence is insufficient or temporarily unavailable; operation remains safely resumable/reopenable upon reconciliation. |
+| Failed | Terminal failure disposition (not resumable in place); active fence suppression remains enforced while requiring explicit superseding operation or governance disposition. |
 
 There is no generic D-owned `Complete` state that means the whole system has forgotten the data. I may attach a separate governance decision/completion attestation according to its policy. D records that reference but does not manufacture it.
 
