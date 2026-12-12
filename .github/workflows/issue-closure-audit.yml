@@ -1,6 +1,13 @@
 name: Issue Closure Audit
 
 on:
+  pull_request:
+    branches:
+      - main
+      - "release/*"
+    paths:
+      - "scripts/ci/*issue_closure*"
+      - ".github/workflows/issue-closure-audit.yml"
   issues:
     types:
       - closed
@@ -28,12 +35,38 @@ permissions:
   issues: read
 
 concurrency:
-  group: ${{ github.workflow }}-issue-${{ github.event.issue.number || inputs.issue_number || github.event_name }}
-  cancel-in-progress: false
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || format('issue-{0}', github.event.issue.number || inputs.issue_number || github.event_name) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  self-test:
+    name: Issue closure audit self-test
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install PyYAML
+        run: python3 -m pip install --disable-pip-version-check PyYAML==6.0.2
+
+      - name: Run issue closure unit tests
+        run: python3 -m unittest discover -s scripts/ci -p 'test_check_issue_closure_*.py' -v
+
   audit:
     name: Issue closure audit
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     permissions:
       contents: read
