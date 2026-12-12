@@ -57,7 +57,8 @@ Every status (``CLAIMED``, ``MERGED``, ``ABANDONED``, ``EXPIRED``) is a permanen
 reservation: a terminal state explains the lifecycle, it never releases the id.
 
 Authoritative ledger mode (``--registry-ref``): ``origin/work-item-claims`` is
-the sole out-of-tree authoritative ledger (in-tree bootstrap retired, #2025).
+the sole authoritative out-of-tree projection input (``refs/heads/aid-claims/*``
+remains the sole allocation authority; in-tree bootstrap retired, #2025).
 New ids must carry a blocking claim for the candidate PR; ``MERGED`` is never
 exempted, released claims are reported distinctly, and candidate-introduced
 in-tree ledgers are rejected in both ``--registry-ref`` and offline modes.
@@ -850,7 +851,7 @@ def main(argv: list[str] | None = None) -> int:
         "--registry-ref",
         default=None,
         help=(
-            "sole authoritative out-of-tree ledger ref (origin/work-item-claims); "
+            "sole authoritative out-of-tree projection input ref (origin/work-item-claims); "
             "when set, the ledger is read from this ref, in-tree ledger bootstrap "
             "is rejected, and a newly introduced id must carry a blocking claim"
         ),
