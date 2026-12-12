@@ -25,6 +25,11 @@ scope:
     - scripts/ci/release_promotion_claim.py
     - scripts/ci/test_release_promotion_work_item_claims.py
     - scripts/ci/test_work_item_uniqueness.py
+    - scripts/ci/test_work_item_uniqueness_baselines.py
+    - scripts/ci/test_work_item_uniqueness_ownership.py
+    - scripts/ci/work_item_uniqueness_core_mixins.py
+    - scripts/ci/work_item_uniqueness_ledger_mixins.py
+    - scripts/ci/work_item_uniqueness_test_support.py
     - scripts/ci/work_item_claim_ancestry.py
     - 14-ai-development/work-items/AID-2027-950/manifest.yaml
     - 14-ai-development/work-items/AID-2027-950/prompt-v1.md
@@ -57,6 +62,16 @@ documentation:
     relationship: design
   - path: scripts/ci/test_work_item_uniqueness.py
     relationship: design
+  - path: scripts/ci/test_work_item_uniqueness_baselines.py
+    relationship: design
+  - path: scripts/ci/test_work_item_uniqueness_ownership.py
+    relationship: design
+  - path: scripts/ci/work_item_uniqueness_core_mixins.py
+    relationship: design
+  - path: scripts/ci/work_item_uniqueness_ledger_mixins.py
+    relationship: design
+  - path: scripts/ci/work_item_uniqueness_test_support.py
+    relationship: design
   - path: scripts/ci/work_item_claim_ancestry.py
     relationship: design
   - path: 14-ai-development/work-items/AID-2027-950/manifest.yaml
@@ -77,6 +92,11 @@ implementation:
     - scripts/ci/release_promotion_claim.py
     - scripts/ci/test_release_promotion_work_item_claims.py
     - scripts/ci/test_work_item_uniqueness.py
+    - scripts/ci/test_work_item_uniqueness_baselines.py
+    - scripts/ci/test_work_item_uniqueness_ownership.py
+    - scripts/ci/work_item_uniqueness_core_mixins.py
+    - scripts/ci/work_item_uniqueness_ledger_mixins.py
+    - scripts/ci/work_item_uniqueness_test_support.py
     - scripts/ci/work_item_claim_ancestry.py
   tests:
     - python3 scripts/ci/check_repository_hygiene.py --base 3fe59d5f1497615d27bf487f44c187a13d528e49 --head HEAD

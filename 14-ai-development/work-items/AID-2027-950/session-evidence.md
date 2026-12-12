@@ -66,7 +66,7 @@ The exact Track 27 task prompt is archived verbatim in `14-ai-development/work-i
 
 ## AI-visible output
 
-- Aligned `fix/release-promotion-work-item-claim-ancestry` to `origin/release/2026-12-12` (`c72d25639571977d978ce85e9683b10e2ee5b4bd`) and preserved all 9 delivered path(s) (including R1 P1 strict `pr_base_ref == head_branch` check & test):
+- Aligned `fix/release-promotion-work-item-claim-ancestry` to `origin/release/2026-12-13` (`858b0ca823d97bb715ff71c214cf31b658b41359`) and preserved all 14 delivered path(s) (including R1 P1 strict `pr_base_ref == head_branch` check & test, plus modular `<850`-line split of `test_work_item_uniqueness.py`):
   - `.github/workflows/document-management.yml`
   - `.github/workflows/work-item-id-claim.yml`
   - `scripts/ci/check_work_item_claims.py`
@@ -74,6 +74,11 @@ The exact Track 27 task prompt is archived verbatim in `14-ai-development/work-i
   - `scripts/ci/release_promotion_claim.py`
   - `scripts/ci/test_release_promotion_work_item_claims.py`
   - `scripts/ci/test_work_item_uniqueness.py`
+  - `scripts/ci/test_work_item_uniqueness_baselines.py`
+  - `scripts/ci/test_work_item_uniqueness_ownership.py`
+  - `scripts/ci/work_item_uniqueness_core_mixins.py`
+  - `scripts/ci/work_item_uniqueness_ledger_mixins.py`
+  - `scripts/ci/work_item_uniqueness_test_support.py`
   - `scripts/ci/work_item_claim_ancestry.py`
   - `scripts/ci/work_item_uniqueness_ledger.py`
 - Claimed `AID-2027-950` atomically via `scripts/ci/claim_work_item.py` (`refs/heads/aid-claims/AID-2027-950` + `origin/work-item-claims` projection bound to PR `#3933`).
@@ -81,7 +86,7 @@ The exact Track 27 task prompt is archived verbatim in `14-ai-development/work-i
 
 ## Verification boundary
 
-This Work Item covers the 9 PR path(s) and the 3 `AID-2027-950` Work Item files (12 files total). It does not modify `crates/**` or `14-ai-development/work-items/INDEX.md`.
+This Work Item covers the 14 PR path(s) and the 3 `AID-2027-950` Work Item files (17 files total; `14-ai-development/work-items/AID-2027-950/manifest.yaml`, `prompt-v1.md`, `session-evidence.md`). It does not modify `crates/**` or `14-ai-development/work-items/INDEX.md`.
 
 ## Acceptance and authority
 
