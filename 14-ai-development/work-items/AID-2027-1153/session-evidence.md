@@ -63,7 +63,7 @@ implementing_ai_session: NOT_AVAILABLE
 
 ## Actual AI input
 
-The exact task prompt is archived verbatim in `14-ai-development/work-items/AID-2027-1153/prompt-v1.md` (SHA-256 `bdd50e9b34804648d8b6c0ca41bf9844faae0f52c1472d88caecbaa27cf01cba`, 1533 bytes).
+The exact task prompt is archived verbatim in `14-ai-development/work-items/AID-2027-1153/prompt-v1.md` (SHA-256 `d629e82e46aa3bca553bbd412520b89a20505f5c1d3685125a5155d361364ae8`, 1533 bytes).
 
 ## AI-visible output
 
@@ -73,7 +73,7 @@ The exact task prompt is archived verbatim in `14-ai-development/work-items/AID-
 
 ## Verification boundary
 
-This Work Item covers 27 synchronized architecture documentation paths and 3 `AID-2027-1153` Work Item files (30 files total).
+This Work Item covers 27 synchronized architecture documentation paths, 3 `AID-2027-1153` Work Item files, and 3 logical component traceability gate/test/workflow files (33 files total).
 
 ## Acceptance and authority
 

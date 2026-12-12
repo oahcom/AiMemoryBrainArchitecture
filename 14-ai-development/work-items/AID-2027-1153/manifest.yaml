@@ -44,9 +44,15 @@ scope:
     - docs/zh-CN/05-memory-runtime/runtime-overview.md
     - docs/zh-CN/06-memory-context/context-architecture.md
     - docs/zh-CN/07-agent-integration/agent-integration-overview.md
+    - scripts/ci/check_logical_component_traceability.py
+    - scripts/ci/test_check_logical_component_traceability.py
+    - .github/workflows/logical-component-traceability.yml
     - 14-ai-development/work-items/AID-2027-1153/manifest.yaml
     - 14-ai-development/work-items/AID-2027-1153/prompt-v1.md
     - 14-ai-development/work-items/AID-2027-1153/session-evidence.md
+    - scripts/ci/check_logical_component_traceability.py
+    - scripts/ci/test_check_logical_component_traceability.py
+    - .github/workflows/logical-component-traceability.yml
   out_of_scope:
     - Modifying 02-domain-model/**, crates/**, or 14-ai-development/work-items/INDEX.md.
     - Creating a new Owner, deployment service, runtime API, or transferring C/E/F/G authority.
@@ -57,6 +63,7 @@ scope:
     - 'Memory Observer outputs cannot persist Events of its own authority, infer facts, mint canonical IDs, commit canonical Memory, mutate ContextVersion, or issue deliveries (observer_emits_no_canonical_write).'
     - 'C telemetry mapping, E compilation, F runtime observation/retrieval/activation, and G Context management remain distinct.'
     - 'Bilingual diagrams and text agree across canonical, EN, and ZH-CN mirrors and pass local validators with 0 self-violations.'
+    - 'Fail-closed logical component traceability check (`scripts/ci/check_logical_component_traceability.py`) and positive/negative unit tests (`scripts/ci/test_check_logical_component_traceability.py`) verify every named internal logical component has an explicit Owner and non-placeholder Input/Output contract.'
 evidence:
   record: 14-ai-development/work-items/AID-2027-1153/session-evidence.md
   prompt: 14-ai-development/work-items/AID-2027-1153/prompt-v1.md
@@ -163,21 +170,24 @@ implementation:
     - python3 scripts/ci/check_work_item_manifest_schema.py --tree HEAD --baseline 14-ai-development/reports/work-item-manifest-ac4-baseline.json
     - python3 scripts/ci/check_work_item_documentation_links.py --tree HEAD
     - python3 scripts/ci/check_markdown_link_integrity.py --tree HEAD
+    - python3 -m unittest -v scripts/ci/test_check_logical_component_traceability.py
+    - python3 scripts/ci/check_logical_component_traceability.py
+    - python3 scripts/ci/check_test_reachability.py
 session_evidence:
   - role: 'Worker session for Issue #1181 convergence and AID-2027-1153 registration.'
     issue_refs:
       - "#1181"
     implementing_ai_session: NOT_AVAILABLE
     executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-1153/prompt-v1.md
-    executed_prompt_sha256: bdd50e9b34804648d8b6c0ca41bf9844faae0f52c1472d88caecbaa27cf01cba
+    executed_prompt_sha256: d629e82e46aa3bca553bbd412520b89a20505f5c1d3685125a5155d361364ae8
     executed_prompt_bytes: 1533
     executed_prompt_provenance: VERIFIED
     session_reference_status: NOT_RECORDED
     session_evidence_ref: 14-ai-development/work-items/AID-2027-1153/session-evidence.md
 prompt_file: 14-ai-development/work-items/AID-2027-1153/prompt-v1.md
-prompt_sha256: bdd50e9b34804648d8b6c0ca41bf9844faae0f52c1472d88caecbaa27cf01cba
+prompt_sha256: d629e82e46aa3bca553bbd412520b89a20505f5c1d3685125a5155d361364ae8
 prompt_bytes: 1533
-prompt_file_blob_sha: ba2fc794561efcb8555da650910e7509e97018de
+prompt_file_blob_sha: 41e371e517983ef253a687afd96334d95850be09
 prompt_file_commit_sha: null
 prompt_commit_trace_initial_registration: true
 prompt_status: EXECUTED

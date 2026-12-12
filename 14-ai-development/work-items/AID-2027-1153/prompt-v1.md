@@ -1,4 +1,4 @@
-# Prompt Snapshot — AID-2027-1064 (Issue #1181)
+# Prompt Snapshot — AID-2027-1153 (Issue #1181)
 
 Task CK4: Converge Issue #1181 (`[ARCHITECTURE] Assign or remove the unowned Memory Observer responsibility`) onto `release/2026-12-12` as a non-Draft PR with zero cross-PR file overlap.
 
