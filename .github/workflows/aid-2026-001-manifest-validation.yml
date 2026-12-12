@@ -7,6 +7,9 @@ concurrency:
 on:
   push:
     branches: [main]
+    paths:
+      - "14-ai-development/work-items/AID-2026-001/**"
+      - ".github/workflows/aid-2026-001-manifest-validation.yml"
   workflow_dispatch:
 permissions:
   contents: read

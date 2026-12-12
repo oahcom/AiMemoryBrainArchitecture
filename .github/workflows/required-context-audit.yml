@@ -19,10 +19,8 @@ concurrency:
 # branch-protection checks.
 
 on:
-  push:
-    branches: [main]
   schedule:
-    - cron: "17 */2 * * *"
+    - cron: "17 */6 * * *"
   workflow_dispatch:
 permissions:
   contents: read

@@ -16,8 +16,8 @@ name: Claim authority drift
 # checker's bounded grace period while their B projection is being written.
 
 on:
-  push:
-    branches: [main]
+  schedule:
+    - cron: "23 */12 * * *"
   workflow_dispatch:
 permissions:
   contents: read

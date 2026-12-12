@@ -1,8 +1,6 @@
 name: AI Owner Worker (bounded pilot)
 
 on:
-  issues:
-    types: [labeled]
   workflow_dispatch:
     inputs:
       issue_number:
@@ -15,15 +13,13 @@ permissions:
   issues: read
 
 concurrency:
-  group: ai-owner-worker-${{ github.event.issue.number || inputs.issue_number }}
+  group: ai-owner-worker-${{ inputs.issue_number }}
   cancel-in-progress: false
 
 jobs:
   codex:
     name: Execute one bounded Owner task
-    if: >-
-      ${{ (github.event_name == 'workflow_dispatch') ||
-          (github.event_name == 'issues' && github.event.label.name == 'ai:ready') }}
+    if: ${{ github.event_name == 'workflow_dispatch' }}
     runs-on: ubuntu-latest
     timeout-minutes: 35
     outputs:
@@ -46,11 +42,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           EVENT_NAME: ${{ github.event_name }}
-          EVENT_ISSUE_NUMBER: ${{ github.event.issue.number }}
           INPUT_ISSUE_NUMBER: ${{ inputs.issue_number }}
         run: |
           set -euo pipefail
-          issue_number="${EVENT_ISSUE_NUMBER:-${INPUT_ISSUE_NUMBER}}"
+          issue_number="${INPUT_ISSUE_NUMBER}"
           [[ "$issue_number" =~ ^[0-9]+$ ]] || { echo "::error::invalid issue number"; exit 2; }
           gh api "repos/${GITHUB_REPOSITORY}/issues/${issue_number}" > /tmp/issue.json
           python3 scripts/ai_worker/prepare_task.py /tmp/issue.json .ai-worker/task.json

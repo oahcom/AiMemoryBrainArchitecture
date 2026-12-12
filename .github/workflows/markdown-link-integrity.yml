@@ -7,6 +7,16 @@ concurrency:
 on:
   push:
     branches: [main]
+    paths:
+      - "**/*.md"
+      - "scripts/ci/check_markdown_link_integrity.py"
+      - "scripts/ci/test_check_markdown_link_integrity.py"
+      - "scripts/ci/baselines/dangling-markdown-refs.txt"
+      - ".github/workflows/markdown-link-integrity.yml"
+  schedule:
+    # Daily backstop catches broken links when a non-Markdown target file is
+    # deleted or renamed without touching any *.md file.
+    - cron: "29 3 * * *"
   workflow_dispatch:
 permissions:
   contents: read

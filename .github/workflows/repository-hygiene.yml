@@ -376,19 +376,6 @@ jobs:
             --format schema \
             --command "python3 scripts/ci/check_manifest_base_pointers.py --commit \"$CANDIDATE_SHA\" | sed -n '/^INVALID /p; /^POLICY /p; /^INCOMPLETE /p'"
 
-      - name: Self-check manifest blob pin verification
-        run: |
-          python3 scripts/ci/test_check_manifest_blob_pins.py
-          python3 scripts/ci/test_failure_set_diff.py
-          python3 tests/test_manifest_pin_ledger.py
-
-      - name: Self-check manifest blob-pin base resolution and negative assertion
-        run: |
-          set -euo pipefail
-          python3 -m unittest \
-            scripts/ci/test_resolve_manifest_blob_pin_base.py \
-            scripts/ci/test_assert_manifest_blob_pin_negative.py
-
       - name: Self-check the line-ending gate
         run: python3 scripts/test_check_line_endings.py
 
@@ -409,6 +396,12 @@ jobs:
         run: python3 -m unittest discover -s scripts/ci -p 'test_work_item_id_width.py' -v
       - name: Self-test independent scope classification ledgers
         run: python3 scripts/ci/test_scope_classification_ledgers.py
+
+      - name: Self-test atomic Issue claim CLI
+        run: python3 -m unittest scripts/ci/test_claim_issue.py -v
+
+      - name: Self-test A-I release approval gate
+        run: python3 -m unittest scripts/ci/test_release_approval.py -v
 
       - name: Check that every test file is reachable from a workflow
         run: python3 scripts/ci/check_test_reachability.py

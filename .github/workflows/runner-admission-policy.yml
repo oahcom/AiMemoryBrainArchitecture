@@ -7,6 +7,10 @@ concurrency:
 on:
   push:
     branches: [main]
+    paths:
+      - ".github/workflows/**"
+      - "scripts/ci/audit_runner_admission.py"
+      - "scripts/ci/test_audit_runner_admission.py"
   workflow_dispatch:
 permissions:
   contents: read

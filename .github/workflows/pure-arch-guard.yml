@@ -29,16 +29,15 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: python3 scripts/ci/pure_arch_guard.py
-
-  pure-arch-guard-self-test:
-    name: pure-arch-guard-self-test
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@v4
+      - name: Checkout PR head in isolated directory for self-tests
+        if: always()
+        uses: actions/checkout@v4
         with:
+          path: pr-head
           persist-credentials: false
       - name: Run pure architecture guard unit tests
+        if: always()
+        working-directory: pr-head
         env:
           PYTHONPATH: scripts/ci
         run: python3 -m unittest scripts/ci/test_pure_arch_guard.py -v
