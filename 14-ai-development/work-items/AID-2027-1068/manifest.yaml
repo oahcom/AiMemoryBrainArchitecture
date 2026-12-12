@@ -65,17 +65,7 @@ implementation:
   files_changed: []
   tests: []
 session_evidence:
-  - role: "Worker session for Issue #1185 Stage 1 pure-architecture contract (AID-2027-1068)."
-    issue_refs:
-      - "#1185"
-    implementing_ai_session: 9a4c2e71-8d3b-4f6a-9c12-7e5b4a2f8d03
-    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-1068/prompt-v1.md
-    executed_prompt_sha256: e5f965dd52f75ddc237bf169fbb4a9859ae1fd1ce43a771c3e0c02b57113c12f
-    executed_prompt_bytes: 654
-    executed_prompt_provenance: VERIFIED
-    session_reference_status: RECORDED
-    session_evidence_ref: 14-ai-development/work-items/AID-2027-1068/session-evidence.md
-  - role: "Scope-expansion session for Issue #1185 telemetry-model.md back-link updates (AID-2027-1068)."
+  - role: "Worker and scope-expansion session for Issue #1185 Stage 1 pure-architecture contract and telemetry-model.md back-link updates (AID-2027-1068)."
     issue_refs:
       - "#1185"
     implementing_ai_session: 9a4c2e71-8d3b-4f6a-9c12-7e5b4a2f8d03
