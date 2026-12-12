@@ -958,14 +958,10 @@ class ActiveEnforcementTestCase(unittest.TestCase):
 
     def test_enforce_is_idempotent_for_same_generation(self):
         fixture = self._base_fixture(
-            comments=[
-                {"id": 100, "body": "<!-- aimba-closure-audit:gen=777001 -->"}
-            ]
+            comments=[{"id": 100, "body": "<!-- aimba-closure-audit:gen=777001 -->"}]
         )
         client = FixtureClient(fixture)
-        result = audit_issue(
-            client, "oahcom/AiMemoryBrainArchitecture", 2692, enforce=True
-        )
+        result = audit_issue(client, "oahcom/AiMemoryBrainArchitecture", 2692, enforce=True)
         self.assertEqual(result.verdict, "VERIFIED")
         self.assertEqual(result.enforcement_action, "SKIPPED_ALREADY_ENFORCED")
         self.assertEqual(client.reopened_issues, [])
@@ -973,16 +969,10 @@ class ActiveEnforcementTestCase(unittest.TestCase):
 
     def test_enforce_aborts_when_stale_before_write(self):
         fixture = self._base_fixture(
-            pre_write_issue={
-                "number": 2692,
-                "state": "open",
-                "closed_at": None,
-            }
+            pre_write_issue={"number": 2692, "state": "open", "closed_at": None}
         )
         client = FixtureClient(fixture)
-        result = audit_issue(
-            client, "oahcom/AiMemoryBrainArchitecture", 2692, enforce=True
-        )
+        result = audit_issue(client, "oahcom/AiMemoryBrainArchitecture", 2692, enforce=True)
         self.assertEqual(result.verdict, "STALE_GENERATION")
         self.assertTrue(result.stale_generation)
         self.assertEqual(client.reopened_issues, [])
@@ -991,9 +981,7 @@ class ActiveEnforcementTestCase(unittest.TestCase):
     def test_enforce_rolls_back_marker_comment_when_reopen_fails(self):
         fixture = self._base_fixture(simulate_error={"reopen": "http_503"})
         client = FixtureClient(fixture)
-        result = audit_issue(
-            client, "oahcom/AiMemoryBrainArchitecture", 2692, enforce=True
-        )
+        result = audit_issue(client, "oahcom/AiMemoryBrainArchitecture", 2692, enforce=True)
         self.assertEqual(result.verdict, "RETRYABLE_FAILURE")
         self.assertEqual(client.reopened_issues, [])
         self.assertEqual(len(client.deleted_comment_ids), 1)

@@ -94,16 +94,16 @@ implementation:
   - python3 scripts/check_source_revision_pointers.py
   - python3 scripts/ci/check_session_identity.py --preflight
 session_evidence:
-- role: 'Worker session for AID-2027-1140 follow-up PR split from PR #3941.'
-  issue_refs:
-  - '#1872'
-  implementing_ai_session: 8dac2fbf-12f8-4a35-a0d9-5ae124f99537
-  executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-1140/prompt-v1.md
-  executed_prompt_sha256: 910e193959b8c44334388154d0da550187bde3d91b23997aaa98a8ba44fd8870
-  executed_prompt_bytes: 1527
-  executed_prompt_provenance: VERIFIED
-  session_reference_status: RECORDED
-  session_evidence_ref: 14-ai-development/work-items/AID-2027-1140/session-evidence.md
+  - role: 'Worker session for AID-2027-1140 follow-up PR split from PR #3941.'
+    issue_refs:
+      - '#1872'
+    implementing_ai_session: 8dac2fbf-12f8-4a35-a0d9-5ae124f99537
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-1140/prompt-v1.md
+    executed_prompt_sha256: 910e193959b8c44334388154d0da550187bde3d91b23997aaa98a8ba44fd8870
+    executed_prompt_bytes: 1527
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: 14-ai-development/work-items/AID-2027-1140/session-evidence.md
 prompt_file: 14-ai-development/work-items/AID-2027-1140/prompt-v1.md
 prompt_sha256: 910e193959b8c44334388154d0da550187bde3d91b23997aaa98a8ba44fd8870
 prompt_bytes: 1527
