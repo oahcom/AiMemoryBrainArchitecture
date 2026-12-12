@@ -1,0 +1,1 @@
+Register 1-to-1 Work Item provenance bundle AID-2027-1121 for PR #3998 (fix/track4-doc-mgmt-push-and-ai-exec-zh targeting release/2026-12-12, Refs #1875) and verify all local governance and hygiene validators pass.
