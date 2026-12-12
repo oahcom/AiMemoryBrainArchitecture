@@ -6,8 +6,8 @@ document_metadata:
   lifecycle:
     approval:
       decision_status: "Under-Review"
-      approver: "Architecture Governance"
-      decision_date: "2026-12-10"
+      approver: null
+      decision_date: null
       approved_version: null
       approval_scope:
         type: "Full-document"
@@ -19,13 +19,13 @@ document_metadata:
       verification_status: "Unverified"
       last_verified_date: null
       last_verification_note: "Pure logical Layer-05 IndexHealingController authority refresh and bounded cutover contract."
-    usage_status: "Active"
+    usage_status: "Superseded"
     modification_status: "Modified"
   authority:
     canonical_status: "Non-Canonical"
     canonical_scope: "Layer-05 IndexHealingController authority-refresh invariants and bounded 3-phase cutover liveness"
     canonical_conflict_status: "None"
-    normative_status: "Normative"
+    normative_status: "Informative"
   bilingual_counterpart:
     source: "05-memory-runtime/index-healing-authority-refresh-and-cutover-contract.md"
     en: null
@@ -33,9 +33,11 @@ document_metadata:
 ---
 
 - Source: [Canonical specification](../../../05-memory-runtime/index-healing-authority-refresh-and-cutover-contract.md)
-- Source revision: b96938c9e71c9b908a0b30256a1e9fdbf4b26cd0
+- Source revision: 7ec5cccda6ea0003d9013421c50bdde6643e2d0b
 
 # Layer-05 IndexHealingController Authority Refresh and Bounded Cutover Contract
+
+> **SUPERSEDED (Issue #3249 Dual-Canonical Arbitration, 2026-12-12):** This 3-state summary (`RT-IH-CUTOVER-001`) is **Superseded / Non-Canonical / Informative**. The sole Canonical SSOT for Issue `#3249` is [`05-memory-runtime/index-healing-authority-refresh-and-bounded-cutover-contract.md`](index-healing-authority-refresh-and-bounded-cutover-contract.md), which defines the complete 5-state model (`Healthy`, `Quarantined`, `CatchingUp`, `ShadowRebuilding`, `Verifying`) and preserves `IH-INV-01`/`IH-INV-02`/`CUTOVER_BUDGET_EXHAUSTED` semantics.
 
 - Document ID: RT-IH-CUTOVER-001
 - Version: 1.0

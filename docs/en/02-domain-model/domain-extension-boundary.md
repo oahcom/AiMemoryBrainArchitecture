@@ -51,6 +51,8 @@ document_metadata:
 
 # Phase 2 Domain Extension Specification
 
+- Source: [`02-domain-model/domain-extension-boundary.md`](../../../02-domain-model/domain-extension-boundary.md)
+- Source revision: bc8687a849ac49d086194b891f9055e0dac1394c
 - Work Item: GAP-05 / GAP-BASELINE-001
 - Owner: B — Domain Model Architect
 - Status: PROPOSED — specification only; not implementation, schema freeze, or acceptance

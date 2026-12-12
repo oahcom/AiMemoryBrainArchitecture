@@ -1,0 +1,202 @@
+work_item_id: AID-2027-1076
+title: 'docs(arch): Track 2 00-05 core architecture contract convergence (#3249, #3250, DM-14, slimming ledger)'
+class: ARCHITECTURE
+risk: UNASSESSED
+risk_rationale: 'Governance and provenance registration for PR #3987 (#1868, #1865); zero crates/** changes.'
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: 'User-authorized AI-assisted authoring and provenance registration for PR #3987 (AID-2027-1076).'
+date: '2026-12-11'
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: release/2026-12-12
+base_commit_sha: f94672bc821368861de3e97bbacef293c9b67efd
+pull_request: 3987
+scope:
+  objective: 'Deliver Track 2 00-05 core architecture contract convergence (05 #3249 dual-canonical arbitration, 04 MC-DEDUP-001 vs #3250 unification, 02 DM-14-compliant retirement, and 04 slimming ledger dead-path fixes) for PR #3987 with 1-to-1 Work Item AID-2027-1076 Session Evidence.'
+  in_scope:
+    - .governance/supersession-index.json
+    - 02-domain-model/domain-model-overview.md
+    - 04-memory-compiler/compilation-deduplication-and-required-preservation-contract.md
+    - 04-memory-compiler/compiler-deduplication-ssot-and-partition-isolation-contract.md
+    - 04-memory-compiler/decision-change-log.md
+    - 04-memory-compiler/decision-change-log.zh-CN.md
+    - 04-memory-compiler/extraction-and-normalization.md
+    - 04-memory-compiler/phase3-micro-addenda-consolidation-and-bmcp-slimming-plan.md
+    - 05-memory-runtime/index-healing-authority-refresh-and-bounded-cutover-contract.md
+    - 05-memory-runtime/index-healing-authority-refresh-and-cutover-contract.md
+    - docs/en/02-domain-model/domain-model-overview.md
+    - docs/en/04-memory-compiler/compilation-deduplication-and-required-preservation-contract.md
+    - docs/en/04-memory-compiler/compiler-deduplication-ssot-and-partition-isolation-contract.md
+    - docs/en/04-memory-compiler/extraction-and-normalization.md
+    - docs/en/04-memory-compiler/phase3-micro-addenda-consolidation-and-bmcp-slimming-plan.md
+    - docs/en/05-memory-runtime/index-healing-authority-refresh-and-bounded-cutover-contract.md
+    - docs/en/05-memory-runtime/index-healing-authority-refresh-and-cutover-contract.md
+    - docs/zh-CN/02-domain-model/domain-model-overview.md
+    - docs/zh-CN/04-memory-compiler/compilation-deduplication-and-required-preservation-contract.md
+    - docs/zh-CN/04-memory-compiler/compiler-deduplication-ssot-and-partition-isolation-contract.md
+    - docs/zh-CN/04-memory-compiler/extraction-and-normalization.md
+    - docs/zh-CN/04-memory-compiler/phase3-micro-addenda-consolidation-and-bmcp-slimming-plan.md
+    - docs/zh-CN/05-memory-runtime/index-healing-authority-refresh-and-bounded-cutover-contract.md
+    - docs/zh-CN/05-memory-runtime/index-healing-authority-refresh-and-cutover-contract.md
+    - 14-ai-development/work-items/AID-2027-1076/manifest.yaml
+    - 14-ai-development/work-items/AID-2027-1076/prompt-v1.md
+    - 14-ai-development/work-items/AID-2027-1076/session-evidence.md
+  out_of_scope:
+    - Modifying crates/** or 14-ai-development/work-items/INDEX.md.
+    - Weakening CI gate scripts or assertions.
+  acceptance_criteria:
+    - 'All local governance, hygiene, schema, session identity, and registry validators exit 0 for PR #3987 (AID-2027-1076).'
+evidence:
+  record: 14-ai-development/work-items/AID-2027-1076/session-evidence.md
+  prompt: 14-ai-development/work-items/AID-2027-1076/prompt-v1.md
+  session: 14-ai-development/work-items/AID-2027-1076/session-evidence.md
+  implementation: 02-domain-model/domain-model-overview.md
+documentation:
+  - path: .governance/supersession-index.json
+    relationship: reference
+    blob_sha: bfff2283e32619e7882db4c42fe563929930c994
+  - path: 02-domain-model/domain-model-overview.md
+    relationship: normative
+    blob_sha: 1e8657465fd06b675816ebffb724fd74a1eff47d
+  - path: 04-memory-compiler/compilation-deduplication-and-required-preservation-contract.md
+    relationship: normative
+    blob_sha: 6ea7d6cea49ffc2c99b059080b0d7a779509c7dc
+  - path: 04-memory-compiler/compiler-deduplication-ssot-and-partition-isolation-contract.md
+    relationship: normative
+    blob_sha: fedd176ffb79949b7f3f03c5ee47537d9ed0d02f
+  - path: 04-memory-compiler/decision-change-log.md
+    relationship: normative
+    blob_sha: ab543af8f03843f09e7a0a019c14ca5b3dab7806
+  - path: 04-memory-compiler/decision-change-log.zh-CN.md
+    relationship: normative
+    blob_sha: d8eb0c088b72ca58cd8720b583db4916cf048338
+  - path: 04-memory-compiler/extraction-and-normalization.md
+    relationship: normative
+    blob_sha: f809459b35b3367804a3d79d1cff6d90b0b551aa
+  - path: 04-memory-compiler/phase3-micro-addenda-consolidation-and-bmcp-slimming-plan.md
+    relationship: normative
+    blob_sha: dec54ebfff7b2b59c75c00983288263661a4c663
+  - path: 05-memory-runtime/index-healing-authority-refresh-and-bounded-cutover-contract.md
+    relationship: normative
+    blob_sha: 133b42c5117b74e346efe3328f345f71a37d465c
+  - path: 05-memory-runtime/index-healing-authority-refresh-and-cutover-contract.md
+    relationship: normative
+    blob_sha: 7ec5cccda6ea0003d9013421c50bdde6643e2d0b
+  - path: docs/en/02-domain-model/domain-model-overview.md
+    relationship: normative
+    blob_sha: 05f1c5d92d4f59e7597c325cd870c265bf40b318
+  - path: docs/en/04-memory-compiler/compilation-deduplication-and-required-preservation-contract.md
+    relationship: normative
+    blob_sha: c872a161047d6e01c8bdcda1447c0af80aa7c816
+  - path: docs/en/04-memory-compiler/compiler-deduplication-ssot-and-partition-isolation-contract.md
+    relationship: normative
+    blob_sha: a5cb031f6c31abd4bcf12b5e4b06d2e1f77310dc
+  - path: docs/en/04-memory-compiler/extraction-and-normalization.md
+    relationship: normative
+    blob_sha: ef6edb4ed4dd66a177755a861b06311956912b05
+  - path: docs/en/04-memory-compiler/phase3-micro-addenda-consolidation-and-bmcp-slimming-plan.md
+    relationship: normative
+    blob_sha: 28a7b1d970059d450a57af0d055a6b584d3b8c08
+  - path: docs/en/05-memory-runtime/index-healing-authority-refresh-and-bounded-cutover-contract.md
+    relationship: normative
+    blob_sha: 54f64891d7a94a4d5234d39d3ea928baf30eeee5
+  - path: docs/en/05-memory-runtime/index-healing-authority-refresh-and-cutover-contract.md
+    relationship: normative
+    blob_sha: 14aa06db94adfe4490bb1ebeab4bb09cfc97185b
+  - path: docs/zh-CN/02-domain-model/domain-model-overview.md
+    relationship: normative
+    blob_sha: 319b17f7bb77d2ef98377c9cdfeb8926e5880003
+  - path: docs/zh-CN/04-memory-compiler/compilation-deduplication-and-required-preservation-contract.md
+    relationship: normative
+    blob_sha: fc7a3511c5ef8f02960507e336797edbbe8674fd
+  - path: docs/zh-CN/04-memory-compiler/compiler-deduplication-ssot-and-partition-isolation-contract.md
+    relationship: normative
+    blob_sha: d824d338bf9782dc0618e01245ebc48f305d08a8
+  - path: docs/zh-CN/04-memory-compiler/extraction-and-normalization.md
+    relationship: normative
+    blob_sha: cf9608acc8457113e1a4cf63a42222bdcb4d2eb4
+  - path: docs/zh-CN/04-memory-compiler/phase3-micro-addenda-consolidation-and-bmcp-slimming-plan.md
+    relationship: normative
+    blob_sha: b581c881234d0b0c673fabb50eafc83effb7664c
+  - path: docs/zh-CN/05-memory-runtime/index-healing-authority-refresh-and-bounded-cutover-contract.md
+    relationship: normative
+    blob_sha: 43e75cbe45d2d69e5344a27d5815451ea42d28f6
+  - path: docs/zh-CN/05-memory-runtime/index-healing-authority-refresh-and-cutover-contract.md
+    relationship: normative
+    blob_sha: 4f6eac0c686c550b52a3d6bcb0d0eee0c9405fb3
+  - path: 14-ai-development/work-items/AID-2027-1076/manifest.yaml
+    relationship: evidence
+  - path: 14-ai-development/work-items/AID-2027-1076/prompt-v1.md
+    relationship: reference
+  - path: 14-ai-development/work-items/AID-2027-1076/session-evidence.md
+    relationship: evidence
+implementation:
+  status: IMPLEMENTED
+  summary: Converged 00-05 core architecture contracts, preserved AID-2026-345 line-544 citation alignment in 02-domain-model/domain-model-overview.md, and registered AID-2027-1076 provenance bundle.
+  files_changed:
+    - .governance/supersession-index.json
+    - 02-domain-model/domain-model-overview.md
+    - 04-memory-compiler/compilation-deduplication-and-required-preservation-contract.md
+    - 04-memory-compiler/compiler-deduplication-ssot-and-partition-isolation-contract.md
+    - 04-memory-compiler/decision-change-log.md
+    - 04-memory-compiler/decision-change-log.zh-CN.md
+    - 04-memory-compiler/extraction-and-normalization.md
+    - 04-memory-compiler/phase3-micro-addenda-consolidation-and-bmcp-slimming-plan.md
+    - 05-memory-runtime/index-healing-authority-refresh-and-bounded-cutover-contract.md
+    - 05-memory-runtime/index-healing-authority-refresh-and-cutover-contract.md
+    - docs/en/02-domain-model/domain-model-overview.md
+    - docs/en/04-memory-compiler/compilation-deduplication-and-required-preservation-contract.md
+    - docs/en/04-memory-compiler/compiler-deduplication-ssot-and-partition-isolation-contract.md
+    - docs/en/04-memory-compiler/extraction-and-normalization.md
+    - docs/en/04-memory-compiler/phase3-micro-addenda-consolidation-and-bmcp-slimming-plan.md
+    - docs/en/05-memory-runtime/index-healing-authority-refresh-and-bounded-cutover-contract.md
+    - docs/en/05-memory-runtime/index-healing-authority-refresh-and-cutover-contract.md
+    - docs/zh-CN/02-domain-model/domain-model-overview.md
+    - docs/zh-CN/04-memory-compiler/compilation-deduplication-and-required-preservation-contract.md
+    - docs/zh-CN/04-memory-compiler/compiler-deduplication-ssot-and-partition-isolation-contract.md
+    - docs/zh-CN/04-memory-compiler/extraction-and-normalization.md
+    - docs/zh-CN/04-memory-compiler/phase3-micro-addenda-consolidation-and-bmcp-slimming-plan.md
+    - docs/zh-CN/05-memory-runtime/index-healing-authority-refresh-and-bounded-cutover-contract.md
+    - docs/zh-CN/05-memory-runtime/index-healing-authority-refresh-and-cutover-contract.md
+  tests:
+    - python3 scripts/ci/check_repository_hygiene.py
+    - python3 scripts/ci/check_work_item_registry.py --tree HEAD --root .
+    - python3 scripts/ci/check_work_item_manifest_schema.py
+    - python3 scripts/ci/check_session_identity.py
+    - python3 scripts/ci/check_manifest_base_pointers.py
+    - python3 scripts/ci/check_work_item_placeholders.py
+session_evidence:
+  - role: 'Worker session for PR #3987 (#1868, #1865) AID-2027-1076 provenance registration.'
+    issue_refs:
+      - '#1868'
+      - '#1865'
+    implementing_ai_session: NOT_EXPOSED_BY_PLATFORM
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-1076/prompt-v1.md
+    executed_prompt_sha256: 19b9cc6792c80a8e13a7cd107e7440b2bb9dbf7a10839f2855a834f35eed99da
+    executed_prompt_bytes: 351
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: 14-ai-development/work-items/AID-2027-1076/session-evidence.md
+prompt_file: 14-ai-development/work-items/AID-2027-1076/prompt-v1.md
+prompt_sha256: 19b9cc6792c80a8e13a7cd107e7440b2bb9dbf7a10839f2855a834f35eed99da
+prompt_bytes: 351
+prompt_file_blob_sha: eb52c06736d94421846476fc032457fb319578c0
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_EXPOSED_BY_PLATFORM
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - 14-ai-development/work-items/AID-2027-1076/session-evidence.md
+    - 14-ai-development/work-items/AID-2027-1076/prompt-v1.md
+  blocker_reason: Remote CI completion and Owner acceptance remain pending.
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

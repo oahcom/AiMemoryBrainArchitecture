@@ -6,11 +6,9 @@ document_metadata:
   lifecycle:
     approval:
       decision_status: Under-Review
-      approver: "Architecture Governance"
-      decision_date: "2026-12-01"
-      approved_version:
-        scheme: content-hash
-        value: "80984e2aa6a454f88e989904a65a16b5f6570fce5b9575786f5f0767e8ce7db2"
+      approver: null
+      decision_date: null
+      approved_version: null
       approval_scope:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
@@ -47,6 +45,7 @@ document_metadata:
 - 状态：DECIDED（Phase 1 实现契约）
 - Owner：Memory Domain Model（MB-01）
 - 范围：逻辑领域语义；不定义存储 DDL、Wire 编码、部署拓扑、索引、提取算法或 LLM 行为
+- Phase-2 历史归档退役说明（DM-14）：`02-domain-model/phase-2-domain-extension.md` 与 `02-domain-model/phase-2-domain-extension.zh-CN.md` 属于受 DM-14 内容冻结保护的已退役 `historical-archive` 历史记录，已由 `02-domain-model/domain-extension-boundary.md` 及其配套 Phase-2 契约正式替代；不得修改或将其作为现行规范引用。
 
 ## 1. 决议
 

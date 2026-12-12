@@ -17,8 +17,8 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "语言镜像已绑定根规范 Blob 2c1502b2e03ef5cd2ded5bc4eac73772549a11ec；为 Issue #3250（AID-2027-520）创建。"
-    usage_status: Active
+      last_verification_note: "语言镜像已绑定根规范 Blob fedd176ffb79949b7f3f03c5ee47537d9ed0d02f；为 Issue #3250（AID-2027-520）创建。"
+    usage_status: Superseded
     modification_status: Modified
   authority:
     canonical_status: Non-Canonical
@@ -29,15 +29,17 @@ document_metadata:
       - "deduplication"
       - "partition-isolation"
     canonical_conflict_status: None
-    normative_status: Normative
+    normative_status: Informative
   bilingual_counterpart:
     source: "04-memory-compiler/compiler-deduplication-ssot-and-partition-isolation-contract.md"
     en: "docs/en/04-memory-compiler/compiler-deduplication-ssot-and-partition-isolation-contract.md"
     zh-CN: null
 ---
 # Compiler 去重 SSOT 与分区隔离契约
+
+> **已替代（Layer-04 去重 SSOT 统一收敛，2026-12-12）：** 本 Issue `#3250` 候选草案已标记为 **Superseded / Non-Canonical / Informative**。Layer-04 编译期候选去重的唯一 Canonical SSOT 为 [`04-memory-compiler/compilation-deduplication-and-required-preservation-contract.md`](compilation-deduplication-and-required-preservation-contract.md)（`MC-DEDUP-001`）。
 - 源规范：[规范性原文](../../../04-memory-compiler/compiler-deduplication-ssot-and-partition-isolation-contract.md)
-- 源版本: 2c1502b2e03ef5cd2ded5bc4eac73772549a11ec
+- 源版本: fedd176ffb79949b7f3f03c5ee47537d9ed0d02f
 - 英文对照：[Compiler Deduplication SSOT and Partition Isolation Contract](../../en/04-memory-compiler/compiler-deduplication-ssot-and-partition-isolation-contract.md)；状态：Under-Review（Issue #3250 的 Core-Arch P1 修复；严格保持 I-01 至 I-24 共 24 条架构不变量）。；责任方：Session E — Memory Compiler。
 ## 1. SSOT 冲突消除
 - `04-memory-compiler/decision-change-log.md` 此前声明“不推断全局内容去重规则”，而 `crates/memory-compiler/src/pipeline.rs` 却在缺少 `tenant_id`、`policy_domain` 与 `scope_id` 的条件下实现了基于 `(same_content || same_identity_revision)` 的全局 Union-Find 去重，仅保留 `*group.first()`，从而在 `trim_to_budget` 之前静默丢弃 `required: true` 或更高版本条目。；**禁止**跨分区全局去重。编译器**不得 (MUST NOT)** 跨越不同的 `(tenant_id, policy_domain, scope_id)` 边界合并或去重条目。；任何编译期去重流程**必须 (MUST)** 严格在显式 `PartitionKey { tenant_id, policy_domain, scope_id }` 内执行，且每个候选条目在进入去重前**必须 (MUST)** 携带非空的 `PartitionKey`。；本契约取代 `decision-change-log.md` 中的非正式推断，并将编译器流水线规范绑定为分区隔离的确定性去重。

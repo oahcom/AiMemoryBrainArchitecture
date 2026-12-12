@@ -5,7 +5,7 @@ document_metadata:
   role: design-specification
   lifecycle:
     approval:
-      decision_status: Draft
+      decision_status: Under-Review
       approver: null
       decision_date: null
       approved_version: null
@@ -21,9 +21,10 @@ document_metadata:
     usage_status: Active
     modification_status: Pending-Reapproval
     supersession:
-      supersedes: []
-      supersession_reason: null
-      effective_date: null
+      supersedes:
+        - "04-memory-compiler/compiler-deduplication-ssot-and-partition-isolation-contract.md"
+      supersession_reason: "Unifies Layer-04 compile-time deduplication SSOT: MC-DEDUP-001 supersedes the Issue #3250 candidate draft compiler-deduplication-ssot-and-partition-isolation-contract.md."
+      effective_date: "2026-12-12"
     archival:
       archived_date: null
       archival_reason: null
@@ -47,7 +48,7 @@ document_metadata:
 - Contract ID: `MC-DEDUP-001` (v1.0.0) | Normative SSOT for Layer-04 compile-time candidate deduplication, partition isolation, representative selection, and duplicate lineage prior to Context budget trimming. Does not define canonical-memory identity, runtime retrieval, or persistence transactions; owner ratification and runtime conformance remain separate gates.
 
 ## 1. Authority and Precedence
-This document is the sole Normative SSOT for compile-time candidate deduplication, aligned with `04-memory-compiler/decision-change-log.md` (no global content-deduplication rule is inferred) and superseding conflicting legacy prose. Reading-guide registrations in `04-memory-compiler/README.md` are non-normative. Payload byte equality is never proof of shared tenant, policy domain, scope, identity, revision, or authority.
+This document is the sole Normative SSOT for compile-time candidate deduplication (unifying Issue `#3250` and superseding `04-memory-compiler/compiler-deduplication-ssot-and-partition-isolation-contract.md`), aligned with `04-memory-compiler/decision-change-log.md` (no global content-deduplication rule is inferred) and superseding conflicting legacy prose. Reading-guide registrations in `04-memory-compiler/README.md` are non-normative. Payload byte equality is never proof of shared tenant, policy domain, scope, identity, revision, or authority.
 
 ## 2. Single Trusted Partition Key
 Every candidate MUST be assigned exactly one typed partition key: `CompilationPartitionKey = (tenant_id, policy_domain, canonical_scope_set, identity_key, revision)`.

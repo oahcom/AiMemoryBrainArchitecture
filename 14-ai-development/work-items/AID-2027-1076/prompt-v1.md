@@ -1,0 +1,1 @@
+Register 1-to-1 Work Item provenance bundle AID-2027-1076 for PR #3987 (fix/track2-00-05-core-arch-convergence targeting release/2026-12-12, Refs #1868, #1865), preserve AID-2026-345 line-544 citation alignment in 02-domain-model/domain-model-overview.md, fix PR body path-claim violation, and verify all local governance and hygiene validators pass.

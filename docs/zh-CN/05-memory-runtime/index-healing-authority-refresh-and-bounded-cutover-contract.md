@@ -31,7 +31,7 @@ document_metadata:
 ---
 
 - Source: [Canonical specification](../../../05-memory-runtime/index-healing-authority-refresh-and-bounded-cutover-contract.md)
-- Source revision: 56cf226eba1addac1fa91859777d3d265126525f
+- Source revision: 133b42c5117b74e346efe3328f345f71a37d465c
 
 # Index Healing 权威刷新与有界切换契约
 
@@ -40,6 +40,7 @@ document_metadata:
 - 领域：Memory Runtime（05-memory-runtime），Owner F。
 - 契约类别：规范性 Runtime 架构规范；设计审查待完成。
 - Issue：Layer-05 #3249，IndexHealingController 旧权威隔离活锁。
+- 替代裁决（SSOT 仲裁）：本文为 `#3249` 的唯一 Canonical 五状态 SSOT（`Healthy`、`Quarantined`、`CatchingUp`、`ShadowRebuilding`、`Verifying`），正式替代不完整的三状态摘要 `05-memory-runtime/index-healing-authority-refresh-and-cutover-contract.md`（`RT-IH-CUTOVER-001`），并在五状态模型中完整保留 `IH-INV-01`/`IH-INV-02`/`CUTOVER_BUDGET_EXHAUSTED` 失败关闭语义。
 - 基准提交：3bb398e6f0df16377dda100061e5544ecfb274d5。
 - 实现立场：本文件记录已核实的实现偏差并定义目标契约。本变更修改零个 crates/** 文件。Runtime 实现与回归测试由后续独立授权推进。
 - 边界：F 拥有索引修复、投影追平、影子验证与切换。D/I/G 权威不会转移给 F。

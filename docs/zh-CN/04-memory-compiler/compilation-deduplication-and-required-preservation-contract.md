@@ -5,7 +5,7 @@ document_metadata:
   role: design-specification
   lifecycle:
     approval:
-      decision_status: Draft
+      decision_status: Under-Review
       approver: null
       decision_date: null
       approved_version: null
@@ -44,12 +44,12 @@ document_metadata:
 ---
 # 编译去重与必选条目保留契约
 - Source: [`04-memory-compiler/compilation-deduplication-and-required-preservation-contract.md`](../../../04-memory-compiler/compilation-deduplication-and-required-preservation-contract.md)
-- Source revision: 1c7b2bad3b3a8757c2524252c29cc1af096a005a
+- Source revision: 6ea7d6cea49ffc2c99b059080b0d7a779509c7dc
 
 - 契约 ID：`MC-DEDUP-001`（v1.0.0）| Layer-04 编译期候选去重、分区隔离、代表元选择与重复谱系（Context 预算裁剪前）的唯一 Normative SSOT。本契约不定义 Canonical Memory 身份、Runtime 检索或持久化事务；Owner 批准与运行时符合性属于独立门禁。
 
 ## 1. 权威与优先级
-本文是编译期候选去重的唯一规范性权威（Normative SSOT），与 `04-memory-compiler/decision-change-log.md`（不推导全局内容去重规则）保持一致，并优先于存在冲突的历史表述。`04-memory-compiler/README.md` 中的阅读指南登记不构成行为批准。载荷字节相等绝不证明租户、策略域、作用域、身份、修订版本或权威相同。
+本文是编译期候选去重的唯一规范性权威（Normative SSOT，统一收敛 Issue `#3250` 并替代 `04-memory-compiler/compiler-deduplication-ssot-and-partition-isolation-contract.md`），与 `04-memory-compiler/decision-change-log.md`（不推导全局内容去重规则）保持一致，并优先于存在冲突的历史表述。`04-memory-compiler/README.md` 中的阅读指南登记不构成行为批准。载荷字节相等绝不证明租户、策略域、作用域、身份、修订版本或权威相同。
 
 ## 2. 单一可信分区键
 每个候选条目 MUST 被分配唯一一个带类型分区键：`CompilationPartitionKey = (tenant_id, policy_domain, canonical_scope_set, identity_key, revision)`。

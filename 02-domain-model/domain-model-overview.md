@@ -6,11 +6,9 @@ document_metadata:
   lifecycle:
     approval:
       decision_status: Under-Review
-      approver: "Architecture Governance"
-      decision_date: "2026-12-01"
-      approved_version:
-        scheme: content-hash
-        value: "d461da87654a5d8fe16b3f5fe9e7de329ece029b6283881b4548e74b6745fb3b"
+      approver: null
+      decision_date: null
+      approved_version: null
       approval_scope:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
@@ -46,6 +44,8 @@ document_metadata:
 - Status: DECIDED for the Phase 1 implementation contract
 - Owner: Memory Domain Model (MB-01)
 - Scope: logical domain semantics; not storage DDL, wire encoding, deployment topology, indexing, extraction algorithms, or LLM behavior
+- Historical Phase-2 Retirement (DM-14): `02-domain-model/phase-2-domain-extension.md` and `02-domain-model/phase-2-domain-extension.zh-CN.md` are retired DM-14 content-frozen `historical-archive` records formally superseded by `02-domain-model/domain-extension-boundary.md` and its companion Phase-2 contracts; do not edit or treat them as active normative rules.
+
 ## 1. Decision
 Phase 1 uses these canonical domain objects:
 

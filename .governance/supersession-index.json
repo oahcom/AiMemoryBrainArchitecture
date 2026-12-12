@@ -5,11 +5,20 @@
     "02-domain-model/phase-2-domain-extension.md": [
       "02-domain-model/domain-extension-boundary.md"
     ],
+    "02-domain-model/phase-2-domain-extension.zh-CN.md": [
+      "02-domain-model/domain-extension-boundary.md"
+    ],
+    "04-memory-compiler/compiler-deduplication-ssot-and-partition-isolation-contract.md": [
+      "04-memory-compiler/compilation-deduplication-and-required-preservation-contract.md"
+    ],
     "04-memory-compiler/phase-1-event-store-contract-zh-CN.md": [
       "04-memory-compiler/event-store-contract.md"
     ],
     "04-memory-compiler/phase-1-event-store-contract.md": [
       "04-memory-compiler/event-store-contract.md"
+    ],
+    "05-memory-runtime/index-healing-authority-refresh-and-cutover-contract.md": [
+      "05-memory-runtime/index-healing-authority-refresh-and-bounded-cutover-contract.md"
     ],
     "13-engineering-decisions/domain-model-research/DOMAIN-REALITY-001-B/domain-semantics-conflict-register.md": [
       "13-engineering-decisions/domain-model-research/DOMAIN-REALITY-001-B/domain-semantics-conflict-register-successor.md"
