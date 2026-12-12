@@ -27,6 +27,7 @@ passes `allowed_roles_by_owner` through to the validator.
 from __future__ import annotations
 
 import argparse
+import base64
 from datetime import datetime, timedelta, timezone
 import hashlib
 import http.client
@@ -326,6 +327,75 @@ def _enrich_comments_minimized_via_graphql(
     return enriched
 
 
+
+def _enrich_changed_files_with_git_tree(
+    repo: str,
+    head_sha: str,
+    files_data: Sequence[Mapping[str, Any]],
+    token: str,
+) -> list[dict[str, Any]]:
+    """Populate Git tree mode and decoded symlink_target for PR head files (fail-closed)."""
+    if not files_data:
+        return []
+    tree_url = (
+        f"https://api.github.com/repos/{repo}/git/trees/{head_sha}?recursive=1"
+    )
+    tree_data = _github_api_request(tree_url, token)
+    if not isinstance(tree_data, Mapping) or not isinstance(tree_data.get("tree"), list):
+        raise GitHubContextError("invalid_or_missing_head_git_tree")
+
+    tree_truncated = bool(tree_data.get("truncated"))
+    tree_by_path: dict[str, Mapping[str, Any]] = {}
+    for item in tree_data["tree"]:
+        if isinstance(item, Mapping) and isinstance(item.get("path"), str):
+            tree_by_path[item["path"]] = item
+
+    enriched: list[dict[str, Any]] = []
+    for f in files_data:
+        fname = f["filename"]
+        status_lower = str(f.get("status") or "").strip().lower()
+        entry: dict[str, Any] = {
+            "filename": fname,
+            "previous_filename": f.get("previous_filename"),
+            "status": f.get("status"),
+            "patch": f.get("patch"),
+        }
+        if status_lower != "removed":
+            tree_entry = tree_by_path.get(fname)
+            if tree_entry is None:
+                if tree_truncated:
+                    raise GitHubContextError(f"truncated_head_tree_missing_path:{fname}")
+                raise GitHubContextError(f"missing_head_tree_entry:{fname}")
+            mode = str(tree_entry.get("mode") or "").strip()
+            if mode:
+                entry["mode"] = mode
+            if mode == "120000":
+                blob_sha = str(tree_entry.get("sha") or "").strip()
+                if not blob_sha:
+                    raise GitHubContextError(f"missing_symlink_blob_sha:{fname}")
+                blob_data = _github_api_request(
+                    f"https://api.github.com/repos/{repo}/git/blobs/{blob_sha}",
+                    token,
+                )
+                if not isinstance(blob_data, Mapping):
+                    raise GitHubContextError(f"invalid_symlink_blob_response:{fname}")
+                raw_content = blob_data.get("content")
+                encoding = str(blob_data.get("encoding") or "").strip().lower()
+                if not isinstance(raw_content, str) or encoding != "base64":
+                    raise GitHubContextError(f"invalid_symlink_blob_encoding:{fname}")
+                try:
+                    target = base64.b64decode(raw_content, validate=False).decode("utf-8")
+                except Exception as exc:
+                    raise GitHubContextError(
+                        f"symlink_blob_decode_error:{fname}:{exc}"
+                    ) from exc
+                if not target.strip():
+                    raise GitHubContextError(f"empty_symlink_blob_target:{fname}")
+                entry["symlink_target"] = target
+        enriched.append(entry)
+    return enriched
+
+
 def _load_context_from_github(repo: str, pr_number: int, token: str) -> dict[str, Any]:
     base = f"https://api.github.com/repos/{repo}/pulls/{pr_number}"
     pr_data = _github_api_request(base, token)
@@ -395,15 +465,9 @@ def _load_context_from_github(repo: str, pr_number: int, token: str) -> dict[str
     head_commit_ts = commit_data["commit"]["committer"]["date"]
     diff_text = _github_api_get_text(base, token, "application/vnd.github.v3.diff")
 
-    nested_changed_files = [
-        {
-            "filename": f["filename"],
-            "previous_filename": f.get("previous_filename"),
-            "status": f.get("status"),
-            "patch": f.get("patch"),
-        }
-        for f in files_data
-    ]
+    nested_changed_files = _enrich_changed_files_with_git_tree(
+        repo, head_sha, files_data, token
+    )
 
     commit_author = commit_data.get("author") or {}
     commit_committer = commit_data.get("committer") or {}

@@ -110,6 +110,7 @@ class TestOwnerAckValidatorP1Fixes(unittest.TestCase):
         )
         routes = [
             ("/commits/", _commit_payload(), ""),
+            ("/git/trees/", json.dumps({"truncated": False, "tree": [{"path": f"docs/en/00-governance/f{i}.md", "mode": "100644"} for i in range(100)] + [{"path": "docs/en/00-governance/owner.md", "mode": "100644"}]}), ""),
             (
                 "contents/.governance/session-ratchet.yaml",
                 f"worker_session_id: {UUID_WORKER}\n",
@@ -541,6 +542,7 @@ class TestOwnerAckValidatorP1Fixes(unittest.TestCase):
         # GraphQL enrichment in _load_context_from_github populates isMinimized.
         routes = [
             ("/commits/", _commit_payload(), ""),
+            ("/git/trees/", json.dumps({"truncated": False, "tree": [{"path": "00-governance/a.md", "mode": "100644"}]}), ""),
             ("contents/.governance/session-ratchet.yaml", f"worker_session_id: {UUID_WORKER}\n", ""),
             (f"/pulls/{PR_NUMBER}/files?per_page=100", json.dumps([{"filename": "00-governance/a.md"}]), ""),
             (f"/pulls/{PR_NUMBER}/reviews?per_page=100", "[]", ""),

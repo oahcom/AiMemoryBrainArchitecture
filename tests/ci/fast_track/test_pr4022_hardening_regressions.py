@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 import io
 import json
 import os
@@ -709,6 +710,123 @@ class TestPR4022HardeningRegressions(unittest.TestCase):
         )
         self.assertEqual(safe_res.required_owners, ("I",))
 
+
+    def test_p1_8_github_api_adapter_enriches_symlink_from_git_tree_when_patch_absent(self) -> None:
+        head_sha = "c" * 40
+        base_sha = "d" * 40
+        blob_sha = "e" * 40
+        pr_payload = {
+            "labels": [{"name": "fast-track"}],
+            "base": {"ref": "release/2026-12-12", "sha": base_sha},
+            "head": {"sha": head_sha},
+            "user": {"login": "alice"},
+            "changed_files": 1,
+        }
+        files_payload = [
+            {
+                "filename": "scripts/sneaky_link.md",
+                "previous_filename": None,
+                "status": "added",
+                "patch": None,
+            }
+        ]
+
+        def fake_request(url: str, token: str):
+            if url.endswith("/pulls/4022"):
+                return pr_payload
+            if url.endswith(f"/commits/{head_sha}"):
+                return {
+                    "commit": {"committer": {"date": "2026-12-12T10:00:00Z"}},
+                    "author": {"login": "alice"},
+                    "committer": {"login": "alice"},
+                }
+            if f"/git/trees/{head_sha}?recursive=1" in url:
+                return {
+                    "truncated": False,
+                    "tree": [
+                        {
+                            "path": "scripts/sneaky_link.md",
+                            "mode": "120000",
+                            "type": "blob",
+                            "sha": blob_sha,
+                        }
+                    ],
+                }
+            if url.endswith(f"/git/blobs/{blob_sha}"):
+                encoded = base64.b64encode(b"../09-security-governance/policy.md").decode("ascii")
+                return {"encoding": "base64", "content": encoded}
+            raise AssertionError(f"Unexpected URL: {url}")
+
+        def fake_paginate(url: str, token: str, **kwargs):
+            if "/files?" in url:
+                return files_payload
+            return []
+
+        with (
+            mock.patch.object(owner_ack_validator, "_github_api_request", side_effect=fake_request),
+            mock.patch.object(owner_ack_validator, "_github_api_paginate", side_effect=fake_paginate),
+            mock.patch.object(owner_ack_validator, "_github_api_get_text", return_value=""),
+            mock.patch.object(owner_ack_validator, "_load_ratchet_context_from_github", return_value={}),
+        ):
+            ctx = owner_ack_validator._load_context_from_github(
+                "oahcom/AiMemoryBrainArchitecture", 4022, "tok"
+            )
+
+        self.assertEqual(ctx["changed_files"][0]["mode"], "120000")
+        self.assertEqual(
+            ctx["changed_files"][0]["symlink_target"],
+            "../09-security-governance/policy.md",
+        )
+        with self.assertRaises(path_owner_resolver.PathResolutionError):
+            path_owner_resolver.resolve_owners_for_changes(ctx["changed_files"])
+
+    def test_p1_8_github_api_adapter_intra_owner_symlink_and_fail_closed_tree_errors(self) -> None:
+        head_sha = "a" * 40
+        blob_sha = "b" * 40
+        files_data = [{"filename": "tests/unit/safe_link.py", "status": "modified", "patch": "truncated"}]
+
+        def ok_request(url: str, token: str):
+            if "/git/trees/" in url:
+                return {
+                    "truncated": False,
+                    "tree": [{"path": "tests/unit/safe_link.py", "mode": "120000", "sha": blob_sha}],
+                }
+            if f"/git/blobs/{blob_sha}" in url:
+                return {"encoding": "base64", "content": base64.b64encode(b"other.py").decode("ascii")}
+            raise AssertionError(f"Unexpected URL: {url}")
+
+        with mock.patch.object(owner_ack_validator, "_github_api_request", side_effect=ok_request):
+            enriched = owner_ack_validator._enrich_changed_files_with_git_tree(
+                "oahcom/AiMemoryBrainArchitecture", head_sha, files_data, "tok"
+            )
+        res = path_owner_resolver.resolve_owners_for_changes(enriched)
+        self.assertEqual(res.required_owners, ("I",))
+
+        # Fail-closed when tree entry is missing
+        with mock.patch.object(
+            owner_ack_validator,
+            "_github_api_request",
+            return_value={"truncated": False, "tree": []},
+        ):
+            with self.assertRaises(owner_ack_validator.GitHubContextError):
+                owner_ack_validator._enrich_changed_files_with_git_tree(
+                    "oahcom/AiMemoryBrainArchitecture", head_sha, files_data, "tok"
+                )
+
+        # Fail-closed when symlink blob is empty
+        def empty_blob_req(url: str, token: str):
+            if "/git/trees/" in url:
+                return {
+                    "truncated": False,
+                    "tree": [{"path": "tests/unit/safe_link.py", "mode": "120000", "sha": blob_sha}],
+                }
+            return {"encoding": "base64", "content": base64.b64encode(b"   ").decode("ascii")}
+
+        with mock.patch.object(owner_ack_validator, "_github_api_request", side_effect=empty_blob_req):
+            with self.assertRaises(owner_ack_validator.GitHubContextError):
+                owner_ack_validator._enrich_changed_files_with_git_tree(
+                    "oahcom/AiMemoryBrainArchitecture", head_sha, files_data, "tok"
+                )
 
 if __name__ == "__main__":
     unittest.main()
