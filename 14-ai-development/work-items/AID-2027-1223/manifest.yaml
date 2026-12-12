@@ -70,15 +70,15 @@ session_evidence:
       - '#1868'
     implementing_ai_session: NOT_EXPOSED_BY_PLATFORM
     executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-1223/prompt-v1.md
-    executed_prompt_sha256: 816c388d7176c3da4605493aa474eff9d6e75766bb4584ea66adba590e2e3e18
+    executed_prompt_sha256: 5c3887fc160b7ab5cdfedad3a8cb5d648c40b77eb3e40cccb88a5a828488e569
     executed_prompt_bytes: 1991
     executed_prompt_provenance: VERIFIED
     session_reference_status: NOT_RECORDED
     session_evidence_ref: 14-ai-development/work-items/AID-2027-1223/session-evidence.md
 prompt_file: 14-ai-development/work-items/AID-2027-1223/prompt-v1.md
-prompt_sha256: 816c388d7176c3da4605493aa474eff9d6e75766bb4584ea66adba590e2e3e18
+prompt_sha256: 5c3887fc160b7ab5cdfedad3a8cb5d648c40b77eb3e40cccb88a5a828488e569
 prompt_bytes: 1991
-prompt_file_blob_sha: 473136127d70409c960f4fce3c9809cd221f59e0
+prompt_file_blob_sha: 68702366249b194c52f19928a25d2d162e219daf
 prompt_file_commit_sha: null
 prompt_commit_trace_initial_registration: true
 prompt_status: EXECUTED

@@ -62,9 +62,9 @@ session_reference_status: NOT_RECORDED
 ## Prompt provenance
 
 - Prompt snapshot: `14-ai-development/work-items/AID-2027-1223/prompt-v1.md`
-- SHA-256: `816c388d7176c3da4605493aa474eff9d6e75766bb4584ea66adba590e2e3e18`
+- SHA-256: `5c3887fc160b7ab5cdfedad3a8cb5d648c40b77eb3e40cccb88a5a828488e569`
 - Bytes: `1991`
-- Git blob SHA: `473136127d70409c960f4fce3c9809cd221f59e0`
+- Git blob SHA: `68702366249b194c52f19928a25d2d162e219daf`
 ## Actual AI input
 
 - Prompt snapshot file: `14-ai-development/work-items/AID-2027-1223/prompt-v1.md` (`sha256: 816c388d7176c3da4605493aa474eff9d6e75766bb4584ea66adba590e2e3e18`, `1991` bytes, blob `473136127d70409c960f4fce3c9809cd221f59e0`).
