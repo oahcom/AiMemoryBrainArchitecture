@@ -136,7 +136,7 @@ Global Forget Completion 必须由 Owner D 与每一位相关执行 Owner 基于
 接收成功不等于记忆已经形成；编译完成也不等于索引已更新。
 
 ### 4.3 Memory Runtime：运行时记忆服务
-在交互过程中检索候选记忆、评估激活价值、维护有界工作集，并向 Context Manager 提供建议。Runtime 不拥有 Canonical Memory 或 Context Version 的最终权威。
+在交互过程中通过其命名子组件 **Memory Observer**（Owner F，D-9 / Issue `#1181`）观察规范化遥测、检索候选记忆、评估激活价值、维护有界工作集，并向 Context Manager 提供建议。会改变权威记忆的持久化观察通过正常入口路由至 Owner E 的 Event Ingress，瞬时交互期信号仅留在 F/G 内且不持久化为 Event。Runtime 与 Memory Observer 均不拥有 Canonical Memory、Event 持久化或 Context Version 权威（红线用例：`observer_emits_no_canonical_write`）。
 
 ### 4.4 Memory Context：当前任务需要的记忆视图
 它不是整个记忆数据库，也不是完整 Prompt，而是 Brain 根据 Agent、任务、环境、权限和预算构建的、可版本化的记忆集合。Brain 对自己管理的区域执行 Add、Update、Remove、Replace、Reorder、Compact 等操作；变更在约定的下一次推理上下文组装边界生效。
@@ -173,6 +173,8 @@ Memory Runtime 可检索
 Agent Telemetry（任务与环境信号）
         ↓
 BMCP
+        ↓
+Memory Observer（Owner F 子组件；仅发有界信号）
         ↓
 Retrieval & Activation（检索与激活）
         ↓

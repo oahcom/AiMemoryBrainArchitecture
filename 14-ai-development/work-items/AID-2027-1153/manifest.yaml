@@ -1,0 +1,200 @@
+work_item_id: AID-2027-1153
+title: 'docs(architecture): assign Memory Observer as named subcomponent of Owner F per D-9 (#1181)'
+class: DOC
+risk: UNASSESSED
+risk_rationale: 'Records Owner D-9 architectural ownership clarification for Memory Observer (Issue #1181) across canonical/EN/ZH-CN architecture documents; zero edits to 02-domain-model/**, crates/**, or INDEX.md. No human Owner risk assessment is recorded.'
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: 'CK4 Issue #1181 convergence PR targeting release/2026-12-12.'
+date: '2026-12-11'
+repository: oahcom/AiMemoryBrainArchitecture
+pull_request: 3986
+base_branch: release/2026-12-12
+base_commit_sha: ecd1f4dfc662e389ddfdcc63393f2d8153d3b1ea
+scope:
+  objective: 'Resolve Issue #1181 by recording Owner D-9 across System Overview, Component Interactions, Data Flows, System Architecture Specification, Responsibility Matrix, Telemetry Contract, F Runtime Overview, G Context Architecture, and C Agent Integration Overview (canonical + EN/ZH-CN).'
+  in_scope:
+    - 01-system-architecture/component-interactions.md
+    - 01-system-architecture/cross-component-failure-isolation-telemetry-push-pull-and-boundary-conformance-contract.md
+    - 01-system-architecture/data-flows.md
+    - 01-system-architecture/responsibility-matrix.md
+    - 01-system-architecture/system-architecture-specification.md
+    - 01-system-architecture/system-overview.md
+    - 05-memory-runtime/runtime-overview.md
+    - 06-memory-context/context-architecture.md
+    - 07-agent-integration/agent-integration-overview.md
+    - docs/en/01-system-architecture/component-interactions.md
+    - docs/en/01-system-architecture/cross-component-failure-isolation-telemetry-push-pull-and-boundary-conformance-contract.md
+    - docs/en/01-system-architecture/data-flows.md
+    - docs/en/01-system-architecture/responsibility-matrix.md
+    - docs/en/01-system-architecture/system-architecture-specification.md
+    - docs/en/01-system-architecture/system-overview.md
+    - docs/en/05-memory-runtime/runtime-overview.md
+    - docs/en/06-memory-context/context-architecture.md
+    - docs/en/07-agent-integration/agent-integration-overview.md
+    - docs/zh-CN/01-system-architecture/component-interactions.md
+    - docs/zh-CN/01-system-architecture/cross-component-failure-isolation-telemetry-push-pull-and-boundary-conformance-contract.md
+    - docs/zh-CN/01-system-architecture/data-flows.md
+    - docs/zh-CN/01-system-architecture/responsibility-matrix.md
+    - docs/zh-CN/01-system-architecture/system-architecture-specification.md
+    - docs/zh-CN/01-system-architecture/system-overview.md
+    - docs/zh-CN/05-memory-runtime/runtime-overview.md
+    - docs/zh-CN/06-memory-context/context-architecture.md
+    - docs/zh-CN/07-agent-integration/agent-integration-overview.md
+    - 14-ai-development/work-items/AID-2027-1153/manifest.yaml
+    - 14-ai-development/work-items/AID-2027-1153/prompt-v1.md
+    - 14-ai-development/work-items/AID-2027-1153/session-evidence.md
+  out_of_scope:
+    - Modifying 02-domain-model/**, crates/**, or 14-ai-development/work-items/INDEX.md.
+    - Creating a new Owner, deployment service, runtime API, or transferring C/E/F/G authority.
+    - Unlocking or merging directly into main.
+  acceptance_criteria:
+    - 'Every occurrence of Memory Observer has one unambiguous architectural meaning and accountable Owner (Owner F / Memory Runtime).'
+    - 'Durable Event ingestion (Owner E) and transient runtime observation (Owner F/G) are not conflated.'
+    - 'Memory Observer outputs cannot persist Events of its own authority, infer facts, mint canonical IDs, commit canonical Memory, mutate ContextVersion, or issue deliveries (observer_emits_no_canonical_write).'
+    - 'C telemetry mapping, E compilation, F runtime observation/retrieval/activation, and G Context management remain distinct.'
+    - 'Bilingual diagrams and text agree across canonical, EN, and ZH-CN mirrors and pass local validators with 0 self-violations.'
+evidence:
+  record: 14-ai-development/work-items/AID-2027-1153/session-evidence.md
+  prompt: 14-ai-development/work-items/AID-2027-1153/prompt-v1.md
+  session: 14-ai-development/work-items/AID-2027-1153/session-evidence.md
+  implementation: NOT_APPLICABLE
+documentation:
+  - path: 01-system-architecture/component-interactions.md
+    relationship: design
+  - path: 01-system-architecture/cross-component-failure-isolation-telemetry-push-pull-and-boundary-conformance-contract.md
+    relationship: design
+  - path: 01-system-architecture/data-flows.md
+    relationship: design
+  - path: 01-system-architecture/responsibility-matrix.md
+    relationship: design
+  - path: 01-system-architecture/system-architecture-specification.md
+    relationship: design
+  - path: 01-system-architecture/system-overview.md
+    relationship: design
+  - path: 05-memory-runtime/runtime-overview.md
+    relationship: design
+  - path: 06-memory-context/context-architecture.md
+    relationship: design
+  - path: 07-agent-integration/agent-integration-overview.md
+    relationship: design
+  - path: docs/en/01-system-architecture/component-interactions.md
+    relationship: reference
+  - path: docs/en/01-system-architecture/cross-component-failure-isolation-telemetry-push-pull-and-boundary-conformance-contract.md
+    relationship: reference
+  - path: docs/en/01-system-architecture/data-flows.md
+    relationship: reference
+  - path: docs/en/01-system-architecture/responsibility-matrix.md
+    relationship: reference
+  - path: docs/en/01-system-architecture/system-architecture-specification.md
+    relationship: reference
+  - path: docs/en/01-system-architecture/system-overview.md
+    relationship: reference
+  - path: docs/en/05-memory-runtime/runtime-overview.md
+    relationship: reference
+  - path: docs/en/06-memory-context/context-architecture.md
+    relationship: reference
+  - path: docs/en/07-agent-integration/agent-integration-overview.md
+    relationship: reference
+  - path: docs/zh-CN/01-system-architecture/component-interactions.md
+    relationship: reference
+  - path: docs/zh-CN/01-system-architecture/cross-component-failure-isolation-telemetry-push-pull-and-boundary-conformance-contract.md
+    relationship: reference
+  - path: docs/zh-CN/01-system-architecture/data-flows.md
+    relationship: reference
+  - path: docs/zh-CN/01-system-architecture/responsibility-matrix.md
+    relationship: reference
+  - path: docs/zh-CN/01-system-architecture/system-architecture-specification.md
+    relationship: reference
+  - path: docs/zh-CN/01-system-architecture/system-overview.md
+    relationship: reference
+  - path: docs/zh-CN/05-memory-runtime/runtime-overview.md
+    relationship: reference
+  - path: docs/zh-CN/06-memory-context/context-architecture.md
+    relationship: reference
+  - path: docs/zh-CN/07-agent-integration/agent-integration-overview.md
+    relationship: reference
+  - path: 14-ai-development/work-items/AID-2027-1153/manifest.yaml
+    relationship: evidence
+  - path: 14-ai-development/work-items/AID-2027-1153/prompt-v1.md
+    relationship: reference
+  - path: 14-ai-development/work-items/AID-2027-1153/session-evidence.md
+    relationship: evidence
+implementation:
+  status: IMPLEMENTED
+  summary: 'Assigned Memory Observer as a named subcomponent of Owner F (Memory Runtime) per Owner D-9 across 27 synchronized canonical/EN/ZH-CN architecture docs and registered AID-2027-1153.'
+  files_changed:
+    - 01-system-architecture/component-interactions.md
+    - 01-system-architecture/cross-component-failure-isolation-telemetry-push-pull-and-boundary-conformance-contract.md
+    - 01-system-architecture/data-flows.md
+    - 01-system-architecture/responsibility-matrix.md
+    - 01-system-architecture/system-architecture-specification.md
+    - 01-system-architecture/system-overview.md
+    - 05-memory-runtime/runtime-overview.md
+    - 06-memory-context/context-architecture.md
+    - 07-agent-integration/agent-integration-overview.md
+    - docs/en/01-system-architecture/component-interactions.md
+    - docs/en/01-system-architecture/cross-component-failure-isolation-telemetry-push-pull-and-boundary-conformance-contract.md
+    - docs/en/01-system-architecture/data-flows.md
+    - docs/en/01-system-architecture/responsibility-matrix.md
+    - docs/en/01-system-architecture/system-architecture-specification.md
+    - docs/en/01-system-architecture/system-overview.md
+    - docs/en/05-memory-runtime/runtime-overview.md
+    - docs/en/06-memory-context/context-architecture.md
+    - docs/en/07-agent-integration/agent-integration-overview.md
+    - docs/zh-CN/01-system-architecture/component-interactions.md
+    - docs/zh-CN/01-system-architecture/cross-component-failure-isolation-telemetry-push-pull-and-boundary-conformance-contract.md
+    - docs/zh-CN/01-system-architecture/data-flows.md
+    - docs/zh-CN/01-system-architecture/responsibility-matrix.md
+    - docs/zh-CN/01-system-architecture/system-architecture-specification.md
+    - docs/zh-CN/01-system-architecture/system-overview.md
+    - docs/zh-CN/05-memory-runtime/runtime-overview.md
+    - docs/zh-CN/06-memory-context/context-architecture.md
+    - docs/zh-CN/07-agent-integration/agent-integration-overview.md
+    - 14-ai-development/work-items/AID-2027-1153/manifest.yaml
+    - 14-ai-development/work-items/AID-2027-1153/prompt-v1.md
+    - 14-ai-development/work-items/AID-2027-1153/session-evidence.md
+  tests:
+    - python3 scripts/ci/check_repository_hygiene.py --base ecd1f4dfc662e389ddfdcc63393f2d8153d3b1ea --head HEAD
+    - python3 scripts/check_bilingual_docs.py
+    - python3 scripts/check_document_management.py
+    - python3 scripts/ci/check_work_item_registry.py --tree HEAD --mode required
+    - python3 scripts/ci/check_manifest_base_pointers.py --commit HEAD
+    - python3 scripts/ci/check_work_item_manifest_schema.py --tree HEAD --baseline 14-ai-development/reports/work-item-manifest-ac4-baseline.json
+    - python3 scripts/ci/check_work_item_documentation_links.py --tree HEAD
+    - python3 scripts/ci/check_markdown_link_integrity.py --tree HEAD
+    - python3 scripts/ci/check_test_reachability.py
+session_evidence:
+  - role: 'Worker session for Issue #1181 convergence and AID-2027-1153 registration.'
+    issue_refs:
+      - "#1181"
+    implementing_ai_session: NOT_AVAILABLE
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-1153/prompt-v1.md
+    executed_prompt_sha256: d629e82e46aa3bca553bbd412520b89a20505f5c1d3685125a5155d361364ae8
+    executed_prompt_bytes: 1533
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: 14-ai-development/work-items/AID-2027-1153/session-evidence.md
+prompt_file: 14-ai-development/work-items/AID-2027-1153/prompt-v1.md
+prompt_sha256: d629e82e46aa3bca553bbd412520b89a20505f5c1d3685125a5155d361364ae8
+prompt_bytes: 1533
+prompt_file_blob_sha: 41e371e517983ef253a687afd96334d95850be09
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - 14-ai-development/work-items/AID-2027-1153/session-evidence.md
+    - 14-ai-development/work-items/AID-2027-1153/prompt-v1.md
+  blocker_reason: Independent cold-start reviews and Owner acceptance are not claimed by this Work Item.
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

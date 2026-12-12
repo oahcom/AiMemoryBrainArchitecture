@@ -105,7 +105,7 @@ Tiers are prioritization, not trust or instruction authority. P0 cannot override
 ## 5. Logical components
 
 - **Context Planner:** turns authorized task/telemetry and Runtime recommendations into a desired candidate plan with coverage requirements.
-- **Memory Activator collaboration:** G consumes activation candidates/reasons; F owns retrieval, activation ranking, completeness and uncertainty. G revalidates candidates and may defer or request more.
+- **Memory Activator collaboration:** G consumes activation candidates/reasons; F owns runtime observation (via its named `Memory Observer` subcomponent, D-9 / `#1181`), retrieval, activation ranking, completeness and uncertainty. Transient interaction-time observation signals stay inside F/G and never mint canonical IDs, commit canonical Memory, or mutate `ContextVersion` (`observer_emits_no_canonical_write`). G revalidates candidates and may defer or request more.
 - **Context Editor:** validates and stages semantic edits.
 - **Versioning/Committer:** serializes Change Sets, checks Base Version, enforces idempotency, creates immutable versions and deltas.
 - **Context Reconciler:** detects source/policy/delivery drift and creates compensating changes or blocks use.

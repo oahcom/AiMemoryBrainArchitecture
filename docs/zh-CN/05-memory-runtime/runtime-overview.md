@@ -55,7 +55,7 @@ document_metadata:
 - 版本：1.0
 - Owner：Session F — Memory Runtime
 - 源规范：[05-memory-runtime/runtime-overview.md](../../../05-memory-runtime/runtime-overview.md)
-- 源版本：c772671a0ccf75ad1355764786f12eb44d46d44e
+- 源版本：8e03bfc378484bf13934c65c299eace2a37e8a39
 - 对应英文：[Memory Runtime Overview](../../en/05-memory-runtime/runtime-overview.md)
 - 状态：权威/安全边界已 DECIDED；拓扑为 CANDIDATE；数值预算为 TO_VALIDATE
 - 基线：main at e443b23f8a179ad12c163722ad93bc646fd3a80a
@@ -69,7 +69,7 @@ Memory Runtime 是 Brain 有界的在线读取/激活执行层。它解释 Recal
 
 ## 2. 范围
 
-拥有 Runtime Session Lifecycle、请求级执行状态、Query Interpretation/Routing、Scope-filtered Retrieval、Candidate Fusion/Dedup/Ranking、Completeness/Freshness Semantics、Activation Recommendation、有界 Working Set/Cache、Scheduling/Admission/Cancellation 和 Read-path Freshness Check。
+拥有 Runtime Session Lifecycle、请求级执行状态、命名子组件 **Memory Observer**（D-9 / Issue `#1181`）、Query Interpretation/Routing、Scope-filtered Retrieval、Candidate Fusion/Dedup/Ranking、Completeness/Freshness Semantics、Activation Recommendation、有界 Working Set/Cache、Scheduling/Admission/Cancellation 和 Read-path Freshness Check。Memory Observer 消费规范化遥测、观察到的状态变更、检索/激活触发及新鲜度/不确定性信号，仅向 F 的排序/激活路径（留在 F/G 内的瞬时交互期信号）以及 E 的正常 Event 入口（会改变权威记忆的持久化观察）发射有界信号；其不得（MUST NOT）自行持久化 Event、推断事实、铸造规范 ID、提交 Canonical Memory、修改 `ContextVersion` 或签发投递（红线用例：`observer_emits_no_canonical_write`）。
 
 不拥有 Canonical Memory/Claim/Entity/Relation Identity、Version、Lifecycle 或权威 Forget State（D）；Compilation 与 Derived-index Projection/Publication（E）；Canonical Commit Authority 与权威 Forget State（D）；ContextEntry Mutation 或 Context Version（G）；Permission Policy/Global Retention/Audit（I）；Agent Planning、Action Selection、Tool Authorization 或 Prompt Policy。
 

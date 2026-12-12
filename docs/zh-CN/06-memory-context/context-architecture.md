@@ -97,7 +97,7 @@ Brain 对上下文成员关系、排序、资格判定、过期、预算策略�
 ## 5. 逻辑组件
 
 - **上下文规划器（Context Planner）：** 将已授权的任务/遥测信息和 Runtime 建议转化为具有覆盖要求的目标候选计划。
-- **记忆激活器协作（Memory Activator collaboration）：** G 消费激活候选项/理由；F 负责检索、激活排序、完整性和不确定性。G 重新验证候选项，并可以延后处理或请求更多内容。
+- **记忆激活器协作（Memory Activator collaboration）：** G 消费激活候选项/理由；F 负责运行时观察（通过其命名子组件 `Memory Observer`，D-9 / `#1181`）、检索、激活排序、完整性和不确定性。瞬时交互期观察信号留在 F/G 内，绝不铸造规范 ID、提交 Canonical Memory 或修改 `ContextVersion`（`observer_emits_no_canonical_write`）。G 重新验证候选项，并可以延后处理或请求更多内容。
 - **上下文编辑器（Context Editor）：** 验证并暂存语义变更。
 - **版本管理器/提交器（Versioning/Committer）：** 序列化 Change Sets，检查 Base Version，强制执行幂等性，并创建不可变版本和增量。
 - **上下文协调器（Context Reconciler）：** 检测来源/策略/交付漂移，并创建补偿性变更或阻止使用。

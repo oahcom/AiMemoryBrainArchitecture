@@ -127,7 +127,7 @@ Defines Brain-owned contracts and Agent-side execution:
 
 ### 5.2 Memory-to-inference-context path
 
-`Agent Telemetry → Protocol Gateway → Memory Observer → Activation & Retrieval → Context Planner / Editor → Versioned Change Set → Adapter → Next Inference Boundary → Acknowledgement`
+`Agent Telemetry → Protocol Gateway → Memory Observer (Owner F subcomponent) → Activation & Retrieval → Context Planner / Editor → Versioned Change Set → Adapter → Next Inference Boundary → Acknowledgement`
 
 ### 5.3 Governance path
 
@@ -150,6 +150,8 @@ The Brain uses structured telemetry as evidence of task state and likely memory 
 Canonical telemetry may include task state, intent, plan summary, active entities, pending actions, observations, outcomes, uncertainty, risk signals, and environment-state deltas.
 
 Intent and plan fields are prospective state, not proof of outcomes. The Brain owns activation policy; Adapters translate Agent-native signals into the canonical schema.
+
+**Memory Observer ownership and boundary (D-9 / Issue `#1181`):** `Memory Observer` is a **named subcomponent of Owner F (Memory Runtime)**, not an independent owner, new deployment service, or diagram-only shorthand. It consumes normalized telemetry, observed state changes, retrieval/activation triggers, and freshness/uncertainty signals, and emits only bounded signals to F's activation/ranking pipeline and, when an observation would change canonical memory, to Owner E's normal Event ingress route. Durable, memory-producing observations route to E as Events through normal ingress; transient interaction-time signals stay inside F/G and are never persisted as Events. Memory Observer MUST NOT persist Events of its own authority, infer facts, mint canonical IDs, commit canonical Memory, mutate `ContextVersion`, or issue deliveries (red case: `observer_emits_no_canonical_write`). C telemetry mapping, E durable Event ingress/compilation, F runtime observation/retrieval/activation, and G Context management remain distinct.
 
 **CANDIDATE:** combine asynchronous pre-activation during Agent work with synchronous checks before high-impact or irreversible actions. Trigger thresholds and scoring weights require validation.
 
