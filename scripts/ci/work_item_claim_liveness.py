@@ -72,12 +72,16 @@ def resolve_effective_bound_pr(
     Starts from ``claim.pull_request_number`` and replays matching ``PR_BOUND``
     and ``CLAIM_RELEASED`` events for ``claim_ref_sha`` in deterministic
     chronological order ``(created_at, event_id, index)``:
-    - ``PR_BOUND`` transfers authority to ``related_pr``, immediately revoking
-      any predecessor PR (including if the predecessor is later reopened).
+    - ``PR_BOUND`` transfers authority to ``related_pr``, deterministically
+      revoking any predecessor PR (reopening the predecessor never restores
+      authorization; System A additionally verifies live predecessor ``CLOSED``
+      state and fails closed while a predecessor is ``OPEN``).
       A second ``PR_BOUND`` while an event-bound PR is still active (without an
       intervening ``CLAIM_RELEASED``) is ambiguous and fails closed (``None``).
     - ``CLAIM_RELEASED`` revokes the currently active PR when ``related_pr``
       matches it, leaving the claim unbound until a subsequent ``PR_BOUND``.
+      A contradictory ``CLAIM_RELEASED`` targeting a non-active or already
+      unbound PR fails closed (``None``), matching System A.
     """
     if record.get("status") != "CLAIMED":
         return None
@@ -127,9 +131,12 @@ def resolve_effective_bound_pr(
         ):
             return None
         if etype == "CLAIM_RELEASED":
-            if active_pr is not None and related_pr == active_pr:
-                active_pr = None
-                bound_by_event = False
+            if active_pr is None or related_pr != active_pr:
+                # Contradictory release for a non-active or already-unbound PR
+                # fails closed (matching System A work_item_claim_events).
+                return None
+            active_pr = None
+            bound_by_event = False
         elif etype == "PR_BOUND":
             if bound_by_event:
                 # Two active PR_BOUND events without an intervening release are

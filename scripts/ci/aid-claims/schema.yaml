@@ -83,15 +83,18 @@ events:
       claim transitions to historical evidence once the manifest is on base;
       never transferable or reusable
     reopened_pr: >-
-      deterministic: if CLAIM_RELEASED or a valid PR_BOUND transfer to another
-      PR was recorded while closed, reopening the predecessor PR does not
-      restore authorization or create a competing authority
+      deterministic fail-closed: if CLAIM_RELEASED or a PR_BOUND transfer to
+      another PR was recorded while closed, reopening the predecessor PR never
+      restores authorization to the predecessor (revoked in both System A and
+      System B); System A additionally verifies live GitHub PR state and fails
+      closed (CLAIM_INVALID) while the predecessor remains OPEN until closed again
     expired_claim: "permanent tombstone; never reissued"
     abandoned_claim: "permanent tombstone; never reissued"
     explicitly_released: >-
-      CLAIM_RELEASED revokes the closed-unmerged PR's authorization without
-      deleting the immutable claim ref; reuse requires a single explicit
-      PR_BOUND event
+      CLAIM_RELEASED revokes the active closed-unmerged PR's authorization
+      without deleting the immutable claim ref; a contradictory CLAIM_RELEASED
+      targeting a non-active or already-unbound PR fails closed in both
+      System A and System B; reuse requires a single explicit PR_BOUND event
     unavailable_pr_lookup: "fail_closed (INCOMPLETE / CLAIM_UNVERIFIED; never treated as free)"
 
   # PR_BOUND v2 adds the two identity fields a binding must record, and the

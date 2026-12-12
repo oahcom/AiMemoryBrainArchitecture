@@ -224,61 +224,73 @@ def resolve_binding(
         )
         return None, problems
 
-    released = [
-        event
-        for event in events
-        if event.get("event_type") == CLAIM_RELEASED
+    relevant = [
+        (idx, event)
+        for idx, event in enumerate(events)
+        if event.get("event_type") in (PR_BOUND, CLAIM_RELEASED)
         and event.get("work_item_id") == work_item_id
         and event.get("claim_ref_sha") == claim_ref_sha
     ]
-    for event in released:
-        released_pr = event.get("related_pr")
-        if recorded is not None and released_pr != recorded:
-            problems.append(
-                f"CLAIM_RELEASED for {work_item_id} references PR {released_pr}, "
-                f"but the recorded claim is bound to PR {recorded}; refusing release"
-            )
-            return None, problems
-        state = pr_state_fn(released_pr, repository)
-        if state != "CLOSED":
-            problems.append(
-                f"CLAIM_RELEASED for {work_item_id} PR {released_pr} is {state}; "
-                "only closed-unmerged PRs may be released"
-            )
-            return None, problems
-
-    matching = [
-        event
-        for event in events
-        if event.get("event_type") == PR_BOUND
-        and event.get("work_item_id") == work_item_id
-        and event.get("claim_ref_sha") == claim_ref_sha
-    ]
-    if not matching:
-        if released:
-            return -1, problems
-        return recorded, problems
-    if len(matching) > 1:
-        identifiers = ", ".join(
-            sorted(str(event.get("event_id", "?")) for event in matching)
+    relevant.sort(
+        key=lambda item: (
+            str(item[1].get("created_at") or ""),
+            str(item[1].get("event_id") or ""),
+            item[0],
         )
-        problems.append(
-            f"{len(matching)} PR_BOUND events bind this claim ref ({identifiers}); "
-            "a duplicated binding is ambiguous and none of them may authorise use"
-        )
-        return None, problems
+    )
 
-    effective = matching[0].get("related_pr")
-    if recorded is not None and recorded != effective:
-        state = pr_state_fn(recorded, repository)
-        if state != "CLOSED":
-            problems.append(
-                f"binding transfer {recorded} -> {effective} is not authorised: "
-                f"pull request {recorded} is {state}, and only a closed, unmerged "
-                "pull request may hand the binding on"
-            )
-            return None, problems
-    return effective, problems
+    active_pr: int | None = recorded
+    bound_by_event = False
+    was_released = False
+    active_bound_ids: list[str] = []
+
+    for _, event in relevant:
+        etype = event.get("event_type")
+        related_pr = event.get("related_pr")
+        if etype == CLAIM_RELEASED:
+            if active_pr is None or related_pr != active_pr:
+                problems.append(
+                    f"CLAIM_RELEASED for {work_item_id} references PR {related_pr}, "
+                    f"but the active claim is bound to PR {active_pr}; refusing release"
+                )
+                return None, problems
+            state = pr_state_fn(related_pr, repository)
+            if state != "CLOSED":
+                problems.append(
+                    f"CLAIM_RELEASED for {work_item_id} PR {related_pr} is {state}; "
+                    "only closed-unmerged PRs may be released"
+                )
+                return None, problems
+            active_pr = None
+            bound_by_event = False
+            was_released = True
+            active_bound_ids = []
+        elif etype == PR_BOUND:
+            if bound_by_event:
+                active_bound_ids.append(str(event.get("event_id", "?")))
+                identifiers = ", ".join(sorted(active_bound_ids))
+                problems.append(
+                    f"{len(active_bound_ids)} PR_BOUND events bind this claim ref "
+                    f"({identifiers}); a duplicated binding is ambiguous and none of "
+                    "them may authorise use"
+                )
+                return None, problems
+            if active_pr is not None and active_pr != related_pr:
+                state = pr_state_fn(active_pr, repository)
+                if state != "CLOSED":
+                    problems.append(
+                        f"binding transfer {active_pr} -> {related_pr} is not authorised: "
+                        f"pull request {active_pr} is {state}, and only a closed, unmerged "
+                        "pull request may hand the binding on"
+                    )
+                    return None, problems
+            active_pr = related_pr
+            bound_by_event = True
+            active_bound_ids = [str(event.get("event_id", "?"))]
+
+    if active_pr is None and was_released:
+        return -1, problems
+    return active_pr, problems
 
 
 def read_quarantine(

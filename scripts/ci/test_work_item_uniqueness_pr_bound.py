@@ -589,7 +589,8 @@ class AClaimLivenessAndReleaseTests(unittest.TestCase):
             )
         )
 
-    def test_claim_released_for_other_sha_or_pr_does_not_revoke(self):
+    def test_claim_released_for_other_sha_ignored_but_mismatched_pr_fails_closed(self):
+        """Unrelated claim_ref_sha is ignored; contradictory PR on same ref fails closed."""
         record = self.make_record(pull_request_number=42)
         events_other_sha = {
             self.WORK_ITEM_ID: [
@@ -613,11 +614,41 @@ class AClaimLivenessAndReleaseTests(unittest.TestCase):
                 claim_ref_sha=self.CLAIM_REF_SHA,
             )
         )
-        self.assertTrue(
+        self.assertFalse(
             checker.a_claim_authorises(
                 record,
                 42,
                 events=events_other_pr,
+                claim_ref_sha=self.CLAIM_REF_SHA,
+            )
+        )
+
+    def test_claim_released_when_already_unbound_fails_closed(self):
+        record = self.make_record(pull_request_number=42)
+        events = {
+            self.WORK_ITEM_ID: [
+                self.make_event(
+                    pull_request=42,
+                    event_type="CLAIM_RELEASED",
+                    created_at="2026-12-12T01:00:00Z",
+                ),
+                self.make_event(
+                    pull_request=42,
+                    event_type="CLAIM_RELEASED",
+                    created_at="2026-12-12T02:00:00Z",
+                ),
+                self.make_event(
+                    pull_request=99,
+                    event_type="PR_BOUND",
+                    created_at="2026-12-12T03:00:00Z",
+                ),
+            ],
+        }
+        self.assertFalse(
+            checker.a_claim_authorises(
+                record,
+                99,
+                events=events,
                 claim_ref_sha=self.CLAIM_REF_SHA,
             )
         )
@@ -738,6 +769,131 @@ class AClaimLivenessAndReleaseTests(unittest.TestCase):
                     claim_ref_sha=self.CLAIM_REF_SHA,
                 )
             )
+
+
+
+class CrossSystemClaimLivenessParityTests(unittest.TestCase):
+    """System A (work_item_claim_events) and System B (work_item_claim_liveness) parity."""
+
+    WORK_ITEM_ID = "AID-2026-465"
+    CLAIM_REF_SHA = "1" * 40
+
+    def make_record(self, pull_request_number: int | None = 42) -> dict:
+        return {
+            "work_item_id": self.WORK_ITEM_ID,
+            "status": "CLAIMED",
+            "claim": {
+                "pull_request_number": pull_request_number,
+                "issue_number": 1765,
+                "source_branch": "work/aid-465",
+            },
+        }
+
+    def make_event(
+        self,
+        pull_request: int,
+        *,
+        event_type: str = "PR_BOUND",
+        created_at: str = "2026-12-12T00:00:00Z",
+        event_id: str | None = None,
+    ) -> dict:
+        return {
+            "work_item_id": self.WORK_ITEM_ID,
+            "event_type": event_type,
+            "related_pr": pull_request,
+            "claim_ref_sha": self.CLAIM_REF_SHA,
+            "schema_version": 2,
+            "issue_number": 1765,
+            "source_branch": "work/aid-465",
+            "created_at": created_at,
+            "event_id": event_id or f"{created_at}-{event_type}-{pull_request}",
+        }
+
+    def test_contradictory_claim_released_fails_closed_in_both_systems(self):
+        from scripts.ci import work_item_claim_events as sys_a
+        from scripts.ci import work_item_claim_liveness as sys_b
+
+        record = self.make_record(pull_request_number=42)
+        ev = self.make_event(41, event_type="CLAIM_RELEASED")
+        eff_a, probs_a = sys_a.resolve_binding(
+            record,
+            work_item_id=self.WORK_ITEM_ID,
+            claim_ref_sha=self.CLAIM_REF_SHA,
+            events=[ev],
+            repository="oahcom/AiMemoryBrainArchitecture",
+            pr_state_fn=lambda pr, repo: "CLOSED",
+        )
+        eff_b = sys_b.resolve_effective_bound_pr(
+            record,
+            events={self.WORK_ITEM_ID: [ev]},
+            claim_ref_sha=self.CLAIM_REF_SHA,
+        )
+        self.assertIsNone(eff_a)
+        self.assertTrue(probs_a)
+        self.assertIsNone(eff_b)
+
+    def test_pr_bound_then_claim_released_revokes_event_bound_pr_in_both_systems(self):
+        from scripts.ci import work_item_claim_events as sys_a
+        from scripts.ci import work_item_claim_liveness as sys_b
+
+        record = self.make_record(pull_request_number=42)
+        # Intentionally unordered input list: release happens after PR_BOUND(99)
+        events = [
+            self.make_event(
+                99,
+                event_type="CLAIM_RELEASED",
+                created_at="2026-12-12T02:00:00Z",
+            ),
+            self.make_event(
+                99,
+                event_type="PR_BOUND",
+                created_at="2026-12-12T01:00:00Z",
+            ),
+        ]
+        eff_a, probs_a = sys_a.resolve_binding(
+            record,
+            work_item_id=self.WORK_ITEM_ID,
+            claim_ref_sha=self.CLAIM_REF_SHA,
+            events=events,
+            repository="oahcom/AiMemoryBrainArchitecture",
+            pr_state_fn=lambda pr, repo: "CLOSED",
+        )
+        eff_b = sys_b.resolve_effective_bound_pr(
+            record,
+            events={self.WORK_ITEM_ID: events},
+            claim_ref_sha=self.CLAIM_REF_SHA,
+        )
+        self.assertEqual(eff_a, -1, probs_a)
+        self.assertEqual(probs_a, [])
+        self.assertIsNone(eff_b)
+
+    def test_reopened_predecessor_never_restores_authority_and_fails_closed(self):
+        from scripts.ci import work_item_claim_events as sys_a
+        from scripts.ci import work_item_claim_liveness as sys_b
+
+        record = self.make_record(pull_request_number=42)
+        ev = self.make_event(99, event_type="PR_BOUND")
+        # Predecessor #42 reopened (state=OPEN): System A fails closed (authorizes neither),
+        # System B revokes #42 (never restores predecessor authority).
+        eff_a, probs_a = sys_a.resolve_binding(
+            record,
+            work_item_id=self.WORK_ITEM_ID,
+            claim_ref_sha=self.CLAIM_REF_SHA,
+            events=[ev],
+            repository="oahcom/AiMemoryBrainArchitecture",
+            pr_state_fn=lambda pr, repo: "OPEN" if pr == 42 else "OPEN",
+        )
+        self.assertIsNone(eff_a)
+        self.assertTrue(probs_a)
+        self.assertFalse(
+            checker.a_claim_authorises(
+                record,
+                42,
+                events={self.WORK_ITEM_ID: [ev]},
+                claim_ref_sha=self.CLAIM_REF_SHA,
+            )
+        )
+
 
 if __name__ == "__main__":
     unittest.main()
