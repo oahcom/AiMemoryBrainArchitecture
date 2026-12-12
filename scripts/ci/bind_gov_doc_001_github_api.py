@@ -238,6 +238,8 @@ class GitHubAPI:
         method: str,
         path: str,
         exhausted: bool,
+        *,
+        allow_environment_degradation: bool = True,
     ) -> BindingError | None:
         """Classify a quota failure; None means it is a plain HTTP failure."""
         status = getattr(exc, "status", None)
@@ -247,7 +249,8 @@ class GitHubAPI:
         # environment fault, not a gate verdict. Every other quota failure,
         # including a permission 403, stays fatal.
         if (
-            is_check_runs_discovery_request(self.repository, method, path)
+            allow_environment_degradation
+            and is_check_runs_discovery_request(self.repository, method, path)
             and status in (403, 429)
             and INSTALLATION_RATE_LIMIT_MESSAGE in detail
         ):
@@ -266,6 +269,8 @@ class GitHubAPI:
         request: urllib.request.Request,
         method: str,
         path: str,
+        *,
+        allow_environment_degradation: bool = True,
     ) -> tuple[dict[str, Any], dict[str, str]]:
         """Send one request under the shared retry policy."""
 
@@ -332,11 +337,19 @@ class GitHubAPI:
             )
         except github_api.RateLimitError as exc:
             raise self._rate_limit_failure(
-                exc, method, path, exhausted=True
+                exc,
+                method,
+                path,
+                exhausted=True,
+                allow_environment_degradation=allow_environment_degradation,
             ) from exc
         except github_api.ApiError as exc:
             failure = self._rate_limit_failure(
-                exc, method, path, exhausted=False
+                exc,
+                method,
+                path,
+                exhausted=False,
+                allow_environment_degradation=allow_environment_degradation,
             )
             if failure is not None:
                 raise failure from exc
@@ -352,6 +365,8 @@ class GitHubAPI:
         method: str,
         path: str,
         payload: dict[str, Any] | None = None,
+        *,
+        allow_environment_degradation: bool = True,
     ) -> tuple[dict[str, Any], dict[str, str]]:
         data = None if payload is None else json.dumps(payload).encode("utf-8")
         request = urllib.request.Request(
@@ -365,7 +380,7 @@ class GitHubAPI:
                 **({"Content-Type": "application/json"} if data is not None else {}),
             },
         )
-        return self._send(request, method, path)
+        return self._send(request, method, path, allow_environment_degradation=allow_environment_degradation)
 
     def _check_run_path_from_job_url(self, value: Any) -> tuple[int, str]:
         """Return (Check Run id, API path) from this job's check_run_url.
@@ -541,6 +556,7 @@ class GitHubAPI:
         result, _ = self.request(
             "GET",
             f"/repos/{self.repository}/check-runs/{check_run_id}",
+            allow_environment_degradation=False,
         )
         output = result.get("output")
         if not isinstance(output, dict):

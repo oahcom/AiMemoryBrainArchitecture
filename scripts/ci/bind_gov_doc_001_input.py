@@ -252,6 +252,11 @@ def verify_summary_marker(
             time.sleep(VERIFY_DELAY_SECONDS)
         try:
             digest = marker_digest(api.get_check_run_summary(check_run_id))
+        except BindingEnvironmentUnavailable as exc:
+            last_error = BindingError(
+                f"Check Run readback verification failed after PATCH: {exc}"
+            )
+            continue
         except BindingError as exc:
             last_error = exc
             continue
@@ -425,6 +430,8 @@ def finalize(api: GitHubAPI) -> int:
     # stay mandatory, so a real failure still fails.
     binding_unavailable: BindingEnvironmentUnavailable | None = None
 
+    check_run_id: int | None = None
+    old_summary = ""
     try:
         check_run_id, old_summary = api.find_current_check_run(
             head_sha,
@@ -432,7 +439,11 @@ def finalize(api: GitHubAPI) -> int:
             run_attempt,
             check_name,
         )
+    except BindingEnvironmentUnavailable as exc:
+        binding_unavailable = exc
 
+    if binding_unavailable is None:
+        assert check_run_id is not None
         existing_digest = marker_digest(old_summary)
         if existing_digest is not None and existing_digest != expected_digest:
             raise BindingError("existing Check Run input digest differs from captured gate input")
@@ -445,11 +456,7 @@ def finalize(api: GitHubAPI) -> int:
             new_summary = old_summary
 
         api.patch_check_run_summary(check_run_id, new_summary)
-
         verify_summary_marker(api, check_run_id, expected_digest)
-
-    except BindingEnvironmentUnavailable as exc:
-        binding_unavailable = exc
 
     # Deliberately outside the handler above: a changed body still yields rc=3.
     if event_name == "pull_request":
