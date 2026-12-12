@@ -636,6 +636,38 @@ class CanonicalValidatorCoverageTests(unittest.TestCase):
             self.assertGreaterEqual(missing_rejected, 1, f"{mt} ({chosen}) rejected 0 missing-field mutations")
             self.assertGreaterEqual(type_rejected, 1, f"{mt} ({chosen}) rejected 0 wrong-type mutations")
 
+    def test_19_added_ref_and_boolean_combinator_breaking_detection(self) -> None:
+        """Breaking-change detector catches newly added $ref and boolean subschemas in oneOf/anyOf/allOf."""
+        import canonical_validator as _cv
+
+        b_ref = _cv.check_breaking_changes(
+            {"type": "string"},
+            {"type": "string", "$ref": "#/$defs/nonEmpty", "$defs": {"nonEmpty": {"minLength": 1}}},
+        )
+        self.assertTrue(any("$ref" in b for b in b_ref), f"missed added $ref: {b_ref}")
+
+        for comb in ("anyOf", "oneOf", "allOf"):
+            self.assertTrue(_cv.check_breaking_changes({comb: [True]}, {comb: [False]}), f"missed {comb} True->False")
+            self.assertTrue(_cv.check_breaking_changes({comb: [{"type": "string"}]}, {comb: [False]}), f"missed {comb} dict->False")
+            self.assertTrue(_cv.check_breaking_changes({comb: [True]}, {comb: [{"type": "string"}]}), f"missed {comb} True->dict")
+
+        self.assertTrue(
+            _cv.check_breaking_changes(
+                {"oneOf": [False, {"type": "string"}]},
+                {"oneOf": [True, {"type": "string"}]},
+            )
+        )
+        self.assertTrue(
+            _cv.check_breaking_changes({"type": "string"}, {"type": "string", "anyOf": [{"minLength": 1}]})
+        )
+        self.assertTrue(
+            _cv.check_breaking_changes({"type": "string"}, {"type": "string", "oneOf": [{"minLength": 1}]})
+        )
+        self.assertEqual(_cv.check_breaking_changes({"anyOf": [False]}, {"anyOf": [True]}), [])
+        self.assertEqual(_cv.check_breaking_changes({"allOf": [{"type": "string"}]}, {"allOf": [True]}), [])
+        self.assertTrue(_cv.check_breaking_changes({"$defs": {"x": True}}, {"$defs": {"x": False}}))
+        self.assertTrue(_cv.check_breaking_changes({"$defs": {"x": True}}, {"$defs": {"x": {"type": "string"}}}))
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

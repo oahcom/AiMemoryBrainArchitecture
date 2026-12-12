@@ -251,6 +251,57 @@ def _check_not_and_conditionals(
     return breaks
 
 
+def _check_combinators(
+    old_schema: dict[str, Any],
+    new_schema: dict[str, Any],
+    path: str,
+    check_fn: BreakingChecker,
+) -> list[str]:
+    breaks: list[str] = []
+    for comb in ("oneOf", "anyOf"):
+        old_branches = old_schema.get(comb, _ABSENT)
+        new_branches = new_schema.get(comb, _ABSENT)
+        if old_branches is _ABSENT:
+            if new_branches is not _ABSENT:
+                breaks.append(f"{path}.{comb}: added {comb} combinator constraint")
+            continue
+        if not isinstance(old_branches, list):
+            breaks.append(f"{path}.{comb}: malformed old {comb} combinator (fail-closed)")
+            continue
+        if not isinstance(new_branches, list):
+            breaks.append(f"{path}.{comb}: combinator removed or malformed")
+            continue
+        if len(new_branches) < len(old_branches):
+            breaks.append(
+                f"{path}.{comb}: branch count decreased from {len(old_branches)} to {len(new_branches)}"
+            )
+        for idx in range(min(len(old_branches), len(new_branches))):
+            old_b, new_b = old_branches[idx], new_branches[idx]
+            if comb == "oneOf" and (isinstance(old_b, bool) or isinstance(new_b, bool)):
+                if old_b != new_b:
+                    breaks.append(f"{path}.oneOf[{idx}]: boolean branch changed from {old_b!r} to {new_b!r}")
+            else:
+                breaks.extend(_check_subschema_pair(old_b, new_b, path, f"{comb}[{idx}]", check_fn))
+
+    old_all = old_schema.get("allOf", _ABSENT)
+    new_all = new_schema.get("allOf", _ABSENT)
+    if old_all is not _ABSENT or new_all is not _ABSENT:
+        if old_all is not _ABSENT and not isinstance(old_all, list):
+            breaks.append(f"{path}.allOf: malformed old allOf combinator (fail-closed)")
+        elif new_all is not _ABSENT and not isinstance(new_all, list):
+            breaks.append(f"{path}.allOf: malformed new allOf combinator (fail-closed)")
+        else:
+            old_list = old_all if isinstance(old_all, list) else []
+            new_list = new_all if isinstance(new_all, list) else []
+            if len(new_list) > len(old_list):
+                breaks.append(f"{path}.allOf: added constraint branch(es) ({len(old_list)} -> {len(new_list)})")
+            for idx in range(min(len(old_list), len(new_list))):
+                breaks.extend(
+                    _check_subschema_pair(old_list[idx], new_list[idx], path, f"allOf[{idx}]", check_fn)
+                )
+    return breaks
+
+
 def check_draft2020_12_breaking_keywords(
     old_schema: dict[str, Any],
     new_schema: dict[str, Any],
@@ -259,6 +310,7 @@ def check_draft2020_12_breaking_keywords(
 ) -> list[str]:
     """Check Draft 2020-12 constraint keywords recursively and fail-closed."""
     breaks: list[str] = []
+    breaks.extend(_check_combinators(old_schema, new_schema, path, check_fn))
     breaks.extend(
         _check_subschema_pair(
             old_schema.get("propertyNames", _ABSENT),

@@ -501,6 +501,8 @@ def check_breaking_changes(
 
     if "$ref" in old_schema and old_schema["$ref"] != new_schema.get("$ref"):
         breaks.append(f"{path}: $ref changed from {old_schema['$ref']!r} to {new_schema.get('$ref')!r}")
+    elif "$ref" not in old_schema and "$ref" in new_schema:
+        breaks.append(f"{path}: added $ref constraint {new_schema['$ref']!r}")
 
     if "const" in old_schema and old_schema["const"] != new_schema.get("const"):
         breaks.append(f"{path}: const changed from {old_schema['const']!r} to {new_schema.get('const')!r}")
@@ -585,6 +587,12 @@ def check_breaking_changes(
                         breaks.extend(
                             check_breaking_changes(old_def, new_defs[def_name], path=f"{path}.{defs_key}.{def_name}")
                         )
+                    elif old_def is not False and new_defs[def_name] is False:
+                        breaks.append(f"{path}.{defs_key}.{def_name}: definition tightened to false")
+                    elif old_def is True and isinstance(new_defs[def_name], dict):
+                        breaks.append(f"{path}.{defs_key}.{def_name}: definition narrowed from true to schema constraint")
+                    elif not isinstance(new_defs[def_name], (dict, bool)):
+                        breaks.append(f"{path}.{defs_key}.{def_name}: malformed definition schema {new_defs[def_name]!r} (fail-closed)")
 
     if "items" in old_schema or "items" in new_schema:
         old_items = old_schema.get("items", True)
@@ -599,31 +607,6 @@ def check_breaking_changes(
             breaks.extend(check_breaking_changes(old_items, new_items, path=f"{path}.items"))
         elif not isinstance(new_items, (dict, bool)):
             breaks.append(f"{path}.items: malformed items schema {new_items!r} (fail-closed)")
-
-    for comb in ("oneOf", "anyOf"):
-        old_branches = old_schema.get(comb)
-        if isinstance(old_branches, list):
-            new_branches = new_schema.get(comb)
-            if not isinstance(new_branches, list):
-                breaks.append(f"{path}.{comb}: combinator removed")
-            else:
-                if len(new_branches) < len(old_branches):
-                    breaks.append(
-                        f"{path}.{comb}: branch count decreased from {len(old_branches)} to {len(new_branches)}"
-                    )
-                for idx in range(min(len(old_branches), len(new_branches))):
-                    if isinstance(old_branches[idx], dict) and isinstance(new_branches[idx], dict):
-                        breaks.extend(
-                            check_breaking_changes(old_branches[idx], new_branches[idx], path=f"{path}.{comb}[{idx}]")
-                        )
-
-    old_all = old_schema.get("allOf") if isinstance(old_schema.get("allOf"), list) else []
-    new_all = new_schema.get("allOf") if isinstance(new_schema.get("allOf"), list) else []
-    if len(new_all) > len(old_all):
-        breaks.append(f"{path}.allOf: added constraint branch(es) ({len(old_all)} -> {len(new_all)})")
-    for idx in range(min(len(old_all), len(new_all))):
-        if isinstance(old_all[idx], dict) and isinstance(new_all[idx], dict):
-            breaks.extend(check_breaking_changes(old_all[idx], new_all[idx], path=f"{path}.allOf[{idx}]"))
 
     try:
         from breaking_change_keywords import check_draft2020_12_breaking_keywords
