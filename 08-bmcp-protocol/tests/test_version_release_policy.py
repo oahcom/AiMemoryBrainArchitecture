@@ -926,6 +926,56 @@ class BaselineCanonicalSplitTests(unittest.TestCase):
         self._write_policy()
         self._assert_error("successor must have lifecycle_state ACTIVE")
 
+    def test_supersession_rejects_external_unverified_triple_evidence(self) -> None:
+        fam = self.policy["families"][0]
+        arts = fam["artifacts"]
+        old_art, new_art = arts[-2], arts[-1]
+        old_art["status"] = "SUPERSEDED"
+        old_art["lifecycle_state"] = "SUPERSEDED"
+        new_art["lifecycle_state"] = "ACTIVE"
+        self.policy["supersession_records"] = [{
+            "record_id": "SUP-NEG-EXT",
+            "artifact": f"{fam['family']}-{old_art['version']}",
+            "successor": f"{fam['family']}-{new_art['version']}",
+            "signed_on": "2026-12-12",
+            "evidence_refs": ["08-bmcp-protocol/version-release-policy.yaml"],
+            "compatibility_diff_ref": "EXTERNAL_UNVERIFIED:diff-1",
+            "migration_guide_ref": f"{ADR_PATH}#ruling-2-baseline",
+            "conformance_vector_ref": "08-bmcp-protocol/version-release-policy.yaml",
+            "content_summary": "test",
+            "record_signature": "sig-test",
+            "superseded_sha256": old_art["sha256"],
+            "successor_sha256": new_art["sha256"],
+            "signers": copy.deepcopy(SIGNERS),
+        }]
+        self._write_policy()
+        self._assert_error("EXTERNAL_UNVERIFIED is not permitted")
+
+    def test_supersession_rejects_duplicate_triple_evidence_refs(self) -> None:
+        fam = self.policy["families"][0]
+        arts = fam["artifacts"]
+        old_art, new_art = arts[-2], arts[-1]
+        old_art["status"] = "SUPERSEDED"
+        old_art["lifecycle_state"] = "SUPERSEDED"
+        new_art["lifecycle_state"] = "ACTIVE"
+        self.policy["supersession_records"] = [{
+            "record_id": "SUP-NEG-DUP",
+            "artifact": f"{fam['family']}-{old_art['version']}",
+            "successor": f"{fam['family']}-{new_art['version']}",
+            "signed_on": "2026-12-12",
+            "evidence_refs": ["08-bmcp-protocol/version-release-policy.yaml"],
+            "compatibility_diff_ref": f"{ADR_PATH}#ruling-2-baseline",
+            "migration_guide_ref": f"{ADR_PATH}#ruling-2-baseline",
+            "conformance_vector_ref": f"{ADR_PATH}#ruling-2-baseline",
+            "content_summary": "test",
+            "record_signature": "sig-test",
+            "superseded_sha256": old_art["sha256"],
+            "successor_sha256": new_art["sha256"],
+            "signers": copy.deepcopy(SIGNERS),
+        }]
+        self._write_policy()
+        self._assert_error("must reference distinct repository artifacts")
+
 
 if __name__ == "__main__":
     unittest.main()

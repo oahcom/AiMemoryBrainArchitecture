@@ -424,7 +424,7 @@ def _check_constraint_tightening(
                 if tightened:
                     breaks.append(f"{path}: {label} tightened from {old_bound!r} to {new_bound!r}")
 
-    for key in ("minLength", "minItems"):
+    for key in ("minLength", "minItems", "minProperties"):
         if key in new_schema:
             new_val = new_schema[key]
             if not _is_nonneg_int(new_val):
@@ -439,7 +439,7 @@ def _check_constraint_tightening(
                 elif new_val > old_val:
                     breaks.append(f"{path}: {key} tightened from {old_val!r} to {new_val!r}")
 
-    for key in ("maxLength", "maxItems"):
+    for key in ("maxLength", "maxItems", "maxProperties"):
         if key in new_schema:
             new_val = new_schema[key]
             if not _is_nonneg_int(new_val):
@@ -452,6 +452,18 @@ def _check_constraint_tightening(
                     breaks.append(f"{path}: {key} cannot be proven compatible (old malformed {old_val!r})")
                 elif new_val < old_val:
                     breaks.append(f"{path}: {key} tightened from {old_val!r} to {new_val!r}")
+
+    if new_schema.get("uniqueItems") is True and old_schema.get("uniqueItems") is not True:
+        breaks.append(f"{path}: uniqueItems tightened to true")
+
+    if "multipleOf" in new_schema:
+        new_mul = new_schema["multipleOf"]
+        if isinstance(new_mul, bool) or not isinstance(new_mul, (int, float)) or new_mul <= 0:
+            breaks.append(f"{path}: multipleOf cannot be proven compatible (malformed {new_mul!r})")
+        elif "multipleOf" not in old_schema:
+            breaks.append(f"{path}: added multipleOf constraint {new_mul!r}")
+        elif old_schema["multipleOf"] != new_mul:
+            breaks.append(f"{path}: multipleOf changed from {old_schema['multipleOf']!r} to {new_mul!r} (fail-closed)")
 
     if "pattern" in new_schema:
         new_pat = new_schema["pattern"]
@@ -543,6 +555,10 @@ def check_breaking_changes(
                             path=f"{path}.properties.{prop_name}",
                         )
                     )
+                elif old_prop_schema is not False and new_props[prop_name] is False:
+                    breaks.append(f"{path}.properties.{prop_name}: property schema tightened to false")
+                elif old_prop_schema is True and isinstance(new_props[prop_name], dict):
+                    breaks.append(f"{path}.properties.{prop_name}: property schema tightened from boolean true")
     if old_ap is False and isinstance(new_props, dict):
         old_prop_names = set(old_props) if isinstance(old_props, dict) else set()
         for prop_name in sorted(set(new_props) - old_prop_names):

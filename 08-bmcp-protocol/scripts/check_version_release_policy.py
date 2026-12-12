@@ -97,6 +97,7 @@ def _validate_repository_ref(
     warnings: list[str],
     *,
     require_fragment: bool,
+    allow_external_unverified: bool = True,
 ) -> bool:
     return _rules_validate_repository_ref(
         root,
@@ -106,6 +107,7 @@ def _validate_repository_ref(
         warnings,
         require_fragment=require_fragment,
         head_file_reader=_head_file_text,
+        allow_external_unverified=allow_external_unverified,
     )
 
 
@@ -739,18 +741,29 @@ def audit_repository(root: Path) -> dict[str, Any]:
             errors.append(f"{where}.signed_on must be a valid YYYY-MM-DD date")
         _validate_evidence_refs(record.get("evidence_refs"), f"{where}.evidence_refs", errors)
 
+        triple_refs: list[str] = []
         for triple_field in (
             "compatibility_diff_ref",
             "migration_guide_ref",
             "conformance_vector_ref",
         ):
+            raw_ref = record.get(triple_field)
             _validate_repository_ref(
                 root,
-                record.get(triple_field),
+                raw_ref,
                 f"{where}.{triple_field}",
                 errors,
                 warnings,
                 require_fragment=False,
+                allow_external_unverified=False,
+            )
+            if isinstance(raw_ref, str) and raw_ref.strip():
+                triple_refs.append(raw_ref.strip())
+        if len(triple_refs) == 3 and len(set(triple_refs)) < 3:
+            errors.append(
+                f"{where} triple-evidence refs (compatibility_diff_ref, "
+                "migration_guide_ref, conformance_vector_ref) must reference "
+                "distinct repository artifacts"
             )
 
         if not isinstance(record.get("content_summary"), str) or not record["content_summary"].strip():

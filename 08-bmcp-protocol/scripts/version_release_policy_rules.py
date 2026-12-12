@@ -279,6 +279,7 @@ def _validate_repository_ref(
     *,
     require_fragment: bool,
     head_file_reader: HeadFileReader,
+    allow_external_unverified: bool = True,
 ) -> bool:
     """A reference is either EXTERNAL_UNVERIFIED:<id> or path[#anchor] present in HEAD."""
     if not isinstance(ref, str) or not ref.strip():
@@ -286,6 +287,12 @@ def _validate_repository_ref(
         return False
     ref = ref.strip()
     if ref.startswith(EXTERNAL_UNVERIFIED_PREFIX):
+        if not allow_external_unverified:
+            errors.append(
+                f"{where} must be a verifiable repository-relative path "
+                "(EXTERNAL_UNVERIFIED is not permitted)"
+            )
+            return False
         external_id = ref[len(EXTERNAL_UNVERIFIED_PREFIX):].strip()
         if not external_id:
             errors.append(f"{where} has an empty external evidence identifier")

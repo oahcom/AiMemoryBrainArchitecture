@@ -481,5 +481,23 @@ class CanonicalValidatorCoverageTests(unittest.TestCase):
             [],
         )
 
+        # minProperties / maxProperties / uniqueItems / multipleOf / boolean property schemas
+        self.assertTrue(check_breaking_changes({"type": "object"}, {"type": "object", "minProperties": 2}))
+        self.assertTrue(check_breaking_changes({"type": "object", "maxProperties": 5}, {"type": "object", "maxProperties": 2}))
+        self.assertTrue(check_breaking_changes({"type": "array"}, {"type": "array", "uniqueItems": True}))
+        self.assertTrue(check_breaking_changes({"type": "number"}, {"type": "number", "multipleOf": 2}))
+        self.assertTrue(
+            check_breaking_changes(
+                {"type": "object", "properties": {"x": {"type": "string"}}},
+                {"type": "object", "properties": {"x": False}},
+            )
+        )
+        self.assertTrue(
+            check_breaking_changes(
+                {"type": "object", "properties": {"x": True}},
+                {"type": "object", "properties": {"x": {"type": "string"}}},
+            )
+        )
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
