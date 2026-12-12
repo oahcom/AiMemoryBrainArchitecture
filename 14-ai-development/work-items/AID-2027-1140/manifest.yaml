@@ -17,78 +17,78 @@ base_commit_sha: f94672bc821368861de3e97bbacef293c9b67efd
 scope:
   objective: 'Deliver the 9 orthogonal issue-closure-reconcile, audit client, workflow, and BMCP version-lifecycle documentation changes split from PR #3941 under AID-2027-1140.'
   in_scope:
-  - .github/workflows/issue-closure-audit.yml
-  - 08-bmcp-protocol/version-lifecycle-state-machine.md
-  - 14-ai-development/work-items/AID-2027-1140/manifest.yaml
-  - 14-ai-development/work-items/AID-2027-1140/prompt-v1.md
-  - 14-ai-development/work-items/AID-2027-1140/session-evidence.md
-  - docs/en/08-bmcp-protocol/version-lifecycle-state-machine.md
-  - docs/zh-CN/08-bmcp-protocol/version-lifecycle-state-machine.md
-  - scripts/ci/check_issue_closure_audit.py
-  - scripts/ci/issue_closure_audit_clients.py
-  - scripts/ci/issue_closure_reconcile.py
-  - scripts/ci/test_check_issue_closure_audit.py
-  - scripts/ci/test_issue_closure_reconcile.py
+    - .github/workflows/issue-closure-audit.yml
+    - 08-bmcp-protocol/version-lifecycle-state-machine.md
+    - 14-ai-development/work-items/AID-2027-1140/manifest.yaml
+    - 14-ai-development/work-items/AID-2027-1140/prompt-v1.md
+    - 14-ai-development/work-items/AID-2027-1140/session-evidence.md
+    - docs/en/08-bmcp-protocol/version-lifecycle-state-machine.md
+    - docs/zh-CN/08-bmcp-protocol/version-lifecycle-state-machine.md
+    - scripts/ci/check_issue_closure_audit.py
+    - scripts/ci/issue_closure_audit_clients.py
+    - scripts/ci/issue_closure_reconcile.py
+    - scripts/ci/test_check_issue_closure_audit.py
+    - scripts/ci/test_issue_closure_reconcile.py
   out_of_scope:
-  - Modifying crates/** or 14-ai-development/work-items/INDEX.md.
-  - Modifying historical AID-2026-* manifests.
-  - Unlocking or merging directly into main.
+    - Modifying crates/** or 14-ai-development/work-items/INDEX.md.
+    - Modifying historical AID-2026-* manifests.
+    - Unlocking or merging directly into main.
   acceptance_criteria:
-  - AID-2027-1140 reuses existing claim ref origin/aid-claims/AID-2027-1140 with 12 total changed files (<= 30, 0 crates/**).
-  - All local governance, bilingual, source-pointer, test-reachability, session-identity, and unit-test gates exit 0.
+    - AID-2027-1140 reuses existing claim ref origin/aid-claims/AID-2027-1140 with 12 total changed files (<= 30, 0 crates/**).
+    - All local governance, bilingual, source-pointer, test-reachability, session-identity, and unit-test gates exit 0.
 evidence:
   record: 14-ai-development/work-items/AID-2027-1140/session-evidence.md
   prompt: 14-ai-development/work-items/AID-2027-1140/prompt-v1.md
   session: 14-ai-development/work-items/AID-2027-1140/session-evidence.md
   implementation: NOT_APPLICABLE
 documentation:
-- path: .github/workflows/issue-closure-audit.yml
-  relationship: reference
-- path: 08-bmcp-protocol/version-lifecycle-state-machine.md
-  relationship: design
-- path: 14-ai-development/work-items/AID-2027-1140/manifest.yaml
-  relationship: evidence
-- path: 14-ai-development/work-items/AID-2027-1140/prompt-v1.md
-  relationship: reference
-- path: 14-ai-development/work-items/AID-2027-1140/session-evidence.md
-  relationship: evidence
-- path: docs/en/08-bmcp-protocol/version-lifecycle-state-machine.md
-  relationship: reference
-- path: docs/zh-CN/08-bmcp-protocol/version-lifecycle-state-machine.md
-  relationship: reference
-- path: scripts/ci/check_issue_closure_audit.py
-  relationship: implementation
-- path: scripts/ci/issue_closure_audit_clients.py
-  relationship: implementation
-- path: scripts/ci/issue_closure_reconcile.py
-  relationship: implementation
-- path: scripts/ci/test_check_issue_closure_audit.py
-  relationship: evidence
-- path: scripts/ci/test_issue_closure_reconcile.py
-  relationship: evidence
+  - path: .github/workflows/issue-closure-audit.yml
+    relationship: reference
+  - path: 08-bmcp-protocol/version-lifecycle-state-machine.md
+    relationship: design
+  - path: 14-ai-development/work-items/AID-2027-1140/manifest.yaml
+    relationship: evidence
+  - path: 14-ai-development/work-items/AID-2027-1140/prompt-v1.md
+    relationship: reference
+  - path: 14-ai-development/work-items/AID-2027-1140/session-evidence.md
+    relationship: evidence
+  - path: docs/en/08-bmcp-protocol/version-lifecycle-state-machine.md
+    relationship: reference
+  - path: docs/zh-CN/08-bmcp-protocol/version-lifecycle-state-machine.md
+    relationship: reference
+  - path: scripts/ci/check_issue_closure_audit.py
+    relationship: implementation
+  - path: scripts/ci/issue_closure_audit_clients.py
+    relationship: implementation
+  - path: scripts/ci/issue_closure_reconcile.py
+    relationship: implementation
+  - path: scripts/ci/test_check_issue_closure_audit.py
+    relationship: evidence
+  - path: scripts/ci/test_issue_closure_reconcile.py
+    relationship: evidence
 implementation:
   status: IMPLEMENTED
   summary: 'Extracts issue-closure-audit reconcile enforcement, audit clients, unit tests, and BMCP version-lifecycle documentation updates from PR #3941 under AID-2027-1140.'
   files_changed:
-  - .github/workflows/issue-closure-audit.yml
-  - 08-bmcp-protocol/version-lifecycle-state-machine.md
-  - docs/en/08-bmcp-protocol/version-lifecycle-state-machine.md
-  - docs/zh-CN/08-bmcp-protocol/version-lifecycle-state-machine.md
-  - scripts/ci/check_issue_closure_audit.py
-  - scripts/ci/issue_closure_audit_clients.py
-  - scripts/ci/issue_closure_reconcile.py
-  - scripts/ci/test_check_issue_closure_audit.py
-  - scripts/ci/test_issue_closure_reconcile.py
+    - .github/workflows/issue-closure-audit.yml
+    - 08-bmcp-protocol/version-lifecycle-state-machine.md
+    - docs/en/08-bmcp-protocol/version-lifecycle-state-machine.md
+    - docs/zh-CN/08-bmcp-protocol/version-lifecycle-state-machine.md
+    - scripts/ci/check_issue_closure_audit.py
+    - scripts/ci/issue_closure_audit_clients.py
+    - scripts/ci/issue_closure_reconcile.py
+    - scripts/ci/test_check_issue_closure_audit.py
+    - scripts/ci/test_issue_closure_reconcile.py
   tests:
-  - python3 scripts/ci/test_check_issue_closure_audit.py
-  - python3 scripts/ci/test_issue_closure_reconcile.py
-  - python3 scripts/ci/check_test_reachability.py
-  - python3 scripts/ci/check_repository_hygiene.py
-  - python3 scripts/ci/check_work_item_manifest_schema.py
-  - python3 scripts/ci/check_work_item_documentation_links.py
-  - python3 scripts/check_bilingual_docs.py
-  - python3 scripts/check_source_revision_pointers.py
-  - python3 scripts/ci/check_session_identity.py --preflight
+    - python3 scripts/ci/test_check_issue_closure_audit.py
+    - python3 scripts/ci/test_issue_closure_reconcile.py
+    - python3 scripts/ci/check_test_reachability.py
+    - python3 scripts/ci/check_repository_hygiene.py
+    - python3 scripts/ci/check_work_item_manifest_schema.py
+    - python3 scripts/ci/check_work_item_documentation_links.py
+    - python3 scripts/check_bilingual_docs.py
+    - python3 scripts/check_source_revision_pointers.py
+    - python3 scripts/ci/check_session_identity.py --preflight
 session_evidence:
   - role: 'Worker session for AID-2027-1140 follow-up PR split from PR #3941.'
     issue_refs:
