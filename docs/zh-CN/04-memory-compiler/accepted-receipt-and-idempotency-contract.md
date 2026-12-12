@@ -20,7 +20,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "语言镜像，已与根目录 Canonical 规范源 Blob cec37f7a23667e9a6cbbdc67b4faa0ef9e322ef8 同步，对齐 Normative Layer-08 §3.5 六字段 HIdempotencyIdentity（Owner 裁决 #3324）、Layer-09 GRACE 验签矩阵、HMAC-SHA256 Forget 后墓碑查找令牌与 N-01..N-09 负向向量（release/2026-12-12）。Owner 批准与运行时一致性验证仍为 NOT RUN。"
+      last_verification_note: "语言镜像，已与根目录 Canonical 规范源 Blob 377a955947905764b0b0d1f35ca0416e8442c52e 同步，对齐 Normative Layer-08 §3.5 六字段 HIdempotencyIdentity（Owner 裁决 #3324）、Layer-09 GRACE 验签矩阵、HMAC-SHA256 Forget 后墓碑查找令牌与 N-01..N-09 负向向量（release/2026-12-12）。Owner 批准与运行时一致性验证仍为 NOT RUN。"
     usage_status: Active
     modification_status: Pending-Reapproval
     supersession:
@@ -51,7 +51,7 @@ document_metadata:
 - 版本：1.0
 - Canonical 根规范：[Accepted Receipt, Compiler Completion and Idempotency Contract](../../../04-memory-compiler/accepted-receipt-and-idempotency-contract.md)
 历史源文件观测修订（HISTORICAL_ONLY）：`9cef7e293b90c2988ae85461ed4df040abb5b8f8`（实时 PR 基线修订由 GitHub PR #2885 在 `release/2026-12-07` 上的元数据动态解析；规范源 Blob `f6578f7fc72c32e81ef79e151bc66f2eab3edc96` 保持不变）
-- PR 目标基线源 Blob：`cec37f7a23667e9a6cbbdc67b4faa0ef9e322ef8`
+- PR 目标基线源 Blob：`377a955947905764b0b0d1f35ca0416e8442c52e`
 
 以上固定值表示当前 PR 目标基线中的 Canonical 根源版本，
 不表示该内容最初形成时的历史提交。
@@ -107,7 +107,7 @@ Transport ACK、HTTP 2xx、Queue Enqueue、AcceptedReceipt、CompilerCompletionR
 | `idempotency_key` | 调用方 — 在已注册 `key_profile` 下校验的精确 `caller_key` 字节 | `22..128` 字节 `[A-Za-z0-9._-]` / 无填充 Base64URL 且具 `>=128` bits CSPRNG 熵；重试期间逐字节保持不变（严禁裁剪、大小写折叠、填充、截断或重编码）。 |
 | `schema_major` | E / H — 请求/回执契约的正整数主版本号 | 不同主版本为不同标识；禁止隐式跨主版本重放。 |
 
-- **Event Store 投影（`h2e-op:v2:`）：** H 到 E 交接通过将非主体维度投影至 `event_store_operation_family = "h2e-op:v2:" + BASE64URL_NOPAD(UTF8(canonical_protocol_domain)) + ":" + BASE64URL_NOPAD(UTF8(canonical_namespace)) + ":" + BASE64URL_NOPAD(UTF8(canonical_operation_type)) + ":" + BASE64URL_NOPAD(UTF8(canonical_schema_major))` 作为 Phase-1 六元素 JCS 主体元组的第六输入（`tenant_id` 与 `owner_id` 绑定于已认证主体元组），完整保留 Phase-1 Event Store 两段式主键 `(producer_actor_ref[32 bytes], idempotency_key)`（见 `phase-1-event-store-contract.md`）。历史 `h2e-op:v2` 之前记录保持只读隔离，禁止跨查或静默回退。
+- **Event Store 投影（`h2e-op:v2:`）：** H 到 E 交接采用 `idempotency-namespace-and-receipt-verification-closure-contract.md` §2 与 `idempotency-digest-and-retention-reconciliation-contract.md` §3 定义的唯一规范 `h2e-op:v2:` 投影配置：先执行确定性单射 Layer-08（`#3324`）-> Layer-04 投影（`namespace` + `schema_major` -> 已注册 `canonical_protocol_domain`、已认证且注册表绑定的 `canonical_tool_ref` 与已批准 `canonical_key_profile`；`operation_type` -> 已注册 `canonical_operation_family`；`tenant_id` + 已校验 `ScopeContext` 与 `owner_id` 绑定于已认证主体元组），再派生 `event_store_operation_family = "h2e-op:v2:" + BASE64URL_NOPAD(UTF8(canonical_protocol_domain)) + ":" + BASE64URL_NOPAD(UTF8(canonical_tool_ref)) + ":" + BASE64URL_NOPAD(UTF8(canonical_operation_family)) + ":" + BASE64URL_NOPAD(UTF8(canonical_key_profile))` 作为未变更的 Phase-1 六元素 JCS 主体元组第六输入（见 `phase-1-event-store-contract.md`），完整保留两段式主键 `(producer_actor_ref[32 bytes], idempotency_key)`。不同 `(namespace, schema_major)` 严禁折叠至同一投影元组；未映射或失配的 `#3324` 字段须在阶段 3 Fail-Closed（`SCOPE_INVALID`）。历史 `h2e-op:v2` 之前记录保持只读隔离，禁止跨查或静默回退。
 
 ### 3.2 严格四阶段串行前置账本校验顺序（零未认证投毒）
 
@@ -120,7 +120,7 @@ Transport ACK、HTTP 2xx、Queue Enqueue、AcceptedReceipt、CompilerCompletionR
 
 ### 3.3 Key 编码与熵硬阈值
 
-- **长度与字符集：** 闭区间 `22..128` 字节，仅允许 65 字符 URL 安全 ASCII 字符集 `[A-Za-z0-9._-]`（数学最小长度 $\lceil 128 / \log_2(65) \rceil = 22$ 字节以承载 $\ge 128$ bits 熵，与 Layer-08 §3.6 无填充 URL 安全 Base64 `>=128`-bit CSPRNG 配置对齐）。严禁空白字符、Unicode、控制字符或替代编码。
+- **长度与字符集：** 闭区间 `22..128` 字节，位于 Layer-04 外层 ASCII 字符包络 `[A-Za-z0-9._-]` 内（数学最小长度 $\lceil 128 / \log_2(65) \rceil = 22$ 字节以承载 $\ge 128$ bits 熵），并受当前生效 `key_profile` 精确语法进一步约束（例如 Layer-08 §3.6 无填充 RFC 4648 Base64URL `[A-Za-z0-9_-]` 不含 `.`，各已注册 Profile 须执行各自的封闭正则约束）。严禁空白字符、Unicode、控制字符或替代编码。
 - **熵下界：** 调用方 Key 必须在已注册 `key_profile` 下由提供 $\ge 128$ bits 熵的 CSPRNG 生成；原始 RFC 9562 UUIDv4（122 随机位）与 UUIDv7（`<=74` 随机位）必须拒绝。
 - **历史 `16..21` 字节迁移边界：** 任何携带 `16..21` 字节（或 `<22` / `>128` 字节）Key 的新入口请求必须在阶段 2 Fail-Closed 拒绝并返回 `IDEMPOTENCY_KEY_INVALID`（零账本写入，严禁静默截断、填充或规范化）。既有持久化的 `16..21` 字节历史回执保持只读隔离，仅用于审计、过期与 Forget Tombstone 执行。
 
