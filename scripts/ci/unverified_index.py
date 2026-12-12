@@ -356,6 +356,7 @@ def scan_watermark_delta(
     existing_commits: Iterable[str] = (),
     issue_parser: Callable[[str], tuple[int, ...]] | None = None,
     on_demand_verifier: Callable[[DeltaCandidate], bool] | None = None,
+    pr_issue_resolver: Callable[[int], Iterable[int]] | None = None,
 ) -> tuple[UnverifiedEntry, ...]:
     """Scan ``watermark_sha..target_ref`` via pure local Git (zero API calls).
 
@@ -414,6 +415,17 @@ def scan_watermark_delta(
             subject, body, pr_number=pr_number, issue_parser=issue_parser
         )
         matched = tuple(i for i in commit_issues if i in target_set)
+        if not matched and pr_number is not None and pr_issue_resolver is not None:
+            try:
+                resolved_issues = tuple(
+                    int(i) for i in pr_issue_resolver(pr_number) if int(i) != pr_number
+                )
+            except Exception as exc:
+                raise WatermarkScanError(
+                    f"failed to resolve PR #{pr_number} issues for delta commit {commit_sha}: {exc}"
+                ) from exc
+            commit_issues = tuple(dict.fromkeys((*commit_issues, *resolved_issues)))
+            matched = tuple(i for i in commit_issues if i in target_set)
         if not matched:
             continue
 

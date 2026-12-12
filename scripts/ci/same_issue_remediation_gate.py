@@ -138,6 +138,7 @@ def evaluate_same_issue_remediation_gate(
     strip_code_fn: Callable[[str], str] | None = None,
     issue_parser: Callable[[str], tuple[int, ...]] | None = None,
     on_demand_verifier: Callable[[DeltaCandidate], bool] | None = None,
+    pr_issue_resolver: Callable[[int], Iterable[int]] | None = None,
     require_evidence_on_remediation: bool = False,
     session_verifier: Callable[[Mapping[str, str], str], tuple[bool, str]] | None = None,
     require_session_verifier: bool = True,
@@ -168,6 +169,7 @@ def evaluate_same_issue_remediation_gate(
                     existing_commits=[e.commit_sha for e in index.entries],
                     issue_parser=issue_parser,
                     on_demand_verifier=on_demand_verifier,
+                    pr_issue_resolver=pr_issue_resolver,
                 )
             except WatermarkScanError as exc:
                 raise RemediationGateError(f"Watermark incremental scan failed (Fail-Closed): {exc}") from exc

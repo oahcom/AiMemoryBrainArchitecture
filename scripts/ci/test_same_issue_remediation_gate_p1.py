@@ -711,5 +711,60 @@ class TestLiteralPathspecHardening(unittest.TestCase):
             self.assertEqual(res.stdout.strip(), "")
 
 
+
+class TestWatermarkDeltaPrBodyResolution(unittest.TestCase):
+    def test_p1_watermark_delta_resolves_pr_body_issues_when_commit_omits_issue(self) -> None:
+        """P1: Squash commits whose subject/body omit #issue must still be caught via PR body resolver."""
+        from scripts.ci.same_issue_remediation_gate import RemediationGateError, evaluate_same_issue_remediation_gate
+        from scripts.ci.unverified_index import UnverifiedIndex
+        with tempfile.TemporaryDirectory() as td:
+            repo = _init_repo(Path(td))
+            wm_sha = _commit_file(repo, "a.txt", "base\n", "chore: base")
+            # Squash commit references only PR (#9099), NOT issue #4015
+            delta_sha = _commit_file(repo, "target.py", "buggy = True\n", "fix(ci): hotfix (#9099)")
+            head_sha = _commit_file(repo, "other.py", "x = 1\n", "chore: unrelated")
+
+            idx = UnverifiedIndex(
+                schema_version=1,
+                release_branch="release/2026-12-12",
+                watermark_sha=wm_sha,
+                entries=(),
+                by_issue={},
+            )
+
+            # With pr_issue_resolver returning (4015,), gate MUST catch PR #9099 and block PR #9100
+            with self.assertRaises(RemediationGateError) as ctx:
+                evaluate_same_issue_remediation_gate(
+                    pr_number=9100,
+                    pr_body="Closes #4015",
+                    issue_numbers=(4015,),
+                    index=idx,
+                    repo_root=repo,
+                    target_ref=head_sha,
+                    pr_base_sha=wm_sha,
+                    pr_head_sha=head_sha,
+                    pr_issue_resolver=lambda pr_num: (4015,) if pr_num == 9099 else (),
+                )
+            self.assertIn("#9099", str(ctx.exception))
+            self.assertIn(delta_sha[:12], str(ctx.exception))
+
+            # If pr_issue_resolver raises, scan MUST fail closed (RemediationGateError)
+            def _boom(_pr_num: int) -> tuple[int, ...]:
+                raise RuntimeError("GitHub API unavailable")
+
+            with self.assertRaises(RemediationGateError) as ctx2:
+                evaluate_same_issue_remediation_gate(
+                    pr_number=9100,
+                    pr_body="Closes #4015",
+                    issue_numbers=(4015,),
+                    index=idx,
+                    repo_root=repo,
+                    target_ref=head_sha,
+                    pr_base_sha=wm_sha,
+                    pr_head_sha=head_sha,
+                    pr_issue_resolver=_boom,
+                )
+            self.assertIn("Watermark incremental scan failed", str(ctx2.exception))
+
 if __name__ == "__main__":
     unittest.main()

@@ -286,6 +286,7 @@ def _run_remediation_gate_in_process(
     require_index: bool = False,
     require_evidence: bool = False,
     comments_fetcher: Callable[[int], Sequence[str | Mapping[str, object]]] | None = None,
+    pr_fetcher: Callable[[int], Mapping[str, object] | None] | None = None,
     session_provenance_db: str = "",
     require_session_provenance: bool = True,
 ) -> str | None:
@@ -352,6 +353,20 @@ def _run_remediation_gate_in_process(
                 f"Same-Issue Remediation Gate Fail-Closed: failed to fetch PR comments for evidence verification: {exc}"
             ) from exc
     sess_verifier = build_sqlite_session_verifier(session_provenance_db) if session_provenance_db else None
+    pr_issue_cache: dict[int, tuple[int, ...]] = {}
+
+    def _resolve_pr_issues(candidate_pr: int) -> tuple[int, ...]:
+        if candidate_pr in pr_issue_cache:
+            return pr_issue_cache[candidate_pr]
+        assert pr_fetcher is not None
+        pr_obj = pr_fetcher(candidate_pr)
+        if not isinstance(pr_obj, Mapping):
+            raise ValidationError(f"PR #{candidate_pr} metadata unavailable for watermark delta scan")
+        combined = f"{pr_obj.get('title') or ''}\n{pr_obj.get('body') or ''}"
+        nums = tuple(dict.fromkeys(parse_issue_references(combined)))
+        pr_issue_cache[candidate_pr] = nums
+        return nums
+
     try:
         res = evaluate_same_issue_remediation_gate(
             pr_number=int(pr["number"]),
@@ -368,6 +383,7 @@ def _run_remediation_gate_in_process(
             require_evidence_on_remediation=require_evidence,
             session_verifier=sess_verifier,
             require_session_verifier=require_session_provenance,
+            pr_issue_resolver=_resolve_pr_issues if pr_fetcher is not None else None,
         )
     except RemediationGateError as exc:
         raise ValidationError(str(exc)) from exc
@@ -417,6 +433,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 require_index=args.require_unverified_index,
                 require_evidence=args.require_remediation_evidence,
                 comments_fetcher=gh_client.list_comment_records if gh_client else None,
+                pr_fetcher=gh_client.get_pull_request if gh_client else None,
                 session_provenance_db=args.session_provenance_db,
                 require_session_provenance=(args.require_session_provenance or args.require_remediation_evidence),
             )
