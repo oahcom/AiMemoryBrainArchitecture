@@ -67,13 +67,13 @@ documentation:
     blob_sha: "276ee5a5a3bfd0b80a8b8bd2f397f0876b0aee7e"
   - path: "09-security-governance/threat-model-and-adversarial-test-plan.md"
     relationship: design
-    blob_sha: "e03961dd2cc962d136ab0682bb728d1739eada3a"
+    blob_sha: "eca35f38ede12768c1b17307788d90158b8f43b7"
   - path: "docs/en/09-security-governance/threat-model-and-adversarial-test-plan.md"
     relationship: design
-    blob_sha: "a366c6acec0fcc4e42b3c7a56567556e560b6509"
+    blob_sha: "8149a59ec0e32b15c2ae0e7dcb2dcf0d3a93f3d4"
   - path: "docs/zh-CN/09-security-governance/threat-model-and-adversarial-test-plan.md"
     relationship: design
-    blob_sha: "717f1897f853f940b56882e9214141cd6333c8b3"
+    blob_sha: "0bbc0caa56c211e5ac77dc4204aa6b0d1022db67"
   - path: "14-ai-development/work-items/AID-2027-1225/manifest.yaml"
     relationship: evidence
   - path: "14-ai-development/work-items/AID-2027-1225/prompt-v1.md"
