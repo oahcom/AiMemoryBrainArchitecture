@@ -43,7 +43,7 @@ document_metadata:
 ---
 
 - Source: [规范源文档](../../../08-bmcp-protocol/production-read-path-authority-and-restore-fence-gating-contract.md)
-- Source revision: 68843eadd02d978764cddcaf7b4154124c6e69be
+- Source revision: eea9f3ad7eac1ebf8635f3d2f6e661b2d0e02a10
 
 # 生产读取路径权威与恢复围栏门控契约
 
@@ -98,8 +98,9 @@ document_metadata:
 | 内部受保护读取失败类别 | JSON-RPC 错误码 | `bmcp_category` | `error_type`（RFC 9457 URN） | MCP 错误通道 | `retry_disposition` | `outcome_certainty` | 客户端响应与非披露规则 |
 |---|---|---|---|---|---|---|---|
 | 证据缺失 / 格式错误 / 身份绑定不匹配（H） | `-32030` | `BMCP_IDENTITY_INVALID` | `urn:aimba:bmcp:error:identity-invalid` | 协议错误（JSON-RPC `error`） | `DO_NOT_RETRY` | `PROVEN_NONE` | 在访问存储前零字节拒绝；通用 `sanitized_detail`，不暴露原始证据或凭据 |
-| `PermissionEpoch` 陈旧/过期（I）、活跃 `ForgetFence` 抑制（D）、Scope/能力拒绝、披露提交前 Canonical Commit 陈旧 / 快照冲突 / `fencing_token` 陈旧，或首字节发射前确定性不可用（纪元权威不可用、`ForgetFence` 未知/不可用、`RESTORE_FENCED` / `UNKNOWN`、串行化协调者不可用/超时或强制审计落盘失败） | `-32033` | `BMCP_AUTHORITY_OR_SCOPE_DENIED` | `urn:aimba:bmcp:error:authority-denied` | 协议错误（JSON-RPC `error`） | `DO_NOT_RETRY` *（依第 3 节：受保护读取无已提交结果幂等语义；后续尝试必须作为全新受保护读取重新执行完整第 2 节准入并绑定新快照与新 `fencing_token`）* | `PROVEN_NONE` *（披露前零字节中止）* | 对外折叠为单一非披露拒绝（`sanitized_detail` 严禁区分 ForgetFence、Scope/纪元拒绝、围栏/提交陈旧、恢复/权威不可用或资源不存在）；丢弃未发布暂存内容并零字节发射；不得回退至缓存 |
-| 披露前的准入层限流、队列饱和或瞬时准入租约过载（`STORAGE_BUSY_RETRYABLE`） | `-32035` | `BMCP_TRANSIENT_BACKPRESSURE` | `urn:aimba:bmcp:error:transient-backpressure` | 工具执行错误（`result.isError: true`，`structuredContent.bmcp_error`） | `RETRY_SAME_KEY` *（遵循注册表 §4.2 线级枚举；依第 3 节受保护读取严禁复用已提交结果幂等键或陈旧证据，任何重试必须作为全新受保护读取重新执行完整第 2 节准入）* | `PROVEN_NONE` *（披露前零字节中止）* | 严格限定于 `bmcp-operation-registry-and-error-crosswalk-contract.md` §4.2 规定的瞬时准入过载；丢弃未发布暂存内容并零字节中止；不得泄漏游标位置、提交版本或围栏代际 |
+| 协议/分发边界拒绝：`PermissionEpoch` 陈旧/过期（I）、活跃 `ForgetFence` 抑制（D）、Scope/能力拒绝，或披露前协议层权威/恢复不可用（纪元权威不可用、`ForgetFence` 未知/不可用、`RESTORE_FENCED` / `UNKNOWN`） | `-32033` | `BMCP_AUTHORITY_OR_SCOPE_DENIED` | `urn:aimba:bmcp:error:authority-denied` | 协议错误（JSON-RPC `error`） | `DO_NOT_RETRY` *（依第 3 节：受保护读取无已提交结果幂等语义；后续尝试必须作为全新受保护读取重新执行完整第 2 节准入）* | `PROVEN_NONE` *（披露前零字节中止）* | 对外折叠为单一非披露拒绝（`sanitized_detail` 严禁区分 ForgetFence、Scope/纪元拒绝、恢复/权威不可用或资源不存在）；零字节发射；不得回退至缓存 |
+| 工具内披露前执行拒绝：披露提交前 Canonical Commit 陈旧、快照冲突、`fencing_token` 陈旧、串行化协调者不可用/超时，或首字节发射前强制审计落盘失败 | `-32033` | `BMCP_AUTHORITY_OR_SCOPE_DENIED` | `urn:aimba:bmcp:error:authority-denied` | 工具执行错误（`result.isError: true`，`structuredContent.bmcp_error`） | `DO_NOT_RETRY` *（依第 3 节：受保护读取无已提交结果幂等语义；后续尝试必须作为全新受保护读取重新执行完整第 2 节准入并绑定新快照与新 `fencing_token`）* | `PROVEN_NONE` *（披露前零字节中止）* | 严格遵循注册表 §4.3 工具内执行错误通道分离；对外折叠为通用非披露 `sanitized_detail`；丢弃未发布暂存内容并零字节发射；不得回退至缓存 |
+| 披露前的准入层限流、队列饱和、瞬时准入租约过载，或第 3 节 D1–D5 存储锁获取超时（`STORAGE_BUSY_RETRYABLE`，基准 5s） | `-32035` | `BMCP_TRANSIENT_BACKPRESSURE` | `urn:aimba:bmcp:error:transient-backpressure` | 工具执行错误（`result.isError: true`，`structuredContent.bmcp_error`） | `RETRY_SAME_KEY` *（遵循注册表 §4.2 线级枚举；依第 3 节受保护读取严禁复用已提交结果幂等键或陈旧证据，任何重试必须作为全新受保护读取重新执行完整第 2 节准入）* | `PROVEN_NONE` *（披露前零字节中止）* | 严格限定于 `bmcp-operation-registry-and-error-crosswalk-contract.md` §4.2 规定的瞬时准入/存储锁过载；丢弃未发布暂存内容并零字节中止；不得泄漏游标位置、提交版本或围栏代际 |
 | 下游超时、Streamable HTTP 流中断，或首字节发射后/流式传输中途无法排除部分披露或副作用的歧义交接 | `-32036` | `BMCP_OUTCOME_INDETERMINATE` | `urn:aimba:bmcp:error:outcome-indeterminate` | 工具执行错误（`result.isError: true`，`structuredContent.bmcp_error`） | `RECONCILE_FIRST` *（调用方依 `PG2-04` 对账不确定流状态，并对后续请求重新执行完整第 2 节全新受保护读取）* | `SIDE_EFFECT_UNKNOWN` | 严格保留用于 `bmcp-operation-registry-and-error-crosswalk-contract.md` §4.2 的不确定下游/流式结果（与上方披露前 `PROVEN_NONE` 拒绝严格区分）；对全部未发布后续分块 fail-closed 中止；不得回退至缓存或披露恢复/围栏内部细节 |
 
 每次拒绝及租约生命周期转换都必须生成有序、防篡改的审计证据，且不含秘密或内容。共享准入获取/维持失败、最终发布栅栏验证失败或必要审计失败时，必须中止发布并丢弃暂存输出。消费侧纪元同步必须有界：单次尝试不超过 100 ms，最多三次，总计不超过 250 ms；某分区连续失败五次后，其本地断路器开启 30 秒。准入/转换等待必须有界；超时必须 fail-closed，不得回退到缓存或无限重试。

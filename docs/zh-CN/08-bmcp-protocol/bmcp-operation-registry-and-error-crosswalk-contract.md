@@ -44,7 +44,7 @@ document_metadata:
 # BMCP 操作注册表、身份映射与结构化错误契约
 
 - 源规范：[规范性原文](../../../08-bmcp-protocol/bmcp-operation-registry-and-error-crosswalk-contract.md)
-- 源版本: 4ebaaead135a4da3d818652117d33b6713efa122
+- 源版本: 3ae471d2cce1bd32d72f129a3320533006bc8792
 - 英文镜像：[BMCP Operation Registry, Identity Crosswalk, and Structured Error Contract](../../en/08-bmcp-protocol/bmcp-operation-registry-and-error-crosswalk-contract.md)
 
 ## 1. 目的、范围与权属
@@ -152,17 +152,17 @@ JSON-RPC 2.0 应用错误码区间 **`-32030` 至 `-32036`** 专供本契约保�
 | `-32030` | `BMCP_IDENTITY_INVALID` | `urn:aimba:bmcp:error:identity-invalid` | `Owner C/H` | `DO_NOT_RETRY` | `PROVEN_NONE` | C 四元组或 H 三元组缺失/非法，或违反 `R-ID-01`..`R-ID-03`、`R-ID-05` |
 | `-32031` | `BMCP_IDEMPOTENCY_CONFLICT` | `urn:aimba:bmcp:error:idempotency-conflict` | `Owner H/E` | `DO_NOT_RETRY` | `PROVEN_NONE` | 相同 `HIdempotencyIdentity` 查找元组提交了不同的 `canonical_payload_sha256`（`I-16`） |
 | `-32032` | `BMCP_CAPABILITY_UNSUPPORTED` | `urn:aimba:bmcp:error:capability-unsupported` | `Owner H` | `DO_NOT_RETRY` | `PROVEN_NONE` | 未注册操作名、不支持的主版本或未协商能力 |
-| `-32033` | `BMCP_AUTHORITY_OR_SCOPE_DENIED` | `urn:aimba:bmcp:error:authority-denied` | `Owner I/H` | `DO_NOT_RETRY` | `PROVEN_NONE` | 未授权主体、围栏缺失/过期或跨租户/跨主体身份复用（`R-ID-04`、`I-13`、`I-20`） |
+| `-32033` | `BMCP_AUTHORITY_OR_SCOPE_DENIED` | `urn:aimba:bmcp:error:authority-denied` | `Owner I/H` | `DO_NOT_RETRY` | `PROVEN_NONE` | 未授权主体、围栏缺失/过期/陈旧或披露前新鲜度/权威/恢复围栏/协调者/审计落盘拒绝，或跨租户/跨主体身份复用（`R-ID-04`、`I-13`、`I-20`） |
 | `-32034` | `BMCP_RECALL_BOUNDARY_VIOLATION` | `urn:aimba:bmcp:error:recall-boundary-violation` | `Owner F/H` | `DO_NOT_RETRY` | `PROVEN_NONE` | 试图注册或调用 `bmcp.recall.*`，或将 `f.recall.*` 路由为 BMCP 家族（`I-01`） |
-| `-32035` | `BMCP_TRANSIENT_BACKPRESSURE` | `urn:aimba:bmcp:error:transient-backpressure` | `Owner H` | `RETRY_SAME_KEY` | `PROVEN_NONE` | 准入层限流、队列饱和或在产生提交副作用前的瞬时过载 |
+| `-32035` | `BMCP_TRANSIENT_BACKPRESSURE` | `urn:aimba:bmcp:error:transient-backpressure` | `Owner H` | `RETRY_SAME_KEY` | `PROVEN_NONE` | 准入层限流、队列饱和或在披露/提交副作用前的瞬时准入租约或存储锁获取过载（`STORAGE_BUSY_RETRYABLE`） |
 | `-32036` | `BMCP_OUTCOME_INDETERMINATE` | `urn:aimba:bmcp:error:outcome-indeterminate` | `Owner C/H/G` | `RECONCILE_FIRST` | `SIDE_EFFECT_UNKNOWN` | 下游超时、Streamable HTTP 断流或需经 `PG2-04` 对账确认的不确定交接 |
 
 ### 4.3 MCP 错误通道分离（协议错误 vs. 工具执行错误）
 
 对齐 MCP `2025-11-25` 与 `2026-07-28` 服务端工具规范，基于 MCP 承载的 BMCP MUST 严格区分**协议错误**与**工具执行错误**：
 
-1. **协议错误（JSON-RPC `error` 对象）**：在 JSON-RPC / MCP 协议或分发边界检测到的失败（例如未知工具/操作 `-32032`、信封或身份格式非法 `-32030`、协议层鉴权拒绝 `-32033`、召回边界越权 `-32034`）MUST 作为 **JSON-RPC `error` 对象**返回（`error.code` 位于 `-32030..-32036`、`error.message` 与 `error.data.bmcp_error`），MUST NOT 包装为工具 `result`。
-2. **工具执行错误（`result.isError: true`）**：在已调用 MCP 工具内部发生的应用/领域执行失败（例如幂等摘要冲突 `-32031`、瞬时背压 `-32035`、下游结果不确定 `-32036`）MUST 作为 **`result.isError: true` 的工具结果**返回，并在 `structuredContent.bmcp_error` 中携带结构化 `bmcp_error` 对象（适用时按 MCP `2026-07-28` 已协商工具模式设置 `resultType`），禁止仅返回自由文本。由于第 4.2 节定义了 `bmcp_category` 与 `-32030..-32036` 的 1:1 双射，接收方可由 `bmcp_category` 确定性恢复数值应用错误码（实现亦 MAY 在 `structuredContent.bmcp_error.bmcp_code` 中可选镜像该数值码）。
+1. **协议错误（JSON-RPC `error` 对象）**：在 JSON-RPC / MCP 协议或分发边界检测到的失败（例如未知工具/操作 `-32032`、信封或身份格式非法 `-32030`、协议层鉴权/围栏/恢复拒绝 `-32033`、召回边界越权 `-32034`）MUST 作为 **JSON-RPC `error` 对象**返回（`error.code` 位于 `-32030..-32036`、`error.message` 与 `error.data.bmcp_error`），MUST NOT 包装为工具 `result`。
+2. **工具执行错误（`result.isError: true`）**：在已调用 MCP 工具内部发生的应用/领域执行失败（例如幂等摘要冲突 `-32031`、工具内披露前围栏陈旧/快照冲突/协调者/审计落盘拒绝 `-32033`、瞬时背压 `-32035`、下游结果不确定 `-32036`）MUST 作为 **`result.isError: true` 的工具结果**返回，并在 `structuredContent.bmcp_error` 中携带结构化 `bmcp_error` 对象（适用时按 MCP `2026-07-28` 已协商工具模式设置 `resultType`），禁止仅返回自由文本。由于第 4.2 节定义了 `bmcp_category` 与 `-32030..-32036` 的 1:1 双射，接收方可由 `bmcp_category` 确定性恢复数值应用错误码（实现亦 MAY 在 `structuredContent.bmcp_error.bmcp_code` 中可选镜像该数值码）。
 3. **程序化判定与防伪造**：客户端与适配器 MUST 仅依据 `bmcp_error.retry_disposition` 与 `bmcp_error.outcome_certainty` 分支（严禁启发式解析 `content[].text`）。传输层 HTTP `2xx` 或 MCP `isError: false` 仅证明线缆层信封送达，MUST NOT 伪造 Owner E `Accepted` 或 Owner G `Applied`（`I-18`）。
 
 ## 5. `C-DEC-003` 五态交接与重放安全对齐（`PG2-04`）
