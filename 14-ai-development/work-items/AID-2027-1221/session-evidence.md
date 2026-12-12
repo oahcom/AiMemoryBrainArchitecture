@@ -71,5 +71,5 @@ Captured verbatim in `14-ai-development/work-items/AID-2027-1221/prompt-v1.md` (
 
 1. Updated `scripts/ci/check_manifest_base_pointers.py` to pin the 23 verified historical squashed release base pointers and add fail-closed `release/YYYY-MM-DD` declared-branch ancestor fallback.
 2. Updated `.github/workflows/repository-hygiene.yml` to fetch `refs/heads/release/*` before running `check_manifest_base_pointers.py`.
-3. Added unit and end-to-end tests in `scripts/ci/test_check_manifest_base_pointers.py`.
+3. Added unit and end-to-end tests in `scripts/ci/test_check_manifest_base_pointers.py` and `scripts/ci/test_check_manifest_base_pointers_release_promotion.py`.
 4. Registered Work Item bundle `14-ai-development/work-items/AID-2027-1221/` (`manifest.yaml`, `prompt-v1.md`, `session-evidence.md`) and claimed `refs/heads/aid-claims/AID-2027-1221` for PR `#4052`.

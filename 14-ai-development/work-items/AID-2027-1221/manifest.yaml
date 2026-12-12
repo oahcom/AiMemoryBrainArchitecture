@@ -26,6 +26,7 @@ scope:
     - ".github/workflows/repository-hygiene.yml"
     - "scripts/ci/check_manifest_base_pointers.py"
     - "scripts/ci/test_check_manifest_base_pointers.py"
+    - "scripts/ci/test_check_manifest_base_pointers_release_promotion.py"
     - "14-ai-development/work-items/AID-2027-1221/manifest.yaml"
     - "14-ai-development/work-items/AID-2027-1221/prompt-v1.md"
     - "14-ai-development/work-items/AID-2027-1221/session-evidence.md"
@@ -33,7 +34,7 @@ scope:
     - "Modifying crates/** or scripts/ci/release_train*.py."
     - "Modifying 14-ai-development/work-items/INDEX.md."
   acceptance_criteria:
-    - "scripts/ci/test_check_manifest_base_pointers.py and scripts/ci/check_manifest_base_pointers.py pass."
+    - "scripts/ci/test_check_manifest_base_pointers.py, scripts/ci/test_check_manifest_base_pointers_release_promotion.py, and scripts/ci/check_manifest_base_pointers.py pass."
     - "Session Evidence, repository hygiene, manifest parse, PR body path claims, and work-item claim gates pass."
 
 evidence:
@@ -61,8 +62,10 @@ implementation:
     - ".github/workflows/repository-hygiene.yml"
     - "scripts/ci/check_manifest_base_pointers.py"
     - "scripts/ci/test_check_manifest_base_pointers.py"
+    - "scripts/ci/test_check_manifest_base_pointers_release_promotion.py"
   tests:
     - "python3 -m unittest scripts/ci/test_check_manifest_base_pointers.py"
+    - "python3 -m unittest scripts/ci/test_check_manifest_base_pointers_release_promotion.py"
     - "python3 -m scripts.governance.session_evidence.validate"
     - "python3 scripts/ci/check_repository_hygiene.py --base a7dc812d0652d9a92a816c543fd199899481d746 --head HEAD"
 
