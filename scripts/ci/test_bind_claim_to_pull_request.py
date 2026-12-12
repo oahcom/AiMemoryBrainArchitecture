@@ -22,6 +22,9 @@ class FakeApi:
         self.commits = {}
         self.counter = 0
         self.head_branch = "feat/aid-pr-binding"
+        self.base_branch = "main"
+        self.default_branch = "main"
+        self.pr_body = ""
         self.linked_issues = [12]
         self.issue_exists = True
         self.claim_pull_request_exists = False
@@ -52,10 +55,16 @@ class FakeApi:
             }
 
         repository_data = {
+            "defaultBranchRef": (
+                {"name": self.default_branch}
+                if self.default_branch is not None else None
+            ),
             "pullRequest": (
                 {
                     "number": variables["pr"],
                     "headRefName": self.head_branch,
+                    "baseRefName": self.base_branch,
+                    "body": self.pr_body,
                     "isCrossRepository": self.cross_repository,
                     "closingIssuesReferences": {
                         "nodes": [
@@ -565,6 +574,141 @@ class IdentityCheckTests(unittest.TestCase):
             ],
             [],
         )
+
+    def test_release_branch_accepts_canonical_pr_body_issue_refs(self):
+        for body in (
+            "Closes #1160",
+            "Fixes #1160",
+            "Resolves #1160",
+            "Refs #1160",
+            "Summary\n\nRefs: #99, #1160\n",
+        ):
+            with self.subTest(body=body):
+                self.api = FakeApi(claim_record(issue_number=1160))
+                self.api.base_branch = "release/2026-12-12"
+                self.api.default_branch = "main"
+                self.api.linked_issues = []
+                self.api.pr_body = body
+
+                result = self.bind(issue_number=1160)
+
+                self.assertEqual(result["result"], "PR_BOUND")
+                self.assertEqual(result["event"]["issue_number"], 1160)
+                self.assertEqual(result["event"]["related_pr"], 123)
+                self.assertIn(result["event_ref"], self.api.refs)
+
+    def test_release_branch_prefers_graphql_closing_issues_references(self):
+        self.api = FakeApi(claim_record(issue_number=1160))
+        self.api.base_branch = "release/2026-12-12"
+        self.api.default_branch = "main"
+        self.api.linked_issues = [1160]
+        self.api.pr_body = ""
+
+        result = self.bind(issue_number=1160)
+
+        self.assertEqual(result["result"], "PR_BOUND")
+        self.assertEqual(result["event"]["issue_number"], 1160)
+        self.assertIn(result["event_ref"], self.api.refs)
+
+    def test_release_branch_rejects_forged_code_and_html_comment_refs(self):
+        for body in (
+            "",
+            "Mentions #1160 without a linking keyword",
+            "`Closes #1160`",
+            "```markdown\nCloses #1160\n```",
+            "~~~\nFixes #1160\n~~~",
+            "    Closes #1160",
+            "> ```\n> Refs #1160\n> ```",
+            "<!-- Closes #1160 -->",
+            "<!--\nResolves #1160\n-->",
+        ):
+            with self.subTest(body=body):
+                self.api = FakeApi(claim_record(issue_number=1160))
+                self.api.base_branch = "release/2026-12-12"
+                self.api.default_branch = "main"
+                self.api.linked_issues = []
+                self.api.pr_body = body
+
+                self.assert_refused_without_writes(
+                    "ISSUE_NOT_LINKED_TO_PR",
+                    issue_number=1160,
+                )
+
+    def test_release_branch_rejects_cross_repo_issue_refs(self):
+        for body in (
+            "Closes other/repo#1160",
+            "Fixes other/repo#1160",
+            "Resolves other/repo#1160",
+            "Refs other/repo#1160",
+            "Closes #99, other/repo#1160",
+            "Closes https://github.com/other/repo/issues/1160",
+        ):
+            with self.subTest(body=body):
+                self.api = FakeApi(claim_record(issue_number=1160))
+                self.api.base_branch = "release/2026-12-12"
+                self.api.default_branch = "main"
+                self.api.linked_issues = []
+                self.api.pr_body = body
+
+                self.assert_refused_without_writes(
+                    "ISSUE_NOT_LINKED_TO_PR",
+                    issue_number=1160,
+                )
+
+    def test_release_branch_rejects_pr_number_masquerading_as_issue(self):
+        other_pr = 456
+        self.api = FakeApi(claim_record(issue_number=other_pr))
+        self.api.base_branch = "release/2026-12-12"
+        self.api.default_branch = "main"
+        self.api.linked_issues = []
+        self.api.issue_exists = False
+        self.api.claim_pull_request_exists = True
+        self.api.issue_not_found_error = True
+        self.api.pr_body = f"Closes #{other_pr}"
+
+        self.assert_refused_without_writes(
+            f"claim records pull request #{other_pr}",
+            issue_number=other_pr,
+        )
+
+    def test_release_branch_rejects_nonexistent_issue_number(self):
+        missing_issue = 9999
+        self.api = FakeApi(claim_record(issue_number=missing_issue))
+        self.api.base_branch = "release/2026-12-12"
+        self.api.default_branch = "main"
+        self.api.linked_issues = []
+        self.api.issue_exists = False
+        self.api.claim_pull_request_exists = False
+        self.api.issue_not_found_error = True
+        self.api.pr_body = f"Closes #{missing_issue}"
+
+        self.assert_refused_without_writes(
+            "neither an Issue nor a pull request",
+            issue_number=missing_issue,
+        )
+
+    def test_non_release_or_default_base_branch_keeps_strict_graphql_behavior(self):
+        for base_branch, default_branch in (
+            ("main", "main"),
+            ("feat/other-base", "main"),
+            ("develop", "main"),
+            ("release/", "main"),
+            ("release/2026-12-12", "release/2026-12-12"),
+            ("release/2026-12-12", None),
+        ):
+            with self.subTest(
+                base_branch=base_branch, default_branch=default_branch
+            ):
+                self.api = FakeApi(claim_record(issue_number=1160))
+                self.api.base_branch = base_branch
+                self.api.default_branch = default_branch
+                self.api.linked_issues = []
+                self.api.pr_body = "Closes #1160"
+
+                self.assert_refused_without_writes(
+                    "ISSUE_NOT_LINKED_TO_PR",
+                    issue_number=1160,
+                )
 
 
 if __name__ == "__main__":
