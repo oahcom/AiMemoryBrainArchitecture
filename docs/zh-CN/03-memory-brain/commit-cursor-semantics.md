@@ -55,7 +55,7 @@ document_metadata:
 - 文档 ID：D-CURSOR-001
 - 版本：1.0
 - 源分支：session-d-memory-brain-2026-11-16
-- 源文件版本：b8321d374ded43fb1aa37ee4be6cc705765d8082
+- 源文件版本：014e57fb45114c89b6247f925b519100fd03866b
 - 审查时源分支 HEAD：6b654d5cffaeb71b01f2b0750daa0abc14eb64b3
 - 源规范：[规范性原文](../../../03-memory-brain/commit-cursor-semantics.md)
 - 对应英文：[Canonical Commit and Cursor Semantics](../../en/03-memory-brain/commit-cursor-semantics.md)
@@ -75,7 +75,7 @@ D 按 tenant/shard 分区独立签发 CanonicalCommitCursor；身份包含 Autho
 | AggregateRevision | (aggregate_type, aggregate_id, revision_sequence) | D | 单个 Aggregate 的不可变修订 | 不同 Aggregate 之间的全局顺序 |
 | LifecycleEventCursor | (memory_id, lifecycle_event_sequence, event_id) | D | 单个 Memory 的追加式 Lifecycle Event | 不带 Commit Cursor 时的 Aggregate Revision 或跨 Aggregate 顺序 |
 | IndexWatermark | (index_id, partition_id, applied_through: CanonicalCommitCursor, coverage_version, schema_version) | F | 某个 Index Partition 已核算的连续 Canonical Commit 前缀 | 所有目标均已删除/抑制，或 Forget 已完成 |
-| ForgetFenceCursor | (forget_operation_id, fence_generation, target_set_digest) | D | 针对精确目标集合/血缘的单调抑制 Fence | Commit 位置、Index 进度、G ContextVersion 或 I Policy Epoch |
+| ForgetFenceCursor | (fence_scope_key, forget_operation_id, fence_generation, target_set_digest) | D | 针对精确目标集合/血缘的单调抑制 Fence | Commit 位置、Index 进度、G ContextVersion 或 I Policy Epoch |
 | ContextVersion | G 拥有的不可变 Version 引用/序列 | G | 期望的受管 Context 状态 | Canonical Memory Revision 或 Adapter 应用 |
 | DeliveryId / AdapterEpoch / InferenceRequestId | H/C 拥有的标识符 | H/C | Delivery 和最终推理边界关联 | Canonical Commit 顺序 |
 
@@ -195,7 +195,7 @@ MemoryVersion 标识单条 Memory 的不可变内容快照及其 Parent/内容�
    - `snapshot_id`：全局唯一、不可变的快照标识符；
    - `issuer_authority`：`(authority_identity, epoch_or_incarnation)`，标识签发该证明的 Owner D 快照权威；
    - `participant_cursors`：所有参与 `(tenant_id, shard_id)` 到其精确 `CanonicalCommitCursor` 的完整非空映射；
-   - `fence_and_epoch_watermarks`：切面建立时刻各参与分区的 `ForgetFenceCursor`（`forget_operation_id`、`fence_generation`、`target_set_digest`）与所属 `PermissionEpoch`；
+   - `fence_and_epoch_watermarks`：切面建立时刻各参与分区的 `ForgetFenceCursor`（`fence_scope_key`、`forget_operation_id`、`fence_generation`、`target_set_digest`）与所属 `PermissionEpoch`；
    - `cut_window`：`request_received_at`、`cut_established_at` 与 `expires_at`（`<= cut_established_at + max_read_snapshot_ttl`，其中 `max_read_snapshot_ttl = 30s`），证明同时满足 `max_snapshot_assembly_wait` 与读快照 TTL；
    - `proof_attestation`：绑定上述全部字段的可验证 Owner D 完整性摘要/签名，使消费者在任何篡改、缺失或参与方不匹配时可立即 fail-closed。
 3. **装配窗口内 Fence 或 Epoch 推进即作废硬规则：** 在 `max_snapshot_assembly_wait` 装配窗口内的任意时刻（从请求接收到切面建立/签发之间），只要**任一**参与分区的 `ForgetFenceCursor`（出现新的或更高的 `fence_generation`）或其所属 `PermissionEpoch` 发生推进，当前 `snapshot_id` MUST **立即作废并 fail-closed**。Owner D MUST NOT 签发该证明，MUST NOT 返回局部视图或推进前的旧切面，且 MUST 以 `EPOCH_FENCED`（针对 `PermissionEpoch` 或权威纪元推进）或 `SNAPSHOT_EXPIRED`（针对 `ForgetFenceCursor` 推进）拒绝请求，强制调用方基于更新后的 Fence/Epoch 状态重新发起快照组装。
