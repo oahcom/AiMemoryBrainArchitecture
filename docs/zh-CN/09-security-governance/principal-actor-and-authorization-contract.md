@@ -283,7 +283,7 @@ PolicyDecision {
 
 响应不得转移到其他资源、目的、Scope 或接收方使用。
 
-决策缓存必须使用全部绑定维度，且过期时间不得晚于决策、凭证、委派或策略本身的有效期。
+`CANDIDATE (Phase 2)`（依据 `09-security-governance/phase1-stateless-authorization-ruling-and-adr.md` 与 Issue `#3229`，Phase 1 严禁启用）：决策缓存必须使用全部绑定维度，且过期时间不得晚于决策、凭证、委派或策略本身的有效期。
 
 ### 5.1 决策评估顺序
 
@@ -307,7 +307,7 @@ PolicyDecision {
 - 委派链不可用、过期、已撤销或超过深度限制：DENY。
 - 无法确认资源所有权或当前生命周期：DENY，或返回不泄露信息的 unavailable 结果。
 - 无法独立确认 Evidence/Provenance 目标授权：不得解引用。
-- 先前的 ALLOW 不是永久能力。租约必须短期有效并且可以撤销。
+- 先前的 ALLOW 不是永久能力。Phase 1 严禁跨请求复用或启用租约（`CANDIDATE (Phase 2)`，见 `09-security-governance/phase1-stateless-authorization-ruling-and-adr.md`）；Phase 2+ 租约必须短期有效并且可以撤销。
 - 非敏感公开元数据可以采用单独声明的可用性政策，但不得削弱受保护内容检查。
 
 ## 6. PermissionEpoch 与线性化

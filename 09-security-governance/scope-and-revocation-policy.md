@@ -151,9 +151,11 @@ Each policy domain publishes an ordered epoch/invalidation stream. Consumers sto
 **Domain-isolated degradation and recovery.** Resynchronization state, retry budget, degradation and recovery MUST be keyed independently by `(policy_domain, issuer)`. Expiry of one domain's deadline MUST NOT open a global circuit breaker, invalidate healthy domains, or block operations whose required policy domains remain fresh. An operation that requires multiple domains MUST be rejected if any one of its required domains is degraded; unrelated operations confined to healthy domains MAY continue. A degraded domain returns to healthy only after its own authoritative response confirms a fresh epoch and a complete contiguous event view through the authoritative high-water mark, with the affected fence state reconciled. Recovery MUST NOT be inferred from another domain's epoch, reconnect signal, cache TTL or global health flag.
 
 A stale cache entry cannot be used just because its TTL has not expired. TTL is a maximum lifetime, not revocation proof.
-### 4.2 Leases
+### 4.2 Leases (`CANDIDATE (Phase 2)` — Prohibited in Phase 1)
 
-A decision lease is bound to principal, actor, action, resource class/ID, ownership/applicability scopes, audience, purpose, policy version, PermissionEpoch and expiry. Leases are short-lived and non-transferable. High-risk operations require online check at commit/disclosure. Offline mode may serve only explicitly classified non-sensitive data under an approved bounded-staleness policy; it cannot claim current authorization for protected Memory or confirm Forget completion.
+> **Phase 1 Ruling (`#3229`):** Decision leases, cross-request decision caching, and offline bounded-staleness mode are `CANDIDATE (Phase 2)` and **prohibited in Phase 1** per `09-security-governance/phase1-stateless-authorization-ruling-and-adr.md` and §14 (`Phase 1 Stateless Authorization Gate (DECIDED)`).
+
+In Phase 2+ (`CANDIDATE (Phase 2)`), a decision lease is bound to principal, actor, action, resource class/ID, ownership/applicability scopes, audience, purpose, policy version, PermissionEpoch and expiry. Leases are short-lived and non-transferable. High-risk operations require online check at commit/disclosure. Offline mode may serve only explicitly classified non-sensitive data under an approved bounded-staleness policy; it cannot claim current authorization for protected Memory or confirm Forget completion.
 
 ### 4.3 Reinstatement after revocation
 

@@ -121,7 +121,7 @@ Errors are deny outcomes, not retry-as-allow signals. A retry is a new request a
 
 ## 6. Cross-document alignment and prerequisite wiring
 
-This PR is intentionally additive-only and has zero file overlap with open PR #3054 (which modifies `09-security-governance/principal-actor-and-authorization-contract.md`, `09-security-governance/scope-and-revocation-policy.md`, and `09-security-governance/README.md` plus mirrors). PR #3237 is already merged on `release/2026-12-10`. After PR #3054 merges, the following minimum synchronization edits are required in a separate authorized follow-up PR; this PR does not modify any existing file.
+Historical PR `#3054` closed unmerged and PR `#3237` is already merged on `release/2026-12-13`. The required synchronization edits across `09-security-governance/scope-and-revocation-policy.md`, `09-security-governance/principal-actor-and-authorization-contract.md`, and `09-security-governance/README.md` (and their `docs/en/` and `docs/zh-CN/` mirrors) are now applied and machine-verified by `scripts/ci/test_phase1_stateless_auth_conflict_matrix.py`:
 
 | Prerequisite | Exact post-merge anchor | Minimum follow-up wiring |
 |---|---|---|

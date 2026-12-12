@@ -152,9 +152,11 @@ ScopeRef 必须解析为权威、带版本的注册表条目，包含：
 **按策略域隔离降级与恢复。** 重新同步状态、重试预算、降级和恢复必须按 `(policy_domain, issuer)` 独立分区。单一域截止期限届满不得触发全局断路器、使健康域失效，或阻止所需策略域仍然新鲜的操作。若某操作依赖多个域，只要其中任一必需域处于降级状态，该操作就必须被拒绝；仅依赖健康域的无关操作可以继续。只有在该域自身的权威响应确认 Epoch 新鲜、事件视图截至权威高水位完整连续且受影响 Fence 状态已完成协调后，该域才可恢复健康。不得根据其他域的 Epoch、重连信号、缓存 TTL 或全局健康标志推断恢复。
 
 不得仅因缓存 TTL 尚未过期就使用陈旧缓存条目。TTL 是最长生命周期，不是撤销证明。
-### 4.2 租约
+### 4.2 租约（`CANDIDATE (Phase 2)` —— Phase 1 禁止）
 
-决策租约绑定 Principal、Actor、操作、资源类别/ID、所有权/适用性 Scopes、受众、用途、策略版本、PermissionEpoch 与到期时间。租约必须短期且不可转让。高风险操作必须在提交/披露时在线检查。离线模式仅可在经批准的有界陈旧策略下服务明确分类的非敏感数据；不得声称受保护 Memory 当前已获授权，也不得确认 Forget 已完成。
+> **Phase 1 裁决（`#3229`）：** 依据 `09-security-governance/phase1-stateless-authorization-ruling-and-adr.md` 与第 14 节（`Phase 1 Stateless Authorization Gate (DECIDED)`），决策租约、跨请求授权缓存与离线有界陈旧模式统一降格为 `CANDIDATE (Phase 2)`，**Phase 1 严禁启用**。
+
+在 Phase 2+（`CANDIDATE (Phase 2)`）中，决策租约绑定 Principal、Actor、操作、资源类别/ID、所有权/适用性 Scopes、受众、用途、策略版本、PermissionEpoch 与到期时间。租约必须短期且不可转让。高风险操作必须在提交/披露时在线检查。离线模式仅可在经批准的有界陈旧策略下服务明确分类的非敏感数据；不得声称受保护 Memory 当前已获授权，也不得确认 Forget 已完成。
 
 ### 4.3 撤销后的重新授权/恢复
 
@@ -463,9 +465,11 @@ Each policy domain publishes an ordered epoch/invalidation stream. Consumers sto
 **Domain-isolated degradation and recovery.** Resynchronization state, retry budget, degradation and recovery MUST be keyed independently by `(policy_domain, issuer)`. Expiry of one domain's deadline MUST NOT open a global circuit breaker, invalidate healthy domains, or block operations whose required policy domains remain fresh. An operation that requires multiple domains MUST be rejected if any one of its required domains is degraded; unrelated operations confined to healthy domains MAY continue. A degraded domain returns to healthy only after its own authoritative response confirms a fresh epoch and a complete contiguous event view through the authoritative high-water mark, with the affected fence state reconciled. Recovery MUST NOT be inferred from another domain's epoch, reconnect signal, cache TTL or global health flag.
 
 A stale cache entry cannot be used just because its TTL has not expired. TTL is a maximum lifetime, not revocation proof.
-### 4.2 Leases
+### 4.2 Leases (`CANDIDATE (Phase 2)` — Prohibited in Phase 1)
 
-A decision lease is bound to principal, actor, action, resource class/ID, ownership/applicability scopes, audience, purpose, policy version, PermissionEpoch and expiry. Leases are short-lived and non-transferable. High-risk operations require online check at commit/disclosure. Offline mode may serve only explicitly classified non-sensitive data under an approved bounded-staleness policy; it cannot claim current authorization for protected Memory or confirm Forget completion.
+> **Phase 1 Ruling (`#3229`):** Decision leases, cross-request decision caching, and offline bounded-staleness mode are `CANDIDATE (Phase 2)` and **prohibited in Phase 1** per `09-security-governance/phase1-stateless-authorization-ruling-and-adr.md` and §14 (`Phase 1 Stateless Authorization Gate (DECIDED)`).
+
+In Phase 2+ (`CANDIDATE (Phase 2)`), a decision lease is bound to principal, actor, action, resource class/ID, ownership/applicability scopes, audience, purpose, policy version, PermissionEpoch and expiry. Leases are short-lived and non-transferable. High-risk operations require online check at commit/disclosure. Offline mode may serve only explicitly classified non-sensitive data under an approved bounded-staleness policy; it cannot claim current authorization for protected Memory or confirm Forget completion.
 
 ### 4.3 Reinstatement after revocation
 

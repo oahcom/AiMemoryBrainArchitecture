@@ -121,7 +121,7 @@ Phase 1 MUST NOT 跨请求静默缓存授权结果。Phase 1 MUST NOT 将 `POLIC
 
 ## 6. 跨文档对齐与前置依赖接线
 
-本 PR 刻意采用纯增量交付，与在途开放 PR #3054（修改 `09-security-governance/principal-actor-and-authorization-contract.md`、`09-security-governance/scope-and-revocation-policy.md`、`09-security-governance/README.md` 及其镜像）保持零文件重叠。PR #3237 已合入 `release/2026-12-10`。待 PR #3054 合入后，须在另一个获授权的后续 PR 中执行下列最小同步；本 PR 不修改任何既有文件。
+历史 PR `#3054` 已未合入关闭，PR `#3237` 已合入 `release/2026-12-13`。针对 `09-security-governance/scope-and-revocation-policy.md`、`09-security-governance/principal-actor-and-authorization-contract.md` 与 `09-security-governance/README.md`（含 `docs/en/` 与 `docs/zh-CN/` 镜像）的同步对齐修改现已完成，并由 `scripts/ci/test_phase1_stateless_auth_conflict_matrix.py` 机检验证。
 
 | 前置项 | 合并后的精确锚点 | 最小后续接线 |
 |---|---|---|

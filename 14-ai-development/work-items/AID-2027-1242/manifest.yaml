@@ -1,0 +1,116 @@
+work_item_id: AID-2027-1242
+title: "Close Issue #3229 Phase 1 stateless per-request authorization cross-document conflict elimination"
+class: DOC/ARCHITECTURE
+risk: R1
+risk_rationale: >-
+  Pure-architecture documentation and CI conflict-matrix validation closure for Issue #3229 targeting release/2026-12-13. Tags §4.2 Leases and §4 Decision cache entries as CANDIDATE (Phase 2) across root/en/zh-CN mirrors, updates 09-security-governance README and ruling §6 sync note, and adds scripts/ci/test_phase1_stateless_auth_conflict_matrix.py. Zero changes to crates/**, benchmarks/**, *.rs, or Cargo.*.
+status: IN_PROGRESS
+id_status: UNCLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: >-
+  Pure-architecture closure and AID-2027-1242 session evidence registration for Issue #3229 targeting release/2026-12-13.
+date: "2026-12-13"
+repository: oahcom/AiMemoryBrainArchitecture
+pull_request: null
+base_branch: release/2026-12-13
+base_commit_sha: "858b0ca823d97bb715ff71c214cf31b658b41359"
+
+scope:
+  objective: >-
+    Complete Issue #3229 pure-architecture conflict elimination on release/2026-12-13 by aligning 09-security-governance/scope-and-revocation-policy.md, principal-actor-and-authorization-contract.md, README.md, and phase1-stateless-authorization-ruling-and-adr.md across bilingual mirrors, backed by scripts/ci/test_phase1_stateless_auth_conflict_matrix.py.
+  in_scope:
+    - "09-security-governance/scope-and-revocation-policy.md"
+    - "09-security-governance/principal-actor-and-authorization-contract.md"
+    - "09-security-governance/phase1-stateless-authorization-ruling-and-adr.md"
+    - "09-security-governance/README.md"
+    - "docs/en/09-security-governance/scope-and-revocation-policy.md"
+    - "docs/en/09-security-governance/principal-actor-and-authorization-contract.md"
+    - "docs/en/09-security-governance/phase1-stateless-authorization-ruling-and-adr.md"
+    - "docs/en/09-security-governance/README.md"
+    - "docs/zh-CN/09-security-governance/scope-and-revocation-policy.md"
+    - "docs/zh-CN/09-security-governance/principal-actor-and-authorization-contract.md"
+    - "docs/zh-CN/09-security-governance/phase1-stateless-authorization-ruling-and-adr.md"
+    - "docs/zh-CN/09-security-governance/README.md"
+    - "scripts/ci/test_phase1_stateless_auth_conflict_matrix.py"
+    - "14-ai-development/work-items/AID-2027-1242/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-1242/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-1242/session-evidence.md"
+  out_of_scope:
+    - "Modifying crates/**, benchmarks/**, *.rs, or Cargo.*."
+  acceptance_criteria:
+    - "scripts/ci/test_phase1_stateless_auth_conflict_matrix.py passes."
+    - "check_document_management.py, check_bilingual_docs.py, test_pure_arch_guard.py, check_repository_hygiene.py, and session_evidence.validate pass."
+  implementation: NOT_APPLICABLE
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2027-1242/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-1242/prompt-v1.md"
+    relationship: reference
+    blob_sha: "791f78feb8e8cbb2694b949f1e2325aaccb8b5c2"
+  - path: "14-ai-development/work-items/AID-2027-1242/session-evidence.md"
+    relationship: evidence
+  - path: "09-security-governance/phase1-stateless-authorization-ruling-and-adr.md"
+    relationship: target
+  - path: "scripts/ci/test_phase1_stateless_auth_conflict_matrix.py"
+    relationship: code
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    Tagged Phase 2 lease/cache sections as CANDIDATE (Phase 2) in scope-and-revocation-policy.md and principal-actor-and-authorization-contract.md, updated README.md and phase1-stateless-authorization-ruling-and-adr.md §6 sync note across root/en/zh-CN mirrors, and added scripts/ci/test_phase1_stateless_auth_conflict_matrix.py.
+  files_changed:
+    - "09-security-governance/scope-and-revocation-policy.md"
+    - "09-security-governance/principal-actor-and-authorization-contract.md"
+    - "09-security-governance/phase1-stateless-authorization-ruling-and-adr.md"
+    - "09-security-governance/README.md"
+    - "docs/en/09-security-governance/scope-and-revocation-policy.md"
+    - "docs/en/09-security-governance/principal-actor-and-authorization-contract.md"
+    - "docs/en/09-security-governance/phase1-stateless-authorization-ruling-and-adr.md"
+    - "docs/en/09-security-governance/README.md"
+    - "docs/zh-CN/09-security-governance/scope-and-revocation-policy.md"
+    - "docs/zh-CN/09-security-governance/principal-actor-and-authorization-contract.md"
+    - "docs/zh-CN/09-security-governance/phase1-stateless-authorization-ruling-and-adr.md"
+    - "docs/zh-CN/09-security-governance/README.md"
+    - "scripts/ci/test_phase1_stateless_auth_conflict_matrix.py"
+  tests:
+    - "python3 scripts/ci/test_phase1_stateless_auth_conflict_matrix.py"
+    - "python3 scripts/check_document_management.py --require-changed origin/release/2026-12-13"
+    - "python3 -m scripts.governance.session_evidence.validate"
+
+session_evidence:
+  - role: "Pure-architecture closure and AID-2027-1242 session provenance for Issue #3229."
+    issue_refs:
+      - "#3229"
+    implementing_ai_session: NOT_EXPOSED_BY_PLATFORM
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-1242/prompt-v1.md"
+    executed_prompt_sha256: "8147c906d6ebd1223009a2c5ff5c5aebf1d2102d2ca04d748db95f8ba550a1ea"
+    executed_prompt_bytes: 2211
+    prompt_file_blob_sha: "791f78feb8e8cbb2694b949f1e2325aaccb8b5c2"
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-1242/session-evidence.md"
+
+prompt_file: "14-ai-development/work-items/AID-2027-1242/prompt-v1.md"
+prompt_sha256: "8147c906d6ebd1223009a2c5ff5c5aebf1d2102d2ca04d748db95f8ba550a1ea"
+prompt_bytes: 2211
+prompt_file_blob_sha: "791f78feb8e8cbb2694b949f1e2325aaccb8b5c2"
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_EXPOSED_BY_PLATFORM
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-1242/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-1242/prompt-v1.md"
+  blocker_reason: "Remote CI completion and Owner acceptance remain pending."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
