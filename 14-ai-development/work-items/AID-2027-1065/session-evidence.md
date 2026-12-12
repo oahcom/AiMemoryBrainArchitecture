@@ -68,9 +68,9 @@ The exact Track CJ56 task prompt is archived verbatim in `14-ai-development/work
 ## AI-visible output
 
 - Updated branch `docs/issue-1159-relation-revision-identity` merged cleanly with `origin/release/2026-12-12` (`d3e905a7ae05f081f820192fbeb14b87ca3b11b0`), delivering the standalone `RelationRevision` contract and remediating adversarial review P1-01 (`MemoryVersion.relation_refs` -> `RelationRevisionRef` binding across `relationships-and-provenance.md`, `core-entities.md`, and `domain-model-overview.md`) and P1-02 (endpoint merge/split multi-successor lineage alignment with the single-`RelationRef` linear revision chain) across all 12 bilingual domain-model files:
-- `02-domain-model/relation-revision-identity-and-historical-reference-contract.md` (`blob_sha`: `9235fc5cf4dce8af0a1c01ad2262dd03a2a4bac4`)
-- `docs/en/02-domain-model/relation-revision-identity-and-historical-reference-contract.md` (`blob_sha`: `fa8ba5f29d3b44b74caedf4a9ee5f52aa695d4a2`)
-- `docs/zh-CN/02-domain-model/relation-revision-identity-and-historical-reference-contract.md` (`blob_sha`: `d1a92d8e993a75b9d7cb8a7875a1fe7d7bad3098`)
+- `02-domain-model/relation-revision-identity-and-historical-reference-contract.md` (`blob_sha`: `d02eed032a1c300cabb2f9e10b0f8df6766f4942`)
+- `docs/en/02-domain-model/relation-revision-identity-and-historical-reference-contract.md` (`blob_sha`: `44a881bec0d02e6c54fc62363a3dc6a34b85ca90`)
+- `docs/zh-CN/02-domain-model/relation-revision-identity-and-historical-reference-contract.md` (`blob_sha`: `1a5438d949e5f43e3f4df3760accae56b83e2112`)
 - `02-domain-model/relationships-and-provenance.md` (`blob_sha`: `9cf5694352777e0d3c368024713f4bf1a6e8de07`)
 - `docs/en/02-domain-model/relationships-and-provenance.md` (`blob_sha`: `f7210064b2a56b9dcadc55778af05fe1855c2438`)
 - `docs/zh-CN/02-domain-model/relationships-and-provenance.md` (`blob_sha`: `b00f3e8478bc1ce1ca4d8f2ba711a14807694e6c`)
