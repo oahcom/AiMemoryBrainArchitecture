@@ -402,6 +402,15 @@ def load_existing_a_claim(args) -> dict:
     return {"claim_commit": claim_commit}
 
 
+def parse_remote_repository(url: str) -> str | None:
+    """Extract owner/repo from a hosted git remote URL (excludes local paths)."""
+    match = re.match(
+        r"^(?:(?:https?|ssh|git)://[^/]+/|[^/:@]+@[^/:]+:)([^/:]+/[^/]+?)(?:\.git)?/?$",
+        url.strip(),
+    )
+    return match.group(1) if match else None
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--id", required=True)
@@ -453,6 +462,15 @@ def main(argv: list[str] | None = None) -> int:
         ) or "manual"
 
     if args.repair_projection:
+        origin_probe = git("remote", "get-url", "origin")
+        origin_url = origin_probe.stdout.decode().strip() if origin_probe.returncode == 0 else ""
+        origin_repo = parse_remote_repository(origin_url) if origin_url else None
+        if origin_repo is not None and args.repository != origin_repo:
+            print(
+                f"CLAIM CONFIGURATION: --repository {args.repository!r} does not "
+                f"match origin {origin_repo!r}"
+            )
+            return 4
         try:
             report = load_existing_a_claim(args)
         except Conflict as exc:

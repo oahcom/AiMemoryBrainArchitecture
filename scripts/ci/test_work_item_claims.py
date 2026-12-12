@@ -956,6 +956,34 @@ class RepairProjectionTests(unittest.TestCase):
         self.assertIn("OUTCOME: PENDING", result.stdout)
         self.assertNotIn("OUTCOME: CONFLICT", result.stdout)
 
+    def test_repair_projection_mismatched_repository_fails_closed(self):
+        """Explicit --repository that mismatches origin remote identity fails closed (exit 4)."""
+        cases = (
+            "https://github.com/oahcom/AiMemoryBrainArchitecture.git",
+            "git@github.com:oahcom/AiMemoryBrainArchitecture.git",
+        )
+        for remote_url in cases:
+            with self.subTest(remote_url=remote_url):
+                self.setup_remote(ledger_rows=[], pr=42)
+                ledger_before = self.remote_ref_sha(f"refs/heads/{REF}")
+                git(self.clone, "remote", "set-url", "origin", remote_url)
+                result = run(
+                    self.clone,
+                    CLAIM,
+                    "--id",
+                    AID,
+                    "--repository",
+                    "oahcom/OtherRepo",
+                    "--repair-projection",
+                    env=dict(os.environ, AID_CLAIM_TOOL=str(self.fake), FAKE_A_MARKER=str(self.marker)),
+                )
+                self.assertEqual(result.returncode, 4, result.stdout + result.stderr)
+                self.assertIn("CLAIM CONFIGURATION", result.stdout)
+                self.assertNotIn("OUTCOME: SUCCESS", result.stdout)
+                self.assertEqual(self.remote_ref_sha(f"refs/heads/{REF}"), ledger_before)
+                self.assertEqual(self.remote_ledger_rows(), [])
+                self.assertFalse(self.marker.exists())
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
