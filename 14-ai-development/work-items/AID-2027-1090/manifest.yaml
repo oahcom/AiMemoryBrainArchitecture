@@ -35,7 +35,7 @@ evidence:
 documentation:
   - path: "02-domain-model/memory-source-provenance-contract.md"
     relationship: design
-    blob_sha: "156c74d9ab35f6d60c0c78c32061077c43cf60e5"
+    blob_sha: "21ae057beb90912648a71a0e8355b5ab49304b46"
   - path: "docs/en/02-domain-model/memory-source-provenance-contract.md"
     relationship: design
   - path: "docs/zh-CN/02-domain-model/memory-source-provenance-contract.md"
@@ -79,7 +79,7 @@ review:
   evidence_refs:
     - "14-ai-development/work-items/AID-2027-1090/session-evidence.md"
     - "14-ai-development/work-items/AID-2027-1090/prompt-v1.md"
-  blocker_reason: "Remote CI completion and Owner acceptance remain pending."
+  blocker_reason: "Owner acceptance remains pending."
   exception_ref: null
   reviewed_base_sha: null
   reviewed_head_sha: null

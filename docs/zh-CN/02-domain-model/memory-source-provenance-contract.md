@@ -38,7 +38,7 @@ document_metadata:
     zh-CN: null
 ---
 - 源规范：[`02-domain-model/memory-source-provenance-contract.md`](../../../02-domain-model/memory-source-provenance-contract.md)
-- 源版本：156c74d9ab35f6d60c0c78c32061077c43cf60e5
+- 源版本：21ae057beb90912648a71a0e8355b5ab49304b46
 
 # MemorySource 与 Provenance 源边规范权威契约（`#1168`）
 
@@ -59,7 +59,7 @@ document_metadata:
 | 血缘身份（`provenance_id`、`target_ref`、`derivation_kind`、`method_version`、`derived_at`、`input_digests`、`parent_provenance_refs`） | `Provenance` | 通过 `MemorySource.provenance_edge_ref` 引用 | 以 `Provenance` 为权威；任何漂移副本必须 fail-closed 拒绝 |
 | 边身份与复述字段（精确版本化 `source_ref`、`target_ref`、`role` / `source_role`、`edge_order`） | `Provenance.source_edges[edge_index]` | `MemorySource` 仅复述 `role`、`source_ref` 与 `memory_source_id` | 以 `Provenance.source_edges` 为准；不一致时以 `MEMORY_SOURCE_PROVENANCE_DIVERGENCE` 拒绝读写 |
 | 边定位、时间与摘要（`locator_spans[]`、`locator_uri`、`time` / `created_at`、`digest`） | `Provenance.source_edges[edge_index]` | 不归 `MemorySource` 持有（`MemorySource` 仅复述 `role`、`source_ref`、`memory_source_id`） | 由 `Provenance.source_edges` 权威携带；任何偏离投影必须 fail-closed 拒绝 |
-| 边可见性与可用性（`Scope` / `scope_refs`、`availability` / `availability_state`） | `Provenance.source_edges[edge_index]`（受 `Provenance` 目标/源 `Scope` 与 `ForgetOperation` 状态约束） | 不归 `MemorySource` 独立持有；遍历、独立性、授权、回放与 Forget 统一读取 `Provenance.source_edges` | 以 `Provenance.source_edges` 为权威；未授权读取 fail-closed，Forget 状态从 `Provenance.source_edges` 原子级联 |
+| 边可见性与可用性（`Scope` / `scope_refs`、`availability` / `availability_state`） | `Provenance.source_edges[edge_index]`（受 `Provenance` 目标/源 `Scope` 与 `ForgetOperation` 状态约束） | 不归 `MemorySource` 独立持有；遍历、独立性、授权、回放与 Forget 统一读取 `Provenance.source_edges` | 以 `Provenance.source_edges` 为授权与 Forget 输入的权威边集；授权执行归属 Owner I，原子 Forget/提交语义仍为 `PENDING CROSS-OWNER DECISION`（Owner D，见 `phase-2-domain-extension.md`） |
 
 ## 3. 规范不变量（`MSP-01` .. `MSP-06`）
 
@@ -69,8 +69,8 @@ document_metadata:
 - **`MSP-04`（不可变性与纠偏血缘）**：提交后 `Provenance` 与 `MemorySource` 均禁止原地修改。归因纠偏必须创建新 `Provenance` 修订（指向原 `parent_provenance_refs`）及对应的新绑定 `MemorySource`；历史回放精确解析当时的 `(Provenance, MemorySource)` 修订对。
 - **`MSP-05`（重复信源独立性）**：认知独立性与回音室反膨胀评估必须基于规范 `Provenance` 祖先 DAG 根节点（`source_ref` + `parent_provenance_refs`）去重，严禁按 `MemorySource` 原始行数计数。
 - **`MSP-06`（授权与全局 Forget 闭包）**：
-  - **授权**：遍历、独立性、授权与历史回放必须统一读取 `Provenance.source_edges` 作为权威边集，并校验调用方 `Scope` 对边 `Scope` 及底层 `Provenance` 目标/源 Scope 的授权；未授权条目 fail-closed 隐藏且不得泄露存在性。
-  - **Forget 闭包**：全局遗忘（`ForgetOperation`）以 `Provenance.source_edges` 为权威依赖图遍历，并在同一 `fence_generation` 内将权威边可用性（`availability_state = forgotten` 或墓碑/擦除态）及所有绑定 `MemorySource` 投影原子流转。
+  - **授权**：遍历、独立性、授权与历史回放必须统一读取 `Provenance.source_edges` 作为权威边集；调用方 `Scope` 授权执行与存在性隐藏规则归属 Owner I 安全与治理契约管辖，本契约不单方面裁决（对齐 `02-domain-model/phase-2-domain-extension.md`）。
+  - **Forget 闭包**：全局遗忘（`ForgetOperation`）必须以 `Provenance.source_edges` 为权威依赖边集进行登记与遍历；权威边可用性流转与绑定 `MemorySource` 投影更新是否在同一 `fence_generation` 内原子提交，仍属于 Owner D 的 `PENDING CROSS-OWNER DECISION`（见 `02-domain-model/phase-2-domain-extension.md`），不得在本契约中视为单方面冻结的运行时保证。
 
 ## 4. 验证与一致性门禁（`GATE-MSP-01` .. `GATE-MSP-04`）
 
@@ -79,4 +79,4 @@ document_metadata:
 | `GATE-MSP-01` | 尝试持久化缺少或越界 `provenance_edge_ref` 的 `MemorySource` | 返回 `ORPHAN_MEMORY_SOURCE_REJECTED` 拒绝 |
 | `GATE-MSP-02` | 尝试持久化或读取 `source_ref`、`source_role` 或归属 `target_ref` 与 `Provenance.source_edges[edge_index]` / `Provenance.target_ref` 不一致的 `MemorySource` | 返回 `MEMORY_SOURCE_PROVENANCE_DIVERGENCE` 拒绝，且 `Provenance` 不变 |
 | `GATE-MSP-03` | 多条 `MemorySource` 或多区间 locator 指向同一 `Provenance` 祖先根 | 独立性评分仅计 1 个规范信源根；同边重复 `MemorySource` 被拒绝 |
-| `GATE-MSP-04` | 在 `fence_generation = G` 内对底层信源执行 `ForgetOperation` | `Provenance` 遍历在围栏 `G` 完成前将所有绑定 `MemorySource` 原子标记为 `forgotten` |
+| `GATE-MSP-04` | 对底层信源执行 `ForgetOperation` 依赖登记与遍历 | 遍历严格通过 `Provenance.source_edges` 解析全部绑定 `MemorySource` 目标（同 `fence_generation` 原子提交语义留待 Owner D 跨 Owner 验收） |
