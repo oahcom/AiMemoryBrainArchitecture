@@ -75,7 +75,7 @@ document_metadata:
 ## 4. Falsifiable Acceptance Gates (`GATE-CM17-03-01`..`06`)
 
 - `GATE-CM17-03-01`: Lattice operations satisfy associativity, commutativity, idempotence, and narrowing-only (`⊓`); implicit widening (`⊔`) fails closed.
-- `GATE-CM17-03-02`: All 7 fail-closed error codes (including `UNVERSIONED_ENVIRONMENT_SCOPE` on missing/empty/unversioned `environment_version` and Phase 1 `|owner_ids| > 1` rejection) trigger deterministically on cyclic ancestry, missing or unversioned environment, or incompatible parent scopes.
+- `GATE-CM17-03-02`: All 7 fail-closed error codes trigger deterministically: `UNRESOLVED_SCOPE` on unknown/missing `scope_id` or unresolved ownership; `INCOMPATIBLE_PARENT` on incompatible parent scope; `CYCLE_IN_SCOPE_ANCESTRY` on cyclic ancestry; `MISSING_ENVIRONMENT_SCOPE` on missing environment scope; `UNVERSIONED_ENVIRONMENT_SCOPE` on missing/empty/unversioned `environment_version`; `FORBIDDEN_CROSS_SCOPE_REFERENCE` on forbidden cross-scope reference (including Phase 1 `|owner_ids| > 1` or zero/multiple ownership-designated scopes); and `INVALID_SCOPE_STATUS` on invalid or non-`ACTIVE` `lifecycle_status` (`QUARANTINED`, `REVOKED`, `TOMBSTONED`, or unrecognized).
 - `GATE-CM17-03-03`: Single co-owner revocation or `I-20` ForgetFence transitions shared scope + descendants to `SHARED_SCOPE_QUARANTINED` with zero bypass.
 - `GATE-CM17-03-04`: `CrossScopeReferenceAllowlistEdge` rejects transitive hops (`A->B->C`) and cross-environment (`prod <-> staging/dev/sandbox`) references.
 - `GATE-CM17-03-05`: `OwnerIAuthzHandoffEnvelope` preserves strict `ScopeRef ≠ Grant` separation and delegates policy/Deny-ceiling enforcement to Owner I (`I-13`).

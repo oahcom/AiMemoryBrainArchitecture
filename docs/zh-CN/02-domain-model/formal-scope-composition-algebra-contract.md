@@ -50,7 +50,7 @@ document_metadata:
 # 形式化 Scope 组合半格代数与共享作用域 `I-20` 隔离契约（`CM17-03`）
 
 - 源规范：[根级完整规范文档](../../../02-domain-model/formal-scope-composition-algebra-contract.md)
-- 源文件版本：030be63ee299dbea9415b2a4b70ccdfb9bd65807
+- 源文件版本：f66e87ae955207888a0a687208e127946ff2e31a
 - 英文对应：[Formal Scope Composition Meet-Semilattice Algebra and Shared-Scope I-20 Quarantine Contract](../../en/02-domain-model/formal-scope-composition-algebra-contract.md)
 - 状态：`Under-Review` / `Unverified`（面向 Issue `#3539` / `CM17-03` 的 Stage-1 Pure-Arch 规范契约；绑定 `I-13`、`I-20`、`I-22`、`I-23`、`I-24`，不引入新不变量）。
 
@@ -77,7 +77,7 @@ document_metadata:
 ## 4. 可证伪验收门禁（`GATE-CM17-03-01`..`06`）
 
 - `GATE-CM17-03-01`：半格运算满足结合律、交换律、幂等律及仅收窄（`⊓`）；隐式扩权（`⊔`）Fail-Closed。
-- `GATE-CM17-03-02`：循环祖先、缺失或未版本化环境（含 `UNVERSIONED_ENVIRONMENT_SCOPE` 及 Phase 1 `|owner_ids| > 1` 拒收）或不兼容父作用域时，全部 7 项 Fail-Closed 错误码确定性触发。
+- `GATE-CM17-03-02`：全部 7 项 Fail-Closed 错误码均确定性触发：未知/缺失 `scope_id` 或未解析所有权触发 `UNRESOLVED_SCOPE`；不兼容父作用域触发 `INCOMPATIBLE_PARENT`；循环祖先触发 `CYCLE_IN_SCOPE_ANCESTRY`；缺失环境作用域触发 `MISSING_ENVIRONMENT_SCOPE`；缺失/为空/未版本化 `environment_version` 触发 `UNVERSIONED_ENVIRONMENT_SCOPE`；越界跨作用域引用（含 Phase 1 `|owner_ids| > 1` 或缺失/多个所有权指定作用域）触发 `FORBIDDEN_CROSS_SCOPE_REFERENCE`；无效或非 `ACTIVE` 的 `lifecycle_status`（`QUARANTINED`、`REVOKED`、`TOMBSTONED` 或未识别状态）触发 `INVALID_SCOPE_STATUS`。
 - `GATE-CM17-03-03`：单共有人撤销或 `I-20` ForgetFence 将共享作用域及后代转入 `SHARED_SCOPE_QUARANTINED`，零绕过。
 - `GATE-CM17-03-04`：`CrossScopeReferenceAllowlistEdge` 拒绝传递跳（`A->B->C`）与跨环境（`prod <-> staging/dev/sandbox`）引用。
 - `GATE-CM17-03-05`：`OwnerIAuthzHandoffEnvelope` 保持严格 `ScopeRef ≠ Grant` 分离并将策略/Deny 上限执行委托给 Owner I（`I-13`）。
