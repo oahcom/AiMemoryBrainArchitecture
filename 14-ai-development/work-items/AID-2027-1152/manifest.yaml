@@ -1,4 +1,4 @@
-work_item_id: AID-2027-1120
+work_item_id: AID-2027-1152
 title: "docs(architecture): add ATTENTION-COST-001 §2.6 runtime ledger and Phase-B cross-doc sync (#3201)"
 class: DOC
 risk: UNASSESSED
@@ -8,7 +8,7 @@ id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: NOT_ASSIGNED
 acceptance_authority: NOT_ASSIGNED
-attribution: "User-authorized AI-assisted authoring of Issue #3201 ATTENTION-COST-001 §2.6 and Phase-B cross-doc sync with AID-2027-1120 provenance bundle."
+attribution: "User-authorized AI-assisted authoring of Issue #3201 ATTENTION-COST-001 §2.6 and Phase-B cross-doc sync with AID-2027-1152 provenance bundle."
 date: "2026-12-11"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-12
@@ -29,18 +29,18 @@ scope:
     - "docs/zh-CN/05-memory-runtime/activation-policy-engine.md"
     - "docs/zh-CN/05-memory-runtime/attention-cost-ledger-and-sufficiency-v2-contract.md"
     - "docs/zh-CN/06-memory-context/context-budget-and-sufficiency.md"
-    - "14-ai-development/work-items/AID-2027-1120/manifest.yaml"
-    - "14-ai-development/work-items/AID-2027-1120/prompt-v1.md"
-    - "14-ai-development/work-items/AID-2027-1120/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-1152/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-1152/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-1152/session-evidence.md"
   out_of_scope:
     - "Modifying crates/**, .github/workflows/**, or 14-ai-development/work-items/INDEX.md."
     - "Editing 01-system-architecture/data-flows.md, component-interactions.md, or system-overview.md while open PRs #3978/#3986/#3991 touch those files."
   acceptance_criteria:
     - "ATTENTION-COST-001.en.md and ATTENTION-COST-001.zh-CN.md §2.6 and collision-free Phase-B cross-doc pointers are bilingual-aligned; all local hygiene, work-item uniqueness, registry, schema, session-identity, bilingual, and document-management checks pass with zero owned errors."
 evidence:
-  record: "14-ai-development/work-items/AID-2027-1120/session-evidence.md"
-  prompt: "14-ai-development/work-items/AID-2027-1120/prompt-v1.md"
-  session: "14-ai-development/work-items/AID-2027-1120/session-evidence.md"
+  record: "14-ai-development/work-items/AID-2027-1152/session-evidence.md"
+  prompt: "14-ai-development/work-items/AID-2027-1152/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2027-1152/session-evidence.md"
   implementation: "01-system-architecture/ATTENTION-COST-001.en.md"
 documentation:
   - path: "01-system-architecture/ATTENTION-COST-001.en.md"
@@ -82,11 +82,11 @@ documentation:
   - path: "docs/zh-CN/06-memory-context/context-budget-and-sufficiency.md"
     relationship: normative
     blob_sha: "651c608ad3d6d3cb90a014f6e4d5ee30cc5ce0d3"
-  - path: "14-ai-development/work-items/AID-2027-1120/manifest.yaml"
+  - path: "14-ai-development/work-items/AID-2027-1152/manifest.yaml"
     relationship: evidence
-  - path: "14-ai-development/work-items/AID-2027-1120/prompt-v1.md"
+  - path: "14-ai-development/work-items/AID-2027-1152/prompt-v1.md"
     relationship: reference
-  - path: "14-ai-development/work-items/AID-2027-1120/session-evidence.md"
+  - path: "14-ai-development/work-items/AID-2027-1152/session-evidence.md"
     relationship: evidence
 implementation:
   status: IMPLEMENTED
@@ -118,13 +118,13 @@ session_evidence:
     issue_refs:
       - "#3201"
     implementing_ai_session: "NOT_EXPOSED_BY_PLATFORM"
-    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-1120/prompt-v1.md"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-1152/prompt-v1.md"
     executed_prompt_sha256: "d10a6d1f5bd5a4a9d85d8d0f30aa61ed2c2a93d5cd0f3e72d2d06f6eacbe2b6d"
     executed_prompt_bytes: 924
     executed_prompt_provenance: VERIFIED
     session_reference_status: NOT_RECORDED
-    session_evidence_ref: "14-ai-development/work-items/AID-2027-1120/session-evidence.md"
-prompt_file: "14-ai-development/work-items/AID-2027-1120/prompt-v1.md"
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-1152/session-evidence.md"
+prompt_file: "14-ai-development/work-items/AID-2027-1152/prompt-v1.md"
 prompt_sha256: "d10a6d1f5bd5a4a9d85d8d0f30aa61ed2c2a93d5cd0f3e72d2d06f6eacbe2b6d"
 prompt_bytes: 924
 prompt_file_blob_sha: "257faa993954818fd03a9c83bd157038a6ddecba"
@@ -138,8 +138,8 @@ review:
   implementation_identity: "NOT_EXPOSED_BY_PLATFORM"
   reviewer_identity: NOT_ASSIGNED
   evidence_refs:
-    - "14-ai-development/work-items/AID-2027-1120/session-evidence.md"
-    - "14-ai-development/work-items/AID-2027-1120/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-1152/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-1152/prompt-v1.md"
   blocker_reason: "Remote CI completion and Owner acceptance remain pending."
   exception_ref: null
   reviewed_base_sha: null
