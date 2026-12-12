@@ -13,7 +13,11 @@ See verbatim snapshot in `14-ai-development/work-items/AID-2027-1141/prompt-v1.m
 
 ## AI-visible output
 - Updated `02-domain-model/formal-scope-composition-algebra-contract.md` (blob `49a88e8455be5ea1e7a69d4d8bc38b999782719e`) and `02-domain-model/scope-and-permission-model.md` (blob `d88bc3feccc4d9365e8b72bef821ba2a9003a553`).
-- Updated `docs/en/` and `docs/zh-CN/` bilingual mirrors with matching `Source revision` blob SHAs.
+- Updated `docs/en/` and `docs/zh-CN/` bilingual mirrors with matching `Source revision` blob SHAs:
+  - `docs/en/02-domain-model/formal-scope-composition-algebra-contract.md`
+  - `docs/zh-CN/02-domain-model/formal-scope-composition-algebra-contract.md`
+  - `docs/en/02-domain-model/scope-and-permission-model.md`
+  - `docs/zh-CN/02-domain-model/scope-and-permission-model.md`
 - Registered `AID-2027-1141` manifest, prompt snapshot, and session evidence.
 
 ## Verification
