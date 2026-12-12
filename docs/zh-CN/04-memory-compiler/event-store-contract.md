@@ -52,6 +52,8 @@ document_metadata:
 
 # Phase 1 Event Store 契约
 
+> **权威后继与冻结历史归档重定向（`GOV-DOC-002` / `DM-14`）：** 本文为现行规范性后继文档 `04-memory-compiler/event-store-contract.md` 的简体中文镜像（英文镜像：`docs/en/04-memory-compiler/event-store-contract.md`）。历史文件 `04-memory-compiler/phase-1-event-store-contract.md` 与 `04-memory-compiler/phase-1-event-store-contract-zh-CN.md`（及 `docs/*/04-memory-compiler/phase-1-event-store-contract*.md` 下的对应历史镜像）均属 `DM-14` 冻结的 `historical-archive` 记录，不具任何规范效力且不得原地修改。所有权威 Phase 1 Event Store 要求——特别是 §2.1 中的 `RECEIVED` 语义（已认证的入口请求已通过信封 Schema 校验并进入 Event Store 入口边界，**尚未执行 Scope 授权校验**）——均仅以 `04-memory-compiler/event-store-contract.md` 为准。
+
 - **文档编号：** `E-PHASE1-EVENT-STORE-001`
 - **上级伞单：** `#1868`（`04-memory-compiler`）
 - **追踪单据：** `#3120`

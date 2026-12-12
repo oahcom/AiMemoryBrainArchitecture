@@ -241,6 +241,7 @@ def historical_archive_change_errors(
     git_fn: Callable[..., str | None],
     historical_archive_path_fn: Callable[[str], bool],
     check_document_fn: Callable[[Path, str, Path | None], tuple[list[str], dict | None]],
+    check_scope_and_relations_fn: Callable[[Path, dict[str, dict]], list[str]] | None = None,
 ) -> list[str]:
     """DM-14 content integrity for historical-archive."""
     base = git_fn(root, "rev-parse", "--verify", "--end-of-options", f"{base_ref}^{{commit}}")
@@ -286,5 +287,20 @@ def historical_archive_change_errors(
                     check_document_fn=check_document_fn,
                 ):
                     continue
+                if status.startswith("M") and check_scope_and_relations_fn is not None:
+                    try:
+                        from dm14_metadata_repair import is_frontmatter_metadata_repair
+                    except ImportError:
+                        from scripts.dm14_metadata_repair import is_frontmatter_metadata_repair
+                    if is_frontmatter_metadata_repair(
+                        root,
+                        merge_base,
+                        rel,
+                        git_fn=git_fn,
+                        check_document_fn=check_document_fn,
+                        check_scope_and_relations_fn=check_scope_and_relations_fn,
+                        schema_file=schema_file,
+                    ):
+                        continue
                 errors.append(f"DM-14 historical-archive content is frozen: {rel} has Git status {status}")
     return errors
