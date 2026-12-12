@@ -31,7 +31,7 @@ document_metadata:
 
 - **Document ID：** `PHASE-3.8-H-RJ-HW-01-TYPED-WATERMARK-AND-FENCE-BINDING-CONTRACT`
 - 源规范：[h-rj-hw-01-typed-watermark-and-fence-binding-contract.md](./h-rj-hw-01-typed-watermark-and-fence-binding-contract.md)
-- 源版本：4d45cec773f7ec6ca9cf40f22015dabfaa0d6a73
+- 源版本：f702fb74c4324734a8fcacca442290598bf5ccf9
 - **状态：** `CANDIDATE DESIGN RECORD; IMPLEMENTATION NOT VERIFIED; EXACT-HEAD CI NOT RUN`
 - **范围：** H-RJ-HW-01、ProducerRegistrationHighWater、ForgetFenceGeneration、Owner Snapshot Validator Contract、RecoveryJoin schema 与 runtime 一致性。
 - **上游权威依据：** Issue #25，已登记的修复设计评论 `7006145800`，源自派发 `REMEDIATE-HRJHW01-001`（会话 `6afecafc`）。
@@ -634,6 +634,9 @@ MUST 新增：
 
 ```json
 {
+  "fence_scope_key": {
+    "$ref": "#/$defs/ref"
+  },
   "target_set_digest": {
     "$ref": "#/$defs/digest"
   },
@@ -643,7 +646,7 @@ MUST 新增：
 }
 ```
 
-对于 D 的 `LINEAGE` 和 `BARRIER_MEMBERSHIP` evidence，两个字段 SHOULD 条件必填。
+对于 D 的 `LINEAGE` 和 `BARRIER_MEMBERSHIP` evidence，三个字段 SHOULD 条件必填。`fence_scope_key` MUST 与 `forget_fence_namespace_ref` 保持独立，且 MUST NOT 由其替代。
 
 ### 5.8 Target-set digest 与 lineage manifest digest
 
@@ -737,7 +740,7 @@ MUST 按照以下顺序执行：
 4. 验证目标集合摘要。
 5. 验证 Fence namespace reference。
 6. 验证 FenceGeneration 和 FenceGenerationHighWater 的十进制格式。
-7. 验证 `evidence.fence_generation` 与 `proof.fence_generation` 相等。
+7. 验证 `evidence.fence_generation` 与 `proof.forget_fence_generation` 相等。
 8. 验证 FenceGeneration 不超过其对应 namespace 的 high-water。
 9. 验证 Owner snapshot reference 和 digest。
 10. 验证 anti-rollback anchor。

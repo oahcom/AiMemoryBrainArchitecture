@@ -59,10 +59,10 @@ evidence:
 documentation:
   - path: "08-bmcp-protocol/h-rj-hw-01-typed-watermark-and-fence-binding-contract.md"
     relationship: normative
-    blob_sha: "4d45cec773f7ec6ca9cf40f22015dabfaa0d6a73"
+    blob_sha: "f702fb74c4324734a8fcacca442290598bf5ccf9"
   - path: "08-bmcp-protocol/h-rj-hw-01-typed-watermark-and-fence-binding-contract.zh-CN.md"
     relationship: normative
-    blob_sha: "27cc68870bb3fdddd7c234828a4700372bf5ca30"
+    blob_sha: "3abf07ebb158dbcef635a1cca76f370e84d4443d"
   - path: "08-bmcp-protocol/h-rj-hw-01-typed-watermark-and-fence-binding-derivation-appendix.md"
     relationship: normative
     blob_sha: "ec7af6378f2c8ca7cd31059cfc3265ea9476603a"

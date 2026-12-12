@@ -70,7 +70,7 @@ Captured verbatim in `14-ai-development/work-items/AID-2027-1206/prompt-v1.md` (
 ## AI-visible output
 
 1. Aligned `ForgetFenceCursor` from 3-tuple `(forget_operation_id, fence_generation, target_set_digest)` to canonical 4-tuple `(fence_scope_key, forget_operation_id, fence_generation, target_set_digest)` across the active `08-bmcp-protocol` H-RJ-HW-01 bilingual contract pair:
-   - `08-bmcp-protocol/h-rj-hw-01-typed-watermark-and-fence-binding-contract.md` (blob `f0f47d4d0b2a356a8a1a4b565ff61f64e88946ca`)
-   - `08-bmcp-protocol/h-rj-hw-01-typed-watermark-and-fence-binding-contract.zh-CN.md` (blob `75a643659240dd6b3c02b17c053758d849da7814`, `源版本` updated to `f0f47d4d0b2a356a8a1a4b565ff61f64e88946ca`)
+   - `08-bmcp-protocol/h-rj-hw-01-typed-watermark-and-fence-binding-contract.md` (blob `f702fb74c4324734a8fcacca442290598bf5ccf9`)
+   - `08-bmcp-protocol/h-rj-hw-01-typed-watermark-and-fence-binding-contract.zh-CN.md` (blob `3abf07ebb158dbcef635a1cca76f370e84d4443d`, `源版本` updated to `f702fb74c4324734a8fcacca442290598bf5ccf9`)
    - Note: `08-bmcp-protocol/phase-3.8-h-rj-hw-01-typed-watermark-and-fence-binding-contract.md` (2,826L) is a frozen DM-14 `historical-archive` document preserved verbatim in-place (superseded by the active bilingual pair above).
 2. Registered Work Item bundle `14-ai-development/work-items/AID-2027-1206/manifest.yaml`, `14-ai-development/work-items/AID-2027-1206/prompt-v1.md`, and `14-ai-development/work-items/AID-2027-1206/session-evidence.md`, bound to PR `#4044` via `refs/heads/aid-claims/AID-2027-1206`.

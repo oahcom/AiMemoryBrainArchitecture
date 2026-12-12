@@ -633,6 +633,9 @@ The following fields MUST be added:
 
 ```json
 {
+  "fence_scope_key": {
+    "$ref": "#/$defs/ref"
+  },
   "target_set_digest": {
     "$ref": "#/$defs/digest"
   },
@@ -642,7 +645,7 @@ The following fields MUST be added:
 }
 ```
 
-For D `LINEAGE` and `BARRIER_MEMBERSHIP` evidence, both fields SHOULD be conditionally required.
+For D `LINEAGE` and `BARRIER_MEMBERSHIP` evidence, all three fields SHOULD be conditionally required. `fence_scope_key` MUST remain independent of `forget_fence_namespace_ref` and MUST NOT be substituted by it.
 
 ### 5.8 Target-set digest and lineage manifest digest
 
@@ -736,7 +739,7 @@ Execution MUST follow this order:
 4. Verify target-set digest.
 5. Verify Fence namespace reference.
 6. Verify decimal formats of FenceGeneration and FenceGenerationHighWater.
-7. Verify equality between `evidence.fence_generation` and `proof.fence_generation`.
+7. Verify equality between `evidence.fence_generation` and `proof.forget_fence_generation`.
 8. Verify FenceGeneration does not exceed the high-water of its corresponding namespace.
 9. Verify Owner snapshot reference and digest.
 10. Verify anti-rollback anchor.
