@@ -74,8 +74,8 @@ Captured verbatim in `14-ai-development/work-items/AID-2027-1092/prompt-v1.md` (
 - Base: `release/2026-12-12` @ `base_commit_sha` `f94672bc821368861de3e97bbacef293c9b67efd` (historical initial branch baseline prior to `release/2026-12-12` sync merge: `c72d25639571977d978ce85e9683b10e2ee5b4bd`).
 - Claim: `AID-2027-1092` claimed via `scripts/ci/claim_work_item.py` (A ref + B ledger projection) and bound to PR `#3996` (`Refs #3958`).
 - Pinned changed files (2 files):
-- `.github/workflows/fast-track-owner-ack.yml` (blob `ffcc89835ccac827376edd7546d1e09e991675f1`)
-- `tests/ci/fast_track/test_owner_ack_workflow.py` (blob `6a2ce86bfbc5ae6554a16abfe5f1f30fc9f98516`)
+- `.github/workflows/fast-track-owner-ack.yml` (blob `be55d2de9bf3d9a36e8a298aeb38838316965ebe`)
+- `tests/ci/fast_track/test_owner_ack_workflow.py` (blob `da5656c11c62e5f425abed7ccb00e54bd33c3622`)
 - Work Item bundle: `14-ai-development/work-items/AID-2027-1092/manifest.yaml`, `14-ai-development/work-items/AID-2027-1092/prompt-v1.md`, and `14-ai-development/work-items/AID-2027-1092/session-evidence.md` (zero `crates/**`, zero `INDEX.md` edits).
 
 ## Verification boundary
