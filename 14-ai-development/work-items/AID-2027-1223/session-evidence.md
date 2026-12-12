@@ -67,7 +67,7 @@ session_reference_status: NOT_RECORDED
 - Git blob SHA: `68702366249b194c52f19928a25d2d162e219daf`
 ## Actual AI input
 
-- Prompt snapshot file: `14-ai-development/work-items/AID-2027-1223/prompt-v1.md` (`sha256: 816c388d7176c3da4605493aa474eff9d6e75766bb4584ea66adba590e2e3e18`, `1991` bytes, blob `473136127d70409c960f4fce3c9809cd221f59e0`).
+- Prompt snapshot file: `14-ai-development/work-items/AID-2027-1223/prompt-v1.md` (`sha256: 5c3887fc160b7ab5cdfedad3a8cb5d648c40b77eb3e40cccb88a5a828488e569`, `1991` bytes, blob `68702366249b194c52f19928a25d2d162e219daf`).
 - Target repository and base branch: `oahcom/AiMemoryBrainArchitecture` targeting `release/2026-12-12`.
 
 ## AI-visible output
@@ -92,4 +92,5 @@ session_reference_status: NOT_RECORDED
 
 - Linked Issues: `#3119`, `#3324`, `#1868`.
 - Addressed R1 reviewer (`6b1d0965-f2e4-83ec-9b7c-2859c013e9f4`) findings `F-01`, `F-02`, `F-03`, and `F-05`: added explicit `#3119`/`#3324`/`#2877` authority & bilingual-gate scope reconciliation across root/EN/ZH documents, updated EN/ZH canonical source blob pointer to `377a955947905764b0b0d1f35ca0416e8442c52e` (commit `ee6c9afb0`), aligned `manifest.yaml` `issue_refs` to `['#1868']` (commit `89370c088`), and aligned `base_commit_sha` to `ecd1f4dfc662e389ddfdcc63393f2d8153d3b1ea`.
+- Addressed PR `#4053` R1 adversarial review findings `F-01`, `F-02`, and `F-03` on `release/2026-12-13` (`858b0ca823d97bb715ff71c214cf31b658b41359`): calibrated `h2e-op:v2:` projection authority to candidate / pending ratification aligned with Informative Draft companions and `phase-1-event-store-contract.md` §1 (`CANDIDATE_ENCODING_V1`), aligned `aimba:idempotency-request-digest:v1` covered fields with the closed 13-key JCS allowlist and explicit 1:1 Layer-08 §3.5 projection mapping, unified `prompt-v1.md` SHA-256 (`5c3887fc160b7ab5cdfedad3a8cb5d648c40b77eb3e40cccb88a5a828488e569`) and blob SHA (`68702366249b194c52f19928a25d2d162e219daf`), and updated verified document blob SHAs: root `bb6d875c1549666db0fd3ee46a30b0bbad45cb98`, EN `efd9ecb28790a0c6021bf663ab29d890f8229dc8`, ZH `f7edc649fd89f600f703a17b96053d6105aa50e9`.
 - Independent re-review and Owner ratification remain `PENDING`.
