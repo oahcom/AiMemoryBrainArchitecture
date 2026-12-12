@@ -247,3 +247,7 @@ Quantitative targets are **OPEN** until representative workloads and hardware ba
 2. **`Draft + DECIDED` Conflict:** Combining `decision_status: Draft` with prose `Status: DECIDED` MUST fail closed as `Non-Normative` and cannot be promoted to `Canonical`.
 3. **`Non-Canonical + Normative` Conflict:** Any non-mirror document (outside `docs/{en,zh-CN}/` `DM-12` mirrors) declaring `Non-Canonical` + `Normative` MUST fail closed as `Non-Normative`.
 <!-- END PURE-ARCH-3116-C1:ERROR-REGISTRY -->
+
+## Umbrella #3908 Convergence Ledger Pointer (Informative)
+
+- `01-system-architecture` Umbrella `#3908` (`release/2026-12-11` -> `release/2026-12-13`) 20-PR / 24-sub-issue traceability & promotion-gate ledger: `01-system-architecture/system-architecture-umbrella-3908-convergence-and-promotion-ledger.md` (zh-CN sibling: `01-system-architecture/system-architecture-umbrella-3908-convergence-and-promotion-ledger.zh-CN.md`).
