@@ -38,17 +38,17 @@ evidence:
   implementation: NOT_APPLICABLE
 documentation:
   - path: 06-memory-context/context-budget-and-sufficiency.md
-    relationship: primary
+    relationship: normative
   - path: 06-memory-context/task-requirement-graph-and-marginal-coverage-budget-contract.md
-    relationship: primary
+    relationship: normative
   - path: docs/en/06-memory-context/context-budget-and-sufficiency.md
-    relationship: bilingual_mirror
+    relationship: normative
   - path: docs/zh-CN/06-memory-context/context-budget-and-sufficiency.md
-    relationship: bilingual_mirror
+    relationship: normative
   - path: docs/en/06-memory-context/task-requirement-graph-and-marginal-coverage-budget-contract.md
-    relationship: bilingual_mirror
+    relationship: normative
   - path: docs/zh-CN/06-memory-context/task-requirement-graph-and-marginal-coverage-budget-contract.md
-    relationship: bilingual_mirror
+    relationship: normative
   - path: 14-ai-development/work-items/AID-2027-1142/manifest.yaml
     relationship: evidence
   - path: 14-ai-development/work-items/AID-2027-1142/prompt-v1.md
@@ -86,3 +86,8 @@ review:
   status: PENDING
   implementation_identity: gemini-rmc-executor:oahcom0831-design
   reviewer_identity: NOT_ASSIGNED
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
