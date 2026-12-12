@@ -45,7 +45,7 @@ document_metadata:
 - Document ID: DOMAIN-REL-PROV-001
 - Version: 1.0
 - Source: [Normative source specification](../../../02-domain-model/relationships-and-provenance.md)
-- Source revision: 321bee4b0471d9f544e9ed8823eb57439fac00fd
+- Source revision: 1afae8ac47d0ef5e3c60ed7da8c80b3143018bf5
 - Chinese counterpart: [关系与来源链模型](../../zh-CN/02-domain-model/relationships-and-provenance.md)
 - Status: Core semantics, two-tier SemVer relation vocabulary, GRADE `EvidenceStrengthTier` orthogonality, and exact non-probabilistic lineage compaction DECIDED (Phase 1 / `COG-20261209-02`); full canonical graph representation/persistence/traversal OPEN (Phase 2)
 - Owner: Memory Domain Model, with Evidence & Provenance and Entity/Relationship Managers executing the contracts
@@ -92,6 +92,12 @@ The relation vocabulary MUST be governed as a strict two-tier SemVer-versioned n
 - Compatibility evaluation MUST be deterministic: a `MAJOR` version mismatch is incompatible; `MINOR` and `PATCH` compatibility MUST be evaluated strictly against the registered contract compatibility range.
 - Lookup MUST resolve deterministically against a pinned, immutable registry snapshot; non-deterministic fallback or silent namespace coercion is prohibited.
 - **Fail-Closed write behavior:** Any write attempting to use an unknown, unregistered, version-incompatible, unparseable, or unauthorized relation type (in either `aimba.core.rel/*` or `ext.<org>.<pack>/*`) MUST fail closed (`FAIL_CLOSED`) with a structured validation error and zero partial writes.
+
+**Registered Core Kernel relation entries (normative):**
+
+| `registry_id` | `namespace` | `relation_type` | `semver` | Compatibility Range | Directionality & Endpoint Constraints | Symbolic Label (Non-Authoritative) |
+|---|---|---|---|---|---|---|
+| `aimba.core.rel` | `aimba.core.rel` | `aimba.core.rel/supersedes_retraction` | `1.0.0` | `>=1.0.0, <2.0.0` | Directed (`ReinstatementLink`: superseding `Claim` / `ClaimRevision` -> immutable `Retracted` record); non-symmetric; self-edge forbidden; subject to `02-domain-model/epistemic-and-temporal-semantics.md` §2.1 | `SUPERSEDES_RETRACTION` (prose/diagnostic shorthand only; bare unversioned `SUPERSEDES_RETRACTION` on writes MUST fail closed per `GATE-DOM-02`) |
 
 ## 3. Relation cardinality and lifecycle
 
