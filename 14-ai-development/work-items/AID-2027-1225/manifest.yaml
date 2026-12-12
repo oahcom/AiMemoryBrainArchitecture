@@ -35,6 +35,9 @@ scope:
     - "09-security-governance/threat-model-and-adversarial-test-plan.md"
     - "docs/en/09-security-governance/threat-model-and-adversarial-test-plan.md"
     - "docs/zh-CN/09-security-governance/threat-model-and-adversarial-test-plan.md"
+    - "05-memory-runtime/retrieval-engine.md"
+    - "docs/en/05-memory-runtime/retrieval-engine.md"
+    - "docs/zh-CN/05-memory-runtime/retrieval-engine.md"
     - "14-ai-development/work-items/AID-2027-1225/manifest.yaml"
     - "14-ai-development/work-items/AID-2027-1225/prompt-v1.md"
     - "14-ai-development/work-items/AID-2027-1225/session-evidence.md"
@@ -45,6 +48,7 @@ scope:
   acceptance_criteria:
     - "09-security-governance/README.md and its en/zh-CN mirrors index zero-trust-memory-write-and-retrieval-side-channel-contract.md (#3880)."
     - "09-security-governance/threat-model-and-adversarial-test-plan.md and its en/zh-CN mirrors cross-reference L1-L5 and R1-R3 as ADV-14."
+    - "05-memory-runtime/retrieval-engine.md and its en/zh-CN mirrors cross-reference L1-L5 and R1-R3 (#3880) with Draft/Non-Canonical status preserved."
     - "Repository hygiene, pure-arch guard, work-item manifest schema, and work-item uniqueness validators pass."
 
 evidence:
@@ -74,6 +78,15 @@ documentation:
   - path: "docs/zh-CN/09-security-governance/threat-model-and-adversarial-test-plan.md"
     relationship: design
     blob_sha: "0bbc0caa56c211e5ac77dc4204aa6b0d1022db67"
+  - path: "05-memory-runtime/retrieval-engine.md"
+    relationship: design
+    blob_sha: "1c4518f210b81087da03c3191bb446bb2335d1aa"
+  - path: "docs/en/05-memory-runtime/retrieval-engine.md"
+    relationship: design
+    blob_sha: "76aaf68e9b83e5651933b123b52963c236af8b69"
+  - path: "docs/zh-CN/05-memory-runtime/retrieval-engine.md"
+    relationship: design
+    blob_sha: "0a6d39e322aee13321786712771872a5bd6f02d3"
   - path: "14-ai-development/work-items/AID-2027-1225/manifest.yaml"
     relationship: evidence
   - path: "14-ai-development/work-items/AID-2027-1225/prompt-v1.md"
@@ -95,6 +108,9 @@ implementation:
     - "09-security-governance/threat-model-and-adversarial-test-plan.md"
     - "docs/en/09-security-governance/threat-model-and-adversarial-test-plan.md"
     - "docs/zh-CN/09-security-governance/threat-model-and-adversarial-test-plan.md"
+    - "05-memory-runtime/retrieval-engine.md"
+    - "docs/en/05-memory-runtime/retrieval-engine.md"
+    - "docs/zh-CN/05-memory-runtime/retrieval-engine.md"
   tests:
     - "python3 scripts/ci/check_repository_hygiene.py --base origin/release/2026-12-12 --head HEAD"
     - "python3 scripts/ci/check_work_item_manifest_schema.py --tree HEAD --baseline 14-ai-development/reports/work-item-manifest-ac4-baseline.json"
