@@ -53,11 +53,11 @@ document_metadata:
 # Forget Fence 原子性 — 第 4 部分：JF-10 / COC Owner 决议
 
 - 文档 ID：D-FORGET-GATE-001-P4
-- 源文件版本：03a5ee490ae08c6c68b5f0806067ef8ed145978a
+- 源文件版本：ae13901b8906f19fb42bb7cdfeb1fe6476be52d9
 - 源分支：session-d-memory-brain-2026-11-16
 - 对应英文：[Part 4 — JF-10 / COC Owner Decisions](../../en/03-memory-brain/forget-fence-operation-and-publication-gate-part4.md)
 - 源规范：[完整的根级源文件](../../../03-memory-brain/forget-fence-operation-and-publication-gate.md) — 本文件是根级规范源拆分形成的四份阅读件中的第 4 部分，对应 Phase 3.6.2 JF-10 / COC Owner 决议内容。根级文件仍是规范正本；本拆分阅读件不替代或取代根级规范源。
-- 历史谱系：根级 canonical source artifact `../../../03-memory-brain/forget-fence-operation-and-publication-gate.md` 当前对应的源文件版本为 `03a5ee490ae08c6c68b5f0806067ef8ed145978a`。较早的源文件版本 `f333d17d520658ec07ad95c85f99fbdaef384a66` 仅作为历史谱系证据保留（提交 `bb79adc92cf186bbd3acc7c081b1dff6561b1422`，80,203 字节；626 行（`wc -l`））；其历史源正文 Blob `4da0b61ba3656a768ea56b4a2a24e09da4e21cd5` 作为谱系证据保留，不代表当前源文件版本，也不表示 canonical source artifact 已经缺失。
+- 历史谱系：根级 canonical source artifact `../../../03-memory-brain/forget-fence-operation-and-publication-gate.md` 当前对应的源文件版本为 `ae13901b8906f19fb42bb7cdfeb1fe6476be52d9`。较早的源文件版本 `f333d17d520658ec07ad95c85f99fbdaef384a66` 仅作为历史谱系证据保留（提交 `bb79adc92cf186bbd3acc7c081b1dff6561b1422`，80,203 字节；626 行（`wc -l`））；其历史源正文 Blob `4da0b61ba3656a768ea56b4a2a24e09da4e21cd5` 作为谱系证据保留，不代表当前源文件版本，也不表示 canonical source artifact 已经缺失。
 
 ## Phase 3.6.2 — D Owner 接受修订版 JF-10 v2
 
@@ -70,7 +70,7 @@ D 确认以下内容是拟议 Owner-gate-participating 2PC Protocol 的 D 侧规
 3. ProducerRegistrationHighWater 限定于该 Canonical Memory Authority 的 ProducerWork Registration Ledger。CanonicalCommitCursor 严格为分区级偏序 `(authority_identity, epoch_or_incarnation, tenant_id, shard_id, sequence)` 且跨分区不可比较（见 `01-system-architecture/system-boundaries.md` §§15.6–15.8 与 `03-memory-brain/commit-cursor-semantics.md` §10）；`system-boundaries.md` §§15.6–15.8 中的跨分区 `commit_identity` 全有/全无规范契约保持不变，跨分区分布式 2PC/COC/Raft-Paxos 协调协议划归 Phase 2。两者都不能与 FenceGeneration、PermissionEpoch 或 I ProducerDomainInventoryEpoch 互换。
 4. 在 Phase 1 `SQLiteDurabilityProfile-V1` 下，Prepared Storage Participant **MUST NOT** 在等待 Owner I 协调器裁决期间持有物理 SQLite/数据库写锁（跨协调等待持数据库写锁会导致 SQLite WAL 单写者饥饿与 Checkpoint 饥饿）。相反，与 `InstallForgetFence` 的串行化通过 `brain.sqlite` 内的**短物理事务**与**持久化 Intent/Lease 状态机**（携带单调 fencing token）强制执行：Fence-first 表示 Publication Prepare 被拒绝；Participant-first 表示持久化 `PREPARED_HIDDEN` Intent 保持不可见且 Fence Installation 不得越过未解决 Participant 关闭 Barrier，直至异步幂等对账解析 Owner I 的持久裁决。Timeout 是 UNKNOWN，不是 Publish Permission，也不能关闭 Barrier。COC、多分区分布式 2PC 与多副本同步共识显式划归 **Phase 2**。
 5. D Final Predicate 在 Participant Boundary 重新检查每个 Source Ancestor/Target、准确 Dependency Completeness、WorkItem/Attempt/Lease Fencing，以及最新适用 Fence。I 的 COMMIT_WON 不能覆盖 D Fence。
-6. ForgetOperation 阶段仍为 Requested、FenceEstablished、InventoryOpen、BarrierDraining、TargetReconciliation、CanonicalSuppressionComplete、Blocked 和 Failed。只有 D 自己捕获的 Barrier 已 Terminal、所有必需 D-domain Target 都有 Suppression Proof 或精确 I-approved Residual Exception，且不存在 D-owned Unknown/Gap/Late Derivative 时，D 才能声明 CanonicalSuppressionComplete。这不是 I Global Forget Completion，也不是 Physical Erasure。
+6. ForgetOperation 规范 8 态枚举阶段仍为 Requested、FenceEstablished、InventoryOpen、BarrierDraining、TargetReconciliation、CanonicalSuppressionComplete、Blocked（可重开）和 Failed（终态失败处置）。只有 D 自己捕获的 Barrier 已 Terminal、所有必需 D-domain Target 都有 Suppression Proof 或精确 I-approved Residual Exception，且不存在 D-owned Unknown/Gap/Late Derivative 时，D 才能声明 CanonicalSuppressionComplete。这不是 I Global Forget Completion，也不是 Physical Erasure。
 7. 迟到派生物、新发现 Producer、Registry Gap 或恢复的陈旧 Task 会使相关 D Proof 失效/重新打开，并创建可审计 Reconciliation Obligation；不得静默复用先前 Completion Checkpoint。
 
 D 仅将 v2 Protocol 接受为仍需 I 对准确 Owner-gate 进行审查的跨 Authority 提案。D 不定义 I Sequencer 实现、不批准 I Inventory/Authorization/Exception Policy、不选择具体 Database Engine，也不声称 Runtime Conformance。
