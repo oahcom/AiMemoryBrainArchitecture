@@ -68,6 +68,7 @@ document_metadata:
 - **跨 Owner 权责边界**：
   - **Owner B（Domain Model Architect）** 独占领域语义标识、修订不可变性、引用钉定语义与规范对象不变量的裁决权。
   - **Owner D（Storage / Canonical Commit & History）** 独占物理持久化、规范提交顺序、CAS/MVCC 存储强制与恢复机制的裁决权。
+  - **Owner G（Memory Context Architect）** 独占 `06-memory-context/context-versioning.md` 及既有 `ContextVersion`（`context_version_id`、`parent_version_id`）契约的裁决权。
   - **Owner I（Security / Authorization & Forget Policy）** 独占访问控制策略求值、租户/作用域强制与 Forget/擦除保留策略的裁决权。
 
 ## 2. 统一版本形态原则
@@ -77,9 +78,9 @@ AiMemoryBrainArchitecture 规范领域模型中的每一个版本化领域对象
 1. **稳定逻辑标识（`<Object>Ref`）**：在整个生命周期中永久且不可变地标识同一个逻辑对象。
 2. **不可变修订记录（`<Object>Revision`）**：一次写入的不可变快照，记录对象在血缘中某一特定时刻的语义状态。
 3. **不可变修订引用（`<Object>RevisionRef`）**：唯一指向某个精确 `<Object>Revision` 的版本引用。
-4. **显式父指针（`parent_revision_ref`，或 `MemoryVersion` 上既有规范别名 `parent_version_id`）**：每一个版本化对象修订都必须声明显式可空父修订指针（仅初始修订 `revision = 1` 时为 `null`/空，后续每个修订必须指向其紧邻前驱的 `<Object>RevisionRef`）。新增与对齐的修订契约（含 `RelationRevision`）必须命名为 `parent_revision_ref`；`02-domain-model/core-entities.md` §4 中既有的 `MemoryVersion` 通过其已确立的 `parent_version_id` 字段满足同一不变量，不得静默改名。
+4. **显式父指针（`parent_revision_ref`，或 `MemoryVersion` 与 `ContextVersion` 上既有规范别名 `parent_version_id`）**：每一个版本化对象修订都必须声明显式可空父修订指针（仅初始修订 `revision = 1` 时为 `null`/空，后续每个修订必须指向其紧邻前驱的 `<Object>RevisionRef`）。新增与对齐的修订契约（含 `RelationRevision`）必须命名为 `parent_revision_ref`；`02-domain-model/core-entities.md` §4 中既有的 `MemoryVersion` 与 Owner G 管理的 `ContextVersion`（`06-memory-context/context-versioning.md`）均通过其已确立的 `parent_version_id` 字段满足同一不变量，不得静默改名。
 
-规范领域模型中严禁声明任何缺少显式父修订指针（`parent_revision_ref`，或既有 `MemoryVersion` 上的 `parent_version_id`）的版本化对象类型。
+规范领域模型中任何新增或已对齐的版本化对象修订契约均严禁缺少显式父修订指针（`parent_revision_ref`，或既有 `MemoryVersion` 与 Owner G `ContextVersion` 上保留的 `parent_version_id`）；§6 中标记为“目标对齐”的对等对象在正式迁移前继续受各自既有规范约束。
 
 ## 3. 关系标识与不可变修订状态切分
 
@@ -149,18 +150,18 @@ AiMemoryBrainArchitecture 规范领域模型中的每一个版本化领域对象
 
 ## 6. 规范版本化对象清单对齐
 
-为消除领域文档体系中的版本化模型割裂（与 `02-domain-model/relationships-and-provenance.md` 及 `02-domain-model/domain-extension-boundary.md` 互补），下表记录全部八类版本化领域对象的规范修订形态对齐：`Relation` 由本契约（`D-1`）完整规范定义；`02-domain-model/core-entities.md` 中的既有字段名（如 `MemoryVersion.parent_version_id`）予以保留而不静默改名；其余完整修订 Schema 位于其他 Owner B 规格中的对等对象（`Entity`、`Provenance`、`ConflictSet`、`Context`）继续受各自规范定义约束，同时遵循统一的 `<Object>Ref + <Object>Revision + <Object>RevisionRef + 显式父指针` 不变量：
+为消除领域文档体系中的版本化模型割裂（与 `02-domain-model/relationships-and-provenance.md` 及 `02-domain-model/domain-extension-boundary.md` 互补），下表记录全部八类版本化领域对象的规范修订形态对齐：`Relation` 由本契约（`D-1`）完整规范定义；`02-domain-model/core-entities.md` 中的既有字段名（如 `MemoryVersion.parent_version_id`）予以保留而不静默改名；Owner G 既有的 `ContextVersion`（`06-memory-context/context-versioning.md`，含 `context_version_id` 与 `parent_version_id`）在 Owner G 权责下完整保留而不静默改名；其余 Owner B 对等对象（`Entity`、`Provenance`、`ConflictSet`）继续受各自既有规范约束（下表目标修订形态用于后续独立契约迁移，不静默覆盖 `ConflictSet(..., aggregate_revision)` 等既有定义）：
 
 | 规范对象 | 稳定标识 | 不可变修订 | 修订引用 | 父指针 | `D-1` 对齐状态 |
 | --- | --- | --- | --- | --- | --- |
 | `Memory` | `MemoryRef`（`memory_id`） | `MemoryVersion` | `MemoryVersionRef`（`memory_version_id`） | `parent_version_id`（父指针语义已对齐） | 既有（`core-entities.md` §4） |
-| `Context` | `ContextRef` | `ContextRevision` | `ContextRevisionRef` | `parent_revision_ref`（目标对齐） | 既有（`06-memory-context`） |
+| `Context` | `ContextRef`（`context_id`） | `ContextVersion` | `ContextVersionRef`（`context_version_id`） | `parent_version_id`（父指针语义已对齐，Owner G） | 既有（`06-memory-context/context-versioning.md`） |
 | `Claim` | `ClaimRef` | `ClaimRevision` | `ClaimRevisionRef` | `parent_revision_ref` | 已对齐（既有） |
 | `Fact` | `FactRef` | `FactRevision` | `FactRevisionRef` | `parent_revision_ref` | 已对齐（既有） |
 | `Entity` | `EntityRef` | `EntityRevision` | `EntityRevisionRef` | `parent_revision_ref`（目标对齐） | 由 `D-1` 对齐目标形态 |
 | `Relation` | `RelationRef`（`relation_id`） | `RelationRevision` | `RelationRevisionRef`（`relation_revision_ref`） | `parent_revision_ref` | 由 `D-1` 规范定义 |
 | `Provenance` | `ProvenanceRef` | `ProvenanceRevision` | `ProvenanceRevisionRef` | `parent_revision_ref`（目标对齐） | 由 `D-1` 对齐目标形态 |
-| `ConflictSet` | `ConflictSetRef` | `ConflictSetRevision` | `ConflictSetRevisionRef` | `parent_revision_ref`（目标对齐） | 由 `D-1` 对齐目标形态 |
+| `ConflictSet` | `ConflictSetRef` | `ConflictSetRevision`（目标形态） | `ConflictSetRevisionRef`（目标形态） | `parent_revision_ref`（目标对齐） | 目标形态（留待后续 Owner B 专项迁移；现行规格保留 `aggregate_revision`） |
 
 ## 7. 溯源、鉴权与 Forget 遍历集成
 
@@ -175,7 +176,7 @@ AiMemoryBrainArchitecture 规范领域模型中的每一个版本化领域对象
 在仓库当前纯架构文档阶段（`crates/**` 冻结，本 PR 未授权可执行 Rust 测试改动），本契约将以下五项合规不变量（覆盖 Issue `#1159` 关于端点、限定符、证据、词表与生命周期的历史可复现性验收标准）规范绑定为下游规格及未来 `crates/**` 实现获授权后测试套件的强制验收门禁：
 
 1. **`relation_revision_rejects_stale_expected_head`（必选红线用例）**：给定当前头修订为 `revision = k`（`RelationRevisionRef = R_k`）的 `RelationRef`，任何携带 `expected_revision < k` 或 `expected_head_revision_ref != R_k` 的新 `RelationRevision` 提交请求都必须 fail-closed 拒绝；当前头指针必须保持 `R_k`，且不得暴露任何部分修订。
-2. **`all_versioned_objects_declare_parent_revision_ref`（必选合规断言）**：每一个版本化规范对象类型（`Memory`、`Context`、`Claim`、`Fact`、`Entity`、`Relation`、`Provenance`、`ConflictSet`）都必须声明显式父修订指针（`parent_revision_ref`，或既有 `MemoryVersion` 上保留的规范别名 `parent_version_id`）；任何在版本化对象上遗漏父修订指针的 Schema 或领域模型契约都必须判定合规校验失败。
+2. **`all_versioned_objects_declare_parent_revision_ref`（必选合规断言）**：每一个已对齐的版本化规范对象类型（`Memory`、`Context`、`Claim`、`Fact`、`Relation`）以及任何新增或完成专项迁移的对等修订契约（`Entity`、`Provenance`、`ConflictSet`）都必须声明显式父修订指针（`parent_revision_ref`，或既有 `MemoryVersion` 与 Owner G `ContextVersion` 上保留的规范别名 `parent_version_id`）；任何已对齐或新增版本化修订契约遗漏父修订指针的均必须判定合规校验失败。
 3. **`relation_semantic_change_preserves_stable_relation_ref`**：更新端点、类型定义版本、方向性、限定符、有效时间、认识论状态、证据/溯源引用或生命周期状态时，必须保持 `RelationRef`、`relation_type` 与 `scope_refs` 不变，同时分配新的 `RelationRevisionRef`（`revision = k + 1` 且 `parent_revision_ref = R_k`）。
 4. **`relation_revision_immutable_no_in_place_reinstatement`**：已撤回或已被取代的 `RelationRevision` 快照必须保持语义严格不可变；任何恢复都必须追加带父指针的新修订，严禁就地修改历史修订。
 5. **`memory_version_pins_exact_relation_revision_ref_distinct_from_live_ref`**：历史 `MemoryVersion` 对关系的引用必须专一绑定 `RelationRevisionRef`；裸 `RelationRef` 指针只能出现在显式隔离的实时头字段中。
