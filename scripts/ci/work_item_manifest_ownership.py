@@ -15,20 +15,29 @@ def resolve_merge_base(
     head: str,
 ) -> str:
     """Resolve merge-base(base, head) or fail closed with incomplete_cls."""
-    mb_result = run_git_fn("merge-base", base, head)
+    mb_result = run_git_fn("merge-base", "--all", base, head)
     if mb_result.returncode:
         stderr = mb_result.stderr.decode("utf-8", "replace").strip()
         raise incomplete_cls(
             "cannot resolve merge-base for changed work-item manifests: "
             f"git merge-base exited {mb_result.returncode}: {stderr}"
         )
-    merge_base = mb_result.stdout.decode("utf-8", "strict").strip()
-    if not merge_base:
+    merge_bases = [
+        line.strip()
+        for line in mb_result.stdout.decode("utf-8", "strict").splitlines()
+        if line.strip()
+    ]
+    if not merge_bases:
         raise incomplete_cls(
             "cannot resolve merge-base for changed work-item manifests: "
             f"empty merge-base for {base} and {head}"
         )
-    return merge_base
+    if len(merge_bases) > 1:
+        raise incomplete_cls(
+            "cannot resolve unique merge-base for changed work-item manifests: "
+            f"found {len(merge_bases)} merge-bases for {base} and {head}"
+        )
+    return merge_bases[0]
 
 
 def collect_touched_manifest_targets(

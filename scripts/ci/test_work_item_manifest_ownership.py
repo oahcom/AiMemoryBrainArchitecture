@@ -151,5 +151,42 @@ class MergeBaseManifestOwnershipTests(unittest.TestCase):
             self.assertNotIn("WORK_ITEM_MANIFEST_NOT_OWNED", output)
 
 
+    def test_crisscross_multiple_merge_bases_fails_closed(self):
+        with tempfile.TemporaryDirectory() as temp:
+            repo, _ = init_repo(Path(temp))
+            root_sha = git(repo, "rev-parse", "HEAD")
+            other_id = "AID-2027-998"
+            other_path = f"14-ai-development/work-items/{other_id}/manifest.yaml"
+
+            # Branch A adds a manifest; Branch B modifies an unrelated file.
+            git(repo, "checkout", "-b", "branch-a", root_sha)
+            a1 = commit_file(repo, other_path, record(other_id), "add manifest on a")
+            git(repo, "checkout", "-b", "branch-b", root_sha)
+            b1 = commit_file(repo, "README.md", "branch-b\n", "edit readme on b")
+
+            # Criss-cross merges: base merges B into A; head merges A into B and deletes manifest.
+            git(repo, "checkout", "-b", "cc-base", a1)
+            git(repo, "merge", "--no-ff", "-m", "merge b into a", b1)
+            base = git(repo, "rev-parse", "HEAD")
+
+            git(repo, "checkout", "-b", "cc-head", b1)
+            git(repo, "merge", "--no-ff", "-m", "merge a into b", a1)
+            (repo / other_path).unlink()
+            git(repo, "add", "-A")
+            git(repo, "commit", "-m", "delete manifest on head")
+            head = git(repo, "rev-parse", "HEAD")
+
+            mbs = git(repo, "merge-base", "--all", base, head).splitlines()
+            self.assertGreater(len(mbs), 1)
+
+            result, output = check_with_authority(
+                repo, base, head,
+                a_records={other_id: claimed_record(other_id, 7)},
+                a_claims={other_id: "c" * 40},
+            )
+            self.assertEqual(result, 2, output)
+            self.assertIn("INCOMPLETE", output)
+            self.assertIn("merge-base", output)
+
 if __name__ == "__main__":
     unittest.main()
