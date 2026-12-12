@@ -47,7 +47,7 @@ document_metadata:
     zh-CN: null
 ---
 
-> 源版本：`ec2d457c11080ab003cdd5757417c8ae8c94423f`
+> 源版本：`cbf06c339176a9e11088c8beee6fe87759d25c8f`
 
 # Memory Brain — 阅读指南
 
