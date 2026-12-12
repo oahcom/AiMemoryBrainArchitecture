@@ -25,6 +25,7 @@ scope:
     - 02-domain-model/lifecycle-model.md
     - docs/en/02-domain-model/lifecycle-model.md
     - docs/zh-CN/02-domain-model/lifecycle-model.md
+    - 14-ai-development/work-items/AID-2026-345/carrier-data.yaml
     - 14-ai-development/work-items/AID-2027-1154/manifest.yaml
     - 14-ai-development/work-items/AID-2027-1154/prompt-v1.md
     - 14-ai-development/work-items/AID-2027-1154/session-evidence.md
@@ -78,6 +79,7 @@ implementation:
     - 02-domain-model/lifecycle-model.md
     - docs/en/02-domain-model/lifecycle-model.md
     - docs/zh-CN/02-domain-model/lifecycle-model.md
+    - 14-ai-development/work-items/AID-2026-345/carrier-data.yaml
   tests:
     - python3 scripts/ci/check_work_item_manifest_schema.py --tree HEAD --baseline 14-ai-development/reports/work-item-manifest-ac4-baseline.json
     - python3 scripts/ci/check_session_identity.py --preflight --base-ref c72d25639571977d978ce85e9683b10e2ee5b4bd

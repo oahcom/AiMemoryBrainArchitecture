@@ -83,7 +83,7 @@ The exact task prompt is archived verbatim in `14-ai-development/work-items/AID-
 
 ## Verification boundary
 
-This Work Item covers the 9 domain-model specification paths and the 3 `AID-2027-1154` Work Item files (12 files total). It does not modify `crates/**` or `14-ai-development/work-items/INDEX.md`.
+This Work Item covers the 9 domain-model specification paths, `14-ai-development/work-items/AID-2026-345/carrier-data.yaml`, and the 3 `AID-2027-1154` Work Item files (13 files total). It does not modify `crates/**` or `14-ai-development/work-items/INDEX.md`.
 
 ## Acceptance and authority
 
