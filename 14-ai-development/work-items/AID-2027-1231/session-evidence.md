@@ -13,12 +13,12 @@ document_metadata:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
-        - "14-ai-development/work-items/AID-2027-1227/session-evidence.md"
+        - "14-ai-development/work-items/AID-2027-1231/session-evidence.md"
       revocation: null
     evidence_verification:
       verification_status: Unverified
       last_verified_date: "2026-12-12"
-      last_verification_note: "Records Issue #4067 implementation and AID-2027-1227 registration; not Owner ratification."
+      last_verification_note: "Records Issue #4067 implementation and AID-2027-1231 registration; not Owner ratification."
     usage_status: Active
     modification_status: Modified
     supersession:
@@ -31,33 +31,34 @@ document_metadata:
       archival_reference: null
   authority:
     canonical_status: Non-Canonical
-    canonical_scope: "Informative worker-session provenance for Issue #4067 and AID-2027-1227."
-    canonical_scope_id: "ai-development/aid-2027-1227-session-evidence"
+    canonical_scope: "Informative worker-session provenance for Issue #4067 and AID-2027-1231."
+    canonical_scope_id: "ai-development/aid-2027-1231-session-evidence"
     canonical_scope_keywords:
       - "session-evidence"
       - "repository-hygiene"
       - "push-before"
       - "issue-4067"
-      - "aid-2027-1227"
+      - "aid-2027-1231"
     canonical_conflict_status: None
     canonical_conflict_resolution: null
     normative_status: Informative
 ---
 
-# Session Evidence — AID-2027-1227 (Issue #4067)
+# Session Evidence — AID-2027-1231 (Issue #4067)
 
 ## Work item
 
-- **Work Item ID:** `AID-2027-1227`
+- **Work Item ID:** `AID-2027-1231`
 - **Issue:** `#4067` (`fix(ci): handle release-staging force-push before SHA safely in repository-hygiene.yml`)
+- **Pull Request:** `#4069`
 - **Base Branch / SHA:** `release/2026-12-12` (`a36c675db317fcd6d68529ceed2d7e8904271d22`)
 - **Source Branch:** `fix/hygiene-push-before-staging-fallback`
-- **Claim Ref:** `refs/heads/aid-claims/AID-2027-1227` (`8ab5cbdc7d9073b456613078fb9c830449356395`, principal `oahcom0831-design`)
+- **Claim Ref:** `refs/heads/aid-claims/AID-2027-1231` (`a0b93248ad2e39dc03c335f8fbd6d129c03cf246`, principal `oahcom0831-design`)
 - **Date:** `2026-12-12`
 
 ## Session role / use case
 
-AI-assisted co-design, implementation, unit test verification, and Work Item provenance registration for Issue `#4067` (`AID-2027-1227`) targeting `release/2026-12-12`.
+AI-assisted co-design, implementation, unit test verification, and Work Item provenance registration for Issue `#4067` (`AID-2027-1231`) targeting `release/2026-12-12`.
 
 ## Session identity
 
@@ -66,10 +67,10 @@ AI-assisted co-design, implementation, unit test verification, and Work Item pro
 
 ## Actual AI input
 
-Captured verbatim in `14-ai-development/work-items/AID-2027-1227/prompt-v1.md`.
+Captured verbatim in `14-ai-development/work-items/AID-2027-1231/prompt-v1.md`.
 
 ## AI-visible output
 
 1. Updated `.github/workflows/repository-hygiene.yml` lines 35–55 (`Resolve effective push before SHA`, `id: push-before`) to inject `EVENT_FORCED`, `REF_NAME`, and `HEAD_SHA`, falling back to `git merge-base "$TARGET_HEAD" origin/main` exclusively for `release-staging/*` force-push or unreachable `BEFORE_SHA` pushes while preserving strict fail-closed `exit 2` on `main` and `release/*`.
-2. Added independent regression unit tests in `scripts/ci/test_repository_hygiene_push_before.py` (5/5 passing) and verified existing repository-hygiene suites (192/192 passing).
-3. Claimed `refs/heads/aid-claims/AID-2027-1227` and registered Work Item bundle `14-ai-development/work-items/AID-2027-1227/` (`manifest.yaml`, `prompt-v1.md`, `session-evidence.md`).
+2. Added independent regression unit tests in `scripts/ci/test_repository_hygiene_push_before.py` (6/6 passing, 9 subtests) and verified existing repository-hygiene suites (192/192 passing).
+3. Claimed `refs/heads/aid-claims/AID-2027-1231` and registered Work Item bundle `14-ai-development/work-items/AID-2027-1231/` (`manifest.yaml`, `prompt-v1.md`, `session-evidence.md`).
