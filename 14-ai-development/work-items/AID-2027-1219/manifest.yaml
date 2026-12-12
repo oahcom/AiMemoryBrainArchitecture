@@ -46,6 +46,9 @@ documentation:
     blob_sha: "d6f99c04be93130979e60dd15adf48c22474f2ef"
   - path: "14-ai-development/work-items/AID-2027-1219/session-evidence.md"
     relationship: evidence
+  - path: "benchmarks/brain-bench/CALIBRATION.md"
+    relationship: reference
+    blob_sha: "993b3b07baafc49ebaaa93bebe7abfcc96aa00a3"
 implementation:
   status: IMPLEMENTED
   summary: "Added OQ-2 rusqlite 0.43.0 probe, OQ-6 SIGKILL process-crash fixture in nt10, and integration tests."
