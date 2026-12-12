@@ -56,3 +56,19 @@ document_metadata:
 1. Added non-destructive post-recovery navigation pointers in `09-security-governance/README.md` and its `docs/en/` and `docs/zh-CN/` mirrors referencing `zero-trust-memory-write-and-retrieval-side-channel-contract.md` (`#3880`) without altering existing `AID-2026-109` / `DG-DEV-01` statements.
 2. Wired `ADV-14` (L1–L5 write pipeline `ZT-WRITE-NEG-01..05` and R1–R3 retrieval side-channel `ZT-RET-NEG-06..16`) into `09-security-governance/threat-model-and-adversarial-test-plan.md` and its `docs/en/` and `docs/zh-CN/` mirrors (`NOT RUN`).
 3. Recorded `AID-2027-1225` work-item traceability (`manifest.yaml`, `prompt-v1.md`, `session-evidence.md`); `zero-trust-memory-write-and-retrieval-side-channel-contract.md` and its mirrors were not modified in this PR.
+
+## Session role / use case
+
+Role: DOCUMENTATION_AUTHOR (delegated execution session).
+
+Pure-architecture post-merge wiring and AID-2027-1225 closure for Issue `#3880` (`[P0][Pure-Arch][Deep-Design]` replacement for `#3149`) targeting `release/2026-12-12`.
+
+## Actual AI input
+
+Executed prompt snapshot: `14-ai-development/work-items/AID-2027-1225/prompt-v1.md` (`sha256: f82d834bf56a772f7893aa1e09e79cba3ddff067c050e0b64fbfc4c9a34a03e0`, `2147` bytes).
+
+## AI-visible output
+
+- `09-security-governance/README.md` (and `docs/en/`, `docs/zh-CN/` mirrors): post-recovery navigation pointers to `zero-trust-memory-write-and-retrieval-side-channel-contract.md` (`#3880`).
+- `09-security-governance/threat-model-and-adversarial-test-plan.md` (and `docs/en/`, `docs/zh-CN/` mirrors): `ADV-14` cross-referencing `ZT-WRITE-NEG-01..05` and `ZT-RET-NEG-06..16` (`NOT RUN`).
+- `14-ai-development/work-items/AID-2027-1225/manifest.yaml`, `prompt-v1.md`, `session-evidence.md`: work-item traceability records.
