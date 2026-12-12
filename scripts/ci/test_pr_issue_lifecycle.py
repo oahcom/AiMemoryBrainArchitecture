@@ -10,6 +10,12 @@ class FakeIssueClient:
         self.issues, self.labels, self.comments, self.closed_issue_calls, self.pull_requests = (
             {1: {"state": "open"}, 2: {"state": "open"}}, {1: set(), 2: set()}, {1: [], 2: []}, [], []
         )
+        self.compare_response = None
+        self.compare_calls = []
+        self.pulls_by_sha = None
+        self.commits_between_response = None
+        self.commits_between_calls = []
+        self.label_ops = []
     def get_issue(self, n):
         return self.issues.get(n)
     def list_labels(self, n):
@@ -19,11 +25,27 @@ class FakeIssueClient:
     def add_comment(self, n, body):
         self.comments[n].append(body)
     def add_label(self, n, label):
+        self.label_ops.append(("add", n, label))
         self.labels[n].add(label)
     def remove_label(self, n, label):
+        self.label_ops.append(("remove", n, label))
         self.labels[n].discard(label)
-    def pulls_for_commit(self, _sha):
+    def pulls_for_commit(self, sha):
+        if self.pulls_by_sha is not None:
+            return list(self.pulls_by_sha.get(sha, []))
         return list(self.pull_requests)
+    def compare_commits(self, base, head):
+        self.compare_calls.append((base, head))
+        if self.compare_response is None:
+            return {"status": "ahead", "total_commits": 0, "commits": []}
+        return dict(self.compare_response)
+    def list_commits_between(self, base, head, max_pages=lc.COMMITS_FALLBACK_MAX_PAGES, expected_count=None):
+        self.commits_between_calls.append((base, head, max_pages))
+        if self.commits_between_response is None:
+            raise lc.ValidationError(f"fallback could not reach {base} from {head}")
+        if isinstance(self.commits_between_response, Exception):
+            raise self.commits_between_response
+        return list(self.commits_between_response)
     def close_issue(self, n):
         self.closed_issue_calls.append(n)
         self.issues[n]["state"] = "closed"
@@ -106,17 +128,38 @@ class LifecycleTestSuite(unittest.TestCase):
         self.assertEqual((pc.comments[1], len(pc.comments[2]), pc.labels[2]), ([], 1, {lc.STAGE_LABELS["integrated_daily_branch"]}))
 
     def test_workflow_security_bootstrap_and_fork_rejection(self):
-        import yaml
+        import re
         wf = (Path(__file__).resolve().parents[2] / ".github/workflows/pr-issue-lifecycle.yml").read_text()
-        for needle in ("permissions: {contents: read}", "validator=.trusted-base/scripts/ci/pr_issue_lifecycle.py", "first-merge bootstrap", "github.event.pull_request.head.repo.full_name == github.repository"):
+        for needle in ("permissions: {contents: read}", "validator=.trusted-base/scripts/ci/pr_issue_lifecycle.py", "github.event.pull_request.head.repo.full_name == github.repository"):
             self.assertIn(needle, wf)
         self.assertRegex(wf, r"(?m)^\s+stage:.*required:\s*true\b")
-        doc = yaml.safe_load(wf)
-        conc = doc.get("concurrency")
-        self.assertIsInstance(conc, dict)
-        self.assertIs(conc.get("cancel-in-progress"), False)
-        self.assertIn("github.event.pull_request.number", str(conc.get("group", "")))
-        self.assertIn("inputs.pr_number", str(conc.get("group", "")))
+        # Stdlib-only verification of concurrency, validate step GITHUB_TOKEN, and checkout persist-credentials: false.
+        conc_match = re.search(r"(?ms)^concurrency:\n((?:[ \t]+.*\n)+)", wf)
+        self.assertIsNotNone(conc_match)
+        conc_block = conc_match.group(1)
+        self.assertRegex(conc_block, r"(?m)^\s+cancel-in-progress:\s*false\s*$")
+        self.assertIn("github.event.pull_request.number", conc_block)
+        self.assertIn("inputs.pr_number", conc_block)
+        val_step_match = re.search(
+            r"(?ms)^[ \t]+- name: Validate PR-Issue linkage with trusted validator\n(.*?)(?=^[ \t]+- |\n  [a-zA-Z0-9_-]+:|\Z)",
+            wf,
+        )
+        self.assertIsNotNone(val_step_match)
+        val_step_block = val_step_match.group(1)
+        self.assertRegex(val_step_block, r'GITHUB_TOKEN:\s*"\$\{\{\s*secrets\.GITHUB_TOKEN\s*\}\}"')
+        # Fail-closed: when GITHUB_TOKEN is present in pull_request context, never fall back to untrusted PR head code.
+        self.assertRegex(val_step_block, r'if \[ ! -f "\$validator" \]; then[\s\S]*?exit 1[\s\S]*?fi')
+        self.assertNotIn("validator=scripts/ci/pr_issue_lifecycle.py", val_step_block)
+        self.assertNotIn("falling back", val_step_block)
+        self.assertNotIn("first-merge bootstrap", val_step_block)
+        step_blocks = re.findall(
+            r"(?ms)^([ \t]+- (?:name|uses):.*?)(?=^[ \t]+- (?:name|uses):|\n  [a-zA-Z0-9_-]+:|\Z)",
+            wf,
+        )
+        checkout_blocks = [blk for blk in step_blocks if re.search(r"uses:\s*actions/checkout@", blk)]
+        self.assertGreaterEqual(len(checkout_blocks), 3)
+        for blk in checkout_blocks:
+            self.assertRegex(blk, r"persist-credentials:\s*false\b")
         for repo in ("attacker/fork", None):
             with self.assertRaisesRegex(lc.ValidationError, "head repository must match"):
                 lc.require_same_repo_head({"pull_request": {"head": {"repo": {"full_name": repo} if repo else None}}}, REPO)
@@ -146,6 +189,315 @@ class LifecycleTestSuite(unittest.TestCase):
         c2 = InterleavingClient(lambda cli: lc.LifecycleSyncEngine(cli).sync(make_event("released_to_main")))
         lc.LifecycleSyncEngine(c2).sync(make_event("linked_in_review"))
         self.assertEqual(c2.labels[1] & lc.STATUS_LABELS, {lc.STAGE_LABELS["released_to_main"]})
+
+    def test_add_before_remove_label_transition_and_no_silent_swallow(self):
+        c = FakeIssueClient()
+        c.labels[1].add("issue-sync:in-review")
+        lc.LifecycleSyncEngine(c).sync(make_event("integrated_daily_branch"))
+        self.assertEqual(c.labels[1], {"issue-sync:integrated"})
+        self.assertEqual(
+            c.label_ops,
+            [("add", 1, "issue-sync:integrated"), ("remove", 1, "issue-sync:in-review")],
+        )
+
+        class FailingAddClient(FakeIssueClient):
+            def add_label(self, n, label):
+                raise lc.GitHubAPIError("simulated 500 on add_label")
+
+        fc = FailingAddClient()
+        fc.labels[1].add("issue-sync:in-review")
+        with self.assertRaisesRegex(lc.GitHubAPIError, "simulated 500"):
+            lc.LifecycleSyncEngine(fc).sync(make_event("integrated_daily_branch"))
+        self.assertEqual(fc.labels[1], {"issue-sync:in-review"})
+
+        class FailingCommentClient(FakeIssueClient):
+            def __init__(self):
+                super().__init__()
+                self.fail_comment = True
+            def add_comment(self, n, body):
+                if self.fail_comment:
+                    raise lc.GitHubAPIError("simulated 502 on add_comment")
+                super().add_comment(n, body)
+
+        fcc = FailingCommentClient()
+        fcc.labels[1].add("issue-sync:in-review")
+        with self.assertRaisesRegex(lc.GitHubAPIError, "simulated 502"):
+            lc.LifecycleSyncEngine(fcc).sync(make_event("integrated_daily_branch"))
+        self.assertIn("issue-sync:in-review", fcc.labels[1])
+        self.assertIn("issue-sync:integrated", fcc.labels[1])
+        self.assertEqual(len(fcc.comments[1]), 0)
+
+        # Recovery retry must converge idempotently to a single label with no duplicate comments.
+        fcc.fail_comment = False
+        lc.LifecycleSyncEngine(fcc).sync(make_event("integrated_daily_branch"))
+        self.assertEqual(fcc.labels[1], {"issue-sync:integrated"})
+        self.assertEqual(len(fcc.comments[1]), 1)
+        lc.LifecycleSyncEngine(fcc).sync(make_event("integrated_daily_branch"))
+        self.assertEqual(fcc.labels[1], {"issue-sync:integrated"})
+        self.assertEqual(len(fcc.comments[1]), 1)
+
+        # Concurrent promotion during add_label must roll back target label and skip stale comment.
+        class SupersedingOnAddLabelClient(FakeIssueClient):
+            def add_label(self, n, label):
+                super().add_label(n, label)
+                self.labels[n].add("issue-sync:released")
+        sc = SupersedingOnAddLabelClient()
+        lc.LifecycleSyncEngine(sc).sync(make_event("linked_in_review"))
+        self.assertEqual(sc.labels[1], {"issue-sync:released"})
+        self.assertEqual(sc.comments[1], [])
+
+    def test_sync_push_compare_api_over_20_commits_and_boundaries(self):
+        before_sha = "1" * 40
+        shas = [f"{i:040x}" for i in range(1, 26)]
+        after_sha = shas[-1]
+        pc = FakeIssueClient()
+        pc.compare_response = {
+            "status": "ahead",
+            "total_commits": 25,
+            "commits": [{"sha": s} for s in shas],
+        }
+        pc.pulls_by_sha = {shas[23]: [_pr("Closes #2", "release/2026-12-12", True, num=205, merge_sha=shas[23])]}
+        payload = {
+            "ref": "refs/heads/release/2026-12-12",
+            "before": before_sha,
+            "after": after_sha,
+            "forced": False,
+            "commits": [{"id": s} for s in shas[:20]],
+            "head_commit": {"id": after_sha},
+        }
+        rc = run_main(payload, {"GITHUB_EVENT_NAME": "push", "GITHUB_TOKEN": "t", "GITHUB_REPOSITORY": REPO}, pc)
+        self.assertEqual(rc, 0)
+        self.assertEqual(pc.compare_calls, [(before_sha, after_sha)])
+        self.assertEqual(pc.labels[2], {lc.STAGE_LABELS["integrated_daily_branch"]})
+        self.assertEqual(len(pc.comments[2]), 1)
+
+        # Truncated compare response must fail closed.
+        pc_trunc = FakeIssueClient()
+        pc_trunc.compare_response = {"status": "ahead", "total_commits": 300, "commits": [{"sha": s} for s in shas]}
+        self.assertEqual(run_main(payload, {"GITHUB_EVENT_NAME": "push", "GITHUB_TOKEN": "t", "GITHUB_REPOSITORY": REPO}, pc_trunc), 1)
+
+        # Force-push must fail closed.
+        forced_payload = dict(payload, forced=True)
+        self.assertEqual(run_main(forced_payload, {"GITHUB_EVENT_NAME": "push", "GITHUB_TOKEN": "t", "GITHUB_REPOSITORY": REPO}, pc), 1)
+
+        # Diverged compare status must fail closed.
+        pc_div = FakeIssueClient()
+        pc_div.compare_response = {"status": "diverged", "total_commits": 1, "commits": [{"sha": after_sha}]}
+        self.assertEqual(run_main(payload, {"GITHUB_EVENT_NAME": "push", "GITHUB_TOKEN": "t", "GITHUB_REPOSITORY": REPO}, pc_div), 1)
+
+        # Deleted branch (after == ZERO_SHA) must fail closed.
+        del_payload = dict(payload, after=lc.ZERO_SHA)
+        self.assertEqual(run_main(del_payload, {"GITHUB_EVENT_NAME": "push", "GITHUB_TOKEN": "t", "GITHUB_REPOSITORY": REPO}, pc), 1)
+
+        # Initial branch push hitting 20-commit webhook cap without base SHA must fail closed.
+        init_cap_payload = dict(payload, before=lc.ZERO_SHA)
+        self.assertEqual(run_main(init_cap_payload, {"GITHUB_EVENT_NAME": "push", "GITHUB_TOKEN": "t", "GITHUB_REPOSITORY": REPO}, pc), 1)
+
+    def test_github_client_compare_commits_paginates(self):
+        page1 = json.dumps({"status": "ahead", "total_commits": 105, "commits": [{"sha": f"{i:040x}"} for i in range(100)]}).encode()
+        page2 = json.dumps({"status": "ahead", "total_commits": 105, "commits": [{"sha": f"{i:040x}"} for i in range(100, 105)]}).encode()
+        r1, r2 = mock.MagicMock(), mock.MagicMock()
+        r1.__enter__.return_value.read.return_value = page1
+        r2.__enter__.return_value.read.return_value = page2
+        with mock.patch("scripts.ci.pr_issue_lifecycle.urlreq.urlopen", side_effect=[r1, r2]) as u:
+            res = lc.GitHubIssueClient(REPO, token="tok").compare_commits("1" * 40, "2" * 40)
+            self.assertEqual(u.call_count, 2)
+            self.assertEqual(res["total_commits"], 105)
+            self.assertEqual(len(res["commits"]), 105)
+
+    def test_github_client_pulls_for_commit_paginates(self):
+        page1 = json.dumps([{"number": i} for i in range(1, 101)]).encode()
+        page2 = json.dumps([{"number": 101}, {"number": 102}]).encode()
+        r1, r2 = mock.MagicMock(), mock.MagicMock()
+        r1.__enter__.return_value.read.return_value = page1
+        r2.__enter__.return_value.read.return_value = page2
+        with mock.patch("scripts.ci.pr_issue_lifecycle.urlreq.urlopen", side_effect=[r1, r2]) as u:
+            pulls = lc.GitHubIssueClient(REPO, token="tok").pulls_for_commit(SHA)
+            self.assertEqual(u.call_count, 2)
+            self.assertEqual(len(pulls), 102)
+            self.assertEqual(pulls[-1]["number"], 102)
+            self.assertIn("page=2", u.call_args_list[1].args[0].full_url)
+
+    def test_compare_api_250_truncation_commits_fallback_and_budget_fail_closed(self):
+        before_sha = "1" * 40
+        shas = [f"{i:040x}" for i in range(1, 261)]
+        after_sha = shas[-1]
+
+        # 1) End-to-end _sync_push fallback when Compare API truncates at 250 commits.
+        pc = FakeIssueClient()
+        pc.compare_response = {
+            "status": "ahead",
+            "total_commits": 260,
+            "commits": [{"sha": s} for s in shas[:250]],
+        }
+        pc.commits_between_response = list(reversed(shas))
+        pc.pulls_by_sha = {shas[255]: [_pr("Closes #2", "release/2026-12-12", True, num=260, merge_sha=shas[255])]}
+        payload = {
+            "ref": "refs/heads/release/2026-12-12",
+            "before": before_sha,
+            "after": after_sha,
+            "forced": False,
+            "commits": [{"id": s} for s in shas[:20]],
+            "head_commit": {"id": after_sha},
+        }
+        rc = run_main(payload, {"GITHUB_EVENT_NAME": "push", "GITHUB_TOKEN": "t", "GITHUB_REPOSITORY": REPO}, pc)
+        self.assertEqual(rc, 0)
+        self.assertEqual(pc.commits_between_calls, [(before_sha, after_sha, lc.COMMITS_FALLBACK_MAX_PAGES)])
+        self.assertEqual(pc.labels[2], {lc.STAGE_LABELS["integrated_daily_branch"]})
+        self.assertEqual(len(pc.comments[2]), 1)
+
+        # 2) Direct GitHubIssueClient.list_commits_between paginated walk succeeds on page 3.
+        rev = list(reversed(shas))
+        rev_nodes = [
+            {"sha": rev[i], "parents": [{"sha": rev[i + 1] if i + 1 < len(rev) else before_sha}]}
+            for i in range(len(rev))
+        ]
+        p1 = json.dumps(rev_nodes[:100]).encode()
+        p2 = json.dumps(rev_nodes[100:200]).encode()
+        p3 = json.dumps(rev_nodes[200:] + [{"sha": before_sha, "parents": [{"sha": "9" * 40}]}, {"sha": "9" * 40, "parents": []}]).encode()
+        resps = []
+        for raw in (p1, p2, p3):
+            m = mock.MagicMock()
+            m.__enter__.return_value.read.return_value = raw
+            resps.append(m)
+        with mock.patch("scripts.ci.pr_issue_lifecycle.urlreq.urlopen", side_effect=resps) as u:
+            walked = lc.GitHubIssueClient(REPO, token="tok").list_commits_between(before_sha, after_sha, max_pages=5)
+            self.assertEqual(u.call_count, 3)
+            self.assertEqual(walked, rev)
+
+        # 3) Over-budget fallback (base not reached within max_pages) must fail closed with ValidationError.
+        over_shas = [after_sha] + [f"{i:040x}" for i in range(1000, 1199)]
+        over_nodes = [{"sha": over_shas[i], "parents": [{"sha": over_shas[i + 1] if i + 1 < len(over_shas) else "8" * 40}]} for i in range(len(over_shas))]
+        m_over1, m_over2 = mock.MagicMock(), mock.MagicMock()
+        m_over1.__enter__.return_value.read.return_value = json.dumps(over_nodes[:100]).encode()
+        m_over2.__enter__.return_value.read.return_value = json.dumps(over_nodes[100:]).encode()
+        with mock.patch("scripts.ci.pr_issue_lifecycle.urlreq.urlopen", side_effect=[m_over1, m_over2]):
+            with self.assertRaisesRegex(lc.ValidationError, "could not close frontier"):
+                lc.GitHubIssueClient(REPO, token="tok").list_commits_between(before_sha, after_sha, max_pages=2)
+
+    def test_list_commits_between_nonlinear_merge_timestamp_inversion_and_incomplete_fail_closed(self):
+        base_a = "a" * 40
+        base_b = "b" * 40
+        m1 = "1" * 40
+        m2 = "2" * 40
+
+        # Timestamp-inverted order: [M2 (parents=[B, M1]), B (base), M1 (parents=[B])] must NOT drop M1.
+        inverted_page = json.dumps([
+            {"sha": m2, "parents": [{"sha": base_b}, {"sha": m1}]},
+            {"sha": base_b, "parents": [{"sha": base_a}]},
+            {"sha": m1, "parents": [{"sha": base_b}]},
+        ]).encode()
+        r_inv = mock.MagicMock()
+        r_inv.__enter__.return_value.read.return_value = inverted_page
+        with mock.patch("scripts.ci.pr_issue_lifecycle.urlreq.urlopen", return_value=r_inv):
+            walked = lc.GitHubIssueClient(REPO, token="tok").list_commits_between(base_b, m2, max_pages=5)
+            self.assertEqual(walked, [m2, m1])
+
+        # Unclosed frontier (M1 missing after B is seen) must fail closed.
+        unclosed_page = json.dumps([
+            {"sha": m2, "parents": [{"sha": base_b}, {"sha": m1}]},
+            {"sha": base_b, "parents": [{"sha": base_a}]},
+        ]).encode()
+        r_unclosed = mock.MagicMock()
+        r_unclosed.__enter__.return_value.read.return_value = unclosed_page
+        with mock.patch("scripts.ci.pr_issue_lifecycle.urlreq.urlopen", return_value=r_unclosed):
+            with self.assertRaisesRegex(lc.ValidationError, "could not close frontier"):
+                lc.GitHubIssueClient(REPO, token="tok").list_commits_between(base_b, m2, max_pages=5)
+
+        # _sync_push must fail closed if fallback returns fewer commits than total_commits.
+        pc_short = FakeIssueClient()
+        pc_short.compare_response = {"status": "ahead", "total_commits": 260, "commits": [{"sha": m2}]}
+        pc_short.commits_between_response = [m2, m1]
+        payload = {
+            "ref": "refs/heads/release/2026-12-12",
+            "before": base_b,
+            "after": m2,
+            "forced": False,
+            "commits": [{"id": m2}],
+            "head_commit": {"id": m2},
+        }
+        rc = run_main(payload, {"GITHUB_EVENT_NAME": "push", "GITHUB_TOKEN": "t", "GITHUB_REPOSITORY": REPO}, pc_short)
+        self.assertEqual(rc, 1)
+
+        # _sync_push must also fail closed if fallback returns MORE commits than total_commits.
+        pc_excess = FakeIssueClient()
+        pc_excess.compare_response = {"status": "ahead", "total_commits": 2, "commits": [{"sha": m2}]}
+        pc_excess.commits_between_response = [m2, m1, base_a]
+        rc_excess = run_main(payload, {"GITHUB_EVENT_NAME": "push", "GITHUB_TOKEN": "t", "GITHUB_REPOSITORY": REPO}, pc_excess)
+        self.assertEqual(rc_excess, 1)
+
+    def test_list_commits_between_multihop_out_of_order_dag_and_malformed_sha_fail_closed(self):
+        # DAG: B -> X -> A -> A0, S -> A, M -> [B, S]
+        # Arriving in order [M, S, B, A, X, A0] must return exact [M, S] without leaking A or A0.
+        a0 = "0" * 40
+        a = "a" * 40
+        x = "e" * 40
+        b = "b" * 40
+        s = "5" * 40
+        m = "f" * 40
+        page_data = json.dumps([
+            {"sha": m, "parents": [{"sha": b}, {"sha": s}]},
+            {"sha": s, "parents": [{"sha": a}]},
+            {"sha": b, "parents": [{"sha": x}]},
+            {"sha": a, "parents": [{"sha": a0}]},
+            {"sha": x, "parents": [{"sha": a}]},
+            {"sha": a0, "parents": []},
+        ]).encode()
+        resp = mock.MagicMock()
+        resp.__enter__.return_value.read.return_value = page_data
+        with mock.patch("scripts.ci.pr_issue_lifecycle.urlreq.urlopen", return_value=resp):
+            walked = lc.GitHubIssueClient(REPO, token="tok").list_commits_between(b, m, max_pages=5)
+            self.assertEqual(walked, [m, s])
+
+        # Malformed non-40-hex SHA must raise GitHubAPIError fail-closed (not silently skipped).
+        bad_page = json.dumps([{"sha": "not-a-valid-sha", "parents": []}]).encode()
+        bad_resp = mock.MagicMock()
+        bad_resp.__enter__.return_value.read.return_value = bad_page
+        with mock.patch("scripts.ci.pr_issue_lifecycle.urlreq.urlopen", return_value=bad_resp):
+            with self.assertRaisesRegex(lc.GitHubAPIError, "malformed commit sha"):
+                lc.GitHubIssueClient(REPO, token="tok").list_commits_between(b, m, max_pages=5)
+
+    def test_sync_push_fails_closed_when_compare_over_returns_commits(self):
+        base_sha = "0" * 39 + "1"
+        c1 = "1" * 40
+        c2 = "2" * 40
+        c3 = "3" * 40
+        payload = {
+            "ref": "refs/heads/release/2026-12-12",
+            "before": base_sha,
+            "after": c3,
+            "forced": False,
+            "commits": [{"id": c3}],
+            "head_commit": {"id": c3},
+        }
+        pc = FakeIssueClient()
+        pc.compare_response = {
+            "status": "ahead",
+            "total_commits": 2,
+            "commits": [{"sha": c1}, {"sha": c2}, {"sha": c3}],
+        }
+        with mock.patch.object(pc, "pulls_for_commit", wraps=pc.pulls_for_commit) as spy_pulls:
+            with self.assertRaisesRegex(lc.ValidationError, "exceeding total_commits=2"):
+                lc._sync_push(pc, payload, "release/2026-12-12", "test")
+            rc = run_main(
+                payload,
+                {"GITHUB_EVENT_NAME": "push", "GITHUB_TOKEN": "t", "GITHUB_REPOSITORY": REPO},
+                pc,
+            )
+            self.assertEqual(rc, 1)
+            spy_pulls.assert_not_called()
+
+    def test_in_train_supersedes_linked_in_review(self) -> None:
+        self.assertTrue(
+            lc.LifecycleSyncEngine._is_superseded({"issue-sync:in-train"}, "linked_in_review")
+        )
+        self.assertFalse(
+            lc.LifecycleSyncEngine._is_superseded({"issue-sync:in-train"}, "integrated_daily_branch")
+        )
+        self.assertFalse(
+            lc.LifecycleSyncEngine._is_superseded({"issue-sync:in-train"}, "released_to_main")
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -12,6 +12,8 @@ HTML_COMMENT_RE = re.compile(r"<!--.*?-->", re.S)
 BLOCKQUOTE_RE = re.compile(r"^(?:[ \t]{0,3}>[ \t]?)*")
 NONPARA_RE = re.compile(r"^[ ]{0,3}(?:#{1,6}(?:[ \t]+|$)|(?:\*[ \t]*){3,}$|(?:-[ \t]*){3,}$|(?:_[ \t]*){3,}$)")
 SHA_RE = re.compile(r"^[0-9a-fA-F]{40}$")
+ZERO_SHA = "0" * 40
+WEBHOOK_COMMIT_CAP = 20
 EXEMPTION_LABEL = "no-issue-required"
 STAGE_LABELS = {"linked_in_review": "issue-sync:in-review", "integrated_daily_branch": "issue-sync:integrated", "in_release_train": "issue-sync:in-train", "released_to_main": "issue-sync:released", "returned_blocked": "issue-sync:blocked"}
 STATUS_LABELS = frozenset(STAGE_LABELS.values())
@@ -123,8 +125,10 @@ class LifecycleSyncEngine:
 
     @staticmethod
     def _is_superseded(labels: set[str], stage: str) -> bool:
-        return ("issue-sync:released" in labels and stage != "released_to_main") or (
-            "issue-sync:integrated" in labels and stage in ("linked_in_review", "in_release_train")
+        return (
+            ("issue-sync:released" in labels and stage != "released_to_main")
+            or ("issue-sync:integrated" in labels and stage in ("linked_in_review", "in_release_train"))
+            or ("issue-sync:in-train" in labels and stage == "linked_in_review")
         )
 
     def sync(self, event: LifecycleEvent) -> tuple[int, ...]:
@@ -137,22 +141,29 @@ class LifecycleSyncEngine:
             labels = set(self.client.list_labels(n))
             if self._is_superseded(labels, event.stage):
                 continue
-            for old in sorted((labels & STATUS_LABELS) - {target}):
-                self.client.remove_label(n, old)
-            if not any(marker in c for c in self.client.list_comments(n)):
-                self.client.add_comment(n, body)
             if target not in labels:
                 self.client.add_label(n, target)
-            after_status = set(self.client.list_labels(n)) & STATUS_LABELS
-            if len(after_status) > 1:
-                if self._is_superseded(after_status, event.stage):
+            pre_comment_status = set(self.client.list_labels(n)) & STATUS_LABELS
+            if self._is_superseded(pre_comment_status, event.stage):
+                if target in pre_comment_status:
                     self.client.remove_label(n, target)
-                else:
-                    for stale in sorted(after_status - {target}):
-                        self.client.remove_label(n, stale)
+                continue
+            if not any(marker in c for c in self.client.list_comments(n)):
+                self.client.add_comment(n, body)
+            after_status = set(self.client.list_labels(n)) & STATUS_LABELS
+            if self._is_superseded(after_status, event.stage):
+                if target in after_status:
+                    self.client.remove_label(n, target)
+                continue
+            if target in after_status:
+                for stale in sorted(after_status - {target}):
+                    self.client.remove_label(n, stale)
             if event.stage == "released_to_main" and n in event.closing_issue_numbers and issue.get("state") != "closed":
                 self.client.close_issue(n)
         return event.issue_numbers
+
+COMMITS_FALLBACK_MAX_PAGES = 20
+
 
 class GitHubIssueClient:
     def __init__(self, repository: str, token: str | None = None, api_url: str = "https://api.github.com") -> None:
@@ -202,7 +213,103 @@ class GitHubIssueClient:
     def get_pull_request(self, n: int):
         return self._request("GET", f"/pulls/{n}")
     def pulls_for_commit(self, sha: str):
-        return self._request("GET", f"/commits/{sha}/pulls?per_page=100")
+        return self._all_pages(f"/commits/{sha}/pulls")
+    def compare_commits(self, base: str, head: str) -> dict:
+        commits, page, status, total_commits = [], 1, "", 0
+        while True:
+            resp = self._request("GET", f"/compare/{base}...{head}?per_page=100&page={page}")
+            if not isinstance(resp, Mapping):
+                raise GitHubAPIError(f"GitHub API returned a non-object for /compare/{base}...{head}")
+            status = str(resp.get("status", ""))
+            total_commits = int(resp.get("total_commits", 0))
+            batch = resp.get("commits")
+            if not isinstance(batch, list):
+                raise GitHubAPIError(f"GitHub API returned non-list commits for /compare/{base}...{head}")
+            commits.extend(batch)
+            if not batch or len(commits) >= total_commits or len(batch) < 100:
+                return {"status": status, "total_commits": total_commits, "commits": commits}
+            page += 1
+    def list_commits_between(
+        self,
+        base: str,
+        head: str,
+        max_pages: int = COMMITS_FALLBACK_MAX_PAGES,
+        expected_count: int | None = None,
+    ) -> list[str]:
+        base_lc, head_lc = base.lower(), head.lower()
+        if base_lc == head_lc:
+            return []
+        parents_map: dict[str, list[str]] = {}
+        seen_order: list[str] = []
+
+        def _reachable(start: str) -> tuple[set[str], set[str]]:
+            visited: set[str] = set()
+            unresolved: set[str] = set()
+            stack = [start]
+            while stack:
+                node = stack.pop()
+                if node in visited:
+                    continue
+                visited.add(node)
+                if node not in parents_map:
+                    unresolved.add(node)
+                    continue
+                for parent in parents_map[node]:
+                    if parent not in visited:
+                        stack.append(parent)
+            return visited, unresolved
+
+        def _evaluate() -> tuple[set[str], set[str], set[str]]:
+            base_anc, base_unres = _reachable(base_lc)
+            head_anc, _ = _reachable(head_lc)
+            cand = head_anc - base_anc
+            cand_unres = {n for n in cand if n not in parents_map}
+            return cand, cand_unres, base_unres
+
+        for page in range(1, max_pages + 1):
+            batch = self._request("GET", f"/commits?sha={urlparse.quote(head_lc, safe='')}&per_page=100&page={page}")
+            if not isinstance(batch, list):
+                raise GitHubAPIError(f"GitHub API returned a non-list for /commits?sha={head_lc}")
+            if not batch:
+                break
+            for item in batch:
+                if not isinstance(item, Mapping):
+                    raise GitHubAPIError(f"GitHub API returned a non-object commit entry for /commits?sha={head_lc}")
+                sha = str(item.get("sha") or "").strip().lower()
+                if not SHA_RE.fullmatch(sha):
+                    raise GitHubAPIError(f"GitHub API returned malformed commit sha {sha!r} for /commits?sha={head_lc}")
+                raw_parents = item.get("parents")
+                if not isinstance(raw_parents, list):
+                    raise GitHubAPIError(f"GitHub API commit {sha} missing parents list for /commits?sha={head_lc}")
+                parent_shas: list[str] = []
+                for p in raw_parents:
+                    if not isinstance(p, Mapping):
+                        raise GitHubAPIError(f"GitHub API commit {sha} has non-object parent entry")
+                    p_sha = str(p.get("sha") or "").strip().lower()
+                    if not SHA_RE.fullmatch(p_sha):
+                        raise GitHubAPIError(f"GitHub API commit {sha} has malformed parent sha {p_sha!r}")
+                    parent_shas.append(p_sha)
+                if sha not in parents_map:
+                    seen_order.append(sha)
+                parents_map[sha] = parent_shas
+            candidate, cand_unres, base_unres = _evaluate()
+            if base_lc in parents_map and not cand_unres:
+                if not base_unres or (expected_count is not None and len(candidate) == expected_count):
+                    return [s for s in seen_order if s in candidate]
+            if len(batch) < 100:
+                break
+        candidate, cand_unres, base_unres = _evaluate()
+        if (
+            base_lc in parents_map
+            and not cand_unres
+            and (expected_count is None or len(candidate) == expected_count)
+        ):
+            return [s for s in seen_order if s in candidate]
+        raise ValidationError(
+            f"GitHub /commits fallback could not close frontier from {head_lc} to base {base_lc} "
+            f"within {max_pages} pages ({len(candidate)} commits collected, {len(cand_unres)} unclosed, "
+            f"base_seen={base_lc in parents_map}, base_unres={len(base_unres)})"
+        )
     def remove_label(self, n: int, label: str) -> None:
         self._request("DELETE", f"/issues/{n}/labels/{urlparse.quote(label, safe='')}", ignore=("http error 404",))
 
@@ -247,8 +354,39 @@ def _sync_push(client: GitHubIssueClient, payload: Mapping[str, object], branch:
     stage = "released_to_main" if branch == "main" else ("integrated_daily_branch" if branch.startswith("release/") else "")
     if not stage:
         raise ValidationError(f"lifecycle sync is not enabled for pushed branch {branch!r}")
-    raw_ids = [str(item.get("id", "")) for item in payload.get("commits") or []] + [str((payload.get("head_commit") or {}).get("id") or payload.get("after") or "")]
-    shas = list(dict.fromkeys(c.lower() for c in raw_ids if SHA_RE.fullmatch(c)))
+    before = str(payload.get("before") or "").strip().lower()
+    after = str(payload.get("after") or (payload.get("head_commit") or {}).get("id") or "").strip().lower()
+    if after == ZERO_SHA:
+        raise ValidationError(f"cannot synchronize deleted branch {branch!r} (after is zero SHA)")
+    if payload.get("forced") is True:
+        raise ValidationError(f"force-push on {branch!r} rejected: cannot safely synchronize non-linear history ({before}...{after})")
+    if SHA_RE.fullmatch(before) and before != ZERO_SHA and SHA_RE.fullmatch(after) and before != after:
+        compared = client.compare_commits(before, after)
+        status = str(compared.get("status", ""))
+        if status in ("diverged", "behind"):
+            raise ValidationError(f"non-fast-forward push ({status}) on {branch!r} for {before}...{after}")
+        raw_ids = [str(item.get("sha") or item.get("id") or "") for item in compared.get("commits") or []]
+        shas = list(dict.fromkeys(c.lower() for c in raw_ids if SHA_RE.fullmatch(c)))
+        total_commits = int(compared.get("total_commits", len(shas)))
+        if len(shas) > total_commits:
+            raise ValidationError(
+                f"GitHub Compare API returned {len(shas)} commits for {before}...{after}, exceeding total_commits={total_commits}"
+            )
+        if total_commits > len(shas):
+            if status == "ahead":
+                shas = client.list_commits_between(before, after, expected_count=total_commits)
+                if len(shas) != total_commits:
+                    raise ValidationError(
+                        f"GitHub /commits fallback returned {len(shas)} commits for {before}...{after}, expected total_commits={total_commits}"
+                    )
+            else:
+                raise ValidationError(f"GitHub Compare API truncated commit range for {before}...{after} (status={status!r}): returned {len(shas)} of {total_commits} commits")
+    else:
+        payload_commits = payload.get("commits") or []
+        if len(payload_commits) >= WEBHOOK_COMMIT_CAP:
+            raise ValidationError(f"push payload on {branch!r} reached {WEBHOOK_COMMIT_CAP}-commit webhook truncation limit without a valid compare base SHA")
+        raw_ids = [str(item.get("id", "")) for item in payload_commits] + [after]
+        shas = list(dict.fromkeys(c.lower() for c in raw_ids if SHA_RE.fullmatch(c) and c != ZERO_SHA))
     pushed, prs = set(shas), {}
     for sha in shas:
         for pr in client.pulls_for_commit(sha):

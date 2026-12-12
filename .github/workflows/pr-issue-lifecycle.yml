@@ -30,14 +30,14 @@ jobs:
         with: {ref: "${{ github.event.pull_request.base.sha }}", path: .trusted-base, fetch-depth: 1, persist-credentials: false}
       - name: Validate PR-Issue linkage with trusted validator
         if: github.event_name == 'pull_request'
-        env: {GITHUB_EVENT_PATH: "${{ github.event_path }}"}
+        env: {GITHUB_EVENT_PATH: "${{ github.event_path }}", GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}"}
         shell: bash
         run: |
           set -euo pipefail
           validator=.trusted-base/scripts/ci/pr_issue_lifecycle.py
           if [ ! -f "$validator" ]; then
-            echo "::notice::Trusted base validator absent (first-merge bootstrap); falling back to scripts/ci/pr_issue_lifecycle.py"
-            validator=scripts/ci/pr_issue_lifecycle.py
+            echo "::error::Trusted base validator missing at $validator; refusing to fall back to untrusted PR head code" >&2
+            exit 1
           fi
           python3 "$validator" --validate-only --repo "${GITHUB_REPOSITORY}"
   sync-issue-lifecycle:

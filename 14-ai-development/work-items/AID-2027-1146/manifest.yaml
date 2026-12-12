@@ -1,0 +1,124 @@
+work_item_id: AID-2027-1146
+title: 'fix(ci): PR-Issue lifecycle DAG pruning and release approval SSOT (#4023)'
+class: CODE
+risk: MEDIUM
+risk_rationale: 'Hardens PR-Issue lifecycle push synchronization (parent-based DAG frontier pruning, fail-closed checks) and aligns governance contracts, EN/ZH mirrors, and aimba-release-approval.schema.json for release/2026-12-12; zero edits to crates/** or INDEX.md.'
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: 'Architecture Governance (release/2026-12-12)'
+acceptance_authority: 'aimba-release-train (release/2026-12-12)'
+attribution: 'Track Fix-B 1-to-1 Work Item registration AID-2027-1146 for PR #4023 targeting release/2026-12-12.'
+date: '2026-12-11'
+repository: oahcom/AiMemoryBrainArchitecture
+pull_request: 4023
+base_branch: release/2026-12-12
+base_commit_sha: "88607ad7c0adfec6c39dd7469d90a0118942f87e"
+scope:
+  objective: 'Close all P1/P2 PR-Issue lifecycle synchronization, release approval schema SSOT, and bilingual governance mirror pointer findings on release/2026-12-12 under 1-to-1 Work Item AID-2027-1146 (PR #4023).'
+  in_scope:
+    - .github/workflows/pr-issue-lifecycle.yml
+    - 00-governance/pure-arch-release-train-and-review-evidence-contract.md
+    - 00-governance/release-fast-track-preapproval-contract.md
+    - 00-governance/schemas/aimba-release-approval.schema.json
+    - docs/en/00-governance/pure-arch-release-train-and-review-evidence-contract.md
+    - docs/en/00-governance/release-fast-track-preapproval-contract.md
+    - docs/zh-CN/00-governance/pure-arch-release-train-and-review-evidence-contract.md
+    - docs/zh-CN/00-governance/release-fast-track-preapproval-contract.md
+    - scripts/ci/config/release-owners.json
+    - scripts/ci/pr_issue_lifecycle.py
+    - scripts/ci/release_approval.py
+    - scripts/ci/test_pr_issue_lifecycle.py
+    - scripts/ci/test_release_approval.py
+    - 14-ai-development/work-items/AID-2027-1146/manifest.yaml
+    - 14-ai-development/work-items/AID-2027-1146/prompt-v1.md
+    - 14-ai-development/work-items/AID-2027-1146/session-evidence.md
+  out_of_scope:
+    - Modifying crates/**, 14-ai-development/work-items/INDEX.md, or unrelated work-item directories.
+    - Merging directly into release/* or main.
+  acceptance_criteria:
+    - 'AID-2027-1146 has a create-only A claim ref and B projection bound to PR #4023.'
+    - 'All Track Fix-B pure-stdlib unittest, pytest, and source-revision pointer checks pass with exit code 0.'
+    - 'All 5 local governance hard gates (session identity, repository hygiene, manifest schema, work-item registry, session evidence) pass with exit code 0.'
+evidence:
+  record: 14-ai-development/work-items/AID-2027-1146/session-evidence.md
+  prompt: 14-ai-development/work-items/AID-2027-1146/prompt-v1.md
+  session: 14-ai-development/work-items/AID-2027-1146/session-evidence.md
+  implementation: 14-ai-development/work-items/AID-2027-1146/session-evidence.md
+documentation:
+  - path: 00-governance/pure-arch-release-train-and-review-evidence-contract.md
+    relationship: normative
+  - path: 00-governance/release-fast-track-preapproval-contract.md
+    relationship: normative
+  - path: 00-governance/schemas/aimba-release-approval.schema.json
+    relationship: schema
+  - path: docs/en/00-governance/pure-arch-release-train-and-review-evidence-contract.md
+    relationship: reference
+  - path: docs/en/00-governance/release-fast-track-preapproval-contract.md
+    relationship: reference
+  - path: docs/zh-CN/00-governance/pure-arch-release-train-and-review-evidence-contract.md
+    relationship: reference
+  - path: docs/zh-CN/00-governance/release-fast-track-preapproval-contract.md
+    relationship: reference
+  - path: 14-ai-development/work-items/AID-2027-1146/manifest.yaml
+    relationship: evidence
+  - path: 14-ai-development/work-items/AID-2027-1146/prompt-v1.md
+    relationship: reference
+  - path: 14-ai-development/work-items/AID-2027-1146/session-evidence.md
+    relationship: evidence
+implementation:
+  status: IMPLEMENTED
+  summary: 'Fixes PR-Issue lifecycle DAG commit pruning and fail-closed push sync, aligns release approval contracts/mirrors/schema SSOT, refreshes bilingual source-revision blob SHA pointers, and registers 1-to-1 Work Item AID-2027-1146 for PR #4023.'
+  files_changed:
+    - .github/workflows/pr-issue-lifecycle.yml
+    - 00-governance/pure-arch-release-train-and-review-evidence-contract.md
+    - 00-governance/release-fast-track-preapproval-contract.md
+    - 00-governance/schemas/aimba-release-approval.schema.json
+    - docs/en/00-governance/pure-arch-release-train-and-review-evidence-contract.md
+    - docs/en/00-governance/release-fast-track-preapproval-contract.md
+    - docs/zh-CN/00-governance/pure-arch-release-train-and-review-evidence-contract.md
+    - docs/zh-CN/00-governance/release-fast-track-preapproval-contract.md
+    - scripts/ci/config/release-owners.json
+    - scripts/ci/pr_issue_lifecycle.py
+    - scripts/ci/release_approval.py
+    - scripts/ci/test_pr_issue_lifecycle.py
+    - scripts/ci/test_release_approval.py
+  tests:
+    - python3 -S -m unittest scripts/ci/test_pr_issue_lifecycle.py scripts/ci/test_release_approval.py scripts/ci/test_hygiene_schema_rules.py
+    - python3 scripts/check_source_revision_pointers.py
+    - python3 -m pytest -q scripts/ci/test_pr_issue_lifecycle.py scripts/ci/test_release_approval.py scripts/ci/test_hygiene_schema_rules.py
+    - python3 scripts/ci/check_session_identity.py --preflight --base-ref 88607ad7c0adfec6c39dd7469d90a0118942f87e
+    - python3 scripts/ci/check_repository_hygiene.py --base 88607ad7c0adfec6c39dd7469d90a0118942f87e --head HEAD
+    - python3 scripts/ci/check_work_item_manifest_schema.py --tree HEAD --baseline 14-ai-development/reports/work-item-manifest-ac4-baseline.json
+    - python3 scripts/ci/check_work_item_registry.py --tree HEAD --root .
+    - python3 -m scripts.governance.session_evidence.validate
+session_evidence:
+  - role: 'Track Fix-B remediation and 1-to-1 Work Item AID-2027-1146 registration for PR #4023.'
+    issue_refs: []
+    implementing_ai_session: NOT_AVAILABLE
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-1146/prompt-v1.md
+    executed_prompt_sha256: 6de9a78809f40fe61b41961a93f278a09a0edf4ff41c4786403f2b901b690474
+    executed_prompt_bytes: 1174
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: 14-ai-development/work-items/AID-2027-1146/session-evidence.md
+prompt_file: 14-ai-development/work-items/AID-2027-1146/prompt-v1.md
+prompt_sha256: 6de9a78809f40fe61b41961a93f278a09a0edf4ff41c4786403f2b901b690474
+prompt_bytes: 1174
+prompt_file_blob_sha: ba244c511ccb8733347896b01c2fabf5610501cd
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: RECONSTRUCTED_NOT_FROZEN
+prompt_provenance: NOT_VERIFIED
+review:
+  required: true
+  status: PENDING
+  implementation_identity: gemini-rmc-executor:oahcom0831-design
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - 14-ai-development/work-items/AID-2027-1146/session-evidence.md
+    - 14-ai-development/work-items/AID-2027-1146/prompt-v1.md
+  blocker_reason: Independent cold-start reviews and Owner acceptance are not claimed by this Work Item.
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

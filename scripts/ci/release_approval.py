@@ -17,6 +17,7 @@ Enforces Fail-Closed release promotion:
 
 from __future__ import annotations
 
+import copy
 import json
 import os
 import re
@@ -24,10 +25,12 @@ import subprocess
 import time
 import unicodedata
 from dataclasses import dataclass, field
+from functools import lru_cache
 from pathlib import Path
 from typing import Any, Callable, Mapping, Sequence
 
 DEFAULT_CONFIG_PATH = Path(__file__).resolve().parent / "config" / "release-owners.json"
+DEFAULT_APPROVAL_SCHEMA_PATH = Path(__file__).resolve().parents[2] / "00-governance" / "schemas" / "aimba-release-approval.schema.json"
 DEFAULT_GLOBAL_CONTRACT_PATH = "14-ai-development/prompts/global/chatgpt-session-contract-v2.en.md"
 _GLOBAL_CONTRACT_V2_FALLBACK = (
     "# Global ChatGPT Session Contract v2 (Authoritative Reference)\n"
@@ -43,7 +46,38 @@ APPROVAL_BLOCK_RE = re.compile(
     re.IGNORECASE,
 )
 KV_RE = re.compile(r"^\s*([a-zA-Z0-9_-]+)\s*:\s*(.*?)\s*$")
-_ALLOWED_APPROVAL_KEYS = frozenset({"owner", "release_sha", "session_id", "verdict", "rejected_prs", "summary"})
+
+
+@lru_cache(maxsize=4)
+def _load_approval_schema_cached(schema_path_str: str) -> dict[str, Any]:
+    path = Path(schema_path_str)
+    with path.open("r", encoding="utf-8") as fh:
+        schema = json.load(fh)
+    if (
+        not isinstance(schema, dict)
+        or not isinstance(schema.get("properties"), dict)
+        or not isinstance(schema.get("required"), list)
+    ):
+        raise ValueError(f"Invalid AIMBA_RELEASE_APPROVAL schema at {path}")
+    return schema
+
+
+def load_approval_schema(schema_path: Path = DEFAULT_APPROVAL_SCHEMA_PATH) -> dict[str, Any]:
+    """Lazily load and cache the single-source-of-truth AIMBA_RELEASE_APPROVAL JSON Schema."""
+    return copy.deepcopy(_load_approval_schema_cached(str(schema_path.resolve())))
+
+
+def _approval_schema_keys() -> tuple[frozenset[str], frozenset[str]]:
+    schema = _load_approval_schema_cached(str(DEFAULT_APPROVAL_SCHEMA_PATH.resolve()))
+    return frozenset(schema["properties"].keys()), frozenset(schema["required"])
+
+
+def __getattr__(name: str) -> Any:
+    if name == "_ALLOWED_APPROVAL_KEYS":
+        return _approval_schema_keys()[0]
+    if name == "_REQUIRED_APPROVAL_KEYS":
+        return _approval_schema_keys()[1]
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 PR_NUM_RE = re.compile(r"#?(\d+)")
 _FENCE_LINE_RE = re.compile(r"^\s*(`{3,}|~{3,})(.*)$")
 _TRAILING_FENCED_APPROVAL_RE = re.compile(
@@ -56,6 +90,7 @@ _HTML_PRE_CODE_CLOSED_RE = re.compile(r"<(pre|code)\b[^>]*>.*?</\1\s*>", re.IGNO
 _HTML_PRE_CODE_UNCLOSED_RE = re.compile(r"<(pre|code)\b[^>]*>.*$", re.IGNORECASE | re.DOTALL)
 _HTML_COMMENT_CLOSED_RE = re.compile(r"<!--.*?-->", re.DOTALL)
 _HTML_COMMENT_UNCLOSED_RE = re.compile(r"<!--.*$", re.DOTALL)
+_SESSION_UUID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", re.IGNORECASE)
 _DISPATCH_SESSION_RE = re.compile(r"verified_conversation_id=([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})", re.IGNORECASE)
 _OWNER_BODY_CONFLICT_RE = re.compile(
     r"(?:^\s*(?:[#>*_\-\s]*)(?:final[\s_-]+verdict|verdict|decision|status|conclusion|最终裁决|裁决|结论)[*_\s]*[:：][*_\s]*(?:REJECT|ACCEPT_WITH_CHANGES|CHANGES_REQUESTED|BLOCK|FAIL)\b"
@@ -217,6 +252,17 @@ class OwnerApproval:
     rejected_prs: tuple[int, ...] = ()
     summary: str = ""
 
+    def to_dict(self) -> dict[str, Any]:
+        """Serialize to the canonical AIMBA_RELEASE_APPROVAL JSON Schema object."""
+        return {
+            "owner": self.owner,
+            "release_sha": self.release_sha.lower(),
+            "session_id": self.session_id,
+            "verdict": self.verdict,
+            "rejected_prs": list(self.rejected_prs),
+            "summary": self.summary,
+        }
+
 
 @dataclass(frozen=True)
 class ApprovalGateDecision:
@@ -294,6 +340,11 @@ def resolve_impacted_owners(
     chief = str(config["chief_owner"]).upper()
     impacted: set[str] = set()
 
+    governance_self_paths = {
+        "scripts/ci/config/release-owners.json",
+        "scripts/ci/release_approval.py",
+        "00-governance/schemas/aimba-release-approval.schema.json",
+    }
     for raw_path in changed_paths:
         norm = raw_path.strip()
         while norm.startswith("./"):
@@ -302,16 +353,33 @@ def resolve_impacted_owners(
         if not norm:
             continue
         lower = norm.lower()
+        if lower in governance_self_paths:
+            for owner_id in owners_map:
+                oid = str(owner_id).upper()
+                if oid != chief:
+                    impacted.add(oid)
+            continue
+        path_matched = False
         for owner_id, spec in owners_map.items():
             oid = str(owner_id).upper()
-            if oid == chief:
-                continue
             prefixes = spec.get("path_prefixes") or []
-            if any(norm.startswith(p) for p in prefixes):
-                impacted.add(oid)
             keywords = spec.get("bilateral_path_keywords") or []
-            if any(kw.lower() in lower for kw in keywords):
-                impacted.add(oid)
+            matched_prefix = any(norm.startswith(p) for p in prefixes)
+            matched_kw = any(
+                re.search(rf"(?:^|[^a-z0-9]){re.escape(kw.lower())}(?:$|[^a-z0-9])", lower)
+                for kw in keywords
+            )
+            if matched_prefix or matched_kw:
+                path_matched = True
+                if oid != chief:
+                    impacted.add(oid)
+        if norm == "scripts/ci/release_approval.py" and "I" in owners_map and chief != "I":
+            impacted.add("I")
+            path_matched = True
+        if not path_matched:
+            raise ValueError(
+                f"Unmapped changed path has no owner coverage (Fail-Closed): {norm!r}"
+            )
 
     return sorted(impacted), chief
 
@@ -413,8 +481,9 @@ def _parse_single_approval_block(
     expected_owner: str,
     expected_sha: str,
     expected_session_id: str | None = None,
-    require_expected_session_id: bool = False,
+    require_expected_session_id: bool = True,
 ) -> tuple[OwnerApproval | None, str]:
+    allowed_keys, required_keys = _approval_schema_keys()
     fields: dict[str, str] = {}
     extra_lines: list[str] = []
     seen_non_kv_after_fields = False
@@ -428,7 +497,7 @@ def _parse_single_approval_block(
                 seen_non_kv_after_fields = True
             continue
         key = m.group(1).strip().lower()
-        if key not in _ALLOWED_APPROVAL_KEYS:
+        if key not in allowed_keys:
             return None, f"Owner {expected_owner}: unknown field {key!r} in AIMBA_RELEASE_APPROVAL block (Fail-Closed)"
         if key in fields:
             return None, f"Owner {expected_owner}: duplicate field {key!r} in AIMBA_RELEASE_APPROVAL block (Fail-Closed)"
@@ -437,7 +506,7 @@ def _parse_single_approval_block(
             continue
         fields[key] = m.group(2).strip().strip("`")
 
-    missing_keys = sorted(_ALLOWED_APPROVAL_KEYS - set(fields.keys()))
+    missing_keys = sorted(required_keys - set(fields.keys()))
     if missing_keys:
         return None, (
             f"Owner {expected_owner}: missing required field(s) {', '.join(missing_keys)} "
@@ -445,26 +514,39 @@ def _parse_single_approval_block(
         )
 
     owner = fields["owner"].upper()
-    sha = fields["release_sha"]
+    raw_sha = fields["release_sha"].strip()
+    sha = raw_sha.lower()
+    expected_sha_norm = expected_sha.strip().lower()
     session_id = fields["session_id"]
     verdict = fields["verdict"].upper()
     summary = fields["summary"].strip()
 
     if owner != expected_owner.upper():
         return None, f"Owner mismatch: expected {expected_owner}, got {owner!r}"
-    if sha != expected_sha:
-        return None, f"Owner {expected_owner}: release_sha mismatch ({sha!r} != {expected_sha!r})"
+    if not re.fullmatch(r"[0-9a-f]{40}", sha):
+        return None, f"Owner {expected_owner}: invalid release_sha {raw_sha!r} (must be 40-char hex)"
+    if sha != expected_sha_norm:
+        return None, f"Owner {expected_owner}: release_sha mismatch ({sha!r} != {expected_sha_norm!r})"
     trusted_session_id = (expected_session_id or "").strip()
     if require_expected_session_id and not trusted_session_id:
         return None, f"Owner {expected_owner}: missing required dispatcher expected_session_id (Fail-Closed)"
+    if trusted_session_id and not _SESSION_UUID_RE.fullmatch(trusted_session_id):
+        return None, f"Owner {expected_owner}: invalid dispatcher expected_session_id {trusted_session_id!r} (must be UUID; Fail-Closed)"
     session_id_placeholder = session_id.strip().lower() in {"not_available", "n/a", "auto"}
     if trusted_session_id:
         if session_id_placeholder:
             session_id = trusted_session_id
-        elif session_id != trusted_session_id:
+        elif not _SESSION_UUID_RE.fullmatch(session_id.strip()):
+            return None, f"Owner {expected_owner}: invalid session_id {session_id!r} (must be UUID; Fail-Closed)"
+        elif session_id.strip().lower() != trusted_session_id.lower():
             return None, f"Owner {expected_owner}: session_id mismatch ({session_id!r} != dispatcher {trusted_session_id!r})"
-    elif not session_id or session_id.startswith("<") or session_id_placeholder:
-        return None, f"Owner {expected_owner}: missing valid session_id"
+        else:
+            session_id = trusted_session_id
+    else:
+        if not session_id or session_id.startswith("<") or session_id_placeholder:
+            return None, f"Owner {expected_owner}: missing valid session_id"
+        if not _SESSION_UUID_RE.fullmatch(session_id.strip()):
+            return None, f"Owner {expected_owner}: invalid session_id {session_id!r} (must be UUID; Fail-Closed)"
     if verdict not in ("APPROVE", "REJECT"):
         return None, f"Owner {expected_owner}: invalid verdict {verdict!r}"
     if not summary:
@@ -549,11 +631,14 @@ def parse_owner_approval(
     expected_owner: str,
     expected_sha: str,
     expected_session_id: str | None = None,
-    require_expected_session_id: bool = False,
+    require_expected_session_id: bool = True,
 ) -> tuple[OwnerApproval | None, str]:
     """Strictly parse authoritative `AIMBA_RELEASE_APPROVAL` block(s); Fail-Closed on code/quote spoofing, malformed blocks, or conflict."""
-    if require_expected_session_id and not (expected_session_id and expected_session_id.strip()):
+    trusted_session_id = (expected_session_id or "").strip()
+    if require_expected_session_id and not trusted_session_id:
         return None, f"Owner {expected_owner}: missing required dispatcher expected_session_id (Fail-Closed)"
+    if trusted_session_id and not _SESSION_UUID_RE.fullmatch(trusted_session_id):
+        return None, f"Owner {expected_owner}: invalid dispatcher expected_session_id {trusted_session_id!r} (must be UUID; Fail-Closed)"
 
     auth_text = strip_non_authoritative_markdown(text or "")
     matches = list(APPROVAL_BLOCK_RE.finditer(auth_text))
@@ -605,10 +690,17 @@ def verify_all_owner_approvals(
     forbidden_sessions: Sequence[str] = (),
 ) -> ApprovalGateDecision:
     """Verify every required B-I owner + Chief Owner A approved with distinct sessions (Fail-Closed on conflicts)."""
-    required_all = [o.upper() for o in required_module_owners] + [chief_owner.upper()]
+    normalized_modules = [o.strip().upper() for o in required_module_owners if o and o.strip()]
+    if not normalized_modules:
+        return ApprovalGateDecision(
+            approved=False,
+            reason="Missing required module owners: cannot approve with Chief Owner alone (Fail-Closed)",
+        )
+    required_all = normalized_modules + [chief_owner.upper()]
+    expected_sha_norm = expected_sha.strip().lower()
     all_by_owner: dict[str, list[OwnerApproval]] = {}
     for item in approvals:
-        if item.release_sha == expected_sha:
+        if item.release_sha.strip().lower() == expected_sha_norm:
             all_by_owner.setdefault(item.owner.upper(), []).append(item)
 
     conflict_owners: list[str] = []
@@ -629,7 +721,7 @@ def verify_all_owner_approvals(
     rejected_owners: list[str] = []
     rejected_prs: set[int] = set()
     used_sessions: set[str] = set()
-    forbidden = {s.strip() for s in forbidden_sessions if s and s.strip()}
+    forbidden = {s.strip().lower() for s in forbidden_sessions if s and s.strip()}
 
     for owner in required_all:
         if owner in conflict_owners:
@@ -645,22 +737,32 @@ def verify_all_owner_approvals(
             for it in owner_items:
                 rejected_prs.update(it.rejected_prs)
             continue
+        owner_session_ids: set[str] = set()
         for it in owner_items:
-            if it.session_id in forbidden:
+            sid_norm = (it.session_id or "").strip().lower()
+            if not sid_norm or not _SESSION_UUID_RE.fullmatch(sid_norm):
+                return ApprovalGateDecision(
+                    approved=False,
+                    reason=f"Owner {owner} session {it.session_id!r} is not a valid UUID (Fail-Closed)",
+                    rejected_owners=(owner,),
+                    approvals=tuple(by_owner.values()),
+                )
+            if sid_norm in forbidden:
                 return ApprovalGateDecision(
                     approved=False,
                     reason=f"Owner {owner} session {it.session_id!r} collides with PR worker session",
                     rejected_owners=(owner,),
                     approvals=tuple(by_owner.values()),
                 )
-        if item.session_id in used_sessions:
-            return ApprovalGateDecision(
-                approved=False,
-                reason=f"Owner {owner} reused approval session {item.session_id!r}",
-                rejected_owners=(owner,),
-                approvals=tuple(by_owner.values()),
-            )
-        used_sessions.add(item.session_id)
+            if sid_norm in used_sessions:
+                return ApprovalGateDecision(
+                    approved=False,
+                    reason=f"Owner {owner} reused approval session {it.session_id!r}",
+                    rejected_owners=(owner,),
+                    approvals=tuple(by_owner.values()),
+                )
+            owner_session_ids.add(sid_norm)
+        used_sessions.update(owner_session_ids)
 
     if rejected_owners:
         if conflict_owners:
