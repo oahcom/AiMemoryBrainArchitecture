@@ -348,5 +348,138 @@ class CanonicalValidatorCoverageTests(unittest.TestCase):
         self.assertTrue(any("$.properties.tags: maxItems tightened" in b for b in nested_breaks), nested_breaks)
         self.assertTrue(any("$.properties.tags.items: pattern changed" in b for b in nested_breaks), nested_breaks)
 
+    def test_check_breaking_changes_detects_draft2020_12_constraint_keywords(self) -> None:
+        # propertyNames: added, tightened to false, or recursive pattern tightening
+        self.assertTrue(
+            check_breaking_changes(
+                {"type": "object"},
+                {"type": "object", "propertyNames": {"pattern": "^[a-z_]+$"}},
+            )
+        )
+        self.assertTrue(
+            check_breaking_changes(
+                {"type": "object", "propertyNames": {"minLength": 1, "maxLength": 32}},
+                {"type": "object", "propertyNames": {"minLength": 3, "maxLength": 32}},
+            )
+        )
+        self.assertEqual(
+            check_breaking_changes(
+                {"type": "object", "propertyNames": {"minLength": 2}},
+                {"type": "object", "propertyNames": {"minLength": 1}},
+            ),
+            [],
+        )
+
+        # patternProperties: added pattern or tightened nested schema
+        self.assertTrue(
+            check_breaking_changes(
+                {"type": "object"},
+                {"type": "object", "patternProperties": {"^x-": {"type": "string"}}},
+            )
+        )
+        self.assertTrue(
+            check_breaking_changes(
+                {"type": "object", "patternProperties": {"^x-": {"type": "string", "maxLength": 10}}},
+                {"type": "object", "patternProperties": {"^x-": {"type": "string", "maxLength": 5}}},
+            )
+        )
+
+        # dependentSchemas & dependentRequired
+        self.assertTrue(
+            check_breaking_changes(
+                {"type": "object"},
+                {"type": "object", "dependentSchemas": {"a": {"required": ["b"]}}},
+            )
+        )
+        self.assertTrue(
+            check_breaking_changes(
+                {"type": "object", "dependentRequired": {"a": ["b"]}},
+                {"type": "object", "dependentRequired": {"a": ["b", "c"]}},
+            )
+        )
+        self.assertEqual(
+            check_breaking_changes(
+                {"type": "object", "dependentRequired": {"a": ["b", "c"]}},
+                {"type": "object", "dependentRequired": {"a": ["b"]}},
+            ),
+            [],
+        )
+
+        # prefixItems: added tuple position or tightened inner schema
+        self.assertTrue(
+            check_breaking_changes(
+                {"type": "array"},
+                {"type": "array", "prefixItems": [{"type": "string"}]},
+            )
+        )
+        self.assertTrue(
+            check_breaking_changes(
+                {"type": "array", "prefixItems": [{"type": "string", "minLength": 1}]},
+                {"type": "array", "prefixItems": [{"type": "string", "minLength": 4}]},
+            )
+        )
+
+        # contains + minContains / maxContains
+        self.assertTrue(
+            check_breaking_changes(
+                {"type": "array"},
+                {"type": "array", "contains": {"type": "integer"}},
+            )
+        )
+        self.assertTrue(
+            check_breaking_changes(
+                {"type": "array", "contains": {"type": "integer"}, "minContains": 1},
+                {"type": "array", "contains": {"type": "integer"}, "minContains": 2},
+            )
+        )
+
+        # not & if/then/else (fail-closed)
+        self.assertTrue(check_breaking_changes({"type": "object"}, {"type": "object", "not": {"required": ["x"]}}))
+        self.assertTrue(
+            check_breaking_changes(
+                {"type": "object", "not": {"const": "a"}},
+                {"type": "object", "not": {"enum": ["a", "b"]}},
+            )
+        )
+        self.assertTrue(
+            check_breaking_changes(
+                {"type": "object"},
+                {"type": "object", "if": {"required": ["a"]}, "then": {"required": ["b"]}},
+            )
+        )
+        self.assertTrue(
+            check_breaking_changes(
+                {"type": "object", "if": {"required": ["a"]}, "then": {"properties": {"b": {"minLength": 1}}}},
+                {"type": "object", "if": {"required": ["a"]}, "then": {"properties": {"b": {"minLength": 5}}}},
+            )
+        )
+        self.assertTrue(
+            check_breaking_changes(
+                {"type": "object", "if": {"required": ["a"]}, "else": {"required": ["c"]}},
+                {"type": "object", "if": {"required": ["a"]}, "else": {"required": ["c", "d"]}},
+            )
+        )
+
+        # unevaluatedProperties: tightened to false or schema added/tightened
+        self.assertTrue(
+            check_breaking_changes(
+                {"type": "object"},
+                {"type": "object", "unevaluatedProperties": False},
+            )
+        )
+        self.assertTrue(
+            check_breaking_changes(
+                {"type": "object", "unevaluatedProperties": {"type": "string", "maxLength": 10}},
+                {"type": "object", "unevaluatedProperties": {"type": "string", "maxLength": 4}},
+            )
+        )
+        self.assertEqual(
+            check_breaking_changes(
+                {"type": "object", "unevaluatedProperties": False},
+                {"type": "object", "unevaluatedProperties": True},
+            ),
+            [],
+        )
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

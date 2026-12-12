@@ -602,6 +602,21 @@ def check_breaking_changes(
         if isinstance(old_all[idx], dict) and isinstance(new_all[idx], dict):
             breaks.extend(check_breaking_changes(old_all[idx], new_all[idx], path=f"{path}.allOf[{idx}]"))
 
+    try:
+        from breaking_change_keywords import check_draft2020_12_breaking_keywords
+    except ImportError:
+        import importlib.util
+
+        _kw_path = Path(__file__).resolve().parent / "breaking_change_keywords.py"
+        _spec = importlib.util.spec_from_file_location("breaking_change_keywords", _kw_path)
+        assert _spec is not None and _spec.loader is not None
+        _mod = importlib.util.module_from_spec(_spec)
+        _spec.loader.exec_module(_mod)
+        check_draft2020_12_breaking_keywords = _mod.check_draft2020_12_breaking_keywords
+
+    breaks.extend(
+        check_draft2020_12_breaking_keywords(old_schema, new_schema, path, check_breaking_changes)
+    )
     return breaks
 
 

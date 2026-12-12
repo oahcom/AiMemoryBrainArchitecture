@@ -2,7 +2,7 @@ work_item_id: AID-2027-1080
 title: "BMCP protocol lifecycle SSOT, canonical validator consolidation, and zero-skip conformance CI (#3323)"
 class: DOC
 risk: UNASSESSED
-risk_rationale: "Pure-Arch BMCP protocol policy SSOT, validator consolidation, conformance CI hardening, and MCP/A2A contract update for #3323 (29 files, zero crates/** changes)."
+risk_rationale: "Pure-Arch BMCP protocol policy SSOT, validator consolidation, conformance CI hardening, and MCP/A2A contract update for #3323 (30 files, zero crates/** changes)."
 status: IN_PROGRESS
 id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
@@ -32,6 +32,7 @@ scope:
     - "08-bmcp-protocol/tests/conformance/provider_outcome/test_provider_outcome_validator.py"
     - "08-bmcp-protocol/tests/conformance/recovery_cutoff/test_unified_manifest_1_2_10.py"
     - "08-bmcp-protocol/tests/test_version_release_policy.py"
+    - "08-bmcp-protocol/validators/breaking_change_keywords.py"
     - "08-bmcp-protocol/validators/canonical_validator.py"
     - "08-bmcp-protocol/validators/envelope_auth_validator.py"
     - "08-bmcp-protocol/validators/gateway_attestation_validator.py"
@@ -83,7 +84,7 @@ documentation:
     relationship: evidence
 implementation:
   status: NOT_APPLICABLE
-  summary: "Pure-Arch BMCP protocol policy, validator, workflow, and specification update (29 files); zero crates/** or Rust changes."
+  summary: "Pure-Arch BMCP protocol policy, validator, workflow, and specification update (30 files); zero crates/** or Rust changes."
   files_changed: []
   tests:
     - "Local check_work_item_documentation_links.py, check_manifest_blob_pins.py, check_repository_hygiene.py, check_bilingual_docs.py, python3 -m scripts.governance.session_evidence.validate, canonical_validator.py --verify-coverage, 08-bmcp-protocol conformance unittest (zero-skip)."
