@@ -54,7 +54,7 @@ jobs:
         run: python3 -m pip install --disable-pip-version-check PyYAML==6.0.2
 
       - name: Self-test
-        run: python3 -m unittest discover -s scripts/ci -p 'test_check_issue_closure_audit.py' -v
+        run: python3 -m unittest discover -s scripts/ci -p 'test_check_issue_closure_*.py' -v
 
       - name: Run issue closure audit
         env:

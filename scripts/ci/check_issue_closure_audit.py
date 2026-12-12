@@ -32,7 +32,7 @@ _CI_DIR = str(Path(__file__).resolve().parent)
 if _CI_DIR not in sys.path:
     sys.path.insert(0, _CI_DIR)
 
-from check_issue_closure_evidence import (  # noqa: E402
+from issue_closure_evidence import (  # noqa: E402
     REOPEN_LABEL,
     WAIVER_LABELS,
     WAIVER_STATE_REASONS,
