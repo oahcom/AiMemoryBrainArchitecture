@@ -50,7 +50,7 @@ document_metadata:
 # 形式化 Scope 组合半格代数与共享作用域 `I-20` 隔离契约（`CM17-03`）
 
 - 源规范：[根级完整规范文档](../../../02-domain-model/formal-scope-composition-algebra-contract.md)
-- 源文件版本：e0d1038bbfa69e7ed95e2939ea85617445c3240f
+- 源文件版本：030be63ee299dbea9415b2a4b70ccdfb9bd65807
 - 英文对应：[Formal Scope Composition Meet-Semilattice Algebra and Shared-Scope I-20 Quarantine Contract](../../en/02-domain-model/formal-scope-composition-algebra-contract.md)
 - 状态：`Under-Review` / `Unverified`（面向 Issue `#3539` / `CM17-03` 的 Stage-1 Pure-Arch 规范契约；绑定 `I-13`、`I-20`、`I-22`、`I-23`、`I-24`，不引入新不变量）。
 
@@ -58,9 +58,9 @@ document_metadata:
 
 - **有界交半格**：在 `ScopeTuple { scope_id, tenant_id, owner_ids, parent_scope_id, ancestry_path, environment_id ∈ {prod, staging, dev, sandbox}, environment_version, lifecycle_status ∈ {ACTIVE, QUARANTINED, REVOKED, TOMBSTONED} }` 上定义 `(S, <=, meet, bottom)`。`environment_version` 为每个环境绑定 `ScopeTuple` 的必选非空版本锚点；缺失、为空或未版本化的 `environment_version` 必须（MUST）以 `UNVERSIONED_ENVIRONMENT_SCOPE` Fail-Closed 拒绝。
 - **所有权作用域基数边界（Phase 1 单一所有权 vs. Phase 2 多所有权扩展边界）**：
-  - **Phase 1（`DECIDED`，单一所有权锁定）**：每条规范 Memory 资产在其声明的 Scope 引用中必须（MUST）显式指定**且仅指定一个**所有权 Scope（与 `02-domain-model/scope-and-permission-model.md` §5.1、§14 及 `02-domain-model/phase-1-domain-model-freeze.md` 对齐）；缺失或声明多个所有权指定 Scope 引用时必须（MUST）Fail-Closed 拒绝（`FORBIDDEN_CROSS_SCOPE_REFERENCE` 或未解析所有权）。另行定义，`ScopeTuple` 上的 `owner_ids` 表示绑定于该所有权指定 Scope 的共有人集合：在 Phase 1 执行期，该唯一所有权指定 Scope 必须（MUST）满足 `|owner_ids| == 1`，任何多所有者 `ScopeTuple`（`|owner_ids| > 1`）必须（MUST）以 `FORBIDDEN_CROSS_SCOPE_REFERENCE` Fail-Closed 拒绝；Phase 1 跨方协作必须通过 `09-security-governance` 显式授权。
+  - **Phase 1（`DECIDED` Phase 1 子集，单一所有权锁定）**：作为由本契约冻结的 Phase 1 子集，每条规范 Memory 资产在其声明的 Scope 引用中必须（MUST）显式指定**且仅指定一个**所有权 Scope（与 `02-domain-model/scope-and-permission-model.md` §5.1、§14 及 `02-domain-model/phase-1-domain-model-freeze.md` §7 Phase 1 作用域隔离基线对齐）；缺失或声明多个所有权指定 Scope 引用时必须（MUST）Fail-Closed 拒绝（`FORBIDDEN_CROSS_SCOPE_REFERENCE` 或未解析所有权）。另行定义，`ScopeTuple` 上的 `owner_ids` 表示绑定于该所有权指定 Scope 的共有人集合：在 Phase 1 执行期，该唯一所有权指定 Scope 必须（MUST）满足 `|owner_ids| == 1`，任何多所有者 `ScopeTuple`（`|owner_ids| > 1`）必须（MUST）以 `FORBIDDEN_CROSS_SCOPE_REFERENCE` Fail-Closed 拒绝；Phase 1 跨方协作必须通过 `09-security-governance` 显式授权。
   - **Phase 2（`CANDIDATE`，多所有权扩展边界）**：多所有者共享作用域（`2 <= |owner_ids| <= max_co_owners_per_shared_scope [TO_VALIDATE]`）严格限定于 Phase 2 的 §2（`MultiOwnerSharedScopeCompositionContract`），强制仅交集语义（`CONST_INTERSECTION_ONLY`）、不可变 `provenance_origin_owners` 及单所有者 `I-20` 隔离。
-- **仅收窄组合**：作用域组合仅支持交运算（`⊓`，收窄）；严禁隐式并集扩权（`⊔`）且 MUST Fail-Closed。
+- **仅收窄组合（`DECIDED` Phase 1 子集；广义代数仍为 `OPEN`）**：在由本契约冻结的 Phase 1 子集内，作用域组合仅支持交运算（`⊓`，收窄）；严禁隐式并集扩权（`⊔`）且 MUST Fail-Closed。本契约**并未**将整个广义作用域代数笼统宣称为全量 `DECIDED`：`02-domain-model/phase-1-domain-model-freeze.md` §7（第 373 行）中的 `Scope algebra：OPEN` 明确指向本已冻结 Phase 1 子集之外的剩余广义作用域代数（例如 Phase 2 多所有者共享作用域代数及更广泛的跨作用域代数扩展）。
 - **7 项 Fail-Closed 错误码**：`UNRESOLVED_SCOPE`、`INCOMPATIBLE_PARENT`、`CYCLE_IN_SCOPE_ANCESTRY`、`MISSING_ENVIRONMENT_SCOPE`、`UNVERSIONED_ENVIRONMENT_SCOPE`、`FORBIDDEN_CROSS_SCOPE_REFERENCE`、`INVALID_SCOPE_STATUS`。
 - **边界上限（`I-22`）**：`max_co_owners_per_shared_scope [TO_VALIDATE]` 与 `max_ancestry_depth [TO_VALIDATE]`。
 
