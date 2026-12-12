@@ -36,6 +36,19 @@ import sys
 import threading
 from pathlib import Path
 
+_SCRIPT_DIR = str(Path(__file__).resolve().parent)
+if _SCRIPT_DIR not in sys.path:
+    sys.path.insert(0, _SCRIPT_DIR)
+
+from rt_verdict_v2 import (
+    DEFAULT_LEDGER_RELPATH,
+    FRESHNESS_FRESH,
+    FRESHNESS_STALE,
+    check_ledger_freshness,
+    compute_three_axis_verdict,
+    write_verdict_v2,
+)
+
 try:
     from libtest_stdout_parser import (
         rust_name_matches_selector as _rust_name_matches_selector,
@@ -525,6 +538,12 @@ def reconcile_gate_report(
     *,
     allow_isolated_rerun=False,
     timeout=900,
+    strict_unverified=False,
+    allow_stale_ledger=False,
+    check_ledger=None,
+    ledger_relpath=DEFAULT_LEDGER_RELPATH,
+    allow_unchanged_rt_ancestor=False,
+    verdict_out=None,
 ):
     """Reconcile contract assertions against one same-commit gate execution report."""
     try:
@@ -703,8 +722,35 @@ def reconcile_gate_report(
         counts["PASS"], counts["FAIL"], counts["UNVERIFIED"],
         counts["unexpected_unverified"],
     ))
+    root_path = Path(repo_root).resolve()
+    should_check_ledger = True if check_ledger is None else bool(check_ledger)
+    if should_check_ledger:
+        freshness, head_sha, ledger_sha, freshness_reason = check_ledger_freshness(
+            root_path,
+            ledger_relpath=ledger_relpath,
+            allow_ancestor_when_rt_unchanged=allow_unchanged_rt_ancestor,
+        )
+    else:
+        freshness, head_sha, ledger_sha = FRESHNESS_FRESH, None, None
+        freshness_reason = "ledger check not requested for synthetic fixture"
+    verdict_exit, verdict = compute_three_axis_verdict(
+        results, counts, head_sha=head_sha, ledger_sha=ledger_sha,
+        freshness=freshness, freshness_reason=freshness_reason,
+    )
+    print(
+        "RT VERDICT V2: claim_status={} evidence_freshness={} gate_action={} ({})".format(
+            verdict["claim_status"], verdict["evidence_freshness"],
+            verdict["gate_action"], freshness_reason,
+        )
+    )
+    if verdict_out is not None:
+        write_verdict_v2(Path(verdict_out), verdict)
     if counts["FAIL"] or counts["unexpected_unverified"]:
         return EXIT_FAIL, counts
+    if not allow_stale_ledger and freshness != FRESHNESS_FRESH:
+        return verdict_exit if verdict_exit != EXIT_PASS else EXIT_UNVERIFIED, counts
+    if strict_unverified and counts["UNVERIFIED"]:
+        return verdict_exit if verdict_exit != EXIT_PASS else EXIT_UNVERIFIED, counts
     return EXIT_PASS, counts
 
 
@@ -732,7 +778,17 @@ def _format_result(result):
     return line
 
 
-def execute_registry(registry, repo_root, timeout=900, jobs=1):
+def execute_registry(
+    registry,
+    repo_root,
+    timeout=900,
+    jobs=1,
+    *,
+    check_ledger=None,
+    ledger_relpath=DEFAULT_LEDGER_RELPATH,
+    verdict_out=None,
+    allow_unchanged_rt_ancestor=False,
+):
     gates = registry["gates"]
     exclusions = registry["exclusions"]
 
@@ -777,13 +833,46 @@ def execute_registry(registry, repo_root, timeout=900, jobs=1):
         )
     )
 
+    root_path = Path(repo_root).resolve()
+    should_check_ledger = True if check_ledger is None else bool(check_ledger)
+    if should_check_ledger:
+        freshness, head_sha, ledger_sha, freshness_reason = check_ledger_freshness(
+            root_path,
+            ledger_relpath=ledger_relpath,
+            allow_ancestor_when_rt_unchanged=allow_unchanged_rt_ancestor,
+        )
+    else:
+        freshness = FRESHNESS_FRESH
+        head_sha = None
+        ledger_sha = None
+        freshness_reason = "ledger check not requested for synthetic fixture"
+
+    exit_code, verdict = compute_three_axis_verdict(
+        results,
+        counts,
+        head_sha=head_sha,
+        ledger_sha=ledger_sha,
+        freshness=freshness,
+        freshness_reason=freshness_reason,
+    )
+    print(
+        "RT VERDICT V2: claim_status={} evidence_freshness={} gate_action={} ({})".format(
+            verdict["claim_status"],
+            verdict["evidence_freshness"],
+            verdict["gate_action"],
+            freshness_reason,
+        )
+    )
+    if verdict_out is not None:
+        write_verdict_v2(Path(verdict_out), verdict)
+
     if counts["FAIL"]:
         return EXIT_FAIL, counts
 
-    if counts["UNVERIFIED"]:
+    if counts["UNVERIFIED"] or freshness == FRESHNESS_STALE:
         return EXIT_UNVERIFIED, counts
 
-    return EXIT_PASS, counts
+    return exit_code, counts
 
 
 def main(argv=None):
@@ -818,6 +907,35 @@ def main(argv=None):
         "--gate-report",
         help="Reconcile against check_rt_gates.py's same-commit JSON report instead of re-running targets.",
     )
+    parser.add_argument(
+        "--strict-unverified",
+        dest="strict_unverified",
+        action="store_true",
+        default=True,
+        help="Return EXIT_UNVERIFIED (2) from --gate-report when any gate is UNVERIFIED or ledger is stale (default).",
+    )
+    parser.add_argument(
+        "--allow-unverified",
+        dest="strict_unverified",
+        action="store_false",
+        help="Explicitly allow expected_unverified gates in --gate-report to return EXIT_PASS (0) (stale ledgers still fail closed unless --allow-stale-ledger is also set).",
+    )
+    parser.add_argument(
+        "--allow-stale-ledger",
+        action="store_true",
+        default=False,
+        help="Explicitly allow non-FRESH ledger freshness in --gate-report PR reconciliation while preserving truthful RT VERDICT V2 output and fail-closed on FAIL/unexpected_unverified.",
+    )
+    parser.add_argument(
+        "--verdict-out",
+        help="Optional path to write the Layer-12 three-axis rt_verdict_v2 JSON.",
+    )
+    parser.add_argument(
+        "--allow-unchanged-rt-ancestor",
+        action="store_true",
+        default=False,
+        help="Opt in to treating an ancestor ledger SHA as FRESH when zero RT-scoped paths changed.",
+    )
 
     args = parser.parse_args(argv)
 
@@ -839,6 +957,10 @@ def main(argv=None):
                 args.repo_root,
                 allow_isolated_rerun=True,
                 timeout=args.timeout,
+                strict_unverified=args.strict_unverified,
+                allow_stale_ledger=args.allow_stale_ledger,
+                verdict_out=args.verdict_out,
+                allow_unchanged_rt_ancestor=args.allow_unchanged_rt_ancestor,
             )
         except RegistryError as exc:
             print("REGISTRY ERROR: {}".format(exc))
@@ -849,6 +971,8 @@ def main(argv=None):
             args.repo_root,
             timeout=args.timeout,
             jobs=args.jobs,
+            verdict_out=args.verdict_out,
+            allow_unchanged_rt_ancestor=args.allow_unchanged_rt_ancestor,
         )
 
     return code

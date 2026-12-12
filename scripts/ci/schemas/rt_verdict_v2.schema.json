@@ -1,0 +1,141 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://oahcom.github.io/AiMemoryBrainArchitecture/schemas/rt_verdict_v2.schema.json",
+  "title": "Layer-12 RT Three-Axis Verdict Schema v2",
+  "description": "Machine-readable three-axis fail-closed verdict contract for RT-01..RT-20 governance gates (#3328 / PG1-06).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "commit_sha",
+    "ledger_baseline_sha",
+    "generated_at",
+    "claim_status",
+    "evidence_freshness",
+    "gate_action",
+    "exit_code",
+    "summary",
+    "gates"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 2
+    },
+    "commit_sha": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$",
+      "description": "Exact 40-character lowercase Git HEAD commit SHA. UNKNOWN is strictly forbidden."
+    },
+    "ledger_baseline_sha": {
+      "type": ["string", "null"],
+      "pattern": "^[0-9a-f]{40}$",
+      "description": "Anchored baseline commit SHA read from 13-engineering-decisions/rt-evidence-ledger.md, or null if absent/unreadable."
+    },
+    "generated_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "claim_status": {
+      "type": "string",
+      "enum": ["VERIFIED", "UNVERIFIED", "FALSIFIED"],
+      "description": "Axis 1: Assertion evidence truth value across RT-01..RT-20."
+    },
+    "evidence_freshness": {
+      "type": "string",
+      "enum": ["FRESH", "STALE"],
+      "description": "Axis 2: Whether ledger_baseline_sha matches commit_sha (FRESH) or lags/is unreadable (STALE)."
+    },
+    "gate_action": {
+      "type": "string",
+      "enum": ["PASS", "BLOCK_RELEASE", "FAIL"],
+      "description": "Axis 3: Authoritative CI gate action derived fail-closed from claim_status and evidence_freshness."
+    },
+    "exit_code": {
+      "type": "integer",
+      "enum": [0, 1, 2, 3]
+    },
+    "freshness_reason": {
+      "type": "string"
+    },
+    "summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["pass", "fail", "unverified"],
+      "properties": {
+        "pass": { "type": "integer", "minimum": 0 },
+        "fail": { "type": "integer", "minimum": 0 },
+        "unverified": { "type": "integer", "minimum": 0 },
+        "unexpected_unverified": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "dst_provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "commit_sha",
+        "dst_seed_u64",
+        "fault_profile_id",
+        "invariant_suite_version",
+        "trace_digest_sha256",
+        "replay_cmd"
+      ],
+      "properties": {
+        "commit_sha": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+        "dst_seed_u64": { "type": "integer", "minimum": 0 },
+        "fault_profile_id": { "type": "string", "minLength": 1 },
+        "invariant_suite_version": { "type": "string", "minLength": 1 },
+        "trace_digest_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "replay_cmd": { "type": "string", "minLength": 1 }
+      }
+    },
+    "gates": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "state", "claim_status", "reason"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^RT-(0[1-9]|1[0-9]|20)$" },
+          "state": { "type": "string", "enum": ["PASS", "FAIL", "UNVERIFIED"] },
+          "claim_status": { "type": "string", "enum": ["VERIFIED", "UNVERIFIED", "FALSIFIED"] },
+          "reason": { "type": "string", "minLength": 1 }
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "claim_status": { "const": "FALSIFIED" } } },
+      "then": {
+        "properties": {
+          "gate_action": { "const": "FAIL" },
+          "exit_code": { "const": 1 }
+        }
+      }
+    },
+    {
+      "if": {
+        "anyOf": [
+          { "properties": { "claim_status": { "const": "UNVERIFIED" } } },
+          { "properties": { "evidence_freshness": { "const": "STALE" } } }
+        ]
+      },
+      "then": {
+        "properties": {
+          "gate_action": { "enum": ["BLOCK_RELEASE", "FAIL"] },
+          "exit_code": { "enum": [1, 2] }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "gate_action": { "const": "PASS" } } },
+      "then": {
+        "properties": {
+          "claim_status": { "const": "VERIFIED" },
+          "evidence_freshness": { "const": "FRESH" },
+          "exit_code": { "const": 0 }
+        }
+      }
+    }
+  ]
+}

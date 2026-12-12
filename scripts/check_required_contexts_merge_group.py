@@ -1,31 +1,21 @@
 #!/usr/bin/env python3
-"""Hold every platform-required check context to merge-queue wiring.
+"""Hold every platform-required check context to merge-queue wiring (YAML AST).
 
-Three conditions, each silent when broken:
+Conditions enforced via `yaml.safe_load` AST (#3328):
 
-1. WIRING. Every context actually required by main branch protection must be
+1. WIRING. Every context actually required by branch protection must be
    produced by at least one workflow subscribing to
-   `merge_group: types: [checks_requested]`.
-
-   The governance declaration may contain additional produced contexts that are
-   not platform-required. Those extra contexts are not merge gates and do not
-   need merge_group subscriptions.
-
-   `check_declared_check_contexts.py` verifies the relationship
-   required ⊆ declared ⊆ produced. This checker verifies the separate
-   event-wiring property for the actual required set. A context that only runs
-   on `pull_request` is never reported on a queue candidate, so the queue
-   silently loses that gate and no other check notices: #1453 dropped
-   `merge_group` from document-management.yml this way and `GOV-DOC-002 metadata
-   checks` left the queue with 15/16.
+   `merge_group: types: [checks_requested]` without silent bypasses:
+   - no `paths:` or `paths-ignore:` filter on `pull_request` / `merge_group`
+     triggers for a required-context producer;
+   - no constant-false `if:` condition (e.g. `if: false`, `if: ${{ false }}`)
+     on a job producing a required context;
+   - no duplicate job keys or duplicate job display names within a workflow.
 
 2. CONCURRENCY ISOLATION. document-management.yml is read-only and re-fetches
-   the current target base, so it does not serialize across pull requests; it
-   isolates by workflow, event type and pull-request number instead, with
-   `github.ref_name` as the non-PR fallback (AID-2026-013, `0962fbdc5`).
-   `cancel-in-progress: false` is required, `queue` must stay undeclared, and a
-   target-branch selector (`pull_request.base.ref`, `merge_group.base_ref`,
-   `github.ref` as a group key) must not come back.
+   the current target base, so it isolates by workflow, event type and
+   pull-request number with `github.ref_name` fallback (AID-2026-013),
+   `cancel-in-progress: false`, no `queue`, and no target-branch selector.
 
 3. COUNT. A workflow comment stating "<N> required contexts live in this file"
    must state the number of declared contexts that workflow actually produces.
@@ -40,22 +30,21 @@ from __future__ import annotations
 
 import re
 import sys
+from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Any
+
+import yaml
 
 from check_declared_check_contexts import (
     DOC_PATH,
     WORKFLOWS,
     declared_contexts,
     fetch_protected_contexts,
-    strip_yaml_comments,
     workflow_files,
 )
 
 ISOLATED_WORKFLOW = "document-management.yml"
-
-JOB_ID_RE = re.compile(r"^  ([A-Za-z_][\w-]*):\s*$")
-JOB_NAME_RE = re.compile(r"^    name:\s*(.+?)\s*$")
-MERGE_GROUP_RE = re.compile(r"^\s+merge_group\s*:")
 COUNT_CLAIM_RE = re.compile(r"^#\s*([A-Za-z]+|\d+)\s+required contexts?\b")
 
 NUMBERS = {
@@ -66,114 +55,230 @@ NUMBERS = {
     )
 }
 
+_CONST_FALSE_EXPRS = frozenset({"false", "0", "null", "none", "''", '""', "!true"})
+_EXPR_WRAP_RE = re.compile(r"^\$\{\{\s*(.*?)\s*\}\}$", re.DOTALL)
+_FALSE_AND_RE = re.compile(r"^false\s*&&", re.IGNORECASE)
+_NEGATED_TRUE_RE = re.compile(r"^!\s*(?:\(\s*true\s*\)|true)$", re.IGNORECASE)
+_INEQUAL_LITERAL_RE = re.compile(r"""^(\d+|'[^']*'|"[^"]*")\s*==\s*(\d+|'[^']*'|"[^"]*")$""")
+_CONST_FALSE_NEQ_RE = re.compile(
+    r"""^(\d+|'[^']*'|"[^"]*"|true|false|null)\s*!=\s*(\d+|'[^']*'|"[^"]*"|true|false|null)$""",
+    re.IGNORECASE,
+)
 
-def block(lines: list[str], header: str) -> tuple[int, int] | None:
-    """Line range (1-based, inclusive header) of a top-level `header:` mapping."""
-    for index, line in enumerate(lines):
-        if line.rstrip() == header:
-            end = index + 1
-            while end < len(lines):
-                candidate = lines[end]
-                if candidate.strip() and not candidate[0].isspace():
-                    break
-                end += 1
-            return index + 1, end
+
+@dataclass
+class WorkflowAST:
+    """Parsed YAML AST plus line numbers and duplicate-key diagnostics."""
+
+    data: dict[str, Any]
+    job_lines: dict[str, int] = field(default_factory=dict)
+    duplicate_job_keys: list[tuple[str, int]] = field(default_factory=list)
+    duplicate_job_names: list[tuple[str, int]] = field(default_factory=list)
+    merge_group_line: int | None = None
+    concurrency_line: int | None = None
+    on_line: int | None = None
+
+
+def _load_yaml_with_diagnostics(text: str) -> tuple[dict[str, Any], list[tuple[str, int]], dict[str, int]]:
+    """Parse YAML via SafeLoader while recording line numbers and duplicate job keys."""
+    dup_job_keys: list[tuple[str, int]] = []
+    key_lines: dict[str, int] = {}
+
+    class _TrackingSafeLoader(yaml.SafeLoader):
+        pass
+
+    def _construct_mapping(loader: yaml.SafeLoader, node: yaml.MappingNode, deep: bool = False) -> dict[Any, Any]:
+        mapping: dict[Any, Any] = {}
+        seen_keys: dict[Any, int] = {}
+        for key_node, value_node in node.value:
+            key = loader.construct_object(key_node, deep=deep)
+            line = key_node.start_mark.line + 1
+            if key in seen_keys:
+                dup_job_keys.append((str(key), line))
+            else:
+                seen_keys[key] = line
+            value = loader.construct_object(value_node, deep=deep)
+            mapping[key] = value
+            if isinstance(key, str) and key not in key_lines:
+                key_lines[key] = line
+            elif key is True and "on" not in key_lines:
+                key_lines["on"] = line
+        return mapping
+
+    _TrackingSafeLoader.add_constructor(
+        yaml.resolver.BaseResolver.DEFAULT_MAPPING_TAG,
+        _construct_mapping,
+    )
+
+    loaded = yaml.load(text, Loader=_TrackingSafeLoader)  # noqa: S506 - SafeLoader subclass
+    if loaded is None:
+        return {}, dup_job_keys, key_lines
+    if not isinstance(loaded, dict):
+        raise yaml.YAMLError("workflow root must be a YAML mapping")
+    return loaded, dup_job_keys, key_lines
+
+
+def _extract_on_block(data: dict[str, Any]) -> Any:
+    """Handle PyYAML 1.1 parsing `on:` as boolean True."""
+    if "on" in data:
+        return data["on"]
+    if True in data:
+        return data[True]
     return None
+
+
+def _find_key_line(text: str, key: str, indent: int | None = None) -> int:
+    """Locate 1-based line number of a YAML mapping key for error reporting."""
+    pattern = (
+        re.compile(rf"^[ ]{{{indent}}}{re.escape(key)}\s*:")
+        if indent is not None
+        else re.compile(rf"^\s*{re.escape(key)}\s*:")
+    )
+    for index, line in enumerate(text.splitlines(), 1):
+        if pattern.match(line):
+            return index
+    return 1
+
+
+def parse_workflow_ast(text: str) -> WorkflowAST:
+    """Parse workflow text using yaml.safe_load semantics with AST diagnostics."""
+    # Also run yaml.safe_load directly to guarantee pure SafeLoader compliance.
+    raw = yaml.safe_load(text)
+    if raw is not None and not isinstance(raw, dict):
+        raise yaml.YAMLError("workflow root must be a YAML mapping")
+    data, all_dups, key_lines = _load_yaml_with_diagnostics(text)
+    jobs = data.get("jobs")
+    job_lines: dict[str, int] = {}
+    dup_job_names: list[tuple[str, int]] = []
+    seen_display_names: dict[str, str] = {}
+
+    if isinstance(jobs, dict):
+        for job_id, job_cfg in jobs.items():
+            jid = str(job_id)
+            line = _find_key_line(text, jid, indent=2)
+            job_lines[jid] = line
+            if isinstance(job_cfg, dict) and isinstance(job_cfg.get("name"), str):
+                display_name = job_cfg["name"].strip()
+                if display_name:
+                    if display_name in seen_display_names:
+                        dup_job_names.append((display_name, line))
+                    else:
+                        seen_display_names[display_name] = jid
+                    job_lines.setdefault(display_name, line)
+
+    # Filter duplicate keys to those under jobs: (check against known job ids or top-level).
+    job_key_dups = [
+        (key, line)
+        for key, line in all_dups
+        if isinstance(jobs, dict) and key in jobs
+    ]
+
+    return WorkflowAST(
+        data=data,
+        job_lines=job_lines,
+        duplicate_job_keys=job_key_dups,
+        duplicate_job_names=dup_job_names,
+        merge_group_line=_find_key_line(text, "merge_group") if "merge_group" in text else None,
+        concurrency_line=key_lines.get("concurrency"),
+        on_line=key_lines.get("on"),
+    )
+
+
+def is_constant_false_if(condition: Any) -> bool:
+    """Return True if a GitHub Actions job `if:` expression is provably constant-false."""
+    if condition is None:
+        return False
+    if isinstance(condition, bool):
+        return condition is False
+    if isinstance(condition, (int, float)):
+        return condition == 0
+    if not isinstance(condition, str):
+        return False
+    expr = condition.strip()
+    match = _EXPR_WRAP_RE.match(expr)
+    if match:
+        expr = match.group(1).strip()
+    lowered = expr.casefold()
+    if lowered in _CONST_FALSE_EXPRS:
+        return True
+    if _NEGATED_TRUE_RE.match(lowered):
+        return True
+    if _FALSE_AND_RE.match(lowered):
+        return True
+    eq_match = _INEQUAL_LITERAL_RE.match(lowered)
+    if eq_match and eq_match.group(1).strip("'\"") != eq_match.group(2).strip("'\""):
+        return True
+    neq_match = _CONST_FALSE_NEQ_RE.match(lowered)
+    if neq_match and neq_match.group(1).strip("'\"") == neq_match.group(2).strip("'\""):
+        return True
+    return False
 
 
 def job_contexts(text: str) -> dict[str, int]:
-    """Job id and display name -> 1-based line number, comments stripped."""
-    found: dict[str, int] = {}
-    stripped = strip_yaml_comments(text).splitlines()
-    bounds = block(stripped, "jobs:")
-    if bounds is None:
-        return found
-    start, end = bounds
-    current: str | None = None
-    for offset in range(start, end):
-        line = stripped[offset]
-        job_id = JOB_ID_RE.match(line)
-        if job_id:
-            current = job_id.group(1)
-            found.setdefault(current, offset + 1)
-            continue
-        job_name = JOB_NAME_RE.match(line)
-        if job_name and current is not None:
-            found.setdefault(job_name.group(1).strip("'\""), offset + 1)
-    return found
+    """Job id and display name -> 1-based line number, parsed from YAML AST."""
+    ast_doc = parse_workflow_ast(text)
+    return dict(ast_doc.job_lines)
 
 
 def merge_group_subscription(text: str) -> tuple[int, bool] | None:
-    """(line number, types include checks_requested) for `merge_group:` in `on:`.
-
-    A `merge_group` key alone is not a subscription: `types: [some_other_event]`
-    names an activity type GitHub does not emit for this event, so the workflow
-    would never report on a queue candidate.
-    """
-    stripped = strip_yaml_comments(text).splitlines()
-    bounds = block(stripped, "on:")
-    if bounds is None:
+    """(line number, types include checks_requested) for `merge_group` in `on:`."""
+    ast_doc = parse_workflow_ast(text)
+    on_block = _extract_on_block(ast_doc.data)
+    if on_block is None:
         return None
-    start, end = bounds
-    for offset in range(start, end):
-        match = MERGE_GROUP_RE.match(stripped[offset])
-        if not match:
-            continue
-        indent = len(stripped[offset]) - len(stripped[offset].lstrip())
-        types_ok = True
-        for child in range(offset + 1, end):
-            line = stripped[child]
-            if not line.strip():
-                continue
-            child_indent = len(line) - len(line.lstrip())
-            if child_indent <= indent:
-                break
-            if line.strip().startswith("types:"):
-                value = line.split("types:", 1)[1].strip()
-                items = re.findall(r"[A-Za-z_][\w-]*", value)
-                if not items:
-                    # Block-sequence form, which is ordinary YAML:
-                    #     merge_group:
-                    #       types:
-                    #         - checks_requested
-                    # Only the inline form was read here, so a correct
-                    # block-form subscription was reported as "does not request
-                    # checks_requested" and blocked every pull request whose
-                    # producer used it.
-                    types_indent = child_indent
-                    for item_line in stripped[child + 1:end]:
-                        if not item_line.strip():
-                            continue
-                        item_indent = len(item_line) - len(item_line.lstrip())
-                        if item_indent <= types_indent:
-                            break
-                        items.extend(re.findall(r"[A-Za-z_][\w-]*", item_line))
-                types_ok = "checks_requested" in items
-                break
-        return offset + 1, types_ok
+    line = ast_doc.merge_group_line or ast_doc.on_line or 1
+    if isinstance(on_block, str):
+        return (line, True) if on_block.strip() == "merge_group" else None
+    if isinstance(on_block, list):
+        events = [str(item).strip() for item in on_block]
+        return (line, True) if "merge_group" in events else None
+    if isinstance(on_block, dict):
+        if "merge_group" not in on_block:
+            return None
+        mg_cfg = on_block["merge_group"]
+        if mg_cfg is None:
+            return line, True
+        if isinstance(mg_cfg, dict):
+            types = mg_cfg.get("types")
+            if types is None:
+                return line, True
+            if isinstance(types, str):
+                return line, types.strip() == "checks_requested"
+            if isinstance(types, list):
+                return line, "checks_requested" in [str(t).strip() for t in types]
+            return line, False
+        return line, False
     return None
 
 
-def concurrency_group_expression(stripped: list[str], start: int, end: int) -> str:
-    """The `group:` value only, folded scalar or inline, comments already gone."""
-    for offset in range(start, end):
-        line = stripped[offset]
-        if not re.match(r"^\s+group:", line):
+def trigger_path_bypasses(ast_doc: WorkflowAST) -> list[str]:
+    """Return trigger names in `on:` that declare `paths` or `paths-ignore`."""
+    on_block = _extract_on_block(ast_doc.data)
+    if not isinstance(on_block, dict):
+        return []
+    bypasses: list[str] = []
+    for event_name in ("pull_request", "pull_request_target", "merge_group"):
+        cfg = on_block.get(event_name)
+        if isinstance(cfg, dict) and ("paths" in cfg or "paths-ignore" in cfg):
+            bypasses.append(event_name)
+    return bypasses
+
+
+def job_if_conditions(ast_doc: WorkflowAST) -> dict[str, Any]:
+    """Map both job id and display name to the job's `if:` expression."""
+    conditions: dict[str, Any] = {}
+    jobs = ast_doc.data.get("jobs")
+    if not isinstance(jobs, dict):
+        return conditions
+    for job_id, job_cfg in jobs.items():
+        if not isinstance(job_cfg, dict):
             continue
-        value = line.split("group:", 1)[1].strip()
-        if value not in {">", ">-", "|", "|-", ""}:
-            return value
-        indent = len(line) - len(line.lstrip())
-        parts = []
-        for child in range(offset + 1, end):
-            child_line = stripped[child]
-            if not child_line.strip():
-                continue
-            if len(child_line) - len(child_line.lstrip()) <= indent:
-                break
-            parts.append(child_line.strip())
-        return " ".join(parts)
-    return ""
+        cond = job_cfg.get("if")
+        jid = str(job_id)
+        conditions[jid] = cond
+        if isinstance(job_cfg.get("name"), str) and job_cfg["name"].strip():
+            conditions[job_cfg["name"].strip()] = cond
+    return conditions
 
 
 def count_claims(text: str) -> list[tuple[int, int]]:
@@ -193,29 +298,25 @@ def count_claims(text: str) -> list[tuple[int, int]]:
 
 def concurrency_isolation_violations(path: str, text: str) -> list[str]:
     """document-management.yml must isolate per workflow/event/PR (AID-2026-013)."""
-    problems = []
-    stripped = strip_yaml_comments(text).splitlines()
-    bounds = block(stripped, "concurrency:")
-    if bounds is None:
+    problems: list[str] = []
+    ast_doc = parse_workflow_ast(text)
+    concurrency = ast_doc.data.get("concurrency")
+    start = ast_doc.concurrency_line or 1
+    if not isinstance(concurrency, dict):
         return [f"::error::{path}: has no `concurrency:` block"]
-    start, end = bounds
-    body = "\n".join(stripped[start - 1:end])
 
-    if not re.search(r"^\s*cancel-in-progress:\s*false\s*$", body, re.MULTILINE):
+    if concurrency.get("cancel-in-progress") is not False:
         problems.append(
             f"::error::{path}:{start}: concurrency must set `cancel-in-progress: false`"
         )
 
-    # `queue: max` would turn per-PR isolation back into same-group queueing.
-    if re.search(r"^\s*queue\s*:", body, re.MULTILINE):
+    if "queue" in concurrency:
         problems.append(
             f"::error::{path}:{start}: concurrency must not declare `queue`; "
             "per-PR/event isolation uses the default single-pending behaviour"
         )
 
-    # The isolation tokens must be in the `group` expression itself: a token in
-    # a neighbouring comment or a sibling key is not a grouping decision.
-    group = concurrency_group_expression(stripped, start, end)
+    group = str(concurrency.get("group") or "")
     for token in (
         "github.workflow",
         "github.event_name",
@@ -228,8 +329,6 @@ def concurrency_isolation_violations(path: str, text: str) -> list[str]:
                 f"`{token}`; AID-2026-013 isolates by workflow, event and PR"
             )
 
-    # `github.ref` is a prefix of `github.ref_name`, so a plain substring test
-    # would flag the required fallback. Only a bare `github.ref` is forbidden.
     if re.search(r"github\.ref(?![\w])", group):
         problems.append(
             f"::error::{path}:{start}: the concurrency `group` must not key off "
@@ -251,22 +350,7 @@ def main(
     root: Path | None = None,
     protection: list[str] | None = None,
 ) -> int:
-    """
-    Verify merge_group wiring for platform-required contexts only.
-
-    The governance declaration may intentionally contain extra contexts
-    that are produced by monitoring or reporting workflows but are not
-    required by branch protection.
-
-    The protected set is read live from:
-        GET /repos/{repo}/branches/{branch}
-        .protection.required_status_checks.contexts
-
-    Exit codes:
-        0 PASS
-        1 VIOLATION
-        2 INCOMPLETE
-    """
+    """Verify merge_group wiring and AST safety for platform-required contexts."""
     root = Path(root or ".").resolve()
     doc = root / DOC_PATH
 
@@ -279,7 +363,6 @@ def main(
 
     doc_text = doc.read_text(encoding="utf-8")
     declared = declared_contexts(doc_text)
-
     if declared is None:
         print(
             f"::error::INCOMPLETE: no declared-context block in {DOC_PATH}",
@@ -287,16 +370,13 @@ def main(
         )
         return 2
 
-    # Resolve the actual platform-required set. Never substitute the
-    # declaration for an unreadable platform response.
     if protection is None:
         try:
             protection = fetch_protected_contexts()
         except Exception as error:  # noqa: BLE001
             print(
                 "::error::INCOMPLETE: platform required contexts could "
-                "not be read: "
-                f"{type(error).__name__}: {error}",
+                f"not be read: {type(error).__name__}: {error}",
                 file=sys.stderr,
             )
             return 2
@@ -322,21 +402,15 @@ def main(
         return 2
 
     required = protection
-
     doc_lines = doc_text.splitlines()
 
     def doc_line(context: str) -> int:
         return next(
-            (
-                i + 1
-                for i, line in enumerate(doc_lines)
-                if line.strip() == context
-            ),
+            (i + 1 for i, line in enumerate(doc_lines) if line.strip() == context),
             0,
         )
 
     workflows = workflow_files(root / WORKFLOWS)
-
     if not workflows:
         print(
             f"::error::INCOMPLETE: no workflows under {WORKFLOWS}",
@@ -346,35 +420,47 @@ def main(
 
     produced: dict[
         str,
-        list[tuple[str, int, tuple[int, bool] | None]],
+        list[tuple[str, int, tuple[int, bool] | None, list[str], Any]],
     ] = {}
-
     violations: list[str] = []
 
     for path in workflows:
         relative = path.relative_to(root).as_posix()
         text = path.read_text(encoding="utf-8")
-        subscription = merge_group_subscription(text)
+        try:
+            ast_doc = parse_workflow_ast(text)
+        except yaml.YAMLError as exc:
+            print(
+                f"::error::INCOMPLETE: {relative}: YAML parse failure: {exc}",
+                file=sys.stderr,
+            )
+            return 2
 
-        for context, line in job_contexts(text).items():
+        for dup_key, dup_line in ast_doc.duplicate_job_keys:
+            violations.append(
+                f"::error::{relative}:{dup_line}: duplicate job key `{dup_key}` in `jobs:`"
+            )
+        for dup_name, dup_line in ast_doc.duplicate_job_names:
+            violations.append(
+                f"::error::{relative}:{dup_line}: duplicate job display name {dup_name!r} in `jobs:`"
+            )
+
+        subscription = merge_group_subscription(text)
+        bypasses = trigger_path_bypasses(ast_doc)
+        if_map = job_if_conditions(ast_doc)
+
+        for context, line in ast_doc.job_lines.items():
             produced.setdefault(context, []).append(
-                (relative, line, subscription)
+                (relative, line, subscription, bypasses, if_map.get(context))
             )
 
         if path.name == ISOLATED_WORKFLOW:
-            violations.extend(
-                concurrency_isolation_violations(relative, text)
-            )
+            violations.extend(concurrency_isolation_violations(relative, text))
 
-        # Count comments remain tied to the complete declaration.
-        # They are documentation claims, not the MG-01 required set.
         declared_here = [
             context
             for context in declared
-            if any(
-                source[0] == relative
-                for source in produced.get(context, [])
-            )
+            if any(source[0] == relative for source in produced.get(context, []))
         ]
 
         for line, claimed in count_claims(text):
@@ -386,9 +472,6 @@ def main(
                     f"{len(declared)} declared in {DOC_PATH}"
                 )
 
-    # MG-01 applies exclusively to the live platform-required set.
-    # Additional declared/produced contexts are not merge-queue gates
-    # unless branch protection actually requires them.
     for context in required:
         sources = produced.get(context)
         where = f"{DOC_PATH}:{doc_line(context)}"
@@ -400,23 +483,34 @@ def main(
             )
             continue
 
-        # Multiple workflows may produce the same context. At least one
-        # valid producer must subscribe to checks_requested.
         valid_source = next(
             (
                 source
                 for source in sources
-                if source[2] is not None and source[2][1]
+                if source[2] is not None
+                and source[2][1]
+                and not source[3]
+                and not is_constant_false_if(source[4])
             ),
             None,
         )
-
         if valid_source is not None:
             continue
 
-        path, line, subscription = sources[0]
-
-        if subscription is None:
+        path, line, subscription, bypasses, job_if = sources[0]
+        if is_constant_false_if(job_if):
+            violations.append(
+                f"::error::{path}:{line}: produces platform-required "
+                f"context {context!r} (declared at {where}) with constant-false "
+                f"`if: {job_if!r}` which silently skips the gate"
+            )
+        elif bypasses:
+            violations.append(
+                f"::error::{path}:{line}: produces platform-required "
+                f"context {context!r} (declared at {where}) but trigger(s) "
+                f"{bypasses} declare `paths:`/`paths-ignore:` bypass filters"
+            )
+        elif subscription is None:
             violations.append(
                 f"::error::{path}:{line}: produces platform-required "
                 f"context {context!r} (declared at {where}) but the "
@@ -435,7 +529,6 @@ def main(
     if violations:
         for violation in violations:
             print(violation, file=sys.stderr)
-
         print(
             "REQUIRED CONTEXT MERGE_GROUP WIRING: "
             f"FAIL ({len(violations)} violation(s))",
@@ -444,12 +537,14 @@ def main(
         return 1
 
     for context in required:
-        path, line, subscription = next(
+        path, line, subscription, _, _ = next(
             source
             for source in produced[context]
-            if source[2] is not None and source[2][1]
+            if source[2] is not None
+            and source[2][1]
+            and not source[3]
+            and not is_constant_false_if(source[4])
         )
-
         print(
             f"OK  {context}  {path}:{line}  "
             f"merge_group={path}:{subscription[0]} "
@@ -458,16 +553,8 @@ def main(
         )
 
     extra = sorted(set(declared) - set(required))
-
-    print(
-        f"PLATFORM REQUIRED CONTEXTS: {len(required)}",
-        file=sys.stderr,
-    )
-    print(
-        f"DECLARED BUT NOT PLATFORM-REQUIRED: {len(extra)}",
-        file=sys.stderr,
-    )
-
+    print(f"PLATFORM REQUIRED CONTEXTS: {len(required)}", file=sys.stderr)
+    print(f"DECLARED BUT NOT PLATFORM-REQUIRED: {len(extra)}", file=sys.stderr)
     for context in extra:
         print(
             f"INFO  {context}: declared and produced, "
@@ -475,13 +562,11 @@ def main(
             "MG-01 merge_group wiring does not apply",
             file=sys.stderr,
         )
-
     print(
         "REQUIRED CONTEXT MERGE_GROUP WIRING: "
         f"PASS ({len(required)} platform-required contexts)",
         file=sys.stderr,
     )
-
     return 0
 
 
