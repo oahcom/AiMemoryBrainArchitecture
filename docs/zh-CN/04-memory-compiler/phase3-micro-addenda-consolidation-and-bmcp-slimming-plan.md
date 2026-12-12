@@ -38,7 +38,7 @@ document_metadata:
     zh-CN: null
 ---
 - 源规范: [04-memory-compiler/phase3-micro-addenda-consolidation-and-bmcp-slimming-plan.md](../../../04-memory-compiler/phase3-micro-addenda-consolidation-and-bmcp-slimming-plan.md)
-- 源版本: f847f925ef63cfccc888bbb0d2d53e561b2a03dd
+- 源版本: dec54ebfff7b2b59c75c00983288263661a4c663
 # `phase-3.*` 微型增补收敛与 `08-bmcp-protocol` 规范瘦身契约（#3092）
 ## 1. 范围与审计基线清单
 - **范围**：定义收口 `#3092` 的跨层规范收敛、退役与瘦身规则，覆盖 `04-memory-compiler/`、`05-memory-runtime/`、`06-memory-context/` 与 `08-bmcp-protocol/` 四层。
@@ -50,7 +50,7 @@ document_metadata:
 3. **历史过程文档退役**：历史阶段验收说明与被替代微型增补 MUST 统一标记 `Superseded` 或移出活跃规范根目录，并禁止继续新增 `phase-3.x.y-*` 碎片补丁。
 ## 3. `08-bmcp-protocol` 规范瘦身规则
 1. **审计台账解耦**：纯机器生成审计台账（`schema-nonempty-audit.md` 与 `.zh-CN.md`，`11,560` 行）MUST 从活跃协议规范根目录降级移至生成/归档台账存储。
-2. **巨型增补拆分**：`phase-3.8-h-rj-hw-01-typed-watermark-and-fence-binding-contract.md`（`release/2026-12-11` 基线 `2,826` 行；议题快照 `2,827` 行）MUST 拆分为可独立审查的最小契约条款或直接并入 BMCP 核心协议契约（`08-bmcp-protocol/h-rj-hw-01-typed-watermark-and-fence-binding-contract.md` 与 `07-agent-integration/applied-evidence-contract.md`；注：`08-bmcp-protocol/h-c-g-cross-authority-joinproof-and-applied-contract.md` 目前仍为 `Draft / Non-Canonical` 且待 `#3367` 经 Owner H/C/G/D/B 批准，批准前严禁视作权威主规范），并同步收敛 `phase-3.8.25-h-*` 与 `phase-3.8.26-h-*`。
+2. **巨型增补拆分**：`phase-3.8-h-rj-hw-01-typed-watermark-and-fence-binding-contract.md`（`release/2026-12-11` 基线 `2,826` 行；议题快照 `2,827` 行）MUST 拆分为可独立审查的最小契约条款或直接并入 BMCP 核心协议契约（`07-agent-integration/applied-evidence-contract.md`（Canonical）；注：`08-bmcp-protocol/h-rj-hw-01-typed-watermark-and-fence-binding-contract.md` 当前处于 `Non-Canonical / Under-Review`，`08-bmcp-protocol/h-c-g-cross-authority-joinproof-and-applied-contract.md` 目前仍为 `Draft / Non-Canonical` 且待 `#3367` 经 Owner H/C/G/D/B 批准，两者在批准晋升为 `Canonical` 前均严禁视作权威主规范），并同步收敛 `phase-3.8.25-h-*` 与 `phase-3.8.26-h-*`。
 3. **阶段二可审计退役映射**：每个阶段二物理收敛 PR MUST 显式引用第 4 节逐文件处置台账中的行号（`#1..#32`），在退役任何活跃文件前记录源文件 blob SHA、目标主规范章节锚点（适用于并入/拆分并入项）或 `Superseded`/归档指针（适用于归档/替代项）。
 ## 4. 逐文件 `phase-3.*` 清单与阶段二处置台账（共 32 篇）
 下表完整列出 `release/2026-12-11` 上 `04-memory-compiler/`（`16` 篇，`2,584` 行）、`05-memory-runtime/`（`1` 篇，`584` 行）、`06-memory-context/`（`12` 篇，`1,873` 行）与 `08-bmcp-protocol/`（`3` 篇，`2,909` 行）合计 `32` 篇根/英文 `phase-3.*` 增补（总计 `7,950` 行）的 `100%` 清单。所有阶段二收敛动作 MUST 同步更新对应行状态，确保 `GATE-ARCH-SLIM-01` 可机械审计核验。
@@ -86,7 +86,7 @@ document_metadata:
 | 27 | `06-memory-context/` | `phase-3.8.4-g-c-provider-outcome-consumer-review.md` | 66 | 归档 / 标记 Superseded | `06-memory-context/context-architecture.md` |
 | 28 | `06-memory-context/` | `phase-3.8.5-g-storage-logical-serialization-topology-impact-review.md` | 42 | 归档 / 标记 Superseded | `06-memory-context/context-architecture.md` |
 | 29 | `06-memory-context/` | `phase-3.8.6-g-review-storage-serialization-anchor.md` | 19 | 归档 / 标记 Superseded | `06-memory-context/context-architecture.md` |
-| 30 | `08-bmcp-protocol/` | `phase-3.8-h-rj-hw-01-typed-watermark-and-fence-binding-contract.md` | 2826 | 拆分并入主规范（Decompose & Fold-In） | `08-bmcp-protocol/h-rj-hw-01-typed-watermark-and-fence-binding-contract.md` |
+| 30 | `08-bmcp-protocol/` | `phase-3.8-h-rj-hw-01-typed-watermark-and-fence-binding-contract.md` | 2826 | 拆分并入主规范（Decompose & Fold-In） | `07-agent-integration/applied-evidence-contract.md`（Canonical；`08-bmcp-protocol/h-rj-hw-01-typed-watermark-and-fence-binding-contract.md` 当前处于 `Non-Canonical / Under-Review`，仅在批准晋升为 `Canonical` 后方可作为并入目标） |
 | 31 | `08-bmcp-protocol/` | `phase-3.8.25-h-applied-delivery-evidence-hardening-addendum.md` | 45 | 并入主规范（Fold-In） | `07-agent-integration/applied-evidence-contract.md`（Canonical；仅当 `#3367` 批准 `08-bmcp-protocol/h-c-g-cross-authority-joinproof-and-applied-contract.md` 晋升为 `Canonical` 后方可作为并入目标） |
 | 32 | `08-bmcp-protocol/` | `phase-3.8.26-h-applied-delivery-evidence-csubmitoutcome-join-addendum.md` | 38 | 并入主规范（Fold-In） | `07-agent-integration/applied-evidence-contract.md`（Canonical；仅当 `#3367` 批准 `08-bmcp-protocol/h-c-g-cross-authority-joinproof-and-applied-contract.md` 晋升为 `Canonical` 后方可作为并入目标） |
 
