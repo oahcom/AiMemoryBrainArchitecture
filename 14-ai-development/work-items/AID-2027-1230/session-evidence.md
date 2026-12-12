@@ -18,7 +18,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: "2026-12-12"
-      last_verification_note: "Records Issue #4068 implementation and AID-2027-1230 registration; not Owner ratification."
+      last_verification_note: "Records Issue #4075 implementation and AID-2027-1230 registration; not Owner ratification."
     usage_status: Active
     modification_status: Modified
     supersession:
@@ -31,26 +31,26 @@ document_metadata:
       archival_reference: null
   authority:
     canonical_status: Non-Canonical
-    canonical_scope: "Informative worker-session provenance for Issue #4068 and AID-2027-1230."
+    canonical_scope: "Informative worker-session provenance for Issue #4075 and AID-2027-1230."
     canonical_scope_id: "ai-development/aid-2027-1230-session-evidence"
     canonical_scope_keywords:
       - "session-evidence"
       - "manifest-base-pointers"
       - "squash-provenance"
       - "repository-hygiene"
-      - "issue-4068"
+      - "issue-4075"
       - "aid-2027-1230"
     canonical_conflict_status: None
     canonical_conflict_resolution: null
     normative_status: Informative
 ---
 
-# Session Evidence — AID-2027-1230 (Issue #4068)
+# Session Evidence — AID-2027-1230 (Issue #4075)
 
 ## Work item
 
 - **Work Item ID:** `AID-2027-1230`
-- **Issue:** `#4068` (`Replace hardcoded #4036 exemption with deterministic squash/release provenance`)
+- **Issue:** `#4075` (`Replace hardcoded #4036 exemption with deterministic squash/release provenance`)
 - **Pull Request:** `#4064`
 - **Base Branch / SHA:** `release/2026-12-12` (`a36c675db317fcd6d68529ceed2d7e8904271d22`)
 - **Source Branch:** `fix/issue-4059-manifest-base-pointer-squash-provenance`
@@ -59,7 +59,7 @@ document_metadata:
 
 ## Session role / use case
 
-AI-assisted implementation, verification, and Work Item provenance registration for Issue `#4068` / PR `#4064` (`AID-2027-1230`) targeting `release/2026-12-12`.
+AI-assisted implementation, verification, and Work Item provenance registration for Issue `#4075` / PR `#4064` (`AID-2027-1230`) targeting `release/2026-12-12`.
 
 ## Session identity
 
@@ -73,4 +73,4 @@ Captured verbatim in `14-ai-development/work-items/AID-2027-1230/prompt-v1.md`.
 
 1. Removed `_HISTORICAL_SQUASHED_RELEASE_BASE_COMMITS` in `scripts/ci/check_manifest_base_pointers.py` and implemented deterministic fail-closed `is_verified_squashed_release_base` plus `--base-commit` protection.
 2. Wired `--base-commit` into `.github/workflows/repository-hygiene.yml` and expanded `scripts/ci/test_check_manifest_base_pointers.py` (42/42 passing).
-3. Claimed `refs/heads/aid-claims/AID-2027-1230` bound to PR `#4064` and Issue `#4068`, and registered Work Item bundle `14-ai-development/work-items/AID-2027-1230/` (`manifest.yaml`, `prompt-v1.md`, `session-evidence.md`).
+3. Claimed `refs/heads/aid-claims/AID-2027-1230` bound to PR `#4064` and Issue `#4075`, and registered Work Item bundle `14-ai-development/work-items/AID-2027-1230/` (`manifest.yaml`, `prompt-v1.md`, `session-evidence.md`).
