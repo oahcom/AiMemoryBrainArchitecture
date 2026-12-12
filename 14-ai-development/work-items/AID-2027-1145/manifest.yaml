@@ -34,10 +34,10 @@ evidence:
   session: 14-ai-development/work-items/AID-2027-1145/session-evidence.md
   implementation: NOT_APPLICABLE
 documentation:
-  - path: 14-ai-development/work-items/AID-2026-426/manifest.yaml
-    relationship: normative
-  - path: 14-ai-development/work-items/AID-2026-426/session-evidence.md
-    relationship: normative
+  - path: .github/workflows/session-evidence.yml
+    relationship: reference
+  - path: scripts/governance/session_evidence/validate.py
+    relationship: reference
   - path: 14-ai-development/work-items/AID-2027-1145/manifest.yaml
     relationship: evidence
   - path: 14-ai-development/work-items/AID-2027-1145/prompt-v1.md
