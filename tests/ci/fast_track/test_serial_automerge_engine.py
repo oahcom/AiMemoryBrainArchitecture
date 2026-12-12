@@ -886,5 +886,197 @@ class SerialAutomergeEngineTest(unittest.TestCase):
                     )
                 self.assertEqual(ctx.exception.code, "UNSAFE_VERDICT_PATH")
 
+    def test_github_rest_transport_verify_owner_acks_real_integration(self) -> None:
+        """Verify GitHubRestTransport.verify_owner_acks against real owner_ack_validator without mocking it."""
+        from scripts.ci.fast_track.owner_ack_validator import (
+            compute_semantic_patch_hash,
+        )
+
+        now_iso = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        diff_text = (
+            "diff --git a/00-governance/policy.md b/00-governance/policy.md\n"
+            "--- a/00-governance/policy.md\n"
+            "+++ b/00-governance/policy.md\n"
+            "@@ -1 +1 @@\n"
+            "-old\n"
+            "+new\n"
+        )
+        patch_hash = compute_semantic_patch_hash(diff_text)
+        ack_payload = {
+            "owner": "I",
+            "owner_login": "reviewer-i",
+            "owner_session_id": "44444444-4444-4444-8444-444444444444",
+            "owner_role": "owner-I",
+            "head_sha": self.HEAD_SHA,
+            "repo": self.REPO,
+            "pr_number": self.PR_NUMBER,
+            "ack_timestamp": now_iso,
+            "semantic_patch_hash": patch_hash,
+        }
+        review_body = f"LGTM\n<!-- AIMBA_OWNER_ACK {json.dumps(ack_payload)} -->"
+        ratchet_yaml = (
+            "worker_session_id: 11111111-1111-4111-8111-111111111111\n"
+            "allowed_roles_by_owner:\n"
+            "  I:\n"
+            "    - owner-I\n"
+        )
+
+        class _FakeResp:
+            def __init__(self, body: str) -> None:
+                self._body = body.encode("utf-8")
+                self.headers = {"Link": ""}
+
+            def read(self) -> bytes:
+                return self._body
+
+            def __enter__(self) -> "_FakeResp":
+                return self
+
+            def __exit__(self, *exc: object) -> bool:
+                return False
+
+        def _fake_urlopen(req, timeout=30):  # noqa: ANN001
+            url = req.full_url
+            accept = req.get_header("Accept") or ""
+            if "/pulls/3858/files" in url:
+                return _FakeResp(
+                    json.dumps(
+                        [{"filename": "00-governance/policy.md", "status": "modified"}]
+                    )
+                )
+            if "/pulls/3858/reviews" in url:
+                return _FakeResp(
+                    json.dumps(
+                        [
+                            {
+                                "state": "APPROVED",
+                                "commit_id": self.HEAD_SHA,
+                                "submitted_at": now_iso,
+                                "user": {"login": "reviewer-i"},
+                                "body": review_body,
+                            }
+                        ]
+                    )
+                )
+            if "/issues/3858/comments" in url:
+                return _FakeResp(json.dumps([]))
+            if "/commits/" in url:
+                return _FakeResp(
+                    json.dumps(
+                        {
+                            "commit": {"committer": {"date": now_iso}},
+                            "author": {"login": "worker-bot"},
+                            "committer": {"login": "committer-bot"},
+                        }
+                    )
+                )
+            if "/contents/.governance/session-ratchet.yaml" in url:
+                return _FakeResp(ratchet_yaml)
+            if url.endswith("/pulls/3858") and "diff" in accept:
+                return _FakeResp(diff_text)
+            if url.endswith("/pulls/3858"):
+                return _FakeResp(
+                    json.dumps(
+                        {
+                            "number": self.PR_NUMBER,
+                            "changed_files": 1,
+                            "user": {"login": "oahcom"},
+                            "base": {"sha": self.BASE_SHA},
+                            "head": {"sha": self.HEAD_SHA},
+                            "labels": [{"name": "fast-track"}],
+                        }
+                    )
+                )
+            raise AssertionError(f"unexpected URL in integration test: {url} ({accept})")
+
+        transport = GitHubRestTransport(token="test-token")
+        with mock.patch("urllib.request.urlopen", side_effect=_fake_urlopen):
+            verdict = transport.verify_owner_acks(self.REPO, self.PR_NUMBER)
+
+        self.assertEqual(verdict["schema_version"], ACK_VERDICT_SCHEMA_VERSION)
+        self.assertTrue(verdict["fast_track_eligible"], verdict)
+        self.assertEqual(verdict["repo"], self.REPO)
+        self.assertEqual(verdict["pr_number"], self.PR_NUMBER)
+        self.assertEqual(verdict["head_sha"], self.HEAD_SHA)
+        self.assertEqual(verdict["required_owners"], ["owner:I"])
+        self.assertEqual(len(verdict["acks"]), 1)
+        self.assertEqual(verdict["acks"][0]["owner"], "I")
+
+    def test_skipped_rust_test_ignores_caller_verdict_changed_files_and_uses_authoritative_api(
+        self,
+    ) -> None:
+        skipped_rust_checks = _all_green_checks()
+        for chk in skipped_rust_checks:
+            if chk["name"] == "rust-workspace-test":
+                chk["conclusion"] = "SKIPPED"
+
+        class AuthoritativeFilesTransport(MockFastTrackTransport):
+            def __init__(self, *, pr_files: list[str], **kwargs) -> None:
+                super().__init__(**kwargs)
+                self._pr_files = pr_files
+                self.files_calls = 0
+
+            def list_pull_request_files(self, repo: str, pr_number: int) -> list[str]:
+                self.files_calls += 1
+                return list(self._pr_files)
+
+        # Case 1: Caller forges docs-only verdict["changed_files"], but authoritative API reports Cargo.toml -> MUST reject.
+        forged_verdict = self._base_verdict(changed_files=["docs/en/00-governance/policy.md"])
+        rust_api_transport = AuthoritativeFilesTransport(
+            pr=self._base_pr(changed_files=2),
+            check_runs=skipped_rust_checks,
+            pr_files=["docs/en/00-governance/policy.md", "Cargo.toml"],
+        )
+        with self.assertRaises(AutomergeError) as ctx_forged:
+            execute_serial_automerge(
+                transport=rust_api_transport,
+                repo=self.REPO,
+                pr_number=self.PR_NUMBER,
+                verdict=forged_verdict,
+                hmac_secret=self.SECRET,
+                worker_session_id="worker-3858",
+                automerge_actor_id="41898282",
+            )
+        self.assertEqual(ctx_forged.exception.code, "L06_REQUIRED_CI_GATE_FAILED")
+        self.assertEqual(rust_api_transport.files_calls, 1)
+        self.assertEqual(len(rust_api_transport.merge_calls), 0)
+
+        # Case 2: Transport lacks list_pull_request_files and pr has no file list, caller forges verdict["changed_files"] -> MUST reject.
+        no_files_transport = MockFastTrackTransport(
+            pr=self._base_pr(),
+            check_runs=skipped_rust_checks,
+        )
+        with self.assertRaises(AutomergeError) as ctx_no_api:
+            execute_serial_automerge(
+                transport=no_files_transport,
+                repo=self.REPO,
+                pr_number=self.PR_NUMBER,
+                verdict=forged_verdict,
+                hmac_secret=self.SECRET,
+                worker_session_id="worker-3858",
+                automerge_actor_id="41898282",
+            )
+        self.assertEqual(ctx_no_api.exception.code, "L06_REQUIRED_CI_GATE_FAILED")
+        self.assertEqual(len(no_files_transport.merge_calls), 0)
+
+        # Case 3: Authoritative API confirms docs-only files (even when pr["changed_files"] is an int count) -> MUST allow.
+        docs_api_transport = AuthoritativeFilesTransport(
+            pr=self._base_pr(changed_files=1),
+            check_runs=skipped_rust_checks,
+            pr_files=["docs/en/00-governance/policy.md"],
+            merge_response={"merged": True, "sha": self.MERGE_SHA},
+        )
+        res = execute_serial_automerge(
+            transport=docs_api_transport,
+            repo=self.REPO,
+            pr_number=self.PR_NUMBER,
+            verdict=self._base_verdict(),
+            hmac_secret=self.SECRET,
+            worker_session_id="worker-3858",
+            automerge_actor_id="41898282",
+        )
+        self.assertEqual(docs_api_transport.files_calls, 1)
+        self.assertEqual(res.merge_commit_sha, self.MERGE_SHA)
+
 if __name__ == "__main__":
     unittest.main()

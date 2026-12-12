@@ -381,24 +381,71 @@ class GitHubRestTransport:
     def verify_owner_acks(self, repo: str, pr_number: int) -> Mapping[str, Any]:
         """Independently recompute and verify Owner ACKs via the GitHub API."""
         from scripts.ci.fast_track.owner_ack_validator import (
+            GitHubContextError,
+            PathResolutionError,
+            STATUS_FALLBACK,
+            SessionIdentityRatchetContext,
             _load_context_from_github,
+            resolve_owners_for_changes,
             validate_owner_acks,
         )
 
-        ctx = _load_context_from_github(repo, pr_number, self._token)
-        return validate_owner_acks(
+        try:
+            ctx = _load_context_from_github(repo, pr_number, self._token)
+        except GitHubContextError as exc:
+            raise AutomergeError("OWNER_ACK_CONTEXT_ERROR", str(exc)) from exc
+
+        pr_labels = ctx.get("pr_labels") or []
+        try:
+            resolution = resolve_owners_for_changes(
+                changed_files=ctx.get("changed_files") or [],
+                pr_labels=pr_labels,
+            )
+            required_owners: Sequence[str] = resolution.required_owners
+            path_failures: list[str] = []
+        except PathResolutionError as exc:
+            required_owners = ()
+            path_failures = [f"path_resolution_error:{exc}"]
+
+        ratchet_raw = ctx.get("ratchet_context") or {}
+        allowed_roles_raw = ratchet_raw.get("allowed_roles_by_owner") or {}
+        allowed_roles_by_owner: dict[str, frozenset[str]] = {}
+        if isinstance(allowed_roles_raw, Mapping):
+            for owner_key, roles in allowed_roles_raw.items():
+                if isinstance(roles, str):
+                    roles = [roles]
+                if isinstance(roles, Sequence):
+                    allowed_roles_by_owner[str(owner_key)] = frozenset(
+                        str(role) for role in roles
+                    )
+        ratchet_ctx = SessionIdentityRatchetContext(
+            worker_session_id=ratchet_raw.get("worker_session_id"),
+            author_session_id=ratchet_raw.get("author_session_id"),
+            committer_session_id=ratchet_raw.get("committer_session_id"),
+            worker_login=ratchet_raw.get("worker_login"),
+            committer_login=ratchet_raw.get("committer_login"),
+            retired_session_ids=frozenset(ratchet_raw.get("retired_session_ids") or ()),
+            allowed_roles_by_owner=allowed_roles_by_owner,
+        )
+
+        verdict = validate_owner_acks(
             repo=ctx["repo"],
-            pr_number=ctx["pr_number"],
+            pr_number=int(ctx["pr_number"]),
             head_sha=ctx["head_sha"],
             head_commit_timestamp=ctx["head_commit_timestamp"],
-            changed_files=ctx["changed_files"],
-            labels=ctx["labels"],
-            reviews=ctx["reviews"],
-            issue_comments=ctx["issue_comments"],
-            pr_body=ctx["pr_body"],
-            ratchet=ctx["ratchet"],
-            allowed_roles_by_owner=ctx.get("allowed_roles_by_owner"),
+            pr_author=ctx["pr_author"],
+            required_owners=required_owners,
+            reviews=ctx.get("reviews") or (),
+            comments=ctx.get("comments") or (),
+            ratchet_context=ratchet_ctx,
+            diff_text=ctx.get("diff_text"),
         )
+        if path_failures:
+            verdict["failures"] = sorted(set(verdict.get("failures") or ()) | set(path_failures))
+            verdict["eligible"] = False
+            verdict["fast_track_eligible"] = False
+            verdict["fast_track_status"] = STATUS_FALLBACK
+        return verdict
 
 
 def _extract_label_names(raw_labels: Sequence[Any]) -> set[str]:
@@ -720,19 +767,21 @@ def execute_serial_automerge(
     )
 
     check_runs = transport.list_check_runs(repo, verified_head_sha)
-    changed_files = pr.get("changed_files")
-    if changed_files is None:
-        changed_files = verdict.get("changed_files")
-    if changed_files is None and hasattr(transport, "list_pull_request_files"):
-        rust_skipped = any(
-            isinstance(run, Mapping)
-            and run.get("name") == "rust-workspace-test"
-            and str(run.get("status", "")).upper() == "COMPLETED"
-            and str(run.get("conclusion", "")).upper() == "SKIPPED"
-            for run in check_runs
-        )
-        if rust_skipped:
+    rust_skipped = any(
+        isinstance(run, Mapping)
+        and run.get("name") == "rust-workspace-test"
+        and str(run.get("status", "")).upper() == "COMPLETED"
+        and str(run.get("conclusion", "")).upper() == "SKIPPED"
+        for run in check_runs
+    )
+    changed_files: Sequence[Any] | None = None
+    if rust_skipped:
+        if hasattr(transport, "list_pull_request_files"):
             changed_files = transport.list_pull_request_files(repo, pr_number)
+        else:
+            pr_changed = pr.get("changed_files")
+            if isinstance(pr_changed, Sequence) and not isinstance(pr_changed, (str, bytes)):
+                changed_files = pr_changed
     allow_rust_skipped = is_docs_only_fast_track_pr(changed_files)
     validate_required_ci_checks(
         check_runs,
