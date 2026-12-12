@@ -271,6 +271,82 @@ class CanonicalValidatorCoverageTests(unittest.TestCase):
             res["failures"],
         )
 
+    def test_13_breaking_change_detector_numeric_bounds_tightening_and_relaxation(self):
+        # Adding bounds where previously unconstrained is breaking
+        self.assertTrue(check_breaking_changes({"type": "integer"}, {"type": "integer", "minimum": 0}))
+        self.assertTrue(check_breaking_changes({"type": "integer"}, {"type": "integer", "exclusiveMinimum": 0}))
+        self.assertTrue(check_breaking_changes({"type": "integer"}, {"type": "integer", "maximum": 100}))
+        self.assertTrue(check_breaking_changes({"type": "integer"}, {"type": "integer", "exclusiveMaximum": 100}))
+
+        # Tightening numeric lower/upper bounds is breaking
+        self.assertTrue(check_breaking_changes({"minimum": 5}, {"minimum": 6}))
+        self.assertTrue(check_breaking_changes({"exclusiveMinimum": 5}, {"exclusiveMinimum": 6}))
+        self.assertTrue(check_breaking_changes({"minimum": 5}, {"exclusiveMinimum": 5}))
+        self.assertTrue(check_breaking_changes({"maximum": 10}, {"maximum": 9}))
+        self.assertTrue(check_breaking_changes({"exclusiveMaximum": 10}, {"exclusiveMaximum": 9}))
+        self.assertTrue(check_breaking_changes({"maximum": 10}, {"exclusiveMaximum": 10}))
+
+        # Relaxing or removing numeric bounds is non-breaking
+        self.assertEqual(check_breaking_changes({"minimum": 5}, {"minimum": 4}), [])
+        self.assertEqual(check_breaking_changes({"exclusiveMinimum": 5}, {"minimum": 5}), [])
+        self.assertEqual(check_breaking_changes({"minimum": 5}, {"exclusiveMinimum": 4}), [])
+        self.assertEqual(check_breaking_changes({"minimum": 5}, {}), [])
+        self.assertEqual(check_breaking_changes({"maximum": 10}, {"maximum": 11}), [])
+        self.assertEqual(check_breaking_changes({"exclusiveMaximum": 10}, {"maximum": 10}), [])
+        self.assertEqual(check_breaking_changes({"maximum": 10}, {"exclusiveMaximum": 11}), [])
+        self.assertEqual(check_breaking_changes({"maximum": 10}, {}), [])
+
+        # Malformed numeric bounds fail closed
+        self.assertTrue(check_breaking_changes({"minimum": 5}, {"minimum": True}))
+        self.assertTrue(check_breaking_changes({"maximum": 10}, {"maximum": "10"}))
+
+    def test_14_breaking_change_detector_length_items_and_pattern_tightening(self):
+        # minLength / maxLength tightening and relaxation
+        self.assertTrue(check_breaking_changes({"type": "string"}, {"type": "string", "minLength": 1}))
+        self.assertEqual(check_breaking_changes({"type": "string"}, {"type": "string", "minLength": 0}), [])
+        self.assertTrue(check_breaking_changes({"minLength": 2}, {"minLength": 3}))
+        self.assertEqual(check_breaking_changes({"minLength": 2}, {"minLength": 1}), [])
+        self.assertEqual(check_breaking_changes({"minLength": 2}, {}), [])
+
+        self.assertTrue(check_breaking_changes({"type": "string"}, {"type": "string", "maxLength": 16}))
+        self.assertTrue(check_breaking_changes({"maxLength": 16}, {"maxLength": 8}))
+        self.assertEqual(check_breaking_changes({"maxLength": 16}, {"maxLength": 32}), [])
+        self.assertEqual(check_breaking_changes({"maxLength": 16}, {}), [])
+
+        # minItems / maxItems tightening and relaxation
+        self.assertTrue(check_breaking_changes({"type": "array"}, {"type": "array", "minItems": 1}))
+        self.assertEqual(check_breaking_changes({"type": "array"}, {"type": "array", "minItems": 0}), [])
+        self.assertTrue(check_breaking_changes({"minItems": 2}, {"minItems": 4}))
+        self.assertEqual(check_breaking_changes({"minItems": 2}, {"minItems": 1}), [])
+        self.assertEqual(check_breaking_changes({"minItems": 2}, {}), [])
+
+        self.assertTrue(check_breaking_changes({"type": "array"}, {"type": "array", "maxItems": 5}))
+        self.assertTrue(check_breaking_changes({"maxItems": 5}, {"maxItems": 3}))
+        self.assertEqual(check_breaking_changes({"maxItems": 5}, {"maxItems": 10}), [])
+        self.assertEqual(check_breaking_changes({"maxItems": 5}, {}), [])
+
+        # pattern: added or changed fails closed; identical or removed is non-breaking
+        self.assertTrue(check_breaking_changes({"type": "string"}, {"type": "string", "pattern": "^[a-z]+$"}))
+        self.assertTrue(check_breaking_changes({"pattern": "^[a-z]+$"}, {"pattern": "^[a-z0-9]+$"}))
+        self.assertEqual(check_breaking_changes({"pattern": "^[a-z]+$"}, {"pattern": "^[a-z]+$"}), [])
+        self.assertEqual(check_breaking_changes({"pattern": "^[a-z]+$"}, {}), [])
+
+        # Malformed length/items/pattern constraints fail closed
+        self.assertTrue(check_breaking_changes({"minLength": 1}, {"minLength": -1}))
+        self.assertTrue(check_breaking_changes({"maxItems": 5}, {"maxItems": False}))
+        self.assertTrue(check_breaking_changes({"pattern": "^a$"}, {"pattern": 123}))
+
+        # Nested property constraint tightening is detected with full path
+        nested_old = {
+            "type": "object",
+            "properties": {"tags": {"type": "array", "maxItems": 10, "items": {"type": "string", "pattern": "^[a-z]+$"}}},
+        }
+        nested_new = copy.deepcopy(nested_old)
+        nested_new["properties"]["tags"]["maxItems"] = 5
+        nested_new["properties"]["tags"]["items"]["pattern"] = "^[a-z]{3}$"
+        nested_breaks = check_breaking_changes(nested_old, nested_new)
+        self.assertTrue(any("$.properties.tags: maxItems tightened" in b for b in nested_breaks), nested_breaks)
+        self.assertTrue(any("$.properties.tags.items: pattern changed" in b for b in nested_breaks), nested_breaks)
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

@@ -14,6 +14,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import math
 import re
 import sys
 from dataclasses import dataclass
@@ -356,6 +357,118 @@ def validate_message(instance: dict[str, Any], schema: dict[str, Any]) -> dict[s
     return {"status": "VALID", "errors": []}
 
 
+def _is_finite_number(value: Any) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
+
+
+def _is_nonneg_int(value: Any) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool) and value >= 0
+
+
+def _effective_numeric_bound(
+    schema: dict[str, Any],
+    inclusive_key: str,
+    exclusive_key: str,
+    *,
+    is_lower: bool,
+) -> tuple[Optional[tuple[float | int, bool]], Optional[str]]:
+    """Return ((bound_value, is_inclusive), malformed_reason) for a numeric bound pair."""
+    has_inc = inclusive_key in schema
+    has_exc = exclusive_key in schema
+    if not has_inc and not has_exc:
+        return None, None
+    inc_val = schema.get(inclusive_key)
+    exc_val = schema.get(exclusive_key)
+    if has_inc and not _is_finite_number(inc_val):
+        return None, f"malformed {inclusive_key}={inc_val!r}"
+    if has_exc and not _is_finite_number(exc_val):
+        return None, f"malformed {exclusive_key}={exc_val!r}"
+    if has_inc and has_exc:
+        if is_lower:
+            return ((inc_val, True) if inc_val > exc_val else (exc_val, False)), None
+        return ((inc_val, True) if inc_val < exc_val else (exc_val, False)), None
+    if has_inc:
+        return (inc_val, True), None
+    return (exc_val, False), None
+
+
+def _check_constraint_tightening(
+    old_schema: dict[str, Any],
+    new_schema: dict[str, Any],
+    path: str,
+) -> list[str]:
+    """Detect directional tightening of numeric, length, array-size, and pattern constraints."""
+    breaks: list[str] = []
+
+    for inc_key, exc_key, is_lower, label in (
+        ("minimum", "exclusiveMinimum", True, "numeric lower bound"),
+        ("maximum", "exclusiveMaximum", False, "numeric upper bound"),
+    ):
+        old_bound, old_err = _effective_numeric_bound(old_schema, inc_key, exc_key, is_lower=is_lower)
+        new_bound, new_err = _effective_numeric_bound(new_schema, inc_key, exc_key, is_lower=is_lower)
+        if new_err:
+            breaks.append(f"{path}: {label} cannot be proven compatible ({new_err})")
+        elif new_bound is not None:
+            if old_err:
+                breaks.append(f"{path}: {label} cannot be proven compatible (old {old_err})")
+            elif old_bound is None:
+                breaks.append(f"{path}: added {label} constraint {new_bound!r}")
+            else:
+                o_val, o_inc = old_bound
+                n_val, n_inc = new_bound
+                tightened = (
+                    (n_val > o_val or (n_val == o_val and o_inc and not n_inc))
+                    if is_lower
+                    else (n_val < o_val or (n_val == o_val and o_inc and not n_inc))
+                )
+                if tightened:
+                    breaks.append(f"{path}: {label} tightened from {old_bound!r} to {new_bound!r}")
+
+    for key in ("minLength", "minItems"):
+        if key in new_schema:
+            new_val = new_schema[key]
+            if not _is_nonneg_int(new_val):
+                breaks.append(f"{path}: {key} cannot be proven compatible (malformed {new_val!r})")
+            elif key not in old_schema:
+                if new_val > 0:
+                    breaks.append(f"{path}: added {key} constraint {new_val!r}")
+            else:
+                old_val = old_schema[key]
+                if not _is_nonneg_int(old_val):
+                    breaks.append(f"{path}: {key} cannot be proven compatible (old malformed {old_val!r})")
+                elif new_val > old_val:
+                    breaks.append(f"{path}: {key} tightened from {old_val!r} to {new_val!r}")
+
+    for key in ("maxLength", "maxItems"):
+        if key in new_schema:
+            new_val = new_schema[key]
+            if not _is_nonneg_int(new_val):
+                breaks.append(f"{path}: {key} cannot be proven compatible (malformed {new_val!r})")
+            elif key not in old_schema:
+                breaks.append(f"{path}: added {key} constraint {new_val!r}")
+            else:
+                old_val = old_schema[key]
+                if not _is_nonneg_int(old_val):
+                    breaks.append(f"{path}: {key} cannot be proven compatible (old malformed {old_val!r})")
+                elif new_val < old_val:
+                    breaks.append(f"{path}: {key} tightened from {old_val!r} to {new_val!r}")
+
+    if "pattern" in new_schema:
+        new_pat = new_schema["pattern"]
+        if not isinstance(new_pat, str):
+            breaks.append(f"{path}: pattern cannot be proven compatible (malformed {new_pat!r})")
+        elif "pattern" not in old_schema:
+            breaks.append(f"{path}: added pattern constraint {new_pat!r}")
+        else:
+            old_pat = old_schema["pattern"]
+            if not isinstance(old_pat, str):
+                breaks.append(f"{path}: pattern cannot be proven compatible (old malformed {old_pat!r})")
+            elif old_pat != new_pat:
+                breaks.append(f"{path}: pattern changed from {old_pat!r} to {new_pat!r} (fail-closed)")
+
+    return breaks
+
+
 def check_breaking_changes(
     old_schema: dict[str, Any],
     new_schema: dict[str, Any],
@@ -401,6 +514,8 @@ def check_breaking_changes(
         new_set = {new_type} if isinstance(new_type, str) else set(new_type)
         if not old_set.issubset(new_set):
             breaks.append(f"{path}: wire type changed from {old_type!r} to {new_type!r}")
+
+    breaks.extend(_check_constraint_tightening(old_schema, new_schema, path))
 
     old_ap = old_schema.get("additionalProperties", True)
     new_ap = new_schema.get("additionalProperties", True)
