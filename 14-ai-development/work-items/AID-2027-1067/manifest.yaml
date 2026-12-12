@@ -25,6 +25,7 @@ scope:
     - scripts/bilingual_manifest_parser.py
     - scripts/check_bilingual_docs.py
     - scripts/governance/evidence/test_gate_normative_roots.py
+    - scripts/governance/evidence/test_gate_normative_roots_catchup.py
     - scripts/test_check_bilingual_docs_manifest.py
     - 14-ai-development/work-items/AID-2027-1067/manifest.yaml
     - 14-ai-development/work-items/AID-2027-1067/prompt-v1.md
@@ -65,10 +66,12 @@ implementation:
     - scripts/bilingual_manifest_parser.py
     - scripts/check_bilingual_docs.py
     - scripts/governance/evidence/test_gate_normative_roots.py
+    - scripts/governance/evidence/test_gate_normative_roots_catchup.py
     - scripts/test_check_bilingual_docs_manifest.py
   tests:
     - python3 -m unittest scripts/test_check_bilingual_docs_manifest.py
     - python3 -m unittest scripts.governance.evidence.test_gate_normative_roots
+    - python3 -m unittest scripts.governance.evidence.test_gate_normative_roots_catchup
     - python3 scripts/check_bilingual_docs.py
     - python3 scripts/ci/check_test_reachability.py
     - python3 scripts/ci/check_work_item_manifest_schema.py --tree HEAD --baseline 14-ai-development/reports/work-item-manifest-ac4-baseline.json
