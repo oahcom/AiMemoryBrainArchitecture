@@ -1,0 +1,119 @@
+#!/usr/bin/env python3
+"""Unit tests for scripts/ci/check_logical_component_traceability.py (#1181)."""
+
+from __future__ import annotations
+
+import re
+import shutil
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+SCRIPT_DIR = Path(__file__).resolve().parent
+if str(SCRIPT_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPT_DIR))
+
+import check_logical_component_traceability as mod
+
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+
+
+class LogicalComponentTraceabilityTest(unittest.TestCase):
+    def _copy_arch_docs(self, tmp: Path) -> Path:
+        arch = tmp / "01-system-architecture"
+        arch.mkdir(parents=True, exist_ok=True)
+        for name in ("component-interactions.md", "responsibility-matrix.md"):
+            shutil.copy2(REPO_ROOT / "01-system-architecture" / name, arch / name)
+        return tmp
+
+    def test_real_repo_passes_all_named_components(self) -> None:
+        components, findings = mod.check_traceability(REPO_ROOT)
+        self.assertEqual(findings, [], msg=f"Unexpected findings: {findings}")
+        self.assertEqual(len(components), 17)
+        self.assertTrue(
+            "Memory Observer" in components or "Memory Observer (Owner F)" in components,
+            msg=f"Expected Memory Observer in {components}",
+        )
+        self.assertEqual(mod.main(["--repo-root", str(REPO_ROOT)]), 0)
+
+    def test_fails_closed_when_component_missing_io_contract_and_owner(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            root = self._copy_arch_docs(Path(td))
+            ci_path = root / "01-system-architecture/component-interactions.md"
+            text = ci_path.read_text(encoding="utf-8")
+            mutated = re.sub(
+                r"(    OBS\[Memory Observer(?: \(Owner F\))?\]\n)",
+                r"\1    GHOST[Unowned Phantom Component]\n",
+                text,
+                count=1,
+            )
+            self.assertNotEqual(text, mutated)
+            ci_path.write_text(mutated, encoding="utf-8")
+
+            _, findings = mod.check_traceability(root)
+            codes = {(f.code, f.component) for f in findings}
+            self.assertIn(("MISSING_IO_CONTRACT", "Unowned Phantom Component"), codes)
+            self.assertIn(("MISSING_OWNER_MAPPING", "Unowned Phantom Component"), codes)
+            self.assertEqual(mod.main(["--repo-root", str(root)]), 1)
+
+    def test_fails_closed_on_placeholder_inputs_or_outputs(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            root = self._copy_arch_docs(Path(td))
+            ci_path = root / "01-system-architecture/component-interactions.md"
+            text = ci_path.read_text(encoding="utf-8")
+            mutated = re.sub(
+                r"^(\| Memory Observer(?: \(subcomponent of Memory Runtime / Owner F\))? \|)[^|\n]+\|[^|\n]+\|",
+                r"\1 TBD | N/A |",
+                text,
+                count=1,
+                flags=re.MULTILINE,
+            )
+            self.assertNotEqual(text, mutated)
+            ci_path.write_text(mutated, encoding="utf-8")
+
+            _, findings = mod.check_traceability(root)
+            codes = {f.code for f in findings if f.component.startswith("Memory Observer")}
+            self.assertIn("EMPTY_INPUT_CONTRACT", codes)
+            self.assertIn("EMPTY_OUTPUT_CONTRACT", codes)
+
+    def test_fails_closed_when_owner_assignment_removed(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            root = self._copy_arch_docs(Path(td))
+            rm_path = root / "01-system-architecture/responsibility-matrix.md"
+            text = rm_path.read_text(encoding="utf-8")
+            mutated = text.replace("| Retrieval | Owner F |", "| Retrieval | UNOWNED |")
+            self.assertNotEqual(text, mutated)
+            rm_path.write_text(mutated, encoding="utf-8")
+
+            _, findings = mod.check_traceability(root)
+            codes = {(f.code, f.component) for f in findings}
+            self.assertIn(("MISSING_OWNER_MAPPING", "Retrieval"), codes)
+
+    def test_fails_closed_when_subcomponent_attribution_removed(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            root = self._copy_arch_docs(Path(td))
+            ci_path = root / "01-system-architecture/component-interactions.md"
+            ci_text = ci_path.read_text(encoding="utf-8")
+            if "OBS[Memory Observer]" in ci_text:
+                ci_text = ci_text.replace("OBS[Memory Observer]", "OBS[Memory Observer (Owner F)]", 1)
+                ci_text = ci_text.replace(
+                    "| Memory Observer |",
+                    "| Memory Observer (subcomponent of Memory Runtime / Owner F) |",
+                    1,
+                )
+                ci_path.write_text(ci_text, encoding="utf-8")
+
+            rm_path = root / "01-system-architecture/responsibility-matrix.md"
+            rm_text = rm_path.read_text(encoding="utf-8")
+            mutated = rm_text.replace("Memory Observer", "Redacted Component")
+            rm_path.write_text(mutated, encoding="utf-8")
+
+            _, findings = mod.check_traceability(root)
+            codes = {(f.code, f.component) for f in findings}
+            self.assertIn(("MISSING_SUBCOMPONENT_OWNERSHIP", "Memory Observer (Owner F)"), codes)
+
+
+if __name__ == "__main__":
+    unittest.main()
