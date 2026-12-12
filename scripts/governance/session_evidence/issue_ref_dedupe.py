@@ -6,7 +6,13 @@ import re
 
 
 def is_valid_issue_ref(ref: str) -> bool:
-    """Return True if ref is a valid positive GitHub issue shorthand (#N) or issue URL."""
+    """Return True if ref is a valid positive GitHub issue shorthand (#N) or issue URL.
+
+    Policy (offline syntax + PR-linkage separation): this helper intentionally
+    performs offline syntax validation only (positive integer >= 1) without live
+    GitHub API lookups so manifest parsing and unit tests remain deterministic
+    and offline-safe. PR-to-Issue linkage is enforced separately in validate.py.
+    """
     stripped = ref.strip()
     short_match = re.fullmatch(r"#(\d+)", stripped)
     if short_match:
@@ -71,7 +77,7 @@ def classify_issue_refs_block_line(line: str, manifest_path: str, error_cls: typ
     """Classify a line while inside an issue_refs YAML block list."""
     if not line.strip() or line.lstrip().startswith("#"):
         return ("skip", None)
-    issue_item = re.match(r"^ {6,}-\s*(.*?)\s*$", line)
+    issue_item = re.match(r"^ {6}-\s*(.*?)\s*$", line)
     if issue_item:
         return ("item", issue_item.group(1))
     if re.match(r"^[a-zA-Z0-9_]+\s*:", line):

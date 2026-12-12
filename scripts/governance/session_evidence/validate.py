@@ -2575,6 +2575,8 @@ def _validate_manifest_entry(
             f"{location}: issue_refs must be a list"
         )
 
+    # Offline syntax-only check here; PR-to-Issue linkage is enforced separately
+    # below against linked_numbers so unit tests and manifest parsing stay offline.
     for ref in refs:
         if not isinstance(ref, str) or not is_valid_issue_ref(ref):
             raise ValidationError(
