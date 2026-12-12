@@ -35,6 +35,11 @@ from manifest_blob_pin_findings import (
     Tally,
     check_occurrence_identity,
 )
+from manifest_blob_pins_batch import (
+    fetch_manifest_blobs_for_revisions,
+    iter_changed_manifest_pin_maps,
+    parse_manifest_bytes_to_pin_map,
+)
 
 
 MANIFEST_ROOT = "14-ai-development/work-items"
@@ -379,18 +384,27 @@ class Git:
         return found
 
     def has_path(self, commit: str, path: str) -> bool:
-        """Test tree membership without turning an expected absent path into an error."""
+        """Test commit tree membership via git ls-tree (fail-closed on git/tree errors)."""
         resolved = self.resolve_commit(commit)
-        result = subprocess.run(
-            ["git", "cat-file", "-e", f"{resolved}:{path}"],
-            cwd=self.root,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-            check=False,
-        )
-        if result.returncode == 0:
-            return True
-        self.run("cat-file", "-e", f"{resolved}^{{commit}}")
+        output = self.run("ls-tree", "-z", resolved, "--", path)
+        if not output:
+            return False
+        for record in output.split(b"\0"):
+            if not record:
+                continue
+            tab = record.find(b"\t")
+            if tab == -1:
+                raise Incomplete(
+                    f"malformed git ls-tree output for {resolved}:{path}: {record!r}"
+                )
+            try:
+                entry_path = record[tab + 1 :].decode("utf-8", "strict")
+            except UnicodeError as exc:
+                raise Incomplete(
+                    f"malformed git ls-tree path for {resolved}:{path}: {exc}"
+                ) from exc
+            if entry_path == path:
+                return True
         return False
 
     def first_parent(self, commit: str) -> str | None:
@@ -450,6 +464,9 @@ class Git:
             if path.startswith(MANIFEST_ROOT + "/")
             and path.endswith("/manifest.yaml")
         )
+
+    def manifest_blobs_for_revisions(self, parent: str, commit: str, paths: list[str]) -> dict[tuple[str, str], bytes | None]:
+        return fetch_manifest_blobs_for_revisions(self, parent, commit, paths, hex40_re=HEX40, incomplete_cls=Incomplete, subprocess_mod=subprocess)
 
 
 def git_blob_sha(data: bytes) -> str:
@@ -1456,27 +1473,13 @@ def verify_blob_sha256_declarations(
     return pins, ok, mismatch, missing, incomplete, unbound, problems
 
 
-def pin_map_for_manifest(
-    git: Git,
-    commit: str,
-    manifest_path: str,
-) -> dict[tuple[str, str, str, str, str], Pin]:
-    # Only used to walk first-parent history: those commits predate the
-    # current prompt-pair rule and must stay extractable. The candidate's own
-    # declarations are validated strictly by read_all_pins().
-    pins = load_manifest_pins(
-        git, commit, manifest_path, allow_legacy_prompt_pairs=True
-    )
-    result: dict[tuple[str, str, str, str, str], Pin] = {}
-    for pin in pins:
-        if pin.value_identity in result:
-            raise Incomplete(
-                f"pin identity is not unique at {commit}: "
-                f"{pin.manifest}::{pin.field}::{pin.path}::"
-                f"{pin.reference_mode}::{pin.algorithm}"
-            )
-        result[pin.value_identity] = pin
-    return result
+def pin_map_for_manifest_bytes(git: Git, commit: str, manifest_path: str, raw: bytes) -> dict[tuple[str, str, str, str, str], Pin]:
+    return parse_manifest_bytes_to_pin_map(git, commit, manifest_path, raw, incomplete_cls=Incomplete, extract_manifest_pins_fn=extract_manifest_pins)
+
+
+def pin_map_for_manifest(git: Git, commit: str, manifest_path: str) -> dict[tuple[str, str, str, str, str], Pin]:
+    resolved = git.resolve_commit(commit)
+    return pin_map_for_manifest_bytes(git, resolved, manifest_path, git.object_bytes(resolved, manifest_path))
 
 
 def parse_ledger(raw: bytes) -> list[LedgerRecord]:
@@ -1735,17 +1738,11 @@ def verify_unledgered_history(
         tuple[tuple[str, str, str, str, str], str]
     ] = set()
 
+    parent = baseline
     for commit in commits:
-        parent = git.first_parent(commit)
-        if parent is None:
-            raise Incomplete(f"cannot inspect first parent of history commit {commit}")
-        for manifest_path in git.changed_manifest_paths(parent, commit):
-            if not git.has_path(parent, manifest_path):
-                continue
-            if not git.has_path(commit, manifest_path):
-                continue
-            before = pin_map_for_manifest(git, parent, manifest_path)
-            after = pin_map_for_manifest(git, commit, manifest_path)
+        for manifest_path, before, after in iter_changed_manifest_pin_maps(
+            git, parent, commit, incomplete_cls=Incomplete, pin_map_from_bytes_fn=pin_map_for_manifest_bytes
+        ):
 
             for value_identity in sorted(set(before).intersection(after)):
                 old_pin = before[value_identity]
@@ -1795,6 +1792,8 @@ def verify_unledgered_history(
                     )
                     continue
                 scanned_transitions.add(transition_key)
+
+        parent = commit
 
     for key, record in active_records.items():
         if key not in scanned_transitions:
