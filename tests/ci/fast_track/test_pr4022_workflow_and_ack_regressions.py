@@ -1,0 +1,379 @@
+"""Regression tests for PR #4022 P0/P1 hardening fixes."""
+
+from __future__ import annotations
+
+import base64
+from datetime import datetime, timezone
+import io
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+import tempfile
+from typing import Any
+import unittest
+from unittest import mock
+
+from scripts.ci.fast_track import owner_ack_validator
+from scripts.ci.fast_track import path_owner_resolver
+from scripts.ci.fast_track import receipt_signer
+from scripts.ci.fast_track import serial_automerge_engine
+
+
+REPO_ROOT = Path(__file__).resolve().parents[3]
+
+
+class TestPR4022WorkflowAndAckRegressions(unittest.TestCase):
+    def test_p0_1_non_fast_track_pr_short_circuits_before_ratchet_and_graphql(self) -> None:
+        pr_payload = {
+            "labels": [{"name": "docs"}, {"name": "size/S"}],
+            "base": {"ref": "release/2026-12-12", "sha": "b" * 40},
+            "head": {"sha": "a" * 40},
+            "user": {"login": "alice"},
+        }
+        with (
+            mock.patch.object(
+                owner_ack_validator,
+                "_github_api_request",
+                return_value=pr_payload,
+            ) as req_mock,
+            mock.patch.object(
+                owner_ack_validator,
+                "_github_api_paginate",
+                side_effect=AssertionError("must not paginate non-fast-track PR"),
+            ),
+            mock.patch.object(
+                owner_ack_validator,
+                "_enrich_comments_minimized_via_graphql",
+                side_effect=AssertionError("must not call GraphQL for non-fast-track PR"),
+            ),
+            mock.patch.object(
+                owner_ack_validator,
+                "_load_ratchet_context_from_github",
+                side_effect=AssertionError("must not load ratchet context for non-fast-track PR"),
+            ),
+        ):
+            ctx = owner_ack_validator._load_context_from_github(
+                "oahcom/AiMemoryBrainArchitecture", 4022, "tok"
+            )
+            self.assertEqual(req_mock.call_count, 1)
+            self.assertTrue(ctx["fast_track_skipped"])
+            self.assertFalse(ctx["fast_track_opted_in"])
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            out_json = Path(tmpdir) / "verdict.json"
+            with (
+                mock.patch.object(
+                    owner_ack_validator,
+                    "_load_context_from_github",
+                    return_value=ctx,
+                ),
+                mock.patch.dict(
+                    os.environ,
+                    {"GITHUB_TOKEN": "tok", "GITHUB_RUN_ID": "987654321"},
+                    clear=False,
+                ),
+                mock.patch("sys.stdout", new_callable=io.StringIO),
+            ):
+                rc = owner_ack_validator.main(
+                    [
+                        "--repo",
+                        "oahcom/AiMemoryBrainArchitecture",
+                        "--pr-number",
+                        "4022",
+                        "--output-json",
+                        str(out_json),
+                        "--strict",
+                    ]
+                )
+            self.assertEqual(rc, 0)
+            verdict = json.loads(out_json.read_text(encoding="utf-8"))
+            self.assertFalse(verdict["eligible"])
+            self.assertEqual(verdict["failures"], ["fast_track_label_absent"])
+            self.assertEqual(verdict["ack_run_id"], "987654321")
+
+    def test_p0_2_train_verify_workflow_never_executes_untrusted_pr_head(self) -> None:
+        wf_text = (
+            REPO_ROOT / ".github" / "workflows" / "fast-track-train-verify.yml"
+        ).read_text(encoding="utf-8")
+        self.assertNotIn("_bootstrap_head", wf_text)
+        self.assertIn("- 'release/*'", wf_text)
+        self.assertIn("  verify-release-train:", wf_text)
+        unit_block, verify_block = wf_text.split("  verify-release-train:", 1)
+        self.assertIn("  fast-track-unit-tests:", unit_block)
+        self.assertNotIn("secrets.", unit_block)
+        self.assertIn("persist-credentials: false", unit_block)
+        self.assertEqual(verify_block.count("uses: actions/checkout@"), 1)
+        self.assertIn("ref: ${{ github.event.pull_request.base.sha || github.base_ref }}", verify_block)
+        self.assertIn("github.base_ref == 'main' && startsWith(github.head_ref, 'release/')", verify_block)
+
+    def test_p1_1_ack_run_id_emitted_and_verified_in_automerge_workflow(self) -> None:
+        verdict = owner_ack_validator.validate_owner_acks(
+            repo="oahcom/AiMemoryBrainArchitecture",
+            pr_number=4022,
+            base_branch="release/2026-12-12",
+            base_sha="b" * 40,
+            head_sha="a" * 40,
+            head_commit_timestamp="2026-12-11T00:00:00Z",
+            pr_author="alice",
+            required_owners=["I"],
+            reviews=[],
+            comments=[],
+            ack_run_id="123456789",
+        )
+        self.assertEqual(verdict["ack_run_id"], "123456789")
+
+        wf_text = (
+            REPO_ROOT / ".github" / "workflows" / "fast-track-automerge.yml"
+        ).read_text(encoding="utf-8")
+        self.assertIn("INPUT_ACK_RUN_ID", wf_text)
+        self.assertIn('verdict.get("ack_run_id")', wf_text)
+        self.assertIn("verdict_ack_run_id != expected_ack_run_id", wf_text)
+
+    def test_p1_2_tests_owner_follows_release_owners_ssot(self) -> None:
+        self.assertNotIn("tests", path_owner_resolver._SUPPLEMENTAL_DIRECTORY_OWNERS)
+        cfg = json.loads(
+            Path(path_owner_resolver.RELEASE_OWNERS_CONFIG_PATH).read_text(encoding="utf-8")
+        )
+        self.assertIn("tests/", cfg["owners"]["I"]["path_prefixes"])
+        res = path_owner_resolver.resolve_owners_for_changes(["tests/unit/sample.py"])
+        self.assertEqual(res.required_owners, ("I",))
+
+    def test_p1_3_compensation_manifest_persisted_and_uploaded(self) -> None:
+        manifest_payload = {
+            "error": "receipt_persistence_failed",
+            "pr_number": 4022,
+            "merge_commit_sha": "c" * 40,
+        }
+        with tempfile.TemporaryDirectory() as tmpdir:
+            verdict_path = Path(tmpdir) / "verdict.json"
+            verdict_path.write_text(json.dumps({"eligible": True}), encoding="utf-8")
+            comp_path = Path(tmpdir) / "nested" / "fast-track-compensation-manifest.json"
+            with (
+                mock.patch.object(
+                    serial_automerge_engine,
+                    "execute_serial_automerge",
+                    side_effect=serial_automerge_engine.ReceiptPersistenceError(
+                        "push failed",
+                        compensation_manifest=manifest_payload,
+                    ),
+                ),
+                mock.patch.dict(
+                    os.environ,
+                    {
+                        "GITHUB_TOKEN": "tok",
+                        "FAST_TRACK_HMAC_SECRET": "x" * 64,
+                    },
+                    clear=False,
+                ),
+                mock.patch("sys.stderr", new_callable=io.StringIO),
+            ):
+                rc = serial_automerge_engine.main(
+                    [
+                        "--repo",
+                        "oahcom/AiMemoryBrainArchitecture",
+                        "--pr-number",
+                        "4022",
+                        "--verdict-path",
+                        str(verdict_path),
+                        "--worker-session-id",
+                        "11111111-1111-4111-8111-111111111111",
+                        "--automerge-actor-id",
+                        "41898282",
+                        "--compensation-manifest-path",
+                        str(comp_path),
+                    ]
+                )
+            self.assertEqual(rc, 1)
+            self.assertTrue(comp_path.exists())
+            saved = json.loads(comp_path.read_text(encoding="utf-8"))
+            self.assertEqual(saved, manifest_payload)
+
+        wf_text = (
+            REPO_ROOT / ".github" / "workflows" / "fast-track-automerge.yml"
+        ).read_text(encoding="utf-8")
+        self.assertIn("COMPENSATION_MANIFEST_PATH: fast-track-compensation-manifest.json", wf_text)
+        self.assertIn('--compensation-manifest-path "$COMPENSATION_MANIFEST_PATH"', wf_text)
+        self.assertIn("actions/upload-artifact@65c4c4a1ddee5b72f698fdd19549f0f0fb45cf08 # v4", wf_text)
+        self.assertIn("path: fast-track-compensation-manifest.json", wf_text)
+
+    def test_p1_4_empty_run_pr_numbers_fails_closed_in_automerge_workflow(self) -> None:
+        wf_text = (
+            REPO_ROOT / ".github" / "workflows" / "fast-track-automerge.yml"
+        ).read_text(encoding="utf-8")
+        match = re.search(
+            r"Verify verdict strong binding to Owner ACK run.*?python3 - <<'EOF'\n(.*?)\n\s*EOF",
+            wf_text,
+            re.DOTALL,
+        )
+        self.assertIsNotNone(match, "Could not locate verdict binding python snippet in workflow")
+        raw_script = match.group(1)
+        lines = raw_script.splitlines()
+        non_empty = [ln for ln in lines if ln.strip()]
+        indent = min(len(ln) - len(ln.lstrip(" ")) for ln in non_empty)
+        script = "\n".join(ln[indent:] if len(ln) >= indent else "" for ln in lines)
+
+        head_sha = "a" * 40
+        base_sha = "b" * 40
+        verdict_obj = {
+            "schema_version": "fast_track_ack_verdict.v1",
+            "fast_track_status": "FAST_TRACK_ELIGIBLE",
+            "eligible": True,
+            "repo": "oahcom/AiMemoryBrainArchitecture",
+            "pr_number": 4022,
+            "base_branch": "release/2026-12-12",
+            "base_sha": base_sha,
+            "head_sha": head_sha,
+            "ack_run_id": "777888999",
+        }
+        with tempfile.TemporaryDirectory() as tmpdir:
+            tmp = Path(tmpdir)
+            verdict_file = tmp / "fast_track_ack_verdict.v1.json"
+            verdict_file.write_text(json.dumps(verdict_obj), encoding="utf-8")
+            base_env = {
+                **os.environ,
+                "RUN_EVENT": "pull_request",
+                "RUN_HEAD_SHA": head_sha,
+                "RUN_PR_NUMBERS": "[]",
+                "INPUT_PR_NUMBER": "4022",
+                "INPUT_ACK_RUN_ID": "777888999",
+                "VERDICT_PATH": str(verdict_file),
+            }
+            for bad_pr_list in ("[]", "[9999]", "[true]"):
+                res = subprocess.run(
+                    [sys.executable, "-c", script],
+                    cwd=tmpdir,
+                    env={**base_env, "RUN_PR_NUMBERS": bad_pr_list},
+                    capture_output=True,
+                    text=True,
+                    check=False,
+                )
+                self.assertNotEqual(
+                    res.returncode,
+                    0,
+                    f"Expected fail-closed for RUN_PR_NUMBERS={bad_pr_list}, stdout={res.stdout}",
+                )
+                self.assertIn("Cross-PR/unbound artifact rejected", res.stderr)
+
+            ok_res = subprocess.run(
+                [sys.executable, "-c", script],
+                cwd=tmpdir,
+                env={**base_env, "RUN_PR_NUMBERS": "[4022]"},
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(ok_res.returncode, 0, f"Expected pass, stderr={ok_res.stderr}")
+
+    def test_p1_5_ack_replay_rejected_across_pr_bool_and_head_sha(self) -> None:
+        head_sha = "a" * 40
+        stale_sha = "f" * 40
+        sid = "22222222-2222-4222-8222-222222222222"
+
+        def _make_review(pr_val: object, sha_val: str, repo_val: str = "oahcom/AiMemoryBrainArchitecture") -> dict[str, object]:
+            payload = {
+                "owner": "I",
+                "repo": repo_val,
+                "pr_number": pr_val,
+                "head_sha": sha_val,
+                "owner_session_id": sid,
+                "owner_role": "owner:I",
+                "ack_timestamp": "2026-12-12T08:00:00Z",
+            }
+            return {
+                "id": 101,
+                "user": {"login": "reviewer-i"},
+                "state": "APPROVED",
+                "commit_id": head_sha,
+                "submitted_at": "2026-12-12T08:00:00Z",
+                "body": f"<!-- AIMBA_OWNER_ACK {json.dumps(payload)} -->",
+            }
+
+        ratchet_ctx = owner_ack_validator.SessionIdentityRatchetContext(
+            trusted_logins_by_owner={"I": frozenset({"reviewer-i"})},
+            allowed_roles_by_owner={"I": frozenset({"owner:i"})},
+        )
+        # Cross-PR replay (#4021 replayed on #4022)
+        v_cross_pr = owner_ack_validator.validate_owner_acks(
+            repo="oahcom/AiMemoryBrainArchitecture",
+            pr_number=4022,
+            base_branch="release/2026-12-12",
+            base_sha="b" * 40,
+            head_sha=head_sha,
+            head_commit_timestamp="2026-12-12T07:00:00Z",
+            pr_author="alice",
+            required_owners=["I"],
+            reviews=[_make_review(4021, head_sha)],
+            comments=[],
+            ratchet_context=ratchet_ctx,
+        )
+        self.assertFalse(v_cross_pr["eligible"])
+        self.assertIn("owner:I:pr_number_mismatch", v_cross_pr["failures"])
+
+        # Boolean spoofing (True == 1 in Python)
+        v_bool_pr = owner_ack_validator.validate_owner_acks(
+            repo="oahcom/AiMemoryBrainArchitecture",
+            pr_number=1,
+            base_branch="release/2026-12-12",
+            base_sha="b" * 40,
+            head_sha=head_sha,
+            head_commit_timestamp="2026-12-12T07:00:00Z",
+            pr_author="alice",
+            required_owners=["I"],
+            reviews=[_make_review(True, head_sha)],
+            comments=[],
+            ratchet_context=ratchet_ctx,
+        )
+        self.assertFalse(v_bool_pr["eligible"])
+        self.assertIn("owner:I:pr_number_mismatch", v_bool_pr["failures"])
+
+        # Stale head_sha replay
+        v_stale = owner_ack_validator.validate_owner_acks(
+            repo="oahcom/AiMemoryBrainArchitecture",
+            pr_number=4022,
+            base_branch="release/2026-12-12",
+            base_sha="b" * 40,
+            head_sha=head_sha,
+            head_commit_timestamp="2026-12-12T07:00:00Z",
+            pr_author="alice",
+            required_owners=["I"],
+            reviews=[_make_review(4022, stale_sha)],
+            comments=[],
+            ratchet_context=ratchet_ctx,
+        )
+        self.assertFalse(v_stale["eligible"])
+        self.assertIn("owner:I:head_sha_mismatch", v_stale["failures"])
+
+        # Valid ACK carries pr_number and repo; tampered ACK rejected by receipt_signer
+        v_ok = owner_ack_validator.validate_owner_acks(
+            repo="oahcom/AiMemoryBrainArchitecture",
+            pr_number=4022,
+            base_branch="release/2026-12-12",
+            base_sha="b" * 40,
+            head_sha=head_sha,
+            head_commit_timestamp="2026-12-12T07:00:00Z",
+            pr_author="alice",
+            required_owners=["I"],
+            reviews=[_make_review(4022, head_sha)],
+            comments=[],
+            ratchet_context=ratchet_ctx,
+        )
+        self.assertTrue(v_ok["eligible"])
+        self.assertEqual(v_ok["acks"][0]["pr_number"], 4022)
+        self.assertEqual(v_ok["acks"][0]["repo"], "oahcom/AiMemoryBrainArchitecture")
+
+        tampered_acks = [{**v_ok["acks"][0], "pr_number": 4021}]
+        with self.assertRaises(receipt_signer.ReceiptError):
+            receipt_signer._validate_owner_coverage(
+                ["I"],
+                tampered_acks,
+                head_sha,
+                expected_pr_number=4022,
+                expected_repo="oahcom/AiMemoryBrainArchitecture",
+            )
+
+
+if __name__ == "__main__":
+    unittest.main()
