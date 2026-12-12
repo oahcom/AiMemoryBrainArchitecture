@@ -53,8 +53,8 @@ document_metadata:
 ## 1. Semantic Relationship and Authoritative Source of Truth
 
 1. **`Provenance` (`Provenance.source_edges[]`) is the sole canonical derivation-lineage authority** for every `source -> derived_target` relationship across `MemoryVersion`, `ClaimRevision`, `RelationRevision`, `FactRevision`, and `ContextVersion`.
-2. **`MemorySource` is a canonical constrained specialization** over a single backing `Provenance.source_edges[]` entry, re-stating only `role`, `source_ref`, and `memory_source_id` (aligned with `#1168` Owner Decision C1 #4 and `crates/memory-domain/src/lib.rs:394`). It is **not** an independent competing lineage graph and does not own separate locator, Scope, time, availability, or digest authority.
-3. Every `MemorySource` MUST carry an immutable `provenance_edge_ref = (provenance_id, edge_index)` binding it to its authoritative `Provenance.source_edges[]` entry.
+2. **`MemorySource` is a canonical constrained specialization** over a single backing `Provenance.source_edges[]` entry, re-stating only `role`, `source_ref`, and `memory_source_id` (aligned with `#1168` Owner Decision C1 #4 and `crates/memory-domain/src/lib.rs:437-441`). It is **not** an independent competing lineage graph and does not own separate locator, Scope, time, availability, or digest authority.
+3. Every `MemorySource` MUST be bound by an external immutable association `provenance_edge_ref = (provenance_id, edge_index)` to its authoritative `Provenance.source_edges[]` entry (preserving the current three-field Rust struct in `crates/memory-domain/src/lib.rs:437-441`; any future persisted-field evolution tracked in `#1105` MUST preserve exact 1-to-1 binding semantics).
 
 ## 2. Authoritative Field Ownership Matrix
 
@@ -68,7 +68,7 @@ document_metadata:
 ## 3. Normative Invariants (`MSP-01` .. `MSP-06`)
 
 - **`MSP-01` (No Orphan `MemorySource`)**: Creating or persisting a `MemorySource` without a verified, immutable backing `Provenance` and valid `edge_index` MUST fail closed (`ORPHAN_MEMORY_SOURCE_REJECTED`).
-- **`MSP-02` (Exact Field Parity)**: `MemorySource` re-states only `role`, `source_ref` (exact versioned ref), and `memory_source_id`, and its restated `source_ref` and `role` MUST equal `Provenance.source_edges[edge_index]`. Any divergence fails closed (`MEMORY_SOURCE_PROVENANCE_DIVERGENCE`) and MUST NOT silently overwrite `Provenance`.
+- **`MSP-02` (Exact Field & Target Parity)**: `MemorySource` re-states only `role`, `source_ref` (exact versioned ref), and `memory_source_id`; its restated `source_ref` and `role` MUST equal `Provenance.source_edges[edge_index]`, and the bound `Provenance.target_ref` / `Provenance.source_edges[edge_index].target_ref` MUST match the owning `MemoryVersion` or derived target. Any source, role, or target divergence fails closed (`MEMORY_SOURCE_PROVENANCE_DIVERGENCE`) and MUST NOT silently overwrite `Provenance`.
 - **`MSP-03` (Bounded Cardinality & Anti-Duplication)**: Each `Provenance.source_edges[edge_index]` maps to `0..1` canonical `MemorySource` record. Multiple byte/line/span anchors within the same `(source_ref, target_ref, role)` MUST be represented in the authoritative edge locator (`Provenance.source_edges[edge_index].locator_spans[]`) rather than spawning duplicate `MemorySource` rows.
 - **`MSP-04` (Immutability & Correction Lineage)**: Neither `Provenance` nor `MemorySource` is mutated in place after commit. Correcting source attribution creates a new `Provenance` revision (referencing prior `parent_provenance_refs`) and a new bound `MemorySource`; historical replay resolves the exact `(Provenance, MemorySource)` revision pair.
 - **`MSP-05` (Duplicate-Source Independence)**: Epistemic independence and echo-chamber anti-inflation checks MUST evaluate canonical `Provenance` ancestor DAG roots (`source_ref` + `parent_provenance_refs`), never raw `MemorySource` row counts.
@@ -81,6 +81,6 @@ document_metadata:
 | Gate ID | Required Verification Scenario | Expected Fail-Closed Outcome |
 | --- | --- | --- |
 | `GATE-MSP-01` | Attempt to persist `MemorySource` with missing or out-of-range `provenance_edge_ref` | Rejected with `ORPHAN_MEMORY_SOURCE_REJECTED` |
-| `GATE-MSP-02` | Attempt to persist or read `MemorySource` whose `source_ref` or `source_role` diverges from `Provenance.source_edges[edge_index]` | Rejected with `MEMORY_SOURCE_PROVENANCE_DIVERGENCE`; `Provenance` unchanged |
+| `GATE-MSP-02` | Attempt to persist or read `MemorySource` whose `source_ref`, `source_role`, or owning `target_ref` diverges from `Provenance.source_edges[edge_index]` / `Provenance.target_ref` | Rejected with `MEMORY_SOURCE_PROVENANCE_DIVERGENCE`; `Provenance` unchanged |
 | `GATE-MSP-03` | Two `MemorySource` records or multi-span locators referencing the same `Provenance` ancestor root | Independence score counts one canonical source root; duplicate `MemorySource` for same edge rejected |
 | `GATE-MSP-04` | Execute `ForgetOperation` on an underlying source within `fence_generation = G` | `Provenance` traversal marks all bound `MemorySource` entries `forgotten` atomically before fence `G` completes |

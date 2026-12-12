@@ -15,7 +15,7 @@ base_branch: release/2026-12-12
 base_commit_sha: "ecd1f4dfc662e389ddfdcc63393f2d8153d3b1ea"
 pull_request: 4007
 scope:
-  objective: "Define canonical semantic authority, field ownership, cardinality, consistency invariants, authorization, and Forget closure between MemorySource and Provenance.source_edges (Closes #1168)."
+  objective: "Define canonical semantic authority, field ownership, cardinality, consistency invariants, authorization, and Forget closure between MemorySource and Provenance.source_edges (Refs #1168)."
   in_scope:
     - "02-domain-model/memory-source-provenance-contract.md"
     - "docs/en/02-domain-model/memory-source-provenance-contract.md"
@@ -35,7 +35,7 @@ evidence:
 documentation:
   - path: "02-domain-model/memory-source-provenance-contract.md"
     relationship: design
-    blob_sha: "b6248e6c4efdece804788ab636d235aee1733e4d"
+    blob_sha: "156c74d9ab35f6d60c0c78c32061077c43cf60e5"
   - path: "docs/en/02-domain-model/memory-source-provenance-contract.md"
     relationship: design
   - path: "docs/zh-CN/02-domain-model/memory-source-provenance-contract.md"
