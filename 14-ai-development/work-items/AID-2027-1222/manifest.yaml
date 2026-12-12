@@ -16,14 +16,14 @@ date: "2026-12-12"
 repository: oahcom/AiMemoryBrainArchitecture
 pull_request: 4054
 base_branch: release/2026-12-12
-base_commit_sha: "a7dc812d0652d9a92a816c543fd199899481d746"
+base_commit_sha: "7d574b675dc2501646c9696025f00561675e64ea"
 
 scope:
   objective: >-
-    Resolve a reachable origin/main merge-base on force-pushed release-staging/* branches in .github/workflows/gates.yml (jobs.prompt-commit-trace) while keeping strict fail-closed behavior on main and release/*, add unit tests in scripts/ci/test_check_prompt_commit_trace.py, and bind AID-2027-1222 session evidence for PR #4054.
+    Resolve a reachable origin/main merge-base on force-pushed release-staging/* branches in .github/workflows/gates.yml (jobs.prompt-commit-trace) while keeping strict fail-closed behavior on main and release/*, add unit tests in scripts/ci/test_check_prompt_commit_trace_base_resolution.py, and bind AID-2027-1222 session evidence for PR #4054.
   in_scope:
     - ".github/workflows/gates.yml"
-    - "scripts/ci/test_check_prompt_commit_trace.py"
+    - "scripts/ci/test_check_prompt_commit_trace_base_resolution.py"
     - "14-ai-development/work-items/AID-2027-1222/manifest.yaml"
     - "14-ai-development/work-items/AID-2027-1222/prompt-v1.md"
     - "14-ai-development/work-items/AID-2027-1222/session-evidence.md"
@@ -31,7 +31,7 @@ scope:
     - "Modifying crates/** or scripts/ci/release_train*.py."
     - "Modifying 14-ai-development/work-items/INDEX.md."
   acceptance_criteria:
-    - "scripts/ci/test_check_prompt_commit_trace.py passes."
+    - "scripts/ci/test_check_prompt_commit_trace_base_resolution.py passes."
     - "Session Evidence, repository hygiene, manifest parse, PR body path claims, and work-item claim gates pass."
 
 evidence:
@@ -43,6 +43,10 @@ evidence:
   implementation: NOT_APPLICABLE
 
 documentation:
+  - path: ".github/workflows/gates.yml"
+    relationship: implementation
+  - path: "scripts/ci/test_check_prompt_commit_trace_base_resolution.py"
+    relationship: code
   - path: "14-ai-development/work-items/AID-2027-1222/manifest.yaml"
     relationship: evidence
   - path: "14-ai-development/work-items/AID-2027-1222/prompt-v1.md"
@@ -54,14 +58,14 @@ documentation:
 implementation:
   status: IN_PROGRESS
   summary: >-
-    Injected EVENT_FORCED and REF_NAME into prompt-commit-trace base resolution in .github/workflows/gates.yml to fall back safely to git merge-base HEAD_SHA origin/main on force-pushed release-staging/* branches, preserved strict fail-closed exit 2 on main and release/*, added RED->GREEN workflow tests in scripts/ci/test_check_prompt_commit_trace.py, and registered AID-2027-1222 provenance records.
+    Injected EVENT_FORCED and REF_NAME into prompt-commit-trace base resolution in .github/workflows/gates.yml to fall back safely to git merge-base HEAD_SHA origin/main on force-pushed release-staging/* branches, preserved strict fail-closed exit 2 on main and release/*, added RED->GREEN workflow tests in scripts/ci/test_check_prompt_commit_trace_base_resolution.py, and registered AID-2027-1222 provenance records.
   files_changed:
     - ".github/workflows/gates.yml"
-    - "scripts/ci/test_check_prompt_commit_trace.py"
+    - "scripts/ci/test_check_prompt_commit_trace_base_resolution.py"
   tests:
-    - "python3 -m unittest scripts/ci/test_check_prompt_commit_trace.py"
+    - "python3 -m unittest scripts.ci.test_check_prompt_commit_trace scripts.ci.test_check_prompt_commit_trace_base_resolution scripts.ci.test_run_captured -v"
     - "python3 -m scripts.governance.session_evidence.validate"
-    - "python3 scripts/ci/check_repository_hygiene.py --base a7dc812d0652d9a92a816c543fd199899481d746 --head HEAD"
+    - "python3 scripts/ci/check_repository_hygiene.py --base 7d574b675dc2501646c9696025f00561675e64ea --head HEAD"
 
 session_evidence:
   - role: "Implementation and AID-2027-1222 session provenance closure for PR #4054."
