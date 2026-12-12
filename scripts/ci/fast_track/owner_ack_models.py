@@ -61,7 +61,22 @@ class SessionIdentityRatchetContext:
         for login in (pr_author, self.worker_login, self.committer_login):
             if login and login.strip():
                 logins.add(login.strip().lower())
+        logins.update(self.multi_owner_trusted_logins())
         return logins
+
+    def multi_owner_trusted_logins(self) -> set[str]:
+        """Return normalized logins configured as trusted for 2+ distinct owners."""
+        owners_by_login: dict[str, set[str]] = {}
+        for owner, trusted in self.trusted_logins_by_owner.items():
+            norm_owner = str(owner).strip().upper()
+            if not norm_owner:
+                continue
+            for item in trusted:
+                if isinstance(item, str) and item.strip():
+                    owners_by_login.setdefault(item.strip().lower(), set()).add(norm_owner)
+        return {
+            login for login, owners in owners_by_login.items() if len(owners) >= 2
+        }
 
     def is_role_allowed(self, owner: str, role: str) -> bool:
         norm_role = role.strip().lower()

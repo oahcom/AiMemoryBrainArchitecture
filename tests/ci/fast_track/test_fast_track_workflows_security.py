@@ -223,6 +223,23 @@ class TestFastTrackWorkflowsSecurity(unittest.TestCase):
         first_run = str(first_step.get("run") or "")
         self.assertIn("^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$", first_run)
         self.assertIn('"$INPUT_REPO" != "$CURRENT_REPO"', first_run)
+        # P1-2: calendar date, CST (UTC+8) upper bound, and remote active branch existence check.
+        self.assertEqual(first_env.get("GITHUB_TOKEN"), "${{ secrets.GITHUB_TOKEN }}")
+        self.assertIn("date.fromisoformat", first_run)
+        self.assertIn("timedelta(hours=8)", first_run)
+        self.assertIn("/git/ref/heads/", first_run)
+
+        # P1-3: all third-party actions in write-privileged automerge workflow must be pinned to 40-char SHAs.
+        sha_pin_re = re.compile(r"^[^@\s]+@[0-9a-f]{40}(?:\s+#.*)?$")
+        uses_steps = [s for s in steps if s.get("uses")]
+        self.assertGreaterEqual(len(uses_steps), 4)
+        for step in uses_steps:
+            uses_val = str(step["uses"])
+            self.assertRegex(
+                uses_val,
+                sha_pin_re,
+                msg=f"fast-track-automerge.yml step {step.get('name')!r} must pin action to 40-char commit SHA: {uses_val!r}",
+            )
 
         checkout_steps = [s for s in steps if str(s.get("uses") or "").startswith("actions/checkout@")]
         self.assertEqual(len(checkout_steps), 1)

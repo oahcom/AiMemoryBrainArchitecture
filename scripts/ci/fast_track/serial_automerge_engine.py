@@ -30,6 +30,7 @@ from scripts.ci.fast_track.common import (
     extract_reported_parent_sha,
     load_required_ci_checks,
     persist_compensation_manifest,
+    validate_release_branch_date,
 )
 from scripts.ci.fast_track.receipt_signer import (
     FastTrackReceipt,
@@ -294,6 +295,28 @@ class GitHubRestTransport:
             page += 1
         return check_runs
 
+    def get_branch_ref_sha(self, repo: str, branch: str) -> str:
+        """Verify that a remote branch ref exists on GitHub and return its 40-char commit SHA."""
+        try:
+            _, ref_data = self._request(
+                "GET",
+                f"/repos/{repo}/git/ref/heads/{quote(branch, safe='/')}",
+            )
+        except AutomergeError as exc:
+            if exc.code == "GITHUB_API_ERROR" and "HTTP 404" in str(exc):
+                raise AutomergeError(
+                    "REMOTE_RELEASE_BRANCH_NOT_FOUND",
+                    f"Target release branch {branch!r} does not exist as an active remote branch on {repo}.",
+                ) from exc
+            raise
+        live_sha = str(((ref_data or {}).get("object") or {}).get("sha") or "").strip().lower()
+        if not SHA40_RE.fullmatch(live_sha):
+            raise AutomergeError(
+                "REMOTE_RELEASE_BRANCH_NOT_FOUND",
+                f"Target release branch {branch!r} on {repo} did not resolve to a valid 40-char commit SHA.",
+            )
+        return live_sha
+
     def merge_pull_request(
         self,
         repo: str,
@@ -494,6 +517,7 @@ def validate_ack_verdict(
     *,
     expected_repo: str | None = None,
     expected_pr_number: int | None = None,
+    now: datetime | None = None,
 ) -> str:
     """Validate fast_track_ack_verdict.v1 and return verified 40-char head_sha."""
     if not isinstance(verdict, Mapping):
@@ -518,8 +542,10 @@ def validate_ack_verdict(
     verdict_base_branch = verdict.get("base_branch")
     if not isinstance(verdict_base_branch, str) or not verdict_base_branch.strip():
         raise AutomergeError("MISSING_BASE_BRANCH", "verdict.base_branch must be a non-empty release branch string.")
-    if not RELEASE_BRANCH_RE.fullmatch(verdict_base_branch.strip()):
-        raise AutomergeError("INVALID_BASE_BRANCH", f"verdict.base_branch {verdict_base_branch!r} does not match ^release/\\d{{4}}-\\d{{2}}-\\d{{2}}$.")
+    try:
+        validate_release_branch_date(verdict_base_branch.strip(), now=now)
+    except ValueError as exc:
+        raise AutomergeError("INVALID_BASE_BRANCH", f"verdict.base_branch invalid: {exc}") from exc
     verdict_base_sha = verdict.get("base_sha")
     if not isinstance(verdict_base_sha, str) or not SHA40_RE.fullmatch(verdict_base_sha.strip()):
         raise AutomergeError("INVALID_VERDICT_BASE_SHA", f"verdict.base_sha must be an exact 40-char hex SHA, got {verdict_base_sha!r}.")
@@ -594,14 +620,17 @@ def validate_pr_state(
     expected_head_sha: str,
     expected_base_branch: str | None = None,
     expected_base_sha: str | None = None,
+    now: datetime | None = None,
 ) -> tuple[str, str]:
     """Validate PR draft status, mergeability, labels, base branch, and head SHA."""
     base_branch = str(pr.get("base_branch", ""))
-    if not RELEASE_BRANCH_RE.fullmatch(base_branch):
+    try:
+        validate_release_branch_date(base_branch, now=now)
+    except ValueError as exc:
         raise AutomergeError(
             "INVALID_BASE_BRANCH",
-            f"PR base_branch {base_branch!r} does not match ^release/\\d{{4}}-\\d{{2}}-\\d{{2}}$.",
-        )
+            f"PR base_branch invalid: {exc}",
+        ) from exc
     if expected_base_branch is not None and base_branch != expected_base_branch:
         raise AutomergeError(
             "BASE_BRANCH_MISMATCH",
@@ -740,6 +769,7 @@ def execute_serial_automerge(
         verdict,
         expected_repo=repo,
         expected_pr_number=pr_number,
+        now=now,
     )
     verdict_base_branch = str(verdict["base_branch"]).strip()
     verdict_base_sha = str(verdict["base_sha"]).strip().lower()
@@ -750,7 +780,22 @@ def execute_serial_automerge(
         expected_head_sha=verified_head_sha,
         expected_base_branch=verdict_base_branch,
         expected_base_sha=verdict_base_sha,
+        now=now,
     )
+
+    get_branch_ref = getattr(transport, "get_branch_ref_sha", None)
+    if callable(get_branch_ref):
+        live_ref_sha = str(get_branch_ref(repo, base_branch) or "").strip().lower()
+        if not SHA40_RE.fullmatch(live_ref_sha):
+            raise AutomergeError(
+                "REMOTE_RELEASE_BRANCH_NOT_FOUND",
+                f"Target release branch {base_branch!r} does not exist as an active remote branch on {repo}.",
+            )
+        if live_ref_sha != base_sha:
+            raise AutomergeError(
+                "BASE_SHA_MISMATCH",
+                f"Remote release branch {base_branch!r} head {live_ref_sha!r} != verified base_sha {base_sha!r}.",
+            )
 
     changed_files = transport.list_pull_request_files(repo, pr_number)
     declared_count = pr.get("changed_files")
@@ -800,6 +845,7 @@ def execute_serial_automerge(
         expected_head_sha=verified_head_sha,
         expected_base_branch=verdict_base_branch,
         expected_base_sha=verdict_base_sha,
+        now=now,
     )
 
     merge_kwargs: dict[str, Any] = {

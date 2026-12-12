@@ -40,6 +40,7 @@ jobs:
     steps:
       - name: Validate protected repo, base_branch and ack_run_id inputs
         env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           INPUT_REPO: ${{ inputs.repo }}
           CURRENT_REPO: ${{ github.repository }}
           INPUT_BASE_BRANCH: ${{ inputs.base_branch }}
@@ -62,9 +63,58 @@ jobs:
             echo "Invalid ack_run_id: must be a positive integer workflow run ID" >&2
             exit 1
           fi
+          python3 - <<'EOF'
+          from datetime import date, datetime, timedelta, timezone
+          import json
+          import os
+          import re
+          import sys
+          import urllib.error
+          from urllib.parse import quote
+          import urllib.request
+
+          repo = os.environ["INPUT_REPO"].strip()
+          base_branch = os.environ["INPUT_BASE_BRANCH"].strip()
+          token = os.environ["GITHUB_TOKEN"]
+          date_part = base_branch.split("/", 1)[1]
+          try:
+              branch_date = date.fromisoformat(date_part)
+          except ValueError:
+              print(f"Invalid base_branch calendar date: {base_branch!r}", file=sys.stderr)
+              sys.exit(1)
+          cst_tz = timezone(timedelta(hours=8))
+          today_cst = datetime.now(timezone.utc).astimezone(cst_tz).date()
+          if branch_date > today_cst:
+              print(
+                  f"Future release branch rejected: {base_branch!r} > today CST ({today_cst.isoformat()})",
+                  file=sys.stderr,
+              )
+              sys.exit(1)
+
+          ref_url = f"https://api.github.com/repos/{repo}/git/ref/heads/{quote(base_branch, safe='/')}"
+          req = urllib.request.Request(
+              ref_url,
+              headers={
+                  "Authorization": f"Bearer {token}",
+                  "Accept": "application/vnd.github+json",
+                  "X-GitHub-Api-Version": "2022-11-28",
+                  "User-Agent": "aimba-fast-track-automerge",
+              },
+          )
+          try:
+              with urllib.request.urlopen(req, timeout=30) as resp:
+                  ref_data = json.loads(resp.read().decode("utf-8"))
+          except (urllib.error.URLError, urllib.error.HTTPError, json.JSONDecodeError) as exc:
+              print(f"Target active release branch not found or unreadable ({base_branch}): {exc}", file=sys.stderr)
+              sys.exit(1)
+          head_sha = str(((ref_data or {}).get("object") or {}).get("sha") or "").strip()
+          if not re.fullmatch(r"[0-9a-fA-F]{40}", head_sha):
+              print(f"Target release branch {base_branch!r} did not resolve to a valid commit SHA", file=sys.stderr)
+              sys.exit(1)
+          EOF
 
       - name: Checkout protected base branch
-        uses: actions/checkout@v4
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
         with:
           ref: ${{ inputs.base_branch }}
           fetch-depth: 0
@@ -147,7 +197,7 @@ jobs:
           EOF
 
       - name: Download Owner ACK verdict artifact
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: fast-track-owner-ack-verdict
           run-id: ${{ inputs.ack_run_id }}
@@ -281,7 +331,7 @@ jobs:
           EOF
 
       - name: Set up Python 3.11
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.11"
 
@@ -321,7 +371,7 @@ jobs:
 
       - name: Upload compensation manifest on receipt persistence failure
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@65c4c4a1ddee5b72f698fdd19549f0f0fb45cf08 # v4
         with:
           name: fast-track-compensation-manifest
           path: fast-track-compensation-manifest.json

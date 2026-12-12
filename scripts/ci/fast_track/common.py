@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 import hashlib
 import hmac
 import json
@@ -14,8 +14,37 @@ from typing import Any, Mapping, Sequence
 RECEIPT_SCHEMA_VERSION_V1 = "aimba.fast_track.receipt.v1"
 MIN_HMAC_SECRET_BYTES = 32
 RELEASE_BRANCH_RE = re.compile(r"^release/\d{4}-\d{2}-\d{2}$")
+CST_TIMEZONE = timezone(timedelta(hours=8))
 SHA40_RE = re.compile(r"^[0-9a-fA-F]{40}$")
 REPO_RE = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
+
+
+def validate_release_branch_date(
+    base_branch: str,
+    *,
+    now: datetime | None = None,
+) -> date:
+    """Validate release/YYYY-MM-DD syntax, calendar date, and CST (UTC+8) upper bound."""
+    if not isinstance(base_branch, str) or not RELEASE_BRANCH_RE.fullmatch(base_branch):
+        raise ValueError(
+            f"base_branch {base_branch!r} does not match ^release/\\d{{4}}-\\d{{2}}-\\d{{2}}$."
+        )
+    date_part = base_branch.split("/", 1)[1]
+    try:
+        branch_date = date.fromisoformat(date_part)
+    except ValueError as exc:
+        raise ValueError(
+            f"base_branch {base_branch!r} has an invalid calendar date {date_part!r}."
+        ) from exc
+    eval_now = now if now is not None else datetime.now(timezone.utc)
+    if eval_now.tzinfo is None:
+        eval_now = eval_now.replace(tzinfo=timezone.utc)
+    today_cst = eval_now.astimezone(CST_TIMEZONE).date()
+    if branch_date > today_cst:
+        raise ValueError(
+            f"base_branch {base_branch!r} date {branch_date.isoformat()} exceeds current CST (UTC+8) date {today_cst.isoformat()}."
+        )
+    return branch_date
 
 REQUIRED_RECEIPT_FIELDS: tuple[str, ...] = (
     "schema_version",

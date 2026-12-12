@@ -325,19 +325,27 @@ def validate_owner_acks(
             continue
 
         is_shared_account = author_login_norm in shared_logins
+        has_native_approved_review = author_login_norm in approved_reviews
         has_cross_account_approved_review = (
-            not is_shared_account and author_login_norm in approved_reviews
+            not is_shared_account and has_native_approved_review
         )
 
         if has_cross_account_approved_review:
             ack_channel = "cross_account_approved_review"
-        elif is_shared_account and source_kind == "comment":
+        elif is_shared_account and (
+            source_kind == "comment"
+            or (source_kind == "review" and has_native_approved_review)
+        ):
             if not ctx.has_producer_session_ids():
                 failures.append(
                     f"owner:{owner}:missing_ratchet_producer_session_ids"
                 )
                 continue
-            ack_channel = "shared_account_ratchet_comment"
+            ack_channel = (
+                "shared_account_approved_review"
+                if source_kind == "review"
+                else "shared_account_ratchet_comment"
+            )
         else:
             failures.append(
                 f"owner:{owner}:missing_native_approved_review_for_{author_login_norm}"
@@ -413,7 +421,7 @@ def validate_owner_acks(
             failures.append(f"owner:{owner}:session_id_collision_or_retired")
             continue
         if (
-            ack_channel == "shared_account_ratchet_comment"
+            is_shared_account
             and not ctx.is_shared_session_bound_to_owner(owner, owner_sid_clean)
         ):
             failures.append(f"owner:{owner}:unbound_shared_owner_session_id")
@@ -493,4 +501,3 @@ def validate_owner_acks(
         "approved_records": approved_by_owner,
         "failures": sorted(set(failures)),
     }
-
