@@ -51,15 +51,18 @@ document_metadata:
 
 - Source specification: [Canonical root contract](../../../02-domain-model/formal-scope-composition-algebra-contract.md)
 - Source: [02-domain-model/formal-scope-composition-algebra-contract.md](../../../02-domain-model/formal-scope-composition-algebra-contract.md)
-- Source revision: 82b9a642bb712987d4313d47e143898cf5a668ed
+- Source revision: e0d1038bbfa69e7ed95e2939ea85617445c3240f
 - Chinese counterpart: [形式化 Scope 组合半格代数与共享作用域 I-20 隔离契约](../../zh-CN/02-domain-model/formal-scope-composition-algebra-contract.md)
 - Status: `Under-Review` / `Unverified` (Stage-1 Pure-Arch Contract for Issue `#3539` / `CM17-03`; binds to `I-13`, `I-20`, `I-22`, `I-23`, `I-24`; introduces no new invariants).
 
 ## 1. `FormalScopeLatticeAndHierarchyContract` (`I-13`, `I-22`)
 
-- **Bounded Meet-Semilattice**: `(S, <=, meet, bottom)` over `ScopeTuple { scope_id, tenant_id, owner_ids, parent_scope_id, ancestry_path, environment_id ∈ {prod, staging, dev, sandbox}, lifecycle_status ∈ {ACTIVE, QUARANTINED, REVOKED, TOMBSTONED} }`.
+- **Bounded Meet-Semilattice**: `(S, <=, meet, bottom)` over `ScopeTuple { scope_id, tenant_id, owner_ids, parent_scope_id, ancestry_path, environment_id ∈ {prod, staging, dev, sandbox}, environment_version, lifecycle_status ∈ {ACTIVE, QUARANTINED, REVOKED, TOMBSTONED} }`. `environment_version` is a mandatory non-empty version pin for every environment-bound `ScopeTuple`; missing, null, or unversioned `environment_version` MUST fail closed with `UNVERSIONED_ENVIRONMENT_SCOPE`.
+- **Ownership Scope Cardinality (Phase 1 Single-Ownership vs. Phase 2 Multi-Ownership Boundary)**:
+  - **Phase 1 (`DECIDED`, Single-Ownership Lock)**: Every canonical Memory asset MUST designate **exactly one** ownership Scope among its declared Scope references (aligned with `02-domain-model/scope-and-permission-model.md` §5.1 & §14 and `02-domain-model/phase-1-domain-model-freeze.md`); declaring zero or multiple ownership-designated Scope references MUST fail closed (`FORBIDDEN_CROSS_SCOPE_REFERENCE` or unresolved ownership). Separately, `owner_ids` on a `ScopeTuple` identifies the co-owner set bound to that ownership-designated Scope: under Phase 1 execution, the single ownership-designated Scope MUST satisfy `|owner_ids| == 1`, and any multi-owner `ScopeTuple` (`|owner_ids| > 1`) MUST fail closed (`FORBIDDEN_CROSS_SCOPE_REFERENCE`); cross-party collaboration in Phase 1 requires explicit Governance grants (`09-security-governance`).
+  - **Phase 2 (`CANDIDATE`, Multi-Ownership Extension Boundary)**: Multi-owner shared scopes (`2 <= |owner_ids| <= max_co_owners_per_shared_scope [TO_VALIDATE]`) are strictly scoped to Phase 2 under §2 (`MultiOwnerSharedScopeCompositionContract`) with intersection-only semantics (`CONST_INTERSECTION_ONLY`), immutable `provenance_origin_owners`, and single-owner `I-20` quarantine.
 - **Narrowing-Only Composition**: Scope composition supports meet (`⊓`, narrowing) ONLY; implicit union widening (`⊔`) is strictly forbidden and MUST fail closed.
-- **6 Fail-Closed Error Codes**: `UNRESOLVED_SCOPE`, `INCOMPATIBLE_PARENT`, `CYCLE_IN_SCOPE_ANCESTRY`, `MISSING_ENVIRONMENT_SCOPE`, `FORBIDDEN_CROSS_SCOPE_REFERENCE`, `INVALID_SCOPE_STATUS`.
+- **7 Fail-Closed Error Codes**: `UNRESOLVED_SCOPE`, `INCOMPATIBLE_PARENT`, `CYCLE_IN_SCOPE_ANCESTRY`, `MISSING_ENVIRONMENT_SCOPE`, `UNVERSIONED_ENVIRONMENT_SCOPE`, `FORBIDDEN_CROSS_SCOPE_REFERENCE`, `INVALID_SCOPE_STATUS`.
 - **Bounds (`I-22`)**: `max_co_owners_per_shared_scope [TO_VALIDATE]` and `max_ancestry_depth [TO_VALIDATE]`.
 
 ## 2. `MultiOwnerSharedScopeCompositionContract` (`I-20`)
@@ -75,7 +78,7 @@ document_metadata:
 ## 4. Falsifiable Acceptance Gates (`GATE-CM17-03-01`..`06`)
 
 - `GATE-CM17-03-01`: Lattice operations satisfy associativity, commutativity, idempotence, and narrowing-only (`⊓`); implicit widening (`⊔`) fails closed.
-- `GATE-CM17-03-02`: All 6 fail-closed error codes trigger deterministically on cyclic ancestry, missing environment, or incompatible parent scopes.
+- `GATE-CM17-03-02`: All 7 fail-closed error codes (including `UNVERSIONED_ENVIRONMENT_SCOPE` on missing/empty/unversioned `environment_version` and Phase 1 `|owner_ids| > 1` rejection) trigger deterministically on cyclic ancestry, missing or unversioned environment, or incompatible parent scopes.
 - `GATE-CM17-03-03`: Single co-owner revocation or `I-20` ForgetFence transitions shared scope + descendants to `SHARED_SCOPE_QUARANTINED` with zero bypass.
 - `GATE-CM17-03-04`: `CrossScopeReferenceAllowlistEdge` rejects transitive hops (`A->B->C`) and cross-environment (`prod <-> staging/dev/sandbox`) references.
 - `GATE-CM17-03-05`: `OwnerIAuthzHandoffEnvelope` preserves strict `ScopeRef ≠ Grant` separation and delegates policy/Deny-ceiling enforcement to Owner I (`I-13`).

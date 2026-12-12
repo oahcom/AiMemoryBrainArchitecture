@@ -45,7 +45,7 @@ document_metadata:
 - 文档 ID：DOMAIN-SCOPE-PERMISSION-001
 - 版本：1.0
 - 源规范：[规范性原文](../../../02-domain-model/scope-and-permission-model.md)
-- 源版本：543fc522598375bb8e738d638e06780e3cdc9213
+- 源版本：000a817c40ea69d792acede2bebf77a111507fce
 - 对应英文：[Scope and Permission Model](../../en/02-domain-model/scope-and-permission-model.md)
 - 状态：Draft（与 frontmatter `decision_status: Draft` 一致；分离与隔离、`ScopeRef` 非凭证语义、单一所有权及禁止隐式继承已与 `09-security-governance` 及不变量 `I-13` 语义收敛、正式 Owner 核准待定；策略语言与角色/属性模型、Issuer 联邦及外部 I/H Owner 批准为 OPEN）
 - Owner：Domain Model 定义语义；Scope、Permission & Governance Engine 负责执行
@@ -93,7 +93,7 @@ Domain Model 定义 Scope 类型、对象绑定、组合语义和引用约束。
 - created_at 和可选 closed_at；
 - policy_ref：Governance 策略选择器。
 
-Agent Scope 在此基础上增加 agent_id、可选 agent_instance_id、Owner Scope 和 Policy。Environment Scope 绑定 environment_kind、environment_identity、Tenant/Project Parent、可选 Environment Version 和 Status。
+Agent Scope 在此基础上增加 agent_id、可选 agent_instance_id、Owner Scope 和 Policy。Environment Scope 绑定 environment_kind、environment_identity、Tenant/Project Parent、必填非空 environment_version（缺失、为空或未版本化时必须以 UNVERSIONED_ENVIRONMENT_SCOPE Fail-Closed 拒绝）和 Status。
 
 Display Name、Task Title、Agent Label 和 World Name 永远不能作为安全的唯一 Namespace Key。
 
@@ -192,7 +192,7 @@ Permission 是针对 Actor、Action、Resource、Scope、Context 和 Policy Vers
 
 输出：Allow/Deny、Decision ID、Reason Code、义务（脱敏、只读、过期时间）和决策时间。拒绝不得超出策略允许范围泄露受保护对象是否存在或其内容。
 
-Domain Validation 另行返回 Scope 未解析、父级不兼容、缺少 Environment Scope、禁止跨 Scope 引用或 Scope 状态无效等结果。语义合法的对象仍可能被授权系统拒绝。
+Domain Validation 另行返回 Scope 未解析、父级不兼容、缺少 Environment Scope、未版本化 Environment Scope（UNVERSIONED_ENVIRONMENT_SCOPE）、禁止跨 Scope 引用或 Scope 状态无效等结果。语义合法的对象仍可能被授权系统拒绝。
 
 ## 9. Scope 解析工作流
 
@@ -245,7 +245,7 @@ Scope 与 Grant 定义均带版本，操作携带显式声明的 Scope 与 Polic
 
 ## 14. 开放决策与接口
 
-- **Phase 2 延后：** 超出 Phase 1 八类 ScopeKind DAG 结构契约（§17）的多所有者 Scope 代数。
+- **Phase 2 延后（Stage-2 双向回链至 `02-domain-model/formal-scope-composition-algebra-contract.md`）：** 多所有者共享作用域代数（`2 <= |owner_ids| <= max_co_owners_per_shared_scope [TO_VALIDATE]`，§2 `MultiOwnerSharedScopeCompositionContract`）延后至 Phase 2；Phase 1 锁定单一所有权（`|owner_ids| == 1`）、仅收窄交半格组合（`⊓`）、必选 `environment_version`（`UNVERSIONED_ENVIRONMENT_SCOPE` Fail-Closed）与严格 `ScopeRef ≠ Grant` 隔离（`02-domain-model/formal-scope-composition-algebra-contract.md` §§1–3），并与 Phase 1 八类 ScopeKind DAG 结构契约（§17）对齐。
 - **Phase 2 延后：** 完整权限策略 DSL 与 Role/Attribute 语言。
 - **委派给 Owner I（`09-security-governance`）与 Owner H（`08-bmcp-protocol`）：** 运行时端口边界凭证校验（`Principal`/`Capability`/`Delegation`）与 fail-closed `DENY` 执行、撤销/`PermissionEpoch` 递增/Forget Fence 激活时的缓存授权 fail-closed 失效、具体缓存 TTL、决策租约机制与撤销传播 SLA（参见 `09-security-governance/principal-actor-and-authorization-contract.md` §1.2、`09-security-governance/scope-and-revocation-policy.md` §§3、4.1、6、14 及不变量 `I-13`）。
 - **DECIDED：** 显式共享 Grant 与 Policy Obligation（运行时默认拒绝授权求值委派给 Owner I）；Scope 类型封闭枚举；显式声明必需维度；绑定来源与有效性，并对缺失或存在歧义的必需领域 Scope 绑定保持未解决语义（未认证调用方传输层拒绝执行归属 Owner I 和 Owner H 域）。
