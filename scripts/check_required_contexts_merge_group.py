@@ -58,7 +58,12 @@ NUMBERS = {
 _CONST_FALSE_EXPRS = frozenset({"false", "0", "null", "none", "''", '""', "!true"})
 _EXPR_WRAP_RE = re.compile(r"^\$\{\{\s*(.*?)\s*\}\}$", re.DOTALL)
 _FALSE_AND_RE = re.compile(r"^false\s*&&", re.IGNORECASE)
-_INEQUAL_LITERAL_RE = re.compile(r"^(\d+)\s*==\s*(\d+)$")
+_NEGATED_TRUE_RE = re.compile(r"^!\s*(?:\(\s*true\s*\)|true)$", re.IGNORECASE)
+_INEQUAL_LITERAL_RE = re.compile(r"""^(\d+|'[^']*'|"[^"]*")\s*==\s*(\d+|'[^']*'|"[^"]*")$""")
+_CONST_FALSE_NEQ_RE = re.compile(
+    r"""^(\d+|'[^']*'|"[^"]*"|true|false|null)\s*!=\s*(\d+|'[^']*'|"[^"]*"|true|false|null)$""",
+    re.IGNORECASE,
+)
 
 
 @dataclass
@@ -196,10 +201,15 @@ def is_constant_false_if(condition: Any) -> bool:
     lowered = expr.casefold()
     if lowered in _CONST_FALSE_EXPRS:
         return True
+    if _NEGATED_TRUE_RE.match(lowered):
+        return True
     if _FALSE_AND_RE.match(lowered):
         return True
     eq_match = _INEQUAL_LITERAL_RE.match(lowered)
-    if eq_match and eq_match.group(1) != eq_match.group(2):
+    if eq_match and eq_match.group(1).strip("'\"") != eq_match.group(2).strip("'\""):
+        return True
+    neq_match = _CONST_FALSE_NEQ_RE.match(lowered)
+    if neq_match and neq_match.group(1).strip("'\"") == neq_match.group(2).strip("'\""):
         return True
     return False
 

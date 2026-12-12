@@ -589,5 +589,28 @@ class TestStandardizedWorkflowConcurrency(unittest.TestCase):
         for st in mg_states.values():
             self.assertEqual(st["cancelled"], [])
 
+    def test_is_constant_false_if_detects_spaced_negation_and_inequality(self) -> None:
+        from check_required_contexts_merge_group import is_constant_false_if
+        for expr in (
+            "${{ ! true }}",
+            "${{ !   true }}",
+            "${{ !(true) }}",
+            "${{ ! ( true ) }}",
+            "${{ 1 != 1 }}",
+            "${{ 'a' != 'a' }}",
+            '${{ "x" != "x" }}',
+            "${{ true != true }}",
+            "${{ 'a' == 'b' }}",
+        ):
+            self.assertTrue(is_constant_false_if(expr), f"expected constant-false: {expr}")
+        for expr in (
+            "${{ ! false }}",
+            "${{ 1 != 2 }}",
+            "${{ 'a' != 'b' }}",
+            "${{ github.event_name != 'schedule' }}",
+        ):
+            self.assertFalse(is_constant_false_if(expr), f"unexpected constant-false: {expr}")
+
+
 if __name__ == "__main__":
     unittest.main()

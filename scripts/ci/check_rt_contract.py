@@ -538,7 +538,11 @@ def reconcile_gate_report(
     *,
     allow_isolated_rerun=False,
     timeout=900,
-    strict_unverified=False,
+    strict_unverified=True,
+    check_ledger=None,
+    ledger_relpath=DEFAULT_LEDGER_RELPATH,
+    allow_unchanged_rt_ancestor=False,
+    verdict_out=None,
 ):
     """Reconcile contract assertions against one same-commit gate execution report."""
     try:
@@ -717,10 +721,37 @@ def reconcile_gate_report(
         counts["PASS"], counts["FAIL"], counts["UNVERIFIED"],
         counts["unexpected_unverified"],
     ))
+    root_path = Path(repo_root).resolve()
+    should_check_ledger = (
+        check_ledger
+        if check_ledger is not None
+        else (root_path / ledger_relpath).is_file()
+    )
+    if should_check_ledger:
+        freshness, head_sha, ledger_sha, freshness_reason = check_ledger_freshness(
+            root_path,
+            ledger_relpath=ledger_relpath,
+            allow_ancestor_when_rt_unchanged=allow_unchanged_rt_ancestor,
+        )
+    else:
+        freshness, head_sha, ledger_sha = FRESHNESS_FRESH, None, None
+        freshness_reason = "ledger check not requested for synthetic fixture"
+    verdict_exit, verdict = compute_three_axis_verdict(
+        results, counts, head_sha=head_sha, ledger_sha=ledger_sha,
+        freshness=freshness, freshness_reason=freshness_reason,
+    )
+    print(
+        "RT VERDICT V2: claim_status={} evidence_freshness={} gate_action={} ({})".format(
+            verdict["claim_status"], verdict["evidence_freshness"],
+            verdict["gate_action"], freshness_reason,
+        )
+    )
+    if verdict_out is not None:
+        write_verdict_json(verdict, verdict_out)
     if counts["FAIL"] or counts["unexpected_unverified"]:
         return EXIT_FAIL, counts
-    if strict_unverified and counts["UNVERIFIED"]:
-        return EXIT_UNVERIFIED, counts
+    if strict_unverified and (counts["UNVERIFIED"] or freshness != FRESHNESS_FRESH):
+        return verdict_exit if verdict_exit != EXIT_PASS else EXIT_UNVERIFIED, counts
     return EXIT_PASS, counts
 
 
@@ -885,8 +916,8 @@ def main(argv=None):
         "--strict-unverified",
         dest="strict_unverified",
         action="store_true",
-        default=False,
-        help="Return EXIT_UNVERIFIED (2) from --gate-report when any gate is UNVERIFIED.",
+        default=True,
+        help="Return EXIT_UNVERIFIED (2) from --gate-report when any gate is UNVERIFIED or ledger is stale (default).",
     )
     parser.add_argument(
         "--allow-unverified",
@@ -926,6 +957,8 @@ def main(argv=None):
                 allow_isolated_rerun=True,
                 timeout=args.timeout,
                 strict_unverified=args.strict_unverified,
+                verdict_out=args.verdict_out,
+                allow_unchanged_rt_ancestor=args.allow_unchanged_rt_ancestor,
             )
         except RegistryError as exc:
             print("REGISTRY ERROR: {}".format(exc))

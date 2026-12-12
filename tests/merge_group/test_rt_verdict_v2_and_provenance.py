@@ -279,9 +279,47 @@ class RtVerdictV2AndProvenanceTests(unittest.TestCase):
                 rc_default = contract.main(["--registry", str(reg_path), "--repo-root", str(self.root), "--gate-report", str(rep_path)])
                 rc_strict = contract.main(["--registry", str(reg_path), "--repo-root", str(self.root), "--gate-report", str(rep_path), "--strict-unverified"])
                 rc_allow = contract.main(["--registry", str(reg_path), "--repo-root", str(self.root), "--gate-report", str(rep_path), "--allow-unverified"])
-        self.assertEqual(rc_default, contract.EXIT_PASS)
+        self.assertEqual(rc_default, contract.EXIT_UNVERIFIED)
         self.assertEqual(rc_strict, contract.EXIT_UNVERIFIED)
         self.assertEqual(rc_allow, contract.EXIT_PASS)
+
+
+    def test_reconcile_gate_report_blocks_stale_ledger_even_when_all_pass(self) -> None:
+        test_path = "scripts/ci/test_fixture.py"
+        (self.root / test_path).parent.mkdir(parents=True, exist_ok=True)
+        (self.root / test_path).write_text("# fixture\n", encoding="utf-8")
+        ledger = self.root / "13-engineering-decisions" / "rt-evidence-ledger.md"
+        ledger.parent.mkdir(parents=True, exist_ok=True)
+        ledger.write_text("Baseline commit: `aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa`\n", encoding="utf-8")
+        gates = []
+        for i in range(1, 21):
+            g = self._passing_gate(f"RT-{i:02d}")
+            g["command"] = ["python3", "-m", "pytest", test_path, "-v"]
+            g["required_paths"] = [test_path]
+            g["coverage_complete"] = True
+            gates.append(g)
+        registry = {"schema_version": 1, "exclusions": [], "gates": gates}
+        report = {
+            "schema_version": 2,
+            "commit_sha": "b" * 40,
+            "exit_code": 0,
+            "summary": {"passed": 20, "failed": 0, "not_runnable": 0, "path_missing": 0, "registered_pending": 0},
+            "gates": [
+                {"id": f"RT-{i:02d}", "exit_code": 0, "state": "PASSED", "attempts": [{"target": test_path, "exit_code": 0, "stdout": "OK", "stderr": ""}]}
+                for i in range(1, 21)
+            ],
+        }
+        rep_path = self.root / "report_stale.json"
+        rep_path.write_text(json.dumps(report), encoding="utf-8")
+        with mock.patch.object(
+            contract.subprocess, "run", return_value=type("Completed", (), {"stdout": "b" * 40})()
+        ), mock.patch.object(
+            contract, "check_ledger_freshness",
+            return_value=("STALE", "b" * 40, "a" * 40, "ledger lags HEAD"),
+        ):
+            with contextlib.redirect_stdout(io.StringIO()):
+                rc_stale, _ = contract.reconcile_gate_report(registry, rep_path, self.root)
+        self.assertEqual(rc_stale, contract.EXIT_UNVERIFIED)
 
 
 if __name__ == "__main__":
