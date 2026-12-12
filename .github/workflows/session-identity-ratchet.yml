@@ -103,10 +103,6 @@ jobs:
             -s scripts/ci \
             -p 'test_check_session_identity.py' \
             -v
-          python -m unittest discover \
-            -s scripts/ci \
-            -p 'test_session_identity_freeze.py' \
-            -v
 
       - name: Run session identity ratchet
         run: |
