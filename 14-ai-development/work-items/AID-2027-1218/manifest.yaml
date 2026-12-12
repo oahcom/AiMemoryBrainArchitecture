@@ -137,8 +137,7 @@ implementation:
 
 session_evidence:
   - role: "Implementation, trusted-roots DIRECTORY_TO_OWNER mapping, and AID-2027-1218 session provenance closure for Issue #4031 / PR #3960."
-    issue_refs:
-      - "#4031"
+    issue_refs: []
     implementing_ai_session: NOT_EXPOSED_BY_PLATFORM
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-1218/prompt-v1.md"
     executed_prompt_sha256: "3aa45f63aa40576e8185fde26573d8ac9e5c30f5ec82d81ff6e552666d18fc7f"
