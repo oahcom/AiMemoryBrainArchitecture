@@ -71,7 +71,7 @@ The exact CK6 task prompt is archived verbatim in `14-ai-development/work-items/
 
 ## Verification boundary
 
-This Work Item covers 6 files total: `00-governance/architecture-document-metadata.schema.yaml`, `00-governance/templates/document-metadata-template.md`, `scripts/test_check_document_management_archival_optional.py`, and the 3 `AID-2027-1072` bundle files. It does not modify `02-domain-model/**`, `crates/**`, `14-ai-development/work-items/INDEX.md`, or `14-ai-development/PR-GOVERNANCE-001.md`.
+This Work Item covers 7 files total: `.github/workflows/document-management.yml`, `00-governance/architecture-document-metadata.schema.yaml`, `00-governance/templates/document-metadata-template.md`, `scripts/test_check_document_management_archival_optional.py`, and the 3 `AID-2027-1072` bundle files. It does not modify `02-domain-model/**`, `crates/**`, `14-ai-development/work-items/INDEX.md`, or `14-ai-development/PR-GOVERNANCE-001.md`.
 
 ## Acceptance and authority
 

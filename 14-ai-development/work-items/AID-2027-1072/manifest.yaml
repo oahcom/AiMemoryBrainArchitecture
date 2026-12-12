@@ -11,12 +11,13 @@ acceptance_authority: NOT_ASSIGNED
 attribution: 'CK6 convergence for Issue #1257 targeting release/2026-12-12.'
 date: '2026-12-11'
 repository: oahcom/AiMemoryBrainArchitecture
-pull_request: null
+pull_request: 3999
 base_branch: release/2026-12-12
 base_commit_sha: c72d25639571977d978ce85e9683b10e2ee5b4bd
 scope:
   objective: 'Record Owner Decision C for Issue #1257 (lifecycle.archival unused/optional), omit archival from the copy-paste metadata template, declare retention disposition for prose superseded-by notes, and add regression tests.'
   in_scope:
+    - .github/workflows/document-management.yml
     - 00-governance/architecture-document-metadata.schema.yaml
     - 00-governance/templates/document-metadata-template.md
     - scripts/test_check_document_management_archival_optional.py
@@ -52,6 +53,7 @@ implementation:
   status: IMPLEMENTED
   summary: 'Recorded Owner Decision C (#1257) in schema comments and metadata template, removed archival from new-document template, and added dedicated regression test suite.'
   files_changed:
+    - .github/workflows/document-management.yml
     - 00-governance/architecture-document-metadata.schema.yaml
     - 00-governance/templates/document-metadata-template.md
     - scripts/test_check_document_management_archival_optional.py
