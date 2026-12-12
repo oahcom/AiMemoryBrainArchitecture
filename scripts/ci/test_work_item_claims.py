@@ -562,6 +562,14 @@ class ClaimWriterTests(unittest.TestCase):
         result = self.write_claim(clone, result="ERROR", exit_code=2)
         self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
         self.assertIn("CLAIM INCOMPLETE", result.stdout)
+        self.assertIn("OUTCOME: PENDING", result.stdout)
+
+    def test_a_unknown_result_emits_outcome_pending(self):
+        clone = self.setup_remote()
+        result = self.write_claim(clone, result="UNEXPECTED_STATE", exit_code=0)
+        self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+        self.assertIn("CLAIM INCOMPLETE", result.stdout)
+        self.assertIn("OUTCOME: PENDING", result.stdout)
 
     def test_projection_failure_keeps_the_a_claim(self):
         clone = self.setup_remote()

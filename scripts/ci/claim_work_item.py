@@ -489,6 +489,7 @@ def main(argv: list[str] | None = None) -> int:
         code, report = run_a_claim(args)
     except Incomplete as exc:
         print(f"CLAIM INCOMPLETE: A did not establish ownership: {exc}")
+        print("OUTCOME: PENDING")
         return 2
 
     result = report.get("result")
@@ -500,6 +501,7 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     if code != 0 or result != "CLAIMED":
         print(f"CLAIM INCOMPLETE: A did not establish ownership: {report}")
+        print("OUTCOME: PENDING")
         return 2
 
     try:
