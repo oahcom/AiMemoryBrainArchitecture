@@ -12,7 +12,7 @@ attribution: 'Pure-architecture P0 convergence for Issue #3119 targeting release
 date: '2026-12-11'
 repository: oahcom/AiMemoryBrainArchitecture
 pull_request: 4053
-base_branch: release/2026-12-12
+base_branch: release/2026-12-13
 base_commit_sha: ecd1f4dfc662e389ddfdcc63393f2d8153d3b1ea
 scope:
   objective: 'Close Issue #3119 by aligning 04-memory-compiler/accepted-receipt-and-idempotency-contract.md with Normative Layer-08 §3.5 (#3324) and its EN/ZH mirrors with 6-field HIdempotencyIdentity, 4-stage pre-ledger verification order, 22..128B key threshold, Layer-09 crypto_profile_id matrix, aimba:idempotency-request-digest:v1 coverage, H/E retention reconciliation, and N-01..N-09 negative vectors.'
