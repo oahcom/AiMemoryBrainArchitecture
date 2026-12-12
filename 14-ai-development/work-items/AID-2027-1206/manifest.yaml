@@ -54,13 +54,13 @@ evidence:
 
 documentation:
   - path: "08-bmcp-protocol/h-rj-hw-01-typed-watermark-and-fence-binding-contract.md"
-    relationship: modified
+    relationship: normative
     blob_sha: "f0f47d4d0b2a356a8a1a4b565ff61f64e88946ca"
   - path: "08-bmcp-protocol/h-rj-hw-01-typed-watermark-and-fence-binding-contract.zh-CN.md"
-    relationship: modified
+    relationship: normative
     blob_sha: "75a643659240dd6b3c02b17c053758d849da7814"
   - path: "08-bmcp-protocol/phase-3.8-h-rj-hw-01-typed-watermark-and-fence-binding-contract.md"
-    relationship: modified
+    relationship: normative
     blob_sha: "7821956dc29105ad1250b992a11b7ec3cae2b558"
   - path: "14-ai-development/work-items/AID-2027-1206/manifest.yaml"
     relationship: evidence
