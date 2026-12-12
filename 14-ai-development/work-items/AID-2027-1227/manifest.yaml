@@ -1,0 +1,108 @@
+work_item_id: AID-2027-1227
+title: "Handle release-staging force-push before SHA safely in repository-hygiene.yml (#4067)"
+class: GOV
+risk: UNASSESSED
+risk_rationale: >-
+  Fixes release-staging/* force-push and unreachable EVENT_BEFORE resolution in .github/workflows/repository-hygiene.yml (step id push-before, lines 35-55) by falling back to git merge-base HEAD_SHA origin/main exclusively for release-staging/* while preserving strict fail-closed exit 2 on main and release/*, adds independent workflow regression tests, and registers AID-2027-1227 provenance for Issue #4067. Zero changes to crates/**, benchmarks/**, *.rs, or Cargo.*.
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: >-
+  Implementation and AID-2027-1227 session evidence registration for Issue #4067 targeting release/2026-12-12.
+
+date: "2026-12-12"
+repository: oahcom/AiMemoryBrainArchitecture
+pull_request: null
+base_branch: release/2026-12-12
+base_commit_sha: "a36c675db317fcd6d68529ceed2d7e8904271d22"
+
+scope:
+  objective: >-
+    Resolve a reachable origin/main merge-base on force-pushed or unreachable-before release-staging/* branches in .github/workflows/repository-hygiene.yml (step id push-before) while preserving strict fail-closed exit 2 on main and release/*, add regression unit tests in scripts/ci/test_repository_hygiene_push_before.py, and register AID-2027-1227 provenance for Issue #4067.
+  in_scope:
+    - ".github/workflows/repository-hygiene.yml"
+    - "scripts/ci/test_repository_hygiene_push_before.py"
+    - "14-ai-development/work-items/AID-2027-1227/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-1227/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-1227/session-evidence.md"
+  out_of_scope:
+    - "Modifying crates/**, benchmarks/**, *.rs, or Cargo.*."
+    - "Modifying unrelated lines of .github/workflows/repository-hygiene.yml outside lines 35-55."
+    - "Modifying 14-ai-development/work-items/INDEX.md."
+  acceptance_criteria:
+    - "scripts/ci/test_repository_hygiene_push_before.py passes."
+    - "scripts/test_check_repository_hygiene.py, scripts/ci/test_hygiene_schema_rules.py, and scripts/ci/test_repository_hygiene_ratchet.py pass."
+    - "Session Evidence, repository hygiene, manifest schema, and work-item claim gates pass."
+
+evidence:
+  record: "14-ai-development/work-items/AID-2027-1227/session-evidence.md"
+  prompt:
+    - "14-ai-development/work-items/AID-2027-1227/prompt-v1.md"
+  session:
+    - "14-ai-development/work-items/AID-2027-1227/session-evidence.md"
+  implementation: NOT_APPLICABLE
+
+documentation:
+  - path: ".github/workflows/repository-hygiene.yml"
+    relationship: implementation
+  - path: "scripts/ci/test_repository_hygiene_push_before.py"
+    relationship: code
+  - path: "14-ai-development/work-items/AID-2027-1227/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-1227/prompt-v1.md"
+    relationship: reference
+    blob_sha: "e2e5f77a90a3c8f99d93e88ead717800169a14bb"
+  - path: "14-ai-development/work-items/AID-2027-1227/session-evidence.md"
+    relationship: evidence
+
+implementation:
+  status: IN_PROGRESS
+  summary: >-
+    Injected EVENT_FORCED, REF_NAME, and HEAD_SHA into step push-before in .github/workflows/repository-hygiene.yml to fall back to git merge-base TARGET_HEAD origin/main exclusively for force-pushed or unreachable-before release-staging/* branches while preserving strict fail-closed exit 2 on main and release/*, added independent workflow regression tests in scripts/ci/test_repository_hygiene_push_before.py, and registered AID-2027-1227 provenance records.
+  files_changed:
+    - ".github/workflows/repository-hygiene.yml"
+    - "scripts/ci/test_repository_hygiene_push_before.py"
+  tests:
+    - "python3 -m unittest scripts.ci.test_repository_hygiene_push_before -v"
+    - "python3 scripts/test_check_repository_hygiene.py"
+    - "python3 scripts/ci/test_hygiene_schema_rules.py"
+    - "python3 -m unittest scripts.ci.test_repository_hygiene_ratchet -v"
+    - "python3 -m scripts.governance.session_evidence.validate"
+    - "python3 scripts/ci/check_repository_hygiene.py --base a36c675db317fcd6d68529ceed2d7e8904271d22 --head HEAD"
+
+session_evidence:
+  - role: "Co-design, implementation, and AID-2027-1227 session provenance registration for Issue #4067."
+    issue_refs:
+      - 4067
+    implementing_ai_session: NOT_EXPOSED_BY_PLATFORM
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-1227/prompt-v1.md"
+    executed_prompt_sha256: "79ae1f78b060fca2a3219dbe4d3cf3a2efe7cb32fda447bbabd88459c70e73c5"
+    executed_prompt_bytes: 2347
+    prompt_file_blob_sha: "e2e5f77a90a3c8f99d93e88ead717800169a14bb"
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-1227/session-evidence.md"
+
+prompt_file: "14-ai-development/work-items/AID-2027-1227/prompt-v1.md"
+prompt_sha256: "79ae1f78b060fca2a3219dbe4d3cf3a2efe7cb32fda447bbabd88459c70e73c5"
+prompt_bytes: 2347
+prompt_file_blob_sha: "e2e5f77a90a3c8f99d93e88ead717800169a14bb"
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_EXPOSED_BY_PLATFORM
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-1227/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-1227/prompt-v1.md"
+  blocker_reason: "Remote CI completion and Owner acceptance remain pending."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

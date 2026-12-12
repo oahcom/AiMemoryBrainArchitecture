@@ -37,20 +37,45 @@ jobs:
         env:
           GITHUB_EVENT_NAME: ${{ github.event_name }}
           EVENT_BEFORE: ${{ github.event.before || '' }}
+          EVENT_FORCED: ${{ github.event.forced }}
+          REF_NAME: ${{ github.ref_name }}
+          HEAD_SHA: ${{ github.sha }}
         shell: bash
         run: |
           set -euo pipefail
           BEFORE_SHA="$EVENT_BEFORE"
-          if [ "$GITHUB_EVENT_NAME" = "push" ] && [ "$BEFORE_SHA" = "0000000000000000000000000000000000000000" ]; then
-            git rev-parse --verify origin/main >/dev/null 2>&1 || git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
-            BEFORE_SHA="$(git merge-base HEAD origin/main)" || {
-              echo "::error::INCOMPLETE: failed to resolve authoritative merge-base against origin/main for all-zero push before SHA" >&2
-              exit 2
-            }
-            test -n "$BEFORE_SHA" || {
-              echo "::error::INCOMPLETE: empty merge-base against origin/main for all-zero push before SHA" >&2
-              exit 2
-            }
+          TARGET_HEAD="${HEAD_SHA:-HEAD}"
+          if [ "$GITHUB_EVENT_NAME" = "push" ]; then
+            if [ "$BEFORE_SHA" = "0000000000000000000000000000000000000000" ]; then
+              git rev-parse --verify origin/main >/dev/null 2>&1 || git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
+              BEFORE_SHA="$(git merge-base "$TARGET_HEAD" origin/main)" || {
+                echo "::error::INCOMPLETE: failed to resolve authoritative merge-base against origin/main for all-zero push before SHA" >&2
+                exit 2
+              }
+              test -n "$BEFORE_SHA" || {
+                echo "::error::INCOMPLETE: empty merge-base against origin/main for all-zero push before SHA" >&2
+                exit 2
+              }
+            elif [[ "${REF_NAME:-}" == release-staging/* ]] && { [ "${EVENT_FORCED:-}" = "true" ] || ! git cat-file -e "${BEFORE_SHA}^{commit}" 2>/dev/null; }; then
+              git rev-parse --verify origin/main >/dev/null 2>&1 || git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
+              BEFORE_SHA="$(git merge-base "$TARGET_HEAD" origin/main)" || {
+                echo "::error::INCOMPLETE: failed to resolve authoritative merge-base against origin/main for force-pushed release-staging branch" >&2
+                exit 2
+              }
+              test -n "$BEFORE_SHA" || {
+                echo "::error::INCOMPLETE: empty merge-base against origin/main for force-pushed release-staging branch" >&2
+                exit 2
+              }
+            else
+              [[ "$BEFORE_SHA" =~ ^[0-9a-f]{40}$ ]] || {
+                echo "::error::INCOMPLETE: push.before unavailable (${BEFORE_SHA:-empty})" >&2
+                exit 2
+              }
+              git cat-file -e "${BEFORE_SHA}^{commit}" 2>/dev/null || {
+                echo "::error::INCOMPLETE: push before commit is unavailable (${BEFORE_SHA})" >&2
+                exit 2
+              }
+            fi
           fi
           echo "before_sha=${BEFORE_SHA}" >> "$GITHUB_OUTPUT"
 
