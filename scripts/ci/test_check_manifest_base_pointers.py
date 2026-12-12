@@ -11,6 +11,18 @@ from pathlib import Path
 
 
 SCRIPT = Path(__file__).resolve().parent / "check_manifest_base_pointers.py"
+sys.path.insert(0, str(SCRIPT.parent))
+import check_manifest_base_pointers as checker  # noqa: E402
+
+
+class _StubNonAncestorGit:
+    """Minimal Git stub where every queried SHA is a local non-ancestor commit."""
+
+    def object_type(self, sha: str) -> str:
+        return "commit"
+
+    def is_ancestor(self, ancestor: str, descendant: str) -> bool:
+        return False
 
 
 class ManifestBasePointerTests(unittest.TestCase):
@@ -73,6 +85,20 @@ class ManifestBasePointerTests(unittest.TestCase):
             + "\n",
             encoding="utf-8",
         )
+
+    def commit_manifest_at(self, rel_path: str, work_item_id: str, body: str) -> str:
+        path = self.root / rel_path
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(
+            f"work_item_id: {work_item_id}\n"
+            "title: fixture\n"
+            + body
+            + "\n",
+            encoding="utf-8",
+        )
+        self.git("add", rel_path)
+        self.git("commit", "-m", f"add manifest fixture {work_item_id}")
+        return self.git_text("rev-parse", "HEAD")
 
     def commit_manifest(self, body: str) -> str:
         self.write_manifest(body)
@@ -687,6 +713,253 @@ nested:
                 )
                 self.assertIn("invalid=1", result.stdout)
                 self.assertIn("external=0", result.stdout)
+
+    def test_historical_squashed_release_mapping_is_immutable_and_closed(
+        self,
+    ) -> None:
+        expected = {
+            (
+                "14-ai-development/work-items/AID-2027-580/manifest.yaml",
+                "release/2026-12-11",
+                "4f7e20eb902256a2f4cf8e7c13f374b909daa3ff",
+            ),
+            (
+                "14-ai-development/work-items/AID-2027-866/manifest.yaml",
+                "release/2026-12-11",
+                "1f8951c616543f016acb9291eaf81462b4ef7876",
+            ),
+            (
+                "14-ai-development/work-items/AID-2027-922/manifest.yaml",
+                "release/2026-12-11",
+                "88ec0983d2d39b085fe346dda07566c610d26a84",
+            ),
+            (
+                "14-ai-development/work-items/AID-2027-927/manifest.yaml",
+                "release/2026-12-11",
+                "3fe59d5f1497615d27bf487f44c187a13d528e49",
+            ),
+        }
+        self.assertEqual(
+            set(checker._HISTORICAL_SQUASHED_RELEASE_BASE_COMMITS.keys()),
+            expected,
+        )
+        with self.assertRaises(TypeError):
+            checker._HISTORICAL_SQUASHED_RELEASE_BASE_COMMITS[  # type: ignore[index]
+                ("14-ai-development/work-items/AID-2027-999/manifest.yaml", "main", "0" * 40)
+            ] = "mutation must fail"
+
+    def test_historical_squashed_release_exact_tuples_pass_when_not_ancestor(
+        self,
+    ) -> None:
+        stub_git = _StubNonAncestorGit()
+        target = self.root_commit
+
+        for manifest_path, base_branch, sha in (
+            checker._HISTORICAL_SQUASHED_RELEASE_BASE_COMMITS
+        ):
+            for shallow_or_partial in (False, True):
+                with self.subTest(
+                    manifest=manifest_path,
+                    base_branch=base_branch,
+                    sha=sha,
+                    shallow=shallow_or_partial,
+                ):
+                    scan = checker.Scan(manifests=1)
+                    checker.inspect_pointer(
+                        stub_git,  # type: ignore[arg-type]
+                        scan,
+                        manifest_path,
+                        "/base_commit_sha",
+                        "base_commit_sha",
+                        sha,
+                        target,
+                        shallow_or_partial=shallow_or_partial,
+                        repository=checker.SELF_REPOSITORY,
+                        base_branch=base_branch,
+                    )
+                    self.assertEqual(scan.valid, 1)
+                    self.assertEqual(scan.policy, 0)
+                    self.assertEqual(scan.invalid, 0)
+                    self.assertEqual(scan.incomplete, 0)
+                    self.assertEqual(scan.findings, [])
+
+    def test_historical_squashed_release_exact_tuples_pass_in_shallow_clone(
+        self,
+    ) -> None:
+        target = self.root_commit
+        for manifest_path, base_branch, sha in (
+            checker._HISTORICAL_SQUASHED_RELEASE_BASE_COMMITS
+        ):
+            wid = manifest_path.split("/")[2]
+            target = self.commit_manifest_at(
+                manifest_path,
+                wid,
+                f"repository: oahcom/AiMemoryBrainArchitecture\n"
+                f"base_branch: {base_branch}\n"
+                f"base_commit_sha: {sha}\n",
+            )
+
+        baseline = self.root / "baseline.txt"
+        baseline.write_text("# empty baseline\n", encoding="utf-8")
+
+        complete_res = self.run_checker(target, "--baseline", "baseline.txt")
+        self.assertEqual(
+            complete_res.returncode, 0, complete_res.stdout + complete_res.stderr
+        )
+        self.assertIn("valid=4", complete_res.stdout)
+        self.assertIn("policy=0", complete_res.stdout)
+        self.assertIn("invalid=0", complete_res.stdout)
+        self.assertIn("incomplete=0", complete_res.stdout)
+        self.assertEqual(self.finding_lines(complete_res.stdout), [])
+
+        shallow_root = Path(self.temp.name) / "shallow-squashed"
+        clone = subprocess.run(
+            [
+                "git",
+                "clone",
+                "--depth=1",
+                self.root.resolve().as_uri(),
+                str(shallow_root),
+            ],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(clone.returncode, 0, clone.stderr)
+
+        shallow_res = self.run_checker(target, root=shallow_root)
+        self.assertEqual(
+            shallow_res.returncode, 0, shallow_res.stdout + shallow_res.stderr
+        )
+        self.assertIn("valid=4", shallow_res.stdout)
+        self.assertIn("policy=0", shallow_res.stdout)
+        self.assertIn("invalid=0", shallow_res.stdout)
+        self.assertIn("incomplete=0", shallow_res.stdout)
+        self.assertEqual(self.finding_lines(shallow_res.stdout), [])
+
+    def test_historical_squashed_release_mismatches_fail_closed_as_policy(
+        self,
+    ) -> None:
+        stub_git = _StubNonAncestorGit()
+        target = self.root_commit
+        sample_path = "14-ai-development/work-items/AID-2027-580/manifest.yaml"
+        sample_branch = "release/2026-12-11"
+        sample_sha = "4f7e20eb902256a2f4cf8e7c13f374b909daa3ff"
+        other_sha = "1f8951c616543f016acb9291eaf81462b4ef7876"
+
+        cases = [
+            (
+                "wrong_path",
+                "14-ai-development/work-items/AID-2026-999/manifest.yaml",
+                "/base_commit_sha",
+                "base_commit_sha",
+                sample_branch,
+                sample_sha,
+            ),
+            (
+                "wrong_base_branch_main",
+                sample_path,
+                "/base_commit_sha",
+                "base_commit_sha",
+                "main",
+                sample_sha,
+            ),
+            (
+                "wrong_base_branch_rel1212",
+                sample_path,
+                "/base_commit_sha",
+                "base_commit_sha",
+                "release/2026-12-12",
+                sample_sha,
+            ),
+            (
+                "missing_base_branch",
+                sample_path,
+                "/base_commit_sha",
+                "base_commit_sha",
+                None,
+                sample_sha,
+            ),
+            (
+                "wrong_sha",
+                sample_path,
+                "/base_commit_sha",
+                "base_commit_sha",
+                sample_branch,
+                "a" * 40,
+            ),
+            (
+                "swapped_valid_sha_from_other_work_item",
+                sample_path,
+                "/base_commit_sha",
+                "base_commit_sha",
+                sample_branch,
+                other_sha,
+            ),
+            (
+                "nested_pointer",
+                sample_path,
+                "/baseline/base_commit_sha",
+                "base_commit_sha",
+                sample_branch,
+                sample_sha,
+            ),
+            (
+                "different_field_name",
+                sample_path,
+                "/base_sha",
+                "base_sha",
+                sample_branch,
+                sample_sha,
+            ),
+        ]
+
+        for name, manifest_path, pointer, field, base_branch, sha in cases:
+            with self.subTest(case=name):
+                scan = checker.Scan(manifests=1)
+                checker.inspect_pointer(
+                    stub_git,  # type: ignore[arg-type]
+                    scan,
+                    manifest_path,
+                    pointer,
+                    field,
+                    sha,
+                    target,
+                    shallow_or_partial=False,
+                    repository=checker.SELF_REPOSITORY,
+                    base_branch=base_branch,
+                )
+                self.assertEqual(scan.valid, 0)
+                self.assertEqual(scan.policy, 1)
+                self.assertEqual(scan.invalid, 0)
+                self.assertEqual(len(scan.findings or []), 1)
+                self.assertIn(
+                    "reason=commit_is_not_ancestor",
+                    (scan.findings or [])[0].line,
+                )
+
+    def test_historical_squashed_release_mismatch_fails_end_to_end_as_policy(
+        self,
+    ) -> None:
+        self.git("checkout", "-b", "side-branch")
+        (self.root / "side-file.txt").write_text("side\n", encoding="utf-8")
+        self.git("add", "side-file.txt")
+        self.git("commit", "-m", "side commit")
+        side_sha = self.git_text("rev-parse", "HEAD")
+
+        self.git("checkout", "main")
+        target = self.commit_manifest_at(
+            "14-ai-development/work-items/AID-2027-580/manifest.yaml",
+            "AID-2027-580",
+            "repository: oahcom/AiMemoryBrainArchitecture\n"
+            "base_branch: release/2026-12-11\n"
+            f"base_commit_sha: {side_sha}\n",
+        )
+        result = self.run_checker(target)
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("POLICY ", result.stdout)
+        self.assertIn("reason=commit_is_not_ancestor", result.stdout)
 
 
 if __name__ == "__main__":
