@@ -66,7 +66,7 @@ The Track 46 task prompt snapshot is archived in `14-ai-development/work-items/A
 
 ## AI-visible output
 
-- Bound 1-to-1 Work Item `AID-2027-1008` to PR `#3941` on `release/2026-12-11` (`077af476a51a7694ba823cc90ae14c69aeaf7672`), covering the workflow consolidation changes in `.github/workflows/`.
+- Bound 1-to-1 Work Item `AID-2027-1008` to PR `#3941` on `release/2026-12-12` (`ecd1f4dfc662e389ddfdcc63393f2d8153d3b1ea`; historical origin `077af476a51a7694ba823cc90ae14c69aeaf7672`), covering all 29 PR files (25 workflow changes in `.github/workflows/`, 1 test file `scripts/ci/test_work_item_uniqueness.py`, and 3 `AID-2027-1008` Work Item files).
 - Explicit workflow paths covered by PR `#3941`:
   - `.github/workflows/ai-owner-worker.yml`
   - `.github/workflows/aid-2026-001-manifest-validation.yml`
@@ -87,16 +87,20 @@ The Track 46 task prompt snapshot is archived in `14-ai-development/work-items/A
   - `.github/workflows/publication-protocol-reference-model.yml`
   - `.github/workflows/pure-arch-guard.yml`
   - `.github/workflows/red-required-merges.yml`
+  - `.github/workflows/repository-hygiene.yml`
   - `.github/workflows/required-context-audit.yml`
   - `.github/workflows/required-context-drift.yml`
   - `.github/workflows/runner-admission-policy.yml`
   - `.github/workflows/session-identity-ratchet.yml`
+  - `.github/workflows/test-reachability.yml` (deleted; consolidated into `.github/workflows/repository-hygiene.yml`)
+- Updated test file:
+  - `scripts/ci/test_work_item_uniqueness.py` (blob `00db0f4c004482c4edb2df724e5292f79acbe87d`)
 - Claimed `AID-2027-1008` atomically via `scripts/ci/claim_work_item.py` (`refs/heads/aid-claims/AID-2027-1008` + `origin/work-item-claims` projection bound to PR `#3941`).
 - Preserved strict boundary: 0 changes to `crates/**`, `14-ai-development/work-items/INDEX.md`, or historical `AID-2026-*` manifests.
 
 ## Verification boundary
 
-This Work Item covers PR `#3941` workflow changes and the 3 `AID-2027-1008` Work Item files. It does not modify `crates/**` or `14-ai-development/work-items/INDEX.md`.
+This Work Item covers all 25 PR `#3941` workflow changes (including deleted `.github/workflows/test-reachability.yml`), `scripts/ci/test_work_item_uniqueness.py`, and the 3 `AID-2027-1008` Work Item files (29 files total). It does not modify `crates/**` or `14-ai-development/work-items/INDEX.md`.
 
 ## Acceptance and authority
 
