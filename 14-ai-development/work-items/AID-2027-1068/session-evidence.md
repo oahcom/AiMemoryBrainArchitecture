@@ -58,13 +58,15 @@ implementing_ai_session: 9a4c2e71-8d3b-4f6a-9c12-7e5b4a2f8d03
 
 ## Actual AI input
 Captured verbatim in `14-ai-development/work-items/AID-2027-1068/prompt-v1.md` (SHA-256 `e5f965dd52f75ddc237bf169fbb4a9859ae1fd1ce43a771c3e0c02b57113c12f`, 654 bytes, blob `7e38e63f49db7197f6e7790b03a318bdfc179596`).
+Scope expansion for the 3 `telemetry-model.md` cross-link mirror updates captured verbatim in `14-ai-development/work-items/AID-2027-1068/prompt-v2.md` (SHA-256 `adb78b562f44a19c304c0485917ff3955c25c153469a21e001177e853fc17507`, 696 bytes, blob `7bb8b16c34da5a05a0703f4bbc57613f9ee1ff52`).
 
 ## AI-visible output
 - Created 3 bilingual contract files (`07-agent-integration/telemetry-to-event-compilation-mapping-contract.md`, `docs/en/07-agent-integration/telemetry-to-event-compilation-mapping-contract.md`, `docs/zh-CN/07-agent-integration/telemetry-to-event-compilation-mapping-contract.md`) pinned to root blob `279f0ef09d84b1ecad4497e869182bd83afba235` with 1:1:1 RFC 2119 verb parity.
-- Claimed `AID-2027-1068` atomically and created `manifest.yaml`, `prompt-v1.md`, and `session-evidence.md`.
+- Updated Stage-2 back-links in the 3 `telemetry-model.md` mirrors (`07-agent-integration/telemetry-model.md`, `docs/en/07-agent-integration/telemetry-model.md`, `docs/zh-CN/07-agent-integration/telemetry-model.md`).
+- Claimed `AID-2027-1068` atomically and created `manifest.yaml`, `prompt-v1.md`, `prompt-v2.md`, and `session-evidence.md`.
 
 ## Verification boundary
-Strictly 6 exclusive new files under `07-agent-integration/`, `docs/en/`, `docs/zh-CN/`, and `14-ai-development/work-items/AID-2027-1068/`. Zero edits to `crates/**`, `INDEX.md`, or existing baseline files.
+Strictly 10 files (7 new files under `07-agent-integration/`, `docs/en/`, `docs/zh-CN/`, and `14-ai-development/work-items/AID-2027-1068/`, plus 3 targeted cross-link updates to `telemetry-model.md` mirrors authorized by `prompt-v2.md`). Zero edits to `crates/**` or `14-ai-development/work-items/INDEX.md`.
 
 ## Acceptance and authority
 Informative provenance record only. Does not constitute Owner approval or merge authorization.
