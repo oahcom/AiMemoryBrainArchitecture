@@ -68,25 +68,6 @@ permissions:
   issues: read
 
 jobs:
-  module-doc-map:
-    name: Module documentation map (hard gate)
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-
-      - name: Run module documentation map self-tests
-        run: python3 scripts/ci/check_module_doc_map.py --self-test
-
-      - name: Validate module documentation map
-        run: python3 scripts/ci/check_module_doc_map.py
-
   conformance:
     name: BMCP conformance suite (hard gate)
     runs-on: ubuntu-latest
@@ -159,17 +140,34 @@ jobs:
           python3 -m unittest discover -s 08-bmcp-protocol/tests/conformance
           python3 -m unittest 08-bmcp-protocol/tests/test_version_release_policy.py
 
-  schema-nonempty:
-    name: Schema non-empty audit (hard gate)
+  work-item-manifest-schema:
+    name: Work Item manifest schema (read-only baseline)
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
         with:
           # merge_group: github.sha is the queue candidate head; pull_request:
-          # the PR head. Never the base.
+          # the PR head. Never the base. Full history is required by prompt-to-commit
+          # trace, work-item registry prompt pins, and bilingual ratchet.
           ref: ${{ github.event.merge_group.head_sha || github.event.pull_request.head.sha || github.sha }}
-
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install the repository's pinned Python test and parser dependencies
+        id: python_deps
+        run: python -m pip install --quiet --disable-pip-version-check PyYAML==6.0.2 pytest==8.3.5 "jsonschema>=4.23,<5"
+      - name: Run module documentation map self-tests
+        id: module_doc_map_selftest
+        if: always() && !cancelled() && steps.python_deps.outcome == 'success'
+        continue-on-error: true
+        run: python3 scripts/ci/check_module_doc_map.py --self-test
+      - name: Validate module documentation map
+        id: module_doc_map_validate
+        if: always() && !cancelled() && steps.python_deps.outcome == 'success'
+        continue-on-error: true
+        run: python3 scripts/ci/check_module_doc_map.py
       # HARD GATE, not a ratchet. GAP-09 is closed: `6897e53c` registered all
       # 5599 constraints across the 32 schemas, and this audit now exits 0 on
       # main. A green gate must be hard -- keeping the ratchet would let the
@@ -180,15 +178,27 @@ jobs:
       # Any single unregistered or stale constraint fails the run. The audit
       # prints one offending constraint per line on stdout and exits 1.
       - name: Run the schema non-empty audit
+        id: schema_nonempty_audit
+        if: always() && !cancelled() && steps.python_deps.outcome == 'success'
+        continue-on-error: true
         shell: bash
         run: |
           set -euo pipefail
           python3 08-bmcp-protocol/schemas/test_nonempty_audit.py
       - name: Enforce REQ-01 assessment signature attachment (required gate)
+        id: req01_sig_enforce
+        if: always() && !cancelled() && steps.python_deps.outcome == 'success'
+        continue-on-error: true
         run: python3 scripts/ci/check_req_assessment_signatures.py
       - name: Test REQ-01 assessment signature checker
+        id: req01_sig_test
+        if: always() && !cancelled() && steps.python_deps.outcome == 'success'
+        continue-on-error: true
         run: python3 -m unittest scripts.ci.test_check_req_assessment_signatures
       - name: Mutation check — deleting a signature field must fail the gate
+        id: req01_sig_mutation
+        if: always() && !cancelled() && steps.python_deps.outcome == 'success'
+        continue-on-error: true
         shell: bash
         run: |
           set -uo pipefail
@@ -217,16 +227,12 @@ jobs:
             done
           done
           echo "MUTATION OK: 12 of 12 deletions rejected"
-
-  bilingual:
-    name: Bilingual docs coverage (ratchet)
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v4
       # A wrapped gate that crashes with an empty baseline used to be reported
       # as PASS. This runs the wrapper's own tests, including that shape.
       - name: Self-check the ratchet wrapper
+        id: bilingual_ratchet_selftest
+        if: always() && !cancelled() && steps.python_deps.outcome == 'success'
+        continue-on-error: true
         run: python3 scripts/ci/test_gate_ratchet.py
       # GOV-DOC-001 full scan: 71 normative paths lack an en/zh-CN counterpart.
       # 71 is the entry count of scripts/ci/baselines/bilingual-docs.txt, the
@@ -234,6 +240,9 @@ jobs:
       # asserts the comment and that file agree, so change both together.
       # Red on main, so ratchet rather than gate.
       - name: Ratchet the GOV-DOC-001 full scan
+        id: bilingual_ratchet_scan
+        if: always() && !cancelled() && steps.python_deps.outcome == 'success'
+        continue-on-error: true
         env:
           GITHUB_EVENT_NAME: ${{ github.event_name }}
           BASELINE_REF: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
@@ -264,105 +273,108 @@ jobs:
             --baseline-ref "$BASELINE_REF" \
             --format paths \
             --command "python3 scripts/check_bilingual_docs_full.py"
-
-  work-item-manifest-schema:
-    name: Work Item manifest schema (read-only baseline)
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
-          fetch-depth: 0
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.13"
-      - name: Install the repository's pinned YAML parser
-        run: python -m pip install PyYAML==6.0.2
-      - name: Install the repository's pinned pytest runner
-        run: python -m pip install pytest==8.3.5
       - name: Test sequence-of-mapping support in GOV-DOC parser
+        id: wi_govdoc_seq_test
+        if: always() && !cancelled() && steps.python_deps.outcome == 'success'
+        continue-on-error: true
         run: python3 scripts/test_check_document_management_sequence_mapping.py
       - name: Test AC4 fixtures and AID-2026-251 compliance
+        id: wi_ac4_fixtures_test
+        if: always() && !cancelled() && steps.python_deps.outcome == 'success'
+        continue-on-error: true
         run: python3 scripts/test_check_work_item_manifest_schema.py
       - name: Test legacy ledger builder
+        id: wi_legacy_ledger_test
+        if: always() && !cancelled() && steps.python_deps.outcome == 'success'
+        continue-on-error: true
         run: python -m pytest -q scripts/test_build_legacy_ledger.py
       - name: Test the stage-1 manifest autofiller
+        id: wi_autofill_test
+        if: always() && !cancelled() && steps.python_deps.outcome == 'success'
+        continue-on-error: true
         run: python -m pytest -q scripts/test_autofill_work_item_manifests.py
       - name: Test the stage-2 proposal applier
+        id: wi_proposal_applier_test
+        if: always() && !cancelled() && steps.python_deps.outcome == 'success'
+        continue-on-error: true
         run: python -m pytest -q scripts/test_apply_manifest_proposals.py
       - name: Test manifest schema workflow contract
+        id: wi_workflow_contract_test
+        if: always() && !cancelled() && steps.python_deps.outcome == 'success'
+        continue-on-error: true
         run: python3 scripts/ci/test_work_item_manifest_schema_workflow.py
       - name: Test the Work Item evidence placeholder gate
+        id: wi_placeholder_test
+        if: always() && !cancelled() && steps.python_deps.outcome == 'success'
+        continue-on-error: true
         run: python3 scripts/ci/test_check_work_item_placeholders.py
       - name: Enforce no unresolved placeholders in Work Item evidence
+        id: wi_placeholder_enforce
+        if: always() && !cancelled() && steps.python_deps.outcome == 'success'
+        continue-on-error: true
         run: python3 scripts/ci/check_work_item_placeholders.py --root .
       - name: Enforce manifest schema and legacy ratchet
+        id: wi_manifest_schema_enforce
+        if: always() && !cancelled() && steps.python_deps.outcome == 'success'
+        continue-on-error: true
         run: python scripts/ci/check_work_item_manifest_schema.py --tree HEAD --baseline "14-ai-development/reports/work-item-manifest-ac4-baseline.json"
       - name: Test the Work Item documentation-link gate
+        id: wi_doc_link_test
+        if: always() && !cancelled() && steps.python_deps.outcome == 'success'
+        continue-on-error: true
         run: python3 scripts/test_check_work_item_documentation_links.py
       - name: Enforce Work Item documentation links (manifests changed by this change)
+        id: wi_doc_link_enforce
+        if: always() && !cancelled() && steps.python_deps.outcome == 'success'
+        continue-on-error: true
         env:
           DOC_LINK_BASELINE: ${{ github.event.merge_group.base_sha || github.event.pull_request.base.sha || github.sha }}
         run: python3 scripts/ci/check_work_item_documentation_links.py --root . --tree HEAD --baseline "$DOC_LINK_BASELINE"
       - name: Test Work Item manifest schema gate wiring
+        id: wi_gate_wiring_test
+        if: always() && !cancelled() && steps.python_deps.outcome == 'success'
+        continue-on-error: true
         run: python3 scripts/ci/test_work_item_manifest_schema_gate.py
       - name: Report Work Item documentation links for the whole tree
+        id: wi_doc_link_report
+        if: always() && !cancelled() && steps.python_deps.outcome == 'success'
+        continue-on-error: true
         run: python3 scripts/ci/check_work_item_documentation_links.py --root . --tree HEAD --all
       - name: Report all four historical cohort migration batches
+        id: wi_batch_report
+        if: always() && !cancelled() && steps.python_deps.outcome == 'success'
+        continue-on-error: true
         run: python scripts/ci/check_work_item_manifest_schema.py --tree HEAD --baseline "14-ai-development/reports/work-item-manifest-ac4-baseline.json" --batch-report
-
-  # AID-2026-293: the canonical work-item registry is the sole authority for
-  # normalized work-item field values. This job is its mandatory validator. It
-  # reads registry blobs from the candidate Git tree rather than the filesystem,
-  # so a sparse checkout, an untracked leftover, or a stale working copy cannot
-  # change the answer. An empty registry is a legal PASS during the migration --
-  # the per-check NOT_APPLICABLE event records which check had nothing to read,
-  # and a record that is present but malformed still fails.
-  work-item-registry:
-    name: Work Item registry validator (hard gate)
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          # A prompt pin is verified against the commit each record declares, so
-          # the history has to be present, not only the tip.
-          fetch-depth: 0
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.13"
-      - name: Install the pinned parsers
-        run: python -m pip install --quiet --disable-pip-version-check PyYAML==6.0.2 "jsonschema>=4.23,<5"
+      # AID-2026-293: the canonical work-item registry is the sole authority for
+      # normalized work-item field values.
       - name: Self-check the registry validator
+        id: wi_registry_selftest
+        if: always() && !cancelled() && steps.python_deps.outcome == 'success'
+        continue-on-error: true
         run: python -m unittest scripts.ci.test_check_work_item_registry -v
       - name: Validate the registry in the candidate tree
+        id: wi_registry_validate
+        if: always() && !cancelled() && steps.python_deps.outcome == 'success'
+        continue-on-error: true
         run: python scripts/ci/check_work_item_registry.py --tree HEAD
       # The ID availability preflight (#2422) is a read-only probe that an author
       # runs before writing a manifest. Its own tests live in scripts/, and the
       # script is only exercised end to end when something invokes it: AID-9999-999
       # is unclaimed by construction, so AVAILABLE (exit 0) is the correct verdict.
       - name: Self-check the work-item ID availability preflight
+        id: wi_id_avail_selftest
+        if: always() && !cancelled() && steps.python_deps.outcome == 'success'
+        continue-on-error: true
         run: python -m unittest scripts.test_check_work_item_id_available -v
       - name: Smoke the work-item ID availability preflight on an unclaimed ID
+        id: wi_id_avail_smoke
+        if: always() && !cancelled() && steps.python_deps.outcome == 'success'
+        continue-on-error: true
         run: python scripts/ci/check_work_item_id_available.py --work-item-id AID-9999-999 --repository oahcom/AiMemoryBrainArchitecture --json
-
-  prompt-commit-trace:
-    name: Prompt-to-commit trace (ratchet)
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.13"
-      - name: Install pinned YAML parser
-        run: python -m pip install PyYAML==6.0.2
       - name: Resolve authoritative comparison base
+        id: pct_resolve_base
+        if: always() && !cancelled() && steps.python_deps.outcome == 'success'
+        continue-on-error: true
         shell: bash
         env:
           EVENT_NAME: ${{ github.event_name }}
@@ -439,8 +451,14 @@ jobs:
           echo "GITHUB_BASE_SHA=$BASE_SHA" >> "$GITHUB_ENV"
           echo "Resolved comparison base: $BASE_SHA"
       - name: Run prompt-to-commit trace regression tests
+        id: pct_regression_tests
+        if: always() && !cancelled() && steps.python_deps.outcome == 'success'
+        continue-on-error: true
         run: python -m unittest scripts.ci.test_check_prompt_commit_trace scripts.ci.test_run_captured -v
       - name: Generate auditable main and PR snapshots
+        id: pct_generate_snapshots
+        if: always() && !cancelled() && steps.pct_resolve_base.outcome == 'success'
+        continue-on-error: true
         shell: bash
         env:
           HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
@@ -536,6 +554,9 @@ jobs:
           PY
 
       - name: Reproduce the historical #1453 false-new-manifest failure
+        id: pct_historical_regression
+        if: always() && !cancelled() && steps.python_deps.outcome == 'success'
+        continue-on-error: true
         shell: bash
         run: |
           set -euo pipefail
@@ -578,6 +599,9 @@ jobs:
           echo "RATCHET ASSERT NEW_FINDINGS AID-2026-102=ABSENT (measured historical base)"
           echo "HISTORICAL_RATCHET_REGRESSION: PASS"
       - name: Upload immutable snapshot artifacts
+        id: pct_upload_snapshots
+        if: always() && !cancelled() && steps.pct_generate_snapshots.outcome == 'success'
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: prompt-commit-trace-snapshots
@@ -587,7 +611,11 @@ jobs:
             ${{ runner.temp }}/main-summary.json
             ${{ runner.temp }}/pr-summary.json
           if-no-files-found: error
+          retention-days: 7
       - name: Enforce committed baseline ratchet
+        id: pct_enforce_ratchet
+        if: always() && !cancelled() && steps.pct_resolve_base.outcome == 'success' && steps.pct_generate_snapshots.outcome == 'success'
+        continue-on-error: true
         shell: bash
         env:
           HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
@@ -598,31 +626,124 @@ jobs:
             exit 1
           }
           python scripts/ci/check_prompt_commit_trace.py --commit "$HEAD_SHA" --base "$BASE_SHA" --baseline 14-ai-development/work-items/AID-2026-291/baseline.json --base-snapshot "$RUNNER_TEMP/main-baseline.json"
-
-  fence-issuer:
-    name: Fence/Cursor single-issuer gate (advisory)
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-
       - name: Fence/Cursor gate self-test
+        id: fence_issuer_selftest
+        if: always() && !cancelled() && steps.python_deps.outcome == 'success'
+        continue-on-error: true
         run: python3 scripts/ci/check_fence_issuer.py --self-test
-
       - name: Fence/Cursor single-issuer check
+        id: fence_issuer_check
+        if: always() && !cancelled() && steps.python_deps.outcome == 'success'
+        continue-on-error: true
         run: python3 scripts/ci/check_fence_issuer.py
-      - run: |
-          python -m pip install pytest==8.3.5
-          python -m pytest -q scripts/ci/test_check_fence_issuer.py
-
+      - name: Fence/Cursor gate unit tests
+        id: fence_issuer_unit_tests
+        if: always() && !cancelled() && steps.python_deps.outcome == 'success'
+        continue-on-error: true
+        run: python -m pytest -q scripts/ci/test_check_fence_issuer.py
       - name: Single-UOW self-test
+        id: single_uow_selftest
+        if: always() && !cancelled() && steps.python_deps.outcome == 'success'
+        continue-on-error: true
         run: python3 scripts/ci/check_single_uow.py --self-test
-
       - name: Single-UOW gate
+        id: single_uow_gate
+        if: always() && !cancelled() && steps.python_deps.outcome == 'success'
+        continue-on-error: true
         run: python3 scripts/ci/check_single_uow.py
+      - name: Aggregate work-item-manifest-schema gates verdict
+        if: always() && !cancelled()
+        shell: bash
+        env:
+          OUTCOME_PYTHON_DEPS: ${{ steps.python_deps.outcome }}
+          OUTCOME_MODULE_DOC_MAP_SELFTEST: ${{ steps.module_doc_map_selftest.outcome }}
+          OUTCOME_MODULE_DOC_MAP_VALIDATE: ${{ steps.module_doc_map_validate.outcome }}
+          OUTCOME_SCHEMA_NONEMPTY_AUDIT: ${{ steps.schema_nonempty_audit.outcome }}
+          OUTCOME_REQ01_SIG_ENFORCE: ${{ steps.req01_sig_enforce.outcome }}
+          OUTCOME_REQ01_SIG_TEST: ${{ steps.req01_sig_test.outcome }}
+          OUTCOME_REQ01_SIG_MUTATION: ${{ steps.req01_sig_mutation.outcome }}
+          OUTCOME_BILINGUAL_RATCHET_SELFTEST: ${{ steps.bilingual_ratchet_selftest.outcome }}
+          OUTCOME_BILINGUAL_RATCHET_SCAN: ${{ steps.bilingual_ratchet_scan.outcome }}
+          OUTCOME_WI_GOVDOC_SEQ_TEST: ${{ steps.wi_govdoc_seq_test.outcome }}
+          OUTCOME_WI_AC4_FIXTURES_TEST: ${{ steps.wi_ac4_fixtures_test.outcome }}
+          OUTCOME_WI_LEGACY_LEDGER_TEST: ${{ steps.wi_legacy_ledger_test.outcome }}
+          OUTCOME_WI_AUTOFILL_TEST: ${{ steps.wi_autofill_test.outcome }}
+          OUTCOME_WI_PROPOSAL_APPLIER_TEST: ${{ steps.wi_proposal_applier_test.outcome }}
+          OUTCOME_WI_WORKFLOW_CONTRACT_TEST: ${{ steps.wi_workflow_contract_test.outcome }}
+          OUTCOME_WI_PLACEHOLDER_TEST: ${{ steps.wi_placeholder_test.outcome }}
+          OUTCOME_WI_PLACEHOLDER_ENFORCE: ${{ steps.wi_placeholder_enforce.outcome }}
+          OUTCOME_WI_MANIFEST_SCHEMA_ENFORCE: ${{ steps.wi_manifest_schema_enforce.outcome }}
+          OUTCOME_WI_DOC_LINK_TEST: ${{ steps.wi_doc_link_test.outcome }}
+          OUTCOME_WI_DOC_LINK_ENFORCE: ${{ steps.wi_doc_link_enforce.outcome }}
+          OUTCOME_WI_GATE_WIRING_TEST: ${{ steps.wi_gate_wiring_test.outcome }}
+          OUTCOME_WI_DOC_LINK_REPORT: ${{ steps.wi_doc_link_report.outcome }}
+          OUTCOME_WI_BATCH_REPORT: ${{ steps.wi_batch_report.outcome }}
+          OUTCOME_WI_REGISTRY_SELFTEST: ${{ steps.wi_registry_selftest.outcome }}
+          OUTCOME_WI_REGISTRY_VALIDATE: ${{ steps.wi_registry_validate.outcome }}
+          OUTCOME_WI_ID_AVAIL_SELFTEST: ${{ steps.wi_id_avail_selftest.outcome }}
+          OUTCOME_WI_ID_AVAIL_SMOKE: ${{ steps.wi_id_avail_smoke.outcome }}
+          OUTCOME_PCT_RESOLVE_BASE: ${{ steps.pct_resolve_base.outcome }}
+          OUTCOME_PCT_REGRESSION_TESTS: ${{ steps.pct_regression_tests.outcome }}
+          OUTCOME_PCT_GENERATE_SNAPSHOTS: ${{ steps.pct_generate_snapshots.outcome }}
+          OUTCOME_PCT_HISTORICAL_REGRESSION: ${{ steps.pct_historical_regression.outcome }}
+          OUTCOME_PCT_UPLOAD_SNAPSHOTS: ${{ steps.pct_upload_snapshots.outcome }}
+          OUTCOME_PCT_ENFORCE_RATCHET: ${{ steps.pct_enforce_ratchet.outcome }}
+          OUTCOME_FENCE_ISSUER_SELFTEST: ${{ steps.fence_issuer_selftest.outcome }}
+          OUTCOME_FENCE_ISSUER_CHECK: ${{ steps.fence_issuer_check.outcome }}
+          OUTCOME_FENCE_ISSUER_UNIT_TESTS: ${{ steps.fence_issuer_unit_tests.outcome }}
+          OUTCOME_SINGLE_UOW_SELFTEST: ${{ steps.single_uow_selftest.outcome }}
+          OUTCOME_SINGLE_UOW_GATE: ${{ steps.single_uow_gate.outcome }}
+        run: |
+          set -euo pipefail
+          failed=()
+          check_outcome() {
+            local label="$1"
+            local val="$2"
+            if [ "$val" = "failure" ]; then
+              failed+=("$label")
+            fi
+          }
+          check_outcome "python_deps" "$OUTCOME_PYTHON_DEPS"
+          check_outcome "module_doc_map_selftest" "$OUTCOME_MODULE_DOC_MAP_SELFTEST"
+          check_outcome "module_doc_map_validate" "$OUTCOME_MODULE_DOC_MAP_VALIDATE"
+          check_outcome "schema_nonempty_audit" "$OUTCOME_SCHEMA_NONEMPTY_AUDIT"
+          check_outcome "req01_sig_enforce" "$OUTCOME_REQ01_SIG_ENFORCE"
+          check_outcome "req01_sig_test" "$OUTCOME_REQ01_SIG_TEST"
+          check_outcome "req01_sig_mutation" "$OUTCOME_REQ01_SIG_MUTATION"
+          check_outcome "bilingual_ratchet_selftest" "$OUTCOME_BILINGUAL_RATCHET_SELFTEST"
+          check_outcome "bilingual_ratchet_scan" "$OUTCOME_BILINGUAL_RATCHET_SCAN"
+          check_outcome "wi_govdoc_seq_test" "$OUTCOME_WI_GOVDOC_SEQ_TEST"
+          check_outcome "wi_ac4_fixtures_test" "$OUTCOME_WI_AC4_FIXTURES_TEST"
+          check_outcome "wi_legacy_ledger_test" "$OUTCOME_WI_LEGACY_LEDGER_TEST"
+          check_outcome "wi_autofill_test" "$OUTCOME_WI_AUTOFILL_TEST"
+          check_outcome "wi_proposal_applier_test" "$OUTCOME_WI_PROPOSAL_APPLIER_TEST"
+          check_outcome "wi_workflow_contract_test" "$OUTCOME_WI_WORKFLOW_CONTRACT_TEST"
+          check_outcome "wi_placeholder_test" "$OUTCOME_WI_PLACEHOLDER_TEST"
+          check_outcome "wi_placeholder_enforce" "$OUTCOME_WI_PLACEHOLDER_ENFORCE"
+          check_outcome "wi_manifest_schema_enforce" "$OUTCOME_WI_MANIFEST_SCHEMA_ENFORCE"
+          check_outcome "wi_doc_link_test" "$OUTCOME_WI_DOC_LINK_TEST"
+          check_outcome "wi_doc_link_enforce" "$OUTCOME_WI_DOC_LINK_ENFORCE"
+          check_outcome "wi_gate_wiring_test" "$OUTCOME_WI_GATE_WIRING_TEST"
+          check_outcome "wi_doc_link_report" "$OUTCOME_WI_DOC_LINK_REPORT"
+          check_outcome "wi_batch_report" "$OUTCOME_WI_BATCH_REPORT"
+          check_outcome "wi_registry_selftest" "$OUTCOME_WI_REGISTRY_SELFTEST"
+          check_outcome "wi_registry_validate" "$OUTCOME_WI_REGISTRY_VALIDATE"
+          check_outcome "wi_id_avail_selftest" "$OUTCOME_WI_ID_AVAIL_SELFTEST"
+          check_outcome "wi_id_avail_smoke" "$OUTCOME_WI_ID_AVAIL_SMOKE"
+          check_outcome "pct_resolve_base" "$OUTCOME_PCT_RESOLVE_BASE"
+          check_outcome "pct_regression_tests" "$OUTCOME_PCT_REGRESSION_TESTS"
+          check_outcome "pct_generate_snapshots" "$OUTCOME_PCT_GENERATE_SNAPSHOTS"
+          check_outcome "pct_historical_regression" "$OUTCOME_PCT_HISTORICAL_REGRESSION"
+          check_outcome "pct_upload_snapshots" "$OUTCOME_PCT_UPLOAD_SNAPSHOTS"
+          check_outcome "pct_enforce_ratchet" "$OUTCOME_PCT_ENFORCE_RATCHET"
+          check_outcome "fence_issuer_selftest" "$OUTCOME_FENCE_ISSUER_SELFTEST"
+          check_outcome "fence_issuer_check" "$OUTCOME_FENCE_ISSUER_CHECK"
+          check_outcome "fence_issuer_unit_tests" "$OUTCOME_FENCE_ISSUER_UNIT_TESTS"
+          check_outcome "single_uow_selftest" "$OUTCOME_SINGLE_UOW_SELFTEST"
+          check_outcome "single_uow_gate" "$OUTCOME_SINGLE_UOW_GATE"
+          if [ "${#failed[@]}" -gt 0 ]; then
+            echo "::error::Work Item manifest schema consolidated gates failed (${#failed[@]} step(s)): ${failed[*]}"
+            printf ' - %s\n' "${failed[@]}"
+            exit 1
+          fi
+          echo "All consolidated work-item-manifest-schema gates passed."
