@@ -1,0 +1,74 @@
+---
+document_metadata:
+  domain: ai-development
+  role: work-record
+  steward: NOT_ASSIGNED
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: null
+      decision_date: null
+      approved_version: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference:
+        - "14-ai-development/work-items/AID-2027-1222/session-evidence.md"
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: "2026-12-12"
+      last_verification_note: "Records Issue #3931 / PR #4054 implementation and AID-2027-1222 registration; not Owner ratification."
+    usage_status: Active
+    modification_status: Modified
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: Non-Canonical
+    canonical_scope: "Informative worker-session provenance for Issue #3931 / PR #4054 and AID-2027-1222."
+    canonical_scope_id: "ai-development/aid-2027-1222-session-evidence"
+    canonical_scope_keywords:
+      - "session-evidence"
+      - "issue-3931"
+      - "pr-4054"
+      - "aid-2027-1222"
+    canonical_conflict_status: None
+    canonical_conflict_resolution: null
+    normative_status: Informative
+---
+
+# Session Evidence — AID-2027-1222 (Issue #3931 / PR #4054)
+
+## Work item
+
+- **Work Item ID:** `AID-2027-1222`
+- **Issue:** `#3931`
+- **Pull Request:** `#4054` (`fix(ci): handle release-staging force-push EVENT_BEFORE safely in prompt-commit-trace`)
+- **Base Branch / SHA:** `release/2026-12-12` (`a7dc812d0652d9a92a816c543fd199899481d746`)
+- **Source Branch:** `fix/prompt-trace-staging-force-push-base`
+- **Claim Ref:** `refs/heads/aid-claims/AID-2027-1222` (`397af4c1f4fcae298f764767e0aa129b102a8249`, principal `oahcom0831-design`)
+- **Date:** `2026-12-12`
+
+## Session role / use case
+
+AI-assisted implementation, unit test verification, and Work Item provenance registration for Issue #3931 / PR #4054 (`AID-2027-1222`) targeting `release/2026-12-12`.
+
+## Session identity
+
+- `implementing_ai_session`: `NOT_EXPOSED_BY_PLATFORM` (platform session ID not exposed to the worker execution environment; see `manifest.yaml` `session_reference_status: NOT_RECORDED`).
+
+## Actual AI input
+
+Captured verbatim in `14-ai-development/work-items/AID-2027-1222/prompt-v1.md` (SHA-256 `c4aa652ccb0a44d12d5a65e1fdb049e388d7ddf003ba54b90b2271399c88e984`, 1962 bytes, Git blob `93bdcdcd86c7af95cc2420030a88a17dff73ce63`).
+
+## AI-visible output
+
+1. Updated `.github/workflows/gates.yml` (`jobs.prompt-commit-trace`) to inject `EVENT_FORCED` and `REF_NAME` and fall back to `git merge-base HEAD_SHA origin/main` on force-pushed `release-staging/*` branches while preserving strict fail-closed behavior on `main` and `release/*`.
+2. Added RED->GREEN workflow base-resolution tests in `scripts/ci/test_check_prompt_commit_trace.py`.
+3. Registered Work Item bundle `14-ai-development/work-items/AID-2027-1222/` (`manifest.yaml`, `prompt-v1.md`, `session-evidence.md`) and claimed `refs/heads/aid-claims/AID-2027-1222` for PR `#4054`.
