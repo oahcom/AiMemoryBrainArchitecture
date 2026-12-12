@@ -23,13 +23,28 @@ CLAIM_PREFIX = "refs/heads/aid-claims/"
 EVENT_PREFIX = "refs/heads/aid-claim-events/"
 RECORD_PATH = "scripts/ci/aid-claims/records/{work_item_id}.yaml"
 EVENT_PATH = "scripts/ci/aid-claims/events/{work_item_id}/{event_id}.yaml"
+CLOSING_KEYWORD_RE = re.compile(
+    r"(?i)\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\s*:?[ \t]+"
+    r"(?P<refs>(?:[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)?#[1-9][0-9]*"
+    r"(?:[ \t]*(?:,|[ \t]+)[ \t]*(?:[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)?#[1-9][0-9]*)*)"
+)
+ISSUE_REF_TOKEN_RE = re.compile(
+    r"(?:(?P<repo>[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+))?#(?P<num>[1-9][0-9]*)\b"
+)
+FENCE_OPEN_RE = re.compile(r"^[ \t]{0,3}(`{3,}|~{3,})")
+FENCE_CLOSE_RE = re.compile(r"^[ \t]{0,3}(`{3,}|~{3,})[ \t]*$")
+INLINE_CODE_RE = re.compile(r"(`+).*?\1", re.S)
+HTML_COMMENT_RE = re.compile(r"<!--.*?-->", re.S)
 
 BINDING_FACTS_WITH_ISSUE_QUERY = """
 query BindingFacts($owner: String!, $name: String!, $pr: Int!, $issue: Int!) {
   repository(owner: $owner, name: $name) {
+    defaultBranchRef { name }
     pullRequest(number: $pr) {
       number
       headRefName
+      baseRefName
+      body
       isCrossRepository
       closingIssuesReferences(first: 100) { nodes { number } }
     }
@@ -41,9 +56,12 @@ query BindingFacts($owner: String!, $name: String!, $pr: Int!, $issue: Int!) {
 BINDING_FACTS_WITHOUT_ISSUE_QUERY = """
 query BindingFacts($owner: String!, $name: String!, $pr: Int!) {
   repository(owner: $owner, name: $name) {
+    defaultBranchRef { name }
     pullRequest(number: $pr) {
       number
       headRefName
+      baseRefName
+      body
       isCrossRepository
       closingIssuesReferences(first: 100) { nodes { number } }
     }
@@ -129,6 +147,42 @@ def _claim_number_is_not_found(errors) -> bool:
             for error in errors
         )
     )
+
+
+def _strip_code_and_comments(body: str) -> str:
+    kept: list[str] = []
+    fence: tuple[str, int] | None = None
+    for line in body.splitlines():
+        if fence is not None:
+            close_match = FENCE_CLOSE_RE.fullmatch(line)
+            if (
+                close_match
+                and close_match.group(1)[0] == fence[0]
+                and len(close_match.group(1)) >= fence[1]
+            ):
+                fence = None
+            continue
+        open_match = FENCE_OPEN_RE.match(line)
+        if open_match:
+            fence = (open_match.group(1)[0], len(open_match.group(1)))
+            continue
+        kept.append(line)
+    return HTML_COMMENT_RE.sub("", INLINE_CODE_RE.sub("", "\n".join(kept)))
+
+
+def _parse_closing_issues_from_body(body: str, repository: str) -> set[int]:
+    """Extract same-repository closing issue numbers from a PR body."""
+    if not isinstance(body, str) or not body.strip():
+        return set()
+    cleaned = _strip_code_and_comments(body)
+    target_repo = repository.casefold()
+    found: set[int] = set()
+    for match in CLOSING_KEYWORD_RE.finditer(cleaned):
+        for token in ISSUE_REF_TOKEN_RE.finditer(match.group("refs")):
+            ref_repo = token.group("repo")
+            if ref_repo is None or ref_repo.casefold() == target_repo:
+                found.add(int(token.group("num")))
+    return found
 
 
 def pull_request_facts(api: GitHub, repository: str, pull_request: int,
@@ -230,6 +284,27 @@ def pull_request_facts(api: GitHub, repository: str, pull_request: int,
         and isinstance(node.get("number"), int)
         and not isinstance(node.get("number"), bool)
     }
+    default_branch_node = repository_node.get("defaultBranchRef")
+    default_branch = (
+        default_branch_node.get("name")
+        if isinstance(default_branch_node, dict) else None
+    )
+    base_ref = pull.get("baseRefName")
+    if (
+        not linked
+        and resolved_kind == "issue"
+        and issue_number is not None
+        and isinstance(base_ref, str)
+        and base_ref.strip()
+        and isinstance(default_branch, str)
+        and default_branch.strip()
+        and base_ref != default_branch
+    ):
+        body_refs = _parse_closing_issues_from_body(
+            pull.get("body") or "", repository
+        )
+        if issue_number in body_refs:
+            linked.add(issue_number)
     return head, linked, resolved_kind
 
 

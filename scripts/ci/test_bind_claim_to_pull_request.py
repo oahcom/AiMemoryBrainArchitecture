@@ -22,6 +22,9 @@ class FakeApi:
         self.commits = {}
         self.counter = 0
         self.head_branch = "feat/aid-pr-binding"
+        self.base_branch = "main"
+        self.default_branch = "main"
+        self.pr_body = ""
         self.linked_issues = [12]
         self.issue_exists = True
         self.claim_pull_request_exists = False
@@ -52,10 +55,13 @@ class FakeApi:
             }
 
         repository_data = {
+            "defaultBranchRef": {"name": self.default_branch},
             "pullRequest": (
                 {
                     "number": variables["pr"],
                     "headRefName": self.head_branch,
+                    "baseRefName": self.base_branch,
+                    "body": self.pr_body,
                     "isCrossRepository": self.cross_repository,
                     "closingIssuesReferences": {
                         "nodes": [
@@ -565,6 +571,70 @@ class IdentityCheckTests(unittest.TestCase):
             ],
             [],
         )
+
+    def test_release_base_branch_falls_back_to_pr_body_closing_keywords(self):
+        for body in (
+            "Closes #12",
+            "Fixes #12",
+            "Resolves #12",
+            "Closes oahcom/AiMemoryBrainArchitecture#12",
+        ):
+            with self.subTest(body=body):
+                self.api = FakeApi(claim_record(issue_number=12))
+                self.api.base_branch = "release/2026-12-12"
+                self.api.default_branch = "main"
+                self.api.linked_issues = []
+                self.api.pr_body = body
+
+                result = self.bind()
+
+                self.assertEqual(result["result"], "PR_BOUND")
+                self.assertEqual(result["event"]["issue_number"], 12)
+                self.assertEqual(result["event"]["related_pr"], 123)
+                self.assertIn(result["event_ref"], self.api.refs)
+
+    def test_release_base_branch_without_closing_ref_is_still_refused(self):
+        for body in (
+            "",
+            "No issue reference here",
+            "Refs #12",
+            "<!-- Closes #12 -->",
+            "`Closes #12`",
+            "```md\nCloses #12\n```",
+            "Closes other/repo#12",
+        ):
+            with self.subTest(body=body):
+                self.api = FakeApi(claim_record(issue_number=12))
+                self.api.base_branch = "release/2026-12-12"
+                self.api.default_branch = "main"
+                self.api.linked_issues = []
+                self.api.pr_body = body
+
+                self.assert_refused_without_writes("ISSUE_NOT_LINKED_TO_PR")
+
+    def test_release_base_branch_refuses_closing_ref_to_another_pr(self):
+        other_pr = 456
+        self.api = FakeApi(claim_record(issue_number=other_pr))
+        self.api.base_branch = "release/2026-12-12"
+        self.api.default_branch = "main"
+        self.api.linked_issues = []
+        self.api.issue_exists = False
+        self.api.claim_pull_request_exists = True
+        self.api.issue_not_found_error = True
+        self.api.pr_body = f"Closes #{other_pr}"
+
+        self.assert_refused_without_writes(
+            f"claim records pull request #{other_pr}",
+            issue_number=other_pr,
+        )
+
+    def test_default_branch_does_not_fall_back_to_pr_body(self):
+        self.api.base_branch = "main"
+        self.api.default_branch = "main"
+        self.api.linked_issues = []
+        self.api.pr_body = "Closes #12"
+
+        self.assert_refused_without_writes("ISSUE_NOT_LINKED_TO_PR")
 
 
 if __name__ == "__main__":
