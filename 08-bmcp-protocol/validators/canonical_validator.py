@@ -888,9 +888,24 @@ def verify_coverage(
 
         neg_instance = dict(pos_instance)
         neg_instance["message_type"] = "__INVALID_MESSAGE_TYPE__"
-        neg_res = validate_message(neg_instance, schema)
-        if neg_res["status"] != "INVALID":
-            failures.append(f"{mt} ({chosen}): negative vector unexpectedly passed")
+        if validate_message(neg_instance, schema)["status"] != "INVALID":
+            failures.append(f"{mt} ({chosen}): negative message_type vector unexpectedly passed")
+            continue
+        missing_neg = type_neg = False
+        for fk, fv in pos_instance.items():
+            if fk == "message_type":
+                continue
+            if not missing_neg and validate_message({k: v for k, v in pos_instance.items() if k != fk}, schema)["status"] == "INVALID":
+                missing_neg = True
+            if not type_neg:
+                m_type = dict(pos_instance)
+                m_type[fk] = 999999 if (not isinstance(fv, (int, float)) or isinstance(fv, bool)) else {"__bad__": 1}
+                if validate_message(m_type, schema)["status"] == "INVALID":
+                    type_neg = True
+            if missing_neg and type_neg:
+                break
+        if not (missing_neg and type_neg):
+            failures.append(f"{mt} ({chosen}): insufficient field-level negative coverage")
             continue
         covered.append(mt)
 

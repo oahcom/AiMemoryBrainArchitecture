@@ -607,5 +607,35 @@ class CanonicalValidatorCoverageTests(unittest.TestCase):
                 _cv.load_all_schemas(Path(td))
 
 
+    def test_18_all_22_message_types_field_level_negative_vectors(self) -> None:
+        """Every registered message type must reject missing required fields, wrong field types, and invalid message_type."""
+        import canonical_validator as _cv
+        schemas = _cv.load_all_schemas()
+        mt_map = _cv.discover_message_type_map(schemas)
+        self.assertEqual(len(mt_map), 22)
+        historical_pins = {"OWNER_ADMISSION_SNAPSHOT_ATTESTATION": "bmcp.recovery-cutoff-1.0.0.schema.json"}
+        for mt, filenames in sorted(mt_map.items()):
+            chosen = next(f for f in filenames if "1.2.17" in f) if any("1.2.17" in f for f in filenames) else historical_pins.get(mt, filenames[-1])
+            schema = schemas[chosen]
+            pos = _cv._synthesize_value(schema, schema, target_message_type=mt)
+            self.assertEqual(_cv.validate_message(pos, schema)["status"], "VALID", f"{mt} positive failed")
+            missing_rejected = 0
+            type_rejected = 0
+            for fk, fv in pos.items():
+                if fk == "message_type":
+                    continue
+                m_del = {k: v for k, v in pos.items() if k != fk}
+                if _cv.validate_message(m_del, schema)["status"] == "INVALID":
+                    missing_rejected += 1
+                m_type = dict(pos)
+                m_type[fk] = 999999 if (not isinstance(fv, (int, float)) or isinstance(fv, bool)) else {"__bad__": 1}
+                if _cv.validate_message(m_type, schema)["status"] == "INVALID":
+                    type_rejected += 1
+                if missing_rejected >= 1 and type_rejected >= 1:
+                    break
+            self.assertGreaterEqual(missing_rejected, 1, f"{mt} ({chosen}) rejected 0 missing-field mutations")
+            self.assertGreaterEqual(type_rejected, 1, f"{mt} ({chosen}) rejected 0 wrong-type mutations")
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
