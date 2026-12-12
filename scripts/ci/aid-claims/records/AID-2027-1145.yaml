@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2027-1145
+status: CLAIMED
+
+claim:
+  principal: oahcom0831-design
+  actor: oahcom0831-design
+  issue_number: 1737
+  pull_request_number: null
+  source_branch: docs/issue-1737-aid-2026-426-merge-group-wiring
+  created_at: "2026-12-12T00:32:52Z"
+  expires_at: "2026-12-26T00:32:52Z"
+  nonce: "c58f23384dedc157e3f925c859180843"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2027-1145/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2027-1145
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
