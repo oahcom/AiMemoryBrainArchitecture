@@ -4,17 +4,26 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime, timezone
-import hashlib
 import hmac
 import json
-import re
 from typing import Any, Mapping, Sequence
 
-SCHEMA_VERSION = "aimba.fast_track.receipt.v1"
-MIN_HMAC_SECRET_BYTES = 32
-RELEASE_BRANCH_RE = re.compile(r"^release/\d{4}-\d{2}-\d{2}$")
-SHA40_RE = re.compile(r"^[0-9a-fA-F]{40}$")
-REPO_RE = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
+from scripts.ci.fast_track.common import (
+    MIN_HMAC_SECRET_BYTES,
+    RECEIPT_SCHEMA_VERSION_V1 as SCHEMA_VERSION,
+    RELEASE_BRANCH_RE,
+    REPO_RE,
+    REQUIRED_RECEIPT_FIELDS,
+    SHA40_RE,
+    canonical_json_bytes,
+    canonical_json_str,
+    compute_commit_patch_id as _common_compute_commit_patch_id,
+    compute_hmac_sha256 as _compute_hmac_sha256,
+    compute_payload_sha256 as _compute_payload_sha256,
+    format_iso_utc,
+    normalize_owner_identifier as _normalize_owner,
+    parse_iso_utc,
+)
 
 
 class ReceiptError(ValueError):
@@ -31,21 +40,6 @@ class ReceiptValidationError(ReceiptError):
 
 class ReceiptVerificationError(ReceiptError):
     """Raised when receipt signature, hash, branch, or TTL verification fails."""
-
-
-def canonical_json_bytes(data: Mapping[str, Any]) -> bytes:
-    """Serialize a mapping to canonical UTF-8 JSON bytes."""
-    return json.dumps(
-        data,
-        sort_keys=True,
-        separators=(",", ":"),
-        ensure_ascii=False,
-    ).encode("utf-8")
-
-
-def canonical_json_str(data: Mapping[str, Any]) -> str:
-    """Serialize a mapping to a canonical JSON string."""
-    return canonical_json_bytes(data).decode("utf-8")
 
 
 def _coerce_secret(secret: bytes | str) -> bytes:
@@ -66,30 +60,41 @@ def _coerce_secret(secret: bytes | str) -> bytes:
     return secret_bytes
 
 
+def validate_hmac_secret(secret: bytes | str) -> bytes:
+    """Validate and return HMAC secret bytes (enforcing >= MIN_HMAC_SECRET_BYTES)."""
+    return _coerce_secret(secret)
+
+
+def compute_commit_patch_id(commit_sha: str, *, repo_dir: str = ".") -> str:
+    """Compute canonical stable git patch-id for a commit via 2-dot diff-tree --binary.
+
+    Shared by both serial_automerge_engine (issuer) and train_commit_verifier (verifier)
+    so patch-id calculation is identical across binary files and advancing base branches.
+    """
+    try:
+        return _common_compute_commit_patch_id(commit_sha, repo_dir=repo_dir)
+    except ValueError as exc:
+        raise ReceiptValidationError("PATCH_ID_COMPUTE_FAILED", str(exc)) from exc
+
+
 def parse_utc_timestamp(value: str) -> datetime:
     """Parse an ISO-8601 timestamp and require timezone awareness (UTC-normalized)."""
     if not isinstance(value, str) or not value.strip():
         raise ReceiptValidationError("INVALID_TIMESTAMP", "Timestamp must be a non-empty ISO-8601 string.")
-    normalized = value.strip()
-    if normalized.endswith("Z"):
-        normalized = normalized[:-1] + "+00:00"
     try:
-        dt = datetime.fromisoformat(normalized)
+        return parse_iso_utc(value, require_tz=True)
     except ValueError as exc:
+        if "timezone offset" in str(exc):
+            raise ReceiptValidationError("NAIVE_TIMESTAMP", str(exc)) from exc
         raise ReceiptValidationError("INVALID_TIMESTAMP", f"Invalid ISO-8601 timestamp: {value!r}") from exc
-    if dt.tzinfo is None:
-        raise ReceiptValidationError(
-            "NAIVE_TIMESTAMP",
-            f"Timestamp must include explicit timezone offset or 'Z': {value!r}",
-        )
-    return dt.astimezone(timezone.utc)
 
 
 def format_utc_timestamp(dt: datetime) -> str:
     """Format a datetime as canonical UTC ISO-8601 with 'Z' suffix."""
-    if dt.tzinfo is None:
-        raise ReceiptValidationError("NAIVE_TIMESTAMP", "Datetime must be timezone-aware.")
-    return dt.astimezone(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
+    try:
+        return format_iso_utc(dt)
+    except ValueError as exc:
+        raise ReceiptValidationError("NAIVE_TIMESTAMP", str(exc)) from exc
 
 
 def _validate_sha40(value: str, field_name: str) -> str:
@@ -105,11 +110,6 @@ def _validate_non_empty_str(value: str, field_name: str) -> str:
     if not isinstance(value, str) or not value.strip():
         raise ReceiptValidationError("MISSING_FIELD", f"{field_name} must be a non-empty string.")
     return value.strip()
-
-
-def _normalize_owner(owner: str) -> str:
-    s = owner.strip().lstrip("@").lower()
-    return s[6:] if s.startswith("owner:") else s
 
 
 def _extract_ack_owner(ack: Any) -> str:
@@ -129,6 +129,9 @@ def _validate_owner_coverage(
     required_owners: Sequence[str],
     acks: Sequence[Any],
     head_sha: str,
+    *,
+    expected_pr_number: int | None = None,
+    expected_repo: str | None = None,
 ) -> None:
     if not isinstance(required_owners, (list, tuple)) or len(required_owners) == 0:
         raise ReceiptValidationError(
@@ -161,6 +164,30 @@ def _validate_owner_coverage(
                 "ACK_SHA_MISMATCH",
                 f"Ack for {owner} binds head_sha {ack_sha}, expected {head_sha}.",
             )
+        if "pr_number" in ack and ack.get("pr_number") is not None:
+            ack_pr = ack.get("pr_number")
+            if isinstance(ack_pr, bool) or not isinstance(ack_pr, int) or ack_pr <= 0:
+                raise ReceiptValidationError(
+                    "INVALID_ACK_PR_NUMBER",
+                    f"Ack for {owner} has invalid pr_number: {ack_pr!r}.",
+                )
+            if expected_pr_number is not None and ack_pr != expected_pr_number:
+                raise ReceiptValidationError(
+                    "ACK_PR_NUMBER_MISMATCH",
+                    f"Ack for {owner} binds pr_number {ack_pr}, expected {expected_pr_number}.",
+                )
+        if "repo" in ack and ack.get("repo") is not None:
+            ack_repo = ack.get("repo")
+            if not isinstance(ack_repo, str) or not ack_repo.strip():
+                raise ReceiptValidationError(
+                    "INVALID_ACK_REPO",
+                    f"Ack for {owner} has invalid repo: {ack_repo!r}.",
+                )
+            if expected_repo is not None and ack_repo.strip() != expected_repo.strip():
+                raise ReceiptValidationError(
+                    "ACK_REPO_MISMATCH",
+                    f"Ack for {owner} binds repo {ack_repo!r}, expected {expected_repo!r}.",
+                )
         owner_session_id = ack.get("owner_session_id")
         if not isinstance(owner_session_id, str) or not owner_session_id.strip():
             raise ReceiptValidationError(
@@ -222,6 +249,8 @@ def _validate_payload_fields(payload: Mapping[str, Any]) -> None:
         payload.get("required_owners", ()),
         payload.get("acks", ()),
         head_sha,
+        expected_pr_number=pr_number,
+        expected_repo=repo,
     )
 
 
@@ -279,24 +308,7 @@ class FastTrackReceipt:
         """Construct a FastTrackReceipt from a mapping without verifying signature."""
         if not isinstance(data, Mapping):
             raise ReceiptValidationError("INVALID_RECEIPT_TYPE", "Receipt data must be a mapping.")
-        required_keys = {
-            "schema_version",
-            "repo",
-            "base_branch",
-            "pr_number",
-            "head_sha",
-            "merge_commit_sha",
-            "expected_patch_id",
-            "worker_session_id",
-            "required_owners",
-            "acks",
-            "automerge_actor_id",
-            "issued_at",
-            "expires_at",
-            "payload_sha256",
-            "hmac_sha256",
-        }
-        missing = sorted(required_keys - set(data.keys()))
+        missing = sorted(set(REQUIRED_RECEIPT_FIELDS) - set(data.keys()))
         if missing:
             raise ReceiptValidationError(
                 "MISSING_RECEIPT_FIELDS",
@@ -319,14 +331,6 @@ class FastTrackReceipt:
             payload_sha256=str(data["payload_sha256"]),
             hmac_sha256=str(data["hmac_sha256"]),
         )
-
-
-def _compute_payload_sha256(payload: Mapping[str, Any]) -> str:
-    return hashlib.sha256(canonical_json_bytes(payload)).hexdigest()
-
-
-def _compute_hmac_sha256(secret_bytes: bytes, payload_sha256: str) -> str:
-    return hmac.new(secret_bytes, payload_sha256.encode("ascii"), hashlib.sha256).hexdigest()
 
 
 def sign_fast_track_receipt(

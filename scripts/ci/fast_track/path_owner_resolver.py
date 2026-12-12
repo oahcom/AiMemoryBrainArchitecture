@@ -13,54 +13,21 @@ Implements:
 from __future__ import annotations
 
 from dataclasses import dataclass
+import json
+import os
+from pathlib import Path
+import posixpath
 import re
 from typing import Iterable, Mapping, Sequence
 
-# Authoritative AIMBA directory layer -> owner mapping (A-I).
-LAYER_TO_OWNER: dict[str, str] = {
-    "A": "A",
-    "B": "B",
-    "C": "C",
-    "D": "D",
-    "E": "E",
-    "F": "F",
-    "G": "G",
-    "H": "H",
-    "I": "I",
-}
+class PathResolutionError(ValueError):
+    """Fail-closed error raised when a path or file set cannot be safely resolved."""
 
-# Authoritative AIMBA real-repository top-level directory/file -> owner mapping.
-DIRECTORY_TO_OWNER: dict[str, str] = {
-    # Layer A
-    "01-system-architecture": "A",
-    "11-roadmap-and-phases": "A",
-    "12-testing-and-acceptance": "A",
-    "13-engineering-decisions": "A",
-    "ARCHITECTURE_ROADMAP.md": "A",
-    # Layer B
-    "02-domain-model": "B",
-    # Layer C
-    "07-agent-integration": "C",
-    # Layer D
-    "03-memory-brain": "D",
-    # Layer E
-    "04-memory-compiler": "E",
-    # Layer F
-    "05-memory-runtime": "F",
-    # Layer G
-    "06-memory-context": "G",
-    # Layer H
-    "08-bmcp-protocol": "H",
-    # Layer I
-    "00-governance": "I",
-    "09-security-governance": "I",
-    "10-storage-consistency": "I",
-    "14-ai-development": "I",
-    ".github": "I",
-    "scripts": "I",
-    "tests": "I",
-    ".governance": "I",
-}
+
+# Single source of truth for owner -> directory mappings.
+RELEASE_OWNERS_CONFIG_PATH: Path = (
+    Path(__file__).resolve().parents[1] / "config" / "release-owners.json"
+)
 
 # Mapped root-level single files allowed without a subdirectory segment.
 ROOT_FILE_OWNERS: frozenset[str] = frozenset({"ARCHITECTURE_ROADMAP.md"})
@@ -71,15 +38,84 @@ DOCS_LOCALE_PREFIXES: tuple[str, ...] = (
     "docs/zh-CN/",
 )
 
-# Paths under these prefixes are governance / CI infrastructure owned by Layer I.
-CI_GOVERNANCE_PREFIXES: tuple[str, ...] = (
-    ".github/",
-    "scripts/ci/",
-    "tests/ci/",
-)
-
 # Forbidden prefixes (non-goal: fast-track must never touch Rust crates).
 FORBIDDEN_PREFIXES: tuple[str, ...] = ("crates/",)
+
+# Supplemental fast-track-only mappings for paths not enumerated in release-owners.json.
+# Must never overlap with any directory declared in release-owners.json.
+_SUPPLEMENTAL_DIRECTORY_OWNERS: dict[str, str] = {
+    "11-roadmap-and-phases": "A",
+    "ARCHITECTURE_ROADMAP.md": "A",
+    ".governance": "I",
+}
+
+
+def _load_release_owners_ssot(
+    config_path: Path = RELEASE_OWNERS_CONFIG_PATH,
+) -> tuple[dict[str, str], dict[str, str], tuple[str, ...]]:
+    """Load LAYER_TO_OWNER, DIRECTORY_TO_OWNER, and bilateral keywords from release-owners.json."""
+    try:
+        raw = json.loads(config_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise PathResolutionError(
+            f"Failed to load release-owners SSOT from {config_path}: {exc}"
+        ) from exc
+
+    owners_cfg = raw.get("owners")
+    if not isinstance(owners_cfg, Mapping) or not owners_cfg:
+        raise PathResolutionError("release-owners.json missing non-empty 'owners' mapping.")
+
+    layer_to_owner: dict[str, str] = {}
+    ssot_dir_to_owner: dict[str, str] = {}
+    bilateral_keywords: list[str] = []
+
+    for owner_id in sorted(owners_cfg.keys()):
+        entry = owners_cfg[owner_id]
+        if not isinstance(entry, Mapping):
+            raise PathResolutionError(f"Invalid owner config entry for {owner_id!r}.")
+        layer_to_owner[owner_id] = owner_id
+        prefixes = entry.get("path_prefixes") or ()
+        if not isinstance(prefixes, Sequence) or isinstance(prefixes, (str, bytes)):
+            raise PathResolutionError(f"Invalid path_prefixes for owner {owner_id!r}.")
+        for prefix in prefixes:
+            if not isinstance(prefix, str) or not prefix.strip():
+                raise PathResolutionError(f"Invalid prefix {prefix!r} for owner {owner_id!r}.")
+            norm = prefix.strip().rstrip("/")
+            if any(
+                norm == fp.rstrip("/") or norm.startswith(fp)
+                for fp in FORBIDDEN_PREFIXES
+            ):
+                continue
+            for locale_prefix in DOCS_LOCALE_PREFIXES:
+                if norm.startswith(locale_prefix):
+                    norm = norm[len(locale_prefix) :]
+                    break
+            norm = norm.strip("/")
+            if not norm:
+                continue
+            existing = ssot_dir_to_owner.get(norm)
+            if existing is not None and existing != owner_id:
+                raise PathResolutionError(
+                    f"Conflicting SSOT owners for '{norm}': {existing} vs {owner_id}."
+                )
+            ssot_dir_to_owner[norm] = owner_id
+
+        for kw in entry.get("bilateral_path_keywords") or ():
+            if isinstance(kw, str) and kw.strip() and kw.strip() not in bilateral_keywords:
+                bilateral_keywords.append(kw.strip())
+
+    overlap = sorted(set(ssot_dir_to_owner) & set(_SUPPLEMENTAL_DIRECTORY_OWNERS))
+    if overlap:
+        raise PathResolutionError(
+            f"Supplemental directory mapping overlaps release-owners.json SSOT: {', '.join(overlap)}"
+        )
+
+    directory_to_owner = dict(ssot_dir_to_owner)
+    directory_to_owner.update(_SUPPLEMENTAL_DIRECTORY_OWNERS)
+    return layer_to_owner, directory_to_owner, tuple(bilateral_keywords)
+
+
+LAYER_TO_OWNER, DIRECTORY_TO_OWNER, BILATERAL_SECURITY_KEYWORDS = _load_release_owners_ssot()
 
 # High-risk overlay rules: (rule_name, compiled_regex, overlay_owners).
 HIGH_RISK_OVERLAY_RULES: tuple[tuple[str, re.Pattern[str], frozenset[str]], ...] = (
@@ -96,13 +132,37 @@ HIGH_RISK_OVERLAY_RULES: tuple[tuple[str, re.Pattern[str], frozenset[str]], ...]
         ),
         frozenset({"I"}),
     ),
+    (
+        "ci_workflow_and_script_security",
+        re.compile(r"^(?:\.github/workflows/|scripts/ci/|tests/ci/)"),
+        frozenset({"I"}),
+    ),
+    *(
+        (
+            (
+                "security_bilateral_keywords",
+                re.compile(
+                    r"(?:^|[/._-])("
+                    + "|".join(re.escape(k) for k in BILATERAL_SECURITY_KEYWORDS)
+                    + r")(?:$|[/._-])",
+                    re.IGNORECASE,
+                ),
+                frozenset({"I"}),
+            ),
+        )
+        if BILATERAL_SECURITY_KEYWORDS
+        else ()
+    ),
 )
 
 _OWNER_LABEL_RE = re.compile(r"^owner:([A-I])$")
-
-
-class PathResolutionError(ValueError):
-    """Fail-closed error raised when a path or file set cannot be safely resolved."""
+_SYMLINK_MODE_RE = re.compile(
+    r"^(?:new file mode|deleted file mode|old mode|new mode)\s+120000\s*$",
+    re.MULTILINE,
+)
+_FORBIDDEN_SYMLINK_TARGET_PREFIXES: tuple[str, ...] = (
+    ".github/workflows/fast-track-",
+)
 
 
 @dataclass(frozen=True)
@@ -112,6 +172,9 @@ class ChangedFile:
     filename: str
     previous_filename: str | None = None
     status: str | None = None
+    mode: str | None = None
+    patch: str | None = None
+    symlink_target: str | None = None
 
 
 @dataclass(frozen=True)
@@ -172,11 +235,6 @@ def _strip_docs_locale_prefix(norm_path: str) -> str:
 def _resolve_base_layer_owner(norm_path: str) -> str:
     """Map a validated, normalized path to its base AIMBA layer owner (A-I)."""
     _check_forbidden_path(norm_path)
-
-    for ci_prefix in CI_GOVERNANCE_PREFIXES:
-        if norm_path.startswith(ci_prefix):
-            return LAYER_TO_OWNER["I"]
-
     effective_path = _strip_docs_locale_prefix(norm_path)
     parts = effective_path.split("/")
     top_segment = parts[0]
@@ -188,8 +246,15 @@ def _resolve_base_layer_owner(norm_path: str) -> str:
             f"Unmapped root-level path '{norm_path}': must reside under a mapped layer A-I."
         )
 
-    if top_segment in DIRECTORY_TO_OWNER and top_segment not in ROOT_FILE_OWNERS:
-        return DIRECTORY_TO_OWNER[top_segment]
+    best_prefix: str | None = None
+    for prefix in DIRECTORY_TO_OWNER:
+        if prefix in ROOT_FILE_OWNERS:
+            continue
+        if effective_path == prefix or effective_path.startswith(f"{prefix}/"):
+            if best_prefix is None or len(prefix) > len(best_prefix):
+                best_prefix = prefix
+    if best_prefix is not None:
+        return DIRECTORY_TO_OWNER[best_prefix]
 
     raise PathResolutionError(
         f"Unmapped path '{norm_path}': top segment '{top_segment}' is not in "
@@ -247,13 +312,126 @@ def _coerce_changed_file(item: str | ChangedFile | Mapping[str, object]) -> Chan
         status = item.get("status")
         if status is not None and not isinstance(status, str):
             raise PathResolutionError("File entry 'status' must be a string.")
-        return ChangedFile(filename=filename, previous_filename=prev, status=status)
+        mode = item.get("mode")
+        if mode is not None and not isinstance(mode, str):
+            raise PathResolutionError("File entry 'mode' must be a string.")
+        patch = item.get("patch")
+        if patch is not None and not isinstance(patch, str):
+            raise PathResolutionError("File entry 'patch' must be a string.")
+        symlink_target = item.get("symlink_target")
+        if symlink_target is not None and not isinstance(symlink_target, str):
+            raise PathResolutionError("File entry 'symlink_target' must be a string.")
+        return ChangedFile(
+            filename=filename,
+            previous_filename=prev,
+            status=status,
+            mode=mode,
+            patch=patch,
+            symlink_target=symlink_target,
+        )
     raise PathResolutionError(f"Unsupported changed file entry: {item!r}")
+
+
+def _extract_symlink_target_from_patch(patch: str) -> str | None:
+    """Extract added symlink target line from a unified diff patch."""
+    for line in patch.splitlines():
+        if line.startswith("+++") or line.startswith("---"):
+            continue
+        if line.startswith("+"):
+            return line[1:]
+    return None
+
+
+def _check_on_disk_parent_symlinks(norm_path: str, repo_root: Path) -> None:
+    """Fail closed if any parent directory component inside repo_root is a symlink."""
+    parts = norm_path.split("/")
+    current = repo_root
+    for segment in parts[:-1]:
+        current = current / segment
+        if current.is_symlink():
+            raise PathResolutionError(
+                f"Symlink directory component detected along path '{norm_path}': '{segment}'."
+            )
+
+
+def _validate_symlink_and_target(
+    entry: ChangedFile,
+    norm_filename: str,
+    path_owners: frozenset[str],
+    *,
+    repo_root: Path | None = None,
+) -> None:
+    """Fail-closed symlink guard preventing repo-root escape and unauthorized Owner bypass."""
+    if repo_root is not None:
+        _check_on_disk_parent_symlinks(norm_filename, repo_root)
+
+    is_mode_symlink = (entry.mode or "").strip() == "120000"
+    is_patch_symlink = bool(entry.patch and _SYMLINK_MODE_RE.search(entry.patch))
+    is_explicit_symlink = entry.symlink_target is not None
+    disk_path = (repo_root / norm_filename) if repo_root is not None else None
+    is_disk_symlink = bool(disk_path is not None and disk_path.is_symlink())
+
+    if not (is_mode_symlink or is_patch_symlink or is_explicit_symlink or is_disk_symlink):
+        return
+
+    # Deleted symlinks no longer introduce a target in the candidate tree.
+    if (entry.status or "").strip().lower() == "removed" and entry.symlink_target is None:
+        return
+
+    raw_target = entry.symlink_target
+    if raw_target is None and entry.patch:
+        raw_target = _extract_symlink_target_from_patch(entry.patch)
+    if raw_target is None and is_disk_symlink and disk_path is not None:
+        raw_target = os.readlink(disk_path)
+
+    if not isinstance(raw_target, str) or not raw_target.strip():
+        raise PathResolutionError(
+            f"Symlink '{norm_filename}' has missing or empty target: fail-closed."
+        )
+    if "\x00" in raw_target or "\\" in raw_target:
+        raise PathResolutionError(
+            f"Symlink '{norm_filename}' target contains illegal characters: {raw_target!r}."
+        )
+    stripped_target = raw_target.strip()
+    if stripped_target.startswith("/"):
+        raise PathResolutionError(
+            f"Symlink '{norm_filename}' points to absolute path outside repository root: {raw_target!r}."
+        )
+
+    parent_dir = posixpath.dirname(norm_filename)
+    joined = posixpath.join(parent_dir, stripped_target) if parent_dir else stripped_target
+    resolved_target = posixpath.normpath(joined)
+    if (
+        not resolved_target
+        or resolved_target in (".", "..")
+        or resolved_target.startswith("../")
+        or resolved_target.startswith("/")
+    ):
+        raise PathResolutionError(
+            f"Symlink '{norm_filename}' target {raw_target!r} escapes repository root."
+        )
+
+    for forbidden_prefix in _FORBIDDEN_SYMLINK_TARGET_PREFIXES:
+        if resolved_target.lower().startswith(forbidden_prefix):
+            raise PathResolutionError(
+                f"Symlink '{norm_filename}' targets forbidden path '{resolved_target}'."
+            )
+
+    target_owners, _ = resolve_single_path(resolved_target)
+    unauthorized_owners = sorted(target_owners - path_owners)
+    if unauthorized_owners:
+        raise PathResolutionError(
+            f"Symlink '{norm_filename}' targets '{resolved_target}' requiring unauthorized "
+            f"owner(s) {', '.join(unauthorized_owners)} outside symlink path owner(s) "
+            f"{', '.join(sorted(path_owners))}."
+        )
 
 
 def resolve_owners_for_changes(
     changed_files: Sequence[str | ChangedFile | Mapping[str, object]],
     pr_labels: Iterable[str] = (),
+    *,
+    repo_root: Path | str | None = None,
 ) -> PathOwnerResolution:
     """Resolve the full union of required owners for changed files and PR owner:* labels.
 
@@ -269,11 +447,18 @@ def resolve_owners_for_changes(
     all_owners: set[str] = set()
     checked_paths: list[str] = []
     triggered_overlays: set[str] = set()
+    resolved_repo_root = Path(repo_root) if repo_root is not None else None
 
     for raw_entry in changed_files:
         entry = _coerce_changed_file(raw_entry)
         norm_filename = _validate_safe_relative_path(entry.filename)
         owners, overlays = resolve_single_path(norm_filename)
+        _validate_symlink_and_target(
+            entry,
+            norm_filename,
+            owners,
+            repo_root=resolved_repo_root,
+        )
         all_owners.update(owners)
         triggered_overlays.update(overlays)
         checked_paths.append(norm_filename)

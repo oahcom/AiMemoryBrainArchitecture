@@ -2,38 +2,30 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime, timezone
-import hashlib
 import hmac
 import json
 import os
-import re
 import subprocess
 from typing import Any, Callable, Mapping, Protocol, Sequence
 
-SCHEMA_VERSION_V1 = "aimba.fast_track.receipt.v1"
+from scripts.ci.fast_track.common import (
+    MIN_HMAC_SECRET_BYTES,
+    RECEIPT_SCHEMA_VERSION_V1 as SCHEMA_VERSION_V1,
+    RELEASE_BRANCH_RE as RELEASE_BRANCH_PATTERN,
+    REQUIRED_RECEIPT_FIELDS,
+    canonicalize_receipt_payload as canonicalize_payload_dict,
+    compute_commit_patch_id,
+    compute_hmac_sha256,
+    compute_payload_sha256,
+    extract_approved_ack_owners,
+    normalize_owner_identifier as _normalize_owner,
+    parse_iso_utc,
+)
+
 DEFAULT_CONTROLLED_AUTOMERGE_ACTOR_ID = os.environ.get(
     "FAST_TRACK_AUTOMERGE_ACTOR_ID", "41898282"
 )
-RELEASE_BRANCH_PATTERN = re.compile(r"^release/\d{4}-\d{2}-\d{2}$")
 RECEIPT_REF_PREFIX = "refs/fast-track/receipts"
-
-REQUIRED_RECEIPT_FIELDS = (
-    "schema_version",
-    "repo",
-    "base_branch",
-    "pr_number",
-    "head_sha",
-    "merge_commit_sha",
-    "expected_patch_id",
-    "worker_session_id",
-    "required_owners",
-    "acks",
-    "automerge_actor_id",
-    "issued_at",
-    "expires_at",
-    "payload_sha256",
-    "hmac_sha256",
-)
 
 REASON_VERIFIED = "FAST_TRACK_VERIFIED"
 REASON_L04_DIRECT_PUSH = "L04_DIRECT_PUSH_OR_UNBOUND_COMMIT"
@@ -49,19 +41,13 @@ REASON_L07_RECEIPT_EXPIRED = "L07_RECEIPT_EXPIRED"
 REASON_L07_HEAD_SHA_MISMATCH = "L07_HEAD_SHA_MISMATCH"
 
 
-def parse_iso_utc(value: str) -> datetime:
-    normalized = value.strip()
-    if normalized.endswith("Z"):
-        normalized = normalized[:-1] + "+00:00"
-    dt = datetime.fromisoformat(normalized)
-    if dt.tzinfo is None:
-        return dt.replace(tzinfo=timezone.utc)
-    return dt.astimezone(timezone.utc)
+class TrainVerificationIncompleteError(RuntimeError):
+    """Raised when GitHub/Git infrastructure fails during train verification (INCOMPLETE)."""
 
+    def __init__(self, message: str, *, code: str = "VERIFICATION_INCOMPLETE") -> None:
+        self.code = code
+        super().__init__(f"[{code}] {message}")
 
-def _normalize_owner(owner: str) -> str:
-    s = str(owner).strip().lstrip("@").lower()
-    return s[6:] if s.startswith("owner:") else s
 
 def _normalize_owners(owners: Sequence[str]) -> tuple[str, ...]:
     seen: set[str] = set()
@@ -74,65 +60,15 @@ def _normalize_owners(owners: Sequence[str]) -> tuple[str, ...]:
     return tuple(ordered)
 
 
-def extract_approved_ack_owners(
-    acks: Sequence[Any], expected_head_sha: str
-) -> tuple[str, ...]:
-    """Return owners from ACK records that satisfy L-01/L-02.
-
-    Only mapping ACK records are accepted. Each record must carry an owner
-    identifier, a head_sha equal to the receipt head_sha, a non-empty
-    owner_session_id, and approved is True. Anything else is not an approval
-    and therefore cannot cover a required owner.
-    """
-    approved: list[str] = []
-    seen: set[str] = set()
-    for ack in acks:
-        if not isinstance(ack, Mapping):
-            continue
-        if ack.get("approved") is not True:
-            continue
-        ack_head = ack.get("head_sha")
-        if not isinstance(ack_head, str) or ack_head.lower() != expected_head_sha.lower():
-            continue
-        owner_session_id = ack.get("owner_session_id")
-        if not isinstance(owner_session_id, str) or not owner_session_id.strip():
-            continue
-        owner = ""
-        for key in ("owner", "login", "actor", "reviewer"):
-            candidate = ack.get(key)
-            if isinstance(candidate, str) and candidate.strip():
-                owner = _normalize_owner(candidate)
-                break
-        if owner and owner not in seen:
-            seen.add(owner)
-            approved.append(owner)
-    return tuple(approved)
-
-
-def canonicalize_payload_dict(payload_dict: Mapping[str, Any]) -> bytes:
-    filtered = {
-        k: v
-        for k, v in payload_dict.items()
-        if k not in ("payload_sha256", "hmac_sha256")
-    }
-    return json.dumps(
-        filtered, sort_keys=True, separators=(",", ":"), ensure_ascii=False
-    ).encode("utf-8")
-
-
-def compute_payload_sha256(payload_dict: Mapping[str, Any]) -> str:
-    return hashlib.sha256(canonicalize_payload_dict(payload_dict)).hexdigest()
-
-
 def compute_receipt_hmac_from_payload_sha256(
     payload_sha256: str, secret: bytes | str
 ) -> str:
     secret_bytes = secret.encode("utf-8") if isinstance(secret, str) else secret
-    if not secret_bytes:
-        raise ValueError("HMAC secret must not be empty")
-    return hmac.new(
-        secret_bytes, payload_sha256.encode("ascii"), hashlib.sha256
-    ).hexdigest()
+    if len(secret_bytes) < MIN_HMAC_SECRET_BYTES:
+        raise ValueError(
+            f"HMAC secret must be at least {MIN_HMAC_SECRET_BYTES} bytes (got {len(secret_bytes)})"
+        )
+    return compute_hmac_sha256(secret_bytes, payload_sha256)
 
 
 @dataclass(frozen=True)
@@ -283,23 +219,54 @@ class SubprocessGitClient:
 
     def get_associated_prs(self, commit_sha: str) -> list[PullRequestInfo]:
         if not self.github_repo:
-            return []
+            raise TrainVerificationIncompleteError(
+                "GITHUB_REPOSITORY is not configured for PR association lookup."
+            )
         proc = self._run(
             [
                 "gh",
                 "api",
+                "--paginate",
+                "--slurp",
                 f"repos/{self.github_repo}/commits/{commit_sha}/pulls",
                 "-H",
                 "Accept: application/vnd.github+json",
             ],
             check=False,
         )
-        if proc.returncode != 0 or not proc.stdout.strip():
+        if proc.returncode != 0:
+            raise TrainVerificationIncompleteError(
+                f"gh api commits/{commit_sha}/pulls failed (rc={proc.returncode}): {proc.stderr.strip()}"
+            )
+        if not proc.stdout.strip():
             return []
-        raw_prs = json.loads(proc.stdout)
+        try:
+            parsed = json.loads(proc.stdout)
+        except json.JSONDecodeError as exc:
+            raise TrainVerificationIncompleteError(
+                f"gh api commits/{commit_sha}/pulls returned invalid JSON: {exc}"
+            ) from exc
+        if not isinstance(parsed, list):
+            raise TrainVerificationIncompleteError(
+                f"gh api commits/{commit_sha}/pulls returned non-list payload: {type(parsed).__name__}"
+            )
+
+        raw_prs: list[Mapping[str, Any]] = []
+        for entry in parsed:
+            if isinstance(entry, list):
+                for item in entry:
+                    if isinstance(item, Mapping):
+                        raw_prs.append(item)
+            elif isinstance(entry, Mapping):
+                raw_prs.append(entry)
+
         results: list[PullRequestInfo] = []
+        expected_commit = commit_sha.strip().lower()
         for item in raw_prs:
             if not item.get("merged_at"):
+                continue
+            pr_merge_sha = str(item.get("merge_commit_sha") or "").strip().lower()
+            if not pr_merge_sha or pr_merge_sha != expected_commit:
                 continue
             merged_by = item.get("merged_by") or {}
             merged_by_id = str(merged_by.get("id") or "")
@@ -314,7 +281,7 @@ class SubprocessGitClient:
                     merged_by_id=merged_by_id,
                     base_branch=str(base.get("ref") or ""),
                     title=str(item.get("title") or ""),
-                    merge_commit_sha=str(item.get("merge_commit_sha") or commit_sha),
+                    merge_commit_sha=pr_merge_sha,
                 )
             )
         return results
@@ -330,9 +297,20 @@ class SubprocessGitClient:
             ],
             check=False,
         )
-        if proc.returncode != 0 or not proc.stdout.strip():
-            return ""
-        pr_data = json.loads(proc.stdout)
+        if proc.returncode != 0:
+            raise TrainVerificationIncompleteError(
+                f"gh api pulls/{pr_number} failed (rc={proc.returncode}): {proc.stderr.strip()}"
+            )
+        if not proc.stdout.strip():
+            raise TrainVerificationIncompleteError(
+                f"gh api pulls/{pr_number} returned empty response."
+            )
+        try:
+            pr_data = json.loads(proc.stdout)
+        except json.JSONDecodeError as exc:
+            raise TrainVerificationIncompleteError(
+                f"gh api pulls/{pr_number} returned invalid JSON: {exc}"
+            ) from exc
         merged_by = pr_data.get("merged_by") or {}
         return str(merged_by.get("id") or "")
 
@@ -345,16 +323,12 @@ class SubprocessGitClient:
         return proc.stdout
 
     def compute_patch_id(self, commit_sha: str) -> str:
-        show_proc = self._run(
-            ["git", "diff-tree", "--no-commit-id", "-p", "--binary", commit_sha]
-        )
-        patch_proc = self._run(
-            ["git", "patch-id", "--stable"], input_text=show_proc.stdout
-        )
-        output = patch_proc.stdout.strip()
-        if not output:
-            return ""
-        return output.split()[0]
+        try:
+            return compute_commit_patch_id(commit_sha, repo_dir=self.repo_dir)
+        except ValueError as exc:
+            raise TrainVerificationIncompleteError(
+                f"Failed to compute patch-id for commit {commit_sha}: {exc}"
+            ) from exc
 
 
 class TrainCommitVerifier:
@@ -411,6 +385,21 @@ class TrainCommitVerifier:
         pr = prs[0]
         receipt_ref = build_receipt_ref(pr.pr_number, pr.head_sha)
 
+        if pr.merge_commit_sha and pr.merge_commit_sha.lower() != commit_sha.lower():
+            return CommitVerificationResult(
+                commit_sha=commit_sha,
+                pr_number=pr.pr_number,
+                verified=False,
+                reason_code=REASON_L04_DIRECT_PUSH,
+                detail=(
+                    f"PR #{pr.pr_number} merge_commit_sha={pr.merge_commit_sha!r} does not match "
+                    f"scanned commit {commit_sha!r}."
+                ),
+                head_sha=pr.head_sha,
+                target_branch=target_branch,
+                receipt_ref=receipt_ref,
+            )
+
         if (
             not pr.merged_by_id
             or not self.controlled_automerge_actor_id
@@ -460,13 +449,16 @@ class TrainCommitVerifier:
                 receipt_ref=receipt_ref,
             )
 
-        if not self.hmac_secret:
+        if len(self.hmac_secret) < MIN_HMAC_SECRET_BYTES:
             return CommitVerificationResult(
                 commit_sha=commit_sha,
                 pr_number=pr.pr_number,
                 verified=False,
                 reason_code=REASON_L06_HMAC_MISMATCH,
-                detail="FAST_TRACK_HMAC_SECRET is not configured; fail-closed.",
+                detail=(
+                    f"FAST_TRACK_HMAC_SECRET must be at least {MIN_HMAC_SECRET_BYTES} bytes "
+                    f"(got {len(self.hmac_secret)}); fail-closed."
+                ),
                 head_sha=pr.head_sha,
                 target_branch=target_branch,
                 receipt_ref=receipt_ref,
@@ -580,7 +572,7 @@ class TrainCommitVerifier:
             )
 
         try:
-            expires_at = parse_iso_utc(receipt.expires_at)
+            expires_at = parse_iso_utc(receipt.expires_at, require_tz=True)
         except ValueError as exc:
             return CommitVerificationResult(
                 commit_sha=commit_sha,
@@ -599,7 +591,7 @@ class TrainCommitVerifier:
         else:
             now_utc = now_utc.astimezone(timezone.utc)
 
-        if now_utc > expires_at:
+        if now_utc >= expires_at:
             return CommitVerificationResult(
                 commit_sha=commit_sha,
                 pr_number=pr.pr_number,

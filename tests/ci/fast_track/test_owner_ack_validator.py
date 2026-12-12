@@ -88,6 +88,21 @@ def _base_ratchet_ctx() -> SessionIdentityRatchetContext:
         committer_session_id=UUID_COMMITTER,
         worker_login="worker-bot",
         retired_session_ids=frozenset({UUID_RETIRED}),
+        trusted_logins_by_owner={
+            "A": frozenset({"owner-a", "oahcom"}),
+            "D": frozenset({"owner-d", "oahcom"}),
+            "I": frozenset({"owner-i", "oahcom"}),
+        },
+        trusted_session_ids_by_owner={
+            "A": frozenset({UUID_OWNER_A}),
+            "D": frozenset({UUID_OWNER_D}),
+            "I": frozenset({UUID_OWNER_I}),
+        },
+        allowed_roles_by_owner={
+            "A": frozenset({"owner", "architect", "owner:a"}),
+            "D": frozenset({"owner", "architect", "owner:d"}),
+            "I": frozenset({"owner", "architect", "owner:i"}),
+        },
     )
 
 

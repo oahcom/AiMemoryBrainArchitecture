@@ -15,8 +15,8 @@ on:
         description: Target release/* branch (release/YYYY-MM-DD)
         required: true
         type: string
-      verdict_path:
-        description: Path to fast_track_ack_verdict.v1 JSON file
+      ack_run_id:
+        description: Workflow run ID of Fast-Track Owner ACK Validator producing fast-track-owner-ack-verdict
         required: true
         type: string
       worker_session_id:
@@ -32,16 +32,306 @@ permissions:
   contents: write
   pull-requests: write
   checks: read
+  actions: read
 
 jobs:
   serial-automerge:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+      - name: Validate protected repo, base_branch and ack_run_id inputs
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          INPUT_REPO: ${{ inputs.repo }}
+          CURRENT_REPO: ${{ github.repository }}
+          INPUT_BASE_BRANCH: ${{ inputs.base_branch }}
+          INPUT_ACK_RUN_ID: ${{ inputs.ack_run_id }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$INPUT_REPO" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]]; then
+            echo "Invalid repo: must match ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$" >&2
+            exit 1
+          fi
+          if [[ "$INPUT_REPO" != "$CURRENT_REPO" ]]; then
+            echo "Repo mismatch: INPUT_REPO must strictly equal current github.repository" >&2
+            exit 1
+          fi
+          if [[ ! "$INPUT_BASE_BRANCH" =~ ^release/[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]; then
+            echo "Invalid base_branch: must match ^release/YYYY-MM-DD$" >&2
+            exit 1
+          fi
+          if [[ ! "$INPUT_ACK_RUN_ID" =~ ^[0-9]+$ ]]; then
+            echo "Invalid ack_run_id: must be a positive integer workflow run ID" >&2
+            exit 1
+          fi
+          python3 - <<'EOF'
+          from datetime import date, datetime, timedelta, timezone
+          import json
+          import os
+          import re
+          import sys
+          import urllib.error
+          from urllib.parse import quote
+          import urllib.request
+
+          repo = os.environ["INPUT_REPO"].strip()
+          base_branch = os.environ["INPUT_BASE_BRANCH"].strip()
+          token = os.environ["GITHUB_TOKEN"]
+          date_part = base_branch.split("/", 1)[1]
+          try:
+              branch_date = date.fromisoformat(date_part)
+          except ValueError:
+              print(f"Invalid base_branch calendar date: {base_branch!r}", file=sys.stderr)
+              sys.exit(1)
+          cst_tz = timezone(timedelta(hours=8))
+          today_cst = datetime.now(timezone.utc).astimezone(cst_tz).date()
+          if branch_date > today_cst:
+              print(
+                  f"Future release branch rejected: {base_branch!r} > today CST ({today_cst.isoformat()})",
+                  file=sys.stderr,
+              )
+              sys.exit(1)
+
+          ref_url = f"https://api.github.com/repos/{repo}/git/ref/heads/{quote(base_branch, safe='/')}"
+          req = urllib.request.Request(
+              ref_url,
+              headers={
+                  "Authorization": f"Bearer {token}",
+                  "Accept": "application/vnd.github+json",
+                  "X-GitHub-Api-Version": "2022-11-28",
+                  "User-Agent": "aimba-fast-track-automerge",
+              },
+          )
+          try:
+              with urllib.request.urlopen(req, timeout=30) as resp:
+                  ref_data = json.loads(resp.read().decode("utf-8"))
+          except (urllib.error.URLError, urllib.error.HTTPError, json.JSONDecodeError) as exc:
+              print(f"Target active release branch not found or unreadable ({base_branch}): {exc}", file=sys.stderr)
+              sys.exit(1)
+          head_sha = str(((ref_data or {}).get("object") or {}).get("sha") or "").strip()
+          if not re.fullmatch(r"[0-9a-fA-F]{40}", head_sha):
+              print(f"Target release branch {base_branch!r} did not resolve to a valid commit SHA", file=sys.stderr)
+              sys.exit(1)
+          EOF
+
+      - name: Checkout protected base branch
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
+        with:
+          ref: ${{ inputs.base_branch }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Verify Owner ACK workflow run metadata
+        id: verify_ack_run
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          INPUT_REPO: ${{ inputs.repo }}
+          INPUT_ACK_RUN_ID: ${{ inputs.ack_run_id }}
+        run: |
+          python3 - <<'EOF'
+          import json
+          import os
+          import sys
+          import urllib.error
+          import urllib.request
+
+          repo = os.environ["INPUT_REPO"].strip()
+          run_id = os.environ["INPUT_ACK_RUN_ID"].strip()
+          token = os.environ["GITHUB_TOKEN"]
+          url = f"https://api.github.com/repos/{repo}/actions/runs/{run_id}"
+          req = urllib.request.Request(
+              url,
+              headers={
+                  "Authorization": f"Bearer {token}",
+                  "Accept": "application/vnd.github+json",
+                  "X-GitHub-Api-Version": "2022-11-28",
+                  "User-Agent": "aimba-fast-track-automerge",
+              },
+          )
+          try:
+              with urllib.request.urlopen(req, timeout=30) as resp:
+                  run = json.loads(resp.read().decode("utf-8"))
+          except (urllib.error.URLError, urllib.error.HTTPError, json.JSONDecodeError) as exc:
+              print(f"Failed to verify ack_run_id {run_id}: {exc}", file=sys.stderr)
+              sys.exit(1)
+
+          expected_path = ".github/workflows/fast-track-owner-ack.yml"
+          allowed_events = {"pull_request", "pull_request_review", "issue_comment"}
+          actual_path = run.get("path")
+          actual_event = run.get("event")
+          actual_status = run.get("status")
+          actual_conclusion = run.get("conclusion")
+          actual_repo = (run.get("repository") or {}).get("full_name")
+          if (
+              actual_path != expected_path
+              or actual_event not in allowed_events
+              or actual_status != "completed"
+              or actual_conclusion != "success"
+              or actual_repo != repo
+          ):
+              print(
+                  f"Untrusted ack_run_id {run_id}: path={actual_path!r}, "
+                  f"event={actual_event!r}, "
+                  f"status={actual_status!r}, conclusion={actual_conclusion!r}, "
+                  f"repository={actual_repo!r}",
+                  file=sys.stderr,
+              )
+              sys.exit(1)
+
+          run_head_sha = str(run.get("head_sha") or "").strip()
+          if "\n" in run_head_sha or "\r" in run_head_sha:
+              print(f"Invalid run head_sha in ack_run_id {run_id}", file=sys.stderr)
+              sys.exit(1)
+          raw_prs = run.get("pull_requests") or []
+          run_pr_numbers = [
+              p.get("number")
+              for p in raw_prs
+              if isinstance(p, dict)
+              and isinstance(p.get("number"), int)
+              and not isinstance(p.get("number"), bool)
+          ]
+          github_output = os.environ["GITHUB_OUTPUT"]
+          with open(github_output, "a", encoding="utf-8") as out_fh:
+              out_fh.write(f"run_event={actual_event}\n")
+              out_fh.write(f"run_head_sha={run_head_sha}\n")
+              out_fh.write(f"run_pr_numbers={json.dumps(run_pr_numbers)}\n")
+          EOF
+
+      - name: Download Owner ACK verdict artifact
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: fast-track-owner-ack-verdict
+          run-id: ${{ inputs.ack_run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: ${{ runner.temp }}/fast-track-verdict
+
+      - name: Verify downloaded verdict artifact integrity
+        env:
+          VERDICT_FILE: ${{ runner.temp }}/fast-track-verdict/fast_track_ack_verdict.v1.json
+          EXPECTED_REPO: ${{ inputs.repo }}
+          EXPECTED_PR_NUMBER: ${{ inputs.pr_number }}
+          EXPECTED_BASE_BRANCH: ${{ inputs.base_branch }}
+        run: |
+          python3 - <<'EOF'
+          import json
+          import os
+          import sys
+
+          path = os.environ["VERDICT_FILE"]
+          if not os.path.isfile(path) or os.path.islink(path):
+              print(f"Missing or invalid verdict artifact file: {path}", file=sys.stderr)
+              sys.exit(1)
+          with open(path, "r", encoding="utf-8") as fh:
+              verdict = json.load(fh)
+          if verdict.get("schema_version") != "fast_track_ack_verdict.v1":
+              print("Unexpected verdict schema_version", file=sys.stderr)
+              sys.exit(1)
+          if verdict.get("repo") != os.environ["EXPECTED_REPO"]:
+              print("Verdict repo mismatch", file=sys.stderr)
+              sys.exit(1)
+          if str(verdict.get("pr_number")) != os.environ["EXPECTED_PR_NUMBER"]:
+              print("Verdict pr_number mismatch", file=sys.stderr)
+              sys.exit(1)
+          if verdict.get("base_branch") != os.environ["EXPECTED_BASE_BRANCH"]:
+              print("Verdict base_branch mismatch", file=sys.stderr)
+              sys.exit(1)
+          EOF
+
+      - name: Verify verdict strong binding to Owner ACK run
+        env:
+          RUN_EVENT: ${{ steps.verify_ack_run.outputs.run_event }}
+          RUN_HEAD_SHA: ${{ steps.verify_ack_run.outputs.run_head_sha }}
+          RUN_PR_NUMBERS: ${{ steps.verify_ack_run.outputs.run_pr_numbers }}
+          INPUT_PR_NUMBER: ${{ inputs.pr_number }}
+          INPUT_ACK_RUN_ID: ${{ inputs.ack_run_id }}
+          VERDICT_PATH: ${{ runner.temp }}/fast-track-verdict/fast_track_ack_verdict.v1.json
+        run: |
+          python3 - <<'EOF'
+          import json
+          import os
+          import re
+          import sys
+
+          hex40_re = re.compile(r"^[0-9a-fA-F]{40}$")
+          verdict_path = os.environ["VERDICT_PATH"]
+          if not os.path.isfile(verdict_path) or os.path.islink(verdict_path):
+              print(f"Missing or invalid verdict file: {verdict_path}", file=sys.stderr)
+              sys.exit(1)
+          with open(verdict_path, "r", encoding="utf-8") as fh:
+              verdict = json.load(fh)
+
+          expected_ack_run_id = os.environ["INPUT_ACK_RUN_ID"].strip()
+          raw_verdict_ack_run_id = verdict.get("ack_run_id")
+          verdict_ack_run_id = (
+              str(raw_verdict_ack_run_id).strip()
+              if raw_verdict_ack_run_id is not None and not isinstance(raw_verdict_ack_run_id, bool)
+              else ""
+          )
+          if not verdict_ack_run_id or verdict_ack_run_id != expected_ack_run_id:
+              print(
+                  f"Verdict ack_run_id={raw_verdict_ack_run_id!r} != INPUT_ACK_RUN_ID={expected_ack_run_id!r}",
+                  file=sys.stderr,
+              )
+              sys.exit(1)
+
+          raw_verdict_pr = verdict.get("pr_number")
+          if isinstance(raw_verdict_pr, bool) or not isinstance(raw_verdict_pr, int):
+              print(f"Invalid verdict pr_number: {raw_verdict_pr!r}", file=sys.stderr)
+              sys.exit(1)
+          try:
+              expected_pr = int(os.environ["INPUT_PR_NUMBER"])
+          except ValueError:
+              print("Invalid INPUT_PR_NUMBER", file=sys.stderr)
+              sys.exit(1)
+          if int(verdict["pr_number"]) != expected_pr:
+              print(
+                  f"Verdict pr_number={verdict['pr_number']} != INPUT_PR_NUMBER={expected_pr}",
+                  file=sys.stderr,
+              )
+              sys.exit(1)
+
+          run_event = os.environ["RUN_EVENT"].strip()
+          if run_event not in {"pull_request", "pull_request_review", "issue_comment"}:
+              print(f"Unexpected RUN_EVENT={run_event!r}", file=sys.stderr)
+              sys.exit(1)
+
+          if run_event in {"pull_request", "pull_request_review"}:
+              run_head_sha = os.environ["RUN_HEAD_SHA"].strip()
+              verdict_head_sha = verdict.get("head_sha")
+              if not hex40_re.match(run_head_sha):
+                  print(f"Invalid RUN_HEAD_SHA={run_head_sha!r}", file=sys.stderr)
+                  sys.exit(1)
+              if not isinstance(verdict_head_sha, str) or not hex40_re.match(verdict_head_sha):
+                  print(f"Invalid verdict head_sha={verdict_head_sha!r}", file=sys.stderr)
+                  sys.exit(1)
+              if verdict["head_sha"].lower() != run_head_sha.lower():
+                  print(
+                      f"Cross-PR/stale artifact rejected: verdict head_sha={verdict_head_sha!r} "
+                      f"!= RUN_HEAD_SHA={run_head_sha!r}",
+                      file=sys.stderr,
+                  )
+                  sys.exit(1)
+              try:
+                  run_pr_numbers = json.loads(os.environ.get("RUN_PR_NUMBERS") or "[]")
+              except json.JSONDecodeError:
+                  print("Invalid RUN_PR_NUMBERS payload", file=sys.stderr)
+                  sys.exit(1)
+              if not isinstance(run_pr_numbers, list):
+                  print("RUN_PR_NUMBERS must be a JSON list", file=sys.stderr)
+                  sys.exit(1)
+              valid_run_pr_numbers = [
+                  p for p in run_pr_numbers
+                  if isinstance(p, int) and not isinstance(p, bool) and p > 0
+              ]
+              if not valid_run_pr_numbers or expected_pr not in valid_run_pr_numbers:
+                  print(
+                      f"Cross-PR/unbound artifact rejected: PR #{expected_pr} not in non-empty run_pr_numbers={run_pr_numbers!r}",
+                      file=sys.stderr,
+                  )
+                  sys.exit(1)
+          EOF
 
       - name: Set up Python 3.11
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.11"
 
@@ -64,10 +354,26 @@ jobs:
           PYTHONPATH: .
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           FAST_TRACK_HMAC_SECRET: ${{ secrets.FAST_TRACK_HMAC_SECRET }}
+          INPUT_REPO: ${{ inputs.repo }}
+          INPUT_PR_NUMBER: ${{ inputs.pr_number }}
+          INPUT_WORKER_SESSION_ID: ${{ inputs.worker_session_id }}
+          AUTOMERGE_ACTOR_ID: ${{ vars.FAST_TRACK_AUTOMERGE_ACTOR_ID || '41898282' }}
+          VERDICT_FILE: ${{ runner.temp }}/fast-track-verdict/fast_track_ack_verdict.v1.json
+          COMPENSATION_MANIFEST_PATH: fast-track-compensation-manifest.json
         run: |
           python3 -m scripts.ci.fast_track.serial_automerge_engine \
-            --repo "${{ inputs.repo }}" \
-            --pr-number "${{ inputs.pr_number }}" \
-            --verdict-path "${{ inputs.verdict_path }}" \
-            --worker-session-id "${{ inputs.worker_session_id }}" \
-            --automerge-actor-id "${{ vars.FAST_TRACK_AUTOMERGE_ACTOR_ID || '41898282' }}"
+            --repo "$INPUT_REPO" \
+            --pr-number "$INPUT_PR_NUMBER" \
+            --verdict-path "$VERDICT_FILE" \
+            --worker-session-id "$INPUT_WORKER_SESSION_ID" \
+            --automerge-actor-id "$AUTOMERGE_ACTOR_ID" \
+            --compensation-manifest-path "$COMPENSATION_MANIFEST_PATH"
+
+      - name: Upload compensation manifest on receipt persistence failure
+        if: always()
+        uses: actions/upload-artifact@65c4c4a1ddee5b72f698fdd19549f0f0fb45cf08 # v4
+        with:
+          name: fast-track-compensation-manifest
+          path: fast-track-compensation-manifest.json
+          if-no-files-found: ignore
+          retention-days: 30

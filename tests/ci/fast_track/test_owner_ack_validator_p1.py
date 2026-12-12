@@ -33,6 +33,8 @@ from tests.ci.fast_track.test_owner_ack_validator import (
 
 HEAD_SHA = "a" * 40
 ALT_SHA = "b" * 40
+BASE_SHA = "c" * 40
+BASE_BRANCH = "release/2026-12-12"
 REPO = "oahcom/AiMemoryBrainArchitecture"
 PR_NUMBER = 3857
 HEAD_TS = "2026-12-10T10:00:00Z"
@@ -81,6 +83,7 @@ def _pr_payload(changed_files: int) -> str:
             "number": PR_NUMBER,
             "changed_files": changed_files,
             "user": {"login": "oahcom"},
+            "base": {"sha": BASE_SHA, "ref": BASE_BRANCH},
             "head": {"sha": HEAD_SHA},
             "labels": [{"name": "fast-track"}],
         }
@@ -107,6 +110,12 @@ class TestOwnerAckValidatorP1Fixes(unittest.TestCase):
         )
         routes = [
             ("/commits/", _commit_payload(), ""),
+            ("/git/trees/", json.dumps({"truncated": False, "tree": [{"path": f"docs/en/00-governance/f{i}.md", "mode": "100644"} for i in range(100)] + [{"path": "docs/en/00-governance/owner.md", "mode": "100644"}]}), ""),
+            (
+                "contents/scripts/ci/config/release-owners.json",
+                json.dumps({"owners": {"A": {"trusted_logins": ["oahcom"]}, "I": {"trusted_logins": ["oahcom"]}}}),
+                "",
+            ),
             (
                 "contents/.governance/session-ratchet.yaml",
                 f"worker_session_id: {UUID_WORKER}\n",
@@ -187,13 +196,21 @@ class TestOwnerAckValidatorP1Fixes(unittest.TestCase):
             "allowed_roles_by_owner:\n"
             "  I: [owner:I, architect]\n"
         )
+        def _gov_side_effect(url: str, token: str, accept: str = "") -> str:
+            if "release-owners.json" in url:
+                return json.dumps({"owners": {"I": {"trusted_logins": ["oahcom"]}}})
+            return governed
+
         with mock.patch(
             "scripts.ci.fast_track.owner_ack_validator._github_api_get_text",
-            return_value=governed,
-        ):
+            side_effect=_gov_side_effect,
+        ) as mocked_get:
             ctx = _load_ratchet_context_from_github(
-                REPO, "token", head_sha=HEAD_SHA, changed_files=[]
+                REPO, "token", base_sha=BASE_SHA, head_sha=HEAD_SHA, changed_files=[]
             )
+        called_url = mocked_get.call_args[0][0]
+        self.assertIn(f"ref={BASE_SHA}", called_url)
+        self.assertNotIn(f"ref={HEAD_SHA}", called_url)
         self.assertEqual(ctx["worker_session_id"], UUID_WORKER)
         self.assertEqual(ctx["author_session_id"], UUID_AUTHOR)
         self.assertEqual(ctx["committer_session_id"], UUID_COMMITTER)
@@ -212,22 +229,48 @@ class TestOwnerAckValidatorP1Fixes(unittest.TestCase):
         with mock.patch(
             "scripts.ci.fast_track.owner_ack_validator._github_api_get_text",
             side_effect=[
+                json.dumps({"owners": {"I": {"trusted_logins": ["oahcom"]}}}),
                 urllib.error.HTTPError("u", 404, "Not Found", None, None),
                 evidence,
             ],
-        ):
+        ) as mocked_get:
             ctx = _load_ratchet_context_from_github(
                 REPO,
                 "token",
+                base_sha=BASE_SHA,
                 head_sha=HEAD_SHA,
                 changed_files=[
                     {"filename": "14-ai-development/work-items/AID-2027-501/session-evidence.md"}
                 ],
             )
+        self.assertEqual(mocked_get.call_count, 3)
+        for call in mocked_get.call_args_list:
+            self.assertIn(f"ref={BASE_SHA}", call[0][0])
+            self.assertNotIn(f"ref={HEAD_SHA}", call[0][0])
         self.assertEqual(ctx["worker_session_id"], UUID_WORKER)
         self.assertEqual(ctx["author_session_id"], UUID_AUTHOR)
         self.assertIsNone(ctx["committer_session_id"])
         self.assertEqual(ctx["allowed_roles_by_owner"], {})
+
+    def test_r2_p1_1_missing_ratchet_and_base_evidence_fails_closed(self) -> None:
+        with mock.patch(
+            "scripts.ci.fast_track.owner_ack_validator._github_api_get_text",
+            side_effect=urllib.error.HTTPError("u", 404, "Not Found", None, None),
+        ) as mocked_get:
+            with self.assertRaises(GitHubContextError) as exc_ctx:
+                _load_ratchet_context_from_github(
+                    REPO,
+                    "token",
+                    base_sha=BASE_SHA,
+                    head_sha=HEAD_SHA,
+                    changed_files=[
+                        {"filename": "14-ai-development/work-items/AID-2027-501/session-evidence.md"}
+                    ],
+                )
+        self.assertIn("missing_governed_session_ratchet_on_base", str(exc_ctx.exception))
+        for call in mocked_get.call_args_list:
+            self.assertIn(f"ref={BASE_SHA}", call[0][0])
+            self.assertNotIn(f"ref={HEAD_SHA}", call[0][0])
 
     def test_p1_3_cli_passes_allowed_roles_by_owner(self) -> None:
         ack_body = _make_ack_comment_body(
@@ -239,11 +282,12 @@ class TestOwnerAckValidatorP1Fixes(unittest.TestCase):
         payload = {
             "repo": REPO,
             "pr_number": PR_NUMBER,
+            "base_branch": BASE_BRANCH,
             "head_sha": HEAD_SHA,
             "head_commit_timestamp": HEAD_TS,
             "pr_author": "oahcom",
             "pr_labels": ["fast-track"],
-            "changed_files": [{"filename": "14-ai-development/prompts/x.md"}],
+            "changed_files": [{"filename": "00-governance/prompts/x.md"}],
             "reviews": [],
             "comments": [
                 {
@@ -255,6 +299,8 @@ class TestOwnerAckValidatorP1Fixes(unittest.TestCase):
             ],
             "ratchet_context": {
                 "worker_session_id": UUID_WORKER,
+                "trusted_logins_by_owner": {"I": ["oahcom"]},
+                "trusted_session_ids_by_owner": {"I": [UUID_OWNER_I]},
                 "allowed_roles_by_owner": {"I": ["chief-steward"]},
             },
         }
@@ -271,6 +317,7 @@ class TestOwnerAckValidatorP1Fixes(unittest.TestCase):
                 verdict = json.load(fh)
         self.assertTrue(verdict["eligible"], msg=verdict["failures"])
         self.assertEqual(verdict["approved_owners"], ["owner:I"])
+        self.assertEqual(verdict["base_branch"], BASE_BRANCH)
 
     def test_p1_4_malformed_owner_ack_payload_diagnostics(self) -> None:
         cases = {
@@ -374,6 +421,529 @@ class TestOwnerAckValidatorP1Fixes(unittest.TestCase):
         )
         self.assertTrue(within_skew["eligible"], msg=within_skew["failures"])
 
+    def test_p0_1_ratchet_rejects_missing_or_invalid_base_sha(self) -> None:
+        with self.assertRaises(GitHubContextError):
+            _load_ratchet_context_from_github(
+                REPO, "token", base_sha="", head_sha=HEAD_SHA, changed_files=[]
+            )
+        with self.assertRaises(GitHubContextError):
+            _load_ratchet_context_from_github(
+                REPO, "token", base_sha="not-a-sha", head_sha=HEAD_SHA, changed_files=[]
+            )
+
+    def test_p0_2_commented_and_pending_reviews_do_not_clear_veto_or_approval(self) -> None:
+        ack_body = _make_ack_comment_body(
+            owner="A",
+            owner_login="owner-a",
+            owner_session_id=UUID_OWNER_A,
+        )
+        verdict_veto_kept = validate_owner_acks(
+            repo=REPO,
+            pr_number=PR_NUMBER,
+            base_branch=BASE_BRANCH,
+            head_sha=HEAD_SHA,
+            head_commit_timestamp=HEAD_TS,
+            pr_author="pr-author",
+            required_owners=["A"],
+            reviews=[
+                {
+                    "author_login": "owner-a",
+                    "state": "APPROVED",
+                    "commit_id": HEAD_SHA,
+                    "submitted_at": ACK_TS,
+                    "body": ack_body,
+                },
+                {
+                    "author_login": "sec-reviewer",
+                    "state": "CHANGES_REQUESTED",
+                    "commit_id": HEAD_SHA,
+                    "submitted_at": "2026-12-10T11:10:00Z",
+                    "body": "Fix issue",
+                },
+                {
+                    "author_login": "sec-reviewer",
+                    "state": "COMMENTED",
+                    "commit_id": HEAD_SHA,
+                    "submitted_at": "2026-12-10T11:20:00Z",
+                    "body": "Just a note",
+                },
+                {
+                    "author_login": "sec-reviewer",
+                    "state": "PENDING",
+                    "commit_id": HEAD_SHA,
+                    "submitted_at": "2026-12-10T11:30:00Z",
+                    "body": "Draft",
+                },
+            ],
+            comments=[],
+            ratchet_context=_base_ratchet_ctx(),
+            now=EVAL_NOW,
+        )
+        self.assertFalse(verdict_veto_kept["eligible"])
+        self.assertEqual(verdict_veto_kept["vetoed_by_changes_requested"], ["sec-reviewer"])
+
+        verdict_approval_kept = validate_owner_acks(
+            repo=REPO,
+            pr_number=PR_NUMBER,
+            base_branch=BASE_BRANCH,
+            head_sha=HEAD_SHA,
+            head_commit_timestamp=HEAD_TS,
+            pr_author="pr-author",
+            required_owners=["A"],
+            reviews=[
+                {
+                    "author_login": "owner-a",
+                    "state": "APPROVED",
+                    "commit_id": HEAD_SHA,
+                    "submitted_at": ACK_TS,
+                    "body": ack_body,
+                },
+                {
+                    "author_login": "owner-a",
+                    "state": "COMMENTED",
+                    "commit_id": HEAD_SHA,
+                    "submitted_at": "2026-12-10T11:25:00Z",
+                    "body": "Follow-up remark",
+                },
+            ],
+            comments=[],
+            ratchet_context=_base_ratchet_ctx(),
+            now=EVAL_NOW,
+        )
+        self.assertTrue(verdict_approval_kept["eligible"], msg=verdict_approval_kept["failures"])
+        self.assertEqual(verdict_approval_kept["base_branch"], BASE_BRANCH)
+
+    def test_p1_6_graphql_is_minimized_and_unknown_status_fail_closed(self) -> None:
+        ack_body = _make_ack_comment_body(
+            owner="A",
+            owner_login="oahcom",
+            owner_session_id=UUID_OWNER_A,
+        )
+        # GraphQL camelCase isMinimized=True must be ignored.
+        verdict_min = validate_owner_acks(
+            repo=REPO,
+            pr_number=PR_NUMBER,
+            base_branch=BASE_BRANCH,
+            head_sha=HEAD_SHA,
+            head_commit_timestamp=HEAD_TS,
+            pr_author="oahcom",
+            required_owners=["A"],
+            reviews=[],
+            comments=[{"author_login": "oahcom", "created_at": ACK_TS, "isMinimized": True, "body": ack_body}],
+            ratchet_context=_base_ratchet_ctx(),
+            now=EVAL_NOW,
+        )
+        self.assertFalse(verdict_min["eligible"])
+
+        # Missing both is_minimized and isMinimized must fail closed.
+        verdict_unknown = validate_owner_acks(
+            repo=REPO,
+            pr_number=PR_NUMBER,
+            base_branch=BASE_BRANCH,
+            head_sha=HEAD_SHA,
+            head_commit_timestamp=HEAD_TS,
+            pr_author="oahcom",
+            required_owners=["A"],
+            reviews=[],
+            comments=[{"author_login": "oahcom", "created_at": ACK_TS, "body": ack_body}],
+            ratchet_context=_base_ratchet_ctx(),
+            now=EVAL_NOW,
+        )
+        self.assertFalse(verdict_unknown["eligible"])
+        self.assertIn("comment_minimized_status_unknown:oahcom", verdict_unknown["failures"])
+
+        # GraphQL enrichment in _load_context_from_github populates isMinimized.
+        routes = [
+            ("/commits/", _commit_payload(), ""),
+            ("/git/trees/", json.dumps({"truncated": False, "tree": [{"path": "00-governance/a.md", "mode": "100644"}]}), ""),
+            (
+                "contents/scripts/ci/config/release-owners.json",
+                json.dumps({"owners": {"A": {"trusted_logins": ["oahcom"]}, "I": {"trusted_logins": ["oahcom"]}}}),
+                "",
+            ),
+            ("contents/.governance/session-ratchet.yaml", f"worker_session_id: {UUID_WORKER}\n", ""),
+            (f"/pulls/{PR_NUMBER}/files?per_page=100", json.dumps([{"filename": "00-governance/a.md"}]), ""),
+            (f"/pulls/{PR_NUMBER}/reviews?per_page=100", "[]", ""),
+            (
+                f"/issues/{PR_NUMBER}/comments?per_page=100",
+                json.dumps([{"node_id": "IC_1", "user": {"login": "oahcom"}, "created_at": ACK_TS, "body": ack_body}]),
+                "",
+            ),
+            (
+                "/graphql",
+                json.dumps({"data": {"nodes": [{"id": "IC_1", "isMinimized": True}]}}),
+                "",
+            ),
+            (f"/pulls/{PR_NUMBER}", _pr_payload(1), ""),
+        ]
+        with mock.patch(
+            "scripts.ci.fast_track.owner_ack_validator.urllib.request.urlopen",
+            side_effect=_fake_urlopen(routes),
+        ):
+            ctx = _load_context_from_github(REPO, PR_NUMBER, "token")
+        self.assertEqual(ctx["base_branch"], BASE_BRANCH)
+        self.assertTrue(ctx["comments"][0]["is_minimized"])
+        self.assertNotIn("isMinimized", ctx["comments"][0])
+
+    def test_r2_p1_6_graphql_enrichment_fail_closed_paths(self) -> None:
+        ack_body = _make_ack_comment_body(
+            owner="A",
+            owner_login="oahcom",
+            owner_session_id=UUID_OWNER_A,
+        )
+        base_routes = [
+            ("/commits/", _commit_payload(), ""),
+            ("contents/.governance/session-ratchet.yaml", f"worker_session_id: {UUID_WORKER}\n", ""),
+            (f"/pulls/{PR_NUMBER}/files?per_page=100", json.dumps([{"filename": "00-governance/a.md"}]), ""),
+            (f"/pulls/{PR_NUMBER}/reviews?per_page=100", "[]", ""),
+            (f"/pulls/{PR_NUMBER}", _pr_payload(1), ""),
+        ]
+        # 1. GraphQL non-empty errors fails closed.
+        routes_err = [
+            *base_routes[:-1],
+            (
+                f"/issues/{PR_NUMBER}/comments?per_page=100",
+                json.dumps([{"node_id": "IC_1", "user": {"login": "oahcom"}, "created_at": ACK_TS, "body": ack_body}]),
+                "",
+            ),
+            ("/graphql", json.dumps({"data": {"nodes": []}, "errors": [{"message": "forbidden"}]}), ""),
+            base_routes[-1],
+        ]
+        with mock.patch(
+            "scripts.ci.fast_track.owner_ack_validator.urllib.request.urlopen",
+            side_effect=_fake_urlopen(routes_err),
+        ):
+            with self.assertRaises(GitHubContextError) as exc_err:
+                _load_context_from_github(REPO, PR_NUMBER, "token")
+        self.assertIn("graphql_comment_minimized_lookup_failed", str(exc_err.exception))
+
+        # 2. GraphQL missing node (null entry) fails closed.
+        routes_missing_node = [
+            *base_routes[:-1],
+            (
+                f"/issues/{PR_NUMBER}/comments?per_page=100",
+                json.dumps([{"node_id": "IC_1", "user": {"login": "oahcom"}, "created_at": ACK_TS, "body": ack_body}]),
+                "",
+            ),
+            ("/graphql", json.dumps({"data": {"nodes": [None]}}), ""),
+            base_routes[-1],
+        ]
+        with mock.patch(
+            "scripts.ci.fast_track.owner_ack_validator.urllib.request.urlopen",
+            side_effect=_fake_urlopen(routes_missing_node),
+        ):
+            with self.assertRaises(GitHubContextError) as exc_node:
+                _load_context_from_github(REPO, PR_NUMBER, "token")
+        self.assertIn("graphql_comment_minimized_missing_node:IC_1", str(exc_node.exception))
+
+        # 3. Comment missing node_id fails closed.
+        routes_no_id = [
+            *base_routes[:-1],
+            (
+                f"/issues/{PR_NUMBER}/comments?per_page=100",
+                json.dumps([{"user": {"login": "oahcom"}, "created_at": ACK_TS, "body": ack_body}]),
+                "",
+            ),
+            base_routes[-1],
+        ]
+        with mock.patch(
+            "scripts.ci.fast_track.owner_ack_validator.urllib.request.urlopen",
+            side_effect=_fake_urlopen(routes_no_id),
+        ):
+            with self.assertRaises(GitHubContextError) as exc_no_id:
+                _load_context_from_github(REPO, PR_NUMBER, "token")
+        self.assertIn("node_id", str(exc_no_id.exception))
+
+    def test_r2_p1_3_context_error_uses_resolved_pr_num_and_path_failure_clears_fast_track_eligible(self) -> None:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            event_path = os.path.join(tmpdir, "event.json")
+            with open(event_path, "w", encoding="utf-8") as fh:
+                json.dump({"pull_request": {"number": PR_NUMBER}}, fh)
+            out_err = os.path.join(tmpdir, "ctx_err.json")
+            with mock.patch.dict(
+                os.environ,
+                {"GITHUB_TOKEN": "tok", "GITHUB_REPOSITORY": REPO, "GITHUB_EVENT_PATH": event_path},
+                clear=False,
+            ), mock.patch(
+                "scripts.ci.fast_track.owner_ack_validator._load_context_from_github",
+                side_effect=GitHubContextError("boom"),
+            ):
+                rc = cli_main(["--strict", "--output-json", out_err])
+            self.assertEqual(rc, 1)
+            with open(out_err, "r", encoding="utf-8") as fh:
+                v_err = json.load(fh)
+            self.assertEqual(v_err["pr_number"], PR_NUMBER)
+
+            # Unmapped path must set both eligible=False and fast_track_eligible=False.
+            in_path = os.path.join(tmpdir, "unmapped.json")
+            out_path = os.path.join(tmpdir, "unmapped_out.json")
+            payload = {
+                "repo": REPO,
+                "pr_number": PR_NUMBER,
+                "base_branch": BASE_BRANCH,
+                "head_sha": HEAD_SHA,
+                "head_commit_timestamp": HEAD_TS,
+                "pr_author": "oahcom",
+                "pr_labels": ["fast-track"],
+                "changed_files": [{"filename": "README.md"}],
+                "reviews": [],
+                "comments": [],
+                "ratchet_context": {"worker_session_id": UUID_WORKER},
+            }
+            with open(in_path, "w", encoding="utf-8") as fh:
+                json.dump(payload, fh)
+            rc_path = cli_main(["--input-json", in_path, "--output-json", out_path, "--strict"])
+            self.assertEqual(rc_path, 1)
+            with open(out_path, "r", encoding="utf-8") as fh:
+                v_path = json.load(fh)
+            self.assertFalse(v_path["eligible"])
+            self.assertFalse(v_path["fast_track_eligible"])
+
+    def test_r3_p1_1_and_p2_3_base_sha_bound_and_timeout_or_context_error_always_exit_1(self) -> None:
+        ack_body = _make_ack_comment_body(
+            owner="A",
+            owner_login="oahcom",
+            owner_session_id=UUID_OWNER_A,
+        )
+        verdict = validate_owner_acks(
+            repo=REPO,
+            pr_number=PR_NUMBER,
+            base_branch=BASE_BRANCH,
+            base_sha=BASE_SHA,
+            head_sha=HEAD_SHA,
+            head_commit_timestamp=HEAD_TS,
+            pr_author="oahcom",
+            required_owners=["A"],
+            reviews=[],
+            comments=[{"author_login": "oahcom", "created_at": ACK_TS, "is_minimized": False, "body": ack_body}],
+            ratchet_context=_base_ratchet_ctx(),
+            now=EVAL_NOW,
+        )
+        self.assertEqual(verdict["base_sha"], BASE_SHA)
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            # GitHubContextError exits 1 even WITHOUT --strict.
+            out_ctx = os.path.join(tmpdir, "ctx_no_strict.json")
+            with mock.patch.dict(os.environ, {"GITHUB_TOKEN": "tok"}, clear=False), mock.patch(
+                "scripts.ci.fast_track.owner_ack_validator._load_context_from_github",
+                side_effect=GitHubContextError("missing_governed_session_ratchet_on_base"),
+            ):
+                rc_ctx = cli_main(["--repo", REPO, "--pr-number", str(PR_NUMBER), "--output-json", out_ctx])
+            self.assertEqual(rc_ctx, 1)
+
+            # TimeoutError exits 1 and writes fallback verdict JSON.
+            out_to = os.path.join(tmpdir, "timeout.json")
+            with mock.patch.dict(os.environ, {"GITHUB_TOKEN": "tok"}, clear=False), mock.patch(
+                "scripts.ci.fast_track.owner_ack_validator._load_context_from_github",
+                side_effect=TimeoutError("read timed out"),
+            ):
+                rc_to = cli_main(["--repo", REPO, "--pr-number", str(PR_NUMBER), "--output-json", out_to])
+            self.assertEqual(rc_to, 1)
+            with open(out_to, "r", encoding="utf-8") as fh:
+                v_to = json.load(fh)
+            self.assertEqual(v_to["fast_track_status"], STATUS_FALLBACK)
+            self.assertTrue(any("github_transport_error:TimeoutError" in f for f in v_to["failures"]))
+
+    def test_p1_9_cli_strict_missing_args_and_http_url_errors_fail_closed(self) -> None:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            out_json = os.path.join(tmpdir, "verdict.json")
+            with mock.patch.dict(os.environ, {"GITHUB_TOKEN": "", "GITHUB_REPOSITORY": ""}, clear=False):
+                rc = cli_main(["--strict", "--output-json", out_json])
+            self.assertEqual(rc, 1)
+            with open(out_json, "r", encoding="utf-8") as fh:
+                verdict = json.load(fh)
+            self.assertFalse(verdict["eligible"])
+            self.assertIn("missing_github_context_or_input_json", verdict["failures"])
+
+            # HTTPError emits fail-closed fallback verdict and exits non-zero.
+            out_http = os.path.join(tmpdir, "http_verdict.json")
+            with mock.patch.dict(os.environ, {"GITHUB_TOKEN": "tok"}, clear=False), mock.patch(
+                "scripts.ci.fast_track.owner_ack_validator._load_context_from_github",
+                side_effect=urllib.error.HTTPError("https://api.github.com", 502, "Bad Gateway", None, None),
+            ):
+                rc_http = cli_main(["--repo", REPO, "--pr-number", str(PR_NUMBER), "--output-json", out_http])
+            self.assertEqual(rc_http, 1)
+            with open(out_http, "r", encoding="utf-8") as fh:
+                v_http = json.load(fh)
+            self.assertEqual(v_http["fast_track_status"], STATUS_FALLBACK)
+            self.assertIn("github_http_error:HTTP_502", v_http["failures"])
+
+            # URLError emits fail-closed fallback verdict and exits non-zero.
+            out_url = os.path.join(tmpdir, "url_verdict.json")
+            with mock.patch.dict(os.environ, {"GITHUB_TOKEN": "tok"}, clear=False), mock.patch(
+                "scripts.ci.fast_track.owner_ack_validator._load_context_from_github",
+                side_effect=urllib.error.URLError("connection refused"),
+            ):
+                rc_url = cli_main(["--repo", REPO, "--pr-number", str(PR_NUMBER), "--output-json", out_url])
+            self.assertEqual(rc_url, 1)
+            with open(out_url, "r", encoding="utf-8") as fh:
+                v_url = json.load(fh)
+            self.assertEqual(v_url["fast_track_status"], STATUS_FALLBACK)
+            self.assertIn("github_url_error:connection refused", v_url["failures"])
+
+
+    def test_p1_10_dismissed_after_approved_revokes_owner_approval(self) -> None:
+        ack_body = _make_ack_comment_body(
+            owner="A",
+            owner_session_id=UUID_OWNER_A,
+            owner_login="owner-a",
+        )
+        verdict = validate_owner_acks(
+            repo=REPO,
+            pr_number=PR_NUMBER,
+            base_branch=BASE_BRANCH,
+            base_sha=BASE_SHA,
+            head_sha=HEAD_SHA,
+            head_commit_timestamp=HEAD_TS,
+            pr_author="oahcom",
+            required_owners=["A"],
+            reviews=[
+                {
+                    "author_login": "owner-a",
+                    "state": "APPROVED",
+                    "commit_id": HEAD_SHA,
+                    "submitted_at": "2026-12-10T11:00:00Z",
+                    "body": ack_body,
+                },
+                {
+                    "author_login": "owner-a",
+                    "state": "DISMISSED",
+                    "commit_id": HEAD_SHA,
+                    "submitted_at": "2026-12-10T11:10:00Z",
+                    "body": "Dismissed stale approval",
+                },
+            ],
+            comments=[],
+            ratchet_context=_base_ratchet_ctx(),
+            now=EVAL_NOW,
+        )
+        self.assertFalse(verdict["eligible"])
+        self.assertEqual(verdict["fast_track_status"], STATUS_FALLBACK)
+        self.assertNotIn("owner:A", verdict["approved_owners"])
+        self.assertIn("owner:A", verdict["missing_owners"])
+
+    def test_p1_11_dismissed_after_changes_requested_clears_veto_without_approving(self) -> None:
+        # Case 1: Single reviewer CHANGES_REQUESTED -> DISMISSED clears veto, does not approve.
+        verdict_no_approval = validate_owner_acks(
+            repo=REPO,
+            pr_number=PR_NUMBER,
+            base_branch=BASE_BRANCH,
+            base_sha=BASE_SHA,
+            head_sha=HEAD_SHA,
+            head_commit_timestamp=HEAD_TS,
+            pr_author="oahcom",
+            required_owners=["A"],
+            reviews=[
+                {
+                    "author_login": "owner-a",
+                    "state": "CHANGES_REQUESTED",
+                    "commit_id": HEAD_SHA,
+                    "submitted_at": "2026-12-10T10:30:00Z",
+                    "body": "Needs fixes",
+                },
+                {
+                    "author_login": "owner-a",
+                    "state": "DISMISSED",
+                    "commit_id": HEAD_SHA,
+                    "submitted_at": "2026-12-10T10:40:00Z",
+                    "body": "Dismissed",
+                },
+            ],
+            comments=[],
+            ratchet_context=_base_ratchet_ctx(),
+            now=EVAL_NOW,
+        )
+        self.assertFalse(verdict_no_approval["eligible"])
+        self.assertEqual(verdict_no_approval["fast_track_status"], STATUS_FALLBACK)
+        self.assertFalse(
+            any(f.startswith("unresolved_changes_requested_veto:") for f in verdict_no_approval["failures"])
+        )
+        self.assertIn("owner:A", verdict_no_approval["missing_owners"])
+
+        # Case 2: Another reviewer's dismissed CHANGES_REQUESTED no longer vetoes valid approval.
+        ack_body = _make_ack_comment_body(
+            owner="A",
+            owner_session_id=UUID_OWNER_A,
+            owner_login="owner-a",
+        )
+        verdict_unblocked = validate_owner_acks(
+            repo=REPO,
+            pr_number=PR_NUMBER,
+            base_branch=BASE_BRANCH,
+            base_sha=BASE_SHA,
+            head_sha=HEAD_SHA,
+            head_commit_timestamp=HEAD_TS,
+            pr_author="oahcom",
+            required_owners=["A"],
+            reviews=[
+                {
+                    "author_login": "veto-reviewer",
+                    "state": "CHANGES_REQUESTED",
+                    "commit_id": HEAD_SHA,
+                    "submitted_at": "2026-12-10T10:30:00Z",
+                    "body": "Blocking issue",
+                },
+                {
+                    "author_login": "veto-reviewer",
+                    "state": "DISMISSED",
+                    "commit_id": HEAD_SHA,
+                    "submitted_at": "2026-12-10T10:40:00Z",
+                    "body": "Veto dismissed",
+                },
+                {
+                    "author_login": "owner-a",
+                    "state": "APPROVED",
+                    "commit_id": HEAD_SHA,
+                    "submitted_at": "2026-12-10T11:00:00Z",
+                    "body": ack_body,
+                },
+            ],
+            comments=[],
+            ratchet_context=_base_ratchet_ctx(),
+            now=EVAL_NOW,
+        )
+        self.assertTrue(verdict_unblocked["eligible"])
+        self.assertEqual(verdict_unblocked["fast_track_status"], STATUS_ELIGIBLE)
+        self.assertEqual(verdict_unblocked["approved_owners"], ["owner:A"])
+
+    def test_p1_12_commented_after_approved_preserves_owner_approval(self) -> None:
+        ack_body = _make_ack_comment_body(
+            owner="A",
+            owner_session_id=UUID_OWNER_A,
+            owner_login="owner-a",
+        )
+        verdict = validate_owner_acks(
+            repo=REPO,
+            pr_number=PR_NUMBER,
+            base_branch=BASE_BRANCH,
+            base_sha=BASE_SHA,
+            head_sha=HEAD_SHA,
+            head_commit_timestamp=HEAD_TS,
+            pr_author="oahcom",
+            required_owners=["A"],
+            reviews=[
+                {
+                    "author_login": "owner-a",
+                    "state": "APPROVED",
+                    "commit_id": HEAD_SHA,
+                    "submitted_at": "2026-12-10T11:00:00Z",
+                    "body": ack_body,
+                },
+                {
+                    "author_login": "owner-a",
+                    "state": "COMMENTED",
+                    "commit_id": HEAD_SHA,
+                    "submitted_at": "2026-12-10T11:15:00Z",
+                    "body": "Follow-up non-blocking note",
+                },
+            ],
+            comments=[],
+            ratchet_context=_base_ratchet_ctx(),
+            now=EVAL_NOW,
+        )
+        self.assertTrue(verdict["eligible"])
+        self.assertEqual(verdict["fast_track_status"], STATUS_ELIGIBLE)
+        self.assertEqual(verdict["approved_owners"], ["owner:A"])
 
 if __name__ == "__main__":
     unittest.main()

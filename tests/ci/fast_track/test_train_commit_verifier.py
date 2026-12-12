@@ -6,6 +6,7 @@ import subprocess
 import tempfile
 from typing import Any
 import unittest
+from unittest import mock
 
 from scripts.ci.fast_track.train_commit_verifier import (
     PullRequestInfo,
@@ -23,6 +24,7 @@ from scripts.ci.fast_track.train_commit_verifier import (
     SCHEMA_VERSION_V1,
     SubprocessGitClient,
     TrainCommitVerifier,
+    TrainVerificationIncompleteError,
     build_receipt_ref,
     compute_payload_sha256,
     compute_receipt_hmac_from_payload_sha256,
@@ -548,6 +550,80 @@ class TestTrainCommitVerifier(unittest.TestCase):
         self.assertFalse(result.verified)
         self.assertEqual(result.reason_code, REASON_L07_RECEIPT_EXPIRED)
 
+    def test_p1_8_exact_expiry_boundary_and_short_secret_rejected(self) -> None:
+        commit = "c_boundary"
+        head = "h802"
+        self.git.commits = [commit]
+        self.git.prs_by_commit[commit] = [
+            PullRequestInfo(pr_number=802, head_sha=head, merged_by_id=TEST_ACTOR_ID, merge_commit_sha=commit)
+        ]
+        self.git.patch_ids[commit] = "patch-id-802"
+        self.git.receipts[build_receipt_ref(802, head)] = _make_signed_receipt_json(
+            pr_number=802,
+            head_sha=head,
+            merge_commit_sha=commit,
+            expected_patch_id="patch-id-802",
+            expires_at=FIXED_NOW.isoformat(),
+        )
+        result = self.verifier.verify_commit(commit, "release/2026-12-11")
+        self.assertFalse(result.verified)
+        self.assertEqual(result.reason_code, REASON_L07_RECEIPT_EXPIRED)
+
+        weak_verifier = TrainCommitVerifier(
+            git_client=self.git,
+            hmac_secret="short-secret-under-32-bytes",
+            controlled_automerge_actor_id=TEST_ACTOR_ID,
+            expected_repo=TEST_REPO,
+            now_provider=lambda: FIXED_NOW,
+        )
+        weak_res = weak_verifier.verify_commit(commit, "release/2026-12-11")
+        self.assertFalse(weak_res.verified)
+        self.assertEqual(weak_res.reason_code, REASON_L06_HMAC_MISMATCH)
+
+    def test_p1_8_subprocess_client_gh_api_failure_pagination_and_merge_commit_filter(self) -> None:
+        client = SubprocessGitClient(repo_dir=".", github_repo=TEST_REPO)
+        target_commit = "a" * 40
+        other_commit = "b" * 40
+
+        # Non-zero gh api exit raises TrainVerificationIncompleteError (INCOMPLETE).
+        failed = subprocess.CompletedProcess(args=[], returncode=1, stdout="", stderr="HTTP 503")
+        with mock.patch.object(client, "_run", return_value=failed):
+            with self.assertRaises(TrainVerificationIncompleteError):
+                client.get_associated_prs(target_commit)
+
+        # Paginated --slurp response filters strictly by merge_commit_sha == commit_sha.
+        pages_json = json.dumps(
+            [
+                [
+                    {
+                        "number": 10,
+                        "merged_at": "2026-12-11T08:00:00Z",
+                        "merge_commit_sha": other_commit,
+                        "merged_by": {"id": 41898282},
+                        "head": {"sha": "1" * 40},
+                        "base": {"ref": "release/2026-12-11"},
+                    }
+                ],
+                [
+                    {
+                        "number": 11,
+                        "merged_at": "2026-12-11T09:00:00Z",
+                        "merge_commit_sha": target_commit,
+                        "merged_by": {"id": 41898282},
+                        "head": {"sha": "2" * 40},
+                        "base": {"ref": "release/2026-12-11"},
+                    }
+                ],
+            ]
+        )
+        ok = subprocess.CompletedProcess(args=[], returncode=0, stdout=pages_json, stderr="")
+        with mock.patch.object(client, "_run", return_value=ok) as mocked_run:
+            prs = client.get_associated_prs(target_commit)
+        self.assertIn("--paginate", mocked_run.call_args[0][0])
+        self.assertIn("--slurp", mocked_run.call_args[0][0])
+        self.assertEqual(len(prs), 1)
+        self.assertEqual(prs[0].pr_number, 11)
+        self.assertEqual(prs[0].merge_commit_sha, target_commit)
 
 class SubprocessGitClientReceiptRefTest(unittest.TestCase):
     """P0-1: the receipt ref stores a JSON blob at receipt.json, not a commit object."""
@@ -603,6 +679,66 @@ class SubprocessGitClientReceiptRefTest(unittest.TestCase):
             client = SubprocessGitClient(repo_dir=repo)
             self.assertIsNone(client.read_receipt_ref(ref_name))
             self.assertIsNone(client.read_receipt_ref(build_receipt_ref(902, self.HEAD_SHA)))
+
+    def test_r2_p1_4_compute_patch_id_value_error_raises_incomplete(self) -> None:
+        with tempfile.TemporaryDirectory() as repo:
+            self._init_repo(repo)
+            with open(f"{repo}/a.txt", "w", encoding="utf-8") as fh:
+                fh.write("one\n")
+            self._git(repo, "add", "-A")
+            self._git(repo, "commit", "-q", "-m", "c1")
+            commit = self._git(repo, "rev-parse", "HEAD").strip()
+            client = SubprocessGitClient(repo_dir=repo)
+            with mock.patch(
+                "scripts.ci.fast_track.train_commit_verifier.compute_commit_patch_id",
+                side_effect=ValueError("malformed patch-id output"),
+            ):
+                with self.assertRaises(TrainVerificationIncompleteError):
+                    client.compute_patch_id(commit)
+
+    def test_r3_p2_2_naive_expires_at_timestamp_rejected(self) -> None:
+        # parse_iso_utc(..., require_tz=True) must reject timezone-naive timestamps.
+        from scripts.ci.fast_track.receipt_signer import parse_iso_utc
+
+        with self.assertRaises(ValueError):
+            parse_iso_utc("2026-12-11T12:00:00", require_tz=True)
+
+    def test_r4_p2_2_verify_commit_rejects_naive_expires_at_end_to_end(self) -> None:
+        commit_sha = "c" * 40
+        head_sha = "d" * 40
+        pr_number = 905
+        target_branch = "release/2026-12-11"
+        receipt_json = _make_signed_receipt_json(
+            pr_number=pr_number,
+            head_sha=head_sha,
+            base_branch=target_branch,
+            merge_commit_sha=commit_sha,
+            expected_patch_id="patch-id-905",
+            expires_at="2026-12-11T12:00:00",
+        )
+        client = FakeTrainGitClient()
+        client.prs_by_commit[commit_sha] = [
+            PullRequestInfo(
+                pr_number=pr_number,
+                head_sha=head_sha,
+                base_branch=target_branch,
+                merge_commit_sha=commit_sha,
+                merged_by_id=TEST_ACTOR_ID,
+            )
+        ]
+        client.receipts[build_receipt_ref(pr_number, head_sha)] = receipt_json
+        client.patch_ids[commit_sha] = "patch-id-905"
+
+        verifier = TrainCommitVerifier(
+            git_client=client,
+            hmac_secret=TEST_SECRET,
+            controlled_automerge_actor_id=TEST_ACTOR_ID,
+            expected_repo=TEST_REPO,
+            now_provider=lambda: FIXED_NOW,
+        )
+        res = verifier.verify_commit(commit_sha, target_branch=target_branch)
+        self.assertFalse(res.verified)
+        self.assertEqual(res.reason_code, REASON_L06_INVALID_RECEIPT)
 
 if __name__ == "__main__":
     unittest.main()

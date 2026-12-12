@@ -3,12 +3,16 @@
 from __future__ import annotations
 
 import unittest
+import json
+from pathlib import Path
+from unittest import mock
 
 from scripts.ci.fast_track.path_owner_resolver import (
     ChangedFile,
     DIRECTORY_TO_OWNER,
     LAYER_TO_OWNER,
     PathResolutionError,
+    RELEASE_OWNERS_CONFIG_PATH,
     resolve_owners_for_changes,
 )
 
@@ -25,7 +29,7 @@ class TestPathOwnerResolver(unittest.TestCase):
             "F": "05-memory-runtime/spec.md",
             "G": "06-memory-context/spec.md",
             "H": "08-bmcp-protocol/spec.md",
-            "I": "14-ai-development/spec.md",
+            "I": "00-governance/spec.md",
         }
         for layer, path in representative.items():
             res = resolve_owners_for_changes([path])
@@ -56,10 +60,10 @@ class TestPathOwnerResolver(unittest.TestCase):
             ("08-bmcp-protocol/spec.md", ("H",)),
             ("docs/zh-CN/00-governance/charter.md", ("I",)),
             ("09-security-governance/policy.md", ("I",)),
-            ("10-storage-consistency/wal.md", ("I",)),
-            ("14-ai-development/workflow.md", ("I",)),
-            (".github/workflows/ci.yml", ("I",)),
-            ("scripts/tools/check.py", ("I",)),
+            ("10-storage-consistency/wal.md", ("D",)),
+            ("14-ai-development/workflow.md", ("A",)),
+            (".github/workflows/ci.yml", ("A", "I")),
+            ("scripts/tools/check.py", ("A",)),
             ("tests/unit/sample.py", ("I",)),
             (".governance/rules.md", ("I",)),
         ]
@@ -188,6 +192,59 @@ class TestPathOwnerResolver(unittest.TestCase):
         for bad_path in traversal_cases:
             with self.assertRaises(PathResolutionError, msg=f"Should fail: {bad_path}"):
                 resolve_owners_for_changes([bad_path])
+
+    def test_ssot_consistency_with_release_owners_json(self) -> None:
+        cfg = json.loads(Path(RELEASE_OWNERS_CONFIG_PATH).read_text(encoding="utf-8"))
+        owners_cfg = cfg["owners"]
+        self.assertEqual(set(LAYER_TO_OWNER.keys()), set(owners_cfg.keys()))
+        for owner_id, entry in owners_cfg.items():
+            for prefix in entry["path_prefixes"]:
+                if prefix.startswith("crates/"):
+                    with self.assertRaises(PathResolutionError):
+                        resolve_owners_for_changes([f"{prefix}lib.rs"])
+                    continue
+                sample_path = f"{prefix.rstrip('/')}/sample_doc.md"
+                res = resolve_owners_for_changes([sample_path])
+                self.assertIn(
+                    owner_id,
+                    res.required_owners,
+                    msg=f"SSOT mismatch for {sample_path}: expected {owner_id}, got {res.required_owners}",
+                )
+        # Bilateral keywords from release-owners.json (Owner I) trigger overlay.
+        res_kw = resolve_owners_for_changes(["03-memory-brain/retention_policy.md"])
+        self.assertEqual(res_kw.required_owners, ("D", "I"))
+
+    def test_r2_p1_5_ci_workflow_and_script_security_overlay_adds_i(self) -> None:
+        for ci_path in (
+            ".github/workflows/ci.yml",
+            "scripts/ci/check_guard.py",
+        ):
+            res = resolve_owners_for_changes([ci_path])
+            self.assertEqual(res.required_owners, ("A", "I"), msg=ci_path)
+            self.assertIn("ci_workflow_and_script_security", res.triggered_overlays)
+
+        # tests/ is owned by Owner I per release-owners.json SSOT; tests/ci/* still triggers the CI security overlay.
+        res_tests_ci = resolve_owners_for_changes(["tests/ci/test_guard.py"])
+        self.assertEqual(res_tests_ci.required_owners, ("I",))
+        self.assertIn("ci_workflow_and_script_security", res_tests_ci.triggered_overlays)
+
+        # Non-CI scripts remain Owner A; non-CI tests remain Owner I per release-owners.json SSOT.
+        res_scripts = resolve_owners_for_changes(["scripts/tools/check.py"])
+        self.assertEqual(res_scripts.required_owners, ("A",))
+        res_tests = resolve_owners_for_changes(["tests/unit/sample.py"])
+        self.assertEqual(res_tests.required_owners, ("I",))
+
+    def test_r2_p1_5_longest_prefix_matching_supports_distinct_subdirs(self) -> None:
+        custom_map = dict(DIRECTORY_TO_OWNER)
+        custom_map["scripts/security"] = "I"
+        with mock.patch(
+            "scripts.ci.fast_track.path_owner_resolver.DIRECTORY_TO_OWNER",
+            custom_map,
+        ):
+            res_sec = resolve_owners_for_changes(["scripts/security/audit.py"])
+            self.assertEqual(res_sec.required_owners, ("I",))
+            res_tools = resolve_owners_for_changes(["scripts/tools/check.py"])
+            self.assertEqual(res_tools.required_owners, ("A",))
 
 
 if __name__ == "__main__":
