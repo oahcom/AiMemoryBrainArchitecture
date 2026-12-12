@@ -36,50 +36,23 @@ document_metadata:
 ---
 
 # Session Evidence — AID-2027-1087
-
 ## Work item
-
-- Work Item ID: `AID-2027-1087`
-- Related Issue: `#1163` (`[DOMAIN MODEL] Define Relation lifecycle transitions and current-versus-historical visibility`)
-- Base Branch / Commit: `release/2026-12-12` (`c72d25639571977d978ce85e9683b10e2ee5b4bd`)
-- Source Branch: `docs/issue-1163-relation-lifecycle-visibility`
-
+- Work Item ID: `AID-2027-1087` | Related Issue: `#1163` | Base: `release/2026-12-12` (`ecd1f4dfc662e389ddfdcc63393f2d8153d3b1ea`) | Branch: `docs/issue-1163-relation-lifecycle-visibility`
 ## Session role / use case
-
-- Role: Normative architecture specification authoring and local governance gate verification on `vm-43-ubuntu`.
-- Use case: Record the Owner Decision (2026-11-25) for Issue `#1163` as a standalone, zero-overlap, 3-way bilingual normative contract after `#1147` was detected as actively claimed by external worktree `/tmp/wt-b179-1147`.
-
+- Role: Normative architecture specification authoring and local governance gate verification on `vm-43-ubuntu` for Issue `#1163` (Owner Decision 2026-11-25, standalone 3-way bilingual contract).
 ## Session identity
-
-- Operator: `oahcom`
+- Operator: `oahcom` | Execution host: `vm-43-ubuntu` | Date (UTC): `2026-12-11` (refined `2026-12-12`)
 implementing_ai_session: 420cd22e-5e27-4c51-abde-49bd01298bfa
-- Execution host: `vm-43-ubuntu`
-- Worktree: `/home/ubuntu/.worktrees/wt-ck7-1163`
-- Date (UTC): `2026-12-11`
-
 ## Actual AI input
-
-- Issue `#1163` full problem statement, required resolution points 1–8, acceptance criteria, and all comments including Owner Decision (`2026-11-25T21:01:23Z`) verified via `gh issue view 1163`.
-- Work item prompt `14-ai-development/work-items/AID-2027-1087/prompt-v1.md` (`blob_sha: 7ba4a0099967db36225ce178ae400d284ea1e419`).
-
+- Issue `#1163` problem statement, resolution points 1–8, acceptance criteria, Owner Decision (`2026-11-25T21:01:23Z`), and `14-ai-development/work-items/AID-2027-1087/prompt-v1.md` (`blob_sha: 7ba4a0099967db36225ce178ae400d284ea1e419`).
 ## AI-visible output
-
-- Created canonical normative contract: `02-domain-model/relation-lifecycle-transitions-and-visibility-contract.md` (`blob_sha: a963b4f37a1149e4d4d43ea9c06fce2f45c50826`).
-- Created English mirror: `docs/en/02-domain-model/relation-lifecycle-transitions-and-visibility-contract.md` (`blob_sha: 9f074a6860be4998f059c78f92919f9f9817a53f`, `Source revision: a963b4f37a1149e4d4d43ea9c06fce2f45c50826`).
-- Created Chinese mirror: `docs/zh-CN/02-domain-model/relation-lifecycle-transitions-and-visibility-contract.md` (`blob_sha: 55278a91a823f52539431cf2b2c3d688e184c5a4`, `Source revision: a963b4f37a1149e4d4d43ea9c06fce2f45c50826`).
-- Created work item bundle: `14-ai-development/work-items/AID-2027-1087/manifest.yaml`, `14-ai-development/work-items/AID-2027-1087/prompt-v1.md`, and `14-ai-development/work-items/AID-2027-1087/session-evidence.md`.
-- Zero edits to any existing shared document, README, `14-ai-development/work-items/INDEX.md`, or `crates/**`.
-
+- `02-domain-model/relation-lifecycle-transitions-and-visibility-contract.md` (`blob_sha: 17c99dc47c3cbf33f9ed43a68422b3d0120be8ef`)
+- `docs/en/02-domain-model/relation-lifecycle-transitions-and-visibility-contract.md` (`blob_sha: 53ee64d368d57a0927e2bf2b3d181b7252fdeb96`, `Source revision: 17c99dc47c3cbf33f9ed43a68422b3d0120be8ef`)
+- `docs/zh-CN/02-domain-model/relation-lifecycle-transitions-and-visibility-contract.md` (`blob_sha: 2806d6958094ef00f1403c38b9a84c200fa93a69`, `Source revision: 17c99dc47c3cbf33f9ed43a68422b3d0120be8ef`)
+- `14-ai-development/work-items/AID-2027-1087/manifest.yaml`, `14-ai-development/work-items/AID-2027-1087/prompt-v1.md`, `14-ai-development/work-items/AID-2027-1087/session-evidence.md`
 ## Verification boundary
-
-- Local governance and hygiene checks executed in `/home/ubuntu/.worktrees/wt-ck7-1163`: repository hygiene, `pure-arch-guard`, bilingual sync, work-item registry, manifest base pointers, manifest schema, placeholder check, session identity preflight, source-revision pointers, document management metadata check, and post-PR live `session_evidence.validate` + `check_work_item_claims.py`.
-- Implementation crates (`crates/**`) were intentionally not modified; contract status is explicitly recorded as `SPEC-DEFINED`.
-
+- Local governance/hygiene gates executed on `vm-43-ubuntu`; zero edits to `crates/**`, shared docs, or `14-ai-development/work-items/INDEX.md`; contract status recorded as `SPEC-DEFINED`.
 ## Acceptance and authority
-
-- Normative rules directly record the controlling Owner Decision on Issue `#1163` (`2026-11-25`) and preserve B / D / I / F authority boundaries.
-- Final merge approval remains exclusively with repository maintainers after remote CI gates pass.
-
+- Records controlling Owner Decision on Issue `#1163` (`2026-11-25`) preserving B/D/I/F boundaries; final merge approval rests with repository maintainers after remote CI passes.
 ## Final disposition
-
-- Status: Ready for PR review on `release/2026-12-12` (`Closes #1163`), pending remote CI and maintainer review.
+- Status: Ready for PR review on `release/2026-12-12` (`Tracks #1163`), pending remote CI and maintainer review.

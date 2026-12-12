@@ -13,11 +13,11 @@ date: '2026-12-11'
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-12
 pull_request: 4008
-base_commit_sha: f94672bc821368861de3e97bbacef293c9b67efd
+base_commit_sha: ecd1f4dfc662e389ddfdcc63393f2d8153d3b1ea
 issue_refs:
   - "#1163"
 scope:
-  objective: 'Close Issue #1163 with a standalone zero-overlap Stage 1 normative contract recording the Owner Decision on Relation lifecycle transitions, guards, supersession/retraction/reinstatement, current-vs-historical visibility, and binding red cases.'
+  objective: 'Track Issue #1163 with a standalone zero-overlap Stage 1 normative contract recording the Owner Decision on Relation lifecycle transitions, guards, supersession/retraction/reinstatement, current-vs-historical visibility, and binding red cases.'
   in_scope:
     - 02-domain-model/relation-lifecycle-transitions-and-visibility-contract.md
     - docs/en/02-domain-model/relation-lifecycle-transitions-and-visibility-contract.md
@@ -36,19 +36,19 @@ evidence:
 documentation:
   - path: 02-domain-model/relation-lifecycle-transitions-and-visibility-contract.md
     relationship: normative
-    blob_sha: a963b4f37a1149e4d4d43ea9c06fce2f45c50826
+    blob_sha: 17c99dc47c3cbf33f9ed43a68422b3d0120be8ef
   - path: docs/en/02-domain-model/relation-lifecycle-transitions-and-visibility-contract.md
     relationship: normative
-    blob_sha: 9f074a6860be4998f059c78f92919f9f9817a53f
+    blob_sha: 53ee64d368d57a0927e2bf2b3d181b7252fdeb96
   - path: docs/zh-CN/02-domain-model/relation-lifecycle-transitions-and-visibility-contract.md
     relationship: normative
-    blob_sha: 55278a91a823f52539431cf2b2c3d688e184c5a4
+    blob_sha: 2806d6958094ef00f1403c38b9a84c200fa93a69
   - path: 14-ai-development/work-items/AID-2027-1087/prompt-v1.md
     relationship: evidence
     blob_sha: 7ba4a0099967db36225ce178ae400d284ea1e419
   - path: 14-ai-development/work-items/AID-2027-1087/session-evidence.md
     relationship: evidence
-    blob_sha: 63d70577163f5db88d5e10556c2f6993d517fbdb
+    blob_sha: 106ee431d84780074edf6d84d37658c37fcfdd26
 implementation:
   status: IMPLEMENTED
   summary: 'Stage 1 pure-architecture normative contract for Issue #1163 with synchronized EN/ZH-CN mirrors; zero runtime code changes.'
