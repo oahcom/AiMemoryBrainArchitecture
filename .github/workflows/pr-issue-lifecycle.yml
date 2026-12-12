@@ -57,6 +57,11 @@ jobs:
             if [ -n "$AIMBA_SESSION_PROVENANCE_DB" ]; then
               extra_args+=(--session-provenance-db "$AIMBA_SESSION_PROVENANCE_DB")
             fi
+          elif [ "$AIMBA_REQUIRE_UNVERIFIED_INDEX" = "0" ]; then
+            echo "::notice::Bootstrap mode (AIMBA_REQUIRE_UNVERIFIED_INDEX=0): trusted base validator ${validator} does not yet support --require-unverified-index; remediation gate skipped for this base commit."
+          else
+            echo "::error::Fail-Closed: trusted base validator ${validator} does not support --require-unverified-index while AIMBA_REQUIRE_UNVERIFIED_INDEX=${AIMBA_REQUIRE_UNVERIFIED_INDEX}." >&2
+            exit 1
           fi
           python3 "$validator" --validate-only --repo "${GITHUB_REPOSITORY}" "${extra_args[@]}"
   sync-issue-lifecycle:

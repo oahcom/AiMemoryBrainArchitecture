@@ -631,5 +631,56 @@ class SameIssueRemediationGateP1Tests(unittest.TestCase):
             self.assertEqual(ok_decision.cleared_prs, (3901,))
 
 
+    def test_p1_workflow_legacy_trusted_validator_fail_closed_and_bootstrap_notice(self) -> None:
+        import subprocess
+        wf_path = Path(__file__).resolve().parents[2] / ".github" / "workflows" / "pr-issue-lifecycle.yml"
+        wf = yaml.safe_load(wf_path.read_text(encoding="utf-8"))
+        steps = wf["jobs"]["validate-pr-issue-link"]["steps"]
+        validate_step = next(s for s in steps if s.get("name") == "Validate PR-Issue linkage with trusted validator")
+        run_script = validate_step["run"]
+        with tempfile.TemporaryDirectory() as td:
+            work = Path(td) / "work"
+            work.mkdir()
+            legacy_dir = work / ".trusted-base" / "scripts" / "ci"
+            legacy_dir.mkdir(parents=True)
+            (legacy_dir / "pr_issue_lifecycle.py").write_text(
+                "import argparse, sys\n"
+                "p = argparse.ArgumentParser()\n"
+                "p.add_argument('--validate-only', action='store_true')\n"
+                "p.add_argument('--repo', default='')\n"
+                "p.parse_args()\n"
+                "print('PR-Issue validation passed (legacy)')\n",
+                encoding="utf-8",
+            )
+            base_env = os.environ.copy()
+            base_env.update({
+                "GITHUB_EVENT_PATH": str(work / "event.json"),
+                "GITHUB_REPOSITORY": "",
+                "GITHUB_TOKEN": "",
+                "AIMBA_UNVERIFIED_INDEX_REF": "refs/heads/ci/unverified-index",
+                "AIMBA_SESSION_PROVENANCE_DB": "",
+            })
+            # Strict mode ('1') with legacy trusted validator MUST fail closed (exit 1)
+            res_strict = subprocess.run(
+                ["bash", "-c", run_script],
+                cwd=work,
+                env=dict(base_env, AIMBA_REQUIRE_UNVERIFIED_INDEX="1"),
+                capture_output=True,
+                text=True,
+            )
+            self.assertNotEqual(res_strict.returncode, 0)
+            self.assertIn("Fail-Closed: trusted base validator", res_strict.stderr)
+
+            # Bootstrap mode ('0') with legacy trusted validator MUST emit explicit notice and exit 0
+            res_boot = subprocess.run(
+                ["bash", "-c", run_script],
+                cwd=work,
+                env=dict(base_env, AIMBA_REQUIRE_UNVERIFIED_INDEX="0"),
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(res_boot.returncode, 0, res_boot.stderr)
+            self.assertIn("Bootstrap mode (AIMBA_REQUIRE_UNVERIFIED_INDEX=0): trusted base validator", res_boot.stdout)
+
 if __name__ == "__main__":
     unittest.main()
