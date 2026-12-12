@@ -18,6 +18,7 @@ scope:
   objective: 'Orthogonal Track 1 workflow-hardening sub-item referencing #3958 alongside AID-2027-1013 (non-overlapping file scope): harden .github/workflows/fast-track-owner-ack.yml with env-safe PR_NUMBER binding, bounded timeout-minutes: 15, and removal of untrusted PR-head checkout/execution (keeping if [ -f "tests/ci/fast_track/test_owner_ack_workflow.py" ]; then on the trusted base workspace without _pr_head_workflow_test, preserving the P1-7 trusted-base validator boundary), plus 6 regression unit tests in tests/ci/fast_track/test_owner_ack_workflow.py for PR #3996.'
   in_scope:
     - .github/workflows/fast-track-owner-ack.yml
+    - .github/workflows/fast-track-owner-ack-tests.yml
     - tests/ci/fast_track/test_owner_ack_workflow.py
     - 14-ai-development/work-items/AID-2027-1092/manifest.yaml
     - 14-ai-development/work-items/AID-2027-1092/prompt-v1.md
@@ -37,6 +38,9 @@ documentation:
   - path: .github/workflows/fast-track-owner-ack.yml
     relationship: code
     blob_sha: be55d2de9bf3d9a36e8a298aeb38838316965ebe
+  - path: .github/workflows/fast-track-owner-ack-tests.yml
+    relationship: code
+    blob_sha: 58445b5569c6697a46562c72cdad583ec558f04b
   - path: tests/ci/fast_track/test_owner_ack_workflow.py
     relationship: code
     blob_sha: da5656c11c62e5f425abed7ccb00e54bd33c3622
@@ -51,6 +55,7 @@ implementation:
   summary: 'Eliminated shell interpolation of pr_number, added timeout-minutes: 15, removed untrusted PR-head checkout/execution while keeping the trusted-base existence-guarded workflow regression test step (if [ -f "tests/ci/fast_track/test_owner_ack_workflow.py" ]; then, without _pr_head_workflow_test) and preserving the P1-7 trusted-base validator boundary, added 6 workflow regression tests, and registered AID-2027-1092 provenance bundle.'
   files_changed:
     - .github/workflows/fast-track-owner-ack.yml
+    - .github/workflows/fast-track-owner-ack-tests.yml
     - tests/ci/fast_track/test_owner_ack_workflow.py
   tests:
     - python3 -m unittest tests.ci.fast_track.test_path_owner_resolver tests.ci.fast_track.test_owner_ack_validator tests.ci.fast_track.test_owner_ack_validator_p1 tests.ci.fast_track.test_owner_ack_workflow -v

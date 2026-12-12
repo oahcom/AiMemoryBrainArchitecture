@@ -1,0 +1,43 @@
+name: Fast-Track Owner ACK Workflow Tests
+
+on:
+  pull_request:
+    branches:
+      - 'release/**'
+    paths:
+      - '.github/workflows/fast-track-owner-ack.yml'
+      - '.github/workflows/fast-track-owner-ack-tests.yml'
+      - 'scripts/ci/fast_track/**'
+      - 'tests/ci/fast_track/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fast-track-owner-ack-tests-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  owner-ack-workflow-tests:
+    name: Owner ACK Workflow Regression Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout pull request head (unprivileged, no secrets)
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install pinned PyYAML
+        run: python3 -m pip install --quiet --disable-pip-version-check PyYAML==6.0.2
+
+      - name: Run owner-ack workflow regression tests
+        env:
+          PYTHONPATH: .
+        run: |
+          python3 -m unittest tests.ci.fast_track.test_owner_ack_workflow -v
