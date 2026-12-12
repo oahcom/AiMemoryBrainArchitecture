@@ -62,7 +62,7 @@ Captured verbatim in `14-ai-development/work-items/AID-2027-1077/prompt-v1.md` (
 
 ## AI-visible output
 
-- Base: `release/2026-12-12` @ `base_commit_sha` `f94672bc821368861de3e97bbacef293c9b67efd`.
+- Base: `release/2026-12-12` @ `base_commit_sha` `a36c675db317fcd6d68529ceed2d7e8904271d22`.
 - Claim: `AID-2027-1077` claimed via `scripts/ci/claim_work_item.py` (A ref + B ledger projection) and bound to PR `#3991` (`Refs #1865, #1875`).
 - Pinned changed files (15 files):
 - `00-governance/bilingual-semantic-parity-and-v1.2-adoption-contract.md` (blob `ac5d805158001499c3329f3ab6f436399c6241b4`)

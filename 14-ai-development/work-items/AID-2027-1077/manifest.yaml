@@ -12,7 +12,7 @@ attribution: 'User-authorized AI-assisted authoring and provenance registration 
 date: '2026-12-11'
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-12
-base_commit_sha: f94672bc821368861de3e97bbacef293c9b67efd
+base_commit_sha: a36c675db317fcd6d68529ceed2d7e8904271d22
 pull_request: 3991
 scope:
   objective: 'Resolve Draft+Canonical metadata contradictions across 5 canonical 00-02 documents and their EN/ZH-CN mirrors (15 files) for PR #3991 with 1-to-1 Work Item AID-2027-1077 Session Evidence.'
