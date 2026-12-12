@@ -55,31 +55,31 @@ documentation:
     blob_sha: "0f85f8b0230fdde35840b9ed5faee9d438e1d1a9"
   - path: "09-security-governance/security-and-identity-overview.md"
     relationship: normative
-    blob_sha: "96db543efc5769a9880c477ca9229d5f4787d895"
+    blob_sha: "c1425252544eb523844f82e4e1af2ce45516a360"
   - path: "docs/en/09-security-governance/security-and-identity-overview.md"
     relationship: reference
-    blob_sha: "a97ce9e37218e60ba11b509c8bfd44de531a9e24"
+    blob_sha: "9e30c278a0399a5f5d5e402c204a25a0dde2b60c"
   - path: "docs/zh-CN/09-security-governance/security-and-identity-overview.md"
     relationship: reference
-    blob_sha: "727ee635492e6c4223086d4eb930c6facc0e3d65"
+    blob_sha: "64a8ce59d8560d8638da99fc9f6eac710b63a3fa"
   - path: "09-security-governance/principal-actor-and-authorization-contract.md"
     relationship: normative
-    blob_sha: "08e284736e487224f3a6203ffc587f191fa9efc2"
+    blob_sha: "7cadaed1f91ab0bc4e694a278d57fefa4e234041"
   - path: "docs/en/09-security-governance/principal-actor-and-authorization-contract.md"
     relationship: reference
-    blob_sha: "ae5968af5246148cb7f08f8dfb4c5029d438f77d"
+    blob_sha: "a15ecee8a0b954768543abd2db091490ab7c1896"
   - path: "docs/zh-CN/09-security-governance/principal-actor-and-authorization-contract.md"
     relationship: reference
-    blob_sha: "38c283d2625d7bac2e6178ad9aac82ab70d1fc1d"
+    blob_sha: "169b264cd8f2d614debdb0a7381bb7aca77e7593"
   - path: "09-security-governance/global-forget-target-inventory-and-completion-evidence.md"
     relationship: normative
-    blob_sha: "a45fb42e56bcabeb6be0fcd4fbd10ed38a9f0751"
+    blob_sha: "eb3b5e04a53286a9232bcd6add22f09126203319"
   - path: "docs/en/09-security-governance/global-forget-target-inventory-and-completion-evidence.md"
     relationship: reference
-    blob_sha: "22fde2fc4822cb9ede835807f5b850465dc33892"
+    blob_sha: "4985aee911fc837b9a65726f13a350bd6fed5565"
   - path: "docs/zh-CN/09-security-governance/global-forget-target-inventory-and-completion-evidence.md"
     relationship: reference
-    blob_sha: "0ff2c3b604b91ecabd9a8f4efde4e2d7f1e41e7d"
+    blob_sha: "6ee8a7d121177ff5598d59dc2113e67af006d3c5"
   - path: "14-ai-development/work-items/AID-2027-1151/manifest.yaml"
     relationship: evidence
   - path: "14-ai-development/work-items/AID-2027-1151/prompt-v1.md"
