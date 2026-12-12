@@ -1,4 +1,4 @@
-work_item_id: AID-2027-1235
+work_item_id: AID-2027-1243
 title: "Reconcile BMCP protocol-index canonical-current wording and add Umbrella #1873 ratification ledger"
 class: DOC
 risk: UNASSESSED
@@ -37,9 +37,9 @@ scope:
     - "08-bmcp-protocol/protocol-index.zh-CN.md"
     - "docs/en/08-bmcp-protocol/protocol-index.md"
     - "docs/zh-CN/08-bmcp-protocol/protocol-index.md"
-    - "14-ai-development/work-items/AID-2027-1235/manifest.yaml"
-    - "14-ai-development/work-items/AID-2027-1235/prompt-v1.md"
-    - "14-ai-development/work-items/AID-2027-1235/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-1243/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-1243/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-1243/session-evidence.md"
   out_of_scope:
     - "Promoting BMCP Unified 1.2.17 to canonical-current or archiving prior versions."
     - "Modifying crates/**, benchmarks/**, *.rs, Cargo.*, scripts/**, or .github/**."
@@ -50,11 +50,11 @@ scope:
     - "Repository hygiene, manifest schema, base pointers, placeholders, and pure-arch guard all pass."
 
 evidence:
-  record: "14-ai-development/work-items/AID-2027-1235/session-evidence.md"
+  record: "14-ai-development/work-items/AID-2027-1243/session-evidence.md"
   prompt:
-    - "14-ai-development/work-items/AID-2027-1235/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-1243/prompt-v1.md"
   session:
-    - "14-ai-development/work-items/AID-2027-1235/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-1243/session-evidence.md"
   implementation: NOT_APPLICABLE
 
 documentation:
@@ -76,12 +76,12 @@ documentation:
   - path: "docs/zh-CN/08-bmcp-protocol/protocol-index.md"
     relationship: reference
     blob_sha: "d834380cf1653a6cd14eb09a971bf2a8da771cce"
-  - path: "14-ai-development/work-items/AID-2027-1235/manifest.yaml"
+  - path: "14-ai-development/work-items/AID-2027-1243/manifest.yaml"
     relationship: evidence
-  - path: "14-ai-development/work-items/AID-2027-1235/prompt-v1.md"
+  - path: "14-ai-development/work-items/AID-2027-1243/prompt-v1.md"
     relationship: reference
     blob_sha: "25b6e52124f5d1a2c14acf31350f82a2c6b24020"
-  - path: "14-ai-development/work-items/AID-2027-1235/session-evidence.md"
+  - path: "14-ai-development/work-items/AID-2027-1243/session-evidence.md"
     relationship: evidence
 
 implementation:
@@ -104,19 +104,19 @@ implementation:
     - "python3 scripts/ci/check_work_item_placeholders.py"
 
 session_evidence:
-  - role: "Pure-architecture BMCP Umbrella #1873 convergence and ratification ledger (AID-2027-1235)."
+  - role: "Pure-architecture BMCP Umbrella #1873 convergence and ratification ledger (AID-2027-1243)."
     issue_refs:
       - "#1873"
     implementing_ai_session: NOT_EXPOSED_BY_PLATFORM
-    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-1235/prompt-v1.md"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-1243/prompt-v1.md"
     executed_prompt_sha256: "ffeabaa1d2c0878bf25f5386153c240c8d66bb0aaa45a9f6978b414ab8db0fce"
     executed_prompt_bytes: 1071
     prompt_file_blob_sha: "25b6e52124f5d1a2c14acf31350f82a2c6b24020"
     executed_prompt_provenance: VERIFIED
     session_reference_status: NOT_RECORDED
-    session_evidence_ref: "14-ai-development/work-items/AID-2027-1235/session-evidence.md"
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-1243/session-evidence.md"
 
-prompt_file: "14-ai-development/work-items/AID-2027-1235/prompt-v1.md"
+prompt_file: "14-ai-development/work-items/AID-2027-1243/prompt-v1.md"
 prompt_sha256: "ffeabaa1d2c0878bf25f5386153c240c8d66bb0aaa45a9f6978b414ab8db0fce"
 prompt_bytes: 1071
 prompt_file_blob_sha: "25b6e52124f5d1a2c14acf31350f82a2c6b24020"
@@ -131,8 +131,8 @@ review:
   implementation_identity: NOT_EXPOSED_BY_PLATFORM
   reviewer_identity: NOT_ASSIGNED
   evidence_refs:
-    - "14-ai-development/work-items/AID-2027-1235/session-evidence.md"
-    - "14-ai-development/work-items/AID-2027-1235/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-1243/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-1243/prompt-v1.md"
   blocker_reason: "Independent reviews and Owner acceptance are pending."
   exception_ref: null
   reviewed_base_sha: null

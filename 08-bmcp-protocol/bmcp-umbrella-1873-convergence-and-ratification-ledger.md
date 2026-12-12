@@ -19,7 +19,7 @@ document_metadata:
 # BMCP 协议总单 `#1873`（`U-08-BMCP`）基线收敛与核准退出台账
 
 - **关联总单**：`#1873`（`[protocol-baseline][P0] Umbrella: BMCP Protocol Canonical Baseline & Conformance`）
-- **工作项 ID**：`AID-2027-1235`
+- **工作项 ID**：`AID-2027-1243`
 - **基线分支 / 提交**：`release/2026-12-13`（`32d2f0ca9365a3abc4030162829d4c4bade65dab`）
 - **核心不变量约束**：本台账严格遵循 `#1873` 处置边界与 `scripts/ci/pure_arch_policy.py`：**严禁**仅凭 Schema 文件存在、参考测试通过或历史文案将 `1.2.17` 越权晋升为 `canonical-current`，亦**严禁**归档历史协议版本；仅在纯架构文档层消除 `protocol-index.md` 残留状态冲突并沉淀可核验的 Owner 双签退出门禁。
 

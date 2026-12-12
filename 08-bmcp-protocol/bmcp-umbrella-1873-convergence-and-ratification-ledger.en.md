@@ -19,7 +19,7 @@ document_metadata:
 # BMCP Protocol Umbrella `#1873` (`U-08-BMCP`) Convergence & Ratification Exit Ledger
 
 - **Related Umbrella**: `#1873` (`[protocol-baseline][P0] Umbrella: BMCP Protocol Canonical Baseline & Conformance`)
-- **Work Item ID**: `AID-2027-1235`
+- **Work Item ID**: `AID-2027-1243`
 - **Baseline Branch / Commit**: `release/2026-12-13` (`32d2f0ca9365a3abc4030162829d4c4bade65dab`)
 - **Hard Invariant Guardrail**: Strictly obeys `#1873` disposition and `scripts/ci/pure_arch_policy.py`. This ledger **MUST NOT** promote `1.2.17` to `canonical-current` or archive prior protocol versions based on artifact presence or reference tests; it resolves residual wording drift in `protocol-index.md` and records the exact dual-owner ratification exit gate.
 
