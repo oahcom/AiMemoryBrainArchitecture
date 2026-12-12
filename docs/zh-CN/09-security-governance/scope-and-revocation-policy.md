@@ -49,12 +49,12 @@ document_metadata:
 
 - Owner：Session I
 - 源规范：[规范性原文](../../../09-security-governance/scope-and-revocation-policy.md)
-- 源版本：8a75b953866d72b1ad195426f4c04d9ac6642cb4
+- 源版本：a2ce1892856576778dc687c9c1fdb45cf555bea1
 - 状态：**DECIDED — Phase 1 Scope、撤销、Epoch 与授权语义；端到端强制执行符合性仍为 TO_VALIDATE**。
 - `ActorRef` 和 `ScopeRef` 的稳定类型及引用语义仅由 Owner B 的领域引用契约规定。
 - 安全主体身份及授权断言属于 Owner I 的安全契约职责范围。
 - Epoch 必须单调递增；授权判定只能使用当前有效 Epoch。RevocationPending、Revoked、Expired、Unknown 均不得授权受保护操作。
-- **DECIDED（Phase 1）：** 已注册密钥/算法版本校验，以及可撤销、有明确边界的旧密钥重叠/宽限与撤销处理均为必需门禁。
+- **DECIDED（Phase 1）：** 已注册密钥/算法版本校验，以及可撤销、有明确边界的旧密钥重叠/宽限（仅限离线只读历史归档/恢复回放验真，严禁用于签发或授权新的实时受保护请求）与撤销处理均为必需门禁。
 - 外部身份联邦、跨域信任、自动密钥轮换编排及高扇出传播协议为 **CANDIDATE（Phase 2）**，不阻塞 Phase 1。
 - Related：INT-P0-02、INT-P1-03、INT-X-03、INT-X-04。
 
@@ -339,12 +339,12 @@ Break-glass 不得在其明确操作/资源/Scope/受众绑定之外授权，不
 规范化负载编码、受保护头部结构、签名信封和精确待签名字节的构造规则，以 [Principal/Actor 授权契约](principal-actor-and-authorization-contract.md#canonical-signed-payload-and-signature-envelope) 为规范性依据。本节消费该契约，不得定义另一种序列化或签名格式。
 
 - **新鲜度：** Owner I 必须针对每类凭据定义有限的证据最大年龄和允许时钟偏差。只有签名时间未超出允许的未来偏差、凭据处于当前 not-before/expiry 有效区间内、且证据年龄不超过已配置最大值时，请求才可通过。缺少边界、证据陈旧/过期、时间戳无效或超出未来偏差均必须拒绝。可信时间或新鲜度策略不可用时必须 Fail-closed。本政策不隐含任何统一数值窗口。
-- **密钥/算法版本：** 验证器只能接受已注册密钥版本和显式支持的算法版本。轮换期间的任何重叠期都必须注册明确的起止边界。退役密钥仅可在该有界重叠期内接受，且必须未被撤销，凭据自身也必须仍在有效期内。未知密钥版本、不支持/已淘汰算法、降级尝试以及重叠期结束后的旧密钥凭据均必须拒绝。撤销优先于重叠期。
+- **密钥/算法版本：** 验证器只能接受已注册密钥版本和显式支持的算法版本。在线实时授权必须要求活跃密钥与当前 `i_permission_epoch`，并拒绝任何相对于 `trusted_now` 已过期或尚未生效的凭据；退役/旧密钥即便处于轮换重叠窗口内，也严禁签发、颁发或授权任何新的实时受保护请求。轮换期间的任何重叠期都必须注册明确的起止宽限边界，未撤销的退役/旧密钥仅可在同时满足全部三项条件时用于离线只读历史归档/恢复回放验真（对齐 [di-authority-proof-envelope-and-key-rotation-contract.md](di-authority-proof-envelope-and-key-rotation-contract.md) §5）：（1）验证发生于已注册的轮换重叠起止宽限边界内；（2）历史操作时间戳已签入归档记录或证明信封载荷内，并与该归档记录密码学完整性绑定（绝不接受未认证的调用方自报时间戳）；（3）凭据签名的 `not_before`/`not_after` 有效区间覆盖该已认证历史操作时间戳。未知密钥版本、不支持/已淘汰算法、降级尝试、任何在实时受保护请求中提交的旧/宽限密钥、缺失或未认证的历史时间戳绑定，以及超出已注册重叠/宽限边界的旧密钥凭据，均必须 Fail-closed 拒绝。撤销严格优先于重叠/宽限期，且不得借宽限期延长已撤销权限或绕过过期的 `i_permission_epoch`。
 - **撤销：** 验证器必须确认 Issuer/策略域当前撤销状态，以及连续的 PermissionEpoch/事件高水位。凭据/密钥已撤销、快照过期、事件缺失、序号断档或撤销权威不可用时，即使签名有效、本地 TTL 未过期或先前曾 ALLOW，也必须拒绝请求。
 - **防重放：** Nonce/请求编号在其 Issuer/Principal/受众/操作绑定及有效区间内必须唯一。首次使用必须在受保护操作跨越提交/披露点之前以原子方式登记。重复或过期值必须拒绝。重放状态读取/写入失败或状态不确定时必须拒绝；不得将其当作缓存未命中或新请求。
 - **服务故障与恢复：** 验证超时、服务不可用、响应格式错误或结果不确定时，所有边界都必须拒绝受保护操作。服务恢复后，边界必须认证验证服务、将权威信任与撤销状态核对至连续高水位、使陈旧决策/租约/缓存失效，并在恢复操作前重新授权。不得重放先前的 ALLOW，也不得要求人工删除陈旧状态。
 
-本契约仅冻结验证行为和有界旧密钥接受规则。自动密钥轮换、KMS 调度/编排和无感凭据迁移仍属于 Phase 2 候选。
+本契约仅冻结验证行为与严格限定于离线只读历史归档/恢复回放验真的有界旧密钥接受规则（严禁用于新的实时受保护请求）。自动密钥轮换、KMS 调度/编排和无感凭据迁移仍属于 Phase 2 候选。
 
 <a id="mandatory-adversarial-rejection-cases-a10-2"></a>
 ### 17. 强制攻击对抗拒绝用例（A10-2）
@@ -356,7 +356,8 @@ Break-glass 不得在其明确操作/资源/Scope/受众绑定之外授权，不
 | 签名证据陈旧、过期或超出允许的未来时钟偏差 | DENY | 证据新鲜度窗口 |
 | 重放此前已接受的 Nonce/请求编号 | DENY | 原子防重放状态 |
 | 签名使用不支持或已淘汰的算法 | DENY | 已注册密钥/算法版本策略 |
-| 凭据在已注册的重叠/宽限边界之后仍使用退役密钥 | DENY | 有界旧密钥处置 |
+| 未撤销的退役/宽限密钥被用于签发、颁发或授权新的实时受保护请求（即使处于轮换重叠窗口内） | DENY | Phase 1 活跃密钥实时授权门禁（`di-authority-proof-envelope-and-key-rotation-contract.md` §5–§6 `V6`） |
+| 凭据在已注册的重叠/宽限边界之外使用退役/旧密钥，或在离线历史回放中缺少由 `not_before`/`not_after` 覆盖的已认证完整性绑定历史时间戳 | DENY | 有界离线历史回放旧密钥处置（`V7`） |
 
 与在途请求竞态的撤销事件，必须在请求自身的提交/披露线性化点重新检查。如果该点尚未越过，则当前 Epoch 拒绝时请求中止；如果已经越过，则不得声称能追溯回滚已披露字节，但必须停止所有后续受保护工作并审计该竞态。
 
@@ -655,12 +656,12 @@ Every cryptographically authenticated protected request MUST be evaluated agains
 The canonical payload encoding, protected-header structure, signature envelope and exact signing-input byte construction are normative requirements defined by [the Principal/Actor authorization contract](principal-actor-and-authorization-contract.md#canonical-signed-payload-and-signature-envelope). This section consumes that contract and MUST NOT define an alternative serialization or signature format.
 
 - **Freshness:** Owner I MUST define a finite maximum evidence age and permitted clock-skew bound for each credential class. A request passes only when its signed time is not beyond the allowed future skew, its credential is currently within not-before/expiry bounds, and its evidence age does not exceed the configured maximum. Missing bounds, stale/expired evidence, invalid timestamps or time beyond the future-skew bound MUST be denied. Trusted time or freshness-policy unavailability MUST fail closed. No universal numeric window is implied by this policy.
-- **Key/algorithm version:** The verifier MUST accept only a registered key version and an explicitly supported algorithm version. Any overlap during rotation MUST have a registered start and end boundary. A retired key MAY be accepted only within that bounded overlap, only while not revoked, and only for credentials whose own validity window remains current. Unknown key versions, unsupported/deprecated algorithms, downgrade attempts and old-key credentials after the overlap end MUST be denied. Revocation takes precedence over overlap.
+- **Key/algorithm version:** The verifier MUST accept only a registered key version and an explicitly supported algorithm version. Online live authorization MUST require an active key plus current `i_permission_epoch` and MUST reject any credential that is expired or not yet valid relative to `trusted_now`; a retired/old key MUST NOT sign, issue, or authorize any new live protected request, even within a rotation overlap window. Any overlap during rotation MUST have a registered start and end grace boundary, and an unrevoked retired/old key MAY be accepted ONLY for offline read-only historical archive/recovery replay when ALL three conditions hold (aligning with [di-authority-proof-envelope-and-key-rotation-contract.md](di-authority-proof-envelope-and-key-rotation-contract.md) §5): (1) verification occurs inside the registered rotation-overlap start/end grace boundary; (2) the historical operation timestamp is signed inside the archived record or proof envelope payload and cryptographically integrity-bound to that archived record (never an unauthenticated caller-supplied timestamp); and (3) the credential's signed `not_before`/`not_after` validity interval covers that authenticated historical operation timestamp. Unknown key versions, unsupported/deprecated algorithms, downgrade attempts, any old/grace key presented on a live protected request, missing/unauthenticated historical timestamp binding, and old-key credentials outside the registered overlap/grace boundary MUST be denied fail-closed. Revocation strictly takes precedence over overlap/grace and MUST NOT extend revoked permissions or bypass stale `i_permission_epoch`.
 - **Revocation:** The verifier MUST establish current issuer/domain revocation state and its continuous PermissionEpoch/event high-water mark. A revoked credential/key, stale snapshot, missing event, sequence gap or unavailable revocation authority MUST deny the request regardless of credential signature validity, local TTL or prior ALLOW.
 - **Anti-replay:** The nonce/request ID MUST be unique within its issuer/principal/audience/action binding and validity interval. First use MUST be atomically recorded before the protected action crosses its commit/disclosure point. Duplicate or expired values MUST be denied. Replay-state read/write failure or uncertain state MUST deny; it MUST NOT be treated as a cache miss or fresh request.
 - **Service failure and recovery:** Verification timeout, service unavailability, malformed response or indeterminate result MUST deny protected operations across all boundaries. After recovery, a boundary MUST authenticate the verifier, reconcile authoritative trust and revocation state through a continuous high-water mark, invalidate stale decisions/leases/caches and reauthorize before resuming. It MUST NOT replay an earlier ALLOW or require manual deletion of stale state.
 
-The contract freezes verification behavior and bounded old-key acceptance only. Automated key rotation, KMS scheduling/orchestration and transparent credential migration remain Phase 2 candidates.
+The contract freezes verification behavior and bounded old-key acceptance strictly limited to offline read-only historical archive/recovery replay (never new live protected requests). Automated key rotation, KMS scheduling/orchestration and transparent credential migration remain Phase 2 candidates.
 
 
 <a id="mandatory-adversarial-rejection-cases-a10-2"></a>
@@ -673,6 +674,7 @@ The contract freezes verification behavior and bounded old-key acceptance only. 
 | Signed evidence is stale, expired or outside the permitted future clock skew | DENY | Evidence Freshness Window |
 | A previously accepted nonce/request ID is replayed | DENY | Atomic Anti-Replay state |
 | Signature uses an unsupported or deprecated algorithm | DENY | Registered Key/Algorithm Version policy |
-| Credential uses a retired key after the registered overlap/grace boundary | DENY | Bounded legacy-key handling |
+| Unrevoked retired/grace key is used to sign, issue, or authorize a new live protected request (even inside the rotation overlap window) | DENY | Phase 1 active-key live-authorization gate (`di-authority-proof-envelope-and-key-rotation-contract.md` §5–§6 `V6`) |
+| Credential uses a retired/old key outside the registered overlap/grace boundary, or for offline historical replay without an authenticated, integrity-bound historical timestamp covered by `not_before`/`not_after` | DENY | Bounded offline historical-replay legacy-key handling (`V7`) |
 
 A revocation event that races an in-flight request MUST be checked again at the request's own commit/disclosure linearization point. If that point has not passed, the request aborts when the current epoch denies it; if it has passed, no retroactive rollback of disclosed bytes is claimed, but all subsequent protected work is stopped and the race is audited.
