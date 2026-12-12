@@ -45,7 +45,7 @@ document_metadata:
 
 # Executed Prompt Snapshot — AID-2027-1206 (Issue #3947 / PR #4044)
 
-Open the deferred 2-file follow-up PR for Issue #3947 aligning `ForgetFenceCursor` to the 4-tuple `(fence_scope_key, forget_operation_id, fence_generation, target_set_digest)` across the active `08-bmcp-protocol` H-RJ-HW-01 bilingual contract pair targeting `release/2026-12-12` (`1a7a3e4ce6cc67b3869b13762d030aa475a7d761`):
+Open the deferred 2-file follow-up PR for Issue #3947 aligning `ForgetFenceCursor` to the 4-tuple `(fence_scope_key, forget_operation_id, fence_generation, target_set_digest)` across the active `08-bmcp-protocol` H-RJ-HW-01 bilingual contract pair targeting `release/2026-12-12` (`a36c675db317fcd6d68529ceed2d7e8904271d22`):
 
 1. `08-bmcp-protocol/h-rj-hw-01-typed-watermark-and-fence-binding-contract.md` (1 occurrence)
 2. `08-bmcp-protocol/h-rj-hw-01-typed-watermark-and-fence-binding-contract.zh-CN.md` (1 occurrence + update `源版本` to the new English root blob SHA)

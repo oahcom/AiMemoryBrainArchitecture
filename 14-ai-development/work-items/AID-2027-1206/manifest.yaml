@@ -23,7 +23,7 @@ date: "2026-12-12"
 repository: oahcom/AiMemoryBrainArchitecture
 pull_request: 4044
 base_branch: release/2026-12-12
-base_commit_sha: d3e905a7ae05f081f820192fbeb14b87ca3b11b0
+base_commit_sha: a36c675db317fcd6d68529ceed2d7e8904271d22
 
 scope:
   objective: >-
@@ -65,15 +65,15 @@ documentation:
     blob_sha: "3abf07ebb158dbcef635a1cca76f370e84d4443d"
   - path: "08-bmcp-protocol/h-rj-hw-01-typed-watermark-and-fence-binding-derivation-appendix.md"
     relationship: normative
-    blob_sha: "ec7af6378f2c8ca7cd31059cfc3265ea9476603a"
+    blob_sha: "c342f5c678a75bef0567e46a3794295fb1a10531"
   - path: "08-bmcp-protocol/h-rj-hw-01-typed-watermark-and-fence-binding-derivation-appendix.zh-CN.md"
     relationship: normative
-    blob_sha: "5560447ed0cb2983e598067f4bc62603f71f52f1"
+    blob_sha: "c0cf3ebbc33ce8ff9114b3eb6585be695bf31513"
   - path: "14-ai-development/work-items/AID-2027-1206/manifest.yaml"
     relationship: evidence
   - path: "14-ai-development/work-items/AID-2027-1206/prompt-v1.md"
     relationship: reference
-    blob_sha: "66858d564bbb9cb379c79d9bf52c6626ca316098"
+    blob_sha: "ff5342648b206f0fd12a64fa2247be9852dfee68"
   - path: "14-ai-development/work-items/AID-2027-1206/session-evidence.md"
     relationship: evidence
 
@@ -99,17 +99,17 @@ session_evidence:
       - "#3947"
     implementing_ai_session: NOT_EXPOSED_BY_PLATFORM
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-1206/prompt-v1.md"
-    executed_prompt_sha256: "a1417d92796e50e6dc3923ae4d8e46fa21f926233287b10fc8a1a4284a1f6896"
+    executed_prompt_sha256: "54a9f1c6b7eb2f65d10a5c83ac46a8b21fdf41c18e39bec7f784b93a6dc3ffcf"
     executed_prompt_bytes: 2663
-    prompt_file_blob_sha: "66858d564bbb9cb379c79d9bf52c6626ca316098"
+    prompt_file_blob_sha: "ff5342648b206f0fd12a64fa2247be9852dfee68"
     executed_prompt_provenance: VERIFIED
     session_reference_status: NOT_RECORDED
     session_evidence_ref: "14-ai-development/work-items/AID-2027-1206/session-evidence.md"
 
 prompt_file: "14-ai-development/work-items/AID-2027-1206/prompt-v1.md"
-prompt_sha256: "a1417d92796e50e6dc3923ae4d8e46fa21f926233287b10fc8a1a4284a1f6896"
+prompt_sha256: "54a9f1c6b7eb2f65d10a5c83ac46a8b21fdf41c18e39bec7f784b93a6dc3ffcf"
 prompt_bytes: 2663
-prompt_file_blob_sha: "66858d564bbb9cb379c79d9bf52c6626ca316098"
+prompt_file_blob_sha: "ff5342648b206f0fd12a64fa2247be9852dfee68"
 prompt_file_commit_sha: null
 prompt_commit_trace_initial_registration: true
 prompt_status: EXECUTED

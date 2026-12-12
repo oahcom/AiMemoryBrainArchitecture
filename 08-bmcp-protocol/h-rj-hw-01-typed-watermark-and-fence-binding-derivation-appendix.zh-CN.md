@@ -33,7 +33,7 @@ document_metadata:
 - **受 DM-14 冻结的历史归档源：** [`phase-3.8-h-rj-hw-01-typed-watermark-and-fence-binding-contract.md`](phase-3.8-h-rj-hw-01-typed-watermark-and-fence-binding-contract.md)
 - **拆分溯源：** Issue `#3122`（1 对 1 零丢失拆分；原 §8、§10、§11、§12 完整原样保留）。
 - 源规范：[h-rj-hw-01-typed-watermark-and-fence-binding-derivation-appendix.md](./h-rj-hw-01-typed-watermark-and-fence-binding-derivation-appendix.md)
-- 源版本：ec7af6378f2c8ca7cd31059cfc3265ea9476603a
+- 源版本：c342f5c678a75bef0567e46a3794295fb1a10531
 
 ## 8. Validator 合一（方案 C、修改清单、版本化契约）
 
@@ -202,7 +202,7 @@ Schema Contract Version
 6. MUST 至少保留一个独立硬编码的 expected fixture，以防共享实现和测试同时出现相同错误。
 7. 组合路径 MUST 使用共享 Validator 实现，MUST NOT 复制另一份验证逻辑。
 
-## 10. 一致性测试向量 V01–V24
+## 10. 一致性测试向量 V01–V27
 
 ### 10.1 测试状态
 
@@ -246,6 +246,9 @@ Schema Contract Version
 | V22 | UNKNOWN signature | Fence currentness proof signature verifier 返回 UNKNOWN | UNKNOWN | 现有 RJ102-13 语义 | recovery_join |
 | V23 | Missing producer namespace | 删除 `snapshot.producer_registration_sequence_namespace_ref` | UNKNOWN | Namespace authority unavailable | recovery_join |
 | V24 | Missing producer high-water | 删除 D snapshot 中的 `producer_registration_high_water` | UNKNOWN | 1.2.17:60–65 | recovery_join |
+| V25 | Fence scope key mismatch | `evidence.fence_scope_key="scope-A"`；`currentness_proof.fence_scope_key="scope-B"` | INVALID | D ForgetFenceCursor 四元组；§5.9 | recovery_join |
+| V26 | Missing fence scope key | 从 `evidence` 或 `currentness_proof` 中删除 `fence_scope_key` | INVALID 或 UNKNOWN（故障关闭；绝不为 VALID） | D ForgetFenceCursor 四元组；§5.7、§5.9 | recovery_join |
+| V27 | Fence scope key namespace substitution | 将 `evidence.fence_scope_key` 替换为 `evidence.forget_fence_namespace_ref`（在两者不同时以 namespace ref 替代权威 D `fence_scope_key`） | INVALID | §5.7、§5.9 | recovery_join |
 
 ### 10.3 V16 双 Validator 要求
 
