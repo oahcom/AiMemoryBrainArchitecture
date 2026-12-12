@@ -52,7 +52,7 @@ document_metadata:
 # Principal, ActorRef and Authorization Contract
 
 - Owner: Session I
-- **DECIDED (Phase 1):** `ActorRef` and `ScopeRef` MUST use the strong types and reference semantics already merged in `crates/memory-domain` and `crates/memory-authorization` as the authoritative implementation baseline.
+- **DECIDED (Phase 1):** `ActorRef` and `ScopeRef` MUST conform to the normative strong-type and reference semantics defined in `02-domain-model/` and `09-security-governance/` (per `01-system-architecture/system-boundaries.md` §3.5, `crates/memory-domain` and `crates/memory-authorization` are non-normative reference implementations with zero architecture authority).
 - **DECIDED (Phase 1):** `PermissionEpoch` MUST be validated monotonically. Epoch regression MUST be rejected.
 - **DECIDED (Phase 1):** Authorization decisions MUST use the current valid epoch. Older epochs, expired authorization, and local caches MUST NOT override current authoritative authorization state.
 - **CANDIDATE (Phase-2):** External identity federation, credential formats, cross-domain trust, deployment consistency SLAs and automated key-rotation orchestration remain Phase 2 evolution items and MUST NOT block Phase 1; registered key/algorithm version validation and bounded old-key grace/revocation are Phase 1 requirements.
@@ -261,7 +261,7 @@ Audit the decision ID, policy version, epoch, actor/issuer references, action/re
 
 ## 8. Open decisions / dependencies
 
-- **DECIDED INT-P0-02 (Phase 1):** Typed `ActorRef` / `ScopeRef`, authenticated principal binding, and their authorization semantics are decided. The authoritative baseline is the merged implementation in `crates/memory-domain` and `crates/memory-authorization`, as specified in the Phase 1 decisions above.
+- **DECIDED INT-P0-02 (Phase 1):** Typed `ActorRef` / `ScopeRef`, authenticated principal binding, and their authorization semantics are decided. The authoritative normative baseline is defined in `02-domain-model/` and `09-security-governance/`, as specified in the Phase 1 decisions above (`crates/memory-domain` and `crates/memory-authorization` are non-normative reference implementations with zero architecture authority).
 - **OPEN INT-P1-03:** C's producer/event identity and environment semantics require H/I binding and E ingestion conformance.
 - **OPEN INT-P1-04:** E/H/I/storage must finalize durable Accepted receipt and retention horizon.
 - **CANDIDATE (Phase 2):** Automated key-rotation orchestration and KMS scheduling, external issuer federation, credential formats, epoch partitioning, cross-domain trust, and consistency SLAs require security engineering and deployment threat assessment. Registered key/algorithm version validation and bounded old-key grace/revocation remain DECIDED Phase 1 requirements, not Phase 2 candidates. These items MUST NOT block Phase 1 baseline freeze or integration.
@@ -273,7 +273,7 @@ Audit the decision ID, policy version, epoch, actor/issuer references, action/re
 
 **Status: DECIDED (Phase 1) for authenticated identity binding, scope-binding provenance, PermissionEpoch invalidation, registered key/algorithm version validation and bounded old-key grace/revocation; CANDIDATE (Phase 2) for external issuer federation and automated key-rotation/KMS orchestration.**
 
-The Phase 1 decisions use the same authoritative baseline defined in this document's B3 and B4 sections: the merged strong types and reference semantics in `crates/memory-domain` and `crates/memory-authorization`, authenticated scope-binding provenance, and monotonic `PermissionEpoch` validation.
+The Phase 1 decisions use the same authoritative normative baseline defined in `02-domain-model/` and this document: strongly typed `ActorRef` / `ScopeRef` reference semantics, authenticated scope-binding provenance, and monotonic `PermissionEpoch` validation (`crates/memory-domain` and `crates/memory-authorization` are non-normative reference implementations with zero architecture authority).
 
 Phase 1 type semantics and authenticated binding are decided and MUST NOT be treated as pending coordination or alignment items. External federation and automated key-rotation orchestration remain Phase 2 evolution items; registered key/algorithm version validation and bounded old-key grace/revocation are Phase 1 requirements.
 
