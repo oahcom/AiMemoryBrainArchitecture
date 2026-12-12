@@ -41,7 +41,7 @@ document_metadata:
 # Forget T2 Streaming Verification, Vector Scan Bounds, and Binary Encoding Contract
 
 - Source: [Normative source specification](../../../10-storage-consistency/forget-t2-streaming-and-vector-binary-encoding-contract.md)
-- Source revision: 0c46dc1a67c1a2d524ffbdc4c4e58c15091bb50a
+- Source revision: 0d4a1c28cf811934550a2d6f5b05a17bea2aa32d
 - Chinese counterpart: [Forget T2 流式恒定内存验真、向量分区扫描容量边界与二进制编码契约](../../zh-CN/10-storage-consistency/forget-t2-streaming-and-vector-binary-encoding-contract.md)
 
 **Authority & Scope:** Companion pure-architecture contract under `10-storage-consistency/` tracking Issue #3228 (pure-architecture replacement for #3136), anchored to `origin/release/2026-12-09` (`9d81638ecac5920e8da727368d603fe0273b8f14`). Couples schema evolution to B1 (#3225) and explicitly preserves A4 (#3222) `IndexWatermark` / `IndexAuthoritySnapshot` boundaries as a pure-architecture Owner D (Storage & Consistency) and Owner I (Security & Governance) contract without modifying `storage-physical-consistency-contract.md` or referencing implementation source trees as authority.
@@ -58,7 +58,7 @@ document_metadata:
 
 ## 2. Vector Partition Scan Capacity Bounds (Owner D / Owner F Derived-Index Query Boundary)
 
-1. **Explicit Request-Level `max_scan_docs` Bound:** Queries against the `vector_documents` partition under Owner D's derived-index boundary MUST enforce an explicit per-request `max_scan_docs` bound with frozen parameters:
+1. **Explicit Request-Level `max_scan_docs` Bound:** Queries against the `vector_documents` partition under Owner F's derived-index projection boundary MUST enforce an explicit per-request `max_scan_docs` bound with frozen parameters:
    - `default = 4096`
    - `min = 1`
    - `hard_max = 16384`

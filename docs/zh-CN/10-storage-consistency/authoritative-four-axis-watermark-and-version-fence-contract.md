@@ -42,14 +42,14 @@ document_metadata:
 ---
 # 权威四维单调水位线与 Version 级围栏对齐契约
 - 源规范：[规范性原文](../../../10-storage-consistency/authoritative-four-axis-watermark-and-version-fence-contract.md)
-- 源版本：92d24b83135178fe38e39012229462d9ef946f66
+- 源版本：e1d8b958c957765d92120f9d1e68f8cca2fed5b1
 - 英文镜像：[Authoritative Four-Axis Monotonic Watermark and Version-Level Fence Alignment Contract](../../en/10-storage-consistency/authoritative-four-axis-watermark-and-version-fence-contract.md)
 **权威与范围：** 本规范位于 `10-storage-consistency/`，追踪 Issue #3222（`#3130` 的纯架构合规替代单），严格锚定基线 `origin/release/2026-12-09`（`9d81638ecac5920e8da727368d603fe0273b8f14`）。遵循冻结的核心架构顺序 **A1 -> A2 -> A4 -> A3 -> A5**（上游依赖：A1 #3220、A2 #3221），在本仓冻结由 Owner D（存储与一致性）、Owner F（记忆运行时）与 Owner I（安全与治理）共治的纯架构跨边界规范契约，不将实现源码树作为规范权威。
 ## 1. 四维权威单调水位线与适配器局部字段隔离
-1. **唯一权威定义（`IndexWatermark`）：** 唯一权威水位线契约是由本规范与 `storage-physical-consistency-contract.md` 定义的 Owner D 逻辑 `IndexWatermark` 契约。它 MUST 携带四个独立的权威单调轴——`applied_through: CanonicalCommitCursor`、`applied_fence_cursor: Option<ForgetFenceCursor>`、`permission_epoch: Option<PermissionEpoch>`、`applied_lifecycle_cursor: Option<LifecycleEventCursor>`——以及局部派生元数据（`index_generation: u64`、`schema_version: Option<String>`、`has_gap: bool`）。
+1. **唯一权威定义（`IndexWatermark`）：** 唯一权威水位线契约是由本规范定义的 Owner D 逻辑 `IndexWatermark` 边界（与 `storage-physical-consistency-contract.md` 中的架构级 Owner D/Owner F 水位线推进与归属规则对齐，不在该文档中声明任何实现层 schema）。它 MUST 携带四个独立的权威单调轴——`applied_through: CanonicalCommitCursor`、`applied_fence_cursor: Option<ForgetFenceCursor>`、`permission_epoch: Option<PermissionEpoch>`、`applied_lifecycle_cursor: Option<LifecycleEventCursor>`——以及局部派生元数据（`index_generation: u64`、`schema_version: Option<String>`、`has_gap: bool`）。
 2. **未上报维度严格保留：** 生产者未上报的任一权威轴 MUST 保持为 `None`。调用方与适配器 MUST NOT 用 `0` 或人工默认值替代未上报维度。
 3. **`index_generation` 与 `IndexAuthoritySnapshot` 严格隔离：** `IndexWatermark::index_generation` 仅属分片本地单调计数器。生产者与校验者 MUST NOT 将 `index_generation` 与 `CanonicalCommitCursor`、`ForgetFenceCursor`、`PermissionEpoch`、`LifecycleEventCursor` 或 `IndexAuthoritySnapshot::verified_generation`（Owner D 可信发布者快照契约）互换。`IndexAuthoritySnapshot` MUST 仅由可信双分区发布者构造，且自身不单独确立权威。
-4. **适配器局部 `VectorWatermark` 严格分离：** Owner D 派生索引适配器边界内的 `VectorWatermark` 持久化投影（`partition_id`、`applied_through`、`applied_fence_cursor`、`permission_epoch`、`verified_generation`、`has_gap`）仅属存储适配器局部记录。实现 MUST NOT 将 `VectorWatermark` 与规范 `IndexWatermark` 混为一谈，也不得绕过 Owner F 已校验读权威边界将适配器局部字段提升为域权威。
+4. **适配器局部 `VectorWatermark` 严格分离：** Owner F 派生索引投影边界内的 `VectorWatermark` 持久化投影（`partition_id`、`applied_through`、`applied_fence_cursor`、`permission_epoch`、`verified_generation`、`has_gap`）仅属存储适配器局部记录。实现 MUST NOT 将 `VectorWatermark` 与规范 `IndexWatermark` 混为一谈，也不得绕过 Owner F 已校验读权威边界将适配器局部字段提升为域权威。
 5. **生产已校验读权威闭环（Owner F / 组合根边界）：** 仅装配持久化身份、授权、全局遗忘围栏与规范提交端口、但未装配 `VerifiedIndexAuthority` 与 `TrustedPartitionRegistry` 的组合根不满足生产读准入要求。生产组合根在缺少真实 `VerifiedIndexAuthority` 或 `TrustedPartitionRegistry` 适配器时 MUST Fail-Closed 拒绝签发，且 MUST NOT 使用原始 `IndexWatermark`、`VectorWatermark` 或 `index_generation` 伪造生产读权威。
 6. **第四轴生命周期游标权威绑定（Owner D / Owner F 目标闭环）：** Owner F 已校验读权威边界（`DerivedIndexWatermark`、`VerifiedAuthorityStamp` 与 `VerifiedReadAuthority`）MUST 携带或校验 `applied_lifecycle_cursor: Option<LifecycleEventCursor>`。依据本纯架构契约，生产读路径进入 `AuthorityVerified` 必须通过以下两条显式规范边界之一强制执行第四轴校验，严禁静默省略：（a）**统一传播路径：** 经 `VerifiedIndexAuthority` 将 Owner D 规范生命周期台账签发的单调 `LifecycleEventCursor` 传播至 `DerivedIndexWatermark`、`VerifiedAuthorityStamp` 与 `VerifiedReadAuthority`，并在读准入时强制校验 `applied_lifecycle_cursor >= required_lifecycle_cursor`；或（b）**独立生命周期验证门控：** 在读准入签发前，将配套的 Owner D 生命周期台账验证端口绑定至同一 `(TenantId, PartitionId, verified_generation)` 快照。任一路径下，若 `applied_lifecycle_cursor` 未上报（`None`）、回退或落后于 Owner D 要求的生命周期游标，均 MUST Fail-Closed 拒绝。
 
@@ -57,7 +57,7 @@ document_metadata:
 |---|---|---|---|---|
 | `IndexWatermark`（Owner D 规范水位线契约） | 规范上报水位线 | `applied_through`、`applied_fence_cursor`、`permission_epoch`、`applied_lifecycle_cursor` | `index_generation`、`schema_version`、`has_gap` | MUST NOT 用 `0` 替代 `None` 或将 `index_generation` 当作游标 |
 | `IndexAuthoritySnapshot`（Owner D 可信发布者契约） | 可信发布者输入契约 | `applied_fence_cursor`、`permission_epoch` | `verified_generation`、`has_gap` | MUST NOT 用 `IndexWatermark::index_generation` 替代 `verified_generation` |
-| `VectorWatermark`（Owner D 向量适配器局部投影） | 存储适配器局部向量记录 | 投影的 `applied_through`、`applied_fence_cursor`、`permission_epoch` | `verified_generation`、`has_gap` | MUST NOT 替代 `IndexWatermark` 或绕过 `VerifiedIndexAuthority` |
+| `VectorWatermark`（Owner F 派生索引向量适配器局部投影） | 存储适配器局部向量记录 | 投影的 `applied_through`、`applied_fence_cursor`、`permission_epoch` | `verified_generation`、`has_gap` | MUST NOT 替代 `IndexWatermark` 或绕过 `VerifiedIndexAuthority` |
 
 ## 2. 保留水位线非证明不变量（`IndexWatermark is not Forget proof`）
 1. **规范继承：** 本契约原样保留 `01-system-architecture/forget-fence-and-completion-contract.md:222` 既定原则——**`IndexWatermark is not Forget proof`**。

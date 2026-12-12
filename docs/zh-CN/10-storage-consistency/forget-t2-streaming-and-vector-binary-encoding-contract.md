@@ -41,7 +41,7 @@ document_metadata:
 # Forget T2 流式恒定内存验真、向量分区扫描容量边界与二进制编码契约
 
 - 源规范：[规范性原文](../../../10-storage-consistency/forget-t2-streaming-and-vector-binary-encoding-contract.md)
-- 源版本：0c46dc1a67c1a2d524ffbdc4c4e58c15091bb50a
+- 源版本：0d4a1c28cf811934550a2d6f5b05a17bea2aa32d
 - 英文镜像：[Forget T2 Streaming Verification, Vector Scan Bounds, and Binary Encoding Contract](../../en/10-storage-consistency/forget-t2-streaming-and-vector-binary-encoding-contract.md)
 
 **权威与范围：** 本规范位于 `10-storage-consistency/`，追踪 Issue #3228（`#3136` 的纯架构合规替代单），严格锚定基线 `origin/release/2026-12-09`（`9d81638ecac5920e8da727368d603fe0273b8f14`）。编码演进挂钩 B1（`#3225`）Schema 迁移规范，并严格保留 A4（`#3222`）`IndexWatermark` / `IndexAuthoritySnapshot` 边界，作为 Owner D（存储与一致性）与 Owner I（安全与治理）共治的纯架构规范契约，不修改 `storage-physical-consistency-contract.md`，亦不将实现源码树作为规范权威。
@@ -58,7 +58,7 @@ document_metadata:
 
 ## 2. 向量分区扫描容量边界（Owner D / Owner F 派生索引查询边界）
 
-1. **显式请求级 `max_scan_docs` 上限：** Owner D 派生索引边界下的 `vector_documents` 分区扫描 MUST 强制单次查询显式上限 `max_scan_docs`：
+1. **显式请求级 `max_scan_docs` 上限：** Owner F 派生索引投影边界下的 `vector_documents` 分区扫描 MUST 强制单次查询显式上限 `max_scan_docs`：
    - `default = 4096`
    - `min = 1`
    - `hard_max = 16384`

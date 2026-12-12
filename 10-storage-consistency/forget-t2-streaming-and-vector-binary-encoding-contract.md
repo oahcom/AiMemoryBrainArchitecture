@@ -54,7 +54,7 @@ document_metadata:
 
 ## 2. Vector Partition Scan Capacity Bounds (Owner D / Owner F Derived-Index Query Boundary)
 
-1. **Explicit Request-Level `max_scan_docs` Bound:** Queries against the `vector_documents` partition under Owner D's derived-index boundary MUST enforce an explicit per-request `max_scan_docs` bound with frozen parameters:
+1. **Explicit Request-Level `max_scan_docs` Bound:** Queries against the `vector_documents` partition under Owner F's derived-index projection boundary MUST enforce an explicit per-request `max_scan_docs` bound with frozen parameters:
    - `default = 4096`
    - `min = 1`
    - `hard_max = 16384`
