@@ -36,6 +36,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 from dataclasses import asdict, dataclass
 
@@ -57,9 +58,19 @@ INVALID_UNREGISTERED = "INVALID_UNREGISTERED"
 
 STALE_STATES = frozenset({STALE_CONTESTED, STALE_UNVERIFIED, STALE_INVALID})
 VALID_RECORD_STATUSES = frozenset({"CLAIMED"}) | frozenset(_claims.TERMINAL_STATUSES)
+REQUIRED_CLAIM_IDENTITY_FIELDS = (
+    "principal",
+    "actor",
+    "created_at",
+    "expires_at",
+    "nonce",
+)
+UTC_RFC3339_RE = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$")
 
 
-def _validate_claim_record(record: object, work_item_id: str) -> str | None:
+def _validate_claim_record(
+    record: object, work_item_id: str, ref_sha: str | None = None
+) -> str | None:
     """Validate structural invariants of a parsed claim record before classification.
 
     Returns a ``CLAIM_INVALID`` diagnostic string when malformed, or ``None`` when valid.
@@ -96,20 +107,56 @@ def _validate_claim_record(record: object, work_item_id: str) -> str | None:
         )
 
     claim = record.get("claim")
-    if claim is not None and not isinstance(claim, dict):
+    if not isinstance(claim, dict):
         return (
-            f"CLAIM_INVALID {work_item_id}: field 'claim' must be a mapping, "
+            f"CLAIM_INVALID {work_item_id}: claim block is missing or not a mapping, "
             f"got {type(claim).__name__}"
         )
-    if isinstance(claim, dict):
-        pr_num = claim.get("pull_request_number")
-        if pr_num is not None and (
-            isinstance(pr_num, bool) or not isinstance(pr_num, int) or pr_num <= 0
-        ):
+    for key in REQUIRED_CLAIM_IDENTITY_FIELDS:
+        val = claim.get(key)
+        if not isinstance(val, str) or not val.strip():
+            return f"CLAIM_INVALID {work_item_id}: claim.{key} is missing or invalid"
+    for key in ("created_at", "expires_at"):
+        val = claim[key]
+        if not UTC_RFC3339_RE.match(val):
             return (
-                f"CLAIM_INVALID {work_item_id}: claim.pull_request_number={pr_num!r} "
-                "must be a positive integer or null"
+                f"CLAIM_INVALID {work_item_id}: claim.{key}={val!r} is not UTC RFC 3339"
             )
+    pr_num = claim.get("pull_request_number")
+    if pr_num is not None and (
+        isinstance(pr_num, bool) or not isinstance(pr_num, int) or pr_num <= 0
+    ):
+        return (
+            f"CLAIM_INVALID {work_item_id}: claim.pull_request_number={pr_num!r} "
+            "must be a positive integer or null"
+        )
+
+    target = record.get("target")
+    expected_manifest = f"{_claims.MANIFEST_ROOT}/{work_item_id}/manifest.yaml"
+    if not isinstance(target, dict):
+        return (
+            f"CLAIM_INVALID {work_item_id}: target block is missing or not a mapping, "
+            f"got {type(target).__name__}"
+        )
+    if target.get("manifest_path") != expected_manifest:
+        return (
+            f"CLAIM_INVALID {work_item_id}: target.manifest_path="
+            f"{target.get('manifest_path')!r}, expected {expected_manifest!r}"
+        )
+
+    provenance = record.get("provenance")
+    if not isinstance(provenance, dict):
+        return (
+            f"CLAIM_INVALID {work_item_id}: provenance block is missing or not a mapping, "
+            f"got {type(provenance).__name__}"
+        )
+    declared_commit = provenance.get("claim_commit")
+    allowed_commits = (None, "SELF", ref_sha) if ref_sha is not None else (None, "SELF")
+    if declared_commit not in allowed_commits:
+        return (
+            f"CLAIM_INVALID {work_item_id}: provenance.claim_commit={declared_commit!r} "
+            f"neither SELF nor ref object SHA {ref_sha!r}"
+        )
 
     return None
 
@@ -153,7 +200,7 @@ def _classify_in_base(
         )
 
     rec_status = record.get("status")
-    struct_err = _validate_claim_record(record, work_item_id)
+    struct_err = _validate_claim_record(record, work_item_id, ref_sha=ref_sha)
     if struct_err is not None:
         return ClaimLifecycleRecord(
             work_item_id=work_item_id,
@@ -252,7 +299,7 @@ def _classify_unregistered(
         )
 
     status = record.get("status")
-    struct_err = _validate_claim_record(record, work_item_id)
+    struct_err = _validate_claim_record(record, work_item_id, ref_sha=ref_sha)
     if struct_err is not None:
         return ClaimLifecycleRecord(
             work_item_id=work_item_id,

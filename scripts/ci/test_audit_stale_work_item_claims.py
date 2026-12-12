@@ -310,6 +310,68 @@ class StaleWorkItemClaimLifecycleTests(unittest.TestCase):
                 lambda r: r["claim"].__setitem__("pull_request_number", True),
                 "pull_request_number",
             ),
+            (
+                "missing_claim_block",
+                "AID-2026-446",
+                lambda r: r.pop("claim", None),
+                "claim block is missing",
+            ),
+            (
+                "missing_claim_principal",
+                "AID-2026-447",
+                lambda r: r["claim"].pop("principal", None),
+                "claim.principal",
+            ),
+            (
+                "missing_claim_actor",
+                "AID-2026-448",
+                lambda r: r["claim"].pop("actor", None),
+                "claim.actor",
+            ),
+            (
+                "missing_claim_created_at",
+                "AID-2026-449",
+                lambda r: r["claim"].pop("created_at", None),
+                "claim.created_at",
+            ),
+            (
+                "invalid_claim_expires_at_format",
+                "AID-2026-450",
+                lambda r: r["claim"].__setitem__("expires_at", "2026-12-12 00:00:00"),
+                "not UTC RFC 3339",
+            ),
+            (
+                "missing_claim_nonce",
+                "AID-2026-451",
+                lambda r: r["claim"].pop("nonce", None),
+                "claim.nonce",
+            ),
+            (
+                "missing_target_block",
+                "AID-2026-452",
+                lambda r: r.pop("target", None),
+                "target block is missing",
+            ),
+            (
+                "mismatched_target_manifest_path",
+                "AID-2026-453",
+                lambda r: r["target"].__setitem__(
+                    "manifest_path", "14-ai-development/work-items/AID-2026-999/manifest.yaml"
+                ),
+                "target.manifest_path",
+            ),
+            (
+                "missing_provenance_block",
+                "AID-2026-454",
+                lambda r: r.pop("provenance", None),
+                "provenance block is missing",
+            ),
+            (
+                "mismatched_provenance_claim_commit",
+                "AID-2026-455",
+                lambda r: r["provenance"].__setitem__("claim_commit", "0" * 40),
+                "provenance.claim_commit",
+            ),
         ]
         for label, aid, mutator, expected_diag in cases:
             with self.subTest(case=label, aid=aid):
