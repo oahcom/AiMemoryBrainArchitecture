@@ -74,6 +74,7 @@ implementation:
   summary: 'Fixes PR-Issue lifecycle DAG commit pruning and fail-closed push sync, aligns release approval contracts/mirrors/schema SSOT, refreshes bilingual source-revision blob SHA pointers, and registers 1-to-1 Work Item AID-2027-1146 for PR #4023.'
   files_changed:
     - .github/workflows/pr-issue-lifecycle.yml
+    - .github/workflows/test-reachability.yml
     - 00-governance/pure-arch-release-train-and-review-evidence-contract.md
     - 00-governance/release-fast-track-preapproval-contract.md
     - 00-governance/schemas/aimba-release-approval.schema.json

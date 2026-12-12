@@ -32,5 +32,21 @@ __all__ = [
     "ReleaseApprovalSchemaContractTests",
 ]
 
+
+class ReleaseApprovalFacadeTests(unittest.TestCase):
+    """Verify the compatibility facade exports all split test suites and helpers."""
+
+    def test_facade_exports_split_suites(self) -> None:
+        for cls in (
+            ReleaseApprovalDispatchAndSessionTests,
+            ReleaseApprovalParserHardeningTests,
+            ReleaseApprovalSchemaContractTests,
+        ):
+            self.assertTrue(issubclass(cls, unittest.TestCase))
+        self.assertEqual(len(SHA), 40)
+        self.assertTrue(REPO_ROOT.is_dir())
+        self.assertEqual(ra.__name__, "release_approval")
+
+
 if __name__ == "__main__":
     unittest.main()
