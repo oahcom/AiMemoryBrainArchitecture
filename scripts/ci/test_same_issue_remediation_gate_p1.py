@@ -257,10 +257,11 @@ class SameIssueRemediationGateP1Tests(unittest.TestCase):
             self.assertIn("REMEDIATION_ADMITTED", audit or "")
 
     def test_p1_production_sqlite_provenance_author_auth_and_fail_closed_workflow_default(self) -> None:
-        # 1. Verify workflow defaults to Fail-Closed (AIMBA_REQUIRE_UNVERIFIED_INDEX || '1')
+        # 1. Verify workflow defaults to safe bootstrap ('0') while keeping strict Fail-Closed when required or provisioned
         wf_path = Path(__file__).resolve().parents[2] / ".github/workflows/pr-issue-lifecycle.yml"
         wf_text = wf_path.read_text(encoding="utf-8")
-        self.assertIn("vars.AIMBA_REQUIRE_UNVERIFIED_INDEX || '1'", wf_text)
+        self.assertIn("vars.AIMBA_REQUIRE_UNVERIFIED_INDEX || '0'", wf_text)
+        self.assertIn("Fail-Closed: unable to fetch required unverified index ref", wf_text)
         self.assertIn("--session-provenance-db", wf_text)
         self.assertIn("--require-session-provenance", wf_text)
 
@@ -426,6 +427,113 @@ class SameIssueRemediationGateP1Tests(unittest.TestCase):
                 require_session_provenance=True,
             )
             self.assertIn("REMEDIATION_ADMITTED", audit or "")
+
+    def test_p0_workflow_bootstrap_cliff_safe_default_and_strict_fail_closed(self) -> None:
+        import subprocess
+
+        wf_path = Path(__file__).resolve().parents[2] / ".github/workflows/pr-issue-lifecycle.yml"
+        wf = yaml.safe_load(wf_path.read_text(encoding="utf-8"))
+        validate_job = wf["jobs"]["validate-pr-issue-link"]
+        step = next(s for s in validate_job["steps"] if s.get("name") == "Validate PR-Issue linkage with trusted validator")
+        self.assertEqual(
+            step["env"]["AIMBA_REQUIRE_UNVERIFIED_INDEX"],
+            "${{ vars.AIMBA_REQUIRE_UNVERIFIED_INDEX || '0' }}",
+        )
+        run_script = step["run"]
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            remote = tmp_path / "origin.git"
+            subprocess.run(["git", "init", "--bare", str(remote)], check=True, capture_output=True)
+            work = _init_repo(tmp_path)
+            _git(work, "remote", "add", "origin", str(remote))
+            c0 = _commit_file(work, "pkg/a.py", "v0\n", "init")
+            c_pred = _commit_file(work, "pkg/a.py", "v1\n", "feat: pred (#3901)")
+            c_head = _commit_file(work, "pkg/a.py", "v2\n", "feat: next (#3920)")
+            _git(work, "push", "origin", f"HEAD:refs/heads/{RELEASE_BRANCH}")
+
+            # Copy real validator into .trusted-base so workflow script exercises the exact path
+            src_ci = Path(__file__).resolve().parent
+            tb_ci = work / ".trusted-base" / "scripts" / "ci"
+            tb_ci.mkdir(parents=True, exist_ok=True)
+            for fname in (
+                "pr_issue_lifecycle.py",
+                "remediation_net_diff.py",
+                "same_issue_remediation_gate.py",
+                "unverified_index.py",
+            ):
+                (tb_ci / fname).write_text((src_ci / fname).read_text(encoding="utf-8"), encoding="utf-8")
+
+            ev_path = tmp_path / "event.json"
+            ev_path.write_text(
+                json.dumps(
+                    {
+                        "action": "synchronize",
+                        "pull_request": {
+                            "number": 3920,
+                            "body": "Closes #4015",
+                            "labels": [],
+                            "base": {"ref": RELEASE_BRANCH, "sha": c_pred},
+                            "head": {"ref": "feat/next", "sha": c_head},
+                            "html_url": "https://github.com/oahcom/AiMemoryBrainArchitecture/pull/3920",
+                        },
+                    }
+                ),
+                encoding="utf-8",
+            )
+
+            base_env = os.environ.copy()
+            base_env.update(
+                {
+                    "GITHUB_EVENT_PATH": str(ev_path),
+                    "GITHUB_REPOSITORY": "",
+                    "GITHUB_TOKEN": "",
+                    "AIMBA_UNVERIFIED_INDEX_REF": "refs/heads/ci/unverified-index",
+                    "AIMBA_SESSION_PROVENANCE_DB": "",
+                }
+            )
+
+            # (a) Bootstrap default ('0') when ref does not exist on origin -> safe notice, exit 0
+            env_boot = dict(base_env, AIMBA_REQUIRE_UNVERIFIED_INDEX="0")
+            res_boot = subprocess.run(["bash", "-c", run_script], cwd=work, env=env_boot, capture_output=True, text=True)
+            self.assertEqual(res_boot.returncode, 0, res_boot.stderr)
+            self.assertIn("Bootstrap mode (AIMBA_REQUIRE_UNVERIFIED_INDEX=0)", res_boot.stdout)
+
+            # (b) Explicit strict mode ('1') when ref does not exist on origin -> Fail-Closed, exit 1
+            env_req = dict(base_env, AIMBA_REQUIRE_UNVERIFIED_INDEX="1")
+            res_req = subprocess.run(["bash", "-c", run_script], cwd=work, env=env_req, capture_output=True, text=True)
+            self.assertNotEqual(res_req.returncode, 0)
+            self.assertIn("Fail-Closed: unable to fetch required unverified index ref", res_req.stderr)
+
+            # (c) Once refs/heads/ci/unverified-index IS provisioned on origin, even default ('0') enforces Fail-Closed
+            _git(work, "checkout", "--orphan", "ci/unverified-index")
+            _git(work, "rm", "-rf", "--quiet", ".")
+            (work / "unverified-index.json").write_text(
+                json.dumps(
+                    {
+                        "schema_version": 1,
+                        "release_branch": RELEASE_BRANCH,
+                        "watermark_sha": c_pred,
+                        "entries": [
+                            {
+                                "pr": 3901,
+                                "commit_sha": c_pred,
+                                "parent_sha": c0,
+                                "issues": [4015],
+                                "files": ["pkg/a.py"],
+                            }
+                        ],
+                    }
+                ),
+                encoding="utf-8",
+            )
+            _git(work, "add", "unverified-index.json")
+            _git(work, "commit", "-m", "chore: seed unverified-index")
+            _git(work, "push", "origin", "HEAD:refs/heads/ci/unverified-index")
+            _git(work, "checkout", "-f", c_head)
+            res_prov = subprocess.run(["bash", "-c", run_script], cwd=work, env=env_boot, capture_output=True, text=True)
+            self.assertNotEqual(res_prov.returncode, 0)
+            self.assertIn("Same-Issue Remediation Gate BLOCKED PR #3920", res_prov.stderr)
 
 
 if __name__ == "__main__":

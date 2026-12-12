@@ -19,6 +19,7 @@ attribution: >-
   1-to-1 Work Item AID-2027-1132 for Issue #4015 targeting release/2026-12-12.
 date: "2026-12-12"
 repository: oahcom/AiMemoryBrainArchitecture
+pull_request: 4017
 base_branch: release/2026-12-12
 base_commit_sha: "f94672bc821368861de3e97bbacef293c9b67efd"
 scope:
@@ -45,7 +46,7 @@ scope:
     - "Modifying crates/**, 14-ai-development/work-items/INDEX.md, or any concurrent PR."
     - "Unlocking or merging directly into main."
   acceptance_criteria:
-    - "All 14 tests in test_pr_issue_lifecycle.py and test_same_issue_remediation_gate.py pass."
+    - "All 19 tests in test_pr_issue_lifecycle.py, test_same_issue_remediation_gate.py, and test_same_issue_remediation_gate_p1.py pass."
     - "check_test_reachability.py reports 0 unreachable test files."
     - "All single files are under 1000 lines and zero new CI jobs are added."
     - "All local Work Item, session-evidence, line-ending, and repository hygiene checks pass with exit code 0."
@@ -66,6 +67,8 @@ documentation:
   - path: "scripts/ci/same_issue_remediation_gate.py"
     relationship: code
   - path: "scripts/ci/test_same_issue_remediation_gate.py"
+    relationship: code
+  - path: "scripts/ci/test_same_issue_remediation_gate_p1.py"
     relationship: code
   - path: "14-ai-development/work-items/AID-2027-1132/manifest.yaml"
     relationship: evidence
