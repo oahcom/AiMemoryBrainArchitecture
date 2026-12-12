@@ -1,0 +1,97 @@
+work_item_id: AID-2027-1072
+title: 'docs(governance): record Owner Decision C for lifecycle.archival and omit from template (#1257)'
+class: DOC
+risk: UNASSESSED
+risk_rationale: 'Records Owner Decision C (#1257) in schema comments and new-document template with dedicated regression tests; zero edits to crates/**, 02-domain-model/**, INDEX.md, or check_document_management.py.'
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: 'CK6 convergence for Issue #1257 targeting release/2026-12-12.'
+date: '2026-12-11'
+repository: oahcom/AiMemoryBrainArchitecture
+pull_request: null
+base_branch: release/2026-12-12
+base_commit_sha: c72d25639571977d978ce85e9683b10e2ee5b4bd
+scope:
+  objective: 'Record Owner Decision C for Issue #1257 (lifecycle.archival unused/optional), omit archival from the copy-paste metadata template, declare retention disposition for prose superseded-by notes, and add regression tests.'
+  in_scope:
+    - 00-governance/architecture-document-metadata.schema.yaml
+    - 00-governance/templates/document-metadata-template.md
+    - scripts/test_check_document_management_archival_optional.py
+    - 14-ai-development/work-items/AID-2027-1072/manifest.yaml
+    - 14-ai-development/work-items/AID-2027-1072/prompt-v1.md
+    - 14-ai-development/work-items/AID-2027-1072/session-evidence.md
+  out_of_scope:
+    - Modifying 02-domain-model/**, crates/**, 14-ai-development/work-items/INDEX.md, or 14-ai-development/PR-GOVERNANCE-001.md.
+    - Modifying scripts/check_document_management.py or 00-governance/architecture-document-management-policy.md (avoiding overlap with active OPEN PRs).
+    - Retroactively migrating existing historical prose superseded-by documents.
+  acceptance_criteria:
+    - 'Owner Decision C (#1257) is recorded in 00-governance/architecture-document-metadata.schema.yaml comments and 00-governance/templates/document-metadata-template.md without pending status.'
+    - 'The archival block is removed from the copy-paste YAML block in 00-governance/templates/document-metadata-template.md, and check_document_management.py emits zero errors/warnings when omitted.'
+    - 'Disposition of historical prose superseded-by documents (retain in place without mandatory retroactive migration) is explicitly declared.'
+    - 'Regression tests and all local governance gates pass with zero self-violations.'
+evidence:
+  record: 14-ai-development/work-items/AID-2027-1072/session-evidence.md
+  prompt: 14-ai-development/work-items/AID-2027-1072/prompt-v1.md
+  session: 14-ai-development/work-items/AID-2027-1072/session-evidence.md
+  implementation: scripts/test_check_document_management_archival_optional.py
+documentation:
+  - path: 00-governance/architecture-document-metadata.schema.yaml
+    relationship: design
+  - path: 00-governance/templates/document-metadata-template.md
+    relationship: reference
+  - path: 14-ai-development/work-items/AID-2027-1072/manifest.yaml
+    relationship: evidence
+  - path: 14-ai-development/work-items/AID-2027-1072/prompt-v1.md
+    relationship: reference
+  - path: 14-ai-development/work-items/AID-2027-1072/session-evidence.md
+    relationship: evidence
+implementation:
+  status: IMPLEMENTED
+  summary: 'Recorded Owner Decision C (#1257) in schema comments and metadata template, removed archival from new-document template, and added dedicated regression test suite.'
+  files_changed:
+    - 00-governance/architecture-document-metadata.schema.yaml
+    - 00-governance/templates/document-metadata-template.md
+    - scripts/test_check_document_management_archival_optional.py
+  tests:
+    - python3 -m unittest scripts/test_check_document_management_archival_optional.py -v
+    - python3 scripts/test_check_document_management.py
+    - python3 -m unittest scripts/governance/evidence/test_gate_normative_roots.py -v
+    - python3 scripts/ci/check_repository_hygiene.py --base c72d25639571977d978ce85e9683b10e2ee5b4bd --head HEAD
+    - python3 scripts/check_bilingual_docs.py
+    - python3 scripts/ci/check_work_item_manifest_schema.py --tree HEAD --baseline 14-ai-development/reports/work-item-manifest-ac4-baseline.json
+    - python3 scripts/ci/check_work_item_placeholders.py
+    - python3 scripts/ci/check_work_item_registry.py
+session_evidence:
+  - role: 'Worker session for Issue #1257 and AID-2027-1072 registration.'
+    issue_refs:
+      - "#1257"
+    implementing_ai_session: NOT_AVAILABLE
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-1072/prompt-v1.md
+    executed_prompt_sha256: 1f0ed4b81b322a147e1a84a947016d5ddc9cb6f68b5f73f9ac95ee589b49763e
+    executed_prompt_bytes: 1667
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: 14-ai-development/work-items/AID-2027-1072/session-evidence.md
+prompt_file: 14-ai-development/work-items/AID-2027-1072/prompt-v1.md
+prompt_sha256: 1f0ed4b81b322a147e1a84a947016d5ddc9cb6f68b5f73f9ac95ee589b49763e
+prompt_bytes: 1667
+prompt_file_blob_sha: 22be300b652f877000fe0454250e078fb15d2993
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - 14-ai-development/work-items/AID-2027-1072/session-evidence.md
+    - 14-ai-development/work-items/AID-2027-1072/prompt-v1.md
+  blocker_reason: Independent cold-start reviews and Owner acceptance are not claimed by this Work Item.
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
