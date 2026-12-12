@@ -12,9 +12,9 @@ Remediation of Stage 1 Owner C P1 finding (`C-01`) on `07-agent-integration/tele
 NOT_RECORDED: The original verbatim prompt issued to session `6b1cd83e-314c-83ec-b209-a22996eda944` when authoring commit `a2721cdafbc8a1453a02b8cfae352364885000b3` was not captured in the PR body or repository at PR creation time; the governance remediation scope is recorded verbatim in `14-ai-development/work-items/AID-2027-1210/prompt-v1.md`.
 
 ## AI-visible output
-- `07-agent-integration/telemetry-operational-bounds-otel-crosswalk-and-redaction-contract.md` (blob `a1ce42de72e49548bfbc7dbaed188ce94027557d`)
-- `docs/en/07-agent-integration/telemetry-operational-bounds-otel-crosswalk-and-redaction-contract.md` (blob `e6a6332afa512af6f384df441faa24663b9e826f`)
-- `docs/zh-CN/07-agent-integration/telemetry-operational-bounds-otel-crosswalk-and-redaction-contract.md` (blob `2cbe55053712d0ed3412ce0f99221665fdf2f1fd`)
+- `07-agent-integration/telemetry-operational-bounds-otel-crosswalk-and-redaction-contract.md` (blob `3f89111b3f824c977da7c0112f83d9ed2e6aac3f`)
+- `docs/en/07-agent-integration/telemetry-operational-bounds-otel-crosswalk-and-redaction-contract.md` (blob `74c269b6974476df07696db2e640e234b194dee3`)
+- `docs/zh-CN/07-agent-integration/telemetry-operational-bounds-otel-crosswalk-and-redaction-contract.md` (blob `2bc038bd70baa2cb665ba47952bd23fc82c650da`)
 
 ## Verification
 - `python3 scripts/check_source_revision_pointers.py`
