@@ -85,12 +85,12 @@ Captured verbatim in `14-ai-development/work-items/AID-2027-1012/prompt-v1.md` (
 - `docs/zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate-part4.md` (blob `e638d8d35de30adaa56d238c1a6cf2ddd77c071d`)
 - `docs/zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate.md` (blob `aabd45d8270687b43f637d597b9602d22dabb097`)
 - `docs/zh-CN/03-memory-brain/memory-lifecycle-manager.md` (blob `2e8913361d40bda306be0d2a5a31a78905ef3b0a`)
-- `04-memory-compiler/decision-change-log.md` (blob `6462162a2c76b1ccc93dc48e5b303d1fb60c385c`)
-- `04-memory-compiler/decision-change-log.zh-CN.md` (blob `6170781b4f642a52625957394d8595071a771d3c`)
-- `04-memory-compiler/forget-fence-and-derived-registration.md` (blob `ec53424bbc1589914abb8fc4463b3b01596e72f8`)
-- `04-memory-compiler/forget-fence-and-derived-registration.zh-CN.md` (blob `607fbbcbda8b016657e581329c831bc14b825ef6`)
-- `docs/en/04-memory-compiler/forget-fence-and-derived-registration-part1.md` (blob `d9488da433a1be3951b813fb3fd78adff8d7eda5`)
-- `docs/zh-CN/04-memory-compiler/forget-fence-and-derived-registration-part1.md` (blob `a0b78a3c0550dd62452f3d5284c54b7047cf0eed`)
+- `04-memory-compiler/decision-change-log.md` (blob `822926a54711d4a8eef0b01a1f1302ad784f5367`)
+- `04-memory-compiler/decision-change-log.zh-CN.md` (blob `26202f1ccff5fc6e5beefa31b7c03111b2230f2b`)
+- `04-memory-compiler/forget-fence-and-derived-registration.md` (blob `33a32ac267a25666bcffa6e304f82e2978e797b7`)
+- `04-memory-compiler/forget-fence-and-derived-registration.zh-CN.md` (blob `715061e7ebb2499d83c980c1654477f49604cfe0`)
+- `docs/en/04-memory-compiler/forget-fence-and-derived-registration-part1.md` (blob `e32908545b98dd26ac0740f28b0aa62ba72c543f`)
+- `docs/zh-CN/04-memory-compiler/forget-fence-and-derived-registration-part1.md` (blob `11b0c0bb05640c11cc3721c609acfd3af8d72f8e`)
 - Deferred 2-file follow-up (`08-bmcp-protocol`, restored to `origin/release/2026-12-12` to satisfy `<= 30f` PR cap): `08-bmcp-protocol/h-rj-hw-01-typed-watermark-and-fence-binding-contract.md` (L439) and `08-bmcp-protocol/h-rj-hw-01-typed-watermark-and-fence-binding-contract.zh-CN.md` (L440) (`ForgetFenceCursor` 3-tuple -> 4-tuple adding `fence_scope_key`).
 - Work Item bundle: `14-ai-development/work-items/AID-2027-1012/{manifest.yaml,prompt-v1.md,session-evidence.md}` (zero `crates/**`, zero CI scripts, zero `INDEX.md` edits).
 

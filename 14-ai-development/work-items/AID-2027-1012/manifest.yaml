@@ -120,22 +120,22 @@ documentation:
     blob_sha: "2e8913361d40bda306be0d2a5a31a78905ef3b0a"
   - path: "04-memory-compiler/decision-change-log.md"
     relationship: design
-    blob_sha: "6462162a2c76b1ccc93dc48e5b303d1fb60c385c"
+    blob_sha: "822926a54711d4a8eef0b01a1f1302ad784f5367"
   - path: "04-memory-compiler/decision-change-log.zh-CN.md"
     relationship: reference
-    blob_sha: "6170781b4f642a52625957394d8595071a771d3c"
+    blob_sha: "26202f1ccff5fc6e5beefa31b7c03111b2230f2b"
   - path: "04-memory-compiler/forget-fence-and-derived-registration.md"
     relationship: design
-    blob_sha: "ec53424bbc1589914abb8fc4463b3b01596e72f8"
+    blob_sha: "33a32ac267a25666bcffa6e304f82e2978e797b7"
   - path: "04-memory-compiler/forget-fence-and-derived-registration.zh-CN.md"
     relationship: reference
-    blob_sha: "607fbbcbda8b016657e581329c831bc14b825ef6"
+    blob_sha: "715061e7ebb2499d83c980c1654477f49604cfe0"
   - path: "docs/en/04-memory-compiler/forget-fence-and-derived-registration-part1.md"
     relationship: reference
-    blob_sha: "d9488da433a1be3951b813fb3fd78adff8d7eda5"
+    blob_sha: "e32908545b98dd26ac0740f28b0aa62ba72c543f"
   - path: "docs/zh-CN/04-memory-compiler/forget-fence-and-derived-registration-part1.md"
     relationship: reference
-    blob_sha: "a0b78a3c0550dd62452f3d5284c54b7047cf0eed"
+    blob_sha: "11b0c0bb05640c11cc3721c609acfd3af8d72f8e"
   - path: "14-ai-development/work-items/AID-2027-1012/manifest.yaml"
     relationship: evidence
   - path: "14-ai-development/work-items/AID-2027-1012/prompt-v1.md"
