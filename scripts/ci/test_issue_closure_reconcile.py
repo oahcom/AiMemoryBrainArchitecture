@@ -150,7 +150,16 @@ class IssueClosureReconcileTestCase(unittest.TestCase):
             self.assertFalse(output["read_only"])
             self.assertEqual(output["totals"]["enforced_reopened"], 1)
 
+            # Crash recovery: marker exists but Issue is still closed -> must still reopen.
             fixture["comments"] = [{"id": 9001, "body": "<!-- aimba-closure-audit:gen=777001 -->"}]
+            fixture_path.write_text(json.dumps(fixture), encoding="utf-8")
+            completed_recovery = subprocess.run(cmd, cwd=ROOT, text=True, capture_output=True, check=False)
+            self.assertEqual(completed_recovery.returncode, 0, completed_recovery.stderr)
+            output_recovery = json.loads(output_path.read_text(encoding="utf-8"))
+            self.assertEqual(output_recovery["totals"]["enforced_reopened"], 1)
+
+            # Idempotent skip: marker exists AND live Issue is already open -> skip reopen.
+            fixture["pre_write_issue"] = {"number": 2692, "state": "open", "closed_at": None}
             fixture_path.write_text(json.dumps(fixture), encoding="utf-8")
             completed_second = subprocess.run(cmd, cwd=ROOT, text=True, capture_output=True, check=False)
             self.assertEqual(completed_second.returncode, 0, completed_second.stderr)

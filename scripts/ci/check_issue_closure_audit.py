@@ -8,10 +8,10 @@ reopen/close races.
 When `--enforce` is enabled (used on `issues: [closed]`, scheduled
 `--reconcile-closed` sweeps, and opt-in `workflow_dispatch`), verified closures that lack a merged
 PR/commit reference and lack an explicit waiver are actively reopened using:
-  1. Idempotency check against generation-scoped marker comments.
+  1. Live state & idempotency check against generation-scoped marker comments
+     (if a marker already exists while the Issue is still closed, crash-recovery continues).
   2. Pre-write generation recheck immediately before any mutation.
-  3. Write-ahead marker comment -> reopen Issue -> label `closure-audit-reopened`,
-     with automatic marker-comment rollback if reopening fails.
+  3. Reopen Issue first -> write completion marker comment (if absent) -> label `closure-audit-reopened`.
 """
 
 from __future__ import annotations
@@ -40,6 +40,11 @@ from issue_closure_reconcile import (
 
 try:
     from scripts.ci.issue_closure_audit_clients import (
+    _write_json,
+    _step_summary,
+    _append_step_summary,
+    _load_fixture,
+    _validate_repo,
     API_VERSION,
     USER_AGENT,
     PER_PAGE,
@@ -62,6 +67,11 @@ try:
 )
 except ImportError:
     from issue_closure_audit_clients import (
+    _write_json,
+    _step_summary,
+    _append_step_summary,
+    _load_fixture,
+    _validate_repo,
     API_VERSION,
     USER_AGENT,
     PER_PAGE,
@@ -520,20 +530,22 @@ def _enforce_missing_evidence(
     event_id = int(expected_generation["latest_closed_event_id"])
     marker = _generation_marker(event_id)
 
-    # 1. Idempotency check: never duplicate enforcement for the same closure generation.
+    # 1. Idempotency + live state check: only skip if marker exists AND Issue is already open.
+    # If a marker exists while the Issue is still closed, continue crash-recovery reopen.
     comments = client.list_comments(repo, issue_number)
-    if any(marker in str(c.get("body") or "") for c in comments):
-        return "SKIPPED_ALREADY_ENFORCED"
+    has_marker = any(marker in str(c.get("body") or "") for c in comments)
 
-    # 2. Pre-write generation recheck immediately before mutating.
+    # 2. Pre-write live state & generation recheck immediately before mutating.
     latest_issue = client.get_issue(repo, issue_number)
+    if has_marker and latest_issue.get("state") != "closed":
+        return "SKIPPED_ALREADY_ENFORCED"
     latest_issue_gen = _issue_generation(latest_issue)
     if latest_issue_gen.get("issue_closed_at") != expected_generation.get("issue_closed_at"):
         raise StaleGenerationError(
             "Issue closure generation changed immediately before enforcement write"
         )
 
-    # 3. Write-ahead marker comment -> reopen -> label, rolling back comment if reopen fails.
+    # 3. Reopen Issue first -> write completion marker comment (if absent) -> label.
     if evidence_status.startswith("PR_MERGED_TO_NON_MAIN_ONLY:") or evidence_status.startswith(
         "COMMIT_NOT_IN_MAIN:"
     ):
@@ -562,15 +574,9 @@ def _enforce_missing_evidence(
         f"- Promote the linked PR/commit into `main` via the daily release train, **or**\n"
         f"- Close with reason `not_planned`/`duplicate`, or add label `closure-waived`.\n"
     )
-    comment_id = client.create_comment(repo, issue_number, comment_body)
-    try:
-        client.reopen_issue(repo, issue_number)
-    except Exception:
-        try:
-            client.delete_comment(repo, comment_id)
-        except Exception:
-            pass
-        raise
+    client.reopen_issue(repo, issue_number)
+    if not has_marker:
+        client.create_comment(repo, issue_number, comment_body)
 
     try:
         client.add_labels(repo, issue_number, [REOPEN_LABEL])
@@ -768,99 +774,6 @@ def audit_issue(
             evidence_status=evidence_status,
         )
 
-
-def _write_json(path: str, payload: Mapping[str, Any]) -> None:
-    destination = Path(path)
-    destination.parent.mkdir(parents=True, exist_ok=True)
-    temporary = destination.with_name(destination.name + ".tmp")
-    temporary.write_text(
-        json.dumps(payload, indent=2, sort_keys=True) + "\n",
-        encoding="utf-8",
-    )
-    temporary.replace(destination)
-
-
-def _step_summary(results: Sequence[AuditResult], *, enforce: bool = False) -> str:
-    counts: dict[str, int] = {}
-    for result in results:
-        counts[result.verdict] = counts.get(result.verdict, 0) + 1
-
-    lines = [
-        "## Issue Closure Audit",
-        "",
-        "| Issue | State | Verdict | Closure event | Stale | Error |",
-        "|---:|---|---|---:|:---:|---|",
-    ]
-    for result in results:
-        generation = result.closure_generation or {}
-        event_id = generation.get("latest_closed_event_id", "")
-        error = (result.error or "").replace("|", "\\|").replace("\n", " ")
-        lines.append(
-            f"| {result.issue_number} | `{result.state.value}` "
-            f"| `{result.verdict}` | {event_id} "
-            f"| {'yes' if result.stale_generation else 'no'} | {error} |"
-        )
-
-    lines.extend(["", "### Totals", ""])
-    for verdict in sorted(counts):
-        lines.append(f"- `{verdict}`: {counts[verdict]}")
-    lines.extend([
-        f"- Timeline pages fetched: {sum(r.pages_fetched for r in results)}",
-        f"- Timeline events seen: {sum(r.events_seen for r in results)}",
-        "- Duplicate events skipped: "
-        f"{sum(r.duplicate_events_skipped for r in results)}",
-        "",
-        (
-            "Enforcement mode enabled: closures without merged PR/commit evidence or waiver are reopened."
-            if enforce
-            else "This workflow performs read-only GitHub API requests."
-        ),
-        "",
-    ])
-    return "\n".join(lines)
-
-
-def _append_step_summary(
-    path: str | None,
-    results: Sequence[AuditResult],
-    *,
-    enforce: bool = False,
-) -> None:
-    if not path:
-        return
-    destination = Path(path)
-    destination.parent.mkdir(parents=True, exist_ok=True)
-    with destination.open("a", encoding="utf-8") as stream:
-        stream.write(_step_summary(results, enforce=enforce))
-
-
-def _load_fixture(path: str) -> FixtureClient:
-    try:
-        data = json.loads(Path(path).read_text(encoding="utf-8"))
-    except OSError as exc:
-        raise PermanentAuditError(
-            f"cannot read fixture {path!r}: {exc}"
-        ) from exc
-    except json.JSONDecodeError as exc:
-        raise PermanentAuditError(f"fixture is invalid JSON: {exc}") from exc
-    if not isinstance(data, dict):
-        raise PermanentAuditError("fixture root must be a JSON object")
-    return FixtureClient(data)
-
-
-def _validate_repo(repo: str) -> str:
-    value = repo.strip()
-    if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", value):
-        raise PermanentAuditError(
-            "repository must have the OWNER/REPOSITORY form"
-        )
-
-    owner, repository = value.split("/", 1)
-    if owner in {".", ".."} or repository in {".", ".."}:
-        raise PermanentAuditError(
-            "repository owner and name must not be dot path segments"
-        )
-    return value
 
 
 def _build_parser() -> argparse.ArgumentParser:

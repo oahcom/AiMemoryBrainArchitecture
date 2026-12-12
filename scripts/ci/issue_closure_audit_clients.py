@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import http.client
 import json
+from pathlib import Path
 import re
 import time
 import urllib.error
@@ -595,4 +596,95 @@ class FixtureClient:
             parse_ts_fn=_parse_timestamp, permanent_error_cls=PermanentAuditError,
         )
 
+def _write_json(path: str, payload: Mapping[str, Any]) -> None:
+    destination = Path(path)
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    temporary = destination.with_name(destination.name + ".tmp")
+    temporary.write_text(
+        json.dumps(payload, indent=2, sort_keys=True) + "\n",
+        encoding="utf-8",
+    )
+    temporary.replace(destination)
 
+
+def _step_summary(results: Sequence[Any], *, enforce: bool = False) -> str:
+    counts: dict[str, int] = {}
+    for result in results:
+        counts[result.verdict] = counts.get(result.verdict, 0) + 1
+
+    lines = [
+        "## Issue Closure Audit",
+        "",
+        "| Issue | State | Verdict | Closure event | Stale | Error |",
+        "|---:|---|---|---:|:---:|---|",
+    ]
+    for result in results:
+        generation = result.closure_generation or {}
+        event_id = generation.get("latest_closed_event_id", "")
+        error = (result.error or "").replace("|", "\\|").replace("\n", " ")
+        lines.append(
+            f"| {result.issue_number} | `{result.state.value}` "
+            f"| `{result.verdict}` | {event_id} "
+            f"| {'yes' if result.stale_generation else 'no'} | {error} |"
+        )
+
+    lines.extend(["", "### Totals", ""])
+    for verdict in sorted(counts):
+        lines.append(f"- `{verdict}`: {counts[verdict]}")
+    lines.extend([
+        f"- Timeline pages fetched: {sum(r.pages_fetched for r in results)}",
+        f"- Timeline events seen: {sum(r.events_seen for r in results)}",
+        "- Duplicate events skipped: "
+        f"{sum(r.duplicate_events_skipped for r in results)}",
+        "",
+        (
+            "Enforcement mode enabled: closures without merged PR/commit evidence or waiver are reopened."
+            if enforce
+            else "This workflow performs read-only GitHub API requests."
+        ),
+        "",
+    ])
+    return "\n".join(lines)
+
+
+def _append_step_summary(
+    path: str | None,
+    results: Sequence[Any],
+    *,
+    enforce: bool = False,
+) -> None:
+    if not path:
+        return
+    destination = Path(path)
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    with destination.open("a", encoding="utf-8") as stream:
+        stream.write(_step_summary(results, enforce=enforce))
+
+
+def _load_fixture(path: str) -> FixtureClient:
+    try:
+        data = json.loads(Path(path).read_text(encoding="utf-8"))
+    except OSError as exc:
+        raise PermanentAuditError(
+            f"cannot read fixture {path!r}: {exc}"
+        ) from exc
+    except json.JSONDecodeError as exc:
+        raise PermanentAuditError(f"fixture is invalid JSON: {exc}") from exc
+    if not isinstance(data, dict):
+        raise PermanentAuditError("fixture root must be a JSON object")
+    return FixtureClient(data)
+
+
+def _validate_repo(repo: str) -> str:
+    value = repo.strip()
+    if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", value):
+        raise PermanentAuditError(
+            "repository must have the OWNER/REPOSITORY form"
+        )
+
+    owner, repository = value.split("/", 1)
+    if owner in {".", ".."} or repository in {".", ".."}:
+        raise PermanentAuditError(
+            "repository owner and name must not be dot path segments"
+        )
+    return value

@@ -1278,15 +1278,28 @@ class ActiveEnforcementTestCase(unittest.TestCase):
         self.assertEqual(result.enforcement_action, "ENFORCE_WAIVED")
         self.assertEqual(client.reopened_issues, [])
 
-    def test_enforce_is_idempotent_for_same_generation(self):
+    def test_enforce_is_idempotent_when_marker_exists_and_issue_already_open(self):
         fixture = self._base_fixture(
-            comments=[{"id": 100, "body": "<!-- aimba-closure-audit:gen=777001 -->"}]
+            comments=[{"id": 100, "body": "<!-- aimba-closure-audit:gen=777001 -->"}],
+            pre_write_issue={"number": 2692, "state": "open", "closed_at": None},
         )
         client = FixtureClient(fixture)
         result = audit_issue(client, "oahcom/AiMemoryBrainArchitecture", 2692, enforce=True)
         self.assertEqual(result.verdict, "VERIFIED")
         self.assertEqual(result.enforcement_action, "SKIPPED_ALREADY_ENFORCED")
         self.assertEqual(client.reopened_issues, [])
+        self.assertEqual(len(client.comments), 1)
+
+    def test_enforce_recovers_and_reopens_when_marker_exists_but_issue_still_closed(self):
+        """Crash recovery: pre-existing generation marker with Issue still closed must still reopen without duplicating comment."""
+        fixture = self._base_fixture(
+            comments=[{"id": 100, "body": "<!-- aimba-closure-audit:gen=777001 -->"}]
+        )
+        client = FixtureClient(fixture)
+        result = audit_issue(client, "oahcom/AiMemoryBrainArchitecture", 2692, enforce=True)
+        self.assertEqual(result.verdict, "ENFORCED_REOPENED")
+        self.assertEqual(result.enforcement_action, "REOPENED_MISSING_EVIDENCE")
+        self.assertEqual(client.reopened_issues, [2692])
         self.assertEqual(len(client.comments), 1)
 
     def test_enforce_aborts_when_stale_before_write(self):
@@ -1300,13 +1313,13 @@ class ActiveEnforcementTestCase(unittest.TestCase):
         self.assertEqual(client.reopened_issues, [])
         self.assertEqual(client.comments, [])
 
-    def test_enforce_rolls_back_marker_comment_when_reopen_fails(self):
+    def test_enforce_reopens_before_writing_marker_so_reopen_failure_leaves_no_marker(self):
         fixture = self._base_fixture(simulate_error={"reopen": "http_503"})
         client = FixtureClient(fixture)
         result = audit_issue(client, "oahcom/AiMemoryBrainArchitecture", 2692, enforce=True)
         self.assertEqual(result.verdict, "RETRYABLE_FAILURE")
         self.assertEqual(client.reopened_issues, [])
-        self.assertEqual(len(client.deleted_comment_ids), 1)
+        self.assertEqual(client.deleted_comment_ids, [])
         self.assertEqual(client.comments, [])
 
 if __name__ == "__main__":
