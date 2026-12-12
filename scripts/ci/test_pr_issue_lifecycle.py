@@ -165,6 +165,39 @@ class LifecycleTestSuite(unittest.TestCase):
             ((12, False), (13, False), (14, True)),
         )
 
+    def test_html_comment_and_inline_backtick_cross_boundary_lexical_precedence(self):
+        # Stray backticks inside HTML comments must not swallow real refs outside comments.
+        body_stray_ticks = (
+            "<!-- note with ` stray backtick -->\n"
+            "Closes #123\n"
+            "<!-- another ` backtick and Closes #999 -->\n"
+            "Refs `#456`\n"
+        )
+        self.assertEqual(lc.parse_issue_references(body_stray_ticks), (123, 456))
+
+        # HTML comment delimiters inside inline code spans must not swallow real refs.
+        body_comment_in_code = "`<!--` Closes #201 `-->` and `` `<!--` `` Fixes `#202` `` --> ``"
+        self.assertEqual(lc.parse_issue_references(body_comment_in_code), (201, 202))
+
+        # Multiline HTML comments containing backticks and issue refs must be stripped completely.
+        body_multiline = (
+            "<!--\n"
+            "line with `unmatched backtick\n"
+            "Closes #888\n"
+            "Refs `#889`\n"
+            "-->\n"
+            "Resolves `#303`\n"
+        )
+        self.assertEqual(lc.parse_issue_references(body_multiline), (303,))
+
+        # Unclosed HTML comment fails closed to EOF (no injected ref leakage).
+        body_unclosed = "Closes #401\n<!-- unclosed `comment` Closes #999\nFixes `#998`"
+        self.assertEqual(lc.parse_issue_references(body_unclosed), (401,))
+
+        # Commented-out backticked ref remains suppressed while outer refs survive.
+        body_commented_backtick = "<!-- Closes `#701` -->\nCloses `#702`\n<!-- `Closes #703` -->"
+        self.assertEqual(lc.parse_issue_references(body_commented_backtick), (702,))
+
     def test_push_batch_continues_valid_prs_and_fails_closed_on_invalid_pr(self):
         pc = FakeIssueClient()
         pc.pull_requests = [

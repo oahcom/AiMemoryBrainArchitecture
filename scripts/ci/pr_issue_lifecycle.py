@@ -33,6 +33,49 @@ def _issue_error(issue: Mapping[str, object] | None) -> str | None:
         return "pull request, not an issue"
     return None if issue.get("state") in ("open", "closed") else "invalid issue state"
 
+def _strip_inline_code_and_html_comments(text: str) -> str:
+    """Single-pass lexical scan stripping HTML comments and inline code spans."""
+    out: list[str] = []
+    n = len(text)
+    i = 0
+    while i < n:
+        if text.startswith("<!--", i):
+            end = text.find("-->", i + 4)
+            if end == -1:
+                break
+            i = end + 3
+            continue
+        if text[i] == "`":
+            tick_end = i
+            while tick_end < n and text[tick_end] == "`":
+                tick_end += 1
+            tick_len = tick_end - i
+            search = tick_end
+            close_start = -1
+            while search < n:
+                pos = text.find("`", search)
+                if pos == -1:
+                    break
+                run_end = pos
+                while run_end < n and text[run_end] == "`":
+                    run_end += 1
+                if run_end - pos == tick_len:
+                    close_start = pos
+                    break
+                search = run_end
+            if close_start != -1:
+                inner = text[tick_end:close_start]
+                if INLINE_ISSUE_NUM_RE.fullmatch(inner):
+                    out.append(inner)
+                i = close_start + tick_len
+            else:
+                out.append(text[i:tick_end])
+                i = tick_end
+            continue
+        out.append(text[i])
+        i += 1
+    return "".join(out)
+
 def _without_code(body: str) -> str:
     kept, fence, para, indented = [], None, {}, set()
     for line in body.splitlines():
@@ -59,11 +102,7 @@ def _without_code(body: str) -> str:
             continue
         para[depth] = not (is_blank or bool(NONPARA_RE.match(content)))
         kept.append(content if depth else line)
-    stripped_inline = INLINE_RE.sub(
-        lambda m: m.group(2) if INLINE_ISSUE_NUM_RE.fullmatch(m.group(2)) else "",
-        "\n".join(kept),
-    )
-    return HTML_COMMENT_RE.sub("", stripped_inline)
+    return _strip_inline_code_and_html_comments("\n".join(kept))
 
 def parse_issue_reference_details(body: str) -> tuple[tuple[int, bool], ...]:
     if not isinstance(body, str):
