@@ -45,8 +45,6 @@ def list_closed_issues_paginated(
         payload, link_header = client._request(url)
         if not isinstance(payload, list):
             raise retryable_error_cls("closed Issues API response is not a JSON array")
-        if not payload:
-            break
         for issue in payload:
             if not isinstance(issue, dict):
                 raise permanent_error_cls("closed Issues response contains a non-object")
@@ -60,7 +58,7 @@ def list_closed_issues_paginated(
                     return found[:max_issues]
                 found.append(issue)
         next_url = next_page_url_fn(link_header)
-        if not next_url or len(payload) < per_page:
+        if not next_url:
             break
         if len(found) >= max_issues:
             if since is not None:

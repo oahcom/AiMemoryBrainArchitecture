@@ -52,6 +52,33 @@ class IssueClosureReconcileTestCase(unittest.TestCase):
         self.assertEqual(request.call_count, 2)
         self.assertIn("since=2026-12-11T00%3A00%3A00Z", request.call_args_list[0].args[0])
 
+    def test_closed_issue_list_follows_rel_next_even_when_page_shorter_than_per_page(self):
+        client = GitHubClient(token="test-token")
+        # Page 1 has fewer items than per_page (100) yet carries Link rel="next".
+        page1 = [{"number": 1100 + i, "state": "closed"} for i in range(40)]
+        page2 = [{"number": 2100 + i, "state": "closed"} for i in range(25)]
+        responses = [
+            (
+                page1,
+                '<https://api.github.com/repos/o/r/issues?state=closed&per_page=100&page=2>; rel="next"',
+            ),
+            (page2, None),
+        ]
+
+        with patch.object(client, "_request", side_effect=responses) as request:
+            issues = client.list_closed_issues(
+                "owner/repo",
+                150,
+                since="2026-12-11T00:00:00Z",
+            )
+
+        self.assertEqual(len(issues), 65)
+        self.assertEqual(request.call_count, 2)
+        self.assertEqual(
+            [item["number"] for item in issues],
+            [1100 + i for i in range(40)] + [2100 + i for i in range(25)],
+        )
+
     def test_workflow_schedule_reconcile_enforces_with_bounded_window(self):
         data = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))
         triggers = data.get("on", data.get(True))
