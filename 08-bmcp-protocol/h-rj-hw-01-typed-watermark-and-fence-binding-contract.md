@@ -439,7 +439,7 @@ ForgetFenceCursor =
 (fence_scope_key, forget_operation_id, fence_generation, target_set_digest)
 ```
 
-Therefore, FenceGeneration MUST be validated together with its ForgetOperation and target set.
+Therefore, FenceGeneration MUST be validated together with its canonical `fence_scope_key`, ForgetOperation, and target set; `forget_fence_namespace_ref` MUST NOT substitute for `fence_scope_key`.
 
 ### 5.2 Existing schema deficiency
 
@@ -488,6 +488,9 @@ The schema `$defs` MUST add:
       "owner_kind": {
         "const": "D"
       },
+      "fence_scope_key": {
+        "$ref": "#/$defs/ref"
+      },
       "forget_operation_ref": {
         "$ref": "#/$defs/ref"
       },
@@ -533,6 +536,7 @@ The schema `$defs` MUST add:
       "proof_ref",
       "proof_digest",
       "owner_kind",
+      "fence_scope_key",
       "forget_operation_ref",
       "target_set_digest",
       "forget_fence_namespace_ref",
@@ -692,6 +696,11 @@ evidence["fence_generation"] \
 ```
 
 ```python
+evidence["fence_scope_key"] \
+    == currentness_proof["fence_scope_key"]
+```
+
+```python
 evidence["forget_operation_ref"] \
     == currentness_proof["forget_operation_ref"]
 ```
@@ -713,7 +722,7 @@ currentness_proof["forget_fence_generation"] \
     <= currentness_proof["forget_fence_generation_high_water"]
 ```
 
-The high-water MUST belong to the ForgetFence namespace. It MUST NOT be sourced from the ProducerWork Registration Ledger.
+The high-water MUST belong to the ForgetFence namespace. It MUST NOT be sourced from the ProducerWork Registration Ledger. Both evidence and currentness proof MUST bind to the same authoritative D `fence_scope_key`; missing or mismatched `fence_scope_key` MUST fail closed (`INVALID` or `UNKNOWN`, never `VALID`).
 
 ## 6. Fence currentness proof and judgment order
 
@@ -722,23 +731,26 @@ The high-water MUST belong to the ForgetFence namespace. It MUST NOT be sourced 
 Execution MUST follow this order:
 
 1. Verify D Owner identity.
-2. Verify ForgetOperation reference.
-3. Verify target-set digest.
-4. Verify Fence namespace reference.
-5. Verify decimal formats of FenceGeneration and FenceGenerationHighWater.
-6. Verify equality between `evidence.fence_generation` and `proof.fence_generation`.
-7. Verify FenceGeneration does not exceed the high-water of its corresponding namespace.
-8. Verify Owner snapshot reference and digest.
-9. Verify anti-rollback anchor.
-10. Verify proof signature.
-11. Verify D Owner ledger currentness.
-12. Verify `currentness_status`.
+2. Verify canonical `fence_scope_key` (non-substitutable by `forget_fence_namespace_ref`).
+3. Verify ForgetOperation reference.
+4. Verify target-set digest.
+5. Verify Fence namespace reference.
+6. Verify decimal formats of FenceGeneration and FenceGenerationHighWater.
+7. Verify equality between `evidence.fence_generation` and `proof.fence_generation`.
+8. Verify FenceGeneration does not exceed the high-water of its corresponding namespace.
+9. Verify Owner snapshot reference and digest.
+10. Verify anti-rollback anchor.
+11. Verify proof signature.
+12. Verify D Owner ledger currentness.
+13. Verify `currentness_status`.
 
 ### 6.2 Judgment table
 
 | Condition | Result |
 |---|---|
 | Generation exceeds corresponding high-water | INVALID |
+| `fence_scope_key` differs | INVALID |
+| `fence_scope_key` is missing | UNKNOWN |
 | Operation reference differs | INVALID |
 | `target_set_digest` differs | INVALID |
 | Namespace differs | INVALID |

@@ -33,6 +33,8 @@ scope:
   in_scope:
     - "08-bmcp-protocol/h-rj-hw-01-typed-watermark-and-fence-binding-contract.md"
     - "08-bmcp-protocol/h-rj-hw-01-typed-watermark-and-fence-binding-contract.zh-CN.md"
+    - "08-bmcp-protocol/h-rj-hw-01-typed-watermark-and-fence-binding-derivation-appendix.md"
+    - "08-bmcp-protocol/h-rj-hw-01-typed-watermark-and-fence-binding-derivation-appendix.zh-CN.md"
     - "14-ai-development/work-items/AID-2027-1206/manifest.yaml"
     - "14-ai-development/work-items/AID-2027-1206/prompt-v1.md"
     - "14-ai-development/work-items/AID-2027-1206/session-evidence.md"
@@ -57,10 +59,16 @@ evidence:
 documentation:
   - path: "08-bmcp-protocol/h-rj-hw-01-typed-watermark-and-fence-binding-contract.md"
     relationship: normative
-    blob_sha: "f0f47d4d0b2a356a8a1a4b565ff61f64e88946ca"
+    blob_sha: "4d45cec773f7ec6ca9cf40f22015dabfaa0d6a73"
   - path: "08-bmcp-protocol/h-rj-hw-01-typed-watermark-and-fence-binding-contract.zh-CN.md"
     relationship: normative
-    blob_sha: "75a643659240dd6b3c02b17c053758d849da7814"
+    blob_sha: "27cc68870bb3fdddd7c234828a4700372bf5ca30"
+  - path: "08-bmcp-protocol/h-rj-hw-01-typed-watermark-and-fence-binding-derivation-appendix.md"
+    relationship: normative
+    blob_sha: "ec7af6378f2c8ca7cd31059cfc3265ea9476603a"
+  - path: "08-bmcp-protocol/h-rj-hw-01-typed-watermark-and-fence-binding-derivation-appendix.zh-CN.md"
+    relationship: normative
+    blob_sha: "5560447ed0cb2983e598067f4bc62603f71f52f1"
   - path: "14-ai-development/work-items/AID-2027-1206/manifest.yaml"
     relationship: evidence
   - path: "14-ai-development/work-items/AID-2027-1206/prompt-v1.md"
@@ -77,6 +85,8 @@ implementation:
   files_changed:
     - "08-bmcp-protocol/h-rj-hw-01-typed-watermark-and-fence-binding-contract.md"
     - "08-bmcp-protocol/h-rj-hw-01-typed-watermark-and-fence-binding-contract.zh-CN.md"
+    - "08-bmcp-protocol/h-rj-hw-01-typed-watermark-and-fence-binding-derivation-appendix.md"
+    - "08-bmcp-protocol/h-rj-hw-01-typed-watermark-and-fence-binding-derivation-appendix.zh-CN.md"
   tests:
     - "python3 scripts/ci/check_repository_hygiene.py --base origin/release/2026-12-12 --head HEAD"
     - "python3 scripts/ci/check_work_item_manifest_schema.py --tree HEAD --baseline 14-ai-development/reports/work-item-manifest-ac4-baseline.json"

@@ -33,7 +33,7 @@ document_metadata:
 - **受 DM-14 冻结的历史归档源：** [`phase-3.8-h-rj-hw-01-typed-watermark-and-fence-binding-contract.md`](phase-3.8-h-rj-hw-01-typed-watermark-and-fence-binding-contract.md)
 - **拆分溯源：** Issue `#3122`（1 对 1 零丢失拆分；原 §8、§10、§11、§12 完整原样保留）。
 - 源规范：[h-rj-hw-01-typed-watermark-and-fence-binding-derivation-appendix.md](./h-rj-hw-01-typed-watermark-and-fence-binding-derivation-appendix.md)
-- 源版本：00f40096d62527558a272a60e2fd116c1baa2b10
+- 源版本：ec7af6378f2c8ca7cd31059cfc3265ea9476603a
 
 ## 8. Validator 合一（方案 C、修改清单、版本化契约）
 
@@ -242,7 +242,7 @@ Schema Contract Version
 | V18 | I allowlist alignment | 使用包含 `producer_domain_inventory_epoch_ref` 和 `permission_epoch` 的完整集合 | 两个 Validator MUST 返回相同结果 | 1.2.17:17–21 | recovery_join |
 | V19 | C allowlist alignment | 增加 `provider_idempotency_namespace_ref` 和 `final_request_boundary_generation` | 两个 Validator MUST 返回相同结果 | 1.2.17:27–30 | recovery_join |
 | V20 | Fence generation beyond highwater | `forget_fence_generation="6"`；high-water=`"5"` | INVALID | ForgetFence namespace monotonicity | recovery_join |
-| V21 | Target digest mismatch | `evidence.target_set_digest` 与 `currentness_proof.target_set_digest` 不相等 | INVALID | D ForgetFenceCursor 三元组 | recovery_join |
+| V21 | Target digest mismatch | `evidence.target_set_digest` 与 `currentness_proof.target_set_digest` 不相等 | INVALID | D ForgetFenceCursor 四元组 | recovery_join |
 | V22 | UNKNOWN signature | Fence currentness proof signature verifier 返回 UNKNOWN | UNKNOWN | 现有 RJ102-13 语义 | recovery_join |
 | V23 | Missing producer namespace | 删除 `snapshot.producer_registration_sequence_namespace_ref` | UNKNOWN | Namespace authority unavailable | recovery_join |
 | V24 | Missing producer high-water | 删除 D snapshot 中的 `producer_registration_high_water` | UNKNOWN | 1.2.17:60–65 | recovery_join |

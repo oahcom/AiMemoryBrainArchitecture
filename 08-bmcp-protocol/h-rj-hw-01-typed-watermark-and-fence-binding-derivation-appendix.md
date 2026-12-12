@@ -240,7 +240,7 @@ If the actual schema is upgraded to 1.0.3, the file name and test naming MUST mi
 | V18 | I allowlist alignment | Use the complete set containing `producer_domain_inventory_epoch_ref` and `permission_epoch` | Both validators MUST return the same result | 1.2.17:17–21 | recovery_join |
 | V19 | C allowlist alignment | Add `provider_idempotency_namespace_ref` and `final_request_boundary_generation` | Both validators MUST return the same result | 1.2.17:27–30 | recovery_join |
 | V20 | Fence generation beyond highwater | `forget_fence_generation="6"`; high-water=`"5"` | INVALID | ForgetFence namespace monotonicity | recovery_join |
-| V21 | Target digest mismatch | `evidence.target_set_digest` differs from `currentness_proof.target_set_digest` | INVALID | D ForgetFenceCursor tuple | recovery_join |
+| V21 | Target digest mismatch | `evidence.target_set_digest` differs from `currentness_proof.target_set_digest` | INVALID | D ForgetFenceCursor 4-tuple | recovery_join |
 | V22 | UNKNOWN signature | Fence currentness proof signature verifier returns UNKNOWN | UNKNOWN | Existing RJ102-13 semantics | recovery_join |
 | V23 | Missing producer namespace | Delete `snapshot.producer_registration_sequence_namespace_ref` | UNKNOWN | Namespace authority unavailable | recovery_join |
 | V24 | Missing producer high-water | Delete `producer_registration_high_water` from D snapshot | UNKNOWN | 1.2.17:60–65 | recovery_join |

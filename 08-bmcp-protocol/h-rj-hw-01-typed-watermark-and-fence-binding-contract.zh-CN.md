@@ -31,7 +31,7 @@ document_metadata:
 
 - **Document ID：** `PHASE-3.8-H-RJ-HW-01-TYPED-WATERMARK-AND-FENCE-BINDING-CONTRACT`
 - 源规范：[h-rj-hw-01-typed-watermark-and-fence-binding-contract.md](./h-rj-hw-01-typed-watermark-and-fence-binding-contract.md)
-- 源版本：f0f47d4d0b2a356a8a1a4b565ff61f64e88946ca
+- 源版本：4d45cec773f7ec6ca9cf40f22015dabfaa0d6a73
 - **状态：** `CANDIDATE DESIGN RECORD; IMPLEMENTATION NOT VERIFIED; EXACT-HEAD CI NOT RUN`
 - **范围：** H-RJ-HW-01、ProducerRegistrationHighWater、ForgetFenceGeneration、Owner Snapshot Validator Contract、RecoveryJoin schema 与 runtime 一致性。
 - **上游权威依据：** Issue #25，已登记的修复设计评论 `7006145800`，源自派发 `REMEDIATE-HRJHW01-001`（会话 `6afecafc`）。
@@ -440,7 +440,7 @@ ForgetFenceCursor =
 (fence_scope_key, forget_operation_id, fence_generation, target_set_digest)
 ```
 
-因此，FenceGeneration MUST 与 ForgetOperation 和目标集合一起验证。
+因此，FenceGeneration MUST 与其规范 `fence_scope_key`、ForgetOperation 和目标集合一起验证；`forget_fence_namespace_ref` MUST NOT 替代 `fence_scope_key`。
 
 ### 5.2 现有 Schema 缺陷
 
@@ -489,6 +489,9 @@ Schema `$defs` MUST 新增：
       "owner_kind": {
         "const": "D"
       },
+      "fence_scope_key": {
+        "$ref": "#/$defs/ref"
+      },
       "forget_operation_ref": {
         "$ref": "#/$defs/ref"
       },
@@ -534,6 +537,7 @@ Schema `$defs` MUST 新增：
       "proof_ref",
       "proof_digest",
       "owner_kind",
+      "fence_scope_key",
       "forget_operation_ref",
       "target_set_digest",
       "forget_fence_namespace_ref",
@@ -693,6 +697,11 @@ evidence["fence_generation"] \
 ```
 
 ```python
+evidence["fence_scope_key"] \
+    == currentness_proof["fence_scope_key"]
+```
+
+```python
 evidence["forget_operation_ref"] \
     == currentness_proof["forget_operation_ref"]
 ```
@@ -714,7 +723,7 @@ currentness_proof["forget_fence_generation"] \
     <= currentness_proof["forget_fence_generation_high_water"]
 ```
 
-High-water MUST 属于 ForgetFence namespace。MUST NOT 来源于 ProducerWork Registration Ledger。
+High-water MUST 属于 ForgetFence namespace。MUST NOT 来源于 ProducerWork Registration Ledger。evidence 与 currentness proof MUST 绑定至同一权威 D `fence_scope_key`；缺失或不匹配的 `fence_scope_key` MUST 故障关闭（`INVALID` 或 `UNKNOWN`，绝不为 `VALID`）。
 
 ## 6. Fence 当前性证明与判定顺序
 
@@ -723,23 +732,26 @@ High-water MUST 属于 ForgetFence namespace。MUST NOT 来源于 ProducerWork R
 MUST 按照以下顺序执行：
 
 1. 验证 D Owner 身份。
-2. 验证 ForgetOperation reference。
-3. 验证目标集合摘要。
-4. 验证 Fence namespace reference。
-5. 验证 FenceGeneration 和 FenceGenerationHighWater 的十进制格式。
-6. 验证 `evidence.fence_generation` 与 `proof.fence_generation` 相等。
-7. 验证 FenceGeneration 不超过其对应 namespace 的 high-water。
-8. 验证 Owner snapshot reference 和 digest。
-9. 验证 anti-rollback anchor。
-10. 验证 proof signature。
-11. 验证 D Owner ledger currentness。
-12. 验证 `currentness_status`。
+2. 验证规范 `fence_scope_key`（不可由 `forget_fence_namespace_ref` 替代）。
+3. 验证 ForgetOperation reference。
+4. 验证目标集合摘要。
+5. 验证 Fence namespace reference。
+6. 验证 FenceGeneration 和 FenceGenerationHighWater 的十进制格式。
+7. 验证 `evidence.fence_generation` 与 `proof.fence_generation` 相等。
+8. 验证 FenceGeneration 不超过其对应 namespace 的 high-water。
+9. 验证 Owner snapshot reference 和 digest。
+10. 验证 anti-rollback anchor。
+11. 验证 proof signature。
+12. 验证 D Owner ledger currentness。
+13. 验证 `currentness_status`。
 
 ### 6.2 判定表
 
 | 条件 | 结果 |
 |---|---|
 | Generation 大于对应 high-water | INVALID |
+| `fence_scope_key` 不相等 | INVALID |
+| `fence_scope_key` 缺失 | UNKNOWN |
 | Operation reference 不相等 | INVALID |
 | `target_set_digest` 不相等 | INVALID |
 | Namespace 不相等 | INVALID |
