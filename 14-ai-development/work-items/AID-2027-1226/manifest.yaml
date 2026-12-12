@@ -4,7 +4,7 @@ class: DOC
 risk: UNASSESSED
 risk_rationale: >-
   Pure-architecture governance documentation slice for Issue #2699 targeting
-  release/2026-12-12. Does not modify crates/**, benchmarks/**, *.rs, Cargo.*,
+  release/2026-12-13. Does not modify crates/**, benchmarks/**, *.rs, Cargo.*,
   scripts/**, .github/**, or 14-ai-development/work-items/INDEX.md. No human
   Owner risk assessment is recorded.
 status: IN_PROGRESS
@@ -14,13 +14,13 @@ accountable_owner: NOT_ASSIGNED
 acceptance_authority: NOT_ASSIGNED
 attribution: >-
   Pure-architecture historical REQ audit and [待实测校准] governance ledger for
-  Issue #2699 targeting release/2026-12-12.
+  Issue #2699 targeting release/2026-12-13.
 
 date: "2026-12-12"
 repository: oahcom/AiMemoryBrainArchitecture
 pull_request: 4074
 base_branch: release/2026-12-13
-base_commit_sha: a3dffbc7792b001b4d7f2f97be9fbf50d4b1666e
+base_commit_sha: "858b0ca823d97bb715ff71c214cf31b658b41359"
 
 scope:
   objective: >-
@@ -85,7 +85,7 @@ implementation:
     - "13-engineering-decisions/README.md"
     - "13-engineering-decisions/README.en.md"
   tests:
-    - "python3 scripts/ci/check_repository_hygiene.py --base origin/release/2026-12-12 --head HEAD"
+    - "python3 scripts/ci/check_repository_hygiene.py --base origin/release/2026-12-13 --head HEAD"
     - "python3 scripts/ci/check_work_item_manifest_schema.py --tree HEAD --baseline 14-ai-development/reports/work-item-manifest-ac4-baseline.json"
     - "python3 scripts/ci/check_manifest_base_pointers.py --commit HEAD"
     - "python3 scripts/ci/check_work_item_placeholders.py"
