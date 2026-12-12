@@ -1,0 +1,118 @@
+work_item_id: AID-2027-950
+title: 'fix(ci): verify merged release-branch claim ancestry on release/* -> main promotions'
+class: CI/GOVERNANCE
+risk: UNASSESSED
+risk_rationale: 'Registers independent 1-to-1 Work Item AID-2027-950 for PR #3933 CI/workflow claim-ancestry verification fix; zero edits to crates/** or INDEX.md. No human Owner risk assessment is recorded.'
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: 'Track 27 1-to-1 Work Item registration for PR #3933 targeting release/2026-12-12.'
+date: '2026-12-11'
+repository: oahcom/AiMemoryBrainArchitecture
+pull_request: 3933
+base_branch: release/2026-12-12
+base_commit_sha: "c72d25639571977d978ce85e9683b10e2ee5b4bd"
+scope:
+  objective: 'Deliver PR #3933 (release-branch claim ancestry verification on release/* -> main promotions) with 1-to-1 Work Item AID-2027-950 traceability.'
+  in_scope:
+    - .github/workflows/document-management.yml
+    - .github/workflows/work-item-id-claim.yml
+    - scripts/ci/check_work_item_claims.py
+    - scripts/ci/check_work_item_uniqueness.py
+    - scripts/ci/work_item_uniqueness_ledger.py
+    - scripts/ci/release_promotion_claim.py
+    - scripts/ci/test_release_promotion_work_item_claims.py
+    - scripts/ci/test_work_item_uniqueness.py
+    - scripts/ci/work_item_claim_ancestry.py
+    - 14-ai-development/work-items/AID-2027-950/manifest.yaml
+    - 14-ai-development/work-items/AID-2027-950/prompt-v1.md
+    - 14-ai-development/work-items/AID-2027-950/session-evidence.md
+  out_of_scope:
+    - Modifying crates/** or 14-ai-development/work-items/INDEX.md.
+    - Unlocking or merging directly into main.
+  acceptance_criteria:
+    - 'AID-2027-950 has a create-only A claim ref and origin/work-item-claims projection bound to PR #3933.'
+    - All PR paths are explicitly declared in manifest.yaml and pass local validators with 0 self-violations.
+evidence:
+  record: 14-ai-development/work-items/AID-2027-950/session-evidence.md
+  prompt: 14-ai-development/work-items/AID-2027-950/prompt-v1.md
+  session: 14-ai-development/work-items/AID-2027-950/session-evidence.md
+  implementation: NOT_APPLICABLE
+documentation:
+  - path: .github/workflows/document-management.yml
+    relationship: design
+  - path: .github/workflows/work-item-id-claim.yml
+    relationship: design
+  - path: scripts/ci/check_work_item_claims.py
+    relationship: design
+  - path: scripts/ci/check_work_item_uniqueness.py
+    relationship: design
+  - path: scripts/ci/work_item_uniqueness_ledger.py
+    relationship: design
+  - path: scripts/ci/release_promotion_claim.py
+    relationship: design
+  - path: scripts/ci/test_release_promotion_work_item_claims.py
+    relationship: design
+  - path: scripts/ci/test_work_item_uniqueness.py
+    relationship: design
+  - path: scripts/ci/work_item_claim_ancestry.py
+    relationship: design
+  - path: 14-ai-development/work-items/AID-2027-950/manifest.yaml
+    relationship: evidence
+  - path: 14-ai-development/work-items/AID-2027-950/prompt-v1.md
+    relationship: reference
+  - path: 14-ai-development/work-items/AID-2027-950/session-evidence.md
+    relationship: evidence
+implementation:
+  status: IMPLEMENTED
+  summary: 'fix(ci): verify merged release-branch claim ancestry on release/* -> main promotions plus 1-to-1 AID-2027-950 Work Item bundle.'
+  files_changed:
+    - .github/workflows/document-management.yml
+    - .github/workflows/work-item-id-claim.yml
+    - scripts/ci/check_work_item_claims.py
+    - scripts/ci/check_work_item_uniqueness.py
+    - scripts/ci/work_item_uniqueness_ledger.py
+    - scripts/ci/release_promotion_claim.py
+    - scripts/ci/test_release_promotion_work_item_claims.py
+    - scripts/ci/test_work_item_uniqueness.py
+    - scripts/ci/work_item_claim_ancestry.py
+  tests:
+    - python3 scripts/ci/check_repository_hygiene.py --base 3fe59d5f1497615d27bf487f44c187a13d528e49 --head HEAD
+    - python3 scripts/ci/check_work_item_claims.py --base 3fe59d5f1497615d27bf487f44c187a13d528e49 --head HEAD --pull-request 3933
+    - python3 scripts/ci/check_work_item_uniqueness.py --base 3fe59d5f1497615d27bf487f44c187a13d528e49 --head HEAD --remote origin
+    - python3 scripts/ci/check_work_item_documentation_links.py --root . --tree HEAD --baseline 3fe59d5f1497615d27bf487f44c187a13d528e49
+    - python3 scripts/check_bilingual_docs.py
+    - python3 scripts/ci/check_session_identity.py --preflight --base-ref 3fe59d5f1497615d27bf487f44c187a13d528e49
+    - python3 scripts/ci/check_test_reachability.py
+session_evidence:
+  - role: 'Worker session for PR #3933 and AID-2027-950 registration.'
+    issue_refs: []
+    implementing_ai_session: NOT_AVAILABLE
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-950/prompt-v1.md
+    executed_prompt_sha256: a20923f80c15c1221fed74db8e60ce6f68d325fc4bf07ed0e278b3051e2d119c
+    executed_prompt_bytes: 1045
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: 14-ai-development/work-items/AID-2027-950/session-evidence.md
+prompt_file: 14-ai-development/work-items/AID-2027-950/prompt-v1.md
+prompt_sha256: a20923f80c15c1221fed74db8e60ce6f68d325fc4bf07ed0e278b3051e2d119c
+prompt_bytes: 1045
+prompt_file_blob_sha: 27bb7c9c900bab115b9a4c73fcb8e9b206526ae1
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - 14-ai-development/work-items/AID-2027-950/session-evidence.md
+    - 14-ai-development/work-items/AID-2027-950/prompt-v1.md
+  blocker_reason: Independent cold-start reviews and Owner acceptance are not claimed by this Work Item.
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

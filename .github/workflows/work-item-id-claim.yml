@@ -81,7 +81,7 @@ jobs:
         run: python -m pip install PyYAML==6.0.2
 
       - name: Self-test the claim tools
-        run: python -m unittest scripts/ci/test_claim_work_item_id.py scripts/ci/test_check_work_item_claims_in_base.py
+        run: python -m unittest scripts/ci/test_claim_work_item_id.py scripts/ci/test_check_work_item_claims_in_base.py scripts/ci/test_release_promotion_work_item_claims.py
 
       - name: Fetch the claim ledger refs
         run: |
@@ -101,6 +101,9 @@ jobs:
         env:
           EVENT_NAME: ${{ github.event_name }}
           PR_BASE_REF: ${{ github.event.pull_request.base.ref }}
+          PR_HEAD_REF: ${{ github.event.pull_request.head.ref || '' }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha || '' }}
+          PR_HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name || '' }}
           MERGE_GROUP_BASE_SHA: ${{ github.event.merge_group.base_sha }}
           CANDIDATE_SHA: ${{ github.sha }}
           REPOSITORY: ${{ github.repository }}
@@ -118,6 +121,7 @@ jobs:
             echo "::error::the event carries no candidate SHA; the verdict is INCOMPLETE"
             exit 2
           fi
+          PROMOTION_ARGS=()
           case "${EVENT_NAME}" in
             pull_request)
               if [ -z "${PR_BASE_REF}" ]; then
@@ -128,6 +132,12 @@ jobs:
               # the check diffs against the fetched branch tip instead.
               git fetch origin "+refs/heads/${PR_BASE_REF}:refs/remotes/origin/${PR_BASE_REF}"
               BASE="refs/remotes/origin/${PR_BASE_REF}"
+              PROMOTION_ARGS+=(
+                --base-branch "${PR_BASE_REF}"
+                --head-branch "${PR_HEAD_REF}"
+                --pr-head-sha "${PR_HEAD_SHA}"
+                --head-repository "${PR_HEAD_REPO}"
+              )
               ;;
             merge_group)
               # The queue's base_sha is the commit the group was built on. The
@@ -138,6 +148,7 @@ jobs:
                 exit 2
               fi
               BASE="${MERGE_GROUP_BASE_SHA}"
+              PROMOTION_ARGS+=(--resolve-promotion-from-pr)
               ;;
             *)
               echo "::error::unsupported event '${EVENT_NAME}'; the verdict is INCOMPLETE"
@@ -152,4 +163,5 @@ jobs:
             --base-ref "${BASE}" \
             --head-ref "${CANDIDATE_SHA}" \
             --pull-request "${PR_NUMBER}" \
-            --repository "${REPOSITORY}"
+            --repository "${REPOSITORY}" \
+            "${PROMOTION_ARGS[@]}"

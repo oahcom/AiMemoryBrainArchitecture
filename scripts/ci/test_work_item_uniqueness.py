@@ -1078,37 +1078,28 @@ class WorkItemUniquenessTests(unittest.TestCase):
         self.assertIn(checker, branch)
         self.assertLess(branch.index(fetch), branch.index(checker))
 
-    # Acceptance row 7: the pull_request enforcement command must use
-    # github.sha, which identifies the generated merge candidate. Reverting
-    # to github.event.pull_request.head.sha makes this assertion fail.
+    # Acceptance row 7: the pull_request enforcement command must pass
+    # github.sha (the generated merge candidate) to --head, never PR head SHA.
     def test_workflow_checks_github_merge_candidate_not_pr_head(self):
         workflow = WORKFLOW.read_text(encoding="utf-8")
-
-        self.assertIn(
-            "CANDIDATE_SHA: ${{ github.sha }}",
-            workflow,
-        )
-        self.assertIn(
-            '--head "$CANDIDATE_SHA"',
-            workflow,
-        )
-        self.assertNotIn(
-            "github.event.pull_request.head.sha",
-            workflow,
-        )
-
-        self.assertIn(
-            "github.event.pull_request.base.ref",
-            workflow,
-        )
-
         enforcement_step = workflow.split("Enforce work-item uniqueness")[1].split(
             "- name:"
         )[0]
+        enforcement_run = enforcement_step.split("run: |", 1)[-1]
+
+        self.assertIn("CANDIDATE_SHA: ${{ github.sha }}", enforcement_step)
+        self.assertIn('--head "$CANDIDATE_SHA"', enforcement_run)
+        self.assertNotIn(
+            "CANDIDATE_SHA: ${{ github.event.pull_request.head.sha",
+            enforcement_step,
+        )
+        self.assertNotIn("github.event.pull_request.head.sha", enforcement_run)
+        self.assertNotIn('--head "$PR_HEAD_SHA"', enforcement_run)
+        self.assertIn("github.event.pull_request.base.ref", enforcement_step)
         # The event payload's base SHA can be stale by the time the job runs.
         # The step may export it for other steps, but the decision itself must
         # diff against the freshly fetched branch ref.
-        self.assertNotIn("$PR_BASE", enforcement_step.split("run: |", 1)[-1])
+        self.assertNotIn("$PR_BASE", enforcement_run)
 
         self.assertLess(
             workflow.index("- name: Self-check the gate"),
@@ -1559,47 +1550,55 @@ class AClaimBranchWorkflowTests(unittest.TestCase):
             workflow,
         )
 
-def test_push_paths_do_not_pass_head_ref(self):
-    workflow = WORKFLOW.read_text(encoding="utf-8")
+    def test_push_paths_do_not_pass_head_ref(self):
+        workflow = WORKFLOW.read_text(encoding="utf-8")
 
-    # Job 1: work-item-uniqueness uses a shell case statement.
-    case_dispatches = workflow.split('case "$EVENT_NAME" in')[1:]
-    self.assertEqual(len(case_dispatches), 1)
+        # Job 1: work-item-uniqueness uses a shell case statement.
+        case_dispatches = workflow.split('case "$EVENT_NAME" in')[1:]
+        self.assertEqual(len(case_dispatches), 1)
 
-    case_push = case_dispatches[0].split("            push)", 1)
-    self.assertEqual(len(case_push), 2)
-    case_push_block = case_push[1].split("            *)", 1)[0]
+        case_push = case_dispatches[0].split("            push)", 1)
+        self.assertEqual(len(case_push), 2)
+        case_push_block = case_push[1].split("            *)", 1)[0]
 
-    self.assertNotIn(
-        "--pull-request-head-ref",
-        case_push_block,
-        "work-item-uniqueness push path must not pass --pull-request-head-ref",
-    )
+        self.assertNotIn(
+            "--pull-request-head-ref",
+            case_push_block,
+            "work-item-uniqueness push path must not pass --pull-request-head-ref",
+        )
 
-    # Job 2: document-management uses an if/elif event dispatch chain.
-    if_dispatches = workflow.split(
-        'if [ "$EVENT_NAME" = "pull_request" ]; then'
-    )[1:]
-    self.assertEqual(len(if_dispatches), 1)
+        # Job 2: document-management uses an if/elif event dispatch chain.
+        if_dispatches = workflow.split(
+            'if [ "$EVENT_NAME" = "pull_request" ]; then'
+        )[1:]
+        self.assertEqual(len(if_dispatches), 1)
 
-    if_dispatch = if_dispatches[0]
-    push_branch = if_dispatch.split(
-        'elif [ "$EVENT_NAME" = "push" ]; then',
-        1,
-    )
-    self.assertEqual(len(push_branch), 2)
+        if_dispatch = if_dispatches[0]
+        push_branch = if_dispatch.split(
+            'elif [ "$EVENT_NAME" = "push" ]; then',
+            1,
+        )
+        self.assertEqual(len(push_branch), 2)
 
-    # Stop at the next event branch or the end of this dispatch block.
-    push_block = push_branch[1].split(
-        'elif [ "$EVENT_NAME" =',
-        1,
-    )[0]
+        # Stop at the next event branch or the end of this dispatch block.
+        push_block = push_branch[1]
+        end_positions = [
+            pos
+            for marker in (
+                '\n          elif [ "$EVENT_NAME" =',
+                "\n          else\n",
+                "\n          fi\n",
+            )
+            if (pos := push_block.find(marker)) != -1
+        ]
+        self.assertTrue(end_positions, "push branch terminator not found")
+        push_block = push_block[: min(end_positions)]
 
-    self.assertNotIn(
-        "--pull-request-head-ref",
-        push_block,
-        "document-management push path must not pass --pull-request-head-ref",
-    )
+        self.assertNotIn(
+            "--pull-request-head-ref",
+            push_block,
+            "document-management push path must not pass --pull-request-head-ref",
+        )
 
 
 class BProjectionOwnershipTests(unittest.TestCase):
