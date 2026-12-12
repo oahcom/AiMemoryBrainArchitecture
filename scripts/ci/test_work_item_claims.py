@@ -9,6 +9,7 @@ import contextlib
 import importlib.util
 import io
 import json
+import copy
 import os
 import subprocess
 import sys
@@ -892,6 +893,40 @@ class RepairProjectionTests(unittest.TestCase):
         self.assertEqual(len(rows), 1)
         self.assertEqual(rows[0]["pull_request"], 99)
         self.assertFalse(self.marker.exists())
+
+
+    def test_repair_projection_conflict_protected_b_fields_fail_closed(self):
+        """Mismatched protected B fields (reservation.ref, repository, owner_work_item, status) fail closed with CONFLICT."""
+        cases = (
+            ("reservation.ref", lambda row: row["reservation"].__setitem__("ref", "refs/heads/aid-claims/AID-2027-9999")),
+            ("repository", lambda row: row.__setitem__("repository", "oahcom/OtherRepo")),
+            ("owner_work_item", lambda row: row.__setitem__("owner_work_item", "WI-OTHER-999")),
+            ("status", lambda row: row.__setitem__("status", "RELEASED")),
+        )
+        for field_name, mutate in cases:
+            with self.subTest(field=field_name):
+                self.setup_remote(ledger_rows=[], pr=42)
+                a_sha = self.remote_ref_sha(f"refs/heads/aid-claims/{AID}")
+                row = projection(AID, a_sha, pr=42)
+                mutate(row)
+                expected_row = copy.deepcopy(row)
+                publish_ledger(self.clone, ledger([row]))
+                git(self.clone, "push", "-q", "origin", f"refs/heads/{REF}")
+                a_before = self.remote_ref_sha(f"refs/heads/aid-claims/{AID}")
+                ledger_before = self.remote_ref_sha(f"refs/heads/{REF}")
+
+                result = self.run_repair()
+                self.assertEqual(result.returncode, 3, result.stdout + result.stderr)
+                self.assertIn("ERROR: B_PROJECTION_CONFLICT", result.stdout)
+                self.assertIn("OUTCOME: CONFLICT", result.stdout)
+                self.assertNotIn("B_PROJECTION_PENDING", result.stdout)
+                self.assertNotIn("OUTCOME: SUCCESS", result.stdout)
+                self.assertEqual(self.remote_ref_sha(f"refs/heads/aid-claims/{AID}"), a_before)
+                self.assertEqual(self.remote_ref_sha(f"refs/heads/{REF}"), ledger_before)
+                rows = self.remote_ledger_rows()
+                self.assertEqual(len(rows), 1)
+                self.assertEqual(rows[0], expected_row)
+                self.assertFalse(self.marker.exists())
 
 
 if __name__ == "__main__":
