@@ -118,7 +118,12 @@ Lifecycle 不是可变列权威：追加式 LifecycleEvent Stream 才是权威�
 - 没有明确授权共享时，不接受跨 Scope 引用。
 - Projection 滞后不改变 Canonical Truth。
 - LifecycleEvent 是唯一状态转换权威（解决 DM-008 候选）。
-- Forget 不得静默改写历史；受治理擦除使 Payload 不可用，且仅保留已冻结的**非可重建 Tombstone 字段集合**（`tombstone_id`、`tenant_id`、`partition_id`、`target_type`、`target_id_or_digest`、`forget_operation_id`、`forget_fence_generation`、`target_set_digest`、`i_permission_epoch`、`created_at_utc`、`tombstone_retention_ttl`——零明文、零可逆载荷/向量/片段）。另行记录：为防止旧备份恢复导致僵尸数据复活，**`tombstone_retention_ttl > max_backup_retention_ttl`** 作为**提议目标不变量（待 D/I 联合验收（Pending Joint D/I Ratification）；在 Owner D 与 Owner I 双方明确批准前不具约束力，不由 Owner D 单方面宣称 `DECIDED`；参见 `14-ai-development/work-items/AID-2026-001/owner-d-i-forget-authority-matrix.md` 第 4 节的提议双边边界澄清）**记录于此，其中 `max_backup_retention_ttl` 由 **Owner I** 权威保留策略定义并由可验证备份目录证据背书，指所有受治理备份/快照/归档/法定保留类别的显式有限正数最大保留上限（`max(...)`，见 `09-security-governance/forget-anti-rollback-recovery-addendum.md`）。独立于上述尚未联合批准的不等式，凡最大保留上限未知、无上界或缺少可验证备份目录证据的配置，其 fail-closed 隔离要求完全由 **Owner I** 在 `09-security-governance/forget-anti-rollback-recovery-addendum.md` 中治理（此处仅作信息性交叉引用，不构成 Owner D 签发的规范性要求）。相比之下，在上述提议的 D/I 联合目标下（在 Owner D 与 Owner I 双方明确批准前不具约束力），对于备份龄期 `>= tombstone_retention_ttl`（或对应 Tombstone 已被清理）的恢复候选，拟在双方明确联合批准后采取 fail closed 并保持隔离；Owner D 保留对规范 Tombstone 语义的唯一权威，Owner I 保留对保留策略与备份目录证据的权威。
+- Forget 不得静默改写历史；受治理擦除使 Payload 不可用，且仅保留受 **`AID-2026-001` 双边 D/I 字段与权责映射**（`14-ai-development/work-items/AID-2026-001/owner-d-i-forget-authority-matrix.md` §§2, 4）约束的**非可重建 Tombstone 字段集合**（零明文、零可逆载荷/向量/片段）：
+  - **Owner D 独占的规范 Tombstone 字段子集（`DECIDED`，仅限 Owner D 域）：** `tombstone_id`、`tenant_id`、`partition_id`、`target_type`、`target_id_or_digest`、`forget_operation_id`、`forget_fence_generation`、`target_set_digest`、`created_at_utc`。Owner D 负责上述字段的规范 Tombstone 身份、生命周期与 `ForgetFence` 语义。
+  - **Tombstone 携带的跨领域 / Owner I 归属字段（按 `AID-2026-001` §§2, 4 处于 `PENDING JOINT D/I RATIFICATION`，不由 Owner D 单方面宣称 `DECIDED`）：**
+    - `i_permission_epoch`：**Owner I 拥有**的授权/撤销纪元锚点，由 D 作为不透明锚点消费（Owner D MUST NOT 签发、推进或重定义 `i_permission_epoch`；其在规范 Tombstone 上的跨领域字段/权责绑定仍待 D/I 双方联合批准）。
+    - `tombstone_retention_ttl`：**D/I 联合边界**（Owner D 持久化该非可重建保留期字段；**Owner I** 拥有保留期/法定保留策略及上限推导权威；其跨领域绑定与验收标准仍待 D/I 双方联合批准）。
+  - 另行记录：为防止旧备份恢复导致僵尸数据复活，**`tombstone_retention_ttl > max_backup_retention_ttl`** 作为**提议目标不变量（待 D/I 联合验收（Pending Joint D/I Ratification）；在 Owner D 与 Owner I 双方明确批准前不具约束力，不由 Owner D 单方面宣称 `DECIDED`；参见 `14-ai-development/work-items/AID-2026-001/owner-d-i-forget-authority-matrix.md` 第 4 节）**记录于此，其中 `max_backup_retention_ttl` 由 **Owner I** 权威保留策略定义并由可验证备份目录证据背书，指所有受治理备份/快照/归档/法定保留类别的显式有限正数最大保留上限（`max(...)`，见 `09-security-governance/forget-anti-rollback-recovery-addendum.md`）。独立于上述尚未联合批准的不等式，凡最大保留上限未知、无上界或缺少可验证备份目录证据的配置，其 fail-closed 隔离要求完全由 **Owner I** 在 `09-security-governance/forget-anti-rollback-recovery-addendum.md` 中治理（此处仅作信息性交叉引用，不构成 Owner D 签发的规范性要求）。相比之下，在上述提议的 D/I 联合目标下（在 Owner D 与 Owner I 双方明确批准前不具约束力），对于备份龄期 `>= tombstone_retention_ttl`（或对应 Tombstone 已被清理）的恢复候选，拟在双方明确联合批准后采取 fail closed 并保持隔离；Owner D 保留对 D 归属规范 Tombstone 语义的唯一权威，Owner I 保留对 `i_permission_epoch`、保留策略与备份目录证据的唯一权威。
 
 ## 10. 接口
 
@@ -170,8 +175,8 @@ Canonical Transaction 边界包含 Identity/Version 行、Current Pointer、Comm
 - CANDIDATE：稳定 Claim ID + 不可变 ClaimRevision；需与 E/F/G 确认。
 - OPEN：Transaction/Outbox 实现及原子性保证。
 - DECIDED：`CanonicalCommitCursor` 仅定义 tenant/shard 分区内的偏序；不同分区的游标不可比较（详见 `01-system-architecture/system-boundaries.md` §15.6–§15.8 与 `03-memory-brain/commit-cursor-semantics.md` §10）。
-- DECIDED（Phase 1 D 域非可重建 Tombstone 字段集合）：已冻结非可重建 Tombstone 字段集合（§9）。
-- 待 D/I 联合验收（Pending Joint D/I Ratification，跨权威防复活保留期不变量）：`tombstone_retention_ttl > max_backup_retention_ttl`（§9）为**提议目标不变量（待 D/I 联合验收（Pending Joint D/I Ratification）；在 Owner D 与 Owner I 双方明确批准前不具约束力，不由 Owner D 单方面宣称 `DECIDED`）**；特定法域的法定保留期覆盖规则仍由 Owner I 策略治理。
+- DECIDED（仅限 Phase 1 Owner D 独占的非可重建 Tombstone 字段子集）：`tombstone_id`、`tenant_id`、`partition_id`、`target_type`、`target_id_or_digest`、`forget_operation_id`、`forget_fence_generation`、`target_set_digest`、`created_at_utc`（§9）。
+- 待 D/I 联合验收（Pending Joint D/I Ratification，依 `AID-2026-001` 的双边 D/I Tombstone 字段权责映射与跨权威防复活保留期不变量）：Owner I 拥有的 `i_permission_epoch` 与受策略治理的 `tombstone_retention_ttl` 在规范 Tombstone 上的跨领域纳入/绑定，连同提议目标不变量 `tombstone_retention_ttl > max_backup_retention_ttl`（§9），均保持**待 D/I 联合验收（在 Owner D 与 Owner I 双方明确批准前不具约束力，不由 Owner D 单方面宣称 `DECIDED`）**；`i_permission_epoch` 语义及特定法域的法定保留期覆盖规则仍完全由 Owner I 策略治理。
 - TO_VALIDATE：Storage Engine、Snapshot 周期、读写和恢复基准。
 
 ## Phase 3 整改 — 规范 Cursor 边界
