@@ -2,7 +2,7 @@ work_item_id: AID-2027-1129
 title: 'docs(domain-model): define per-Relation EvidenceLink association contract (#1169)'
 class: DOC
 risk: UNASSESSED
-risk_rationale: 'Records Owner Decision D-2 for Issue #1169 across 6 new files and 3 synchronized cross-reference updates under 02-domain-model (plus EN/ZH-CN mirrors) and 14-ai-development/work-items/AID-2027-1129; zero edits to crates/** or INDEX.md. No human Owner risk assessment is recorded.'
+risk_rationale: 'Records Owner Decision D-2 for Issue #1169 across 6 new files and 6 synchronized cross-reference updates under 02-domain-model (plus EN/ZH-CN mirrors) and 14-ai-development/work-items/AID-2027-1129; zero edits to crates/** or INDEX.md. No human Owner risk assessment is recorded.'
 status: IN_PROGRESS
 id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
@@ -13,7 +13,7 @@ date: '2026-12-11'
 repository: oahcom/AiMemoryBrainArchitecture
 pull_request: 4010
 base_branch: release/2026-12-12
-base_commit_sha: f94672bc821368861de3e97bbacef293c9b67efd
+base_commit_sha: d3e905a7ae05f081f820192fbeb14b87ca3b11b0
 scope:
   objective: 'Record Owner Decision D-2 for Issue #1169 defining per-Relation EvidenceLink association and assessment semantics with synchronized EN/ZH-CN mirrors.'
   in_scope:
@@ -23,6 +23,9 @@ scope:
     - 02-domain-model/relationships-and-provenance.md
     - docs/en/02-domain-model/relationships-and-provenance.md
     - docs/zh-CN/02-domain-model/relationships-and-provenance.md
+    - 02-domain-model/core-entities.md
+    - docs/en/02-domain-model/core-entities.md
+    - docs/zh-CN/02-domain-model/core-entities.md
     - 14-ai-development/work-items/AID-2027-1129/manifest.yaml
     - 14-ai-development/work-items/AID-2027-1129/prompt-v1.md
     - 14-ai-development/work-items/AID-2027-1129/session-evidence.md
@@ -31,7 +34,7 @@ scope:
     - Unlocking or merging directly into main.
   acceptance_criteria:
     - 'AID-2027-1129 has a schema-valid live claim ref bound to Issue #1169 and its PR.'
-    - All 9 changed files pass bilingual, source-revision, document-management, manifest-schema, and repository-hygiene gates with 0 self-violations.
+    - All 12 changed files pass bilingual, source-revision, document-management, manifest-schema, and repository-hygiene gates with 0 self-violations.
 evidence:
   record: 14-ai-development/work-items/AID-2027-1129/session-evidence.md
   prompt: 14-ai-development/work-items/AID-2027-1129/prompt-v1.md
@@ -50,6 +53,12 @@ documentation:
     relationship: reference
   - path: docs/zh-CN/02-domain-model/relationships-and-provenance.md
     relationship: reference
+  - path: 02-domain-model/core-entities.md
+    relationship: design
+  - path: docs/en/02-domain-model/core-entities.md
+    relationship: reference
+  - path: docs/zh-CN/02-domain-model/core-entities.md
+    relationship: reference
   - path: 14-ai-development/work-items/AID-2027-1129/manifest.yaml
     relationship: evidence
   - path: 14-ai-development/work-items/AID-2027-1129/prompt-v1.md
@@ -66,10 +75,13 @@ implementation:
     - 02-domain-model/relationships-and-provenance.md
     - docs/en/02-domain-model/relationships-and-provenance.md
     - docs/zh-CN/02-domain-model/relationships-and-provenance.md
+    - 02-domain-model/core-entities.md
+    - docs/en/02-domain-model/core-entities.md
+    - docs/zh-CN/02-domain-model/core-entities.md
   tests:
     - python3 scripts/ci/check_work_item_manifest_schema.py --tree HEAD --baseline 14-ai-development/reports/work-item-manifest-ac4-baseline.json
     - python3 scripts/ci/check_work_item_documentation_links.py --tree HEAD
-    - python3 scripts/ci/check_repository_hygiene.py --base f94672bc821368861de3e97bbacef293c9b67efd --head HEAD
+    - python3 scripts/ci/check_repository_hygiene.py --base d3e905a7ae05f081f820192fbeb14b87ca3b11b0 --head HEAD
     - python3 scripts/check_bilingual_docs.py
     - python3 scripts/check_source_revision_pointers.py
 session_evidence:

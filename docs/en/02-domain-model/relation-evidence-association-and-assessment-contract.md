@@ -18,7 +18,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: "2026-12-11"
-      last_verification_note: "EN mirror synchronized with root 02-domain-model/relation-evidence-association-and-assessment-contract.md blob 3c9777ae9a5cc5325ccbdbb4bffef1f9b31ec417."
+      last_verification_note: "EN mirror synchronized with root 02-domain-model/relation-evidence-association-and-assessment-contract.md blob c13ee65cdbb98f504d9a41bc654abdd9d40bed0e."
     usage_status: Active
     modification_status: Unchanged
     supersession:
@@ -41,21 +41,18 @@ document_metadata:
 # Per-Relation Evidence Association and Assessment Contract
 
 **Status:** Owner Decision D-2 RECORDED (Issue `#1169`, `2026-11-25T21:01:34Z`); Candidate Stage 1 Pure-Architecture Contract (`02-domain-model`).  
-**Source revision:** `02-domain-model/relation-evidence-association-and-assessment-contract.md` @ `3c9777ae9a5cc5325ccbdbb4bffef1f9b31ec417`
+**Source revision:** `02-domain-model/relation-evidence-association-and-assessment-contract.md` @ `c13ee65cdbb98f504d9a41bc654abdd9d40bed0e`
 
 ## 1. Purpose and Scope
-
 This contract records Owner Decision D-2 for Issue `#1169` and extends `02-domain-model/relationships-and-provenance.md` (§2, §4) and `02-domain-model/core-entities.md` (§7, §8) with per-Relation Evidence association and assessment semantics. It coordinates with `#1103` (Claim–Evidence association), `#1159` (Relation historical revision identity), and `#1160` (canonical EvidenceRef deduplication).
 
 ## 2. Unified Parameterized `EvidenceLink` Model
-
 1. Claim–Evidence and Relation–Evidence associations MUST use one canonical `EvidenceLink` association/assessment type parameterized by exact target revision reference (`ClaimRevisionRef` or `RelationRevisionRef`).
 2. Implementations MUST NOT introduce a separate Relation-specific evidence-association type, because parallel association shapes create diverging validators and semantics.
 3. `EvidenceLink.role` MUST be the sole authoritative owner of an Evidence item's evidential role relative to its bound target revision; `Evidence` itself MUST NOT own an authoritative global `evidential_role`.
 4. One `Evidence` record MAY associate with multiple Relations and Claims through distinct `EvidenceLink` records with independent roles (for example, `supporting` one Relation while `contradicting` or `contextual` for another).
 
 ## 3. Canonical Fields and Exact Revision Pinning
-
 Every Relation-targeted `EvidenceLink` assessment revision MUST carry:
 - `evidence_link_id` and immutable `assessment_revision_id`;
 - `target_revision_ref` binding an exact immutable `RelationRevisionRef` (per `#1159`), never a mutable Relation head alias;
@@ -67,28 +64,24 @@ Every Relation-targeted `EvidenceLink` assessment revision MUST carry:
 - `actor_ref` and `provenance_ref`;
 - `correction_lineage` (`predecessor_assessment_revision_ref` and correction reason) for append-only revisions.
 
-1. Where a Relation state or downstream consumer depends on assessment semantics (role, strength, method, or independence), it MUST pin the exact immutable `EvidenceLink` assessment revision via the canonical pair `(evidence_link_ref, assessment_ref)` (an `EvidenceLinkRef` bound to its immutable `assessment_revision_id`, matching `02-domain-model/core-entities.md` §8).
+1. Where a Relation state or downstream consumer depends on assessment semantics (role, strength, method, or independence), it MUST pin the exact immutable `EvidenceLink` assessment revision via the canonical pair `(evidence_link_ref, assessment_ref)` (an `EvidenceLinkRef` bound to its immutable `assessment_revision_id`, matching `02-domain-model/core-entities.md` §12.1).
 2. A bare `EvidenceRef` (including legacy `Relation.evidence_refs`) MAY be referenced only where the consumer does not depend on the assessment; consumers MUST NOT infer support, refutation, or strength from a bare `EvidenceRef` or historical `Evidence.evidential_role`.
 3. Correcting a Relation's evidence assessment MUST append a new immutable assessment revision linked via `correction_lineage` and MUST NOT mutate the underlying `Evidence` record or rewrite unrelated Relation or Claim history.
 
 ## 4. Common Ancestry and Duplicate Evidence Independence
-
 1. Two or more `Evidence` records sharing a common derivation ancestor in `Provenance` lineage MUST be discounted so they count as at most one independent source for Relation support aggregation.
 2. Duplicate `Evidence` representing the same underlying artifact MUST resolve to one canonical `EvidenceRef` (per `#1160`) and MUST NOT double-count Relation support.
 3. Aggregation consumers SHOULD record the exact deduplication and ancestor-discounting lineage alongside computed Relation support.
 
 ## 5. Authorization and Forget Traversal
-
 1. Authorization checks and Forget dependency discovery MUST traverse Relation–Evidence `EvidenceLink` records as governed dependency edges using explicit `scope_refs` and Owner I policy.
 2. Forgetting an `Evidence` record MUST suppress all associated `EvidenceLink` records and their support contribution without deleting or mutating the target `Relation` record itself.
 3. Historical `EvidenceLink` lineage MUST NOT grant authorization to dereference or reconstruct forgotten `Evidence` content.
 
 ## 6. Cross-Owner Authority Boundary
-
 Owner B owns `EvidenceLink` domain semantics, role vocabulary, and independence rules. Owner D owns canonical persistence, commit atomicity, and Forget fence execution. Owner E produces derivation candidates and MUST NOT mutate post-commit governance state. Owner F consumes pinned assessments for evaluation without altering canonical bindings. Owner I owns authorization and Forget policy. This document is a Stage 1 pure-architecture contract and MUST NOT be interpreted as authorizing physical schema/DDL or production code changes.
 
 ## 7. Deterministic Verification Vectors (Red Cases)
-
 | Vector ID | Scenario | Required Fail-Closed Outcome |
 | --- | --- | --- |
 | `relation_evidence_uses_same_association_type_as_claim` | Relation link attempts a distinct non-`EvidenceLink` association type | Rejected; only parameterized `EvidenceLink` is valid |
