@@ -486,5 +486,34 @@ class CompleteManifestDeclarationTests(unittest.TestCase):
                 self.assertIn("COMPLETE manifest", combined)
 
 
+    def test_complete_manifest_rejects_explicit_unreviewed_reviewer_values(self) -> None:
+        rejected_reviewers = (
+            "no one",
+            "NO ONE",
+            "no-one",
+            "nobody",
+            "Nobody",
+            "not reviewed",
+            "Not-Reviewed",
+            "unreviewed",
+            "UNREVIEWED",
+            "not assigned",
+            "unassigned",
+            "无人审查",
+        )
+        for reviewer in rejected_reviewers:
+            with self.subTest(reviewer=reviewer):
+                with tempfile.TemporaryDirectory() as tmp:
+                    root = Path(tmp)
+                    base, head = self._commit_pair(root)
+                    body = (
+                        "BILINGUAL-MANIFEST: COMPLETE\n"
+                        f"- Semantic parity reviewed by: {reviewer}\n"
+                        "- Pairs covered: all pairs in this PR\n"
+                    )
+                    code, combined = run_gate(root, base, head, body=body)
+                self.assertEqual(code, 1, combined)
+                self.assertIn("placeholder", combined.lower())
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

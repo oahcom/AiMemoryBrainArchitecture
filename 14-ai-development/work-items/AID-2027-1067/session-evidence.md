@@ -68,21 +68,22 @@ The task prompt snapshot is archived verbatim in `14-ai-development/work-items/A
 ## AI-visible output
 
 - Rebased `fix/issue-477-bilingual-manifest-and-contract-truth` onto `origin/release/2026-12-12` (`f94672bc821368861de3e97bbacef293c9b67efd`).
-- Preserved all 8 implementation/documentation changes:
+- Preserved all 9 implementation/documentation changes:
   - `.github/PULL_REQUEST_TEMPLATE.md`
+  - `.github/workflows/bilingual-docs.yml`
   - `14-ai-development/PR-GOVERNANCE-001.md`
   - `docs/en/04-memory-compiler/compiler-stage-contract.md` (with GOV-DOC-002 frontmatter added)
   - `docs/zh-CN/04-memory-compiler/compiler-stage-contract.md` (with GOV-DOC-002 frontmatter added)
   - `scripts/bilingual_manifest_parser.py`
   - `scripts/check_bilingual_docs.py`
   - `scripts/governance/evidence/test_gate_normative_roots.py`
-  - `scripts/test_check_bilingual_docs.py`
+  - `scripts/test_check_bilingual_docs_manifest.py`
 - Claimed `AID-2027-1067` atomically via `scripts/ci/claim_work_item.py` (`refs/heads/aid-claims/AID-2027-1067` + `origin/work-item-claims` projection bound to PR `#3972` and Issue `#477`).
 - Preserved strict boundary: 0 changes to `crates/**` and `14-ai-development/work-items/INDEX.md`.
 
 ## Verification boundary
 
-This Work Item covers the 8 PR paths and the 3 `AID-2027-1067` Work Item files (11 files total). It does not modify `crates/**` or `14-ai-development/work-items/INDEX.md`.
+This Work Item covers the 9 PR paths and the 3 `AID-2027-1067` Work Item files (12 files total). It does not modify `crates/**` or `14-ai-development/work-items/INDEX.md`.
 
 ## Acceptance and authority
 

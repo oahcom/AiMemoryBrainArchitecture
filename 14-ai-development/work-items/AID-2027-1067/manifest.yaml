@@ -18,13 +18,14 @@ scope:
   objective: 'Deliver PR #3972 (Issue #477) with line-anchored BILINGUAL-MANIFEST: COMPLETE validation, repaired compiler-stage-contract §9 truth + GOV-DOC-002 metadata, and 1-to-1 Work Item AID-2027-1067 traceability.'
   in_scope:
     - .github/PULL_REQUEST_TEMPLATE.md
+    - .github/workflows/bilingual-docs.yml
     - 14-ai-development/PR-GOVERNANCE-001.md
     - docs/en/04-memory-compiler/compiler-stage-contract.md
     - docs/zh-CN/04-memory-compiler/compiler-stage-contract.md
     - scripts/bilingual_manifest_parser.py
     - scripts/check_bilingual_docs.py
     - scripts/governance/evidence/test_gate_normative_roots.py
-    - scripts/test_check_bilingual_docs.py
+    - scripts/test_check_bilingual_docs_manifest.py
     - 14-ai-development/work-items/AID-2027-1067/manifest.yaml
     - 14-ai-development/work-items/AID-2027-1067/prompt-v1.md
     - 14-ai-development/work-items/AID-2027-1067/session-evidence.md
@@ -57,15 +58,16 @@ implementation:
   summary: 'Line-anchors BILINGUAL-MANIFEST: COMPLETE with mandatory attribution, repairs stale §9 claims in docs/{en,zh-CN}/04-memory-compiler/compiler-stage-contract.md with GOV-DOC-002 metadata, and registers 1-to-1 Work Item AID-2027-1067.'
   files_changed:
     - .github/PULL_REQUEST_TEMPLATE.md
+    - .github/workflows/bilingual-docs.yml
     - 14-ai-development/PR-GOVERNANCE-001.md
     - docs/en/04-memory-compiler/compiler-stage-contract.md
     - docs/zh-CN/04-memory-compiler/compiler-stage-contract.md
     - scripts/bilingual_manifest_parser.py
     - scripts/check_bilingual_docs.py
     - scripts/governance/evidence/test_gate_normative_roots.py
-    - scripts/test_check_bilingual_docs.py
+    - scripts/test_check_bilingual_docs_manifest.py
   tests:
-    - python3 -m unittest scripts/test_check_bilingual_docs.py
+    - python3 -m unittest scripts/test_check_bilingual_docs_manifest.py
     - python3 -m unittest scripts.governance.evidence.test_gate_normative_roots
     - python3 scripts/check_bilingual_docs.py
     - python3 scripts/ci/check_test_reachability.py

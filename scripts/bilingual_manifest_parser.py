@@ -27,7 +27,14 @@ _MANIFEST_PLACEHOLDER_TOKEN_RE = re.compile(
     r"(?:$|[\s:/,;()\[\]\-_])",
     re.IGNORECASE,
 )
-_MANIFEST_PLACEHOLDER_ZH_TOKENS = ("待定", "待审", "未审", "占位")
+_MANIFEST_UNREVIEWED_PHRASE_RE = re.compile(
+    r"(?:^|[\s:/,;()\[\]\-_])"
+    r"(?:no[\s\-_]+one|noone|nobody|not[\s\-_]+reviewed|unreviewed"
+    r"|not[\s\-_]+assigned|unassigned|not[\s\-_]+applicable)"
+    r"(?:$|[\s:/,;()\[\]\-_])",
+    re.IGNORECASE,
+)
+_MANIFEST_PLACEHOLDER_ZH_TOKENS = ("待定", "待审", "未审", "占位", "无人")
 _MANIFEST_ANGLE_TEMPLATE_RE = re.compile(r"<[A-Za-z0-9_\u4e00-\u9fff][^>]*>")
 _FENCE_OPEN_RE = re.compile(r"^(`{3,}|~{3,})")
 _HTML_COMMENT_RE = re.compile(r"<!--(?:.*?-->|.*$)", re.DOTALL)
@@ -125,6 +132,8 @@ def _is_placeholder_value(value: str) -> bool:
     if _MANIFEST_ANGLE_TEMPLATE_RE.search(stripped):
         return True
     if _MANIFEST_PLACEHOLDER_TOKEN_RE.search(stripped):
+        return True
+    if _MANIFEST_UNREVIEWED_PHRASE_RE.search(stripped):
         return True
     if any(token in stripped for token in _MANIFEST_PLACEHOLDER_ZH_TOKENS):
         return True
