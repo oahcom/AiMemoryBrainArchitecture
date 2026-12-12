@@ -316,7 +316,8 @@ jobs:
           fi
 
           # Negative cases are exercised in real temporary Git repositories.
-          python3 scripts/ci/test_check_manifest_base_pointers.py
+          python3 scripts/ci/test_check_manifest_base_pointers.py && \
+            python3 scripts/ci/test_check_manifest_base_pointers_release_promotion.py
           negative_status=$?
 
           # Candidate verification uses the same read-only exact-set baseline.
