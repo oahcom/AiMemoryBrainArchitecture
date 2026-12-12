@@ -75,10 +75,17 @@ document_metadata:
 
 - **规范实体结构**：`ConflictSet(conflict_set_id, member_claim_revision_refs[>=2], conflict_kind, overlap_classification, scope_refs, environment_scope_id, lifecycle_state, resolution_refs[], aggregate_revision)`。
 - **生命周期枚举**：`lifecycle_state ∈ {OPEN, UNDER_REVIEW, RESOLVED, COEXISTENT_SCOPED, DISSOLVED}`；严禁静默覆盖或成员数 `< 2`。
+- **允许转换矩阵、前置条件与授权主体**：
+  - `OPEN -> UNDER_REVIEW`：启动冲突分诊（`member_claim_revision_refs.len >= 2`，`aggregate_revision` 单调递增）；授权主体：Owner B / Owner I 或经授权的冲突分诊工作流。
+  - `OPEN -> COEXISTENT_SCOPED` | `UNDER_REVIEW -> COEXISTENT_SCOPED`：必须满足**作用域完整性约束**——每条成员主张均须携带非空且互不相交或显式限定的 `scope_refs` 及有效 `environment_scope_id`，证明其适用范围不重叠且无语义矛盾；授权主体：Owner B / Owner I。
+  - `OPEN -> DISSOLVED` | `UNDER_REVIEW -> DISSOLVED` | `COEXISTENT_SCOPED -> DISSOLVED`：必须满足**合法处置条件**——至少一条成员 `ClaimRevision` 已转入 `Retracted`/`Superseded` 或经 `Provenance` 去重归并，使有效冲突成员数降至 `< 2`，并在 `resolution_refs[]` 记录消解依据；授权主体：Owner B / Owner I（或 Owner D 提交点撤回传播）。
+  - `UNDER_REVIEW -> RESOLVED`（及仅限确定性策略自动裁决的 `OPEN -> RESOLVED`）：必须具备**非空且有效的 `resolution_refs[]` 裁决证据**（替代/撤回 `ClaimRevisionRef` 或经签名的 Owner I/B 裁决 `Evidence`/`Provenance` 引用）且 `aggregate_revision` 单调递增；授权主体：Owner I / Owner B 裁决权限主体。
+  - `COEXISTENT_SCOPED -> UNDER_REVIEW`：当新增重叠的 `scope_refs` / `environment_scope_id` 使作用域共存失效时触发；授权主体：Owner B / Owner I。
+  - **终态约束与 Fail-Closed 强制拒绝**：`RESOLVED` 与 `DISSOLVED` 为终态（禁止任何出向转换；新出现的矛盾必须新建 `ConflictSet`）。任何未知 `lifecycle_state`、未列入矩阵的非法状态转换、未授权主体操作、进入 `RESOLVED` 缺少非空有效 `resolution_refs[]`、进入 `COEXISTENT_SCOPED` 缺少完整 `scope_refs`/`environment_scope_id`、或进入 `DISSOLVED` 不满足合法处置条件，均必须 **`fail-closed` 强制拒绝**（`ERR_CONFLICTSET_INVALID_TRANSITION`）。
 - **显式拒绝 AGM Recovery 公理**：AIMBA 采用有限显式 Belief Base 语义；撤回后再重立前提严禁自动复活旧 `Fact` 或派生 `Inferred` Claim（前提被撤回时强制转入 `Disputed` / `REASSESSMENT_REQUIRED`）。
 
 ## 5. 可证伪 CI 验证门禁
 
 - **Gate-CM13-01-A**：未注册或格式非法 `MemoryKind`（`ERR_UNREGISTERED_MEMORY_KIND`）、命题记忆空 `claims[]`、任何将 `GOAL`（`ext.owner-b.goal`）直接晋升为 `Verified` `Fact` 的尝试（`I-06`），或 `PROCEDURAL_DESCRIPTION` 缺 `executable: false` / `DATA_ONLY_NON_EXECUTABLE`（`I-12`）必须 100% fail-closed。
 - **Gate-CM13-01-B**：跨文档校验 `B-ADR-FACT-CLAIM-001` 一致性（0 处 `Evidence.role` 残留）与 `INVALIDATED` / `REASSESSMENT_REQUIRED` 确定性撤回迁移。
-- **Gate-CM13-01-C**：四类双时态查询在 `[t2, t3)` 撤回-重立窗内 0 复活，且 `ConflictSet` 严禁静默覆盖或空成员。
+- **Gate-CM13-01-C**：四类双时态查询在 `[t2, t3)` 撤回-重立窗内 0 复活、`ConflictSet` 严禁静默覆盖或空成员，且负向门禁必须验证对未知 `lifecycle_state`、非法或终态出向转换、未授权主体、缺有效 `resolution_refs[]` 进入 `RESOLVED`、缺完整 `scope_refs`/`environment_scope_id` 进入 `COEXISTENT_SCOPED` 及不满足合法条件进入 `DISSOLVED` 的 100% `fail-closed` 拒绝（`ERR_CONFLICTSET_INVALID_TRANSITION`）。
