@@ -22,6 +22,7 @@ scope:
     - scripts/ci/check_work_item_claims.py
     - scripts/ci/check_work_item_uniqueness.py
     - scripts/ci/test_rollup_work_item_claim_inheritance.py
+    - scripts/ci/test_rollup_fetch_open_pr_work_items.py
     - scripts/ci/work_item_claim_events.py
     - scripts/ci/work_item_rollup_inheritance.py
     - scripts/ci/work_item_uniqueness_ledger.py
@@ -71,11 +72,12 @@ implementation:
     - scripts/ci/check_work_item_claims.py
     - scripts/ci/check_work_item_uniqueness.py
     - scripts/ci/test_rollup_work_item_claim_inheritance.py
+    - scripts/ci/test_rollup_fetch_open_pr_work_items.py
     - scripts/ci/work_item_claim_events.py
     - scripts/ci/work_item_rollup_inheritance.py
     - scripts/ci/work_item_uniqueness_ledger.py
   tests:
-    - PYTHONPATH=scripts/ci python3 -m unittest scripts/ci/test_rollup_work_item_claim_inheritance.py scripts/ci/test_work_item_claims.py scripts/ci/test_work_item_uniqueness.py scripts/ci/test_work_item_uniqueness_pr_bound.py scripts/ci/test_check_work_item_claims_in_base.py scripts/ci/test_claim_work_item_id.py
+    - PYTHONPATH=scripts/ci python3 -m unittest scripts/ci/test_rollup_work_item_claim_inheritance.py scripts/ci/test_rollup_fetch_open_pr_work_items.py scripts/ci/test_work_item_claims.py scripts/ci/test_work_item_uniqueness.py scripts/ci/test_work_item_uniqueness_pr_bound.py scripts/ci/test_check_work_item_claims_in_base.py scripts/ci/test_claim_work_item_id.py
     - python3 scripts/ci/check_work_item_manifest_schema.py --tree HEAD --baseline 14-ai-development/reports/work-item-manifest-ac4-baseline.json
     - python3 scripts/ci/check_session_identity.py --preflight --base-ref b469602acc90fcf0d2a78b3ac8b3c7c5539f08e2
     - python3 scripts/ci/check_repository_hygiene.py --base b469602acc90fcf0d2a78b3ac8b3c7c5539f08e2 --head HEAD
