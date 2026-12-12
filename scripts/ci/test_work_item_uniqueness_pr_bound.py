@@ -510,5 +510,234 @@ class LegacyEventCompatibilityTests(unittest.TestCase):
         )
 
 
+
+class AClaimLivenessAndReleaseTests(unittest.TestCase):
+    """CLAIM_RELEASED and ordered single-PR claim binding state machine tests."""
+
+    WORK_ITEM_ID = "AID-2026-465"
+    CLAIM_REF_SHA = "1" * 40
+
+    def make_record(self, pull_request_number: int | None = 42) -> dict:
+        return {
+            "work_item_id": self.WORK_ITEM_ID,
+            "status": "CLAIMED",
+            "claim": {
+                "principal": "oahcom",
+                "actor": "oahcom",
+                "issue_number": 1765,
+                "pull_request_number": pull_request_number,
+                "source_branch": "fix/issue-1765-claim-liveness-uniqueness",
+            },
+        }
+
+    def make_event(
+        self,
+        pull_request: int,
+        claim_ref_sha: str | None = None,
+        event_type: str = "PR_BOUND",
+        work_item_id: str | None = None,
+        created_at: str | None = None,
+    ) -> dict:
+        event = {
+            "event_type": event_type,
+            "work_item_id": work_item_id or self.WORK_ITEM_ID,
+            "related_pr": pull_request,
+            "claim_ref_sha": claim_ref_sha or self.CLAIM_REF_SHA,
+        }
+        if created_at is not None:
+            event["created_at"] = created_at
+        return event
+
+    def test_claim_released_revokes_recorded_pr_binding(self):
+        record = self.make_record(pull_request_number=42)
+        events = {
+            self.WORK_ITEM_ID: [
+                self.make_event(pull_request=42, event_type="CLAIM_RELEASED"),
+            ],
+        }
+        self.assertFalse(
+            checker.a_claim_authorises(
+                record,
+                42,
+                events=events,
+                claim_ref_sha=self.CLAIM_REF_SHA,
+            )
+        )
+
+    def test_claim_released_then_pr_bound_authorises_replacement_only(self):
+        record = self.make_record(pull_request_number=42)
+        events = {
+            self.WORK_ITEM_ID: [
+                self.make_event(pull_request=42, event_type="CLAIM_RELEASED"),
+                self.make_event(pull_request=99, event_type="PR_BOUND"),
+            ],
+        }
+        self.assertFalse(
+            checker.a_claim_authorises(
+                record,
+                42,
+                events=events,
+                claim_ref_sha=self.CLAIM_REF_SHA,
+            )
+        )
+        self.assertTrue(
+            checker.a_claim_authorises(
+                record,
+                99,
+                events=events,
+                claim_ref_sha=self.CLAIM_REF_SHA,
+            )
+        )
+
+    def test_claim_released_for_other_sha_or_pr_does_not_revoke(self):
+        record = self.make_record(pull_request_number=42)
+        events_other_sha = {
+            self.WORK_ITEM_ID: [
+                self.make_event(
+                    pull_request=42,
+                    claim_ref_sha="2" * 40,
+                    event_type="CLAIM_RELEASED",
+                ),
+            ],
+        }
+        events_other_pr = {
+            self.WORK_ITEM_ID: [
+                self.make_event(pull_request=41, event_type="CLAIM_RELEASED"),
+            ],
+        }
+        self.assertTrue(
+            checker.a_claim_authorises(
+                record,
+                42,
+                events=events_other_sha,
+                claim_ref_sha=self.CLAIM_REF_SHA,
+            )
+        )
+        self.assertTrue(
+            checker.a_claim_authorises(
+                record,
+                42,
+                events=events_other_pr,
+                claim_ref_sha=self.CLAIM_REF_SHA,
+            )
+        )
+
+    def test_read_aid_claim_events_accepts_claim_released(self):
+        from unittest import mock
+
+        event_yaml = (
+            f"work_item_id: {self.WORK_ITEM_ID}\n"
+            "event_type: CLAIM_RELEASED\n"
+            "actor: oahcom\n"
+            "created_at: '2026-12-12T00:00:00Z'\n"
+            "reason: 'PR #42 closed unmerged'\n"
+            "related_pr: 42\n"
+            f"claim_ref_sha: '{self.CLAIM_REF_SHA}'\n"
+        )
+        fake_proc = subprocess.CompletedProcess(
+            args=["git", "show"],
+            returncode=0,
+            stdout=event_yaml.encode("utf-8"),
+            stderr=b"",
+        )
+        with mock.patch.object(checker, "run_git", return_value=fake_proc):
+            parsed, problems = checker.read_aid_claim_events(
+                {self.WORK_ITEM_ID: {"20261212T000000Z-rel001": "a" * 40}},
+                {self.WORK_ITEM_ID: self.CLAIM_REF_SHA},
+            )
+        self.assertEqual(problems, [])
+        self.assertEqual(len(parsed[self.WORK_ITEM_ID]), 1)
+        self.assertEqual(parsed[self.WORK_ITEM_ID][0]["event_type"], "CLAIM_RELEASED")
+
+    def test_pr_bound_transfer_revokes_reopened_predecessor_without_release(self):
+        """A PR_BOUND transfer to #99 revokes #42 even if #42 is later reopened."""
+        record = self.make_record(pull_request_number=42)
+        events = {
+            self.WORK_ITEM_ID: [
+                self.make_event(
+                    pull_request=99,
+                    event_type="PR_BOUND",
+                    created_at="2026-12-12T01:00:00Z",
+                ),
+            ],
+        }
+        self.assertFalse(
+            checker.a_claim_authorises(
+                record,
+                42,
+                events=events,
+                claim_ref_sha=self.CLAIM_REF_SHA,
+            )
+        )
+        self.assertTrue(
+            checker.a_claim_authorises(
+                record,
+                99,
+                events=events,
+                claim_ref_sha=self.CLAIM_REF_SHA,
+            )
+        )
+
+    def test_claim_released_after_pr_bound_revokes_event_bound_pr(self):
+        """A CLAIM_RELEASED after PR_BOUND(99) revokes #99 even if list is unordered."""
+        record = self.make_record(pull_request_number=42)
+        events = {
+            self.WORK_ITEM_ID: [
+                self.make_event(
+                    pull_request=99,
+                    event_type="CLAIM_RELEASED",
+                    created_at="2026-12-12T02:00:00Z",
+                ),
+                self.make_event(
+                    pull_request=99,
+                    event_type="PR_BOUND",
+                    created_at="2026-12-12T01:00:00Z",
+                ),
+            ],
+        }
+        self.assertFalse(
+            checker.a_claim_authorises(
+                record,
+                99,
+                events=events,
+                claim_ref_sha=self.CLAIM_REF_SHA,
+            )
+        )
+        self.assertFalse(
+            checker.a_claim_authorises(
+                record,
+                42,
+                events=events,
+                claim_ref_sha=self.CLAIM_REF_SHA,
+            )
+        )
+
+    def test_competing_pr_bound_events_without_release_fail_closed(self):
+        """Two PR_BOUND events without an intervening CLAIM_RELEASED fail closed."""
+        record = self.make_record(pull_request_number=42)
+        events = {
+            self.WORK_ITEM_ID: [
+                self.make_event(
+                    pull_request=99,
+                    event_type="PR_BOUND",
+                    created_at="2026-12-12T01:00:00Z",
+                ),
+                self.make_event(
+                    pull_request=100,
+                    event_type="PR_BOUND",
+                    created_at="2026-12-12T02:00:00Z",
+                ),
+            ],
+        }
+        for candidate in (42, 99, 100):
+            self.assertFalse(
+                checker.a_claim_authorises(
+                    record,
+                    candidate,
+                    events=events,
+                    claim_ref_sha=self.CLAIM_REF_SHA,
+                )
+            )
+
 if __name__ == "__main__":
     unittest.main()
