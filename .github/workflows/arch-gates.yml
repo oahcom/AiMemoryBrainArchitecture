@@ -94,7 +94,7 @@ jobs:
           python scripts/ci/check_rt_contract.py
           --gate-report rt-gates-report.json
           --allow-unverified
-          --allow-stale-ledger
+          --allow-unchanged-rt-ancestor
 
       # The report is evidence of this run only, so it must survive a failing
       # step; a missing report would hide why the gate is red.
