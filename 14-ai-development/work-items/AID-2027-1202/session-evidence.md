@@ -8,13 +8,13 @@
 
 ## Actual AI input
 
-- Reconstructed prompt snapshot archived verbatim at `14-ai-development/work-items/AID-2027-1202/prompt-v1.md` (SHA-256 `eb4d7c20aed256649a1f8a2a5862e2936d0091d6ea88122749f4c73bf15c6755`, 892 bytes).
+- Reconstructed prompt snapshot archived verbatim at `14-ai-development/work-items/AID-2027-1202/prompt-v1.md` (SHA-256 `cf7326877a57b18241375c4023823b0fef9902cc3185a14f6454b2aed80358bf`, 1184 bytes).
 - Scope constraints: evidence-only documentation remediation for Issue `#1737`; zero edits to `crates/**`, workflow YAML triggers, or runtime scripts.
 
 ## AI-visible output
 
 - Updated `14-ai-development/work-items/AID-2026-426/session-evidence.md` and registered `14-ai-development/work-items/AID-2027-1202/{manifest.yaml,prompt-v1.md,session-evidence.md}` (preserving immutable historical `14-ai-development/work-items/AID-2026-426/manifest.yaml` unchanged) so all three evidence records agree 1-to-1 on:
-  - Configured `merge_group` workflow triggers: 4 workflows at post-merge audit target `786e2af1d1c6e55f0250ccbf835e429aa578243f`; 14 workflows on `release/2026-12-12` at `5dc2358506d339af4348ec078835591c019f7818` (`arch-gates.yml`, `bilingual-docs.yml`, `bmcp-conformance.yml`, `branch-freshness.yml`, `document-management.yml`, `gates.yml`, `protection-change-records.yml`, `repository-hygiene.yml`, `required-context-drift.yml`, `rust-phase1.yml`, `session-evidence.yml`, `session-identity-ratchet.yml`, `test-reachability.yml`, `work-item-id-claim.yml`).
+  - Configured `merge_group` workflow triggers: 10 repo-wide workflows at post-merge audit target `786e2af1d1c6e55f0250ccbf835e429aa578243f` (`session-evidence.yml`, `bilingual-docs.yml`, `branch-freshness.yml`, `document-management.yml`, `gates.yml`, `markdown-link-integrity.yml`, `repository-hygiene.yml`, `runner-admission-policy.yml`, `rust-phase1.yml`, `session-identity-ratchet.yml`, of which 4 were `#1341`-scoped: `session-evidence.yml`, `bilingual-docs.yml`, `branch-freshness.yml`, `document-management.yml`); 14 workflows on `release/2026-12-12` at `5dc2358506d339af4348ec078835591c019f7818` (`arch-gates.yml`, `bilingual-docs.yml`, `bmcp-conformance.yml`, `branch-freshness.yml`, `document-management.yml`, `gates.yml`, `protection-change-records.yml`, `repository-hygiene.yml`, `required-context-drift.yml`, `rust-phase1.yml`, `session-evidence.yml`, `session-identity-ratchet.yml`, `test-reachability.yml`, `work-item-id-claim.yml`).
   - Observed executions (`2026-12-12T00:18:23Z`): `gh api "repos/oahcom/AiMemoryBrainArchitecture/actions/runs?event=merge_group&per_page=1" --jq '{total_count: .total_count}'` -> `{"total_count": 0}`.
   - `NOT_APPLICABLE_ENVIRONMENT` explicitly scoped as an execution/environment limitation (GitHub merge queue not enabled; no real `merge_group` candidate available), not proof that `merge_group` workflow wiring is absent.
 - Targeted local verification passed: `scripts/ci/check_manifest_parse.py`, `scripts/ci/check_repository_hygiene.py`, `scripts/ci/check_work_item_manifest_schema.py`, `scripts/ci/check_work_item_documentation_links.py`, and `scripts/governance/session_evidence/validate.py` evidence document validation.

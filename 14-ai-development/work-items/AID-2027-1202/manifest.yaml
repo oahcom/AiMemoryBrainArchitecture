@@ -14,7 +14,7 @@ repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-12
 base_commit_sha: "5dc2358506d339af4348ec078835591c019f7818"
 scope:
-  objective: 'Record the authoritative post-merge addendum for AID-2026-426 in AID-2027-1202 and AID-2026-426/session-evidence.md (without mutating immutable historical AID-2026-426/manifest.yaml) to separately record configured merge_group workflow triggers (4 at 786e2af1d1c6e55f0250ccbf835e429aa578243f; 14 on release/2026-12-12 at 5dc2358506d339af4348ec078835591c019f7818), observed zero runs with reproducible API query and observation window (2026-12-12T00:18:23Z), and NOT_APPLICABLE_ENVIRONMENT as an execution/environment limitation.'
+  objective: 'Record the authoritative post-merge addendum for AID-2026-426 in AID-2027-1202 and AID-2026-426/session-evidence.md (without mutating immutable historical AID-2026-426/manifest.yaml) to separately record configured merge_group workflow triggers (10 repo-wide at 786e2af1d1c6e55f0250ccbf835e429aa578243f: session-evidence.yml, bilingual-docs.yml, branch-freshness.yml, document-management.yml, gates.yml, markdown-link-integrity.yml, repository-hygiene.yml, runner-admission-policy.yml, rust-phase1.yml, session-identity-ratchet.yml, of which 4 were #1341-scoped; 14 on release/2026-12-12 at 5dc2358506d339af4348ec078835591c019f7818), observed zero runs with reproducible API query and observation window (2026-12-12T00:18:23Z), and NOT_APPLICABLE_ENVIRONMENT as an execution/environment limitation.'
   in_scope:
     - 14-ai-development/work-items/AID-2026-426/session-evidence.md
     - 14-ai-development/work-items/AID-2027-1202/manifest.yaml
@@ -23,7 +23,7 @@ scope:
   out_of_scope:
     - Modifying crates/**, workflow YAML triggers, runtime scripts, or immutable historical 14-ai-development/work-items/AID-2026-426/manifest.yaml (owner-only under WORK_ITEM_MANIFEST_NOT_OWNED).
   acceptance_criteria:
-    - 'AID-2027-1202 addendum and AID-2026-426/session-evidence.md distinguish configured merge_group workflow wiring (4 workflows at 786e2af1d1c6e55f0250ccbf835e429aa578243f; 14 on release/2026-12-12 at 5dc2358506d339af4348ec078835591c019f7818) from observed workflow executions.'
+    - 'AID-2027-1202 addendum and AID-2026-426/session-evidence.md distinguish configured merge_group workflow wiring (10 repo-wide workflows at 786e2af1d1c6e55f0250ccbf835e429aa578243f: session-evidence.yml, bilingual-docs.yml, branch-freshness.yml, document-management.yml, gates.yml, markdown-link-integrity.yml, repository-hygiene.yml, runner-admission-policy.yml, rust-phase1.yml, session-identity-ratchet.yml, of which 4 were #1341-scoped; 14 on release/2026-12-12 at 5dc2358506d339af4348ec078835591c019f7818) from observed workflow executions.'
     - 'The zero-run statement identifies its observation window (2026-12-12T00:18:23Z) and reproducible GitHub Actions API evidence source.'
     - 'NOT_APPLICABLE_ENVIRONMENT is explained as an execution/environment limitation (merge queue not enabled), not proof that no workflow wiring exists.'
     - 'AID-2027-1202 manifest.yaml, AID-2027-1202/session-evidence.md, and AID-2026-426/session-evidence.md agree without violating WORK_ITEM_MANIFEST_NOT_OWNED.'
@@ -56,15 +56,15 @@ session_evidence:
       - '#1737'
     implementing_ai_session: NOT_AVAILABLE
     executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-1202/prompt-v1.md
-    executed_prompt_sha256: eb4d7c20aed256649a1f8a2a5862e2936d0091d6ea88122749f4c73bf15c6755
-    executed_prompt_bytes: 892
+    executed_prompt_sha256: cf7326877a57b18241375c4023823b0fef9902cc3185a14f6454b2aed80358bf
+    executed_prompt_bytes: 1184
     executed_prompt_provenance: NOT_VERIFIED
     session_reference_status: NOT_RECORDED
     session_evidence_ref: 14-ai-development/work-items/AID-2027-1202/session-evidence.md
 prompt_file: 14-ai-development/work-items/AID-2027-1202/prompt-v1.md
-prompt_sha256: eb4d7c20aed256649a1f8a2a5862e2936d0091d6ea88122749f4c73bf15c6755
-prompt_bytes: 892
-prompt_file_blob_sha: c8e6091cf7bd28ea49288f00027a0692e690773d
+prompt_sha256: cf7326877a57b18241375c4023823b0fef9902cc3185a14f6454b2aed80358bf
+prompt_bytes: 1184
+prompt_file_blob_sha: ea530cd5694275ded2f0a4c9b541392d6e7f880c
 prompt_file_commit_sha: null
 prompt_commit_trace_initial_registration: true
 prompt_status: RECONSTRUCTED_NOT_FROZEN
