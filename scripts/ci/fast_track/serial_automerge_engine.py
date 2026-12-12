@@ -25,7 +25,10 @@ if __package__ in (None, ""):
 
 from scripts.ci.fast_track.common import (
     build_base_sha_race_manifest,
+    build_post_merge_parent_lookup_manifest,
+    build_receipt_persist_failure_manifest,
     extract_reported_parent_sha,
+    load_required_ci_checks,
     persist_compensation_manifest,
 )
 from scripts.ci.fast_track.receipt_signer import (
@@ -56,21 +59,7 @@ FAST_TRACK_EXTRA_CI_CHECKS: tuple[str, ...] = (
 def _load_required_ci_checks(
     config_path: Path = MAIN_REQUIRED_CONTEXTS_CONFIG_PATH,
 ) -> tuple[str, ...]:
-    """Load active main required contexts from SSOT config plus fast-track release gates."""
-    raw = json.loads(config_path.read_text(encoding="utf-8"))
-    inventories = raw.get("inventories")
-    if not isinstance(inventories, list) or not inventories:
-        raise RuntimeError(f"Invalid main-required-contexts config at {config_path}")
-    active = [inv for inv in inventories if isinstance(inv, Mapping) and inv.get("effective_until") is None]
-    selected = active[-1] if active else inventories[-1]
-    contexts = selected.get("contexts")
-    if not isinstance(contexts, list) or not contexts:
-        raise RuntimeError(f"Active inventory in {config_path} has no required contexts")
-    ordered: list[str] = []
-    for name in (*contexts, *FAST_TRACK_EXTRA_CI_CHECKS):
-        if isinstance(name, str) and name.strip() and name not in ordered:
-            ordered.append(name)
-    return tuple(ordered)
+    return load_required_ci_checks(config_path, FAST_TRACK_EXTRA_CI_CHECKS)
 
 
 REQUIRED_CI_CHECKS: tuple[str, ...] = _load_required_ci_checks()
@@ -354,12 +343,20 @@ class GitHubRestTransport:
         if clean_base_sha is not None and isinstance(data, Mapping) and data.get("merged") is True:
             merge_sha = str(data.get("sha") or "").strip().lower()
             if SHA40_RE.fullmatch(merge_sha):
-                _, commit_data = self._request("GET", f"/repos/{repo}/git/commits/{merge_sha}")
+                try:
+                    _, commit_data = self._request("GET", f"/repos/{repo}/git/commits/{merge_sha}")
+                except Exception as exc:  # noqa: BLE001 - merge already committed; fail-closed with manifest.
+                    manifest = build_post_merge_parent_lookup_manifest(
+                        repo=repo, pr_number=pr_number, base_branch=base_branch,
+                        head_sha=clean_head_sha, merge_sha=merge_sha, expected_base_sha=clean_base_sha, error=str(exc),
+                    )
+                    raise ReceiptPersistenceError(
+                        f"PR #{pr_number} merged as {merge_sha} but post-merge parent commit lookup failed: {exc}",
+                        code="POST_MERGE_PARENT_LOOKUP_FAILED", compensation_manifest=manifest,
+                    ) from exc
                 parents = (commit_data or {}).get("parents") or []
                 first_parent_sha = (
-                    str(parents[0].get("sha") or "").strip().lower()
-                    if parents and isinstance(parents[0], Mapping)
-                    else ""
+                    str(parents[0].get("sha") or "").strip().lower() if parents and isinstance(parents[0], Mapping) else ""
                 )
                 if first_parent_sha != clean_base_sha:
                     manifest = build_base_sha_race_manifest(
@@ -826,10 +823,10 @@ def execute_serial_automerge(
     try:
         merge_resp = transport.merge_pull_request(repo, pr_number, **merge_kwargs)
     except ReceiptPersistenceError as exc:
-        if exc.code == "BASE_SHA_RACE_DETECTED":
+        if exc.code in ("BASE_SHA_RACE_DETECTED", "POST_MERGE_PARENT_LOOKUP_FAILED"):
             enriched = {**exc.compensation_manifest, "worker_session_id": worker_session_id, "automerge_actor_id": automerge_actor_id, "issued_at": issued_at_str, "expires_at": expires_at_str, "receipt_ref": receipt_ref}
             persist_compensation_manifest(compensation_manifest_path, enriched)
-            raise ReceiptPersistenceError(str(exc), code="BASE_SHA_RACE_DETECTED", compensation_manifest=enriched) from exc
+            raise ReceiptPersistenceError(str(exc), code=exc.code, compensation_manifest=enriched) from exc
         raise
     if merge_resp.get("merged") is not True:
         raise CasShaMismatchError(
@@ -895,26 +892,14 @@ def execute_serial_automerge(
             commit_message=commit_message,
         )
     except Exception as exc:  # noqa: BLE001 - fail-closed with compensation manifest.
-        compensation_manifest = {
-            "status": "MERGE_SUCCEEDED_RECEIPT_PERSIST_FAILED",
-            "failed_stage": failed_stage,
-            "idempotent_backfill_supported": True,
-            "repo": repo,
-            "pr_number": pr_number,
-            "base_branch": base_branch,
-            "head_sha": verified_head_sha,
-            "merge_commit_sha": merge_commit_sha,
-            "expected_patch_id": expected_patch_id,
-            "worker_session_id": worker_session_id,
-            "automerge_actor_id": automerge_actor_id,
-            "issued_at": issued_at_str,
-            "expires_at": expires_at_str,
-            "receipt_ref": receipt_ref,
-            "commit_message": commit_message,
-            "receipt_payload_sha256": receipt.payload_sha256 if receipt is not None else None,
-            "receipt": receipt.to_dict() if receipt is not None else None,
-            "error": str(exc),
-        }
+        compensation_manifest = build_receipt_persist_failure_manifest(
+            failed_stage=failed_stage, repo=repo, pr_number=pr_number, base_branch=base_branch,
+            head_sha=verified_head_sha, merge_commit_sha=merge_commit_sha, expected_patch_id=expected_patch_id,
+            worker_session_id=worker_session_id, automerge_actor_id=automerge_actor_id,
+            issued_at=issued_at_str, expires_at=expires_at_str, receipt_ref=receipt_ref, commit_message=commit_message,
+            receipt_payload_sha256=receipt.payload_sha256 if receipt is not None else None,
+            receipt_dict=receipt.to_dict() if receipt is not None else None, error=str(exc),
+        )
         persist_compensation_manifest(compensation_manifest_path, compensation_manifest)
         raise ReceiptPersistenceError(
             f"PR #{pr_number} merged as {merge_commit_sha} but post-merge {failed_stage} for {receipt_ref} failed: {exc}",

@@ -567,6 +567,89 @@ class TestPR4022HardeningRegressions(unittest.TestCase):
             self.assertEqual(put_call.args[0], "PUT")
             self.assertEqual(put_call.kwargs["body"]["sha"], head_sha)
 
+        # Case D: PUT /merge succeeds but GET /git/commits/{merge_sha} fails transiently ->
+        # fail-closed ReceiptPersistenceError(code="POST_MERGE_PARENT_LOOKUP_FAILED") with persisted manifest & no receipt
+        class _PostMergeParentLookupFailTransport(_PostMergeRaceTransport):
+            def __init__(self) -> None:
+                super().__init__()
+                self.receipt_persisted = False
+                self._rest = serial_automerge_engine.GitHubRestTransport(token="tok")
+
+            def merge_pull_request(
+                self,
+                repo: str,
+                pr_number: int,
+                *,
+                expected_head_sha: str,
+                expected_base_sha: str | None = None,
+                base_branch: str | None = None,
+                merge_method: str = "squash",
+                commit_title: str | None = None,
+                commit_message: str | None = None,
+            ) -> dict[str, object]:
+                self.merge_called = True
+                with mock.patch.object(
+                    self._rest,
+                    "_request",
+                    side_effect=[
+                        (200, {"object": {"sha": base_sha}}),
+                        (200, {"merged": True, "sha": merge_sha}),
+                        serial_automerge_engine.AutomergeError(
+                            "GITHUB_API_HTTP_503", "HTTP 503 Service Unavailable"
+                        ),
+                    ],
+                ):
+                    return self._rest.merge_pull_request(
+                        repo,
+                        pr_number,
+                        expected_head_sha=expected_head_sha,
+                        expected_base_sha=expected_base_sha,
+                        base_branch=base_branch,
+                        merge_method=merge_method,
+                        commit_title=commit_title,
+                        commit_message=commit_message,
+                    )
+
+            def persist_receipt_ref(
+                self,
+                repo: str,
+                *,
+                ref_name: str,
+                receipt_json: str,
+                commit_message: str,
+            ) -> str:
+                self.receipt_persisted = True
+                return "e" * 40
+
+        t_lookup_fail = _PostMergeParentLookupFailTransport()
+        with tempfile.TemporaryDirectory() as tmpdir:
+            lookup_manifest_path = Path(tmpdir) / "recovery" / "parent_lookup_failed.json"
+            with self.assertRaises(serial_automerge_engine.ReceiptPersistenceError) as ctx_lookup:
+                serial_automerge_engine.execute_serial_automerge(
+                    repo="oahcom/AiMemoryBrainArchitecture",
+                    pr_number=4022,
+                    verdict=verdict,
+                    hmac_secret="x" * 64,
+                    worker_session_id="11111111-1111-4111-8111-111111111111",
+                    automerge_actor_id="41898282",
+                    transport=t_lookup_fail,
+                    compensation_manifest_path=lookup_manifest_path,
+                )
+            self.assertEqual(ctx_lookup.exception.code, "POST_MERGE_PARENT_LOOKUP_FAILED")
+            self.assertNotEqual(ctx_lookup.exception.code, "BASE_SHA_RACE_DETECTED")
+            self.assertFalse(t_lookup_fail.receipt_persisted)
+            self.assertTrue(lookup_manifest_path.is_file())
+            persisted_lookup = json.loads(lookup_manifest_path.read_text(encoding="utf-8"))
+            self.assertEqual(persisted_lookup["reason"], "POST_MERGE_PARENT_LOOKUP_FAILED")
+            self.assertEqual(persisted_lookup["parent_verification_status"], "incomplete")
+            self.assertEqual(persisted_lookup["pr_number"], 4022)
+            self.assertEqual(persisted_lookup["merge_sha"], merge_sha)
+            self.assertEqual(persisted_lookup["merge_commit_sha"], merge_sha)
+            self.assertEqual(persisted_lookup["expected_base_sha"], base_sha)
+            self.assertIsNone(persisted_lookup["actual_parent_sha"])
+            self.assertEqual(persisted_lookup["head_sha"], head_sha)
+            self.assertIn("503", persisted_lookup["error"])
+
     def test_p1_7_symlink_owner_validation_bypass_fails_closed(self) -> None:
         # 1. Symlink escaping repo root
         with self.assertRaises(path_owner_resolver.PathResolutionError):

@@ -220,6 +220,87 @@ def build_base_sha_race_manifest(
     }
 
 
+def build_post_merge_parent_lookup_manifest(
+    *,
+    repo: str,
+    pr_number: int,
+    base_branch: str | None,
+    head_sha: str,
+    merge_sha: str,
+    expected_base_sha: str,
+    error: str,
+    worker_session_id: str | None = None,
+    automerge_actor_id: str | None = None,
+    issued_at: str | None = None,
+    expires_at: str | None = None,
+    receipt_ref: str | None = None,
+) -> dict[str, Any]:
+    """Build structured recovery manifest when post-merge parent commit lookup fails."""
+    return {
+        "reason": "POST_MERGE_PARENT_LOOKUP_FAILED",
+        "status": "MERGE_SUCCEEDED_PARENT_LOOKUP_FAILED",
+        "failed_stage": "verify_merge_parent_sha",
+        "parent_verification_status": "incomplete",
+        "idempotent_backfill_supported": False,
+        "repo": repo,
+        "pr_number": pr_number,
+        "base_branch": base_branch,
+        "head_sha": head_sha,
+        "merge_sha": merge_sha,
+        "merge_commit_sha": merge_sha,
+        "expected_base_sha": expected_base_sha,
+        "actual_parent_sha": None,
+        "worker_session_id": worker_session_id,
+        "automerge_actor_id": automerge_actor_id,
+        "issued_at": issued_at,
+        "expires_at": expires_at,
+        "receipt_ref": receipt_ref,
+        "error": error,
+    }
+
+
+def build_receipt_persist_failure_manifest(
+    *,
+    failed_stage: str,
+    repo: str,
+    pr_number: int,
+    base_branch: str,
+    head_sha: str,
+    merge_commit_sha: str,
+    expected_patch_id: str | None,
+    worker_session_id: str,
+    automerge_actor_id: str,
+    issued_at: str,
+    expires_at: str,
+    receipt_ref: str,
+    commit_message: str,
+    receipt_payload_sha256: str | None,
+    receipt_dict: dict[str, Any] | None,
+    error: str,
+) -> dict[str, Any]:
+    """Build compensation manifest when post-merge receipt signing or ref persistence fails."""
+    return {
+        "status": "MERGE_SUCCEEDED_RECEIPT_PERSIST_FAILED",
+        "failed_stage": failed_stage,
+        "idempotent_backfill_supported": True,
+        "repo": repo,
+        "pr_number": pr_number,
+        "base_branch": base_branch,
+        "head_sha": head_sha,
+        "merge_commit_sha": merge_commit_sha,
+        "expected_patch_id": expected_patch_id,
+        "worker_session_id": worker_session_id,
+        "automerge_actor_id": automerge_actor_id,
+        "issued_at": issued_at,
+        "expires_at": expires_at,
+        "receipt_ref": receipt_ref,
+        "commit_message": commit_message,
+        "receipt_payload_sha256": receipt_payload_sha256,
+        "receipt": receipt_dict,
+        "error": error,
+    }
+
+
 def persist_compensation_manifest(
     manifest_path: str | Path | None,
     manifest: Mapping[str, Any],
@@ -234,3 +315,24 @@ def persist_compensation_manifest(
         encoding="utf-8",
     )
     return target
+
+
+def load_required_ci_checks(
+    config_path: Path,
+    extra_checks: Sequence[str] = (),
+) -> tuple[str, ...]:
+    """Load active main required contexts from SSOT config plus extra fast-track gates."""
+    raw = json.loads(config_path.read_text(encoding="utf-8"))
+    inventories = raw.get("inventories")
+    if not isinstance(inventories, list) or not inventories:
+        raise RuntimeError(f"Invalid main-required-contexts config at {config_path}")
+    active = [inv for inv in inventories if isinstance(inv, Mapping) and inv.get("effective_until") is None]
+    selected = active[-1] if active else inventories[-1]
+    contexts = selected.get("contexts")
+    if not isinstance(contexts, list) or not contexts:
+        raise RuntimeError(f"Active inventory in {config_path} has no required contexts")
+    ordered: list[str] = []
+    for name in (*contexts, *extra_checks):
+        if isinstance(name, str) and name.strip() and name not in ordered:
+            ordered.append(name)
+    return tuple(ordered)
