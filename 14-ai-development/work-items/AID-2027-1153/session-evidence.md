@@ -73,7 +73,7 @@ The exact task prompt is archived verbatim in `14-ai-development/work-items/AID-
 
 ## Verification boundary
 
-This Work Item covers 27 synchronized architecture documentation paths, 3 `AID-2027-1153` Work Item files, and 3 logical component traceability gate/test/workflow files (33 files total).
+This Work Item covers 27 synchronized architecture documentation paths and 3 `AID-2027-1153` Work Item files (30 files total, base `release/2026-12-12` @ `ecd1f4dfc662e389ddfdcc63393f2d8153d3b1ea`). The 3 logical component traceability CI/script files (`.github/workflows/logical-component-traceability.yml`, `scripts/ci/check_logical_component_traceability.py`, `scripts/ci/test_check_logical_component_traceability.py`) were split into a dedicated follow-up PR targeting `release/2026-12-12` to enforce the `<= 30` files-per-PR redline.
 
 ## Acceptance and authority
 
