@@ -108,8 +108,7 @@ A Memory may contain multiple Claims. Empty Claim sets require a declared non-pr
 | author_kind / author_ref | Enum + ActorRef, required | compiler, lifecycle_manager, authorized_user, governance, migration |
 | change_reason | Enum/string, required | extraction, consolidation, correction, verification, retraction, migration |
 | claims | ClaimSnapshot[], required | Immutable claim set |
-| entity_refs | OpaqueId[], required | Explicit typed Entity references |
-| relation_refs | RelationRevisionRef[], required | Exact immutable RelationRevisionRef pins per Owner Decision D-1 (#1159); never overloaded with bare live-head RelationRef (live-head reads require a separate field such as current_relation_ref / live_relation_ref) |
+| entity_refs / relation_refs | OpaqueId[] / RelationRevisionRef[], required | Explicit typed Entity references (`entity_refs`); `relation_refs` holds exact immutable `RelationRevisionRef` pins per Owner Decision D-1 (#1159) and is never overloaded with bare live-head `RelationRef` (live-head reads require a separate field such as `current_relation_ref` / `live_relation_ref`) |
 | provenance_refs | OpaqueId[], required | Lineage or explicit unavailable reason |
 | content_digest | String, required | Canonical semantic content digest |
 | schema_version | String, required | Domain schema version |

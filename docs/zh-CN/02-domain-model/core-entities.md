@@ -45,7 +45,7 @@ document_metadata:
 - 文档 ID：DOMAIN-ENTITIES-001
 - 版本：1.0
 - 源规范：[规范性原文](../../../02-domain-model/core-entities.md)
-- 源版本： 4cda708ea24de0866d83ea555ebbbfc30e0e3f9c
+- 源版本： 483d02fc8d3c29b09bbce2422b458186dbf21e5f
 - 对应英文：[Core Domain Entities](../../en/02-domain-model/core-entities.md)
 - 状态：除非另有明确标记，否则语义为 DECIDED
 - Owner：Memory Domain Model（MB-01）
@@ -110,8 +110,7 @@ Accepted 不代表已验证真实性。Planned/Predicted 不是 Outcome。同一
 | author_kind / author_ref | Enum + ActorRef，必填 | compiler、lifecycle_manager、authorized_user、governance、migration |
 | change_reason | Enum/string，必填 | extraction、consolidation、correction、verification、retraction、migration |
 | claims | ClaimSnapshot[]，必填 | 不可变命题集合 |
-| entity_refs | OpaqueId[]，必填 | 明确的类型化 Entity 引用 |
-| relation_refs | RelationRevisionRef[]，必填 | 依据 Owner Decision D-1（#1159）钉定的精确不可变 RelationRevisionRef；严禁与裸实时头 RelationRef 重载（实时头读取须使用 current_relation_ref / live_relation_ref 等独立字段） |
+| entity_refs / relation_refs | OpaqueId[] / RelationRevisionRef[]，必填 | 明确的类型化 Entity 引用（`entity_refs`）；`relation_refs` 依据 Owner Decision D-1（#1159）钉定精确不可变 `RelationRevisionRef`，严禁与裸实时头 `RelationRef` 重载（实时头读取须使用 `current_relation_ref` / `live_relation_ref` 等独立字段） |
 | provenance_refs | OpaqueId[]，必填 | 来源血缘或明确的不可用原因 |
 | content_digest | String，必填 | Canonical 语义内容摘要 |
 | schema_version | String，必填 | Domain Schema 版本 |
