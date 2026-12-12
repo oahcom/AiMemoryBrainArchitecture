@@ -28,8 +28,8 @@ document_metadata:
       effective_date: null
     archival:
       archived_date: null
-      archived_reason: null
-      archived_reference: null
+      archival_reason: null
+      archival_reference: null
   authority:
     canonical_status: "Non-Canonical"
     canonical_scope: null
@@ -42,11 +42,6 @@ document_metadata:
     canonical_conflict_status: "None"
     canonical_conflict_resolution: null
     normative_status: "Normative"
-  bilingual_counterpart:
-    source: "04-memory-compiler/phase-1-event-store-contract.md"
-    en: "04-memory-compiler/phase-1-event-store-contract.md"
-    zh-CN: "04-memory-compiler/phase-1-event-store-contract-zh-CN.md"
-    mirrors: []
 ---
 
 # Phase 1 Event Store Contract
