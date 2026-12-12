@@ -368,15 +368,70 @@ class GitHubRestTransport:
             },
         )
         commit_sha = commit["sha"]
-        _, ref_resp = self._request(
-            "POST",
-            f"/repos/{repo}/git/refs",
-            body={
-                "ref": f"refs/{short_ref}",
-                "sha": commit_sha,
-            },
-        )
+        try:
+            _, ref_resp = self._request(
+                "POST",
+                f"/repos/{repo}/git/refs",
+                body={
+                    "ref": f"refs/{short_ref}",
+                    "sha": commit_sha,
+                },
+            )
+        except AutomergeError as exc:
+            if exc.code == "GITHUB_API_ERROR" and (
+                "HTTP 422" in str(exc) or "Reference already exists" in str(exc)
+            ):
+                return self._verify_existing_receipt_ref(
+                    repo,
+                    short_ref=short_ref,
+                    expected_receipt_json=receipt_json,
+                )
+            raise
         return ref_resp.get("object", {}).get("sha", commit_sha)
+
+    def _verify_existing_receipt_ref(
+        self,
+        repo: str,
+        *,
+        short_ref: str,
+        expected_receipt_json: str,
+    ) -> str:
+        _, existing_ref = self._request("GET", f"/repos/{repo}/git/ref/{short_ref}")
+        existing_commit_sha = str(existing_ref.get("object", {}).get("sha", ""))
+        if not existing_commit_sha:
+            raise AutomergeError(
+                "RECEIPT_REF_CONFLICT",
+                f"Existing ref refs/{short_ref} has no commit SHA.",
+            )
+        _, commit_obj = self._request("GET", f"/repos/{repo}/git/commits/{existing_commit_sha}")
+        tree_sha = str(commit_obj.get("tree", {}).get("sha", ""))
+        if not tree_sha:
+            raise AutomergeError(
+                "RECEIPT_REF_CONFLICT",
+                f"Existing receipt commit {existing_commit_sha} has no tree SHA.",
+            )
+        _, tree_obj = self._request("GET", f"/repos/{repo}/git/trees/{tree_sha}")
+        receipt_blob_sha = ""
+        for entry in tree_obj.get("tree", []):
+            if isinstance(entry, Mapping) and entry.get("path") == "receipt.json" and entry.get("type") == "blob":
+                receipt_blob_sha = str(entry.get("sha", ""))
+                break
+        if not receipt_blob_sha:
+            raise AutomergeError(
+                "RECEIPT_REF_CONFLICT",
+                f"Existing ref refs/{short_ref} ({existing_commit_sha}) is missing receipt.json blob.",
+            )
+        _, blob_obj = self._request("GET", f"/repos/{repo}/git/blobs/{receipt_blob_sha}")
+        if blob_obj.get("encoding") == "base64":
+            existing_json = base64.b64decode(str(blob_obj.get("content", ""))).decode("utf-8")
+        else:
+            existing_json = str(blob_obj.get("content", ""))
+        if existing_json != expected_receipt_json:
+            raise AutomergeError(
+                "RECEIPT_REF_CONFLICT",
+                f"Existing ref refs/{short_ref} ({existing_commit_sha}) receipt JSON does not match expected signed receipt.",
+            )
+        return existing_commit_sha
 
     def verify_owner_acks(self, repo: str, pr_number: int) -> Mapping[str, Any]:
         """Independently recompute and verify Owner ACKs via the GitHub API."""
@@ -889,6 +944,12 @@ def execute_serial_automerge(
             )
             last_exc = None
             break
+        except AutomergeError as exc:
+            last_exc = exc
+            if exc.code == "RECEIPT_REF_CONFLICT":
+                break
+            if attempt < attempts:
+                sleep_fn(0.5 * attempt)
         except Exception as exc:  # noqa: BLE001 - bounded retry with explicit post-merge error
             last_exc = exc
             if attempt < attempts:

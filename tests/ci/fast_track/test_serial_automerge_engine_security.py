@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime, timezone
+import base64
 import json
 import os
 from pathlib import Path
@@ -13,6 +14,7 @@ import unittest
 from unittest import mock
 
 from scripts.ci.fast_track.receipt_signer import verify_fast_track_receipt
+from scripts.ci.fast_track.receipt_signer import build_receipt_ref
 from scripts.ci.fast_track.serial_automerge_engine import (
     ACK_VERDICT_SCHEMA_VERSION,
     AutomergeError,
@@ -628,6 +630,132 @@ class SerialAutomergeEngineSecurityTest(_SerialAutomergeEngineTestMixin, unittes
             )
         self.assertEqual(ctx_invalid.exception.code, "INVALID_BASE_BRANCH")
         self.assertEqual(len(transport.merge_calls), 0)
+
+    def test_persist_receipt_ref_idempotent_after_lost_response_and_fails_closed_on_mismatch(
+        self,
+    ) -> None:
+        class SimulatedGitHubTransport(GitHubRestTransport):
+            def __init__(self, *, outer: "SerialAutomergeSecurityTests", lost_first_ref_post: bool = False, preseed_mismatch: bool = False) -> None:
+                super().__init__(token="test-token")
+                self._outer = outer
+                self._lost_first_ref_post = lost_first_ref_post
+                self._preseed_mismatch = preseed_mismatch
+                self.blobs: dict[str, dict] = {}
+                self.trees: dict[str, dict] = {}
+                self.commits: dict[str, dict] = {}
+                self.refs: dict[str, str] = {}
+                self.post_ref_calls = 0
+                self._seq = 0
+
+                if preseed_mismatch:
+                    bad_b64 = base64.b64encode(b'{"tampered":true}').decode("ascii")
+                    self.blobs["b_bad"] = {"content": bad_b64, "encoding": "base64"}
+                    self.trees["t_bad"] = {"tree": [{"path": "receipt.json", "type": "blob", "sha": "b_bad"}]}
+                    self.commits["c_bad"] = {"sha": "c_bad", "tree": {"sha": "t_bad"}}
+                    r_name = build_receipt_ref(outer.PR_NUMBER, outer.HEAD_SHA)
+                    self.refs[r_name if r_name.startswith("refs/") else f"refs/{r_name}"] = "c_bad"
+
+            def get_pull_request(self, repo: str, pr_number: int):
+                return self._outer._base_pr()
+
+            def list_check_runs(self, repo: str, head_sha: str):
+                return _all_green_checks()
+
+            def verify_owner_acks(self, repo: str, pr_number: int):
+                return self._outer._base_verdict()
+
+            def compute_expected_patch_id(self, repo: str, pr_number: int, *, base_sha: str, head_sha: str) -> str:
+                return "d" * 40
+
+            def merge_pull_request(self, repo: str, pr_number: int, *, expected_head_sha: str, merge_method: str = "squash", commit_title=None, commit_message=None):
+                return {"merged": True, "sha": self._outer.MERGE_SHA}
+
+            def _request(self, method: str, path: str, *, body=None, accept: str = "application/vnd.github+json"):
+                self._seq += 1
+                if method == "POST" and path.endswith("/git/blobs"):
+                    sha = f"blob_{self._seq}"
+                    self.blobs[sha] = dict(body or {})
+                    return 201, {"sha": sha}
+                if method == "POST" and path.endswith("/git/trees"):
+                    sha = f"tree_{self._seq}"
+                    self.trees[sha] = dict(body or {})
+                    return 201, {"sha": sha}
+                if method == "POST" and path.endswith("/git/commits"):
+                    sha = f"commit_{self._seq}"
+                    self.commits[sha] = {"sha": sha, "tree": {"sha": (body or {})["tree"]}}
+                    return 201, {"sha": sha}
+                if method == "POST" and path.endswith("/git/refs"):
+                    self.post_ref_calls += 1
+                    ref = str((body or {})["ref"])
+                    sha = str((body or {})["sha"])
+                    if ref in self.refs:
+                        raise AutomergeError(
+                            "GITHUB_API_ERROR",
+                            f'GitHub API POST {path} failed with HTTP 422: {{"message":"Reference already exists"}}',
+                        )
+                    self.refs[ref] = sha
+                    if self._lost_first_ref_post and self.post_ref_calls == 1:
+                        raise AutomergeError(
+                            "GITHUB_TRANSPORT_ERROR",
+                            f"GitHub API POST {path} network error: timed out",
+                        )
+                    return 201, {"ref": ref, "object": {"sha": sha}}
+                if method == "GET" and "/git/ref/" in path:
+                    short_ref = path.split("/git/ref/", 1)[1]
+                    full_ref = f"refs/{short_ref}"
+                    if full_ref not in self.refs:
+                        raise AutomergeError("GITHUB_API_ERROR", f"GitHub API GET {path} failed with HTTP 404: Not Found")
+                    return 200, {"ref": full_ref, "object": {"sha": self.refs[full_ref]}}
+                if method == "GET" and "/git/commits/" in path:
+                    sha = path.rsplit("/", 1)[-1]
+                    return 200, self.commits[sha]
+                if method == "GET" and "/git/trees/" in path:
+                    sha = path.rsplit("/", 1)[-1]
+                    return 200, self.trees[sha]
+                if method == "GET" and "/git/blobs/" in path:
+                    sha = path.rsplit("/", 1)[-1]
+                    return 200, self.blobs[sha]
+                raise AssertionError(f"Unexpected request: {method} {path}")
+
+        # Case 1: Attempt 1 creates the ref on server, response times out; Attempt 2 gets 422, verifies receipt JSON matches, succeeds idempotently.
+        sleeps: list[float] = []
+        t_ok = SimulatedGitHubTransport(outer=self, lost_first_ref_post=True)
+        res = execute_serial_automerge(
+            transport=t_ok,
+            repo=self.REPO,
+            pr_number=self.PR_NUMBER,
+            verdict=self._base_verdict(),
+            hmac_secret=self.SECRET,
+            worker_session_id="worker-3974",
+            automerge_actor_id="41898282",
+            sleep_fn=sleeps.append,
+        )
+        self.assertEqual(t_ok.post_ref_calls, 2)
+        self.assertEqual(sleeps, [0.5])
+        full_ref = res.receipt_ref if res.receipt_ref.startswith("refs/") else f"refs/{res.receipt_ref}"
+        first_commit_sha = t_ok.refs[full_ref]
+        self.assertEqual(res.receipt_commit_sha, first_commit_sha)
+
+        # Case 2: Existing ref holds a different/mismatched receipt JSON -> fail closed immediately without retrying.
+        sleeps_bad: list[float] = []
+        t_bad = SimulatedGitHubTransport(outer=self, preseed_mismatch=True)
+        with self.assertRaises(AutomergeError) as ctx_bad:
+            execute_serial_automerge(
+                transport=t_bad,
+                repo=self.REPO,
+                pr_number=self.PR_NUMBER,
+                verdict=self._base_verdict(),
+                hmac_secret=self.SECRET,
+                worker_session_id="worker-3974",
+                automerge_actor_id="41898282",
+                persist_max_attempts=3,
+                sleep_fn=sleeps_bad.append,
+            )
+        self.assertEqual(ctx_bad.exception.code, "RECEIPT_PERSIST_FAILED_AFTER_MERGE")
+        self.assertIsInstance(ctx_bad.exception.__cause__, AutomergeError)
+        self.assertEqual(ctx_bad.exception.__cause__.code, "RECEIPT_REF_CONFLICT")
+        self.assertEqual(t_bad.post_ref_calls, 1)
+        self.assertEqual(sleeps_bad, [])
 
 
 if __name__ == "__main__":
