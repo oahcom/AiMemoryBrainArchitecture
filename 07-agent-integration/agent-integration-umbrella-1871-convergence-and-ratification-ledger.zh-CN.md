@@ -1,3 +1,44 @@
+---
+document_metadata:
+  steward: "Architecture Governance"
+  domain: agent-integration
+  role: reference
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: null
+      decision_date: null
+      approved_version: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference:
+        - "14-ai-development/work-items/AID-2027-1236/manifest.yaml"
+        - "14-ai-development/work-items/AID-2027-1236/session-evidence.md"
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: null
+      last_verification_note: "Issue #1871（AID-2027-1236）Layer-A 收敛与 Layer-B 退出台账；不声明运行时/Provider 合规，也不关闭 #1871。"
+    usage_status: Active
+    modification_status: Unchanged
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+  authority:
+    canonical_status: Non-Canonical
+    canonical_scope: "Agent Integration Umbrella #1871 (U-07-AGENT) Layer-A convergence and Layer-B exit ledger (zh-CN)"
+    canonical_scope_id: null
+    canonical_scope_keywords:
+      - agent-integration
+      - umbrella-1871
+      - convergence-ledger
+      - applied-attestation
+    canonical_conflict_status: None
+    normative_status: Informative
+---
+
 # Agent Integration 伞状议题 #1871（`U-07-AGENT`）收敛与 Layer-B 退出台账
 
 - **关联议题**：`#1871`（`[arch-core][P0] Umbrella: Agent Integration & Applied Attestation (07-agent-integration)`）
