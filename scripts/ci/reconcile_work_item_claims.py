@@ -21,6 +21,7 @@ import re
 import subprocess
 import sys
 from collections import defaultdict
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -43,6 +44,77 @@ DEFAULT_WORK_ITEMS_DIR = "14-ai-development/work-items"
 DEFAULT_POLICY_PATH: str | None = None
 
 AID_RE = re.compile(r"^AID-\d{4}-\d{3,}$")
+HEX40_RE = re.compile(r"^[0-9a-f]{40}$")
+APPROVED_ISSUE_RE = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+#[1-9][0-9]*$")
+ISO_UTC_TS_RE = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$")
+
+
+def _validate_quarantine_attestation(
+    repo_root: Path,
+    raw: str,
+    expected_id: str,
+    att_spec: str,
+    refname: str,
+) -> None:
+    """Enforce canonical quarantine attestation schema & sole-parent binding (Fail-Closed)."""
+    try:
+        att = yaml.safe_load(raw)
+    except Exception as exc:
+        raise AuthorityIncompleteError(f"A_ATTESTATION_CORRUPT_YAML: {att_spec}: {exc}") from exc
+
+    if not isinstance(att, dict):
+        raise AuthorityIncompleteError(f"A_ATTESTATION_INVALID: {att_spec}: not a YAML mapping")
+    if type(att.get("schema_version")) is not int or att["schema_version"] != 1:
+        raise AuthorityIncompleteError(f"A_ATTESTATION_INVALID: {att_spec}: schema_version must be integer 1")
+    if att.get("work_item_id") != expected_id:
+        raise AuthorityIncompleteError(f"A_ATTESTATION_INVALID: {att_spec}: work_item_id mismatch")
+    if att.get("status") != "QUARANTINED":
+        raise AuthorityIncompleteError(f"A_ATTESTATION_INVALID: {att_spec}: status must be QUARANTINED")
+    if att.get("authorization_established") is not False:
+        raise AuthorityIncompleteError(f"A_ATTESTATION_INVALID: {att_spec}: authorization_established must be false")
+
+    approved_issue = att.get("approved_issue")
+    if not isinstance(approved_issue, str) or APPROVED_ISSUE_RE.fullmatch(approved_issue) is None:
+        raise AuthorityIncompleteError(f"A_ATTESTATION_INVALID: {att_spec}: approved_issue is invalid")
+
+    nested = att.get("attestation")
+    if not isinstance(nested, dict):
+        raise AuthorityIncompleteError(f"A_ATTESTATION_INVALID: {att_spec}: attestation must be a mapping")
+
+    original_tip_sha = nested.get("original_tip_sha")
+    if not isinstance(original_tip_sha, str) or HEX40_RE.fullmatch(original_tip_sha) is None:
+        raise AuthorityIncompleteError(
+            f"A_ATTESTATION_INVALID: {att_spec}: original_tip_sha must be 40 lowercase hex chars"
+        )
+
+    parent_proc = _git(repo_root, "rev-list", "--parents", "-n", "1", refname)
+    if parent_proc.returncode != 0:
+        raise AuthorityIncompleteError(
+            f"A_ATTESTATION_INVALID: {att_spec}: cannot read claim ref parent: {parent_proc.stderr.strip()}"
+        )
+    commit_and_parents = parent_proc.stdout.split()
+    if len(commit_and_parents) != 2:
+        raise AuthorityIncompleteError(f"A_ATTESTATION_INVALID: {att_spec}: claim ref must have exactly one parent")
+    if original_tip_sha != commit_and_parents[1]:
+        raise AuthorityIncompleteError(
+            f"A_ATTESTATION_INVALID: {att_spec}: original_tip_sha does not match sole parent"
+        )
+
+    reason = nested.get("reason")
+    if not isinstance(reason, str) or not reason.strip():
+        raise AuthorityIncompleteError(f"A_ATTESTATION_INVALID: {att_spec}: attestation.reason must be non-empty")
+
+    quarantined_at = nested.get("quarantined_at")
+    if not isinstance(quarantined_at, str) or ISO_UTC_TS_RE.fullmatch(quarantined_at) is None:
+        raise AuthorityIncompleteError(
+            f"A_ATTESTATION_INVALID: {att_spec}: attestation.quarantined_at has invalid format"
+        )
+    try:
+        datetime.fromisoformat(quarantined_at.replace("Z", "+00:00"))
+    except ValueError as exc:
+        raise AuthorityIncompleteError(
+            f"A_ATTESTATION_INVALID: {att_spec}: attestation.quarantined_at is not a valid timestamp"
+        ) from exc
 
 
 class AuthorityIncompleteError(RuntimeError):
@@ -141,17 +213,7 @@ def read_authority_a(
             att_spec = f"{sha}:{attestations_dir}/{aid}.yaml"
             att_show = _git(repo_root, "show", att_spec)
             if att_show.returncode == 0:
-                try:
-                    att = yaml.safe_load(att_show.stdout)
-                except Exception as exc:
-                    raise AuthorityIncompleteError(f"A_ATTESTATION_CORRUPT_YAML: {att_spec}: {exc}") from exc
-                if (
-                    not isinstance(att, dict)
-                    or att.get("work_item_id") != aid
-                    or att.get("status") != "QUARANTINED"
-                    or att.get("authorization_established") is not False
-                ):
-                    raise AuthorityIncompleteError(f"A_ATTESTATION_INVALID: {att_spec}")
+                _validate_quarantine_attestation(repo_root, att_show.stdout, aid, att_spec, refname)
                 continue
             if orphan_baseline.get(aid) == sha:
                 continue
@@ -500,15 +562,30 @@ def build_resumable_plan(
 def verify_post_migration(report: dict[str, Any], plan: dict[str, Any]) -> list[str]:
     """Independently verify post-migration consistency against a completed migration plan."""
     errors: list[str] = []
+    if not isinstance(plan, dict) or not isinstance(plan.get("steps"), list):
+        return ["INVALID_MIGRATION_PLAN_SCHEMA"]
+
     if report["cardinality_violations"]:
         prs = [v["pull_request"] for v in report["cardinality_violations"]]
         errors.append(f"UNAPPROVED_MULTI_AID_PRS_REMAIN: {prs}")
 
-    expected_cleared = {
-        step["step_key"]
-        for step in (plan.get("steps") or [])
-        if step.get("state") in {"COMPLETED", "COMPLETED_SKIPPED_ON_RESUME"}
-    }
+    completed_states = {"COMPLETED", "COMPLETED_SKIPPED_ON_RESUME"}
+    steps = plan["steps"]
+    incomplete_steps: list[str] = []
+    expected_cleared: set[str] = set()
+    for idx, step in enumerate(steps):
+        if not isinstance(step, dict) or not isinstance(step.get("step_key"), str):
+            errors.append(f"INVALID_PLAN_STEP_AT_INDEX: {idx}")
+            continue
+        state = step.get("state")
+        if state in completed_states:
+            expected_cleared.add(step["step_key"])
+        else:
+            incomplete_steps.append(f"{step['step_key']}:{state}")
+
+    if incomplete_steps:
+        errors.append(f"INCOMPLETE_OR_BLOCKED_PLAN_STEPS: {sorted(incomplete_steps)}")
+
     remaining_keys: set[str] = set()
     for item in report["slices"]["A_ref_only"]:
         remaining_keys.add(f"A:{item['work_item_id']}")
@@ -524,9 +601,15 @@ def verify_post_migration(report: dict[str, Any], plan: dict[str, Any]) -> list[
     for item in report["slices"]["F_abandoned_no_history"]:
         remaining_keys.add(f"F:{item['work_item_id']}")
 
+    if not expected_cleared and remaining_keys:
+        errors.append(f"NO_COMPLETED_STEPS_WITH_REMAINING_FINDINGS: {sorted(remaining_keys)}")
+
     still_present = sorted(expected_cleared & remaining_keys)
     if still_present:
         errors.append(f"COMPLETED_STEPS_STILL_PRESENT_AFTER_MIGRATION: {still_present}")
+    unplanned_remaining = sorted(remaining_keys - expected_cleared)
+    if unplanned_remaining and not incomplete_steps:
+        errors.append(f"UNRESOLVED_FINDINGS_REMAIN_AFTER_MIGRATION: {unplanned_remaining}")
     return errors
 
 

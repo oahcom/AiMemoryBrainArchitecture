@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -294,19 +295,46 @@ class TestReconcileWorkItemClaims(unittest.TestCase):
                 {rec.DEFAULT_B_PATH: yaml.safe_dump({"schema_version": 2, "claims": []})},
                 "empty-b",
             )
-            _create_orphan_ref(
+            original_tip = _create_orphan_ref(
                 repo,
                 "refs/remotes/origin/aid-claims/AID-2026-456",
-                {
-                    "scripts/ci/aid-claims/attestations/AID-2026-456.yaml": yaml.safe_dump({
-                        "schema_version": 1,
-                        "work_item_id": "AID-2026-456",
-                        "status": "QUARANTINED",
-                        "authorization_established": False,
-                        "approved_issue": "oahcom/AiMemoryBrainArchitecture#1810",
-                    }),
+                {"scripts/ci/aid-claims/records/AID-2026-456.yaml": "work_item_id: AID-2026-456\n"},
+                "original-claim-tip",
+            )
+            att_yaml = yaml.safe_dump({
+                "schema_version": 1,
+                "work_item_id": "AID-2026-456",
+                "status": "QUARANTINED",
+                "authorization_established": False,
+                "approved_issue": "oahcom/AiMemoryBrainArchitecture#1810",
+                "attestation": {
+                    "original_tip_sha": original_tip,
+                    "reason": "Quarantined legacy unverified claim ref",
+                    "quarantined_at": "2026-12-12T00:00:00Z",
                 },
-                "quarantined",
+            })
+            blob_sha = subprocess.check_output(
+                ["git", "hash-object", "-w", "--stdin"], cwd=repo, input=att_yaml, text=True
+            ).strip()
+            index_env = os.environ.copy()
+            index_env["GIT_INDEX_FILE"] = str(tmp / "att.index")
+            subprocess.run(
+                [
+                    "git", "update-index", "--add", "--cacheinfo",
+                    f"100644,{blob_sha},scripts/ci/aid-claims/attestations/AID-2026-456.yaml",
+                ],
+                cwd=repo, env=index_env, check=True, capture_output=True,
+            )
+            tree_sha = subprocess.check_output(
+                ["git", "write-tree"], cwd=repo, env=index_env, text=True
+            ).strip()
+            quarantine_commit = subprocess.check_output(
+                ["git", "commit-tree", tree_sha, "-p", original_tip, "-m", "quarantined"],
+                cwd=repo, text=True,
+            ).strip()
+            subprocess.run(
+                ["git", "update-ref", "refs/remotes/origin/aid-claims/AID-2026-456", quarantine_commit],
+                cwd=repo, check=True, capture_output=True,
             )
             orphan_sha = _create_orphan_ref(
                 repo,
@@ -370,6 +398,70 @@ class TestReconcileWorkItemClaims(unittest.TestCase):
             )
             rc_bad_ref = rec.main(["--repo-root", str(repo), "--policy", str(policy_path)])
             self.assertEqual(rc_bad_ref, 2)
+
+    def test_malformed_quarantine_attestation_fails_closed(self) -> None:
+        """P1-01 regression: incomplete or parent-mismatched quarantine attestation MUST fail-closed (exit 2)."""
+        with tempfile.TemporaryDirectory() as td:
+            tmp = Path(td)
+            repo = _init_fixture_repo(tmp)
+            _commit_files(repo, {"README.md": "init\n"}, "init")
+            policy_path = tmp / "policy.yaml"
+            policy_path.write_text(yaml.safe_dump(_base_policy()), encoding="utf-8")
+            _create_orphan_ref(
+                repo,
+                rec.DEFAULT_B_REF,
+                {rec.DEFAULT_B_PATH: yaml.safe_dump({"schema_version": 2, "claims": []})},
+                "empty-b",
+            )
+            # Orphan commit with incomplete quarantine attestation (missing attestation block & sole parent)
+            _create_orphan_ref(
+                repo,
+                "refs/remotes/origin/aid-claims/AID-2026-456",
+                {
+                    "scripts/ci/aid-claims/attestations/AID-2026-456.yaml": yaml.safe_dump({
+                        "work_item_id": "AID-2026-456",
+                        "status": "QUARANTINED",
+                        "authorization_established": False,
+                    }),
+                },
+                "malformed-quarantine",
+            )
+            rc = rec.main(["--repo-root", str(repo), "--policy", str(policy_path)])
+            self.assertEqual(rc, 2)
+
+    def test_verify_post_migration_fails_closed_on_blocked_plan_with_zero_completed(self) -> None:
+        """P1-02 regression: plan with only BLOCKED_OWNER_DECISION (0 completed) MUST NOT return exit 0."""
+        with tempfile.TemporaryDirectory() as td:
+            tmp = Path(td)
+            repo = _init_fixture_repo(tmp)
+            policy_path = repo / "policy.yaml"
+            policy_path.write_text(yaml.safe_dump(_base_policy()), encoding="utf-8")
+            _commit_files(
+                repo,
+                {"14-ai-development/work-items/AID-2026-500/manifest.yaml": "work_item_id: AID-2026-500\n"},
+                "manifest",
+            )
+            dirty_b = yaml.safe_dump({
+                "schema_version": 2,
+                "claims": [
+                    {"work_item_id": "AID-2026-500", "status": "CLAIMED", "pull_request": None, "history": []},
+                ],
+            })
+            _create_orphan_ref(repo, rec.DEFAULT_B_REF, {rec.DEFAULT_B_PATH: dirty_b}, "dirty-b")
+            blocked_plan = tmp / "blocked-plan.json"
+            blocked_plan.write_text(
+                json.dumps({
+                    "schema_version": 1,
+                    "steps": [{"step_key": "C:AID-2026-500", "state": "BLOCKED_OWNER_DECISION"}],
+                }),
+                encoding="utf-8",
+            )
+            rc = rec.main([
+                "--repo-root", str(repo),
+                "--policy", str(policy_path),
+                "--verify-post-migration", str(blocked_plan),
+            ])
+            self.assertEqual(rc, 1)
 
 if __name__ == "__main__":
     unittest.main()
