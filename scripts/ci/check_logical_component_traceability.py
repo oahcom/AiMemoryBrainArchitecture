@@ -52,6 +52,26 @@ NODE_SHAPE_DELIMITERS: tuple[tuple[str, tuple[str, ...]], ...] = (
     (">", ("]",)),
 )
 PLACEHOLDER_VALUES = {"", "-", "—", "n/a", "na", "tbd", "todo", "open", "none", "unassigned", "unowned"}
+PLACEHOLDER_TOKEN_RE = re.compile(
+    r"(?:^|[\s(\[/,:;—-])(?:tbd|todo|n/a|unassigned|unowned|placeholder|to\s+be\s+(?:defined|determined)|pending\s+(?:design|definition|tbd))(?:$|[\s)\]/,:;—.-])",
+    re.IGNORECASE,
+)
+PLACEHOLDER_PREFIX_RE = re.compile(
+    r"^(?:na|none|open|—|-)(?:\s*[—:/(-]|$)",
+    re.IGNORECASE,
+)
+INVALID_OWNER_RE = re.compile(
+    r"\b(?:unassigned|unowned|tbd|todo|n/a|none|no\s+owner|not\s+assigned|formerly|pending)\b",
+    re.IGNORECASE,
+)
+PRIMARY_OWNER_DECL_RE = re.compile(
+    r"^[`*_\s]*Owner\s+[A-I]\b",
+    re.IGNORECASE,
+)
+JOINT_OWNER_DECL_RE = re.compile(
+    r"^[`*_\s]*joint\b",
+    re.IGNORECASE,
+)
 
 
 class MermaidParseError(ValueError):
@@ -104,7 +124,29 @@ def _norm(text: str) -> str:
 
 
 def _is_placeholder(text: str) -> bool:
-    return _norm(text) in PLACEHOLDER_VALUES
+    norm = _norm(text)
+    if norm in PLACEHOLDER_VALUES:
+        return True
+    if PLACEHOLDER_TOKEN_RE.search(norm):
+        return True
+    if PLACEHOLDER_PREFIX_RE.match(norm):
+        return True
+    return False
+
+
+def _has_valid_owner(primary_owner: str, boundary: str) -> bool:
+    """Validate structured accountable Owner assignment, rejecting negated/unassigned bypasses."""
+    po = primary_owner.strip()
+    bd = boundary.strip()
+    if not po or _is_placeholder(po) or INVALID_OWNER_RE.search(po):
+        return False
+    if PRIMARY_OWNER_DECL_RE.match(po) and bool(OWNER_RE.search(po)):
+        return True
+    if JOINT_OWNER_DECL_RE.match(po):
+        if INVALID_OWNER_RE.search(bd):
+            return False
+        return bool(OWNER_RE.search(po)) or bool(OWNER_RE.search(bd))
+    return False
 
 
 def _strip_mermaid_comment(line: str) -> str:
@@ -468,9 +510,7 @@ def check_traceability(repo_root: Path) -> tuple[list[str], list[Finding]]:
             findings.append(Finding("MISSING_OWNER_MAPPING", comp, f"No Capability-to-Owner crosswalk row for '{cap_key}'"))
         else:
             primary_owner, boundary = crosswalk[cap_key]
-            has_owner = bool(OWNER_RE.search(primary_owner)) or (
-                "joint" in primary_owner.lower() and bool(OWNER_RE.search(boundary))
-            )
+            has_owner = _has_valid_owner(primary_owner, boundary)
             if not has_owner:
                 findings.append(
                     Finding(

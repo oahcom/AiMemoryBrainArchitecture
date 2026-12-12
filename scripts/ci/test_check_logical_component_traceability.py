@@ -199,5 +199,45 @@ class LogicalComponentTraceabilityTest(unittest.TestCase):
             mod.parse_mermaid_logical_components(unclosed_subgraph)
 
 
+    def test_placeholder_suffix_and_owner_bypass_rejected(self) -> None:
+        # P1-01 adversarial placeholder bypasses
+        for bad in (
+            "TBD (pending design)",
+            "N/A — to be defined",
+            "TODO: fill in later",
+            "UNASSIGNED - pending",
+            "none (to be determined)",
+        ):
+            self.assertTrue(mod._is_placeholder(bad), f"Expected placeholder for {bad!r}")
+        for good in (
+            "Normalized Event stream, Policy context",
+            "Canonical MemoryVersion / RelationRevisionRef",
+        ):
+            self.assertFalse(mod._is_placeholder(good), f"Unexpected placeholder for {good!r}")
+
+        # P1-02 adversarial Owner bypasses
+        for bad_po, bad_bd in (
+            ("UNASSIGNED (Owner A)", "Some boundary"),
+            ("UNOWNED — formerly Owner B", "Some boundary"),
+            ("TBD (Owner C)", "Some boundary"),
+            ("See Owner D notes", "Some boundary"),
+            ("Joint", "UNASSIGNED (Owner E)"),
+        ):
+            self.assertFalse(
+                mod._has_valid_owner(bad_po, bad_bd),
+                f"Expected invalid owner for ({bad_po!r}, {bad_bd!r})",
+            )
+        for good_po, good_bd in (
+            ("Owner F (Memory Runtime)", "Owns retrieval and activation"),
+            ("**Owner B** (Domain Model)", "Owns entities"),
+            ("Joint (Owner B / Owner D)", "Shared boundary"),
+            ("Joint", "Owner D owns logical fence; Owner I owns policy"),
+        ):
+            self.assertTrue(
+                mod._has_valid_owner(good_po, good_bd),
+                f"Expected valid owner for ({good_po!r}, {good_bd!r})",
+            )
+
+
 if __name__ == "__main__":
     unittest.main()
