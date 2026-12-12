@@ -1,16 +1,16 @@
 work_item_id: AID-2027-1231
-title: "Handle release-staging force-push before SHA safely in repository-hygiene.yml (#4067)"
+title: "Handle release-staging force-push before SHA safely in repository-hygiene.yml (#4078)"
 class: GOV
 risk: UNASSESSED
 risk_rationale: >-
-  Fixes release-staging/* force-push and unreachable EVENT_BEFORE resolution in .github/workflows/repository-hygiene.yml (step id push-before, lines 35-55) by falling back to git merge-base HEAD_SHA origin/main exclusively for release-staging/* while preserving strict fail-closed exit 2 on main and release/*, adds independent workflow regression tests, and registers AID-2027-1231 provenance for Issue #4067. Zero changes to crates/**, benchmarks/**, *.rs, or Cargo.*.
+  Fixes release-staging/* force-push and unreachable EVENT_BEFORE resolution in .github/workflows/repository-hygiene.yml (step id push-before, lines 35-55) by falling back to git merge-base HEAD_SHA origin/main exclusively for release-staging/* while preserving strict fail-closed exit 2 on main and release/*, adds independent workflow regression tests, and registers AID-2027-1231 provenance for Issue #4078. Zero changes to crates/**, benchmarks/**, *.rs, or Cargo.*.
 status: IN_PROGRESS
 id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: NOT_ASSIGNED
 acceptance_authority: NOT_ASSIGNED
 attribution: >-
-  Implementation and AID-2027-1231 session evidence registration for Issue #4067 targeting release/2026-12-12.
+  Implementation and AID-2027-1231 session evidence registration for Issue #4078 targeting release/2026-12-12.
 
 date: "2026-12-12"
 repository: oahcom/AiMemoryBrainArchitecture
@@ -20,7 +20,7 @@ base_commit_sha: "a36c675db317fcd6d68529ceed2d7e8904271d22"
 
 scope:
   objective: >-
-    Resolve a reachable origin/main merge-base on force-pushed or unreachable-before release-staging/* branches in .github/workflows/repository-hygiene.yml (step id push-before) while preserving strict fail-closed exit 2 on main and release/*, add regression unit tests in scripts/ci/test_repository_hygiene_push_before.py, and register AID-2027-1231 provenance for Issue #4067.
+    Resolve a reachable origin/main merge-base on force-pushed or unreachable-before release-staging/* branches in .github/workflows/repository-hygiene.yml (step id push-before) while preserving strict fail-closed exit 2 on main and release/*, add regression unit tests in scripts/ci/test_repository_hygiene_push_before.py, and register AID-2027-1231 provenance for Issue #4078.
   in_scope:
     - ".github/workflows/repository-hygiene.yml"
     - "scripts/ci/test_repository_hygiene_push_before.py"
@@ -53,7 +53,7 @@ documentation:
     relationship: evidence
   - path: "14-ai-development/work-items/AID-2027-1231/prompt-v1.md"
     relationship: reference
-    blob_sha: "437f907fda1d30d0315f693276ce8d9640aa355e"
+    blob_sha: "ad5f08356966aeddddfd75f0dd7454b9e507ffeb"
   - path: "14-ai-development/work-items/AID-2027-1231/session-evidence.md"
     relationship: evidence
 
@@ -73,22 +73,22 @@ implementation:
     - "python3 scripts/ci/check_repository_hygiene.py --base a36c675db317fcd6d68529ceed2d7e8904271d22 --head HEAD"
 
 session_evidence:
-  - role: "Co-design, implementation, and AID-2027-1231 session provenance registration for Issue #4067."
+  - role: "Co-design, implementation, and AID-2027-1231 session provenance registration for Issue #4078."
     issue_refs:
-      - 4067
+      - 4078
     implementing_ai_session: NOT_EXPOSED_BY_PLATFORM
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-1231/prompt-v1.md"
-    executed_prompt_sha256: "2883d1d5acf52b63c84a3c6c08026c139cb1645d240a62e9439103741843131d"
+    executed_prompt_sha256: "2bfb73acd19d4d457858322acf253e41682feb7f8560afe64c0a04b137b4a847"
     executed_prompt_bytes: 2347
-    prompt_file_blob_sha: "437f907fda1d30d0315f693276ce8d9640aa355e"
+    prompt_file_blob_sha: "ad5f08356966aeddddfd75f0dd7454b9e507ffeb"
     executed_prompt_provenance: VERIFIED
     session_reference_status: NOT_RECORDED
     session_evidence_ref: "14-ai-development/work-items/AID-2027-1231/session-evidence.md"
 
 prompt_file: "14-ai-development/work-items/AID-2027-1231/prompt-v1.md"
-prompt_sha256: "2883d1d5acf52b63c84a3c6c08026c139cb1645d240a62e9439103741843131d"
+prompt_sha256: "2bfb73acd19d4d457858322acf253e41682feb7f8560afe64c0a04b137b4a847"
 prompt_bytes: 2347
-prompt_file_blob_sha: "437f907fda1d30d0315f693276ce8d9640aa355e"
+prompt_file_blob_sha: "ad5f08356966aeddddfd75f0dd7454b9e507ffeb"
 prompt_file_commit_sha: null
 prompt_commit_trace_initial_registration: true
 prompt_status: EXECUTED

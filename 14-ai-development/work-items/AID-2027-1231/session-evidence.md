@@ -18,7 +18,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: "2026-12-12"
-      last_verification_note: "Records Issue #4067 implementation and AID-2027-1231 registration; not Owner ratification."
+      last_verification_note: "Records Issue #4078 implementation and AID-2027-1231 registration; not Owner ratification."
     usage_status: Active
     modification_status: Modified
     supersession:
@@ -31,25 +31,25 @@ document_metadata:
       archival_reference: null
   authority:
     canonical_status: Non-Canonical
-    canonical_scope: "Informative worker-session provenance for Issue #4067 and AID-2027-1231."
+    canonical_scope: "Informative worker-session provenance for Issue #4078 and AID-2027-1231."
     canonical_scope_id: "ai-development/aid-2027-1231-session-evidence"
     canonical_scope_keywords:
       - "session-evidence"
       - "repository-hygiene"
       - "push-before"
-      - "issue-4067"
+      - "issue-4078"
       - "aid-2027-1231"
     canonical_conflict_status: None
     canonical_conflict_resolution: null
     normative_status: Informative
 ---
 
-# Session Evidence — AID-2027-1231 (Issue #4067)
+# Session Evidence — AID-2027-1231 (Issue #4078)
 
 ## Work item
 
 - **Work Item ID:** `AID-2027-1231`
-- **Issue:** `#4067` (`fix(ci): handle release-staging force-push before SHA safely in repository-hygiene.yml`)
+- **Issue:** `#4078` (`fix(ci): handle release-staging force-push before SHA safely in repository-hygiene.yml`)
 - **Pull Request:** `#4069`
 - **Base Branch / SHA:** `release/2026-12-12` (`a36c675db317fcd6d68529ceed2d7e8904271d22`)
 - **Source Branch:** `fix/hygiene-push-before-staging-fallback`
@@ -58,7 +58,7 @@ document_metadata:
 
 ## Session role / use case
 
-AI-assisted co-design, implementation, unit test verification, and Work Item provenance registration for Issue `#4067` (`AID-2027-1231`) targeting `release/2026-12-12`.
+AI-assisted co-design, implementation, unit test verification, and Work Item provenance registration for Issue `#4078` (`AID-2027-1231`) targeting `release/2026-12-12`.
 
 ## Session identity
 

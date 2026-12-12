@@ -18,7 +18,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: "2026-12-12"
-      last_verification_note: "Prompt snapshot for Issue #4067 (AID-2027-1231)."
+      last_verification_note: "Prompt snapshot for Issue #4078 (AID-2027-1231)."
     usage_status: Active
     modification_status: Modified
     supersession:
@@ -31,20 +31,20 @@ document_metadata:
       archival_reference: null
   authority:
     canonical_status: Non-Canonical
-    canonical_scope: "Executed prompt snapshot for Issue #4067 (AID-2027-1231)."
+    canonical_scope: "Executed prompt snapshot for Issue #4078 (AID-2027-1231)."
     canonical_scope_id: "ai-development/aid-2027-1227-prompt-v1"
     canonical_scope_keywords:
       - "prompt"
       - "repository-hygiene"
       - "push-before"
-      - "issue-4067"
+      - "issue-4078"
       - "aid-2027-1227"
     canonical_conflict_status: None
     canonical_conflict_resolution: null
     normative_status: Informative
 ---
 
-# Prompt Snapshot — AID-2027-1231 (Issue #4067)
+# Prompt Snapshot — AID-2027-1231 (Issue #4078)
 
 ## Executed Instruction
 
