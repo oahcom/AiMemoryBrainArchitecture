@@ -17,7 +17,7 @@ from envelope_auth_validator import (  # noqa: E402
     validate_authenticated_provider_outcome,
     outer_envelope_digest_and_preimage,
 )
-from provider_outcome_validator import AuthorityChecks  # noqa: E402
+from canonical_validator import AuthorityChecks  # noqa: E402
 
 
 class OuterEnvelopeAuthenticationTests(unittest.TestCase):
