@@ -27,7 +27,7 @@ scope:
     - Modifying crates/**, benchmarks/**, or 14-ai-development/work-items/INDEX.md.
   acceptance_criteria:
     - 'Canonical root and EN/zh-CN mirrors explicitly defer retention/legal-hold authority to Owner I and Forget lifecycle/SLA authority to Owners D/I.'
-    - 'Source revision pointers in EN/zh-CN mirrors match root blob SHA fc84b548c9c6b3fdd4876e7fc81abf714b87ed13.'
+    - 'Source revision pointers in EN/zh-CN mirrors match root blob SHA a1ce42de72e49548bfbc7dbaed188ce94027557d.'
     - 'All work-item, session-evidence, and repository-hygiene gates pass with 0 violations.'
 evidence:
   record: 14-ai-development/work-items/AID-2027-1210/session-evidence.md
@@ -37,13 +37,13 @@ evidence:
 documentation:
   - path: "07-agent-integration/telemetry-operational-bounds-otel-crosswalk-and-redaction-contract.md"
     relationship: normative
-    blob_sha: "fc84b548c9c6b3fdd4876e7fc81abf714b87ed13"
+    blob_sha: "a1ce42de72e49548bfbc7dbaed188ce94027557d"
   - path: "docs/en/07-agent-integration/telemetry-operational-bounds-otel-crosswalk-and-redaction-contract.md"
     relationship: normative
-    blob_sha: "7b6e18ba03b671befa4ee37b195982f690c8749b"
+    blob_sha: "e6a6332afa512af6f384df441faa24663b9e826f"
   - path: "docs/zh-CN/07-agent-integration/telemetry-operational-bounds-otel-crosswalk-and-redaction-contract.md"
     relationship: normative
-    blob_sha: "8c04ce235c464c6a6a7fce67614fa7b334787d4e"
+    blob_sha: "2cbe55053712d0ed3412ce0f99221665fdf2f1fd"
   - path: "14-ai-development/work-items/AID-2027-1210/manifest.yaml"
     relationship: evidence
   - path: "14-ai-development/work-items/AID-2027-1210/prompt-v1.md"
