@@ -83,7 +83,7 @@ Full Applied 仅表示指定 ContextVersion 在有效授权/Fence/Capability 绑
 | C Final Request Evidence | `phase-3.6-final-request-evidence-contract.md` | `fd2f47ba6c89bb270e9f2bec956873cb7ae3592b` | 实际不可变 Post-Transformation Request Boundary |
 | H Unified 1.2.15 Schema | `session-h-bmcp-protocol:08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.15.schema.json` | `860fc4cec658db7d2703cd6adf72aa31a2723f6d` | 候选 Wire Structure；不是 JF-10 Applied ACK Schema |
 | H 1.2.15 Gateway Validator | `validators/gateway_attestation_validator.py` | `9cc426d4c26deb452f39daff34c1008dd535e969` | 本地 Gateway-Attested Ingress/Replay Validator；生产 Callback 仍是部署接口 |
-| H 规范 Provider Validator | `08-bmcp-protocol/validators/canonical_validator.py` | `0e829b510cfbcecbcd2ec761806b00578047e933` | 本地 C 对象/Schema/语义验证（由旧 `1.2.15` 分叉收敛）；不负责 G Applied 决议 |
+| H 1.2.15 Provider Validator | `validators/provider_outcome_validator_1_2_15.py` | `90a2d4b6f5b05590e3e0a7daecb5a01d9bf525c0` | 本地 C 对象/Schema/语义验证；不负责 G Applied 决议 |
 | H JF-10 Applied ACK Bridge Schema | `bmcp.applied-ack-1.1.0-jf10-bridge.schema.json` | `a8a945cc3623c2907003b93625e3c79742150944` | 独立候选 Schema 家族；不可与 H Unified Provider Outcome 混用 |
 
 G 已接受的 A Recovery-Batch Package 与配套 COC Architecture 精确 Blob 分别为 `4961ffefc0f9920efb8425a9b2a7af42d8f64819` 和 `fc3bac39ec64fda68b8cba5e1aada4e719e5acea`。这些精确引用不证明 Coordinator、Durable Participant Service 或 Storage 实现已部署。

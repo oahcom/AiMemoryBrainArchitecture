@@ -55,7 +55,7 @@ document_metadata:
 | #3323 | YES | 14-ai-development/work-items/AID-2027-1081/session-evidence.md |
 
 ## Work item
-AID-2027-1081 — Follow-up doc-reference PR `#4011` (Refs `#3323`; depends on `#3982` / `AID-2027-1080`) updating cross-layer validator path and Blob SHA references (`0e829b510cfbcecbcd2ec761806b00578047e933`) to `08-bmcp-protocol/validators/canonical_validator.py`.
+AID-2027-1081 — Follow-up doc-reference PR `#4011` (Refs `#3323`; depends on `#3982` / `AID-2027-1080`) updating `08-bmcp-protocol/historical-schema-retirement-and-validator-governance.md` and its EN/ZH bilingual mirrors (`0a38460f75cf42c5b54263dbbf909f496fc275cb`); `06-memory-context` EN/ZH mirrors kept aligned with canonical root.
 
 ## Session role / use case
 AI-assisted documentation-reference alignment and `AID-2027-1081` provenance registration for PR `#4011` (`#3323`, split from `#3982`).
@@ -69,4 +69,4 @@ Captured verbatim in `14-ai-development/work-items/AID-2027-1081/prompt-v1.md` (
 ## AI-visible output
 - Base: `release/2026-12-12` (`c72d25639571977d978ce85e9683b10e2ee5b4bd`).
 - Claim: `AID-2027-1081` bound to PR `#4011` and issue `#3323` (depends on `#3982`).
-- Scope: 8 changed files (`08-bmcp-protocol/historical-schema-retirement-and-validator-governance.md`, `docs/en/08-bmcp-protocol/historical-schema-retirement-and-validator-governance.md`, `docs/zh-CN/08-bmcp-protocol/historical-schema-retirement-and-validator-governance.md`, `docs/en/06-memory-context/phase-3.8.22-g-applied-persistence-idempotency-crash-restore-contract.md`, `docs/zh-CN/06-memory-context/phase-3.8.22-g-applied-persistence-idempotency-crash-restore-contract.md`, and `14-ai-development/work-items/AID-2027-1081/{manifest.yaml,prompt-v1.md,session-evidence.md}`; zero `crates/**`).
+- Scope: 6 changed files (`08-bmcp-protocol/historical-schema-retirement-and-validator-governance.md`, `docs/en/08-bmcp-protocol/historical-schema-retirement-and-validator-governance.md`, `docs/zh-CN/08-bmcp-protocol/historical-schema-retirement-and-validator-governance.md`, `14-ai-development/work-items/AID-2027-1081/manifest.yaml`, `14-ai-development/work-items/AID-2027-1081/prompt-v1.md`, `14-ai-development/work-items/AID-2027-1081/session-evidence.md`; zero `crates/**`; `06-memory-context` EN/ZH mirrors reverted to match canonical root).

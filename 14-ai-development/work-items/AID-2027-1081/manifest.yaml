@@ -2,7 +2,7 @@ work_item_id: AID-2027-1081
 title: "Cross-layer canonical validator documentation references split from #3982 (#3323)"
 class: DOC
 risk: UNASSESSED
-risk_rationale: "Documentation-only follow-up split from PR #3982 (8 files total, zero crates/** changes) updating cross-layer canonical_validator.py path and Blob SHA references with complete bilingual parity."
+risk_rationale: "Documentation-only follow-up split from PR #3982 (6 files total, zero crates/** changes) updating 08-bmcp-protocol validator governance doc and EN/ZH mirrors with complete bilingual parity; 06-memory-context mirrors kept aligned with canonical root."
 status: IN_PROGRESS
 id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
@@ -15,12 +15,10 @@ base_branch: release/2026-12-12
 base_commit_sha: "c72d25639571977d978ce85e9683b10e2ee5b4bd"
 pull_request: 4011
 scope:
-  objective: "Update cross-layer validator references to 08-bmcp-protocol/validators/canonical_validator.py (Blob SHA 0e829b510cfbcecbcd2ec761806b00578047e933 from #3982) across 06-memory-context and 08-bmcp-protocol bilingual docs with bound AID-2027-1081 Session Evidence."
+  objective: "Update 08-bmcp-protocol/historical-schema-retirement-and-validator-governance.md and its EN/ZH bilingual mirrors to reference the canonical validator entrypoint (Depends on #3982) with bound AID-2027-1081 Session Evidence; keep 06-memory-context EN/ZH mirrors aligned with canonical root."
   in_scope:
     - "08-bmcp-protocol/historical-schema-retirement-and-validator-governance.md"
-    - "docs/en/06-memory-context/phase-3.8.22-g-applied-persistence-idempotency-crash-restore-contract.md"
     - "docs/en/08-bmcp-protocol/historical-schema-retirement-and-validator-governance.md"
-    - "docs/zh-CN/06-memory-context/phase-3.8.22-g-applied-persistence-idempotency-crash-restore-contract.md"
     - "docs/zh-CN/08-bmcp-protocol/historical-schema-retirement-and-validator-governance.md"
     - "14-ai-development/work-items/AID-2027-1081/manifest.yaml"
     - "14-ai-development/work-items/AID-2027-1081/prompt-v1.md"
@@ -28,7 +26,7 @@ scope:
   out_of_scope:
     - "Modifying crates/**, validator Python modules, or CI workflow files (covered by PR #3982 / AID-2027-1080)."
   acceptance_criteria:
-    - "All 5 cross-layer docs reference 08-bmcp-protocol/validators/canonical_validator.py with exact Blob SHA 0e829b510cfbcecbcd2ec761806b00578047e933 in phase-3.8.22 bilingual mirrors."
+    - "08-bmcp-protocol/historical-schema-retirement-and-validator-governance.md and its EN/ZH mirrors match 1:1 with exact Source revision blob SHA 0a38460f75cf42c5b54263dbbf909f496fc275cb, and 06-memory-context EN/ZH mirrors strictly match canonical root."
     - "check_work_item_documentation_links.py, check_manifest_blob_pins.py, check_repository_hygiene.py, check_bilingual_docs.py, and session_evidence.validate all exit 0."
 evidence:
   record: "14-ai-development/work-items/AID-2027-1081/session-evidence.md"
@@ -42,14 +40,6 @@ documentation:
     relationship: normative
   - path: "docs/zh-CN/08-bmcp-protocol/historical-schema-retirement-and-validator-governance.md"
     relationship: normative
-  - path: "docs/en/06-memory-context/phase-3.8.22-g-applied-persistence-idempotency-crash-restore-contract.md"
-    relationship: normative
-  - path: "docs/en/06-memory-context/phase-3.8.22-g-applied-persistence-idempotency-crash-restore-contract.zh-CN.md"
-    relationship: reference
-  - path: "docs/zh-CN/06-memory-context/phase-3.8.22-g-applied-persistence-idempotency-crash-restore-contract.md"
-    relationship: normative
-  - path: "docs/zh-CN/06-memory-context/phase-3.8.22-g-applied-persistence-idempotency-crash-restore-contract.zh-CN.md"
-    relationship: reference
   - path: "14-ai-development/work-items/AID-2027-1081/manifest.yaml"
     relationship: evidence
   - path: "14-ai-development/work-items/AID-2027-1081/prompt-v1.md"
@@ -58,7 +48,7 @@ documentation:
     relationship: evidence
 implementation:
   status: NOT_APPLICABLE
-  summary: "Documentation-only cross-layer canonical validator reference alignment split from PR #3982 (8 files); zero crates/** changes."
+  summary: "Documentation-only 08-bmcp-protocol validator governance reference alignment split from PR #3982 (6 files; 06-memory-context mirrors aligned with canonical root); zero crates/** changes."
   files_changed: []
   tests:
     - "Local check_work_item_documentation_links.py, check_manifest_blob_pins.py, check_repository_hygiene.py, check_bilingual_docs.py, python3 -m scripts.governance.session_evidence.validate."

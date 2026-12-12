@@ -83,7 +83,7 @@ The following artifacts were read from their named owner branches for this draft
 | C final request evidence | `phase-3.6-final-request-evidence-contract.md` | `fd2f47ba6c89bb270e9f2bec956873cb7ae3592b` | Actual immutable post-transformation request boundary |
 | H Unified 1.2.15 schema | `08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.15.schema.json` on `session-h-bmcp-protocol` | `860fc4cec658db7d2703cd6adf72aa31a2723f6d` | Candidate wire structure; not the JF-10 Applied ACK schema |
 | H 1.2.15 gateway validator | `validators/gateway_attestation_validator.py` | `9cc426d4c26deb452f39daff34c1008dd535e969` | Local gateway-attested ingress/replay validator; production callbacks are deployment seams |
-| H canonical provider validator | `08-bmcp-protocol/validators/canonical_validator.py` | `0e829b510cfbcecbcd2ec761806b00578047e933` | Local C-object/schema/semantic validation (consolidated from legacy `1.2.15` fork); does not make G Applied decisions |
+| H 1.2.15 provider validator | `validators/provider_outcome_validator_1_2_15.py` | `90a2d4b6f5b05590e3e0a7daecb5a01d9bf525c0` | Local C-object/schema/semantic validation; does not make G Applied decisions |
 | H JF-10 Applied ACK bridge schema | `bmcp.applied-ack-1.1.0-jf10-bridge.schema.json` | `a8a945cc3623c2907003b93625e3c79742150944` | Separate candidate schema family; not interchangeable with H Unified Provider Outcome |
 
 The A recovery-batch package and companion COC architecture accepted by G are respectively Blob `4961ffefc0f9920efb8425a9b2a7af42d8f64819` and Blob `fc3bac39ec64fda68b8cba5e1aada4e719e5acea`. These exact references do not prove a deployed coordinator, durable participant service or Storage implementation.
