@@ -13,7 +13,7 @@ document_metadata:
         value: "ed164d493e364d743f4a6628beeb71ed154df4fb64018a2d3d31176ce590a59d"
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference: []
       revocation: null
     evidence_verification:
@@ -21,7 +21,7 @@ document_metadata:
       last_verified_date: null
       last_verification_note: "Classified as Non-Canonical Informative; the document records telemetry semantics and asserts no Runtime implementation or approval."
     usage_status: Active
-    modification_status: Unchanged
+    modification_status: Pending-Reapproval
     supersession:
       supersedes: []
       supersession_reason: null
@@ -315,4 +315,4 @@ Measure events/bytes per Agent, task, session, and environment; ingress p50/p95/
 - **DECIDED:** Observation and Outcome are distinct and source-qualified.
 - **DECIDED:** Unknown/uncertain states are first-class.
 - **CANDIDATE:** Small canonical core with typed payloads and namespaced extensions.
-- **OPEN:** Wire schema belongs to Session H; domain mapping belongs to Sessions B and E.
+- **OPEN (Wire Schema) / CANDIDATE (Domain Mapping):** Wire schema remains owned by Session H; C telemetry-to-B Event and E compilation domain mapping is specified in [telemetry-to-event-compilation-mapping-contract.md](./telemetry-to-event-compilation-mapping-contract.md) (Issue #1185, Stage 1 Candidate).

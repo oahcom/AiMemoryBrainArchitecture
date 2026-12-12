@@ -2,7 +2,7 @@ work_item_id: AID-2027-1068
 title: "docs(07-agent-integration): define C telemetry to B Event and E compilation semantic mapping (#1185)"
 class: ARCHITECTURE
 risk: UNASSESSED
-risk_rationale: "Stage 1 pure-architecture bilingual specification for Issue #1185; zero edits to crates/**, INDEX.md, or existing baseline files."
+risk_rationale: "Stage 1 pure-architecture bilingual specification and telemetry-model back-link closure for Issue #1185; zero edits to crates/** or INDEX.md."
 status: IN_PROGRESS
 id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
@@ -20,11 +20,14 @@ scope:
     - 07-agent-integration/telemetry-to-event-compilation-mapping-contract.md
     - docs/en/07-agent-integration/telemetry-to-event-compilation-mapping-contract.md
     - docs/zh-CN/07-agent-integration/telemetry-to-event-compilation-mapping-contract.md
+    - 07-agent-integration/telemetry-model.md
+    - docs/en/07-agent-integration/telemetry-model.md
+    - docs/zh-CN/07-agent-integration/telemetry-model.md
     - 14-ai-development/work-items/AID-2027-1068/manifest.yaml
     - 14-ai-development/work-items/AID-2027-1068/prompt-v1.md
     - 14-ai-development/work-items/AID-2027-1068/session-evidence.md
   out_of_scope:
-    - Modifying crates/**, 14-ai-development/work-items/INDEX.md, or existing baseline documents.
+    - Modifying crates/** or 14-ai-development/work-items/INDEX.md.
     - Stage 2 runtime implementation or schema DDL freeze.
   acceptance_criteria:
     - "All 6 exclusive new files pass local governance, bilingual, source-revision, and document-management validators."
@@ -41,6 +44,12 @@ documentation:
     relationship: normative
   - path: docs/zh-CN/07-agent-integration/telemetry-to-event-compilation-mapping-contract.md
     relationship: normative
+  - path: 07-agent-integration/telemetry-model.md
+    relationship: reference
+  - path: docs/en/07-agent-integration/telemetry-model.md
+    relationship: reference
+  - path: docs/zh-CN/07-agent-integration/telemetry-model.md
+    relationship: reference
   - path: 14-ai-development/work-items/AID-2027-1068/manifest.yaml
     relationship: evidence
   - path: 14-ai-development/work-items/AID-2027-1068/prompt-v1.md
