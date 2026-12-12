@@ -8,7 +8,7 @@
 ## Session role / use case
 Governance work-item evidence registration for PR #4029 (F2-A Layer-03 mirror & canonical_status sync, Refs #1867).
 
-## Reconstructed AI input snapshot (`RECONSTRUCTED_NOT_FROZEN` / `NOT_VERIFIED`)
+## Actual AI input
 See reconstructed, provenance-unverified prompt snapshot in `14-ai-development/work-items/AID-2027-1148/prompt-v1.md` (matching `manifest.yaml`: `executed_prompt_provenance: NOT_VERIFIED`, `prompt_status: RECONSTRUCTED_NOT_FROZEN`, `prompt_provenance: NOT_VERIFIED`).
 
 ## AI-visible output
