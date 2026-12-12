@@ -268,9 +268,13 @@ jobs:
               if not isinstance(run_pr_numbers, list):
                   print("RUN_PR_NUMBERS must be a JSON list", file=sys.stderr)
                   sys.exit(1)
-              if run_pr_numbers and expected_pr not in run_pr_numbers:
+              valid_run_pr_numbers = [
+                  p for p in run_pr_numbers
+                  if isinstance(p, int) and not isinstance(p, bool) and p > 0
+              ]
+              if not valid_run_pr_numbers or expected_pr not in valid_run_pr_numbers:
                   print(
-                      f"Cross-PR artifact rejected: PR #{expected_pr} not in run_pr_numbers={run_pr_numbers!r}",
+                      f"Cross-PR/unbound artifact rejected: PR #{expected_pr} not in non-empty run_pr_numbers={run_pr_numbers!r}",
                       file=sys.stderr,
                   )
                   sys.exit(1)

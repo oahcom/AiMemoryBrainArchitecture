@@ -129,6 +129,9 @@ def _validate_owner_coverage(
     required_owners: Sequence[str],
     acks: Sequence[Any],
     head_sha: str,
+    *,
+    expected_pr_number: int | None = None,
+    expected_repo: str | None = None,
 ) -> None:
     if not isinstance(required_owners, (list, tuple)) or len(required_owners) == 0:
         raise ReceiptValidationError(
@@ -161,6 +164,30 @@ def _validate_owner_coverage(
                 "ACK_SHA_MISMATCH",
                 f"Ack for {owner} binds head_sha {ack_sha}, expected {head_sha}.",
             )
+        if "pr_number" in ack and ack.get("pr_number") is not None:
+            ack_pr = ack.get("pr_number")
+            if isinstance(ack_pr, bool) or not isinstance(ack_pr, int) or ack_pr <= 0:
+                raise ReceiptValidationError(
+                    "INVALID_ACK_PR_NUMBER",
+                    f"Ack for {owner} has invalid pr_number: {ack_pr!r}.",
+                )
+            if expected_pr_number is not None and ack_pr != expected_pr_number:
+                raise ReceiptValidationError(
+                    "ACK_PR_NUMBER_MISMATCH",
+                    f"Ack for {owner} binds pr_number {ack_pr}, expected {expected_pr_number}.",
+                )
+        if "repo" in ack and ack.get("repo") is not None:
+            ack_repo = ack.get("repo")
+            if not isinstance(ack_repo, str) or not ack_repo.strip():
+                raise ReceiptValidationError(
+                    "INVALID_ACK_REPO",
+                    f"Ack for {owner} has invalid repo: {ack_repo!r}.",
+                )
+            if expected_repo is not None and ack_repo.strip() != expected_repo.strip():
+                raise ReceiptValidationError(
+                    "ACK_REPO_MISMATCH",
+                    f"Ack for {owner} binds repo {ack_repo!r}, expected {expected_repo!r}.",
+                )
         owner_session_id = ack.get("owner_session_id")
         if not isinstance(owner_session_id, str) or not owner_session_id.strip():
             raise ReceiptValidationError(
@@ -222,6 +249,8 @@ def _validate_payload_fields(payload: Mapping[str, Any]) -> None:
         payload.get("required_owners", ()),
         payload.get("acks", ()),
         head_sha,
+        expected_pr_number=pr_number,
+        expected_repo=repo,
     )
 
 

@@ -6,6 +6,7 @@ import argparse
 import base64
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
+import inspect
 import json
 import os
 from pathlib import Path
@@ -14,6 +15,7 @@ import sys
 import time
 from typing import Any, Mapping, Protocol, Sequence
 import urllib.error
+from urllib.parse import quote
 import urllib.request
 
 if __package__ in (None, ""):
@@ -144,6 +146,8 @@ class FastTrackTransport(Protocol):
         pr_number: int,
         *,
         expected_head_sha: str,
+        expected_base_sha: str | None = None,
+        base_branch: str | None = None,
         merge_method: str = "squash",
         commit_title: str | None = None,
         commit_message: str | None = None,
@@ -301,12 +305,39 @@ class GitHubRestTransport:
         pr_number: int,
         *,
         expected_head_sha: str,
+        expected_base_sha: str | None = None,
+        base_branch: str | None = None,
         merge_method: str = "squash",
         commit_title: str | None = None,
         commit_message: str | None = None,
     ) -> Mapping[str, Any]:
+        if not isinstance(expected_head_sha, str) or not SHA40_RE.fullmatch(expected_head_sha.strip()):
+            raise CasShaMismatchError(
+                f"expected_head_sha must be a 40-char hex SHA, got {expected_head_sha!r}."
+            )
+        clean_head_sha = expected_head_sha.strip().lower()
+        clean_base_sha: str | None = None
+        if expected_base_sha is not None:
+            if not isinstance(expected_base_sha, str) or not SHA40_RE.fullmatch(expected_base_sha.strip()):
+                raise AutomergeError(
+                    "INVALID_BASE_SHA",
+                    f"expected_base_sha must be a 40-char hex SHA, got {expected_base_sha!r}.",
+                )
+            clean_base_sha = expected_base_sha.strip().lower()
+            if base_branch:
+                _, ref_data = self._request(
+                    "GET",
+                    f"/repos/{repo}/git/ref/heads/{quote(base_branch, safe='/')}",
+                )
+                live_base_sha = str(((ref_data or {}).get("object") or {}).get("sha") or "").strip().lower()
+                if live_base_sha != clean_base_sha:
+                    raise AutomergeError(
+                        "BASE_SHA_MISMATCH",
+                        f"Base branch {base_branch!r} moved to {live_base_sha!r} != expected {clean_base_sha!r} "
+                        "immediately before merge; aborting to prevent TOCTOU race.",
+                    )
         payload: dict[str, Any] = {
-            "sha": expected_head_sha,
+            "sha": clean_head_sha,
             "merge_method": merge_method,
         }
         if commit_title:
@@ -314,6 +345,22 @@ class GitHubRestTransport:
         if commit_message:
             payload["commit_message"] = commit_message
         _, data = self._request("PUT", f"/repos/{repo}/pulls/{pr_number}/merge", body=payload)
+        if clean_base_sha is not None and isinstance(data, Mapping) and data.get("merged") is True:
+            merge_sha = str(data.get("sha") or "").strip().lower()
+            if SHA40_RE.fullmatch(merge_sha):
+                _, commit_data = self._request("GET", f"/repos/{repo}/git/commits/{merge_sha}")
+                parents = (commit_data or {}).get("parents") or []
+                first_parent_sha = (
+                    str(parents[0].get("sha") or "").strip().lower()
+                    if parents and isinstance(parents[0], Mapping)
+                    else ""
+                )
+                if first_parent_sha != clean_base_sha:
+                    raise AutomergeError(
+                        "BASE_SHA_RACE_DETECTED",
+                        f"Merge commit {merge_sha} parent {first_parent_sha!r} != verified base_sha "
+                        f"{clean_base_sha!r}; base branch advanced concurrently during merge.",
+                    )
         return data
 
     def compute_expected_patch_id(
@@ -450,55 +497,28 @@ def validate_ack_verdict(
             f"Expected schema_version={ACK_VERDICT_SCHEMA_VERSION!r}, got {verdict.get('schema_version')!r}.",
         )
     if verdict.get("fast_track_eligible") is not True:
-        raise AutomergeError(
-            "VERDICT_NOT_ELIGIBLE",
-            "fast_track_eligible must be strictly True.",
-        )
+        raise AutomergeError("VERDICT_NOT_ELIGIBLE", "fast_track_eligible must be strictly True.")
     verdict_repo = verdict.get("repo")
     if not isinstance(verdict_repo, str) or not REPO_RE.fullmatch(verdict_repo.strip()):
-        raise AutomergeError(
-            "INVALID_VERDICT_REPO",
-            f"verdict.repo must match 'owner/name', got {verdict_repo!r}.",
-        )
+        raise AutomergeError("INVALID_VERDICT_REPO", f"verdict.repo must match 'owner/name', got {verdict_repo!r}.")
     if expected_repo is not None and verdict_repo.strip() != expected_repo.strip():
-        raise AutomergeError(
-            "VERDICT_REPO_MISMATCH",
-            f"verdict.repo {verdict_repo!r} does not match expected repo {expected_repo!r}.",
-        )
+        raise AutomergeError("VERDICT_REPO_MISMATCH", f"verdict.repo {verdict_repo!r} != expected {expected_repo!r}.")
     verdict_pr_number = verdict.get("pr_number")
     if isinstance(verdict_pr_number, bool) or not isinstance(verdict_pr_number, int) or verdict_pr_number <= 0:
-        raise AutomergeError(
-            "INVALID_VERDICT_PR_NUMBER",
-            f"verdict.pr_number must be a positive int, got {verdict_pr_number!r}.",
-        )
+        raise AutomergeError("INVALID_VERDICT_PR_NUMBER", f"verdict.pr_number must be a positive int, got {verdict_pr_number!r}.")
     if expected_pr_number is not None and verdict_pr_number != expected_pr_number:
-        raise AutomergeError(
-            "VERDICT_PR_NUMBER_MISMATCH",
-            f"verdict.pr_number {verdict_pr_number!r} does not match expected PR #{expected_pr_number}.",
-        )
+        raise AutomergeError("VERDICT_PR_NUMBER_MISMATCH", f"verdict.pr_number {verdict_pr_number!r} != PR #{expected_pr_number}.")
     verdict_base_branch = verdict.get("base_branch")
     if not isinstance(verdict_base_branch, str) or not verdict_base_branch.strip():
-        raise AutomergeError(
-            "MISSING_BASE_BRANCH",
-            "verdict.base_branch must be a non-empty release branch string.",
-        )
+        raise AutomergeError("MISSING_BASE_BRANCH", "verdict.base_branch must be a non-empty release branch string.")
     if not RELEASE_BRANCH_RE.fullmatch(verdict_base_branch.strip()):
-        raise AutomergeError(
-            "INVALID_BASE_BRANCH",
-            f"verdict.base_branch {verdict_base_branch!r} does not match ^release/\\d{{4}}-\\d{{2}}-\\d{{2}}$.",
-        )
+        raise AutomergeError("INVALID_BASE_BRANCH", f"verdict.base_branch {verdict_base_branch!r} does not match ^release/\\d{{4}}-\\d{{2}}-\\d{{2}}$.")
     verdict_base_sha = verdict.get("base_sha")
     if not isinstance(verdict_base_sha, str) or not SHA40_RE.fullmatch(verdict_base_sha.strip()):
-        raise AutomergeError(
-            "INVALID_VERDICT_BASE_SHA",
-            f"verdict.base_sha must be an exact 40-char hex SHA, got {verdict_base_sha!r}.",
-        )
+        raise AutomergeError("INVALID_VERDICT_BASE_SHA", f"verdict.base_sha must be an exact 40-char hex SHA, got {verdict_base_sha!r}.")
     head_sha = verdict.get("head_sha")
     if not isinstance(head_sha, str) or not SHA40_RE.fullmatch(head_sha):
-        raise AutomergeError(
-            "INVALID_HEAD_SHA",
-            f"Verdict head_sha must be an exact 40-char hex SHA, got {head_sha!r}.",
-        )
+        raise AutomergeError("INVALID_HEAD_SHA", f"Verdict head_sha must be an exact 40-char hex SHA, got {head_sha!r}.")
     bound_head_sha = verdict.get("bound_head_sha")
     if bound_head_sha is not None:
         if not isinstance(bound_head_sha, str) or bound_head_sha.lower() != head_sha.lower():
@@ -511,6 +531,8 @@ def validate_ack_verdict(
             verdict.get("required_owners", ()),
             verdict.get("acks", ()),
             head_sha,
+            expected_pr_number=verdict_pr_number,
+            expected_repo=verdict_repo.strip(),
         )
     except ReceiptValidationError as exc:
         raise AutomergeError("INVALID_ACK_VERDICT", str(exc)) from exc
@@ -763,16 +785,58 @@ def execute_serial_automerge(
     except ReceiptValidationError as exc:
         raise AutomergeError(exc.code, str(exc)) from exc
 
+    # Re-verify PR head_sha and base_sha immediately before merge to narrow TOCTOU race window.
+    pr_pre_merge = transport.get_pull_request(repo, pr_number)
+    validate_pr_state(
+        pr_pre_merge,
+        expected_head_sha=verified_head_sha,
+        expected_base_branch=verdict_base_branch,
+        expected_base_sha=verdict_base_sha,
+    )
+
+    merge_kwargs: dict[str, Any] = {
+        "expected_head_sha": verified_head_sha,
+        "merge_method": "squash",
+    }
+    try:
+        merge_params = inspect.signature(transport.merge_pull_request).parameters
+    except (TypeError, ValueError):
+        merge_params = {}
+    if "expected_base_sha" in merge_params or any(
+        p.kind == inspect.Parameter.VAR_KEYWORD for p in merge_params.values()
+    ):
+        merge_kwargs["expected_base_sha"] = base_sha
+    if "base_branch" in merge_params or any(
+        p.kind == inspect.Parameter.VAR_KEYWORD for p in merge_params.values()
+    ):
+        merge_kwargs["base_branch"] = base_branch
+
     merge_resp = transport.merge_pull_request(
         repo,
         pr_number,
-        expected_head_sha=verified_head_sha,
-        merge_method="squash",
+        **merge_kwargs,
     )
     if merge_resp.get("merged") is not True:
         raise CasShaMismatchError(
             f"Merge API did not confirm merged=True for PR #{pr_number} "
             f"(got merged={merge_resp.get('merged')!r}): {merge_resp.get('message', '')}"
+        )
+
+    # If transport surfaces the merge commit parent SHA, verify it matches verified base_sha.
+    reported_parent_sha: str | None = None
+    if isinstance(merge_resp.get("parent_sha"), str):
+        reported_parent_sha = merge_resp["parent_sha"].strip().lower()
+    elif isinstance(merge_resp.get("parents"), list) and merge_resp["parents"]:
+        first_p = merge_resp["parents"][0]
+        if isinstance(first_p, Mapping) and isinstance(first_p.get("sha"), str):
+            reported_parent_sha = first_p["sha"].strip().lower()
+        elif isinstance(first_p, str):
+            reported_parent_sha = first_p.strip().lower()
+    if reported_parent_sha is not None and reported_parent_sha != base_sha:
+        raise AutomergeError(
+            "BASE_SHA_RACE_DETECTED",
+            f"Merge commit parent {reported_parent_sha!r} != verified base_sha {base_sha!r}; "
+            "base branch advanced concurrently during merge.",
         )
 
     merge_commit_sha = str(merge_resp.get("sha", "")).lower()

@@ -6,12 +6,16 @@ import io
 import json
 import os
 from pathlib import Path
+import re
+import subprocess
+import sys
 import tempfile
 import unittest
 from unittest import mock
 
 from scripts.ci.fast_track import owner_ack_validator
 from scripts.ci.fast_track import path_owner_resolver
+from scripts.ci.fast_track import receipt_signer
 from scripts.ci.fast_track import serial_automerge_engine
 
 
@@ -184,6 +188,424 @@ class TestPR4022HardeningRegressions(unittest.TestCase):
         self.assertIn('--compensation-manifest-path "$COMPENSATION_MANIFEST_PATH"', wf_text)
         self.assertIn("actions/upload-artifact@v4", wf_text)
         self.assertIn("path: fast-track-compensation-manifest.json", wf_text)
+
+    def test_p1_4_empty_run_pr_numbers_fails_closed_in_automerge_workflow(self) -> None:
+        wf_text = (
+            REPO_ROOT / ".github" / "workflows" / "fast-track-automerge.yml"
+        ).read_text(encoding="utf-8")
+        match = re.search(
+            r"Verify verdict strong binding to Owner ACK run.*?python3 - <<'EOF'\n(.*?)\n\s*EOF",
+            wf_text,
+            re.DOTALL,
+        )
+        self.assertIsNotNone(match, "Could not locate verdict binding python snippet in workflow")
+        raw_script = match.group(1)
+        lines = raw_script.splitlines()
+        non_empty = [ln for ln in lines if ln.strip()]
+        indent = min(len(ln) - len(ln.lstrip(" ")) for ln in non_empty)
+        script = "\n".join(ln[indent:] if len(ln) >= indent else "" for ln in lines)
+
+        head_sha = "a" * 40
+        base_sha = "b" * 40
+        verdict_obj = {
+            "schema_version": "fast_track_ack_verdict.v1",
+            "fast_track_status": "FAST_TRACK_ELIGIBLE",
+            "eligible": True,
+            "repo": "oahcom/AiMemoryBrainArchitecture",
+            "pr_number": 4022,
+            "base_branch": "release/2026-12-12",
+            "base_sha": base_sha,
+            "head_sha": head_sha,
+            "ack_run_id": "777888999",
+        }
+        with tempfile.TemporaryDirectory() as tmpdir:
+            tmp = Path(tmpdir)
+            verdict_file = tmp / "fast_track_ack_verdict.v1.json"
+            verdict_file.write_text(json.dumps(verdict_obj), encoding="utf-8")
+            base_env = {
+                **os.environ,
+                "RUN_EVENT": "pull_request",
+                "RUN_HEAD_SHA": head_sha,
+                "RUN_PR_NUMBERS": "[]",
+                "INPUT_PR_NUMBER": "4022",
+                "INPUT_ACK_RUN_ID": "777888999",
+                "VERDICT_PATH": str(verdict_file),
+            }
+            for bad_pr_list in ("[]", "[9999]", "[true]"):
+                res = subprocess.run(
+                    [sys.executable, "-c", script],
+                    cwd=tmpdir,
+                    env={**base_env, "RUN_PR_NUMBERS": bad_pr_list},
+                    capture_output=True,
+                    text=True,
+                    check=False,
+                )
+                self.assertNotEqual(
+                    res.returncode,
+                    0,
+                    f"Expected fail-closed for RUN_PR_NUMBERS={bad_pr_list}, stdout={res.stdout}",
+                )
+                self.assertIn("Cross-PR/unbound artifact rejected", res.stderr)
+
+            ok_res = subprocess.run(
+                [sys.executable, "-c", script],
+                cwd=tmpdir,
+                env={**base_env, "RUN_PR_NUMBERS": "[4022]"},
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(ok_res.returncode, 0, f"Expected pass, stderr={ok_res.stderr}")
+
+    def test_p1_5_ack_replay_rejected_across_pr_bool_and_head_sha(self) -> None:
+        head_sha = "a" * 40
+        stale_sha = "f" * 40
+        sid = "22222222-2222-4222-8222-222222222222"
+
+        def _make_review(pr_val: object, sha_val: str, repo_val: str = "oahcom/AiMemoryBrainArchitecture") -> dict[str, object]:
+            payload = {
+                "owner": "I",
+                "repo": repo_val,
+                "pr_number": pr_val,
+                "head_sha": sha_val,
+                "owner_session_id": sid,
+                "owner_role": "owner:I",
+                "ack_timestamp": "2026-12-12T08:00:00Z",
+            }
+            return {
+                "id": 101,
+                "user": {"login": "reviewer-i"},
+                "state": "APPROVED",
+                "commit_id": head_sha,
+                "submitted_at": "2026-12-12T08:00:00Z",
+                "body": f"<!-- AIMBA_OWNER_ACK {json.dumps(payload)} -->",
+            }
+
+        # Cross-PR replay (#4021 replayed on #4022)
+        v_cross_pr = owner_ack_validator.validate_owner_acks(
+            repo="oahcom/AiMemoryBrainArchitecture",
+            pr_number=4022,
+            base_branch="release/2026-12-12",
+            base_sha="b" * 40,
+            head_sha=head_sha,
+            head_commit_timestamp="2026-12-12T07:00:00Z",
+            pr_author="alice",
+            required_owners=["I"],
+            reviews=[_make_review(4021, head_sha)],
+            comments=[],
+        )
+        self.assertFalse(v_cross_pr["eligible"])
+        self.assertIn("owner:I:pr_number_mismatch", v_cross_pr["failures"])
+
+        # Boolean spoofing (True == 1 in Python)
+        v_bool_pr = owner_ack_validator.validate_owner_acks(
+            repo="oahcom/AiMemoryBrainArchitecture",
+            pr_number=1,
+            base_branch="release/2026-12-12",
+            base_sha="b" * 40,
+            head_sha=head_sha,
+            head_commit_timestamp="2026-12-12T07:00:00Z",
+            pr_author="alice",
+            required_owners=["I"],
+            reviews=[_make_review(True, head_sha)],
+            comments=[],
+        )
+        self.assertFalse(v_bool_pr["eligible"])
+        self.assertIn("owner:I:pr_number_mismatch", v_bool_pr["failures"])
+
+        # Stale head_sha replay
+        v_stale = owner_ack_validator.validate_owner_acks(
+            repo="oahcom/AiMemoryBrainArchitecture",
+            pr_number=4022,
+            base_branch="release/2026-12-12",
+            base_sha="b" * 40,
+            head_sha=head_sha,
+            head_commit_timestamp="2026-12-12T07:00:00Z",
+            pr_author="alice",
+            required_owners=["I"],
+            reviews=[_make_review(4022, stale_sha)],
+            comments=[],
+        )
+        self.assertFalse(v_stale["eligible"])
+        self.assertIn("owner:I:head_sha_mismatch", v_stale["failures"])
+
+        # Valid ACK carries pr_number and repo; tampered ACK rejected by receipt_signer
+        v_ok = owner_ack_validator.validate_owner_acks(
+            repo="oahcom/AiMemoryBrainArchitecture",
+            pr_number=4022,
+            base_branch="release/2026-12-12",
+            base_sha="b" * 40,
+            head_sha=head_sha,
+            head_commit_timestamp="2026-12-12T07:00:00Z",
+            pr_author="alice",
+            required_owners=["I"],
+            reviews=[_make_review(4022, head_sha)],
+            comments=[],
+        )
+        self.assertTrue(v_ok["eligible"])
+        self.assertEqual(v_ok["acks"][0]["pr_number"], 4022)
+        self.assertEqual(v_ok["acks"][0]["repo"], "oahcom/AiMemoryBrainArchitecture")
+
+        tampered_acks = [{**v_ok["acks"][0], "pr_number": 4021}]
+        with self.assertRaises(receipt_signer.ReceiptError):
+            receipt_signer._validate_owner_coverage(
+                ["I"],
+                tampered_acks,
+                head_sha,
+                expected_pr_number=4022,
+                expected_repo="oahcom/AiMemoryBrainArchitecture",
+            )
+
+    def test_p1_6_non_atomic_base_sha_merge_race_toctou_rejected(self) -> None:
+        head_sha = "a" * 40
+        base_sha = "b" * 40
+        drifted_base_sha = "d" * 40
+        merge_sha = "c" * 40
+        verdict = {
+            "schema_version": "fast_track_ack_verdict.v1",
+            "fast_track_status": "FAST_TRACK_ELIGIBLE",
+            "eligible": True,
+            "fast_track_eligible": True,
+            "repo": "oahcom/AiMemoryBrainArchitecture",
+            "pr_number": 4022,
+            "base_branch": "release/2026-12-12",
+            "base_sha": base_sha,
+            "head_sha": head_sha,
+            "required_owners": ["owner:I"],
+            "acks": [
+                {
+                    "owner": "I",
+                    "repo": "oahcom/AiMemoryBrainArchitecture",
+                    "pr_number": 4022,
+                    "owner_login": "reviewer-i",
+                    "owner_session_id": "22222222-2222-4222-8222-222222222222",
+                    "head_sha": head_sha,
+                    "approved": True,
+                }
+            ],
+        }
+
+        # Case A: base_sha drifts between initial check and pre-merge re-check
+        class _PreMergeDriftTransport:
+            def __init__(self) -> None:
+                self.pr_calls = 0
+                self.merge_called = False
+
+            def get_pull_request(self, repo: str, pr_number: int) -> dict[str, object]:
+                self.pr_calls += 1
+                cur_base = base_sha if self.pr_calls == 1 else drifted_base_sha
+                return {
+                    "number": pr_number,
+                    "state": "open",
+                    "draft": False,
+                    "merged": False,
+                    "mergeable": "MERGEABLE",
+                    "base_branch": "release/2026-12-12",
+                    "base_sha": cur_base,
+                    "head_sha": head_sha,
+                    "labels": ["fast-track"],
+                }
+
+            def list_pull_request_files(self, repo: str, pr_number: int) -> list[dict[str, object]]:
+                return [{"filename": "scripts/ci/sample.py", "status": "modified"}]
+
+            def list_check_runs(self, repo: str, head_sha: str) -> list[dict[str, object]]:
+                return [
+                    {"name": name, "status": "completed", "conclusion": "success"}
+                    for name in serial_automerge_engine.REQUIRED_CI_CHECKS
+                ]
+
+            def merge_pull_request(
+                self,
+                repo: str,
+                pr_number: int,
+                *,
+                expected_head_sha: str,
+                expected_base_sha: str | None = None,
+                base_branch: str | None = None,
+                merge_method: str = "squash",
+                commit_title: str | None = None,
+                commit_message: str | None = None,
+            ) -> dict[str, object]:
+                self.merge_called = True
+                return {"merged": True, "sha": merge_sha, "parent_sha": base_sha}
+
+            def compute_expected_patch_id(
+                self,
+                repo: str,
+                pr_number: int,
+                *,
+                base_sha: str,
+                head_sha: str,
+                merge_commit_sha: str | None = None,
+            ) -> str:
+                return "1" * 40
+
+            def persist_receipt_ref(
+                self,
+                repo: str,
+                *,
+                ref_name: str,
+                receipt_json: str,
+                commit_message: str,
+            ) -> str:
+                return "e" * 40
+
+        t_drift = _PreMergeDriftTransport()
+        with self.assertRaises(serial_automerge_engine.AutomergeError) as ctx_drift:
+            serial_automerge_engine.execute_serial_automerge(
+                repo="oahcom/AiMemoryBrainArchitecture",
+                pr_number=4022,
+                verdict=verdict,
+                hmac_secret="x" * 64,
+                worker_session_id="11111111-1111-4111-8111-111111111111",
+                automerge_actor_id="41898282",
+                transport=t_drift,
+            )
+        self.assertEqual(ctx_drift.exception.code, "BASE_SHA_MISMATCH")
+        self.assertFalse(t_drift.merge_called)
+
+        # Case B: post-merge commit parent_sha != verified base_sha -> BASE_SHA_RACE_DETECTED
+        class _PostMergeRaceTransport(_PreMergeDriftTransport):
+            def get_pull_request(self, repo: str, pr_number: int) -> dict[str, object]:
+                return {
+                    "number": pr_number,
+                    "state": "open",
+                    "draft": False,
+                    "merged": False,
+                    "mergeable": "MERGEABLE",
+                    "base_branch": "release/2026-12-12",
+                    "base_sha": base_sha,
+                    "head_sha": head_sha,
+                    "labels": ["fast-track"],
+                }
+
+            def merge_pull_request(
+                self,
+                repo: str,
+                pr_number: int,
+                *,
+                expected_head_sha: str,
+                expected_base_sha: str | None = None,
+                base_branch: str | None = None,
+                merge_method: str = "squash",
+                commit_title: str | None = None,
+                commit_message: str | None = None,
+            ) -> dict[str, object]:
+                self.merge_called = True
+                return {"merged": True, "sha": merge_sha, "parent_sha": drifted_base_sha}
+
+        t_race = _PostMergeRaceTransport()
+        with self.assertRaises(serial_automerge_engine.AutomergeError) as ctx_race:
+            serial_automerge_engine.execute_serial_automerge(
+                repo="oahcom/AiMemoryBrainArchitecture",
+                pr_number=4022,
+                verdict=verdict,
+                hmac_secret="x" * 64,
+                worker_session_id="11111111-1111-4111-8111-111111111111",
+                automerge_actor_id="41898282",
+                transport=t_race,
+            )
+        self.assertEqual(ctx_race.exception.code, "BASE_SHA_RACE_DETECTED")
+
+        # Case C: GitHubRestTransport checks live ref before PUT /merge and parent after
+        rest = serial_automerge_engine.GitHubRestTransport(token="tok")
+        with mock.patch.object(
+            rest,
+            "_request",
+            return_value=(200, {"object": {"sha": drifted_base_sha}}),
+        ) as api_mock:
+            with self.assertRaises(serial_automerge_engine.AutomergeError) as ctx_rest:
+                rest.merge_pull_request(
+                    repo="oahcom/AiMemoryBrainArchitecture",
+                    pr_number=4022,
+                    expected_head_sha=head_sha,
+                    expected_base_sha=base_sha,
+                    base_branch="release/2026-12-12",
+                )
+            self.assertEqual(ctx_rest.exception.code, "BASE_SHA_MISMATCH")
+            self.assertEqual(api_mock.call_count, 1)
+
+        with mock.patch.object(
+            rest,
+            "_request",
+            side_effect=[
+                (200, {"object": {"sha": base_sha}}),
+                (200, {"merged": True, "sha": merge_sha}),
+                (200, {"parents": [{"sha": drifted_base_sha}, {"sha": head_sha}]}),
+            ],
+        ) as api_mock2:
+            with self.assertRaises(serial_automerge_engine.AutomergeError) as ctx_rest2:
+                rest.merge_pull_request(
+                    repo="oahcom/AiMemoryBrainArchitecture",
+                    pr_number=4022,
+                    expected_head_sha=head_sha,
+                    expected_base_sha=base_sha,
+                    base_branch="release/2026-12-12",
+                )
+            self.assertEqual(ctx_rest2.exception.code, "BASE_SHA_RACE_DETECTED")
+            put_call = api_mock2.call_args_list[1]
+            self.assertEqual(put_call.args[0], "PUT")
+            self.assertEqual(put_call.kwargs["body"]["sha"], head_sha)
+
+    def test_p1_7_symlink_owner_validation_bypass_fails_closed(self) -> None:
+        # 1. Symlink escaping repo root
+        with self.assertRaises(path_owner_resolver.PathResolutionError):
+            path_owner_resolver.resolve_owners_for_changes(
+                [{"filename": "scripts/ci/evil_link", "mode": "120000", "symlink_target": "../../../../etc/passwd"}]
+            )
+
+        # 2. Absolute symlink target
+        with self.assertRaises(path_owner_resolver.PathResolutionError):
+            path_owner_resolver.resolve_owners_for_changes(
+                [{"filename": "scripts/ci/abs_link", "mode": "120000", "symlink_target": "/etc/passwd"}]
+            )
+
+        # 3. Symlink mode 120000 without target metadata
+        with self.assertRaises(path_owner_resolver.PathResolutionError):
+            path_owner_resolver.resolve_owners_for_changes(
+                [{"filename": "scripts/ci/blind_link", "mode": "120000"}]
+            )
+
+        # 4. Patch-based symlink crossing Owner boundary (scripts/ [I] -> 09-security-governance/ [different])
+        cross_owner_patch = (
+            "new file mode 120000\n"
+            "@@ -0,0 +1 @@\n"
+            "+../09-security-governance/policy.md\n"
+            "\\ No newline at end of file"
+        )
+        with self.assertRaises(path_owner_resolver.PathResolutionError):
+            path_owner_resolver.resolve_owners_for_changes(
+                [{"filename": "scripts/sneaky_link.md", "patch": cross_owner_patch}]
+            )
+
+        # 5. Patch-based symlink targeting forbidden crates/ or fast-track workflow
+        for forbidden_target in ("../crates/core/src/lib.rs", "../.github/workflows/fast-track-automerge.yml"):
+            bad_patch = f"new file mode 120000\n@@ -0,0 +1 @@\n+{forbidden_target}"
+            with self.assertRaises(path_owner_resolver.PathResolutionError):
+                path_owner_resolver.resolve_owners_for_changes(
+                    [{"filename": "scripts/bad_link", "patch": bad_patch}]
+                )
+
+        # 6. On-disk symlink parent directory / escaping symlink via repo_root
+        with tempfile.TemporaryDirectory() as tmpdir:
+            root = Path(tmpdir) / "repo"
+            outside = Path(tmpdir) / "outside"
+            (root / "scripts").mkdir(parents=True)
+            outside.mkdir()
+            (outside / "secret.txt").write_text("top-secret", encoding="utf-8")
+            os.symlink(str(outside), str(root / "scripts" / "escape_dir"))
+            with self.assertRaises(path_owner_resolver.PathResolutionError):
+                path_owner_resolver.resolve_owners_for_changes(
+                    ["scripts/escape_dir/secret.txt"],
+                    repo_root=root,
+                )
+
+        # 7. Intra-owner safe symlink (scripts/a.py -> b.py, both Owner I) succeeds
+        safe_res = path_owner_resolver.resolve_owners_for_changes(
+            [{"filename": "tests/unit/safe_link.py", "mode": "120000", "symlink_target": "other.py"}]
+        )
+        self.assertEqual(safe_res.required_owners, ("I",))
 
 
 if __name__ == "__main__":

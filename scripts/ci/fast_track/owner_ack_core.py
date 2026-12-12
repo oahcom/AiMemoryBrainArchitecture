@@ -212,7 +212,16 @@ def validate_owner_acks(
     if not norm_required:
         failures.append("empty_required_owners")
 
-    if not isinstance(head_sha, str) or not _SHA40_RE.match(head_sha):
+    valid_pr_number = (
+        isinstance(pr_number, int)
+        and not isinstance(pr_number, bool)
+        and pr_number > 0
+    )
+    if not valid_pr_number:
+        failures.append("invalid_pr_number")
+
+    head_sha_norm = head_sha.strip().lower() if isinstance(head_sha, str) else ""
+    if not _SHA40_RE.match(head_sha_norm):
         failures.append("invalid_head_sha_format")
 
     try:
@@ -235,7 +244,11 @@ def validate_owner_acks(
             veto_reviewers.append(login_norm)
         elif state == "APPROVED":
             commit_id = review.get("commit_id")
-            if commit_id is not None and str(commit_id).strip() != head_sha:
+            if commit_id is not None:
+                commit_id_norm = str(commit_id).strip().lower()
+                if not _SHA40_RE.match(commit_id_norm) or commit_id_norm != head_sha_norm:
+                    continue
+            elif not _SHA40_RE.match(head_sha_norm):
                 continue
             approved_reviews[login_norm] = review
 
@@ -337,15 +350,23 @@ def validate_owner_acks(
             continue
 
         ack_sha = payload.get("head_sha")
-        if not isinstance(ack_sha, str) or not _SHA40_RE.match(ack_sha) or ack_sha != head_sha:
+        ack_sha_clean = ack_sha.strip().lower() if isinstance(ack_sha, str) else ""
+        if not _SHA40_RE.match(ack_sha_clean) or ack_sha_clean != head_sha_norm:
             failures.append(f"owner:{owner}:head_sha_mismatch")
             continue
 
-        if payload.get("repo") != repo:
+        ack_repo = payload.get("repo")
+        if not isinstance(ack_repo, str) or ack_repo.strip() != repo:
             failures.append(f"owner:{owner}:repo_mismatch")
             continue
 
-        if payload.get("pr_number") != pr_number:
+        ack_pr = payload.get("pr_number")
+        if (
+            isinstance(ack_pr, bool)
+            or not isinstance(ack_pr, int)
+            or ack_pr <= 0
+            or ack_pr != pr_number
+        ):
             failures.append(f"owner:{owner}:pr_number_mismatch")
             continue
 
@@ -409,12 +430,14 @@ def validate_owner_acks(
             used_owner_session_ids[owner] = owner_sid_clean
             approved_by_owner[owner] = {
                 "owner": owner,
+                "repo": repo,
+                "pr_number": pr_number,
                 "owner_login": author_login_norm,
                 "owner_session_id": owner_sid_clean,
                 "owner_role": owner_role,
                 "ack_channel": ack_channel,
                 "ack_timestamp": ack_dt.isoformat(),
-                "head_sha": ack_sha,
+                "head_sha": ack_sha_clean,
             }
 
     missing_owners = [owner for owner in norm_required if owner not in approved_by_owner]
@@ -422,7 +445,8 @@ def validate_owner_acks(
         len(norm_required) > 0
         and len(missing_owners) == 0
         and len(veto_reviewers) == 0
-        and _SHA40_RE.match(head_sha or "") is not None
+        and valid_pr_number
+        and _SHA40_RE.match(head_sha_norm) is not None
     )
 
     normalized_ack_run_id: str | None = None

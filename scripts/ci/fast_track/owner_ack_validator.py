@@ -400,6 +400,7 @@ def _load_context_from_github(repo: str, pr_number: int, token: str) -> dict[str
             "filename": f["filename"],
             "previous_filename": f.get("previous_filename"),
             "status": f.get("status"),
+            "patch": f.get("patch"),
         }
         for f in files_data
     ]

@@ -14,7 +14,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import json
+import os
 from pathlib import Path
+import posixpath
 import re
 from typing import Iterable, Mapping, Sequence
 
@@ -154,6 +156,13 @@ HIGH_RISK_OVERLAY_RULES: tuple[tuple[str, re.Pattern[str], frozenset[str]], ...]
 )
 
 _OWNER_LABEL_RE = re.compile(r"^owner:([A-I])$")
+_SYMLINK_MODE_RE = re.compile(
+    r"^(?:new file mode|deleted file mode|old mode|new mode)\s+120000\s*$",
+    re.MULTILINE,
+)
+_FORBIDDEN_SYMLINK_TARGET_PREFIXES: tuple[str, ...] = (
+    ".github/workflows/fast-track-",
+)
 
 
 @dataclass(frozen=True)
@@ -163,6 +172,9 @@ class ChangedFile:
     filename: str
     previous_filename: str | None = None
     status: str | None = None
+    mode: str | None = None
+    patch: str | None = None
+    symlink_target: str | None = None
 
 
 @dataclass(frozen=True)
@@ -300,13 +312,126 @@ def _coerce_changed_file(item: str | ChangedFile | Mapping[str, object]) -> Chan
         status = item.get("status")
         if status is not None and not isinstance(status, str):
             raise PathResolutionError("File entry 'status' must be a string.")
-        return ChangedFile(filename=filename, previous_filename=prev, status=status)
+        mode = item.get("mode")
+        if mode is not None and not isinstance(mode, str):
+            raise PathResolutionError("File entry 'mode' must be a string.")
+        patch = item.get("patch")
+        if patch is not None and not isinstance(patch, str):
+            raise PathResolutionError("File entry 'patch' must be a string.")
+        symlink_target = item.get("symlink_target")
+        if symlink_target is not None and not isinstance(symlink_target, str):
+            raise PathResolutionError("File entry 'symlink_target' must be a string.")
+        return ChangedFile(
+            filename=filename,
+            previous_filename=prev,
+            status=status,
+            mode=mode,
+            patch=patch,
+            symlink_target=symlink_target,
+        )
     raise PathResolutionError(f"Unsupported changed file entry: {item!r}")
+
+
+def _extract_symlink_target_from_patch(patch: str) -> str | None:
+    """Extract added symlink target line from a unified diff patch."""
+    for line in patch.splitlines():
+        if line.startswith("+++") or line.startswith("---"):
+            continue
+        if line.startswith("+"):
+            return line[1:]
+    return None
+
+
+def _check_on_disk_parent_symlinks(norm_path: str, repo_root: Path) -> None:
+    """Fail closed if any parent directory component inside repo_root is a symlink."""
+    parts = norm_path.split("/")
+    current = repo_root
+    for segment in parts[:-1]:
+        current = current / segment
+        if current.is_symlink():
+            raise PathResolutionError(
+                f"Symlink directory component detected along path '{norm_path}': '{segment}'."
+            )
+
+
+def _validate_symlink_and_target(
+    entry: ChangedFile,
+    norm_filename: str,
+    path_owners: frozenset[str],
+    *,
+    repo_root: Path | None = None,
+) -> None:
+    """Fail-closed symlink guard preventing repo-root escape and unauthorized Owner bypass."""
+    if repo_root is not None:
+        _check_on_disk_parent_symlinks(norm_filename, repo_root)
+
+    is_mode_symlink = (entry.mode or "").strip() == "120000"
+    is_patch_symlink = bool(entry.patch and _SYMLINK_MODE_RE.search(entry.patch))
+    is_explicit_symlink = entry.symlink_target is not None
+    disk_path = (repo_root / norm_filename) if repo_root is not None else None
+    is_disk_symlink = bool(disk_path is not None and disk_path.is_symlink())
+
+    if not (is_mode_symlink or is_patch_symlink or is_explicit_symlink or is_disk_symlink):
+        return
+
+    # Deleted symlinks no longer introduce a target in the candidate tree.
+    if (entry.status or "").strip().lower() == "removed" and entry.symlink_target is None:
+        return
+
+    raw_target = entry.symlink_target
+    if raw_target is None and entry.patch:
+        raw_target = _extract_symlink_target_from_patch(entry.patch)
+    if raw_target is None and is_disk_symlink and disk_path is not None:
+        raw_target = os.readlink(disk_path)
+
+    if not isinstance(raw_target, str) or not raw_target.strip():
+        raise PathResolutionError(
+            f"Symlink '{norm_filename}' has missing or empty target: fail-closed."
+        )
+    if "\x00" in raw_target or "\\" in raw_target:
+        raise PathResolutionError(
+            f"Symlink '{norm_filename}' target contains illegal characters: {raw_target!r}."
+        )
+    stripped_target = raw_target.strip()
+    if stripped_target.startswith("/"):
+        raise PathResolutionError(
+            f"Symlink '{norm_filename}' points to absolute path outside repository root: {raw_target!r}."
+        )
+
+    parent_dir = posixpath.dirname(norm_filename)
+    joined = posixpath.join(parent_dir, stripped_target) if parent_dir else stripped_target
+    resolved_target = posixpath.normpath(joined)
+    if (
+        not resolved_target
+        or resolved_target in (".", "..")
+        or resolved_target.startswith("../")
+        or resolved_target.startswith("/")
+    ):
+        raise PathResolutionError(
+            f"Symlink '{norm_filename}' target {raw_target!r} escapes repository root."
+        )
+
+    for forbidden_prefix in _FORBIDDEN_SYMLINK_TARGET_PREFIXES:
+        if resolved_target.lower().startswith(forbidden_prefix):
+            raise PathResolutionError(
+                f"Symlink '{norm_filename}' targets forbidden path '{resolved_target}'."
+            )
+
+    target_owners, _ = resolve_single_path(resolved_target)
+    unauthorized_owners = sorted(target_owners - path_owners)
+    if unauthorized_owners:
+        raise PathResolutionError(
+            f"Symlink '{norm_filename}' targets '{resolved_target}' requiring unauthorized "
+            f"owner(s) {', '.join(unauthorized_owners)} outside symlink path owner(s) "
+            f"{', '.join(sorted(path_owners))}."
+        )
 
 
 def resolve_owners_for_changes(
     changed_files: Sequence[str | ChangedFile | Mapping[str, object]],
     pr_labels: Iterable[str] = (),
+    *,
+    repo_root: Path | str | None = None,
 ) -> PathOwnerResolution:
     """Resolve the full union of required owners for changed files and PR owner:* labels.
 
@@ -322,11 +447,18 @@ def resolve_owners_for_changes(
     all_owners: set[str] = set()
     checked_paths: list[str] = []
     triggered_overlays: set[str] = set()
+    resolved_repo_root = Path(repo_root) if repo_root is not None else None
 
     for raw_entry in changed_files:
         entry = _coerce_changed_file(raw_entry)
         norm_filename = _validate_safe_relative_path(entry.filename)
         owners, overlays = resolve_single_path(norm_filename)
+        _validate_symlink_and_target(
+            entry,
+            norm_filename,
+            owners,
+            repo_root=resolved_repo_root,
+        )
         all_owners.update(owners)
         triggered_overlays.update(overlays)
         checked_paths.append(norm_filename)
