@@ -282,11 +282,24 @@ def _check_combinators(
             breaks.append(
                 f"{path}.{comb}: branch count decreased from {len(old_branches)} to {len(new_branches)}"
             )
+        elif comb == "oneOf" and len(new_branches) > len(old_branches):
+            if any(branch is not False for branch in new_branches[len(old_branches) :]):
+                breaks.append(
+                    f"{path}.oneOf: added branch(es) ({len(old_branches)} -> {len(new_branches)}) may overlap existing branches (fail-closed)"
+                )
         for idx in range(min(len(old_branches), len(new_branches))):
             old_b, new_b = old_branches[idx], new_branches[idx]
             if comb == "oneOf" and (isinstance(old_b, bool) or isinstance(new_b, bool)):
                 if old_b != new_b:
                     breaks.append(f"{path}.oneOf[{idx}]: boolean branch changed from {old_b!r} to {new_b!r}")
+            elif comb == "oneOf" and len(new_branches) > 1 and old_b != new_b:
+                sub_breaks = _check_subschema_pair(old_b, new_b, path, f"{comb}[{idx}]", check_fn)
+                if sub_breaks:
+                    breaks.extend(sub_breaks)
+                else:
+                    breaks.append(
+                        f"{path}.oneOf[{idx}]: branch changed in multi-branch oneOf and may overlap sibling branches (fail-closed)"
+                    )
             else:
                 breaks.extend(_check_subschema_pair(old_b, new_b, path, f"{comb}[{idx}]", check_fn))
 

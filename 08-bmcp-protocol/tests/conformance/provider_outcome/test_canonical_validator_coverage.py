@@ -686,6 +686,30 @@ class CanonicalValidatorCoverageTests(unittest.TestCase):
             [],
         )
 
+    def test_21_oneof_branch_addition_and_overlap_fail_closed(self) -> None:
+        """Adding non-False oneOf branches or widening a multi-branch oneOf fails closed against overlap."""
+        import canonical_validator as _cv
+
+        b_dup = _cv.check_breaking_changes(
+            {"oneOf": [{"type": "string"}]},
+            {"oneOf": [{"type": "string"}, {"type": "string"}]},
+        )
+        self.assertTrue(b_dup, "missed duplicate oneOf branch addition")
+
+        b_overlap = _cv.check_breaking_changes(
+            {"oneOf": [{"type": "string", "minLength": 5}, {"type": "string", "maxLength": 3}]},
+            {"oneOf": [{"type": "string"}, {"type": "string", "maxLength": 3}]},
+        )
+        self.assertTrue(b_overlap, "missed widening overlap in multi-branch oneOf")
+
+        self.assertEqual(
+            _cv.check_breaking_changes(
+                {"oneOf": [{"type": "string"}]},
+                {"oneOf": [{"type": "string"}, False]},
+            ),
+            [],
+        )
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
