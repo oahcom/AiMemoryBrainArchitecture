@@ -477,6 +477,7 @@ class FetchOpenPrWorkItemsTests(unittest.TestCase):
         for bad_entry, pattern in [
             ("not-a-dict", "non-object entry"),
             ({"filename": "README.md", "status": None}, "invalid status"),
+            ({"filename": "14-ai-development/work-items/AID-2027-999/manifest.yaml", "status": "bogus_status"}, "invalid status"),
             ({"filename": None, "status": "added"}, "invalid filename"),
             ({"filename": "", "status": "added"}, "invalid filename"),
         ]:
