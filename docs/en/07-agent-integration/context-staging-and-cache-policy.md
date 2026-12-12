@@ -5,7 +5,7 @@ document_metadata:
   steward: "USER-PRINCIPAL-DELEGATED"
   lifecycle:
     approval:
-      decision_status: "Approved"
+      decision_status: "Under-Review"
       approver: "USER-PRINCIPAL-DELEGATED"
       decision_date: "2026-12-02"
       approved_version:
@@ -51,7 +51,7 @@ document_metadata:
 ---
 
 - Source: [Normative source specification](../../../07-agent-integration/context-staging-and-cache-policy.md)
-- Source revision: ce9b5c4cdd949e0c3e2546c957164ba082671cd3
+- Source revision: d507b2c0276df732b5961b41edb5ea6998a9e6f9
 - Chinese counterpart: [上下文分级退化与缓存策略档位](../../zh-CN/07-agent-integration/context-staging-and-cache-policy.md)
 <!-- bilingual-pair: ../../zh-CN/07-agent-integration/context-staging-and-cache-policy.md -->
 
