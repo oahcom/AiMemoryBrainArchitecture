@@ -24,6 +24,13 @@ Requirements:
 ## AI-visible output
 - Updated `05-memory-runtime/runtime-overview.md` (blob `c8470e6e25913d649b9accd9168df9a739005232`) and synced `docs/en/05-memory-runtime/runtime-overview.md` + `docs/zh-CN/05-memory-runtime/runtime-overview.md` with updated `Source revision` / `源版本` pointer `c8470e6e25913d649b9accd9168df9a739005232`.
 - Updated `09-security-governance/security-and-identity-overview.md`, `09-security-governance/principal-actor-and-authorization-contract.md`, `09-security-governance/global-forget-target-inventory-and-completion-evidence.md`, and their `docs/en/` and `docs/zh-CN/` bilingual mirrors to ground Phase 1 authority strictly in `02-domain-model/` and `09-security-governance/` per `01-system-architecture/system-boundaries.md` §3.5.
+  - Bilingual mirrors updated:
+    - `docs/en/09-security-governance/security-and-identity-overview.md`
+    - `docs/zh-CN/09-security-governance/security-and-identity-overview.md`
+    - `docs/en/09-security-governance/principal-actor-and-authorization-contract.md`
+    - `docs/zh-CN/09-security-governance/principal-actor-and-authorization-contract.md`
+    - `docs/en/09-security-governance/global-forget-target-inventory-and-completion-evidence.md`
+    - `docs/zh-CN/09-security-governance/global-forget-target-inventory-and-completion-evidence.md`
 - Zero changes to `crates/**`, `*.rs`, `Cargo.*`, or `14-ai-development/work-items/INDEX.md`.
 
 ## Verification
