@@ -52,7 +52,7 @@ document_metadata:
 - 文档 ID：D-LIFECYCLE-001
 - 版本：1.0
 - 源分支：session-d-memory-brain-2026-11-16
-- 源文件版本：1acc792a6d4aa7daa61df0936b4be7ed254b4215
+- 源文件版本：cef63deb05ae8a0baa4a214fddfb13a403577733
 - 审查时源分支 HEAD：6b654d5cffaeb71b01f2b0750daa0abc14eb64b3
 - 源规范：[03-memory-brain/memory-lifecycle-manager.md](../../../03-memory-brain/memory-lifecycle-manager.md)；本文件和英文文件均为镜像。
 - 对应英文：[Memory Lifecycle Manager](../../en/03-memory-brain/memory-lifecycle-manager.md)
@@ -205,7 +205,8 @@ ForgetOperation 拥有独立于 Memory Lifecycle 的持久化状态机：
 | BarrierDraining | 所有 Fence 前已登记工作都必须达到带 Fence 的终态；未登记 Producer 不得绕过 Admission |
 | TargetReconciliation | 正在收集逐目标 Suppression/Cleanup ACK；Unknown/Failed Target 必须明确保留 |
 | CanonicalSuppressionComplete | D 的封闭 Producer Barrier 和 Canonical Domain Suppression Proof 已持久化；不代表全局策略完成或物理擦除 |
-| Blocked / Failed | Coverage、授权、依赖或目标证据不足；在安全时保持可恢复 |
+| Blocked | Coverage、授权、依赖或目标证据不足或暂不可用；对账后可安全恢复/重开 |
+| Failed | 终态失败处置（不可原地恢复）；保持活动 Fence 抑制，需显式后继操作或治理裁决 |
 
 不存在由 D 拥有、代表整个系统已经遗忘数据的通用 Complete 状态。I 可以按自身策略附加独立 Governance Completion Attestation。D 只记录该引用，不得伪造它。
 
