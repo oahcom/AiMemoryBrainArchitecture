@@ -142,3 +142,8 @@ Reproduced from `09-security-governance/security-and-identity-overview.md:226` (
 | External federation and key rotation Phase-2 decisions | Architecture Owner | Owner Ruling 2026-12-01 |
 
 This index records presence, deviation and ownership only. It claims no conformance, no Owner acceptance and no runtime test.
+## Additional Pure-Architecture Security Contracts (Post-Recovery)
+
+The following pure-architecture design specification sits alongside the five AID-2026-109 recovered documents without altering their recovery scope or `DG-DEV-01` record:
+
+- [Zero-Trust Memory Write Pipeline & Retrieval Side-Channel Defense Contract](zero-trust-memory-write-and-retrieval-side-channel-contract.md) (`Draft`, `Unverified`, `Non-Canonical`, `Informative`; Issue `#3880` replacing `#3149`, wired into [Threat Model & Adversarial Test Plan](threat-model-and-adversarial-test-plan.md) `ADV-14`).
