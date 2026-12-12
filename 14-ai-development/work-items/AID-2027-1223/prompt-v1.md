@@ -1,4 +1,4 @@
-# Prompt Snapshot — AID-2027-1021 (Issue #3119)
+# Prompt Snapshot — AID-2027-1223 (Issue #3119)
 
 Objective: Close the remaining pure-architecture contract gap for Issue #3119 (`[P0][Pure-Arch] Close B/E/H/I idempotency namespace SSOT and receipt verification ordering`) on `release/2026-12-12` (`6981b9e68e08f44008cd4b823d2a2f4e0d14cde4`), aligned with Owner ruling `#3324` (`08-bmcp-protocol/h-idempotency-namespace-and-replay-boundary-contract.md` `Normative` §3.1 & §3.5 as sole authoritative owner of the 6-field `HIdempotencyIdentity`).
 
