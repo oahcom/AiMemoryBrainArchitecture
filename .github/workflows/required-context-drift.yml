@@ -32,7 +32,10 @@ jobs:
           fetch-depth: 0
 
       - name: Run required-context drift self-tests
-        run: python3 scripts/ci/test_check_required_context_drift.py
+        run: |
+          python3 scripts/ci/test_check_required_context_drift.py
+          python3 scripts/ci/test_check_required_context_execution.py
+          python3 scripts/ci/test_check_required_context_execution_cli_and_client.py
 
       - name: Check required-context drift
         env:
@@ -65,7 +68,10 @@ jobs:
           fetch-depth: 0
 
       - name: Run required-context drift self-tests
-        run: python3 scripts/ci/test_check_required_context_drift.py
+        run: |
+          python3 scripts/ci/test_check_required_context_drift.py
+          python3 scripts/ci/test_check_required_context_execution.py
+          python3 scripts/ci/test_check_required_context_execution_cli_and_client.py
 
       - name: Check required-context drift baseline
         env:
