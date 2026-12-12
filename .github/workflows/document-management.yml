@@ -279,6 +279,7 @@ jobs:
         run: |
           python3 scripts/ci/test_bind_claim_to_pull_request.py
           python3 scripts/ci/test_work_item_uniqueness_pr_bound.py
+          python3 scripts/ci/test_work_item_uniqueness_pr_bound_liveness.py
 
       - name: Self-check PR context resolution
         run: python3 scripts/ci/test_pr_context.py
