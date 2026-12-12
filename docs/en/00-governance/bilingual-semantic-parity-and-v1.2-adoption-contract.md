@@ -1,13 +1,13 @@
 ---
-source_blob_sha: "6fe496b5b4b157e7861e569b08d43f02fa232e6a"
-source_commit_sha: "902926229e5b9862ac96687f544ec201c193ac28"
+source_blob_sha: "ac5d805158001499c3329f3ab6f436399c6241b4"
+source_commit_sha: "a0caa3659f36e63ff57f4aa2b87c13b21763da32"
 document_metadata:
   steward: "Owner A — Principal Integration / Architecture Governance"
   domain: architecture
   role: design-specification
   lifecycle:
     approval:
-      decision_status: Draft
+      decision_status: Under-Review
       approver: null
       decision_date: null
       approved_version: null
@@ -50,7 +50,7 @@ document_metadata:
     zh-CN: "docs/zh-CN/00-governance/bilingual-semantic-parity-and-v1.2-adoption-contract.md"
 ---
 - Source: [Normative source specification](../../../00-governance/bilingual-semantic-parity-and-v1.2-adoption-contract.md)
-- Source revision: 6fe496b5b4b157e7861e569b08d43f02fa232e6a
+- Source revision: ac5d805158001499c3329f3ab6f436399c6241b4
 # Bilingual Semantic Parity and `GOV-DOC-001` v1.2 Adoption Contract
 - Contract ID: GOV-BILINGUAL-PARITY-001
 - Version: 1.2.0
