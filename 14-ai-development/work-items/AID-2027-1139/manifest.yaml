@@ -15,7 +15,7 @@ base_branch: release/2026-12-12
 base_commit_sha: f94672bc821368861de3e97bbacef293c9b67efd
 pull_request: 4018
 scope:
-  objective: 'Align 13-engineering-decisions/adr/ADR-TEC-010.md and 13-engineering-decisions/adr/ADR-TEC-010.en.md to the four-tier max_offline_witness_sync_lease_ms hard ceilings (24h / 1h / 0ms / 0ms), split cleanly from PR #3990 (Refs #1872) under Work Item AID-2027-1139.'
+  objective: 'Align 13-engineering-decisions/adr/ADR-TEC-010.md and 13-engineering-decisions/adr/ADR-TEC-010.en.md to the four-tier max_offline_witness_sync_lease_ms ceilings (Tier 1/2 = [TO_VALIDATE] pending Owner I calibration under #3582, Tier 3/4 = 0 ms; aligned with #3970/#3582 I-22 and #3990 Layer 09), split cleanly from PR #3990 (Refs #1872) under Work Item AID-2027-1139.'
   in_scope:
     - 13-engineering-decisions/adr/ADR-TEC-010.en.md
     - 13-engineering-decisions/adr/ADR-TEC-010.md
@@ -35,10 +35,10 @@ evidence:
 documentation:
   - path: 13-engineering-decisions/adr/ADR-TEC-010.en.md
     relationship: normative
-    blob_sha: 6166cea74250f8803d161df0449e625efe707880
+    blob_sha: 5046110be42dc05076d35ba79cdd27c633876ca4
   - path: 13-engineering-decisions/adr/ADR-TEC-010.md
     relationship: normative
-    blob_sha: 1faf10c5288d314d45366c2e35c82a3a9b38ee7b
+    blob_sha: 520f5cd2982f162ceef71bf214bdae2827621fcf
   - path: 14-ai-development/work-items/AID-2027-1139/manifest.yaml
     relationship: evidence
   - path: 14-ai-development/work-items/AID-2027-1139/prompt-v1.md
@@ -47,7 +47,7 @@ documentation:
     relationship: evidence
 implementation:
   status: IMPLEMENTED
-  summary: 'Aligned Layer 13 ADR-TEC-010 bilingual pair to four-tier offline witness sync lease hard ceilings (24h/1h/0ms/0ms), split cleanly from PR #3990 under AID-2027-1139.'
+  summary: 'Aligned Layer 13 ADR-TEC-010 bilingual pair to four-tier offline witness sync lease ceilings (Tier 1/2 = [TO_VALIDATE] pending Owner I calibration under #3582, Tier 3/4 = 0 ms; aligned with #3970/#3582 I-22 and #3990 Layer 09), split cleanly from PR #3990 under AID-2027-1139.'
   files_changed:
     - 13-engineering-decisions/adr/ADR-TEC-010.en.md
     - 13-engineering-decisions/adr/ADR-TEC-010.md

@@ -65,8 +65,8 @@ Captured verbatim in `14-ai-development/work-items/AID-2027-1139/prompt-v1.md` (
 - Base: `release/2026-12-12` @ `base_commit_sha` `f94672bc821368861de3e97bbacef293c9b67efd`.
 - Claim: `AID-2027-1139` claimed via `scripts/ci/claim_work_item.py` (A ref + B ledger projection) for Issue `#1872`.
 - Pinned changed files (2 ADR files):
-- `13-engineering-decisions/adr/ADR-TEC-010.md` (blob `1faf10c5288d314d45366c2e35c82a3a9b38ee7b`)
-- `13-engineering-decisions/adr/ADR-TEC-010.en.md` (blob `6166cea74250f8803d161df0449e625efe707880`)
+- `13-engineering-decisions/adr/ADR-TEC-010.md` (blob `520f5cd2982f162ceef71bf214bdae2827621fcf`)
+- `13-engineering-decisions/adr/ADR-TEC-010.en.md` (blob `5046110be42dc05076d35ba79cdd27c633876ca4`)
 - Work Item bundle: `14-ai-development/work-items/AID-2027-1139/{manifest.yaml,prompt-v1.md,session-evidence.md}` (5 files total; zero `crates/**`, zero `INDEX.md` edits).
 
 ## Verification boundary
