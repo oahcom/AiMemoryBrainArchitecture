@@ -38,16 +38,100 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable
 
+
+try:
+    from .required_context_graphql_client import (
+        DEFAULT_GRAPHQL,
+        DEFAULT_MAX_WAIT_SECONDS,
+        DEFAULT_MAX_WORKERS,
+        MAX_CONCURRENCY,
+        OPEN_PRS_QUERY,
+        PAGE_SIZE,
+        PR_QUERY,
+        RETRYABLE_STATUSES,
+        TIMEOUT_SECONDS,
+        TRANSIENT_EXCEPTIONS,
+        TRANSIENT_STATUSES,
+        GraphQLClient,
+        IncompleteError,
+        _as_float,
+        _graphql_transport,
+        _has_rate_limit_error,
+        _header,
+        _payload_message,
+    )
+    from .required_context_parsing import (
+        CHECK_RUNS_PAGE_LIMIT,
+        FENCE_RE,
+        MARKER,
+        MERGEABLE_STATES,
+        _collect_runs,
+        _contexts_page,
+        _head_age,
+        _head_sha,
+        _merge_witness,
+        _mergeable_state,
+        _object,
+        _page_info,
+        _parse_timestamp,
+        _pull_node,
+        _pull_page,
+        _repository,
+        _result,
+        _split_repo,
+        declared_contexts,
+        print_human,
+    )
+except ImportError:
+    from required_context_graphql_client import (
+        DEFAULT_GRAPHQL,
+        DEFAULT_MAX_WAIT_SECONDS,
+        DEFAULT_MAX_WORKERS,
+        MAX_CONCURRENCY,
+        OPEN_PRS_QUERY,
+        PAGE_SIZE,
+        PR_QUERY,
+        RETRYABLE_STATUSES,
+        TIMEOUT_SECONDS,
+        TRANSIENT_EXCEPTIONS,
+        TRANSIENT_STATUSES,
+        GraphQLClient,
+        IncompleteError,
+        _as_float,
+        _graphql_transport,
+        _has_rate_limit_error,
+        _header,
+        _payload_message,
+    )
+    from required_context_parsing import (
+        CHECK_RUNS_PAGE_LIMIT,
+        FENCE_RE,
+        MARKER,
+        MERGEABLE_STATES,
+        _collect_runs,
+        _contexts_page,
+        _head_age,
+        _head_sha,
+        _merge_witness,
+        _mergeable_state,
+        _object,
+        _page_info,
+        _parse_timestamp,
+        _pull_node,
+        _pull_page,
+        _repository,
+        _result,
+        _split_repo,
+        declared_contexts,
+        print_human,
+    )
+
 DEFAULT_REPO = "oahcom/AiMemoryBrainArchitecture"
-DEFAULT_GRAPHQL = "https://api.github.com/graphql"
-TIMEOUT_SECONDS = 20
 DEFAULT_MIN_AGE_SECONDS = 600
 REQUIRED_CONTEXTS_CONFIG_PATH = Path(
     "scripts/ci/config/main-required-contexts.json"
 )
 DOC_PATH = Path("14-ai-development/PR-GOVERNANCE-001.md")
-MARKER = "<!-- declared-check-contexts"
-FENCE_RE = re.compile(r"^```")
 
 SCHEDULABLE_STATES = {"clean", "unstable", "behind", "blocked"}
 
@@ -61,765 +145,7 @@ EXIT_CODES = {
     "INCOMPLETE": 2,
 }
 
-# Check runs attach to the pull request head SHA in this repository: a measured
-# head carried 28 check runs while its `refs/pull/N/merge` commit carried 0.
-# The merge commit is therefore not an audit target; it is a freshness witness.
-# A merge commit whose second parent is not the current head means the platform
-# could not build the test merge, which is exactly the state in which
-# `pull_request` workflows are suppressed.
-CHECK_RUNS_PAGE_LIMIT = 10
 OPEN_PR_PAGE_LIMIT = 50
-PAGE_SIZE = 100
-MAX_CONCURRENCY = 8
-DEFAULT_MAX_WORKERS = 4
-DEFAULT_MAX_WAIT_SECONDS = 300.0
-
-# GraphQL `mergeable` is binary, so the REST `mergeable_state` values that the
-# verdicts consume are derived from it. `unstable`/`behind`/`blocked` all mean
-# "mergeable but not necessarily green", which is a schedulable state.
-MERGEABLE_STATES = {
-    "MERGEABLE": "clean",
-    "CONFLICTING": "dirty",
-    "UNKNOWN": "unknown",
-}
-
-RETRYABLE_STATUSES = {403, 429, 500, 502, 503, 504}
-TRANSIENT_STATUSES = {500, 502, 503, 504}
-TRANSIENT_EXCEPTIONS = (
-    urllib.error.URLError,
-    http.client.HTTPException,
-    ConnectionError,
-    TimeoutError,
-    OSError,
-)
-
-OPEN_PRS_QUERY = """
-query($owner: String!, $name: String!, $cursor: String) {
-  repository(owner: $owner, name: $name) {
-    pullRequests(states: OPEN, first: 100, after: $cursor) {
-      pageInfo { hasNextPage endCursor }
-      nodes { number }
-    }
-  }
-  rateLimit { remaining resetAt cost }
-}
-"""
-
-# One request per PR page: head identity, mergeability, the merge-ref witness
-# and the first page of check runs all come back bound to the same PR number.
-# `PullRequest.mergeCommit` is null for an open pull request, so the witness is
-# the real `refs/pull/N/merge` object, read through a rev-parse expression.
-PR_QUERY = """
-query($owner: String!, $name: String!, $number: Int!, $mergeRef: String!, $cursor: String) {
-  repository(owner: $owner, name: $name) {
-    pullRequest(number: $number) {
-      number
-      headRefOid
-      mergeable
-      updatedAt
-      headRef { target { ... on Commit { committedDate } } }
-      commits(last: 1) {
-        nodes {
-          commit {
-            oid
-            committedDate
-            statusCheckRollup {
-              contexts(first: 100, after: $cursor) {
-                pageInfo { hasNextPage endCursor }
-                nodes {
-                  __typename
-                  ... on CheckRun {
-                    name
-                    status
-                    conclusion
-                    startedAt
-                    databaseId
-                    checkSuite { app { databaseId } }
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    }
-    mergeRef: object(expression: $mergeRef) {
-      oid
-      ... on Commit {
-        parents(first: 2) { nodes { oid } }
-      }
-    }
-  }
-  rateLimit { remaining resetAt cost }
-}
-"""
-
-
-class IncompleteError(Exception):
-    """Required evidence could not be established."""
-
-
-def declared_contexts(doc_text: str) -> list[str]:
-    """Parse the canonical fenced declaration."""
-    lines = doc_text.splitlines()
-
-    start = next(
-        (
-            i for i, line in enumerate(lines)
-            if line.lstrip().startswith(MARKER)
-        ),
-        None,
-    )
-
-    if start is None:
-        raise IncompleteError(
-            f"declaration marker missing in {DOC_PATH}"
-        )
-
-    opening = next(
-        (
-            i for i in range(start, len(lines))
-            if FENCE_RE.match(lines[i])
-        ),
-        None,
-    )
-
-    if opening is None:
-        raise IncompleteError(
-            f"declaration opening fence missing in {DOC_PATH}"
-        )
-
-    contexts = []
-    closing_found = False
-
-    for line in lines[opening + 1:]:
-        if FENCE_RE.match(line):
-            closing_found = True
-            break
-
-        name = line.strip()
-        if name:
-            contexts.append(name)
-
-    if not closing_found or not contexts:
-        raise IncompleteError(
-            f"declaration fence is incomplete or empty in {DOC_PATH}"
-        )
-
-    if len(contexts) != len(set(contexts)):
-        raise IncompleteError(
-            f"duplicate required contexts in {DOC_PATH}"
-        )
-
-    return contexts
-
-
-def _header(headers: Any, name: str) -> Any:
-    """Case-insensitive header lookup over a mapping of headers."""
-    try:
-        items = dict(headers or {}).items()
-    except (TypeError, ValueError):
-        return None
-
-    wanted = name.lower()
-
-    for key, value in items:
-        if str(key).lower() == wanted:
-            return value
-
-    return None
-
-
-def _as_float(value: Any) -> float | None:
-    try:
-        return float(value)
-    except (TypeError, ValueError):
-        return None
-
-
-def _payload_message(payload: Any) -> str | None:
-    """Extract the human message from an error payload."""
-    if isinstance(payload, dict):
-        message = payload.get("message")
-        if isinstance(message, str) and message:
-            return message
-
-        errors = payload.get("errors")
-        if isinstance(errors, list):
-            parts = [
-                error["message"]
-                for error in errors
-                if isinstance(error, dict)
-                and isinstance(error.get("message"), str)
-            ]
-            if parts:
-                return "; ".join(parts)
-
-    if isinstance(payload, str) and payload:
-        return payload[:200]
-
-    return None
-
-
-def _has_rate_limit_error(errors: Any) -> bool:
-    if not isinstance(errors, list):
-        return False
-
-    for error in errors:
-        if not isinstance(error, dict):
-            continue
-
-        kind = error.get("type")
-        if isinstance(kind, str) and "RATE_LIMITED" in kind.upper():
-            return True
-
-        message = error.get("message")
-        if isinstance(message, str) and "rate limit" in message.lower():
-            return True
-
-    return False
-
-
-def _graphql_transport(
-    query: str,
-    variables: dict[str, Any],
-    token: str,
-) -> tuple[int, dict[str, Any], Any]:
-    """POST one GraphQL request; return (status, headers, decoded payload)."""
-    endpoint = (
-        os.environ.get("GITHUB_GRAPHQL_URL", DEFAULT_GRAPHQL).rstrip("/")
-    )
-
-    request = urllib.request.Request(
-        endpoint,
-        data=json.dumps(
-            {"query": query, "variables": variables}
-        ).encode("utf-8"),
-        method="POST",
-        headers={
-            "Accept": "application/vnd.github+json",
-            "Authorization": f"Bearer {token}",
-            "Content-Type": "application/json",
-            "User-Agent": "required-context-execution-audit",
-        },
-    )
-
-    try:
-        with urllib.request.urlopen(
-            request, timeout=TIMEOUT_SECONDS
-        ) as response:
-            status = getattr(response, "status", 200)
-            headers = dict(response.headers or {})
-            raw = response.read()
-    except urllib.error.HTTPError as exc:
-        headers = dict(exc.headers or {})
-        raw = exc.read()
-        try:
-            payload = json.loads(raw.decode("utf-8") or "null")
-        except ValueError:
-            payload = None
-        return exc.code, headers, payload
-
-    try:
-        payload = json.loads(raw.decode("utf-8") or "null")
-    except ValueError as exc:
-        raise IncompleteError(
-            f"GitHub GraphQL returned invalid JSON: {exc}"
-        ) from exc
-
-    return status, headers, payload
-
-
-class GraphQLClient:
-    """GraphQL client with bounded retries on rate limits and 5xx.
-
-    - `Retry-After` is honoured verbatim.
-    - A primary-bucket exhaustion is honoured through `x-ratelimit-reset`.
-    - A secondary throttle falls back to bounded exponential backoff.
-    - A wait larger than `max_wait` fails closed instead of sleeping forever.
-    """
-
-    def __init__(
-        self,
-        token: str,
-        transport: Callable[..., Any] | None = None,
-        sleep: Callable[[float], None] | None = None,
-        clock: Callable[[], float] | None = None,
-        max_attempts: int = 3,
-        retry_delay: float = 2.0,
-        max_wait: float = DEFAULT_MAX_WAIT_SECONDS,
-    ) -> None:
-        self.token = token
-        self.transport = transport or _graphql_transport
-        self.sleep = sleep or time.sleep
-        self.clock = clock or time.time
-        self.max_attempts = max(1, int(max_attempts))
-        self.retry_delay = max(0.0, float(retry_delay))
-        self.max_wait = max(0.0, float(max_wait))
-        self._lock = threading.Lock()
-        self.requests = 0
-        self.last_rate_limit: dict[str, Any] | None = None
-
-    def __call__(
-        self,
-        query: str,
-        variables: dict[str, Any] | None = None,
-    ) -> dict[str, Any]:
-        return self.execute(query, variables)
-
-    def execute(
-        self,
-        query: str,
-        variables: dict[str, Any] | None = None,
-    ) -> dict[str, Any]:
-        payload: Any = None
-        status = 0
-
-        for attempt in range(self.max_attempts):
-            with self._lock:
-                self.requests += 1
-
-            try:
-                status, headers, payload = self.transport(
-                    query, variables or {}, self.token
-                )
-            except TRANSIENT_EXCEPTIONS as exc:
-                delay = self._retry_delay(
-                    attempt,
-                    retry_after=None,
-                    reset_at=None,
-                )
-                if attempt + 1 >= self.max_attempts:
-                    raise IncompleteError(
-                        "GitHub GraphQL transport failed after "
-                        f"{self.max_attempts} attempt(s): "
-                        f"{type(exc).__name__}: {exc}"
-                    ) from exc
-                if delay is None:
-                    raise IncompleteError(
-                        "GitHub GraphQL transport retry wait exceeds "
-                        f"the bounded maximum of {self.max_wait:.0f}s: "
-                        f"{type(exc).__name__}: {exc}"
-                    ) from exc
-                self.sleep(delay)
-                continue
-
-            message = _payload_message(payload)
-            errors = (
-                payload.get("errors")
-                if isinstance(payload, dict)
-                else None
-            )
-            remaining = _header(headers, "x-ratelimit-remaining")
-
-            rate_limited = _has_rate_limit_error(errors) or (
-                status in (403, 429) and (
-                    (message is not None and "rate limit" in message.lower())
-                    or remaining in ("0", 0)
-                )
-            )
-            transient = status in TRANSIENT_STATUSES
-
-            if not rate_limited and not transient:
-                if status != 200:
-                    raise IncompleteError(
-                        f"GitHub GraphQL HTTP {status}: "
-                        f"{message or 'no message'}"
-                    )
-
-                if not isinstance(payload, dict):
-                    raise IncompleteError(
-                        "GitHub GraphQL payload is not a JSON object"
-                    )
-
-                if errors:
-                    raise IncompleteError(
-                        "GitHub GraphQL errors: "
-                        f"{message or 'unspecified'}"
-                    )
-
-                data = payload.get("data")
-
-                if not isinstance(data, dict):
-                    raise IncompleteError(
-                        "GitHub GraphQL response has no data object"
-                    )
-
-                rate_limit = data.get("rateLimit")
-                with self._lock:
-                    self.last_rate_limit = (
-                        rate_limit if isinstance(rate_limit, dict) else None
-                    )
-
-                return data
-
-            delay = self._retry_delay(
-                attempt,
-                retry_after=_as_float(
-                    _header(headers, "retry-after")
-                ),
-                reset_at=_as_float(
-                    _header(headers, "x-ratelimit-reset")
-                ),
-            )
-
-            if attempt + 1 >= self.max_attempts:
-                raise IncompleteError(
-                    "GitHub GraphQL gave up after "
-                    f"{self.max_attempts} attempt(s): HTTP {status}: "
-                    f"{message or 'rate limited'}"
-                )
-
-            if delay is None:
-                raise IncompleteError(
-                    "GitHub GraphQL retry wait exceeds the bounded "
-                    f"maximum of {self.max_wait:.0f}s: HTTP {status}: "
-                    f"{message or 'rate limited'}"
-                )
-
-            self.sleep(delay)
-
-        raise IncompleteError(
-            "GitHub GraphQL gave up: "
-            f"HTTP {status}: {_payload_message(payload) or 'no response'}"
-        )
-
-    def _retry_delay(
-        self,
-        attempt: int,
-        retry_after: float | None,
-        reset_at: float | None,
-    ) -> float | None:
-        if retry_after is not None:
-            delay = retry_after
-        elif reset_at is not None:
-            delay = max(0.0, reset_at - self.clock())
-        else:
-            delay = self.retry_delay * (2 ** attempt)
-
-        if delay > self.max_wait:
-            return None
-
-        return delay
-
-
-def _parse_timestamp(value: Any) -> datetime | None:
-    """Parse an ISO-8601 timestamp into an aware UTC datetime."""
-    if not isinstance(value, str) or not value:
-        return None
-
-    try:
-        parsed = datetime.fromisoformat(
-            value.replace("Z", "+00:00")
-        )
-        if parsed.tzinfo is None:
-            parsed = parsed.replace(tzinfo=timezone.utc)
-        return parsed.astimezone(timezone.utc)
-    except (ValueError, TypeError):
-        return None
-
-
-def _object(value: Any, label: str) -> dict[str, Any]:
-    if not isinstance(value, dict):
-        raise IncompleteError(f"{label} is not a JSON object")
-    return value
-
-
-def _page_info(container: dict[str, Any], label: str) -> tuple[bool, str | None]:
-    """Validate `pageInfo`; a missing cursor for a further page is fatal."""
-    info = _object(container.get("pageInfo"), f"{label}.pageInfo")
-    has_next = info.get("hasNextPage")
-
-    if not isinstance(has_next, bool):
-        raise IncompleteError(
-            f"{label}.pageInfo.hasNextPage is missing or not a boolean"
-        )
-
-    cursor = info.get("endCursor")
-
-    if cursor is not None and not isinstance(cursor, str):
-        raise IncompleteError(f"{label}.pageInfo.endCursor is not a string")
-
-    if has_next and not cursor:
-        raise IncompleteError(
-            f"{label} reports another page but returned no usable endCursor"
-        )
-
-    return has_next, cursor
-
-
-def _split_repo(repo: str) -> tuple[str, str]:
-    parts = repo.split("/")
-
-    if len(parts) != 2 or not all(parts):
-        raise IncompleteError(f"invalid repository name {repo!r}")
-
-    return parts[0], parts[1]
-
-
-def _pull_page(
-    graphql: Callable[[str, dict[str, Any]], dict[str, Any]],
-    repo: str,
-    number: int,
-    cursor: str | None,
-) -> dict[str, Any]:
-    owner, name = _split_repo(repo)
-    return graphql(
-        PR_QUERY,
-        {
-            "owner": owner,
-            "name": name,
-            "number": number,
-            "mergeRef": f"refs/pull/{number}/merge",
-            "cursor": cursor,
-        },
-    )
-
-
-def _repository(page: dict[str, Any]) -> dict[str, Any]:
-    return _object(page.get("repository"), "GraphQL data.repository")
-
-
-def _pull_node(repository: dict[str, Any], number: int) -> dict[str, Any]:
-    pull = repository.get("pullRequest")
-
-    if pull is None:
-        raise IncompleteError(
-            f"pull request #{number} is unreadable or not open"
-        )
-
-    node = _object(pull, f"pull request #{number} payload")
-
-    if node.get("number") != number:
-        raise IncompleteError(
-            f"pull request payload is bound to #{node.get('number')!r}, "
-            f"expected #{number}"
-        )
-
-    return node
-
-
-def _head_sha(node: dict[str, Any]) -> str:
-    head_sha = node.get("headRefOid")
-
-    if not isinstance(head_sha, str) or not head_sha:
-        raise IncompleteError(
-            "pull request response has no headRefOid"
-        )
-
-    return head_sha
-
-
-def _mergeable_state(node: dict[str, Any]) -> str:
-    mergeable = node.get("mergeable")
-
-    if not isinstance(mergeable, str) or mergeable not in MERGEABLE_STATES:
-        raise IncompleteError(
-            "pull request response has no valid mergeable state: "
-            f"{mergeable!r}"
-        )
-
-    return MERGEABLE_STATES[mergeable]
-
-
-def _merge_witness(
-    merge_ref: Any,
-    head_sha: str,
-) -> tuple[str | None, str | None, bool | None, str | None]:
-    """Report whether `refs/pull/N/merge` witnesses `head_sha`.
-
-    Returns (merge_sha, merge_ref_head_sha, fresh, error). `fresh` is None when
-    the merge ref could not be read at all.
-    """
-    if not isinstance(merge_ref, dict):
-        return None, None, None, "merge ref unavailable: no merge commit"
-
-    merge_sha = merge_ref.get("oid")
-
-    if not isinstance(merge_sha, str) or not merge_sha:
-        return None, None, None, "merge ref response has no object.sha"
-
-    parents = merge_ref.get("parents")
-    nodes = parents.get("nodes") if isinstance(parents, dict) else None
-
-    if not isinstance(nodes, list) or len(nodes) < 2:
-        return merge_sha, None, False, "merge commit has fewer than two parents"
-
-    second = nodes[1].get("oid") if isinstance(nodes[1], dict) else None
-
-    if not isinstance(second, str) or not second:
-        return merge_sha, None, None, "merge commit has no readable second parent"
-
-    return merge_sha, second, second == head_sha, None
-
-
-def _contexts_page(
-    node: dict[str, Any],
-    head_sha: str,
-) -> dict[str, Any]:
-    """Return the check-run contexts page bound to the audited head."""
-    commits = _object(node.get("commits"), "pull request commits")
-    nodes = commits.get("nodes")
-
-    if not isinstance(nodes, list) or not nodes:
-        raise IncompleteError("pull request has no readable head commit")
-
-    commit = _object(
-        nodes[-1].get("commit") if isinstance(nodes[-1], dict) else None,
-        "pull request head commit",
-    )
-    oid = commit.get("oid")
-
-    if oid != head_sha:
-        raise IncompleteError(
-            f"check-run evidence is bound to {oid!r}, "
-            f"expected head {head_sha!r}"
-        )
-
-    rollup = commit.get("statusCheckRollup")
-
-    if rollup is None:
-        return {
-            "nodes": [],
-            "pageInfo": {"hasNextPage": False, "endCursor": None},
-        }
-
-    rollup = _object(rollup, "statusCheckRollup")
-    contexts = rollup.get("contexts")
-
-    if contexts is None:
-        return {
-            "nodes": [],
-            "pageInfo": {"hasNextPage": False, "endCursor": None},
-        }
-
-    return _object(contexts, "statusCheckRollup.contexts")
-
-
-def _collect_runs(
-    graphql: Callable[[str, dict[str, Any]], dict[str, Any]],
-    repo: str,
-    number: int,
-    page: dict[str, Any],
-    head_sha: str,
-) -> list[Any]:
-    """Collect every check-run context, following GraphQL cursors."""
-    runs: list[Any] = []
-    container = _contexts_page(page, head_sha)
-    followed = 0
-
-    while True:
-        nodes = container.get("nodes")
-
-        if not isinstance(nodes, list):
-            raise IncompleteError(
-                "statusCheckRollup.contexts.nodes is not a list"
-            )
-
-        runs.extend(nodes)
-
-        has_next, cursor = _page_info(
-            container, "statusCheckRollup.contexts"
-        )
-
-        if not has_next:
-            return runs
-
-        followed += 1
-
-        if followed > CHECK_RUNS_PAGE_LIMIT:
-            raise IncompleteError(
-                "check-run pagination exceeded "
-                f"{CHECK_RUNS_PAGE_LIMIT} pages"
-            )
-
-        page = _pull_page(graphql, repo, number, cursor)
-        node = _pull_node(_repository(page), number)
-        container = _contexts_page(node, head_sha)
-
-
-def _head_age(
-    node: dict[str, Any],
-    now: datetime,
-) -> tuple[float | None, str | None]:
-    """Head age from the head commit date, falling back to updatedAt."""
-    timestamp = None
-    source = None
-
-    commits = node.get("commits")
-    nodes = commits.get("nodes") if isinstance(commits, dict) else None
-
-    if isinstance(nodes, list) and nodes and isinstance(nodes[-1], dict):
-        commit = nodes[-1].get("commit")
-        if isinstance(commit, dict):
-            timestamp = _parse_timestamp(commit.get("committedDate"))
-            if timestamp is not None:
-                source = "commit.committedDate"
-
-    if timestamp is None:
-        head_ref = node.get("headRef")
-        target = head_ref.get("target") if isinstance(head_ref, dict) else None
-        if isinstance(target, dict):
-            timestamp = _parse_timestamp(target.get("committedDate"))
-            if timestamp is not None:
-                source = "headRef.target.committedDate"
-
-    if timestamp is None:
-        timestamp = _parse_timestamp(node.get("updatedAt"))
-        source = "pull.updatedAt"
-
-    if timestamp is None:
-        return None, None
-
-    if now.tzinfo is None:
-        now = now.replace(tzinfo=timezone.utc)
-
-    age = max(
-        0.0,
-        (now.astimezone(timezone.utc) - timestamp).total_seconds(),
-    )
-
-    return age, source
-
-
-def _result(
-    verdict: str,
-    head_sha: str | None = None,
-    mergeable_state: str | None = None,
-    missing: list[str] | None = None,
-    failed: list[str] | None = None,
-    pending: list[str] | None = None,
-    stale: list[str] | None = None,
-    retries_used: int = 0,
-    checks: list[dict[str, Any]] | None = None,
-    error: str | None = None,
-    head_age_seconds: float | None = None,
-    head_age_source: str | None = None,
-    reason: str | None = None,
-    merge_sha: str | None = None,
-    merge_ref_head_sha: str | None = None,
-    merge_ref_fresh: bool | None = None,
-    merge_ref_error: str | None = None,
-) -> dict[str, Any]:
-    return {
-        "verdict": verdict,
-        "head_sha": head_sha,
-        "mergeable_state": mergeable_state,
-        "merge_sha": merge_sha,
-        "merge_ref_head_sha": merge_ref_head_sha,
-        "merge_ref_fresh": merge_ref_fresh,
-        "merge_ref_error": merge_ref_error,
-        "missing": missing or [],
-        "failed": failed or [],
-        "pending": pending or [],
-        "stale": stale or [],
-        "retries_used": retries_used,
-        "checks": checks or [],
-        "head_age_seconds": head_age_seconds,
-        "head_age_source": head_age_source,
-        "reason": reason,
-        "error": error,
-    }
 
 
 def evaluate(
@@ -951,7 +277,9 @@ def evaluate(
                 retries_used=retries_used,
             ))
 
-        runs = _collect_runs(graphql, repo, pr, node, head_sha)
+        runs = _collect_runs(
+            graphql, repo, pr, node, head_sha, page_limit=CHECK_RUNS_PAGE_LIMIT
+        )
 
         latest_by_name: dict[str, dict[str, Any]] = {}
 
@@ -1199,53 +527,6 @@ def evaluate_pr(
     )
     result["stale"] = [check["name"] for check in result["checks"]]
     return result
-
-
-def print_human(result: dict[str, Any]) -> None:
-    print(f"Verdict: {result['verdict']}")
-    print(f"Head SHA: {result['head_sha'] or 'UNAVAILABLE'}")
-    print(
-        "Mergeable state: "
-        f"{result['mergeable_state'] or 'UNAVAILABLE'}"
-    )
-
-    if result.get("merge_ref_fresh") is not None or result.get("merge_sha"):
-        print(f"Merge SHA: {result.get('merge_sha') or 'UNAVAILABLE'}")
-        print(
-            "Merge ref head SHA: "
-            f"{result.get('merge_ref_head_sha') or 'UNAVAILABLE'}"
-        )
-        print(f"Merge ref fresh: {result.get('merge_ref_fresh')}")
-
-    print(f"Retries used: {result['retries_used']}")
-
-    if result["head_age_seconds"] is not None:
-        print(
-            f"Head age: {result['head_age_seconds']:.1f}s "
-            f"(source={result['head_age_source']})"
-        )
-
-    if result["reason"]:
-        print(f"Reason: {result['reason']}")
-
-    print()
-
-    for check in result["checks"]:
-        print(
-            f"{check['name']} | "
-            f"status={check['status'] or 'ABSENT'} | "
-            f"conclusion={check['conclusion'] or 'NONE'} | "
-            f"started_at={check['started_at'] or 'NONE'} | "
-            f"run_id={check['run_id'] if check['run_id'] is not None else 'NONE'}"
-        )
-
-    for category in ("missing", "pending", "failed", "stale"):
-        values = result[category]
-        if values:
-            print(f"{category.upper()}: {', '.join(values)}")
-
-    if result["error"]:
-        print(f"Error: {result['error']}", file=sys.stderr)
 
 
 def open_pull_requests(
