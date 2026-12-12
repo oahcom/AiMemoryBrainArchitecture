@@ -540,5 +540,49 @@ class CrossSystemClaimLivenessParityTests(unittest.TestCase):
                 self.assertEqual(auth_b, expected_pr)
 
 
+    def test_system_a_validate_record_rejects_released_claim_without_pr_bound(self):
+        """P1-1: System A validate_record must reject bound==-1 for any PR until re-bound."""
+        from scripts.ci import check_work_item_claims as claims_mod
+
+        record = {
+            "work_item_id": self.WORK_ITEM_ID,
+            "status": "CLAIMED",
+            "claim": {
+                "principal": "oahcom",
+                "actor": "oahcom",
+                "issue_number": 1765,
+                "pull_request_number": 42,
+                "source_branch": "work/aid-465",
+                "claimed_at": "2026-12-12T00:00:00Z",
+                "updated_at": "2026-12-12T00:00:00Z",
+                "expires_at": "2026-12-26T00:00:00Z",
+            },
+            "target": {
+                "manifest_path": f"07-governance/work-items/{self.WORK_ITEM_ID}/manifest.yaml",
+            },
+            "provenance": {"claim_commit": "SELF"},
+        }
+        for candidate_pr in (42, 99):
+            probs = claims_mod.validate_record(
+                record,
+                work_item_id=self.WORK_ITEM_ID,
+                ref_sha=self.CLAIM_REF_SHA,
+                pull_request=candidate_pr,
+                effective_pull_request=-1,
+            )
+            self.assertTrue(
+                any("CLAIM_RELEASED" in p for p in probs),
+                f"expected CLAIM_RELEASED rejection for PR #{candidate_pr}, got {probs}",
+            )
+        # Post-merge push (pull_request=None) remains structural.
+        push_probs = claims_mod.validate_record(
+            record,
+            work_item_id=self.WORK_ITEM_ID,
+            ref_sha=self.CLAIM_REF_SHA,
+            pull_request=None,
+            effective_pull_request=-1,
+        )
+        self.assertFalse(any("CLAIM_RELEASED" in p for p in push_probs), push_probs)
+
 if __name__ == "__main__":
     unittest.main()
