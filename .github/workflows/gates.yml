@@ -451,7 +451,7 @@ jobs:
           echo "GITHUB_BASE_SHA=$BASE_SHA" >> "$GITHUB_ENV"
           echo "Resolved comparison base: $BASE_SHA"
       - name: Run prompt-to-commit trace regression tests
-        run: python -m unittest scripts.ci.test_check_prompt_commit_trace scripts.ci.test_run_captured -v
+        run: python -m unittest scripts.ci.test_check_prompt_commit_trace scripts.ci.test_check_prompt_commit_trace_base_resolution scripts.ci.test_run_captured -v
       - name: Generate auditable main and PR snapshots
         shell: bash
         env:
