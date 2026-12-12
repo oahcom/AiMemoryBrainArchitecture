@@ -1,3 +1,21 @@
+---
+document_metadata:
+  domain: protocol
+  role: reference
+  steward: "NOT_ASSERTED — no Owner act or delegated authorization"
+  lifecycle:
+    approval:
+      decision_status: Under-Review
+    evidence_verification:
+      verification_status: Unverified
+    usage_status: Active
+    modification_status: Modified
+  authority:
+    canonical_status: Non-Canonical
+    normative_status: Informative
+    canonical_conflict_status: None
+---
+
 # BMCP Protocol Umbrella `#1873` (`U-08-BMCP`) Convergence & Ratification Exit Ledger
 
 - **Related Umbrella**: `#1873` (`[protocol-baseline][P0] Umbrella: BMCP Protocol Canonical Baseline & Conformance`)
