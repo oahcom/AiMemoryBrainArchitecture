@@ -157,6 +157,10 @@ class CompleteManifestDeclarationTests(unittest.TestCase):
             ("reviewer-session-1", "PENDING: all pairs"),
             ("reviewer-session-1", "<路径列表>"),
             ("待审", "all pairs"),
+            ("待评审", "all pairs"),
+            ("未评审", "all pairs"),
+            ("待复核", "all pairs"),
+            ("未经评审", "all pairs"),
         )
         for reviewer, pairs in cases:
             with self.subTest(reviewer=reviewer, pairs=pairs):
