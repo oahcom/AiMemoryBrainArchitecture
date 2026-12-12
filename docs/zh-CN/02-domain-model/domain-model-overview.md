@@ -45,7 +45,7 @@ document_metadata:
 - 文档 ID：DOMAIN-MODEL-001
 - 版本：2.0
 - 源规范：[规范性原文](../../../02-domain-model/domain-model-overview.md)
-- 源版本： 766841747c871a69c3794a9cb828b2f504ac1d14
+- 源版本： 27f4a41d240f48e36a2d4b73983603a13d7fdb4f
 - 状态：DECIDED（Phase 1 实现契约）
 - Owner：Memory Domain Model（MB-01）
 - 范围：逻辑领域语义；不定义存储 DDL、Wire 编码、部署拓扑、索引、提取算法或 LLM 行为
@@ -202,7 +202,7 @@ Entity 是具有身份的指代对象。
 
 单次文本 mention、字符串或 embedding 本身不是 Entity。
 
-**DECIDED（Owner 裁决，Issue `#1167` — Entity 身份状态转换与历史引用解析）：**
+**PROPOSED / PENDING OWNER ACCEPTANCE（Issue `#1167` — Entity 身份状态转换与历史引用解析；Owner 批准状态：`NOT_RECORDED`）：**
 - **不可变 `EntityIdentityRevision`、`EntityProfileRevision` 推进与证据绑定：** 统一对齐 `#1108`/`#1112`/`#1115`/`#1116`，每个 `Entity` 均以不可变 `EntityIdentityRevision` 记录（定义见 `02-domain-model/core-entities.md` §6）承载带版本的身份断言；`Entity.current_version_id` 指向当前活跃身份修订，`Entity.current_profile_revision_id` 指向当前活跃不可变 `EntityProfileRevision`（`Entity.canonical_label`、`aliases`、`external_identifiers` 为其只读投影）。仅档案变更 MUST 追加新不可变 `EntityProfileRevision` 并推进 `Entity.current_profile_revision_id`，严禁覆写既有修订（具体并发/提交协议归属 Owner D，待 `B-P2-XO-03: PENDING CROSS-OWNER DECISION` 裁决）；每条 `EntityIdentityRevision` 归属其 `identity_status`、非空 `identity_evidence_refs`、`transition_reason`、`actor_ref`、`scope_refs`、`recorded_at` 及固定绑定的 `profile_revision_ref`，确保历史身份状态/证据与历史档案快照均可确定性恢复（`#1116`）。
 - **规范枚举与允许/禁止的状态转换（fail-closed）：** 五个规范 `identity_status` 枚举值为小写 `provisional`、`resolved`、`merged`、`split`、`retired`（首字母大写仅作正文展示名称）。唯一允许的状态转换仅为：
   - `provisional → resolved`
@@ -217,7 +217,7 @@ Entity 是具有身份的指代对象。
   - `split`：仅能通过显式 `predecessor → successor` 血缘边解析（严禁隐式选择默认后继）。
   - `retired`：不在常规查询中对外提供服务，但仍须保留按历史引用可解析的能力以支撑审计与来源追溯。
 - **强制转换前置条件：** 每次允许的状态转换 MUST 在新写入的不可变 `EntityIdentityRevision` 上记录非空 `identity_evidence_refs`、显式转换原因（`reason`）、已授权操作主体（`actor`），并通过 `Scope`/Permission 鉴权校验。
-- **仅重定向、严禁改写历史（`entity_merge_redirects_without_rewriting_history`）与完整 `SplitAllocationRecord` 覆盖：** 在 `resolved → merged` 时，指向被合并旧 `entity_id` 的引用通过不可变重定向边解析到存活 `Entity`；已提交 `Memory Version`、`Claim`、`Relation` 与来源记录中的历史引用 MUST NEVER 被改写。在 `resolved → split` 时，除显式 `predecessor → successor` 血缘边（`len(child_entity_refs) >= 2`）外，还 MUST 通过不可变 `SplitAllocationRecord` `(allocation_id, historical_ref, allocation_disposition: ALLOCATED | DUPLICATED_EXPLICIT | UNALLOCATED_AMBIGUOUS, target_successor_entity_ids?, quarantine_ticket_ref?, supersedes_allocation_id?, evidence_refs, recorded_at)` 显式覆盖源 `Entity` 的每条活跃下游引用而不原地改写已提交记录（遗漏时触发 `ERR_ENTITY_SPLIT_COVERAGE_INCOMPLETE`，且 MUST NOT 使用 `HEURISTIC_SIMILARITY` 分配）：`ALLOCATED` 携带唯一后继 ID，`DUPLICATED_EXPLICIT` 携带显式一对多后继 ID（`len >= 2`），`UNALLOCATED_AMBIGUOUS` MUST 绑定非空治理队列工单引用 `quarantine_ticket_ref` 并在确定性读取/上下文装配路径中保持隔离排除。对 `UNALLOCATED_AMBIGUOUS` 记录的治理消歧 MUST 追加引用 `supersedes_allocation_id` 的新不可变记录而非原地覆写；除非恰好存在唯一一条未被取代的权威分配记录，否则历史引用解析 MUST fail-closed（处置仍为 `UNALLOCATED_AMBIGUOUS` 时保持 fail-closed/隔离，与尚待独立 Owner 批准的 `02-domain-model/claim-identity-classification-and-entity-merge-split-lineage-contract.md` 对齐）。
+- **仅重定向、严禁改写历史（`entity_merge_redirects_without_rewriting_history`）与非规范性延迟拆分分配边界：** 在 `resolved → merged` 时，指向被合并旧 `entity_id` 的引用通过不可变重定向边解析到存活 `Entity`；已提交 `Memory Version`、`Claim`、`Relation` 与来源记录中的历史引用 MUST NEVER 被改写。在 `resolved → split` 时，须记录显式 `predecessor → successor` 血缘边（`len(child_entity_refs) >= 2`）而不改写已提交历史记录。**非规范性延迟边界（`#1108` / 待 Owner 批准；`#1167` 不裁决 Merge/Split 分配策略）：** 候选按引用 `SplitAllocationRecord` 处置机制（`ALLOCATED | DUPLICATED_EXPLICIT | UNALLOCATED_AMBIGUOUS`、`ERR_ENTITY_SPLIT_COVERAGE_INCOMPLETE`、`quarantine_ticket_ref`、`supersedes_allocation_id` 及禁止启发式分配）归属 `#1167` 权限之外的 `02-domain-model/claim-identity-classification-and-entity-merge-split-lineage-contract.md` 与 `#1108` 跟踪，在获得独立 Owner 批准前保持非规范性。
 - **领域侧并发/幂等不变量与 Owner D 持久化边界（`B-P2-XO-03: PENDING CROSS-OWNER DECISION`）：** 在领域语义层，并发 Entity 身份转换与仅档案更新 MUST NOT 静默互相覆盖、MUST NOT 绑定陈旧 `profile_revision_ref` 提交、MUST NOT 暴露部分规范状态，且 MUST 对身份转换与仅档案更新统一维持确定性原子幂等提交与重放语义（`canonical_request_digest` MUST 覆盖 `expected_profile_revision_id` 与 `target_profile_revision_ref_or_digest`：同摘要重复请求返回已提交修订结果，冲突摘要 fail-closed 拒绝且不修改状态）；下游 Canonical Reference Migration MUST NEVER 改写已提交历史记录或回滚已提交的 `EntityIdentityRevision`。依据 `B-P2-XO-03`（`PENDING CROSS-OWNER DECISION`，见 `02-domain-model/domain-extension-boundary.md` 与 `02-domain-model/phase-2-domain-extension.md`），Owner B 仅冻结上述领域侧不变量，规范提交、并发控制与 Outbox/迁移持久化机制由 Owner D 确认并归属其治理。因此，针对 `(expected_version_id, expected_profile_revision_id)` 的双指针联合 CAS（或单调 `Entity.aggregate_version`）、单事务原子写集打包（含持久化幂等记录与拟议 `EntityMigrationOutboxEvent` 交接）以及按 `(event_id, revision_id)` 去重的至少一次异步 Outbox 消费，均严格作为**提交给 Owner D 的 B 侧候选输入**记录，待 `B-P2-XO-03` 跨 Owner 裁决确认。
 - **禁止原地恢复（No reinstatement）：** `retired` 身份 MUST NEVER 原地复活（硬性拒绝 `retired → resolved` 或 `retired → provisional`）。已退役指代对象若需回归，MUST 创建携带指向原退役前驱显式血缘的新 `Entity` 身份。
 

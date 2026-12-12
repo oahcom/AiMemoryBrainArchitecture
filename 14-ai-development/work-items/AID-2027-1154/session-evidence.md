@@ -67,7 +67,7 @@ The exact task prompt is archived verbatim in `14-ai-development/work-items/AID-
 
 ## AI-visible output
 
-- Recorded the `#1167` Owner Decision across 3 canonical domain-model specifications and 6 EN/ZH-CN mirrors based on `origin/release/2026-12-12` (`c72d25639571977d978ce85e9683b10e2ee5b4bd`):
+- Recorded the `#1167` Owner Decision across 3 canonical domain-model specifications and 6 EN/ZH-CN mirrors based on `origin/release/2026-12-12` (`a3dffbc7792b001b4d7f2f97be9fbf50d4b1666e`):
   - `02-domain-model/domain-model-overview.md`, `docs/en/02-domain-model/domain-model-overview.md`, `docs/zh-CN/02-domain-model/domain-model-overview.md`
   - `02-domain-model/core-entities.md`, `docs/en/02-domain-model/core-entities.md`, `docs/zh-CN/02-domain-model/core-entities.md`
   - `02-domain-model/lifecycle-model.md`, `docs/en/02-domain-model/lifecycle-model.md`, `docs/zh-CN/02-domain-model/lifecycle-model.md`

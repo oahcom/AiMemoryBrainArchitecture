@@ -12,7 +12,7 @@ attribution: 'Wave 3 Slot 2 convergence for Issue #1167 targeting release/2026-1
 date: '2026-12-12'
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-12
-base_commit_sha: c72d25639571977d978ce85e9683b10e2ee5b4bd
+base_commit_sha: a3dffbc7792b001b4d7f2f97be9fbf50d4b1666e
 scope:
   objective: 'Record Owner Decision defining Entity identity status transitions, serving semantics, redirect-without-rewrite merge/split resolution, and no-reinstatement rules across 02-domain-model and EN/ZH-CN mirrors (#1167).'
   in_scope:
@@ -82,9 +82,9 @@ implementation:
     - 14-ai-development/work-items/AID-2026-345/carrier-data.yaml
   tests:
     - python3 scripts/ci/check_work_item_manifest_schema.py --tree HEAD --baseline 14-ai-development/reports/work-item-manifest-ac4-baseline.json
-    - python3 scripts/ci/check_session_identity.py --preflight --base-ref c72d25639571977d978ce85e9683b10e2ee5b4bd
+    - python3 scripts/ci/check_session_identity.py --preflight --base-ref a3dffbc7792b001b4d7f2f97be9fbf50d4b1666e
     - python3 scripts/ci/check_work_item_placeholders.py
-    - python3 scripts/ci/check_repository_hygiene.py --base c72d25639571977d978ce85e9683b10e2ee5b4bd --head HEAD
+    - python3 scripts/ci/check_repository_hygiene.py --base a3dffbc7792b001b4d7f2f97be9fbf50d4b1666e --head HEAD
     - python3 scripts/check_bilingual_docs.py
     - python3 scripts/check_source_revision_pointers.py
 session_evidence:
