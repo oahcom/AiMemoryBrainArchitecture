@@ -9,6 +9,7 @@ import contextlib
 import importlib.util
 import io
 import json
+import copy
 import os
 import subprocess
 import sys
@@ -536,6 +537,7 @@ class ClaimWriterTests(unittest.TestCase):
         result = self.write_claim(clone, result="CLAIMED", exit_code=0, commit=commit)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn("A authority; B projection updated", result.stdout)
+        self.assertIn("OUTCOME: SUCCESS", result.stdout)
         git(clone, "fetch", "-q", "origin", f"refs/heads/{REF}")
         rows = self.ledger_rows()
         self.assertEqual(len(rows), 1)
@@ -560,6 +562,14 @@ class ClaimWriterTests(unittest.TestCase):
         result = self.write_claim(clone, result="ERROR", exit_code=2)
         self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
         self.assertIn("CLAIM INCOMPLETE", result.stdout)
+        self.assertIn("OUTCOME: PENDING", result.stdout)
+
+    def test_a_unknown_result_emits_outcome_pending(self):
+        clone = self.setup_remote()
+        result = self.write_claim(clone, result="UNEXPECTED_STATE", exit_code=0)
+        self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+        self.assertIn("CLAIM INCOMPLETE", result.stdout)
+        self.assertIn("OUTCOME: PENDING", result.stdout)
 
     def test_projection_failure_keeps_the_a_claim(self):
         clone = self.setup_remote()
@@ -568,6 +578,7 @@ class ClaimWriterTests(unittest.TestCase):
         self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
         self.assertIn("A CLAIMED", result.stdout)
         self.assertIn("ERROR: B_PROJECTION_PENDING", result.stdout)
+        self.assertIn("OUTCOME: PENDING", result.stdout)
 
     def test_projection_is_idempotent(self):
         clone = self.setup_remote()
@@ -584,8 +595,11 @@ class ClaimWriterTests(unittest.TestCase):
         publish_ledger(clone, ledger([projection(AID, "0" * 40)]))
         git(clone, "push", "-q", "origin", f"refs/heads/{REF}")
         result = self.write_claim(clone, result="CLAIMED", exit_code=0)
-        self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
-        self.assertIn("B PROJECTION INCOMPLETE", result.stdout)
+        self.assertEqual(result.returncode, 3, result.stdout + result.stderr)
+        self.assertIn("B PROJECTION CONFLICT", result.stdout)
+        self.assertIn("ERROR: B_PROJECTION_CONFLICT", result.stdout)
+        self.assertIn("OUTCOME: CONFLICT", result.stdout)
+        self.assertNotIn("B_PROJECTION_PENDING", result.stdout)
         git(clone, "fetch", "-q", "origin", f"refs/heads/{REF}")
         rows = self.ledger_rows()
         self.assertEqual(len(rows), 1)
@@ -641,6 +655,334 @@ class ClaimWriterTests(unittest.TestCase):
         )
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn("--issue 1801", marker.read_text(encoding="utf-8"))
+
+
+class RepairProjectionTests(unittest.TestCase):
+    """Regression tests for --repair-projection against a real bare git remote."""
+
+    def setup_remote(self, *, ledger_rows: list[dict] | None = None, pr: int | None = 42):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        root = Path(temp.name)
+        remote = root / "remote.git"
+        subprocess.run(["git", "init", "-q", "--bare", str(remote)], check=True)
+
+        seed = init_repo(root)
+        seed.rename(root / "seed")
+        seed = root / "seed"
+        git(seed, "remote", "add", "origin", str(remote))
+        git(seed, "push", "-q", "origin", "main")
+
+        a_sha = publish_a_claim(seed, AID, status="CLAIMED", pr=pr)
+        git(seed, "push", "-q", "origin", f"refs/heads/aid-claims/{AID}")
+
+        publish_ledger(seed, ledger(ledger_rows if ledger_rows is not None else []))
+        git(seed, "push", "-q", "origin", f"refs/heads/{REF}")
+
+        clone = root / "work"
+        subprocess.run(
+            ["git", "clone", "-q", "-b", "main", str(remote), str(clone)], check=True
+        )
+        git(clone, "config", "user.email", "t@example.com")
+        git(clone, "config", "user.name", "t")
+
+        fake = root / "fake_a.py"
+        fake.write_text(FAKE_A, encoding="utf-8")
+        marker = root / "a_invoked"
+        self.root = root
+        self.remote = remote
+        self.clone = clone
+        self.fake = fake
+        self.marker = marker
+        self.a_sha = a_sha
+        return clone
+
+    def run_repair(self, *extra):
+        env = dict(
+            os.environ,
+            AID_CLAIM_TOOL=str(self.fake),
+            FAKE_A_MARKER=str(self.marker),
+            FAKE_A_RESULT="CLAIMED",
+            FAKE_A_EXIT="0",
+        )
+        return run(
+            self.clone,
+            CLAIM,
+            "--id",
+            AID,
+            "--repository",
+            REPOSITORY,
+            "--repair-projection",
+            *extra,
+            env=env,
+        )
+
+    def remote_ref_sha(self, ref: str) -> str:
+        return git(self.remote, "rev-parse", "--verify", f"{ref}^{{commit}}")
+
+    def remote_ledger_rows(self) -> list[dict]:
+        data = yaml.safe_load(git(self.remote, "show", f"refs/heads/{REF}:{REGISTRY}"))
+        return [c for c in data["claims"] if c.get("work_item_id") == AID]
+
+    def test_repair_projection_recovers_missing_b_from_existing_a_and_passes_dual_authority(
+        self,
+    ):
+        """Interrupted registration: A exists, B is missing; repair projects B without touching A."""
+        clone = self.setup_remote(ledger_rows=[], pr=42)
+        a_before = self.remote_ref_sha(f"refs/heads/aid-claims/{AID}")
+        self.assertEqual(self.remote_ledger_rows(), [])
+
+        result = self.run_repair()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("existing A authority; B projection updated", result.stdout)
+        self.assertIn("OUTCOME: SUCCESS", result.stdout)
+        self.assertFalse(self.marker.exists(), "repair must never invoke the A allocator")
+        self.assertEqual(
+            self.remote_ref_sha(f"refs/heads/aid-claims/{AID}"),
+            a_before,
+            "A claim ref must remain immutable",
+        )
+
+        rows = self.remote_ledger_rows()
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["reservation"]["ref"], f"refs/heads/aid-claims/{AID}")
+        self.assertEqual(rows[0]["reservation"]["ref_commit_sha"], a_before)
+        self.assertEqual(rows[0]["pull_request"], 42)
+
+        # Verify dual-authority uniqueness gate passes after recovery.
+        git(clone, "fetch", "-q", "origin", f"+refs/heads/{REF}:refs/heads/{REF}")
+        base = git(clone, "rev-parse", "HEAD")
+        head = commit_file(
+            clone,
+            f"{ROOT}/{AID}/manifest.yaml",
+            MANIFEST.format(id=AID),
+            f"add {AID}",
+        )
+        check = invoke(
+            clone,
+            base,
+            head,
+            "--registry-ref",
+            f"refs/heads/{REF}",
+            "--remote",
+            "origin",
+            "--repository",
+            REPOSITORY,
+            "--pull-request",
+            "42",
+        )
+        self.assertEqual(check.returncode, 0, check.stdout + check.stderr)
+
+    def test_repair_projection_is_idempotent_across_repeated_runs(self):
+        """Repeated --repair-projection calls succeed without adding duplicate rows or commits."""
+        self.setup_remote(ledger_rows=[], pr=42)
+        a_before = self.remote_ref_sha(f"refs/heads/aid-claims/{AID}")
+
+        first = self.run_repair()
+        self.assertEqual(first.returncode, 0, first.stdout + first.stderr)
+        self.assertIn("OUTCOME: SUCCESS", first.stdout)
+        ledger_after_first = self.remote_ref_sha(f"refs/heads/{REF}")
+
+        second = self.run_repair()
+        self.assertEqual(second.returncode, 0, second.stdout + second.stderr)
+        self.assertIn("OUTCOME: SUCCESS", second.stdout)
+        self.assertEqual(self.remote_ref_sha(f"refs/heads/{REF}"), ledger_after_first)
+        self.assertEqual(self.remote_ref_sha(f"refs/heads/aid-claims/{AID}"), a_before)
+        self.assertEqual(len(self.remote_ledger_rows()), 1)
+        self.assertFalse(self.marker.exists())
+
+    def test_repair_projection_conflict_sha_mismatch_fails_closed_with_conflict(self):
+        """Conflicting B projection SHA fails closed with CONFLICT (exit 3), never PENDING."""
+        self.setup_remote(ledger_rows=[projection(AID, "0" * 40, pr=42)], pr=42)
+        a_before = self.remote_ref_sha(f"refs/heads/aid-claims/{AID}")
+        ledger_before = self.remote_ref_sha(f"refs/heads/{REF}")
+
+        result = self.run_repair()
+        self.assertEqual(result.returncode, 3, result.stdout + result.stderr)
+        self.assertIn("B PROJECTION CONFLICT", result.stdout)
+        self.assertIn("ERROR: B_PROJECTION_CONFLICT", result.stdout)
+        self.assertIn("OUTCOME: CONFLICT", result.stdout)
+        self.assertNotIn("B_PROJECTION_PENDING", result.stdout)
+        self.assertEqual(self.remote_ref_sha(f"refs/heads/{REF}"), ledger_before)
+        self.assertEqual(self.remote_ref_sha(f"refs/heads/aid-claims/{AID}"), a_before)
+        rows = self.remote_ledger_rows()
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["reservation"]["ref_commit_sha"], "0" * 40)
+        self.assertFalse(self.marker.exists())
+
+    def test_repair_projection_conflict_duplicate_b_rows_fails_closed_with_conflict(self):
+        """Duplicate B rows for the same work-item id fail closed with CONFLICT (exit 3)."""
+        self.setup_remote(
+            ledger_rows=[
+                projection(AID, "1" * 40, pr=42),
+                projection(AID, "2" * 40, pr=42),
+            ],
+            pr=42,
+        )
+        result = self.run_repair()
+        self.assertEqual(result.returncode, 3, result.stdout + result.stderr)
+        self.assertIn("ERROR: B_PROJECTION_CONFLICT", result.stdout)
+        self.assertIn("OUTCOME: CONFLICT", result.stdout)
+        self.assertNotIn("B_PROJECTION_PENDING", result.stdout)
+        self.assertEqual(len(self.remote_ledger_rows()), 2)
+
+    def test_repair_projection_conflict_pr_mismatch_fails_closed_with_conflict(self):
+        """Mismatched --pull-request against A ownership fails closed with CONFLICT (exit 3)."""
+        self.setup_remote(ledger_rows=[], pr=42)
+        result = self.run_repair("--pull-request", "99")
+        self.assertEqual(result.returncode, 3, result.stdout + result.stderr)
+        self.assertIn("ERROR: B_PROJECTION_CONFLICT", result.stdout)
+        self.assertIn("OUTCOME: CONFLICT", result.stdout)
+        self.assertNotIn("B_PROJECTION_PENDING", result.stdout)
+        self.assertEqual(self.remote_ledger_rows(), [])
+
+    def test_repair_projection_transient_push_failure_exhausted_reports_pending(self):
+        """Exhausted transient push failures on B report PENDING (exit 2), never CONFLICT."""
+        self.setup_remote(ledger_rows=[], pr=42)
+        a_before = self.remote_ref_sha(f"refs/heads/aid-claims/{AID}")
+        ledger_before = self.remote_ref_sha(f"refs/heads/{REF}")
+
+        hook = self.remote / "hooks" / "pre-receive"
+        hook.write_text(
+            "#!/bin/sh\n"
+            "echo 'simulated transient non-fast-forward rejection' >&2\n"
+            "exit 1\n",
+            encoding="utf-8",
+        )
+        hook.chmod(0o755)
+
+        result = self.run_repair()
+        self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+        self.assertIn("B PROJECTION INCOMPLETE", result.stdout)
+        self.assertIn("ERROR: B_PROJECTION_PENDING", result.stdout)
+        self.assertIn("OUTCOME: PENDING", result.stdout)
+        self.assertNotIn("B_PROJECTION_CONFLICT", result.stdout)
+        self.assertEqual(self.remote_ref_sha(f"refs/heads/{REF}"), ledger_before)
+        self.assertEqual(self.remote_ref_sha(f"refs/heads/aid-claims/{AID}"), a_before)
+        self.assertEqual(self.remote_ledger_rows(), [])
+        self.assertFalse(self.marker.exists())
+
+    def test_repair_projection_already_complete_claim_is_idempotent_noop(self):
+        """An already-complete A+B registration returns SUCCESS with zero mutations."""
+        self.setup_remote(ledger_rows=[], pr=42)
+        a_sha = self.remote_ref_sha(f"refs/heads/aid-claims/{AID}")
+        # Seed matching B projection directly before invoking --repair-projection.
+        publish_ledger(self.clone, ledger([projection(AID, a_sha, pr=42)]))
+        git(self.clone, "push", "-q", "origin", f"refs/heads/{REF}")
+        ledger_before = self.remote_ref_sha(f"refs/heads/{REF}")
+
+        result = self.run_repair()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("OUTCOME: SUCCESS", result.stdout)
+        self.assertEqual(self.remote_ref_sha(f"refs/heads/{REF}"), ledger_before)
+        self.assertEqual(self.remote_ref_sha(f"refs/heads/aid-claims/{AID}"), a_sha)
+        self.assertEqual(len(self.remote_ledger_rows()), 1)
+        self.assertFalse(self.marker.exists())
+
+
+    def test_repair_projection_conflict_matching_sha_but_mismatched_b_pr_fails_closed(self):
+        """Matching A ref/SHA with conflicting B pull_request ownership fails closed with CONFLICT."""
+        self.setup_remote(ledger_rows=[], pr=42)
+        a_sha = self.remote_ref_sha(f"refs/heads/aid-claims/{AID}")
+        # Seed a B projection row with the exact same A ref/SHA, but owned by a different PR (99 vs 42).
+        publish_ledger(self.clone, ledger([projection(AID, a_sha, pr=99)]))
+        git(self.clone, "push", "-q", "origin", f"refs/heads/{REF}")
+        ledger_before = self.remote_ref_sha(f"refs/heads/{REF}")
+
+        result = self.run_repair()
+        self.assertEqual(result.returncode, 3, result.stdout + result.stderr)
+        self.assertIn("B PROJECTION CONFLICT", result.stdout)
+        self.assertIn("ERROR: B_PROJECTION_CONFLICT", result.stdout)
+        self.assertIn("OUTCOME: CONFLICT", result.stdout)
+        self.assertIn("pull_request=99", result.stdout)
+        self.assertNotIn("OUTCOME: SUCCESS", result.stdout)
+        self.assertEqual(self.remote_ref_sha(f"refs/heads/{REF}"), ledger_before)
+        rows = self.remote_ledger_rows()
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["pull_request"], 99)
+        self.assertFalse(self.marker.exists())
+
+
+    def test_repair_projection_conflict_protected_b_fields_fail_closed(self):
+        """Mismatched protected B fields (reservation.ref, repository, owner_work_item, status) fail closed with CONFLICT."""
+        cases = (
+            ("reservation.ref", lambda row: row["reservation"].__setitem__("ref", "refs/heads/aid-claims/AID-2027-9999")),
+            ("repository", lambda row: row.__setitem__("repository", "oahcom/OtherRepo")),
+            ("owner_work_item", lambda row: row.__setitem__("owner_work_item", "WI-OTHER-999")),
+            ("status", lambda row: row.__setitem__("status", "RELEASED")),
+        )
+        for field_name, mutate in cases:
+            with self.subTest(field=field_name):
+                self.setup_remote(ledger_rows=[], pr=42)
+                a_sha = self.remote_ref_sha(f"refs/heads/aid-claims/{AID}")
+                row = projection(AID, a_sha, pr=42)
+                mutate(row)
+                expected_row = copy.deepcopy(row)
+                publish_ledger(self.clone, ledger([row]))
+                git(self.clone, "push", "-q", "origin", f"refs/heads/{REF}")
+                a_before = self.remote_ref_sha(f"refs/heads/aid-claims/{AID}")
+                ledger_before = self.remote_ref_sha(f"refs/heads/{REF}")
+
+                result = self.run_repair()
+                self.assertEqual(result.returncode, 3, result.stdout + result.stderr)
+                self.assertIn("ERROR: B_PROJECTION_CONFLICT", result.stdout)
+                self.assertIn("OUTCOME: CONFLICT", result.stdout)
+                self.assertNotIn("B_PROJECTION_PENDING", result.stdout)
+                self.assertNotIn("OUTCOME: SUCCESS", result.stdout)
+                self.assertEqual(self.remote_ref_sha(f"refs/heads/aid-claims/{AID}"), a_before)
+                self.assertEqual(self.remote_ref_sha(f"refs/heads/{REF}"), ledger_before)
+                rows = self.remote_ledger_rows()
+                self.assertEqual(len(rows), 1)
+                self.assertEqual(rows[0], expected_row)
+                self.assertFalse(self.marker.exists())
+
+    def test_repair_projection_conflict_issue_mismatch_fails_closed_with_conflict(self):
+        """Mismatched --issue against A ownership fails closed with CONFLICT (exit 3)."""
+        self.setup_remote(ledger_rows=[], pr=42)
+        result = self.run_repair("--issue", "999")
+        self.assertEqual(result.returncode, 3, result.stdout + result.stderr)
+        self.assertIn("ERROR: B_PROJECTION_CONFLICT", result.stdout)
+        self.assertIn("OUTCOME: CONFLICT", result.stdout)
+        self.assertNotIn("B_PROJECTION_PENDING", result.stdout)
+        self.assertEqual(self.remote_ledger_rows(), [])
+
+    def test_repair_projection_missing_a_ref_emits_pending_outcome(self):
+        """Unverifiable/missing A claim emits explicit OUTCOME: PENDING with exit 2."""
+        self.setup_remote(ledger_rows=[], pr=42)
+        git(self.clone, "remote", "set-url", "origin", str(self.root / "missing.git"))
+        result = self.run_repair()
+        self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+        self.assertIn("CLAIM INCOMPLETE", result.stdout)
+        self.assertIn("OUTCOME: PENDING", result.stdout)
+        self.assertNotIn("OUTCOME: CONFLICT", result.stdout)
+
+    def test_repair_projection_mismatched_repository_fails_closed(self):
+        """Explicit --repository that mismatches origin remote identity fails closed (exit 4)."""
+        cases = (
+            "https://github.com/oahcom/AiMemoryBrainArchitecture.git",
+            "git@github.com:oahcom/AiMemoryBrainArchitecture.git",
+        )
+        for remote_url in cases:
+            with self.subTest(remote_url=remote_url):
+                self.setup_remote(ledger_rows=[], pr=42)
+                ledger_before = self.remote_ref_sha(f"refs/heads/{REF}")
+                git(self.clone, "remote", "set-url", "origin", remote_url)
+                result = run(
+                    self.clone,
+                    CLAIM,
+                    "--id",
+                    AID,
+                    "--repository",
+                    "oahcom/OtherRepo",
+                    "--repair-projection",
+                    env=dict(os.environ, AID_CLAIM_TOOL=str(self.fake), FAKE_A_MARKER=str(self.marker)),
+                )
+                self.assertEqual(result.returncode, 4, result.stdout + result.stderr)
+                self.assertIn("CLAIM CONFIGURATION", result.stdout)
+                self.assertNotIn("OUTCOME: SUCCESS", result.stdout)
+                self.assertEqual(self.remote_ref_sha(f"refs/heads/{REF}"), ledger_before)
+                self.assertEqual(self.remote_ledger_rows(), [])
+                self.assertFalse(self.marker.exists())
 
 
 if __name__ == "__main__":

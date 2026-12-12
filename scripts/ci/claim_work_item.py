@@ -17,7 +17,8 @@ rolled back because B failed; the only repair is a retried projection.
 
 Exit codes: 0 CLAIMED (A+B verified); 1 REFUSED (A already holds the id, or the
 id is already in the base tree); 2 INCOMPLETE (A undecided, or A claimed but the
-B projection is pending); 4 CONFIGURATION.
+B projection is pending); 3 CONFLICT (A/B identity or projection conflict, never
+overwritten); 4 CONFIGURATION.
 """
 from __future__ import annotations
 
@@ -42,6 +43,10 @@ PROJECTION_RETRIES = 5
 
 
 class Incomplete(RuntimeError):
+    pass
+
+
+class Conflict(RuntimeError):
     pass
 
 
@@ -94,6 +99,11 @@ def load_ledger(commit: str, registry: str) -> dict:
         raise Incomplete(f"{registry} on {commit} is not a supported ledger")
     if not isinstance(data.get("claims"), list):
         raise Incomplete(f"{registry} on {commit} has no claims list")
+    for entry in data["claims"]:
+        if not isinstance(entry, dict):
+            raise Incomplete(
+                f"{registry} on {commit} contains a non-mapping claim entry"
+            )
     data.setdefault("registry", {})
     data["registry"].setdefault("canonical_branch", "work-item-claims")
     data["registry"].setdefault("canonical_path", registry)
@@ -139,7 +149,7 @@ def project_a_claim(args, report: dict) -> None:
     """Step 3: append the B projection row for an A claim that already won.
 
     Idempotent: the same A ref SHA never adds a second row. A conflicting
-    existing row is INCOMPLETE, never overwritten. A non-fast-forward push is
+    existing row raises Conflict, never overwritten. A non-fast-forward push is
     retried by re-reading the ledger; A is never contacted again.
     """
     work_item_id = args.id
@@ -168,7 +178,7 @@ def project_a_claim(args, report: dict) -> None:
             c for c in data["claims"] if c.get("work_item_id") == work_item_id
         ]
         if len(matches) > 1:
-            raise Incomplete(
+            raise Conflict(
                 f"ledger holds {len(matches)} rows for {work_item_id}; a duplicate "
                 "projection is data corruption and must be fixed by hand"
             )
@@ -176,16 +186,25 @@ def project_a_claim(args, report: dict) -> None:
             row = matches[0]
             reservation = row.get("reservation")
             reservation = reservation if isinstance(reservation, dict) else {}
-            if (
-                reservation.get("ref") == claim_ref
-                and reservation.get("ref_commit_sha") == claim_commit
-            ):
+            expected_fields = {
+                "reservation.ref": (reservation.get("ref"), claim_ref),
+                "reservation.ref_commit_sha": (reservation.get("ref_commit_sha"), claim_commit),
+                "pull_request": (row.get("pull_request"), args.pull_request),
+                "repository": (row.get("repository"), args.repository),
+                "owner_work_item": (row.get("owner_work_item"), work_item_id),
+                "status": (row.get("status"), "CLAIMED"),
+            }
+            mismatches = [
+                f"{field}={actual!r} (expected {expected!r})"
+                for field, (actual, expected) in expected_fields.items()
+                if actual != expected
+            ]
+            if not mismatches:
                 return  # idempotent: the projection already matches A
-            raise Incomplete(
-                f"ledger already holds {work_item_id} with reservation "
-                f"ref={reservation.get('ref')!r} "
-                f"sha={reservation.get('ref_commit_sha')!r}; refusing to overwrite "
-                f"an existing row with A ref {claim_ref} @ {claim_commit}"
+            raise Conflict(
+                f"ledger already holds {work_item_id} with conflicting projection fields: "
+                f"{', '.join(mismatches)}; refusing to overwrite an existing row "
+                f"with A ref {claim_ref} @ {claim_commit}"
             )
 
         stamp = iso(now_utc())
@@ -332,7 +351,7 @@ def load_existing_a_claim(args) -> dict:
             f"{record.get('schema_version')!r}"
         )
     if record.get("work_item_id") != args.id:
-        raise Incomplete(
+        raise Conflict(
             f"A claim {claim_ref} declares "
             f"{record.get('work_item_id')!r}, expected {args.id}"
         )
@@ -348,7 +367,7 @@ def load_existing_a_claim(args) -> dict:
 
     recorded_pr = claim.get("pull_request_number")
     if recorded_pr is not None and (
-        not isinstance(recorded_pr, int) or recorded_pr <= 0
+        isinstance(recorded_pr, bool) or not isinstance(recorded_pr, int) or recorded_pr <= 0
     ):
         raise Incomplete(
             f"A claim {claim_ref} has invalid pull_request_number "
@@ -356,15 +375,40 @@ def load_existing_a_claim(args) -> dict:
         )
 
     if args.pull_request is not None and args.pull_request != recorded_pr:
-        raise Incomplete(
+        raise Conflict(
             f"A claim {claim_ref} belongs to pull request "
             f"{recorded_pr!r}, not requested pull request "
             f"{args.pull_request}"
         )
 
+    recorded_issue = claim.get("issue_number")
+    if recorded_issue is not None and (
+        isinstance(recorded_issue, bool)
+        or not isinstance(recorded_issue, int)
+        or recorded_issue <= 0
+    ):
+        raise Incomplete(
+            f"A claim {claim_ref} has invalid issue_number {recorded_issue!r}"
+        )
+
+    if args.issue is not None and args.issue != recorded_issue:
+        raise Conflict(
+            f"A claim {claim_ref} belongs to issue "
+            f"{recorded_issue!r}, not requested issue {args.issue}"
+        )
+
     # Preserve the original A ownership binding in the B projection.
     args.pull_request = recorded_pr
     return {"claim_commit": claim_commit}
+
+
+def parse_remote_repository(url: str) -> str | None:
+    """Extract owner/repo from a hosted git remote URL (excludes local paths)."""
+    match = re.match(
+        r"^(?:(?:https?|ssh|git)://[^/]+/|[^/:@]+@[^/:]+:)([^/:]+/[^/]+?)(?:\.git)?/?$",
+        url.strip(),
+    )
+    return match.group(1) if match else None
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -418,29 +462,52 @@ def main(argv: list[str] | None = None) -> int:
         ) or "manual"
 
     if args.repair_projection:
+        origin_probe = git("remote", "get-url", "origin")
+        origin_url = origin_probe.stdout.decode().strip() if origin_probe.returncode == 0 else ""
+        origin_repo = parse_remote_repository(origin_url) if origin_url else None
+        if origin_repo is not None and args.repository != origin_repo:
+            print(
+                f"CLAIM CONFIGURATION: --repository {args.repository!r} does not "
+                f"match origin {origin_repo!r}"
+            )
+            return 4
         try:
             report = load_existing_a_claim(args)
+        except Conflict as exc:
+            print(f"A CLAIMED {args.id}; B PROJECTION CONFLICT: {exc}")
+            print("ERROR: B_PROJECTION_CONFLICT")
+            print("OUTCOME: CONFLICT")
+            return 3
         except Incomplete as exc:
             print(f"CLAIM INCOMPLETE: existing A claim could not be verified: {exc}")
+            print("OUTCOME: PENDING")
             return 2
 
         try:
             project_a_claim(args, report)
+        except Conflict as exc:
+            print(f"A CLAIMED {args.id}; B PROJECTION CONFLICT: {exc}")
+            print("ERROR: B_PROJECTION_CONFLICT")
+            print("OUTCOME: CONFLICT")
+            return 3
         except Incomplete as exc:
             print(f"A CLAIMED {args.id}; B PROJECTION INCOMPLETE: {exc}")
             print("ERROR: B_PROJECTION_PENDING")
+            print("OUTCOME: PENDING")
             return 2
 
         print(
             f"CLAIMED {args.id}; existing A authority; "
             "B projection updated"
         )
+        print("OUTCOME: SUCCESS")
         return 0
 
     try:
         code, report = run_a_claim(args)
     except Incomplete as exc:
         print(f"CLAIM INCOMPLETE: A did not establish ownership: {exc}")
+        print("OUTCOME: PENDING")
         return 2
 
     result = report.get("result")
@@ -452,16 +519,24 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     if code != 0 or result != "CLAIMED":
         print(f"CLAIM INCOMPLETE: A did not establish ownership: {report}")
+        print("OUTCOME: PENDING")
         return 2
 
     try:
         project_a_claim(args, report)
+    except Conflict as exc:
+        print(f"A CLAIMED {args.id}; B PROJECTION CONFLICT: {exc}")
+        print("ERROR: B_PROJECTION_CONFLICT")
+        print("OUTCOME: CONFLICT")
+        return 3
     except Incomplete as exc:
         print(f"A CLAIMED {args.id}; B PROJECTION INCOMPLETE: {exc}")
         print("ERROR: B_PROJECTION_PENDING")
+        print("OUTCOME: PENDING")
         return 2
 
     print(f"CLAIMED {args.id}; A authority; B projection updated")
+    print("OUTCOME: SUCCESS")
     return 0
 
 
