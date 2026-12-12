@@ -1,0 +1,99 @@
+work_item_id: AID-2027-1068
+title: "docs(07-agent-integration): define C telemetry to B Event and E compilation semantic mapping (#1185)"
+class: ARCHITECTURE
+risk: UNASSESSED
+risk_rationale: "Stage 1 pure-architecture bilingual specification and telemetry-model back-link closure for Issue #1185; zero edits to crates/** or INDEX.md."
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: "1-to-1 Work Item registration for Issue #1185 targeting release/2026-12-12."
+date: "2026-12-11"
+repository: oahcom/AiMemoryBrainArchitecture
+pull_request: 3977
+base_branch: release/2026-12-12
+base_commit_sha: ecd1f4dfc662e389ddfdcc63393f2d8153d3b1ea
+scope:
+  objective: "Define deterministic C telemetry to B Event and E compilation semantic mapping contract for Issue #1185."
+  in_scope:
+    - 07-agent-integration/telemetry-to-event-compilation-mapping-contract.md
+    - docs/en/07-agent-integration/telemetry-to-event-compilation-mapping-contract.md
+    - docs/zh-CN/07-agent-integration/telemetry-to-event-compilation-mapping-contract.md
+    - 07-agent-integration/telemetry-model.md
+    - docs/en/07-agent-integration/telemetry-model.md
+    - docs/zh-CN/07-agent-integration/telemetry-model.md
+    - 14-ai-development/work-items/AID-2027-1068/manifest.yaml
+    - 14-ai-development/work-items/AID-2027-1068/prompt-v1.md
+    - 14-ai-development/work-items/AID-2027-1068/prompt-v2.md
+    - 14-ai-development/work-items/AID-2027-1068/session-evidence.md
+  out_of_scope:
+    - Modifying crates/** or 14-ai-development/work-items/INDEX.md.
+    - Stage 2 runtime implementation, executable negative tests (#449 traceability), or schema DDL freeze.
+  acceptance_criteria:
+    - "All 10 PR files (7 new files plus 3 telemetry-model.md cross-link mirror updates) pass local governance, bilingual, source-revision, and document-management validators."
+    - "Root, EN, and ZH-CN mirrors maintain 1:1:1 RFC 2119 verb parity and exact 40-char blob SHA pinning."
+evidence:
+  record: 14-ai-development/work-items/AID-2027-1068/session-evidence.md
+  prompt: 14-ai-development/work-items/AID-2027-1068/prompt-v1.md
+  session: 14-ai-development/work-items/AID-2027-1068/session-evidence.md
+  implementation: NOT_APPLICABLE
+documentation:
+  - path: 07-agent-integration/telemetry-to-event-compilation-mapping-contract.md
+    relationship: normative
+  - path: docs/en/07-agent-integration/telemetry-to-event-compilation-mapping-contract.md
+    relationship: normative
+  - path: docs/zh-CN/07-agent-integration/telemetry-to-event-compilation-mapping-contract.md
+    relationship: normative
+  - path: 07-agent-integration/telemetry-model.md
+    relationship: reference
+  - path: docs/en/07-agent-integration/telemetry-model.md
+    relationship: reference
+  - path: docs/zh-CN/07-agent-integration/telemetry-model.md
+    relationship: reference
+  - path: 14-ai-development/work-items/AID-2027-1068/manifest.yaml
+    relationship: evidence
+  - path: 14-ai-development/work-items/AID-2027-1068/prompt-v1.md
+    relationship: reference
+  - path: 14-ai-development/work-items/AID-2027-1068/prompt-v2.md
+    relationship: reference
+  - path: 14-ai-development/work-items/AID-2027-1068/session-evidence.md
+    relationship: evidence
+implementation:
+  status: NOT_APPLICABLE
+  summary: "Stage 1 pure-architecture specification only; no runtime implementation."
+  files_changed: []
+  tests: []
+session_evidence:
+  - role: "Worker and scope-expansion session for Issue #1185 Stage 1 pure-architecture contract and telemetry-model.md back-link updates (AID-2027-1068)."
+    issue_refs:
+      - "#1185"
+    implementing_ai_session: 9a4c2e71-8d3b-4f6a-9c12-7e5b4a2f8d03
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-1068/prompt-v2.md
+    executed_prompt_sha256: adb78b562f44a19c304c0485917ff3955c25c153469a21e001177e853fc17507
+    executed_prompt_bytes: 696
+    prompt_file_blob_sha: 7bb8b16c34da5a05a0703f4bbc57613f9ee1ff52
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: 14-ai-development/work-items/AID-2027-1068/session-evidence.md
+prompt_file: 14-ai-development/work-items/AID-2027-1068/prompt-v1.md
+prompt_sha256: e5f965dd52f75ddc237bf169fbb4a9859ae1fd1ce43a771c3e0c02b57113c12f
+prompt_bytes: 654
+prompt_file_blob_sha: 7e38e63f49db7197f6e7790b03a318bdfc179596
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+review:
+  required: true
+  status: PENDING
+  implementation_identity: 9a4c2e71-8d3b-4f6a-9c12-7e5b4a2f8d03
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - 14-ai-development/work-items/AID-2027-1068/session-evidence.md
+    - 14-ai-development/work-items/AID-2027-1068/prompt-v1.md
+    - 14-ai-development/work-items/AID-2027-1068/prompt-v2.md
+  blocker_reason: Independent cold-start reviews and Owner acceptance are not claimed by this Work Item.
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

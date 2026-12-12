@@ -13,7 +13,7 @@ document_metadata:
         value: "3ab1bb5780e6de5454412b67f95285865515f0df55b1f3e07f796517a3e13fd3"
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference: []
       revocation: null
     evidence_verification:
@@ -21,7 +21,7 @@ document_metadata:
       last_verified_date: null
       last_verification_note: "登记为非规范信息性文档；本文只记录遥测语义，不主张 Runtime 实现或审批。"
     usage_status: Active
-    modification_status: Unchanged
+    modification_status: Pending-Reapproval
     supersession:
       supersedes: []
       supersession_reason: null
@@ -314,4 +314,4 @@ Environment switch 需要新的 environment_id 或显式 transition。Environmen
 - **DECIDED：**Observation 和 Outcome 是不同且带 source qualification 的概念。
 - **DECIDED：**Unknown/uncertain states 是一等状态。
 - **CANDIDATE：**小型 canonical core，搭配 typed payloads 和 namespaced extensions。
-- **OPEN：**Wire schema 属于 Session H；domain mapping 属于 Sessions B 和 E。
+- **OPEN（Wire Schema）/ CANDIDATE（Domain Mapping）：**Wire schema 仍由 Session H 负责；C telemetry 到 B Event 与 E compilation 的 domain mapping 规范见 [telemetry-to-event-compilation-mapping-contract.md](./telemetry-to-event-compilation-mapping-contract.md)（Issue #1185，Stage 1 Candidate）。
