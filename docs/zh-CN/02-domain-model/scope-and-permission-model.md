@@ -302,9 +302,17 @@ PR #3041 曾试图在 #1866 下收口口岸边界权威绑定与 Scope 层级语
 - **DECIDED — 禁止隐式父/子 Scope 权限继承：** §17.1 中的合法父子 DAG 边仅表达结构性命名空间包含关系，不得（MUST NOT）转移或扩大授权（MUST NOT transfer or broaden authorization）。祖先 `Allow` 授权不得（MUST NOT）隐式向下继承至子 Scope；任何跨父子 Scope 的授权均须遵循 §5.1 与不变量 `I-13`，在 `09-security-governance`（Owner I）下经显式策略/Grant 求值。
 - **信息性交叉引用（运行时策略求值）：** 运行时策略求值规则（包括默认拒绝语义、显式 Grant 解析与祖先拒绝天花板）由 `09-security-governance`（Owner I；参见 `09-security-governance/scope-and-revocation-policy.md`）独占拥有，并受上述禁止隐式继承边界约束。
 
-### 17.3 运行时授权求值的信息性引用
+### 17.3 结构兼容性真值表（领域边界）
 
-运行时授权求值真值表与授权裁决结果由 `09-security-governance/scope-and-revocation-policy.md`（Owner I）独占拥有并维护，且不得（MUST NOT）在 §17.1 DAG 边上引入隐式祖先 `Allow` 向下继承。纯领域结构校验用例（未注册 `ScopeKind`、`Forbidden` 父子边，以及父链环路或自引用检测）由 §17.1 与 §18.1（`SP-NEG-01`、`SP-NEG-03`）承载。
+下表冻结纯 `02-domain-model` 在单 Scope、经 `Environment` 承载 `Tenant`、多父菱形 DAG 以及环路绑定下的结构兼容性判定。运行时授权求值真值表（`Allow`/`Deny`、默认拒绝、祖先拒绝天花板）由 `09-security-governance/scope-and-revocation-policy.md`（Owner I）独占拥有并维护，且不得（MUST NOT）在 §17.1 DAG 边上引入隐式祖先 `Allow` 向下继承。
+
+| 用例 ID | 结构拓扑 / 绑定输入 | 领域结构判定 | 结构性依据 |
+|---|---|---|---|
+| `SP-STR-01` | 单一 `User` 或 `Project` Scope 且携带必填 `Environment` 维度 | `VALIDATED`（结构合法） | 属于封闭 `ScopeKind`、无环且必填维度完整 |
+| `SP-STR-02` | 通过 `Environment`（`tenant_or_project_scope_id`）表达 `Tenant` | `VALIDATED`（结构合法） | 满足 §3 第 2 条（`Tenant` 不是独立 `ScopeKind`） |
+| `SP-STR-03` | 直接传入裸 `ScopeKind = Tenant` | `SCOPE_INVALID` | 属于封闭 8 类枚举之外的未注册类型 |
+| `SP-STR-04` | 多父菱形 DAG（`Environment -> Project -> Task` 与 `Environment -> Agent -> Task`，`scope_id` 互异） | `VALIDATED`（结构合法，零隐式授权） | §17.1 中所有边均 Allowed 且无环；运行时 `Allow`/`Deny` 委托 Owner I |
+| `SP-STR-05` | `Task(T1) -> Task(T2)`（`T1 != T2`）对比 `Task(T1) -> Task(T1)` | `T1 -> T2`：`VALIDATED`；`T1 -> T1`：`SCOPE_CYCLE_DETECTED` | 同类型 `Task -> Task` 边必须使用不同 `scope_id` 实例 |
 
 ## 18. 纯领域结构负向向量（审计 Sink 失败规则已委托）
 
@@ -315,4 +323,6 @@ PR #3041 曾试图在 #1866 下收口口岸边界权威绑定与 Scope 层级语
 | 向量 ID | 结构性故障 / 负向输入 | 预期结构性结果 |
 |---|---|---|
 | `SP-NEG-01` | 未注册 `ScopeKind`（如直接传入 `Tenant`）、缺失必填 `Environment` 维度或 `Forbidden` 父子边（`Session -> Task`） | 结构性拒绝（`SCOPE_INVALID`）；非法 Scope 在进入领域 Scope 解析输出前即被结构性拒绝（运行时下游执行阻断委托给 Owner I/H）。 |
+| `SP-NEG-02` | *（已委托 Owner I）* `VALIDATED` 或 `REJECTED` 路径上的运行时审计 Sink I/O 失败 | 由 `09-security-governance/scope-and-revocation-policy.md` §6 独占规范（`AUDIT_UNAVAILABLE` / 强制审计失败指标）。 |
 | `SP-NEG-03` | 环状 `parent_scope_id` 链（`T1 -> T2 -> T1`）或同 ID 自引用（`T1 -> T1`） | 结构性拒绝（`SCOPE_CYCLE_DETECTED`）；立即终止遍历，杜绝无限递归。 |
+| `SP-NEG-04` | `03-memory-brain` 入口边界缺失或存在歧义的 `ScopeContext` | 结构性拒绝（`SCOPE_INVALID`）；`03-memory-brain` 不得（MUST NOT）推断、默认填充或伪造 `ScopeContext`。 |

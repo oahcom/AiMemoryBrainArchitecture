@@ -302,9 +302,17 @@ Rows represent the **Parent `ScopeKind`** and columns represent the **Child `Sco
 - **DECIDED — No Implicit Parent/Child Permission Inheritance:** A valid parent-child DAG edge in §17.1 expresses structural namespace containment only and MUST NOT transfer or broaden authorization. Ancestor `Allow` grants MUST NOT implicitly cascade downward to child Scopes; any authorization across parent/child Scopes requires explicit policy/grant evaluation under `09-security-governance` (Owner I) consistent with §5.1 and invariant `I-13`.
 - **Informative Cross-Reference (Runtime Policy Evaluation):** Runtime policy evaluation rules (including default-deny semantics, explicit grant resolution, and ancestor deny ceilings) are owned exclusively by `09-security-governance` (Owner I; see `09-security-governance/scope-and-revocation-policy.md`), subject to the no-implicit-inheritance boundary above.
 
-### 17.3 Informative Reference to Runtime Authorization Evaluation
+### 17.3 Structural Compatibility Truth Table (Domain Boundary)
 
-Runtime authorization evaluation truth tables and verdicts are owned and maintained exclusively in `09-security-governance/scope-and-revocation-policy.md` (Owner I), and MUST NOT introduce implicit ancestor-to-child `Allow` inheritance across §17.1 DAG edges. Pure domain structural validation cases (unregistered `ScopeKind`, `Forbidden` parent-child edge, and parent-chain cycle or self-reference detection) are captured in §17.1 and §18.1 (`SP-NEG-01`, `SP-NEG-03`).
+The table below freezes pure `02-domain-model` structural compatibility cases across single-scope, `Tenant`-via-`Environment`, multi-parent diamond DAG, and cyclic bindings. Runtime authorization evaluation verdicts (`Allow`/`Deny`, default-deny, ancestor deny ceiling) are owned exclusively in `09-security-governance/scope-and-revocation-policy.md` (Owner I), and MUST NOT introduce implicit ancestor-to-child `Allow` inheritance across §17.1 DAG edges.
+
+| Case ID | Structural Topology / Binding | Domain Structural Verdict | Structural Rationale |
+|---|---|---|---|
+| `SP-STR-01` | Single-scope `User` or `Project` with required `Environment` dimension | `VALIDATED` (structurally valid) | Closed `ScopeKind`, acyclic, required dimensions present |
+| `SP-STR-02` | `Tenant` expressed via `Environment` (`tenant_or_project_scope_id`) | `VALIDATED` (structurally valid) | Satisfies §3 rule 2 (`Tenant` is not a `ScopeKind`) |
+| `SP-STR-03` | Raw `ScopeKind = Tenant` | `SCOPE_INVALID` | Unregistered kind outside closed 8-kind enumeration |
+| `SP-STR-04` | Multi-parent diamond DAG (`Environment -> Project -> Task` and `Environment -> Agent -> Task`, distinct `scope_id`s) | `VALIDATED` (structurally valid, zero implicit grant) | All edges Allowed in §17.1 and acyclic; runtime Allow/Deny delegated to Owner I |
+| `SP-STR-05` | `Task(T1) -> Task(T2)` (`T1 != T2`) vs `Task(T1) -> Task(T1)` | `T1 -> T2`: `VALIDATED`; `T1 -> T1`: `SCOPE_CYCLE_DETECTED` | Same-kind `Task -> Task` requires distinct `scope_id` instances |
 
 ## 18. Pure Domain Structural Negative Vectors (Audit-Sink Failure Rules Delegated)
 
@@ -315,4 +323,6 @@ Runtime authorization evaluation truth tables and verdicts are owned and maintai
 | Vector ID | Structural Fault / Negative Input | Expected Structural Outcome |
 |---|---|---|
 | `SP-NEG-01` | Unregistered `ScopeKind` (e.g., raw `Tenant`), missing required `Environment` dimension, or `Forbidden` parent-child edge (`Session -> Task`) | Structurally rejected (`SCOPE_INVALID`); invalid scope fails structural validation prior to entering domain scope-resolution output (runtime downstream execution blocking is delegated to Owner I/H). |
+| `SP-NEG-02` | *(Delegated to Owner I)* Runtime audit-sink I/O failure on `VALIDATED` or `REJECTED` paths | Governed exclusively by `09-security-governance/scope-and-revocation-policy.md` §6 (`AUDIT_UNAVAILABLE` / mandatory audit-failure metric). |
 | `SP-NEG-03` | Cyclic `parent_scope_id` chain (`T1 -> T2 -> T1`) or same-ID self-reference (`T1 -> T1`) | Structurally rejected (`SCOPE_CYCLE_DETECTED`); traversal halts immediately without infinite recursion. |
+| `SP-NEG-04` | Missing or ambiguous `ScopeContext` at `03-memory-brain` inbound boundary | Structurally rejected (`SCOPE_INVALID`); `03-memory-brain` MUST NOT infer, default, or fabricate `ScopeContext`. |
