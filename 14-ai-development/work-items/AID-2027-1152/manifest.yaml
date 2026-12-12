@@ -80,7 +80,7 @@ documentation:
     blob_sha: "684634395f66222ac5c12fed7fa90c917bdcfdbe"
   - path: "docs/en/05-memory-runtime/attention-cost-ledger-and-sufficiency-v2-contract.md"
     relationship: normative
-    blob_sha: "519876794fa58e68e2f168e3c0b55e02ba8af902"
+    blob_sha: "c42a98bacb6f8cb1afdfbcccaeff8cfe56acbddb"
   - path: "docs/en/06-memory-context/context-budget-and-sufficiency.md"
     relationship: normative
     blob_sha: "4749d6b92c3d9803db3bbe13b68b538f8d09f528"
@@ -89,7 +89,7 @@ documentation:
     blob_sha: "0c4528c5a089849a88c275dcd11cd5298dc475cb"
   - path: "docs/zh-CN/05-memory-runtime/attention-cost-ledger-and-sufficiency-v2-contract.md"
     relationship: normative
-    blob_sha: "bc1a4e47d9184b807c2745eaa25763a1e7790242"
+    blob_sha: "aac4e4c65179b843645aabb32469919f3c1aeb5d"
   - path: "docs/zh-CN/06-memory-context/context-budget-and-sufficiency.md"
     relationship: normative
     blob_sha: "8b1657d7917d9b8cc28b668676ea797c27f0394a"
@@ -107,28 +107,28 @@ documentation:
     blob_sha: "be10746f6f3faf6e9532edf4908ce496d6334ca5"
   - path: "docs/en/01-system-architecture/data-flows.md"
     relationship: normative
-    blob_sha: "6708c60c4024f324f5061b03e0dece292e43cadb"
+    blob_sha: "cd43a1bed7a64cace33cc70b6e8409a9ee76301c"
   - path: "docs/en/01-system-architecture/component-interactions.md"
     relationship: normative
-    blob_sha: "f3518f06f5d0961404a4814c268b7a4be6bbad51"
+    blob_sha: "fb5de57c6e9ad87a871d4cfdec56ddbd79cf6f9a"
   - path: "docs/en/01-system-architecture/system-overview.md"
     relationship: normative
     blob_sha: "f58d4c9b7517ab9bf7843f8d0f484472c55ddd71"
   - path: "docs/en/05-memory-runtime/preflight-matrix-and-stage0-transition-gate-contract.md"
     relationship: normative
-    blob_sha: "a68b8f78035f5148c7756280104e5400a56f695c"
+    blob_sha: "618eb26c1657b6a616f40c8ba9758bcd87b62831"
   - path: "docs/zh-CN/01-system-architecture/data-flows.md"
     relationship: normative
-    blob_sha: "59fd170f563caa36b0cbb741b097b8dd9dec6939"
+    blob_sha: "56d495caca9c2441449b345a59373a7b403e5c2d"
   - path: "docs/zh-CN/01-system-architecture/component-interactions.md"
     relationship: normative
-    blob_sha: "409d84422b4378d5c233b018dad9c1f99e65a156"
+    blob_sha: "3d4dd71aa815e359fe1b21e29000f8188dec0ba7"
   - path: "docs/zh-CN/01-system-architecture/system-overview.md"
     relationship: normative
     blob_sha: "8254bd243f68cf2dee7fad09e4a73b8d63d85f46"
   - path: "docs/zh-CN/05-memory-runtime/preflight-matrix-and-stage0-transition-gate-contract.md"
     relationship: normative
-    blob_sha: "2c425ec5e479ea968219e6e990cea2fc1bbfb8a3"
+    blob_sha: "829327919b518de624b15e8eee5be0986ec309a5"
   - path: "14-ai-development/work-items/AID-2027-1152/manifest.yaml"
     relationship: evidence
   - path: "14-ai-development/work-items/AID-2027-1152/prompt-v1.md"

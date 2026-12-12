@@ -47,7 +47,7 @@ document_metadata:
 ---
 # 正交 4×3 预检决策矩阵与 Stage-0 转换门控契约
 - 源规范：[规范性原文](../../../05-memory-runtime/preflight-matrix-and-stage0-transition-gate-contract.md)
-- 源版本：caf939064d2d849636e62fa9d628e53b245998fe
+- 源版本：be10746f6f3faf6e9532edf4908ce496d6334ca5
 > **纯架构收敛 SSOT（`05-memory-runtime`，Owner F，`#3201` / `COG-20261209-05` Part A）。** 在 `release/2026-12-11` 上收敛 `GATE-PF-01` 与 `GATE-PF-02`。纯文档契约：对 `crates/**`、`scripts/ci/**` 与 `.github/workflows/**` 零修改。
 ## 1. 权威边界与阶段范围（`#3201` Part A）
 - **Owner F（`05-memory-runtime`）** 拥有运行时预检强制执行与 Stage-0 转换节流；**Owner D（`03-memory-brain`）** 拥有 `ForgetFenceGeneration`；**Owner I（`09-security-governance`）** 拥有 `PermissionEpoch` 与显式策略/外部动作授权；**Owner H（`07-agent-integration` / `08-bmcp-protocol`）** 拥有 Adapter 能力层级认证（`adapter-capability-tiers.md`）。关联不变量：`I-05`、`I-07`、`I-14`、`I-20`、`I-23`、`I-24`。

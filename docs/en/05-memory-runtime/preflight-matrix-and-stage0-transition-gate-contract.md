@@ -47,7 +47,7 @@ document_metadata:
 ---
 # Orthogonal 4×3 Preflight Decision Matrix and Stage-0 Transition Gate Contract
 - Source: [Normative source specification](../../../05-memory-runtime/preflight-matrix-and-stage0-transition-gate-contract.md)
-- Source revision: caf939064d2d849636e62fa9d628e53b245998fe
+- Source revision: be10746f6f3faf6e9532edf4908ce496d6334ca5
 > **Pure-Architecture Convergence SSOT (`05-memory-runtime`, Owner F, Part A of `#3201` / `COG-20261209-05`).** Converges `GATE-PF-01` and `GATE-PF-02` on `release/2026-12-11`. Docs-only contract: zero changes to `crates/**`, `scripts/ci/**`, or `.github/workflows/**`.
 ## 1. Authority Boundaries and Phase Scope (`#3201` Part A)
 - **Owner F (`05-memory-runtime`)** owns runtime preflight enforcement and Stage-0 transition throttling; **Owner D (`03-memory-brain`)** owns `ForgetFenceGeneration`; **Owner I (`09-security-governance`)** owns `PermissionEpoch` and explicit policy/external-action authorization; **Owner H (`07-agent-integration` / `08-bmcp-protocol`)** owns Adapter capability tier attestation (`adapter-capability-tiers.md`). Linked invariants: `I-05`, `I-07`, `I-14`, `I-20`, `I-23`, `I-24`.
