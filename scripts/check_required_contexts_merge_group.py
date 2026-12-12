@@ -23,7 +23,7 @@ Three conditions, each silent when broken:
    the current target base, so it does not serialize across pull requests; it
    isolates by workflow, event type and pull-request number instead, with
    `github.ref_name` as the non-PR fallback (AID-2026-013, `0962fbdc5`).
-   `cancel-in-progress: false` is required, `queue` must stay undeclared, and a
+   `cancel-in-progress: ${{ github.event_name == 'pull_request' }}` is required, `queue` must stay undeclared, and a
    target-branch selector (`pull_request.base.ref`, `merge_group.base_ref`,
    `github.ref` as a group key) must not come back.
 
@@ -201,9 +201,14 @@ def concurrency_isolation_violations(path: str, text: str) -> list[str]:
     start, end = bounds
     body = "\n".join(stripped[start - 1:end])
 
-    if not re.search(r"^\s*cancel-in-progress:\s*false\s*$", body, re.MULTILINE):
+    if not re.search(
+        r"^\s*cancel-in-progress:\s*\$\{\{\s*github\.event_name\s*==\s*'pull_request'\s*\}\}\s*$",
+        body,
+        re.MULTILINE,
+    ):
         problems.append(
-            f"::error::{path}:{start}: concurrency must set `cancel-in-progress: false`"
+            f"::error::{path}:{start}: concurrency must set "
+            "`cancel-in-progress: ${{ github.event_name == 'pull_request' }}`"
         )
 
     # `queue: max` would turn per-PR isolation back into same-group queueing.
