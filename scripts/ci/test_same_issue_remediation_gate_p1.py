@@ -135,6 +135,7 @@ class SameIssueRemediationGateP1Tests(unittest.TestCase):
                 repo_root=repo,
                 pr_base_sha=c_pred,
                 pr_head_sha=c_partial,
+                session_verifier=lambda _ev, _h: (True, "verified"),
             )
             self.assertEqual(partial_dec.cleared_prs, ())
             self.assertIn("partial_remediation_cannot_launder_predecessor", partial_dec.uncleared_reasons[3901])
@@ -173,6 +174,7 @@ class SameIssueRemediationGateP1Tests(unittest.TestCase):
                 repo_root=repo,
                 pr_base_sha=c_pred,
                 pr_head_sha=c_full,
+                session_verifier=lambda _ev, _h: (True, "verified"),
             )
             self.assertEqual(full_dec.cleared_prs, (3901,))
             self.assertEqual(full_dec.uncleared_reasons, {})
@@ -253,6 +255,7 @@ class SameIssueRemediationGateP1Tests(unittest.TestCase):
                 require_index=True,
                 require_evidence=True,
                 comments_fetcher=lambda _pr: [ev_comment],
+                require_session_provenance=False,
             )
             self.assertIn("REMEDIATION_ADMITTED", audit or "")
 
