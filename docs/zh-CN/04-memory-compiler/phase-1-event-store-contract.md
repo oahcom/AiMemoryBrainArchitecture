@@ -1,3 +1,52 @@
+---
+document_metadata:
+  steward: "E Owner / Architecture Governance"
+  domain: "memory-compiler"
+  role: "design-specification"
+  lifecycle:
+    approval:
+      decision_status: "Draft"
+      approver: null
+      decision_date: null
+      approved_version: null
+      approval_scope:
+        type: "Full-document"
+      approval_applicability: "Not-Applicable-To-Current-Version"
+      evidence_reference:
+        - "Issue #3304"
+      revocation: null
+    evidence_verification:
+      verification_status: "Unverified"
+      last_verified_date: "2026-12-12"
+      last_verification_note: "GOV-DOC-002 classification of historical summary mirror pair for frozen 04-memory-compiler/phase-1-event-store-contract.md; body bytes preserved unchanged."
+    usage_status: "Active"
+    modification_status: "Modified"
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: "Non-Canonical"
+    canonical_scope: null
+    canonical_scope_id: null
+    canonical_scope_keywords:
+      - "phase-1-event-store"
+      - "bilingual-mirror"
+    canonical_conflict_status: "None"
+    canonical_conflict_resolution: null
+    normative_status: "Informative"
+  bilingual_counterpart:
+    source: "NO_AUTHORITATIVE_SOURCE"
+    source_absence_reason: "Historical summary mirror pair for DM-14 frozen contract 04-memory-compiler/phase-1-event-store-contract.md; DM-14 prohibits adding mirror back-links to the frozen historical-archive@1 file."
+    en: "docs/en/04-memory-compiler/phase-1-event-store-contract.md"
+    zh-CN: null
+    mirrors: []
+---
+
 # Phase 1 Event Store 契约
 
 状态：DECIDED 语义 / CANDIDATE 实现边界。
