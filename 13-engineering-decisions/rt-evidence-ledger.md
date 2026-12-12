@@ -26,17 +26,17 @@ document_metadata:
 
 本台账提供 V3 冻结契约（`13-engineering-decisions/architecture-freeze-v3-contract.md` §4，涵盖 `OD-01`–`OD-04`、`BR-01`–`BR-05b`、`NT-02`–`NT-10`）中 `RT-01`–`RT-20` 与机读注册表（`scripts/ci/rt_gates.json`、`scripts/ci/rt_contract.json`，由 `scripts/ci/check_rt_gates.py` 与 `scripts/ci/check_rt_contract.py` 在 `.github/workflows/arch-gates.yml` 执行）之间的单一权威映射。
 
-- **锚定基线 SHA**：`13362471c5fa47d2d68350791039bf3856b4f2d5`（`2026-12-12`，`release/2026-12-12`，`0 crates/**`；已纳入 `#3328` 三轴裁决 Schema `scripts/ci/schemas/rt_verdict_v2.schema.json`、`check_rt_contract.py` 退出码 `2` 与账本保鲜 fail-closed、`check_rt_gates.py` 禁用 `UNKNOWN` SHA，`rt_gates.json` 静态审计 `path_missing=0`、`registered_pending=0`）。
+- **锚定基线 SHA**：`b6fb7398ddae8b915dbcb647785fe1a6bf541e98`（`2026-12-12`，`release/2026-12-12`，`0 crates/**`；已纳入 `#3328` 三轴裁决 Schema `scripts/ci/schemas/rt_verdict_v2.schema.json`、`check_rt_contract.py` 退出码 `2` 与账本保鲜 fail-closed、`check_rt_gates.py` 禁用 `UNKNOWN` SHA，`rt_gates.json` 静态审计 `path_missing=0`、`registered_pending=0`）。
 - **关联跟踪单**：父单 `#2620`、Umbrella `#1865`–`#1873` 与 NT-10 基准单 `#1874`。
 - **三档诚实覆盖判定（Fail-Closed）**：
   - `PROVEN`：基线 SHA 上可定位的测试与源码完整覆盖该 RT 全部 V3 冻结不变量，无同义反复、无假绿标记、无跳测、无生产路径绕过。
   - `PARTIAL`：存在有效部分测试或静态门禁，但至少一项 V3 冻结不变量仍有明确缺口或待解冻 Rust 侧债务。
   - `UNVERIFIED`：现有测试仅含同义反复或未触及被测生产转换，无论进程退出码是否为 `0` 均不构成独立契约证明。
-- **保鲜与反假绿规则**：下方全部 20 条记录统一绑定基线 `13362471c5fa47d2d68350791039bf3856b4f2d5`（纯架构分支刷新，`crates/**` 未变更）；任何改动引用测试、实现、注册表、checker 或 workflow 的 PR 必须在同 PR 内刷新对应条目。退出码 `0`、`SkipTest`、缺失 `case_names` 或超范围 stdout 标记（如 `rt_18_catalog_parity.rs:996`）均不得折算为 `PROVEN`。
+- **保鲜与反假绿规则**：下方全部 20 条记录统一绑定基线 `b6fb7398ddae8b915dbcb647785fe1a6bf541e98`（纯架构分支刷新，`crates/**` 未变更）；任何改动引用测试、实现、注册表、checker 或 workflow 的 PR 必须在同 PR 内刷新对应条目。退出码 `0`、`SkipTest`、缺失 `case_names` 或超范围 stdout 标记（如 `rt_18_catalog_parity.rs:996`）均不得折算为 `PROVEN`。
 
 ## 2. RT-01–RT-20 单一权威证据矩阵
 
-基线 `13362471c5fa47d2d68350791039bf3856b4f2d5` 汇总：**独立判定 = `1 PROVEN`（`RT-04`）/ `18 PARTIAL` / `1 UNVERIFIED`（`RT-08`）**；**`rt_contract.json` = `PASS=1`（`RT-04`，`coverage_complete=true`）/ `FAIL=0` / `UNVERIFIED=19`（`coverage_complete=false`，退出码 `2`）**；**`rt_gates.json` = 20/20 注册路径全部可解析**（排除非证据文件 `crates/bmcp-server/tests/rt_scenarios.rs`；括号数字为文件级测试函数总数，`rt_gates.json` 通过 `case_names` 做子集筛选的条目均已显式标注）。
+基线 `b6fb7398ddae8b915dbcb647785fe1a6bf541e98` 汇总：**独立判定 = `1 PROVEN`（`RT-04`）/ `18 PARTIAL` / `1 UNVERIFIED`（`RT-08`）**；**`rt_contract.json` = `PASS=1`（`RT-04`，`coverage_complete=true`）/ `FAIL=0` / `UNVERIFIED=19`（`coverage_complete=false`，退出码 `2`）**；**`rt_gates.json` = 20/20 注册路径全部可解析**（排除非证据文件 `crates/bmcp-server/tests/rt_scenarios.rs`；括号数字为文件级测试函数总数，`rt_gates.json` 通过 `case_names` 做子集筛选的条目均已显式标注）。
 
 | Gate | V3 契约与 Umbrella | 判定 / `rt_contract.json` | 注册实证目标（`rt_gates.json`） | 已验证覆盖与诚实剩余缺口 |
 |---|---|---|---|---|
