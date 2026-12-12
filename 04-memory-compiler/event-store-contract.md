@@ -26,7 +26,8 @@ document_metadata:
     supersession:
       supersedes:
         - "04-memory-compiler/phase-1-event-store-contract.md"
-      supersession_reason: "Supersedes frozen historical-archive document 04-memory-compiler/phase-1-event-store-contract.md with the updated Event Store contract from PR #3183 per GOV-DOC-002."
+        - "04-memory-compiler/phase-1-event-store-contract-zh-CN.md"
+      supersession_reason: "Supersedes frozen DM-14 historical-archive documents 04-memory-compiler/phase-1-event-store-contract.md and 04-memory-compiler/phase-1-event-store-contract-zh-CN.md (and their legacy mirrors) with the active normative Event Store contract per GOV-DOC-002."
       effective_date: "2026-12-10"
     archival:
       archived_date: null
@@ -52,6 +53,8 @@ document_metadata:
 ---
 
 # Phase 1 Event Store Contract
+
+> **Authoritative Successor & Frozen-Archive Redirect (`GOV-DOC-002` / `DM-14`):** This document (`04-memory-compiler/event-store-contract.md`, EN mirror `docs/en/04-memory-compiler/event-store-contract.md`, ZH-CN mirror `docs/zh-CN/04-memory-compiler/event-store-contract.md`) is the sole active normative successor for Phase 1 Event Store semantics. The legacy files `04-memory-compiler/phase-1-event-store-contract.md` and `04-memory-compiler/phase-1-event-store-contract-zh-CN.md` (along with their legacy mirrors under `docs/*/04-memory-compiler/phase-1-event-store-contract*.md`) are frozen `historical-archive` records under `DM-14`, carry zero normative force, and must not be modified in place. All authoritative Phase 1 Event Store requirements—specifically including §2.1 `RECEIVED` semantics (authenticated ingress request has passed envelope schema validation and entered the Event Store ingress boundary, **prior to Scope authorization**)—are governed exclusively by this document.
 
 - **Document ID:** `E-PHASE1-EVENT-STORE-001`
 - **Parent Umbrella:** `#1868` (`04-memory-compiler`)
