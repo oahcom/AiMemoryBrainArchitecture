@@ -1,3 +1,49 @@
+---
+document_metadata:
+  domain: ai-development
+  role: work-record
+  steward: NOT_ASSIGNED
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: null
+      decision_date: null
+      approved_version: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference:
+        - "14-ai-development/work-items/AID-2027-1210/session-evidence.md"
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: "2026-12-12"
+      last_verification_note: "Records AI-assisted Owner C P1 remediation (C-01) and AID-2027-1210 registration; does not claim Owner ratification or independent acceptance."
+    usage_status: Active
+    modification_status: Unchanged
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: Non-Canonical
+    canonical_scope: "Informative worker-session provenance for PR #4045 and AID-2027-1210."
+    canonical_scope_id: "ai-development/AID-2027-1210-session-evidence"
+    canonical_scope_keywords:
+      - "session-evidence"
+      - "owner-c-p1"
+      - "telemetry-bounds"
+    canonical_conflict_status: None
+    canonical_conflict_resolution: null
+    normative_status: Informative
+  bilingual_counterpart:
+    en: null
+    zh-CN: null
+---
 # Session Evidence — AID-2027-1210
 
 - Work item: `AID-2027-1210`
@@ -25,3 +71,11 @@ NOT_RECORDED: The original verbatim prompt issued to session `6b1cd83e-314c-83ec
 - `python3 scripts/ci/check_work_item_placeholders.py`
 - `python3 scripts/ci/check_manifest_base_pointers.py --commit HEAD`
 - `python3 scripts/ci/check_repository_hygiene.py --base d3e905a7ae05f081f820192fbeb14b87ca3b11b0 --head HEAD`
+
+## Changed Files (6/6)
+- `07-agent-integration/telemetry-operational-bounds-otel-crosswalk-and-redaction-contract.md`
+- `docs/en/07-agent-integration/telemetry-operational-bounds-otel-crosswalk-and-redaction-contract.md`
+- `docs/zh-CN/07-agent-integration/telemetry-operational-bounds-otel-crosswalk-and-redaction-contract.md`
+- `14-ai-development/work-items/AID-2027-1210/manifest.yaml`
+- `14-ai-development/work-items/AID-2027-1210/prompt-v1.md`
+- `14-ai-development/work-items/AID-2027-1210/session-evidence.md`
