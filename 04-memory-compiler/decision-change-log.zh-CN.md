@@ -219,10 +219,10 @@ I 已存在但为 CANDIDATE，尚未批准。它提议幂等命名空间 = 已�
 
 ### 9.2 现被消费的 D 决策 —— 取代 §§1、2、7、8 中的较早条目
 
-- **DECIDED —— CanonicalCommitCursor：** 每个 Canonical Memory 权威一个全局有序序列，仅在持久规范事务成功提交时分配。
+- **DECIDED —— CanonicalCommitCursor：** 按租户/分片分区独立递增的分区作用域序列 `(authority_identity, epoch_or_incarnation, tenant_id, shard_id, sequence)`（跨分区、权威或 epoch 不可比较），仅在持久规范事务成功提交时分配。
 - **DECIDED —— AggregateRevision：** 按聚合独立的修订序列；每个已提交修订都携带其 CanonicalCommitCursor。
 - **DECIDED —— LifecycleEventCursor：** 按 Memory 独立的连续生命周期流；每个事件同时记录其所属的 CanonicalCommitCursor。
-- **DECIDED —— ForgetFenceCursor：** D 拥有的元组 `(forget_operation_id, fence_generation, target_set_digest)`；独立于规范提交、生命周期、权限与索引位置。
+- **DECIDED —— ForgetFenceCursor：** D 拥有的元组 `(fence_scope_key, forget_operation_id, fence_generation, target_set_digest)`；独立于规范提交、生命周期、权限与索引位置。
 - **DECIDED —— 生产者屏障语义：** D 的生产者登记处在栅栏安装时捕获登记高水位；每个栅栏前登记都必须达到持久终态处置。队列删除、租约过期、超时或 worker 丢失都不是终态。
 - **DECIDED —— 先登记后可见原则：** 派生品登记先于可见性，最终门重新检查最新栅栏；这是语义要求，不是已发布的可调用 API。
 - **OPEN / BLOCKING —— D/E/Storage 原子性：** D 尚未规定可调用的登记/依赖/发布操作、完整回执字段、事务所有者，或把最终门与 Storage 可见性耦合起来的已验证线性化协议。D-REV-P1-003 的实现级竞争仍为 OPEN。
@@ -242,7 +242,7 @@ I 已存在但为 CANDIDATE，尚未批准。它提议幂等命名空间 = 已�
 | E-DEC-002 幂等命名空间 | CANDIDATE | **CANDIDATE，已细化**：绑定已认证 Principal + ProducerIdentity + 已校验 Scope 绑定 + 安全域 + 操作族 + 调用方键；精确规范化待 H/I/B |
 | E-DEC-003 同键摘要行为 | CANDIDATE | **CANDIDATE**：同键/同摘要返回原始结果；不同摘要构成冲突 |
 | E-DEC-004 接受的线性化 | CANDIDATE | **CANDIDATE**：持久 Event + 载荷引用/摘要 + 幂等 + 回执 + 编译意图，处于同一事务或已验证的 WAL |
-| E-DEC-005 游标分离 | CANDIDATE | **已消费 D 的语义决策**：CanonicalCommitCursor 按 Brain 权威全局；AggregateRevision 与 LifecycleEventCursor 独立；IndexWatermark 归 F；ForgetFenceCursor 归 D；PermissionEpoch 归 I；ContextVersion 归 G |
+| E-DEC-005 游标分离 | CANDIDATE | **已消费 D 的语义决策**：CanonicalCommitCursor 按租户/分片分区独立排序（跨分区/权威/epoch 不可比较）；AggregateRevision 与 LifecycleEventCursor 独立；IndexWatermark 归 F；ForgetFenceCursor 归 D；PermissionEpoch 归 I；ContextVersion 归 G |
 | E-DEC-006 异步工作上的栅栏检查 | CANDIDATE | **CANDIDATE E 执行约束**；最终门仍为 OPEN/BLOCKING |
 | E-DEC-007 可见性前的依赖登记 | CANDIDATE / 阻塞 | **D 语义规则已 DECIDED；D/E/Storage 原子操作 OPEN/BLOCKING** |
 | E-DEC-008 不可重构墓碑 | CANDIDATE | **CANDIDATE**，取决于 I 的保留/审计批准 |
@@ -285,7 +285,7 @@ I 已存在但为 CANDIDATE，尚未批准。它提议幂等命名空间 = 已�
 
 | 历史表述 / 章节 | 状态 | 取代者 |
 |---|---|---|
-| §1 称 D 的 Forget 栅栏/规范游标候选未核实、D 序列范围仍为 OPEN | **SUPERSEDED** | 第 3 阶段跨模块审阅以及 D 当前 Forget 栅栏与提交游标语义；D 的 CanonicalCommitCursor 按权威全局 |
+| §1 称 D 的 Forget 栅栏/规范游标候选未核实、D 序列范围仍为 OPEN | **SUPERSEDED** | 第 3 阶段跨模块审阅以及 D 当前 Forget 栅栏与提交游标语义；D 的 CanonicalCommitCursor 按租户/分片分区独立排序（跨分区/权威/epoch 不可比较） |
 | §7 称 D 屏障/原子预发布门未闭合、D-REV-P1-003 仍广泛未定义 | **部分取代（PARTIALLY SUPERSEDED）** | D 现已规定 Producer Registration Barrier、先登记后可见与最新栅栏发布门语义；更窄的 D/E/Storage 原子操作/线性化仍为 OPEN |
 | §7 称 H 与 I 分支缺失 | **SUPERSEDED** | H 与 I 的候选包存在于第 3 阶段跨模块审阅记录的各个分支 HEAD；其契约未冻结/未批准 |
 | §1/§7 称 I 身份/保留与 H 线上协议/Adapter 契约不可用 | **仅就"存在性"而言被取代** | 已读取 I/H 候选契约；身份、保留、ACK 映射与线上 schema 仍为候选/未决依赖 |
@@ -314,7 +314,7 @@ F 与 G 不属于第 3 阶段 D/E/H/I 审阅所记录的分支 HEAD 集合。此
 - **D/E/Storage 操作契约 —— OPEN / BLOCKING：** RegisterProducerWork、InstallForgetFence、RegisterDerivedDependency、PublishDerivedIfFenceCurrent 与 CompleteProducerWork 的精确输入/输出/错误与线性化，必须可共同实现并经测试。D 的语义要求不构成可调用 API 或事务实现的证明。
 - **H/I —— 候选已存在：** H 有 Adapter 本地 ACK 与重连候选契约；I 有全局 Forget 清单/完成、身份/授权与保留/备份候选契约。H ACK 仅为本地证据；全局完成策略仅归 I。
 - **B Fact/Claim —— ADR-BLOCKED：** E 继续把 CandidateProposition/ExtractionIR 视为前规范化编译器制品。本次更新未批准任何规范 Fact/Claim 映射、schema 冻结或线上字段。
-- **CanonicalCommitCursor —— D 已 DECIDED：** 每个权威一个全局序列。AggregateRevision、LifecycleEventCursor、F IndexWatermark、D ForgetFenceGeneration、I PermissionEpoch 与 G ContextVersion 是彼此独立的类型化命名空间。
+- **CanonicalCommitCursor —— D 已 DECIDED：** 按租户/分片分区独立的分区作用域序列（跨分区、权威或 epoch 不可比较）。AggregateRevision、LifecycleEventCursor、F IndexWatermark、D ForgetFenceGeneration、I PermissionEpoch 与 G ContextVersion 是彼此独立的类型化命名空间。
 - **未核实的实现 —— 未通过（NOT PASSED）：** 设计文档与静态审阅不是运行时一致性。没有可执行夹具、环境、期望/实际输出与留存证据，任何测试都不得标记 PASS。
 
 ### 9.4 第 3.5 阶段变更清单
@@ -390,7 +390,7 @@ D 当前规范文件 03-memory-brain/forget-fence-operation-and-publication-gate
 | D 的 Forget 屏障/生产者语义缺失 | **SUPERSEDED** | D 操作契约定义了九项语义操作、类型化回执、幂等、错误与线性化 |
 | D 操作输入/输出/错误/高水位/竞争顺序未规定 | **SUPERSEDED** | D35-01..07 语义决策；仅可调用传输/API 与经测试的 Storage 实现仍为 OPEN |
 | H/I 分支缺失 | **SUPERSEDED** | 已在下列 HEAD 读取当前 H/I 候选包；存在不等于批准 |
-| D 的 CanonicalCommitCursor 范围未决或分区 | **SUPERSEDED** | D 决定每个 Canonical Memory 权威一个全局序列 |
+| D 的 CanonicalCommitCursor 范围未决 | **SUPERSEDED** | D 决定按租户/分片分区独立的分区作用域序列（跨分区、权威或 epoch 不可比较） |
 | E 本地栅栏预检查/缓存令牌足以发布 | **SUPERSEDED** | D 的 PublishDerivedIfFenceCurrent 与可见性一同线性化，并与 Fence 安装串行化 |
 | 租约过期、队列删除、worker 丢失或 DLQ 停泊使工作终结 | **SUPERSEDED** | 在取得持久终态回执并完成对账之前，D 屏障保持开启 |
 | Accepted 意味着已编译、规范提交或已发布 | **SUPERSEDED** | AcceptedReceipt 仅为持久入站/编译意图证据 |
@@ -440,7 +440,7 @@ D 的操作级语义字段、结果回执、幂等、错误结果与线性化均
 ### 10.5 跨所有者处置与不作声明
 
 - D 的生产者屏障与操作语义为 DECIDED；D/E/Storage 实现与可执行一致性仍为 OPEN。
-- CanonicalCommitCursor 是每个 Canonical Memory 权威一个全局序列。AggregateRevision 按聚合；LifecycleEventCursor 按 Memory；IndexWatermark 按 F 索引/通道分区；ForgetFenceGeneration 是 D 独立的栅栏命名空间；PermissionEpoch 归 I；ContextVersion 归 G。禁止跨命名空间比较或替换。
+- CanonicalCommitCursor 按租户/分片分区独立排序（跨分区、权威或 epoch 不可比较）。AggregateRevision 按聚合；LifecycleEventCursor 按 Memory；IndexWatermark 按 F 索引/通道分区；ForgetFenceGeneration 是 D 独立的栅栏命名空间；PermissionEpoch 归 I；ContextVersion 归 G。禁止跨命名空间或跨分区比较与替换。
 - H/I 包已存在但仍为 CANDIDATE。H ACK 受目标/动作/能力/会话限定；I 拥有全局清单、目标聚合与完成判定。
 - B 的 Fact/Claim 仍为 ADR-BLOCKED；本次 E 更新未批准任何规范 schema/API/线上字段。
 - CR-P1-01 与 INT-P0-03 仍为 OPEN/BLOCKING。文档不能证明 D/E/Storage 的原子执行约束或全局 Forget 完成。
