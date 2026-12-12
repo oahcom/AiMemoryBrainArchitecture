@@ -20,7 +20,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "English mirror of BMCP operation registry and error crosswalk contract (#3364); aligned with root blob 3ae471d2cce1bd32d72f129a3320533006bc8792 (pending formal verification)."
+      last_verification_note: "English mirror of BMCP operation registry and error crosswalk contract (#3364); aligned with root blob cac167bdd096795e7871a5678a28490688b11387 (pending formal verification)."
     usage_status: Active
     modification_status: Pending-Reapproval
     supersession:
@@ -134,7 +134,7 @@ Every BMCP error response MUST emit a machine-readable `bmcp_error` object align
 |---|---|---|
 | `error_type` | `string` (URN) | Canonical problem type URI/URN: `urn:aimba:bmcp:error:<kebab-slug>` |
 | `bmcp_category` | `string` (Enum) | Exact uppercase category code from Section 4.2 |
-| `owner` | `string` | Accountable architecture owner (`Owner C`, `Owner H`, `Owner F`, `Owner G`, `Owner I`, or explicit composite) |
+| `owner` | `string` | Accountable architecture owner (`Owner C`, `Owner D`, `Owner E`, `Owner H`, `Owner F`, `Owner G`, `Owner I`, or explicit composite) |
 | `retry_disposition` | `string` (Enum) | Strictly one of `RETRY_SAME_KEY`, `RECONCILE_FIRST`, or `DO_NOT_RETRY` |
 | `outcome_certainty` | `string` (Enum) | Strictly one of `PROVEN_NONE`, `PROVEN_COMMITTED` (authoritative durable commit evidence only, never handoff acceptance alone), or `SIDE_EFFECT_UNKNOWN` |
 | `sanitized_detail` | `string` | Human-readable diagnostic scrubbed of secrets, tokens, raw PII, and internal stack traces |
@@ -148,9 +148,9 @@ The JSON-RPC 2.0 application error range **`-32030` through `-32036`** is reserv
 | `-32030` | `BMCP_IDENTITY_INVALID` | `urn:aimba:bmcp:error:identity-invalid` | `Owner C/H` | `DO_NOT_RETRY` | `PROVEN_NONE` | Missing/malformed C 4-tuple, H 3-tuple, or violation of `R-ID-01`..`R-ID-03`, `R-ID-05` |
 | `-32031` | `BMCP_IDEMPOTENCY_CONFLICT` | `urn:aimba:bmcp:error:idempotency-conflict` | `Owner H/E` | `DO_NOT_RETRY` | `PROVEN_NONE` | Same `HIdempotencyIdentity` lookup tuple submitted with a different `canonical_payload_sha256` (`I-16`) |
 | `-32032` | `BMCP_CAPABILITY_UNSUPPORTED` | `urn:aimba:bmcp:error:capability-unsupported` | `Owner H` | `DO_NOT_RETRY` | `PROVEN_NONE` | Unregistered operation name, unsupported major version, or unnegotiated capability |
-| `-32033` | `BMCP_AUTHORITY_OR_SCOPE_DENIED` | `urn:aimba:bmcp:error:authority-denied` | `Owner I/H` | `DO_NOT_RETRY` | `PROVEN_NONE` | Unauthorized principal, expired/missing/stale fence or pre-disclosure freshness/authority/restore-fence/coordinator/audit-sink denial, or cross-tenant/cross-principal identity reuse (`R-ID-04`, `I-13`, `I-20`) |
+| `-32033` | `BMCP_AUTHORITY_OR_SCOPE_DENIED` | `urn:aimba:bmcp:error:authority-denied` | `Owner I/D/G/H` | `DO_NOT_RETRY` | `PROVEN_NONE` | Unauthorized principal, expired/missing/stale fence or pre-disclosure freshness/authority/restore-fence/coordinator/audit-sink denial, or cross-tenant/cross-principal identity reuse (`R-ID-04`, `I-13`, `I-20`) |
 | `-32034` | `BMCP_RECALL_BOUNDARY_VIOLATION` | `urn:aimba:bmcp:error:recall-boundary-violation` | `Owner F/H` | `DO_NOT_RETRY` | `PROVEN_NONE` | Attempt to register or invoke `bmcp.recall.*` or route `f.recall.*` as a BMCP family (`I-01`) |
-| `-32035` | `BMCP_TRANSIENT_BACKPRESSURE` | `urn:aimba:bmcp:error:transient-backpressure` | `Owner H` | `RETRY_SAME_KEY` | `PROVEN_NONE` | Admission-layer rate limit, queue saturation, or transient admission-lease / storage lock-acquisition overload (`STORAGE_BUSY_RETRYABLE`) before disclosure or commit side effects |
+| `-32035` | `BMCP_TRANSIENT_BACKPRESSURE` | `urn:aimba:bmcp:error:transient-backpressure` | `Owner H/G` | `RETRY_SAME_KEY` | `PROVEN_NONE` | Admission-layer rate limit, queue saturation, or transient admission-lease / storage lock-acquisition overload (`STORAGE_BUSY_RETRYABLE`) before disclosure or commit side effects |
 | `-32036` | `BMCP_OUTCOME_INDETERMINATE` | `urn:aimba:bmcp:error:outcome-indeterminate` | `Owner C/H/G` | `RECONCILE_FIRST` | `SIDE_EFFECT_UNKNOWN` | Downstream timeout, broken Streamable HTTP stream, or ambiguous handoff requiring `PG2-04` reconciliation |
 
 ### 4.3 MCP Error Channel Separation (Protocol Errors vs. Tool Execution Errors)

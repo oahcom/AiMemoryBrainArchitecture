@@ -12,13 +12,13 @@ Remediation of Stage 1 Owner H P1 findings on `08-bmcp-protocol/bmcp-operation-r
 NOT_RECORDED: The original verbatim prompt issued to session `6b1cda9f-4490-83ee-82c5-0d103456a4f4` when authoring commit `91048d9129242f96001a81984c69545e0ed1194a` was not captured in the PR body or repository at PR creation time; the governance remediation scope is recorded verbatim in `14-ai-development/work-items/AID-2027-1211/prompt-v1.md`.
 
 ## AI-visible output
-- `08-bmcp-protocol/bmcp-operation-registry-and-error-crosswalk-contract.md` (blob `3ae471d2cce1bd32d72f129a3320533006bc8792`)
+- `08-bmcp-protocol/bmcp-operation-registry-and-error-crosswalk-contract.md` (blob `cac167bdd096795e7871a5678a28490688b11387`)
 - `08-bmcp-protocol/production-read-path-authority-and-restore-fence-gating-contract.md` (blob `ce64d534ef1770e6aaf18035bc6431c2fc07213d`)
-- `docs/en/08-bmcp-protocol/bmcp-operation-registry-and-error-crosswalk-contract.md` (blob `0755678a55887ac72cdcf544309cf7b188865730`)
+- `docs/en/08-bmcp-protocol/bmcp-operation-registry-and-error-crosswalk-contract.md` (blob `9665ebf75da0474632a608f3b27f60ae220699e1`)
 - `docs/en/08-bmcp-protocol/production-read-path-authority-and-restore-fence-gating-contract.md` (blob `46950252668c647aaed652b796dcfba7db6daf54`)
-- `docs/zh-CN/08-bmcp-protocol/bmcp-operation-registry-and-error-crosswalk-contract.md` (blob `a65305c412f22c1c54bd5ae12976e9f479437dbc`)
+- `docs/zh-CN/08-bmcp-protocol/bmcp-operation-registry-and-error-crosswalk-contract.md` (blob `962cdb01881002dc249090666dfa11c1e62cab3b`)
 - `docs/zh-CN/08-bmcp-protocol/production-read-path-authority-and-restore-fence-gating-contract.md` (blob `3d603e106356a00068d297538a9c6a896ca767ec`)
-- `08-bmcp-protocol/tests/conformance/test_bmcp_read_path_error_crosswalk.py` (blob `621ee232b66d3e7638b9384dc965d8953dcf219e`)
+- `08-bmcp-protocol/tests/conformance/test_bmcp_read_path_error_crosswalk.py` (blob `f8165bca6f802d073a513ac22f92847a488a6728`)
 
 ## Verification
 - `python3 -m unittest 08-bmcp-protocol/tests/conformance/test_bmcp_read_path_error_crosswalk.py`

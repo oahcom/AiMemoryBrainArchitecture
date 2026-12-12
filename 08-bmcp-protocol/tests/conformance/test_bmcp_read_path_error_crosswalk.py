@@ -55,6 +55,7 @@ def _parse_registry_table(text: str) -> dict[str, dict[str, str]]:
         rows[code] = {
             "category": _extract_code_token(parts[1]),
             "urn": _extract_code_token(parts[2]),
+            "owner": _extract_code_token(parts[3]),
             "retry": _extract_code_token(parts[4]),
             "certainty": _extract_code_token(parts[5]),
             "trigger": parts[6],
@@ -105,11 +106,14 @@ class BmcpReadPathErrorCrosswalkTest(unittest.TestCase):
         # 1. Verify all 3 registry mirrors match identically on enums and trigger anchors.
         registries = [_parse_registry_table(p.read_text(encoding="utf-8")) for p in REGISTRY_MIRRORS]
         base_reg = registries[0]
+        expected_all_codes = {"-32030", "-32031", "-32032", "-32033", "-32034", "-32035", "-32036"}
         for reg, path in zip(registries, REGISTRY_MIRRORS):
-            self.assertEqual(set(reg.keys()), set(base_reg.keys()), f"Registry code set mismatch in {path}")
-            for code in ("-32030", "-32032", "-32033", "-32035", "-32036"):
-                for field in ("category", "urn", "retry", "certainty"):
+            self.assertEqual(set(reg.keys()), expected_all_codes, f"Registry code set mismatch in {path}")
+            for code in sorted(expected_all_codes):
+                for field in ("category", "urn", "owner", "retry", "certainty"):
                     self.assertEqual(reg[code][field], base_reg[code][field], f"Registry mirror drift in {path} {code}")
+            self.assertEqual(reg["-32033"]["owner"], "Owner I/D/G/H", f"{path} -32033 owner drift")
+            self.assertEqual(reg["-32035"]["owner"], "Owner H/G", f"{path} -32035 owner drift")
             self.assertIn("STORAGE_BUSY_RETRYABLE", reg["-32035"]["trigger"], f"{path} -32035 missing STORAGE_BUSY_RETRYABLE")
             self.assertIn("Streamable HTTP", reg["-32036"]["trigger"], f"{path} -32036 missing Streamable HTTP")
 
