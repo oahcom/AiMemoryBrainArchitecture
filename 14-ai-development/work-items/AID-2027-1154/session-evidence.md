@@ -13,12 +13,12 @@ document_metadata:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
-        - "14-ai-development/work-items/AID-2027-1075/session-evidence.md"
+        - "14-ai-development/work-items/AID-2027-1154/session-evidence.md"
       revocation: null
     evidence_verification:
       verification_status: Unverified
       last_verified_date: "2026-12-12"
-      last_verification_note: "Records Work Item AID-2027-1075 provenance for Issue #1167 Entity identity status transitions and historical reference resolution; not Owner ratification or independent acceptance."
+      last_verification_note: "Records Work Item AID-2027-1154 provenance for Issue #1167 Entity identity status transitions and historical reference resolution; not Owner ratification or independent acceptance."
     usage_status: Active
     modification_status: Unchanged
     supersession:
@@ -31,8 +31,8 @@ document_metadata:
       archival_reference: null
   authority:
     canonical_status: Non-Canonical
-    canonical_scope: "Informative worker-session provenance for Issue #1167 and AID-2027-1075."
-    canonical_scope_id: "ai-development/AID-2027-1075-session-evidence"
+    canonical_scope: "Informative worker-session provenance for Issue #1167 and AID-2027-1154."
+    canonical_scope_id: "ai-development/AID-2027-1154-session-evidence"
     canonical_scope_keywords:
       - "session-evidence"
       - "issue-1167"
@@ -48,11 +48,11 @@ document_metadata:
 
 ## Work item
 
-AID-2027-1075 — docs(domain-model): define Entity identity status transitions and historical reference resolution (#1167).
+AID-2027-1154 — docs(domain-model): define Entity identity status transitions and historical reference resolution (#1167).
 
 ## Session role / use case
 
-AI-assisted domain-model specification authoring and bilingual synchronization for Issue `#1167`, claiming `AID-2027-1075` atomically via `scripts/ci/claim_work_item.py` and authoring the 3-file Work Item bundle (`manifest.yaml`, `prompt-v1.md`, `session-evidence.md`). This record does not claim independent review, Owner ratification, or `AIMBA_REVIEW_EVIDENCE`.
+AI-assisted domain-model specification authoring and bilingual synchronization for Issue `#1167`, claiming `AID-2027-1154` atomically via `scripts/ci/claim_work_item.py` and authoring the 3-file Work Item bundle (`manifest.yaml`, `prompt-v1.md`, `session-evidence.md`). This record does not claim independent review, Owner ratification, or `AIMBA_REVIEW_EVIDENCE`.
 
 ## Session identity
 
@@ -63,7 +63,7 @@ implementing_ai_session: NOT_AVAILABLE
 
 ## Actual AI input
 
-The exact task prompt is archived verbatim in `14-ai-development/work-items/AID-2027-1075/prompt-v1.md` (SHA-256 `fa7c5dbb55fdae2e55a0673d918737916bbf411d6ca33437619bcda664f02f12`, 1803 bytes).
+The exact task prompt is archived verbatim in `14-ai-development/work-items/AID-2027-1154/prompt-v1.md` (SHA-256 `fa7c5dbb55fdae2e55a0673d918737916bbf411d6ca33437619bcda664f02f12`, 1803 bytes).
 
 ## AI-visible output
 
@@ -71,7 +71,7 @@ The exact task prompt is archived verbatim in `14-ai-development/work-items/AID-
   - `02-domain-model/domain-model-overview.md` (plus `docs/en/...` and `docs/zh-CN/...`)
   - `02-domain-model/core-entities.md` (plus `docs/en/...` and `docs/zh-CN/...`)
   - `02-domain-model/lifecycle-model.md` (plus `docs/en/...` and `docs/zh-CN/...`)
-- Claimed `AID-2027-1075` atomically via `scripts/ci/claim_work_item.py` (`refs/heads/aid-claims/AID-2027-1075` + `origin/work-item-claims` projection bound to Issue `#1167`).
+- Claimed `AID-2027-1154` atomically via `scripts/ci/claim_work_item.py` (`refs/heads/aid-claims/AID-2027-1154` + `origin/work-item-claims` projection bound to Issue `#1167`).
 - Preserved strict boundary: 0 changes to `crates/**` and `14-ai-development/work-items/INDEX.md`.
 - Scope boundary note for Issue `#1167`: this pure-architecture PR (`Refs #1167`) closes all 6 Owner Decisions and the architecture-level concurrency/CAS/idempotency/atomicity/Canonical-Reference-Migration coordination contract; deterministic transition test implementation in `crates/**` remains an explicitly tracked downstream implementation follow-up because the Owner Decision forbids code modifications in this PR.
 - Recorded local preflight gate evidence on committed SHA `d949a81f453bef5812b702206149897dbbeb769c` (with prior `b4326f8c0e03f26fd1b9bebda254aeb3b4cf116c`) (as well as prior commits `6ff3c1693a35fe3846ae30e38c6d0b8ce0da55df`, `70f1badfd972c73c7dfc1a3cf371a9e0037d6282`, and `76f8d333497b6f5b4253bbec597ef42653b1f349`, all exit code `0`; post-commit verification of the new HEAD SHA is re-run immediately after committing):
@@ -83,7 +83,7 @@ The exact task prompt is archived verbatim in `14-ai-development/work-items/AID-
 
 ## Verification boundary
 
-This Work Item covers the 9 domain-model specification paths and the 3 `AID-2027-1075` Work Item files (12 files total). It does not modify `crates/**` or `14-ai-development/work-items/INDEX.md`.
+This Work Item covers the 9 domain-model specification paths and the 3 `AID-2027-1154` Work Item files (12 files total). It does not modify `crates/**` or `14-ai-development/work-items/INDEX.md`.
 
 ## Acceptance and authority
 
@@ -93,6 +93,6 @@ Informative provenance record only. Does not constitute Product Owner or Archite
 
 - Effective timestamp: 2026-12-11T19:13:00Z
 - Related issue(s): `#1167`
-- Disposition: IMPLEMENTED for Issue `#1167` and `AID-2027-1075` registration.
+- Disposition: IMPLEMENTED for Issue `#1167` and `AID-2027-1154` registration.
 - Reviewer identity: `NOT_ASSIGNED`.
 - Owner approval: `NOT_RECORDED`.
