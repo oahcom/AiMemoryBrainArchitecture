@@ -16,10 +16,13 @@ def set_facade(namespace: dict[str, Any]) -> None:
     global _FACADE
     _FACADE = namespace
     snapshot = dict(namespace)
-    for idx, (existing_ns, _) in enumerate(_FACADES):
-        if existing_ns is namespace:
-            _FACADES[idx] = (namespace, snapshot)
-            return
+    mod_name = namespace.get("__name__")
+    for idx in range(len(_FACADES) - 1, -1, -1):
+        existing_ns, _ = _FACADES[idx]
+        if existing_ns is namespace or (
+            mod_name is not None and existing_ns.get("__name__") == mod_name
+        ):
+            _FACADES.pop(idx)
     _FACADES.append((namespace, snapshot))
 
 
