@@ -1135,5 +1135,39 @@ class ReleaseApprovalTestCase(unittest.TestCase):
                 self.assertEqual(parsed.rejected_prs, expected)
 
 
+    def test_release_owners_covers_governance_docs_and_test_prefixes(self) -> None:
+        a_paths = [
+            "docs/en/01-system-architecture/overview.md",
+            "docs/zh-CN/01-system-architecture/overview.md",
+            "docs/en/13-engineering-decisions/adr-0001.md",
+            "docs/zh-CN/13-engineering-decisions/adr-0001.md",
+            "docs/en/14-ai-development/work-items/WI-0001.md",
+            "docs/zh-CN/14-ai-development/work-items/WI-0001.md",
+            "12-testing-and-acceptance/acceptance-plan.md",
+        ]
+        i_paths = [
+            "tests/ci/test_example.py",
+            ".governance/policy.yaml",
+            "trusted-roots/root.pem",
+        ]
+        a_prefixes = tuple(self.config["owners"]["A"]["path_prefixes"])
+        i_prefixes = tuple(self.config["owners"]["I"]["path_prefixes"])
+        for p in a_paths:
+            self.assertTrue(
+                any(p.startswith(pref) for pref in a_prefixes),
+                f"Expected Owner A prefix coverage for {p}",
+            )
+            module_owners, chief = ra.resolve_impacted_owners([p], self.config)
+            self.assertEqual(chief, "A")
+            self.assertEqual(module_owners, [])
+        for p in i_paths:
+            self.assertTrue(
+                any(p.startswith(pref) for pref in i_prefixes),
+                f"Expected Owner I prefix coverage for {p}",
+            )
+            module_owners, chief = ra.resolve_impacted_owners([p], self.config)
+            self.assertEqual(chief, "A")
+            self.assertEqual(module_owners, ["I"])
+
 if __name__ == "__main__":
     unittest.main()
