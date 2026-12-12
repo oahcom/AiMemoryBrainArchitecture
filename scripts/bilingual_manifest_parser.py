@@ -22,23 +22,35 @@ _REQUIRED_MANIFEST_ATTRIBUTION_LABELS = (
     "Pairs covered:",
 )
 _MANIFEST_PLACEHOLDER_TOKEN_RE = re.compile(
-    r"(?:^|[\s:/,;()\[\]\-_.!?。！？])"
+    r"(?<![A-Za-z0-9])"
     r"(?:TBD|TODO|PENDING|N/A|NONE|PLACEHOLDER|UNVERIFIED|WIP|FIXME)"
-    r"(?:$|[\s:/,;()\[\]\-_.!?。！？])",
+    r"(?![A-Za-z0-9])",
     re.IGNORECASE,
 )
 _MANIFEST_UNREVIEWED_PHRASE_RE = re.compile(
-    r"(?:^|[\s:/,;()\[\]\-_.!?。！？])"
+    r"(?<![A-Za-z0-9])"
     r"(?:no[\s\-_]+one|noone|nobody|not[\s\-_]+reviewed|unreviewed"
     r"|not[\s\-_]+assigned|unassigned|not[\s\-_]+applicable"
     r"|not[\s\-_]+checked|not[\s\-_]+verified|not[\s\-_]+yet[\s\-_]+reviewed"
     r"|not[\s\-_]+performed|not[\s\-_]+completed|skipped|尚未审查|未核验)"
-    r"(?:$|[\s:/,;()\[\]\-_.!?。！？])",
+    r"(?![A-Za-z0-9])",
     re.IGNORECASE,
 )
-_MANIFEST_PLACEHOLDER_ZH_TOKENS = ("待定", "待审", "未审", "占位", "无人", "尚未审查", "未核验")
+_MANIFEST_PLACEHOLDER_ZH_TOKENS = (
+    "待定",
+    "待审",
+    "未审",
+    "未复核",
+    "未经审查",
+    "占位",
+    "无人",
+    "尚未审查",
+    "未核验",
+)
 _MANIFEST_ANGLE_TEMPLATE_RE = re.compile(r"<[A-Za-z0-9_\u4e00-\u9fff][^>]*>")
 _FENCE_OPEN_RE = re.compile(r"^(`{3,}|~{3,})")
+_BLOCKQUOTE_PREFIX_RE = re.compile(r"^[ ]{0,3}>[ ]?")
+_LIST_MARKER_PREFIX_RE = re.compile(r"^[ ]{0,3}(?:[-+*]|\d{1,9}[.)])[ \t]+")
 _HTML_COMMENT_RE = re.compile(r"<!--(?:.*?-->|.*$)", re.DOTALL)
 _PAIRS_COVERED_ALL_RE = re.compile(r"^all pairs(?: in this pr)?$", re.IGNORECASE)
 _PAIRS_COVERED_SPLIT_RE = re.compile(r"\s*(?:<->|↔|;|,)\s*")
@@ -88,34 +100,63 @@ def _leading_indent_columns(line: str) -> int:
     return columns
 
 
+def _strip_container_prefixes(line: str) -> tuple[str, int]:
+    """Strip leading CommonMark blockquote and list-item container markers."""
+    rest = line
+    blockquote_depth = 0
+    while _leading_indent_columns(rest) < 4:
+        bq_match = _BLOCKQUOTE_PREFIX_RE.match(rest)
+        if bq_match:
+            blockquote_depth += 1
+            rest = rest[bq_match.end():]
+            continue
+        list_match = _LIST_MARKER_PREFIX_RE.match(rest)
+        if list_match:
+            rest = rest[list_match.end():]
+            continue
+        break
+    return rest, blockquote_depth
+
+
 def _iter_non_fenced_lines(body: str) -> list[str]:
     """Return visible lines outside Markdown code blocks and HTML comments.
 
-    Strips fenced code blocks (``` / ~~~), CommonMark 4-space/tab indented code
+    Strips fenced code blocks (``` / ~~~, including those nested inside
+    CommonMark list items or blockquotes), CommonMark 4-space/tab indented code
     blocks, and both closed (<!-- ... -->) and unclosed (<!-- ... EOF) HTML
     comments fail-closed.
     """
     non_fenced: list[str] = []
     fence_char: str | None = None
     fence_len = 0
+    fence_blockquote_depth = 0
     for line in body.splitlines():
         if fence_char is None:
             if _leading_indent_columns(line) >= 4:
                 continue
-            content_after_indent = line.lstrip(" ")
-            match = _FENCE_OPEN_RE.match(content_after_indent)
-            if match:
-                marker = match.group(1)
-                info_string = content_after_indent[len(marker):]
-                if marker[0] == "~" or "`" not in info_string:
-                    fence_char = marker[0]
-                    fence_len = len(marker)
-                    continue
+            candidate, bq_depth = _strip_container_prefixes(line)
+            if _leading_indent_columns(candidate) < 4:
+                content_after_indent = candidate.lstrip(" ")
+                match = _FENCE_OPEN_RE.match(content_after_indent)
+                if match:
+                    marker = match.group(1)
+                    info_string = content_after_indent[len(marker):]
+                    if marker[0] == "~" or "`" not in info_string:
+                        fence_char = marker[0]
+                        fence_len = len(marker)
+                        fence_blockquote_depth = bq_depth
+                        continue
             non_fenced.append(line)
         else:
-            if _leading_indent_columns(line) >= 4:
+            candidate = line
+            for _ in range(fence_blockquote_depth):
+                bq_match = _BLOCKQUOTE_PREFIX_RE.match(candidate)
+                if not bq_match:
+                    break
+                candidate = candidate[bq_match.end():]
+            if _leading_indent_columns(candidate) >= 4:
                 continue
-            stripped_closing = line.lstrip(" ").rstrip(" \t")
+            stripped_closing = candidate.lstrip(" ").rstrip(" \t")
             if (
                 stripped_closing
                 and all(ch == fence_char for ch in stripped_closing)
@@ -123,6 +164,7 @@ def _iter_non_fenced_lines(body: str) -> list[str]:
             ):
                 fence_char = None
                 fence_len = 0
+                fence_blockquote_depth = 0
     cleaned = _HTML_COMMENT_RE.sub("", "\n".join(non_fenced))
     return cleaned.splitlines()
 

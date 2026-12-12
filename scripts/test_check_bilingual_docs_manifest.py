@@ -548,6 +548,13 @@ class CompleteManifestDeclarationTests(unittest.TestCase):
             "no one.",
             "尚未审查！",
             "未核验？",
+            "TBD—",
+            "TBD–",
+            "TBD…",
+            "not reviewed—",
+            "nobody—",
+            "未复核",
+            "未经审查",
         )
         for reviewer in rejected_reviewers:
             with self.subTest(reviewer=reviewer):
@@ -562,6 +569,67 @@ class CompleteManifestDeclarationTests(unittest.TestCase):
                     code, combined = run_gate(root, base, head, body=body)
                 self.assertEqual(code, 1, combined)
                 self.assertIn("placeholder", combined.lower())
+
+    def test_container_fenced_code_blocks_do_not_satisfy_complete_or_exception(self) -> None:
+        complete_cases = (
+            (
+                "unordered_list_backtick_fence",
+                "- ```text\n"
+                "  BILINGUAL-MANIFEST: COMPLETE\n"
+                "  - Semantic parity reviewed by: reviewer-session-1\n"
+                "  - Pairs covered: all pairs in this PR\n"
+                "  ```\n",
+            ),
+            (
+                "ordered_list_backtick_fence",
+                "1. ```text\n"
+                "   BILINGUAL-MANIFEST: COMPLETE\n"
+                "   - Semantic parity reviewed by: reviewer-session-1\n"
+                "   - Pairs covered: all pairs in this PR\n"
+                "   ```\n",
+            ),
+            (
+                "blockquote_tilde_fence",
+                "> ~~~text\n"
+                "BILINGUAL-MANIFEST: COMPLETE\n"
+                "- Semantic parity reviewed by: reviewer-session-1\n"
+                "- Pairs covered: all pairs in this PR\n"
+                "> ~~~\n",
+            ),
+        )
+        for name, body in complete_cases:
+            with self.subTest(case=name):
+                with tempfile.TemporaryDirectory() as tmp:
+                    root = Path(tmp)
+                    base, head = self._commit_pair(root)
+                    code, combined = run_gate(root, base, head, body=body)
+                self.assertEqual(code, 1, combined)
+                self.assertIn("COMPLETE manifest", combined)
+
+        fields = (
+            "  - Exception Owner: @owner\n"
+            "  - Authoritative language/version: en v1\n"
+            "  - Missing counterpart path: docs/zh-CN/00-governance/fixture.md\n"
+            "  - Exact source revision: abc1234\n"
+            "  - Due date (YYYY-MM-DD): 2026-12-31\n"
+            "  - Tracking Issue/PR: #477\n"
+            "  - Approval evidence: owner-comment-1\n"
+        )
+        exception_cases = (
+            ("unordered_list_exception_fence", "- ```text\n  BILINGUAL-EXCEPTION: APPROVED\n" + fields + "  ```\n"),
+            ("blockquote_exception_fence", "> ```text\nBILINGUAL-EXCEPTION: APPROVED\n" + fields + "> ```\n"),
+        )
+        for name, body in exception_cases:
+            with self.subTest(case=name):
+                with tempfile.TemporaryDirectory() as tmp:
+                    root = Path(tmp)
+                    _, base = self._commit_pair(root)
+                    (root / self.EN_REL).write_text("# Fixture\n\nEnglish-only update.\n", encoding="utf-8")
+                    git(root, "add", "-A")
+                    git(root, "commit", "-q", "-m", "en-only update")
+                    head = git(root, "rev-parse", "HEAD")
+                    code, combined = run_gate(root, base, head, body=body)
+                self.assertEqual(code, 1, combined)
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

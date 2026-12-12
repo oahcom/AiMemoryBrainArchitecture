@@ -20,12 +20,6 @@ if _SCRIPTS_DIR not in sys.path:
     sys.path.insert(0, _SCRIPTS_DIR)
 
 from bilingual_manifest_parser import (  # noqa: E402
-    _APPROVED_EXCEPTION_LINES,
-    _COMPLETE_MANIFEST_LINES,
-    _REQUIRED_MANIFEST_ATTRIBUTION_LABELS,
-    _is_placeholder_value,
-    _is_valid_pairs_covered_value,
-    _iter_non_fenced_lines,
     approved_exception,
     manifest_status,
     parse_complete_manifest,
