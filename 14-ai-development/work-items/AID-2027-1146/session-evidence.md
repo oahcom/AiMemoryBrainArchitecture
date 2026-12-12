@@ -66,9 +66,9 @@ AI-assisted Track Fix-B remediation and 1-to-1 Work Item `AID-2027-1146` registr
 ## Scope and verification
 
 - Target PR: `#4023` (`fix/amba-release-lifecycle-p1`)
-- Base branch: `release/2026-12-12`
+- Base branch: `release/2026-12-13`
 - Base commit: `88607ad7c0adfec6c39dd7469d90a0118942f87e`
-- Changed files (`16/16`, matching `manifest.yaml` and `git diff origin/release/2026-12-12...HEAD`):
+- Changed files (`19/19`, matching `manifest.yaml` and `git diff origin/release/2026-12-13...HEAD`):
   - `.github/workflows/pr-issue-lifecycle.yml`
   - `00-governance/pure-arch-release-train-and-review-evidence-contract.md`
   - `00-governance/release-fast-track-preapproval-contract.md`
@@ -85,6 +85,9 @@ AI-assisted Track Fix-B remediation and 1-to-1 Work Item `AID-2027-1146` registr
   - `scripts/ci/release_approval.py`
   - `scripts/ci/test_pr_issue_lifecycle.py`
   - `scripts/ci/test_release_approval.py`
+  - `scripts/ci/test_release_approval_dispatch_and_session.py`
+  - `scripts/ci/test_release_approval_parser_hardening.py`
+  - `scripts/ci/test_release_approval_schema_and_routing.py`
 - Targeted unit tests verified: `python3 -m pytest -q scripts/ci/test_release_approval.py scripts/ci/test_pr_issue_lifecycle.py` (`63 passed, 58 subtests passed`).
 - Independent cold-start reviews and Owner acceptance are not claimed by this Work Item record.
 
