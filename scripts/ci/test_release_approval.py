@@ -1579,5 +1579,33 @@ class ReleaseApprovalSchemaContractTests(unittest.TestCase):
                 self.assertEqual(impacted, expected_all)
 
 
+    def test_multi_record_same_owner_cannot_bypass_cross_owner_session_uniqueness(self) -> None:
+        shared = "11111111-1111-4111-8111-111111111111"
+        d_latest = "22222222-2222-4222-8222-222222222222"
+        sha = "a" * 40
+        approvals = [
+            ra.OwnerApproval("D", sha, shared, "APPROVE", (), "Verified D initial."),
+            ra.OwnerApproval("D", sha, d_latest, "APPROVE", (), "Verified D latest."),
+            ra.OwnerApproval("A", sha, shared.upper(), "APPROVE", (), "Verified A."),
+        ]
+        decision = ra.verify_all_owner_approvals(["D"], "A", approvals, expected_sha=sha)
+        self.assertFalse(decision.approved)
+        self.assertIn("reused approval session", decision.reason)
+
+    def test_multi_record_owner_d_cannot_share_earlier_session_with_owner_i(self) -> None:
+        shared = "33333333-3333-4333-8333-333333333333"
+        d_latest = "44444444-4444-4444-8444-444444444444"
+        a_sid = "55555555-5555-4555-8555-555555555555"
+        sha = "b" * 40
+        approvals = [
+            ra.OwnerApproval("D", sha, shared, "APPROVE", (), "Verified D initial."),
+            ra.OwnerApproval("D", sha, d_latest, "APPROVE", (), "Verified D latest."),
+            ra.OwnerApproval("I", sha, shared, "APPROVE", (), "Verified I."),
+            ra.OwnerApproval("A", sha, a_sid, "APPROVE", (), "Verified A."),
+        ]
+        decision = ra.verify_all_owner_approvals(["D", "I"], "A", approvals, expected_sha=sha)
+        self.assertFalse(decision.approved)
+        self.assertIn("reused approval session", decision.reason)
+
 if __name__ == "__main__":
     unittest.main()

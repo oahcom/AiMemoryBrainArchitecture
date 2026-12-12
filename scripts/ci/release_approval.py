@@ -737,6 +737,7 @@ def verify_all_owner_approvals(
             for it in owner_items:
                 rejected_prs.update(it.rejected_prs)
             continue
+        owner_session_ids: set[str] = set()
         for it in owner_items:
             sid_norm = (it.session_id or "").strip().lower()
             if not sid_norm or not _SESSION_UUID_RE.fullmatch(sid_norm):
@@ -753,15 +754,15 @@ def verify_all_owner_approvals(
                     rejected_owners=(owner,),
                     approvals=tuple(by_owner.values()),
                 )
-        item_sid_norm = item.session_id.strip().lower()
-        if item_sid_norm in used_sessions:
-            return ApprovalGateDecision(
-                approved=False,
-                reason=f"Owner {owner} reused approval session {item.session_id!r}",
-                rejected_owners=(owner,),
-                approvals=tuple(by_owner.values()),
-            )
-        used_sessions.add(item_sid_norm)
+            if sid_norm in used_sessions:
+                return ApprovalGateDecision(
+                    approved=False,
+                    reason=f"Owner {owner} reused approval session {it.session_id!r}",
+                    rejected_owners=(owner,),
+                    approvals=tuple(by_owner.values()),
+                )
+            owner_session_ids.add(sid_norm)
+        used_sessions.update(owner_session_ids)
 
     if rejected_owners:
         if conflict_owners:
