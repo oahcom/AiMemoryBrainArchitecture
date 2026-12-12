@@ -65,11 +65,6 @@ document_metadata:
       supersession_reason: null
       effective_date: null
 
-    archival:
-      archived_date: null
-      archival_reason: null
-      archival_reference: null
-
   authority:
     canonical_status: Non-Canonical # REQUIRED
     canonical_scope: null
@@ -91,6 +86,15 @@ document_metadata:
   conflict state MUST NOT be `Canonical` (DM-11).
 - Every path value is a normalised repository-relative path: no absolute paths, no `..`, no
   backslashes, no repeated `./`. A violation is an error, never silently rewritten.
+- Owner Decision C (`#1257`): `lifecycle.archival` (including `archival_reference`) is declared
+  unused and is NOT part of the active required contract. Omit `archival` from new documents;
+  `scripts/check_document_management.py` emits zero errors and zero warnings when it is absent on
+  non-`Archived` documents (it remains accepted solely for legacy compatibility and DM-05
+  `usage_status: Archived`).
+- Existing prose `superseded by` notes (47 documents at `#1257` baseline `515b7144`; 115 at
+  `c72d25639571`) are retained as-is without mandatory retroactive migration because they express
+  partial/section supersession rather than whole-document archival; use
+  `lifecycle.supersession.supersedes` for future whole-document supersession when applicable.
 
 - `superseded_by` 禁止手写，属派生字段（DM-08）。
 - 位于 `docs/en/` 或 `docs/zh-CN/` 下的文档必须声明 `bilingual_counterpart.source`（DM-12）。
@@ -99,3 +103,10 @@ document_metadata:
   `Canonical`（DM-11）。
 - 所有路径值均为规范化的仓库相对路径：禁止绝对路径、`..`、反斜杠、重复的 `./`。违规即报错，
   绝不静默改写。
+- Owner 裁定 C（`#1257`）：`lifecycle.archival`（含 `archival_reference`）已声明为未使用，
+  不属于现行必需契约。新文档应省略 `archival` 块；非 `Archived` 文档省略该块时，
+  `scripts/check_document_management.py` 零报错零告警（仅保留可选解析以兼容存量文档与
+  DM-05 `usage_status: Archived`）。
+- 存量正文中的散文 `superseded by` 说明（`#1257` 基线 `515b7144` 为 47 份；`c72d25639571`
+  为 115 份）原样保留，不强制回溯迁移，因其表达的是局部/章节替代而非整篇归档；未来整篇替代
+  在适用时使用 `lifecycle.supersession.supersedes`。
