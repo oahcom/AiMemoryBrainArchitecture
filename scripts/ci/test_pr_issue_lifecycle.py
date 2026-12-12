@@ -147,5 +147,89 @@ class LifecycleTestSuite(unittest.TestCase):
         lc.LifecycleSyncEngine(c2).sync(make_event("linked_in_review"))
         self.assertEqual(c2.labels[1] & lc.STATUS_LABELS, {lc.STAGE_LABELS["released_to_main"]})
 
+    def test_backticked_issue_numbers_in_markdown_table_and_fenced_exclusion(self):
+        pr3945_table = (
+            "| PR | Umbrella Issue | Reviewed `head_sha` |\n"
+            "| :--- | :--- | :--- |\n"
+            "| `#3909` | Closes `#3908` | `d6d5199fe4d8d337dc92726c4bbc02aebc74dcbb` |\n"
+            "| `#3899` | Closes `#3898` | `cceea842f38291b8ec89c40ed1fad1da2c6bd633` |\n"
+            "| `#3887` | Closes `#3886` | `4623b0f059bd68093eda6c77cd2b263ed1afa0eb` |\n"
+            "| `#3905` | Closes `#3904` | `51bcaf6cb0a8187cd364cdb73e0d1e32a18e8e27` |\n"
+            "```md\nCloses `#999`\n```\n"
+            "<!-- Closes `#888` -->\n"
+            "`Closes #777`\n"
+        )
+        self.assertEqual(lc.parse_issue_references(pr3945_table), (3908, 3898, 3886, 3904))
+        self.assertEqual(
+            lc.parse_issue_reference_details("Refs `#12`, `#13`; Fixes `#14`"),
+            ((12, False), (13, False), (14, True)),
+        )
+
+    def test_html_comment_and_inline_backtick_cross_boundary_lexical_precedence(self):
+        # Stray backticks inside HTML comments must not swallow real refs outside comments.
+        body_stray_ticks = (
+            "<!-- note with ` stray backtick -->\n"
+            "Closes #123\n"
+            "<!-- another ` backtick and Closes #999 -->\n"
+            "Refs `#456`\n"
+        )
+        self.assertEqual(lc.parse_issue_references(body_stray_ticks), (123, 456))
+
+        # HTML comment delimiters inside inline code spans must not swallow real refs.
+        body_comment_in_code = "`<!--` Closes #201 `-->` and `` `<!--` `` Fixes `#202` `` --> ``"
+        self.assertEqual(lc.parse_issue_references(body_comment_in_code), (201, 202))
+
+        # Multiline HTML comments containing backticks and issue refs must be stripped completely.
+        body_multiline = (
+            "<!--\n"
+            "line with `unmatched backtick\n"
+            "Closes #888\n"
+            "Refs `#889`\n"
+            "-->\n"
+            "Resolves `#303`\n"
+        )
+        self.assertEqual(lc.parse_issue_references(body_multiline), (303,))
+
+        # Unclosed HTML comment fails closed to EOF (no injected ref leakage).
+        body_unclosed = "Closes #401\n<!-- unclosed `comment` Closes #999\nFixes `#998`"
+        self.assertEqual(lc.parse_issue_references(body_unclosed), (401,))
+
+        # Commented-out backticked ref remains suppressed while outer refs survive.
+        body_commented_backtick = "<!-- Closes `#701` -->\nCloses `#702`\n<!-- `Closes #703` -->"
+        self.assertEqual(lc.parse_issue_references(body_commented_backtick), (702,))
+
+    def test_push_batch_continues_valid_prs_and_fails_closed_on_invalid_pr(self):
+        pc = FakeIssueClient()
+        pc.pull_requests = [
+            _pr("No issue reference here", "release/2026-12-12", True, num=201, merge_sha=SHA),
+            _pr("Closes #2", "release/2026-12-12", True, num=202, merge_sha=SHA),
+        ]
+        stderr = io.StringIO()
+        with contextlib.redirect_stderr(stderr):
+            rc = run_main({"ref": "refs/heads/release/2026-12-12", "commits": [{"id": SHA}], "head_commit": {"id": SHA}, "after": SHA}, {"GITHUB_EVENT_NAME": "push", "GITHUB_TOKEN": "t", "GITHUB_REPOSITORY": REPO}, pc)
+        self.assertEqual(rc, 1)
+        self.assertEqual((len(pc.comments[2]), pc.labels[2]), (1, {lc.STAGE_LABELS["integrated_daily_branch"]}))
+        self.assertIn("PR #201:", stderr.getvalue())
+
+    def test_push_batch_continues_valid_prs_after_github_api_error(self):
+        class FlakyIssueClient(FakeIssueClient):
+            def get_issue(self, number):
+                if number == 1:
+                    raise lc.GitHubAPIError("transient 502 on issue #1")
+                return super().get_issue(number)
+
+        pc = FlakyIssueClient()
+        pc.pull_requests = [
+            _pr("Closes #1", "release/2026-12-12", True, num=201, merge_sha=SHA),
+            _pr("Closes #2", "release/2026-12-12", True, num=202, merge_sha=SHA),
+        ]
+        stderr = io.StringIO()
+        with contextlib.redirect_stderr(stderr):
+            rc = run_main({"ref": "refs/heads/release/2026-12-12", "commits": [{"id": SHA}], "head_commit": {"id": SHA}, "after": SHA}, {"GITHUB_EVENT_NAME": "push", "GITHUB_TOKEN": "t", "GITHUB_REPOSITORY": REPO}, pc)
+        self.assertEqual(rc, 1)
+        self.assertEqual((len(pc.comments[2]), pc.labels[2]), (1, {lc.STAGE_LABELS["integrated_daily_branch"]}))
+        self.assertIn("PR #201:", stderr.getvalue())
+        self.assertIn("transient 502 on issue #1", stderr.getvalue())
+
 if __name__ == "__main__":
     unittest.main()

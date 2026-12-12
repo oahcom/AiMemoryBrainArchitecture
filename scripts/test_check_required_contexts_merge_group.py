@@ -10,11 +10,16 @@ from __future__ import annotations
 
 import contextlib
 import io
+import sys
 import tempfile
 import textwrap
 import unittest
 from pathlib import Path
 from unittest import mock
+
+_SCRIPTS_DIR = str(Path(__file__).resolve().parent)
+if _SCRIPTS_DIR not in sys.path:
+    sys.path.insert(0, _SCRIPTS_DIR)
 
 import check_required_contexts_merge_group as gate
 
@@ -354,8 +359,6 @@ class TestStandardizedWorkflowConcurrency(unittest.TestCase):
 
         wf_dir = Path(__file__).resolve().parents[1] / ".github" / "workflows"
         for path in sorted(wf_dir.glob("*.yml")):
-            if path.name in {"branch-freshness.yml", "session-evidence.yml", "session-identity-ratchet.yml", "work-item-id-claim.yml"}:
-                continue
             doc = yaml.safe_load(path.read_text(encoding="utf-8"))
             triggers = doc.get("on", doc.get(True))
             has_push = (
