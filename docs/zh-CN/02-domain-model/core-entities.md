@@ -45,7 +45,7 @@ document_metadata:
 - 文档 ID：DOMAIN-ENTITIES-001
 - 版本：1.0
 - 源规范：[规范性原文](../../../02-domain-model/core-entities.md)
-- 源版本： ae1429c4743cb14b7520931f94808858e93d7305
+- 源版本： 8a2959591838d1cbf9b3b6b98fc1c300695bf2e0
 - 对应英文：[Core Domain Entities](../../en/02-domain-model/core-entities.md)
 - 状态：除非另有明确标记，否则语义为 DECIDED
 - Owner：Memory Domain Model（MB-01）
@@ -135,6 +135,8 @@ FactRevision 不可变，并权威引用一个或多个精确、不可变的 Cla
 
 Fact 不是 Verified Claim 的别名，也不是客观真理标志。
 
+**Owner 裁决 D-2（`#1160`）——严禁将 Fact 作为 Evidence 引用：** `Fact` 或 `FactRevision` 是 Brain 派生的受治理结论，MUST NOT 被任何 `Claim`、`Relation` 或其他 `FactRevision` 作为 `Evidence` 引用（以 fail-closed 硬拒绝以防止自证循环；红例 `fact_revision_citing_fact_as_evidence_rejected`）。当同一外部证明制品既被捕获为 `Evidence`（`evidence_kind=attestation`）又被表示为 `Fact` 时，两者保持独立记录，并通过 `EvidenceLinkRef` 共享按完整三元组 `CanonicalSourceIdentity = ("external-attestation:" + canonical_issuer_id, canonical_artifact_digest, normalization_profile_version)`（由输入 `(issuer, artifact_digest)` 在声明的 `normalization_profile_version` 下规范化得出；跨 `normalization_profile_version` 严禁隐式合并，仅当源注册表存在显式、不可变且可审计的 profile 映射时方可跨版本去重）去重的唯一规范 `EvidenceRef`（参见 `02-domain-model/epistemic-and-temporal-semantics.md` §4.3）。
+
 本逻辑实体定义不批准 DDL 或物理 Schema。
 ## 6. Entity（实体）
 
@@ -190,10 +192,14 @@ Relation Type 必须声明允许的端点类型、逆向/对称语义和唯一�
 | source_reliability_ref | OpaqueId，可空 | 独立的来源可靠性评估 |
 | scope_refs | ScopeRef[]，必填 | Evidence 访问范围 |
 | availability_state | Enum，必填 | ACTIVE、RESTRICTED、EXPIRED、FORGOTTEN、EXTERNAL_UNAVAILABLE、RETRACTED；来源撤回 MUST 将 Evidence 转为不可逆的 `RETRACTED`。该状态属于来源级生命周期；EvidenceLink 的 `INVALIDATED` 属于独立的关联级生命周期，两者不得混淆。来源撤回时，引用该 Evidence 的有效 EvidenceLink MUST 转为 `INVALIDATED`，但该转换 MUST NOT 改变 EvidenceLink 生命周期以外的来源级状态。 |
+| issuer | String/PrincipalRef，可空（`evidence_kind=attestation` 时必填） | Brain 治理范围之外的外部签发方或采集系统标识；当 `evidence_kind=attestation` 时 MUST 非空（Owner Decision D-2，`#1160`） |
+| artifact_digest | Hash，可空（`evidence_kind=attestation` 时必填） | 外部签发或采集制品载荷本身的密码学摘要（区别于覆盖已存储 `Evidence` 记录封装/表示层的 `integrity_digest`）；当 `evidence_kind=attestation` 时 MUST 非空（Owner Decision D-2，`#1160`） |
 
 Evidence 记录属于来源级对象，MUST NOT 持有目标特定的证据角色。`supporting`、`contradicting` 和 `contextual` 专属于 EvidenceLink 关联级角色，因为同一 Evidence 对不同目标可以具有不同角色。EvidenceLink.role 是支撑计数和撤回重新评估的唯一权威字段。
 
 **历史 Evidence 角色规范的明确取代：** 任何较早规范文档（包括 `02-domain-model/domain-model-overview.md`）中将目标特定的 `evidence_role` 或等价证据角色归属于 Evidence 的表述，均由本契约明确取代（superseded）。Evidence MUST NOT 承载或拥有目标特定角色。该角色唯一属于具有独立身份的 EvidenceLink，并 MUST 根据该 EvidenceLink 所引用的精确目标修订进行判定。历史实现中存储在 Evidence 上的角色字段仅可作为 migration-only 历史数据保留，MUST NOT 参与支撑计数、撤回重新评估或 Fact 准入判定。需要保留时，迁移 MUST 将历史值作为非权威元数据保存；未经明确且唯一可验证的目标映射，MUST NOT 将历史值静默提升为权威 EvidenceLink 角色。
+
+**Owner 裁决 D-2（`#1160`）——`evidence_kind=attestation` 外部来源域、`CanonicalSourceIdentity` 映射与去重：** `evidence_kind=attestation` 表示在 Brain 治理之外由外部签发或捕获的证明制品（如证书、签名声明、传感器捕获或日志），并携带非空 `issuer` 与 `artifact_digest`，绝非 Brain 派生的 `Fact`/`FactRevision`。`artifact_digest` 为外部制品不可变载荷本身的密码学摘要，而 `integrity_digest` 为已存储 `Evidence` 记录封装/表示层的完整性摘要。对于 `evidence_kind=attestation`，`(issuer, artifact_digest)` MUST 在声明的 `normalization_profile_version` 下确定性映射为 `CanonicalSourceIdentity = (identity_namespace, normalized_key, normalization_profile_version)`：(a) `issuer`（无论以 `String` 还是 `PrincipalRef` 传入）MUST 先经已登记的 Source Registry / 外部签发方目录解析为唯一规范的 `canonical_issuer_id`；(b) `artifact_digest` MUST 采用受 `normalization_profile_version` 约束的规范 `<hash_alg>:<lowercase_hex>` 格式（例如对不可变外部制品载荷字节计算的 `sha256:<64位小写十六进制>`）；(c) `identity_namespace = "external-attestation:" + canonical_issuer_id`、`normalized_key = canonical_artifact_digest`；(d) 任何无法解析的 `issuer`、未识别的摘要算法或编码、或跨签发方规范化冲突 MUST 保持为 `UNKNOWN` 并 fail-closed，严禁伪造身份。因此，在同一个已声明的 `normalization_profile_version` 下，同一外部证明制品被多次或经由别名捕获为 `Evidence` 时，MUST 按完整三元组 `CanonicalSourceIdentity = ("external-attestation:" + canonical_issuer_id, canonical_artifact_digest, normalization_profile_version)` 去重为唯一规范 `EvidenceRef`（`duplicate_external_attestation_yields_one_evidence_ref`）；跨不同 `normalization_profile_version` 时严禁隐式合并，仅当源注册表存在显式、不可变且可审计的 profile 映射声明跨版本等价时，方可归并至同一规范 `EvidenceRef`；基于其构建的 `Fact` 通过 `EvidenceLinkRef` 引用同一 `EvidenceRef` 而不重复捕获。来源级 Forget、撤回或受治理全局失效统一作用于该单一共享 `Evidence` 记录（`Evidence.availability_state`），而主体级访问授权仍在 Owner I 权威契约下独立判定，不得修改全局 `Evidence.availability_state`。
 
 Evidence 不是 Confidence 分数。仅有一个可变 URL 不能保证证据持久可靠。
 
@@ -380,7 +386,7 @@ Phase 1 采用 Option A+I1。**Claim** 是带归属信息的命题，可能未�
 |---|---|---|
 | Claim / ClaimRevision | 稳定 claim_id/ClaimRef；每个不可变 ClaimRevision 拥有独立修订身份、父修订引用、命题、认知状态、有效时间、精确 Evidence/Provenance 引用及 Scope | Claim 身份持续存在；修订不可变。未验证、有争议、已取代、被拒绝是认知/修订状态，不构成 Fact 准入。 |
 | Fact / FactRevision | 独立稳定 FactRef；不可变 FactRevision 绑定精确 ClaimRevisionRef、EvidenceLink 引用、Provenance 引用、Scope、Attestor、Method/Version 和 AuthorizationDecisionRef | Fact 生命周期状态唯一归属于可变 Fact 聚合，绝不归属于不可变 FactRevision。聚合 MUST 持久化且仅允许 `ACTIVE`、`UNSUPPORTED`、`REASSESSMENT_REQUIRED`、`INVALIDATED` 四种 `lifecycle_state`，单调递增的 `aggregate_revision`，以及单独保存的当前不可变 `current_fact_revision_ref`。每次聚合变更 MUST 递增 `aggregate_revision`。CAS MUST 以 `expected_revision` 对应当前 `aggregate_revision`；MUST NOT 使用 FactRevisionRef 作为 CAS token。`INVALIDATED` 必须经过独立明确的治理决定。可见性 MUST 仅以权威 Fact 聚合为唯一依据，并携带 fencing generation。读取方和投影 MUST 验证当前聚合修订及 fencing generation；无法验证、无法确认新鲜度或顺序时 MUST fail-closed。任何支持资格丧失的来源可用性转换一经提交，所有可能受影响的 Fact MUST 立即激活可见性保护。只有基于最新已提交来源可用状态完成全部受影响 EvidenceLink 与 Fact 支撑状态的全量重算，并将聚合及可见性状态原子提交后，才可解除保护。新增支撑 MUST NOT 自动使 `UNSUPPORTED` 恢复为 `ACTIVE`；必须先进入 `REASSESSMENT_REQUIRED`，再完成重新评估、独立授权、有效 V3 Attestation 和成功的聚合 CAS，方可恢复 `ACTIVE`。陈旧或竞争状态转换 MUST 被拒绝并记录审计。 | 独立治理的已采信断言，不是客观真理标志；仅独立、有效且角色为 supporting 的 EvidenceLink 计入支撑；contradicting（反驳型）和 contextual（上下文型）关联 MUST NOT 计入。此类支撑全部丧失时按确定性撤回规则改变可见性/状态。A2-4 中，独立有效支撑 EvidenceLink MUST 满足 `EvidenceLink.lifecycle_state = ACTIVE`、角色为 `supporting`，并引用 `availability_state = ACTIVE` 的来源级 Evidence。独立性按来源级成对判定：只有引用不同 `evidence_id` 且不同、可验证的 `source_identity` 的链接才可互相计为独立支撑；引用同一 Evidence 或具有相同 `source_identity` 的链接 MUST NOT 互相计为独立支撑。 |
-| Evidence（来源级） | evidence_id、evidence_kind、source_ref、source_identity、source_version_identity、payload_ref/locator、observed_at、recorded_at、collector_ref、integrity_digest、source_reliability_ref、scope_refs | 来源身份和来源版本身份是独立规范化引用。每次来源侧可用性转换至 `RESTRICTED`、`EXPIRED`、`FORGOTTEN`、`EXTERNAL_UNAVAILABLE` 或 `RETRACTED`，MUST 在 Evidence 记录本体上持久化权威当前可用状态及元数据，并向所有引用该来源的有效 EvidenceLink 触发正向传播；仅 `RETRACTED` 状态不可逆。 |
+| Evidence（来源级） | evidence_id、evidence_kind、source_ref、source_identity、source_version_identity、payload_ref/locator、observed_at、recorded_at、collector_ref、integrity_digest、source_reliability_ref、scope_refs、issuer（`evidence_kind=attestation` 时必填）、artifact_digest（`evidence_kind=attestation` 时必填） | 来源身份和来源版本身份是独立规范化引用。每次来源侧可用性转换至 `RESTRICTED`、`EXPIRED`、`FORGOTTEN`、`EXTERNAL_UNAVAILABLE` 或 `RETRACTED`，MUST 在 Evidence 记录本体上持久化权威当前可用状态及元数据，并向所有引用该来源的有效 EvidenceLink 触发正向传播；仅 `RETRACTED` 状态不可逆。 |
 | EvidenceLink（关联级） | 唯一 evidence_link_id、精确 evidence_ref、精确目标修订引用、支持/反驳/上下文角色、可选 assessment_ref、created_at | 独立 active/retracted/invalidated 关联生命周期，并记录 ended_at/reason。EvidenceLink 失效或撤回 MUST NOT 回写、改变或以其他方式篡改原始 Evidence 记录本体。正向传播仅更新 EvidenceLink 记录状态。 |
 | Provenance（因果级） | provenance_id、target_ref、直接 source_edges、derivation_kind、method_ref/version、derived_at、input_digest_refs、parent_provenance_refs、不完整时的 unavailable_reason | 不可变派生记录。新派生创建新的 Provenance 记录；绝不改写既有血缘。 |
 

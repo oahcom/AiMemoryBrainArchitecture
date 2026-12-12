@@ -45,7 +45,7 @@ document_metadata:
 - 文档 ID：DOMAIN-REL-PROV-001
 - 版本：1.0
 - 源规范：[规范性原文](../../../02-domain-model/relationships-and-provenance.md)
-- 源版本： 9f6dff7a9a078fb6d091f836c196b8c055397679
+- 源版本： 5c9f2d32a14283e1a315ae4217d4cc436c3a6dc8
 - 对应英文：[Relationships and Provenance Model](../../en/02-domain-model/relationships-and-provenance.md)
 - 状态：核心语义、两层 SemVer 关系词表、GRADE `EvidenceStrengthTier` 正交性与精确非概率血缘压缩为 DECIDED（Phase 1 / `COG-20261209-02`）；完整规范图表示/持久化/遍历为 OPEN（Phase 2）
 - Owner：Memory Domain Model；Evidence & Provenance 和 Entity/Relationship Manager 负责执行契约
@@ -130,6 +130,8 @@ Evidence 是用于支持、反驳或限定 Claim/Relation 的来源材料或观�
 
 一条 Evidence 可以通过不同的 EvidenceLink 关联多个 Claim。每条 EvidenceLink 独立记录适用于其精确目标的角色；不得从 Evidence 记录本身推断角色或强度。
 
+**DECIDED（Owner 裁决 D-2，`#1160`）：** `evidence_kind=attestation` 表示在 Brain 治理之外由外部签发或捕获的证明制品，携带 `issuer` 与 `artifact_digest`，与 Brain 派生的 `Fact`/`FactRevision` 严格区分。在同一已声明的 `normalization_profile_version` 下，同一外部证明制品被捕获为 `Evidence` 时 MUST 按完整三元组 `CanonicalSourceIdentity = ("external-attestation:" + canonical_issuer_id, canonical_artifact_digest, normalization_profile_version)`（由输入 `(issuer, artifact_digest)` 经 `CanonicalSourceIdentity` 规范化得出；跨不同 `normalization_profile_version` 时严禁隐式合并，仅当源注册表存在显式、不可变且可审计的 profile 映射时方可跨版本去重）解析为唯一规范 `EvidenceRef`（`duplicate_external_attestation_yields_one_evidence_ref`），基于其构建的 `Fact` 通过 `EvidenceLinkRef` 指向该共享 `EvidenceRef` 而不重复捕获。
+
 **DECIDED：** Evidence 不是 Truth Score。指向可变外部 URL 的 Locator 不保证构成持久证据。如果禁止保留来源，或来源不可用，应保留允许的元数据并准确标记可用状态。
 
 ## 5. Provenance 模型
@@ -174,6 +176,8 @@ ClaimRevision 是下游治理对象所引用的精确不可变断言状态。
 FactRevision MUST 权威引用一个或多个精确 ClaimRevisionRef、EvidenceLinkRef 和 ProvenanceRef；EvidenceRef 只能通过 EvidenceLink 到达，FactRevision 不拥有直接 EvidenceRef 字段。任何直接 EvidenceRef 字段均仅为 migration-only 非权威遗留数据。V3 规定的关系基数为 `FactRevision -> ClaimRevision 1:N`。Claim Revision 必须受到 Canonical Commit 和 Authorization 边界约束。在创建、转换和替代 Revision 时，Provenance、Trust 和 Taint MUST 保留，不得丢失或弱化。
 
 FactRevision 与 ClaimRevision 之间的关系是明确的受治理引用，不是隐式的当前 Head 关系。
+
+**DECIDED（Owner 裁决 D-2，`#1160`）——Fact 到 Evidence 无环边界：** `Fact` 或 `FactRevision` MUST NOT 被其他 `FactRevision`、`Claim` 或 `Relation` 作为 `Evidence` 引用（无论是通过 `Evidence.source_ref` 还是 `EvidenceLink`）；任何此类尝试均 MUST 执行 fail-closed 硬拒绝（`fact_revision_citing_fact_as_evidence_rejected`），确保 `FactRevision -> EvidenceLink -> Evidence` 严格无环。依赖遍历将按完整三元组 `CanonicalSourceIdentity = ("external-attestation:" + canonical_issuer_id, canonical_artifact_digest, normalization_profile_version)`（在同一已声明的 `normalization_profile_version` 下去重，跨版本仅当源注册表存在显式、不可变且可审计的 profile 映射时方可归并）去重的外部证明 `EvidenceRef` 视作共享源叶节点。按请求主体的访问授权（Owner I `09-security-governance/scope-and-revocation-policy.md` 下的 `DENY` 或单一主体权限收回）在读取时按调用方执行，MUST NOT 修改全局 `Evidence.availability_state` 或使其他已授权主体的 `Fact` 失效；仅来源级 `Forget`、外部 attestation 撤回或显式受治理的全局撤回会更新 `Evidence.availability_state` 并按 §12.3.1 支撑资格丧失规则向下传播。
 
 Forget 依赖发现 MUST 遍历这些引用及其已登记的派生对象。
 
