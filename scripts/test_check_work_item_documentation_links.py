@@ -568,7 +568,7 @@ documentation:
         self.assertIn("__PROMPT_SHA256__", result.stdout)
         self.assertIn("violations=3", result.stdout)
 
-    def test_index_placeholder_in_baseline_is_grandfathered_and_new_fails_closed(
+    def test_index_placeholder_in_baseline_is_not_grandfathered_and_fails_closed(
         self,
     ) -> None:
         self.repo.write(VALID_DOCUMENT, "# Design\n")
@@ -580,15 +580,19 @@ documentation:
         self.repo.write("14-ai-development/work-items/INDEX.md", legacy_rows)
         baseline = self.repo.commit("baseline with legacy unresolved index placeholders")
 
-        # (a) Pre-existing baseline placeholders are grandfathered under --baseline
+        # (a) Pre-existing unresolved placeholders must NOT be grandfathered under --baseline
         self.repo.write("unrelated.txt", "change\n")
         self.repo.commit("unrelated change")
-        grandfathered = self.repo.invoke(baseline)
-        self.assert_exit(grandfathered, 0)
-        self.assertIn("violations=0", grandfathered.stdout)
-        self.assertNotIn("C5_INDEX_PROMPT_PLACEHOLDER", grandfathered.stdout)
+        blocked_legacy = self.repo.invoke(baseline)
+        self.assert_exit(blocked_legacy, 1)
+        self.assertIn("C5_INDEX_PROMPT_PLACEHOLDER", blocked_legacy.stdout)
+        self.assertIn("AID-2026-385", blocked_legacy.stdout)
+        self.assertIn("__PROMPT_BYTES__", blocked_legacy.stdout)
+        self.assertIn("AID-2026-444", blocked_legacy.stdout)
+        self.assertIn("__PROMPT_BLOB_SHA__", blocked_legacy.stdout)
+        self.assertIn("violations=2", blocked_legacy.stdout)
 
-        # (b) Any newly introduced placeholder still fails closed under --baseline
+        # (b) Newly introduced placeholders are reported alongside existing ones
         self.repo.write(
             "14-ai-development/work-items/INDEX.md",
             legacy_rows
@@ -600,9 +604,9 @@ documentation:
         self.assertIn("C5_INDEX_PROMPT_PLACEHOLDER", rejected.stdout)
         self.assertIn("AID-2026-999", rejected.stdout)
         self.assertIn("__PROMPT_SHA256__", rejected.stdout)
-        self.assertIn("violations=1", rejected.stdout)
-        self.assertNotIn("AID-2026-385", rejected.stdout)
-        self.assertNotIn("AID-2026-444", rejected.stdout)
+        self.assertIn("AID-2026-385", rejected.stdout)
+        self.assertIn("AID-2026-444", rejected.stdout)
+        self.assertIn("violations=3", rejected.stdout)
 
     def test_index_resolved_prompt_metadata_passes(self) -> None:
         baseline = self.add_valid_baseline()

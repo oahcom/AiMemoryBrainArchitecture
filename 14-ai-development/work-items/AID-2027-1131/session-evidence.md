@@ -25,12 +25,13 @@ document_metadata:
 implementing_ai_session: 779aa16a-d172-426a-8000-202612120330
 - Related Issues: `#991`, `#1804`, `#1842`, `#1875`
 - Base Branch: `release/2026-12-12` (`f94672bc821368861de3e97bbacef293c9b67efd`)
-- Prompt Snapshot: `14-ai-development/work-items/AID-2027-1131/prompt-v1.md` (SHA-256 `34476213d46c5221c0b5a105e105dca0baee107a73f2176202fdaa258b919304`, `1407` bytes, Git blob `4998883f69432c220fc43d97a7e073f692eb983f`)
+- Prompt Snapshot: `14-ai-development/work-items/AID-2027-1131/prompt-v1.md` (SHA-256 `764239937d70902d78dd924670875b83183e1454c66a31e3d9d13d305281c442`, `9075` bytes, Git blob `af998832c2f54323121f8628cf8af22dd9017e11`)
 
 ## Summary of Verified Changes
 1. `#991`: Aligned `docs/en/14-ai-development/AI-EXEC-001.md:157` with F-006 anchor wording in L18 and Chinese L152 (with paired sync note in `14-ai-development/AI-EXEC-001.md`).
-2. `#1804`: Added baseline-aware `C5_INDEX_PROMPT_PLACEHOLDER` ratchet enforcement in `scripts/ci/check_work_item_documentation_links.py` (grandfathering pre-existing baseline rows while failing closed on any newly introduced `__PROMPT_*__` placeholder) and regression unit tests in `scripts/test_check_work_item_documentation_links.py` (`INDEX.md` and `#477` compiler-stage-contract mirrors were stripped to stay zero-overlap with `#3972`).
+2. `#1804`: Enforced fail-closed `C5_INDEX_PROMPT_PLACEHOLDER` in `scripts/ci/check_work_item_documentation_links.py` without silent baseline grandfathering, resolved legacy unresolved `__PROMPT_BYTES__` (`AID-2026-385`, `5525`) and `__PROMPT_BLOB_SHA__` (`AID-2026-444`, `a393ad6b225afb464bd75eb8b65b5c397fb4449d`) placeholders in `14-ai-development/work-items/INDEX.md`, and updated regression unit tests in `scripts/test_check_work_item_documentation_links.py`.
 3. `#1842`: Appended the 2026-11-30 `strict=true` transition observation and verbatim external adjudication addendum to `14-ai-development/governance/protection-change-records/records/README.en.md` (authoritative) and `README.md` (bilingual counterpart) while preserving immutable `PCR-2026-001..004` digests.
+4. Wave-51 R1 P1-02/P1-03: Guarded `initial_registration_eligible` in `scripts/ci/check_prompt_commit_trace.py` against `IMPLEMENTED`/post-implementation statuses (with unit tests in `scripts/ci/test_prompt_commit_trace_initial_registration.py` wired in `.github/workflows/gates.yml`), aligned `AID-2027-1131/manifest.yaml` (`implementation.status: PROPOSED`), and expanded `AID-2027-1131/prompt-v1.md` to the full 7-section `AI-STD-001 §5.1` / `AI-EXEC-002.md` structure.
 
 ## Session role / use case
 
