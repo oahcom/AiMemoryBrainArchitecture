@@ -7,7 +7,7 @@ document_metadata:
     approval:
       decision_status: Draft
     evidence_verification:
-      verification_status: Verified
+      verification_status: Unverified
       last_verified_date: "2026-12-12"
       last_verification_note: "Local unit tests and governance gates verified against worktree HEAD prior to PR submission."
     usage_status: Active
@@ -35,7 +35,7 @@ implementing_ai_session: 779aa16a-d172-426a-8000-202612120330
 
 ## Session role / use case
 
-Implementing AI session for AMBA legacy C3 documentation & metadata batch convergence (#991, #1804, #1842; Refs #1875; 9 files, 0 crates/**).
+Implementing AI session for AMBA legacy C3 documentation & metadata batch convergence (#991, #1804, #1842; Refs #1875; 13 files, 0 crates/**).
 
 ## Actual AI input
 
