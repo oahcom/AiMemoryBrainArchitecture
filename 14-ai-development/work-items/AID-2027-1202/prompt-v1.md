@@ -1,4 +1,4 @@
-# Prompt Snapshot — AID-2027-1145 (#1737)
+# Prompt Snapshot — AID-2027-1202 (#1737)
 
 Root-cause fix orphan Issue `#1737` on `release/2026-12-12`:
 - Read `#1737` and `14-ai-development/work-items/AID-2026-426/manifest.yaml` (L145-150) plus `session-evidence.md`.

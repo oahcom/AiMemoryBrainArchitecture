@@ -3,17 +3,17 @@
 ## Session role / use case
 
 - Role: IMPLEMENTER (minimal documentation/evidence remediation for Issue `#1737` targeting `release/2026-12-12`, base `5dc2358506d339af4348ec078835591c019f7818`).
-- Use case: Correct `14-ai-development/work-items/AID-2026-426/manifest.yaml` and `14-ai-development/work-items/AID-2026-426/session-evidence.md` to separately record configured `merge_group` workflow triggers, observed zero runs with reproducible GitHub Actions API query and observation window (`2026-12-12T00:18:23Z`), and `NOT_APPLICABLE_ENVIRONMENT` as an execution/environment limitation rather than absence of workflow wiring.
+- Use case: Record the authoritative Issue `#1737` post-merge addendum in `14-ai-development/work-items/AID-2027-1202/manifest.yaml`, `14-ai-development/work-items/AID-2027-1202/session-evidence.md`, and `14-ai-development/work-items/AID-2026-426/session-evidence.md` (preserving immutable historical `14-ai-development/work-items/AID-2026-426/manifest.yaml` unchanged under `WORK_ITEM_MANIFEST_NOT_OWNED`) to separately record configured `merge_group` workflow triggers, observed zero runs with reproducible GitHub Actions API query and observation window (`2026-12-12T00:18:23Z`), and `NOT_APPLICABLE_ENVIRONMENT` as an execution/environment limitation rather than absence of workflow wiring.
 - Related Issues: `#1737`.
 
 ## Actual AI input
 
-- Reconstructed prompt snapshot archived verbatim at `14-ai-development/work-items/AID-2027-1202/prompt-v1.md` (SHA-256 `0202520b52e5ea3b2f1ba4b7da622d7146ac664a1810d7fcb41b94bdec6931c5`, 892 bytes).
+- Reconstructed prompt snapshot archived verbatim at `14-ai-development/work-items/AID-2027-1202/prompt-v1.md` (SHA-256 `eb4d7c20aed256649a1f8a2a5862e2936d0091d6ea88122749f4c73bf15c6755`, 892 bytes).
 - Scope constraints: evidence-only documentation remediation for Issue `#1737`; zero edits to `crates/**`, workflow YAML triggers, or runtime scripts.
 
 ## AI-visible output
 
-- Updated `14-ai-development/work-items/AID-2026-426/manifest.yaml` (`evidence` notes and `AC7`) and `14-ai-development/work-items/AID-2026-426/session-evidence.md` so both files agree 1-to-1 on:
+- Updated `14-ai-development/work-items/AID-2026-426/session-evidence.md` and registered `14-ai-development/work-items/AID-2027-1202/{manifest.yaml,prompt-v1.md,session-evidence.md}` (preserving immutable historical `14-ai-development/work-items/AID-2026-426/manifest.yaml` unchanged) so all three evidence records agree 1-to-1 on:
   - Configured `merge_group` workflow triggers: 4 workflows at post-merge audit target `786e2af1d1c6e55f0250ccbf835e429aa578243f`; 14 workflows on `release/2026-12-12` at `5dc2358506d339af4348ec078835591c019f7818` (`arch-gates.yml`, `bilingual-docs.yml`, `bmcp-conformance.yml`, `branch-freshness.yml`, `document-management.yml`, `gates.yml`, `protection-change-records.yml`, `repository-hygiene.yml`, `required-context-drift.yml`, `rust-phase1.yml`, `session-evidence.yml`, `session-identity-ratchet.yml`, `test-reachability.yml`, `work-item-id-claim.yml`).
   - Observed executions (`2026-12-12T00:18:23Z`): `gh api "repos/oahcom/AiMemoryBrainArchitecture/actions/runs?event=merge_group&per_page=1" --jq '{total_count: .total_count}'` -> `{"total_count": 0}`.
   - `NOT_APPLICABLE_ENVIRONMENT` explicitly scoped as an execution/environment limitation (GitHub merge queue not enabled; no real `merge_group` candidate available), not proof that `merge_group` workflow wiring is absent.
