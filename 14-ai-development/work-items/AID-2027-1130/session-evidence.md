@@ -62,7 +62,7 @@ Captured verbatim in `14-ai-development/work-items/AID-2027-1130/prompt-v1.md` (
 
 ## AI-visible output
 
-- Base: `release/2026-12-12` @ `base_commit_sha` `c72d25639571977d978ce85e9683b10e2ee5b4bd`.
+- Base: `release/2026-12-12` @ `base_commit_sha` `7d574b675dc2501646c9696025f00561675e64ea`.
 - Claim: `AID-2027-1130` claimed via `scripts/ci/claim_work_item.py` (A ref + B ledger projection) and bound to PR `#3990` (`Refs #1872, #1867`).
 - Pinned changed files (27 files):
 - `06-memory-context/context-versioning.md` (blob `0d5a87009f410439fc6d7c01baba962353b1f14e`)

@@ -12,7 +12,7 @@ attribution: 'User-authorized AI-assisted authoring and provenance registration 
 date: '2026-12-11'
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-12
-base_commit_sha: c72d25639571977d978ce85e9683b10e2ee5b4bd
+base_commit_sha: 7d574b675dc2501646c9696025f00561675e64ea
 pull_request: 3990
 scope:
   objective: 'Converge 06-13 security, storage consistency, and Layer-12 cross-layer architecture contracts (four-tier offline lease ceilings, PermissionEpoch resync timeout, Pending Joint D/I Ratification, F-05 assertion, D5 GC livelock closure, pure-architecture authority in 06, Layer-12 three-axis state machine) for PR #3990 (Refs #1872, Refs #1867) with 1-to-1 Work Item AID-2027-1130 Session Evidence.'
