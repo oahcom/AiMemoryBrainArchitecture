@@ -8,6 +8,7 @@ on:
       - 'scripts/ci/issue_closure_audit_clients.py'
       - 'scripts/ci/issue_closure_reconcile.py'
       - 'scripts/ci/test_check_issue_closure_audit.py'
+      - 'scripts/ci/test_check_issue_closure_audit_enforcement.py'
       - 'scripts/ci/test_issue_closure_reconcile.py'
   issues:
     types:
@@ -63,6 +64,7 @@ jobs:
       - name: Run unit tests
         run: |
           python3 -m unittest discover -s scripts/ci -p 'test_check_issue_closure_audit.py' -v
+          python3 -m unittest discover -s scripts/ci -p 'test_check_issue_closure_audit_enforcement.py' -v
           python3 -m unittest discover -s scripts/ci -p 'test_issue_closure_reconcile.py' -v
 
   audit:
@@ -90,6 +92,7 @@ jobs:
       - name: Self-test
         run: |
           python3 -m unittest discover -s scripts/ci -p 'test_check_issue_closure_audit.py' -v
+          python3 -m unittest discover -s scripts/ci -p 'test_check_issue_closure_audit_enforcement.py' -v
           python3 -m unittest discover -s scripts/ci -p 'test_issue_closure_reconcile.py' -v
 
       - name: Run issue closure audit
