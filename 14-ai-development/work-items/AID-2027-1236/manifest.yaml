@@ -13,7 +13,7 @@ date: "2026-12-13"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-13
 base_commit_sha: "a5d24031a949e6e15f5139fbc1ab0b4ee9fe3838"
-pull_request: null
+pull_request: 4077
 scope:
   objective: "Deliver bilingual Umbrella #1871 (U-07-AGENT) convergence and Layer-B exit ledger for 07-agent-integration and restore §13 source-pin parity in docs/zh-CN/07-agent-integration/agent-integration-guide.md."
   in_scope:
