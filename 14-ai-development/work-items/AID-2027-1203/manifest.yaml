@@ -72,7 +72,7 @@ implementation:
 session_evidence:
   - role: "Worker session for Issue #3875 (AID-2027-1203) enabling PR-scoped cancel-in-progress concurrency in document-management.yml."
     issue_refs:
-      - 3875
+      - "#3875"
     implementing_ai_session: "conv_546a8c7a70e1d14d12a52c789a95867f"
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-1203/prompt-v1.md"
     executed_prompt_sha256: "05316c157de97f49af11cfdc2f5f5a5df7b5a3fb26e7851a6c0ffb6837dac2e4"
