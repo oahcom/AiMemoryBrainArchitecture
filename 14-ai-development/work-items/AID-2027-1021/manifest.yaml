@@ -67,8 +67,9 @@ implementation:
 session_evidence:
   - role: 'Worker session for Issue #3119 pure-arch SSOT convergence and AID-2027-1021 registration.'
     issue_refs:
+      - '#3119'
       - '#1868'
-    implementing_ai_session: NOT_AVAILABLE
+    implementing_ai_session: NOT_EXPOSED_BY_PLATFORM
     executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-1021/prompt-v1.md
     executed_prompt_sha256: 816c388d7176c3da4605493aa474eff9d6e75766bb4584ea66adba590e2e3e18
     executed_prompt_bytes: 1991
@@ -86,7 +87,7 @@ prompt_provenance: VERIFIED
 review:
   required: true
   status: PENDING
-  implementation_identity: NOT_AVAILABLE
+  implementation_identity: NOT_EXPOSED_BY_PLATFORM
   reviewer_identity: NOT_ASSIGNED
   evidence_refs:
     - 14-ai-development/work-items/AID-2027-1021/session-evidence.md
