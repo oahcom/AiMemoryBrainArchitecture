@@ -19,8 +19,8 @@ document_metadata:
     evidence_verification:
       verification_status: "Unverified"
       last_verified_date: null
-      last_verification_note: "Superseded legacy Phase 1 Event Store record; redirected to active normative successor 04-memory-compiler/event-store-contract.md per GOV-DOC-002."
-    usage_status: "Superseded"
+      last_verification_note: "Normative Phase 1 Event Store contract frozen for Issue #3120 review; formal Owner ratification pending."
+    usage_status: "Active"
     modification_status: "Modified"
     supersession:
       supersedes: []
@@ -41,7 +41,7 @@ document_metadata:
       - "commit-watermark"
     canonical_conflict_status: "None"
     canonical_conflict_resolution: null
-    normative_status: "Informative"
+    normative_status: "Normative"
   bilingual_counterpart:
     source: "04-memory-compiler/phase-1-event-store-contract.md"
     en: "04-memory-compiler/phase-1-event-store-contract.md"
@@ -51,13 +51,11 @@ document_metadata:
 
 # Phase 1 Event Store Contract
 
-> **SUPERSEDED / NON-NORMATIVE REDIRECT (`GOV-DOC-002`):** This legacy Phase 1 document (`usage_status: Superseded`, `normative_status: Informative`) is superseded by the active normative successor **[`04-memory-compiler/event-store-contract.md`](./event-store-contract.md)** (EN mirror: [`docs/en/04-memory-compiler/event-store-contract.md`](../docs/en/04-memory-compiler/event-store-contract.md); ZH-CN mirror: [`docs/zh-CN/04-memory-compiler/event-store-contract.md`](../docs/zh-CN/04-memory-compiler/event-store-contract.md)). This file carries zero normative force and is retained for historical traceability only; consult `04-memory-compiler/event-store-contract.md` for all authoritative Phase 1 Event Store requirements.
-
 - **Document ID:** `E-PHASE1-EVENT-STORE-001`
 - **Parent Umbrella:** `#1868` (`04-memory-compiler`)
 - **Tracking Issue:** `#3120`
-- **Status:** Superseded / Informative historical redirect (`usage_status: Superseded`, `normative_status: Informative`, `canonical_status: Non-Canonical`; active normative successor: [`04-memory-compiler/event-store-contract.md`](./event-store-contract.md)).
-- **Informative Counterpart:** [中文历史记录（已取代）](./phase-1-event-store-contract-zh-CN.md)
+- **Status:** Normative Phase 1 contract (`decision_status: Draft`, `canonical_status: Non-Canonical` pending formal Owner ratification per `GOV-DOC-001`).
+- **Normative Counterpart:** [中文规范](./phase-1-event-store-contract-zh-CN.md)
 
 ## 1. Scope, Custody Boundary, and Original Design Intent
 
@@ -73,7 +71,7 @@ The ingress lifecycle comprises **4 progression states** on the happy path and *
 
 ### 2.1 State Definitions
 
-1. **`RECEIVED`**: Authenticated ingress request has passed envelope schema validation and entered the Event Store ingress boundary, prior to Scope authorization (aligned with active normative successor `04-memory-compiler/event-store-contract.md` §2.1).
+1. **`RECEIVED`**: Authenticated ingress request has passed envelope schema and Scope authorization checks and entered the Event Store ingress boundary.
 2. **`DEDUP_CHECKED`**: Inside a single serializable write transaction, the store has evaluated `(producer_actor_ref, idempotency_key)` against the active idempotency ledger, Forget/Tombstone index, and both retention coordinates.
 3. **`DURABLY_APPENDED`**: The event envelope, payload reference/digest, receipt record, initial `Pending` processing state, compile-intent outbox row, and gap-free `commit_watermark` have been durably committed in the same transaction.
 4. **`RECEIPT_ISSUED`**: The deterministic `AcceptedReceipt` bound to the committed event and `commit_watermark` has been serialized and returned to the caller.

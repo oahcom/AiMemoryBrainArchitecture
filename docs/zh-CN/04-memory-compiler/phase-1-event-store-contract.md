@@ -1,8 +1,6 @@
 # Phase 1 Event Store 契约
 
-> **已取代 / 非规范性重定向（`GOV-DOC-002`）：** 本历史 Phase 1 镜像已被现行规范性后继文档 [`04-memory-compiler/event-store-contract.md`](../../../04-memory-compiler/event-store-contract.md) 取代（中文镜像：[`docs/zh-CN/04-memory-compiler/event-store-contract.md`](./event-store-contract.md)）。所有权威 Phase 1 Event Store 要求（包括 Scope 授权之前的 `RECEIVED` 入口边界）请以该后继文档为准。
-
-状态：已取代 / 信息性历史记录（原记录：DECIDED 语义 / CANDIDATE 实现边界）。
+状态：DECIDED 语义 / CANDIDATE 实现边界。
 
 Event Store 是 Source Event 的持久化 custody 边界。Accepted 表示 Event 元数据、Payload 引用/完整性、幂等身份、Receipt 和可恢复处理意图已经持久提交。Accepted 不等于 Compiled、Verified、Indexed 或 Canonical。
 

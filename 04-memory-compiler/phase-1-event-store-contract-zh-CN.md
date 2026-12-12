@@ -19,8 +19,8 @@ document_metadata:
     evidence_verification:
       verification_status: "Unverified"
       last_verified_date: null
-      last_verification_note: "已取代的历史 Phase 1 Event Store 记录；依 GOV-DOC-002 重定向至现行规范性后继文档 04-memory-compiler/event-store-contract.md。"
-    usage_status: "Superseded"
+      last_verification_note: "Normative Phase 1 Event Store contract frozen for Issue #3120 review; formal Owner ratification pending."
+    usage_status: "Active"
     modification_status: "Modified"
     supersession:
       supersedes: []
@@ -41,7 +41,7 @@ document_metadata:
       - "commit-watermark"
     canonical_conflict_status: "None"
     canonical_conflict_resolution: null
-    normative_status: "Informative"
+    normative_status: "Normative"
   bilingual_counterpart:
     source: "04-memory-compiler/phase-1-event-store-contract.md"
     en: "04-memory-compiler/phase-1-event-store-contract.md"
@@ -51,13 +51,11 @@ document_metadata:
 
 # Phase 1 Event Store 契约
 
-> **已取代 / 非规范性重定向（`GOV-DOC-002`）：** 本历史 Phase 1 文档（`usage_status: Superseded`、`normative_status: Informative`）已被现行规范性后继文档 **[`04-memory-compiler/event-store-contract.md`](./event-store-contract.md)** 取代（英文镜像：[`docs/en/04-memory-compiler/event-store-contract.md`](../docs/en/04-memory-compiler/event-store-contract.md)；中文镜像：[`docs/zh-CN/04-memory-compiler/event-store-contract.md`](../docs/zh-CN/04-memory-compiler/event-store-contract.md)）。本文件不具规范效力，仅作历史追溯保留；所有权威 Phase 1 Event Store 要求请以 `04-memory-compiler/event-store-contract.md` 为准。
-
 - **文档编号：** `E-PHASE1-EVENT-STORE-001`
 - **上级伞单：** `#1868`（`04-memory-compiler`）
 - **追踪单据：** `#3120`
-- **状态：** 已取代 / 信息性历史重定向（`usage_status: Superseded`、`normative_status: Informative`、`canonical_status: Non-Canonical`；现行规范性后继文档：[`04-memory-compiler/event-store-contract.md`](./event-store-contract.md)）。
-- **英文对应历史记录：** [English Historical Record (Superseded)](./phase-1-event-store-contract.md)
+- **状态：** Phase 1 规范性契约（按 `GOV-DOC-001` 约定，正式 Owner 批复前保留 `decision_status: Draft` 与 `canonical_status: Non-Canonical`）。
+- **英文规范对应稿：** [English Specification](./phase-1-event-store-contract.md)
 
 ## 1. 范围、Custody 边界与原设计意图
 
@@ -73,7 +71,7 @@ Event Store 是 `04-memory-compiler` 中 Source Event 的持久化入口 custody
 
 ### 2.1 状态定义
 
-1. **`RECEIVED`**：已认证的入口请求通过信封 Schema 校验并进入 Event Store 入口边界，尚未执行 Scope 授权检查（与现行规范性后继文档 `04-memory-compiler/event-store-contract.md` §2.1 保持一致）。
+1. **`RECEIVED`**：已认证的入口请求通过信封 Schema 与 Scope 授权校验，进入 Event Store 入口边界。
 2. **`DEDUP_CHECKED`**：在单一可串行化写事务内，存储已针对活跃幂等账本、Forget/Tombstone 索引及两个保留坐标完成 `(producer_actor_ref, idempotency_key)` 判定。
 3. **`DURABLY_APPENDED`**：Event 信封、Payload 引用/摘要、Receipt 记录、初始 `Pending` 处理状态、Compile Intent Outbox 记录及无空洞 `commit_watermark` 已在同一事务内持久提交。
 4. **`RECEIPT_ISSUED`**：绑定已提交 Event 与 `commit_watermark` 的确定性 `AcceptedReceipt` 已序列化并返回给调用方。

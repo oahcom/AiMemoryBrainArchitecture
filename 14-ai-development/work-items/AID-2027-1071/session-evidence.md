@@ -27,7 +27,7 @@ document_metadata:
       effective_date: null
     archival:
       archived_date: null
-      archived_reason: null
+      archival_reason: null
       archival_reference: null
   authority:
     canonical_status: Non-Canonical
@@ -70,6 +70,7 @@ The exact task prompt snapshot is archived verbatim in `14-ai-development/work-i
 - Claimed `AID-2027-1071` atomically via `scripts/ci/claim_work_item.py` bound directly to PR `#3971`.
 - Aligned PR `#3971` onto `release/2026-12-12` (`c72d25639571977d978ce85e9683b10e2ee5b4bd`) preserving all 4 Owner B/D/E/H P1 fixes across 7 canonical docs and 14 EN/ZH-CN mirrors without touching `10-storage-consistency/unified-forget-restore-fenced-witness-contract.md`.
 - Registered `14-ai-development/work-items/AID-2027-1071/{manifest.yaml,prompt-v1.md,session-evidence.md}`.
+- Remediated Reviewer #1 `P1-01` (`DM-14` historical-archive freeze): reverted all edits to frozen `04-memory-compiler/phase-1-event-store-contract*.md` (and legacy mirrors) and recorded Owner E's supersession/authoritative-redirect and `RECEIVED` boundary clarification in active `04-memory-compiler/event-store-contract.md` and `04-memory-compiler/README.md` (+ EN/ZH-CN mirrors).
 
 ## Verification boundary
 
