@@ -2641,9 +2641,10 @@ def _parse_evidence_region(
     heading_norm = _normalise_label(heading)
 
     lines = text.splitlines()
+    unfenced_lines = _field_lines_without_fenced_code(lines)
     start = None
 
-    for index, line in enumerate(lines):
+    for index, line in enumerate(unfenced_lines):
         match = re.fullmatch(
             r"#{1,6}\s+(.+?)\s*#*\s*",
             line.strip(),
@@ -2662,10 +2663,10 @@ def _parse_evidence_region(
         )
 
     section = []
-    for line in lines[start:]:
-        if re.fullmatch(r"#{1,6}\s+.*", line.strip()):
+    for raw_line, unfenced_line in zip(lines[start:], unfenced_lines[start:]):
+        if re.fullmatch(r"#{1,6}\s+.*", unfenced_line.strip()):
             break
-        section.append(line)
+        section.append(raw_line)
 
     content = "\n".join(section).strip()
 

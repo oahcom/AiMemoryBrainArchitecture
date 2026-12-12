@@ -254,5 +254,43 @@ class MarkdownHeadingNormalizationRegressionTests(unittest.TestCase):
                     )
 
 
+
+
+class ParseEvidenceRegionFencedCodeTests(unittest.TestCase):
+    """Regression tests for fenced code block handling in _parse_evidence_region."""
+
+    def test_fenced_heading_cannot_satisfy_required_section(self) -> None:
+        doc = (
+            "## 1. Session role\n"
+            "Reviewer\n\n"
+            "```markdown\n"
+            "## 2. Actual AI input\n"
+            "fake fenced input\n"
+            "```\n\n"
+            "## 3. AI-visible output\n"
+            "real output\n"
+        )
+        with self.assertRaises(validate.ValidationError) as ctx:
+            validate._validate_evidence_document(doc, "fenced-bypass.md")
+        self.assertIn("missing required section Actual AI input", str(ctx.exception))
+
+    def test_fenced_hash_comment_does_not_truncate_section(self) -> None:
+        doc = (
+            "## 1. Session role\n"
+            "Reviewer\n\n"
+            "## 2. Actual AI input\n"
+            "```bash\n"
+            "# not a markdown heading\n"
+            "echo hello\n"
+            "```\n\n"
+            "## 3. AI-visible output\n"
+            "```python\n"
+            "# also not a heading\n"
+            "print('ok')\n"
+            "```\n"
+        )
+        validate._validate_evidence_document(doc, "fenced-body.md")
+
+
 if __name__ == "__main__":
     unittest.main()
