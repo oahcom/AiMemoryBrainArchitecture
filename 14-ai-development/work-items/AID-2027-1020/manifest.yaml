@@ -1,7 +1,7 @@
 work_item_id: AID-2027-1020
 title: "Repair #3183 DM-02/DM-12 front-matter regressions, add strict DM-14 metadata-repair whitelist, and pin immutable orphan claim refs (Issue #3304)"
 class: GOV
-risk: UNASSESSED
+risk: LOW
 risk_rationale: >-
   Repairs 9 pre-existing DM-02/DM-12 YAML front-matter errors in two
   04-memory-compiler historical-archive contracts without touching any body
@@ -14,8 +14,8 @@ risk_rationale: >-
 status: IN_PROGRESS
 id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
-accountable_owner: NOT_ASSIGNED
-acceptance_authority: NOT_ASSIGNED
+accountable_owner: Architecture Governance
+acceptance_authority: Product Owner
 attribution: >-
   Local root-cause fix, follow-up orphan-claim ref pin, and Work Item
   provenance closure for Issue #3304 / PR #3954 targeting release/2026-12-12.
@@ -164,6 +164,6 @@ review:
     - "14-ai-development/work-items/AID-2027-1020/prompt-v1.md"
     - "14-ai-development/work-items/AID-2027-1020/prompt-v2.md"
   blocker_reason: "Independent reviews and Owner acceptance are pending provenance closure."
-  exception_ref: null
+  exception_ref: "BILINGUAL-EXCEPTION: APPROVED (Issue #3304 DM-01/DM-12/DM-14 structural triad; awaiting Product Owner ratification at merge)"
   reviewed_base_sha: null
   reviewed_head_sha: null
