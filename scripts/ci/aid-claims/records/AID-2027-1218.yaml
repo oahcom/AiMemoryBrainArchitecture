@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2027-1218
+status: CLAIMED
+
+claim:
+  principal: oahcom0831-design
+  actor: oahcom0831-design
+  issue_number: 4031
+  pull_request_number: 3960
+  source_branch: fix/issue-3334-apr-dsse-redteam-gate
+  created_at: "2026-12-12T09:43:31Z"
+  expires_at: "2026-12-26T09:43:31Z"
+  nonce: "5ed663d24f25120f07debdc94e6d6b76"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2027-1218/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2027-1218
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
