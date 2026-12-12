@@ -54,7 +54,7 @@ document_metadata:
 - Document ID: D-FORGET-GATE-001
 - Version: 1.0 (split bilingual companion)
 - Source branch: session-d-memory-brain-2026-11-16
-- Source revision: 03a5ee490ae08c6c68b5f0806067ef8ed145978a
+- Source revision: ae13901b8906f19fb42bb7cdfeb1fe6476be52d9
 - Source: [Complete root-level source document](../../../03-memory-brain/forget-fence-operation-and-publication-gate.md).
 - Chinese counterpart: [Forget Fence Operation and Publication Gate](../../zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate.md)
 - Status: Pure-Arch specification contract CONVERGED for Phase 1 (`SQLiteDurabilityProfile-V1`, unified state machines, and `PublicationGateCommitProof`); multi-domain XA/COC explicitly `PHASE2_DEFERRED`; runtime implementation and fault-injection execution remain `NOT RUN / RUNTIME_UNVERIFIED`.
@@ -65,7 +65,7 @@ The complete original source document exists at:
 
 `03-memory-brain/forget-fence-operation-and-publication-gate.md`
 
-At historical source revision `f333d17d520658ec07ad95c85f99fbdaef384a66` (commit `bb79adc92cf186bbd3acc7c081b1dff6561b1422`), this root-level canonical source artifact was 80,203 bytes and 626 lines (`wc -l`). This is a historical snapshot, not the current source revision; the current source revision is `03a5ee490ae08c6c68b5f0806067ef8ed145978a` (see Source revision above). At the initial review baseline commit `40afc35eb83761aa0f64dac893198bb064542a49`, Blob `807b9f4c9e5656ce767c5c55f0e5945e48ff159f` was 77,668 bytes and 626 lines. Its metadata declares `canonical_status: Canonical` and `normative_status: Informative`. It contains the complete, unsplit source body, including the original operation contracts, Phase 3.6 linearization and proof material, and Phase 3.6.2 JF-10 / COC Owner decisions.
+At historical source revision `f333d17d520658ec07ad95c85f99fbdaef384a66` (commit `bb79adc92cf186bbd3acc7c081b1dff6561b1422`), this root-level canonical source artifact was 80,203 bytes and 626 lines (`wc -l`). This is a historical snapshot, not the current source revision; the current source revision is `ae13901b8906f19fb42bb7cdfeb1fe6476be52d9` (see Source revision above). At the initial review baseline commit `40afc35eb83761aa0f64dac893198bb064542a49`, Blob `807b9f4c9e5656ce767c5c55f0e5945e48ff159f` was 77,668 bytes and 626 lines. Its metadata declares `canonical_status: Canonical` and `normative_status: Informative`. It contains the complete, unsplit source body, including the original operation contracts, Phase 3.6 linearization and proof material, and Phase 3.6.2 JF-10 / COC Owner decisions.
 
 The four documents linked below are bilingual split reading derivatives of that complete canonical source artifact. They reorganize the source material into parallel reading parts. They do not replace the root-level canonical source artifact or independently establish a new canonical authority.
 
@@ -162,8 +162,8 @@ Part 4 covers:
 
 ## SEC12-01 / SEC13-01 Pure-Arch Convergence Delta (Refs #3329, #3380)
 
-The complete root-level canonical source (`03-memory-brain/forget-fence-operation-and-publication-gate.md`, Source revision `03a5ee490ae08c6c68b5f0806067ef8ed145978a`) incorporates the following Phase 1 Pure-Arch convergence updates (strictly preserving canonical invariants `I-01`–`I-24`, zero invariants beyond `I-01`–`I-24`, and `no tenth Owner outside Owners A–I`):
+The complete root-level canonical source (`03-memory-brain/forget-fence-operation-and-publication-gate.md`, Source revision `ae13901b8906f19fb42bb7cdfeb1fe6476be52d9`) incorporates the following Phase 1 Pure-Arch convergence updates (strictly preserving canonical invariants `I-01`–`I-24`, zero invariants beyond `I-01`–`I-24`, and `no tenth Owner outside Owners A–I`):
 
-1. **Unified State Machines (§4 & Phase 3.6 §3):** Freezes one canonical 7-state `ForgetOperation` enum (`Requested -> FenceEstablished -> InventoryOpen -> BarrierDraining -> TargetReconciliation -> CanonicalSuppressionComplete`, plus `Blocked`/`Failed`) and one canonical 10-state `ProducerWork` enum (`Registered`..`Terminal`), with mandatory `PublishEligible -> Suppressed | Rejected | RetryPending` revocation edges.
+1. **Unified State Machines (§4 & Phase 3.6 §3):** Freezes one canonical 8-state `ForgetOperation` enum (6 progression states `Requested -> FenceEstablished -> InventoryOpen -> BarrierDraining -> TargetReconciliation -> CanonicalSuppressionComplete`, plus reopenable `Blocked` and terminal `Failed`) and one canonical 10-state `ProducerWork` enum (`Registered`..`Terminal`), with mandatory `PublishEligible -> Suppressed | Rejected | RetryPending` revocation edges.
 2. **`PublicationGateCommitProof` (§7.1):** Explicitly separates `fence_cursor: ForgetFenceCursor` from `permission_attestation` and binds Phase 1 short-transaction persistent intent fields (`intent_id`, `fencing_lease_epoch`, `intent_state: PREPARED_HIDDEN | COMMITTED_VISIBLE | ABORTED_HIDDEN`) under `AIMBA-TRUST-CHAIN`.
 3. **Phase 1 vs `PHASE2_DEFERRED` Decoupling (Phase 3.6.2):** Decouples Phase 1 `SQLiteDurabilityProfile-V1` from distributed XA `prepared-XID` / COC quorum / multi-PolicyDomain atomicity (`PHASE2_DEFERRED`), unblocking Phase 1 `JF-10` specification convergence while keeping runtime execution suites honestly `NOT RUN / RUNTIME_UNVERIFIED`.
