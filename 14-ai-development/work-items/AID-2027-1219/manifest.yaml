@@ -1,0 +1,94 @@
+work_item_id: AID-2027-1219
+title: "brain-bench OQ-2 rusqlite probe and OQ-6 nt10 process-crash fixture (Refs #2699)"
+class: CODE
+risk: UNASSESSED
+risk_rationale: "Adds dev-dependency rusqlite 0.43.0 probe (OQ-2) and nt10 SIGKILL process-crash fixture/tests (OQ-6); zero crates/** or [待实测校准] edits."
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: "AI-assisted implementation and AID-2027-1219 provenance for Issue #2699 OQ-2/OQ-6."
+date: "2026-12-12"
+repository: oahcom/AiMemoryBrainArchitecture
+pull_request: null
+base_branch: release/2026-12-12
+base_commit_sha: "ecd1f4dfc662e389ddfdcc63393f2d8153d3b1ea"
+scope:
+  objective: "Implement Issue #2699 OQ-2 rusqlite probe and OQ-6 nt10 SIGKILL process-crash recovery fixture in benchmarks/brain-bench."
+  in_scope:
+    - "benchmarks/brain-bench/Cargo.toml"
+    - "Cargo.lock"
+    - "benchmarks/brain-bench/benches/calibration/environment.rs"
+    - "benchmarks/brain-bench/benches/calibration/mod.rs"
+    - "benchmarks/brain-bench/benches/calibration/crash_fixture.rs"
+    - "benchmarks/brain-bench/benches/nt10.rs"
+    - "benchmarks/brain-bench/tests/oq2_oq6_probe_and_crash_recovery.rs"
+    - "14-ai-development/work-items/AID-2027-1219/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-1219/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-1219/session-evidence.md"
+  out_of_scope:
+    - "Modifying crates/**, CI workflows, or the 50 [待实测校准] values."
+  acceptance_criteria:
+    - "cargo test/clippy/bench --offline -p brain-bench and repo gates pass."
+evidence:
+  record: "14-ai-development/work-items/AID-2027-1219/session-evidence.md"
+  prompt:
+    - "14-ai-development/work-items/AID-2027-1219/prompt-v1.md"
+  session:
+    - "14-ai-development/work-items/AID-2027-1219/session-evidence.md"
+  implementation: NOT_APPLICABLE
+documentation:
+  - path: "14-ai-development/work-items/AID-2027-1219/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-1219/prompt-v1.md"
+    relationship: reference
+    blob_sha: "d6f99c04be93130979e60dd15adf48c22474f2ef"
+  - path: "14-ai-development/work-items/AID-2027-1219/session-evidence.md"
+    relationship: evidence
+implementation:
+  status: IMPLEMENTED
+  summary: "Added OQ-2 rusqlite 0.43.0 probe, OQ-6 SIGKILL process-crash fixture in nt10, and integration tests."
+  files_changed:
+    - "benchmarks/brain-bench/Cargo.toml"
+    - "Cargo.lock"
+    - "benchmarks/brain-bench/benches/calibration/environment.rs"
+    - "benchmarks/brain-bench/benches/calibration/mod.rs"
+    - "benchmarks/brain-bench/benches/calibration/crash_fixture.rs"
+    - "benchmarks/brain-bench/benches/nt10.rs"
+    - "benchmarks/brain-bench/tests/oq2_oq6_probe_and_crash_recovery.rs"
+  tests:
+    - "cargo test --offline --locked -p brain-bench --all-targets"
+    - "cargo clippy --offline -p brain-bench --all-targets -- -D warnings"
+session_evidence:
+  - role: "Implementation and AID-2027-1219 provenance for Issue #2699 OQ-2/OQ-6."
+    issue_refs:
+      - "#2699"
+    implementing_ai_session: NOT_EXPOSED_BY_PLATFORM
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-1219/prompt-v1.md"
+    executed_prompt_sha256: "ca44839c9f48fad7cf1e23542873a17db79dc3fe0537a570c5498c74e9f85b51"
+    executed_prompt_bytes: 763
+    prompt_file_blob_sha: "d6f99c04be93130979e60dd15adf48c22474f2ef"
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-1219/session-evidence.md"
+prompt_file: "14-ai-development/work-items/AID-2027-1219/prompt-v1.md"
+prompt_sha256: "ca44839c9f48fad7cf1e23542873a17db79dc3fe0537a570c5498c74e9f85b51"
+prompt_bytes: 763
+prompt_file_blob_sha: "d6f99c04be93130979e60dd15adf48c22474f2ef"
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_EXPOSED_BY_PLATFORM
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-1219/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-1219/prompt-v1.md"
+  blocker_reason: "Remote CI and Owner acceptance pending."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

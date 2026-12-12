@@ -7,7 +7,7 @@
 //!
 //! Unsupported scenarios are not reported as successful measurements.
 
-use criterion::{black_box, criterion_group, criterion_main, Criterion};
+use criterion::{black_box, criterion_group, Criterion};
 
 use memory_domain::OpaqueId;
 use memory_storage::StorageError;
@@ -16,10 +16,10 @@ use memory_storage_sqlite::fts5::{Fts5ConsistencyMode, Fts5SearchRequest};
 mod calibration;
 
 use calibration::{
-    assess_stability, benchmark_scope, capture, measure, measure_operation, next_id,
-    scope_for_tenant, tenant_scopes, write_fixture, EnvironmentFingerprint, ScenarioOutcome,
-    StabilityVerdict, TemporaryDatabase, CONCURRENT_READ_COUNT, FIXED_DIGEST, HUGE_SCOPE_COUNT,
-    TENANT_COUNT,
+    assess_stability, benchmark_scope, capture, maybe_run_crash_child, measure, measure_operation,
+    next_id, run_process_crash_recovery_once, scope_for_tenant, tenant_scopes, write_fixture,
+    EnvironmentFingerprint, ScenarioOutcome, StabilityVerdict, TemporaryDatabase,
+    CONCURRENT_READ_COUNT, FIXED_DIGEST, HUGE_SCOPE_COUNT, TENANT_COUNT,
 };
 
 use std::time::Duration;
@@ -366,25 +366,13 @@ fn t2_physical_cleanup_latency() -> ScenarioOutcome {
 }
 
 // -----------------------------------------------------------------------------
-// NT-10.8 Power-loss / Crash Recovery
+// NT-10.8 Process-Crash Recovery (Issue #2699 OQ-6 SIGKILL child fixture)
 // -----------------------------------------------------------------------------
 
 fn crash_recovery() -> ScenarioOutcome {
-    // RecoveryProfile / RecoveryReport / reconcile_recovery exist,
-    // but the public API digest does not provide a crash-injection
-    // harness or a way to interrupt an in-flight production transaction.
-    //
-    // Reopening a normally closed SQLite database is not a crash-recovery
-    // experiment and must not be reported as one.
-    //
-    // Missing API:
-    // - controlled crash / abrupt process termination injection;
-    // - recovery fixture with an interrupted transaction;
-    // - durable recovery evidence for the interrupted operation.
-
-    ScenarioOutcome::unsupported(
-        "nt10/crash_recovery",
-        "No supported crash-injection harness or interrupted-transaction recovery fixture is available",
+    measure_operation(
+        "nt10/process_crash_recovery",
+        run_process_crash_recovery_once,
     )
 }
 
@@ -563,7 +551,7 @@ fn bench_t2_physical_cleanup(c: &mut Criterion) {
 }
 
 fn bench_crash_recovery(c: &mut Criterion) {
-    bench_scenario(c, "nt10/crash_recovery", crash_recovery);
+    bench_scenario(c, "nt10/process_crash_recovery", crash_recovery);
 }
 
 fn bench_idempotent_retry(c: &mut Criterion) {
@@ -583,4 +571,10 @@ criterion_group!(
     bench_idempotent_retry,
 );
 
-criterion_main!(nt10_concurrency);
+fn main() {
+    if let Some(exit_code) = maybe_run_crash_child() {
+        std::process::exit(exit_code);
+    }
+    nt10_concurrency();
+    Criterion::default().configure_from_args().final_summary();
+}

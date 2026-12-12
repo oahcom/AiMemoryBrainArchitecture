@@ -6,7 +6,7 @@
 //! - They are not production defaults or approved SLA values.
 //! - Unsupported scenarios must remain explicitly unsupported.
 
-#![allow(dead_code)]
+#![allow(dead_code, unused_imports)]
 
 use memory_domain::{Memory, MemoryLifecycle, MemoryVersion, OpaqueId, ScopeKind, ScopeRef};
 
@@ -19,10 +19,14 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Barrier};
 use std::time::{Duration, Instant};
 
+mod crash_fixture;
 mod environment;
 mod stability;
 
-pub(super) use environment::{capture, EnvironmentFingerprint};
+pub(super) use crash_fixture::{
+    maybe_run_crash_child, run_process_crash_recovery_once, run_process_crash_recovery_with_args,
+};
+pub(super) use environment::{capture, probe_sqlite, EnvironmentFingerprint};
 pub(super) use stability::{assess_stability, StabilityVerdict};
 
 // -----------------------------------------------------------------------------

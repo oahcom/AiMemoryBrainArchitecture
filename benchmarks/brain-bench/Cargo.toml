@@ -13,6 +13,7 @@ memory-storage = { path = "../../crates/memory-storage" }
 memory-storage-sqlite = { path = "../../crates/memory-storage-sqlite" }
 memory-store = { path = "../../crates/memory-store" }
 criterion = "0.5"
+rusqlite = { version = "0.43.0", features = ["bundled"] }
 
 [[bench]]
 name = "core"

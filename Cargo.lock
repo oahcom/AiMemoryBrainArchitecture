@@ -92,6 +92,7 @@ dependencies = [
  "memory-storage",
  "memory-storage-sqlite",
  "memory-store",
+ "rusqlite",
 ]
 
 [[package]]
