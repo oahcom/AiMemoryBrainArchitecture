@@ -174,7 +174,7 @@ Current I-owned outcomes:
 - PolicyException requires target/scope binding, appropriate independent approver, rationale, expiry, risk owner, compensating controls and audit evidence. Expiry reopens the operation.
 - Twelve I-FGT test scenarios are specified; none are claimed executed.
 
-**Open gates:** INT-P0-02 的 Phase 1 ActorRef / ScopeRef 强类型、Epoch 单调性及授权语义已 DECIDED，规范权威由 `02-domain-model/` 与 `09-security-governance/` 定义（依据 `01-system-architecture/system-boundaries.md` §3.5，`crates/memory-domain` 与 `crates/memory-authorization` 仅为非规范参考实现，不具备架构权威）；H transport alignment 的外部联邦与跨域信任细节为 CANDIDATE (Phase-2)，不阻塞 Phase 1。B Fact/Claim remains ADR-BLOCKED. INT-P0-03 remains OPEN pending D/E/Storage atomic registration/publication conformance and F/G/H implementation evidence. 本文件不宣称尚未验证的实现符合性。
+**Open gates:** INT-P0-02 Phase 1 ActorRef / ScopeRef strong typing, Epoch monotonicity, and authorization semantics are DECIDED, with normative authority defined by `02-domain-model/` and `09-security-governance/` (per `01-system-architecture/system-boundaries.md` §3.5, `crates/memory-domain` and `crates/memory-authorization` are non-normative reference implementations with zero architecture authority); external federation and cross-domain trust details in H transport alignment are CANDIDATE (Phase-2) and do not block Phase 1. B Fact/Claim remains ADR-BLOCKED. INT-P0-03 remains OPEN pending D/E/Storage atomic registration/publication conformance and F/G/H implementation evidence. This document does not claim unverified implementation conformance.
 
 
 
