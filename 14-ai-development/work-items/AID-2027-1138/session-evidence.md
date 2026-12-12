@@ -69,9 +69,9 @@ AI-assisted implementation session (`d9ddba27-44e9-49d7-a53e-f50b940bde6e`) auth
 ## Output and verification summary
 
 - Added `scripts/ci/claim_reconciliation_policy.py` encoding the 4 approved historical multi-AID batch PRs (`#354`, `#625`, `#1056`, `#1067`) and all 12 Owner adjudication queue items (`Q01`..`Q12`).
-- Added `scripts/ci/reconcile_work_item_claims.py` (623L) classifying all 6 Issue `#1759` slices, validating quarantine attestations and SHA-pinned orphan refs, failing closed (`exit 2`) on missing/corrupt authorities, enforcing PR-to-AID cardinality (`exit 1`), supporting resumable checkpoint plans, and verifying post-migration state.
-- Added `scripts/ci/test_reconcile_work_item_claims.py` (375L, 7/7 tests passing) and wired it into `.github/workflows/work-item-id-claim.yml`.
-- Local verification executed: `unittest` (7/7 passed, `RC=0`), bilingual docs, source revision pointers, repository hygiene, test reachability, manifest parse, manifest schema, session identity preflight, and prompt-commit trace (`RC=0`).
+- Added `scripts/ci/reconcile_work_item_claims.py` (907L) classifying all 6 Issue `#1759` slices, validating quarantine attestations and SHA-pinned orphan refs, failing closed (`exit 2`) on missing/corrupt authorities, enforcing PR-to-AID cardinality (`exit 1`), supporting resumable checkpoint plans, and verifying post-migration state.
+- Added `scripts/ci/test_reconcile_work_item_claims.py` (899L, 15/15 tests passing) and wired it into `.github/workflows/work-item-id-claim.yml`.
+- Local verification executed: `unittest` (15/15 passed, `RC=0`), bilingual docs, source revision pointers, repository hygiene, test reachability, manifest parse, manifest schema, session identity preflight, and prompt-commit trace (`RC=0`).
 
 ## Related issue(s)
 
@@ -96,8 +96,8 @@ Implement deterministic, fail-closed work-item claim record reconciliation tooli
 ## AI-visible output
 
 ```text
-Added scripts/ci/claim_reconciliation_policy.py (11L), scripts/ci/reconcile_work_item_claims.py (623L),
-scripts/ci/test_reconcile_work_item_claims.py (375L), wired unit tests into .github/workflows/work-item-id-claim.yml,
+Added scripts/ci/claim_reconciliation_policy.py (11L), scripts/ci/reconcile_work_item_claims.py (907L),
+scripts/ci/test_reconcile_work_item_claims.py (899L, 15/15 tests passing), wired unit tests into .github/workflows/work-item-id-claim.yml,
 registered 14-ai-development/work-items/AID-2027-1138/{manifest.yaml,prompt-v1.md,session-evidence.md},
 claimed AID-2027-1138 for PR #4016 (#1759), and verified all local validators plus live session_evidence.validate (RC=0).
 ```

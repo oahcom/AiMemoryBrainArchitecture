@@ -30,7 +30,7 @@ scope:
   acceptance_criteria:
     - 'All 6 Issue #1759 slices (A..F) and all 12 Owner adjudication items (Q01..Q12) are deterministically represented in policy and CLI output.'
     - 'Fail-closed exit 2 on missing/corrupt authorities or unlisted orphan refs; exit 1 on unapproved multi-AID PR cardinality violations.'
-    - 'All 5 offline unit tests and all repository CI validators pass locally with RC=0.'
+    - 'All 15 offline unit tests and all repository CI validators pass locally with RC=0.'
 evidence:
   record: 14-ai-development/work-items/AID-2027-1138/session-evidence.md
   prompt: 14-ai-development/work-items/AID-2027-1138/prompt-v1.md
