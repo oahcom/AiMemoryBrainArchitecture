@@ -45,7 +45,7 @@ document_metadata:
 - 文档 ID：DOMAIN-LIFECYCLE-001
 - 版本：1.0
 - 源规范：[规范性原文](../../../02-domain-model/lifecycle-model.md)
-- 源版本： b70e188b3670d007fc320a956533c7d1374e6313
+- 源版本： be53c782a7d890788d6cbd1bbe6f8da1c85c231a
 - 对应英文：[Memory Lifecycle Model](../../en/02-domain-model/lifecycle-model.md)
 - 状态：状态词汇、职责区分、`Rejected` 终态与 `Consolidated` 持久化阶段为 DECIDED（Phase 1 / `COG-20261209-02`）；保留/物理擦除策略阈值为 OPEN
 - Owner：Domain Model 定义生命周期语义；D 负责 Canonical Memory/Forget 语义及 Fence 顺序；I 负责授权与跨系统治理策略；Memory Lifecycle Manager 仅执行已获授权的 Canonical 状态转换
@@ -146,7 +146,7 @@ Claim Epistemic Status 独立使用 Observed、Reported、Inferred、Verified、
 
 ## 6. Entity 与 Relation 生命周期
 
-Entity 身份状态（provisional、resolved、merged、split、retired）不属于 Memory Lifecycle。Merge/Split 必须保留 Redirect、身份 Evidence、引用迁移和审计血缘。
+Entity 身份状态（规范小写枚举 `provisional`、`resolved`、`merged`、`split`、`retired`，首字母大写仅作展示名称）独立于 Memory Lifecycle，并持久化在绑定不可变 `EntityProfileRevision` 快照的不可变 `EntityIdentityRevision` 记录上（`02-domain-model/core-entities.md` §6）。依据拟议 `#1167` 契约（待 Owner 批准，见 `02-domain-model/domain-model-overview.md` §3.5），仅允许 `provisional → resolved`、`resolved → merged`、`resolved → split`、`resolved → retired`；离开 `merged`、`split`、`retired` 终态以及 `provisional → merged` 均按 fail-closed 禁止（`provisional_entity_cannot_be_merge_source`）。每次身份转换均须提供非空 `identity_evidence_refs`、显式 `reason`、已授权 `actor`、`Scope`/Permission 鉴权，并满足领域侧并发与幂等语义保障（严禁绑定陈旧 `profile_revision_ref` 提交、严禁暴露部分规范写入、身份转换与仅档案更新均遵循原子幂等提交且 `canonical_request_digest` MUST 覆盖 `expected_profile_revision_id` 与 `target_profile_revision_ref_or_digest`——同摘要重复请求返回已提交结果，冲突摘要 fail-closed 拒绝），同时下游 Canonical Reference Migration 严禁改写已提交历史记录或回滚已提交的 `EntityIdentityRevision`。依据 `B-P2-XO-03`（`PENDING CROSS-OWNER DECISION`），规范提交/CAS/Outbox 持久化机制归属并由 Owner D 确认（B 侧候选输入：针对 `(expected_version_id, expected_profile_revision_id)` 或 `Entity.aggregate_version` 的双指针联合 CAS、单事务原子提交及异步 `EntityMigrationOutboxEvent` 交接）。Merge 通过不可变重定向边解析旧引用且严禁改写历史引用（`entity_merge_redirects_without_rewriting_history`）；Split 须记录显式 `predecessor → successor` 血缘边且严禁改写历史记录（`SplitAllocationRecord` 分配策略作为非规范性延迟边界归属 `#1108`，`#1167` 不裁决 Merge/Split 分配策略）；`retired` 禁止原地恢复（回归必须创建携带血缘的新 `Entity` 身份）。
 
 Relation 状态（proposed、active、superseded、retracted）也独立存在。Relation 可以具有有限 Valid Time，同时其记录 Lifecycle 仍为 Active。
 

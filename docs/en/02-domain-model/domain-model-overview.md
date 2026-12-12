@@ -44,6 +44,8 @@ document_metadata:
 
 - Document ID: DOMAIN-MODEL-001
 - Version: 2.0
+- Source: [Normative source specification](../../../02-domain-model/domain-model-overview.md)
+- Source revision: 27f4a41d240f48e36a2d4b73983603a13d7fdb4f
 - Status: DECIDED for the Phase 1 implementation contract
 - Owner: Memory Domain Model (MB-01)
 - Scope: logical domain semantics; not storage DDL, wire encoding, deployment topology, indexing, extraction algorithms, or LLM behavior
@@ -191,9 +193,28 @@ Phase 1 epistemic statuses: Observed, Reported, Inferred, Verified, Disputed, Re
 ### 3.5 Entity
 Entity is an identity-bearing referent.
 
-Required semantics: entity_id, scope, entity_type, stable identity metadata, optional canonical label and aliases.
+Required semantics: `entity_id`, `scope`, `entity_type`, `identity_status`, stable identity metadata, `identity_evidence_refs` (required on every Entity identity revision per `#1116`), optional canonical label and aliases.
 
 A mention, string occurrence, or embedding is not an Entity by itself.
+
+**PROPOSED / PENDING OWNER ACCEPTANCE (Issue `#1167` — Entity Identity Status Transitions & Historical Reference Resolution; Owner ratification `NOT_RECORDED`):**
+- **Immutable `EntityIdentityRevision`, `EntityProfileRevision` advancement, and evidence binding:** Reconciling `#1108`/`#1112`/`#1115`/`#1116`, every `Entity` carries versioned identity assertions modeled as immutable `EntityIdentityRevision` records (defined in `02-domain-model/core-entities.md` §6), where `Entity.current_version_id` points to the active identity revision and `Entity.current_profile_revision_id` points to the active immutable `EntityProfileRevision` (making `Entity.canonical_label`, `aliases`, and `external_identifiers` read-only projections). Profile-only updates MUST append a new immutable `EntityProfileRevision` and advance `Entity.current_profile_revision_id` without mutating prior revisions (with the concrete concurrency/commit protocol owned by Owner D under `B-P2-XO-03: PENDING CROSS-OWNER DECISION`); each `EntityIdentityRevision` owns its `identity_status`, non-empty `identity_evidence_refs`, `transition_reason`, `actor_ref`, `scope_refs`, `recorded_at`, and pinned `profile_revision_ref`, ensuring deterministic recovery of both historical identity state/evidence and historical profile snapshots (`#1116`).
+- **Canonical enum and allowed vs. forbidden transitions (fail-closed):** The five canonical `identity_status` enum values are lowercase `provisional`, `resolved`, `merged`, `split`, and `retired` (PascalCase prose names are display labels only). The ONLY allowed transitions are:
+  - `provisional → resolved`
+  - `resolved → merged`
+  - `resolved → split`
+  - `resolved → retired`
+  All other transitions MUST be rejected fail-closed, including leaving any terminal state (`merged`, `split`, `retired`) and any direct `provisional → merged` transition (`provisional_entity_cannot_be_merge_source`).
+- **Serving semantics by status:**
+  - `provisional`: readable and rankable, **NOT authoritative for joins** (MUST NOT serve as an authoritative join key or merge source).
+  - `resolved`: authoritative for serving, joins, and authorized merge/split/retire transitions.
+  - `merged`: redirects to the surviving `Entity` via explicit redirect edge.
+  - `split`: resolves ONLY through explicit `predecessor → successor` lineage edges (never by implicit default successor selection).
+  - `retired`: not served in ordinary queries, while remaining resolvable by historical reference for audit and provenance.
+- **Mandatory transition prerequisites:** Every allowed transition MUST record non-empty `identity_evidence_refs`, explicit transition `reason`, authorized `actor`, and verified `Scope`/Permission authorization on the new immutable `EntityIdentityRevision`.
+- **Redirect, never rewrite (`entity_merge_redirects_without_rewriting_history`), and non-normative deferred split-allocation boundary:** On `resolved → merged`, references to the merged `entity_id` resolve via an immutable redirect edge to the surviving `Entity`; historical references inside committed `Memory Version`, `Claim`, `Relation`, and provenance records MUST NEVER be rewritten. On `resolved → split`, explicit `predecessor → successor` lineage edges (`len(child_entity_refs) >= 2`) are recorded without rewriting committed historical records. **Non-normative deferred boundary (`#1108` / pending Owner ratification; `#1167` does not decide merge/split allocation policy):** Candidate per-reference `SplitAllocationRecord` disposition mechanics (`ALLOCATED | DUPLICATED_EXPLICIT | UNALLOCATED_AMBIGUOUS`, `ERR_ENTITY_SPLIT_COVERAGE_INCOMPLETE`, `quarantine_ticket_ref`, `supersedes_allocation_id`, and non-heuristic allocation) are tracked outside `#1167`'s authority in `02-domain-model/claim-identity-classification-and-entity-merge-split-lineage-contract.md` and `#1108`, remaining non-normative until independent Owner ratification.
+- **Domain-side concurrency/idempotency invariants and Owner D persistence boundary (`B-P2-XO-03: PENDING CROSS-OWNER DECISION`):** At the domain-semantic level, concurrent Entity identity transitions and profile-only updates MUST NOT silently overwrite one another, MUST NOT commit an identity transition against a stale `profile_revision_ref`, MUST NOT expose partial canonical state, and MUST preserve deterministic atomic idempotent replay for both identity transitions and profile-only updates (with `canonical_request_digest` covering `expected_profile_revision_id` and `target_profile_revision_ref_or_digest`: matching-digest replay returns the committed revision/profile revision, and conflicting-digest replay fails closed without mutating state). Downstream Canonical Reference Migration MUST NEVER rewrite committed historical records or roll back a committed `EntityIdentityRevision`. Consistent with `B-P2-XO-03` (`PENDING CROSS-OWNER DECISION`, `02-domain-model/domain-extension-boundary.md` and `02-domain-model/phase-2-domain-extension.md`), Owner B freezes only these domain-side invariants; Owner D confirms and owns the canonical commit, concurrency, and outbox/migration persistence mechanism. Accordingly, joint dual-pointer CAS on `(expected_version_id, expected_profile_revision_id)` (or monotonic `Entity.aggregate_version`), single-transaction atomic write-set bundling (including the durable idempotency record and proposed `EntityMigrationOutboxEvent` handoff), and asynchronous at-least-once `(event_id, revision_id)` outbox consumption are recorded here strictly as **proposed B-side candidate inputs to Owner D**, pending cross-owner ratification under `B-P2-XO-03`.
+- **No in-place reinstatement:** A `retired` identity MUST NEVER be resurrected in place (`retired → resolved` or `retired → provisional` is hard-rejected). Returning a retired referent MUST create a new `Entity` identity with explicit provenance/lineage referencing the retired predecessor.
 
 ### 3.6 Relation
 Relation is a typed association.
