@@ -144,6 +144,7 @@ class Git:
     def __init__(self, root: Path):
         self.root = root
         self._release_ref_cache: dict[str, str | None] = {}
+        self._release_branches_cache: list[str] | None = None
         self._common_ancestor_cache: dict[tuple[str, str], bool] = {}
         self._manifest_pointer_cache: dict[
             tuple[str, str], tuple[str | None, str | None] | None
@@ -170,15 +171,15 @@ class Git:
             )
         return result.stdout
 
-    def resolve_target(self, value: str) -> str:
+    def resolve_target(self, value: str, *, flag: str = "--commit") -> str:
         if not isinstance(value, str) or not HEX40.fullmatch(value):
-            raise GitFailure("--commit must be a full 40-character commit SHA")
+            raise GitFailure(f"{flag} must be a full 40-character commit SHA")
         output = self.require(
             "rev-parse", "--verify", "--end-of-options", f"{value}^{{commit}}"
         )
         resolved = output.decode("ascii", "strict").strip()
         if not HEX40.fullmatch(resolved):
-            raise GitFailure("--commit did not resolve to a full commit SHA")
+            raise GitFailure(f"{flag} did not resolve to a full commit SHA")
         return resolved.lower()
 
     def is_shallow_or_partial(self) -> bool:
@@ -247,10 +248,14 @@ class Git:
         if branch in self._release_ref_cache:
             return self._release_ref_cache[branch]
 
+        archive_dash = branch.replace("/", "-", 1)
         resolved_commit: str | None = None
         for ref in (
             f"refs/remotes/origin/{branch}^{{commit}}",
             f"refs/heads/{branch}^{{commit}}",
+            f"refs/tags/archive/{branch}^{{commit}}",
+            f"refs/tags/archive/{archive_dash}^{{commit}}",
+            f"refs/tags/{branch}^{{commit}}",
         ):
             result = self.run("rev-parse", "--verify", "--end-of-options", ref)
             if result.returncode == 0:
@@ -261,6 +266,47 @@ class Git:
 
         self._release_ref_cache[branch] = resolved_commit
         return resolved_commit
+
+    def list_release_branches(self) -> list[str]:
+        if self._release_branches_cache is not None:
+            return self._release_branches_cache
+
+        result = self.run(
+            "for-each-ref",
+            "--format=%(refname)",
+            "refs/remotes/origin/release/",
+            "refs/heads/release/",
+            "refs/tags/archive/",
+            "refs/tags/release/",
+        )
+        if result.returncode != 0:
+            detail = result.stderr.decode("utf-8", "replace").strip()
+            raise GitFailure(
+                detail or f"git for-each-ref failed ({result.returncode})"
+            )
+
+        branches: set[str] = set()
+        for raw_line in result.stdout.decode("utf-8", "replace").splitlines():
+            ref = raw_line.strip()
+            candidate: str | None = None
+            for prefix in (
+                "refs/remotes/origin/",
+                "refs/heads/",
+                "refs/tags/archive/",
+                "refs/tags/",
+            ):
+                if ref.startswith(prefix):
+                    tail = ref[len(prefix):]
+                    if tail.startswith("release-"):
+                        tail = "release/" + tail[len("release-"):]
+                    candidate = tail
+                    break
+            if candidate and RELEASE_BRANCH_RE.fullmatch(candidate):
+                branches.add(candidate)
+
+        ordered = sorted(branches)
+        self._release_branches_cache = ordered
+        return ordered
 
     def has_common_ancestor(self, commit_a: str, commit_b: str) -> bool:
         key = (commit_a, commit_b)
@@ -313,6 +359,43 @@ class Git:
         return entry
 
 
+def _has_release_manifest_provenance(
+    git: Git,
+    release_tip: str,
+    normalized_branch: str,
+    sha: str,
+    manifest: str,
+) -> bool:
+    """Verify exact `(normalized_branch, sha)` provenance at `manifest`.
+
+    Checks the declared release ref first, then any strict descendant
+    `release/YYYY-MM-DD` ref (branch or immutable archive tag) that carries
+    `release_tip` in its ancestry (e.g. a PR opened against release/D that
+    landed on successor release/D+1 and was cherry-picked onto main).
+    """
+    if git.read_manifest_base_pointer(release_tip, manifest) == (
+        normalized_branch,
+        sha,
+    ):
+        return True
+
+    for candidate_branch in git.list_release_branches():
+        if candidate_branch == normalized_branch:
+            continue
+        candidate_tip = git.resolve_release_branch(candidate_branch)
+        if candidate_tip is None or candidate_tip == release_tip:
+            continue
+        if git.is_ancestor(release_tip, candidate_tip) is not True:
+            continue
+        if git.read_manifest_base_pointer(candidate_tip, manifest) == (
+            normalized_branch,
+            sha,
+        ):
+            return True
+
+    return False
+
+
 def is_verified_squashed_release_base(
     git: Git,
     manifest: str,
@@ -328,14 +411,15 @@ def is_verified_squashed_release_base(
     Fail-closed invariants (all must hold):
     1. Only top-level `/base_commit_sha` (`field == "base_commit_sha"`).
     2. `base_branch` strictly matches `^release/\\d{4}-\\d{2}-\\d{2}$`.
-    3. The declared release branch ref (`origin/release/...` or local
-       `release/...`) resolves to a real commit sharing history with `target`.
+    3. The declared release ref (`origin/release/...`, local `release/...`, or
+       immutable archive tag) resolves to a real commit sharing history with
+       `target`.
     4. `sha` is a verified commit ancestor of that declared release branch ref.
-    5. When `base_commit` is provided and `(manifest, base_branch, sha)` was
-       added or modified relative to `base_commit`, the declared release branch
-       ref must itself already record that exact `(base_branch, sha)` at
-       `manifest` (legitimate release promotion / cherry-pick); newly invented
-       or tampered unreachable pointers fail closed.
+    5. Regardless of whether `base_commit` is provided, the declared release
+       ref (or a strict descendant `release/YYYY-MM-DD` ref carrying
+       `release_tip` as an ancestor) must itself record that exact
+       `(base_branch, sha)` at `manifest`; newly invented or tampered
+       unreachable pointers fail closed.
     """
     if pointer != "/base_commit_sha" or field != "base_commit_sha":
         return False
@@ -355,14 +439,9 @@ def is_verified_squashed_release_base(
     if git.is_ancestor(sha, release_tip) is not True:
         return False
 
-    if base_commit is not None:
-        base_entry = git.read_manifest_base_pointer(base_commit, manifest)
-        if base_entry != (normalized_branch, sha):
-            release_entry = git.read_manifest_base_pointer(release_tip, manifest)
-            if release_entry != (normalized_branch, sha):
-                return False
-
-    return True
+    return _has_release_manifest_provenance(
+        git, release_tip, normalized_branch, sha, manifest
+    )
 
 
 def json_quote(value: Any) -> str:
@@ -743,9 +822,11 @@ def scan_commit(
     root: Path, commit: str, base_commit: str | None = None
 ) -> tuple[Scan, str]:
     git = Git(root)
-    target = git.resolve_target(commit)
+    target = git.resolve_target(commit, flag="--commit")
     resolved_base = (
-        git.resolve_target(base_commit) if base_commit is not None else None
+        git.resolve_target(base_commit, flag="--base-commit")
+        if base_commit is not None
+        else None
     )
     shallow_or_partial = git.is_shallow_or_partial()
     manifests = git.list_manifests(target)

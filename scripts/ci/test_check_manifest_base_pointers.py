@@ -27,6 +27,9 @@ class _StubNonAncestorGit:
     def resolve_release_branch(self, branch: str) -> str | None:
         return None
 
+    def list_release_branches(self) -> list[str]:
+        return []
+
     def has_common_ancestor(self, commit_a: str, commit_b: str) -> bool:
         return False
 
@@ -1018,7 +1021,169 @@ nested:
         target = self.commit_manifest(f"base_commit_sha: {self.root_commit}\n")
         result = self.run_checker(target, "--base-commit", "not-a-sha")
         self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
-        self.assertIn("INCOMPLETE:", result.stderr)
+        self.assertIn(
+            "INCOMPLETE: --base-commit must be a full 40-character commit SHA",
+            result.stderr,
+        )
+        self.assertNotIn("--commit must be", result.stderr)
+
+    def test_standalone_mode_forged_new_manifest_with_release_sha_fails_closed(
+        self,
+    ) -> None:
+        _, rel_base_sha, _, _ = self._setup_squashed_release_history()
+        # Without --base-commit, a newly added manifest pointing to a real
+        # commit on release/2026-12-11 that was never recorded at this manifest
+        # path on that release branch (or its descendant release branches) MUST
+        # fail closed.
+        forged = self.commit_manifest_at(
+            "14-ai-development/work-items/AID-2027-998/manifest.yaml",
+            "AID-2027-998",
+            "repository: oahcom/AiMemoryBrainArchitecture\n"
+            "base_branch: release/2026-12-11\n"
+            f"base_commit_sha: {rel_base_sha}\n",
+        )
+        result = self.run_checker(forged)
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn(
+            "POLICY 14-ai-development/work-items/AID-2027-998/manifest.yaml :: "
+            "/base_commit_sha reason=commit_is_not_ancestor",
+            result.stdout,
+        )
+        self.assertIn("valid=1", result.stdout)
+        self.assertIn("policy=1", result.stdout)
+
+    def test_standalone_mode_tampering_historical_manifest_sha_fails_closed(
+        self,
+    ) -> None:
+        _, _, rel_other_sha, _ = self._setup_squashed_release_history()
+        tampered = self.commit_manifest_at(
+            "14-ai-development/work-items/AID-2027-580/manifest.yaml",
+            "AID-2027-580",
+            "repository: oahcom/AiMemoryBrainArchitecture\n"
+            "base_branch: release/2026-12-11\n"
+            f"base_commit_sha: {rel_other_sha}\n",
+        )
+        result = self.run_checker(tampered)
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn(
+            "POLICY 14-ai-development/work-items/AID-2027-580/manifest.yaml :: "
+            "/base_commit_sha reason=commit_is_not_ancestor",
+            result.stdout,
+        )
+        self.assertIn("policy=1", result.stdout)
+
+    def test_successor_release_branch_provenance_passes_and_unrelated_rejects(
+        self,
+    ) -> None:
+        _, rel_base_sha, _, post_squash = self._setup_squashed_release_history()
+
+        # Create successor release/2026-12-12 descending from release/2026-12-11,
+        # carrying AID-2027-927 whose base_branch is release/2026-12-11.
+        self.git("checkout", "-b", "release/2026-12-12", "release/2026-12-11")
+        rel12_commit = self.commit_manifest_at(
+            "14-ai-development/work-items/AID-2027-927/manifest.yaml",
+            "AID-2027-927",
+            "repository: oahcom/AiMemoryBrainArchitecture\n"
+            "base_branch: release/2026-12-11\n"
+            f"base_commit_sha: {rel_base_sha}\n",
+        )
+
+        # Cherry-pick AID-2027-927 onto main (standalone and with --base-commit).
+        self.git("checkout", "main")
+        self.git("cherry-pick", rel12_commit)
+        main_head = self.git_text("rev-parse", "HEAD")
+
+        standalone = self.run_checker(main_head)
+        self.assertEqual(
+            standalone.returncode, 0, standalone.stdout + standalone.stderr
+        )
+        self.assertIn("valid=2", standalone.stdout)
+        self.assertIn("policy=0", standalone.stdout)
+
+        with_base = self.run_checker(main_head, "--base-commit", post_squash)
+        self.assertEqual(
+            with_base.returncode, 0, with_base.stdout + with_base.stderr
+        )
+        self.assertIn("valid=2", with_base.stdout)
+        self.assertIn("policy=0", with_base.stdout)
+
+        # An unrelated release branch (not descending from release/2026-12-11)
+        # cannot vouch for a manifest claiming base_branch: release/2026-12-11.
+        self.git("checkout", "-b", "release/2026-12-10", self.root_commit)
+        self.commit_manifest_at(
+            "14-ai-development/work-items/AID-2027-928/manifest.yaml",
+            "AID-2027-928",
+            "repository: oahcom/AiMemoryBrainArchitecture\n"
+            "base_branch: release/2026-12-11\n"
+            f"base_commit_sha: {rel_base_sha}\n",
+        )
+        self.git("checkout", "main")
+        spoofed = self.commit_manifest_at(
+            "14-ai-development/work-items/AID-2027-928/manifest.yaml",
+            "AID-2027-928",
+            "repository: oahcom/AiMemoryBrainArchitecture\n"
+            "base_branch: release/2026-12-11\n"
+            f"base_commit_sha: {rel_base_sha}\n",
+        )
+        rejected = self.run_checker(spoofed)
+        self.assertEqual(
+            rejected.returncode, 1, rejected.stdout + rejected.stderr
+        )
+        self.assertIn(
+            "POLICY 14-ai-development/work-items/AID-2027-928/manifest.yaml :: "
+            "/base_commit_sha reason=commit_is_not_ancestor",
+            rejected.stdout,
+        )
+
+    def test_deleted_release_branch_falls_back_to_immutable_archive_tags(
+        self,
+    ) -> None:
+        _, _, _, post_squash = self._setup_squashed_release_history()
+        rel_tip = self.git_text("rev-parse", "refs/heads/release/2026-12-11")
+        rel_tree = self.git_text(
+            "rev-parse", "refs/heads/release/2026-12-11^{tree}"
+        )
+        self.git("branch", "-D", "release/2026-12-11")
+
+        # Without branch or archive tag, resolution fails closed.
+        missing = self.run_checker(post_squash)
+        self.assertEqual(missing.returncode, 1, missing.stdout + missing.stderr)
+        self.assertIn("reason=commit_is_not_ancestor", missing.stdout)
+
+        # A tag pointing to a non-commit object (tree) MUST fail closed.
+        self.git("tag", "archive/release/2026-12-11", rel_tree)
+        non_commit_tag = self.run_checker(post_squash)
+        self.assertEqual(
+            non_commit_tag.returncode,
+            1,
+            non_commit_tag.stdout + non_commit_tag.stderr,
+        )
+        self.assertIn("reason=commit_is_not_ancestor", non_commit_tag.stdout)
+        self.git("tag", "-d", "archive/release/2026-12-11")
+
+        # Annotated and lightweight immutable archive tags pass in priority order.
+        for tag_name, annotated in (
+            ("archive/release/2026-12-11", True),
+            ("archive/release-2026-12-11", False),
+            ("release/2026-12-11", True),
+        ):
+            with self.subTest(tag=tag_name):
+                if annotated:
+                    self.git(
+                        "tag",
+                        "-a",
+                        tag_name,
+                        "-m",
+                        f"archive {tag_name}",
+                        rel_tip,
+                    )
+                else:
+                    self.git("tag", tag_name, rel_tip)
+                res = self.run_checker(post_squash)
+                self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+                self.assertIn("valid=1", res.stdout)
+                self.assertIn("policy=0", res.stdout)
+                self.git("tag", "-d", tag_name)
 
 
 if __name__ == "__main__":
