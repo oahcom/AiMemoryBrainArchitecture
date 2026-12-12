@@ -743,5 +743,157 @@ class TestReconcileWorkItemClaims(unittest.TestCase):
             rc = rec.main(["--repo-root", str(repo), "--policy", str(policy_path)])
             self.assertEqual(rc, 2)
 
+    def test_v2_pr_bound_identity_mismatch_fails_closed(self) -> None:
+        """P1: v2 PR_BOUND must match authoritative record issue_number and source_branch (v1 remains compatible)."""
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            repo = _init_fixture_repo(root)
+            _commit_files(repo, {"scripts/ci/baselines/aid-claim-orphan-refs.txt": ""}, "init")
+            claim_sha = _create_orphan_ref(
+                repo,
+                "refs/remotes/origin/aid-claims/AID-2026-960",
+                {
+                    "scripts/ci/aid-claims/records/AID-2026-960.yaml": yaml.safe_dump(
+                        {
+                            "schema_version": 1,
+                            "work_item_id": "AID-2026-960",
+                            "claim": {
+                                "issue_number": 1759,
+                                "pull_request_number": None,
+                                "source_branch": "feat/issue-1759",
+                            },
+                        },
+                        sort_keys=False,
+                    )
+                },
+                "claim AID-2026-960",
+            )
+            _create_orphan_ref(
+                repo,
+                "refs/remotes/origin/work-item-claims",
+                {
+                    "14-ai-development/work-items/registry/work-item-claims.yaml": yaml.safe_dump(
+                        {"claims": []}, sort_keys=False
+                    )
+                },
+                "empty B",
+            )
+            policy_path = root / "policy.json"
+            policy_path.write_text(json.dumps(_base_policy()), encoding="utf-8")
+
+            # Mismatched issue_number on v2 PR_BOUND -> exit 2
+            _create_orphan_ref(
+                repo,
+                "refs/remotes/origin/aid-claim-events/AID-2026-960/20261212T010000Z-v2badissue",
+                {
+                    "scripts/ci/aid-claims/events/AID-2026-960/20261212T010000Z-v2badissue.yaml": yaml.safe_dump(
+                        {
+                            "schema_version": 2,
+                            "event_id": "20261212T010000Z-v2badissue",
+                            "work_item_id": "AID-2026-960",
+                            "event_type": "PR_BOUND",
+                            "actor": "tester",
+                            "created_at": "2026-12-12T01:00:00Z",
+                            "reason": "bind pr",
+                            "related_pr": 7777,
+                            "claim_ref_sha": claim_sha,
+                            "issue_number": 9999,
+                            "source_branch": "feat/issue-1759",
+                        },
+                        sort_keys=False,
+                    )
+                },
+                "v2 PR_BOUND bad issue",
+            )
+            rc = rec.main(["--repo-root", str(repo), "--policy", str(policy_path)])
+            self.assertEqual(rc, 2)
+
+            # Mismatched source_branch on v2 PR_BOUND -> exit 2
+            _run_git(repo, "update-ref", "-d", "refs/remotes/origin/aid-claim-events/AID-2026-960/20261212T010000Z-v2badissue")
+            _create_orphan_ref(
+                repo,
+                "refs/remotes/origin/aid-claim-events/AID-2026-960/20261212T010001Z-v2badbranch",
+                {
+                    "scripts/ci/aid-claims/events/AID-2026-960/20261212T010001Z-v2badbranch.yaml": yaml.safe_dump(
+                        {
+                            "schema_version": 2,
+                            "event_id": "20261212T010001Z-v2badbranch",
+                            "work_item_id": "AID-2026-960",
+                            "event_type": "PR_BOUND",
+                            "actor": "tester",
+                            "created_at": "2026-12-12T01:00:01Z",
+                            "reason": "bind pr",
+                            "related_pr": 7777,
+                            "claim_ref_sha": claim_sha,
+                            "issue_number": 1759,
+                            "source_branch": "feat/other-branch",
+                        },
+                        sort_keys=False,
+                    )
+                },
+                "v2 PR_BOUND bad branch",
+            )
+            rc2 = rec.main(["--repo-root", str(repo), "--policy", str(policy_path)])
+            self.assertEqual(rc2, 2)
+
+            # Matching v2 PR_BOUND -> succeeds (exit 0)
+            _run_git(repo, "update-ref", "-d", "refs/remotes/origin/aid-claim-events/AID-2026-960/20261212T010001Z-v2badbranch")
+            _create_orphan_ref(
+                repo,
+                "refs/remotes/origin/aid-claim-events/AID-2026-960/20261212T010002Z-v2ok",
+                {
+                    "scripts/ci/aid-claims/events/AID-2026-960/20261212T010002Z-v2ok.yaml": yaml.safe_dump(
+                        {
+                            "schema_version": 2,
+                            "event_id": "20261212T010002Z-v2ok",
+                            "work_item_id": "AID-2026-960",
+                            "event_type": "PR_BOUND",
+                            "actor": "tester",
+                            "created_at": "2026-12-12T01:00:02Z",
+                            "reason": "bind pr",
+                            "related_pr": 7777,
+                            "claim_ref_sha": claim_sha,
+                            "issue_number": 1759,
+                            "source_branch": "feat/issue-1759",
+                        },
+                        sort_keys=False,
+                    )
+                },
+                "v2 PR_BOUND ok",
+            )
+            rc3 = rec.main(["--repo-root", str(repo), "--policy", str(policy_path)])
+            self.assertEqual(rc3, 0)
+
+    def test_b_ledger_unknown_status_fails_closed(self) -> None:
+        """P1: Unknown status enum in Authority B ledger MUST fail closed (exit 2)."""
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            repo = _init_fixture_repo(root)
+            _commit_files(repo, {"scripts/ci/baselines/aid-claim-orphan-refs.txt": ""}, "init")
+            _create_orphan_ref(
+                repo,
+                "refs/remotes/origin/work-item-claims",
+                {
+                    "14-ai-development/work-items/registry/work-item-claims.yaml": yaml.safe_dump(
+                        {
+                            "claims": [
+                                {
+                                    "work_item_id": "AID-2026-961",
+                                    "status": "UNKNOWN_BOGUS_STATUS",
+                                    "pull_request": 7778,
+                                    "owner_work_item": "14-ai-development/work-items/AID-2026-961/manifest.yaml",
+                                }
+                            ]
+                        },
+                        sort_keys=False,
+                    )
+                },
+                "unknown status in B",
+            )
+            policy_path = root / "policy.json"
+            policy_path.write_text(json.dumps(_base_policy()), encoding="utf-8")
+            rc = rec.main(["--repo-root", str(repo), "--policy", str(policy_path)])
+            self.assertEqual(rc, 2)
+
 if __name__ == "__main__":
     unittest.main()

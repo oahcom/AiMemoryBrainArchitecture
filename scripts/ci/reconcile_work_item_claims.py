@@ -52,6 +52,7 @@ APPROVED_ISSUE_RE = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+#[1-9][0-9]*$")
 ISO_UTC_TS_RE = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$")
 ISO_UTC_TS_FRAC_RE = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$")
 EVENT_TYPES = frozenset({"RENEWED", "PR_BOUND", "CLAIM_RELEASED", "ABANDONED", "EXPIRED"})
+KNOWN_B_STATUSES = frozenset({"CLAIMED", "MERGED", "ABANDONED", "EXPIRED"})
 EVENT_REQUIRED_FIELDS = (
     "work_item_id",
     "event_type",
@@ -264,6 +265,15 @@ def _resolve_effective_a_pr(aid: str, rec: dict[str, Any], events: list[dict[str
         ev_type = event["event_type"]
         rel_pr = event["related_pr"]
         if ev_type == "PR_BOUND":
+            if event.get("schema_version", 1) == 2:
+                if event.get("issue_number") != rec.get("issue_number"):
+                    raise AuthorityIncompleteError(
+                        f"A_EVENT_IDENTITY_MISMATCH: {aid}: v2 PR_BOUND issue_number={event.get('issue_number')!r} != record issue_number={rec.get('issue_number')!r}"
+                    )
+                if event.get("source_branch") != rec.get("source_branch"):
+                    raise AuthorityIncompleteError(
+                        f"A_EVENT_IDENTITY_MISMATCH: {aid}: v2 PR_BOUND source_branch={event.get('source_branch')!r} != record source_branch={rec.get('source_branch')!r}"
+                    )
             active_pr = rel_pr
         elif ev_type == "CLAIM_RELEASED":
             if active_pr is None or rel_pr != active_pr:
@@ -433,8 +443,10 @@ def read_authority_b(
         if aid in rows:
             raise AuthorityIncompleteError(f"B_LEDGER_DUPLICATE_ID: {aid}")
         status = entry.get("status")
-        if not isinstance(status, str) or not status.strip():
-            raise AuthorityIncompleteError(f"B_LEDGER_ROW_INVALID_STATUS: index={idx} aid={aid}")
+        if not isinstance(status, str) or status not in KNOWN_B_STATUSES:
+            raise AuthorityIncompleteError(
+                f"B_LEDGER_ROW_INVALID_STATUS: index={idx} aid={aid} status={status!r}"
+            )
         if "pull_request" not in entry:
             raise AuthorityIncompleteError(f"B_LEDGER_ROW_MISSING_PR: index={idx} aid={aid}")
         pr_val = entry["pull_request"]
@@ -636,8 +648,8 @@ def build_reconciliation_report(
     status_counts: dict[str, int] = defaultdict(int)
     for aid, row in b_rows.items():
         status = row.get("status")
-        if not isinstance(status, str) or not status.strip():
-            raise AuthorityIncompleteError(f"B_LEDGER_ROW_INVALID_STATUS: aid={aid}")
+        if not isinstance(status, str) or status not in KNOWN_B_STATUSES:
+            raise AuthorityIncompleteError(f"B_LEDGER_ROW_INVALID_STATUS: aid={aid} status={status!r}")
         status_counts[status] += 1
 
     return {
