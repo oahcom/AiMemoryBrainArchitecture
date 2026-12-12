@@ -65,7 +65,7 @@ Captured verbatim in `14-ai-development/work-items/AID-2027-1121/prompt-v1.md` (
 - Base: `release/2026-12-12` @ `base_commit_sha` `c72d25639571977d978ce85e9683b10e2ee5b4bd`.
 - Claim: `AID-2027-1121` claimed via `scripts/ci/claim_work_item.py` (A ref + B ledger projection) and bound to PR `#3998` (`Refs #1875`).
 - Pinned changed files (11 files):
-- `.github/workflows/document-management.yml` (blob `766b6823c14ced1b1d7f7c73e109da415eed0f7d`)
+- `.github/workflows/document-management.yml` (blob `30067d57a0009ae396c720445f914785b9d5f02a`)
 - `14-ai-development/AI-EXEC-001.md` (blob `f25b2935f24ad688e001fa530538d5b5fb399f9e`)
 - `14-ai-development/AI-EXEC-002.md` (blob `7844efe6cfc79e12d892d47c1dc047842a8fcc77`)
 - `14-ai-development/AI-EXEC-ROLLOUT-001.md` (blob `414ecd852030a22c1d2ab83e5bc33c16dd349e13`)
