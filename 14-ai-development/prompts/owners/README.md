@@ -34,9 +34,21 @@ Each Owner has a separate ChatGPT conversation prompt. The prompt defines only t
 | H — BMCP Protocol Architect | [owner-session-v2.md](H/owner-session-v2.md) — Global contract v2 & release-train approval alignment |
 | I — Security & Governance Architect | [owner-session-v3.md](I/owner-session-v3.md) — Global contract v2 + security/Forget governance boundary clarified |
 
-The active table above lists the execution versions that take effect (`ACTIVE`) once reviewed (2/2 independent cold-start reviews) and promoted to `main` via the daily 22:00 CST release train (`release_train.py` loads `scripts/ci/config/release-owners.json` strictly from `main`'s trusted Git ref, preventing premature activation before promotion). Unmerged branch drafts remain `PROPOSED` until promoted to `main`. Executed versions must never be overwritten; create a new version (`v2`, `v3`, ...) for material changes.
+### Registered Release & Module Owners (A–I) vs. Cross-Cutting Specialist Reviewers (J–K) / 注册发布与模块 Owner（A–I）与横切专家评审角色（J–K）区分
 
-上表列出经 2/2 独立冷启动审查通过并由每日 22:00 CST 发布列车合入 `main` 后正式生效的执行版本（`ACTIVE`；`release_train.py` 仅从 `main` 的可信 Git 引用读取 `scripts/ci/config/release-owners.json`，合入前不会提前激活）。未合入 `main` 的分支草稿均为 `PROPOSED`。已经执行的版本不得覆盖；重大变更必须创建新版本（`v2`、`v3` 等）。
+- **Owners A–I** (table above) are the only registered Release/Module Owners in `scripts/ci/config/release-owners.json` and the only roles holding formal `AIMBA_RELEASE_APPROVAL` authority.
+- **Specialist Reviewers J–K** (table below) are **task-authorized Cross-cutting Specialist Reviewers** per `14-ai-development/ai-development-standard.md` §3.1. They are **not** registered in `scripts/ci/config/release-owners.json`, hold **no** `AIMBA_RELEASE_APPROVAL` authority, output cross-cutting technical review findings only, and MUST NOT silently take over any Owner A–I module or domain decisions.
+- **Owner A–I**（上表）是 `scripts/ci/config/release-owners.json` 中唯一注册的发布/模块 Owner，也是唯一具备正式 `AIMBA_RELEASE_APPROVAL` 发布审批权的角色。
+- **横切专家评审角色 J–K**（下表）依据 `14-ai-development/ai-development-standard.md` §3.1 按任务显式授权运行，**未注册**于 `scripts/ci/config/release-owners.json`，**不具备** `AIMBA_RELEASE_APPROVAL` 发布审批权，仅输出横切技术审查意见，严禁静默接管任何 Owner A–I 的模块或领域决策。
+
+| Cross-Cutting Specialist Reviewer | Prompt |
+|---|---|
+| J — CI, Testing & Release Quality Specialist (non-approving) | [owner-session-v1.md](J/owner-session-v1.md) — Task-authorized cross-cutting technical review for CI/test quality & release pipeline fail-closed checks (no `AIMBA_RELEASE_APPROVAL`) |
+| K — Anti-Over-Engineering & Simplicity Specialist (non-approving) | [owner-session-v1.md](K/owner-session-v1.md) — Task-authorized cross-cutting technical review for P1 structural complexity & simplicity (no `AIMBA_RELEASE_APPROVAL`) |
+
+The tables above list the execution versions that take effect (`ACTIVE`) once reviewed (2/2 independent cold-start reviews) and promoted to `main` via the daily 22:00 CST release train (`release_train.py` loads only registered Owners A–I from `scripts/ci/config/release-owners.json` on `main`'s trusted Git ref). Unmerged branch drafts remain `PROPOSED` until promoted to `main`. Executed versions must never be overwritten; create a new version (`v2`, `v3`, ...) for material changes.
+
+上列版本经 2/2 独立冷启动审查通过并由每日 22:00 CST 发布列车合入 `main` 后正式生效（`ACTIVE`；`release_train.py` 仅从 `main` 的可信 Git 引用读取 `scripts/ci/config/release-owners.json` 中注册的 Owner A–I）。未合入 `main` 的分支草稿均为 `PROPOSED`。已经执行的版本不得覆盖；重大变更必须创建新版本（`v2`、`v3` 等）。
 
 
 ## Historical prompt versions / 历史提示词版本
