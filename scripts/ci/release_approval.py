@@ -90,6 +90,7 @@ _HTML_PRE_CODE_CLOSED_RE = re.compile(r"<(pre|code)\b[^>]*>.*?</\1\s*>", re.IGNO
 _HTML_PRE_CODE_UNCLOSED_RE = re.compile(r"<(pre|code)\b[^>]*>.*$", re.IGNORECASE | re.DOTALL)
 _HTML_COMMENT_CLOSED_RE = re.compile(r"<!--.*?-->", re.DOTALL)
 _HTML_COMMENT_UNCLOSED_RE = re.compile(r"<!--.*$", re.DOTALL)
+_SESSION_UUID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", re.IGNORECASE)
 _DISPATCH_SESSION_RE = re.compile(r"verified_conversation_id=([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})", re.IGNORECASE)
 _OWNER_BODY_CONFLICT_RE = re.compile(
     r"(?:^\s*(?:[#>*_\-\s]*)(?:final[\s_-]+verdict|verdict|decision|status|conclusion|最终裁决|裁决|结论)[*_\s]*[:：][*_\s]*(?:REJECT|ACCEPT_WITH_CHANGES|CHANGES_REQUESTED|BLOCK|FAIL)\b"
@@ -461,7 +462,7 @@ def _parse_single_approval_block(
     expected_owner: str,
     expected_sha: str,
     expected_session_id: str | None = None,
-    require_expected_session_id: bool = False,
+    require_expected_session_id: bool = True,
 ) -> tuple[OwnerApproval | None, str]:
     allowed_keys, required_keys = _approval_schema_keys()
     fields: dict[str, str] = {}
@@ -510,14 +511,23 @@ def _parse_single_approval_block(
     trusted_session_id = (expected_session_id or "").strip()
     if require_expected_session_id and not trusted_session_id:
         return None, f"Owner {expected_owner}: missing required dispatcher expected_session_id (Fail-Closed)"
+    if trusted_session_id and not _SESSION_UUID_RE.fullmatch(trusted_session_id):
+        return None, f"Owner {expected_owner}: invalid dispatcher expected_session_id {trusted_session_id!r} (must be UUID; Fail-Closed)"
     session_id_placeholder = session_id.strip().lower() in {"not_available", "n/a", "auto"}
     if trusted_session_id:
         if session_id_placeholder:
             session_id = trusted_session_id
-        elif session_id != trusted_session_id:
+        elif not _SESSION_UUID_RE.fullmatch(session_id.strip()):
+            return None, f"Owner {expected_owner}: invalid session_id {session_id!r} (must be UUID; Fail-Closed)"
+        elif session_id.strip().lower() != trusted_session_id.lower():
             return None, f"Owner {expected_owner}: session_id mismatch ({session_id!r} != dispatcher {trusted_session_id!r})"
-    elif not session_id or session_id.startswith("<") or session_id_placeholder:
-        return None, f"Owner {expected_owner}: missing valid session_id"
+        else:
+            session_id = trusted_session_id
+    else:
+        if not session_id or session_id.startswith("<") or session_id_placeholder:
+            return None, f"Owner {expected_owner}: missing valid session_id"
+        if not _SESSION_UUID_RE.fullmatch(session_id.strip()):
+            return None, f"Owner {expected_owner}: invalid session_id {session_id!r} (must be UUID; Fail-Closed)"
     if verdict not in ("APPROVE", "REJECT"):
         return None, f"Owner {expected_owner}: invalid verdict {verdict!r}"
     if not summary:
@@ -602,11 +612,14 @@ def parse_owner_approval(
     expected_owner: str,
     expected_sha: str,
     expected_session_id: str | None = None,
-    require_expected_session_id: bool = False,
+    require_expected_session_id: bool = True,
 ) -> tuple[OwnerApproval | None, str]:
     """Strictly parse authoritative `AIMBA_RELEASE_APPROVAL` block(s); Fail-Closed on code/quote spoofing, malformed blocks, or conflict."""
-    if require_expected_session_id and not (expected_session_id and expected_session_id.strip()):
+    trusted_session_id = (expected_session_id or "").strip()
+    if require_expected_session_id and not trusted_session_id:
         return None, f"Owner {expected_owner}: missing required dispatcher expected_session_id (Fail-Closed)"
+    if trusted_session_id and not _SESSION_UUID_RE.fullmatch(trusted_session_id):
+        return None, f"Owner {expected_owner}: invalid dispatcher expected_session_id {trusted_session_id!r} (must be UUID; Fail-Closed)"
 
     auth_text = strip_non_authoritative_markdown(text or "")
     matches = list(APPROVAL_BLOCK_RE.finditer(auth_text))
@@ -683,7 +696,7 @@ def verify_all_owner_approvals(
     rejected_owners: list[str] = []
     rejected_prs: set[int] = set()
     used_sessions: set[str] = set()
-    forbidden = {s.strip() for s in forbidden_sessions if s and s.strip()}
+    forbidden = {s.strip().lower() for s in forbidden_sessions if s and s.strip()}
 
     for owner in required_all:
         if owner in conflict_owners:
@@ -700,21 +713,30 @@ def verify_all_owner_approvals(
                 rejected_prs.update(it.rejected_prs)
             continue
         for it in owner_items:
-            if it.session_id in forbidden:
+            sid_norm = (it.session_id or "").strip().lower()
+            if not sid_norm or not _SESSION_UUID_RE.fullmatch(sid_norm):
+                return ApprovalGateDecision(
+                    approved=False,
+                    reason=f"Owner {owner} session {it.session_id!r} is not a valid UUID (Fail-Closed)",
+                    rejected_owners=(owner,),
+                    approvals=tuple(by_owner.values()),
+                )
+            if sid_norm in forbidden:
                 return ApprovalGateDecision(
                     approved=False,
                     reason=f"Owner {owner} session {it.session_id!r} collides with PR worker session",
                     rejected_owners=(owner,),
                     approvals=tuple(by_owner.values()),
                 )
-        if item.session_id in used_sessions:
+        item_sid_norm = item.session_id.strip().lower()
+        if item_sid_norm in used_sessions:
             return ApprovalGateDecision(
                 approved=False,
                 reason=f"Owner {owner} reused approval session {item.session_id!r}",
                 rejected_owners=(owner,),
                 approvals=tuple(by_owner.values()),
             )
-        used_sessions.add(item.session_id)
+        used_sessions.add(item_sid_norm)
 
     if rejected_owners:
         if conflict_owners:
