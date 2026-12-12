@@ -21,7 +21,7 @@ jobs:
     permissions: {contents: read, issues: read, pull-requests: read}
     steps:
       - uses: actions/checkout@v4
-        with: {fetch-depth: 1, persist-credentials: false}
+        with: {fetch-depth: 0, persist-credentials: false}
       - name: Run lifecycle unit tests
         run: python3 -m unittest scripts/ci/test_pr_issue_lifecycle.py scripts/ci/test_same_issue_remediation_gate.py scripts/ci/test_same_issue_remediation_gate_p1.py
       - name: Checkout trusted base validator

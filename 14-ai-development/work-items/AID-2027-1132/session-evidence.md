@@ -74,6 +74,7 @@ AI-assisted implementation and local gate verification on an isolated git worktr
   - `scripts/ci/remediation_net_diff.py`
   - `scripts/ci/same_issue_remediation_gate.py`
   - `scripts/ci/test_same_issue_remediation_gate.py`
+  - `scripts/ci/test_same_issue_remediation_gate_p1.py`
 - No reviewer UUIDs, independent cold-start reviews, approvals, `AIMBA_REVIEW_EVIDENCE`, or remote platform CI conclusions are claimed in this evidence snapshot; those gates are verified separately on the exact pushed 40-character HEAD SHA.
 
 ## Actual AI input

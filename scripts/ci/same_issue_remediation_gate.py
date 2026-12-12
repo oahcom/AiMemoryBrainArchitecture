@@ -290,6 +290,7 @@ def evaluate_remediation_clearance(
     reviewed_net_files: Iterable[str] | None = None,
     is_explicit_revert_of: Mapping[int, str] | None = None,
     session_verifier: Callable[[Mapping[str, str], str], tuple[bool, str]] | None = None,
+    require_session_verifier: bool = False,
 ) -> ClearanceDecision:
     """Downstream ``release_train.py`` clearance evaluator (SQLite SSOT + anti-laundering).
 
@@ -307,7 +308,7 @@ def evaluate_remediation_clearance(
     pr_num = int(candidate_pr["number"])  # type: ignore[arg-type]
     head_sha = str(pr_head_sha or candidate_pr.get("head_sha") or "").strip().lower()
     pr_body = str(candidate_pr.get("body") or "")
-    comments = [str(c) for c in (candidate_pr.get("comments") or ())]  # type: ignore[union-attr]
+    raw_comments: Sequence[str | Mapping[str, object]] = tuple(candidate_pr.get("comments") or ())  # type: ignore[arg-type]
 
     # Step 1: Always verify candidate PR against read-only SQLite SSOT.
     try:
@@ -360,8 +361,13 @@ def evaluate_remediation_clearance(
             effective_reviewed_files = set(net_res.remediation_pr_paths)
         # Validate AIMBA_REVIEW_EVIDENCE binds remediation_base_sha + net_diff_sha256.
         ev_ok = False
-        ev_err = "missing AIMBA_REVIEW_EVIDENCE"
-        for comment in reversed(comments):
+        authorized_comments = filter_authorized_comments(raw_comments)
+        ev_err = (
+            "missing authorized AIMBA_REVIEW_EVIDENCE"
+            if not authorized_comments
+            else "missing AIMBA_REVIEW_EVIDENCE"
+        )
+        for comment in reversed(authorized_comments):
             try:
                 ev = parse_review_evidence(comment)
                 validate_remediation_review_evidence(
@@ -370,6 +376,7 @@ def evaluate_remediation_clearance(
                     expected_remediation_base_sha=rem_base_sha,
                     expected_net_diff_sha256=net_digest,
                     session_verifier=session_verifier,
+                    require_session_verifier=require_session_verifier,
                 )
                 ev_ok = True
                 break

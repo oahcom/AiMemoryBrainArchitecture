@@ -535,6 +535,98 @@ class SameIssueRemediationGateP1Tests(unittest.TestCase):
             self.assertNotEqual(res_prov.returncode, 0)
             self.assertIn("Same-Issue Remediation Gate BLOCKED PR #3920", res_prov.stderr)
 
+    def test_p0_workflow_checkout_uses_full_history_fetch_depth_zero(self) -> None:
+        wf_path = Path(__file__).resolve().parents[2] / ".github" / "workflows" / "pr-issue-lifecycle.yml"
+        wf = yaml.safe_load(wf_path.read_text(encoding="utf-8"))
+        steps = wf["jobs"]["validate-pr-issue-link"]["steps"]
+        checkout_step = next(
+            (s for s in steps if str(s.get("uses", "")).startswith("actions/checkout@") and "path" not in (s.get("with") or {})),
+            None,
+        )
+        self.assertIsNotNone(checkout_step, "validate-pr-issue-link must include primary actions/checkout step")
+        self.assertEqual(
+            (checkout_step.get("with") or {}).get("fetch-depth"),
+            0,
+            "validate-pr-issue-link checkout must use fetch-depth: 0 so scan_watermark_delta and compute_net_diff never fail on shallow clones",
+        )
+
+    def test_p1_clearance_rejects_untrusted_comment_and_forwards_require_session_verifier(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            repo = _init_repo(Path(td))
+            c0 = _commit_file(repo, "README.md", "base\n", "chore: base")
+            c_pred = _commit_file(repo, "pkg/a.py", "x = 1\n", "fix: pred (#4015)")
+            _git(repo, "checkout", "-b", "feat/rem", c_pred)
+            c_head = _commit_file(repo, "pkg/a.py", "x = 2\n", "fix: remediate (#4015)")
+            net_res = rnd.compute_net_diff(
+                repo,
+                predecessor_commits=[c_pred],
+                pr_base_sha=c_pred,
+                pr_head_sha=c_head,
+            )
+            ev_body = _make_evidence_comment(
+                head_sha=c_head,
+                remediation_base_sha=net_res.remediation_base_sha,
+                net_diff_sha256=net_res.net_diff_sha256,
+            )
+            pred_entry = uidx.UnverifiedEntry(
+                pr=3901,
+                commit_sha=c_pred,
+                parent_sha=c0,
+                issues=(4015,),
+                files=("pkg/a.py",),
+            )
+            # (a) Untrusted author_association=NONE comment MUST NOT clear remediation.
+            untrusted_decision = gate.evaluate_remediation_clearance(
+                candidate_pr={
+                    "number": 3902,
+                    "head_sha": c_head,
+                    "body": "Closes #4015\nRemediates: #3901",
+                    "comments": [{"author_association": "NONE", "user": {"login": "outsider"}, "body": ev_body}],
+                },
+                unverified_predecessors=[pred_entry],
+                sqlite_verifier=lambda _pr, _sha: (True, "ok"),
+                issue_parser=lc.parse_issue_references,
+                repo_root=repo,
+                pr_base_sha=c_pred,
+                pr_head_sha=c_head,
+            )
+            self.assertEqual(untrusted_decision.cleared_prs, ())
+            self.assertIn("missing authorized AIMBA_REVIEW_EVIDENCE", untrusted_decision.uncleared_reasons[3901])
+
+            # (b) Trusted comment with require_session_verifier=True and session_verifier=None MUST fail closed.
+            trusted_pr = {
+                "number": 3902,
+                "head_sha": c_head,
+                "body": "Closes #4015\nRemediates: #3901",
+                "comments": [{"author_association": "COLLABORATOR", "user": {"login": "reviewer"}, "body": ev_body}],
+            }
+            no_verifier_decision = gate.evaluate_remediation_clearance(
+                candidate_pr=trusted_pr,
+                unverified_predecessors=[pred_entry],
+                sqlite_verifier=lambda _pr, _sha: (True, "ok"),
+                issue_parser=lc.parse_issue_references,
+                repo_root=repo,
+                pr_base_sha=c_pred,
+                pr_head_sha=c_head,
+                require_session_verifier=True,
+            )
+            self.assertEqual(no_verifier_decision.cleared_prs, ())
+            self.assertIn("session_verifier", no_verifier_decision.uncleared_reasons[3901])
+
+            # (c) Trusted comment with passing session_verifier clears predecessor #3901.
+            ok_decision = gate.evaluate_remediation_clearance(
+                candidate_pr=trusted_pr,
+                unverified_predecessors=[pred_entry],
+                sqlite_verifier=lambda _pr, _sha: (True, "ok"),
+                issue_parser=lc.parse_issue_references,
+                repo_root=repo,
+                pr_base_sha=c_pred,
+                pr_head_sha=c_head,
+                session_verifier=lambda _ev, _sha: (True, "verified"),
+                require_session_verifier=True,
+            )
+            self.assertEqual(ok_decision.cleared_prs, (3901,))
+
 
 if __name__ == "__main__":
     unittest.main()
