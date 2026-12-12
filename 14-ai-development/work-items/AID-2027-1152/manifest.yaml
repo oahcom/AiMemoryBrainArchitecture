@@ -56,16 +56,16 @@ evidence:
 documentation:
   - path: "01-system-architecture/ATTENTION-COST-001.en.md"
     relationship: normative
-    blob_sha: "332085dda09f063296c19406672a665740efeffb"
+    blob_sha: "91a886a80580962daeb6f4e69d0bc7290bb08e29"
   - path: "01-system-architecture/ATTENTION-COST-001.zh-CN.md"
     relationship: normative
-    blob_sha: "67665a0be55ed47c84ede62e369dc11e1200ed53"
+    blob_sha: "a43cd0f61dab15a97adf1bb8c27f317887e3f1d8"
   - path: "05-memory-runtime/activation-policy-engine.md"
     relationship: normative
     blob_sha: "0432cec36f9acf87eee87075b3a0d6cbbe77f740"
   - path: "05-memory-runtime/attention-cost-ledger-and-sufficiency-v2-contract.md"
     relationship: normative
-    blob_sha: "cf7384df31e5854f52c3f044e4dffcc1f9ca3589"
+    blob_sha: "426b29fca79a7a1d0d49339cd20a6bc42c9dca3f"
   - path: "06-memory-context/context-budget-and-sufficiency.md"
     relationship: normative
     blob_sha: "97c0f3217b8d6db6242a32030e5f9db0f4d86a5e"
@@ -80,7 +80,7 @@ documentation:
     blob_sha: "684634395f66222ac5c12fed7fa90c917bdcfdbe"
   - path: "docs/en/05-memory-runtime/attention-cost-ledger-and-sufficiency-v2-contract.md"
     relationship: normative
-    blob_sha: "d9c200400ee96b37af6daa7dbf4a4499cc8d4536"
+    blob_sha: "5a7d0284e265b1b27cae736e1d342e860c950c7a"
   - path: "docs/en/06-memory-context/context-budget-and-sufficiency.md"
     relationship: normative
     blob_sha: "4749d6b92c3d9803db3bbe13b68b538f8d09f528"
@@ -89,7 +89,7 @@ documentation:
     blob_sha: "0c4528c5a089849a88c275dcd11cd5298dc475cb"
   - path: "docs/zh-CN/05-memory-runtime/attention-cost-ledger-and-sufficiency-v2-contract.md"
     relationship: normative
-    blob_sha: "34a71145b5f73a03b82ba7a4f8fd734bd3c58bd2"
+    blob_sha: "e259c61e0d26e9bb9c42b16fde42d3f46bc65eff"
   - path: "docs/zh-CN/06-memory-context/context-budget-and-sufficiency.md"
     relationship: normative
     blob_sha: "8b1657d7917d9b8cc28b668676ea797c27f0394a"

@@ -65,18 +65,18 @@ Captured verbatim in `14-ai-development/work-items/AID-2027-1152/prompt-v1.md` (
 - Base: `release/2026-12-12` @ `base_commit_sha` `ecd1f4dfc662e389ddfdcc63393f2d8153d3b1ea`.
 - Claim: `AID-2027-1152` claimed via `scripts/ci/claim_work_item.py` (A authority `refs/heads/aid-claims/AID-2027-1152` + B ledger projection in `origin/work-item-claims`).
 - Pinned changed architecture documentation files (25 files):
-- `01-system-architecture/ATTENTION-COST-001.en.md` (blob `332085dda09f063296c19406672a665740efeffb`)
-- `01-system-architecture/ATTENTION-COST-001.zh-CN.md` (blob `67665a0be55ed47c84ede62e369dc11e1200ed53`)
+- `01-system-architecture/ATTENTION-COST-001.en.md` (blob `91a886a80580962daeb6f4e69d0bc7290bb08e29`)
+- `01-system-architecture/ATTENTION-COST-001.zh-CN.md` (blob `a43cd0f61dab15a97adf1bb8c27f317887e3f1d8`)
 - `05-memory-runtime/activation-policy-engine.md` (blob `0432cec36f9acf87eee87075b3a0d6cbbe77f740`)
-- `05-memory-runtime/attention-cost-ledger-and-sufficiency-v2-contract.md` (blob `cf7384df31e5854f52c3f044e4dffcc1f9ca3589`)
+- `05-memory-runtime/attention-cost-ledger-and-sufficiency-v2-contract.md` (blob `426b29fca79a7a1d0d49339cd20a6bc42c9dca3f`)
 - `06-memory-context/context-budget-and-sufficiency.md` (blob `97c0f3217b8d6db6242a32030e5f9db0f4d86a5e`)
 - `07-agent-integration/adapter-capability-tiers.md` (blob `f440742d6f3edd5c2cd785c7e36b137695eff84e`)
 - `07-agent-integration/adapter-capability-tiers.zh-CN.md` (blob `ca4bc7fe36bdd6a3f1a768ac0462b2bea6a08f67`)
 - `docs/en/05-memory-runtime/activation-policy-engine.md` (blob `684634395f66222ac5c12fed7fa90c917bdcfdbe`)
-- `docs/en/05-memory-runtime/attention-cost-ledger-and-sufficiency-v2-contract.md` (blob `d9c200400ee96b37af6daa7dbf4a4499cc8d4536`)
+- `docs/en/05-memory-runtime/attention-cost-ledger-and-sufficiency-v2-contract.md` (blob `5a7d0284e265b1b27cae736e1d342e860c950c7a`)
 - `docs/en/06-memory-context/context-budget-and-sufficiency.md` (blob `4749d6b92c3d9803db3bbe13b68b538f8d09f528`)
 - `docs/zh-CN/05-memory-runtime/activation-policy-engine.md` (blob `0c4528c5a089849a88c275dcd11cd5298dc475cb`)
-- `docs/zh-CN/05-memory-runtime/attention-cost-ledger-and-sufficiency-v2-contract.md` (blob `34a71145b5f73a03b82ba7a4f8fd734bd3c58bd2`)
+- `docs/zh-CN/05-memory-runtime/attention-cost-ledger-and-sufficiency-v2-contract.md` (blob `e259c61e0d26e9bb9c42b16fde42d3f46bc65eff`)
 - `docs/zh-CN/06-memory-context/context-budget-and-sufficiency.md` (blob `8b1657d7917d9b8cc28b668676ea797c27f0394a`)
 - `01-system-architecture/data-flows.md` (blob `b7c41acf25d25eec11d8994c3de501e4c0a01af0`)
 - `01-system-architecture/component-interactions.md` (blob `9dceba249feafa3a5a297fee9652e97fd723d7b5`)
@@ -102,7 +102,7 @@ Informative provenance record only. Does not constitute Product Owner or Archite
 
 ## Final disposition
 
-- Effective timestamp: 2026-12-12T09:21:00Z
+- Effective timestamp: 2026-12-12T09:57:00Z
 - Related issue(s): `#3201` (`Refs #3201`, continuing closed `#3944` / `AID-2027-183`)
 - Disposition: IMPLEMENTED for Issue `#3201` (`COG-20261209-05`) and `AID-2027-1152` registration.
 - Reviewer identity: `NOT_ASSIGNED`.
