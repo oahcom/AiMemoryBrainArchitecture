@@ -30,6 +30,7 @@ from __future__ import annotations
 
 import re
 import sys
+import argparse
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -37,10 +38,12 @@ from typing import Any
 import yaml
 
 from check_declared_check_contexts import (
+    BRANCH,
     DOC_PATH,
     WORKFLOWS,
     declared_contexts,
     fetch_protected_contexts,
+    resolve_target_branches,
     workflow_files,
 )
 
@@ -531,7 +534,8 @@ def concurrency_isolation_violations(path: str, text: str) -> list[str]:
 
 def main(
     root: Path | None = None,
-    protection: list[str] | None = None,
+    protection: list[str] | dict[str, list[str]] | None = None,
+    branches: list[str] | None = None,
 ) -> int:
     """Verify merge_group wiring and AST safety for platform-required contexts."""
     root = Path(root or ".").resolve()
@@ -553,12 +557,47 @@ def main(
         )
         return 2
 
+    if isinstance(protection, dict):
+        if not protection:
+            print(
+                "::error::INCOMPLETE: branch protection map is empty",
+                file=sys.stderr,
+            )
+            return 2
+        worst = 0
+        for branch_name, branch_contexts in protection.items():
+            rc = main(root=root, protection=branch_contexts, branches=[branch_name])
+            if rc == 2:
+                return 2
+            if rc != 0:
+                worst = rc
+        return worst
+
+    target_branches = resolve_target_branches(branches)
     if protection is None:
+        if len(target_branches) > 1:
+            branch_map: dict[str, list[str]] = {}
+            for branch_name in target_branches:
+                try:
+                    branch_map[branch_name] = fetch_protected_contexts(branch=branch_name)
+                except Exception as error:  # noqa: BLE001
+                    print(
+                        f"::error::INCOMPLETE: platform required contexts for {branch_name} could "
+                        f"not be read: {type(error).__name__}: {error}",
+                        file=sys.stderr,
+                    )
+                    return 2
+            return main(root=root, protection=branch_map)
+        branch_name = target_branches[0]
         try:
-            protection = fetch_protected_contexts()
+            protection = (
+                fetch_protected_contexts()
+                if branch_name == BRANCH
+                else fetch_protected_contexts(branch=branch_name)
+            )
         except Exception as error:  # noqa: BLE001
             print(
-                "::error::INCOMPLETE: platform required contexts could "
+                f"::error::INCOMPLETE: platform required contexts for {branch_name} could "
                 f"not be read: {type(error).__name__}: {error}",
                 file=sys.stderr,
             )
@@ -753,5 +792,21 @@ def main(
     return 0
 
 
+def _parse_cli(argv: list[str] | None = None) -> tuple[Path | None, list[str] | None]:
+    parser = argparse.ArgumentParser(
+        description="Verify merge_group wiring and AST safety for main and release/* required contexts."
+    )
+    parser.add_argument("root", nargs="?", type=Path, default=None)
+    parser.add_argument(
+        "--branch",
+        action="append",
+        dest="branches",
+        help="Protected branch to check (repeatable; supports main and release/*).",
+    )
+    args = parser.parse_args(argv)
+    return args.root, args.branches
+
+
 if __name__ == "__main__":
-    sys.exit(main())
+    cli_root, cli_branches = _parse_cli()
+    sys.exit(main(root=cli_root, branches=cli_branches))

@@ -650,6 +650,40 @@ class TestStandardizedWorkflowConcurrency(unittest.TestCase):
         ):
             self.assertFalse(is_constant_false_if(expr), f"unexpected constant-false: {expr}")
 
+    def test_release_branch_protection_is_verified_and_fails_closed(self) -> None:
+        wf = WORKFLOW.format(events=MERGE_GROUP)
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "14-ai-development").mkdir()
+            (root / "14-ai-development/PR-GOVERNANCE-001.md").write_text(DOC, encoding="utf-8")
+            (root / ".github/workflows").mkdir(parents=True)
+            (root / ".github/workflows/fixture.yml").write_text(textwrap.dedent(wf), encoding="utf-8")
+
+            def fake_fetch(branch: str = "main", **_kw: object) -> list[str]:
+                if branch == "main":
+                    return ["Gate one"]
+                if branch == "release/2026-12-13":
+                    return ["Gate one", "Gate two"]
+                raise RuntimeError(f"unexpected branch {branch}")
+
+            with mock.patch.object(gate, "fetch_protected_contexts", side_effect=fake_fetch):
+                err = io.StringIO()
+                with contextlib.redirect_stderr(err):
+                    code = gate.main(root, branches=["main", "release/2026-12-13"])
+                self.assertEqual(code, 0, err.getvalue())
+
+            def fake_fetch_fail(branch: str = "main", **_kw: object) -> list[str]:
+                if branch == "main":
+                    return ["Gate one"]
+                raise RuntimeError("release branch protection unreadable")
+
+            with mock.patch.object(gate, "fetch_protected_contexts", side_effect=fake_fetch_fail):
+                err = io.StringIO()
+                with contextlib.redirect_stderr(err):
+                    code = gate.main(root, branches=["main", "release/2026-12-13"])
+                self.assertEqual(code, 2, err.getvalue())
+                self.assertIn("release/2026-12-13", err.getvalue())
+
 
 if __name__ == "__main__":
     unittest.main()
