@@ -958,23 +958,27 @@ class BaselineCanonicalSplitTests(unittest.TestCase):
         old_art["status"] = "SUPERSEDED"
         old_art["lifecycle_state"] = "SUPERSEDED"
         new_art["lifecycle_state"] = "ACTIVE"
-        self.policy["supersession_records"] = [{
-            "record_id": "SUP-NEG-DUP",
-            "artifact": f"{fam['family']}-{old_art['version']}",
-            "successor": f"{fam['family']}-{new_art['version']}",
-            "signed_on": "2026-12-12",
-            "evidence_refs": ["08-bmcp-protocol/version-release-policy.yaml"],
-            "compatibility_diff_ref": f"{ADR_PATH}#ruling-2-baseline",
-            "migration_guide_ref": f"{ADR_PATH}#ruling-2-baseline",
-            "conformance_vector_ref": f"{ADR_PATH}#ruling-2-baseline",
-            "content_summary": "test",
-            "record_signature": "sig-test",
-            "superseded_sha256": old_art["sha256"],
-            "successor_sha256": new_art["sha256"],
-            "signers": copy.deepcopy(SIGNERS),
-        }]
-        self._write_policy()
-        self._assert_error("must reference distinct repository artifacts")
+        for refs in (
+            (f"{ADR_PATH}#ruling-2-baseline", f"{ADR_PATH}#ruling-2-baseline", f"{ADR_PATH}#ruling-2-baseline"),
+            (f"{ADR_PATH}#ruling-2-baseline", f"{ADR_PATH}#ruling-1", f"./{ADR_PATH}#ruling-3"),
+        ):
+            self.policy["supersession_records"] = [{
+                "record_id": "SUP-NEG-DUP",
+                "artifact": f"{fam['family']}-{old_art['version']}",
+                "successor": f"{fam['family']}-{new_art['version']}",
+                "signed_on": "2026-12-12",
+                "evidence_refs": ["08-bmcp-protocol/version-release-policy.yaml"],
+                "compatibility_diff_ref": refs[0],
+                "migration_guide_ref": refs[1],
+                "conformance_vector_ref": refs[2],
+                "content_summary": "test",
+                "record_signature": "sig-test",
+                "superseded_sha256": old_art["sha256"],
+                "successor_sha256": new_art["sha256"],
+                "signers": copy.deepcopy(SIGNERS),
+            }]
+            self._write_policy()
+            self._assert_error("must reference distinct repository artifacts")
 
 
 if __name__ == "__main__":

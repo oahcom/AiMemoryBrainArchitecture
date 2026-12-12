@@ -773,7 +773,8 @@ def audit_repository(root: Path) -> dict[str, Any]:
                 allow_external_unverified=False,
             )
             if isinstance(raw_ref, str) and raw_ref.strip():
-                triple_refs.append(raw_ref.strip())
+                base_path = raw_ref.strip().partition("#")[0]
+                triple_refs.append(Path(base_path).as_posix())
         if len(triple_refs) == 3 and len(set(triple_refs)) < 3:
             errors.append(
                 f"{where} triple-evidence refs (compatibility_diff_ref, "
