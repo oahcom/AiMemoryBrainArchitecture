@@ -35,6 +35,8 @@ scope:
     regression unit tests, and register AID-2027-1205 session provenance.
   in_scope:
     - "scripts/ci/check_work_item_uniqueness.py"
+    - "scripts/ci/work_item_uniqueness_core.py"
+    - "scripts/ci/work_item_claim_refs.py"
     - "scripts/ci/work_item_manifest_ownership.py"
     - "scripts/ci/test_work_item_manifest_ownership.py"
     - ".github/workflows/document-management.yml"
@@ -68,6 +70,10 @@ documentation:
     relationship: evidence
   - path: "scripts/ci/check_work_item_uniqueness.py"
     relationship: code
+  - path: "scripts/ci/work_item_uniqueness_core.py"
+    relationship: code
+  - path: "scripts/ci/work_item_claim_refs.py"
+    relationship: code
   - path: "scripts/ci/work_item_manifest_ownership.py"
     relationship: code
   - path: "scripts/ci/test_work_item_manifest_ownership.py"
@@ -89,6 +95,8 @@ implementation:
     and authored AID-2027-1205 provenance records.
   files_changed:
     - "scripts/ci/check_work_item_uniqueness.py"
+    - "scripts/ci/work_item_uniqueness_core.py"
+    - "scripts/ci/work_item_claim_refs.py"
     - "scripts/ci/work_item_manifest_ownership.py"
     - "scripts/ci/test_work_item_manifest_ownership.py"
     - ".github/workflows/document-management.yml"

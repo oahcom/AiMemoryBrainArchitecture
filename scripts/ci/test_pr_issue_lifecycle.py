@@ -108,8 +108,9 @@ class LifecycleTestSuite(unittest.TestCase):
     def test_workflow_security_bootstrap_and_fork_rejection(self):
         import yaml
         wf = (Path(__file__).resolve().parents[2] / ".github/workflows/pr-issue-lifecycle.yml").read_text()
-        for needle in ("permissions: {contents: read}", "validator=.trusted-base/scripts/ci/pr_issue_lifecycle.py", "first-merge bootstrap", "github.event.pull_request.head.repo.full_name == github.repository"):
+        for needle in ("permissions: {contents: read}", "validator=.trusted-base/scripts/ci/pr_issue_lifecycle.py", "refusing to execute untrusted PR code", "github.event.pull_request.head.repo.full_name == github.repository"):
             self.assertIn(needle, wf)
+        self.assertNotIn("validator=scripts/ci/pr_issue_lifecycle.py", wf)
         self.assertRegex(wf, r"(?m)^\s+stage:.*required:\s*true\b")
         doc = yaml.safe_load(wf)
         conc = doc.get("concurrency")
@@ -117,7 +118,17 @@ class LifecycleTestSuite(unittest.TestCase):
         self.assertIs(conc.get("cancel-in-progress"), False)
         self.assertIn("github.event.pull_request.number", str(conc.get("group", "")))
         self.assertIn("inputs.pr_number", str(conc.get("group", "")))
-        validate_steps = doc["jobs"]["validate-pr-issue-link"]["steps"]
+        test_job = doc["jobs"]["test-pr-issue-lifecycle"]
+        self.assertEqual(test_job.get("permissions"), {})
+        self.assertTrue(any("test_pr_issue_lifecycle.py" in str(s.get("run", "")) for s in test_job["steps"]))
+        self.assertFalse(any("GITHUB_TOKEN" in (s.get("env") or {}) for s in test_job["steps"]))
+        validate_job = doc["jobs"]["validate-pr-issue-link"]
+        self.assertEqual(validate_job.get("permissions"), {"contents": "read", "issues": "read"})
+        validate_steps = validate_job["steps"]
+        self.assertFalse(any("test_pr_issue_lifecycle.py" in str(s.get("run", "")) for s in validate_steps))
+        checkout_steps = [s for s in validate_steps if str(s.get("uses", "")).startswith("actions/checkout@")]
+        self.assertEqual(len(checkout_steps), 1)
+        self.assertEqual((checkout_steps[0].get("with") or {}).get("ref"), "${{ github.event.pull_request.base.sha }}")
         trusted_step = next(
             (s for s in validate_steps if s.get("name") == "Validate PR-Issue linkage with trusted validator"),
             None,
