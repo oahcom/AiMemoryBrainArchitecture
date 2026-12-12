@@ -1,0 +1,121 @@
+work_item_id: AID-2027-1206
+title: "Align ForgetFenceCursor 4-tuple across deferred 08-bmcp-protocol H-RJ-HW-01 contracts (Issue #3947)"
+class: DOC
+risk: UNASSESSED
+risk_rationale: >-
+  Aligns the 4 remaining 3-tuple ForgetFenceCursor occurrences in 3 deferred
+  08-bmcp-protocol H-RJ-HW-01 contract files to the canonical 4-tuple
+  (fence_scope_key, forget_operation_id, fence_generation, target_set_digest)
+  and updates the zh-CN Source revision pointer. Documentation-only change;
+  does not touch crates/**, schemas, or CI gate scripts.
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: >-
+  Deferred 3-file 08-bmcp-protocol follow-up for Issue #3947 / PR #4044
+  (split from PR #3950 to stay within the <=30-file limit) targeting
+  release/2026-12-12.
+
+date: "2026-12-12"
+repository: oahcom/AiMemoryBrainArchitecture
+pull_request: 4044
+base_branch: release/2026-12-12
+base_commit_sha: 1a7a3e4ce6cc67b3869b13762d030aa475a7d761
+
+scope:
+  objective: >-
+    Complete the deferred 3-file 08-bmcp-protocol ForgetFenceCursor 4-tuple
+    alignment for Issue #3947 across the H-RJ-HW-01 contract documents and
+    register AID-2027-1206 provenance for PR #4044.
+  in_scope:
+    - "08-bmcp-protocol/h-rj-hw-01-typed-watermark-and-fence-binding-contract.md"
+    - "08-bmcp-protocol/h-rj-hw-01-typed-watermark-and-fence-binding-contract.zh-CN.md"
+    - "08-bmcp-protocol/phase-3.8-h-rj-hw-01-typed-watermark-and-fence-binding-contract.md"
+    - "14-ai-development/work-items/AID-2027-1206/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-1206/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-1206/session-evidence.md"
+  out_of_scope:
+    - "Modifying crates/**, scripts/**, or .github/**."
+    - "Modifying 14-ai-development/work-items/INDEX.md."
+  acceptance_criteria:
+    - "All 4 occurrences in the 3 deferred 08-bmcp-protocol H-RJ-HW-01 files use the 4-tuple (fence_scope_key, forget_operation_id, fence_generation, target_set_digest)."
+    - "The zh-CN Source revision pointer matches the updated English root blob SHA."
+    - "Repository hygiene, work-item manifest schema, work-item claims, and work-item uniqueness validators pass."
+
+evidence:
+  record: "14-ai-development/work-items/AID-2027-1206/session-evidence.md"
+  prompt:
+    - "14-ai-development/work-items/AID-2027-1206/prompt-v1.md"
+  session:
+    - "14-ai-development/work-items/AID-2027-1206/session-evidence.md"
+  implementation: NOT_APPLICABLE
+
+documentation:
+  - path: "08-bmcp-protocol/h-rj-hw-01-typed-watermark-and-fence-binding-contract.md"
+    relationship: modified
+    blob_sha: "f0f47d4d0b2a356a8a1a4b565ff61f64e88946ca"
+  - path: "08-bmcp-protocol/h-rj-hw-01-typed-watermark-and-fence-binding-contract.zh-CN.md"
+    relationship: modified
+    blob_sha: "75a643659240dd6b3c02b17c053758d849da7814"
+  - path: "08-bmcp-protocol/phase-3.8-h-rj-hw-01-typed-watermark-and-fence-binding-contract.md"
+    relationship: modified
+    blob_sha: "7821956dc29105ad1250b992a11b7ec3cae2b558"
+  - path: "14-ai-development/work-items/AID-2027-1206/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-1206/prompt-v1.md"
+    relationship: reference
+    blob_sha: "d17b3a0f5f1241f9f0738a1d9821db17a6a5da26"
+  - path: "14-ai-development/work-items/AID-2027-1206/session-evidence.md"
+    relationship: evidence
+
+implementation:
+  status: NOT_APPLICABLE
+  summary: >-
+    Documentation-only 4-tuple ForgetFenceCursor alignment across 3 deferred
+    08-bmcp-protocol H-RJ-HW-01 contract files for Issue #3947 / PR #4044.
+  files_changed:
+    - "08-bmcp-protocol/h-rj-hw-01-typed-watermark-and-fence-binding-contract.md"
+    - "08-bmcp-protocol/h-rj-hw-01-typed-watermark-and-fence-binding-contract.zh-CN.md"
+    - "08-bmcp-protocol/phase-3.8-h-rj-hw-01-typed-watermark-and-fence-binding-contract.md"
+  tests:
+    - "python3 scripts/ci/check_repository_hygiene.py --base origin/release/2026-12-12 --head HEAD"
+    - "python3 scripts/ci/check_work_item_manifest_schema.py --tree HEAD --baseline 14-ai-development/reports/work-item-manifest-ac4-baseline.json"
+    - "python3 scripts/ci/check_work_item_claims.py --base-ref origin/release/2026-12-12 --pull-request 4044 --repository oahcom/AiMemoryBrainArchitecture"
+    - "python3 scripts/ci/check_work_item_uniqueness.py --base origin/release/2026-12-12 --head HEAD --registry-ref origin/work-item-claims --remote origin --pull-request 4044 --repository oahcom/AiMemoryBrainArchitecture --pull-request-head-ref docs/issue-3947-bmcp-fence-cursor-4tuple"
+
+session_evidence:
+  - role: "Deferred 08-bmcp-protocol ForgetFenceCursor 4-tuple alignment and AID-2027-1206 provenance registration for Issue #3947 / PR #4044."
+    issue_refs:
+      - "#3947"
+    implementing_ai_session: NOT_EXPOSED_BY_PLATFORM
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-1206/prompt-v1.md"
+    executed_prompt_sha256: "75fd2854674be9433d0589a1ebaad6f5816dea2f31fee976bd60a81a9f006e17"
+    executed_prompt_bytes: 2538
+    prompt_file_blob_sha: "d17b3a0f5f1241f9f0738a1d9821db17a6a5da26"
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-1206/session-evidence.md"
+
+prompt_file: "14-ai-development/work-items/AID-2027-1206/prompt-v1.md"
+prompt_sha256: "75fd2854674be9433d0589a1ebaad6f5816dea2f31fee976bd60a81a9f006e17"
+prompt_bytes: 2538
+prompt_file_blob_sha: "d17b3a0f5f1241f9f0738a1d9821db17a6a5da26"
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_EXPOSED_BY_PLATFORM
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-1206/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-1206/prompt-v1.md"
+  blocker_reason: "Independent reviews and Owner acceptance are pending."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
