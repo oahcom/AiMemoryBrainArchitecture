@@ -44,7 +44,7 @@ document_metadata:
 - 状态：Draft（待 Owner B / Owner A / Owner D / Owner I 签批）
 - Owner：Memory Domain Model（Owner B）
 - 源规范：[02-domain-model/cognitive-ontology-bitemporal-conflictset-contract.md](../../../02-domain-model/cognitive-ontology-bitemporal-conflictset-contract.md)
-- 源版本：75a16c9e6d2d8815e91f3666a3b86e7718460700
+- 源版本：b32f30569845c288eef9a4ff167e7df7fcef50b0
 - 关联追踪：#3341（CM13-01）、B-ADR-FACT-CLAIM-001、B-DEC-006、B-P2-XO-05；不变量 `I-01, I-04, I-05, I-06, I-12, I-13, I-14, I-15, I-23, I-24`
 - 范围：独立逻辑本体契约增补；避开 `core-entities.md` 与 `phase-2-domain-extension.md` 的并行修改零碰撞；不定义物理存储 DDL 或实现宣称。
 

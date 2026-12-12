@@ -44,7 +44,7 @@ document_metadata:
 - Status: Draft (Pending Owner B / Owner A / Owner D / Owner I sign-off)
 - Owner: Memory Domain Model (Owner B)
 - Source: [02-domain-model/cognitive-ontology-bitemporal-conflictset-contract.md](../../../02-domain-model/cognitive-ontology-bitemporal-conflictset-contract.md)
-- Source revision: 75a16c9e6d2d8815e91f3666a3b86e7718460700
+- Source revision: b32f30569845c288eef9a4ff167e7df7fcef50b0
 - Tracks: #3341 (CM13-01), B-ADR-FACT-CLAIM-001, B-DEC-006, B-P2-XO-05; Invariants `I-01, I-04, I-05, I-06, I-12, I-13, I-14, I-15, I-23, I-24`
 - Scope: Standalone logical ontology contract; avoids collisions with active edits on `core-entities.md` and `phase-2-domain-extension.md`; defines zero physical storage DDL or implementation claims.
 
