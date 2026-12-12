@@ -38,7 +38,7 @@ document_metadata:
     zh-CN: null
 ---
 - 源规范：[`06-memory-context/task-requirement-graph-and-marginal-coverage-budget-contract.md`](../../../06-memory-context/task-requirement-graph-and-marginal-coverage-budget-contract.md)
-- 源版本：8e870e038d1bfaf80331512d8c9488c7d814f9c9
+- 源版本：69d859aac6c0cbdd1c168077d64f2737ac9c0232
 
 # 任务需求图、硬过滤依赖门控边际覆盖与跨分词器预算契约（`CM17-05`）
 

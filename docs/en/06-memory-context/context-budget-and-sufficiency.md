@@ -45,7 +45,7 @@ document_metadata:
     zh-CN: "docs/zh-CN/06-memory-context/context-budget-and-sufficiency.md"
 ---
 
-<!-- source-revision: 19350471a6139bb55f712fde590c503e4b213ac6 -->
+<!-- source-revision: 3b35807e8c8afe408b2648a52af7d14a518a0b1f -->
 <!-- bilingual-pair: ../../zh-CN/06-memory-context/context-budget-and-sufficiency.md -->
 
 # Context Budget and Sufficiency

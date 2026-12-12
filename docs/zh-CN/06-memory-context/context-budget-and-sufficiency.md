@@ -45,7 +45,7 @@ document_metadata:
     zh-CN: null
 ---
 
-<!-- source-revision: 19350471a6139bb55f712fde590c503e4b213ac6 -->
+<!-- source-revision: 3b35807e8c8afe408b2648a52af7d14a518a0b1f -->
 <!-- bilingual-pair: ../../en/06-memory-context/context-budget-and-sufficiency.md -->
 
 # 上下文预算与充分性
