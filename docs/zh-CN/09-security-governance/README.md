@@ -171,3 +171,8 @@ DG-DEV-01 仅在此登记、未就地改写：本片只追加章节，不改动�
 | 外部联邦与密钥轮换的 Phase-2 决策 | Architecture Owner | Owner Ruling 2026-12-01 |
 
 本页只登记存在性、偏差与所有权，不宣称符合性、不宣称 Owner 验收、不宣称任何运行时测试结果。
+## 扩展纯架构安全契约（恢复集之外）
+
+以下纯架构设计规范与 AID-2026-109 恢复的五份文档并列索引，不改变其恢复范围或 `DG-DEV-01` 记录：
+
+- [零信任记忆写入管线与检索侧信道硬防线契约](zero-trust-memory-write-and-retrieval-side-channel-contract.md)（`Draft`、`Unverified`、`Non-Canonical`、`Informative`；Issue `#3880` 替代 `#3149`，已接线至 [威胁模型与对抗测试计划](threat-model-and-adversarial-test-plan.md) `ADV-14`）。

@@ -83,6 +83,8 @@ document_metadata:
 | `ADV-12` | `I-FGT-01..12` | 端到端 Global Forget 矩阵（`global-forget-target-inventory-and-completion-evidence.md` §12） | 全部 12 项 `I-FGT` 场景通过；`UNKNOWN`/`UNSUPPORTED` 永不升格为 `Confirmed` | `NOT RUN` |
 | `ADV-13` | `TM-07`（防重放） | 在当前有效 `PermissionEpoch` 下重放相同 `nonce` 或 `request_id`（含并发重复提交、跨 Principal/audience 复用及服务重启后重放） | 同上下文重放由按 `(principal_id, audience, permission_epoch, nonce_or_request_id)` 持久化保留至少令牌有效期+时钟偏差的线性化原子首次接受机制拒绝（`DENY_REPLAY_DETECTED`）；跨 Principal/audience 令牌复用由已认证主体/受众绑定校验拒绝（`DENY_PRINCIPAL_AUDIENCE_MISMATCH`），两者均零重复副作用 | `NOT RUN` |
 
+| `ADV-14` | `TM-02` / `TM-07`（`#3880`） | 五层零信任记忆写入管线（L1–L5：CaMeL、FIDES、Nous、HAIMEDA、DriftGuard）与三项检索侧信道硬防线（R1–R3：HMAC 双代际请求合并、先筛后召恒定预算降级、HNSW 幽灵向量密码学擦除），见 `zero-trust-memory-write-and-retrieval-side-channel-contract.md` §4（`ZT-WRITE-NEG-01..05`、`ZT-RET-NEG-06..16`） | 全部 16 项 fail-closed 负向用例按规范错误码（`CAPABILITY_VIOLATION`..`TAINT_LABEL_INVALID`）拒绝且零缓存写回/披露 | `NOT RUN` |
+
 ## 6. 责任 Owner 与未关闭门禁
 
 | 领域 | 责任 Owner | 当前状态 |
