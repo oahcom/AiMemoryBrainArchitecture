@@ -63,7 +63,7 @@ implementing_ai_session: NOT_AVAILABLE
 
 ## Actual AI input
 
-The exact task prompt is archived verbatim in `14-ai-development/work-items/AID-2027-1154/prompt-v1.md` (SHA-256 `fa7c5dbb55fdae2e55a0673d918737916bbf411d6ca33437619bcda664f02f12`, 1803 bytes).
+The exact task prompt is archived verbatim in `14-ai-development/work-items/AID-2027-1154/prompt-v1.md` (SHA-256 `dd7d40fff05a1a0d57f61d8671b3635373fe01502da3393e1409b4aa7288d4e9`, 1803 bytes).
 
 ## AI-visible output
 

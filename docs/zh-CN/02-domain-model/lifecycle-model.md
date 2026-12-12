@@ -45,7 +45,7 @@ document_metadata:
 - 文档 ID：DOMAIN-LIFECYCLE-001
 - 版本：1.0
 - 源规范：[规范性原文](../../../02-domain-model/lifecycle-model.md)
-- 源版本： 2efdc8d2ca5b7ca56e7442e8c837bd8fb3f65ec2
+- 源版本： 1b97a045c9f81e19e91e5ef16d550dd2ce030f0a
 - 对应英文：[Memory Lifecycle Model](../../en/02-domain-model/lifecycle-model.md)
 - 状态：状态词汇、职责区分、`Rejected` 终态与 `Consolidated` 持久化阶段为 DECIDED（Phase 1 / `COG-20261209-02`）；保留/物理擦除策略阈值为 OPEN
 - Owner：Domain Model 定义生命周期语义；D 负责 Canonical Memory/Forget 语义及 Fence 顺序；I 负责授权与跨系统治理策略；Memory Lifecycle Manager 仅执行已获授权的 Canonical 状态转换
@@ -146,7 +146,7 @@ Claim Epistemic Status 独立使用 Observed、Reported、Inferred、Verified、
 
 ## 6. Entity 与 Relation 生命周期
 
-Entity 身份状态（规范小写枚举 `provisional`、`resolved`、`merged`、`split`、`retired`，首字母大写仅作展示名称）独立于 Memory Lifecycle，并持久化在绑定不可变 `EntityProfileRevision` 快照的不可变 `EntityIdentityRevision` 记录上（`02-domain-model/core-entities.md` §6）。依据 Owner 裁决（`#1167`，规范定义见 `02-domain-model/domain-model-overview.md` §3.5），仅允许 `provisional → resolved`、`resolved → merged`、`resolved → split`、`resolved → retired`；离开 `merged`、`split`、`retired` 终态以及 `provisional → merged` 均按 fail-closed 禁止（`provisional_entity_cannot_be_merge_source`）。每次身份转换均须提供非空 `identity_evidence_refs`、显式 `reason`、已授权 `actor`、`Scope`/Permission 鉴权、针对 `(expected_version_id, expected_profile_revision_id)` 的实体级联合乐观 CAS（或覆盖双指针的单调 `Entity.aggregate_version`；若任一指针被并发推进，陈旧写入方 MUST 以可重试冲突 fail-closed 拒绝并重新读取双指针后重试）、`idempotency_key` + 覆盖 `expected_profile_revision_id` 与 `target_profile_revision_ref_or_digest` 的 `canonical_request_digest` 幂等保护，以及单单元原子提交（Owner D 的 Canonical Reference Migration 经 `EntityMigrationOutboxEvent` 严格作为异步下游消费者运行且严禁改写历史记录）；仅档案 `EntityProfileRevision` 更新亦 MUST 遵循相同的实体级联合 CAS 与单事务原子幂等提交契约。Merge 通过不可变重定向边解析旧引用且严禁改写历史引用（`entity_merge_redirects_without_rewriting_history`），Split 写入并仅通过显式 `predecessor → successor` 边与不可变 `SplitAllocationRecord` 解析（未分配时 fail-closed），`retired` 禁止原地恢复（回归必须创建携带血缘的新 `Entity` 身份）。
+Entity 身份状态（规范小写枚举 `provisional`、`resolved`、`merged`、`split`、`retired`，首字母大写仅作展示名称）独立于 Memory Lifecycle，并持久化在绑定不可变 `EntityProfileRevision` 快照的不可变 `EntityIdentityRevision` 记录上（`02-domain-model/core-entities.md` §6）。依据 Owner 裁决（`#1167`，规范定义见 `02-domain-model/domain-model-overview.md` §3.5），仅允许 `provisional → resolved`、`resolved → merged`、`resolved → split`、`resolved → retired`；离开 `merged`、`split`、`retired` 终态以及 `provisional → merged` 均按 fail-closed 禁止（`provisional_entity_cannot_be_merge_source`）。每次身份转换均须提供非空 `identity_evidence_refs`、显式 `reason`、已授权 `actor`、`Scope`/Permission 鉴权，并满足领域侧并发与幂等语义保障（严禁绑定陈旧 `profile_revision_ref` 提交、严禁暴露部分规范写入、同摘要确定性重放且冲突摘要 fail-closed），同时下游 Canonical Reference Migration 严禁改写已提交历史记录或回滚已提交的 `EntityIdentityRevision`。依据 `B-P2-XO-03`（`PENDING CROSS-OWNER DECISION`），规范提交/CAS/Outbox 持久化机制归属并由 Owner D 确认（B 侧候选输入：针对 `(expected_version_id, expected_profile_revision_id)` 或 `Entity.aggregate_version` 的双指针联合 CAS、单事务原子提交及异步 `EntityMigrationOutboxEvent` 交接）。Merge 通过不可变重定向边解析旧引用且严禁改写历史引用（`entity_merge_redirects_without_rewriting_history`）；Split MUST 通过不可变 `SplitAllocationRecord` 显式覆盖每条活跃下游引用（支持单后继 `ALLOCATED`、一对多 `DUPLICATED_EXPLICIT` 以及必须绑定 `quarantine_ticket_ref` 的 `UNALLOCATED_AMBIGUOUS`，未分配或处于隔离态时 fail-closed）；`retired` 禁止原地恢复（回归必须创建携带血缘的新 `Entity` 身份）。
 
 Relation 状态（proposed、active、superseded、retracted）也独立存在。Relation 可以具有有限 Valid Time，同时其记录 Lifecycle 仍为 Active。
 
