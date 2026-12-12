@@ -61,6 +61,14 @@
         "docs/zh-CN/03-memory-brain/",
         "docs/en/10-storage-consistency/",
         "docs/zh-CN/10-storage-consistency/"
+      ],
+      "bilateral_path_keywords": [
+        "forget",
+        "fence",
+        "authorization",
+        "security",
+        "retention",
+        "legal_hold"
       ]
     },
     "E": {

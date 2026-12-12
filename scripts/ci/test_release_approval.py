@@ -1336,5 +1336,36 @@ class ReleaseApprovalSchemaContractTests(unittest.TestCase):
             self.assertNotIn("AIMBA_RELEASE_APPROVAL.signed_sha", content, f"{doc} still references legacy signed_sha")
 
 
+    def test_owner_f_fence_forget_requires_bilateral_owner_d_and_i_approval(self) -> None:
+        changed = [
+            "crates/memory-runtime/src/fence_forget_guard.rs",
+            "05-memory-runtime/fence-aware-retrieval-and-cache-convergence-contract.md",
+        ]
+        module_owners, chief = ra.resolve_impacted_owners(changed, ra.load_release_owners())
+        self.assertEqual(chief, "A")
+        self.assertEqual(module_owners, ["D", "F", "I"])
+
+        # F/I/A APPROVE without Owner D must be rejected (fail-closed)
+        missing_d_approvals = [
+            ra.OwnerApproval("F", SHA, "sess-f-001", "APPROVE", (), "Verified runtime fence convergence invariants."),
+            ra.OwnerApproval("I", SHA, "sess-i-001", "APPROVE", (), "Verified security forget-fence non-disclosure."),
+            ra.OwnerApproval("A", SHA, "sess-a-001", "APPROVE", (), "Verified integration contract alignment."),
+        ]
+        rejected = ra.verify_all_owner_approvals(
+            module_owners, chief, missing_d_approvals, expected_sha=SHA
+        )
+        self.assertFalse(rejected.approved)
+        self.assertEqual(rejected.missing_owners, ("D",))
+
+        # Adding Owner D APPROVE satisfies the bilateral gate
+        complete_approvals = missing_d_approvals + [
+            ra.OwnerApproval("D", SHA, "sess-d-001", "APPROVE", (), "Verified storage forget-fence single-issuer semantics."),
+        ]
+        accepted = ra.verify_all_owner_approvals(
+            module_owners, chief, complete_approvals, expected_sha=SHA
+        )
+        self.assertTrue(accepted.approved)
+        self.assertEqual(accepted.missing_owners, ())
+
 if __name__ == "__main__":
     unittest.main()
