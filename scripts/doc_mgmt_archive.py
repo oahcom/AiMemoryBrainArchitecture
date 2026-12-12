@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 from fnmatch import fnmatchcase
 from pathlib import Path
+from types import MappingProxyType
 from typing import Any, Callable
 
 _MACHINE_APPROVERS = frozenset({
@@ -14,6 +15,20 @@ _MACHINE_APPROVERS = frozenset({
 })
 _DECISION_STATUS_BASE_RE = re.compile(r"^(?P<indent>[ \t]*)decision_status: Approved\Z")
 _DECISION_STATUS_HEAD_RE = re.compile(r"^(?P<indent>[ \t]*)decision_status: (?:Under-Review|Draft)\Z")
+
+# Closed, provenance-preserving exemption strictly for deleting the two
+# historical-archive markdown files introduced solely on release/2026-12-12 by
+# ejected PR #3940 (commit 88607ad7c0adfec6c39dd7469d90a0118942f87e, never
+# promoted to main, superseded by PR #4036). Each entry is pinned to exact
+# (repo-relative path, merge_base Git blob SHA) and applies strictly to Git
+# status "D" (deletion of a 100644 blob) without relaxing DM-14 for any other
+# path, status, or content.
+_EJECTED_PR_ARCHIVE_DELETIONS: MappingProxyType[str, str] = MappingProxyType(
+    {
+        "14-ai-development/work-items/AID-2027-1006/prompt-v1.md": "ef0a4c05ac645ac7994d625a0b1d8b4c1143e120",
+        "14-ai-development/work-items/AID-2027-1006/session-evidence.md": "477cad00ac3d46780824cca60dea4abae72e3fa4",
+    }
+)
 
 
 def _validate_archive_predicate(
@@ -232,6 +247,32 @@ def is_machine_approval_retirement(
     )
 
 
+def _is_ejected_pr_archive_deletion(
+    root: Path,
+    merge_base: str,
+    rel: str,
+    *,
+    git_fn: Callable[..., str | None],
+) -> bool:
+    expected_blob = _EJECTED_PR_ARCHIVE_DELETIONS.get(rel)
+    if expected_blob is None:
+        return False
+    out = git_fn(root, "ls-tree", merge_base, "--", rel)
+    if not out:
+        return False
+    lines = [line for line in out.splitlines() if line.strip()]
+    if len(lines) != 1:
+        return False
+    parts = lines[0].split(None, 3)
+    return (
+        len(parts) == 4
+        and parts[0] == "100644"
+        and parts[1] == "blob"
+        and parts[2] == expected_blob
+        and parts[3] == rel
+    )
+
+
 def historical_archive_change_errors(
     root: Path,
     base_ref: str,
@@ -278,6 +319,13 @@ def historical_archive_change_errors(
             if rel == generated_work_item_index and status.startswith("M"):
                 continue
             if historical_archive_path_fn(rel):
+                if status == "D" and _is_ejected_pr_archive_deletion(
+                    root,
+                    merge_base,
+                    rel,
+                    git_fn=git_fn,
+                ):
+                    continue
                 if status.startswith("M") and is_machine_approval_retirement(
                     root,
                     merge_base,

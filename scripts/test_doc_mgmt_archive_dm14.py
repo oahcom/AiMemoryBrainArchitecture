@@ -287,6 +287,56 @@ class HistoricalArchiveMachineRetirementTests(unittest.TestCase):
                 doc_path.write_bytes(head_text.encode("utf-8"))
                 self._assert_frozen(fname, self._commit_and_errors(base_doc, f"retire {fname}"))
 
+    def test_ejected_pr_archive_deletion_is_exact_path_blob_and_status_d_only(self) -> None:
+        import doc_mgmt_archive
+        from unittest.mock import patch
+
+        target_rel = "14-ai-development/work-items/AID-2027-1006/prompt-v1.md"
+        target = self.root / target_rel
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(b"ejected prompt snapshot\n")
+        _git(self.root, "add", "-A")
+        _git(self.root, "commit", "-q", "-m", "add ejected archive file")
+        base_ejected = _git(self.root, "rev-parse", "HEAD")
+        actual_blob = _git(self.root, "rev-parse", f"{base_ejected}:{target_rel}")
+
+        # 1. Exact path + mismatched blob + status D must still fail DM-14.
+        target.unlink()
+        errors_mismatch = self._commit_and_errors(base_ejected, "delete with non-pinned blob")
+        self._assert_frozen("prompt-v1.md", errors_mismatch)
+
+        # 2. Exact path + exact pinned blob + status M must still fail DM-14.
+        _git(self.root, "reset", "--hard", base_ejected)
+        target.write_bytes(b"mutated prompt snapshot\n")
+        with patch.object(
+            doc_mgmt_archive,
+            "_EJECTED_PR_ARCHIVE_DELETIONS",
+            {target_rel: actual_blob},
+        ):
+            errors_mod = self._commit_and_errors(base_ejected, "modify pinned archive file")
+        self._assert_frozen("prompt-v1.md", errors_mod)
+
+        # 3. Exact path + exact pinned blob + status D passes DM-14.
+        _git(self.root, "reset", "--hard", base_ejected)
+        target.unlink()
+        with patch.object(
+            doc_mgmt_archive,
+            "_EJECTED_PR_ARCHIVE_DELETIONS",
+            {target_rel: actual_blob},
+        ):
+            errors_del = self._commit_and_errors(base_ejected, "delete pinned ejected archive file")
+        self.assertFalse(any("prompt-v1.md" in e for e in errors_del), errors_del)
+
+        # 4. Deleting an unpinned archive file still fails DM-14.
+        other = self.root / "14-ai-development/work-items/AID-2027-9999/prompt-v1.md"
+        other.parent.mkdir(parents=True, exist_ok=True)
+        other.write_bytes(b"other prompt\n")
+        _git(self.root, "add", "-A")
+        _git(self.root, "commit", "-q", "-m", "add other archive file")
+        base_other = _git(self.root, "rev-parse", "HEAD")
+        other.unlink()
+        self._assert_frozen("AID-2027-9999/prompt-v1.md", self._commit_and_errors(base_other, "delete other"))
+
 
 if __name__ == "__main__":
     unittest.main()
