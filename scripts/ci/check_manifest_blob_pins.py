@@ -384,18 +384,27 @@ class Git:
         return found
 
     def has_path(self, commit: str, path: str) -> bool:
-        """Test tree membership without turning an expected absent path into an error."""
+        """Test commit tree membership via git ls-tree (fail-closed on git/tree errors)."""
         resolved = self.resolve_commit(commit)
-        result = subprocess.run(
-            ["git", "cat-file", "-e", f"{resolved}:{path}"],
-            cwd=self.root,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-            check=False,
-        )
-        if result.returncode == 0:
-            return True
-        self.run("cat-file", "-e", f"{resolved}^{{commit}}")
+        output = self.run("ls-tree", "-z", resolved, "--", path)
+        if not output:
+            return False
+        for record in output.split(b"\0"):
+            if not record:
+                continue
+            tab = record.find(b"\t")
+            if tab == -1:
+                raise Incomplete(
+                    f"malformed git ls-tree output for {resolved}:{path}: {record!r}"
+                )
+            try:
+                entry_path = record[tab + 1 :].decode("utf-8", "strict")
+            except UnicodeError as exc:
+                raise Incomplete(
+                    f"malformed git ls-tree path for {resolved}:{path}: {exc}"
+                ) from exc
+            if entry_path == path:
+                return True
         return False
 
     def first_parent(self, commit: str) -> str | None:

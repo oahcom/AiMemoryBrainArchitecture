@@ -99,7 +99,7 @@ from pathlib import PurePosixPath
 from typing import Any
 
 from .blob_pins import BlobPinError, verify_blob_pins
-from .issue_ref_dedupe import _issue_ref_dedupe_key, has_duplicate_issue_refs
+from .issue_ref_dedupe import _issue_ref_dedupe_key, has_duplicate_issue_refs, is_valid_issue_ref
 
 
 class ValidationError(Exception):
@@ -2078,7 +2078,12 @@ def _normalise_issue_reference(
     value = value.strip()
 
     if re.fullmatch(r"#\d+", value):
-        return int(value[1:])
+        number = int(value[1:])
+        if number < 1:
+            raise ValidationError(
+                f"Invalid GitHub Issue reference: {value}"
+            )
+        return number
 
     expected = re.fullmatch(
         r"https://github\.com/([^/]+)/([^/]+)/issues/(\d+)/?",
@@ -2097,7 +2102,12 @@ def _normalise_issue_reference(
             f"Issue reference belongs to another repository: {value}"
         )
 
-    return int(expected.group(3))
+    number = int(expected.group(3))
+    if number < 1:
+        raise ValidationError(
+            f"Invalid GitHub Issue reference: {value}"
+        )
+    return number
 
 
 def _canonical_issue_url(number: int, repo: str) -> str:
@@ -2504,18 +2514,31 @@ def parse_manifest_session_entries(
                 "declare issue_refs as a block list or as []"
             )
 
-        issue_item = re.match(
-            r"^\s{6,}-\s*(.*?)\s*$",
-            line,
-        )
-        if issue_item and in_issue_refs:
-            current["issue_refs"].append(
-                _yaml_scalar(issue_item.group(1))
+        if in_issue_refs:
+            if not line.strip() or line.lstrip().startswith("#"):
+                continue
+
+            issue_item = re.match(
+                r"^ {6,}-\s*(.*?)\s*$",
+                line,
             )
-            continue
+            if issue_item:
+                current["issue_refs"].append(
+                    _yaml_scalar(issue_item.group(1))
+                )
+                continue
+
+            if re.match(r"^[a-zA-Z0-9_]+\s*:", line):
+                in_issue_refs = False
+                continue
+
+            if not re.match(r"^ {4}([a-z0-9_]+)\s*:\s*(.*?)\s*$", line):
+                raise ValidationError(
+                    f"{manifest_path}: malformed issue_refs entry: {line.strip()!r}"
+                )
 
         field = re.match(
-            r"^\s{4}([a-z0-9_]+)\s*:\s*(.*?)\s*$",
+            r"^ {4}([a-z0-9_]+)\s*:\s*(.*?)\s*$",
             line,
         )
         if field:
@@ -2569,9 +2592,9 @@ def _validate_manifest_entry(
         )
 
     for ref in refs:
-        if not isinstance(ref, str):
+        if not isinstance(ref, str) or not is_valid_issue_ref(ref):
             raise ValidationError(
-                f"{location}: invalid issue_refs value"
+                f"{location}: invalid issue_refs value: {ref!r}"
             )
 
     if has_duplicate_issue_refs(refs, repo=repo):

@@ -68,6 +68,10 @@ def fetch_manifest_blobs_for_revisions(
             ) from exc
 
         if header == f"{spec} missing":
+            if git.has_path(rev, path):
+                raise incomplete_cls(
+                    f"manifest path exists in tree but blob is missing for {spec}"
+                )
             blobs[(rev, path)] = None
             continue
 

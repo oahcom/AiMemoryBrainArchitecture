@@ -128,5 +128,62 @@ class FailClosedBatchBlobTests(unittest.TestCase):
             )
 
 
+    def test_has_path_uses_ls_tree_and_fails_closed_on_tree_error(self) -> None:
+        with tempfile.TemporaryDirectory() as tempdir:
+            root = Path(tempdir)
+            subprocess.run(["git", "init", "-q"], cwd=root, check=True)
+            subprocess.run(["git", "config", "user.email", "test@example.com"], cwd=root, check=True)
+            subprocess.run(["git", "config", "user.name", "Test"], cwd=root, check=True)
+            m = root / "14-ai-development/work-items/AID-2027-001/manifest.yaml"
+            m.parent.mkdir(parents=True, exist_ok=True)
+            m.write_text("work_item_id: AID-2027-001\n", encoding="utf-8")
+            subprocess.run(["git", "add", "."], cwd=root, check=True)
+            subprocess.run(["git", "commit", "-q", "-m", "c1"], cwd=root, check=True)
+            c1 = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=root, text=True).strip()
+
+            git = checker.Git(root)
+            rel = "14-ai-development/work-items/AID-2027-001/manifest.yaml"
+            self.assertTrue(git.has_path(c1, rel))
+            self.assertFalse(git.has_path(c1, "14-ai-development/work-items/AID-2027-999/manifest.yaml"))
+
+            # Simulate corrupt/unreadable git ls-tree error -> fail-closed Incomplete
+            failed_proc = subprocess.CompletedProcess(["git", "ls-tree"], 128, stdout=b"", stderr=b"fatal: bad tree object")
+            with patch.object(checker.subprocess, "run", return_value=failed_proc):
+                with patch.object(git, "resolve_commit", return_value=c1):
+                    with self.assertRaises(checker.Incomplete):
+                        git.has_path(c1, rel)
+
+    def test_batch_missing_header_for_existing_tree_path_raises_incomplete_fail_closed(self) -> None:
+        git = checker.Git(Path("."))
+        rel = "14-ai-development/work-items/AID-2027-001/manifest.yaml"
+        p_sha, c_sha = "a" * 40, "b" * 40
+        stdout = (
+            f"{p_sha}:{rel} missing\n"
+            f"{c_sha}:{rel} missing\n"
+        ).encode("utf-8")
+        fake_proc = subprocess.CompletedProcess(["git", "cat-file", "--batch"], 0, stdout=stdout, stderr=b"")
+        with mock.patch.object(
+            git,
+            "resolve_commit",
+            side_effect=lambda rev, _ctx="": p_sha if rev == "p" else c_sha,
+        ):
+            with mock.patch.object(git, "has_path", return_value=True):
+                with mock.patch("subprocess.run", return_value=fake_proc):
+                    with self.assertRaisesRegex(checker.Incomplete, "exists in tree but blob is missing"):
+                        git.manifest_blobs_for_revisions("p", "c", [rel])
+
+    def test_iter_changed_manifest_pin_maps_fails_closed_when_parent_blob_unreadable(self) -> None:
+        fake_git = mock.Mock()
+        rel = "14-ai-development/work-items/AID-2027-001/manifest.yaml"
+        fake_git.first_parent_commits.return_value = ["b" * 40]
+        fake_git.changed_manifest_paths.return_value = [rel]
+        fake_git.manifest_blobs_for_revisions.return_value = {
+            ("a" * 40, rel): None,
+            ("b" * 40, rel): b"work_item_id: AID-2027-001\n",
+        }
+        fake_git.has_path.return_value = True
+        with self.assertRaisesRegex(checker.Incomplete, "missing parent manifest blob"):
+            checker.verify_unledgered_history(fake_git, "a" * 40, "b" * 40, [], set())
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

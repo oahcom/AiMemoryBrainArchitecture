@@ -66,5 +66,57 @@ class NormalizedIssueRefsDedupeTests(unittest.TestCase):
             )
 
 
+    def test_manifest_malformed_four_space_issue_refs_indentation_is_rejected(self):
+        entry = support.make_entry(264)
+        entry["issue_refs"] = ["#264"]
+        raw = support.make_manifest([entry])
+        self.assertIn('      - "#264"', raw)
+        manifest = raw.replace('      - "#264"', '    - "#264"', 1)
+        with self.assertRaisesRegex(validate.ValidationError, "malformed issue_refs entry"):
+            validate.parse_manifest_session_entries(manifest, "manifest.yaml")
+
+    def test_manifest_tab_indented_issue_refs_is_rejected(self):
+        entry = support.make_entry(264)
+        entry["issue_refs"] = ["#264"]
+        raw = support.make_manifest([entry])
+        self.assertIn('      - "#264"', raw)
+        manifest = raw.replace('      - "#264"', '\t- "#264"', 1)
+        with self.assertRaisesRegex(validate.ValidationError, "malformed issue_refs entry"):
+            validate.parse_manifest_session_entries(manifest, "manifest.yaml")
+
+    def test_manifest_issue_ref_zero_is_rejected(self):
+        for bad_ref in ("#0", "#000", f"https://github.com/{REPOSITORY}/issues/0", "not-an-issue"):
+            entry = support.make_entry(264)
+            entry["issue_refs"] = [bad_ref]
+            manifest = support.make_manifest([entry])
+            with self.subTest(bad_ref=bad_ref):
+                with self.assertRaisesRegex(validate.ValidationError, "invalid issue_refs value"):
+                    validate.parse_manifest_session_entries(manifest, "manifest.yaml", repo=REPOSITORY)
+
+    def test_normalise_issue_reference_rejects_zero(self):
+        for bad in ("#0", "#00", f"https://github.com/{REPOSITORY}/issues/0"):
+            with self.subTest(bad=bad):
+                with self.assertRaisesRegex(validate.ValidationError, "Invalid GitHub Issue reference"):
+                    validate._normalise_issue_reference(bad, REPOSITORY)
+
+    def test_manifest_cross_repo_distinct_issue_refs_allowed_and_duplicates_rejected(self):
+        entry = support.make_entry(264)
+        entry["issue_refs"] = [
+            "#264",
+            "https://github.com/other-org/other-repo/issues/264",
+        ]
+        manifest = support.make_manifest([entry])
+        entries = validate.parse_manifest_session_entries(manifest, "manifest.yaml", repo=REPOSITORY)
+        self.assertEqual(len(entries[0]["issue_refs"]), 2)
+
+        entry_dup = support.make_entry(264)
+        entry_dup["issue_refs"] = [
+            "https://github.com/other-org/other-repo/issues/264",
+            "https://github.com/OTHER-ORG/OTHER-REPO/issues/0264/",
+        ]
+        manifest_dup = support.make_manifest([entry_dup])
+        with self.assertRaisesRegex(validate.ValidationError, "duplicate issue_refs"):
+            validate.parse_manifest_session_entries(manifest_dup, "manifest.yaml", repo=REPOSITORY)
+
 if __name__ == "__main__":
     unittest.main()
