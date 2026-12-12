@@ -120,6 +120,26 @@ class V3FreezeSsotTests(unittest.TestCase):
             errs,
         )
 
+    def test_freeze_contract_contradictory_crate_count_alongside_valid_count_fails(
+        self,
+    ) -> None:
+        root = self._copy_fixture()
+        p = root / "13-engineering-decisions/architecture-freeze-v3-contract.en.md"
+        text = p.read_text(encoding="utf-8")
+        mutated = text + "\nThe workspace contains 13 crates.\n"
+        p.write_text(mutated, encoding="utf-8")
+        errs = ssot.check_ssot(root)
+        self.assertTrue(
+            any(
+                "architecture-freeze-v3-contract.en.md" in e
+                and "conflicting crate count claims" in e
+                and "13" in e
+                for e in errs
+            ),
+            errs,
+        )
+        self.assertEqual(ssot.main(["--root", str(root)]), 1)
+
     def test_index_missing_or_duplicate_od_fails(self) -> None:
         root = self._copy_fixture()
         idx = root / "13-engineering-decisions/v3-freeze-ssot-index.yaml"

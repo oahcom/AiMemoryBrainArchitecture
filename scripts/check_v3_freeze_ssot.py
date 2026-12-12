@@ -119,7 +119,11 @@ def check_ssot(root: Path) -> list[str]:
             f"{list(REQUIRED_OWNER_DECISIONS)} without duplicates, got {decision_ids!r}"
         )
     crate_count_pat = re.compile(
-        rf"(?<!\d){re.escape(crate_count)}(?:\s*个)?(?:\s*(?:workspace|physical\s+Cargo|物理\s*Cargo))?[\s-]+crates?\b",
+        rf"(?<![A-Za-z0-9_-]){re.escape(crate_count)}(?:\s*个)?(?:\s*(?:workspace|physical\s+Cargo|物理\s*Cargo))?[\s-]+crates?\b",
+        re.IGNORECASE,
+    )
+    any_crate_count_pat = re.compile(
+        r"(?<![A-Za-z0-9_-])(\d+)(?:\s*个)?(?:\s*(?:workspace|physical\s+Cargo|物理\s*Cargo))?[\s-]+crates?\b",
         re.IGNORECASE,
     )
 
@@ -135,6 +139,15 @@ def check_ssot(root: Path) -> list[str]:
             errors.append(
                 f"SSOT_DRIFT: {rel} does not match workspace_crate_count={crate_count} "
                 f"and benchmark_package={bench_pkg}"
+            )
+        conflicting_counts = sorted({
+            m.group(1) for m in any_crate_count_pat.finditer(text)
+            if m.group(1) != crate_count
+        })
+        if conflicting_counts:
+            errors.append(
+                f"SSOT_DRIFT: {rel} contains conflicting crate count claims {conflicting_counts} "
+                f"(expected workspace_crate_count={crate_count})"
             )
         for d in decisions:
             did = d["id"]
