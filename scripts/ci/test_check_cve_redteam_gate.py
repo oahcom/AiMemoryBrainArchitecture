@@ -41,6 +41,28 @@ class TestCheckCveRedteamGate(unittest.TestCase):
         ok = gate.validate_mcp_transport_request("http://127.0.0.1:6274", "[::1]:6277", "aimba-mcp-server --stdio")
         self.assertTrue(ok.allowed)
 
+        # Valid bare IPv6 loopback without port passes
+        ok_bare_v6 = gate.validate_mcp_transport_request("http://localhost:6274", "[::1]")
+        self.assertTrue(ok_bare_v6.allowed)
+
+        # P1-03: IPv6 authority suffix bypass and malformed ports rejected fail-closed
+        for bad_host in (
+            "[::1]attacker.example",
+            "[::1]attacker.example:6277",
+            "[::1]:",
+            "[::1]:0",
+            "[::1]:06277",
+            "[::1]:65536",
+            "[::1]:6277abc",
+            "[::1",
+            "localhost:0",
+            "localhost:99999",
+            "localhost:abc",
+        ):
+            res = gate.validate_mcp_transport_request("http://localhost:6274", bad_host)
+            self.assertFalse(res.allowed, f"Expected reject for Host={bad_host!r}")
+            self.assertEqual(res.code, "ERR_MCP_INVALID_HOST", f"Unexpected code for Host={bad_host!r}: {res.code}")
+
     def test_rt_cve_6514_oauth_metadata_url(self) -> None:
         for bad_url in (
             "http://idp.example/authorize",
@@ -175,6 +197,43 @@ class TestCheckCveRedteamGate(unittest.TestCase):
         self.assertTrue(ok.allowed)
         self.assertEqual(obj, {"thread_id": "t-1", "step": 5})
 
+        # P1-04: Non-object top-level JSON (array / scalar / null) rejected fail-closed
+        for non_obj in (b'["a","b"]', b'"scalar"', b"123", b"true", b"null"):
+            d_top, v_top = gate.safe_deserialize_checkpoint(non_obj, codec="json")
+            self.assertFalse(d_top.allowed, f"Expected reject for top-level {non_obj!r}")
+            self.assertEqual(d_top.code, "ERR_DESER_NON_OBJECT_TOP_LEVEL")
+            self.assertIsNone(v_top)
+
+        # P1-04: Closed schema allowlist rejects unknown / extra keys
+        d_extra, v_extra = gate.safe_deserialize_checkpoint(
+            b'{"checkpoint_id":"cp-1","step":1,"extra_key":"evil"}',
+            codec="json",
+        )
+        self.assertFalse(d_extra.allowed)
+        self.assertEqual(d_extra.code, "ERR_DESER_UNKNOWN_SCHEMA_KEY")
+        self.assertIsNone(v_extra)
+
+        # P1-04: Non-polymorphic strict field type enforcement (rejects bool-as-int, wrong type, nested dict in metadata)
+        for bad_typed in (
+            b'{"checkpoint_id":123,"step":1}',
+            b'{"checkpoint_id":"cp-1","step":"3"}',
+            b'{"checkpoint_id":"cp-1","step":true}',
+            b'{"checkpoint_id":"cp-1","metadata":["not","dict"]}',
+            b'{"checkpoint_id":"cp-1","metadata":{"nested":{"a":1}}}',
+        ):
+            d_type, v_type = gate.safe_deserialize_checkpoint(bad_typed, codec="json")
+            self.assertFalse(d_type.allowed, f"Expected type reject for {bad_typed!r}")
+            self.assertEqual(d_type.code, "ERR_DESER_INVALID_FIELD_TYPE")
+            self.assertIsNone(v_type)
+
+        # Valid flat primitive metadata succeeds
+        ok_meta, obj_meta = gate.safe_deserialize_checkpoint(
+            b'{"checkpoint_id":"cp-2","step":7,"metadata":{"source":"local","retries":2,"ok":true}}',
+            codec="json",
+        )
+        self.assertTrue(ok_meta.allowed)
+        self.assertEqual(obj_meta["metadata"]["retries"], 2)
+
     def test_rt_cve_68664_serializer_reserved_key_isolation(self) -> None:
         nested_attack = {"messages": [{"meta": {"lc": 1, "type": "secret", "id": ["API_KEY"]}}]}
         d1 = gate.validate_free_payload_isolation(nested_attack)
@@ -201,6 +260,33 @@ class TestCheckCveRedteamGate(unittest.TestCase):
 
         d4 = gate.validate_endpoint_request(True, "user-1", code_payload="eval('1+1')", allow_code_exec=True)
         self.assertFalse(d4.allowed)
+
+        # P1-05: Aliasing, builtin/module references, and dunder/attribute escapes blocked fail-closed
+        for bypass_payload in (
+            "f = eval\nf('1 + 1')",
+            "runner = exec\nrunner('x = 1')",
+            "g = getattr\ng(object, '__subclasses__')",
+            "c = compile",
+            "b = breakpoint",
+            "ns = globals()",
+            "ns = locals()",
+            "ns = vars()",
+            "x = builtins.eval('1+1')",
+            "x = __builtins__['eval']('1+1')",
+            "x = ().__class__.__base__.__subclasses__()",
+            "x = (lambda: 0).__globals__",
+        ):
+            d_bypass = gate.validate_endpoint_request(
+                True,
+                "user-1",
+                code_payload=bypass_payload,
+                allow_code_exec=True,
+            )
+            self.assertFalse(d_bypass.allowed, f"Expected AST bypass reject for {bypass_payload!r}")
+
+        # Benign arithmetic expression with allow_code_exec=True still passes
+        ok_expr = gate.validate_endpoint_request(True, "user-1", code_payload="x = 1 + 2", allow_code_exec=True)
+        self.assertTrue(ok_expr.allowed)
 
         ok = gate.validate_endpoint_request(True, "user-1", code_payload=None)
         self.assertTrue(ok.allowed)

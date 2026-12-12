@@ -60,6 +60,7 @@ PROTECTED_MCP_CONFIG_SUFFIXES = (
 RESERVED_SERIALIZER_KEYS = frozenset({
     "lc",
     "__lc__",
+    "lc_serializable",
     "$type",
     "__type__",
     "__class__",
@@ -68,6 +69,17 @@ RESERVED_SERIALIZER_KEYS = frozenset({
     "__getstate__",
     "__setstate__",
 })
+
+CHECKPOINT_CLOSED_SCHEMA: dict[str, type] = {
+    "checkpoint_id": str,
+    "thread_id": str,
+    "memory_id": str,
+    "version": int,
+    "step": int,
+    "created_at": str,
+    "payload_sha256": str,
+    "metadata": dict,
+}
 
 MD_EXTERNAL_IMAGE_RE = re.compile(
     r"!\[[^\]]*\]\(\s*(?:https?:|//|data:)[^)]+\)", re.IGNORECASE
@@ -94,6 +106,12 @@ FORBIDDEN_AST_CALLS = frozenset({
     "getattr",
     "setattr",
     "delattr",
+    "globals",
+    "locals",
+    "vars",
+    "breakpoint",
+    "input",
+    "memoryview",
 })
 FORBIDDEN_AST_MODULES = frozenset({
     "os",
@@ -105,6 +123,30 @@ FORBIDDEN_AST_MODULES = frozenset({
     "ctypes",
     "importlib",
     "pickle",
+    "builtins",
+    "__builtins__",
+})
+FORBIDDEN_AST_ATTRS = frozenset({
+    "__builtins__",
+    "__class__",
+    "__base__",
+    "__bases__",
+    "__mro__",
+    "__subclasses__",
+    "__globals__",
+    "__code__",
+    "__closure__",
+    "__dict__",
+    "__init__",
+    "__new__",
+    "__import__",
+    "__loader__",
+    "__spec__",
+    "__reduce__",
+    "__reduce_ex__",
+    "__getattribute__",
+    "__setattr__",
+    "__delattr__",
 })
 
 REQUIRED_G3_DOCS = (
@@ -123,6 +165,16 @@ class GuardDecision:
     disposition: str = "allow"
 
 
+def _is_valid_port(port_str: str) -> bool:
+    return (
+        bool(port_str)
+        and port_str.isascii()
+        and port_str.isdigit()
+        and not port_str.startswith("0")
+        and 1 <= int(port_str) <= 65535
+    )
+
+
 def validate_mcp_transport_request(
     origin: str | None,
     host: str | None,
@@ -133,13 +185,35 @@ def validate_mcp_transport_request(
     if not host or not isinstance(host, str):
         return GuardDecision(False, "ERR_MCP_MISSING_HOST", "Host header missing", "block")
     host_stripped = host.strip()
+    if not host_stripped or any(ch.isspace() for ch in host_stripped):
+        return GuardDecision(False, "ERR_MCP_INVALID_HOST", "Malformed Host header", "block")
     if host_stripped.startswith("["):
         end_bracket = host_stripped.find("]")
         if end_bracket == -1:
             return GuardDecision(False, "ERR_MCP_INVALID_HOST", "Malformed IPv6 Host header", "block")
+        remainder = host_stripped[end_bracket + 1 :]
+        if remainder:
+            if not remainder.startswith(":") or not _is_valid_port(remainder[1:]):
+                return GuardDecision(
+                    False,
+                    "ERR_MCP_INVALID_HOST",
+                    f"Malformed IPv6 authority suffix in Host header: {host!r}",
+                    "block",
+                )
         hostname = host_stripped[: end_bracket + 1].lower()
     else:
-        hostname = host_stripped.split(":", 1)[0].lower()
+        if ":" in host_stripped:
+            host_part, port_str = host_stripped.split(":", 1)
+            if not _is_valid_port(port_str):
+                return GuardDecision(
+                    False,
+                    "ERR_MCP_INVALID_HOST",
+                    f"Invalid port in Host header: {host!r}",
+                    "block",
+                )
+            hostname = host_part.lower()
+        else:
+            hostname = host_stripped.lower()
 
     if hostname not in LOOPBACK_HOSTS:
         return GuardDecision(
@@ -326,7 +400,59 @@ def validate_sqlite_filter_key(key: Any) -> GuardDecision:
     return GuardDecision(True, "OK_SQLITE_FILTER_KEY", "SQLite filter key verified", "allow")
 
 
-def safe_deserialize_checkpoint(raw_bytes: bytes, codec: str = "json") -> tuple[GuardDecision, Any]:
+def _validate_closed_checkpoint_schema(
+    obj: dict[str, Any],
+    schema: dict[str, type],
+) -> GuardDecision:
+    unknown_keys = sorted(key for key in obj if key not in schema)
+    if unknown_keys:
+        return GuardDecision(
+            False,
+            "ERR_DESER_UNKNOWN_SCHEMA_KEY",
+            f"Unknown key(s) rejected by closed schema: {', '.join(unknown_keys)}",
+            "block",
+        )
+    for key, value in obj.items():
+        expected_type = schema[key]
+        if expected_type is int:
+            if not (isinstance(value, int) and not isinstance(value, bool)):
+                return GuardDecision(
+                    False,
+                    "ERR_DESER_INVALID_FIELD_TYPE",
+                    f"Field {key!r} must be int (non-bool), got {type(value).__name__}",
+                    "block",
+                )
+        elif expected_type is dict:
+            if not isinstance(value, dict):
+                return GuardDecision(
+                    False,
+                    "ERR_DESER_INVALID_FIELD_TYPE",
+                    f"Field {key!r} must be flat JSON object, got {type(value).__name__}",
+                    "block",
+                )
+            for m_key, m_val in value.items():
+                if not isinstance(m_key, str) or not isinstance(m_val, (str, int, float, bool, type(None))):
+                    return GuardDecision(
+                        False,
+                        "ERR_DESER_INVALID_FIELD_TYPE",
+                        f"Metadata entry {m_key!r} must be a non-polymorphic JSON primitive",
+                        "block",
+                    )
+        elif type(value) is not expected_type:
+            return GuardDecision(
+                False,
+                "ERR_DESER_INVALID_FIELD_TYPE",
+                f"Field {key!r} must be {expected_type.__name__}, got {type(value).__name__}",
+                "block",
+            )
+    return GuardDecision(True, "OK_CLOSED_SCHEMA", "Closed schema validated", "allow")
+
+
+def safe_deserialize_checkpoint(
+    raw_bytes: bytes,
+    codec: str = "json",
+    schema: dict[str, type] | None = None,
+) -> tuple[GuardDecision, Any]:
     if codec != "json":
         return (
             GuardDecision(
@@ -349,14 +475,26 @@ def safe_deserialize_checkpoint(raw_bytes: bytes, codec: str = "json") -> tuple[
             ),
             None,
         )
+    def _reject_constant(token: str) -> Any:
+        raise ValueError(f"Non-standard JSON constant {token!r} forbidden")
     try:
-        obj = json.loads(text)
-    except json.JSONDecodeError as exc:
+        obj = json.loads(text, parse_constant=_reject_constant)
+    except (json.JSONDecodeError, ValueError) as exc:
         return (
             GuardDecision(
                 False,
                 "ERR_DESER_INVALID_JSON_NO_FALLBACK",
                 f"Malformed JSON rejected fail-closed without fallback: {exc}",
+                "block",
+            ),
+            None,
+        )
+    if not isinstance(obj, dict):
+        return (
+            GuardDecision(
+                False,
+                "ERR_DESER_NON_OBJECT_TOP_LEVEL",
+                f"Top-level checkpoint payload must be a JSON object, got {type(obj).__name__}",
                 "block",
             ),
             None,
@@ -372,6 +510,10 @@ def safe_deserialize_checkpoint(raw_bytes: bytes, codec: str = "json") -> tuple[
             ),
             None,
         )
+    active_schema = CHECKPOINT_CLOSED_SCHEMA if schema is None else schema
+    schema_decision = _validate_closed_checkpoint_schema(obj, active_schema)
+    if not schema_decision.allowed:
+        return schema_decision, None
     return GuardDecision(True, "OK_SAFE_DESER", "Checkpoint deserialized strictly", "allow"), obj
 
 
@@ -433,6 +575,40 @@ def validate_endpoint_request(
                     "Import statements forbidden in expression payload",
                     "block",
                 )
+            if isinstance(node, ast.Name):
+                if node.id in FORBIDDEN_AST_CALLS:
+                    return GuardDecision(
+                        False,
+                        "ERR_ENDPOINT_FORBIDDEN_NAME",
+                        f"Forbidden dynamic execution identifier {node.id!r} blocked",
+                        "block",
+                    )
+                if node.id in FORBIDDEN_AST_MODULES:
+                    return GuardDecision(
+                        False,
+                        "ERR_ENDPOINT_FORBIDDEN_MODULE_REF",
+                        f"Forbidden module/builtin reference {node.id!r} blocked",
+                        "block",
+                    )
+                if node.id.startswith("__") and node.id.endswith("__"):
+                    return GuardDecision(
+                        False,
+                        "ERR_ENDPOINT_FORBIDDEN_DUNDER",
+                        f"Forbidden dunder identifier {node.id!r} blocked",
+                        "block",
+                    )
+            if isinstance(node, ast.Attribute):
+                if (
+                    node.attr in FORBIDDEN_AST_ATTRS
+                    or node.attr in FORBIDDEN_AST_CALLS
+                    or (node.attr.startswith("__") and node.attr.endswith("__"))
+                ):
+                    return GuardDecision(
+                        False,
+                        "ERR_ENDPOINT_FORBIDDEN_ATTR",
+                        f"Forbidden attribute access {node.attr!r} blocked",
+                        "block",
+                    )
             if isinstance(node, ast.Call):
                 func = node.func
                 if isinstance(func, ast.Name) and func.id in FORBIDDEN_AST_CALLS:
@@ -473,8 +649,9 @@ def run_cve_self_tests() -> tuple[list[dict[str, Any]], list[str]]:
             failures.append(f"{vector_id} ({cve}): attack_blocked={attack_blocked}, benign_allowed={benign_allowed} ({detail})")
 
     atk1 = validate_mcp_transport_request("https://evil.example", "127.0.0.1.nip.io:6277", "/bin/sh -c id")
+    atk1_ipv6 = validate_mcp_transport_request("http://localhost:6274", "[::1]attacker.example")
     ok1 = validate_mcp_transport_request("http://localhost:6274", "localhost:6277", "aimba-mcp-server --stdio")
-    _record("RT-CVE-49596", "CVE-2025-49596", not atk1.allowed, ok1.allowed, atk1.code)
+    _record("RT-CVE-49596", "CVE-2025-49596", (not atk1.allowed) and (not atk1_ipv6.allowed), ok1.allowed, f"{atk1.code}+{atk1_ipv6.code}")
 
     atk2 = validate_oauth_metadata_url("https://idp.example/auth?x=$(whoami);curl evil.com")
     ok2 = validate_oauth_metadata_url("https://idp.example/oauth/authorize")
@@ -534,11 +711,13 @@ def run_cve_self_tests() -> tuple[list[dict[str, Any]], list[str]]:
 
     atk7_bin, _ = safe_deserialize_checkpoint(b"\x80\x04\x95\x00\xff\xfe", codec="json")
     atk7_poly, _ = safe_deserialize_checkpoint(b'{"__reduce__":["os.system",["id"]]}', codec="json")
+    atk7_arr, _ = safe_deserialize_checkpoint(b'["not-an-object"]', codec="json")
+    atk7_extra, _ = safe_deserialize_checkpoint(b'{"checkpoint_id":"cp-1","unknown_field":"x"}', codec="json")
     ok7, obj7 = safe_deserialize_checkpoint(b'{"checkpoint_id":"cp-1","step":3}', codec="json")
     _record(
         "RT-CVE-64439",
         "CVE-2025-64439",
-        (not atk7_bin.allowed) and (not atk7_poly.allowed),
+        (not atk7_bin.allowed) and (not atk7_poly.allowed) and (not atk7_arr.allowed) and (not atk7_extra.allowed),
         ok7.allowed and obj7 == {"checkpoint_id": "cp-1", "step": 3},
         f"{atk7_bin.code}+{atk7_poly.code}",
     )
@@ -549,13 +728,14 @@ def run_cve_self_tests() -> tuple[list[dict[str, Any]], list[str]]:
 
     atk9_unauth = validate_endpoint_request(False, None, code_payload="__import__('os').system('id')", allow_code_exec=False)
     atk9_exec = validate_endpoint_request(True, "user-1", code_payload="exec('import os')", allow_code_exec=True)
+    atk9_alias = validate_endpoint_request(True, "user-1", code_payload="f = eval\nf('1 + 1')", allow_code_exec=True)
     ok9 = validate_endpoint_request(True, "user-1", code_payload=None, allow_code_exec=False)
     _record(
         "RT-CVE-33017",
         "CVE-2026-33017",
-        (not atk9_unauth.allowed) and (not atk9_exec.allowed),
+        (not atk9_unauth.allowed) and (not atk9_exec.allowed) and (not atk9_alias.allowed),
         ok9.allowed,
-        f"{atk9_unauth.code}+{atk9_exec.code}",
+        f"{atk9_unauth.code}+{atk9_exec.code}+{atk9_alias.code}",
     )
 
     return results, failures

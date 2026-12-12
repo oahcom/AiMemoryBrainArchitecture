@@ -4,9 +4,13 @@ on:
   pull_request:
     branches: [main, "release/*"]
     paths:
+      - "02-domain-model/**"
+      - "08-bmcp-protocol/**"
       - "09-security-governance/**"
       - "trusted-roots/**"
+      - "docs/en/02-domain-model/**"
       - "docs/en/09-security-governance/**"
+      - "docs/zh-CN/02-domain-model/**"
       - "docs/zh-CN/09-security-governance/**"
       - "scripts/ci/approval_dsse_crypto.py"
       - "scripts/ci/approval_dsse_selftest.py"
@@ -20,9 +24,13 @@ on:
   push:
     branches: [main]
     paths:
+      - "02-domain-model/**"
+      - "08-bmcp-protocol/**"
       - "09-security-governance/**"
       - "trusted-roots/**"
+      - "docs/en/02-domain-model/**"
       - "docs/en/09-security-governance/**"
+      - "docs/zh-CN/02-domain-model/**"
       - "docs/zh-CN/09-security-governance/**"
       - "scripts/ci/approval_dsse_crypto.py"
       - "scripts/ci/approval_dsse_selftest.py"
