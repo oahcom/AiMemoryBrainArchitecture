@@ -211,5 +211,25 @@ class LifecycleTestSuite(unittest.TestCase):
         self.assertEqual((len(pc.comments[2]), pc.labels[2]), (1, {lc.STAGE_LABELS["integrated_daily_branch"]}))
         self.assertIn("PR #201:", stderr.getvalue())
 
+    def test_push_batch_continues_valid_prs_after_github_api_error(self):
+        class FlakyIssueClient(FakeIssueClient):
+            def get_issue(self, number):
+                if number == 1:
+                    raise lc.GitHubAPIError("transient 502 on issue #1")
+                return super().get_issue(number)
+
+        pc = FlakyIssueClient()
+        pc.pull_requests = [
+            _pr("Closes #1", "release/2026-12-12", True, num=201, merge_sha=SHA),
+            _pr("Closes #2", "release/2026-12-12", True, num=202, merge_sha=SHA),
+        ]
+        stderr = io.StringIO()
+        with contextlib.redirect_stderr(stderr):
+            rc = run_main({"ref": "refs/heads/release/2026-12-12", "commits": [{"id": SHA}], "head_commit": {"id": SHA}, "after": SHA}, {"GITHUB_EVENT_NAME": "push", "GITHUB_TOKEN": "t", "GITHUB_REPOSITORY": REPO}, pc)
+        self.assertEqual(rc, 1)
+        self.assertEqual((len(pc.comments[2]), pc.labels[2]), (1, {lc.STAGE_LABELS["integrated_daily_branch"]}))
+        self.assertIn("PR #201:", stderr.getvalue())
+        self.assertIn("transient 502 on issue #1", stderr.getvalue())
+
 if __name__ == "__main__":
     unittest.main()

@@ -307,7 +307,7 @@ def _sync_push(client: GitHubIssueClient, payload: Mapping[str, object], branch:
         except ExemptedPR as exc:
             exempted += 1
             print(str(exc))
-        except ValidationError as exc:
+        except (ValidationError, GitHubAPIError) as exc:
             failures.append(f"PR #{pr_num}: {exc}")
     if failures:
         summary = f"{stage} synchronized to {len(set(updated))} Issue(s) ({exempted} exempted) before failing on {len(failures)} PR(s): " + "; ".join(failures)
