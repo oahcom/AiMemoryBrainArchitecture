@@ -76,7 +76,8 @@ class V3FreezeSsotTests(unittest.TestCase):
         p = root / "13-engineering-decisions/architecture-freeze-v3-contract.en.md"
         text = p.read_text(encoding="utf-8")
         mutated = (
-            text.replace("14 crates", "13 crates")
+            text.replace("14 physical Cargo crates", "13 physical Cargo crates").replace("14 `crates/*`", "13 `crates/*`")
+            .replace("14 crates", "13 crates")
             .replace("14 workspace crates", "13 workspace crates")
             .replace("14-crate", "13-crate")
             + "\nSee 14-ai-development/work-items for unrelated path reference.\n"
@@ -94,6 +95,49 @@ class V3FreezeSsotTests(unittest.TestCase):
             errs,
         )
         self.assertEqual(ssot.main(["--root", str(root)]), 1)
+
+
+
+    def test_decision_register_crate_count_drift_not_masked_by_unrelated_number_fails(
+        self,
+    ) -> None:
+        root = self._copy_fixture()
+        p = root / "13-engineering-decisions/decision-register.en.md"
+        text = p.read_text(encoding="utf-8")
+        mutated = (
+            text.replace("14 physical Cargo crates", "13 physical Cargo crates")
+            .replace("14 `crates/*`", "13 `crates/*`")
+            .replace("14 crates", "13 crates")
+            .replace("14 workspace crates", "13 workspace crates")
+            .replace("14-crate", "13-crate")
+            + "\nSee 14-ai-development/work-items for unrelated path reference.\n"
+        )
+        self.assertNotEqual(text, mutated)
+        p.write_text(mutated, encoding="utf-8")
+        errs = ssot.check_ssot(root)
+        self.assertTrue(
+            any("decision-register.en.md" in e and "14-crate" in e for e in errs),
+            errs,
+        )
+
+    def test_index_missing_or_duplicate_od_fails(self) -> None:
+        root = self._copy_fixture()
+        idx = root / "13-engineering-decisions/v3-freeze-ssot-index.yaml"
+        text = idx.read_text(encoding="utf-8")
+        # Drop OD-04
+        truncated = text.split('    - id: "OD-04"')[0] + text.split("decision_register:", 1)[1].replace("", "", 0)
+        # Reconstruct cleanly with decision_register header
+        head, tail = text.split('    - id: "OD-04"', 1)
+        _, rest = tail.split("\ndecision_register:", 1)
+        idx.write_text(head + "\ndecision_register:" + rest, encoding="utf-8")
+        errs = ssot.check_ssot(root)
+        self.assertTrue(any("owner_signoff_decisions IDs" in e for e in errs), errs)
+
+        # Duplicate OD-01 in place of OD-04
+        dup = text.replace('id: "OD-04"', 'id: "OD-01"', 1)
+        idx.write_text(dup, encoding="utf-8")
+        errs_dup = ssot.check_ssot(root)
+        self.assertTrue(any("owner_signoff_decisions IDs" in e for e in errs_dup), errs_dup)
 
 
 if __name__ == "__main__":

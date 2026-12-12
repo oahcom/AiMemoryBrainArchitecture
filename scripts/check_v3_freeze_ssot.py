@@ -18,6 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from governance_registry import ParseError, parse_yaml_subset  # noqa: E402
 
 INDEX_REL = "13-engineering-decisions/v3-freeze-ssot-index.yaml"
+REQUIRED_OWNER_DECISIONS = ("OD-01", "OD-02", "OD-03", "OD-04")
 
 
 def load_index(root: Path) -> dict:
@@ -103,9 +104,22 @@ def check_ssot(root: Path) -> list[str]:
 
     crate_count = str(freeze["workspace_crate_count"])
     bench_pkg = str(freeze["benchmark_package"])
-    decisions = freeze["owner_signoff_decisions"]
+    decisions = freeze.get("owner_signoff_decisions")
+    if not isinstance(decisions, list):
+        errors.append(f"SSOT_DRIFT: {INDEX_REL} owner_signoff_decisions must be a list")
+        decisions = []
+    decision_ids = [d.get("id") for d in decisions if isinstance(d, dict)]
+    if (
+        len(decision_ids) != len(decisions)
+        or len(decision_ids) != len(set(decision_ids))
+        or tuple(decision_ids) != REQUIRED_OWNER_DECISIONS
+    ):
+        errors.append(
+            f"SSOT_DRIFT: {INDEX_REL} owner_signoff_decisions IDs must be exactly "
+            f"{list(REQUIRED_OWNER_DECISIONS)} without duplicates, got {decision_ids!r}"
+        )
     crate_count_pat = re.compile(
-        rf"(?<!\d){re.escape(crate_count)}(?:\s*个)?(?:\s+workspace)?[\s-]+crates?\b",
+        rf"(?<!\d){re.escape(crate_count)}(?:\s*个)?(?:\s*(?:workspace|physical\s+Cargo|物理\s*Cargo))?[\s-]+crates?\b",
         re.IGNORECASE,
     )
 
@@ -148,7 +162,8 @@ def check_ssot(root: Path) -> list[str]:
             errors.append(
                 f"SSOT_DRIFT: {rel} V3-OD-SSOT-TABLE block is missing or out of sync with {INDEX_REL}"
             )
-        if f"{crate_count}" not in text or "FC-3" not in text:
+        c_dec_007_lines = [ln for ln in text.splitlines() if "C-DEC-007" in ln]
+        if not any(crate_count_pat.search(ln) and "FC-3" in ln for ln in c_dec_007_lines):
             errors.append(
                 f"SSOT_DRIFT: {rel} missing C-DEC-007 {crate_count}-crate / FC-3 reference"
             )
