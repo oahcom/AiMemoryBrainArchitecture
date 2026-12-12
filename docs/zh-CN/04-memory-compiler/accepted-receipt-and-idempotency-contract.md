@@ -20,7 +20,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "语言镜像，已与根目录 Canonical 规范源 Blob d720914078f5c06cc1c40d20b1dace0da8bfc4ff 同步，对齐 Normative Layer-08 §3.5 六字段 HIdempotencyIdentity（Owner 裁决 #3324）、Layer-09 GRACE 验签矩阵、HMAC-SHA256 Forget 后墓碑查找令牌与 N-01..N-09 负向向量（release/2026-12-12）。Owner 批准与运行时一致性验证仍为 NOT RUN。"
+      last_verification_note: "语言镜像，已与根目录 Canonical 规范源 Blob cec37f7a23667e9a6cbbdc67b4faa0ef9e322ef8 同步，对齐 Normative Layer-08 §3.5 六字段 HIdempotencyIdentity（Owner 裁决 #3324）、Layer-09 GRACE 验签矩阵、HMAC-SHA256 Forget 后墓碑查找令牌与 N-01..N-09 负向向量（release/2026-12-12）。Owner 批准与运行时一致性验证仍为 NOT RUN。"
     usage_status: Active
     modification_status: Pending-Reapproval
     supersession:
@@ -51,7 +51,7 @@ document_metadata:
 - 版本：1.0
 - Canonical 根规范：[Accepted Receipt, Compiler Completion and Idempotency Contract](../../../04-memory-compiler/accepted-receipt-and-idempotency-contract.md)
 历史源文件观测修订（HISTORICAL_ONLY）：`9cef7e293b90c2988ae85461ed4df040abb5b8f8`（实时 PR 基线修订由 GitHub PR #2885 在 `release/2026-12-07` 上的元数据动态解析；规范源 Blob `f6578f7fc72c32e81ef79e151bc66f2eab3edc96` 保持不变）
-- PR 目标基线源 Blob：`d720914078f5c06cc1c40d20b1dace0da8bfc4ff`
+- PR 目标基线源 Blob：`cec37f7a23667e9a6cbbdc67b4faa0ef9e322ef8`
 
 以上固定值表示当前 PR 目标基线中的 Canonical 根源版本，
 不表示该内容最初形成时的历史提交。
@@ -89,6 +89,8 @@ Transport ACK、HTTP 2xx、Queue Enqueue、AcceptedReceipt、CompilerCompletionR
 如果 Payload Storage 和 Metadata DB 分离，必须先持久化暂存不可变 Payload 并验证，再由 Metadata Transaction 引用它。崩溃可以留下孤儿暂存 Blob，但不能暴露指向缺失/可变字节的 Accepted Event。WAL 方案必须有 Durable Commit Marker，将全部接收记录绑定起来。具体 Storage 产品、Replication 和 fsync 要求仍为 OPEN。
 
 ## 3. 幂等与认证命名空间（Layer-04 规范性收敛 — Owner 裁决 #3324）
+
+> **治理与 Issue 范围对齐说明（`#3119` / Owner 裁决 `#3324` / `#2877`）：**Owner 裁决 `#3324` 取代了裁决前 `#3119` 草案中的默认假设，将 Layer-08 §3.5（`08-bmcp-protocol/h-idempotency-namespace-and-replay-boundary-contract.md`）确立为六字段 `HIdempotencyIdentity` 传输元组的唯一规范权威，而本 Layer-04 文档继续作为编译器侧 Accepted Receipt 签发、四阶段串行前置账本校验顺序、重放编排及 Layer-09/E 层保留窗口对齐的唯一规范 SSOT。本 Layer-04 文档的 EN/ZH 镜像（`docs/en/` 与 `docs/zh-CN/`）随根文档同步更新，仅用于满足仓库强制双语门禁（`Bilingual docs coverage` / `check_bilingual_docs.py`），不改动 Layer-08 文档，也不将 `#3119` 范围扩展至 `#2877` 的独立历史镜像补齐工作。
 
 `08-bmcp-protocol/h-idempotency-namespace-and-replay-boundary-contract.md`（`Normative`，Owner 裁决 `#3324`，§3.1 与 §3.5）是六字段 `HIdempotencyIdentity` 的唯一权威归属文档。Layer-04 不另起竞争元组；本节规范性嵌入 B/E/H/I 向 Layer-08 六元组的确定性单射跨层投影、`h2e-op:v2:` Event Store 投影、四阶段串行前置账本校验顺序、Layer-09 密钥生命周期消费、语义请求摘要覆盖范围、保留窗口对账与 Forget 后墓碑查找语义。配套细化契约见 `idempotency-namespace-and-receipt-verification-closure-contract.md`（`H-IDEMPOTENCY-SSOT-001`）与 `idempotency-digest-and-retention-reconciliation-contract.md`（`H-IDEMPOTENCY-DIGEST-RETENTION-001`）。
 
