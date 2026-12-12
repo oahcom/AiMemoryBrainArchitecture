@@ -12,6 +12,10 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+import io
+import urllib.error
+from email.message import Message
+
 import bind_gov_doc_001_input as binding
 from test_bind_gov_doc_001_input import FakeGitHubAPI
 
@@ -58,6 +62,74 @@ class LiveCaptureRerunRegressionTests(unittest.TestCase):
                 api.live_body = "body edited mid-run"
                 with self.assertRaises(binding.BodyChanged):
                     binding.finalize(api)
+
+
+    @staticmethod
+    def _make_http_error(status: int, body: bytes, headers: dict[str, str] | None = None) -> urllib.error.HTTPError:
+        msg = Message()
+        for k, v in (headers or {}).items():
+            msg[k] = v
+        return urllib.error.HTTPError(
+            "https://api.github.com/repos/oahcom/AiMemoryBrainArchitecture/check-runs/12345",
+            status,
+            f"HTTP {status}",
+            msg,
+            io.BytesIO(body),
+        )
+
+    def test_non_installation_429_on_check_run_discovery_fails_closed(self):
+        api = binding.GitHubAPI("token", "oahcom/AiMemoryBrainArchitecture", "https://api.github.com")
+        errors = [
+            self._make_http_error(
+                429,
+                b'{"message":"You have exceeded a secondary rate limit"}',
+                {"Retry-After": "0"},
+            )
+            for _ in range(binding.HTTP_MAX_RETRIES + 1)
+        ]
+        with patch.object(binding.urllib.request, "urlopen", side_effect=errors):
+            with patch.object(binding.time, "sleep"):
+                with self.assertRaises(binding.RateLimitExhausted):
+                    api.request(
+                        "GET",
+                        "/repos/oahcom/AiMemoryBrainArchitecture/check-runs/12345",
+                    )
+
+    def test_unknown_429_without_installation_message_does_not_downgrade(self):
+        api = binding.GitHubAPI("token", "oahcom/AiMemoryBrainArchitecture", "https://api.github.com")
+        errors = [
+            self._make_http_error(
+                429,
+                b'{"message":"Too Many Requests"}',
+                {"Retry-After": "0"},
+            )
+            for _ in range(binding.HTTP_MAX_RETRIES + 1)
+        ]
+        with patch.object(binding.urllib.request, "urlopen", side_effect=errors):
+            with patch.object(binding.time, "sleep"):
+                with self.assertRaises(binding.RateLimitExhausted):
+                    api.request(
+                        "GET",
+                        "/repos/oahcom/AiMemoryBrainArchitecture/check-runs/12345",
+                    )
+
+    def test_installation_429_on_check_run_discovery_is_environment_unavailable(self):
+        api = binding.GitHubAPI("token", "oahcom/AiMemoryBrainArchitecture", "https://api.github.com")
+        errors = [
+            self._make_http_error(
+                429,
+                b'{"message":"API rate limit exceeded for installation ID 42"}',
+                {"Retry-After": "0"},
+            )
+            for _ in range(binding.HTTP_MAX_RETRIES + 1)
+        ]
+        with patch.object(binding.urllib.request, "urlopen", side_effect=errors):
+            with patch.object(binding.time, "sleep"):
+                with self.assertRaises(binding.BindingEnvironmentUnavailable):
+                    api.request(
+                        "GET",
+                        "/repos/oahcom/AiMemoryBrainArchitecture/check-runs/12345",
+                    )
 
 
 if __name__ == "__main__":

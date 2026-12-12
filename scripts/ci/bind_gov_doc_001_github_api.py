@@ -246,9 +246,10 @@ class GitHubAPI:
         # An exhausted installation throttle on Check Run discovery is an
         # environment fault, not a gate verdict. Every other quota failure,
         # including a permission 403, stays fatal.
-        if is_check_runs_discovery_request(self.repository, method, path) and (
-            status == 429
-            or (status == 403 and INSTALLATION_RATE_LIMIT_MESSAGE in detail)
+        if (
+            is_check_runs_discovery_request(self.repository, method, path)
+            and status in (403, 429)
+            and INSTALLATION_RATE_LIMIT_MESSAGE in detail
         ):
             return BindingEnvironmentUnavailable(
                 f"Check Runs discovery unavailable after HTTP {status} "

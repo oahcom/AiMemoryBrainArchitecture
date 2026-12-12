@@ -51,5 +51,20 @@ class NormalizedIssueRefsDedupeTests(unittest.TestCase):
             )
 
 
+    def test_manifest_normalized_duplicate_issue_refs_case_insensitive_repo_url_is_rejected(self):
+        entry = support.make_entry(264)
+        entry["issue_refs"] = [
+            "#264",
+            f"https://github.com/{REPOSITORY.upper()}/issues/0264/",
+        ]
+        manifest = support.make_manifest([entry])
+        with self.assertRaisesRegex(validate.ValidationError, "duplicate issue_refs"):
+            validate.parse_manifest_session_entries(
+                manifest,
+                "manifest.yaml",
+                repo=REPOSITORY,
+            )
+
+
 if __name__ == "__main__":
     unittest.main()
