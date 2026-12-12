@@ -61,7 +61,7 @@ Captured verbatim in `14-ai-development/work-items/AID-2027-1068/prompt-v1.md` (
 Scope expansion for the 3 `telemetry-model.md` cross-link mirror updates captured verbatim in `14-ai-development/work-items/AID-2027-1068/prompt-v2.md` (SHA-256 `adb78b562f44a19c304c0485917ff3955c25c153469a21e001177e853fc17507`, 696 bytes, blob `7bb8b16c34da5a05a0703f4bbc57613f9ee1ff52`).
 
 ## AI-visible output
-- Created 3 bilingual contract files (`07-agent-integration/telemetry-to-event-compilation-mapping-contract.md`, `docs/en/07-agent-integration/telemetry-to-event-compilation-mapping-contract.md`, `docs/zh-CN/07-agent-integration/telemetry-to-event-compilation-mapping-contract.md`) pinned to root blob `1a60df28afc96c6c92d34aa0b4aa17b54afa37ee` with 1:1:1 RFC 2119 verb parity.
+- Created 3 bilingual contract files (`07-agent-integration/telemetry-to-event-compilation-mapping-contract.md`, `docs/en/07-agent-integration/telemetry-to-event-compilation-mapping-contract.md`, `docs/zh-CN/07-agent-integration/telemetry-to-event-compilation-mapping-contract.md`) pinned to root blob `60467cd1b8e824ae7370b180c4994ea71b07ce2f` with 1:1:1 RFC 2119 verb parity.
 - Updated Stage-2 back-links in the 3 `telemetry-model.md` mirrors (`07-agent-integration/telemetry-model.md`, `docs/en/07-agent-integration/telemetry-model.md`, `docs/zh-CN/07-agent-integration/telemetry-model.md`).
 - Claimed `AID-2027-1068` atomically and created `manifest.yaml`, `prompt-v1.md`, `prompt-v2.md`, and `session-evidence.md`.
 
