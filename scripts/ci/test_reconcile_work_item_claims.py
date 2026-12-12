@@ -895,5 +895,84 @@ class TestReconcileWorkItemClaims(unittest.TestCase):
             rc = rec.main(["--repo-root", str(repo), "--policy", str(policy_path)])
             self.assertEqual(rc, 2)
 
+    def test_lifecycle_events_sort_by_parsed_utc_datetime_not_raw_string(self) -> None:
+        """P1: Mixed fractional (.500Z) and whole-second (Z) timestamps MUST sort chronologically."""
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            repo = _init_fixture_repo(root)
+            _commit_files(repo, {"scripts/ci/baselines/aid-claim-orphan-refs.txt": ""}, "init")
+            _create_orphan_ref(repo, "refs/remotes/origin/work-item-claims", {"14-ai-development/work-items/registry/work-item-claims.yaml": "claims: []\n"}, "empty B")
+            claim_sha = _create_orphan_ref(
+                repo,
+                "refs/remotes/origin/aid-claims/AID-2026-962",
+                {
+                    "scripts/ci/aid-claims/records/AID-2026-962.yaml": yaml.safe_dump(
+                        {
+                            "schema_version": 1,
+                            "work_item_id": "AID-2026-962",
+                            "claim": {
+                                "issue_number": 1759,
+                                "pull_request_number": 7779,
+                                "source_branch": "feat/issue-1759",
+                            },
+                        },
+                        sort_keys=False,
+                    )
+                },
+                "claim A",
+            )
+            # Chronologically: 01:00:00Z (CLAIM_RELEASED 7779) precedes 01:00:00.500Z (PR_BOUND 7780).
+            # Raw ASCII string sort would put ".500Z" before "Z" and fail with A_EVENT_CONFLICT.
+            _create_orphan_ref(
+                repo,
+                "refs/remotes/origin/aid-claim-events/AID-2026-962/20261212T010000Z-a-release",
+                {
+                    "scripts/ci/aid-claims/events/AID-2026-962/20261212T010000Z-a-release.yaml": yaml.safe_dump(
+                        {
+                            "schema_version": 1,
+                            "event_id": "20261212T010000Z-a-release",
+                            "work_item_id": "AID-2026-962",
+                            "event_type": "CLAIM_RELEASED",
+                            "actor": "tester",
+                            "created_at": "2026-12-12T01:00:00Z",
+                            "reason": "release old pr",
+                            "related_pr": 7779,
+                            "claim_ref_sha": claim_sha,
+                        },
+                        sort_keys=False,
+                    )
+                },
+                "release at whole second",
+            )
+            _create_orphan_ref(
+                repo,
+                "refs/remotes/origin/aid-claim-events/AID-2026-962/20261212T010000Z-b-bind",
+                {
+                    "scripts/ci/aid-claims/events/AID-2026-962/20261212T010000Z-b-bind.yaml": yaml.safe_dump(
+                        {
+                            "schema_version": 2,
+                            "event_id": "20261212T010000Z-b-bind",
+                            "work_item_id": "AID-2026-962",
+                            "event_type": "PR_BOUND",
+                            "actor": "tester",
+                            "created_at": "2026-12-12T01:00:00.500Z",
+                            "reason": "rebind new pr",
+                            "related_pr": 7780,
+                            "claim_ref_sha": claim_sha,
+                            "issue_number": 1759,
+                            "source_branch": "feat/issue-1759",
+                        },
+                        sort_keys=False,
+                    )
+                },
+                "rebind at fractional second",
+            )
+            policy_path = root / "policy.json"
+            policy_path.write_text(json.dumps(_base_policy()), encoding="utf-8")
+            rc = rec.main(["--repo-root", str(repo), "--policy", str(policy_path)])
+            self.assertEqual(rc, 0)
+            a_records, _ = rec.read_authority_a(repo)
+            self.assertEqual(a_records["AID-2026-962"]["effective_pull_request_number"], 7780)
+
 if __name__ == "__main__":
     unittest.main()

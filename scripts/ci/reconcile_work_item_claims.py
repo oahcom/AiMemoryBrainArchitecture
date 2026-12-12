@@ -21,7 +21,7 @@ import re
 import subprocess
 import sys
 from collections import defaultdict
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -244,6 +244,13 @@ def read_authority_a_events(
     return dict(events_by_aid), fingerprint_lines
 
 
+def _parse_utc_timestamp(ts: str) -> datetime:
+    dt = datetime.fromisoformat(ts.replace("Z", "+00:00"))
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    return dt
+
+
 def _resolve_effective_a_pr(aid: str, rec: dict[str, Any], events: list[dict[str, Any]]) -> int | None:
     """Resolve effective PR binding for an A record from its claim events (Fail-Closed on conflicts)."""
     recorded = rec.get("pull_request_number")
@@ -259,7 +266,12 @@ def _resolve_effective_a_pr(aid: str, rec: dict[str, Any], events: list[dict[str
         )
 
     lifecycle = [e for e in matching if e.get("event_type") in ("PR_BOUND", "CLAIM_RELEASED")]
-    lifecycle.sort(key=lambda e: (str(e["created_at"]), str(e.get("_event_id", ""))))
+    lifecycle.sort(
+        key=lambda e: (
+            _parse_utc_timestamp(str(e["created_at"])),
+            str(e.get("_event_id", "")),
+        )
+    )
     active_pr: int | None = recorded
     for event in lifecycle:
         ev_type = event["event_type"]
