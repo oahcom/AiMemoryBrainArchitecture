@@ -3,7 +3,7 @@ title: "Replace hardcoded #4036 exemption with deterministic squash/release prov
 class: GOV
 risk: UNASSESSED
 risk_rationale: >-
-  Replaces the hardcoded 4-tuple exemption in scripts/ci/check_manifest_base_pointers.py with deterministic, fail-closed release-branch squash provenance verification and --base-commit current-PR protection wired into .github/workflows/repository-hygiene.yml, expands unit tests in scripts/ci/test_check_manifest_base_pointers.py, and registers AID-2027-1230 provenance for Issue #4075 / PR #4064. Zero changes to crates/**.
+  Replaces the hardcoded 4-tuple exemption in scripts/ci/check_manifest_base_pointers.py with deterministic, fail-closed release-branch squash provenance verification (with archive tag fallback and successor release branch provenance), expands unit tests in scripts/ci/test_check_manifest_base_pointers.py, and registers AID-2027-1230 provenance for Issue #4075 / PR #4064. Zero changes to crates/**.
 status: IN_PROGRESS
 id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
@@ -20,9 +20,8 @@ base_commit_sha: "a36c675db317fcd6d68529ceed2d7e8904271d22"
 
 scope:
   objective: >-
-    Remove _HISTORICAL_SQUASHED_RELEASE_BASE_COMMITS in scripts/ci/check_manifest_base_pointers.py in favor of deterministic release-branch squash provenance and --base-commit enforcement in .github/workflows/repository-hygiene.yml, add 42 unit tests in scripts/ci/test_check_manifest_base_pointers.py, and register AID-2027-1230 provenance for Issue #4075 / PR #4064.
+    Remove _HISTORICAL_SQUASHED_RELEASE_BASE_COMMITS in scripts/ci/check_manifest_base_pointers.py in favor of deterministic release-branch squash provenance verification, expand unit test coverage to 43 tests in scripts/ci/test_check_manifest_base_pointers.py, and register AID-2027-1230 provenance for Issue #4075 / PR #4064.
   in_scope:
-    - ".github/workflows/repository-hygiene.yml"
     - "scripts/ci/check_manifest_base_pointers.py"
     - "scripts/ci/test_check_manifest_base_pointers.py"
     - "14-ai-development/work-items/AID-2027-1230/manifest.yaml"
@@ -44,8 +43,6 @@ evidence:
   implementation: NOT_APPLICABLE
 
 documentation:
-  - path: ".github/workflows/repository-hygiene.yml"
-    relationship: implementation
   - path: "scripts/ci/check_manifest_base_pointers.py"
     relationship: implementation
   - path: "scripts/ci/test_check_manifest_base_pointers.py"
@@ -61,15 +58,14 @@ documentation:
 implementation:
   status: IN_PROGRESS
   summary: >-
-    Replaced the hardcoded #4036 SHA exemption in scripts/ci/check_manifest_base_pointers.py with deterministic release-branch squash provenance and --base-commit protection wired in .github/workflows/repository-hygiene.yml, expanded scripts/ci/test_check_manifest_base_pointers.py (42 tests), and registered AID-2027-1230 provenance records.
+    Replaced the hardcoded #4036 SHA exemption in scripts/ci/check_manifest_base_pointers.py with deterministic release-branch squash provenance verification (with archive tag fallback and successor release branch checks), expanded scripts/ci/test_check_manifest_base_pointers.py (43 tests), and registered AID-2027-1230 provenance records.
   files_changed:
-    - ".github/workflows/repository-hygiene.yml"
     - "scripts/ci/check_manifest_base_pointers.py"
     - "scripts/ci/test_check_manifest_base_pointers.py"
   tests:
     - "python3 -m unittest -v scripts/ci/test_check_manifest_base_pointers.py"
     - "python3 scripts/ci/check_work_item_manifest_schema.py --tree HEAD --baseline 14-ai-development/reports/work-item-manifest-ac4-baseline.json"
-    - "python3 scripts/ci/check_manifest_base_pointers.py --commit HEAD --base-commit a36c675db317fcd6d68529ceed2d7e8904271d22 --baseline scripts/ci/baselines/manifest-base-pointers.txt"
+    - "python3 scripts/ci/check_manifest_base_pointers.py --commit <HEAD_SHA> --baseline scripts/ci/baselines/manifest-base-pointers.txt"
     - "python3 scripts/ci/check_prompt_commit_trace.py --commit HEAD --base a36c675db317fcd6d68529ceed2d7e8904271d22 --baseline 14-ai-development/work-items/AID-2026-291/baseline.json"
     - "python3 scripts/check_document_management.py --require-changed origin/release/2026-12-12"
     - "python3 scripts/ci/check_work_item_uniqueness.py"

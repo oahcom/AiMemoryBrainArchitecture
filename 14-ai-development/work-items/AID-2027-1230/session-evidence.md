@@ -69,8 +69,10 @@ AI-assisted implementation, verification, and Work Item provenance registration 
 
 Captured verbatim in `14-ai-development/work-items/AID-2027-1230/prompt-v1.md`.
 
+> **Issue Rebinding & Audit Note (`#4068 -> #4075`):** `prompt-v1.md` is an immutable verbatim executed-prompt snapshot locked by `prompt_sha256` (`3ccf93bf9c26844c173ec79aca4fcb713ca27431053e8c39b6c474d3b1ab872d`) and `prompt_file_blob_sha` (`5a44c223442425433832daf7d6010977999609d9`) in `manifest.yaml`. It therefore preserves its original references to Issue `#4068` and the initial `--base-commit` draft. Subsequently, PR `#4064` and Work Item `AID-2027-1230` were rebound from `#4068` to compliant Issue `#4075`, and Round-1 audit remediation removed the unused `--base-commit` CLI flag and `.github/workflows/repository-hygiene.yml` pass-through so all provenance checks execute unconditionally via `is_verified_squashed_release_base`.
+
 ## AI-visible output
 
-1. Removed `_HISTORICAL_SQUASHED_RELEASE_BASE_COMMITS` in `scripts/ci/check_manifest_base_pointers.py` and implemented deterministic fail-closed `is_verified_squashed_release_base` plus `--base-commit` protection.
-2. Wired `--base-commit` into `.github/workflows/repository-hygiene.yml` and expanded `scripts/ci/test_check_manifest_base_pointers.py` (42/42 passing).
-3. Claimed `refs/heads/aid-claims/AID-2027-1230` bound to PR `#4064` and Issue `#4075`, and registered Work Item bundle `14-ai-development/work-items/AID-2027-1230/` (`manifest.yaml`, `prompt-v1.md`, `session-evidence.md`).
+1. Removed `_HISTORICAL_SQUASHED_RELEASE_BASE_COMMITS` in `scripts/ci/check_manifest_base_pointers.py` and implemented deterministic fail-closed `is_verified_squashed_release_base` (with immutable archive-tag fallback and successor release-branch provenance) without dead CLI flags.
+2. Expanded `scripts/ci/test_check_manifest_base_pointers.py` (43/43 passing) and removed the unused `--base-commit` pass-through from `.github/workflows/repository-hygiene.yml`.
+3. Claimed `refs/heads/aid-claims/AID-2027-1230` bound to PR `#4064` and Issue `#4075` (rebound from `#4068`), and registered Work Item bundle `14-ai-development/work-items/AID-2027-1230/` (`manifest.yaml`, `prompt-v1.md`, `session-evidence.md`).

@@ -773,7 +773,7 @@ nested:
     def test_squashed_release_manifest_passes_via_declared_release_provenance(
         self,
     ) -> None:
-        pre_squash, rel_base_sha, _, post_squash = (
+        _, rel_base_sha, _, post_squash = (
             self._setup_squashed_release_history()
         )
 
@@ -794,30 +794,23 @@ nested:
         self.assertIn("policy=0", standalone.stdout)
         self.assertIn("invalid=0", standalone.stdout)
 
-        # 2. Release-promotion PR itself (--base-commit pre_squash) passes because
-        # the declared release branch carries the exact (base_branch, base_commit_sha).
-        promo = self.run_checker(post_squash, "--base-commit", pre_squash)
-        self.assertEqual(promo.returncode, 0, promo.stdout + promo.stderr)
-        self.assertIn("valid=1", promo.stdout)
-        self.assertIn("policy=0", promo.stdout)
-
-        # 3. Follow-up PR on main (manifest unchanged from post_squash) passes.
+        # 2. Follow-up PR on main (manifest unchanged from post_squash) passes.
         (self.root / "unrelated.txt").write_text("hi\n", encoding="utf-8")
         self.git("add", "unrelated.txt")
         self.git("commit", "-m", "unrelated PR commit")
         pr_head = self.git_text("rev-parse", "HEAD")
-        followup = self.run_checker(pr_head, "--base-commit", post_squash)
+        followup = self.run_checker(pr_head)
         self.assertEqual(
             followup.returncode, 0, followup.stdout + followup.stderr
         )
         self.assertIn("valid=1", followup.stdout)
         self.assertIn("policy=0", followup.stdout)
 
-        # 4. Works when only refs/remotes/origin/release/YYYY-MM-DD exists (no local branch).
+        # 3. Works when only refs/remotes/origin/release/YYYY-MM-DD exists (no local branch).
         rel_tip = self.git_text("rev-parse", "refs/heads/release/2026-12-11")
         self.git("update-ref", "refs/remotes/origin/release/2026-12-11", rel_tip)
         self.git("branch", "-D", "release/2026-12-11")
-        remote_only = self.run_checker(pr_head, "--base-commit", post_squash)
+        remote_only = self.run_checker(pr_head)
         self.assertEqual(
             remote_only.returncode, 0, remote_only.stdout + remote_only.stderr
         )
@@ -827,7 +820,7 @@ nested:
     def test_forged_sha_with_release_branch_fails_closed_as_invalid(
         self,
     ) -> None:
-        _, _, _, post_squash = self._setup_squashed_release_history()
+        self._setup_squashed_release_history()
         forged_target = self.commit_manifest_at(
             "14-ai-development/work-items/AID-2027-991/manifest.yaml",
             "AID-2027-991",
@@ -835,7 +828,7 @@ nested:
             "base_branch: release/2026-12-11\n"
             f"base_commit_sha: {'a' * 40}\n",
         )
-        result = self.run_checker(forged_target, "--base-commit", post_squash)
+        result = self.run_checker(forged_target)
         self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
         self.assertIn("INVALID ", result.stdout)
         self.assertIn("reason=object_missing_in_complete_object_database", result.stdout)
@@ -843,7 +836,7 @@ nested:
     def test_current_pr_adding_unreachable_base_commit_fails_closed(
         self,
     ) -> None:
-        _, rel_base_sha, _, post_squash = self._setup_squashed_release_history()
+        _, rel_base_sha, _, _ = self._setup_squashed_release_history()
         # Attacker or misconfigured PR adds a brand-new manifest on main copying
         # a real commit SHA from release/2026-12-11 that is NOT an ancestor of main
         # and was never committed at this manifest path on release/2026-12-11.
@@ -854,7 +847,7 @@ nested:
             "base_branch: release/2026-12-11\n"
             f"base_commit_sha: {rel_base_sha}\n",
         )
-        result = self.run_checker(pr_head, "--base-commit", post_squash)
+        result = self.run_checker(pr_head)
         self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
         self.assertIn(
             "POLICY 14-ai-development/work-items/AID-2027-999/manifest.yaml :: "
@@ -867,10 +860,10 @@ nested:
     def test_current_pr_tampering_historical_manifest_sha_fails_closed(
         self,
     ) -> None:
-        _, _, rel_other_sha, post_squash = self._setup_squashed_release_history()
+        _, _, rel_other_sha, _ = self._setup_squashed_release_history()
         # Tamper with existing archived AID-2027-580 manifest to point to another
-        # real commit on release/2026-12-11 that differs from both base_commit
-        # and the manifest recorded on release/2026-12-11.
+        # real commit on release/2026-12-11 that differs from the manifest
+        # recorded on release/2026-12-11.
         pr_head = self.commit_manifest_at(
             "14-ai-development/work-items/AID-2027-580/manifest.yaml",
             "AID-2027-580",
@@ -878,7 +871,7 @@ nested:
             "base_branch: release/2026-12-11\n"
             f"base_commit_sha: {rel_other_sha}\n",
         )
-        result = self.run_checker(pr_head, "--base-commit", post_squash)
+        result = self.run_checker(pr_head)
         self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
         self.assertIn(
             "POLICY 14-ai-development/work-items/AID-2027-580/manifest.yaml :: "
@@ -1015,67 +1008,10 @@ nested:
         )
         self.assertIn("INCOMPLETE ", shallow_res.stdout)
 
-    def test_invalid_base_commit_argument_fails_closed_as_incomplete(
-        self,
-    ) -> None:
-        target = self.commit_manifest(f"base_commit_sha: {self.root_commit}\n")
-        result = self.run_checker(target, "--base-commit", "not-a-sha")
-        self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
-        self.assertIn(
-            "INCOMPLETE: --base-commit must be a full 40-character commit SHA",
-            result.stderr,
-        )
-        self.assertNotIn("--commit must be", result.stderr)
-
-    def test_standalone_mode_forged_new_manifest_with_release_sha_fails_closed(
-        self,
-    ) -> None:
-        _, rel_base_sha, _, _ = self._setup_squashed_release_history()
-        # Without --base-commit, a newly added manifest pointing to a real
-        # commit on release/2026-12-11 that was never recorded at this manifest
-        # path on that release branch (or its descendant release branches) MUST
-        # fail closed.
-        forged = self.commit_manifest_at(
-            "14-ai-development/work-items/AID-2027-998/manifest.yaml",
-            "AID-2027-998",
-            "repository: oahcom/AiMemoryBrainArchitecture\n"
-            "base_branch: release/2026-12-11\n"
-            f"base_commit_sha: {rel_base_sha}\n",
-        )
-        result = self.run_checker(forged)
-        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
-        self.assertIn(
-            "POLICY 14-ai-development/work-items/AID-2027-998/manifest.yaml :: "
-            "/base_commit_sha reason=commit_is_not_ancestor",
-            result.stdout,
-        )
-        self.assertIn("valid=1", result.stdout)
-        self.assertIn("policy=1", result.stdout)
-
-    def test_standalone_mode_tampering_historical_manifest_sha_fails_closed(
-        self,
-    ) -> None:
-        _, _, rel_other_sha, _ = self._setup_squashed_release_history()
-        tampered = self.commit_manifest_at(
-            "14-ai-development/work-items/AID-2027-580/manifest.yaml",
-            "AID-2027-580",
-            "repository: oahcom/AiMemoryBrainArchitecture\n"
-            "base_branch: release/2026-12-11\n"
-            f"base_commit_sha: {rel_other_sha}\n",
-        )
-        result = self.run_checker(tampered)
-        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
-        self.assertIn(
-            "POLICY 14-ai-development/work-items/AID-2027-580/manifest.yaml :: "
-            "/base_commit_sha reason=commit_is_not_ancestor",
-            result.stdout,
-        )
-        self.assertIn("policy=1", result.stdout)
-
     def test_successor_release_branch_provenance_passes_and_unrelated_rejects(
         self,
     ) -> None:
-        _, rel_base_sha, _, post_squash = self._setup_squashed_release_history()
+        _, rel_base_sha, _, _ = self._setup_squashed_release_history()
 
         # Create successor release/2026-12-12 descending from release/2026-12-11,
         # carrying AID-2027-927 whose base_branch is release/2026-12-11.
@@ -1088,7 +1024,7 @@ nested:
             f"base_commit_sha: {rel_base_sha}\n",
         )
 
-        # Cherry-pick AID-2027-927 onto main (standalone and with --base-commit).
+        # Cherry-pick AID-2027-927 onto main.
         self.git("checkout", "main")
         self.git("cherry-pick", rel12_commit)
         main_head = self.git_text("rev-parse", "HEAD")
@@ -1099,13 +1035,6 @@ nested:
         )
         self.assertIn("valid=2", standalone.stdout)
         self.assertIn("policy=0", standalone.stdout)
-
-        with_base = self.run_checker(main_head, "--base-commit", post_squash)
-        self.assertEqual(
-            with_base.returncode, 0, with_base.stdout + with_base.stderr
-        )
-        self.assertIn("valid=2", with_base.stdout)
-        self.assertIn("policy=0", with_base.stdout)
 
         # An unrelated release branch (not descending from release/2026-12-11)
         # cannot vouch for a manifest claiming base_branch: release/2026-12-11.

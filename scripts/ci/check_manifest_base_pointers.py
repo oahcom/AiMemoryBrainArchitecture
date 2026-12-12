@@ -404,7 +404,6 @@ def is_verified_squashed_release_base(
     base_branch: str | None,
     sha: str,
     target: str,
-    base_commit: str | None = None,
 ) -> bool:
     """Verify a non-ancestor /base_commit_sha via release/* squash provenance.
 
@@ -415,10 +414,9 @@ def is_verified_squashed_release_base(
        immutable archive tag) resolves to a real commit sharing history with
        `target`.
     4. `sha` is a verified commit ancestor of that declared release branch ref.
-    5. Regardless of whether `base_commit` is provided, the declared release
-       ref (or a strict descendant `release/YYYY-MM-DD` ref carrying
-       `release_tip` as an ancestor) must itself record that exact
-       `(base_branch, sha)` at `manifest`; newly invented or tampered
+    5. The declared release ref (or a strict descendant `release/YYYY-MM-DD`
+       ref carrying `release_tip` as an ancestor) must itself record that
+       exact `(base_branch, sha)` at `manifest`; newly invented or tampered
        unreachable pointers fail closed.
     """
     if pointer != "/base_commit_sha" or field != "base_commit_sha":
@@ -600,7 +598,6 @@ def inspect_pointer(
     shallow_or_partial: bool,
     repository: str = SELF_REPOSITORY,
     base_branch: str | None = None,
-    base_commit: str | None = None,
 ) -> None:
     if is_explanatory_field(field):
         scan.excluded += 1
@@ -789,7 +786,6 @@ def inspect_pointer(
             base_branch,
             sha,
             target,
-            base_commit=base_commit,
         ):
             scan.valid += 1
             return
@@ -818,16 +814,9 @@ def inspect_pointer(
         )
 
 
-def scan_commit(
-    root: Path, commit: str, base_commit: str | None = None
-) -> tuple[Scan, str]:
+def scan_commit(root: Path, commit: str) -> tuple[Scan, str]:
     git = Git(root)
     target = git.resolve_target(commit, flag="--commit")
-    resolved_base = (
-        git.resolve_target(base_commit, flag="--base-commit")
-        if base_commit is not None
-        else None
-    )
     shallow_or_partial = git.is_shallow_or_partial()
     manifests = git.list_manifests(target)
 
@@ -885,7 +874,6 @@ def scan_commit(
                 shallow_or_partial,
                 repository,
                 base_branch=base_branch,
-                base_commit=resolved_base,
             )
 
     scan.findings.sort(key=lambda finding: finding.line)
@@ -930,16 +918,6 @@ def main(argv: list[str] | None = None) -> int:
         help="full 40-character candidate commit SHA",
     )
     parser.add_argument(
-        "--base-commit",
-        default=None,
-        help=(
-            "optional full 40-character base commit SHA (e.g. PR base); "
-            "added or modified /base_commit_sha pointers require direct "
-            "ancestry or exact manifest provenance on the declared "
-            "release/YYYY-MM-DD branch"
-        ),
-    )
-    parser.add_argument(
         "--root",
         type=Path,
         default=DEFAULT_ROOT,
@@ -958,7 +936,7 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     try:
-        scan, target = scan_commit(root, args.commit, base_commit=args.base_commit)
+        scan, target = scan_commit(root, args.commit)
         print_scan(scan, target)
 
         if scan.fatal:
