@@ -77,15 +77,15 @@ AiMemoryBrainArchitecture 规范领域模型中的每一个版本化领域对象
 1. **稳定逻辑标识（`<Object>Ref`）**：在整个生命周期中永久且不可变地标识同一个逻辑对象。
 2. **不可变修订记录（`<Object>Revision`）**：一次写入的不可变快照，记录对象在血缘中某一特定时刻的语义状态。
 3. **不可变修订引用（`<Object>RevisionRef`）**：唯一指向某个精确 `<Object>Revision` 的版本引用。
-4. **显式父指针（`parent_revision_ref`）**：每一个版本化对象修订都必须声明 `parent_revision_ref` 字段（仅初始修订 `revision = 1` 时为 `null`/空，后续每个修订必须指向其紧邻前驱的 `<Object>RevisionRef`）。
+4. **显式父指针（`parent_revision_ref`，或 `MemoryVersion` 上既有规范别名 `parent_version_id`）**：每一个版本化对象修订都必须声明显式可空父修订指针（仅初始修订 `revision = 1` 时为 `null`/空，后续每个修订必须指向其紧邻前驱的 `<Object>RevisionRef`）。新增与对齐的修订契约（含 `RelationRevision`）必须命名为 `parent_revision_ref`；`02-domain-model/core-entities.md` §4 中既有的 `MemoryVersion` 通过其已确立的 `parent_version_id` 字段满足同一不变量，不得静默改名。
 
-规范领域模型中严禁声明任何缺少 `parent_revision_ref` 字段的版本化对象类型。
+规范领域模型中严禁声明任何缺少显式父修订指针（`parent_revision_ref`，或既有 `MemoryVersion` 上的 `parent_version_id`）的版本化对象类型。
 
 ## 3. 关系标识与不可变修订状态切分
 
 `Relation` 必须严格区分稳定标识与不可变修订状态：
 
-- **`RelationRef`（稳定标识）**：永久标识同一逻辑关系。对单一逻辑关系的任何语义变更都必须在同一 `RelationRef` 下创建新的 `RelationRevision`；严禁采用“每次语义变更生成新 `RelationRef` 标识”的设计方案。唯一允许生成新 `RelationRef` 标识的受控边界是原子端点生命周期拓扑转换（具体为依据 `02-domain-model/relationships-and-provenance.md` §3 的 Entity 端点 `split` 或多边替代场景）：此时受影响的活跃 `Relation` 仍在其自身线性修订链上追加终态 `superseded` `RelationRevision`，并显式链接至各独立后继 `RelationRef`。
+- **`RelationRef`（稳定标识）**：永久标识同一逻辑关系。对单一逻辑关系的任何语义变更都必须在同一 `RelationRef` 下创建新的 `RelationRevision`；严禁采用“每次语义变更生成新 `RelationRef` 标识”的设计方案。唯一允许生成新 `RelationRef` 标识的受控边界是原子端点生命周期拓扑转换（依据 `02-domain-model/relationships-and-provenance.md` §3 的 Entity 端点 `split`、多边替代，或产生新合并后继边的 Entity 端点 `merge` 场景）：此时每条受影响的活跃 `Relation` 仍在其自身线性修订链上追加终态 `superseded` `RelationRevision`，并显式链接至其后继 `RelationRef`。
 - **`RelationRevision` 与 `RelationRevisionRef`（不可变修订）**：同一 `RelationRef` 上的每次语义或生命周期变更都产出一个新的不可变 `RelationRevision`，由唯一的 `RelationRevisionRef` 寻址。
 
 ### 3.1 字段分区矩阵
@@ -113,7 +113,7 @@ AiMemoryBrainArchitecture 规范领域模型中的每一个版本化领域对象
 ### 4.3 纠错、取代、撤回与恢复
 
 - **纠错（Correction）**：修正任何语义属性（端点、限定符、有效时间、认识论状态或证据引用）必须追加新的 `RelationRevision`，并将其 `parent_revision_ref` 指向先前头修订。
-- **取代（Supersession，含与 `02-domain-model/relationships-and-provenance.md` §3 端点合并/拆分语义对齐）**：取代关系状态必须在既有 `RelationRef` 上通过 `parent_revision_ref` 追加新的 `RelationRevision`（`lifecycle_state = superseded`），不得覆盖或就地修改先前快照。当 Entity 端点 `merge` 或 `split` 影响活跃 `Relation` 时，该 `Relation` 须在同一原子事务中追加 `superseded` `RelationRevision`，记录显式后继引用及无歧义的端点到后继端点映射；若端点 `split` 产生多条替代关系（1 对 N 拓扑），每条替代边作为独立 `RelationRef` 创建（初始 `revision = 1`、`parent_revision_ref = null`），并携带指向被取代 `RelationRevisionRef` 的显式前驱血缘。
+- **取代（Supersession，含与 `02-domain-model/relationships-and-provenance.md` §3 端点合并/拆分语义对齐）**：取代关系状态必须在既有 `RelationRef` 上通过 `parent_revision_ref` 追加新的 `RelationRevision`（`lifecycle_state = superseded`），不得覆盖或就地修改先前快照。当 Entity 端点 `merge` 或 `split` 影响活跃 `Relation` 时，该 `Relation` 须在同一原子事务中追加 `superseded` `RelationRevision`，记录显式后继引用及无歧义的端点到后继端点映射；若端点 `split` 产生多条替代关系（1 对 N 拓扑），每条替代边作为独立 `RelationRef` 创建（初始 `revision = 1`、`parent_revision_ref = null`），并携带指向被取代 `RelationRevisionRef` 的显式前驱血缘；若端点 `merge` 合并或替代活跃 `Relation`（N 对 1 或 1 对 1 拓扑），每条被取代的 `Relation` 在自身链上追加终态 `superseded` `RelationRevision`，显式指向既有存续 `RelationRef`（该 `RelationRef` 追加新 `RelationRevision` 记录合并后端点与前驱血缘）或新创建的后继 `RelationRef`（`revision = 1`、`parent_revision_ref = null`，携带指向全部被取代 `RelationRevisionRef` 的显式前驱血缘）。
 - **撤回（Retraction）**：撤回关系必须记录为新的生命周期 `RelationRevision`（如 `retracted`）并链接到先前头修订，以便历史审计能够同时重建撤回前与撤回后的状态。
 - **禁止就地恢复（No In-Place Reinstatement）**：严禁就地修改以清除撤回标记或覆写早期修订。任何策略允许的恢复都必须表示为链接到当前头修订的新父指针 `RelationRevision`，在血缘历史中完整保留撤回区间。
 
@@ -131,18 +131,18 @@ AiMemoryBrainArchitecture 规范领域模型中的每一个版本化领域对象
 
 ## 6. 规范版本化对象清单对齐
 
-为消除领域文档体系中的版本化模型割裂（与 `02-domain-model/relationships-and-provenance.md` 及 `02-domain-model/domain-extension-boundary.md` 互补），规范版本化对象清单统一对齐如下，使全部八类核心版本化对象共享完全一致的 `Ref + Revision + RevisionRef + parent_revision_ref` 契约：
+为消除领域文档体系中的版本化模型割裂（与 `02-domain-model/relationships-and-provenance.md` 及 `02-domain-model/domain-extension-boundary.md` 互补），下表记录全部八类版本化领域对象的规范修订形态对齐：`Relation` 由本契约（`D-1`）完整规范定义；`02-domain-model/core-entities.md` 中的既有字段名（如 `MemoryVersion.parent_version_id`）予以保留而不静默改名；其余完整修订 Schema 位于其他 Owner B 规格中的对等对象（`Entity`、`Provenance`、`ConflictSet`、`Context`）继续受各自规范定义约束，同时遵循统一的 `<Object>Ref + <Object>Revision + <Object>RevisionRef + 显式父指针` 不变量：
 
 | 规范对象 | 稳定标识 | 不可变修订 | 修订引用 | 父指针 | `D-1` 对齐状态 |
 | --- | --- | --- | --- | --- | --- |
-| `Memory` | `MemoryRef` | `MemoryVersion` | `MemoryVersionRef` | `parent_revision_ref` | 已对齐（既有） |
-| `Context` | `ContextRef` | `ContextRevision` | `ContextRevisionRef` | `parent_revision_ref` | 已对齐（既有） |
+| `Memory` | `MemoryRef`（`memory_id`） | `MemoryVersion` | `MemoryVersionRef`（`memory_version_id`） | `parent_version_id`（父指针语义已对齐） | 既有（`core-entities.md` §4） |
+| `Context` | `ContextRef` | `ContextRevision` | `ContextRevisionRef` | `parent_revision_ref`（目标对齐） | 既有（`06-memory-context`） |
 | `Claim` | `ClaimRef` | `ClaimRevision` | `ClaimRevisionRef` | `parent_revision_ref` | 已对齐（既有） |
 | `Fact` | `FactRef` | `FactRevision` | `FactRevisionRef` | `parent_revision_ref` | 已对齐（既有） |
-| `Entity` | `EntityRef` | `EntityRevision` | `EntityRevisionRef` | `parent_revision_ref` | 由 `D-1` 对齐 |
-| `Relation` | `RelationRef` | `RelationRevision` | `RelationRevisionRef` | `parent_revision_ref` | 由 `D-1` 对齐 |
-| `Provenance` | `ProvenanceRef` | `ProvenanceRevision` | `ProvenanceRevisionRef` | `parent_revision_ref` | 由 `D-1` 对齐 |
-| `ConflictSet` | `ConflictSetRef` | `ConflictSetRevision` | `ConflictSetRevisionRef` | `parent_revision_ref` | 由 `D-1` 对齐 |
+| `Entity` | `EntityRef` | `EntityRevision` | `EntityRevisionRef` | `parent_revision_ref`（目标对齐） | 由 `D-1` 对齐目标形态 |
+| `Relation` | `RelationRef`（`relation_id`） | `RelationRevision` | `RelationRevisionRef`（`relation_revision_ref`） | `parent_revision_ref` | 由 `D-1` 规范定义 |
+| `Provenance` | `ProvenanceRef` | `ProvenanceRevision` | `ProvenanceRevisionRef` | `parent_revision_ref`（目标对齐） | 由 `D-1` 对齐目标形态 |
+| `ConflictSet` | `ConflictSetRef` | `ConflictSetRevision` | `ConflictSetRevisionRef` | `parent_revision_ref`（目标对齐） | 由 `D-1` 对齐目标形态 |
 
 ## 7. 溯源、鉴权与 Forget 遍历集成
 
@@ -150,14 +150,14 @@ AiMemoryBrainArchitecture 规范领域模型中的每一个版本化领域对象
 
 - **溯源遍历**：推导记录与证据链引用精确 `RelationRevisionRef`，使血缘核查严格绑定到得出结论当时的端点、限定符、有效时间与认识论状态。
 - **鉴权遍历**：Owner I 的作用域与主体鉴权检查同时评估关系的稳定 `scope_refs` 归属作用域及目标 `RelationRevisionRef` 的不可变端点与证据引用；扩大或缩小作用域必须通过经授权的新关系或策略受控边界转换完成，不得静默修改 `scope_refs`。
-- **Forget 与擦除遍历**：当 Owner I 的 Forget 策略作用于记忆、实体、声明或关系修订时，遍历解析全部精确 `RelationRevisionRef` 依赖，使墓碑化或擦除按修订粒度确定性生效，而不静默破坏无关历史引用。
+- **Forget 与擦除遍历**：精确 `RelationRevisionRef` 依赖识别归入 **Owner D** 的规范 Forget 目标清单与原子提交/执行路径（`09-security-governance/forget-retention-backup-and-erasure-policy.md`），并受 **Owner I** 的鉴权与 Forget/保留策略约束，使墓碑化或擦除按修订粒度确定性生效，而不静默破坏无关历史引用。
 
 ## 8. 约束性合规不变量与红线用例
 
-下游规格及未来经授权的实现测试套件必须强制执行以下约束性不变量：
+在仓库当前纯架构文档阶段（`crates/**` 冻结，本 PR 未授权可执行 Rust 测试改动），本契约将以下五项合规不变量（覆盖 Issue `#1159` 关于端点、限定符、证据、词表与生命周期的历史可复现性验收标准）规范绑定为下游规格及未来 `crates/**` 实现获授权后测试套件的强制验收门禁：
 
 1. **`relation_revision_rejects_stale_expected_head`（必选红线用例）**：给定当前头修订为 `revision = k`（`RelationRevisionRef = R_k`）的 `RelationRef`，任何携带 `expected_revision < k` 或 `expected_head_revision_ref != R_k` 的新 `RelationRevision` 提交请求都必须 fail-closed 拒绝；当前头指针必须保持 `R_k`，且不得暴露任何部分修订。
-2. **`all_versioned_objects_declare_parent_revision_ref`（必选合规断言）**：每一个版本化规范对象类型（`Memory`、`Context`、`Claim`、`Fact`、`Entity`、`Relation`、`Provenance`、`ConflictSet`）都必须声明 `parent_revision_ref`；任何在版本化对象上遗漏 `parent_revision_ref` 的 Schema 或领域模型契约都必须判定合规校验失败。
+2. **`all_versioned_objects_declare_parent_revision_ref`（必选合规断言）**：每一个版本化规范对象类型（`Memory`、`Context`、`Claim`、`Fact`、`Entity`、`Relation`、`Provenance`、`ConflictSet`）都必须声明显式父修订指针（`parent_revision_ref`，或既有 `MemoryVersion` 上保留的规范别名 `parent_version_id`）；任何在版本化对象上遗漏父修订指针的 Schema 或领域模型契约都必须判定合规校验失败。
 3. **`relation_semantic_change_preserves_stable_relation_ref`**：更新端点、类型定义版本、方向性、限定符、有效时间、认识论状态、证据/溯源引用或生命周期状态时，必须保持 `RelationRef`、`relation_type` 与 `scope_refs` 不变，同时分配新的 `RelationRevisionRef`（`revision = k + 1` 且 `parent_revision_ref = R_k`）。
 4. **`relation_revision_immutable_no_in_place_reinstatement`**：已撤回或已被取代的 `RelationRevision` 快照必须保持语义严格不可变；任何恢复都必须追加带父指针的新修订，严禁就地修改历史修订。
 5. **`memory_version_pins_exact_relation_revision_ref_distinct_from_live_ref`**：历史 `MemoryVersion` 对关系的引用必须专一绑定 `RelationRevisionRef`；裸 `RelationRef` 指针只能出现在显式隔离的实时头字段中。
