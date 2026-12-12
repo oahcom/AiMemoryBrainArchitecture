@@ -159,7 +159,7 @@ F 的 `RetrievalResult` 与 `ActivationRecommendation` 是不可变提案，而�
 ### 9.4 预算报告与安全降级
 
 充分性报告补充：
-- 精确 `ContextVersion`、`requirement_profile` 版本（`profile_id`）及 `rendering/tokenizer_profile` 标识（`adapter_tokenizer_profile_id`）；
+- 精确 `ContextVersion`、`requirement_profile` 版本（`profile_id`）、版本化 `RenderingProfile` 标识（`rendering_profile_id`、`rendering_profile_revision`、`adapter_tokenizer_profile_id`）及可比性状态 `comparability_status`（`COMPARABLE` | `NON_COMPARABLE_PROFILE_REVISION`）；
 - 分维度覆盖与省略项；
 - 按索引/按分区的 `IndexWatermark` 向量与完整性缺口；
 - 规范提交/栅栏引用与当前 `PermissionEpoch` 决策；
@@ -208,18 +208,26 @@ F 的 `RetrievalResult` 与 `ActivationRecommendation` 是不可变提案，而�
 
 `tokens_upper_bound = max(ceil(ascii_bytes / 2.5 + code_bytes / 1.8 + cjk_bytes / 1.5 + other_bytes / 1.0), ceil(canonical_utf8_bytes / rho_min)) + T_framing`
 
-- `ascii_bytes`：普通 ASCII 文本中的 UTF-8 字节（非代码/非高密度符号块中的 `0x00..0x7F`）。
-- `code_bytes`：结构化代码、JSON/YAML、标识符或符号密集语法中的 UTF-8 字节。
+- `ascii_bytes`：普通 ASCII 文本中的 UTF-8 字节（`code_bytes` 区间之外的 `0x00..0x7F`）。
+- `code_bytes`：确定性归类的围栏代码块、结构化 JSON/YAML/Schema 字段，或标点/符号字节密度 `>= 25%` 的连续 ASCII 片段中的 UTF-8 字节（其余 `0x00..0x7F` 字节归入 `ascii_bytes`）。
 - `cjk_bytes`：CJK 统一表意文字与 CJK 标点区间的 UTF-8 字节（`U+2E80..U+9FFF`、`U+F900..U+FAFF`、`U+3000..U+303F`）。
 - `other_bytes`：其余全部 UTF-8 字节（含 Emoji、组合标记及其他非拉丁文字），保守按 `1.0` 字节/Token 计费。
-- `rho_min`：**必填的**已注册画像最小字节/Token 下限（`canonical_utf8_bytes / token`，`[TO_VALIDATE]`），在进入 `BYTE_RATIO_FALLBACK` 时必须（MUST）源自并绑定至各已注册 `adapter_tokenizer_profile_id`（与 `task-requirement-graph-and-marginal-coverage-budget-contract.md` §3 中的 `T_eff = floor((B_canon / rho_min)(1 - m_var))` 严格一致）；缺失、为空、`rho_min <= 0`、非有限值、`m_var < 0` 或 `m_var >= 1` 必须（MUST）以 `ERR_INVALID_BUDGET_PARAMETER` 失败封闭拒绝。
-- `T_framing`：角色头、分隔符、工具 Schema 包装及 `context_integrity_manifest` 的确定性非负整数框架开销。
+- `rho_min`：**必填的**按 `(adapter_tokenizer_profile_id, rendering_profile_revision)` 注册的保守最小字节/Token 下限（`canonical_utf8_bytes / token`，基线数值标记 `[TO_VALIDATE]`，待实现阶段对抗语料校准）。每个已注册画像在进入 `BYTE_RATIO_FALLBACK` 前必须（MUST）在画像注册表中固定 `calibration_status: VALIDATED`（经含 CJK、Emoji、组合标记、高密度代码/标点的最坏对抗语料校准，且与 `task-requirement-graph-and-marginal-coverage-budget-contract.md` §3 中的 `T_eff = floor((B_canon / rho_min)(1 - m_var))` 一致）；未校准、已过期、缺失、为空、`rho_min <= 0`、非有限值、`m_var < 0` 或 `m_var >= 1` 必须（MUST）以 `ERR_INVALID_BUDGET_PARAMETER` 失败封闭拒绝。
+- `T_framing`：由 `Owner H`（`07-agent-integration/applied-evidence-contract.md` 定义的 `inference-request assembler`）针对当前 `rendering_profile_revision` 权威产出的确定性非负整数框架开销，在条目载荷之外一次性计入角色头、分隔符、工具 Schema 包装、协议特殊 Token 与 `context_integrity_manifest`（重复序列化严禁重复计入框架开销）。若 `Owner H` 无法针对当前 `rendering_profile_revision` 确定性产出 `T_framing`，规划与准入必须（MUST）以 `ERR_INVALID_BUDGET_PARAMETER` 失败封闭拒绝。
+
+**版本化 `RenderingProfile` 契约与画像变更语义（#1199 Resolution #2 & #6）：**
+- 每次预算规划与已提交 `ContextVersion` 必须（MUST）绑定一份不可变的版本化 `RenderingProfile` 描述符，包含：`rendering_profile_id`、`rendering_profile_revision`、`adapter_tokenizer_profile_id`、`renderer_version`、`canonical_serialization_profile_id`、`byte_token_measurement_boundary`（`07-agent-integration/applied-evidence-contract.md` 中的最终组装 UTF-8 请求 `R`）、`framing_overhead_spec`（`T_framing` 权威来源）、`fallback_mode_policy`（`EXACT_PREFLIGHT_API -> LOCAL_BPE_ESTIMATE -> BYTE_RATIO_FALLBACK` 与已校准 `rho_min`）以及 `measurement_status`（`PLANNING_ESTIMATE` | `POST_RENDER_EXACT`）。
+- **修订递增与画像变更治理（#1199 Resolution #6）：**
+  1. 凡变更 `adapter_tokenizer_profile_id`、`renderer_version`、受管区域规范序列化规则、`framing_overhead_spec` 或已校准 `rho_min`，必须（MUST）递增 `rendering_profile_revision`。
+  2. 当活跃 `profile_id` 或 `rendering_profile_revision` 与缓存规划不匹配时，必须（MUST）使缓存规划估算失效，并由 `Owner G` 触发重新规划及 `Owner G <-> Owner H` 渲染后精确实测复验后方可准入推理。
+  3. **历史 `ContextVersion` 不可变性：** 画像或渲染器变更严禁（MUST NEVER）原地修改历史 `ContextVersion` 记录；历史版本仅作为绑定原 `(profile_id, rendering_profile_id, rendering_profile_revision)` 的不可变审计快照保留，未经重新规划/复验不得（MUST NOT）在不匹配画像下作为活跃上下文交付。
+  4. **可比性标记：** 跨不同 `(profile_id, rendering_profile_id, rendering_profile_revision)` 元组的预算或充分性报告比对，必须（MUST）显式标记 `comparability_status: NON_COMPARABLE_PROFILE_REVISION`。
 
 **规划估算 vs 渲染后精确实测绑定与 G/H、BMCP/Adapter 序列化契约引用：**
-- 规划阶段计数（`LOCAL_BPE_ESTIMATE` 与 `BYTE_RATIO_FALLBACK`）仅作为保守规划上界，不得（MUST NOT）直接冒充最终推理实耗。
-- 在推理准入前，`Owner G` 必须（MUST）将规划估算绑定至 `Owner H` 对最终渲染/序列化载荷的精确实测 Token 与规范 UTF-8 字节数；若渲染后精确实测超出 `(B_canon, T_eff)`，运行时必须（MUST）重新进入确定性 `L1–L5` 溢出降级，严禁放行超预算载荷。
-- **持久化绑定要求（#1199 AC #5）：** 已提交的 `ContextVersion` 及其交付证据（delivery evidence）必须（MUST）持久化绑定 `requirement_profile` 版本（`profile_id`）、`rendering/tokenizer_profile` 标识（`adapter_tokenizer_profile_id`）、渲染后精确 Token 与规范 UTF-8 字节实测值以及受管区域摘要（managed-region digest），确保所有历史预算决策均可事后审计与复现。
-- 跨层渲染与线协议序列化权威引用：`06-memory-context/task-requirement-graph-and-marginal-coverage-budget-contract.md` §3（`CrossTokenizerBudgetAccountingContract`）、`07-agent-integration/inference-boundary-model.md` 与 `07-agent-integration/applied-evidence-contract.md`（G/H 渲染与 Adapter 边界），以及 `08-bmcp-protocol/protocol-index.md` 与 `08-bmcp-protocol/canonical-declaration-jcs-and-receipt-crypto-profile-contract.md`（BMCP/Adapter 规范序列化）。
+- 规划阶段计数（`LOCAL_BPE_ESTIMATE` 与 `BYTE_RATIO_FALLBACK`）仅作为保守规划上界（`measurement_status: PLANNING_ESTIMATE`），不得（MUST NOT）直接冒充最终推理实耗。
+- 在推理准入前，`Owner G` 必须（MUST）将规划估算绑定至 `Owner H` 对最终渲染/序列化载荷的精确实测 Token 与规范 UTF-8 字节数（`measurement_status: POST_RENDER_EXACT`）；若渲染后精确实测超出 `(B_canon, T_eff)`，运行时必须（MUST）重新进入确定性 `L1–L5` 溢出降级，严禁放行超预算载荷。
+- **持久化绑定要求（#1199 AC #5）：** 已提交的 `ContextVersion` 及其交付证据（delivery evidence）必须（MUST）持久化绑定 `requirement_profile` 版本（`profile_id`）、版本化 `RenderingProfile` 标识（`rendering_profile_id`、`rendering_profile_revision`、`adapter_tokenizer_profile_id`）、渲染后精确 Token 与规范 UTF-8 字节实测值以及受管区域摘要（managed-region digest），确保所有历史预算决策均可事后审计与复现。
+- 跨层权威引用边界：`06-memory-context/task-requirement-graph-and-marginal-coverage-budget-contract.md` §3（`CrossTokenizerBudgetAccountingContract`）以及 `07-agent-integration/inference-boundary-model.md` 与 `07-agent-integration/applied-evidence-contract.md` 定义 `Owner G <-> Owner H` 的 `RenderingProfile` 与渲染后字节/Token 测量边界；`08-bmcp-protocol/protocol-index.md` 与 `08-bmcp-protocol/canonical-declaration-jcs-and-receipt-crypto-profile-contract.md` 规范声明摘要与加密回执的线协议序列化（不替代分词器计数规则）。
 
 **精确分层预留记账与溢出行为：** 给定总整数 Token 预算 `B`：
 - `P0 = floor(B * 0.25)`、`P1 = floor(B * 0.45)`、`P2 = floor(B * 0.20)`、`Headroom = B - (P0 + P1 + P2)`（精确 10% 加确定性整数向下取整余数，保证 `P0 + P1 + P2 + Headroom == B` 零漂移）。
