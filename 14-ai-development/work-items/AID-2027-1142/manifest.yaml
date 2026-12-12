@@ -11,6 +11,7 @@ acceptance_authority: 'aimba-release-train (release/2026-12-12)'
 attribution: 'Minimal P1 root-cause remediation AID-2027-1142 for #1199 targeting release/2026-12-12.'
 date: '2026-12-12'
 repository: oahcom/AiMemoryBrainArchitecture
+pull_request: 4026
 base_branch: release/2026-12-12
 base_commit_sha: "88607ad7c0adfec6c39dd7469d90a0118942f87e"
 scope:
@@ -84,10 +85,12 @@ prompt_provenance: NOT_VERIFIED
 review:
   required: true
   status: PENDING
-  implementation_identity: gemini-rmc-executor:oahcom0831-design
+  implementation_identity: NOT_AVAILABLE
   reviewer_identity: NOT_ASSIGNED
   reviewed_base_sha: null
   reviewed_head_sha: null
-  evidence_refs: []
+  evidence_refs:
+    - 14-ai-development/work-items/AID-2027-1142/session-evidence.md
+    - 14-ai-development/work-items/AID-2027-1142/prompt-v1.md
   blocker_reason: null
   exception_ref: null

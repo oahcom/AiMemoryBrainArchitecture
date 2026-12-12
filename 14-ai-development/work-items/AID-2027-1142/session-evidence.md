@@ -1,3 +1,49 @@
+---
+document_metadata:
+  domain: ai-development
+  role: work-record
+  steward: "Architecture Governance"
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: null
+      decision_date: null
+      approved_version: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference:
+        - "14-ai-development/work-items/AID-2027-1142/session-evidence.md"
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: "2026-12-12"
+      last_verification_note: "Records local engineering verification and Work Item AID-2027-1142 registration for Issue #1199; not Owner ratification or independent acceptance."
+    usage_status: Active
+    modification_status: Unchanged
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: Non-Canonical
+    canonical_scope: "Informative worker-session provenance for Issue #1199 and AID-2027-1142."
+    canonical_scope_id: "ai-development/AID-2027-1142-session-evidence"
+    canonical_scope_keywords:
+      - "session-evidence"
+      - "issue-1199"
+      - "aid-2027-1142"
+    canonical_conflict_status: None
+    canonical_conflict_resolution: null
+    normative_status: Informative
+  bilingual_counterpart:
+    en: null
+    zh-CN: null
+---
 # Session Evidence — AID-2027-1142
 
 - Work item: `AID-2027-1142`
