@@ -55,6 +55,7 @@ from issue_closure_evidence import (  # noqa: E402
     _is_other_repo_source,
     _issue_generation,
     _issue_label_names,
+    _normalize_repo_name,
     _parse_timestamp,
     _positive_int,
     _timestamp_text,

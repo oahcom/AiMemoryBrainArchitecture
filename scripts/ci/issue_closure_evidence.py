@@ -262,15 +262,27 @@ def _extract_pr_number(
     return None
 
 
+def _normalize_repo_name(value: Any) -> str | None:
+    if not isinstance(value, str):
+        return None
+    cleaned = value.strip()
+    if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", cleaned):
+        return None
+    owner, repository = cleaned.split("/", 1)
+    if owner in {".", ".."} or repository in {".", ".."}:
+        return None
+    return cleaned.lower()
+
+
 def _extract_repo_from_pr_url(url_val: str) -> str | None:
     parsed = urllib.parse.urlparse(url_val.strip())
     path = parsed.path or ""
     api_match = re.search(r"/repos/([^/]+/[^/]+)/(?:pulls|issues)/\d+(?:$|/)", path)
     if api_match:
-        return api_match.group(1).strip().lower()
+        return _normalize_repo_name(api_match.group(1))
     web_match = re.match(r"^/([^/]+/[^/]+)/(?:pull|pulls|issues)/\d+(?:$|/)", path)
     if web_match:
-        return web_match.group(1).strip().lower()
+        return _normalize_repo_name(web_match.group(1))
     return None
 
 
@@ -279,29 +291,80 @@ def _is_other_repo_source(
     repo: str | None,
     pr_snippet: Mapping[str, Any] | None = None,
 ) -> bool:
-    if not repo:
-        return False
-    repo_lower = repo.strip().lower()
-    if isinstance(src_issue, Mapping):
-        repo_obj = src_issue.get("repository")
-        if isinstance(repo_obj, Mapping):
-            full_name = repo_obj.get("full_name")
-            if isinstance(full_name, str) and full_name.strip():
-                if full_name.strip().lower() != repo_lower:
-                    return True
-        repo_url = src_issue.get("repository_url")
-        if isinstance(repo_url, str) and "/repos/" in repo_url:
-            tail = repo_url.split("/repos/", 1)[1].strip("/").lower()
-            if tail and tail != repo_lower:
-                return True
-    if isinstance(pr_snippet, Mapping):
-        for url_key in ("url", "html_url"):
-            url_val = pr_snippet.get(url_key)
-            if isinstance(url_val, str) and url_val.strip():
-                pr_repo = _extract_repo_from_pr_url(url_val)
-                if pr_repo and pr_repo != repo_lower:
-                    return True
-    return False
+    """Fail-closed repository ownership check for PR/issue evidence sources."""
+    repo_lower = _normalize_repo_name(repo)
+    if repo_lower is None:
+        return True
+
+    matched = False
+
+    def _accept(candidate: str | None) -> bool:
+        nonlocal matched
+        if candidate is None or candidate != repo_lower:
+            return False
+        matched = True
+        return True
+
+    def _parse_repo_url(val: Any, *, web: bool = False) -> str | None:
+        if not isinstance(val, str) or not val.strip():
+            return None
+        path = urllib.parse.urlparse(val.strip()).path or ""
+        match = re.match(r"^(?:/api/v3)?/repos/([^/]+/[^/]+)/?$", path)
+        if match is None and web:
+            match = re.match(r"^/([^/]+/[^/]+)/?$", path)
+        return _normalize_repo_name(match.group(1)) if match else None
+
+    def _check_repo_obj(repo_obj: Any) -> bool:
+        if not isinstance(repo_obj, Mapping):
+            return False
+        checks = (
+            ("full_name", _normalize_repo_name),
+            ("url", lambda v: _parse_repo_url(v)),
+            ("html_url", lambda v: _parse_repo_url(v, web=True)),
+        )
+        saw = False
+        for key, parser in checks:
+            if repo_obj.get(key) is not None:
+                saw = True
+                if not _accept(parser(repo_obj.get(key))):
+                    return False
+        return saw
+
+    def _check_container(
+        obj: Mapping[str, Any] | None, url_keys: tuple[str, ...]
+    ) -> bool:
+        if not isinstance(obj, Mapping):
+            return True
+        if obj.get("repository") is not None and not _check_repo_obj(
+            obj.get("repository")
+        ):
+            return False
+        if obj.get("repository_url") is not None and not _accept(
+            _parse_repo_url(obj.get("repository_url"))
+        ):
+            return False
+        for key in url_keys:
+            val = obj.get(key)
+            if val is not None:
+                parsed = _extract_repo_from_pr_url(val) if isinstance(val, str) else None
+                if not _accept(parsed):
+                    return False
+        return True
+
+    if not _check_container(src_issue, ("url", "html_url")):
+        return True
+    if not _check_container(pr_snippet, ("url", "html_url", "issue_url")):
+        return True
+    if isinstance(pr_snippet, Mapping) and pr_snippet.get("base") is not None:
+        base_obj = pr_snippet.get("base")
+        if not isinstance(base_obj, Mapping):
+            return True
+        if base_obj.get("repo") is not None and not _check_repo_obj(
+            base_obj.get("repo")
+        ):
+            return True
+
+    return not matched
 
 
 def _has_closure_evidence(
@@ -424,15 +487,17 @@ def _has_closure_evidence(
         elif kind == "connected":
             source = event.get("source")
             src_issue = source.get("issue") if isinstance(source, Mapping) else None
+            pr_src_issue: Mapping[str, Any] | None = None
             pr_snippet: Mapping[str, Any] | None = None
             if isinstance(src_issue, Mapping) and isinstance(
                 src_issue.get("pull_request"), Mapping
             ):
+                pr_src_issue = src_issue
                 pr_snippet = src_issue.get("pull_request")
             elif isinstance(event.get("pull_request"), Mapping):
                 pr_snippet = event.get("pull_request")
             if pr_snippet is not None:
-                ok, reason = _evaluate_pr_evidence(src_issue, pr_snippet)
+                ok, reason = _evaluate_pr_evidence(pr_src_issue, pr_snippet)
                 if ok and reason:
                     return True, reason
         elif kind == "cross-referenced":
