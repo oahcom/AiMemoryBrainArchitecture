@@ -45,7 +45,7 @@ document_metadata:
 - 文档 ID：DOMAIN-REL-PROV-001
 - 版本：1.0
 - 源规范：[规范性原文](../../../02-domain-model/relationships-and-provenance.md)
-- 源版本： 352f086b3cb54df2e1a9a809917066e90dfeb81f
+- 源版本： 9f6dff7a9a078fb6d091f836c196b8c055397679
 - 对应英文：[Relationships and Provenance Model](../../en/02-domain-model/relationships-and-provenance.md)
 - 状态：核心语义、两层 SemVer 关系词表、GRADE `EvidenceStrengthTier` 正交性与精确非概率血缘压缩为 DECIDED（Phase 1 / `COG-20261209-02`）；完整规范图表示/持久化/遍历为 OPEN（Phase 2）
 - Owner：Memory Domain Model；Evidence & Provenance 和 Entity/Relationship Manager 负责执行契约
@@ -92,6 +92,12 @@ Relation 是类型化领域引用之间的类型化边。它不是文本共同�
 - 兼容性评估 MUST 具备确定性：`MAJOR` 版本不匹配即不兼容；`MINOR` 与 `PATCH` 兼容性 MUST 严格依据已登记契约兼容范围评估。
 - 查找 MUST 针对固定的不可变注册表快照确定性解析；禁止非确定性回退或静默命名空间强制转换。
 - **Fail-Closed 写入行为：** 任何试图使用未知、未登记、版本不兼容、无法解析或未授权关系类型（无论位于 `aimba.core.rel/*` 还是 `ext.<org>.<pack>/*`）的写入 MUST fail-closed（`FAIL_CLOSED`），返回结构化校验错误并实现零部分写入。
+
+**已登记核心内核关系条目（规范性要求）：**
+
+| `registry_id` | `namespace` | `relation_type` | `semver` | 兼容版本范围 | 方向性与端点约束 | 符号标签（非权威简写） |
+|---|---|---|---|---|---|---|
+| `aimba.core.rel` | `aimba.core.rel` | `aimba.core.rel/supersedes_retraction` | `1.0.0` | `>=1.0.0, <2.0.0` | 有向（`ReinstatementLink`：后继 `Claim` / `ClaimRevision` -> 不可变 `Retracted` 记录）；非对称；禁止自环；受 `02-domain-model/epistemic-and-temporal-semantics.md` §2.1 约束 | `SUPERSEDES_RETRACTION`（仅作行文/诊断简写；写入路径中裸用无版本 `SUPERSEDES_RETRACTION` MUST 依 `GATE-DOM-02` 执行 fail-closed 拒绝） |
 
 ## 3. Relation 基数与生命周期
 

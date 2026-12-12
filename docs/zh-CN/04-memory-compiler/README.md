@@ -45,7 +45,7 @@ document_metadata:
 - 文档 ID：E-READING-GUIDE-001
 - 版本：1.2
 - Stage A 冻结快照基线：`c58878fce24528a0842b4f8887c93ddbf465b566`；来源 Blob：`1ce0146bfd4acfccc7c2747a5b1eaf6440002725`。
-- Canonical（Normative）根目录阅读指南源文件：[`04-memory-compiler/README.md`](../../../04-memory-compiler/README.md)；来源 Blob：`2c05d4b1e4a1fd215a01a7b623cc9fb02c455042`；本文为其 Non-Canonical 简体中文镜像。
+- Canonical（Normative）根目录阅读指南源文件：[`04-memory-compiler/README.md`](../../../04-memory-compiler/README.md)；来源 Blob：`4d3d03425258222c8ea02d3ee546691e7649d9ba`；本文为其 Non-Canonical 简体中文镜像。
 
 ## 已完成双语配对的源规范
 
@@ -75,7 +75,7 @@ CANDIDATE 描述不是已批准 Schema。E 仅输出中立 CandidateProposition/
 
 全部 32 份 `phase-3.*` 文件（16 份英文 `.md` + 16 份简体中文 `.zh-CN.md`）仅存于 `04-memory-compiler/` 目录下；`docs/en/04-memory-compiler/` 与 `docs/zh-CN/04-memory-compiler/` 中均无副本。本索引严禁删除任何历史文件、严禁一刀切降级，且不新增任何 Phase 5/6 规范层级。
 
-- **当前规范根（Normative Root，非 `phase-3.*` 核心规范）：** `04-memory-compiler/compiler-overview.md`、`04-memory-compiler/accepted-receipt-and-idempotency-contract.md`、`04-memory-compiler/compiler-state-and-producer-admission.md`、`04-memory-compiler/extraction-and-normalization.md`、`04-memory-compiler/forget-fence-and-derived-registration.md`、`04-memory-compiler/module-baseline-and-redlines.md` 和 `04-memory-compiler/event-store-contract.md`（取代已冻结的 `04-memory-compiler/phase-1-event-store-contract.md`）。32 份 `phase-3.*` 文件均不覆盖上述规范根，亦不构成运行时或生产集成证据。
+- **当前规范根（Normative Root，非 `phase-3.*` 核心规范）：** `04-memory-compiler/compiler-overview.md`、`04-memory-compiler/accepted-receipt-and-idempotency-contract.md`、`04-memory-compiler/compiler-state-and-producer-admission.md`、`04-memory-compiler/extraction-and-normalization.md`、`04-memory-compiler/forget-fence-and-derived-registration.md`、`04-memory-compiler/module-baseline-and-redlines.md` 和 `04-memory-compiler/event-store-contract.md`（英文镜像 `docs/en/04-memory-compiler/event-store-contract.md`、简体中文镜像 `docs/zh-CN/04-memory-compiler/event-store-contract.md`；现行唯一规范性后继文档，取代依 `DM-14` 冻结且非规范的 `historical-archive` 文件 `04-memory-compiler/phase-1-event-store-contract.md` 与 `04-memory-compiler/phase-1-event-store-contract-zh-CN.md`，并明确 §2.1 中位于 Scope 授权校验之前的权威 `RECEIVED` 语义）。32 份 `phase-3.*` 文件均不覆盖上述规范根，亦不构成运行时或生产集成证据。
 - **仅镜像 / 待建立规范根（Mirror-Only / Pending Canonical Root (E-OPEN-07)）：** canonical root `04-memory-compiler/compiler-stage-contract.md` 尚未建立（**NOT ESTABLISHED**）。以下语言镜像仅供参考，不构成或替代 canonical root：[英文镜像](../../en/04-memory-compiler/compiler-stage-contract.md)、[简体中文镜像](compiler-stage-contract.md)。根源文件缺口仍按 `E-DEV-05` / `E-OPEN-07` 原始登记。
 - **有效候选协议（Active Candidate，6 组 / 12 份文件）：** 工程提案、参考模型映射及收敛契约，仍待跨 Owner / 独立 Owner 批准或尚未完成运行时验证。
 - **历史决策记录（Historical Decision Record，2 组 / 4 份文件）：** 为审计可追溯性保留的联合架构与缺陷关闭决策记录；规范状态转换以当前规范根为准。
