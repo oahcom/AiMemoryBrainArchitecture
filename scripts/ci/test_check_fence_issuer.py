@@ -254,21 +254,35 @@ def test_known_debt_is_only_exempt_at_named_location(tmp_path):
 
 
 def test_known_debt_anchor_change_is_stale_and_red(tmp_path):
-    source = "\n" * 312 + (
-        "            .max_d_fence_generatioN\n"
-        "            .checked_add(1)\n"
-    )
-    code, output = _run_root(
-        tmp_path,
-        {"crates/memory-storage-sqlite/src/authority.rs": source},
-    )
-    assert code == 1
-    assert "STALE KNOWN_DEBT" in output
+    original = gate.KNOWN_DEBT
+    try:
+        gate.KNOWN_DEBT = (
+            gate.KnownDebt(
+                path="crates/memory-storage-sqlite/src/authority.rs",
+                first_line=313,
+                last_line=313,
+                shape="max_d_fence_generation_mint",
+                anchor=".max_d_fence_generation",
+            ),
+        )
+        source = "\n" * 312 + (
+            "            .max_d_fence_generatioN\n"
+            "            .checked_add(1)\n"
+        )
+        code, output = _run_root(
+            tmp_path,
+            {"crates/memory-storage-sqlite/src/authority.rs": source},
+        )
+        assert code == 1
+        assert "STALE KNOWN_DEBT" in output
+    finally:
+        gate.KNOWN_DEBT = original
 
 
 def test_known_debt_exact_anchor_warns_without_failing(tmp_path):
     # SQL starts on line 223; the SET expression is line 224.
     # The generation field is exactly line 313, matching KNOWN_DEBT.
+    original = gate.KNOWN_DEBT
     source = (
         "\n" * 222
         + '        let sql = "UPDATE canonical_commit_authority\n'
@@ -284,15 +298,34 @@ def test_known_debt_exact_anchor_warns_without_failing(tmp_path):
     )
     assert lines[312].strip() == ".max_d_fence_generation"
 
-    code, output = _run_root(
-        tmp_path,
-        {"crates/memory-storage-sqlite/src/authority.rs": source},
-    )
-    assert code == 0
-    assert output.count("KNOWN_DEBT") == 2
-    assert "authority.rs:224: max_d_commit_cursor_mint" in output
-    assert "authority.rs:313: max_d_fence_generation_mint" in output
-    assert "删除条件：D 签名通道上线后" in output
+    try:
+        gate.KNOWN_DEBT = (
+            gate.KnownDebt(
+                path="crates/memory-storage-sqlite/src/authority.rs",
+                first_line=224,
+                last_line=224,
+                shape="max_d_commit_cursor_mint",
+                anchor="SET max_d_commit_cursor = max_d_commit_cursor + 1",
+            ),
+            gate.KnownDebt(
+                path="crates/memory-storage-sqlite/src/authority.rs",
+                first_line=313,
+                last_line=313,
+                shape="max_d_fence_generation_mint",
+                anchor=".max_d_fence_generation",
+            ),
+        )
+        code, output = _run_root(
+            tmp_path,
+            {"crates/memory-storage-sqlite/src/authority.rs": source},
+        )
+        assert code == 0
+        assert output.count("KNOWN_DEBT") == 2
+        assert "authority.rs:224: max_d_commit_cursor_mint" in output
+        assert "authority.rs:313: max_d_fence_generation_mint" in output
+        assert "删除条件：D 签名通道上线后" in output
+    finally:
+        gate.KNOWN_DEBT = original
 
 
 def test_unrelated_max_columns_and_version_increment_do_not_fail():

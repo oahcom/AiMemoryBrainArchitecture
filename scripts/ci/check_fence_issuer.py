@@ -97,22 +97,7 @@ class KnownDebt:
     anchor: str
 
 
-KNOWN_DEBT: tuple[KnownDebt, ...] = (
-    KnownDebt(
-        path="crates/memory-storage-sqlite/src/authority.rs",
-        first_line=224,
-        last_line=224,
-        shape="max_d_commit_cursor_mint",
-        anchor="SET max_d_commit_cursor = max_d_commit_cursor + 1",
-    ),
-    KnownDebt(
-        path="crates/memory-storage-sqlite/src/authority.rs",
-        first_line=313,
-        last_line=313,
-        shape="max_d_fence_generation_mint",
-        anchor=".max_d_fence_generation",
-    ),
-)
+KNOWN_DEBT: tuple[KnownDebt, ...] = ()
 
 
 @dataclass(frozen=True)

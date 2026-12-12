@@ -531,7 +531,6 @@ class TestGenerateBaselineDigest(unittest.TestCase):
         self.assertEqual(len(actual), len(expected))
 
         core_contexts = {
-            "rust-workspace-test",
             "BMCP conformance suite (hard gate)",
             "GOV-DOC-001 structural checks",
             "Test reachability",
@@ -539,7 +538,7 @@ class TestGenerateBaselineDigest(unittest.TestCase):
         self.assertLessEqual(
             core_contexts,
             expected_set,
-            "The active inventory must retain all four core required contexts.",
+            "The active inventory must retain all three core required contexts.",
         )
 
     def test_rt_gates_counts_are_accurate(self) -> None:
@@ -604,7 +603,7 @@ class TestGenerateBaselineDigest(unittest.TestCase):
                     with self.assertRaises(ValueError):
                         load_active_allowlist(repo_root)
 
-    def test_rust_snapshot_is_accurate_and_nonempty(self) -> None:
+    def test_rust_snapshot_is_accurate_and_empty_in_pure_arch(self) -> None:
         expected = expected_rust_snapshot(REPO_ROOT)
         actual = self.document["rust_snapshot"]
 
@@ -619,8 +618,8 @@ class TestGenerateBaselineDigest(unittest.TestCase):
         )
 
         for directory in actual.values():
-            self.assertGreater(directory["files"], 0)
-            self.assertGreater(directory["lines"], 0)
+            self.assertEqual(directory["files"], 0)
+            self.assertEqual(directory["lines"], 0)
 
     def test_marker_classification_is_accurate_and_nonempty(self) -> None:
         expected = expected_marker_statistics(REPO_ROOT)
