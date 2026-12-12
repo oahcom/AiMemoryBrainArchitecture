@@ -110,8 +110,8 @@ class TestReconcileWorkItemClaims(unittest.TestCase):
             dup_b = yaml.safe_dump({
                 "schema_version": 2,
                 "claims": [
-                    {"work_item_id": "AID-2026-001", "status": "MERGED", "pull_request": 1},
-                    {"work_item_id": "AID-2026-001", "status": "CLAIMED", "pull_request": 2},
+                    {"work_item_id": "AID-2026-001", "status": "MERGED", "pull_request": 1, "owner_work_item": "AID-2026-001"},
+                    {"work_item_id": "AID-2026-001", "status": "CLAIMED", "pull_request": 2, "owner_work_item": "AID-2026-001"},
                 ],
             })
             _create_orphan_ref(repo, rec.DEFAULT_B_REF, {rec.DEFAULT_B_PATH: dup_b}, "dup-b")
@@ -177,16 +177,16 @@ class TestReconcileWorkItemClaims(unittest.TestCase):
             b_yaml = yaml.safe_dump({
                 "schema_version": 2,
                 "claims": [
-                    {"work_item_id": "AID-2026-004", "status": "MERGED", "pull_request": None, "merge_commit_sha": "abc123", "history": []},
-                    {"work_item_id": "AID-2026-262", "status": "CLAIMED", "pull_request": None, "merge_commit_sha": None, "history": []},
-                    {"work_item_id": "AID-2026-023", "status": "MERGED", "pull_request": 354, "history": []},
-                    {"work_item_id": "AID-2026-024", "status": "MERGED", "pull_request": 354, "history": []},
-                    {"work_item_id": "AID-2026-151", "status": "MERGED", "pull_request": 1329, "history": []},
-                    {"work_item_id": "AID-2026-174", "status": "MERGED", "pull_request": 1329, "history": []},
-                    {"work_item_id": "AID-2026-701", "status": "CLAIMED", "pull_request": 9999, "history": []},
-                    {"work_item_id": "AID-2026-702", "status": "CLAIMED", "pull_request": 9999, "history": []},
-                    {"work_item_id": "AID-2026-500", "status": "CLAIMED", "pull_request": 500, "history": []},
-                    {"work_item_id": "AID-2026-187", "status": "ABANDONED", "pull_request": 187, "history": []},
+                    {"work_item_id": "AID-2026-004", "status": "MERGED", "pull_request": None, "owner_work_item": "AID-2026-004", "merge_commit_sha": "abc123", "history": []},
+                    {"work_item_id": "AID-2026-262", "status": "CLAIMED", "pull_request": None, "owner_work_item": "AID-2026-262", "merge_commit_sha": None, "history": []},
+                    {"work_item_id": "AID-2026-023", "status": "MERGED", "pull_request": 354, "owner_work_item": "AID-2026-023", "history": []},
+                    {"work_item_id": "AID-2026-024", "status": "MERGED", "pull_request": 354, "owner_work_item": "AID-2026-024", "history": []},
+                    {"work_item_id": "AID-2026-151", "status": "MERGED", "pull_request": 1329, "owner_work_item": "AID-2026-151", "history": []},
+                    {"work_item_id": "AID-2026-174", "status": "MERGED", "pull_request": 1329, "owner_work_item": "AID-2026-174", "history": []},
+                    {"work_item_id": "AID-2026-701", "status": "CLAIMED", "pull_request": 9999, "owner_work_item": "AID-2026-701", "history": []},
+                    {"work_item_id": "AID-2026-702", "status": "CLAIMED", "pull_request": 9999, "owner_work_item": "AID-2026-702", "history": []},
+                    {"work_item_id": "AID-2026-500", "status": "CLAIMED", "pull_request": 500, "owner_work_item": "AID-2026-500", "history": []},
+                    {"work_item_id": "AID-2026-187", "status": "ABANDONED", "pull_request": 187, "owner_work_item": "AID-2026-187", "history": []},
                 ],
             })
             _create_orphan_ref(repo, rec.DEFAULT_B_REF, {rec.DEFAULT_B_PATH: b_yaml}, "b-ledger")
@@ -265,7 +265,7 @@ class TestReconcileWorkItemClaims(unittest.TestCase):
             clean_b = yaml.safe_dump({
                 "schema_version": 2,
                 "claims": [
-                    {"work_item_id": "AID-2026-500", "status": "MERGED", "pull_request": 500, "history": [{"from": "CLAIMED", "to": "MERGED"}]},
+                    {"work_item_id": "AID-2026-500", "status": "MERGED", "pull_request": 500, "owner_work_item": "AID-2026-500", "history": [{"from": "CLAIMED", "to": "MERGED"}]},
                 ],
             })
             _create_orphan_ref(repo, rec.DEFAULT_B_REF, {rec.DEFAULT_B_PATH: clean_b}, "clean-b")
@@ -360,9 +360,9 @@ class TestReconcileWorkItemClaims(unittest.TestCase):
             b_yaml = yaml.safe_dump({
                 "schema_version": 2,
                 "claims": [
-                    {"work_item_id": "AID-2026-151", "status": "MERGED", "pull_request": 1329, "history": []},
-                    {"work_item_id": "AID-2026-174", "status": "MERGED", "pull_request": 1329, "history": []},
-                    {"work_item_id": "AID-2026-888", "status": "CLAIMED", "pull_request": 1329, "history": []},
+                    {"work_item_id": "AID-2026-151", "status": "MERGED", "pull_request": 1329, "owner_work_item": "AID-2026-151", "history": []},
+                    {"work_item_id": "AID-2026-174", "status": "MERGED", "pull_request": 1329, "owner_work_item": "AID-2026-174", "history": []},
+                    {"work_item_id": "AID-2026-888", "status": "CLAIMED", "pull_request": 1329, "owner_work_item": "AID-2026-888", "history": []},
                 ],
             })
             _create_orphan_ref(repo, rec.DEFAULT_B_REF, {rec.DEFAULT_B_PATH: b_yaml}, "pending-extra")
@@ -444,7 +444,7 @@ class TestReconcileWorkItemClaims(unittest.TestCase):
             dirty_b = yaml.safe_dump({
                 "schema_version": 2,
                 "claims": [
-                    {"work_item_id": "AID-2026-500", "status": "CLAIMED", "pull_request": None, "history": []},
+                    {"work_item_id": "AID-2026-500", "status": "CLAIMED", "pull_request": None, "owner_work_item": "AID-2026-500", "history": []},
                 ],
             })
             _create_orphan_ref(repo, rec.DEFAULT_B_REF, {rec.DEFAULT_B_PATH: dirty_b}, "dirty-b")
@@ -462,6 +462,286 @@ class TestReconcileWorkItemClaims(unittest.TestCase):
                 "--verify-post-migration", str(blocked_plan),
             ])
             self.assertEqual(rc, 1)
+
+    def test_pr_bound_event_included_in_pr_to_aid_cardinality_and_enforced(self) -> None:
+        """R1 P1: PR_BOUND transfer events under aid-claim-events/<AID>/<event_id> MUST count toward PR-to-AID cardinality."""
+        with tempfile.TemporaryDirectory() as td:
+            tmp = Path(td)
+            repo = _init_fixture_repo(tmp)
+            _commit_files(repo, {"README.md": "init\n"}, "init")
+            policy_path = tmp / "policy.yaml"
+            policy_path.write_text(yaml.safe_dump(_base_policy()), encoding="utf-8")
+
+            b_yaml = yaml.safe_dump({
+                "schema_version": 2,
+                "claims": [
+                    {
+                        "work_item_id": "AID-2026-801",
+                        "status": "CLAIMED",
+                        "pull_request": 7777,
+                        "owner_work_item": "AID-2026-801",
+                        "history": [],
+                    },
+                ],
+            })
+            _create_orphan_ref(repo, rec.DEFAULT_B_REF, {rec.DEFAULT_B_PATH: b_yaml}, "b-801")
+
+            a_yaml = yaml.safe_dump({
+                "schema_version": 1,
+                "work_item_id": "AID-2026-802",
+                "status": "CLAIMED",
+                "claim": {
+                    "issue_number": 1759,
+                    "pull_request_number": 6666,
+                    "source_branch": "feat/transfer-802",
+                    "created_at": "2026-12-12T00:00:00Z",
+                },
+            })
+            a_sha = _create_orphan_ref(
+                repo,
+                f"{rec.DEFAULT_A_PREFIX}/AID-2026-802",
+                {"scripts/ci/aid-claims/records/AID-2026-802.yaml": a_yaml},
+                "a-802",
+            )
+
+            ev_id = "20261212T000001Z-bind7777"
+            ev_yaml = yaml.safe_dump({
+                "schema_version": 1,
+                "event_type": "PR_BOUND",
+                "event_id": ev_id,
+                "work_item_id": "AID-2026-802",
+                "actor": "oahcom",
+                "created_at": "2026-12-12T00:00:01Z",
+                "reason": "Transfer claim from closed PR #6666 to replacement PR #7777",
+                "related_pr": 7777,
+                "claim_ref_sha": a_sha,
+            })
+            _create_orphan_ref(
+                repo,
+                f"refs/remotes/origin/aid-claim-events/AID-2026-802/{ev_id}",
+                {f"scripts/ci/aid-claims/events/AID-2026-802/{ev_id}.yaml": ev_yaml},
+                "ev-802",
+            )
+
+            rc = rec.main(["--repo-root", str(repo), "--policy", str(policy_path), "--enforce-cardinality"])
+            self.assertEqual(rc, 1)
+
+    def test_conflicting_or_malformed_claim_events_fail_closed(self) -> None:
+        """R1 P1: Multi-event PR_BOUND conflicts, contradictory CLAIM_RELEASED, and corrupt event refs MUST fail closed (exit 2)."""
+        with tempfile.TemporaryDirectory() as td:
+            tmp = Path(td)
+            repo = _init_fixture_repo(tmp)
+            _commit_files(repo, {"README.md": "init\n"}, "init")
+            policy_path = tmp / "policy.yaml"
+            policy_path.write_text(yaml.safe_dump(_base_policy()), encoding="utf-8")
+            _create_orphan_ref(
+                repo,
+                rec.DEFAULT_B_REF,
+                {rec.DEFAULT_B_PATH: yaml.safe_dump({"schema_version": 2, "claims": []})},
+                "empty-b",
+            )
+            a_yaml = yaml.safe_dump({
+                "schema_version": 1,
+                "work_item_id": "AID-2026-803",
+                "status": "CLAIMED",
+                "claim": {
+                    "issue_number": 1759,
+                    "pull_request_number": 7001,
+                    "source_branch": "feat/conflict-803",
+                    "created_at": "2026-12-12T00:00:00Z",
+                },
+            })
+            a_sha = _create_orphan_ref(
+                repo,
+                f"{rec.DEFAULT_A_PREFIX}/AID-2026-803",
+                {"scripts/ci/aid-claims/records/AID-2026-803.yaml": a_yaml},
+                "a-803",
+            )
+            for idx, (ev_id, pr_num) in enumerate(
+                (("20261212T000001Z-ev1", 7002), ("20261212T000002Z-ev2", 7003)), start=1
+            ):
+                ev_yaml = yaml.safe_dump({
+                    "schema_version": 1,
+                    "event_type": "PR_BOUND",
+                    "event_id": ev_id,
+                    "work_item_id": "AID-2026-803",
+                    "actor": "oahcom",
+                    "created_at": f"2026-12-12T00:00:0{idx}Z",
+                    "reason": "Conflicting PR_BOUND",
+                    "related_pr": pr_num,
+                    "claim_ref_sha": a_sha,
+                })
+                _create_orphan_ref(
+                    repo,
+                    f"refs/remotes/origin/aid-claim-events/AID-2026-803/{ev_id}",
+                    {f"scripts/ci/aid-claims/events/AID-2026-803/{ev_id}.yaml": ev_yaml},
+                    f"ev-conflict-{idx}",
+                )
+            rc_conflict = rec.main(["--repo-root", str(repo), "--policy", str(policy_path)])
+            self.assertEqual(rc_conflict, 2)
+
+        # Contradictory CLAIM_RELEASED (wrong PR) MUST fail closed (exit 2)
+        with tempfile.TemporaryDirectory() as td:
+            tmp = Path(td)
+            repo = _init_fixture_repo(tmp)
+            _commit_files(repo, {"README.md": "init\n"}, "init")
+            policy_path = tmp / "policy.yaml"
+            policy_path.write_text(yaml.safe_dump(_base_policy()), encoding="utf-8")
+            _create_orphan_ref(
+                repo,
+                rec.DEFAULT_B_REF,
+                {rec.DEFAULT_B_PATH: yaml.safe_dump({"schema_version": 2, "claims": []})},
+                "empty-b",
+            )
+            a_yaml = yaml.safe_dump({
+                "schema_version": 1,
+                "work_item_id": "AID-2026-804",
+                "status": "CLAIMED",
+                "claim": {
+                    "issue_number": 1759,
+                    "pull_request_number": 7010,
+                    "source_branch": "feat/release-mismatch",
+                    "created_at": "2026-12-12T00:00:00Z",
+                },
+            })
+            a_sha = _create_orphan_ref(
+                repo,
+                f"{rec.DEFAULT_A_PREFIX}/AID-2026-804",
+                {"scripts/ci/aid-claims/records/AID-2026-804.yaml": a_yaml},
+                "a-804",
+            )
+            ev_id = "20261212T000001Z-badrel"
+            ev_yaml = yaml.safe_dump({
+                "schema_version": 1,
+                "event_type": "CLAIM_RELEASED",
+                "event_id": ev_id,
+                "work_item_id": "AID-2026-804",
+                "actor": "oahcom",
+                "created_at": "2026-12-12T00:00:01Z",
+                "reason": "Wrong PR release",
+                "related_pr": 9999,
+                "claim_ref_sha": a_sha,
+            })
+            _create_orphan_ref(
+                repo,
+                f"refs/remotes/origin/aid-claim-events/AID-2026-804/{ev_id}",
+                {f"scripts/ci/aid-claims/events/AID-2026-804/{ev_id}.yaml": ev_yaml},
+                "ev-bad-rel",
+            )
+            rc_bad_rel = rec.main(["--repo-root", str(repo), "--policy", str(policy_path)])
+            self.assertEqual(rc_bad_rel, 2)
+
+        # Corrupt/unreadable event ref MUST fail closed (exit 2)
+        with tempfile.TemporaryDirectory() as td:
+            tmp = Path(td)
+            repo = _init_fixture_repo(tmp)
+            _commit_files(repo, {"README.md": "init\n"}, "init")
+            policy_path = tmp / "policy.yaml"
+            policy_path.write_text(yaml.safe_dump(_base_policy()), encoding="utf-8")
+            _create_orphan_ref(
+                repo,
+                rec.DEFAULT_B_REF,
+                {rec.DEFAULT_B_PATH: yaml.safe_dump({"schema_version": 2, "claims": []})},
+                "empty-b",
+            )
+            _create_orphan_ref(
+                repo,
+                "refs/remotes/origin/aid-claim-events/AID-2026-805/20261212T000001Z-missing",
+                {"README.md": "missing event yaml\n"},
+                "ev-missing-yaml",
+            )
+            rc_corrupt = rec.main(["--repo-root", str(repo), "--policy", str(policy_path)])
+            self.assertEqual(rc_corrupt, 2)
+
+    def test_malformed_b_ledger_rows_fail_closed_including_post_migration(self) -> None:
+        """R2 P1-1: Malformed B-ledger rows (null/non-string status, missing owner_work_item/pull_request) MUST fail closed."""
+        malformed_rows = [
+            {"work_item_id": "AID-2026-910", "status": None, "pull_request": 910, "owner_work_item": "AID-2026-910", "history": []},
+            {"work_item_id": "AID-2026-911", "status": 123, "pull_request": 911, "owner_work_item": "AID-2026-911", "history": []},
+            {"work_item_id": "AID-2026-912", "status": "MERGED", "pull_request": 912, "history": []},
+            {"work_item_id": "AID-2026-913", "status": "MERGED", "owner_work_item": "AID-2026-913", "history": []},
+        ]
+        for idx, bad_row in enumerate(malformed_rows):
+            with self.subTest(case=idx, row=bad_row):
+                with tempfile.TemporaryDirectory() as td:
+                    tmp = Path(td)
+                    repo = _init_fixture_repo(tmp)
+                    _commit_files(repo, {"README.md": "init\n"}, "init")
+                    policy_path = tmp / "policy.yaml"
+                    policy_path.write_text(yaml.safe_dump(_base_policy()), encoding="utf-8")
+                    _create_orphan_ref(
+                        repo,
+                        rec.DEFAULT_B_REF,
+                        {rec.DEFAULT_B_PATH: yaml.safe_dump({"schema_version": 2, "claims": [bad_row]})},
+                        f"bad-b-{idx}",
+                    )
+                    plan_path = tmp / "plan.json"
+                    plan_path.write_text(json.dumps({"schema_version": 1, "steps": []}), encoding="utf-8")
+                    rc = rec.main([
+                        "--repo-root", str(repo),
+                        "--policy", str(policy_path),
+                        "--verify-post-migration", str(plan_path),
+                    ])
+                    self.assertEqual(rc, 2)
+
+        # Direct verify_post_migration guard against UNKNOWN status bucket
+        synth_report = {
+            "totals": {"b_status_counts": {"UNKNOWN": 1}},
+            "cardinality_violations": [],
+            "slices": {
+                "A_ref_only": [], "B_tree_only": [], "C_null_pr": [],
+                "D_multi_aid_prs": [], "E_stale_claimed": [], "F_abandoned_no_history": [],
+            },
+        }
+        errs = rec.verify_post_migration(synth_report, {"schema_version": 1, "steps": []})
+        self.assertTrue(any("UNKNOWN" in e for e in errs), f"Expected UNKNOWN status error, got {errs}")
+
+    def test_dual_carrier_record_and_attestation_fails_closed(self) -> None:
+        """R2 P1-2: A ref carrying BOTH records/<AID>.yaml and attestations/<AID>.yaml MUST fail closed (exit 2)."""
+        with tempfile.TemporaryDirectory() as td:
+            tmp = Path(td)
+            repo = _init_fixture_repo(tmp)
+            _commit_files(repo, {"README.md": "init\n"}, "init")
+            policy_path = tmp / "policy.yaml"
+            policy_path.write_text(yaml.safe_dump(_base_policy()), encoding="utf-8")
+            _create_orphan_ref(
+                repo,
+                rec.DEFAULT_B_REF,
+                {rec.DEFAULT_B_PATH: yaml.safe_dump({"schema_version": 2, "claims": []})},
+                "empty-b",
+            )
+            _create_orphan_ref(
+                repo,
+                f"{rec.DEFAULT_A_PREFIX}/AID-2026-457",
+                {
+                    "scripts/ci/aid-claims/records/AID-2026-457.yaml": yaml.safe_dump({
+                        "schema_version": 1,
+                        "work_item_id": "AID-2026-457",
+                        "status": "CLAIMED",
+                        "claim": {
+                            "issue_number": 1759,
+                            "pull_request_number": 457,
+                            "source_branch": "feat/dual-carrier",
+                            "created_at": "2026-12-12T00:00:00Z",
+                        },
+                    }),
+                    "scripts/ci/aid-claims/attestations/AID-2026-457.yaml": yaml.safe_dump({
+                        "schema_version": 1,
+                        "work_item_id": "AID-2026-457",
+                        "status": "QUARANTINED",
+                        "authorization_established": False,
+                        "approved_issue": "oahcom/AiMemoryBrainArchitecture#1810",
+                        "attestation": {
+                            "original_tip_sha": "a" * 40,
+                            "reason": "Quarantined",
+                            "quarantined_at": "2026-12-12T00:00:00Z",
+                        },
+                    }),
+                },
+                "dual-carrier",
+            )
+            rc = rec.main(["--repo-root", str(repo), "--policy", str(policy_path)])
+            self.assertEqual(rc, 2)
 
 if __name__ == "__main__":
     unittest.main()

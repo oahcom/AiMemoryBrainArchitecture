@@ -34,19 +34,37 @@ except ModuleNotFoundError:
     from claim_reconciliation_policy import DEFAULT_CLAIM_RECONCILIATION_POLICY
 
 DEFAULT_A_PREFIX = "refs/remotes/origin/aid-claims"
+DEFAULT_EVENTS_PREFIX = "refs/remotes/origin/aid-claim-events"
 DEFAULT_B_REF = "refs/remotes/origin/work-item-claims"
 DEFAULT_B_PATH = "14-ai-development/work-items/registry/work-item-claims.yaml"
 DEFAULT_A_RECORDS_DIR = "scripts/ci/aid-claims/records"
 DEFAULT_A_ATTESTATIONS_DIR = "scripts/ci/aid-claims/attestations"
+DEFAULT_EVENTS_DIR = "scripts/ci/aid-claims/events"
 DEFAULT_ORPHAN_BASELINE = "scripts/ci/baselines/aid-claim-orphan-refs.txt"
 DEFAULT_TREE_REF = "HEAD"
 DEFAULT_WORK_ITEMS_DIR = "14-ai-development/work-items"
 DEFAULT_POLICY_PATH: str | None = None
 
 AID_RE = re.compile(r"^AID-\d{4}-\d{3,}$")
+EVENT_ID_RE = re.compile(r"^[0-9A-Za-z-]+$")
 HEX40_RE = re.compile(r"^[0-9a-f]{40}$")
 APPROVED_ISSUE_RE = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+#[1-9][0-9]*$")
 ISO_UTC_TS_RE = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$")
+ISO_UTC_TS_FRAC_RE = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$")
+EVENT_TYPES = frozenset({"RENEWED", "PR_BOUND", "CLAIM_RELEASED", "ABANDONED", "EXPIRED"})
+EVENT_REQUIRED_FIELDS = (
+    "work_item_id",
+    "event_type",
+    "actor",
+    "created_at",
+    "reason",
+    "related_pr",
+    "claim_ref_sha",
+)
+
+
+def _is_positive_int(value: Any) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool) and value > 0
 
 
 def _validate_quarantine_attestation(
@@ -134,6 +152,128 @@ def _sha256_text(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
+def _validate_claim_event(data: Any, aid: str, event_id: str, blob_spec: str) -> dict[str, Any]:
+    """Validate an Authority A claim-event YAML payload (Fail-Closed)."""
+    if not isinstance(data, dict):
+        raise AuthorityIncompleteError(f"A_EVENT_INVALID: {blob_spec}: not a YAML mapping")
+    missing = [key for key in EVENT_REQUIRED_FIELDS if key not in data]
+    if missing:
+        raise AuthorityIncompleteError(f"A_EVENT_INVALID: {blob_spec}: missing {', '.join(missing)}")
+    version = data.get("schema_version", 1)
+    if type(version) is not int or version not in (1, 2):
+        raise AuthorityIncompleteError(f"A_EVENT_INVALID: {blob_spec}: schema_version must be 1 or 2")
+    if version == 2:
+        if "issue_number" not in data:
+            raise AuthorityIncompleteError(f"A_EVENT_INVALID: {blob_spec}: v2 event missing issue_number")
+        issue = data.get("issue_number")
+        if issue is not None and not _is_positive_int(issue):
+            raise AuthorityIncompleteError(f"A_EVENT_INVALID: {blob_spec}: invalid v2 issue_number")
+        branch = data.get("source_branch")
+        if not isinstance(branch, str) or not branch.strip():
+            raise AuthorityIncompleteError(f"A_EVENT_INVALID: {blob_spec}: invalid v2 source_branch")
+    if data.get("work_item_id") != aid:
+        raise AuthorityIncompleteError(f"A_EVENT_INVALID: {blob_spec}: work_item_id mismatch")
+    if data.get("event_type") not in EVENT_TYPES:
+        raise AuthorityIncompleteError(f"A_EVENT_INVALID: {blob_spec}: invalid event_type")
+    if not isinstance(data.get("actor"), str) or not data["actor"].strip():
+        raise AuthorityIncompleteError(f"A_EVENT_INVALID: {blob_spec}: invalid actor")
+    if not isinstance(data.get("reason"), str) or not data["reason"].strip():
+        raise AuthorityIncompleteError(f"A_EVENT_INVALID: {blob_spec}: invalid reason")
+    created_at = data.get("created_at")
+    if not isinstance(created_at, str) or ISO_UTC_TS_FRAC_RE.fullmatch(created_at) is None:
+        raise AuthorityIncompleteError(f"A_EVENT_INVALID: {blob_spec}: invalid created_at")
+    try:
+        datetime.fromisoformat(created_at.replace("Z", "+00:00"))
+    except ValueError as exc:
+        raise AuthorityIncompleteError(f"A_EVENT_INVALID: {blob_spec}: unparseable created_at") from exc
+    if not _is_positive_int(data.get("related_pr")):
+        raise AuthorityIncompleteError(f"A_EVENT_INVALID: {blob_spec}: related_pr must be positive int")
+    claim_ref_sha = data.get("claim_ref_sha")
+    if not isinstance(claim_ref_sha, str) or HEX40_RE.fullmatch(claim_ref_sha) is None:
+        raise AuthorityIncompleteError(f"A_EVENT_INVALID: {blob_spec}: invalid claim_ref_sha")
+    if data.get("event_id", event_id) != event_id:
+        raise AuthorityIncompleteError(f"A_EVENT_INVALID: {blob_spec}: event_id mismatch")
+    if "repository" in data and (not isinstance(data["repository"], str) or not data["repository"].strip()):
+        raise AuthorityIncompleteError(f"A_EVENT_INVALID: {blob_spec}: invalid repository")
+    return data
+
+
+def read_authority_a_events(
+    repo_root: Path,
+    events_prefix: str = DEFAULT_EVENTS_PREFIX,
+    events_dir: str = DEFAULT_EVENTS_DIR,
+) -> tuple[dict[str, list[dict[str, Any]]], list[str]]:
+    """Read immutable Authority A claim-event refs (<events_prefix>/<AID>/<event_id>, Fail-Closed)."""
+    res = _git(repo_root, "for-each-ref", "--format=%(refname) %(objectname)", events_prefix)
+    if res.returncode != 0:
+        raise AuthorityIncompleteError(f"A_EVENT_REF_ENUMERATION_FAILED: {res.stderr.strip()}")
+
+    events_by_aid: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    fingerprint_lines: list[str] = []
+    prefix_slash = events_prefix.rstrip("/") + "/"
+    for line in sorted(res.stdout.splitlines()):
+        line = line.strip()
+        if not line:
+            continue
+        parts = line.split(" ", 1)
+        if len(parts) != 2:
+            raise AuthorityIncompleteError(f"A_EVENT_REF_MALFORMED_LINE: {line}")
+        refname, sha = parts
+        if not refname.startswith(prefix_slash):
+            continue
+        suffix = refname[len(prefix_slash):].split("/")
+        if len(suffix) != 2 or not AID_RE.fullmatch(suffix[0]) or not EVENT_ID_RE.fullmatch(suffix[1]):
+            raise AuthorityIncompleteError(f"A_EVENT_REF_INVALID_NAME: {refname}")
+        aid, event_id = suffix
+        blob_spec = f"{sha}:{events_dir}/{aid}/{event_id}.yaml"
+        show = _git(repo_root, "show", blob_spec)
+        if show.returncode != 0:
+            raise AuthorityIncompleteError(f"A_EVENT_UNREADABLE: {blob_spec}: {show.stderr.strip()}")
+        try:
+            parsed = yaml.safe_load(show.stdout)
+        except Exception as exc:
+            raise AuthorityIncompleteError(f"A_EVENT_CORRUPT_YAML: {blob_spec}: {exc}") from exc
+        validated = _validate_claim_event(parsed, aid, event_id, blob_spec)
+        enriched = dict(validated)
+        enriched["_event_id"] = event_id
+        enriched["_ref"] = refname
+        enriched["_commit_sha"] = sha
+        events_by_aid[aid].append(enriched)
+        fingerprint_lines.append(f"event:{aid}/{event_id}:{sha}")
+    return dict(events_by_aid), fingerprint_lines
+
+
+def _resolve_effective_a_pr(aid: str, rec: dict[str, Any], events: list[dict[str, Any]]) -> int | None:
+    """Resolve effective PR binding for an A record from its claim events (Fail-Closed on conflicts)."""
+    recorded = rec.get("pull_request_number")
+    if recorded is not None and not _is_positive_int(recorded):
+        raise AuthorityIncompleteError(f"A_RECORD_INVALID_PR: {aid}: pull_request_number={recorded!r}")
+
+    matching = [e for e in events if e.get("claim_ref_sha") == rec.get("commit_sha")]
+    pr_bound_events = [e for e in matching if e.get("event_type") == "PR_BOUND"]
+    if len(pr_bound_events) > 1:
+        ids = ", ".join(sorted(str(e.get("_event_id", "?")) for e in pr_bound_events))
+        raise AuthorityIncompleteError(
+            f"A_EVENT_CONFLICT: {aid}: multiple PR_BOUND events ({ids}) on claim_ref_sha={rec.get('commit_sha')}"
+        )
+
+    lifecycle = [e for e in matching if e.get("event_type") in ("PR_BOUND", "CLAIM_RELEASED")]
+    lifecycle.sort(key=lambda e: (str(e["created_at"]), str(e.get("_event_id", ""))))
+    active_pr: int | None = recorded
+    for event in lifecycle:
+        ev_type = event["event_type"]
+        rel_pr = event["related_pr"]
+        if ev_type == "PR_BOUND":
+            active_pr = rel_pr
+        elif ev_type == "CLAIM_RELEASED":
+            if active_pr is None or rel_pr != active_pr:
+                raise AuthorityIncompleteError(
+                    f"A_EVENT_CONFLICT: {aid}: contradictory CLAIM_RELEASED for PR #{rel_pr} while active PR is {active_pr}"
+                )
+            active_pr = None
+    return active_pr
+
+
 def load_policy(policy_path: Path | None) -> dict[str, Any]:
     if policy_path is None:
         data = copy.deepcopy(DEFAULT_CLAIM_RECONCILIATION_POLICY)
@@ -172,6 +312,8 @@ def read_authority_a(
     records_dir: str = DEFAULT_A_RECORDS_DIR,
     attestations_dir: str = DEFAULT_A_ATTESTATIONS_DIR,
     orphan_baseline_path: str = DEFAULT_ORPHAN_BASELINE,
+    events_prefix: str = DEFAULT_EVENTS_PREFIX,
+    events_dir: str = DEFAULT_EVENTS_DIR,
 ) -> tuple[dict[str, dict[str, Any]], str]:
     """Read immutable A claim refs from committed Git objects.
 
@@ -208,15 +350,29 @@ def read_authority_a(
             raise AuthorityIncompleteError(f"A_REF_INVALID_NAME: {refname}")
         fingerprint_lines.append(f"{aid}:{sha}")
         blob_spec = f"{sha}:{records_dir}/{aid}.yaml"
-        show = _git(repo_root, "show", blob_spec)
-        if show.returncode != 0:
-            att_spec = f"{sha}:{attestations_dir}/{aid}.yaml"
-            att_show = _git(repo_root, "show", att_spec)
-            if att_show.returncode == 0:
-                _validate_quarantine_attestation(repo_root, att_show.stdout, aid, att_spec, refname)
-                continue
+        att_spec = f"{sha}:{attestations_dir}/{aid}.yaml"
+        record_probe = _git(repo_root, "cat-file", "-t", blob_spec)
+        att_probe = _git(repo_root, "cat-file", "-t", att_spec)
+        has_record = record_probe.returncode == 0 and record_probe.stdout.strip() == "blob"
+        has_attestation = att_probe.returncode == 0 and att_probe.stdout.strip() == "blob"
+        if has_record and has_attestation:
+            raise AuthorityIncompleteError(
+                f"A_REF_AMBIGUOUS_CARRIER: {refname}: must not carry both {records_dir}/{aid}.yaml and {attestations_dir}/{aid}.yaml"
+            )
+        if not has_record and not has_attestation:
             if orphan_baseline.get(aid) == sha:
                 continue
+            raise AuthorityIncompleteError(
+                f"A_RECORD_UNREADABLE: {refname}: must carry exactly one of {records_dir}/{aid}.yaml or {attestations_dir}/{aid}.yaml"
+            )
+        if has_attestation:
+            att_show = _git(repo_root, "show", att_spec)
+            if att_show.returncode != 0:
+                raise AuthorityIncompleteError(f"A_ATTESTATION_UNREADABLE: {att_spec}: {att_show.stderr.strip()}")
+            _validate_quarantine_attestation(repo_root, att_show.stdout, aid, att_spec, refname)
+            continue
+        show = _git(repo_root, "show", blob_spec)
+        if show.returncode != 0:
             raise AuthorityIncompleteError(f"A_RECORD_UNREADABLE: {blob_spec}: {show.stderr.strip()}")
         try:
             parsed = yaml.safe_load(show.stdout)
@@ -237,6 +393,14 @@ def read_authority_a(
             "source_branch": claim_block.get("source_branch"),
             "created_at": claim_block.get("created_at"),
         }
+    events_by_aid, event_fingerprint_lines = read_authority_a_events(
+        repo_root,
+        events_prefix=events_prefix,
+        events_dir=events_dir,
+    )
+    for aid, rec in records.items():
+        rec["effective_pull_request_number"] = _resolve_effective_a_pr(aid, rec, events_by_aid.get(aid, []))
+    fingerprint_lines.extend(event_fingerprint_lines)
     return records, _sha256_text("\n".join(fingerprint_lines))
 
 def read_authority_b(
@@ -264,10 +428,21 @@ def read_authority_b(
         if not isinstance(entry, dict):
             raise AuthorityIncompleteError(f"B_LEDGER_ROW_NOT_MAPPING: index={idx}")
         aid = entry.get("work_item_id")
-        if not isinstance(aid, str) or not aid:
+        if not isinstance(aid, str) or not aid.strip():
             raise AuthorityIncompleteError(f"B_LEDGER_ROW_MISSING_ID: index={idx}")
         if aid in rows:
             raise AuthorityIncompleteError(f"B_LEDGER_DUPLICATE_ID: {aid}")
+        status = entry.get("status")
+        if not isinstance(status, str) or not status.strip():
+            raise AuthorityIncompleteError(f"B_LEDGER_ROW_INVALID_STATUS: index={idx} aid={aid}")
+        if "pull_request" not in entry:
+            raise AuthorityIncompleteError(f"B_LEDGER_ROW_MISSING_PR: index={idx} aid={aid}")
+        pr_val = entry["pull_request"]
+        if pr_val is not None and not _is_positive_int(pr_val):
+            raise AuthorityIncompleteError(f"B_LEDGER_ROW_INVALID_PR: index={idx} aid={aid}")
+        owner = entry.get("owner_work_item")
+        if not isinstance(owner, str) or not owner.strip():
+            raise AuthorityIncompleteError(f"B_LEDGER_ROW_INVALID_OWNER: index={idx} aid={aid}")
         rows[aid] = entry
     return rows, b_commit, _sha256_text(show.stdout)
 
@@ -396,11 +571,15 @@ def build_reconciliation_report(
     pr_to_aids: dict[int, set[str]] = defaultdict(set)
     for aid, row in b_rows.items():
         pr = row.get("pull_request")
-        if isinstance(pr, int):
+        if _is_positive_int(pr):
             pr_to_aids[pr].add(aid)
     for aid, rec in a_records.items():
-        pr = rec.get("pull_request_number")
-        if isinstance(pr, int):
+        pr = (
+            rec["effective_pull_request_number"]
+            if "effective_pull_request_number" in rec
+            else rec.get("pull_request_number")
+        )
+        if _is_positive_int(pr):
             pr_to_aids[pr].add(aid)
 
     slice_d: list[dict[str, Any]] = []
@@ -455,8 +634,11 @@ def build_reconciliation_report(
     ]
 
     status_counts: dict[str, int] = defaultdict(int)
-    for row in b_rows.values():
-        status_counts[str(row.get("status") or "UNKNOWN")] += 1
+    for aid, row in b_rows.items():
+        status = row.get("status")
+        if not isinstance(status, str) or not status.strip():
+            raise AuthorityIncompleteError(f"B_LEDGER_ROW_INVALID_STATUS: aid={aid}")
+        status_counts[status] += 1
 
     return {
         "schema_version": 1,
@@ -565,6 +747,12 @@ def verify_post_migration(report: dict[str, Any], plan: dict[str, Any]) -> list[
     if not isinstance(plan, dict) or not isinstance(plan.get("steps"), list):
         return ["INVALID_MIGRATION_PLAN_SCHEMA"]
 
+    b_status_counts = (report.get("totals") or {}).get("b_status_counts") or {}
+    if "UNKNOWN" in b_status_counts or any(
+        not isinstance(k, str) or not k.strip() for k in b_status_counts
+    ):
+        errors.append("MALFORMED_B_LEDGER_UNKNOWN_STATUS")
+
     if report["cardinality_violations"]:
         prs = [v["pull_request"] for v in report["cardinality_violations"]]
         errors.append(f"UNAPPROVED_MULTI_AID_PRS_REMAIN: {prs}")
@@ -619,6 +807,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--repo-root", default=".", help="Git repository root.")
     parser.add_argument("--a-prefix", default=DEFAULT_A_PREFIX, help="Git ref prefix for Authority A claim refs.")
+    parser.add_argument("--events-prefix", default=DEFAULT_EVENTS_PREFIX, help="Git ref prefix for Authority A claim event refs.")
     parser.add_argument("--b-ref", default=DEFAULT_B_REF, help="Git ref for Authority B claim ledger.")
     parser.add_argument("--b-path", default=DEFAULT_B_PATH, help="Path to B ledger YAML inside --b-ref.")
     parser.add_argument("--tree-ref", default=DEFAULT_TREE_REF, help="Git commit/ref for work-item manifest tree.")
@@ -639,7 +828,7 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         policy = load_policy(policy_path)
-        a_records, a_digest = read_authority_a(repo_root, args.a_prefix)
+        a_records, a_digest = read_authority_a(repo_root, args.a_prefix, events_prefix=args.events_prefix)
         b_rows, b_commit, b_digest = read_authority_b(repo_root, args.b_ref, args.b_path)
         tree_aids, tree_commit = read_tree_work_items(repo_root, args.tree_ref)
     except AuthorityIncompleteError as exc:
