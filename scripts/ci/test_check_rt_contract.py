@@ -153,10 +153,10 @@ class RtContractTests(unittest.TestCase):
             path.write_text(json.dumps(report), encoding="utf-8")
             with contextlib.redirect_stdout(io.StringIO()):
                 code_default, counts = reconcile_gate_report(registry, path, self.root)
-                code_allow, _ = reconcile_gate_report(registry, path, self.root, strict_unverified=False)
+                code_strict, _ = reconcile_gate_report(registry, path, self.root, strict_unverified=True)
         finally:
             check_rt_contract.subprocess.run = original
-        self.assertEqual((code_default, code_allow), (EXIT_UNVERIFIED, EXIT_PASS))
+        self.assertEqual((code_default, code_strict), (EXIT_PASS, EXIT_UNVERIFIED))
         self.assertEqual(counts["PASS"], 1)
         self.assertEqual(counts["UNVERIFIED"], 19)
         self.assertEqual(counts["unexpected_unverified"], 0)
@@ -991,6 +991,81 @@ class RtContractTests(unittest.TestCase):
         self.assertTrue(passed)
         self.assertNotIn("FORGED_MARKER", scoped)
         self.assertIn("test_one PASSED", scoped)
+
+    def test_cli_gate_report_with_verdict_out_end_to_end(self):
+        import check_rt_contract
+
+        test_path = "scripts/ci/test_fixture.py"
+        (self.root / test_path).parent.mkdir(parents=True, exist_ok=True)
+        (self.root / test_path).write_text("# fixture\n", encoding="utf-8")
+        gates = [
+            self.gate(
+                "RT-{:02d}".format(i),
+                marker="ASSERTION_OK",
+                command=["python3", "-m", "pytest", test_path, "-v"],
+                coverage_complete=(i == 1),
+                required_paths=[test_path],
+            )
+            for i in range(1, 21)
+        ]
+        for gate in gates:
+            if not gate["coverage_complete"]:
+                gate["unverified_reason"] = "registered partial coverage"
+        registry = self.registry(*gates)
+        registry_path = self.root / "rt_contract.json"
+        registry_path.write_text(json.dumps(registry), encoding="utf-8")
+        commit = "a" * 40
+        report = {
+            "schema_version": 2,
+            "commit_sha": commit,
+            "exit_code": 0,
+            "summary": {
+                "passed": 20,
+                "failed": 0,
+                "not_runnable": 0,
+                "path_missing": 0,
+                "registered_pending": 0,
+            },
+            "gates": [
+                {
+                    "id": "RT-{:02d}".format(i),
+                    "planned_test_path": test_path,
+                    "exit_code": 0,
+                    "state": "PASSED",
+                    "attempts": [{
+                        "target": test_path,
+                        "exit_code": 0,
+                        "stdout": "ASSERTION_OK",
+                        "stderr": "",
+                    }],
+                }
+                for i in range(1, 21)
+            ],
+        }
+        report_path = self.root / "report.json"
+        report_path.write_text(json.dumps(report), encoding="utf-8")
+        verdict_path = self.root / "out" / "rt_verdict_v2.json"
+        original = check_rt_contract.subprocess.run
+        try:
+            check_rt_contract.subprocess.run = lambda *args, **kwargs: type(
+                "Completed", (), {"returncode": 0, "stdout": commit, "stderr": ""}
+            )()
+            with contextlib.redirect_stdout(io.StringIO()):
+                rc = check_rt_contract.main([
+                    "--registry", str(registry_path),
+                    "--repo-root", str(self.root),
+                    "--gate-report", str(report_path),
+                    "--verdict-out", str(verdict_path),
+                ])
+        finally:
+            check_rt_contract.subprocess.run = original
+        self.assertEqual(rc, EXIT_UNVERIFIED)
+        self.assertTrue(verdict_path.is_file())
+        verdict_data = json.loads(verdict_path.read_text(encoding="utf-8"))
+        self.assertEqual(verdict_data["schema_version"], 2)
+        self.assertEqual(verdict_data["evidence_freshness"], "FRESH")
+        self.assertEqual(verdict_data["claim_status"], "UNVERIFIED")
+        self.assertEqual(verdict_data["gate_action"], "BLOCK_RELEASE")
 
 
 

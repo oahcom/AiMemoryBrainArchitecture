@@ -93,7 +93,6 @@ jobs:
         run: >-
           python scripts/ci/check_rt_contract.py
           --gate-report rt-gates-report.json
-          --allow-unverified
 
       # The report is evidence of this run only, so it must survive a failing
       # step; a missing report would hide why the gate is red.

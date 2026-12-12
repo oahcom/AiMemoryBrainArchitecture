@@ -538,7 +538,7 @@ def reconcile_gate_report(
     *,
     allow_isolated_rerun=False,
     timeout=900,
-    strict_unverified=True,
+    strict_unverified=False,
     check_ledger=None,
     ledger_relpath=DEFAULT_LEDGER_RELPATH,
     allow_unchanged_rt_ancestor=False,
@@ -747,10 +747,12 @@ def reconcile_gate_report(
         )
     )
     if verdict_out is not None:
-        write_verdict_json(verdict, verdict_out)
+        write_verdict_v2(Path(verdict_out), verdict)
     if counts["FAIL"] or counts["unexpected_unverified"]:
         return EXIT_FAIL, counts
-    if strict_unverified and (counts["UNVERIFIED"] or freshness != FRESHNESS_FRESH):
+    if freshness != FRESHNESS_FRESH:
+        return verdict_exit if verdict_exit != EXIT_PASS else EXIT_UNVERIFIED, counts
+    if strict_unverified and counts["UNVERIFIED"]:
         return verdict_exit if verdict_exit != EXIT_PASS else EXIT_UNVERIFIED, counts
     return EXIT_PASS, counts
 
@@ -923,7 +925,7 @@ def main(argv=None):
         "--allow-unverified",
         dest="strict_unverified",
         action="store_false",
-        help="Explicitly allow expected_unverified gates in --gate-report to return EXIT_PASS (0).",
+        help="Explicitly allow expected_unverified gates in --gate-report to return EXIT_PASS (0) (stale ledgers still fail closed).",
     )
     parser.add_argument(
         "--verdict-out",
