@@ -58,25 +58,25 @@ implementing_ai_session: NOT_EXPOSED_BY_PLATFORM
 
 ## Actual AI input
 
-Captured verbatim in `14-ai-development/work-items/AID-2027-1152/prompt-v1.md` (SHA-256 `3897aa346cfde9317855815244f5550a5bb06f226c8b8d13c0455dbfcfb0a16c`, 924 bytes, blob `29c957fa3f51d32f5d43220589ba2c0fa65cb735`).
+Captured verbatim in `14-ai-development/work-items/AID-2027-1152/prompt-v1.md` (SHA-256 `3897aa346cfde9317855815244f5550a5bb06f226c8b8d13c0455dbfcfb0a16c`, 924 bytes, blob `beccd4bb4a3fe61268b1c77c7fcda3afa8d7adeb`).
 
 ## AI-visible output
 
 - Base: `release/2026-12-12` @ `base_commit_sha` `ecd1f4dfc662e389ddfdcc63393f2d8153d3b1ea`.
 - Claim: `AID-2027-1152` claimed via `scripts/ci/claim_work_item.py` (A authority `refs/heads/aid-claims/AID-2027-1152` + B ledger projection in `origin/work-item-claims`).
 - Pinned changed architecture documentation files (25 files):
-- `01-system-architecture/ATTENTION-COST-001.en.md` (blob `91a886a80580962daeb6f4e69d0bc7290bb08e29`)
-- `01-system-architecture/ATTENTION-COST-001.zh-CN.md` (blob `a43cd0f61dab15a97adf1bb8c27f317887e3f1d8`)
+- `01-system-architecture/ATTENTION-COST-001.en.md` (blob `189e6dd6ee6a9389ad8585d2d5bbfb2137bea189`)
+- `01-system-architecture/ATTENTION-COST-001.zh-CN.md` (blob `98cd4796eb2c0cc6a41c8e81e366ebd3c90a5616`)
 - `05-memory-runtime/activation-policy-engine.md` (blob `0432cec36f9acf87eee87075b3a0d6cbbe77f740`)
-- `05-memory-runtime/attention-cost-ledger-and-sufficiency-v2-contract.md` (blob `426b29fca79a7a1d0d49339cd20a6bc42c9dca3f`)
+- `05-memory-runtime/attention-cost-ledger-and-sufficiency-v2-contract.md` (blob `478a90a43587d016e6d4af03517ce2971ccfa25d`)
 - `06-memory-context/context-budget-and-sufficiency.md` (blob `97c0f3217b8d6db6242a32030e5f9db0f4d86a5e`)
 - `07-agent-integration/adapter-capability-tiers.md` (blob `f440742d6f3edd5c2cd785c7e36b137695eff84e`)
 - `07-agent-integration/adapter-capability-tiers.zh-CN.md` (blob `ca4bc7fe36bdd6a3f1a768ac0462b2bea6a08f67`)
 - `docs/en/05-memory-runtime/activation-policy-engine.md` (blob `684634395f66222ac5c12fed7fa90c917bdcfdbe`)
-- `docs/en/05-memory-runtime/attention-cost-ledger-and-sufficiency-v2-contract.md` (blob `5a7d0284e265b1b27cae736e1d342e860c950c7a`)
+- `docs/en/05-memory-runtime/attention-cost-ledger-and-sufficiency-v2-contract.md` (blob `24ccd7ab5f4c20cf6903a61e061d6d442bee4cbe`)
 - `docs/en/06-memory-context/context-budget-and-sufficiency.md` (blob `4749d6b92c3d9803db3bbe13b68b538f8d09f528`)
 - `docs/zh-CN/05-memory-runtime/activation-policy-engine.md` (blob `0c4528c5a089849a88c275dcd11cd5298dc475cb`)
-- `docs/zh-CN/05-memory-runtime/attention-cost-ledger-and-sufficiency-v2-contract.md` (blob `e259c61e0d26e9bb9c42b16fde42d3f46bc65eff`)
+- `docs/zh-CN/05-memory-runtime/attention-cost-ledger-and-sufficiency-v2-contract.md` (blob `b946eb9e8cdd006aafd8a6597e6aa1bd7ce4b4b0`)
 - `docs/zh-CN/06-memory-context/context-budget-and-sufficiency.md` (blob `8b1657d7917d9b8cc28b668676ea797c27f0394a`)
 - `01-system-architecture/data-flows.md` (blob `b7c41acf25d25eec11d8994c3de501e4c0a01af0`)
 - `01-system-architecture/component-interactions.md` (blob `9dceba249feafa3a5a297fee9652e97fd723d7b5`)

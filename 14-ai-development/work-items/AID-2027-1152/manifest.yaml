@@ -56,16 +56,16 @@ evidence:
 documentation:
   - path: "01-system-architecture/ATTENTION-COST-001.en.md"
     relationship: normative
-    blob_sha: "91a886a80580962daeb6f4e69d0bc7290bb08e29"
+    blob_sha: "189e6dd6ee6a9389ad8585d2d5bbfb2137bea189"
   - path: "01-system-architecture/ATTENTION-COST-001.zh-CN.md"
     relationship: normative
-    blob_sha: "a43cd0f61dab15a97adf1bb8c27f317887e3f1d8"
+    blob_sha: "98cd4796eb2c0cc6a41c8e81e366ebd3c90a5616"
   - path: "05-memory-runtime/activation-policy-engine.md"
     relationship: normative
     blob_sha: "0432cec36f9acf87eee87075b3a0d6cbbe77f740"
   - path: "05-memory-runtime/attention-cost-ledger-and-sufficiency-v2-contract.md"
     relationship: normative
-    blob_sha: "426b29fca79a7a1d0d49339cd20a6bc42c9dca3f"
+    blob_sha: "478a90a43587d016e6d4af03517ce2971ccfa25d"
   - path: "06-memory-context/context-budget-and-sufficiency.md"
     relationship: normative
     blob_sha: "97c0f3217b8d6db6242a32030e5f9db0f4d86a5e"
@@ -80,7 +80,7 @@ documentation:
     blob_sha: "684634395f66222ac5c12fed7fa90c917bdcfdbe"
   - path: "docs/en/05-memory-runtime/attention-cost-ledger-and-sufficiency-v2-contract.md"
     relationship: normative
-    blob_sha: "5a7d0284e265b1b27cae736e1d342e860c950c7a"
+    blob_sha: "24ccd7ab5f4c20cf6903a61e061d6d442bee4cbe"
   - path: "docs/en/06-memory-context/context-budget-and-sufficiency.md"
     relationship: normative
     blob_sha: "4749d6b92c3d9803db3bbe13b68b538f8d09f528"
@@ -89,7 +89,7 @@ documentation:
     blob_sha: "0c4528c5a089849a88c275dcd11cd5298dc475cb"
   - path: "docs/zh-CN/05-memory-runtime/attention-cost-ledger-and-sufficiency-v2-contract.md"
     relationship: normative
-    blob_sha: "e259c61e0d26e9bb9c42b16fde42d3f46bc65eff"
+    blob_sha: "b946eb9e8cdd006aafd8a6597e6aa1bd7ce4b4b0"
   - path: "docs/zh-CN/06-memory-context/context-budget-and-sufficiency.md"
     relationship: normative
     blob_sha: "8b1657d7917d9b8cc28b668676ea797c27f0394a"
@@ -186,7 +186,7 @@ session_evidence:
 prompt_file: "14-ai-development/work-items/AID-2027-1152/prompt-v1.md"
 prompt_sha256: "3897aa346cfde9317855815244f5550a5bb06f226c8b8d13c0455dbfcfb0a16c"
 prompt_bytes: 924
-prompt_file_blob_sha: "29c957fa3f51d32f5d43220589ba2c0fa65cb735"
+prompt_file_blob_sha: "beccd4bb4a3fe61268b1c77c7fcda3afa8d7adeb"
 prompt_file_commit_sha: null
 prompt_commit_trace_initial_registration: true
 prompt_status: EXECUTED
