@@ -1,0 +1,111 @@
+work_item_id: AID-2027-1230
+title: "Replace hardcoded #4036 exemption with deterministic squash/release provenance (#4068)"
+class: GOV
+risk: UNASSESSED
+risk_rationale: >-
+  Replaces the hardcoded 4-tuple exemption in scripts/ci/check_manifest_base_pointers.py with deterministic, fail-closed release-branch squash provenance verification and --base-commit current-PR protection wired into .github/workflows/repository-hygiene.yml, expands unit tests in scripts/ci/test_check_manifest_base_pointers.py, and registers AID-2027-1230 provenance for Issue #4068 / PR #4064. Zero changes to crates/**.
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: >-
+  Implementation and AID-2027-1230 session evidence registration for Issue #4068 / PR #4064 targeting release/2026-12-12.
+
+date: "2026-12-12"
+repository: oahcom/AiMemoryBrainArchitecture
+pull_request: 4064
+base_branch: release/2026-12-12
+base_commit_sha: "a36c675db317fcd6d68529ceed2d7e8904271d22"
+
+scope:
+  objective: >-
+    Remove _HISTORICAL_SQUASHED_RELEASE_BASE_COMMITS in scripts/ci/check_manifest_base_pointers.py in favor of deterministic release-branch squash provenance and --base-commit enforcement in .github/workflows/repository-hygiene.yml, add 42 unit tests in scripts/ci/test_check_manifest_base_pointers.py, and register AID-2027-1230 provenance for Issue #4068 / PR #4064.
+  in_scope:
+    - ".github/workflows/repository-hygiene.yml"
+    - "scripts/ci/check_manifest_base_pointers.py"
+    - "scripts/ci/test_check_manifest_base_pointers.py"
+    - "14-ai-development/work-items/AID-2027-1230/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-1230/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-1230/session-evidence.md"
+  out_of_scope:
+    - "Modifying crates/**, benchmarks/**, *.rs, or Cargo.*."
+    - "Modifying 14-ai-development/work-items/INDEX.md."
+  acceptance_criteria:
+    - "All PR-specific tests and document checks pass."
+    - "Session Evidence, repository hygiene, manifest schema, base pointers, prompt commit trace, document management, and work-item uniqueness gates pass."
+
+evidence:
+  record: "14-ai-development/work-items/AID-2027-1230/session-evidence.md"
+  prompt:
+    - "14-ai-development/work-items/AID-2027-1230/prompt-v1.md"
+  session:
+    - "14-ai-development/work-items/AID-2027-1230/session-evidence.md"
+  implementation: NOT_APPLICABLE
+
+documentation:
+  - path: ".github/workflows/repository-hygiene.yml"
+    relationship: implementation
+  - path: "scripts/ci/check_manifest_base_pointers.py"
+    relationship: implementation
+  - path: "scripts/ci/test_check_manifest_base_pointers.py"
+    relationship: code
+  - path: "14-ai-development/work-items/AID-2027-1230/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-1230/prompt-v1.md"
+    relationship: reference
+    blob_sha: "5a44c223442425433832daf7d6010977999609d9"
+  - path: "14-ai-development/work-items/AID-2027-1230/session-evidence.md"
+    relationship: evidence
+
+implementation:
+  status: IN_PROGRESS
+  summary: >-
+    Replaced the hardcoded #4036 SHA exemption in scripts/ci/check_manifest_base_pointers.py with deterministic release-branch squash provenance and --base-commit protection wired in .github/workflows/repository-hygiene.yml, expanded scripts/ci/test_check_manifest_base_pointers.py (42 tests), and registered AID-2027-1230 provenance records.
+  files_changed:
+    - ".github/workflows/repository-hygiene.yml"
+    - "scripts/ci/check_manifest_base_pointers.py"
+    - "scripts/ci/test_check_manifest_base_pointers.py"
+  tests:
+    - "python3 -m unittest -v scripts/ci/test_check_manifest_base_pointers.py"
+    - "python3 scripts/ci/check_work_item_manifest_schema.py --tree HEAD --baseline 14-ai-development/reports/work-item-manifest-ac4-baseline.json"
+    - "python3 scripts/ci/check_manifest_base_pointers.py --commit HEAD --base-commit a36c675db317fcd6d68529ceed2d7e8904271d22 --baseline scripts/ci/baselines/manifest-base-pointers.txt"
+    - "python3 scripts/ci/check_prompt_commit_trace.py --commit HEAD --base a36c675db317fcd6d68529ceed2d7e8904271d22 --baseline 14-ai-development/work-items/AID-2026-291/baseline.json"
+    - "python3 scripts/check_document_management.py --require-changed origin/release/2026-12-12"
+    - "python3 scripts/ci/check_work_item_uniqueness.py"
+    - "python3 scripts/ci/check_repository_hygiene.py --base a36c675db317fcd6d68529ceed2d7e8904271d22 --head HEAD"
+
+session_evidence:
+  - role: "Implementation, verification, and AID-2027-1230 session provenance registration for Issue #4068 / PR #4064."
+    issue_refs:
+      - 4068
+    implementing_ai_session: NOT_EXPOSED_BY_PLATFORM
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-1230/prompt-v1.md"
+    executed_prompt_sha256: "3ccf93bf9c26844c173ec79aca4fcb713ca27431053e8c39b6c474d3b1ab872d"
+    executed_prompt_bytes: 2076
+    prompt_file_blob_sha: "5a44c223442425433832daf7d6010977999609d9"
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-1230/session-evidence.md"
+
+prompt_file: "14-ai-development/work-items/AID-2027-1230/prompt-v1.md"
+prompt_sha256: "3ccf93bf9c26844c173ec79aca4fcb713ca27431053e8c39b6c474d3b1ab872d"
+prompt_bytes: 2076
+prompt_file_blob_sha: "5a44c223442425433832daf7d6010977999609d9"
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_EXPOSED_BY_PLATFORM
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-1230/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-1230/prompt-v1.md"
+  blocker_reason: "Remote CI completion and Owner acceptance remain pending."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

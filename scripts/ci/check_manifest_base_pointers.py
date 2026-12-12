@@ -28,7 +28,6 @@ import subprocess
 import sys
 from dataclasses import dataclass
 from pathlib import Path
-from types import MappingProxyType
 from typing import Any
 from urllib.parse import urlsplit
 
@@ -45,6 +44,7 @@ MANIFEST_ROOT = "14-ai-development/work-items"
 SELF_REPOSITORY = "oahcom/AiMemoryBrainArchitecture"
 
 HEX40 = re.compile(r"^[0-9a-fA-F]{40}$")
+RELEASE_BRANCH_RE = re.compile(r"^release/\d{4}-\d{2}-\d{2}$")
 BASE_FIELD_HINT = re.compile(r"(?:base|commit|sha)", re.IGNORECASE)
 GITHUB_REPOSITORY_URL = re.compile(
     r"(?:^|[/@:])github\.com[:/]([^/\s]+/[^/\s?#]+)",
@@ -77,58 +77,6 @@ EXCLUDED_TOP_LEVEL_SUBTREES = {"review"}
 EXCLUDED_SUFFIXES = ("_note", "_source")
 
 BASELINE_PREFIXES = ("INVALID ", "POLICY ", "INCOMPLETE ")
-
-# Closed, provenance-preserving exemption for the 4 pre-squash release/2026-12-11
-# base commits orphaned from main's ancestry when PR #3884 squash-merged
-# release/2026-12-11 into main (Refs #3931). Historical manifests remain immutable;
-# each entry is pinned to exact (manifest_rel_path, base_branch, base_commit_sha)
-# so full, single-branch, and shallow checkouts of main/release-staging pass
-# without weakening ancestry enforcement for any other work item, branch, or SHA.
-_HISTORICAL_SQUASHED_RELEASE_BASE_COMMITS: MappingProxyType[
-    tuple[str, str, str], str
-] = MappingProxyType(
-    {
-        (
-            "14-ai-development/work-items/AID-2027-580/manifest.yaml",
-            "release/2026-12-11",
-            "4f7e20eb902256a2f4cf8e7c13f374b909daa3ff",
-        ): "PR #3884 squash-merged release/2026-12-11 into main (PR #3549)",
-        (
-            "14-ai-development/work-items/AID-2027-866/manifest.yaml",
-            "release/2026-12-11",
-            "1f8951c616543f016acb9291eaf81462b4ef7876",
-        ): "PR #3884 squash-merged release/2026-12-11 into main (PR #3834)",
-        (
-            "14-ai-development/work-items/AID-2027-922/manifest.yaml",
-            "release/2026-12-11",
-            "88ec0983d2d39b085fe346dda07566c610d26a84",
-        ): "PR #3884 squash-merged release/2026-12-11 into main (PR #3863)",
-        (
-            "14-ai-development/work-items/AID-2027-927/manifest.yaml",
-            "release/2026-12-11",
-            "3fe59d5f1497615d27bf487f44c187a13d528e49",
-        ): "PR #3884 squash-merged release/2026-12-11 into main (PR #3867)",
-    }
-)
-
-
-def is_exempt_historical_squashed_release_base(
-    manifest: str,
-    pointer: str,
-    field: str,
-    base_branch: str | None,
-    sha: str,
-) -> bool:
-    """Return True only for exact pinned pre-squash release/2026-12-11 pointers."""
-    if pointer != "/base_commit_sha" or field != "base_commit_sha":
-        return False
-    if not isinstance(base_branch, str) or not base_branch.strip():
-        return False
-    return (
-        manifest,
-        base_branch.strip(),
-        sha,
-    ) in _HISTORICAL_SQUASHED_RELEASE_BASE_COMMITS
 
 
 @dataclass(frozen=True)
@@ -195,6 +143,12 @@ class GitFailure(RuntimeError):
 class Git:
     def __init__(self, root: Path):
         self.root = root
+        self._release_ref_cache: dict[str, str | None] = {}
+        self._release_branches_cache: list[str] | None = None
+        self._common_ancestor_cache: dict[tuple[str, str], bool] = {}
+        self._manifest_pointer_cache: dict[
+            tuple[str, str], tuple[str | None, str | None] | None
+        ] = {}
 
     def run(self, *args: str) -> subprocess.CompletedProcess[bytes]:
         try:
@@ -217,15 +171,15 @@ class Git:
             )
         return result.stdout
 
-    def resolve_target(self, value: str) -> str:
+    def resolve_target(self, value: str, *, flag: str = "--commit") -> str:
         if not isinstance(value, str) or not HEX40.fullmatch(value):
-            raise GitFailure("--commit must be a full 40-character commit SHA")
+            raise GitFailure(f"{flag} must be a full 40-character commit SHA")
         output = self.require(
             "rev-parse", "--verify", "--end-of-options", f"{value}^{{commit}}"
         )
         resolved = output.decode("ascii", "strict").strip()
         if not HEX40.fullmatch(resolved):
-            raise GitFailure("--commit did not resolve to a full commit SHA")
+            raise GitFailure(f"{flag} did not resolve to a full commit SHA")
         return resolved.lower()
 
     def is_shallow_or_partial(self) -> bool:
@@ -287,6 +241,207 @@ class Git:
         raise GitFailure(
             detail or f"git merge-base --is-ancestor failed ({result.returncode})"
         )
+
+    def resolve_release_branch(self, branch: str) -> str | None:
+        if not RELEASE_BRANCH_RE.fullmatch(branch):
+            return None
+        if branch in self._release_ref_cache:
+            return self._release_ref_cache[branch]
+
+        archive_dash = branch.replace("/", "-", 1)
+        resolved_commit: str | None = None
+        for ref in (
+            f"refs/remotes/origin/{branch}^{{commit}}",
+            f"refs/heads/{branch}^{{commit}}",
+            f"refs/tags/archive/{branch}^{{commit}}",
+            f"refs/tags/archive/{archive_dash}^{{commit}}",
+            f"refs/tags/{branch}^{{commit}}",
+        ):
+            result = self.run("rev-parse", "--verify", "--end-of-options", ref)
+            if result.returncode == 0:
+                candidate = result.stdout.decode("ascii", "strict").strip()
+                if HEX40.fullmatch(candidate):
+                    resolved_commit = candidate.lower()
+                    break
+
+        self._release_ref_cache[branch] = resolved_commit
+        return resolved_commit
+
+    def list_release_branches(self) -> list[str]:
+        if self._release_branches_cache is not None:
+            return self._release_branches_cache
+
+        result = self.run(
+            "for-each-ref",
+            "--format=%(refname)",
+            "refs/remotes/origin/release/",
+            "refs/heads/release/",
+            "refs/tags/archive/",
+            "refs/tags/release/",
+        )
+        if result.returncode != 0:
+            detail = result.stderr.decode("utf-8", "replace").strip()
+            raise GitFailure(
+                detail or f"git for-each-ref failed ({result.returncode})"
+            )
+
+        branches: set[str] = set()
+        for raw_line in result.stdout.decode("utf-8", "replace").splitlines():
+            ref = raw_line.strip()
+            candidate: str | None = None
+            for prefix in (
+                "refs/remotes/origin/",
+                "refs/heads/",
+                "refs/tags/archive/",
+                "refs/tags/",
+            ):
+                if ref.startswith(prefix):
+                    tail = ref[len(prefix):]
+                    if tail.startswith("release-"):
+                        tail = "release/" + tail[len("release-"):]
+                    candidate = tail
+                    break
+            if candidate and RELEASE_BRANCH_RE.fullmatch(candidate):
+                branches.add(candidate)
+
+        ordered = sorted(branches)
+        self._release_branches_cache = ordered
+        return ordered
+
+    def has_common_ancestor(self, commit_a: str, commit_b: str) -> bool:
+        key = (commit_a, commit_b)
+        if key in self._common_ancestor_cache:
+            return self._common_ancestor_cache[key]
+        result = self.run("merge-base", commit_a, commit_b)
+        if result.returncode == 0:
+            self._common_ancestor_cache[key] = True
+            return True
+        if result.returncode == 1:
+            self._common_ancestor_cache[key] = False
+            return False
+        detail = result.stderr.decode("utf-8", "replace").strip()
+        raise GitFailure(
+            detail or f"git merge-base failed ({result.returncode})"
+        )
+
+    def read_manifest_base_pointer(
+        self, commit: str, manifest: str
+    ) -> tuple[str | None, str | None] | None:
+        key = (commit, manifest)
+        if key in self._manifest_pointer_cache:
+            return self._manifest_pointer_cache[key]
+        result = self.run("cat-file", "blob", f"{commit}:{manifest}")
+        if result.returncode != 0:
+            self._manifest_pointer_cache[key] = None
+            return None
+        try:
+            document = yaml.safe_load(result.stdout.decode("utf-8", "strict"))
+        except (UnicodeError, yaml.YAMLError):
+            self._manifest_pointer_cache[key] = None
+            return None
+        if not isinstance(document, dict):
+            self._manifest_pointer_cache[key] = None
+            return None
+        raw_branch = document.get("base_branch")
+        branch = (
+            raw_branch.strip()
+            if isinstance(raw_branch, str) and raw_branch.strip()
+            else None
+        )
+        raw_sha = document.get("base_commit_sha")
+        sha = (
+            raw_sha.strip().lower()
+            if isinstance(raw_sha, str) and HEX40.fullmatch(raw_sha.strip())
+            else None
+        )
+        entry = (branch, sha)
+        self._manifest_pointer_cache[key] = entry
+        return entry
+
+
+def _has_release_manifest_provenance(
+    git: Git,
+    release_tip: str,
+    normalized_branch: str,
+    sha: str,
+    manifest: str,
+) -> bool:
+    """Verify exact `(normalized_branch, sha)` provenance at `manifest`.
+
+    Checks the declared release ref first, then any strict descendant
+    `release/YYYY-MM-DD` ref (branch or immutable archive tag) that carries
+    `release_tip` in its ancestry (e.g. a PR opened against release/D that
+    landed on successor release/D+1 and was cherry-picked onto main).
+    """
+    if git.read_manifest_base_pointer(release_tip, manifest) == (
+        normalized_branch,
+        sha,
+    ):
+        return True
+
+    for candidate_branch in git.list_release_branches():
+        if candidate_branch == normalized_branch:
+            continue
+        candidate_tip = git.resolve_release_branch(candidate_branch)
+        if candidate_tip is None or candidate_tip == release_tip:
+            continue
+        if git.is_ancestor(release_tip, candidate_tip) is not True:
+            continue
+        if git.read_manifest_base_pointer(candidate_tip, manifest) == (
+            normalized_branch,
+            sha,
+        ):
+            return True
+
+    return False
+
+
+def is_verified_squashed_release_base(
+    git: Git,
+    manifest: str,
+    pointer: str,
+    field: str,
+    base_branch: str | None,
+    sha: str,
+    target: str,
+    base_commit: str | None = None,
+) -> bool:
+    """Verify a non-ancestor /base_commit_sha via release/* squash provenance.
+
+    Fail-closed invariants (all must hold):
+    1. Only top-level `/base_commit_sha` (`field == "base_commit_sha"`).
+    2. `base_branch` strictly matches `^release/\\d{4}-\\d{2}-\\d{2}$`.
+    3. The declared release ref (`origin/release/...`, local `release/...`, or
+       immutable archive tag) resolves to a real commit sharing history with
+       `target`.
+    4. `sha` is a verified commit ancestor of that declared release branch ref.
+    5. Regardless of whether `base_commit` is provided, the declared release
+       ref (or a strict descendant `release/YYYY-MM-DD` ref carrying
+       `release_tip` as an ancestor) must itself record that exact
+       `(base_branch, sha)` at `manifest`; newly invented or tampered
+       unreachable pointers fail closed.
+    """
+    if pointer != "/base_commit_sha" or field != "base_commit_sha":
+        return False
+    if not isinstance(base_branch, str):
+        return False
+    normalized_branch = base_branch.strip()
+    if not RELEASE_BRANCH_RE.fullmatch(normalized_branch):
+        return False
+
+    release_tip = git.resolve_release_branch(normalized_branch)
+    if release_tip is None:
+        return False
+
+    if not git.has_common_ancestor(release_tip, target):
+        return False
+
+    if git.is_ancestor(sha, release_tip) is not True:
+        return False
+
+    return _has_release_manifest_provenance(
+        git, release_tip, normalized_branch, sha, manifest
+    )
 
 
 def json_quote(value: Any) -> str:
@@ -445,6 +600,7 @@ def inspect_pointer(
     shallow_or_partial: bool,
     repository: str = SELF_REPOSITORY,
     base_branch: str | None = None,
+    base_commit: str | None = None,
 ) -> None:
     if is_explanatory_field(field):
         scan.excluded += 1
@@ -591,11 +747,6 @@ def inspect_pointer(
 
     object_type = git.object_type(sha)
     if object_type is None:
-        if is_exempt_historical_squashed_release_base(
-            manifest, pointer, field, base_branch, sha
-        ):
-            scan.valid += 1
-            return
         category = "INCOMPLETE" if shallow_or_partial else "INVALID"
         reason = (
             "object_missing_in_incomplete_object_database"
@@ -629,10 +780,26 @@ def inspect_pointer(
         scan.valid += 1
         return
 
-    if is_exempt_historical_squashed_release_base(
-        manifest, pointer, field, base_branch, sha
-    ):
-        scan.valid += 1
+    try:
+        if is_verified_squashed_release_base(
+            git,
+            manifest,
+            pointer,
+            field,
+            base_branch,
+            sha,
+            target,
+            base_commit=base_commit,
+        ):
+            scan.valid += 1
+            return
+    except GitFailure as exc:
+        scan.add(
+            "INCOMPLETE",
+            manifest,
+            pointer,
+            f"reason=release_provenance_check_failed detail={json_quote(str(exc))} sha={sha}",
+        )
         return
 
     if shallow_or_partial:
@@ -651,9 +818,16 @@ def inspect_pointer(
         )
 
 
-def scan_commit(root: Path, commit: str) -> tuple[Scan, str]:
+def scan_commit(
+    root: Path, commit: str, base_commit: str | None = None
+) -> tuple[Scan, str]:
     git = Git(root)
-    target = git.resolve_target(commit)
+    target = git.resolve_target(commit, flag="--commit")
+    resolved_base = (
+        git.resolve_target(base_commit, flag="--base-commit")
+        if base_commit is not None
+        else None
+    )
     shallow_or_partial = git.is_shallow_or_partial()
     manifests = git.list_manifests(target)
 
@@ -711,6 +885,7 @@ def scan_commit(root: Path, commit: str) -> tuple[Scan, str]:
                 shallow_or_partial,
                 repository,
                 base_branch=base_branch,
+                base_commit=resolved_base,
             )
 
     scan.findings.sort(key=lambda finding: finding.line)
@@ -755,6 +930,16 @@ def main(argv: list[str] | None = None) -> int:
         help="full 40-character candidate commit SHA",
     )
     parser.add_argument(
+        "--base-commit",
+        default=None,
+        help=(
+            "optional full 40-character base commit SHA (e.g. PR base); "
+            "added or modified /base_commit_sha pointers require direct "
+            "ancestry or exact manifest provenance on the declared "
+            "release/YYYY-MM-DD branch"
+        ),
+    )
+    parser.add_argument(
         "--root",
         type=Path,
         default=DEFAULT_ROOT,
@@ -773,7 +958,7 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     try:
-        scan, target = scan_commit(root, args.commit)
+        scan, target = scan_commit(root, args.commit, base_commit=args.base_commit)
         print_scan(scan, target)
 
         if scan.fatal:
