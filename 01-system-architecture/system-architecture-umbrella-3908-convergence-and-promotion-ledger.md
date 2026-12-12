@@ -1,3 +1,44 @@
+---
+document_metadata:
+  steward: "Architecture Governance"
+  domain: architecture
+  role: reference
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: null
+      decision_date: null
+      approved_version: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference:
+        - "14-ai-development/work-items/AID-2027-1237/manifest.yaml"
+        - "14-ai-development/work-items/AID-2027-1237/session-evidence.md"
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: null
+      last_verification_note: "Pure-Architecture convergence and promotion ledger for Issue #3908 (AID-2027-1237); does not declare Owner ratification or close #3908."
+    usage_status: Active
+    modification_status: Unchanged
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+  authority:
+    canonical_status: Non-Canonical
+    canonical_scope: "System Architecture Umbrella #3908 (01-system-architecture) convergence and promotion ledger"
+    canonical_scope_id: null
+    canonical_scope_keywords:
+      - architecture
+      - umbrella-3908
+      - convergence-ledger
+      - promotion-ledger
+    canonical_conflict_status: None
+    normative_status: Informative
+---
+
 # System Architecture Umbrella #3908 (`01-system-architecture`) Convergence & Promotion Ledger
 
 - **Issue**: `#3908` (`[Umbrella][01-system-architecture] Consolidate 20 pure-arch PRs & 23 open sub-issues (release/2026-12-11)`)

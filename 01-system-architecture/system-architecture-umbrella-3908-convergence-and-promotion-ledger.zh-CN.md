@@ -1,3 +1,44 @@
+---
+document_metadata:
+  steward: "Architecture Governance"
+  domain: architecture
+  role: reference
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: null
+      decision_date: null
+      approved_version: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference:
+        - "14-ai-development/work-items/AID-2027-1237/manifest.yaml"
+        - "14-ai-development/work-items/AID-2027-1237/session-evidence.md"
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: null
+      last_verification_note: "Issue #3908（AID-2027-1237）纯架构收敛与晋升台账；不声明 Owner 批准，也不关闭 #3908。"
+    usage_status: Active
+    modification_status: Unchanged
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+  authority:
+    canonical_status: Non-Canonical
+    canonical_scope: "System Architecture Umbrella #3908 (01-system-architecture) convergence and promotion ledger (zh-CN)"
+    canonical_scope_id: null
+    canonical_scope_keywords:
+      - architecture
+      - umbrella-3908
+      - convergence-ledger
+      - promotion-ledger
+    canonical_conflict_status: None
+    normative_status: Informative
+---
+
 # 系统架构伞状议题 #3908（`01-system-architecture`）收敛与晋升台账
 
 - **关联议题**：`#3908`（`[Umbrella][01-system-architecture] Consolidate 20 pure-arch PRs & 23 open sub-issues (release/2026-12-11)`）
