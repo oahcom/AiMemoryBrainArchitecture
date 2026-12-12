@@ -12,7 +12,7 @@ attribution: "Work-item provenance registration for PR #3971 (AID-2027-1071)."
 date: "2026-12-12"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-12
-base_commit_sha: "c72d25639571977d978ce85e9683b10e2ee5b4bd"
+base_commit_sha: "b215d378f9b45cf82b0e633b2b93dbe2ce55b84c"
 pull_request: 3971
 scope:
   objective: "Align PR #3971 (Owner B/D/E/H 4-item Stage-1 P1 remediation) onto release/2026-12-12 across canonical documents and EN/ZH-CN mirrors and register AID-2027-1071 provenance."
@@ -131,15 +131,15 @@ session_evidence:
       - "#1868"
     implementing_ai_session: e8b4f2c1-9a3d-4e7b-b612-3f9c8a1d5e72
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-1071/prompt-v1.md"
-    executed_prompt_sha256: "ac9f1df043ce3b6936e00eadd84af2743fa30a9990476b8b7036f6249002c20f"
-    executed_prompt_bytes: 3579
+    executed_prompt_sha256: "63d6c71d09007f18e0dfa29e1a6ac022263a3c853c61a00170c6f673c8d245bd"
+    executed_prompt_bytes: 3747
     executed_prompt_provenance: VERIFIED
     session_reference_status: RECORDED
     session_evidence_ref: "14-ai-development/work-items/AID-2027-1071/session-evidence.md"
 prompt_file: "14-ai-development/work-items/AID-2027-1071/prompt-v1.md"
-prompt_sha256: "ac9f1df043ce3b6936e00eadd84af2743fa30a9990476b8b7036f6249002c20f"
-prompt_bytes: 3579
-prompt_file_blob_sha: "81618d6a8e91dfde1cb4cc53b6fbee0ac82bd927"
+prompt_sha256: "63d6c71d09007f18e0dfa29e1a6ac022263a3c853c61a00170c6f673c8d245bd"
+prompt_bytes: 3747
+prompt_file_blob_sha: "ee35259f8735b6013bb66835748decae560cbee8"
 prompt_file_commit_sha: null
 prompt_commit_trace_initial_registration: true
 prompt_status: EXECUTED

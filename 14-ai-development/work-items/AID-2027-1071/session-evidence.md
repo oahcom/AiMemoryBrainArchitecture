@@ -63,12 +63,12 @@ implementing_ai_session: e8b4f2c1-9a3d-4e7b-b612-3f9c8a1d5e72
 
 ## Actual AI input
 
-The exact task prompt snapshot is archived verbatim in `14-ai-development/work-items/AID-2027-1071/prompt-v1.md` (SHA-256 `ac9f1df043ce3b6936e00eadd84af2743fa30a9990476b8b7036f6249002c20f`, 3579 bytes).
+The exact task prompt snapshot is archived verbatim in `14-ai-development/work-items/AID-2027-1071/prompt-v1.md` (SHA-256 `63d6c71d09007f18e0dfa29e1a6ac022263a3c853c61a00170c6f673c8d245bd`, 3747 bytes).
 
 ## AI-visible output
 
 - Claimed `AID-2027-1071` atomically via `scripts/ci/claim_work_item.py` bound directly to PR `#3971`.
-- Aligned PR `#3971` onto `release/2026-12-12` (`c72d25639571977d978ce85e9683b10e2ee5b4bd`) preserving all 4 Owner B/D/E/H P1 fixes across 7 canonical docs and 14 EN/ZH-CN mirrors without touching `10-storage-consistency/unified-forget-restore-fenced-witness-contract.md`.
+- Aligned PR `#3971` onto `release/2026-12-12` (`b215d378f9b45cf82b0e633b2b93dbe2ce55b84c`) preserving all 4 Owner B/D/E/H P1 fixes across 7 canonical docs and 14 EN/ZH-CN mirrors without touching `10-storage-consistency/unified-forget-restore-fenced-witness-contract.md`.
 - Registered `14-ai-development/work-items/AID-2027-1071/{manifest.yaml,prompt-v1.md,session-evidence.md}`.
 - Remediated Reviewer #1 `P1-01` (`DM-14` historical-archive freeze): reverted all edits to frozen `04-memory-compiler/phase-1-event-store-contract*.md` (and legacy mirrors) and recorded Owner E's supersession/authoritative-redirect and `RECEIVED` boundary clarification in active `04-memory-compiler/event-store-contract.md` and `04-memory-compiler/README.md` (+ EN/ZH-CN mirrors).
 
