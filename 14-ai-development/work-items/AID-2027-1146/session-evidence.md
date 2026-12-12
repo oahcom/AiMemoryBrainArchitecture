@@ -68,6 +68,24 @@ AI-assisted Track Fix-B remediation and 1-to-1 Work Item `AID-2027-1146` registr
 - Target PR: `#4023` (`fix/amba-release-lifecycle-p1`)
 - Base branch: `release/2026-12-12`
 - Base commit: `88607ad7c0adfec6c39dd7469d90a0118942f87e`
+- Changed files (`16/16`, matching `manifest.yaml` and `git diff origin/release/2026-12-12...HEAD`):
+  - `.github/workflows/pr-issue-lifecycle.yml`
+  - `00-governance/pure-arch-release-train-and-review-evidence-contract.md`
+  - `00-governance/release-fast-track-preapproval-contract.md`
+  - `00-governance/schemas/aimba-release-approval.schema.json`
+  - `14-ai-development/work-items/AID-2027-1146/manifest.yaml`
+  - `14-ai-development/work-items/AID-2027-1146/prompt-v1.md`
+  - `14-ai-development/work-items/AID-2027-1146/session-evidence.md`
+  - `docs/en/00-governance/pure-arch-release-train-and-review-evidence-contract.md`
+  - `docs/en/00-governance/release-fast-track-preapproval-contract.md`
+  - `docs/zh-CN/00-governance/pure-arch-release-train-and-review-evidence-contract.md`
+  - `docs/zh-CN/00-governance/release-fast-track-preapproval-contract.md`
+  - `scripts/ci/config/release-owners.json`
+  - `scripts/ci/pr_issue_lifecycle.py`
+  - `scripts/ci/release_approval.py`
+  - `scripts/ci/test_pr_issue_lifecycle.py`
+  - `scripts/ci/test_release_approval.py`
+- Targeted unit tests verified: `python3 -m pytest -q scripts/ci/test_release_approval.py scripts/ci/test_pr_issue_lifecycle.py` (`63 passed, 58 subtests passed`).
 - Independent cold-start reviews and Owner acceptance are not claimed by this Work Item record.
 
 ## Actual AI input
