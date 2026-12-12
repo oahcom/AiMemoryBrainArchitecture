@@ -53,7 +53,7 @@ document_metadata:
 - Document ID: D-CURSOR-001
 - Version: 1.0
 - Source branch: session-d-memory-brain-2026-11-16
-- Source revision: b8321d374ded43fb1aa37ee4be6cc705765d8082
+- Source revision: 014e57fb45114c89b6247f925b519100fd03866b
 - Source branch head audited: 6b654d5cffaeb71b01f2b0750daa0abc14eb64b3
 - Source: [Normative source specification](../../../03-memory-brain/commit-cursor-semantics.md)
 - Chinese counterpart: [Canonical Commit 与 Cursor 语义](../../zh-CN/03-memory-brain/commit-cursor-semantics.md)
@@ -73,7 +73,7 @@ D issues CanonicalCommitCursor independently within each tenant/shard partition.
 | AggregateRevision | (aggregate_type, aggregate_id, revision_sequence) | D | Immutable revisions of one aggregate | Global order across aggregates |
 | LifecycleEventCursor | (memory_id, lifecycle_event_sequence, event_id) | D | Append-only lifecycle events for one Memory | Aggregate revision or cross-aggregate order without its commit cursor |
 | IndexWatermark | (index_id, partition_id, applied_through: CanonicalCommitCursor, coverage_version, schema_version) | F | Contiguous canonical commit prefix accounted for by one index partition | That every target is deleted/suppressed or that Forget is complete |
-| ForgetFenceCursor | (forget_operation_id, fence_generation, target_set_digest) | D | Monotonic suppression fence for exact target set/lineage | A commit position, index progress, G ContextVersion or I policy epoch |
+| ForgetFenceCursor | (fence_scope_key, forget_operation_id, fence_generation, target_set_digest) | D | Monotonic suppression fence for exact target set/lineage | A commit position, index progress, G ContextVersion or I policy epoch |
 | ContextVersion | G-owned immutable version ref/sequence | G | Desired managed Context state | Canonical Memory revision or Adapter application |
 | DeliveryId / AdapterEpoch / InferenceRequestId | H/C-owned identifiers | H/C | Delivery and final inference-boundary correlation | Canonical commit order |
 
@@ -193,7 +193,7 @@ Once assembled, the resulting read snapshot is additionally bounded by `max_read
    - `snapshot_id`: globally unique, immutable snapshot identifier;
    - `issuer_authority`: `(authority_identity, epoch_or_incarnation)` identifying the Owner D snapshot authority that issued the proof;
    - `participant_cursors`: complete, non-empty mapping of every participating `(tenant_id, shard_id)` to its exact `CanonicalCommitCursor`;
-   - `fence_and_epoch_watermarks`: per-partition `ForgetFenceCursor` (`forget_operation_id`, `fence_generation`, `target_set_digest`) and governing `PermissionEpoch` observed at cut establishment;
+   - `fence_and_epoch_watermarks`: per-partition `ForgetFenceCursor` (`fence_scope_key`, `forget_operation_id`, `fence_generation`, `target_set_digest`) and governing `PermissionEpoch` observed at cut establishment;
    - `cut_window`: `request_received_at`, `cut_established_at`, and `expires_at` (`<= cut_established_at + max_read_snapshot_ttl`, where `max_read_snapshot_ttl = 30s`), proving compliance with both `max_snapshot_assembly_wait` and read snapshot TTL;
    - `proof_attestation`: verifiable Owner D integrity digest/signature binding all fields above so consumers can fail-closed on any tampering, omission, or participant mismatch.
 3. **Hard invalidation rule on Fence or Epoch advancement during assembly:** If, at any point during the `max_snapshot_assembly_wait` assembly window (between request receipt and cut establishment/issuance), **any** participating partition advances its `ForgetFenceCursor` (a new or higher `fence_generation`) OR its governing `PermissionEpoch`, the current `snapshot_id` MUST be **immediately invalidated and fail closed**. Owner D MUST NOT issue the proof, MUST NOT return a partial or pre-advancement cut, and MUST reject the request with `EPOCH_FENCED` (for `PermissionEpoch` or authority-epoch advancement) or `SNAPSHOT_EXPIRED` (for `ForgetFenceCursor` advancement) so the caller re-initiates assembly against the newer fence/epoch state.
