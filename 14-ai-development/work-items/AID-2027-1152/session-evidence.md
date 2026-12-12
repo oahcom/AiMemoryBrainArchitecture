@@ -58,7 +58,7 @@ implementing_ai_session: NOT_EXPOSED_BY_PLATFORM
 
 ## Actual AI input
 
-Captured verbatim in `14-ai-development/work-items/AID-2027-1152/prompt-v1.md` (SHA-256 `3897aa346cfde9317855815244f5550a5bb06f226c8b8d13c0455dbfcfb0a16c`, 924 bytes, blob `beccd4bb4a3fe61268b1c77c7fcda3afa8d7adeb`).
+Captured verbatim in `14-ai-development/work-items/AID-2027-1152/prompt-v1.md` (SHA-256 `3897aa346cfde9317855815244f5550a5bb06f226c8b8d13c0455dbfcfb0a16c`, 924 bytes, blob `29c957fa3f51d32f5d43220589ba2c0fa65cb735`).
 
 ## AI-visible output
 
