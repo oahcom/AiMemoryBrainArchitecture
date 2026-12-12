@@ -8,9 +8,20 @@ fixtures and monkeypatches on ``check_work_item_claims`` remain authoritative.
 from __future__ import annotations
 
 import re
+import sys
+from pathlib import Path
 from typing import Callable
 
 import yaml
+
+_CI_DIR = Path(__file__).resolve().parent
+if str(_CI_DIR) not in sys.path:
+    sys.path.insert(0, str(_CI_DIR))
+
+from work_item_rollup_inheritance import (
+    disambiguate_rollup_pr_bound_events,
+    is_rollup_head_ref,
+)
 
 CLAIM_REF_PREFIX = "refs/heads/aid-claims/"
 ATTESTATION_PATH_TEMPLATE = "scripts/ci/aid-claims/attestations/{work_item_id}.yaml"
@@ -20,6 +31,11 @@ EVENT_ID_RE = re.compile(r"[0-9A-Za-z-]+\Z")
 PR_BOUND = "PR_BOUND"
 CLAIM_RELEASED = "CLAIM_RELEASED"
 QUARANTINED = "QUARANTINED"
+ROLLUP_HEAD_REF_PREFIX = "rollup/"
+GITHUB_API_ROOT = "https://api.github.com"
+WORK_ITEM_MANIFEST_RE = re.compile(
+    r"^14-ai-development/work-items/(?P<aid>AID-[0-9]{4}-[0-9]{3,4})/manifest\.ya?ml\Z"
+)
 EVENT_TYPES = frozenset({"RENEWED", PR_BOUND, CLAIM_RELEASED, "ABANDONED", "EXPIRED"})
 EVENT_REQUIRED_FIELDS = (
     "work_item_id",
@@ -203,6 +219,11 @@ def resolve_binding(
     events: list[dict],
     repository: str | None,
     pr_state_fn: Callable,
+    current_pull_request: int | None = None,
+    pull_request_head_ref: str | None = None,
+    claim_pr_fn: Callable[[dict, str | None], tuple[int | None, str]] | None = None,
+    open_pr_work_items_fn: Callable[[], dict[int, set[str]]] | None = None,
+    b_row: dict | None = None,
 ) -> tuple[int | None, list[str]]:
     """The pull request this claim authorises, and why it authorises none.
 
@@ -210,8 +231,9 @@ def resolve_binding(
     replaces it, and only a claim-verified closed-unmerged predecessor may hand
     it on: a merged predecessor finished through that path, and a still-open one
     would leave two pull requests holding the same delivery. Two or more events
-    are ambiguous and fail closed instead of falling back to the record, because
-    a duplicated binding is an integrity error, not an absent binding.
+    are ambiguous and fail closed unless all fail-closed rollup disambiguation
+    invariants hold (current OPEN rollup PR plus closed-unmerged predecessors
+    only, never timestamp ordering).
     """
     problems: list[str] = []
     claim = record.get("claim")
@@ -259,6 +281,34 @@ def resolve_binding(
             return -1, problems
         return recorded, problems
     if len(matching) > 1:
+        if (
+            current_pull_request is not None
+            and is_rollup_head_ref(pull_request_head_ref)
+            and claim_pr_fn is not None
+            and open_pr_work_items_fn is not None
+        ):
+            disambiguated, disambig_reason = disambiguate_rollup_pr_bound_events(
+                work_item_id=work_item_id,
+                record=record,
+                matching_events=matching,
+                current_pull_request=current_pull_request,
+                pull_request_head_ref=pull_request_head_ref,
+                repository=repository,
+                pr_state_fn=pr_state_fn,
+                claim_pr_fn=claim_pr_fn,
+                open_pr_work_items_fn=open_pr_work_items_fn,
+                b_row=b_row,
+            )
+            if disambiguated is not None:
+                return disambiguated, problems
+            identifiers = ", ".join(
+                sorted(str(event.get("event_id", "?")) for event in matching)
+            )
+            problems.append(
+                f"{len(matching)} PR_BOUND events bind this claim ref ({identifiers}); "
+                f"rollup disambiguation denied: {disambig_reason}"
+            )
+            return None, problems
         identifiers = ", ".join(
             sorted(str(event.get("event_id", "?")) for event in matching)
         )
@@ -412,3 +462,178 @@ def check_in_base_claim(
         f"{holder} still holds it (state={state}); a claim cannot authorise "
         "an id the tree already owns"
     )
+
+
+
+def event_matches_claim_identity(event: dict, claim: dict | None) -> bool:
+    """The negative identity checks a v2 PR_BOUND event must survive."""
+    if event.get("schema_version", 1) < 2:
+        return True
+    claim = claim if isinstance(claim, dict) else {}
+    if event.get("issue_number") != claim.get("issue_number"):
+        return False
+    claim_branch = claim.get("source_branch")
+    if not isinstance(claim_branch, str) or event.get("source_branch") != claim_branch:
+        return False
+    return True
+
+
+def event_binds_claim(
+    events: dict[str, list[dict]], work_item_id: str, pull_request: int,
+    claim_ref_sha: str, claim: dict | None = None,
+) -> bool:
+    matching = [
+        event
+        for event in events.get(work_item_id, [])
+        if event.get("event_type") == "PR_BOUND"
+        and event.get("work_item_id") == work_item_id
+        and event.get("related_pr") == pull_request
+        and event.get("claim_ref_sha") == claim_ref_sha
+        and event_matches_claim_identity(event, claim)
+    ]
+    return len(matching) == 1
+
+
+def index_rows_at(
+    tree: str,
+    *,
+    try_git_fn: Callable,
+    git_fn: Callable,
+    index_path: str,
+    index_link_re: re.Pattern[str],
+    incomplete_cls: type[Exception],
+) -> dict[str, set[str]]:
+    """AID -> the exact INDEX lines that register it, for one tree."""
+    listing = try_git_fn("ls-tree", tree, "--", index_path)
+    if listing is None or listing.returncode:
+        raise incomplete_cls(f"cannot list {index_path} at {tree}")
+    if not listing.stdout.strip():
+        return {}
+    rows: dict[str, set[str]] = {}
+    for line in git_fn("show", f"{tree}:{index_path}").splitlines():
+        match = index_link_re.search(line)
+        if match:
+            rows.setdefault(match.group(1), set()).add(line.strip())
+    return rows
+
+
+def added_index_ids(
+    base: str,
+    head: str,
+    fork: str,
+    *,
+    try_git_fn: Callable,
+    git_fn: Callable,
+    index_path: str,
+    index_link_re: re.Pattern[str],
+    incomplete_cls: type[Exception],
+) -> set[str]:
+    """AIDs whose INDEX registration this change actually authored."""
+    kw = dict(
+        try_git_fn=try_git_fn,
+        git_fn=git_fn,
+        index_path=index_path,
+        index_link_re=index_link_re,
+        incomplete_cls=incomplete_cls,
+    )
+    base_rows = index_rows_at(base, **kw)
+    head_rows = index_rows_at(head, **kw)
+    fork_rows = index_rows_at(fork, **kw)
+    return {
+        work_item_id
+        for work_item_id, rows in head_rows.items()
+        if (rows - base_rows.get(work_item_id, set()))
+        and (rows - fork_rows.get(work_item_id, set()))
+    }
+
+
+def blob_map(
+    tree: str, *, try_git_fn: Callable, incomplete_cls: type[Exception]
+) -> dict[str, str]:
+    """Every blob path -> sha for one tree."""
+    result = try_git_fn("ls-tree", "-r", "--full-tree", tree)
+    if result is None or result.returncode:
+        raise incomplete_cls(f"cannot list the tree of {tree}")
+    blobs: dict[str, str] = {}
+    for line in result.stdout.splitlines():
+        meta, _, path = line.partition("\t")
+        fields = meta.split()
+        if len(fields) >= 3 and fields[1] == "blob":
+            blobs[path] = fields[2]
+    return blobs
+
+
+def touched_paths(
+    base: str,
+    head: str,
+    fork: str,
+    *,
+    try_git_fn: Callable,
+    incomplete_cls: type[Exception],
+) -> list[str]:
+    """Paths whose content this change actually altered."""
+    head_blobs = blob_map(head, try_git_fn=try_git_fn, incomplete_cls=incomplete_cls)
+    base_blobs = blob_map(base, try_git_fn=try_git_fn, incomplete_cls=incomplete_cls)
+    fork_blobs = blob_map(fork, try_git_fn=try_git_fn, incomplete_cls=incomplete_cls)
+    touched = {
+        path
+        for path, sha in head_blobs.items()
+        if sha != base_blobs.get(path) and sha != fork_blobs.get(path)
+    }
+    for path in (base_blobs.keys() & fork_blobs.keys()) - head_blobs.keys():
+        touched.add(path)
+    return sorted(touched)
+
+
+def a_claim_authorises(
+    record: dict,
+    pull_request: int | None,
+    events: dict[str, list[dict]] | None = None,
+    claim_ref_sha: str | None = None,
+) -> bool:
+    """A CLAIMED record authorises only its explicit PR number or one exact event."""
+    if record.get("status") != "CLAIMED":
+        return False
+    if pull_request is None:
+        return True
+    claim = record.get("claim")
+    if isinstance(claim, dict) and claim.get("pull_request_number") == pull_request:
+        return True
+    return bool(
+        events is not None
+        and claim_ref_sha
+        and event_binds_claim(
+            events,
+            record.get("work_item_id", ""),
+            pull_request,
+            claim_ref_sha,
+            claim if isinstance(claim, dict) else None,
+        )
+    )
+
+
+def load_orphan_baseline_file(
+    orphan_baseline_path: str, *, incomplete_cls: type[Exception]
+) -> dict[str, str]:
+    """Claim refs pinned as never-carriers (exact tip sha), from the cwd."""
+    entries: dict[str, str] = {}
+    path = Path(orphan_baseline_path)
+    try:
+        lines = path.read_text(encoding="utf-8").splitlines()
+    except FileNotFoundError:
+        return entries
+    except OSError as exc:
+        raise incomplete_cls(f"cannot read orphan baseline {path}: {exc}") from exc
+
+    for number, raw in enumerate(lines, 1):
+        line = raw.strip()
+        if not line or line.startswith("#"):
+            continue
+        parts = line.split()
+        if len(parts) != 2:
+            raise incomplete_cls(
+                f"orphan baseline line {number} must contain exactly AID and sha"
+            )
+        work_item_id, sha = parts
+        entries[work_item_id] = sha
+    return entries

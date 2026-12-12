@@ -71,9 +71,11 @@ import yaml
 try:  # run directly: python scripts/ci/check_work_item_claims.py
     from check_work_item_uniqueness import event_matches_claim_identity
     import work_item_claim_events as _claim_events
+    import work_item_rollup_inheritance as _rollup
 except ImportError:  # imported as scripts.ci.check_work_item_claims
     from scripts.ci.check_work_item_uniqueness import event_matches_claim_identity
     from scripts.ci import work_item_claim_events as _claim_events
+    from scripts.ci import work_item_rollup_inheritance as _rollup
 
 AID_RE = re.compile(r"AID-[0-9]{4}-[0-9]{3,4}\Z")
 STAGE0_IDENTIFIER_STATUS = (
@@ -124,6 +126,9 @@ class Incomplete(RuntimeError):
 # Tests inject these maps instead, so no test touches the network.
 _PR_STATES: dict[int, str] | None = None
 _BRANCH_PRS: dict[str, int] | None = None
+_OPEN_PR_WORK_ITEMS: dict[int, set[str]] | None = None
+_PR_STATE_CACHE: dict[tuple[str, int], str] = {}
+_OPEN_PR_WORK_ITEMS_CACHE: dict[str, dict[int, set[str]]] = {}
 API_ROOT = "https://api.github.com"
 
 
@@ -160,37 +165,27 @@ def pr_state(pull_request: int, repository: str | None) -> str:
     claimed is merged, so the ref is evidence) from a claim somebody is still
     holding (the id is contested and the claim must keep the check red).
     """
-    if _PR_STATES is not None and pull_request in _PR_STATES:
-        return _PR_STATES[pull_request].upper()
-    if not repository:
-        raise Incomplete(
-            f"pull request {pull_request} state needs --repository"
-        )
-    payload = _api(f"/repos/{repository}/pulls/{pull_request}", _token())
-    if not isinstance(payload, dict):
-        raise Incomplete(f"pull request {pull_request} response is not an object")
-    if payload.get("merged_at"):
-        return "MERGED"
-    return "OPEN" if payload.get("state") == "open" else "CLOSED"
+    return _rollup.fetch_pr_state(
+        pull_request,
+        repository,
+        pr_states=_PR_STATES,
+        cache=_PR_STATE_CACHE,
+        incomplete_cls=Incomplete,
+        api_fn=_api,
+        token_fn=_token,
+    )
 
 
 def pr_for_branch(branch: str, repository: str | None) -> int | None:
     """The newest pull request whose head is ``branch``, or None."""
-    if _BRANCH_PRS is not None and branch in _BRANCH_PRS:
-        return _BRANCH_PRS[branch]
-    if not repository or "/" not in repository:
-        raise Incomplete(f"pull request for {branch!r} needs --repository")
-    owner = repository.split("/")[0]
-    query = urllib.parse.urlencode({"head": f"{owner}:{branch}", "state": "all", "per_page": 100})
-    payload = _api(f"/repos/{repository}/pulls?{query}", _token())
-    if not isinstance(payload, list):
-        raise Incomplete(f"pull request list for {branch!r} is not an array")
-    numbers = [
-        item.get("number")
-        for item in payload
-        if isinstance(item, dict) and isinstance(item.get("number"), int)
-    ]
-    return max(numbers) if numbers else None
+    return _rollup.fetch_pr_for_branch(
+        branch,
+        repository,
+        branch_prs=_BRANCH_PRS,
+        incomplete_cls=Incomplete,
+        api_fn=_api,
+        token_fn=_token,
+    )
 
 
 def claim_pull_request(
@@ -251,6 +246,10 @@ def resolve_binding(
     claim_ref_sha: str,
     events: list[dict],
     repository: str | None,
+    current_pull_request: int | None = None,
+    pull_request_head_ref: str | None = None,
+    claim_pr_fn=None,
+    open_pr_work_items_fn=None,
 ) -> tuple[int | None, list[str]]:
     return _claim_events.resolve_binding(
         record,
@@ -259,6 +258,10 @@ def resolve_binding(
         events=events,
         repository=repository,
         pr_state_fn=pr_state,
+        current_pull_request=current_pull_request,
+        pull_request_head_ref=pull_request_head_ref,
+        claim_pr_fn=claim_pr_fn,
+        open_pr_work_items_fn=open_pr_work_items_fn,
     )
 
 
@@ -401,6 +404,7 @@ def validate_record(
     ref_sha: str,
     pull_request: int | None,
     effective_pull_request: int | None = None,
+    allow_rollup_inheritance: bool = False,
 ) -> list[str]:
     """Every reason this record cannot authorise the current change."""
     problems: list[str] = []
@@ -457,7 +461,12 @@ def validate_record(
         if effective_pull_request is None
         else effective_pull_request
     )
-    if bound not in (None, -1) and pull_request is not None and bound != pull_request:
+    if (
+        bound not in (None, -1)
+        and pull_request is not None
+        and bound != pull_request
+        and not allow_rollup_inheritance
+    ):
         problems.append(
             f"claim is bound to pull request {bound}, this change is {pull_request}"
         )
@@ -613,20 +622,6 @@ def changed_paths(base: str, head: str) -> list[tuple[str, str]]:
     return changed
 
 
-def blob_map(tree: str) -> dict[str, str]:
-    """Every blob path -> sha for one tree."""
-    result = try_git("ls-tree", "-r", "--full-tree", tree)
-    if result is None or result.returncode:
-        raise Incomplete(f"cannot list the tree of {tree}")
-    blobs: dict[str, str] = {}
-    for line in result.stdout.splitlines():
-        meta, _, path = line.partition("\t")
-        fields = meta.split()
-        if len(fields) >= 3 and fields[1] == "blob":
-            blobs[path] = fields[2]
-    return blobs
-
-
 def touched_paths(base: str, head: str, fork: str) -> list[str]:
     """Paths whose content this change actually altered.
 
@@ -636,31 +631,9 @@ def touched_paths(base: str, head: str, fork: str) -> list[str]:
     blob at the head against the base and against the fork separates them -- a
     path this change really touched matches neither.
     """
-    head_blobs = blob_map(head)
-    base_blobs = blob_map(base)
-    fork_blobs = blob_map(fork)
-    touched: set[str] = set()
-    for path, sha in head_blobs.items():
-        if sha != base_blobs.get(path) and sha != fork_blobs.get(path):
-            touched.add(path)
-    for path in (base_blobs.keys() & fork_blobs.keys()) - head_blobs.keys():
-        touched.add(path)
-    return sorted(touched)
-
-
-def index_rows_at(tree: str) -> dict[str, set[str]]:
-    """AID -> the exact INDEX lines that register it, for one tree."""
-    listing = try_git("ls-tree", tree, "--", INDEX_PATH)
-    if listing is None or listing.returncode:
-        raise Incomplete(f"cannot list {INDEX_PATH} at {tree}")
-    if not listing.stdout.strip():
-        return {}
-    rows: dict[str, set[str]] = {}
-    for line in git("show", f"{tree}:{INDEX_PATH}").splitlines():
-        match = INDEX_LINK_RE.search(line)
-        if match:
-            rows.setdefault(match.group(1), set()).add(line.strip())
-    return rows
+    return _claim_events.touched_paths(
+        base, head, fork, try_git_fn=try_git, incomplete_cls=Incomplete
+    )
 
 
 def added_index_ids(base: str, head: str, fork: str) -> set[str]:
@@ -672,15 +645,16 @@ def added_index_ids(base: str, head: str, fork: str) -> set[str]:
     The accident this check exists for added its own row, which differs from the
     one already on the base, so the row text -- not the id -- is what decides.
     """
-    base_rows = index_rows_at(base)
-    head_rows = index_rows_at(head)
-    fork_rows = index_rows_at(fork)
-    return {
-        work_item_id
-        for work_item_id, rows in head_rows.items()
-        if (rows - base_rows.get(work_item_id, set()))
-        and (rows - fork_rows.get(work_item_id, set()))
-    }
+    return _claim_events.added_index_ids(
+        base,
+        head,
+        fork,
+        try_git_fn=try_git,
+        git_fn=git,
+        index_path=INDEX_PATH,
+        index_link_re=INDEX_LINK_RE,
+        incomplete_cls=Incomplete,
+    )
 
 
 def _check(
@@ -689,16 +663,21 @@ def _check(
     head_ref: str,
     remote: str,
     pull_request: int | None,
+    pull_request_head_ref: str | None = None,
     verify_all: bool,
     repo: str | None = None,
     repository: str | None = None,
     pr_states: dict[int, str] | None = None,
     branch_prs: dict[str, int] | None = None,
+    open_pr_work_items: dict[int, set[str]] | None = None,
 ) -> int:
-    global _GIT_CWD, _PR_STATES, _BRANCH_PRS
+    global _GIT_CWD, _PR_STATES, _BRANCH_PRS, _OPEN_PR_WORK_ITEMS
     _GIT_CWD = repo
     _PR_STATES = pr_states
     _BRANCH_PRS = branch_prs
+    _OPEN_PR_WORK_ITEMS = open_pr_work_items
+    _PR_STATE_CACHE.clear()
+    _OPEN_PR_WORK_ITEMS_CACHE.clear()
     base = resolve(base_ref, "base")
     head = resolve(head_ref, "candidate")
 
@@ -726,6 +705,15 @@ def _check(
     checked = 0
     historical = 0
     quarantined = 0
+    rollup_inherited = 0
+
+    def _get_open_pr_work_items() -> dict[int, set[str]]:
+        return _rollup.fetch_open_pr_work_items(
+            repository,
+            open_pr_work_items=_OPEN_PR_WORK_ITEMS,
+            cache=_OPEN_PR_WORK_ITEMS_CACHE,
+            incomplete_cls=Incomplete,
+        )
 
     # A manifest whose directory and declared id disagree is a tree fact this
     # change introduced or modified; a pre-existing one is not this PR's fault.
@@ -827,6 +815,10 @@ def _check(
                 claim_ref_sha=ref_sha,
                 events=bound_events,
                 repository=repository,
+                current_pull_request=pull_request,
+                pull_request_head_ref=pull_request_head_ref,
+                claim_pr_fn=claim_pull_request,
+                open_pr_work_items_fn=_get_open_pr_work_items,
             )
             if binding_problems:
                 violations.append(
@@ -834,13 +826,31 @@ def _check(
                     f"commit={ref_sha}: {'; '.join(binding_problems)}"
                 )
                 continue
+        allow_rollup, rollup_reject_reason = _rollup.evaluate_claim_rollup(
+            work_item_id=work_item_id,
+            record=record,
+            effective=effective,
+            pull_request=pull_request,
+            pull_request_head_ref=pull_request_head_ref,
+            repository=repository,
+            pr_state_fn=pr_state,
+            claim_pr_fn=claim_pull_request,
+            open_pr_work_items_fn=_get_open_pr_work_items,
+        )
+        if allow_rollup:
+            rollup_inherited += 1
         problems = validate_record(
             record,
             work_item_id=work_item_id,
             ref_sha=ref_sha,
             pull_request=pull_request,
             effective_pull_request=effective,
+            allow_rollup_inheritance=allow_rollup,
         )
+        if rollup_reject_reason is not None and not problems:
+            problems.append(
+                f"rollup inheritance denied: {rollup_reject_reason}"
+            )
         if problems:
             violations.append(
                 f"CLAIM_INVALID {work_item_id} ref={CLAIM_REF_PREFIX}{work_item_id} "
@@ -905,6 +915,7 @@ def _check(
     summary = (
         f"base={base} head={head} claim_refs={len(claims)} "
         f"checked={checked} historical={historical} quarantined={quarantined} "
+        f"rollup_inherited={rollup_inherited} "
         f"violations={len(violations)} "
         f"mode={'verify-all' if verify_all else 'changed'}"
     )
@@ -915,6 +926,11 @@ def _check(
         return 1
     if historical:
         print(f"NOTE: HISTORICAL_CLAIM {historical} merged claim(s) accepted as evidence")
+    if rollup_inherited:
+        print(
+            f"NOTE: ROLLUP_INHERITED {rollup_inherited} closed-PR claim(s) "
+            "inherited by rollup PR"
+        )
     if checked == 0 and historical == 0:
         # Nothing was verified. "PASS (checked=0)" reads as a green gate while
         # having examined nothing, so the empty run gets its own verdict. The
@@ -939,6 +955,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--head-ref", default="HEAD")
     parser.add_argument("--remote", default="origin")
     parser.add_argument("--pull-request", type=int, default=None)
+    parser.add_argument("--pull-request-head-ref", default=None)
     parser.add_argument("--repository", default=None)
     parser.add_argument("--verify-all", action="store_true")
     parser.add_argument("--repo", default=None, help="repository to inspect")
@@ -955,6 +972,7 @@ def main(argv: list[str] | None = None) -> int:
             head_ref=args.head_ref,
             remote=args.remote,
             pull_request=args.pull_request,
+            pull_request_head_ref=args.pull_request_head_ref,
             verify_all=args.verify_all,
             repo=args.repo,
             repository=args.repository,
