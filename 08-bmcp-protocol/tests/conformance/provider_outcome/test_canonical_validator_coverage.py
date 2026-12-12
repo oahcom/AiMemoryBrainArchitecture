@@ -161,5 +161,45 @@ class CanonicalValidatorCoverageTests(unittest.TestCase):
             )
 
 
+    def test_08_breaking_change_detector_catches_newly_added_narrowing_constraints(self):
+        # Adding const where previously unconstrained
+        b1 = check_breaking_changes({"type": "string"}, {"type": "string", "const": "fixed"})
+        self.assertTrue(any("added const constraint" in m for m in b1), b1)
+        # Adding enum where previously unconstrained
+        b2 = check_breaking_changes({"type": "string"}, {"type": "string", "enum": ["a", "b"]})
+        self.assertTrue(any("added enum constraint" in m for m in b2), b2)
+        # Adding type where previously unconstrained
+        b3 = check_breaking_changes({}, {"type": "string"})
+        self.assertTrue(any("added type constraint" in m for m in b3), b3)
+
+    def test_09_verify_coverage_checks_registered_supersession_pairs(self):
+        res = verify_coverage()
+        self.assertEqual(res["failures"], [])
+        self.assertIn("supersession_pairs_checked", res)
+        self.assertEqual(res["supersession_pairs_checked"], 0)
+
+
+    def test_10_verify_coverage_fails_closed_on_breaking_supersession_pair(self):
+        from unittest import mock
+        import canonical_validator as cv
+        real_load_policy = cv.load_policy
+        def patched_policy(*args, **kwargs):
+            pol = copy.deepcopy(real_load_policy(*args, **kwargs))
+            fam = pol["families"][0]
+            arts = fam["artifacts"]
+            pol["supersession_records"] = [{
+                "artifact": f"{fam['family']}-{arts[0]['version']}",
+                "successor": f"{fam['family']}-{arts[-1]['version']}",
+            }]
+            return pol
+        real_check = cv.check_breaking_changes
+        def force_break(old_s, new_s, path="$"):
+            return ["$: synthetic breaking change"] if path == "$" and old_s is not new_s else real_check(old_s, new_s, path=path)
+        with mock.patch.object(cv, "load_policy", side_effect=patched_policy), mock.patch.object(cv, "check_breaking_changes", side_effect=force_break):
+            res = cv.verify_coverage()
+        self.assertEqual(res["supersession_pairs_checked"], 1)
+        self.assertTrue(any("has breaking changes" in f for f in res["failures"]), res["failures"])
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

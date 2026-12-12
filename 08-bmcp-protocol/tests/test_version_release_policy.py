@@ -863,5 +863,69 @@ class BaselineCanonicalSplitTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
 
+
+    def test_deprecated_artifact_rejected_as_canonical_current(self) -> None:
+        fam = self.policy["families"][0]
+        decided = fam["artifacts"][-1]
+        decided["lifecycle_state"] = "DEPRECATED"
+        self.policy["canonical_current_declaration"] = {
+            "status": "DECLARED",
+            "artifact": f"{fam['family']}-{decided['version']}",
+            "decision_reference": self.policy["phase1_baseline_declaration"]["decision_reference"],
+        }
+        self._write_policy()
+        self._assert_error("canonical_current_declaration.artifact lifecycle_state must be ACTIVE")
+
+    def test_supersession_rejects_non_superseded_old_artifact(self) -> None:
+        fam = self.policy["families"][0]
+        arts = fam["artifacts"]
+        old_art, new_art = arts[-2], arts[-1]
+        old_art["status"] = "DECIDED"
+        old_art["lifecycle_state"] = "ACTIVE"
+        new_art["lifecycle_state"] = "ACTIVE"
+        self.policy["supersession_records"] = [{
+            "record_id": "SUP-NEG-OLD",
+            "artifact": f"{fam['family']}-{old_art['version']}",
+            "successor": f"{fam['family']}-{new_art['version']}",
+            "signed_on": "2026-12-12",
+            "evidence_refs": ["08-bmcp-protocol/version-release-policy.yaml"],
+            "compatibility_diff_ref": "08-bmcp-protocol/version-release-policy.yaml",
+            "migration_guide_ref": "08-bmcp-protocol/version-release-policy.yaml",
+            "conformance_vector_ref": "08-bmcp-protocol/version-release-policy.yaml",
+            "content_summary": "test",
+            "record_signature": "sig-test",
+            "superseded_sha256": old_art["sha256"],
+            "successor_sha256": new_art["sha256"],
+            "signers": [],
+        }]
+        self._write_policy()
+        self._assert_error("must have status SUPERSEDED and lifecycle_state SUPERSEDED")
+
+    def test_supersession_rejects_non_active_successor_artifact(self) -> None:
+        fam = self.policy["families"][0]
+        arts = fam["artifacts"]
+        old_art, new_art = arts[-2], arts[-1]
+        old_art["status"] = "SUPERSEDED"
+        old_art["lifecycle_state"] = "SUPERSEDED"
+        new_art["lifecycle_state"] = "DEPRECATED"
+        self.policy["supersession_records"] = [{
+            "record_id": "SUP-NEG-NEW",
+            "artifact": f"{fam['family']}-{old_art['version']}",
+            "successor": f"{fam['family']}-{new_art['version']}",
+            "signed_on": "2026-12-12",
+            "evidence_refs": ["08-bmcp-protocol/version-release-policy.yaml"],
+            "compatibility_diff_ref": "08-bmcp-protocol/version-release-policy.yaml",
+            "migration_guide_ref": "08-bmcp-protocol/version-release-policy.yaml",
+            "conformance_vector_ref": "08-bmcp-protocol/version-release-policy.yaml",
+            "content_summary": "test",
+            "record_signature": "sig-test",
+            "superseded_sha256": old_art["sha256"],
+            "successor_sha256": new_art["sha256"],
+            "signers": [],
+        }]
+        self._write_policy()
+        self._assert_error("successor must have lifecycle_state ACTIVE")
+
+
 if __name__ == "__main__":
     unittest.main()

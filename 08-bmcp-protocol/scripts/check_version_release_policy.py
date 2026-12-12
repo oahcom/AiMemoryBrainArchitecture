@@ -651,6 +651,8 @@ def audit_repository(root: Path) -> dict[str, Any]:
                 errors.append("canonical_current_declaration.artifact is not registered in families")
             elif registered[cc_artifact]["status"] != "DECIDED":
                 errors.append("canonical_current_declaration.artifact status must be DECIDED")
+            elif registered[cc_artifact].get("lifecycle_state") != "ACTIVE":
+                errors.append("canonical_current_declaration.artifact lifecycle_state must be ACTIVE")
             if (
                 not isinstance(cc_ref, str)
                 or not DECISION_REFERENCE_RE.fullmatch(cc_ref)
@@ -725,6 +727,10 @@ def audit_repository(root: Path) -> dict[str, Any]:
                 errors.append(f"{where} supersession artifacts belong to different families")
             if new_artifact["parsed_version"] <= old_artifact["parsed_version"]:
                 errors.append(f"{where} successor version is not numerically newer")
+            if old_artifact.get("status") != "SUPERSEDED" or old_artifact.get("lifecycle_state") != "SUPERSEDED":
+                errors.append(f"{where}.artifact must have status SUPERSEDED and lifecycle_state SUPERSEDED")
+            if new_artifact.get("lifecycle_state") != "ACTIVE":
+                errors.append(f"{where}.successor must have lifecycle_state ACTIVE")
             if old_id in superseded_ids:
                 errors.append(f"artifact has more than one supersession record: {old_id}")
             superseded_ids.add(old_id)
@@ -791,9 +797,11 @@ def audit_repository(root: Path) -> dict[str, Any]:
     for logical_id, artifact in registered.items():
         if artifact["status"] == "SUPERSEDED" and logical_id not in superseded_ids:
             errors.append(f"{logical_id} is marked SUPERSEDED without a valid supersession record")
-        if logical_id in superseded_ids and artifact["status"] not in {"SUPERSEDED", "DECIDED"}:
+        if logical_id in superseded_ids and (
+            artifact["status"] != "SUPERSEDED" or artifact.get("lifecycle_state") != "SUPERSEDED"
+        ):
             errors.append(
-                f"{logical_id} has a supersession record but status is neither SUPERSEDED nor DECIDED"
+                f"{logical_id} has a supersession record but status/lifecycle_state is not SUPERSEDED"
             )
 
     phase_scope = policy.get("phase_scope")

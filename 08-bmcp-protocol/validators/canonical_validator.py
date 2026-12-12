@@ -379,6 +379,8 @@ def check_breaking_changes(
 
     if "const" in old_schema and old_schema["const"] != new_schema.get("const"):
         breaks.append(f"{path}: const changed from {old_schema['const']!r} to {new_schema.get('const')!r}")
+    elif "const" not in old_schema and "const" in new_schema:
+        breaks.append(f"{path}: added const constraint {new_schema['const']!r}")
 
     if isinstance(old_schema.get("enum"), list):
         if not isinstance(new_schema.get("enum"), list):
@@ -387,10 +389,14 @@ def check_breaking_changes(
             narrowed = [v for v in old_schema["enum"] if v not in new_schema["enum"]]
             if narrowed:
                 breaks.append(f"{path}: enum narrowed (removed {narrowed!r})")
+    elif isinstance(new_schema.get("enum"), list):
+        breaks.append(f"{path}: added enum constraint {new_schema['enum']!r}")
 
     old_type = old_schema.get("type")
     new_type = new_schema.get("type")
-    if old_type is not None and new_type is not None and old_type != new_type:
+    if old_type is None and new_type is not None:
+        breaks.append(f"{path}: added type constraint {new_type!r}")
+    elif old_type is not None and new_type is not None and old_type != new_type:
         old_set = {old_type} if isinstance(old_type, str) else set(old_type)
         new_set = {new_type} if isinstance(new_type, str) else set(new_type)
         if not old_set.issubset(new_set):
@@ -729,12 +735,44 @@ def verify_coverage(
             continue
         covered.append(mt)
 
-    # Verify breaking-change detector positive & negative
+    # Verify breaking-change detector positive & negative (including newly narrowed constraints)
     base_s = {"type": "object", "required": ["a"], "properties": {"a": {"type": "string"}}}
     broken_s = {"type": "object", "required": [], "properties": {"a": {"type": "integer"}}}
+    narrowed_s = {"type": "object", "required": ["a"], "properties": {"a": {"type": "string", "const": "fixed"}}}
     breaks = check_breaking_changes(base_s, broken_s)
-    if len(breaks) < 2 or check_breaking_changes(base_s, base_s):
+    if len(breaks) < 2 or not check_breaking_changes(base_s, narrowed_s) or check_breaking_changes(base_s, base_s):
         failures.append("breaking-change detector self-check failed")
+
+    # Verify compatibility of registered supersession_records version pairs from policy
+    artifact_files = {}
+    raw_families = policy.get("families") or []
+    fam_iter = raw_families.values() if isinstance(raw_families, dict) else raw_families
+    for fam in fam_iter:
+        if isinstance(fam, dict):
+            fam_name = fam.get("family") or fam.get("name")
+            for entry in fam.get("artifacts") or []:
+                if not isinstance(entry, dict) or not entry.get("filename"):
+                    continue
+                art_id = entry.get("id") or entry.get("logical_id")
+                if not art_id and fam_name and entry.get("version"):
+                    art_id = f"{fam_name}-{entry['version']}"
+                if art_id:
+                    artifact_files[art_id] = entry["filename"]
+    supersession_pairs_checked = 0
+    for rec in policy.get("supersession_records") or []:
+        if not isinstance(rec, dict):
+            continue
+        old_id, new_id = rec.get("artifact"), rec.get("successor")
+        old_fn, new_fn = artifact_files.get(old_id), artifact_files.get(new_id)
+        if old_fn not in schemas or new_fn not in schemas:
+            failures.append(f"supersession pair {old_id} -> {new_id}: schema file missing")
+            continue
+        supersession_pairs_checked += 1
+        pair_breaks = check_breaking_changes(schemas[old_fn], schemas[new_fn])
+        if pair_breaks:
+            failures.append(
+                f"supersession pair {old_id} -> {new_id} has breaking changes: {pair_breaks[:3]}"
+            )
 
     return {
         "policy_version": policy.get("policy_version"),
@@ -743,6 +781,7 @@ def verify_coverage(
         "extra_on_disk": extra_on_disk,
         "message_types_total": len(mt_map),
         "message_types_covered": len(covered),
+        "supersession_pairs_checked": supersession_pairs_checked,
         "failures": failures,
     }
 
