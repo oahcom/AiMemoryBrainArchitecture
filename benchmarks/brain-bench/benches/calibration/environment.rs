@@ -33,21 +33,36 @@ pub struct EnvironmentFingerprint {
 
 pub fn probe_sqlite(path: Option<&Path>) -> Option<SqliteRuntimeProbe> {
     let conn = match path {
-        Some(p) => Connection::open_with_flags(p, OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX).ok()?,
+        Some(p) => Connection::open_with_flags(
+            p,
+            OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX,
+        )
+        .ok()?,
         None => Connection::open_in_memory().ok()?,
     };
-    let version = conn.query_row("SELECT sqlite_version()", [], |r| r.get::<_, String>(0))
+    let version = conn
+        .query_row("SELECT sqlite_version()", [], |r| r.get::<_, String>(0))
         .unwrap_or_else(|_| rusqlite::version().to_owned());
-    let compile_options = conn.prepare("PRAGMA compile_options").ok()
-        .and_then(|mut s| s.query_map([], |r| r.get::<_, String>(0)).ok().map(|rows| rows.filter_map(Result::ok).collect()))
+    let compile_options = conn
+        .prepare("PRAGMA compile_options")
+        .ok()
+        .and_then(|mut s| {
+            s.query_map([], |r| r.get::<_, String>(0))
+                .ok()
+                .map(|rows| rows.filter_map(Result::ok).collect())
+        })
         .unwrap_or_default();
     let qs = |p: &str| conn.query_row(p, [], |r| r.get::<_, String>(0)).ok();
     let qi = |p: &str| conn.query_row(p, [], |r| r.get::<_, i64>(0)).ok();
     Some(SqliteRuntimeProbe {
-        version, compile_options,
-        journal_mode: qs("PRAGMA journal_mode"), synchronous: qi("PRAGMA synchronous"),
-        foreign_keys: qi("PRAGMA foreign_keys"), busy_timeout: qi("PRAGMA busy_timeout"),
-        secure_delete: qi("PRAGMA secure_delete"), wal_autocheckpoint: qi("PRAGMA wal_autocheckpoint"),
+        version,
+        compile_options,
+        journal_mode: qs("PRAGMA journal_mode"),
+        synchronous: qi("PRAGMA synchronous"),
+        foreign_keys: qi("PRAGMA foreign_keys"),
+        busy_timeout: qi("PRAGMA busy_timeout"),
+        secure_delete: qi("PRAGMA secure_delete"),
+        wal_autocheckpoint: qi("PRAGMA wal_autocheckpoint"),
     })
 }
 
@@ -75,7 +90,9 @@ pub fn capture() -> EnvironmentFingerprint {
         .unwrap_or_else(|| "unknown".to_owned());
 
     let sqlite_probe = probe_sqlite(None);
-    let sqlite_version = sqlite_probe.as_ref().map(|p| p.version.clone())
+    let sqlite_version = sqlite_probe
+        .as_ref()
+        .map(|p| p.version.clone())
         .or_else(|| Some(rusqlite::version().to_owned()));
 
     EnvironmentFingerprint {

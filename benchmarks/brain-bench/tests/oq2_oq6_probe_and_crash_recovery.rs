@@ -13,13 +13,20 @@ fn oq2_rusqlite_probe_reads_version_compile_options_and_pragmas() {
 
     let db = calibration::TemporaryDatabase::new("oq2-probe");
     let mut store = db.open_store().expect("open_store");
-    calibration::write_fixture(&mut store, "oq2-probe-mem", &calibration::benchmark_scope()).expect("fixture");
+    calibration::write_fixture(&mut store, "oq2-probe-mem", &calibration::benchmark_scope())
+        .expect("fixture");
     drop(store);
 
     let p = calibration::probe_sqlite(Some(db.path())).expect("file probe");
     assert_eq!(p.version, rusqlite::version());
     assert!(!p.compile_options.is_empty());
-    assert_eq!(p.journal_mode.as_deref().map(str::to_ascii_lowercase).as_deref(), Some("wal"));
+    assert_eq!(
+        p.journal_mode
+            .as_deref()
+            .map(str::to_ascii_lowercase)
+            .as_deref(),
+        Some("wal")
+    );
     assert!(p.synchronous.is_some() && p.foreign_keys.is_some() && p.busy_timeout.is_some());
     assert!(p.secure_delete.is_some() && p.wal_autocheckpoint.is_some());
 }
@@ -30,7 +37,10 @@ fn oq6_nt10_process_crash_recovery_sigkill_fixture() {
         std::process::exit(code);
     }
     let elapsed = calibration::run_process_crash_recovery_with_args(&[
-        "--exact", "oq6_nt10_process_crash_recovery_sigkill_fixture", "--nocapture",
-    ]).expect("SIGKILL process-crash recovery");
+        "--exact",
+        "oq6_nt10_process_crash_recovery_sigkill_fixture",
+        "--nocapture",
+    ])
+    .expect("SIGKILL process-crash recovery");
     assert!(!elapsed.is_zero());
 }
