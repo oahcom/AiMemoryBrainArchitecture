@@ -32,17 +32,6 @@ from scripts.ci.fast_track.receipt_signer import (
 
 ACK_VERDICT_SCHEMA_VERSION = "fast_track_ack_verdict.v1"
 
-DEFAULT_REQUIRED_CI_CHECKS: tuple[str, ...] = (
-    "rust-workspace-test",
-    "BMCP conformance suite (hard gate)",
-    "GOV-DOC-001 structural checks",
-    "Test reachability",
-    "rt-gates",
-    "crate-layering",
-    "Session Evidence",
-    "enforce-release-base",
-)
-
 FAST_TRACK_EXTRA_CI_CHECKS: tuple[str, ...] = (
     "Session Evidence",
     "enforce-release-base",
@@ -98,12 +87,12 @@ def load_required_ci_checks(config_path: Path | None = None) -> tuple[str, ...]:
             for inv in reversed(inventories)
             if isinstance(inv, Mapping) and "effective_until" in inv and inv["effective_until"] is None
         ),
-        inventories[-1] if isinstance(inventories[-1], Mapping) else None,
+        None,
     )
     if not isinstance(active, Mapping):
         raise AutomergeError(
             "REQUIRED_CHECKS_CONFIG_INVALID",
-            f"Required CI checks config {target} has no valid inventory entry.",
+            f"Required CI checks config {target} has no active inventory entry with effective_until=null.",
         )
 
     raw_contexts = active.get("contexts")

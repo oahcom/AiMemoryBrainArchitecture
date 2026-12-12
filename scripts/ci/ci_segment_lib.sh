@@ -47,7 +47,7 @@ resolve_push_before_sha() {
 
 run_pr_body_live_check() {
   local live_env rc
-  live_env="$(mktemp)"
+  live_env="$(mktemp)" || return $?
   if ! GITHUB_ENV="$live_env" python3 scripts/ci/pr_context.py --github-env --live-pr; then
     rc=$?
     rm -f "$live_env"
@@ -80,53 +80,52 @@ PY
 }
 
 run_req01_signature_mutation_test() {
-  set -euo pipefail
-  python3 scripts/ci/check_req_assessment_signatures.py
-  python3 -m unittest scripts.ci.test_check_req_assessment_signatures
+  python3 scripts/ci/check_req_assessment_signatures.py || return $?
+  python3 -m unittest scripts.ci.test_check_req_assessment_signatures || return $?
   local root f field
-  root="$(mktemp -d)"
-  trap 'rm -rf "${root:-}"' RETURN
+  root="$(mktemp -d)" || return $?
+  trap 'rm -rf "${root:-}"; trap - RETURN' RETURN
   for f in reviews/architecture/SYS-RISK-001.en.md reviews/architecture/SYS-RISK-001.zh-CN.md \
            reviews/complexity/architecture-complexity-assessment.en.md \
            reviews/complexity/architecture-complexity-assessment.zh-CN.md; do
     for field in assessor assessed_version evidence_baseline; do
-      rm -rf "$root"
-      mkdir -p "$root/reviews/architecture" "$root/reviews/complexity"
-      cp reviews/architecture/SYS-RISK-001.*.md "$root/reviews/architecture/"
-      cp reviews/complexity/architecture-complexity-assessment.*.md "$root/reviews/complexity/"
-      grep -v "^- $field:" "$root/$f" > "$root/$f.tmp" && mv "$root/$f.tmp" "$root/$f"
+      rm -rf "$root" || return $?
+      mkdir -p "$root/reviews/architecture" "$root/reviews/complexity" || return $?
+      cp reviews/architecture/SYS-RISK-001.*.md "$root/reviews/architecture/" || return $?
+      cp reviews/complexity/architecture-complexity-assessment.*.md "$root/reviews/complexity/" || return $?
+      grep -v "^- $field:" "$root/$f" > "$root/$f.tmp" || return $?
+      mv "$root/$f.tmp" "$root/$f" || return $?
       if python3 scripts/ci/check_req_assessment_signatures.py --root "$root" >/dev/null 2>&1; then
         echo "MUTATION SURVIVED: $f / $field"
         return 1
       fi
     done
   done
+  return 0
 }
 
 run_pct_historical_regression() {
-  set -euo pipefail
   local regression_head=bdb4b0d4
   local regression_base=460f437e
-  git cat-file -e "${regression_head}^{commit}"
-  git cat-file -e "${regression_base}^{commit}"
-  python scripts/ci/check_prompt_commit_trace.py --commit "$regression_base" --base "$regression_base" \
-    --emit-baseline "$RUNNER_TEMP/historical-base-snapshot.json" > "$RUNNER_TEMP/historical-base-snapshot.stdout.json"
-  set +e
-  python scripts/ci/check_prompt_commit_trace.py --commit "$regression_head" --base "$regression_base" \
-    --baseline "$RUNNER_TEMP/historical-base-snapshot.json" --base-snapshot "$RUNNER_TEMP/historical-base-snapshot.json" \
-    > "$RUNNER_TEMP/historical-ratchet.stdout.txt" 2>&1
-  local rc=$?
-  set -e
-  cat "$RUNNER_TEMP/historical-ratchet.stdout.txt"
-  if grep -Fq "RATCHET NEW_FINDINGS:AID-2026-265:" "$RUNNER_TEMP/historical-ratchet.stdout.txt"; then
+  local tmp_dir="${RUNNER_TEMP:-/tmp}"
+  local rc=0
+  git cat-file -e "${regression_head}^{commit}" || return $?
+  git cat-file -e "${regression_base}^{commit}" || return $?
+  python3 scripts/ci/check_prompt_commit_trace.py --commit "$regression_base" --base "$regression_base" \
+    --emit-baseline "$tmp_dir/historical-base-snapshot.json" > "$tmp_dir/historical-base-snapshot.stdout.json" || return $?
+  python3 scripts/ci/check_prompt_commit_trace.py --commit "$regression_head" --base "$regression_base" \
+    --baseline "$tmp_dir/historical-base-snapshot.json" --base-snapshot "$tmp_dir/historical-base-snapshot.json" \
+    > "$tmp_dir/historical-ratchet.stdout.txt" 2>&1 || rc=$?
+  cat "$tmp_dir/historical-ratchet.stdout.txt" || return $?
+  if grep -Fq "RATCHET NEW_FINDINGS:AID-2026-265:" "$tmp_dir/historical-ratchet.stdout.txt"; then
     echo "::error::AID-2026-265 was incorrectly classified as new"
     return 1
   fi
-  if grep -Fq "RATCHET NEW_FINDINGS:AID-2026-291:" "$RUNNER_TEMP/historical-ratchet.stdout.txt"; then
+  if grep -Fq "RATCHET NEW_FINDINGS:AID-2026-291:" "$tmp_dir/historical-ratchet.stdout.txt"; then
     echo "::error::base-existing AID-2026-291 NO_TRACE was incorrectly classified as new"
     return 1
   fi
-  if grep -Eq "RATCHET NEW_FINDINGS:AID-2026-10(1|2):" "$RUNNER_TEMP/historical-ratchet.stdout.txt"; then
+  if grep -Eq "RATCHET NEW_FINDINGS:AID-2026-10(1|2):" "$tmp_dir/historical-ratchet.stdout.txt"; then
     echo "::error::AID-2026-101/102 base-existing findings were incorrectly classified as new"
     return 1
   fi
@@ -135,6 +134,7 @@ run_pct_historical_regression() {
     return "$rc"
   fi
   echo "HISTORICAL_RATCHET_REGRESSION: PASS"
+  return 0
 }
 
 check_aggregate_verdict() {
@@ -158,12 +158,14 @@ check_aggregate_verdict() {
   fi
   if [ "${#failed_items[@]}" -gt 0 ]; then
     echo "::error::${workflow_name} aggregated verdict failed (${#failed_items[@]} segment(s)): ${failed_items[*]}"
-    {
-      echo "## ${workflow_name} failed segments"
-      for item in "${failed_items[@]}"; do
-        echo "- ${item}"
-      done
-    } >> "$GITHUB_STEP_SUMMARY"
+    if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+      {
+        echo "## ${workflow_name} failed segments"
+        for item in "${failed_items[@]}"; do
+          echo "- ${item}"
+        done
+      } >> "$GITHUB_STEP_SUMMARY"
+    fi
     exit 1
   fi
   echo "All applicable ${workflow_name} segments passed."

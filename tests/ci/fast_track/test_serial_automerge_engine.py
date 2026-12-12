@@ -562,6 +562,25 @@ class SerialAutomergeEngineTest(unittest.TestCase):
                 {"inventories": ["not-a-mapping"]},
                 {"inventories": [{"effective_until": None, "contexts": []}]},
                 {"inventories": [{"effective_until": None, "contexts": ["valid", "  "]}]},
+                {
+                    "inventories": [
+                        {
+                            "effective_from": "2026-12-01T00:00:00Z",
+                            "effective_until": "2026-12-12T00:00:00Z",
+                            "contexts": ["old-check"],
+                        },
+                        {
+                            "effective_from": "2026-12-12T00:00:00Z",
+                            "effective_until": "2026-12-13T00:00:00Z",
+                            "contexts": ["expired-check"],
+                        },
+                    ]
+                },
+                {
+                    "inventories": [
+                        {"effective_from": "2026-12-13T00:00:00Z", "contexts": ["missing-until-key"]}
+                    ]
+                },
             ):
                 cfg.write_text(json.dumps(bad_payload), encoding="utf-8")
                 with self.assertRaises(AutomergeError) as ctx:
