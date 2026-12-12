@@ -53,6 +53,12 @@ documentation:
     blob_sha: "f26c6c41ab3bcdd6d0ea72f805b12eb08a8fa2f0"
   - path: "14-ai-development/work-items/AID-2027-1221/session-evidence.md"
     relationship: evidence
+  - path: "14-ai-development/governance/WORK-ITEM-ID-CLAIM-CONSISTENCY-PROTOCOL-v1.md"
+    relationship: reference
+  - path: "14-ai-development/governance/WORK-ITEM-ID-CLAIM-CONSISTENCY-PROTOCOL-v1.en.md"
+    relationship: reference
+  - path: "scripts/ci/check_manifest_base_pointers.py"
+    relationship: code
 
 implementation:
   status: IMPLEMENTED
