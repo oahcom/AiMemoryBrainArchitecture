@@ -45,7 +45,7 @@ document_metadata:
 - Document ID: DOMAIN-ENTITIES-001
 - Version: 1.0
 - Source: [Normative source specification](../../../02-domain-model/core-entities.md)
-- Source revision: ae1429c4743cb14b7520931f94808858e93d7305
+- Source revision: a255bc019bf610125d430b95b0dfc150255e4bfc
 - Chinese counterpart: [核心领域实体](../../zh-CN/02-domain-model/core-entities.md)
 - Status: DECIDED semantics unless explicitly marked otherwise
 - Owner: Memory Domain Model (MB-01)
@@ -110,7 +110,7 @@ A Memory may contain multiple Claims. Empty Claim sets require a declared non-pr
 | author_kind / author_ref | Enum + ActorRef, required | compiler, lifecycle_manager, authorized_user, governance, migration |
 | change_reason | Enum/string, required | extraction, consolidation, correction, verification, retraction, migration |
 | claims | ClaimSnapshot[], required | Immutable claim set |
-| entity_refs / relation_refs | OpaqueId[], required | Explicit typed references |
+| entity_refs / relation_refs | OpaqueId[] / RelationRevisionRef[], required | Explicit typed Entity references (`entity_refs`); `relation_refs` holds exact immutable `RelationRevisionRef` pins per Owner Decision D-1 (#1159) and is never overloaded with bare live-head `RelationRef` (live-head reads require a separate field such as `current_relation_ref` / `live_relation_ref`; unresolvable pre-D-1 legacy `OpaqueId` entries remain explicitly `UNKNOWN` rather than silently binding live head) |
 | provenance_refs | OpaqueId[], required | Lineage or explicit unavailable reason |
 | content_digest | String, required | Canonical semantic content digest |
 | schema_version | String, required | Domain schema version |
@@ -154,12 +154,16 @@ This logical entity definition does not approve DDL or physical Schema.
 
 Same label does not prove same identity. Merge/split preserves redirects, history, and auditable reference migration.
 
-## 7. Relation
+## 7. Relation and RelationRevision
 
 | Field | Type / nullable | Meaning and constraint |
 |---|---|---|
-| relation_id | OpaqueId, required | Stable relation identity |
+| relation_id | RelationRef (OpaqueId), required | Stable relation identity (immutable across semantic revisions per Owner Decision D-1 / #1159) |
+| relation_revision_ref | RelationRevisionRef, required | Immutable revision identity addressing one exact Relation state |
+| parent_revision_ref | RelationRevisionRef, nullable | Null only for initial revision (`revision = 1`); exact prior `RelationRevisionRef` otherwise |
+| revision | PositiveInteger, required | Monotonic per `RelationRef`; never reused |
 | relation_type | String, required | Controlled typed vocabulary |
+| relation_type_version | SemVer / RegistrySnapshotRef, required | Immutable relation type-definition vocabulary version frozen per RelationRevision (per #1106 / #1159; `RegistrySnapshotRef` takes precedence when supplied, and bare `SemVer` MUST uniquely resolve to an immutable snapshot) |
 | subject_ref / object_ref | TypedObjectRef, required | Typed endpoints |
 | directionality | Enum, required | directed, symmetric, inverse-paired |
 | qualifiers | TypedMap, required | Role, modality, environment, source |
@@ -170,7 +174,7 @@ Same label does not prove same identity. Merge/split preserves redirects, histor
 | lifecycle_state | Enum, required | proposed, active, superseded, retracted |
 | created_at | Instant, required | Record creation |
 
-Relation type declares allowed endpoint kinds, inverse/symmetry semantics, and uniqueness constraints. Co-occurrence is not a Relation.
+Relation type declares allowed endpoint kinds, inverse/symmetry semantics, and uniqueness constraints. Co-occurrence is not a Relation. Per `02-domain-model/relation-revision-identity-and-historical-reference-contract.md` (`#1159`, Owner Decision `D-1`), stable identity comprises `RelationRef`, `relation_type` name, and `scope_refs`; all semantic and lifecycle attributes are immutable per `RelationRevision`, advanced only via expected-version head checks with no in-place mutation; cross-`RelationRef` Entity merge/split lineage is recorded via immutable `RelationTopologyTransition` records (`transition_id`, `transition_kind`, `predecessor_revision_refs`, `successor_revision_refs`, `endpoint_successor_mapping`) distinct from intra-chain `parent_revision_ref`.
 
 ## 8. Evidence
 
