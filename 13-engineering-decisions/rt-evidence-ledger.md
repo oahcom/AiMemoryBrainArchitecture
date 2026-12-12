@@ -32,11 +32,11 @@ document_metadata:
   - `PROVEN`：基线 SHA 上可定位的测试与源码完整覆盖该 RT 全部 V3 冻结不变量，无同义反复、无假绿标记、无跳测、无生产路径绕过。
   - `PARTIAL`：存在有效部分测试或静态门禁，但至少一项 V3 冻结不变量仍有明确缺口或待解冻 Rust 侧债务。
   - `UNVERIFIED`：现有测试仅含同义反复或未触及被测生产转换，无论进程退出码是否为 `0` 均不构成独立契约证明。
-- **保鲜与反假绿规则**：下方全部 20 条记录统一绑定基线 `6981b9e68e08f44008cd4b823d2a2f4e0d14cde4`（纯架构分支刷新，`crates/**` 未变更）；任何改动引用测试、实现、注册表、checker 或 workflow 的 PR 必须在同 PR 内刷新对应条目。退出码 `0`、`SkipTest`、缺失 `case_names` 或超范围 stdout 标记（如 `rt_18_catalog_parity.rs:996`）均不得折算为 `PROVEN`。
+- **保鲜与反假绿规则**：下方全部 20 条记录统一绑定基线 `e03322e509abc908742f22022474ea9daf6103c5`（纯架构分支刷新，`crates/**` 未变更）；任何改动引用测试、实现、注册表、checker 或 workflow 的 PR 必须在同 PR 内刷新对应条目。退出码 `0`、`SkipTest`、缺失 `case_names` 或超范围 stdout 标记（如 `rt_18_catalog_parity.rs:996`）均不得折算为 `PROVEN`。
 
 ## 2. RT-01–RT-20 单一权威证据矩阵
 
-基线 `6981b9e68e08f44008cd4b823d2a2f4e0d14cde4` 汇总：**独立判定 = `1 PROVEN`（`RT-04`）/ `18 PARTIAL` / `1 UNVERIFIED`（`RT-08`）**；**`rt_contract.json` = `PASS=1`（`RT-04`，`coverage_complete=true`）/ `FAIL=0` / `UNVERIFIED=19`（`coverage_complete=false`，退出码 `2`）**；**`rt_gates.json` = 20/20 注册路径全部可解析**（排除非证据文件 `crates/bmcp-server/tests/rt_scenarios.rs`；括号数字为文件级测试函数总数，`rt_gates.json` 通过 `case_names` 做子集筛选的条目均已显式标注）。
+基线 `e03322e509abc908742f22022474ea9daf6103c5` 汇总：**独立判定 = `1 PROVEN`（`RT-04`）/ `18 PARTIAL` / `1 UNVERIFIED`（`RT-08`）**；**`rt_contract.json` = `PASS=1`（`RT-04`，`coverage_complete=true`）/ `FAIL=0` / `UNVERIFIED=19`（`coverage_complete=false`，退出码 `2`）**；**`rt_gates.json` = 20/20 注册路径全部可解析**（排除非证据文件 `crates/bmcp-server/tests/rt_scenarios.rs`；括号数字为文件级测试函数总数，`rt_gates.json` 通过 `case_names` 做子集筛选的条目均已显式标注）。
 
 | Gate | V3 契约与 Umbrella | 判定 / `rt_contract.json` | 注册实证目标（`rt_gates.json`） | 已验证覆盖与诚实剩余缺口 |
 |---|---|---|---|---|
