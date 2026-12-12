@@ -77,6 +77,7 @@ EXCLUDED_TOP_LEVEL_SUBTREES = {"review"}
 EXCLUDED_SUFFIXES = ("_note", "_source")
 
 BASELINE_PREFIXES = ("INVALID ", "POLICY ", "INCOMPLETE ")
+RELEASE_BRANCH_PATTERN = re.compile(r"^release/\d{4}-\d{2}-\d{2}$")
 
 # Closed, provenance-preserving exemption for the 4 pre-squash release/2026-12-11
 # base commits orphaned from main's ancestry when PR #3884 squash-merged
@@ -108,6 +109,125 @@ _HISTORICAL_SQUASHED_RELEASE_BASE_COMMITS: MappingProxyType[
             "release/2026-12-11",
             "3fe59d5f1497615d27bf487f44c187a13d528e49",
         ): "PR #3884 squash-merged release/2026-12-11 into main (PR #3867)",
+        # 20 pre-squash release/2026-12-10/11 manifests orphaned from main when
+        # PR #3884 squash-merged release/2026-12-11 into main (20-PR rollup, Refs #3931).
+        (
+            "14-ai-development/work-items/AID-2027-1002/manifest.yaml",
+            "release/2026-12-10",
+            "acf223d174a5894b200f029751b61f0e90e15177",
+        ): "PR #3884 squash-merged release/2026-12-11 into main (20-PR rollup)",
+        (
+            "14-ai-development/work-items/AID-2027-1003/manifest.yaml",
+            "release/2026-12-10",
+            "88ec0983d2d39b085fe346dda07566c610d26a84",
+        ): "PR #3884 squash-merged release/2026-12-11 into main (20-PR rollup)",
+        (
+            "14-ai-development/work-items/AID-2027-123/manifest.yaml",
+            "release/2026-12-11",
+            "b469602acc90fcf0d2a78b3ac8b3c7c5539f08e2",
+        ): "PR #3884 squash-merged release/2026-12-11 into main (20-PR rollup)",
+        (
+            "14-ai-development/work-items/AID-2027-127/manifest.yaml",
+            "release/2026-12-10",
+            "88ec0983d2d39b085fe346dda07566c610d26a84",
+        ): "PR #3884 squash-merged release/2026-12-11 into main (20-PR rollup)",
+        (
+            "14-ai-development/work-items/AID-2027-130/manifest.yaml",
+            "release/2026-12-11",
+            "88ec0983d2d39b085fe346dda07566c610d26a84",
+        ): "PR #3884 squash-merged release/2026-12-11 into main (20-PR rollup)",
+        (
+            "14-ai-development/work-items/AID-2027-136/manifest.yaml",
+            "release/2026-12-11",
+            "88ec0983d2d39b085fe346dda07566c610d26a84",
+        ): "PR #3884 squash-merged release/2026-12-11 into main (20-PR rollup)",
+        (
+            "14-ai-development/work-items/AID-2027-146/manifest.yaml",
+            "release/2026-12-11",
+            "1f8951c616543f016acb9291eaf81462b4ef7876",
+        ): "PR #3884 squash-merged release/2026-12-11 into main (20-PR rollup)",
+        (
+            "14-ai-development/work-items/AID-2027-326/manifest.yaml",
+            "release/2026-12-11",
+            "88ec0983d2d39b085fe346dda07566c610d26a84",
+        ): "PR #3884 squash-merged release/2026-12-11 into main (20-PR rollup)",
+        (
+            "14-ai-development/work-items/AID-2027-415/manifest.yaml",
+            "release/2026-12-11",
+            "88ec0983d2d39b085fe346dda07566c610d26a84",
+        ): "PR #3884 squash-merged release/2026-12-11 into main (20-PR rollup)",
+        (
+            "14-ai-development/work-items/AID-2027-517/manifest.yaml",
+            "release/2026-12-11",
+            "88ec0983d2d39b085fe346dda07566c610d26a84",
+        ): "PR #3884 squash-merged release/2026-12-11 into main (20-PR rollup)",
+        (
+            "14-ai-development/work-items/AID-2027-559/manifest.yaml",
+            "release/2026-12-11",
+            "b469602acc90fcf0d2a78b3ac8b3c7c5539f08e2",
+        ): "PR #3884 squash-merged release/2026-12-11 into main (20-PR rollup)",
+        (
+            "14-ai-development/work-items/AID-2027-601/manifest.yaml",
+            "release/2026-12-11",
+            "88ec0983d2d39b085fe346dda07566c610d26a84",
+        ): "PR #3884 squash-merged release/2026-12-11 into main (20-PR rollup)",
+        (
+            "14-ai-development/work-items/AID-2027-631/manifest.yaml",
+            "release/2026-12-11",
+            "88ec0983d2d39b085fe346dda07566c610d26a84",
+        ): "PR #3884 squash-merged release/2026-12-11 into main (20-PR rollup)",
+        (
+            "14-ai-development/work-items/AID-2027-803/manifest.yaml",
+            "release/2026-12-10",
+            "88ec0983d2d39b085fe346dda07566c610d26a84",
+        ): "PR #3884 squash-merged release/2026-12-11 into main (20-PR rollup)",
+        (
+            "14-ai-development/work-items/AID-2027-851/manifest.yaml",
+            "release/2026-12-11",
+            "88ec0983d2d39b085fe346dda07566c610d26a84",
+        ): "PR #3884 squash-merged release/2026-12-11 into main (20-PR rollup)",
+        (
+            "14-ai-development/work-items/AID-2027-909/manifest.yaml",
+            "release/2026-12-11",
+            "88ec0983d2d39b085fe346dda07566c610d26a84",
+        ): "PR #3884 squash-merged release/2026-12-11 into main (20-PR rollup)",
+        (
+            "14-ai-development/work-items/AID-2027-933/manifest.yaml",
+            "release/2026-12-11",
+            "88ec0983d2d39b085fe346dda07566c610d26a84",
+        ): "PR #3884 squash-merged release/2026-12-11 into main (20-PR rollup)",
+        (
+            "14-ai-development/work-items/AID-2027-978/manifest.yaml",
+            "release/2026-12-11",
+            "88ec0983d2d39b085fe346dda07566c610d26a84",
+        ): "PR #3884 squash-merged release/2026-12-11 into main (20-PR rollup)",
+        (
+            "14-ai-development/work-items/AID-2027-981/manifest.yaml",
+            "release/2026-12-10",
+            "88ec0983d2d39b085fe346dda07566c610d26a84",
+        ): "PR #3884 squash-merged release/2026-12-11 into main (20-PR rollup)",
+        (
+            "14-ai-development/work-items/AID-2027-994/manifest.yaml",
+            "release/2026-12-11",
+            "88ec0983d2d39b085fe346dda07566c610d26a84",
+        ): "PR #3884 squash-merged release/2026-12-11 into main (20-PR rollup)",
+        # 3 release/2026-12-12 manifests whose base commits were rewritten when
+        # split-promotion cherry-picked PRs #3928/#3989/#4018 onto main (Refs #3931).
+        (
+            "14-ai-development/work-items/AID-2027-1015/manifest.yaml",
+            "release/2026-12-12",
+            "c72d25639571977d978ce85e9683b10e2ee5b4bd",
+        ): "release/2026-12-12 split-promotion cherry-pick onto main (PR #3928)",
+        (
+            "14-ai-development/work-items/AID-2027-1026/manifest.yaml",
+            "release/2026-12-12",
+            "f94672bc821368861de3e97bbacef293c9b67efd",
+        ): "release/2026-12-12 split-promotion cherry-pick onto main (PR #3989)",
+        (
+            "14-ai-development/work-items/AID-2027-1139/manifest.yaml",
+            "release/2026-12-12",
+            "f94672bc821368861de3e97bbacef293c9b67efd",
+        ): "release/2026-12-12 split-promotion cherry-pick onto main (PR #4018)",
     }
 )
 
@@ -129,6 +249,30 @@ def is_exempt_historical_squashed_release_base(
         base_branch.strip(),
         sha,
     ) in _HISTORICAL_SQUASHED_RELEASE_BASE_COMMITS
+
+
+def is_ancestor_of_declared_release_branch(
+    git: Git,
+    pointer: str,
+    field: str,
+    base_branch: str | None,
+    sha: str,
+) -> bool:
+    """Return True when /base_commit_sha is an ancestor of its declared release/YYYY-MM-DD ref."""
+    if pointer != "/base_commit_sha" or field != "base_commit_sha":
+        return False
+    if not isinstance(base_branch, str):
+        return False
+    branch = base_branch.strip()
+    if not RELEASE_BRANCH_PATTERN.fullmatch(branch):
+        return False
+    resolver = getattr(git, "resolve_branch_ref", None)
+    if resolver is None:
+        return False
+    branch_tip = resolver(branch)
+    if branch_tip is None:
+        return False
+    return git.is_ancestor(sha, branch_tip) is True
 
 
 @dataclass(frozen=True)
@@ -287,6 +431,18 @@ class Git:
         raise GitFailure(
             detail or f"git merge-base --is-ancestor failed ({result.returncode})"
         )
+
+    def resolve_branch_ref(self, branch: str) -> str | None:
+        """Resolve origin/<branch> or local <branch> to a full commit SHA, or None if absent."""
+        for ref in (f"refs/remotes/origin/{branch}", f"refs/heads/{branch}"):
+            result = self.run(
+                "rev-parse", "--verify", "--end-of-options", f"{ref}^{{commit}}"
+            )
+            if result.returncode == 0:
+                resolved = result.stdout.decode("ascii", "strict").strip()
+                if HEX40.fullmatch(resolved):
+                    return resolved.lower()
+        return None
 
 
 def json_quote(value: Any) -> str:
@@ -632,6 +788,23 @@ def inspect_pointer(
     if is_exempt_historical_squashed_release_base(
         manifest, pointer, field, base_branch, sha
     ):
+        scan.valid += 1
+        return
+
+    try:
+        release_ancestor = is_ancestor_of_declared_release_branch(
+            git, pointer, field, base_branch, sha
+        )
+    except GitFailure as exc:
+        scan.add(
+            "INCOMPLETE",
+            manifest,
+            pointer,
+            f"reason=ancestry_check_failed detail={json_quote(str(exc))} sha={sha}",
+        )
+        return
+
+    if release_ancestor:
         scan.valid += 1
         return
 
