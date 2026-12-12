@@ -36,7 +36,7 @@ document_metadata:
 ---
 
 # Relation 生命周期迁移与当前/历史可见性规范契约
-Source revision: `66397fc2f1bb222dab5cc3355a656eb62b41df43`
+Source revision: `52b339832dc1d2fa74d4ee497897b0b80e42b7aa`
 **适用范围与状态：** Issue `#1163`（`SPEC-DEFINED`，记录 2026-11-25 Owner 裁决；不授权运行时代码改动，亦不声称 `IMPL-VERIFIED`）。将 Owner B 生命周期枚举（`02-domain-model/core-entities.md` §7、`relationships-and-provenance.md` §3）、`#1159` D-1 不可变修订身份（`RelationRef`、`RelationRevision` / `RelationRevisionRef`、`parent_revision_ref`、单调递增 `revision` 与显式 `current_head_revision_ref`）、`#1173` 受治恢复与 Owner D 分支提案（`entity-and-relationship-manager.md` §7）收敛为**统一的基于不可变修订的状态机**：每个不可变 `RelationRevision` 载荷严禁原地修改，生命周期迁移统一记录于独立的仅追加 `RelationRevisionDisposition` 载体中。
 
 ## 1. 跨 Owner 权责边界
@@ -69,8 +69,8 @@ Source revision: `66397fc2f1bb222dab5cc3355a656eb62b41df43`
 5. **必需 `evidence`：** 所有断言或撤回事实的迁移（`Proposed -> Active`、`Active -> Superseded`、`Active -> Retracted`，含受治恢复新修订 `R_reinstated` 的激活）**必须（MUST）**按 `02-domain-model/relationships-and-provenance.md` 附带溯源/证据（`MISSING_TRANSITION_EVIDENCE`）；任何路径均不得绕过 `Proposed -> Active` 无证据进入 `Active`。
 
 ## 4. 替代、撤回与受治恢复语义
-- **替代（`Active -> Superseded`，单写事务原子提交）：** **必须（MUST）**原子提交新不可变后继 `R_next`（满足 `parent_revision_ref == R_prev.relation_revision_id`、单调递增 `R_next.revision == R_prev.revision + 1` 并绑定有效 `successor_revision_ref`，否则返回 `SUPERSESSION_MISSING_SUCCESSOR`）；**必须（MUST）**保持 `R_next.relation_id == R_prev.relation_id`（`SUPERSESSION_IDENTITY_MISMATCH`）；**必须（MUST）**符合 `#1106`/`#1110` 端点与关系类型兼容规则，否则须撤回 `R_prev` 并创建独立 Relation（`SUPERSESSION_INCOMPATIBLE_ENDPOINTS`）；**必须（MUST）**为 `R_prev` 追加终态 `Superseded` `RelationRevisionDisposition`（含指向 `R_next` 的前向链接）并原子推进 `current_head_revision_ref` 至 `R_next`，**不得（MUST NOT）**修改或删除 `R_prev` 的不可变载荷。
-- **撤回（`Active -> Retracted`）与受治恢复（`#1173`）：** 撤回为 `R_prev` 追加终态 `Retracted` `RelationRevisionDisposition` 并原子将 `current_head_revision_ref` 清空为 `null`；`R_prev` **必须（MUST）**保持不可变且历史可查，保留原载荷及追加的撤回时间、actor、authority、evidence 与 reason；禁止对 `R_prev` 执行 `Retracted -> Active`（`TERMINAL_STATE_EXIT_FORBIDDEN`）。重新建立已撤回关系**必须（MUST）**创建**新的不可变修订**（`R_reinstated`，满足 `parent_revision_ref == R_prev.relation_revision_id` 与单调递增 `revision == R_prev.revision + 1`），经受治 `Proposed -> Active` 附带新证据、原因、actor 与 Owner I 授权将 `current_head_revision_ref` 更新为 `R_reinstated`，`R_prev` 及其 `Retracted` 处置记录保持不可变。
+- **替代（`Active -> Superseded`，单写事务原子提交）：** **必须（MUST）**原子提交新不可变后继 `R_next`（满足 `parent_revision_ref == R_prev.relation_revision_id`、跨越同一 `relation_id` 全部历史修订的严格单调递增 `R_next.revision == max(all_prior_revisions) + 1`（含此前曾被 `Rejected` 的 `Proposed` 修订；严禁使用 `R_prev.revision + 1`）并绑定有效 `successor_revision_ref`，否则返回 `SUPERSESSION_MISSING_SUCCESSOR`）；**必须（MUST）**保持 `R_next.relation_id == R_prev.relation_id`（`SUPERSESSION_IDENTITY_MISMATCH`）；**必须（MUST）**符合 `#1106`/`#1110` 端点与关系类型兼容规则，否则须撤回 `R_prev` 并创建独立 Relation（`SUPERSESSION_INCOMPATIBLE_ENDPOINTS`）；**必须（MUST）**为 `R_prev` 追加终态 `Superseded` `RelationRevisionDisposition`（含指向 `R_next` 的前向链接）并原子推进 `current_head_revision_ref` 至 `R_next`，**不得（MUST NOT）**修改或删除 `R_prev` 的不可变载荷。
+- **撤回（`Active -> Retracted`）与受治恢复（`#1173`）：** 撤回为 `R_prev` 追加终态 `Retracted` `RelationRevisionDisposition` 并原子将 `current_head_revision_ref` 清空为 `null`；`R_prev` **必须（MUST）**保持不可变且历史可查，保留原载荷及追加的撤回时间、actor、authority、evidence 与 reason；禁止对 `R_prev` 执行 `Retracted -> Active`（`TERMINAL_STATE_EXIT_FORBIDDEN`）。重新建立已撤回关系**必须（MUST）**创建**新的不可变修订**（`R_reinstated`，满足 `parent_revision_ref == R_prev.relation_revision_id` 与跨越同一 `relation_id` 全部历史修订的严格单调递增 `revision == max(all_prior_revisions) + 1`（含此前曾被 `Rejected` 的 `Proposed` 修订；严禁使用 `R_prev.revision + 1`）），经受治 `Proposed -> Active` 附带新证据、原因、actor 与 Owner I 授权将 `current_head_revision_ref` 更新为 `R_reinstated`，`R_prev` 及其 `Retracted` 处置记录保持不可变。
 
 ## 5. 当前与历史可见性语义
 | 读接口 / 查询模式 | 允许返回的状态 | 规范语义 |
@@ -93,7 +93,11 @@ Source revision: `66397fc2f1bb222dab5cc3355a656eb62b41df43`
 | `read_current_excludes_superseded_and_retracted` | 写入 `Proposed`/`Active`/`Rejected`/`Superseded`/`Retracted` 并调用 `read_current` 与当前遍历。 | **仅**返回 `Active`；非 `Active` 返回 0 条。 |
 | `historical_read_returns_exact_revision_without_substitution` | 新修订成为 `Active` 后调用 `read_revision(R_superseded)` 与 `read_revision(R_retracted)`。 | 返回对应精确历史修订与终态处置；绝不静默替换为 `Active`。 |
 | `transition_without_reason_rejected_as_deletion` | 以空/null `transition_reason` 尝试 `Active -> Retracted` 或 `Active -> Superseded`。 | 返回 `MISSING_TRANSITION_REASON` 失败关闭；状态不变。 |
+| `transition_without_actor_rejected` | 缺失或无法验证 `actor_ref` 时尝试 `Proposed -> Active`、`Active -> Superseded` 或 `Active -> Retracted`。 | 返回 `MISSING_TRANSITION_ACTOR` 失败关闭；修订状态与 `current_head_revision_ref` 不变。 |
+| `transition_with_insufficient_authority_rejected` | 持有已认证 `actor_ref` 但缺乏对应迁移类型权限（`authority_ref` 不足）时尝试生命周期迁移。 | 返回 `INSUFFICIENT_TRANSITION_AUTHORITY` 失败关闭；修订状态与处置日志不变。 |
+| `transition_denied_by_owner_i_scope_policy` | 在 Owner D 写串行化点校验 Owner I `Scope`/`Permission` 授权失败（含过期读缓存权限）时尝试迁移。 | 返回 `AUTHORIZATION_SCOPE_DENIED` 失败关闭；修订状态与 `current_head_revision_ref` 不变。 |
+| `transition_without_evidence_rejected` | 缺失或为空 `evidence_refs` 时尝试 `Proposed -> Active`、`Active -> Superseded`、`Active -> Retracted` 或 `R_reinstated` 激活。 | 返回 `MISSING_TRANSITION_EVIDENCE` 失败关闭；无修订进入 `Active`。 |
 | `supersession_without_successor_or_mismatched_endpoints_rejected` | 缺失后继引用、`relation_id` 不匹配或端点不兼容时尝试 `Active -> Superseded`。 | 分别返回 `SUPERSESSION_MISSING_SUCCESSOR` / `SUPERSESSION_IDENTITY_MISMATCH` / `SUPERSESSION_INCOMPATIBLE_ENDPOINTS` 失败关闭。 |
-| `reinstatement_creates_new_revision_preserving_retracted_predecessor` | 依 `#1173` 通过受治新修订恢复已撤回关系。 | 创建带血缘链接的新 `Active` 修订；原 `Retracted` 修订保持不可变与 `Retracted`。 |
+| `reinstatement_creates_new_revision_preserving_retracted_predecessor` | 在此前已有 `Rejected` `Proposed` 修订后，依 `#1173` 通过受治新修订恢复已撤回关系。 | 创建 `revision == max(all_prior_revisions) + 1`（不与 `Rejected` 修订冲突）且带血缘链接的新 `Active` 修订；原 `Retracted` 修订保持不可变与 `Retracted`。 |
 | `relation_revision_rejects_stale_expected_head` | 使用过期的 `expected_head_revision_ref` 或过期单调 `expected_revision` 尝试替代/撤回或推进头指针。 | 返回 `CONCURRENT_TRANSITION_CONFLICT` 失败关闭；`current_head_revision_ref` 与处置日志不变。 |
 | `direct_none_to_active_bypass_rejected` | 绕过 `Proposed` 及第 3 节证据守卫直接尝试 `(none) -> Active`。 | 返回 `INVALID_LIFECYCLE_TRANSITION` 失败关闭；无修订进入 `Active`。 |
