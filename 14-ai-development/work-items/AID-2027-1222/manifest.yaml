@@ -1,5 +1,5 @@
 work_item_id: AID-2027-1222
-title: "Handle release-staging force-push EVENT_BEFORE safely in prompt-commit-trace (Issue #3931, PR #4054)"
+title: "Handle release-staging force-push EVENT_BEFORE safely in prompt-commit-trace (PR #4054)"
 class: GOV
 risk: UNASSESSED
 risk_rationale: >-
@@ -10,8 +10,7 @@ sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: NOT_ASSIGNED
 acceptance_authority: NOT_ASSIGNED
 attribution: >-
-  Implementation and AID-2027-1222 session evidence registration for Issue #3931 /
-  PR #4054 targeting release/2026-12-12.
+  Implementation and AID-2027-1222 session evidence registration for PR #4054 targeting release/2026-12-12.
 
 date: "2026-12-12"
 repository: oahcom/AiMemoryBrainArchitecture
@@ -21,7 +20,7 @@ base_commit_sha: "a7dc812d0652d9a92a816c543fd199899481d746"
 
 scope:
   objective: >-
-    Resolve a reachable origin/main merge-base on force-pushed release-staging/* branches in .github/workflows/gates.yml (jobs.prompt-commit-trace) while keeping strict fail-closed behavior on main and release/*, add unit tests in scripts/ci/test_check_prompt_commit_trace.py, and bind AID-2027-1222 session evidence for Issue #3931 / PR #4054.
+    Resolve a reachable origin/main merge-base on force-pushed release-staging/* branches in .github/workflows/gates.yml (jobs.prompt-commit-trace) while keeping strict fail-closed behavior on main and release/*, add unit tests in scripts/ci/test_check_prompt_commit_trace.py, and bind AID-2027-1222 session evidence for PR #4054.
   in_scope:
     - ".github/workflows/gates.yml"
     - "scripts/ci/test_check_prompt_commit_trace.py"
@@ -48,12 +47,12 @@ documentation:
     relationship: evidence
   - path: "14-ai-development/work-items/AID-2027-1222/prompt-v1.md"
     relationship: reference
-    blob_sha: "93bdcdcd86c7af95cc2420030a88a17dff73ce63"
+    blob_sha: "25b58409108eafd6d3fdf3d45fdd4ec4756d8f5c"
   - path: "14-ai-development/work-items/AID-2027-1222/session-evidence.md"
     relationship: evidence
 
 implementation:
-  status: IMPLEMENTED
+  status: IN_PROGRESS
   summary: >-
     Injected EVENT_FORCED and REF_NAME into prompt-commit-trace base resolution in .github/workflows/gates.yml to fall back safely to git merge-base HEAD_SHA origin/main on force-pushed release-staging/* branches, preserved strict fail-closed exit 2 on main and release/*, added RED->GREEN workflow tests in scripts/ci/test_check_prompt_commit_trace.py, and registered AID-2027-1222 provenance records.
   files_changed:
@@ -65,22 +64,21 @@ implementation:
     - "python3 scripts/ci/check_repository_hygiene.py --base a7dc812d0652d9a92a816c543fd199899481d746 --head HEAD"
 
 session_evidence:
-  - role: "Implementation and AID-2027-1222 session provenance closure for Issue #3931 / PR #4054."
-    issue_refs:
-      - "#3931"
+  - role: "Implementation and AID-2027-1222 session provenance closure for PR #4054."
+    issue_refs: []
     implementing_ai_session: NOT_EXPOSED_BY_PLATFORM
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-1222/prompt-v1.md"
-    executed_prompt_sha256: "c4aa652ccb0a44d12d5a65e1fdb049e388d7ddf003ba54b90b2271399c88e984"
-    executed_prompt_bytes: 1962
-    prompt_file_blob_sha: "93bdcdcd86c7af95cc2420030a88a17dff73ce63"
+    executed_prompt_sha256: "6d3180ad55406f6881ba963e4fb87e1ad4842857a294a5454b10f6c714d3f84b"
+    executed_prompt_bytes: 1915
+    prompt_file_blob_sha: "25b58409108eafd6d3fdf3d45fdd4ec4756d8f5c"
     executed_prompt_provenance: VERIFIED
     session_reference_status: NOT_RECORDED
     session_evidence_ref: "14-ai-development/work-items/AID-2027-1222/session-evidence.md"
 
 prompt_file: "14-ai-development/work-items/AID-2027-1222/prompt-v1.md"
-prompt_sha256: "c4aa652ccb0a44d12d5a65e1fdb049e388d7ddf003ba54b90b2271399c88e984"
-prompt_bytes: 1962
-prompt_file_blob_sha: "93bdcdcd86c7af95cc2420030a88a17dff73ce63"
+prompt_sha256: "6d3180ad55406f6881ba963e4fb87e1ad4842857a294a5454b10f6c714d3f84b"
+prompt_bytes: 1915
+prompt_file_blob_sha: "25b58409108eafd6d3fdf3d45fdd4ec4756d8f5c"
 prompt_file_commit_sha: null
 prompt_commit_trace_initial_registration: true
 prompt_status: EXECUTED

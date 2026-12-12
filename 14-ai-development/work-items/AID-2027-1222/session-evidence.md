@@ -18,7 +18,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: "2026-12-12"
-      last_verification_note: "Records Issue #3931 / PR #4054 implementation and AID-2027-1222 registration; not Owner ratification."
+      last_verification_note: "Records PR #4054 implementation and AID-2027-1222 registration; not Owner ratification."
     usage_status: Active
     modification_status: Modified
     supersession:
@@ -31,11 +31,11 @@ document_metadata:
       archival_reference: null
   authority:
     canonical_status: Non-Canonical
-    canonical_scope: "Informative worker-session provenance for Issue #3931 / PR #4054 and AID-2027-1222."
+    canonical_scope: "Informative worker-session provenance for PR #4054 and AID-2027-1222."
     canonical_scope_id: "ai-development/aid-2027-1222-session-evidence"
     canonical_scope_keywords:
       - "session-evidence"
-      - "issue-3931"
+      - "prompt-commit-trace"
       - "pr-4054"
       - "aid-2027-1222"
     canonical_conflict_status: None
@@ -43,12 +43,12 @@ document_metadata:
     normative_status: Informative
 ---
 
-# Session Evidence — AID-2027-1222 (Issue #3931 / PR #4054)
+# Session Evidence — AID-2027-1222 (PR #4054)
 
 ## Work item
 
 - **Work Item ID:** `AID-2027-1222`
-- **Issue:** `#3931`
+- **Issue:** `NONE` (release-train promotion P0 blocker #2; no standalone GitHub Issue)
 - **Pull Request:** `#4054` (`fix(ci): handle release-staging force-push EVENT_BEFORE safely in prompt-commit-trace`)
 - **Base Branch / SHA:** `release/2026-12-12` (`a7dc812d0652d9a92a816c543fd199899481d746`)
 - **Source Branch:** `fix/prompt-trace-staging-force-push-base`
@@ -57,7 +57,7 @@ document_metadata:
 
 ## Session role / use case
 
-AI-assisted implementation, unit test verification, and Work Item provenance registration for Issue #3931 / PR #4054 (`AID-2027-1222`) targeting `release/2026-12-12`.
+AI-assisted implementation, unit test verification, and Work Item provenance registration for PR #4054 (`AID-2027-1222`) targeting `release/2026-12-12`.
 
 ## Session identity
 
@@ -65,7 +65,7 @@ AI-assisted implementation, unit test verification, and Work Item provenance reg
 
 ## Actual AI input
 
-Captured verbatim in `14-ai-development/work-items/AID-2027-1222/prompt-v1.md` (SHA-256 `c4aa652ccb0a44d12d5a65e1fdb049e388d7ddf003ba54b90b2271399c88e984`, 1962 bytes, Git blob `93bdcdcd86c7af95cc2420030a88a17dff73ce63`).
+Captured verbatim in `14-ai-development/work-items/AID-2027-1222/prompt-v1.md` (SHA-256 `6d3180ad55406f6881ba963e4fb87e1ad4842857a294a5454b10f6c714d3f84b`, 1915 bytes, Git blob `25b58409108eafd6d3fdf3d45fdd4ec4756d8f5c`).
 
 ## AI-visible output
 
