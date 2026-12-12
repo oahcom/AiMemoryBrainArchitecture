@@ -52,6 +52,8 @@ document_metadata:
 # 关系修订标识与精确历史引用契约
 
 - Work Item：`AID-2027-1065`（Issue `#1159`，Owner Decision `D-1`，Frame `#1099`）
+- 源规范：[主规范文档](../../../02-domain-model/relation-revision-identity-and-historical-reference-contract.md)
+- 源版本：c8ebd2f16dd48be6028ab14d4a5af7a13a46860e
 - Owner：B — Domain Model Architect
 - 状态：PROPOSED — 纯领域模型架构规格；未授权任何 Rust 代码或 DDL 变更
 - 基线：`6981b9e68e08f44008cd4b823d2a2f4e0d14cde4`
