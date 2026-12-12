@@ -51,6 +51,8 @@ documentation:
     relationship: implementation
   - path: scripts/ci/test_rollup_work_item_claim_inheritance.py
     relationship: implementation
+  - path: scripts/ci/test_rollup_fetch_open_pr_work_items.py
+    relationship: implementation
   - path: scripts/ci/work_item_claim_events.py
     relationship: implementation
   - path: scripts/ci/work_item_rollup_inheritance.py
