@@ -56,10 +56,10 @@ evidence:
 documentation:
   - path: "13-engineering-decisions/req-2699-historical-audit-and-calibration-ledger.md"
     relationship: design
-    blob_sha: "93a2d0bfdd6a0b2429da10ed7647a4e0ef8b42d5"
+    blob_sha: "e267874266773b73f911a517626a0d45aed1e75b"
   - path: "13-engineering-decisions/req-2699-historical-audit-and-calibration-ledger.en.md"
     relationship: design
-    blob_sha: "470edafdc6c5ca04b0f2b73debfc25ebbcb6d58a"
+    blob_sha: "fe5855fa968738863b676c7ac99a34ba7e8b5a4b"
   - path: "13-engineering-decisions/README.md"
     relationship: reference
     blob_sha: "980f76cc151a35be0d15511b127599961ae25845"
