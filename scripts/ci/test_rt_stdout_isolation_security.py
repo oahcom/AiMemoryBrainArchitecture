@@ -119,6 +119,7 @@ class RtContractStdoutIsolationSecurityTest(unittest.TestCase):
                     path,
                     self.root,
                     allow_isolated_rerun=allow_isolated_rerun,
+                    check_ledger=False,
                 )
 
     def test_sibling_forged_stdout_header_cannot_spoof_selector_marker(self):

@@ -723,11 +723,7 @@ def reconcile_gate_report(
         counts["unexpected_unverified"],
     ))
     root_path = Path(repo_root).resolve()
-    should_check_ledger = (
-        check_ledger
-        if check_ledger is not None
-        else (root_path / ledger_relpath).is_file()
-    )
+    should_check_ledger = True if check_ledger is None else bool(check_ledger)
     if should_check_ledger:
         freshness, head_sha, ledger_sha, freshness_reason = check_ledger_freshness(
             root_path,
@@ -838,11 +834,7 @@ def execute_registry(
     )
 
     root_path = Path(repo_root).resolve()
-    should_check_ledger = (
-        check_ledger
-        if check_ledger is not None
-        else (root_path / ledger_relpath).is_file()
-    )
+    should_check_ledger = True if check_ledger is None else bool(check_ledger)
     if should_check_ledger:
         freshness, head_sha, ledger_sha, freshness_reason = check_ledger_freshness(
             root_path,

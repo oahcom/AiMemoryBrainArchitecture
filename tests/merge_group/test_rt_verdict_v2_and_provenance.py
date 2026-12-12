@@ -160,7 +160,7 @@ class RtVerdictV2AndProvenanceTests(unittest.TestCase):
         ):
             with contextlib.redirect_stdout(io.StringIO()):
                 code, counts = contract.reconcile_gate_report(
-                    registry, report_path, self.root, strict_unverified=True
+                    registry, report_path, self.root, strict_unverified=True, check_ledger=False
                 )
         self.assertEqual(code, contract.EXIT_UNVERIFIED)
         self.assertEqual(counts["UNVERIFIED"], 19)
@@ -270,10 +270,13 @@ class RtVerdictV2AndProvenanceTests(unittest.TestCase):
         }
         rep_path = self.root / "report.json"
         rep_path.write_text(json.dumps(report), encoding="utf-8")
+        ledger_path = self.root / "13-engineering-decisions" / "rt-evidence-ledger.md"
+        ledger_path.parent.mkdir(parents=True, exist_ok=True)
+        ledger_path.write_text("Anchored baseline SHA: `{}`\n".format("a" * 40), encoding="utf-8")
         with mock.patch.object(
             contract.subprocess,
             "run",
-            return_value=type("Completed", (), {"stdout": "a" * 40})(),
+            return_value=type("Completed", (), {"returncode": 0, "stdout": "a" * 40, "stderr": ""})(),
         ):
             with contextlib.redirect_stdout(io.StringIO()):
                 rc_default = contract.main(["--registry", str(reg_path), "--repo-root", str(self.root), "--gate-report", str(rep_path)])
@@ -368,6 +371,9 @@ class RtVerdictV2AndProvenanceTests(unittest.TestCase):
         }
         report_path = self.root / "report.json"
         report_path.write_text(json.dumps(report), encoding="utf-8")
+        ledger_path = self.root / "13-engineering-decisions" / "rt-evidence-ledger.md"
+        ledger_path.parent.mkdir(parents=True, exist_ok=True)
+        ledger_path.write_text("Anchored baseline SHA: `{}`\n".format(commit), encoding="utf-8")
         verdict_path = self.root / "out" / "rt_verdict_v2.json"
         with mock.patch.object(
             contract.subprocess,
@@ -473,6 +479,74 @@ class RtVerdictV2AndProvenanceTests(unittest.TestCase):
         verdict_data = json.loads(verdict_path.read_text(encoding="utf-8"))
         self.assertEqual(verdict_data["evidence_freshness"], "STALE")
         self.assertEqual(verdict_data["claim_status"], "UNVERIFIED")
+        self.assertEqual(verdict_data["gate_action"], "BLOCK_RELEASE")
+
+    def test_execute_registry_fails_closed_when_ledger_missing_by_default(self) -> None:
+        gates = [self._passing_gate(f"RT-{i:02d}") for i in range(1, 21)]
+        registry = {"schema_version": 1, "exclusions": [], "gates": gates}
+        verdict_path = self.root / "out" / "missing_ledger_exec_verdict.json"
+        with contextlib.redirect_stdout(io.StringIO()):
+            code, counts = contract.execute_registry(
+                registry,
+                self.root,
+                timeout=5,
+                jobs=1,
+                verdict_out=verdict_path,
+            )
+        self.assertEqual(code, contract.EXIT_UNVERIFIED)
+        self.assertEqual(counts["PASS"], 20)
+        verdict_data = json.loads(verdict_path.read_text(encoding="utf-8"))
+        self.assertEqual(verdict_data["evidence_freshness"], "STALE")
+        self.assertEqual(verdict_data["gate_action"], "BLOCK_RELEASE")
+
+    def test_reconcile_gate_report_fails_closed_when_ledger_missing_by_default(self) -> None:
+        test_path = "scripts/ci/test_fixture.py"
+        (self.root / test_path).parent.mkdir(parents=True, exist_ok=True)
+        (self.root / test_path).write_text("# fixture\n", encoding="utf-8")
+        commit = "c" * 40
+        gates = []
+        for i in range(1, 21):
+            g = self._passing_gate(f"RT-{i:02d}")
+            g["command"] = ["python3", "-m", "pytest", test_path, "-v"]
+            g["required_paths"] = [test_path]
+            g["expected"] = {"exit_code": 0, "stdout_regex": "ASSERTION_OK"}
+            g["coverage_complete"] = True
+            gates.append(g)
+        registry = {"schema_version": 1, "exclusions": [], "gates": gates}
+        report = {
+            "schema_version": 2,
+            "commit_sha": commit,
+            "exit_code": 0,
+            "summary": {"passed": 20, "failed": 0, "not_runnable": 0, "path_missing": 0, "registered_pending": 0},
+            "gates": [
+                {
+                    "id": f"RT-{i:02d}",
+                    "exit_code": 0,
+                    "state": "PASSED",
+                    "attempts": [{"target": test_path, "exit_code": 0, "stdout": "ASSERTION_OK", "stderr": ""}],
+                }
+                for i in range(1, 21)
+            ],
+        }
+        report_path = self.root / "report_missing_ledger.json"
+        report_path.write_text(json.dumps(report), encoding="utf-8")
+        verdict_path = self.root / "out" / "missing_ledger_reconcile_verdict.json"
+        with mock.patch.object(
+            contract.subprocess,
+            "run",
+            return_value=type("Completed", (), {"returncode": 0, "stdout": commit, "stderr": ""})(),
+        ):
+            with contextlib.redirect_stdout(io.StringIO()):
+                code, counts = contract.reconcile_gate_report(
+                    registry,
+                    report_path,
+                    self.root,
+                    verdict_out=verdict_path,
+                )
+        self.assertEqual(code, contract.EXIT_UNVERIFIED)
+        self.assertEqual(counts["PASS"], 20)
+        verdict_data = json.loads(verdict_path.read_text(encoding="utf-8"))
+        self.assertEqual(verdict_data["evidence_freshness"], "STALE")
         self.assertEqual(verdict_data["gate_action"], "BLOCK_RELEASE")
 
 

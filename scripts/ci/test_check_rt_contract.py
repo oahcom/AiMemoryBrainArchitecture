@@ -94,6 +94,7 @@ class RtContractTests(unittest.TestCase):
                 self.root,
                 timeout=3,
                 jobs=1,
+                check_ledger=False,
             )
 
         return code, counts, output.getvalue()
@@ -152,8 +153,8 @@ class RtContractTests(unittest.TestCase):
             path = self.root / "report.json"
             path.write_text(json.dumps(report), encoding="utf-8")
             with contextlib.redirect_stdout(io.StringIO()):
-                code_default, counts = reconcile_gate_report(registry, path, self.root)
-                code_strict, _ = reconcile_gate_report(registry, path, self.root, strict_unverified=True)
+                code_default, counts = reconcile_gate_report(registry, path, self.root, check_ledger=False)
+                code_strict, _ = reconcile_gate_report(registry, path, self.root, strict_unverified=True, check_ledger=False)
         finally:
             check_rt_contract.subprocess.run = original
         self.assertEqual((code_default, code_strict), (EXIT_PASS, EXIT_UNVERIFIED))
@@ -215,7 +216,7 @@ class RtContractTests(unittest.TestCase):
             path = self.root / "report.json"
             path.write_text(json.dumps(report), encoding="utf-8")
             with contextlib.redirect_stdout(io.StringIO()):
-                code, counts = reconcile_gate_report(registry, path, self.root)
+                code, counts = reconcile_gate_report(registry, path, self.root, check_ledger=False)
         finally:
             check_rt_contract.subprocess.run = original
         self.assertEqual(code, EXIT_FAIL)
@@ -297,7 +298,7 @@ class RtContractTests(unittest.TestCase):
             path = self.root / "report-target-drift.json"
             path.write_text(json.dumps(report), encoding="utf-8")
             with contextlib.redirect_stdout(io.StringIO()):
-                code, counts = reconcile_gate_report(registry, path, self.root)
+                code, counts = reconcile_gate_report(registry, path, self.root, check_ledger=False)
         finally:
             check_rt_contract.subprocess.run = original
         self.assertEqual(code, EXIT_FAIL)
@@ -376,7 +377,7 @@ class RtContractTests(unittest.TestCase):
             path = self.root / "report-selector-drift.json"
             path.write_text(json.dumps(report), encoding="utf-8")
             with contextlib.redirect_stdout(io.StringIO()):
-                code, counts = reconcile_gate_report(registry, path, self.root)
+                code, counts = reconcile_gate_report(registry, path, self.root, check_ledger=False)
         finally:
             check_rt_contract.subprocess.run = original
         self.assertEqual(code, EXIT_FAIL)
@@ -818,7 +819,7 @@ class RtContractTests(unittest.TestCase):
             path = self.root / name
             path.write_text(json.dumps(report), encoding="utf-8")
             with contextlib.redirect_stdout(io.StringIO()):
-                return reconcile_gate_report(registry, path, self.root, strict_unverified=False)
+                return reconcile_gate_report(registry, path, self.root, strict_unverified=False, check_ledger=False)
         finally:
             check_rt_contract.subprocess.run = original
 
