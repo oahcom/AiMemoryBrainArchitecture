@@ -1,0 +1,82 @@
+work_item_id: AID-2027-1145
+title: 'docs(aid-2026-426): distinguish merge_group workflow wiring from observed runs (#1737)'
+class: DOC
+risk: LOW
+risk_rationale: 'Evidence-only documentation remediation for #1737 in AID-2026-426 manifest and session-evidence; distinguishes configured merge_group triggers from observed runs with reproducible API query and observation window; zero edits to crates/** or workflow logic.'
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: 'Owner A (14-ai-development)'
+acceptance_authority: 'aimba-release-train (release/2026-12-12)'
+attribution: 'Minimal root-cause remediation AID-2027-1145 for #1737 targeting release/2026-12-12.'
+date: '2026-12-12'
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: release/2026-12-12
+base_commit_sha: "5dc2358506d339af4348ec078835591c019f7818"
+scope:
+  objective: 'Correct AID-2026-426 manifest.yaml and session-evidence.md to separately record configured merge_group workflow triggers, observed zero runs with reproducible evidence and observation window, and NOT_APPLICABLE_ENVIRONMENT as an execution/environment limitation.'
+  in_scope:
+    - 14-ai-development/work-items/AID-2026-426/manifest.yaml
+    - 14-ai-development/work-items/AID-2026-426/session-evidence.md
+    - 14-ai-development/work-items/AID-2027-1145/manifest.yaml
+    - 14-ai-development/work-items/AID-2027-1145/prompt-v1.md
+    - 14-ai-development/work-items/AID-2027-1145/session-evidence.md
+  out_of_scope:
+    - Modifying crates/**, workflow YAML triggers, or runtime scripts.
+  acceptance_criteria:
+    - 'AID-2026-426 manifest.yaml distinguishes configured merge_group workflow wiring from observed workflow executions.'
+    - 'The zero-run statement identifies its observation window (2026-12-12T00:18:23Z) and reproducible GitHub Actions API evidence source.'
+    - 'NOT_APPLICABLE_ENVIRONMENT is explained as an execution/environment limitation (merge queue not enabled), not proof that no workflow wiring exists.'
+    - 'AID-2026-426 manifest.yaml and session-evidence.md agree.'
+evidence:
+  record: 14-ai-development/work-items/AID-2027-1145/session-evidence.md
+  prompt: 14-ai-development/work-items/AID-2027-1145/prompt-v1.md
+  session: 14-ai-development/work-items/AID-2027-1145/session-evidence.md
+  implementation: NOT_APPLICABLE
+documentation:
+  - path: 14-ai-development/work-items/AID-2026-426/manifest.yaml
+    relationship: normative
+  - path: 14-ai-development/work-items/AID-2026-426/session-evidence.md
+    relationship: normative
+  - path: 14-ai-development/work-items/AID-2027-1145/manifest.yaml
+    relationship: evidence
+  - path: 14-ai-development/work-items/AID-2027-1145/prompt-v1.md
+    relationship: reference
+  - path: 14-ai-development/work-items/AID-2027-1145/session-evidence.md
+    relationship: evidence
+implementation:
+  status: NOT_APPLICABLE
+  summary: 'Documentation and work-item evidence remediation for #1737.'
+  files_changed: []
+  tests:
+    - python3 scripts/ci/check_manifest_parse.py
+    - python3 scripts/ci/check_repository_hygiene.py
+session_evidence:
+  - role: 'Minimal root-cause remediation for #1737 (AID-2027-1145).'
+    issue_refs:
+      - '#1737'
+    implementing_ai_session: NOT_AVAILABLE
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-1145/prompt-v1.md
+    executed_prompt_sha256: 0202520b52e5ea3b2f1ba4b7da622d7146ac664a1810d7fcb41b94bdec6931c5
+    executed_prompt_bytes: 892
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: 14-ai-development/work-items/AID-2027-1145/session-evidence.md
+prompt_file: 14-ai-development/work-items/AID-2027-1145/prompt-v1.md
+prompt_sha256: 0202520b52e5ea3b2f1ba4b7da622d7146ac664a1810d7fcb41b94bdec6931c5
+prompt_bytes: 892
+prompt_file_blob_sha: 532627a2018099df55d46ce1aa5ae01f8f06d271
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: RECONSTRUCTED_NOT_FROZEN
+prompt_provenance: NOT_VERIFIED
+review:
+  required: true
+  status: PENDING
+  implementation_identity: gemini-rmc-executor:oahcom0831-design
+  reviewer_identity: NOT_ASSIGNED
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
