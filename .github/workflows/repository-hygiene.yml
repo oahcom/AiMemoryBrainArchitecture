@@ -162,7 +162,14 @@ jobs:
           (cd scripts/ci && python3 -m unittest test_check_manifest_parse)
           python3 scripts/ci/check_manifest_parse.py
 
+      - name: Note skipped tree-only manifest pin scans on PR metadata edit
+        if: github.event_name == 'pull_request' && github.event.action == 'edited'
+        shell: bash
+        run: |
+          echo "PR body/title edit only (head commit unchanged): PR body path claims were re-verified; skipping unchanged-tree manifest blob-pin and base-pointer baseline/ratchet scans." >> "$GITHUB_STEP_SUMMARY"
+
       - name: Measure manifest blob-pin baseline and negative sample
+        if: github.event_name != 'pull_request' || github.event.action != 'edited'
         env:
           GITHUB_EVENT_BEFORE: ${{ steps.push-before.outputs.before_sha }}
           GITHUB_EVENT_MERGE_GROUP_BASE_SHA: ${{ github.event.merge_group.base_sha || '' }}
@@ -218,6 +225,7 @@ jobs:
           fi
 
       - name: Ratchet manifest blob pins
+        if: github.event_name != 'pull_request' || github.event.action != 'edited'
         env:
           BASELINE_REF: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || steps.push-before.outputs.before_sha }}
         shell: bash
@@ -238,6 +246,7 @@ jobs:
             --command "python3 scripts/ci/filter_manifest_blob_pin_diagnostics.py --scope blob -- python3 scripts/ci/check_manifest_blob_pins.py --commit HEAD"
 
       - name: Ratchet unresolved manifest blob-pin diagnostics
+        if: github.event_name != 'pull_request' || github.event.action != 'edited'
         env:
           BASELINE_REF: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || steps.push-before.outputs.before_sha }}
         shell: bash
@@ -255,6 +264,7 @@ jobs:
             --command "python3 scripts/ci/filter_manifest_blob_pin_diagnostics.py --scope unresolved -- python3 scripts/ci/check_manifest_blob_pins.py --commit HEAD"
 
       - name: Self-check manifest blob pin verification
+        if: github.event_name != 'pull_request' || github.event.action != 'edited'
         run: |
           python3 scripts/ci/test_check_manifest_blob_pins.py
           python3 scripts/ci/test_failure_set_diff.py
@@ -262,6 +272,7 @@ jobs:
           python3 scripts/ci/test_filter_manifest_blob_pin_diagnostics.py
 
       - name: Self-check repository hygiene ratchet wiring
+        if: github.event_name != 'pull_request' || github.event.action != 'edited'
         run: |
           python3 -m unittest scripts.ci.test_repository_hygiene_ratchet
 
@@ -270,6 +281,7 @@ jobs:
       # A ratchet that is only exercised through the gate is a ratchet nobody
       # has shown to reject anything, so the A-T cases run as their own step.
       - name: Self-check the review contract baseline
+        if: github.event_name != 'pull_request' || github.event.action != 'edited'
         run: |
           python3 -m unittest discover \
             -s scripts/ci/tests \
@@ -279,6 +291,7 @@ jobs:
             -p "test_migrate_review_contract.py"
 
       - name: Self-check manifest blob-pin base resolution and negative assertion
+        if: github.event_name != 'pull_request' || github.event.action != 'edited'
         run: |
           set -euo pipefail
           python3 -m unittest \
@@ -286,6 +299,7 @@ jobs:
             scripts/ci/test_assert_manifest_blob_pin_negative.py
 
       - name: Measure manifest base-pointer baseline and negative sample
+        if: github.event_name != 'pull_request' || github.event.action != 'edited'
         env:
           GITHUB_EVENT_BEFORE: ${{ steps.push-before.outputs.before_sha }}
           GITHUB_EVENT_MERGE_GROUP_BASE_SHA: ${{ github.event.merge_group.base_sha || '' }}
@@ -356,6 +370,7 @@ jobs:
           fi
 
       - name: Ratchet manifest base pointers
+        if: github.event_name != 'pull_request' || github.event.action != 'edited'
         env:
           BASELINE_REF: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || steps.push-before.outputs.before_sha }}
         shell: bash
@@ -375,19 +390,6 @@ jobs:
             --baseline scripts/ci/baselines/manifest-base-pointers.txt \
             --format schema \
             --command "python3 scripts/ci/check_manifest_base_pointers.py --commit \"$CANDIDATE_SHA\" | sed -n '/^INVALID /p; /^POLICY /p; /^INCOMPLETE /p'"
-
-      - name: Self-check manifest blob pin verification
-        run: |
-          python3 scripts/ci/test_check_manifest_blob_pins.py
-          python3 scripts/ci/test_failure_set_diff.py
-          python3 tests/test_manifest_pin_ledger.py
-
-      - name: Self-check manifest blob-pin base resolution and negative assertion
-        run: |
-          set -euo pipefail
-          python3 -m unittest \
-            scripts/ci/test_resolve_manifest_blob_pin_base.py \
-            scripts/ci/test_assert_manifest_blob_pin_negative.py
 
       - name: Self-check the line-ending gate
         run: python3 scripts/test_check_line_endings.py
@@ -435,6 +437,8 @@ jobs:
             scripts/ci/test_bind_gov_doc_001_input.py \
             scripts/ci/test_red_required_merges_debt.py \
             scripts/ci/test_roadmap_crate_topology.py \
+            scripts/ci/test_claim_issue.py \
+            scripts/ci/test_release_approval.py \
             13-engineering-decisions/technology-research/TECH-REALITY-001-A/owner-remediation/reference-model/test_i_authorization_security.py \
             reviews/architecture-breakthrough/memory-ir-compiler/prototype/test_shadow_corpus.py \
             reviews/req06-evaluation-pilot/test_evaluate.py \

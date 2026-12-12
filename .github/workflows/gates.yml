@@ -68,25 +68,6 @@ permissions:
   issues: read
 
 jobs:
-  module-doc-map:
-    name: Module documentation map (hard gate)
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-
-      - name: Run module documentation map self-tests
-        run: python3 scripts/ci/check_module_doc_map.py --self-test
-
-      - name: Validate module documentation map
-        run: python3 scripts/ci/check_module_doc_map.py
-
   conformance:
     name: BMCP conformance suite (hard gate)
     runs-on: ubuntu-latest
@@ -159,17 +140,27 @@ jobs:
           python3 -m unittest discover -s 08-bmcp-protocol/tests/conformance
           python3 -m unittest 08-bmcp-protocol/tests/test_version_release_policy.py
 
-  schema-nonempty:
-    name: Schema non-empty audit (hard gate)
+  work-item-manifest-schema:
+    name: Work Item manifest schema (read-only baseline)
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
         with:
           # merge_group: github.sha is the queue candidate head; pull_request:
-          # the PR head. Never the base.
+          # the PR head. Never the base. Full history is required by prompt-to-commit
+          # trace, work-item registry prompt pins, and bilingual ratchet.
           ref: ${{ github.event.merge_group.head_sha || github.event.pull_request.head.sha || github.sha }}
-
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install the repository's pinned Python test and parser dependencies
+        run: python -m pip install --quiet --disable-pip-version-check PyYAML==6.0.2 pytest==8.3.5 "jsonschema>=4.23,<5"
+      - name: Run module documentation map self-tests
+        run: python3 scripts/ci/check_module_doc_map.py --self-test
+      - name: Validate module documentation map
+        run: python3 scripts/ci/check_module_doc_map.py
       # HARD GATE, not a ratchet. GAP-09 is closed: `6897e53c` registered all
       # 5599 constraints across the 32 schemas, and this audit now exits 0 on
       # main. A green gate must be hard -- keeping the ratchet would let the
@@ -217,13 +208,6 @@ jobs:
             done
           done
           echo "MUTATION OK: 12 of 12 deletions rejected"
-
-  bilingual:
-    name: Bilingual docs coverage (ratchet)
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v4
       # A wrapped gate that crashes with an empty baseline used to be reported
       # as PASS. This runs the wrapper's own tests, including that shape.
       - name: Self-check the ratchet wrapper
@@ -264,23 +248,6 @@ jobs:
             --baseline-ref "$BASELINE_REF" \
             --format paths \
             --command "python3 scripts/check_bilingual_docs_full.py"
-
-  work-item-manifest-schema:
-    name: Work Item manifest schema (read-only baseline)
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
-          fetch-depth: 0
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.13"
-      - name: Install the repository's pinned YAML parser
-        run: python -m pip install PyYAML==6.0.2
-      - name: Install the repository's pinned pytest runner
-        run: python -m pip install pytest==8.3.5
       - name: Test sequence-of-mapping support in GOV-DOC parser
         run: python3 scripts/test_check_document_management_sequence_mapping.py
       - name: Test AC4 fixtures and AID-2026-251 compliance
@@ -311,30 +278,8 @@ jobs:
         run: python3 scripts/ci/check_work_item_documentation_links.py --root . --tree HEAD --all
       - name: Report all four historical cohort migration batches
         run: python scripts/ci/check_work_item_manifest_schema.py --tree HEAD --baseline "14-ai-development/reports/work-item-manifest-ac4-baseline.json" --batch-report
-
-  # AID-2026-293: the canonical work-item registry is the sole authority for
-  # normalized work-item field values. This job is its mandatory validator. It
-  # reads registry blobs from the candidate Git tree rather than the filesystem,
-  # so a sparse checkout, an untracked leftover, or a stale working copy cannot
-  # change the answer. An empty registry is a legal PASS during the migration --
-  # the per-check NOT_APPLICABLE event records which check had nothing to read,
-  # and a record that is present but malformed still fails.
-  work-item-registry:
-    name: Work Item registry validator (hard gate)
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          # A prompt pin is verified against the commit each record declares, so
-          # the history has to be present, not only the tip.
-          fetch-depth: 0
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.13"
-      - name: Install the pinned parsers
-        run: python -m pip install --quiet --disable-pip-version-check PyYAML==6.0.2 "jsonschema>=4.23,<5"
+      # AID-2026-293: the canonical work-item registry is the sole authority for
+      # normalized work-item field values.
       - name: Self-check the registry validator
         run: python -m unittest scripts.ci.test_check_work_item_registry -v
       - name: Validate the registry in the candidate tree
@@ -347,21 +292,6 @@ jobs:
         run: python -m unittest scripts.test_check_work_item_id_available -v
       - name: Smoke the work-item ID availability preflight on an unclaimed ID
         run: python scripts/ci/check_work_item_id_available.py --work-item-id AID-9999-999 --repository oahcom/AiMemoryBrainArchitecture --json
-
-  prompt-commit-trace:
-    name: Prompt-to-commit trace (ratchet)
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.13"
-      - name: Install pinned YAML parser
-        run: python -m pip install PyYAML==6.0.2
       - name: Resolve authoritative comparison base
         shell: bash
         env:
@@ -587,6 +517,7 @@ jobs:
             ${{ runner.temp }}/main-summary.json
             ${{ runner.temp }}/pr-summary.json
           if-no-files-found: error
+          retention-days: 7
       - name: Enforce committed baseline ratchet
         shell: bash
         env:
@@ -598,31 +529,13 @@ jobs:
             exit 1
           }
           python scripts/ci/check_prompt_commit_trace.py --commit "$HEAD_SHA" --base "$BASE_SHA" --baseline 14-ai-development/work-items/AID-2026-291/baseline.json --base-snapshot "$RUNNER_TEMP/main-baseline.json"
-
-  fence-issuer:
-    name: Fence/Cursor single-issuer gate (advisory)
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-
       - name: Fence/Cursor gate self-test
         run: python3 scripts/ci/check_fence_issuer.py --self-test
-
       - name: Fence/Cursor single-issuer check
         run: python3 scripts/ci/check_fence_issuer.py
-      - run: |
-          python -m pip install pytest==8.3.5
-          python -m pytest -q scripts/ci/test_check_fence_issuer.py
-
+      - name: Fence/Cursor gate unit tests
+        run: python -m pytest -q scripts/ci/test_check_fence_issuer.py
       - name: Single-UOW self-test
         run: python3 scripts/ci/check_single_uow.py --self-test
-
       - name: Single-UOW gate
         run: python3 scripts/ci/check_single_uow.py

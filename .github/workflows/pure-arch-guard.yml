@@ -3,7 +3,7 @@ name: Pure Architecture Guard
 on:
   pull_request:
     branches: ["main", "release/*"]
-    types: [opened, synchronize, reopened, labeled, unlabeled, edited]
+    types: [opened, synchronize, reopened]
 
 concurrency:
   group: pure-arch-${{ github.event.pull_request.number || github.ref }}
@@ -29,16 +29,13 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: python3 scripts/ci/pure_arch_guard.py
-
-  pure-arch-guard-self-test:
-    name: pure-arch-guard-self-test
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@v4
+      - name: Checkout PR head for guard self-tests
+        uses: actions/checkout@v4
         with:
+          path: _head_selftest
           persist-credentials: false
       - name: Run pure architecture guard unit tests
+        working-directory: _head_selftest
         env:
           PYTHONPATH: scripts/ci
         run: python3 -m unittest scripts/ci/test_pure_arch_guard.py -v

@@ -1,12 +1,7 @@
 name: BMCP conformance canary
 
 on:
-  pull_request:
-    branches: [main, "release/*"]
-  merge_group:
-    types: [checks_requested]
-  push:
-    branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read

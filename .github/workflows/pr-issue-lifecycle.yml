@@ -15,7 +15,11 @@ permissions: {contents: read}
 jobs:
   validate-pr-issue-link:
     name: Validate PR-Issue linkage
-    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'pull_request' &&
+        ((github.event.action != 'labeled' && github.event.action != 'unlabeled') ||
+          github.event.label.name == 'no-issue-required'))
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions: {contents: read, issues: read}
@@ -42,7 +46,16 @@ jobs:
           python3 "$validator" --validate-only --repo "${GITHUB_REPOSITORY}"
   sync-issue-lifecycle:
     name: Synchronize Issue lifecycle
-    if: (github.event_name == 'pull_request_target' && github.event.pull_request.head.repo.full_name == github.repository) || ((github.event_name == 'push' || github.event_name == 'workflow_dispatch') && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/release/')))
+    if: >-
+      (github.event_name == 'pull_request_target' &&
+        github.event.pull_request.head.repo.full_name == github.repository &&
+        ((github.event.action != 'labeled' && github.event.action != 'unlabeled') ||
+          github.event.label.name == 'no-issue-required' ||
+          github.event.label.name == 'owner-blocked' ||
+          github.event.label.name == 'release-blocked' ||
+          github.event.label.name == 'release-train')) ||
+      ((github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
+        (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/release/')))
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions: {contents: read, issues: write, pull-requests: read}

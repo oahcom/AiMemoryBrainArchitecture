@@ -29,7 +29,46 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
+      - name: Detect RT gate scope changes (Fail-Closed)
+        id: rt-scope
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT_NAME" != "pull_request" ]; then
+            echo "run_rt=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [ -z "$PR_BASE_SHA" ] || [ -z "$PR_HEAD_SHA" ]; then
+            echo "run_rt=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if ! CHANGED=$(git diff --no-renames --name-only "${PR_BASE_SHA}...${PR_HEAD_SHA}"); then
+            echo "run_rt=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [ -z "$CHANGED" ]; then
+            echo "run_rt=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          set +e
+          grep -E '(^crates/|^benchmarks/|(^|/)Cargo\.(toml|lock)$|^rust-toolchain|^\.?cargo/|^\.?rustfmt\.toml$|^\.?clippy\.toml$|\.rs$|^scripts/ci/|^research_reports/|^13-engineering-decisions/|^\.github/workflows/arch-gates\.yml$)' <<< "$CHANGED" >/dev/null
+          GREP_RC=$?
+          set -e
+          if [ "$GREP_RC" -eq 0 ]; then
+            echo "run_rt=true" >> "$GITHUB_OUTPUT"
+          elif [ "$GREP_RC" -eq 1 ]; then
+            echo "run_rt=false" >> "$GITHUB_OUTPUT"
+            echo "RT gate inputs unchanged on PR (no crates/Cargo/scripts-ci/RT-ledger changes); skipping rt-gates execution. Full rt-gates still runs unconditionally on push to release-staging/*, release/*, main, and merge_group." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "run_rt=true" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Set up Python
+        if: steps.rt-scope.outputs.run_rt == 'true'
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -38,9 +77,11 @@ jobs:
       # present in this job. Without `--run` below no gate could ever be
       # PASSED, and the job would be permanently red with no way to fix it.
       - name: Set up stable Rust
+        if: steps.rt-scope.outputs.run_rt == 'true'
         uses: dtolnay/rust-toolchain@stable
 
       - name: Run checker self-tests
+        if: steps.rt-scope.outputs.run_rt == 'true'
         run: python scripts/ci/check_rt_gates.py --self-test
 
       # The four-state classifier is the gate's whole promise, so its tests run
@@ -49,33 +90,39 @@ jobs:
       # passing test is classified PASSED, so the runner must be installed here
       # at the version pinned in gates.yml.
       - name: Install pytest for rt-gates self-tests
+        if: steps.rt-scope.outputs.run_rt == 'true'
         run: python -m pip install --quiet --disable-pip-version-check pytest==8.3.5
 
       - name: Run four-state gate tests
+        if: steps.rt-scope.outputs.run_rt == 'true'
         run: >-
           python -m unittest discover
           -s scripts/ci
           -p "test_check_rt_gates.py" -v
 
       - name: Run RT contract harness tests
+        if: steps.rt-scope.outputs.run_rt == 'true'
         run: >-
           python -m unittest discover
           -s scripts/ci
           -p "test_check_rt_contract.py" -v
 
       - name: Run RT stdout isolation security tests
+        if: steps.rt-scope.outputs.run_rt == 'true'
         run: >-
           python -m unittest discover
           -s scripts/ci
           -p "test_rt_stdout_isolation_security.py" -v
 
       - name: Run libtest stdout parser tests
+        if: steps.rt-scope.outputs.run_rt == 'true'
         run: >-
           python -m unittest discover
           -s scripts/ci
           -p "test_libtest_stdout_parser.py" -v
 
       - name: Run RT-01..RT-20 gate registry
+        if: steps.rt-scope.outputs.run_rt == 'true'
         env:
           # Same pin as crate-layering below: both jobs grade the same file.
           RT19_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || (startsWith(github.ref, 'refs/heads/release-staging/') && 'origin/main') || (startsWith(github.ref, 'refs/heads/release/') && 'origin/main') || (github.event.before != '0000000000000000000000000000000000000000' && github.event.before) || 'origin/main' }}
@@ -90,6 +137,7 @@ jobs:
       # expected marker and return UNVERIFIED solely with its registered
       # unverified_reason (missing paths, missing markers, timeouts, or FAIL block CI).
       - name: Reconcile RT contract from the single execution report
+        if: steps.rt-scope.outputs.run_rt == 'true'
         run: >-
           python scripts/ci/check_rt_contract.py
           --gate-report rt-gates-report.json
@@ -97,12 +145,13 @@ jobs:
       # The report is evidence of this run only, so it must survive a failing
       # step; a missing report would hide why the gate is red.
       - name: Upload RT gate report
-        if: always()
+        if: steps.rt-scope.outputs.run_rt == 'true' && (failure() || github.event_name != 'pull_request')
         uses: actions/upload-artifact@v4
         with:
           name: rt-gates-report
           path: rt-gates-report.json
           if-no-files-found: warn
+          retention-days: 3
 
   crate-layering:
     name: crate-layering
@@ -114,25 +163,68 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
+      - name: Detect crate layering scope changes (Fail-Closed)
+        id: layering-scope
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT_NAME" != "pull_request" ]; then
+            echo "run_layering=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [ -z "$PR_BASE_SHA" ] || [ -z "$PR_HEAD_SHA" ]; then
+            echo "run_layering=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if ! CHANGED=$(git diff --no-renames --name-only "${PR_BASE_SHA}...${PR_HEAD_SHA}"); then
+            echo "run_layering=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [ -z "$CHANGED" ]; then
+            echo "run_layering=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          set +e
+          grep -E '(^crates/|^benchmarks/|(^|/)Cargo\.(toml|lock)$|^rust-toolchain|^\.?cargo/|\.rs$|^scripts/ci/|^\.github/workflows/arch-gates\.yml$)' <<< "$CHANGED" >/dev/null
+          GREP_RC=$?
+          set -e
+          if [ "$GREP_RC" -eq 0 ]; then
+            echo "run_layering=true" >> "$GITHUB_OUTPUT"
+          elif [ "$GREP_RC" -eq 1 ]; then
+            echo "run_layering=false" >> "$GITHUB_OUTPUT"
+            echo "Crate layering inputs unchanged on PR (no crates/Cargo/scripts-ci changes); skipping crate-layering execution. Full crate-layering still runs unconditionally on push to release-staging/*, release/*, main, and merge_group." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "run_layering=true" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Set up Python
+        if: steps.layering-scope.outputs.run_layering == 'true'
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
 
       - name: Set up stable Rust
+        if: steps.layering-scope.outputs.run_layering == 'true'
         uses: dtolnay/rust-toolchain@stable
 
       - name: Run checker self-tests
+        if: steps.layering-scope.outputs.run_layering == 'true'
         run: python3 scripts/ci/check_crate_layering.py --self-test
 
       # Keeps "base file absent" and "base ref unreadable" from collapsing
       # into one red; the primitive must not regress into a boolean.
       - name: Run tri-state ref-read tests
+        if: steps.layering-scope.outputs.run_layering == 'true'
         run: >-
           python3 -m unittest discover
           -s scripts/ci -p "test_git_ref_read.py" -v
 
       - name: Run RT-19 and RT-20 graph tests
+        if: steps.layering-scope.outputs.run_layering == 'true'
         env:
           RT19_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || (startsWith(github.ref, 'refs/heads/release-staging/') && 'origin/main') || (startsWith(github.ref, 'refs/heads/release/') && 'origin/main') || (github.event.before != '0000000000000000000000000000000000000000' && github.event.before) || 'origin/main' }}
         run: |
@@ -140,6 +232,7 @@ jobs:
           python3 -m unittest discover -s scripts/ci -p "test_rt_20_*.py" -v
 
       - name: Check crate layering ratchet
+        if: steps.layering-scope.outputs.run_layering == 'true'
         env:
           # The gate diffs HEAD against the PR base commit. Pass it explicitly
           # so the check does not depend on `origin/main` being fetched: a
@@ -151,12 +244,13 @@ jobs:
             --report target/dependency-check.json
 
       - name: Upload architecture report
-        if: always()
+        if: steps.layering-scope.outputs.run_layering == 'true' && (failure() || github.event_name != 'pull_request')
         uses: actions/upload-artifact@v4
         with:
           name: crate-layering-report
           path: target/dependency-check.json
           if-no-files-found: ignore
+          retention-days: 3
 
   public-api-snapshot:
     name: public-api-snapshot
@@ -165,37 +259,83 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
         with:
+          fetch-depth: 0
           persist-credentials: false
+
+      - name: Detect public API snapshot scope changes (Fail-Closed)
+        id: api-scope
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT_NAME" != "pull_request" ]; then
+            echo "run_api=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [ -z "$PR_BASE_SHA" ] || [ -z "$PR_HEAD_SHA" ]; then
+            echo "run_api=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if ! CHANGED=$(git diff --no-renames --name-only "${PR_BASE_SHA}...${PR_HEAD_SHA}"); then
+            echo "run_api=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [ -z "$CHANGED" ]; then
+            echo "run_api=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          set +e
+          grep -E '(^crates/|^benchmarks/|(^|/)Cargo\.(toml|lock)$|^rust-toolchain|^\.?cargo/|\.rs$|^scripts/ci/|^\.github/workflows/arch-gates\.yml$)' <<< "$CHANGED" >/dev/null
+          GREP_RC=$?
+          set -e
+          if [ "$GREP_RC" -eq 0 ]; then
+            echo "run_api=true" >> "$GITHUB_OUTPUT"
+          elif [ "$GREP_RC" -eq 1 ]; then
+            echo "run_api=false" >> "$GITHUB_OUTPUT"
+            echo "Public API snapshot inputs unchanged on PR (no crates/Cargo/scripts-ci changes); skipping public-api-snapshot execution. Full check still runs unconditionally on push to release-staging/*, release/*, main, and merge_group." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "run_api=true" >> "$GITHUB_OUTPUT"
+          fi
 
       # Install cargo-public-api using stable. The snapshot command below
       # explicitly selects the pinned nightly toolchain.
       - name: Set up stable Rust
+        if: steps.api-scope.outputs.run_api == 'true'
         uses: dtolnay/rust-toolchain@stable
 
       - name: Install pinned nightly toolchain
+        if: steps.api-scope.outputs.run_api == 'true'
         run: |
           rustup toolchain install nightly-2026-11-30 \
             --profile minimal \
             --component rust-src
 
       - name: Install cargo-public-api
+        if: steps.api-scope.outputs.run_api == 'true'
         run: cargo +stable install cargo-public-api --version 0.53.0 --locked
 
       - name: Verify generator and snapshot toolchain
+        if: steps.api-scope.outputs.run_api == 'true'
         run: |
           cargo +stable public-api --version
           rustup run nightly-2026-11-30 rustc --version
 
       - name: Run snapshot checker self-tests
+        if: steps.api-scope.outputs.run_api == 'true'
         run: python3 scripts/ci/public_api_snapshot.py --self-test
 
       - name: Check public API snapshots
+        if: steps.api-scope.outputs.run_api == 'true'
         run: python3 scripts/ci/public_api_snapshot.py --mode check
 
       - name: Upload public API diff
-        if: always()
+        if: steps.api-scope.outputs.run_api == 'true' && (failure() || github.event_name != 'pull_request')
         uses: actions/upload-artifact@v4
         with:
           name: public-api-snapshot-report
           path: target/public-api-snapshot/
           if-no-files-found: ignore
+          retention-days: 3

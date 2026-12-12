@@ -6,8 +6,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 on:
-  push:
-    branches: [main]
+  # Automated push: main execution is consolidated into main-audits-and-models.yml.
   workflow_dispatch:
 permissions:
   contents: read
