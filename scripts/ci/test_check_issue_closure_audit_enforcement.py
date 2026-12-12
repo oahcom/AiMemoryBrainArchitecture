@@ -601,8 +601,8 @@ class ActiveEnforcementTestCase(unittest.TestCase):
         self.assertEqual(client.reopened_issues, [])
         self.assertEqual(client.comments, [])
 
-    def test_enforce_treats_pr_lookup_http_404_and_422_as_missing_pr(self):
-        """HTTP 404/422 on get_pull_request treats PR as nonexistent (not blocking auth error)."""
+    def test_enforce_fails_closed_on_pr_lookup_http_404_and_422(self):
+        """HTTP 404/422 on get_pull_request must fail-closed and never reopen."""
         for err_kind in ("http_404", "http_422"):
             with self.subTest(err_kind=err_kind):
                 fixture = self._base_fixture(
@@ -635,8 +635,18 @@ class ActiveEnforcementTestCase(unittest.TestCase):
                 result = audit_issue(
                     client, "oahcom/AiMemoryBrainArchitecture", 2692, enforce=True
                 )
-                self.assertEqual(result.verdict, "ENFORCED_REOPENED")
-                self.assertEqual(client.reopened_issues, [2692])
+                self.assertEqual(result.verdict, "PERMANENT_FAILURE")
+                self.assertEqual(client.reopened_issues, [])
+                self.assertEqual(client.comments, [])
+
+    def test_workflow_audit_job_declares_pull_requests_read(self):
+        wf_text = (
+            Path(__file__).resolve().parents[2]
+            / ".github"
+            / "workflows"
+            / "issue-closure-audit.yml"
+        ).read_text(encoding="utf-8")
+        self.assertIn("pull-requests: read", wf_text)
 
 
 if __name__ == "__main__":

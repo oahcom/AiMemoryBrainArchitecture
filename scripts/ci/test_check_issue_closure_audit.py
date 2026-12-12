@@ -927,7 +927,7 @@ class WorkflowContractTestCase(unittest.TestCase):
         job_permissions = data["jobs"]["audit"]["permissions"]
         self.assertEqual(
             job_permissions,
-            {"contents": "read", "issues": "write"},
+            {"contents": "read", "issues": "write", "pull-requests": "read"},
         )
 
     def test_workflow_runs_tests_before_audit(self):
