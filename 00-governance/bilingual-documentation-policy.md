@@ -13,7 +13,7 @@ document_metadata:
         value: null
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
         - "00-governance/bilingual-documentation-policy.md"
       revocation: null
