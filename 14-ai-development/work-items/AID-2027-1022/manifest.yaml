@@ -28,6 +28,8 @@ scope:
     - ".github/workflows/repository-hygiene.yml"
     - "00-governance/architecture-document-management-policy.md"
     - "00-governance/document-scope-registry.yaml"
+    - "14-ai-development/OPENCODE-AGENT-GUARDRAILS-001.en.md"
+    - "14-ai-development/OPENCODE-AGENT-GUARDRAILS-001.zh-CN.md"
     - "14-ai-development/prompts/global/gemini-l0-orchestrator-contract-v1.en.md"
     - "14-ai-development/prompts/global/gemini-l0-orchestrator-contract-v1.zh-CN.md"
     - "14-ai-development/prompts/global/gemini-l0-orchestrator-contract-v2.en.md"
@@ -71,6 +73,10 @@ documentation:
   - path: "00-governance/architecture-document-management-policy.md"
     relationship: design
   - path: "00-governance/document-scope-registry.yaml"
+    relationship: design
+  - path: "14-ai-development/OPENCODE-AGENT-GUARDRAILS-001.en.md"
+    relationship: design
+  - path: "14-ai-development/OPENCODE-AGENT-GUARDRAILS-001.zh-CN.md"
     relationship: design
   - path: "14-ai-development/prompts/global/gemini-l0-orchestrator-contract-v1.en.md"
     relationship: design
@@ -130,6 +136,8 @@ implementation:
     - ".github/workflows/repository-hygiene.yml"
     - "00-governance/architecture-document-management-policy.md"
     - "00-governance/document-scope-registry.yaml"
+    - "14-ai-development/OPENCODE-AGENT-GUARDRAILS-001.en.md"
+    - "14-ai-development/OPENCODE-AGENT-GUARDRAILS-001.zh-CN.md"
     - "14-ai-development/prompts/global/gemini-l0-orchestrator-contract-v1.en.md"
     - "14-ai-development/prompts/global/gemini-l0-orchestrator-contract-v1.zh-CN.md"
     - "14-ai-development/prompts/global/gemini-l0-orchestrator-contract-v2.en.md"
