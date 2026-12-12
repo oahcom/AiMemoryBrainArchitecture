@@ -5,6 +5,9 @@
     "02-domain-model/phase-2-domain-extension.md": [
       "02-domain-model/domain-extension-boundary.md"
     ],
+    "04-memory-compiler/phase-1-event-store-contract-zh-CN.md": [
+      "04-memory-compiler/event-store-contract.md"
+    ],
     "04-memory-compiler/phase-1-event-store-contract.md": [
       "04-memory-compiler/event-store-contract.md"
     ],
