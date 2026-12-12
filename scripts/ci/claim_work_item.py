@@ -181,16 +181,25 @@ def project_a_claim(args, report: dict) -> None:
             row = matches[0]
             reservation = row.get("reservation")
             reservation = reservation if isinstance(reservation, dict) else {}
-            if (
-                reservation.get("ref") == claim_ref
-                and reservation.get("ref_commit_sha") == claim_commit
-            ):
+            expected_fields = {
+                "reservation.ref": (reservation.get("ref"), claim_ref),
+                "reservation.ref_commit_sha": (reservation.get("ref_commit_sha"), claim_commit),
+                "pull_request": (row.get("pull_request"), args.pull_request),
+                "repository": (row.get("repository"), args.repository),
+                "owner_work_item": (row.get("owner_work_item"), work_item_id),
+                "status": (row.get("status"), "CLAIMED"),
+            }
+            mismatches = [
+                f"{field}={actual!r} (expected {expected!r})"
+                for field, (actual, expected) in expected_fields.items()
+                if actual != expected
+            ]
+            if not mismatches:
                 return  # idempotent: the projection already matches A
             raise Conflict(
-                f"ledger already holds {work_item_id} with reservation "
-                f"ref={reservation.get('ref')!r} "
-                f"sha={reservation.get('ref_commit_sha')!r}; refusing to overwrite "
-                f"an existing row with A ref {claim_ref} @ {claim_commit}"
+                f"ledger already holds {work_item_id} with conflicting projection fields: "
+                f"{', '.join(mismatches)}; refusing to overwrite an existing row "
+                f"with A ref {claim_ref} @ {claim_commit}"
             )
 
         stamp = iso(now_utc())

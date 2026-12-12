@@ -871,5 +871,28 @@ class RepairProjectionTests(unittest.TestCase):
         self.assertFalse(self.marker.exists())
 
 
+    def test_repair_projection_conflict_matching_sha_but_mismatched_b_pr_fails_closed(self):
+        """Matching A ref/SHA with conflicting B pull_request ownership fails closed with CONFLICT."""
+        self.setup_remote(ledger_rows=[], pr=42)
+        a_sha = self.remote_ref_sha(f"refs/heads/aid-claims/{AID}")
+        # Seed a B projection row with the exact same A ref/SHA, but owned by a different PR (99 vs 42).
+        publish_ledger(self.clone, ledger([projection(AID, a_sha, pr=99)]))
+        git(self.clone, "push", "-q", "origin", f"refs/heads/{REF}")
+        ledger_before = self.remote_ref_sha(f"refs/heads/{REF}")
+
+        result = self.run_repair()
+        self.assertEqual(result.returncode, 3, result.stdout + result.stderr)
+        self.assertIn("B PROJECTION CONFLICT", result.stdout)
+        self.assertIn("ERROR: B_PROJECTION_CONFLICT", result.stdout)
+        self.assertIn("OUTCOME: CONFLICT", result.stdout)
+        self.assertIn("pull_request=99", result.stdout)
+        self.assertNotIn("OUTCOME: SUCCESS", result.stdout)
+        self.assertEqual(self.remote_ref_sha(f"refs/heads/{REF}"), ledger_before)
+        rows = self.remote_ledger_rows()
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["pull_request"], 99)
+        self.assertFalse(self.marker.exists())
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
