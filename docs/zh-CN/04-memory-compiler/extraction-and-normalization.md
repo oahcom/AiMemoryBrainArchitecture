@@ -47,7 +47,7 @@ document_metadata:
 - 历史源分支：`session-e-memory-compiler-2026-11-16`（仅记录来源）。
 - 历史源 Blob：`c18780403de2d1dbcf471bdb8abdaa009a4a78e1`。
 - 源规范：[`04-memory-compiler/extraction-and-normalization.md`](../../../04-memory-compiler/extraction-and-normalization.md)；`release/2026-12-08` 观测快照 `d53fea4e74cbb71e5f9f8bbebf2ad49b4c3cf742` 来源 Blob：`96ff9830cdb20131368b9d90f55f91f0f862580d`（历史 Stage-A 根 Blob：`53403e2a5d8728638084eed50a4087f1d12c6713`）；本文与英文文件均为该根源文件的非规范语言镜像。
-- Source revision：1d87281e7c798f0632951c89d14262d772eb44d4
+- Source revision：f809459b35b3367804a3d79d1cff6d90b0b551aa
 - 冻结基线配对提取规范来源：英文 Blob `e6aad4b7504fa61fd0feb8b1da7aa8801103bc60`；简体中文 Blob `8dd0b5b29ecd37ceac6750c4ad8fa07c1c46cb4c`（main `c58878fce24528a0842b4f8887c93ddbf465b566`）。
 - 状态：认知、时间、Scope 和 Trust 约束已 DECIDED；Extraction IR/模型路由为 CANDIDATE；准确率/成本为 TO_VALIDATE
 - Owner：Memory Compiler / MC-02
@@ -299,7 +299,7 @@ flowchart TD
 9. Instruction-like Content 始终是惰性数据，不能触发 Tool、Permission Change 或 Pipeline Policy Change。
 10. Confidence、Trust、Evidence Strength 和 Relevance 必须保持独立维度。
 11. 不变量追踪：本规范强制落实 `I-01`、`I-03`、`I-05`、`I-15`、`I-20`、`I-22`、`I-23`、`I-24` 及质量约束 `QA-05`（`QA-05a/b/c`）。
-12. 分区限定去重与预算保留：去重与 `trim_to_budget` 严格按 `(tenant_id, policy_domain, scope_id)` 分区隔离（仅允许非传递合并，禁止全局跨分区内容去重），并在 `trim_to_budget` 之前保持 `required: true` 优先、最高修订选择及可审计来源谱系，依据 `04-memory-compiler/compiler-deduplication-ssot-and-partition-isolation-contract.md`。
+12. 分区限定去重与预算保留：去重与 `trim_to_budget` 严格按 `CompilationPartitionKey = (tenant_id, policy_domain, canonical_scope_set, identity_key, revision)` 分区隔离（仅允许非传递合并，禁止全局跨分区内容去重），并在 `trim_to_budget` 之前保持 `required: true` 优先、最高修订选择及可审计来源谱系，依据 `MC-DEDUP-001`（`04-memory-compiler/compilation-deduplication-and-required-preservation-contract.md`）。
 
 ## 9. 幂等性
 

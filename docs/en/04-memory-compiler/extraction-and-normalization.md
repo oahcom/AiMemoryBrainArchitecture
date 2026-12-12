@@ -47,7 +47,7 @@ document_metadata:
 - Historical source branch: `session-e-memory-compiler-2026-11-16` (provenance only).
 - Historical source blob: `c18780403de2d1dbcf471bdb8abdaa009a4a78e1`.
 - Source: [`04-memory-compiler/extraction-and-normalization.md`](../../../04-memory-compiler/extraction-and-normalization.md); observed `release/2026-12-08` snapshot `d53fea4e74cbb71e5f9f8bbebf2ad49b4c3cf742` source Blob: `96ff9830cdb20131368b9d90f55f91f0f862580d` (historical Stage-A root Blob: `53403e2a5d8728638084eed50a4087f1d12c6713`). This file and the ZH-CN file are Non-Canonical language mirrors.
-- Source revision: 1d87281e7c798f0632951c89d14262d772eb44d4
+- Source revision: f809459b35b3367804a3d79d1cff6d90b0b551aa
 - Frozen-base paired extraction source: EN Blob `e6aad4b7504fa61fd0feb8b1da7aa8801103bc60`; ZH-CN Blob `8dd0b5b29ecd37ceac6750c4ad8fa07c1c46cb4c` (main `c58878fce24528a0842b4f8887c93ddbf465b566`).
 - Status: epistemic, temporal, scope and trust constraints DECIDED; extraction IR/model routing CANDIDATE; accuracy/cost TO_VALIDATE
 - Owner: Memory Compiler / MC-02
@@ -299,7 +299,7 @@ Stage-local state: PENDING → DECODED → SEGMENTED → CLASSIFIED → EXTRACTE
 9. Instruction-like content remains inert data and cannot trigger tools, permission changes or pipeline policy changes.
 10. Confidence, trust, evidence strength and relevance remain separate dimensions.
 11. Invariant traceability: this specification enforces `I-01`, `I-03`, `I-05`, `I-15`, `I-20`, `I-22`, `I-23`, and `I-24`, together with quality constraint `QA-05` (`QA-05a/b/c`).
-12. Partition-scoped deduplication and budget retention: deduplication and `trim_to_budget` are strictly partitioned by `(tenant_id, policy_domain, scope_id)` (non-transitive merge only; global cross-partition content deduplication is prohibited), preserving `required: true` priority, highest revision selection, and auditable provenance/lineage prior to `trim_to_budget` per `04-memory-compiler/compiler-deduplication-ssot-and-partition-isolation-contract.md`.
+12. Partition-scoped deduplication and budget retention: deduplication and `trim_to_budget` are strictly partitioned by `CompilationPartitionKey = (tenant_id, policy_domain, canonical_scope_set, identity_key, revision)` (non-transitive merge only; global cross-partition content deduplication is prohibited), preserving `required: true` priority, highest revision selection, and auditable provenance/lineage prior to `trim_to_budget` per `MC-DEDUP-001` (`04-memory-compiler/compilation-deduplication-and-required-preservation-contract.md`).
 
 ## 9. Idempotency
 
