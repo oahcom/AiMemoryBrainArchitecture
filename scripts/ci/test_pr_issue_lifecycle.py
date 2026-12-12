@@ -79,6 +79,15 @@ class LifecycleTestSuite(unittest.TestCase):
                 lc.validate_pr_issue_links(body, resolver=res)
         self.assertTrue(lc.validate_pr_issue_links("Refs #5", resolver=lambda _n: {"state": "closed"}).valid)
         self.assertTrue(lc.validate_pr_issue_links("No link", ["NO-ISSUE-REQUIRED"]).exempt)
+        for conflict_body, conflict_labels in (("Refs #42", ["no-issue-required"]), ("Closes #12, #13", ["NO-ISSUE-REQUIRED"])):
+            with self.assertRaisesRegex(lc.ValidationError, "Conflicting PR-Issue metadata"):
+                lc.validate_pr_issue_links(conflict_body, conflict_labels)
+            with self.assertRaisesRegex(lc.ValidationError, "Conflicting PR-Issue metadata"):
+                lc.event_from_payload({"action": "opened", "pull_request": _pr(conflict_body, labels=[{"name": l} for l in conflict_labels])})
+            self.assertEqual(run_main({"action": "opened", "pull_request": _pr(conflict_body, labels=[{"name": l} for l in conflict_labels])}, {"GITHUB_TOKEN": "", "GH_TOKEN": "", "GITHUB_REPOSITORY": ""}, argv=("--validate-only", "--repo", REPO)), 1)
+        conflict_pc = FakeIssueClient()
+        conflict_pc.pull_requests = [_pr("Closes #9", "release/2026-12-09", True, [{"name": "no-issue-required"}], num=199, merge_sha=SHA)]
+        self.assertEqual(run_main({"ref": "refs/heads/release/2026-12-09", "commits": [{"id": SHA}], "head_commit": {"id": SHA}, "after": SHA}, {"GITHUB_EVENT_NAME": "push", "GITHUB_TOKEN": "t", "GITHUB_REPOSITORY": REPO}, conflict_pc), 1)
         for resp, tok, rc in (({"state": "open"}, "", 0), ({"state": "open"}, "tok", 0), (None, "", 1), ({"state": "open", "pull_request": {}}, "", 1)):
             with mock.patch("scripts.ci.pr_issue_lifecycle.GitHubIssueClient") as cls:
                 cls.return_value.get_issue.return_value = resp

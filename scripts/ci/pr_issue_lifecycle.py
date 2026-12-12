@@ -85,7 +85,13 @@ class LinkValidation:
 def validate_pr_issue_links(body: str, labels: Iterable[str] = (), resolver: Callable[[int], Mapping[str, object] | None] | None = None) -> LinkValidation:
     nums = parse_issue_references(body)
     if EXEMPTION_LABEL in {str(x).casefold() for x in labels}:
-        return LinkValidation(True, nums, True, "EXEMPTED: no-issue-required label present; audit trace retained.")
+        if nums:
+            raise ValidationError(
+                "Conflicting PR-Issue metadata: 'no-issue-required' label cannot be combined with explicit issue reference(s) ("
+                + ", ".join(f"#{n}" for n in nums)
+                + "); remove either the label or the issue reference(s)."
+            )
+        return LinkValidation(True, (), True, "EXEMPTED: no-issue-required label present; audit trace retained.")
     if not nums:
         raise ValidationError("PR-Issue link required: add 'Closes #123' or 'Refs #123' to the PR body, or obtain the explicit no-issue-required exemption label.")
     if resolver and (bad := [f"#{n} ({err})" for n in nums if (err := _issue_error(resolver(n)))]):
