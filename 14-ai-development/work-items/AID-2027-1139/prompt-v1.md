@@ -1,0 +1,1 @@
+Split the Layer 13 ADR-TEC-010 bilingual pair (13-engineering-decisions/adr/ADR-TEC-010.md and 13-engineering-decisions/adr/ADR-TEC-010.en.md) from PR #3990 into an independent follow-up PR targeting release/2026-12-12 (Refs #1872) with atomic Work Item AID-2027-1139 and full local gate validation.
