@@ -19,13 +19,13 @@ accountable_owner: NOT_ASSIGNED
 acceptance_authority: NOT_ASSIGNED
 attribution: >-
   Implementation and AID-2027-1205 session evidence registration for PR #4042
-  (no-issue-required, Owner Ruling Plan A) targeting release/2026-12-12.
+  (no-issue-required, Owner Ruling Plan A) targeting release/2026-12-13.
 
 date: "2026-12-12"
 repository: oahcom/AiMemoryBrainArchitecture
 pull_request: 4042
-base_branch: release/2026-12-12
-base_commit_sha: ecd1f4dfc662e389ddfdcc63393f2d8153d3b1ea
+base_branch: release/2026-12-13
+base_commit_sha: "858b0ca823d97bb715ff71c214cf31b658b41359"
 
 scope:
   objective: >-
@@ -106,7 +106,7 @@ implementation:
     - "PYTHONPATH=scripts/ci python3 -m unittest scripts/ci/test_work_item_manifest_ownership.py scripts/ci/test_work_item_uniqueness.py scripts/ci/test_pr_issue_lifecycle.py"
     - "python3 scripts/ci/check_repository_hygiene.py --base ecd1f4dfc662e389ddfdcc63393f2d8153d3b1ea --head HEAD"
     - "python3 scripts/ci/check_work_item_manifest_schema.py --tree HEAD --baseline 14-ai-development/reports/work-item-manifest-ac4-baseline.json"
-    - "python3 scripts/ci/check_work_item_claims.py --base-ref origin/release/2026-12-12 --pull-request 4042 --repository oahcom/AiMemoryBrainArchitecture"
+    - "python3 scripts/ci/check_work_item_claims.py --base-ref origin/release/2026-12-13 --pull-request 4042 --repository oahcom/AiMemoryBrainArchitecture"
 
 session_evidence:
   - role: "Implementation and AID-2027-1205 session provenance registration for PR #4042 (no-issue-required)."
