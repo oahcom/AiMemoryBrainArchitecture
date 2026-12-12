@@ -19,10 +19,10 @@ Close the remaining Pure-Arch CI workflow concurrency gap for Issue #3875 on `re
 ```
 
 ## AI-visible output
-- Updated `.github/workflows/document-management.yml` (blob `a22d20ceaee2649270c9eb14cf21728031970c35`) to set `cancel-in-progress: ${{ github.event_name == 'pull_request' }}`.
+- Updated `.github/workflows/document-management.yml` (blob `b83f49fa012cdbd1680249564e185e76d39deb64`) to set `cancel-in-progress: ${{ github.event_name == 'pull_request' }}`.
 - Updated `scripts/check_required_contexts_merge_group.py` (blob `34632986f089bbbfeb83ce9902101d25991fe088`) to enforce `cancel-in-progress: ${{ github.event_name == 'pull_request' }}` on `document-management.yml`.
 - Updated `scripts/test_check_required_contexts_merge_group.py` (blob `52b5c92c00d5575cf5fffe99a096dc0b22b42d25`) to assert acceptance of PR-scoped cancellation and rejection of both literal `true` and literal `false`.
-- Updated `scripts/ci/test_work_item_uniqueness.py` (blob `d4f3671f55ced70e7e2902946d5e2f6e88a9ec65`) to assert `cancel-in-progress: ${{ github.event_name == 'pull_request' }}` in `document-management.yml`.
+- Updated `scripts/ci/test_work_item_uniqueness.py` (blob `2a5d34f3b44d79267b53634b0191459149adee07`) to assert `cancel-in-progress: ${{ github.event_name == 'pull_request' }}` in `document-management.yml`.
 
 ## Verification
 - `python3 scripts/check_required_contexts_merge_group.py`

@@ -37,7 +37,7 @@ evidence:
 documentation:
   - path: ".github/workflows/document-management.yml"
     relationship: code
-    blob_sha: "a22d20ceaee2649270c9eb14cf21728031970c35"
+    blob_sha: "b83f49fa012cdbd1680249564e185e76d39deb64"
   - path: "scripts/check_required_contexts_merge_group.py"
     relationship: code
     blob_sha: "34632986f089bbbfeb83ce9902101d25991fe088"
@@ -46,7 +46,7 @@ documentation:
     blob_sha: "52b5c92c00d5575cf5fffe99a096dc0b22b42d25"
   - path: "scripts/ci/test_work_item_uniqueness.py"
     relationship: code
-    blob_sha: "d4f3671f55ced70e7e2902946d5e2f6e88a9ec65"
+    blob_sha: "2a5d34f3b44d79267b53634b0191459149adee07"
   - path: "14-ai-development/work-items/AID-2027-1203/manifest.yaml"
     relationship: evidence
   - path: "14-ai-development/work-items/AID-2027-1203/prompt-v1.md"
@@ -54,7 +54,7 @@ documentation:
     blob_sha: "848329c839ba17e2342455792047aed3deab6bb3"
   - path: "14-ai-development/work-items/AID-2027-1203/session-evidence.md"
     relationship: evidence
-    blob_sha: "5b0aa9a4141e8f10a43c7b74b8386d3fb0741383"
+    blob_sha: "d8a168207cfc9407c632d10c6b1204bf78a855a7"
 implementation:
   status: IMPLEMENTED
   summary: "Enabled PR-scoped cancel-in-progress concurrency in .github/workflows/document-management.yml and aligned required-context and work-item-uniqueness workflow assertions for Issue #3875."
