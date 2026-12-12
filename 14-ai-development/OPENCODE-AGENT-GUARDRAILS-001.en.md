@@ -89,7 +89,7 @@ document_metadata:
 - [Local OpenCode Launch Guide (EN)](LOCAL-OPENCODE-LAUNCH-001.en.md) and [Chinese counterpart](LOCAL-OPENCODE-LAUNCH-001.zh-CN.md)
 - [PR Governance](PR-GOVERNANCE-001.md)
 - [Global ChatGPT Session Contract v2 (EN)](prompts/global/chatgpt-session-contract-v2.en.md) and [ZH](prompts/global/chatgpt-session-contract-v2.zh-CN.md)
-- [Gemini L0 Orchestrator Contract v1 (EN)](prompts/global/gemini-l0-orchestrator-contract-v1.en.md) and [ZH](prompts/global/gemini-l0-orchestrator-contract-v1.zh-CN.md)
+- [Gemini L0 Orchestrator Contract v2 (EN)](prompts/global/gemini-l0-orchestrator-contract-v2.en.md) and [ZH](prompts/global/gemini-l0-orchestrator-contract-v2.zh-CN.md)
 
 ## 4. Release Owner Authority
 
