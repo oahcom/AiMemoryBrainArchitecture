@@ -53,7 +53,7 @@ AID-2027-1025 — fix(ci): enforce RT verdict v2 fail-closed exit codes, YAML AS
 
 ## Session role / use case
 
-AI-assisted Batch-162 pure-architecture implementation for reopened P0 Issue `#3328` on `origin/release/2026-12-12` (`6981b9e68e08f44008cd4b823d2a2f4e0d14cde4`), claiming `AID-2027-1025` atomically and authoring the 3-file Work Item bundle (`manifest.yaml`, `prompt-v1.md`, `session-evidence.md`). This record does not claim independent review, Owner ratification, or `AIMBA_REVIEW_EVIDENCE`.
+AI-assisted Batch-162 pure-architecture implementation for reopened P0 Issue `#3328` on `origin/release/2026-12-12` (`6981b9e68e08f44008cd4b823d2a2f4e0d14cde4`), claiming `AID-2027-1025` atomically and authoring the 4-file Work Item bundle (`manifest.yaml`, `prompt-v1.md`, `prompt-v2.md`, `session-evidence.md`). This record does not claim independent review, Owner ratification, or `AIMBA_REVIEW_EVIDENCE`.
 
 ## Session identity
 
@@ -70,7 +70,7 @@ The follow-up P1-1 + P1-2 surgical remediation prompt is archived verbatim in `1
 
 ## AI-visible output
 
-- Added `scripts/ci/schemas/rt_verdict_v2.schema.json`, `scripts/ci/rt_verdict_v2.py`, and `scripts/ci/rt_gates_provenance.py`.
+- Added `scripts/ci/schemas/rt_verdict_v2.schema.json`, `scripts/ci/rt_verdict_v2.py`, and `scripts/ci/rt_gates_provenance.py`, and updated `scripts/ci/hygiene_schema_rules.py`.
 - Updated `scripts/ci/check_rt_contract.py` (`execute_registry` returns `EXIT_UNVERIFIED (2)` on `UNVERIFIED > 0` or stale/unresolvable ledger SHA) and `scripts/ci/check_rt_gates.py` (disallows `UNKNOWN` commit SHA fail-closed).
 - Refreshed `13-engineering-decisions/rt-evidence-ledger.md` and `13-engineering-decisions/rt-evidence-ledger.en.md` to `e03322e509abc908742f22022474ea9daf6103c5` (`release/2026-12-12` + PR `#3976` RT changes).
 - Updated `.github/workflows/arch-gates.yml` (lines 94-97) to pass `--allow-unverified --allow-unchanged-rt-ancestor` (replacing unconditional `--allow-stale-ledger`), keeping `rt-gates` fail-closed (`exit 2`) whenever any RT-scoped path changes (`scripts/ci/check_rt_`, `scripts/ci/rt_`, `crates/`, `08-bmcp-protocol/`).
