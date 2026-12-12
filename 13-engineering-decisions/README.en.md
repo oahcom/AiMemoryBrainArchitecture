@@ -256,3 +256,7 @@ The consolidated decision register is the navigation authority for
 decision status, not a replacement for the original decision authorities.
 
 No architecture-wide canonical freeze is asserted by this partition.
+
+## 11. Historical REQ Audit & Calibration Ledger Index (`#2699`)
+
+- [`req-2699-historical-audit-and-calibration-ledger.md`](req-2699-historical-audit-and-calibration-ledger.md) (English mirror: [`req-2699-historical-audit-and-calibration-ledger.en.md`](req-2699-historical-audit-and-calibration-ledger.en.md)): Records the pure-architecture audit ledger for the 12 historical top-level REQs (`#262`–`#266`, `#345`–`#351`) and the 5-tier inventory of 118 `[待实测校准]` placeholders (zero edits to forbidden code/benchmark paths; awaiting Owner triage and `#2690`/`#2184` empirical calibration).
