@@ -140,7 +140,7 @@ def evaluate_same_issue_remediation_gate(
     on_demand_verifier: Callable[[DeltaCandidate], bool] | None = None,
     require_evidence_on_remediation: bool = False,
     session_verifier: Callable[[Mapping[str, str], str], tuple[bool, str]] | None = None,
-    require_session_verifier: bool = False,
+    require_session_verifier: bool = True,
 ) -> RemediationGateResult:
     """Evaluate the upstream Fail-Closed Same-Issue Remediation Gate."""
     issue_tuple = tuple(dict.fromkeys(int(i) for i in issue_numbers))
@@ -290,7 +290,7 @@ def evaluate_remediation_clearance(
     reviewed_net_files: Iterable[str] | None = None,
     is_explicit_revert_of: Mapping[int, str] | None = None,
     session_verifier: Callable[[Mapping[str, str], str], tuple[bool, str]] | None = None,
-    require_session_verifier: bool = False,
+    require_session_verifier: bool = True,
 ) -> ClearanceDecision:
     """Downstream ``release_train.py`` clearance evaluator (SQLite SSOT + anti-laundering).
 

@@ -274,11 +274,20 @@ class SameIssueRemediationGateTests(unittest.TestCase):
             head_sha=head, remediation_base_sha=rem_base, net_diff_sha256=digest
         )
         parsed = rnd.parse_review_evidence(good_comment)
+        # P1-01 Fail-Closed default: omitting session_verifier MUST reject forged/unverified UUIDs
+        with self.assertRaisesRegex(rnd.RemediationEvidenceError, "authoritative session_verifier is required"):
+            rnd.validate_remediation_review_evidence(
+                parsed,
+                expected_head_sha=head,
+                expected_remediation_base_sha=rem_base,
+                expected_net_diff_sha256=digest,
+            )
         rnd.validate_remediation_review_evidence(
             parsed,
             expected_head_sha=head,
             expected_remediation_base_sha=rem_base,
             expected_net_diff_sha256=digest,
+            session_verifier=lambda _ev, _h: (True, "verified"),
         )
 
         # Forged digest / wrong base / wrong head / duplicate sessions / bad verdict / missing fields
@@ -477,6 +486,7 @@ class SameIssueRemediationGateTests(unittest.TestCase):
                 evidence_comments=[ev_comment],
                 strip_code_fn=lc._without_code,
                 require_evidence_on_remediation=True,
+                session_verifier=lambda _ev, _h: (True, "verified"),
             )
             self.assertTrue(res.allowed)
             self.assertEqual(res.remediation_base_sha, c0)
@@ -674,6 +684,20 @@ class SameIssueRemediationGateTests(unittest.TestCase):
             self.assertIn("net_diff_sha256 mismatch", denied.uncleared_reasons[3901])
 
             valid_ev = _make_evidence_comment(head_sha=b_b, remediation_base_sha=net.remediation_base_sha, net_diff_sha256=net.net_diff_sha256)
+            # Without authoritative session_verifier, even matching net_diff_sha256 MUST Fail-Closed
+            unverified_denied = gate.evaluate_remediation_clearance(
+                candidate_pr={"number": 3940, "head_sha": b_b, "body": "Closes #4015\nRemediates: #3901", "comments": [valid_ev]},
+                unverified_predecessors=[entry_a],
+                sqlite_verifier=lambda _pr, _sha: (True, "ok"),
+                issue_parser=lc.parse_issue_references,
+                strip_code_fn=lc._without_code,
+                repo_root=repo,
+                pr_base_sha=b_a,
+                pr_head_sha=b_b,
+            )
+            self.assertEqual(unverified_denied.cleared_prs, ())
+            self.assertIn("authoritative session_verifier is required", unverified_denied.uncleared_reasons[3901])
+
             cleared = gate.evaluate_remediation_clearance(
                 candidate_pr={"number": 3940, "head_sha": b_b, "body": "Closes #4015\nRemediates: #3901", "comments": [valid_ev]},
                 unverified_predecessors=[entry_a],
@@ -683,6 +707,7 @@ class SameIssueRemediationGateTests(unittest.TestCase):
                 repo_root=repo,
                 pr_base_sha=b_a,
                 pr_head_sha=b_b,
+                session_verifier=lambda _ev, _h: (True, "verified"),
             )
             self.assertEqual(cleared.cleared_prs, (3901,))
             self.assertEqual(cleared.net_diff_sha256, net.net_diff_sha256)
@@ -699,6 +724,15 @@ class SameIssueRemediationGateTests(unittest.TestCase):
                 cls.return_value.get_issue.return_value = {"state": "open"}
                 rc = lc.main(["--validate-only", "--event-path", str(ev_path), "--repo", REPO, "--require-unverified-index"])
                 self.assertEqual(rc, 1)
+
+
+
+    def test_p1_01_workflow_and_cli_always_require_session_provenance_when_evidence_enabled(self) -> None:
+        """P1-01 regression: workflow MUST pass --require-session-provenance whenever --require-remediation-evidence is enabled."""
+        wf = Path(__file__).resolve().parents[2] / ".github/workflows/pr-issue-lifecycle.yml"
+        text = wf.read_text(encoding="utf-8")
+        self.assertIn("--require-remediation-evidence --require-session-provenance", text)
+        self.assertNotIn("--session-provenance-db \"$AIMBA_SESSION_PROVENANCE_DB\" --require-session-provenance", text)
 
 
 if __name__ == "__main__":

@@ -315,7 +315,7 @@ def validate_remediation_review_evidence(
     expected_remediation_base_sha: str,
     expected_net_diff_sha256: str,
     session_verifier: Callable[[Mapping[str, str], str], tuple[bool, str]] | None = None,
-    require_session_verifier: bool = False,
+    require_session_verifier: bool = True,
 ) -> None:
     """Fail-Closed validation of ``AIMBA_REVIEW_EVIDENCE`` remediation bindings."""
     if not isinstance(evidence, Mapping):

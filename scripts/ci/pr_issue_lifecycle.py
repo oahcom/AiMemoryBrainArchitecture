@@ -287,7 +287,7 @@ def _run_remediation_gate_in_process(
     require_evidence: bool = False,
     comments_fetcher: Callable[[int], Sequence[str | Mapping[str, object]]] | None = None,
     session_provenance_db: str = "",
-    require_session_provenance: bool = False,
+    require_session_provenance: bool = True,
 ) -> str | None:
     try:
         from scripts.ci.remediation_net_diff import build_sqlite_session_verifier
@@ -418,7 +418,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 require_evidence=args.require_remediation_evidence,
                 comments_fetcher=gh_client.list_comment_records if gh_client else None,
                 session_provenance_db=args.session_provenance_db,
-                require_session_provenance=args.require_session_provenance,
+                require_session_provenance=(args.require_session_provenance or args.require_remediation_evidence),
             )
             print("PR-Issue validation passed: " + ", ".join(f"#{n}" for n in ev.issue_numbers))
             if rem_audit:

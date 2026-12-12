@@ -47,15 +47,15 @@ jobs:
           extra_args=()
           if python3 "$validator" --help | grep -q -- '--require-unverified-index'; then
             if git fetch --depth=1 origin "${AIMBA_UNVERIFIED_INDEX_REF}:refs/remotes/origin/ci/unverified-index" 2>/dev/null; then
-              extra_args+=(--unverified-index-ref "refs/remotes/origin/ci/unverified-index" --require-unverified-index --require-remediation-evidence)
+              extra_args+=(--unverified-index-ref "refs/remotes/origin/ci/unverified-index" --require-unverified-index --require-remediation-evidence --require-session-provenance)
             elif [ "$AIMBA_REQUIRE_UNVERIFIED_INDEX" = "0" ]; then
               echo "::notice::Bootstrap mode (AIMBA_REQUIRE_UNVERIFIED_INDEX=0): ${AIMBA_UNVERIFIED_INDEX_REF} is not yet provisioned on origin; skipping remediation gate until provisioned or AIMBA_REQUIRE_UNVERIFIED_INDEX=1."
             else
               echo "::error::Fail-Closed: unable to fetch required unverified index ref ${AIMBA_UNVERIFIED_INDEX_REF} (AIMBA_REQUIRE_UNVERIFIED_INDEX=${AIMBA_REQUIRE_UNVERIFIED_INDEX})." >&2
-              extra_args+=(--unverified-index-ref "${AIMBA_UNVERIFIED_INDEX_REF}" --require-unverified-index --require-remediation-evidence)
+              extra_args+=(--unverified-index-ref "${AIMBA_UNVERIFIED_INDEX_REF}" --require-unverified-index --require-remediation-evidence --require-session-provenance)
             fi
             if [ -n "$AIMBA_SESSION_PROVENANCE_DB" ]; then
-              extra_args+=(--session-provenance-db "$AIMBA_SESSION_PROVENANCE_DB" --require-session-provenance)
+              extra_args+=(--session-provenance-db "$AIMBA_SESSION_PROVENANCE_DB")
             fi
           fi
           python3 "$validator" --validate-only --repo "${GITHUB_REPOSITORY}" "${extra_args[@]}"
