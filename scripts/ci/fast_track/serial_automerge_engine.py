@@ -53,20 +53,44 @@ MAIN_REQUIRED_CONTEXTS_CONFIG = (
 )
 
 
+class AutomergeError(RuntimeError):
+    """Structured error raised when a fast-track gate or merge operation fails."""
+
+    def __init__(self, code: str, message: str) -> None:
+        self.code = code
+        super().__init__(f"[{code}] {message}")
+
+
+class CasShaMismatchError(AutomergeError):
+    """Raised when GitHub Merge API rejects the CAS head SHA (HTTP 409/405)."""
+
+    def __init__(self, message: str) -> None:
+        super().__init__("L03_CAS_SHA_MISMATCH", message)
+
+
 def load_required_ci_checks(config_path: Path | None = None) -> tuple[str, ...]:
-    """Load active required CI checks from main-required-contexts.json with fallback."""
+    """Load active required CI checks from main-required-contexts.json (fail-closed)."""
     target = config_path or MAIN_REQUIRED_CONTEXTS_CONFIG
     try:
         payload = json.loads(target.read_text(encoding="utf-8"))
-    except (OSError, UnicodeDecodeError, json.JSONDecodeError):
-        return DEFAULT_REQUIRED_CI_CHECKS
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise AutomergeError(
+            "REQUIRED_CHECKS_CONFIG_INVALID",
+            f"Failed to load required CI checks config {target}: {exc}",
+        ) from exc
 
     if not isinstance(payload, Mapping):
-        return DEFAULT_REQUIRED_CI_CHECKS
+        raise AutomergeError(
+            "REQUIRED_CHECKS_CONFIG_INVALID",
+            f"Required CI checks config {target} must be a JSON object.",
+        )
 
     inventories = payload.get("inventories")
     if not isinstance(inventories, list) or not inventories:
-        return DEFAULT_REQUIRED_CI_CHECKS
+        raise AutomergeError(
+            "REQUIRED_CHECKS_CONFIG_INVALID",
+            f"Required CI checks config {target} must contain a non-empty 'inventories' list.",
+        )
 
     active = next(
         (
@@ -77,13 +101,22 @@ def load_required_ci_checks(config_path: Path | None = None) -> tuple[str, ...]:
         inventories[-1] if isinstance(inventories[-1], Mapping) else None,
     )
     if not isinstance(active, Mapping):
-        return DEFAULT_REQUIRED_CI_CHECKS
+        raise AutomergeError(
+            "REQUIRED_CHECKS_CONFIG_INVALID",
+            f"Required CI checks config {target} has no valid inventory entry.",
+        )
 
     raw_contexts = active.get("contexts")
     if not isinstance(raw_contexts, list) or not raw_contexts:
-        return DEFAULT_REQUIRED_CI_CHECKS
+        raise AutomergeError(
+            "REQUIRED_CHECKS_CONFIG_INVALID",
+            f"Active inventory in {target} must define a non-empty 'contexts' list.",
+        )
     if not all(isinstance(ctx, str) and ctx.strip() for ctx in raw_contexts):
-        return DEFAULT_REQUIRED_CI_CHECKS
+        raise AutomergeError(
+            "REQUIRED_CHECKS_CONFIG_INVALID",
+            f"Active inventory in {target} contains non-string or blank context entries.",
+        )
 
     merged = list(dict.fromkeys([*(ctx.strip() for ctx in raw_contexts), *FAST_TRACK_EXTRA_CI_CHECKS]))
     return tuple(merged)
@@ -100,21 +133,6 @@ BLOCKING_LABELS: frozenset[str] = frozenset(
 )
 
 DEFAULT_RECEIPT_TTL_SECONDS = 86400
-
-
-class AutomergeError(RuntimeError):
-    """Structured error raised when a fast-track gate or merge operation fails."""
-
-    def __init__(self, code: str, message: str) -> None:
-        self.code = code
-        super().__init__(f"[{code}] {message}")
-
-
-class CasShaMismatchError(AutomergeError):
-    """Raised when GitHub Merge API rejects the CAS head SHA (HTTP 409/405)."""
-
-    def __init__(self, message: str) -> None:
-        super().__init__("L03_CAS_SHA_MISMATCH", message)
 
 
 @dataclass(frozen=True)

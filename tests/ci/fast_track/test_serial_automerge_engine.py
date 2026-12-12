@@ -17,7 +17,6 @@ from scripts.ci.fast_track.serial_automerge_engine import (
     ACK_VERDICT_SCHEMA_VERSION,
     AutomergeError,
     CasShaMismatchError,
-    DEFAULT_REQUIRED_CI_CHECKS,
     GitHubRestTransport,
     REQUIRED_CI_CHECKS,
     execute_serial_automerge,
@@ -508,7 +507,7 @@ class SerialAutomergeEngineTest(unittest.TestCase):
         self.assertEqual(len(transport.merge_calls), 0)
         self.assertEqual(len(transport.persisted_refs), 0)
 
-    def test_load_required_ci_checks_reads_active_inventory_and_falls_back(self) -> None:
+    def test_load_required_ci_checks_reads_active_inventory_and_fails_closed(self) -> None:
         with tempfile.TemporaryDirectory() as td:
             cfg = Path(td) / "main-required-contexts.json"
             cfg.write_text(
@@ -524,7 +523,7 @@ class SerialAutomergeEngineTest(unittest.TestCase):
                             {
                                 "effective_from": "2026-12-12T00:00:00Z",
                                 "effective_until": None,
-                                "contexts": ["ci-rust-arch", "ci-docs-protocol-hygiene"],
+                                "contexts": ["rust-workspace-test", "ci-docs-protocol-hygiene"],
                             },
                         ],
                     }
@@ -535,22 +534,39 @@ class SerialAutomergeEngineTest(unittest.TestCase):
             self.assertEqual(
                 loaded,
                 (
-                    "ci-rust-arch",
+                    "rust-workspace-test",
                     "ci-docs-protocol-hygiene",
                     "Session Evidence",
                     "enforce-release-base",
                 ),
             )
 
-            # Missing or malformed config falls back safely to DEFAULT_REQUIRED_CI_CHECKS.
-            self.assertEqual(
-                load_required_ci_checks(Path(td) / "missing.json"),
-                DEFAULT_REQUIRED_CI_CHECKS,
-            )
+            # Missing, corrupted, or schema-invalid config must fail closed.
+            with self.assertRaises(AutomergeError) as ctx:
+                load_required_ci_checks(Path(td) / "missing.json")
+            self.assertEqual(ctx.exception.code, "REQUIRED_CHECKS_CONFIG_INVALID")
+
             cfg.write_text("{not-json", encoding="utf-8")
-            self.assertEqual(load_required_ci_checks(cfg), DEFAULT_REQUIRED_CI_CHECKS)
-            cfg.write_text(json.dumps({"inventories": []}), encoding="utf-8")
-            self.assertEqual(load_required_ci_checks(cfg), DEFAULT_REQUIRED_CI_CHECKS)
+            with self.assertRaises(AutomergeError) as ctx:
+                load_required_ci_checks(cfg)
+            self.assertEqual(ctx.exception.code, "REQUIRED_CHECKS_CONFIG_INVALID")
+
+            cfg.write_bytes(b"\xff\xfeinvalid-utf8")
+            with self.assertRaises(AutomergeError) as ctx:
+                load_required_ci_checks(cfg)
+            self.assertEqual(ctx.exception.code, "REQUIRED_CHECKS_CONFIG_INVALID")
+
+            for bad_payload in (
+                [],
+                {"inventories": []},
+                {"inventories": ["not-a-mapping"]},
+                {"inventories": [{"effective_until": None, "contexts": []}]},
+                {"inventories": [{"effective_until": None, "contexts": ["valid", "  "]}]},
+            ):
+                cfg.write_text(json.dumps(bad_payload), encoding="utf-8")
+                with self.assertRaises(AutomergeError) as ctx:
+                    load_required_ci_checks(cfg)
+                self.assertEqual(ctx.exception.code, "REQUIRED_CHECKS_CONFIG_INVALID")
 
             # An entry missing the effective_until key must not shadow an explicit effective_until=None entry.
             cfg.write_text(
@@ -561,7 +577,7 @@ class SerialAutomergeEngineTest(unittest.TestCase):
                             {
                                 "effective_from": "2026-12-12T00:00:00Z",
                                 "effective_until": None,
-                                "contexts": ["ci-rust-arch"],
+                                "contexts": ["rust-workspace-test"],
                             },
                             {
                                 "effective_from": "2026-12-13T00:00:00Z",
@@ -574,7 +590,7 @@ class SerialAutomergeEngineTest(unittest.TestCase):
             )
             self.assertEqual(
                 load_required_ci_checks(cfg),
-                ("ci-rust-arch", "Session Evidence", "enforce-release-base"),
+                ("rust-workspace-test", "Session Evidence", "enforce-release-base"),
             )
 
     def test_validate_required_ci_checks_rejects_empty_required_list(self) -> None:

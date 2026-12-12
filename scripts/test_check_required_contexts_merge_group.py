@@ -307,7 +307,6 @@ class TestStandardizedWorkflowConcurrency(unittest.TestCase):
         "aid-2026-001-reference-model.yml",
         "base-branch-health.yml",
         "ci-docs-protocol-hygiene.yml",
-        "ci-rust-arch.yml",
         "claim-authority-drift.yml",
         "g-applied-reference-model.yml",
         "h-applied-delivery-evidence-conformance.yml",
