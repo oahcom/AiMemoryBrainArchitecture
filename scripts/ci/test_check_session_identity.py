@@ -1122,10 +1122,7 @@ session_evidence:
 
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn("1 changed entries, 0 violations", result.stdout)
-        self.assertIn(
-            "SESSION IDENTITY PREFLIGHT RESULT: PASS",
-            result.stdout,
-        )
+        self.assertIn("SESSION IDENTITY PREFLIGHT RESULT: PASS", result.stdout)
 
     def test_preflight_reports_zero_changes_for_identical_base_and_head(self):
         self.write_recorded_session(
@@ -1140,10 +1137,12 @@ session_evidence:
 
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn("0 changed entries, 0 violations", result.stdout)
-        self.assertIn(
-            "SESSION IDENTITY PREFLIGHT RESULT: PASS",
-            result.stdout,
-        )
+        self.assertIn("SESSION IDENTITY PREFLIGHT RESULT: PASS", result.stdout)
+
+try:
+    from scripts.ci.session_identity_freeze_tests import SessionIdentityFreezeTests  # noqa: F401
+except ImportError:
+    from session_identity_freeze_tests import SessionIdentityFreezeTests  # noqa: F401
 
 
 if __name__ == "__main__":
