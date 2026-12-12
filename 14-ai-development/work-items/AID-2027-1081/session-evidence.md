@@ -70,3 +70,15 @@ Captured verbatim in `14-ai-development/work-items/AID-2027-1081/prompt-v1.md` (
 - Base: `release/2026-12-12` (`c72d25639571977d978ce85e9683b10e2ee5b4bd`).
 - Claim: `AID-2027-1081` bound to PR `#4011` and issue `#3323` (depends on `#3982`).
 - Scope: 6 changed files (`08-bmcp-protocol/historical-schema-retirement-and-validator-governance.md`, `docs/en/08-bmcp-protocol/historical-schema-retirement-and-validator-governance.md`, `docs/zh-CN/08-bmcp-protocol/historical-schema-retirement-and-validator-governance.md`, `14-ai-development/work-items/AID-2027-1081/manifest.yaml`, `14-ai-development/work-items/AID-2027-1081/prompt-v1.md`, `14-ai-development/work-items/AID-2027-1081/session-evidence.md`; zero `crates/**`; `06-memory-context` EN/ZH mirrors reverted to match canonical root).
+
+## Scope Adjustment Record (8 -> 6 Files)
+
+- **Original prompt (`prompt-v1.md`)**: Referenced 8 files, including the EN/ZH bilingual mirrors of `06-memory-context/phase-3.8.22-g-applied-persistence-idempotency-crash-restore-contract.md`.
+- **Final delivered scope (6 files, matching `manifest.yaml` `in_scope`)**:
+  1. `08-bmcp-protocol/historical-schema-retirement-and-validator-governance.md`
+  2. `docs/en/08-bmcp-protocol/historical-schema-retirement-and-validator-governance.md`
+  3. `docs/zh-CN/08-bmcp-protocol/historical-schema-retirement-and-validator-governance.md`
+  4. `14-ai-development/work-items/AID-2027-1081/manifest.yaml`
+  5. `14-ai-development/work-items/AID-2027-1081/prompt-v1.md` (preserved verbatim as immutable historical input snapshot)
+  6. `14-ai-development/work-items/AID-2027-1081/session-evidence.md`
+- **Rationale for excluding the two `06-memory-context` mirrors**: The canonical root document `06-memory-context/phase-3.8.22-g-applied-persistence-idempotency-crash-restore-contract.md` intentionally retains the `provider_outcome_validator_1_2_15.py` compatibility shim reference provided by PR #3982. Modifying only the EN/ZH mirrors without changing the canonical root would introduce bilingual drift; therefore, both `06-memory-context` mirrors were reverted to remain 1-to-1 aligned with the canonical root document and excluded from `manifest.yaml` `in_scope`.
