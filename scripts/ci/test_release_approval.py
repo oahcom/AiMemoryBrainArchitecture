@@ -1516,6 +1516,54 @@ class ReleaseApprovalSchemaContractTests(unittest.TestCase):
         self.assertIn("reused approval session", res_cross.reason)
         self.assertEqual(res_cross.rejected_owners, ("A",))
 
+    def test_owner_i_covers_release_approval_and_blocks_chief_only_approval(self) -> None:
+        module_owners, chief = ra.resolve_impacted_owners(
+            ["scripts/ci/release_approval.py"], ra.load_release_owners()
+        )
+        self.assertEqual(chief, "A")
+        self.assertIn("I", module_owners)
+        self.assertEqual(module_owners, ["B", "C", "D", "E", "F", "G", "H", "I"])
+
+        all_approvals = [
+            ra.OwnerApproval(
+                owner,
+                SHA,
+                f"eeeeeeee-eeee-4eee-8eee-eeeeeeeeee{idx:02d}",
+                "APPROVE",
+                (),
+                f"Verified release approval governance change for Owner {owner}.",
+            )
+            for idx, owner in enumerate(["A", "B", "C", "D", "E", "F", "G", "H", "I"], start=1)
+        ]
+
+        # Chief-only with empty module_owners must fail closed
+        chief_only = ra.verify_all_owner_approvals([], "A", [all_approvals[0]], expected_sha=SHA)
+        self.assertFalse(chief_only.approved)
+
+        # Missing Owner I must fail closed
+        without_i = [a for a in all_approvals if a.owner != "I"]
+        missing_i = ra.verify_all_owner_approvals(module_owners, chief, without_i, expected_sha=SHA)
+        self.assertFalse(missing_i.approved)
+        self.assertEqual(missing_i.missing_owners, ("I",))
+
+        # All required owners (A + B..I) pass
+        ok = ra.verify_all_owner_approvals(
+            module_owners, chief, all_approvals, expected_sha=SHA
+        )
+        self.assertTrue(ok.approved)
+
+    def test_owner_i_covers_github_workflow_pr_issue_lifecycle(self) -> None:
+        module_owners, chief = ra.resolve_impacted_owners(
+            [".github/workflows/pr-issue-lifecycle.yml"], ra.load_release_owners()
+        )
+        self.assertEqual(chief, "A")
+        self.assertEqual(module_owners, ["I"])
+
+    def test_unmapped_path_fails_closed_in_resolve_impacted_owners(self) -> None:
+        with self.assertRaises(ValueError) as ctx:
+            ra.resolve_impacted_owners(["README.md"], ra.load_release_owners())
+        self.assertIn("Unmapped changed path", str(ctx.exception))
+
 
     def test_owner_routing_config_and_schema_changes_require_all_module_owners(self) -> None:
         cfg = ra.load_release_owners()

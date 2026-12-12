@@ -359,19 +359,27 @@ def resolve_impacted_owners(
                 if oid != chief:
                     impacted.add(oid)
             continue
+        path_matched = False
         for owner_id, spec in owners_map.items():
             oid = str(owner_id).upper()
-            if oid == chief:
-                continue
             prefixes = spec.get("path_prefixes") or []
-            if any(norm.startswith(p) for p in prefixes):
-                impacted.add(oid)
             keywords = spec.get("bilateral_path_keywords") or []
-            if any(
+            matched_prefix = any(norm.startswith(p) for p in prefixes)
+            matched_kw = any(
                 re.search(rf"(?:^|[^a-z0-9]){re.escape(kw.lower())}(?:$|[^a-z0-9])", lower)
                 for kw in keywords
-            ):
-                impacted.add(oid)
+            )
+            if matched_prefix or matched_kw:
+                path_matched = True
+                if oid != chief:
+                    impacted.add(oid)
+        if norm == "scripts/ci/release_approval.py" and "I" in owners_map and chief != "I":
+            impacted.add("I")
+            path_matched = True
+        if not path_matched:
+            raise ValueError(
+                f"Unmapped changed path has no owner coverage (Fail-Closed): {norm!r}"
+            )
 
     return sorted(impacted), chief
 
@@ -682,7 +690,13 @@ def verify_all_owner_approvals(
     forbidden_sessions: Sequence[str] = (),
 ) -> ApprovalGateDecision:
     """Verify every required B-I owner + Chief Owner A approved with distinct sessions (Fail-Closed on conflicts)."""
-    required_all = [o.upper() for o in required_module_owners] + [chief_owner.upper()]
+    normalized_modules = [o.strip().upper() for o in required_module_owners if o and o.strip()]
+    if not normalized_modules:
+        return ApprovalGateDecision(
+            approved=False,
+            reason="Missing required module owners: cannot approve with Chief Owner alone (Fail-Closed)",
+        )
+    required_all = normalized_modules + [chief_owner.upper()]
     expected_sha_norm = expected_sha.strip().lower()
     all_by_owner: dict[str, list[OwnerApproval]] = {}
     for item in approvals:
