@@ -1,0 +1,13 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261212T043139Z-pr4000-d186a61a
+work_item_id: AID-2027-1073
+actor: oahcom0831-design
+created_at: '2026-12-12T04:31:39Z'
+reason: 'Bind existing AID-2027-1073 claim to PR #4000 (Issue #1160; Closes #1160
+  on release/2026-12-12)'
+related_pr: 4000
+claim_ref_sha: 598dda8a501b359d62f3c6f82ce601d1e7303358
+issue_number: 1160
+source_branch: docs/issue-1160-evidence-attestation-vs-fact
+repository: oahcom/AiMemoryBrainArchitecture
