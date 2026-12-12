@@ -1,6 +1,6 @@
 ---
 source_blob_sha: "ac5d805158001499c3329f3ab6f436399c6241b4"
-source_commit_sha: "902926229e5b9862ac96687f544ec201c193ac28"
+source_commit_sha: "a0caa3659f36e63ff57f4aa2b87c13b21763da32"
 document_metadata:
   steward: "Owner A — Principal Integration / Architecture Governance"
   domain: architecture
