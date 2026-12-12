@@ -5,7 +5,7 @@ document_metadata:
   steward: "USER-PRINCIPAL-DELEGATED"
   lifecycle:
     approval:
-      decision_status: "Approved"
+      decision_status: "Under-Review"
       approver: "USER-PRINCIPAL-DELEGATED"
       decision_date: "2026-12-02"
       approved_version:
@@ -56,7 +56,7 @@ document_metadata:
 **Context Staging and Cache Policy**
 
 - 源规范：[规范性原文](../../../07-agent-integration/context-staging-and-cache-policy.md)
-- 源版本： ce9b5c4cdd949e0c3e2546c957164ba082671cd3
+- 源版本： d507b2c0276df732b5961b41edb5ea6998a9e6f9
 - 对应英文：[Context Staging and Cache Policy](../../en/07-agent-integration/context-staging-and-cache-policy.md)
 <!-- bilingual-pair: ../../en/07-agent-integration/context-staging-and-cache-policy.md -->
 

@@ -3066,6 +3066,7 @@ def historical_archive_change_errors(root: Path, base_ref: str) -> list[str]:
         git_fn=git,
         historical_archive_path_fn=historical_archive_path,
         check_document_fn=check_document,
+        check_scope_and_relations_fn=check_scope_and_relations,
     )
 
 
