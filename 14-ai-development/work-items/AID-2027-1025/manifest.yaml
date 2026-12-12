@@ -26,6 +26,7 @@ scope:
     - scripts/ci/test_check_rt_contract.py
     - scripts/ci/check_rt_gates.py
     - scripts/ci/test_check_rt_gates.py
+    - scripts/ci/test_rt_stdout_isolation_security.py
     - scripts/check_required_contexts_merge_group.py
     - scripts/test_check_required_contexts_merge_group.py
     - scripts/check_declared_check_contexts.py
@@ -83,6 +84,7 @@ implementation:
     - scripts/ci/test_check_rt_contract.py
     - scripts/ci/check_rt_gates.py
     - scripts/ci/test_check_rt_gates.py
+    - scripts/ci/test_rt_stdout_isolation_security.py
     - scripts/check_required_contexts_merge_group.py
     - scripts/test_check_required_contexts_merge_group.py
     - scripts/check_declared_check_contexts.py
@@ -97,6 +99,7 @@ implementation:
   tests:
     - python3 scripts/ci/check_rt_gates.py --self-test
     - python3 -m unittest discover -s scripts/ci -p "test_check_rt_gates.py" -v
+    - python3 -m unittest discover -s scripts/ci -p "test_rt_stdout_isolation_security.py" -v
     - python3 -m unittest discover -s scripts/ci -p "test_check_rt_contract.py" -v
     - python3 -m unittest discover -s scripts -p "test_check_required_contexts_merge_group.py" -v
     - python3 -m unittest discover -s scripts -p "test_check_declared_check_contexts.py" -v
