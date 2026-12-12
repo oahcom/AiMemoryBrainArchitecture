@@ -12,7 +12,7 @@ attribution: "User-authorized AI-assisted authoring of standalone Domain Model c
 date: "2026-12-12"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-12
-base_commit_sha: "f94672bc821368861de3e97bbacef293c9b67efd"
+base_commit_sha: "ecd1f4dfc662e389ddfdcc63393f2d8153d3b1ea"
 pull_request: 4007
 scope:
   objective: "Define canonical semantic authority, field ownership, cardinality, consistency invariants, authorization, and Forget closure between MemorySource and Provenance.source_edges (Closes #1168)."

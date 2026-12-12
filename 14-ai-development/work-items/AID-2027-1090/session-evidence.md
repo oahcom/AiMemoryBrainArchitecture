@@ -48,7 +48,7 @@ document_metadata:
 # Session Evidence — AID-2027-1090 (PR #4007)
 
 ## Work item
-- **Work Item / PR**: `AID-2027-1090` / PR `#4007` (`docs/issue-1168-memory-source-provenance-contract`, base `release/2026-12-12` @ `c72d25639571`, closing Issue `#1168`).
+- **Work Item / PR**: `AID-2027-1090` / PR `#4007` (`docs/issue-1168-memory-source-provenance-contract`, base `release/2026-12-12` @ `ecd1f4dfc662e389ddfdcc63393f2d8153d3b1ea`, closing Issue `#1168`).
 
 ## Session role / use case
 - `implementation_authoring`: Standalone pure-architecture bilingual domain-model contract authoring and 1-to-1 governance work-item provenance bundle registration for PR `#4007` (`AID-2027-1090`). Does not claim independent review or Owner acceptance.
