@@ -163,12 +163,17 @@ def _iter_non_fenced_lines(body: str) -> list[str]:
             non_fenced.append(line)
         else:
             candidate = line
+            matched_bq = 0
             for _ in range(fence_blockquote_depth):
                 bq_match = _BLOCKQUOTE_PREFIX_RE.match(candidate)
                 if not bq_match:
                     break
                 candidate = candidate[bq_match.end():]
-            if _leading_indent_columns(candidate) >= fence_list_indent + 4:
+                matched_bq += 1
+            if matched_bq < fence_blockquote_depth:
+                continue
+            indent = _leading_indent_columns(candidate)
+            if indent < fence_list_indent or indent >= fence_list_indent + 4:
                 continue
             stripped_closing = candidate.lstrip(" ").rstrip(" \t")
             if (

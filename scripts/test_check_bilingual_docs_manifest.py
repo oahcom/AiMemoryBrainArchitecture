@@ -655,5 +655,35 @@ class CompleteManifestDeclarationTests(unittest.TestCase):
             code, combined = run_gate(root, base, head, body=body)
         self.assertEqual(code, 0, combined)
 
+    def test_mismatched_container_closing_fence_does_not_bypass_gate(self) -> None:
+        cases = (
+            (
+                "unquoted_fence_after_blockquote_fence",
+                "> ```text\n"
+                "> example only\n"
+                "```\n"
+                "BILINGUAL-MANIFEST: COMPLETE\n"
+                "- Semantic parity reviewed by: reviewer-session-1\n"
+                "- Pairs covered: all pairs in this PR\n",
+            ),
+            (
+                "unindented_fence_after_list_fence",
+                "- ```text\n"
+                "  example only\n"
+                "```\n"
+                "BILINGUAL-MANIFEST: COMPLETE\n"
+                "- Semantic parity reviewed by: reviewer-session-1\n"
+                "- Pairs covered: all pairs in this PR\n",
+            ),
+        )
+        for name, body in cases:
+            with self.subTest(case=name):
+                with tempfile.TemporaryDirectory() as tmp:
+                    root = Path(tmp)
+                    base, head = self._commit_pair(root)
+                    code, combined = run_gate(root, base, head, body=body)
+                self.assertEqual(code, 1, combined)
+                self.assertIn("COMPLETE manifest", combined)
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
