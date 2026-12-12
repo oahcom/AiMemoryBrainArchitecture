@@ -928,6 +928,26 @@ class RepairProjectionTests(unittest.TestCase):
                 self.assertEqual(rows[0], expected_row)
                 self.assertFalse(self.marker.exists())
 
+    def test_repair_projection_conflict_issue_mismatch_fails_closed_with_conflict(self):
+        """Mismatched --issue against A ownership fails closed with CONFLICT (exit 3)."""
+        self.setup_remote(ledger_rows=[], pr=42)
+        result = self.run_repair("--issue", "999")
+        self.assertEqual(result.returncode, 3, result.stdout + result.stderr)
+        self.assertIn("ERROR: B_PROJECTION_CONFLICT", result.stdout)
+        self.assertIn("OUTCOME: CONFLICT", result.stdout)
+        self.assertNotIn("B_PROJECTION_PENDING", result.stdout)
+        self.assertEqual(self.remote_ledger_rows(), [])
+
+    def test_repair_projection_missing_a_ref_emits_pending_outcome(self):
+        """Unverifiable/missing A claim emits explicit OUTCOME: PENDING with exit 2."""
+        self.setup_remote(ledger_rows=[], pr=42)
+        git(self.clone, "remote", "set-url", "origin", str(self.root / "missing.git"))
+        result = self.run_repair()
+        self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+        self.assertIn("CLAIM INCOMPLETE", result.stdout)
+        self.assertIn("OUTCOME: PENDING", result.stdout)
+        self.assertNotIn("OUTCOME: CONFLICT", result.stdout)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

@@ -99,6 +99,11 @@ def load_ledger(commit: str, registry: str) -> dict:
         raise Incomplete(f"{registry} on {commit} is not a supported ledger")
     if not isinstance(data.get("claims"), list):
         raise Incomplete(f"{registry} on {commit} has no claims list")
+    for entry in data["claims"]:
+        if not isinstance(entry, dict):
+            raise Incomplete(
+                f"{registry} on {commit} contains a non-mapping claim entry"
+            )
     data.setdefault("registry", {})
     data["registry"].setdefault("canonical_branch", "work-item-claims")
     data["registry"].setdefault("canonical_path", registry)
@@ -362,7 +367,7 @@ def load_existing_a_claim(args) -> dict:
 
     recorded_pr = claim.get("pull_request_number")
     if recorded_pr is not None and (
-        not isinstance(recorded_pr, int) or recorded_pr <= 0
+        isinstance(recorded_pr, bool) or not isinstance(recorded_pr, int) or recorded_pr <= 0
     ):
         raise Incomplete(
             f"A claim {claim_ref} has invalid pull_request_number "
@@ -374,6 +379,22 @@ def load_existing_a_claim(args) -> dict:
             f"A claim {claim_ref} belongs to pull request "
             f"{recorded_pr!r}, not requested pull request "
             f"{args.pull_request}"
+        )
+
+    recorded_issue = claim.get("issue_number")
+    if recorded_issue is not None and (
+        isinstance(recorded_issue, bool)
+        or not isinstance(recorded_issue, int)
+        or recorded_issue <= 0
+    ):
+        raise Incomplete(
+            f"A claim {claim_ref} has invalid issue_number {recorded_issue!r}"
+        )
+
+    if args.issue is not None and args.issue != recorded_issue:
+        raise Conflict(
+            f"A claim {claim_ref} belongs to issue "
+            f"{recorded_issue!r}, not requested issue {args.issue}"
         )
 
     # Preserve the original A ownership binding in the B projection.
@@ -441,6 +462,7 @@ def main(argv: list[str] | None = None) -> int:
             return 3
         except Incomplete as exc:
             print(f"CLAIM INCOMPLETE: existing A claim could not be verified: {exc}")
+            print("OUTCOME: PENDING")
             return 2
 
         try:
