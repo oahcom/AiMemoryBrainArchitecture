@@ -1,0 +1,12 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261212T125211Z-89874ece5fcf
+work_item_id: AID-2027-1021
+actor: oahcom
+created_at: '2026-12-12T12:52:34Z'
+reason: 'Re-bind AID-2027-1021 from closed unmerged PR #3953 to replacement PR #4053'
+related_pr: 4053
+claim_ref_sha: 232a15322c3431b9d9c134606af8541571bde4e1
+issue_number: null
+source_branch: docs/issue-3119-idempotency-ssot-closure
+repository: oahcom/AiMemoryBrainArchitecture
