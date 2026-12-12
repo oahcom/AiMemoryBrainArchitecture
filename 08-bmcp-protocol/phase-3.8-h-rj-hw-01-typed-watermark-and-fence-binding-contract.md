@@ -407,7 +407,7 @@ D control contract §3 defines:
 
 ```text
 ForgetFenceCursor =
-(forget_operation_id, fence_generation, target_set_digest)
+(fence_scope_key, forget_operation_id, fence_generation, target_set_digest)
 ```
 
 Therefore, FenceGeneration MUST be validated together with its ForgetOperation and target set.
@@ -1820,7 +1820,7 @@ D 控制契约 §3 已定义：
 
 ```text
 ForgetFenceCursor =
-(forget_operation_id, fence_generation, target_set_digest)
+(fence_scope_key, forget_operation_id, fence_generation, target_set_digest)
 ```
 
 因此，FenceGeneration MUST 与 ForgetOperation 和目标集合一起验证。
