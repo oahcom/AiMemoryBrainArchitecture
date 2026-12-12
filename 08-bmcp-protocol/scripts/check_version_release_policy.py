@@ -547,10 +547,25 @@ def audit_repository(root: Path) -> dict[str, Any]:
                     f"{code}: {filename} expected {expected_sha256} got {actual_sha256}"
                 )
 
+        def _strict_pairs(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+            obj: dict[str, Any] = {}
+            for k, v in pairs:
+                if k in obj:
+                    raise ValueError(f"duplicate JSON key: {k!r}")
+                obj[k] = v
+            return obj
+
+        def _reject_const(val: str) -> Any:
+            raise ValueError(f"non-JSON numeric constant: {val}")
+
         try:
-            schema = json.loads(raw_bytes.decode("utf-8"))
-        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
-            errors.append(f"schema artifact {filename} is not valid UTF-8 JSON: {exc}")
+            schema = json.loads(
+                raw_bytes.decode("utf-8"),
+                object_pairs_hook=_strict_pairs,
+                parse_constant=_reject_const,
+            )
+        except (UnicodeDecodeError, json.JSONDecodeError, ValueError) as exc:
+            errors.append(f"schema artifact {filename} is not valid strict UTF-8 JSON: {exc}")
             continue
         if not isinstance(schema, dict):
             errors.append(f"schema artifact {filename} must contain a JSON object")

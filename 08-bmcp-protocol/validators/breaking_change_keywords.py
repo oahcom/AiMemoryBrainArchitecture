@@ -6,8 +6,8 @@ while providing recursive / fail-closed breaking-change coverage for:
 - patternProperties
 - dependentSchemas
 - dependentRequired
-- prefixItems
-- contains (including minContains / maxContains tightening)
+- prefixItems (including contraction against restrictive `items`)
+- contains (including minContains / maxContains tightening when `contains` is active)
 - not
 - if / then / else
 - unevaluatedProperties
@@ -18,6 +18,7 @@ from __future__ import annotations
 from typing import Any, Callable
 
 BreakingChecker = Callable[..., list[str]]
+_ABSENT = object()
 
 
 def _check_subschema_pair(
@@ -29,23 +30,36 @@ def _check_subschema_pair(
     *,
     default_when_absent: Any = None,
 ) -> list[str]:
-    """Compare an optional subschema (dict or bool) fail-closed."""
+    """Compare an optional subschema (dict or bool) fail-closed.
+
+    Distinguishes keyword absence (`_ABSENT`) from explicit JSON `null` (`None`),
+    treating explicit `None` or any non-(dict|bool) value as malformed fail-closed.
+    """
     breaks: list[str] = []
-    if old_val is None and new_val is None:
+    old_absent = old_val is _ABSENT
+    new_absent = new_val is _ABSENT
+    if old_absent and new_absent:
         return breaks
-    eff_old = default_when_absent if old_val is None else old_val
-    eff_new = default_when_absent if new_val is None else new_val
+
+    if not new_absent and not isinstance(new_val, (dict, bool)):
+        breaks.append(f"{path}.{keyword}: malformed {keyword} schema {new_val!r} (fail-closed)")
+        return breaks
+    if not old_absent and not isinstance(old_val, (dict, bool)):
+        if new_val is not True:
+            breaks.append(f"{path}.{keyword}: old {keyword} schema malformed {old_val!r} (fail-closed)")
+        return breaks
+
+    eff_old = default_when_absent if old_absent else old_val
+    eff_new = default_when_absent if new_absent else new_val
     if eff_new is False and eff_old is not False:
         breaks.append(f"{path}.{keyword}: tightened to false")
-    elif old_val is None and isinstance(new_val, dict):
+    elif old_absent and isinstance(new_val, dict):
         breaks.append(f"{path}.{keyword}: added {keyword} schema constraint")
     elif isinstance(old_val, dict) and isinstance(new_val, dict):
         breaks.extend(check_fn(old_val, new_val, path=f"{path}.{keyword}"))
     elif old_val is True and isinstance(new_val, dict):
         breaks.append(f"{path}.{keyword}: narrowed from true to schema constraint")
-    elif new_val is not None and not isinstance(new_val, (dict, bool)):
-        breaks.append(f"{path}.{keyword}: malformed {keyword} schema {new_val!r} (fail-closed)")
-    elif old_val is not None and new_val is not None and type(old_val) is not type(new_val):
+    elif not old_absent and not new_absent and type(old_val) is not type(new_val):
         if not (old_val is False and new_val is True) and not (isinstance(old_val, dict) and new_val is True):
             breaks.append(f"{path}.{keyword}: schema form changed from {old_val!r} to {new_val!r}")
     return breaks
@@ -62,9 +76,9 @@ def _check_schema_map(
 ) -> list[str]:
     """Compare mapping-of-subschemas keywords (patternProperties, dependentSchemas)."""
     breaks: list[str] = []
-    if old_map is None and new_map is None:
+    if old_map is _ABSENT and new_map is _ABSENT:
         return breaks
-    if new_map is not None and not isinstance(new_map, dict):
+    if new_map is not _ABSENT and not isinstance(new_map, dict):
         breaks.append(f"{path}.{keyword}: malformed {keyword} mapping {new_map!r} (fail-closed)")
         return breaks
     old_dict = old_map if isinstance(old_map, dict) else {}
@@ -92,11 +106,11 @@ def _check_schema_map(
 
 def _check_dependent_required(old_schema: dict[str, Any], new_schema: dict[str, Any], path: str) -> list[str]:
     breaks: list[str] = []
-    old_dr = old_schema.get("dependentRequired")
-    new_dr = new_schema.get("dependentRequired")
-    if old_dr is None and new_dr is None:
+    old_dr = old_schema.get("dependentRequired", _ABSENT)
+    new_dr = new_schema.get("dependentRequired", _ABSENT)
+    if old_dr is _ABSENT and new_dr is _ABSENT:
         return breaks
-    if new_dr is not None and not isinstance(new_dr, dict):
+    if new_dr is not _ABSENT and not isinstance(new_dr, dict):
         breaks.append(f"{path}.dependentRequired: malformed mapping {new_dr!r} (fail-closed)")
         return breaks
     old_dict = old_dr if isinstance(old_dr, dict) else {}
@@ -124,21 +138,21 @@ def _check_prefix_items(
     old_schema: dict[str, Any], new_schema: dict[str, Any], path: str, check_fn: BreakingChecker
 ) -> list[str]:
     breaks: list[str] = []
-    old_pi = old_schema.get("prefixItems")
-    new_pi = new_schema.get("prefixItems")
-    if old_pi is None and new_pi is None:
+    old_pi = old_schema.get("prefixItems", _ABSENT)
+    new_pi = new_schema.get("prefixItems", _ABSENT)
+    if old_pi is _ABSENT and new_pi is _ABSENT:
         return breaks
-    if new_pi is not None and not isinstance(new_pi, list):
+    if new_pi is not _ABSENT and not isinstance(new_pi, list):
         breaks.append(f"{path}.prefixItems: malformed list {new_pi!r} (fail-closed)")
         return breaks
-    if old_pi is None:
+    if old_pi is _ABSENT:
         if new_pi:
             breaks.append(f"{path}.prefixItems: added positional tuple constraints ({len(new_pi)} item(s))")
         return breaks
     if not isinstance(old_pi, list):
         breaks.append(f"{path}.prefixItems: old prefixItems malformed {old_pi!r} (fail-closed)")
         return breaks
-    if new_pi is None:
+    if new_pi is _ABSENT:
         if old_pi:
             breaks.append(f"{path}.prefixItems: prefixItems removed")
         return breaks
@@ -148,6 +162,23 @@ def _check_prefix_items(
         breaks.extend(
             _check_subschema_pair(old_pi[idx], new_pi[idx], path, f"prefixItems[{idx}]", check_fn)
         )
+    if len(new_pi) < len(old_pi) and "items" in new_schema:
+        # In Draft 2020-12, removed prefixItems slots fall under `items` (default True when absent).
+        # If `items` is restrictive (False, a schema dict, or malformed), contraction can reject
+        # previously valid instances.
+        new_items = new_schema["items"]
+        if new_items is not True:
+            for idx in range(len(new_pi), len(old_pi)):
+                breaks.extend(
+                    _check_subschema_pair(
+                        old_pi[idx],
+                        new_items,
+                        path,
+                        f"prefixItems[{idx}]->items",
+                        check_fn,
+                        default_when_absent=True,
+                    )
+                )
     return breaks
 
 
@@ -155,30 +186,35 @@ def _check_contains(
     old_schema: dict[str, Any], new_schema: dict[str, Any], path: str, check_fn: BreakingChecker
 ) -> list[str]:
     breaks: list[str] = []
-    old_c = old_schema.get("contains")
-    new_c = new_schema.get("contains")
+    old_c = old_schema.get("contains", _ABSENT)
+    new_c = new_schema.get("contains", _ABSENT)
     breaks.extend(_check_subschema_pair(old_c, new_c, path, "contains", check_fn))
 
-    # Check minContains / maxContains tightening when contains is active
-    old_min = old_schema.get("minContains")
-    new_min = new_schema.get("minContains")
-    if new_min is not None:
+    # Draft 2020-12: minContains / maxContains only apply when `contains` is present.
+    # Still fail-closed on malformed minContains / maxContains values regardless.
+    old_has_contains = old_c is not _ABSENT
+    new_has_contains = new_c is not _ABSENT
+
+    old_min = old_schema.get("minContains", _ABSENT)
+    new_min = new_schema.get("minContains", _ABSENT)
+    if new_min is not _ABSENT:
         if isinstance(new_min, bool) or not isinstance(new_min, int) or new_min < 0:
             breaks.append(f"{path}: malformed minContains {new_min!r} (fail-closed)")
-        elif old_min is None and new_min > 1:
-            breaks.append(f"{path}: minContains tightened from default 1 to {new_min}")
-        elif isinstance(old_min, int) and not isinstance(old_min, bool) and new_min > old_min:
-            breaks.append(f"{path}: minContains tightened from {old_min} to {new_min}")
+        elif new_has_contains:
+            eff_old_min = old_min if (old_has_contains and isinstance(old_min, int) and not isinstance(old_min, bool)) else 1
+            if new_min > eff_old_min:
+                breaks.append(f"{path}: minContains tightened from {eff_old_min} to {new_min}")
 
-    old_max = old_schema.get("maxContains")
-    new_max = new_schema.get("maxContains")
-    if new_max is not None:
+    old_max = old_schema.get("maxContains", _ABSENT)
+    new_max = new_schema.get("maxContains", _ABSENT)
+    if new_max is not _ABSENT:
         if isinstance(new_max, bool) or not isinstance(new_max, int) or new_max < 0:
             breaks.append(f"{path}: malformed maxContains {new_max!r} (fail-closed)")
-        elif old_max is None:
-            breaks.append(f"{path}: added maxContains constraint {new_max}")
-        elif isinstance(old_max, int) and not isinstance(old_max, bool) and new_max < old_max:
-            breaks.append(f"{path}: maxContains tightened from {old_max} to {new_max}")
+        elif new_has_contains:
+            if not old_has_contains or old_max is _ABSENT:
+                breaks.append(f"{path}: added maxContains constraint {new_max}")
+            elif isinstance(old_max, int) and not isinstance(old_max, bool) and new_max < old_max:
+                breaks.append(f"{path}: maxContains tightened from {old_max} to {new_max}")
     return breaks
 
 
@@ -205,8 +241,8 @@ def _check_not_and_conditionals(
         if branch_kw in old_schema or branch_kw in new_schema:
             breaks.extend(
                 _check_subschema_pair(
-                    old_schema.get(branch_kw),
-                    new_schema.get(branch_kw),
+                    old_schema.get(branch_kw, _ABSENT),
+                    new_schema.get(branch_kw, _ABSENT),
                     path,
                     branch_kw,
                     check_fn,
@@ -225,8 +261,8 @@ def check_draft2020_12_breaking_keywords(
     breaks: list[str] = []
     breaks.extend(
         _check_subschema_pair(
-            old_schema.get("propertyNames"),
-            new_schema.get("propertyNames"),
+            old_schema.get("propertyNames", _ABSENT),
+            new_schema.get("propertyNames", _ABSENT),
             path,
             "propertyNames",
             check_fn,
@@ -235,8 +271,8 @@ def check_draft2020_12_breaking_keywords(
     )
     breaks.extend(
         _check_schema_map(
-            old_schema.get("patternProperties"),
-            new_schema.get("patternProperties"),
+            old_schema.get("patternProperties", _ABSENT),
+            new_schema.get("patternProperties", _ABSENT),
             path,
             "patternProperties",
             check_fn,
@@ -245,8 +281,8 @@ def check_draft2020_12_breaking_keywords(
     )
     breaks.extend(
         _check_schema_map(
-            old_schema.get("dependentSchemas"),
-            new_schema.get("dependentSchemas"),
+            old_schema.get("dependentSchemas", _ABSENT),
+            new_schema.get("dependentSchemas", _ABSENT),
             path,
             "dependentSchemas",
             check_fn,
@@ -259,8 +295,8 @@ def check_draft2020_12_breaking_keywords(
     breaks.extend(_check_not_and_conditionals(old_schema, new_schema, path, check_fn))
     breaks.extend(
         _check_subschema_pair(
-            old_schema.get("unevaluatedProperties"),
-            new_schema.get("unevaluatedProperties"),
+            old_schema.get("unevaluatedProperties", _ABSENT),
+            new_schema.get("unevaluatedProperties", _ABSENT),
             path,
             "unevaluatedProperties",
             check_fn,

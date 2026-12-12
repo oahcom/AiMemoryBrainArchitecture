@@ -548,5 +548,64 @@ class CanonicalValidatorCoverageTests(unittest.TestCase):
             [],
         )
 
+
+    def test_17_prefix_items_contraction_explicit_null_contains_and_strict_schema_json(self) -> None:
+        """Regression tests for R1 findings: prefixItems contraction, explicit null, maxContains w/o contains, duplicate keys."""
+        # P1-01: prefixItems contraction with restrictive items: false MUST be breaking
+        old_tuple = {"type": "array", "prefixItems": [{"type": "string"}], "items": False}
+        new_tuple = {"type": "array", "prefixItems": [], "items": False}
+        breaks_pi_false = check_breaking_changes(old_tuple, new_tuple)
+        self.assertTrue(breaks_pi_false, "prefixItems contraction with items:false must be breaking")
+
+        # prefixItems contraction with restrictive items schema (incompatible type) MUST be breaking
+        old_tuple_s = {"type": "array", "prefixItems": [{"type": "string"}], "items": {"type": "integer"}}
+        new_tuple_s = {"type": "array", "prefixItems": [], "items": {"type": "integer"}}
+        breaks_pi_schema = check_breaking_changes(old_tuple_s, new_tuple_s)
+        self.assertTrue(breaks_pi_schema, "prefixItems contraction falling under incompatible items schema must be breaking")
+
+        # prefixItems contraction with open items (absent or True) is widening -> non-breaking
+        old_open_tuple = {"type": "array", "prefixItems": [{"type": "string"}]}
+        new_open_tuple = {"type": "array", "prefixItems": []}
+        self.assertEqual(check_breaking_changes(old_open_tuple, new_open_tuple), [])
+
+        # P2-01: Explicit JSON null subschemas MUST fail-closed as malformed
+        breaks_null_pn = check_breaking_changes(
+            {"type": "object"},
+            {"type": "object", "propertyNames": None},
+        )
+        self.assertTrue(breaks_null_pn, "explicit null propertyNames must fail-closed")
+
+        breaks_null_c = check_breaking_changes(
+            {"type": "array"},
+            {"type": "array", "contains": None},
+        )
+        self.assertTrue(breaks_null_c, "explicit null contains must fail-closed")
+
+        # P2-02: maxContains without `contains` is a Draft 2020-12 no-op -> non-breaking
+        self.assertEqual(
+            check_breaking_changes({"type": "array"}, {"type": "array", "maxContains": 0}),
+            [],
+        )
+        # But maxContains WITH `contains` IS breaking
+        self.assertTrue(
+            check_breaking_changes(
+                {"type": "array", "contains": {"type": "string"}},
+                {"type": "array", "contains": {"type": "string"}, "maxContains": 1},
+            )
+        )
+
+        # P2-03: load_all_schemas MUST reject duplicate JSON keys
+        import tempfile
+        with tempfile.TemporaryDirectory() as td:
+            bad_schema = Path(td) / "dup.schema.json"
+            bad_schema.write_text(
+                '{"type": "object", "additionalProperties": false, "additionalProperties": true}',
+                encoding="utf-8",
+            )
+            import canonical_validator as _cv
+            with self.assertRaises(_cv.DuplicateJSONKey):
+                _cv.load_all_schemas(Path(td))
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

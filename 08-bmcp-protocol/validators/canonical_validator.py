@@ -110,7 +110,7 @@ def load_policy(policy_path: Path = POLICY_PATH) -> dict[str, Any]:
 def load_all_schemas(schemas_dir: Path = SCHEMAS_DIR) -> dict[str, dict[str, Any]]:
     schemas: dict[str, dict[str, Any]] = {}
     for path in sorted(schemas_dir.glob("*.schema.json")):
-        schemas[path.name] = json.loads(path.read_text(encoding="utf-8"))
+        schemas[path.name] = parse_strict_json(path.read_bytes())
     return schemas
 
 
