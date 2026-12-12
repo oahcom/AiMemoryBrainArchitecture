@@ -45,16 +45,16 @@ evidence:
 documentation:
   - path: "01-system-architecture/ATTENTION-COST-001.en.md"
     relationship: normative
-    blob_sha: "a6444d48ad35673b1205bfc640570ed8ca40d48a"
+    blob_sha: "a65bfd48d6c9fdcaa50795c118ede9c37a052837"
   - path: "01-system-architecture/ATTENTION-COST-001.zh-CN.md"
     relationship: normative
-    blob_sha: "89437e166f03bc135e1a720ebfea38513e5ba597"
+    blob_sha: "96d1eb947566f6ce37dd5517c8a3256c90727139"
   - path: "05-memory-runtime/activation-policy-engine.md"
     relationship: normative
     blob_sha: "0432cec36f9acf87eee87075b3a0d6cbbe77f740"
   - path: "05-memory-runtime/attention-cost-ledger-and-sufficiency-v2-contract.md"
     relationship: normative
-    blob_sha: "ca9e36aaab7af01b75df243864588ded69350166"
+    blob_sha: "ff8ea6f29c1864efbd53a9c7ed2b06540c92df4c"
   - path: "06-memory-context/context-budget-and-sufficiency.md"
     relationship: normative
     blob_sha: "97c0f3217b8d6db6242a32030e5f9db0f4d86a5e"
@@ -69,19 +69,19 @@ documentation:
     blob_sha: "684634395f66222ac5c12fed7fa90c917bdcfdbe"
   - path: "docs/en/05-memory-runtime/attention-cost-ledger-and-sufficiency-v2-contract.md"
     relationship: normative
-    blob_sha: "7abf1798cb072c4b2f6a34cadddd9d09c8f55975"
+    blob_sha: "e30feca857b0e356ef676f3b1c34a7cddaf0e9ed"
   - path: "docs/en/06-memory-context/context-budget-and-sufficiency.md"
     relationship: normative
-    blob_sha: "31c16faf023cf3ae20e777a0cc915ea4453249a0"
+    blob_sha: "4749d6b92c3d9803db3bbe13b68b538f8d09f528"
   - path: "docs/zh-CN/05-memory-runtime/activation-policy-engine.md"
     relationship: normative
     blob_sha: "0c4528c5a089849a88c275dcd11cd5298dc475cb"
   - path: "docs/zh-CN/05-memory-runtime/attention-cost-ledger-and-sufficiency-v2-contract.md"
     relationship: normative
-    blob_sha: "2efd102dcb98ba6776fb90ba44b09f74d32575b9"
+    blob_sha: "0eed1316383de1b84a77ace9e83faa327e57716a"
   - path: "docs/zh-CN/06-memory-context/context-budget-and-sufficiency.md"
     relationship: normative
-    blob_sha: "651c608ad3d6d3cb90a014f6e4d5ee30cc5ce0d3"
+    blob_sha: "8b1657d7917d9b8cc28b668676ea797c27f0394a"
   - path: "14-ai-development/work-items/AID-2027-1152/manifest.yaml"
     relationship: evidence
   - path: "14-ai-development/work-items/AID-2027-1152/prompt-v1.md"
