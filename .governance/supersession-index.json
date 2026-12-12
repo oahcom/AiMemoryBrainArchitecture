@@ -5,6 +5,9 @@
     "02-domain-model/phase-2-domain-extension.md": [
       "02-domain-model/domain-extension-boundary.md"
     ],
+    "02-domain-model/phase-2-domain-extension.zh-CN.md": [
+      "02-domain-model/domain-extension-boundary.md"
+    ],
     "04-memory-compiler/compiler-deduplication-ssot-and-partition-isolation-contract.md": [
       "04-memory-compiler/compilation-deduplication-and-required-preservation-contract.md"
     ],
