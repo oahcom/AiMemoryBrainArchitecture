@@ -1,4 +1,4 @@
-# Session Evidence — AID-2027-1145 (#1737)
+# Session Evidence — AID-2027-1202 (#1737)
 
 ## Session role / use case
 
@@ -8,7 +8,7 @@
 
 ## Actual AI input
 
-- Reconstructed prompt snapshot archived verbatim at `14-ai-development/work-items/AID-2027-1145/prompt-v1.md` (SHA-256 `0202520b52e5ea3b2f1ba4b7da622d7146ac664a1810d7fcb41b94bdec6931c5`, 892 bytes).
+- Reconstructed prompt snapshot archived verbatim at `14-ai-development/work-items/AID-2027-1202/prompt-v1.md` (SHA-256 `0202520b52e5ea3b2f1ba4b7da622d7146ac664a1810d7fcb41b94bdec6931c5`, 892 bytes).
 - Scope constraints: evidence-only documentation remediation for Issue `#1737`; zero edits to `crates/**`, workflow YAML triggers, or runtime scripts.
 
 ## AI-visible output
@@ -18,3 +18,7 @@
   - Observed executions (`2026-12-12T00:18:23Z`): `gh api "repos/oahcom/AiMemoryBrainArchitecture/actions/runs?event=merge_group&per_page=1" --jq '{total_count: .total_count}'` -> `{"total_count": 0}`.
   - `NOT_APPLICABLE_ENVIRONMENT` explicitly scoped as an execution/environment limitation (GitHub merge queue not enabled; no real `merge_group` candidate available), not proof that `merge_group` workflow wiring is absent.
 - Targeted local verification passed: `scripts/ci/check_manifest_parse.py`, `scripts/ci/check_repository_hygiene.py`, `scripts/ci/check_work_item_manifest_schema.py`, `scripts/ci/check_work_item_documentation_links.py`, and `scripts/governance/session_evidence/validate.py` evidence document validation.
+
+## Post-Merge Immutability Note (`WORK_ITEM_MANIFEST_NOT_OWNED`)
+- Historical `14-ai-development/work-items/AID-2026-426/manifest.yaml` is immutable to non-Owner PRs under `scripts/ci/check_work_item_uniqueness.py` (`WORK_ITEM_MANIFEST_NOT_OWNED`).
+- Therefore, PR #4035 preserves `AID-2026-426/manifest.yaml` unchanged and carries the authoritative Issue `#1737` factual addendum in `AID-2027-1202/manifest.yaml`, `AID-2027-1202/session-evidence.md`, and `AID-2026-426/session-evidence.md`.
