@@ -52,7 +52,7 @@ document_metadata:
 # Memory Retrieval Engine
 
 > - Source document: `05-memory-runtime/retrieval-engine.md`
-> - Source revision: 2c87f4199381e23643a478454e3408050063defa
+> - Source revision: 1c4518f210b81087da03c3191bb446bb2335d1aa
 
 **Owner:** Session F — MR-01  
 **Status:** DECIDED safety semantics; CANDIDATE routing/fusion; TO_VALIDATE scoring and latency.  
