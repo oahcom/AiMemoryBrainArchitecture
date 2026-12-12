@@ -14,7 +14,7 @@ Ratchet / grandfathering policy:
     not break before Owner-executed OIDC signing, while any new record
     (`>= APR-2026-0048`), any `schema_version: 2` record, any orphan sidecar, or
     any in-place historical mutation (with `--base-ref`) fails closed (exit 1).
-  * `--strict` (or `--mode strict`) disables grandfathering and fails closed on
+  * `--strict` / `--mode strict` (alias `--strict-v2`) disables grandfathering and fails closed on
     every unsigned v1 record.
 """
 
@@ -140,6 +140,37 @@ except ImportError:
     )
 
 
+def _extract_doc_decision_status(doc_text: str) -> str | None:
+    """Extract decision_status from Markdown YAML frontmatter if present."""
+    normalized = doc_text.replace("\r\n", "\n").replace("\r", "\n")
+    if not normalized.startswith("---\n"):
+        return None
+    end_idx = normalized.find("\n---", 4)
+    if end_idx == -1:
+        return None
+    fm_text = normalized[4:end_idx]
+    parsed: Any = None
+    if yaml is not None:
+        try:
+            parsed = yaml.safe_load(fm_text)
+        except Exception:
+            parsed = None
+    if isinstance(parsed, dict):
+        meta = parsed.get("document_metadata")
+        if isinstance(meta, dict):
+            lifecycle = meta.get("lifecycle")
+            if isinstance(lifecycle, dict):
+                approval = lifecycle.get("approval")
+                if isinstance(approval, dict) and isinstance(approval.get("decision_status"), str):
+                    return approval["decision_status"].strip()
+            if isinstance(meta.get("decision_status"), str):
+                return meta["decision_status"].strip()
+        if isinstance(parsed.get("decision_status"), str):
+            return parsed["decision_status"].strip()
+    m = re.search(r"^\s*decision_status\s*:\s*[\"']?([A-Za-z-]+)[\"']?\s*(?:#.*)?$", fm_text, re.MULTILINE)
+    return m.group(1).strip() if m else None
+
+
 def _validate_v2_record(
     root: Path,
     yaml_path: Path,
@@ -158,6 +189,17 @@ def _validate_v2_record(
     if not isinstance(doc_path_str, str) or not doc_path_str.strip():
         return [f"{rel_yaml}: missing document_path"], None
     doc_rel = doc_path_str.strip().replace("\\", "/")
+    doc_rel_path = Path(doc_rel)
+    if doc_rel_path.is_absolute() or doc_rel.startswith("/") or ".." in doc_rel_path.parts:
+        return [f"{rel_yaml}: invalid document_path (must be repo-relative without traversal): {doc_rel!r}"], None
+    root_resolved = root.resolve()
+    target_doc = root_resolved / doc_rel_path
+    try:
+        target_resolved = target_doc.resolve()
+    except OSError as exc:
+        return [f"{rel_yaml}: invalid document_path {doc_rel!r}: {exc}"], None
+    if not target_resolved.is_relative_to(root_resolved):
+        return [f"{rel_yaml}: document_path escapes repository root: {doc_rel!r}"], None
 
     # Validate sidecar exists.
     sidecar_path = yaml_path.with_suffix(".sigstore.json")
@@ -249,17 +291,22 @@ def _validate_v2_record(
         errors.append(f"{rel_yaml}: YAML approver {yaml_approver!r} is forbidden")
 
     # Verify target document exists and matches full-file sha256 + canonical body sha256 + gitBlob.
-    # Note: NEVER skip Draft or Under-Review documents!
-    target_doc = root / doc_rel
-    if not target_doc.is_file():
+    # Note: NEVER skip Draft or Under-Review documents; Draft targets MUST fail closed per policy §4.1.1.
+    if not target_resolved.is_file():
         errors.append(f"{rel_yaml}: target document does not exist: {doc_rel}")
     else:
-        doc_raw = target_doc.read_bytes()
+        doc_raw = target_resolved.read_bytes()
         try:
             doc_text = doc_raw.decode("utf-8")
         except UnicodeDecodeError as exc:
             errors.append(f"{rel_yaml}: target document {doc_rel} is not valid UTF-8: {exc}")
             doc_text = ""
+        if doc_text:
+            doc_decision_status = _extract_doc_decision_status(doc_text)
+            if doc_decision_status is not None and doc_decision_status.lower() == "draft":
+                errors.append(
+                    f"{rel_yaml}: target document {doc_rel} has decision_status 'Draft' (fail-closed)"
+                )
         expected_raw_sha = raw_sha256(doc_raw)
         expected_body_sha = canonical_body_sha256(doc_text) if doc_text else ""
         expected_git_blob = git_blob_sha1(doc_raw)
@@ -484,7 +531,13 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="APR-2026 v2 DSSE / Sigstore anti-tamper gate (SEC12-06)")
     parser.add_argument("--root", type=Path, default=Path("."))
     parser.add_argument("--mode", choices=("ratchet", "strict"), default="ratchet")
-    parser.add_argument("--strict", action="store_true", help="Alias for --mode strict")
+    parser.add_argument(
+        "--strict",
+        "--strict-v2",
+        dest="strict",
+        action="store_true",
+        help="Alias for --mode strict",
+    )
     parser.add_argument("--trusted-roots", type=Path, default=None)
     parser.add_argument("--base-ref", type=str, default=None, help="Git ref to enforce zero in-place APR mutation")
     parser.add_argument("--json", action="store_true")

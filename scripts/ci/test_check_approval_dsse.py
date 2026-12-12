@@ -857,6 +857,80 @@ class TestCheckApprovalDSSE(unittest.TestCase):
     def test_cli_self_test_exits_zero(self) -> None:
         self.assertEqual(dsse.main(["--self-test"]), 0)
 
+    def test_document_path_traversal_and_absolute_paths_rejected(self) -> None:
+        for bad_path in ("../etc/passwd", "09-security-governance/../../etc/passwd", "/etc/passwd"):
+            with tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                roots = self._write_trusted_roots(root)
+                rec_dir = root / dsse.RECORDS_DIR
+                rec_dir.mkdir(parents=True, exist_ok=True)
+                (rec_dir / "APR-2026-0048.yaml").write_text(
+                    f'schema_version: 2\nrecord_id: "APR-2026-0048"\ndocument_path: "{bad_path}"\n',
+                    encoding="utf-8",
+                )
+                report = dsse.validate_repository(root, mode="ratchet", trusted_roots_path=roots)
+                self.assertFalse(report.ok, bad_path)
+                self.assertTrue(
+                    any("invalid document_path" in e for e in report.errors),
+                    (bad_path, report.errors),
+                )
+        with tempfile.TemporaryDirectory() as tmp_outer, tempfile.TemporaryDirectory() as tmp_repo:
+            root = Path(tmp_repo)
+            roots = self._write_trusted_roots(root)
+            outside_file = Path(tmp_outer) / "secret.md"
+            outside_file.write_text(self.sample_doc, encoding="utf-8")
+            link_path = root / "09-security-governance" / "escape.md"
+            link_path.parent.mkdir(parents=True, exist_ok=True)
+            link_path.symlink_to(outside_file)
+            rec_dir = root / dsse.RECORDS_DIR
+            rec_dir.mkdir(parents=True, exist_ok=True)
+            (rec_dir / "APR-2026-0048.yaml").write_text(
+                'schema_version: 2\nrecord_id: "APR-2026-0048"\ndocument_path: "09-security-governance/escape.md"\n',
+                encoding="utf-8",
+            )
+            report = dsse.validate_repository(root, mode="ratchet", trusted_roots_path=roots)
+            self.assertFalse(report.ok)
+            self.assertTrue(
+                any("escapes repository root" in e for e in report.errors),
+                report.errors,
+            )
+
+    def test_draft_target_document_rejected_fail_closed(self) -> None:
+        draft_doc = self.sample_doc.replace("decision_status: Approved", "decision_status: Draft")
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            roots = self._write_trusted_roots(root)
+            dsse._build_signed_v2_fixture(
+                root,
+                self.ed_priv,
+                "kms-ed-1",
+                "APR-2026-0048",
+                "09-security-governance/draft-demo.md",
+                draft_doc,
+                extra_signers=[(self.ec_priv, "kms-ec-1")],
+            )
+            report = dsse.validate_repository(root, mode="ratchet", trusted_roots_path=roots)
+            self.assertFalse(report.ok)
+            self.assertTrue(
+                any("decision_status 'Draft'" in e for e in report.errors),
+                report.errors,
+            )
+
+    def test_cli_strict_and_strict_v2_aliases_fail_closed_on_v1(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            roots = self._write_trusted_roots(root)
+            rec_dir = root / dsse.RECORDS_DIR
+            rec_dir.mkdir(parents=True, exist_ok=True)
+            (rec_dir / "APR-2026-0001.yaml").write_text(
+                'schema_version: 1\nrecord_id: "APR-2026-0001"\ndocument_path: "a.md"\n',
+                encoding="utf-8",
+            )
+            self.assertEqual(dsse.main(["--root", str(root), "--trusted-roots", str(roots), "--mode", "ratchet"]), 0)
+            self.assertEqual(dsse.main(["--root", str(root), "--trusted-roots", str(roots), "--mode", "strict"]), 1)
+            self.assertEqual(dsse.main(["--root", str(root), "--trusted-roots", str(roots), "--strict"]), 1)
+            self.assertEqual(dsse.main(["--root", str(root), "--trusted-roots", str(roots), "--strict-v2"]), 1)
+
 
 class TrustedRootsAndMerkleTests(unittest.TestCase):
     def test_repo_trusted_roots_registry_loads_without_placeholder_active_keys(self) -> None:
