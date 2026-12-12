@@ -73,7 +73,7 @@ Source read: `session-d-memory-brain-2026-11-16@30dbffdc7d47af0888ecf7b42cfa686d
 | Post-fence admission | New work referencing fenced target/lineage is rejected, quarantined or admitted only as suppression/cleanup work | Requeue/recompile cannot gain legitimacy from a new attempt or current generation; D re-evaluates source ancestry |
 | Register-before-visible | Derivative record + dependency edge committed atomically or equivalent durable prepare/commit; final gate rechecks latest fence immediately before visibility | E persists private staged output, registers all dependencies, then requests final gate; no local check-then-publish |
 | Target acknowledgements | Target-specific suppression/cleanup/unknown/exception evidence; unknown is not success | E reports only E producer/job/derivative scope; D/I own roll-up and global completion |
-| Canonical commit cursor | One global sequence per Canonical Memory authority; independent AggregateRevision and per-Memory LifecycleEventCursor | E stores returned CanonicalCommitCursor unchanged and separately stores aggregate and lifecycle references |
+| Canonical commit cursor | Partition-scoped monotonic sequence `(authority_identity, epoch_or_incarnation, tenant_id, shard_id, sequence)` per tenant/shard partition (incomparable across partitions, authorities, or epochs); independent AggregateRevision and per-Memory LifecycleEventCursor | E stores returned CanonicalCommitCursor unchanged and separately stores aggregate and lifecycle references |
 | Transaction visibility | Canonical writes, aggregate head CAS, LifecycleEvent append, CanonicalCommit record and outbox intent share one atomic/recoverable D transaction; cursor visible only after durable commit | E never fabricates commit evidence or cursor; unknown outcome is queried by stable operation key |
 
 **Important precision:** D defines these semantic obligations, not callable API names, request/response schemas or a proven Storage implementation. The E-side labels below describe required operation semantics only; they do not assert that a D API already exists.
@@ -172,7 +172,7 @@ Every retry, replay, DLQ requeue and recompile reuses or links to the original s
 | Type | Owner / namespace | E use | Never substitute for |
 |---|---|---|---|
 | SourceEventCursor | E; one declared ingress partition | Durable source acceptance position; replay/resume | CanonicalCommitCursor, AggregateRevision, IndexWatermark |
-| CanonicalCommitCursor | D; one globally ordered sequence per Brain authority | Store exact D-returned cursor for canonical commit and as-of reference | Source offset, AggregateRevision, LifecycleEventCursor, IndexWatermark |
+| CanonicalCommitCursor | D; partition-scoped sequence per tenant/shard partition (incomparable across partitions, authorities, or epochs) | Store exact D-returned cursor for canonical commit and as-of reference | Source offset, AggregateRevision, LifecycleEventCursor, IndexWatermark, cross-partition cursor |
 | AggregateRevision | D; one aggregate | Store exact immutable Memory/Entity/Relation revision identity/sequence | Global canonical cursor |
 | LifecycleEventCursor | D; one Memory lifecycle stream | Store exact lifecycle event position, including enclosing canonical cursor separately | CanonicalCommitCursor or AggregateRevision |
 | IndexWatermark | F; index/channel/partition, applied-through CanonicalCommitCursor | Consume only as F's typed acknowledgement | D cursor itself or Forget proof |
@@ -251,7 +251,7 @@ H's message-envelope document and I's Principal/ActorRef contract are CANDIDATE 
 12. Transitive ancestor Forget suppresses derivative-of-derivative.
 13. Cross-scope lineage cannot broaden authorization.
 14. Restore/replay reapplies current fence before queryability.
-15. Canonical cursor is globally ordered per Brain authority; aggregate revision/lifecycle cursor remain independent; F IndexWatermark is never rewritten by E.
+15. CanonicalCommitCursor is partition-scoped per tenant/shard partition (incomparable across partitions, authorities, or epochs); aggregate revision/lifecycle cursor remain independent; F IndexWatermark is never rewritten by E.
 
 **Acceptance:** design requirements documented only. No runtime implementation, Storage atomicity, conformance test or production safety claim is made.
 

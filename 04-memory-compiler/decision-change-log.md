@@ -219,7 +219,7 @@ The requested `reviews/integration/phase-3-defghi-cross-module-contract-review.m
 
 ### 9.2 D decisions now consumed — supersede older entries in §§1, 2, 7 and 8
 
-- **DECIDED — CanonicalCommitCursor:** one globally ordered sequence per Canonical Memory authority, allocated only at successful durable canonical transaction commit.
+- **DECIDED — CanonicalCommitCursor:** partition-scoped monotonic sequence `(authority_identity, epoch_or_incarnation, tenant_id, shard_id, sequence)` per tenant/shard partition (incomparable across partitions, authorities, or epochs), allocated only at successful durable canonical transaction commit.
 - **DECIDED — AggregateRevision:** independent per-aggregate revision sequence; every committed revision carries its CanonicalCommitCursor.
 - **DECIDED — LifecycleEventCursor:** independent contiguous per-Memory lifecycle stream; each event also records its enclosing CanonicalCommitCursor.
 - **DECIDED — ForgetFenceCursor:** D-owned tuple `(fence_scope_key, forget_operation_id, fence_generation, target_set_digest)`; independent of canonical commit, lifecycle, permission and index positions.
@@ -242,7 +242,7 @@ The requested `reviews/integration/phase-3-defghi-cross-module-contract-review.m
 | E-DEC-002 Idempotency namespace | CANDIDATE | **CANDIDATE, sharpened**: bind authenticated Principal + ProducerIdentity + validated Scope binding + security domain + operation family + caller key; exact normalization awaits H/I/B |
 | E-DEC-003 same-key digest behavior | CANDIDATE | **CANDIDATE**: same key/same digest returns original; different digest conflicts |
 | E-DEC-004 acceptance linearization | CANDIDATE | **CANDIDATE**: durable Event + payload ref/digest + idempotency + receipt + compile intent in one transaction or proven WAL |
-| E-DEC-005 cursor separation | CANDIDATE | **D semantic decision consumed**: CanonicalCommitCursor global per Brain authority; AggregateRevision and LifecycleEventCursor independent; IndexWatermark F-owned; ForgetFenceCursor D-owned; PermissionEpoch I-owned; ContextVersion G-owned |
+| E-DEC-005 cursor separation | CANDIDATE | **D semantic decision consumed**: CanonicalCommitCursor partition-scoped per tenant/shard partition (incomparable across partitions/authorities/epochs); AggregateRevision and LifecycleEventCursor independent; IndexWatermark F-owned; ForgetFenceCursor D-owned; PermissionEpoch I-owned; ContextVersion G-owned |
 | E-DEC-006 fence checks on async work | CANDIDATE | **CANDIDATE E enforcement**; final gate remains OPEN/BLOCKING |
 | E-DEC-007 dependency registration before visibility | CANDIDATE / blocking | **D semantic rule DECIDED; D/E/Storage atomic operation OPEN/BLOCKING** |
 | E-DEC-008 non-reconstructive tombstone | CANDIDATE | **CANDIDATE** subject to I's retention/audit approval |
@@ -285,7 +285,7 @@ This section is the current E-side source alignment. Earlier statements remain a
 
 | Historical statement / section | Status | Superseded by |
 |---|---|---|
-| §1 says D Forget fence/canonical cursor candidate was not verified and D sequence scope remained OPEN | **SUPERSEDED** | Phase 3 cross-module review plus D current Forget Fence and commit-cursor semantics; D CanonicalCommitCursor is per-authority global |
+| §1 says D Forget fence/canonical cursor candidate was not verified and D sequence scope remained OPEN | **SUPERSEDED** | Phase 3 cross-module review plus D current Forget Fence and commit-cursor semantics; D CanonicalCommitCursor is partition-scoped per tenant/shard partition (incomparable across partitions/authorities/epochs) |
 | §7 says D barrier/atomic pre-publication gate was not closed and D-REV-P1-003 remains broadly undefined | **PARTIALLY SUPERSEDED** | D now specifies Producer Registration Barrier, register-before-visible and latest-fence publish-gate semantics; narrower D/E/Storage atomic operation/linearization remains OPEN |
 | §7 says H and I branches were absent | **SUPERSEDED** | H and I candidate packages exist at branch heads recorded in Phase 3 cross-module review; their contracts are not frozen/approved |
 | §1/§7 says I identity/retention and H wire/Adapter contracts unavailable | **SUPERSEDED AS PRESENCE CLAIM ONLY** | I/H candidate contracts have been read; identity, retention, ACK mapping and wire schemas remain candidate/open dependencies |
@@ -314,7 +314,7 @@ F and G are not part of the Phase 3 D/E/H/I review's recorded branch-head set. N
 - **D/E/Storage operation contract — OPEN / BLOCKING:** exact inputs/outputs/errors and linearization for RegisterProducerWork, InstallForgetFence, RegisterDerivedDependency, PublishDerivedIfFenceCurrent and CompleteProducerWork must be jointly implementable and tested. D's semantic requirements are not proof of a callable API or transaction implementation.
 - **H/I — CANDIDATE PRESENT:** H has Adapter-local ACK and reconnect candidate contracts; I has global Forget inventory/completion, identity/authorization and retention/backup candidate contracts. H ACK is local evidence only; I alone owns global completion policy.
 - **B Fact/Claim — ADR-BLOCKED:** E continues to treat CandidateProposition/ExtractionIR as pre-canonical compiler artifacts. No canonical Fact/Claim mapping, schema freeze or wire field is approved by this update.
-- **CanonicalCommitCursor — D DECIDED:** one per-authority global sequence. AggregateRevision, LifecycleEventCursor, F IndexWatermark, D ForgetFenceGeneration, I PermissionEpoch and G ContextVersion are independent typed namespaces.
+- **CanonicalCommitCursor — D DECIDED:** partition-scoped per tenant/shard partition (incomparable across partitions, authorities, or epochs). AggregateRevision, LifecycleEventCursor, F IndexWatermark, D ForgetFenceGeneration, I PermissionEpoch and G ContextVersion are independent typed namespaces.
 - **Unverified implementation — NOT PASSED:** design documents and static reviews are not runtime conformance. No test is marked PASS without executable fixture, environment, expected/actual output and retained evidence.
 
 ### 9.4 Phase 3.5 change inventory
@@ -390,7 +390,7 @@ This section is the current E-side status record. Historical entries above remai
 | D Forget barrier/producer semantics absent | **SUPERSEDED** | D operation contract defines nine semantic operations, typed receipts, idempotency, errors and linearization |
 | D operation inputs/outputs/errors/high-water/race order unspecified | **SUPERSEDED** | D35-01..07 semantic decisions; only callable transport/API and tested Storage realization remain OPEN |
 | H/I branches absent | **SUPERSEDED** | Current H/I candidate packages read at HEADs below; existence is not approval |
-| D CanonicalCommitCursor scope undecided or partitioned | **SUPERSEDED** | D decides one global sequence per Canonical Memory authority |
+| D CanonicalCommitCursor scope undecided | **SUPERSEDED** | D decides partition-scoped sequence per tenant/shard partition (incomparable across partitions, authorities, or epochs) |
 | Local E fence precheck/cached token sufficient for publication | **SUPERSEDED** | D PublishDerivedIfFenceCurrent linearizes with visibility and serializes against Fence installation |
 | Lease expiry, queue deletion, worker loss or DLQ parking terminalizes work | **SUPERSEDED** | D barrier stays open until durable terminal receipt and reconciliation |
 | Accepted implies compilation, canonical commit or publication | **SUPERSEDED** | AcceptedReceipt is durable ingress/compile-intent evidence only |
@@ -440,7 +440,7 @@ D operation-level semantic fields, result receipts, idempotency, error outcomes 
 ### 10.5 Cross-owner disposition and non-claims
 
 - D producer barrier and operation semantics are DECIDED; D/E/Storage implementation and executable conformance remain OPEN.
-- CanonicalCommitCursor is one global sequence per Canonical Memory authority. AggregateRevision is per aggregate; LifecycleEventCursor per Memory; IndexWatermark per F index/channel partition; ForgetFenceGeneration is D's separate fencing namespace; PermissionEpoch is I-owned; ContextVersion is G-owned. No cross-namespace comparison or substitution.
+- CanonicalCommitCursor is partition-scoped per tenant/shard partition (incomparable across partitions, authorities, or epochs). AggregateRevision is per aggregate; LifecycleEventCursor per Memory; IndexWatermark per F index/channel partition; ForgetFenceGeneration is D's separate fencing namespace; PermissionEpoch is I-owned; ContextVersion is G-owned. No cross-namespace or cross-partition comparison or substitution.
 - H/I packages exist but remain CANDIDATE. H ACK is target/action/capability/session bounded; I owns global inventory, target aggregation and completion.
 - B Fact/Claim remains ADR-BLOCKED; no canonical schema/API/wire field is approved by this E update.
 - CR-P1-01 and INT-P0-03 remain OPEN/BLOCKING. Documentation does not prove atomic D/E/Storage enforcement or global Forget completion.

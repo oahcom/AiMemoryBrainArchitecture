@@ -73,7 +73,7 @@ document_metadata:
 | 栅栏后准入 | 引用被栅栏目标/血缘的新工作被拒绝、隔离，或仅作为抑制/清理工作准入 | 重新入队/重编译不能因新尝试或当前代号而获得正当性；D 重新评估源祖先 |
 | 先登记后可见 | 派生记录 + 依赖边原子提交，或等效的持久准备/提交；最终门在可见性之前紧邻复检最新栅栏 | E 持久化私有暂存输出、登记全部依赖，然后请求最终门；不存在本地检查后直接发布 |
 | 目标确认 | 按目标的抑制/清理/未知/例外证据；未知不等于成功 | E 只报告 E 的生产者/作业/派生品范围；D/I 拥有汇总与全局完成判定 |
-| 规范提交游标 | 每个 Canonical Memory 权威一个全局序列；独立的 AggregateRevision 与按 Memory 的 LifecycleEventCursor | E 原样存储返回的 CanonicalCommitCursor，并分别存储聚合与生命周期引用 |
+| 规范提交游标 | 按租户/分片分区独立递增的分区作用域序列 `(authority_identity, epoch_or_incarnation, tenant_id, shard_id, sequence)`（跨分区、权威或 epoch 不可比较）；独立的 AggregateRevision 与按 Memory 的 LifecycleEventCursor | E 原样存储返回的 CanonicalCommitCursor，并分别存储聚合与生命周期引用 |
 | 事务可见性 | 规范写入、聚合头 CAS、LifecycleEvent 追加、CanonicalCommit 记录与 outbox 意图共享同一个原子/可恢复 D 事务；游标仅在持久提交后可见 | E 绝不伪造提交证据或游标；结果未知时按稳定操作键查询 |
 
 **重要精确化：** D 规定的是这些语义义务，而不是可调用的 API 名称、请求/响应 schema 或已验证的 Storage 实现。下文 E 侧的标签仅描述所需操作语义；它们不主张某个 D API 已经存在。
@@ -172,7 +172,7 @@ E 内部管理：Accepted、Queued、Running、Staged、重试排程、DLQ 停�
 | 类型 | 所有者 / 命名空间 | E 的用途 | 绝不可替代 |
 |---|---|---|---|
 | SourceEventCursor | E；一个声明的入站分区 | 持久源接受位置；重放/续传 | CanonicalCommitCursor、AggregateRevision、IndexWatermark |
-| CanonicalCommitCursor | D；每个 Brain 权威一个全局有序序列 | 存储 D 返回的精确游标，用于规范提交与 as-of 引用 | 源偏移、AggregateRevision、LifecycleEventCursor、IndexWatermark |
+| CanonicalCommitCursor | D；按租户/分片分区独立的分区作用域序列（跨分区、权威或 epoch 不可比较） | 存储 D 返回的精确游标，用于规范提交与 as-of 引用 | 源偏移、AggregateRevision、LifecycleEventCursor、IndexWatermark、跨分区游标 |
 | AggregateRevision | D；一个聚合 | 存储精确的不可变 Memory/Entity/Relation 修订身份/序列 | 全局规范游标 |
 | LifecycleEventCursor | D；一个 Memory 生命周期流 | 存储精确的生命周期事件位置，并单独记录其所属规范游标 | CanonicalCommitCursor 或 AggregateRevision |
 | IndexWatermark | F；索引/通道/分区，应用到某个 CanonicalCommitCursor | 仅作为 F 的类型化确认消费 | D 游标本身或 Forget 证明 |
@@ -251,7 +251,7 @@ H 的消息信封文档与 I 的 Principal/ActorRef 契约为候选输入，不�
 12. 传递祖先的 Forget 会抑制"派生品的派生品"。
 13. 跨范围血缘不能扩大授权。
 14. 恢复/重放在可查询之前重新施加当前栅栏。
-15. Canonical 游标按 Brain 权威全局有序；聚合修订/生命周期游标保持独立；E 绝不重写 F IndexWatermark。
+15. CanonicalCommitCursor 为按租户/分片分区独立的分区作用域序列（跨分区、权威或 epoch 不可比较）；聚合修订/生命周期游标保持独立；E 绝不重写 F IndexWatermark。
 
 **验收：** 仅记录设计要求。不声称任何运行时实现、Storage 原子性、一致性测试或生产安全。
 
