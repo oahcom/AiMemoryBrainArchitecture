@@ -67,6 +67,30 @@ The Track 46 task prompt snapshot is archived in `14-ai-development/work-items/A
 ## AI-visible output
 
 - Bound 1-to-1 Work Item `AID-2027-1008` to PR `#3941` on `release/2026-12-11` (`077af476a51a7694ba823cc90ae14c69aeaf7672`), covering the workflow consolidation changes in `.github/workflows/`.
+- Explicit workflow paths covered by PR `#3941`:
+  - `.github/workflows/ai-owner-worker.yml`
+  - `.github/workflows/aid-2026-001-manifest-validation.yml`
+  - `.github/workflows/aid-2026-001-reference-model.yml`
+  - `.github/workflows/arch-gates.yml`
+  - `.github/workflows/base-branch-health.yml`
+  - `.github/workflows/bmcp-conformance.yml`
+  - `.github/workflows/branch-freshness.yml`
+  - `.github/workflows/claim-authority-drift.yml`
+  - `.github/workflows/document-management.yml`
+  - `.github/workflows/g-applied-reference-model.yml`
+  - `.github/workflows/gates.yml`
+  - `.github/workflows/h-applied-delivery-evidence-conformance.yml`
+  - `.github/workflows/markdown-link-integrity.yml`
+  - `.github/workflows/owner-governance-traceability.yml`
+  - `.github/workflows/pr-governance-gates.yml`
+  - `.github/workflows/protection-fingerprint.yml`
+  - `.github/workflows/publication-protocol-reference-model.yml`
+  - `.github/workflows/pure-arch-guard.yml`
+  - `.github/workflows/red-required-merges.yml`
+  - `.github/workflows/required-context-audit.yml`
+  - `.github/workflows/required-context-drift.yml`
+  - `.github/workflows/runner-admission-policy.yml`
+  - `.github/workflows/session-identity-ratchet.yml`
 - Claimed `AID-2027-1008` atomically via `scripts/ci/claim_work_item.py` (`refs/heads/aid-claims/AID-2027-1008` + `origin/work-item-claims` projection bound to PR `#3941`).
 - Preserved strict boundary: 0 changes to `crates/**`, `14-ai-development/work-items/INDEX.md`, or historical `AID-2026-*` manifests.
 
