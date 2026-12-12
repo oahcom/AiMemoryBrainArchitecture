@@ -103,7 +103,6 @@ implementation:
 session_evidence:
   - role: "Implementation and local validation for Issue #4015 and Work Item AID-2027-1132."
     issue_refs:
-      - "#4015"
       - "#4019"
     implementing_ai_session: NOT_AVAILABLE
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-1132/prompt-v1.md"
