@@ -1141,11 +1141,12 @@ class ReleaseApprovalTestCase(unittest.TestCase):
             "docs/zh-CN/01-system-architecture/overview.md",
             "docs/en/13-engineering-decisions/adr-0001.md",
             "docs/zh-CN/13-engineering-decisions/adr-0001.md",
-            "docs/en/14-ai-development/work-items/WI-0001.md",
-            "docs/zh-CN/14-ai-development/work-items/WI-0001.md",
             "12-testing-and-acceptance/acceptance-plan.md",
         ]
         i_paths = [
+            "14-ai-development/workflow.md",
+            "docs/en/14-ai-development/work-items/WI-0001.md",
+            "docs/zh-CN/14-ai-development/work-items/WI-0001.md",
             "tests/ci/test_example.py",
             ".governance/policy.yaml",
             "trusted-roots/root.pem",
@@ -1165,9 +1166,37 @@ class ReleaseApprovalTestCase(unittest.TestCase):
                 any(p.startswith(pref) for pref in i_prefixes),
                 f"Expected Owner I prefix coverage for {p}",
             )
+            self.assertFalse(
+                any(p.startswith(pref) for pref in a_prefixes),
+                f"Did not expect Owner A prefix overlap for Owner I path {p}",
+            )
             module_owners, chief = ra.resolve_impacted_owners([p], self.config)
             self.assertEqual(chief, "A")
             self.assertEqual(module_owners, ["I"])
+
+    def test_release_owners_prefix_negative_boundaries(self) -> None:
+        all_prefixes = tuple(
+            pref
+            for owner in self.config["owners"].values()
+            for pref in owner["path_prefixes"]
+        )
+        unmatched_paths = [
+            "tests-other/example.py",
+            "TESTS/ci/test_example.py",
+            "trusted-roots-extra/root.pem",
+            "unmapped-top-level/file.txt",
+        ]
+        for p in unmatched_paths:
+            self.assertFalse(
+                any(p.startswith(pref) for pref in all_prefixes),
+                f"Did not expect prefix match for boundary path {p}",
+            )
+            module_owners, chief = ra.resolve_impacted_owners([p], self.config)
+            self.assertEqual(chief, "A")
+            self.assertEqual(module_owners, [])
+        module_owners, chief = ra.resolve_impacted_owners([], self.config)
+        self.assertEqual(chief, "A")
+        self.assertEqual(module_owners, [])
 
 if __name__ == "__main__":
     unittest.main()
