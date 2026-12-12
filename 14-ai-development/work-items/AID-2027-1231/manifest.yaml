@@ -75,7 +75,7 @@ implementation:
 session_evidence:
   - role: "Co-design, implementation, and AID-2027-1231 session provenance registration for Issue #4078."
     issue_refs:
-      - 4078
+      - "#4078"
     implementing_ai_session: NOT_EXPOSED_BY_PLATFORM
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-1231/prompt-v1.md"
     executed_prompt_sha256: "2bfb73acd19d4d457858322acf253e41682feb7f8560afe64c0a04b137b4a847"
