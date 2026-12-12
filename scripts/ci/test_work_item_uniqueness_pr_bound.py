@@ -561,6 +561,7 @@ class AClaimLivenessAndReleaseTests(unittest.TestCase):
                 42,
                 events=events,
                 claim_ref_sha=self.CLAIM_REF_SHA,
+                pr_state_fn=lambda _pr, _repo: "CLOSED",
             )
         )
 
@@ -568,16 +569,26 @@ class AClaimLivenessAndReleaseTests(unittest.TestCase):
         record = self.make_record(pull_request_number=42)
         events = {
             self.WORK_ITEM_ID: [
-                self.make_event(pull_request=42, event_type="CLAIM_RELEASED"),
-                self.make_event(pull_request=99, event_type="PR_BOUND"),
+                self.make_event(
+                    pull_request=42,
+                    event_type="CLAIM_RELEASED",
+                    created_at="2026-12-12T01:00:00Z",
+                ),
+                self.make_event(
+                    pull_request=99,
+                    event_type="PR_BOUND",
+                    created_at="2026-12-12T02:00:00Z",
+                ),
             ],
         }
+        closed_lookup = lambda _pr, _repo: "CLOSED"
         self.assertFalse(
             checker.a_claim_authorises(
                 record,
                 42,
                 events=events,
                 claim_ref_sha=self.CLAIM_REF_SHA,
+                pr_state_fn=closed_lookup,
             )
         )
         self.assertTrue(
@@ -586,6 +597,7 @@ class AClaimLivenessAndReleaseTests(unittest.TestCase):
                 99,
                 events=events,
                 claim_ref_sha=self.CLAIM_REF_SHA,
+                pr_state_fn=closed_lookup,
             )
         )
 
@@ -692,12 +704,14 @@ class AClaimLivenessAndReleaseTests(unittest.TestCase):
                 ),
             ],
         }
+        closed_lookup = lambda _pr, _repo: "CLOSED"
         self.assertFalse(
             checker.a_claim_authorises(
                 record,
                 42,
                 events=events,
                 claim_ref_sha=self.CLAIM_REF_SHA,
+                pr_state_fn=closed_lookup,
             )
         )
         self.assertTrue(
@@ -706,6 +720,7 @@ class AClaimLivenessAndReleaseTests(unittest.TestCase):
                 99,
                 events=events,
                 claim_ref_sha=self.CLAIM_REF_SHA,
+                pr_state_fn=closed_lookup,
             )
         )
 
@@ -726,12 +741,14 @@ class AClaimLivenessAndReleaseTests(unittest.TestCase):
                 ),
             ],
         }
+        closed_lookup = lambda _pr, _repo: "CLOSED"
         self.assertFalse(
             checker.a_claim_authorises(
                 record,
                 99,
                 events=events,
                 claim_ref_sha=self.CLAIM_REF_SHA,
+                pr_state_fn=closed_lookup,
             )
         )
         self.assertFalse(
@@ -740,6 +757,7 @@ class AClaimLivenessAndReleaseTests(unittest.TestCase):
                 42,
                 events=events,
                 claim_ref_sha=self.CLAIM_REF_SHA,
+                pr_state_fn=closed_lookup,
             )
         )
 
@@ -891,8 +909,119 @@ class CrossSystemClaimLivenessParityTests(unittest.TestCase):
                 42,
                 events={self.WORK_ITEM_ID: [ev]},
                 claim_ref_sha=self.CLAIM_REF_SHA,
+                pr_state_fn=lambda pr, repo: "OPEN",
             )
         )
+        self.assertFalse(
+            checker.a_claim_authorises(
+                record,
+                99,
+                events={self.WORK_ITEM_ID: [ev]},
+                claim_ref_sha=self.CLAIM_REF_SHA,
+                pr_state_fn=lambda pr, repo: "OPEN",
+            )
+        )
+
+    def test_system_b_pr_bound_transfer_enforces_closed_unmerged_predecessor(self):
+        """P1-2: System B PR_BOUND transfer fails closed for OPEN, MERGED, or unavailable predecessor."""
+        record = self.make_record(pull_request_number=42)
+        ev = self.make_event(99, event_type="PR_BOUND", created_at="2026-12-12T01:00:00Z")
+        events = {self.WORK_ITEM_ID: [ev]}
+
+        for state in ("OPEN", "MERGED"):
+            with self.subTest(predecessor_state=state):
+                lookup = lambda _pr, _repo, _s=state: _s
+                self.assertFalse(
+                    checker.a_claim_authorises(
+                        record, 99, events=events, claim_ref_sha=self.CLAIM_REF_SHA, pr_state_fn=lookup
+                    )
+                )
+                self.assertFalse(
+                    checker.a_claim_authorises(
+                        record, 42, events=events, claim_ref_sha=self.CLAIM_REF_SHA, pr_state_fn=lookup
+                    )
+                )
+
+        # Unavailable PR state lookup (None or raising) fails closed.
+        self.assertFalse(
+            checker.a_claim_authorises(
+                record, 99, events=events, claim_ref_sha=self.CLAIM_REF_SHA, pr_state_fn=None
+            )
+        )
+        def failing_lookup(_pr, _repo):
+            raise RuntimeError("GitHub API unavailable")
+        self.assertFalse(
+            checker.a_claim_authorises(
+                record, 99, events=events, claim_ref_sha=self.CLAIM_REF_SHA, pr_state_fn=failing_lookup
+            )
+        )
+
+        # Only CLOSED (unmerged) predecessor allows transfer to #99.
+        self.assertTrue(
+            checker.a_claim_authorises(
+                record,
+                99,
+                events=events,
+                claim_ref_sha=self.CLAIM_REF_SHA,
+                pr_state_fn=lambda _pr, _repo: "CLOSED",
+            )
+        )
+
+    def test_system_a_and_b_full_transition_chain_parity(self):
+        """P1-1: System A and System B return identical authorization across full lifecycle chains."""
+        from scripts.ci import work_item_claim_events as sys_a
+        from scripts.ci import work_item_claim_liveness as sys_b
+
+        record = self.make_record(pull_request_number=42)
+        scenarios = [
+            (
+                "chained_transfer_via_release_closed",
+                [
+                    self.make_event(99, event_type="PR_BOUND", created_at="2026-12-12T01:00:00Z"),
+                    self.make_event(99, event_type="CLAIM_RELEASED", created_at="2026-12-12T02:00:00Z"),
+                    self.make_event(100, event_type="PR_BOUND", created_at="2026-12-12T03:00:00Z"),
+                ],
+                {42: "CLOSED", 99: "CLOSED"},
+                100,
+            ),
+            (
+                "chained_transfer_open_event_bound_release_rejected",
+                [
+                    self.make_event(99, event_type="PR_BOUND", created_at="2026-12-12T01:00:00Z"),
+                    self.make_event(99, event_type="CLAIM_RELEASED", created_at="2026-12-12T02:00:00Z"),
+                    self.make_event(100, event_type="PR_BOUND", created_at="2026-12-12T03:00:00Z"),
+                ],
+                {42: "CLOSED", 99: "OPEN"},
+                None,
+            ),
+            (
+                "direct_transfer_merged_predecessor_rejected",
+                [self.make_event(99, event_type="PR_BOUND", created_at="2026-12-12T01:00:00Z")],
+                {42: "MERGED"},
+                None,
+            ),
+        ]
+        for name, ev_list, states, expected_pr in scenarios:
+            with self.subTest(scenario=name):
+                lookup = lambda pr, _repo, _st=states: _st[pr]
+                eff_a, probs_a = sys_a.resolve_binding(
+                    record,
+                    work_item_id=self.WORK_ITEM_ID,
+                    claim_ref_sha=self.CLAIM_REF_SHA,
+                    events=ev_list,
+                    repository="oahcom/AiMemoryBrainArchitecture",
+                    pr_state_fn=lookup,
+                )
+                auth_a = eff_a if (not probs_a and isinstance(eff_a, int) and eff_a > 0) else None
+                auth_b = sys_b.resolve_effective_bound_pr(
+                    record,
+                    events={self.WORK_ITEM_ID: ev_list},
+                    claim_ref_sha=self.CLAIM_REF_SHA,
+                    pr_state_fn=lookup,
+                    repository="oahcom/AiMemoryBrainArchitecture",
+                )
+                self.assertEqual(auth_a, expected_pr)
+                self.assertEqual(auth_b, expected_pr)
 
 
 if __name__ == "__main__":

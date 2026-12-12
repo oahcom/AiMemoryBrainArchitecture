@@ -1005,6 +1005,9 @@ def a_claim_authorises(
     record: dict, pull_request: int | None,
     events: dict[str, list[dict]] | None = None,
     claim_ref_sha: str | None = None,
+    *,
+    pr_state_fn=None,
+    repository: str | None = None,
 ) -> bool:
     """A CLAIMED record authorises only its single authoritative bound PR.
 
@@ -1019,7 +1022,11 @@ def a_claim_authorises(
     if pull_request is None:
         return True
     effective_pr = resolve_effective_bound_pr(
-        record, events=events, claim_ref_sha=claim_ref_sha
+        record,
+        events=events,
+        claim_ref_sha=claim_ref_sha,
+        pr_state_fn=pr_state_fn,
+        repository=repository,
     )
     return effective_pr == pull_request
 
@@ -1222,6 +1229,7 @@ def check(
                     pull_request,
                     event_records,
                     a_claims.get(work_item_id),
+                    repository=repository,
                 )
             )
             b_owned = any(
@@ -1363,6 +1371,7 @@ def check(
                 elif not a_claim_authorises(
                     record, pull_request, event_records,
                     a_claims[work_item_id],
+                    repository=repository,
                 ):
                     owner = (record.get("claim") or {}).get("pull_request_number")
                     violations.append(

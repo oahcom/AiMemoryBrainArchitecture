@@ -86,8 +86,8 @@ events:
       deterministic fail-closed: if CLAIM_RELEASED or a PR_BOUND transfer to
       another PR was recorded while closed, reopening the predecessor PR never
       restores authorization to the predecessor (revoked in both System A and
-      System B); System A additionally verifies live GitHub PR state and fails
-      closed (CLAIM_INVALID) while the predecessor remains OPEN until closed again
+      System B); both System A and System B verify live predecessor PR state
+      and fail closed unless the predecessor is CLOSED (unmerged)
     expired_claim: "permanent tombstone; never reissued"
     abandoned_claim: "permanent tombstone; never reissued"
     explicitly_released: >-
