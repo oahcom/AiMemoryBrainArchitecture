@@ -65,7 +65,7 @@ documentation:
   - path: "14-ai-development/work-items/AID-2027-1131/session-evidence.md"
     relationship: evidence
 implementation:
-  status: IMPLEMENTED
+  status: IN_PROGRESS
   summary: "Remediated #991, #1804, #1842, and Wave-51 R1 P1-01/P1-02/P1-03 in a single pure-architecture docs/metadata/CI-gate batch (awaiting merge)."
   files_changed:
     - "14-ai-development/AI-EXEC-001.md"
