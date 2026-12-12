@@ -46,6 +46,8 @@ document_metadata:
 - Owner: Memory Domain Model (MB-01)
 - Scope: logical domain semantics; not storage DDL, wire encoding, deployment topology, indexing, extraction algorithms, or LLM behavior
 - Historical Phase-2 Retirement (DM-14): `02-domain-model/phase-2-domain-extension.md` and `02-domain-model/phase-2-domain-extension.zh-CN.md` are retired DM-14 content-frozen `historical-archive` records formally superseded by `02-domain-model/domain-extension-boundary.md` and its companion Phase-2 contracts; do not edit or treat them as active normative rules.
+- Source: [`02-domain-model/domain-model-overview.md`](../../../02-domain-model/domain-model-overview.md)
+- Source revision: 1e8657465fd06b675816ebffb724fd74a1eff47d
 
 ## 1. Decision
 
