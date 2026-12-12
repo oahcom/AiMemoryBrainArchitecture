@@ -61,6 +61,12 @@ documentation:
     blob_sha: "63578d22e1a4facb31cad0fa8c48cf3624b2577b"
   - path: "14-ai-development/work-items/AID-2027-1201/session-evidence.md"
     relationship: evidence
+  - path: "14-ai-development/prompts/global/chatgpt-session-contract-v2.zh-CN.md"
+    relationship: reference
+    blob_sha: "9e4eee6e300c3f488411aa315869ddf41607aa18"
+  - path: "14-ai-development/prompts/global/chatgpt-session-contract-v2.en.md"
+    relationship: reference
+    blob_sha: "4ed4b97fbc9092ba0cd57a6859027268de267f75"
 
 implementation:
   status: IMPLEMENTED
