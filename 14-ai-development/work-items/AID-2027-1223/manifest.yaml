@@ -15,7 +15,7 @@ pull_request: 4053
 base_branch: release/2026-12-13
 base_commit_sha: 858b0ca823d97bb715ff71c214cf31b658b41359
 scope:
-  objective: 'Close Issue #3119 by aligning 04-memory-compiler/accepted-receipt-and-idempotency-contract.md with Normative Layer-08 §3.5 (#3324) and its EN/ZH mirrors with 6-field HIdempotencyIdentity, 4-stage pre-ledger verification order, 22..128B key threshold, Layer-09 crypto_profile_id matrix, aimba:idempotency-request-digest:v1 coverage, H/E retention reconciliation, and N-01..N-10 negative vectors.'
+  objective: 'Close Issue #3119 by aligning 04-memory-compiler/accepted-receipt-and-idempotency-contract.md with Normative Layer-08 §3.5 (#3324) and its EN/ZH mirrors with 6-field HIdempotencyIdentity, 4-stage pre-ledger verification order, 22..128B key threshold, Layer-09 TrustedKey (key_id, key_version) / algorithm_allowlist matrix, aimba:idempotency-request-digest:v1 coverage, H/E retention reconciliation, and N-01..N-10 negative vectors.'
   in_scope:
     - 04-memory-compiler/accepted-receipt-and-idempotency-contract.md
     - docs/en/04-memory-compiler/accepted-receipt-and-idempotency-contract.md
@@ -38,13 +38,13 @@ evidence:
 documentation:
   - path: 04-memory-compiler/accepted-receipt-and-idempotency-contract.md
     relationship: design
-    blob_sha: 8c1cd2a93377aa16afa6cf393825ebcb69b6d97a
+    blob_sha: 3a07a4e37634988a256d5882145979ef2ea42739
   - path: docs/en/04-memory-compiler/accepted-receipt-and-idempotency-contract.md
     relationship: reference
-    blob_sha: 7dd960237f714a8b66542eaf429f773923e8c4e3
+    blob_sha: f0bf9476a42d95b6dcf3c616bed5976b6ad031d5
   - path: docs/zh-CN/04-memory-compiler/accepted-receipt-and-idempotency-contract.md
     relationship: reference
-    blob_sha: b78f861e40f36aaf733b0098bfe39c8fb7acee2c
+    blob_sha: d51a3dfd2f533fa6a6f2fdd3283ea9b5012c1f53
   - path: 14-ai-development/work-items/AID-2027-1223/manifest.yaml
     relationship: evidence
   - path: 14-ai-development/work-items/AID-2027-1223/prompt-v1.md

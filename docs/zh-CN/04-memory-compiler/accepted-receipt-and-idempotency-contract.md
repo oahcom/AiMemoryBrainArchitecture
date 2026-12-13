@@ -52,7 +52,7 @@ document_metadata:
 - 源规范：[Accepted Receipt, Compiler Completion and Idempotency Contract](../../../04-memory-compiler/accepted-receipt-and-idempotency-contract.md)
 历史源文件观测修订（HISTORICAL_ONLY）：`9cef7e293b90c2988ae85461ed4df040abb5b8f8`（实时 PR 基线修订由 GitHub PR #2885 在 `release/2026-12-07` 上的元数据动态解析；规范源 Blob `f6578f7fc72c32e81ef79e151bc66f2eab3edc96` 保持不变）
 - PR 目标基线源 Blob：`9b95d765f8cfe4de5fa1c3c6d260bca69b2bc3b6`（`release/2026-12-13` 基线 `858b0ca823d97bb715ff71c214cf31b658b41359`）
-- 源版本：8c1cd2a93377aa16afa6cf393825ebcb69b6d97a
+- 源版本：3a07a4e37634988a256d5882145979ef2ea42739
 
 `PR 目标基线源 Blob` 固定表示当前 PR 目标基线（`release/2026-12-13`）中的 Canonical 根源版本，
 `源版本` 固定表示与本镜像同步的当前 PR HEAD Canonical 根源最新 Blob（二者均不表示该内容最初形成时的历史提交）。
@@ -114,7 +114,7 @@ Transport ACK、HTTP 2xx、Queue Enqueue、AcceptedReceipt、CompilerCompletionR
 
 入口必须严格按顺序串行执行阶段 1–4；阶段 1–3 任一失败必须 Fail-Closed 拒绝，产生**零账本状态写入**，且严禁打开幂等账本执行变更：
 
-1. **阶段 1 — 认证与 Layer-09（`#2915` / `#3220` / `#3769`）验签：** 解析 Layer-09 注册的 `crypto_profile_id` 并强制校验 `(key_id, key_version)` / `kid` 绑定与规范字节序列化。未知/不可用 Profile -> `CRYPTO_PROFILE_UNAVAILABLE`；`EXPIRED` / `NOT_YET_VALID` 密钥（超出 `[not_before, not_after]` 与有界 `clock_skew_tolerance`）或撤销元数据不可达/过期 -> `DENY_VERIFIER_UNKNOWN`（与 §3.4 及 Layer-09 `phase1-trusted-key-lifecycle-and-verifier-fail-closed-contract.md` L90 严格一致）；禁止或不匹配算法（`alg: none`、SHA-1、`HS*` 等）-> `ERR_SEC20_02_ALGORITHM_FORBIDDEN`（`DENY_INVALID_ALGORITHM`）；实时凭据使用 `RETIRED` 密钥或 `GRACE` 密钥用于新签发 -> `ERR_SEC20_02_KEY_RETIRED_FOR_LIVE`（与 Layer-09 L72/L86/L99 严格一致）；`REVOKED` 密钥 -> `ERR_SEC20_02_KEY_REVOKED`（`DENY_KEY_REVOKED`）；缺失/不匹配/不可信 `kid`（密钥未在信任锚中）或签名编码畸形/无法解析 -> `UNKNOWN -> FAIL_CLOSED_DENY`（`DENY_VERIFIER_UNKNOWN`，与 Layer-09 L61/L90/L95 严格一致）；签名内容密码学验签不通过（篡改签名或载荷）-> `SIGNATURE_INVALID`。
+1. **阶段 1 — 认证与 Layer-09（`#2915` / `#3220` / `#3769`）验签：** 解析 Layer-09 `TrustedKey`（`09-security-governance/phase1-trusted-key-lifecycle-and-verifier-fail-closed-contract.md` §3.1/§3.3/§4 定义的 `(key_id, key_version)`、`public_key_material` 与 `algorithm_allowlist` `{Ed25519, ECDSA-P256-SHA256}`），强制校验 `(key_id, key_version)` / `kid` 绑定与规范字节序列化。缺失/未知/不匹配/不可信 `(key_id, key_version)` / `kid`、不可解析 `public_key_material`、签名编码畸形/无法解析、`EXPIRED` / `NOT_YET_VALID` 密钥（超出 `[not_before, not_after]` 与有界 `clock_skew_tolerance`）或撤销元数据不可达/过期 -> `UNKNOWN -> FAIL_CLOSED_DENY`（`DENY_VERIFIER_UNKNOWN`，与 §3.4 及 Layer-09 L61/L69/L71/L90/L95 严格一致）；禁止/未列入 `algorithm_allowlist` 或不匹配算法（`alg: none`、MD5、SHA-1、`RSA-PKCS1v15-SHA1`、`HS*` 等）-> `ERR_SEC20_02_ALGORITHM_FORBIDDEN`（`DENY_INVALID_ALGORITHM`，Layer-09 L65/L70/L90/L96）；实时凭据使用 `RETIRED` 密钥或 `GRACE` 密钥用于新签发 -> `ERR_SEC20_02_KEY_RETIRED_FOR_LIVE`（Layer-09 L72/L86/L99）；`REVOKED` 密钥 -> `ERR_SEC20_02_KEY_REVOKED`（`DENY_KEY_REVOKED`，Layer-09 L73/L86/L97）。`SIGNATURE_INVALID` 为 **Layer-04 验签阶段的本地规范错误码**，严格且仅用于“已通过 Layer-09 `(key_id, key_version)`、`public_key_material` 与 `algorithm_allowlist` 解析且处于有效验证期（`ACTIVE`/`GRACE`，位于 `[not_before, not_after]`）的公钥执行密码学验签返回字节级不匹配（篡改签名或载荷）”的单一情形；其余所有验证前置失败均必须严格映射至上述 Layer-09 权威错误码。
 2. **阶段 2 — Key 编码与熵预检：** 校验 §3.3 精确 `caller_key` 长度、字符集与受信任 `key_profile`。失败 -> `IDEMPOTENCY_KEY_INVALID`。
 3. **阶段 3 — 租户与 `ScopeContext` 命名空间绑定：** 从已认证上下文构造完整 Layer-08 §3.5 六字段 `HIdempotencyIdentity = (tenant_id, owner_id, namespace, operation_type, idempotency_key, schema_major)`（`#3117`）并校验注册表绑定的 `tool_ref` 与 `schema_major`。失败 -> `SCOPE_INVALID` / `SCOPE_DENIED`。
 4. **阶段 4 — 权威幂等账本读写：** 在线性化点重新校验当前 Scope Authorization（`PermissionEpoch`）与权威 `ForgetFence`，再访问或写入账本。
@@ -127,21 +127,21 @@ Transport ACK、HTTP 2xx、Queue Enqueue、AcceptedReceipt、CompilerCompletionR
 
 ### 3.4 回执验签与 Layer-09 密钥轮换消费矩阵
 
-Layer-04 仅消费 Layer-09 `crypto_profile_id` 与 `TrustedKey` 生命周期状态（`09-security-governance/phase1-trusted-key-lifecycle-and-verifier-fail-closed-contract.md` §3.1–§3.3，`#3769` / `#2915` / `#3220`），不定义也不拥有底层密码算法或信任根：
+Layer-04 仅消费 Layer-09 `TrustedKey` 记录（`(key_id, key_version)`、`public_key_material`、`algorithm_allowlist`）与生命周期状态（`09-security-governance/phase1-trusted-key-lifecycle-and-verifier-fail-closed-contract.md` §3.1–§3.3/§4，`#3769` / `#2915` / `#3220`），不定义也不拥有底层密码算法或信任根：
 
-| 密钥 / Profile 状态 | `LIVE_CREDENTIAL` 实时入口验签（阶段 1） | `HISTORICAL_AUDIT` / 历史归档回放验真 | 确定性错误码（零账本写入） |
+| `TrustedKey` / 验证器状态 | `LIVE_CREDENTIAL` 实时入口验签（阶段 1） | `HISTORICAL_AUDIT` / 历史归档回放验真 | 确定性错误码（零账本写入） |
 |---|---|---|---|
-| `ACTIVE`（已注册 `crypto_profile_id`、绑定 `kid` 且位于 `[not_before, not_after]`） | 允许（签发与验签） | 允许 | 无 |
+| `ACTIVE`（已解析 `(key_id, key_version)`、有效 `public_key_material`、算法位于 `algorithm_allowlist` 且位于 `[not_before, not_after]`） | 允许（签发与验签） | 允许 | 无 |
 | `GRACE`（位于 Layer-09 `rotation_grace_window` 与 `[not_before, not_after]` 内的仅验签重叠期） | **仅允许验签**（用于轮换在途实时凭据）；**严禁新签发**（新签发必须仅使用最新 `ACTIVE` 密钥） | 允许仅验签 | 用于新签发（Layer-09 §3.1 L72）或转入 `RETIRED` 后返回 `ERR_SEC20_02_KEY_RETIRED_FOR_LIVE`；超出 `[not_before, not_after]` 时间窗口返回 `DENY_VERIFIER_UNKNOWN`（Layer-09 §3.1 L71 / §3.3 L90） |
 | `RETIRED`（超出宽限边界，锚定于 `retired_at_checkpoint_seq`） | **拒绝**（`ERR_SEC20_02_KEY_RETIRED_FOR_LIVE`） | 仅允许验证退役前记录（`[not_before, retired_at)` 且 `sequence_number <= retired_at_ledger_sequence` 并经退役前 Witness 检查点证明） | `ERR_SEC20_02_KEY_RETIRED_FOR_LIVE`（实时入口） / `DENY_AUDIT_CONTINUITY_VIOLATION`（切换后/倒签审计） |
 | `REVOKED`（不可逆终态；优先级严格高于 `not_after` 与 `GRACE`） | **拒绝**（`ERR_SEC20_02_KEY_REVOKED` / `DENY_KEY_REVOKED`） | **拒绝**（`ERR_SEC20_02_KEY_REVOKED` / `DENY_KEY_REVOKED`） | `ERR_SEC20_02_KEY_REVOKED` / `DENY_KEY_REVOKED` |
 | `EXPIRED` / `NOT_YET_VALID`（超出 `[not_before, not_after]` 与有界 `clock_skew_tolerance`） | **拒绝**（`DENY_VERIFIER_UNKNOWN`） | **拒绝**（`DENY_VERIFIER_UNKNOWN`） | `DENY_VERIFIER_UNKNOWN` |
-| 未知 / 未注册 / 不可用 `crypto_profile_id` | **拒绝**（`CRYPTO_PROFILE_UNAVAILABLE`） | **拒绝**（`CRYPTO_PROFILE_UNAVAILABLE`） | `CRYPTO_PROFILE_UNAVAILABLE` |
+| 不可解析 / 缺失 `public_key_material` 或不可用的 Layer-09 `TrustedKey` 验证器记录 | **拒绝**（`DENY_VERIFIER_UNKNOWN`） | **拒绝**（`DENY_VERIFIER_UNKNOWN`） | `DENY_VERIFIER_UNKNOWN`（Layer-09 §3.1 L69 / §3.3 L90 / §4 L95） |
 | 撤销元数据不可达或过期（CRL / OCSP / Witness 撤销流） | **拒绝**（`DENY_VERIFIER_UNKNOWN`） | **拒绝**（`DENY_VERIFIER_UNKNOWN`） | `DENY_VERIFIER_UNKNOWN` |
 | 禁止或不匹配算法（`alg: none`、SHA-1、`HS*`、未列明或不匹配） | **拒绝**（`ERR_SEC20_02_ALGORITHM_FORBIDDEN` / `DENY_INVALID_ALGORITHM`） | **拒绝**（`ERR_SEC20_02_ALGORITHM_FORBIDDEN` / `DENY_INVALID_ALGORITHM`） | `ERR_SEC20_02_ALGORITHM_FORBIDDEN` / `DENY_INVALID_ALGORITHM` |
 | 缺失、不匹配或不可信 `kid`（密钥未在信任锚中） | **拒绝**（`UNKNOWN -> FAIL_CLOSED_DENY` / `DENY_VERIFIER_UNKNOWN`） | **拒绝**（`UNKNOWN -> FAIL_CLOSED_DENY` / `DENY_VERIFIER_UNKNOWN`） | `DENY_VERIFIER_UNKNOWN` |
 | 签名编码畸形或无法解析 | **拒绝**（`UNKNOWN -> FAIL_CLOSED_DENY` / `DENY_VERIFIER_UNKNOWN`） | **拒绝**（`UNKNOWN -> FAIL_CLOSED_DENY` / `DENY_VERIFIER_UNKNOWN`） | `DENY_VERIFIER_UNKNOWN` |
-| 签名内容密码学验签不通过（篡改签名或载荷） | **拒绝**（`SIGNATURE_INVALID`） | **拒绝**（`SIGNATURE_INVALID`） | `SIGNATURE_INVALID` |
+| 密码学验签字节级不匹配（篡改签名或载荷；严格且仅在 Layer-09 `(key_id, key_version)`、`public_key_material`、`algorithm_allowlist` 及 `ACTIVE`/`GRACE` 有效窗口解析通过之后） | **拒绝**（`SIGNATURE_INVALID`） | **拒绝**（`SIGNATURE_INVALID`） | `SIGNATURE_INVALID`（Layer-04 本地规范错误码；其余前置失败严格映射至上述 Layer-09 权威错误码） |
 
 ### 3.5 Payload 哈希覆盖字段、保留窗口与 Forget 后不可逆墓碑查找令牌
 
@@ -152,7 +152,7 @@ Layer-04 仅消费 Layer-09 `crypto_profile_id` 与 `TrustedKey` 生命周期状
 - **双坐标保留窗口对账（`#3120`）：** 仅当同时满足（a）H 权威账本时间 `now_ledger < admitted_at + replay_horizon`，且（b）E 分配坐标满足 `commit_watermark >= commit_watermark_floor` 与 `origin_timestamp_utc >= origin_timestamp_utc_floor` 时允许重放；任一不满足（或命中持久化裁剪键墓碑）均只读 Fail-Closed 返回 `IDEMPOTENCY_WINDOW_EXPIRED`（严禁重新追加）。
 - **Forget 后不可逆带密钥墓碑查找令牌与最高优先级（`#3120`）：** 已提交 `ForgetFence` 将该身份原子转换为不可逆、不可重建的墓碑，仅以 `(tombstone_hmac_key_id, key_version, tombstone_lookup_token)` 作为索引，其中 `tombstone_lookup_token = HMAC-SHA256(tombstone_hmac_key[tombstone_hmac_key_id, key_version], UTF8("aimba:idempotency-forget-tombstone:v1") || 0x00 || canonical_6tuple_bytes)`（使用 I 治理的不可导出域隔离版本化 HMAC 密钥），同时擦除规范元组明文、调用方 Key、Payload 与 Payload 摘要。在 Scope Authorization 之后，墓碑查询优先级高于活跃回执、保留窗口与摘要比较，无条件返回 `FORGOTTEN_TOMBSTONE`（零披露、零复活）。
   - **`tombstone_hmac_key` 密钥标识、版本化与轮换/退役生命周期：** 每把墓碑密钥均在 Layer-09 生命周期治理（`ACTIVE` / `GRACE` / `RETIRED` / `REVOKED`）下绑定不可变 `(tombstone_hmac_key_id, key_version)`。新提交的 `ForgetFence` **MUST** 仅使用最新 `ACTIVE` 的 `(tombstone_hmac_key_id, key_version)` 生成墓碑；密钥轮换后，旧版本依次进入 `GRACE` 与 `RETIRED`（**仅限查询校验**，严禁用于签发新墓碑），并在整个墓碑保留期内保持只读可验证。
-  - **跨轮换查询与 Fail-Closed 零写入契约：** 阶段 4 墓碑查询 **MUST** 遍历覆盖存量墓碑的全部 `ACTIVE`、`GRACE` 及未撤销 `RETIRED` 的 `(tombstone_hmac_key_id, key_version)` 版本集合进行确定性令牌比对，确保密钥轮换后已遗忘身份不可复活。若当前 `ACTIVE` 的 `tombstone_hmac_key` 或任一必需历史 `GRACE`/`RETIRED` 查询密钥版本不可用、未注册、不可读或处于 `REVOKED` 状态（导致无法证明不存在墓碑），阶段 4 **MUST** 执行 **Fail-Closed**（返回 `CRYPTO_PROFILE_UNAVAILABLE` / 非披露拒绝），保证**零账本写入**、**零披露**与**零复活**，严禁回退为新幂等条目写入。
+  - **跨轮换查询与 Fail-Closed 零写入契约：** 阶段 4 墓碑查询 **MUST** 遍历覆盖存量墓碑的全部 `ACTIVE`、`GRACE` 及未撤销 `RETIRED` 的 `(tombstone_hmac_key_id, key_version)` 版本集合进行确定性令牌比对，确保密钥轮换后已遗忘身份不可复活。若当前 `ACTIVE` 的 `tombstone_hmac_key` 或任一必需历史 `GRACE`/`RETIRED` 查询密钥版本不可用、未注册、不可读或处于 `REVOKED` 状态（导致无法证明不存在墓碑），阶段 4 **MUST** 执行 **Fail-Closed**（返回 `DENY_VERIFIER_UNKNOWN` / 非披露拒绝），保证**零账本写入**、**零披露**与**零复活**，严禁回退为新幂等条目写入。
 
 | 阶段 4 账本观测（严格优先级） | Digest / 窗口 | 确定性结果 |
 |---|---|---|
@@ -169,8 +169,8 @@ Receipt Replay 读取原记录，不重新运行 Compilation、不延长 Retenti
 
 | 向量 ID | 错误码（`SCREAMING_SNAKE_CASE`） | 触发 / 违规条件 | 预期阶段与零写入断言 |
 |---|---|---|---|
-| `N-01` | `CRYPTO_PROFILE_UNAVAILABLE` | 未知、未注册或不可用的 Layer-09 `crypto_profile_id` 解析器 | 阶段 1 拒绝；未打开账本；写入数 = `0`。 |
-| `N-02` | `SIGNATURE_INVALID` / `ERR_SEC20_02_ALGORITHM_FORBIDDEN`（`DENY_INVALID_ALGORITHM`） / `ERR_SEC20_02_KEY_RETIRED_FOR_LIVE` / `ERR_SEC20_02_KEY_REVOKED`（`DENY_KEY_REVOKED`） / `DENY_VERIFIER_UNKNOWN` | 签名内容密码学验签不通过（篡改签名或载荷，`SIGNATURE_INVALID`）；缺失/不匹配/不可信 `kid`（密钥未在信任锚中）、签名编码畸形/无法解析或 `EXPIRED`/`NOT_YET_VALID`/时间窗口越界密钥（按 §3.2/§3.4 与 Layer-09 L61/L71/L90/L95 返回 `UNKNOWN -> FAIL_CLOSED_DENY` / `DENY_VERIFIER_UNKNOWN`）；禁止或不匹配算法（`alg: none`、SHA-1、`HS*` -> `ERR_SEC20_02_ALGORITHM_FORBIDDEN` / `DENY_INVALID_ALGORITHM`）；实时凭据使用 `RETIRED` 密钥或 `GRACE` 密钥用于新签发（按 Layer-09 L72/L86/L99 返回 `ERR_SEC20_02_KEY_RETIRED_FOR_LIVE`）；`REVOKED` 密钥（`ERR_SEC20_02_KEY_REVOKED` / `DENY_KEY_REVOKED`） | 阶段 1 拒绝；未打开账本；写入数 = `0`。 |
+| `N-01` | `DENY_VERIFIER_UNKNOWN` | 缺失/未知 `(key_id, key_version)` / `kid`、不可解析 `public_key_material` 或不可用的 Layer-09 `TrustedKey` 验证器记录（Layer-09 §3.1 L69 / §3.3 L90 / §4 L95） | 阶段 1 拒绝；未打开账本；写入数 = `0`。 |
+| `N-02` | `SIGNATURE_INVALID`（Layer-04 本地） / `ERR_SEC20_02_ALGORITHM_FORBIDDEN`（`DENY_INVALID_ALGORITHM`） / `ERR_SEC20_02_KEY_RETIRED_FOR_LIVE` / `ERR_SEC20_02_KEY_REVOKED`（`DENY_KEY_REVOKED`） / `DENY_VERIFIER_UNKNOWN` | Layer-04 本地规范错误码 `SIGNATURE_INVALID` 严格且仅用于“已通过 Layer-09 `(key_id, key_version)`、`public_key_material`、`algorithm_allowlist` 与 `ACTIVE`/`GRACE` 有效窗口解析的公钥执行密码学验签返回字节级不匹配（篡改签名或载荷）”单一情形；其余前置失败均严格映射至 Layer-09 权威错误码：缺失/不匹配/不可信 `kid`、签名编码畸形/无法解析或 `EXPIRED`/`NOT_YET_VALID` 时间窗口越界密钥（按 §3.2/§3.4 与 Layer-09 L61/L71/L90/L95 返回 `UNKNOWN -> FAIL_CLOSED_DENY` / `DENY_VERIFIER_UNKNOWN`）；禁止/未列入 `algorithm_allowlist` 或不匹配算法（`alg: none`、MD5、SHA-1、`RSA-PKCS1v15-SHA1`、`HS*` -> `ERR_SEC20_02_ALGORITHM_FORBIDDEN` / `DENY_INVALID_ALGORITHM`，Layer-09 L65/L70/L96）；实时凭据使用 `RETIRED` 密钥或 `GRACE` 密钥用于新签发（`ERR_SEC20_02_KEY_RETIRED_FOR_LIVE`，Layer-09 L72/L86/L99）；`REVOKED` 密钥（`ERR_SEC20_02_KEY_REVOKED` / `DENY_KEY_REVOKED`，Layer-09 L73/L86/L97） | 阶段 1 拒绝；未打开账本；写入数 = `0`。 |
 | `N-03` | `IDEMPOTENCY_KEY_INVALID` | Key `<22` 字节（含历史 `16..21` 字节）、`>128` 字节、含非 `[A-Za-z0-9._-]` 字节、原始 UUIDv4/UUIDv7 或不受信任 `key_profile` | 阶段 2 拒绝；未打开账本；写入数 = `0`。 |
 | `N-04` | `IDEMPOTENCY_CONFLICT`（与 Layer-08 §3.6 `IDEMPOTENCY_PAYLOAD_CONFLICT` 构成 1:1 别名映射，见 `08-bmcp-protocol/h-idempotency-namespace-and-replay-boundary-contract.md` L175） | 活跃窗口内相同六字段 `HIdempotencyIdentity` 但 `aimba:idempotency-request-digest:v1` 摘要不同 | 阶段 4 只读拒绝（HTTP 422 / 等效 BMCP `IDEMPOTENCY_PAYLOAD_CONFLICT`）；原记录不变；写入数 = `0`。 |
 | `N-05` | `IDEMPOTENCY_WINDOW_EXPIRED` | 重放达到/超过 `admitted_at + replay_horizon`、低于 `(commit_watermark_floor, origin_timestamp_utc_floor)` 或命中裁剪键墓碑 | 阶段 4 只读拒绝；不重新追加；写入数 = `0`。 |
@@ -352,7 +352,7 @@ AcceptedReceipt 自身的持久化 Commit Profile 仍由 OPEN-REC-01 单独跟�
 
 ### 重复提交与 Replay
 
-- 规范性 B/E/H/I 幂等命名空间（对齐 Layer-08 §3.5 Owner 裁决 `#3324` 与 §3.1）：六字段 `HIdempotencyIdentity = (tenant_id, owner_id, namespace, operation_type, idempotency_key, schema_major)`，由 §3.2 四阶段串行前置账本门禁强制执行（`22..128` 字节 `[A-Za-z0-9._-]` CSPRNG Key、Layer-09 `crypto_profile_id` 验签）。Payload ActorRef/ProducerId/ScopeRef 都是声明，不是认证。
+- 规范性 B/E/H/I 幂等命名空间（对齐 Layer-08 §3.5 Owner 裁决 `#3324` 与 §3.1）：六字段 `HIdempotencyIdentity = (tenant_id, owner_id, namespace, operation_type, idempotency_key, schema_major)`，由 §3.2 四阶段串行前置账本门禁强制执行（`22..128` 字节 `[A-Za-z0-9._-]` CSPRNG Key、Layer-09 `(key_id, key_version)` / `public_key_material` / `algorithm_allowlist` 验签）。Payload ActorRef/ProducerId/ScopeRef 都是声明，不是认证。
 - 相同 Namespace/Key + 相同 Semantic Digest 返回原 AcceptedReceiptId、EventRef、CompileIntentId、ProducerWorkItemId 和当前已授权状态；不产生第二个 Event、Registration、Compile 或 Canonical 副作用。
 - 相同 Namespace/Key + 不同 Digest 返回 IDEMPOTENCY_CONFLICT，原记录保持不可变。
 - Receipt Commit 未知时使用相同 Namespace/Key/Digest 解析；不得创建新 Key、乐观返回成功或 Dispatch 重复 Work。
