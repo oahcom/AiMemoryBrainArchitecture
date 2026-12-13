@@ -4,15 +4,10 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.event.merge_group.head_sha || (github.event_name == 'workflow_dispatch' && github.run_id) || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+# Consolidated into .github/workflows/pr-gate.yml for pull_request/merge_group/push.
 on:
-  pull_request:
-    branches: [main, "release/*"]
-    types: [opened, synchronize, reopened, edited, ready_for_review]
-  merge_group:
-    types: [checks_requested]
-  push:
-    branches: [main, "release/*", "release-staging/*"]
   workflow_dispatch:
+
 permissions:
   contents: read
   # The PR-body gate below reads each queue member's body through

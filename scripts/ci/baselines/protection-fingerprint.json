@@ -13,10 +13,7 @@
     "contexts": [
       "BMCP conformance suite (hard gate)",
       "GOV-DOC-001 structural checks",
-      "Test reachability",
-      "crate-layering",
-      "rt-gates",
-      "rust-workspace-test"
+      "Test reachability"
     ],
     "enforce_admins": true,
     "lock_branch": false,
@@ -31,10 +28,7 @@
     "contexts": [
       "BMCP conformance suite (hard gate)",
       "GOV-DOC-001 structural checks",
-      "Test reachability",
-      "crate-layering",
-      "rt-gates",
-      "rust-workspace-test"
+      "Test reachability"
     ],
     "enabled": true,
     "enforcement_level": "everyone"
