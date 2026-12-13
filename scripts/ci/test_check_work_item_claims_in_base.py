@@ -66,13 +66,19 @@ class InBaseClaimEventResolutionTests(unittest.TestCase):
         claim_sha: str,
         event_type: str = "PR_BOUND",
     ) -> dict:
+        pfx = event_id.split("-", 1)[0]
+        created_at = (
+            f"{pfx[0:4]}-{pfx[4:6]}-{pfx[6:8]}T{pfx[9:11]}:{pfx[11:13]}:{pfx[13:15]}Z"
+            if len(pfx) == 16 and pfx[8] == "T" and pfx[15] == "Z"
+            else "2026-12-01T10:00:00Z"
+        )
         return {
             "schema_version": 1,
             "event_type": event_type,
             "event_id": event_id,
             "work_item_id": self.AID,
             "actor": "oahcom",
-            "created_at": "2026-12-01T10:00:00Z",
+            "created_at": created_at,
             "reason": "SALVAGE carrier replaces closed predecessor",
             "related_pr": related_pr,
             "claim_ref_sha": claim_sha,
