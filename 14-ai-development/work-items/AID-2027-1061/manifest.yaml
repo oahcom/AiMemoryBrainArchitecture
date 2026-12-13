@@ -1,8 +1,8 @@
 work_item_id: AID-2027-1061
 title: "Align baseline security contracts with #3220 item 4 Phase 1 key-rotation grace ruling"
 class: DOC
-risk: UNASSESSED
-risk_rationale: "Pure-Arch baseline documentation synchronization closing Core-Arch P0 Issue #3220 item 4 across scope-and-revocation-policy.md and principal-actor-and-authorization-contract.md plus EN/zh-CN bilingual mirrors; zero crates/** or CI workflow edits."
+risk: MEDIUM
+risk_rationale: "MEDIUM security-governance risk: synchronizes normative Phase 1 key-rotation grace and revocation semantics across scope-and-revocation-policy.md, principal-actor-and-authorization-contract.md, and EN/zh-CN bilingual mirrors for Core-Arch P0 Issue #3220 item 4; pure-architecture documentation only with zero crates/** or CI workflow edits."
 status: IN_PROGRESS
 id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED

@@ -60,3 +60,7 @@ Captured verbatim in `14-ai-development/work-items/AID-2027-1061/prompt-v1.md` (
 - Base: `release/2026-12-12` @ `base_commit_sha` `6981b9e68e08f44008cd4b823d2a2f4e0d14cde4`.
 - Claim: `AID-2027-1061` allocated via `scripts/ci/claim_work_item.py` for Issue `#3220`.
 - Scope: `09-security-governance/scope-and-revocation-policy.md` (blob `a2ce1892856576778dc687c9c1fdb45cf555bea1`), `09-security-governance/principal-actor-and-authorization-contract.md` (blob `3891d0e271b463e46633d107d7c21fcc389ab38f`), their `docs/en/` and `docs/zh-CN/` bilingual mirrors (with updated 40-hex source revision pointers), and `14-ai-development/work-items/AID-2027-1061/{manifest.yaml,prompt-v1.md,session-evidence.md}` (zero `crates/**`, zero CI scripts, zero overlap with in-flight PRs `#3953`, `#3957`, `#3946`, `#3964`).
+
+## Baseline Migration Provenance
+- Original historical session base (preserved above): `release/2026-12-12` (`6981b9e68e08f44008cd4b823d2a2f4e0d14cde4`).
+- Migrated target release baseline: `release/2026-12-13` (`858b0ca823d97bb715ff71c214cf31b658b41359`), with `manifest.yaml` `base_branch` / `base_commit_sha` aligned and local 8-gate verification re-run.
