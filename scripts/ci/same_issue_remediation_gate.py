@@ -12,6 +12,8 @@ Implements:
 """
 from __future__ import annotations
 
+import subprocess
+
 import re
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
@@ -279,6 +281,45 @@ def evaluate_same_issue_remediation_gate(
     )
 
 
+def _verify_git_revert_of_commit(
+    repo_root: str | Path,
+    predecessor_sha: str,
+    pr_base_sha: str,
+    pr_head_sha: str,
+) -> tuple[bool, str]:
+    """Verify via Git history that pr_head_sha genuinely reverts predecessor_sha (fail-closed)."""
+    root = str(repo_root)
+    anc = subprocess.run(
+        ["git", "-C", root, "merge-base", "--is-ancestor", predecessor_sha, pr_base_sha],
+        capture_output=True, text=True, check=False,
+    )
+    if anc.returncode != 0:
+        return False, f"predecessor {predecessor_sha[:12]} is not an ancestor of base {pr_base_sha[:12]}"
+    parent = subprocess.run(
+        ["git", "-C", root, "rev-parse", "--verify", f"{predecessor_sha}^1"],
+        capture_output=True, text=True, check=False,
+    )
+    if parent.returncode != 0:
+        return False, f"cannot resolve first parent of predecessor {predecessor_sha[:12]}"
+    parent_sha = parent.stdout.strip()
+    changed = subprocess.run(
+        ["git", "-C", root, "diff", "--name-only", parent_sha, predecessor_sha],
+        capture_output=True, text=True, check=False,
+    )
+    if changed.returncode != 0:
+        return False, f"cannot list predecessor changed files: {changed.stderr.strip()}"
+    pred_files = [ln.strip() for ln in changed.stdout.splitlines() if ln.strip()]
+    if not pred_files:
+        return False, f"predecessor {predecessor_sha[:12]} has no changed files to revert"
+    restored = subprocess.run(
+        ["git", "-C", root, "diff", "--quiet", parent_sha, pr_head_sha, "--", *pred_files],
+        capture_output=True, text=True, check=False,
+    )
+    if restored.returncode != 0:
+        return False, f"head {pr_head_sha[:12]} does not restore predecessor {predecessor_sha[:12]} files to {parent_sha[:12]}"
+    return True, "ok"
+
+
 def evaluate_remediation_clearance(
     *,
     candidate_pr: Mapping[str, object],
@@ -338,14 +379,11 @@ def evaluate_remediation_clearance(
     effective_reviewed_files: set[str] | None = (
         set(reviewed_net_files) if reviewed_net_files is not None else None
     )
-    non_revert_preds = [
-        e for e in unverified_predecessors if explicit_reverts.get(e.pr, "").lower() != e.commit_sha
-    ]
-    if repo_root is not None and pr_base_sha and head_sha and non_revert_preds:
+    if repo_root is not None and pr_base_sha and head_sha:
         try:
             net_res = compute_net_diff(
                 repo_root,
-                predecessor_commits=[e.commit_sha for e in non_revert_preds],
+                predecessor_commits=[e.commit_sha for e in unverified_predecessors],
                 pr_base_sha=pr_base_sha,
                 pr_head_sha=head_sha,
             )
@@ -401,6 +439,13 @@ def evaluate_remediation_clearance(
     uncleared: dict[int, str] = {}
     for entry in unverified_predecessors:
         if explicit_reverts.get(entry.pr, "").lower() == entry.commit_sha:
+            if repo_root is not None and pr_base_sha and head_sha:
+                rev_ok, rev_reason = _verify_git_revert_of_commit(
+                    repo_root, entry.commit_sha, pr_base_sha, head_sha
+                )
+                if not rev_ok:
+                    uncleared[entry.pr] = f"explicit_revert_unverified_in_git: {rev_reason}"
+                    continue
             cleared.append(entry.pr)
             continue
         if entry.pr not in declared_remediates:

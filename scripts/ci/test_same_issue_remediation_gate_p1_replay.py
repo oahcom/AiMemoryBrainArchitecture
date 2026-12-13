@@ -406,6 +406,74 @@ class TestIsolatedReplayMergeCommits(unittest.TestCase):
             self.assertEqual(out["cleared_prs"], [3920])
             self.assertEqual(out["uncleared_reasons"], {})
 
+    def test_explicit_revert_requires_git_history_and_review_evidence(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            self._init_repo(root)
+            _commit_file(root, "pkg/core.py", "v0\n", "init")
+            c_pred = _commit_file(root, "pkg/core.py", "v1_bug\n", "feat: pr (#3920)\n\nRefs #4015")
+            c_parent = _git(root, "rev-parse", f"{c_pred}^1")
+
+            entry = uidx.UnverifiedEntry(
+                pr=3920, commit_sha=c_pred, parent_sha=c_parent,
+                issues=(4015,), files=("pkg/core.py",),
+            )
+            # Case 1: Forged revert (does NOT restore pkg/core.py to v0)
+            _git(root, "checkout", "-b", "fix/fake-revert", "release/2026-12-13")
+            c_fake = _commit_file(root, "pkg/core.py", "v1_bug_still_here\n", "fake revert")
+            net_fake = rnd.compute_net_diff(root, predecessor_commits=[c_pred], pr_base_sha=c_pred, pr_head_sha=c_fake)
+            ev_fake = _make_evidence_comment(head_sha=c_fake, remediation_base_sha=net_fake.remediation_base_sha, net_diff_sha256=net_fake.net_diff_sha256)
+            dec_fake = gate.evaluate_remediation_clearance(
+                candidate_pr={"number": 3930, "head_sha": c_fake, "body": "Refs #4015", "comments": [ev_fake]},
+                unverified_predecessors=[entry],
+                sqlite_verifier=lambda _pr, _sha: (True, "ok"),
+                issue_parser=lc.parse_issue_references,
+                strip_code_fn=lc._without_code,
+                repo_root=root,
+                pr_base_sha=c_pred,
+                pr_head_sha=c_fake,
+                is_explicit_revert_of={3920: c_pred},
+                require_session_verifier=False,
+            )
+            self.assertEqual(dec_fake.cleared_prs, ())
+            self.assertIn("explicit_revert_unverified_in_git", dec_fake.uncleared_reasons[3920])
+
+            # Case 2: Genuine revert WITHOUT AIMBA_REVIEW_EVIDENCE -> rejected
+            _git(root, "checkout", "-b", "fix/real-revert", "release/2026-12-13")
+            c_real = _commit_file(root, "pkg/core.py", "v0\n", "Revert #3920")
+            dec_no_ev = gate.evaluate_remediation_clearance(
+                candidate_pr={"number": 3931, "head_sha": c_real, "body": "Refs #4015", "comments": []},
+                unverified_predecessors=[entry],
+                sqlite_verifier=lambda _pr, _sha: (True, "ok"),
+                issue_parser=lc.parse_issue_references,
+                strip_code_fn=lc._without_code,
+                repo_root=root,
+                pr_base_sha=c_pred,
+                pr_head_sha=c_real,
+                is_explicit_revert_of={3920: c_pred},
+                require_session_verifier=False,
+            )
+            self.assertEqual(dec_no_ev.cleared_prs, ())
+            self.assertIn("AIMBA_REVIEW_EVIDENCE", dec_no_ev.uncleared_reasons[3920])
+
+            # Case 3: Genuine revert WITH valid AIMBA_REVIEW_EVIDENCE -> cleared
+            net_real = rnd.compute_net_diff(root, predecessor_commits=[c_pred], pr_base_sha=c_pred, pr_head_sha=c_real)
+            ev_real = _make_evidence_comment(head_sha=c_real, remediation_base_sha=net_real.remediation_base_sha, net_diff_sha256=net_real.net_diff_sha256)
+            dec_ok = gate.evaluate_remediation_clearance(
+                candidate_pr={"number": 3931, "head_sha": c_real, "body": "Refs #4015", "comments": [ev_real]},
+                unverified_predecessors=[entry],
+                sqlite_verifier=lambda _pr, _sha: (True, "ok"),
+                issue_parser=lc.parse_issue_references,
+                strip_code_fn=lc._without_code,
+                repo_root=root,
+                pr_base_sha=c_pred,
+                pr_head_sha=c_real,
+                is_explicit_revert_of={3920: c_pred},
+                require_session_verifier=False,
+            )
+            self.assertEqual(dec_ok.cleared_prs, (3920,))
+            self.assertEqual(dec_ok.uncleared_reasons, {})
+
 
 if __name__ == "__main__":
     unittest.main()
