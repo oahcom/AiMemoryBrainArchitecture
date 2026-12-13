@@ -1,15 +1,8 @@
 name: PR Base Release Guard
 
+# Consolidated into .github/workflows/pr-gate.yml for pull_request/merge_group/push.
 on:
-  pull_request:
-    branches: [main, "release/**"]
-    types:
-      - opened
-      - reopened
-      - edited
-      - labeled
-      - unlabeled
-      - synchronize
+  workflow_dispatch:
 
 permissions:
   contents: read
