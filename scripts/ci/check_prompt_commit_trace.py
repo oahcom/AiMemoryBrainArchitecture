@@ -17,6 +17,8 @@ from pathlib import Path
 
 import yaml
 
+_YAML_SAFE_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+_VALID_GIT_KINDS = frozenset({"blob", "tree", "commit", "tag"})
 HEX40 = re.compile(r"^[0-9a-f]{40}$")
 HEX64 = re.compile(r"^[0-9a-f]{64}$")
 PLACEHOLDERS = {
@@ -137,6 +139,184 @@ def read_git_blob(root: Path, oid: object) -> bytes | None:
         check=False,
     )
     return proc.stdout if proc.returncode == 0 else None
+
+
+class _GitBatchReader:
+    """Persistent git cat-file --batch / --batch-check reader with caches."""
+
+    def __init__(self, root: Path) -> None:
+        self.root = root
+        self._batch_proc: subprocess.Popen[bytes] | None = None
+        self._check_proc: subprocess.Popen[bytes] | None = None
+        self._resolve_commit_cache: dict[str, str | None] = {}
+        self._is_ancestor_cache: dict[tuple[str, str], bool] = {}
+        self._path_cache: dict[tuple[str, str], bytes | None] = {}
+        self._blob_cache: dict[str, bytes | None] = {}
+        self._path_oid_cache: dict[tuple[str, str], str] = {}
+
+    def _ensure_batch(self) -> subprocess.Popen[bytes]:
+        if self._batch_proc is None:
+            self._batch_proc = subprocess.Popen(
+                ["git", "cat-file", "--batch"], cwd=self.root,
+                stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+            )
+        return self._batch_proc
+
+    def _ensure_check(self) -> subprocess.Popen[bytes]:
+        if self._check_proc is None:
+            self._check_proc = subprocess.Popen(
+                ["git", "cat-file", "--batch-check"], cwd=self.root,
+                stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+            )
+        return self._check_proc
+
+    @staticmethod
+    def _parse_header(header_line: bytes, spec: str) -> tuple[str, str, int] | None:
+        if not header_line or not header_line.endswith(b"\n"):
+            raise RuntimeError(f"unexpected EOF from git cat-file for {spec!r}")
+        line = header_line.rstrip(b"\r\n")
+        parts = line.split()
+        if len(parts) >= 2 and parts[-1] == b"missing":
+            return None
+        if len(parts) != 3:
+            raise RuntimeError(f"malformed git cat-file header for {spec!r}: {line!r}")
+        try:
+            oid = parts[0].decode("ascii").lower()
+            kind = parts[1].decode("ascii")
+            size = int(parts[2])
+        except (UnicodeDecodeError, ValueError) as exc:
+            raise RuntimeError(f"malformed git cat-file header for {spec!r}: {line!r}") from exc
+        if not HEX40.fullmatch(oid) or kind not in _VALID_GIT_KINDS or size < 0:
+            raise RuntimeError(f"malformed git cat-file header for {spec!r}: {line!r}")
+        return oid, kind, size
+
+    @staticmethod
+    def _read_exact(stream, size: int, spec: str) -> bytes:
+        chunks: list[bytes] = []
+        remaining = size
+        while remaining > 0:
+            chunk = stream.read(remaining)
+            if not chunk:
+                raise RuntimeError(f"truncated git cat-file payload for {spec!r}")
+            chunks.append(chunk)
+            remaining -= len(chunk)
+        return b"".join(chunks)
+
+    def batch_check(self, spec: str) -> tuple[str, str, int] | None:
+        if "\n" in spec or "\r" in spec:
+            return None
+        proc = self._ensure_check()
+        assert proc.stdin is not None and proc.stdout is not None
+        proc.stdin.write((spec + "\n").encode("utf-8"))
+        proc.stdin.flush()
+        return self._parse_header(proc.stdout.readline(), spec)
+
+    def batch_read(self, spec: str) -> tuple[str, str, bytes] | None:
+        if "\n" in spec or "\r" in spec:
+            return None
+        proc = self._ensure_batch()
+        assert proc.stdin is not None and proc.stdout is not None
+        proc.stdin.write((spec + "\n").encode("utf-8"))
+        proc.stdin.flush()
+        parsed = self._parse_header(proc.stdout.readline(), spec)
+        if parsed is None:
+            return None
+        oid, kind, size = parsed
+        payload = self._read_exact(proc.stdout, size, spec)
+        if proc.stdout.read(1) != b"\n":
+            raise RuntimeError(f"malformed git cat-file terminator for {spec!r}")
+        return oid, kind, payload
+
+    def resolve_commit(self, value: object) -> str | None:
+        if not real(value) or not re.fullmatch(r"[0-9a-fA-F]{7,40}", str(value)):
+            return None
+        key = str(value)
+        if key in self._resolve_commit_cache:
+            return self._resolve_commit_cache[key]
+        info = self.batch_check(f"{key}^{{commit}}")
+        resolved = info[0] if info is not None and info[1] == "commit" and HEX40.fullmatch(info[0]) else None
+        self._resolve_commit_cache[key] = resolved
+        return resolved
+
+    def is_ancestor(self, ancestor: str | None, descendant: str | None) -> bool:
+        if not ancestor or not descendant:
+            return False
+        key = (ancestor, descendant)
+        if key in self._is_ancestor_cache:
+            return self._is_ancestor_cache[key]
+        if ancestor == descendant:
+            self._is_ancestor_cache[key] = True
+            return True
+        result = is_ancestor(self.root, ancestor, descendant)
+        self._is_ancestor_cache[key] = result
+        return result
+
+    def read_path_at_commit(self, commit: str, path: object) -> bytes | None:
+        if not real(path):
+            return None
+        normalized = str(path).replace("\\", "/")
+        if normalized.startswith("/") or ".." in Path(normalized).parts:
+            raise ValueError(f"manifest path is not repository-relative: {path}")
+        key = (commit, normalized)
+        if key in self._path_cache:
+            return self._path_cache[key]
+        entry = self.batch_read(f"{commit}:{normalized}")
+        if entry is None:
+            self._path_cache[key] = None
+            return None
+        _oid, kind, payload = entry
+        if kind == "blob":
+            self._path_cache[key] = payload
+            return payload
+        fallback = read_path_at_commit(self.root, commit, normalized)
+        self._path_cache[key] = fallback
+        return fallback
+
+    def read_git_blob(self, oid: object) -> bytes | None:
+        if not isinstance(oid, str) or not HEX40.fullmatch(oid.lower()):
+            return None
+        norm_oid = oid.lower()
+        if norm_oid in self._blob_cache:
+            return self._blob_cache[norm_oid]
+        entry = self.batch_read(norm_oid)
+        payload = entry[2] if entry is not None and entry[1] == "blob" else None
+        self._blob_cache[norm_oid] = payload
+        return payload
+
+    def resolve_path_blob_oid(self, commit: str, path: object) -> str:
+        key = (commit, str(path))
+        if key in self._path_oid_cache:
+            return self._path_oid_cache[key]
+        info = self.batch_check(f"{commit}:{path}")
+        oid = info[0] if info is not None else ""
+        self._path_oid_cache[key] = oid
+        return oid
+
+    def close(self) -> None:
+        for proc in (self._batch_proc, self._check_proc):
+            if proc is None:
+                continue
+            try:
+                if proc.stdin is not None:
+                    proc.stdin.close()
+            except OSError:
+                pass
+            try:
+                proc.wait(timeout=2)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+                proc.wait()
+            finally:
+                if proc.poll() is None:
+                    proc.kill()
+                    proc.wait()
+                try:
+                    if proc.stdout is not None:
+                        proc.stdout.close()
+                except OSError:
+                    pass
+        self._batch_proc = None
+        self._check_proc = None
 
 
 def manifest_paths(root: Path, commit: str) -> list[str]:
@@ -323,245 +503,245 @@ def prompt_evidence_candidates(doc: dict) -> list[dict]:
 
 
 def audit(root: Path, commit_ref: str, base_ref: str) -> list[dict]:
-    commit = resolve_commit(root, commit_ref)
-    base = resolve_commit(root, base_ref)
-    if not commit:
-        raise RuntimeError(f"cannot resolve audit commit: {commit_ref}")
-    if not base:
-        raise RuntimeError(f"cannot resolve comparison base: {base_ref}")
+    reader = _GitBatchReader(root)
+    try:
+        commit = reader.resolve_commit(commit_ref)
+        base = reader.resolve_commit(base_ref)
+        if not commit:
+            raise RuntimeError(f"cannot resolve audit commit: {commit_ref}")
+        if not base:
+            raise RuntimeError(f"cannot resolve comparison base: {base_ref}")
 
-    rows = []
-    for manifest_path in manifest_paths(root, commit):
-        raw = read_path_at_commit(root, commit, manifest_path)
-        if raw is None:
-            raise RuntimeError(f"cannot read manifest at {commit}: {manifest_path}")
-        doc = yaml.safe_load(raw.decode("utf-8")) or {}
-        if not isinstance(doc, dict):
-            raise ValueError(f"{manifest_path}: manifest root is not a mapping")
+        rows = []
+        for manifest_path in manifest_paths(root, commit):
+            raw = reader.read_path_at_commit(commit, manifest_path)
+            if raw is None:
+                raise RuntimeError(f"cannot read manifest at {commit}: {manifest_path}")
+            doc = yaml.load(raw.decode("utf-8"), Loader=_YAML_SAFE_LOADER) or {}
+            if not isinstance(doc, dict):
+                raise ValueError(f"{manifest_path}: manifest root is not a mapping")
 
-        work_id = str(doc.get("work_item_id") or Path(manifest_path).parent.name)
-        impl_section = doc.get("implementation") or {}
-        if not isinstance(impl_section, dict):
-            impl_section = {}
+            work_id = str(doc.get("work_item_id") or Path(manifest_path).parent.name)
+            impl_section = doc.get("implementation") or {}
+            if not isinstance(impl_section, dict):
+                impl_section = {}
 
-        digest = doc.get("prompt_sha256")
-        prompt_path = doc.get("prompt_file")
-        blob_pin = doc.get("prompt_file_blob_sha")
-        prompt_commit_pin = doc.get("prompt_file_commit_sha")
+            digest = doc.get("prompt_sha256")
+            prompt_path = doc.get("prompt_file")
+            blob_pin = doc.get("prompt_file_blob_sha")
+            prompt_commit_pin = doc.get("prompt_file_commit_sha")
 
-        candidates = prompt_evidence_candidates(doc)
+            candidates = prompt_evidence_candidates(doc)
 
-        lifecycle = str(impl_section.get("status", "")).upper()
-        implementation_sha = (
-            impl_section.get("implementation_commit_sha")
-            or doc.get("implementation_commit_sha")
-        )
-        merge_target = (
-            impl_section.get("merge_commit_sha")
-            or doc.get("merge_commit_sha")
-        )
-        findings: list[str] = []
-
-        def add_finding(name: str) -> None:
-            if name not in findings:
-                findings.append(name)
-
-        declared = [item for item in candidates if item.get("digest") is not None]
-        verified = [
-            item for item in declared
-            if real(item.get("digest"))
-            and isinstance(item.get("digest"), str)
-            and HEX64.fullmatch(item["digest"].lower())
-        ]
-
-        has_invalid_digest = len(verified) != len(candidates)
-        if not declared:
-            add_finding("digest_absent")
-        if len(verified) != len(candidates) and declared:
-            add_finding("digest_not_verified")
-
-        head_matches: list[bool] = []
-        pin_results: list[bool] = []
-        has_any_pin = False
-        has_unpinned_mismatch = False
-        blob_bytes = None
-
-        for candidate in verified:
-            expected = candidate["digest"].lower()
-            path = candidate.get("path")
-            source = candidate.get("source")
-
-            head_bytes = read_path_at_commit(root, commit, path)
-            head_ok = bool(
-                head_bytes is not None
-                and hashlib.sha256(head_bytes).hexdigest() == expected
+            lifecycle = str(impl_section.get("status", "")).upper()
+            implementation_sha = (
+                impl_section.get("implementation_commit_sha")
+                or doc.get("implementation_commit_sha")
             )
-            head_matches.append(head_ok)
-            if not head_ok:
-                add_finding("digest_head_mismatch")
+            merge_target = (
+                impl_section.get("merge_commit_sha")
+                or doc.get("merge_commit_sha")
+            )
+            findings: list[str] = []
 
-            declared_bytes = candidate.get("bytes")
-            bytes_ok = True
-            if isinstance(declared_bytes, int):
-                bytes_ok = head_bytes is not None and (
-                    declared_bytes == len(head_bytes)
+            def add_finding(name: str) -> None:
+                if name not in findings:
+                    findings.append(name)
+
+            declared = [item for item in candidates if item.get("digest") is not None]
+            verified = [
+                item for item in declared
+                if real(item.get("digest"))
+                and isinstance(item.get("digest"), str)
+                and HEX64.fullmatch(item["digest"].lower())
+            ]
+
+            has_invalid_digest = len(verified) != len(candidates)
+            if not declared:
+                add_finding("digest_absent")
+            if len(verified) != len(candidates) and declared:
+                add_finding("digest_not_verified")
+
+            head_matches: list[bool] = []
+            pin_results: list[bool] = []
+            has_any_pin = False
+            has_unpinned_mismatch = False
+            blob_bytes = None
+
+            for candidate in verified:
+                expected = candidate["digest"].lower()
+                path = candidate.get("path")
+                source = candidate.get("source")
+
+                head_bytes = reader.read_path_at_commit(commit, path)
+                head_ok = bool(
+                    head_bytes is not None
+                    and hashlib.sha256(head_bytes).hexdigest() == expected
                 )
-                if not bytes_ok:
-                    add_finding("digest_pinned_mismatch")
+                head_matches.append(head_ok)
+                if not head_ok:
+                    add_finding("digest_head_mismatch")
 
-            candidate_blob_pin = candidate.get("blob_pin")
-            candidate_commit_pin = candidate.get("commit_pin")
+                declared_bytes = candidate.get("bytes")
+                bytes_ok = True
+                if isinstance(declared_bytes, int):
+                    bytes_ok = head_bytes is not None and (
+                        declared_bytes == len(head_bytes)
+                    )
+                    if not bytes_ok:
+                        add_finding("digest_pinned_mismatch")
 
-            if not (
-                real(candidate_blob_pin)
-                or real(candidate_commit_pin)
-            ):
-                add_finding("digest_unpinned")
-                if not head_ok or not bytes_ok:
-                    has_unpinned_mismatch = True
-                continue
+                candidate_blob_pin = candidate.get("blob_pin")
+                candidate_commit_pin = candidate.get("commit_pin")
 
-            has_any_pin = True
-            pin_ok = bytes_ok
-
-            if real(candidate_blob_pin):
-                candidate_blob_bytes = read_git_blob(
-                    root, candidate_blob_pin
-                )
-                pin_ok = pin_ok and (
-                    candidate_blob_bytes is not None
-                    and hashlib.sha256(
-                        candidate_blob_bytes
-                    ).hexdigest() == expected
-                )
-
-                if source == "top_level":
-                    blob_bytes = candidate_blob_bytes
-
-            if real(candidate_commit_pin):
-                pin_commit = resolve_commit(
-                    root, candidate_commit_pin
-                )
-                pinned_path_bytes = (
-                    read_path_at_commit(root, pin_commit, path)
-                    if pin_commit else None
-                )
-                pin_ok = pin_ok and (
-                    pinned_path_bytes is not None
-                    and hashlib.sha256(
-                        pinned_path_bytes
-                    ).hexdigest() == expected
-                )
-
-                if (
+                if not (
                     real(candidate_blob_pin)
-                    and pin_commit
-                    and real(path)
+                    or real(candidate_commit_pin)
                 ):
-                    commit_blob = git(
-                        root,
-                        "rev-parse",
-                        "--verify",
-                        f"{pin_commit}:{path}",
-                        check=False,
-                    ).decode("ascii", "replace").strip().lower()
+                    add_finding("digest_unpinned")
+                    if not head_ok or not bytes_ok:
+                        has_unpinned_mismatch = True
+                    continue
 
-                    if commit_blob != str(candidate_blob_pin).lower():
-                        pin_ok = False
+                has_any_pin = True
+                pin_ok = bytes_ok
 
-            pin_results.append(pin_ok)
+                if real(candidate_blob_pin):
+                    candidate_blob_bytes = reader.read_git_blob(
+                        candidate_blob_pin
+                    )
+                    pin_ok = pin_ok and (
+                        candidate_blob_bytes is not None
+                        and hashlib.sha256(
+                            candidate_blob_bytes
+                        ).hexdigest() == expected
+                    )
 
-        all_pinned = bool(candidates) and len(verified) == len(candidates) and all(
-            real(item.get("blob_pin")) or real(item.get("commit_pin"))
-            for item in candidates
-        )
-        pinned_ok = bool(has_any_pin and pin_results and all(pin_results))
-        if has_any_pin and not pinned_ok:
-            add_finding("digest_pinned_mismatch")
+                    if source == "top_level":
+                        blob_bytes = candidate_blob_bytes
 
-        raw_implementation_sha = implementation_sha
-        # A lifecycle that has not begun cannot contribute an implementation
-        # commit to reachability, even if a stale SHA is present in the record.
-        # A placeholder is not a commit either, so it keeps its commit_pending
-        # classification: only a real SHA is withdrawn here.
-        if lifecycle in {"NOT_STARTED", "DISPATCHED", "NOT_APPLICABLE"}:
-            if real(implementation_sha):
-                findings.append("commit_unexpected_for_lifecycle")
-                implementation_sha = None
+                if real(candidate_commit_pin):
+                    pin_commit = reader.resolve_commit(
+                        candidate_commit_pin
+                    )
+                    pinned_path_bytes = (
+                        reader.read_path_at_commit(pin_commit, path)
+                        if pin_commit else None
+                    )
+                    pin_ok = pin_ok and (
+                        pinned_path_bytes is not None
+                        and hashlib.sha256(
+                            pinned_path_bytes
+                        ).hexdigest() == expected
+                    )
 
-        if not real(implementation_sha):
-            findings.append(
-                "commit_absent"
-                if implementation_sha is None
-                else "commit_pending"
+                    if (
+                        real(candidate_blob_pin)
+                        and pin_commit
+                        and real(path)
+                    ):
+                        commit_blob = reader.resolve_path_blob_oid(
+                            pin_commit, path
+                        )
+
+                        if commit_blob != str(candidate_blob_pin).lower():
+                            pin_ok = False
+
+                pin_results.append(pin_ok)
+
+            all_pinned = bool(candidates) and len(verified) == len(candidates) and all(
+                real(item.get("blob_pin")) or real(item.get("commit_pin"))
+                for item in candidates
             )
-            commit_dimension = "ABSENT"
-            resolved_impl = None
-        else:
-            resolved_impl = resolve_commit(root, implementation_sha)
-            if not resolved_impl:
-                findings.append("commit_unresolvable")
-                commit_dimension = "UNREACHABLE"
+            pinned_ok = bool(has_any_pin and pin_results and all(pin_results))
+            if has_any_pin and not pinned_ok:
+                add_finding("digest_pinned_mismatch")
+
+            raw_implementation_sha = implementation_sha
+            # A lifecycle that has not begun cannot contribute an implementation
+            # commit to reachability, even if a stale SHA is present in the record.
+            # A placeholder is not a commit either, so it keeps its commit_pending
+            # classification: only a real SHA is withdrawn here.
+            if lifecycle in {"NOT_STARTED", "DISPATCHED", "NOT_APPLICABLE"}:
+                if real(implementation_sha):
+                    findings.append("commit_unexpected_for_lifecycle")
+                    implementation_sha = None
+
+            if not real(implementation_sha):
+                findings.append(
+                    "commit_absent"
+                    if implementation_sha is None
+                    else "commit_pending"
+                )
+                commit_dimension = "ABSENT"
+                resolved_impl = None
             else:
-                target_ref = merge_target if real(merge_target) else base
-                target = resolve_commit(root, target_ref)
-                reachable = is_ancestor(root, resolved_impl, target)
-                commit_dimension = "REACHABLE" if reachable else "UNREACHABLE"
-                if not reachable:
-                    findings.append("commit_unreachable")
+                resolved_impl = reader.resolve_commit(implementation_sha)
+                if not resolved_impl:
+                    findings.append("commit_unresolvable")
+                    commit_dimension = "UNREACHABLE"
+                else:
+                    target_ref = merge_target if real(merge_target) else base
+                    target = reader.resolve_commit(target_ref)
+                    reachable = reader.is_ancestor(resolved_impl, target)
+                    commit_dimension = "REACHABLE" if reachable else "UNREACHABLE"
+                    if not reachable:
+                        findings.append("commit_unreachable")
 
-        primary = classify_primary(
-            digest_present=bool(verified) or real(digest),
-            implementation_present=real(implementation_sha),
-            any_pin=has_any_pin,
-            pinned_ok=pinned_ok,
-            commit_reachable=commit_dimension == "REACHABLE",
-            unpinned_mismatch=has_unpinned_mismatch,
-            all_pinned=all_pinned,
-            has_invalid_digest=has_invalid_digest,
-        )
-
-        registration_eligible = initial_registration_eligible(
-            manifest_path=manifest_path,
-            doc=doc,
-            prompt_path=prompt_path,
-            prompt_blob_sha=blob_pin,
-            prompt_commit_sha=prompt_commit_pin,
-            prompt_blob_bytes=blob_bytes,
-            head_prompt_bytes=read_path_at_commit(root, commit, prompt_path),
-            implementation_commit=raw_implementation_sha,
-            merge_commit=merge_target,
-            primary_status=primary,
-            findings=findings,
-        )
-
-        if not verified:
-            prompt_dimension = "ABSENT"
-        elif has_invalid_digest:
-            prompt_dimension = "UNPINNED_MISMATCH"
-        elif has_any_pin:
-            prompt_dimension = (
-                "PINNED_OK"
-                if pinned_ok and all_pinned and not has_unpinned_mismatch
-                else "UNPINNED_MISMATCH"
-            )
-        elif "digest_unpinned" in findings:
-            prompt_dimension = "UNPINNED_MISMATCH"
-        else:
-            prompt_dimension = (
-                "HEAD_MATCH" if all(head_matches) else "UNPINNED_MISMATCH"
+            primary = classify_primary(
+                digest_present=bool(verified) or real(digest),
+                implementation_present=real(implementation_sha),
+                any_pin=has_any_pin,
+                pinned_ok=pinned_ok,
+                commit_reachable=commit_dimension == "REACHABLE",
+                unpinned_mismatch=has_unpinned_mismatch,
+                all_pinned=all_pinned,
+                has_invalid_digest=has_invalid_digest,
             )
 
-        rows.append({
-            "manifest": manifest_path,
-            "work_item_id": work_id,
-            "primary_status": primary,
-            "findings": findings,
-            "prompt_dimension": prompt_dimension,
-            "commit_dimension": commit_dimension,
-            "initial_registration_eligible": registration_eligible,
-        })
-    return rows
+            registration_eligible = initial_registration_eligible(
+                manifest_path=manifest_path,
+                doc=doc,
+                prompt_path=prompt_path,
+                prompt_blob_sha=blob_pin,
+                prompt_commit_sha=prompt_commit_pin,
+                prompt_blob_bytes=blob_bytes,
+                head_prompt_bytes=reader.read_path_at_commit(commit, prompt_path),
+                implementation_commit=raw_implementation_sha,
+                merge_commit=merge_target,
+                primary_status=primary,
+                findings=findings,
+            )
+
+            if not verified:
+                prompt_dimension = "ABSENT"
+            elif has_invalid_digest:
+                prompt_dimension = "UNPINNED_MISMATCH"
+            elif has_any_pin:
+                prompt_dimension = (
+                    "PINNED_OK"
+                    if pinned_ok and all_pinned and not has_unpinned_mismatch
+                    else "UNPINNED_MISMATCH"
+                )
+            elif "digest_unpinned" in findings:
+                prompt_dimension = "UNPINNED_MISMATCH"
+            else:
+                prompt_dimension = (
+                    "HEAD_MATCH" if all(head_matches) else "UNPINNED_MISMATCH"
+                )
+
+            rows.append({
+                "manifest": manifest_path,
+                "work_item_id": work_id,
+                "primary_status": primary,
+                "findings": findings,
+                "prompt_dimension": prompt_dimension,
+                "commit_dimension": commit_dimension,
+                "initial_registration_eligible": registration_eligible,
+            })
+        return rows
+    finally:
+        reader.close()
 
 
 def summarize(rows: list[dict]) -> dict:
@@ -676,6 +856,14 @@ def main(argv: list[str] | None = None) -> int:
         "--emit-baseline", type=Path,
         help="write a reviewed baseline snapshot for the audited commit",
     )
+    parser.add_argument(
+        "--emit-audit-cache", type=Path,
+        help="write verified audit summary cache JSON for reuse across read-only invocations",
+    )
+    parser.add_argument(
+        "--from-audit-cache", type=Path,
+        help="load a previously emitted audit summary cache JSON after verifying commit and base",
+    )
     parser.add_argument("--baseline", type=Path)
     parser.add_argument("--base-snapshot", type=Path)
     args = parser.parse_args(argv)
@@ -688,7 +876,40 @@ def main(argv: list[str] | None = None) -> int:
             raise RuntimeError(f"cannot resolve audit commit: {args.commit}")
         if not base:
             raise RuntimeError(f"cannot resolve comparison base: {args.base}")
-        result = summarize(audit(root, commit, base))
+        if args.from_audit_cache:
+            if not args.from_audit_cache.is_file():
+                raise RuntimeError("required --from-audit-cache file is missing")
+            cached = json.loads(args.from_audit_cache.read_text(encoding="utf-8"))
+            if not isinstance(cached, dict) or cached.get("schema_version") != 1:
+                raise RuntimeError("invalid audit-cache schema_version")
+            cached_commit = resolve_commit(root, cached.get("commit"))
+            cached_base = resolve_commit(root, cached.get("base"))
+            if cached_commit != commit or cached_base != base:
+                raise RuntimeError("--from-audit-cache commit/base does not match")
+            summary = cached.get("summary")
+            if (
+                not isinstance(summary, dict)
+                or not isinstance(summary.get("manifest_count"), int)
+                or not isinstance(summary.get("primary_status"), dict)
+                or not isinstance(summary.get("matrix"), dict)
+                or not isinstance(summary.get("findings"), dict)
+                or not isinstance(summary.get("manifests"), list)
+            ):
+                raise RuntimeError("invalid audit-cache summary payload")
+            result = summary
+        else:
+            result = summarize(audit(root, commit, base))
+            if args.emit_audit_cache:
+                cache_payload = {
+                    "schema_version": 1,
+                    "commit": commit,
+                    "base": base,
+                    "summary": result,
+                }
+                args.emit_audit_cache.write_text(
+                    json.dumps(cache_payload, ensure_ascii=False, indent=2) + "\n",
+                    encoding="utf-8",
+                )
 
         # The workflow snapshots the exact comparison base before the ratchet
         # run; the snapshot shape is the ratchet input contract.
