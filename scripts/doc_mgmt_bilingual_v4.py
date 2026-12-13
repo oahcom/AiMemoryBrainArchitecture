@@ -14,6 +14,16 @@ from pathlib import Path
 
 PAIRING_MODES = frozenset({"mirror", "side-by-side", "embedded", "exempt"})
 
+def _side_by_side_stem_and_lang(name: str) -> tuple[str, str] | None:
+    """Parse a side-by-side markdown filename into (stem, lang_tag)."""
+    if name.endswith(".zh-CN.md") and len(name) > len(".zh-CN.md"):
+        return name[:-len(".zh-CN.md")], "zh-CN"
+    if name.endswith(".en.md") and len(name) > len(".en.md"):
+        return name[:-len(".en.md")], "en"
+    if name.endswith(".md") and len(name) > len(".md"):
+        return name[:-len(".md")], "base"
+    return None
+
 
 def validate_bilingual_v4_entry(
     rel: str,
@@ -103,6 +113,41 @@ def validate_target_prefix_v4(
                 f"DM-12 {rel}: side-by-side bilingual_counterpart.{field} must "
                 f"be in the same directory ({expected_dir.as_posix()}), "
                 f"got {target_rel}"
+            )
+            return
+        src_parsed = _side_by_side_stem_and_lang(Path(rel).name)
+        tgt_parsed = _side_by_side_stem_and_lang(Path(target_rel).name)
+        if src_parsed is None or tgt_parsed is None:
+            errors.append(
+                f"DM-12 {rel}: side-by-side bilingual_counterpart.{field} must "
+                "use .md / .en.md / .zh-CN.md naming, "
+                f"got {target_rel}"
+            )
+            return
+        src_stem, src_lang = src_parsed
+        tgt_stem, tgt_lang = tgt_parsed
+        if src_stem != tgt_stem:
+            errors.append(
+                f"DM-12 {rel}: side-by-side bilingual_counterpart.{field} stem "
+                f"mismatch ({src_stem!r} != {tgt_stem!r}), got {target_rel}"
+            )
+            return
+        if field == "en" and tgt_lang not in ("en", "base"):
+            errors.append(
+                f"DM-12 {rel}: side-by-side bilingual_counterpart.en must "
+                f"use .en.md or .md suffix, got {target_rel}"
+            )
+            return
+        if field == "zh-CN" and tgt_lang not in ("zh-CN", "base"):
+            errors.append(
+                f"DM-12 {rel}: side-by-side bilingual_counterpart.zh-CN must "
+                f"use .zh-CN.md or .md suffix, got {target_rel}"
+            )
+            return
+        if src_lang == tgt_lang:
+            errors.append(
+                f"DM-12 {rel}: side-by-side bilingual_counterpart.{field} must "
+                f"differ in language suffix from source, got {target_rel}"
             )
         return
 

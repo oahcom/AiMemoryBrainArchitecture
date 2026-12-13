@@ -296,5 +296,69 @@ class SchemaV4AndFailClosedTests(unittest.TestCase):
         self.assertTrue(any("pairing_mode" in e and "disagrees" in e for e in errs2), errs2)
 
 
+
+    def test_side_by_side_stem_mismatch_fails(self) -> None:
+        root = self.make_root()
+        a = "01-system-architecture/alpha.md"
+        b = "01-system-architecture/beta.zh-CN.md"
+        self._write(
+            root,
+            a,
+            _doc_block(
+                canonical="Canonical",
+                scope_id="architecture/sbs-stem-mismatch",
+                bc_lines=(
+                    "  bilingual_counterpart:\n"
+                    "    pairing_mode: side-by-side\n"
+                    f'    zh-CN: "{b}"\n'
+                ),
+            ),
+        )
+        self._write(
+            root,
+            b,
+            _doc_block(
+                bc_lines=(
+                    "  bilingual_counterpart:\n"
+                    "    pairing_mode: side-by-side\n"
+                    f'    source: "{a}"\n'
+                ),
+            ),
+        )
+        errs = self._run_dm12(root, (a, b))
+        self.assertTrue(any("stem mismatch" in e for e in errs), errs)
+
+    def test_side_by_side_wrong_language_suffix_fails(self) -> None:
+        root = self.make_root()
+        a = "01-system-architecture/alpha.md"
+        b = "01-system-architecture/alpha.en.md"
+        self._write(
+            root,
+            a,
+            _doc_block(
+                canonical="Canonical",
+                scope_id="architecture/sbs-lang-mismatch",
+                bc_lines=(
+                    "  bilingual_counterpart:\n"
+                    "    pairing_mode: side-by-side\n"
+                    f'    zh-CN: "{b}"\n'
+                ),
+            ),
+        )
+        self._write(
+            root,
+            b,
+            _doc_block(
+                bc_lines=(
+                    "  bilingual_counterpart:\n"
+                    "    pairing_mode: side-by-side\n"
+                    f'    source: "{a}"\n'
+                ),
+            ),
+        )
+        errs = self._run_dm12(root, (a, b))
+        self.assertTrue(any("use .zh-CN.md or .md suffix" in e for e in errs), errs)
+
+
 if __name__ == "__main__":
     unittest.main()
