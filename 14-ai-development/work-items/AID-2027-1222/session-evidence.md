@@ -17,7 +17,7 @@ document_metadata:
       revocation: null
     evidence_verification:
       verification_status: Unverified
-      last_verified_date: "2026-12-12"
+      last_verified_date: "2026-12-13"
       last_verification_note: "Records PR #4054 implementation and AID-2027-1222 registration; not Owner ratification."
     usage_status: Active
     modification_status: Modified
@@ -50,14 +50,14 @@ document_metadata:
 - **Work Item ID:** `AID-2027-1222`
 - **Issue:** `NONE` (release-train promotion P0 blocker #2; no standalone GitHub Issue)
 - **Pull Request:** `#4054` (`fix(ci): handle release-staging force-push EVENT_BEFORE safely in prompt-commit-trace`)
-- **Base Branch / SHA:** `release/2026-12-12` (`a7dc812d0652d9a92a816c543fd199899481d746`)
+- **Base Branch / SHA:** `release/2026-12-13` (`858b0ca823d97bb715ff71c214cf31b658b41359`; retargeted and re-verified from prior `release/2026-12-12` `a7dc812d0652d9a92a816c543fd199899481d746` / `7d574b675dc2501646c9696025f00561675e64ea`)
 - **Source Branch:** `fix/prompt-trace-staging-force-push-base`
 - **Claim Ref:** `refs/heads/aid-claims/AID-2027-1222` (`397af4c1f4fcae298f764767e0aa129b102a8249`, principal `oahcom0831-design`)
 - **Date:** `2026-12-12`
 
 ## Session role / use case
 
-AI-assisted implementation, unit test verification, and Work Item provenance registration for PR #4054 (`AID-2027-1222`) targeting `release/2026-12-12`.
+AI-assisted implementation, unit test verification, and Work Item provenance registration for PR #4054 (`AID-2027-1222`) retargeted and re-verified on `release/2026-12-13` (`858b0ca823d97bb715ff71c214cf31b658b41359`).
 
 ## Session identity
 
@@ -69,6 +69,6 @@ Captured verbatim in `14-ai-development/work-items/AID-2027-1222/prompt-v1.md` (
 
 ## AI-visible output
 
-1. Updated `.github/workflows/gates.yml` (`jobs.prompt-commit-trace`) to inject `EVENT_FORCED` and `REF_NAME` and fall back to `git merge-base HEAD_SHA origin/main` on force-pushed `release-staging/*` branches while preserving strict fail-closed behavior on `main` and `release/*`.
-2. Added RED->GREEN workflow base-resolution tests in `scripts/ci/test_check_prompt_commit_trace_base_resolution.py`.
+1. Updated `.github/workflows/gates.yml` (blob `426f67ad89a6e6d606c30800e5a5a0c7c85cb50f`, `jobs.prompt-commit-trace`) to inject `EVENT_FORCED` and `REF_NAME` and fall back to `git merge-base HEAD_SHA origin/main` on force-pushed `release-staging/*` branches while preserving strict fail-closed behavior on `main` and `release/*`.
+2. Added RED->GREEN workflow base-resolution tests in `scripts/ci/test_check_prompt_commit_trace_base_resolution.py` (blob `709fcf3ef78ab7549a4f2e2bc1853144a1b278a7`), including an isolated regression test distinguishing reachable `EVENT_BEFORE != origin/main` merge-base under `EVENT_FORCED=true` (staging fallback) vs `EVENT_FORCED=false` (preserves `EVENT_BEFORE`).
 3. Registered Work Item bundle `14-ai-development/work-items/AID-2027-1222/` (`manifest.yaml`, `prompt-v1.md`, `session-evidence.md`) and claimed `refs/heads/aid-claims/AID-2027-1222` for PR `#4054`.

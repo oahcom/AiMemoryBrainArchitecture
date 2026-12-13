@@ -1,22 +1,22 @@
 work_item_id: AID-2027-1222
 title: "Handle release-staging force-push EVENT_BEFORE safely in prompt-commit-trace (PR #4054)"
 class: GOV
-risk: UNASSESSED
+risk: LOW
 risk_rationale: >-
   Fixes release-staging/* force-push EVENT_BEFORE resolution in .github/workflows/gates.yml (jobs.prompt-commit-trace) by falling back to git merge-base HEAD_SHA origin/main only for force-pushed release-staging/* branches while preserving strict fail-closed exit 2 on main and release/*, adds workflow tests, and registers AID-2027-1222 session evidence for PR #4054. Zero changes to crates/** or release_train*.py.
 status: IN_PROGRESS
 id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
-accountable_owner: NOT_ASSIGNED
-acceptance_authority: NOT_ASSIGNED
+accountable_owner: Architecture Governance
+acceptance_authority: Architecture Governance
 attribution: >-
-  Implementation and AID-2027-1222 session evidence registration for PR #4054 targeting release/2026-12-12.
+  Implementation and AID-2027-1222 session evidence registration for PR #4054 targeting release/2026-12-13.
 
 date: "2026-12-12"
 repository: oahcom/AiMemoryBrainArchitecture
 pull_request: 4054
 base_branch: release/2026-12-13
-base_commit_sha: "7d574b675dc2501646c9696025f00561675e64ea"
+base_commit_sha: "858b0ca823d97bb715ff71c214cf31b658b41359"
 
 scope:
   objective: >-
@@ -45,8 +45,10 @@ evidence:
 documentation:
   - path: ".github/workflows/gates.yml"
     relationship: implementation
+    blob_sha: "426f67ad89a6e6d606c30800e5a5a0c7c85cb50f"
   - path: "scripts/ci/test_check_prompt_commit_trace_base_resolution.py"
     relationship: code
+    blob_sha: "709fcf3ef78ab7549a4f2e2bc1853144a1b278a7"
   - path: "14-ai-development/work-items/AID-2027-1222/manifest.yaml"
     relationship: evidence
   - path: "14-ai-development/work-items/AID-2027-1222/prompt-v1.md"
@@ -65,7 +67,7 @@ implementation:
   tests:
     - "python3 -m unittest scripts.ci.test_check_prompt_commit_trace scripts.ci.test_check_prompt_commit_trace_base_resolution scripts.ci.test_run_captured -v"
     - "python3 -m scripts.governance.session_evidence.validate"
-    - "python3 scripts/ci/check_repository_hygiene.py --base 7d574b675dc2501646c9696025f00561675e64ea --head HEAD"
+    - "python3 scripts/ci/check_repository_hygiene.py --base 858b0ca823d97bb715ff71c214cf31b658b41359 --head HEAD"
 
 session_evidence:
   - role: "Implementation and AID-2027-1222 session provenance closure for PR #4054."

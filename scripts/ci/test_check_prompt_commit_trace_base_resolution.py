@@ -141,5 +141,51 @@ class PromptCommitTraceWorkflowBaseResolutionTests(unittest.TestCase):
             self.assertEqual(proc_ok.returncode, 0, proc_ok.stdout + proc_ok.stderr)
             self.assertEqual(env_ok.get("BASE_SHA"), main_sha)
 
+    def test_release_staging_force_push_reachable_before_distinct_from_main_uses_main_merge_base(self):
+        step = self._load_resolve_step()
+        with tempfile.TemporaryDirectory() as td:
+            tmpdir = Path(td)
+            main_sha, head_sha = self._init_repo_with_main_and_staging(tmpdir)
+            # Create a second reachable staging commit distinct from origin/main merge-base
+            (tmpdir / "old_staged.txt").write_text("prior staging tip\n", encoding="utf-8")
+            subprocess.run(["git", "add", "old_staged.txt"], cwd=tmpdir, check=True, capture_output=True)
+            subprocess.run(["git", "commit", "-m", "prior staging tip"], cwd=tmpdir, check=True, capture_output=True)
+            reachable_before = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=tmpdir, text=True).strip()
+            self.assertNotEqual(reachable_before, main_sha)
+
+            # Reset branch back to head_sha while reachable_before remains in git object store
+            subprocess.run(["git", "reset", "--hard", head_sha], cwd=tmpdir, check=True, capture_output=True)
+
+            # EVENT_FORCED=true MUST trigger staging fallback to origin/main merge-base
+            proc_forced, env_forced = self._run_resolve_step(
+                tmpdir,
+                step["run"],
+                {
+                    "EVENT_NAME": "push",
+                    "EVENT_BEFORE": reachable_before,
+                    "EVENT_FORCED": "true",
+                    "REF_NAME": "release-staging/split-2026-12-13-test",
+                    "HEAD_SHA": head_sha,
+                },
+            )
+            self.assertEqual(proc_forced.returncode, 0, proc_forced.stdout + proc_forced.stderr)
+            self.assertEqual(env_forced.get("BASE_SHA"), main_sha)
+
+            # EVENT_FORCED=false with the same reachable EVENT_BEFORE MUST keep EVENT_BEFORE
+            proc_ff, env_ff = self._run_resolve_step(
+                tmpdir,
+                step["run"],
+                {
+                    "EVENT_NAME": "push",
+                    "EVENT_BEFORE": reachable_before,
+                    "EVENT_FORCED": "false",
+                    "REF_NAME": "release-staging/split-2026-12-13-test",
+                    "HEAD_SHA": head_sha,
+                },
+            )
+            self.assertEqual(proc_ff.returncode, 0, proc_ff.stdout + proc_ff.stderr)
+            self.assertEqual(env_ff.get("BASE_SHA"), reachable_before)
+
+
 if __name__ == "__main__":
     unittest.main()
