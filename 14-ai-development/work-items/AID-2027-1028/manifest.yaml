@@ -56,6 +56,12 @@ evidence:
   implementation: NOT_APPLICABLE
 
 documentation:
+  - path: "02-domain-model/epistemic-and-temporal-semantics.md"
+    relationship: reference
+  - path: "docs/en/02-domain-model/epistemic-and-temporal-semantics.md"
+    relationship: reference
+  - path: "docs/zh-CN/02-domain-model/epistemic-and-temporal-semantics.md"
+    relationship: reference
   - path: "14-ai-development/work-items/AID-2027-1028/manifest.yaml"
     relationship: evidence
   - path: "14-ai-development/work-items/AID-2027-1028/prompt-v1.md"
