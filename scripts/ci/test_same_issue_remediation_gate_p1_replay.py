@@ -341,7 +341,12 @@ class TestIsolatedReplayMergeCommits(unittest.TestCase):
             r1_id = "11111111-1111-4111-8111-111111111111"
             r2_id = "22222222-2222-4222-8222-222222222222"
             con.execute("INSERT INTO chatgpt_jobs VALUES (?, 'session.send', 'succeeded', ?, ?, '2026-12-13T00:00:00Z')", (w_id, "{}", "{}"))
-            for cid, rsha in ((r1_id, "a" * 64), (r2_id, "b" * 64)):
+            r1_txt = f"R1 replay audit for {pr_head}\nFINAL_VERDICT: APPROVE"
+            r2_txt = f"R2 replay verification for {pr_head}\nFINAL_VERDICT: APPROVE"
+            import hashlib as _hl
+            r1_sha = _hl.sha256(r1_txt.encode("utf-8")).hexdigest()
+            r2_sha = _hl.sha256(r2_txt.encode("utf-8")).hexdigest()
+            for cid, rsha in ((r1_id, r1_sha), (r2_id, r2_sha)):
                 con.execute("INSERT INTO chatgpt_jobs VALUES (?, 'session.create', 'succeeded', '{}', '{}', '2026-12-13T00:00:00Z')", (cid,))
                 con.execute(
                     "INSERT INTO chatgpt_jobs VALUES (?, 'session.send', 'succeeded', ?, ?, '2026-12-13T00:00:01Z')",
@@ -359,8 +364,10 @@ class TestIsolatedReplayMergeCommits(unittest.TestCase):
                 "verdict": "APPROVE_2X",
                 "remediation_base_sha": net.remediation_base_sha,
                 "net_diff_sha256": net.net_diff_sha256,
-                "reviewer_1_reply": "FINAL_VERDICT: APPROVE",
-                "reviewer_2_reply": "FINAL_VERDICT: APPROVE",
+                "reviewer_1_reply": r1_txt,
+                "reviewer_2_reply": r2_txt,
+                "reviewer_1_reply_sha256": r1_sha,
+                "reviewer_2_reply_sha256": r2_sha,
             }
             ev_comment = {
                 "author_association": "OWNER",
@@ -473,6 +480,108 @@ class TestIsolatedReplayMergeCommits(unittest.TestCase):
             )
             self.assertEqual(dec_ok.cleared_prs, (3920,))
             self.assertEqual(dec_ok.uncleared_reasons, {})
+
+
+
+    def test_p1_reply_content_and_sqlite_digest_binding_fail_closed(self) -> None:
+        """P1-01: Reviewer replies must be SHA-bound, distinct FINAL_VERDICT: APPROVE and match SQLite reply_sha256."""
+        import hashlib as _hl
+        head = "d" * 40
+        base = "e" * 40
+        net_sha = "f" * 64
+        w_id = "00000000-0000-4000-8000-000000000010"
+        r1_id = "11111111-1111-4111-8111-111111111011"
+        r2_id = "22222222-2222-4222-8222-222222222012"
+        r1_ok = f"Independent R1 audit for {head}\nFINAL_VERDICT: APPROVE"
+        r2_ok = f"Independent R2 check for {head}\nFINAL_VERDICT: APPROVE"
+        r1_bad_verdict = f"Independent R1 audit for {head}\nFINAL_VERDICT: REQUEST_CHANGES"
+        r1_sha = _hl.sha256(r1_ok.encode("utf-8")).hexdigest()
+        r2_sha = _hl.sha256(r2_ok.encode("utf-8")).hexdigest()
+
+        def _ev(rep1, rep2, sha1=None, sha2=None):
+            d = {
+                "head_sha": head,
+                "worker_session": w_id,
+                "reviewer_1": r1_id,
+                "reviewer_2": r2_id,
+                "verdict": "APPROVE_2X",
+                "remediation_base_sha": base,
+                "net_diff_sha256": net_sha,
+            }
+            if rep1 is not None:
+                d["reviewer_1_reply"] = rep1
+            if rep2 is not None:
+                d["reviewer_2_reply"] = rep2
+            if sha1 is not None:
+                d["reviewer_1_reply_sha256"] = sha1
+            if sha2 is not None:
+                d["reviewer_2_reply_sha256"] = sha2
+            return d
+
+        # Missing reply fails closed
+        with self.assertRaisesRegex(rnd.RemediationEvidenceError, "missing or empty reviewer_1_reply"):
+            rnd.validate_remediation_review_evidence(
+                _ev(None, r2_ok), expected_head_sha=head, expected_remediation_base_sha=base,
+                expected_net_diff_sha256=net_sha, require_session_verifier=False,
+            )
+        # Negative verdict fails closed
+        with self.assertRaisesRegex(rnd.RemediationEvidenceError, "must end with exact"):
+            rnd.validate_remediation_review_evidence(
+                _ev(r1_bad_verdict, r2_ok), expected_head_sha=head, expected_remediation_base_sha=base,
+                expected_net_diff_sha256=net_sha, require_session_verifier=False,
+            )
+        # Unbound head_sha fails closed
+        with self.assertRaisesRegex(rnd.RemediationEvidenceError, "not bound to expected head_sha"):
+            rnd.validate_remediation_review_evidence(
+                _ev("No sha here\nFINAL_VERDICT: APPROVE", r2_ok), expected_head_sha=head,
+                expected_remediation_base_sha=base, expected_net_diff_sha256=net_sha, require_session_verifier=False,
+            )
+        # Duplicate reply content fails closed
+        with self.assertRaisesRegex(rnd.RemediationEvidenceError, "distinct independent reviews"):
+            rnd.validate_remediation_review_evidence(
+                _ev(r1_ok, r1_ok), expected_head_sha=head, expected_remediation_base_sha=base,
+                expected_net_diff_sha256=net_sha, require_session_verifier=False,
+            )
+        # SQLite digest mismatch vs real reply fails closed, and exact match + distinct accounts passes
+        with tempfile.TemporaryDirectory() as tmp:
+            db = Path(tmp) / "ssot.sqlite3"
+            con = sqlite3.connect(str(db))
+            con.execute(
+                "CREATE TABLE chatgpt_jobs (conversation_id TEXT, operation TEXT, status TEXT, "
+                "arguments_json TEXT, result_json TEXT, resolved_account TEXT, requested_account TEXT, created_at TEXT)"
+            )
+            con.execute("INSERT INTO chatgpt_jobs VALUES (?, 'session.send', 'succeeded', '{}', '{}', 'acct1', 'acct1', '2026-12-13T00:00:00Z')", (w_id,))
+            con.execute("INSERT INTO chatgpt_jobs VALUES (?, 'session.create', 'succeeded', '{}', '{}', 'acct7', 'acct7', '2026-12-13T00:00:01Z')", (r1_id,))
+            con.execute("INSERT INTO chatgpt_jobs VALUES (?, 'session.create', 'succeeded', '{}', '{}', 'acct8', 'acct8', '2026-12-13T00:00:01Z')", (r2_id,))
+            # Store mismatched digest for r1 first
+            con.execute(
+                "INSERT INTO chatgpt_jobs VALUES (?, 'session.send', 'succeeded', ?, ?, 'acct7', 'acct7', '2026-12-13T00:00:02Z')",
+                (r1_id, json.dumps({"prompt": f"review {head}"}), json.dumps({"receipt_durable": True, "reply_sha256": "0" * 64})),
+            )
+            con.execute(
+                "INSERT INTO chatgpt_jobs VALUES (?, 'session.send', 'succeeded', ?, ?, 'acct8', 'acct8', '2026-12-13T00:00:02Z')",
+                (r2_id, json.dumps({"prompt": f"review {head}"}), json.dumps({"receipt_durable": True, "reply_sha256": r2_sha})),
+            )
+            con.commit()
+            con.close()
+            sv = rnd.build_sqlite_session_verifier(db)
+            with self.assertRaisesRegex(rnd.RemediationEvidenceError, "matching reviewer_1_reply digest"):
+                rnd.validate_remediation_review_evidence(
+                    _ev(r1_ok, r2_ok, r1_sha, r2_sha), expected_head_sha=head,
+                    expected_remediation_base_sha=base, expected_net_diff_sha256=net_sha, session_verifier=sv,
+                )
+            # Now insert matching digest for r1 -> PASS
+            con = sqlite3.connect(str(db))
+            con.execute(
+                "INSERT INTO chatgpt_jobs VALUES (?, 'session.send', 'succeeded', ?, ?, 'acct7', 'acct7', '2026-12-13T00:00:03Z')",
+                (r1_id, json.dumps({"prompt": f"review {head}"}), json.dumps({"receipt_durable": True, "reply_sha256": r1_sha})),
+            )
+            con.commit()
+            con.close()
+            rnd.validate_remediation_review_evidence(
+                _ev(r1_ok, r2_ok, r1_sha, r2_sha), expected_head_sha=head,
+                expected_remediation_base_sha=base, expected_net_diff_sha256=net_sha, session_verifier=sv,
+            )
 
 
 if __name__ == "__main__":

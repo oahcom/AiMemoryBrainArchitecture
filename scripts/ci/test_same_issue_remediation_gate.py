@@ -71,7 +71,12 @@ def _make_evidence_comment(
     rev1: str = R1_SESSION,
     rev2: str = R2_SESSION,
     verdict: str = "APPROVE_2X",
+    r1_reply: str | None = None,
+    r2_reply: str | None = None,
 ) -> str:
+    import hashlib as _hl
+    rep1 = r1_reply if r1_reply is not None else f"R1 independent review for {head_sha}\nFINAL_VERDICT: APPROVE"
+    rep2 = r2_reply if r2_reply is not None else f"R2 independent audit for {head_sha}\nFINAL_VERDICT: APPROVE"
     payload = {
         "head_sha": head_sha,
         "worker_session": worker,
@@ -80,6 +85,10 @@ def _make_evidence_comment(
         "verdict": verdict,
         "remediation_base_sha": remediation_base_sha,
         "net_diff_sha256": net_diff_sha256,
+        "reviewer_1_reply": rep1,
+        "reviewer_2_reply": rep2,
+        "reviewer_1_reply_sha256": _hl.sha256(rep1.encode("utf-8")).hexdigest(),
+        "reviewer_2_reply_sha256": _hl.sha256(rep2.encode("utf-8")).hexdigest(),
     }
     return f"<!-- AIMBA_REVIEW_EVIDENCE: {json.dumps(payload, separators=(',', ':'))} -->"
 

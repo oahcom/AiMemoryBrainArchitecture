@@ -349,6 +349,41 @@ def parse_review_evidence(comment_text: str) -> dict[str, Any]:
     return payload
 
 
+
+_FINAL_APPROVE_LINE = "FINAL_VERDICT: APPROVE"
+_NEGATIVE_VERDICT_RE = re.compile(
+    r"(?:\b(?:REQUEST_CHANGES|CHANGES_REQUESTED|REJECT|REJECTED|PROHIBITED|BLOCKED|DENIED)\b|不通过|需修改|拒绝|驳回|否决|阻塞)",
+    re.IGNORECASE,
+)
+
+
+def validate_reviewer_reply_approval(
+    role: str,
+    reply: object,
+    *,
+    expected_head_sha: str | None = None,
+) -> str:
+    """Validate that a reviewer reply is a SHA-bound, clean FINAL_VERDICT: APPROVE and return its SHA-256."""
+    if not isinstance(reply, str) or not reply.strip():
+        raise RemediationEvidenceError(
+            f"AIMBA_REVIEW_EVIDENCE missing or empty {role}_reply"
+        )
+    non_empty = [ln.strip() for ln in reply.splitlines() if ln.strip()]
+    if not non_empty or non_empty[-1] != _FINAL_APPROVE_LINE:
+        raise RemediationEvidenceError(
+            f"AIMBA_REVIEW_EVIDENCE {role}_reply must end with exact '{_FINAL_APPROVE_LINE}'"
+        )
+    if _NEGATIVE_VERDICT_RE.search(reply):
+        raise RemediationEvidenceError(
+            f"AIMBA_REVIEW_EVIDENCE {role}_reply contains negative/blocking verdict token"
+        )
+    if expected_head_sha is not None and expected_head_sha.strip().lower() not in reply.lower():
+        raise RemediationEvidenceError(
+            f"AIMBA_REVIEW_EVIDENCE {role}_reply is not bound to expected head_sha {expected_head_sha[:12]}"
+        )
+    return hashlib.sha256(reply.encode("utf-8")).hexdigest()
+
+
 def validate_remediation_review_evidence(
     evidence: Mapping[str, object],
     *,
@@ -415,6 +450,25 @@ def validate_remediation_review_evidence(
         raise RemediationEvidenceError(
             f"AIMBA_REVIEW_EVIDENCE net_diff_sha256 mismatch: got {net_sha!r}, expected {exp_digest!r}"
         )
+
+    r1_reply_sha = validate_reviewer_reply_approval(
+        "reviewer_1", evidence.get("reviewer_1_reply"), expected_head_sha=exp_head
+    )
+    r2_reply_sha = validate_reviewer_reply_approval(
+        "reviewer_2", evidence.get("reviewer_2_reply"), expected_head_sha=exp_head
+    )
+    if r1_reply_sha == r2_reply_sha:
+        raise RemediationEvidenceError(
+            "AIMBA_REVIEW_EVIDENCE reviewer_1_reply and reviewer_2_reply must be distinct independent reviews"
+        )
+    for role, computed_sha in (("reviewer_1", r1_reply_sha), ("reviewer_2", r2_reply_sha)):
+        declared = evidence.get(f"{role}_reply_sha256")
+        if declared is not None:
+            declared_norm = str(declared).strip().lower()
+            if not SHA256_RE.fullmatch(declared_norm) or declared_norm != computed_sha:
+                raise RemediationEvidenceError(
+                    f"AIMBA_REVIEW_EVIDENCE {role}_reply_sha256 mismatch: got {declared_norm!r}, expected {computed_sha!r}"
+                )
 
     if session_verifier is None:
         if require_session_verifier:
@@ -497,8 +551,27 @@ def build_sqlite_session_verifier(
                 if int(cur.fetchone()[0]) < 1:
                     return False, f"worker_session {worker} has no succeeded session.send in SQLite SSOT"
 
+                cur.execute("PRAGMA table_info(chatgpt_jobs)")
+                cols = {str(r[1]) for r in cur.fetchall()}
+                req_col = "arguments_json" if "arguments_json" in cols else "request_json"
+                acct_expr = (
+                    "COALESCE(resolved_account, requested_account)"
+                    if {"resolved_account", "requested_account"}.issubset(cols)
+                    else "NULL"
+                )
                 reply_digests: set[str] = set()
+                reviewer_accounts: list[str] = []
                 for role, sess_id in (("reviewer_1", rev1), ("reviewer_2", rev2)):
+                    try:
+                        expected_reply_digest = validate_reviewer_reply_approval(
+                            role, ev.get(f"{role}_reply"), expected_head_sha=head
+                        )
+                    except RemediationEvidenceError as exc:
+                        return False, str(exc)
+                    declared_digest = ev.get(f"{role}_reply_sha256")
+                    if declared_digest is not None and str(declared_digest).strip().lower() != expected_reply_digest:
+                        return False, f"{role}_reply_sha256 does not match {role}_reply content digest"
+
                     cur.execute(
                         "SELECT COUNT(*) FROM chatgpt_jobs WHERE lower(conversation_id) = ? "
                         "AND operation = 'session.create' AND status = 'succeeded'",
@@ -507,14 +580,15 @@ def build_sqlite_session_verifier(
                     if int(cur.fetchone()[0]) < 1:
                         return False, f"{role} {sess_id} has no succeeded cold-start session.create in SQLite SSOT"
                     cur.execute(
-                        "SELECT request_json, result_json FROM chatgpt_jobs "
+                        f"SELECT {req_col}, result_json, {acct_expr} FROM chatgpt_jobs "
                         "WHERE lower(conversation_id) = ? AND operation = 'session.send' "
                         "AND status = 'succeeded' ORDER BY created_at DESC",
                         (sess_id,),
                     )
                     rows = cur.fetchall()
                     matched_digest: str | None = None
-                    for req_raw, res_raw in rows:
+                    matched_acct: str | None = None
+                    for req_raw, res_raw, acct_val in rows:
                         req_txt = str(req_raw or "")
                         if head not in req_txt.lower():
                             continue
@@ -525,17 +599,27 @@ def build_sqlite_session_verifier(
                         if not isinstance(res_obj, dict):
                             continue
                         digest = str(res_obj.get("reply_sha256") or "").strip().lower()
-                        if res_obj.get("receipt_durable") is True and SHA256_RE.fullmatch(digest):
+                        if (
+                            res_obj.get("receipt_durable") is True
+                            and SHA256_RE.fullmatch(digest)
+                            and digest == expected_reply_digest
+                        ):
                             matched_digest = digest
+                            if acct_val:
+                                matched_acct = str(acct_val).strip().lower()
                             break
                     if not matched_digest:
                         return (
                             False,
-                            f"{role} {sess_id} lacks a durable SHA-bound ({head[:12]}) session.send receipt in SQLite SSOT",
+                            f"{role} {sess_id} lacks a durable SHA-bound ({head[:12]}) session.send receipt matching {role}_reply digest in SQLite SSOT",
                         )
                     reply_digests.add(matched_digest)
+                    if matched_acct:
+                        reviewer_accounts.append(matched_acct)
                 if len(reply_digests) != 2:
                     return False, "reviewer_1 and reviewer_2 must have distinct durable reply_sha256 digests"
+                if len(reviewer_accounts) == 2 and reviewer_accounts[0] == reviewer_accounts[1]:
+                    return False, "reviewer_1 and reviewer_2 must use distinct reviewer accounts"
             finally:
                 con.close()
         except sqlite3.Error as exc:

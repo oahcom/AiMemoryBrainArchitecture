@@ -68,6 +68,8 @@ class SameIssueRemediationGateP1Tests(unittest.TestCase):
             "reviewer_2": "33333333-3333-4333-8333-333333333333",
             "remediation_base_sha": base_sha,
             "net_diff_sha256": digest,
+            "reviewer_1_reply": f"R1 review {head_sha}\nFINAL_VERDICT: APPROVE",
+            "reviewer_2_reply": f"R2 audit {head_sha}\nFINAL_VERDICT: APPROVE",
         }
         rnd.validate_remediation_review_evidence(
             good_ev,
@@ -398,7 +400,7 @@ class SameIssueRemediationGateP1Tests(unittest.TestCase):
                         "session.send",
                         "succeeded",
                         json.dumps({"prompt": f"Review PR #3910 head {c_fix}"}),
-                        json.dumps({"receipt_durable": True, "reply_sha256": "1" * 64}),
+                        json.dumps({"receipt_durable": True, "reply_sha256": __import__("hashlib").sha256(f"R1 independent review for {c_fix}\nFINAL_VERDICT: APPROVE".encode("utf-8")).hexdigest()}),
                         "2026-12-12T00:02:00Z",
                     ),
                     (R2_SESSION, "session.create", "succeeded", "{}", "{}", "2026-12-12T00:01:00Z"),
@@ -407,7 +409,7 @@ class SameIssueRemediationGateP1Tests(unittest.TestCase):
                         "session.send",
                         "succeeded",
                         json.dumps({"prompt": f"Audit PR #3910 head {c_fix}"}),
-                        json.dumps({"receipt_durable": True, "reply_sha256": "2" * 64}),
+                        json.dumps({"receipt_durable": True, "reply_sha256": __import__("hashlib").sha256(f"R2 independent audit for {c_fix}\nFINAL_VERDICT: APPROVE".encode("utf-8")).hexdigest()}),
                         "2026-12-12T00:02:00Z",
                     ),
                 ],
