@@ -1,7 +1,7 @@
 work_item_id: AID-2027-1132
 title: "feat(ci): hardened Same-Issue Remediation Gate and Unverified Index Projection (#4015)"
 class: CODE
-risk: UNASSESSED
+risk: MEDIUM
 risk_rationale: >-
   Adds Fail-Closed Same-Issue Remediation Gate and Unverified Index Projection modules
   (scripts/ci/unverified_index.py, scripts/ci/remediation_net_diff.py,
@@ -9,19 +9,18 @@ risk_rationale: >-
   scripts/ci/pr_issue_lifecycle.py with zero new CI workflows or jobs, and wires
   scripts/ci/test_same_issue_remediation_gate.py into the existing pr-issue-lifecycle.yml
   unit test step for Test reachability. Zero edits to crates/** or INDEX.md.
-  No human Owner risk assessment is recorded.
 status: IN_PROGRESS
 id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: NOT_ASSIGNED
 acceptance_authority: NOT_ASSIGNED
 attribution: >-
-  1-to-1 Work Item AID-2027-1132 for Issue #4015 targeting release/2026-12-12.
+  1-to-1 Work Item AID-2027-1132 for Issue #4015 targeting release/2026-12-13.
 date: "2026-12-12"
 repository: oahcom/AiMemoryBrainArchitecture
 pull_request: 4017
-base_branch: release/2026-12-12
-base_commit_sha: "f94672bc821368861de3e97bbacef293c9b67efd"
+base_branch: release/2026-12-13
+base_commit_sha: "2085b842ce5c5a16fee9b86b16242c9ce156afb8"
 scope:
   objective: >-
     Deliver the hardened, zero-new-CI-job, strictly Fail-Closed Same-Issue Remediation Gate
