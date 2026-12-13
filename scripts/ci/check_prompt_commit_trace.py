@@ -327,14 +327,14 @@ class _GitBatchReader:
 
 
 def manifest_paths(root: Path, commit: str) -> list[str]:
-    names = git(
-        root, "ls-tree", "-r", "--name-only", commit
-    ).decode("utf-8", "replace").splitlines()
-    return sorted(
-        path for path in names
-        if path.startswith("14-ai-development/work-items/")
-        and path.endswith("/manifest.yaml")
+    raw = git(root, "ls-tree", "-r", "-z", "--name-only", commit).split(b"\x00")
+    paths = sorted(
+        p for p in (b.decode("utf-8", "replace") for b in raw if b)
+        if p.startswith("14-ai-development/work-items/") and p.endswith("/manifest.yaml")
     )
+    if any("\n" in p or "\r" in p for p in paths):
+        raise RuntimeError("unsupported newline in manifest path")
+    return paths
 
 
 def classify_primary(

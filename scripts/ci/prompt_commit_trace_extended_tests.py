@@ -782,3 +782,46 @@ class AuditCacheIntegrityTests(unittest.TestCase):
             rc_missing, _, err_missing = self._run_from_cache(root, c1, baseline_path, no_blobs)
             self.assertEqual(rc_missing, 2)
             self.assertIn("INCOMPLETE:", err_missing)
+
+    def test_newline_manifest_path_fails_closed_on_emit_and_replay(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            subprocess.run(["git", "init", "-q", "-b", "main"], cwd=root, check=True)
+            subprocess.run(["git", "config", "user.email", "t@example.invalid"], cwd=root, check=True)
+            subprocess.run(["git", "config", "user.name", "Test"], cwd=root, check=True)
+            bad_dir = root / "14-ai-development" / "work-items" / "AID-2026-999\nshadow"
+            bad_dir.mkdir(parents=True, exist_ok=True)
+            (bad_dir / "manifest.yaml").write_text("work_item_id: AID-2026-999\n", encoding="utf-8")
+            subprocess.run(["git", "add", "."], cwd=root, check=True)
+            subprocess.run(["git", "commit", "-qm", "add newline manifest"], cwd=root, check=True)
+            c1 = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=root, text=True).strip()
+
+            baseline_path = root / "baseline.json"
+            cache_path = root / "audit-cache.json"
+            err_emit = io.StringIO()
+            with redirect_stderr(err_emit):
+                rc_emit = pct_main([
+                    "--root", str(root),
+                    "--commit", c1,
+                    "--base", c1,
+                    "--emit-baseline", str(baseline_path),
+                    "--emit-audit-cache", str(cache_path),
+                ])
+            self.assertEqual(rc_emit, 2)
+            self.assertIn("INCOMPLETE:", err_emit.getvalue())
+
+            # Forged empty cache must also fail closed with exit 2 against the newline-path commit.
+            baseline_path.write_text(
+                json.dumps({"schema_version": 1, "commit": c1, "manifests": {}}),
+                encoding="utf-8",
+            )
+            forged_empty = {
+                "schema_version": 1,
+                "commit": c1,
+                "base": c1,
+                "manifest_blobs": {},
+                "summary": summarize([]),
+            }
+            rc_replay, _, err_replay = self._run_from_cache(root, c1, baseline_path, forged_empty)
+            self.assertEqual(rc_replay, 2)
+            self.assertIn("INCOMPLETE:", err_replay)
