@@ -48,9 +48,10 @@ documentation:
     relationship: evidence
   - path: "14-ai-development/work-items/AID-2027-1241/prompt-v1.md"
     relationship: reference
-    blob_sha: "a412db0b70e6a330a8c7ea76a5171e7fdbbfe283"
+    blob_sha: "55bc70079eb86a7e993a960f3ac6ba312378931f"
   - path: "14-ai-development/work-items/AID-2027-1241/session-evidence.md"
     relationship: evidence
+    blob_sha: "a450bbe65a8deea45136cd9a169768537042dcd1"
   - path: "08-bmcp-protocol/production-read-path-authority-and-restore-fence-gating-contract.md"
     relationship: normative
     blob_sha: "d59a1078964c51b287b21b92970b537edbe8893a"
@@ -79,17 +80,17 @@ session_evidence:
       - "#3223"
     implementing_ai_session: NOT_EXPOSED_BY_PLATFORM
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-1241/prompt-v1.md"
-    executed_prompt_sha256: "8c288de313b2d8a508f785c2b62d74fd72d4c25b437fbf36d2eef901867b9d45"
-    executed_prompt_bytes: 2072
-    prompt_file_blob_sha: "a412db0b70e6a330a8c7ea76a5171e7fdbbfe283"
+    executed_prompt_sha256: "a43978d8802ff0ddaa8580c844dff858a4aaaee27dff1815dbc404128c19b378"
+    executed_prompt_bytes: 2069
+    prompt_file_blob_sha: "55bc70079eb86a7e993a960f3ac6ba312378931f"
     executed_prompt_provenance: VERIFIED
     session_reference_status: NOT_RECORDED
     session_evidence_ref: "14-ai-development/work-items/AID-2027-1241/session-evidence.md"
 
 prompt_file: "14-ai-development/work-items/AID-2027-1241/prompt-v1.md"
-prompt_sha256: "8c288de313b2d8a508f785c2b62d74fd72d4c25b437fbf36d2eef901867b9d45"
-prompt_bytes: 2072
-prompt_file_blob_sha: "a412db0b70e6a330a8c7ea76a5171e7fdbbfe283"
+prompt_sha256: "a43978d8802ff0ddaa8580c844dff858a4aaaee27dff1815dbc404128c19b378"
+prompt_bytes: 2069
+prompt_file_blob_sha: "55bc70079eb86a7e993a960f3ac6ba312378931f"
 prompt_file_commit_sha: null
 prompt_commit_trace_initial_registration: true
 prompt_status: EXECUTED
