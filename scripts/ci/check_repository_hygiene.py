@@ -1711,6 +1711,15 @@ def _review_findings(root, commit, paths):
                 lookup_meta.append((path, "REVIEW_EVIDENCE_REFS_INVALID", group))
                 lookups.append(f"{commit}:{path.rsplit('/', 1)[0]}/{ref}")
                 lookup_meta.append((path, "REVIEW_EVIDENCE_REFS_INVALID", group))
+                reviewed_head = values.get("reviewed_head_sha")
+                if (
+                    isinstance(reviewed_head, str)
+                    and len(reviewed_head) == 40
+                    and all(c in "0123456789abcdefABCDEF" for c in reviewed_head)
+                    and ref.startswith(("crates/", "benchmarks/"))
+                ):
+                    lookups.append(f"{reviewed_head}:{ref}")
+                    lookup_meta.append((path, "REVIEW_EVIDENCE_REFS_INVALID", group))
 
         for key in ("reviewed_base_sha", "reviewed_head_sha"):
             value = values.get(key)

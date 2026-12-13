@@ -134,6 +134,47 @@ class GitCommandError(RuntimeError):
         )
 
 
+# Closed set of pre-De-Rust (GATE-GOV-RT-01, 2026-12-13) Rust workspace and
+# Rust-only CI gate paths that historical manifests (< 2026-12-13) legitimately
+# cited prior to pure-architecture de-rusting. Active manifests (>= 2026-12-13)
+# and any path outside this closed set still fail closed.
+_DERUST_CUTOFF_DATE = "2026-12-13"
+_RETIRED_DERUST_PREFIXES = (
+    "crates/",
+    "benchmarks/",
+    "scripts/ci/api-snapshot/",
+)
+_RETIRED_DERUST_PATHS = frozenset({
+    ".github/workflows/arch-gates.yml",
+    ".github/workflows/bench.yml",
+    ".github/workflows/rust-phase1.yml",
+    "scripts/ci/check_fence_issuer.py",
+    "scripts/ci/check_rt_contract.py",
+    "scripts/ci/check_rt_gates.py",
+    "scripts/ci/check_single_uow.py",
+    "scripts/ci/libtest_stdout_parser.py",
+    "scripts/ci/public_api_snapshot.py",
+    "scripts/ci/rt_contract.json",
+    "scripts/ci/rt_gates.json",
+    "scripts/ci/test_check_fence_issuer.py",
+    "scripts/ci/test_check_rt_contract.py",
+    "scripts/ci/test_check_rt_gates.py",
+    "scripts/ci/test_libtest_stdout_parser.py",
+    "scripts/ci/test_rt_19_crate_layering.py",
+    "scripts/ci/test_rt_20_crate_graph.py",
+    "scripts/ci/test_rt_stdout_isolation_security.py",
+})
+
+
+def _is_retired_derust_doc_path(ref: str, data: dict, tree_paths: set[str]) -> bool:
+    if "Cargo.toml" in tree_paths:
+        return False
+    manifest_date = str(data.get("date", ""))
+    if not manifest_date or manifest_date >= _DERUST_CUTOFF_DATE:
+        return False
+    return ref.startswith(_RETIRED_DERUST_PREFIXES) or ref in _RETIRED_DERUST_PATHS
+
+
 class GitOutputDecodeError(RuntimeError):
     def __init__(self, command: list[str], stream: str, error: UnicodeDecodeError):
         self.command = command
@@ -384,7 +425,11 @@ def validate_text_findings(
                             f"[{i}].path must be repository-relative "
                             f"without '..': {ref}"
                         )
-                    elif tree_paths is not None and ref not in tree_paths:
+                    elif (
+                        tree_paths is not None
+                        and ref not in tree_paths
+                        and not _is_retired_derust_doc_path(ref, data, tree_paths)
+                    ):
                         add(
                             f"documentation[{i}].path not in git tree: {ref}"
                         )
@@ -722,6 +767,7 @@ def validate_against_schema(
                         elif (
                             docs_rule["path_must_exist_in_git_tree"]
                             and ref not in tree_paths
+                            and not _is_retired_derust_doc_path(ref, data, tree_paths)
                         ):
                             add(
                                 "documentation.path.exists_in_git_tree", "AC4",
