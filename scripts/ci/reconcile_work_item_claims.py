@@ -839,65 +839,67 @@ def build_resumable_plan(
     }
 
 
-def verify_post_migration(report: dict[str, Any], plan: dict[str, Any]) -> list[str]:
+def verify_post_migration(
+    report: dict[str, Any], plan: dict[str, Any], *, policy: dict[str, Any] | None = None
+) -> list[str]:
     """Independently verify post-migration consistency against a completed migration plan."""
     errors: list[str] = []
     if not isinstance(plan, dict) or not isinstance(plan.get("steps"), list):
         return ["INVALID_MIGRATION_PLAN_SCHEMA"]
+    if "schema_version" in plan and (type(plan["schema_version"]) is not int or plan["schema_version"] != 1):
+        errors.append("INVALID_MIGRATION_PLAN_SCHEMA_VERSION")
+    steps = plan["steps"]
+    if "step_count" in plan and (type(plan["step_count"]) is not int or plan["step_count"] != len(steps)):
+        errors.append("INVALID_MIGRATION_PLAN_STEP_COUNT")
     sb = plan.get("source_boundary")
     req_sb = ("authority_a_digest", "authority_b_commit", "authority_b_digest", "tree_commit")
     if not isinstance(sb, dict) or any(not isinstance(sb.get(k), str) or not sb[k].strip() for k in req_sb):
         errors.append("INVALID_OR_MISSING_SOURCE_BOUNDARY")
     else:
-        exp_digest = _sha256_text(json.dumps({"source_boundary": sb, "steps": plan["steps"]}, sort_keys=True))
+        exp_digest = _sha256_text(json.dumps({"source_boundary": sb, "steps": steps}, sort_keys=True))
         if not isinstance(plan.get("plan_digest"), str) or plan["plan_digest"] != exp_digest:
             errors.append("INVALID_OR_MISMATCHED_PLAN_DIGEST")
-
     b_status_counts = (report.get("totals") or {}).get("b_status_counts") or {}
-    if "UNKNOWN" in b_status_counts or any(
-        not isinstance(k, str) or not k.strip() for k in b_status_counts
-    ):
+    if "UNKNOWN" in b_status_counts or any(not isinstance(k, str) or not k.strip() for k in b_status_counts):
         errors.append("MALFORMED_B_LEDGER_UNKNOWN_STATUS")
-
     if report["cardinality_violations"]:
-        prs = [v["pull_request"] for v in report["cardinality_violations"]]
-        errors.append(f"UNAPPROVED_MULTI_AID_PRS_REMAIN: {prs}")
-
+        errors.append(f"UNAPPROVED_MULTI_AID_PRS_REMAIN: {[v['pull_request'] for v in report['cardinality_violations']]}")
+    approved_batch_prs, _, _ = _policy_sets(policy if policy is not None else DEFAULT_CLAIM_RECONCILIATION_POLICY)
     completed_states = {"COMPLETED", "COMPLETED_SKIPPED_ON_RESUME"}
-    steps = plan["steps"]
     incomplete_steps: list[str] = []
     expected_cleared: set[str] = set()
+    seen_keys: set[str] = set()
     for idx, step in enumerate(steps):
-        if not isinstance(step, dict) or not isinstance(step.get("step_key"), str):
+        if not isinstance(step, dict) or not isinstance(step.get("step_key"), str) or not step["step_key"].strip():
             errors.append(f"INVALID_PLAN_STEP_AT_INDEX: {idx}")
             continue
+        sk = step["step_key"]
+        if sk in seen_keys:
+            errors.append(f"DUPLICATE_PLAN_STEP_KEY: {sk}")
+            continue
+        seen_keys.add(sk)
         state = step.get("state")
         if state in completed_states:
-            if step.get("disposition") != "APPROVED_BATCH":
-                if _validate_owner_decision_ref(step.get("owner_decision_ref")) is None:
-                    errors.append(f"INVALID_OR_MISSING_OWNER_DECISION_REF: {step['step_key']}")
+            if step.get("disposition") == "APPROVED_BATCH":
+                m = re.fullmatch(r"D:PR-([1-9][0-9]*)", sk)
+                if not m or int(m.group(1)) not in approved_batch_prs:
+                    errors.append(f"UNAPPROVED_BATCH_DISPOSITION_FORGERY: {sk}")
                     continue
-            expected_cleared.add(step["step_key"])
+            elif _validate_owner_decision_ref(step.get("owner_decision_ref")) is None:
+                errors.append(f"INVALID_OR_MISSING_OWNER_DECISION_REF: {sk}")
+                continue
+            expected_cleared.add(sk)
         else:
-            incomplete_steps.append(f"{step['step_key']}:{state}")
+            incomplete_steps.append(f"{sk}:{state}")
 
     if incomplete_steps:
         errors.append(f"INCOMPLETE_OR_BLOCKED_PLAN_STEPS: {sorted(incomplete_steps)}")
 
-    remaining_keys: set[str] = set()
-    for item in report["slices"]["A_ref_only"]:
-        remaining_keys.add(f"A:{item['work_item_id']}")
-    for item in report["slices"]["B_tree_only"]:
-        remaining_keys.add(f"B:{item['work_item_id']}")
-    for item in report["slices"]["C_null_pr"]:
-        remaining_keys.add(f"C:{item['work_item_id']}")
-    for item in report["slices"]["D_multi_aid_prs"]:
-        if item["disposition"] != "APPROVED_BATCH":
-            remaining_keys.add(f"D:PR-{item['pull_request']}")
-    for item in report["slices"]["E_stale_claimed"]:
-        remaining_keys.add(f"E:{item['work_item_id']}")
-    for item in report["slices"]["F_abandoned_no_history"]:
-        remaining_keys.add(f"F:{item['work_item_id']}")
+    slices = report["slices"]
+    remaining_keys = (
+        {f"{p}:{i['work_item_id']}" for p, k in (("A", "A_ref_only"), ("B", "B_tree_only"), ("C", "C_null_pr"), ("E", "E_stale_claimed"), ("F", "F_abandoned_no_history")) for i in slices[k]}
+        | {f"D:PR-{i['pull_request']}" for i in slices["D_multi_aid_prs"] if i["disposition"] != "APPROVED_BATCH"}
+    )
 
     if not expected_cleared and remaining_keys:
         errors.append(f"NO_COMPLETED_STEPS_WITH_REMAINING_FINDINGS: {sorted(remaining_keys)}")
@@ -965,7 +967,7 @@ def main(argv: list[str] | None = None) -> int:
         except Exception as exc:
             print(f"INCOMPLETE: VERIFY_PLAN_UNREADABLE: {exc}", file=sys.stderr)
             return 2
-        errors = verify_post_migration(report, plan_data)
+        errors = verify_post_migration(report, plan_data, policy=policy)
         if errors:
             print("\n".join(f"POST_MIGRATION_FAIL: {err}" for err in errors), file=sys.stderr)
             return 1

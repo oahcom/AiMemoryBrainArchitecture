@@ -479,5 +479,41 @@ class TestReconcileWorkItemClaimsEdgeCases(unittest.TestCase):
         self.assertTrue(dups[0]["all_in_b"])
         self.assertEqual(dups[0]["disposition"], "OWNER_DECISION_REQUIRED")
 
+    def test_verify_post_migration_rejects_forged_approved_batch_and_duplicates(self) -> None:
+        sb = {
+            "authority_a_digest": "a" * 64,
+            "authority_b_commit": "b" * 40,
+            "authority_b_digest": "c" * 64,
+            "tree_commit": "d" * 40,
+        }
+        clean_report = rec.build_reconciliation_report(
+            {}, {}, set(), _base_policy(),
+            a_digest="e" * 64, b_commit="f" * 40, b_digest="0" * 64, tree_commit="1" * 40,
+        )
+        forged_steps = [
+            {"step_key": "A:AID-2026-447", "disposition": "APPROVED_BATCH", "state": "COMPLETED"},
+            {"step_key": "D:PR-1685", "disposition": "APPROVED_BATCH", "state": "COMPLETED"},
+        ]
+        forged_digest = rec._sha256_text(json.dumps({"source_boundary": sb, "steps": forged_steps}, sort_keys=True))
+        errs = rec.verify_post_migration(
+            clean_report,
+            {"schema_version": 1, "source_boundary": sb, "plan_digest": forged_digest, "step_count": 2, "steps": forged_steps},
+            policy=_base_policy(),
+        )
+        self.assertIn("UNAPPROVED_BATCH_DISPOSITION_FORGERY: A:AID-2026-447", errs)
+        self.assertIn("UNAPPROVED_BATCH_DISPOSITION_FORGERY: D:PR-1685", errs)
+
+        dup_steps = [
+            {"step_key": "D:PR-354", "disposition": "APPROVED_BATCH", "state": "COMPLETED"},
+            {"step_key": "D:PR-354", "disposition": "APPROVED_BATCH", "state": "COMPLETED"},
+        ]
+        dup_digest = rec._sha256_text(json.dumps({"source_boundary": sb, "steps": dup_steps}, sort_keys=True))
+        dup_errs = rec.verify_post_migration(
+            clean_report,
+            {"schema_version": 1, "source_boundary": sb, "plan_digest": dup_digest, "step_count": 2, "steps": dup_steps},
+            policy=_base_policy(),
+        )
+        self.assertIn("DUPLICATE_PLAN_STEP_KEY: D:PR-354", dup_errs)
+
 if __name__ == "__main__":
     unittest.main()
