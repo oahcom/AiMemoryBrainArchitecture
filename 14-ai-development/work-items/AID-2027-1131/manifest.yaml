@@ -27,6 +27,8 @@ scope:
     - "14-ai-development/governance/protection-change-records/records/README.md"
     - "14-ai-development/governance/protection-change-records/records/README.en.md"
     - "14-ai-development/work-items/INDEX.md"
+    - "14-ai-development/work-items/AID-2026-385/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-388/manifest.yaml"
     - "14-ai-development/work-items/AID-2027-1131/manifest.yaml"
     - "14-ai-development/work-items/AID-2027-1131/prompt-v1.md"
     - "14-ai-development/work-items/AID-2027-1131/session-evidence.md"
