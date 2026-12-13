@@ -182,16 +182,28 @@ def default_commit_branch_checker(
     return False, f"commit {repo}@{commit_sha[:12]} is not in protected branch history {sorted(protected_branches)}"
 
 
+def _contains_token(body: str, token: str) -> bool:
+    cleaned = (token or "").strip()
+    if not cleaned:
+        return False
+    pattern = re.compile(
+        r"(?<![A-Za-z0-9_:-])" + re.escape(cleaned) + r"(?![A-Za-z0-9_-])",
+        re.IGNORECASE,
+    )
+    return bool(pattern.search(body))
+
+
 def _matches_target(body: str, step_key: str, work_item_id: str | None) -> bool:
-    low = body.lower()
-    if step_key and step_key.lower() in low:
+    if not isinstance(body, str) or not body:
+        return False
+    if step_key and _contains_token(body, step_key):
         return True
-    if work_item_id and work_item_id.lower() in low:
+    if work_item_id and _contains_token(body, work_item_id):
         return True
     # Also accept subject token after first ':' in step_key (e.g. 'AID-2026-500' from 'E:AID-2026-500')
-    if ":" in step_key:
+    if step_key and ":" in step_key:
         subj = step_key.split(":", 1)[1].strip()
-        if subj and subj.lower() in low:
+        if subj and _contains_token(body, subj):
             return True
     return False
 

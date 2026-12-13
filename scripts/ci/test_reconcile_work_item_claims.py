@@ -678,6 +678,72 @@ class TestReconcileWorkItemClaims(unittest.TestCase):
             rc_corrupt = rec.main(["--repo-root", str(repo), "--policy", str(policy_path)])
             self.assertEqual(rc_corrupt, 2)
 
+    def test_matches_target_rejects_work_item_prefix_collisions_in_comment_and_commit(self) -> None:
+        """P1: _matches_target must require token boundaries and reject prefix collisions like AID-2026-500 vs AID-2026-5000."""
+        import claim_reconciliation_verify as v
+
+        comment_url = "https://github.com/oahcom/AiMemoryBrainArchitecture/issues/1759#issuecomment-500500"
+        commit_url = "https://github.com/oahcom/AiMemoryBrainArchitecture/commit/" + ("b" * 40)
+
+        for good_body in (
+            "APPROVE E:AID-2026-500",
+            "APPROVE (AID-2026-500)",
+            "APPROVE `E:AID-2026-500`.",
+            "APPROVE 'AID-2026-500': ok",
+            "AID-2026-500 APPROVED",
+        ):
+            with self.subTest(good_body=good_body):
+                ok_c, reason_c = v.verify_owner_decision_evidence(
+                    comment_url,
+                    step_key="E:AID-2026-500",
+                    work_item_id="AID-2026-500",
+                    comment_fetcher=lambda _r, _cid, _b=good_body: {
+                        "body": _b,
+                        "author_association": "OWNER",
+                        "user": {"login": "oahcom"},
+                    },
+                )
+                self.assertTrue(ok_c, f"expected valid token accepted: {good_body} -> {reason_c}")
+
+        for colliding_body in (
+            "APPROVE E:AID-2026-5000",
+            "APPROVE AID-2026-5000",
+            "APPROVE E:AID-2026-500-extra",
+            "APPROVE AID-2026-500_2",
+            "APPROVE F:AID-2026-500",
+            "APPROVE XAID-2026-500",
+        ):
+            with self.subTest(colliding_body=colliding_body):
+                ok_c, _ = v.verify_owner_decision_evidence(
+                    comment_url,
+                    step_key="E:AID-2026-500",
+                    work_item_id="AID-2026-500",
+                    comment_fetcher=lambda _r, _cid, _b=colliding_body: {
+                        "body": _b,
+                        "author_association": "OWNER",
+                        "user": {"login": "oahcom"},
+                    },
+                )
+                self.assertFalse(ok_c, f"expected colliding comment rejected: {colliding_body}")
+
+                ok_k, _ = v.verify_owner_decision_evidence(
+                    commit_url,
+                    step_key="E:AID-2026-500",
+                    work_item_id="AID-2026-500",
+                    commit_fetcher=lambda _r, _sha, _b=colliding_body: {
+                        "sha": "b" * 40,
+                        "author": {"login": "oahcom"},
+                        "commit": {"message": _b},
+                    },
+                    permission_fetcher=lambda _r, _u: "admin",
+                    commit_branch_checker=lambda _r, _sha, _b: (True, "main"),
+                )
+                self.assertFalse(ok_k, f"expected colliding commit rejected: {colliding_body}")
+
+        # Also verify PR step_key prefix collision (D:PR-1685 vs D:PR-16850)
+        self.assertTrue(v._matches_target("APPROVE D:PR-1685", "D:PR-1685", None))
+        self.assertFalse(v._matches_target("APPROVE D:PR-16850", "D:PR-1685", None))
+
 
 
 if __name__ == "__main__":
