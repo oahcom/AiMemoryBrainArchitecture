@@ -70,7 +70,7 @@ Captured verbatim in `14-ai-development/work-items/AID-2027-1245/prompt-v1.md` (
 ## AI-visible output
 
 1. Bound §5.1 cross-module `commit_watermark` handoff (citing `10-storage-consistency/sqlite-durability-profile-v1-intent-lease-fencing-contract.md` as `Draft` / `Informative`) and `ES-NEG-07` (`ATTESTATION_REJECTED`, mapping missing attestation to registered `INVALID_REQUEST_SYNTAX` and cryptographic failure to `SIGNATURE_INVALID`, preserving both `gateway-attested` and `producer-signed` modes, and adding §2.1/§2.2 state machine transitions and precedence) across the active normative successor and bilingual mirrors (preserving frozen DM-14 archive files untouched):
-   - `04-memory-compiler/event-store-contract.md` (blob `b99c5864117a6437e2e034dc1d2cfeed869456bf`)
-   - `docs/en/04-memory-compiler/event-store-contract.md` (blob `002e77a5d12f79563d903625115d3cc987c97717`)
-   - `docs/zh-CN/04-memory-compiler/event-store-contract.md` (blob `7325e80bdd232cff57d61501bd8191f431ed4cf0`)
+   - `04-memory-compiler/event-store-contract.md` (blob `d78379873660e972679a52f948000cfc9256793a`)
+   - `docs/en/04-memory-compiler/event-store-contract.md` (blob `b1b2f0bf311012d221bfb6fac4c826f36db5ecb3`)
+   - `docs/zh-CN/04-memory-compiler/event-store-contract.md` (blob `1433256c04552e1bd8372ed57529a04dc0ed72dc`)
 2. Registered Work Item bundle `14-ai-development/work-items/AID-2027-1245/manifest.yaml`, `14-ai-development/work-items/AID-2027-1245/prompt-v1.md`, and `14-ai-development/work-items/AID-2027-1245/session-evidence.md`, bound to PR `#4083` via `refs/heads/aid-claims/AID-2027-1245` (`b0f29ef3c28a128a9459b7054d021b839fbdbcf0`) and tracking Issue `#4087`.

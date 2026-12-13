@@ -20,7 +20,7 @@ document_metadata:
     evidence_verification:
       verification_status: "Unverified"
       last_verified_date: null
-      last_verification_note: "Migrated from PR #3183 into a compliant non-frozen successor document per GOV-DOC-002 (historical-archive@1 freeze compliance); formal Owner ratification pending."
+      last_verification_note: "Migrated from PR #3183 into a compliant non-frozen successor document per GOV-DOC-002 (historical-archive@1 freeze compliance); formal Owner ratification pending. Canonical Root Blob: d78379873660e972679a52f948000cfc9256793a."
     usage_status: "Active"
     modification_status: "Modified"
     supersession:
@@ -58,6 +58,8 @@ document_metadata:
 - **上级伞单：** `#1868`（`04-memory-compiler`）
 - **追踪单据：** `#3120`
 - **状态：** Phase 1 规范性契约（按 `GOV-DOC-001` 约定，正式 Owner 批复前保留 `decision_status: Draft` 与 `canonical_status: Non-Canonical`）。
+- 源规范：[04-memory-compiler/event-store-contract.md](../../../04-memory-compiler/event-store-contract.md)
+- 源版本：d78379873660e972679a52f948000cfc9256793a
 - **英文规范对应稿：** [English Specification](../../en/04-memory-compiler/event-store-contract.md)
 
 ## 1. 范围、Custody 边界与原设计意图

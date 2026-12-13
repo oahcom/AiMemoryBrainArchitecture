@@ -20,7 +20,7 @@ document_metadata:
     evidence_verification:
       verification_status: "Unverified"
       last_verified_date: null
-      last_verification_note: "Migrated from PR #3183 into a compliant non-frozen successor document per GOV-DOC-002 (historical-archive@1 freeze compliance); formal Owner ratification pending."
+      last_verification_note: "Migrated from PR #3183 into a compliant non-frozen successor document per GOV-DOC-002 (historical-archive@1 freeze compliance); formal Owner ratification pending. Canonical Root Blob: d78379873660e972679a52f948000cfc9256793a."
     usage_status: "Active"
     modification_status: "Modified"
     supersession:
@@ -58,6 +58,8 @@ document_metadata:
 - **Parent Umbrella:** `#1868` (`04-memory-compiler`)
 - **Tracking Issue:** `#3120`
 - **Status:** Normative Phase 1 contract (`decision_status: Draft`, `canonical_status: Non-Canonical` pending formal Owner ratification per `GOV-DOC-001`).
+- Source: [04-memory-compiler/event-store-contract.md](../../../04-memory-compiler/event-store-contract.md)
+- Source revision: d78379873660e972679a52f948000cfc9256793a
 - **Normative Counterpart:** [中文规范](../../zh-CN/04-memory-compiler/event-store-contract.md)
 
 ## 1. Scope, Custody Boundary, and Original Design Intent
