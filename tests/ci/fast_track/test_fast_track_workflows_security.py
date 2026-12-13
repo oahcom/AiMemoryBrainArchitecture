@@ -243,7 +243,7 @@ class TestFastTrackWorkflowsSecurity(unittest.TestCase):
 
         checkout_steps = [s for s in steps if str(s.get("uses") or "").startswith("actions/checkout@")]
         self.assertEqual(len(checkout_steps), 1)
-        self.assertEqual(checkout_steps[0]["with"].get("ref"), "${{ inputs.base_branch }}")
+        self.assertEqual(checkout_steps[0]["with"].get("ref"), "${{ steps.validate_inputs.outputs.base_sha }}")
 
         download_steps = [s for s in steps if str(s.get("uses") or "").startswith("actions/download-artifact@")]
         self.assertEqual(len(download_steps), 1)

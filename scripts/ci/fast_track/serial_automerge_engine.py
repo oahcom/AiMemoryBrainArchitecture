@@ -446,6 +446,45 @@ class GitHubRestTransport:
         return ref_resp.get("object", {}).get("sha", commit_sha)
 
 
+
+def verify_local_head_matches_base_sha(
+    expected_base_sha: str,
+    *,
+    repo_root: str | Path | None = None,
+) -> str:
+    """Verify local git checkout HEAD matches the pinned 40-char base_sha (fail-closed)."""
+    normalized_expected = str(expected_base_sha or "").strip().lower()
+    if not SHA40_RE.fullmatch(normalized_expected):
+        raise AutomergeError(
+            "INVALID_EXPECTED_BASE_SHA",
+            f"Expected base_sha must be a 40-char hex SHA, got {expected_base_sha!r}.",
+        )
+    proc = subprocess.run(
+        ["git", "rev-parse", "HEAD"],
+        cwd=str(repo_root) if repo_root is not None else None,
+        text=True,
+        capture_output=True,
+        check=False,
+    )
+    if proc.returncode != 0:
+        raise AutomergeError(
+            "LOCAL_HEAD_UNREADABLE",
+            f"Failed to read local git HEAD: {proc.stderr.strip() or proc.stdout.strip()}",
+        )
+    local_head = proc.stdout.strip().lower()
+    if not SHA40_RE.fullmatch(local_head):
+        raise AutomergeError(
+            "LOCAL_HEAD_UNREADABLE",
+            f"Local git HEAD is not a valid 40-char hex SHA: {local_head!r}.",
+        )
+    if local_head != normalized_expected:
+        raise AutomergeError(
+            "LOCAL_HEAD_MISMATCH",
+            f"Local checkout HEAD {local_head!r} != verified base_sha {normalized_expected!r}; aborting on TOCTOU mismatch.",
+        )
+    return local_head
+
+
 def execute_serial_automerge(
     *,
     transport: FastTrackTransport,
@@ -458,6 +497,8 @@ def execute_serial_automerge(
     now: datetime | None = None,
     ttl_seconds: int = DEFAULT_RECEIPT_TTL_SECONDS,
     compensation_manifest_path: str | Path | None = None,
+    expected_base_sha: str | None = None,
+    local_repo_root: str | Path | None = None,
 ) -> AutomergeResult:
     """Execute fail-closed verification, CAS squash merge, and receipt ref persistence."""
     if not isinstance(automerge_actor_id, str) or not automerge_actor_id.strip().isdigit():
@@ -484,6 +525,16 @@ def execute_serial_automerge(
     )
     verdict_base_branch = str(verdict["base_branch"]).strip()
     verdict_base_sha = str(verdict["base_sha"]).strip().lower()
+    if expected_base_sha is not None:
+        pinned_base_sha = verify_local_head_matches_base_sha(
+            expected_base_sha,
+            repo_root=local_repo_root,
+        )
+        if pinned_base_sha != verdict_base_sha:
+            raise AutomergeError(
+                "BASE_SHA_MISMATCH",
+                f"Verified checkout base_sha {pinned_base_sha!r} != verdict base_sha {verdict_base_sha!r}.",
+            )
 
     pr = transport.get_pull_request(repo, pr_number)
     base_branch, base_sha = validate_pr_state(
@@ -685,6 +736,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--automerge-actor-id", required=True, help="Automerge actor identifier.")
     parser.add_argument("--ttl-seconds", type=int, default=DEFAULT_RECEIPT_TTL_SECONDS, help="Receipt TTL in seconds.")
     parser.add_argument(
+        "--expected-base-sha",
+        default=None,
+        help="Optional pinned 40-char base_sha that local git HEAD must match (TOCTOU guard).",
+    )
+    parser.add_argument(
         "--compensation-manifest-path",
         default=None,
         help="Optional output path to persist compensation_manifest JSON when receipt persistence fails.",
@@ -712,6 +768,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             automerge_actor_id=args.automerge_actor_id.strip(),
             ttl_seconds=args.ttl_seconds,
             compensation_manifest_path=args.compensation_manifest_path,
+            expected_base_sha=args.expected_base_sha,
         )
     except ReceiptPersistenceError as exc:
         persist_compensation_manifest(args.compensation_manifest_path, exc.compensation_manifest)

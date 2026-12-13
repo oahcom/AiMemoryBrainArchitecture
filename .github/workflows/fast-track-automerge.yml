@@ -39,6 +39,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Validate protected repo, base_branch and ack_run_id inputs
+        id: validate_inputs
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           INPUT_REPO: ${{ inputs.repo }}
@@ -59,7 +60,7 @@ jobs:
             echo "Invalid base_branch: must match ^release/YYYY-MM-DD$" >&2
             exit 1
           fi
-          if [[ ! "$INPUT_ACK_RUN_ID" =~ ^[0-9]+$ ]]; then
+          if [[ ! "$INPUT_ACK_RUN_ID" =~ ^[1-9][0-9]*$ ]]; then
             echo "Invalid ack_run_id: must be a positive integer workflow run ID" >&2
             exit 1
           fi
@@ -111,12 +112,16 @@ jobs:
           if not re.fullmatch(r"[0-9a-fA-F]{40}", head_sha):
               print(f"Target release branch {base_branch!r} did not resolve to a valid commit SHA", file=sys.stderr)
               sys.exit(1)
+          github_output = os.environ.get("GITHUB_OUTPUT", "").strip()
+          if github_output:
+              with open(github_output, "a", encoding="utf-8") as out_fh:
+                  out_fh.write(f"base_sha={head_sha.lower()}\n")
           EOF
 
       - name: Checkout protected base branch
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
         with:
-          ref: ${{ inputs.base_branch }}
+          ref: ${{ steps.validate_inputs.outputs.base_sha }}
           fetch-depth: 0
           persist-credentials: false
 
@@ -359,12 +364,14 @@ jobs:
           INPUT_WORKER_SESSION_ID: ${{ inputs.worker_session_id }}
           AUTOMERGE_ACTOR_ID: ${{ vars.FAST_TRACK_AUTOMERGE_ACTOR_ID || '41898282' }}
           VERDICT_FILE: ${{ runner.temp }}/fast-track-verdict/fast_track_ack_verdict.v1.json
+          EXPECTED_BASE_SHA: ${{ steps.validate_inputs.outputs.base_sha }}
           COMPENSATION_MANIFEST_PATH: fast-track-compensation-manifest.json
         run: |
           python3 -m scripts.ci.fast_track.serial_automerge_engine \
             --repo "$INPUT_REPO" \
             --pr-number "$INPUT_PR_NUMBER" \
             --verdict-path "$VERDICT_FILE" \
+            --expected-base-sha "$EXPECTED_BASE_SHA" \
             --worker-session-id "$INPUT_WORKER_SESSION_ID" \
             --automerge-actor-id "$AUTOMERGE_ACTOR_ID" \
             --compensation-manifest-path "$COMPENSATION_MANIFEST_PATH"

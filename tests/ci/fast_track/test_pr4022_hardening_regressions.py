@@ -63,3 +63,44 @@ class TestSerialAutomergeModuleSplit(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_fast_track_workflow_pins_checkout_to_validated_base_sha_and_positive_ack_run_id() -> None:
+    wf = (Path(__file__).resolve().parents[3] / ".github/workflows/fast-track-automerge.yml").read_text(
+        encoding="utf-8"
+    )
+    assert "id: validate_inputs" in wf
+    assert 'if [[ ! "$INPUT_ACK_RUN_ID" =~ ^[1-9][0-9]*$ ]]; then' in wf
+    assert 'base_sha={head_sha.lower()}' in wf
+    assert "ref: ${{ steps.validate_inputs.outputs.base_sha }}" in wf
+    assert "ref: ${{ inputs.base_branch }}" not in wf
+    assert '--expected-base-sha "$EXPECTED_BASE_SHA"' in wf
+
+
+def test_verify_local_head_matches_base_sha_fail_closed(tmp_path: Path) -> None:
+    import subprocess
+    import pytest
+    from scripts.ci.fast_track.serial_automerge_engine import (
+        AutomergeError,
+        verify_local_head_matches_base_sha,
+    )
+
+    subprocess.run(["git", "init"], cwd=tmp_path, check=True, capture_output=True)
+    subprocess.run(["git", "config", "user.email", "test@example.com"], cwd=tmp_path, check=True)
+    subprocess.run(["git", "config", "user.name", "Test"], cwd=tmp_path, check=True)
+    (tmp_path / "f.txt").write_text("hi\n", encoding="utf-8")
+    subprocess.run(["git", "add", "f.txt"], cwd=tmp_path, check=True)
+    subprocess.run(["git", "commit", "-m", "init"], cwd=tmp_path, check=True, capture_output=True)
+    head_sha = subprocess.run(
+        ["git", "rev-parse", "HEAD"], cwd=tmp_path, text=True, capture_output=True, check=True
+    ).stdout.strip().lower()
+
+    assert verify_local_head_matches_base_sha(head_sha.upper(), repo_root=tmp_path) == head_sha
+
+    with pytest.raises(AutomergeError) as exc_info:
+        verify_local_head_matches_base_sha("0" * 40, repo_root=tmp_path)
+    assert exc_info.value.code == "LOCAL_HEAD_MISMATCH"
+
+    with pytest.raises(AutomergeError) as exc_bad:
+        verify_local_head_matches_base_sha("not-a-sha", repo_root=tmp_path)
+    assert exc_bad.value.code == "INVALID_EXPECTED_BASE_SHA"
