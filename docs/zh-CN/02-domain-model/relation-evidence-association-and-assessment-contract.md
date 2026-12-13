@@ -41,10 +41,10 @@ document_metadata:
 # 按 Relation 粒度的 Evidence 关联与评估契约
 
 **状态：** Owner 决策 D-2 已落档（Issue `#1169`，`2026-11-25T21:01:34Z`）；Stage 1 纯架构候选契约（`02-domain-model`）。  
-**Source revision:** `02-domain-model/relation-evidence-association-and-assessment-contract.md` @ `7eaa698db64b4a609066beada8a377a9afb454a9`
+**Source revision:** `02-domain-model/relation-evidence-association-and-assessment-contract.md` @ `bba69183cee1a8757a10f50736c81d0485da78b6`
 
 ## 1. 目的与范围
-本契约记录 Issue `#1169` 的 Owner 决策 D-2，在 `02-domain-model/relationships-and-provenance.md`（§2、§4）与 `02-domain-model/core-entities.md`（§7、§8）基础上补充按 Relation 粒度的 Evidence 关联与评估语义，并与 `#1103`（Claim–Evidence 关联）、`#1159`（Relation 历史修订身份）及 `#1160`（规范 `EvidenceRef` 去重）保持协同。
+本契约记录 Issue `#1169` 的 Owner 决策 D-2，在 `02-domain-model/relationships-and-provenance.md`（§2、§4）与 `02-domain-model/core-entities.md`（§7、§8）基础上补充按 Relation 粒度的 Evidence 关联与评估语义，并与 `#1103`（Claim–Evidence 关联）、`#1159`（Relation 历史修订身份）及 `#1160`（Evidence 证明类型与规范 Fact 语义边界）保持协同。
 
 ## 2. 统一参数化 `EvidenceLink` 模型
 1. Claim–Evidence 与 Relation–Evidence 关联必须（MUST）复用同一套规范 `EvidenceLink` 关联/评估类型，并按精确目标修订引用（`ClaimRevisionRef` 或 `RelationRevisionRef`）进行参数化。
@@ -65,12 +65,12 @@ document_metadata:
 - `correction_lineage`（`predecessor_assessment_revision_ref` 与更正原因），用于仅追加修订链。
 
 1. 当 Relation 状态或下游消费者依赖评估语义（角色、强度、方法或独立性）时，必须（MUST）通过规范二元组 `(evidence_link_ref, assessment_ref)` 锚定精确且不可变的 `EvidenceLink` 评估修订：其中 `evidence_link_ref`（`EvidenceLinkRef`）标识稳定的 `EvidenceLink` 关联记录（`evidence_link_id`，遵循 `02-domain-model/relationships-and-provenance.md` §12.1），`assessment_ref` 为不可变评估修订引用，唯一解析至该 `EvidenceLink` 仅追加修订历史中的精确 `assessment_revision_id`，从而保证确定性的历史重建与可审计性。
-2. 仅当消费者不依赖评估语义时，才可以（MAY）引用裸 `EvidenceRef`（含遗留 `Relation.evidence_refs`）；消费者严禁（MUST NOT）从裸 `EvidenceRef` 或历史 `Evidence.evidential_role` 推断支持、反驳或强度语义。
+2. 仅当消费者不依赖评估语义时，才可以（MAY）引用裸 `EvidenceRef`（含遗留 `Relation.evidence_refs`）；消费者严禁（MUST NOT）从裸 `EvidenceRef` 或历史 `Evidence.evidential_role` 推断支持、反驳、限定语义（qualification）或强度语义。
 3. 更正 Relation 的证据评估必须（MUST）通过 `correction_lineage` 追加新的不可变评估修订，严禁（MUST NOT）原地修改底层 `Evidence` 记录或改写无关 Relation 或 Claim 的历史。
 
 ## 4. 共同祖先与重复 Evidence 独立性
 1. 在 `Provenance` 血缘中共享共同派生祖先的多条 `Evidence` 记录，在 Relation 支持度聚合中必须（MUST）进行折减，最多按单一独立来源计权。
-2. 指向同一底层工件的重复 `Evidence` 必须（MUST）归一化为单一规范 `EvidenceRef`（遵循 `#1160`），严禁（MUST NOT）对 Relation 支持度重复计数。
+2. 指向同一底层工件的重复 `Evidence` 必须（MUST）归一化为单一规范 `EvidenceRef`，严禁（MUST NOT）对 Relation 支持度重复计数。
 3. 聚合消费者应当（SHOULD）随计算后的 Relation 支持度一并记录精确的去重与共祖折减血缘。
 
 ## 5. 授权与 Forget 遍历
@@ -88,5 +88,5 @@ Owner B 拥有 `EvidenceLink` 领域语义、角色词表与独立性规则；Ow
 | `shared_ancestor_evidence_does_not_double_count` | 同一 Relation 下两条 `Evidence` 共享共同 `Provenance` 祖先 | 折减为单一独立来源权重 |
 | `same_evidence_multi_role_isolation` | 同一 `EvidenceRef` 对 Relation A 为 `supporting`、对 Relation B 为 `contradicting` | 两条 `EvidenceLink` 独立共存 |
 | `assessment_correction_preserves_history` | 评估修订 R2 取代 Relation A 的 R1 | 锚定至 R1 的历史 Relation 状态保持不变 |
-| `bare_evidence_ref_no_support_inference` | 仅有遗留 `Relation.evidence_refs` 而无 `(evidence_link_ref, assessment_ref)` | 视为非权威数据；推断支持度为零 |
+| `bare_evidence_ref_no_support_inference` | 仅有遗留 `Relation.evidence_refs` 而无 `(evidence_link_ref, assessment_ref)` | 视为非权威数据；严禁推断任何支持、反驳、限定语义（qualification）或强度 |
 | `forget_evidence_suppresses_link_not_relation` | Owner I Forget 将绑定于活跃 Relation 的 `Evidence` 转为 `FORGOTTEN` | `EvidenceLink` 按 §12.3.1 转为 `INVALIDATED`（`FORGOTTEN` → `INVALIDATED`）并被抑制；目标 `Relation` 保持完整 |

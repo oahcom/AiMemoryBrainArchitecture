@@ -43,13 +43,13 @@ evidence:
 documentation:
   - path: 02-domain-model/relation-evidence-association-and-assessment-contract.md
     relationship: design
-    blob_sha: "7eaa698db64b4a609066beada8a377a9afb454a9"
+    blob_sha: "bba69183cee1a8757a10f50736c81d0485da78b6"
   - path: docs/en/02-domain-model/relation-evidence-association-and-assessment-contract.md
     relationship: reference
-    blob_sha: "061052a99cdb3458efddaa3cd78df7e2be283a84"
+    blob_sha: "718fbbb9995663b89f2714364574f335e3d96cdc"
   - path: docs/zh-CN/02-domain-model/relation-evidence-association-and-assessment-contract.md
     relationship: reference
-    blob_sha: "fe629ec90ebaf665030513974ffd6d4e85bfb895"
+    blob_sha: "e0c961bf74f29d984fec0c533c89609dddad0091"
   - path: 02-domain-model/relationships-and-provenance.md
     relationship: design
     blob_sha: "6b9f8f155793adbd6f3f95726bbea4372e92833a"
@@ -61,13 +61,13 @@ documentation:
     blob_sha: "04130d234bfe71e4db6952fa88efe680f14bb417"
   - path: 02-domain-model/core-entities.md
     relationship: design
-    blob_sha: "ab0ee495a6ee31e4f92d438a6efca0d71f6cf485"
+    blob_sha: "881caacbec50df0f6f4714d59d2e459e825d8771"
   - path: docs/en/02-domain-model/core-entities.md
     relationship: reference
-    blob_sha: "6df116713f752eb24238b59e332fe71be099611c"
+    blob_sha: "2722838358089f45b22641099de92afedb363c99"
   - path: docs/zh-CN/02-domain-model/core-entities.md
     relationship: reference
-    blob_sha: "0518ed481e17cb64f94f8c4d7e80c8a663a31a8b"
+    blob_sha: "5fa0ae498e25d2f7a98e0f35e91d7481284c3e34"
   - path: 14-ai-development/work-items/AID-2027-1129/manifest.yaml
     relationship: evidence
   - path: 14-ai-development/work-items/AID-2027-1129/prompt-v1.md
@@ -75,7 +75,7 @@ documentation:
     blob_sha: "4c0d46c245dad02f4dd24b54e6bdcf78d713d953"
   - path: 14-ai-development/work-items/AID-2027-1129/session-evidence.md
     relationship: evidence
-    blob_sha: "c62e48013f28d0ccbbc2c9ddf99ed0a0add5861d"
+    blob_sha: "de189af7afda390e2c5f70a5367b52ee76bb4f1c"
 implementation:
   status: IMPLEMENTED
   summary: 'docs(domain-model): define per-Relation EvidenceLink association contract (#1169) plus 1-to-1 AID-2027-1129 Work Item bundle.'

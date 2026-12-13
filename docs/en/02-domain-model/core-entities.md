@@ -45,7 +45,7 @@ document_metadata:
 - Document ID: DOMAIN-ENTITIES-001
 - Version: 1.0
 - Source: [Normative source specification](../../../02-domain-model/core-entities.md)
-- Source revision: ab0ee495a6ee31e4f92d438a6efca0d71f6cf485
+- Source revision: 881caacbec50df0f6f4714d59d2e459e825d8771
 - Chinese counterpart: [核心领域实体](../../zh-CN/02-domain-model/core-entities.md)
 - Status: DECIDED semantics unless explicitly marked otherwise
 - Owner: Memory Domain Model (MB-01)
@@ -165,7 +165,7 @@ Same label does not prove same identity. Merge/split preserves redirects, histor
 | qualifiers | TypedMap, required | Role, modality, environment, source |
 | valid_time | TimeInterval, nullable | Asserted validity interval |
 | epistemic_status | Enum, required | Epistemic vocabulary |
-| evidence_refs | OpaqueId[], required | Legacy compatibility bare `EvidenceRef` list; non-authoritative for assessment semantics — consumers MUST NOT infer support, refutation, or strength from bare `evidence_refs` alone; authoritative assessment semantics are governed by pinned `(evidence_link_ref, assessment_ref)` pairs per `02-domain-model/relation-evidence-association-and-assessment-contract.md` |
+| evidence_refs | OpaqueId[], required | Legacy compatibility bare `EvidenceRef` list; non-authoritative for assessment semantics — consumers MUST NOT infer support, refutation, qualification, or strength from bare `evidence_refs` alone; authoritative assessment semantics are governed by pinned `(evidence_link_ref, assessment_ref)` pairs per `02-domain-model/relation-evidence-association-and-assessment-contract.md` |
 | scope_refs | ScopeRef[], required | Applicability/visibility |
 | lifecycle_state | Enum, required | proposed, active, superseded, retracted |
 | created_at | Instant, required | Record creation |

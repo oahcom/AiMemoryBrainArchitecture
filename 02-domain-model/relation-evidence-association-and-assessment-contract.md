@@ -43,7 +43,7 @@ document_metadata:
 **Status:** Owner Decision D-2 RECORDED (Issue `#1169`, `2026-11-25T21:01:34Z`); Candidate Stage 1 Pure-Architecture Contract (`02-domain-model`).
 
 ## 1. Purpose and Scope
-This contract records Owner Decision D-2 for Issue `#1169` and extends `02-domain-model/relationships-and-provenance.md` (§2, §4) and `02-domain-model/core-entities.md` (§7, §8) with per-Relation Evidence association and assessment semantics. It coordinates with `#1103` (Claim–Evidence association), `#1159` (Relation historical revision identity), and `#1160` (canonical EvidenceRef deduplication).
+This contract records Owner Decision D-2 for Issue `#1169` and extends `02-domain-model/relationships-and-provenance.md` (§2, §4) and `02-domain-model/core-entities.md` (§7, §8) with per-Relation Evidence association and assessment semantics. It coordinates with `#1103` (Claim–Evidence association), `#1159` (Relation historical revision identity), and `#1160` (Evidence attestation kind vs. canonical Fact semantics).
 
 ## 2. Unified Parameterized `EvidenceLink` Model
 1. Claim–Evidence and Relation–Evidence associations MUST use one canonical `EvidenceLink` association/assessment type parameterized by exact target revision reference (`ClaimRevisionRef` or `RelationRevisionRef`).
@@ -64,12 +64,12 @@ Every Relation-targeted `EvidenceLink` assessment revision MUST carry:
 - `correction_lineage` (`predecessor_assessment_revision_ref` and correction reason) for append-only revisions.
 
 1. Where a Relation state or downstream consumer depends on assessment semantics (role, strength, method, or independence), it MUST pin the exact immutable `EvidenceLink` assessment revision via the canonical pair `(evidence_link_ref, assessment_ref)`: `evidence_link_ref` (`EvidenceLinkRef`) identifies the stable `EvidenceLink` association record (`evidence_link_id`, per `02-domain-model/relationships-and-provenance.md` §12.1), and `assessment_ref` is an immutable assessment-revision reference resolving uniquely to the exact `assessment_revision_id` within that `EvidenceLink`'s append-only revision history, guaranteeing deterministic historical reconstruction and auditability.
-2. A bare `EvidenceRef` (including legacy `Relation.evidence_refs`) MAY be referenced only where the consumer does not depend on the assessment; consumers MUST NOT infer support, refutation, or strength from a bare `EvidenceRef` or historical `Evidence.evidential_role`.
+2. A bare `EvidenceRef` (including legacy `Relation.evidence_refs`) MAY be referenced only where the consumer does not depend on the assessment; consumers MUST NOT infer support, refutation, qualification, or strength from a bare `EvidenceRef` or historical `Evidence.evidential_role`.
 3. Correcting a Relation's evidence assessment MUST append a new immutable assessment revision linked via `correction_lineage` and MUST NOT mutate the underlying `Evidence` record or rewrite unrelated Relation or Claim history.
 
 ## 4. Common Ancestry and Duplicate Evidence Independence
 1. Two or more `Evidence` records sharing a common derivation ancestor in `Provenance` lineage MUST be discounted so they count as at most one independent source for Relation support aggregation.
-2. Duplicate `Evidence` representing the same underlying artifact MUST resolve to one canonical `EvidenceRef` (per `#1160`) and MUST NOT double-count Relation support.
+2. Duplicate `Evidence` representing the same underlying artifact MUST resolve to one canonical `EvidenceRef` and MUST NOT double-count Relation support.
 3. Aggregation consumers SHOULD record the exact deduplication and ancestor-discounting lineage alongside computed Relation support.
 
 ## 5. Authorization and Forget Traversal
@@ -87,5 +87,5 @@ Owner B owns `EvidenceLink` domain semantics, role vocabulary, and independence 
 | `shared_ancestor_evidence_does_not_double_count` | Two `Evidence` items share a common `Provenance` ancestor on one Relation | Discounted to single independent source weight |
 | `same_evidence_multi_role_isolation` | One `EvidenceRef` is `supporting` Relation A and `contradicting` Relation B | Both `EvidenceLink` records coexist with independent roles |
 | `assessment_correction_preserves_history` | Assessment revision R2 supersedes R1 on Relation A | Historical Relation state pinned to R1 remains unchanged |
-| `bare_evidence_ref_no_support_inference` | Legacy `Relation.evidence_refs` without `(evidence_link_ref, assessment_ref)` | Treated as non-authoritative; zero support inferred |
+| `bare_evidence_ref_no_support_inference` | Legacy `Relation.evidence_refs` without `(evidence_link_ref, assessment_ref)` | Treated as non-authoritative; zero support, refutation, qualification, or strength inferred |
 | `forget_evidence_suppresses_link_not_relation` | Owner I Forget transitions `Evidence` to `FORGOTTEN` on active Relation | `EvidenceLink` transitions to `INVALIDATED` (`FORGOTTEN` → `INVALIDATED` per §12.3.1) and is suppressed; target `Relation` retained intact |
