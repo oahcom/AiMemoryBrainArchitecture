@@ -380,15 +380,23 @@ class RepositoryHygieneTests(unittest.TestCase):
             with self.subTest(path=path):
                 self.assert_admission_fails(base, head, path)
 
-    def test_nt05_budget_defaults_path_is_admitted(self):
+    def test_nt05_budget_defaults_path_is_retired(self):
         base = self.seed_base()
+        path = "crates/brain-cli/recall-limits.defaults.conf"
         head = self.commit({
-            "crates/brain-cli/recall-limits.defaults.conf": (
-                "max_versions = 10000\n"
-            ),
+            path: "max_versions = 10000\n",
         })
 
-        self.assert_admission_passes(base, head)
+        self.assert_admission_fails(base, head, path)
+
+    def test_root_cargo_toml_is_retired(self):
+        base = self.seed_base()
+        path = "Cargo.toml"
+        head = self.commit({
+            path: '[workspace]\nmembers = []\n',
+        })
+
+        self.assert_admission_fails(base, head, path)
 
     def test_conf_suffix_alone_is_not_admitted(self):
         base = self.seed_base()
@@ -1458,103 +1466,36 @@ class RepositoryHygieneTests(unittest.TestCase):
 
         self.assert_admission_fails(base, head, "gate-output.log")
 
-    def test_rt_evidence_capture_families_are_admitted(self):
-        paths = (
+    def test_retired_rt_evidence_capture_logs_are_rejected(self):
+        self.assertFalse(
+            hasattr(check_repository_hygiene, "RT_EVIDENCE_CAPTURE_RE")
+        )
+        retired_paths = (
             "scripts/ci/rt-evidence/rt-01-single-uow.log",
-            "scripts/ci/rt-evidence/rt-02-planned-targets.log",
-            "scripts/ci/rt-evidence/rt-05-replay-rejection.log",
-            "scripts/ci/rt-evidence/rt-07-watermark-conversion.log",
-            "scripts/ci/rt-evidence/rt-14-purge-state-audit.log",
-            "scripts/ci/rt-evidence/rt-18-catalog-parity.log",
-            "scripts/ci/rt-evidence/rt-19-removal-proof.log",
-            "scripts/ci/rt-evidence/rt-20-concurrent-stress.log",
             "scripts/ci/rt-evidence/m09-rt01-07-run.log",
             "scripts/ci/rt-evidence/m09-rt01-07-verdict.txt",
-            "scripts/ci/rt-evidence/m09-rt08-14-run.log",
-            "scripts/ci/rt-evidence/m09-rt08-14-verdict.txt",
-            "scripts/ci/rt-evidence/m09-rt15-20-run.log",
-            "scripts/ci/rt-evidence/m09-rt15-20-verdict.txt",
-            "scripts/ci/rt-evidence/m09-rt21-27-run.log",
-            "scripts/ci/rt-evidence/m09-rt21-27-verdict.txt",
+            "scripts/ci/rt-evidence/sub/m09-rt08-14-run.log",
+            "scripts/ci/rt-evidence/m09-rt08-14-run.json",
+            "gate-output.log",
         )
+        for path in retired_paths:
+            self.assertFalse(
+                check_repository_hygiene.is_allowed_new_path(path),
+                msg=f"retired RT evidence path must be refused: {path}",
+            )
+
         base = self.seed_base()
         head = self.commit({
-            path: "captured RT evidence\n"
-            for path in paths
+            "scripts/ci/rt-evidence/rt-01-single-uow.log": "retired\n",
         })
-
-        for path in paths:
-            self.assertIsNotNone(
-                check_repository_hygiene.RT_EVIDENCE_CAPTURE_RE.fullmatch(
-                    path
-                ),
-                msg=f"expected RT evidence admission match: {path}",
-            )
-
-        self.assert_admission_passes(base, head)
-
-    def test_rt_evidence_capture_pattern_rejects_unapproved_shapes(self):
-        rejected_by_rt_pattern = (
-            "gate-output.log",
-            "scripts/ci/rt-evidence/sub/m09-rt08-14-run.log",
-            "scripts/ci/rt-evidence/M09-RT08-14-RUN.LOG",
-            "scripts/ci/rt-evidence/m09-rt08-14-run.json",
-            "scripts/ci/rt-evidence/notes.md",
-            "scripts/ci/rt-evidence/../rt-evidence/x.log",
-            "scripts/ci/rt-evidence/",
-            "scripts/ci/rt-evidence-m09-rt08-14-run.log",
+        self.assert_admission_fails(
+            base, head, "scripts/ci/rt-evidence/rt-01-single-uow.log"
         )
 
-        for path in rejected_by_rt_pattern:
-            self.assertIsNone(
-                check_repository_hygiene.RT_EVIDENCE_CAPTURE_RE.fullmatch(
-                    path
-                ),
-                msg=f"unexpected RT evidence admission match: {path}",
-            )
-
-        # Existing global Markdown admission remains unchanged. The RT
-        # evidence regex must not be mistaken for the Markdown policy.
+        # Existing global Markdown admission remains unchanged.
         self.assertTrue(
             check_repository_hygiene.is_allowed_new_path(
                 "scripts/ci/rt-evidence/notes.md"
-            )
-        )
-
-        # These paths must also be refused by the complete admission policy.
-        self.assertFalse(
-            check_repository_hygiene.is_allowed_new_path(
-                "scripts/ci/rt-evidence/sub/m09-rt08-14-run.log"
-            )
-        )
-        self.assertFalse(
-            check_repository_hygiene.is_allowed_new_path(
-                "scripts/ci/rt-evidence/M09-RT08-14-RUN.LOG"
-            )
-        )
-        self.assertFalse(
-            check_repository_hygiene.is_allowed_new_path(
-                "scripts/ci/rt-evidence/m09-rt08-14-run.json"
-            )
-        )
-        self.assertFalse(
-            check_repository_hygiene.is_allowed_new_path(
-                "scripts/ci/rt-evidence/../rt-evidence/x.log"
-            )
-        )
-        self.assertFalse(
-            check_repository_hygiene.is_allowed_new_path(
-                "scripts/ci/rt-evidence/"
-            )
-        )
-        self.assertFalse(
-            check_repository_hygiene.is_allowed_new_path(
-                "scripts/ci/rt-evidence-m09-rt08-14-run.log"
-            )
-        )
-        self.assertFalse(
-            check_repository_hygiene.is_allowed_new_path(
-                "gate-output.log"
             )
         )
 
@@ -2134,15 +2075,16 @@ class RepositoryHygieneTests(unittest.TestCase):
 
         self.assert_admission_fails(base, head, path)
 
-    # A4: each crate owns one manifest directly under crates/<name>/.
-    def test_crate_manifest_is_admitted(self):
+    # A4 (retired post-De-Rust): crate Cargo.toml manifests are no longer admitted.
+    def test_crate_manifest_is_retired(self):
         base = self.seed_base()
+        path = "crates/new-crate/Cargo.toml"
         head = self.commit({
-            "crates/new-crate/Cargo.toml":
+            path:
                 '[package]\nname = "new-crate"\nversion = "0.1.0"\n',
         })
 
-        self.assert_admission_passes(base, head)
+        self.assert_admission_fails(base, head, path)
 
     # A4: workspace members are flat, so a nested manifest is not admitted.
     def test_nested_crate_manifest_is_rejected(self):
@@ -2154,15 +2096,16 @@ class RepositoryHygieneTests(unittest.TestCase):
 
         self.assert_admission_fails(base, head, path)
 
-    # A4b: benchmark crates own one manifest directly under benchmarks/<name>/.
-    def test_benchmark_manifest_is_admitted(self):
+    # A4b (retired post-De-Rust): benchmark Cargo.toml manifests are no longer admitted.
+    def test_benchmark_manifest_is_retired(self):
         base = self.seed_base()
+        path = "benchmarks/brain-bench/Cargo.toml"
         head = self.commit({
-            "benchmarks/brain-bench/Cargo.toml":
+            path:
                 '[package]\nname = "brain-bench"\nversion = "0.1.0"\n',
         })
 
-        self.assert_admission_passes(base, head)
+        self.assert_admission_fails(base, head, path)
 
     # A4b: the benchmark root is flat too; a nested manifest stays refused.
     def test_nested_benchmark_manifest_is_rejected(self):
@@ -2198,15 +2141,16 @@ class RepositoryHygieneTests(unittest.TestCase):
 
         self.assert_admission_fails(base, head, path)
 
-    # A6: each crate's verification note sits beside its manifest.
-    def test_crate_verification_note_is_admitted(self):
+    # A6 (retired post-De-Rust): crate VERIFICATION.txt files are no longer admitted.
+    def test_crate_verification_note_is_retired(self):
         base = self.seed_base()
+        path = "crates/new-crate/VERIFICATION.txt"
         head = self.commit({
-            "crates/new-crate/VERIFICATION.txt":
+            path:
                 "cargo test: 12 passed\n",
         })
 
-        self.assert_admission_passes(base, head)
+        self.assert_admission_fails(base, head, path)
 
     # A6: a verification note one level deeper is not the crate-level shape.
     def test_nested_crate_verification_note_is_rejected(self):
@@ -3358,6 +3302,196 @@ class PythonSourceEncodingTests(unittest.TestCase):
             (root / "clean.py").write_text("print(1)\n", encoding="utf-8")
             (root / "bom.py").write_bytes(UTF8_BOM + b"print(1)\n")
             self.assertEqual(utf8_bom_python_sources(root), ["bom.py"])
+
+
+class DeRustReviewedHeadFallbackTests(unittest.TestCase):
+    """Regression tests for bounded reviewed_head_sha fallback in _review_findings."""
+
+    def _init_repo(self, tmp):
+        root = Path(tmp)
+        subprocess.run(["git", "init", "-q"], cwd=root, check=True)
+        subprocess.run(["git", "config", "user.email", "t@example.com"], cwd=root, check=True)
+        subprocess.run(["git", "config", "user.name", "Tester"], cwd=root, check=True)
+        return root
+
+    def _commit(self, root, files, message="c", remove=()):
+        for rel in remove:
+            p = root / rel
+            if p.exists():
+                p.unlink()
+        for rel, content in files.items():
+            p = root / rel
+            p.parent.mkdir(parents=True, exist_ok=True)
+            p.write_text(content, encoding="utf-8")
+        subprocess.run(["git", "add", "-A"], cwd=root, check=True)
+        subprocess.run(["git", "commit", "-q", "-m", message], cwd=root, check=True)
+        return subprocess.check_output(
+            ["git", "rev-parse", "HEAD"], cwd=root, text=True
+        ).strip()
+
+    def _manifest(self, *, date_line, base_sha, head_sha, evidence_ref):
+        return (
+            "work_item_id: AID-2099-101\n"
+            f"{date_line}\n"
+            "review:\n"
+            "  required: true\n"
+            "  status: PASSED\n"
+            "  implementation_identity: impl-session-1\n"
+            "  reviewer_identity: reviewer-session-2\n"
+            "  evidence_refs:\n"
+            f"    - \"{evidence_ref}\"\n"
+            "  blocker_reason: null\n"
+            "  exception_ref: null\n"
+            f"  reviewed_base_sha: {base_sha}\n"
+            f"  reviewed_head_sha: {head_sha}\n"
+        )
+
+    def test_pure_arch_pre_derust_date_allows_crates_fallback(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = self._init_repo(tmp)
+            c1 = self._commit(root, {"crates/legacy/src/lib.rs": "pub fn x() {}\n"}, "c1")
+            c2 = self._commit(
+                root,
+                {
+                    "14-ai-development/work-items/AID-2099-101/manifest.yaml": self._manifest(
+                        date_line='date: "2026-12-12"',
+                        base_sha=c1,
+                        head_sha=c1,
+                        evidence_ref="crates/legacy/src/lib.rs",
+                    )
+                },
+                "c2-derust",
+                remove=("crates/legacy/src/lib.rs",),
+            )
+            paths = set(check_repository_hygiene.tree_paths(str(root), c2))
+            findings = check_repository_hygiene._review_findings(str(root), c2, paths)
+            self.assertEqual(findings, set())
+
+    def test_pure_arch_post_cutoff_date_rejects_fallback(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = self._init_repo(tmp)
+            c1 = self._commit(root, {"crates/legacy/src/lib.rs": "pub fn x() {}\n"}, "c1")
+            c2 = self._commit(
+                root,
+                {
+                    "14-ai-development/work-items/AID-2099-101/manifest.yaml": self._manifest(
+                        date_line='date: "2026-12-13"',
+                        base_sha=c1,
+                        head_sha=c1,
+                        evidence_ref="crates/legacy/src/lib.rs",
+                    )
+                },
+                "c2-derust",
+                remove=("crates/legacy/src/lib.rs",),
+            )
+            paths = set(check_repository_hygiene.tree_paths(str(root), c2))
+            findings = check_repository_hygiene._review_findings(str(root), c2, paths)
+            self.assertIn(
+                ("14-ai-development/work-items/AID-2099-101/manifest.yaml", "REVIEW_EVIDENCE_REFS_INVALID"),
+                findings,
+            )
+
+    def test_pure_arch_malformed_date_rejects_fallback(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = self._init_repo(tmp)
+            c1 = self._commit(root, {"crates/legacy/src/lib.rs": "pub fn x() {}\n"}, "c1")
+            c2 = self._commit(
+                root,
+                {
+                    "14-ai-development/work-items/AID-2099-101/manifest.yaml": self._manifest(
+                        date_line='date: "0000"',
+                        base_sha=c1,
+                        head_sha=c1,
+                        evidence_ref="crates/legacy/src/lib.rs",
+                    )
+                },
+                "c2-derust",
+                remove=("crates/legacy/src/lib.rs",),
+            )
+            paths = set(check_repository_hygiene.tree_paths(str(root), c2))
+            findings = check_repository_hygiene._review_findings(str(root), c2, paths)
+            self.assertIn(
+                ("14-ai-development/work-items/AID-2099-101/manifest.yaml", "REVIEW_EVIDENCE_REFS_INVALID"),
+                findings,
+            )
+
+    def test_non_pure_arch_with_cargo_toml_rejects_fallback(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = self._init_repo(tmp)
+            c1 = self._commit(
+                root,
+                {"Cargo.toml": "[workspace]\n", "crates/legacy/src/lib.rs": "pub fn x() {}\n"},
+                "c1",
+            )
+            c2 = self._commit(
+                root,
+                {
+                    "14-ai-development/work-items/AID-2099-101/manifest.yaml": self._manifest(
+                        date_line='date: "2026-12-12"',
+                        base_sha=c1,
+                        head_sha=c1,
+                        evidence_ref="crates/legacy/src/lib.rs",
+                    )
+                },
+                "c2-still-rust",
+                remove=("crates/legacy/src/lib.rs",),
+            )
+            paths = set(check_repository_hygiene.tree_paths(str(root), c2))
+            findings = check_repository_hygiene._review_findings(str(root), c2, paths)
+            self.assertIn(
+                ("14-ai-development/work-items/AID-2099-101/manifest.yaml", "REVIEW_EVIDENCE_REFS_INVALID"),
+                findings,
+            )
+
+    def test_pure_arch_ancestor_of_cutoff_commit_allows_fallback(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = self._init_repo(tmp)
+            c1 = self._commit(root, {"benchmarks/req02/main.rs": "fn main() {}\n"}, "c1")
+            c2 = self._commit(
+                root,
+                {
+                    "14-ai-development/work-items/AID-2099-101/manifest.yaml": self._manifest(
+                        date_line='date: "2026-12-13"',
+                        base_sha=c1,
+                        head_sha=c1,
+                        evidence_ref="benchmarks/req02/main.rs",
+                    )
+                },
+                "c2-derust",
+                remove=("benchmarks/req02/main.rs",),
+            )
+            paths = set(check_repository_hygiene.tree_paths(str(root), c2))
+            orig_cutoff = check_repository_hygiene.DERUST_CUTOFF_COMMIT
+            try:
+                check_repository_hygiene.DERUST_CUTOFF_COMMIT = c1
+                findings = check_repository_hygiene._review_findings(str(root), c2, paths)
+            finally:
+                check_repository_hygiene.DERUST_CUTOFF_COMMIT = orig_cutoff
+            self.assertEqual(findings, set())
+
+    def test_non_retired_prefix_never_uses_fallback(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = self._init_repo(tmp)
+            c1 = self._commit(root, {"docs/old.md": "# old\n"}, "c1")
+            c2 = self._commit(
+                root,
+                {
+                    "14-ai-development/work-items/AID-2099-101/manifest.yaml": self._manifest(
+                        date_line='date: "2026-12-12"',
+                        base_sha=c1,
+                        head_sha=c1,
+                        evidence_ref="docs/old.md",
+                    )
+                },
+                "c2",
+                remove=("docs/old.md",),
+            )
+            paths = set(check_repository_hygiene.tree_paths(str(root), c2))
+            findings = check_repository_hygiene._review_findings(str(root), c2, paths)
+            self.assertIn(
+                ("14-ai-development/work-items/AID-2099-101/manifest.yaml", "REVIEW_EVIDENCE_REFS_INVALID"),
+                findings,
+            )
 
 
 if __name__ == "__main__":
