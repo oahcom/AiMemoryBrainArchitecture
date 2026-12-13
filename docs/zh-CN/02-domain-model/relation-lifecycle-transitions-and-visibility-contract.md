@@ -36,7 +36,7 @@ document_metadata:
 ---
 
 # Relation 生命周期迁移与当前/历史可见性规范契约
-Source revision: `aad33138630a2e23af4e3b281a5c05ea427c0d8e`
+Source revision: `cab80026149318e20fadfdc1ac090846a2d1ddd9`
 **适用范围与状态：** Issue `#1163`（`SPEC-DEFINED`，记录 2026-11-25 Owner 裁决；不授权运行时代码改动，亦不声称 `IMPL-VERIFIED`）。将 Owner B 生命周期枚举（`02-domain-model/core-entities.md` §7、`relationships-and-provenance.md` §3）、`#1159` D-1 不可变修订身份（`RelationRef`、`RelationRevision` / `RelationRevisionRef`、`parent_revision_ref`、单调递增 `revision` 与显式 `current_head_revision_ref`）、`#1173` 受治恢复与 Owner D 分支提案（`entity-and-relationship-manager.md` §7）收敛为**统一的基于不可变修订的状态机**：每个不可变 `RelationRevision` 载荷严禁原地修改，生命周期迁移统一记录于独立的仅追加 `RelationRevisionDisposition` 载体中。
 
 ## 1. 跨 Owner 权责边界
@@ -63,11 +63,11 @@ Source revision: `aad33138630a2e23af4e3b281a5c05ea427c0d8e`
   | `Active` | `active` | 派生 `Relation.lifecycle_state`（`read_current` 唯一状态） |
   | `Superseded` | `superseded` | 派生 `Relation.lifecycle_state` |
   | `Retracted` | `retracted` | 派生 `Relation.lifecycle_state` |
-- **Relation 级确定性聚合投影规则（完全闭合于 `core-entities.md` §7 四值枚举）：** 针对同一 `relation_id` 下的全部已提交修订（含多候选并发及全部候选均被拒绝的情形），`Relation.lifecycle_state` **必须（MUST）**按以下严格优先级序确定性计算：
-  1. 若存在 `Active` 修订 → `Relation.lifecycle_state = active`（`current_head_revision_ref` 指向唯一 `Active` 修订）；
-  2. 否则若存在尚未裁决的 `Proposed` 修订（含多候选并发）→ `Relation.lifecycle_state = proposed`（`current_head_revision_ref = null`）；
-  3. 否则若存在 `Superseded` 修订（含端点 Merge/Split 跨 Relation 后继替代）→ `Relation.lifecycle_state = superseded`（`current_head_revision_ref = null`）；
-  4. 否则（历史存在 `Retracted` 修订，或全部候选修订均已进入 `Rejected` 且从未存在 `Active`/`Superseded` 修订）→ `Relation.lifecycle_state = retracted`（`current_head_revision_ref = null`；通过修订级 `RelationRevisionDisposition` 保留完整 `Rejected` 审计明细，不扩展四值基线枚举）。
+- **Relation 级确定性聚合投影规则（基于权威血缘头修订，闭合于 `core-entities.md` §7 四值枚举）：** `Relation.lifecycle_state` **必须（MUST）**基于可验证修订血缘与**最新权威头修订（latest authoritative lineage head revision）**的终态确定性计算（严禁仅扫描历史上是否存在任一 `Superseded` 修订，亦严禁将从未 `Active` 的全 `Rejected` 候选投影为 `retracted`，以严格维护 `Retracted` 仅表示“曾 `Active` 后被正式撤回”的不变量）：
+  1. 若存在当前 `Active` 修订 → `Relation.lifecycle_state = active`（`current_head_revision_ref` 指向唯一 `Active` 修订）；
+  2. 否则若存在尚未裁决的 `Proposed` 修订（含多候选并发或尚无历史权威头的候选）→ `Relation.lifecycle_state = proposed`（`current_head_revision_ref = null`）；
+  3. 否则若存在可验证的历史权威血缘，严格按**最新权威头修订**的终态投影：若该最新权威头修订的终态为 `Retracted`（例如 `Active(R1) -> Superseded(R1 by R2) -> Active(R2) -> Retracted(R2)`）→ `Relation.lifecycle_state = retracted`（`current_head_revision_ref = null`）；若该最新权威头修订因跨实体 Merge/Split 或无同 `relation_id` 后继替代而终结于 `Superseded` → `Relation.lifecycle_state = superseded`（`current_head_revision_ref = null`）；
+  4. 否则（从未有历史 `Active`/权威头修订且全部候选修订均已进入 `Rejected`、无未决 `Proposed`）→ **不物化** `Relation.lifecycle_state` 聚合投影记录（退出活动/已物化 Relation 视图，仅在 `RelationRevisionDisposition` 中保留修订级只读 `Rejected` 审计归档，**不得（MUST NOT）**输出 `retracted`，亦不扩展 `core-entities.md` §7 四值基线枚举）。
 - **允许的迁移（穷尽清单，依 `#1163` Owner 裁决）：** (1) `(none) -> Proposed`（初始候选修订创建）；(2) `Proposed -> Active`；(3) `Proposed -> Rejected`；(4) `Active -> Superseded`；(5) `Active -> Retracted`。
 - **禁止的迁移（必须 FAIL-CLOSED）：** 直接 `(none) -> Active` 旁路（返回 `INVALID_LIFECYCLE_TRANSITION`；每个修订**必须（MUST）**先进入 `Proposed` 并经满足全部第 3 节守卫的 `Proposed -> Active` 激活）；任何终态迁出（`Superseded -> *`、`Retracted -> *`、`Rejected -> *`）；直接恢复（`Retracted -> Active`，**必须（MUST）**按第 4 节及 `#1173` 执行）；逆向/跳级迁移（`Active -> Proposed`、`Active -> Rejected`、`Proposed -> Superseded`、`Proposed -> Retracted`）。
 
@@ -114,3 +114,4 @@ Source revision: `aad33138630a2e23af4e3b281a5c05ea427c0d8e`
 | `reinstatement_creates_new_revision_preserving_retracted_predecessor` | 在此前已有 `Rejected` `Proposed` 修订后，依 `#1173` 通过受治新修订恢复已撤回关系。 | 创建 `revision == max(all_prior_revisions) + 1`（不与 `Rejected` 修订冲突）且带血缘链接的新 `Active` 修订；原 `Retracted` 修订保持不可变与 `Retracted`。 |
 | `relation_revision_rejects_stale_expected_head` | 使用过期的 `expected_head_revision_ref` 或过期单调 `expected_revision` 尝试替代/撤回或推进头指针。 | 返回 `CONCURRENT_TRANSITION_CONFLICT` 失败关闭；`current_head_revision_ref` 与处置日志不变。 |
 | `direct_none_to_active_bypass_rejected` | 绕过 `Proposed` 及第 3 节证据守卫直接尝试 `(none) -> Active`。 | 返回 `INVALID_LIFECYCLE_TRANSITION` 失败关闭；无修订进入 `Active`。 |
+| `aggregate_projection_follows_latest_authoritative_lineage_head` | 执行 `Active(R1) -> Superseded(R1->R2) -> Active(R2) -> Retracted(R2)`；并测试从未 `Active` 且全部 `Proposed` 候选均转为 `Rejected` 的 `relation_id`。 | 前者投影为 `Relation.lifecycle_state == retracted`（非 `superseded`）且 `current_head_revision_ref == null`；后者不物化 `Relation.lifecycle_state` 聚合投影（绝不输出 `retracted`），仅保留修订级 `Rejected` 审计记录。 |
