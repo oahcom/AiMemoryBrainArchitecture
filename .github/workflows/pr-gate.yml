@@ -2,12 +2,12 @@ name: PR Gate (3-Job Consolidated)
 
 on:
   pull_request:
-    branches: [main, 'release/**']
+    branches: [main, 'release/**', 'hotfix/**']
     types: [opened, synchronize, reopened, edited, labeled, unlabeled, ready_for_review]
   merge_group:
     types: [checks_requested]
   push:
-    branches: [main, 'release/**', 'release-staging/*']
+    branches: [main, 'release/**', 'release-staging/*', 'hotfix/**']
   workflow_dispatch:
 
 concurrency:
@@ -888,6 +888,18 @@ jobs:
             ${{ runner.temp }}/fast_track_ack_status.md
           if-no-files-found: ignore
 
+      - name: Release PR Owner Gate unit tests
+        id: release_pr_owner_gate_tests
+        if: always() && !cancelled()
+        run: python3 scripts/ci/test_check_release_pr_owner_gate.py
+
+      - name: Release PR Owner Gate
+        id: release_pr_owner_gate
+        if: always() && !cancelled() && github.event_name == 'pull_request' && startsWith(github.base_ref, 'release/') && !github.event.pull_request.draft
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 scripts/ci/check_release_pr_owner_gate.py
+
       - name: Aggregate Test reachability verdict (hard-gate vs advisory)
         if: always() && !cancelled()
         shell: bash
@@ -904,11 +916,20 @@ jobs:
           hard_failed=()
           for pair in \
             "checkout_head=${{ steps.checkout_head.outcome }}" \
-            "test_reachability=${{ steps.test_reachability.outcome }}"; do
+            "test_reachability=${{ steps.test_reachability.outcome }}" \
+            "release_pr_owner_gate_tests=${{ steps.release_pr_owner_gate_tests.outcome }}" \
+            "release_pr_owner_gate=${{ steps.release_pr_owner_gate.outcome }}"; do
             label="${pair%%=*}"
             val="${pair#*=}"
             case "$val" in
               success) status="PASS" ;;
+              skipped)
+                if [ "$label" = "release_pr_owner_gate" ]; then
+                  status="SKIPPED"
+                else
+                  status="FAIL"; hard_failed+=("${label} (${val:-unknown})")
+                fi
+                ;;
               *) status="FAIL"; hard_failed+=("${label} (${val:-unknown})") ;;
             esac
             echo "| ${label} | \`${val:-unknown}\` | **${status}** |" >> "$GITHUB_STEP_SUMMARY"

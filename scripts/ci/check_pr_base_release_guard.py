@@ -15,6 +15,7 @@ from typing import Any
 
 REF_PREFIX = "refs/heads/release/"
 DATE_RE = re.compile(r"^release/(\d{4}-\d{2}-\d{2})$")
+HOTFIX_RE = re.compile(r"^hotfix/\d{4}-\d{2}-\d{2}(?:-[a-z0-9._-]+)?$")
 SHA_RE = re.compile(r"^(?:[0-9a-fA-F]{40}|[0-9a-fA-F]{64})$")
 CST_TZ = timezone(timedelta(hours=8))
 CARRYOVER_LABEL = "allow-stale-release-carryover"
@@ -283,6 +284,18 @@ def _release_promotion_result(event: dict[str, Any], active: str | None, today: 
     return 1, msg
 
 
+
+def _hotfix_promotion_result(event: dict[str, Any]) -> tuple[int, str] | None:
+    head = event["head_ref"]
+    if not HOTFIX_RE.fullmatch(head):
+        return None
+    number = event["number"]
+    if not event["is_same_repo"]:
+        return 1, (f"PR #{number} attempts to promote fork hotfix branch {head} into main.\n"
+                   "Reason: only same-repository hotfix branches may be promoted into main.")
+    return 0, f"Allowed: same-repo hotfix promotion PR ({head} -> main)."
+
+
 def _main_base_result(event: dict[str, Any], active: str | None, problem: str | None) -> tuple[int, str]:
     number = event["number"]
     if "allow-main-base" in event["labels"]: return 0, "Allowed: explicit allow-main-base label."
@@ -312,6 +325,8 @@ def evaluate(event: dict[str, Any], active: str | None, today: date | None = Non
     if base != "main": return 0, f"Allowed: PR base is {base!r}, not main or a release branch."
     promotion = _release_promotion_result(event, active, today, active_problem)
     if promotion is not None: return promotion
+    hotfix = _hotfix_promotion_result(event)
+    if hotfix is not None: return hotfix
     return _main_base_result(event, active, active_problem)
 
 
