@@ -42,6 +42,11 @@ document_metadata:
     canonical_conflict_status: "None"
     canonical_conflict_resolution: null
     normative_status: "Normative"
+  bilingual_counterpart:
+    source: null
+    en: "docs/en/04-memory-compiler/phase-1-event-store-contract-zh-CN.md"
+    zh-CN: "docs/zh-CN/04-memory-compiler/phase-1-event-store-contract-zh-CN.md"
+    mirrors: []
 ---
 
 # Phase 1 Event Store 契约
