@@ -2,7 +2,7 @@
 document_metadata:
   domain: agent-integration
   role: design-specification
-  steward: NOT_ASSIGNED
+  steward: Owner C
   lifecycle:
     approval:
       decision_status: Draft
@@ -18,7 +18,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: "2026-12-11"
-      last_verification_note: "English mirror of 07-agent-integration/telemetry-to-event-compilation-mapping-contract.md (blob 932604496517e3a6144893ebf66cfaeed87e4d7d); Owner acceptance pending."
+      last_verification_note: "English mirror of 07-agent-integration/telemetry-to-event-compilation-mapping-contract.md (blob b869ac443a89f8702be5ba1786ce696423dbbb2d); Owner acceptance pending."
     usage_status: Active
     modification_status: Modified
     supersession:
@@ -50,7 +50,7 @@ document_metadata:
 # C Telemetry to B Event and E Compilation Semantic Mapping Contract
 
 - Source: [07-agent-integration/telemetry-to-event-compilation-mapping-contract.md](../../../07-agent-integration/telemetry-to-event-compilation-mapping-contract.md)
-- Source revision: 932604496517e3a6144893ebf66cfaeed87e4d7d
+- Source revision: b869ac443a89f8702be5ba1786ce696423dbbb2d
 - **Issue**: #1185 (Stage 1 pure-architecture cross-domain semantic closure; does not authorize Stage 2 implementation or schema DDL)
 - **Owners**: C (telemetry envelope), B (Event/Claim epistemic authority), E (deterministic compilation & `Inferred` semantics), H (wire schema), I (trust/authorization)
 
@@ -66,25 +66,25 @@ document_metadata:
 
 - **Source taxonomy (`telemetry-model.md` §4 & §5.6 → B §2.3 `source_type`)**: `agent` / `agent_report` → `agent_telemetry`; `environment` → `environment_evidence`; `user` → `user_input`; `tool` → `tool_evidence`; `external` → `external_evidence`.
 - **Identity & payload fields**: `event_id` = namespaced deterministic binding from `(producer_id, telemetry_id)`; `event_kind` = canonical `signal_type` (§5.1–§5.10); `source_id` = I-authenticated `producer_id` (plus `agent_id`/`agent_instance_id` provenance); `payload_ref` = immutable content-addressed reference to retained typed `payload`.
-- **Time, scope & governance fields**: `event_time` = MUST be resolved strictly by the §3 ordered precedence list for each signal type (selecting the first present valid producer timestamp in priority order; falling back to the next listed candidate only when the preceding field is absent/omitted; failing closed with `EVENT_TIME_MISSING` when all listed candidates are absent on required-timestamp signals, or setting `null` only where §3 explicitly permits `null`); `recorded_at` = immutable authoritative Brain acceptance timestamp (producer value ignored); `scope_refs` = I-verified `scope`; `classification` = §3 classification; `schema_version` = validated envelope `schema_version`; `retention_class` = D/I policy class; `idempotency_key` = envelope `idempotency_key` on retryable writes, else §3 deterministic tuple.
+- **Time, scope & governance fields**: `event_time` = MUST be resolved strictly by the §3 ordered precedence list for each signal type (selecting the first present valid producer timestamp in priority order; falling back to the next listed candidate only when the preceding field is absent/omitted; failing closed with `EVENT_TIME_MISSING` when all listed candidates are absent on required-timestamp signals, or explicitly setting `event_time = null` where §3 permits `null` per `07-agent-integration/telemetry-model.md` §4 and `02-domain-model/phase-1-domain-model-freeze.md` §2.3); `recorded_at` = required immutable authoritative Brain acceptance timestamp (producer value ignored); `scope_refs` = I-verified `scope`; `classification` = §3 classification; `schema_version` = validated envelope `schema_version`; `retention_class` = D/I policy class; `idempotency_key` = envelope `idempotency_key` on retryable writes, else §3 deterministic tuple.
 
 ## 3. Deterministic Signal-to-Event Mapping Table (`schema_version: 1.0`, §5.1–§5.10)
 
 | C Telemetry Signal (§5) | B Event Classification / Disposition | Canonical `source_type` | `event_time` / `recorded_at` | Deterministic Idempotency Tuple | Max Candidate Claim Status |
 |---|---|---|---|---|---|
 | `Task State` (§5.1) | `reported` | `agent_telemetry` | `changed_at` → fallback `occurred_at` (if `changed_at` absent; fail closed `EVENT_TIME_MISSING` if both absent) / `recorded_at` | `(scope, producer_id, task_id, idempotency_key \| telemetry_id)` | `Reported` |
-| `Intent` (§5.2) | `planned` | `agent_telemetry` | `occurred_at` / `recorded_at` | `(scope, producer_id, intent_id, status, idempotency_key \| telemetry_id)` | `Reported` (prospective) |
-| `Plan Summary` (§5.3) | `planned` | `agent_telemetry` | `updated_at` → fallback `occurred_at` (if `updated_at` absent; fail closed `EVENT_TIME_MISSING` if both absent) / `recorded_at` | `(scope, producer_id, plan_id, plan_revision)` | `Reported` (prospective) |
-| `Active Entities` (§5.4) | Non-persistent working-set hint (ephemeral) | `agent_telemetry` | `occurred_at` / `recorded_at` | `(scope, producer_id, telemetry_id)` | None (no durable Claim) |
-| `Pending Action` (§5.5, `planned`/`ready` vs. `submitted`/`in_progress`/`awaiting_result`) | `planned` vs. `attempted` | `agent_telemetry` | `occurred_at` / `recorded_at` | `(scope, producer_id, action_id, status, idempotency_key \| telemetry_id)` | `Reported` (prospective) |
-| `Pending Action` (§5.5, `cancelled`/`unknown`) | `administrative` | `agent_telemetry` | `occurred_at` / `recorded_at` | `(scope, producer_id, action_id, status, idempotency_key \| telemetry_id)` | `Reported` (non-completion) |
+| `Intent` (§5.2) | `planned` | `agent_telemetry` | `occurred_at` → fallback `null` (if `occurred_at` absent) / `recorded_at` | `(scope, producer_id, intent_id, status, idempotency_key \| telemetry_id)` | `Reported` (prospective) |
+| `Plan Summary` (§5.3) | `planned` | `agent_telemetry` | `updated_at` → fallback `created_at` → fallback `occurred_at` → fallback `null` (if all absent) / `recorded_at` | `(scope, producer_id, plan_id, plan_revision)` | `Reported` (prospective) |
+| `Active Entities` (§5.4) | Non-persistent working-set hint (ephemeral) | `agent_telemetry` | `occurred_at` → fallback `null` (if `occurred_at` absent) / `recorded_at` | `(scope, producer_id, telemetry_id)` | None (no durable Claim) |
+| `Pending Action` (§5.5, `planned`/`ready` vs. `submitted`/`in_progress`/`awaiting_result`) | `planned` vs. `attempted` | `agent_telemetry` | `occurred_at` → fallback `null` (if `occurred_at` absent) / `recorded_at` | `(scope, producer_id, action_id, status, idempotency_key \| telemetry_id)` | `Reported` (prospective) |
+| `Pending Action` (§5.5, `cancelled`/`unknown`) | `administrative` | `agent_telemetry` | `occurred_at` → fallback `null` (if `occurred_at` absent) / `recorded_at` | `(scope, producer_id, action_id, status, idempotency_key \| telemetry_id)` | `Reported` (non-completion) |
 | `Observation` (§5.6, `agent_report`/`user`/`external`) | `reported` | `agent_telemetry` / `user_input` / `external_evidence` | `observed_at` / `recorded_at` | `(scope, producer_id, observation_id)` | `Reported` |
 | `Observation` (§5.6, `environment`/`tool`) | `observed` | `environment_evidence` / `tool_evidence` | `observed_at` / `recorded_at` | `(scope, producer_id, observation_id)` | `Observed` |
 | `Outcome` (§5.7, `agent`/`agent_report`/`user`/`external`) | `reported` | `agent_telemetry` / `user_input` / `external_evidence` | `occurred_at` / `recorded_at` | `(scope, producer_id, outcome_id)` | `Reported` |
 | `Outcome` (§5.7, `environment`/`tool`) | `outcome` (if §4.3 passes; else `observed`) | `environment_evidence` / `tool_evidence` | `occurred_at` → fallback `observed_at` (if `occurred_at` absent; fail closed `EVENT_TIME_MISSING` if both absent) / `recorded_at` | `(scope, producer_id, outcome_id)` | `Verified` (if §4.3 passes; else `Observed`) |
-| `Uncertainty` (§5.8) | `reported` (epistemic annotation) | `agent_telemetry` | `occurred_at` / `recorded_at` | `(scope, producer_id, telemetry_id)` | `Reported` (modifier; `Inferred` via E) |
-| `Risk Signal` (§5.9, `agent`/`agent_report`/`user`/`external`) | `administrative` | `agent_telemetry` / `user_input` / `external_evidence` | `occurred_at` / `recorded_at` | `(scope, producer_id, risk_id, mitigation_state)` | `Reported` |
-| `Risk Signal` (§5.9, `environment`/`tool`) | `administrative` | `environment_evidence` / `tool_evidence` | `occurred_at` / `recorded_at` | `(scope, producer_id, risk_id, mitigation_state)` | `Observed` |
+| `Uncertainty` (§5.8) | `reported` (epistemic annotation) | `agent_telemetry` | `occurred_at` → fallback `null` (if `occurred_at` absent) / `recorded_at` | `(scope, producer_id, telemetry_id)` | `Reported` (modifier; `Inferred` via E) |
+| `Risk Signal` (§5.9, `agent`/`agent_report`/`user`/`external`) | `administrative` | `agent_telemetry` / `user_input` / `external_evidence` | `occurred_at` → fallback `null` (if `occurred_at` absent) / `recorded_at` | `(scope, producer_id, risk_id, mitigation_state)` | `Reported` |
+| `Risk Signal` (§5.9, `environment`/`tool`) | `administrative` | `environment_evidence` / `tool_evidence` | `occurred_at` → fallback `null` (if `occurred_at` absent) / `recorded_at` | `(scope, producer_id, risk_id, mitigation_state)` | `Observed` |
 | `Environment Delta` (§5.10, valid `base_state_ref`; `environment`/`tool` vs. `agent`/`agent_report`/`user`/`external`) | `observed` vs. `reported` | `environment_evidence` / `tool_evidence` vs. `agent_telemetry` / `user_input` / `external_evidence` | `observed_at` / `recorded_at` | `(scope, environment_id, base_state_ref, new_state_ref \| observation_id)` | `Observed` vs. `Reported` |
 
 ## 4. Lifecycle, Mechanical Corroboration & Conflict Rules

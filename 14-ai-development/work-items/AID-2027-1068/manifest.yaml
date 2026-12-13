@@ -41,13 +41,13 @@ evidence:
 documentation:
   - path: 07-agent-integration/telemetry-to-event-compilation-mapping-contract.md
     relationship: normative
-    blob_sha: "932604496517e3a6144893ebf66cfaeed87e4d7d"
+    blob_sha: "b869ac443a89f8702be5ba1786ce696423dbbb2d"
   - path: docs/en/07-agent-integration/telemetry-to-event-compilation-mapping-contract.md
     relationship: normative
-    blob_sha: "92c46ceb15e058633df5d2331a7293d119f1c52b"
+    blob_sha: "4ca4454d40035471bbae5c5315fee557ae5ac9ff"
   - path: docs/zh-CN/07-agent-integration/telemetry-to-event-compilation-mapping-contract.md
     relationship: normative
-    blob_sha: "5a449567883226244f00f6a8862284eb92188695"
+    blob_sha: "e3e693c4d54bf03e4a8ef45d7f181018eae56d95"
   - path: 07-agent-integration/telemetry-model.md
     relationship: reference
     blob_sha: "99579a732dc2d05549752bdae8f44d5d65886bfc"
