@@ -379,7 +379,7 @@ jobs:
             --repo "${INPUT_REPO}" \
             --pr-number "${INPUT_PR_NUMBER}" \
             --verdict-path "${VERDICT_FILE}" \
-            --expected-base-sha "${EXPECTED_BASE_SHA}" \
+            --expected-base-sha "$EXPECTED_BASE_SHA" \
             --worker-session-id "${INPUT_WORKER_SESSION_ID}" \
             --automerge-actor-id "${FAST_TRACK_AUTOMERGE_ACTOR_ID}" \
             --compensation-manifest-path "$COMPENSATION_MANIFEST_PATH"
