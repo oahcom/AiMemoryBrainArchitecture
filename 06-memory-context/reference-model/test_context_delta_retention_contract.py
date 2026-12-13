@@ -256,13 +256,34 @@ def fallback_error(
         return "ERR_CTX_VER_FENCE_STALE"
     if not integrity_valid or not schema_valid:
         return "ERR_CTX_VER_FALLBACK_THRESHOLD_EXCEEDED"
-    # §7.1: full_snapshot_serialized_bytes == 0 (or non-positive) MUST fail closed to C_bytes = true.
+    # §7.1: non-finite, negative, or zero snapshot/delta byte counts MUST fail closed to C_bytes = true.
     if full_snapshot_serialized_bytes is not None:
-        if full_snapshot_serialized_bytes <= 0:
+        if (
+            isinstance(full_snapshot_serialized_bytes, bool)
+            or not math.isfinite(full_snapshot_serialized_bytes)
+            or full_snapshot_serialized_bytes <= 0
+        ):
             return "ERR_CTX_VER_FALLBACK_THRESHOLD_EXCEEDED"
         if cumulative_delta_bytes is not None:
+            if (
+                isinstance(cumulative_delta_bytes, bool)
+                or not math.isfinite(cumulative_delta_bytes)
+                or cumulative_delta_bytes < 0
+            ):
+                return "ERR_CTX_VER_FALLBACK_THRESHOLD_EXCEEDED"
             byte_ratio = cumulative_delta_bytes / full_snapshot_serialized_bytes
-    if byte_ratio is None or not math.isfinite(byte_ratio) or byte_ratio < 0:
+    if (
+        byte_ratio is None
+        or isinstance(byte_ratio, bool)
+        or not math.isfinite(byte_ratio)
+        or byte_ratio < 0
+    ):
+        return "ERR_CTX_VER_FALLBACK_THRESHOLD_EXCEEDED"
+    if (
+        isinstance(replay_latency_ms, bool)
+        or not math.isfinite(replay_latency_ms)
+        or replay_latency_ms < 0
+    ):
         return "ERR_CTX_VER_FALLBACK_THRESHOLD_EXCEEDED"
     effective_max_span = min(
         GOVERNING_PHASE1_MAX_DELTA_SPAN,
@@ -604,6 +625,35 @@ class CM18_05SemanticTests(unittest.TestCase):
             fallback_error(
                 10, 0.0, 0, policy,
                 full_snapshot_serialized_bytes=100, cumulative_delta_bytes=70,
+            ),
+            "ERR_CTX_VER_FALLBACK_THRESHOLD_EXCEEDED",
+        )
+        # Non-finite or negative byte counts must fail closed before division
+        self.assertEqual(
+            fallback_error(
+                10, 0.0, 0, policy,
+                full_snapshot_serialized_bytes=float("inf"), cumulative_delta_bytes=70,
+            ),
+            "ERR_CTX_VER_FALLBACK_THRESHOLD_EXCEEDED",
+        )
+        self.assertEqual(
+            fallback_error(
+                10, 0.0, 0, policy,
+                full_snapshot_serialized_bytes=float("nan"), cumulative_delta_bytes=70,
+            ),
+            "ERR_CTX_VER_FALLBACK_THRESHOLD_EXCEEDED",
+        )
+        self.assertEqual(
+            fallback_error(
+                10, 0.0, 0, policy,
+                full_snapshot_serialized_bytes=100, cumulative_delta_bytes=float("nan"),
+            ),
+            "ERR_CTX_VER_FALLBACK_THRESHOLD_EXCEEDED",
+        )
+        self.assertEqual(
+            fallback_error(
+                10, 0.0, 0, policy,
+                full_snapshot_serialized_bytes=100, cumulative_delta_bytes=-1,
             ),
             "ERR_CTX_VER_FALLBACK_THRESHOLD_EXCEEDED",
         )
