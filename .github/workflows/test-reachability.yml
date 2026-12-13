@@ -31,3 +31,5 @@ jobs:
           python3 -m unittest scripts/ci/test_release_approval_parser_hardening.py -v
           python3 -m unittest scripts/ci/test_release_approval_schema_and_routing.py -v
           python3 -m unittest scripts/ci/test_release_approval_contracts_and_owners.py -v
+      - name: Self-test BMCP read-path restore-fence contract
+        run: python3 -m unittest scripts/ci/test_bmcp_read_path_restore_fence_contract.py -v
