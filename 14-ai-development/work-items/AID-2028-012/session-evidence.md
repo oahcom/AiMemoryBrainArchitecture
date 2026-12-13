@@ -48,7 +48,7 @@ document_metadata:
 
 - **Work Item ID:** `AID-2028-012`
 - **Issue:** `#4132` (`spec(memory-compiler): clarify NFC/NFD coordinate basis for span_start_byte/span_end_byte in canonical_candidate_digest`)
-- **Base Branch / SHA:** `release/2026-12-13` (`858b0ca823d97bb715ff71c214cf31b658b41359`)
+- **Base Branch / SHA:** `release/2026-12-13` (`6a87ec68d3d8808e7edb35796521662a64ec644e`)
 - **Source Branch:** `docs/issue-4100-canonical-span-basis`
 - **Claim Ref:** `refs/heads/aid-claims/AID-2028-012`
 - **Date:** `2026-12-13`
@@ -70,7 +70,7 @@ Captured verbatim in `14-ai-development/work-items/AID-2028-012/prompt-v1.md` (S
 ## AI-visible output
 
 1. Clarified the dual-track byte-span coordinate basis across `04-memory-compiler/candidate-serialization-profile-and-validation-report-contract.md` and its `docs/en/` and `docs/zh-CN/` mirrors:
-   - `04-memory-compiler/candidate-serialization-profile-and-validation-report-contract.md` (blob `c11ad0610dd68476efa8e76bfdc154dc6d618c25`)
-   - `docs/en/04-memory-compiler/candidate-serialization-profile-and-validation-report-contract.md` (blob `fa82a71f6a647f14fca41e841164047ee4aaeb4f`, `Source revision` updated to `c11ad0610dd68476efa8e76bfdc154dc6d618c25`)
-   - `docs/zh-CN/04-memory-compiler/candidate-serialization-profile-and-validation-report-contract.md` (blob `eee384e33a209ea1e0cbeec417f9cc059362d8f8`, `源版本` updated to `c11ad0610dd68476efa8e76bfdc154dc6d618c25`)
+   - `04-memory-compiler/candidate-serialization-profile-and-validation-report-contract.md` (blob `ed9b52bbc2ae0d32430c9f97db6686ee18a842a0`)
+   - `docs/en/04-memory-compiler/candidate-serialization-profile-and-validation-report-contract.md` (blob `0d7b2601157a35e96321c6cfcaa361f82018ec0e`, `Source revision` updated to `ed9b52bbc2ae0d32430c9f97db6686ee18a842a0`)
+   - `docs/zh-CN/04-memory-compiler/candidate-serialization-profile-and-validation-report-contract.md` (blob `31d295cd888b3575d63c9a9c5f5b25b508d0f6b0`, `源版本` updated to `ed9b52bbc2ae0d32430c9f97db6686ee18a842a0`)
 2. Registered Work Item bundle `14-ai-development/work-items/AID-2028-012/manifest.yaml`, `14-ai-development/work-items/AID-2028-012/prompt-v1.md`, and `14-ai-development/work-items/AID-2028-012/session-evidence.md`.
