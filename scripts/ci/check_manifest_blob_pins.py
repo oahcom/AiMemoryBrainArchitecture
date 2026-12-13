@@ -10,6 +10,7 @@ Exit status:
 from __future__ import annotations
 
 import argparse
+import atexit
 import hashlib
 import json
 import re
@@ -21,6 +22,12 @@ from pathlib import Path, PurePosixPath
 from typing import Any
 
 import yaml
+
+_YAML_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+
+
+def _load_yaml(text: str) -> Any:
+    return yaml.load(text, Loader=_YAML_LOADER)
 
 from failure_set_diff import (
     Failure,
@@ -236,6 +243,134 @@ class Git:
         self._historical_blob_cache: dict[
             tuple[str, str, str], bool
         ] = {}
+        self._verified_commits: dict[str, str] = {}
+        self._object_type_cache: dict[str, str | None] = {}
+        self._ancestor_cache: dict[tuple[str, str], bool] = {}
+        self._batch_proc: subprocess.Popen[bytes] | None = None
+        self._batch_check_proc: subprocess.Popen[bytes] | None = None
+        atexit.register(self.close)
+
+    def close(self) -> None:
+        for attr in ("_batch_proc", "_batch_check_proc"):
+            proc = getattr(self, attr, None)
+            setattr(self, attr, None)
+            if proc is None:
+                continue
+            try:
+                if proc.stdin is not None:
+                    proc.stdin.close()
+            except OSError:
+                pass
+            try:
+                proc.wait(timeout=2)
+            except Exception:
+                try:
+                    proc.terminate()
+                    proc.wait(timeout=2)
+                except Exception:
+                    try:
+                        proc.kill()
+                    except Exception:
+                        pass
+            for pipe in (proc.stdout, proc.stderr):
+                if pipe is not None:
+                    try:
+                        pipe.close()
+                    except OSError:
+                        pass
+
+    def _ensure_batch(self) -> subprocess.Popen[bytes]:
+        if self._batch_proc is not None and self._batch_proc.poll() is None:
+            return self._batch_proc
+        try:
+            self._batch_proc = subprocess.Popen(
+                ["git", "cat-file", "--batch"],
+                cwd=self.root,
+                stdin=subprocess.PIPE,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+            )
+        except OSError as exc:
+            raise Incomplete(f"cannot execute git cat-file --batch: {exc}") from exc
+        return self._batch_proc
+
+    def _ensure_batch_check(self) -> subprocess.Popen[bytes]:
+        if (
+            self._batch_check_proc is not None
+            and self._batch_check_proc.poll() is None
+        ):
+            return self._batch_check_proc
+        try:
+            self._batch_check_proc = subprocess.Popen(
+                ["git", "cat-file", "--batch-check"],
+                cwd=self.root,
+                stdin=subprocess.PIPE,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+            )
+        except OSError as exc:
+            raise Incomplete(
+                f"cannot execute git cat-file --batch-check: {exc}"
+            ) from exc
+        return self._batch_check_proc
+
+    def _batch_check_query(self, spec: str) -> tuple[str, str] | None:
+        if "\n" in spec or "\r" in spec:
+            return None
+        proc = self._ensure_batch_check()
+        assert proc.stdin is not None and proc.stdout is not None
+        try:
+            proc.stdin.write((spec + "\n").encode("utf-8"))
+            proc.stdin.flush()
+            header = proc.stdout.readline()
+        except OSError as exc:
+            self.close()
+            raise Incomplete(f"git cat-file --batch-check failed: {exc}") from exc
+        if not header:
+            self.close()
+            raise Incomplete(f"git cat-file --batch-check closed unexpectedly for {spec}")
+        line = header.decode("utf-8", "replace").rstrip("\r\n")
+        if line.endswith(" missing") or line.endswith(" ambiguous"):
+            return None
+        parts = line.split()
+        if len(parts) < 3:
+            raise Incomplete(f"unexpected git cat-file --batch-check header for {spec}: {line!r}")
+        return parts[0], parts[1]
+
+    def _batch_read_blob(self, spec: str) -> bytes | None:
+        if "\n" in spec or "\r" in spec:
+            return None
+        proc = self._ensure_batch()
+        assert proc.stdin is not None and proc.stdout is not None
+        try:
+            proc.stdin.write((spec + "\n").encode("utf-8"))
+            proc.stdin.flush()
+            header = proc.stdout.readline()
+        except OSError as exc:
+            self.close()
+            raise Incomplete(f"cannot read Git blob {spec}: {exc}") from exc
+        if not header:
+            self.close()
+            raise Incomplete(f"git cat-file --batch closed unexpectedly for {spec}")
+        line = header.decode("utf-8", "replace").rstrip("\r\n")
+        if line.endswith(" missing") or line.endswith(" ambiguous"):
+            return None
+        parts = line.split()
+        if len(parts) < 3:
+            raise Incomplete(f"unexpected git cat-file --batch header for {spec}: {line!r}")
+        obj_type = parts[1]
+        try:
+            size = int(parts[2])
+        except ValueError as exc:
+            raise Incomplete(f"invalid blob size for {spec}: {line!r}") from exc
+        data = proc.stdout.read(size)
+        trailer = proc.stdout.read(1)
+        if len(data) != size or trailer != b"\n":
+            self.close()
+            raise Incomplete(f"truncated git cat-file --batch payload for {spec}")
+        if obj_type != "blob":
+            return None
+        return data
 
     def run(self, *args: str) -> bytes:
         try:
@@ -258,9 +393,12 @@ class Git:
     def resolve_commit(self, ref: str, description: str = "commit") -> str:
         if not isinstance(ref, str) or not ref.strip():
             raise Incomplete(f"{description} is absent")
+        ref_s = ref.strip()
+        if HEX40.fullmatch(ref_s) and ref_s in self._verified_commits:
+            return self._verified_commits[ref_s]
         try:
             resolved = self.run(
-                "rev-parse", "--verify", f"{ref.strip()}^{{commit}}"
+                "rev-parse", "--verify", f"{ref_s}^{{commit}}"
             ).decode("ascii", "strict").strip()
         except (Incomplete, UnicodeError) as exc:
             raise Incomplete(
@@ -270,33 +408,24 @@ class Git:
             raise Incomplete(
                 f"{description} did not resolve to a full commit SHA: {ref!r}"
             )
+        self._verified_commits[resolved] = resolved
         return resolved
 
     def object_type(self, sha: str) -> str | None:
         """Return an existing Git object's type; absence is not an execution error."""
         if not isinstance(sha, str) or not HEX40.fullmatch(sha):
             raise Incomplete(f"invalid Git object SHA for type probe: {sha!r}")
-        try:
-            result = subprocess.run(
-                ["git", "cat-file", "-t", sha],
-                cwd=self.root,
-                stdout=subprocess.PIPE,
-                stderr=subprocess.PIPE,
-                check=False,
-            )
-        except OSError as exc:
-            raise Incomplete(f"cannot execute git cat-file: {exc}") from exc
-        if result.returncode:
-            # cat-file -t returns nonzero when the object is absent. Verify that
-            # Git itself remains usable so execution failures are not hidden.
+        if sha in self._object_type_cache:
+            return self._object_type_cache[sha]
+        info = self._batch_check_query(sha)
+        if info is None:
             self.run("rev-parse", "--git-dir")
+            self._object_type_cache[sha] = None
             return None
-        try:
-            object_type = result.stdout.decode("ascii", "strict").strip()
-        except UnicodeError as exc:
-            raise Incomplete(f"invalid object type response for {sha}") from exc
+        _, object_type = info
         if object_type not in {"blob", "tree", "commit", "tag"}:
             raise Incomplete(f"unexpected Git object type {object_type!r} for {sha}")
+        self._object_type_cache[sha] = object_type
         return object_type
 
     def object_bytes(self, commit: str, path: str) -> bytes:
@@ -305,19 +434,10 @@ class Git:
             raise Violation("PATH_MISSING path=<not-declared>")
         resolved = self.resolve_commit(commit, f"source commit for {path}")
         spec = f"{resolved}:{path}"
-        try:
-            result = subprocess.run(
-                ["git", "cat-file", "blob", spec],
-                cwd=self.root,
-                stdout=subprocess.PIPE,
-                stderr=subprocess.PIPE,
-                check=False,
-            )
-        except OSError as exc:
-            raise Incomplete(f"cannot read Git blob {spec}: {exc}") from exc
-        if result.returncode:
+        data = self._batch_read_blob(spec)
+        if data is None:
             raise Violation(f"PATH_MISSING path={path}")
-        return result.stdout
+        return data
 
     def historical_blob_exists(
         self,
@@ -362,11 +482,12 @@ class Git:
                     f"{historical_commit!r}"
                 )
             spec = f"{historical_commit}:{path}"
-            object_type = self.run("cat-file", "-t", spec)
-            if object_type.decode("ascii", "strict").strip() != "blob":
+            info = self._batch_check_query(spec)
+            if info is None:
+                raise Incomplete(f"historical path cannot be resolved: {spec}")
+            resolved_blob, obj_type = info
+            if obj_type != "blob":
                 continue
-            blob_sha = self.run("rev-parse", "--verify", spec)
-            resolved_blob = blob_sha.decode("ascii", "strict").strip()
             if not HEX40.fullmatch(resolved_blob):
                 raise Incomplete(
                     f"historical path did not resolve to a full blob SHA: {spec}"
@@ -381,14 +502,7 @@ class Git:
     def has_path(self, commit: str, path: str) -> bool:
         """Test tree membership without turning an expected absent path into an error."""
         resolved = self.resolve_commit(commit)
-        result = subprocess.run(
-            ["git", "cat-file", "-e", f"{resolved}:{path}"],
-            cwd=self.root,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-            check=False,
-        )
-        if result.returncode == 0:
+        if self._batch_check_query(f"{resolved}:{path}") is not None:
             return True
         self.run("cat-file", "-e", f"{resolved}^{{commit}}")
         return False
@@ -406,6 +520,9 @@ class Git:
     def is_ancestor(self, ancestor: str, descendant: str) -> bool:
         a = self.resolve_commit(ancestor, "ancestor commit")
         d = self.resolve_commit(descendant, "descendant commit")
+        key = (a, d)
+        if key in self._ancestor_cache:
+            return self._ancestor_cache[key]
         result = subprocess.run(
             ["git", "merge-base", "--is-ancestor", a, d],
             cwd=self.root,
@@ -414,8 +531,10 @@ class Git:
             check=False,
         )
         if result.returncode == 0:
+            self._ancestor_cache[key] = True
             return True
         if result.returncode == 1:
+            self._ancestor_cache[key] = False
             return False
         detail = result.stderr.decode("utf-8", "replace").strip()
         raise Incomplete(detail or f"cannot establish ancestry: {a} -> {d}")
@@ -1125,7 +1244,7 @@ def load_manifest_pins(
     raw = git.object_bytes(resolved, manifest_path)
 
     try:
-        document = yaml.safe_load(raw.decode("utf-8"))
+        document = _load_yaml(raw.decode("utf-8"))
     except (UnicodeError, yaml.YAMLError) as exc:
         raise Incomplete(
             f"cannot parse manifest {manifest_path} at {resolved}: {exc}"
@@ -1200,7 +1319,7 @@ def verify_unpinned_prompt_snapshot_paths(
     for manifest_path in manifests:
         try:
             raw = git.object_bytes(commit, manifest_path)
-            document = yaml.safe_load(raw.decode("utf-8"))
+            document = _load_yaml(raw.decode("utf-8"))
         except (UnicodeError, yaml.YAMLError, Incomplete, Violation) as exc:
             incomplete += 1
             problems.append(
@@ -1302,7 +1421,7 @@ def verify_blob_sha256_declarations(
     for manifest_path in manifests:
         try:
             raw = git.object_bytes(commit, manifest_path)
-            document = yaml.safe_load(raw.decode("utf-8"))
+            document = _load_yaml(raw.decode("utf-8"))
         except (UnicodeError, yaml.YAMLError, Incomplete, Violation) as exc:
             incomplete += 1
             problems.append(f"INCOMPLETE manifest={manifest_path}: {exc}")
