@@ -308,7 +308,7 @@ MemoryReadPort MUST 仅接受由受信任的认证边界提供的身份上下文
 1. **强制响应判别字段**：每个携带部分作用域投影的 `MemoryReadPort` 响应 MUST 显式设置 `projection_mode: "PARTIAL_SCOPE_PROJECTION"`、`is_canonical_memory_version: false` 以及 `aggregate_derivation_policy: "DERIVED_FROM_AUTHORIZED_CLAIMS_ONLY"`。
 2. **权威成员集与衍生边界（`#1191` Option C）**：`claim_revision_refs` 为唯一权威成员集合；`entity_refs`、`relation_refs`、`source_refs` 与 `provenance_refs` MUST 仅从 I 授权可见的 `ClaimRevision` 子集确定性衍生，MUST NOT 复制规范 `MemoryVersion` 引用数组或预计算聚合摘要。
 3. **下游非规范禁止复用意图**：调用方与下游 Context 组装器 MUST NOT 将 `is_canonical_memory_version: false` 的响应视为完整规范 `MemoryVersion`，亦 MUST NOT 将其标识复用作规范缓存键。
-4. **Fail-Closed 拒绝**：部分作用域投影响应缺少上述元数据或元数据自相矛盾时，MUST 以 `NON_CANONICAL_PROJECTION_CONTRACT_VIOLATION` fail-closed 拒绝；若已授权 `ClaimRevision` 子集为空或授权处于 `Unknown` / `RevocationPending`，MUST 以 `SCOPE_PROJECTION_DENIED` fail-closed 拒绝且不得返回任何部分载荷。
+4. **Fail-Closed 拒绝**：部分作用域投影响应缺少上述元数据或元数据自相矛盾时，MUST 以 `NON_CANONICAL_PROJECTION_CONTRACT_VIOLATION` fail-closed 拒绝；若已授权 `ClaimRevision` 子集为空或授权处于 `Unknown` / `RevocationPending`，MUST 按安全治理边界（I）依据 `09-security-governance/scope-and-revocation-policy.md` §15.1 作出的防探测决策返回 `RESOURCE_NOT_FOUND` 或 `SCOPE_PROJECTION_DENIED` 并 fail-closed（零部分载荷），协议层 MUST NOT 覆盖安全治理边界的反探测错误码决策。
 
 ## 5. MemoryReadPort 六类错误的协议可见映射
 

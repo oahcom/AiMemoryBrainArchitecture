@@ -50,7 +50,7 @@ document_metadata:
     zh-CN: "docs/zh-CN/05-memory-runtime/working-set-and-cache.md"
 ---
 - Source: [05-memory-runtime/working-set-and-cache.md](../../../05-memory-runtime/working-set-and-cache.md)
-- Source revision: 3e1be39d99328bad9f3bc2f8bcab6c06558e6897
+- Source revision: 7f4d2019bafc4c6d61cd0ef4d1022dde616f6b81
 # Runtime Working Set and Cache
 
 **Owner:** Session F — MR-03  
@@ -100,8 +100,6 @@ A cache key must bind every dimension that can change visibility or semantics:
 
 If any required dimension is unavailable, do not cache the protected result. A cache key is not itself authorization; hits always pass current authorization and canonical/Forget validation.
 Protected keys/namespaces also bind applicable Agent/instance/task/session/environment, index+partition+generation+watermark+coverage/schema, query/filter fingerprint, retrieval configuration, temporal validity, and Evidence access class; missing dimensions forbid admission. A key is not authorization: every hit revalidates I PermissionEpoch, D fence/lifecycle, and independent Evidence/Provenance authorization.
-
-**Partial-Scope Projection Cache-Key Isolation (`#1191` Option C / Issue #3101):** Every cache key for a `MemoryVersion` or projection entry MUST also bind `projection_kind` (`CANONICAL` or `PARTIAL_SCOPE_PROJECTION`) and, when `projection_kind` is `PARTIAL_SCOPE_PROJECTION`, `authorized_scope_fingerprint` (canonical digest of validated `ScopeContext` and policy version). A `PARTIAL_SCOPE_PROJECTION` entry MUST NOT populate, overwrite, or alias a `CANONICAL` cache slot (reject aliasing with `CACHE_KEY_PROJECTION_ALIASING`), and its `entity_refs`, `relation_refs`, `source_refs`, and `provenance_refs` MUST be derived strictly from the I-authorized `claim_revision_refs` subset rather than copied from canonical arrays. On any `(policy_domain, issuer)` `PermissionEpoch` advancement or resynchronization expiry (`PERMISSION_EPOCH_RESYNC_FAILED`), all affected `PARTIAL_SCOPE_PROJECTION` cache entries MUST be invalidated immediately per `09-security-governance/partial-scope-projection-cache-and-read-port-isolation-contract.md`.
 ## 8. Invalidation and Forget — INT-P0-03
 Forget is a logical access barrier before asynchronous physical cleanup. When D publishes a durable Forget fence:
 1. Observe the durable D ForgetFence reference/generation and mark every covered target/descendant unreadable. Only D advances ForgetFenceGeneration; F advances only its own local invalidation generation.
@@ -115,6 +113,8 @@ Forget is a logical access barrier before asynchronous physical cleanup. When D 
 Runtime does not own Forget completion. It reports suppression, cache/Working Set invalidation and residual status to I. Tombstone retention is governed by I/D and must not preserve forgotten content beyond policy.
 
 Lost notifications, duplicates, and recovery: D fence/target state and I PermissionEpoch/revocation state are authoritative and every read revalidates. Same owner namespace+operation/event ID+target digest is idempotent; a changed digest under the same idempotency identity is a conflict; retries never restore content or regress tombstones. Lost/gapped checkpoints or unavailable authority quarantine affected namespaces until contiguous replay from a verified snapshot base; never reset directly to “latest”. Reconnect order: authenticate → obtain I PermissionEpoch → obtain D ForgetFence → reconcile G Context target/delivery → invalidate old Working Set → restore only independently reauthorized, non-fenced exact versions; restore-first/clean-later is forbidden. I owns TargetId/sealed closed-world inventory; F only reports per-index/partition watermark, coverage/schema, suppression/invalidation checkpoint, scope/lineage digest and local residual status, and never creates TargetId or confirms I's global target/component.
+
+**Partial-Scope Projection Cache-Key Isolation (`#1191` Option C / Issue #3101):** Every cache key for a `MemoryVersion` or projection entry MUST also bind `projection_kind` (`CANONICAL` or `PARTIAL_SCOPE_PROJECTION`) and, when `projection_kind` is `PARTIAL_SCOPE_PROJECTION`, `authorized_scope_fingerprint` (canonical digest of validated `ScopeContext` and policy version). A `PARTIAL_SCOPE_PROJECTION` entry MUST NOT populate, overwrite, or alias a `CANONICAL` cache slot (reject aliasing with `CACHE_KEY_PROJECTION_ALIASING`), and its `entity_refs`, `relation_refs`, `source_refs`, and `provenance_refs` MUST be derived strictly from the I-authorized `claim_revision_refs` subset rather than copied from canonical arrays. On any `(policy_domain, issuer)` `PermissionEpoch` advancement or resynchronization expiry (`PERMISSION_EPOCH_RESYNC_FAILED`), all affected `PARTIAL_SCOPE_PROJECTION` cache entries MUST be invalidated immediately per `09-security-governance/partial-scope-projection-cache-and-read-port-isolation-contract.md`.
 
 ## 9. Permission Revocation
 On I `PermissionEpoch` revocation change, affected entries become unreadable immediately, even if physical eviction is asynchronous. Revalidate before returning cache hit, before Working Set reuse, before evidence dereference and before G handoff. If current I `PermissionEpoch` cannot be obtained, fail closed. Revocation may be narrower than a whole session; invalidation identifies affected principal/scope/resource dimensions.

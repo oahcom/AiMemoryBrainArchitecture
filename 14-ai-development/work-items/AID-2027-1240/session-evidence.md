@@ -47,10 +47,12 @@ document_metadata:
 ## Work item
 
 - **Work Item ID:** `AID-2027-1240`
-- **Issue:** `#3101`
+- **Issue:** `#3101` (tracking Issue `#4085`)
+- **Pull Request:** `#4080`
 - **Base Branch / SHA:** `release/2026-12-13` (`858b0ca823d97bb715ff71c214cf31b658b41359`)
 - **Source Branch:** `docs/issue-3101-permission-epoch-partial-scope`
 - **Claim Ref:** `refs/heads/aid-claims/AID-2027-1240` (`28a8cbeb5bd9bea58b6f8386325c49e1cecf5c04`)
+- **PR Binding Event Ref:** `refs/heads/aid-claim-events/AID-2027-1240/20261213T013115Z-67a5cae33efc` (`d1d0952bab3cef53512ce41e157d916f628c3d83`)
 - **Date:** `2026-12-13`
 
 ## Session role / use case
@@ -67,7 +69,7 @@ Captured verbatim in `14-ai-development/work-items/AID-2027-1240/prompt-v1.md` (
 
 ## AI-visible output
 
-1. Added normative `§15.1` (`#partial-scope-projection-and-anti-leakage`) to `09-security-governance/scope-and-revocation-policy.md` (blob `6645921e56d749f531342977aacdfad8b46a74e6`) and `docs/zh-CN/09-security-governance/scope-and-revocation-policy.md` (blob `0cdc0e9d9c9dc7738dec98483fa2cf28da2affa2`), formally recording `#1191` Option C and resolving the dangling `#partial-scope-projection-and-anti-leakage` anchor from `09-security-governance/partial-scope-projection-addendum.md`.
-2. Updated `05-memory-runtime/working-set-and-cache.md` (blob `3e1be39d99328bad9f3bc2f8bcab6c06558e6897`) and `docs/zh-CN/05-memory-runtime/working-set-and-cache.md` (blob `03a050ea76b206fb6560c2ee448713fef3fee267`) §7 to require `projection_kind` (`CANONICAL | PARTIAL_SCOPE_PROJECTION`) and `authorized_scope_fingerprint` cache-key isolation and immediate invalidation on `PERMISSION_EPOCH_RESYNC_FAILED`.
-3. Updated `08-bmcp-protocol/mcp-transport-and-memory-read-contract.md` (blob `48a667d8964e268281a49e6aa13a5decc1a3ac2e`) and `08-bmcp-protocol/mcp-transport-and-memory-read-contract.en.md` (blob `a08af673367097e8d037ecc7880693bd9677e49c`) §4.5 to mandate `MemoryReadPort` non-canonical projection discrimination (`projection_mode`, `is_canonical_memory_version: false`, `aggregate_derivation_policy`, fail-closed `NON_CANONICAL_PROJECTION_CONTRACT_VIOLATION` / `SCOPE_PROJECTION_DENIED`).
-4. Registered Work Item bundle `14-ai-development/work-items/AID-2027-1240/{manifest.yaml,prompt-v1.md,session-evidence.md}` bound to `refs/heads/aid-claims/AID-2027-1240`.
+1. Added normative `§15.1` (`#partial-scope-projection-and-anti-leakage`) to `09-security-governance/scope-and-revocation-policy.md` (blob `43feacc12206bae4efa8f369a47ea415929047f8`), `docs/en/09-security-governance/scope-and-revocation-policy.md` (blob `55d25c36034eca23c4844925ffe2c894d61a2b03`), and `docs/zh-CN/09-security-governance/scope-and-revocation-policy.md` (blob `26fc79263cf441a639abfea241a77c11743780f7`), formally recording `#1191` Option C, clarifying that the security governance boundary (I) owns the anti-oracle `RESOURCE_NOT_FOUND` vs. `SCOPE_PROJECTION_DENIED` decision, and resolving the dangling `#partial-scope-projection-and-anti-leakage` anchor from `09-security-governance/partial-scope-projection-addendum.md`.
+2. Updated `05-memory-runtime/working-set-and-cache.md` (blob `7f4d2019bafc4c6d61cd0ef4d1022dde616f6b81`), `docs/en/05-memory-runtime/working-set-and-cache.md` (blob `c975ef461dad98161f911dfa54d400f7f32028e4`), and `docs/zh-CN/05-memory-runtime/working-set-and-cache.md` (blob `fdc56277e5686b7bf80f925870ff521a414185ed`) to require `projection_kind` (`CANONICAL | PARTIAL_SCOPE_PROJECTION`) and `authorized_scope_fingerprint` cache-key isolation and immediate invalidation on `PERMISSION_EPOCH_RESYNC_FAILED`, positioned at the end of `## 8` before `## 9. Permission Revocation` so existing `AID-2026-345` carrier anchor line 106 remains unshifted.
+3. Updated `08-bmcp-protocol/mcp-transport-and-memory-read-contract.md` (blob `110da7c90d8a90ae0d29e4c766ebddf2a9e94495`) and `08-bmcp-protocol/mcp-transport-and-memory-read-contract.en.md` (blob `988ca19d3ff10a1659fea558f64200134201bf6f`) §4.5 to mandate `MemoryReadPort` non-canonical projection discrimination (`projection_mode`, `is_canonical_memory_version: false`, `aggregate_derivation_policy`, fail-closed `NON_CANONICAL_PROJECTION_CONTRACT_VIOLATION`, and preserving Layer-09 anti-oracle `RESOURCE_NOT_FOUND` / `SCOPE_PROJECTION_DENIED` decisions without override).
+4. Registered Work Item files `14-ai-development/work-items/AID-2027-1240/manifest.yaml`, `14-ai-development/work-items/AID-2027-1240/prompt-v1.md`, and `14-ai-development/work-items/AID-2027-1240/session-evidence.md` bound to `refs/heads/aid-claims/AID-2027-1240` and PR `#4080` (`refs/heads/aid-claim-events/AID-2027-1240/20261213T013115Z-67a5cae33efc`).

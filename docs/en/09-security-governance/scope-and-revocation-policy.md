@@ -50,7 +50,7 @@ document_metadata:
 
 - Owner: Session I
 - Source: [Normative source specification](../../../09-security-governance/scope-and-revocation-policy.md)
-- Source revision: 6645921e56d749f531342977aacdfad8b46a74e6
+- Source revision: 43feacc12206bae4efa8f369a47ea415929047f8
 - Status: **DECIDED (Phase 1):** Revocation semantics, monotonic `PermissionEpoch` advancement and propagation, boundary-specific reauthorization matrix, and prohibition of silent reinstatement. External recipient proof and end-to-end enforcement evidence remain **OPEN**; these evidence gaps do not change or downgrade the DECIDED Phase 1 semantics.
 - The stable typing and reference semantics of `ActorRef` and `ScopeRef` are governed exclusively by Owner B's domain reference contract.
 - Security principal identity and authorization assertions are within Owner I's security-contract responsibility.
@@ -339,7 +339,7 @@ Break-glass MUST NOT authorize outside its explicit action/resource/Scope/audien
 Partial-scope projection (`#1128` Option B) is governed normatively by `#1191` Option C (superseding the former `partial-scope-projection-addendum.md` informative note):
 
 1. **Authoritative membership (`#1191` Option C):** Within any `MemoryVersion` disclosure, `claim_revision_refs` MUST be the sole authoritative membership set. `entity_refs`, `relation_refs`, `source_refs`, and `provenance_refs` MUST be deterministically derived strictly from the I-authorized visible `ClaimRevision` subset. Implementations MUST NOT copy canonical `MemoryVersion` reference arrays or precomputed aggregate summaries into a partial-scope projection.
-2. **Fail-closed empty / uncertain visibility:** If the authorized `ClaimRevision` subset is empty or authorization state is `Unknown` or `RevocationPending`, the boundary MUST fail closed (`SCOPE_PROJECTION_DENIED` or `RESOURCE_NOT_FOUND` per anti-oracle rules) and emit zero partial payload.
+2. **Fail-closed empty / uncertain visibility:** If the authorized `ClaimRevision` subset is empty or authorization state is `Unknown` or `RevocationPending`, the security governance boundary (I) MUST fail closed and decide whether to return anti-oracle `RESOURCE_NOT_FOUND` or `SCOPE_PROJECTION_DENIED` with zero partial payload; protocol layers (including Layer-08 `MemoryReadPort`) MUST preserve this decision and MUST NOT override an anti-oracle `RESOURCE_NOT_FOUND` with `SCOPE_PROJECTION_DENIED`.
 3. **Cross-layer cache and `MemoryReadPort` isolation:** Non-canonical partial-scope projections MUST be explicitly partitioned from canonical `MemoryVersion` entries in Runtime cache keys (`05-memory-runtime/working-set-and-cache.md` §7, via `projection_kind: CANONICAL | PARTIAL_SCOPE_PROJECTION` and `authorized_scope_fingerprint`) and explicitly discriminated in `MemoryReadPort` responses (`08-bmcp-protocol/mcp-transport-and-memory-read-contract.md` §4.5, via `projection_mode: "PARTIAL_SCOPE_PROJECTION"` and `is_canonical_memory_version: false`), per `09-security-governance/partial-scope-projection-cache-and-read-port-isolation-contract.md`.
 
 

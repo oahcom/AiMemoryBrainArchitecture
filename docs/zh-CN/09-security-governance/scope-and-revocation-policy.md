@@ -49,7 +49,7 @@ document_metadata:
 
 - Owner：Session I
 - 源规范：[规范性原文](../../../09-security-governance/scope-and-revocation-policy.md)
-- 源版本：6645921e56d749f531342977aacdfad8b46a74e6
+- 源版本：43feacc12206bae4efa8f369a47ea415929047f8
 - 状态：**DECIDED — Phase 1 Scope、撤销、Epoch 与授权语义；端到端强制执行符合性仍为 TO_VALIDATE**。
 - `ActorRef` 和 `ScopeRef` 的稳定类型及引用语义仅由 Owner B 的领域引用契约规定。
 - 安全主体身份及授权断言属于 Owner I 的安全契约职责范围。
@@ -652,7 +652,7 @@ Break-glass MUST NOT authorize outside its explicit action/resource/Scope/audien
 部分作用域投影（`#1128` Option B）由 `#1191` Option C 正式提供规范性约束（取代原信息性补充文件 `partial-scope-projection-addendum.md`）：
 
 1. **权威成员集（`#1191` Option C）：** 在任意 `MemoryVersion` 披露中，`claim_revision_refs` MUST 作为唯一权威成员集合。`entity_refs`、`relation_refs`、`source_refs` 与 `provenance_refs` MUST 仅基于 I 授权可见的 `ClaimRevision` 子集确定性衍生。实现 MUST NOT 将规范 `MemoryVersion` 的引用数组或预计算聚合摘要直接复制到部分作用域投影中。
-2. **空集或不确定状态 Fail-Closed：** 若已授权 `ClaimRevision` 子集为空，或授权状态处于 `Unknown` / `RevocationPending`，边界 MUST fail-closed（按防探测规则返回 `SCOPE_PROJECTION_DENIED` 或 `RESOURCE_NOT_FOUND`），且不得输出任何部分载荷。
+2. **空集或不确定状态 Fail-Closed：** 若已授权 `ClaimRevision` 子集为空，或授权状态处于 `Unknown` / `RevocationPending`，安全治理边界（I）MUST fail-closed 并决定返回防探测 `RESOURCE_NOT_FOUND` 或 `SCOPE_PROJECTION_DENIED`，且不得输出任何部分载荷；协议层（含 Layer-08 `MemoryReadPort`）MUST 保留该决策，严禁将防探测 `RESOURCE_NOT_FOUND` 覆盖为 `SCOPE_PROJECTION_DENIED`。
 3. **跨层缓存与 `MemoryReadPort` 隔离：** 非规范部分作用域投影 MUST 在 Runtime 缓存键（`05-memory-runtime/working-set-and-cache.md` §7，通过 `projection_kind: CANONICAL | PARTIAL_SCOPE_PROJECTION` 与 `authorized_scope_fingerprint`）以及 `MemoryReadPort` 响应（`08-bmcp-protocol/mcp-transport-and-memory-read-contract.md` §4.5，通过 `projection_mode: "PARTIAL_SCOPE_PROJECTION"` 与 `is_canonical_memory_version: false`）中与规范 `MemoryVersion` 显式区分，具体契约见 `09-security-governance/partial-scope-projection-cache-and-read-port-isolation-contract.md`。
 
 

@@ -18,7 +18,7 @@ attribution: >-
 
 date: "2026-12-13"
 repository: oahcom/AiMemoryBrainArchitecture
-pull_request: null
+pull_request: 4080
 base_branch: release/2026-12-13
 base_commit_sha: 858b0ca823d97bb715ff71c214cf31b658b41359
 
@@ -61,28 +61,28 @@ evidence:
 documentation:
   - path: "09-security-governance/scope-and-revocation-policy.md"
     relationship: normative
-    blob_sha: "6645921e56d749f531342977aacdfad8b46a74e6"
+    blob_sha: "43feacc12206bae4efa8f369a47ea415929047f8"
   - path: "docs/en/09-security-governance/scope-and-revocation-policy.md"
     relationship: normative
-    blob_sha: "686f86bb9164292e2b04eb19127278b13562eace"
+    blob_sha: "55d25c36034eca23c4844925ffe2c894d61a2b03"
   - path: "docs/zh-CN/09-security-governance/scope-and-revocation-policy.md"
     relationship: normative
-    blob_sha: "25988ef8003711732defece4f323600d0cde1187"
+    blob_sha: "26fc79263cf441a639abfea241a77c11743780f7"
   - path: "05-memory-runtime/working-set-and-cache.md"
     relationship: normative
-    blob_sha: "3e1be39d99328bad9f3bc2f8bcab6c06558e6897"
+    blob_sha: "7f4d2019bafc4c6d61cd0ef4d1022dde616f6b81"
   - path: "docs/en/05-memory-runtime/working-set-and-cache.md"
     relationship: normative
-    blob_sha: "11b7fd53d4f9e0f4967a33c2b2516b8618165be3"
+    blob_sha: "c975ef461dad98161f911dfa54d400f7f32028e4"
   - path: "docs/zh-CN/05-memory-runtime/working-set-and-cache.md"
     relationship: normative
-    blob_sha: "727defd1282ccc309ffd6603b3f2b197d767fd70"
+    blob_sha: "fdc56277e5686b7bf80f925870ff521a414185ed"
   - path: "08-bmcp-protocol/mcp-transport-and-memory-read-contract.md"
     relationship: normative
-    blob_sha: "48a667d8964e268281a49e6aa13a5decc1a3ac2e"
+    blob_sha: "110da7c90d8a90ae0d29e4c766ebddf2a9e94495"
   - path: "08-bmcp-protocol/mcp-transport-and-memory-read-contract.en.md"
     relationship: normative
-    blob_sha: "a08af673367097e8d037ecc7880693bd9677e49c"
+    blob_sha: "988ca19d3ff10a1659fea558f64200134201bf6f"
   - path: "14-ai-development/work-items/AID-2027-1240/manifest.yaml"
     relationship: evidence
   - path: "14-ai-development/work-items/AID-2027-1240/prompt-v1.md"
@@ -109,7 +109,7 @@ implementation:
     - "python3 scripts/check_document_management.py --require-changed origin/release/2026-12-13"
     - "BASE_SHA=858b0ca823d97bb715ff71c214cf31b658b41359 HEAD_SHA=HEAD python3 scripts/check_bilingual_docs.py"
     - "python3 scripts/ci/check_repository_hygiene.py --base origin/release/2026-12-13 --head HEAD"
-    - "python3 scripts/ci/check_work_item_uniqueness.py --base origin/release/2026-12-13 --head HEAD --registry-ref origin/work-item-claims --remote origin --repository oahcom/AiMemoryBrainArchitecture --pull-request-head-ref docs/issue-3101-permission-epoch-partial-scope"
+    - "python3 scripts/ci/check_work_item_uniqueness.py --base origin/release/2026-12-13 --head HEAD --registry-ref origin/work-item-claims --remote origin --pull-request 4080 --repository oahcom/AiMemoryBrainArchitecture --pull-request-head-ref docs/issue-3101-permission-epoch-partial-scope"
 
 session_evidence:
   - role: "Pure-architecture cross-layer convergence for Issue #3101 and AID-2027-1240 provenance registration."
