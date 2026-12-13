@@ -351,6 +351,10 @@ def parse_review_evidence(comment_text: str) -> dict[str, Any]:
 
 
 _FINAL_APPROVE_LINE = "FINAL_VERDICT: APPROVE"
+_VERDICT_LINE_RE = re.compile(
+    r"^(?:[-*#>\s`*]*)?(?:FINAL[_\s-]?VERDICT|VERDICT|最终裁决|裁决)[*`_\s]*[:：]",
+    re.IGNORECASE,
+)
 _NEGATIVE_VERDICT_RE = re.compile(
     r"(?:\b(?:REQUEST_CHANGES|CHANGES_REQUESTED|REJECT|REJECTED|PROHIBITED|BLOCKED|DENIED)\b|不通过|需修改|拒绝|驳回|否决|阻塞)",
     re.IGNORECASE,
@@ -373,10 +377,11 @@ def validate_reviewer_reply_approval(
         raise RemediationEvidenceError(
             f"AIMBA_REVIEW_EVIDENCE {role}_reply must end with exact '{_FINAL_APPROVE_LINE}'"
         )
-    if _NEGATIVE_VERDICT_RE.search(reply):
-        raise RemediationEvidenceError(
-            f"AIMBA_REVIEW_EVIDENCE {role}_reply contains negative/blocking verdict token"
-        )
+    for line in non_empty:
+        if _VERDICT_LINE_RE.match(line) and _NEGATIVE_VERDICT_RE.search(line):
+            raise RemediationEvidenceError(
+                f"AIMBA_REVIEW_EVIDENCE {role}_reply contains negative/blocking verdict token"
+            )
     if expected_head_sha is not None and expected_head_sha.strip().lower() not in reply.lower():
         raise RemediationEvidenceError(
             f"AIMBA_REVIEW_EVIDENCE {role}_reply is not bound to expected head_sha {expected_head_sha[:12]}"

@@ -660,6 +660,28 @@ class TestIsolatedReplayMergeCommits(unittest.TestCase):
         ok, msg = _check(full_schema, (None, "acct7"), ("acct8", None))
         self.assertTrue(ok, msg)
 
+    def test_p1_reply_allows_technical_fail_closed_body_and_blocks_negative_verdict_lines(self) -> None:
+        """P1-1: Technical prose discussing Fail-Closed rejection/blocking passes; negative verdict lines still fail."""
+        head = "a" * 40
+        prose_ok = (
+            f"审查 HEAD {head}：\n"
+            "1. Fail-Closed 拒绝越界输入、0 阻塞，未认证请求会被 REJECTED/BLOCKED 并拒绝放行。\n"
+            "2. 所有边界检查均按预期禁止绕过，无阻断缺陷。\n"
+            "FINAL_VERDICT: APPROVE"
+        )
+        digest = rnd.validate_reviewer_reply_approval("r1", prose_ok, expected_head_sha=head)
+        self.assertEqual(len(digest), 64)
+
+        for bad_line in (
+            "FINAL_VERDICT: REQUEST_CHANGES",
+            "VERDICT: REJECTED",
+            "裁决: 拒绝",
+            "**最终裁决**: 阻塞",
+        ):
+            bad_reply = f"审查 HEAD {head}\n{bad_line}\nFINAL_VERDICT: APPROVE"
+            with self.assertRaises(rnd.RemediationEvidenceError):
+                rnd.validate_reviewer_reply_approval("r1", bad_reply, expected_head_sha=head)
+
 
 if __name__ == "__main__":
     unittest.main()
