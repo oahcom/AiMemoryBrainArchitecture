@@ -54,9 +54,17 @@ def receipt_marker(run: int, head: str, status: str) -> str:
     return f"<!-- aimba-owner-gate: run={run}/2 head={head} status={status} -->"
 
 
+def make_commit(author: str | None = "oahcom", committer: str | None = "web-flow") -> dict:
+    return {
+        "author": {"login": author} if author is not None else None,
+        "committer": {"login": committer} if committer is not None else None,
+    }
+
+
 class FakeResponse:
-    def __init__(self, payload: object) -> None:
+    def __init__(self, payload: object, *, headers: dict[str, str] | None = None) -> None:
         self._raw = json.dumps(payload).encode("utf-8")
+        self.headers = headers or {}
 
     def read(self) -> bytes:
         return self._raw
@@ -74,6 +82,9 @@ class ReleasePrOwnerGateTests(unittest.TestCase):
         event: dict | None,
         comments: list[dict] | None = None,
         *,
+        commits: list[dict] | None = None,
+        commits_overflow: bool = False,
+        commits_side_effect: Exception | None = None,
         token: str = "test-token",
         fetch_side_effect: Exception | None = None,
         extra_env: dict[str, str] | None = None,
@@ -96,14 +107,24 @@ class ReleasePrOwnerGateTests(unittest.TestCase):
             out_buf, err_buf = io.StringIO(), io.StringIO()
             with mock.patch.dict(os.environ, env, clear=False):
                 if fetch_side_effect is not None:
-                    patcher = mock.patch.object(gate, "fetch_pr_comments", side_effect=fetch_side_effect)
+                    comments_patcher = mock.patch.object(gate, "fetch_pr_comments", side_effect=fetch_side_effect)
                 elif comments is not None:
-                    patcher = mock.patch.object(gate, "fetch_pr_comments", return_value=comments)
+                    comments_patcher = mock.patch.object(gate, "fetch_pr_comments", return_value=comments)
                 else:
-                    patcher = mock.patch.object(
+                    comments_patcher = mock.patch.object(
                         gate, "fetch_pr_comments", side_effect=AssertionError("API must not be called")
                     )
-                with patcher, redirect_stdout(out_buf), redirect_stderr(err_buf):
+                if commits_side_effect is not None:
+                    commits_patcher = mock.patch.object(gate, "fetch_pr_commits", side_effect=commits_side_effect)
+                elif commits_overflow:
+                    commits_patcher = mock.patch.object(gate, "fetch_pr_commits", return_value=None)
+                elif commits is not None:
+                    commits_patcher = mock.patch.object(gate, "fetch_pr_commits", return_value=commits)
+                else:
+                    commits_patcher = mock.patch.object(
+                        gate, "fetch_pr_commits", side_effect=AssertionError("commits API must not be called")
+                    )
+                with comments_patcher, commits_patcher, redirect_stdout(out_buf), redirect_stderr(err_buf):
                     rc = gate.main([])
             return rc, out_buf.getvalue(), err_buf.getvalue()
 
@@ -121,15 +142,76 @@ class ReleasePrOwnerGateTests(unittest.TestCase):
         self.assertIn("draft", out)
         self.assertEqual(err, "")
 
-    def test_skip_trusted_same_repo_valid_sync_branch_without_api(self) -> None:
+    def test_skip_trusted_same_repo_valid_sync_branch_requires_all_trusted_commits(self) -> None:
         for author in ("oahcom", "aimba-release-train", "github-actions[bot]"):
             with self.subTest(author=author):
                 rc, out, err = self.run_main(
-                    make_event(head_ref="sync/main-to-release-2026-12-13", author=author)
+                    make_event(head_ref="sync/main-to-release-2026-12-13", author=author),
+                    commits=[make_commit(author=author, committer="web-flow"), make_commit(author="oahcom", committer="oahcom")],
                 )
                 self.assertEqual(rc, 0)
                 self.assertIn("trusted same-repo sync PR", out)
                 self.assertEqual(err, "")
+
+    def test_trusted_sync_pr_with_untrusted_commit_author_is_not_exempt(self) -> None:
+        rc, _, err = self.run_main(
+            make_event(head_ref="sync/main-to-release-2026-12-13", author="oahcom"),
+            comments=[],
+            commits=[
+                make_commit(author="oahcom", committer="web-flow"),
+                make_commit(author="regular-collaborator", committer="web-flow"),
+            ],
+        )
+        self.assertEqual(rc, 1)
+        self.assertIn("0/2", err)
+
+    def test_trusted_sync_pr_rejects_missing_author_untrusted_committer_and_overflow(self) -> None:
+        bad_commit_cases = (
+            ("missing_author", [make_commit(author=None, committer="web-flow")]),
+            ("untrusted_committer", [make_commit(author="oahcom", committer="regular-collaborator")]),
+            ("missing_committer", [make_commit(author="oahcom", committer=None)]),
+            ("empty_commits", []),
+        )
+        for label, bad_commits in bad_commit_cases:
+            with self.subTest(case=label):
+                rc, _, err = self.run_main(
+                    make_event(head_ref="sync/main-to-release-2026-12-13", author="oahcom"),
+                    comments=[],
+                    commits=bad_commits,
+                )
+                self.assertEqual(rc, 1)
+                self.assertIn("0/2", err)
+
+        rc_ov, _, err_ov = self.run_main(
+            make_event(head_ref="sync/main-to-release-2026-12-13", author="oahcom"),
+            comments=[],
+            commits_overflow=True,
+        )
+        self.assertEqual(rc_ov, 1)
+        self.assertIn("0/2", err_ov)
+
+    def test_fetch_pr_commits_handles_normal_empty_overflow_and_errors(self) -> None:
+        one_commit = [make_commit("oahcom", "web-flow")]
+        self.assertEqual(
+            gate.fetch_pr_commits(REPO, 4200, "tok", opener=lambda req, timeout=20: FakeResponse(one_commit)),
+            one_commit,
+        )
+        self.assertIsNone(gate.fetch_pr_commits(REPO, 4200, "tok", opener=lambda req, timeout=20: FakeResponse([])))
+        self.assertIsNone(
+            gate.fetch_pr_commits(REPO, 4200, "tok", opener=lambda req, timeout=20: FakeResponse(one_commit * 100))
+        )
+        self.assertIsNone(
+            gate.fetch_pr_commits(
+                REPO,
+                4200,
+                "tok",
+                opener=lambda req, timeout=20: FakeResponse(one_commit, headers={"Link": '<https://api.github.test/p2>; rel="next"'}),
+            )
+        )
+        with self.assertRaises(gate.GateError):
+            gate.fetch_pr_commits(REPO, 4200, "")
+        with self.assertRaises(gate.GateError):
+            gate.fetch_pr_commits(REPO, 4200, "tok", opener=lambda req, timeout=20: (_ for _ in ()).throw(urllib.error.URLError("down")))
 
     def test_untrusted_author_sync_branch_is_not_exempt(self) -> None:
         rc, _, err = self.run_main(
