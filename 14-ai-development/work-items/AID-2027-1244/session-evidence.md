@@ -50,8 +50,8 @@ document_metadata:
 - **Work Item ID:** `AID-2027-1244`
 - **Issue:** `#4086`
 - **Pull Request:** `#4082`
-- **Base Branch / SHA:** `release/2026-12-14` (`c83befdf97b87925ce7e80c9f5e2c0d7d8994e90`)
-- **base_commit_sha:** `c83befdf97b87925ce7e80c9f5e2c0d7d8994e90`
+- **Base Branch / SHA:** `release/2026-12-14` (`df3c79e317923c0870084dc8c824b2e7fabfb4f9`)
+- **base_commit_sha:** `df3c79e317923c0870084dc8c824b2e7fabfb4f9`
 - **Source Branch:** `feat/issue-3117-scope-dag-authority`
 - **Claim Ref:** `refs/heads/aid-claims/AID-2027-1244` (`07a4d664c2f936033aa425a17889f4ff93646995`)
 - **Date:** `2026-12-13`
@@ -119,3 +119,8 @@ Captured verbatim in `14-ai-development/work-items/AID-2027-1244/prompt-v1.md` (
 - **Current merge-base revision:** `release/2026-12-14` = `c83befdf97b87925ce7e80c9f5e2c0d7d8994e90`.
 - **Parent PR commit:** `8ab3cd65aac28230b5cba13167b098ae27c40f49`.
 - **Change:** Synchronized all stale blob SHA pins in `manifest.yaml` and `session-evidence.md` to exact current `git hash-object` blobs (`02-domain-model/scope-and-permission-model.md`: `fa054dbbe7b980fd5efc6d0749db8a9fd3d0aafa`; `docs/en/02-domain-model/scope-and-permission-model.md`: `667232a3aaa547659a33183577e886640cab69c0`; `docs/zh-CN/02-domain-model/scope-and-permission-model.md`: `d7d825a1a7cb70904ed5382979c88b82c6d6d9a9`; `prompt-v1.md` immutable: `47c0edc9b96e38ab164503fbb097c5422c93e072`).
+### Release-base synchronization pass #5 (PR #4082)
+
+- **Current merge-base revision:** `release/2026-12-14` = `df3c79e317923c0870084dc8c824b2e7fabfb4f9`.
+- **Merge commit before this provenance sync commit:** `a403332ecb649fdf7da425c98350df8471ede4df` (first parent `a032db056ca1892191e567bc95354f8d0567cc7b`, second parent `df3c79e317923c0870084dc8c824b2e7fabfb4f9`).
+- **Change:** Synchronized `AID-2027-1244/manifest.yaml` (`base_commit_sha` and `session-evidence.md` `blob_sha`) and `AID-2027-1244/session-evidence.md` to align with `origin/release/2026-12-14` (`df3c79e317923c0870084dc8c824b2e7fabfb4f9`). All tracked domain-model blobs (`02-domain-model/scope-and-permission-model.md`: `fa054dbbe7b980fd5efc6d0749db8a9fd3d0aafa`; `docs/en/02-domain-model/scope-and-permission-model.md`: `667232a3aaa547659a33183577e886640cab69c0`; `docs/zh-CN/02-domain-model/scope-and-permission-model.md`: `d7d825a1a7cb70904ed5382979c88b82c6d6d9a9`) and immutable `prompt-v1.md` (`47c0edc9b96e38ab164503fbb097c5422c93e072`) remain unchanged.
