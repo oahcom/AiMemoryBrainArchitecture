@@ -12,12 +12,7 @@ concurrency:
   cancel-in-progress: false
 
 on:
-  pull_request:
-    branches: [main, "release/*"]
-  merge_group:
-    types: [checks_requested]
-  push:
-    branches: [main]
+  # Automated PR/merge_group/push execution is consolidated into ci-docs-protocol-hygiene.yml (Segment 6).
   workflow_dispatch:
 permissions:
   contents: read
@@ -29,7 +24,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
           # Full history: DM-10 compares the current body against the body at
@@ -54,6 +49,9 @@ jobs:
       - name: Self-check PR context resolution
         run: python3 scripts/ci/test_pr_context.py
 
+      - name: Self-check fetch auth wiring
+        run: python3 scripts/ci/test_document_management_fetch_auth.py
+
       - name: Run archival-optional decision C unit tests
         run: python3 -m unittest scripts/test_check_document_management_archival_optional.py
 
@@ -64,7 +62,16 @@ jobs:
         run: python3 scripts/ci/pr_context.py --github-env
 
       - name: Fetch the authoritative claim ledger
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          if [ -z "${GITHUB_TOKEN:-}" ]; then
+            echo "::error::missing GITHUB_TOKEN for authenticated git fetch"
+            exit 3
+          fi
+          export GIT_CONFIG_COUNT=1
+          export GIT_CONFIG_KEY_0="http.https://github.com/.extraheader"
+          export GIT_CONFIG_VALUE_0="Authorization: basic $(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)"
           if ! git fetch origin "+refs/heads/work-item-claims:refs/remotes/origin/work-item-claims"; then
             echo "::error::the authoritative claim ledger ref is unreadable; the verdict is INCOMPLETE"
             exit 3
@@ -79,6 +86,7 @@ jobs:
       # advances, closing the interval between this check and a later merge.
       - name: Enforce work-item uniqueness against the current target base
         env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           EVENT_NAME: ${{ github.event_name }}
           BASE_REF: ${{ github.event.pull_request.base.ref || github.event.merge_group.base_ref }}
           PR_HEAD_REF: ${{ github.event.pull_request.head.ref || github.event.merge_group.head_ref }}
@@ -94,6 +102,13 @@ jobs:
           REPOSITORY_OWNER: ${{ github.repository_owner }}
         run: |
           set -euo pipefail
+          if [ -z "${GITHUB_TOKEN:-}" ]; then
+            echo "::error::missing GITHUB_TOKEN for authenticated git fetch"
+            exit 3
+          fi
+          export GIT_CONFIG_COUNT=1
+          export GIT_CONFIG_KEY_0="http.https://github.com/.extraheader"
+          export GIT_CONFIG_VALUE_0="Authorization: basic $(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)"
 
           LEDGER_REF=""
           if git rev-parse --verify -q "refs/remotes/origin/work-item-claims^{commit}" >/dev/null; then
@@ -270,7 +285,7 @@ jobs:
       pull-requests: read
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
           fetch-depth: 0
@@ -286,6 +301,9 @@ jobs:
       - name: Self-check PR context resolution
         run: python3 scripts/ci/test_pr_context.py
 
+      - name: Self-check fetch auth wiring
+        run: python3 scripts/ci/test_document_management_fetch_auth.py
+
       - name: Resolve current PR context
         if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
         env:
@@ -295,6 +313,7 @@ jobs:
       - name: Enforce work-item claim uniqueness
         shell: bash
         env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           EVENT_NAME: ${{ github.event_name }}
           PR_BASE_REF: ${{ github.event.pull_request.base.ref || github.event.merge_group.base_ref }}
           PR_HEAD_REF: ${{ github.event.pull_request.head.ref || github.event.merge_group.head_ref }}
@@ -310,6 +329,13 @@ jobs:
           REPOSITORY_OWNER: ${{ github.repository_owner }}
         run: |
           set -euo pipefail
+          if [ -z "${GITHUB_TOKEN:-}" ]; then
+            echo "::error::missing GITHUB_TOKEN for authenticated git fetch"
+            exit 3
+          fi
+          export GIT_CONFIG_COUNT=1
+          export GIT_CONFIG_KEY_0="http.https://github.com/.extraheader"
+          export GIT_CONFIG_VALUE_0="Authorization: basic $(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)"
 
           is_commit_sha() {
             [[ "$1" =~ ^[0-9a-fA-F]{40}$ ]] &&
