@@ -247,12 +247,22 @@ def fallback_error(
     fence_valid=True,
     integrity_valid=True,
     schema_valid=True,
+    full_snapshot_serialized_bytes=None,
+    cumulative_delta_bytes=None,
 ):
     if retries >= policy["max_fallback_retry_budget"]:
         return "ERR_CTX_VER_FALLBACK_BUDGET_EXHAUSTED"
     if not fence_valid:
         return "ERR_CTX_VER_FENCE_STALE"
     if not integrity_valid or not schema_valid:
+        return "ERR_CTX_VER_FALLBACK_THRESHOLD_EXCEEDED"
+    # §7.1: full_snapshot_serialized_bytes == 0 (or non-positive) MUST fail closed to C_bytes = true.
+    if full_snapshot_serialized_bytes is not None:
+        if full_snapshot_serialized_bytes <= 0:
+            return "ERR_CTX_VER_FALLBACK_THRESHOLD_EXCEEDED"
+        if cumulative_delta_bytes is not None:
+            byte_ratio = cumulative_delta_bytes / full_snapshot_serialized_bytes
+    if byte_ratio is None or not math.isfinite(byte_ratio) or byte_ratio < 0:
         return "ERR_CTX_VER_FALLBACK_THRESHOLD_EXCEEDED"
     effective_max_span = min(
         GOVERNING_PHASE1_MAX_DELTA_SPAN,
@@ -572,6 +582,31 @@ class CM18_05SemanticTests(unittest.TestCase):
                          "ERR_CTX_VER_FALLBACK_THRESHOLD_EXCEEDED")
         self.assertEqual(fallback_error(10, 0.2, 0, policy, schema_valid=False),
                          "ERR_CTX_VER_FALLBACK_THRESHOLD_EXCEEDED")
+        # §7.1 zero-sized snapshot fail-closed (full_snapshot_serialized_bytes == 0 -> C_bytes = true)
+        self.assertEqual(
+            fallback_error(10, 0.0, 0, policy, full_snapshot_serialized_bytes=0),
+            "ERR_CTX_VER_FALLBACK_THRESHOLD_EXCEEDED",
+        )
+        self.assertEqual(
+            fallback_error(
+                10, 0.0, 0, policy,
+                full_snapshot_serialized_bytes=0, cumulative_delta_bytes=0,
+            ),
+            "ERR_CTX_VER_FALLBACK_THRESHOLD_EXCEEDED",
+        )
+        self.assertIsNone(
+            fallback_error(
+                10, 0.0, 0, policy,
+                full_snapshot_serialized_bytes=100, cumulative_delta_bytes=69,
+            )
+        )
+        self.assertEqual(
+            fallback_error(
+                10, 0.0, 0, policy,
+                full_snapshot_serialized_bytes=100, cumulative_delta_bytes=70,
+            ),
+            "ERR_CTX_VER_FALLBACK_THRESHOLD_EXCEEDED",
+        )
 
     def _trusted_verifier(self, ack):
         return ack.get("signature") == "verified-by-test-trust-root"
