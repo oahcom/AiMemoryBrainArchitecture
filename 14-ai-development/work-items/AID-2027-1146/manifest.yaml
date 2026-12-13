@@ -31,6 +31,7 @@ scope:
     - scripts/ci/release_approval.py
     - scripts/ci/test_pr_issue_lifecycle.py
     - scripts/ci/test_release_approval.py
+    - scripts/ci/test_release_approval_contracts_and_owners.py
     - scripts/ci/test_release_approval_dispatch_and_session.py
     - scripts/ci/test_release_approval_parser_hardening.py
     - scripts/ci/test_release_approval_schema_and_routing.py
@@ -88,6 +89,7 @@ implementation:
     - scripts/ci/release_approval.py
     - scripts/ci/test_pr_issue_lifecycle.py
     - scripts/ci/test_release_approval.py
+    - scripts/ci/test_release_approval_contracts_and_owners.py
     - scripts/ci/test_release_approval_dispatch_and_session.py
     - scripts/ci/test_release_approval_parser_hardening.py
     - scripts/ci/test_release_approval_schema_and_routing.py
