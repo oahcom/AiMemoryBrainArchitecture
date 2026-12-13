@@ -100,6 +100,7 @@ jobs:
             run_check "check_gov_op_traceability" python3 scripts/check_governance_operation_traceability.py --check --require-group-closure
             run_check "test_pr_context" python3 scripts/ci/test_pr_context.py
             run_check "test_archival_optional" python3 -m unittest scripts/test_check_document_management_archival_optional.py
+            run_check "test_phase1_stateless_auth_conflict_matrix" python3 -m unittest scripts/ci/test_phase1_stateless_auth_conflict_matrix.py -v
           else
             echo "::notice::pull_request:edited fast-path — running PR-body-dependent GOV-DOC-001 checks only."
           fi
@@ -213,7 +214,6 @@ jobs:
             python3 -m unittest discover -s scripts/ci -p "test_work_item_id_width.py" -v
             python3 scripts/ci/test_scope_classification_ledgers.py
           '
-          run_check "test_phase1_stateless_auth_conflict_matrix" python3 -m unittest scripts/ci/test_phase1_stateless_auth_conflict_matrix.py -v
           run_check "source_revision_pointers" bash -euo pipefail -c 'python3 scripts/test_check_source_revision_pointers.py && python3 scripts/check_source_revision_pointers.py'
           run_check "unreachable_self_checks" bash -euo pipefail -c '
             for f in \
