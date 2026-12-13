@@ -28,10 +28,24 @@ from typing import Any
 import copy
 import yaml
 
+from typing import Callable
+
 try:
     from scripts.ci.claim_reconciliation_policy import DEFAULT_CLAIM_RECONCILIATION_POLICY
+    from scripts.ci.claim_reconciliation_verify import (
+        _validate_owner_decision_ref,
+        fetch_pr_state_readonly,
+        validate_claim_event,
+        verify_owner_decision_evidence,
+    )
 except ModuleNotFoundError:
     from claim_reconciliation_policy import DEFAULT_CLAIM_RECONCILIATION_POLICY
+    from claim_reconciliation_verify import (
+        _validate_owner_decision_ref,
+        fetch_pr_state_readonly,
+        validate_claim_event,
+        verify_owner_decision_evidence,
+    )
 
 DEFAULT_A_PREFIX = "refs/remotes/origin/aid-claims"
 DEFAULT_EVENTS_PREFIX = "refs/remotes/origin/aid-claim-events"
@@ -72,26 +86,6 @@ SHA256_HEX_RE = re.compile(r"^[0-9a-f]{64}$")
 
 def _is_positive_int(value: Any) -> bool:
     return isinstance(value, int) and not isinstance(value, bool) and value > 0
-
-
-def _validate_owner_decision_ref(raw_ref: Any) -> str | None:
-    """Validate canonical Owner decision evidence URL or structured attestation dict."""
-    if isinstance(raw_ref, str):
-        s = raw_ref.strip()
-        return s if OWNER_DECISION_URL_RE.fullmatch(s) else None
-    if isinstance(raw_ref, dict):
-        issue = raw_ref.get("issue")
-        cid = raw_ref.get("comment_id")
-        approver = raw_ref.get("approver")
-        sha = raw_ref.get("evidence_sha256")
-        if (
-            isinstance(issue, str) and APPROVED_ISSUE_RE.fullmatch(issue)
-            and _is_positive_int(cid)
-            and isinstance(approver, str) and approver.strip()
-            and isinstance(sha, str) and SHA256_HEX_RE.fullmatch(sha)
-        ):
-            return f"{issue}#issuecomment-{cid}:{sha[:12]}"
-    return None
 
 
 def _validate_quarantine_attestation(
@@ -179,52 +173,6 @@ def _sha256_text(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
-def _validate_claim_event(data: Any, aid: str, event_id: str, blob_spec: str) -> dict[str, Any]:
-    """Validate an Authority A claim-event YAML payload (Fail-Closed)."""
-    if not isinstance(data, dict):
-        raise AuthorityIncompleteError(f"A_EVENT_INVALID: {blob_spec}: not a YAML mapping")
-    missing = [key for key in EVENT_REQUIRED_FIELDS if key not in data]
-    if missing:
-        raise AuthorityIncompleteError(f"A_EVENT_INVALID: {blob_spec}: missing {', '.join(missing)}")
-    version = data.get("schema_version", 1)
-    if type(version) is not int or version not in (1, 2):
-        raise AuthorityIncompleteError(f"A_EVENT_INVALID: {blob_spec}: schema_version must be 1 or 2")
-    if version == 2:
-        if "issue_number" not in data:
-            raise AuthorityIncompleteError(f"A_EVENT_INVALID: {blob_spec}: v2 event missing issue_number")
-        issue = data.get("issue_number")
-        if issue is not None and not _is_positive_int(issue):
-            raise AuthorityIncompleteError(f"A_EVENT_INVALID: {blob_spec}: invalid v2 issue_number")
-        branch = data.get("source_branch")
-        if not isinstance(branch, str) or not branch.strip():
-            raise AuthorityIncompleteError(f"A_EVENT_INVALID: {blob_spec}: invalid v2 source_branch")
-    if data.get("work_item_id") != aid:
-        raise AuthorityIncompleteError(f"A_EVENT_INVALID: {blob_spec}: work_item_id mismatch")
-    if data.get("event_type") not in EVENT_TYPES:
-        raise AuthorityIncompleteError(f"A_EVENT_INVALID: {blob_spec}: invalid event_type")
-    if not isinstance(data.get("actor"), str) or not data["actor"].strip():
-        raise AuthorityIncompleteError(f"A_EVENT_INVALID: {blob_spec}: invalid actor")
-    if not isinstance(data.get("reason"), str) or not data["reason"].strip():
-        raise AuthorityIncompleteError(f"A_EVENT_INVALID: {blob_spec}: invalid reason")
-    created_at = data.get("created_at")
-    if not isinstance(created_at, str) or ISO_UTC_TS_FRAC_RE.fullmatch(created_at) is None:
-        raise AuthorityIncompleteError(f"A_EVENT_INVALID: {blob_spec}: invalid created_at")
-    try:
-        datetime.fromisoformat(created_at.replace("Z", "+00:00"))
-    except ValueError as exc:
-        raise AuthorityIncompleteError(f"A_EVENT_INVALID: {blob_spec}: unparseable created_at") from exc
-    if not _is_positive_int(data.get("related_pr")):
-        raise AuthorityIncompleteError(f"A_EVENT_INVALID: {blob_spec}: related_pr must be positive int")
-    claim_ref_sha = data.get("claim_ref_sha")
-    if not isinstance(claim_ref_sha, str) or HEX40_RE.fullmatch(claim_ref_sha) is None:
-        raise AuthorityIncompleteError(f"A_EVENT_INVALID: {blob_spec}: invalid claim_ref_sha")
-    if data.get("event_id", event_id) != event_id:
-        raise AuthorityIncompleteError(f"A_EVENT_INVALID: {blob_spec}: event_id mismatch")
-    if "repository" in data and (not isinstance(data["repository"], str) or not data["repository"].strip()):
-        raise AuthorityIncompleteError(f"A_EVENT_INVALID: {blob_spec}: invalid repository")
-    return data
-
-
 def read_authority_a_events(
     repo_root: Path,
     events_prefix: str = DEFAULT_EVENTS_PREFIX,
@@ -260,7 +208,7 @@ def read_authority_a_events(
             parsed = yaml.safe_load(show.stdout)
         except Exception as exc:
             raise AuthorityIncompleteError(f"A_EVENT_CORRUPT_YAML: {blob_spec}: {exc}") from exc
-        validated = _validate_claim_event(parsed, aid, event_id, blob_spec)
+        validated = validate_claim_event(parsed, aid, event_id, blob_spec, AuthorityIncompleteError)
         enriched = dict(validated)
         enriched["_event_id"] = event_id
         enriched["_ref"] = refname
@@ -277,7 +225,7 @@ def _parse_utc_timestamp(ts: str) -> datetime:
     return dt
 
 
-def _resolve_effective_a_pr(aid: str, rec: dict[str, Any], events: list[dict[str, Any]]) -> int | None:
+def _resolve_effective_a_pr(aid: str, rec: dict[str, Any], events: list[dict[str, Any]], *, pr_state_fn: Callable[[int, str | None], str] | None = None) -> int | None:
     """Resolve effective PR binding for an A record from its claim events (Fail-Closed on conflicts)."""
     recorded = rec.get("pull_request_number")
     if recorded is not None and not _is_positive_int(recorded):
@@ -317,6 +265,17 @@ def _resolve_effective_a_pr(aid: str, rec: dict[str, Any], events: list[dict[str
             if active_pr is None or rel_pr != active_pr:
                 raise AuthorityIncompleteError(
                     f"A_EVENT_CONFLICT: {aid}: contradictory CLAIM_RELEASED for PR #{rel_pr} while active PR is {active_pr}"
+                )
+            state_fn = pr_state_fn or fetch_pr_state_readonly
+            try:
+                pr_state = state_fn(rel_pr, rec.get("repository"))
+            except Exception as exc:
+                raise AuthorityIncompleteError(
+                    f"A_EVENT_PR_STATE_UNAVAILABLE: {aid}: cannot verify CLAIM_RELEASED PR #{rel_pr}: {exc}"
+                ) from exc
+            if pr_state != "CLOSED":
+                raise AuthorityIncompleteError(
+                    f"A_EVENT_INVALID_RELEASE: {aid}: CLAIM_RELEASED PR #{rel_pr} is {pr_state}; only CLOSED (unmerged) PRs may be released"
                 )
             active_pr = None
     return active_pr
@@ -368,6 +327,7 @@ def read_authority_a(
     orphan_baseline_path: str = DEFAULT_ORPHAN_BASELINE,
     events_prefix: str = DEFAULT_EVENTS_PREFIX,
     events_dir: str = DEFAULT_EVENTS_DIR,
+    pr_state_fn: Callable[[int, str | None], str] | None = None,
 ) -> tuple[dict[str, dict[str, Any]], str]:
     """Read immutable A claim refs from committed Git objects.
 
@@ -453,7 +413,7 @@ def read_authority_a(
         events_dir=events_dir,
     )
     for aid, rec in records.items():
-        rec["effective_pull_request_number"] = _resolve_effective_a_pr(aid, rec, events_by_aid.get(aid, []))
+        rec["effective_pull_request_number"] = _resolve_effective_a_pr(aid, rec, events_by_aid.get(aid, []), pr_state_fn=pr_state_fn)
     fingerprint_lines.extend(event_fingerprint_lines)
     return records, _sha256_text("\n".join(fingerprint_lines))
 
@@ -840,7 +800,13 @@ def build_resumable_plan(
 
 
 def verify_post_migration(
-    report: dict[str, Any], plan: dict[str, Any], *, policy: dict[str, Any] | None = None
+    report: dict[str, Any],
+    plan: dict[str, Any],
+    *,
+    policy: dict[str, Any] | None = None,
+    comment_fetcher: Callable[[str, int], dict[str, Any] | None] | None = None,
+    commit_fetcher: Callable[[str, str], dict[str, Any] | None] | None = None,
+    allowed_approvers: frozenset[str] | None = None,
 ) -> list[str]:
     """Independently verify post-migration consistency against a completed migration plan."""
     errors: list[str] = []
@@ -885,9 +851,18 @@ def verify_post_migration(
                 if not m or int(m.group(1)) not in approved_batch_prs:
                     errors.append(f"UNAPPROVED_BATCH_DISPOSITION_FORGERY: {sk}")
                     continue
-            elif _validate_owner_decision_ref(step.get("owner_decision_ref")) is None:
-                errors.append(f"INVALID_OR_MISSING_OWNER_DECISION_REF: {sk}")
-                continue
+            else:
+                ok_ref, ref_reason = verify_owner_decision_evidence(
+                    step.get("owner_decision_ref"),
+                    step_key=sk,
+                    work_item_id=step.get("subject") if isinstance(step.get("subject"), str) else None,
+                    comment_fetcher=comment_fetcher,
+                    commit_fetcher=commit_fetcher,
+                    allowed_approvers=allowed_approvers,
+                )
+                if not ok_ref:
+                    errors.append(f"INVALID_OR_MISSING_OWNER_DECISION_REF: {sk}: {ref_reason}")
+                    continue
             expected_cleared.add(sk)
         else:
             incomplete_steps.append(f"{sk}:{state}")

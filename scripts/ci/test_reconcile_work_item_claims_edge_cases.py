@@ -11,7 +11,9 @@ import os
 import subprocess
 import sys
 import tempfile
+import hashlib
 import unittest
+from unittest import mock
 from pathlib import Path
 
 import yaml
@@ -345,9 +347,11 @@ class TestReconcileWorkItemClaimsEdgeCases(unittest.TestCase):
             )
             policy_path = root / "policy.json"
             policy_path.write_text(json.dumps(_base_policy()), encoding="utf-8")
-            rc = rec.main(["--repo-root", str(repo), "--policy", str(policy_path)])
+            with mock.patch("claim_reconciliation_verify.fetch_pr_state_readonly", return_value="CLOSED"):
+                with mock.patch.object(rec, "fetch_pr_state_readonly", return_value="CLOSED"):
+                    rc = rec.main(["--repo-root", str(repo), "--policy", str(policy_path)])
             self.assertEqual(rc, 0)
-            a_records, _ = rec.read_authority_a(repo)
+            a_records, _ = rec.read_authority_a(repo, pr_state_fn=lambda _pr, _r: "CLOSED")
             self.assertEqual(a_records["AID-2026-962"]["effective_pull_request_number"], 7780)
 
 
@@ -448,7 +452,8 @@ class TestReconcileWorkItemClaimsEdgeCases(unittest.TestCase):
         }
         steps = [{"step_key": "E:AID-2026-500", "state": "COMPLETED", "owner_decision_ref": "https://github.com/oahcom/AiMemoryBrainArchitecture/issues/1759#issuecomment-100500"}]
         good_digest = rec._sha256_text(json.dumps({"source_boundary": sb, "steps": steps}, sort_keys=True))
-        self.assertEqual(rec.verify_post_migration(clean_report, {"schema_version": 1, "source_boundary": sb, "plan_digest": good_digest, "steps": steps}), [])
+        ok_fetch = lambda _r, _cid: {"author_association": "OWNER", "user": {"login": "oahcom"}, "body": "APPROVE E:AID-2026-500"}
+        self.assertEqual(rec.verify_post_migration(clean_report, {"schema_version": 1, "source_boundary": sb, "plan_digest": good_digest, "steps": steps}, comment_fetcher=ok_fetch), [])
         errs_no_sb = rec.verify_post_migration(clean_report, {"schema_version": 1, "plan_digest": good_digest, "steps": steps})
         self.assertIn("INVALID_OR_MISSING_SOURCE_BOUNDARY", errs_no_sb)
         bad_sb = dict(sb, tree_commit="")
@@ -514,6 +519,89 @@ class TestReconcileWorkItemClaimsEdgeCases(unittest.TestCase):
             policy=_base_policy(),
         )
         self.assertIn("DUPLICATE_PLAN_STEP_KEY: D:PR-354", dup_errs)
+
+
+    def test_p1_01_claim_released_requires_closed_unmerged_pr_state(self) -> None:
+        """P1-01: CLAIM_RELEASED MUST fail closed when predecessor PR is OPEN, MERGED, or UNAVAILABLE."""
+        rec_a = {"work_item_id": "AID-2026-970", "commit_sha": "a" * 40, "pull_request_number": 7001, "repository": "oahcom/AiMemoryBrainArchitecture"}
+        events = [{
+            "event_type": "CLAIM_RELEASED",
+            "work_item_id": "AID-2026-970",
+            "claim_ref_sha": "a" * 40,
+            "related_pr": 7001,
+            "created_at": "2026-12-12T01:00:00Z",
+            "_event_id": "ev1",
+        }]
+        for bad_state in ("OPEN", "MERGED", "UNAVAILABLE"):
+            with self.subTest(state=bad_state):
+                with self.assertRaises(rec.AuthorityIncompleteError):
+                    rec._resolve_effective_a_pr("AID-2026-970", rec_a, events, pr_state_fn=lambda _pr, _repo: bad_state)
+        self.assertIsNone(rec._resolve_effective_a_pr("AID-2026-970", rec_a, events, pr_state_fn=lambda _pr, _repo: "CLOSED"))
+
+    def test_p1_02_verify_post_migration_enforces_real_owner_decision_evidence(self) -> None:
+        """P1-02: Forged URLs, non-Owner authors, non-approval text, unbound targets, and bad SHA-256 MUST fail closed."""
+        sb = {
+            "authority_a_digest": "a" * 64,
+            "authority_b_commit": "b" * 40,
+            "authority_b_digest": "c" * 64,
+            "tree_commit": "d" * 40,
+        }
+        clean_report = {
+            "totals": {"b_status_counts": {"MERGED": 1}},
+            "cardinality_violations": [],
+            "slices": {
+                "A_ref_only": [], "B_tree_only": [], "C_null_pr": [],
+                "D_multi_aid_prs": [], "E_stale_claimed": [], "F_abandoned_no_history": [],
+            },
+        }
+        url_ref = "https://github.com/oahcom/AiMemoryBrainArchitecture/issues/1759#issuecomment-555"
+        steps_url = [{"step_key": "E:AID-2026-500", "state": "COMPLETED", "owner_decision_ref": url_ref}]
+        plan_url = {"schema_version": 1, "source_boundary": sb, "plan_digest": rec._sha256_text(json.dumps({"source_boundary": sb, "steps": steps_url}, sort_keys=True)), "steps": steps_url}
+
+        # 1. Missing comment
+        errs_missing = rec.verify_post_migration(clean_report, plan_url, comment_fetcher=lambda _r, _c: None)
+        self.assertTrue(any("not found" in e for e in errs_missing), errs_missing)
+        # 2. Non-Owner author
+        errs_non_owner = rec.verify_post_migration(
+            clean_report, plan_url,
+            comment_fetcher=lambda _r, _c: {"author_association": "NONE", "user": {"login": "stranger"}, "body": "APPROVE E:AID-2026-500"},
+        )
+        self.assertTrue(any("not an authorized Owner" in e for e in errs_non_owner), errs_non_owner)
+        # 3. Wrong decision content (REJECT)
+        errs_reject = rec.verify_post_migration(
+            clean_report, plan_url,
+            comment_fetcher=lambda _r, _c: {"author_association": "OWNER", "user": {"login": "oahcom"}, "body": "REJECT E:AID-2026-500"},
+        )
+        self.assertTrue(any("unambiguous APPROVE" in e for e in errs_reject), errs_reject)
+        # 4. Unbound target
+        errs_unbound = rec.verify_post_migration(
+            clean_report, plan_url,
+            comment_fetcher=lambda _r, _c: {"author_association": "OWNER", "user": {"login": "oahcom"}, "body": "APPROVE unrelated"},
+        )
+        self.assertTrue(any("does not bind step" in e for e in errs_unbound), errs_unbound)
+        # 5. Structured attestation with forged digest fails, real digest passes
+        real_body = "OWNER APPROVE E:AID-2026-500"
+        real_sha = hashlib.sha256(real_body.encode("utf-8")).hexdigest()
+        bad_att = {"issue": "oahcom/AiMemoryBrainArchitecture#1759", "comment_id": 555, "approver": "oahcom", "evidence_sha256": "0" * 64}
+        steps_bad = [{"step_key": "E:AID-2026-500", "state": "COMPLETED", "owner_decision_ref": bad_att}]
+        plan_bad = {"schema_version": 1, "source_boundary": sb, "plan_digest": rec._sha256_text(json.dumps({"source_boundary": sb, "steps": steps_bad}, sort_keys=True)), "steps": steps_bad}
+        errs_bad_sha = rec.verify_post_migration(
+            clean_report, plan_bad,
+            comment_fetcher=lambda _r, _c: {"author_association": "OWNER", "user": {"login": "oahcom"}, "body": real_body},
+        )
+        self.assertTrue(any("evidence_sha256 mismatch" in e for e in errs_bad_sha), errs_bad_sha)
+
+        good_att = dict(bad_att, evidence_sha256=real_sha)
+        steps_good = [{"step_key": "E:AID-2026-500", "state": "COMPLETED", "owner_decision_ref": good_att}]
+        plan_good = {"schema_version": 1, "source_boundary": sb, "plan_digest": rec._sha256_text(json.dumps({"source_boundary": sb, "steps": steps_good}, sort_keys=True)), "steps": steps_good}
+        self.assertEqual(
+            rec.verify_post_migration(
+                clean_report, plan_good,
+                comment_fetcher=lambda _r, _c: {"author_association": "OWNER", "user": {"login": "oahcom"}, "body": real_body},
+            ),
+            [],
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

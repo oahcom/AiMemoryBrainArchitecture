@@ -8,12 +8,14 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
 import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+import claim_reconciliation_verify  # noqa: E402
 import reconcile_work_item_claims as rec  # noqa: E402
 
 
@@ -283,11 +285,25 @@ class TestReconcileWorkItemClaims(unittest.TestCase):
                 json.dumps({"schema_version": 1, "source_boundary": sb, "plan_digest": plan_digest, "steps": steps}),
                 encoding="utf-8",
             )
-            rc = rec.main([
-                "--repo-root", str(repo),
-                "--policy", str(policy_path),
-                "--verify-post-migration", str(plan_path),
-            ])
+            def _ok_comment(_repo: str, cid: int) -> dict:
+                return {
+                    "id": cid,
+                    "author_association": "OWNER",
+                    "user": {"login": "oahcom"},
+                    "body": "OWNER APPROVE E:AID-2026-500 reconciliation step",
+                }
+
+            orig_verify = rec.verify_owner_decision_evidence
+            with mock.patch.object(
+                rec,
+                "verify_owner_decision_evidence",
+                side_effect=lambda raw_ref, **kw: orig_verify(raw_ref, comment_fetcher=_ok_comment, **{k: v for k, v in kw.items() if k != "comment_fetcher"}),
+            ):
+                rc = rec.main([
+                    "--repo-root", str(repo),
+                    "--policy", str(policy_path),
+                    "--verify-post-migration", str(plan_path),
+                ])
             self.assertEqual(rc, 0)
 
 

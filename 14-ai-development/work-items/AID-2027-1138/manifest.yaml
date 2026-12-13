@@ -19,7 +19,9 @@ scope:
   in_scope:
     - scripts/ci/claim_reconciliation_policy.py
     - scripts/ci/reconcile_work_item_claims.py
+    - scripts/ci/claim_reconciliation_verify.py
     - scripts/ci/test_reconcile_work_item_claims.py
+    - scripts/ci/test_reconcile_work_item_claims_edge_cases.py
     - .github/workflows/work-item-id-claim.yml
     - 14-ai-development/work-items/AID-2027-1138/manifest.yaml
     - 14-ai-development/work-items/AID-2027-1138/prompt-v1.md
