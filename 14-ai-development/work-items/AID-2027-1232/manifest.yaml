@@ -145,7 +145,8 @@ implementation:
     - "git diff --check"
 session_evidence:
   - role: "CI and governance worker for PR #4071; work-item provenance registration and local validation."
-    issue_refs: []
+    issue_refs:
+      - 4104
     implementing_ai_session: NOT_AVAILABLE
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-1232/prompt-v1.md"
     executed_prompt_sha256: "156d1615a30873ee6b653ece957c51c8a81e32ebc3d8047782833eb6a7c5e818"
