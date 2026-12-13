@@ -1,24 +1,7 @@
 name: CM18-03 Extraction Modality Isolation Contract
 
+# Consolidated into .github/workflows/pr-gate.yml for pull_request/merge_group/push.
 on:
-  pull_request:
-    branches: [main, "release/*"]
-    paths:
-      - "04-memory-compiler/extraction-modality-isolation-and-deterministic-routing-contract.md"
-      - "docs/en/04-memory-compiler/extraction-modality-isolation-and-deterministic-routing-contract.md"
-      - "docs/zh-CN/04-memory-compiler/extraction-modality-isolation-and-deterministic-routing-contract.md"
-      - "scripts/ci/check_cm18_03_contract.py"
-      - "scripts/ci/test_check_cm18_03_contract.py"
-      - ".github/workflows/cm18-03-contract.yml"
-  push:
-    branches: [main]
-    paths:
-      - "04-memory-compiler/extraction-modality-isolation-and-deterministic-routing-contract.md"
-      - "docs/en/04-memory-compiler/extraction-modality-isolation-and-deterministic-routing-contract.md"
-      - "docs/zh-CN/04-memory-compiler/extraction-modality-isolation-and-deterministic-routing-contract.md"
-      - "scripts/ci/check_cm18_03_contract.py"
-      - "scripts/ci/test_check_cm18_03_contract.py"
-      - ".github/workflows/cm18-03-contract.yml"
   workflow_dispatch:
 
 concurrency:

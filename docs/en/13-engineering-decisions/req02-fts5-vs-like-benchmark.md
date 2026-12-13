@@ -32,8 +32,8 @@ document_metadata:
 - Decision relationship: ADR-REQ02-LEXICAL-001 separately records an **ACCEPTED — BOUNDED INITIAL-RELEASE DECISION** for the first colocated local lexical channel; this benchmark itself remains candidate evidence.
 - Baseline: `main@927eadcb1a8ee94cf533491823373b5ce5f4e204`
 - Blueprint input: TAB-001 §4.3, Blob `7b6f2d139217dbe13ab3a3af31bfbff525f20e71`
-- Executable: [`benchmarks/req02/fts5_vs_like.py`](../../../benchmarks/req02/fts5_vs_like.py)
-- Captured result: [`benchmarks/req02/results-2026-11-20.json`](../../../benchmarks/req02/results-2026-11-20.json)
+- Executable: `benchmarks/req02/fts5_vs_like.py` (historical archive; removed from pure-architecture tree in GATE-GOV-RT-01)
+- Captured result: `benchmarks/req02/results-2026-11-20.json` (historical archive; removed from pure-architecture tree in GATE-GOV-RT-01)
 
 ## Question
 

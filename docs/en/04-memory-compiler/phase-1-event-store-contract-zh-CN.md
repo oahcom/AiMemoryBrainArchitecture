@@ -2,7 +2,7 @@
 document_metadata:
   steward: "E Owner / Architecture Governance"
   domain: "memory-compiler"
-  role: "design-specification"
+  role: "normative-standard"
   lifecycle:
     approval:
       decision_status: "Draft"
@@ -13,12 +13,13 @@ document_metadata:
         type: "Full-document"
       approval_applicability: "Not-Applicable-To-Current-Version"
       evidence_reference:
-        - "Issue #3304"
+        - "Issue #3120"
+        - "Issue #1868"
       revocation: null
     evidence_verification:
       verification_status: "Unverified"
-      last_verified_date: "2026-12-12"
-      last_verification_note: "GOV-DOC-002 classification of historical summary mirror pair for frozen 04-memory-compiler/phase-1-event-store-contract-zh-CN.md; body bytes preserved unchanged."
+      last_verified_date: null
+      last_verification_note: "Normative Phase 1 Event Store contract frozen for Issue #3120 review; formal Owner ratification pending."
     usage_status: "Active"
     modification_status: "Modified"
     supersession:
@@ -35,13 +36,14 @@ document_metadata:
     canonical_scope_id: null
     canonical_scope_keywords:
       - "phase-1-event-store"
-      - "bilingual-mirror"
+      - "idempotency-ingress"
+      - "accepted-receipt"
+      - "commit-watermark"
     canonical_conflict_status: "None"
     canonical_conflict_resolution: null
-    normative_status: "Informative"
+    normative_status: "Normative"
   bilingual_counterpart:
-    source: "NO_AUTHORITATIVE_SOURCE"
-    source_absence_reason: "Historical summary mirror pair for DM-14 frozen contract 04-memory-compiler/phase-1-event-store-contract-zh-CN.md; DM-14 prohibits adding mirror back-links to the frozen historical-archive@1 file."
+    source: "04-memory-compiler/phase-1-event-store-contract-zh-CN.md"
     en: null
     zh-CN: "docs/zh-CN/04-memory-compiler/phase-1-event-store-contract-zh-CN.md"
     mirrors: []
