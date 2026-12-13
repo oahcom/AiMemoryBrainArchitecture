@@ -903,7 +903,7 @@ class TestIsolatedReplayMergeCommits(unittest.TestCase):
             base0 = self._commit(root, "src/legacy.py", "def keep():\n    return 1\n", "base")
             # Rename src/legacy.py -> src/current.py (100% similarity triggers git rename detection)
             subprocess.run(["git", "-C", str(root), "mv", "src/legacy.py", "src/current.py"], check=True)
-            subprocess.run(["git", "-C", str(root), "commit", "-m", "rename legacy (#4015)"], check=True, capture_output=True)
+            subprocess.run(["git", "-C", str(root), "commit", "-m", "rename legacy #4015 (#3902)"], check=True, capture_output=True)
             pred = subprocess.check_output(["git", "-C", str(root), "rev-parse", "HEAD"], text=True).strip()
 
             entries = ui.scan_watermark_delta(root, base0, pred, target_issues=(4015,))
