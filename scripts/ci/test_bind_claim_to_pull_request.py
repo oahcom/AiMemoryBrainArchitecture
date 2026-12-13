@@ -634,6 +634,51 @@ class IdentityCheckTests(unittest.TestCase):
                     issue_number=1160,
                 )
 
+    def test_release_branch_rejects_blockquote_issue_refs(self):
+        for body in (
+            "> Closes #123",
+            "  > Closes #123",
+            ">> Fixes #123",
+            "    > Resolves #123",
+            "\t> Resolves #123",
+            "> Quoted text\nCloses #123",
+            "> Quoted text\n  Fixes #123",
+            "> Quoted\n1234567890. Still quoted\nCloses #123",
+        ):
+            with self.subTest(body=body):
+                self.assertEqual(tool.parse_issue_references(body), ())
+                self.api = FakeApi(claim_record(issue_number=123))
+                self.api.base_branch = "release/2026-12-12"
+                self.api.default_branch = "main"
+                self.api.linked_issues = []
+                self.api.pr_body = body
+
+                self.assert_refused_without_writes(
+                    "ISSUE_NOT_LINKED_TO_PR",
+                    issue_number=123,
+                )
+
+    def test_release_branch_accepts_issue_ref_after_blockquote_blank_line(self):
+        for body in (
+            "> Quoted text\n\nCloses #123",
+            "> Quoted\n>\nCloses #123",
+            "> Quoted\n> >\nCloses #123",
+            "    > code block\nCloses #123",
+            "\t> code block\nCloses #123",
+        ):
+            with self.subTest(body=body):
+                self.assertEqual(tool.parse_issue_references(body), (123,))
+                self.api = FakeApi(claim_record(issue_number=123))
+                self.api.base_branch = "release/2026-12-12"
+                self.api.default_branch = "main"
+                self.api.linked_issues = []
+                self.api.pr_body = body
+
+                result = self.bind(issue_number=123)
+                self.assertEqual(result["result"], "PR_BOUND")
+                self.assertEqual(result["event"]["issue_number"], 123)
+                self.assertIn(result["event_ref"], self.api.refs)
+
     def test_release_branch_rejects_cross_repo_issue_refs(self):
         for body in (
             "Closes other/repo#1160",
