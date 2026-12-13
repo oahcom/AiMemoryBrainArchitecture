@@ -18,6 +18,7 @@ sys.path.insert(0, str(ROOT))
 from scripts.ci.check_work_item_manifest_schema import (
     SCHEMA_PATH,
     GitOutputDecodeError,
+    _is_retired_derust_doc_path,
     git_show,
     is_ac4,
     run_git_utf8,
@@ -823,6 +824,133 @@ class LegacyLedgerTests(unittest.TestCase):
             "14-ai-development/reports/work-item-legacy-cohort.json",
         )
         self.assertIn("INCOMPLETE_LEDGER_ENTRY", {e["code"] for e in errors})
+
+
+class RetiredDeRustDocPathTests(unittest.TestCase):
+    """Regression tests for hardened _is_retired_derust_doc_path()."""
+
+    REAL_HISTORICAL_CRATE_PATH = "crates/agent-integration/Cargo.toml"
+
+    def test_cutoff_boundary_accepts_2026_12_12_and_rejects_2026_12_13(self):
+        tree_paths = {"README.md"}
+        self.assertTrue(
+            _is_retired_derust_doc_path(
+                self.REAL_HISTORICAL_CRATE_PATH,
+                {"date": "2026-12-12"},
+                tree_paths,
+                root=ROOT,
+            )
+        )
+        self.assertFalse(
+            _is_retired_derust_doc_path(
+                self.REAL_HISTORICAL_CRATE_PATH,
+                {"date": "2026-12-13"},
+                tree_paths,
+                root=ROOT,
+            )
+        )
+
+    def test_malformed_or_missing_dates_fail_closed(self):
+        tree_paths = {"README.md"}
+        for bad_date in ("0000", "1", "", "2026-1-1", "2026/12/12", None, 20261212):
+            with self.subTest(date=bad_date):
+                self.assertFalse(
+                    _is_retired_derust_doc_path(
+                        self.REAL_HISTORICAL_CRATE_PATH,
+                        {"date": bad_date},
+                        tree_paths,
+                        root=ROOT,
+                    )
+                )
+
+    def test_cargo_toml_present_disables_exemption(self):
+        self.assertFalse(
+            _is_retired_derust_doc_path(
+                self.REAL_HISTORICAL_CRATE_PATH,
+                {"date": "2026-12-12"},
+                {"Cargo.toml", "README.md"},
+                root=ROOT,
+            )
+        )
+
+    def test_fabricated_crate_path_is_rejected(self):
+        self.assertFalse(
+            _is_retired_derust_doc_path(
+                "crates/nonexistent.rs",
+                {"date": "2026-12-12"},
+                {"README.md"},
+                root=ROOT,
+            )
+        )
+
+    def test_non_retired_prefix_is_rejected_even_if_historically_present(self):
+        self.assertFalse(
+            _is_retired_derust_doc_path(
+                "README.md",
+                {"date": "2026-12-12"},
+                set(),
+                root=ROOT,
+            )
+        )
+        self.assertFalse(
+            _is_retired_derust_doc_path(
+                "docs/nonexistent.md",
+                {"date": "2026-12-12"},
+                {"README.md"},
+                root=ROOT,
+            )
+        )
+
+    def test_missing_root_or_non_git_dir_fails_closed(self):
+        self.assertFalse(
+            _is_retired_derust_doc_path(
+                self.REAL_HISTORICAL_CRATE_PATH,
+                {"date": "2026-12-12"},
+                {"README.md"},
+                root=None,
+            )
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            self.assertFalse(
+                _is_retired_derust_doc_path(
+                    self.REAL_HISTORICAL_CRATE_PATH,
+                    {"date": "2026-12-12"},
+                    {"README.md"},
+                    root=Path(tmp),
+                )
+            )
+
+    def test_base_commit_sha_verifies_historical_path_in_isolated_repo(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            subprocess.run(["git", "init", "-q"], cwd=repo, check=True)
+            subprocess.run(["git", "config", "user.email", "t@example.com"], cwd=repo, check=True)
+            subprocess.run(["git", "config", "user.name", "Tester"], cwd=repo, check=True)
+            crate_file = repo / "crates/old-crate/src/lib.rs"
+            crate_file.parent.mkdir(parents=True, exist_ok=True)
+            crate_file.write_text("pub fn old() {}\n", encoding="utf-8")
+            subprocess.run(["git", "add", "."], cwd=repo, check=True)
+            subprocess.run(["git", "commit", "-q", "-m", "pre-derust"], cwd=repo, check=True)
+            base_sha = subprocess.check_output(
+                ["git", "rev-parse", "HEAD"], cwd=repo, text=True
+            ).strip()
+
+            self.assertTrue(
+                _is_retired_derust_doc_path(
+                    "crates/old-crate/src/lib.rs",
+                    {"date": "2026-12-12", "base_commit_sha": base_sha},
+                    {"README.md"},
+                    root=repo,
+                )
+            )
+            self.assertFalse(
+                _is_retired_derust_doc_path(
+                    "crates/nonexistent.rs",
+                    {"date": "2026-12-12", "base_commit_sha": base_sha},
+                    {"README.md"},
+                    root=repo,
+                )
+            )
 
 
 def main() -> int:
