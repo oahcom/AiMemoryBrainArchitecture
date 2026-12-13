@@ -900,18 +900,11 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if [ -f "scripts/ci/test_pr_issue_lifecycle.py" ]; then
-            python3 -m unittest scripts/ci/test_pr_issue_lifecycle.py
-          fi
+          python3 -m unittest scripts/ci/test_pr_issue_lifecycle.py
           validator=_trusted_base/scripts/ci/pr_issue_lifecycle.py
           if [ ! -f "$validator" ]; then
-            if [ -f "scripts/ci/pr_issue_lifecycle.py" ]; then
-              echo "::notice::Trusted base validator absent (first-merge bootstrap); falling back to scripts/ci/pr_issue_lifecycle.py"
-              validator=scripts/ci/pr_issue_lifecycle.py
-            else
-              echo "::notice::PR-Issue lifecycle validator not yet promoted to base/head branch (bootstrap); skipping."
-              exit 0
-            fi
+            echo "::notice::Trusted base validator absent (first-merge bootstrap); falling back to scripts/ci/pr_issue_lifecycle.py"
+            validator=scripts/ci/pr_issue_lifecycle.py
           fi
           python3 "$validator" --validate-only --repo "${GITHUB_REPOSITORY}"
 
