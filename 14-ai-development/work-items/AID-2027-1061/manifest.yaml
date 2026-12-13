@@ -12,7 +12,7 @@ attribution: "User-authorized AI-assisted synchronization of #3220 item 4 baseli
 date: "2026-12-12"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-13
-base_commit_sha: "a3dffbc7792b001b4d7f2f97be9fbf50d4b1666e"
+base_commit_sha: "858b0ca823d97bb715ff71c214cf31b658b41359"
 pull_request: 3981
 scope:
   objective: "Synchronize 09-security-governance/scope-and-revocation-policy.md and 09-security-governance/principal-actor-and-authorization-contract.md (plus docs/en/ and docs/zh-CN/ mirrors and 40-hex source revision pointers) with the Phase 1 key-rotation grace ruling in 09-security-governance/di-authority-proof-envelope-and-key-rotation-contract.md (§5-§6) to close Core-Arch P0 Issue #3220 item 4."
