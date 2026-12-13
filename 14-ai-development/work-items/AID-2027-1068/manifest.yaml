@@ -67,7 +67,7 @@ documentation:
     blob_sha: "7bb8b16c34da5a05a0703f4bbc57613f9ee1ff52"
   - path: 14-ai-development/work-items/AID-2027-1068/session-evidence.md
     relationship: evidence
-    blob_sha: "a4de9b6f1c8be8f419165b3491398a844518d24e"
+    blob_sha: "a330d77dbef9310588ddcdf54b6907cd6456b512"
 implementation:
   status: NOT_APPLICABLE
   summary: "Stage 1 pure-architecture specification only; no runtime implementation."
