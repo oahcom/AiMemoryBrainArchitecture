@@ -32,13 +32,13 @@ document_metadata:
   authority:
     canonical_status: Non-Canonical
     canonical_scope: "Informative worker-session provenance for Issue #4129 and AID-2028-009."
-    canonical_scope_id: "ai-development/aid-2028-007-session-evidence"
+    canonical_scope_id: "ai-development/aid-2028-009-session-evidence"
     canonical_scope_keywords:
       - "session-evidence"
       - "adr"
       - "stateless-authorization"
-      - "issue-4126"
-      - "aid-2028-007"
+      - "issue-4129"
+      - "aid-2028-009"
     canonical_conflict_status: None
     canonical_conflict_resolution: null
     normative_status: Informative
@@ -51,7 +51,7 @@ document_metadata:
 - **Work Item ID:** `AID-2028-009`
 - **Issue:** `#4129` (`docs(security): fix stale PR #3054 ref and align #3353 ADR tracking (#3229)`)
 - **Target Base:** `release/2026-12-13` (`2085b842ce5c5a16fee9b86b16242c9ce156afb8`)
-- **Source Branch:** `fix/adr-3353-cleanup-clean`
+- **Source Branch:** `fix/adr-3353-cleanup-v2`
 - **Claim Ref:** `refs/heads/aid-claims/AID-2028-009` (`6ce53f0ae84ba2e986344d2927548f4f2120e739`, principal `oahcom0831-design`)
 - **Date:** `2026-12-13`
 

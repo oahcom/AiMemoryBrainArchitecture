@@ -32,13 +32,13 @@ document_metadata:
   authority:
     canonical_status: Non-Canonical
     canonical_scope: "Executed prompt snapshot for Issue #4129 (AID-2028-009)."
-    canonical_scope_id: "ai-development/aid-2028-007-prompt-v1"
+    canonical_scope_id: "ai-development/aid-2028-009-prompt-v1"
     canonical_scope_keywords:
       - "prompt"
       - "adr"
       - "stateless-authorization"
-      - "issue-4126"
-      - "aid-2028-007"
+      - "issue-4129"
+      - "aid-2028-009"
     canonical_conflict_status: None
     canonical_conflict_resolution: null
     normative_status: Informative
