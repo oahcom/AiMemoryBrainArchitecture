@@ -36,6 +36,8 @@ try:
         _validate_owner_decision_ref,
         fetch_pr_state_readonly,
         validate_claim_event,
+        DEFAULT_EXPECTED_REPO,
+        DEFAULT_PROTECTED_BRANCHES,
         verify_owner_decision_evidence,
     )
 except ModuleNotFoundError:
@@ -44,6 +46,8 @@ except ModuleNotFoundError:
         _validate_owner_decision_ref,
         fetch_pr_state_readonly,
         validate_claim_event,
+        DEFAULT_EXPECTED_REPO,
+        DEFAULT_PROTECTED_BRANCHES,
         verify_owner_decision_evidence,
     )
 
@@ -166,6 +170,7 @@ def _git(repo_root: Path, *args: str) -> subprocess.CompletedProcess[str]:
         capture_output=True,
         text=True,
         check=False,
+        timeout=30,
     )
 
 
@@ -804,8 +809,12 @@ def verify_post_migration(
     plan: dict[str, Any],
     *,
     policy: dict[str, Any] | None = None,
+    expected_repo: str = DEFAULT_EXPECTED_REPO,
+    protected_branches: frozenset[str] = DEFAULT_PROTECTED_BRANCHES,
     comment_fetcher: Callable[[str, int], dict[str, Any] | None] | None = None,
     commit_fetcher: Callable[[str, str], dict[str, Any] | None] | None = None,
+    permission_fetcher: Callable[[str, str], str | None] | None = None,
+    commit_branch_checker: Callable[[str, str, frozenset[str]], tuple[bool, str]] | None = None,
     allowed_approvers: frozenset[str] | None = None,
 ) -> list[str]:
     """Independently verify post-migration consistency against a completed migration plan."""
@@ -856,8 +865,12 @@ def verify_post_migration(
                     step.get("owner_decision_ref"),
                     step_key=sk,
                     work_item_id=step.get("subject") if isinstance(step.get("subject"), str) else None,
+                    expected_repo=expected_repo,
+                    protected_branches=protected_branches,
                     comment_fetcher=comment_fetcher,
                     commit_fetcher=commit_fetcher,
+                    permission_fetcher=permission_fetcher,
+                    commit_branch_checker=commit_branch_checker,
                     allowed_approvers=allowed_approvers,
                 )
                 if not ok_ref:

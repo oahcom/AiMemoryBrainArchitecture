@@ -603,5 +603,117 @@ class TestReconcileWorkItemClaimsEdgeCases(unittest.TestCase):
         )
 
 
+
+    def test_p1_01_rejects_cross_repo_comment_commit_and_issue_attestations(self) -> None:
+        sb = {
+            "authority_a_digest": "a" * 64,
+            "authority_b_commit": "b" * 40,
+            "authority_b_digest": "c" * 64,
+            "tree_commit": "d" * 40,
+        }
+        clean_report = {
+            "totals": {"b_status_counts": {"MERGED": 1}},
+            "cardinality_violations": [],
+            "slices": {
+                "A_ref_only": [], "B_tree_only": [], "C_null_pr": [],
+                "D_multi_aid_prs": [], "E_stale_claimed": [], "F_abandoned_no_history": [],
+            },
+        }
+        # 1. Cross-repo comment URL (attacker is OWNER of attacker/evil) MUST fail closed
+        evil_comment_url = "https://github.com/attacker/evil/issues/1#issuecomment-999"
+        steps_c = [{"step_key": "E:AID-2026-500", "state": "COMPLETED", "owner_decision_ref": evil_comment_url}]
+        plan_c = {"schema_version": 1, "source_boundary": sb, "plan_digest": rec._sha256_text(json.dumps({"source_boundary": sb, "steps": steps_c}, sort_keys=True)), "steps": steps_c}
+        errs_c = rec.verify_post_migration(
+            clean_report, plan_c,
+            comment_fetcher=lambda _r, _cid: {"author_association": "OWNER", "user": {"login": "attacker"}, "body": "APPROVE E:AID-2026-500"},
+        )
+        self.assertTrue(any("does not match expected repository" in e for e in errs_c), errs_c)
+        self.assertIsNone(rec._validate_owner_decision_ref(evil_comment_url))
+
+        # 2. Cross-repo commit URL MUST fail closed
+        evil_commit_url = f"https://github.com/attacker/evil/commit/{'1' * 40}"
+        steps_k = [{"step_key": "E:AID-2026-500", "state": "COMPLETED", "owner_decision_ref": evil_commit_url}]
+        plan_k = {"schema_version": 1, "source_boundary": sb, "plan_digest": rec._sha256_text(json.dumps({"source_boundary": sb, "steps": steps_k}, sort_keys=True)), "steps": steps_k}
+        errs_k = rec.verify_post_migration(
+            clean_report, plan_k,
+            commit_fetcher=lambda _r, sha: {"sha": sha, "author": {"login": "oahcom"}, "commit": {"message": "APPROVE E:AID-2026-500"}},
+            permission_fetcher=lambda _r, _u: "admin",
+            commit_branch_checker=lambda _r, _s, _b: (True, "main"),
+        )
+        self.assertTrue(any("does not match expected repository" in e for e in errs_k), errs_k)
+        self.assertIsNone(rec._validate_owner_decision_ref(evil_commit_url))
+
+        # 3. Cross-repo structured issue attestation MUST fail closed
+        real_body = "OWNER APPROVE E:AID-2026-500"
+        real_sha = hashlib.sha256(real_body.encode("utf-8")).hexdigest()
+        evil_att = {"issue": "attacker/evil#1", "comment_id": 999, "approver": "attacker", "evidence_sha256": real_sha}
+        steps_i = [{"step_key": "E:AID-2026-500", "state": "COMPLETED", "owner_decision_ref": evil_att}]
+        plan_i = {"schema_version": 1, "source_boundary": sb, "plan_digest": rec._sha256_text(json.dumps({"source_boundary": sb, "steps": steps_i}, sort_keys=True)), "steps": steps_i}
+        errs_i = rec.verify_post_migration(
+            clean_report, plan_i,
+            comment_fetcher=lambda _r, _cid: {"author_association": "OWNER", "user": {"login": "attacker"}, "body": real_body},
+        )
+        self.assertTrue(any("does not match expected repository" in e for e in errs_i), errs_i)
+        self.assertIsNone(rec._validate_owner_decision_ref(evil_att))
+
+    def test_p1_02_commit_approval_requires_authorized_author_and_protected_branch(self) -> None:
+        sb = {
+            "authority_a_digest": "a" * 64,
+            "authority_b_commit": "b" * 40,
+            "authority_b_digest": "c" * 64,
+            "tree_commit": "d" * 40,
+        }
+        clean_report = {
+            "totals": {"b_status_counts": {"MERGED": 1}},
+            "cardinality_violations": [],
+            "slices": {
+                "A_ref_only": [], "B_tree_only": [], "C_null_pr": [],
+                "D_multi_aid_prs": [], "E_stale_claimed": [], "F_abandoned_no_history": [],
+            },
+        }
+        sha = "a" * 40
+        commit_url = f"https://github.com/oahcom/AiMemoryBrainArchitecture/commit/{sha}"
+        steps = [{"step_key": "E:AID-2026-500", "state": "COMPLETED", "owner_decision_ref": commit_url}]
+        plan = {"schema_version": 1, "source_boundary": sb, "plan_digest": rec._sha256_text(json.dumps({"source_boundary": sb, "steps": steps}, sort_keys=True)), "steps": steps}
+
+        # 1. Missing GitHub author -> fail closed
+        errs_no_author = rec.verify_post_migration(
+            clean_report, plan,
+            commit_fetcher=lambda _r, s: {"sha": s, "commit": {"message": "APPROVE E:AID-2026-500"}},
+            permission_fetcher=lambda _r, _u: "admin",
+            commit_branch_checker=lambda _r, _s, _b: (True, "main"),
+        )
+        self.assertTrue(any("missing verified GitHub author" in e for e in errs_no_author), errs_no_author)
+
+        # 2. Unauthorized commit author (permission=read) -> fail closed
+        errs_unauth = rec.verify_post_migration(
+            clean_report, plan,
+            commit_fetcher=lambda _r, s: {"sha": s, "author": {"login": "stranger"}, "commit": {"message": "APPROVE E:AID-2026-500"}},
+            permission_fetcher=lambda _r, _u: "read",
+            commit_branch_checker=lambda _r, _s, _b: (True, "main"),
+        )
+        self.assertTrue(any("not an authorized Owner/approver" in e for e in errs_unauth), errs_unauth)
+
+        # 3. Authorized author but commit NOT on protected branch (e.g. unmerged fork/branch) -> fail closed
+        errs_branch = rec.verify_post_migration(
+            clean_report, plan,
+            commit_fetcher=lambda _r, s: {"sha": s, "author": {"login": "oahcom"}, "commit": {"message": "APPROVE E:AID-2026-500"}},
+            permission_fetcher=lambda _r, _u: "admin",
+            commit_branch_checker=lambda _r, _s, _b: (False, "not in protected branch history ['main']"),
+        )
+        self.assertTrue(any("failed protected-branch check" in e for e in errs_branch), errs_branch)
+
+        # 4. Positive path: target repo + authorized author + protected branch + unambiguous APPROVE -> PASS
+        self.assertEqual(
+            rec.verify_post_migration(
+                clean_report, plan,
+                commit_fetcher=lambda _r, s: {"sha": s, "author": {"login": "oahcom"}, "commit": {"message": "APPROVE E:AID-2026-500"}},
+                permission_fetcher=lambda _r, _u: "admin",
+                commit_branch_checker=lambda _r, _s, _b: (True, "main"),
+            ),
+            [],
+        )
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -25,7 +25,10 @@ COMMIT_URL_RE = re.compile(
     r"^https://github\.com/([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)/commit/([0-9a-f]{40})$"
 )
 SHA256_HEX_RE = re.compile(r"^[0-9a-f]{64}$")
+DEFAULT_EXPECTED_REPO = "oahcom/AiMemoryBrainArchitecture"
+DEFAULT_PROTECTED_BRANCHES = frozenset({"main"})
 TRUSTED_OWNER_ASSOCIATIONS = frozenset({"OWNER", "MEMBER", "COLLABORATOR"})
+TRUSTED_COMMIT_PERMISSIONS = frozenset({"admin", "maintain", "write", "owner"})
 _APPROVE_WORD_RE = re.compile(r"\bAPPROVE(?:D)?\b", re.IGNORECASE)
 _DENY_WORD_RE = re.compile(
     r"(?:\b(?:REQUEST_CHANGES|CHANGES_REQUESTED|REJECT|REJECTED|DENY|DENIED|BLOCKED|NOT_APPROVED)\b|不通过|拒绝|驳回|否决)",
@@ -103,6 +106,63 @@ def default_commit_fetcher(repo: str, commit_sha: str) -> dict[str, Any] | None:
     return data if isinstance(data, dict) else None
 
 
+def default_collaborator_permission_fetcher(repo: str, username: str) -> str | None:
+    """Read-only GitHub collaborator permission lookup via gh api (Fail-Closed)."""
+    if not username or not re.fullmatch(r"[A-Za-z0-9-]+", username):
+        return None
+    try:
+        res = subprocess.run(
+            ["gh", "api", f"repos/{repo}/collaborators/{username}/permission"],
+            capture_output=True,
+            text=True,
+            timeout=15,
+        )
+    except Exception:
+        return None
+    if res.returncode != 0 or not res.stdout.strip():
+        return None
+    try:
+        data = json.loads(res.stdout)
+    except json.JSONDecodeError:
+        return None
+    if not isinstance(data, dict):
+        return None
+    perm = str(data.get("permission") or "").strip().lower()
+    return perm or None
+
+
+def default_commit_branch_checker(
+    repo: str,
+    commit_sha: str,
+    protected_branches: frozenset[str] = DEFAULT_PROTECTED_BRANCHES,
+) -> tuple[bool, str]:
+    """Verify commit_sha is an ancestor of at least one protected branch (Fail-Closed)."""
+    if not protected_branches:
+        return False, "no protected branches configured"
+    for branch in sorted(protected_branches):
+        b = branch.strip()
+        if not b:
+            continue
+        try:
+            res = subprocess.run(
+                ["gh", "api", f"repos/{repo}/compare/{b}...{commit_sha}"],
+                capture_output=True,
+                text=True,
+                timeout=15,
+            )
+        except Exception:
+            continue
+        if res.returncode != 0 or not res.stdout.strip():
+            continue
+        try:
+            data = json.loads(res.stdout)
+        except json.JSONDecodeError:
+            continue
+        if isinstance(data, dict) and str(data.get("status") or "").strip().lower() in ("identical", "behind"):
+            return True, b
+    return False, f"commit {repo}@{commit_sha[:12]} is not in protected branch history {sorted(protected_branches)}"
+
+
 def _matches_target(body: str, step_key: str, work_item_id: str | None) -> bool:
     low = body.lower()
     if step_key and step_key.lower() in low:
@@ -122,14 +182,29 @@ def verify_owner_decision_evidence(
     *,
     step_key: str,
     work_item_id: str | None = None,
+    expected_repo: str = DEFAULT_EXPECTED_REPO,
+    protected_branches: frozenset[str] = DEFAULT_PROTECTED_BRANCHES,
     comment_fetcher: Callable[[str, int], dict[str, Any] | None] | None = None,
     commit_fetcher: Callable[[str, str], dict[str, Any] | None] | None = None,
+    permission_fetcher: Callable[[str, str], str | None] | None = None,
+    commit_branch_checker: Callable[[str, str, frozenset[str]], tuple[bool, str]] | None = None,
     allowed_associations: frozenset[str] = TRUSTED_OWNER_ASSOCIATIONS,
     allowed_approvers: frozenset[str] | None = None,
 ) -> tuple[bool, str]:
-    """Fail-Closed verification of Owner decision evidence against GitHub comment/commit."""
+    """Fail-Closed verification of Owner decision evidence against GitHub comment/commit.
+
+    Enforces:
+      - P1-01: Extracted repo MUST match ``expected_repo`` (rejects cross-repo forgery).
+      - P1-02: Commit-based approvals MUST verify both commit author authority AND
+        protected-branch ancestry (rejects unauthorized authors and unmerged/fork commits).
+    """
     c_fetch = comment_fetcher or default_comment_fetcher
     k_fetch = commit_fetcher or default_commit_fetcher
+    p_fetch = permission_fetcher or default_collaborator_permission_fetcher
+    b_check = commit_branch_checker or default_commit_branch_checker
+    expected_repo_norm = (expected_repo or "").strip().lower()
+    if not expected_repo_norm or "/" not in expected_repo_norm:
+        return False, "invalid expected_repo configuration"
 
     repo: str | None = None
     comment_id: int | None = None
@@ -166,6 +241,9 @@ def verify_owner_decision_evidence(
         expected_sha256 = sha.strip().lower()
     else:
         return False, "missing or unsupported owner_decision_ref"
+
+    if not repo or repo.strip().lower() != expected_repo_norm:
+        return False, f"owner_decision_ref repository {repo!r} does not match expected repository {expected_repo!r}"
 
     if comment_id is not None and repo is not None:
         comment = c_fetch(repo, comment_id)
@@ -207,6 +285,27 @@ def verify_owner_decision_evidence(
         actual_sha = str(commit_obj.get("sha") or "").strip().lower()
         if actual_sha != commit_sha.lower():
             return False, f"commit sha mismatch: got {actual_sha!r}, expected {commit_sha!r}"
+        author_obj = commit_obj.get("author")
+        author = (
+            str(author_obj.get("login") or "").strip().lower()
+            if isinstance(author_obj, dict)
+            else str(commit_obj.get("author_login") or "").strip().lower()
+        )
+        if not author:
+            return False, f"commit {repo}@{commit_sha[:12]} missing verified GitHub author"
+        assoc = str(commit_obj.get("author_association") or "").strip().upper()
+        if allowed_approvers is not None:
+            authorized = author in {a.lower() for a in allowed_approvers}
+        elif assoc in allowed_associations:
+            authorized = True
+        else:
+            perm = p_fetch(repo, author)
+            authorized = isinstance(perm, str) and perm.strip().lower() in TRUSTED_COMMIT_PERMISSIONS
+        if not authorized:
+            return False, f"commit author {author!r} is not an authorized Owner/approver for {repo}"
+        on_protected, branch_detail = b_check(repo, commit_sha, protected_branches)
+        if not on_protected:
+            return False, f"commit {repo}@{commit_sha[:12]} failed protected-branch check: {branch_detail}"
         commit_inner = commit_obj.get("commit")
         msg = (
             str(commit_inner.get("message") or "")
@@ -235,18 +334,31 @@ EVENT_REQUIRED_FIELDS = (
 )
 
 
-def _validate_owner_decision_ref(raw_ref: Any) -> str | None:
+def _validate_owner_decision_ref(
+    raw_ref: Any,
+    *,
+    expected_repo: str = DEFAULT_EXPECTED_REPO,
+) -> str | None:
     """Validate canonical Owner decision evidence URL or structured attestation dict."""
+    expected_norm = (expected_repo or "").strip().lower()
+    if not expected_norm or "/" not in expected_norm:
+        return None
     if isinstance(raw_ref, str):
         s = raw_ref.strip()
-        return s if OWNER_DECISION_URL_RE.fullmatch(s) else None
+        m_c = COMMENT_URL_RE.fullmatch(s)
+        m_k = COMMIT_URL_RE.fullmatch(s)
+        m = m_c or m_k
+        if m and m.group(1).strip().lower() == expected_norm:
+            return s
+        return None
     if isinstance(raw_ref, dict):
         issue = raw_ref.get("issue")
         cid = raw_ref.get("comment_id")
         approver = raw_ref.get("approver")
         sha = raw_ref.get("evidence_sha256")
+        m_i = APPROVED_ISSUE_RE.fullmatch(issue) if isinstance(issue, str) else None
         if (
-            isinstance(issue, str) and APPROVED_ISSUE_RE.fullmatch(issue)
+            m_i and m_i.group(1).strip().lower() == expected_norm
             and _is_positive_int(cid)
             and isinstance(approver, str) and approver.strip()
             and isinstance(sha, str) and SHA256_HEX_RE.fullmatch(sha)
