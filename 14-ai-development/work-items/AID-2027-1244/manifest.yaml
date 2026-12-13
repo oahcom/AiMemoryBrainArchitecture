@@ -66,9 +66,10 @@ documentation:
     relationship: evidence
   - path: "14-ai-development/work-items/AID-2027-1244/prompt-v1.md"
     relationship: reference
-    blob_sha: "9f846c30a9597da52592cc4578e556675fce9a27"
+    blob_sha: "47c0edc9b96e38ab164503fbb097c5422c93e072"
   - path: "14-ai-development/work-items/AID-2027-1244/session-evidence.md"
     relationship: evidence
+    blob_sha: "435c09253867eebb4beaf6771d450e6d9b6766f0"
 
 implementation:
   status: NOT_APPLICABLE
@@ -95,17 +96,17 @@ session_evidence:
       - "#4086"
     implementing_ai_session: NOT_EXPOSED_BY_PLATFORM
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-1244/prompt-v1.md"
-    executed_prompt_sha256: "d884accca9baf49587727850bd6642ac81e1c0f9c0a41fe365ccee5838dcda02"
-    executed_prompt_bytes: 2629
-    prompt_file_blob_sha: "9f846c30a9597da52592cc4578e556675fce9a27"
+    executed_prompt_sha256: "f08eddf7b9e969e3a83ba74b57ac32e890b7d42990241044e465002b3125b6b6"
+    executed_prompt_bytes: 2626
+    prompt_file_blob_sha: "47c0edc9b96e38ab164503fbb097c5422c93e072"
     executed_prompt_provenance: VERIFIED
     session_reference_status: NOT_RECORDED
     session_evidence_ref: "14-ai-development/work-items/AID-2027-1244/session-evidence.md"
 
 prompt_file: "14-ai-development/work-items/AID-2027-1244/prompt-v1.md"
-prompt_sha256: "d884accca9baf49587727850bd6642ac81e1c0f9c0a41fe365ccee5838dcda02"
-prompt_bytes: 2629
-prompt_file_blob_sha: "9f846c30a9597da52592cc4578e556675fce9a27"
+prompt_sha256: "f08eddf7b9e969e3a83ba74b57ac32e890b7d42990241044e465002b3125b6b6"
+prompt_bytes: 2626
+prompt_file_blob_sha: "47c0edc9b96e38ab164503fbb097c5422c93e072"
 prompt_file_commit_sha: null
 prompt_commit_trace_initial_registration: true
 prompt_status: EXECUTED
