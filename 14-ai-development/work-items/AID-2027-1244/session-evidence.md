@@ -50,8 +50,8 @@ document_metadata:
 - **Work Item ID:** `AID-2027-1244`
 - **Issue:** `#4086`
 - **Pull Request:** `#4082`
-- **Base Branch / SHA:** `release/2026-12-14` (`457d9d2e0b8218f6eb2399a06ec7405c837bf42b`)
-- **base_commit_sha:** `457d9d2e0b8218f6eb2399a06ec7405c837bf42b`
+- **Base Branch / SHA:** `release/2026-12-14` (`22e11391babb38a50cf3436aac09c18f7441ca9f`)
+- **base_commit_sha:** `22e11391babb38a50cf3436aac09c18f7441ca9f`
 - **Source Branch:** `feat/issue-3117-scope-dag-authority`
 - **Claim Ref:** `refs/heads/aid-claims/AID-2027-1244` (`07a4d664c2f936033aa425a17889f4ff93646995`)
 - **Date:** `2026-12-13`
@@ -96,7 +96,14 @@ Captured verbatim in `14-ai-development/work-items/AID-2027-1244/prompt-v1.md` (
 
 ### Latest release-base synchronization for remediation pass #2
 
-- **Current base revision:** `origin/release/2026-12-14` = `457d9d2e0b8218f6eb2399a06ec7405c837bf42b`.
+- **Base revision before final fetch:** `origin/release/2026-12-14` = `457d9d2e0b8218f6eb2399a06ec7405c837bf42b`.
 - **Merge commit immediately before this final evidence-pin remediation commit:** `3387ac860e3267aadfa26108e832fc248c274b4f`; first parent `989c264c0022b32161d6a6ab16c7e05082758b0c`, second parent `457d9d2e0b8218f6eb2399a06ec7405c837bf42b`.
 - **Direct parent of this final remediation commit:** `3387ac860e3267aadfa26108e832fc248c274b4f`.
 - **Reason for refresh:** `origin/release/2026-12-14` advanced after the initial fetch during this remediation window; the final Work Item base pointer and evidence record are synchronized to the newer fetched head.
+
+### Final frozen release-base synchronization for remediation pass #2
+
+- **Current base revision:** `origin/release/2026-12-14` = `22e11391babb38a50cf3436aac09c18f7441ca9f`.
+- **Merge commit immediately before this final evidence-pin remediation commit:** `92a9ba931016010174799b039998ca95da8b5665`.
+- **Direct parent of this final remediation commit:** `92a9ba931016010174799b039998ca95da8b5665`.
+- **Merge parents:** first parent `95bcb27359998270abae948ae15a1ba5c274f348`; second parent `22e11391babb38a50cf3436aac09c18f7441ca9f`.
