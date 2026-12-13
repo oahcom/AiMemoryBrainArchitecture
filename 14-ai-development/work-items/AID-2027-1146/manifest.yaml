@@ -6,7 +6,7 @@ risk_rationale: 'Hardens PR-Issue lifecycle push synchronization (parent-based D
 status: IN_PROGRESS
 id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
-accountable_owner: 'Architecture Governance (release/2026-12-13)'
+accountable_owner: "Owner A (Principal Integration Architect) / Owner I (Security & Governance Architect)"
 acceptance_authority: 'aimba-release-train (release/2026-12-13)'
 attribution: 'Track Fix-B 1-to-1 Work Item registration AID-2027-1146 for PR #4023 targeting release/2026-12-13.'
 date: '2026-12-11'
