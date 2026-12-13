@@ -7,8 +7,8 @@ risk_rationale: >-
 status: IN_PROGRESS
 id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
-accountable_owner: Architecture Governance
-acceptance_authority: Architecture Governance
+accountable_owner: "Owner A (.github & scripts/ci)"
+acceptance_authority: "Architecture Governance (Owner A)"
 attribution: >-
   Implementation and AID-2027-1222 session evidence registration for PR #4054 targeting release/2026-12-13.
 
