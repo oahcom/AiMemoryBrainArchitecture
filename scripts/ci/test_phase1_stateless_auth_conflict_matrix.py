@@ -34,6 +34,8 @@ README_PATHS = (
 )
 
 ADR_REF = "09-security-governance/phase1-stateless-authorization-ruling-and-adr.md"
+PR3237_MERGE_COMMIT = "031ffbe8eef3fea8a19d94fbb8be7f249b9c6f13"
+PR3237_MERGE_BRANCH = "release/2026-12-09"
 
 STALE_ADR_CONTRADICTION_PATTERNS = (
     r"#3054\s*[\(（]OPEN[\)）]",
@@ -43,11 +45,112 @@ STALE_ADR_CONTRADICTION_PATTERNS = (
     r"在当前\s*`release/2026-12-10`",
     r"Until the blocking synchronization in Section 6 completes",
     r"在第\s*6\s*节阻断性同步完成前",
+    r"PR\s*`?#3237`?\s*is\s+already\s+merged\s+on\s+`?release/2026-12-13`?",
+    r"PR\s*`?#3237`?\s*已合入\s*`?release/2026-12-13`?",
+    r"§14,\s*line\s+291",
+    r"§14，`291`\s*行",
+    r"§4\.1,\s*lines?\s+134",
+    r"§4\.1，`134",
+    r"§4\.2,\s*line\s+141",
+    r"§4\.2，`141`\s*行",
+    r"§12,\s*lines?\s+279",
+    r"§12，`279",
+    r"§14,\s*lines?\s+293",
+    r"§14，`293",
+    r"§15,\s*line\s+301",
+    r"§15，`301`\s*行",
 )
 
 STATELESS_GATE_TOKENS = (
     "Phase 1 Stateless Authorization Gate (DECIDED)",
     "Phase 1 无状态授权门禁（DECIDED）",
+)
+
+# Structured per-row contract for Negative Boundary Matrix N1-N9 (EN + ZH).
+# Each entry maps case_id -> (precondition_re, violation_re, transition_exact, result_re).
+NEGATIVE_MATRIX_SPEC: dict[str, tuple[str, str, str, str]] = {
+    "N1": (
+        r"VALIDATED",
+        r"(?:reuse.*allow|复用.*allow)",
+        "UNBOUND -> REJECTED",
+        r"AUTHORIZATION_INDETERMINATE.*(?:no cache read|不读缓存)",
+    ),
+    "N2": (
+        r"Phase 1",
+        r"Decision Cache.*Decision Lease",
+        "UNBOUND -> REJECTED",
+        r"(?:Configuration rejected|配置拒绝).*(?:no implicit fallback|不允许隐式回退)",
+    ),
+    "N3": (
+        r"(?:older or mismatched epoch|旧版或不匹配\s*epoch)",
+        r"PermissionEpoch.*(?:advanced|推进)",
+        "UNBOUND -> REJECTED",
+        r"PERMISSION_EPOCH_STALE",
+    ),
+    "N4": (
+        r"(?:authorization evaluation|授权评估)",
+        r"D Fence.*(?:missing|stale|unverifiable|缺失|陈旧|不可验证)",
+        "UNBOUND -> REJECTED",
+        r"AUTHORIZATION_INDETERMINATE",
+    ),
+    "N5": (
+        r"(?:unreachable|partitioned|不可达|网络分区)",
+        r"(?:offline lease|bounded-stale|离线租约|有界陈旧)",
+        "UNBOUND -> REJECTED",
+        r"POLICY_UNAVAILABLE.*(?:offline lease forbidden|禁止离线租约)",
+    ),
+    "N6": (
+        r"(?:another tuple|另一元组)",
+        r"(?:Principal|principal).*tenant.*audience.*action.*scope",
+        "UNBOUND -> REJECTED",
+        r"SCOPE_MISMATCH",
+    ),
+    "N7": (
+        r"(?:proof envelope|证明信封)",
+        r"(?:nonce|request-ID).*(?:first-use|duplicate|reused|首次使用|重复|复用)",
+        "UNBOUND -> REJECTED",
+        r"AUTHORIZATION_INDETERMINATE.*(?:replay rejected|拒绝重放)",
+    ),
+    "N8": (
+        r"(?:principal/action|retry|重试)",
+        r"VALIDATED.*(?:new request|新请求)",
+        "UNBOUND -> REJECTED",
+        r"AUTHORIZATION_INDETERMINATE.*(?:no cross-request decision reuse|禁止跨请求复用决策)",
+    ),
+    "N9": (
+        r"VALIDATED",
+        r"(?:revoked.*PermissionEpoch.*(?:commit|disclosure)|(?:提交|披露).*撤销.*PermissionEpoch)",
+        "VALIDATED -> REJECTED",
+        r"PERMISSION_EPOCH_STALE.*POLICY_UNAVAILABLE.*(?:zero protected commit or disclosure|零提交/零披露)",
+    ),
+}
+
+ADR_PHASE1_PROHIBITION_PATTERNS: tuple[tuple[str, str], ...] = (
+    (
+        "cross-request authorization caching prohibition",
+        r"(?:MUST NOT\s+silently cache an authorization result across requests|"
+        r"MUST NOT\s+跨请求静默缓存授权结果)",
+    ),
+    (
+        "offline decision lease prohibition",
+        r"(?:MUST NOT\s+issue or accept an offline lease|"
+        r"MUST NOT\s+为新的受保护请求签发或接受离线租约)",
+    ),
+    (
+        "bounded-stale / prior allow / lease reuse prohibition",
+        r"(?:prohibits reusing a prior allow decision,\s*signed decision lease,\s*offline bounded-stale authorization result|"
+        r"严禁复用先前\s*allow\s*决策、签名决策租约、离线有界陈旧授权结果)",
+    ),
+    (
+        "conflict matrix fail-closed prohibition",
+        r"(?:Decision Cache,\s*Decision Lease,\s*and offline bounded-stale authorization are uniformly\s*`CANDIDATE \(Phase 2\)`\s*and strictly forbidden in Phase 1|"
+        r"Decision Cache、Decision Lease\s*与离线有界陈旧授权统一归属\s*`CANDIDATE \(Phase 2\)`，Phase 1\s*一律禁止)",
+    ),
+)
+
+POLICY_PROHIBITION_RE = re.compile(
+    r"(?:prohibited in Phase 1|Phase 1\s*(?:严禁|按\s*§14\s*禁止|禁止))",
+    flags=re.IGNORECASE,
 )
 
 
@@ -61,14 +164,36 @@ def extract_section(text: str, heading_regex: str, next_heading_level_regex: str
     return rest if not nxt else rest[: len(m.group(0)) + nxt.start()]
 
 
+def parse_negative_matrix_rows(sec5: str) -> dict[str, tuple[str, str, str, str]]:
+    """Parse markdown table rows under Section 5 into case_id -> 4 semantic columns."""
+    rows: dict[str, tuple[str, str, str, str]] = {}
+    for raw_line in sec5.splitlines():
+        line = raw_line.strip()
+        if not line.startswith("|") or not line.endswith("|"):
+            continue
+        cells = [c.strip() for c in line.strip("|").split("|")]
+        if len(cells) != 5:
+            continue
+        case_id = cells[0]
+        if re.fullmatch(r"N[1-9]", case_id):
+            rows[case_id] = (cells[1], cells[2], cells[3], cells[4])
+    return rows
+
+
 def validate_adr_text(text: str, label: str = "<adr>") -> list[str]:
-    """Validate ADR invariants and reject stale #3054 / release/2026-12-10 contradictions."""
+    """Validate ADR invariants, Phase 1 prohibitions, N1-N9 semantics, and historical accuracy."""
     errors: list[str] = []
     if len(text.splitlines()) >= 1000:
         errors.append(f"{label}: exceeds 1000 lines")
-    for idx in range(1, 10):
-        if f"| N{idx} |" not in text:
-            errors.append(f"{label}: missing negative boundary case N{idx}")
+
+    sec2 = extract_section(text, r"^##\s+2\.\s+.*$", r"^##\s+3\.\s+")
+    if not sec2:
+        errors.append(f"{label}: missing section 2")
+    else:
+        for desc, pat in ADR_PHASE1_PROHIBITION_PATTERNS:
+            if not re.search(pat, sec2, flags=re.IGNORECASE):
+                errors.append(f"{label}: section 2 missing required {desc}")
+
     for code in (
         "PERMISSION_EPOCH_STALE",
         "POLICY_UNAVAILABLE",
@@ -77,9 +202,37 @@ def validate_adr_text(text: str, label: str = "<adr>") -> list[str]:
     ):
         if code not in text:
             errors.append(f"{label}: missing fail-closed error code {code}")
-    for transition in ("UNBOUND -> REJECTED", "VALIDATED -> REJECTED"):
-        if transition not in text:
-            errors.append(f"{label}: missing required transition {transition}")
+
+    sec5 = extract_section(text, r"^##\s+5\.\s+.*$", r"^##\s+6\.\s+")
+    if not sec5:
+        errors.append(f"{label}: missing section 5 negative boundary matrix")
+    else:
+        rows = parse_negative_matrix_rows(sec5)
+        for case_id, (pre_re, viol_re, exp_trans, res_re) in NEGATIVE_MATRIX_SPEC.items():
+            if case_id not in rows:
+                errors.append(f"{label}: missing negative boundary case {case_id}")
+                continue
+            pre, viol, trans, res = rows[case_id]
+            if not re.search(pre_re, pre, flags=re.IGNORECASE):
+                errors.append(f"{label}: {case_id} precondition failed semantic check ({pre!r})")
+            if not re.search(viol_re, viol, flags=re.IGNORECASE):
+                errors.append(f"{label}: {case_id} violation condition failed semantic check ({viol!r})")
+            if trans.strip("` ") != exp_trans:
+                errors.append(
+                    f"{label}: {case_id} expected transition {exp_trans!r}, got {trans!r}"
+                )
+            if not re.search(res_re, res, flags=re.IGNORECASE):
+                errors.append(f"{label}: {case_id} fail-closed result failed semantic check ({res!r})")
+
+    sec6 = extract_section(text, r"^##\s+6\.\s+.*$", r"^##\s+7\.\s+")
+    if not sec6:
+        errors.append(f"{label}: missing section 6")
+    else:
+        if PR3237_MERGE_BRANCH not in sec6 or PR3237_MERGE_COMMIT not in sec6:
+            errors.append(
+                f"{label}: section 6 must record PR #3237 merge branch {PR3237_MERGE_BRANCH} and commit {PR3237_MERGE_COMMIT}"
+            )
+
     for pat in STALE_ADR_CONTRADICTION_PATTERNS:
         if re.search(pat, text, flags=re.IGNORECASE):
             errors.append(f"{label}: contains stale contradiction matching {pat!r}")
@@ -91,6 +244,7 @@ def validate_policy_text(text: str, label: str = "<policy>") -> list[str]:
     errors: list[str] = []
     if len(text.splitlines()) >= 1000:
         errors.append(f"{label}: exceeds 1000 lines")
+
     sec42 = extract_section(text, r"^###\s+4\.2\s+.*$", r"^###?\s+")
     if not sec42:
         errors.append(f"{label}: missing section 4.2")
@@ -99,26 +253,56 @@ def validate_policy_text(text: str, label: str = "<policy>") -> list[str]:
             errors.append(f"{label}: section 4.2 missing CANDIDATE (Phase 2) tag")
         if ADR_REF not in sec42:
             errors.append(f"{label}: section 4.2 missing ADR cross-reference")
+        if not POLICY_PROHIBITION_RE.search(sec42):
+            errors.append(f"{label}: section 4.2 missing explicit Phase 1 prohibition semantics")
+        if not re.search(
+            r"(?:Decision leases.*cross-request decision caching.*offline bounded-staleness|"
+            r"决策租约、跨请求授权缓存与离线有界陈旧模式)",
+            sec42,
+            flags=re.IGNORECASE,
+        ):
+            errors.append(
+                f"{label}: section 4.2 must explicitly prohibit decision leases, cross-request caching, and offline bounded-staleness in Phase 1"
+            )
+
     sec12 = extract_section(text, r"^###?\s+12\.\s+.*$", r"^###?\s+")
     if not sec12:
         errors.append(f"{label}: missing section 12")
-    elif sec12.count("CANDIDATE (Phase 2)") < 2:
-        errors.append(f"{label}: section 12 must qualify both cache read/write and lease reuse as CANDIDATE (Phase 2)")
+    else:
+        if sec12.count("CANDIDATE (Phase 2)") < 2:
+            errors.append(f"{label}: section 12 must qualify both cache read/write and lease reuse as CANDIDATE (Phase 2)")
+        if len(POLICY_PROHIBITION_RE.findall(sec12)) < 2:
+            errors.append(f"{label}: section 12 must explicitly state Phase 1 prohibition for both cache and lease clauses")
+
     sec14 = extract_section(text, r"^###?\s+14\.\s+.*$", r"^###?\s+")
     if not sec14:
         errors.append(f"{label}: missing section 14")
-    elif not any(tok in sec14 for tok in STATELESS_GATE_TOKENS):
-        errors.append(f"{label}: section 14 missing Phase 1 Stateless Authorization Gate (DECIDED)")
+    else:
+        if not any(tok in sec14 for tok in STATELESS_GATE_TOKENS):
+            errors.append(f"{label}: section 14 missing Phase 1 Stateless Authorization Gate (DECIDED)")
+        if not re.search(
+            r"(?:Phase 1 MUST NOT enable cross-request authorization decision caching or decision leases|"
+            r"Phase 1 不得（MUST NOT）启用跨请求授权决策缓存或决策租约)",
+            sec14,
+            flags=re.IGNORECASE,
+        ):
+            errors.append(f"{label}: section 14 missing MUST NOT prohibition on Phase 1 cross-request caching and decision leases")
+        if not re.search(r"PermissionEpoch.*ForgetFence", sec14):
+            errors.append(f"{label}: section 14 missing stateless PermissionEpoch + ForgetFence evaluation requirement")
+
     sec15 = extract_section(text, r"^###?\s+15\.\s+.*$", r"^###?\s+")
     if not sec15:
         errors.append(f"{label}: missing section 15")
-    elif "CANDIDATE (Phase 2)" not in sec15:
-        errors.append(f"{label}: section 15 missing CANDIDATE (Phase 2) qualification for cache/lease clauses")
+    else:
+        if "CANDIDATE (Phase 2)" not in sec15:
+            errors.append(f"{label}: section 15 missing CANDIDATE (Phase 2) qualification for cache/lease clauses")
+        if not POLICY_PROHIBITION_RE.search(sec15):
+            errors.append(f"{label}: section 15 missing explicit Phase 1 prohibition semantics")
     return errors
 
 
 def validate_auth_contract_text(text: str, label: str = "<auth-contract>") -> list[str]:
-    """Validate principal-actor-and-authorization-contract.md decision-contract Phase 2 tags."""
+    """Validate principal-actor-and-authorization-contract.md decision-contract Phase 1 prohibitions."""
     errors: list[str] = []
     if len(text.splitlines()) >= 1000:
         errors.append(f"{label}: exceeds 1000 lines")
@@ -134,6 +318,19 @@ def validate_auth_contract_text(text: str, label: str = "<auth-contract>") -> li
             errors.append(f"{label}: decision contract section requires CANDIDATE (Phase 2) in both cache and lease clauses")
         if ADR_REF not in sec:
             errors.append(f"{label}: decision contract section missing ADR cross-reference")
+        if not re.search(
+            r"(?:prohibited in Phase 1 per|Phase 1\s*严禁启用)",
+            sec,
+            flags=re.IGNORECASE,
+        ):
+            errors.append(f"{label}: decision contract section missing Phase 1 decision cache prohibition")
+        if not re.search(
+            r"(?:in Phase 1 cross-request decision reuse and leases are prohibited|"
+            r"Phase 1\s*严禁跨请求复用或启用租约)",
+            sec,
+            flags=re.IGNORECASE,
+        ):
+            errors.append(f"{label}: decision contract section missing Phase 1 cross-request reuse and lease prohibition")
     return errors
 
 
@@ -151,31 +348,79 @@ class Phase1StatelessAuthConflictMatrixTests(unittest.TestCase):
             errors = validate_adr_text(path.read_text(encoding="utf-8"), str(path))
             self.assertEqual(errors, [], f"ADR validation errors: {errors}")
 
-    def test_policy_section_scoped_phase2_tags_all_mirrors(self) -> None:
+    def test_policy_section_scoped_phase1_prohibitions_all_mirrors(self) -> None:
         for path in POLICY_PATHS:
             errors = validate_policy_text(path.read_text(encoding="utf-8"), str(path))
             self.assertEqual(errors, [], f"Policy validation errors: {errors}")
 
-    def test_auth_contract_section_scoped_phase2_tags_all_mirrors(self) -> None:
+    def test_auth_contract_section_scoped_phase1_prohibitions_all_mirrors(self) -> None:
         for path in AUTH_CONTRACT_PATHS:
             errors = validate_auth_contract_text(path.read_text(encoding="utf-8"), str(path))
             self.assertEqual(errors, [], f"Auth contract validation errors: {errors}")
 
     def test_negative_mutations_are_rejected(self) -> None:
         adr_text = ADR_PATHS[0].read_text(encoding="utf-8")
+        # Stale PR #3054 / PR #3237 branch / stale line-number regressions
         self.assertTrue(validate_adr_text(adr_text + "\n| #3054 (OPEN) | stale |\n", "mutated-3054"))
         self.assertTrue(validate_adr_text(adr_text + "\nblocked until PR #3054 merges\n", "mutated-gate"))
-        self.assertTrue(validate_adr_text(adr_text.replace("| N9 |", "| N_REMOVED |"), "mutated-n9"))
+        self.assertTrue(
+            validate_adr_text(adr_text + "\nPR `#3237` is already merged on `release/2026-12-13`.\n", "mutated-3237")
+        )
+        self.assertTrue(validate_adr_text(adr_text + "\n(§14, line 291)\n", "mutated-line-num"))
+        # Removing core Phase 1 prohibition wording while keeping CANDIDATE (Phase 2) tags
+        self.assertTrue(
+            validate_adr_text(
+                adr_text.replace("Phase 1 MUST NOT silently cache an authorization result across requests.", ""),
+                "mutated-adr-cache-prohibition",
+            )
+        )
+        # N1-N9 structural & semantic corruption
+        self.assertTrue(validate_adr_text(adr_text.replace("| N9 |", "| N_REMOVED |"), "mutated-n9-missing"))
+        self.assertTrue(
+            validate_adr_text(
+                adr_text.replace("`VALIDATED -> REJECTED`", "`UNBOUND -> REJECTED`"),
+                "mutated-n9-transition",
+            )
+        )
+        self.assertTrue(
+            validate_adr_text(
+                adr_text.replace("`POLICY_UNAVAILABLE`; offline lease forbidden", "`ALLOW`; offline lease allowed"),
+                "mutated-n5-result",
+            )
+        )
 
+        # Policy: removing Phase 1 prohibition wording while keeping CANDIDATE (Phase 2) tags MUST fail
         policy_text = POLICY_PATHS[0].read_text(encoding="utf-8")
         self.assertTrue(validate_policy_text(policy_text.replace("CANDIDATE (Phase 2)", "REMOVED"), "mutated-policy-all"))
+        self.assertTrue(
+            validate_policy_text(
+                policy_text.replace("prohibited in Phase 1", "allowed in Phase 1"),
+                "mutated-policy-prohibition-removed",
+            )
+        )
+        self.assertTrue(
+            validate_policy_text(
+                policy_text.replace(
+                    "Phase 1 MUST NOT enable cross-request authorization decision caching or decision leases",
+                    "Phase 1 may enable cross-request authorization decision caching or decision leases",
+                ),
+                "mutated-policy-s14-prohibition",
+            )
+        )
         sec15 = extract_section(policy_text, r"^###?\s+15\.\s+.*$", r"^###?\s+")
         self.assertTrue(
             validate_policy_text(policy_text.replace(sec15, sec15.replace("CANDIDATE (Phase 2)", "REMOVED")), "mutated-policy-s15")
         )
 
+        # Auth contract: removing Phase 1 prohibition wording while keeping CANDIDATE (Phase 2) tags MUST fail
         auth_text = AUTH_CONTRACT_PATHS[0].read_text(encoding="utf-8")
-        self.assertTrue(validate_auth_contract_text(auth_text.replace("CANDIDATE (Phase 2)", "REMOVED", 1), "mutated-auth"))
+        self.assertTrue(validate_auth_contract_text(auth_text.replace("CANDIDATE (Phase 2)", "REMOVED", 1), "mutated-auth-tag"))
+        self.assertTrue(
+            validate_auth_contract_text(
+                auth_text.replace("in Phase 1 cross-request decision reuse and leases are prohibited", "Phase 1 allows leases"),
+                "mutated-auth-prohibition",
+            )
+        )
 
 
 if __name__ == "__main__":

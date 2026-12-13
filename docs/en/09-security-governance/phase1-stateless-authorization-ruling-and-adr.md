@@ -56,14 +56,14 @@ This record isolates and resolves the Phase 1 authorization conflict tracked by 
 
 **Ruling (candidate): Phase 1 is strictly stateless per request.** Each protected operation independently validates current issuer trust, principal, tenant, audience, action, scope, expiry window, atomic first-use nonce/request-ID anti-replay state, policy availability, D Fence freshness, and I `PermissionEpoch`. The per-request state machine is `UNBOUND -> VALIDATED | REJECTED` with a mandatory final authorization recheck immediately before protected commit or disclosure linearization (`VALIDATED -> REJECTED` on revocation or `PermissionEpoch` advance, with zero commit or disclosure). A `VALIDATED` decision applies strictly to the current request and MUST NOT be reused as an authorization credential for any subsequent request.
 
-This ruling enforces the `Phase 1 Stateless Authorization Gate (DECIDED)` in `09-security-governance/scope-and-revocation-policy.md` (§14, line 291) and aligns with the domain-boundary delegation in `02-domain-model/scope-and-permission-model.md` (§11, line 214; §16, line 271 — following the merge of PR #3237 from the historical `#3229` baseline anchors `:218, 280`). It prohibits reusing a prior allow decision, signed decision lease, offline bounded-stale authorization result, stale replica, or locally inferred authorization state.
+This ruling enforces the `Phase 1 Stateless Authorization Gate (DECIDED)` in `09-security-governance/scope-and-revocation-policy.md` (§14) and aligns with the domain-boundary delegation in `02-domain-model/scope-and-permission-model.md` (§11 & §16). It prohibits reusing a prior allow decision, signed decision lease, offline bounded-stale authorization result, stale replica, or locally inferred authorization state.
 
 ### 2.1 Candidate constructs explicitly deferred to Phase 2
 
 | Existing construct | Phase 1 disposition | Phase 2 candidate boundary |
 |---|---|---|
-| Decision Cache at `09-security-governance/principal-actor-and-authorization-contract.md` (§4, line 215; §4.2, lines 234, 239) | `CANDIDATE (Phase 2)`; prohibited in Phase 1 | May be reconsidered only with explicit Owner I approval, twelve-dimension binding, revocation-freshness proof, bounded lifetime, and independent threat review |
-| Decision Lease / bounded-stale offline mode at `09-security-governance/scope-and-revocation-policy.md` (§4.1, lines 134–137; §4.2, line 141; §12, lines 279–281; §14, lines 293–297; §15, line 301) | `CANDIDATE (Phase 2)`; prohibited in Phase 1 | May be reconsidered only as an explicit protocol with monotonic freshness, revocation fencing, and fail-closed expiry |
+| Decision Cache at `09-security-governance/principal-actor-and-authorization-contract.md` (§4 & §4.2) | `CANDIDATE (Phase 2)`; prohibited in Phase 1 | May be reconsidered only with explicit Owner I approval, twelve-dimension binding, revocation-freshness proof, bounded lifetime, and independent threat review |
+| Decision Lease / bounded-stale offline mode at `09-security-governance/scope-and-revocation-policy.md` (§4.1, §4.2, §12, §14, §15) | `CANDIDATE (Phase 2)`; prohibited in Phase 1 | May be reconsidered only as an explicit protocol with monotonic freshness, revocation fencing, and fail-closed expiry |
 | Implicit cache, stale fallback, offline grace, or degraded allow | Prohibited | No implied Phase 2 approval; each construct requires a separate reviewed decision |
 
 Phase 1 MUST NOT silently cache an authorization result across requests. Phase 1 MUST NOT convert `POLICY_UNAVAILABLE`, stale epoch, network partition, or an indeterminate verifier result into an allow. Phase 1 MUST NOT issue or accept an offline lease for a new protected request.
@@ -121,7 +121,7 @@ Errors are deny outcomes, not retry-as-allow signals. A retry is a new request a
 
 ## 6. Cross-document alignment and prerequisite wiring
 
-Historical PR `#3054` closed unmerged and PR `#3237` is already merged on `release/2026-12-13`. The required synchronization edits across `09-security-governance/scope-and-revocation-policy.md`, `09-security-governance/principal-actor-and-authorization-contract.md`, and `09-security-governance/README.md` (and their `docs/en/` and `docs/zh-CN/` mirrors) are now applied and machine-verified by `scripts/ci/test_phase1_stateless_auth_conflict_matrix.py`:
+Historical PR `#3054` closed unmerged, and PR `#3237` was merged onto `release/2026-12-09` (`2026-12-09T16:01:30Z`, merge commit `031ffbe8eef3fea8a19d94fbb8be7f249b9c6f13`), whose history has propagated into subsequent release baselines including `release/2026-12-13`. The required synchronization edits across `09-security-governance/scope-and-revocation-policy.md`, `09-security-governance/principal-actor-and-authorization-contract.md`, and `09-security-governance/README.md` (and their `docs/en/` and `docs/zh-CN/` mirrors) are now applied and machine-verified by `scripts/ci/test_phase1_stateless_auth_conflict_matrix.py`:
 
 | Synchronization item | Canonical section anchor | Applied status (`release/2026-12-13`, PR #4084) |
 |---|---|---|

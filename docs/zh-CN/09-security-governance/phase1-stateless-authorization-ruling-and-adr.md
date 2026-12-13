@@ -56,14 +56,14 @@ document_metadata:
 
 **候选裁决：Phase 1 严格逐请求无状态。** 每个受保护操作均须独立验证当前 issuer trust、principal、tenant、audience、action、scope、有效期窗口、原子首次使用 nonce/request-ID 防重放状态、策略可用性、D Fence 新鲜度及 I `PermissionEpoch`。逐请求状态机为 `UNBOUND -> VALIDATED | REJECTED`，且在受保护提交或披露线性化点前必须执行最终授权复核（若期间权限被撤销或 `PermissionEpoch` 推进，则 `VALIDATED -> REJECTED`，严禁产生任何受保护提交或披露）。`VALIDATED` 决策仅属于当前请求，MUST NOT 作为后续请求的授权凭证复用。
 
-该裁决落实 `09-security-governance/scope-and-revocation-policy.md`（§14，`291` 行）中的 `Phase 1 Stateless Authorization Gate (DECIDED)`，并与 `02-domain-model/scope-and-permission-model.md`（§11，`214` 行；§16，`271` 行——PR #3237 合入后的现行锚点，对应 `#3229` 历史基线 `:218, 280`）的域边界委托保持一致。严禁复用先前 allow 决策、签名决策租约、离线有界陈旧授权结果、陈旧副本或本地推断的授权状态。
+该裁决落实 `09-security-governance/scope-and-revocation-policy.md`（§14）中的 `Phase 1 Stateless Authorization Gate (DECIDED)`，并与 `02-domain-model/scope-and-permission-model.md`（§11 与 §16）的域边界委托保持一致。严禁复用先前 allow 决策、签名决策租约、离线有界陈旧授权结果、陈旧副本或本地推断的授权状态。
 
 ### 2.1 明确降格为 Phase 2 候选的现有构造
 
 | 现有构造 | Phase 1 处置 | Phase 2 候选边界 |
 |---|---|---|
-| `09-security-governance/principal-actor-and-authorization-contract.md`（§4，`215` 行；§4.2，`234, 239` 行）中的 Decision Cache | `CANDIDATE (Phase 2)`；Phase 1 禁止 | 仅在 Owner I 明确批准、满足十二维绑定、撤销新鲜度证明、有限期限及独立威胁审查后重新评估 |
-| `09-security-governance/scope-and-revocation-policy.md`（§4.1，`134–137` 行；§4.2，`141` 行；§12，`279–281` 行；§14，`293–297` 行；§15，`301` 行）中的 Decision Lease / bounded-stale 离线模式 | `CANDIDATE (Phase 2)`；Phase 1 禁止 | 仅在具备显式协议、单调新鲜度、撤销围栏和过期 fail-closed 后重新评估 |
+| `09-security-governance/principal-actor-and-authorization-contract.md`（§4 与 §4.2）中的 Decision Cache | `CANDIDATE (Phase 2)`；Phase 1 禁止 | 仅在 Owner I 明确批准、满足十二维绑定、撤销新鲜度证明、有限期限及独立威胁审查后重新评估 |
+| `09-security-governance/scope-and-revocation-policy.md`（§4.1、§4.2、§12、§14、§15）中的 Decision Lease / bounded-stale 离线模式 | `CANDIDATE (Phase 2)`；Phase 1 禁止 | 仅在具备显式协议、单调新鲜度、撤销围栏和过期 fail-closed 后重新评估 |
 | 隐式缓存、陈旧回退、离线宽限或降级 allow | 禁止 | 不构成 Phase 2 默示批准；每项均需单独审查裁决 |
 
 Phase 1 MUST NOT 跨请求静默缓存授权结果。Phase 1 MUST NOT 将 `POLICY_UNAVAILABLE`、陈旧 epoch、网络分区或不确定验证器结果转换为 allow。Phase 1 MUST NOT 为新的受保护请求签发或接受离线租约。
@@ -121,7 +121,7 @@ Phase 1 MUST NOT 跨请求静默缓存授权结果。Phase 1 MUST NOT 将 `POLIC
 
 ## 6. 跨文档对齐与前置依赖接线
 
-历史 PR `#3054` 已未合入关闭，PR `#3237` 已合入 `release/2026-12-13`。针对 `09-security-governance/scope-and-revocation-policy.md`、`09-security-governance/principal-actor-and-authorization-contract.md` 与 `09-security-governance/README.md`（含 `docs/en/` 与 `docs/zh-CN/` 镜像）的同步对齐修改现已完成，并由 `scripts/ci/test_phase1_stateless_auth_conflict_matrix.py` 机检验证。
+历史 PR `#3054` 已未合入关闭，PR `#3237` 已合入 `release/2026-12-09`（`2026-12-09T16:01:30Z`，合并提交 `031ffbe8eef3fea8a19d94fbb8be7f249b9c6f13`），其历史已合流传播至包括 `release/2026-12-13` 在内的后续发布基线。针对 `09-security-governance/scope-and-revocation-policy.md`、`09-security-governance/principal-actor-and-authorization-contract.md` 与 `09-security-governance/README.md`（含 `docs/en/` 与 `docs/zh-CN/` 镜像）的同步对齐修改现已完成，并由 `scripts/ci/test_phase1_stateless_auth_conflict_matrix.py` 机检验证。
 
 | 同步项 | Canonical 章节锚点 | 已应用状态（`release/2026-12-13`，PR #4084） |
 |---|---|---|
