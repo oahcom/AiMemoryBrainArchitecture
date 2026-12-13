@@ -13,7 +13,7 @@ date: '2026-12-12'
 repository: oahcom/AiMemoryBrainArchitecture
 pull_request: 4014
 base_branch: release/2026-12-13
-base_commit_sha: "f94672bc821368861de3e97bbacef293c9b67efd"
+base_commit_sha: "858b0ca823d97bb715ff71c214cf31b658b41359"
 scope:
   objective: 'Close Issue #1791 AC #8 (explicit SUCCESS/CONFLICT/PENDING outcomes in scripts/ci/claim_work_item.py) and AC #9 (real bare-git-repo --repair-projection regression tests in scripts/ci/test_work_item_claims.py).'
   in_scope:
@@ -48,7 +48,7 @@ documentation:
     blob_sha: "ee9e9fa9d7d2dd65137894ed8a84a9e56c0d5fd9"
   - path: 14-ai-development/work-items/AID-2027-1095/session-evidence.md
     relationship: evidence
-    blob_sha: "8e19841bf0f97198a01fb30259481191d653e9fe"
+    blob_sha: "98222e9130bb331cfee90b1d4d733cf085a1dfae"
 implementation:
   status: IMPLEMENTED
   summary: 'Added Conflict exception (exit 3, ERROR: B_PROJECTION_CONFLICT, OUTCOME: CONFLICT) and explicit OUTCOME: SUCCESS/PENDING markers in scripts/ci/claim_work_item.py, plus 7 real bare-git-repo --repair-projection regression tests in scripts/ci/test_work_item_claims.py.'
@@ -58,9 +58,9 @@ implementation:
   tests:
     - python3 -m unittest scripts/ci/test_work_item_claims.py
     - python3 scripts/ci/check_test_reachability.py
-    - python3 scripts/ci/check_repository_hygiene.py --base origin/release/2026-12-12 --head HEAD
+    - python3 scripts/ci/check_repository_hygiene.py --base origin/release/2026-12-13 --head HEAD
     - python3 scripts/check_bilingual_docs.py
-    - python3 scripts/ci/check_work_item_documentation_links.py --tree HEAD --baseline origin/release/2026-12-12
+    - python3 scripts/ci/check_work_item_documentation_links.py --tree HEAD --baseline origin/release/2026-12-13
     - python3 -m scripts.governance.session_evidence.validate
 session_evidence:
   - role: 'Implementation and regression-test closure for Issue #1791 AC #8 and AC #9 under AID-2027-1095.'

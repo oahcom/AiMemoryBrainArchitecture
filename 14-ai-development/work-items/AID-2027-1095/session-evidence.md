@@ -2,7 +2,7 @@
 document_metadata:
   domain: ai-development
   role: work-record
-  steward: NOT_ASSIGNED
+  steward: "Owner A"
   lifecycle:
     approval:
       decision_status: Draft
@@ -67,8 +67,8 @@ AI-assisted implementation and regression-test closure for the remaining two acc
 
 - Target issue: `#1791`
 - Branch: `fix/issue-1791-repair-projection-outcomes-and-tests`
-- Base branch: `release/2026-12-12`
-- Base commit: `f94672bc821368861de3e97bbacef293c9b67efd`
+- Initial execution baseline: `release/2026-12-12` (`f94672bc821368861de3e97bbacef293c9b67efd`)
+- Current PR verification baseline: `release/2026-12-13` (`858b0ca823d97bb715ff71c214cf31b658b41359`)
 - Changed code/test files (2 files):
   - `scripts/ci/claim_work_item.py`
   - `scripts/ci/test_work_item_claims.py`
@@ -80,9 +80,9 @@ AI-assisted implementation and regression-test closure for the remaining two acc
 | --- | --- |
 | `python3 -m unittest scripts/ci/test_work_item_claims.py` | `0` (43/43 passed) |
 | `python3 scripts/ci/check_test_reachability.py` | `0` |
-| `python3 scripts/ci/check_repository_hygiene.py --base origin/release/2026-12-12 --head HEAD` | `0` |
+| `python3 scripts/ci/check_repository_hygiene.py --base origin/release/2026-12-13 --head HEAD` | `0` |
 | `python3 scripts/check_bilingual_docs.py` | `0` |
-| `python3 scripts/ci/check_work_item_documentation_links.py --tree HEAD --baseline origin/release/2026-12-12` | `0` |
+| `python3 scripts/ci/check_work_item_documentation_links.py --tree HEAD --baseline origin/release/2026-12-13` | `0` |
 | `python3 -m scripts.governance.session_evidence.validate` | `0` |
 
 ## Actual AI input
