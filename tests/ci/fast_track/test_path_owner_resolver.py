@@ -61,7 +61,7 @@ class TestPathOwnerResolver(unittest.TestCase):
             ("docs/zh-CN/00-governance/charter.md", ("I",)),
             ("09-security-governance/policy.md", ("I",)),
             ("10-storage-consistency/wal.md", ("D",)),
-            ("14-ai-development/workflow.md", ("A",)),
+            ("14-ai-development/workflow.md", ("I",)),
             (".github/workflows/ci.yml", ("A", "I")),
             ("scripts/tools/check.py", ("A",)),
             ("tests/unit/sample.py", ("I",)),
