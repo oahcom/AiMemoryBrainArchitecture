@@ -1,7 +1,7 @@
 work_item_id: AID-2027-1240
 title: "Converge #1191 Option C partial-scope projection isolation across Layer-09/05/08 (Issue #3101)"
 class: DOC
-risk: UNASSESSED
+risk: R1
 risk_rationale: >-
   Pure-architecture specification update closing the remaining #1191 Option C
   cross-layer convergence gaps for Issue #3101 across 09-security-governance,
@@ -10,8 +10,8 @@ risk_rationale: >-
 status: IN_PROGRESS
 id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
-accountable_owner: NOT_ASSIGNED
-acceptance_authority: NOT_ASSIGNED
+accountable_owner: "Owner I (Security & Governance Architect)"
+acceptance_authority: "Owner I (with Owner F / Owner H co-acceptance per release-owners.json)"
 attribution: >-
   Pure-architecture convergence PR for P0 Issue #3101 targeting
   release/2026-12-13.
