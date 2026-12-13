@@ -389,6 +389,139 @@ def _run_remediation_gate_in_process(
         raise ValidationError(str(exc)) from exc
     return res.audit
 
+
+def _run_remediation_clearance_in_process(
+    payload: Mapping[str, object],
+    issue_numbers: tuple[int, ...],
+    *,
+    index_path: str = "",
+    index_ref: str = "",
+    repo_root: str = ".",
+    comments_fetcher: Callable[[int], Sequence[str | Mapping[str, object]]] | None = None,
+    session_provenance_db: str = "",
+    require_session_provenance: bool = True,
+    reverted_prs: Mapping[int, str] | None = None,
+) -> dict[str, object]:
+    try:
+        from scripts.ci.remediation_net_diff import (
+            RemediationEvidenceError,
+            build_sqlite_session_verifier,
+            filter_authorized_comments,
+            parse_review_evidence,
+        )
+        from scripts.ci.same_issue_remediation_gate import (
+            RemediationGateError,
+            evaluate_remediation_clearance,
+        )
+        from scripts.ci.unverified_index import (
+            IndexSchemaError,
+            load_unverified_index,
+            load_unverified_index_from_git_ref,
+        )
+    except ImportError:
+        from remediation_net_diff import (  # type: ignore[no-redef]
+            RemediationEvidenceError,
+            build_sqlite_session_verifier,
+            filter_authorized_comments,
+            parse_review_evidence,
+        )
+        from same_issue_remediation_gate import (  # type: ignore[no-redef]
+            RemediationGateError,
+            evaluate_remediation_clearance,
+        )
+        from unverified_index import (  # type: ignore[no-redef]
+            IndexSchemaError,
+            load_unverified_index,
+            load_unverified_index_from_git_ref,
+        )
+
+    pr = payload.get("pull_request") or {}
+    base = pr.get("base") or {}
+    head = pr.get("head") or {}
+    base_branch = str(base.get("ref", "")).strip()
+    expected_release = base_branch if base_branch.startswith("release/") else None
+    try:
+        if index_path:
+            idx = load_unverified_index(index_path, expected_release_branch=expected_release)
+        elif index_ref:
+            idx = load_unverified_index_from_git_ref(
+                repo_root, index_ref, expected_release_branch=expected_release
+            )
+        else:
+            raise ValidationError(
+                "Remediation clearance requires --unverified-index or --unverified-index-ref"
+            )
+    except IndexSchemaError as exc:
+        raise ValidationError(f"Unverified index validation failed: {exc}") from exc
+
+    pr_num = int(pr["number"])
+    pr_base_sha = str(base.get("sha") or "").strip() or None
+    pr_head_sha = str(head.get("sha") or "").strip().lower() or None
+    predecessors = tuple(
+        e for e in idx.entries if e.pr != pr_num and (set(e.issues) & set(issue_numbers))
+    )
+    raw_comments: Sequence[str | Mapping[str, object]] = tuple(pr.get("comments") or ())  # type: ignore[arg-type]
+    if not raw_comments and comments_fetcher is not None:
+        try:
+            raw_comments = tuple(comments_fetcher(pr_num))
+        except (OSError, ValueError, GitHubAPIError) as exc:
+            raise ValidationError(
+                f"Remediation clearance Fail-Closed: failed to fetch PR comments: {exc}"
+            ) from exc
+    sess_verifier = build_sqlite_session_verifier(session_provenance_db) if session_provenance_db else None
+
+    def _sqlite_ssot_verifier(cand_pr: int, cand_head: str) -> tuple[bool, str]:
+        if sess_verifier is None:
+            return False, "session_provenance_db is required for SQLite SSOT verification"
+        auth_comments = filter_authorized_comments(raw_comments)
+        if not auth_comments:
+            return False, f"PR #{cand_pr} has no authorized AIMBA_REVIEW_EVIDENCE comments"
+        last_err = "no AIMBA_REVIEW_EVIDENCE found"
+        for c in reversed(auth_comments):
+            try:
+                ev = parse_review_evidence(c)
+                if str(ev.get("head_sha") or "").strip().lower() != cand_head.lower():
+                    last_err = f"head_sha mismatch for PR #{cand_pr}"
+                    continue
+                ok, msg = sess_verifier(ev, cand_head)
+                if ok:
+                    return True, msg
+                last_err = msg
+            except RemediationEvidenceError as exc:
+                last_err = str(exc)
+        return False, last_err
+
+    candidate_pr = {
+        "number": pr_num,
+        "head_sha": pr_head_sha or "",
+        "body": str(pr.get("body") or ""),
+        "comments": raw_comments,
+    }
+    try:
+        dec = evaluate_remediation_clearance(
+            candidate_pr=candidate_pr,
+            unverified_predecessors=predecessors,
+            sqlite_verifier=_sqlite_ssot_verifier,
+            issue_parser=parse_issue_references,
+            strip_code_fn=_without_code,
+            repo_root=repo_root if (pr_base_sha and pr_head_sha) else None,
+            pr_base_sha=pr_base_sha,
+            pr_head_sha=pr_head_sha,
+            is_explicit_revert_of=reverted_prs,
+            session_verifier=sess_verifier,
+            require_session_verifier=require_session_provenance,
+        )
+    except RemediationGateError as exc:
+        raise ValidationError(str(exc)) from exc
+    return {
+        "pr": pr_num,
+        "sqlite_verified": dec.sqlite_verified,
+        "cleared_prs": list(dec.cleared_prs),
+        "uncleared_reasons": {str(k): v for k, v in dec.uncleared_reasons.items()},
+        "remediation_base_sha": dec.remediation_base_sha,
+        "net_diff_sha256": dec.net_diff_sha256,
+    }
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     for opt, kw in (
@@ -397,6 +530,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         ("--pr-number", {"type": int}),
         ("--reason", {"default": os.environ.get("LIFECYCLE_REASON", "")}),
         ("--validate-only", {"action": "store_true"}),
+        ("--evaluate-remediation-clearance", {"action": "store_true"}),
+        ("--reverted-pr", {"action": "append", "default": []}),
         ("--repo", {"dest": "repository", "default": os.environ.get("GITHUB_REPOSITORY", "")}),
         ("--unverified-index", {"default": os.environ.get("AIMBA_UNVERIFIED_INDEX_PATH", "")}),
         ("--unverified-index-ref", {"default": os.environ.get("AIMBA_UNVERIFIED_INDEX_REF", "")}),
@@ -419,6 +554,29 @@ def main(argv: Sequence[str] | None = None) -> int:
             raise ValidationError("workflow_dispatch requires an explicit --stage")
         if ev_name == "pull_request_target":
             require_same_repo_head(payload, args.repository)
+        if args.evaluate_remediation_clearance:
+            tok = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN") or None
+            gh_client = GitHubIssueClient(args.repository, token=tok) if args.repository else None
+            ev = event_from_payload(payload, args.stage, args.reason, resolver=gh_client.get_issue if gh_client else None)
+            reverted_map: dict[int, str] = {}
+            for spec in args.reverted_pr or ():
+                if "=" not in spec:
+                    raise ValidationError(f"Invalid --reverted-pr value {spec!r}; expected PR=COMMIT_SHA")
+                pr_s, sha_s = spec.split("=", 1)
+                reverted_map[int(pr_s)] = sha_s.strip().lower()
+            clearance = _run_remediation_clearance_in_process(
+                payload,
+                ev.issue_numbers,
+                index_path=args.unverified_index,
+                index_ref=args.unverified_index_ref,
+                repo_root=args.repo_root,
+                comments_fetcher=gh_client.list_comment_records if gh_client else None,
+                session_provenance_db=args.session_provenance_db,
+                require_session_provenance=(args.require_session_provenance or True),
+                reverted_prs=reverted_map,
+            )
+            print(json.dumps(clearance, sort_keys=True))
+            return 0 if (clearance["sqlite_verified"] and not clearance["uncleared_reasons"]) else 1
         if args.validate_only:
             tok = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN") or None
             gh_client = GitHubIssueClient(args.repository, token=tok) if args.repository else None

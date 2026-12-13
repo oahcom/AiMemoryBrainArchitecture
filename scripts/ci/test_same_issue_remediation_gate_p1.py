@@ -926,6 +926,138 @@ class TestIsolatedReplayMergeCommits(unittest.TestCase):
             self.assertIn("src/legacy.py", diff_txt)
             self.assertIn("src/current.py", diff_txt)
 
+    def test_watermark_scan_blocks_rs_us_injection_and_raises_on_malformed_record(self) -> None:
+        from unittest import mock
+        from scripts.ci import unverified_index as ui
+
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            self._init_repo(root)
+            base0 = self._commit(root, "src/a.py", "x = 1\n", "base")
+            injected_msg = "feat: normal subject (#3910)\n\nfoo\x1ebar\x1fbaz Refs #4015\n"
+            pred = self._commit(root, "src/a.py", "x = 2\n", injected_msg)
+
+            entries = ui.scan_watermark_delta(root, base0, pred, target_issues=(4015,))
+            self.assertEqual(len(entries), 1)
+            self.assertEqual(entries[0].commit_sha, pred)
+            self.assertIn(4015, entries[0].issues)
+
+            for bad_stdout in (
+                f"{pred}\x00{base0}\x00subj\x00body",
+                f"{pred}\x00{base0}\x00only_three_fields\x00",
+                f"not-a-sha\x00{base0}\x00subj\x00body\x00",
+            ):
+                real_run = ui._run_git
+
+                def _fake_run(r, args, _bad=bad_stdout, _real=real_run):
+                    if args and args[0] == "log":
+                        return subprocess.CompletedProcess(args, 0, stdout=_bad, stderr="")
+                    return _real(r, args)
+
+                with mock.patch.object(ui, "_run_git", side_effect=_fake_run):
+                    with self.assertRaises(ui.WatermarkScanError):
+                        ui.scan_watermark_delta(root, base0, pred, target_issues=(4015,))
+
+    def test_cli_evaluate_remediation_clearance_entrypoint(self) -> None:
+        import io, sqlite3
+        from contextlib import redirect_stdout
+        from scripts.ci import remediation_net_diff as rnd
+
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            self._init_repo(root)
+            base0 = self._commit(root, "src/target.py", "v = 0\n", "base")
+            pred = self._commit(root, "src/target.py", "v = 1\n", "unverified change (#3920) Refs #4015")
+            subprocess.run(["git", "-C", str(root), "checkout", "-b", "fix/rem-3920"], check=True, capture_output=True)
+            pr_head = self._commit(root, "src/target.py", "v = 2\n", "fix target (#4015)")
+
+            net = rnd.compute_net_diff(root, predecessor_commits=[pred], pr_base_sha=pred, pr_head_sha=pr_head)
+            idx_path = root / "unverified-index.json"
+            idx_path.write_text(json.dumps({
+                "schema_version": 1,
+                "release_branch": "release/2026-12-13",
+                "watermark_sha": pred,
+                "entries": [{
+                    "pr": 3920,
+                    "commit_sha": pred,
+                    "parent_sha": base0,
+                    "issues": [4015],
+                    "files": ["src/target.py"],
+                }],
+            }), encoding="utf-8")
+
+            db_path = root / "provenance.sqlite3"
+            con = sqlite3.connect(str(db_path))
+            con.execute("CREATE TABLE chatgpt_jobs (conversation_id TEXT, operation TEXT, status TEXT, request_json TEXT, result_json TEXT, created_at TEXT)")
+            w_id = "00000000-0000-4000-8000-000000000000"
+            r1_id = "11111111-1111-4111-8111-111111111111"
+            r2_id = "22222222-2222-4222-8222-222222222222"
+            con.execute("INSERT INTO chatgpt_jobs VALUES (?, 'session.send', 'succeeded', ?, ?, '2026-12-13T00:00:00Z')", (w_id, "{}", "{}"))
+            for cid, rsha in ((r1_id, "a" * 64), (r2_id, "b" * 64)):
+                con.execute("INSERT INTO chatgpt_jobs VALUES (?, 'session.create', 'succeeded', '{}', '{}', '2026-12-13T00:00:00Z')", (cid,))
+                con.execute(
+                    "INSERT INTO chatgpt_jobs VALUES (?, 'session.send', 'succeeded', ?, ?, '2026-12-13T00:00:01Z')",
+                    (cid, json.dumps({"prompt": f"review {pr_head}"}), json.dumps({"reply_sha256": rsha, "receipt_durable": True})),
+                )
+            con.commit()
+            con.close()
+
+            ev_payload = {
+                "schema_version": 2,
+                "head_sha": pr_head,
+                "worker_session": w_id,
+                "reviewer_1": r1_id,
+                "reviewer_2": r2_id,
+                "verdict": "APPROVE_2X",
+                "remediation_base_sha": net.remediation_base_sha,
+                "net_diff_sha256": net.net_diff_sha256,
+                "reviewer_1_reply": "FINAL_VERDICT: APPROVE",
+                "reviewer_2_reply": "FINAL_VERDICT: APPROVE",
+            }
+            ev_comment = {
+                "author_association": "OWNER",
+                "body": f"<!-- AIMBA_REVIEW_EVIDENCE: {json.dumps(ev_payload)} -->",
+            }
+            event_path = root / "event.json"
+            event_path.write_text(json.dumps({
+                "action": "synchronize",
+                "pull_request": {
+                    "number": 3921,
+                    "html_url": "https://github.com/oahcom/AiMemoryBrainArchitecture/pull/3921",
+                    "body": "Fixes #4015\nRemediates: #3920\n",
+                    "base": {"ref": "release/2026-12-13", "sha": pred},
+                    "head": {"ref": "fix/rem-3920", "sha": pr_head},
+                    "comments": [ev_comment],
+                },
+            }), encoding="utf-8")
+
+            buf_fail = io.StringIO()
+            with redirect_stdout(buf_fail):
+                rc_fail = lc.main([
+                    "--event-path", str(event_path),
+                    "--evaluate-remediation-clearance",
+                    "--unverified-index", str(idx_path),
+                    "--repo-root", str(root),
+                ])
+            self.assertEqual(rc_fail, 1)
+            self.assertFalse(json.loads(buf_fail.getvalue())["sqlite_verified"])
+
+            buf_ok = io.StringIO()
+            with redirect_stdout(buf_ok):
+                rc_ok = lc.main([
+                    "--event-path", str(event_path),
+                    "--evaluate-remediation-clearance",
+                    "--unverified-index", str(idx_path),
+                    "--repo-root", str(root),
+                    "--session-provenance-db", str(db_path),
+                    "--require-session-provenance",
+                ])
+            self.assertEqual(rc_ok, 0)
+            out = json.loads(buf_ok.getvalue())
+            self.assertTrue(out["sqlite_verified"])
+            self.assertEqual(out["cleared_prs"], [3920])
+            self.assertEqual(out["uncleared_reasons"], {})
+
 
 if __name__ == "__main__":
     unittest.main()

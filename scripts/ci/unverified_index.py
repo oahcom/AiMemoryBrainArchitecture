@@ -393,9 +393,10 @@ def scan_watermark_delta(
         repo_root,
         [
             "log",
+            "-z",
             "--reverse",
             "--first-parent",
-            "--format=%H%x1f%P%x1f%s%x1f%b%x1e",
+            "--format=%H%x00%P%x00%s%x00%b",
             f"{watermark}..{target_ref}",
         ],
     )
@@ -407,18 +408,26 @@ def scan_watermark_delta(
     known_commits = {c.lower() for c in existing_commits}
     discovered: list[UnverifiedEntry] = []
 
-    for raw_rec in log_proc.stdout.split("\x1e"):
-        rec = raw_rec.strip("\r\n")
-        if not rec:
-            continue
-        parts = rec.split("\x1f", 3)
-        if len(parts) < 4:
-            continue
-        commit_sha = parts[0].strip().lower()
-        parents = [p.strip().lower() for p in parts[1].split() if p.strip()]
-        subject = parts[2].strip()
-        body = parts[3].strip()
-        if commit_sha in known_commits or not SHA40_RE.fullmatch(commit_sha):
+    raw_out = log_proc.stdout
+    if raw_out:
+        if not raw_out.endswith("\x00"):
+            raise WatermarkScanError("malformed git log -z output: missing trailing NUL terminator")
+        fields = raw_out[:-1].split("\x00")
+        if len(fields) % 4 != 0:
+            raise WatermarkScanError(
+                f"malformed git log -z output: expected 4 NUL-separated fields per commit, got {len(fields)}"
+            )
+    else:
+        fields = []
+
+    for idx in range(0, len(fields), 4):
+        commit_sha = fields[idx].strip().lower()
+        if not SHA40_RE.fullmatch(commit_sha):
+            raise WatermarkScanError(f"malformed git log -z commit SHA: {commit_sha!r}")
+        parents = [p.strip().lower() for p in fields[idx + 1].split() if p.strip()]
+        subject = fields[idx + 2].strip()
+        body = fields[idx + 3].strip()
+        if commit_sha in known_commits:
             continue
 
         pr_number = _extract_pr_number(subject)
