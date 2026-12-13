@@ -14,7 +14,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "The previous Approved metadata stamp has no matching approval-record entry. This document is maintained as a non-canonical informative mirror and is not asserted to be approved."
+      last_verification_note: "The previous Approved metadata stamp has no matching approval-record entry; the canonical root document is Under-Review pending human Owner approval, and this non-canonical informative mirror is not asserted to be approved."
     usage_status: Active
     modification_status: Modified
     supersession:

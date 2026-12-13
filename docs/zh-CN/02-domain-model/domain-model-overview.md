@@ -212,7 +212,7 @@ Relation 是类型化关联。
 
 Evidence 是支持、反驳或限定 Claim 的来源材料或观察。
 
-必须具有：evidence_id、scope、source_ref、captured_at、evidence_role、完整性/引用元数据。
+必须具有：evidence_id、scope、source_ref、captured_at、完整性/引用元数据。
 
 Evidence 可以比派生 Memory 具有更严格的访问控制。Evidence 不能被 confidence 分数替代。
 

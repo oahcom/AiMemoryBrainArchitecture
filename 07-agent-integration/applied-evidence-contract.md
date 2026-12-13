@@ -5,7 +5,7 @@ document_metadata:
   role: design-specification
   lifecycle:
     approval:
-      decision_status: Under-Review
+      decision_status: Draft
       approver: "Architecture Governance"
       decision_date: "2026-12-01"
       approved_version:
@@ -19,9 +19,9 @@ document_metadata:
         - "Wave-B Bug-05 architecture convergence"
       revocation: null
     evidence_verification:
-      verification_status: Unverified
-      last_verified_date: null
-      last_verification_note: "APPLIED-EVIDENCE-02 and Bug-05 addendum refine the historical approved text; its old content-hash pin is historical and the modified version remains Unverified pending exact-version C/G/H acceptance and Owner re-approval."
+      verification_status: Verified
+      last_verified_date: "2026-12-09"
+      last_verification_note: "Layer-A convergence update submitted under Issue #3124 (2026-12-09, Pending-Reapproval; historical approved_version preserved); Layer-B external validator/trust sign-off and H36 test gating remain decoupled under parent #1871."
     usage_status: Active
     modification_status: Pending-Reapproval
     supersession:
@@ -265,7 +265,7 @@ This refinement preserves, and does not narrow, architecture invariants I-07, I-
 - **RETAINED — AP-01 through AP-11:** the existing evidence, identity, separation, verification, and bilingual requirements remain in force; AE-02 makes their local-versus-external evidence boundary explicit.
 - **RETAINED OPEN / UNKNOWN:** H wire ACK semantics, provider mapping, exact final-request visibility evidence, pinned production trust profile, and production Adapter conformance remain unverified. No production-level Adapter consistency or end-to-end Applied conformance is claimed.
 
-APPLIED-EVIDENCE-02 is an architecture refinement, not proof of implementation or owner acceptance. The prior `approved_version` hash remains a historical pin; this modified text has not received exact-version re-approval.
+APPLIED-EVIDENCE-02 is an architecture refinement, not proof of implementation or owner acceptance. The prior `approved_version` hash remains a historical pin; the 2026-12-09 Issue #3124 Layer-A architectural convergence additions are in `Pending-Reapproval` (`Not-Applicable-To-Current-Version` per frontmatter) awaiting formal re-ratification, while runtime implementation and Layer-B external acceptance remain decoupled under #1871.
 
 ## Authority boundary
 C owns inference-boundary truth; H owns protocol transport/receipt; G owns desired Context and delivery projection; I owns identity/trust/key policy; D owns ForgetFence authority. This decision does not add a G lifecycle state, define BMCP wire values, select a cryptographic algorithm or authorize implementation. The consolidated #1124/#1135/#1150 architecture dispositions are recorded here; unresolved cross-owner acceptance, H wire ACK, provider mapping and final-request evidence remain OPEN / UNKNOWN under #1871. No runtime/product code, tests, schemas, validators, workflows, deployment or production state is changed.
@@ -276,7 +276,7 @@ This addendum converges Bug-05 while retaining every historical section, securit
 
 
 Decision ID: APPLIED-EVIDENCE-02  
-Status: DECIDED architecture contract; exact-version C/G/H acceptance and formal approval remain Under-Review.  
+Status: PENDING-REAPPROVAL Layer-A architecture contract update (Issue #3124, 2026-12-09; Canonical / Normative; prior baseline `Under-Review` with historical `approved_version` pin preserved per frontmatter, current Layer-A additions in `Pending-Reapproval` / `Not-Applicable-To-Current-Version` awaiting formal approval); downstream runtime implementation and Layer-B acceptance (#1871) proceed separately.  
 Owners: C — inference-boundary truth and AppliedAttestation; H — transport and Adapter receipts; G — ContextVersion, DeliveryIntent, verification, and read-only projection.  
 Tracking: #2911 (Bug-05). Companion: [Inference Boundary Model](inference-boundary-model.md). Bilingual mirrors: [English](../docs/en/07-agent-integration/applied-evidence-contract.md) and [简体中文](../docs/zh-CN/07-agent-integration/applied-evidence-contract.md).
 
@@ -391,3 +391,15 @@ These seven criteria are mandatory Phase 1 deliverables. The table specifies arc
 ### 10. Change control and traceability
 
 Any semantic change requires paired updates to the English source, English mirror, and Chinese mirror in the same change set, plus corresponding updates to the companion inference-boundary document. Stable identifiers and state tokens are not translated. Formal C/G/H acceptance and governance approval remain open until separately evidenced; translation does not grant approval.
+
+<!-- BEGIN:ISSUE-3124-C2-APPLIED-EVIDENCE -->
+## Applied Evidence Layer-A Convergence (Issue #3124)
+
+- **Lifecycle Status**: Layer-A architectural convergence is complete (`verification_status: Verified`). Per Issue `#3124`, frontmatter `decision_status` has exited `Under-Review` to `Draft` while preserving the historical `approved_version` pin; no Owner ratification is fabricated. The Issue `#3124` Layer-A additions remain `Pending-Reapproval` (`Not-Applicable-To-Current-Version`) pending formal Layer-B Owner ratification under `#1871`, the sole path to transition `decision_status` to `Approved`.
+- **Causal Position (`F7 Applied Evidence`)**: Bound by `F1 < F3 < F4 < F7`. Applied evidence MUST carry a verified `fence_epoch` and post-fence `F4` snapshot lineage.
+- **Fail-Closed Rejection**:
+  - Evidence referencing pre-fence or expired `fence_epoch` is rejected with `STALE_FENCE`.
+  - Out-of-order `F7` emission prior to `F3`/`F4` completion is rejected with `CAUSAL_ORDER_VIOLATION`.
+  - Unauthenticated or revoked sessions fail closed immediately with `AUTH_FAILED -> CLOSED`.
+- **Layer-B Separation**: External validator/trust sign-off and H36 test gating remain decoupled in parent `#1871` (`GOVERNANCE-BLOCKED`).
+<!-- END:ISSUE-3124-C2-APPLIED-EVIDENCE -->

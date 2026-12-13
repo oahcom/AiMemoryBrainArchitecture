@@ -10,7 +10,7 @@ document_metadata:
       decision_date: "2026-12-01"
       approved_version:
         scheme: content-hash
-        value: "8e3c83a4644866887217fa92a1ab0056b99c41373a81bce3b03a3a5489fc0f58"
+        value: "99de3e99b71530e60c8e6d0719e525849fb2ee25d7745d1c0117352afa9d886e"
       approval_scope:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
@@ -142,3 +142,11 @@ Exists but irrelevant; relevant but expired; valid but disputed; suitable but no
 
 ## 18. Dependencies and Open Questions
 D lifecycle/Claim/Conflict/Trust; E freshness/Provenance update feed; G Context summary/budget/acceptance; I risk/sensitivity policy and revocation; H trusted request envelope. OPEN: policy scope/task taxonomy, Conflict Set shape, Evidence rubric, G context sufficiency signal. TO_VALIDATE: weights, thresholds, utility calibration, risk trade-offs and activation benefit.
+
+<!-- BEGIN:3121_NORMATIVE_POINTER -->
+## Normative Reference: Fence-Aware Runtime Convergence (#3121)
+
+- **Authoritative Contract**: [`05-memory-runtime/phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.md`](./phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.md) ([中文镜像](./phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.zh-CN.md))
+- **Mandatory Invariants**: 6-state bounded-retry pipeline (`REQUEST_ACCEPTED -> WORKING_SET_RETURNED`), monotonic `(fence_epoch, watermark)`, cache read/backfill anti-resurrection (`entry.fence_epoch >= resolved_fence_epoch`), deterministic tie-breaker `(score_desc, memory_id_asc, version_seq_desc)`, and fail-closed `#3116` error codes (`WATERMARK_UNAVAILABLE`, `STALE_FENCE`, `NOT_FOUND_OR_DENIED`, `AUTH_FAILED`; no silent `[]`).
+- **Applies To**: `05-memory-runtime/activation-policy-engine.md`
+<!-- END:3121_NORMATIVE_POINTER -->

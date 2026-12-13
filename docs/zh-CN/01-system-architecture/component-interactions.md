@@ -5,7 +5,7 @@ document_metadata:
   role: design-specification
   lifecycle:
     approval:
-      decision_status: Approved
+      decision_status: Under-Review
       approver: "Architecture Governance"
       decision_date: "2026-12-01"
       approved_version:
@@ -44,8 +44,8 @@ document_metadata:
 
 - 文档 ID：SYS-INTERACTIONS-001
 - 版本：1.0
-- 源规范：[规范性原文](../../../01-system-architecture/component-interactions.md)
-- 源版本： 0b0d61d6b5e00054bc3b21718887ae988c2acd35
+- 源规范: [规范性原文](../../../01-system-architecture/component-interactions.md)
+- 源版本: c07b6db6a8251ecbb0636e7eac278d2bd4896719
 - 对应英文：[Component Interactions](../../en/01-system-architecture/component-interactions.md)
 - 状态：权威归属和主要协作为 DECIDED；编排模式和调用拓扑为 CANDIDATE；委托给 Session H 的协议细节为 OPEN
 
@@ -161,60 +161,60 @@ flowchart TB
 
 ### 4.1 Gateway → Ingestion
 
-**输入：** 已认证来源、Event Payload/引用、Scope、Schema Version、Idempotency Key、来源时间戳、Provenance 元数据。  
-**输出：** 带稳定 Event ID 的持久化 Receipt，或明确拒绝。  
+**输入：** 已认证来源、Event Payload/引用、Scope、Schema Version、Idempotency Key、来源时间戳、Provenance 元数据。
+**输出：** 带稳定 Event ID 的持久化 Receipt，或明确拒绝。
 **保证 — DECIDED：** 只有当 Event 与可恢复的编译意图在同一原子接收边界（或具备等效崩溃安全语义的协议）中均已持久化后，才返回 `Accepted`。重复重试返回原始 Receipt，不会创建额外 Event 或意图。这不表示工作已经分发或完成编译。
 
-**有界实现证据：** PR #246 commit `fcdecf0a4e638c8b3c9ac0e4623f97c98ed21291`；exact-head Rust run `44261068522` SUCCESS；GOV-DOC-001 run `44261068531` SUCCESS；合并后 Main Rust run `44261208110` SUCCESS。证据范围仅为 SQLite Event Store 意图账本及启动回填。  
+**有界实现证据：** PR #246 commit `fcdecf0a4e638c8b3c9ac0e4623f97c98ed21291`；exact-head Rust run `44261068522` SUCCESS；GOV-DOC-001 run `44261068531` SUCCESS；合并后 Main Rust run `44261208110` SUCCESS。证据范围仅为 SQLite Event Store 意图账本及启动回填。
 **故障：** Schema/Permission 无效时拒绝；Storage 不可用时返回可重试的不可用/背压，不得虚假 Accepted。
 
 ### 4.2 Ingestion → Compiler
 
-**输入：** 持久化 Event 引用和不可变来源元数据。  
-**输出：** 处理 Work Item 和阶段状态。  
-**保证：** 只有阶段处理幂等时，才允许 At-least-once 分发。  
+**输入：** 持久化 Event 引用和不可变来源元数据。
+**输出：** 处理 Work Item 和阶段状态。
+**保证：** 只有阶段处理幂等时，才允许 At-least-once 分发。
 **故障：** Compiler 故障使任务保持 Pending；Replay 从持久化状态恢复。
 
 ### 4.3 Compiler → Canonical Authority
 
-**输入：** 候选对象提案、命题、Evidence/Provenance 引用、来源认知状态、时间元数据和 Scope。  
-**输出：** Canonical ID/Version 和 Lifecycle 决策，或带原因的 Deferred/Rejected 结果。  
-**保证：** Compiler 负责提案；Canonical/Lifecycle 权威负责接受并拥有 Canonical Version。  
+**输入：** 候选对象提案、命题、Evidence/Provenance 引用、来源认知状态、时间元数据和 Scope。
+**输出：** Canonical ID/Version 和 Lifecycle 决策，或带原因的 Deferred/Rejected 结果。
+**保证：** Compiler 负责提案；Canonical/Lifecycle 权威负责接受并拥有 Canonical Version。
 **故障：** 保留冲突，不得盲目覆盖；Candidate 必须可追踪。
 
 ### 4.4 Canonical Authority → Retrieval / Indexes
 
-**输入：** 带 Version/Generation 的已提交 Canonical 变更事件。  
-**输出：** Index/Cache 更新和可见的索引代数。  
-**保证：** Canonical Store 始终是权威；次级结构暴露自身索引代数并且可重建。  
+**输入：** 带 Version/Generation 的已提交 Canonical 变更事件。
+**输出：** Index/Cache 更新和可见的索引代数。
+**保证：** Canonical Store 始终是权威；次级结构暴露自身索引代数并且可重建。
 **故障：** 根据 Canonical 变更历史重试/重建；当 Generation 落后于所需 Fence 时拒绝陈旧候选。
 
 ### 4.5 Observer → Activation / Retrieval
 
-**输入：** 规范遥测字段、流身份/序号、时间戳、不确定性、任务/环境 Scope。  
-**输出：** 任务状态增量、新鲜度评估、Recall 触发/提案。  
-**保证：** 遥测标明来源；前瞻状态不是结果证据。  
+**输入：** 规范遥测字段、流身份/序号、时间戳、不确定性、任务/环境 Scope。
+**输出：** 任务状态增量、新鲜度评估、Recall 触发/提案。
+**保证：** 遥测标明来源；前瞻状态不是结果证据。
 **故障：** 标记序号缺口/乱序更新；陈旧状态不得静默覆盖更新观察。
 
 ### 4.6 Retrieval → Activation
 
-**输入：** 有 Scope 的查询和检索约束。  
-**输出：** 包含 Canonical 引用、相关性信号、Evidence、有效性/新鲜度和 Permission 过滤结果的候选。  
-**保证：** Retrieval 只提供候选，不决定最终 Context 成员。  
+**输入：** 有 Scope 的查询和检索约束。
+**输出：** 包含 Canonical 引用、相关性信号、`calibrated_confidence`、`evidence_sufficiency`（或依据 `CM11-06` / `COG-04` 与 `06-memory-context/cm11-04-attention-budget-and-abstained-contract.md` 的显式 `Abstained { reason, missing_evidence_refs }`）、有效性/新鲜度和 Permission 过滤结果的候选。
+**保证：** Retrieval 只提供候选，不决定最终 Context 成员。
 **故障：** 明确返回 Partial/Degraded/Timeout；Permission 失败不得泄露片段。
 
 ### 4.7 Activation → MCM
 
-**输入：** 激活提案、原因代码、目标 Context、候选引用、紧急程度/过期提示。  
-**输出：** 已提交 Context Version，或 No-op/Deferred 结果。  
-**保证：** MCM 执行预算、Scope、去重和版本规则，并拥有 Context 序列。  
+**输入：** 激活提案、原因代码、目标 Context、候选引用、紧急程度/过期提示。
+**输出：** 已提交 Context Version，或 No-op/Deferred 结果。
+**保证：** MCM 执行运行时注意力退化预算（`CM11-04`）、Scope、去重和版本规则，同时透传上游 `calibrated_confidence`、`evidence_sufficiency` 与 `Abstained { reason, missing_evidence_refs }` 不确定性信号，并拥有 Context 序列。
 **故障：** Base Version 过期时必须明确重新规划/重基或拒绝；不得静默采用 Last-write-wins。
 
 ### 4.8 MCM → Sync → Adapter
 
-**输入：** 不可变 ChangeSet，包含 Context ID、Base/Target Version、操作或 Snapshot、过期时间和能力约束。  
-**输出：** Delivery 状态和 Adapter 确认。  
-**保证：** Sync 拥有传输状态；Adapter 报告 Received/Accepted/Rejected/Applied。Applied 必须指明准确 Target Version 和边界 Receipt。  
+**输入：** 不可变 ChangeSet，包含 Context ID、Base/Target Version、操作或 Snapshot、过期时间和能力约束。
+**输出：** Delivery 状态和 Adapter 确认。
+**保证：** Sync 拥有传输状态；Adapter 报告 Received/Accepted/Rejected/Applied。Applied 必须指明准确 Target Version 和边界 Receipt。
 **故障：** 对同一 Delivery 幂等重试；版本链缺失时触发 Full Snapshot/Reconciliation。
 
 ### 4.9 所有交互中的 Governance
@@ -256,6 +256,7 @@ flowchart TB
 - `RetryableUnavailable`：依赖、存储或传输暂时不可用。
 - `AcceptedPending`：已可靠接收，但异步工作尚未完成。
 - `Partial`：读取/Recall 已完成，但存在明确缺项或依赖降级。
+- `Abstained { reason, missing_evidence_refs }`：当 `evidence_sufficiency` 或 `calibrated_confidence` 未达阈值或注意力预算耗尽时发出的元认知弃权结果（`CM11-04` / `CM11-06` / `COG-04`）；绝不静默提升为肯定性结论。
 - `Conflict`：Base/Version/语义冲突，需要协调。
 - `Expired`：操作/Delivery 已失效。
 - `Superseded`：更新的目标版本已取代当前工作。

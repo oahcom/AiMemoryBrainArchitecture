@@ -5,7 +5,7 @@ document_metadata:
   steward: "USER-PRINCIPAL-DELEGATED"
   lifecycle:
     approval:
-      decision_status: "Approved"
+      decision_status: "Under-Review"
       approver: "USER-PRINCIPAL-DELEGATED"
       decision_date: "2026-12-02"
       approved_version:
@@ -13,7 +13,7 @@ document_metadata:
         value: "9da2566615c76b33461809b75bc5fe09c1a38037740ec0d088c7f79572d8c664"
       approval_scope:
         type: "Full-document"
-      approval_applicability: "Applicable-To-Current-Version"
+      approval_applicability: "Not-Applicable-To-Current-Version"
       evidence_reference:
         - "Owner Architecture Ruling 2026-12-01 (PR #2078 BMCP 1.2.17 baseline)"
         - "Owner C & Owner H joint design-stage approval 2026-12-02 (unverified)"
@@ -23,7 +23,7 @@ document_metadata:
       last_verified_date: null
       last_verification_note: "完整中文翻译草稿；尚待独立语义审查及 Owner 确认。"
     usage_status: "Active"
-    modification_status: "Modified"
+    modification_status: "Pending-Reapproval"
     supersession:
       supersedes: []
       supersession_reason: null
@@ -301,3 +301,21 @@ crate 现在提供 `ContextDeliveryAdapter` trait 和 `InMemoryContextDeliveryAd
 | Reconnected | 恢复内存连接标志，并报告最后一次成功应用的版本（或 `None`） |
 
 **NOT IMPLEMENTED（未实现）：** 真实传输；逐运行时 Agent 集成；持久化交付账本；持久化 session 状态；自动重试/重新交付；生产级协调或应用证明。Reconnect 只是确定性的内存状态转换，并不能证明远端 Agent 的真实状态。本实现不转换 Provider 特定运行时对象，也不声称交付状态超出当前进程内存的范围。
+
+## 16. Rejected 协商与无能力边界
+
+当前实现枚举仅包含 `Tier1`、`Tier2` 和 `Tier3`，不包含 `Tier0`。在架构讨论中，Tier 0 可以描述**尚未协商/无能力条件**，但它不是已协商能力，不得序列化为 `CapabilityTier::Tier0`，也不授予任何操作。具体表示仍为 `state != Accepted` 且 `effective_tier = None`。
+
+以下术语彼此不同：
+
+- `requested_tier`：调用方请求或要求的最低能力；它不是 Adapter 支持能力的证明。
+- `negotiated_tier`：协议协商达成的层级；协商被拒绝时该字段不存在。
+- `effective_tier`：当前具有有效符合性证据、其操作可被授权的层级。
+- `degradation`：解释能力丢失或拟议降级的诊断记录；它本身不是有效能力，也不是授权授予。
+- `state`：协商/符合性结果。`Rejected` 不是低能力但成功的状态。
+
+**CANDIDATE 语义要求：** `Rejected` 必须暴露 `negotiated_tier = None` 和 `effective_tier = None`。不得从被拒绝的 session 授权任何能力操作。Tier 3 degradation 值只能作为诊断上下文保留；不得复制到 `effective_tier`、解释为已接受的 Tier 3 session，或用于授予 Tier 3 操作。只有 Tier 3 自身的显式协商和符合性证据成功后，Tier 3 才是有效能力。
+
+**已核验实现差异：** 当前 `crates/agent-integration/src/negotiation.rs` 中，`complete_conformance(None)` 和 `reject()` 都会在 session state 为 `Rejected` 时设置 `effective_tier = Some(Tier3)`；响应中没有 negotiated tier。当前授权路径同时检查 Accepted state 和符合性证据，因此仅凭这个 accessor 不一致，尚不能证明存在操作授权绕过。但它仍是契约不一致：公开的 `effective_tier()` 会为被拒绝的 session 报告一个能力。现有测试断言了 Rejected 和 `negotiated_tier = None`，但没有断言 `effective_tier = None`。
+
+**实现状态：** 尚不符合上述语义要求。实现修复和回归测试属于下游 `oahcom/AiMemoryBrain#24`；本架构规范仓不得修改 `crates/**`。下游必须断言：Rejected state；无 negotiated/effective tier；无已授权操作；诊断 degradation 记录不能授权 Tier 3.

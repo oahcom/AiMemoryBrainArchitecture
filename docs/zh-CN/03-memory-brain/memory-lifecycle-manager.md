@@ -52,9 +52,9 @@ document_metadata:
 - 文档 ID：D-LIFECYCLE-001
 - 版本：1.0
 - 源分支：session-d-memory-brain-2026-11-16
-- 源文件版本：DEREFERENCED — 保留历史源 Blob `8b972035b449e1eab546aedc9cc5b30581600c65`；当前仓库不存在可解析的规范性源文件。
+- 源文件版本：cef63deb05ae8a0baa4a214fddfb13a403577733
 - 审查时源分支 HEAD：6b654d5cffaeb71b01f2b0750daa0abc14eb64b3
-- 源规范：DEREFERENCED — 原规范源路径 `03-memory-brain/memory-lifecycle-manager.md` 在当前 main tree 中不存在；替代物：[英文对照版](../../en/03-memory-brain/memory-lifecycle-manager.md)（Blob `856d7847261bc625cc089fb0bfa25096c28b4ff4`；仅为对照文本，不是规范性替代源）。
+- 源规范：[03-memory-brain/memory-lifecycle-manager.md](../../../03-memory-brain/memory-lifecycle-manager.md)；本文件和英文文件均为镜像。
 - 对应英文：[Memory Lifecycle Manager](../../en/03-memory-brain/memory-lifecycle-manager.md)
 - 状态：状态区分和 Canonical Authority 为 DECIDED；详细策略阈值和部分转换为 OPEN
 - 相关问题：INT-P0-02/03/04、INT-P1-02/06；DM-004/007/008/011
@@ -91,7 +91,7 @@ document_metadata:
 
 ## 6. 数据模型
 
-Memory Lifecycle 词汇：Candidate、Consolidated、Active、Superseded、Archived、Forgotten。Forget Request 首先创建 Operation 和 Suppression Fence；只有在必需 Scope 内目标满足策略完成标准后，Forgotten 才成为终态逻辑状态。临时 Forgetting 状态属于 ForgetOperation，而不是永久 Memory Lifecycle 状态。
+Memory Lifecycle 词汇：Candidate、Consolidated、Active、Superseded、Archived、Forgotten。Forget Request 首先创建 Operation 和 Suppression Fence；只有在必需 Scope 内目标满足策略完成标准后，Forgotten 才成为终态逻辑状态。临时 Forgetting 状态属于 ForgetOperation，而不是永久 Memory Lifecycle 状态。`MemoryLifecycle` 与 `ForgetOperation` 保持严格正交轴边界（与 `#3198` 及 `#3222` 一致）：D 域 `ForgetOperation` 操作阶段（`Requested → FenceEstablished → InventoryOpen → BarrierDraining → TargetReconciliation → CanonicalSuppressionComplete`，以及运行态 `Blocked` 与 `Failed`）与 I 域全局状态（`09-security-governance/forget-retention-backup-and-erasure-policy.md` §3 与 §21）遵循 `01-system-architecture/forget-fence-and-completion-contract.md` §7.1 双层权威映射，其中 D 域 `Blocked` 属于运行态阻断阶段，既非 `MemoryLifecycle` 状态，亦非 I 域全局终态。
 
 必须保持以下维度独立：
 - Epistemic Status：Observed、Reported、Inferred、Verified、Disputed、Retracted。
@@ -205,7 +205,8 @@ ForgetOperation 拥有独立于 Memory Lifecycle 的持久化状态机：
 | BarrierDraining | 所有 Fence 前已登记工作都必须达到带 Fence 的终态；未登记 Producer 不得绕过 Admission |
 | TargetReconciliation | 正在收集逐目标 Suppression/Cleanup ACK；Unknown/Failed Target 必须明确保留 |
 | CanonicalSuppressionComplete | D 的封闭 Producer Barrier 和 Canonical Domain Suppression Proof 已持久化；不代表全局策略完成或物理擦除 |
-| Blocked / Failed | Coverage、授权、依赖或目标证据不足；在安全时保持可恢复 |
+| Blocked | Coverage、授权、依赖或目标证据不足或暂不可用；对账后可安全恢复/重开 |
+| Failed | 终态失败处置（不可原地恢复）；保持活动 Fence 抑制，需显式后继操作或治理裁决 |
 
 不存在由 D 拥有、代表整个系统已经遗忘数据的通用 Complete 状态。I 可以按自身策略附加独立 Governance Completion Attestation。D 只记录该引用，不得伪造它。
 

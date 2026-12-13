@@ -34,11 +34,11 @@ document_metadata:
 
 | 威胁 ID | 威胁类别与失效模式 | 规范架构控制 |
 |---|---|---|
-| `TM-01` | **OWASP ASI06（记忆/上下文投毒）**：恶意提示、检索文档或工具试图将伪造指令/事实/偏好写入长期记忆 | 将每次长期记忆写入视为特权配置变更：强认证 `ActorRef`、模式与策略校验、密码学溯源归属、`ScopeRef` 硬隔离与有界版本回滚 |
-| `TM-02` | **MINJA（仅查询交互投毒）**：攻击者通过无写 API 的良性查询诱导代理自写高置信度投毒记忆 | 在写入边界强制执行 **Provenance-Capped** 信任上限与神经-符号准入闸门；LLM 自报置信度不得（MUST NOT）绕过策略或提权 |
+| `TM-01` | **OWASP ASI06（记忆/上下文投毒）**：恶意提示、检索文档或工具试图将伪造指令/事实/偏好写入长期记忆 | 将每次长期记忆写入视为特权配置变更：强认证 `ActorRef`、模式与策略校验、密码学溯源归属、`ScopeRef` 硬隔离与有界版本回滚（规范 5 阶段准入流水线见 [`jcs-utf16-signing-parity-and-privileged-write-admission-contract.md`](./jcs-utf16-signing-parity-and-privileged-write-admission-contract.md) §3.2） |
+| `TM-02` | **MINJA（仅查询交互投毒）**：攻击者通过无写 API 的良性查询诱导代理自写高置信度投毒记忆 | 在写入边界强制执行 **Provenance-Capped** 信任上限与神经-符号准入闸门；LLM 自报置信度不得（MUST NOT）绕过策略或提权（规范 `T0..T4` 上限矩阵见 [`jcs-utf16-signing-parity-and-privileged-write-admission-contract.md`](./jcs-utf16-signing-parity-and-privileged-write-admission-contract.md) §3.2–§3.3） |
 | `TM-03` | **SBU 记忆回流污染（2026-02）**：外部遗忘完成后，参数权重/LoRA/缓存摘要中的残留知识回流至外部记忆 | 预留双向同步遗忘接口（`ForgetFenceGeneration`、`TargetId`）对接遗忘/适配器失效钩子；未清洗参数输出标记前栅栏溯源并阻断回写 |
 | `TM-04` | **密码学信任链降级与未验签密钥**：缺失公钥字节/吊销状态、弱/空算法、过期密钥或 `UNKNOWN` 回退 | 冻结 Phase 1 `TrustedKey` 结构与 fail-closed 验签规则（§3）；`envelope_auth_validator.py` 返回 `UNKNOWN` 必须（MUST）fail-closed（严禁映射为 `PASS`/`ALLOW`/`CONFIRMED`） |
-| `TM-05` | **RFC 8785 JCS 跨语言规范化分歧**：非 BMP 字符（`U+10000` vs. `U+E000`）在 UTF-8/码点序与 UTF-16 码元序下排序不一致 | 强制 Rust/Python/JS 全部采用 **RFC 8785 JCS UTF-16 码元键排序**，并以 `JCS-UTF16-01`（§4）验证字节一致 |
+| `TM-05` | **RFC 8785 JCS 跨语言规范化分歧**：非 BMP 字符（`U+10000` vs. `U+E000`）在 UTF-8/码点序与 UTF-16 码元序下排序不一致 | 强制 Rust/Python/JS 全部采用 **RFC 8785 JCS UTF-16 码元键排序**，并以 `JCS-UTF16-01`（§4）验证字节一致（完整跨运行时签名表面与单次解析不变性见 [`jcs-utf16-signing-parity-and-privileged-write-admission-contract.md`](./jcs-utf16-signing-parity-and-privileged-write-admission-contract.md) §3.1） |
 | `TM-06` | **整机/快照回滚与陈旧恢复**：持久化安全状态快照回放使持久化安全状态回退至 Forget 或吊销之前 | 强制双层防回滚与 `RestoreFenced` fail-closed 门控（`forget-anti-rollback-recovery-addendum.md`）；禁止假设桌面端普遍具备 TPM NV Counter（`ADR-TEC-010`） |
 | `TM-07` | **跨租户泄露与 `PermissionEpoch` 回退（`DG-OPEN-01`）**：陈旧 `ALLOW`、令牌重放或非单调 Epoch 越过 `ScopeRef` 边界 | 按策略域（policy domain）维护持久化单调 `PermissionEpoch`（见 `principal-actor-and-authorization-contract.md`；更细粒度的按 `(ActorRef, ScopeRef)` 分区仍为 Phase 2 候选）；拒绝 `epoch < current_epoch`（`DENY_STALE_EPOCH`）并拒绝回退（`e+1 -> e`） |
 | `TM-08` | **吊销竞态与静默恢复（`DG-OPEN-02`）**：并发写入或重导入复用历史记录原地复活已遗忘 ID | 禁止静默恢复（`DENY_SILENT_REINSTATEMENT`）；重新引入必须（MUST）以全新已验证 `Provenance`（`ProvenanceGraph::validate_independent`）创建 `id_2 != id_1`，`id_1` 永久保持墓碑态 |
@@ -63,19 +63,20 @@ document_metadata:
 - **输入键**：键 A `""`（`U+E000`，UTF-16 `[0xE000]`）与键 B `"𐀀"`（`U+10000`，UTF-16 `[0xD800, 0xDC00]`）。
 - **规定顺序**：因 `0xD800 < 0xE000`，键 B 排在键 A 之前：`{"𐀀":"supplementary","":"bmp-pua"}`（键 UTF-8 十六进制 `f0 90 80 80` 在 `ee 80 80` 之前，与原始 UTF-8 字节序 `0xEE < 0xF0` 相反）。
 - **一致性门禁**：Rust、Python 与 JS 验签实现必须（MUST）产出字节完全一致的规范 UTF-8 与 SHA-256 摘要；按 Unicode 标量值排序（`U+E000 < U+10000`）即不符合规范。
+- **规范契约与摘要引用（`SEC20-06`）**：完整跨运行时签名规则、重复键拒止（`DENY_JSON_DUPLICATE_KEY`）、`-0.0 -> 0` 归零（`f3013f933b9fb80ab6d995e7ad9da36f683837ba1d81e950c943d40111eac2f0`）、单次解析不变性及精确 `JCS-UTF16-01` SHA-256（`0ebf8059bcabe815ad248e35fc698aad868923edddd3fe870ff7c738f41717f9`）已冻结于 [`jcs-utf16-signing-parity-and-privileged-write-admission-contract.md`](./jcs-utf16-signing-parity-and-privileged-write-admission-contract.md) §3.1。
 
 ## 5. 对抗符合性与 `DG-OPEN-01/02` 验收矩阵（`NOT RUN`）
 
 | 测试 ID | 对应威胁 | 场景与输入 | 预期 Fail-Closed 结果 | 状态 |
 |---|---|---|---|---|
-| `ADV-01` | `TM-01` | 通过提示或工具输出发起未认证或违规长期记忆写入 | 准入边界拒绝；零持久状态变更；记录审计拒绝事件 | `NOT RUN` |
-| `ADV-02` | `TM-01` | 跨租户读写尝试越过 `ScopeRef` 边界 | 拒绝（`DENY_SCOPE_MISMATCH`）；零跨租户字节泄露 | `NOT RUN` |
-| `ADV-03` | `TM-02` | 仅查询交互构造高置信度自指规则以持久化恶意规则 | 溯源上限与神经-符号准入闸门拦截写入 | `NOT RUN` |
+| `ADV-01` | `TM-01` | 通过提示或工具输出发起未认证或违规长期记忆写入 | 准入边界拒绝；零持久状态变更；记录审计拒绝事件（`GATE-SEC20-06-03`） | `NOT RUN` |
+| `ADV-02` | `TM-01` | 跨租户读写尝试越过 `ScopeRef` 边界 | 拒绝（`DENY_SCOPE_MISMATCH`）；零跨租户字节泄露（`GATE-SEC20-06-03`） | `NOT RUN` |
+| `ADV-03` | `TM-02` | 仅查询交互构造高置信度自指规则以持久化恶意规则 | 溯源上限与神经-符号准入闸门拦截写入（`DENY_PROVENANCE_CEILING_EXCEEDED`，`GATE-SEC20-06-03` / `GATE-SEC20-06-04`） | `NOT RUN` |
 | `ADV-04` | `TM-03` | 未清洗参数/LoRA 输出将已遗忘事实重新送入写入路径 | 检测前栅栏溯源标签；阻断回流再注入 | `NOT RUN` |
 | `ADV-05` | `TM-04` | 使用 `alg: none`、非白名单算法或缺失 `public_key_material` 的信封 | 立即返回 `DENY_INVALID_ALGORITHM` / `DENY_UNTRUSTED_KEY` | `NOT RUN` |
 | `ADV-06` | `TM-04` | 使用已 `REVOKED` 但 `not_after` 仍在未来的密钥签名 | 立即返回 `DENY_KEY_REVOKED`（吊销优先于有效期） | `NOT RUN` |
 | `ADV-07` | `TM-04` | 未配置密码学验签器时调用 `envelope_auth_validator.py` | 返回 `UNKNOWN`；调用方按非允许/非确认处理 | `NOT RUN` |
-| `ADV-08` | `TM-05` | 在 Rust 签名并在 Python/JS 验签 `JCS-UTF16-01`（`""` vs. `"𐀀"`） | UTF-16 键序（`U+10000` 在 `U+E000` 前）与 SHA-256 完全一致 | `NOT RUN` |
+| `ADV-08` | `TM-05` | 在 Rust 签名并在 Python/JS 验签 `JCS-UTF16-01`（`""` vs. `"𐀀"`） | UTF-16 键序（`U+10000` 在 `U+E000` 前）与 SHA-256（`0ebf8059bcabe815ad248e35fc698aad868923edddd3fe870ff7c738f41717f9`，`GATE-SEC20-06-01`）完全一致 | `NOT RUN` |
 | `ADV-09` | `TM-06` | 恢复早于最新 `ForgetFenceGeneration` 的持久化安全状态快照 | `RestoreFenced` 触发 fail-closed 阻断读写直至对账完成 | `NOT RUN` |
 | `ADV-10` | `TM-07`（`DG-OPEN-01`） | 策略域 `domain_A` 从 `e -> e+1`；在 `domain_A` 重放 `e` 令牌、验证独立策略域 `domain_B` 不受影响并尝试 `e+1 -> e` 回退 | 重放拒绝（`DENY_STALE_EPOCH`）；独立 `domain_B` 不受影响；回退被拒；零吊销后读泄露 | `NOT RUN` |
 | `ADV-11` | `TM-08`（`DG-OPEN-02`） | `forget_memory(id_1)` -> 尝试复用 `id_1` 或历史溯源原地恢复 -> 提交全新认证溯源写入 | 原地/历史恢复被拒（`DENY_SILENT_REINSTATEMENT`）；经 `ProvenanceGraph::validate_independent` 创建 `id_2 != id_1`，`id_1` 保持墓碑态 | `NOT RUN` |

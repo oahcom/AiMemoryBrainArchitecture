@@ -205,7 +205,7 @@ Co-occurrence alone does not create a Relation. If an association has its own ro
 ### 3.7 Evidence
 Evidence is source material or an observation that supports, refutes, or qualifies a Claim.
 
-Required semantics: evidence_id, scope, source_ref, captured_at, evidence_role, integrity/reference metadata.
+Required semantics: evidence_id, scope, source_ref, captured_at, integrity/reference metadata.
 
 Evidence may have stricter access controls than a derived Memory. Evidence is never replaced by a confidence score.
 

@@ -8,7 +8,10 @@ document_metadata:
       decision_status: Draft
     evidence_verification:
       verification_status: Unverified
-    usage_status: Active
+    usage_status: Archived
+    archival:
+      archived_date: "2026-12-11"
+      archival_reason: "Historical schema non-empty constraint audit ledger archived as Non-Normative artifact per Issue #3122."
     modification_status: Modified
   authority:
     canonical_status: Non-Canonical
@@ -39,9 +42,6 @@ The A-section title declares 93 constraints, while its measured data rows total 
 The F-section title declares 58 constraints and its measured rows also total 58: 8 rows for RecoveryJoin 1.0.0 and 50 rows for RecoveryJoin 1.0.1. Its statement that 1.0.2 was already audited in the `88bf4875` baseline section and is not repeated describes the intended non-repetition in F. It does not negate the 65 measured 1.0.2 rows physically present in A (`08-bmcp-protocol/schema-nonempty-audit.md:5629-5631`; `08-bmcp-protocol/schema-nonempty-audit.md` §A).
 
 The Summary's 5506 deduplicated triples, 5599 declared occurrences, and 93 separately registered occurrences remain recorded as their original aggregation declarations. They are not interchangeable with the measured 5613 physical section rows. The measured row count governs physical audit-row accounting; the original Summary values remain citable only with their declared aggregation meaning (`08-bmcp-protocol/schema-nonempty-audit.md:22-26`).
-
-Append the following section at the end of the file, after the existing `## Open questions for Owner H` section:
-
 ## How to read this table
 
 Sections A is the original `88bf4875` audit, kept verbatim. Sections B–G audit the 30 schemas merged by `#500`, grouped by protocol family. Each family section opens with a family-level ruling: the reading of the schemas that produces the per-row verdicts below. The rows are the projection of that ruling onto each `(schema, pointer, constraint)` triple — the ruling is the judgement, the projection is bookkeeping. Where a field's semantics differ from its family (a conditional branch, a superseded revision, an explicit empty allowance), the row carries its own ruling instead.

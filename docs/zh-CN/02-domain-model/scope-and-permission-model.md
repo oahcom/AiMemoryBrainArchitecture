@@ -45,9 +45,9 @@ document_metadata:
 - 文档 ID：DOMAIN-SCOPE-PERMISSION-001
 - 版本：1.0
 - 源规范：[规范性原文](../../../02-domain-model/scope-and-permission-model.md)
-- 源版本：52b2076592d6f178783a2809b03b4caa1918b6f3
+- 源版本：543fc522598375bb8e738d638e06780e3cdc9213
 - 对应英文：[Scope and Permission Model](../../en/02-domain-model/scope-and-permission-model.md)
-- 状态：分离与隔离、`ScopeRef` 非凭证语义、单一所有权及禁止隐式继承均为 DECIDED（与 `09-security-governance` 及不变量 `I-13` 一致）；策略语言与角色/属性模型、Issuer 联邦及外部 I/H Owner 批准为 OPEN
+- 状态：Draft（与 frontmatter `decision_status: Draft` 一致；分离与隔离、`ScopeRef` 非凭证语义、单一所有权及禁止隐式继承已与 `09-security-governance` 及不变量 `I-13` 语义收敛、正式 Owner 核准待定；策略语言与角色/属性模型、Issuer 联邦及外部 I/H Owner 批准为 OPEN）
 - Owner：Domain Model 定义语义；Scope、Permission & Governance Engine 负责执行
 
 ## 1. 目的

@@ -1,5 +1,6 @@
 ---
 document_metadata:
+  steward: "A — Principal Integration / Architecture Governance"
   domain: architecture
   role: normative-standard
   lifecycle:
@@ -19,7 +20,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "通常用于描述所有子系统规范必须遵守的约束"
+      last_verification_note: "PG2-06 (#3369) 元数据同步：已于 2026-11-26 于 AID-2027-184（对齐原 2026-096 批准）（DEC-13，#1189#issuecomment-7185429832）批准为 Normative。为保持 DM-10 正文内容哈希一致，正文逐字节未改动；严格保持 24 条不变量（I-01..I-24），核心形式化与 DST 契约绑定至 13-engineering-decisions/core-invariants-formal-verification-and-dst-contract.zh-CN.md。"
     usage_status: Active
     modification_status: Unchanged
     supersession:

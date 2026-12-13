@@ -5,7 +5,7 @@ document_metadata:
   role: "normative-standard"
   lifecycle:
     approval:
-      decision_status: "Approved"
+      decision_status: "Under-Review"
       approver: "Repository Owner (@oahcom) — Architecture Governance"
       decision_date: "2026-12-09"
       approved_version:
@@ -13,7 +13,7 @@ document_metadata:
         value: "ff660b35db2243a53754e3f44f12155067b464ff1b240551139453b5082895e8"
       approval_scope:
         type: "Full-document"
-      approval_applicability: "Applicable-To-Current-Version"
+      approval_applicability: "Not-Applicable-To-Current-Version"
       evidence_reference:
         - "Issue #3107 Owner Ratification — https://github.com/oahcom/AiMemoryBrainArchitecture/issues/3107#issuecomment-7533570737"
         - "PR #2791 — https://github.com/oahcom/AiMemoryBrainArchitecture/pull/2791"
@@ -21,11 +21,11 @@ document_metadata:
         - "PR #3033 — https://github.com/oahcom/AiMemoryBrainArchitecture/pull/3033"
       revocation: null
     evidence_verification:
-      verification_status: "Verified"
-      last_verified_date: "2026-12-09"
-      last_verification_note: "Owner ratification recorded in Issue #3107#issuecomment-7533570737; DM-10 body hash verified against unchanged document body."
+      verification_status: "Unverified"
+      last_verified_date: null
+      last_verification_note: "Historical owner ratification in Issue #3107#issuecomment-7533570737 remains recorded for the prior approved body. The current body is modified in PR #3157; approval is not applicable to this version, which remains unverified pending reapproval."
     usage_status: "Active"
-    modification_status: "Unchanged"
+    modification_status: "Pending-Reapproval"
     supersession:
       supersedes: []
       supersession_reason: null
@@ -80,9 +80,9 @@ document_metadata:
    - 引入多少复杂度（文件、分支、依赖、状态及维护负担）？
    - 如何治理复杂度，还存在哪些隐藏 bug 或失效模式？
    - 每项改动是否 100% 针对已验证根因，且无无关范围？
-   读取 `.aimba/baseline_digest.md`，记录精确的 `origin/main` SHA，并创建干净任务分支。
-2. **实现与预检：** 将 diff 限定在 Issue 范围内并检查每个变更路径。运行相关本地测试；核验双语配对及 `GOV-DOC-001`；确认 24 条不变量仍然成立，且模块/文档映射门禁仍通过。上车/批量处理前，必须将完整变更路径集合与同一发布批次的所有候选/开放 PR 比对；任何路径重叠都必须阻断上车，直至明确解决并重新核验。不得声称运行过未执行的测试。
-3. **交付并停止：** 创建目标为 `main` 的 PR。适用受治理双语文档时，在 PR 正文包含 `BILINGUAL-MANIFEST: COMPLETE`。等待精确 HEAD 上六项必选检查全部通过：`rust-workspace-test`、`BMCP conformance suite (hard gate)`、`GOV-DOC-001 structural checks`、`rt-gates`、`crate-layering`、`Test reachability`。随后执行三方六维审查：作者/worker 加**两个严格独立的冷启动审查会话**（会话不同，不共享作者上下文，不得角色模拟）。两名 reviewer 均须各自在**连续两轮**完成完整六维审查、零缺陷/零发现，并且**每轮 2/2 均输出精确纯文本行 `Final Verdict: APPROVE`**。任何发现、歧义、HEAD/范围变化或维度缺失都会将连续轮次计数清零。只有六项必需门禁全绿且满足上述 2/2 两轮条件后，才可在 PR 评论区发布完整 11 字段 `AIMBA_REVIEW_EVIDENCE` 证据评论；随后停止并交由人工/发布门禁处理。不得自批、push main、合并 PR 或继续发布操作。
+   读取 `.aimba/baseline_digest.md`，记录精确的当日活跃 `origin/release/YYYY-MM-DD` SHA，并基于该活跃发布分支创建干净任务分支（`main` 仅由发布列车晋升）。
+2. **实现与预检：** 将 diff 限定在 Issue 范围内并检查每个变更路径。**Windows PowerShell 护栏（F-01）：** 凡包含 `$`、`$_`、管道（`|`）或嵌套引号的命令，必须（MUST）先以 UTF-8 写入 `C:\Users\Administrator\AppData\Local\Temp\opencode\*.ps1` 或 `*.py`，再通过 `powershell -File` 或 `python -X utf8` 执行，严禁内联 `powershell -Command` 嵌套转义导致外层 shell 吞字符。运行相关本地测试；核验双语配对及 `GOV-DOC-001`；确认 24 条不变量仍然成立，且模块/文档映射门禁仍通过。上车/批量处理前，必须将完整变更路径集合与同一发布批次的所有候选/开放 PR 比对；任何路径重叠都必须阻断上车，直至明确解决并重新核验。不得声称运行过未执行的测试。
+3. **交付并停止：** 创建目标为当日活跃 `release/YYYY-MM-DD` 的 PR（严禁直合 `main`；`main` 仅由发布列车晋升）。适用受治理双语文档时，在 PR 正文包含 `BILINGUAL-MANIFEST: COMPLETE`。等待精确 HEAD 上六项必选检查全部通过：`rust-workspace-test`、`BMCP conformance suite (hard gate)`、`GOV-DOC-001 structural checks`、`rt-gates`、`crate-layering`、`Test reachability`。随后执行三方六维审查：作者/worker 加**两个严格独立的冷启动审查会话**（会话不同，不共享作者上下文，不得角色模拟）。两名 reviewer 均须各自在**连续两轮**完成完整六维审查、零缺陷/零发现，并且**每轮 2/2 均输出精确纯文本行 `Final Verdict: APPROVE`**。任何发现、歧义、HEAD/范围变化或维度缺失都会将连续轮次计数清零。只有六项必需门禁全绿且满足上述 2/2 两轮条件后，才可在 PR 评论区发布完整 11 字段 `AIMBA_REVIEW_EVIDENCE` 证据评论；随后停止并交由人工/发布门禁处理。不得自批、push main、合并 PR 或继续发布操作。
 
 ## 3. 必读规范
 

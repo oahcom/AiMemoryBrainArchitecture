@@ -14,7 +14,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "上一版 Approved 元数据标记没有对应的批准记录。本文件作为非规范性双语镜像维护，不主张已经获得批准。"
+      last_verification_note: "上一版 Approved 元数据标记没有对应的批准记录；规范性根目录源文档已回退为 Under-Review 等待人类 Owner 签批，本非规范性双语镜像不主张已经获得批准。"
     usage_status: Active
     modification_status: Modified
     supersession:

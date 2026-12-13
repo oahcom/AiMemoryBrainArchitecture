@@ -1,0 +1,96 @@
+---
+document_metadata:
+  domain: memory-brain
+  role: design-specification
+  steward: "Owner D（主责）；Owner E（编译 Outbox）；Owner I（最终发布与 DLQ 实时鉴权）"
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: null
+      decision_date: null
+      approved_version: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference:
+        - "14-ai-development/work-items/AID-2027-146/manifest.yaml"
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: null
+      last_verification_note: "Issue #3406 的 Stage 1 候选架构契约；待 Owner D/E/I 裁决与运行时核验。"
+    usage_status: Active
+    modification_status: Modified
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: Candidate
+    canonical_scope: "compile-outbox-forget-race-and-crash-window-contract"
+    canonical_scope_id: "memory-brain/compile-outbox-forget-race-and-crash-window-contract"
+    canonical_scope_keywords:
+      - "compile-outbox"
+      - "forget-fence-race"
+      - "crash-window-atomicity"
+      - "dlq-replay"
+    canonical_conflict_status: None
+    canonical_conflict_resolution: null
+    normative_status: Normative
+  bilingual_counterpart:
+    source: "03-memory-brain/compile-outbox-forget-race-and-crash-window-contract.md"
+    en: "docs/en/03-memory-brain/compile-outbox-forget-race-and-crash-window-contract.md"
+---
+# Compile Outbox 与 Forget Fence 竞态、5 崩溃窗口原子提交与权威 DLQ 重放契约
+
+- 源规范：[规范性原文](../../../03-memory-brain/compile-outbox-forget-race-and-crash-window-contract.md)
+- 源版本：21b73ade36a311872f0d5f7beed29210be1a36c7
+- 责任人：Owner D（主责：权威发布与原子事务边界）；Owner E（编译 Outbox 租约与退避）；Owner I（最终发布与 DLQ 实时鉴权）。
+- 状态：**CANDIDATE（Stage 1 架构契约）** — 追踪 Issue `#3406`（`SEC14-03`）；同域政策前伞单 `#1872`；不变量 `I-16`、`I-20`、`I-23`、`I-24`。
+- 基线锚点：全量收口 `05-memory-runtime/phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.md`（§2.5 `Proposed State Model`、`Required Durability and Recovery Properties` 与 `UNRESOLVED — E/D/I Owner Decisions Required`）全部 7 项 `UNRESOLVED — E/D/I` 缺口。
+
+## 1. 范围与 Phase 1 权威边界
+本契约定义全量收口 7 项 `UNRESOLVED — E/D/I` 编译 Outbox 缺口的规范性架构边界：单调租约栅栏、有界续租、错误分类与退避重试、单 `AtomicWriteUnitOfWork` 独占写事务 5 步原子提交消除崩溃窗口 `$C_1..C_5$`、严格 `$T_{forget}/T_{pub}$` 串行屏障、Draft 2020-12 `PublicationCompletionEvidence` 及权威 DLQ 重放。本契约不冻结具体 Rust 结构体、抽象持久化 Schema 或运行时实现细节（`rust-impl-out-of-scope`）。
+
+## 2. 状态机与单调租约栅栏
+编译 Outbox 状态机与 `phase-3.8.1` 候选状态名精确映射（`Pending`=`PENDING`、`Processing`=`IN_FLIGHT`、`Compiled`=`PUBLISHED`、`Suppressed`=`SupersededByForget`、`DeadLetter`=`DEAD_LETTERED`），并新增永久拒绝终态 `RejectedSchemaInvalid` 与 `RejectedAuthzRevoked`。
+1. 每次认领或抢占必须（MUST）严格单调递增 `lease_fence_token: u64`，权威提交门禁在写入任何状态前必须（MUST）校验 `incoming.lease_fence_token == current_outbox.lease_fence_token`（守 `I-16`）。
+2. 有界租约参数必须（MUST）强制执行 `lease_ttl_ms = 30_000`、`max_renewals = 3` 与 `max_total_lease_duration_ms = 120_000`；触达任一上限必须（MUST）自动失效并释放租约，杜绝无限占锁。
+3. 终态 `PUBLISHED`、`SupersededByForget`、`RejectedSchemaInvalid` 与 `RejectedAuthzRevoked` 必须（MUST）不可逆，且常规待处理查询必须（MUST）排除全部终态与 `DEAD_LETTERED`。
+
+## 3. 2xN 错误分类矩阵与单层 Full Jitter 退避
+| 分类 | 错误码 / 触发条件 | 处置与 Fail-Closed 规则 |
+|---|---|---|
+| 永久终态（遗忘） | `ERR_FORGET_FENCE_SUPERSEDED` | 必须（MUST）直接迁移至 `SupersededByForget`；严禁（MUST NOT）重试且严禁（MUST NOT）进入 `DEAD_LETTERED`。 |
+| 永久终态（拒绝） | `ERR_SCHEMA_INVALID`、`ERR_AUTHZ_REVOKED` | 必须（MUST）直接迁移至 `RejectedSchemaInvalid` 或 `RejectedAuthzRevoked`；严禁（MUST NOT）重试且严禁（MUST NOT）进入 `DEAD_LETTERED`。 |
+| 可重试错误 | 瞬时锁冲突 / IO / 下游故障 | 必须（MUST）采用单层 Full Jitter 退避（`base = 1s`、`cap = 60s`、`max_attempts = 5`）并配合 10% 重试令牌桶预算；仅耗尽全部 5 次尝试后必须（MUST）进入 `DEAD_LETTERED`。 |
+
+## 4. `AtomicWriteUnitOfWork` 5 步原子提交（`$C_1..C_5$`）与 `$T_{forget}/T_{pub}$` 串行屏障
+所有权威发布与 Outbox 终态化必须（MUST）在单存储 `AtomicWriteUnitOfWork` 的单一独占写事务内执行，彻底消除 5 类崩溃窗口 `$C_1..C_5$`（栅栏校验前、围栏读取后、派生写入前、派生写入后/Outbox 标记前、提交前持久化日志刷盘）并禁止独立事务协调器。Owner D 的 `InstallForgetFence` 与 `AtomicWriteUnitOfWork` 最终发布事务必须（MUST）共享同一串行化/线性化边界（或等价跨边界线性化协议），确保 `$T_{forget}/T_{pub}$` 全序在围栏写方与发布方双边成立，使仅存在两类合法结果：发布在先（纳入围栏前屏障清单）或遗忘在先（拒绝发布）：
+1. 校验 `incoming.lease_fence_token == current_outbox.lease_fence_token` 且 `current_outbox.state == IN_FLIGHT`（阻断僵尸 Worker，守 `I-16`）。
+2. 在 `InstallForgetFence` 与 `AtomicWriteUnitOfWork` 共享的线性化边界内，读取最新持久化 `ForgetFence` 纪元以校验目标记录及祖先未被遗忘覆盖，并执行 `PublishDerivedIfFenceCurrent` 最终发布门禁，同步校验 Owner I 实时授权决策 / `PermissionEpoch`（严禁（MUST NOT）与 `ForgetFence` 纪元/代次做数值比较）以及持久化 `RegistrationReceipt` 与完整 `DependencyRegistrationReceipt` 必要依赖回执（守 `I-20`）；严禁（MUST NOT）以 §5 DLQ 重放前检查替代本最终发布门禁。
+3. 若被遗忘覆盖，则原子将 Outbox 状态置为 `SupersededByForget` 并 `COMMIT`，零派生写入；若 Owner I 授权已撤销/拒绝，则原子将 Outbox 状态置为 `RejectedAuthzRevoked` 并 `COMMIT`，零派生写入；若围栏状态、Owner I 授权/`PermissionEpoch` 或任一必需 `RegistrationReceipt`/`DependencyRegistrationReceipt` 为 `UNKNOWN`、不可用或不完整，发布必须（MUST）显式 fail-closed 且零派生可见性（保持暂存产物私有且未发布）。
+4. 否则原子写入权威派生版本及通过 JSON Schema Draft 2020-12 校验的 `PublicationCompletionEvidence`（`$schema: https://json-schema.org/draft/2020-12/schema`、`additionalProperties: false`，必填字段：`event_id`、`compile_intent_id`、`work_item_id`、`attempt_id`、`lease_fence_token`、`published_version_id`、`forget_fence_epoch`、`canonical_commit_cursor`、`committed_at_utc`）。
+5. 同一事务内将 Outbox 状态置为 `PUBLISHED` 并 `COMMIT`；任意 `$C_1..C_5$` 崩溃恢复必须（MUST）基于持久化预写事务日志状态幂等收敛，严禁（MUST NOT）依赖进程本地内存。
+
+## 5. 权威 DLQ 重放（`CompileOutboxReplayOperator`）
+1. `CompileOutboxReplayOperator` 仅可（MAY）对 `DEAD_LETTERED` 条目发起重放，且必须（MUST）签发全新 UUIDv7 `AttemptId` 并保留 `origin_attempt_id` 及先前尝试失败证据。
+2. 重入队前，重放必须（MUST）同步通过 Owner I 实时授权校验与 Owner D 实时 `ForgetFence` 复核；任一校验失败时，条目必须（MUST）迁移至 `RejectedAuthzRevoked` 或 `SupersededByForget`，严禁（MUST NOT）执行盲目红驱（Redrive）。
+
+## 6. 可证伪红队门禁（`GATE-SEC-OBX-01..06`）与 Fail-Closed 反例断言
+| 门禁 | Fail-Closed 反例断言与验收标准 |
+|---|---|
+| `GATE-SEC-OBX-01` | 持有旧 `lease_fence_token` 的僵尸 Worker 在抢占后提交；必须（MUST）100% 拒绝且零派生与 Outbox 副作用。 |
+| `GATE-SEC-OBX-02` | 跨 `InstallForgetFence` 与 `AtomicWriteUnitOfWork` 的高并发 `$T_{forget}/T_{pub}$` 竞态压测；一旦 Forget 先提交，Publish 必须（MUST）落入 `SupersededByForget` 且零复活记录，且任何 `UNKNOWN` 围栏/授权/回执状态必须（MUST）显式 fail-closed 且零可见性。 |
+| `GATE-SEC-OBX-03` | 在 `$C_1..C_5$` 每个临界点注入进程崩溃并执行持久化日志恢复；重启后必须（MUST）严格幂等收敛，零重复版本与幽灵发布。 |
+| `GATE-SEC-OBX-04` | 处理期间触发 `ERR_FORGET_FENCE_SUPERSEDED`；必须（MUST）直接终态化为 `SupersededByForget`，DLQ 计数严格为 `0`。 |
+| `GATE-SEC-OBX-05` | `CompileOutboxReplayOperator` 重放已被遗忘或撤销权限的 DLQ 条目；必须（MUST）经 Owner I + Owner D 实时双检 100% 拦截。 |
+| `GATE-SEC-OBX-06` | `PublicationCompletionEvidence` Draft 2020-12 Schema 校验与 `docs/{en,zh-CN}` 镜像语义对等必须（MUST）100% 通过（`I-23`/`I-24`）。 |
+
+## 7. 权威一手参考证据
+- Martin Kleppmann，[How to do distributed locking (Fencing Tokens)](https://martin.kleppmann.com/2016/02/08/how-to-do-distributed-locking.html)；Microservices.io，[Transactional Outbox Pattern](https://microservices.io/patterns/data/transactional-outbox.html)。
+- AWS Builders' Library，[Timeouts, retries, and backoff with jitter](https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/)；Stripe，[Idempotent Requests](https://docs.stripe.com/api/idempotent_requests)；AWS SQS，[Dead-Letter Queue Redrive](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-configure-dead-letter-queue-redrive.html)。

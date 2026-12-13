@@ -77,19 +77,32 @@ Storage Consistency 层描述维护存储操作一致性所需的物理义务，
 
 ## 文档清单与阅读顺序
 
-以下清单反映锁定基线中实际核实存在的文件，不包含拟议或计划中的文档。
+本清单仅包含发布基线中实际存在的常规文件。`10-storage-consistency/` 下的根文档是持续维护的规范源；`docs/en/` 与 `docs/zh-CN/` 下的语言镜像仅供读者使用，不构成独立权威。
 
-1. [英文物理一致性契约](../../en/10-storage-consistency/storage-physical-consistency-contract.md)
+1. [Storage 物理一致性契约](storage-physical-consistency-contract.md)——关于事务边界、物理耐久性、可见性、恢复及权威分离的规范候选契约。其 Candidate / Pending-Reapproval 状态不代表实现符合性已获批准。
+2. [五域物理一致性与全局锁顺序](five-domain-physical-consistency-and-lock-order.md)——关于五个存储域、崩溃恢复边界和锁顺序的 Draft 规范架构说明。
+3. [统一 Forget、RESTORE_FENCED 与独立防回滚见证契约](unified-forget-restore-fenced-witness-contract.md)——关于 Forget/Restore 协调以及 D/I 独立防回滚证据的 Draft 规范架构目标。
+4. [存储行所有权、物理原子性、SC-13 恢复与配置晋升契约](storage-ownership-atomicity-sc13-and-profile-promotion-contract.md)——收口 D/Storage 行所有权、物理原子性边界、SC-13 双锚点恢复/故障转移对齐以及 Phase 1 与 Phase 2+ L4 架构晋升门禁的 Draft 规范性配套契约（`CF-007`、`CF-014`、`#3102`）。
+5. [本索引](README.md)——仅用于信息性清单与导航；不批准、取代或修改任何被索引的契约。
 
-   持续维护的英文契约，描述事务边界、耐久性、可见性、恢复、权威分离和防回滚义务。
+物理一致性根文档是其英文和中文镜像的源文件。每份配套规范也在其 front matter 中声明自己的镜像对。镜像文本 MUST 保留根源文件的语义，且 MUST NOT 创建第二个权威来源。
 
-2. [中文物理一致性契约](storage-physical-consistency-contract.md)
+## 保证等级与权威状态
 
-   上述英文契约的中文对应版本。
+L1–L4 是 Forget 物理保证等级，不是本组文档的审批状态：
 
-3. [根目录物理一致性契约副本](../../../10-storage-consistency/storage-physical-consistency-contract.md)
+| 等级 | 保证定义 | 本基线中的架构状态 |
+|---|---|---|
+| L1 — Logical Suppression（逻辑抑制） | 通过逻辑读取/发布门禁拒绝访问受影响内容。 | 已在契约中规定；本索引不证明运行时符合性。 |
+| L2 — Index Erasure（索引擦除） | 按其契约擦除适用的派生索引表示，或使其不可恢复。 | 本索引不主张存在独立实现证据。 |
+| L3 — Storage Artifact Purge（存储制品清除） | 在声明范围内清除受控主存储、持久化提交日志及辅助持久化制品。 | 本索引不主张存在物理清除证据。 |
+| L4 — Media-Level Irrecoverability（介质级不可恢复） | 通过经过验证的加密及相关密钥销毁，使介质内容不可恢复。 | 尚未建立。未加密存储制品和文件删除 MUST NOT 声称达到 L4。 |
 
-   现存的根目录兼容性副本。其正文明确标记为已被取代，并将读者指向持续维护的英文契约。不得将其视为当前维护中的权威契约。
+Phase 1 是一致性契约所述的单节点 Local-first 嵌入式配置。不能仅因存在文档就视为已选择 Phase 2+ 多节点或服务端配置；晋升必须满足一致性契约规定的明确门禁。Owner D 保留逻辑 CanonicalCommitCursor 与 ForgetFence 权威；Owner I 保留授权与 PermissionEpoch 权威；Storage 仅负责持久化落盘、原子性、可见性和证据。
+
+## 历史材料与权威优先级
+
+维护中的根规范以外的历史评审目录（包括 `reviews/storage-consistency/` 及其他归档 `reviews/` 材料）、Issue 描述、PR 讨论、评审记录、归档研究和实现观察仅属于非规范性证据或背景材料。它们 MUST NOT 覆盖当前规范源、创建第二套状态机、转移 Owner 权威或证明实现符合性。历史材料只有经过仓库明确的治理流程和双语源文件更新流程，才可成为规范内容。
 
 ## 索引编制约定
 

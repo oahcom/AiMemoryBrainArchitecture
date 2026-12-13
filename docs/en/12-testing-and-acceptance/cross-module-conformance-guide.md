@@ -8,6 +8,7 @@ document_metadata:
       decision_status: Draft
     evidence_verification:
       verification_status: Unverified
+      last_verification_note: "English mirror anchored to canonical root 12-testing-and-acceptance/cross-module-conformance-guide.md (Issue #3112 AC-1)."
     usage_status: Active
     modification_status: Modified
   authority:
@@ -15,22 +16,19 @@ document_metadata:
     canonical_conflict_status: None
     normative_status: Normative
   bilingual_counterpart:
-    source: "NO_AUTHORITATIVE_SOURCE"
-    source_absence_reason: "No non-mirror authoritative counterpart exists: this document is published only as the docs/en and docs/zh-CN mirror pair, and the root-level decision register does not carry a copy of it."
+    source: "12-testing-and-acceptance/cross-module-conformance-guide.md"
     en: null
     zh-CN: "docs/zh-CN/12-testing-and-acceptance/cross-module-conformance-guide.md"
 ---
 
-
-
-
 # Cross-Module Conformance & Fault-Injection Guide
 
 - Document ID: DOC-TEST-001
-- Version: 1.0
+- Version: 1.1
 - Coordinator: A — Principal Integration
 - Contributors: B/C/D/E/F/G/H/I, Storage/Consistency, Testing/QA, Engineering
-- Source: A owner branch, Phase 3 Cross-Module Conformance and Fault-Injection Plan
+- Source: [Cross-Module Conformance & Fault-Injection Guide](../../../12-testing-and-acceptance/cross-module-conformance-guide.md)
+- Source revision: 391ce9b2e68e90a2a42824fd17a4e2c9b9d09158
 - Chinese counterpart: [跨模块一致性与故障注入指南](../../zh-CN/12-testing-and-acceptance/cross-module-conformance-guide.md)
 - Status: TO_VALIDATE test design; no test is claimed executed or passed
 
@@ -42,6 +40,8 @@ Allowed result states:
 - FAIL — reproducible counterexample.
 - PASS — only with versioned test code/procedure, declared environment, deterministic fixture, expected and actual results, logs/artifact reference, and reproducible rerun.
 - TO_VALIDATE — candidate test design or contract awaiting review.
+
+For the unified three-axis verdict state machine (Axis 1 Design Readiness: `TO_VALIDATE` / `DESIGN_FROZEN`, Axis 2 Execution Result: `NOT_RUN` / `BLOCKED` / `FAIL` / `PASS`, Axis 3 V3 Coverage State: `UNVERIFIED` / `PARTIAL` / `PROVEN`), see `13-engineering-decisions/layer-12-testing-and-acceptance-governance.en.md` and `12-testing-and-acceptance/invariant-coverage-matrix.md`.
 
 Static document consistency is not runtime conformance. A test plan does not prove a test passed. A documented architecture or transaction boundary does not establish that the runtime implements that boundary.
 
@@ -131,5 +131,18 @@ A design review, document diff, or green static lint is not sufficient for concu
 3. Integrate indexes, caches, Context and Adapter proof while keeping indexes and caches derived.
 4. Run security and anti-resurrection fault suites.
 5. Run representative performance/resource benchmarks after correctness-critical behavior stabilizes.
+
+## 6. Layer-12 consolidated authority index
+
+With `12-testing-and-acceptance/` registered in `NORMATIVE_ROOTS` and `00-governance/document-scope-registry.yaml`, the previously scattered testing and acceptance assets are consolidated under one explicit precedence hierarchy (historical records are preserved without deletion):
+
+| Asset tier | Repository path | Authority role & boundary |
+|---|---|---|
+| **L12-A Conformance Guide (Root)** | `12-testing-and-acceptance/cross-module-conformance-guide.md` (`DOC-TEST-001`) + mirrors `docs/{en,zh-CN}/12-testing-and-acceptance/cross-module-conformance-guide.md` | Authoritative Layer-12 root for `TC-01..TC-12` test suites, critical fault-injection scenarios, and PASS evidence fields (this document). |
+| **L12-B Bidirectional Invariant Matrix (Root)** | `12-testing-and-acceptance/invariant-coverage-matrix.md` (`DOC-TEST-002`) + mirrors `docs/{en,zh-CN}/12-testing-and-acceptance/invariant-coverage-matrix.md` | Authoritative Layer-12 root for `I-01..I-24` ↔ `TC-01..TC-12` ↔ `RT-01..RT-20` bidirectional traceability and falsifiable pure-architecture closure criteria. |
+| **L12-C Governance & Verdict State Machine** | `13-engineering-decisions/layer-12-testing-and-acceptance-governance.{md,en.md}` | Engineering decision record defining the three-axis verdict state machine (Design Readiness / Execution Result / V3 Coverage State). |
+| **L12-D Live RT Evidence Ledger & Machine Contracts** | `13-engineering-decisions/rt-evidence-ledger.{md,en.md}`, `scripts/ci/rt_contract.json`, `scripts/ci/rt_gates.json` | Single authoritative source for live `RT-01..RT-20` execution verdicts, `coverage_complete` booleans, baseline SHAs, and runnable CI gate commands. |
+| **L12-E Adversarial Scenario Catalogue** | `docs/architecture-convergence/ARCH-CONVERGENCE-001-ADVERSARIAL-TEST-MATRIX.md` | Cross-layer fault-injection and adversarial scenario catalog (`Draft` / `Unverified`) feeding `DOC-TEST-001` test design. |
+| **L12-F Historical Storage Acceptance Record** | `00-governance/implementation-evidence/2026-11-26-a-i-storage-acceptance-matrix.md` | Historical storage acceptance work record (`work-record`); does not constitute normative approval or live runtime PASS evidence. |
 
 See the [A owner branch conformance plan](https://github.com/oahcom/AiMemoryBrainArchitecture/blob/session-a-integration-2026-11-16/reviews/integration/cross-module-conformance-plan.md) for the detailed test catalogue.
