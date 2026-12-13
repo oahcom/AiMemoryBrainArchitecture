@@ -588,6 +588,10 @@ def build_reconciliation_report(
         rec = a_records[aid]
         if rec.get("source_branch") and rec.get("issue_number") is not None:
             branch_issue_groups[(rec["source_branch"], rec["issue_number"])].append(aid)
+    dup_branch_issue = [
+        {"source_branch": br, "issue_number": iss, "aids": aids, "all_in_b": all(a in b_rows for a in aids), "disposition": "OWNER_DECISION_REQUIRED"}
+        for (br, iss), aids in sorted(branch_issue_groups.items()) if len(aids) > 1
+    ]
 
     slice_a: list[dict[str, Any]] = []
     for aid in a_only_ids:
@@ -740,6 +744,7 @@ def build_reconciliation_report(
             "slice_d_unapproved_violations": len(unapproved_cardinality_violations),
             "slice_e_stale_claimed": len(slice_e),
             "slice_f_abandoned_no_history": len(slice_f),
+            "duplicate_branch_issue_reservations": len(dup_branch_issue),
         },
         "slices": {
             "A_ref_only": slice_a,
@@ -749,6 +754,7 @@ def build_reconciliation_report(
             "E_stale_claimed": slice_e,
             "F_abandoned_no_history": slice_f,
         },
+        "duplicate_branch_issue_reservations": dup_branch_issue,
         "cardinality_violations": unapproved_cardinality_violations,
     }
 
@@ -838,6 +844,14 @@ def verify_post_migration(report: dict[str, Any], plan: dict[str, Any]) -> list[
     errors: list[str] = []
     if not isinstance(plan, dict) or not isinstance(plan.get("steps"), list):
         return ["INVALID_MIGRATION_PLAN_SCHEMA"]
+    sb = plan.get("source_boundary")
+    req_sb = ("authority_a_digest", "authority_b_commit", "authority_b_digest", "tree_commit")
+    if not isinstance(sb, dict) or any(not isinstance(sb.get(k), str) or not sb[k].strip() for k in req_sb):
+        errors.append("INVALID_OR_MISSING_SOURCE_BOUNDARY")
+    else:
+        exp_digest = _sha256_text(json.dumps({"source_boundary": sb, "steps": plan["steps"]}, sort_keys=True))
+        if not isinstance(plan.get("plan_digest"), str) or plan["plan_digest"] != exp_digest:
+            errors.append("INVALID_OR_MISMATCHED_PLAN_DIGEST")
 
     b_status_counts = (report.get("totals") or {}).get("b_status_counts") or {}
     if "UNKNOWN" in b_status_counts or any(
@@ -930,18 +944,7 @@ def main(argv: list[str] | None = None) -> int:
     except AuthorityIncompleteError as exc:
         print(f"INCOMPLETE: {exc}", file=sys.stderr)
         return 2
-
-    report = build_reconciliation_report(
-        a_records,
-        b_rows,
-        tree_aids,
-        policy,
-        a_digest=a_digest,
-        b_commit=b_commit,
-        b_digest=b_digest,
-        tree_commit=tree_commit,
-    )
-
+    report = build_reconciliation_report(a_records, b_rows, tree_aids, policy, a_digest=a_digest, b_commit=b_commit, b_digest=b_digest, tree_commit=tree_commit)
     if args.emit_plan:
         prior = None
         if args.resume_from:
@@ -956,7 +959,6 @@ def main(argv: list[str] | None = None) -> int:
             print(f"INCOMPLETE: {exc}", file=sys.stderr)
             return 2
         Path(args.emit_plan).write_text(json.dumps(plan, indent=2, sort_keys=True) + "\n", encoding="utf-8")
-
     if args.verify_post_migration:
         try:
             plan_data = json.loads(Path(args.verify_post_migration).read_text(encoding="utf-8"))
@@ -965,8 +967,7 @@ def main(argv: list[str] | None = None) -> int:
             return 2
         errors = verify_post_migration(report, plan_data)
         if errors:
-            for err in errors:
-                print(f"POST_MIGRATION_FAIL: {err}", file=sys.stderr)
+            print("\n".join(f"POST_MIGRATION_FAIL: {err}" for err in errors), file=sys.stderr)
             return 1
         print("POST_MIGRATION_VERIFIED: OK")
         return 0

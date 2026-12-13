@@ -271,8 +271,16 @@ class TestReconcileWorkItemClaims(unittest.TestCase):
             })
             _create_orphan_ref(repo, rec.DEFAULT_B_REF, {rec.DEFAULT_B_PATH: clean_b}, "clean-b")
             plan_path = tmp / "completed-plan.json"
+            sb = {
+                "authority_a_digest": "a" * 64,
+                "authority_b_commit": "b" * 40,
+                "authority_b_digest": "c" * 64,
+                "tree_commit": "d" * 40,
+            }
+            steps = [{"step_key": "E:AID-2026-500", "state": "COMPLETED", "owner_decision_ref": "https://github.com/oahcom/AiMemoryBrainArchitecture/issues/1759#issuecomment-100500"}]
+            plan_digest = rec._sha256_text(json.dumps({"source_boundary": sb, "steps": steps}, sort_keys=True))
             plan_path.write_text(
-                json.dumps({"schema_version": 1, "steps": [{"step_key": "E:AID-2026-500", "state": "COMPLETED", "owner_decision_ref": "https://github.com/oahcom/AiMemoryBrainArchitecture/issues/1759#issuecomment-100500"}]}),
+                json.dumps({"schema_version": 1, "source_boundary": sb, "plan_digest": plan_digest, "steps": steps}),
                 encoding="utf-8",
             )
             rc = rec.main([
@@ -1054,6 +1062,55 @@ class TestReconcileWorkItemClaims(unittest.TestCase):
             p2.write_text(yaml.safe_dump({"schema_version": 1, "owner_adjudication_queue": ["not-a-dict"]}), encoding="utf-8")
             with self.assertRaises(rec.AuthorityIncompleteError):
                 rec.load_policy(p2)
+
+    def test_verify_post_migration_validates_source_boundary_and_plan_digest(self) -> None:
+        sb = {
+            "authority_a_digest": "a" * 64,
+            "authority_b_commit": "b" * 40,
+            "authority_b_digest": "c" * 64,
+            "tree_commit": "d" * 40,
+        }
+        clean_report = {
+            "measurement_boundary": sb,
+            "totals": {"b_status_counts": {"MERGED": 1}},
+            "cardinality_violations": [],
+            "slices": {
+                "A_ref_only": [], "B_tree_only": [], "C_null_pr": [],
+                "D_multi_aid_prs": [], "E_stale_claimed": [], "F_abandoned_no_history": [],
+            },
+        }
+        steps = [{"step_key": "E:AID-2026-500", "state": "COMPLETED", "owner_decision_ref": "https://github.com/oahcom/AiMemoryBrainArchitecture/issues/1759#issuecomment-100500"}]
+        good_digest = rec._sha256_text(json.dumps({"source_boundary": sb, "steps": steps}, sort_keys=True))
+        self.assertEqual(rec.verify_post_migration(clean_report, {"schema_version": 1, "source_boundary": sb, "plan_digest": good_digest, "steps": steps}), [])
+        errs_no_sb = rec.verify_post_migration(clean_report, {"schema_version": 1, "plan_digest": good_digest, "steps": steps})
+        self.assertIn("INVALID_OR_MISSING_SOURCE_BOUNDARY", errs_no_sb)
+        bad_sb = dict(sb, tree_commit="")
+        errs_bad_sb = rec.verify_post_migration(clean_report, {"schema_version": 1, "source_boundary": bad_sb, "plan_digest": good_digest, "steps": steps})
+        self.assertIn("INVALID_OR_MISSING_SOURCE_BOUNDARY", errs_bad_sb)
+        tampered_steps = [{"step_key": "E:AID-2026-501", "state": "COMPLETED", "owner_decision_ref": "https://github.com/oahcom/AiMemoryBrainArchitecture/issues/1759#issuecomment-100500"}]
+        errs_tampered = rec.verify_post_migration(clean_report, {"schema_version": 1, "source_boundary": sb, "plan_digest": good_digest, "steps": tampered_steps})
+        self.assertIn("INVALID_OR_MISMATCHED_PLAN_DIGEST", errs_tampered)
+
+    def test_duplicate_branch_issue_reported_even_when_both_in_b(self) -> None:
+        a_records = {
+            "AID-2027-2001": {"work_item_id": "AID-2027-2001", "source_branch": "feat/shared", "issue_number": 999, "pull_request_number": 5001},
+            "AID-2027-2002": {"work_item_id": "AID-2027-2002", "source_branch": "feat/shared", "issue_number": 999, "pull_request_number": 5002},
+        }
+        b_rows = {
+            "AID-2027-2001": {"work_item_id": "AID-2027-2001", "status": "MERGED", "pull_request": 5001},
+            "AID-2027-2002": {"work_item_id": "AID-2027-2002", "status": "MERGED", "pull_request": 5002},
+        }
+        report = rec.build_reconciliation_report(
+            a_records, b_rows, {"AID-2027-2001", "AID-2027-2002"}, _base_policy(),
+            a_digest="a" * 64, b_commit="b" * 40, b_digest="c" * 64, tree_commit="d" * 40,
+        )
+        self.assertEqual(report["slices"]["A_ref_only"], [])
+        self.assertEqual(report["totals"]["duplicate_branch_issue_reservations"], 1)
+        dups = report["duplicate_branch_issue_reservations"]
+        self.assertEqual(len(dups), 1)
+        self.assertEqual(dups[0]["aids"], ["AID-2027-2001", "AID-2027-2002"])
+        self.assertTrue(dups[0]["all_in_b"])
+        self.assertEqual(dups[0]["disposition"], "OWNER_DECISION_REQUIRED")
 
 if __name__ == "__main__":
     unittest.main()
