@@ -36,54 +36,15 @@ except ModuleNotFoundError as exc:  # pragma: no cover - package import path
             r"(?i)\b(?P<kw>closes?|fixes?|resolves?|refs?)\s*:?[ \t]+"
             r"(?P<refs>#[1-9][0-9]*(?:[ \t]*,[ \t]*#[1-9][0-9]*|[ \t]+#[1-9][0-9]*)*)"
         )
-        _FENCE_RE = re.compile(r"^[ \t]{0,3}(`{3,}|~{3,})")
-        _FENCE_CLOSE_RE = re.compile(r"^[ \t]{0,3}(`{3,}|~{3,})[ \t]*$")
+        try:
+            from markdown_strip import strip_markdown_blocks
+        except ModuleNotFoundError:
+            from scripts.ci.markdown_strip import strip_markdown_blocks
         _INLINE_CODE_RE = re.compile(r"(`+).*?\1", re.S)
         _HTML_COMMENT_RE = re.compile(r"<!--.*?-->", re.S)
-        _BLOCKQUOTE_LINE_RE = re.compile(r"^[ ]{0,3}>")
-        _BLOCKQUOTE_PREFIX_RE = re.compile(r"^(?:[ ]{0,3}>[ \t]?)+")
-        _BLOCKQUOTE_BREAK_RE = re.compile(
-            r"^[ ]{0,3}(?:#{1,6}(?:\s|$)|(?:`{3,}|~{3,})|(?:\*[ \t]*){3,}$"
-            r"|(?:-[ \t]*){3,}$|(?:_[ \t]*){3,}$|(?:[-*+]|1[.)])\s+)"
-        )
-        _NONPARA_RE = re.compile(
-            r"^[ ]{0,3}(?:#{1,6}(?:[ \t]+|$)|(?:\*[ \t]*){3,}$|(?:-[ \t]*){3,}$|(?:_[ \t]*){3,}$)"
-        )
 
         def _without_code(body: str) -> str:
-            kept, fence, para, indented, in_blockquote = [], None, False, False, False
-            for line in body.splitlines():
-                if fence:
-                    m = _FENCE_CLOSE_RE.fullmatch(line)
-                    if m and m.group(1)[0] == fence[0] and len(m.group(1)) >= fence[1]:
-                        para, fence = False, None
-                    continue
-                if _BLOCKQUOTE_LINE_RE.match(line):
-                    remainder = _BLOCKQUOTE_PREFIX_RE.sub("", line)
-                    in_blockquote = bool(remainder.strip())
-                    para, indented = False, False
-                    continue
-                if in_blockquote:
-                    if not line.strip() or _BLOCKQUOTE_BREAK_RE.match(line):
-                        in_blockquote = False
-                    else:
-                        continue
-                if opened := _FENCE_RE.match(line):
-                    fence = (opened.group(1)[0], len(opened.group(1)))
-                    continue
-                is_blank, exp = not line.strip(" \t"), line.expandtabs(4)
-                cols = len(exp) - len(exp.lstrip(" "))
-                if indented and (is_blank or cols >= 4):
-                    if is_blank:
-                        kept.append("")
-                    continue
-                indented = False
-                if cols >= 4 and not para:
-                    indented = True
-                    continue
-                para = not (is_blank or bool(_NONPARA_RE.match(line)))
-                kept.append(line)
-            return _HTML_COMMENT_RE.sub("", _INLINE_CODE_RE.sub("", "\n".join(kept)))
+            return _HTML_COMMENT_RE.sub("", _INLINE_CODE_RE.sub("", "\n".join(strip_markdown_blocks(body))))
 
         def parse_issue_references(body: str) -> tuple[int, ...]:
             if not isinstance(body, str):
