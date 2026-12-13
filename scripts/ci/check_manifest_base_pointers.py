@@ -22,6 +22,7 @@ database is INCOMPLETE (exit 2).
 from __future__ import annotations
 
 import argparse
+import atexit
 import json
 import re
 import subprocess
@@ -36,6 +37,12 @@ try:
 except ImportError:
     print("INCOMPLETE: PyYAML is required; install PyYAML==6.0.2", file=sys.stderr)
     raise SystemExit(2)
+
+_YAML_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+
+
+def _load_yaml(text: str) -> Any:
+    return yaml.load(text, Loader=_YAML_LOADER)
 
 
 DEFAULT_ROOT = Path(__file__).resolve().parents[2]
@@ -146,9 +153,113 @@ class Git:
         self._release_ref_cache: dict[str, str | None] = {}
         self._release_branches_cache: list[str] | None = None
         self._common_ancestor_cache: dict[tuple[str, str], bool] = {}
+        self._object_type_cache: dict[str, str | None] = {}
+        self._ancestor_cache: dict[tuple[str, str], bool] = {}
         self._manifest_pointer_cache: dict[
             tuple[str, str], tuple[str | None, str | None] | None
         ] = {}
+        self._batch_proc: subprocess.Popen[bytes] | None = None
+        self._batch_check_proc: subprocess.Popen[bytes] | None = None
+        atexit.register(self.close)
+
+    def close(self) -> None:
+        for attr in ("_batch_proc", "_batch_check_proc"):
+            proc = getattr(self, attr, None)
+            setattr(self, attr, None)
+            if proc is None:
+                continue
+            try:
+                if proc.stdin is not None:
+                    proc.stdin.close()
+            except OSError:
+                pass
+            try:
+                proc.wait(timeout=2)
+            except Exception:
+                try:
+                    proc.terminate()
+                    proc.wait(timeout=2)
+                except Exception:
+                    try:
+                        proc.kill()
+                    except Exception:
+                        pass
+            for pipe in (proc.stdout, proc.stderr):
+                if pipe is not None:
+                    try:
+                        pipe.close()
+                    except OSError:
+                        pass
+
+    def _ensure_batch(self) -> subprocess.Popen[bytes]:
+        if self._batch_proc is not None and self._batch_proc.poll() is None:
+            return self._batch_proc
+        try:
+            self._batch_proc = subprocess.Popen(
+                ["git", "cat-file", "--batch"],
+                cwd=self.root,
+                stdin=subprocess.PIPE,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+            )
+        except OSError as exc:
+            raise GitFailure(f"cannot execute git cat-file --batch: {exc}") from exc
+        return self._batch_proc
+
+    def _ensure_batch_check(self) -> subprocess.Popen[bytes]:
+        if (
+            self._batch_check_proc is not None
+            and self._batch_check_proc.poll() is None
+        ):
+            return self._batch_check_proc
+        try:
+            self._batch_check_proc = subprocess.Popen(
+                ["git", "cat-file", "--batch-check"],
+                cwd=self.root,
+                stdin=subprocess.PIPE,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+            )
+        except OSError as exc:
+            raise GitFailure(
+                f"cannot execute git cat-file --batch-check: {exc}"
+            ) from exc
+        return self._batch_check_proc
+
+    def _batch_read_blob(self, spec: str) -> bytes | None:
+        if "\n" in spec or "\r" in spec:
+            return None
+        proc = self._ensure_batch()
+        assert proc.stdin is not None and proc.stdout is not None
+        try:
+            proc.stdin.write((spec + "\n").encode("utf-8"))
+            proc.stdin.flush()
+            header = proc.stdout.readline()
+        except OSError as exc:
+            self.close()
+            raise GitFailure(f"cannot read Git blob {spec}: {exc}") from exc
+        if not header:
+            self.close()
+            raise GitFailure(f"git cat-file --batch closed unexpectedly for {spec}")
+        line = header.decode("utf-8", "replace").rstrip("\r\n")
+        if line.endswith(" missing") or line.endswith(" ambiguous"):
+            return None
+        parts = line.split()
+        if len(parts) < 3:
+            raise GitFailure(f"unexpected git cat-file --batch header for {spec}: {line!r}")
+        obj_type = parts[1]
+        try:
+            size = int(parts[2])
+        except ValueError as exc:
+            raise GitFailure(f"invalid blob size for {spec}: {line!r}") from exc
+        data = proc.stdout.read(size)
+        trailer = proc.stdout.read(1)
+        if len(data) != size or trailer != b"\n":
+            self.close()
+            raise GitFailure(f"truncated git cat-file --batch payload for {spec}")
+        if obj_type != "blob":
+            return None
+        return data
 
     def run(self, *args: str) -> subprocess.CompletedProcess[bytes]:
         try:
@@ -221,21 +332,50 @@ class Git:
         )
 
     def read_blob(self, commit: str, path: str) -> bytes:
-        return self.require("cat-file", "blob", f"{commit}:{path}")
+        spec = f"{commit}:{path}"
+        data = self._batch_read_blob(spec)
+        if data is None:
+            raise GitFailure(f"git cat-file blob {spec} failed (missing or non-blob)")
+        return data
 
     def object_type(self, sha: str) -> str | None:
-        result = self.run("cat-file", "-t", sha)
-        if result.returncode == 0:
-            return result.stdout.decode("ascii", "strict").strip()
-        return None
+        if sha in self._object_type_cache:
+            return self._object_type_cache[sha]
+        if "\n" in sha or "\r" in sha:
+            return None
+        proc = self._ensure_batch_check()
+        assert proc.stdin is not None and proc.stdout is not None
+        try:
+            proc.stdin.write((sha + "\n").encode("utf-8"))
+            proc.stdin.flush()
+            header = proc.stdout.readline()
+        except OSError as exc:
+            self.close()
+            raise GitFailure(f"git cat-file --batch-check failed: {exc}") from exc
+        if not header:
+            self.close()
+            raise GitFailure(f"git cat-file --batch-check closed unexpectedly for {sha}")
+        line = header.decode("utf-8", "replace").rstrip("\r\n")
+        if line.endswith(" missing") or line.endswith(" ambiguous"):
+            self._object_type_cache[sha] = None
+            return None
+        parts = line.split()
+        obj_type = parts[1] if len(parts) >= 3 else None
+        self._object_type_cache[sha] = obj_type
+        return obj_type
 
     def is_ancestor(self, ancestor: str, descendant: str) -> bool | None:
+        key = (ancestor, descendant)
+        if key in self._ancestor_cache:
+            return self._ancestor_cache[key]
         result = self.run(
             "merge-base", "--is-ancestor", ancestor, descendant
         )
         if result.returncode == 0:
+            self._ancestor_cache[key] = True
             return True
         if result.returncode == 1:
+            self._ancestor_cache[key] = False
             return False
         detail = result.stderr.decode("utf-8", "replace").strip()
         raise GitFailure(
@@ -309,12 +449,12 @@ class Git:
         key = (commit, manifest)
         if key in self._manifest_pointer_cache:
             return self._manifest_pointer_cache[key]
-        result = self.run("cat-file", "blob", f"{commit}:{manifest}")
-        if result.returncode != 0:
+        raw = self._batch_read_blob(f"{commit}:{manifest}")
+        if raw is None:
             self._manifest_pointer_cache[key] = None
             return None
         try:
-            document = yaml.safe_load(result.stdout.decode("utf-8", "strict"))
+            document = _load_yaml(raw.decode("utf-8", "strict"))
         except (UnicodeError, yaml.YAMLError):
             self._manifest_pointer_cache[key] = None
             return None
@@ -814,7 +954,7 @@ def scan_commit(root: Path, commit: str) -> tuple[Scan, str]:
     for manifest in manifests:
         try:
             raw = git.read_blob(target, manifest)
-            document = yaml.safe_load(raw.decode("utf-8", "strict"))
+            document = _load_yaml(raw.decode("utf-8", "strict"))
         except (GitFailure, UnicodeError, yaml.YAMLError) as exc:
             scan.fatal = True
             scan.add(
