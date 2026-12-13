@@ -284,7 +284,17 @@ def compute_three_axis_verdict(
 ) -> tuple[int, dict[str, Any]]:
     """Compute fail-closed release verdict, reconciled process exit code, and rt_verdict_v2 payload."""
     unexpected_unverified = int(counts.get("unexpected_unverified", 0))
-    if counts.get("FAIL", 0) > 0:
+    actual_pass = sum(1 for item in results if item.get("state") == "PASS")
+    actual_fail = sum(1 for item in results if item.get("state") == "FAIL")
+    actual_unverified = len(results) - actual_pass - actual_fail
+    empty_results = len(results) == 0
+    counts_mismatch = (
+        int(counts.get("PASS", 0)) != actual_pass
+        or int(counts.get("FAIL", 0)) != actual_fail
+        or int(counts.get("UNVERIFIED", 0)) != actual_unverified
+    )
+
+    if counts.get("FAIL", 0) > 0 or actual_fail > 0:
         claim_status = CLAIM_FALSIFIED
         gate_action = ACTION_FAIL
         exit_code = EXIT_FAIL
@@ -292,6 +302,10 @@ def compute_three_axis_verdict(
         claim_status = CLAIM_UNVERIFIED
         gate_action = ACTION_FAIL
         exit_code = EXIT_FAIL
+    elif empty_results or counts_mismatch:
+        claim_status = CLAIM_UNVERIFIED
+        gate_action = ACTION_BLOCK_RELEASE
+        exit_code = EXIT_UNVERIFIED
     elif counts.get("UNVERIFIED", 0) > 0:
         claim_status = CLAIM_UNVERIFIED
         gate_action = ACTION_BLOCK_RELEASE
@@ -308,6 +322,9 @@ def compute_three_axis_verdict(
     if exit_code == EXIT_FAIL:
         process_exit_code = EXIT_FAIL
         effective_ci_action = ACTION_FAIL
+    elif empty_results or counts_mismatch:
+        process_exit_code = EXIT_UNVERIFIED
+        effective_ci_action = ACTION_BLOCK_RELEASE
     elif freshness != FRESHNESS_FRESH and not allow_stale_ledger:
         process_exit_code = EXIT_UNVERIFIED
         effective_ci_action = ACTION_BLOCK_RELEASE
