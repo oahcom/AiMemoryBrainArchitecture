@@ -1,7 +1,7 @@
 work_item_id: AID-2027-1231
 title: "Handle release-staging force-push before SHA safely in repository-hygiene.yml (#4078)"
 class: GOV
-risk: UNASSESSED
+risk: MEDIUM
 risk_rationale: >-
   Fixes release-staging/* force-push and unreachable EVENT_BEFORE resolution in .github/workflows/repository-hygiene.yml (step id push-before, lines 35-55) by falling back to git merge-base HEAD_SHA origin/main exclusively for release-staging/* while preserving strict fail-closed exit 2 on main and release/*, adds independent workflow regression tests, and registers AID-2027-1231 provenance for Issue #4078. Zero changes to crates/**, benchmarks/**, *.rs, or Cargo.*.
 status: IN_PROGRESS
@@ -10,13 +10,13 @@ sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: NOT_ASSIGNED
 acceptance_authority: NOT_ASSIGNED
 attribution: >-
-  Implementation and AID-2027-1231 session evidence registration for Issue #4078 targeting release/2026-12-12.
+  Implementation and AID-2027-1231 session evidence registration for Issue #4078 targeting release/2026-12-13.
 
 date: "2026-12-12"
 repository: oahcom/AiMemoryBrainArchitecture
 pull_request: 4069
 base_branch: release/2026-12-13
-base_commit_sha: "a36c675db317fcd6d68529ceed2d7e8904271d22"
+base_commit_sha: "858b0ca823d97bb715ff71c214cf31b658b41359"
 
 scope:
   objective: >-
