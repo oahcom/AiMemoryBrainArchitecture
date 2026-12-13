@@ -36,6 +36,7 @@ scope:
     - "scripts/ci/test_phase1_stateless_auth_conflict_matrix.py"
     - ".github/workflows/test-reachability.yml"
     - ".github/workflows/ci-docs-protocol-hygiene.yml"
+    - ".github/workflows/pr-gate.yml"
     - "14-ai-development/work-items/AID-2027-1242/manifest.yaml"
     - "14-ai-development/work-items/AID-2027-1242/prompt-v1.md"
     - "14-ai-development/work-items/AID-2027-1242/session-evidence.md"
@@ -107,6 +108,9 @@ documentation:
   - path: ".github/workflows/ci-docs-protocol-hygiene.yml"
     relationship: code
     blob_sha: "f440d85eae52b15a9b58cdf78f2c634da256b8e7"
+  - path: ".github/workflows/pr-gate.yml"
+    relationship: code
+    blob_sha: "e5ba576f9bd60384d6dc27f7569a953c69ddb5f1"
 
 implementation:
   status: IMPLEMENTED
@@ -128,6 +132,7 @@ implementation:
     - "scripts/ci/test_phase1_stateless_auth_conflict_matrix.py"
     - ".github/workflows/test-reachability.yml"
     - ".github/workflows/ci-docs-protocol-hygiene.yml"
+    - ".github/workflows/pr-gate.yml"
   tests:
     - "python3 scripts/ci/test_phase1_stateless_auth_conflict_matrix.py"
     - "python3 scripts/check_document_management.py --require-changed origin/release/2026-12-13"

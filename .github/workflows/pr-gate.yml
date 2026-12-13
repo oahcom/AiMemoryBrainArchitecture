@@ -213,6 +213,7 @@ jobs:
             python3 -m unittest discover -s scripts/ci -p "test_work_item_id_width.py" -v
             python3 scripts/ci/test_scope_classification_ledgers.py
           '
+          run_check "test_phase1_stateless_auth_conflict_matrix" python3 -m unittest scripts/ci/test_phase1_stateless_auth_conflict_matrix.py -v
           run_check "source_revision_pointers" bash -euo pipefail -c 'python3 scripts/test_check_source_revision_pointers.py && python3 scripts/check_source_revision_pointers.py'
           run_check "unreachable_self_checks" bash -euo pipefail -c '
             for f in \
