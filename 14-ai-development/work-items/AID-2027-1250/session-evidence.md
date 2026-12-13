@@ -79,7 +79,7 @@ Requirements:
   - Removed deleted Rust gate steps (`check_fence_issuer.py`, `check_single_uow.py`) from `.github/workflows/gates.yml` and `.github/workflows/ci-docs-protocol-hygiene.yml` while preserving the consolidated aggregate verdict and dual-emit workflow compression.
   - Preserved fail-closed dynamic required-context loading (`FAST_TRACK_EXTRA_CI_CHECKS` + `main-required-contexts.json` 3-check inventory) in `scripts/ci/fast_track/serial_automerge_engine.py`.
 - Replaced `AID-2027-1232` with claimed Work Item `AID-2027-1250` (`refs/heads/aid-claims/AID-2027-1250`), updated `14-ai-development/work-items/INDEX.md` and `00-governance/registry-migration/inventory.yaml`.
-- Created fresh unedited tracking Issue `#4121` (`https://github.com/oahcom/AiMemoryBrainArchitecture/issues/4114`).
+- Created fresh unedited tracking Issue `#4121` (`https://github.com/oahcom/AiMemoryBrainArchitecture/issues/4121`).
 - Converted dangling relative markdown links to removed `benchmarks/req02/` files into historical inline-code notes in `docs/en/13-engineering-decisions/req02-fts5-vs-like-benchmark.md` and `docs/zh-CN/13-engineering-decisions/req02-fts5-vs-like-benchmark.md`, and removed the stale entry from `scripts/ci/baselines/dangling-markdown-refs.txt`.
 - Verified local CI validators, unit/pytest suites, cloud CI checks, and `aimba-release-train` preflight scripts on the unified PR #4073.
 
