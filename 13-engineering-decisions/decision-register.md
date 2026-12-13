@@ -277,10 +277,10 @@ ADR-RUN-004 保留其现有 Draft metadata 和 Candidate canonical status。
 <!-- BEGIN V3-OD-SSOT-TABLE -->
 | 标识 | 状态 | 分区 | 主题 | 处置 |
 |---|---|---|---|---|
-| OD-01 | `Approved` | A–I / V3 Freeze | 单物理 SQLite 文件与统一写事务（源：`architecture-freeze-v3-contract.en.md` §2） | `INDEX_ONLY` |
-| OD-02 | `Approved` | A–I / V3 Freeze | 两阶段 Forget 与擦除保证（源：`architecture-freeze-v3-contract.en.md` §2） | `INDEX_ONLY` |
-| OD-03 | `Approved` | A–I / V3 Freeze | 缓存策略与校准驱动运行时参数（源：`architecture-freeze-v3-contract.en.md` §2） | `INDEX_ONLY` |
-| OD-04 | `Approved` | A–I / V3 Freeze | Phase 1 时间语义与只读 BMCP（源：`architecture-freeze-v3-contract.en.md` §2） | `INDEX_ONLY` |
+| OD-01 | `Approved` | A–I / V3 Freeze | 单一 SQLite 物理文件（源：`architecture-freeze-v3-contract.en.md` §2） | `INDEX_ONLY` |
+| OD-02 | `Approved` | A–I / V3 Freeze | Forget 双阶段 SLA 与保证等级（源：`architecture-freeze-v3-contract.en.md` §2） | `INDEX_ONLY` |
+| OD-03 | `Approved` | A–I / V3 Freeze | Balanced 默认策略与离线校准（源：`architecture-freeze-v3-contract.en.md` §2） | `INDEX_ONLY` |
+| OD-04 | `Approved` | A–I / V3 Freeze | Phase 1 最小时间语义与只读 BMCP（源：`architecture-freeze-v3-contract.en.md` §2） | `INDEX_ONLY` |
 <!-- END V3-OD-SSOT-TABLE -->
 
 ## 8. 阅读与解释限制

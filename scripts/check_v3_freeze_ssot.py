@@ -195,14 +195,15 @@ def check_ssot(root: Path) -> list[str]:
                     errors.append(
                         f"SSOT_DRIFT: {INDEX_REL} {did} missing non-empty title_zh"
                     )
-                zh_heading_pat = re.compile(
-                    rf"^##\s+(?:\d+\.\d+\s+)?{re.escape(did)}\s*[：:—–-]\s*\S+",
-                    re.M,
-                )
-                if not zh_heading_pat.search(text):
-                    errors.append(
-                        f"SSOT_DRIFT: {rel} missing {did} zh-CN section heading"
+                else:
+                    zh_heading_pat = re.compile(
+                        rf"^##\s+(?:\d+\.\d+\s+)?{re.escape(did)}\s*[：:—–-]\s*{re.escape(title_zh)}\s*$",
+                        re.M,
                     )
+                    if not zh_heading_pat.search(text):
+                        errors.append(
+                            f"SSOT_DRIFT: {rel} missing {did} zh-CN heading matching title_zh={title_zh!r}"
+                        )
             # Match section heading followed by Decision: Approved(.) / Owner 状态：Approved / 裁决：Approved
             pat = re.compile(
                 rf"^##\s+(?:\d+\.\d+\s+)?{re.escape(did)}\b(?:(?!\n##\s).)*?(?:\*\*Decision:\s*{re.escape(status)}\.?\*\*|Owner\s*状态[：:]\s*{re.escape(status)}|\*\*决定[：:]\s*{re.escape(status)}\.?\*\*|\*\*裁决[：:]\s*{re.escape(status)}\.?\*\*)",

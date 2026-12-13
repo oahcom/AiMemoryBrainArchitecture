@@ -275,12 +275,31 @@ class V3FreezeSsotTests(unittest.TestCase):
         root = self._copy_fixture()
         idx = root / "13-engineering-decisions/v3-freeze-ssot-index.yaml"
         idx_text = idx.read_text(encoding="utf-8")
-        mutated = idx_text.replace('title_zh: "单物理 SQLite 文件与统一写事务"', 'title_zh: ""', 1)
+        mutated = idx_text.replace('title_zh: "单一 SQLite 物理文件"', 'title_zh: ""', 1)
         self.assertNotEqual(idx_text, mutated)
         idx.write_text(mutated, encoding="utf-8")
         errs = ssot.check_ssot(root)
         self.assertTrue(
             any("SSOT_DRIFT:" in e and "OD-01" in e and "title_zh" in e for e in errs),
+            errs,
+        )
+        self.assertEqual(ssot.main(["--root", str(root)]), 1)
+
+
+    def test_index_od_title_zh_drift_from_informative_mirror_fails(self) -> None:
+        root = self._copy_fixture()
+        idx = root / "13-engineering-decisions/v3-freeze-ssot-index.yaml"
+        idx_text = idx.read_text(encoding="utf-8")
+        mutated = idx_text.replace(
+            'title_zh: "单一 SQLite 物理文件"',
+            'title_zh: "漂移的中文标题不在镜像中"',
+            1,
+        )
+        self.assertNotEqual(idx_text, mutated)
+        idx.write_text(mutated, encoding="utf-8")
+        errs = ssot.check_ssot(root)
+        self.assertTrue(
+            any("SSOT_DRIFT:" in e and "OD-01" in e and "title_zh=" in e for e in errs),
             errs,
         )
         self.assertEqual(ssot.main(["--root", str(root)]), 1)
