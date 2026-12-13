@@ -52,14 +52,14 @@ document_metadata:
 - **Work Item ID:** `AID-2028-008`
 - **Issue:** `#4105` (`docs(security): align #3181 GRACE semantics with #3220, pin bounded clock skew, and close AID-2027-081 review metadata (#1872)`)
 - **Pull Request:** `#4108`
-- **Target Base:** `release/2026-12-13` (`2085b842ce5c5a16fee9b86b16242c9ce156afb8`)
+- **Target Base:** `release/2026-12-13` (`4652786f5da32ca2d78e88fb3964d666e3dd2535`)
 - **Source Branch:** `docs/issue-4105-grace-skew-aid-081`
 - **Claim Ref:** `refs/heads/aid-claims/AID-2028-008` (principal `oahcom0831-design`)
 - **Date:** `2026-12-13`
 
 ## Session role / use case
 
-AI-assisted implementation, verification, and Work Item provenance registration for Issue `#4105` / PR `#4108` (`AID-2028-008`) targeting `release/2026-12-13` (`2085b842ce5c5a16fee9b86b16242c9ce156afb8`). Historical `AID-2027-081` remains untouched.
+AI-assisted implementation, verification, and Work Item provenance registration for Issue `#4105` / PR `#4108` (`AID-2028-008`) targeting `release/2026-12-13` (`4652786f5da32ca2d78e88fb3964d666e3dd2535`). Historical `AID-2027-081` remains untouched.
 
 ## Session identity
 
