@@ -8,12 +8,12 @@ id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: "Owner B (02-domain-model)"
 acceptance_authority: "Architecture Governance (Owner B)"
-attribution: 'Track CK7 1-to-1 Work Item registration for Issue #1163 (initial authoring base release/2026-12-12 ecd1f4dfc662e389ddfdcc63393f2d8153d3b1ea; current PR target base release/2026-12-13 858b0ca823d97bb715ff71c214cf31b658b41359).'
+attribution: 'Track CK7 1-to-1 Work Item registration for Issue #1163 (initial authoring base release/2026-12-12 ecd1f4dfc662e389ddfdcc63393f2d8153d3b1ea; prior target base release/2026-12-13 858b0ca823d97bb715ff71c214cf31b658b41359; current PR target base release/2026-12-14 c9ce6aaeb41ee9a93a9633eb6adcda410af5e061).'
 date: '2026-12-11'
 repository: oahcom/AiMemoryBrainArchitecture
-base_branch: release/2026-12-13
+base_branch: release/2026-12-14
 pull_request: 4008
-base_commit_sha: 858b0ca823d97bb715ff71c214cf31b658b41359
+base_commit_sha: c9ce6aaeb41ee9a93a9633eb6adcda410af5e061
 issue_refs:
   - "#1163"
 scope:
@@ -36,19 +36,19 @@ evidence:
 documentation:
   - path: 02-domain-model/relation-lifecycle-transitions-and-visibility-contract.md
     relationship: normative
-    blob_sha: "5e4895cf82c6145fdd3e3f2ab6a20532c43ac056"
+    blob_sha: "1b177cb0da27a87da147b16f264b04a367c4ddd3"
   - path: docs/en/02-domain-model/relation-lifecycle-transitions-and-visibility-contract.md
     relationship: normative
-    blob_sha: "cc67076847f476237bbd7a253198607055a6f7ea"
+    blob_sha: "29991da9e3959ab61654dd074534653c69db7438"
   - path: docs/zh-CN/02-domain-model/relation-lifecycle-transitions-and-visibility-contract.md
     relationship: normative
-    blob_sha: "bfc28dde0d2a64bd513882f0aa925236079b5b3c"
+    blob_sha: "7dadbcc2da707e610044ce804994dc544380f499"
   - path: 14-ai-development/work-items/AID-2027-1087/prompt-v1.md
     relationship: evidence
     blob_sha: "7ba4a0099967db36225ce178ae400d284ea1e419"
   - path: 14-ai-development/work-items/AID-2027-1087/session-evidence.md
     relationship: evidence
-    blob_sha: "0dca4fc9708a457f948619e313eea4816676ee3d"
+    blob_sha: "fc4f403a446c1ec1d68f18d71423c99d7191ce9a"
 implementation:
   status: IMPLEMENTED
   summary: 'Stage 1 pure-architecture normative contract for Issue #1163 with synchronized EN/ZH-CN mirrors; zero runtime code changes.'
