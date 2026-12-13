@@ -145,6 +145,18 @@ class LifecycleTestSuite(unittest.TestCase):
             (trusted_step.get("env") or {}).get("GITHUB_TOKEN"),
             "${{ secrets.GITHUB_TOKEN }}",
         )
+        pr_gate_doc = yaml.safe_load(pr_gate)
+        reach_job = pr_gate_doc["jobs"]["test-reachability"]
+        self.assertEqual((reach_job.get("permissions") or {}).get("issues"), "read")
+        gate_step = next(
+            (s for s in reach_job["steps"] if s.get("id") == "pr_issue_linkage" or s.get("name") == "Validate PR-Issue linkage"),
+            None,
+        )
+        self.assertIsNotNone(gate_step)
+        self.assertEqual(
+            (gate_step.get("env") or {}).get("GITHUB_TOKEN"),
+            "${{ secrets.GITHUB_TOKEN }}",
+        )
         for repo in ("attacker/fork", None):
             with self.assertRaisesRegex(lc.ValidationError, "head repository must match"):
                 lc.require_same_repo_head({"pull_request": {"head": {"repo": {"full_name": repo} if repo else None}}}, REPO)

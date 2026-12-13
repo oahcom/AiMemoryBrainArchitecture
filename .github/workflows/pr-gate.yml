@@ -905,12 +905,12 @@ jobs:
           run_check "unit_tests" python3 -m unittest discover -s scripts/ci -p 'test_check_session_identity.py' -v
           run_check "ratchet" python3 scripts/ci/check_session_identity.py --baseline scripts/ci/baselines/session-identity.txt
           finish_segment
-
       - name: Validate PR-Issue linkage
         id: pr_issue_linkage
         if: always() && !cancelled() && github.event_name == 'pull_request' && steps.checkout_base.outcome == 'success'
         continue-on-error: true
         env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_EVENT_PATH: ${{ github.event_path }}
         shell: bash
         run: |
