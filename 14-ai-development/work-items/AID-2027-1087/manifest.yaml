@@ -1,13 +1,13 @@
 work_item_id: AID-2027-1087
 title: 'docs(domain-model): define Relation lifecycle transitions and visibility contract (#1163)'
 class: ARCHITECTURE_DOC
-risk: UNASSESSED
+risk: MEDIUM
 risk_rationale: 'Pure Stage 1 normative architecture specification recording Owner Decision for Issue #1163 with synchronized EN/ZH-CN mirrors and 1-to-1 Work Item registration; zero edits to crates/**, shared docs, or INDEX.md. No human Owner risk assessment is recorded.'
 status: IN_PROGRESS
 id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
-accountable_owner: NOT_ASSIGNED
-acceptance_authority: NOT_ASSIGNED
+accountable_owner: "Owner B (02-domain-model)"
+acceptance_authority: "Architecture Governance (Owner B)"
 attribution: 'Track CK7 1-to-1 Work Item registration for Issue #1163 (initial authoring base release/2026-12-12 ecd1f4dfc662e389ddfdcc63393f2d8153d3b1ea; current PR target base release/2026-12-13 858b0ca823d97bb715ff71c214cf31b658b41359).'
 date: '2026-12-11'
 repository: oahcom/AiMemoryBrainArchitecture
@@ -36,19 +36,19 @@ evidence:
 documentation:
   - path: 02-domain-model/relation-lifecycle-transitions-and-visibility-contract.md
     relationship: normative
-    blob_sha: 37557ee958a63e1b392968a21c47a4580cca49ab
+    blob_sha: "37557ee958a63e1b392968a21c47a4580cca49ab"
   - path: docs/en/02-domain-model/relation-lifecycle-transitions-and-visibility-contract.md
     relationship: normative
-    blob_sha: dba323ee4512ae1c584e0094883329423594e8f2
+    blob_sha: "dba323ee4512ae1c584e0094883329423594e8f2"
   - path: docs/zh-CN/02-domain-model/relation-lifecycle-transitions-and-visibility-contract.md
     relationship: normative
-    blob_sha: af363485fee604bf516529b8033347f5c1aa75b2
+    blob_sha: "af363485fee604bf516529b8033347f5c1aa75b2"
   - path: 14-ai-development/work-items/AID-2027-1087/prompt-v1.md
     relationship: evidence
-    blob_sha: 7ba4a0099967db36225ce178ae400d284ea1e419
+    blob_sha: "7ba4a0099967db36225ce178ae400d284ea1e419"
   - path: 14-ai-development/work-items/AID-2027-1087/session-evidence.md
     relationship: evidence
-    blob_sha: 55915244185f8444e11d15a0b694c94973f25bf1
+    blob_sha: "55915244185f8444e11d15a0b694c94973f25bf1"
 implementation:
   status: IMPLEMENTED
   summary: 'Stage 1 pure-architecture normative contract for Issue #1163 with synchronized EN/ZH-CN mirrors; zero runtime code changes.'
