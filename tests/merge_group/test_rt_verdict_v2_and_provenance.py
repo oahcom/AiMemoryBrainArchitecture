@@ -387,5 +387,64 @@ class RtVerdictV2AndProvenanceTests(unittest.TestCase):
                 self.assertEqual(verdict["claim_status"], verdict_v2.CLAIM_UNVERIFIED)
                 self.assertEqual(verdict["gate_action"], verdict_v2.ACTION_BLOCK_RELEASE)
 
+    def test_unresolvable_or_invalid_head_sha_fails_closed_even_with_allow_stale_ledger(self) -> None:
+        results = [{"id": "RT-04", "state": "PASS", "reason": "verified"}]
+        counts = {"PASS": 1, "FAIL": 0, "UNVERIFIED": 0, "unexpected_unverified": 0}
+        for label, bad_sha in [
+            ("none", None),
+            ("unknown", "UNKNOWN"),
+            ("all_zeros", "0" * 40),
+            ("malformed", "not-a-sha"),
+        ]:
+            with self.subTest(label=label):
+                rc, payload = verdict_v2.compute_three_axis_verdict(
+                    results,
+                    counts,
+                    head_sha=bad_sha,
+                    ledger_sha="a" * 40,
+                    freshness=verdict_v2.FRESHNESS_STALE,
+                    freshness_reason="HEAD commit SHA unresolvable (fail-closed)",
+                    strict_unverified=False,
+                    allow_stale_ledger=True,
+                )
+                self.assertEqual(rc, verdict_v2.EXIT_UNVERIFIED)
+                self.assertIsNone(payload["commit_sha"])
+                self.assertEqual(payload["claim_status"], verdict_v2.CLAIM_UNVERIFIED)
+                self.assertEqual(payload["evidence_freshness"], verdict_v2.FRESHNESS_STALE)
+                self.assertEqual(payload["gate_action"], verdict_v2.ACTION_BLOCK_RELEASE)
+                self.assertEqual(payload["exit_code"], verdict_v2.EXIT_UNVERIFIED)
+                self.assertEqual(payload["process_exit_code"], verdict_v2.EXIT_UNVERIFIED)
+                self.assertEqual(
+                    payload["ci_policy"]["effective_ci_action"],
+                    verdict_v2.ACTION_BLOCK_RELEASE,
+                )
+
+    def test_main_unresolvable_git_head_fails_closed_with_allow_stale_ledger(self) -> None:
+        out_path = self.root / "verdict_no_git.json"
+        res_path = self.root / "results_ok.json"
+        res_path.write_text(
+            json.dumps(
+                {
+                    "results": [{"id": "RT-04", "state": "PASS", "reason": "ok"}],
+                    "counts": {"PASS": 1, "FAIL": 0, "UNVERIFIED": 0},
+                }
+            ),
+            encoding="utf-8",
+        )
+        rc = verdict_v2.main([
+            "--repo-root", str(self.root),
+            "--results-json", str(res_path),
+            "--verdict-out", str(out_path),
+            "--allow-stale-ledger",
+        ])
+        self.assertEqual(rc, verdict_v2.EXIT_UNVERIFIED)
+        verdict = json.loads(out_path.read_text(encoding="utf-8"))
+        self.assertIsNone(verdict["commit_sha"])
+        self.assertEqual(verdict["claim_status"], verdict_v2.CLAIM_UNVERIFIED)
+        self.assertEqual(verdict["evidence_freshness"], verdict_v2.FRESHNESS_STALE)
+        self.assertEqual(verdict["gate_action"], verdict_v2.ACTION_BLOCK_RELEASE)
+        self.assertEqual(verdict["exit_code"], verdict_v2.EXIT_UNVERIFIED)
+        self.assertEqual(verdict["process_exit_code"], verdict_v2.EXIT_UNVERIFIED)
+
 if __name__ == "__main__":
     unittest.main()

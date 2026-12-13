@@ -212,6 +212,25 @@ def compute_three_axis_verdict(
     allow_stale_ledger: bool = False,
 ) -> tuple[int, dict[str, Any]]:
     """Compute fail-closed release verdict, reconciled process exit code, and rt_verdict_v2 payload."""
+    normalized_head_sha: str | None = None
+    invalid_head_sha = False
+    if head_sha is None:
+        invalid_head_sha = True
+    else:
+        try:
+            candidate_sha = validate_commit_sha(head_sha)
+            if candidate_sha == "0" * 40:
+                invalid_head_sha = True
+            else:
+                normalized_head_sha = candidate_sha
+        except CommitShaResolutionError:
+            invalid_head_sha = True
+
+    effective_freshness = FRESHNESS_STALE if invalid_head_sha else freshness
+    effective_freshness_reason = freshness_reason
+    if invalid_head_sha and not effective_freshness_reason:
+        effective_freshness_reason = "HEAD commit SHA unresolvable or invalid (fail-closed)"
+
     malformed_input = not isinstance(results, list) or not isinstance(counts, dict)
     gates_payload: list[dict[str, Any]] = []
     actual_pass = 0
@@ -301,7 +320,7 @@ def compute_three_axis_verdict(
         or unverified_count != actual_unverified
     )
 
-    if malformed_input:
+    if malformed_input or invalid_head_sha:
         claim_status = CLAIM_UNVERIFIED
         gate_action = ACTION_BLOCK_RELEASE
         exit_code = EXIT_UNVERIFIED
@@ -313,7 +332,7 @@ def compute_three_axis_verdict(
         claim_status = CLAIM_UNVERIFIED
         gate_action = ACTION_FAIL
         exit_code = EXIT_FAIL
-    elif malformed_input or empty_results or counts_mismatch:
+    elif empty_results or counts_mismatch:
         claim_status = CLAIM_UNVERIFIED
         gate_action = ACTION_BLOCK_RELEASE
         exit_code = EXIT_UNVERIFIED
@@ -321,7 +340,7 @@ def compute_three_axis_verdict(
         claim_status = CLAIM_UNVERIFIED
         gate_action = ACTION_BLOCK_RELEASE
         exit_code = EXIT_UNVERIFIED
-    elif freshness != FRESHNESS_FRESH:
+    elif effective_freshness != FRESHNESS_FRESH:
         claim_status = CLAIM_VERIFIED
         gate_action = ACTION_BLOCK_RELEASE
         exit_code = EXIT_UNVERIFIED
@@ -333,10 +352,10 @@ def compute_three_axis_verdict(
     if exit_code == EXIT_FAIL:
         process_exit_code = EXIT_FAIL
         effective_ci_action = ACTION_FAIL
-    elif malformed_input or empty_results or counts_mismatch:
+    elif malformed_input or invalid_head_sha or empty_results or counts_mismatch:
         process_exit_code = EXIT_UNVERIFIED
         effective_ci_action = ACTION_BLOCK_RELEASE
-    elif freshness != FRESHNESS_FRESH and not allow_stale_ledger:
+    elif effective_freshness != FRESHNESS_FRESH and not allow_stale_ledger:
         process_exit_code = EXIT_UNVERIFIED
         effective_ci_action = ACTION_BLOCK_RELEASE
     elif counts.get("UNVERIFIED", 0) > 0 and strict_unverified:
@@ -345,7 +364,7 @@ def compute_three_axis_verdict(
     elif exit_code == EXIT_PASS:
         process_exit_code = EXIT_PASS
         effective_ci_action = ACTION_PASS
-    elif freshness != FRESHNESS_FRESH:
+    elif effective_freshness != FRESHNESS_FRESH:
         process_exit_code = EXIT_PASS
         effective_ci_action = "ALLOW_STALE_LEDGER"
     else:
@@ -354,7 +373,7 @@ def compute_three_axis_verdict(
 
     payload: dict[str, Any] = {
         "schema_version": VERDICT_SCHEMA_VERSION,
-        "commit_sha": head_sha or ("0" * 40),
+        "commit_sha": normalized_head_sha,
         "ledger_baseline_sha": ledger_sha,
         "generated_at": (
             datetime.datetime.now(datetime.timezone.utc)
@@ -363,7 +382,7 @@ def compute_three_axis_verdict(
             .replace("+00:00", "Z")
         ),
         "claim_status": claim_status,
-        "evidence_freshness": freshness,
+        "evidence_freshness": effective_freshness,
         "gate_action": gate_action,
         "exit_code": exit_code,
         "process_exit_code": process_exit_code,
@@ -372,7 +391,7 @@ def compute_three_axis_verdict(
             "allow_stale_ledger": bool(allow_stale_ledger),
             "effective_ci_action": effective_ci_action,
         },
-        "freshness_reason": freshness_reason,
+        "freshness_reason": effective_freshness_reason,
         "summary": {
             "pass": pass_count,
             "fail": fail_count,
