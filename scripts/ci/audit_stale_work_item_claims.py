@@ -335,21 +335,6 @@ def _classify_unregistered(
         try_git_fn=_claims.try_git,
         event_matches_claim_identity_fn=_claims.event_matches_claim_identity,
     )
-    if event_problems:
-        return ClaimLifecycleRecord(
-            work_item_id=work_item_id,
-            ref=ref,
-            ref_sha=ref_sha,
-            in_base=False,
-            base_paths=[],
-            lifecycle_state=INVALID_UNREGISTERED,
-            record_status=status if isinstance(status, str) else None,
-            diagnostic=(
-                f"CLAIM_INVALID {work_item_id}: corrupt claim event chain: "
-                + "; ".join(event_problems)
-            ),
-        )
-
     effective, binding_problems = _events.resolve_binding(
         record,
         work_item_id=work_item_id,
@@ -358,38 +343,20 @@ def _classify_unregistered(
         repository=repository,
         pr_state_fn=_claims.pr_state,
     )
+    integrity_problems = []
+    if event_problems:
+        integrity_problems.append("corrupt claim event chain: " + "; ".join(event_problems))
     if binding_problems:
-        return ClaimLifecycleRecord(
-            work_item_id=work_item_id,
-            ref=ref,
-            ref_sha=ref_sha,
-            in_base=False,
-            base_paths=[],
-            lifecycle_state=INVALID_UNREGISTERED,
-            record_status=status if isinstance(status, str) else None,
-            diagnostic=(
-                f"CLAIM_INVALID {work_item_id}: conflicting claim event chain: "
-                + "; ".join(binding_problems)
-            ),
-        )
+        integrity_problems.append("conflicting claim event chain: " + "; ".join(binding_problems))
 
     terminal_events = [
         event for event in bound_events
         if event.get("event_type") in {"ABANDONED", "EXPIRED"}
     ]
     if len(terminal_events) > 1:
-        return ClaimLifecycleRecord(
-            work_item_id=work_item_id,
-            ref=ref,
-            ref_sha=ref_sha,
-            in_base=False,
-            base_paths=[],
-            lifecycle_state=INVALID_UNREGISTERED,
-            record_status=status if isinstance(status, str) else None,
-            diagnostic=(
-                f"CLAIM_INVALID {work_item_id}: conflicting terminal claim events: "
-                + ", ".join(sorted(str(event.get("event_type")) for event in terminal_events))
-            ),
+        integrity_problems.append(
+            "conflicting terminal claim events: "
+            + ", ".join(sorted(str(event.get("event_type")) for event in terminal_events))
         )
 
     if terminal_events:
@@ -401,49 +368,46 @@ def _classify_unregistered(
             and datetime.fromisoformat(event["created_at"][:-1] + "+00:00") >= terminal_at
         ]
         if later_events:
-            return ClaimLifecycleRecord(
-                work_item_id=work_item_id,
-                ref=ref,
-                ref_sha=ref_sha,
-                in_base=False,
-                base_paths=[],
-                lifecycle_state=INVALID_UNREGISTERED,
-                record_status=status if isinstance(status, str) else None,
-                diagnostic=(
-                    f"CLAIM_INVALID {work_item_id}: lifecycle event(s) occur at or after "
-                    "the terminal event: "
-                    + ", ".join(sorted(str(event.get("event_type")) for event in later_events))
-                ),
+            integrity_problems.append(
+                "lifecycle event(s) occur at or after the terminal event: "
+                + ", ".join(sorted(str(event.get("event_type")) for event in later_events))
             )
         terminal_status = terminal_event["event_type"]
         if status in _claims.TERMINAL_STATUSES and status != terminal_status:
-            return ClaimLifecycleRecord(
-                work_item_id=work_item_id,
-                ref=ref,
-                ref_sha=ref_sha,
-                in_base=False,
-                base_paths=[],
-                lifecycle_state=INVALID_UNREGISTERED,
-                record_status=status,
-                diagnostic=(
-                    f"CLAIM_INVALID {work_item_id}: record terminal status {status} "
-                    f"conflicts with {terminal_status} event"
-                ),
+            integrity_problems.append(
+                f"record terminal status {status} conflicts with {terminal_status} event"
             )
         if effective == -1:
-            detail = "terminal event conflicts with released claim"
-            return ClaimLifecycleRecord(
-                work_item_id=work_item_id,
-                ref=ref,
-                ref_sha=ref_sha,
-                in_base=False,
-                base_paths=[],
-                lifecycle_state=INVALID_UNREGISTERED,
-                record_status=status if isinstance(status, str) else None,
-                diagnostic=f"CLAIM_INVALID {work_item_id}: conflicting claim event chain: {detail}",
-            )
+            integrity_problems.append("terminal event conflicts with released claim")
+        elif effective is None and not binding_problems:
+            claim = record.get("claim")
+            try:
+                effective, why = _claims.claim_pull_request(
+                    claim if isinstance(claim, dict) else {}, repository
+                )
+            except _claims.Incomplete as exc:
+                why = str(exc)
+            if effective is None:
+                integrity_problems.append(
+                    f"terminal event cannot be attributed to a pull request: {why}"
+                )
+        if effective is not None and (
+            isinstance(effective, bool)
+            or not isinstance(effective, int)
+            or effective <= 0
+        ):
+            integrity_problems.append(f"effective claim PR {effective!r} is invalid")
         related_pr = terminal_events[0].get("related_pr")
-        if isinstance(effective, int) and not isinstance(effective, bool) and effective > 0 and related_pr != effective:
+        if (
+            isinstance(effective, int)
+            and not isinstance(effective, bool)
+            and effective > 0
+            and related_pr != effective
+        ):
+            integrity_problems.append(
+                f"{terminal_status} event PR {related_pr} conflicts with effective claim PR {effective}"
+            )
+        if integrity_problems:
             return ClaimLifecycleRecord(
                 work_item_id=work_item_id,
                 ref=ref,
@@ -452,10 +416,7 @@ def _classify_unregistered(
                 base_paths=[],
                 lifecycle_state=INVALID_UNREGISTERED,
                 record_status=status if isinstance(status, str) else None,
-                diagnostic=(
-                    f"CLAIM_INVALID {work_item_id}: {terminal_status} event PR {related_pr} "
-                    f"conflicts with effective claim PR {effective}"
-                ),
+                diagnostic=f"CLAIM_INVALID {work_item_id}: " + "; ".join(integrity_problems),
             )
         return ClaimLifecycleRecord(
             work_item_id=work_item_id,
@@ -466,6 +427,18 @@ def _classify_unregistered(
             lifecycle_state=TERMINAL_UNREGISTERED,
             record_status=terminal_status,
             diagnostic=f"terminal {terminal_status} event; permanent tombstone, never reissued",
+        )
+
+    if integrity_problems:
+        return ClaimLifecycleRecord(
+            work_item_id=work_item_id,
+            ref=ref,
+            ref_sha=ref_sha,
+            in_base=False,
+            base_paths=[],
+            lifecycle_state=INVALID_UNREGISTERED,
+            record_status=status if isinstance(status, str) else None,
+            diagnostic=f"CLAIM_INVALID {work_item_id}: " + "; ".join(integrity_problems),
         )
 
     if status == "CLAIMED":
@@ -511,7 +484,7 @@ def audit_claims(
     offline: bool = False,
     repo: str | None = None,
     pr_states: dict[int, str] | None = None,
-    branch_prs: dict[str, int] | None = None,
+    branch_prs: dict[str, int | list[dict[str, object]]] | None = None,
 ) -> dict:
     """Classify all (or selected) ``aid-claims/AID-*`` refs against ``base_ref``."""
     if not base_ref:

@@ -124,7 +124,7 @@ class Incomplete(RuntimeError):
 # Pull-request state is read from the GitHub REST API with the workflow token.
 # Tests inject these maps instead, so no test touches the network.
 _PR_STATES: dict[int, str] | None = None
-_BRANCH_PRS: dict[str, int] | None = None
+_BRANCH_PRS: dict[str, int | list[dict[str, object]]] | None = None
 API_ROOT = "https://api.github.com"
 
 
@@ -200,22 +200,22 @@ def pr_state(pull_request: int, repository: str | None) -> str:
 
 
 def pr_for_branch(branch: str, repository: str | None) -> int | None:
-    """The newest pull request whose head is ``branch``, or None."""
+    """Resolve to the sole open PR, or the newest PR when all are closed."""
     if _BRANCH_PRS is not None and branch in _BRANCH_PRS:
-        return _BRANCH_PRS[branch]
+        injected = _BRANCH_PRS[branch]
+        if isinstance(injected, int) and not isinstance(injected, bool) and injected > 0:
+            return injected
+        return _claim_events.select_source_branch_pr(
+            branch, injected, incomplete_cls=Incomplete
+        )
     if not repository or "/" not in repository:
         raise Incomplete(f"pull request for {branch!r} needs --repository")
     owner = repository.split("/")[0]
     query = urllib.parse.urlencode({"head": f"{owner}:{branch}", "state": "all", "per_page": 100})
     payload = _api(f"/repos/{repository}/pulls?{query}", _token())
-    if not isinstance(payload, list):
-        raise Incomplete(f"pull request list for {branch!r} is not an array")
-    numbers = [
-        item.get("number")
-        for item in payload
-        if isinstance(item, dict) and isinstance(item.get("number"), int)
-    ]
-    return max(numbers) if numbers else None
+    return _claim_events.select_source_branch_pr(
+        branch, payload, incomplete_cls=Incomplete
+    )
 
 
 def claim_pull_request(
@@ -718,7 +718,7 @@ def _check(
     repo: str | None = None,
     repository: str | None = None,
     pr_states: dict[int, str] | None = None,
-    branch_prs: dict[str, int] | None = None,
+    branch_prs: dict[str, int | list[dict[str, object]]] | None = None,
 ) -> int:
     global _GIT_CWD, _PR_STATES, _BRANCH_PRS
     _GIT_CWD = repo

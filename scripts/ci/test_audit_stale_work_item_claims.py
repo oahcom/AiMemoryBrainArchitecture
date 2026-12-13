@@ -61,7 +61,7 @@ class StaleWorkItemClaimLifecycleTests(unittest.TestCase):
         head: str,
         pull_request: int,
         pr_states: dict[int, str],
-        branch_prs: dict[str, int] | None = None,
+        branch_prs: dict[str, int | list[dict[str, object]]] | None = None,
     ) -> tuple[int, str]:
         buf = io.StringIO()
         with contextlib.redirect_stdout(buf):
@@ -428,7 +428,14 @@ class StaleWorkItemClaimLifecycleTests(unittest.TestCase):
                 )
 
 
-    def _write_terminal_event(self, aid: str, claim_sha: str, event_type: str, event_id: str) -> None:
+    def _write_terminal_event(
+        self,
+        aid: str,
+        claim_sha: str,
+        event_type: str,
+        event_id: str,
+        related_pr: int = 9001,
+    ) -> None:
         self.fixture.write_event(
             aid,
             event_id,
@@ -440,10 +447,250 @@ class StaleWorkItemClaimLifecycleTests(unittest.TestCase):
                 "actor": "tester",
                 "created_at": "2026-12-12T10:00:00Z",
                 "reason": f"terminal {event_type} event",
-                "related_pr": 9001,
+                "related_pr": related_pr,
                 "claim_ref_sha": claim_sha,
             },
         )
+
+    def test_unregistered_terminal_event_resolves_pr_bound_then_source_branch(self) -> None:
+        bound_aid = "AID-2027-9301"
+        bound_sha = self.fixture.claim(
+            bound_aid,
+            record_for(
+                bound_aid,
+                claim={"pull_request_number": 9001, "source_branch": "feat/shared-head"},
+            ),
+        )
+        self.fixture.write_event(
+            bound_aid,
+            "evt-binding",
+            {
+                "schema_version": 1,
+                "event_type": "PR_BOUND",
+                "event_id": "evt-binding",
+                "work_item_id": bound_aid,
+                "actor": "tester",
+                "created_at": "2026-12-12T09:00:00Z",
+                "reason": "closed predecessor; bind replacement",
+                "related_pr": 9002,
+                "claim_ref_sha": bound_sha,
+            },
+        )
+        self._write_terminal_event(bound_aid, bound_sha, "ABANDONED", "evt-terminal", 9002)
+
+        branch_aid = "AID-2027-9302"
+        branch_sha = self.fixture.claim(
+            branch_aid,
+            record_for(
+                branch_aid,
+                claim={"pull_request_number": None, "source_branch": "feat/multi-pr"},
+            ),
+        )
+        self._write_terminal_event(branch_aid, branch_sha, "EXPIRED", "evt-terminal", 9003)
+
+        closed_aid = "AID-2027-9305"
+        closed_sha = self.fixture.claim(
+            closed_aid,
+            record_for(
+                closed_aid,
+                claim={"pull_request_number": None, "source_branch": "feat/closed-only"},
+            ),
+        )
+        self._write_terminal_event(closed_aid, closed_sha, "ABANDONED", "evt-terminal", 9005)
+
+        report = auditor.audit_claims(
+            base_ref=self.base,
+            remote=self.fixture.path,
+            repository=self.REPO,
+            repo=self.fixture.path,
+            pr_states={9001: "CLOSED"},
+            branch_prs={
+                "feat/shared-head": [
+                    {"number": 9002, "state": "closed"},
+                    {"number": 9003, "state": "open"},
+                ],
+                "feat/multi-pr": [
+                    {"number": 9002, "state": "closed"},
+                    {"number": 9003, "state": "open"},
+                ],
+                "feat/closed-only": [
+                    {"number": 9002, "state": "closed"},
+                    {"number": 9005, "state": "closed"},
+                ],
+            },
+        )
+        entries = {row["work_item_id"]: row for row in report["records"]}
+        self.assertEqual(entries[bound_aid]["lifecycle_state"], auditor.TERMINAL_UNREGISTERED)
+        self.assertEqual(entries[branch_aid]["lifecycle_state"], auditor.TERMINAL_UNREGISTERED)
+        self.assertEqual(entries[closed_aid]["lifecycle_state"], auditor.TERMINAL_UNREGISTERED)
+
+    def test_unregistered_terminal_event_without_resolved_pr_fails_closed(self) -> None:
+        aid = "AID-2027-9303"
+        claim_sha = self.fixture.claim(
+            aid,
+            record_for(
+                aid,
+                claim={"pull_request_number": None, "source_branch": "feat/never-opened"},
+            ),
+        )
+        self._write_terminal_event(aid, claim_sha, "ABANDONED", "evt-terminal", 999999)
+
+        report = auditor.audit_claims(
+            base_ref=self.base,
+            remote=self.fixture.path,
+            repository=self.REPO,
+            repo=self.fixture.path,
+            pr_states={},
+            branch_prs={"feat/never-opened": []},
+        )
+        entry = report["records"][0]
+        self.assertEqual(entry["lifecycle_state"], auditor.INVALID_UNREGISTERED)
+        self.assertNotEqual(entry["lifecycle_state"], auditor.TERMINAL_UNREGISTERED)
+        self.assertIn("cannot be attributed to a pull request", entry["diagnostic"])
+        self.assertIn("no pull request was ever opened", entry["diagnostic"])
+
+    def test_unregistered_source_branch_with_multiple_open_prs_fails_closed(self) -> None:
+        aid = "AID-2027-9304"
+        claim_sha = self.fixture.claim(
+            aid,
+            record_for(
+                aid,
+                claim={"pull_request_number": None, "source_branch": "feat/ambiguous"},
+            ),
+        )
+        self._write_terminal_event(aid, claim_sha, "EXPIRED", "evt-terminal", 9004)
+
+        report = auditor.audit_claims(
+            base_ref=self.base,
+            remote=self.fixture.path,
+            repository=self.REPO,
+            repo=self.fixture.path,
+            pr_states={},
+            branch_prs={
+                "feat/ambiguous": [
+                    {"number": 9004, "state": "open"},
+                    {"number": 9005, "state": "open"},
+                    {"number": 9003, "state": "closed"},
+                ]
+            },
+        )
+        entry = report["records"][0]
+        self.assertEqual(entry["lifecycle_state"], auditor.INVALID_UNREGISTERED)
+        self.assertIn("multiple open pull requests: 9004, 9005", entry["diagnostic"])
+
+    def test_unregistered_bad_events_cannot_be_hidden_by_terminal_event_order(self) -> None:
+        cases = (
+            ("corrupt-first", "corrupt", True),
+            ("corrupt-last", "corrupt", False),
+            ("mismatch-first", "mismatch", True),
+            ("mismatch-last", "mismatch", False),
+        )
+        for index, (label, kind, bad_first) in enumerate(cases, start=1):
+            with self.subTest(case=label):
+                aid = f"AID-2027-931{index}"
+                claim_sha = self.fixture.claim(
+                    aid,
+                    record_for(aid, claim={"pull_request_number": 9001}),
+                )
+                bad_id = "a-bad" if bad_first else "z-bad"
+                terminal_id = "z-terminal" if bad_first else "a-terminal"
+                bad_event = {
+                    "schema_version": 1,
+                    "event_type": "PR_BOUND",
+                    "event_id": bad_id,
+                    "work_item_id": aid if kind == "corrupt" else "AID-2027-9999",
+                    "actor": "tester",
+                    "created_at": (
+                        "2026-02-30T25:99:99Z"
+                        if kind == "corrupt"
+                        else "2026-12-12T09:00:00Z"
+                    ),
+                    "reason": "additional event",
+                    "related_pr": 9001,
+                    "claim_ref_sha": claim_sha,
+                }
+                self.fixture.write_event(aid, bad_id, bad_event)
+                self._write_terminal_event(aid, claim_sha, "ABANDONED", terminal_id)
+
+                report = auditor.audit_claims(
+                    base_ref=self.base,
+                    remote=self.fixture.path,
+                    repository=self.REPO,
+                    repo=self.fixture.path,
+                    pr_states={},
+                )
+                entry = next(row for row in report["records"] if row["work_item_id"] == aid)
+                self.assertEqual(entry["lifecycle_state"], auditor.INVALID_UNREGISTERED)
+                self.assertNotEqual(entry["lifecycle_state"], auditor.TERMINAL_UNREGISTERED)
+                self.assertIn("CLAIM_INVALID", entry["diagnostic"])
+                if kind == "corrupt":
+                    self.assertIn("violates the event contract", entry["diagnostic"])
+                else:
+                    self.assertIn("expected", entry["diagnostic"])
+
+    def test_unregistered_conflicting_terminal_events_fail_closed_in_both_orders(self) -> None:
+        for index, ids in enumerate(
+            (("a-abandoned", "z-expired"), ("z-abandoned", "a-expired")),
+            start=1,
+        ):
+            with self.subTest(event_ref_order=ids):
+                aid = f"AID-2027-932{index}"
+                claim_sha = self.fixture.claim(
+                    aid,
+                    record_for(aid, claim={"pull_request_number": 9001}),
+                )
+                self._write_terminal_event(aid, claim_sha, "ABANDONED", ids[0])
+                self._write_terminal_event(aid, claim_sha, "EXPIRED", ids[1])
+                report = auditor.audit_claims(
+                    base_ref=self.base,
+                    remote=self.fixture.path,
+                    repository=self.REPO,
+                    repo=self.fixture.path,
+                    pr_states={},
+                )
+                entry = next(row for row in report["records"] if row["work_item_id"] == aid)
+                self.assertEqual(entry["lifecycle_state"], auditor.INVALID_UNREGISTERED)
+                self.assertIn("conflicting terminal claim events", entry["diagnostic"])
+
+    def test_unregistered_duplicate_bindings_with_terminal_fail_closed_in_both_orders(self) -> None:
+        cases = (
+            (("a-binding", "b-binding"), "z-terminal"),
+            (("y-binding", "z-binding"), "a-terminal"),
+        )
+        for index, (binding_ids, terminal_id) in enumerate(cases, start=1):
+            with self.subTest(binding_ref_order=binding_ids, terminal_ref=terminal_id):
+                aid = f"AID-2027-933{index}"
+                claim_sha = self.fixture.claim(
+                    aid,
+                    record_for(aid, claim={"pull_request_number": 9001}),
+                )
+                for event_id, related_pr in zip(binding_ids, (9002, 9003)):
+                    self.fixture.write_event(
+                        aid,
+                        event_id,
+                        {
+                            "schema_version": 1,
+                            "event_type": "PR_BOUND",
+                            "event_id": event_id,
+                            "work_item_id": aid,
+                            "actor": "tester",
+                            "created_at": "2026-12-12T09:00:00Z",
+                            "reason": "conflicting binding",
+                            "related_pr": related_pr,
+                            "claim_ref_sha": claim_sha,
+                        },
+                    )
+                self._write_terminal_event(aid, claim_sha, "ABANDONED", terminal_id)
+                report = auditor.audit_claims(
+                    base_ref=self.base,
+                    remote=self.fixture.path,
+                    repository=self.REPO,
+                    repo=self.fixture.path,
+                    pr_states={},
+                )
+                entry = next(row for row in report["records"] if row["work_item_id"] == aid)
+                self.assertEqual(entry["lifecycle_state"], auditor.INVALID_UNREGISTERED)
+                self.assertIn("PR_BOUND events bind this claim ref", entry["diagnostic"])
 
     def test_unregistered_claimed_record_projects_abandoned_and_expired_events(self) -> None:
         for index, event_type in enumerate(("ABANDONED", "EXPIRED"), start=1):
