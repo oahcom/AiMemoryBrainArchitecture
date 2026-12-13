@@ -1,13 +1,7 @@
 name: CI Docs, Protocol & Hygiene
 
+# Consolidated into .github/workflows/pr-gate.yml for pull_request/merge_group/push.
 on:
-  pull_request:
-    branches: [main, "release/*"]
-    types: [opened, synchronize, reopened, edited, ready_for_review]
-  merge_group:
-    types: [checks_requested]
-  push:
-    branches: [main, "release/*", "release-staging/*"]
   workflow_dispatch:
 
 concurrency:

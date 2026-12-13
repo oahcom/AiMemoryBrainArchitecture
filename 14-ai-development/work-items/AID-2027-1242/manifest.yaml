@@ -15,7 +15,7 @@ date: "2026-12-13"
 repository: oahcom/AiMemoryBrainArchitecture
 pull_request: 4084
 base_branch: release/2026-12-13
-base_commit_sha: "4aacef5c8a50af418d4ca5565c2a06a7b8d02cd8"
+base_commit_sha: "2eb476c385780d7b4ba3b63bfcb9ee2a8873b7b0"
 
 scope:
   objective: >-
@@ -106,7 +106,7 @@ documentation:
     blob_sha: "9a60d0f2acae94de1bef8cb251546f43e6a22b07"
   - path: ".github/workflows/ci-docs-protocol-hygiene.yml"
     relationship: code
-    blob_sha: "98032c2c582a0008345f72b37acb7b59921d01a5"
+    blob_sha: "f440d85eae52b15a9b58cdf78f2c634da256b8e7"
 
 implementation:
   status: IMPLEMENTED
