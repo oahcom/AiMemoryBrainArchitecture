@@ -59,19 +59,19 @@ documentation:
     blob_sha: "1e8967059652e996337a26e5c2baba0ba579d1a1"
   - path: "09-security-governance/threat-model-and-adversarial-test-plan.md"
     relationship: design
-    blob_sha: "8084b7548cc873a8bc9cf81607e79e8fe686da04"
+    blob_sha: "ac0b208133f65ba9b50770cce161151bb8e78d9b"
   - path: "docs/en/09-security-governance/audit-and-exception-governance.md"
     relationship: design
     blob_sha: "7a0938c1d30ccd2c672d1387cc137a56b2485322"
   - path: "docs/en/09-security-governance/threat-model-and-adversarial-test-plan.md"
     relationship: design
-    blob_sha: "838bc4e488163a8c6f1962004c5866ea506d3ec7"
+    blob_sha: "59cd708bd306b80213274e1f7d1d6c4b9076291b"
   - path: "docs/zh-CN/09-security-governance/audit-and-exception-governance.md"
     relationship: design
     blob_sha: "bb63df2d711e88ccb614bb70e39d183963e41925"
   - path: "docs/zh-CN/09-security-governance/threat-model-and-adversarial-test-plan.md"
     relationship: design
-    blob_sha: "dde5ddc7a967b8166d2afdef585f55478837b7a4"
+    blob_sha: "0aaac62d8854cfbb90eeb828827a1ba577fbde08"
   - path: "14-ai-development/work-items/AID-2028-008/manifest.yaml"
     relationship: evidence
   - path: "14-ai-development/work-items/AID-2028-008/prompt-v1.md"
