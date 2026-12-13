@@ -72,6 +72,10 @@ JOINT_OWNER_DECL_RE = re.compile(
     r"^[`*_\s]*joint\b",
     re.IGNORECASE,
 )
+BOUNDARY_OWNER_DECL_RE = re.compile(
+    r"\bOwner\s+[A-I]\s+(?:owns|coordinates|governs|retains|holds|manages|enforces|is\s+responsible)\b",
+    re.IGNORECASE,
+)
 
 
 class MermaidParseError(ValueError):
@@ -145,7 +149,7 @@ def _has_valid_owner(primary_owner: str, boundary: str) -> bool:
     if JOINT_OWNER_DECL_RE.match(po):
         if INVALID_OWNER_RE.search(bd):
             return False
-        return bool(OWNER_RE.search(po)) or bool(OWNER_RE.search(bd))
+        return bool(OWNER_RE.search(po)) or bool(BOUNDARY_OWNER_DECL_RE.search(bd))
     return False
 
 

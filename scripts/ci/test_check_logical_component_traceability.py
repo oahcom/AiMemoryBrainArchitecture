@@ -222,6 +222,8 @@ class LogicalComponentTraceabilityTest(unittest.TestCase):
             ("TBD (Owner C)", "Some boundary"),
             ("See Owner D notes", "Some boundary"),
             ("Joint", "UNASSIGNED (Owner E)"),
+            ("Joint", "See Owner D notes"),
+            ("Joint", "Refer to Owner A"),
         ):
             self.assertFalse(
                 mod._has_valid_owner(bad_po, bad_bd),
