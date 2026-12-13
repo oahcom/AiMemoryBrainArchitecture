@@ -53,7 +53,7 @@ document_metadata:
     zh-CN: null
 ---
 - 源规范：[05-memory-runtime/working-set-and-cache.md](../../../05-memory-runtime/working-set-and-cache.md)
-- 源版本：76911806dba9f86a03083eb2246ed6ba09111e4f
+- 源版本：dc4cad6e7bc36e860f40f225f4e7a78d85896471
 # Runtime Working Set 与 Cache
 
 - 文档 ID：F-WORKING-SET-001
@@ -121,7 +121,7 @@ Cache Key 必须绑定所有可能改变可见性/语义的维度：
 
 缺少任何必需维度时，不得缓存受保护结果。Cache Key 本身不是 Authorization；Hit 必须通过当前 Authorization 和 Canonical/Forget Validation。
 
-受保护的键/命名空间还绑定适用的 Agent/instance/task/session/environment、index+partition+generation+watermark+coverage/schema、查询/过滤指纹（query/filter fingerprint）、检索配置（retrieval configuration）、时间有效性（temporal validity）以及 Evidence 访问等级（Evidence access class）；缺失任一维度即禁止准入。键本身不是授权：每次缓存命中均重新验证 I `PermissionEpoch`、D 围栏/生命周期（fence/lifecycle）以及独立的 Evidence/Provenance 授权。
+受保护的键/命名空间还绑定适用的 Agent/instance/task/session/environment、index+partition+generation+watermark+coverage/schema、查询/过滤指纹（query/filter fingerprint）、检索配置（retrieval configuration）、时间有效性（temporal validity）以及 Evidence 访问等级（Evidence access class）；缺失任一维度即禁止准入。键本身不是授权：每次缓存命中均重新验证 I `PermissionEpoch`、D 围栏/生命周期（fence/lifecycle）以及独立的 Evidence/Provenance 授权。针对部分作用域投影隔离（`#1191` Option C / Issue #3101），每个 `MemoryVersion` 或投影条目的缓存键还 MUST 绑定 `projection_kind`（`CANONICAL` 或 `PARTIAL_SCOPE_PROJECTION`）；当 `projection_kind` 为 `PARTIAL_SCOPE_PROJECTION` 时 MUST 绑定 `authorized_scope_fingerprint`，严禁与 `CANONICAL` 槽位发生别名冲突（`CACHE_KEY_PROJECTION_ALIASING`）或跨授权维度复用（`CACHE_KEY_AUTHORIZATION_DIMENSION_MISMATCH`）——完整失效与衍生细则见 §8 末尾（规范源文件第 117 行）及 `09-security-governance/partial-scope-projection-cache-and-read-port-isolation-contract.md`。
 ## 8. Invalidation 与 Forget — INT-P0-03
 
 Forget 是异步 Physical Cleanup 之前的 Logical Access Barrier。D 发布持久化 Forget Fence 后：

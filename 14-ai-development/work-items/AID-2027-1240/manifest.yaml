@@ -82,13 +82,13 @@ documentation:
     blob_sha: "393fbbabcaad98a04ef15d7aea9fd21f6b25935a"
   - path: "05-memory-runtime/working-set-and-cache.md"
     relationship: normative
-    blob_sha: "76911806dba9f86a03083eb2246ed6ba09111e4f"
+    blob_sha: "dc4cad6e7bc36e860f40f225f4e7a78d85896471"
   - path: "docs/en/05-memory-runtime/working-set-and-cache.md"
     relationship: normative
-    blob_sha: "7081899ad0705c31c216935823e385e8b7c2455c"
+    blob_sha: "7531ce40cf9f3e9db5516b5cc1850efb3da3bee6"
   - path: "docs/zh-CN/05-memory-runtime/working-set-and-cache.md"
     relationship: normative
-    blob_sha: "aadeee4da1b3a3d87218b4e6240968dbd34b4b3d"
+    blob_sha: "10b930a6563ac04f8af1a3d015d542004525ecb5"
   - path: "08-bmcp-protocol/mcp-transport-and-memory-read-contract.md"
     relationship: normative
     blob_sha: "279e4cfa3b3cdb99e95b2e234b7fc3aef1491e75"
@@ -102,7 +102,7 @@ documentation:
     blob_sha: "ad4db46b3ea9efa5717ebf18a8a7e3d7b9795506"
   - path: "14-ai-development/work-items/AID-2027-1240/session-evidence.md"
     relationship: evidence
-    blob_sha: "7c9f2c2d29a7404e14de50c7feb37847a00a2549"
+    blob_sha: "4c0e3680ad608c96ba9660b6b0cc43a979220b97"
 
 implementation:
   status: NOT_APPLICABLE
